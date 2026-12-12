@@ -95,8 +95,8 @@ a resolvent point of the part of `A` in the spectral subspace, with resolvent of
   `IsSelfAdjoint.commute_spectralPVM_proj_resolvent`: they commute with the resolvents.
 * `IsSelfAdjoint.intertwines_iff_forall_commute_spectralPVM_proj`: a bounded operator intertwines
   `A` with itself exactly when it commutes with every spectral projection of `A`.
-* `IsSelfAdjoint.spectralPVM_proj_eq_zero_of_forall_mem_resolventSet`: the spectral projection of
-  a Borel set of resolvent points vanishes.
+* `IsSelfAdjoint.spectralPVM_proj_eq_zero_of_forall_mem_continuousResolventSet`: the spectral
+  projection of a Borel set of resolvent points vanishes.
 * `IsSelfAdjoint.mul_norm_sq_le_re_inner_of_mem_range_spectralPVM_proj`,
   `IsSelfAdjoint.re_inner_le_mul_norm_sq_of_mem_range_spectralPVM_proj`: form bounds on a
   spectral range.
@@ -109,7 +109,7 @@ a resolvent point of the part of `A` in the spectral subspace, with resolvent of
 * `IsSelfAdjoint.mul_norm_le_norm_smul_sub_of_mem_range_spectralPVM_proj`: if `P_A` vanishes on
   `B ∩ (c - δ, c + δ)`, then `δ ‖x‖ ≤ ‖c x - A x‖` on the domain vectors of the spectral subspace
   of `B`.
-* `IsSelfAdjoint.mem_resolventSet_restrict_range_spectralPVM_proj`,
+* `IsSelfAdjoint.mem_continuousResolventSet_restrict_range_spectralPVM_proj`,
   `IsSelfAdjoint.norm_resolvent_restrict_range_spectralPVM_proj_le`: under the same gap, with
   `δ > 0`, `c` is a resolvent point of the part of `A` in that spectral subspace, and the resolvent
   there has norm at most `δ⁻¹`.
@@ -138,7 +138,8 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 /-- **The Cayley singular point carries no spectral mass.** If `-i` is a resolvent point of `A`
 and its Cayley transform is normal, the spectral projection of `{1}` vanishes, since `1` is not
 an eigenvalue of the Cayley transform. -/
-theorem cayley_spectralPVM_proj_singleton_one [IsStarNormal A.cayley] (h : -I ∈ A.resolventSet) :
+theorem cayley_spectralPVM_proj_singleton_one [IsStarNormal A.cayley]
+    (h : -I ∈ A.continuousResolventSet) :
     A.cayley.spectralPVM.proj (Subtype.val ⁻¹' {1}) (measurableSet_preimage_val_singleton 1) =
       0 :=
   (A.cayley.spectralPVM_proj_preimage_singleton_eq_zero_iff 1).mpr fun x hx =>
@@ -146,7 +147,7 @@ theorem cayley_spectralPVM_proj_singleton_one [IsStarNormal A.cayley] (h : -I �
 
 /-- Every diagonal measure of the spectral measure of the Cayley transform assigns mass zero to
 the singular point `1`. -/
-theorem cayley_diagMeasure_singleton_one [IsStarNormal A.cayley] (h : -I ∈ A.resolventSet)
+theorem cayley_diagMeasure_singleton_one [IsStarNormal A.cayley] (h : -I ∈ A.continuousResolventSet)
     (ξ : H) : A.cayley.diagMeasure ξ (Subtype.val ⁻¹' {1}) = 0 := by
   rw [← ContinuousLinearMap.spectralPVM_diag]
   exact (ProjValMeasure.proj_eq_zero_iff_forall_diag_apply_eq_zero _ _ _).1
@@ -192,19 +193,19 @@ the diagonal matrix elements of the resolvent of a self-adjoint partial linear m
 Cauchy–Stieltjes transforms of the diagonal measures of its spectral measure:
 `⟪ξ, R(z) ξ⟫ = ∫ (z - s)⁻¹ dμ_ξ(s)`. -/
 theorem _root_.IsSelfAdjoint.inner_resolvent_apply_eq_integral (hA : IsSelfAdjoint A) {z : ℂ}
-    (hz : z ∈ A.resolventSet) (ξ : H) :
+    (hz : z ∈ A.continuousResolventSet) (ξ : H) :
     ⟪ξ, A.resolvent z ξ⟫_ℂ = ∫ s : ℝ, (z - s)⁻¹ ∂(A.spectralPVM hA).diag ξ := by
   have := hA.isStarNormal_cayley
   have hmeas : Measurable fun s : ℝ => (z - s)⁻¹ := by fun_prop
   rw [hA.spectralPVM_diag, integral_map (by fun_prop) hmeas.aestronglyMeasurable,
     hA.resolvent_eq_cfc_cayley hz, ← ContinuousLinearMap.integral_diagMeasure_eq_inner_cfc _ _
       (fun w => (1 - w) / (z - I - (z + I) * w))
-      (continuousOn_one_sub_div_sub_I_sub_add_I_mul hA.neg_I_mem_resolventSet hz)]
+      (continuousOn_one_sub_div_sub_I_sub_add_I_mul hA.neg_I_mem_continuousResolventSet hz)]
   -- Away from the null point `1`, the two symbols agree.
   have h1 : ∀ᵐ w : _root_.spectrum ℂ A.cayley ∂(A.cayley.diagMeasure ξ), (w : ℂ) ≠ 1 := by
     refine ae_iff.mpr ?_
     simp only [ne_eq, not_not]
-    exact cayley_diagMeasure_singleton_one hA.neg_I_mem_resolventSet ξ
+    exact cayley_diagMeasure_singleton_one hA.neg_I_mem_continuousResolventSet ξ
   refine integral_congr_ae ?_
   filter_upwards [h1] with w hw
   have h1w : 1 - (w : ℂ) ≠ 0 := sub_ne_zero.mpr (Ne.symm hw)
@@ -216,7 +217,7 @@ theorem _root_.IsSelfAdjoint.inner_resolvent_apply_eq_integral (hA : IsSelfAdjoi
 `⟪ξ, (A - z)⁻¹ ξ⟫` is the resolvent transform `∫ (s - z)⁻¹ dμ_ξ(s)` of the diagonal measure of
 the spectral measure. -/
 theorem _root_.IsSelfAdjoint.neg_inner_resolvent_apply_eq_resolventTransform
-    (hA : IsSelfAdjoint A) {z : ℂ} (hz : z ∈ A.resolventSet) (ξ : H) :
+    (hA : IsSelfAdjoint A) {z : ℂ} (hz : z ∈ A.continuousResolventSet) (ξ : H) :
     -⟪ξ, A.resolvent z ξ⟫_ℂ = resolventTransform ((A.spectralPVM hA).diag ξ) z := by
   rw [hA.inner_resolvent_apply_eq_integral hz, resolventTransform_eq_neg_integral_inv_sub]
 
@@ -227,8 +228,9 @@ theorem _root_.IsSelfAdjoint.integral_spectralPVM_eq_resolvent (hA : IsSelfAdjoi
     (hz : z.im ≠ 0) (f : BoundedBorelFunction ℝ) (hf : ∀ s : ℝ, f s = (z - s)⁻¹) :
     (A.spectralPVM hA).integral f = A.resolvent z := by
   have := hA.isStarNormal_cayley
-  have hzA : z ∈ A.resolventSet := hA.mem_resolventSet_of_im_ne_zero (by simpa using hz)
-  have hI : -I ∈ A.resolventSet := hA.neg_I_mem_resolventSet
+  have hzA : z ∈ A.continuousResolventSet :=
+    hA.mem_continuousResolventSet_of_im_ne_zero (by simpa using hz)
+  have hI : -I ∈ A.continuousResolventSet := hA.neg_I_mem_continuousResolventSet
   set U := A.cayley with hU
   rw [hA.spectralPVM_eq_map, ProjValMeasure.integral_map,
     ContinuousLinearMap.integral_spectralPVM]
@@ -315,7 +317,8 @@ the domain of `A` into itself and satisfies `T (A x) = A (T x)` there: it intert
 itself. -/
 theorem _root_.IsSelfAdjoint.intertwines_spectralPVM_integral (hA : IsSelfAdjoint A)
     (f : BoundedBorelFunction ℝ) : A.Intertwines A ((A.spectralPVM hA).integral f) := by
-  rw [intertwines_iff_comp_cayley_eq hA.neg_I_mem_resolventSet hA.neg_I_mem_resolventSet,
+  rw [intertwines_iff_comp_cayley_eq hA.neg_I_mem_continuousResolventSet
+      hA.neg_I_mem_continuousResolventSet,
     ← ContinuousLinearMap.mul_def, ← ContinuousLinearMap.mul_def]
   exact (hA.commute_cayley_spectralPVM_integral f).eq.symm
 
@@ -329,14 +332,14 @@ theorem _root_.IsSelfAdjoint.intertwines_spectralPVM_proj (hA : IsSelfAdjoint A)
 /-- Every bounded Borel function of the spectral measure of a self-adjoint partial linear map
 commutes with its resolvent at every resolvent point. -/
 theorem _root_.IsSelfAdjoint.commute_spectralPVM_integral_resolvent (hA : IsSelfAdjoint A)
-    (f : BoundedBorelFunction ℝ) {z : ℂ} (hz : z ∈ A.resolventSet) :
+    (f : BoundedBorelFunction ℝ) {z : ℂ} (hz : z ∈ A.continuousResolventSet) :
     Commute ((A.spectralPVM hA).integral f) (A.resolvent z) :=
   (intertwines_self_iff_commute_resolvent hz).mp (hA.intertwines_spectralPVM_integral f)
 
 /-- The spectral projections of a self-adjoint partial linear map commute with its resolvent at
 every resolvent point. -/
 theorem _root_.IsSelfAdjoint.commute_spectralPVM_proj_resolvent (hA : IsSelfAdjoint A)
-    (B : Set ℝ) (hB : MeasurableSet B) {z : ℂ} (hz : z ∈ A.resolventSet) :
+    (B : Set ℝ) (hB : MeasurableSet B) {z : ℂ} (hz : z ∈ A.continuousResolventSet) :
     Commute ((A.spectralPVM hA).proj B hB) (A.resolvent z) := by
   simpa using
     hA.commute_spectralPVM_integral_resolvent (BoundedBorelFunction.indicator B hB 1) hz
@@ -348,28 +351,28 @@ theorem _root_.IsSelfAdjoint.intertwines_iff_forall_commute_spectralPVM_proj
     (hA : IsSelfAdjoint A) (X : H →L[ℂ] H) :
     A.Intertwines A X ↔ ∀ B hB, Commute ((A.spectralPVM hA).proj B hB) X := by
   have := hA.isStarNormal_cayley
-  have hI : I ∈ A.resolventSet := hA.mem_resolventSet_of_im_ne_zero (by simp)
+  have hI : I ∈ A.continuousResolventSet := hA.mem_continuousResolventSet_of_im_ne_zero (by simp)
   refine ⟨fun h B hB ↦ ?_, fun h ↦ ?_⟩
   · rw [hA.spectralPVM_eq_map, ProjValMeasure.map_proj]
     refine ((A.cayley.forall_commute_spectralPVM_proj_iff X).2 ((commute_iff_eq _ _).2 ?_) _ _).symm
     rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.mul_def]
-    exact h.comp_cayley_eq hA.neg_I_mem_resolventSet hA.neg_I_mem_resolventSet
+    exact h.comp_cayley_eq hA.neg_I_mem_continuousResolventSet hA.neg_I_mem_continuousResolventSet
   · rw [intertwines_self_iff_commute_resolvent hI,
       ← hA.integral_spectralPVM_resolventSymbol (by simp : I.im ≠ 0)]
     exact ((A.spectralPVM hA).forall_commute_integral_iff X).2 (fun B hB ↦ (h B hB).symm) _
 
 /-- **The spectral measure lives on the spectrum.** The spectral projection of a Borel set of real
 resolvent points of a self-adjoint partial linear map vanishes. -/
-theorem _root_.IsSelfAdjoint.spectralPVM_proj_eq_zero_of_forall_mem_resolventSet
+theorem _root_.IsSelfAdjoint.spectralPVM_proj_eq_zero_of_forall_mem_continuousResolventSet
     (hA : IsSelfAdjoint A) {B : Set ℝ} (hB : MeasurableSet B)
-    (hBA : ∀ s ∈ B, (s : ℂ) ∈ A.resolventSet) :
+    (hBA : ∀ s ∈ B, (s : ℂ) ∈ A.continuousResolventSet) :
     (A.spectralPVM hA).proj B hB = 0 := by
   have := hA.isStarNormal_cayley
   rw [ProjValMeasure.proj_eq_zero_iff_forall_diag_apply_eq_zero]
   intro ξ
   rw [hA.spectralPVM_diag, Measure.map_apply (by fun_prop) hB]
   refine measure_mono_null (fun w hw => ?_)
-    (cayley_diagMeasure_singleton_one hA.neg_I_mem_resolventSet ξ)
+    (cayley_diagMeasure_singleton_one hA.neg_I_mem_continuousResolventSet ξ)
   -- A point `w ≠ 1` of the spectrum of `U` has its inverse Cayley image in the spectrum of `A`.
   by_contra h1
   obtain ⟨hre, hmem⟩ := hA.ofReal_re_inverseCayley_eq_and_mem_spectrum w.property h1
@@ -384,7 +387,7 @@ private theorem re_inner_eq_integral_and_norm_sq_eq_integral (hA : IsSelfAdjoint
     re ⟪A x, x⟫_ℂ = ∫ w, -2 * (w : ℂ).im ∂A.cayley.diagMeasure v ∧
       ‖(x : H)‖ ^ 2 = ∫ w, ‖1 - (w : ℂ)‖ ^ 2 ∂A.cayley.diagMeasure v := by
   have := hA.isStarNormal_cayley
-  have hm := hA.neg_I_mem_resolventSet
+  have hm := hA.neg_I_mem_continuousResolventSet
   have hAx : A x = I • (v + A.cayley v) :=
     A.mem_graph_snd_inj (A.mem_graph x) ((mem_graph_iff_exists_cayley hm).mpr ⟨v, rfl⟩) hx
   have hUint : ∫ w, (w : ℂ) ∂A.cayley.diagMeasure v = ⟪v, A.cayley v⟫_ℂ := by
@@ -472,7 +475,8 @@ private theorem exists_eq_sub_cayley_diag_compl_eq_zero (hA : IsSelfAdjoint A) {
     (hx : (x : H) ∈ ((A.spectralPVM hA).proj B hB).range) :
     ∃ v : H, (x : H) = v - A.cayley v ∧ (A.spectralPVM hA).diag v Bᶜ = 0 := by
   set P := A.spectralPVM hA
-  obtain ⟨v, hv⟩ := (mem_graph_iff_exists_cayley hA.neg_I_mem_resolventSet).mp (A.mem_graph x)
+  obtain ⟨v, hv⟩ :=
+    (mem_graph_iff_exists_cayley hA.neg_I_mem_continuousResolventSet).mp (A.mem_graph x)
   obtain ⟨y, hy⟩ := hx
   rw [ContinuousLinearMap.coe_coe] at hy
   have hPx : P.proj B hB x = x := by rw [← hy, P.proj_apply_proj]
@@ -513,7 +517,7 @@ private theorem exists_ne_zero_mem_range_spectralPVM_proj (hA : IsSelfAdjoint A)
     (hB : MeasurableSet B) (h : (A.spectralPVM hA).proj B hB ≠ 0) :
     ∃ x : A.domain, (x : H) ≠ 0 ∧ (x : H) ∈ ((A.spectralPVM hA).proj B hB).range := by
   set P := (A.spectralPVM hA).proj B hB
-  have hm := hA.neg_I_mem_resolventSet
+  have hm := hA.neg_I_mem_continuousResolventSet
   obtain ⟨v, hv⟩ : ∃ v, P v ≠ 0 := by
     by_contra! h'
     exact h (ContinuousLinearMap.ext h')
@@ -532,7 +536,8 @@ theorem _root_.IsSelfAdjoint.spectralPVM_proj_Iio_eq_zero_iff (hA : IsSelfAdjoin
     (A.spectralPVM hA).proj (Set.Iio c) measurableSet_Iio = 0 ↔
       ∀ x : A.domain, c * ‖(x : H)‖ ^ 2 ≤ re ⟪A x, x⟫_ℂ := by
   refine ⟨fun h x => ?_, fun h => ?_⟩
-  · obtain ⟨v, hv⟩ := (mem_graph_iff_exists_cayley hA.neg_I_mem_resolventSet).mp (A.mem_graph x)
+  · obtain ⟨v, hv⟩ :=
+      (mem_graph_iff_exists_cayley hA.neg_I_mem_continuousResolventSet).mp (A.mem_graph x)
     exact mul_norm_sq_le_re_inner_of_diag_Iio hA (congrArg Prod.fst hv).symm
       ((ProjValMeasure.proj_eq_zero_iff_forall_diag_apply_eq_zero _ _ _).mp h v)
   -- Conversely, a nonzero `P((-∞, c - ε])` would contain a domain vector violating the bound.
@@ -585,7 +590,8 @@ theorem _root_.IsSelfAdjoint.spectralPVM_proj_Ioi_eq_zero_iff (hA : IsSelfAdjoin
     (A.spectralPVM hA).proj (Set.Ioi c) measurableSet_Ioi = 0 ↔
       ∀ x : A.domain, re ⟪A x, x⟫_ℂ ≤ c * ‖(x : H)‖ ^ 2 := by
   refine ⟨fun h x => ?_, fun h => ?_⟩
-  · obtain ⟨v, hv⟩ := (mem_graph_iff_exists_cayley hA.neg_I_mem_resolventSet).mp (A.mem_graph x)
+  · obtain ⟨v, hv⟩ :=
+      (mem_graph_iff_exists_cayley hA.neg_I_mem_continuousResolventSet).mp (A.mem_graph x)
     exact re_inner_le_mul_norm_sq_of_diag_Ioi hA (congrArg Prod.fst hv).symm
       ((ProjValMeasure.proj_eq_zero_iff_forall_diag_apply_eq_zero _ _ _).mp h v)
   -- Conversely, a nonzero `P([c + ε, ∞))` would contain a domain vector violating the bound.
@@ -633,10 +639,12 @@ theorem _root_.IsSelfAdjoint.eq_spectralPVM_iff (hA : IsSelfAdjoint A)
   refine ⟨?_, fun h => ProjValMeasure.ext_of_diag fun ξ =>
     Measure.ext_of_resolventTransform fun z hz => ?_⟩
   · rintro rfl z hz ξ
-    exact hA.inner_resolvent_apply_eq_integral (hA.mem_resolventSet_of_im_ne_zero hz.ne') ξ
+    exact hA.inner_resolvent_apply_eq_integral
+      (hA.mem_continuousResolventSet_of_im_ne_zero hz.ne') ξ
   -- Mathlib's resolvent transform has the kernel `(s - z)⁻¹ = -(z - s)⁻¹`.
   rw [resolventTransform_eq_neg_integral_inv_sub, ← h z hz ξ,
-    hA.neg_inner_resolvent_apply_eq_resolventTransform (hA.mem_resolventSet_of_im_ne_zero hz.ne')]
+    hA.neg_inner_resolvent_apply_eq_resolventTransform
+      (hA.mem_continuousResolventSet_of_im_ne_zero hz.ne')]
 
 /-- **Compatibility with the bounded spectral measure.** For a bounded self-adjoint operator `T`,
 viewed as an everywhere defined partial linear map, the spectral measure is the spectral measure
@@ -768,13 +776,14 @@ private theorem mul_norm_le_norm_smul_sub_restrict_range_spectralPVM_proj
 /-- **Gap resolvent for a spectral restriction.** If the spectral measure of a self-adjoint
 partial linear map `A` vanishes on `B ∩ (c - δ, c + δ)` with `δ > 0`, then the real point `c` is a
 resolvent point of the part of `A` in the range of the spectral projection `P(B)`. -/
-theorem _root_.IsSelfAdjoint.mem_resolventSet_restrict_range_spectralPVM_proj
+theorem _root_.IsSelfAdjoint.mem_continuousResolventSet_restrict_range_spectralPVM_proj
     (hA : IsSelfAdjoint A) {B : Set ℝ} (hB : MeasurableSet B) {c δ : ℝ} (hδ : 0 < δ)
     (hgap : (A.spectralPVM hA).proj (B ∩ Set.Ioo (c - δ) (c + δ))
       (hB.inter measurableSet_Ioo) = 0) :
     (c : ℂ) ∈
-      (A.restrict (hA.isReducing_range_spectralPVM_proj B hB).isInvariant.apply_mem).resolventSet :=
-  (hA.isSelfAdjoint_restrict_range_spectralPVM_proj B hB).mem_resolventSet_of_norm_le hδ
+      (A.restrict
+        (hA.isReducing_range_spectralPVM_proj B hB).isInvariant.apply_mem).continuousResolventSet :=
+  (hA.isSelfAdjoint_restrict_range_spectralPVM_proj B hB).mem_continuousResolventSet_of_norm_le hδ
     (mul_norm_le_norm_smul_sub_restrict_range_spectralPVM_proj hA hB hgap)
 
 /-- **Gap resolvent bound for a spectral restriction.** If the spectral measure of a self-adjoint

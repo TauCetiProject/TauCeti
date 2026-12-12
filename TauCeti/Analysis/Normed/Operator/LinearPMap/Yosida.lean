@@ -61,7 +61,7 @@ theorem yosidaApproximation_apply (A : X →ₗ.[𝕜] X) (lambda : 𝕜) (x : X
 /-- At a point of the resolvent set, the Yosida approximation is `lambda A R(lambda, A)`
 pointwise. -/
 theorem yosidaApproximation_apply_eq_smul_apply_resolvent {A : X →ₗ.[𝕜] X} {lambda : 𝕜}
-    (hlambda : lambda ∈ LinearPMap.resolventSet A) (x : X) :
+    (hlambda : lambda ∈ LinearPMap.continuousResolventSet A) (x : X) :
     yosidaApproximation A lambda x = lambda • A ⟨LinearPMap.resolvent A lambda x,
       LinearPMap.resolvent_mem_domain hlambda x⟩ := by
   rw [yosidaApproximation_apply, LinearPMap.apply_resolvent hlambda]
@@ -69,8 +69,8 @@ theorem yosidaApproximation_apply_eq_smul_apply_resolvent {A : X →ₗ.[𝕜] X
 
 /-- Yosida approximations at two resolvent points commute. -/
 theorem yosidaApproximation_comm {A : X →ₗ.[𝕜] X} {lambda mu : 𝕜}
-    (hlambda : lambda ∈ LinearPMap.resolventSet A)
-    (hmu : mu ∈ LinearPMap.resolventSet A) :
+    (hlambda : lambda ∈ LinearPMap.continuousResolventSet A)
+    (hmu : mu ∈ LinearPMap.continuousResolventSet A) :
     Commute (yosidaApproximation A lambda) (yosidaApproximation A mu) := by
   have hRR : Commute
       (lambda ^ 2 • LinearPMap.resolvent A lambda)
@@ -96,7 +96,7 @@ theorem yosidaApproximation_comm {A : X →ₗ.[𝕜] X} {lambda mu : 𝕜}
 /-- At a resolvent point, the Yosida approximation acts on `x ∈ D(A)` as
 `A_lambda x = lambda R(lambda, A) (A x)`. -/
 theorem yosidaApproximation_apply_eq_smul_resolvent_apply {A : X →ₗ.[𝕜] X} {lambda : 𝕜}
-    (hlambda : lambda ∈ LinearPMap.resolventSet A) (x : A.domain) :
+    (hlambda : lambda ∈ LinearPMap.continuousResolventSet A) (x : A.domain) :
     yosidaApproximation A lambda (x : X) =
       lambda • LinearPMap.resolvent A lambda (A x) := by
   rw [yosidaApproximation_apply_eq_smul_apply_resolvent hlambda]
@@ -106,7 +106,7 @@ theorem yosidaApproximation_apply_eq_smul_resolvent_apply {A : X →ₗ.[𝕜] X
 norm tends to zero along a family of resolvent points. -/
 theorem tendsto_smul_resolvent_apply_of_mem {ι : Type*} {l : Filter ι} {z : ι → 𝕜}
     {A : X →ₗ.[𝕜] X}
-    (hres : ∀ᶠ i in l, z i ∈ A.resolventSet)
+    (hres : ∀ᶠ i in l, z i ∈ A.continuousResolventSet)
     (hzero : Filter.Tendsto (fun i => ‖A.resolvent (z i)‖) l (nhds 0))
     (x : A.domain) :
     Filter.Tendsto (fun i => z i • A.resolvent (z i) (x : X)) l (nhds (x : X)) := by
@@ -126,7 +126,7 @@ theorem tendsto_smul_resolvent_apply_of_mem {ι : Type*} {l : Filter ι} {z : ι
 resolvents tend to zero in operator norm and the operator has dense domain. -/
 theorem tendsto_smul_resolvent_apply {ι : Type*} {l : Filter ι} {z : ι → 𝕜}
     {A : X →ₗ.[𝕜] X} {M : ℝ}
-    (hres : ∀ᶠ i in l, z i ∈ A.resolventSet)
+    (hres : ∀ᶠ i in l, z i ∈ A.continuousResolventSet)
     (hzero : Filter.Tendsto (fun i => ‖A.resolvent (z i)‖) l (nhds 0))
     (hbound : ∀ᶠ i in l, ‖z i • A.resolvent (z i)‖ ≤ M)
     (hdense : Dense (A.domain : Set X)) (x : X) :
@@ -140,7 +140,7 @@ theorem tendsto_smul_resolvent_apply {ι : Type*} {l : Filter ι} {z : ι → �
 /-- Convergence of normalized resolvents at `A x` gives convergence of Yosida approximations
 on the domain of `A`. -/
 theorem tendsto_yosidaApproximation_apply {ι : Type*} {l : Filter ι} {z : ι → 𝕜}
-    {A : X →ₗ.[𝕜] X} (hres : ∀ᶠ i in l, z i ∈ A.resolventSet) (x : A.domain)
+    {A : X →ₗ.[𝕜] X} (hres : ∀ᶠ i in l, z i ∈ A.continuousResolventSet) (x : A.domain)
     (hlim : Filter.Tendsto (fun i => z i • A.resolvent (z i) (A x)) l (nhds (A x))) :
     Filter.Tendsto (fun i => yosidaApproximation A (z i) x) l (nhds (A x)) := by
   apply hlim.congr'

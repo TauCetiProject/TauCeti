@@ -32,8 +32,8 @@ because that is the form in which callers have their information: a semigroup gr
 ## Main results
 
 * `ContinuousLinearMap.isResolventAt_vadd`: the perturbed inverse, as an `IsResolventAt` witness.
-* `ContinuousLinearMap.mem_resolventSet_vadd`: a resolvent point survives a bounded perturbation
-  small against the resolvent.
+* `ContinuousLinearMap.mem_continuousResolventSet_vadd`: a resolvent point survives a bounded
+  perturbation small against the resolvent.
 * `ContinuousLinearMap.resolvent_vadd`: the perturbed resolvent in closed form.
 * `ContinuousLinearMap.norm_resolvent_vadd_le`: the norm bound for the perturbed resolvent.
 
@@ -62,7 +62,7 @@ variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X]
 and the bounded operator `B` satisfies `‖B‖ * r < 1` for some bound `r` on `‖R(lambda, A)‖`, then
 `R(lambda, A) (I - B R(lambda, A))⁻¹` inverts `lambda • I - (B + A)`. -/
 theorem _root_.ContinuousLinearMap.isResolventAt_vadd
-    (B : X →L[𝕜] X) (h : lambda ∈ A.resolventSet)
+    (B : X →L[𝕜] X) (h : lambda ∈ A.continuousResolventSet)
     (hr : ‖A.resolvent lambda‖ ≤ r) (hB : ‖B‖ * r < 1) :
     IsResolventAt ((B : X →ₗ[𝕜] X) +ᵥ A) lambda
       (A.resolvent lambda * Ring.inverse (1 - B * A.resolvent lambda)) := by
@@ -73,32 +73,32 @@ theorem _root_.ContinuousLinearMap.isResolventAt_vadd
 /-- **A resolvent point survives a small bounded perturbation.** If `lambda` lies in the
 resolvent set of `A` and the bounded operator `B` satisfies `‖B‖ * r < 1` for some bound `r` on
 `‖R(lambda, A)‖`, then `lambda` lies in the resolvent set of `B +ᵥ A`. -/
-theorem _root_.ContinuousLinearMap.mem_resolventSet_vadd
-    (B : X →L[𝕜] X) (h : lambda ∈ A.resolventSet)
+theorem _root_.ContinuousLinearMap.mem_continuousResolventSet_vadd
+    (B : X →L[𝕜] X) (h : lambda ∈ A.continuousResolventSet)
     (hr : ‖A.resolvent lambda‖ ≤ r) (hB : ‖B‖ * r < 1) :
-    lambda ∈ ((B : X →ₗ[𝕜] X) +ᵥ A).resolventSet :=
-  (B.isResolventAt_vadd h hr hB).mem_resolventSet
+    lambda ∈ ((B : X →ₗ[𝕜] X) +ᵥ A).continuousResolventSet :=
+  (B.isResolventAt_vadd h hr hB).mem_continuousResolventSet
 
 /-- **The perturbed resolvent in closed form.** Under the hypotheses of
-`ContinuousLinearMap.mem_resolventSet_vadd`, the resolvent of `B +ᵥ A` is
+`ContinuousLinearMap.mem_continuousResolventSet_vadd`, the resolvent of `B +ᵥ A` is
 `R(lambda, A) (I - B R(lambda, A))⁻¹`. -/
 theorem _root_.ContinuousLinearMap.resolvent_vadd
-    (B : X →L[𝕜] X) (h : lambda ∈ A.resolventSet)
+    (B : X →L[𝕜] X) (h : lambda ∈ A.continuousResolventSet)
     (hr : ‖A.resolvent lambda‖ ≤ r) (hB : ‖B‖ * r < 1) :
     ((B : X →ₗ[𝕜] X) +ᵥ A).resolvent lambda =
       A.resolvent lambda * Ring.inverse (1 - B * A.resolvent lambda) :=
   resolvent_eq_of_isResolventAt (B.isResolventAt_vadd h hr hB)
 
 /-- **The perturbed resolvent bound.** Under the hypotheses of
-`ContinuousLinearMap.mem_resolventSet_vadd`, the resolvent of `B +ᵥ A` is bounded by
+`ContinuousLinearMap.mem_continuousResolventSet_vadd`, the resolvent of `B +ᵥ A` is bounded by
 `r / (1 - ‖B‖ r)`. -/
 theorem _root_.ContinuousLinearMap.norm_resolvent_vadd_le
-    (B : X →L[𝕜] X) (h : lambda ∈ A.resolventSet)
+    (B : X →L[𝕜] X) (h : lambda ∈ A.continuousResolventSet)
     (hr : ‖A.resolvent lambda‖ ≤ r) (hB : ‖B‖ * r < 1) :
     ‖((B : X →ₗ[𝕜] X) +ᵥ A).resolvent lambda‖ ≤ r / (1 - ‖B‖ * r) := by
   have hrnonneg : 0 ≤ r := (norm_nonneg _).trans hr
   have hden : 0 < 1 - ‖B‖ * r := by linarith
-  have hp := B.mem_resolventSet_vadd h hr hB
+  have hp := B.mem_continuousResolventSet_vadd h hr hB
   refine ContinuousLinearMap.opNorm_le_bound _ (div_nonneg hrnonneg hden.le) fun y => ?_
   set x : X := ((B : X →ₗ[𝕜] X) +ᵥ A).resolvent lambda y
   have hmem : x ∈ A.domain := resolvent_mem_domain hp y

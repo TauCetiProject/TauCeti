@@ -122,7 +122,7 @@ theorem _root_.IsSelfAdjoint.adjoint_imaginaryYosidaApproximation
     (A.imaginaryYosidaApproximation r).adjoint = A.imaginaryYosidaApproximation (-r) := by
   by_cases hr : r = 0
   · simp [hr]
-  have hz := hA.mem_resolventSet_I_mul hr
+  have hz := hA.mem_continuousResolventSet_I_mul hr
   rw [← ContinuousLinearMap.star_eq_adjoint]
   simp only [imaginaryYosidaApproximation_def, star_sub, star_neg, star_smul, star_one]
   rw [ContinuousLinearMap.star_eq_adjoint, hA.adjoint_resolvent hz]
@@ -150,7 +150,7 @@ theorem _root_.IsSelfAdjoint.commute_symmetricYosidaApproximation
   have hcomm (u v : ℝ) (hu : u ≠ 0) (hv : v ≠ 0) :
       Commute (A.imaginaryYosidaApproximation u) (A.imaginaryYosidaApproximation v) :=
     LinearPMap.yosidaApproximation_comm
-      (hA.mem_resolventSet_I_mul hu) (hA.mem_resolventSet_I_mul hv)
+      (hA.mem_continuousResolventSet_I_mul hu) (hA.mem_continuousResolventSet_I_mul hv)
   exact (hcomm r s hr hs).add_left (hcomm (-r) s (neg_ne_zero.mpr hr) hs) |>.add_right
     ((hcomm r (-s) hr (neg_ne_zero.mpr hs)).add_left
       (hcomm (-r) (-s) (neg_ne_zero.mpr hr) (neg_ne_zero.mpr hs)))
@@ -162,7 +162,7 @@ theorem _root_.IsSelfAdjoint.tendsto_smul_resolvent_I_mul_apply
   have hn : ∀ᶠ r : ℝ in cocompact ℝ, r ≠ 0 :=
     by simpa using (isCompact_singleton (x := (0 : ℝ))).compl_mem_cocompact
   apply LinearPMap.tendsto_smul_resolvent_apply
-    (hn.mono fun _ hr => hA.mem_resolventSet_I_mul hr) _
+    (hn.mono fun _ hr => hA.mem_continuousResolventSet_I_mul hr) _
     (.of_forall (hA.norm_smul_resolvent_I_mul_le_one)) hA.dense_domain x
   apply squeeze_zero' (.of_forall fun _ => norm_nonneg _) _
     (tendsto_norm_cocompact_atTop (E := ℝ)).inv_tendsto_atTop
@@ -177,7 +177,7 @@ theorem _root_.IsSelfAdjoint.tendsto_imaginaryYosidaApproximation_apply
   apply LinearPMap.tendsto_yosidaApproximation_apply _ x
     (hA.tendsto_smul_resolvent_I_mul_apply (A x))
   filter_upwards [(isCompact_singleton (x := (0 : ℝ))).compl_mem_cocompact] with r hr
-  exact hA.mem_resolventSet_I_mul (by simpa using hr)
+  exact hA.mem_continuousResolventSet_I_mul (by simpa using hr)
 
 /-- The symmetric approximations converge to the original operator on its domain. -/
 theorem _root_.IsSelfAdjoint.tendsto_symmetricYosidaApproximation_apply

@@ -37,7 +37,7 @@ complexification of the real resolvent of `A`, with the same norm.
   `lambda • I - A` complexifies to an inverse of `lambda • I - A_ℂ` over the reals.
 * `StronglyContinuousSemigroup.resolvent_complexify_generator`: the real resolvent of the
   generator of `S_ℂ` is the complexified resolvent.
-* `StronglyContinuousSemigroup.ofReal_mem_resolventSet_complexify_complexGenerator` and
+* `StronglyContinuousSemigroup.ofReal_mem_continuousResolventSet_complexify_complexGenerator` and
   `StronglyContinuousSemigroup.resolvent_complexify_complexGenerator_ofReal`: the same statements
   for the complex generator `A_ℂ` at the real point `(lambda : ℂ)`.
 
@@ -77,16 +77,17 @@ theorem isResolventAt_complexify_generator (S : StronglyContinuousSemigroup X) {
 
 /-- Every real point of the resolvent set of the generator of `S` lies in the resolvent set of the
 generator of the complexified semigroup. -/
-theorem mem_resolventSet_complexify_generator (S : StronglyContinuousSemigroup X) {lambda : ℝ}
-    (h : lambda ∈ LinearPMap.resolventSet S.generator) :
-    lambda ∈ LinearPMap.resolventSet S.complexify.generator :=
-  (S.isResolventAt_complexify_generator (LinearPMap.isResolventAt_resolvent h)).mem_resolventSet
+theorem mem_continuousResolventSet_complexify_generator (S : StronglyContinuousSemigroup X)
+    {lambda : ℝ} (h : lambda ∈ LinearPMap.continuousResolventSet S.generator) :
+    lambda ∈ LinearPMap.continuousResolventSet S.complexify.generator :=
+  (S.isResolventAt_complexify_generator
+    (LinearPMap.isResolventAt_resolvent h)).mem_continuousResolventSet
 
 /-- **The resolvent commutes with complexification**, read over the reals: at a point `lambda` of
 the resolvent set of `A`, the resolvent of the generator of `S_ℂ` is the complexification of
 `R(lambda, A)`. -/
 theorem resolvent_complexify_generator (S : StronglyContinuousSemigroup X) {lambda : ℝ}
-    (h : lambda ∈ LinearPMap.resolventSet S.generator) :
+    (h : lambda ∈ LinearPMap.continuousResolventSet S.generator) :
     LinearPMap.resolvent S.complexify.generator lambda =
       (LinearPMap.resolvent S.generator lambda).complexify.restrictScalars ℝ :=
   LinearPMap.resolvent_eq_of_isResolventAt
@@ -94,28 +95,30 @@ theorem resolvent_complexify_generator (S : StronglyContinuousSemigroup X) {lamb
 
 /-- Every real point `lambda` of the resolvent set of `A` gives the point `(lambda : ℂ)` of the
 complex resolvent set of the complex generator `A_ℂ` of the complexified semigroup. -/
-theorem ofReal_mem_resolventSet_complexify_complexGenerator (S : StronglyContinuousSemigroup X)
-    {lambda : ℝ} (h : lambda ∈ LinearPMap.resolventSet S.generator) :
+theorem ofReal_mem_continuousResolventSet_complexify_complexGenerator
+    (S : StronglyContinuousSemigroup X) {lambda : ℝ}
+    (h : lambda ∈ LinearPMap.continuousResolventSet S.generator) :
     (lambda : ℂ) ∈
-      LinearPMap.resolventSet (S.complexify.complexGenerator S.isComplexLinear_complexify) := by
-  have hreal : lambda ∈ LinearPMap.resolventSet
+      LinearPMap.continuousResolventSet
+        (S.complexify.complexGenerator S.isComplexLinear_complexify) := by
+  have hreal : lambda ∈ LinearPMap.continuousResolventSet
       ((S.complexify.complexGenerator S.isComplexLinear_complexify).restrictScalars ℝ) := by
     rw [complexGenerator_restrictScalars]
-    exact S.mem_resolventSet_complexify_generator h
+    exact S.mem_continuousResolventSet_complexify_generator h
   simpa only [Complex.coe_algebraMap] using
-    LinearPMap.mem_resolventSet_restrictScalars_iff.mp hreal
+    LinearPMap.mem_continuousResolventSet_restrictScalars_iff.mp hreal
 
 /-- **The complex resolvent on the real axis.** At a real point `lambda` of the resolvent set of
 `A`, the resolvent of the complex generator `A_ℂ` of the complexified semigroup is the
 complexification of `R(lambda, A)`. -/
 theorem resolvent_complexify_complexGenerator_ofReal (S : StronglyContinuousSemigroup X)
-    {lambda : ℝ} (h : lambda ∈ LinearPMap.resolventSet S.generator) :
+    {lambda : ℝ} (h : lambda ∈ LinearPMap.continuousResolventSet S.generator) :
     LinearPMap.resolvent (S.complexify.complexGenerator S.isComplexLinear_complexify) lambda =
       (LinearPMap.resolvent S.generator lambda).complexify := by
-  have hreal : lambda ∈ LinearPMap.resolventSet
+  have hreal : lambda ∈ LinearPMap.continuousResolventSet
       ((S.complexify.complexGenerator S.isComplexLinear_complexify).restrictScalars ℝ) := by
     rw [complexGenerator_restrictScalars]
-    exact S.mem_resolventSet_complexify_generator h
+    exact S.mem_continuousResolventSet_complexify_generator h
   have hrestrict := LinearPMap.restrictScalars_resolvent hreal
   rw [Complex.coe_algebraMap, complexGenerator_restrictScalars,
     S.resolvent_complexify_generator h] at hrestrict
