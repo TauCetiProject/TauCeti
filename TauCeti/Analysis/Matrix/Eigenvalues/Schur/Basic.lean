@@ -57,6 +57,13 @@ section Ordered
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
+/-- The characteristic polynomial of the Euclidean linear operator `A.toEuclideanLin` equals the
+characteristic polynomial of `A`. -/
+@[simp]
+theorem charpoly_toEuclideanLin {ι : Type*} [Fintype ι] [DecidableEq ι] (A : Matrix ι ι 𝕜) :
+    A.toEuclideanLin.charpoly = A.charpoly := by
+  rw [toEuclideanLin_eq_toLin_orthonormal, charpoly_toLin]
+
 /-- **Unitary block reduction along an invariant subspace.** If `W` is an `r`-dimensional
 subspace of `EuclideanSpace 𝕜 (Fin (r + m))` invariant under `A.toEuclideanLin`, then `A` is
 unitarily similar to a block upper triangular matrix whose upper-left `r × r` block has the
@@ -133,7 +140,7 @@ private theorem exists_unitary_initial_schur_block {n : ℕ}
   have hA'char : A'.charpoly = A.charpoly := by
     simpa [A', reindex_apply] using charpoly_reindex c.symm A
   have heig : HasEigenvalue A'.toEuclideanLin (d 0) := by
-    rw [hasEigenvalue_iff_isRoot_charpoly, toEuclideanLin_eq_toLin_orthonormal, charpoly_toLin]
+    rw [hasEigenvalue_iff_isRoot_charpoly, charpoly_toEuclideanLin]
     simp [Polynomial.IsRoot, hA'char, hd, Fin.prod_univ_succ]
   obtain ⟨v, hv⟩ := heig.exists_hasEigenvector
   let W : Submodule 𝕜 (EuclideanSpace 𝕜 (Fin (1 + n))) := 𝕜 ∙ v
@@ -144,11 +151,8 @@ private theorem exists_unitary_initial_schur_block {n : ℕ}
     exact W.smul_mem _ (W.smul_mem _ (Submodule.subset_span rfl))
   obtain ⟨U', C, F, D, hB', hCchar, hA'prod⟩ :=
     exists_unitary_submatrix_fromBlocks_of_le_comap A' hW (finrank_span_singleton hv.2)
-  have hCdiag : C = diagonal fun _ : Fin 1 ↦ C 0 0 := by
-    ext i j
-    simp [Fin.eq_zero i, Fin.eq_zero j]
   have hCpoly : C.charpoly = X - Polynomial.C (C 0 0) := by
-    rw [hCdiag, charpoly_diagonal, Fin.prod_univ_one, diagonal_apply_eq]
+    simp [charpoly, det_unique]
   have hC0 : C 0 0 = d 0 := by
     have heigW : HasEigenvalue (A'.toEuclideanLin.restrict hW) (d 0) :=
       hasEigenvalue_of_hasEigenvector (x := (⟨v, Submodule.subset_span rfl⟩ : W))
@@ -165,6 +169,9 @@ private theorem exists_unitary_initial_schur_block {n : ℕ}
       simpa [U, A'] using star_submatrix_mul_mul_submatrix U'.val A c.symm
     have hsub : c.symm ∘ (finSumFinEquiv.trans c) = finSumFinEquiv :=
       funext fun x ↦ c.symm_apply_apply _
+    have hCdiag : C = diagonal fun _ : Fin 1 ↦ C 0 0 := by
+      ext i j
+      simp [Fin.eq_zero i, Fin.eq_zero j]
     rw [hconj, submatrix_submatrix, hsub, hB', hCdiag, hC0]
   · rw [hA'char, hd, Fin.prod_univ_succ, hCpoly, hC0] at hA'prod
     exact mul_left_cancel₀ (X_sub_C_ne_zero (d 0)) hA'prod.symm

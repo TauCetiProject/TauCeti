@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.Matrix.Hessenberg.Defs
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.RingTheory.Polynomial.RootEnumeration
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Analysis.Complex.Polynomial.Conjugation
 import TauCeti.Analysis.Matrix.Eigenvalues.Schur.Basic
 import TauCeti.Analysis.Polynomial.RealRoots.Quadratic
@@ -88,10 +87,6 @@ public section
 open Polynomial
 
 namespace Matrix
-
-private theorem charpoly_toEuclideanLin {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
-    (A : Matrix ι ι 𝕜) : A.toEuclideanLin.charpoly = A.charpoly := by
-  rw [toEuclideanLin_eq_toLin_orthonormal, charpoly_toLin]
 
 /-- **Real triangularization.** A real matrix `A` is orthogonally similar to an upper triangular
 matrix with diagonal `d` exactly when `d` enumerates the eigenvalues of `A` in `ℂ` with their
@@ -185,41 +180,30 @@ theorem roots_toSquareBlock (hT : IsRealSchurForm T b) (a : α) :
         ((T.toSquareBlock b a).map (algebraMap ℝ ℂ)).charpoly.roots = {z, star z} := by
   let M := T.toSquareBlock b a
   rcases hT.card_eq_one_or a with h1 | ⟨h2, hno⟩
-  · let e := Fintype.equivFinOfCardEq h1
-    let r : ℝ := (M.submatrix e.symm e.symm) 0 0
-    refine .inl ⟨r, ?_⟩
-    have hdiag : M.submatrix e.symm e.symm = diagonal fun _ ↦ r := by
-      ext i j; simp [r, Fin.eq_zero i, Fin.eq_zero j]
-    have hchar : M.charpoly = X - C r := by
-      rw [← charpoly_reindex e M, reindex_apply, hdiag, charpoly_diagonal, Fin.prod_univ_one]
+  · obtain ⟨i, hi⟩ := Fintype.card_eq_one_iff.mp h1
+    have : Unique {k // b k = a} := ⟨⟨i⟩, hi⟩
+    refine .inl ⟨M i i, ?_⟩
+    have hchar : M.charpoly = X - C (M i i) := by
+      simp [charpoly, det_unique, hi default]
     rw [roots_charpoly_map_eq_aroots, hchar, aroots_X_sub_C, Complex.coe_algebraMap]
   · refine .inr ?_
     have hcard : (M.charpoly.aroots ℂ).card = 2 := by
       rw [IsAlgClosed.card_aroots_eq_natDegree, charpoly_natDegree_eq_dim, h2]
-    obtain ⟨z, hz⟩ :=
-      Multiset.card_pos_iff_exists_mem.mp (by omega : 0 < (M.charpoly.aroots ℂ).card)
-    have haeval : aeval z M.charpoly = 0 := (mem_aroots.mp hz).2
-    have him : z.im ≠ 0 := by
-      intro him0
-      have hzr : z = algebraMap ℝ ℂ z.re := Complex.ext rfl (by simp [him0])
-      exact hno z.re (isRoot_of_aeval_algebraMap_eq_zero (hzr ▸ haeval))
+    obtain ⟨z, w, hzw⟩ := Multiset.card_eq_two.mp hcard
+    have hz : z ∈ M.charpoly.aroots ℂ := by simp [hzw]
+    have him : z.im ≠ 0 := fun him0 ↦
+      hno z.re (isRoot_of_aeval_algebraMap_eq_zero
+        ((Complex.ext rfl (by simp [him0]) : z = algebraMap ℝ ℂ z.re) ▸ (mem_aroots.mp hz).2))
     have hstar_mem : star z ∈ M.charpoly.aroots ℂ := by
       rw [Complex.star_def, ← map_conj_aroots M.charpoly]
       exact Multiset.mem_map_of_mem (starRingEnd ℂ) hz
-    have hne : star z ≠ z := fun h ↦ him (by
-      rw [Complex.star_def] at h
-      exact Complex.conj_eq_iff_im.mp h)
-    have hmem_erase : star z ∈ (M.charpoly.aroots ℂ).erase z :=
-      (Multiset.mem_erase_of_ne hne).mpr hstar_mem
-    have hcard_erase : ((M.charpoly.aroots ℂ).erase z).card = 1 := by
-      rw [Multiset.card_erase_of_mem hz, hcard]
-      simp
-    have hnil : ((M.charpoly.aroots ℂ).erase z).erase (star z) = 0 :=
-      Multiset.card_eq_zero.mp (by rw [Multiset.card_erase_of_mem hmem_erase, hcard_erase]; simp)
-    refine ⟨z, him, ?_⟩
-    rw [roots_charpoly_map_eq_aroots, ← Multiset.cons_erase hz, ← Multiset.cons_erase hmem_erase,
-      hnil]
-    simp [Multiset.insert_eq_cons]
+    have hne : star z ≠ z := fun h ↦
+      him (Complex.conj_eq_iff_im.mp (by simpa [Complex.star_def] using h))
+    have hw : w = star z := by
+      simp only [hzw, Multiset.insert_eq_cons, Multiset.mem_cons,
+        Multiset.mem_singleton] at hstar_mem
+      exact (hstar_mem.resolve_left hne).symm
+    exact ⟨z, him, by rw [roots_charpoly_map_eq_aroots, hzw, hw]⟩
 
 /-- The complex characteristic roots of a real Schur form are the sum, with multiplicity, of
 those of its diagonal blocks. -/
