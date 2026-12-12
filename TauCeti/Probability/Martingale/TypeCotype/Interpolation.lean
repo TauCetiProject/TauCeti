@@ -84,7 +84,7 @@ variable {X₀ X₁ V : Type*} [NormedAddCommGroup X₀] [NormedSpace ℝ X₀] 
 omit [Finite K] in
 /-- The synthesis matrix bound of `TauCeti.MartingaleTypeBound.eLpNorm_sum_diffCoeff_smul_le`,
 stated at a finite exponent `r ≥ 1` of `ℝ≥0∞`. -/
-private theorem eLpNorm_sum_diffCoeff_smul_le_of_type [Fintype K] [DecidableEq K] {X : Type*}
+private theorem eLpNorm_sum_diffCoeff_smul_le_of_type [Fintype K] {X : Type*}
     [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X] {r : ℝ≥0∞} [Fact (1 ≤ r)]
     (hr : r ≠ ∞) {C : ℝ≥0} (h : MartingaleTypeBound X r.toReal r.toReal C) (n : ℕ)
     (u : K × Fin (n + 1) → X) :
@@ -96,7 +96,7 @@ private theorem eLpNorm_sum_diffCoeff_smul_le_of_type [Fintype K] [DecidableEq K
 omit [Finite K] in
 /-- The difference matrix bound of `TauCeti.MartingaleCotypeBound.eLpNorm_sum_diffCoeff_smul_le`,
 stated at a finite exponent `r ≥ 1` of `ℝ≥0∞`. -/
-private theorem eLpNorm_sum_diffCoeff_smul_le_of_cotype [Fintype K] [DecidableEq K] {X : Type*}
+private theorem eLpNorm_sum_diffCoeff_smul_le_of_cotype [Fintype K] {X : Type*}
     [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X] {r : ℝ≥0∞} [Fact (1 ≤ r)]
     (hr : r ≠ ∞) {C : ℝ≥0} (h : MartingaleCotypeBound X r.toReal r.toReal C) (n : ℕ)
     (u : K → X) :
@@ -153,7 +153,7 @@ omit [Finite K] in
 difference matrices up to time `n` are bounded on `L^{p₀}(ν; X₀)` with constant `C₀` and on
 `L^{p₁}(ν; X₁)` with constant `C₁`, the jump norm of a martingale with values in the second mean
 space is bounded at the interpolated exponent `p` with constant `C₀ ^ (1 - θ) C₁ ^ θ`. -/
-private theorem eLpNorm_jumpNorm_le_of_meanSpace [Fintype K] [DecidableEq K] (hp_top : p ≠ ∞)
+private theorem eLpNorm_jumpNorm_le_of_meanSpace [Fintype K] (hp_top : p ≠ ∞)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) {C₀ C₁ : ℝ≥0} {n : ℕ}
     (h₀ : ∀ u : K → X₀, eLpNorm (fun z : K × Fin (n + 1) ↦ ∑ y, diffCoeff ν F z.2 z.1 y • u y) p₀
       (ν.prod Measure.count) ≤ C₀ * eLpNorm u p₀ ν)
