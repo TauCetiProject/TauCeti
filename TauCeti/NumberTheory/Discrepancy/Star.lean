@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Data.Finset.Card
+import Mathlib.Topology.Algebra.Ring.Real
 
 /-!
 # Star discrepancy of finite samples
@@ -62,6 +63,42 @@ theorem abs_card_filter_div_sub_le_starDiscrepancy {n : ℕ} (x : Fin n → ℝ)
   refine le_csSup ⟨1, ?_⟩ ⟨t, ht, rfl⟩
   rintro _ ⟨u, hu, rfl⟩
   exact abs_card_filter_div_sub_le_one x hu
+
+open Set Filter in
+open scoped Topology in
+/-- Closed cuts obey the same star-discrepancy bound as strict cuts. -/
+theorem abs_card_filter_le_div_sub_le_starDiscrepancy {n : ℕ} (x : Fin n → ℝ)
+    (hn : n ≠ 0) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
+    |((Finset.univ.filter fun i ↦ x i ≤ t).card : ℝ) / n - t| ≤ TauCeti.starDiscrepancy x := by
+  rcases ht.2.eq_or_lt with rfl | ht1
+  · have hc : ((Finset.univ.filter fun i ↦ x i ≤ 1).card : ℝ) / n ≤ 1 := by
+      simpa only [Fintype.card_fin] using
+        ((Finset.univ.filter fun i ↦ x i ≤ 1).card_div_fintype_card_mem_Icc (K := ℝ)).2
+    have hm : (Finset.univ.filter fun i ↦ x i < 1).card ≤
+        (Finset.univ.filter fun i ↦ x i ≤ 1).card :=
+      Finset.card_le_card (fun i hi ↦ Finset.mem_filter.mpr
+        ⟨Finset.mem_univ _, (Finset.mem_filter.mp hi).2.le⟩)
+    refine le_trans ?_ (abs_card_filter_div_sub_le_starDiscrepancy x hn ht)
+    rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hc)]
+    refine le_trans ?_ (neg_le_abs _)
+    rw [neg_sub]
+    exact sub_le_sub_left (div_le_div_of_nonneg_right (Nat.cast_le.mpr hm) (by positivity)) _
+  have he (i : Fin n) : ∀ᶠ u in 𝓝[>] t, x i < u ↔ x i ≤ t := by
+    by_cases h : x i ≤ t
+    · filter_upwards [self_mem_nhdsWithin] with u hu
+      exact iff_of_true (h.trans_lt hu) h
+    · filter_upwards [(gt_mem_nhds (lt_of_not_ge h)).filter_mono nhdsWithin_le_nhds] with u hu
+      exact iff_of_false (not_lt.mpr hu.le) h
+  let a := ((Finset.univ.filter fun i ↦ x i ≤ t).card : ℝ) / n
+  have hlim : Tendsto (fun u : ℝ ↦ |a - u|) (𝓝[>] t) (𝓝 |a - t|) :=
+    ((continuous_const.sub continuous_id).abs.tendsto t).mono_left nhdsWithin_le_nhds
+  apply le_of_tendsto hlim
+  filter_upwards [eventually_all.mpr he, self_mem_nhdsWithin,
+    (gt_mem_nhds ht1).filter_mono nhdsWithin_le_nhds] with u hu htu hu1
+  have hc : (Finset.univ.filter fun i ↦ x i ≤ t) = Finset.univ.filter fun i ↦ x i < u :=
+    Finset.filter_congr fun i _ ↦ (hu i).symm
+  simpa only [a, hc] using
+    TauCeti.abs_card_filter_div_sub_le_starDiscrepancy x hn ⟨ht.1.trans (le_of_lt htu), hu1.le⟩
 
 /-- The star discrepancy is nonnegative, including for the empty sample. -/
 theorem starDiscrepancy_nonneg {n : ℕ} (x : Fin n → ℝ) : 0 ≤ starDiscrepancy x := by

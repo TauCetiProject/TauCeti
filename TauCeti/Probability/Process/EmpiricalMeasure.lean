@@ -121,6 +121,15 @@ theorem empiricalFiniteMeasure_apply_eq_card_filter {x : κ → α} {s : Set α}
   rw [empiricalFiniteMeasure_apply hs]
   simp [Set.indicator_apply]
 
+/-- The real mass of a measurable set is the fraction of sample indices landing in it,
+counting repeated observations separately. -/
+theorem empiricalFiniteMeasure_real_eq_card_filter {x : κ → α} {s : Set α}
+    [DecidablePred (· ∈ s)] (hs : MeasurableSet s) :
+    (empiricalFiniteMeasure x : Measure α).real s =
+      ((Finset.univ.filter fun i ↦ x i ∈ s).card : ℝ) / Fintype.card κ := by
+  rw [Measure.real, empiricalFiniteMeasure_apply_eq_card_filter hs]
+  simp [ENNReal.toReal_mul, div_eq_inv_mul]
+
 /-- An empirical finite measure is carried by the finite set of values of the family. -/
 theorem ae_mem_image_empiricalFiniteMeasure [MeasurableSingletonClass α] [DecidableEq α]
     (x : κ → α) : ∀ᵐ y ∂(empiricalFiniteMeasure x : Measure α), y ∈ Finset.univ.image x := by
@@ -236,6 +245,16 @@ theorem integral_empiricalFiniteMeasure_of_measurableSingletonClass [MeasurableS
   · exact integrable_finsetSum_measure.1 (by
       simpa only [empiricalFiniteMeasure_toMeasure] using
         integrable_empiricalFiniteMeasure (x := x) f)
+
+/-- Integrating over a measurable set containing every observation gives the full sample
+average, for any integrand with values in a complete real normed space. -/
+theorem setIntegral_empiricalFiniteMeasure_of_forall_mem [MeasurableSingletonClass α]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {x : κ → α} {s : Set α}
+    (hs : MeasurableSet s) (hx : ∀ i, x i ∈ s) (f : α → E) :
+    ∫ y in s, f y ∂(empiricalFiniteMeasure x : Measure α) =
+      (Fintype.card κ : ℝ)⁻¹ • ∑ i, f (x i) := by
+  rw [← integral_indicator hs, integral_empiricalFiniteMeasure_of_measurableSingletonClass]
+  simp [hx]
 
 /-- The Lebesgue integral against an empirical finite measure is the average over the family. -/
 theorem lintegral_empiricalFiniteMeasure {x : κ → α} {f : α → ℝ≥0∞} (hf : Measurable f) :
