@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Young.Rect.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cutoff
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ShortSourceBudget
 
 /-!
@@ -86,11 +87,11 @@ theorem sum_card_sourceWeightDiagram_shortColumns :
     rw [D.colLen_sourceWeightDiagram_of_mem ((YoungDiagram.mem_cells c).mp hc)]
     exact D.one_lt_sourceRank
   simp_rw [hf]
-  simp only [D.sourceWeightDiagram_def, YoungDiagram.cells_rect, card_product, card_range, one_mul]
+  simp only [D.sourceWeightDiagram_def, YoungDiagram.card_rect, one_mul]
   rw [(P.hostPlaceEquiv s).sum_comp (fun u ↦
     if ZMod.unitsMap (P.q₀_dvd_q₁ s) u = 1 then x * D.b else 0)]
-  simp only [sum_ite, sum_const_zero, add_zero, sum_const, nsmul_eq_mul, ← Fintype.card_subtype,
-    P.card_unitsMap_q₁_fiber, Nat.cast_id, s]
+  simp only [sum_ite, sum_const_zero, add_zero, sum_const, nsmul_eq_mul, Nat.cast_id]
+  rw [← D.aPlaces_def, D.card_aPlaces]
 
 /-- The short-basis threshold for the actual source weight fits the analytic error budget,
 after reserving a factor of four per infinite place for ramification. The integer used in
