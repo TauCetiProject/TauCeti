@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import TauCeti.MeasureTheory.Group.QuasiInvariant
 public import TauCeti.RepresentationTheory.Multiplier.Basic
 public import TauCeti.RepresentationTheory.SU11.Euler
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.Poisson
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.RCLike.Basic

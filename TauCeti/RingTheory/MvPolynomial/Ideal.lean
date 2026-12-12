@@ -146,9 +146,9 @@ theorem idealOfVars_fin_two : idealOfVars (Fin 2) R = Ideal.span {X 0, X 1} := b
 
 /-- Evaluating the ideal of the variables gives the ideal spanned by their values. -/
 theorem map_aeval_idealOfVars {A : Type*} [CommSemiring A] [Algebra R A] (g : σ → A) :
-    (idealOfVars σ R).map (aeval g) = Ideal.span (Set.range g) := by
+    (idealOfVars σ R).map (aeval (R := R) g) = Ideal.span (Set.range g) := by
   rw [idealOfVars, Ideal.map_span, ← Set.range_comp]
-  simp only [Function.comp_def, aeval_X]
+  simp only [Function.comp_def, RingHom.coe_coe, aeval_X]
 
 /-- Evaluating the ideal of the variables along a ring homomorphism of the coefficients gives the
 ideal spanned by the values of the variables. -/
@@ -329,7 +329,7 @@ variable {ι : Type*} {R : Type*} [CommRing R]
 /-- The graph of a family of polynomials is cut out by the equations
 `Y i - f i`: their ideal is the kernel of substitution, keeping the original variables. -/
 theorem ker_aeval_sumElim (f : ι → MvPolynomial σ R) :
-    RingHom.ker (aeval (Sum.elim X f)) =
+    RingHom.ker (aeval (R := R) (Sum.elim X f) : MvPolynomial (σ ⊕ ι) R →+* MvPolynomial σ R) =
       Ideal.span (Set.range fun i ↦ X (Sum.inr i) - rename Sum.inl (f i)) := by
   let J := Ideal.span (Set.range fun i ↦ X (Sum.inr i) - rename Sum.inl (f i))
   let q := Ideal.Quotient.mkₐ R J
@@ -351,9 +351,9 @@ theorem ker_aeval_sumElim (f : ι → MvPolynomial σ R) :
 /-- The relations among a family of polynomials are obtained by eliminating the original
 variables from its graph equations. No finiteness or field hypothesis is needed. -/
 theorem ker_aeval_eq_comap_graph (f : ι → MvPolynomial σ R) :
-    RingHom.ker (aeval f) =
+    RingHom.ker (aeval (R := R) f : MvPolynomial ι R →+* MvPolynomial σ R) =
       (Ideal.span (Set.range fun i ↦ X (Sum.inr i) - rename Sum.inl (f i))).comap
-        (rename (R := R) Sum.inr) := by
+        (rename (R := R) (Sum.inr : ι → σ ⊕ ι)) := by
   rw [← ker_aeval_sumElim]
   ext p
   simp [RingHom.mem_ker, aeval_rename]
@@ -366,12 +366,13 @@ the graph equations `X (e (inr t)) - f t`, with the variables of `f t` renamed t
 theorem ker_aeval_eq_span_of_rename_sumElim {τ υ : Type*} (e : σ ⊕ τ ≃ ι) {φ : σ → υ}
     (hφ : Function.Injective φ) (f : τ → MvPolynomial σ R) {g : ι → MvPolynomial υ R}
     (hg : ∀ x, g (e x) = rename φ (Sum.elim X f x)) :
-    RingHom.ker (aeval g) =
+    RingHom.ker (aeval (R := R) g : MvPolynomial ι R →+* MvPolynomial υ R) =
       Ideal.span (Set.range fun t ↦ X (e (Sum.inr t)) - rename (e ∘ Sum.inl) (f t)) := by
   have h : aeval g = (rename φ).comp ((aeval (Sum.elim X f)).comp (rename e.symm)) :=
     algHom_ext fun i ↦ by obtain ⟨x, rfl⟩ := e.surjective i; simp [hg]
   have hspan : Ideal.span (Set.range fun t ↦ X (e (Sum.inr t)) - rename (e ∘ Sum.inl) (f t)) =
-      (RingHom.ker (aeval (Sum.elim X f))).map (renameEquiv R e).toRingEquiv := by
+      (RingHom.ker (aeval (R := R) (Sum.elim X f) :
+        MvPolynomial (σ ⊕ τ) R →+* MvPolynomial σ R)).map (renameEquiv R e).toRingEquiv := by
     rw [ker_aeval_sumElim, Ideal.map_span, ← Set.range_comp]
     congr 1
     ext t
@@ -390,9 +391,12 @@ the kernel of its restriction to `B[σ]` together with the relations `X (inl i) 
 theorem ker_eq_map_ker_comp_rename_inr_sup {B S : Type*} [CommRing B] [CommRing S] [Algebra B S]
     {ι σ : Type*} {ψ : MvPolynomial (ι ⊕ σ) B →ₐ[B] S} (Φ : ι → MvPolynomial σ B)
     (hΦ : ∀ i, ψ (rename Sum.inr (Φ i)) = ψ (X (Sum.inl i))) :
-    RingHom.ker ψ = (RingHom.ker (ψ.comp (rename Sum.inr))).map (rename Sum.inr) ⊔
+    RingHom.ker (ψ : MvPolynomial (ι ⊕ σ) B →+* S) =
+      (RingHom.ker (ψ.comp (rename Sum.inr) : MvPolynomial σ B →+* S)).map
+        (rename (R := B) (Sum.inr : σ → ι ⊕ σ) : MvPolynomial σ B →+* MvPolynomial (ι ⊕ σ) B) ⊔
       Ideal.span (Set.range fun i ↦ X (Sum.inl i) - rename Sum.inr (Φ i)) := by
-  set L := (RingHom.ker (ψ.comp (rename Sum.inr))).map (rename (R := B) (Sum.inr (α := ι))) ⊔
+  set L := (RingHom.ker (ψ.comp (rename Sum.inr) : MvPolynomial σ B →+* S)).map
+    (rename (R := B) (Sum.inr : σ → ι ⊕ σ) : MvPolynomial σ B →+* MvPolynomial (ι ⊕ σ) B) ⊔
     Ideal.span (Set.range fun i ↦ X (Sum.inl i) - rename Sum.inr (Φ i))
   refine le_antisymm (fun f hf ↦ ?_) (sup_le ?_ ?_)
   · -- Substituting `Φ i` for `X (inl i)` changes `f` only modulo `L`, and does not change `ψ f`.
@@ -426,7 +430,8 @@ variable {R σ τ : Type*} [CommSemiring R]
 /-- Discarding the variables outside the range of an injective renaming `f : τ → σ` has kernel
 spanned by those complementary variables. -/
 theorem ker_killCompl {f : τ → σ} (hf : Function.Injective f) :
-    RingHom.ker (killCompl (R := R) hf) = Ideal.span (X '' (Set.range f)ᶜ) := by
+    RingHom.ker (killCompl (R := R) hf : MvPolynomial σ R →+* MvPolynomial τ R) =
+      Ideal.span (X '' (Set.range f)ᶜ) := by
   classical
   have hcomp : (rename (R := R) f).comp (killCompl hf) =
       aeval (fun i ↦ if i ∈ ((Set.range f)ᶜ)ᶜ then X (R := R) i else 0) := by
@@ -441,13 +446,14 @@ theorem ker_killCompl {f : τ → σ} (hf : Function.Injective f) :
       simp [hi]
   rw [span_X_image_eq_ker_aeval_ite_mem]
   ext p
-  rw [RingHom.mem_ker, RingHom.mem_ker, ← DFunLike.congr_fun hcomp p, AlgHom.comp_apply,
+  rw [RingHom.mem_ker, RingHom.mem_ker, RingHom.coe_coe, RingHom.coe_coe,
+    ← DFunLike.congr_fun hcomp p, AlgHom.comp_apply,
     ← map_zero (rename (R := R) f), (rename_injective f hf).eq_iff]
 
 /-- Discarding the variables in a set `s` has kernel `Ideal.span (X '' s)`. -/
 theorem ker_killCompl_subtype (s : Set σ) :
-    RingHom.ker (killCompl (R := R) (Subtype.val_injective (p := (· ∉ s)))) =
-      Ideal.span (X '' s) := by
+    RingHom.ker (killCompl (R := R) (Subtype.val_injective (p := (· ∉ s))) :
+      MvPolynomial σ R →+* MvPolynomial {x // x ∉ s} R) = Ideal.span (X '' s) := by
   rw [ker_killCompl]
   congr 2
   ext x
@@ -586,7 +592,7 @@ theorem span_inf_span_eq_comap_rename_some (s t : Set (MvPolynomial σ R)) :
     span s ⊓ span t =
       (span ((fun f ↦ X none * rename some f) '' s ∪
         (fun g ↦ (1 - X none) * rename some g) '' t)).comap
-          (rename (R := R) some) := by
+          (rename (R := R) (σ := σ) some) := by
   let e := (optionEquivLeft R σ).toRingHom
   let K : Ideal (MvPolynomial (Option σ) R) :=
     span ((fun f ↦ X none * rename some f) '' s ∪
@@ -602,24 +608,26 @@ theorem span_inf_span_eq_comap_rename_some (s t : Set (MvPolynomial σ R)) :
     simp only [K, map_span, Set.image_union, Set.image_image, map_mul, map_sub, map_one, he, hX]
   rw [span_inf_span_eq_comap_C, ← hmap, ← hcomp, ← comap_comap,
     K.comap_map_of_bijective e (optionEquivLeft R σ).bijective,
-    AlgHom.toRingHom_eq_coe, comap_coe]
+    AlgHom.toRingHom_eq_coe]
 
 /-- **Saturation by an added variable.** A polynomial `g` lies in the contraction along
 `rename some` of `I + (f X_none - 1)` if and only if some power of `f` multiplies it into `I`. -/
 theorem mem_comap_rename_some_map_rename_some_sup_span_iff {I : Ideal (MvPolynomial σ R)}
     {f g : MvPolynomial σ R} :
-    g ∈ (I.map (rename some) ⊔ span {rename some f * X none - 1}).comap
-      (rename (R := R) some) ↔ ∃ n : ℕ, f ^ n * g ∈ I := by
+    g ∈ (I.map (rename (R := R) (σ := σ) some) ⊔ span {rename some f * X none - 1}).comap
+      (rename (R := R) (σ := σ) some) ↔ ∃ n : ℕ, f ^ n * g ∈ I := by
   -- Transport to polynomials in `X none` over `MvPolynomial σ R`, where `rename some` is `C`.
   let e := (optionEquivLeft R σ).toAlgHom
   have hcomp : e.comp (rename (R := R) some) = Polynomial.CAlgHom := by
     ext; simp [e]
   have hf : e (rename some f) = Polynomial.C f := AlgHom.congr_fun hcomp f
   have hX : e (X none) = Polynomial.X := optionEquivLeft_X_none R σ
-  have hmap : (I.map (rename some) ⊔ span {rename some f * X none - 1}).map e =
-      I.map (Polynomial.CAlgHom (R := R)) ⊔ span {Polynomial.C f * Polynomial.X - 1} := by
+  have hmap : (I.map (rename (R := R) (σ := σ) some) ⊔ span {rename some f * X none - 1}).map e =
+      I.map (Polynomial.CAlgHom (R := R) (A := MvPolynomial σ R)) ⊔
+        span {Polynomial.C f * Polynomial.X - 1} := by
     simp [map_sup, map_mapₐ, map_span, hcomp, hf, hX]
-  rw [← comap_map_of_bijective e (optionEquivLeft R σ).bijective (I := I.map (rename some) ⊔ _),
+  rw [← comap_map_of_bijective (S := Polynomial (MvPolynomial σ R)) e
+      (optionEquivLeft R σ).bijective (I := _ ⊔ _),
     hmap, comap_comapₐ, hcomp]
   exact mem_comap_C_map_C_sup_span_C_mul_X_sub_one_iff
 
@@ -628,7 +636,8 @@ the localization `S` of `MvPolynomial σ R` away from `f`. -/
 theorem comap_rename_some_map_rename_some_sup_span (I : Ideal (MvPolynomial σ R))
     (f : MvPolynomial σ R) (S : Type*) [CommSemiring S] [Algebra (MvPolynomial σ R) S]
     [IsLocalization.Away f S] :
-    (I.map (rename some) ⊔ span {rename some f * X none - 1}).comap (rename (R := R) some) =
+    (I.map (rename (R := R) (σ := σ) some) ⊔ span {rename some f * X none - 1}).comap
+      (rename (R := R) (σ := σ) some : MvPolynomial σ R →+* MvPolynomial (Option σ) R) =
       (I.map (algebraMap _ S)).comap (algebraMap _ S) := by
   ext g
   rw [mem_comap_rename_some_map_rename_some_sup_span_iff, mem_comap,
