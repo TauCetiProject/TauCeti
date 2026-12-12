@@ -184,6 +184,7 @@ theorem kleenePlus_add_kleenePlus_le_spectralProjector {s : n}
 
 /-- A value bounds a spectral-projector entry if and only if it bounds the sum of the two
 Kleene-plus entries through each critical node. -/
+@[simp]
 theorem spectralProjector_apply_le_iff (A : Matrix n n (WithBot R)) (i j : n) (b : WithBot R) :
     A.spectralProjector i j ≤ b ↔
       ∀ s, A.IsCriticalNode s → A.kleenePlus i s + A.kleenePlus s j ≤ b := by
