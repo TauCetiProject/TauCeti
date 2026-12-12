@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
-public import Mathlib.RingTheory.Ideal.Lattice
+public import Mathlib.RingTheory.Ideal.Span
+import Mathlib.LinearAlgebra.Isomorphisms
 
 /-!
 # Quotients by principal left ideals
@@ -22,6 +23,9 @@ therefore pass to products.
 
 * `Submodule.quotSpanSingletonMulRight`: the map `A ⧸ A f → A ⧸ A (f * g)` induced by right
   multiplication by `g`.
+* `Submodule.quotientSpanEquivOfMulEq`: an isomorphism `A ⧸ A b ≃ A ⧸ A a` induced by right
+  multiplication by a right regular `q` from a relation `p * a = b * q` and an isomorphism
+  `A ⧸ A p ≃ A ⧸ A q` sending `1` to `a`.
 
 ## Main results
 
@@ -33,6 +37,12 @@ therefore pass to products.
 * `Submodule.quotSpanSingletonMulRight_mk`: the map sends the class of `a` to the class of `a * g`.
 * `Submodule.exact_quotSpanSingletonMulRight_factor`: the sequence
   `A ⧸ A f → A ⧸ A (f * g) → A ⧸ A g` is exact.
+* `Submodule.map_mk_eq_mk_mul`: a linear map between quotients of `A` by left ideals is
+  determined by the image of the class of `1`.
+* `Submodule.quotientSpanEquivOfMulEq_mk`: `quotientSpanEquivOfMulEq` sends the class of `x` to
+  the class of `x * q`.
+* `Submodule.eq_bot_of_quotient_equiv_self` and `Submodule.eq_zero_of_quotient_span_zero_equiv`:
+  in a Dedekind-finite ring, `A ⧸ I ≃ A` forces `I = ⊥`, so `A ⧸ A 0 ≃ A ⧸ A q` forces `q = 0`.
 -/
 
 public section
@@ -81,5 +91,102 @@ theorem exact_quotSpanSingletonMulRight_factor (f g : A) :
   · rintro ⟨x, rfl⟩
     obtain ⟨a, rfl⟩ := mkQ_surjective _ x
     simpa [Quotient.mk_eq_zero] using smul_mem _ a (mem_span_singleton_self g)
+
+section CyclicLeft
+
+/-- A linear map between quotients of `A` by left ideals that sends the class of `1` to the
+class of `a` sends the class of each `x` to the class of `x * a`. -/
+theorem map_mk_eq_mk_mul {I J : Submodule A A} {F : Type*} [FunLike F (A ⧸ I) (A ⧸ J)]
+    [LinearMapClass F A (A ⧸ I) (A ⧸ J)] (f : F) {a : A}
+    (hf : f (Quotient.mk 1) = Quotient.mk a) (x : A) :
+    f (Quotient.mk x) = Quotient.mk (x * a) := by
+  have hx : (Quotient.mk x : A ⧸ I) = x • Quotient.mk 1 := by
+    rw [← Quotient.mk_smul, smul_eq_mul, mul_one]
+  rw [hx, map_smul, hf, ← Quotient.mk_smul, smul_eq_mul]
+
+private theorem surjective_mkQ_comp_mulRight {p q a : A}
+    (e : (A ⧸ Ideal.span {p}) ≃ₗ[A] (A ⧸ Ideal.span {q}))
+    (he : e (Quotient.mk 1) = Quotient.mk a) :
+    Function.Surjective ((Ideal.span {a}).mkQ.comp (LinearMap.mulRight A q)) := fun y ↦ by
+  obtain ⟨y, rfl⟩ := Quotient.mk_surjective (Ideal.span {a}) y
+  obtain ⟨z, hz⟩ := Quotient.mk_surjective (Ideal.span {p}) (e.symm (Quotient.mk y))
+  have hzy : Quotient.mk (z * a) = (Quotient.mk y : A ⧸ Ideal.span {q}) := by
+    rw [← map_mk_eq_mk_mul e he, hz, e.apply_symm_apply]
+  obtain ⟨x, hx⟩ := Ideal.mem_span_singleton'.mp ((Quotient.eq _).mp hzy)
+  refine ⟨-x, ?_⟩
+  simp only [LinearMap.comp_apply, mkQ_apply, LinearMap.mulRight_apply, Quotient.eq]
+  have hdiff : -x * q - y = -(z * a) := by
+    rw [neg_mul, hx, neg_sub, sub_sub_cancel_left]
+  rw [hdiff]
+  exact (Ideal.span {a}).neg_mem (Ideal.mul_mem_left _ z (Ideal.subset_span rfl))
+
+private theorem ker_mkQ_comp_mulRight {p q a b : A} (hq : IsRightRegular q)
+    (hpq : p * a = b * q) (e : (A ⧸ Ideal.span {p}) ≃ₗ[A] (A ⧸ Ideal.span {q}))
+    (he : e (Quotient.mk 1) = Quotient.mk a) :
+    LinearMap.ker ((Ideal.span {a}).mkQ.comp (LinearMap.mulRight A q)) = Ideal.span {b} := by
+  ext x
+  simp only [LinearMap.mem_ker, LinearMap.comp_apply, mkQ_apply, LinearMap.mulRight_apply,
+    Quotient.mk_eq_zero, Ideal.mem_span_singleton']
+  refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun ⟨c, hc⟩ ↦ ⟨c * p, by rw [← hc, mul_assoc, hpq, mul_assoc]⟩⟩
+  have hy0 : e (Quotient.mk y) = 0 := by
+    rw [map_mk_eq_mk_mul e he, hy, Quotient.mk_eq_zero]
+    exact Ideal.mul_mem_left _ x (Ideal.subset_span rfl)
+  have hy_mem : y ∈ Ideal.span {p} := by
+    simpa [Quotient.mk_eq_zero] using hy0
+  obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp hy_mem
+  have hcbq : c * b * q = x * q := by rw [mul_assoc, ← hpq, ← mul_assoc, hy]
+  -- `IsRightRegular q` unfolds to `Function.Injective (· * q)`.
+  exact ⟨c, hq hcbq⟩
+
+/-- Let `e : A ⧸ A p ≃ A ⧸ A q` send the class of `1` to the class of `a`, and let
+`p * a = b * q` with `q` right regular. Right multiplication by `q` induces an isomorphism
+`A ⧸ A b ≃ A ⧸ A a`. -/
+noncomputable def quotientSpanEquivOfMulEq {p q a b : A} (hq : IsRightRegular q)
+    (hpq : p * a = b * q) (e : (A ⧸ Ideal.span {p}) ≃ₗ[A] (A ⧸ Ideal.span {q}))
+    (he : e (Quotient.mk 1) = Quotient.mk a) :
+    (A ⧸ Ideal.span {b}) ≃ₗ[A] (A ⧸ Ideal.span {a}) :=
+  (quotEquivOfEq _ _ (ker_mkQ_comp_mulRight hq hpq e he).symm).trans
+    (LinearMap.quotKerEquivOfSurjective _ (surjective_mkQ_comp_mulRight e he))
+
+/-- The equivalence `quotientSpanEquivOfMulEq` sends the class of `x` to the class of
+`x * q`. -/
+@[simp]
+theorem quotientSpanEquivOfMulEq_mk {p q a b : A} (hq : IsRightRegular q)
+    (hpq : p * a = b * q) (e : (A ⧸ Ideal.span {p}) ≃ₗ[A] (A ⧸ Ideal.span {q}))
+    (he : e (Quotient.mk 1) = Quotient.mk a) (x : A) :
+    quotientSpanEquivOfMulEq hq hpq e he (Quotient.mk x) = Quotient.mk (x * q) := by
+  simp [quotientSpanEquivOfMulEq]
+
+/-- In a Dedekind-finite ring, if `A ⧸ I ≃ₗ[A] A` for a left ideal `I`, then `I = ⊥`. -/
+theorem eq_bot_of_quotient_equiv_self [IsDedekindFiniteMonoid A] {I : Submodule A A}
+    (e : (A ⧸ I) ≃ₗ[A] A) : I = ⊥ := by
+  obtain ⟨b, hb⟩ := Quotient.mk_surjective I (e.symm 1)
+  have hmk (x : A) : e (Quotient.mk x) = x * e (Quotient.mk 1) := by
+    have hx : (Quotient.mk x : A ⧸ I) = x • Quotient.mk 1 := by
+      rw [← Quotient.mk_smul, smul_eq_mul, mul_one]
+    rw [hx, map_smul, smul_eq_mul]
+  have hba : b * e (Quotient.mk 1) = 1 := by
+    have := congrArg e hb
+    rwa [hmk, e.apply_symm_apply] at this
+  have hab : e (Quotient.mk 1) * b = 1 := mul_eq_one_symm hba
+  rw [eq_bot_iff]
+  intro x hx
+  have hxa : x * e (Quotient.mk 1) = 0 := by
+    rw [← hmk, (Quotient.mk_eq_zero I).mpr hx, map_zero]
+  rw [mem_bot]
+  calc x = x * (e (Quotient.mk 1) * b) := by rw [hab, mul_one]
+    _ = (x * e (Quotient.mk 1)) * b := (mul_assoc _ _ _).symm
+    _ = 0 := by rw [hxa, zero_mul]
+
+/-- In a Dedekind-finite ring, the free cyclic module `A ⧸ A 0` is isomorphic to `A ⧸ A q`
+only when `q = 0`. -/
+theorem eq_zero_of_quotient_span_zero_equiv [IsDedekindFiniteMonoid A] {q : A}
+    (e : (A ⧸ Ideal.span {(0 : A)}) ≃ₗ[A] (A ⧸ Ideal.span {q})) : q = 0 := by
+  have hbot : Ideal.span {(0 : A)} = ⊥ := Ideal.span_singleton_eq_bot.mpr rfl
+  have hq : Ideal.span {q} = ⊥ := eq_bot_of_quotient_equiv_self <|
+    e.symm.trans (quotEquivOfEqBot _ hbot)
+  exact Ideal.span_singleton_eq_bot.mp hq
+
+end CyclicLeft
 
 end Submodule

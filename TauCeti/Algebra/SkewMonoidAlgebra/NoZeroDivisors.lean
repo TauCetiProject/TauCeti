@@ -16,6 +16,12 @@ the supports of `P` and `Q`, then `(P * Q).coeff (a * b) = P.coeff a * a • Q.c
 (`SkewMonoidAlgebra.coeff_mul_mul_of_uniqueMul`). Consequently, a skew monoid algebra over a group
 with `UniqueProds` and coefficients without zero divisors has no zero divisors
 (`SkewMonoidAlgebra.instNoZeroDivisors`).
+
+## References
+
+* D. Testa, `Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors`
+  (`MonoidAlgebra.coeff_mul_mul_of_uniqueMul` and its companion `NoZeroDivisors` instance),
+  adapted here to the twisted multiplication of `SkewMonoidAlgebra`.
 -/
 
 public section

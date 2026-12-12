@@ -63,14 +63,6 @@ of an `S`-submodule `Q`, composing `Submodule.quotEquivOfEq` with
 For an ideal `J` of a commutative ring `R`, the image in `M ⧸ J M` of the `R`-span of a family is
 the `R ⧸ J`-span of its classes, viewed as an `R`-submodule
 (`Submodule.map_mkQ_span_eq_restrictScalars_span`).
-
-For cyclic left modules `R ⧸ R p` of a noncommutative ring, a linear map out of `R ⧸ I` is
-determined by the image of the class of `1` (`Submodule.map_mk_eq_mk_mul`). An isomorphism
-`R ⧸ R p ≃ R ⧸ R q` sending the class of `1` to the class of `a`, together with a relation
-`p * a = b * q` for a right regular `q`, induces `R ⧸ R b ≃ R ⧸ R a` by right multiplication by
-`q` (`Submodule.quotientSpanEquivOfMulEq`). Over a nontrivial ring without zero divisors, the free
-cyclic module `R ⧸ R 0` is isomorphic to `R ⧸ R q` only for `q = 0`
-(`Submodule.eq_zero_of_quotient_span_zero_equiv`).
 -/
 
 public section
@@ -217,93 +209,6 @@ theorem quotEquivOfEqRestrictScalars_symm_mk (P : Submodule R M) (Q : Submodule 
   rw [LinearEquiv.symm_apply_eq, quotEquivOfEqRestrictScalars_mk]
 
 end RestrictScalars
-
-section CyclicLeft
-
-variable {R : Type*} [Ring R]
-
-/-- A linear map between quotients of `R` by left ideals that sends the class of `1` to the
-class of `a` sends the class of each `x` to the class of `x * a`. -/
-theorem map_mk_eq_mk_mul {I J : Submodule R R} {F : Type*} [FunLike F (R ⧸ I) (R ⧸ J)]
-    [LinearMapClass F R (R ⧸ I) (R ⧸ J)] (f : F) {a : R}
-    (hf : f (Quotient.mk 1) = Quotient.mk a) (x : R) :
-    f (Quotient.mk x) = Quotient.mk (x * a) := by
-  have hx : (Quotient.mk x : R ⧸ I) = x • Quotient.mk 1 := by
-    rw [← Quotient.mk_smul, smul_eq_mul, mul_one]
-  rw [hx, map_smul, hf, ← Quotient.mk_smul, smul_eq_mul]
-
-private theorem surjective_mkQ_comp_mulRight {p q a : R}
-    (e : (R ⧸ Ideal.span {p}) ≃ₗ[R] (R ⧸ Ideal.span {q}))
-    (he : e (Quotient.mk 1) = Quotient.mk a) :
-    Function.Surjective ((Ideal.span {a}).mkQ.comp (LinearMap.mulRight R q)) := fun y ↦ by
-  obtain ⟨y, rfl⟩ := Quotient.mk_surjective (Ideal.span {a}) y
-  obtain ⟨z, hz⟩ := Quotient.mk_surjective (Ideal.span {p}) (e.symm (Quotient.mk y))
-  have hzy : Quotient.mk (z * a) = (Quotient.mk y : R ⧸ Ideal.span {q}) := by
-    rw [← map_mk_eq_mk_mul e he, hz, e.apply_symm_apply]
-  obtain ⟨x, hx⟩ := Ideal.mem_span_singleton'.mp ((Quotient.eq _).mp hzy)
-  refine ⟨-x, ?_⟩
-  simp only [LinearMap.comp_apply, mkQ_apply, LinearMap.mulRight_apply, Quotient.eq]
-  have hdiff : -x * q - y = -(z * a) := by
-    rw [neg_mul, hx, neg_sub, sub_sub_cancel_left]
-  rw [hdiff]
-  exact (Ideal.span {a}).neg_mem (Ideal.mul_mem_left _ z (Ideal.subset_span rfl))
-
-private theorem ker_mkQ_comp_mulRight {p q a b : R} (hq : IsRightRegular q)
-    (hpq : p * a = b * q) (e : (R ⧸ Ideal.span {p}) ≃ₗ[R] (R ⧸ Ideal.span {q}))
-    (he : e (Quotient.mk 1) = Quotient.mk a) :
-    LinearMap.ker ((Ideal.span {a}).mkQ.comp (LinearMap.mulRight R q)) = Ideal.span {b} := by
-  ext x
-  simp only [LinearMap.mem_ker, LinearMap.comp_apply, mkQ_apply, LinearMap.mulRight_apply,
-    Quotient.mk_eq_zero, Ideal.mem_span_singleton']
-  refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun ⟨c, hc⟩ ↦ ⟨c * p, by rw [← hc, mul_assoc, hpq, mul_assoc]⟩⟩
-  have hy0 : e (Quotient.mk y) = 0 := by
-    rw [map_mk_eq_mk_mul e he, hy, Quotient.mk_eq_zero]
-    exact Ideal.mul_mem_left _ x (Ideal.subset_span rfl)
-  have hy_mem : y ∈ Ideal.span {p} := by
-    simpa [Quotient.mk_eq_zero] using hy0
-  obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp hy_mem
-  have hcbq : c * b * q = x * q := by rw [mul_assoc, ← hpq, ← mul_assoc, hy]
-  -- `IsRightRegular q` unfolds to `Function.Injective (· * q)`.
-  exact ⟨c, hq hcbq⟩
-
-/-- Let `e : R ⧸ R p ≃ R ⧸ R q` send the class of `1` to the class of `a`, and let
-`p * a = b * q` with `q` right regular. Right multiplication by `q` induces an isomorphism
-`R ⧸ R b ≃ R ⧸ R a`. -/
-noncomputable def quotientSpanEquivOfMulEq {p q a b : R} (hq : IsRightRegular q)
-    (hpq : p * a = b * q) (e : (R ⧸ Ideal.span {p}) ≃ₗ[R] (R ⧸ Ideal.span {q}))
-    (he : e (Quotient.mk 1) = Quotient.mk a) :
-    (R ⧸ Ideal.span {b}) ≃ₗ[R] (R ⧸ Ideal.span {a}) :=
-  (quotEquivOfEq _ _ (ker_mkQ_comp_mulRight hq hpq e he).symm).trans
-    (LinearMap.quotKerEquivOfSurjective _ (surjective_mkQ_comp_mulRight e he))
-
-/-- The equivalence `quotientSpanEquivOfMulEq` sends the class of `x` to the class of
-`x * q`. -/
-@[simp]
-theorem quotientSpanEquivOfMulEq_mk {p q a b : R} (hq : IsRightRegular q)
-    (hpq : p * a = b * q) (e : (R ⧸ Ideal.span {p}) ≃ₗ[R] (R ⧸ Ideal.span {q}))
-    (he : e (Quotient.mk 1) = Quotient.mk a) (x : R) :
-    quotientSpanEquivOfMulEq hq hpq e he (Quotient.mk x) = Quotient.mk (x * q) := by
-  simp [quotientSpanEquivOfMulEq]
-
-/-- Over a nontrivial ring without zero divisors, the free cyclic module `R ⧸ R 0` is
-isomorphic to the cyclic module `R ⧸ R q` only when `q = 0`. -/
-theorem eq_zero_of_quotient_span_zero_equiv [NoZeroDivisors R] [Nontrivial R] {q : R}
-    (e : (R ⧸ Ideal.span {(0 : R)}) ≃ₗ[R] (R ⧸ Ideal.span {q})) : q = 0 := by
-  by_contra hq
-  have hbot : Ideal.span {(0 : R)} = ⊥ := Ideal.span_singleton_eq_bot.mpr rfl
-  obtain ⟨y, hy⟩ := Quotient.mk_surjective _ (e.symm (Quotient.mk 1))
-  have hq0 : (Quotient.mk q : R ⧸ Ideal.span {q}) = 0 :=
-    (Quotient.mk_eq_zero _).mpr (Ideal.subset_span rfl)
-  have hqy : (Quotient.mk (q * y) : R ⧸ Ideal.span {(0 : R)}) = 0 := by
-    rw [← map_mk_eq_mk_mul e.symm hy.symm, hq0, map_zero]
-  simp only [Quotient.mk_eq_zero, hbot, mem_bot, mul_eq_zero, hq, false_or] at hqy
-  have h1 : (Quotient.mk (1 : R) : R ⧸ Ideal.span {q}) = 0 := by
-    simpa [hqy] using hy.symm
-  have : Subsingleton (R ⧸ Ideal.span {q}) :=
-    Quotient.subsingleton_iff.mpr ((Ideal.eq_top_iff_one _).mpr ((Quotient.mk_eq_zero _).mp h1))
-  exact bot_ne_top (hbot.symm.trans (Quotient.subsingleton_iff.mp e.toEquiv.subsingleton))
-
-end CyclicLeft
 
 end Submodule
 

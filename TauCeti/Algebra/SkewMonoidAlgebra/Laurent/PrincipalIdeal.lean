@@ -41,12 +41,10 @@ instance instIsPrincipalIdealRingLaurent : IsPrincipalIdealRing D where
   principal I := by
     classical
     by_cases hbot : ∃ Q : D, Q ∈ I ∧ Q ≠ 0
-    · have hex : ∃ k, ∃ Q ∈ I, Q ≠ 0 ∧ Q.supportWidth = k :=
-        let ⟨Q, hQI, hQ0⟩ := hbot; ⟨Q.supportWidth, Q, hQI, hQ0, rfl⟩
-      obtain ⟨Q, hQI, hQ0, hQn⟩ := Nat.find_spec hex
-      set n := Nat.find hex
+    · obtain ⟨Q, hQmin⟩ :=
+        exists_minimalFor_of_wellFoundedLT (fun Q : D ↦ Q ∈ I ∧ Q ≠ 0) supportWidth hbot
+      obtain ⟨hQI, hQ0⟩ := hQmin.prop
       obtain ⟨u, hmonic, hwin, h₀⟩ := exists_unit_mul_monic hQ0
-      rw [hQn] at hmonic hwin
       refine ⟨⟨Q, SetLike.ext fun f ↦ ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩⟩⟩
       · obtain ⟨q, r, hqr, hr⟩ :=
           exists_eq_mul_add_of_monic_of_isUnit_coeff_zero hmonic hwin h₀.isUnit f
@@ -55,9 +53,8 @@ instance instIsPrincipalIdealRingLaurent : IsPrincipalIdealRing D where
           rwa [smul_eq_mul, smul_eq_mul, hqr, add_sub_cancel_left] at this
         have hr0 : r = 0 := by
           by_contra hr_ne
-          exact Nat.find_min hex
+          exact hQmin.not_lt ⟨hrI, hr_ne⟩
             ((eq_zero_or_supportWidth_lt_of_window_zero hr).resolve_left hr_ne)
-            ⟨r, hrI, hr_ne, rfl⟩
         rw [hr0, add_zero] at hqr
         rw [Submodule.mem_span_singleton]
         exact ⟨q * (u : D), by rw [smul_eq_mul, mul_assoc, hqr]⟩

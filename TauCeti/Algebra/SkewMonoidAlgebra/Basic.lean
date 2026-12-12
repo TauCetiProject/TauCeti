@@ -51,10 +51,7 @@ end
 /-- A monomial whose exponent and coefficient are units is a unit. -/
 theorem isUnit_single {G R : Type*} [Monoid G] [Semiring R] [MulSemiringAction G R] {a : G}
     {c : R} (ha : IsUnit a) (hc : IsUnit c) : IsUnit (single a c) := by
-  obtain ⟨a, rfl⟩ := ha
-  obtain ⟨c, rfl⟩ := hc
-  refine ⟨⟨single a.val c.val, single a⁻¹.val (a⁻¹.val • c⁻¹.val), ?_, ?_⟩, rfl⟩
-  · simp [single_mul_single, smul_smul]
-  · simp [single_mul_single, ← smul_mul']
+  have h := (hc.map (singleOneRingHom (k := R) (G := G))).mul (ha.map (of R G))
+  simpa [singleOneRingHom, of, single_mul_single] using h
 
 end SkewMonoidAlgebra

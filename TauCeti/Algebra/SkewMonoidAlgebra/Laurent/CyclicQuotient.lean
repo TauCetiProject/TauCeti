@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Division
-public import TauCeti.LinearAlgebra.Submodule.Quotient
-import TauCeti.LinearAlgebra.Quotient.SpanSingleton
+public import TauCeti.LinearAlgebra.Quotient.SpanSingleton
 
 /-!
 # Isomorphisms of cyclic modules over skew Laurent operators
@@ -48,11 +47,10 @@ private theorem exists_window_rep_of_equiv_monic {n : ℕ} {P₁ Q₁ : D}
     rw [← ha₀, Submodule.Quotient.eq, hqA, add_sub_cancel_right]
     exact Ideal.mul_mem_left _ q (Ideal.subset_span (Set.mem_singleton Q₁))
   refine ⟨A, fun hAz ↦ ?_, hA, he1⟩
-  rw [hAz] at he1
-  have hsub : Subsingleton (D ⧸ Ideal.span {P₁}) := (subsingleton_iff_forall_eq 0).mpr fun x ↦ by
-    obtain ⟨r, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-    exact e₁.injective (by
-      rw [Submodule.map_mk_eq_mk_mul e₁ he1, mul_zero, Submodule.Quotient.mk_zero, map_zero])
+  rw [hAz, Submodule.Quotient.mk_zero] at he1
+  have hsub : Subsingleton (D ⧸ Ideal.span {P₁}) :=
+    Submodule.Quotient.subsingleton_iff.mpr <| (Ideal.eq_top_iff_one _).mpr <|
+      (Submodule.Quotient.mk_eq_zero _).mp (e₁.map_eq_zero_iff.mp he1)
   have hQw := (isUnit_iff_ne_zero_and_supportWidth_eq_zero.mp
     (Submodule.subsingleton_quotient_span_singleton_iff.mp e₁.symm.toEquiv.subsingleton)).2
   omega
