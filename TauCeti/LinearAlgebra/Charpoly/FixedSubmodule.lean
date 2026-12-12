@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Charpoly.BaseChange
 public import TauCeti.Algebra.Polynomial.Reverse
-public import TauCeti.LinearAlgebra.Eigenspace.Semisimple
+public import TauCeti.LinearAlgebra.Eigenspace.Semisimple.Basic
 public import TauCeti.LinearAlgebra.FixedSubmodule
 
 /-!

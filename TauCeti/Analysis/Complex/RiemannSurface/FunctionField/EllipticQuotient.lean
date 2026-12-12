@@ -57,6 +57,15 @@ theorem comapQuotientZPowers_apply (f : MeromorphicFunction E) (x : ℂˣ) :
     comapQuotientZPowers q f x = f (πq x) := by
   rw [comapQuotientZPowers, comap_apply]
 
+/-- Pullbacks from the multiplicative elliptic quotient are invariant under rescaling by `q`. -/
+@[simp]
+theorem rescale_comapQuotientZPowers (f : MeromorphicFunction E) :
+    rescale q (comapQuotientZPowers q f) = comapQuotientZPowers q f := by
+  ext x
+  rw [rescale_apply, comapQuotientZPowers_apply, comapQuotientZPowers_apply]
+  congr 1
+  simpa only [mul_comm q x] using QuotientGroup.mk_mul_of_mem x (Subgroup.mem_zpowers q)
+
 private def descendQuotientZPowers (f : MeromorphicFunction ℂˣ) (hf : rescale q f = f) :
     MeromorphicFunction E := by
   let g : E → OnePoint ℂ := Quotient.lift f fun a b hab ↦ by
@@ -94,11 +103,7 @@ theorem fieldRange_comapQuotientZPowers :
   rw [AlgHom.mem_fieldRange, IntermediateField.mem_fixedField_zpowers_iff]
   constructor
   · rintro ⟨g, rfl⟩
-    ext x
-    rw [rescale_apply, comapQuotientZPowers_apply, comapQuotientZPowers_apply]
-    congr 1
-    simpa only [mul_comm q x] using
-      QuotientGroup.mk_mul_of_mem x (Subgroup.mem_zpowers q)
+    exact rescale_comapQuotientZPowers q g
   · intro hf
     exact ⟨descendQuotientZPowers q f hf, comapQuotientZPowers_descend q f hf⟩
 

@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Lie.Weights.RootSystem
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.Sl2.Spectrum
 public import TauCeti.Algebra.Lie.Weights.Semisimple
-public import TauCeti.LinearAlgebra.Eigenspace.Semisimple
+public import TauCeti.LinearAlgebra.Eigenspace.Semisimple.Basic
 import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.Algebra.Lie.Submodule.Finrank
 

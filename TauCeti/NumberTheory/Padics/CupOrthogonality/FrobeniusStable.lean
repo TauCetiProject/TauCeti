@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.CupOrthogonality.Roots
 import TauCeti.LinearAlgebra.Eigenspace.ConjugatePow
 import TauCeti.LinearAlgebra.Eigenspace.Finite
-import TauCeti.LinearAlgebra.Eigenspace.Semisimple
+import TauCeti.LinearAlgebra.Eigenspace.Semisimple.Basic
 import TauCeti.LinearAlgebra.End.FiniteOrder
 
 /-!

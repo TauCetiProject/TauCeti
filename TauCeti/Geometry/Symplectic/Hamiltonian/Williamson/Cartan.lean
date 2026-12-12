@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Williamson.Regular
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Williamson.Toral
 import TauCeti.Data.Fin.Basic
-import TauCeti.LinearAlgebra.Eigenspace.Semisimple
+import TauCeti.LinearAlgebra.Eigenspace.Semisimple.Basic
 
 /-!
 # Williamson normal forms span Cartan subalgebras

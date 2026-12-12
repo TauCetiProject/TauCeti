@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Meromorphic.Order
+public import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 public import TauCeti.Analysis.Complex.RiemannSurface.LocalMultiplicity
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import TauCeti.Geometry.Manifold.ChartedSpace
@@ -48,7 +49,8 @@ orders (`TauCeti.RiemannSurface.meromorphicAt_comp_iff_of_isLocalDiffeomorphAt`,
 meromorphic. This covers unramified maps, such as the projection of `ℂ` onto a complex torus. On
 the model space `ℂ`, meromorphy and orders are those of Mathlib
 (`TauCeti.RiemannSurface.meromorphicAt_iff_meromorphicAt`,
-`TauCeti.RiemannSurface.meromorphicOrderAt_eq_meromorphicOrderAt`).
+`TauCeti.RiemannSurface.meromorphicOrderAt_eq_meromorphicOrderAt`), and on `ℂˣ` meromorphy
+agrees with Mathlib meromorphy on `ℂ` (`TauCeti.RiemannSurface.meromorphicAt_units_iff`).
 
 Orders also obey the local arithmetic used to bound poles: products add their orders, while the
 order of a sum is at least the minimum of the two orders. Thus sums preserve a fixed divisor bound,
@@ -76,6 +78,8 @@ and products add the two divisor bounds.
 * `TauCeti.RiemannSurface.meromorphicAt_iff_meromorphicAt` and
   `TauCeti.RiemannSurface.meromorphicOrderAt_eq_meromorphicOrderAt`: on the model space `ℂ`,
   meromorphy and orders are those of Mathlib.
+* `TauCeti.RiemannSurface.meromorphicAt_units_iff`: on `ℂˣ`, meromorphy agrees with Mathlib
+  meromorphy on `ℂ`.
 * `TauCeti.RiemannSurface.meromorphicAt_const`, `TauCeti.RiemannSurface.MeromorphicAt.add`,
   `.neg`, `.sub`, `.smul`, `.const_smul`, `.mul`, `.inv`, and `.pow`: arithmetic of local
   meromorphic sections.
@@ -150,6 +154,16 @@ theorem meromorphicAt_iff_meromorphicAt {f : ℂ → E} {z : ℂ} :
 theorem meromorphicOrderAt_eq_meromorphicOrderAt {f : ℂ → E} {z : ℂ} :
     meromorphicOrderAt f z = _root_.meromorphicOrderAt f z :=
   (rfl)
+
+/-- A function on `ℂˣ` induced by `f : ℂ → E` is meromorphic at `x : ℂˣ` in the Riemann-surface
+sense if and only if `f` is meromorphic at `(x : ℂ)` in the complex plane. -/
+theorem meromorphicAt_units_iff {f : ℂ → E} {x : ℂˣ} :
+    MeromorphicAt (fun z : ℂˣ ↦ f z) x ↔ _root_.MeromorphicAt f x := by
+  rw [meromorphicAt_def, Units.chartAt_apply]
+  refine _root_.MeromorphicAt.meromorphicAt_congr ?_
+  filter_upwards [nhdsWithin_le_nhds ((chartAt ℂ x).open_target.mem_nhds
+    (mem_chart_target ℂ x))] with w hw
+  exact congrArg f ((chartAt ℂ x).right_inv hw)
 
 /-! ### Values on a punctured neighbourhood -/
 
