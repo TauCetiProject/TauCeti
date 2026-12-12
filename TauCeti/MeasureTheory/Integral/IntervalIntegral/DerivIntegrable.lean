@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
 
 /-!
 # Interval integrability of the derivative of a `C¹` function
@@ -16,6 +17,11 @@ The derivative of a function that is `C¹` on `[[a, b]]` is interval-integrable 
 within-interval derivative is continuous on the compact interval, and it agrees with `deriv`
 on the interior, hence almost everywhere. The same argument makes every continuous function
 of the derivative integrable on `[a, b]`.
+
+For a function monotone on `[a, b]`, the integral of the norm of its derivative over `[a, b]` is
+at most its increment (`MonotoneOn.lintegral_enorm_deriv_le`; G. Leoni, *A First Course in
+Sobolev Spaces*, 2nd ed., AMS Graduate Studies in Mathematics 181 (2017), Corollary 2.31,
+p. 42).
 
 ## Provenance
 
@@ -26,7 +32,7 @@ Adapted from `ClosedPwC1Curve.deriv_intervalIntegrable_piece` in the AINTLIB
 public section
 
 open MeasureTheory Set
-open scoped ContDiff
+open scoped ContDiff ENNReal
 
 /-- A continuous function of the derivative of a `C¹` curve on `[a, b]` is integrable on
 `[a, b]`. The ordinary and within-interval derivatives agree away from the endpoints. -/
@@ -53,3 +59,29 @@ theorem ContDiffOn.intervalIntegrable_deriv {E : Type*} [NormedAddCommGroup E] [
   · rw [uIcc_of_ge hba] at hf
     exact ((intervalIntegrable_iff_integrableOn_Icc_of_le hba).mpr
       (hf.integrableOn_Icc_comp_deriv hn continuous_id)).symm
+
+/-- The integral of the derivative of a function monotone on `[a, b]` is at most its increment:
+`∫⁻ x in Icc a b, ‖deriv f x‖ₑ ≤ f b - f a`. For `b < a` the integral is `0`. -/
+theorem MonotoneOn.lintegral_enorm_deriv_le {f : ℝ → ℝ} {a b : ℝ} (hf : MonotoneOn f (Icc a b)) :
+    ∫⁻ x in Icc a b, ‖deriv f x‖ₑ ≤ ENNReal.ofReal (f b - f a) := by
+  rcases lt_or_ge b a with hba | hab
+  · simp [Icc_eq_empty_of_lt hba]
+  have hf' : MonotoneOn f (uIcc a b) := by rwa [uIcc_of_le hab]
+  -- The derivative is nonnegative inside `(a, b)`, hence almost everywhere on `[a, b]`.
+  have hnonneg : ∀ᵐ x ∂volume.restrict (Icc a b), 0 ≤ deriv f x := by
+    rw [← restrict_Ioo_eq_restrict_Icc, ae_restrict_iff' measurableSet_Ioo]
+    refine Filter.Eventually.of_forall fun x hx ↦ ?_
+    rw [← derivWithin_of_mem_nhds (Icc_mem_nhds hx.1 hx.2)]
+    exact hf.derivWithin_nonneg
+  have hint : IntegrableOn (deriv f) (Icc a b) :=
+    (intervalIntegrable_iff_integrableOn_Icc_of_le hab).1 hf'.intervalIntegrable_deriv
+  have hle : ∫ x in a..b, deriv f x ≤ f b - f a := by
+    have h := hf'.intervalIntegral_deriv_mem_uIcc
+    rw [uIcc_of_le (sub_nonneg.2 (hf (left_mem_Icc.2 hab) (right_mem_Icc.2 hab) hab))] at h
+    exact h.2
+  calc ∫⁻ x in Icc a b, ‖deriv f x‖ₑ = ∫⁻ x in Icc a b, ENNReal.ofReal (deriv f x) :=
+        lintegral_congr_ae (hnonneg.mono fun x hx ↦ Real.eNorm_eq_ofReal hx)
+    _ = ENNReal.ofReal (∫ x in a..b, deriv f x) := by
+        rw [← ofReal_integral_eq_lintegral_ofReal hint hnonneg, intervalIntegral.integral_of_le hab,
+          integral_Icc_eq_integral_Ioc]
+    _ ≤ ENNReal.ofReal (f b - f a) := ENNReal.ofReal_le_ofReal hle
