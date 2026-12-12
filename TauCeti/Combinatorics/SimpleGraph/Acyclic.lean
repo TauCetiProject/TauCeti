@@ -30,6 +30,10 @@ and a finite one is a forest exactly when equality holds.
   exactly when `m + c = n`.
 * `SimpleGraph.IsAcyclic.exists_degree_le_one`: a nonempty finite forest has a vertex of degree
   at most one.
+* `SimpleGraph.IsAcyclic.exists_degree_eq_one_of_ne_bot`: a locally finite forest with finitely
+  many edges and at least one edge has a vertex of degree one.
+* `SimpleGraph.exists_isCycle_of_forall_degree_ne_one`: a locally finite graph with finitely many
+  edges, at least one edge and no vertex of degree one contains a cycle.
 * `SimpleGraph.IsAcyclic.involutive_of_forall_adj`: a permutation of a finite forest that moves
   vertices only to neighbours is an involution.
 * `SimpleGraph.IsAcyclic.degree_le_one_of_isRegularOfDegree`: a nonempty finite regular
@@ -172,6 +176,37 @@ theorem IsAcyclic.exists_degree_le_one {V : Type*} {G : SimpleGraph V}
   have hle : ∑ _v : V, 2 ≤ ∑ v, G.degree v := Finset.sum_le_sum fun v _ ↦ h v
   simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, Fintype.card_eq_nat_card] at hle
   omega
+
+/-- **A forest with finitely many edges and an edge has a leaf**: a vertex of degree one. -/
+theorem IsAcyclic.exists_degree_eq_one_of_ne_bot {V : Type*} {G : SimpleGraph V}
+    [Finite G.edgeSet] [G.LocallyFinite] (hG : G.IsAcyclic) (h : G ≠ ⊥) :
+    ∃ v, G.degree v = 1 := by
+  classical
+  obtain ⟨a, b, hab⟩ := ne_bot_iff_exists_adj.mp h
+  have : Nonempty G.support := ⟨⟨a, G.mem_support.mpr ⟨b, hab⟩⟩⟩
+  have : Fintype G.support := (finite_edgeSet_iff_finite_support.mp G.edgeSet.toFinite).fintype
+  -- The forest induced on the finitely many non-isolated vertices has a vertex of degree at most
+  -- one, and its degrees are those of `G`.
+  obtain ⟨w, hw⟩ := (hG.induce G.support).exists_degree_le_one
+  have heq : (G.induce G.support).degree w = G.degree w := by
+    rw [← ncard_neighborSet, ← ncard_neighborSet,
+      ← Set.ncard_image_of_injective _ Subtype.val_injective]
+    congr 1
+    ext x
+    constructor
+    · rintro ⟨y, hy, rfl⟩
+      exact hy
+    · exact fun hx ↦ ⟨⟨x, G.mem_support.mpr ⟨w, hx.symm⟩⟩, hx, rfl⟩
+  have hpos := (G.degree_pos_iff_mem_support (v := w)).mpr w.property
+  exact ⟨w, by omega⟩
+
+/-- **A graph with finitely many edges, an edge and no leaf contains a cycle**: a locally finite
+graph with an edge and no vertex of degree one is not a forest. -/
+theorem exists_isCycle_of_forall_degree_ne_one {V : Type*} {G : SimpleGraph V}
+    [Finite G.edgeSet] [G.LocallyFinite] (h : ∀ v, G.degree v ≠ 1) (hG : G ≠ ⊥) :
+    ∃ (v : V) (c : G.Walk v v), c.IsCycle :=
+  not_isAcyclic_iff_exists_isCycle.mp fun hac ↦
+    (hac.exists_degree_eq_one_of_ne_bot hG).elim fun v hv ↦ h v hv
 
 /-- A permutation of a finite forest that sends every moved vertex to a neighbour is an
 involution: its nontrivial cycles can only exchange the endpoints of an edge. -/
