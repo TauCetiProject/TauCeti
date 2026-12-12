@@ -61,7 +61,7 @@ particular a continuous involution of a commutative ring does not change the cha
 * `MeasureTheory.Measure.map_smul_eq_self_iff_distribHaarChar_eq_one`: the character-one criterion
   for preserving a regular additive Haar measure, and
   `MeasureTheory.Measure.measurePreserving_smul_of_distribHaarChar_eq_one`, its sufficient half
-  for every additive Haar measure on a second-countable group.
+  for every additive Haar measure on a σ-compact group.
 * `MeasureTheory.distribHaarChar_eq_one_of_mem_unitary`: a unitary unit has character one.
 
 ## References
@@ -261,15 +261,23 @@ theorem Measure.map_smul_eq_self_iff_distribHaarChar_eq_one (g : G) :
 
 omit [μ.Regular] in
 open Measure in
-/-- On a second-countable group, an element of Haar character `1` preserves every additive Haar
-measure. -/
-theorem Measure.measurePreserving_smul_of_distribHaarChar_eq_one [SecondCountableTopology A]
+/-- An element of Haar character `1` preserves every additive Haar measure on a σ-compact group.
+No regularity of `μ` is assumed. -/
+theorem Measure.measurePreserving_smul_of_distribHaarChar_eq_one [SigmaCompactSpace A]
     {g : G} (hg : distribHaarChar A g = 1) : MeasurePreserving (g • · : A → A) μ μ := by
-  -- An additive Haar measure is regular, as it is finite on a compact set with nonempty interior.
-  obtain ⟨L⟩ : Nonempty (TopologicalSpace.PositiveCompacts A) := inferInstance
-  have : μ.Regular := regular_of_isAddLeftInvariant L.isCompact L.interior_nonempty
-    L.isCompact.measure_ne_top
-  exact ⟨(continuous_const_smul g).measurable,
-    (map_smul_eq_self_iff_distribHaarChar_eq_one μ g).mpr hg⟩
+  have he : MeasurableEmbedding (g • · : A → A) := (Homeomorph.smul g).measurableEmbedding
+  -- By uniqueness of Haar measure, `g⁻¹ • ·` does not change the measure of a set with compact
+  -- closure.
+  have key (s : Set A) (hs : IsCompact (closure s)) : μ ((g • ·) ⁻¹' s) = μ s := by
+    have h := measure_isAddInvariant_eq_smul_of_isCompact_closure (DomMulAct.mk (g⁻¹) • μ) μ hs
+    rw [addHaarScalarFactor_smul_eq_distribHaarChar, map_inv (distribHaarChar A), hg, inv_one,
+      one_smul, domSMul_apply] at h
+    rw [Set.preimage_smul]
+    simpa only [DomMulAct.mk_inv, DomMulAct.symm_mk_inv, Equiv.symm_apply_apply] using h
+  -- Both measures agree on each piece of the compact covering of `A`.
+  refine ⟨he.measurable, (ext_iff_of_iUnion_eq_univ (iUnion_compactCovering A)).mpr fun n ↦ ?_⟩
+  ext t ht
+  rw [restrict_apply ht, restrict_apply ht, he.map_apply, ← key _
+    ((isCompact_compactCovering A n).closure_of_subset Set.inter_subset_right)]
 
 end MeasureTheory
