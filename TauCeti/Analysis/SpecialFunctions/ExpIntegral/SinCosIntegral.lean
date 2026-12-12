@@ -28,12 +28,12 @@ The sine, cosine and hyperbolic sine and cosine integrals of DLMF §6.2(ii):
 
 On the real axis `Si` is Tau Ceti's real sine integral `Real.sineIntegral`.
 
-All three entire functions are combinations of `Ein(±z)` and `Ein(±iz)`; in particular
-`Ein(iz) = Cin(z) + i Si(z)`. Their derivatives, parities and conjugation symmetry follow from
-those of `Ein`. The limit `Si(x) → π/2` (DLMF 6.2.14) is the Dirichlet integral; along every
-horizontal ray `Si(z + t) − Si(t) → 0` by the mean value inequality, which gives DLMF 6.2.11 as
-an improper integral. The limit `Ci(x) → 0` follows from `Ci(x) − i si(x) = −E₁(ix)` and the
-bound `‖E₁(z)‖ ≤ 1/‖z‖` on the closed right half-plane.
+All three entire functions are combinations of `Ein(±z)` and `Ein(±iz)`; in particular `Ein(iz)
+= Cin(z) + i Si(z)`. Their derivatives follow from those of `Ein`; parity and conjugation
+symmetry follow directly from the defining integrals. The limit `Si(x) → π/2` (DLMF 6.2.14) is
+the Dirichlet integral; along every horizontal ray `Si(z + t) − Si(t) → 0` by the mean value
+inequality, which gives DLMF 6.2.11 as an improper integral. The limit `Ci(x) → 0` follows from
+`Ci(x) − i si(x) = −E₁(ix)` and the bound `‖E₁(z)‖ ≤ 1/‖z‖` on the closed right half-plane.
 
 ## Main definitions
 
@@ -62,11 +62,12 @@ bound `‖E₁(z)‖ ≤ 1/‖z‖` on the closed right half-plane.
   `Si(x) → π/2` and `Ci(x) → 0` as `x → +∞` (DLMF 6.2.14).
 * `TauCeti.tendsto_integral_sin_div_add_atTop`: DLMF 6.2.11, `si(z) = −∫_z^∞ sin t / t dt`
   along the horizontal ray from `z`, as an improper integral.
-* `TauCeti.cosIntegralCin_mul_exp_add_pi_mul_I`, `TauCeti.cosIntegralCin_mul_exp_sub_pi_mul_I`:
+* `TauCeti.cosIntegral_continuation_add_pi_mul_I`,
+  `TauCeti.cosIntegral_continuation_sub_pi_mul_I` and their `coshIntegral` companions:
   DLMF 6.4.4–6.4.5 in logarithmic coordinates, where `Ci(e^w) = −Cin(e^w) + w + γ` and
   `Chi(e^w) = γ + w − Cin(i e^w)` (`TauCeti.cosIntegral_exp`, `TauCeti.coshIntegral_exp`), and
   `TauCeti.cosIntegral_neg_eq_sub_pi_mul_I` and its companions on the principal branch:
-  `Ci(−z) = Ci(z) ∓ πi` and `Chi(−z) = Chi(z) ∓ πi` exactly when `ph(−z) = ph z ∓ π`.
+  `Ci(−z) = Ci(z) ∓ πi` and `Chi(−z) = Chi(z) ∓ πi` when `ph(−z) = ph z ∓ π`.
 * `TauCeti.coshIntegral_eq_cosIntegral_I_mul`: `Chi(z) = Ci(iz) − πi/2` for `z ≠ 0` with
   `ph z ≤ π/2` (DLMF 6.5.4).
 * `TauCeti.norm_expIntegralE_one_le`: `‖E₁(z)‖ ≤ 1/‖z‖` for `Re z ≥ 0`.
@@ -222,7 +223,7 @@ theorem sinhIntegral_eq_expIntegralEin (z : ℂ) :
 private theorem integral_cosh_sub_one_div (z : ℂ) :
     ∫ s in (0 : ℝ)..1, (Complex.cosh (z * s) - 1) / s = -cosIntegralCin (I * z) := by
   have h := integral_add_expIntegralEin z (-z) (-2⁻¹) (-2⁻¹)
-  rw [cosIntegralCin_eq_expIntegralEin, I_mul_I_mul, neg_mul I (I * z), I_mul_I_mul, neg_neg]
+  simp only [cosIntegralCin_eq_expIntegralEin, neg_mul, I_mul_I_mul, neg_neg]
   refine (intervalIntegral.integral_congr fun s _ ↦ ?_).trans (h.trans (by ring))
   simp only [cosh_sub_one_eq_one_sub_exp (z * s), neg_mul]
   ring
@@ -242,8 +243,8 @@ theorem expIntegralEin_I_mul (z : ℂ) :
 /-- `Shi(z) = −i Si(iz)`. -/
 theorem sinhIntegral_eq_neg_I_mul_sinIntegral (z : ℂ) :
     sinhIntegral z = -I * sinIntegral (I * z) := by
-  rw [sinhIntegral_eq_expIntegralEin, sinIntegral_eq_expIntegralEin, I_mul_I_mul,
-    neg_mul I (I * z), I_mul_I_mul, neg_neg]
+  simp only [sinhIntegral_eq_expIntegralEin, sinIntegral_eq_expIntegralEin, neg_mul,
+    I_mul_I_mul, neg_neg]
   field_simp
   ring
 
@@ -320,9 +321,7 @@ theorem hasDerivAt_sinhIntegral {z : ℂ} (hz : z ≠ 0) :
     (hasDerivAt_const_mul I)).const_mul (-I)).congr_deriv ?_
   rw [mul_comm I z, Complex.sin_mul_I]
   field_simp
-  ring_nf
-  rw [I_sq]
-  ring
+  linear_combination -Complex.sinh z * I_sq
 
 /-- `Shi′(0) = 1`. -/
 theorem hasDerivAt_sinhIntegral_zero : HasDerivAt sinhIntegral 1 0 := by
@@ -535,8 +534,7 @@ private theorem integral_sin_div_add (z : ℂ) (T : ℝ) :
   rw [hzr, ← Complex.ofReal_add, sinIntegral_ofReal, sinIntegral_ofReal, ← Complex.ofReal_sub,
     ← Real.integral_sin_div_eq_sub, ← h, ← intervalIntegral.integral_ofReal]
   refine intervalIntegral.integral_congr fun t _ ↦ ?_
-  push_cast
-  rfl
+  simp only [Complex.ofReal_div, Complex.ofReal_sin, Complex.ofReal_add]
 
 /-- **DLMF 6.2.11**: `si(z) = −∫_z^∞ sin t / t dt`, the integral taken along the horizontal ray
 from `z` as an improper integral. For `z ∈ slitPlane` the ray avoids `0`; on the closed negative
@@ -576,6 +574,42 @@ see `cosIntegralCin_mul_exp_add_pi_mul_I`. -/
 theorem cosIntegralCin_mul_exp_sub_pi_mul_I (c w : ℂ) :
     cosIntegralCin (c * cexp (w - π * I)) = cosIntegralCin (c * cexp w) := by
   rw [Complex.exp_sub, Complex.exp_pi_mul_I, div_neg, div_one, mul_neg, cosIntegralCin_neg]
+
+/-- **DLMF 6.4.4** on the logarithmic plane: the continuation of `Ci` increases by `πi`
+under `w ↦ w + πi`. -/
+theorem cosIntegral_continuation_add_pi_mul_I (w : ℂ) :
+    -cosIntegralCin (cexp (w + π * I)) + (w + π * I) + Real.eulerMascheroniConstant =
+      (-cosIntegralCin (cexp w) + w + Real.eulerMascheroniConstant) + π * I := by
+  have h := cosIntegralCin_mul_exp_add_pi_mul_I 1 w
+  simp only [one_mul] at h
+  rw [h]
+  ring
+
+/-- **DLMF 6.4.4** on the logarithmic plane: the continuation of `Ci` decreases by `πi`
+under `w ↦ w − πi`. -/
+theorem cosIntegral_continuation_sub_pi_mul_I (w : ℂ) :
+    -cosIntegralCin (cexp (w - π * I)) + (w - π * I) + Real.eulerMascheroniConstant =
+      (-cosIntegralCin (cexp w) + w + Real.eulerMascheroniConstant) - π * I := by
+  have h := cosIntegralCin_mul_exp_sub_pi_mul_I 1 w
+  simp only [one_mul] at h
+  rw [h]
+  ring
+
+/-- **DLMF 6.4.5** on the logarithmic plane: the continuation of `Chi` increases by `πi`
+under `w ↦ w + πi`. -/
+theorem coshIntegral_continuation_add_pi_mul_I (w : ℂ) :
+    Real.eulerMascheroniConstant + (w + π * I) - cosIntegralCin (I * cexp (w + π * I)) =
+      (Real.eulerMascheroniConstant + w - cosIntegralCin (I * cexp w)) + π * I := by
+  rw [cosIntegralCin_mul_exp_add_pi_mul_I]
+  ring
+
+/-- **DLMF 6.4.5** on the logarithmic plane: the continuation of `Chi` decreases by `πi`
+under `w ↦ w − πi`. -/
+theorem coshIntegral_continuation_sub_pi_mul_I (w : ℂ) :
+    Real.eulerMascheroniConstant + (w - π * I) - cosIntegralCin (I * cexp (w - π * I)) =
+      (Real.eulerMascheroniConstant + w - cosIntegralCin (I * cexp w)) - π * I := by
+  rw [cosIntegralCin_mul_exp_sub_pi_mul_I]
+  ring
 
 /-- **DLMF 6.4.4** on the principal branch: `Ci(−z) = Ci(z) − πi` for `z` in the open upper
 half-plane or on the negative real axis, where `ph(−z) = ph z − π`. -/
@@ -623,27 +657,6 @@ theorem coshIntegral_eq_cosIntegral_I_mul {z : ℂ} (hz : z ≠ 0) (harg : arg z
     ring
   rw [coshIntegral_eq_cosIntegralCin, cosIntegral_def, hlog]
   ring
-
-/-- `‖E₁(z)‖ ≤ 1/‖z‖` on the closed right half-plane. At `z = 0` both sides are `0`. -/
-theorem norm_expIntegralE_one_le {z : ℂ} (hz : 0 ≤ z.re) : ‖expIntegralE 1 z‖ ≤ ‖z‖⁻¹ := by
-  rcases eq_or_ne z 0 with rfl | hz0
-  · simp [expIntegralE_zero_right]
-  have hnorm (t : ℝ) (ht : 0 ≤ t) : ‖z‖ ≤ ‖(t : ℂ) + z‖ := by
-    rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm,
-      Complex.normSq_apply, Complex.normSq_apply, add_re, add_im, ofReal_re, ofReal_im, zero_add]
-    nlinarith
-  have hI : ‖∫ t in Ioi (0 : ℝ), cexp (-(t : ℂ)) / (t + z)‖ ≤ ‖z‖⁻¹ := by
-    rw [← mul_one ‖z‖⁻¹, ← integral_exp_neg_Ioi_zero, ← integral_const_mul]
-    refine norm_integral_le_of_norm_le ((integrableOn_exp_neg_Ioi 0).const_mul _) ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-    rw [norm_div, ← Complex.ofReal_neg, Complex.norm_exp_ofReal, div_eq_mul_inv, mul_comm]
-    gcongr
-    exact hnorm t (le_of_lt ht)
-  rw [expIntegralE_one_eq_exp_neg_mul_integral, norm_mul, Complex.norm_exp, neg_re]
-  calc Real.exp (-z.re) * _ ≤ 1 * ‖z‖⁻¹ := by
-        gcongr
-        exact Real.exp_le_one_iff.2 (neg_nonpos.2 hz)
-    _ = ‖z‖⁻¹ := one_mul _
 
 /-- On the positive real axis, `Ci(x) − i si(x) = −E₁(ix)`. -/
 private theorem cosIntegral_sub_I_mul_sinIntegralTail_ofReal {x : ℝ} (hx : 0 < x) :
