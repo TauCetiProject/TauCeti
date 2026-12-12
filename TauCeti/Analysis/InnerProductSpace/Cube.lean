@@ -32,7 +32,8 @@ centred at `x` (`OrthonormalBasis.cube_subset_cube_two_mul`).
 
 ## Main declarations
 
-* `OrthonormalBasis.cube`: the open cube with edges parallel to `b`, with `mem_cube`.
+* `OrthonormalBasis.cube`: the open cube with edges parallel to `b`, with `mem_cube` and
+  `cube_eq_iInter`.
 * `OrthonormalBasis.ball_subset_cube`, `OrthonormalBasis.cube_subset_closedBall`,
   `OrthonormalBasis.cube_subset_ball`: the inscribed and circumscribed balls.
 * `OrthonormalBasis.convex_cube`, `OrthonormalBasis.isBounded_cube`,
@@ -80,14 +81,18 @@ theorem cube_eq_empty : b.cube c r = ∅ ↔ r ≤ 0 := by
 theorem cube_eq_univ [Subsingleton E] (c : E) (hr : 0 < r) : b.cube c r = univ :=
   Subsingleton.eq_univ_of_nonempty ⟨c, b.center_mem_cube hr⟩
 
+/-- A cube of positive half-side is the intersection of the slabs
+`{z | ⟪b i, z - c⟫ ∈ Ioo (-r) r}`. -/
+theorem cube_eq_iInter (c : E) (hr : 0 < r) :
+    b.cube c r = ⋂ i, (fun z => ⟪b i, z - c⟫) ⁻¹' Ioo (-r) r := by
+  ext z
+  simp [hr, abs_lt]
+
 theorem isOpen_cube (c : E) (r : ℝ) : IsOpen (b.cube c r) := by
   rcases le_or_gt r 0 with hr | hr
   · simp [b.cube_eq_empty.2 hr]
-  have : b.cube c r = ⋂ i, {z | |⟪b i, z - c⟫| < r} := by
-    ext z
-    simp [mem_cube, hr]
-  rw [this]
-  exact isOpen_iInter_of_finite fun i => isOpen_lt (by fun_prop) continuous_const
+  rw [b.cube_eq_iInter c hr]
+  exact isOpen_iInter_of_finite fun i => isOpen_Ioo.preimage (by fun_prop)
 
 /-- The ball of radius `r` about `c` lies in every cube of half-side `r` centred at `c`. -/
 theorem ball_subset_cube (c : E) (r : ℝ) : ball c r ⊆ b.cube c r := fun z hz => by
@@ -130,24 +135,11 @@ theorem diam_cube_le (c : E) (hr : 0 ≤ r) : diam (b.cube c r) ≤ 2 * √(finr
 
 /-- A cube is convex. -/
 theorem convex_cube (c : E) (r : ℝ) : Convex ℝ (b.cube c r) := by
-  intro x hx y hy s t hs ht hst
-  refine ⟨hx.1, fun i => ?_⟩
-  have hxy : s • x + t • y - c = s • (x - c) + t • (y - c) := by
-    rw [smul_sub, smul_sub, sub_add_sub_comm, ← add_smul, hst, one_smul]
-  rw [hxy, inner_add_right, real_inner_smul_right, real_inner_smul_right]
-  have hx' := hx.2 i
-  have hy' := hy.2 i
-  calc |s * ⟪b i, x - c⟫ + t * ⟪b i, y - c⟫|
-        ≤ s * |⟪b i, x - c⟫| + t * |⟪b i, y - c⟫| := by
-          refine (abs_add_le _ _).trans_eq ?_
-          rw [abs_mul, abs_mul, abs_of_nonneg hs, abs_of_nonneg ht]
-    _ < r := by
-      rcases hs.eq_or_lt with rfl | hs'
-      · rw [zero_add] at hst
-        rw [hst]
-        linarith
-      · have hr : s * r + t * r = r := by rw [← add_mul, hst, one_mul]
-        linarith [mul_lt_mul_of_pos_left hx' hs', mul_le_mul_of_nonneg_left hy'.le ht]
+  rcases le_or_gt r 0 with hr | hr
+  · exact b.cube_eq_empty.2 hr ▸ convex_empty
+  rw [b.cube_eq_iInter c hr]
+  exact convex_iInter fun i => (convex_Ioo (-r) r).affine_preimage
+    ((innerₛₗ ℝ (b i)).toAffineMap.comp (AffineEquiv.vaddConst ℝ c).symm.toAffineMap)
 
 /-- A cube containing `x` lies in the cube with the same orientation and twice the half-side
 centred at `x`. -/
