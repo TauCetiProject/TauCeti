@@ -49,8 +49,9 @@ in `ℚ(i)` the layer `K[3] / K[1]` has degree `2`, not `3 + 1 = 4`
 public noncomputable section
 
 open NumberField TauCeti.GlobalNumberFields TauCeti.GlobalNumberFields.NumberFieldOrder
-open TauCeti.Multiquadratic (fundamentalDiscriminantChar isFundamentalDiscr_discr
+open TauCeti.Multiquadratic (fundamentalDiscriminantChar
   fundamentalDiscriminantChar_neg_four_three)
+open NumberField.QuadraticField (isFundamentalDiscr_discr)
 
 namespace TauCeti.ClassFieldTheory
 
@@ -72,7 +73,8 @@ theorem finrank_ringClassField_intAddMulOrder_mul_mul_relIndex_of_not_dvd
           (intAddMulOrder K (c * ℓ)).toRingOfIntegers →* 𝓞 K)).range.relIndex
           (Units.map ((intAddMulOrder K c).toRingOfIntegers.val :
             (intAddMulOrder K c).toRingOfIntegers →* 𝓞 K)).range =
-      ℓ - fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) ℓ := by
+      ℓ - fundamentalDiscriminantChar (NumberField.discr K)
+        (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) ℓ := by
   rw [finrank_ringClassField_ringClassField
     (intAddMulOrder_le_intAddMulOrder_of_dvd K (dvd_mul_right c ℓ))]
   exact card_ker_mapPic_intAddMulOrder_mul_relIndex_of_not_dvd hK c ℓ hℓc
@@ -127,7 +129,8 @@ theorem finrank_ringClassField_intAddMulOrder_mul_of_not_dvd
       (ringClassField (intAddMulOrder K (c * ℓ)))] :
     (Module.finrank (ringClassField (intAddMulOrder K c))
         (ringClassField (intAddMulOrder K (c * ℓ))) : ℤ) =
-      ℓ - fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) ℓ := by
+      ℓ - fundamentalDiscriminantChar (NumberField.discr K)
+        (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) ℓ := by
   have h := finrank_ringClassField_intAddMulOrder_mul_mul_relIndex_of_not_dvd hK c ℓ hℓc
   rwa [relIndex_range_unitsMap_intAddMulOrder_mul_eq_one hK c ℓ hu, Nat.cast_one, mul_one] at h
 
@@ -160,7 +163,7 @@ theorem finrank_ringClassField_intAddMulOrder_three_of_discr_eq_neg_four
   rw [relIndex_range_unitsMap_intAddMulOrder_mul hK 1 3 (by norm_num)] at h
   simp only [hD, ↓reduceIte, Nat.cast_ofNat] at h
   -- Replace `χ_{disc K}` by `χ_{-4}` to evaluate it at `3`.
-  generalize isFundamentalDiscr_discr hK = hD' at h
+  generalize @isFundamentalDiscr_discr K _ _ ⟨hK⟩ = hD' at h
   generalize NumberField.discr K = D at hD' hD h
   subst hD
   rw [fundamentalDiscriminantChar_neg_four_three] at h
