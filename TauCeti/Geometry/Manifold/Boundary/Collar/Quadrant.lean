@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.Constructions
+public import Mathlib.Analysis.Normed.Group.Real
 public import TauCeti.Geometry.Manifold.Boundary.Collar.HalfBall
 
 /-!
@@ -124,13 +126,16 @@ theorem exists_homeomorph_Ico_prod_ball_of_injOn_quadrant {Ξ : L → ℝ × (�
       (by simp)).mono_left nhdsWithin_le_nhds, eventually_nhdsWithin_of_forall fun s hs ↦ ?_⟩
     rw [← preimage_quadrantFoldHomeomorph_setOf_pos, mem_preimage, Homeomorph.apply_symm_apply]
     exact hs
-  obtain ⟨O, δ, χ, hO, hwO, hOO₁, hδ, hχ⟩ := exists_homeomorph_Ico_prod_ball_of_injOn
-    (Ξ := quadrantFoldHomeomorph F ∘ Ξ) hO₁ hw
-    ((quadrantFoldHomeomorph F).continuous.comp_continuousOn hcont)
-    ((quadrantFoldHomeomorph F).injective.comp_injOn hinj)
-    (fun ρ hρ ↦ le_min (hnonneg ρ hρ).1 (hnonneg ρ hρ).2) (by simp [hw0])
+  -- Work on a compact neighbourhood `N ⊆ O₁` of `w`.
+  obtain ⟨N, hNw, hNO₁, hNc⟩ := local_compact_nhds (hO₁.mem_nhds hw)
+  obtain ⟨O, δ, χ, hO, hwO, hON, hδ, hχ⟩ := exists_homeomorph_Ico_prod_ball_of_injOn
+    (Ξ := quadrantFoldHomeomorph F ∘ Ξ) hNw hNc
+    ((quadrantFoldHomeomorph F).continuous.comp_continuousOn (hcont.mono hNO₁))
+    ((quadrantFoldHomeomorph F).injective.comp_injOn (hinj.mono hNO₁))
+    (fun ρ hρ ↦ le_min (hnonneg ρ (hNO₁ hρ)).1 (hnonneg ρ (hNO₁ hρ)).2) (by simp [hw0])
     (Λ := Λ ∘ (quadrantFoldHomeomorph F).symm) (hΛ.comp hU)
     ((hU.eventually hΞΛ).mono fun s hs ↦ by simp only [comp_apply, hs, Homeomorph.apply_symm_apply])
+  have hOO₁ : O ⊆ O₁ := hON.trans hNO₁
   refine ⟨O, δ, χ, hO, hwO, hOO₁, hδ, hχ, fun ρ ↦ ?_⟩
   -- On the closed quadrant, `min a b` vanishes exactly on the two faces.
   obtain ⟨ha, hb⟩ := hnonneg ρ (hOO₁ ρ.property)
@@ -155,9 +160,9 @@ theorem exists_isCollar_of_injOn_quadrant {B : Set L} {Ξ : L → ℝ × (ℝ ×
     ∃ U : Set B, IsOpen U ∧ w ∈ U ∧
       ∃ col : U × Ico (0 : ℝ) 1 → L, IsCollar (Subtype.val ∘ ((↑) : U → B)) col ∧
         ∀ q, col q ∈ range (Subtype.val : B → L) → (q.2 : ℝ) = 0 := by
-  obtain ⟨O, δ, χ, hO, hwO, hOO₁, hδ, -, hface⟩ :=
+  obtain ⟨O, δ, χ, hO, hwO, hOO₁, -, -, hface⟩ :=
     exists_homeomorph_Ico_prod_ball_of_injOn_quadrant hO₁ hw hcont hinj hnonneg hΛ hΞΛ
-  obtain ⟨col, hcol, hpos⟩ := exists_isCollar_of_homeomorph_Ico_prod_ball hO hδ χ
+  obtain ⟨col, hcol, hpos⟩ := exists_isCollar_of_homeomorph_Ico_prod_ball hO χ
     fun ρ ↦ (hB ρ (hOO₁ ρ.property)).trans (hface ρ).symm
   exact ⟨_, hO.preimage continuous_subtypeVal, hwO, col, hcol, hpos⟩
 
