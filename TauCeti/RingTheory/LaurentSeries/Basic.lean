@@ -192,6 +192,14 @@ theorem mem_range_ofPowerSeries_iff {R : Type*} [Semiring R] {f : R⸨X⸩} :
   · exact (hf n hn).symm
   · rw [PowerSeries.coeff_mk, Int.natCast_natAbs, abs_of_nonneg (not_lt.mp hn)]
 
+/-- The image of the power series consists of the Laurent series of nonnegative order.
+The zero series is included because its `order` is zero. -/
+theorem mem_range_ofPowerSeries_iff_zero_le_order {R : Type*} [Semiring R] {f : R⸨X⸩} :
+    f ∈ Set.range (HahnSeries.ofPowerSeries ℤ R) ↔ 0 ≤ f.order := by
+  rw [mem_range_ofPowerSeries_iff, ← HahnSeries.zero_le_orderTop_iff,
+    HahnSeries.le_orderTop_iff_forall]
+  simp
+
 /-- Ring homomorphisms out of `R⸨X⸩` that agree on power series are equal, since `R⸨X⸩` is the
 localization of `R⟦X⟧` at the powers of `X`. -/
 theorem ringHom_ext {R A : Type*} [CommRing R] [Semiring A] {f g : R⸨X⸩ →+* A}
@@ -237,6 +245,24 @@ theorem val_unitX_zpow (n : ℤ) :
   rcases n.eq_nat_or_neg with ⟨m, rfl | rfl⟩
   · simp [unitX, HahnSeries.single_pow]
   · simp [unitX, HahnSeries.single_pow, ← inv_pow]
+
+open HahnSeries in
+/-- If a multiplicative map carries `X` to `X^d v`, it carries each Laurent monomial `X^n`
+to `X^(dn) v^n`. The exponents are integers and `v` can be any Laurent-series unit. -/
+theorem map_single_of_subst_X_pow_mul {S : Type*} [Semiring S]
+    (σ : R⸨X⸩ →* S⸨X⸩) (d : ℤ) (v : S⸨X⸩ˣ)
+    (hX : σ (single 1 1) = single d 1 * (v : S⸨X⸩)) (n : ℤ) :
+    σ (single n 1) = single (d * n) 1 * ((v ^ n : S⸨X⸩ˣ) : S⸨X⸩) := by
+  have hunit : Units.map σ unitX = unitX ^ d * v := Units.ext <| by
+    simpa only [Units.val_mul, Units.coe_map, val_unitX, val_unitX_zpow] using hX
+  have hc : Commute (unitX ^ d) v := by
+    apply Commute.units_val_iff.mp
+    rw [val_unitX_zpow]
+    exact (HahnSeries.commute_single_one (v : S⸨X⸩) d).symm
+  calc
+    σ (single n 1) = ↑((Units.map σ unitX) ^ n) := by
+      rw [← map_zpow, Units.coe_map, val_unitX_zpow]
+    _ = _ := by rw [hunit, hc.mul_zpow, ← zpow_mul, Units.val_mul, val_unitX_zpow]
 
 end UnitX
 
