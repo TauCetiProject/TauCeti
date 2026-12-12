@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.Seesaw
 import TauCeti.AlgebraicGeometry.LineBundle.TranslationLift
 import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus
+import TauCeti.AlgebraicGeometry.RationalPoint.Over
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
@@ -80,12 +81,11 @@ theorem mumfordClass_eq_one_iff_forall_mem_pairingKernel {c : LineBundleClass G.
   -- `M` is trivial on the fibre of `π` over every closed point, which is a `K`-point.
   have hclosed : closedPoints G.left ⊆ {s | pullback (π.fiberι s) M = 1} := by
     intro s hs
-    let z : 𝟙_ (Over (Spec (.of K))) ⟶ G :=
-      Over.homMk (pointOfClosedPoint G.hom s hs) (pointOfClosedPoint_comp G.hom s hs)
+    let z := RationalPoint.pointOfClosedPoint s hs
     have key := (M.pullback_eq_one_iff_pullback_fiberι_eq_one π
       (Over.isPullback_whiskerRight z G).flip).mp
       (mem_pairingKernel_iff_pullback_mumfordClass.mp (h z))
-    have hp : z.left (IsLocalRing.closedPoint K) = s := pointOfClosedPoint_apply G.hom s hs _
+    have hp := RationalPoint.pointOfClosedPoint_apply s hs (IsLocalRing.closedPoint K)
     rw [Set.mem_ofPred_eq, ← hp]
     exact key
   -- Hence on every fibre, as the trivial locus is closed and the closed points are dense.
