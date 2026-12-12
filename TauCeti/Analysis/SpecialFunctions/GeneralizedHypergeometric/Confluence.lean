@@ -33,10 +33,6 @@ norm at most `sin (min δ (π / 2))⁻ⁿ` on the sector
 
 ## Main results
 
-* `Complex.regularizedHGFunCoeff_cons_left`, `Complex.Gamma_mul_regularizedHGFunCoeff_cons_right`:
-  the coefficients of `𝐅` with one more upper, respectively lower, parameter.
-* `Complex.hasSum_regularizedGeneralizedHypergeometric`: for `p ≤ q + 1`, `𝐅(𝐚; 𝐛; z)` is the sum
-  of its series, for every `z` if `p ≤ q` and for `‖z‖ < 1` if `p = q + 1`.
 * `Complex.tendsto_regularizedGeneralizedHypergeometric_confluence_top`,
   `Complex.tendsto_generalizedHypergeometric_confluence_top`: the confluence 16.8.10.
 * `Complex.tendsto_Gamma_mul_regularizedGeneralizedHypergeometric_confluence_bottom`,
@@ -59,26 +55,6 @@ open Filter Topology Bornology Finset
 
 namespace Complex
 
-/-- Adding an upper parameter `x` multiplies the `n`-th coefficient of the regularized
-hypergeometric series by `(x)ₙ`. -/
-theorem regularizedHGFunCoeff_cons_left (x : ℂ) (a b : Multiset ℂ) (n : ℕ) :
-    regularizedHGFunCoeff (x ::ₘ a) b n =
-      (ascPochhammer ℂ n).eval x * regularizedHGFunCoeff a b n := by
-  simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons, mul_div_assoc]
-
-/-- Adding a lower parameter `y` off the poles of `Γ` multiplies the `n`-th coefficient of the
-regularized hypergeometric series by `Γ(y)⁻¹ / (y)ₙ`: `Γ(y) 𝐂(𝐚; y, 𝐛; n) = 𝐂(𝐚; 𝐛; n) / (y)ₙ`. -/
-theorem Gamma_mul_regularizedHGFunCoeff_cons_right {y : ℂ} (hy : ∀ m : ℕ, y ≠ -m)
-    (a b : Multiset ℂ) (n : ℕ) :
-    Gamma y * regularizedHGFunCoeff a (y ::ₘ b) n =
-      regularizedHGFunCoeff a b n / (ascPochhammer ℂ n).eval y := by
-  have hΓ := Gamma_ne_zero hy
-  simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons,
-    Gamma_add_natCast_eq_ascPochhammer_eval_mul hy n, div_eq_mul_inv, mul_inv]
-  linear_combination (a.map (ascPochhammer ℂ n).eval).prod * (n.factorial : ℂ)⁻¹ *
-    ((ascPochhammer ℂ n).eval y)⁻¹ * (b.map fun x => Gamma (x + n)).prod⁻¹ *
-      mul_inv_cancel₀ hΓ
-
 /-- The terms of the series of `𝐅(α, 𝐚; 𝐛; z / α)`: the `n`-th term of `𝐅(𝐚; 𝐛; z)` times
 `(α)ₙ / αⁿ = ∏_{j < n} (1 + j / α)`. -/
 private theorem regularizedHGFunCoeff_cons_left_mul_div_pow (a b : Multiset ℂ) {α : ℂ}
@@ -99,19 +75,6 @@ private theorem Gamma_mul_regularizedHGFunCoeff_cons_right_mul_pow (a b : Multis
   rw [← mul_assoc, Gamma_mul_regularizedHGFunCoeff_cons_right hβ,
     TauCeti.ascPochhammer_eval_eq_prod_range, prod_div_distrib, prod_const, card_range]
   ring
-
-/-- When `p ≤ q + 1`, the series of `𝐅(𝐚; 𝐛; ·)` converges to `𝐅(𝐚; 𝐛; z)` at every `z` if
-`p ≤ q`, and on the open unit disk if `p = q + 1`. -/
-theorem hasSum_regularizedGeneralizedHypergeometric {a b : Multiset ℂ} (h : a.card ≤ b.card + 1)
-    {z : ℂ} (hz : a.card = b.card + 1 → ‖z‖ < 1) :
-    HasSum (fun n => regularizedHGFunCoeff a b n * z ^ n)
-      (regularizedGeneralizedHypergeometric a b z) := by
-  rcases h.lt_or_eq with h' | h'
-  · rw [regularizedGeneralizedHypergeometric_of_card_ne h'.ne]
-    exact hasSum_regularizedHGFun (Nat.lt_succ_iff.mp h') z
-  · rw [(isPrincipalContinuation_regularizedGeneralizedHypergeometric h).eqOn_ball
-      (mem_ball_zero_iff.2 (hz h'))]
-    exact hasSum_regularizedHGFun_of_card_eq_add_one h' (hz h')
 
 /-- The majorant of the lower confluence: the series of `𝐅(𝐚; 𝐛; ·)` converges absolutely at
 `‖z‖ / sin (min δ (π / 2))` under the hypotheses of the lower confluence. -/
@@ -173,7 +136,7 @@ theorem tendsto_regularizedGeneralizedHypergeometric_confluence_top {a b : Multi
     gcongr
     rw [norm_prod, norm_prod]
     gcongr with j
-    rw [show (1 : ℂ) + j / R = ((1 + j / R : ℝ) : ℂ) by push_cast; rfl, norm_real,
+    rw [← ofReal_natCast j, ← ofReal_div, ← ofReal_one, ← ofReal_add, norm_real,
       Real.norm_of_nonneg (by positivity)]
     calc ‖(1 : ℂ) + j / α‖ ≤ 1 + j / ‖α‖ := by
           simpa only [norm_one, norm_div, norm_natCast] using norm_add_le (1 : ℂ) (j / α)

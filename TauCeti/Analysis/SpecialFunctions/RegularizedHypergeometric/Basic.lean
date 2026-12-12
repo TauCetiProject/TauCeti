@@ -80,6 +80,9 @@ with no condition on the lower parameters.
   maps on complex normed spaces.
 * `Complex.regularizedHGFun_of_zero_mem` — when `0 ∈ a`, `regularizedHGFun a b` is constant and
   equals `(b.map Gamma).prod⁻¹`.
+* `Complex.regularizedHGFunCoeff_cons_left`, `Complex.Gamma_mul_regularizedHGFunCoeff_cons_right` —
+  adding an upper or lower parameter multiplies the coefficient by the corresponding Pochhammer
+  factor or its reciprocal (after multiplying by `Γ` for a lower parameter off its poles).
 * `Complex.regularizedHGFunCoeff_cons_cons` — adding an upper parameter `a₀` and a lower
   parameter `b₀` multiplies the `n`-th coefficient by `(a₀)ₙ / Γ(b₀ + n)`.
 * `Complex.hasSum_regularizedHGFun_of_card_eq_add_one`,
@@ -252,6 +255,26 @@ theorem hasSum_regularizedHGFun_of_card_le_add_one {a b : Multiset ℂ}
   rcases h.lt_or_eq with h | h
   · exact hasSum_regularizedHGFun (Nat.lt_succ_iff.mp h) z
   · exact hasSum_regularizedHGFun_of_card_eq_add_one h hz
+
+/-- Adding an upper parameter `x` multiplies the `n`-th coefficient of the regularized
+hypergeometric series by `(x)ₙ`. -/
+theorem regularizedHGFunCoeff_cons_left (x : ℂ) (a b : Multiset ℂ) (n : ℕ) :
+    regularizedHGFunCoeff (x ::ₘ a) b n =
+      (ascPochhammer ℂ n).eval x * regularizedHGFunCoeff a b n := by
+  simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons, mul_div_assoc]
+
+/-- Adding a lower parameter `y` off the poles of `Γ` multiplies the `n`-th coefficient of the
+regularized hypergeometric series by `Γ(y)⁻¹ / (y)ₙ`: `Γ(y) 𝐂(𝐚; y, 𝐛; n) = 𝐂(𝐚; 𝐛; n) / (y)ₙ`. -/
+theorem Gamma_mul_regularizedHGFunCoeff_cons_right {y : ℂ} (hy : ∀ m : ℕ, y ≠ -m)
+    (a b : Multiset ℂ) (n : ℕ) :
+    Gamma y * regularizedHGFunCoeff a (y ::ₘ b) n =
+      regularizedHGFunCoeff a b n / (ascPochhammer ℂ n).eval y := by
+  have hΓ := Gamma_ne_zero hy
+  simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons,
+    Gamma_add_natCast_eq_ascPochhammer_eval_mul hy n, div_eq_mul_inv, mul_inv]
+  linear_combination (a.map (ascPochhammer ℂ n).eval).prod * (n.factorial : ℂ)⁻¹ *
+    ((ascPochhammer ℂ n).eval y)⁻¹ * (b.map fun x => Gamma (x + n)).prod⁻¹ *
+      mul_inv_cancel₀ hΓ
 
 /-- Adding an upper parameter `a₀` and a lower parameter `b₀` multiplies the `n`-th coefficient of
 the regularized hypergeometric series by `(a₀)ₙ / Γ(b₀ + n)`, for all parameters. -/
