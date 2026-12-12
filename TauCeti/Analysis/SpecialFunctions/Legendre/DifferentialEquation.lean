@@ -54,9 +54,9 @@ private lemma hasDerivAt_heineKernel (ν : ℂ) {t : ℝ} (ht : 1 < t) (u : ℝ)
   have hbase : HasDerivAt (heineBase · u)
       (1 + t / √(t ^ 2 - 1) * Real.cosh u) t := by
     refine ((hasDerivAt_id' t).add
-      (((((hasDerivAt_id' t).pow 2).sub_const 1).sqrt hpos.ne').mul_const _)).congr_deriv ?_
-    simp only [Pi.pow_apply, Nat.reduceSub, pow_one, Nat.cast_ofNat, mul_one]
+      ((((hasDerivAt_pow 2 t).sub_const 1).sqrt hpos.ne').mul_const _)).congr_deriv ?_
     field_simp
+    ring
   have hd := (hasStrictDerivAt_cpow_const (c := -(ν + 1))
     (ofReal_mem_slitPlane.mpr hb)).hasDerivAt.comp t hbase.ofReal_comp
   refine hd.congr_deriv ?_
@@ -94,13 +94,14 @@ theorem hasDerivAt_legendreQ_right {ν : ℂ} (hν : -1 < ν.re) {t : ℝ} (ht :
     have hd : 0 < a ^ 2 - 1 := by nlinarith
     have hdx : a ^ 2 - 1 ≤ x ^ 2 - 1 := by nlinarith [hx.1]
     have hx0 : 0 ≤ x := by linarith [hx.1]
+    have hnorm : ‖(x : ℂ) ^ 2 - 1‖ = x ^ 2 - 1 := by
+      exact_mod_cast Real.norm_of_nonneg (hd.le.trans hdx)
     dsimp only [D, B]
-    rw [norm_mul, norm_div, ← ofReal_pow, ← ofReal_one, ← ofReal_sub,
-      norm_real, Real.norm_of_nonneg (hd.le.trans hdx)]
+    rw [norm_mul, norm_div, hnorm]
     apply mul_le_mul (div_le_div_of_nonneg_left (norm_nonneg _) hd hdx) _ (norm_nonneg _)
       (by positivity)
     refine (norm_sub_le _ _).trans (add_le_add (norm_heineKernel_antitone hν'.le ha hx.1.le u) ?_)
-    rw [norm_mul, norm_real, Real.norm_of_nonneg hx0]
+    rw [norm_mul, Complex.norm_of_nonneg hx0]
     exact mul_le_mul hx.2.le (norm_heineKernel_antitone hν.le ha hx.1.le u)
       (norm_nonneg _) (by linarith)
   have h := hasDerivAt_integral_of_dominated_loc_of_deriv_le (F := heineKernel ν) (F' := D)
