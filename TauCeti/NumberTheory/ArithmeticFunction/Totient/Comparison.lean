@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Data.Nat.Totient
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
-public import TauCeti.Algebra.Order.BigOperators.Finset.PrefixBounds
+import TauCeti.Algebra.Order.BigOperators.Ring.Multiset
+import TauCeti.Algebra.Order.BigOperators.Sum.ByParts
 public import TauCeti.NumberTheory.PrimeCounting.ReciprocalSquares
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Data.Nat.Prime.Infinite
@@ -43,10 +44,14 @@ theorem one_sub_totient_div_le_sum_inv_primeFactors (n : ℕ) (hn : 0 < n) :
   have hh := congrArg (fun x : ℚ ↦ (x : ℝ)) (totient_eq_mul_prod_factors n)
   push_cast at hh
   rw [hh, mul_div_cancel_left₀ _ (by positivity)]
-  apply one_sub_prod_one_sub_le_sum
-  intro p hp
-  exact ⟨by positivity, inv_le_one_of_one_le₀ (by
-    exact_mod_cast (prime_of_mem_primeFactors hp).one_lt.le)⟩
+  let s := n.primeFactors.val.map fun p : ℕ ↦ (p : ℝ)⁻¹
+  have hb (t : ℝ) (ht : t ∈ s) : 0 ≤ t ∧ t ≤ 1 := by
+    obtain ⟨p, hp, rfl⟩ := Multiset.mem_map.mp ht
+    exact ⟨by positivity, inv_le_one_of_one_le₀ (by
+      exact_mod_cast (prime_of_mem_primeFactors (show p ∈ n.primeFactors from hp)).one_lt.le)⟩
+  have h := Multiset.one_sub_prod_map_one_sub_le_sum (s := s)
+    (fun t ht ↦ (hb t ht).1) (fun t ht ↦ (hb t ht).2)
+  simpa only [s, Multiset.map_map, Function.comp_def, Finset.prod, Finset.sum] using h
 
 end Nat
 
@@ -95,8 +100,20 @@ theorem sum_Ioc_le_two_mul_sum_Ioc_mul_totient_div (f : ℕ → ℝ)
   have ha (n : ℕ) : 0 ≤ ∑ i ∈ Ioc 0 n, (2 * ((i.totient : ℝ) / i) - 1) := by
     rw [sum_sub_distrib, ← mul_sum, sum_const_Ioc_zero]
     linarith [div_two_le_sum_Ioc_totient_div n]
-  have hu := sum_Ioc_mul_nonneg_of_antitoneOn f (fun i ↦ 2 * ((i.totient : ℝ) / i) - 1)
-    hf (antitoneOn_nat_Ici_of_succ_le (k := 1) hd) ha N
+  have shift (v : ℕ → ℝ) (k : ℕ) :
+      ∑ i ∈ range k, v (i + 1) = ∑ i ∈ Ioc 0 k, v i := by
+    rw [Finset.range_eq_Ico, Finset.sum_Ico_add' v 0 k (c := 1),
+      Finset.Ico_add_one_add_one_eq_Ioc]
+  let v (i : ℕ) := 2 * ((i.totient : ℝ) / i) - 1
+  have hp (k : ℕ) (_ : k ≤ N) : (∑ _i ∈ range k, (0 : ℝ)) ≤ ∑ i ∈ range k, v (i + 1) := by
+    rw [shift v k]
+    simpa [v] using ha k
+  have hw := TauCeti.sum_range_smul_le_sum_range_smul (w := fun i ↦ f (i + 1)) hp
+    (fun i _ ↦ hd (i + 1) (Nat.succ_pos i)) (hf _ (Nat.succ_pos _))
+  have hu : 0 ≤ ∑ i ∈ Ioc 0 N, f i * v i := by
+    rw [← shift (fun i ↦ f i * v i) N]
+    simpa [smul_eq_mul] using hw
+  dsimp only [v] at hu
   have he (i : ℕ) : f i * (2 * ((i.totient : ℝ) / i) - 1) =
       2 * (f i * i.totient / i) - f i := by ring
   simp only [he, sum_sub_distrib, ← mul_sum] at hu
@@ -114,8 +131,8 @@ private theorem nonneg_of_summable_totient_weight {f : ℕ → ℝ}
   have hnp : n ≤ p := (le_max_right _ _).trans hp'
   have htail := antitoneOn_nat_Ici_of_succ_le (k := 1) hd hn hp.pos hnp
   have hratio : (1/2 : ℝ) ≤ (p.totient : ℝ)/p := by
-    rw [Nat.totient_prime hp, Nat.cast_sub hp.one_lt.le, Nat.cast_one,
-      le_div_iff₀ (by exact_mod_cast hp.pos : 0 < (p : ℝ))]
+    rw [Nat.totient_prime hp, le_div_iff₀ (by exact_mod_cast hp.pos : 0 < (p : ℝ))]
+    push_cast [hp.one_lt.le]
     linarith [show (2 : ℝ) ≤ p by exact_mod_cast hp.two_le]
   have h := hK p ((le_max_left _ _).trans hp')
   have ha := mul_le_mul_of_nonneg_right htail (by positivity : 0 ≤ (p.totient : ℝ)/p)
@@ -147,10 +164,7 @@ theorem summable_mul_totient_div_iff (f : ℕ → ℝ)
     refine Summable.of_norm_bounded hs.abs fun i ↦ ?_
     rcases Nat.eq_zero_or_pos i with rfl | hi
     · simp
-    rw [Real.norm_eq_abs, abs_div, abs_mul,
-      abs_of_nonneg (Nat.cast_nonneg (α := ℝ) i.totient),
-      abs_of_nonneg (Nat.cast_nonneg (α := ℝ) i),
-      div_le_iff₀ (by exact_mod_cast hi : 0 < (i : ℝ))]
+    rw [Real.norm_eq_abs, abs_div, abs_mul, Nat.abs_cast, Nat.abs_cast, div_le_iff₀ (by positivity)]
     exact mul_le_mul_of_nonneg_left (by exact_mod_cast Nat.totient_le i) (abs_nonneg _)
 
 end TauCeti

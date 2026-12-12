@@ -75,9 +75,8 @@ public theorem sum_primesLE_inv_sq_le_half (N : ℕ) :
   norm_num only [Nat.cast_ofNat, show (1 : ℝ) / (2 * (3 - 1)) = 1 / 4 by norm_num] at hu
   by_cases h : 2 ∈ primesLE N
   · rw [← add_sum_erase _ _ h]
-    norm_num
-    simp only [inv_pow] at hu
-    linarith
+    have htwo : (((2 : ℕ) : ℝ)⁻¹) ^ 2 = 1 / 4 := by norm_num
+    linarith only [hu, htwo]
   rw [erase_eq_of_notMem h] at hu
   linarith
 

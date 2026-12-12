@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan
+public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Basic
 public import TauCeti.Analysis.Green.Examples.CurveArea.RectifiableSignedArea
 public import TauCeti.Analysis.Green.Examples.CurveArea.Winding
 

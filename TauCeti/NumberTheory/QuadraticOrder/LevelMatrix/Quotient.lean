@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.QuadraticAlgebra.Discriminant
 public import TauCeti.Algebra.QuadraticAlgebra.UnitMatrix
 public import TauCeti.NumberTheory.QuadraticOrder.Reduction
+import Mathlib.Algebra.QuadraticAlgebra.Int
 import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Tactic.IntervalCases
 
@@ -28,8 +29,9 @@ this induces a canonical group isomorphism (`residueUnitsQuotientPeriodMatrixEqu
 `periodMatrixGroup (a : ZMod N) (b : ZMod N) ⧸ unitPeriodMatrixSubgroup a b N`.
 
 When `discr a b < -4`, the only integral units of `ℤ[ω]` are `±1`
-(`units_eq_one_or_neg_one_of_discr_lt_neg_four`), so `unitPeriodMatrixSubgroup a b N` collapses to
-the scalar sign subgroup `Subgroup.zpowers (-1)` (`unitPeriodMatrixSubgroup_eq_zpowers_neg_one`).
+(Mathlib's `QuadraticAlgebra.Int.isUnit_iff_eq_one_or_neg_one`), so
+`unitPeriodMatrixSubgroup a b N` collapses to the scalar sign subgroup `Subgroup.zpowers (-1)`
+(`unitPeriodMatrixSubgroup_eq_zpowers_neg_one`).
 For equal discriminants, `unitPeriodMatrixSubgroup_eq_top_of_discr_eq` transports surjectivity
 (`= ⊤`) across models.
 
@@ -291,9 +293,11 @@ theorem unitPeriodMatrixSubgroup_eq_zpowers_neg_one {a b : ℤ} (hd : discr a b 
     unitPeriodMatrixSubgroup a b N = Subgroup.zpowers (-1) := by
   refine le_antisymm ?_ (Subgroup.zpowers_le.mpr ⟨-1, by simp⟩)
   rintro _ ⟨u, rfl⟩
-  rcases units_eq_one_or_neg_one_of_discr_lt_neg_four hd u with rfl | rfl
-  · exact ⟨0, by simp⟩
-  · exact ⟨1, by simp⟩
+  rcases (Int.isUnit_iff_eq_one_or_neg_one hd).mp u.isUnit with h | h
+  · obtain rfl : u = 1 := Units.ext h
+    exact ⟨0, by simp⟩
+  · obtain rfl : u = -1 := Units.ext h
+    exact ⟨1, by simp⟩
 
 /-- For `discr a b < -4`, rewriting `(a : ZMod N) = a'` and `(b : ZMod N) = b'` identifies
 `periodMatrixGroup a' b' ⧸ Subgroup.zpowers (-1)` with

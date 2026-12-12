@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FiniteType
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Flat
 import TauCeti.Algebra.AlgebraicGroup.Frobenius.Image
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.FaithfullyFlat
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Nilpotent
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
@@ -45,6 +48,15 @@ The proof has four steps.
   (`CommHopfAlgCat.Hom.free_of_injective_of_isNilpotent_augmentation`). These two facts give
   faithful flatness of `f` (`CommHopfAlgCat.Hom.faithfullyFlat_of_comp_of_kernelCompositeMap`).
 
+Faithful flatness has a finiteness consequence. If `K` is Noetherian, a finite-type Hopf
+subalgebra `L` of `H` already generates the kernel Hopf ideal of `f`
+(`CommHopfAlgCat.exists_finiteType_injective_kernelHopfIdeal_eq`), and faithfully flat descent
+along `L → K` identifies `L` with the coinvariants of that ideal, which contain `H`. Hence `H` is
+of finite type: a Hopf subalgebra of a finitely generated commutative Hopf algebra is finitely
+generated, and the ambient algebra is finitely presented over it. Geometrically, every quotient of
+an affine group of finite type over a field is of finite type, and the quotient map is faithfully
+flat and finitely presented.
+
 ## Main declarations
 
 * `TauCeti.CommHopfAlgCat.faithfullyFlat_of_forall_finiteType`: faithful flatness is detected on
@@ -53,12 +65,20 @@ The proof has four steps.
   algebras over a field is faithfully flat.
 * `CommHopfAlgCat.Hom.faithfullyFlat_iff_injective`: a morphism of commutative Hopf algebras over
   a field is faithfully flat exactly when it is injective.
+* `CommHopfAlgCat.finiteType_of_injective_of_isNoetherianRing` and
+  `CommHopfAlgCat.finiteType_of_injective`: a commutative Hopf algebra that embeds in a
+  Noetherian, in particular in a finite-type, commutative Hopf algebra over a field is of finite
+  type.
+* `Subalgebra.IsHopfSubalgebra.faithfullyFlat_val`, `Subalgebra.IsHopfSubalgebra.fg` and
+  `Subalgebra.IsHopfSubalgebra.finitePresentation_val`: a commutative Hopf algebra over a field is
+  faithfully flat over each Hopf subalgebra; if it is finitely generated, so is the Hopf
+  subalgebra, and it is finitely presented over it.
 
 ## References
 
 * W. C. Waterhouse, *Introduction to Affine Group Schemes*, §§3.3 and 14.1–14.2.
 * M. Takeuchi, *A correspondence between Hopf ideals and sub-Hopf algebras*, Manuscripta Math.
-  **7** (1972), 251–270, Theorem 3.1.
+  **7** (1972), 251–270, Theorem 3.1 and Corollary 3.11.
 * J. S. Milne, *Algebraic Groups, Lie Groups, and their Arithmetic Subgroups* (version 3.00,
   2011), Theorem 6.43 and Corollary 8.25.
 -/
@@ -164,4 +184,67 @@ theorem _root_.CommHopfAlgCat.Hom.faithfullyFlat_iff_injective (f : H ⟶ K) :
     f.hom.toAlgHom.toRingHom.FaithfullyFlat ↔ Function.Injective f.hom :=
   ⟨fun h ↦ h.injective, f.faithfullyFlat_of_injective⟩
 
+/-- A commutative Hopf algebra over a field that embeds in a Noetherian commutative Hopf algebra
+is of finite type; neither algebra needs to be reduced. In particular a Noetherian commutative
+Hopf algebra over a field is finitely generated, so that the Noetherian hypothesis amounts to
+finite generation of the larger algebra, the form stated in
+`CommHopfAlgCat.finiteType_of_injective`. -/
+theorem _root_.CommHopfAlgCat.finiteType_of_injective_of_isNoetherianRing [IsNoetherianRing K]
+    (f : H ⟶ K) (hf : Function.Injective f.hom) : Algebra.FiniteType k H := by
+  -- A finite-type Hopf subalgebra `L` of `H` already generates the kernel Hopf ideal of `f`.
+  obtain ⟨L, hL, i, hi, hker⟩ := CommHopfAlgCat.exists_finiteType_injective_kernelHopfIdeal_eq f
+  -- By faithfully flat descent the image of `L` in `K` is the algebra of coinvariants of that
+  -- ideal, which contains the image of `H`.
+  have hcoinv := coinvariants_kernelHopfIdeal_eq_range (i ≫ f)
+    ((i ≫ f).faithfullyFlat_of_injective (hf.comp hi))
+  rw [hker] at hcoinv
+  refine hL.of_surjective i.hom.toAlgHom fun x ↦ ?_
+  have hx := (HopfIdeal.forall_hom_mem_coinvariants_iff f).mpr le_rfl x
+  rw [hcoinv] at hx
+  obtain ⟨y, hy⟩ := hx
+  exact ⟨y, hf hy⟩
+
+/-- **Hopf subalgebras of a finitely generated commutative Hopf algebra are finitely generated**
+(Takeuchi 1972, Corollary 3.11). A commutative Hopf algebra that embeds in a finite-type
+commutative Hopf algebra over a field is itself of finite type; neither algebra needs to be
+reduced. Geometrically, the target of a faithfully flat homomorphism from an affine group of
+finite type is of finite type. -/
+theorem _root_.CommHopfAlgCat.finiteType_of_injective [Algebra.FiniteType k K] (f : H ⟶ K)
+    (hf : Function.Injective f.hom) : Algebra.FiniteType k H :=
+  have : IsNoetherianRing K := Algebra.FiniteType.isNoetherianRing k K
+  CommHopfAlgCat.finiteType_of_injective_of_isNoetherianRing f hf
+
 end TauCeti.CommHopfAlgCat
+
+namespace Subalgebra.IsHopfSubalgebra
+
+open TauCeti.CommHopfAlgCat
+
+universe u
+
+variable {k : Type u} [Field k] {H : Type u} [CommRing H] [HopfAlgebra k H] {A : Subalgebra k H}
+
+/-- **A commutative Hopf algebra over a field is faithfully flat over each of its Hopf
+subalgebras** (Takeuchi 1972, Theorem 3.1). Neither algebra needs to be reduced or of finite
+type. -/
+theorem faithfullyFlat_val (hA : A.IsHopfSubalgebra) : A.val.toRingHom.FaithfullyFlat := by
+  rw [← toRingHom_hopfSubalgebraι (H := .of k H) hA]
+  exact (hopfSubalgebraι hA).faithfullyFlat_of_injective (hopfSubalgebraι_injective hA)
+
+/-- A Hopf subalgebra of a finitely generated commutative Hopf algebra over a field is finitely
+generated (Takeuchi 1972, Corollary 3.11). The ambient Hopf algebra need not be reduced. -/
+theorem fg [Algebra.FiniteType k H] (hA : A.IsHopfSubalgebra) : A.FG :=
+  A.fg_iff_finiteType.mpr <| _root_.CommHopfAlgCat.finiteType_of_injective
+    (hopfSubalgebraι (H := .of k H) hA) (hopfSubalgebraι_injective hA)
+
+/-- A finitely generated commutative Hopf algebra over a field is finitely presented over each of
+its Hopf subalgebras. -/
+theorem finitePresentation_val [Algebra.FiniteType k H] (hA : A.IsHopfSubalgebra) :
+    A.val.toRingHom.FinitePresentation := by
+  have hAk : Algebra.FiniteType k A := A.fg_iff_finiteType.mp hA.fg
+  have hHk : Algebra.FinitePresentation k H := Algebra.FinitePresentation.of_finiteType.mp ‹_›
+  refine .of_comp_finiteType (algebraMap k A) ?_ (RingHom.finiteType_algebraMap.mpr hAk)
+  rw [AlgHom.toRingHom_eq_coe, A.val.comp_algebraMap]
+  exact RingHom.finitePresentation_algebraMap.mpr hHk
+
+end Subalgebra.IsHopfSubalgebra

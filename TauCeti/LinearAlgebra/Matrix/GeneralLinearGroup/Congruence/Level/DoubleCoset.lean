@@ -67,12 +67,12 @@ written as `diag(π, 1) !![1, 0; c, 1]`. With `c = ϖᵗ α` for `α` running ov
 the residues modulo `ϖ`, these are the right coset representatives of the double coset of
 `diag(π, 1)` at the levels `K₀(ϖᵗ)` and `K₁(ϖᵗ)`. -/
 def lowerTriRep (π : Kˣ) (c : R) : GL (Fin 2) K :=
-  diagGL ![π, 1] * GeneralLinearGroup.map (algebraMap R K)
+  GeneralLinearGroup.diagonal ![π, 1] * GeneralLinearGroup.map (algebraMap R K)
     (transvectionUnit (one_ne_zero : (1 : Fin 2) ≠ 0) c)
 
 /-- `TauCeti.lowerTriRep π c` is `diag(π, 1) !![1, 0; c, 1]`. -/
 theorem lowerTriRep_def (π : Kˣ) (c : R) :
-    lowerTriRep π c = diagGL ![π, 1] * GeneralLinearGroup.map (algebraMap R K)
+    lowerTriRep π c = GeneralLinearGroup.diagonal ![π, 1] * GeneralLinearGroup.map (algebraMap R K)
       (transvectionUnit (one_ne_zero : (1 : Fin 2) ≠ 0) c) :=
   (rfl)
 
@@ -89,8 +89,9 @@ theorem coe_lowerTriRep (π : Kˣ) (c : R) :
 `x_c x_{c'}⁻¹ = diag(π, 1) !![1, 0; c - c', 1] diag(π, 1)⁻¹`. -/
 theorem lowerTriRep_mul_inv_lowerTriRep (π : Kˣ) (c c' : R) :
     lowerTriRep π c * (lowerTriRep π c')⁻¹ =
-      diagGL ![π, 1] * GeneralLinearGroup.map (algebraMap R K)
-        (transvectionUnit (one_ne_zero : (1 : Fin 2) ≠ 0) (c - c')) * (diagGL ![π, 1])⁻¹ := by
+      GeneralLinearGroup.diagonal ![π, 1] * GeneralLinearGroup.map (algebraMap R K)
+        (transvectionUnit (one_ne_zero : (1 : Fin 2) ≠ 0) (c - c')) *
+            (GeneralLinearGroup.diagonal ![π, 1])⁻¹ := by
   rw [lowerTriRep_def, lowerTriRep_def, _root_.mul_inv_rev, ← map_inv, transvectionUnit_inv,
     sub_eq_add_neg, transvectionUnit_add, map_mul]
   simp only [mul_assoc]
@@ -98,9 +99,11 @@ theorem lowerTriRep_mul_inv_lowerTriRep (π : Kˣ) (c c' : R) :
 /-- Dividing `diag(π, 1) w` on the right by a representative `x_c` gives a conjugate by
 `diag(π, 1)`: `diag(π, 1) w x_c⁻¹ = diag(π, 1) (w !![1, 0; -c, 1]) diag(π, 1)⁻¹`. -/
 theorem diagGL_mul_map_mul_inv_lowerTriRep (π : Kˣ) (c : R) (w : GL (Fin 2) R) :
-    diagGL ![π, 1] * GeneralLinearGroup.map (algebraMap R K) w * (lowerTriRep π c)⁻¹ =
-      diagGL ![π, 1] * GeneralLinearGroup.map (algebraMap R K)
-        (w * transvectionUnit (one_ne_zero : (1 : Fin 2) ≠ 0) (-c)) * (diagGL ![π, 1])⁻¹ := by
+    GeneralLinearGroup.diagonal ![π, 1] * GeneralLinearGroup.map (algebraMap R K) w *
+        (lowerTriRep π c)⁻¹ =
+      GeneralLinearGroup.diagonal ![π, 1] * GeneralLinearGroup.map (algebraMap R K)
+        (w * transvectionUnit (one_ne_zero : (1 : Fin 2) ≠ 0) (-c)) *
+            (GeneralLinearGroup.diagonal ![π, 1])⁻¹ := by
   rw [lowerTriRep_def, _root_.mul_inv_rev, ← map_inv, transvectionUnit_inv, ← mul_assoc,
     mul_assoc _ (GeneralLinearGroup.map _ w), ← map_mul]
 
@@ -114,7 +117,8 @@ in `GL₂(K)` is `diag(π, 1) w diag(π, 1)⁻¹` exactly when `w'` has entries
 theorem map_eq_diagGL_mul_map_mul_inv_iff (hπ : algebraMap R K ϖ = π)
     {w w' : GL (Fin 2) R} :
     GeneralLinearGroup.map (algebraMap R K) w' =
-        diagGL ![π, 1] * GeneralLinearGroup.map (algebraMap R K) w * (diagGL ![π, 1])⁻¹ ↔
+        GeneralLinearGroup.diagonal ![π, 1] * GeneralLinearGroup.map (algebraMap R K) w *
+            (GeneralLinearGroup.diagonal ![π, 1])⁻¹ ↔
       (w' : Matrix (Fin 2) (Fin 2) R) 0 0 = (w : Matrix (Fin 2) (Fin 2) R) 0 0 ∧
       (w' : Matrix (Fin 2) (Fin 2) R) 0 1 = ϖ * (w : Matrix (Fin 2) (Fin 2) R) 0 1 ∧
       ϖ * (w' : Matrix (Fin 2) (Fin 2) R) 1 0 = (w : Matrix (Fin 2) (Fin 2) R) 1 0 ∧
@@ -134,7 +138,8 @@ image of a matrix of `GL₂(R)` with lower row `(c, w₁₁)`. -/
 private theorem exists_map_eq_diagGL_mul_map_mul_inv (hπ : algebraMap R K ϖ = π) {w : GL (Fin 2) R}
     {c : R} (hc : ϖ * c = (w : Matrix (Fin 2) (Fin 2) R) 1 0) :
     ∃ w' : GL (Fin 2) R, GeneralLinearGroup.map (algebraMap R K) w' =
-        diagGL ![π, 1] * GeneralLinearGroup.map (algebraMap R K) w * (diagGL ![π, 1])⁻¹ ∧
+        GeneralLinearGroup.diagonal ![π, 1] * GeneralLinearGroup.map (algebraMap R K) w *
+            (GeneralLinearGroup.diagonal ![π, 1])⁻¹ ∧
       (w' : Matrix (Fin 2) (Fin 2) R) 1 0 = c ∧
       (w' : Matrix (Fin 2) (Fin 2) R) 1 1 = (w : Matrix (Fin 2) (Fin 2) R) 1 1 := by
   set A := (w : Matrix (Fin 2) (Fin 2) R)
@@ -149,7 +154,8 @@ private theorem exists_map_eq_diagGL_mul_map_mul_inv (hπ : algebraMap R K ϖ = 
 in the image of `K₀(I)` in `GL₂(K)` exactly when the lower left entry of `w` lies in `ϖ I`. -/
 theorem diagGL_mul_map_mul_inv_mem_map_GL2K0_iff (hπ : algebraMap R K ϖ = π) (I : Ideal R)
     (w : GL (Fin 2) R) :
-    diagGL ![π, 1] * GeneralLinearGroup.map (algebraMap R K) w * (diagGL ![π, 1])⁻¹ ∈
+    GeneralLinearGroup.diagonal ![π, 1] * GeneralLinearGroup.map (algebraMap R K) w *
+        (GeneralLinearGroup.diagonal ![π, 1])⁻¹ ∈
         (GL2K0 I).map (GeneralLinearGroup.map (algebraMap R K)) ↔
       (w : Matrix (Fin 2) (Fin 2) R) 1 0 ∈ Ideal.span {ϖ} * I := by
   rw [Ideal.mem_span_singleton_mul]
@@ -165,7 +171,8 @@ in the image of `K₁(I)` in `GL₂(K)` exactly when the lower left entry of `w`
 lower right entry is `1` modulo `I`. -/
 theorem diagGL_mul_map_mul_inv_mem_map_GL2K1_iff (hπ : algebraMap R K ϖ = π) (I : Ideal R)
     (w : GL (Fin 2) R) :
-    diagGL ![π, 1] * GeneralLinearGroup.map (algebraMap R K) w * (diagGL ![π, 1])⁻¹ ∈
+    GeneralLinearGroup.diagonal ![π, 1] * GeneralLinearGroup.map (algebraMap R K) w *
+        (GeneralLinearGroup.diagonal ![π, 1])⁻¹ ∈
         (GL2K1 I).map (GeneralLinearGroup.map (algebraMap R K)) ↔
       (w : Matrix (Fin 2) (Fin 2) R) 1 0 ∈ Ideal.span {ϖ} * I ∧
         (w : Matrix (Fin 2) (Fin 2) R) 1 1 - 1 ∈ I := by
@@ -223,7 +230,7 @@ modulo `ϖ` is the residue of some `α i`, then for `U` the image of `K₀(ρ)` 
 coset `U diag(π, 1) U` is the union of the right cosets `U !![π, 0; ρ α i, 1]`. -/
 theorem GL2K0.doubleCoset_diagGL_eq_iUnion_rightCoset_lowerTriRep (hπ : algebraMap R K ϖ = π)
     (hρ : ϖ ∣ ρ) (hα : Surjective fun i ↦ Ideal.Quotient.mk (Ideal.span {ϖ}) (α i)) :
-    doubleCoset (diagGL ![π, 1])
+    doubleCoset (GeneralLinearGroup.diagonal ![π, 1])
         ((GL2K0 (Ideal.span {ρ})).map (GeneralLinearGroup.map (algebraMap R K)) :
           Set (GL (Fin 2) K))
         ((GL2K0 (Ideal.span {ρ})).map (GeneralLinearGroup.map (algebraMap R K))) =
@@ -264,7 +271,7 @@ modulo `ϖ` is the residue of some `α i`, then for `U` the image of `K₁(ρ)` 
 coset `U diag(π, 1) U` is the union of the right cosets `U !![π, 0; ρ α i, 1]`. -/
 theorem GL2K1.doubleCoset_diagGL_eq_iUnion_rightCoset_lowerTriRep (hπ : algebraMap R K ϖ = π)
     (hρ : ϖ ∣ ρ) (hα : Surjective fun i ↦ Ideal.Quotient.mk (Ideal.span {ϖ}) (α i)) :
-    doubleCoset (diagGL ![π, 1])
+    doubleCoset (GeneralLinearGroup.diagonal ![π, 1])
         ((GL2K1 (Ideal.span {ρ})).map (GeneralLinearGroup.map (algebraMap R K)) :
           Set (GL (Fin 2) K))
         ((GL2K1 (Ideal.span {ρ})).map (GeneralLinearGroup.map (algebraMap R K))) =
