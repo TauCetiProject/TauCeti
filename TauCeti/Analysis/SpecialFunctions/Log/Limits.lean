@@ -100,7 +100,8 @@ theorem rpow_mul_one_add_abs_log_pow_le {x σ : ℝ} (hx : 0 < x) (hx1 : x ≤ 1
         exp (log x * σ) * (σ ^ k * (1 + -log x) ^ k) := by ring
     _ ≤ exp (log x * σ) * (exp σ * exp (σ * -log x) * k.factorial) := by gcongr
     _ = exp σ * k.factorial * exp (log x * σ + σ * -log x) := by rw [exp_add]; ring
-    _ = exp σ * k.factorial := by ring_nf; simp
+    _ = exp σ * k.factorial := by
+      rw [show log x * σ + σ * -log x = 0 by ring, exp_zero, mul_one]
 
 /-- `log x · log (1 - x) → 0` as `x → 0+`. This fixes the constant in Euler's reflection formula
 for the dilogarithm. -/

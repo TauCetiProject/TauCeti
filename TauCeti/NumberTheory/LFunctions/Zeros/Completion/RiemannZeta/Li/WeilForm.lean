@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Li.Pa
 public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.WeilForm
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.RiemannZeta
 
 /-!
 # Weil's form at the truncated Li kernels
@@ -35,8 +34,6 @@ because their exponent of convergence is `1`.
 
 ## Main results
 
-* `TauCeti.LFunctions.exists_div_log_le_re_of_zetaZeroMult_ne_zero`: the zero-free region on both
-  sides of the critical strip, for the points of positive zero multiplicity.
 * `TauCeti.LFunctions.tendsto_weilForm_indicator_Ioi_liKernel`: as `ε → 0+`,
   `W(g_{n, ε}, g_{k, ε}) → λₙ + λₖ - λ_|n - k|`.
 * `TauCeti.LFunctions.tendsto_weilForm_indicator_Ioi_liKernel_self`: as `ε → 0+`,
@@ -56,23 +53,6 @@ open Asymptotics Complex Filter Set Topology
 open scoped ComplexConjugate
 
 namespace TauCeti.LFunctions
-
-/-- **The zero-free region on both sides of the critical strip.** There is `c > 0` such that every
-point `ρ` of positive zero multiplicity satisfies
-`c / log (|Im ρ| + 3) ≤ Re ρ ≤ 1 - c / log (|Im ρ| + 3)`. -/
-theorem exists_div_log_le_re_of_zetaZeroMult_ne_zero :
-    ∃ c : ℝ, 0 < c ∧ ∀ ρ : ℂ, zetaZeroMult ρ ≠ 0 →
-      c / Real.log (|ρ.im| + 3) ≤ ρ.re ∧ ρ.re ≤ 1 - c / Real.log (|ρ.im| + 3) := by
-  obtain ⟨c, hc, hζ⟩ := riemannZeta_zeroFreeRegion
-  have hre {ρ : ℂ} (hρ : zetaZeroMult ρ ≠ 0) : ρ.re < 1 - c / Real.log (|ρ.im| + 3) := by
-    obtain ⟨h0, -, h1⟩ := zetaZeroMult_ne_zero_iff_riemannZeta_eq_zero.mp hρ
-    by_contra h
-    exact hζ ρ h1 (not_lt.mp h) h0
-  refine ⟨c, hc, fun ρ hρ ↦ ⟨?_, (hre hρ).le⟩⟩
-  -- The left bound is the right bound at the reflected zero `1 - ρ`.
-  have h := hre (ρ := 1 - ρ) (by rwa [zetaZeroMult_one_sub])
-  simp only [sub_re, one_re, sub_im, one_im, zero_sub, abs_neg] at h
-  linarith
 
 /-- A majorant, uniform in `0 < ε ≤ 1`, of the Mellin transform of the truncated Li kernel
 `g_{n, ε}` at points `s` of the region `c / log (|Im s| + 3) ≤ Re s ≤ 1`. -/
@@ -179,11 +159,11 @@ theorem tendsto_weilForm_indicator_Ioi_liKernel (n k : ℕ) :
       (kernelMajorant c n ρ ^ 2 + kernelMajorant c k (1 - conj ρ) ^ 2))
     ?_ (fun ρ ↦ ?_) ?_
   · -- The reflection `ρ ↦ 1 - conj ρ` preserves multiplicities, so both pieces are summable.
-    let e : ℂ ≃ ℂ := ⟨fun ρ ↦ 1 - conj ρ, fun ρ ↦ 1 - conj ρ, fun ρ ↦ by simp, fun ρ ↦ by simp⟩
-    have hk : Summable fun ρ : ℂ ↦ (zetaZeroMult ρ : ℝ) * kernelMajorant c k (1 - conj ρ) ^ 2 :=
-      (e.summable_iff.mpr (summable_zetaZeroMult_mul_kernelMajorant_sq c k)).congr
-        fun ρ ↦ by simp only [e, Equiv.coe_fn_mk, Function.comp_apply, zetaZeroMult_one_sub_conj]
-    simpa only [mul_add] using (summable_zetaZeroMult_mul_kernelMajorant_sq c n).add hk
+    have hk := (summable_zetaZeroMult_smul_one_sub_conj_iff
+      (f := fun s ↦ kernelMajorant c k s ^ 2)).mpr
+        (by simpa only [nsmul_eq_mul] using summable_zetaZeroMult_mul_kernelMajorant_sq c k)
+    simpa only [mul_add, nsmul_eq_mul] using
+      (summable_zetaZeroMult_mul_kernelMajorant_sq c n).add hk
   · rcases eq_or_ne (zetaZeroMult ρ) 0 with hm | hm
     · simp [hm]
     obtain ⟨h0, h1⟩ := re_mem_Ioo_of_zetaZeroMult_ne_zero hm
