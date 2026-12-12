@@ -18,6 +18,8 @@ A coefficient map of class `C^{m+2}` near a compact subset of a finite-dimension
 induces a `C^m` operator on bounded Hölder fields whose values stay near that compact set. A
 compactly supported extension gives a globally defined operator on the Hölder space and agrees
 with the original coefficient throughout a single positive thickening of the compact set.
+The extension, its Lipschitz constant, and its derivative bounds are exposed so that the
+derivative and norm estimates for `compLeft` apply to this operator.
 -/
 
 public noncomputable section
@@ -33,22 +35,28 @@ variable {α : ℝ≥0} {X : Type*} [MetricSpace X]
   {Y Z : Type u} [NormedAddCommGroup Y] [NormedSpace ℝ Y] [FiniteDimensional ℝ Y]
   [NormedAddCommGroup Z] [NormedSpace ℝ Z]
 
-/-- A coefficient of class `C^{m+2}` at every point of a compact set induces a globally defined
-`C^m` map on Hölder fields which is genuine pointwise postcomposition for every field taking
-values in a fixed positive thickening of the compact set. -/
+/-- A coefficient of class `C^{m+2}` at every point of a compact set has a globally Lipschitz
+`C^{m+2}` extension with bounded higher derivatives, agreeing with it on a fixed positive
+thickening of that set. Postcomposition by this extension is `C^m` on Hölder fields.
+For fields valued in the thickening, `compLeft_apply` identifies it with postcomposition by
+the original coefficient. -/
 theorem exists_contDiff_compLeft_of_isCompact (m : ℕ) {K : Set Y} (hK : IsCompact K)
     {G : Y → Z} (hG : ∀ y ∈ K, ContDiffAt ℝ (m + 2 : ℕ) G y) :
-    ∃ (Φ : HolderSpace α X Y → HolderSpace α X Z) (δ : ℝ), ContDiff ℝ m Φ ∧ 0 < δ ∧
-      ∀ f, (∀ x, f x ∈ thickening δ K) → ∀ x, Φ f x = G (f x) := by
+    ∃ (g : Y → Z) (L : ℝ≥0) (hL : LipschitzWith L g) (δ : ℝ),
+      ContDiff ℝ (m + 2 : ℕ) g ∧
+      (∀ i, 2 ≤ i → i ≤ m + 2 → ∃ C, ∀ y, ‖iteratedFDeriv ℝ i g y‖ ≤ C) ∧
+      ContDiff ℝ m (compLeft (α := α) (X := X) g hL) ∧ 0 < δ ∧
+      EqOn g G (thickening δ K) := by
   obtain ⟨g, hg, hc, heq⟩ := hK.exists_contDiff_eventuallyEq (m + 2) hG
   obtain ⟨L, hL⟩ := hg.lipschitzWith_of_hasCompactSupport hc (by positivity)
   have hsub : K ⊆ interior {y | g y = G y} := fun y hy ↦
     mem_interior_iff_mem_nhds.mpr (heq y hy)
   obtain ⟨δ, hδ, hthick⟩ := hK.exists_thickening_subset_open isOpen_interior hsub
-  refine ⟨compLeft g hL, δ, contDiff_compLeft hL hg ?_, hδ, fun f hf x ↦ ?_⟩
-  · intro j _ hj
+  have hbdd : ∀ i, 2 ≤ i → i ≤ m + 2 → ∃ C, ∀ y, ‖iteratedFDeriv ℝ i g y‖ ≤ C := by
+    intro j _ hj
     obtain ⟨C, -, hC⟩ := hc.exists_bound_iteratedFDeriv_of_contDiff hg
     exact ⟨C, hC j hj⟩
-  · exact (compLeft_apply g hL f x).trans (interior_subset (hthick (hf x)))
+  exact ⟨g, L, hL, δ, hg, hbdd, contDiff_compLeft hL hg hbdd, hδ,
+    fun y hy ↦ interior_subset (hthick hy)⟩
 
 end TauCeti.HolderSpace
