@@ -23,6 +23,9 @@ The sign cube is partitioned according to the first index `k` at which `‖S_k(�
 all signs strictly after `k` preserves that first-passage event and adds to `S_n(ε)` to produce
 `2 S_k(ε)`, forcing at least one of the two sign patterns into `{t < ‖S_n‖}`.
 
+Reflecting the signs outside a fixed subset also bounds its signed sub-sum tail. Taking a
+singleton gives a bound for the event that some increment exceeds the threshold.
+
 Combining Lévy's reflection inequality with the independence of prefix and suffix signs yields the
 Hoffmann–Jørgensen bound on the sign cube
 `P(2 t + ‖x‖_∞ < ‖S‖) ≤ 4 P(t < ‖S‖)²` and the unconditional **Rademacher tail iteration**
@@ -36,6 +39,10 @@ sign cube, together with their normalized probability forms.
 
 * `TauCeti.ncard_exists_lt_norm_sum_Iic_le`, `TauCeti.ncard_exists_lt_norm_sum_Iic_div_le`:
   Lévy's reflection inequality on `Fin n → ℤˣ` in counting and probability forms.
+* `TauCeti.ncard_exists_lt_norm_smul_le` bounds the single-increment event. Its helpers
+  `TauCeti.ncard_lt_norm_sum_finset_le` and
+  `TauCeti.natCard_le_two_mul_ncard_lt_norm_sum_of_exists_lt_norm` treat a fixed sub-sum and
+  a single summand above the threshold, respectively.
 * `TauCeti.two_pow_card_mul_ncard_two_mul_add_norm_toLp_top_lt_norm_sum_le`,
   `TauCeti.ncard_two_mul_add_norm_toLp_top_lt_norm_sum_div_le`: Hoffmann–Jørgensen tail bound on
   `ι → ℤˣ`.
@@ -137,7 +144,7 @@ private theorem ncard_le_two_mul_ncard_inter_of_signFlipCompl [NormedSpace ℝ E
 
 /-- Reflecting coordinates outside `s : Finset ι` bounds the upper tail of the sub-sum over `s` by
 twice the upper tail of the full signed sum. -/
-private theorem ncard_lt_norm_sum_finset_le [NormedSpace ℝ E] (x : ι → E) (s : Finset ι) (t : ℝ) :
+theorem ncard_lt_norm_sum_finset_le [NormedSpace ℝ E] (x : ι → E) (s : Finset ι) (t : ℝ) :
     {ε : ι → ℤˣ | t < ‖∑ j ∈ s, ε j • x j‖}.ncard ≤
       2 * {ε : ι → ℤˣ | t < ‖∑ j, ε j • x j‖}.ncard := by
   refine (ncard_le_two_mul_ncard_inter_of_signFlipCompl x s t (fun ε hε ↦ ?_) fun _ hε ↦ hε).trans
@@ -145,6 +152,26 @@ private theorem ncard_lt_norm_sum_finset_le [NormedSpace ℝ E] (x : ι → E) (
   have hsum : ∑ j ∈ s, signFlipCompl s ε j • x j = ∑ j ∈ s, ε j • x j :=
     sum_congr rfl fun j hj ↦ by rw [signFlipCompl_apply_of_mem hj]
   simpa only [Set.mem_ofPred_eq, hsum] using hε
+
+/-- If one summand exceeds the threshold, at least half the sign choices produce a full signed
+sum exceeding it. -/
+theorem natCard_le_two_mul_ncard_lt_norm_sum_of_exists_lt_norm [NormedSpace ℝ E]
+    (x : ι → E) (t : ℝ) (h : ∃ i, t < ‖x i‖) :
+    Nat.card (ι → ℤˣ) ≤ 2 * {ε : ι → ℤˣ | t < ‖∑ j, ε j • x j‖}.ncard := by
+  classical
+  obtain ⟨i, hi⟩ := h
+  simpa [hi, norm_units_zsmul] using ncard_lt_norm_sum_finset_le x {i} t
+
+/-- The number of sign choices for which some increment exceeds the threshold is at most
+twice the number for which the full signed sum exceeds it. -/
+theorem ncard_exists_lt_norm_smul_le [NormedSpace ℝ E] (x : ι → E) (t : ℝ) :
+    {ε : ι → ℤˣ | ∃ i, t < ‖ε i • x i‖}.ncard ≤
+      2 * {ε : ι → ℤˣ | t < ‖∑ j, ε j • x j‖}.ncard := by
+  classical
+  by_cases h : ∃ i, t < ‖x i‖
+  · simpa [norm_units_zsmul, h] using
+      natCard_le_two_mul_ncard_lt_norm_sum_of_exists_lt_norm x t h
+  · simp [norm_units_zsmul, h]
 
 end Reflection
 
@@ -412,9 +439,9 @@ theorem two_pow_card_mul_ncard_three_mul_lt_norm_sum_le [NormedSpace ℝ E] (x :
     rw [h3, ← ncard_lt_norm_sum_comp_equiv e x, ← ncard_lt_norm_sum_comp_equiv e x]
     exact two_pow_mul_ncard_two_mul_add_lt_norm_sum_le_fin (x ∘ e) ht (fun j ↦ hmax (e j)) t
   · push Not at hmax
-    obtain ⟨i₀, hi₀⟩ := hmax
     have h2B : 2 ^ Fintype.card ι ≤ 2 * B.ncard := by
-      simpa [norm_units_zsmul, hi₀, B] using ncard_lt_norm_sum_finset_le x ({i₀} : Finset ι) t
+      simpa [Nat.card_eq_fintype_card, B] using
+        natCard_le_two_mul_ncard_lt_norm_sum_of_exists_lt_norm x t hmax
     nlinarith
 
 /-- **Rademacher tail iteration** (probability form):
