@@ -61,6 +61,19 @@ private theorem hasDerivAt_errorEnergy (hT : (T : H →ₗ[ℝ] H).IsSymmetric)
   rw [hT.apply_clm (e s) e', real_inner_comm (T e') (e s), h₁, h₂]
   ring
 
+/-- The shifted energy derivative is bounded by the squared time-weighted defect derivative. -/
+private theorem errorEnergy_deriv_le {a s : ℝ} (ha : 0 ≤ a) (has : a ≤ s)
+    (hTpos : 0 ≤ ⟪T (deriv e s), deriv e s⟫_ℝ) :
+    -‖e s‖ ^ 2 - 2 * (s - a) * ⟪deriv ρ s, e s⟫_ℝ -
+      2 * (s - a) * ⟪T (deriv e s), deriv e s⟫_ℝ ≤ s ^ 2 * ‖deriv ρ s‖ ^ 2 := by
+  have hw : 0 ≤ s - a := sub_nonneg.mpr has
+  have hsq := sq_nonneg ‖(s - a) • deriv ρ s + e s‖
+  simp only [norm_add_sq_real, real_inner_smul_left, norm_smul, Real.norm_eq_abs,
+    abs_of_nonneg hw, mul_pow] at hsq
+  have hww : (s - a) ^ 2 ≤ s ^ 2 := by nlinarith
+  have hl := mul_le_mul_of_nonneg_right hww (sq_nonneg ‖deriv ρ s‖)
+  nlinarith [mul_nonneg hw hTpos]
+
 /-- For a symmetric positive semidefinite operator and differentiable error and defect satisfying
 the error equation at positive times, the shifted energy on `[a,t]` with `0 < a ≤ t` increases
 by at most the integral of an integrable majorant of `s² ‖ρ' (s)‖²`. -/
@@ -84,20 +97,7 @@ private theorem errorEnergy_sub_le_integral (hT : (T : H →ₗ[ℝ] H).IsSymmet
       (hasDerivAt_errorEnergy hT (a := a) (hed s (ha.trans hs.1)).hasDerivAt
         (hρ s (ha.trans hs.1)).hasDerivAt (heq s (ha.trans hs.1))).hasDerivWithinAt)
     hg
-    (by
-      intro s hs
-      have hw : 0 ≤ s - a := sub_nonneg.mpr hs.1.le
-      have hsq := sq_nonneg ‖(s - a) • deriv ρ s + e s‖
-      simp only [norm_add_sq_real, real_inner_smul_left, norm_smul, Real.norm_eq_abs,
-        abs_of_nonneg hw, mul_pow] at hsq
-      have hww : (s - a) ^ 2 ≤ s ^ 2 := by
-        nlinarith [ha.le, hs.1.le]
-      have hl := mul_le_mul_of_nonneg_right hww (sq_nonneg ‖deriv ρ s‖)
-      have hp := mul_nonneg hw (hTpos (deriv e s))
-      have hD : -‖e s‖ ^ 2 - 2 * (s - a) * ⟪deriv ρ s, e s⟫_ℝ -
-          2 * (s - a) * ⟪T (deriv e s), deriv e s⟫_ℝ ≤ s ^ 2 * ‖deriv ρ s‖ ^ 2 :=
-        by nlinarith
-      exact hD.trans (hge s hs))
+    (fun s hs ↦ (errorEnergy_deriv_le ha.le hs.1.le (hTpos (deriv e s))).trans (hge s hs))
   simpa only [sub_self, zero_mul, zero_add] using h
 
 /-- For the parabolic error equation with a symmetric positive semidefinite operator, continuous
@@ -183,16 +183,15 @@ theorem norm_sq_le_of_errorEquation (T : H →L[ℝ] H) (hT : (T : H →ₗ[ℝ]
     (fun s _ ↦ le_add_of_nonneg_left (sq_nonneg ‖ρ s‖))
   rw [intervalIntegral.integral_of_le ht.le] at h
   have hreal : ‖e t‖ ^ 2 ≤ 8 * (‖ρ t‖ ^ 2 + (∫ s in Ioc 0 t, g s) / t) := by
-    have hdiv := (le_div_iff₀ ht).mpr (by linarith : ‖e t‖ ^ 2 * t ≤
-      4 * t * ‖ρ t‖ ^ 2 + 2 * (∫ s in Ioc 0 t, g s))
-    refine hdiv.trans ?_
-    apply (div_le_iff₀ ht).mpr
-    field_simp
-    nlinarith [mul_nonneg ht.le (sq_nonneg ‖ρ t‖)]
-  have hE := ENNReal.ofReal_le_ofReal hreal
-  rw [ENNReal.ofReal_mul (by norm_num : 0 ≤ (8 : ℝ)),
+    calc
+      ‖e t‖ ^ 2 ≤ (8 * (‖ρ t‖ ^ 2 * t + ∫ s in Ioc 0 t, g s)) / t :=
+        (le_div_iff₀ ht).mpr (by nlinarith [mul_nonneg ht.le (sq_nonneg ‖ρ t‖)])
+      _ = 8 * (‖ρ t‖ ^ 2 + (∫ s in Ioc 0 t, g s) / t) := by
+        rw [mul_div_assoc, add_div, mul_div_cancel_right₀ _ ht.ne']
+  simpa only [ENNReal.ofReal_mul (by norm_num : 0 ≤ (8 : ℝ)),
     ENNReal.ofReal_add (sq_nonneg _) (div_nonneg hi0 ht.le),
-    ENNReal.ofReal_div_of_pos ht, ofReal_integral_eq_lintegral_ofReal hgi (ae_of_all _ hg0)] at hE
-  simpa [ENNReal.ofReal_pow, norm_nonneg, ENNReal.div_eq_inv_mul] using hE
+    ENNReal.ofReal_div_of_pos ht, ofReal_integral_eq_lintegral_ofReal hgi (ae_of_all _ hg0),
+    ENNReal.ofReal_ofNat, ENNReal.ofReal_pow (norm_nonneg _) 2, ofReal_norm,
+    ENNReal.div_eq_inv_mul] using ENNReal.ofReal_le_ofReal hreal
 
 end TauCeti
