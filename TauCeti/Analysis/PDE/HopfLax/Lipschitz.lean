@@ -73,6 +73,33 @@ namespace TauCeti
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {L g : E → ℝ} {K : ℝ≥0}
   {M s t h : ℝ}
 
+/-- For a Lipschitz datum, the infimum defining the Hopf–Lax value is bounded below at every point
+as soon as it is bounded below at one: translating `y` by `x₀ - x` changes `g y` by at most
+`K ‖x₀ - x‖`. -/
+theorem _root_.LipschitzWith.bddBelow_range_hopfLax_penalty_of_bddBelow
+    (hg : LipschitzWith K g) {x₀ : E}
+    (h : BddBelow (range fun y ↦ g y + t * L (t⁻¹ • (x₀ - y)))) (x : E) :
+    BddBelow (range fun y ↦ g y + t * L (t⁻¹ • (x - y))) := by
+  obtain ⟨m, hm⟩ := h
+  refine ⟨m - K * ‖x₀ - x‖, ?_⟩
+  rintro _ ⟨y, rfl⟩
+  have h₁ := hm ⟨y + (x₀ - x), rfl⟩
+  have he : x₀ - (y + (x₀ - x)) = x - y := by abel
+  have h₂ := hg.dist_le_mul (y + (x₀ - x)) y
+  rw [dist_self_add_left, Real.dist_eq] at h₂
+  simp only [he] at h₁
+  dsimp only
+  linarith [le_abs_self (g (y + (x₀ - x)) - g y)]
+
+/-- If the infimum defining the Hopf–Lax value of a Lipschitz datum is unbounded below at one
+point, the value is `0` everywhere. -/
+theorem _root_.LipschitzWith.hopfLax_eq_zero_of_not_bddBelow (hg : LipschitzWith K g) {x₀ : E}
+    (h : ¬BddBelow (range fun y ↦ g y + t * L (t⁻¹ • (x₀ - y)))) : hopfLax L g t = 0 :=
+  funext fun x ↦ by
+    rw [hopfLax_def, Pi.zero_apply]
+    exact Real.iInf_of_not_bddBelow fun hb ↦
+      h (hg.bddBelow_range_hopfLax_penalty_of_bddBelow hb x₀)
+
 /-- If `L` grows at least with slope `K'`, the penalized values of a `K`-Lipschitz datum at
 `(t, x)` satisfy `g x + (K' - K) ‖x - y‖ - t M ≤ g y + t L (t⁻¹ (x - y))`: the decrease of `g` from
 `x` to `y` is paid for by the cost, with `(K' - K) ‖x - y‖` to spare. -/

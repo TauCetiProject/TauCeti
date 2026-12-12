@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Convex.Deriv
+import Mathlib.Tactic.Module
 import TauCeti.Analysis.Calculus.EulerHomogeneous
 import TauCeti.Analysis.Calculus.Taylor.Integral
 import TauCeti.Analysis.Calculus.SecondDerivative
@@ -75,6 +76,84 @@ open scoped Gradient InnerProductSpace Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {s : Set E} {m d : ℝ} {f : E → ℝ}
   {f' : E →L[ℝ] ℝ} {x y : E}
+
+open scoped NNReal
+
+variable {ψ : ℝ → ℝ} {u L : E → ℝ} {t : ℝ}
+
+/-- Adding a constant preserves a uniform concavity modulus. -/
+theorem UniformConcaveOn.const_add {f : E → ℝ}
+    (hf : UniformConcaveOn s ψ f) (c : ℝ) : UniformConcaveOn s ψ fun x ↦ c + f x := by
+  simpa only [zero_add, Pi.add_def] using
+    (concaveOn_const c hf.1).uniformConcaveOn_zero.add hf
+
+/-- A Lipschitz function on the whole space has no positive uniform concavity modulus. With
+`w = (y - x) / 2` and `φ k = u (x + k w)`, the modulus bounds the second differences of `φ` by
+`-ψ ‖x - y‖ / 2`, and the first differences of `φ` are bounded by `K ‖w‖`. -/
+theorem UniformConcaveOn.apply_norm_sub_nonpos_of_lipschitzWith {K : ℝ≥0}
+    (hgc : UniformConcaveOn univ ψ u) (hg : LipschitzWith K u) (x y : E) : ψ ‖x - y‖ ≤ 0 := by
+  set w : E := (2⁻¹ : ℝ) • (y - x) with hw
+  let φ (k : ℕ) := u (x + (k : ℝ) • w)
+  have hgap (k : ℕ) : φ (k + 1 + 1) - 2 * φ (k + 1) + φ k ≤ -(ψ ‖x - y‖ / 2) := by
+    have h := hgc.2 (mem_univ (x + (k : ℝ) • w)) (mem_univ (x + ((k + 1 + 1 : ℕ) : ℝ) • w))
+      (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
+    have hm : (1 / 2 : ℝ) • (x + (k : ℝ) • w) + (1 / 2 : ℝ) • (x + ((k + 1 + 1 : ℕ) : ℝ) • w) =
+        x + ((k + 1 : ℕ) : ℝ) • w := by
+      push_cast
+      module
+    have hd : x + (k : ℝ) • w - (x + ((k + 1 + 1 : ℕ) : ℝ) • w) = x - y := by
+      rw [hw]
+      push_cast
+      module
+    rw [hm, hd] at h
+    simp only [smul_eq_mul] at h
+    dsimp only [φ]
+    linarith
+  have hdiff (n : ℕ) : φ (n + 1) - φ n ≤ φ 1 - φ 0 - n * (ψ ‖x - y‖ / 2) := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [Nat.cast_succ]
+      linarith [hgap n]
+  have hlip (k : ℕ) : |φ (k + 1) - φ k| ≤ K * ‖w‖ := by
+    have h := hg.dist_le_mul (x + ((k + 1 : ℕ) : ℝ) • w) (x + (k : ℝ) • w)
+    rw [Real.dist_eq, dist_add_left, dist_eq_norm, ← sub_smul, Nat.cast_succ,
+      add_sub_cancel_left, one_smul] at h
+    simpa only [φ, Nat.cast_succ] using h
+  have h₀ := hlip 0
+  rw [zero_add] at h₀
+  by_contra! hpos
+  obtain ⟨n, hn⟩ := exists_nat_gt (4 * K * ‖w‖ / ψ ‖x - y‖)
+  rw [div_lt_iff₀ hpos] at hn
+  linarith [hdiff n, (abs_le.1 (hlip n)).1, (abs_le.1 h₀).2]
+
+/-- A pointwise infimum of functions with a common uniform concavity modulus, bounded below at
+each point of the domain, has the same modulus. -/
+theorem TauCeti.uniformConcaveOn_ciInf {ι : Type*} [Nonempty ι] {f : ι → E → ℝ}
+    (hf : ∀ i, UniformConcaveOn s ψ (f i)) (hbdd : ∀ x ∈ s, BddBelow (range fun i ↦ f i x)) :
+    UniformConcaveOn s ψ fun x ↦ ⨅ i, f i x := by
+  refine ⟨(hf (Classical.arbitrary ι)).1, fun x hx y hy a b ha hb hab ↦ le_ciInf fun i ↦ ?_⟩
+  have h := (hf i).2 hx hy ha hb hab
+  simp only [smul_eq_mul] at h ⊢
+  linarith [mul_le_mul_of_nonneg_left (ciInf_le (hbdd x hx) i) ha,
+    mul_le_mul_of_nonneg_left (ciInf_le (hbdd y hy) i) hb]
+
+/-- Translating and rescaling a function with modulus `ψ` gives modulus
+`r ↦ t ψ (t⁻¹ r)` for `t ≥ 0`. -/
+theorem UniformConcaveOn.mul_comp_inv_smul_sub (hL : UniformConcaveOn univ ψ L)
+    (ht : 0 ≤ t) (y : E) :
+    UniformConcaveOn univ (fun r ↦ t * ψ (t⁻¹ * r)) fun x ↦ t * L (t⁻¹ • (x - y)) := by
+  refine ⟨convex_univ, fun x _ x' _ a b ha hb hab ↦ ?_⟩
+  have h := hL.2 (mem_univ (t⁻¹ • (x - y))) (mem_univ (t⁻¹ • (x' - y))) ha hb hab
+  have hcomb : a • t⁻¹ • (x - y) + b • t⁻¹ • (x' - y) = t⁻¹ • (a • x + b • x' - y) := by
+    obtain rfl : b = 1 - a := by linarith
+    module
+  have hnorm : ‖t⁻¹ • (x - y) - t⁻¹ • (x' - y)‖ = t⁻¹ * ‖x - x'‖ := by
+    rw [← smul_sub, sub_sub_sub_cancel_right, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 ht)]
+  rw [hcomb, hnorm] at h
+  have h' := mul_le_mul_of_nonneg_left h ht
+  simp only [smul_eq_mul] at h' ⊢
+  linarith
 
 /-- Signed strong concavity is uniform concavity with the quadratic modulus. -/
 theorem TauCeti.strongConcaveOn_iff_uniformConcaveOn :

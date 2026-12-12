@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Convex.Strong
 public import TauCeti.Analysis.Convex.Conjugate
 public import TauCeti.Analysis.PDE.HopfLax.Basic
-import Mathlib.Tactic.Module
-import TauCeti.Analysis.Convex.Semiconcave
+import TauCeti.Analysis.Convex.Legendre.Strong
+import TauCeti.Analysis.PDE.HopfLax.Lipschitz
 import TauCeti.Analysis.Convex.Strong
 
 /-!
@@ -31,8 +31,9 @@ statements hold for any uniform concavity modulus `ψ`.
 
 Both need the infimum to be finite. For a Lipschitz datum it is finite at every point or at none,
 and in the second case `TauCeti.hopfLax` takes the value `0` everywhere, which is semiconcave
-with every nonnegative constant. So the statements for Lipschitz data need no hypothesis on the
-Lagrangian, the Hamiltonian, or the space.
+with every nonnegative constant. Thus neither Lipschitz-data result needs a separate finiteness
+hypothesis. Lemma 3 assumes a modulus for the datum; Lemma 4 assumes a strongly convex
+Hamiltonian on a real inner product space and nonnegative time.
 
 ## Main results
 
@@ -72,50 +73,6 @@ section Normed
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {L g : E → ℝ} {ψ : ℝ → ℝ} {t : ℝ}
   {K : ℝ≥0}
-
-/-- The penalty `x ↦ t L (t⁻¹ (x - y))` of a Lagrangian with modulus `ψ` has modulus
-`r ↦ t ψ (t⁻¹ r)` for `t ≥ 0`. -/
-private theorem uniformConcaveOn_mul_comp_inv_smul_sub (hL : UniformConcaveOn univ ψ L)
-    (ht : 0 ≤ t) (y : E) :
-    UniformConcaveOn univ (fun r ↦ t * ψ (t⁻¹ * r)) fun x ↦ t * L (t⁻¹ • (x - y)) := by
-  refine ⟨convex_univ, fun x _ x' _ a b ha hb hab ↦ ?_⟩
-  have h := hL.2 (mem_univ (t⁻¹ • (x - y))) (mem_univ (t⁻¹ • (x' - y))) ha hb hab
-  have hcomb : a • t⁻¹ • (x - y) + b • t⁻¹ • (x' - y) = t⁻¹ • (a • x + b • x' - y) := by
-    obtain rfl : b = 1 - a := by linarith
-    module
-  have hnorm : ‖t⁻¹ • (x - y) - t⁻¹ • (x' - y)‖ = t⁻¹ * ‖x - x'‖ := by
-    rw [← smul_sub, sub_sub_sub_cancel_right, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 ht)]
-  rw [hcomb, hnorm] at h
-  have h' := mul_le_mul_of_nonneg_left h ht
-  simp only [smul_eq_mul] at h' ⊢
-  linarith
-
-/-- For a Lipschitz datum, the infimum defining the Hopf–Lax value is bounded below at every point
-as soon as it is bounded below at one: translating `y` by `x₀ - x` changes `g y` by at most
-`K ‖x₀ - x‖`. -/
-theorem _root_.LipschitzWith.bddBelow_range_hopfLax_penalty_of_bddBelow
-    (hg : LipschitzWith K g) {x₀ : E}
-    (h : BddBelow (range fun y ↦ g y + t * L (t⁻¹ • (x₀ - y)))) (x : E) :
-    BddBelow (range fun y ↦ g y + t * L (t⁻¹ • (x - y))) := by
-  obtain ⟨m, hm⟩ := h
-  refine ⟨m - K * ‖x₀ - x‖, ?_⟩
-  rintro _ ⟨y, rfl⟩
-  have h₁ := hm ⟨y + (x₀ - x), rfl⟩
-  have he : x₀ - (y + (x₀ - x)) = x - y := by abel
-  have h₂ := hg.dist_le_mul (y + (x₀ - x)) y
-  rw [dist_self_add_left, Real.dist_eq] at h₂
-  simp only [he] at h₁
-  dsimp only
-  linarith [le_abs_self (g (y + (x₀ - x)) - g y)]
-
-/-- If the infimum defining the Hopf–Lax value of a Lipschitz datum is unbounded below at one
-point, the value is `0` everywhere. -/
-theorem _root_.LipschitzWith.hopfLax_eq_zero_of_not_bddBelow (hg : LipschitzWith K g) {x₀ : E}
-    (h : ¬BddBelow (range fun y ↦ g y + t * L (t⁻¹ • (x₀ - y)))) : hopfLax L g t = 0 :=
-  funext fun x ↦ by
-    rw [hopfLax_def, Pi.zero_apply]
-    exact Real.iInf_of_not_bddBelow fun hb ↦
-      h (hg.bddBelow_range_hopfLax_penalty_of_bddBelow hb x₀)
 
 /-- A uniform concavity modulus of the datum `g` is one of the Hopf–Lax value `u (t, ·)`, whenever
 the infimum defining it is finite. Semiconcavity with constant `C` is the modulus
@@ -158,7 +115,7 @@ theorem _root_.UniformConcaveOn.hopfLax_of_lagrangian (hL : UniformConcaveOn uni
     (ht : 0 ≤ t) (hb : ∀ x, BddBelow (range fun y ↦ g y + t * L (t⁻¹ • (x - y)))) :
     UniformConcaveOn univ (fun r ↦ t * ψ (t⁻¹ * r)) (TauCeti.hopfLax L g t) :=
   (uniformConcaveOn_ciInf
-    (fun y ↦ (uniformConcaveOn_mul_comp_inv_smul_sub hL ht y).const_add (g y))
+    (fun y ↦ (hL.mul_comp_inv_smul_sub ht y).const_add (g y))
     fun x _ ↦ hb x).congr fun x _ ↦ (hopfLax_def L g t x).symm
 
 end Normed
