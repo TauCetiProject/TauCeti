@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircle
+public import TauCeti.Analysis.Fourier.BandTrigPoly
+import TauCeti.Analysis.Fourier.Aliasing
 import TauCeti.Analysis.Fourier.FourierCoeffOn
-import TauCeti.NumberTheory.CircleMethod.RamanujanSum
+import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
 
 /-!
 # The window method for nonequispaced Fourier sums
@@ -47,45 +49,6 @@ public section
 open Complex Real Finset
 
 namespace TauCeti
-
-/-! ### The band and its trigonometric polynomials -/
-
-/-- The band `-N ≤ k < N` of `2N` frequencies. -/
-def band (N : ℕ) : Finset ℤ := Finset.Ico (-(N : ℤ)) N
-
-/-- The defining formula of `band`. -/
-theorem band_def (N : ℕ) : band N = Finset.Ico (-(N : ℤ)) N := (rfl)
-
-/-- Membership in the band `-N ≤ k < N`. -/
-@[simp]
-theorem mem_band {N : ℕ} {k : ℤ} : k ∈ band N ↔ -(N : ℤ) ≤ k ∧ k < N := by
-  rw [band_def, Finset.mem_Ico]
-
-/-- The band of width zero is empty. -/
-@[simp]
-theorem band_zero : band 0 = ∅ := by
-  simp [band_def]
-
-/-- The band `-N ≤ k < N` has `2N` frequencies. -/
-@[simp]
-theorem card_band (N : ℕ) : (band N).card = 2 * N := by
-  rw [band_def, Int.card_Ico]
-  omega
-
-/-- A trigonometric polynomial `∑_{k ∈ band N} d k e^{ikx}` with coefficients `d` on the
-band. -/
-noncomputable def bandTrigPoly (N : ℕ) (d : ℤ → ℂ) (x : ℝ) : ℂ :=
-  ∑ k ∈ band N, d k * cexp (k * x * I)
-
-/-- The defining formula of `bandTrigPoly`. -/
-theorem bandTrigPoly_def (N : ℕ) (d : ℤ → ℂ) (x : ℝ) :
-    bandTrigPoly N d x = ∑ k ∈ band N, d k * cexp (k * x * I) :=
-  (rfl)
-
-/-- The trigonometric polynomial on the empty band vanishes. -/
-@[simp]
-theorem bandTrigPoly_zero_left (d : ℤ → ℂ) (x : ℝ) : bandTrigPoly 0 d x = 0 := by
-  simp [bandTrigPoly_def]
 
 /-! ### The window method -/
 
@@ -200,18 +163,11 @@ theorem hasSum_fourierCoeffOn_aliases_and_norm_sub_le {w : ℝ → ℂ}
       linarith
     · simp [c]
   refine ⟨halias, ?_⟩
-  have herr := hasSum_ite_sub_hasSum halias 0
-  simp only [zero_mul, add_zero] at herr
-  have hnorm (r : ℤ) : ‖if r = 0 then 0 else c (k + r * N) * cexp ((k + r * N : ℤ) * x * I)‖ =
-      if r = 0 then 0 else ‖c (k + r * N)‖ := by
-    split_ifs
-    · exact norm_zero
-    · rw [norm_mul, ← ofReal_intCast, ← ofReal_mul, norm_exp_ofReal_mul_I, mul_one]
-  rw [← herr.tsum_eq]
-  refine (norm_tsum_le_tsum_norm ?_).trans_eq (tsum_congr hnorm)
-  simp_rw [hnorm]
-  exact (hs.comp_injective hinj).of_nonneg_of_le (fun r ↦ by split_ifs <;> simp)
-    fun r ↦ by split_ifs <;> simp
+  have : NeZero N := ⟨hN.ne'⟩
+  have hnorm (r : ℤ) : ‖c (k + r * N) * cexp ((k + r * N : ℤ) * x * I)‖ =
+      ‖c (k + r * N)‖ := by
+    rw [norm_mul, ← ofReal_intCast, ← ofReal_mul, norm_exp_ofReal_mul_I, mul_one]
+  simpa only [zero_mul, add_zero] using norm_sub_le_tsum_aliases (N := N) k hs halias hnorm
 
 /-- **The aliasing error of the window method.** Let the window `w` be `2π`-periodic and
 continuous on `[0, 2π]`, with absolutely summable Fourier coefficients `cₘ(w)` on `[0, 2π]` that

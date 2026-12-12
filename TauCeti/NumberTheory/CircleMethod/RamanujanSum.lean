@@ -11,7 +11,7 @@ public import Mathlib.Data.Nat.Totient
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Data.ZMod.FinEquiv
-import TauCeti.RingTheory.RootsOfUnity.Orthogonality
+import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
 
 /-!
 # Ramanujan sums
@@ -26,8 +26,6 @@ three-primes problem is `∑_q μ(q) c_q(N) / φ(q)³`.
 
 ## Main results
 
-* `TauCeti.sum_range_exp_two_pi_I_mul_div`: the complete sum `∑_{0 ≤ b < q} e(bn/q)` is `q` if
-  `q ∣ n` and `0` otherwise.
 * `TauCeti.sum_divisors_ramanujanSum`: grouping `0 ≤ b < q` by `gcd(b, q)`,
   `∑_{d ∣ q} c_d(n) = q · 1_{q ∣ n}`.
 * `TauCeti.ramanujanSum_eq_sum_divisors`: Möbius inversion of the previous identity,
@@ -64,25 +62,6 @@ open Complex Finset
 open scoped Real ArithmeticFunction.Moebius
 
 namespace TauCeti
-
-/-! ### The complete exponential sum -/
-
-/-- The complete exponential sum `∑_{0 ≤ b < q} e(bn/q)` is `q` if `q ∣ n` and `0` otherwise. -/
-theorem sum_range_exp_two_pi_I_mul_div (q : ℕ) (n : ℤ) :
-    ∑ b ∈ range q, Complex.exp (2 * π * I * ((b * n / q : ℝ) : ℂ)) =
-      if (q : ℤ) ∣ n then (q : ℂ) else 0 := by
-  rcases eq_or_ne q 0 with rfl | hq
-  · simp
-  have hprim := Complex.isPrimitiveRoot_exp q hq
-  have hterm (b : ℕ) : Complex.exp (2 * π * I * ((b * n / q : ℝ) : ℂ)) =
-      (Complex.exp (2 * π * I / q) ^ n) ^ b := by
-    rw [← Complex.exp_intCast_mul, ← Complex.exp_natCast_mul]
-    congr 1
-    push_cast
-    ring
-  simp_rw [hterm]
-  rw [← Fin.sum_univ_eq_sum_range (fun b ↦ (Complex.exp (2 * π * I / q) ^ n) ^ b),
-    hprim.sum_zpow_pow_eq]
 
 /-! ### Ramanujan sums -/
 
