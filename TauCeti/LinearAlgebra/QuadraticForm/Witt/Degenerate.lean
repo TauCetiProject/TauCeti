@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 public import TauCeti.LinearAlgebra.QuadraticForm.Witt.Decomposition
 public import TauCeti.LinearAlgebra.QuadraticForm.Witt.Nonsingular
-import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 
 /-!
 # Witt decomposition for degenerate forms
