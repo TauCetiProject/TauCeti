@@ -149,8 +149,7 @@ noncomputable def quotientLift : N.quotient ⟶ S :=
 @[reassoc (attr := simp)]
 theorem toQuotient_quotientLift : N.toQuotient ≫ N.quotientLift φ hφ = φ := by
   ext1
-  rw [ObjectProperty.FullSubcategory.comp_hom, toQuotient_hom, quotientLift, Category.assoc,
-    toSheafify_sheafifyLift, toQuotientPresheaf_quotientPresheafLift]
+  simp [toQuotient_hom, quotientLift, toQuotientPresheaf_quotientPresheafLift]
 
 /-- Morphisms out of the quotient sheaf agree when they agree after the projection. -/
 theorem quotient_hom_ext {ψ₁ ψ₂ : N.quotient ⟶ S} (h : N.toQuotient ≫ ψ₁ = N.toQuotient ≫ ψ₂) :

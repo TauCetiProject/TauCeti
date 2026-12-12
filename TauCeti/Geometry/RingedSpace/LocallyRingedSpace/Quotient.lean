@@ -51,7 +51,7 @@ variable (X : LocallyRingedSpace.{u}) (𝒥 : (SheafOfModules.unit (ringCatSheaf
 /-! ### Stalks of the quotient sheaf -/
 
 /-- The projection `O_X ⟶ O_X ⧸ 𝒥` is surjective on every stalk. -/
-theorem surjective_stalkFunctor_map_toQuotient (x : X) :
+theorem stalkFunctor_map_toQuotient_surjective (x : X) :
     Function.Surjective ((TopCat.Presheaf.stalkFunctor CommRingCat x).map 𝒥.toQuotient.hom) :=
   (TopCat.Presheaf.locally_surjective_iff_surjective_on_stalks _).mp
     (SheafOfModules.Submodule.isLocallySurjective_toQuotient 𝒥) x
@@ -82,7 +82,7 @@ theorem isLocalRing_stalk_quotient (h𝒥 : ∀ U : Opens X, 𝒥.sections (op U
   have := nontrivial_stalk_quotient h𝒥 x
   have : IsLocalRing ((TopCat.Presheaf.stalkFunctor CommRingCat x).obj X.sheaf.obj) :=
     X.isLocalRing x
-  IsLocalRing.of_surjective' _ (surjective_stalkFunctor_map_toQuotient X 𝒥 x)
+  IsLocalRing.of_surjective' _ (stalkFunctor_map_toQuotient_surjective X 𝒥 x)
 
 /-! ### The quotient locally ringed space -/
 
@@ -121,28 +121,31 @@ private noncomputable def quotientιHom :
 of a section of `O_X`. -/
 private theorem stalkMap_surjective_aux (x : X.quotient 𝒥 h𝒥) :
     Function.Surjective ((quotientιHom X 𝒥 h𝒥).stalkMap x) := by
-  intro q
-  obtain ⟨V, hxV, q, rfl⟩ :=
-    TopCat.Presheaf.exists_germ_eq (C := CommRingCat) 𝒥.quotient.obj q
-  obtain ⟨W, hWV, ⟨s, hs⟩, hxW⟩ :=
-    (TopCat.Presheaf.isLocallySurjective_iff _).mp
-      (SheafOfModules.Submodule.isLocallySurjective_toQuotient 𝒥) V q x hxV
-  refine ⟨X.presheaf.germ W x hxW s, (PresheafedSpace.stalkMap_germ_apply _ W x hxW s).trans ?_⟩
-  -- the sheaf map sends `s` to the restriction of `q` to `W`
-  exact (congrArg _ hs).trans
-    (TopCat.Presheaf.germ_res_apply (C := CommRingCat) 𝒥.quotient.obj (homOfLE hWV) x hxW q)
+  -- the stalk map is the stalk of the projection followed by the stalk pushforward along the
+  -- identity, which is an isomorphism
+  have := TopCat.Presheaf.stalkPushforward.stalkPushforward_iso_of_isInducing CommRingCat
+    (f := 𝟙 (X.quotient 𝒥 h𝒥).carrier) Topology.IsInducing.id 𝒥.quotient.obj x
+  exact (ConcreteCategory.bijective_of_isIso
+    (TopCat.Presheaf.stalkPushforward CommRingCat (𝟙 (X.quotient 𝒥 h𝒥).carrier)
+      𝒥.quotient.obj x)).2.comp (stalkFunctor_map_toQuotient_surjective X 𝒥 x)
 
 /-- The canonical morphism `X.quotient 𝒥 h𝒥 ⟶ X`: the identity on underlying spaces, with the
 projection `O_X ⟶ O_X ⧸ 𝒥` as sheaf map. -/
-noncomputable def quotientι : X.quotient 𝒥 h𝒥 ⟶ X where
-  toHom := quotientιHom X 𝒥 h𝒥
-  prop x :=
+@[expose] noncomputable def quotientι : X.quotient 𝒥 h𝒥 ⟶ X where
+  base := 𝟙 (X.quotient 𝒥 h𝒥).carrier
+  c := 𝒥.toQuotient.hom
+  prop x := by
     have := nontrivial_stalk_quotient h𝒥 x
-    IsLocalHom.of_surjective _ (stalkMap_surjective_aux X 𝒥 h𝒥 x)
+    exact IsLocalHom.of_surjective _ (stalkMap_surjective_aux X 𝒥 h𝒥 x)
 
 /-- The canonical morphism to `X` is the identity on underlying points. -/
 @[simp]
 theorem quotientι_base_apply (x : X.quotient 𝒥 h𝒥) : (X.quotientι 𝒥 h𝒥).base x = x :=
+  (rfl)
+
+/-- The sheaf map of the canonical morphism to `X` is the projection `O_X ⟶ O_X ⧸ 𝒥`. -/
+@[simp]
+theorem quotientι_c : (X.quotientι 𝒥 h𝒥).c = 𝒥.toQuotient.hom :=
   (rfl)
 
 /-- **The kernel of the quotient map.** A section of `O_X` maps to zero in `O_X ⧸ 𝒥` exactly when it
@@ -161,7 +164,7 @@ theorem quotientι_stalkMap_surjective (x : X.quotient 𝒥 h𝒥) :
 variable {X 𝒥 h𝒥} {T : LocallyRingedSpace.{u}}
 
 /-- A morphism whose sheaf map kills the sections of `𝒥` has ideal kernel containing `𝒥`. -/
-private theorem le_idealKernel_c (g : T ⟶ X)
+theorem le_idealKernel_c (g : T ⟶ X)
     (hg : ∀ (U : Opens X) (s : X.presheaf.obj (op U)), s ∈ 𝒥.sections (op U) →
       g.c.app (op U) s = 0) :
     𝒥 ≤ Sheaf.idealKernel
@@ -178,28 +181,43 @@ private noncomputable def quotientLiftHom (g : T ⟶ X)
   base := g.base
   c := (𝒥.quotientLift _ (le_idealKernel_c g hg)).hom
 
+/-- The component formula for the sheaf map of `quotientLiftHom g hg ≫ quotientιHom X 𝒥 h𝒥`: the
+projection to `O_X ⧸ 𝒥` followed by the lift. -/
+private theorem quotientLiftHom_comp_quotientιHom_c_app (g : T ⟶ X)
+    (hg : ∀ (U : Opens X) (s : X.presheaf.obj (op U)), s ∈ 𝒥.sections (op U) →
+      g.c.app (op U) s = 0) (U : (Opens X)ᵒᵖ) :
+    (quotientLiftHom (h𝒥 := h𝒥) g hg ≫ quotientιHom X 𝒥 h𝒥).c.app U =
+      (𝒥.toQuotient ≫ 𝒥.quotientLift _ (le_idealKernel_c g hg)).hom.app U :=
+  (rfl)
+
+private theorem quotientLiftHom_comp_quotientιHom_base (g : T ⟶ X)
+    (hg : ∀ (U : Opens X) (s : X.presheaf.obj (op U)), s ∈ 𝒥.sections (op U) →
+      g.c.app (op U) s = 0) :
+    (quotientLiftHom (h𝒥 := h𝒥) g hg ≫ quotientιHom X 𝒥 h𝒥).base = g.base :=
+  Category.comp_id g.base
+
 private theorem quotientLiftHom_comp_quotientιHom (g : T ⟶ X)
     (hg : ∀ (U : Opens X) (s : X.presheaf.obj (op U)), s ∈ 𝒥.sections (op U) →
       g.c.app (op U) s = 0) :
     quotientLiftHom (h𝒥 := h𝒥) g hg ≫ quotientιHom X 𝒥 h𝒥 = g.toHom := by
-  refine PresheafedSpace.Hom.ext _ _ (Category.comp_id g.base) ?_
-  -- the sheaf map of the composite is the projection to `O_X ⧸ 𝒥` followed by the lift
-  have h := congrArg (·.hom) (𝒥.toQuotient_quotientLift _ (le_idealKernel_c g hg))
-  refine NatTrans.ext (funext fun U ↦ ?_)
-  erw [NatTrans.comp_app, Functor.whiskerRight_app, PresheafedSpace.comp_c_app]
-  -- the two opens of the whiskered `eqToHom` agree, and morphisms between opens are unique
-  erw [Subsingleton.elim ((eqToHom _ : (Opens.map g.base).op ⟶ _).app U) (𝟙 _),
-    T.presheaf.map_id, Category.comp_id]
-  exact congrArg (fun φ ↦ φ.app U) h
+  refine PresheafedSpace.ext _ _ (quotientLiftHom_comp_quotientιHom_base g hg)
+    (TopCat.Presheaf.ext fun U ↦ ?_)
+  -- the sheaf map of the composite is the projection to `O_X ⧸ 𝒥` followed by the lift, i.e. `g.c`
+  rw [TopCat.Presheaf.comp_app, Functor.whiskerRight_app, quotientLiftHom_comp_quotientιHom_c_app,
+    𝒥.toQuotient_quotientLift, eqToHom_app, eqToHom_map]
+  -- the `eqToHom` is between the sections over `(g.base ≫ 𝟙)⁻¹ U` and `g.base⁻¹ U`, which are the
+  -- same open by definition of composition in `TopCat`, so it is definitionally the identity
+  exact Category.comp_id _
 
 /-- **The universal property of the quotient.** A morphism of locally ringed spaces `g : T ⟶ X`
 whose sheaf map kills `𝒥` factors through `X.quotient 𝒥 h𝒥` (`quotientLift_quotientι`), uniquely
 (`quotientι_hom_ext`). -/
-noncomputable def quotientLift (g : T ⟶ X)
+@[expose] noncomputable def quotientLift (g : T ⟶ X)
     (hg : ∀ (U : Opens X) (s : X.presheaf.obj (op U)), s ∈ 𝒥.sections (op U) →
       g.c.app (op U) s = 0) :
     T ⟶ X.quotient 𝒥 h𝒥 where
-  toHom := quotientLiftHom g hg
+  base := g.base
+  c := (𝒥.quotientLift _ (le_idealKernel_c g hg)).hom
   prop x := by
     -- the stalk map of `g` is the surjective stalk map of `quotientι` followed by that of the lift
     have hg' : IsLocalHom
@@ -210,6 +228,23 @@ noncomputable def quotientLift (g : T ⟶ X)
     refine ⟨fun a ha ↦ ?_⟩
     obtain ⟨b, rfl⟩ := stalkMap_surjective_aux X 𝒥 h𝒥 ((quotientLiftHom g hg).base x) a
     exact (hg'.map_nonunit b ha).map _
+
+/-- The lift agrees with the given morphism on underlying spaces. -/
+@[simp]
+theorem quotientLift_base (g : T ⟶ X)
+    (hg : ∀ (U : Opens X) (s : X.presheaf.obj (op U)), s ∈ 𝒥.sections (op U) →
+      g.c.app (op U) s = 0) :
+    (quotientLift (h𝒥 := h𝒥) g hg).base = g.base :=
+  (rfl)
+
+/-- The sheaf map of the lift is the morphism out of the quotient sheaf induced by the sheaf map
+of `g`. -/
+@[simp]
+theorem quotientLift_c (g : T ⟶ X)
+    (hg : ∀ (U : Opens X) (s : X.presheaf.obj (op U)), s ∈ 𝒥.sections (op U) →
+      g.c.app (op U) s = 0) :
+    (quotientLift (h𝒥 := h𝒥) g hg).c = (𝒥.quotientLift _ (le_idealKernel_c g hg)).hom :=
+  (rfl)
 
 /-- The lift composed with the canonical morphism to `X` is the given morphism. -/
 @[reassoc (attr := simp)]
@@ -222,16 +257,16 @@ theorem quotientLift_quotientι (g : T ⟶ X)
 /-- Morphisms into the quotient agree when they agree after the canonical morphism to `X`. -/
 theorem quotientι_hom_ext {f₁ f₂ : T ⟶ X.quotient 𝒥 h𝒥}
     (h : f₁ ≫ X.quotientι 𝒥 h𝒥 = f₂ ≫ X.quotientι 𝒥 h𝒥) : f₁ = f₂ := by
-  revert h
-  obtain ⟨⟨b₁, c₁⟩, -⟩ := f₁
-  obtain ⟨⟨b₂, c₂⟩, -⟩ := f₂
-  intro h
+  obtain ⟨⟨b₁, c₁⟩, _⟩ := f₁
+  obtain ⟨⟨b₂, c₂⟩, _⟩ := f₂
   -- the canonical morphism is the identity on spaces, so the underlying maps agree
   have hb : b₁ = b₂ := congrArg (fun f ↦ f.base) h
   subst hb
   -- the sheaf maps agree after the projection `O_X ⟶ O_X ⧸ 𝒥`, which is an epimorphism of sheaves
   have h' := congrArg Hom.toHom h
   injection h' with _ hc'
+  -- the sheaf map of a composite whose second factor is the identity on spaces is the plain
+  -- composite of sheaf maps, since pushforward along the identity is the identity on objects
   have hc : 𝒥.toQuotient.hom ≫ c₁ = 𝒥.toQuotient.hom ≫ c₂ := hc'
   have := 𝒥.quotient_hom_ext (S := (TopCat.Sheaf.pushforward CommRingCat b₁).obj T.sheaf)
     (ψ₁ := ⟨c₁⟩) (ψ₂ := ⟨c₂⟩) (by ext1; exact hc)

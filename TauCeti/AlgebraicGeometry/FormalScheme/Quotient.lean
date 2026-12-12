@@ -56,8 +56,9 @@ theorem IsIdealOfDefinition.eq_bot_of_sections_eq_top (h : 𝒥.IsIdealOfDefinit
     (R := Spf.structureSheaf (IsAdicRing.ideal_spec A).2.1)).mp h1
   replace h1 := (Spf.idealSheaf_sections (IsAdicRing.ideal_spec A).2.1 hJ
     ((Opens.map f.hom.base).obj U)).le h1
+  -- the unit section of the module `O_X` is the unit of the ring of sections
   have h2 : (Spf.toQuotientSheaf (IsAdicRing.ideal_spec A).2.1 hJ).hom.app
-      (op ((Opens.map f.hom.base).obj U)) 1 = 0 := h1
+      (op ((Opens.map f.hom.base).obj U)) 1 = 0 := RingHom.mem_ker.mp h1
   rw [map_one] at h2
   -- so `1 = 0` on the nonempty preimage of `V` in `Spec (A ⧸ J)`, whose stalks are local rings
   obtain ⟨q, hq⟩ := (Spf.fromSpecQuotient_isHomeomorph hJ).surjective y
@@ -111,6 +112,7 @@ noncomputable def specQuotientIsoQuotient (hJ : IsAdic J) :
 @[reassoc (attr := simp)]
 theorem specQuotientIsoQuotient_hom_quotientι (hJ : IsAdic J) :
     (specQuotientIsoQuotient hJ).hom ≫ (Spf A).quotientι _ _ = fromSpecQuotient hJ :=
-  LocallyRingedSpace.quotientLift_quotientι _ _
+  LocallyRingedSpace.quotientLift_quotientι (fromSpecQuotient hJ)
+    fun _ _ ↦ (mem_idealSheaf_sections_iff hJ).mp
 
 end TauCeti.FormalScheme.Spf
