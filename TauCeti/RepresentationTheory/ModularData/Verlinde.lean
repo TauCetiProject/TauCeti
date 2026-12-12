@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+public import TauCeti.LinearAlgebra.Matrix.RowOrthogonal
 import Mathlib.Analysis.Real.Sqrt
-import Mathlib.LinearAlgebra.Matrix.SemiringInverse
+import Mathlib.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Verlinde coefficients of a raw `S`-matrix
@@ -79,52 +80,29 @@ end Star
 
 section RCLike
 
+open scoped ComplexOrder
+
 variable [RCLike 𝕜] [DecidableEq ι] {S : Matrix ι ι 𝕜} {c : 𝕜}
-
-/-- Row orthogonality: the `(m, l)` entry of `S * Sᴴ = c • 1`. -/
-private theorem sum_star_mul_eq (hS : S * Sᴴ = c • 1) (m l : ι) :
-    ∑ k, star (S l k) * S m k = if m = l then c else 0 := by
-  have h : (S * Sᴴ) m l = (c • (1 : Matrix ι ι 𝕜)) m l := by rw [hS]
-  rw [Matrix.mul_apply] at h
-  simp only [conjTranspose_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, mul_ite,
-    mul_one, mul_zero] at h
-  simpa only [mul_comm (star _)] using h
-
-/-- The scalar in `S * Sᴴ = c • 1` is the squared global dimension `S o ⬝ᵥ star (S o)`. -/
-private theorem dotProduct_star_self_eq (hS : S * Sᴴ = c • 1) (o : ι) :
-    S o ⬝ᵥ star (S o) = c := by
-  simpa [dotProduct, mul_comm] using sum_star_mul_eq hS o o
-
-/-- If `S * Sᴴ = c • 1`, every row `S m` has real squared length `c = ∑ k, ‖S m k‖ ^ 2`. -/
-private theorem ofReal_sum_norm_sq_eq (hS : S * Sᴴ = c • 1) (m : ι) :
-    ((∑ k, ‖S m k‖ ^ 2 : ℝ) : 𝕜) = c := by
-  simpa [RCLike.star_def, RCLike.conj_mul] using sum_star_mul_eq hS m m
-
-/-- If `S * Sᴴ = c • 1` and `c = 0`, then `S` has zero entries. -/
-private theorem apply_eq_zero_of_eq_zero (hS : S * Sᴴ = c • 1) (hc : c = 0) (m k : ι) :
-    S m k = 0 := by
-  rw [← ofReal_sum_norm_sq_eq hS m, RCLike.ofReal_eq_zero,
-    Finset.sum_eq_zero_iff_of_nonneg fun _ _ => by positivity] at hc
-  simpa using hc k (Finset.mem_univ _)
 
 /-- **Verlinde contraction.** Under row orthogonality `S * Sᴴ = c • 1`, contracting a Verlinde
 coefficient against a row of `S` gives `∑ k, N i j k * S m k = S m i * S m j / S o m`. -/
 theorem sum_verlinde_mul (hS : S * Sᴴ = c • 1) (o i j m : ι) :
     ∑ k, S.verlinde o i j k * S m k = S m i * S m j / S o m := by
-  have hc := dotProduct_star_self_eq hS o
+  have hc := dotProduct_self_star_eq_of_mul_conjTranspose_eq_smul_one hS o
   calc ∑ k, S.verlinde o i j k * S m k
-      = c⁻¹ * ∑ l, S l i * S l j / S o l * ∑ k, star (S l k) * S m k := by
+      = c⁻¹ * ∑ l, S l i * S l j / S o l * ∑ k, S m k * star (S l k) := by
         simp only [verlinde_def, hc, Finset.mul_sum, Finset.sum_mul]
         rw [Finset.sum_comm]
         exact Finset.sum_congr rfl fun l _ => Finset.sum_congr rfl fun k _ => by ring
     _ = c⁻¹ * c * (S m i * S m j / S o m) := by
-        simp only [sum_star_mul_eq hS, mul_ite, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
-          ↓reduceIte]
+        simp only [sum_mul_star_eq_of_mul_conjTranspose_eq_smul_one hS, mul_ite, mul_zero,
+          Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
         ring
     _ = S m i * S m j / S o m := by
         rcases eq_or_ne c 0 with h | h
         · -- If `c = 0` then the unit row vanishes, so both sides are zero.
-          simp [h, apply_eq_zero_of_eq_zero hS h o m]
+          have h0 : S o = 0 := dotProduct_self_star_eq_zero.1 (hc.trans h)
+          simp [h, congrFun h0 m]
         · rw [inv_mul_cancel₀ h, one_mul]
 
 /-- **Eigenvectors of fusion matrices.** Under row orthogonality, every row `S m` is an eigenvector
@@ -168,18 +146,10 @@ dimension `S o l` is nonzero, then the unit label is a left unit:
 theorem verlinde_unit_left (hS : S * Sᴴ = c • 1) {o : ι} (hunit : ∀ l, S l o = S o l)
     (hd : ∀ l, S o l ≠ 0) (i j : ι) :
     S.verlinde o o i j = if i = j then 1 else 0 := by
-  have hc := dotProduct_star_self_eq hS o
-  have hc0 : c ≠ 0 := fun h => hd o (apply_eq_zero_of_eq_zero hS h o o)
-  -- Row orthogonality of the square matrix `S` gives column orthogonality `Sᴴ * S = c • 1`.
-  have hcol : Sᴴ * S = c • 1 := by
-    have h : S * (c⁻¹ • Sᴴ) = 1 := by rw [mul_smul_comm, hS, smul_smul, inv_mul_cancel₀ hc0,
-      one_smul]
-    rw [mul_eq_one_comm, smul_mul_assoc] at h
-    rw [← smul_right_inj (inv_ne_zero hc0), h, smul_smul, inv_mul_cancel₀ hc0, one_smul]
-  have hji : (Sᴴ * S) j i = (c • (1 : Matrix ι ι 𝕜)) j i := by rw [hcol]
-  rw [Matrix.mul_apply] at hji
-  simp only [conjTranspose_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, mul_ite,
-    mul_one, mul_zero] at hji
+  have hc := dotProduct_self_star_eq_of_mul_conjTranspose_eq_smul_one hS o
+  have hc0 : c ≠ 0 := fun h => hd o (congrFun (dotProduct_self_star_eq_zero.1 (hc.trans h)) o)
+  have hji := sum_star_mul_eq_of_conjTranspose_mul_eq_smul_one
+    (conjTranspose_mul_eq_smul_one_of_mul_conjTranspose_eq_smul_one hS hc0.isUnit) j i
   calc S.verlinde o o i j = c⁻¹ * ∑ l, S l i * star (S l j) := by
         simp only [verlinde_def, hc, hunit]
         congr 1
@@ -202,24 +172,16 @@ theorem norm_verlinde_le (hS : S * Sᴴ = c • 1) (o i j k : ι) :
     ‖S.verlinde o i j k‖ ≤ √(∑ l, ‖S o l‖ ^ 2) * ∑ l, ‖S o l‖⁻¹ := by
   have hδ0 : 0 ≤ ∑ l, ‖S o l‖ ^ 2 := Finset.sum_nonneg fun _ _ => by positivity
   set δ : ℝ := ∑ l, ‖S o l‖ ^ 2
-  have hc : (δ : 𝕜) = c := ofReal_sum_norm_sq_eq hS o
-  -- Every row of `S` has squared length `δ`, so every entry has norm at most `√δ`.
-  have hentry (m n : ι) : ‖S m n‖ ≤ √δ := by
-    have hrow : ∑ k, ‖S m k‖ ^ 2 = δ :=
-      RCLike.ofReal_injective (K := 𝕜) ((ofReal_sum_norm_sq_eq hS m).trans hc.symm)
-    refine Real.le_sqrt_of_sq_le ?_
-    rw [← hrow]
-    exact Finset.single_le_sum (f := fun k => ‖S m k‖ ^ 2) (fun _ _ => by positivity)
-      (Finset.mem_univ n)
+  have hc : (δ : 𝕜) = c := ofReal_sum_norm_sq_eq_of_mul_conjTranspose_eq_smul_one hS o
   calc ‖S.verlinde o i j k‖
       ≤ δ⁻¹ * ∑ l, ‖S l i‖ * ‖S l j‖ * ‖S l k‖ * ‖S o l‖⁻¹ := by
-        rw [verlinde_def, dotProduct_star_self_eq hS, ← hc, norm_mul, norm_inv,
-          RCLike.norm_ofReal, abs_of_nonneg hδ0]
+        rw [verlinde_def, dotProduct_self_star_eq_of_mul_conjTranspose_eq_smul_one hS, ← hc,
+          norm_mul, norm_inv, RCLike.norm_ofReal, abs_of_nonneg hδ0]
         gcongr
         refine (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun l _ => ?_)
         rw [norm_div, norm_mul, norm_mul, norm_star, div_eq_mul_inv]
     _ ≤ δ⁻¹ * ∑ l, √δ * √δ * √δ * ‖S o l‖⁻¹ := by
-        gcongr with l <;> exact hentry _ _
+        gcongr with l <;> exact norm_apply_le_sqrt_of_mul_conjTranspose_eq_smul_one hS o _ _
     _ = √δ * ∑ l, ‖S o l‖⁻¹ := by
         rw [Real.mul_self_sqrt hδ0, ← Finset.mul_sum]
         rcases eq_or_ne δ 0 with h | h
