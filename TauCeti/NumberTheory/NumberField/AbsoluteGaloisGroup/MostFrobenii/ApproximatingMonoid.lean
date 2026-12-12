@@ -111,12 +111,21 @@ theorem exists_isAttached_of_isApproximating
       (fun g ↦ mostFrobeniiAt_le_mostFrobenii g (hPQ_mem (Fintype.card n - 1) (Nat.sub_le _ _)))
       hL (fun g ↦ mostFrobeniiAt_le_mostFrobenii g hP_L)
       (r := fun i ↦ (r i).toRepresentation) (fun i ↦ (r i).continuous_trace_apply) h_tendsto
+  have hρ_trace (g : Field.absoluteGaloisGroup F) :
+      (LinearMap.trace K (n → K) (ρ_rep g),
+        fun i ↦ LinearMap.trace K (n → K) ((r i).toRepresentation g)) ∈ N := by
+    simpa only [Representation.character] using hρ_mem g
+  have hr_frob' (i : Σ η, ι η) :
+      ∀ᶠ y : FrobeniusDatum F in mostFrobenii F,
+        ((r i).toRepresentation y.frob).charpoly = Q i y.place :=
+    (hr_frob i).mono fun y hy ↦ by
+      simpa only [ContinuousRep.coe_toRepresentation] using hy
   refine ⟨⟨ρ_rep, hρ_cont⟩, ⟨hρ_ss, IsOpenMap.id, fun U hU ↦ ?_⟩, hρ_mem⟩
   exact (hN.eventually_coeff_charpoly_sub_mem_of_neg_mem_end (R := ρ_rep)
-    (r := fun i ↦ (r i).toRepresentation) (f := FrobeniusDatum.frob) hρ_mem
+    (r := fun i ↦ (r i).toRepresentation) (f := FrobeniusDatum.frob) hρ_trace
     (fun k _ ↦ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)).isUnit)
-    hr_frob hP_deg hPQ_mem hU).mono fun y hy x hx j ↦ by
+    hr_frob' hP_deg hPQ_mem hU).mono fun y hy x hx j ↦ by
     subst hx
-    exact hy j
+    simpa only [ContinuousRep.coe_mk] using hy j
 
 end TauCeti.ContinuousRep

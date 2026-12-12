@@ -62,9 +62,12 @@ namespace Submonoid.IsApproximating
 
 variable {K Λ G n : Type*} {ι : Λ → Type*} [∀ η, Fintype (ι η)]
   [CommRing K] [UniformSpace K] [IsUniformAddGroup K] [IsTopologicalRing K]
-  [Monoid G] [Fintype n] [DecidableEq n]
+  [Monoid G] [Fintype n]
   {N : Submonoid (K × ((Σ η, ι η) → K))} {l : Filter Λ} {c : ∀ η, ι η → K}
-  {R : G →* Matrix n n K} {r : (Σ η, ι η) → G →* Matrix n n K}
+
+section Matrix
+
+variable [DecidableEq n] {R : G →* Matrix n n K} {r : (Σ η, ι η) → G →* Matrix n n K}
 
 /-- Uniform approximation of `(-1) ^ j * j! * (R g).charpolyRev.coeff j` when trace pairs
 `((R g).trace, fun i ↦ (r i g).trace)` lie in an approximating monoid `N`. -/
@@ -201,6 +204,8 @@ theorem eventually_coeff_charpoly_sub_mem_of_neg_mem [l.NeBot]
   · ext y
     simp only [Function.comp_apply, neg_neg]
 
+end Matrix
+
 /-- Endomorphism-valued variant of `eventually_coeff_charpoly_sub_mem_of_neg_mem`, for
 `Module.End K (n → K)`-valued monoid homomorphisms. -/
 theorem eventually_coeff_charpoly_sub_mem_of_neg_mem_end [l.NeBot]
@@ -215,6 +220,7 @@ theorem eventually_coeff_charpoly_sub_mem_of_neg_mem_end [l.NeBot]
     (hPQ_mem : ∀ j ≤ Fintype.card n, ∀ᶠ y in ℱ, (-(P y).coeff j, fun i ↦ -(Q i y).coeff j) ∈ N)
     {U : Set K} (hU : U ∈ 𝓝 (0 : K)) :
     ∀ᶠ y in ℱ, ∀ j : ℕ, ((R (f y)).charpoly - P y).coeff j ∈ U := by
+  classical
   let b := Pi.basisFun K n
   let e : Module.End K (n → K) →* Matrix n n K :=
     (LinearMap.toMatrixAlgEquiv b).toRingHom.toMonoidHom
