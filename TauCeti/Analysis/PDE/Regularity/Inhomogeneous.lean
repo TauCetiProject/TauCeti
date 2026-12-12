@@ -80,8 +80,8 @@ All in the namespace `TauCeti.PDE`.
   solution, as supplied by a splitting lemma for a datum with norm `N`.
 * `min_sub_div_pos`: the Morrey gains `2 - n/r` and `1 - n/q` are positive for `0 ≤ n < 2 r`
   and `n < q`.
-* `exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div`: a positive exponent below a given one
-  and both Morrey gains.
+* `exists_pos_lt_and_lt_two_sub_div` and `exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div`:
+  a positive exponent below a given one and the Morrey gain `2 - n/r`, or both Morrey gains.
 * `exists_forall_energyFormH1_eq_ae_abs_le_divergence`: the Dirichlet problem with datum `∂ᵢFⁱ`
   on an open set of finite measure has a weak solution in `H¹₀` bounded by Stampacchia's estimate.
 * `exists_forall_energyFormH1_eq_zero_ae_abs_sub_le` and
@@ -608,6 +608,17 @@ theorem min_sub_div_pos {n : ℝ} {r q : ℝ≥0} (hn : 0 ≤ n) (hrn : n < 2 * 
   exact lt_min (sub_pos.2 ((div_lt_iff₀ hr0).2 (by linarith only [hrn])))
     (sub_pos.2 ((div_lt_one hq0).2 hqn))
 
+/-- Below a positive exponent `α₀` and the Morrey gain `2 - n/r`, for `0 ≤ n < 2r`, there is a
+positive exponent `α : ℝ≥0`. -/
+theorem exists_pos_lt_and_lt_two_sub_div {n α₀ : ℝ} {r : ℝ≥0} (hα₀ : 0 < α₀) (hn : 0 ≤ n)
+    (hrn : n < 2 * r) : ∃ α : ℝ≥0, 0 < α ∧ (α : ℝ) < α₀ ∧ (α : ℝ) < 2 - n / r := by
+  have hr0 : (0 : ℝ) < r := by linarith only [hrn, hn]
+  have hgain : 0 < 2 - n / r := sub_pos.2 ((div_lt_iff₀ hr0).2 (by linarith only [hrn]))
+  obtain ⟨α, hα, hαm⟩ := exists_between (lt_min hα₀ hgain)
+  refine ⟨α.toNNReal, Real.toNNReal_pos.2 hα, ?_⟩
+  rw [Real.coe_toNNReal _ hα.le]
+  simpa only [lt_min_iff] using hαm
+
 /-- Below a positive exponent `α₀` and the Morrey gains `2 - n/r` and `1 - n/q`, for
 `0 ≤ n < 2r` and `n < q`, there is a positive exponent `α : ℝ≥0`. -/
 theorem exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div {n α₀ : ℝ} {r q : ℝ≥0}
@@ -1041,13 +1052,8 @@ theorem continuousOn_preciseRepresentative_of_forall_memLp [Nonempty ι] {lam La
   -- Any exponent below De Giorgi's `α₀` and the Morrey gain `2 - n/r` will do.
   obtain ⟨α₀, hα₀, -, hhol⟩ := exists_holderOnWith_preciseRepresentative_of_memLp
     (mu := mu) (lam := lam) (Lam := Lam)
-  have hr0 : (0 : ℝ) < r := by exact_mod_cast zero_lt_two.trans_le hr
-  have hgain : 0 < 2 - (Fintype.card ι : ℝ) / r :=
-    sub_pos.2 ((div_lt_iff₀ hr0).2 (by linarith only [hrn]))
-  obtain ⟨α, hα, hαm⟩ := exists_between (lt_min hα₀ hgain)
-  lift α to ℝ≥0 using hα.le
-  obtain ⟨C, -, hhol⟩ := hhol (lt_of_lt_of_le one_lt_two hr) hrn (NNReal.coe_pos.1 hα)
-    (hαm.trans_le (min_le_left _ _)) (hαm.trans_le (min_le_right _ _)).le
+  obtain ⟨α, hα, hαα₀, hαr⟩ := exists_pos_lt_and_lt_two_sub_div hα₀ (Nat.cast_nonneg _) hrn
+  obtain ⟨C, -, hhol⟩ := hhol (lt_of_lt_of_le one_lt_two hr) hrn hα hαα₀ hαr.le
   intro x hx
   -- Work on a ball `B = B(x, ε)` whose closure lies in `Ω`.
   obtain ⟨ε, hε, hεΩ⟩ := nhds_basis_closedBall.mem_iff.1 (Omega.isOpen.mem_nhds hx)

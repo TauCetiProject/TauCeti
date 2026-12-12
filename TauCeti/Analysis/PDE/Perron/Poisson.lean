@@ -107,14 +107,10 @@ theorem exists_contDiffOn_continuousOn_closure_laplacian_eq {α : ℝ≥0} (hα 
   have hr : 1 < (n + 2 : ℝ≥0) := by exact_mod_cast (show 1 < n + 2 by omega)
   have hrn : (Fintype.card (Fin (n + 1)) : ℝ) < 2 * (n + 2 : ℝ≥0) := by
     simp only [Fintype.card_fin]; push_cast; linarith
-  have hgain : 0 < 2 - (Fintype.card (Fin (n + 1)) : ℝ) / (n + 2 : ℝ≥0) :=
-    sub_pos.2 ((div_lt_iff₀ (by positivity)).2 hrn)
   obtain ⟨β₀, hβ₀, -, hDG⟩ := exists_holderOnWith_preciseRepresentative_of_memLp
     (ι := Fin (n + 1)) (mu := volume) (lam := 1) (Lam := 1)
-  obtain ⟨β, hβ, hβm⟩ := exists_between (lt_min hβ₀ hgain)
-  lift β to ℝ≥0 using hβ.le
-  obtain ⟨C, -, hDG⟩ := hDG hr hrn (NNReal.coe_pos.1 hβ) (hβm.trans_le (min_le_left _ _))
-    (hβm.trans_le (min_le_right _ _)).le
+  obtain ⟨β, hβ, hββ₀, hβr⟩ := exists_pos_lt_and_lt_two_sub_div hβ₀ (Nat.cast_nonneg _) hrn
+  obtain ⟨C, -, hDG⟩ := hDG hr hrn hβ hββ₀ hβr.le
   have hwc : ContinuousOn (preciseRepresentative volume (W1p.value (u : W1p volume B 2)))
       (closure Ω) :=
     (hDG (uniformlyEllipticOn_const_one_one _) aestronglyMeasurable_const (hLp _) hu' one_pos
