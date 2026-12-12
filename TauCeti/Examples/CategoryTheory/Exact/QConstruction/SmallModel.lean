@@ -101,7 +101,7 @@ noncomputable abbrev twoSequence : ShortComplex (FGModuleCat.{0} ℤ) :=
     (FGModuleCat.ofHom ((2 : ℤ) • LinearMap.id))
     (FGModuleCat.ofHom (Int.castAddHom (ZMod 2)).toIntLinearMap)
     (FGModuleCat.hom_ext (LinearMap.ext fun x => by
-      simp [show (2 : ZMod 2) = 0 from rfl]))
+      simp [CharTwo.two_eq_zero]))
 
 /-- The sequence `ℤ --2--> ℤ ⟶ ℤ/2` is short exact. -/
 theorem shortExact_twoSequence : twoSequence.ShortExact := by
@@ -122,7 +122,7 @@ theorem isEmpty_splitting_twoSequence : IsEmpty twoSequence.Splitting := by
   have h₁ := congrArg (fun φ => φ.hom.hom (1 : ZMod 2)) s.s_g
   have h₂ : s.s.hom.hom (1 : ZMod 2) = 0 := by
     have h := map_zsmul s.s.hom.hom (2 : ℤ) (1 : ZMod 2)
-    rw [show (2 : ℤ) • (1 : ZMod 2) = 0 from rfl, map_zero, zsmul_eq_mul] at h
+    rw [two_zsmul, CharTwo.add_self_eq_zero, map_zero, zsmul_eq_mul] at h
     exact (mul_eq_zero.1 h.symm).resolve_left two_ne_zero
   simp [h₂] at h₁
 
