@@ -42,11 +42,11 @@ relative in two senses, because the Cayley path from a structure to itself is co
 for instance a neighbourhood of a closed region on which structures are prescribed, the `C^n`
 complex structures compatible with `σ` that agree with `J₁` over `A` form a contractible space,
 and so do the tame ones agreeing with `J₁` over `A`
-(`TauCeti.Bundle.contractibleSpace_compatibleComplexStructures_eqOn`,
-`TauCeti.Bundle.contractibleSpace_tameComplexStructures_eqOn`): the Cayley contraction onto `J₁`
-(`TauCeti.Bundle.tameCayleyContraction`) keeps the values over `A` of the structures agreeing with
-`J₁` there (`TauCeti.Bundle.tameCayleyContraction_apply_of_eq`), so it restricts to a contraction
-of this space.
+(`TauCeti.Bundle.contractibleSpace_compatibleComplexStructures_eqOn_frameTopology`,
+`TauCeti.Bundle.contractibleSpace_tameComplexStructures_eqOn_frameTopology`): the Cayley
+contraction onto `J₁` (`TauCeti.Bundle.tameCayleyContraction`) keeps the values over `A` of the
+structures agreeing with `J₁` there (`TauCeti.Bundle.tameCayleyContraction_apply_of_eq`), so it
+restricts to a contraction of this space.
 
 ## Main definitions
 
@@ -65,10 +65,10 @@ of this space.
   the base, the homotopy keeps their common value there.
 * `TauCeti.Bundle.tameCayleyHomotopy_mem_compatibleComplexStructures`: when `g p` is compatible,
   so is the homotopy at `p`.
-* `TauCeti.Bundle.contractibleSpace_compatibleComplexStructures_eqOn`,
-  `TauCeti.Bundle.contractibleSpace_tameComplexStructures_eqOn`: the compatible, respectively tame,
-  `C^n` complex structures agreeing with a given compatible one over a set form a contractible
-  space.
+* `TauCeti.Bundle.contractibleSpace_compatibleComplexStructures_eqOn_frameTopology`,
+  `TauCeti.Bundle.contractibleSpace_tameComplexStructures_eqOn_frameTopology`: the compatible,
+  respectively tame, `C^n` complex structures agreeing with a given compatible one over a set form
+  a contractible space.
 
 ## References
 
@@ -299,8 +299,8 @@ variable [IsManifold IB ∞ B] [LocallyCompactSpace EB] [ContMDiffVectorBundle �
 compatible `C^n` complex structure `J₁` on `V` and a set `A ⊆ B`, the `C^n` complex structures
 compatible with `σ` which agree with `J₁` over `A` form a contractible space for the `C^n`
 topology of any covering frame system of `End(V)`. -/
-theorem contractibleSpace_compatibleComplexStructures_eqOn (hcover : ∀ b, ∃ i, b ∈ U i)
-    (J₁ : compatibleComplexStructures IB F n σ) (A : Set B) :
+theorem contractibleSpace_compatibleComplexStructures_eqOn_frameTopology
+    (hcover : ∀ b, ∃ i, b ∈ U i) (J₁ : compatibleComplexStructures IB F n σ) (A : Set B) :
     let _ := ContMDiffSection.frameTopology (I := IB) (n := n) e U hU
     ContractibleSpace {S ∈ compatibleComplexStructures IB F n σ |
       ∀ b ∈ A, S b = (J₁ : Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯) b} := by
@@ -323,7 +323,7 @@ theorem contractibleSpace_compatibleComplexStructures_eqOn (hcover : ∀ b, ∃ 
 compatible `C^n` complex structure `J₁` on `V` and a set `A ⊆ B`, the `C^n` complex structures
 tamed by `σ` which agree with `J₁` over `A` form a contractible space for the `C^n` topology of
 any covering frame system of `End(V)`. -/
-theorem contractibleSpace_tameComplexStructures_eqOn (hcover : ∀ b, ∃ i, b ∈ U i)
+theorem contractibleSpace_tameComplexStructures_eqOn_frameTopology (hcover : ∀ b, ∃ i, b ∈ U i)
     (J₁ : compatibleComplexStructures IB F n σ) (A : Set B) :
     let _ := ContMDiffSection.frameTopology (I := IB) (n := n) e U hU
     ContractibleSpace {S ∈ tameComplexStructures IB F n σ |

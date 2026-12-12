@@ -33,7 +33,7 @@ homotopies of complex structures on `V` relative to parameters and to regions of
   `C ⊆ X_φ`, for instance an open neighbourhood of a closed region on which the structure is
   prescribed, the block structures with `ω_v`-compatible vertical part that agree with `J₁` on `C`
   form a contractible space
-  (`TauCeti.SmoothMappingTorus.contractibleSpace_compatibleBlockStructures_eqOn`).
+  (`TauCeti.SmoothMappingTorus.contractibleSpace_compatibleBlockStructures_eqOn_frameTopology`).
 * **Parameter faces.** Two continuous families `f`, `g` of such block structures over a parameter
   space `X` are joined by a homotopy through such block structures which is stationary at every
   parameter `p` with `f p = g p`, for instance on a closed face of `X` on which both families take
@@ -41,16 +41,16 @@ homotopies of complex structures on `V` relative to parameters and to regions of
   point of `X_φ` where they agree
   (`TauCeti.SmoothMappingTorus.exists_homotopyRel_compatibleBlockStructures`).
 
-Prescribed data of this kind exist relative to closed regions and faces by the cutoff construction
-(`TauCeti.SmoothMappingTorus.exists_suspensionAlmostComplexStructure_eqOn`); the results here say
-that the remaining choice is contractible, and that two choices made over a family are homotopic
-through choices respecting the prescriptions. No `φ`-invariant structure, no σ-compactness and no
-compactness of `M` is used.
+The homotopy statement concerns families that are continuous into the `C^n` topology. The cutoff
+construction (`TauCeti.SmoothMappingTorus.exists_suspensionAlmostComplexStructure_eqOn`) produces
+jointly smooth families with values prescribed on closed regions and faces; this file does not
+show that such families are continuous into the `C^n` topology, so it does not apply to them
+directly. No `φ`-invariant structure, no σ-compactness and no compactness of `M` is used.
 
 ## Main results
 
-* `TauCeti.SmoothMappingTorus.contractibleSpace_compatibleBlockStructures_eqOn`: the block
-  structures with `ω_v`-compatible vertical part agreeing with a given one on a set form a
+* `TauCeti.SmoothMappingTorus.contractibleSpace_compatibleBlockStructures_eqOn_frameTopology`: the
+  block structures with `ω_v`-compatible vertical part agreeing with a given one on a set form a
   contractible space.
 * `TauCeti.SmoothMappingTorus.exists_homotopyRel_compatibleBlockStructures`: two continuous
   families of such block structures are homotopic through such block structures relative to the
@@ -98,7 +98,7 @@ structure on `X_φ` with `ω_v`-compatible vertical part. For every set `C ⊆ X
 almost complex structures with `ω_v`-compatible vertical part which agree with `J₁` on `C` form a
 contractible space for the `C^n` topology of any covering frame system of the tangent
 endomorphism bundle of `X_φ`. -/
-theorem contractibleSpace_compatibleBlockStructures_eqOn (hσn : σ.IsNondegenerate)
+theorem contractibleSpace_compatibleBlockStructures_eqOn_frameTopology (hσn : σ.IsNondegenerate)
     (hcover' : ∀ q, ∃ j, q ∈ U' j) (J₁ : compatibleBlockStructures (hσ := hσ) φ n hσn)
     (C : Set (UnitAddCircle × SmoothMappingTorus φ)) :
     let _ := ContMDiffAlmostComplexStructure.frameTopology (n := n) e' U' hU'
@@ -116,7 +116,8 @@ theorem contractibleSpace_compatibleBlockStructures_eqOn (hσn : σ.IsNondegener
   let Φ := blockOfCompatibleHomeomorph (hσ := hσ) (n := n) e₀ U₀ hU₀ e' U' hU' hσn hcover hcover'
   -- The vertical structures agreeing with the vertical part of `J₁` on `C` form a contractible
   -- space, and taking block structures identifies it with the given space.
-  have := Bundle.contractibleSpace_compatibleComplexStructures_eqOn e₀ U₀ hU₀ hcover (Φ.symm J₁) C
+  have := Bundle.contractibleSpace_compatibleComplexStructures_eqOn_frameTopology e₀ U₀ hU₀ hcover
+    (Φ.symm J₁) C
   have hΦ (S) : (Φ S : ContMDiffAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I)) n
       (UnitAddCircle × SmoothMappingTorus φ)) = blockOfCompatible φ hσn S :=
     coe_blockOfCompatibleHomeomorph_apply e₀ U₀ hU₀ e' U' hU' hσn hcover hcover' S
