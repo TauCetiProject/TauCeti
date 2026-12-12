@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Real
 import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
 import TauCeti.Analysis.SpecialFunctions.Gamma.SpecialValues
 
@@ -41,16 +42,14 @@ namespace Real
 `s ≥ 0`. -/
 theorem deriv_digamma_one_sub_deriv_digamma_one_add_le {s : ℝ} (hs : 0 ≤ s) :
     deriv digamma 1 - deriv digamma (1 + s) ≤ (1 + π ^ 2 / 6) * s := by
-  have hreg {z : ℝ} (hz : 0 < z) : ∀ m : ℕ, z ≠ -(m : ℝ) := fun m h ↦ by
-    linarith [m.cast_nonneg (α := ℝ)]
-  have hζ := hasSum_deriv_digamma (hreg one_pos)
+  have hζ := hasSum_deriv_digamma (ne_neg_natCast_of_pos one_pos)
   rw [deriv_digamma_one] at hζ
   have hg : HasSum (fun n : ℕ ↦ s * (1 / ((1 : ℝ) + n) ^ 2 + if n = 0 then 1 else 0))
       ((1 + π ^ 2 / 6) * s) := by
     rw [mul_comm, add_comm 1]
     exact (hζ.add (hasSum_ite_eq 0 (1 : ℝ))).mul_left s
-  refine hasSum_le (fun n ↦ ?_) ((hasSum_deriv_digamma (hreg one_pos)).sub
-    (hasSum_deriv_digamma (hreg (by linarith)))) hg
+  refine hasSum_le (fun n ↦ ?_) ((hasSum_deriv_digamma (ne_neg_natCast_of_pos one_pos)).sub
+    (hasSum_deriv_digamma (ne_neg_natCast_of_pos (by linarith)))) hg
   -- With `a = 1 + n`: `a⁻² - (a + s)⁻² = s (2a + s) / (a² (a + s)²) ≤ 2 s / a³`.
   have ha : (1 : ℝ) ≤ 1 + n := by linarith [n.cast_nonneg (α := ℝ)]
   have key : 1 / ((1 : ℝ) + n) ^ 2 - 1 / (1 + s + n) ^ 2 ≤ 2 * s / (1 + n) ^ 3 := by
