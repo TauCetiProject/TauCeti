@@ -136,11 +136,7 @@ theorem resolutionIntertwiner_prod_mul_e_mem_gradedPiece
     A.resolutionIntertwinerDegree
     (resolutionIntertwiner_mul_e_mem_gradedPiece P)
   intro τ j
-  have hcomp : (j ∘ ⇑((permCoxeterSystem n).wordProd τ)⁻¹) ∘
-      ⇑((permCoxeterSystem n).wordProd τ) = j := by funext t; simp
-  rw [e_mul_resolutionIntertwiner_prod, ← permCoxeterSystem_wordProd,
-    hcomp,
-    mul_assoc, e_mul_e, ite_eq_left rfl]
+  rw [e_mul_resolutionIntertwiner_prod, ← permCoxeterSystem_wordProd]
 
 variable [Fact P.IsHomogeneous]
 

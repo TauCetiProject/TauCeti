@@ -182,20 +182,25 @@ theorem y_pow_mul_e_mem_gradedPiece (r : Fin n) (i : Fin n → I) (m : ℕ) :
 /-! ### Degrees of the straightening elements -/
 
 /-- A word in colour-transporting elements has the sum of its local degrees.
-The transport hypothesis says its target idempotent acts as the identity. -/
+The transport hypothesis moves a source idempotent through each word. -/
 theorem prod_mul_e_mem_gradedPiece (g : Fin (n - 1) → QuiverHeckeAlgebra P n)
     (f : I → I → ℤ)
     (hg : ∀ r j, g r * e j ∈ gradedPiece P n
       (f (j (BraidGroup.strand r)) (j (BraidGroup.strandSucc r))))
-    (he : ∀ τ j, e (j ∘ ⇑((permCoxeterSystem n).wordProd τ)⁻¹) *
-      (τ.map g).prod * e j = (τ.map g).prod * e j)
+    (he : ∀ τ j, e j * (τ.map g).prod =
+      (τ.map g).prod * e (j ∘ ⇑((permCoxeterSystem n).wordProd τ)))
     (ω : List (Fin (n - 1))) (i : Fin n → I) :
     (ω.map g).prod * e i ∈ gradedPiece P n (coloredWordDegree f ω i) := by
   induction ω with
   | nil => simpa using e_mem_gradedPiece P i
   | cons r ω ih =>
+    have hcomp : (i ∘ ⇑((permCoxeterSystem n).wordProd ω)⁻¹) ∘
+        ⇑((permCoxeterSystem n).wordProd ω) = i := by funext t; simp
+    have hidem : e (i ∘ ⇑((permCoxeterSystem n).wordProd ω)⁻¹) *
+        (ω.map g).prod * e i = (ω.map g).prod * e i := by
+      rw [he, hcomp, mul_assoc, (isIdempotentElem_e P n i).eq]
     rw [List.map_cons, List.prod_cons, mul_assoc,
-      ← he ω i, mul_assoc (e _) _ (e i), ← mul_assoc (g r), coloredWordDegree_cons]
+      ← hidem, mul_assoc (e _) _ (e i), ← mul_assoc (g r), coloredWordDegree_cons]
     exact SetLike.mul_mem_graded
       (hg r (i ∘ ⇑((permCoxeterSystem n).wordProd ω)⁻¹)) ih
 
@@ -208,8 +213,6 @@ theorem psi_prod_mul_e_mem_gradedPiece (ω : List (Fin (n - 1))) (i : Fin n → 
     (fun r j => by simpa only [BraidGroup.mk_eq_strand, BraidGroup.mk_eq_strandSucc]
       using psi_mul_e_mem_gradedPiece P r j)
   intro τ j
-  have hcomp : (j ∘ ⇑((permCoxeterSystem n).wordProd τ)⁻¹) ∘
-      ⇑((permCoxeterSystem n).wordProd τ) = j := by funext t; simp
   have hswap : (τ.map fun r : Fin (n - 1) =>
       Equiv.swap (⟨r, by omega⟩ : Fin n) ⟨r + 1, by omega⟩).prod =
       (permCoxeterSystem n).wordProd τ := by
@@ -217,9 +220,7 @@ theorem psi_prod_mul_e_mem_gradedPiece (ω : List (Fin (n - 1))) (i : Fin n → 
       BraidGroup.mk_eq_strandSucc]
     exact congrArg List.prod
       (List.map_congr_left fun r _ => (BraidGroup.transposition_eq_swap r).symm)
-  rw [e_mul_psi_prod, hswap,
-    hcomp,
-    mul_assoc, (isIdempotentElem_e P n j).eq]
+  rw [e_mul_psi_prod, hswap]
 
 /-- A dot monomial `y^a` followed by `e(i)` has degree `∑ᵣ 2 aᵣ d_(iᵣ)`. -/
 theorem orderedProdEval_monomial_mul_e_mem_gradedPiece (a : Fin n →₀ ℕ) (i : Fin n → I) :
