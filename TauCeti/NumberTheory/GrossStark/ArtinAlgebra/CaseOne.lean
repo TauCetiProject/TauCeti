@@ -11,9 +11,10 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
-import Mathlib.Algebra.MvPolynomial.Division
 import Mathlib.RingTheory.MvPolynomial.Ideal
 import Mathlib.RingTheory.Noetherian.Nilpotent
+import TauCeti.RingTheory.LocalRing.NilMaximalIdeal
+import TauCeti.RingTheory.MvPolynomial.Quotient.CoordinateBasis
 
 /-!
 # The Artin algebra of Case 1 in the Gross–Stark conjecture
@@ -65,7 +66,8 @@ not. When `a` is a unit, one may equivalently keep `ε_ι` and omit `π^s`.
 The normal form is proved by an explicit coordinate map: each monomial in `π` and the `ε_i` is
 sent to its coordinate vector in the proposed basis (zero for a monomial killed by the relations,
 and `(-1)^(s+1) a` times the coordinate of `π^s` for `∏_i ε_i`). This linear map kills the
-relation ideal and inverts the map from coordinate vectors to `W₁`.
+relation ideal and inverts the map from coordinate vectors to `W₁`, so
+`MvPolynomial.basisOfMonomialCoord` turns it into the basis.
 
 ## References
 
@@ -319,13 +321,9 @@ lemma isMaximal_ker_augmentation {K : Type*} [Field K] (b : K) :
   RingHom.ker_isMaximal_of_surjective _ (augmentation_surjective K ι s b)
 
 /-- Over a field, the Case 1 Artin algebra is a local ring. -/
-instance {K : Type*} [Field K] (b : K) : IsLocalRing (CaseOneAlgebra K ι s b) := by
-  refine IsLocalRing.of_unique_max_ideal ⟨_, isMaximal_ker_augmentation ι s b, fun I hI => ?_⟩
-  obtain ⟨n, hn⟩ := isNilpotent_ker_augmentation K ι s b
-  refine ((isMaximal_ker_augmentation ι s b).eq_of_le hI.ne_top
-    (hI.isPrime.le_of_pow_le (n := n) ?_)).symm
-  rw [hn]
-  exact bot_le
+instance {K : Type*} [Field K] (b : K) : IsLocalRing (CaseOneAlgebra K ι s b) :=
+  (isMaximal_ker_augmentation ι s b).isLocalRing_of_isNilpotent
+    (isNilpotent_ker_augmentation K ι s b)
 
 /-- Over a field, the maximal ideal of the Case 1 Artin algebra is the augmentation ideal. -/
 lemma maximalIdeal_eq {K : Type*} [Field K] (b : K) :
@@ -502,18 +500,6 @@ private lemma coordOf_inl_ne_zero {m : Option ι →₀ ℕ} {j : Fin s}
     exact h (Finsupp.single_eq_of_ne (fun h' => hne (Sum.inl_injective h')))
   · exact absurd rfl h
 
-variable (s) in
-/-- The coordinate map on polynomials, sending each monomial to the coordinates of its image. -/
-private def coordMap :
-    MvPolynomial (Option ι) R →ₗ[R] Fin s ⊕ {J : Finset ι // J ≠ Finset.univ} →₀ R :=
-  (basisMonomials (Option ι) R).constr R (coordOf R s a)
-
-private lemma coordMap_monomial (m : Option ι →₀ ℕ) (r : R) :
-    coordMap R s a (monomial m r) = r • coordOf R s a m := by
-  have h : monomial m r = r • basisMonomials (Option ι) R m := by
-    rw [coe_basisMonomials, smul_monomial, smul_eq_mul, mul_one]
-  rw [h, map_smul, coordMap, Module.Basis.constr_basis]
-
 /-! The monomials killed by the relations are exactly the non-normal ones. -/
 
 omit [Fintype ι] [NeZero s] in
@@ -585,33 +571,22 @@ private lemma coordOf_top_relation [Nonempty ι] (m : Option ι →₀ ℕ) (r :
         (by simp [epsExp_some])
     · exact not_isNormalExp_of_two_le_some (i := j) (by simp [epsExp_some]; omega)
 
-/-- The coordinate map vanishes on every multiple of a defining relation. -/
-private lemma coordMap_mul_relation [Nonempty ι] (q : MvPolynomial (Option ι) R)
-    {g : MvPolynomial (Option ι) R} (hg : g ∈ relations R ι s a) : coordMap R s a (q * g) = 0 := by
-  induction q using MvPolynomial.induction_on' with
-  | add p q hp hq => rw [add_mul, map_add, hp, hq, add_zero]
-  | monomial m r =>
-    obtain ((rfl | rfl) | ⟨i, rfl⟩) | ⟨i, rfl⟩ := hg
-    · rw [X_pow_eq_monomial, monomial_mul_monomial, coordMap_monomial,
-        coordOf_eq_zero_of_relation R a m (Or.inl rfl), smul_zero]
-    · rw [← monomial_epsExp, X_pow_eq_monomial, C_mul_monomial]
-      simpa [mul_sub, monomial_mul_monomial, coordMap_monomial] using coordOf_top_relation R a m r
-    · dsimp only
-      rw [X_pow_eq_monomial, monomial_mul_monomial, coordMap_monomial,
-        coordOf_eq_zero_of_relation R a m (Or.inr (Or.inl ⟨i, rfl⟩)), smul_zero]
-    · dsimp only
-      rw [X_none_mul_X_some, monomial_mul_monomial, coordMap_monomial,
-        coordOf_eq_zero_of_relation R a m (Or.inr (Or.inr ⟨i, rfl⟩)), smul_zero]
-
-/-- The coordinate map vanishes on the relation ideal. -/
-private lemma coordMap_eq_zero_of_mem [Nonempty ι] {p : MvPolynomial (Option ι) R}
-    (hp : p ∈ Ideal.span (relations R ι s a)) : coordMap R s a p = 0 := by
-  suffices h : ∀ q, coordMap R s a (q * p) = 0 by simpa using h 1
-  induction hp using Submodule.span_induction with
-  | mem g hg => exact fun q => coordMap_mul_relation R a q hg
-  | zero => simp
-  | add x y _ _ hx hy => exact fun q => by rw [mul_add, map_add, hx, hy, add_zero]
-  | smul c x _ hx => exact fun q => by rw [smul_eq_mul, ← mul_assoc, hx]
+/-- The coordinates vanish on the product of a monomial with a defining relation. -/
+private lemma coordOf_monomial_mul_relation [Nonempty ι] (m : Option ι →₀ ℕ)
+    {g : MvPolynomial (Option ι) R} (hg : g ∈ relations R ι s a) :
+    (basisMonomials _ R).constr R (coordOf R s a) (monomial m 1 * g) = 0 := by
+  obtain ((rfl | rfl) | ⟨i, rfl⟩) | ⟨i, rfl⟩ := hg
+  · rw [X_pow_eq_monomial, monomial_mul_monomial, constr_basisMonomials_monomial,
+      coordOf_eq_zero_of_relation R a m (Or.inl rfl), smul_zero]
+  · rw [← monomial_epsExp, X_pow_eq_monomial, C_mul_monomial]
+    simpa [mul_sub, monomial_mul_monomial, constr_basisMonomials_monomial] using
+      coordOf_top_relation R a m 1
+  · dsimp only
+    rw [X_pow_eq_monomial, monomial_mul_monomial, constr_basisMonomials_monomial,
+      coordOf_eq_zero_of_relation R a m (Or.inr (Or.inl ⟨i, rfl⟩)), smul_zero]
+  · dsimp only
+    rw [X_none_mul_X_some, monomial_mul_monomial, constr_basisMonomials_monomial,
+      coordOf_eq_zero_of_relation R a m (Or.inr (Or.inr ⟨i, rfl⟩)), smul_zero]
 
 variable (ι s)
 
@@ -635,25 +610,18 @@ private lemma mk_monomial_basisExp (k : Fin s ⊕ {J : Finset ι // J ≠ Finset
   · exact mk_monomial_epsExp R a J.val
 
 omit [NeZero s] in
-/-- A monomial divisible by a monomial killed by the relations is killed by the relations. -/
-private lemma mk_monomial_eq_zero_of_le {n m : Option ι →₀ ℕ} (h : n ≤ m)
-    (hn : mk R ι s a (monomial n 1) = 0) : mk R ι s a (monomial m 1) = 0 := by
-  obtain ⟨c, hc⟩ := monomial_dvd_monomial.mpr ⟨Or.inr h, one_dvd (1 : R)⟩
-  rw [hc, map_mul, hn, zero_mul]
-
-omit [NeZero s] in
 private lemma mk_monomial_eq_zero_of_not_isNormalExp {m : Option ι →₀ ℕ}
     (hm : ¬ IsNormalExp s m) : mk R ι s a (monomial m 1) = 0 := by
   classical
   simp only [IsNormalExp, not_and_or, not_le, not_forall, not_or] at hm
   obtain hm | ⟨i, hi⟩ | ⟨hn, i, hi⟩ := hm
-  · refine mk_monomial_eq_zero_of_le R a (n := Finsupp.single none (s + 1))
+  · refine map_monomial_eq_zero_of_le (mk R ι s a) (n := Finsupp.single none (s + 1))
       (Finsupp.single_le_iff.mpr hm) ?_
     rw [← X_pow_eq_monomial, map_pow, mk_X_none, pi_pow_succ_eq_zero]
-  · refine mk_monomial_eq_zero_of_le R a (n := Finsupp.single (some i) 2)
+  · refine map_monomial_eq_zero_of_le (mk R ι s a) (n := Finsupp.single (some i) 2)
       (Finsupp.single_le_iff.mpr hi) ?_
     rw [← X_pow_eq_monomial, map_pow, mk_X_some, eps_sq_eq_zero]
-  · refine mk_monomial_eq_zero_of_le R a
+  · refine map_monomial_eq_zero_of_le (mk R ι s a)
       (n := Finsupp.single none 1 + Finsupp.single (some i) 1) ?_ ?_
     · rintro (_ | j)
       · simp
@@ -678,68 +646,39 @@ private lemma mk_monomial_eq_linearCombination (m : Option ι →₀ ℕ) :
       simp only [basisFun, topIndex_add_one]
   · rw [coordOf_of_not_isNormalExp R a hm, map_zero, mk_monomial_eq_zero_of_not_isNormalExp R a hm]
 
-private lemma mk_eq_linearCombination (p : MvPolynomial (Option ι) R) :
-    mk R ι s a p = Finsupp.linearCombination R (basisFun R ι s a) (coordMap R s a p) := by
-  induction p using MvPolynomial.induction_on' with
-  | add p q hp hq => rw [map_add, map_add, map_add, hp, hq]
-  | monomial m r =>
-    rw [coordMap_monomial, map_smul, ← mk_monomial_eq_linearCombination, ← map_smul,
-      smul_monomial, smul_eq_mul, mul_one]
+/-- Every monomial reduces to the combination of the basis monomials given by its
+coordinates. -/
+private lemma mk_monomial_eq_linearCombination_basisExp (m : Option ι →₀ ℕ) :
+    mk R ι s a (monomial m 1) = Finsupp.linearCombination R
+      (fun k => mk R ι s a (monomial (basisExp k) 1)) (coordOf R s a m) := by
+  simp only [mk_monomial_basisExp]
+  exact mk_monomial_eq_linearCombination R a m
 
 variable [Nonempty ι]
-
-omit [NeZero s] [Nonempty ι] in
-private lemma mk_linearCombination_monomial (v : Fin s ⊕ {J : Finset ι // J ≠ Finset.univ} →₀ R) :
-    mk R ι s a (Finsupp.linearCombination R (fun k => monomial (basisExp k) (1 : R)) v) =
-      Finsupp.linearCombination R (basisFun R ι s a) v := by
-  induction v using Finsupp.induction_linear with
-  | zero => simp
-  | add f g hf hg => rw [map_add, map_add, map_add, hf, hg]
-  | single k c =>
-    rw [Finsupp.linearCombination_single, Finsupp.linearCombination_single, map_smul,
-      mk_monomial_basisExp]
-
-omit [Nonempty ι] in
-private lemma coordMap_linearCombination_monomial
-    (v : Fin s ⊕ {J : Finset ι // J ≠ Finset.univ} →₀ R) :
-    coordMap R s a
-      (Finsupp.linearCombination R (fun k => monomial (basisExp k) (1 : R)) v) = v := by
-  induction v using Finsupp.induction_linear with
-  | zero => simp
-  | add f g hf hg => rw [map_add, map_add, hf, hg]
-  | single k c =>
-    rw [Finsupp.linearCombination_single, map_smul, coordMap_monomial, coordOf_basisExp, one_smul,
-      Finsupp.smul_single, smul_eq_mul, mul_one]
-
-private lemma linearIndependent_basisFun : LinearIndependent R (basisFun R ι s a) := by
-  rw [linearIndependent_iff]
-  intro v hv
-  rw [← mk_linearCombination_monomial, ← RingHom.mem_ker, ker_mk] at hv
-  rw [← coordMap_linearCombination_monomial R a v]
-  exact coordMap_eq_zero_of_mem R a hv
-
-omit [Nonempty ι] in
-private lemma span_basisFun : ⊤ ≤ Submodule.span R (Set.range (basisFun R ι s a)) := by
-  rw [← Finsupp.range_linearCombination]
-  rintro x -
-  obtain ⟨p, rfl⟩ := mk_surjective R ι s a x
-  exact ⟨coordMap R s a p, (mk_eq_linearCombination R a p).symm⟩
 
 variable (ι s)
 
 /-- The normal-form basis of the Case 1 Artin algebra: `π^(j+1)` for `j : Fin s` (that is,
 `π, …, π^s`), and `ε_J = ∏_{i ∈ J} ε_i` for every subset `J ≠ ι` (with `ε_∅ = 1`). -/
 def basis : Module.Basis (Fin s ⊕ {J : Finset ι // J ≠ Finset.univ}) R (CaseOneAlgebra R ι s a) :=
-  .mk (linearIndependent_basisFun R a) (span_basisFun R a)
+  basisOfMonomialCoord (f := mk R ι s a) (mk_surjective R ι s a)
+    (fun p hp => linearMap_eq_zero_of_mem_span
+      (fun m _ hg => coordOf_monomial_mul_relation R a m hg)
+      (by rwa [← ker_mk, RingHom.mem_ker]))
+    (coordOf_basisExp R a) (mk_monomial_eq_linearCombination_basisExp R a)
+
+private lemma basis_apply (k : Fin s ⊕ {J : Finset ι // J ≠ Finset.univ}) :
+    basis R ι s a k = basisFun R ι s a k := by
+  rw [basis, basisOfMonomialCoord_apply, mk_monomial_basisExp]
 
 @[simp]
 lemma basis_inl (j : Fin s) : basis R ι s a (.inl j) = pi R ι s a ^ ((j : ℕ) + 1) := by
-  simp [basis, basisFun]
+  rw [basis_apply, basisFun]
 
 @[simp]
 lemma basis_inr (J : {J : Finset ι // J ≠ Finset.univ}) :
     basis R ι s a (.inr J) = ∏ i ∈ J.val, eps R ι s a i := by
-  simp [basis, basisFun]
+  rw [basis_apply, basisFun]
 
 instance : Module.Free R (CaseOneAlgebra R ι s a) :=
   .of_basis (basis R ι s a)
@@ -760,10 +699,8 @@ theorem finrank_eq [Nontrivial R] :
 variable {ι s}
 
 private lemma basis_repr_mk (p : MvPolynomial (Option ι) R) :
-    (basis R ι s a).repr (mk R ι s a p) = coordMap R s a p := by
-  rw [mk_eq_linearCombination, ← Module.Basis.coe_mk (linearIndependent_basisFun R a)
-    (span_basisFun R a)]
-  exact (basis R ι s a).repr_linearCombination _
+    (basis R ι s a).repr (mk R ι s a p) = (basisMonomials _ R).constr R (coordOf R s a) p :=
+  basisOfMonomialCoord_repr _ _ _ _ p
 
 /-- The leading line: the power `π^n` does not lie in `𝔪^(n+1)`, where `𝔪` is the augmentation
 ideal, for `n < s`, and for `n = s` when `r ≤ s`. -/
@@ -783,7 +720,7 @@ theorem pi_pow_notMem_pow_succ [Nontrivial R] {n : ℕ} (hn : n ≤ s)
   have h0 : (basis R ι s a).repr (pi R ι s a ^ n) (.inl j) = 0 := by
     rw [← hpx, basis_repr_mk, p.as_sum, map_sum, Finsupp.finsetSum_apply]
     refine Finset.sum_eq_zero fun m hm => ?_
-    rw [coordMap_monomial, Finsupp.smul_apply]
+    rw [constr_basisMonomials_monomial, Finsupp.smul_apply]
     by_contra hne
     have hdeg := (mem_pow_idealOfVars_iff _ p).mp hp m hm
     rcases coordOf_inl_ne_zero R a (right_ne_zero_of_smul hne) with rfl | ⟨rfl, hjt⟩

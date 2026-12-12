@@ -12,11 +12,12 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
-import Mathlib.Algebra.MvPolynomial.Division
-import Mathlib.Algebra.Polynomial.Div
 import Mathlib.RingTheory.MvPolynomial.Ideal
 import Mathlib.RingTheory.Noetherian.Nilpotent
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Polynomial.AlgebraMap
+import TauCeti.RingTheory.LocalRing.NilMaximalIdeal
+import TauCeti.RingTheory.MvPolynomial.Quotient.CoordinateBasis
 
 /-!
 # The Artin algebra of Case 2 in the Gross–Stark conjecture
@@ -83,7 +84,8 @@ the top relation expresses `ε_ι` as `(-1)^(s+1) a w⁻¹ y^s`; this includes t
 in `π`, `y` and the `ε_i` is sent to its coordinate vector in the proposed basis (`π^k y^l` with
 `l ≠ 0` is sent to the coordinates of `y^(k+l)`, a monomial killed by the relations is sent to
 zero, and `π^s` and `∏_i ε_i` are sent to their multiples of the coordinates of `y^s`). This linear
-map kills the relation ideal and inverts the map from coordinate vectors to `W₂`.
+map kills the relation ideal and inverts the map from coordinate vectors to `W₂`, so
+`MvPolynomial.basisOfMonomialCoord` turns it into the basis.
 
 ## References
 
@@ -238,22 +240,15 @@ lemma smul_pi_pow : w • pi R ι s a w ^ s = (w + 1) • y R ι s a w ^ s := by
 
 /-- In the product `π^s W(π)`, the polynomial `W` only contributes its constant term. -/
 lemma pi_pow_mul_aeval (W : Polynomial R) :
-    pi R ι s a w ^ s * Polynomial.aeval (pi R ι s a w) W = W.coeff 0 • pi R ι s a w ^ s := by
-  obtain ⟨Q, hQ⟩ := Polynomial.X_dvd_sub_C (p := W)
-  have h := congrArg (Polynomial.aeval (pi R ι s a w)) hQ
-  rw [map_sub, Polynomial.aeval_C, map_mul, Polynomial.aeval_X, sub_eq_iff_eq_add] at h
-  rw [h, mul_add, ← mul_assoc, ← pow_succ, pi_pow_succ_eq_zero, zero_mul, zero_add,
-    Algebra.smul_def, mul_comm]
+    pi R ι s a w ^ s * Polynomial.aeval (pi R ι s a w) W = W.coeff 0 • pi R ι s a w ^ s :=
+  Polynomial.mul_aeval_eq_coeff_zero_smul (by rw [← pow_succ, pi_pow_succ_eq_zero]) W
 
 /-- In the product `y^s W(π)` with `s ≠ 0`, the polynomial `W` only contributes its constant
 term. -/
 lemma y_pow_mul_aeval [NeZero s] (W : Polynomial R) :
-    y R ι s a w ^ s * Polynomial.aeval (pi R ι s a w) W = W.coeff 0 • y R ι s a w ^ s := by
-  obtain ⟨Q, hQ⟩ := Polynomial.X_dvd_sub_C (p := W)
-  have h := congrArg (Polynomial.aeval (pi R ι s a w)) hQ
-  rw [map_sub, Polynomial.aeval_C, map_mul, Polynomial.aeval_X, sub_eq_iff_eq_add] at h
-  rw [h, mul_add, ← mul_assoc, mul_comm (y R ι s a w ^ s), pi_mul_y_pow R ι s a w (NeZero.ne s),
-    y_pow_succ_eq_zero, zero_mul, zero_add, Algebra.smul_def, mul_comm]
+    y R ι s a w ^ s * Polynomial.aeval (pi R ι s a w) W = W.coeff 0 • y R ι s a w ^ s :=
+  Polynomial.mul_aeval_eq_coeff_zero_smul
+    (by rw [mul_comm, pi_mul_y_pow R ι s a w (NeZero.ne s), y_pow_succ_eq_zero]) W
 
 /-- The relation `π^s W(π) = y^s (W(π) + 1)` of Dasgupta–Kakde–Ventullo, for any polynomial `W`
 with constant term `w`. -/
@@ -481,13 +476,9 @@ lemma isMaximal_ker_augmentation {K : Type*} [Field K] (b v : K) :
   RingHom.ker_isMaximal_of_surjective _ (augmentation_surjective K ι s b v)
 
 /-- Over a field, the Case 2 Artin algebra is a local ring. -/
-instance {K : Type*} [Field K] (b v : K) : IsLocalRing (CaseTwoAlgebra K ι s b v) := by
-  refine IsLocalRing.of_unique_max_ideal ⟨_, isMaximal_ker_augmentation ι s b v, fun I hI => ?_⟩
-  obtain ⟨n, hn⟩ := isNilpotent_ker_augmentation K ι s b v
-  refine ((isMaximal_ker_augmentation ι s b v).eq_of_le hI.ne_top
-    (hI.isPrime.le_of_pow_le (n := n) ?_)).symm
-  rw [hn]
-  exact bot_le
+instance {K : Type*} [Field K] (b v : K) : IsLocalRing (CaseTwoAlgebra K ι s b v) :=
+  (isMaximal_ker_augmentation ι s b v).isLocalRing_of_isNilpotent
+    (isNilpotent_ker_augmentation K ι s b v)
 
 /-- Over a field, the maximal ideal of the Case 2 Artin algebra is the augmentation ideal. -/
 lemma maximalIdeal_eq {K : Type*} [Field K] (b v : K) :
@@ -533,6 +524,11 @@ section unit
 
 variable {w}
 
+/-- When `w` is a unit, `(w + 1) w⁻¹ = w⁻¹ + 1`. -/
+private lemma add_one_mul_inverse (hw : IsUnit w) :
+    (w + 1) * Ring.inverse w = Ring.inverse w + 1 := by
+  rw [add_mul, one_mul, Ring.mul_inverse_cancel w hw, add_comm]
+
 /-- When `w` is a unit, `π^s = (w + 1) w⁻¹ y^s`. -/
 lemma pi_pow_eq_smul_y_pow (hw : IsUnit w) :
     pi R ι s a w ^ s = ((w + 1) * Ring.inverse w) • y R ι s a w ^ s := by
@@ -541,18 +537,14 @@ lemma pi_pow_eq_smul_y_pow (hw : IsUnit w) :
 /-- When `w` is a unit, `∏_i ε_i = (-1)^(s+1) a w⁻¹ y^s`. -/
 lemma prod_eps_eq_smul_y_pow (hw : IsUnit w) :
     ∏ i, eps R ι s a w i = ((-1) ^ (s + 1) * a * Ring.inverse w) • y R ι s a w ^ s := by
-  have hc : (w + 1) * Ring.inverse w = Ring.inverse w + 1 := by
-    rw [add_mul, one_mul, Ring.mul_inverse_cancel w hw, add_comm]
-  rw [prod_eps, pi_pow_eq_smul_y_pow R ι s a hw, hc, add_smul, one_smul, add_sub_cancel_right,
-    smul_smul]
+  rw [prod_eps, pi_pow_eq_smul_y_pow R ι s a hw, add_one_mul_inverse R hw, add_smul, one_smul,
+    add_sub_cancel_right, smul_smul]
 
 /-- When `w` is a unit and `s ≠ 0`, `(π − y)^s = w⁻¹ y^s`. -/
 lemma sub_pow_self_eq_smul_y_pow [NeZero s] (hw : IsUnit w) :
     (pi R ι s a w - y R ι s a w) ^ s = Ring.inverse w • y R ι s a w ^ s := by
-  have hc : (w + 1) * Ring.inverse w = Ring.inverse w + 1 := by
-    rw [add_mul, one_mul, Ring.mul_inverse_cancel w hw, add_comm]
-  rw [sub_pow_eq R ι s a w (NeZero.ne s), pi_pow_eq_smul_y_pow R ι s a hw, hc, add_smul, one_smul,
-    add_sub_cancel_right]
+  rw [sub_pow_eq R ι s a w (NeZero.ne s), pi_pow_eq_smul_y_pow R ι s a hw,
+    add_one_mul_inverse R hw, add_smul, one_smul, add_sub_cancel_right]
 
 end unit
 
@@ -654,9 +646,44 @@ private lemma powCoord_eq_zero {k l : ℕ} (h : s < k + l) : powCoord R ι s w k
   · rw [piCoord, dite_eq_right (by omega), ite_eq_right (by omega)]
   · exact yCoord_eq_zero R (by omega)
 
+private lemma yCoord_succ (j : Fin s) :
+    yCoord R ι s ((j : ℕ) + 1) = Finsupp.single (.inr (.inl j)) 1 := by
+  rw [yCoord, dite_eq_left ⟨Nat.succ_ne_zero _, j.isLt⟩]
+  simp only [Nat.add_sub_cancel, Fin.eta]
+
+private lemma piCoord_of_lt {n : ℕ} (h : n < s) :
+    piCoord R ι s w n = Finsupp.single (.inl ⟨n, h⟩) 1 :=
+  dite_eq_left h
+
+/-- The coordinates of `π^s` are those of `(w + 1) w⁻¹ y^s`. -/
+private lemma piCoord_self : piCoord R ι s w s = ((w + 1) * Ring.inverse w) • yCoord R ι s s := by
+  rw [piCoord, dite_eq_right (lt_irrefl s), ite_eq_left rfl]
+
+/-- The coordinates of `ε_ι` are those of `(-1)^(s+1) a w⁻¹ y^s`. -/
+private lemma epsCoord_univ :
+    epsCoord R ι s a w Finset.univ = ((-1) ^ (s + 1) * a * Ring.inverse w) • yCoord R ι s s := by
+  rw [epsCoord, dite_eq_right fun h => h.2 rfl]
+
+private lemma powCoord_of_ne_zero (k : ℕ) {l : ℕ} (hl : l ≠ 0) :
+    powCoord R ι s w k l = yCoord R ι s (k + l) :=
+  ite_eq_right hl
+
 private lemma coordOf_of_forall {m : Option (Option ι) →₀ ℕ} (h : ∀ i, m (some (some i)) = 0) :
     coordOf R s a w m = powCoord R ι s w (m none) (m (some none)) := by
   rw [coordOf, ite_eq_left h]
+
+/-- The coordinates of `π^k` are `piCoord k`. -/
+private lemma coordOf_single_none (k : ℕ) :
+    coordOf R s a w (Finsupp.single none k) = piCoord R ι s w k := by
+  rw [coordOf_of_forall R a w (by simp), Finsupp.single_eq_same,
+    Finsupp.single_eq_of_ne (Option.some_ne_none none), powCoord, ite_eq_left rfl]
+
+/-- The coordinates of `y^l` for `l ≠ 0` are `yCoord l`. -/
+private lemma coordOf_single_some_none {l : ℕ} (hl : l ≠ 0) :
+    coordOf R s a w (Finsupp.single (some none) l) = yCoord R ι s l := by
+  rw [coordOf_of_forall R a w (by simp), Finsupp.single_eq_same,
+    Finsupp.single_eq_of_ne (Option.some_ne_none none).symm, powCoord_of_ne_zero R w 0 hl,
+    zero_add]
 
 private lemma coordOf_of_ne_zero {m : Option (Option ι) →₀ ℕ} {i : ι}
     (hi : m (some (some i)) ≠ 0) (h : m none ≠ 0 ∨ m (some none) ≠ 0) :
@@ -722,11 +749,12 @@ private lemma coordOf_y_mul_sub (m : Option (Option ι) →₀ ℕ) :
     coordOf R s a w (m + (Finsupp.single (some none) 1 + Finsupp.single none 1)) =
       coordOf R s a w (m + (Finsupp.single (some none) 1 + Finsupp.single (some none) 1)) := by
   by_cases hp : ∀ i, m (some (some i)) = 0
-  · rw [coordOf_of_forall R a w (by simpa using hp), coordOf_of_forall R a w (by simpa using hp)]
-    simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same, ne_eq, reduceCtorEq,
-      not_false_eq_true, Finsupp.single_eq_of_ne, add_zero, zero_add, powCoord, Nat.add_eq_zero_iff,
-      one_ne_zero, and_false, ↓reduceIte]
+  · rw [coordOf_of_forall R a w (by simpa using hp), coordOf_of_forall R a w (by simpa using hp),
+      powCoord_of_ne_zero R w _ (by simp), powCoord_of_ne_zero R w _ (by simp)]
     congr 1
+    simp only [Finsupp.add_apply, Finsupp.single_eq_same,
+      Finsupp.single_eq_of_ne (Option.some_ne_none none),
+      Finsupp.single_eq_of_ne (Option.some_ne_none none).symm]
     omega
   · simp only [not_forall] at hp
     obtain ⟨i, hi⟩ := hp
@@ -739,11 +767,8 @@ private lemma coordOf_w_relation [NeZero s] (hw : IsUnit w) (m : Option (Option 
   by_cases hm : m = 0
   · subst hm
     have hs := NeZero.ne s
-    rw [zero_add, zero_add, coordOf_of_forall R a w (by simp), coordOf_of_forall R a w (by simp)]
-    simp only [Finsupp.single_eq_same, ne_eq, reduceCtorEq, not_false_eq_true,
-      Finsupp.single_eq_of_ne]
-    rw [powCoord, ite_eq_left rfl, piCoord, dite_eq_right (lt_irrefl s), ite_eq_left rfl, powCoord,
-      ite_eq_right hs, zero_add, smul_smul, mul_left_comm, Ring.mul_inverse_cancel w hw, mul_one]
+    rw [zero_add, zero_add, coordOf_single_none, coordOf_single_some_none R a w hs, piCoord_self,
+      smul_smul, mul_left_comm, Ring.mul_inverse_cancel w hw, mul_one]
   · rw [coordOf_add_single_eq_zero R a w hm (Or.inl rfl),
       coordOf_add_single_eq_zero R a w hm (Or.inr rfl), smul_zero, smul_zero]
 
@@ -758,15 +783,9 @@ private lemma coordOf_top_relation [Nonempty ι] [NeZero s] (hw : IsUnit w)
   have hs := NeZero.ne s
   by_cases hm : m = 0
   · subst hm
-    have hc : (w + 1) * Ring.inverse w = Ring.inverse w + 1 := by
-      rw [add_mul, one_mul, Ring.mul_inverse_cancel w hw, add_comm]
-    rw [zero_add, zero_add, zero_add, coordOf_epsExp R a w Finset.univ_nonempty,
-      coordOf_of_forall R a w (by simp), coordOf_of_forall R a w (by simp)]
-    simp only [Finsupp.single_eq_same, ne_eq, reduceCtorEq, not_false_eq_true,
-      Finsupp.single_eq_of_ne]
-    rw [epsCoord, dite_eq_right fun h => h.2 rfl, powCoord, ite_eq_left rfl, piCoord,
-      dite_eq_right (lt_irrefl s), ite_eq_left rfl, powCoord, ite_eq_right hs, zero_add, hc,
-      add_smul, one_smul, add_sub_cancel_right, smul_smul]
+    rw [zero_add, zero_add, zero_add, coordOf_epsExp R a w Finset.univ_nonempty, epsCoord_univ,
+      coordOf_single_none, coordOf_single_some_none R a w hs, piCoord_self,
+      add_one_mul_inverse R hw, add_smul, one_smul, add_sub_cancel_right, smul_smul]
   · rw [coordOf_add_single_eq_zero R a w hm (Or.inl rfl),
       coordOf_add_single_eq_zero R a w hm (Or.inr rfl), sub_zero, smul_zero]
     obtain ⟨o, ho⟩ : ∃ o, m o ≠ 0 := by simpa [Finsupp.ext_iff] using hm
@@ -778,61 +797,37 @@ private lemma coordOf_top_relation [Nonempty ι] [NeZero s] (hw : IsUnit w)
         (Or.inr (by simpa [epsExp_some_none] using ho))
     · exact coordOf_of_two_le R a w (i := j) (by simp [epsExp_some_some]; omega)
 
-variable (s) in
-/-- The coordinate map on polynomials, sending each monomial to the coordinates of its image. -/
-private def coordMap : MvPolynomial (Option (Option ι)) R →ₗ[R]
-    Fin s ⊕ Fin s ⊕ {J : Finset ι // J.Nonempty ∧ J ≠ Finset.univ} →₀ R :=
-  (basisMonomials (Option (Option ι)) R).constr R (coordOf R s a w)
-
-private lemma coordMap_monomial (m : Option (Option ι) →₀ ℕ) (r : R) :
-    coordMap R s a w (monomial m r) = r • coordOf R s a w m := by
-  have h : monomial m r = r • basisMonomials (Option (Option ι)) R m := by
-    rw [coe_basisMonomials, smul_monomial, smul_eq_mul, mul_one]
-  rw [h, map_smul, coordMap, Module.Basis.constr_basis]
-
-/-- The coordinate map vanishes on every multiple of a defining relation. -/
-private lemma coordMap_mul_relation [Nonempty ι] [NeZero s] (hw : IsUnit w)
-    (q : MvPolynomial (Option (Option ι)) R) {g : MvPolynomial (Option (Option ι)) R}
-    (hg : g ∈ relations R ι s a w) : coordMap R s a w (q * g) = 0 := by
-  induction q using MvPolynomial.induction_on' with
-  | add p q hp hq => rw [add_mul, map_add, hp, hq, add_zero]
-  | monomial m r =>
-    obtain ((((rfl | rfl | rfl | rfl | rfl) | ⟨i, rfl⟩) | ⟨i, rfl⟩) | ⟨i, rfl⟩) := hg
-    · rw [X_pow_eq_monomial, monomial_mul_monomial, coordMap_monomial,
-        coordOf_eq_zero_of_lt R a w (by simp; omega), smul_zero]
-    · rw [X_pow_eq_monomial, monomial_mul_monomial, coordMap_monomial,
-        coordOf_eq_zero_of_lt R a w (by simp; omega), smul_zero]
-    · rw [mul_sub, X_mul_X, X_mul_X, mul_sub, monomial_mul_monomial, monomial_mul_monomial,
-        map_sub, coordMap_monomial, coordMap_monomial, coordOf_y_mul_sub, sub_self]
-    · rw [X_pow_eq_monomial, X_pow_eq_monomial, C_mul_monomial, C_mul_monomial, mul_sub,
-        monomial_mul_monomial, monomial_mul_monomial, map_sub, coordMap_monomial,
-        coordMap_monomial, mul_one, mul_one, mul_smul, mul_smul, coordOf_w_relation R a w hw,
-        sub_self]
-    · rw [← monomial_epsExp, X_pow_eq_monomial, X_pow_eq_monomial, mul_sub, mul_sub (C _),
-        C_mul_monomial, C_mul_monomial, mul_sub, monomial_mul_monomial, monomial_mul_monomial,
-        monomial_mul_monomial, map_sub, map_sub, coordMap_monomial, coordMap_monomial,
-        coordMap_monomial, coordOf_top_relation R a w hw, mul_one, mul_one, smul_sub, smul_sub,
-        smul_smul, smul_smul, sub_self]
-    · dsimp only
-      rw [X_pow_eq_monomial, monomial_mul_monomial, coordMap_monomial,
-        coordOf_of_two_le R a w (i := i) (by simp), smul_zero]
-    · dsimp only
-      rw [X_mul_X, monomial_mul_monomial, coordMap_monomial,
-        coordOf_of_ne_zero R a w (i := i) (by simp) (Or.inl (by simp)), smul_zero]
-    · dsimp only
-      rw [X_mul_X, monomial_mul_monomial, coordMap_monomial,
-        coordOf_of_ne_zero R a w (i := i) (by simp) (Or.inr (by simp)), smul_zero]
-
-/-- The coordinate map vanishes on the relation ideal. -/
-private lemma coordMap_eq_zero_of_mem [Nonempty ι] [NeZero s] (hw : IsUnit w)
-    {p : MvPolynomial (Option (Option ι)) R} (hp : p ∈ Ideal.span (relations R ι s a w)) :
-    coordMap R s a w p = 0 := by
-  suffices h : ∀ q, coordMap R s a w (q * p) = 0 by simpa using h 1
-  induction hp using Submodule.span_induction with
-  | mem g hg => exact fun q => coordMap_mul_relation R a w hw q hg
-  | zero => simp
-  | add x y _ _ hx hy => exact fun q => by rw [mul_add, map_add, hx, hy, add_zero]
-  | smul c x _ hx => exact fun q => by rw [smul_eq_mul, ← mul_assoc, hx]
+/-- The coordinates vanish on the product of a monomial with a defining relation. -/
+private lemma coordOf_monomial_mul_relation [Nonempty ι] [NeZero s] (hw : IsUnit w)
+    (m : Option (Option ι) →₀ ℕ) {g : MvPolynomial (Option (Option ι)) R}
+    (hg : g ∈ relations R ι s a w) :
+    (basisMonomials _ R).constr R (coordOf R s a w) (monomial m 1 * g) = 0 := by
+  obtain ((((rfl | rfl | rfl | rfl | rfl) | ⟨i, rfl⟩) | ⟨i, rfl⟩) | ⟨i, rfl⟩) := hg
+  · rw [X_pow_eq_monomial, monomial_mul_monomial, constr_basisMonomials_monomial,
+      coordOf_eq_zero_of_lt R a w (by simp; omega), smul_zero]
+  · rw [X_pow_eq_monomial, monomial_mul_monomial, constr_basisMonomials_monomial,
+      coordOf_eq_zero_of_lt R a w (by simp; omega), smul_zero]
+  · rw [mul_sub, X_mul_X, X_mul_X, mul_sub, monomial_mul_monomial, monomial_mul_monomial,
+      map_sub, constr_basisMonomials_monomial, constr_basisMonomials_monomial, coordOf_y_mul_sub,
+      sub_self]
+  · rw [X_pow_eq_monomial, X_pow_eq_monomial, C_mul_monomial, C_mul_monomial, mul_sub,
+      monomial_mul_monomial, monomial_mul_monomial, map_sub, constr_basisMonomials_monomial,
+      constr_basisMonomials_monomial, one_mul, one_mul, mul_one, mul_one,
+      coordOf_w_relation R a w hw, sub_self]
+  · rw [← monomial_epsExp, X_pow_eq_monomial, X_pow_eq_monomial, mul_sub, mul_sub (C _),
+      C_mul_monomial, C_mul_monomial, mul_sub, monomial_mul_monomial, monomial_mul_monomial,
+      monomial_mul_monomial, map_sub, map_sub, constr_basisMonomials_monomial,
+      constr_basisMonomials_monomial, constr_basisMonomials_monomial, coordOf_top_relation R a w hw]
+    simp only [one_mul, mul_one, one_smul, smul_sub, sub_self]
+  · dsimp only
+    rw [X_pow_eq_monomial, monomial_mul_monomial, constr_basisMonomials_monomial,
+      coordOf_of_two_le R a w (i := i) (by simp), smul_zero]
+  · dsimp only
+    rw [X_mul_X, monomial_mul_monomial, constr_basisMonomials_monomial,
+      coordOf_of_ne_zero R a w (i := i) (by simp) (Or.inl (by simp)), smul_zero]
+  · dsimp only
+    rw [X_mul_X, monomial_mul_monomial, constr_basisMonomials_monomial,
+      coordOf_of_ne_zero R a w (i := i) (by simp) (Or.inr (by simp)), smul_zero]
 
 /-! Every monomial reduces to the combination of basis vectors given by its coordinates. -/
 
@@ -849,17 +844,15 @@ private lemma linearCombination_yCoord {n : ℕ} (hn : n ≠ 0) :
     Finsupp.linearCombination R (basisFun R ι s a w) (yCoord R ι s n) = y R ι s a w ^ n := by
   unfold yCoord
   split_ifs with h
-  · rw [Finsupp.linearCombination_single, one_smul]
-    simp only [basisFun]
-    rw [Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hn)]
+  · rw [Finsupp.linearCombination_single, one_smul, basisFun,
+      Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hn)]
   · rw [map_zero, y_pow_eq_zero R ι s a w (by omega)]
 
 private lemma linearCombination_piCoord [NeZero s] (hw : IsUnit w) (n : ℕ) :
     Finsupp.linearCombination R (basisFun R ι s a w) (piCoord R ι s w n) = pi R ι s a w ^ n := by
   unfold piCoord
   split_ifs with h₁ h₂
-  · rw [Finsupp.linearCombination_single, one_smul]
-    rfl
+  · rw [Finsupp.linearCombination_single, one_smul, basisFun]
   · subst h₂
     rw [map_smul, linearCombination_yCoord R a w (NeZero.ne n), pi_pow_eq_smul_y_pow R ι n a hw]
   · rw [map_zero, pi_pow_eq_zero R ι s a w (by omega)]
@@ -878,54 +871,41 @@ private lemma linearCombination_epsCoord [NeZero s] (hw : IsUnit w) {J : Finset 
       ∏ i ∈ J, eps R ι s a w i := by
   unfold epsCoord
   split_ifs with h
-  · rw [Finsupp.linearCombination_single, one_smul]
-    rfl
+  · rw [Finsupp.linearCombination_single, one_smul, basisFun]
   · obtain rfl : J = Finset.univ := by
       by_contra hne
       exact h ⟨hJ, hne⟩
     rw [map_smul, linearCombination_yCoord R a w (NeZero.ne s), prod_eps_eq_smul_y_pow R ι s a hw]
 
-/-- A monomial divisible by a monomial killed by the relations is killed by the relations. -/
-private lemma mk_monomial_eq_zero_of_le {n m : Option (Option ι) →₀ ℕ} (h : n ≤ m)
-    (hn : mk R ι s a w (monomial n 1) = 0) : mk R ι s a w (monomial m 1) = 0 := by
-  obtain ⟨c, hc⟩ := monomial_dvd_monomial.mpr ⟨Or.inr h, one_dvd (1 : R)⟩
-  rw [hc, map_mul, hn, zero_mul]
-
 private lemma mk_monomial_epsExp (J : Finset ι) :
     mk R ι s a w (monomial (epsExp J) 1) = ∏ i ∈ J, eps R ι s a w i := by
   simp [monomial_epsExp]
+
+omit [Fintype ι] in
+/-- A monomial containing both a variable `o ≠ ε_i` and `ε_i` is divisible by `o ε_i`. -/
+private lemma single_add_single_le {m : Option (Option ι) →₀ ℕ} {o : Option (Option ι)} {i : ι}
+    (ho : m o ≠ 0) (hi : m (some (some i)) ≠ 0) (hne : o ≠ some (some i)) :
+    Finsupp.single o 1 + Finsupp.single (some (some i)) 1 ≤ m := by
+  intro o'
+  rcases eq_or_ne o' o with rfl | h₁
+  · rw [Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hne]
+    omega
+  · rw [Finsupp.add_apply, Finsupp.single_eq_of_ne h₁]
+    rcases eq_or_ne o' (some (some i)) with rfl | h₂
+    · rw [Finsupp.single_eq_same]
+      omega
+    · rw [Finsupp.single_eq_of_ne h₂]
+      exact Nat.zero_le _
 
 /-- A monomial containing some `ε_i` together with `π` or `y` is killed by the relations. -/
 private lemma mk_monomial_eq_zero_of_ne_zero {m : Option (Option ι) →₀ ℕ} {i : ι}
     (hi : m (some (some i)) ≠ 0) (h : m none ≠ 0 ∨ m (some none) ≠ 0) :
     mk R ι s a w (monomial m 1) = 0 := by
   rcases h with h | h
-  · refine mk_monomial_eq_zero_of_le R a w
-      (n := Finsupp.single none 1 + Finsupp.single (some (some i)) 1) (fun o => ?_) ?_
-    · rcases o with _ | _ | j
-      · simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same]
-        simp
-        omega
-      · simp
-      · by_cases hij : i = j
-        · subst hij
-          simp
-          omega
-        · simp [hij]
-    · rw [← X_mul_X, map_mul, mk_X_none, mk_X_some_some, pi_mul_eps]
-  · refine mk_monomial_eq_zero_of_le R a w
-      (n := Finsupp.single (some none) 1 + Finsupp.single (some (some i)) 1) (fun o => ?_) ?_
-    · rcases o with _ | _ | j
-      · simp
-      · simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same]
-        simp
-        omega
-      · by_cases hij : i = j
-        · subst hij
-          simp
-          omega
-        · simp [hij]
-    · rw [← X_mul_X, map_mul, mk_X_some_none, mk_X_some_some, y_mul_eps]
+  · refine map_monomial_eq_zero_of_le (mk R ι s a w) (single_add_single_le h hi (by simp)) ?_
+    rw [← X_mul_X, map_mul, mk_X_none, mk_X_some_some, pi_mul_eps]
+  · refine map_monomial_eq_zero_of_le (mk R ι s a w) (single_add_single_le h hi (by simp)) ?_
+    rw [← X_mul_X, map_mul, mk_X_some_none, mk_X_some_some, y_mul_eps]
 
 /-- Every monomial reduces to the linear combination of basis vectors given by its
 coordinates. -/
@@ -953,18 +933,9 @@ private lemma mk_monomial_eq_linearCombination [NeZero s] (hw : IsUnit w)
   · simp only [not_forall, not_le] at h₃
     obtain ⟨j, hj⟩ := h₃
     rw [coordOf_of_two_le R a w (i := j) hj, map_zero]
-    refine mk_monomial_eq_zero_of_le R a w (n := Finsupp.single (some (some j)) 2)
+    refine map_monomial_eq_zero_of_le (mk R ι s a w) (n := Finsupp.single (some (some j)) 2)
       (Finsupp.single_le_iff.mpr hj) ?_
     rw [← X_pow_eq_monomial, map_pow, mk_X_some_some, eps_sq_eq_zero]
-
-private lemma mk_eq_linearCombination [NeZero s] (hw : IsUnit w)
-    (p : MvPolynomial (Option (Option ι)) R) :
-    mk R ι s a w p = Finsupp.linearCombination R (basisFun R ι s a w) (coordMap R s a w p) := by
-  induction p using MvPolynomial.induction_on' with
-  | add p q hp hq => rw [map_add, map_add, map_add, hp, hq]
-  | monomial m r =>
-    rw [coordMap_monomial, map_smul, ← mk_monomial_eq_linearCombination R a w hw, ← map_smul,
-      smul_monomial, smul_eq_mul, mul_one]
 
 /-! The basis vectors are the images of monomials with the right coordinates. -/
 
@@ -979,64 +950,26 @@ private lemma coordOf_basisExp
     (k : Fin s ⊕ Fin s ⊕ {J : Finset ι // J.Nonempty ∧ J ≠ Finset.univ}) :
     coordOf R s a w (basisExp k) = Finsupp.single k 1 := by
   rcases k with j | j | ⟨J, hJ⟩
-  · rw [basisExp, coordOf_of_forall R a w (by simp)]
-    simp only [Finsupp.single_eq_same, ne_eq, reduceCtorEq, not_false_eq_true,
-      Finsupp.single_eq_of_ne]
-    rw [powCoord, ite_eq_left rfl, piCoord, dite_eq_left j.isLt]
-  · rw [basisExp, coordOf_of_forall R a w (by simp)]
-    simp only [Finsupp.single_eq_same, ne_eq, reduceCtorEq, not_false_eq_true,
-      Finsupp.single_eq_of_ne]
-    rw [powCoord, ite_eq_right (Nat.succ_ne_zero _), zero_add, yCoord,
-      dite_eq_left ⟨Nat.succ_ne_zero _, j.isLt⟩]
-    rfl
+  · rw [basisExp, coordOf_single_none, piCoord_of_lt R w j.isLt]
+  · rw [basisExp, coordOf_single_some_none R a w (Nat.succ_ne_zero _), yCoord_succ]
   · rw [basisExp, coordOf_epsExp R a w hJ.1, epsCoord, dite_eq_left hJ]
 
 private lemma mk_monomial_basisExp
     (k : Fin s ⊕ Fin s ⊕ {J : Finset ι // J.Nonempty ∧ J ≠ Finset.univ}) :
     mk R ι s a w (monomial (basisExp k) 1) = basisFun R ι s a w k := by
   rcases k with j | j | J
-  · rw [basisExp, ← X_pow_eq_monomial, map_pow, mk_X_none]
-    rfl
-  · rw [basisExp, ← X_pow_eq_monomial, map_pow, mk_X_some_none]
-    rfl
-  · exact mk_monomial_epsExp R a w J.val
+  · rw [basisExp, ← X_pow_eq_monomial, map_pow, mk_X_none, basisFun]
+  · rw [basisExp, ← X_pow_eq_monomial, map_pow, mk_X_some_none, basisFun]
+  · rw [basisExp, mk_monomial_epsExp, basisFun]
 
-private lemma mk_linearCombination_monomial
-    (v : Fin s ⊕ Fin s ⊕ {J : Finset ι // J.Nonempty ∧ J ≠ Finset.univ} →₀ R) :
-    mk R ι s a w (Finsupp.linearCombination R (fun k => monomial (basisExp k) (1 : R)) v) =
-      Finsupp.linearCombination R (basisFun R ι s a w) v := by
-  induction v using Finsupp.induction_linear with
-  | zero => simp
-  | add f g hf hg => rw [map_add, map_add, map_add, hf, hg]
-  | single k c =>
-    rw [Finsupp.linearCombination_single, Finsupp.linearCombination_single, map_smul,
-      mk_monomial_basisExp]
-
-private lemma coordMap_linearCombination_monomial
-    (v : Fin s ⊕ Fin s ⊕ {J : Finset ι // J.Nonempty ∧ J ≠ Finset.univ} →₀ R) :
-    coordMap R s a w
-      (Finsupp.linearCombination R (fun k => monomial (basisExp k) (1 : R)) v) = v := by
-  induction v using Finsupp.induction_linear with
-  | zero => simp
-  | add f g hf hg => rw [map_add, map_add, hf, hg]
-  | single k c =>
-    rw [Finsupp.linearCombination_single, map_smul, coordMap_monomial, coordOf_basisExp, one_smul,
-      Finsupp.smul_single, smul_eq_mul, mul_one]
-
-private lemma linearIndependent_basisFun [Nonempty ι] [NeZero s] (hw : IsUnit w) :
-    LinearIndependent R (basisFun R ι s a w) := by
-  rw [linearIndependent_iff]
-  intro v hv
-  rw [← mk_linearCombination_monomial, ← RingHom.mem_ker, ker_mk] at hv
-  rw [← coordMap_linearCombination_monomial R a w v]
-  exact coordMap_eq_zero_of_mem R a w hw hv
-
-private lemma span_basisFun [NeZero s] (hw : IsUnit w) :
-    ⊤ ≤ Submodule.span R (Set.range (basisFun R ι s a w)) := by
-  rw [← Finsupp.range_linearCombination]
-  rintro x -
-  obtain ⟨p, rfl⟩ := mk_surjective R ι s a w x
-  exact ⟨coordMap R s a w p, (mk_eq_linearCombination R a w hw p).symm⟩
+/-- Every monomial reduces to the combination of the basis monomials given by its
+coordinates. -/
+private lemma mk_monomial_eq_linearCombination_basisExp [NeZero s] (hw : IsUnit w)
+    (m : Option (Option ι) →₀ ℕ) :
+    mk R ι s a w (monomial m 1) = Finsupp.linearCombination R
+      (fun k => mk R ι s a w (monomial (basisExp k) 1)) (coordOf R s a w m) := by
+  simp only [mk_monomial_basisExp]
+  exact mk_monomial_eq_linearCombination R a w hw m
 
 variable [Nonempty ι] [NeZero s] {w}
 
@@ -1047,22 +980,31 @@ subset `J` with `∅ ≠ J ≠ ι`. -/
 def basis (hw : IsUnit w) :
     Module.Basis (Fin s ⊕ Fin s ⊕ {J : Finset ι // J.Nonempty ∧ J ≠ Finset.univ}) R
       (CaseTwoAlgebra R ι s a w) :=
-  .mk (linearIndependent_basisFun R a w hw) (span_basisFun R a w hw)
+  basisOfMonomialCoord (f := mk R ι s a w) (mk_surjective R ι s a w)
+    (fun p hp => linearMap_eq_zero_of_mem_span
+      (fun m _ hg => coordOf_monomial_mul_relation R a w hw m hg)
+      (by rwa [← ker_mk, RingHom.mem_ker]))
+    (coordOf_basisExp R a w) (mk_monomial_eq_linearCombination_basisExp R a w hw)
+
+private lemma basis_apply (hw : IsUnit w)
+    (k : Fin s ⊕ Fin s ⊕ {J : Finset ι // J.Nonempty ∧ J ≠ Finset.univ}) :
+    basis R ι s a hw k = basisFun R ι s a w k := by
+  rw [basis, basisOfMonomialCoord_apply, mk_monomial_basisExp]
 
 @[simp]
 lemma basis_inl (hw : IsUnit w) (j : Fin s) :
     basis R ι s a hw (.inl j) = pi R ι s a w ^ (j : ℕ) := by
-  simp [basis, basisFun]
+  rw [basis_apply, basisFun]
 
 @[simp]
 lemma basis_inr_inl (hw : IsUnit w) (j : Fin s) :
     basis R ι s a hw (.inr (.inl j)) = y R ι s a w ^ ((j : ℕ) + 1) := by
-  simp [basis, basisFun]
+  rw [basis_apply, basisFun]
 
 @[simp]
 lemma basis_inr_inr (hw : IsUnit w) (J : {J : Finset ι // J.Nonempty ∧ J ≠ Finset.univ}) :
     basis R ι s a hw (.inr (.inr J)) = ∏ i ∈ J.val, eps R ι s a w i := by
-  simp [basis, basisFun]
+  rw [basis_apply, basisFun]
 
 variable (ι s) in
 /-- When `w` is a unit, the Case 2 Artin algebra is a free module. -/
@@ -1099,10 +1041,9 @@ theorem finrank_eq [Nontrivial R] (hw : IsUnit w) :
 /-! ### The leading line -/
 
 private lemma basis_repr_mk (hw : IsUnit w) (p : MvPolynomial (Option (Option ι)) R) :
-    (basis R ι s a hw).repr (mk R ι s a w p) = coordMap R s a w p := by
-  rw [mk_eq_linearCombination R a w hw, ← Module.Basis.coe_mk (linearIndependent_basisFun R a w hw)
-    (span_basisFun R a w hw)]
-  exact (basis R ι s a hw).repr_linearCombination _
+    (basis R ι s a hw).repr (mk R ι s a w p) =
+      (basisMonomials _ R).constr R (coordOf R s a w) p :=
+  basisOfMonomialCoord_repr _ _ _ _ p
 
 omit [Nonempty ι] [NeZero s] in
 /-- Only the monomial `π^j` has a nonzero coordinate along the basis vector `π^j`. -/
@@ -1179,10 +1120,10 @@ theorem sub_pow_notMem_pow_succ [Nontrivial R] (hw : IsUnit w) {n : ℕ} (hn : n
   rw [hpx] at hrepr
   rcases hn.lt_or_eq with hlt | heq
   · -- The coordinate along `π^n` is `1` for `z^n` and `0` on `𝔪^(n+1)`.
-    have h0 : coordMap R s a w p (.inl ⟨n, hlt⟩) = 0 := by
+    have h0 : (basisMonomials _ R).constr R (coordOf R s a w) p (.inl ⟨n, hlt⟩) = 0 := by
       rw [p.as_sum, map_sum, Finsupp.finsetSum_apply]
       refine Finset.sum_eq_zero fun m hm => ?_
-      rw [coordMap_monomial, Finsupp.smul_apply]
+      rw [constr_basisMonomials_monomial, Finsupp.smul_apply]
       by_contra hne
       have hd := hdeg m hm
       rw [coordOf_inl_ne_zero R a (right_ne_zero_of_smul hne), Finsupp.degree_single,
@@ -1194,10 +1135,10 @@ theorem sub_pow_notMem_pow_succ [Nontrivial R] (hw : IsUnit w) {n : ℕ} (hn : n
   · -- When `r ≤ s`, `𝔪^(s+1)` is zero, while `z^s = w⁻¹ y^s` is not.
     have hι : Fintype.card ι ≤ s := by rcases h with h | h <;> omega
     rw [heq] at hrepr hdeg
-    have h0 : coordMap R s a w p = 0 := by
+    have h0 : (basisMonomials _ R).constr R (coordOf R s a w) p = 0 := by
       rw [p.as_sum, map_sum]
       refine Finset.sum_eq_zero fun m hm => ?_
-      rw [coordMap_monomial, coordOf_eq_zero_of_card_le R a hι (hdeg m hm), smul_zero]
+      rw [constr_basisMonomials_monomial, coordOf_eq_zero_of_card_le R a hι (hdeg m hm), smul_zero]
     have hs := NeZero.ne s
     have hy : y R ι s a w ^ s = basis R ι s a hw (.inr (.inl ⟨s - 1, by omega⟩)) := by
       simp [Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hs)]

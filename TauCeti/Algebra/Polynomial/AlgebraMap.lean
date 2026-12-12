@@ -32,7 +32,8 @@ splits as `P(u) e + P(0) • (1 - e)` or `P(u) (1 - e) + P(0) • e`
 (`Polynomial.aeval_mul_of_isIdempotentElem`, `Polynomial.aeval_mul_one_sub_of_isIdempotentElem`),
 and when `P(0)` is a unit and `P(u)` is invertible modulo `e`, `P(u (1 - e))` is a unit
 (`Polynomial.isUnit_aeval_mul_one_sub_of_isIdempotentElem`). Polynomials congruent modulo a
-polynomial vanishing at `x` take the same value at `x` (`Polynomial.aeval_eq_aeval_of_dvd_sub`).
+polynomial vanishing at `x` take the same value at `x` (`Polynomial.aeval_eq_aeval_of_dvd_sub`). If
+`t * x = 0`, then `t * p(x) = p(0) • t` (`Polynomial.mul_aeval_eq_coeff_zero_smul`).
 
 For an `R[X]`-algebra `S` compatible with its `R`-algebra structure, the algebra map `R[X] → S` is
 evaluation at the image of `X` (`Polynomial.algebraMap_eq_aeval`).
@@ -167,6 +168,14 @@ theorem aeval_eq_aeval_of_dvd_sub {R A : Type*} [CommRing R] [Ring A] [Algebra R
     {r p q : R[X]} (hr : aeval x r = 0) (h : r ∣ p - q) : aeval x p = aeval x q := by
   rw [← sub_eq_zero, ← map_sub]
   exact aeval_eq_zero_of_dvd_aeval_eq_zero h hr
+
+/-- If `t * x = 0`, then `t * p(x)` only sees the constant term of `p`: `t * p(x) = p₀ • t`. -/
+theorem mul_aeval_eq_coeff_zero_smul {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {t x : A}
+    (h : t * x = 0) (p : R[X]) : t * aeval x p = p.coeff 0 • t := by
+  obtain ⟨q, hq⟩ := X_dvd_sub_C (p := p)
+  rw [← sub_add_cancel p (C (p.coeff 0)), hq, map_add, map_mul, aeval_X, aeval_C, mul_add,
+    ← mul_assoc, h, zero_mul, zero_add, coeff_add, coeff_C_zero, coeff_X_mul_zero, zero_add,
+    Algebra.smul_def, Algebra.commutes]
 
 /-- Evaluating `1 - C c * P` at `u` satisfies `1 - aeval u (1 - C c * P) = c • aeval u P`. -/
 theorem one_sub_aeval_one_sub_C_mul {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
