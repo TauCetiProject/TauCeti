@@ -27,8 +27,19 @@ open scoped InnerProductSpace
 
 namespace Representation
 
-variable {G : Type*} [Group G] {J : Subgroup G} {𝕜 M : Type*}
-  [RCLike 𝕜] [NormedAddCommGroup M] [InnerProductSpace 𝕜 M]
+variable {G : Type*} [Group G] {J : Subgroup G}
+
+private theorem coe_levelFormsEquivPi_trans_withLp_apply {R V : Type*} [CommRing R]
+    [AddCommGroup V] [Module R V] (ρ : Representation R Jᵐᵒᵖ V) (Γ : Subgroup G)
+    (c : DoubleCoset.Quotient (Γ : Set G) J → G)
+    (hc : ∀ q, DoubleCoset.mk Γ J (c q) = q) (f : ρ.levelForms Γ)
+    (q : DoubleCoset.Quotient (Γ : Set G) J) :
+    (((ρ.levelFormsEquivPi Γ c hc).trans (WithLp.linearEquiv 2 R _).symm) f q : V) =
+      (f : G → V) (c q) := by
+  rw [LinearEquiv.trans_apply, WithLp.coe_symm_linearEquiv, PiLp.toLp_apply,
+    coe_levelFormsEquivPi_apply]
+
+variable {𝕜 M : Type*} [RCLike 𝕜] [NormedAddCommGroup M] [InnerProductSpace 𝕜 M]
 variable (ρ : Representation 𝕜 Jᵐᵒᵖ M) (Γ : Subgroup G)
 variable [Fintype (DoubleCoset.Quotient (Γ : Set G) J)]
 variable (c : DoubleCoset.Quotient (Γ : Set G) J → G)
@@ -80,15 +91,10 @@ noncomputable def levelFormsLinearIsometryEquivPiLp :
       invariants (ρ.comp (MonoidHom.op ((mackeySubgroup (c q)⁻¹ Γ J).subgroupOf J).subtype))) := by
   letI := (ρ.levelFormsInnerProductCore Γ c hc).toNormedAddCommGroup
   letI := InnerProductSpace.ofCore (ρ.levelFormsInnerProductCore Γ c hc).toCore
-  let e := (ρ.levelFormsEquivPi Γ c hc).trans (WithLp.linearEquiv 2 𝕜 _).symm
-  have he (f : ρ.levelForms Γ) (q : DoubleCoset.Quotient (Γ : Set G) J) :
-      (e f q : M) = (f : G → M) (c q) := by
-    dsimp only [e]
-    rw [LinearEquiv.trans_apply, WithLp.coe_symm_linearEquiv, PiLp.toLp_apply,
-      coe_levelFormsEquivPi_apply]
-  refine e.isometryOfInner fun f g ↦ ?_
+  refine ((ρ.levelFormsEquivPi Γ c hc).trans (WithLp.linearEquiv 2 𝕜 _).symm).isometryOfInner
+    fun f g ↦ ?_
   rw [ρ.inner_levelFormsInnerProductCore Γ c hc]
-  simp only [PiLp.inner_apply, Submodule.coe_inner, he]
+  simp only [PiLp.inner_apply, Submodule.coe_inner, coe_levelFormsEquivPi_trans_withLp_apply]
 
 /-- The `q`th coordinate of the isometric model is the value at the chosen representative. -/
 @[simp] theorem coe_levelFormsLinearIsometryEquivPiLp_apply (f : ρ.levelForms Γ)
@@ -96,8 +102,17 @@ noncomputable def levelFormsLinearIsometryEquivPiLp :
     letI := (ρ.levelFormsInnerProductCore Γ c hc).toNormedAddCommGroup
     (ρ.levelFormsLinearIsometryEquivPiLp Γ c hc f q : M) = (f : G → M) (c q) := by
   simp only [levelFormsLinearIsometryEquivPiLp, LinearEquiv.coe_isometryOfInner,
-    LinearEquiv.trans_apply, WithLp.coe_symm_linearEquiv, PiLp.toLp_apply,
-    coe_levelFormsEquivPi_apply]
+    coe_levelFormsEquivPi_trans_withLp_apply]
+
+/-- The reconstructed level form takes the prescribed value at each chosen representative. -/
+@[simp] theorem levelFormsLinearIsometryEquivPiLp_symm_apply_rep
+    (m : PiLp 2 (fun q ↦
+      invariants (ρ.comp (MonoidHom.op ((mackeySubgroup (c q)⁻¹ Γ J).subgroupOf J).subtype))))
+    (q : DoubleCoset.Quotient (Γ : Set G) J) :
+    letI := (ρ.levelFormsInnerProductCore Γ c hc).toNormedAddCommGroup
+    ((ρ.levelFormsLinearIsometryEquivPiLp Γ c hc).symm m : G → M) (c q) = (m q : M) := by
+  let := (ρ.levelFormsInnerProductCore Γ c hc).toNormedAddCommGroup
+  rw [← ρ.coe_levelFormsLinearIsometryEquivPiLp_apply Γ c hc, LinearIsometryEquiv.apply_symm_apply]
 
 /-- The level form reconstructed from an `L²` tuple `m` takes the value `ρ (op u) (m q)`
 at `γ * c q * u` for `γ ∈ Γ` and `u ∈ J`. -/
@@ -108,8 +123,7 @@ theorem levelFormsLinearIsometryEquivPiLp_symm_apply
     letI := (ρ.levelFormsInnerProductCore Γ c hc).toNormedAddCommGroup
     ((ρ.levelFormsLinearIsometryEquivPiLp Γ c hc).symm m : G → M) (γ * c q * u) =
       ρ (op u) (m q) := by
-  let := (ρ.levelFormsInnerProductCore Γ c hc).toNormedAddCommGroup
   rw [levelForms_apply_mul_right, levelForms_apply_mul_left _ hγ,
-    ← ρ.coe_levelFormsLinearIsometryEquivPiLp_apply Γ c hc, LinearIsometryEquiv.apply_symm_apply]
+    levelFormsLinearIsometryEquivPiLp_symm_apply_rep]
 
 end Representation
