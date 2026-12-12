@@ -10,8 +10,10 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.MeasureTheory.Integral.IntervalAverage
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.Deriv.Measurable
+import TauCeti.Analysis.InnerProductSpace.Young
 
 /-!
 # Smoothing estimate for the parabolic error equation
@@ -33,7 +35,7 @@ to `a = 0`. This avoids requiring a boundary value or continuity of the defect `
 public section
 
 open MeasureTheory Set
-open scoped ENNReal InnerProductSpace
+open scoped ENNReal InnerProductSpace Topology
 
 namespace TauCeti
 
@@ -67,12 +69,13 @@ private theorem errorEnergy_deriv_le {a s : ℝ} (ha : 0 ≤ a) (has : a ≤ s)
     -‖e s‖ ^ 2 - 2 * (s - a) * ⟪deriv ρ s, e s⟫_ℝ -
       2 * (s - a) * ⟪T (deriv e s), deriv e s⟫_ℝ ≤ s ^ 2 * ‖deriv ρ s‖ ^ 2 := by
   have hw : 0 ≤ s - a := sub_nonneg.mpr has
-  have hsq := sq_nonneg ‖(s - a) • deriv ρ s + e s‖
-  simp only [norm_add_sq_real, real_inner_smul_left, norm_smul, Real.norm_eq_abs,
-    abs_of_nonneg hw, mul_pow] at hsq
+  have hcross := two_mul_re_inner_le_add_mul_norm_sq (𝕜 := ℝ)
+    (-(s - a) • deriv ρ s) (e s) (ε := 1) one_pos
+  simp only [RCLike.re_to_real, real_inner_smul_left, norm_smul, Real.norm_eq_abs,
+    mul_pow, sq_abs, neg_sq, inv_one, one_mul] at hcross
   have hww : (s - a) ^ 2 ≤ s ^ 2 := by nlinarith
   have hl := mul_le_mul_of_nonneg_right hww (sq_nonneg ‖deriv ρ s‖)
-  nlinarith [mul_nonneg hw hTpos]
+  nlinarith [mul_nonneg hw hTpos, hcross]
 
 /-- For a symmetric positive semidefinite operator and differentiable error and defect satisfying
 the error equation at positive times, the shifted energy on `[a,t]` with `0 < a ≤ t` increases
@@ -100,48 +103,46 @@ private theorem errorEnergy_sub_le_integral (hT : (T : H →ₗ[ℝ] H).IsSymmet
     (fun s hs ↦ (errorEnergy_deriv_le ha.le hs.1.le (hTpos (deriv e s))).trans (hge s hs))
   simpa only [sub_self, zero_mul, zero_add] using h
 
-/-- For the parabolic error equation with a symmetric positive semidefinite operator, continuous
-error at zero, differentiable error and defect at positive times, and `T (e 0) = 0`, the
-time-weighted squared error at positive `t` is bounded by `4t ‖ρ(t)‖²` plus twice the integral of
-any integrable majorant of `s² ‖ρ'(s)‖²` on `(0,t]`. -/
+/-- For the parabolic error equation with a symmetric positive semidefinite operator, right
+continuity of the error at zero, differentiability of the error and defect at positive times, and
+`T (e 0) = 0`, the time-weighted squared error at positive `t` is bounded by `4t ‖ρ(t)‖²` plus
+twice the integral over `(0,t]` of any integrable function majorizing `s² ‖ρ'(s)‖²` on `(0,t)`. -/
 theorem mul_norm_sq_le_of_errorEquation (hT : (T : H →ₗ[ℝ] H).IsSymmetric)
-    (hTpos : ∀ x, 0 ≤ ⟪T x, x⟫_ℝ) (he : ContinuousOn e (Ici 0))
+    (hTpos : ∀ x, 0 ≤ ⟪T x, x⟫_ℝ) (he : ContinuousWithinAt e (Ici 0) 0)
     (hed : ∀ s, 0 < s → DifferentiableAt ℝ e s)
     (hρ : ∀ s, 0 < s → DifferentiableAt ℝ ρ s)
     (heq : ∀ s, 0 < s → T (deriv e s) + e s = ρ s) (h0 : T (e 0) = 0)
     {t : ℝ} (ht : 0 < t)
     {g : ℝ → ℝ} (hint : IntegrableOn g (Ioc 0 t))
-    (hge : ∀ s ∈ Ioc 0 t, s ^ 2 * ‖deriv ρ s‖ ^ 2 ≤ g s) :
+    (hge : ∀ s ∈ Ioo 0 t, s ^ 2 * ‖deriv ρ s‖ ^ 2 ≤ g s) :
     t * ‖e t‖ ^ 2 ≤ 4 * t * ‖ρ t‖ ^ 2 + 2 * ∫ s in (0 : ℝ)..t, g s := by
   have hg0 : 0 ≤ᵐ[volume.restrict (Ioc 0 t)] g := by
-    filter_upwards [self_mem_ae_restrict measurableSet_Ioc] with s hs
+    rw [← restrict_Ioo_eq_restrict_Ioc]
+    filter_upwards [self_mem_ae_restrict measurableSet_Ioo] with s hs
     exact (by positivity : 0 ≤ s ^ 2 * ‖deriv ρ s‖ ^ 2).trans (hge s hs)
   have hgc : IntegrableOn g (Icc 0 t) :=
     (integrableOn_Icc_iff_integrableOn_Ioc).mpr hint
   have hgi : IntervalIntegrable g volume 0 t :=
     intervalIntegrable_iff_integrableOn_Ioc_of_le ht.le |>.mpr hint
-  have hec : ContinuousOn e (closure (Ioc 0 t)) := by
-    rw [closure_Ioc ht.ne]
-    exact he.mono Icc_subset_Ici_self
-  have hbound := le_on_closure
-    (s := Ioc 0 t)
-    (f := fun a ↦ (t - a) * (‖e t‖ ^ 2 - 2 * ⟪ρ t, e t⟫_ℝ) - ⟪T (e a), e a⟫_ℝ)
-    (g := fun _ ↦ ∫ s in (0 : ℝ)..t, g s)
-    (by
-      intro a ha
-      have h := errorEnergy_sub_le_integral hT hTpos ha.1 ha.2 hed hρ heq
-        (hgc.mono_set (Icc_subset_Icc_left ha.1.le))
-        (fun s hs ↦ hge s ⟨ha.1.trans hs.1, hs.2.le⟩)
-      have hi := intervalIntegral.integral_mono_interval ha.1.le ha.2 le_rfl hg0 hgi
-      linarith [hTpos (e t)])
-    (by fun_prop) continuousOn_const
-    (x := 0) (by rw [closure_Ioc ht.ne]; exact left_mem_Icc.mpr ht.le)
+  have hec : ContinuousWithinAt e (Ioo 0 t) 0 := he.mono fun _ hs ↦ hs.1.le
+  have hcont : ContinuousWithinAt
+      (fun a ↦ (t - a) * (‖e t‖ ^ 2 - 2 * ⟪ρ t, e t⟫_ℝ) - ⟪T (e a), e a⟫_ℝ)
+      (Ioo 0 t) 0 :=
+    ((continuousWithinAt_const.sub continuousWithinAt_id).mul continuousWithinAt_const).sub
+      ((T.continuous.continuousAt.comp_continuousWithinAt hec).inner hec)
+  have := left_nhdsWithin_Ioo_neBot ht
+  have hbound := le_of_tendsto hcont (b := ∫ s in (0 : ℝ)..t, g s) (by
+    filter_upwards [self_mem_nhdsWithin] with a ha
+    have h := errorEnergy_sub_le_integral hT hTpos ha.1 ha.2.le hed hρ heq
+      (hgc.mono_set (Icc_subset_Icc_left ha.1.le))
+      (fun s hs ↦ hge s ⟨ha.1.trans hs.1, hs.2⟩)
+    have hi := intervalIntegral.integral_mono_interval ha.1.le ha.2.le le_rfl hg0 hgi
+    linarith [hTpos (e t)])
   simp only [sub_zero, h0, inner_zero_left] at hbound
-  have hsq := sq_nonneg ‖e t - (2 : ℝ) • ρ t‖
-  simp only [norm_sub_sq_real, real_inner_smul_right, norm_smul, Real.norm_eq_abs,
-    abs_of_nonneg (zero_le_two : 0 ≤ (2 : ℝ)), mul_pow] at hsq
-  rw [real_inner_comm (e t) (ρ t)] at hbound
-  nlinarith [mul_nonneg ht.le hsq]
+  have hcross := two_mul_re_inner_le_add_mul_norm_sq (𝕜 := ℝ)
+    (ρ t) (e t) (ε := 2) two_pos
+  simp only [RCLike.re_to_real] at hcross
+  nlinarith [mul_le_mul_of_nonneg_left hcross ht.le]
 
 /-- Smoothing estimate for the parabolic error equation `T e' + e = ρ` at positive times,
 where `T` is symmetric positive semidefinite, `e` is continuous on nonnegative times, both
@@ -157,11 +158,13 @@ theorem norm_sq_le_of_errorEquation (T : H →L[ℝ] H) (hT : (T : H →ₗ[ℝ]
       ∫⁻ s in Ioc 0 t, (‖ρ s‖ₑ ^ 2 + ENNReal.ofReal (s ^ 2) * ‖deriv ρ s‖ₑ ^ 2)) := by
   let g : ℝ → ℝ := fun s ↦ ‖ρ s‖ ^ 2 + s ^ 2 * ‖deriv ρ s‖ ^ 2
   have hg0 (s : ℝ) : 0 ≤ g s := by dsimp [g]; positivity
+  have hnorm (x : H) : ENNReal.ofReal (‖x‖ ^ 2) = ‖x‖ₑ ^ 2 := by
+    rw [ENNReal.ofReal_pow (norm_nonneg x) 2, ofReal_norm]
   have hgE (s : ℝ) : ENNReal.ofReal (g s) =
       ‖ρ s‖ₑ ^ 2 + ENNReal.ofReal (s ^ 2) * ‖deriv ρ s‖ₑ ^ 2 := by
     dsimp [g]
     rw [ENNReal.ofReal_add (sq_nonneg _) (by positivity), ENNReal.ofReal_mul (sq_nonneg s)]
-    simp only [ENNReal.ofReal_pow (norm_nonneg _) 2, ofReal_norm]
+    rw [hnorm, hnorm]
   simp_rw [← hgE]
   by_cases hfin : ∫⁻ s in Ioc 0 t, ENNReal.ofReal (g s) = ∞
   · have ht0 : ENNReal.ofReal t ≠ ∞ := ENNReal.ofReal_ne_top
@@ -177,21 +180,26 @@ theorem norm_sq_le_of_errorEquation (T : H →L[ℝ] H) (hT : (T : H →ₗ[ℝ]
       ((continuous_pow 2).aestronglyMeasurable.mul (hρm.norm.pow 2))
   have hgi : IntegrableOn g (Ioc 0 t) := ⟨hgM,
     (hasFiniteIntegral_iff_ofReal (ae_of_all _ hg0)).mpr (lt_top_iff_ne_top.mpr hfin)⟩
-  have hi0 : 0 ≤ ∫ s in Ioc 0 t, g s :=
-    integral_nonneg (fun s ↦ hg0 s)
-  have h := mul_norm_sq_le_of_errorEquation hT hTpos he hed hρ heq h0 ht hgi
+  have h := mul_norm_sq_le_of_errorEquation hT hTpos (he 0 (by simp))
+    hed hρ heq h0 ht hgi
     (fun s _ ↦ le_add_of_nonneg_left (sq_nonneg ‖ρ s‖))
-  rw [intervalIntegral.integral_of_le ht.le] at h
-  have hreal : ‖e t‖ ^ 2 ≤ 8 * (‖ρ t‖ ^ 2 + (∫ s in Ioc 0 t, g s) / t) := by
+  have havg : (⨍ s in Ioc 0 t, g s) = (∫ s in (0 : ℝ)..t, g s) / t := by
+    simpa only [uIoc_of_le ht.le, sub_zero] using interval_average_eq_div g 0 t
+  have havg0 : 0 ≤ ⨍ s in Ioc 0 t, g s := average_nonneg hg0
+  have hi0 : 0 ≤ ∫ s in (0 : ℝ)..t, g s := intervalIntegral.integral_nonneg ht.le fun s _ ↦ hg0 s
+  have hreal : ‖e t‖ ^ 2 ≤ 8 * (‖ρ t‖ ^ 2 + ⨍ s in Ioc 0 t, g s) := by
+    rw [havg]
     calc
-      ‖e t‖ ^ 2 ≤ (8 * (‖ρ t‖ ^ 2 * t + ∫ s in Ioc 0 t, g s)) / t :=
+      ‖e t‖ ^ 2 ≤ (8 * (‖ρ t‖ ^ 2 * t + ∫ s in (0 : ℝ)..t, g s)) / t :=
         (le_div_iff₀ ht).mpr (by nlinarith [mul_nonneg ht.le (sq_nonneg ‖ρ t‖)])
-      _ = 8 * (‖ρ t‖ ^ 2 + (∫ s in Ioc 0 t, g s) / t) := by
+      _ = 8 * (‖ρ t‖ ^ 2 + (∫ s in (0 : ℝ)..t, g s) / t) := by
         rw [mul_div_assoc, add_div, mul_div_cancel_right₀ _ ht.ne']
+  have havgE : ENNReal.ofReal (⨍ s in Ioc 0 t, g s) =
+      (ENNReal.ofReal t)⁻¹ * ∫⁻ s in Ioc 0 t, ENNReal.ofReal (g s) := by
+    simpa only [Real.volume_Ioc, sub_zero, ENNReal.div_eq_inv_mul] using
+      ofReal_setAverage hgi (ae_of_all _ hg0)
   simpa only [ENNReal.ofReal_mul (by norm_num : 0 ≤ (8 : ℝ)),
-    ENNReal.ofReal_add (sq_nonneg _) (div_nonneg hi0 ht.le),
-    ENNReal.ofReal_div_of_pos ht, ofReal_integral_eq_lintegral_ofReal hgi (ae_of_all _ hg0),
-    ENNReal.ofReal_ofNat, ENNReal.ofReal_pow (norm_nonneg _) 2, ofReal_norm,
-    ENNReal.div_eq_inv_mul] using ENNReal.ofReal_le_ofReal hreal
+    ENNReal.ofReal_add (sq_nonneg _) havg0, ENNReal.ofReal_ofNat, hnorm, havgE] using
+    ENNReal.ofReal_le_ofReal hreal
 
 end TauCeti
