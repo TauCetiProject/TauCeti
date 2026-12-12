@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.Tower.Filtration
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.TaylorProduct
 
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
@@ -26,6 +27,12 @@ has all coordinates zero, and the one collection has `γ_{m,1,0} = 1` and no oth
 coordinate. Coefficient maps fix the universal roots. Over a nontrivial ring `K` with a root `ζ`
 of `Φ_4`, such as `i` in `ℚ(i)`, the universal algebra `A_4(K)` has rank two, and evaluation at `ζ`
 kills its nonzero class `q - ζ`: one embedded copy of `K` would lose a component.
+
+The product is the limit of its finite Taylor quotients. The classes modulo the `P_{ℤ,N}` of the
+partial sums `∑_{k < N} u ^ k`, in every order, reconstruct the geometric series `∑_k u ^ k`, which
+no single partial sum represents. Without compatibility nothing is reconstructed: a collection with
+the class of the constant `N` modulo every `P_{ℤ,N}` would have the coordinate `2` and the
+coordinate `3` in weight one.
 
 ## References
 
@@ -159,5 +166,34 @@ example {K : Type*} [CommRing K] [Nontrivial K] {ζ : K} (hζ : aeval ζ (cyclot
     (by rw [natDegree_X_sub_C, h4]; norm_num), by simp⟩
   rw [finrank_adjoinRoot_cyclotomic]
   decide
+
+/-- The product is the limit of its finite Taylor quotients. -/
+example : Function.Bijective (ModuleTower.toLimQuotients (weightIdeal ℤ) weightIdeal_antitone) :=
+  isCompleteFiltration_weightIdeal.toLimQuotients_bijective
+
+/-- The geometric series `∑_k u ^ k`, in every order, is the only collection with the class of the
+partial sum `∑_{k < N} u ^ k` modulo every `P_{ℤ,N}`. -/
+example : ∃! x : TaylorProduct ℤ, ∀ N, Ideal.Quotient.mk (weightIdeal ℤ N) x =
+    Ideal.Quotient.mk _ (∑ k ∈ Finset.range N, (fun _ ↦ PowerSeries.X : TaylorProduct ℤ) ^ k) := by
+  have h (N : ℕ) : Ideal.Quotient.mk (weightIdeal ℤ N) (fun _ ↦ PowerSeries.mk 1) =
+      Ideal.Quotient.mk _ (∑ k ∈ Finset.range N, (fun _ ↦ PowerSeries.X : TaylorProduct ℤ) ^ k) :=
+    mk_eq_mk_iff_coeff_eq.2 fun m k hk ↦ by
+      have : k < N := by have := (le_weight m k).2; omega
+      simp [Finset.sum_apply, PowerSeries.coeff_X_pow, this]
+  -- Uniqueness: the filtration is separated.
+  refine ⟨_, h, fun x hx ↦ sub_eq_zero.1 <|
+    isCompleteFiltration_weightIdeal.eq_zero_of_forall_mem _ fun N ↦ ?_⟩
+  exact Ideal.Quotient.eq.1 ((hx N).trans (h N).symm)
+
+/-- Compatibility is needed: no collection has the class of the constant `N` modulo every
+`P_{ℤ,N}`, since its coordinate of weight one would be both `2` and `3`. -/
+example : ¬ ∃ x : TaylorProduct ℤ, ∀ N : ℕ, Ideal.Quotient.mk (weightIdeal ℤ N) x =
+    Ideal.Quotient.mk _ (algebraMap ℤ _ N) := by
+  rintro ⟨x, hx⟩
+  have h (N : ℕ) (hN : 1 < N) : coord 1 0 0 x = N := by
+    rw [coord_apply, mk_eq_mk_iff_coeff_eq.1 (hx N) 1 0 (by simpa using hN), ← coord_apply]
+    simpa using coord_algebraMap (R := ℤ) 1 0 0 N
+  have := (h 2 (by norm_num)).symm.trans (h 3 (by norm_num))
+  norm_num at this
 
 end TauCeti.Examples
