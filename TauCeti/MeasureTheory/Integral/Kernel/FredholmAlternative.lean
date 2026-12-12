@@ -118,7 +118,12 @@ private theorem integralPairing_apply_eq_of_isKernelOperator (k : C(G × G, 𝕜
   have h := integral_mul_integral_mul_eq_integral_integral_mul_mul μ ψ.continuous k.continuous
     φ.continuous
   simp only [integralPairing_apply, isKernelOperator_iff.1 hA φ, isKernelOperator_iff.1 hB ψ]
-  simpa only [mul_comm (ψ _), mul_comm (φ _)] using h
+  calc ∫ x, (∫ y, k (x, y) * φ y ∂μ) * ψ x ∂μ = ∫ x, ψ x * ∫ y, k (x, y) * φ y ∂μ ∂μ :=
+        integral_congr_ae (.of_forall fun x ↦ mul_comm _ _)
+    _ = ∫ y, (∫ x, ψ x * k (x, y) ∂μ) * φ y ∂μ := h
+    _ = ∫ y, φ y * ∫ x, k (x, y) * ψ x ∂μ ∂μ := integral_congr_ae (.of_forall fun y ↦ by
+        dsimp only
+        rw [mul_comm, integral_congr_ae (.of_forall fun x ↦ mul_comm (ψ x) (k (x, y)))])
 
 variable (μ) in
 /-- **Fredholm's alternative for continuous kernels.** Let `μ` be a finite measure on a compact
@@ -150,15 +155,15 @@ theorem fredholm_alternative_continuousKernel (k : C(G × G, 𝕜)) {A B : C(G, 
     exact hclosed
   have hfin := LinearMap.finrank_ker_one_sub_eq_of_ker_le hclosed hclosed' hAc hBc
     hA.ker_integralPairing_le hBP hAB
-  -- For a compact `T`, `1 - T` is bijective exactly when it is injective (Riesz), that is, when
-  -- its finite-dimensional nullspace is `0`.
+  -- By Riesz's theorem, `1 - T` is bijective for compact `T` exactly when it is injective, that
+  -- is, when its finite-dimensional nullspace is `0`.
   have hbij {T : C(G, 𝕜) →L[𝕜] C(G, 𝕜)} (hT : IsCompactOperator T) :
       Function.Bijective (1 - T : C(G, 𝕜) →L[𝕜] C(G, 𝕜)) ↔
         finrank 𝕜 (LinearMap.ker ((1 - T : C(G, 𝕜) →L[𝕜] C(G, 𝕜)) : C(G, 𝕜) →ₗ[𝕜] C(G, 𝕜))) =
           0 := by
     have := hT.finiteDimensional_ker_one_sub
-    rw [Submodule.finrank_eq_zero, LinearMap.ker_eq_bot, ContinuousLinearMap.coe_coe]
-    exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, hT.surjective_one_sub_of_injective h⟩⟩
+    rw [Submodule.finrank_eq_zero, LinearMap.ker_eq_bot, ContinuousLinearMap.coe_coe,
+      hT.bijective_one_sub_iff_injective]
   refine ⟨by rw [hbij hAc, hbij hBc, hfin], hAc.finiteDimensional_ker_one_sub,
     hBc.finiteDimensional_ker_one_sub, hfin, fun f ↦ ?_⟩
   exact LinearMap.exists_sub_eq_iff_pairing_of_ker_le hclosed hclosed' hAc hBc

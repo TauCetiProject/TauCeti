@@ -12,9 +12,9 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.LinearAlgebra.Quotient.Bilinear
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.Decomposition
+import TauCeti.LinearAlgebra.SesquilinearForm.NumericalQuotient.Basic
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 
 /-!
@@ -50,8 +50,8 @@ is needed. The four equivalent conditions need no completeness of the scalar fie
 * `LinearMap.tfae_injective_surjective_one_sub`: the Fredholm alternative.
 * `LinearMap.finrank_ker_one_sub_eq_of_ker_le`, `LinearMap.exists_sub_eq_iff_pairing_of_ker_le`:
   Fredholm's first and second theorems for a degenerate pairing with closed radicals, when `A`
-  and `B` vanish on the radicals. The proof passes to the nondegenerate pairing induced on the
-  quotients by the radicals.
+  and `B` vanish on the radicals. The proof passes to the nondegenerate pairing
+  `TauCeti.numericalPairing` induced on the quotients by the radicals.
 
 ## References
 
@@ -330,30 +330,42 @@ variable {𝕜 X Y : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
 variable {P : X →ₗ[𝕜] Y →ₗ[𝕜] 𝕜} {A : X →L[𝕜] X} {B : Y →L[𝕜] Y}
 
 omit [CompleteSpace 𝕜] in
-/-- **The quotient dual system.** The pairing induced by `P` on the quotients by its radicals is
-nondegenerate, and operators `A` and `B` adjoint for `P` and vanishing on the radicals descend to
-operators adjoint for it, compact when `A` and `B` are. -/
+/-- The left radical of `P` is its kernel. -/
+private theorem leftRadical_eq_ker : TauCeti.leftRadical P = ker P := by
+  ext x
+  simp [LinearMap.ext_iff]
+
+omit [CompleteSpace 𝕜] in
+/-- The right radical of `P` is the kernel of `P.flip`. -/
+private theorem rightRadical_eq_ker_flip : TauCeti.rightRadical P = ker P.flip := by
+  ext y
+  simp [LinearMap.ext_iff]
+
+omit [CompleteSpace 𝕜] in
+/-- The numerical pairing of `P` evaluated on quotient classes. -/
+private theorem numericalPairing_quotient_mk (x : X) (y : Y) :
+    TauCeti.numericalPairing P (Submodule.Quotient.mk x) (Submodule.Quotient.mk y) = P x y := by
+  rw [← TauCeti.leftNumericalQuotientMk_apply, ← TauCeti.rightNumericalQuotientMk_apply,
+    TauCeti.numericalPairing_mk]
+
+omit [CompleteSpace 𝕜] in
+/-- **The quotient dual system.** Operators `A` and `B` adjoint for `P` and vanishing on its
+radicals descend to operators adjoint for the numerical pairing `TauCeti.numericalPairing P`
+induced on the quotients by the radicals, compact when `A` and `B` are. -/
 private theorem quotient_dualSystem (hA : IsCompactOperator A) (hB : IsCompactOperator B)
-    (hAP : ker P ≤ ker (A : X →ₗ[𝕜] X)) (hBP : ker P.flip ≤ ker (B : Y →ₗ[𝕜] Y))
+    (hAP : TauCeti.leftRadical P ≤ ker (A : X →ₗ[𝕜] X))
+    (hBP : TauCeti.rightRadical P ≤ ker (B : Y →ₗ[𝕜] Y))
     (hAB : ∀ x y, P (A x) y = P x (B y)) :
-    (P.liftQ₂ (ker P) (ker P.flip) le_rfl le_rfl).Nondegenerate ∧
-      IsCompactOperator (quotientOp _ A hAP) ∧ IsCompactOperator (quotientOp _ B hBP) ∧
-      ∀ ξ η, P.liftQ₂ (ker P) (ker P.flip) le_rfl le_rfl (quotientOp _ A hAP ξ) η =
-        P.liftQ₂ (ker P) (ker P.flip) le_rfl le_rfl ξ (quotientOp _ B hBP η) := by
-  refine ⟨⟨fun ξ hξ ↦ ?_, fun η hη ↦ ?_⟩, IsCompactOperator.liftQL (f := (ker P).mkQL ∘L A)
-    (by simpa only [ContinuousLinearMap.coe_comp] using hA.clm_comp (ker P).mkQL) _,
-    IsCompactOperator.liftQL (f := (ker P.flip).mkQL ∘L B)
-    (by simpa only [ContinuousLinearMap.coe_comp] using hB.clm_comp (ker P.flip).mkQL) _,
-    fun ξ η ↦ ?_⟩
-  · induction ξ using Submodule.Quotient.induction_on with | H x => ?_
-    refine (Submodule.Quotient.mk_eq_zero _).2 (LinearMap.ext fun y ↦ ?_)
-    simpa using hξ (Submodule.Quotient.mk y)
-  · induction η using Submodule.Quotient.induction_on with | H y => ?_
-    refine (Submodule.Quotient.mk_eq_zero _).2 (LinearMap.ext fun x ↦ ?_)
-    simpa using hη (Submodule.Quotient.mk x)
-  · induction ξ using Submodule.Quotient.induction_on with | H x => ?_
-    induction η using Submodule.Quotient.induction_on with | H y => ?_
-    simp only [quotientOp_mk, liftQ₂_mk, hAB]
+    IsCompactOperator (quotientOp _ A hAP) ∧ IsCompactOperator (quotientOp _ B hBP) ∧
+      ∀ ξ η, TauCeti.numericalPairing P (quotientOp _ A hAP ξ) η =
+        TauCeti.numericalPairing P ξ (quotientOp _ B hBP η) := by
+  refine ⟨IsCompactOperator.liftQL (f := (TauCeti.leftRadical P).mkQL ∘L A)
+    (by simpa only [ContinuousLinearMap.coe_comp] using hA.clm_comp _) _,
+    IsCompactOperator.liftQL (f := (TauCeti.rightRadical P).mkQL ∘L B)
+    (by simpa only [ContinuousLinearMap.coe_comp] using hB.clm_comp _) _, fun ξ η ↦ ?_⟩
+  induction ξ using Submodule.Quotient.induction_on with | H x => ?_
+  induction η using Submodule.Quotient.induction_on with | H y => ?_
+  simp only [quotientOp_mk, numericalPairing_quotient_mk, hAB]
 
 /-- **Fredholm's first theorem for a degenerate pairing.** Let `A` and `B` be compact operators
 adjoint for a pairing `P` with closed left and right radicals, and let `A` and `B` vanish on these
@@ -364,13 +376,15 @@ theorem finrank_ker_one_sub_eq_of_ker_le (hPX : IsClosed (ker P : Set X))
     (hAB : ∀ x y, P (A x) y = P x (B y)) :
     finrank 𝕜 (ker ((1 - A : X →L[𝕜] X) : X →ₗ[𝕜] X)) =
       finrank 𝕜 (ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y)) := by
+  rw [← leftRadical_eq_ker] at hPX hAP
+  rw [← rightRadical_eq_ker_flip] at hPY hBP
   -- The radicals are closed, so the quotients by them are normed spaces.
   have := hPX
   have := hPY
-  obtain ⟨hP', hA', hB', hAB'⟩ := quotient_dualSystem hA hB hAP hBP hAB
+  obtain ⟨hA', hB', hAB'⟩ := quotient_dualSystem hA hB hAP hBP hAB
   rw [finrank_ker_one_sub_eq_quotient (fun x hx ↦ hAP hx) (quotientOp_mk hAP),
     finrank_ker_one_sub_eq_quotient (fun y hy ↦ hBP hy) (quotientOp_mk hBP)]
-  exact (finrank_ker_one_sub_eq _ hP' hA' hB' hAB').2.2
+  exact (finrank_ker_one_sub_eq _ (TauCeti.numericalPairing_nondegenerate P) hA' hB' hAB').2.2
 
 /-- **Fredholm's second theorem for a degenerate pairing.** Let `A` and `B` be compact operators
 adjoint for a pairing `P` with closed left and right radicals, and let `A` and `B` vanish on these
@@ -381,16 +395,19 @@ theorem exists_sub_eq_iff_pairing_of_ker_le (hPX : IsClosed (ker P : Set X))
     (hAP : ker P ≤ ker (A : X →ₗ[𝕜] X)) (hBP : ker P.flip ≤ ker (B : Y →ₗ[𝕜] Y))
     (hAB : ∀ x y, P (A x) y = P x (B y)) (f : X) :
     (∃ φ, φ - A φ = f) ↔ ∀ ψ, B ψ = ψ → P f ψ = 0 := by
+  rw [← leftRadical_eq_ker] at hPX hAP
+  rw [← rightRadical_eq_ker_flip] at hPY hBP
   -- The radicals are closed, so the quotients by them are normed spaces.
   have := hPX
   have := hPY
-  obtain ⟨hP', hA', hB', hAB'⟩ := quotient_dualSystem hA hB hAP hBP hAB
+  obtain ⟨hA', hB', hAB'⟩ := quotient_dualSystem hA hB hAP hBP hAB
   rw [exists_sub_eq_iff_quotient (fun x hx ↦ hAP hx) (quotientOp_mk hAP),
-    hP'.exists_sub_eq_iff_pairing hA' hB' hAB']
+    (TauCeti.numericalPairing_nondegenerate P).exists_sub_eq_iff_pairing hA' hB' hAB']
   refine ⟨fun h ψ hψ ↦ ?_, fun h η hη ↦ ?_⟩
-  · simpa using h (Submodule.Quotient.mk ψ) (by rw [quotientOp_mk, hψ])
+  · simpa [numericalPairing_quotient_mk] using
+      h (Submodule.Quotient.mk ψ) (by rw [quotientOp_mk, hψ])
   · obtain ⟨ψ, hψ, rfl⟩ := exists_apply_eq_mk_eq (fun y hy ↦ hBP hy) (quotientOp_mk hBP) hη
-    simpa using h ψ hψ
+    simpa [numericalPairing_quotient_mk] using h ψ hψ
 
 end Degenerate
 
