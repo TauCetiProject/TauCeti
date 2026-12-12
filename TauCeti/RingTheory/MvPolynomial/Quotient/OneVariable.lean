@@ -27,8 +27,8 @@ For a single variable, `MvPolynomial.quotientSpanAlgEquivAdjoinRoot` identifies 
 * `MvPolynomial.minpoly_mk_X_span_singleton` and
   `MvPolynomial.charpoly_lmul_mk_X_span_singleton` identify the minimal polynomial of the variable
   class and the characteristic polynomial of multiplication by it with the normalized generator.
-* `TauCeti.quotientSpanXSubCAlgEquiv` identifies the linear quotient with the base ring by
-  evaluation.
+* `TauCeti.mvPolynomialQuotientSpanXSubCAlgEquiv` identifies the linear quotient with the base ring
+  by evaluation.
 
 The constructions use Mathlib's `AdjoinRoot.powerBasis'`, `AdjoinRoot.minpoly_root`,
 `finrank_quotient_span_eq_natDegree` and `Polynomial.quotientSpanXSubCAlgEquiv`, and Tau Ceti's
@@ -208,7 +208,7 @@ open MvPolynomial
 variable {σ R : Type*} [Unique σ] [CommRing R]
 
 /-- Evaluation at `b` identifies the one-variable quotient by `(x - b)` with the base ring. -/
-noncomputable def quotientSpanXSubCAlgEquiv (b : R) :
+noncomputable def mvPolynomialQuotientSpanXSubCAlgEquiv (b : R) :
     (MvPolynomial σ R ⧸ Ideal.span {X default - C b}) ≃ₐ[R] R :=
   (Ideal.quotientEquivAlg _ _ (uniqueAlgEquiv R σ) (by
     rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe, uniqueAlgEquiv_X_sub_C])).trans
@@ -216,31 +216,33 @@ noncomputable def quotientSpanXSubCAlgEquiv (b : R) :
 
 /-- The evaluation equivalence sends a polynomial class to its value at `b`. -/
 @[simp]
-theorem quotientSpanXSubCAlgEquiv_mk (b : R) (g : MvPolynomial σ R) :
-    quotientSpanXSubCAlgEquiv b (Ideal.Quotient.mk _ g) = MvPolynomial.eval (fun _ ↦ b) g := by
-  rw [quotientSpanXSubCAlgEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlg_mk,
+theorem mvPolynomialQuotientSpanXSubCAlgEquiv_mk (b : R) (g : MvPolynomial σ R) :
+    mvPolynomialQuotientSpanXSubCAlgEquiv b (Ideal.Quotient.mk _ g) =
+      MvPolynomial.eval (fun _ ↦ b) g := by
+  rw [mvPolynomialQuotientSpanXSubCAlgEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlg_mk,
     Polynomial.quotientSpanXSubCAlgEquiv_mk]
   exact eval_uniqueAlgEquiv (fun _ ↦ b) g
 
 /-- The inverse evaluation equivalence sends a scalar to its class in the quotient. -/
 @[simp]
-theorem quotientSpanXSubCAlgEquiv_symm_apply (b y : R) :
-    (quotientSpanXSubCAlgEquiv (σ := σ) b).symm y = algebraMap R _ y :=
-  (quotientSpanXSubCAlgEquiv (σ := σ) b).symm.commutes y
+theorem mvPolynomialQuotientSpanXSubCAlgEquiv_symm_apply (b y : R) :
+    (mvPolynomialQuotientSpanXSubCAlgEquiv (σ := σ) b).symm y = algebraMap R _ y :=
+  (mvPolynomialQuotientSpanXSubCAlgEquiv (σ := σ) b).symm.commutes y
 
 /-- The quotient by `(x - b)` is a finite module over the base ring. -/
 instance (b : R) : Module.Finite R (MvPolynomial σ R ⧸ Ideal.span {X default - C b}) :=
-  .equiv (quotientSpanXSubCAlgEquiv (σ := σ) b).symm.toLinearEquiv
+  .equiv (mvPolynomialQuotientSpanXSubCAlgEquiv (σ := σ) b).symm.toLinearEquiv
 
 /-- The quotient by `(x - b)` is a free module over the base ring. -/
 instance (b : R) : Module.Free R (MvPolynomial σ R ⧸ Ideal.span {X default - C b}) :=
   .of_basis ((Module.Basis.singleton (Fin 1) R).map
-    (quotientSpanXSubCAlgEquiv (σ := σ) b).symm.toLinearEquiv)
+    (mvPolynomialQuotientSpanXSubCAlgEquiv (σ := σ) b).symm.toLinearEquiv)
 
 /-- The quotient by `(x - b)` has rank one. -/
 theorem finrank_quotient_span_X_sub_C [StrongRankCondition R] (b : R) :
     Module.finrank R (MvPolynomial σ R ⧸ Ideal.span {X default - C b}) = 1 :=
-  (quotientSpanXSubCAlgEquiv (σ := σ) b).toLinearEquiv.finrank_eq.trans (Module.finrank_self R)
+  (mvPolynomialQuotientSpanXSubCAlgEquiv (σ := σ) b).toLinearEquiv.finrank_eq.trans
+    (Module.finrank_self R)
 
 /-- Multiplication by the variable class in the quotient by `(x - b)` has characteristic
 polynomial `X - C b`, using the monic convention `det (X - m_x)`. -/
