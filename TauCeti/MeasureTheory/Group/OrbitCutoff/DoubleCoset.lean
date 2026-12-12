@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.OpenSubgroup
-public import TauCeti.MeasureTheory.Group.Integral
+public import TauCeti.MeasureTheory.Group.Coset.DoubleCoset
+public import TauCeti.MeasureTheory.Group.Coset.Stabilizer
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.CosetMeasure
 import TauCeti.GroupTheory.DoubleCoset.Basic
+import TauCeti.Topology.Algebra.Group.DoubleCoset
 
 /-!
 # Double coset volumes on a quotient
@@ -39,13 +41,6 @@ variable {G : Type*} [Group G]
 
 namespace MeasureTheory.Measure
 
-private theorem measure_stabilizer_quotient_ne_zero [TopologicalSpace G] [IsTopologicalGroup G]
-    {H : Subgroup G} [MeasurableSpace G] (ν : Measure H) [ν.IsOpenPosMeasure]
-    (J : OpenSubgroup G) (g : G) : ν (stabilizer H (g : G ⧸ J.toSubgroup)) ≠ 0 := by
-  have : DiscreteTopology (G ⧸ J.toSubgroup) := QuotientGroup.discreteTopology J.isOpen
-  exact ((stabilizer_isOpen H (g : G ⧸ J.toSubgroup)).measure_pos ν
-    ⟨1, (stabilizer H _).one_mem⟩).ne'
-
 variable [TopologicalSpace G] [IsTopologicalGroup G] [SecondCountableTopology G] [T2Space G]
   [MeasurableSpace G] [BorelSpace G]
 
@@ -62,21 +57,11 @@ theorem cosetMeasure_doubleCoset (μ : Measure G) [μ.IsHaarMeasure]
   let U : Set G := g • (J.toSubgroup : Set G)
   let D := doubleCoset g H J.toSubgroup
   have hU : IsOpen U := J.isOpen.smul g
-  have hD : IsOpen D := by
-    simp only [D, doubleCoset]
-    exact J.isOpen.mul_left
-  have hUfiber : {x : G | (x : G ⧸ J.toSubgroup) = g} = U :=
-    QuotientGroup.eq_class_eq_leftCoset J.toSubgroup g
-  have hV : V = (fun h : H ↦ (h : G) * g) ⁻¹' U := by
-    rw [← hUfiber]
-    ext h
-    simp only [V, SetLike.mem_coe, mem_stabilizer_iff, Subgroup.smul_def,
-      MulAction.Quotient.smul_coe, smul_eq_mul, mem_preimage, mem_ofPred_eq]
-  have hVpos : ν V ≠ 0 := measure_stabilizer_quotient_ne_zero ν J g
-  have hVfin : ν V ≠ ∞ := by
-    rw [hV]
-    exact ((hH.isClosedEmbedding_subtypeVal.isProperMap.isCompact_preimage
-      ((Homeomorph.mulRight g).isCompact_preimage.2 (hJ.smul g))).measure_lt_top (μ := ν)).ne
+  have hD : IsOpen D := J.isOpen.doubleCoset g H
+  have hV : V = (fun h : H ↦ (h : G) * g) ⁻¹' U :=
+    J.toSubgroup.stabilizer_quotient_mk_eq_preimage H g
+  have hVpos : ν V ≠ 0 := ν.measure_stabilizer_quotient_ne_zero J.isOpen g
+  have hVfin : ν V ≠ ∞ := (ν.measure_stabilizer_quotient_lt_top hH hJ g).ne
   have : LocallyCompactSpace G := hJ.locallyCompactSpace_of_mem_nhds_of_group J.mem_nhds_one
   have : LocallyCompactSpace H := hH.locallyCompactSpace
   have : SecondCountableTopology H := TopologicalSpace.Subtype.secondCountableTopology (H : Set G)
@@ -116,8 +101,8 @@ theorem integral_cosetMeasure_eq_sum_doubleCosets {E : Type*} [NormedAddCommGrou
       ∑ t ∈ T, (μ.real J / ν.real (stabilizer H (r t : G ⧸ J.toSubgroup))) • f (r t) := by
   let σ := μ.cosetMeasure ν H.subtype
   have hMeas (t) : MeasurableSet (quotToDoubleCoset H J.toSubgroup t) := by
-    rw [quotToDoubleCoset, doubleCoset]
-    exact J.isOpen.mul_left.measurableSet
+    rw [quotToDoubleCoset]
+    exact (J.isOpen.doubleCoset _ H).measurableSet
   have hvol (t) (ht : t ∈ T) :
       σ (quotToDoubleCoset H J.toSubgroup t) = μ J / ν (stabilizer H (r t : G ⧸ J.toSubgroup)) := by
     have hmem := (mem_quotToDoubleCoset_iff t (r t)).mpr (hr t ht)
@@ -126,7 +111,8 @@ theorem integral_cosetMeasure_eq_sum_doubleCosets {E : Type*} [NormedAddCommGrou
     exact μ.cosetMeasure_doubleCoset hH ν J hJ (r t)
   have hfinite (t) (ht : t ∈ T) : σ (quotToDoubleCoset H J.toSubgroup t) < ∞ := by
     rw [hvol t ht]
-    exact ENNReal.div_lt_top hJ.measure_lt_top.ne (measure_stabilizer_quotient_ne_zero ν J (r t))
+    exact ENNReal.div_lt_top hJ.measure_lt_top.ne
+      (ν.measure_stabilizer_quotient_ne_zero J.isOpen (r t))
   rw [σ.integral_eq_sum_doubleCosets H J.toSubgroup T r hr hleft hright hsupp
     (fun t _ _ ↦ (hMeas t).nullMeasurableSet) (fun t ht _ ↦ hfinite t ht)]
   exact Finset.sum_congr rfl fun t ht ↦ by

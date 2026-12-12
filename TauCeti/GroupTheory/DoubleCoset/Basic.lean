@@ -229,8 +229,9 @@ def invMulMulMemEquivOfEq {H K : Subgroup G} (x : G) {y y' : G} (γ₀ : H) (k�
     (hy : y' = γ₀ * y * k₀) : {γ : H // x⁻¹ * γ * y' ∈ K} ≃ {γ : H // x⁻¹ * γ * y ∈ K} :=
   (Equiv.mulRight γ₀).subtypeEquiv fun γ ↦ by
     subst hy
-    change _ ↔ x⁻¹ * (↑(γ * γ₀) : G) * y ∈ K
-    simpa only [Set.mem_preimage, mem_leftCoset_iff, SetLike.mem_coe, mul_assoc] using
+    rw [Equiv.coe_mulRight]
+    simpa only [Set.mem_preimage, mem_leftCoset_iff, SetLike.mem_coe, Subgroup.coe_mul,
+      mul_assoc] using
       Set.ext_iff.mp (transporter_preimage_mul_right x y γ₀ k₀) γ
 
 /-- `DoubleCoset.invMulMulMemEquivOfEq` sends `γ` to `γ γ₀`. -/
