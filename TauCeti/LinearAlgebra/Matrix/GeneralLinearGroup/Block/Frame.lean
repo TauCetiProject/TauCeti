@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Complementary blocks of invertible matrices
@@ -25,16 +26,6 @@ open Matrix
 open scoped MatrixGroups
 open TauCeti (fromBlocksGL coe_fromBlocksGL)
 
-/-- A matrix left inverse restricts to the first rows and columns of a block decomposition. -/
-private theorem toRows₁_mul_toCols₁_of_mul_eq_one {R a b n : Type*}
-    [AddCommMonoid R] [Mul R] [One R] [Fintype n] [DecidableEq b] [DecidableEq a]
-    {T : Matrix (b ⊕ a) n R}
-    {V : Matrix n (b ⊕ a) R} (h : T * V = 1) : T.toRows₁ * V.toCols₁ = 1 := by
-  have hs := congrArg (fun M : Matrix (b ⊕ a) (b ⊕ a) R ↦ M.submatrix Sum.inl Sum.inl) h
-  ext i j
-  simpa only [submatrix_apply, Matrix.mul_apply, toRows₁_apply, toCols₁_apply, Matrix.one_apply,
-    Sum.inl.injEq] using congrFun₂ hs i j
-
 namespace Matrix.GeneralLinearGroup
 
 section Semiring
@@ -44,7 +35,7 @@ variable {R a b : Type*} [Semiring R] [Fintype a] [DecidableEq a] [Fintype b] [D
 /-- The first rows of the inverse are a left inverse of the original first columns. -/
 @[simp] theorem toRows₁_inv_mul_toCols₁ (k : GL (b ⊕ a) R) :
     k⁻¹.val.toRows₁ * k.val.toCols₁ = 1 :=
-  toRows₁_mul_toCols₁_of_mul_eq_one (Units.inv_mul k)
+  Matrix.submatrix_mul_submatrix_eq_one Sum.inl_injective (Units.inv_mul k)
 
 /-- Left multiplication transforms the inverse's last rows by right multiplication by the
 inverse of the left factor. -/

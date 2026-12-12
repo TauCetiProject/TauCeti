@@ -216,10 +216,7 @@ theorem existsUnique_areMatrixPartners_single_iff [DecidableEq (Matrix (b ⊕ a)
     intro u
     have h := hcov k u
     rw [Pi.single_eq_same] at h
-    have hne : (Pi.single (k.val.toCols₁.map Subtype.val) c : Matrix (b ⊕ a) b A → C)
-        ((k.val.toCols₁ * u.val).map Subtype.val) ≠ 0 := by
-      intro hz
-      exact hc (h.symm.trans (by rw [hz, mul_zero]))
+    have hne := right_ne_zero_of_mul (h.trans_ne hc)
     have hcol := Matrix.map_injective O.subtype_injective (Pi.support_single_subset hne)
     apply Units.ext
     apply Matrix.mul_right_injective_of_inv _ _ k.toRows₁_inv_mul_toCols₁
