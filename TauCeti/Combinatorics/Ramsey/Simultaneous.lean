@@ -110,9 +110,10 @@ theorem _root_.Finset.exists_simultaneous_ramsey_of_simultaneousRamseyBound_le {
     · exact (hc A hA hAj).trans (hc D hD hDj).symm
 
 /-- **The simultaneous Ramsey theorem** (Sanders' iterated Ramsey theorem): for all `k` and `t`
-and finitely many colours `κ j` at each uniformity `j`, every large enough finite set `S` has a
-`t`-element subset on which, for every family of colourings `χ j` of the finite sets and every
-`j ≤ k`, all `j`-element subsets have the same colour under `χ j`. The bound
+and finitely many colours `κ j` at each uniformity `j`, there is `B` such that for every finite
+set `S` with at least `B` elements and every family of colourings `χ j` of the finite sets, some
+`t`-element subset `H ⊆ S` has, for every `j ≤ k`, all its `j`-element subsets of the same colour
+under `χ j`. The bound
 `simultaneousRamseyBound κ k t` works, by
 `Finset.exists_simultaneous_ramsey_of_simultaneousRamseyBound_le`. -/
 theorem _root_.Finset.exists_simultaneous_ramsey (k t : ℕ) (κ : ℕ → Type*)
