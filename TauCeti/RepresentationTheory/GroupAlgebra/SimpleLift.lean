@@ -25,7 +25,7 @@ import TauCeti.RingTheory.Ideal.Operations
 # Simple modules over groups of order prime to `p` lift to simple lattices
 
 Let `O` be a complete discrete valuation ring, with residue field `k` of
-characteristic `p` and fraction field `K`, and let `H` be a group of order
+characteristic `p`, and let `K` be a fraction field of `O`. Let `H` be a group of order
 prime to `p`. Every simple `k[H]`-module is the reduction of a
 representation of `H` on a free `O`-module of finite rank whose generic
 fibre is a simple `K[H]`-module.
@@ -58,67 +58,6 @@ open scoped MonoidAlgebra
 
 universe u
 
-section Reduction
-
-variable {O : Type*} [CommRing O] [IsLocalRing O] {H : Type*} [Monoid H]
-  {X : Type*} [AddCommGroup X] [Module O X] [Module O[H] X] [IsScalarTower O O[H] X]
-  {T : Type*} [AddCommGroup T] [Module (IsLocalRing.ResidueField O) T]
-  [Module (IsLocalRing.ResidueField O)[H] T]
-  [IsScalarTower (IsLocalRing.ResidueField O) (IsLocalRing.ResidueField O)[H] T]
-  (f : X →ₛₗ[MonoidAlgebra.mapRingHom H (IsLocalRing.residue O)] T)
-
-variable {f} {ϖ : O} (hf : Function.Surjective f)
-  (hfker : ∀ x, f x = 0 ↔ x ∈ Ideal.span {ϖ} • (⊤ : Submodule O X))
-
-include hfker in
-/-- An `H`-stable submodule of a lattice `X` whose reduction `X ⧸ ϖ X ≃ T` is simple reduces to
-`0` or to all of `T`. -/
-private theorem le_or_sup_eq_top_of_reduction [IsSimpleModule (IsLocalRing.ResidueField O)[H] T]
-    (L : Submodule O X)
-    (hL : ∀ g, ∀ x ∈ L, Representation.ofModule' (k := O) (G := H) X g x ∈ L) :
-    L ≤ Ideal.span {ϖ} • ⊤ ∨ L ⊔ Ideal.span {ϖ} • ⊤ = ⊤ := by
-  -- The image of `L` is a subrepresentation of `T`. Its underlying submodule is a
-  -- `ResidueField O`-submodule, so it cannot be formed as `Submodule.map` along the
-  -- `O`-linear `TauCeti.reductionLinearMap f` (which would give an `O`-submodule); its
-  -- membership is instead recorded by the explicit lemmas `mem_M` and `of_mem_M` below.
-  let M : Subrepresentation
-      (Representation.ofModule' (k := IsLocalRing.ResidueField O) (G := H) T) :=
-    { toSubmodule :=
-        { carrier := f '' L
-          add_mem' := by
-            rintro _ _ ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩
-            exact ⟨x + y, L.add_mem hx hy, map_add f x y⟩
-          zero_mem' := ⟨0, L.zero_mem, map_zero f⟩
-          smul_mem' := by
-            rintro a _ ⟨x, hx, rfl⟩
-            obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective a
-            exact ⟨r • x, L.smul_mem r hx,
-              letI : Module O T := Module.compHom T
-                (algebraMap O (IsLocalRing.ResidueField O))
-              haveI : IsScalarTower O (IsLocalRing.ResidueField O) T :=
-                IsScalarTower.of_compHom _ _ _
-              (TauCeti.reductionLinearMap f).map_smul r x⟩ }
-      apply_mem_toSubmodule := by
-        rintro g _ ⟨x, hx, rfl⟩
-        exact ⟨_, hL g x hx, LinearMap.map_single_one_smul f g x⟩ }
-  have mem_M {x : X} (hx : x ∈ L) : f x ∈ M := ⟨x, hx, rfl⟩
-  have of_mem_M {y : T} (hy : y ∈ M) : ∃ l ∈ L, f l = y := hy
-  have hT := (TauCeti.Representation.isIrreducible_ofModule'_iff
-    (k := IsLocalRing.ResidueField O) (G := H) T).mpr inferInstance
-  rcases hT.eq_bot_or_eq_top M with h0 | h1
-  · refine Or.inl fun x hx ↦ (hfker x).mp ?_
-    have hxM : f x ∈ M := mem_M hx
-    rw [h0] at hxM
-    exact Subrepresentation.mem_bot.mp hxM
-  · refine Or.inr (eq_top_iff.mpr fun x _ ↦ ?_)
-    have hxM : f x ∈ M := by
-      rw [h1]
-      exact Subrepresentation.mem_top
-    obtain ⟨l, hl, hlx⟩ := of_mem_M hxM
-    exact Submodule.mem_sup.mpr ⟨l, hl, x - l,
-      (hfker _).mp (by rw [map_sub, hlx, sub_self]), add_sub_cancel l x⟩
-
-end Reduction
 
 namespace TauCeti
 
@@ -132,6 +71,7 @@ theorem exists_representation_and_baseChange_isSimpleModule_and_nonempty_linearE
     {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
     [IsAdicComplete (IsLocalRing.maximalIdeal O) O]
     {p : ℕ} [CharP (IsLocalRing.ResidueField O) p]
+    (K : Type u) [Field K] [Algebra O K] [IsFractionRing O K]
     {H : Type u} [Group H] (hpH : ¬ p ∣ Nat.card H)
     (T : Type u) [AddCommGroup T] [Module (IsLocalRing.ResidueField O) T]
     [Module (IsLocalRing.ResidueField O)[H] T]
@@ -139,8 +79,8 @@ theorem exists_representation_and_baseChange_isSimpleModule_and_nonempty_linearE
     [IsSimpleModule (IsLocalRing.ResidueField O)[H] T] :
     ∃ (W : Type u) (_ : AddCommGroup W) (_ : Module O W) (ρ : Representation O H W),
       Module.Free O W ∧ Module.Finite O W ∧
-      IsSimpleModule (FractionRing O)[H]
-        (Representation.baseChange (FractionRing O) ρ).asModule ∧
+      IsSimpleModule K[H]
+        (Representation.baseChange K ρ).asModule ∧
       Nonempty ((Representation.baseChange (IsLocalRing.ResidueField O) ρ).asModule
         ≃ₗ[(IsLocalRing.ResidueField O)[H]] T) := by
   have : Finite H :=
@@ -164,8 +104,8 @@ theorem exists_representation_and_baseChange_isSimpleModule_and_nonempty_linearE
   refine ⟨X, inferInstance, inferInstance, Representation.ofModule' (k := O) (G := H) X,
     inferInstance, inferInstance, ?_, ⟨?_⟩⟩
   · rw [← Representation.irreducible_iff_isSimpleModule_asModule]
-    exact Representation.isIrreducible_baseChange_fractionRing _ hϖ
-      (le_or_sup_eq_top_of_reduction hfker')
+    exact Representation.isIrreducible_baseChange_of_isFractionRing K _ hϖ
+      (TauCeti.le_or_sup_eq_top_of_reduction hfker')
   · exact (TauCeti.Representation.asModuleLinearEquivOfEquiv
       (TauCeti.baseChangeEquivOfReduction hf hfker'
         ((IsLocalRing.mem_maximalIdeal ϖ).mpr hϖ.not_isUnit))).trans

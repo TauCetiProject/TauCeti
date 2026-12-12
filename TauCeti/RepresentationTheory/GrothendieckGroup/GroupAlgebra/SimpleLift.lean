@@ -14,7 +14,7 @@ import TauCeti.RepresentationTheory.Subrepresentation
 # Simple modules over a group with a finite normal `p`-subgroup of index prime to `p`
 
 Let `O` be a complete discrete valuation ring, with residue field `k` of
-characteristic `p` and fraction field `K`, let `E` be a group and let `Q` be
+characteristic `p`, and let `K` be a fraction field of `O`. Let `E` be a group and let `Q` be
 a finite normal `p`-subgroup of `E` whose index is prime to `p`. The class in
 `G₀(k[E])` of every simple `k[E]`-module is the reduction class of a
 representation of `E` on a free `O`-module of finite rank whose generic
@@ -57,6 +57,7 @@ theorem IsPGroup.exists_reductionK0_eq_exactK0_of_isSimpleModule
     {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
     [IsAdicComplete (IsLocalRing.maximalIdeal O) O]
     {p : ℕ} [Fact p.Prime] [CharP (IsLocalRing.ResidueField O) p]
+    (K : Type u) [Field K] [Algebra O K] [IsFractionRing O K]
     {E : Type u} [Group E] {Q : Subgroup E}
     (hQ : IsPGroup p Q) [Q.Normal] [Finite Q]
     (hquot : ¬ p ∣ Nat.card (E ⧸ Q))
@@ -66,8 +67,8 @@ theorem IsPGroup.exists_reductionK0_eq_exactK0_of_isSimpleModule
     [IsSimpleModule (IsLocalRing.ResidueField O)[E] S] :
     ∃ (W : Type u) (_ : AddCommGroup W) (_ : Module O W) (ρ : Representation O E W),
       Module.Free O W ∧ ∃ _ : Module.Finite O W,
-      IsSimpleModule (FractionRing O)[E]
-        (Representation.baseChange (FractionRing O) ρ).asModule ∧
+      IsSimpleModule K[E]
+        (Representation.baseChange K ρ).asModule ∧
       TauCeti.reductionK0 (IsLocalRing.ResidueField O) ρ =
         TauCeti.ExactK0.of (FGModuleCat.of (IsLocalRing.ResidueField O)[E] S) := by
   have : Finite (E ⧸ Q) :=
@@ -79,7 +80,7 @@ theorem IsPGroup.exists_reductionK0_eq_exactK0_of_isSimpleModule
       (k := IsLocalRing.ResidueField O) (E := E) (p := p) (Q := Q) S
   obtain ⟨W, _, _, ρ₀, hfree, hfin, hsimple, ⟨e₀⟩⟩ :=
     TauCeti.exists_representation_and_baseChange_isSimpleModule_and_nonempty_linearEquiv_baseChange
-      (O := O) (p := p) hquot σ.asModule
+      (O := O) (p := p) (K := K) hquot σ.asModule
   -- The inflation of the equivalence `k ⊗_O W ≃ σ` along the quotient map.
   let φ := TauCeti.Representation.equivOfAsModuleLinearEquiv e₀
   let ψ : Representation.Equiv

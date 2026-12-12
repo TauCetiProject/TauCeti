@@ -18,6 +18,8 @@ import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.Module.Projective.Reduction.Lift
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.Jacobson
+import TauCeti.RepresentationTheory.OfModule
+import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -154,19 +156,9 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] {H : Type*} [Monoid H]
   [IsScalarTower (IsLocalRing.ResidueField O) (IsLocalRing.ResidueField O)[H] T]
   (f : X →ₛₗ[MonoidAlgebra.mapRingHom H (IsLocalRing.residue O)] T)
 
-omit [Module O X] [IsScalarTower O O[H] X] [Module (IsLocalRing.ResidueField O) T]
-  [IsScalarTower (IsLocalRing.ResidueField O) (IsLocalRing.ResidueField O)[H] T] in
-/-- A reduction map is equivariant. -/
-theorem _root_.LinearMap.map_single_one_smul (g : H) (x : X) :
-    f (MonoidAlgebra.single g (1 : O) • x) =
-      MonoidAlgebra.single g (1 : IsLocalRing.ResidueField O) • f x := by
-  rw [f.map_smulₛₗ, MonoidAlgebra.mapRingHom_single, map_one]
-
 /-- The `O`-linear map underlying a reduction map `f`: the same function as `f`, read as an
 `O`-linear map for the `O`-module structure on `T` obtained by restricting scalars along
-`O →+* ResidueField O`. The definition is `@[expose]`d so that downstream modules retain
-definitional equality between its evaluation and `f`. -/
-@[expose]
+`O →+* ResidueField O`. Its evaluation is recorded by `TauCeti.reductionLinearMap_apply`. -/
 def reductionLinearMap [instM : Module O T]
     [instT : IsScalarTower O (IsLocalRing.ResidueField O) T] :
     X →ₗ[O] T where
@@ -231,6 +223,49 @@ theorem baseChangeEquivOfReduction_tmul (hϖ : ϖ ∈ IsLocalRing.maximalIdeal O
       (reductionLinearMap f).liftBaseChange (IsLocalRing.ResidueField O) y :=
     fun y ↦ rfl
   rw [key, LinearMap.liftBaseChange_tmul, reductionLinearMap_apply]
+
+include hfker in
+/-- An `H`-stable submodule of a lattice `X` whose reduction `X ⧸ ϖ X ≃ T` is simple reduces to
+`0` or to all of `T`: it is contained in `ϖ X`, or together with `ϖ X` it spans `X`. -/
+theorem le_or_sup_eq_top_of_reduction [IsSimpleModule (IsLocalRing.ResidueField O)[H] T]
+    (L : Submodule O X)
+    (hL : ∀ g, ∀ x ∈ L, Representation.ofModule' (k := O) (G := H) X g x ∈ L) :
+    L ≤ Ideal.span {ϖ} • ⊤ ∨ L ⊔ Ideal.span {ϖ} • ⊤ = ⊤ := by
+  -- The image of `L` is a subrepresentation of `T`. Its underlying submodule is a
+  -- `ResidueField O`-submodule, so it cannot be formed as `Submodule.map` along the
+  -- `O`-linear `TauCeti.reductionLinearMap f` (which would give an `O`-submodule); its
+  -- membership is instead recorded by the explicit lemmas `mem_M` and `of_mem_M` below.
+  let M : Subrepresentation
+      (Representation.ofModule' (k := IsLocalRing.ResidueField O) (G := H) T) :=
+    { toSubmodule :=
+        { carrier := f '' L
+          add_mem' := by
+            rintro _ _ ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩
+            exact ⟨x + y, L.add_mem hx hy, map_add f x y⟩
+          zero_mem' := ⟨0, L.zero_mem, map_zero f⟩
+          smul_mem' := by
+            rintro a _ ⟨x, hx, rfl⟩
+            obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective a
+            exact ⟨r • x, L.smul_mem r hx, f.map_smul_of_mapRingHom r x⟩ }
+      apply_mem_toSubmodule := by
+        rintro g _ ⟨x, hx, rfl⟩
+        exact ⟨_, hL g x hx, LinearMap.map_single_one_smul f g x⟩ }
+  have mem_M {x : X} (hx : x ∈ L) : f x ∈ M := ⟨x, hx, rfl⟩
+  have of_mem_M {y : T} (hy : y ∈ M) : ∃ l ∈ L, f l = y := hy
+  have hT := (TauCeti.Representation.isIrreducible_ofModule'_iff
+    (k := IsLocalRing.ResidueField O) (G := H) T).mpr inferInstance
+  rcases hT.eq_bot_or_eq_top M with h0 | h1
+  · refine Or.inl fun x hx ↦ (hfker x).mp ?_
+    have hxM : f x ∈ M := mem_M hx
+    rw [h0] at hxM
+    exact Subrepresentation.mem_bot.mp hxM
+  · refine Or.inr (eq_top_iff.mpr fun x _ ↦ ?_)
+    have hxM : f x ∈ M := by
+      rw [h1]
+      exact Subrepresentation.mem_top
+    obtain ⟨l, hl, hlx⟩ := of_mem_M hxM
+    exact Submodule.mem_sup.mpr ⟨l, hl, x - l,
+      (hfker _).mp (by rw [map_sub, hlx, sub_self]), add_sub_cancel l x⟩
 
 end Reduction
 
