@@ -9,10 +9,11 @@ public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 import Mathlib.Order.Disjointed
 
 /-!
-# Measurable selection for finite covers
+# Measurable selection for covers and countable minima
 
 A finite measurable cover of a space admits a measurable choice of a cover index containing
-each point.
+each point. A countable family of functions attaining its minimum at every point, whose pairwise
+comparison sets are measurable, admits a measurable minimizing selector.
 -/
 
 public section
@@ -42,3 +43,46 @@ theorem exists_measurable_mem_fin_cover {n : ℕ} {F : Fin n → Set X}
   exact (hF i).inter (MeasurableSet.iInter fun j ↦ MeasurableSet.iInter fun _ ↦ (hF j).compl)
 
 end MeasureTheory
+
+namespace TauCeti
+
+section Selector
+
+variable {X M β : Type*} [MeasurableSpace X] [Countable M] [MeasurableSpace M] [LE β]
+
+/-- **Measurable minimizing selector.** Let `c x m` be indexed by `m` in a countable type, with
+measurable comparison sets `{x | c x m ≤ c x m'}` (for instance, measurable functions into a
+second-countable order-closed space, by `measurableSet_le`), and attaining their minimum at every
+`x`. Then there is a measurable `mh` with `mh x` a minimizer of `c x`. -/
+theorem exists_measurable_forall_le (c : X → M → β)
+    (hc : ∀ m m', MeasurableSet {x | c x m ≤ c x m'})
+    (hatt : ∀ x, ∃ m, ∀ m', c x m ≤ c x m') :
+    ∃ mh : X → M, Measurable mh ∧ ∀ x m, c x (mh x) ≤ c x m := by
+  -- The selector takes the first minimizer in an enumeration of the index type.
+  obtain ⟨e, he⟩ := exists_injective_nat M
+  set A : X → Set M := fun x ↦ {m | ∀ m', c x m ≤ c x m'} with hA
+  have hne (x : X) : (A x).Nonempty := hatt x
+  have hmin (x : X) : ∃ m ∈ A x, ∀ m' ∈ A x, e m ≤ e m' := by
+    obtain ⟨m, hm, hle⟩ := (measure e).wf.has_min (A x) (hne x)
+    exact ⟨m, hm, fun m' hm' ↦ not_lt.1 (hle m' hm')⟩
+  choose mh hmh hle using hmin
+  have hAm (m : M) : MeasurableSet {x | m ∈ A x} := by
+    have : {x | m ∈ A x} = ⋂ m', {x | c x m ≤ c x m'} := by ext; simp [hA]
+    rw [this]
+    exact MeasurableSet.iInter fun m' ↦ hc m m'
+  refine ⟨mh, measurable_to_countable' fun m ↦ ?_, fun x ↦ hmh x⟩
+  have : mh ⁻¹' {m} = {x | m ∈ A x} ∩ ⋂ m', {x | m' ∈ A x → e m ≤ e m'} := by
+    ext x
+    simp only [mem_preimage, mem_singleton_iff, mem_inter_iff, mem_ofPred_eq, mem_iInter]
+    refine ⟨fun h ↦ h ▸ ⟨hmh x, hle x⟩, fun h ↦ he ?_⟩
+    exact le_antisymm (hle x m h.1) (h.2 _ (hmh x))
+  rw [this]
+  refine (hAm m).inter (MeasurableSet.iInter fun m' ↦ ?_)
+  by_cases h : e m ≤ e m'
+  · simp [h]
+  · simp only [h, imp_false]
+    exact (hAm m').compl
+
+end Selector
+
+end TauCeti
