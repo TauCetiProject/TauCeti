@@ -13,8 +13,8 @@ import TauCeti.MeasureTheory.Integral.Bochner.SetwiseConvergence
 # Local limits of resampled measures are Gibbs
 
 Let `γ` be a specification on the full shift of configurations `I → S`, over an arbitrary
-measurable spin space `S`. The topology of local convergence `TauCeti.localConvergence` lives on
-the Gibbs set `γ.gibbsSet` of Gibbs probability measures of `γ`.
+measurable spin space `S`. The Gibbs set `γ.gibbsSet` is a subset of the probability measures,
+which carry the topology of local convergence `TauCeti.localConvergence`.
 
 The main result is Georgii's Theorem (4.17): for a uniformly quasilocal specification, a local
 limit of measures resampled in growing finite volumes is Gibbs. If measures `ν i`, not
@@ -27,8 +27,6 @@ whose integrals converge.
 
 ## Main statements
 
-* `TauCeti.IsQuasilocalFun.exists_abs_sub_updateFinset_le`: a quasilocal function is uniformly
-  approximated by freezing all spins outside a finite set.
 * `TauCeti.IsQuasilocalFun.tendsto_integral`: integrals of a bounded measurable quasilocal
   function converge along measures whose masses of cylinder events converge to those of a finite
   measure.
@@ -58,16 +56,6 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {I S : Type*} [MeasurableSpace S]
-
-omit [MeasurableSpace S] in
-/-- **Local approximation of a quasilocal function.** For a quasilocal function `f`, a
-configuration `ζ` and `δ > 0`, there is a finite set `Δ` such that `f` is uniformly within `δ` of
-the function that replaces the spins off `Δ` by those of `ζ`. -/
-theorem IsQuasilocalFun.exists_abs_sub_updateFinset_le [DecidableEq I] {f : (I → S) → ℝ}
-    (hf : IsQuasilocalFun f) (ζ : I → S) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ Δ : Finset I, ∀ ω : I → S, |f ω - f (Function.updateFinset ζ Δ (Δ.restrict ω))| ≤ δ := by
-  obtain ⟨Δ, hΔ⟩ := isQuasilocalFun_iff.1 hf δ hδ
-  exact ⟨Δ, fun ω ↦ hΔ _ _ fun i hi ↦ by simp [Function.updateFinset, hi]⟩
 
 /-- **Integrals of quasilocal functions converge along local limits.** Let `f` be a bounded
 measurable quasilocal function of the configurations `I → S`. If the masses of all measurable

@@ -9,22 +9,22 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
 /-!
-# Integrals of bounded functions under setwise convergence of measures
+# Convergence of integrals under uniform approximation and setwise convergence of measures
 
 A family of finite measures `μ i` converges *setwise* to a finite measure `ν` along a filter when
 `μ i s → ν s` for every measurable set `s`. Then the integrals of every bounded measurable real
 function converge (`MeasureTheory.tendsto_integral_of_forall_tendsto_measureReal`).
+
+The bounded measurable function is a uniform limit of simple functions
+(`MeasureTheory.SimpleFunc.tendstoUniformly_approxOn`), the integral of a simple function is a
+finite combination of masses of measurable sets, and the total masses `μ i univ` are eventually
+bounded, so the uniform error of the approximation is uniformly small in `i`.
 
 More generally, if the total masses `μ i univ` converge to `ν univ` and a real function `g` is,
 for every `δ > 0`, uniformly within `δ` of a measurable function whose integrals converge, then
 the integrals of `g` converge
 (`MeasureTheory.tendsto_integral_of_forall_exists_dist_le`). The measures `μ i` need not be
 finite: they are eventually finite because their total masses converge.
-
-The function is a uniform limit of simple functions
-(`MeasureTheory.SimpleFunc.tendstoUniformly_approxOn`), the integral of a simple function is a
-finite combination of masses of measurable sets, and the total masses `μ i univ` are eventually
-bounded, so the uniform error of the approximation is uniformly small in `i`.
 
 This is the statement used for the topology of local convergence on measures on configurations,
 where the masses of cylinder events, and hence the integrals of bounded measurable functions of
