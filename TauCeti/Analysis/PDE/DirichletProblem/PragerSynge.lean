@@ -66,9 +66,7 @@ theorem norm_sub_sq_add_norm_add_sq_eq_of_equilibrated {f : Lp ℝ 2 (mu.restric
   set guh := W1p.gradient (uh : W1p mu Omega 2)
   -- The weak equation and the equilibration give `⟪∇u + σ, ∇v⟫ = 0` for `v = u_h` and `v = u`.
   have hweak (v : W1p0 mu Omega 2) : ⟪gu + σ, W1p.gradient (v : W1p mu Omega 2)⟫_ℝ = 0 := by
-    have h := (isWeakSolutionDirichlet_iff_inner f u).mp hu v
-    rw [energyFormH1_one_zero_zero_eq_inner] at h
-    rw [inner_add_left, h, hdiv v, add_neg_cancel]
+    rw [inner_add_left, hu.inner_gradient_eq v, hdiv v, add_neg_cancel]
   have horth : ⟪gu + σ, guh - gu⟫_ℝ = 0 := by
     rw [inner_sub_right, hweak uh, hweak u, sub_zero]
   calc ‖gu - guh‖ ^ 2 + ‖gu + σ‖ ^ 2 = ‖gu + σ‖ ^ 2 + ‖guh - gu‖ ^ 2 := by
@@ -102,9 +100,7 @@ theorem isLeast_norm_gradient_add_of_equilibrated {f : Lp ℝ 2 (mu.restrict Ome
         r = ‖W1p.gradient (uh : W1p mu Omega 2) + σ‖}
       ‖W1p.gradient (u : W1p mu Omega 2) - W1p.gradient (uh : W1p mu Omega 2)‖ := by
   refine ⟨⟨-W1p.gradient (u : W1p mu Omega 2), fun v ↦ ?_, ?_⟩, ?_⟩
-  · have h := (isWeakSolutionDirichlet_iff_inner f u).mp hu v
-    rw [energyFormH1_one_zero_zero_eq_inner] at h
-    rw [inner_neg_left, h]
+  · rw [inner_neg_left, hu.inner_gradient_eq v]
   · rw [norm_sub_rev, sub_eq_add_neg]
   · rintro _ ⟨σ, hσ, rfl⟩
     exact norm_gradient_sub_le_of_equilibrated uh σ hu hσ
