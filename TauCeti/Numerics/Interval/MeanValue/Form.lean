@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.FDeriv.Basic
-public import Mathlib.Analysis.Normed.Group.Constructions
 public import Mathlib.Algebra.Order.Interval.Basic
-public import TauCeti.Numerics.Interval.Box
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Analysis.Convex.Basic
+public import TauCeti.Numerics.Interval.MeanValue.Basic
 
 /-!
 # The mean-value form
@@ -18,11 +14,13 @@ import Mathlib.Analysis.Convex.Basic
 Let `f` be a real function on a box `X = X₁ × ⋯ × Xₙ`, and let `D i` be intervals enclosing the
 partial derivatives `∂ᵢf` on the box. With `m` the midpoint of the box, the mean-value form is the
 set `{f(m) + ∑ aᵢ (xᵢ - mᵢ) : a ∈ D, x ∈ X}`, which interval arithmetic computes exactly as
-`f(m) + ∑ Dᵢ · (Xᵢ - mᵢ)`. If `f` is differentiable at every point of the box, the form encloses
-the range of `f` on the box. When every `D i` has width at most `L'` times the largest width of
-the box, the width of the form exceeds that of the range by at most `2 n L' ‖w(X)‖²`; this bound
-needs no differentiability, because at a point where `f` is not differentiable the junk value
-`fderiv ℝ f x = 0` forces `0 ∈ D i`. The midpoint is written out as `((X i).fst + (X i).snd) / 2`.
+`f(m) + ∑ Dᵢ · (Xᵢ - mᵢ)`. If `f` has a derivative `A x` within the box at every point `x` of the
+box, and the values `A x (Pi.single i 1)` lie in `D i`, the form encloses the range of `f` on the
+box; when `f` is differentiable at every point of the box, `A x` can be `fderiv ℝ f x`. When every
+`D i` has width at most `L'` times the largest width of the box, the width of the form exceeds that
+of the range by at most `2 n L' ‖w(X)‖²`; this bound needs no differentiability, because at a point
+where `f` is not differentiable the junk value `fderiv ℝ f x = 0` forces `0 ∈ D i`. The midpoint is
+written out as `((X i).fst + (X i).snd) / 2`.
 
 ## Main definitions
 
@@ -31,9 +29,9 @@ needs no differentiability, because at a point where `f` is not differentiable t
 
 ## Main results
 
-* `TauCeti.exists_mem_box_sub_eq_sum_mul`: the mean value theorem on a box with interval
-  enclosures of the partial derivatives.
-* `TauCeti.image_subset_meanValueForm`: the mean-value form encloses the range.
+* `TauCeti.image_subset_meanValueForm`: if `f` has a derivative `A x` within the box at every point
+  `x` of the box, with `A x (Pi.single i 1) ∈ D i` for all `i`, then the mean-value form encloses
+  the range of `f` on the box.
 * `TauCeti.meanValueForm_excess_le`: the quadratic overestimation of the range.
 
 ## References
@@ -77,36 +75,18 @@ theorem apply_mid_mem_meanValueForm (f : (ι → ℝ) → ℝ) (X D : ι → Non
 
 variable [DecidableEq ι]
 
-/-- **Mean value theorem on a box.** If `f` is differentiable at every point of the box `X` and
-the partial derivatives `∂ᵢf` on the box lie in the intervals `D i`, then for `x, y` in the box,
-`f x - f y = ∑ aᵢ (xᵢ - yᵢ)` for some `a` in the box `D`. -/
-theorem exists_mem_box_sub_eq_sum_mul {f : (ι → ℝ) → ℝ} {X D : ι → NonemptyInterval ℝ}
-    (hf : ∀ x ∈ box X, DifferentiableAt ℝ f x)
-    (hD : ∀ x ∈ box X, ∀ i, fderiv ℝ f x (Pi.single i 1) ∈ D i) {x y : ι → ℝ}
-    (hx : x ∈ box X) (hy : y ∈ box X) :
-    ∃ a ∈ box D, f x - f y = ∑ i, a i * (x i - y i) := by
-  have hconv : Convex ℝ (box X) := by
-    rw [box_def]
-    exact convex_pi fun i _ ↦ by rw [NonemptyInterval.coe_def]; exact convex_Icc _ _
-  obtain ⟨z, hz, hzeq⟩ := domain_mvt (f := f) (f' := fun z ↦ fderiv ℝ f z)
-    (fun z hz ↦ (hf z hz).hasFDerivAt.hasFDerivWithinAt) hconv hy hx
-  refine ⟨fun i ↦ fderiv ℝ f z (Pi.single i 1),
-    mem_box.mpr (hD z (hconv.segment_subset hy hx hz)), ?_⟩
-  rw [hzeq]
-  conv_lhs => rw [pi_eq_sum_univ' (x - y)]
-  simp only [map_sum, map_smul, smul_eq_mul, Pi.sub_apply, mul_comm]
-
-/-- **The mean-value form encloses the range.** If `f` is differentiable at every point of the
-box `X` (for instance, differentiable on an open set containing it) and the partial derivatives
-`∂ᵢf` on the box lie in the intervals `D i`, then the values of `f` on the box lie in the
-mean-value form. -/
+/-- **The mean-value form encloses the range.** Let `f` have the derivative `A x` within the box `X`
+at every point `x` of the box, with `A x (Pi.single i 1) ∈ D i` for every such `x` and every `i`.
+Then the values of `f` on the box lie in the mean-value form. If `f` is differentiable at every
+point of the box, this applies with `A x = fderiv ℝ f x`, and the values `A x (Pi.single i 1)` are
+the partial derivatives `∂ᵢf(x)`. -/
 theorem image_subset_meanValueForm (f : (ι → ℝ) → ℝ) (X D : ι → NonemptyInterval ℝ)
-    (hf : ∀ x ∈ box X, DifferentiableAt ℝ f x)
-    (hD : ∀ x ∈ box X, ∀ i, fderiv ℝ f x (Pi.single i 1) ∈ D i) :
+    {A : (ι → ℝ) → (ι → ℝ) →L[ℝ] ℝ} (hf : ∀ x ∈ box X, HasFDerivWithinAt f (A x) (box X) x)
+    (hD : ∀ x ∈ box X, ∀ i, A x (Pi.single i 1) ∈ D i) :
     f '' box X ⊆ meanValueForm f X D := by
   rintro _ ⟨x, hx, rfl⟩
   obtain ⟨a, ha, hfa⟩ := exists_mem_box_sub_eq_sum_mul hf hD hx (mid_mem_box X)
-  exact ⟨a, ha, x, hx, by linarith⟩
+  exact mem_meanValueForm.mpr ⟨a, ha, x, hx, by linarith⟩
 
 omit [DecidableEq ι] in
 /-- **Width of the mean-value form.** For every `g` in the box `D`, two values of the
@@ -164,7 +144,8 @@ theorem exists_sum_le_sub {f : (ι → ℝ) → ℝ} {X D : ι → NonemptyInter
     simp only [x]; split_ifs <;> simp [NonemptyInterval.mem_def, (X i).fst_le_snd]
   have hy : y ∈ box X := mem_box.mpr fun i ↦ by
     simp only [y]; split_ifs <;> simp [NonemptyInterval.mem_def, (X i).fst_le_snd]
-  obtain ⟨a, ha, hfa⟩ := exists_mem_box_sub_eq_sum_mul hf hD hx hy
+  obtain ⟨a, ha, hfa⟩ := exists_mem_box_sub_eq_sum_mul
+    (fun z hz ↦ (hf z hz).hasFDerivAt.hasFDerivWithinAt) hD hx hy
   refine ⟨x, hx, y, hy, hfa ▸ sum_le_sum fun i _ ↦ ?_⟩
   have hai := mem_box.mp ha i
   have hgi := mem_box.mp hg i
