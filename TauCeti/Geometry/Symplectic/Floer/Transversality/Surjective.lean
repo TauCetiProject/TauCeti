@@ -9,9 +9,8 @@ public import Mathlib.Analysis.Convex.Uniform.Space
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Fredholm
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.WeakCokernel
 import Mathlib.Analysis.InnerProductSpace.Convex
-import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.LinearAlgebra.Submodule.Quotient
-import TauCeti.MeasureTheory.Function.Lp.Dual
+import TauCeti.MeasureTheory.Function.Lp.Dual.SupSpan
 import TauCeti.Topology.Algebra.Order.Floor
 
 /-!
@@ -51,7 +50,8 @@ argument follow the Morse analogue
   (`Submodule.mem_topologicalClosure_iff_forall_dual_eq_zero`).
 * **Duality.** For a uniformly convex `V`, such as an inner product space, `Λ` is integration
   against a covector field `η ∈ L^{p'}(ℝ × S¹, V⋆)` for the conjugate exponent `p'`, which is
-  `> 1` since `p < ∞` (`MeasureTheory.Lp.strongDualEquiv`).
+  `> 1` since `p < ∞` (`MeasureTheory.Lp.strongDualEquiv`). These two steps are
+  `MeasureTheory.Lp.sup_span_eq_top_of_forall_ae_eq_zero`.
 * **The variation terms.** A variation `δK` that is `C¹`, of compact support and supported over
   `U` changes the Floer operator by `-X_{δK}(u)`
   (`TauCeti.SymplecticForm.floerOperator_add_const_mul_left_of_tsupport_subset`), and not at all
@@ -262,26 +262,9 @@ theorem range_floerSobolevOperator_sup_span_hamiltonianVariations_eq_top
     (ω.floerSobolevOperator p J Ks Kt u).range ⊔
       Submodule.span ℝ (ω.hamiltonianVariations J Ks Kt u p W) = ⊤ := by
   set Ω : Set (ℝ × ℝ) := univ ×ˢ Ioo (0 : ℝ) 1
-  set D := ω.floerSobolevOperator p J Ks Kt u
-  set T := ω.hamiltonianVariations J Ks Kt u p W
-  -- The sum contains the closed range of `D_u`, of finite codimension, so it is closed, and it is
-  -- everything once every continuous functional annihilating it vanishes.
-  have hSc : IsClosed ((D.range ⊔ Submodule.span ℝ T : Submodule ℝ _) :
-      Set (Lp V p stripMeasure)) := by
-    have : FiniteDimensional ℝ (Lp V p stripMeasure ⧸ D.range) := hDf
-    exact Submodule.isClosed_mono_of_finiteDimensional_quotient hDc le_sup_left
-  rw [← hSc.submodule_topologicalClosure_eq, Submodule.eq_top_iff']
-  intro f
-  rw [Submodule.mem_topologicalClosure_iff_forall_dual_eq_zero]
-  intro Λ hΛ
-  -- The functional `Λ` is integration against a covector field `η` in `L^{p'}`, for the conjugate
-  -- exponent `p' > 1`.
-  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
-  have : p.conjExponent.HolderConjugate p := (ENNReal.HolderConjugate.conjExponent hp.le).symm
-  set η := (Lp.strongDualEquiv ℝ stripMeasure p.conjExponent p hp hp_top).symm Λ
-  have hηΛ (g : Lp V p stripMeasure) : ∫ z, η z (g z) ∂stripMeasure = Λ g :=
-    Lp.integral_strongDualEquiv_symm_apply hp hp_top Λ g
-  have hΩo : IsOpen Ω := isOpen_univ.prod isOpen_Ioo
+  -- The range of `D_u` is closed of finite codimension, so it suffices that every covector field
+  -- `η` in `L^{p'}` annihilating the range and the variations vanishes.
+  refine Lp.sup_span_eq_top_of_forall_ae_eq_zero hp hp_top hDc hDf fun η hηD hηT ↦ ?_
   have hη : MemLpLoc p.conjExponent Ω η := MemLp.memLpLoc (by
     rw [← stripMeasure_eq_restrict_univ_prod_Ioo]
     exact Lp.memLp η)
@@ -289,7 +272,7 @@ theorem range_floerSobolevOperator_sup_span_hamiltonianVariations_eq_top
   have hDη (ξ : ℝ × ℝ → V) (hξ : ContDiff ℝ (⊤ : ℕ∞) ξ) (hξc : HasCompactSupport ξ)
       (hξΩ : tsupport ξ ⊆ Ω) : ∫ z, η z (ω.floerLinearization J Ks Kt u ξ z) = 0 :=
     integral_floerLinearization_eq_zero hM
-      (fun x ↦ (hηΛ _).trans (hΛ _ (Submodule.mem_sup_left (LinearMap.mem_range.2 ⟨x, rfl⟩))))
+      (fun x ↦ hηD _ (LinearMap.mem_range.2 ⟨x, rfl⟩))
       (hξ.of_le (WithTop.coe_le_coe.2 le_top)) hξc hξΩ
   have hKη (δK : ℝ × ℝ → V → ℝ) (h₁ : ContDiff ℝ (⊤ : ℕ∞) (uncurry δK))
       (h₂ : HasCompactSupport (uncurry δK)) (h₃ : tsupport (uncurry δK) ⊆ W ∩ U ×ˢ univ) :
@@ -298,18 +281,14 @@ theorem range_floerSobolevOperator_sup_span_hamiltonianVariations_eq_top
     integral_floerOperator_add_sub_eq_zero (ω := ω) (J := J) (Ks := Ks) (Kt := Kt) hU hUΩ
       (fun z hz ↦ ((hKs z (hUΩ hz)).differentiableAt (by norm_num)).comp (u z)
         ((differentiableAt_const z).prodMk differentiableAt_id))
-      (fun z hz ↦ (hu z (hUΩ hz)).continuousAt.continuousWithinAt)
-      (fun g hg ↦ (hηΛ g).trans (hΛ g (Submodule.mem_sup_right (Submodule.subset_span hg))))
-      h₁ h₂ h₃
-  have h0 := ae_eq_zero_of_integral_floerLinearization_of_integral_floerOperator_add_sub hΩo
-    (isPreconnected_univ.prod isPreconnected_Ioo) hJ hJJ hKs hKt hu
+      (fun z hz ↦ (hu z (hUΩ hz)).continuousAt.continuousWithinAt) hηT h₁ h₂ h₃
+  have h0 := ae_eq_zero_of_integral_floerLinearization_of_integral_floerOperator_add_sub
+    (isOpen_univ.prod isOpen_Ioo) (isPreconnected_univ.prod isPreconnected_Ioo) hJ hJJ hKs hKt hu
     ((ENNReal.HolderConjugate.lt_top_iff_one_lt p p.conjExponent).1 hp_top.lt_top) hη hDη hU
     hUne hUΩ (fun z hz ↦ inter_mem (hW z hz) ((hU.prod isOpen_univ).mem_nhds ⟨hz, mem_univ _⟩))
     hKη
   -- So `η` vanishes almost everywhere on the open strip, which carries the strip measure.
-  rw [← stripMeasure_eq_restrict_univ_prod_Ioo] at h0
-  rw [← hηΛ]
-  exact integral_eq_zero_of_ae (h0.mono fun z hz ↦ by simp [hz])
+  rwa [← stripMeasure_eq_restrict_univ_prod_Ioo] at h0
 
 /-- **Finitely many Hamiltonian variations make the linearized Floer operator onto.** Under the
 hypotheses of
