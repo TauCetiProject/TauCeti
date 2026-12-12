@@ -109,10 +109,14 @@ theorem coe_stableScale (hα : α ∈ Ioc 1 2) :
     (stableScale α : ℝ) = (-Real.cos (π * α / 2)) ^ (1 / α) := by
   rw [stableScale_def, Real.coe_toNNReal _ (Real.rpow_nonneg (neg_cos_pos hα).le _)]
 
-/-- For `1 < α ≤ 2` the scale `s_α` is positive. -/
-theorem stableScale_pos (hα : α ∈ Ioc 1 2) : 0 < stableScale α := by
-  rw [← NNReal.coe_pos, coe_stableScale hα]
+/-- For `1 < α ≤ 2` the scale `s_α` is positive, as a real number. -/
+theorem coe_stableScale_pos (hα : α ∈ Ioc 1 2) : 0 < (stableScale α : ℝ) := by
+  rw [coe_stableScale hα]
   exact Real.rpow_pos_of_pos (neg_cos_pos hα) _
+
+/-- For `1 < α ≤ 2` the scale `s_α` is positive. -/
+theorem stableScale_pos (hα : α ∈ Ioc 1 2) : 0 < stableScale α :=
+  NNReal.coe_pos.mp (coe_stableScale_pos hα)
 
 /-- For `1 < α ≤ 2`, `s_α ^ α = -cos (π α / 2)`. -/
 theorem stableScale_rpow (hα : α ∈ Ioc 1 2) :
@@ -161,20 +165,17 @@ theorem charFun_stableMeasure_stableScale (hα : α ∈ Ioc 1 2) {t : ℝ} (ht :
   rw [charFun_stableMeasure ⟨by linarith [hα.1], hα.2⟩ (by simp)]
   rcases ht.eq_or_lt with rfl | ht
   · simp [Real.zero_rpow hα0]
-  have hst : (stableScale α : ℝ) * t ≠ 0 :=
-    mul_ne_zero (NNReal.coe_pos.mpr (stableScale_pos hα)).ne' ht.ne'
+  have hst : 0 < (stableScale α : ℝ) * t := mul_pos (coe_stableScale_pos hα) ht
   have hcos : Real.cos (π * α / 2) ≠ 0 := by linarith [neg_cos_pos hα]
   have hpow : |(stableScale α : ℝ) * t| ^ α = -Real.cos (π * α / 2) * t ^ α := by
-    rw [abs_of_pos (mul_pos (NNReal.coe_pos.mpr (stableScale_pos hα)) ht),
-      Real.mul_rpow (stableScale α).coe_nonneg ht.le, stableScale_rpow hα]
+    rw [abs_of_pos hst, Real.mul_rpow (stableScale α).coe_nonneg ht.le, stableScale_rpow hα]
   have he : cexp (-((π * α / 2 : ℝ) * I)) =
       (Real.cos (π * α / 2) : ℂ) - (Real.sin (π * α / 2) : ℂ) * I := by
-    rw [show -(((π * α / 2 : ℝ) : ℂ) * I) = ((-(π * α / 2) : ℝ) : ℂ) * I by push_cast; ring,
-      exp_mul_I, ← ofReal_cos, ← ofReal_sin, Real.cos_neg, Real.sin_neg]
+    rw [← neg_mul, ← ofReal_neg, exp_mul_I, ← ofReal_cos, ← ofReal_sin, Real.cos_neg, Real.sin_neg]
     push_cast
     ring
-  rw [stableCharacteristicExponent_of_ne_one_of_ne_zero (by linarith [hα.1]) 1 hst,
-    Real.sign_of_pos (mul_pos (NNReal.coe_pos.mpr (stableScale_pos hα)) ht), hpow,
+  rw [stableCharacteristicExponent_of_ne_one_of_ne_zero (by linarith [hα.1]) 1 hst.ne',
+    Real.sign_of_pos hst, hpow,
     stableLocation_def, he, Real.tan_eq_sin_div_cos]
   congr 1
   generalize Real.cos (π * α / 2) = c at hcos ⊢
@@ -188,8 +189,7 @@ theorem charFun_stableMeasure_stableScale (hα : α ∈ Ioc 1 2) {t : ℝ} (ht :
 `Re b = -cos (π α / 2) > 0`. -/
 private theorem re_neg_exp_pos (hα : α ∈ Ioc 1 2) :
     0 < (-cexp (-((π * α / 2 : ℝ) * I))).re := by
-  rw [show -(((π * α / 2 : ℝ) : ℂ) * I) = ((-(π * α / 2) : ℝ) : ℂ) * I by push_cast; ring,
-    neg_re, exp_ofReal_mul_I_re, Real.cos_neg]
+  rw [← neg_mul, ← ofReal_neg, neg_re, exp_ofReal_mul_I_re, Real.cos_neg]
   exact neg_cos_pos hα
 
 /-- The principal power `(-e^{-iπα/2}) ^ (-1/α) = e^{i(π/2 - π/α)}`, for `1 < α ≤ 2`. -/
@@ -234,12 +234,17 @@ theorem stablePDFReal_stableScale_stableLocation_zero (hα : α ∈ Ioc 1 2) :
     ring_nf
   have hre : ∀ {s : Set ℝ}, ∫ t in s, (charFun μ t).re = (∫ t in s, charFun μ t).re :=
     fun {s} => integral_re hint.integrableOn
+  -- By evenness, the integral of the real part is twice its integral over `t > 0`.
+  have hsym : ∫ t, (charFun μ t).re = 2 * (∫ t in Ioi (0 : ℝ), charFun μ t).re := by
+    rw [integral_congr_ae (ae_of_all _ heven),
+      integral_comp_abs (f := fun u ↦ (charFun μ u).re), hre]
+  have hval : (cexp ((π / 2 - π / α : ℝ) * I) * Gamma (1 / α + 1)).re =
+      Real.sin (π / α) * Real.Gamma (1 / α + 1) := by
+    rw [← Real.cos_pi_div_two_sub, ← exp_ofReal_mul_I_re, ← re_mul_ofReal, ← Gamma_ofReal,
+      ofReal_add, ofReal_div, ofReal_one]
   rw [stablePDFReal_def, Measure.charFunDensity_def]
   simp only [ofReal_zero, mul_zero, zero_mul, neg_zero, Complex.exp_zero, one_mul]
-  rw [← setIntegral_univ, ← hre, setIntegral_univ, integral_congr_ae (ae_of_all _ heven),
-    integral_comp_abs (f := fun u ↦ (charFun μ u).re), hre, hIoi,
-    show (1 / (α : ℂ) + 1) = ((1 / α + 1 : ℝ) : ℂ) by push_cast; ring, Gamma_ofReal,
-    re_mul_ofReal, exp_ofReal_mul_I_re, Real.cos_pi_div_two_sub]
+  rw [← setIntegral_univ, ← hre, setIntegral_univ, hsym, hIoi, hval]
   field_simp
 
 /-- **`p₁(0) = 1 / (α Γ(1 - 1/α))`.** For `1 < α ≤ 2`, the density at time `1` of the spectrally
@@ -253,13 +258,11 @@ theorem stableDensity_one_zero (hα : α ∈ Ioc 1 2) :
     Real.sin_pos_of_pos_of_lt_pi (by positivity) (div_lt_self Real.pi_pos (by linarith [hα.1]))
   have hG : 0 < Real.Gamma (1 - 1 / α) :=
     Real.Gamma_pos_of_pos (by rw [sub_pos, div_lt_one hα0]; exact hα.1)
-  have hrefl := Real.Gamma_mul_Gamma_one_sub (1 / α)
-  rw [mul_one_div] at hrefl
+  have hrefl : Real.Gamma (1 / α) * Real.Gamma (1 - 1 / α) = π / Real.sin (π / α) := by
+    rw [Real.Gamma_mul_Gamma_one_sub, mul_one_div]
   rw [stableDensity_one, stablePDFReal_stableScale_stableLocation_zero hα,
-    Real.Gamma_add_one (one_div_ne_zero hα0.ne'), eq_div_iff (by positivity),
-    show 1 / α * Real.Gamma (1 / α) * Real.sin (π / α) / π * (α * Real.Gamma (1 - 1 / α)) =
-      Real.Gamma (1 / α) * Real.Gamma (1 - 1 / α) * Real.sin (π / α) / π * (1 / α * α) by ring,
-    hrefl]
-  field_simp
+    Real.Gamma_add_one (one_div_ne_zero hα0.ne'), eq_div_iff (by positivity)]
+  field_simp at hrefl ⊢
+  linear_combination hrefl
 
 end TauCeti.Probability

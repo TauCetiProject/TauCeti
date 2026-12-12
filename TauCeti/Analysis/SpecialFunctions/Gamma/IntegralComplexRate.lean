@@ -650,10 +650,17 @@ theorem integral_exp_neg_mul_rpow_Ioi_of_re_pos {p : ℝ} (hp : 0 < p) {b : ℂ}
       exp (-(b * ((t ^ p : ℝ) : ℂ)))) =
         ∫ t in Ioi (0 : ℝ), (p : ℂ) * exp (-(b * ((t ^ p : ℝ) : ℂ))) := by
     refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) => ?_
+    have hpow : t ^ (p - 1) * (t ^ p) ^ (1 / p - 1) = 1 := by
+      rw [← Real.rpow_mul ht.le, ← Real.rpow_add ht]
+      convert Real.rpow_zero t using 2
+      field_simp
+      ring
     have hw : (1 / (p : ℂ) - 1) = ((1 / p - 1 : ℝ) : ℂ) := by push_cast; ring
-    rw [hw, ← ofReal_cpow (Real.rpow_nonneg ht.le _), ← Real.rpow_mul ht.le, real_smul,
-      ← mul_assoc, ← ofReal_mul, mul_assoc, ← Real.rpow_add ht, show p - 1 + p * (1 / p - 1) = 0 by
-        field_simp; ring, Real.rpow_zero, mul_one]
+    have hpow' : ((t ^ (p - 1) : ℝ) : ℂ) * (((t ^ p : ℝ) : ℂ) ^ (1 / (p : ℂ) - 1)) = 1 := by
+      rw [hw, ← ofReal_cpow (Real.rpow_nonneg ht.le _)]
+      exact_mod_cast hpow
+    rw [real_smul, ofReal_mul]
+    linear_combination (p : ℂ) * exp (-(b * ((t ^ p : ℝ) : ℂ))) * hpow'
   rw [hcongr, integral_const_mul] at key
   have hp0 : (p : ℂ) ≠ 0 := ofReal_ne_zero.mpr hp.ne'
   rw [Gamma_add_one _ (one_div_ne_zero hp0), neg_div, ← mul_right_inj' hp0, key]
