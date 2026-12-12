@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.IsoCat
 public import Mathlib.Logic.Relation
 public import TauCeti.CategoryTheory.Bicategory.Truncation
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Flat
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.TightBicat
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Inclusion
 
 /-!
@@ -31,9 +32,11 @@ Main constructions and results:
   Mathlib's `CategoryTheory.RelCat`.
 * `TauCeti.RelDbl.graphRel`, `TauCeti.RelDbl.converseGraphRel`, their binding cells, functoriality
   on the nose (`graphRel_comp`, `converseGraphRel_comp`), the compatibility of `graphRel` with
-  `RelCat.graphFunctor`, the bicategorical adjunction `graphRelAdjunction`, `hasCompanions`,
-  `hasConjoints`, `isEquipment`, kernel/cokernel formulas, and characterizations of inclusions
-  (`isInclusion_iff_injective`) and covers (`isCover_iff_surjective`).
+  `RelCat.graphFunctor`, the bicategorical adjunction `graphRelAdjunction`,
+  `hasCompanions`, `hasConjoints`, `isEquipment`, kernel/cokernel formulas, characterizations of
+  inclusions (`isInclusion_iff_injective`) and covers (`isCover_iff_surjective`).
+* Local discreteness of `TightBicat RelDbl` (`instIsLocallyDiscreteTightBicat`) and fullness
+  of the unit functor (`full_unit`).
 * Restriction (`Function.bicompl S f g`) and extension (`Relation.Map R f g`) in `RelDbl`:
   their equipment formulas (`graphRel_looseComp_looseComp_converseGraphRel`,
   `converseGraphRel_looseComp_looseComp_graphRel`), universal properties (`restrictRelEquiv`,
@@ -714,6 +717,18 @@ theorem nonempty_cell_looseId_iff {X Y : RelDbl.{u}} {f g : X ⟶ Y} :
     exact h x x rfl
   · rintro rfl x y h
     exact congrArg f h
+
+/-- The tight `2`-category `TightBicat RelDbl.{u}` is locally discrete. -/
+instance instIsLocallyDiscreteTightBicat :
+    Bicategory.IsLocallyDiscrete (TightBicat RelDbl.{u}) :=
+  fun _ _ =>
+    { eq_of_hom := fun α => TightBicat.hom_ext (nonempty_cell_looseId_iff.mp ⟨α⟩).symm
+      subsingleton := fun _ _ => IsFlat.subsingleton_cell }
+
+/-- The unit functor `PseudoDoubleCategory.unit RelDbl.{u}` is full, matching local
+discreteness of `TightBicat RelDbl.{u}`. -/
+instance full_unit : (PseudoDoubleCategory.unit RelDbl.{u}).Full :=
+  (TightBicat.isLocallyDiscrete_iff_full_unit (D := RelDbl.{u})).mp inferInstance
 
 /-- A globular cell between graph relations `f_!` and `g_!` exists iff `f = g`. -/
 theorem nonempty_globular_graphRel_iff {X Y : RelDbl.{u}} {f g : X ⟶ Y} :
