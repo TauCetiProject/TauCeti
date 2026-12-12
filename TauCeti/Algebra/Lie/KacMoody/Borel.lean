@@ -19,11 +19,11 @@ and makes `𝔥` and `n⁺` complementary inside `𝔟⁺`. These are the two de
 PBW to factor the enveloping algebra and construct induced highest-weight modules.
 
 Since `⁅𝔟⁺, 𝔟⁺⁆ ⊆ n⁺`, every functional `λ` on the Cartan space `H` gives a character
-`TauCeti.KacMoody.borelCharacter` of `𝔟⁺`, `h + n ↦ λ(h)`, whenever `λ` vanishes on the kernel
-of `H → 𝔥`. This holds for every weight for a generalized Cartan matrix, by
-`TauCeti.KacMoody.cartanElement_injective`. It is
-the character of the one-dimensional `𝔟⁺`-module from which the Verma module of highest weight
-`λ` is induced.
+`TauCeti.KacMoody.borelCharacter` of `𝔟⁺`, `cartanElement R x + n ↦ λ(x)` for `x ∈ H` and
+`n ∈ n⁺`, whenever `λ` vanishes on the kernel of `H → 𝔥`; the kernel condition makes the value
+independent of the chosen preimage `x`. The kernel condition holds for every weight for a
+generalized Cartan matrix, by `TauCeti.KacMoody.cartanElement_injective`. This is the character of
+the one-dimensional `𝔟⁺`-module from which the Verma module of highest weight `λ` is induced.
 
 The Borel subalgebra construction works over every field and for every integer matrix admitting
 a realization; it needs neither a finite-dimensional algebra nor a nonsingular Cartan matrix.
@@ -137,8 +137,9 @@ theorem positiveGenerator_mem_borelSubalgebra (i : I) :
 /-- The bracket of two elements of the positive Borel subalgebra lies in `n⁺`. -/
 theorem lie_mem_positiveSubalgebra_of_mem_borelSubalgebra_of_mem_borelSubalgebra
     {x y : PresentedLieAlgebra R} (hx : x ∈ borelSubalgebra R) (hy : y ∈ borelSubalgebra R) :
-    ⁅x, y⁆ ∈ positiveSubalgebra R :=
-  (positiveSubalgebra R).lie_mem_of_mem_sup_of_mem_sup (cartanSubalgebra R)
+    ⁅x, y⁆ ∈ positiveSubalgebra R := by
+  rw [← LieSubalgebra.mem_toSubmodule, borelSubalgebra_toSubmodule] at hx hy
+  exact (positiveSubalgebra R).lie_mem_of_mem_sup_of_mem_sup (cartanSubalgebra R)
     (fun _ hx _ hy ↦ lie_mem_positiveSubalgebra_of_mem_cartanSubalgebra R hx hy) hx hy
 
 /-! ### The Borel character of a weight -/
@@ -150,15 +151,16 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 variable {R} (lam : Module.Dual K H)
   (hker : LinearMap.ker (cartanElement R) ≤ LinearMap.ker lam)
 
-/-- The character `h + n ↦ λ(h)` of the positive Borel subalgebra, for a weight `λ`
-vanishing on the kernel of the Cartan map. It evaluates `λ` on Cartan elements and vanishes
-on the positive subalgebra. -/
+/-- The character `cartanElement R x + n ↦ λ(x)` of the positive Borel subalgebra, for `x ∈ H`,
+`n ∈ n⁺` and a weight `λ` vanishing on the kernel of the Cartan map; the kernel condition makes the
+value independent of the chosen preimage `x`. It evaluates `λ` on Cartan elements and vanishes on
+the positive subalgebra. -/
 noncomputable def borelCharacter : LieAlgebra.LieCharacter K (borelSubalgebra R) :=
   (borelSubalgebra R).restrictCharacter
-    ((LinearMap.ker (cartanElement R)).liftQ lam hker ∘ₗ
-      (cartanElement R).quotKerEquivRange.symm.toLinearMap ∘ₗ
-        (LinearEquiv.ofEq _ _ (cartanSubalgebra_toSubmodule R)).toLinearMap ∘ₗ
-          (LinearMap.fst K _ _ ∘ₗ LinearMap.snd K _ _) ∘ₗ (triangularEquiv R).symm.toLinearMap)
+    ((cartanElement R).rangeRestrict.liftOfSurjective (cartanElement R).surjective_rangeRestrict
+        ⟨lam, by simpa only [LinearMap.ker_rangeRestrict] using hker⟩ ∘ₗ
+      (LinearEquiv.ofEq _ _ (cartanSubalgebra_toSubmodule R)).toLinearMap ∘ₗ
+        (LinearMap.fst K _ _ ∘ₗ LinearMap.snd K _ _) ∘ₗ (triangularEquiv R).symm.toLinearMap)
     (by
       intro x hx y hy
       have h := lie_mem_positiveSubalgebra_of_mem_borelSubalgebra_of_mem_borelSubalgebra R hx hy
@@ -167,10 +169,10 @@ noncomputable def borelCharacter : LieAlgebra.LieCharacter K (borelSubalgebra R)
 /-- The Borel character evaluates the descended weight on the Cartan component. -/
 theorem borelCharacter_apply (x : borelSubalgebra R) :
     borelCharacter lam hker x =
-      (LinearMap.ker (cartanElement R)).liftQ lam hker
-        ((cartanElement R).quotKerEquivRange.symm
-          (LinearEquiv.ofEq _ _ (cartanSubalgebra_toSubmodule R)
-            ((triangularEquiv R).symm x).snd.fst)) := by
+      (cartanElement R).rangeRestrict.liftOfSurjective (cartanElement R).surjective_rangeRestrict
+        ⟨lam, by simpa only [LinearMap.ker_rangeRestrict] using hker⟩
+        (LinearEquiv.ofEq _ _ (cartanSubalgebra_toSubmodule R)
+          ((triangularEquiv R).symm x).snd.fst) := by
   simp only [borelCharacter, LieSubalgebra.restrictCharacter_apply, LinearMap.comp_apply,
     LinearEquiv.coe_toLinearMap, LinearMap.fst_apply, LinearMap.snd_apply]
 
@@ -182,12 +184,10 @@ theorem borelCharacter_apply_cartanElement (x : H) :
   simp only [triangularEquiv_symm_cartanElement]
   have he : LinearEquiv.ofEq _ _ (cartanSubalgebra_toSubmodule R)
       (⟨cartanElement R x, cartanElement_mem_cartanSubalgebra R x⟩ : cartanSubalgebra R) =
-        (⟨cartanElement R x, LinearMap.mem_range_self (cartanElement R) x⟩ :
-          LinearMap.range (cartanElement R)) := by
+        (cartanElement R).rangeRestrict x := by
     apply Subtype.ext
     simp
-  rw [he, LinearMap.quotKerEquivRange_symm_apply_image, ← LinearMap.comp_apply,
-    Submodule.liftQ_mkQ]
+  rw [he, LinearMap.equivOfSurjective_apply]
 
 /-- The Borel character vanishes on the positive subalgebra. -/
 @[simp]
@@ -199,9 +199,11 @@ theorem borelCharacter_apply_of_mem_positiveSubalgebra {x : borelSubalgebra R}
 the positive subalgebra. -/
 @[simp]
 theorem borelCharacter_apply_cartanElement_add {x : H} {n : PresentedLieAlgebra R}
-    (hn : n ∈ positiveSubalgebra R) (hxn : cartanElement R x + n ∈ borelSubalgebra R) :
-    borelCharacter lam hker ⟨cartanElement R x + n, hxn⟩ = lam x := by
-  have hsplit : (⟨cartanElement R x + n, hxn⟩ : borelSubalgebra R) =
+    (hn : n ∈ positiveSubalgebra R) :
+    borelCharacter lam hker ⟨cartanElement R x + n, add_mem (cartanElement_mem_borelSubalgebra R x)
+      (positiveSubalgebra_le_borelSubalgebra R hn)⟩ = lam x := by
+  have hsplit : (⟨cartanElement R x + n, add_mem (cartanElement_mem_borelSubalgebra R x)
+      (positiveSubalgebra_le_borelSubalgebra R hn)⟩ : borelSubalgebra R) =
       ⟨cartanElement R x, cartanElement_mem_borelSubalgebra R x⟩ +
         ⟨n, positiveSubalgebra_le_borelSubalgebra R hn⟩ := by
     apply Subtype.ext

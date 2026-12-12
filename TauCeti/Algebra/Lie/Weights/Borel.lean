@@ -524,30 +524,15 @@ theorem mem_positiveNilradical_of_mem_genWeightSpaceOf {x : H}
     omega
   exact rootSpace_le_rootSpaceSpan (α := jχ) hposχ
 
-/-- The sum of the Cartan subalgebra and the positive nilradical is closed under the bracket: the
-Cartan preserves each root space, and the positive root spaces bracket into one another. -/
-private theorem lie_mem_sup_positiveNilradical {x y : L}
-    (hx : x ∈ (H : Submodule K L) ⊔ (positiveNilradical H b : Submodule K L))
-    (hy : y ∈ (H : Submodule K L) ⊔ (positiveNilradical H b : Submodule K L)) :
-    ⁅x, y⁆ ∈ (H : Submodule K L) ⊔ (positiveNilradical H b : Submodule K L) := by
-  rw [Submodule.mem_sup] at hx hy ⊢
-  obtain ⟨u, hu, m, hm, rfl⟩ := hx
-  obtain ⟨v, hv, n, hn, rfl⟩ := hy
-  refine ⟨⁅u, v⁆, H.lie_mem hu hv, ⁅u, n⁆ + (⁅m, v⁆ + ⁅m, n⁆), ?_, by
-    simp only [lie_add, add_lie]; abel⟩
-  refine add_mem ?_ (add_mem ?_ ?_)
-  · exact LieSubmodule.lie_mem _ (x := (⟨u, hu⟩ : H)) hn
-  · rw [← lie_skew]
-    exact neg_mem (LieSubmodule.lie_mem _ (x := (⟨v, hv⟩ : H)) hm)
-  · exact (positiveNilradical H b).lie_mem hm hn
-
 /-- The **Borel subalgebra** `𝔟 = H + n⁺` of the positive system determined by `b`.
 
 It is a subalgebra because `H` is one, because `⁅H, n⁺⁆ ≤ n⁺` — the root spaces being
 `H`-submodules — and because `n⁺` is one. -/
 noncomputable def borelSubalgebra : LieSubalgebra K L where
   __ := (H : Submodule K L) ⊔ (positiveNilradical H b : Submodule K L)
-  lie_mem' hx hy := lie_mem_sup_positiveNilradical H b hx hy
+  lie_mem' hx hy := Submodule.mem_sup_right
+    ((positiveNilradical H b).lie_mem_of_mem_sup_of_mem_sup H (fun x hx _ hy ↦
+      LieSubmodule.lie_mem _ (x := (⟨x, hx⟩ : H)) hy) hx hy)
 
 /-- The carrier of the Borel subalgebra is the submodule sum `H + n⁺`; no closure is needed. This
 is the concrete description the construction supplies, `TauCeti.mem_borelSubalgebra` being the

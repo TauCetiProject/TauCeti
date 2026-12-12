@@ -335,10 +335,11 @@ the map `U(n⁻) → U(L)` induced by the inclusion of the negative nilradical. 
 `TauCeti.universalEnvelopingEquivVermaModule_apply`, and it intertwines left multiplication on
 `U(n⁻)` with the action on `M(lam)` (`TauCeti.universalEnvelopingEquivVermaModule_mul`). -/
 noncomputable def universalEnvelopingEquivVermaModule :
-    _root_.UniversalEnvelopingAlgebra K (negativeNilradical H b) ≃ₗ[K] VermaModule b lam :=
-  (LieAlgebra.LieCharacter.cyclicEquivOfIsCompl (borelCharacter H b lam)
+    _root_.UniversalEnvelopingAlgebra K (negativeNilradical H b)
+      ≃ₗ[_root_.UniversalEnvelopingAlgebra K (negativeNilradical H b)] VermaModule b lam :=
+  LieAlgebra.LieCharacter.cyclicEquivOfIsCompl (borelCharacter H b lam)
     (isCompl_negativeNilradical_borelSubalgebra H b) _
-    (vermaIdeal_eq_span_range_ι_sub_algebraMap b lam)).restrictScalars K
+    (vermaIdeal_eq_span_range_ι_sub_algebraMap b lam)
 
 /-- The equivalence `U(n⁻) ≃ M(lam)` sends `y` to `y · v_lam`. -/
 @[simp]
@@ -346,7 +347,7 @@ theorem universalEnvelopingEquivVermaModule_apply
     (y : _root_.UniversalEnvelopingAlgebra K (negativeNilradical H b)) :
     universalEnvelopingEquivVermaModule b lam y =
       UniversalEnvelopingAlgebra.map K (negativeNilradical H b).incl y • vermaGenerator b lam := by
-  apply LieAlgebra.LieCharacter.cyclicEquivOfIsCompl_apply
+  rw [universalEnvelopingEquivVermaModule, LieAlgebra.LieCharacter.cyclicEquivOfIsCompl_apply]
 
 /-- The equivalence `U(n⁻) ≃ M(lam)` sends `1` to the canonical generator `v_lam`. -/
 theorem universalEnvelopingEquivVermaModule_one :

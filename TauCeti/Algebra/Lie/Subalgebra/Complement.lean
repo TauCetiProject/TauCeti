@@ -41,7 +41,8 @@ theorem lie_mem_of_mem_sup_of_mem_sup (B A : LieSubalgebra R L) [IsLieAbelian A]
     (hy : y ∈ A.toSubmodule ⊔ B.toSubmodule) : ⁅x, y⁆ ∈ B := by
   obtain ⟨h, hh, p, hp, rfl⟩ := Submodule.mem_sup.1 hx
   obtain ⟨k, hk, q, hq, rfl⟩ := Submodule.mem_sup.1 hy
-  rw [add_lie, lie_add, lie_add, lie_eq_zero_of_mem hh hk, zero_add, ← lie_skew p k]
-  exact add_mem (hAB h hh q hq) (add_mem (neg_mem (hAB k hk p hp)) (B.lie_mem hp hq))
+  simp only [add_lie, lie_add, lie_eq_zero_of_mem hh hk, zero_add]
+  rw [← lie_skew p k]
+  exact add_mem (neg_mem (hAB k hk p hp)) (add_mem (hAB h hh q hq) (B.lie_mem hp hq))
 
 end LieSubalgebra

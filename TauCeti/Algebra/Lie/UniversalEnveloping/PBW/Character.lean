@@ -56,9 +56,10 @@ vectors of a complement of the intersection. Their span is finite-dimensional, s
 ## Main results
 
 * `LieAlgebra.LieCharacter.cyclicEquivOfIsCompl`: the induced cyclic module is equivalent
-  over `U(A)` to `U(A)` for complementary free Lie subalgebras `A` and `B`.
-* `LieAlgebra.LieCharacter.pow_toEnd_cyclicGenerator_ne_zero_of_isCompl`: over a domain,
-  powers of a nonzero element of `A` do not kill the induced cyclic generator.
+  over `U(A)` to `U(A)` for Lie subalgebras `A` and `B` that are complementary in `L` as
+  `R`-submodules and each free as an `R`-module.
+* `LieAlgebra.LieCharacter.pow_toEnd_cyclicGenerator_ne_zero_of_isCompl`: over a ring with no
+  zero divisors, powers of a nonzero element of `A` do not kill the induced cyclic generator.
 
 * `TauCeti.UniversalEnvelopingAlgebra.span_range_ι_sub_algebraMap_ne_top_of_isCompl`: over a
   nontrivial commutative ring, if `B` has a complement and both are free, the left ideal generated
@@ -399,8 +400,9 @@ theorem map_mem_span_range_ι_sub_algebraMap_iff_of_isCompl {A : LieSubalgebra R
     characterForm_eq_zero_of_mem_span B hAB _ _ χ α hy, map_zero, Finsupp.zero_apply]
 
 variable {B} in
-/-- For complementary free Lie subalgebras `A` and `B`, the cyclic module induced by a character
-of `B` is linearly equivalent to `U(A)`, by sending `y` to its action on the cyclic generator. -/
+/-- For Lie subalgebras `A` and `B` that are complementary in `L` as `R`-submodules and each free
+as an `R`-module, the cyclic module induced by a character of `B` is linearly equivalent to `U(A)`,
+by sending `y` to its action on the cyclic generator. -/
 noncomputable def _root_.LieAlgebra.LieCharacter.cyclicEquivOfIsCompl
     {A : LieSubalgebra R L} (hAB : IsCompl (A : Submodule R L) (B : Submodule R L))
     [Module.Free R A] [Module.Free R B] (J : Submodule U U)
@@ -408,24 +410,18 @@ noncomputable def _root_.LieAlgebra.LieCharacter.cyclicEquivOfIsCompl
       _root_.UniversalEnvelopingAlgebra.ι R (x : L) - algebraMap R U (χ x))) :
     _root_.UniversalEnvelopingAlgebra R A ≃ₗ[_root_.UniversalEnvelopingAlgebra R A]
       CyclicModule J :=
-  LinearEquiv.ofBijective
-    { toFun := fun y ↦ cyclicMk J (map R A.incl y)
-      map_add' := fun y z ↦ by simp only [map_add]
-      map_smul' := fun y z ↦ by
-        -- Expose multiplication and the action restricted along the inclusion of A.
-        change cyclicMk J (map R A.incl (y * z)) =
-          map R A.incl y • cyclicMk J (map R A.incl z)
-        rw [map_mul, smul_cyclicMk] }
+  LinearEquiv.ofBijective (LinearMap.toSpanSingleton _ _ (cyclicGenerator J))
     ⟨(injective_iff_map_eq_zero _).mpr fun y hy ↦ by
-      -- Evaluate the anonymous linear map in the kernel hypothesis.
-      change cyclicMk J (map R A.incl y) = 0 at hy
-      rw [cyclicMk_eq_zero_iff, hJ] at hy
+      rw [LinearMap.toSpanSingleton_apply, LieSubalgebra.smul_cyclicModule, smul_cyclicGenerator,
+        cyclicMk_eq_zero_iff, hJ] at hy
       exact (map_mem_span_range_ι_sub_algebraMap_iff_of_isCompl χ hAB).mp hy,
     fun m ↦ by
       obtain ⟨u, rfl⟩ := cyclicMk_surjective J m
       obtain ⟨y, hy⟩ := exists_sub_map_mem_span_range_ι_sub_algebraMap χ hAB.codisjoint.eq_top u
       rw [← hJ, ← cyclicMk_eq_iff] at hy
-      exact ⟨y, hy.symm⟩⟩
+      refine ⟨y, ?_⟩
+      rw [LinearMap.toSpanSingleton_apply, LieSubalgebra.smul_cyclicModule, smul_cyclicGenerator,
+        hy]⟩
 
 variable {B} in
 /-- The PBW equivalence sends `y` to `y` acting on the cyclic generator. -/
@@ -437,15 +433,16 @@ theorem _root_.LieAlgebra.LieCharacter.cyclicEquivOfIsCompl_apply {A : LieSubalg
       _root_.UniversalEnvelopingAlgebra.ι R (x : L) - algebraMap R U (χ x)))
     (y : _root_.UniversalEnvelopingAlgebra R A) :
     χ.cyclicEquivOfIsCompl hAB J hJ y = map R A.incl y • cyclicGenerator J := by
-  rw [smul_cyclicGenerator]
-  -- The forward map of ofBijective is the anonymous linear map in the definition.
-  rfl
+  rw [← LieSubalgebra.smul_cyclicModule, ← LinearMap.toSpanSingleton_apply]
+  exact LinearEquiv.ofBijective_apply _ _
 
 variable {B} in
-/-- Powers of a nonzero element of the complementary free Lie subalgebra act nontrivially on
-the generator of a character-induced cyclic module over a domain. -/
+/-- Powers of a nonzero element of `A` act nontrivially on the generator of a character-induced
+cyclic module, when `A` and `B` are complementary in `L` as `R`-submodules, each free as an
+`R`-module, and `R` has no zero divisors. This generalizes the proof of the finite-type
+`TauCeti.pow_toEnd_vermaGenerator_ne_zero` in `TauCeti.Algebra.Lie.HighestWeight.Verma`. -/
 theorem _root_.LieAlgebra.LieCharacter.pow_toEnd_cyclicGenerator_ne_zero_of_isCompl
-    [IsDomain R] {A : LieSubalgebra R L}
+    [NoZeroDivisors R] {A : LieSubalgebra R L}
     (hAB : IsCompl (A : Submodule R L) (B : Submodule R L))
     [Module.Free R A] [Module.Free R B] (J : Submodule U U)
     (hJ : J = Submodule.span U (Set.range fun x : B ↦
@@ -455,10 +452,8 @@ theorem _root_.LieAlgebra.LieCharacter.pow_toEnd_cyclicGenerator_ne_zero_of_isCo
   have key : ((LieModule.toEnd R L (CyclicModule J) f) ^ k) (cyclicGenerator J) =
       χ.cyclicEquivOfIsCompl hAB J hJ
         ((_root_.UniversalEnvelopingAlgebra.ι R (⟨f, hf⟩ : A)) ^ k) := by
-    rw [χ.cyclicEquivOfIsCompl_apply, map_pow, map_ι,
-      ← representation_cyclicModule_apply, map_pow, representation_ι]
-    -- The inclusion of the subtype element is f; representation uses the same Lie action.
-    rfl
+    simp only [χ.cyclicEquivOfIsCompl_apply, map_pow, map_ι, LieSubalgebra.coe_incl,
+      ← representation_cyclicModule_apply, representation_ι]
   rw [key, LinearEquiv.map_ne_zero_iff]
   refine pow_ne_zero _ fun h ↦ hf0 ?_
   have := ι_injective R A (h.trans (map_zero _).symm)

@@ -39,9 +39,11 @@ the root-space decomposition of a semisimple Lie algebra.
 * `TauCeti.KacMoody.universalEnvelopingEquivVermaModule_apply` and
   `TauCeti.KacMoody.universalEnvelopingEquivVermaModule_mul`: the equivalence sends `y` to
   `y · v_λ` and is `U(n⁻)`-linear.
+* `TauCeti.KacMoody.map_incl_smul_vermaGenerator_eq_zero_iff`: `y · v_λ = 0` only for `y = 0`.
 * `TauCeti.KacMoody.pow_toEnd_vermaGenerator_ne_zero`: `f^k · v_λ ≠ 0` for every nonzero `f ∈ n⁻`;
-  in particular `fᵢ^k · v_λ ≠ 0`
-  (`TauCeti.KacMoody.pow_toEnd_negativeGenerator_vermaGenerator_ne_zero`).
+  in particular `fᵢ^k · v_λ ≠ 0` whenever `fᵢ ≠ 0`
+  (`TauCeti.KacMoody.pow_toEnd_negativeGenerator_vermaGenerator_ne_zero`). For a generalized
+  Cartan matrix every `fᵢ` is nonzero, by `TauCeti.KacMoody.negativeGenerator_ne_zero`.
 
 ## References
 
@@ -60,8 +62,6 @@ open TauCeti.UniversalEnvelopingAlgebra
 
 variable {I K H : Type*} [Field K] [AddCommGroup H] [Module K H] {A : Matrix I I ℤ}
   (R : CartanRealization (A.map (Int.cast : ℤ → K)) H) (lam : Module.Dual K H)
-
-local notation "U" => _root_.UniversalEnvelopingAlgebra K (PresentedLieAlgebra R)
 
 variable {R} (hker : LinearMap.ker (cartanElement R) ≤ LinearMap.ker lam)
 include hker
@@ -85,7 +85,7 @@ theorem universalEnvelopingEquivVermaModule_apply
     (y : _root_.UniversalEnvelopingAlgebra K (negativeSubalgebra R)) :
     universalEnvelopingEquivVermaModule lam hker y =
       UniversalEnvelopingAlgebra.map K (negativeSubalgebra R).incl y • vermaGenerator R lam := by
-  apply LieAlgebra.LieCharacter.cyclicEquivOfIsCompl_apply
+  rw [universalEnvelopingEquivVermaModule, LieAlgebra.LieCharacter.cyclicEquivOfIsCompl_apply]
 
 /-- The equivalence `U(n⁻) ≃ M(λ)` sends `1` to the generator `v_λ`. -/
 theorem universalEnvelopingEquivVermaModule_one :
@@ -103,7 +103,7 @@ theorem universalEnvelopingEquivVermaModule_mul
 
 /-- **An element of `U(n⁻)` kills the generator only if it is zero**: `y · v_λ = 0` in `M(λ)`
 exactly when `y = 0`. -/
-theorem map_smul_vermaGenerator_eq_zero_iff
+theorem map_incl_smul_vermaGenerator_eq_zero_iff
     {y : _root_.UniversalEnvelopingAlgebra K (negativeSubalgebra R)} :
     UniversalEnvelopingAlgebra.map K (negativeSubalgebra R).incl y • vermaGenerator R lam = 0 ↔
       y = 0 := by
