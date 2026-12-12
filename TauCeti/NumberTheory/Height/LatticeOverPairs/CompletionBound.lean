@@ -66,8 +66,7 @@ theorem CovolumeLE.add_two_mul_index_nonneg {T C V n p : Type*} [One T] [Fintype
     (fun ι ↦ (γ ι : ℂ))
     (L₁ := fun ι ↦ {x | L.lift (t ι) x ∈ L.integral (t ι) ι.conj (by simpa using ht ι)})
     (L₂ := fun ι ↦ {x | L.lift (t ι) x ∈ L.integral (t ι) ι (ht ι)})
-    (fun ι x hx ↦ (L.mem_integralVectors_iff ι.conj).mp (by rwa [conj_def])
-      (t ι) (by simpa using ht ι))
+    (fun ι x hx ↦ (L.mem_integralVectors_iff ι.conj).mp hx (t ι) (by simpa using ht ι))
     (fun ι x hx ↦ (L.mem_integralVectors_iff ι).mp hx (t ι) (ht ι))
     hconj hint (fun ι _ _ hu hv ↦ L.norm_iso_inner_le_one (t ι) ι (ht ι) hu hv)
   have hfamily (ι : PrimePadicIso) :
@@ -76,10 +75,13 @@ theorem CovolumeLE.add_two_mul_index_nonneg {T C V n p : Type*} [One T] [Fintype
     Sum.elim_comp_inl_inr (L.lift (t ι) ∘ b)
   have hcoord := L.gram_lift_eq (Sum.elim (b ∘ Sum.inl) (b ∘ Sum.inr))
   rw [liftCoordMatrix_sumElim, Sum.elim_comp_inl_inr] at hcoord
-  exact (L.lift 1).covolumeBudget_add_nonneg_of_heightLe_scaled_det_gram b
-    (fun ι ↦ L.lift (t ι)) γ href hinj L.posDef_gram.posSemidef hcoord
-    (L.covolumeLE_iff.mp hc)
-    (by simpa only [norm_diag_liftCoordMatrix, Function.comp_apply] using hshort)
+  have hG := L.posDef_gram.posSemidef
+  have hcompleted := (L.covolumeLE_iff.mp hc).fromCols
+    (Matrix.covolumeLE_sum_of_forall_norm_diag_le (A := L.liftCoordMatrix (b ∘ Sum.inr)) hG
+      (by simpa only [norm_diag_liftCoordMatrix, Function.comp_apply] using hshort)) hG
+  have h := (L.lift 1).covolumeBudget_add_nonneg_of_heightLe_scaled_det_gram b
+    (fun ι ↦ L.lift (t ι)) γ href hinj hG hcoord hcompleted (k := Fintype.card p)
     (by simpa only [Function.comp_apply, hfamily] using hscaled) hdenom hvolume
+  linarith only [h]
 
 end TauCeti.TwistedLattice
