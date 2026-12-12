@@ -39,21 +39,6 @@ namespace TauCeti.Examples.KeyRenewalTheorem
 
 variable (F : Measure ℝ≥0) [IsProbabilityMeasure F]
 
-/-- The convolution of the window forcing `1_{[0, c)}` with the renewal measure at a time
-`t ≥ c` is the increment `m(t) - m(t - c)` of the renewal function, for every increment law not
-concentrated at zero. -/
-theorem renewalConv_indicator_Iio_one_renewalMeasure (hF : F {0} < 1) {c t : ℝ≥0}
-    (hct : c ≤ t) :
-    renewalConv ((Iio c).indicator 1) F.renewalMeasure t =
-      (F.renewalFunction t).toReal - (F.renewalFunction (t - c)).toReal := by
-  have := F.isLocallyFiniteMeasure_renewalMeasure hF
-  have hcell : Iio c = Ico 0 c := by
-    ext s
-    simp
-  rw [hcell, renewalConv_indicator_Ico zero_le hct, tsub_zero,
-    F.toReal_renewalFunction_sub tsub_le_self]
-  simp
-
 /-- **The key renewal theorem contains Blackwell's theorem.** For a nonlattice increment law,
 the bounded-age key renewal theorem applied to the window forcing `1_{[0, c)}` gives
 `m(t) - m(t - c) → c / μ`, with limit zero when the mean `μ` is infinite. -/
@@ -65,7 +50,7 @@ example (hNL : ¬ F.IsLattice) (c : ℝ≥0) :
     mul_one] at hkey
   refine hkey.congr' ?_
   filter_upwards [eventually_ge_atTop c] with t hct
-  exact renewalConv_indicator_Iio_one_renewalMeasure F
+  exact F.renewalConv_indicator_Iio_one_renewalMeasure
     (Measure.measure_singleton_zero_lt_one_of_not_isLattice hNL) hct
 
 end TauCeti.Examples.KeyRenewalTheorem

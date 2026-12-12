@@ -38,6 +38,9 @@ excess-life tail probabilities.
 
 * `MeasureTheory.Measure.tendsto_renewalConv_indicator_Iio`: bounded-age decreasing
   forcing limit for nonlattice interarrival laws.
+* `MeasureTheory.Measure.renewalConv_indicator_Iio_one_renewalMeasure`: the window forcing
+  `1_{[0, c)}` convolved with the renewal measure is the renewal-function increment
+  `m(t) - m(t - c)`.
 * `MeasureTheory.Measure.tendsto_renewalConv_sub_dirac`: **key renewal theorem**
   excluding the artificial arrival `dirac 0`.
 * `MeasureTheory.Measure.tendsto_renewalConv`: **key renewal theorem** for the full
@@ -76,6 +79,21 @@ theorem tendsto_renewalConv_indicator_Iio (hNL : ¬ F.IsLattice)
       (measure_singleton_zero_lt_one_of_not_isLattice hNL)
   exact F.renewalMeasure.tendsto_renewalConv_indicator_Iio_of_tendsto_measureReal_Ioc
     (F.tendsto_renewalMeasure_real_Ioc hNL) A hh
+
+/-- The convolution of the window forcing `1_{[0, c)}` with the renewal measure at a time
+`t ≥ c` is the increment `m(t) - m(t - c)` of the renewal function, for every increment law not
+concentrated at zero. -/
+theorem renewalConv_indicator_Iio_one_renewalMeasure (hF : F {0} < 1) {c t : ℝ≥0}
+    (hct : c ≤ t) :
+    renewalConv ((Iio c).indicator 1) F.renewalMeasure t =
+      (F.renewalFunction t).toReal - (F.renewalFunction (t - c)).toReal := by
+  have := F.isLocallyFiniteMeasure_renewalMeasure hF
+  have hcell : Iio c = Ico 0 c := by
+    ext s
+    simp
+  rw [hcell, renewalConv_indicator_Ico zero_le hct, tsub_zero,
+    F.toReal_renewalFunction_sub tsub_le_self]
+  simp
 
 /-- **Key renewal theorem, excluding the artificial arrival.** For nonnegative decreasing
 integrable forcing and a nonlattice interarrival law, convolution against `U - δ₀`
