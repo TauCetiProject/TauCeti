@@ -258,7 +258,9 @@ theorem derivative_substAlgHom (f : K⸨X⸩) :
       _root_.LaurentSeries.derivative K ((φ : K⸨X⸩) ^ f.order) =
         f.order • (φ : K⸨X⸩) ^ (f.order - 1) •
           _root_.LaurentSeries.derivative K (φ : K⸨X⸩) := by
-    rw [_root_.LaurentSeries.derivative_zpow, smul_eq_mul]
+    rw [← TauCeti.laurentSeriesDerivation_apply,
+      (TauCeti.laurentSeriesDerivation K).leibniz_zpow,
+      TauCeti.laurentSeriesDerivation_apply]
   have hseries :
       _root_.LaurentSeries.derivative K
           ((f.powerSeriesPart.subst φ : K⟦X⟧) : K⸨X⸩) =
