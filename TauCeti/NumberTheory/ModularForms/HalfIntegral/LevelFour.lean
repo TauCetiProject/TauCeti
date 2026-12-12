@@ -7,10 +7,10 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.HalfIntegral.MulModularForm
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.LevelFour
+public import TauCeti.NumberTheory.ModularForms.HalfIntegral.SturmBound
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.HalfIntegral.Product
-import TauCeti.NumberTheory.ModularForms.HalfIntegral.SturmBound
 import Mathlib.LinearAlgebra.Matrix.Block
 
 /-!
@@ -25,7 +25,7 @@ Let `θ(z) = jacobiTheta (2z) = 1 + 2q + 2q⁴ + ⋯` and let
 
 The forms are independent because `θ^{2k+1-4j} F^j = q^j + O(q^{j+1})`, so the matrix of
 their first `⌊k/2⌋ + 1` Fourier coefficients is unitriangular. They span because, by the Sturm
-bound `TauCeti.HalfIntegralForm.eq_zero_of_coeff_eq_zero` on `Γ₀(4)`, of index `6`, those first
+bound `TauCeti.HalfIntegralForm.sturmCoeffsₗ_injective` on `Γ₀(4)`, of index `6`, those first
 `⌊k/2⌋ + 1` coefficients determine a form.
 
 ## Main definitions
@@ -38,6 +38,7 @@ bound `TauCeti.HalfIntegralForm.eq_zero_of_coeff_eq_zero` on `Γ₀(4)`, of inde
 
 * `TauCeti.HalfIntegralForm.coeff_cohenForm_of_lt`, `TauCeti.HalfIntegralForm.coeff_cohenForm_self`:
   `θ^{2(k-2j)+1} F^j = q^j + O(q^{j+1})`.
+* `TauCeti.HalfIntegralForm.sturmLength_Gamma0_four`: on `Γ₀(4)` the Sturm length is `⌊k/2⌋ + 1`.
 * `TauCeti.HalfIntegralForm.linearIndependent_cohenForm`: these forms are linearly independent.
 * `TauCeti.HalfIntegralForm.finrank_four`: `dim M_{k+1/2}(Γ₀(4)) = ⌊k/2⌋ + 1`.
 
@@ -127,38 +128,38 @@ theorem coeff_cohenForm_self (k : ℕ) (j : Fin (k / 2 + 1)) : coeff (cohenForm 
   rw [coeff_natCast_eq_qExpansion_coeff _ (T_mem_Gamma0 4), hP, coeff_X_pow_mul',
     ite_eq_left le_rfl, Nat.sub_self, coeff_zero_eq_constantCoeff_apply, hP1]
 
-/-- The first `⌊k/2⌋ + 1` Fourier coefficients of a form on `Γ₀(4)`, as a linear map. -/
-private noncomputable def firstCoeffs (k : ℕ) :
-    HalfIntegralForm k (Gamma0 4) →ₗ[ℂ] Fin (k / 2 + 1) → ℂ where
-  toFun f i := coeff f i
-  map_add' f g := funext fun i ↦ coeff_add f g i
-  map_smul' c f := funext fun i ↦ coeff_smul c f i
-
-/-- On `Γ₀(4)`, a form of weight `k + 1/2` is determined by its first `⌊k/2⌋ + 1` coefficients. -/
-private theorem firstCoeffs_injective (k : ℕ) : Function.Injective (firstCoeffs k) := by
-  refine (injective_iff_map_eq_zero _).mpr fun f hf ↦
-    eq_zero_of_coeff_eq_zero le_rfl (T_mem_Gamma0 4) fun n hn ↦ ?_
-  rw [Gamma0_four_index] at hn
-  exact congr_fun hf ⟨n, by omega⟩
+/-- On `Γ₀(4)`, of index `6`, the half-integral Sturm length in weight `k + 1/2` is `⌊k/2⌋ + 1`:
+a form is determined by its first `⌊k/2⌋ + 1` coefficients. -/
+theorem sturmLength_Gamma0_four (k : ℕ) : sturmLength k (Gamma0 4) = k / 2 + 1 := by
+  rw [sturmLength_def, Gamma0_four_index]
+  omega
 
 /-- Cohen's forms `θ^{2(k-2j)+1} F^j`, `0 ≤ j ≤ ⌊k/2⌋`, are linearly independent: the matrix of
 their first `⌊k/2⌋ + 1` coefficients is unitriangular. -/
 theorem linearIndependent_cohenForm (k : ℕ) : LinearIndependent ℂ (cohenForm k) := by
   let M : Matrix (Fin (k / 2 + 1)) (Fin (k / 2 + 1)) ℂ :=
     Matrix.of fun i j ↦ coeff (cohenForm k j) i
-  have hM : M.IsLowerTriangular := fun i j hij ↦ coeff_cohenForm_of_lt (by simpa using hij)
+  have hM : M.IsLowerTriangular := fun i j hij ↦ by
+    simp only [M, Matrix.of_apply]
+    exact coeff_cohenForm_of_lt (by simpa using hij)
   have hdet : M.det = 1 := by
     rw [Matrix.det_of_isLowerTriangular M hM]
-    exact Finset.prod_eq_one fun i _ ↦ coeff_cohenForm_self k i
-  refine LinearIndependent.of_comp (firstCoeffs k) ?_
-  exact Matrix.linearIndependent_cols_of_det_ne_zero (A := M) (by simp [hdet])
+    exact Finset.prod_eq_one fun i _ ↦ by
+      simp only [M, Matrix.of_apply, coeff_cohenForm_self]
+  refine LinearIndependent.of_comp
+    (LinearMap.funLeft ℂ ℂ (Fin.cast (sturmLength_Gamma0_four k).symm) ∘ₗ
+      sturmCoeffsₗ k (Gamma0 4)) ?_
+  convert Matrix.linearIndependent_cols_of_det_ne_zero (A := M) (by simp [hdet]) using 1
+  ext j i
+  simp [M, Matrix.col_apply]
 
 /-- **Cohen's dimension formula**: the forms of weight `k + 1/2` on `Γ₀(4)` make up a space of
 dimension `⌊k/2⌋ + 1`. -/
-theorem finrank_four (k : ℕ) : Module.finrank ℂ (HalfIntegralForm k (Gamma0 4)) = k / 2 + 1 :=
-  le_antisymm
-    (by simpa using LinearMap.finrank_le_finrank_of_injective (firstCoeffs_injective k))
-    (by simpa using (linearIndependent_cohenForm k).fintype_card_le_finrank)
+theorem finrank_four (k : ℕ) : Module.finrank ℂ (HalfIntegralForm k (Gamma0 4)) = k / 2 + 1 := by
+  have h := LinearMap.finrank_le_finrank_of_injective
+    (sturmCoeffsₗ_injective (k := k) le_rfl (T_mem_Gamma0 4))
+  rw [Module.finrank_fin_fun, sturmLength_Gamma0_four] at h
+  exact le_antisymm h (by simpa using (linearIndependent_cohenForm k).fintype_card_le_finrank)
 
 /-- **Cohen's basis** of the forms of weight `k + 1/2` on `Γ₀(4)`: the forms
 `θ^{2(k-2j)+1} F^j`, `0 ≤ j ≤ ⌊k/2⌋` (`TauCeti.HalfIntegralForm.cohenForm`). -/

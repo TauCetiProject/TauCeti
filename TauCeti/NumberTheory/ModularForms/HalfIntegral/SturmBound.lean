@@ -24,9 +24,18 @@ Its `q`-expansion is the fourth power of that of `f`, so it vanishes at `∞` to
 order of `f`, which exceeds the integral-weight Sturm bound `2(2k + 1) [SL(2, ℤ) : Γ] / 12`
 (`ModularForm.sturm_bound_finiteIndex_SL2Z`).
 
+## Main definitions
+
+* `TauCeti.HalfIntegralForm.sturmLength k Γ`: one more than the Sturm bound
+  `(2k + 1) [SL(2, ℤ) : Γ] / 24`.
+* `TauCeti.HalfIntegralForm.sturmCoeffsₗ k Γ`: the first `sturmLength k Γ` Fourier coefficients,
+  as a linear map.
+
 ## Main results
 
 * `TauCeti.HalfIntegralForm.eq_zero_of_coeff_eq_zero`: the Sturm bound in half-integral weight.
+* `TauCeti.HalfIntegralForm.sturmCoeffsₗ_injective`: a form is determined by its first
+  `TauCeti.HalfIntegralForm.sturmLength k Γ` coefficients.
 
 ## References
 
@@ -103,6 +112,43 @@ theorem eq_zero_of_coeff_eq_zero [Γ.FiniteIndex] (hΓ : Γ ≤ Gamma0 4) (hT : 
   rw [coe_fourthPow, zero_apply, Pi.mul_apply, Pi.mul_apply, mul_self_eq_zero,
     mul_self_eq_zero] at h
   rw [h, zero_apply]
+
+variable (k Γ) in
+/-- The number of Fourier coefficients that determine a form of weight `k + 1/2` on `Γ`: one more
+than the half-integral Sturm bound `(2k + 1) [SL(2, ℤ) : Γ] / 24`. -/
+noncomputable def sturmLength : ℕ :=
+  (2 * k + 1) * Γ.index / 24 + 1
+
+variable (k Γ) in
+/-- The Sturm length is one more than the half-integral Sturm bound. -/
+theorem sturmLength_def : sturmLength k Γ = (2 * k + 1) * Γ.index / 24 + 1 := by
+  rfl
+
+/-- The indices below the Sturm length are exactly those within the half-integral Sturm bound. -/
+theorem lt_sturmLength_iff {n : ℕ} : n < sturmLength k Γ ↔ 24 * n ≤ (2 * k + 1) * Γ.index := by
+  rw [sturmLength_def, Nat.lt_succ_iff, Nat.le_div_iff_mul_le (by norm_num), mul_comm]
+
+variable (k Γ) in
+/-- The first `TauCeti.HalfIntegralForm.sturmLength k Γ` Fourier coefficients of a form of weight
+`k + 1/2` on `Γ`, as a `ℂ`-linear map. By the Sturm bound it is injective
+(`TauCeti.HalfIntegralForm.sturmCoeffsₗ_injective`). -/
+noncomputable def sturmCoeffsₗ : HalfIntegralForm k Γ →ₗ[ℂ] Fin (sturmLength k Γ) → ℂ where
+  toFun f i := coeff f i
+  map_add' f g := funext fun i ↦ coeff_add f g i
+  map_smul' c f := funext fun i ↦ coeff_smul c f i
+
+/-- The `i`-th entry of `TauCeti.HalfIntegralForm.sturmCoeffsₗ k Γ f` is the `i`-th Fourier
+coefficient of `f`. -/
+@[simp]
+theorem sturmCoeffsₗ_apply (f : HalfIntegralForm k Γ) (i : Fin (sturmLength k Γ)) :
+    sturmCoeffsₗ k Γ f i = coeff f i := by
+  simp [sturmCoeffsₗ]
+
+/-- **A form of half-integral weight is determined by its coefficients up to the Sturm bound.** -/
+theorem sturmCoeffsₗ_injective [Γ.FiniteIndex] (hΓ : Γ ≤ Gamma0 4) (hT : ModularGroup.T ∈ Γ) :
+    Function.Injective (sturmCoeffsₗ k Γ) :=
+  (injective_iff_map_eq_zero _).mpr fun f hf ↦ eq_zero_of_coeff_eq_zero hΓ hT fun n hn ↦ by
+    simpa using congr_fun hf ⟨n, lt_sturmLength_iff.mpr hn⟩
 
 end HalfIntegralForm
 
