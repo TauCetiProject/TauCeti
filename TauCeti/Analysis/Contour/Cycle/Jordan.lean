@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Complex.PlaneSeparation.Inside
 public import TauCeti.Analysis.Contour.Cycle.Reverse
 public import TauCeti.Analysis.Contour.Cycle.Winding
-public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan
+public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Basic
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.JordanCurve
 
 /-!
