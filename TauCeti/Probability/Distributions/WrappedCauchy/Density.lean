@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.WrappedCauchy.Basic
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
 import TauCeti.Analysis.Complex.Poisson.Integral
 import TauCeti.Analysis.Complex.Poisson.Series
@@ -346,7 +346,7 @@ theorem hasPDF_of_hasLaw_wrappedCauchyMeasure {Ω : Type*} [MeasurableSpace Ω]
     (hX : HasLaw X (wrappedCauchyMeasure m γ) P) (hγ : 0 < γ) :
     HasPDF X P AddCircle.haarAddCircle := by
   rw [wrappedCauchyMeasure_eq_withDensity m hγ] at hX
-  exact hasPDF_of_hasLaw_withDensity (measurable_wrappedCauchyPDF m γ).aemeasurable hX
+  exact hX.hasPDF (measurable_wrappedCauchyPDF m γ).aemeasurable
 
 /-- The density of a random angle with a positive-scale wrapped Cauchy law agrees almost
 everywhere with the named wrapped Cauchy density. -/
@@ -356,6 +356,6 @@ theorem pdf_eq_wrappedCauchyPDF_of_hasLaw_wrappedCauchyMeasure
     (hX : HasLaw X (wrappedCauchyMeasure m γ) P) (hγ : 0 < γ) :
     pdf X P AddCircle.haarAddCircle =ᵐ[AddCircle.haarAddCircle] wrappedCauchyPDF m γ := by
   rw [wrappedCauchyMeasure_eq_withDensity m hγ] at hX
-  exact pdf_eq_of_hasLaw_withDensity (measurable_wrappedCauchyPDF m γ).aemeasurable hX
+  exact hX.pdf_eq (measurable_wrappedCauchyPDF m γ).aemeasurable
 
 end TauCeti.Probability
