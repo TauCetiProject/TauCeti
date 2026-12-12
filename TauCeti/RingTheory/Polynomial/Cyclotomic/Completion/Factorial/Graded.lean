@@ -75,8 +75,9 @@ noncomputable def factorialGradedMap (N : ℕ) :
 
 theorem factorialGradedMap_apply (N : ℕ) (g : R[X]) :
     factorialGradedMap R N g = Submodule.Quotient.mk ⟨fromPoly R {n | 0 < n}
-      (factorialPoly R (N - 1) * g), fromPoly_mem_factorialIdeal_iff.2 (dvd_mul_right _ _)⟩ :=
-  (rfl)
+      (factorialPoly R (N - 1) * g), fromPoly_mem_factorialIdeal_iff.2 (dvd_mul_right _ _)⟩ := by
+  simp only [factorialGradedMap, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+    Submodule.mkQ_apply, LinearMap.coe_mk, AddHom.coe_mk]
 
 /-- Every class of `H_{R,N} / H_{R,N+1}` is that of `P_{N-1} g` for a polynomial `g`: write the
 element as `h P_{N-1}` and take `g` congruent to `h` modulo `H_{R,N+1}`. -/
@@ -92,10 +93,9 @@ theorem factorialGradedMap_surjective (N : ℕ) : Function.Surjective (factorial
   have hgh : fromPoly R {n | 0 < n} g - h ∈ factorialIdeal R (N + 1) :=
     Ideal.Quotient.eq.1 ((quotientFactorialIdealAlgEquiv R (N + 1)).injective
       (by rw [quotientFactorialIdealAlgEquiv_mk_fromPoly, hg]))
-  rw [factorialGradedMap_apply, Submodule.Subquotient.mk_eq_mk_iff, Submodule.coe_mk,
-    Submodule.coe_mk, map_mul]
-  convert Ideal.mul_mem_left _ (fromPoly R {n | 0 < n} (factorialPoly R (N - 1))) hgh using 1
-  ring
+  have := Ideal.mul_mem_left _ (fromPoly R {n | 0 < n} (factorialPoly R (N - 1))) hgh
+  rw [factorialGradedMap_apply, Submodule.Subquotient.mk_eq_mk_iff]
+  simpa [map_mul, mul_sub, mul_comm] using this
 
 /-- For `N ≠ 0`, the class of `P_{N-1} g` vanishes exactly when `q ^ N - 1` divides `g`, as
 `P_N = P_{N-1} (1 - q ^ N)` and `P_{N-1}` is a nonzerodivisor. -/
@@ -103,10 +103,11 @@ theorem ker_factorialGradedMap {N : ℕ} [NeZero N] :
     LinearMap.ker (factorialGradedMap R N) = (Ideal.span {X ^ N - 1}).restrictScalars R := by
   ext g
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne N)
-  rw [LinearMap.mem_ker, factorialGradedMap_apply, Submodule.Subquotient.mk_eq_zero_iff,
-    Submodule.coe_mk, fromPoly_mem_factorialIdeal_iff, Nat.add_sub_cancel, Nat.add_sub_cancel,
-    factorialPoly_succ, (isRegular_factorialPoly n).left.dvd_cancel_left,
-    Submodule.restrictScalars_mem, Ideal.mem_span_singleton, ← neg_sub, neg_dvd]
+  simp only [LinearMap.mem_ker, factorialGradedMap_apply, Submodule.Subquotient.mk_eq_zero_iff,
+    fromPoly_mem_factorialIdeal_iff, Nat.add_sub_cancel, Submodule.restrictScalars_mem,
+    Ideal.mem_span_singleton]
+  -- `P_{n+1} = P_n (1 - q ^ (n + 1))`, and `P_n` cancels, as it is not a zero divisor.
+  rw [factorialPoly_succ, (isRegular_factorialPoly n).left.dvd_cancel_left, ← neg_sub, neg_dvd]
 
 variable (R) in
 /-- **The factorial graded equivalence.** For `N ≠ 0`, multiplication by `P_{N-1}` induces an
@@ -150,8 +151,10 @@ theorem finrank_factorialGraded [Nontrivial R] (N : ℕ) :
         rw [zero_add, factorialIdeal_one, Submodule.comap_top]
     exact Module.finrank_zero_of_subsingleton
   have : NeZero N := ⟨hN⟩
-  rw [← (factorialGradedEquiv R N).finrank_eq,
-    (AdjoinRoot.powerBasis' (monic_X_pow_sub_one hN)).finrank, AdjoinRoot.powerBasis'_dim, ← C_1,
-    natDegree_X_pow_sub_C]
+  -- `R[q]/(q ^ N - 1)` has the power basis `1, q, …, q ^ (N - 1)`.
+  have hrank : Module.finrank R (AdjoinRoot (X ^ N - 1 : R[X])) = N := by
+    rw [(AdjoinRoot.powerBasis' (monic_X_pow_sub_one hN)).finrank, AdjoinRoot.powerBasis'_dim,
+      ← C_1, natDegree_X_pow_sub_C]
+  exact (factorialGradedEquiv R N).finrank_eq.symm.trans hrank
 
 end TauCeti.CycloCompletion

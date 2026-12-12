@@ -48,10 +48,10 @@ example : factorialGradedEquiv ℤ 3 (AdjoinRoot.mk _ (X ^ 2)) =
 /-- Over `ℤ`, for `N ≥ 1`, the class of `P_{N-1}` in `H_{ℤ,N} / H_{ℤ,N+1}`, the image of the class
 of `1`, is nonzero. -/
 example (N : ℕ) [NeZero N] : factorialGradedEquiv ℤ N (AdjoinRoot.mk _ 1) ≠ 0 := by
-  rw [factorialGradedEquiv_mk, factorialGradedMap_apply, Ne, Submodule.Subquotient.mk_eq_zero_iff,
-    Submodule.coe_mk, mul_one]
   obtain ⟨M, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne N)
-  simpa using fromPoly_factorialPoly_notMem_factorialIdeal (R := ℤ) M
+  rw [factorialGradedEquiv_mk]
+  simpa [factorialGradedMap_apply, Submodule.Subquotient.mk_eq_zero_iff] using
+    fromPoly_factorialPoly_notMem_factorialIdeal (R := ℤ) M
 
 /-- Over `ℤ` the graded piece `H_{ℤ,3} / H_{ℤ,4}` has rank `3`, and the graded piece at `0` is
 zero. -/

@@ -185,8 +185,8 @@ theorem mem_primitivePart_iff {a : ℤ} {z : GradedPiece F a} :
 @[simp]
 theorem mk_mem_primitivePart_iff {a : ℤ} (x : F a) :
     Submodule.Quotient.mk x ∈ N.primitivePart hF a ↔ N x ∈ F (a - 3) := by
-  rw [mem_primitivePart_iff, gradedPieceMap_mk, Submodule.Subquotient.mk_eq_zero_iff,
-    show a - 2 - 1 = a - 3 by ring]
+  have ha : a - 2 - 1 = a - 3 := by omega
+  rw [mem_primitivePart_iff, gradedPieceMap_mk, Submodule.Subquotient.mk_eq_zero_iff, ha]
 
 end GradedPiece
 
@@ -425,7 +425,8 @@ private theorem range_gradedPiece_mapOfLE_id_eq_primitivePart
       LinearMap.id_apply] at hw
     have hx := mem_comap.1 (mem_inf.1
       ((hF.ker_inf_sup a).le (mem_sup_left x.property))).2
-    rw [show (y : V) = x - (x - y) by abel, map_sub]
+    have hy : (y : V) = x - (x - y) := by abel
+    rw [hy, map_sub]
     exact sub_mem hx (hF.apply_mem (by omega) hw)
   · intro hNy
     obtain ⟨x, hx, w, hw, hxw⟩ :=
