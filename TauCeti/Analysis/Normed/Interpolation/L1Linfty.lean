@@ -177,6 +177,20 @@ private theorem ofReal_kFunctional_l1Linfty_le_two_mul_of_pos {u : L1AddLinfty �
         exact (mul_le_mul_right hest₁ _).trans (hsub ▸ le_add_self)
     _ = 2 * μ.integratedDecreasingRearrangement (‖f ·‖ₑ) t := (two_mul _).symm
 
+private theorem tendsto_integratedDecreasingRearrangement_nhdsGT_zero {g : α → ℝ≥0∞}
+    (hfin : μ.integratedDecreasingRearrangement g 1 ≠ ∞) :
+    Tendsto (μ.integratedDecreasingRearrangement g) (𝓝[>] 0) (𝓝 0) := by
+  rw [μ.integratedDecreasingRearrangement_apply] at hfin
+  have hvol : Tendsto (volume.restrict (Ioc (0 : ℝ) 1) ∘ Ioc 0) (𝓝[>] 0) (𝓝 0) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ => bot_le)
+      fun s => Measure.restrict_apply_le _ _
+    simpa [Real.volume_Ioc] using
+      (ENNReal.tendsto_ofReal (tendsto_id (x := 𝓝 (0 : ℝ)))).mono_left nhdsWithin_le_nhds
+  refine (tendsto_setLIntegral_zero hfin hvol).congr' ?_
+  filter_upwards [Ioc_mem_nhdsGT zero_lt_one] with s ⟨_, hs⟩
+  rw [μ.integratedDecreasingRearrangement_apply, Measure.restrict_restrict measurableSet_Ioc,
+    Ioc_inter_Ioc, max_self, min_eq_left hs]
+
 /-- Indicator truncation bounds `K(t, u)` by `2 ∫₀ᵗ ‖f‖*` for `t ≥ 0`, over any normed field `𝕜`
 without requiring `NormedSpace ℝ E`. -/
 theorem ofReal_kFunctional_l1Linfty_le_two_mul {u : L1AddLinfty 𝕜 E μ} {f : α → E}
@@ -185,22 +199,13 @@ theorem ofReal_kFunctional_l1Linfty_le_two_mul {u : L1AddLinfty 𝕜 E μ} {f : 
       2 * μ.integratedDecreasingRearrangement (‖f ·‖ₑ) t := by
   obtain rfl | ht := ht.eq_or_lt
   · rw [μ.integratedDecreasingRearrangement_of_nonpos _ le_rfl, mul_zero]
-    have hfin : ∫⁻ s, μ.decreasingRearrangement (‖f ·‖ₑ) s ∂volume.restrict (Ioc 0 1) ≠ ∞ := by
-      rw [← μ.integratedDecreasingRearrangement_apply]
-      exact ((integratedDecreasingRearrangement_le_ofReal_kFunctional_l1Linfty hu
-        zero_le_one).trans_lt ENNReal.ofReal_lt_top).ne
-    have hvol : Tendsto (volume.restrict (Ioc (0 : ℝ) 1) ∘ Ioc 0) (𝓝[>] 0) (𝓝 0) := by
-      refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ => bot_le)
-        fun s => Measure.restrict_apply_le _ _
-      simpa [Real.volume_Ioc] using
-        (ENNReal.tendsto_ofReal (tendsto_id (x := 𝓝 (0 : ℝ)))).mono_left nhdsWithin_le_nhds
-    have hlim : Tendsto (fun s => 2 * ∫⁻ r in Ioc 0 s, μ.decreasingRearrangement (‖f ·‖ₑ) r
-        ∂volume.restrict (Ioc 0 1)) (𝓝[>] 0) (𝓝 0) := by
-      simpa using ENNReal.Tendsto.const_mul (tendsto_setLIntegral_zero hfin hvol) (Or.inr (by simp))
+    have hfin := ((integratedDecreasingRearrangement_le_ofReal_kFunctional_l1Linfty hu
+      zero_le_one).trans_lt ENNReal.ofReal_lt_top).ne
+    have hlim := ENNReal.Tendsto.const_mul
+      (tendsto_integratedDecreasingRearrangement_nhdsGT_zero hfin) (a := 2) (Or.inr (by simp))
+    rw [mul_zero] at hlim
     refine ge_of_tendsto hlim ?_
-    filter_upwards [Ioc_mem_nhdsGT zero_lt_one] with s ⟨hs, hs₁⟩
-    rw [Measure.restrict_restrict measurableSet_Ioc, Ioc_inter_Ioc, max_self, min_eq_left hs₁,
-      ← μ.integratedDecreasingRearrangement_apply]
+    filter_upwards [Ioc_mem_nhdsGT (show (0 : ℝ) < 1 from zero_lt_one)] with s ⟨hs, _⟩
     exact (ENNReal.ofReal_le_ofReal (kFunctional_mono le_rfl hs.le u)).trans
       (ofReal_kFunctional_l1Linfty_le_two_mul_of_pos hu hs)
   · exact ofReal_kFunctional_l1Linfty_le_two_mul_of_pos hu ht
@@ -240,20 +245,13 @@ theorem ofReal_kFunctional_l1Linfty {u : L1AddLinfty 𝕜 E μ} {f : α → E}
   obtain rfl | ht := ht.eq_or_lt
   · -- `K(0, u) ≤ K(s, u) = ∫₀ˢ ‖f‖*`, which tends to `0` as `s ↓ 0` since `∫₀¹ ‖f‖*` is finite.
     rw [μ.integratedDecreasingRearrangement_of_nonpos _ le_rfl]
-    have hfin : ∫⁻ s, μ.decreasingRearrangement (‖f ·‖ₑ) s ∂volume.restrict (Ioc 0 1) ≠ ∞ := by
-      rw [← μ.integratedDecreasingRearrangement_apply,
-        ← ofReal_kFunctional_l1Linfty_of_pos hu one_pos]
+    have hfin : μ.integratedDecreasingRearrangement (‖f ·‖ₑ) 1 ≠ ∞ := by
+      rw [← ofReal_kFunctional_l1Linfty_of_pos hu one_pos]
       exact ENNReal.ofReal_ne_top
-    have hvol : Tendsto (volume.restrict (Ioc (0 : ℝ) 1) ∘ Ioc 0) (𝓝[>] 0) (𝓝 0) := by
-      refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ => bot_le)
-        fun s => Measure.restrict_apply_le _ _
-      simpa [Real.volume_Ioc] using
-        (ENNReal.tendsto_ofReal (tendsto_id (x := 𝓝 (0 : ℝ)))).mono_left nhdsWithin_le_nhds
-    refine le_antisymm (ge_of_tendsto (tendsto_setLIntegral_zero hfin hvol) ?_) bot_le
-    filter_upwards [Ioc_mem_nhdsGT zero_lt_one] with s ⟨hs, hs₁⟩
-    rw [Measure.restrict_restrict measurableSet_Ioc, Ioc_inter_Ioc, max_self, min_eq_left hs₁,
-      ← μ.integratedDecreasingRearrangement_apply,
-      ← ofReal_kFunctional_l1Linfty_of_pos hu hs]
+    refine le_antisymm
+      (ge_of_tendsto (tendsto_integratedDecreasingRearrangement_nhdsGT_zero hfin) ?_) bot_le
+    filter_upwards [Ioc_mem_nhdsGT (show (0 : ℝ) < 1 from zero_lt_one)] with s ⟨hs, _⟩
+    rw [← ofReal_kFunctional_l1Linfty_of_pos hu hs]
     exact ENNReal.ofReal_le_ofReal (kFunctional_mono le_rfl hs.le u)
   · exact ofReal_kFunctional_l1Linfty_of_pos hu ht
 

@@ -150,7 +150,7 @@ theorem hasFatouProperty_marcinkiewicz (μ : Measure α) (ψ : ℝ → ℝ) :
   have key (t : ℝ) : μ.integratedDecreasingRearrangement g t =
       ⨆ n, μ.integratedDecreasingRearrangement (f n) t :=
     (μ.integratedDecreasingRearrangement_congr_ae hg t).trans
-      (μ.integratedDecreasingRearrangement_iSup hdir t)
+      (μ.integratedDecreasingRearrangement_iSup_of_ae_directed hdir t)
   simp only [marcinkiewicz_apply, key, ENNReal.iSup_div]
   rw [iSup_comm]
   exact iSup_congr fun t ↦ iSup_comm
