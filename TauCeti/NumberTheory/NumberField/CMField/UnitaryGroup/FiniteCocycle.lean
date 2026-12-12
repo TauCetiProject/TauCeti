@@ -7,13 +7,16 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVacuum.Haar
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FiniteMultiplier
+import TauCeti.Analysis.HeisenbergModel.WeilOperators
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.MeasureTheory.Group.Coset.Average
 import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
@@ -27,10 +30,18 @@ measure on `𝔸_fⁿ`. For `g`, `s ∈ G_f` the finite cocycle of the multiplie
 The integrand of `I` is `ψ₀(conj c₀ · y* x)` on the compact `Ô`-module `M` of the `(x, y)` with
 `x + y`, `s x`, `g s y ∈ Ôⁿ`, so `I` is a volume times a Gauss sum over `M / (M ∩ (Ôⁿ × Ôⁿ))`.
 
+`G_f` keeps `β_f` and `λ`, so `Δ_f` is a multiplier `TauCeti.WeilData.finiteMultiplier` for the
+action of `G_f` on `𝔸_fⁿ`, whose cocycle on `e_f` is `c_f`. It is `1` when `s ∈ K₀`, as the Gauss
+sum then has one term; it has modulus one, as the Weil operators of `G_f` are isometries; and it
+is trivial once `c_f(·, s) = 1` for the `s` supported on each pair `{w, w̄}` of places, as these
+and `K₀` generate `G_f`.
+
 ## Attribution
 
-Follows `New.stdLattice.cocycleIntegrand_eq`, `New.stdLattice.selfDualAddChar_traceOne_dot_congr`
-and `New.stdLattice.exists_gauss_sum_finProjAction` in `grh/src/Lib/Weil/Construction/
+Follows `New.stdLattice.cocycleIntegrand_eq`, `New.stdLattice.selfDualAddChar_traceOne_dot_congr`,
+`New.stdLattice.exists_gauss_sum_finProjAction`, `New.stdLattice.finProjAction`,
+`New.stdLattice.finProjAction_cocycle_eq_one_of_mem`, `New.stdLattice.norm_cocycle_eq_one` and the
+first step of `New.stdLattice.mem_cocycleRadical` in `grh/src/Lib/Weil/Construction/
 FiniteCocycle.lean` of grh-lean at revision `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 ## References
@@ -268,5 +279,103 @@ theorem exists_finiteCocycle_mul_eq_sum_mul (g s : finiteAdelicUnitaryGroup E n)
   rw [h, Complex.real_smul, Complex.ofReal_mul]
   linear_combination (W.finMultiplier g.val * ∑ q, (W.selfDualAddChar (γ q) : ℂ)) *
     congrArg₂ HMul.hMul (hn s) (hn (g * s))
+
+/-! ### The multiplier of `G_f` and its cocycle -/
+
+/-- `G_f` preserves the Haar measure `λ` on `𝔸_fⁿ`: the Haar character of `g` is that of the
+unitary scalar `det g`, which is `1`. -/
+private theorem measurePreserving_unitary_smul (g : finiteAdelicUnitaryGroup E n) :
+    MeasurePreserving (g • · : (n → 𝔸ᶠ[E]) → n → 𝔸ᶠ[E]) (finiteVectorMeasure (𝓞 E) E n)
+      (finiteVectorMeasure (𝓞 E) E n) := by
+  set d := GeneralLinearGroup.det (g : GL n 𝔸ᶠ[E])
+  have hd : star d * d = 1 := Units.ext <| Unitary.star_mul_self_of_mem <| by
+    rw [GeneralLinearGroup.val_det_apply]
+    exact det_of_mem_unitary (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.mp g.property)
+  have h := congrArg (distribHaarChar 𝔸ᶠ[E]) hd
+  rw [map_mul, distribHaarChar_star, map_one, ← sq,
+    pow_eq_one_iff_of_nonneg zero_le two_ne_zero] at h
+  obtain ⟨L⟩ : Nonempty (TopologicalSpace.PositiveCompacts (n → 𝔸ᶠ[E])) := inferInstance
+  have : (finiteVectorMeasure (𝓞 E) E n).Regular := Measure.regular_of_isAddLeftInvariant
+    L.isCompact L.interior_nonempty L.isCompact.measure_ne_top
+  simpa only [Subgroup.smul_def] using (⟨(continuous_const_smul (g : GL n 𝔸ᶠ[E])).measurable,
+    (Measure.map_smul_eq_self_iff_distribHaarChar_eq_one _ _).mpr <| by
+      rwa [GeneralLinearGroup.distribHaarChar_pi_finiteAdeleRing_eq_distribHaarChar_det]⟩ :
+    MeasurePreserving ((g : GL n 𝔸ᶠ[E]) • ·) _ _)
+
+variable (n) in
+/-- **The finite multiplier** `Δ_f` as a multiplier for the action of `G_f` on `𝔸_fⁿ`, which keeps
+`β_f` and `λ`. -/
+def finiteMultiplier : (W.finiteDatum n).Multiplier (finiteVectorMeasure (𝓞 E) E n)
+    (finiteAdelicUnitaryGroup E n) where
+  toFun g := W.finMultiplier g.val
+  apply_smul_smul g x y := by simp only [finiteDatum_apply, star_unitary_smul_dotProduct]
+  measurePreserving_smul := measurePreserving_unitary_smul
+  continuous_toFun := W.isLocallyConstant_finMultiplier.continuous.comp continuous_subtypeVal
+  map_one' := W.finMultiplier_one
+  map_inv' := W.finMultiplier_coe_inv
+
+/-- `Δ_f` as a multiplier of `G_f` is `finMultiplier` of the underlying matrix. -/
+@[simp]
+theorem finiteMultiplier_apply (g : finiteAdelicUnitaryGroup E n) :
+    W.finiteMultiplier n g = W.finMultiplier g.val := (rfl)
+
+/-- **The finite cocycle is `1` on `K₀`**: `c_f(g, s) = 1` for `s ∈ K₀`, as the Gauss sum then has
+the single term `1`. -/
+theorem finiteMultiplier_cocycle_eq_one_of_mem {s : finiteAdelicUnitaryGroup E n}
+    (hs : s ∈ integralAdelicUnitaryGroup E n) (g : finiteAdelicUnitaryGroup E n) :
+    (W.finiteMultiplier n).cocycle (W.finiteVacuum n) g s = 1 := by
+  obtain ⟨Q, _, _, _, γ, h, h'⟩ := W.exists_finiteCocycle_mul_eq_sum_mul g s
+  have hQ (q : Q) : q = 0 := by
+    simpa using (h' 1 q).2 fun i j ↦ by
+      simpa using mem_integralAdelicUnitaryGroup_iff.mp (inv_mem hs) i j
+  have hsum : ∑ q, (W.selfDualAddChar (γ q) : ℂ) = 1 := by
+    rw [Fintype.sum_eq_single 0 fun q hq ↦ absurd (hQ q) hq]
+    simpa using congrArg (fun z : Circle ↦ (z : ℂ)) (h' 0 0).1
+  have hgs : W.finMultiplier (g * s).val = W.finMultiplier g.val := by
+    simpa using W.finMultiplier_mul_mul_of_mem (one_mem _) hs g.val
+  have hc := (W.finiteMultiplier n).cocycle_def (W.finiteVacuum n) g s
+  simp only [finiteMultiplier_apply] at hc
+  rw [← hc, hsum, one_mul, W.finMultiplier_eq_one_of_mem (inv_mem hs), mul_one, hgs] at h
+  exact mul_right_cancel₀ (W.finMultiplier_ne_zero _) (h.trans (one_mul _).symm)
+
+open ReproducingModel in
+/-- **The finite cocycle has modulus one**: `|c_f(g, s)| = 1`, as the Weil operators of `G_f` are
+isometries and `ω((g s)⁻¹) ω(g) ω(s) = c_f(g, s)`. -/
+theorem norm_finiteMultiplier_cocycle (g s : finiteAdelicUnitaryGroup E n) :
+    ‖(W.finiteMultiplier n).cocycle (W.finiteVacuum n) g s‖ = 1 := by
+  set Δ := W.finiteMultiplier n
+  let v : ReproducingModel (W.finiteDatum n) (finiteVectorMeasure (𝓞 E) E n) (W.finiteVacuum n) :=
+    ReproducingModel.vacuum
+  have hiso (k : finiteAdelicUnitaryGroup E n) (u) :
+      innerSL (weilOp (W.finiteVacuum n) Δ k u) (weilOp (W.finiteVacuum n) Δ k u) = innerSL u u :=
+    innerSL_weilOp Δ k u u (W.finiteMultiplier_cocycle_eq_one_of_mem (one_mem _) k)
+  have hv : innerSL v v = 1 := by
+    rw [innerSL_vacuum, vacuum_apply, W.isVacuum_finiteVectorMeasure.apply_zero]
+  have h : weilOp _ Δ (g * s)⁻¹ (weilOp _ Δ g (weilOp _ Δ s v)) =
+      Δ.cocycle (W.finiteVacuum n) g s • v :=
+    DFunLike.congr_fun (weilOp_inv_mul_weilOp_mul_weilOp (e := W.finiteVacuum n) Δ g s) v
+  have h2 := congr(innerSL $h $h)
+  rw [hiso, hiso, hiso, hv, map_smul, map_smulₛₗ, _root_.smul_apply, hv] at h2
+  have h3 : ((‖Δ.cocycle (W.finiteVacuum n) g s‖ ^ 2 : ℝ) : ℂ) = 1 := by
+    simpa [← Complex.mul_conj', mul_comm] using h2.symm
+  exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp (mod_cast h3)
+
+/-- **Reduction of the triviality of `c_f` to pairs of places**: if `c_f(g, s) = 1` for every `g`
+and every `s` supported on `{w, w̄}` for a finite place `w`, then `c_f = 1`, as `K₀` and these
+elements generate `G_f`. -/
+theorem finiteMultiplier_cocycle_eq_one_of_forall_supportedOn
+    (h : ∀ w : HeightOneSpectrum (𝓞 E),
+      ∀ s ∈ finiteAdelicUnitaryGroup.supportedOn E n {w, w.conjPlace},
+        ∀ g, (W.finiteMultiplier n).cocycle (W.finiteVacuum n) g s = 1)
+    (g s : finiteAdelicUnitaryGroup E n) :
+    (W.finiteMultiplier n).cocycle (W.finiteVacuum n) g s = 1 := by
+  have hc (g : finiteAdelicUnitaryGroup E n) :=
+    W.finiteMultiplier_cocycle_eq_one_of_mem (one_mem (integralAdelicUnitaryGroup E n)) g
+  have hR := finiteAdelicUnitaryGroup.eq_top_of_integralAdelicUnitaryGroup_le
+    (H := ReproducingModel.cocycleRadical (W.finiteMultiplier n) hc)
+    (fun s hs ↦ (ReproducingModel.mem_cocycleRadical _ hc s).mpr
+      (W.finiteMultiplier_cocycle_eq_one_of_mem hs))
+    fun w s hs ↦ (ReproducingModel.mem_cocycleRadical _ hc s).mpr (h w s hs)
+  exact (ReproducingModel.mem_cocycleRadical _ hc s).mp (hR ▸ Subgroup.mem_top s) g
 
 end TauCeti.WeilData
