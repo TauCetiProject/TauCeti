@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Haar.Unique
-public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.MeasureTheory.Measure.Haar.ArchimedeanMultHaar.Gamma
+
+import TauCeti.Topology.Algebra.Group.Units
 
 /-!
 # Haar measures on `(Φ → ℂ)ˣ` and on `(ℂˣ)^Φ`
@@ -31,8 +31,9 @@ factor `Measure.haarScalarFactor Measure.haar (unitsPiMultHaar Φ)`, which is po
   `(ℂˣ)^Φ`.
 * `TauCeti.integral_unitsPiMultHaar_gamma`: the gamma integral over `(Φ → ℂ)ˣ` against
   `unitsPiMultHaar Φ` is `complexUnitsGammaIntegral`.
-* `TauCeti.integral_haar_units_pi_gamma`: the same integral against `Measure.haar` is
-  `haarScalarFactor haar (unitsPiMultHaar Φ) * complexUnitsGammaIntegral`.
+* `TauCeti.integral_isHaarMeasure_units_pi_gamma`: the same integral against any Haar measure `μ`
+  is `haarScalarFactor μ (unitsPiMultHaar Φ) * complexUnitsGammaIntegral`;
+  `TauCeti.integral_haar_units_pi_gamma` is the case `μ = Measure.haar`.
 
 ## Provenance
 
@@ -82,9 +83,18 @@ theorem integral_unitsPiMultHaar_gamma (m : Φ → ℕ) (x : ℝ) :
       (∏ τ, ‖a.val τ‖ ^ 2) ^ x ∂unitsPiMultHaar Φ = complexUnitsGammaIntegral m x := by
   rw [integral_unitsPiMultHaar, complexUnitsGammaIntegral_def]
   refine integral_congr_ae (Filter.Eventually.of_forall fun b ↦ ?_)
-  have hb (τ : Φ) :
-      ((ContinuousMulEquiv.piUnits (M := fun _ : Φ ↦ ℂ)).symm b : (Φ → ℂ)ˣ).val τ = b τ := rfl
-  simp only [hb, complexUnitsGammaWeight_def]
+  simp only [ContinuousMulEquiv.val_piUnits_symm_apply, complexUnitsGammaWeight_def]
+
+/-- **The gamma integral on `(Φ → ℂ)ˣ` against any Haar measure `μ`.** It is
+`complexUnitsGammaIntegral m x` times the positive factor
+`Measure.haarScalarFactor μ (unitsPiMultHaar Φ)`, which depends only on `μ`. -/
+theorem integral_isHaarMeasure_units_pi_gamma (μ : Measure (Φ → ℂ)ˣ) [μ.IsHaarMeasure]
+    (m : Φ → ℕ) (x : ℝ) :
+    ∫ a : (Φ → ℂ)ˣ, rexp (-∑ τ, ‖a.val τ‖ ^ 2) * (∏ τ, (‖a.val τ‖ ^ 2) ^ m τ) *
+      (∏ τ, ‖a.val τ‖ ^ 2) ^ x ∂μ =
+        Measure.haarScalarFactor μ (unitsPiMultHaar Φ) * complexUnitsGammaIntegral m x := by
+  conv_lhs => rw [Measure.isMulLeftInvariant_eq_smul μ (unitsPiMultHaar Φ)]
+  rw [integral_smul_nnreal_measure, NNReal.smul_def, integral_unitsPiMultHaar_gamma, smul_eq_mul]
 
 /-- **The gamma integral on `(Φ → ℂ)ˣ` against `Measure.haar`.** It is
 `complexUnitsGammaIntegral m x` times the positive factor
@@ -93,8 +103,7 @@ theorem integral_haar_units_pi_gamma (m : Φ → ℕ) (x : ℝ) :
     ∫ a : (Φ → ℂ)ˣ, rexp (-∑ τ, ‖a.val τ‖ ^ 2) * (∏ τ, (‖a.val τ‖ ^ 2) ^ m τ) *
       (∏ τ, ‖a.val τ‖ ^ 2) ^ x ∂Measure.haar =
         Measure.haarScalarFactor Measure.haar (unitsPiMultHaar Φ) *
-          complexUnitsGammaIntegral m x := by
-  conv_lhs => rw [Measure.isMulLeftInvariant_eq_smul Measure.haar (unitsPiMultHaar Φ)]
-  rw [integral_smul_nnreal_measure, NNReal.smul_def, integral_unitsPiMultHaar_gamma, smul_eq_mul]
+          complexUnitsGammaIntegral m x :=
+  integral_isHaarMeasure_units_pi_gamma Φ Measure.haar m x
 
 end TauCeti
