@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.PrimeCounting
 public import TauCeti.NumberTheory.LFunctions.Mertens
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
@@ -184,24 +185,17 @@ theorem mertensPrimeTail_lt_inv_sub_one {x : ℝ} (hx : 1 < x) :
     simp [f, not_lt.mpr hnx]
   rw [hzero, zero_add] at hs
   have hbound : (∑' n : ℕ, f (n + (m + 1))) ≤ (m : ℝ)⁻¹ := by
-    refine Real.tsum_le_of_sum_range_le (fun n ↦ mertensPrimeTail_term_nonneg x _) fun N ↦ ?_
-    have hnonneg : 0 ≤ ((m + N : ℕ) : ℝ)⁻¹ := by positivity
-    calc
-      _ ≤ ∑ n ∈ range N, (((n + (m + 1) : ℕ) : ℝ) ^ 2)⁻¹ := by
-        refine sum_le_sum fun n _ ↦ (mertensPrimeTail_term_le_inv_sq x (n + (m + 1))).trans ?_
-        split_ifs
-        · exact le_rfl
-        · positivity
-      _ = ∑ n ∈ Ioc m (m + N), ((n : ℝ) ^ 2)⁻¹ := by
-        calc
-          _ = ∑ n ∈ Ico (m + 1) (N + (m + 1)), ((n : ℝ) ^ 2)⁻¹ := by
-            simpa only [range_eq_Ico, zero_add] using
-              sum_Ico_add' (fun n : ℕ ↦ ((n : ℝ) ^ 2)⁻¹) 0 N (m + 1)
-          _ = _ := by
-            have hshift : N + (m + 1) = m + N + 1 := by omega
-            rw [hshift, Ico_add_one_add_one_eq_Ioc]
-      _ ≤ (m : ℝ)⁻¹ - ((m + N : ℕ) : ℝ)⁻¹ := sum_Ioc_inv_sq_le_sub hm.ne' (Nat.le_add_right m N)
-      _ ≤ (m : ℝ)⁻¹ := sub_le_self _ hnonneg
+    have hmajorant : Summable (fun n : ℕ ↦ 1 / ((n : ℝ) + m + 1) ^ 2) := by
+      simpa only [add_assoc] using
+        (Real.summable_one_div_nat_add_pow_iff ((m : ℝ) + 1)).mpr one_lt_two
+    have hshift := (summable_nat_add_iff (m + 1)).mpr (summable_mertensPrimeTail_term x)
+    have hterm (n : ℕ) : f (n + (m + 1)) ≤ 1 / ((n : ℝ) + m + 1) ^ 2 := by
+      refine (mertensPrimeTail_term_le_inv_sq x (n + (m + 1))).trans ?_
+      split_ifs
+      · simp only [Nat.cast_add, Nat.cast_one, ← add_assoc, one_div, le_refl]
+      · positivity
+    exact (hshift.tsum_le_tsum hterm hmajorant).trans
+      (by simpa only [one_div] using tsum_one_div_natCast_add_add_one_sq_le hm)
   rw [← hs]
   exact hbound.trans_lt ((inv_lt_inv₀ (Nat.cast_pos.mpr hm) (sub_pos.mpr hx)).mpr
     (Nat.sub_one_lt_floor x))

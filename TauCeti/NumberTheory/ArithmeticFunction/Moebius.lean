@@ -458,6 +458,25 @@ theorem sum_divisors_filter_sq_dvd_moebius [Ring R] (n : ℕ) :
     rw [hf, hm, hn, isMultiplicative_moebius.map_mul_of_coprime hmn, Int.cast_mul,
       (Int.cast_commute _ _).mul_pow]
 
+/-- The sum of the Möbius function over divisors whose square divides `n` is the squarefree
+indicator of `n`. -/
+theorem sum_divisors_filter_sq_dvd_moebius_eq_ite [Ring R] (n : ℕ) :
+    ∑ d ∈ n.divisors with d ^ 2 ∣ n, (μ d : R) = if Squarefree n then 1 else 0 := by
+  rw [sum_divisors_filter_sq_dvd_moebius, ← Int.cast_pow, moebius_sq]
+  split_ifs <;> simp
+
+/-- The Möbius sum over square divisors of a nonzero `n` is its squarefree indicator
+when the cutoff `L` contains every `d` with `d ^ 2 ∣ n`. -/
+theorem sum_range_filter_sq_dvd_moebius_eq_ite [Ring R] {n L : ℕ} (hn : n ≠ 0)
+    (hL : ∀ d : ℕ, d ^ 2 ∣ n → d ≤ L) :
+    ∑ d ∈ range (L + 1) with d ^ 2 ∣ n, (μ d : R) = if Squarefree n then 1 else 0 := by
+  have hfilter : {d ∈ range (L + 1) | d ^ 2 ∣ n} = {d ∈ n.divisors | d ^ 2 ∣ n} := by
+    ext d
+    simp only [mem_filter, mem_range, Nat.mem_divisors]
+    exact ⟨fun hd ↦ ⟨⟨(dvd_pow_self d two_ne_zero).trans hd.2, hn⟩, hd.2⟩,
+      fun hd ↦ ⟨Nat.lt_succ_of_le (hL d hd.2), hd.2⟩⟩
+  rw [hfilter, sum_divisors_filter_sq_dvd_moebius_eq_ite]
+
 /-- **`μ² = ζ * μ_□`**: the convolution of `ζ` with the dilation of `μ` by squares is `μ²`,
 `(ζ * μ_□)(n) = ∑_{d² ∣ n} μ(d) = μ(n)²`, in any ring. -/
 theorem coe_zeta_mul_dilateSq_moebius_apply [Ring R] (n : ℕ) :
