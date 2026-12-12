@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Units.Basic
+public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Basic
 public import TauCeti.Combinatorics.Young.Addable
 public import TauCeti.QuantumGroups.QuantumInteger.Basic
@@ -131,6 +132,33 @@ theorem unitAdditiveContent_eq_additiveContent (Q : Rˣ) (c : ℤ) :
 /-- A nonnegative additive content is a geometric sum. -/
 theorem additiveContent_natCast (Q : R) (n : ℕ) :
     additiveContent Q (n : ℤ) = ∑ i ∈ Finset.range n, Q ^ i := (rfl)
+
+/-- Separation through `n` also gives separation through the cardinality of the Young diagram
+of a partition of `n`. -/
+theorem additiveContent_ne_zero_of_le_card_ofPartition {Q : R} {n : ℕ}
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent Q d ≠ 0)
+    (μ : n.Partition) (d : ℕ) (hd : 0 < d) (hdμ : d ≤ (YoungDiagram.ofPartition μ).card) :
+    additiveContent Q d ≠ 0 :=
+  hn d hd (hdμ.trans_eq (YoungDiagram.card_ofPartition μ))
+
+/-- Nonvanishing of the positive quantum integers through `n` implies nonvanishing of
+the quantum factorial of `n`. -/
+theorem qFactorial_ne_zero_of_additiveContent_ne_zero {Q : R} {n : ℕ}
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent Q d ≠ 0) : qFactorial Q n ≠ 0 := by
+  rw [qFactorial_eq_prod_Icc]
+  refine Finset.prod_ne_zero_iff.mpr fun d hd ↦ ?_
+  obtain ⟨hd₁, hdn⟩ := Finset.mem_Icc.mp hd
+  simpa only [additiveContent_natCast] using hn d hd₁ hdn
+
+/-- If the positive quantum integers through `n` are nonzero, so is the product of the quantum
+factorials of the parts of a partition of `n`. -/
+theorem prod_qFactorial_parts_ne_zero {Q : R} {n : ℕ}
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent Q d ≠ 0) (p : n.Partition) :
+    (p.parts.map (qFactorial Q)).prod ≠ 0 := by
+  refine Multiset.prod_ne_zero fun h0 ↦ ?_
+  obtain ⟨r, hr, hr0⟩ := Multiset.mem_map.mp h0
+  exact qFactorial_ne_zero_of_additiveContent_ne_zero
+    (fun d hd hdr ↦ hn d hd (hdr.trans (Nat.Partition.le_of_mem_parts hr))) hr0
 
 /-- A negative additive content is a negative geometric sum of inverse powers. -/
 theorem additiveContent_neg_natCast (Q : R) (n : ℕ) :

@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Polynomial.Laurent.FractionRing
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Form
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.Cellular
-import TauCeti.Algebra.Polynomial.Laurent.Units
 import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Polynomial
 import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.BaseChange
 import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.PermutationModule
@@ -178,31 +177,34 @@ private theorem murphy_seminormalEquiv_apply_of_length_le
     have hstep : tableauLength t = tableauLength u + 1 := by
       simpa only [hswap] using u.length_rowYoungConjugator_swap_of_rowIndex_lt i hu hrow'
     have hlarge : tableauLength u < tableauLength s := by omega
-    have hne : s ≠ u := fun heq ↦ hlarge.ne (congrArg tableauLength heq.symm)
+    have hne : s ≠ t.swap k hk ht := fun heq ↦ hlarge.ne (congrArg tableauLength heq.symm)
     have haction := (cast_T_smul_cellBasis_swap (q := q) p u i hu hrow').trans
       (congrArg v hswap)
     have himage := (congrArg e haction).symm.trans
       (murphy_seminormalEquiv_cast_T_smul p hn e he i (v u))
-    rw [himage, seminormalRep_T_apply, ih s hlarge.le, ite_eq_right hne, mul_zero, zero_add]
+    rw [himage, seminormalRep_T_apply, ih s hlarge.le]
+    simp only [ite_eq_right hne, mul_zero, zero_add]
     by_cases hst : s = t
     · subst s
-      rw [dite_eq_right ht, ite_eq_left rfl]
-      rw [ih u le_rfl, ite_eq_left rfl, hstep]
+      simp only [dite_eq_right ht, ite_true, hstep]
+      rw [ih u le_rfl, ite_eq_left rfl]
       exact mul_seminormalOffDiag_murphy_leading p hn t i ht
         (t.one_lt_axialDistance_of_rowIndex_lt hk hrow)
-    · rw [ite_eq_right hst]
-      by_cases hs : |axialDistance s.toTableau i (by omega)| = 1
-      · rw [dite_eq_left hs, mul_zero]
-      · have hsu : s.swap i (by omega) hs ≠ u := by
+    · by_cases hs : |axialDistance s.toTableau i (by omega)| = 1
+      · simp only [dite_eq_left hs, ite_eq_right hst, mul_zero]
+      · have hsu : s.swap i (by omega) hs ≠ t.swap k hk ht := by
           intro hsu
-          refine hst (StandardYoungTableau.ext fun c ↦ ?_)
-          have hc := congrArg (fun (w : S) ↦ w c) hsu
-          rw [← hswap, swap_apply, ← hc, swap_apply, Equiv.swap_apply_self]
+          have hback : ∀ h, (t.swap k hk ht).swap i hk h = t := fun _ ↦ hswap
+          rw [← hsu] at hback
+          have hs' : |axialDistance (s.swap i (by omega) hs).toTableau i (by omega)| ≠ 1 := by
+            rwa [axialDistance_swap, abs_neg]
+          exact hst ((s.swap_swap i _ hs hs').symm.trans (hback hs'))
         have hle : tableauLength u ≤ tableauLength (s.swap i (by omega) hs) := by
           have : tableauLength s ≤ tableauLength (s.swap i (by omega) hs) + 1 :=
             s.length_rowYoungConjugator_le_swap_add_one i hs
           omega
-        rw [dite_eq_right hs, ih _ hle, ite_eq_right hsu, mul_zero, mul_zero]
+        rw [dite_eq_right hs, ih _ hle]
+        simp only [ite_eq_right hsu, ite_eq_right hst, mul_zero]
 
 open Matrix _root_.LinearMap
 
@@ -293,13 +295,10 @@ theorem det_gramMatrix_murphyCellularBasis_eq_prod :
     BilinForm.toMatrix_comp (Pi.basisFun K S) v, hdiag, det_mul, det_mul, det_transpose,
     det_toMatrix_normalized_murphy_seminormalEquiv p hn e he h₀, det_diagonal,
     ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun t _ ↦ ?_
   have hΓ := seminormalGamma_ne_zero_of_partition p hn
-  dsimp only [c, tableauLength]
-  simp only [OrderDual.ofDual_toDual]
-  field_simp [hΓ t, hΓ t₀]
-  -- Unfold the order-dual cell index when comparing the tableau factors.
-  ring1!
+  dsimp only [c, tableauLength, OrderDual.ofDual_toDual] at hΓ ⊢
+  refine Finset.prod_congr rfl fun t _ ↦ ?_
+  field_simp [hΓ t, hΓ (rowSuperstandard (ofPartition p))]
 
 end Field
 
@@ -311,32 +310,22 @@ open LaurentPolynomial
 local notation "F" => FractionRing (LaurentPolynomial ℤ)
 local notation "Q" => (fractionGenericUnit : F) ^ 2
 
-/-- Form the product of the seminormal norms over the fraction field of `ℤ[v, v⁻¹]`.
-It is a Laurent polynomial with integer coefficients. Evaluating that Laurent polynomial at
-any unit parameter gives the Gram determinant in the Murphy basis over the given commutative
-ring, including when some quantum integers vanish. -/
-theorem existsUnique_laurentPolynomial_det_gramMatrix_murphyCellularBasis
-    {n : ℕ} (p : n.Partition) :
-    ∃! f : LaurentPolynomial ℤ,
-      algebraMap (LaurentPolynomial ℤ) F f =
-        (∏ t : StandardYoungTableau (ofPartition p),
-          (p.parts.map (qFactorial Q)).prod *
-            ((↑fractionGenericUnit⁻¹ : F) ^
-              (permCoxeterSystem (ofPartition p).card).length
-                (rowYoungConjugator t.toTableau)) ^ 2 *
-            seminormalGamma Q (rowSuperstandard (ofPartition p)) / seminormalGamma Q t) ∧
-      ∀ {R : Type*} [CommRing R] (q : Rˣ),
-        ((murphyCellularBasis q n).gramMatrix (toDual p)).det = laurentEval (R := ℤ) q f := by
-  let f := ((murphyCellularBasis (genericUnit ℤ) n).gramMatrix (toDual p)).det
-  have hf := det_gramMatrix_murphyCellularBasis_eq_algebraMap
-    (q := genericUnit ℤ) (q' := fractionGenericUnit) val_fractionGenericUnit.symm n (toDual p)
-  rw [det_gramMatrix_murphyCellularBasis_eq_prod p
-    (fun _ hd _ ↦ additiveContent_fractionGenericUnit_ne_zero hd)] at hf
-  refine ⟨f, ⟨hf.symm, ?_⟩, fun g hg ↦
-    IsFractionRing.injective (LaurentPolynomial ℤ) F (hg.1.trans hf)⟩
-  intro R _ q
-  let : Algebra (LaurentPolynomial ℤ) R := (laurentEval (R := ℤ) q).toRingHom.toAlgebra
-  exact det_gramMatrix_murphyCellularBasis_eq_algebraMap (laurentEval_genericUnit q) n (toDual p)
+/-- The image of the integral Murphy Gram determinant in the fraction field of `ℤ[v, v⁻¹]`
+is the product of the seminormal norms. The determinant itself specializes at every unit
+parameter by `det_gramMatrix_murphyCellularBasis_eq_algebraMap`. -/
+theorem algebraMap_det_gramMatrix_murphyCellularBasis_eq_prod {n : ℕ} (p : n.Partition) :
+    algebraMap (LaurentPolynomial ℤ) F
+        ((murphyCellularBasis (genericUnit ℤ) n).gramMatrix (toDual p)).det =
+      ∏ t : StandardYoungTableau (ofPartition p),
+        (p.parts.map (qFactorial Q)).prod *
+          ((↑fractionGenericUnit⁻¹ : F) ^
+            (permCoxeterSystem (ofPartition p).card).length
+              (rowYoungConjugator t.toTableau)) ^ 2 *
+          seminormalGamma Q (rowSuperstandard (ofPartition p)) / seminormalGamma Q t := by
+  rw [← det_gramMatrix_murphyCellularBasis_eq_algebraMap
+    (q := genericUnit ℤ) (q' := fractionGenericUnit) val_fractionGenericUnit.symm n (toDual p)]
+  exact det_gramMatrix_murphyCellularBasis_eq_prod p
+    (fun _ hd _ ↦ additiveContent_fractionGenericUnit_ne_zero hd)
 
 end Specialization
 
