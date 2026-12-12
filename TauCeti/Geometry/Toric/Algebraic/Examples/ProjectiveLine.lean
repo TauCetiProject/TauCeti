@@ -318,9 +318,9 @@ theorem divisorClass_projectiveLineFan_eq_iff {a b : projectiveLineFan.Ray → �
     projectiveLineFan.divisorClass a = projectiveLineFan.divisorClass b ↔
       a projectiveLinePositiveRay + a projectiveLineNegativeRay =
         b projectiveLinePositiveRay + b projectiveLineNegativeRay := by
-  rw [Fan.divisorClass_eq_divisorClass_iff]
+  rw [divisorClass_eq_divisorClass_iff]
   refine ⟨fun ⟨u, hu⟩ ↦ ?_, fun h ↦ ?_⟩
-  · simp only [hu, Pi.add_apply, Fan.characterDivisor_apply,
+  · simp only [hu, Pi.add_apply, characterDivisor_apply,
       primitiveGenerator_projectiveLinePositiveRay, primitiveGenerator_projectiveLineNegativeRay,
       map_neg]
     omega
@@ -328,7 +328,7 @@ theorem divisorClass_projectiveLineFan_eq_iff {a b : projectiveLineFan.Ray → �
       Pi.evalAddMonoidHom (fun _ : Fin 1 ↦ ℤ) 0, funext fun rho ↦ ?_⟩
     rcases projectiveLineFan_ray_eq_or rho with rfl | rfl
     · simp
-    · simp only [Pi.add_apply, Fan.characterDivisor_apply,
+    · simp only [Pi.add_apply, characterDivisor_apply,
         primitiveGenerator_projectiveLineNegativeRay, map_neg, AddMonoidHom.smul_apply,
         Pi.evalAddMonoidHom_apply, Pi.one_apply, smul_eq_mul, mul_one]
       omega

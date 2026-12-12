@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Localization
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 public import Mathlib.LinearAlgebra.FreeModule.PID
+public import TauCeti.Geometry.Toric.Algebraic.Divisor.ClassGroup
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Divisor.Weights
 
 /-!
@@ -23,12 +24,14 @@ integer ray coefficients `a : Σ(1) → ℤ`, and the divisor of the character `
 the first map sending `u` to the coefficients of the divisor of `χ ^ u` (Cox–Little–Schenck,
 Theorem 4.1.3; Fulton, §3.4). The cokernel of the first map depends only on the fan, so it is the
 same group for every coefficient field. This file defines that cokernel, the class group of the
-fan, and proves the facts about it that are independent of any scheme; its identification with the
-divisor class group of the toric scheme is not part of this file:
+fan, as the class group `TauCeti.Toric.ClassGroup` of the family of primitive ray generators, and
+proves the facts about it that are independent of any scheme; its identification with the divisor
+class group of the toric scheme is not part of this file:
 
 * an invariant divisor has zero class exactly when its coefficients are those of the divisor of a
   character, and two invariant divisors have the same class exactly when they differ by the
-  divisor of a character;
+  divisor of a character (this holds for every family of vectors, see
+  `TauCeti.Toric.divisorClass_eq_zero_iff`);
 * for a complete fan the character map is injective, since a character vanishing on every ray of
   a complete fan vanishes, so the class group has rank `#Σ(1) - rank N`;
 * if some cone of the fan is regular and spans the ambient space, the class group is torsion-free:
@@ -45,11 +48,11 @@ character map `ℤ → 0` is not injective, and the regular fan with the two sep
 ## Main declarations
 
 * `TauCeti.Toric.Fan.ClassGroup`: the integer ray coefficients modulo the divisors of characters.
-* `TauCeti.Toric.Fan.divisorClass`: the class of an invariant divisor, with
-  `TauCeti.Toric.Fan.divisorClass_eq_zero_iff`, `TauCeti.Toric.Fan.divisorClass_eq_divisorClass_iff`
-  and the exactness `TauCeti.Toric.Fan.exact_characterDivisor_divisorClass`.
-* `TauCeti.Toric.Fan.ClassGroup.lift` and `TauCeti.Toric.Fan.ClassGroup.hom_ext`: the universal
-  property of the class group as the cokernel of the character map.
+* `TauCeti.Toric.Fan.divisorClass`: the class of an invariant divisor. Both are instances of the
+  class group of a family of vectors, so `TauCeti.Toric.divisorClass_eq_zero_iff`,
+  `TauCeti.Toric.divisorClass_eq_divisorClass_iff`, the exactness
+  `TauCeti.Toric.exact_characterDivisor_divisorClass` and the universal property
+  `TauCeti.Toric.ClassGroup.lift`, `TauCeti.Toric.ClassGroup.hom_ext` apply to them.
 * `TauCeti.Toric.Fan.IsComplete.characterDivisor_injective` and
   `TauCeti.Toric.Fan.IsComplete.finrank_classGroup_add_finrank`: for a complete fan the character
   map is injective, and the class group has rank `#Σ(1) - rank N`.
@@ -84,80 +87,20 @@ variable (Phi : Fan i)
 /-! ### The class group and the class of a divisor -/
 
 /-- The class group of a fan: the integer ray coefficients of invariant divisors modulo the
-coefficients of the divisors of characters. It is defined from the fan alone. By the exact sequence
+coefficients of the divisors of characters, that is, the class group `TauCeti.Toric.ClassGroup` of
+the primitive ray generators. It is defined from the fan alone. By the exact sequence
 `M → ℤ ^ Σ(1) → Cl(X_{Σ,k}) → 0` (Cox–Little–Schenck, Theorem 4.1.3) it is the divisor class group
 of the toric variety `X_{Σ,k}` over every field `k`; that comparison with the scheme is not proved
 here. -/
 abbrev ClassGroup : Type _ :=
-  (Phi.Ray → ℤ) ⧸ LinearMap.range Phi.characterDivisor.toIntLinearMap
+  Toric.ClassGroup (Ray.primitiveGenerator (Phi := Phi))
 
-/-- The class of the invariant divisor with integer ray coefficients `a`. -/
-def divisorClass : (Phi.Ray → ℤ) →ₗ[ℤ] Phi.ClassGroup :=
-  Submodule.mkQ _
+/-- The class of the invariant divisor with integer ray coefficients `a`: the map
+`TauCeti.Toric.divisorClass` of the primitive ray generators. -/
+abbrev divisorClass : (Phi.Ray → ℤ) →ₗ[ℤ] Phi.ClassGroup :=
+  Toric.divisorClass Ray.primitiveGenerator
 
 variable {Phi}
-
-/-- Every element of the class group is the class of an invariant divisor. -/
-theorem divisorClass_surjective : Function.Surjective Phi.divisorClass :=
-  Submodule.mkQ_surjective _
-
-/-- An invariant divisor has zero class exactly when its coefficients are those of the divisor of
-a character. -/
-theorem divisorClass_eq_zero_iff {a : Phi.Ray → ℤ} :
-    Phi.divisorClass a = 0 ↔ ∃ u, Phi.characterDivisor u = a := by
-  rw [divisorClass, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, LinearMap.mem_range]
-  simp only [AddMonoidHom.coe_toIntLinearMap]
-
-/-- The divisor of a character has zero class. -/
-@[simp]
-theorem divisorClass_characterDivisor (u : N →+ ℤ) :
-    Phi.divisorClass (Phi.characterDivisor u) = 0 :=
-  divisorClass_eq_zero_iff.2 ⟨u, rfl⟩
-
-/-- Two invariant divisors have the same class exactly when they differ by the divisor of a
-character. -/
-theorem divisorClass_eq_divisorClass_iff {a b : Phi.Ray → ℤ} :
-    Phi.divisorClass a = Phi.divisorClass b ↔ ∃ u, a = b + Phi.characterDivisor u := by
-  rw [← sub_eq_zero, ← map_sub, divisorClass_eq_zero_iff]
-  exact exists_congr fun u ↦ by rw [eq_comm, sub_eq_iff_eq_add']
-
-/-- The presentation `M → ℤ ^ Σ(1) → Cl → 0` is exact at `ℤ ^ Σ(1)`: the invariant divisors of
-zero class are exactly the divisors of characters. -/
-theorem exact_characterDivisor_divisorClass :
-    Function.Exact Phi.characterDivisor Phi.divisorClass := fun _ ↦
-  divisorClass_eq_zero_iff
-
-/-- The class of an invariant divisor is its image in the quotient by the divisors of
-characters. -/
-theorem divisorClass_apply (a : Phi.Ray → ℤ) : Phi.divisorClass a = Submodule.Quotient.mk a :=
-  (rfl)
-
-/-! ### The universal property -/
-
-variable {A : Type*} [AddCommGroup A]
-
-/-- A linear map on the integer ray coefficients that vanishes on the divisors of characters
-descends to the class group. -/
-def ClassGroup.lift (f : (Phi.Ray → ℤ) →ₗ[ℤ] A) (hf : ∀ u, f (Phi.characterDivisor u) = 0) :
-    Phi.ClassGroup →ₗ[ℤ] A :=
-  Submodule.liftQ _ f <| by
-    rintro _ ⟨u, rfl⟩
-    exact hf u
-
-/-- The map induced on the class group sends the class of a divisor to the value on the
-divisor. -/
-@[simp]
-theorem ClassGroup.lift_divisorClass (f : (Phi.Ray → ℤ) →ₗ[ℤ] A)
-    (hf : ∀ u, f (Phi.characterDivisor u) = 0) (a : Phi.Ray → ℤ) :
-    ClassGroup.lift f hf (Phi.divisorClass a) = f a :=
-  (rfl)
-
-/-- Two linear maps out of the class group agree when they agree on the class of every invariant
-divisor. -/
-@[ext]
-theorem ClassGroup.hom_ext {f g : Phi.ClassGroup →ₗ[ℤ] A}
-    (h : f ∘ₗ Phi.divisorClass = g ∘ₗ Phi.divisorClass) : f = g :=
-  Submodule.linearMap_qext _ h
 
 /-! ### Complete fans -/
 
@@ -169,16 +112,10 @@ theorem IsComplete.characterDivisor_injective (hPhi : Phi.IsComplete) :
 
 /-- The class group of a complete fan has rank the number of rays minus the rank of the lattice. -/
 theorem IsComplete.finrank_classGroup_add_finrank (hPhi : Phi.IsComplete) :
-    finrank ℤ Phi.ClassGroup + finrank ℤ N = Nat.card Phi.Ray := by
+    finrank ℤ Phi.ClassGroup + finrank ℤ N = Nat.card Phi.Ray :=
   have := Phi.lattice.free
   have := Phi.lattice.finite
-  have := Fintype.ofFinite Phi.Ray
-  have hinj : Function.Injective Phi.characterDivisor.toIntLinearMap :=
-    hPhi.characterDivisor_injective
-  rw [Nat.card_eq_fintype_card, ← Module.finrank_pi ℤ,
-    ← Submodule.finrank_quotient_add_finrank (LinearMap.range Phi.characterDivisor.toIntLinearMap),
-    LinearMap.finrank_range_of_inj hinj, (addMonoidHomLequivInt ℤ).finrank_eq,
-    Module.finrank_linearMap_self]
+  Toric.finrank_classGroup_add_finrank hPhi.characterDivisor_injective
 
 /-! ### Torsion-freeness -/
 
