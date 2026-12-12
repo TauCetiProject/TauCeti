@@ -177,8 +177,10 @@ theorem exists_isLocallyConstant_op_smul_eq_mul_det_iff_not_preconnectedSpace
     have hg' : g ∈ connectedComponent 1 := by
       rw [← coe_componentStabilizer_of_not_preconnectedSpace hP x₀]
       exact hg
-    exact MonoidHom.mem_ker.2 (Units.ext
-      (GeneralLinearGroup.mem_connectedComponent_one_unitarySubgroup_iff.1 hg'))
+    refine MonoidHom.mem_ker.2 (Units.ext ?_)
+    rw [MonoidHom.comp_apply, Subgroup.coe_subtype, GeneralLinearGroup.val_det_apply,
+      Units.val_one]
+    exact GeneralLinearGroup.mem_connectedComponent_one_unitarySubgroup_iff.1 hg'
 
 /-- **For a connected total space, `H⁰(𝔷_P) = 0`**: a locally constant section of the adjoint
 bundle vanishes, since its value at a point is fixed by the adjoint action of the component
