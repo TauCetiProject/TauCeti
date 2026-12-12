@@ -140,7 +140,8 @@ theorem map_restrict_hausdorffMeasure_le (hi : AntilipschitzWith L (s.domRestric
 
 /-- For a finite nonnegative multiple of Hausdorff measure of dimension `d ≥ 0`,
 the `Lᵖ` seminorm of a pullback along an `L`-inverse-Lipschitz map is at most
-`(L ^ d) ^ (1 / p)` times the seminorm on the image. The map must be a.e. measurable
+`(L ^ d) ^ (1 / p).toReal` times the seminorm on the image. The exponent is zero for
+`p = 0` and `p = ∞`. The map must be a.e. measurable
 for the raw Hausdorff measure restricted to its source set. -/
 theorem eLpNorm_comp_restrict_smul_hausdorffMeasure_le {ε : Type*} [TopologicalSpace ε]
     [ContinuousENorm ε] (hi : AntilipschitzWith L (s.domRestrict f)) {d : ℝ} {c : ℝ≥0}

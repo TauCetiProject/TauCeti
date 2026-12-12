@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Measure
+public import Mathlib.Geometry.Euclidean.Volume.Measure
+public import TauCeti.Analysis.Normed.Affine.Simplex
 public import Mathlib.MeasureTheory.Measure.WithDensity
 
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Module.Convex
@@ -321,6 +324,22 @@ theorem interior_ae_eq_closedInterior [NeZero n] (s : Simplex ℝ E n) :
   rw [ae_eq_set]
   exact ⟨by simp [sdiff_eq_empty.mpr s.interior_subset_closedInterior],
     s.addHaar_closedInterior_sdiff_interior μ⟩
+
+end Affine.Simplex
+
+namespace Affine.Simplex
+
+/-- On a full-dimensional simplex in a real inner product space, normalized Hausdorff
+measure on the closed simplex equals volume restricted to the open cell. -/
+@[simp]
+theorem restrict_euclideanHausdorffMeasure_closedInterior_eq_restrict_volume_cellOpen
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    [MeasurableSpace F] [BorelSpace F] {n : ℕ} (K : Simplex ℝ F n) (hF : finrank ℝ F = n) :
+    (μHE[n] : Measure F).restrict K.closedInterior = volume.restrict (K.cellOpen : Set F) := by
+  have hvol : (μHE[n] : Measure F) = volume := by
+    simpa only [hF] using (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := F))
+  rw [hvol, K.coe_cellOpen]
+  exact K.convex_closedInterior.restrict_eq_restrict_interior volume
 
 end Affine.Simplex
 

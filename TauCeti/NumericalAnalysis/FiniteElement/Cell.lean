@@ -11,10 +11,11 @@ public import TauCeti.Geometry.Convex.FullSimplex
 public import TauCeti.Geometry.Euclidean.Incenter
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 import TauCeti.Analysis.Convex.Combination
-import TauCeti.Analysis.Convex.Measure
 import TauCeti.MeasureTheory.Measure.Hausdorff
+import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import Mathlib.Topology.Order.Lattice
 import TauCeti.Analysis.Convex.Topology
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
@@ -465,15 +466,6 @@ theorem hausdorffMeasure_closedInterior_lt_top [NormedAddCommGroup V] [NormedSpa
   rw [cellMap_image_fullSimplex, finrank_euclideanSpace_fin] at hlt
   exact (hausdorffMeasure_mono hs _).trans_lt hlt
 
-/-- On a full-dimensional Euclidean cell, intrinsic Hausdorff measure on the closed
-simplex equals volume restricted to the open cell. -/
-theorem restrict_euclideanHausdorffMeasure_closedInterior_eq_volume_cellOpen
-    (K : Simplex ℝ (EuclideanSpace ℝ (Fin n)) n) :
-    (μHE[n] : Measure (EuclideanSpace ℝ (Fin n))).restrict K.closedInterior =
-      volume.restrict (K.cellOpen : Set _) := by
-  rw [EuclideanSpace.euclideanHausdorffMeasure_eq_volume, K.coe_cellOpen]
-  exact K.convex_closedInterior.restrict_eq_restrict_interior volume
-
 /-- Functions continuous on a closed simplex that agree almost everywhere for Hausdorff
 measure of the dimension of the simplex agree everywhere on the closed simplex. -/
 theorem eqOn_closedInterior_of_ae_eq_hausdorffMeasure {V P F : Type*}
@@ -502,6 +494,20 @@ theorem eqOn_closedInterior_of_ae_eq_hausdorffMeasure {V P F : Type*}
   rw [← K.cellMap_image_fullSimplex] at hx
   obtain ⟨y, hy, rfl⟩ := hx
   exact heq hy
+
+/-- An almost-everywhere inequality between continuous functions on a closed simplex for
+its intrinsic Hausdorff measure holds everywhere on the closed simplex. -/
+theorem leOn_closedInterior_of_ae_le_euclideanHausdorffMeasure {V P : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [MetricSpace P] [NormedAddTorsor V P]
+    [MeasurableSpace P] [BorelSpace P] {n : ℕ} (K : Simplex ℝ P n) {f g : P → ℝ}
+    (hf : ContinuousOn f K.closedInterior) (hg : ContinuousOn g K.closedInterior)
+    (h : f ≤ᵐ[μHE[n].restrict K.closedInterior] g) : ∀ x ∈ K.closedInterior, f x ≤ g x := by
+  rw [Measure.euclideanHausdorffMeasure_def, Measure.restrict_smul,
+    Measure.ae_smul_measure_eq (Measure.addHaarScalarFactor_volume_hausdorffMeasure_ne_zero n)] at h
+  have heq : (fun y ↦ min (f y) (g y)) =ᵐ[μH[(n : ℝ)].restrict K.closedInterior] f :=
+    h.mono fun _ hy ↦ min_eq_left hy
+  exact fun x hx ↦ min_eq_left_iff.mp (K.eqOn_closedInterior_of_ae_eq_hausdorffMeasure
+    (hf.inf hg) hf heq hx)
 
 /-- A function continuous on a closed simplex lies in every Lᵖ with respect to Hausdorff
 measure in the dimension of the simplex, restricted to the simplex. -/

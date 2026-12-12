@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Moments.Basic
+public import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Geometry.Euclidean.Volume.Measure
-import TauCeti.NumericalAnalysis.FiniteElement.InverseEstimate
+import TauCeti.Analysis.Convex.Measure
+import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 
 /-!
 # Bounds for polynomial moment weights
@@ -18,7 +19,8 @@ import TauCeti.NumericalAnalysis.FiniteElement.InverseEstimate
 On a simplex, the value of a polynomial of bounded degree is controlled by its
 intrinsic L² norm. On shape-regular cells and their facets, the resulting
 bounds on polynomial weights control the averaging moments in the Scott–Zhang
-interpolant.
+interpolant. The diameter scaling uses
+`Affine.Simplex.norm_cellJacobian_symm_le_of_cellDiam_le`.
 
 ## References
 
@@ -68,8 +70,8 @@ theorem norm_polynomial_moment_weight_apply_le (K : Simplex ℝ (EuclideanSpace 
 /-- Fix a reference simplex of dimension `m` in `d`-dimensional Euclidean space.
 For every positive-dimensional shape-regular cell, polynomial weights of degree at most
 `k` representing evaluation on the image of the reference simplex under the cell map
-are bounded there by `C h⁻ᵐ`. The constant depends on the reference simplex, degree and
-shape bound. The diameter scaling uses `Affine.Simplex.norm_cellJacobian_symm_le_of_cellDiam_le`. -/
+are bounded pointwise on the mapped closed simplex by `C h⁻ᵐ`, where `h` is the supporting
+cell's diameter. The constant depends on the reference simplex, degree and shape bound. -/
 theorem exists_norm_polynomial_moment_weight_apply_le_on_map_cellMap {d m : ℕ} [NeZero d]
     (F : Simplex ℝ (EuclideanSpace ℝ (Fin d)) m) (k : ℕ) (σ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d),
@@ -78,7 +80,7 @@ theorem exists_norm_polynomial_moment_weight_apply_le_on_map_cellMap {d m : ℕ}
       ∀ a ∈ S, ∀ g ∈ polynomialsDegLE (Fin d) k,
         (∀ f ∈ polynomialsDegLE (Fin d) k, (∫ x in S, g x * f x ∂μHE[m]) = f a) →
         ∀ x ∈ S, ‖g x‖ ≤ C / K.cellDiam ^ m := by
-  obtain ⟨C, hC, href⟩ := F.exists_norm_apply_le_lpNorm_two k
+  obtain ⟨C, hC, href⟩ := F.exists_norm_apply_le_lpNorm k (p := 2) (by norm_num)
   let b := 4 * Metric.diam (fullSimplex d) * |σ|
   have hb : 0 ≤ b := by positivity [Metric.diam_nonneg (s := fullSimplex d)]
   refine ⟨C ^ 2 * b ^ m, mul_nonneg (sq_nonneg C) (pow_nonneg hb _),
@@ -89,7 +91,9 @@ theorem exists_norm_polynomial_moment_weight_apply_le_on_map_cellMap {d m : ℕ}
     simpa only [L, coe_nnNorm, b, abs_of_pos hσ] using K.norm_cellJacobian_symm_le_of_cellDiam_le hK
   have hweight := (F.map K.cellMap K.cellMap_injective).norm_polynomial_moment_weight_apply_le
     (D := C * ((L : ℝ) ^ m) ^ (1 / 2 : ℝ)) (by positivity)
-    (fun _ hf _ hx ↦ F.norm_apply_le_lpNorm_two_map K.antilipschitzWith_cellMap hC href hf hx)
+    (fun _ hf _ hx ↦ by
+      simpa only [one_div, ENNReal.toReal_inv, ENNReal.toReal_ofNat] using
+        F.norm_apply_le_lpNorm_map K.antilipschitzWith_cellMap hC href hf hx)
     ha hg hrep hx
   calc
     ‖g x‖ ≤ (C * ((L : ℝ) ^ m) ^ (1 / 2 : ℝ)) ^ 2 := hweight
@@ -99,11 +103,11 @@ theorem exists_norm_polynomial_moment_weight_apply_le_on_map_cellMap {d m : ℕ}
     _ = _ := by rw [div_pow, mul_div_assoc]
 
 /-- On the image of a fixed reference `m`-simplex under the cell map of a
-positive-dimensional shape-regular cell, the intrinsic Lᵠ norm of a polynomial
-weight of degree at most `k` is bounded by `C h^(m (1/q - 1))` when the weight reproduces
+positive-dimensional shape-regular cell, the real value `(eLpNorm g q _).toReal` for a polynomial
+weight `g` of degree at most `k` is bounded by `C h^(m (q⁻¹.toReal - 1))` when the weight reproduces
 evaluation of degree-at-most-`k` polynomials at a point of that mapped closed simplex.
-Here `h` is the cell diameter. The constant depends on the reference simplex, the exponent,
-the degree and the shape bound. -/
+Here `h` is the cell diameter and `q⁻¹.toReal` is zero at `q = 0` and `q = ∞`. The constant depends
+on the reference simplex, the exponent, the degree and the shape bound. -/
 theorem exists_lpNorm_polynomial_moment_weight_map_cellMap_le {d m : ℕ} [NeZero d]
     (F : Simplex ℝ (EuclideanSpace ℝ (Fin d)) m) (k : ℕ) (σ : ℝ) (q : ℝ≥0∞) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d),
@@ -199,7 +203,8 @@ theorem exists_norm_integral_cell_moment_le (d : ℕ) [NeZero d] (k : ℕ) (σ :
   refine ⟨C, hC, fun K hK a ha g hg hrep u ↦ ?_⟩
   have h := href K hK
   simp only [K.refSimplex_map_cellMap,
-    K.restrict_euclideanHausdorffMeasure_closedInterior_eq_volume_cellOpen] at h
+    K.restrict_euclideanHausdorffMeasure_closedInterior_eq_restrict_volume_cellOpen
+      finrank_euclideanSpace_fin] at h
   simpa only [Lp.norm_def] using h a ha g hg hrep u (Lp.memLp u)
 
 end TauCeti

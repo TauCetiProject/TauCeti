@@ -20,7 +20,8 @@ trace of a function on the cell gives a continuous linear degree of freedom
 defined for all first-order Sobolev functions of finite exponent. It reproduces
 polynomial nodal values and vanishes on functions with zero Sobolev boundary
 values on any containing domain whose frontier includes the facet. On shape-regular
-cells its size is bounded by a scaled sum of the volume value and gradient norms.
+cells its size is bounded by a scaled sum of the volume value and gradient norms, using
+the scaled facet trace estimate `TauCeti.exists_norm_facetTrace_le`.
 
 ## References
 
@@ -38,13 +39,6 @@ open scoped ENNReal
 namespace Affine.Simplex
 
 variable {ι : Type*} [Fintype ι] {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-private theorem facetTrace_measure_eq
-    (K : Simplex ℝ (EuclideanSpace ℝ ι) (n + 1))
-    (hF : finrank ℝ (EuclideanSpace ℝ ι) = n + 1) (i : Fin (n + 2)) :
-    (μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1] : Measure (EuclideanSpace ℝ ι)).restrict
-        (K.faceOpposite i).closedInterior = μHE[n].restrict (K.faceOpposite i).closedInterior := by
-  simp only [hF, Nat.add_sub_cancel]
 
 /-- For finite exponent p ≥ 1 and a full-dimensional simplex, evaluation at a point of a
 closed facet
@@ -134,8 +128,7 @@ variable {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 bounded by `C h^(-(n + 1)/p) (‖u‖_{Lᵖ(K)} + h ‖∇u‖_{Lᵖ(K)})` when its polynomial
 weight, of degree at most `k`, represents evaluation at a point of the facet.
 Here `h` is the diameter of the `(n + 1)`-dimensional cell, and `C` depends only
-on dimension, degree, exponent and the shape bound. The factor `h^(-1/p)` in the trace
-step comes from `TauCeti.exists_norm_facetTrace_le` (#58421). -/
+on dimension, degree, exponent and the shape bound. -/
 theorem exists_norm_integral_facet_moment_le (hp : p ≠ ⊤) (k : ℕ) (σ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (K : Simplex ℝ (EuclideanSpace ℝ (Fin (n + 1))) (n + 1)),
       K.cellDiam ≤ σ * K.cellInball → ∀ (i : Fin (n + 2)),

@@ -8,15 +8,12 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
-public import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
+public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import TauCeti.Analysis.Calculus.IteratedFDeriv.InverseEstimate
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
-import TauCeti.Analysis.Normed.Module.FiniteDimension.EquivalentNorms
 import TauCeti.Geometry.Euclidean.Volume.Measure
-import TauCeti.MeasureTheory.Function.Lp.Exponent
-import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Local inverse estimates and discrete trace inequalities on shape-regular cells
@@ -76,105 +73,6 @@ public section
 
 open Metric Set MeasureTheory Affine
 open scoped ENNReal NNReal
-
-namespace Affine.Simplex
-
-open TauCeti
-
-variable {ι : Type*} [Fintype ι] {n k : ℕ}
-
-/-- On a fixed closed simplex of any dimension, a polynomial of degree at most `k` is
-bounded pointwise by a constant times its intrinsic Hausdorff L² norm.
-`LinearMap.exists_norm_le_mul_norm_of_inf_ker_le` compares the polynomial images
-in L² and L∞. -/
-theorem exists_norm_apply_le_lpNorm_two (K : Simplex ℝ (EuclideanSpace ℝ ι) n) (k : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ f ∈ polynomialsDegLE ι k, ∀ x ∈ K.closedInterior,
-      ‖f x‖ ≤ C * (eLpNorm f 2 (μHE[n].restrict K.closedInterior)).toReal := by
-  let μ := (μHE[n] : Measure (EuclideanSpace ℝ ι)).restrict K.closedInterior
-  let S := polynomialsDegLE ι k
-  have : IsFiniteMeasure μ :=
-    isFiniteMeasure_restrict.mpr (Measure.euclideanHausdorffMeasure_lt_top_iff.mpr
-      (K.hausdorffMeasure_closedInterior_lt_top le_rfl)).ne
-  let hLp (f : S) : MemLp (f : EuclideanSpace ℝ ι → ℝ) ∞ μ :=
-    K.memLp_euclideanHausdorffMeasure_of_mem_polynomialsDegLE f.property ∞
-  let Jtop : S →ₗ[ℝ] Lp ℝ ∞ μ :=
-    { toFun f := (hLp f).toLp f
-      map_add' f g := MemLp.toLp_add (hLp f) (hLp g)
-      map_smul' c f := MemLp.toLp_const_smul c (hLp f) }
-  have hJtop (f : S) : Jtop f = (hLp f).toLp f := (rfl)
-  let I : Lp ℝ ∞ μ →L[ℝ] Lp ℝ 2 μ := Lp.ofExponentLEL ℝ ℝ le_top
-  let J₂ := I.toLinearMap.comp Jtop
-  have hJ₂ (f : S) : J₂ f = ((hLp f).mono_exponent (le_top : (2 : ℝ≥0∞) ≤ ∞)).toLp f := by
-    simp only [J₂, I, LinearMap.comp_apply, ContinuousLinearMap.coe_coe, hJtop,
-      Lp.ofExponentLEL_toLp]
-  have hI : Function.Injective I := Lp.ofExponentLEL_injective le_top
-  have hker : LinearMap.ker J₂ = LinearMap.ker Jtop :=
-    Jtop.ker_comp_of_ker_eq_bot (LinearMap.ker_eq_bot.mpr hI)
-  obtain ⟨C, hC⟩ := Jtop.exists_norm_le_mul_norm_of_inf_ker_le (S := ⊤)
-    (by rw [hker]; exact inf_le_right)
-  refine ⟨max C 0, le_max_right _ _, fun f hf x hx ↦ ?_⟩
-  have hfcont := (contDiff_of_mem_polynomialsDegLE (n := 0) hf).continuous.norm
-  have hbound := hC ⟨f, hf⟩ (Submodule.mem_top)
-  let B := ‖Jtop ⟨f, hf⟩‖
-  have ha : ∀ᵐ y ∂μ, ‖f y‖ ≤ B := by
-    filter_upwards [(hLp ⟨f, hf⟩).coeFn_toLp,
-      Lp.ae_norm_le_norm_top (Jtop ⟨f, hf⟩)] with y hy hB
-    rw [hJtop, hy] at hB
-    exact hB
-  have heq : (fun y ↦ min (‖f y‖) B) =ᵐ[μ] fun y ↦ ‖f y‖ :=
-    ha.mono fun _ hy ↦ min_eq_left hy
-  have h := K.eqOn_closedInterior_of_ae_eq_hausdorffMeasure
-    (hfcont.min continuous_const).continuousOn hfcont.continuousOn (by
-      dsimp only [μ] at heq
-      rw [Measure.euclideanHausdorffMeasure_def, Measure.restrict_smul,
-        Measure.ae_smul_measure_eq (Measure.addHaarScalarFactor_volume_hausdorffMeasure_ne_zero n)]
-        at heq
-      exact heq) hx
-  calc ‖f x‖ ≤ B := min_eq_left_iff.mp h
-    _ ≤ C * (eLpNorm f 2 μ).toReal := by
-      simpa only [hJ₂, Lp.norm_toLp] using hbound
-    _ ≤ max C 0 * (eLpNorm f 2 μ).toReal :=
-      mul_le_mul_of_nonneg_right (le_max_left _ _) ENNReal.toReal_nonneg
-
-/-- A bound for polynomial evaluation in the intrinsic L² norm on a simplex transfers
-to its injective affine image. For an inverse-Lipschitz constant `L` of the map, the
-constant grows by at most `L ^ (n / 2)` by
-`AntilipschitzWith.eLpNorm_comp_restrict_smul_hausdorffMeasure_le`. -/
-theorem norm_apply_le_lpNorm_two_map {κ : Type*} [Fintype κ]
-    (K : Simplex ℝ (EuclideanSpace ℝ ι) n)
-    {A : EuclideanSpace ℝ ι →ᵃ[ℝ] EuclideanSpace ℝ κ} {L : ℝ≥0}
-    (hA : AntilipschitzWith L A) {C : ℝ} (hC : 0 ≤ C)
-    (href : ∀ f ∈ polynomialsDegLE ι k, ∀ x ∈ K.closedInterior,
-      ‖f x‖ ≤ C * (eLpNorm f 2 (μHE[n].restrict K.closedInterior)).toReal)
-    {f : EuclideanSpace ℝ κ → ℝ} (hf : f ∈ polynomialsDegLE κ k)
-    {x : EuclideanSpace ℝ κ} (hx : x ∈ (K.map A hA.injective).closedInterior) :
-    ‖f x‖ ≤ C * ((L : ℝ) ^ (n : ℕ)) ^ (1 / 2 : ℝ) *
-      (eLpNorm f 2 (μHE[n].restrict (K.map A hA.injective).closedInterior)).toReal := by
-  let c := Measure.addHaarScalarFactor (volume : Measure (EuclideanSpace ℝ (Fin n))) μH[(n : ℝ)]
-  have hnorm : eLpNorm (f ∘ A) 2 (μHE[n].restrict K.closedInterior) ≤
-      ((L : ℝ≥0∞) ^ (n : ℝ)) ^ (1 / 2 : ℝ≥0∞).toReal *
-        eLpNorm f 2 (μHE[n].restrict (K.map A hA.injective).closedInterior) := by
-    simp only [Measure.euclideanHausdorffMeasure_def, closedInterior_map]
-    exact (hA.domRestrict K.closedInterior).eLpNorm_comp_restrict_smul_hausdorffMeasure_le
-      (c := c) A.continuous_of_finiteDimensional.aemeasurable n.cast_nonneg 2
-  have hfin : eLpNorm f 2 (μHE[n].restrict (K.map A hA.injective).closedInterior) ≠ ∞ :=
-    MemLp.eLpNorm_ne_top
-      ((K.map A hA.injective).memLp_euclideanHausdorffMeasure_of_mem_polynomialsDegLE hf 2)
-  have hr := ENNReal.toReal_mono (ENNReal.mul_ne_top
-    (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg
-      (ENNReal.rpow_ne_top_of_nonneg n.cast_nonneg ENNReal.coe_ne_top)) hfin) hnorm
-  rw [closedInterior_map] at hx
-  obtain ⟨y, hy, rfl⟩ := hx
-  calc
-    ‖f (A y)‖ ≤ C * (eLpNorm (f ∘ A) 2 (μHE[n].restrict K.closedInterior)).toReal :=
-      href _ (comp_affineMap_mem_polynomialsDegLE hf A) y hy
-    _ ≤ _ := by
-      rw [mul_assoc]
-      apply mul_le_mul_of_nonneg_left _ hC
-      simpa only [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.coe_toReal,
-        Real.rpow_natCast, one_div, ENNReal.toReal_inv, ENNReal.toReal_ofNat] using hr
-
-end Affine.Simplex
 
 namespace TauCeti
 

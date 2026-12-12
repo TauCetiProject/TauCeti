@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 public import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 public import TauCeti.MeasureTheory.Function.L2Space.FiniteDimensionalMoments
 public import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Mul
 import TauCeti.Analysis.Convex.Measure
-import TauCeti.Analysis.Convex.Combination
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Polynomial evaluation by moments on simplices
@@ -31,7 +30,7 @@ and zero-dimensional simplices.
 
 public section
 
-open MeasureTheory Set TauCeti
+open MeasureTheory Module Set TauCeti
 open scoped ENNReal NNReal
 
 namespace Affine.Simplex
@@ -137,30 +136,32 @@ theorem exists_polynomial_integral_mul_eq_eval_euclideanHausdorffMeasure
 /-- For an n-simplex in n-dimensional Euclidean space, evaluation on bounded-degree polynomials
 is represented by a polynomial moment for Lebesgue measure. -/
 theorem exists_polynomial_integral_mul_eq_eval_volume
-    (K : Simplex ℝ (EuclideanSpace ℝ (Fin n)) n) (k : ℕ)
-    {a : EuclideanSpace ℝ (Fin n)} (ha : a ∈ K.closedInterior) :
-    ∃ g ∈ polynomialsDegLE (Fin n) k, ∀ f ∈ polynomialsDegLE (Fin n) k,
+    (K : Simplex ℝ (EuclideanSpace ℝ ι) n)
+    (hK : finrank ℝ (EuclideanSpace ℝ ι) = n) (k : ℕ)
+    {a : EuclideanSpace ℝ ι} (ha : a ∈ K.closedInterior) :
+    ∃ g ∈ polynomialsDegLE ι k, ∀ f ∈ polynomialsDegLE ι k,
       (∫ x in K.closedInterior, g x * f x ∂volume) = f a := by
-  simpa only [EuclideanSpace.euclideanHausdorffMeasure_eq_volume] using
-    K.exists_polynomial_integral_mul_eq_eval_euclideanHausdorffMeasure k ha
+  rw [← InnerProductSpace.euclideanHausdorffMeasure_eq_volume, hK]
+  exact K.exists_polynomial_integral_mul_eq_eval_euclideanHausdorffMeasure k ha
 
 /-- At any point of a full-dimensional closed simplex, evaluation of bounded-degree
 polynomials extends to a continuous linear functional on the Lᵖ space of the open
 cell, given by a polynomial moment. -/
 theorem exists_polynomial_cell_moment_functional
-    (K : Simplex ℝ (EuclideanSpace ℝ (Fin n)) n) (k : ℕ)
-    {a : EuclideanSpace ℝ (Fin n)} (ha : a ∈ K.closedInterior)
+    (K : Simplex ℝ (EuclideanSpace ℝ ι) n)
+    (hK : finrank ℝ (EuclideanSpace ℝ ι) = n) (k : ℕ)
+    {a : EuclideanSpace ℝ ι} (ha : a ∈ K.closedInterior)
     (p : ℝ≥0∞) [Fact (1 ≤ p)] :
-    ∃ g ∈ polynomialsDegLE (Fin n) k,
+    ∃ g ∈ polynomialsDegLE ι k,
       ∃ L : StrongDual ℝ (Lp ℝ p (volume.restrict (K.cellOpen : Set _))),
         (∀ u, L u = ∫ x in (K.cellOpen : Set _), g x * u x) ∧
-        ∀ f ∈ polynomialsDegLE (Fin n) k, ∀ u : Lp ℝ p (volume.restrict (K.cellOpen : Set _)),
+        ∀ f ∈ polynomialsDegLE ι k, ∀ u : Lp ℝ p (volume.restrict (K.cellOpen : Set _)),
           u =ᵐ[volume.restrict (K.cellOpen : Set _)] f → L u = f a := by
   let _ : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
   have hm := K.exists_polynomial_moment_functional k ha _
     (Measure.addHaarScalarFactor_volume_hausdorffMeasure_ne_zero n) p p.conjExponent
   rw [← Measure.euclideanHausdorffMeasure_def,
-    K.restrict_euclideanHausdorffMeasure_closedInterior_eq_volume_cellOpen] at hm
+    K.restrict_euclideanHausdorffMeasure_closedInterior_eq_restrict_volume_cellOpen hK] at hm
   exact hm
 
 /-- A cell moment given by integration against a weight reproduces polynomial evaluation on
@@ -179,7 +180,9 @@ theorem integral_cell_moment_eq_eval_iff
     rw [hT]
     exact integral_congr_ae (hu.mono fun x hx ↦ congrArg (g x * ·) hx)
   refine ⟨fun h f hf u hu ↦ (hmoment f u hu).trans (h f hf), fun h f hf ↦ ?_⟩
-  have hfLp := K.memLp_cellOpen_of_mem_polynomialsDegLE hf p
+  have hfLp := (contDiff_of_mem_polynomialsDegLE (n := 0) hf).continuous.continuousOn
+    |>.memLp_restrict_of_subset_isCompact (μ := volume) K.isCompact_closedInterior
+      K.cellOpen.isOpen.measurableSet K.cellOpen_subset_closedInterior p
   exact (hmoment f (hfLp.toLp f) hfLp.coeFn_toLp).symm.trans
     (h f hf (hfLp.toLp f) hfLp.coeFn_toLp)
 
