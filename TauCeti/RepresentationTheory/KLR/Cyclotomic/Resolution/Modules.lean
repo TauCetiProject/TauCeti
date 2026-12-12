@@ -46,6 +46,11 @@ variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
 def blockCyclotomicRelations : Submodule (QuiverHeckeAlgebra P m) (QuiverHeckeAlgebra P m) :=
   Submodule.span _ (blockMap P a n m h '' (cyclotomicIdeal P n Λ : Set _))
 
+/-- The partial relations are the left span of the placed cyclotomic ideal. -/
+theorem blockCyclotomicRelations_def :
+    blockCyclotomicRelations P Λ a n m h =
+      Submodule.span _ (blockMap P a n m h '' (cyclotomicIdeal P n Λ : Set _)) := (rfl)
+
 /-- A block cyclotomic ideal element is one of the partial quotient relations. -/
 theorem blockMap_mem_blockCyclotomicRelations {z : QuiverHeckeAlgebra P n}
     (hz : z ∈ cyclotomicIdeal P n Λ) :
@@ -129,6 +134,10 @@ variable (P : Parameters A k) (Λ : I → ℕ) (a n m : ℕ) (h : a + n ≤ m)
 def mk : QuiverHeckeAlgebra P m →ₗ[QuiverHeckeAlgebra P m]
     BlockCyclotomicModule P Λ a n m h :=
   (blockCyclotomicRelations P Λ a n m h).mkQ
+
+/-- The projection is the canonical quotient class. -/
+theorem mk_def :
+    mk P Λ a n m h = (blockCyclotomicRelations P Λ a n m h).mkQ := (rfl)
 
 /-- Every partial cyclotomic class has an algebra representative. -/
 theorem mk_surjective : Function.Surjective (mk P Λ a n m h) :=
