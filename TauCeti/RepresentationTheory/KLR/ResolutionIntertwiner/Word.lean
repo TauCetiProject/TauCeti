@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.ResolutionIntertwiner.Adjacent
+import TauCeti.Data.Fin.Mk
 import TauCeti.GroupTheory.Perm.Coxeter
 
 /-!
@@ -52,16 +53,28 @@ theorem resolutionIntertwinerWord_succ (t : ℕ) (h : t + 1 < n) :
     resolutionIntertwinerWord P (t + 1) h =
       resolutionIntertwiner P ⟨t, by omega⟩ * resolutionIntertwinerWord P t (by omega) := (rfl)
 
+/-- The word is the product of the first `t` resolution intertwiners in descending order. -/
+theorem resolutionIntertwinerWord_eq_prod (t : ℕ) (h : t < n) :
+    resolutionIntertwinerWord P t h =
+      ((((List.finRange (n - 1)).take t).reverse).map (resolutionIntertwiner P)).prod := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    simpa [List.take_add_one, List.reverse_append, show t < n - 1 by omega,
+      resolutionIntertwinerWord_succ] using
+      congrArg (resolutionIntertwiner P ⟨t, by omega⟩ * ·) (ih (by omega))
+
 /-- A crossing beyond the word commutes with every factor of it. -/
 theorem commute_psi_resolutionIntertwinerWord (t : ℕ) (h : t < n)
     (r : Fin (n - 1)) (hr : t + 1 ≤ r) :
     Commute (psi (P := P) r) (resolutionIntertwinerWord P t h) := by
-  induction t with
-  | zero => simp
-  | succ t ih =>
-    rw [resolutionIntertwinerWord_succ]
-    exact (commute_psi_resolutionIntertwiner (Or.inr (by omega))).mul_right
-      (ih (by omega) (by omega))
+  rw [resolutionIntertwinerWord_eq_prod]
+  apply commute_psi_resolutionIntertwiner_prod
+  intro s hs
+  simp only [List.mem_reverse, List.mem_take_iff_getElem] at hs
+  obtain ⟨j, hj, hjs⟩ := hs
+  simp only [List.getElem_finRange] at hjs
+  exact Or.inr (by subst s; dsimp; omega)
 
 /-- A crossing on the initial block moves through the descending resolution word to the
 corresponding crossing on the block shifted one strand to the right. -/
@@ -84,18 +97,6 @@ theorem psi_mul_resolutionIntertwinerWord (t : ℕ) (h : t < n)
         psi_mul_resolutionIntertwiner_mul_resolutionIntertwiner r (by omega), mul_assoc,
         (commute_psi_resolutionIntertwinerWord r (by omega) ⟨r + 1, by omega⟩
           (by dsimp; omega)).eq, ← mul_assoc, ← mul_assoc]
-
-/-- The word is the product of the first `t` resolution intertwiners in descending order. -/
-theorem resolutionIntertwinerWord_eq_prod (t : ℕ) (h : t < n) :
-    resolutionIntertwinerWord P t h =
-      ((((List.finRange (n - 1)).take t).reverse).map (resolutionIntertwiner P)).prod := by
-  induction t with
-  | zero => simp
-  | succ t ih =>
-    rw [resolutionIntertwinerWord_succ, List.take_add_one,
-      List.getElem?_eq_getElem (by simp; omega), List.getElem_finRange,
-      Option.toList_some, List.reverse_append]
-    simpa using congrArg (resolutionIntertwiner P ⟨t, by omega⟩ * ·) (ih (by omega))
 
 /-- The word moves colour idempotents by the inverse cyclic rotation of strands. -/
 theorem e_mul_resolutionIntertwinerWord (t : ℕ) (i : Fin (t + 1) → I) :
@@ -132,12 +133,9 @@ theorem blockMap_e_mul_resolutionIntertwinerWord (t : ℕ) (i : Fin t → I) :
       (l ∘ ((finRotate (t + 1))⁻¹ : Equiv.Perm (Fin (t + 1)))) ⟨1 + r, by omega⟩) =
       (fun r : Fin t => l ⟨0 + r, by omega⟩) := by
     funext r
-    have hr : finRotate (t + 1) ⟨r, by omega⟩ = ⟨1 + r, by omega⟩ := by
-      rw [finRotate_of_lt r.isLt]
-      congr 1
-      omega
-    simp only [Function.comp_apply, Nat.zero_add]
-    simp only [← hr, Equiv.Perm.inv_def, Equiv.symm_apply_apply]
+    simp only [Function.comp_apply, Nat.zero_add, Nat.add_comm 1,
+      ← Fin.finRotate_mk (by omega : (r : ℕ) + 1 < t + 1),
+      Equiv.Perm.inv_def, Equiv.symm_apply_apply]
   rw [← mul_assoc, e_mul_blockMap_e, ite_mul, zero_mul, ← mul_assoc,
     e_mul_resolutionIntertwinerWord, mul_assoc, e_mul_blockMap_e, hs]
   split_ifs <;> simp
@@ -147,13 +145,10 @@ theorem y_mul_resolutionIntertwinerWord (t : ℕ) (r : Fin t) :
     y (P := P) (n := t + 1) ⟨r, by omega⟩ *
         resolutionIntertwinerWord P t (by omega) =
       resolutionIntertwinerWord P t (by omega) * y ⟨1 + r, by omega⟩ := by
-  have hr : finRotate (t + 1) ⟨r, by omega⟩ = ⟨1 + r, by omega⟩ := by
-    rw [finRotate_of_lt r.isLt]
-    congr 1
-    omega
   have he := resolutionIntertwinerWord_mul_orderedProdEval (P := P) t
     (MvPolynomial.X ⟨1 + r, by omega⟩)
-  simpa only [MvPolynomial.rename_X, orderedProdEval_X, ← hr,
+  simpa only [MvPolynomial.rename_X, orderedProdEval_X, Nat.add_comm 1,
+    ← Fin.finRotate_mk (by omega : (r : ℕ) + 1 < t + 1),
     Equiv.Perm.inv_def, Equiv.symm_apply_apply] using he.symm
 
 /-- Right multiplication by the full resolution word intertwines the two block actions.
