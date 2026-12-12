@@ -50,4 +50,5 @@ example :
   · intro x
     simp only [φ, StarAlgEquiv.prodComm_apply, RingEquiv.coe_prodComm]
   · intro p q
-    simpa only [starProjectionCongr_apply] using isStarOrtho_map_iff φ p.val q.val
+    simpa only [starProjectionCongr_apply] using
+      IsStarOrtho.map_iff (f := φ) φ.injective (p := p.val) (q := q.val)

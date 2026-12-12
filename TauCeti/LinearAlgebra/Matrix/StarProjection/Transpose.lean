@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 # Transposition of star projections
 
 Over commutative coefficients, transposition induces an involutive permutation of the
-star projections. For a commutative star semiring, it preserves projection orthogonality.
+star projections.
 
 * `Matrix.isStarProjection_transpose_iff`: transposition preserves and reflects matrix
   projections over commutative coefficients.
@@ -38,7 +38,7 @@ coefficients. -/
 def matrixTransposeStarProjectionPerm (n R : Type*)
     [Fintype n] [AddCommMonoid R] [CommMagma R] [Star R] :
     Equiv.Perm {p : Matrix n n R // IsStarProjection p} :=
-  starProjectionCongrUnop (Matrix.transposeStarMulEquiv n R)
+  starProjectionCongrUnop (StarMulEquiv.ofClass (Matrix.transposeStarMulEquiv n R))
 
 /-- The permutation of star projections acts by matrix transpose. -/
 @[simp]
@@ -47,7 +47,7 @@ theorem matrixTransposeStarProjectionPerm_apply {n R : Type*}
     (p : {p : Matrix n n R // IsStarProjection p}) :
     (matrixTransposeStarProjectionPerm n R p).val = p.valᵀ := by
   simp only [matrixTransposeStarProjectionPerm, starProjectionCongrUnop_apply,
-    Matrix.transposeStarMulEquiv_apply, MulOpposite.unop_op]
+    StarMulEquiv.ofClass_apply, Matrix.transposeStarMulEquiv_apply, MulOpposite.unop_op]
 
 /-- Transposing a star projection twice gives back the original projection. -/
 theorem matrixTransposeStarProjectionPerm_involutive (n R : Type*)

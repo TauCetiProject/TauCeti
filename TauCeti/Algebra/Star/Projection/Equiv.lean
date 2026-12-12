@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.MonoidHom
-public import Mathlib.Algebra.Star.Orthogonal
+public import Mathlib.Algebra.Star.StarProjection
 import TauCeti.Algebra.Group.Idempotent
 
 /-!
 # Restricting star multiplicative equivalences to projections
 
 A star multiplicative equivalence induces a bijection of star projections. This restriction
-respects identity, inverse, and composition, and preserves and reflects star orthogonality.
+respects identity, inverse, and composition.
 A star anti-isomorphism induces the same transport by using the multiplicative opposite.
 -/
 
