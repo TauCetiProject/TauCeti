@@ -192,10 +192,10 @@ instance formallySmooth_quotient_parabolicDefiningHopfIdeal (l : H →ₐc[R] La
   let g := constCoeffAlgHom hJ hΨ
   -- It vanishes on the negative coefficients of universal conjugation, which generate the
   -- defining ideal of the dynamic parabolic.
-  have hgI : (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker g := by
+  have hgI : (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker (g : H →+* C) := by
     rw [parabolicDefiningHopfIdeal_toIdeal, Ideal.span_le]
     rintro _ ⟨h, n, hn, rfl⟩
-    rw [SetLike.mem_coe, RingHom.mem_ker, constCoeffAlgHom_apply,
+    rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, constCoeffAlgHom_apply,
       twistedPoint_coeff_conjugationAlgHom,
       LaurentPolynomial.coeff_mul_T, zero_sub, neg_neg]
     exact exists_toLaurent_eq_iff.mp ⟨_, rfl⟩ n hn

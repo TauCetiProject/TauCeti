@@ -48,14 +48,14 @@ theorem isFriendly_equivOfRingEquiv_iff (σ : K ≃+* K') (v : HeightOneSpectrum
   -- `Ideal.ramificationIdx_map_algEquiv` and `Ideal.inertiaDeg_map_algEquiv` are stated for
   -- `ℤ`-algebra isomorphisms, so ring isomorphisms are viewed as such through `toIntAlgEquiv`.
   have hmap {X : Type u} {Y : Type v} [CommRing X] [CommRing Y] (e : X ≃+* Y) (I : Ideal X) :
-      I.map e = I.map e.toIntAlgEquiv := by
-    rw [← Ideal.map_coe e, ← Ideal.map_coe e.toIntAlgEquiv]
-    exact congrArg (Ideal.map · I)
+      I.map (e : X →+* Y) = I.map (e.toIntAlgEquiv : X →+* Y) :=
+    congrArg (Ideal.map · I)
       (RingHom.ext fun x ↦ congrFun (RingEquiv.coe_toIntAlgEquiv e).symm x)
   -- By definition `(equivOfRingEquiv τ v).asIdeal` is `v.asIdeal.comap τ.symm`. The generated
   -- lemma `equivOfRingEquiv_apply` cannot be rewritten with here, since its surjectivity argument
   -- only typechecks after unfolding the coercion of `τ.symm` to a ring homomorphism.
-  have hv : (equivOfRingEquiv τ v).asIdeal = v.asIdeal.map τ := Ideal.comap_symm τ
+  have hv : (equivOfRingEquiv τ v).asIdeal = v.asIdeal.map (τ : 𝓞 K →+* 𝓞 K') :=
+    Ideal.comap_symm τ
   have hE := map_maximalRealOrCMSubfield σ
   have hR := NumberField.map_maximalRealSubfield σ
   have hCM : IsCMField (maximalRealOrCMSubfield K') ↔ IsCMField (maximalRealOrCMSubfield K) := by
