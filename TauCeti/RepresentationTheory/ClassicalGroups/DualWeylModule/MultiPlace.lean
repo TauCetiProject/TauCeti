@@ -259,21 +259,13 @@ theorem multiColumnOperation_map (τ : Φ) (s t : Fin (n τ))
     (f : MvPolynomial (Σ i : Φ, Fin (N i) × Fin (n i)) R) :
     multiColumnOperation S τ s t (map φ f) =
       Polynomial.map (map φ) (multiColumnOperation R τ s t f) := by
-  rw [multiColumnOperation_def, multiColumnOperation_def]
-  have h := map_aeval_eq_aeval_map φ (Polynomial.mapRingHom (map φ))
-    (by
-      ext1 r
-      simp only [RingHom.comp_apply, Polynomial.algebraMap_apply, Polynomial.coe_mapRingHom,
-        Polynomial.map_C, MvPolynomial.algebraMap_eq, MvPolynomial.map_C]) f
-    (fun p : Σ i : Φ, Fin (N i) × Fin (n i) => Polynomial.C (X p) +
-      if h : p.fst = τ then
-        if p.snd.snd = h ▸ t then Polynomial.X * Polynomial.C (X ⟨τ, (h ▸ p.snd.fst, s)⟩) else 0
-      else 0)
-  simp only [Polynomial.coe_mapRingHom] at h
-  convert h.symm using 1
-  congr 2
-  funext p
-  split_ifs <;> simp
+  have h : (multiColumnOperation S τ s t).toRingHom.comp (map φ) =
+      (Polynomial.mapRingHom (map φ)).comp (multiColumnOperation (N := N) R τ s t).toRingHom :=
+    MvPolynomial.ringHom_ext (fun r => by simp [Polynomial.algebraMap_apply])
+      fun p => by simp only [RingHom.comp_apply, map_X, AlgHom.toRingHom_eq_coe,
+        RingHom.coe_coe, multiColumnOperation_X, Polynomial.coe_mapRingHom, Polynomial.map_add,
+        Polynomial.map_C]; split_ifs <;> simp
+  exact congr($h f)
 
 /-- A change of coefficients maps the multi-place dual Weyl module over `R` into the one over
 `S`, as in `TauCeti.DualWeylModule.map_mem_dualWeylModule`. -/
@@ -281,8 +273,8 @@ theorem map_mem_multiDualWeylModule {d : ∀ τ, Fin (n τ) → ℕ}
     {f : MvPolynomial (Σ τ : Φ, Fin (N τ) × Fin (n τ)) R} (hf : f ∈ multiDualWeylModule R N d) :
     map φ f ∈ multiDualWeylModule S N d := by
   rw [mem_multiDualWeylModule] at hf ⊢
-  refine ⟨fun m hm => hf.1 m (support_map_subset φ f hm), fun τ s t hst => ?_⟩
-  rw [multiColumnOperation_map, hf.2 τ s t hst, Polynomial.map_C]
+  exact ⟨fun m hm => hf.1 m (support_map_subset φ f hm), fun τ s t hst =>
+    map_eq_C_of_eq_C φ (multiColumnOperation_map φ τ s t f) (hf.2 τ s t hst)⟩
 
 /-- An injective coefficient map reflects membership in the multi-place dual Weyl module,
 as in `TauCeti.DualWeylModule.map_mem_dualWeylModule_iff`. -/
@@ -292,10 +284,8 @@ theorem map_mem_multiDualWeylModule_iff {φ : R →+* S} (hφ : Function.Injecti
     map φ f ∈ multiDualWeylModule S N d ↔ f ∈ multiDualWeylModule R N d := by
   refine ⟨fun hf => ?_, map_mem_multiDualWeylModule φ⟩
   rw [mem_multiDualWeylModule] at hf ⊢
-  refine ⟨fun m hm => hf.1 m (by rwa [support_map_of_injective f hφ]), fun τ s t hst => ?_⟩
-  have h := hf.2 τ s t hst
-  rw [multiColumnOperation_map, ← Polynomial.map_C] at h
-  exact Polynomial.map_injective _ (map_injective φ hφ) h
+  exact ⟨fun m hm => hf.1 m (by rwa [support_map_of_injective f hφ]), fun τ s t hst =>
+    (map_eq_C_iff_eq_C hφ (multiColumnOperation_map φ τ s t f)).1 (hf.2 τ s t hst)⟩
 
 section BaseChange
 

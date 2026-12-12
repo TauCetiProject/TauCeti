@@ -13,9 +13,13 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Linear
 # Base change of the Weyl module and matrix actions
 
 For column degrees given by the row lengths of a Young diagram with at most `n` rows,
-the dual Weyl comparison intertwines matrix actions. The Weyl module, its linear dual,
-also commutes with scalar extension, compatibly with matrix actions and evaluation forms.
-The dual construction uses Mathlib's `IsBaseChange.toDual` and `IsBaseChange.dual`.
+the dual Weyl comparison carries the scalar extension of substitution by a matrix over `R` to
+substitution by its entrywise image over `S`. The Weyl module, its linear dual,
+also commutes with scalar extension, compatibly with the duals of these substitutions, the
+actions of square matrices, and evaluation forms.
+The dual construction uses Mathlib's `IsBaseChange.toDual` and `IsBaseChange.dual`; the tensor
+comparisons use Tau Ceti's `IsBaseChange.equiv_toLinearMap` and
+`LinearMap.liftBaseChange_comp_baseChange`.
 -/
 
 public section
@@ -28,7 +32,10 @@ namespace TauCeti.DualWeylModule
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] {N n : ℕ}
   {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n)
 
-/-- The tensor comparison commutes with substitution by rectangular matrices. -/
+/-- The tensor comparison carries the scalar extension of substitution by a rectangular matrix `z`
+over `R` to substitution by its entrywise image over `S`. This is Tau Ceti's
+`LinearMap.liftBaseChange_comp_baseChange` applied to
+`TauCeti.DualWeylModule.baseChangeMap_mulLeftMap`. -/
 theorem baseChangeEquiv_comp_baseChange_mulLeftMap {N' : ℕ}
     (z : Matrix (Fin N') (Fin N) R) :
     (baseChangeEquiv R S N hμ).toLinearMap ∘ₗ
@@ -37,7 +44,8 @@ theorem baseChangeEquiv_comp_baseChange_mulLeftMap {N' : ℕ}
   rw [baseChangeEquiv_toLinearMap, baseChangeEquiv_toLinearMap]
   apply LinearMap.liftBaseChange_comp_baseChange S
   ext1 f
-  exact baseChangeMap_mulLeftMap (S := S) z f
+  simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply] using
+    baseChangeMap_mulLeftMap (S := S) z f
 
 /-- **The base change isomorphism is equivariant**: it carries the base change of the action of
 a square matrix `a` over `R` to the action of the image of `a` over `S`. -/
@@ -97,16 +105,32 @@ theorem weylBaseChangeMap_polynomialWeylRep (g : Matrix (Fin N) (Fin N) R)
       polynomialWeylRep S N _ (g.map (algebraMap R S)) (weylBaseChangeMap R S N hμ φ) := by
   simpa only [polynomialWeylRep_apply] using weylBaseChangeMap_dualMap_mulLeftMap hμ g φ
 
-/-- The Weyl tensor comparison intertwines scalar extensions of square matrix actions. -/
+/-- The Weyl tensor comparison carries the scalar extension of the dual of substitution by a
+rectangular matrix `z` over `R` to the dual of substitution by its entrywise image over `S`.
+This is Tau Ceti's `LinearMap.liftBaseChange_comp_baseChange` applied to
+`TauCeti.DualWeylModule.weylBaseChangeMap_dualMap_mulLeftMap`. -/
+theorem weylBaseChangeEquiv_comp_baseChange_dualMap_mulLeftMap {N' : ℕ}
+    (z : Matrix (Fin N') (Fin N) R) :
+    (isBaseChange_weylBaseChangeMap R S N' hμ).equiv.toLinearMap ∘ₗ
+        ((mulLeftMap (d := fun s : Fin n => μ.rowLen s) z).dualMap).baseChange S =
+      (mulLeftMap (z.map (algebraMap R S))).dualMap ∘ₗ
+        (isBaseChange_weylBaseChangeMap R S N hμ).equiv.toLinearMap := by
+  rw [IsBaseChange.equiv_toLinearMap, IsBaseChange.equiv_toLinearMap]
+  apply LinearMap.liftBaseChange_comp_baseChange S
+  refine LinearMap.ext fun φ => ?_
+  simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply] using
+    weylBaseChangeMap_dualMap_mulLeftMap hμ z φ
+
+/-- The Weyl tensor comparison carries the scalar extension of the action of a square matrix `g`
+over `R` to the action of its entrywise image over `S`. -/
 theorem weylBaseChangeEquiv_comp_baseChange_polynomialWeylRep
     (g : Matrix (Fin N) (Fin N) R) :
     (isBaseChange_weylBaseChangeMap R S N hμ).equiv.toLinearMap ∘ₗ
         (polynomialWeylRep R N (fun s : Fin n => μ.rowLen s) g).baseChange S =
       polynomialWeylRep S N _ (g.map (algebraMap R S)) ∘ₗ
         (isBaseChange_weylBaseChangeMap R S N hμ).equiv.toLinearMap := by
-  refine TensorProduct.AlgebraTensorModule.ext fun s φ => ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul,
-    IsBaseChange.equiv_tmul, weylBaseChangeMap_polynomialWeylRep, map_smul]
+  simpa only [polynomialWeylRep_apply] using
+    weylBaseChangeEquiv_comp_baseChange_dualMap_mulLeftMap hμ g
 
 /-- The change of coefficients on the Weyl modules sends the evaluation form at a matrix `y` over
 `R` to the evaluation form at its image over `S`. -/

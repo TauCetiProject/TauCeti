@@ -57,19 +57,30 @@ theorem multiBaseChangeEquiv_tmul [Finite Φ] (s : S)
     multiBaseChangeEquiv R S N hμ (s ⊗ₜ f) = s • multiBaseChangeMap R S N _ f :=
   IsBaseChange.equiv_tmul _ s f
 
-/-- Transporting a product standard basis vector back gives its pure tensor. -/
+/-- The multi-place tensor comparison is the linear map induced by coefficient extension. -/
+@[simp]
+theorem multiBaseChangeEquiv_toLinearMap [Finite Φ] :
+    (multiBaseChangeEquiv R S N hμ).toLinearMap =
+      (multiBaseChangeMap R S N (n := n) fun τ s ↦ (μ τ).rowLen s).liftBaseChange S :=
+  (isBaseChange_multiBaseChangeMap R S N hμ).equiv_toLinearMap
+
+/-- The inverse comparison sends the product standard basis vector over `S` indexed by `T` to
+`1 ⊗ₜ[R]` the product standard basis vector over `R` indexed by `T`. -/
 @[simp]
 theorem multiBaseChangeEquiv_symm_multiStandardBasis [Fintype Φ]
     (T : ∀ τ, BoundedSSYT (N τ) (μ τ)) :
     (multiBaseChangeEquiv R S N hμ).symm (multiStandardBasis S N hμ T) =
       1 ⊗ₜ[R] multiStandardBasis R N hμ T := by
-  apply (multiBaseChangeEquiv R S N hμ).injective
-  simp
+  rw [← multiBaseChangeMap_multiStandardBasis R S N hμ T]
+  exact IsBaseChange.equiv_symm_apply _ _
 
 variable (R S N)
 
 /-- Extension of linear forms on the multi-place dual Weyl module for a finite family of
-Young diagrams `μ τ` with at most `n τ` rows, using `IsBaseChange.toDual`. -/
+Young diagrams `μ τ` with at most `n τ` rows, using `IsBaseChange.toDual`: a form `φ` over `R`
+extends to the unique `S`-linear form taking the value `algebraMap R S (φ f)` at the coefficient
+image of each `f`
+(`TauCeti.DualWeylModule.multiWeylBaseChangeMap_apply_multiBaseChangeMap`). -/
 noncomputable def multiWeylBaseChangeMap [Finite Φ] :
     Module.Dual R (multiDualWeylModule (n := n) R N (fun τ s ↦ (μ τ).rowLen s)) →ₗ[R]
       Module.Dual S (multiDualWeylModule (n := n) S N (fun τ s ↦ (μ τ).rowLen s)) :=

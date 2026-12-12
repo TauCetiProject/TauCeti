@@ -68,17 +68,17 @@ theorem baseChangeEquiv_tmul (s : S) (f : dualWeylModule R N fun s : Fin n => μ
 @[simp]
 theorem baseChangeEquiv_toLinearMap :
     (baseChangeEquiv R S N hμ).toLinearMap =
-      (baseChangeMap R S N (fun s : Fin n => μ.rowLen s)).liftBaseChange S := by
-  ext f
-  simp
+      (baseChangeMap R S N (fun s : Fin n => μ.rowLen s)).liftBaseChange S :=
+  (isBaseChange_baseChangeMap R S N hμ).equiv_toLinearMap
 
-/-- Transporting a standard basis vector back gives its integral pure tensor. -/
+/-- The inverse comparison sends the standard basis vector over `S` indexed by `T` to
+`1 ⊗ₜ[R]` the standard basis vector over `R` indexed by `T`. -/
 @[simp]
 theorem baseChangeEquiv_symm_standardBasis (T : BoundedSSYT N μ) :
     (baseChangeEquiv R S N hμ).symm (standardBasis S N hμ T) =
       1 ⊗ₜ[R] standardBasis R N hμ T := by
-  apply (baseChangeEquiv R S N hμ).injective
-  simp
+  rw [← baseChangeMap_standardBasis R S N hμ T]
+  exact IsBaseChange.equiv_symm_apply _ _
 
 end Ring
 
