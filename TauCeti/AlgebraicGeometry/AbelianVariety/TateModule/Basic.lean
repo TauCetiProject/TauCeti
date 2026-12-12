@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Torsion.TateModule
+public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 public import Mathlib.FieldTheory.SeparableClosure
 
@@ -153,5 +154,11 @@ theorem tateMap_zpow (f : A ⟶ B) (m : ℤ) :
     tateMap ℓ (f ^ m) = m • tateMap ℓ f := by
   simpa only [tateMapAddMonoidHom_apply, toMul_zsmul, toMul_ofMul] using
     map_zsmul (tateMapAddMonoidHom (A := A) (B := B) ℓ) m (Additive.ofMul f)
+
+/-- Multiplication by `n` on an abelian variety acts on its Tate module as multiplication by `n`. -/
+@[simp]
+theorem tateMap_mulBy (A : AbelianVariety K) (n : ℤ) :
+    tateMap ℓ (mulBy A n) = n • LinearMap.id := by
+  rw [mulBy_eq_zpow, tateMap_zpow, tateMap_id]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
