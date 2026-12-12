@@ -180,7 +180,7 @@ private theorem exists_unitClosedBallEquiv (n : ℕ)
       weightedMapCompletionEquiv_apply, weightedMapCompletion_coe (φ := (e₀ : O →+* OK)) he₀,
       weightedMap_weightedC (φ := (e₀ : O →+* OK)) he₀, he₂_def,
       restrictedMvPowerSeriesCompletionGaussEquiv_coe, restrictedMvPowerSeriesGaussEquiv_weightedC,
-      RingEquiv.coe_toRingHom]
+      RingHom.coe_coe]
   rw [RingEquiv.trans_apply, RingEquiv.trans_apply, he₁₂]
   apply Subtype.ext; ext ν
   rw [TauCeti.MvPowerSeries.coeff_restrictedIntegerEquiv,
@@ -775,7 +775,7 @@ theorem IsTopologicallyFinitePresentation.isAdicComplete {A : Type*} [CommRing A
   have hmap : ((Ideal.span {algebraMap O P ϖ}).map
       (Ideal.Quotient.mk (RingHom.ker π.toRingHom))).map e =
         Ideal.span {algebraMap O A ϖ} := by
-    rw [← Ideal.map_coe, ← e.toRingHom_eq_coe, Ideal.map_map]
+    rw [← e.toRingHom_eq_coe, Ideal.map_map]
     have hcomp : e.toRingHom.comp (Ideal.Quotient.mk (RingHom.ker π.toRingHom)) = π.toRingHom :=
       RingHom.ext fun _ ↦ rfl
     rw [hcomp, Ideal.map_span, Set.image_singleton]
