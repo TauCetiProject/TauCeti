@@ -315,6 +315,60 @@ yet, and expect a hit at other times. `lake cache get` without `--service` does 
 Tau Ceti it reads the trusted cache declared in `lakefile.toml`, which holds only tagged commits and
 so usually has nothing near a working checkout of `main`; use the script.
 
+### Building one module
+
+To read or build one module without fetching the whole library, check out only the files it
+imports and let Lake download just the outputs it needs. Start from a `main-YYYY-MM-DD` tag, whose
+clean build is always in the trusted cache (see [Depending on Tau Ceti](#depending-on-tau-ceti)):
+
+```bash
+git clone --filter=blob:none --sparse --depth=1 --branch main-YYYY-MM-DD \
+  https://github.com/TauCetiProject/TauCeti.git
+cd TauCeti
+```
+
+Check out the module and, transitively, every file of this repository that it imports, not only
+`TauCeti.*`: a module whose docstrings use the `{forward}` role imports `scripts.DocRoles`. The
+loop reads imports only below the top level, so the root `TauCeti.lean`, which building one module
+does not use, adds nothing:
+
+```bash
+mod=TauCeti/Computability/Jump/Basic.lean
+git sparse-checkout set --no-cone /lakefile.toml /lake-manifest.json /lean-toolchain /TauCeti.lean "/$mod"
+prev=
+while missing=$(grep -rhoE --include='*.lean' '^(public )?(meta )?import (all )?[A-Za-z0-9_.]+' */ |
+    awk '{gsub(/\./, "/", $NF); print $NF ".lean"}' | sort -u | xargs -r git ls-files -- |
+    while read -r f; do [ -e "$f" ] || echo "/$f"; done)
+  [ -n "$missing" ] && [ "$missing" != "$prev" ]; do
+  echo "$missing" | xargs git sparse-checkout add
+  prev=$missing
+done
+```
+
+Tell Lake about that trusted cache once per machine, in `~/.lake/config.toml`. The shared cache
+that `scripts/lake-cache-get.sh` reads can miss a given commit, and a depth-1 clone has no
+ancestors to fall back on.
+
+```toml
+[[cache.service]]
+name = "tauceti-trusted"
+kind = "s3"
+artifactEndpoint = "https://trusted-cache.taucetiproject.org/artifacts"
+revisionEndpoint = "https://trusted-cache.taucetiproject.org/revisions"
+```
+
+Then fetch Mathlib's cache and Tau Ceti's cache index, but not its outputs, and build:
+
+```bash
+lake exe cache get
+lake cache get --service=tauceti-trusted --repo=TauCetiProject/TauCeti --mappings-only
+lake build TauCeti.Computability.Jump.Basic
+```
+
+Lake downloads the outputs of just the modules the build needs, and an edit rebuilds only the
+modules it affects. A file you add lies outside the sparse set; stage it with
+`git add --sparse <path>`.
+
 ## Roadmaps
 
 The roadmaps live in the [TauCetiRoadmap](https://github.com/TauCetiProject/TauCetiRoadmap)
