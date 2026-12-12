@@ -46,10 +46,12 @@ for `g` running through the monic polynomials of a fixed large degree, vanish wh
 
 Over a field `K`, the traces on `K[X]/(f)`, for any `f`, are also read off the remainder of `f' g`
 modulo `f`: the coefficient of `Xⁱ` in that remainder is `∑ₐ f_{i + a + 1} Tr(g Xᵃ)`, the sum over
-`a < deg f`, and `lc(f) Tr(g)` is its coefficient of `X ^ (deg f - 1)`. In the language of Laurent
-series, `Tr(g Xᵃ)` is the coefficient of `X⁻ᵃ⁻¹` in `f' g / f`. These identities are proved in an
-algebraic closure, from the partial fractions of `f' g / f`. They relate Hermite's matrix of the
-traces `Tr(g Xʲ⁺ᵏ)` to the Bézout matrix of `f` and `f' g % f`.
+`a < deg f`, and `lc(f) Tr(g)` is its coefficient of `X ^ (deg f - 1)`. These polynomial identities
+are proved in an algebraic closure, from the partial fractions of `f' g / f`. For nonconstant `f`,
+the invertibility of the Horner matrix identifies the traces `Tr(g Xᵃ)`, for `a < deg f`, with
+the coefficients of `X⁻ᵃ⁻¹` in `f' g / f` at infinity. The general Laurent-coefficient statement
+for all `a` is given by Basu–Pollack–Roy, Proposition 4.55 (p. 129). These identities relate
+Hermite's matrix of the traces `Tr(g Xʲ⁺ᵏ)` to the Bézout matrix of `f` and `f' g % f`.
 
 ## Main results
 
@@ -283,8 +285,9 @@ variable {K : Type*} [Field K]
 coefficient of `Xⁱ` in the remainder of `f' g` modulo `f` is `∑ₐ f_{i + a + 1} Tr(g Xᵃ)`, the sum
 over `a < deg f`, with `Tr` the trace of `K[X]/(f)` over `K`. For `i < deg f` the coefficients
 `f_{i + a + 1}` form row `i` of the Hankel matrix `(f_{i + a + 1})_{i, a < deg f}` of the Horner
-polynomials of `f`. Equivalently, `Tr(g Xᵃ)` is the coefficient of `X⁻ᵃ⁻¹` in the expansion of
-`f' g / f` at infinity (Basu–Pollack–Roy, Proposition 4.55, p. 129). -/
+polynomials of `f`. For nonconstant `f`, the invertibility of this matrix identifies `Tr(g Xᵃ)`,
+for `a < deg f`, with the coefficient of `X⁻ᵃ⁻¹` in the expansion of `f' g / f` at infinity
+(cf. Basu–Pollack–Roy, Proposition 4.55, p. 129, for the statement for all `a`). -/
 theorem coeff_derivative_mul_mod_eq_sum_trace (f g : K[X]) (i : ℕ) :
     (derivative f * g % f).coeff i = ∑ a ∈ range f.natDegree,
       f.coeff (i + a + 1) * Algebra.trace K (AdjoinRoot f) (mk f (g * X ^ a)) := by
@@ -305,10 +308,10 @@ theorem coeff_derivative_mul_mod_eq_sum_trace (f g : K[X]) (i : ℕ) :
   exact sum_congr rfl fun a _ ↦ by ring
 
 /-- **The trace on `K[X]/(f)` as the `X⁻¹` coefficient at infinity.** Over a field `K`,
-`lc(f) Tr(g)` is the coefficient of `X ^ (deg f - 1)` in the remainder of `f' g` modulo `f`;
-that is, `Tr(g)` is the coefficient of `X⁻¹` in the expansion of `f' g / f` at infinity.
-This holds for every `f`: for a
-constant `f` both sides vanish. -/
+`lc(f) Tr(g)` is the coefficient of `X ^ (deg f - 1)` in the remainder of `f' g` modulo `f`.
+This polynomial identity holds for every `f`: for a constant `f` both sides vanish.
+For nonconstant `f`, it identifies `Tr(g)` with the coefficient of `X⁻¹` in the expansion of
+`f' g / f` at infinity. -/
 theorem leadingCoeff_mul_trace_mk_eq_coeff_derivative_mul_mod (f g : K[X]) :
     f.leadingCoeff * Algebra.trace K (AdjoinRoot f) (mk f g) =
       (derivative f * g % f).coeff (f.natDegree - 1) := by
