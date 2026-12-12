@@ -229,20 +229,33 @@ private theorem odlyzkoKernel_eq_integral {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1)
   rw [upper, sin_pi_sub, lower, sin_sub_pi]
   ring
 
-private theorem even_odlyzkoCosine :
-    Function.Even ((Icc (-(1 / 2)) (1 / 2)).indicator fun t : ℝ ↦ cos (π * t)) := by
-  intro t
-  simp only [indicator, mem_Icc, ← abs_le, abs_neg, mul_neg, cos_neg]
+/-- The cosine truncated at its first zeros, whose convolution square gives half the
+Odlyzko kernel. -/
+def odlyzkoCosine : ℝ → ℝ :=
+  (Icc (-(1 / 2)) (1 / 2)).indicator fun t ↦ cos (π * t)
+
+/-- The indicator formula for the truncated cosine. -/
+theorem odlyzkoCosine_def :
+    odlyzkoCosine = (Icc (-(1 / 2)) (1 / 2)).indicator fun t ↦ cos (π * t) :=
+  (rfl)
+
+/-- The truncated cosine is even. -/
+@[simp]
+theorem odlyzkoCosine_neg (t : ℝ) : odlyzkoCosine (-t) = odlyzkoCosine t := by
+  simp only [odlyzkoCosine_def, indicator, mem_Icc, ← abs_le, abs_neg, mul_neg, cos_neg]
+
+/-- The truncated cosine is square-integrable on the real line. -/
+theorem memLp_odlyzkoCosine : MemLp odlyzkoCosine 2 volume := by
+  rw [odlyzkoCosine_def, memLp_indicator_iff_restrict measurableSet_Icc.nullMeasurableSet]
+  exact memLp_of_bounded (ae_of_all _ fun t ↦ cos_mem_Icc (π * t)) (by fun_prop) 2
 
 private theorem odlyzkoKernel_eq_two_mul_convolution_of_nonneg {x : ℝ} (hx : 0 ≤ x) :
-    let h := (Icc (-(1 / 2)) (1 / 2)).indicator fun t : ℝ ↦ cos (π * t)
-    odlyzkoKernel x = 2 * (h ⋆ h) x := by
-  intro h
+    odlyzkoKernel x = 2 * (odlyzkoCosine ⋆ odlyzkoCosine) x := by
   have hprod (t : ℝ) :
-      2 * (h t • h (x - t)) =
+      2 * (odlyzkoCosine t • odlyzkoCosine (x - t)) =
         (Icc (x - 1 / 2) (1 / 2)).indicator
           (fun u ↦ 2 * cos (π * u) * cos (π * (x - u))) t := by
-    simp only [h, indicator, mem_Icc, smul_eq_mul]
+    simp only [odlyzkoCosine_def, indicator, mem_Icc, smul_eq_mul]
     split_ifs <;> grind
   rw [convolution_lsmul, ← integral_const_mul, funext hprod, integral_indicator measurableSet_Icc]
   rcases le_or_gt x 1 with h₁ | h₁
@@ -254,29 +267,21 @@ private theorem odlyzkoKernel_eq_two_mul_convolution_of_nonneg {x : ℝ} (hx : 0
 /-- The Odlyzko kernel is twice the convolution square of the cosine truncated at its
 first zeros. -/
 theorem odlyzkoKernel_eq_two_mul_convolution (x : ℝ) :
-    let h := (Icc (-(1 / 2)) (1 / 2)).indicator fun t : ℝ ↦ cos (π * t)
-    odlyzkoKernel x = 2 * (h ⋆ h) x := by
-  intro h
+    odlyzkoKernel x = 2 * (odlyzkoCosine ⋆ odlyzkoCosine) x := by
   rcases le_total 0 x with hx | hx
   · exact odlyzkoKernel_eq_two_mul_convolution_of_nonneg hx
-  have he : ∀ᵐ t ∂volume, h (-t) = h t := ae_of_all _ even_odlyzkoCosine
-  have key : odlyzkoKernel (-x) = 2 * (h ⋆ h) (-x) :=
-    odlyzkoKernel_eq_two_mul_convolution_of_nonneg (neg_nonneg.mpr hx)
+  have he := ae_of_all volume odlyzkoCosine_neg
+  have key := odlyzkoKernel_eq_two_mul_convolution_of_nonneg (neg_nonneg.mpr hx)
   rwa [odlyzkoKernel_neg, convolution_neg_of_neg_eq _ he he] at key
 
 /-- Positive definiteness of the Odlyzko kernel in the subtraction convention, for use
 with the critical-strip positivity criterion. -/
 theorem isPositiveDefiniteSub_odlyzkoKernel :
     IsPositiveDefiniteSub fun x ↦ (odlyzkoKernel x : ℂ) := by
-  let h := (Icc (-(1 / 2)) (1 / 2)).indicator fun t : ℝ ↦ cos (π * t)
-  have h₂ : MemLp h 2 volume := by
-    apply (memLp_indicator_iff_restrict measurableSet_Icc.nullMeasurableSet).mpr
-    exact memLp_of_bounded (ae_of_all _ fun t ↦ cos_mem_Icc (π * t))
-      (by fun_prop) 2
-  have he : (fun t ↦ h (-t)) = h := funext even_odlyzkoCosine
-  have hp := h₂.isPositiveDefiniteSub_convolution_neg
-  rw [he] at hp
-  have heq : (fun x ↦ (odlyzkoKernel x : ℂ)) = fun x ↦ (2 : ℝ) • ((h ⋆ h) x : ℂ) := by
+  have hp := memLp_odlyzkoCosine.isPositiveDefiniteSub_convolution_neg
+  rw [funext odlyzkoCosine_neg] at hp
+  have heq : (fun x ↦ (odlyzkoKernel x : ℂ)) =
+      fun x ↦ (2 : ℝ) • ((odlyzkoCosine ⋆ odlyzkoCosine) x : ℂ) := by
     funext x
     rw [odlyzkoKernel_eq_two_mul_convolution, Complex.real_smul, Complex.ofReal_mul]
   rw [heq]
