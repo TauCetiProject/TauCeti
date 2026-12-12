@@ -70,6 +70,8 @@ with no condition on the lower parameters.
   `𝐅(ν + 1; x) 𝐅(−ν; x) − x 𝐅(ν + 2; x) 𝐅(1 − ν; x) = −sin(πν)/π` for the regularized `₀F₁`.
 * `Complex.hasDerivAt_regularizedHGFun_zero_singleton_mul_sq` — the derivative of
   `z ↦ ₀F₁(; b; A z²)` is `2 A z ₀F₁(; b + 1; A z²)`.
+* `Complex.regularizedHGFun_sq_div_four_ode` — the equation `x f'' + (2c − 1) f' − x f = 0`
+  for `f(x) = ₀F₁(; c; x²/4)`, with its first derivative written explicitly.
 * `Complex.analyticAt_uncurry_regularizedHGFun_zero_singleton`,
   `AnalyticAt.regularizedHGFun_zero_singleton`,
   `DifferentiableWithinAt.regularizedHGFun_zero_singleton`,
@@ -611,6 +613,23 @@ theorem hasDerivAt_regularizedHGFun_zero_singleton_mul_sq (b A z : ℂ) :
       (2 * A * z * regularizedHGFun 0 {b + 1} (A * z ^ 2)) z :=
   ((hasDerivAt_regularizedHGFun_zero_singleton b (A * z ^ 2)).comp z
     (((hasDerivAt_id z).pow 2).const_mul A)).congr_deriv (by simp only [id]; ring)
+
+/-- The equation of `₀F₁` in the variable `x²/4`: `x ↦ 𝐅(c, x²/4)` satisfies
+`x f'' + (2c − 1) f' − x f = 0`, with `f'` written explicitly. -/
+theorem regularizedHGFun_sq_div_four_ode (c x : ℂ) :
+    x * deriv (fun x => 2⁻¹ * x * regularizedHGFun 0 {c + 1} (4⁻¹ * x ^ 2)) x +
+      (2 * c - 1) * (2⁻¹ * x * regularizedHGFun 0 {c + 1} (4⁻¹ * x ^ 2)) -
+      x * regularizedHGFun 0 {c} (4⁻¹ * x ^ 2) = 0 := by
+  have h1 : HasDerivAt (fun x => 2⁻¹ * x * regularizedHGFun 0 {c + 1} (4⁻¹ * x ^ 2))
+      (2⁻¹ * regularizedHGFun 0 {c + 1} (4⁻¹ * x ^ 2) +
+        2⁻¹ * x * (2 * 4⁻¹ * x * regularizedHGFun 0 {c + 1 + 1} (4⁻¹ * x ^ 2))) x :=
+    (((hasDerivAt_id x).const_mul 2⁻¹).mul
+      (hasDerivAt_regularizedHGFun_zero_singleton_mul_sq (c + 1) 4⁻¹ x)).congr_deriv
+        (by simp only [id]; ring)
+  rw [h1.deriv]
+  have h := regularizedHGFun_zero_singleton_eq_mul_add_mul c (4⁻¹ * x ^ 2)
+  rw [show c + 2 = c + 1 + 1 by ring] at h
+  linear_combination (-x) * h
 
 /-- The coefficients of the Kummer function `𝐌(1, b, z) = ₁F₁(1; b; z) / Γ(b)` are
 `1 / Γ(b + n)`. -/
