@@ -6,6 +6,7 @@ Authors: Jin-Cheng Guu
 module
 
 public import Mathlib.CategoryTheory.Bicategory.Product
+public import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 
 /-!
 # Cartesian products of pseudofunctors
@@ -22,6 +23,11 @@ The construction exposes its object and local-functor data so that dependent
 arrow and 2-cell types reduce to the componentwise types. Ordinary characteristic
 equations rewrite arrows, 2-cells and entire comparison isomorphisms. Their hom
 and inverse formulas also compute both components of the comparisons.
+
+Fixed-object sections commute with applying a weak pseudofunctor in the moving
+coordinate. The inverse left and right unitor formulas are those of
+`Bicategory.Prod.sectL` and `Bicategory.Prod.sectR`, respectively, in
+`Mathlib.CategoryTheory.Bicategory.Product`.
 -/
 
 public section
@@ -162,5 +168,69 @@ theorem prod_comp_prod {J : Type u₅} [Bicategory.{w₅, v₅} J]
     (F : Pseudofunctor B C) (G : Pseudofunctor D E)
     (H : Pseudofunctor C J) (I : Pseudofunctor E K) :
     (F.prod G).comp (H.prod I) = (F.comp H).prod (G.comp I) := (rfl)
+
+section Sections
+
+variable {A : Type u₅} [Bicategory.{w₅, v₅} A]
+
+/-- A left product section commutes with applying a weak functor in its moving factor. -/
+@[simp]
+theorem sectL_comp_prod_id (F : A ⥤ᵖ B) (c : C) :
+    (Bicategory.Prod.sectL A c).toPseudofunctor.comp (F.prod (id C)) =
+      F.comp (Bicategory.Prod.sectL B c).toPseudofunctor := by
+  refine Pseudofunctor.hext rfl ?_ ?_
+  · intro a
+    apply heq_of_eq
+    apply Iso.ext_inv
+    rw [comp_mapId_inv, comp_mapId_inv, prod_map₂]
+    simp only [prod_mapId_inv, Bicategory.Prod.sectL_map₂,
+      Bicategory.Prod.sectL_mapId_inv, Pseudofunctor.id_mapId, Iso.refl_inv]
+    change
+      ((F.mapId a).inv ≫ F.map₂ (𝟙 (𝟙 a)), 𝟙 (𝟙 c) ≫ 𝟙 (𝟙 c)) =
+        (𝟙 (𝟙 (F.obj a)) ≫ (F.mapId a).inv, 𝟙 (𝟙 c) ≫ 𝟙 (𝟙 c))
+    exact Prod.ext (by simp) rfl
+  · intro a b d f g
+    apply heq_of_eq
+    apply Iso.ext_inv
+    rw [comp_mapComp_inv, comp_mapComp_inv, prod_map₂]
+    simp only [prod_mapComp_inv, Bicategory.Prod.sectL_map₂,
+      Bicategory.Prod.sectL_mapComp_inv, Pseudofunctor.id_mapComp, Iso.refl_inv]
+    change
+      ((F.mapComp f g).inv ≫ F.map₂ (𝟙 (f ≫ g)),
+          𝟙 (𝟙 c ≫ 𝟙 c) ≫ (ρ_ (𝟙 c)).hom) =
+        (𝟙 (F.map f ≫ F.map g) ≫ (F.mapComp f g).inv,
+          (ρ_ (𝟙 c)).hom ≫ 𝟙 (𝟙 c))
+    exact Prod.ext (by simp) (by simp)
+
+/-- A right product section commutes with applying a weak functor in its moving factor. -/
+@[simp]
+theorem sectR_comp_id_prod (F : A ⥤ᵖ B) (c : C) :
+    (Bicategory.Prod.sectR c A).toPseudofunctor.comp ((id C).prod F) =
+      F.comp (Bicategory.Prod.sectR c B).toPseudofunctor := by
+  refine Pseudofunctor.hext rfl ?_ ?_
+  · intro a
+    apply heq_of_eq
+    apply Iso.ext_inv
+    rw [comp_mapId_inv, comp_mapId_inv, prod_map₂]
+    simp only [prod_mapId_inv, Bicategory.Prod.sectR_map₂,
+      Bicategory.Prod.sectR_mapId_inv, Pseudofunctor.id_mapId, Iso.refl_inv]
+    change
+      (𝟙 (𝟙 c) ≫ 𝟙 (𝟙 c), (F.mapId a).inv ≫ F.map₂ (𝟙 (𝟙 a))) =
+        (𝟙 (𝟙 c) ≫ 𝟙 (𝟙 c), 𝟙 (𝟙 (F.obj a)) ≫ (F.mapId a).inv)
+    exact Prod.ext rfl (by simp)
+  · intro a b d f g
+    apply heq_of_eq
+    apply Iso.ext_inv
+    rw [comp_mapComp_inv, comp_mapComp_inv, prod_map₂]
+    simp only [prod_mapComp_inv, Bicategory.Prod.sectR_map₂,
+      Bicategory.Prod.sectR_mapComp_inv, Pseudofunctor.id_mapComp, Iso.refl_inv]
+    change
+      (𝟙 (𝟙 c ≫ 𝟙 c) ≫ (ρ_ (𝟙 c)).hom,
+          (F.mapComp f g).inv ≫ F.map₂ (𝟙 (f ≫ g))) =
+        ((ρ_ (𝟙 c)).hom ≫ 𝟙 (𝟙 c),
+          𝟙 (F.map f ≫ F.map g) ≫ (F.mapComp f g).inv)
+    exact Prod.ext (by simp) (by simp)
+
+end Sections
 
 end CategoryTheory.Pseudofunctor
