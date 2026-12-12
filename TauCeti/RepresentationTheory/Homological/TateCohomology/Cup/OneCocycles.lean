@@ -77,8 +77,8 @@ theorem cup_fromGroupCohomology_H1π (x : cocycles₁ M) (y : cocycles₁ N) :
   refine (δ_cup_of_leftInverse hS (leftInverse_coindBotUnit M) N (zero_add 1)
     (H0π _ a) (fromGroupCohomology N 1 (H1π N y))).symm.trans ?_
   rw [cup_zero_left, cup0H_H0π]
-  -- The comparison uses the natural degree cast to ℤ, whereas the cup uses the integer 1.
-  erw [fromGroupCohomology_comp_tateCohomologyFunctor_map_apply _ 1, H1π_comp_map_apply]
+  simp only [← Int.cast_ofNat_Int (n := 1),
+    fromGroupCohomology_comp_tateCohomologyFunctor_map_apply, H1π_comp_map_apply]
   exact (ConcreteCategory.congr_hom (δ_comp_fromGroupCohomology hSN 1) _).symm.trans
     (congrArg (fromGroupCohomology _ 2)
       (TauCeti.groupCohomology.δ₁_tensorInvariant_cup hSN a b rfl x hx y))
