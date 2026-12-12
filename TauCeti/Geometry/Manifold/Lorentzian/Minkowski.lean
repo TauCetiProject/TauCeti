@@ -40,7 +40,9 @@ component is positive at one point, and every time orientation is `[∂_t]` or `
   `TauCeti.Manifold.isFutureTimelike_neg_minkowskiTimeOrientation_iff` and
   `TauCeti.Manifold.isFutureCausal_neg_minkowskiTimeOrientation_iff`.
 * `TauCeti.Manifold.mk_eq_minkowskiTimeOrientation_iff`: a timelike vector field defines `[∂_t]`
-  iff its time component is positive at one point.
+  iff its time component is positive at one point, and
+  `TauCeti.Manifold.mk_eq_neg_minkowskiTimeOrientation_iff`: it defines `[−∂_t]` iff its time
+  component is negative there.
 
 Minkowski space is time-orientable, so by `TimeOrientation.eq_or_eq_neg` and
 `TimeOrientation.card_eq_two` its time orientations are exactly `[∂_t]` and `[−∂_t]`; this and
@@ -88,6 +90,7 @@ theorem minkowskiMetric_apply (p : ℝ × E) (v w : TangentSpace 𝓘(ℝ, ℝ �
   exact (ContinuousLinearMap.toBilinForm_apply lorentzForm v w).symm
 
 /-- At every point, the bilinear form of the Minkowski metric is the Minkowski form. -/
+@[simp]
 theorem toBilinForm_minkowskiMetric (p : ℝ × E) :
     (minkowskiMetric E k p).toBilinForm = minkowskiForm E :=
   LinearMap.ext₂ fun v w ↦
@@ -130,6 +133,8 @@ instance : Nonempty (minkowskiMetric E k).TimeOrientation :=
 /-- The pairing of a tangent vector with `∂_t` is minus its time component. -/
 private theorem minkowskiMetric_apply_one_zero (p : ℝ × E) (v : TangentSpace 𝓘(ℝ, ℝ × E) p) :
     minkowskiMetric E k p v ((1, 0) : ℝ × E) = -v.1 :=
+  -- `simp` does not see through `v : TangentSpace 𝓘(ℝ, ℝ × E) p` to the pair `ℝ × E`, so the
+  -- computation is done for a pair `u` and then read at `v`.
   have key (u : ℝ × E) : minkowskiForm E u (1, 0) = -u.1 := by simp
   (minkowskiMetric_apply p v _).trans (key v)
 
@@ -146,18 +151,22 @@ theorem mk_eq_minkowskiTimeOrientation_iff (T : (minkowskiMetric E k).TimelikeVe
   rw [minkowskiTimeOrientation, mk_eq_mk_iff_apply_neg p, TimelikeVectorField.const_apply,
     minkowskiMetric_apply_one_zero_neg_iff]
 
+/-- A timelike vector field on Minkowski space defines the time orientation `[−∂_t]` iff its
+time component is negative at some (equivalently, every) point. -/
+theorem mk_eq_neg_minkowskiTimeOrientation_iff (T : (minkowskiMetric E k).TimelikeVectorField)
+    (p : ℝ × E) : mk T = -minkowskiTimeOrientation E k ↔ (T p).1 < 0 := by
+  rw [← neg_eq_iff_eq_neg, neg_mk, mk_eq_minkowskiTimeOrientation_iff _ p,
+    TimelikeVectorField.neg_apply]
+  exact neg_pos
+
 /-- **Future-directed timelike vectors of Minkowski space.** A tangent vector `(t, x)` is
 future-directed timelike for `[∂_t]` exactly when `‖x‖ < t`. -/
 theorem isFutureTimelike_minkowskiTimeOrientation_iff {p : ℝ × E}
     (v : TangentSpace 𝓘(ℝ, ℝ × E) p) :
     (minkowskiTimeOrientation E k).IsFutureTimelike v ↔ ‖v.2‖ < v.1 := by
   rw [minkowskiTimeOrientation, isFutureTimelike_mk_iff, TimelikeVectorField.const_apply,
-    minkowskiMetric_apply_one_zero_neg_iff, isTimelike_minkowskiMetric_iff]
-  constructor
-  · rintro ⟨h, h1⟩
-    exact (pow_lt_pow_iff_left₀ (norm_nonneg _) h1.le two_ne_zero).mp h
-  · intro h
-    exact ⟨pow_lt_pow_left₀ h (norm_nonneg _) two_ne_zero, (norm_nonneg _).trans_lt h⟩
+    minkowskiMetric_apply_one_zero_neg_iff, toBilinForm_minkowskiMetric]
+  exact Prod.isTimelike_minkowskiForm_and_fst_pos_iff v
 
 /-- **Future-directed causal vectors of Minkowski space.** A tangent vector `(t, x)` is
 future-directed causal for `[∂_t]` exactly when it is nonzero and `‖x‖ ≤ t`. -/
@@ -165,24 +174,15 @@ theorem isFutureCausal_minkowskiTimeOrientation_iff {p : ℝ × E}
     (v : TangentSpace 𝓘(ℝ, ℝ × E) p) :
     (minkowskiTimeOrientation E k).IsFutureCausal v ↔ ‖v.2‖ ≤ v.1 ∧ v ≠ 0 := by
   rw [minkowskiTimeOrientation, isFutureCausal_mk_iff, TimelikeVectorField.const_apply,
-    minkowskiMetric_apply_one_zero_neg_iff, isCausal_minkowskiMetric_iff]
-  -- A nonzero vector with `‖x‖ ≤ t` has `0 < t`, since `t = 0` would force `x = 0`.
-  have key (u : ℝ × E) : (‖u.2‖ ≤ |u.1| ∧ u ≠ 0) ∧ 0 < u.1 ↔ ‖u.2‖ ≤ u.1 ∧ u ≠ 0 := by
-    constructor
-    · rintro ⟨⟨h, hu⟩, h1⟩
-      exact ⟨h.trans_eq (abs_of_pos h1), hu⟩
-    · rintro ⟨h, hu⟩
-      have h1 : 0 < u.1 := by
-        refine ((norm_nonneg _).trans h).lt_of_ne fun h0 ↦ hu (Prod.ext h0.symm ?_)
-        exact norm_le_zero_iff.mp (h.trans_eq h0.symm)
-      exact ⟨⟨h.trans_eq (abs_of_pos h1).symm, hu⟩, h1⟩
-  exact key v
+    minkowskiMetric_apply_one_zero_neg_iff, toBilinForm_minkowskiMetric]
+  exact Prod.isCausal_minkowskiForm_and_fst_pos_iff v
 
 /-- **Past-directed timelike vectors of Minkowski space.** A tangent vector `(t, x)` is
 future-directed timelike for `[−∂_t]` exactly when `‖x‖ < -t`. -/
 theorem isFutureTimelike_neg_minkowskiTimeOrientation_iff {p : ℝ × E}
     (v : TangentSpace 𝓘(ℝ, ℝ × E) p) :
     (-minkowskiTimeOrientation E k).IsFutureTimelike v ↔ ‖v.2‖ < -v.1 := by
+  -- As in `minkowskiMetric_apply_one_zero`, `simp` runs on a pair `u : ℝ × E`, read at `v`.
   have key (u : ℝ × E) : ‖(-u).2‖ < (-u).1 ↔ ‖u.2‖ < -u.1 := by simp
   exact (isFutureTimelike_neg_iff.trans (isFutureTimelike_minkowskiTimeOrientation_iff _)).trans
     (key v)
@@ -192,6 +192,7 @@ future-directed causal for `[−∂_t]` exactly when it is nonzero and `‖x‖ 
 theorem isFutureCausal_neg_minkowskiTimeOrientation_iff {p : ℝ × E}
     (v : TangentSpace 𝓘(ℝ, ℝ × E) p) :
     (-minkowskiTimeOrientation E k).IsFutureCausal v ↔ ‖v.2‖ ≤ -v.1 ∧ v ≠ 0 := by
+  -- As in `minkowskiMetric_apply_one_zero`, `simp` runs on a pair `u : ℝ × E`, read at `v`.
   have key (u : ℝ × E) : ‖(-u).2‖ ≤ (-u).1 ∧ -u ≠ 0 ↔ ‖u.2‖ ≤ -u.1 ∧ u ≠ 0 := by simp
   exact (isFutureCausal_neg_iff.trans (isFutureCausal_minkowskiTimeOrientation_iff _)).trans
     (key v)

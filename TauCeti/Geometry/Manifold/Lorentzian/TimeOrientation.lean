@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Geometry.Manifold.Lorentzian.Basic
+public import TauCeti.Geometry.Manifold.VectorField.Regularity
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.TimeCone
 public import TauCeti.Topology.VectorBundle.Section
 
@@ -192,13 +193,8 @@ constant field with value `v`. -/
 def const (g : LorentzianMetric 𝓘(ℝ, F) F k) (v : F) (hv : ∀ x, (g x).toBilinForm.IsTimelike v) :
     g.TimelikeVectorField where
   toFun _ := v
-  continuous_toFun := by
-    refine ((tangentBundleModelSpaceHomeomorph 𝓘(ℝ, F)).symm.continuous.comp
-      (continuous_id.prodMk (continuous_const (y := v)))).congr fun x ↦ ?_
-    -- The inverse of `TotalSpace.toProd` sends a pair to the point of the total space with
-    -- these coordinates.
-    rw [Function.comp_apply, tangentBundleModelSpaceHomeomorph_coe_symm]
-    rfl
+  continuous_toFun :=
+    (contMDiff_tangentBundleModelSpaceHomeomorph_symm_prodMk_const 𝓘(ℝ, F) v 0).continuous
   isTimelike_toFun := hv
 
 @[simp]
