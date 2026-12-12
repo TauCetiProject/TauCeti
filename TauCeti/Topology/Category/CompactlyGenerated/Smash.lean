@@ -83,7 +83,7 @@ abbrev toPointed (X : PointedCompactlyGenerated.{u, w}) : Pointed.{w} := Pointed
 /-- The pointed compactly generated space `(A, a)`. -/
 @[expose]
 def of (A : CompactlyGenerated.{u, w}) (a : A) : PointedCompactlyGenerated.{u, w} :=
-  Under.mk (InducedCategory.homMk (TopCat.ofHom ⟨fun _ ↦ a, continuous_const⟩))
+  Under.mk (InducedCategory.homMk (TopCat.const a))
 
 @[simp]
 theorem of_right (A : CompactlyGenerated.{u, w}) (a : A) : (of A a).right = A := rfl
@@ -157,23 +157,8 @@ theorem π_apply (p : ↑(X.right ⊗ Y.right)) : π X Y p = mk p.1 p.2 := rfl
 variable (X Y) in
 /-- The smash product carries the quotient topology of the convenient product. -/
 theorem isQuotientMap_π : IsQuotientMap (π X Y) where
-  surjective a := Pointed.smash.ind (fun x y ↦ ⟨(x, y), rfl⟩) a
+  surjective := Pointed.smash.mk_surjective
   eq_coinduced := rfl
-
-/-- Induction on the smash product: it suffices to treat the classes of pairs. -/
-@[elab_as_elim]
-theorem ind {motive : (smash X Y).right → Prop} (h : ∀ x y, motive (mk x y))
-    (a : (smash X Y).right) : motive a :=
-  Pointed.smash.ind (X := X.toPointed) (Y := Y.toPointed) h a
-
-theorem point_eq : (smash X Y).point = mk X.point Y.point :=
-  Pointed.smash.point_def (X := X.toPointed) (Y := Y.toPointed)
-
-/-- Two pairs have the same class exactly when they are equal or both lie in the wedge. -/
-theorem mk_eq_mk_iff {x x' : X.right} {y y' : Y.right} :
-    mk x y = mk x' y' ↔
-      x = x' ∧ y = y' ∨ (x = X.point ∨ y = Y.point) ∧ (x' = X.point ∨ y' = Y.point) :=
-  Pointed.smash.mk_eq_mk_iff (X := X.toPointed) (Y := Y.toPointed)
 
 /-- A pair represents the basepoint exactly when it lies in the wedge. -/
 @[simp]
@@ -220,7 +205,8 @@ theorem π_comp_lift_right (f : X.right ⊗ Y.right ⟶ Z.right) (hl : ∀ y, f 
 @[ext]
 theorem hom_ext {f g : smash X Y ⟶ Z} (h : ∀ x y, f.right (mk x y) = g.right (mk x y)) :
     f = g :=
-  PointedCompactlyGenerated.hom_ext (ind h)
+  PointedCompactlyGenerated.hom_ext fun a ↦
+    Pointed.smash.ind (X := X.toPointed) (Y := Y.toPointed) h a
 
 /-- The smash product of two based maps. -/
 @[expose]
@@ -323,8 +309,8 @@ constant map. -/
 @[expose]
 def basedMaps : PointedCompactlyGenerated.{u, w} :=
   of (TopCat.toCompactlyGenerated.{u, w}.obj (TopCat.of (basedMapsSet X Z)))
-    ⟨MonoidalClosed.curry (snd X.right (𝟙_ _) ≫ Z.hom) PUnit.unit, by
-      rw [mem_basedMapsSet, curry_apply]; rfl⟩
+    ⟨(ContinuousMap.const X.right Z.point).toContinuousMapGeneratedBy
+      (fun K : CompHaus.{u} ↦ K), rfl⟩
 
 namespace basedMaps
 
@@ -342,21 +328,21 @@ theorem apply_point (f : (basedMaps X Z).right) : f X.point = Z.point :=
   (f : basedMapsSet X Z).property
 
 @[simp]
-theorem point_apply (x : X.right) : (basedMaps X Z).point x = Z.point :=
-  (curry_apply (snd X.right (𝟙_ _) ≫ Z.hom) PUnit.unit x).trans rfl
+theorem point_apply (x : X.right) : (basedMaps X Z).point x = Z.point := rfl
 
 variable (X Z) in
 /-- The inclusion of `Map_*(X, Z)` into the internal hom `(ihom X).obj Z`. -/
 @[expose]
 def incl : (basedMaps X Z).right ⟶ (ihom X.right).obj Z.right :=
   InducedCategory.homMk (adj.{u, w}.counit.app (TopCat.of (basedMapsSet X Z)) ≫
-    TopCat.ofHom (Y := ((ihom X.right).obj Z.right).toTop) ⟨Subtype.val, continuous_subtypeVal⟩)
+    TopCat.ofHom (Y := ((ihom X.right).obj Z.right).toTop)
+      (ContinuousMap.subtypeVal (basedMapsSet X Z)))
 
 @[simp]
 theorem incl_apply (f : (basedMaps X Z).right) (x : X.right) : incl X Z f x = f x := rfl
 
 theorem incl_injective : Function.Injective (incl X Z) :=
-  fun _ _ h ↦ ext fun x ↦ congrArg (fun f : ↑((ihom X.right).obj Z.right) ↦ f x) h
+  Subtype.val_injective
 
 instance : Mono (incl X Z) :=
   ConcreteCategory.mono_of_injective _ incl_injective
@@ -510,23 +496,29 @@ theorem smashRightHomEquiv_symm_apply_right_mk (g : Y ⟶ basedMaps X Z) (y : Y.
     ConcreteCategory.comp_apply, smash.braiding_hom_right_mk, smashHomEquiv_symm_apply_right_mk]
 
 variable (X) in
+/-- The symmetry `X ∧ Y ≅ Y ∧ X`, as a natural isomorphism `X ∧ - ≅ - ∧ X`. -/
+@[expose, simps!]
+def smashLeftIsoSmashRight : smashLeft X ≅ smashRight X :=
+  NatIso.ofComponents (fun Y ↦ smash.braiding X Y) fun g ↦ smash.hom_ext fun x y ↦ by
+    change (smash.braiding X _).hom.right ((smash.map (𝟙 X) g).right (smash.mk x y)) =
+      (smash.map g (𝟙 X)).right ((smash.braiding X _).hom.right (smash.mk x y))
+    rw [smash.map_mk, smash.braiding_hom_right_mk, smash.braiding_hom_right_mk, smash.map_mk]
+
+variable (X) in
 /-- The pointed exponential law in the second variable: `- ∧ X` is left adjoint to `Map_*(X, -)`
-on pointed compactly generated spaces. -/
+on pointed compactly generated spaces, transported from `smashLeftAdjunction` along the symmetry
+`smashLeftIsoSmashRight`. -/
 def smashRightAdjunction : smashRight X ⊣ basedMapsFunctor X :=
-  Adjunction.mkOfHomEquiv
-    { homEquiv := smashRightHomEquiv X
-      homEquiv_naturality_left_symm {_ Y Z} f g := smash.hom_ext fun y x ↦
-        (smashRightHomEquiv_symm_apply_right_mk (f ≫ g) y x).trans <|
-          ((congrArg ((smashRightHomEquiv X Y Z).symm g).right (smash.map_mk f (𝟙 X) y x)).trans
-            (smashRightHomEquiv_symm_apply_right_mk g (f.right y) x)).symm
-      homEquiv_naturality_right f g :=
-        PointedCompactlyGenerated.hom_ext fun y ↦ basedMaps.ext fun x ↦
-          (smashRightHomEquiv_apply_right_apply (f ≫ g) y x).trans <|
-            congrArg g.right (smashRightHomEquiv_apply_right_apply f y x).symm }
+  (smashLeftAdjunction X).ofNatIsoLeft (smashLeftIsoSmashRight X)
 
 theorem smashRightAdjunction_homEquiv (Y Z : PointedCompactlyGenerated.{u, w}) :
-    (smashRightAdjunction X).homEquiv Y Z = smashRightHomEquiv X Y Z :=
-  congrFun (congrFun (Adjunction.mkOfHomEquiv_homEquiv _) _) _
+    (smashRightAdjunction X).homEquiv Y Z = smashRightHomEquiv X Y Z := by
+  ext f : 1
+  rw [smashRightAdjunction, Adjunction.homEquiv_ofNatIsoLeft_apply, smashLeftAdjunction_homEquiv]
+  -- The components of `smashLeftIsoSmashRight X` are `smash.braiding X Y`, whose forward map is
+  -- literally the inverse of `smash.braiding Y X`.
+  exact congrArg (smashHomEquiv X Y Z)
+    (congrArg ((smash.braiding Y X).inv ≫ ·) (Category.comp_id f).symm)
 
 instance : (smashLeft X).IsLeftAdjoint := (smashLeftAdjunction X).isLeftAdjoint
 
