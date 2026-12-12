@@ -40,11 +40,15 @@ assuming that every trivialised cocycle lifts.
   `TauCeti.ContCohomology.TrivializedCocycles.map_surjective_of_natCard_eq_pow`: if `M` and `P`
   have few trivialised cocycles with exponent `k`, so has `N`; if moreover `#Triv(N) = #N ^ k`,
   then `#Triv(M) = #M ^ k`, `#Triv(P) = #P ^ k`, and every trivialised cocycle of `P` lifts.
+* `TauCeti.ContCohomology.TrivializedCocycles.exists_mem_of_bijective_orbitRel`: a cocycle that
+  vanishes on `I` and is a coboundary on the stabiliser of one point in each orbit extends to a
+  trivialised cocycle with prescribed values at those points.
 
 ## References
 
-* The formulation follows `New.DiscreteModule.trivializedCocycles` and
-  `New.DiscreteModule.trivializedCocycles.card_eq_of_isShortExact` in
+* The formulation follows `New.DiscreteModule.trivializedCocycles`,
+  `New.DiscreteModule.trivializedCocycles.card_eq_of_isShortExact` and
+  `New.DiscreteModule.trivialisedCocycles.exists_mem_of_orbit_reps` in
   `grh/src/Lib/ClassField/GreenbergWiles/SplitPrimeReciprocity.lean` of
   https://github.com/lsernau/grh-lean at commit `72fead1` (Apache 2.0, Copyright 2026 Anthropic,
   PBC).
@@ -279,3 +283,53 @@ theorem map_surjective_of_natCard_eq_pow
 
 end TrivializedCocycles
 end TauCeti.ContCohomology
+
+namespace TauCeti.ContCohomology.TrivializedCocycles
+
+open MulAction
+
+variable {G : Type*} [Group G] [TopologicalSpace G] {X M : Type*} [MulAction G X]
+  [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M] [DistribMulAction G M]
+  {I : Set G}
+
+/-- Let the points `x i` represent the `G`-orbits of `X`, and let `z` be a continuous cocycle
+vanishing on `I`. If `z g = g • m i - m i` for every `g` in the stabiliser of `x i`, then `z` has
+a trivialisation `f` on all of `X` with `f (x i) = m i`. The other values are forced: for
+`y = s • x i`, `f y = s • m i - z s`. -/
+theorem exists_mem_of_bijective_orbitRel {ι : Sort*} {x : ι → X}
+    (hx : Function.Bijective (Quotient.mk (orbitRel G X) ∘ x)) {z : G → M} (hz : z ∈ Z1 G M)
+    (hI : ∀ g ∈ I, z g = 0) (m : ι → M)
+    (hstab : ∀ i, ∀ g ∈ stabilizer G (x i), z g = g • m i - m i) :
+    ∃ f : X → M, (f, z) ∈ trivializedCocycles X I M ∧ ∀ i, f (x i) = m i := by
+  obtain ⟨hzc, hz⟩ := mem_Z1_iff.mp hz
+  have index_unique (i j : ι) (g : G) (hg : g • x j = x i) : i = j :=
+    hx.injective (Quotient.sound ⟨g, hg⟩)
+  -- The value `a • m j - z a` depends only on the point `a • x j`.
+  have h_well (j : ι) (a b : G) (hab : a • x j = b • x j) :
+      a • m j - z a = b • m j - z b := by
+    have h_fix : (b⁻¹ * a) • x j = x j := by rw [mul_smul, hab, inv_smul_smul]
+    have hza : z a = b • z (b⁻¹ * a) + z b := by rw [← hz, mul_inv_cancel_left]
+    rw [hza, hstab j _ h_fix, smul_sub, ← mul_smul, mul_inv_cancel_left]
+    abel
+  -- Write each point as `y = s y • x (i y)`.
+  have exists_rep (y : X) : ∃ i, ∃ g : G, g • x i = y := by
+    obtain ⟨i, hi⟩ := hx.surjective ⟦y⟧
+    exact ⟨i, Quotient.exact hi.symm⟩
+  choose i s hs using exists_rep
+  refine ⟨fun y ↦ s y • m (i y) - z (s y),
+    mem_trivializedCocycles_iff.mpr ⟨hzc, hI, fun g y ↦ ?_⟩, fun j ↦ ?_⟩
+  · have h_point : (g * s y) • x (i y) = g • y := by rw [mul_smul, hs]
+    have h_index : i (g • y) = i y := index_unique _ _ ((s (g • y))⁻¹ * (g * s y)) <| by
+      rw [mul_smul, h_point, inv_smul_eq_iff, hs]
+    have h_value : s (g • y) • m (i y) - z (s (g • y)) = (g * s y) • m (i y) - z (g * s y) :=
+      h_well (i y) _ _ (by rw [h_point, ← h_index, hs])
+    dsimp only
+    rw [h_index, h_value, hz, mul_smul, smul_sub]
+    abel
+  · have h_index : j = i (x j) := index_unique _ _ (s (x j)) (hs _)
+    have h_fix := hs (x j)
+    rw [← h_index] at h_fix
+    dsimp only
+    rw [← h_index, hstab j _ h_fix, sub_sub_cancel]
+
+end TauCeti.ContCohomology.TrivializedCocycles

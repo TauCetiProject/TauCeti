@@ -99,6 +99,18 @@ theorem stoppedValue_of_eq {i : ι} {ω : Ω} (h : τ ω = i) :
     stoppedValue u τ ω = u i ω := by
   simp [stoppedValue, h]
 
+/-- Where the stopping time equals `t`, the stopped process at time `i` is the process at time
+`min t i`, read in `ι` with `min ⊤ i = i`. -/
+theorem stoppedProcess_of_eq [LinearOrder ι] {f : ι → Ω → β} {i : ι} {ω : Ω} {t : WithTop ι}
+    (h : τ ω = t) : stoppedProcess f τ i ω = f (min (t.untopD i) i) ω := by
+  cases t using WithTop.recTopCoe with
+  | top => rw [stoppedProcess_eq_of_le (h ▸ le_top), WithTop.untopD_top, min_self]
+  | coe j =>
+    rw [WithTop.untopD_coe]
+    rcases le_total j i with hji | hij
+    · simp [stoppedProcess, h, ← WithTop.coe_min, min_eq_left hji, min_eq_right hji]
+    · simp [stoppedProcess, h, ← WithTop.coe_min, min_eq_left hij, min_eq_right hij]
+
 /-- On the finite-time event `{τ ≠ ⊤}`, subtracting the stopped value from the stopped value at a
 translated time agrees with sampling the shifted increment process at `τ`. -/
 theorem stoppedValue_add_const_sub_stoppedValue [Add ι] [Sub β] (t : ι) {ω : Ω} (h : τ ω ≠ ⊤) :

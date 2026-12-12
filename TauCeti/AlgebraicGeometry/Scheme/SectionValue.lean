@@ -35,7 +35,8 @@ the value is the image of the germ of `s` under Mathlib's
 * `AlgebraicGeometry.Scheme.Hom.sectionValue_res`: the value does not change under restriction to
   a smaller open through which the point factors.
 * `AlgebraicGeometry.Scheme.Hom.sectionValue_comp`: the value of `s` at `x ≫ g` is the value at `x`
-  of the pull-back of `s` along `g`.
+  of the pull-back of `s` along `g`; `sectionValue_appLE` is the same for the pull-back
+  `g.appLE V U h s` to an open `U` through which `x` factors.
 * `AlgebraicGeometry.Scheme.Hom.sectionValue_comp_ι`: at a point `w` of the open subscheme `U`,
   the value of a regular function on `U` is the pull-back along `w` of the corresponding global
   function of `U`.
@@ -43,6 +44,9 @@ the value is the image of the germ of `s` under Mathlib's
   ring homomorphism `φ : A ⟶ R` of the function of `a : A` is `φ a`.
 * `AlgebraicGeometry.Scheme.Hom.sectionValue_homEquivAlgHom_symm`: the same for the point of an
   algebra homomorphism `ψ : A →ₐ[k] B`.
+* `AlgebraicGeometry.Scheme.Hom.sectionValue_app_ΓSpecIso_inv`: for a morphism `g : X ⟶ Spec A`,
+  the value at `x` of the pull-back along `g` of the function of `c : A` is the image of `c` under
+  the ring homomorphism of `x ≫ g`.
 * `AlgebraicGeometry.Scheme.Hom.sectionValue_specMap_comp`: for a ring homomorphism `φ : R ⟶ S`,
   the value at the image point `Spec.map φ ≫ x` is the image under `φ` of the value at `x`, when
   `x` factors through the open.
@@ -157,6 +161,12 @@ theorem sectionValue_comp (g : X ⟶ Y) {V : Y.Opens} (s : Γ(Y, V)) :
     exact congrArg (fun ψ ↦ (ψ ≫ (ΓSpecIso R).hom).hom s) (Scheme.Hom.comp_appLE x g V ⊤ h.ge)
   · rw [sectionValue_of_preimage_ne_top x h, sectionValue_of_preimage_ne_top (x ≫ g) h]
 
+/-- At a point that factors through `U`, the value of the pull-back `g.appLE V U h s` of a regular
+function `s` on `V` is the value of `s` at the image point `x ≫ g`. -/
+theorem sectionValue_appLE (g : X ⟶ Y) {V : Y.Opens} (h : U ≤ g ⁻¹ᵁ V) (hx : x ⁻¹ᵁ U = ⊤)
+    (s : Γ(Y, V)) : x.sectionValue (g.appLE V U h s) = (x ≫ g).sectionValue s := by
+  rw [Scheme.Hom.appLE, CommRingCat.comp_apply, sectionValue_res x _ hx, sectionValue_comp]
+
 /-- The value of a global function is its pull-back to `Γ(Spec R, ⊤) ≅ R`. -/
 theorem sectionValue_top (s : Γ(X, ⊤)) : x.sectionValue s = (ΓSpecIso R).hom (x.appTop s) := by
   simp [sectionValue_of_preimage_eq_top x x.preimage_top, Hom.app_eq_appLE]
@@ -188,6 +198,13 @@ theorem sectionValue_homEquivAlgHom_symm {k A B : Type u} [CommRing k] [CommRing
     (Spec.homEquivAlgHom.symm ψ).val.sectionValue s = ψ ((ΓSpecIso (.of A)).hom s) :=
   -- The underlying morphism of `Spec.homEquivAlgHom.symm ψ` is `Spec.map ψ` by definition.
   sectionValue_specMap (CommRingCat.ofHom ψ.toRingHom) s
+
+/-- For a morphism `g : X ⟶ Spec A`, the value at `x` of the pull-back along `g` of the function of
+`c : A` is the image of `c` under the ring homomorphism `A ⟶ R` of `x ≫ g`. -/
+theorem sectionValue_app_ΓSpecIso_inv {A : CommRingCat.{u}} (g : X ⟶ Spec A) (c : A) :
+    x.sectionValue (g.app ⊤ ((ΓSpecIso A).inv c)) = (Spec.preimage (x ≫ g)).hom c := by
+  obtain ⟨φ, hφ⟩ := Spec.map_surjective (x ≫ g)
+  rw [← sectionValue_comp, ← hφ, sectionValue_specMap, Iso.inv_hom_id_apply, Spec.preimage_map]
 
 /-- **Change of ring.** For a ring homomorphism `φ : R ⟶ S` and a point `x` with values in `R`
 that factors through `U`, the value of a regular function on `U` at the point `Spec.map φ ≫ x`
