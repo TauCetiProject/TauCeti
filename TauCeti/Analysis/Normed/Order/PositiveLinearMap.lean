@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Module.PositiveLinearMap
+public import TauCeti.Algebra.Order.Module.PositiveLinearMap
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.Normed.Module.Dual
 public import Mathlib.Analysis.Normed.Order.Lattice
@@ -136,13 +136,6 @@ theorem apply_nonneg_of_abs_apply_le_mul_norm {F : Type*} [FunLike F E ℝ]
   nlinarith [mul_le_mul_of_nonneg_left hf hu]
 
 end LinearMapClass
-
-/-- A monotone linear functional is bounded in absolute value by its evaluation at the
-absolute value. -/
-theorem PositiveLinearMap.abs_apply_le_apply_abs {E F : Type*} [AddCommGroup E] [Lattice E]
-    [Module ℝ E] [FunLike F E ℝ] [LinearMapClass F ℝ E ℝ] (f : F) (hf : Monotone f)
-    (x : E) : |f x| ≤ f |x| :=
-  abs_le.2 ⟨neg_le.1 (by simpa only [map_neg] using hf (neg_le_abs x)), hf (le_abs_self x)⟩
 
 /-- Domination on the positive cone bounds the operator norm of a monotone functional. -/
 theorem ContinuousLinearMap.opNorm_le_opNorm_of_monotone_of_le_of_nonneg
