@@ -16,7 +16,7 @@ A partial linear operator `A : X →ₗ.[𝕜'] X` over an algebra `𝕜'` of a 
 can also be read over `𝕜`, as `A.restrictScalars 𝕜`. This file shows that the two resolvent notions
 agree at the points of `𝕜`: for `mu : 𝕜`,
 
-`mu ∈ resolventSet (A.restrictScalars 𝕜) ↔ algebraMap 𝕜 𝕜' mu ∈ resolventSet A`,
+`mu ∈ continuousResolventSet (A.restrictScalars 𝕜) ↔ algebraMap 𝕜 𝕜' mu ∈ continuousResolventSet A`,
 
 and the resolvents themselves correspond under `ContinuousLinearMap.restrictScalars`.
 The actions on `X` form a scalar tower. Only a topology on `X` is required; neither the scalars
@@ -38,7 +38,7 @@ statement about the genuinely complex resolvent set.
   `𝕜'`-homogeneous.
 * `LinearPMap.exists_isResolventAt_of_isResolventAt_restrictScalars`: it therefore comes
   from an inverse over `𝕜'`.
-* `LinearPMap.mem_resolventSet_restrictScalars_iff`: the resolvent sets agree at the
+* `LinearPMap.mem_continuousResolventSet_restrictScalars_iff`: the resolvent sets agree at the
   points of `𝕜`.
 * `LinearPMap.restrictScalars_resolvent`: the resolvents agree there.
 -/
@@ -88,9 +88,10 @@ theorem exists_isResolventAt_of_isResolventAt_restrictScalars
 /-- The resolvent sets of an operator and of its restriction of scalars agree at the points of the
 base ring. -/
 @[simp]
-theorem mem_resolventSet_restrictScalars_iff :
-    mu ∈ (A.restrictScalars 𝕜).resolventSet ↔ algebraMap 𝕜 𝕜' mu ∈ A.resolventSet := by
-  rw [mem_resolventSet_iff, mem_resolventSet_iff]
+theorem mem_continuousResolventSet_restrictScalars_iff :
+    mu ∈ (A.restrictScalars 𝕜).continuousResolventSet ↔
+      algebraMap 𝕜 𝕜' mu ∈ A.continuousResolventSet := by
+  rw [mem_continuousResolventSet_iff, mem_continuousResolventSet_iff]
   constructor
   · rintro ⟨R₀, hR₀⟩
     obtain ⟨R, -, hR⟩ := exists_isResolventAt_of_isResolventAt_restrictScalars hR₀
@@ -100,10 +101,10 @@ theorem mem_resolventSet_restrictScalars_iff :
 
 /-- The resolvent of the restriction of scalars is the restriction of scalars of the resolvent. -/
 @[simp]
-theorem restrictScalars_resolvent (h : mu ∈ (A.restrictScalars 𝕜).resolventSet) :
+theorem restrictScalars_resolvent (h : mu ∈ (A.restrictScalars 𝕜).continuousResolventSet) :
     (A.resolvent (algebraMap 𝕜 𝕜' mu)).restrictScalars 𝕜 = (A.restrictScalars 𝕜).resolvent mu :=
   (resolvent_eq_of_isResolventAt
     (IsResolventAt.restrictScalars
-      (isResolventAt_resolvent (mem_resolventSet_restrictScalars_iff.mp h)))).symm
+      (isResolventAt_resolvent (mem_continuousResolventSet_restrictScalars_iff.mp h)))).symm
 
 end LinearPMap

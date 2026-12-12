@@ -24,8 +24,8 @@ Then the energy form `∫_Ω ∇u · ∇v` is coercive on `H¹_Γ(Ω)` with no s
 (`TauCeti.PDE.isCoercive_mixedForm_laplacian_of_poincare`), and:
 
 * every `κ` with `κ P² < 1`, in particular `κ = 0`, is a resolvent point of `-Δ_Γ`
-  (`TauCeti.PDE.mem_resolventSet_mixedOperator_laplacian_of_poincare`), so `-Δ_Γ` is invertible;
-  its inverse `-R(0)` is the solution operator of the mixed problem `-Δu = f`
+  (`TauCeti.PDE.mem_continuousResolventSet_mixedOperator_laplacian_of_poincare`), so `-Δ_Γ` is
+  invertible; its inverse `-R(0)` is the solution operator of the mixed problem `-Δu = f`
   (`TauCeti.PDE.resolvent_mixedOperator_laplacian_zero_of_poincare`). This inverse is self-adjoint
   by `IsSelfAdjoint.isSelfAdjoint_resolvent` applied to
   `TauCeti.PDE.isSelfAdjoint_mixedOperator_laplacian`, and it is compact when `Ω` has the Rellich
@@ -53,8 +53,8 @@ gradient, so no Poincaré–Friedrichs inequality holds and `0` is an eigenvalue
 
 * `TauCeti.PDE.isCoercive_mixedForm_laplacian_of_poincare`: the energy form of `-Δ` is coercive
   on `H¹_Γ(Ω)`.
-* `TauCeti.PDE.mem_resolventSet_mixedOperator_laplacian_of_poincare`,
-  `TauCeti.PDE.zero_mem_resolventSet_mixedOperator_laplacian_of_poincare` and
+* `TauCeti.PDE.mem_continuousResolventSet_mixedOperator_laplacian_of_poincare`,
+  `TauCeti.PDE.zero_mem_continuousResolventSet_mixedOperator_laplacian_of_poincare` and
   `TauCeti.PDE.resolvent_mixedOperator_laplacian_zero_of_poincare`: the spectrum lies in
   `[P⁻², ∞)`, and the inverse of `-Δ_Γ` is the mixed solution operator.
 * `TauCeti.PDE.one_le_mul_sq_of_mem_spectrum_mixedOperator_laplacian` and
@@ -72,7 +72,7 @@ gradient, so no Poincaré–Friedrichs inequality holds and `0` is an eigenvalue
 * (in the namespace `TauCeti.PDE`)
   `exists_isLeast_poincare_and_isLeast_spectrum_mixedOperator_laplacian_of_isLipschitzDomain`:
   the first mixed eigenvalue on Lipschitz domains. The invertibility there is
-  `TauCeti.PDE.zero_mem_resolventSet_mixedOperator_laplacian_of_isLipschitzDomain`, in
+  `TauCeti.PDE.zero_mem_continuousResolventSet_mixedOperator_laplacian_of_isLipschitzDomain`, in
   `TauCeti/Analysis/PDE/Spectrum/Operator/Mixed.lean`.
 
 ## References
@@ -145,25 +145,26 @@ theorem isCoercive_mixedForm_laplacian_of_poincare
 /-- **The spectrum of the mixed Laplacian lies in `[P⁻², ∞)`** under a Poincaré–Friedrichs
 inequality `‖u‖_{L²} ≤ P ‖∇u‖_{L²}` on `H¹_Γ(Ω)`: every `κ` with `κ P² < 1` is a resolvent point of
 `-Δ_Γ`. No compactness is needed. -/
-theorem mem_resolventSet_mixedOperator_laplacian_of_poincare (hΓ : Disjoint Γ Omega)
+theorem mem_continuousResolventSet_mixedOperator_laplacian_of_poincare (hΓ : Disjoint Γ Omega)
     (hP : ∀ u ∈ w1pVanishingOnSubmodule mu Omega 2 Γ, ‖W1p.value u‖ ≤ P * ‖W1p.gradient u‖)
     {kappa : ℝ} (hkappa : kappa * P ^ 2 < 1) :
     kappa ∈ (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
-      (1 : Matrix ι ι ℝ)) Γ).resolventSet := by
+      (1 : Matrix ι ι ℝ)) Γ).continuousResolventSet := by
   rcases lt_or_ge kappa 0 with hneg | hnonneg
-  · exact mem_resolventSet_mixedOperator_laplacian_of_neg hΓ hneg
-  have h := neg_mem_resolventSet_mixedOperator
+  · exact mem_continuousResolventSet_mixedOperator_laplacian_of_neg hΓ hneg
+  have h := neg_mem_continuousResolventSet_mixedOperator
     (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega) (1 : Matrix ι ι ℝ)) hΓ
     (div_pos (sub_pos.2 hkappa) (by positivity)) (garding_of_poincare hP hnonneg)
   rwa [neg_neg] at h
 
 /-- **The mixed Laplacian is invertible** under a Poincaré–Friedrichs inequality on `H¹_Γ(Ω)`:
 `0` is a resolvent point of `-Δ_Γ`. -/
-theorem zero_mem_resolventSet_mixedOperator_laplacian_of_poincare (hΓ : Disjoint Γ Omega)
+theorem zero_mem_continuousResolventSet_mixedOperator_laplacian_of_poincare (hΓ : Disjoint Γ Omega)
     (hP : ∀ u ∈ w1pVanishingOnSubmodule mu Omega 2 Γ, ‖W1p.value u‖ ≤ P * ‖W1p.gradient u‖) :
     (0 : ℝ) ∈ (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
-      (1 : Matrix ι ι ℝ)) Γ).resolventSet :=
-  mem_resolventSet_mixedOperator_laplacian_of_poincare hΓ hP (by rw [zero_mul]; exact one_pos)
+      (1 : Matrix ι ι ℝ)) Γ).continuousResolventSet :=
+  mem_continuousResolventSet_mixedOperator_laplacian_of_poincare hΓ hP
+    (by rw [zero_mul]; exact one_pos)
 
 /-- **The spectrum of `-Δ_Γ` lies above `1 / P²`** under a Poincaré–Friedrichs inequality
 `‖u‖_{L²} ≤ P ‖∇u‖_{L²}` on `H¹_Γ(Ω)`: every `κ` in it has `1 ≤ κ P²`. -/
@@ -173,7 +174,7 @@ theorem one_le_mul_sq_of_mem_spectrum_mixedOperator_laplacian (hΓ : Disjoint Γ
       (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).spectrum) :
     1 ≤ kappa * P ^ 2 :=
   not_lt.1 fun h ↦ (LinearPMap.mem_spectrum_iff _ _).1 hkappa
-    (mem_resolventSet_mixedOperator_laplacian_of_poincare hΓ hP h)
+    (mem_continuousResolventSet_mixedOperator_laplacian_of_poincare hΓ hP h)
 
 /-- **The spectrum of `-Δ_Γ` is positive** under a Poincaré–Friedrichs inequality
 `‖u‖_{L²} ≤ P ‖∇u‖_{L²}` on `H¹_Γ(Ω)`. -/
