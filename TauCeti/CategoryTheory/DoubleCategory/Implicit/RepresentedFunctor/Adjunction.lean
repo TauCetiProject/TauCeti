@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Singleton
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Adjunction
-public import TauCeti.CategoryTheory.Bicategory.Adj.Functor
 
 /-!
 # Naturality of the adjunction transfer comparisons
@@ -62,8 +61,7 @@ theorem map_singletonAdjunction {a b : Adj R₁.GeneratorBicategory} (A : a ⟶ 
     HorizontalGlobular.ext (F.hMap_toPath A.r)
   have hadj := Pseudofunctor.mapAdjunction_mapAdjunction_heq_of_comp_eq
     hF.singletonPseudofunctor_naturality A.adj
-  have h := (Adjunction.heq_iff_unit_counit rfl rfl (heq_of_eq hl) (heq_of_eq hr) _ _).mp hadj
-  exact Adj.Hom.ext hl hr h.1 h.2
+  exact Adj.Hom.ext_of_adj_heq hl hr hadj
 
 include hF in
 /-- A represented double functor preserves the full specified-adjunction isomorphism
@@ -84,10 +82,9 @@ theorem map_singletonAdjunctionIdIso_heq (a : R₁.GeneratorBicategory) :
   have hsrc : M.toPseudofunctor.mapAdj.map
       (Adj.Hom.mk (R₁.singletonAdjunctionEquiv.symm (Adjunction.id a))) =
       Adj.Hom.mk (R₂.singletonAdjunctionEquiv.symm (Adjunction.id (G.obj a))) := by
-    rw [HorizontalRepresentation.singletonAdjunctionEquiv_symm_apply,
-      HorizontalRepresentation.singletonAdjunctionEquiv_symm_apply]
-    -- Re-elaborate the adjunction-arrow wrappers after replacing the transfer equivalence.
-    convert! hsrc' using 1
+    erw [← R₁.mapAdj_map_singleton (𝟙 (Adj.mk a)),
+      ← R₂.mapAdj_map_singleton (𝟙 (Adj.mk (G.obj a)))]
+    exact hsrc'
   have htgt := M.toStrictlyUnitaryPseudofunctor.mapAdj_map_id
     (Adj.mk (R₁.singletonPseudofunctor.obj a))
   apply Adj.iso₂_hext hsrc htgt
@@ -129,12 +126,16 @@ theorem map_singletonAdjunctionCompIso_heq {a b c : R₁.GeneratorBicategory}
       (HorizontalGlobular.ext (F.hMap_toPath f₁)) (HorizontalGlobular.ext (F.hMap_toPath f₂)))
   refine Adj.iso₂_hext (by
     simp only [Equiv.apply_symm_apply]
-    simp only [HorizontalRepresentation.singletonAdjunctionEquiv_symm_apply]
-    -- Identify the transferred-adjunction and lifted-functor presentations.
-    convert! hsrc using 1) (by
-    simp only [HorizontalRepresentation.singletonAdjunctionEquiv_symm_apply]
-    -- The target is the composite of the same two transferred adjunctions.
-    convert! htgt using 1) ?_
+    erw [← R₁.mapAdj_map_singleton (Adj.Hom.mk adj₁ ≫ Adj.Hom.mk adj₂),
+      ← R₂.mapAdj_map_singleton
+        (G.toPseudofunctor.mapAdj.map (Adj.Hom.mk adj₁) ≫
+          G.toPseudofunctor.mapAdj.map (Adj.Hom.mk adj₂))]
+    exact hsrc) (by
+    erw [← R₁.mapAdj_map_singleton (Adj.Hom.mk adj₁),
+      ← R₁.mapAdj_map_singleton (Adj.Hom.mk adj₂),
+      ← R₂.mapAdj_map_singleton (G.toPseudofunctor.mapAdj.map (Adj.Hom.mk adj₁)),
+      ← R₂.mapAdj_map_singleton (G.toPseudofunctor.mapAdj.map (Adj.Hom.mk adj₂))]
+    exact htgt) ?_
   simp only [PrelaxFunctor.map₂Iso_hom, Pseudofunctor.mapAdj_map₂_τl,
     HorizontalRepresentation.singletonAdjunctionCompIso_hom_τl]
   exact (F.toStrictDoubleFunctor.mapHorizontalBicategory_map₂_heq_iff hl hl').2

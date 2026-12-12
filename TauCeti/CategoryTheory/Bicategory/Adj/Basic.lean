@@ -38,6 +38,17 @@ theorem Hom.ext {a b : B} {f g : Hom a b}
       congr 1
       exact Adjunction.ext (eq_of_heq hu) (eq_of_heq hc)
 
+/-- Specified adjunction arrows with equal adjoints and heterogeneously equal specified
+adjunctions are equal. -/
+theorem Hom.ext_of_adj_heq {a b : B} {f g : Hom a b}
+    (hl : f.l = g.l) (hr : f.r = g.r) (h : f.adj ≍ g.adj) : f = g := by
+  cases f with | mk f =>
+    cases g with | mk g =>
+      cases hl
+      cases hr
+      congr 1
+      exact eq_of_heq h
+
 /-- Isomorphisms of specified adjunctions with identified boundaries are determined by
 the left component of their forward conjugate pair. -/
 theorem iso₂_hext {a b : Adj B} {f g f' g' : a ⟶ b}

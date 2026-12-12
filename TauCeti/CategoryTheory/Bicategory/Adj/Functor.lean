@@ -169,10 +169,8 @@ of the adjunction bicategory. -/
 @[simp]
 theorem mapAdj_map_id (a : Adj B) :
     F.toPseudofunctor.mapAdj.map (𝟙 a) = 𝟙 (F.toPseudofunctor.mapAdj.obj a) := by
-  have h := (Adjunction.heq_iff_unit_counit rfl rfl
-    (heq_of_eq (F.map_id a.obj)) (heq_of_eq (F.map_id a.obj)) _ _).mp
-      (F.mapAdjunction_id_heq a.obj)
-  exact Adj.Hom.ext (F.map_id _) (F.map_id _) h.1 h.2
+  exact Adj.Hom.ext_of_adj_heq (F.map_id _) (F.map_id _)
+    (F.mapAdjunction_id_heq a.obj)
 
 end CategoryTheory.StrictlyUnitaryPseudofunctor
 
@@ -188,9 +186,7 @@ variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
 theorem mapAdj_map_comp {a b c : Adj B} (f : a ⟶ b) (g : b ⟶ c) :
     F.toPseudofunctor.mapAdj.map (f ≫ g) =
       F.toPseudofunctor.mapAdj.map f ≫ F.toPseudofunctor.mapAdj.map g := by
-  have h := (Adjunction.heq_iff_unit_counit rfl rfl
-    (heq_of_eq (F.map_comp f.l g.l)) (heq_of_eq (F.map_comp g.r f.r)) _ _).mp
-      (F.mapAdjunction_comp_heq f.adj g.adj)
-  exact Adj.Hom.ext (F.map_comp _ _) (F.map_comp _ _) h.1 h.2
+  exact Adj.Hom.ext_of_adj_heq (F.map_comp _ _) (F.map_comp _ _)
+    (F.mapAdjunction_comp_heq f.adj g.adj)
 
 end CategoryTheory.StrictPseudofunctor
