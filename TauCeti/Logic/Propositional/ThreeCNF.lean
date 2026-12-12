@@ -233,7 +233,9 @@ theorem exists_models_splitFormula_of_models
   rw [horig]
   simpa [flag] using congrFun hσ (.inr (k + i))
 
-/-- Splitting preserves and reflects satisfiability for disjoint injective naming functions. -/
+/-- Splitting preserves and reflects satisfiability for disjoint injective naming functions.
+Simplify before `splitFormula_cons` expands the clauses of a nonempty presentation. -/
+@[simp↓]
 theorem satisfiable_splitFormula_iff
     (ho : Function.Injective orig) (ha : Function.Injective aux) (hd : ∀ v i, orig v ≠ aux i)
     (k : ℕ) (F : List (List (Literal V))) :

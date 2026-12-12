@@ -220,4 +220,13 @@ def Machine.run {Q : Type} (M : Machine Q) (bits : List Bool) : List Bool :=
 theorem Machine.run_def {Q : Type} (M : Machine Q) (bits : List Bool) :
     M.run bits = (M.runFrom M.initial ⟨0, []⟩ bits).getD [] := (rfl)
 
+/-- Rejection at the end of the input discards even the bits emitted before that point.
+The converse need not hold since an accepted word can also produce no output. -/
+@[simp]
+theorem Machine.run_eq_nil_of_accept_eq_false {Q : Type} (M : Machine Q) {bits : List Bool}
+    (h : M.accept (bits.foldl M.next M.initial) = false) : M.run bits = [] := by
+  rw [Machine.run_def]
+  refine Option.getD_eq_iff.mpr (.inr ⟨?_, rfl⟩)
+  rwa [← Option.isNone_iff_eq_none, ← Option.isSome_eq_false_iff, Machine.isSome_runFrom]
+
 end TauCeti.Computability.CountedTransducer

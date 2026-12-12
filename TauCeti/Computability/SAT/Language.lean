@@ -35,6 +35,14 @@ theorem encodeCNF_mem_satLang_iff (F : List (List (Std.Sat.Literal ℕ))) :
     encodeCNF F ∈ satLang ↔ Satisfiable (cnfOfLists F : Set (Clause ℕ)) := by
   simp [mem_satLang_iff, encodeCNF_injective.eq_iff]
 
+/-- Every SAT instance must be a canonical CNF code. -/
+@[simp]
+theorem notMem_satLang_of_notMem_range {bits : List Bool} (h : bits ∉ Set.range encodeCNF) :
+    bits ∉ satLang := by
+  intro hs
+  obtain ⟨F, hF, _⟩ := mem_satLang_iff.mp hs
+  exact h ⟨F, hF⟩
+
 /-- The language of satisfiable CNF codes with at most `k` distinct literals per clause. -/
 def kSatLang (k : ℕ) : Language Bool :=
   {bits | ∃ F, encodeCNF F = bits ∧ (∀ C ∈ cnfOfLists F, C.card ≤ k) ∧

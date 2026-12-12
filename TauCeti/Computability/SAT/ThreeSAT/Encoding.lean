@@ -90,15 +90,9 @@ def splitBits : List Bool → List Bool := splitter.run
 @[simp]
 theorem splitBits_of_notMem_range {bits : List Bool} (h : bits ∉ Set.range encodeCNF) :
     splitBits bits = [] := by
-  rw [splitBits, Machine.run_def]
-  cases hrun : splitter.runFrom splitter.initial ⟨0, []⟩ bits with
-  | none => rfl
-  | some w =>
-    apply (h ((CNFParseState.phase_foldl_eq_done_iff Prod.fst next (by simp [next])
-      splitter.initial rfl bits).mp ?_)).elim
-    have ha := splitter.isSome_runFrom splitter.initial ⟨0, []⟩ bits
-    rw [hrun] at ha
-    exact beq_iff_eq.mp ha.symm
+  apply splitter.run_eq_nil_of_accept_eq_false
+  exact beq_eq_false_iff_ne.mpr <| (CNFParseState.phase_foldl_eq_done_iff Prod.fst
+    next (by simp [next]) splitter.initial rfl bits).not.mpr h
 
 private def store (buf : Bool) (m : Memory) (w : List Bool) : Memory :=
   if buf then ⟨m.count, w.reverse ++ m.held⟩ else m
