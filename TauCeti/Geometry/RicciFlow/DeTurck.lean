@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
@@ -41,8 +42,11 @@ namespace Bundle.ContMDiffRiemannianMetric
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M]
-  {k kbar : ℕ∞ω}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+
+section VectorField
+
+variable [IsManifold I 2 M] {k kbar : ℕ∞ω}
 
 /-- The DeTurck vector field of `g` relative to the background metric `gbar`, with the convention
 `Wᵏ = gⁱʲ (Γ(g)ᵏᵢⱼ - Γ(gbar)ᵏᵢⱼ)`. -/
@@ -296,5 +300,41 @@ theorem deTurckVectorField_rescale_const
     (ContinuousLinearMap.toLinearMap₁₂ (cov.difference covbar x)) = 0
   rw [hzero]
   simp
+
+end VectorField
+
+section SmoothSection
+
+variable [IsManifold I ∞ M]
+  (g gbar : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
+
+/-- The DeTurck vector field of two smooth metrics, as a smooth section. -/
+def deTurckSection : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯ :=
+  ⟨g.deTurckVectorField gbar (by simp) (by simp),
+    g.contMDiff_deTurckVectorField gbar (by simp) (by simp) (m := ∞)
+      (by simp) (by simp) (by simp)⟩
+
+/-- Evaluation of the smooth DeTurck section gives the DeTurck vector field. -/
+@[simp]
+theorem deTurckSection_apply (x : M) :
+    g.deTurckSection gbar x = g.deTurckVectorField gbar (by simp) (by simp) x :=
+  (rfl)
+
+/-- The DeTurck section of a metric relative to itself vanishes. -/
+@[simp]
+theorem deTurckSection_self : g.deTurckSection g = 0 := by
+  ext x
+  simp only [deTurckSection_apply, deTurckVectorField_self, ContMDiffSection.coe_zero,
+    Pi.zero_apply]
+
+/-- Positive constant multiples of the background metric have zero DeTurck section. -/
+@[simp]
+theorem deTurckSection_rescale_const {a : ℝ} (ha : 0 < a) :
+    (g.rescale (fun _ ↦ a) contMDiff_const fun _ ↦ ha).deTurckSection g = 0 := by
+  ext x
+  simp only [deTurckSection_apply, deTurckVectorField_rescale_const,
+    ContMDiffSection.coe_zero, Pi.zero_apply]
+
+end SmoothSection
 
 end Bundle.ContMDiffRiemannianMetric
