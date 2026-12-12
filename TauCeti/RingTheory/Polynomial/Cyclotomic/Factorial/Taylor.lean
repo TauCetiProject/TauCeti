@@ -176,10 +176,12 @@ private theorem exists_polyTaylor_factorialPoly_eq_X_pow_mul (M L : ℕ) :
     have hblock : factorialPoly R ((M + 1) * (L + 1) + M) = factorialPoly R ((M + 1) * L + M) *
         ((∏ i ∈ range M, (1 - X ^ ((M + 1) * (L + 1) + (i + 1)))) *
           (1 - X ^ ((M + 1) * (L + 1)))) := by
+      -- The exponent `(M + 1) L + M + j + 1` of the new block is `(M + 1) (L + 1) + j`.
+      have hexp (j : ℕ) : (M + 1) * L + M + j + 1 = (M + 1) * (L + 1) + j := by ring
+      have hexp₀ : (M + 1) * L + M + 1 = (M + 1) * (L + 1) := by ring
       rw [show (M + 1) * (L + 1) + M = (M + 1) * L + M + (M + 1) by ring, factorialPoly_def,
         factorialPoly_def, prod_range_add, prod_range_succ']
-      congr 3
-      ring_nf
+      simp only [hexp, hexp₀, add_zero]
     refine ⟨S * (polyTaylor R (M + 1) (∏ i ∈ range M, (1 - X ^ ((M + 1) * (L + 1) + (i + 1)))) *
       ∑ i ∈ range ((M + 1) * (L + 1)), (1 - X) ^ i), ?_, ?_⟩
     · rw [hblock, map_mul, hS, map_mul, polyTaylor_one_sub_X_pow_mul]
@@ -190,9 +192,9 @@ private theorem exists_polyTaylor_factorialPoly_eq_X_pow_mul (M L : ℕ) :
       have h : ∏ i ∈ range M, AdjoinRoot.mk (cyclotomic (M + 1) R)
           (1 - X ^ ((M + 1) * (L + 1) + (i + 1))) = (M + 1 : ℕ) := by
         rw [← prod_one_sub_root_adjoinRoot_cyclotomic_pow R (M + 1), Nat.add_sub_cancel]
-        refine prod_congr rfl fun i _ ↦ ?_
-        rw [map_sub, map_one, map_pow, AdjoinRoot.mk_X, pow_add, pow_mul,
-          root_adjoinRoot_cyclotomic_pow_eq_one, one_pow, one_mul]
+        have hpow (k : ℕ) : AdjoinRoot.root (cyclotomic (M + 1) R) ^ ((M + 1) * k) = 1 := by
+          rw [pow_mul, root_adjoinRoot_cyclotomic_pow_eq_one, one_pow]
+        exact prod_congr rfl fun i _ ↦ by simp [pow_add, hpow]
       -- The factor `∑_{i < m (L + 1)} (1 - u) ^ i` has constant coefficient `m (L + 1)`.
       have hgeom : (∑ i ∈ range ((M + 1) * (L + 1)),
           (1 - X : (AdjoinRoot (cyclotomic (M + 1) R))[X]) ^ i).coeff 0 =
