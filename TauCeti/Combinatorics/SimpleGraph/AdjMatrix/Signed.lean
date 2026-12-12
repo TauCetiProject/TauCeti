@@ -24,9 +24,13 @@ that of the signed adjacency matrix, and averaging the characteristic polynomial
 adjacency matrices over all signings gives the matching polynomial
 (`SimpleGraph.sum_charpoly_signedAdjMatrix`).
 
+Switching a signing at a vertex `v` negates the signs of the edges at `v` and keeps the others;
+switching twice at the same vertex gives back the signing.
+
 ## Main definitions
 
 * `SimpleGraph.signedAdjMatrix G s`: the signed adjacency matrix of a signing `s` of `G`.
+* `SimpleGraph.switchSigning G s v`: the signing `s` switched at the vertex `v`.
 
 ## Main results
 
@@ -34,6 +38,12 @@ adjacency matrices over all signings gives the matching polynomial
 * `SimpleGraph.signedAdjMatrix_one`: the all-`1` signing gives the adjacency matrix.
 * `SimpleGraph.signedAdjMatrix_mul`, `SimpleGraph.signedAdjMatrix_hadamard_self`: the product of
   two signings gives the Hadamard product, and the Hadamard square is the adjacency matrix.
+* `SimpleGraph.switchSigning_apply_of_mem`, `SimpleGraph.switchSigning_apply_of_notMem`: the
+  signs of the edges at `v` are negated, the others kept; `SimpleGraph.switchSigning_switchSigning`:
+  switching twice at the same vertex is the identity.
+* `SimpleGraph.signedAdjMatrix_switchSigning_apply`, `SimpleGraph.signedAdjMatrix_switchSigning`:
+  switching at `v` conjugates the signed adjacency matrix by the diagonal `±1` matrix that is
+  `-1` exactly at `v`.
 
 ## References
 
@@ -123,5 +133,82 @@ theorem signedAdjMatrix_hadamard_self :
     G.signedAdjMatrix s ⊙ G.signedAdjMatrix s = G.adjMatrix ℤ := by
   rw [← signedAdjMatrix_mul, show s * s = 1 from funext fun e ↦ Int.units_mul_self (s e),
     signedAdjMatrix_one]
+
+end SimpleGraph
+
+/-! ### Switching a signing at a vertex -/
+
+namespace SimpleGraph
+
+variable {V : Type*} [DecidableEq V] (G : SimpleGraph V)
+
+/-- Switching a signing `s` of `G` at the vertex `v` negates the signs of the edges at `v` and
+keeps the signs of the other edges. -/
+def switchSigning (s : G.edgeSet → ℤˣ) (v : V) : G.edgeSet → ℤˣ :=
+  fun e ↦ if v ∈ (e : Sym2 V) then -s e else s e
+
+variable {G}
+
+/-- The sign of an edge after switching at `v`: negated if the edge contains `v`, unchanged
+otherwise. -/
+theorem switchSigning_apply (s : G.edgeSet → ℤˣ) (v : V) (e : G.edgeSet) :
+    G.switchSigning s v e = if v ∈ (e : Sym2 V) then -s e else s e := (rfl)
+
+/-- Switching at `v` negates the sign of an edge at `v`. -/
+@[simp]
+theorem switchSigning_apply_of_mem {s : G.edgeSet → ℤˣ} {v : V} {e : G.edgeSet}
+    (h : v ∈ (e : Sym2 V)) : G.switchSigning s v e = -s e := by
+  simp [switchSigning_apply, h]
+
+/-- Switching at `v` keeps the sign of an edge not containing `v`. -/
+@[simp]
+theorem switchSigning_apply_of_notMem {s : G.edgeSet → ℤˣ} {v : V} {e : G.edgeSet}
+    (h : v ∉ (e : Sym2 V)) : G.switchSigning s v e = s e := by
+  simp [switchSigning_apply, h]
+
+/-- Switching at `v` keeps the sign of an edge exactly when the edge does not contain `v`. -/
+@[simp]
+theorem switchSigning_apply_eq_self_iff {s : G.edgeSet → ℤˣ} {v : V} {e : G.edgeSet} :
+    G.switchSigning s v e = s e ↔ v ∉ (e : Sym2 V) := by
+  by_cases h : v ∈ (e : Sym2 V) <;> simp [h]
+
+/-- Switching at `v` negates the sign of an edge exactly when the edge contains `v`. -/
+@[simp]
+theorem switchSigning_apply_eq_neg_iff {s : G.edgeSet → ℤˣ} {v : V} {e : G.edgeSet} :
+    G.switchSigning s v e = -s e ↔ v ∈ (e : Sym2 V) := by
+  by_cases h : v ∈ (e : Sym2 V) <;> simp [h]
+
+/-- Switching twice at the same vertex gives back the original signing. -/
+@[simp]
+theorem switchSigning_switchSigning (s : G.edgeSet → ℤˣ) (v : V) :
+    G.switchSigning (G.switchSigning s v) v = s := by
+  funext e
+  by_cases h : v ∈ (e : Sym2 V) <;> simp [h]
+
+variable [DecidableRel G.Adj]
+
+/-- Switching at `v` negates the entries of the signed adjacency matrix in the row and in the
+column of `v`: the entry `(i, j)` is multiplied by `-1` for each of `i`, `j` equal to `v`. -/
+@[simp]
+theorem signedAdjMatrix_switchSigning_apply (s : G.edgeSet → ℤˣ) (v i j : V) :
+    G.signedAdjMatrix (G.switchSigning s v) i j =
+      (if i = v then -1 else 1) * (if j = v then -1 else 1) * G.signedAdjMatrix s i j := by
+  by_cases h : G.Adj i j
+  · simp only [signedAdjMatrix_apply_of_adj _ h, switchSigning_apply, Sym2.mem_iff]
+    by_cases hi : i = v <;> by_cases hj : j = v
+    · exact absurd (hi.trans hj.symm) h.ne
+    · simp [hi, hj]
+    · simp [hi, hj]
+    · simp [hi, hj, Ne.symm hi, Ne.symm hj]
+  · simp [h]
+
+/-- Switching at `v` conjugates the signed adjacency matrix by the diagonal matrix with entry
+`-1` at `v` and `1` elsewhere. -/
+theorem signedAdjMatrix_switchSigning [Fintype V] (s : G.edgeSet → ℤˣ) (v : V) :
+    G.signedAdjMatrix (G.switchSigning s v) =
+      diagonal (fun i ↦ if i = v then -1 else 1) * G.signedAdjMatrix s *
+        diagonal (fun i ↦ if i = v then -1 else 1) := by
+  ext i j
+  rw [signedAdjMatrix_switchSigning_apply, mul_diagonal, diagonal_mul, mul_right_comm]
 
 end SimpleGraph
