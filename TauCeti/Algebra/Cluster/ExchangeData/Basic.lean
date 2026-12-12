@@ -63,6 +63,32 @@ section Basic
 variable {𝕂 : Type*} [CommMonoidWithZero 𝕂] {R : Type*} [CommSemiring R]
   {I K : Type*} {row : K ↪ I}
 
+/-- Construct exchange data from finite coefficient vectors of the prescribed degrees. -/
+def ofCoefficients (B : ExchangeMatrix row) (r : K → ℕ) (hr : ∀ k, 0 < r k)
+    (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (a : ∀ k, Fin (r k + 1) → 𝕂)
+    (hzero : ∀ k, IsUnit (a k 0)) (hlast : ∀ k, IsUnit (a k (Fin.last (r k)))) :
+    ExchangeData 𝕂 row where
+  exchange := B
+  polynomial k := ExchangePolynomial.ofCoefficients (hr k) (a k) (hzero k) (hlast k)
+  degree_dvd i k := by simpa using hd i k
+
+/-- The coefficient-vector construction keeps the supplied exchange matrix. -/
+@[simp]
+theorem ofCoefficients_exchange (B : ExchangeMatrix row) (r : K → ℕ) (hr : ∀ k, 0 < r k)
+    (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (a : ∀ k, Fin (r k + 1) → 𝕂)
+    (hzero : ∀ k, IsUnit (a k 0)) (hlast : ∀ k, IsUnit (a k (Fin.last (r k)))) :
+    (ofCoefficients B r hr hd a hzero hlast).exchange = B :=
+  (rfl)
+
+/-- The exchange polynomials are those formed from the supplied coefficient vectors. -/
+@[simp]
+theorem ofCoefficients_polynomial (B : ExchangeMatrix row) (r : K → ℕ) (hr : ∀ k, 0 < r k)
+    (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (a : ∀ k, Fin (r k + 1) → 𝕂)
+    (hzero : ∀ k, IsUnit (a k 0)) (hlast : ∀ k, IsUnit (a k (Fin.last (r k)))) (k : K) :
+    (ofCoefficients B r hr hd a hzero hlast).polynomial k =
+      ExchangePolynomial.ofCoefficients (hr k) (a k) (hzero k) (hlast k) :=
+  (rfl)
+
 /-- The divided column `β_k i = b_{ik} / r_k`, using exact integer division by
 `(polynomial k).degree`. -/
 def dividedColumn (d : ExchangeData 𝕂 row) (k : K) (i : I) : ℤ :=
@@ -519,6 +545,22 @@ def map (ψ : 𝕂 →*₀ 𝕂') (d : ExchangeData 𝕂 row) : ExchangeData �
 
 @[simp] theorem map_polynomial (ψ : 𝕂 →*₀ 𝕂') (d : ExchangeData 𝕂 row) (k : K) :
     (d.map ψ).polynomial k = (d.polynomial k).map ψ := (rfl)
+
+/-- Equality of mapped exchange data identifies the degrees of the original polynomials. -/
+theorem degree_eq_of_map_eq {L : Type*} [CommMonoidWithZero L]
+    {φ : 𝕂 →*₀ L} {ψ : 𝕂' →*₀ L} {d : ExchangeData 𝕂 row} {d' : ExchangeData 𝕂' row}
+    (h : d.map φ = d'.map ψ) (k : K) :
+    (d.polynomial k).degree = (d'.polynomial k).degree := by
+  simpa only [map_polynomial, ExchangePolynomial.degree_map] using
+    congrArg (fun e ↦ (e.polynomial k).degree) h
+
+/-- Equality of mapped exchange data identifies the images of their polynomial coefficients. -/
+theorem map_coeff_eq_of_map_eq {L : Type*} [CommMonoidWithZero L]
+    {φ : 𝕂 →*₀ L} {ψ : 𝕂' →*₀ L} {d : ExchangeData 𝕂 row} {d' : ExchangeData 𝕂' row}
+    (h : d.map φ = d'.map ψ) (k : K) (l : ℕ) :
+    φ ((d.polynomial k).coeff l) = ψ ((d'.polynomial k).coeff l) := by
+  simpa only [map_polynomial, ExchangePolynomial.coeff_map] using
+    congrArg (fun e ↦ (e.polynomial k).coeff l) h
 
 @[simp] theorem map_id (d : ExchangeData 𝕂 row) : d.map (MonoidWithZeroHom.id 𝕂) = d := by
   ext : 2 <;> simp
