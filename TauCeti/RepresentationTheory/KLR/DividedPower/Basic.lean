@@ -164,7 +164,7 @@ theorem nonempty_linearEquiv_pi_span_dividedPowerIdempotent :
   -- The decomposition of the regular nilHecke module, read as elements of `NHₙ`.
   obtain ⟨g, t, hg, -, htg, hgt⟩ := exists_mul_eq_ite_and_sum_mul_eq_of_linearEquiv
     IsIdempotentElem.one (NilHeckeAlgebra.isIdempotentElem_dividedPowerIdempotent k n)
-    (((LinearEquiv.ofEq _ _ Ideal.span_singleton_one).trans Submodule.topEquiv).trans
+    ((LinearEquiv.ofTop _ Ideal.span_singleton_one).trans
       (NilHeckeAlgebra.regularModuleEquivDividedPower k n))
   -- Transport them into the corner `e(cⁿ) Rₙ e(cⁿ)`.
   obtain ⟨hG, hTG, hGT⟩ := val_cornerNilHeckeEquiv_symm_mul_eq_ite_and_sum_mul_eq P n c hg htg hgt

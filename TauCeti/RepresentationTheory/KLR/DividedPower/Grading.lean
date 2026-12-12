@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.DividedPower.Basic
-public import TauCeti.RepresentationTheory.KLR.Grading
-public import TauCeti.Algebra.Category.GradedModuleCat.Ideal
+public import TauCeti.RepresentationTheory.KLR.Projectives
 public import TauCeti.Algebra.NilHecke.DividedPower.Grading
 public import TauCeti.RepresentationTheory.KLR.SingleColour.Grading
-public import TauCeti.RingTheory.GradedAlgebra.Basic
+
+import TauCeti.Algebra.DirectSum.Module
 
 /-!
 # Graded divided-power projectives of quiver Hecke algebras
@@ -158,10 +158,12 @@ theorem nonempty_iso_directSumObj_dividedPowerModule :
   have hΨ : (Ψ x a : QuiverHeckeAlgebra P n) = x * G a := by
     rw [← coe_piSpanSingletonLinearEquiv_apply hG hTG hGT hT
       (isIdempotentElem_dividedPowerIdempotent P n c) x a]
-    -- The direct-sum summands are the ideals `Rₙ e(c^(n))` up to the reducible shift wrappers,
-    -- which block `DirectSum.linearEquivFunOnFintype_symm_coe` as a rewrite.
-    exact congrArg Subtype.val (congrFun ((DirectSum.linearEquivFunOnFintype
-      (QuiverHeckeAlgebra P n) (ArtinExponent n) _).apply_symm_apply _) a)
+    exact congrArg Subtype.val (DirectSum.linearEquivFunOnFintype_symm_apply
+      (M := fun a ↦ (dividedPowerModule P n c).shiftObj
+        ((A.symmetrizer c : ℤ) * ((n.choose 2 : ℤ) - 2 * ∑ r : Fin n, (a r : ℤ))))
+      (QuiverHeckeAlgebra P n) (ArtinExponent n)
+      (piSpanSingletonLinearEquiv hG hTG hGT hT
+        (isIdempotentElem_dividedPowerIdempotent P n c) x) a)
   rw [GradedModuleCat.mem_shiftObj_piece_iff, mem_dividedPowerModule_piece_iff, hΨ]
   congr! 2
   ring
