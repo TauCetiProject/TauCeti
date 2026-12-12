@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Basic
+public import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.StructureSheaf
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.Rigidity.SurjectiveBaseChange
@@ -18,6 +20,12 @@ scheme whose regular functions are pulled back from the base. For an abelian sch
 from an abelian variety over a field, the regular-functions condition holds over every test
 scheme by flat base change over the field. In particular, the Hom functor of two abelian
 varieties is formally unramified, since nilpotent thickenings are surjective.
+
+Over a locally Noetherian base `S`, the regular-functions condition holds for every base change
+of an abelian scheme: for every morphism `T ⟶ S`, regular functions on `A_T` over an open `V` of
+`T` are pulled back uniquely from `V` (`AbelianScheme.isIso_app_baseChange`). This is the
+statement that `𝒪_T ⟶ (π_T)_* 𝒪_{A_T}` is an isomorphism for every `T ⟶ S`, here proved over a
+locally Noetherian base.
 -/
 
 public section
@@ -51,5 +59,14 @@ theorem baseChangeFunctor_map_injective_of_field {K : Type u} [Field K]
   exact (A.baseChange q).baseChangeFunctor_map_injective_of_isIso_app i fun V ↦
     isIso_app_pullback_snd_of_flat A.toOver.hom q
       (fun U ↦ A.toOver.hom.isIso_app_of_universallyClosed_of_geometricallyIntegral U) V
+
+/-- **Regular functions on every base change of an abelian scheme.** Let `A` be an abelian
+scheme over a locally Noetherian scheme `S`. For every morphism `g : T ⟶ S`, from any scheme `T`,
+the structure morphism of the base change `A_T` induces isomorphisms `Γ(T, V) ≅ Γ(A_T, π_T⁻¹ V)`
+for all opens `V` of `T`. -/
+theorem isIso_app_baseChange {S T : Scheme.{u}} [IsLocallyNoetherian S] (A : AbelianScheme S)
+    (g : T ⟶ S) (V : T.Opens) : IsIso ((A.baseChange g).toOver.hom.app V) :=
+  Scheme.Hom.isIso_app_pullback_snd_of_flat_of_geometricallyReduced_of_geometricallyConnected
+    A.toOver.hom g V
 
 end TauCeti.AlgebraicGeometry.AbelianScheme
