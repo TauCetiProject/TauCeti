@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Transitive
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.ProjectiveLine.Basic
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.ProjectiveOrbit
 import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer.Coordinate
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
@@ -106,24 +107,10 @@ determinant-one matrix. -/
 theorem exists_span_basePointsRepresentation_single_eq (v : Fin 2 → k) (hv : v ≠ 0) :
     ∃ g : WithConv (SpecialLinear.coordinateHopfAlgebra k 2 →ₐ[k] k),
       k ∙ Comodule.basePointsRepresentation (Fin 2 → k) g (Pi.single 0 1) = k ∙ v := by
-  -- A determinant-one matrix whose first column is `v`.
-  obtain ⟨M, hM⟩ : ∃ M : Matrix.SpecialLinearGroup (Fin 2) k,
-      (M : Matrix (Fin 2) (Fin 2) k) *ᵥ Pi.single 0 1 = v := by
-    by_cases h0 : v 0 = 0
-    · have h1 : v 1 ≠ 0 := fun h1 ↦ hv (funext fun i ↦ by fin_cases i <;> simp [h0, h1])
-      refine ⟨⟨!![0, -(v 1)⁻¹; v 1, 0], by simp [Matrix.det_fin_two, h1]⟩, ?_⟩
-      funext i
-      fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, h0]
-    · refine ⟨⟨!![v 0, 0; v 1, (v 0)⁻¹], by simp [Matrix.det_fin_two, h0]⟩, ?_⟩
-      funext i
-      fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  obtain ⟨M, hM⟩ := SpecialLinear.exists_specialLinearGroup_mulVec k 2 le_rfl hv
+    (Pi.single_ne_zero_iff.mpr one_ne_zero)
   refine ⟨(SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm M, ?_⟩
   rw [SpecialLinear.basePointsRepresentation_eq_mulVec, MulEquiv.apply_symm_apply, hM]
-
-variable {k} in
-/-- The first standard basis vector of `k²` is unimodular. -/
-theorem isUnimodular_single : IsUnimodular k (Pi.single 0 1 : Fin 2 → k) :=
-  isUnimodular_of_apply_eq_one (f := LinearMap.proj 0) (by simp)
 
 end Field
 
@@ -139,10 +126,11 @@ noncomputable def fppfHomogeneousQuotientIsoProjectiveLinePoints :
     CommHopfAlgCat.fppfHomogeneousQuotient (SpecialLinear.coordinateHopfAlgebra k 2)
         (definingHopfIdeal k) ≅
       Comodule.projectiveOrbitPointsSheaf (H := SpecialLinear.coordinateHopfAlgebra k 2)
-        (Pi.single 0 1 : Fin 2 → k) isUnimodular_single :=
+        (Pi.single 0 1 : Fin 2 → k) (MultiplicativeGroup.isUnimodular_single k 0) :=
   let _ : IsReduced (SpecialLinear.coordinateHopfAlgebra k 2) := isReduced_of_smooth k _
   eqToIso (by rw [stabilizerHopfIdeal_span_single_eq_definingHopfIdeal]) ≪≫
-    Comodule.fppfHomogeneousQuotientIsoLineOrbitPoints _ isUnimodular_single
+    Comodule.fppfHomogeneousQuotientIsoLineOrbitPoints _
+      (MultiplicativeGroup.isUnimodular_single k 0)
 
 variable (k) in
 /-- **The flag variety of `SL₂` is the projective line.** Over an algebraically closed field,
@@ -150,7 +138,7 @@ the projective orbit scheme of `[e₀]`, which represents `SL₂/B`, is all of `
 inclusion into projective space is an isomorphism. -/
 theorem isIso_projectiveOrbitι_single :
     IsIso (Comodule.projectiveOrbitι (H := SpecialLinear.coordinateHopfAlgebra k 2)
-      (Pi.single 0 1 : Fin 2 → k) isUnimodular_single) :=
+      (Pi.single 0 1 : Fin 2 → k) (MultiplicativeGroup.isUnimodular_single k 0)) :=
   Comodule.isIso_projectiveOrbitι_of_forall_exists_span_eq _ _
     (exists_span_basePointsRepresentation_single_eq k)
 
@@ -158,7 +146,7 @@ variable (k) in
 /-- The orbit scheme of `[e₀]`, which represents `SL₂/B`, is proper over `k`. -/
 theorem isProper_projectiveOrbitToSpec_single :
     IsProper (Comodule.projectiveOrbitToSpec (H := SpecialLinear.coordinateHopfAlgebra k 2)
-      (Pi.single 0 1 : Fin 2 → k) isUnimodular_single) :=
+      (Pi.single 0 1 : Fin 2 → k) (MultiplicativeGroup.isUnimodular_single k 0)) :=
   Comodule.isProper_projectiveOrbitToSpec_of_forall_exists_span_eq _ _
     (exists_span_basePointsRepresentation_single_eq k)
 
@@ -177,7 +165,8 @@ theorem isProper_projectiveOrbitToSpec_of_le_definingHopfIdeal
       m hm) := by
   let _ : IsReduced (SpecialLinear.coordinateHopfAlgebra k 2) := isReduced_of_smooth k _
   exact Comodule.isProper_projectiveOrbitToSpec_of_le_stabilizerHopfIdeal_of_forall_exists_span_eq
-    _ isUnimodular_single (exists_span_basePointsRepresentation_single_eq k)
+    _ (MultiplicativeGroup.isUnimodular_single k 0)
+    (exists_span_basePointsRepresentation_single_eq k)
     (hI.trans (stabilizerHopfIdeal_span_single_eq_definingHopfIdeal k).ge) e
 
 /-- **Proper is parabolic for `SL₂`.** Over an algebraically closed field, a smooth closed

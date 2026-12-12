@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Equivariant
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
 
 /-!
 # Equivariant morphisms of schemes representing homogeneous quotients
@@ -706,9 +707,7 @@ theorem isProper_hom_of_conjugate_le [IsProper X.hom] [IsSeparated Y.hom]
   have : UniversallyClosed ((representedQuotientRightMul H eI eJ g h).left ≫ Y.hom) := by
     rw [Over.w]
     infer_instance
-  have : UniversallyClosed Y.hom :=
-    UniversallyClosed.of_comp_surjective (representedQuotientRightMul H eI eJ g h).left _
-  exact ⟨⟩
+  exact IsProper.of_comp_surjective (representedQuotientRightMul H eI eJ g h).left Y.hom
 
 end Proper
 

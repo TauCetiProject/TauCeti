@@ -9,7 +9,11 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Quot
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ClosedPoints
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Points
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ProperDescent
+import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.FiniteType
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Reduced
+import TauCeti.Topology.Constructible.Jacobson
 
 /-!
 # Projective orbits of transitive actions on lines
@@ -18,8 +22,8 @@ Let `G = Spec H` be an affine group of finite type over an algebraically closed 
 on a finite-dimensional representation `M`, and let `m` be a unimodular vector of `M`. Suppose the
 rational points of `G` carry the line `k ∙ m` onto every line of `M`. Then the projective orbit
 of `[m]` is the whole projective space `P(M)`, including its nonclosed points: the orbit contains
-every closed point of `P(M)`, so it is dense, and its boundary is a closed set without closed
-points, hence empty in the Jacobson space `P(M)`. Consequently the orbit scheme of `[m]` is all
+every closed point of `P(M)`, and constructible subsets of the Jacobson space `P(M)` are
+determined by their closed points. Consequently the orbit scheme of `[m]` is all
 of `P(M)` (`Comodule.isIso_projectiveOrbitι_of_forall_exists_span_eq`) and is proper over `k`.
 
 For a reduced group the orbit scheme of `[m]` represents the homogeneous quotient
@@ -46,7 +50,7 @@ variety `SL₂/B` with the projective line.
 
 public section
 
-open CategoryTheory AlgebraicGeometry WithConv
+open CategoryTheory AlgebraicGeometry WithConv Topology
 
 namespace TauCeti.Comodule
 
@@ -79,17 +83,9 @@ theorem range_projectiveOrbitMap_eq_univ_of_forall_exists_span_eq (m : M)
     have h := (projectiveOrbitMap_kernelPoint_eq_iff_span_eq m hm v hv g 1).mpr
       (by simpa using hg)
     simpa [AlgHom.convOne_def] using h
-  -- Hence the orbit is dense, and its boundary is a closed set without closed points.
-  have hdense : closure O = Set.univ := by
-    have hcl := closure_mono hclosed
-    rw [closure_closedPoints] at hcl
-    exact Set.eq_univ_of_univ_subset hcl
-  refine Set.eq_univ_of_forall fun x ↦ ?_
-  by_contra hx
-  have hne : (closure O \ O).Nonempty := ⟨x, by rw [hdense]; exact Set.mem_univ x, hx⟩
-  obtain ⟨y, ⟨-, hy⟩, hyc⟩ := nonempty_inter_closedPoints hne
-    (isClosed_closure_diff_range_projectiveOrbitMap (H := H) m hm).isLocallyClosed
-  exact hy (hclosed hyc)
+  -- Constructible sets of the Jacobson space `P(M)` are determined by their closed points.
+  exact ((isConstructible_range_projectiveOrbitMap (H := H) m hm).eq_iff_inter_closedPoints_eq
+    IsConstructible.univ).mpr (by rw [Set.univ_inter, Set.inter_eq_right.mpr hclosed])
 
 /-- For a transitive action on lines, the inclusion of the orbit scheme of `[m]` into projective
 space is a closed immersion. -/
@@ -113,9 +109,6 @@ theorem isIso_projectiveOrbitι_of_forall_exists_span_eq (m : M) (hm : Module.Is
   have : Surjective (projectiveOrbitι (H := H) m hm) := ⟨by
     rw [← Set.range_eq_univ, range_projectiveOrbitι,
       range_projectiveOrbitMap_eq_univ_of_forall_exists_span_eq m hm htrans]⟩
-  -- `P(M)` is integral because `M`, which contains the unimodular `m`, is nonzero.
-  obtain ⟨f, hf⟩ := Module.isUnimodular_iff.mp hm
-  have : Nontrivial (Module.Dual k M) := ⟨⟨f, 0, fun h ↦ by simp [h] at hf⟩⟩
   exact isIso_of_isClosedImmersion_of_surjective _
 
 /-- For a transitive action on lines, the orbit scheme of `[m]` is proper over `k`. -/
