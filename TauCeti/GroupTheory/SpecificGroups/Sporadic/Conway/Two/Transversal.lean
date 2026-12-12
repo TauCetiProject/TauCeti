@@ -44,7 +44,8 @@ and the three main declarations, which are the counterparts of
 `TauCeti.Sporadic.Suz.instIsPretransitive`, `TauCeti.Sporadic.le_natCard_Suz` and
 `TauCeti.Sporadic.le_natCard_group_Suz`.
 
-That the model has at most `42305421312000` elements is not shown here. The lower bound is what
+That the model has at most `42305421312000` elements, and hence exactly that many, is shown in
+`TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Two.Order`. The lower bound is what
 a comparison of the model with a group of at most that order needs. A surjection from a finite
 group with at most `42305421312000` elements onto the model is injective, so a proof of
 `Finite SporadicName.Co2.Group` together with a bound
