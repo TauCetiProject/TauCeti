@@ -104,6 +104,160 @@ structure LaurentGerm where
     Summable (fun n : ℤ => series.coeff n * q ^ n) ∧
       toFun q = ∑' n : ℤ, series.coeff n * q ^ n
 
+namespace LaurentGerm
+
+/-- The zero Laurent germ. -/
+protected def zero : LaurentGerm where
+  toFun := 0
+  series := 0
+  meromorphicAt_zero := MeromorphicAt.const 0 0
+  expansion := by
+    refine ⟨1, zero_lt_one, fun q _ _ => ?_⟩
+    simp
+
+instance : Zero LaurentGerm := ⟨LaurentGerm.zero⟩
+
+/-- The sum of two Laurent germs, represented on their common punctured disc. -/
+protected def add (f g : LaurentGerm) : LaurentGerm where
+  toFun q := f.toFun q + g.toFun q
+  series := f.series + g.series
+  meromorphicAt_zero := f.meromorphicAt_zero.add g.meromorphicAt_zero
+  expansion := by
+    obtain ⟨Rf, hRf, hf⟩ := f.expansion
+    obtain ⟨Rg, hRg, hg⟩ := g.expansion
+    refine ⟨min Rf Rg, lt_min hRf hRg, fun q hq hqR => ?_⟩
+    obtain ⟨hsf, hfq⟩ := hf q hq (hqR.trans_le (min_le_left _ _))
+    obtain ⟨hsg, hgq⟩ := hg q hq (hqR.trans_le (min_le_right _ _))
+    constructor
+    · simpa using hsf.add hsg
+    · rw [hfq, hgq]
+      simpa using (hsf.tsum_add hsg).symm
+
+instance : Add LaurentGerm := ⟨LaurentGerm.add⟩
+
+/-- Laurent germs are determined by their actual functions and formal Laurent series. -/
+@[ext] theorem ext {f g : LaurentGerm} (hfun : f.toFun = g.toFun)
+    (hseries : f.series = g.series) : f = g := by
+  cases f with
+  | mk ffun fseries fmer fexp =>
+    cases g with
+    | mk gfun gseries gmer gexp =>
+      dsimp at hfun hseries
+      cases hfun
+      cases hseries
+      rfl
+
+/-- Pointwise addition makes Laurent germs an additive commutative monoid. -/
+instance : AddCommMonoid LaurentGerm where
+  add_assoc f g h := by
+    apply ext
+    · funext q
+      exact add_assoc _ _ _
+    · exact add_assoc _ _ _
+  zero_add f := by
+    apply ext
+    · funext q
+      exact zero_add _
+    · exact zero_add _
+  add_zero f := by
+    apply ext
+    · funext q
+      exact add_zero _
+    · exact add_zero _
+  add_comm f g := by
+    apply ext
+    · funext q
+      exact add_comm _ _
+    · exact add_comm _ _
+  nsmul := nsmulRec
+
+/-- Constant scalar multiplication of a Laurent germ. -/
+protected def smul (c : ℂ) (f : LaurentGerm) : LaurentGerm where
+  toFun q := c * f.toFun q
+  series := c • f.series
+  meromorphicAt_zero := (MeromorphicAt.const c 0).mul f.meromorphicAt_zero
+  expansion := by
+    obtain ⟨R, hR, hf⟩ := f.expansion
+    refine ⟨R, hR, fun q hq hqR => ?_⟩
+    obtain ⟨hs, hfq⟩ := hf q hq hqR
+    constructor
+    · simpa [smul_eq_mul] using hs.mul_left c
+    · rw [hfq]
+      simpa [smul_eq_mul] using (hs.tsum_mul_left c).symm
+
+instance : SMul ℂ LaurentGerm := ⟨LaurentGerm.smul⟩
+
+/-- Multiply a Laurent germ by the integer power `qᵈ`, shifting every Laurent degree. -/
+def shift (d : ℤ) (f : LaurentGerm) : LaurentGerm where
+  toFun q := q ^ d * f.toFun q
+  series := HahnSeries.single d 1 * f.series
+  meromorphicAt_zero := (MeromorphicAt.id (0 : ℂ)).zpow d |>.mul f.meromorphicAt_zero
+  expansion := by
+    obtain ⟨R, hR, hf⟩ := f.expansion
+    refine ⟨R, hR, fun q hq hqR => ?_⟩
+    obtain ⟨hs, hfq⟩ := hf q hq hqR
+    have hq0 : q ≠ 0 := norm_pos_iff.mp hq
+    let e : ℤ ≃ ℤ := Equiv.addRight d
+    let a : ℤ → ℂ := fun n => f.series.coeff n * q ^ n
+    let b : ℤ → ℂ := fun n => f.series.coeff (n - d) * q ^ n
+    have hsa : Summable a := by simpa [a] using hs
+    have heb (n : ℤ) : b (e n) = q ^ d * a n := by
+      simp [a, b, e, zpow_add₀ hq0]
+      ring
+    have hsb : Summable b := e.summable_iff.mp (by
+      simpa only [Function.comp_apply, heb] using hsa.mul_left (q ^ d))
+    constructor
+    · simpa [shift, b, HahnSeries.coeff_single_mul] using hsb
+    · rw [hfq]
+      change q ^ d * ∑' n, a n = _
+      calc
+        q ^ d * ∑' n, a n = ∑' n, q ^ d * a n := (hsa.tsum_mul_left (q ^ d)).symm
+        _ = ∑' n, b (e n) := tsum_congr fun n => (heb n).symm
+        _ = ∑' n, b n := e.tsum_eq b
+        _ = ∑' n, (HahnSeries.single d 1 * f.series).coeff n * q ^ n := by
+          apply tsum_congr
+          intro n
+          simp [b, HahnSeries.coeff_single_mul]
+
+@[simp] theorem zero_toFun (q : ℂ) : (0 : LaurentGerm).toFun q = 0 := rfl
+
+@[simp] theorem zero_series : (0 : LaurentGerm).series = 0 := rfl
+
+@[simp] theorem add_toFun (f g : LaurentGerm) (q : ℂ) :
+    (f + g).toFun q = f.toFun q + g.toFun q := rfl
+
+@[simp] theorem add_series (f g : LaurentGerm) : (f + g).series = f.series + g.series := rfl
+
+@[simp] theorem smul_toFun (c : ℂ) (f : LaurentGerm) (q : ℂ) :
+    (c • f).toFun q = c * f.toFun q := rfl
+
+@[simp] theorem smul_series (c : ℂ) (f : LaurentGerm) :
+    (c • f).series = c • f.series := rfl
+
+@[simp] theorem shift_toFun (d : ℤ) (f : LaurentGerm) (q : ℂ) :
+    (shift d f).toFun q = q ^ d * f.toFun q := rfl
+
+@[simp] theorem shift_series (d : ℤ) (f : LaurentGerm) :
+    (shift d f).series = HahnSeries.single d 1 * f.series := rfl
+
+/-- Evaluation of a finite sum of Laurent germs is the corresponding finite sum. -/
+@[simp] theorem sum_toFun {ι : Type*} (s : Finset ι) (f : ι → LaurentGerm) (q : ℂ) :
+    (∑ i ∈ s, f i).toFun q = ∑ i ∈ s, (f i).toFun q := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert a s ha ih => simp [ha, ih]
+
+/-- The formal series of a finite sum of Laurent germs is the corresponding finite sum. -/
+@[simp] theorem sum_series {ι : Type*} (s : Finset ι) (f : ι → LaurentGerm) :
+    (∑ i ∈ s, f i).series = ∑ i ∈ s, (f i).series := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert a s ha ih => simp [ha, ih]
+
+end LaurentGerm
+
 /-- Evaluate a Laurent germ in the actual width-`w` cusp coordinate. -/
 def LaurentGerm.value (w : ℝ) (h : LaurentGerm) (τ : ℍ) : ℂ := h.toFun (qParam w τ)
 
@@ -165,6 +319,35 @@ def transportSeries {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
     (h : J → LaurentGerm) (l : L) : LaurentSeries ℂ :=
   ∑ j, P l j • (HahnSeries.single (integerShift P r s hP l j) 1 * (h j).series)
 
+/-- The transported Laurent germ, including the analytic function represented by the formal
+coefficient transport. -/
+def transportGerm {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
+    (r : J → ℂ) (s : L → ℂ) (hP : Intertwines P r s)
+    (h : J → LaurentGerm) (l : L) : LaurentGerm :=
+  ∑ j, P l j • LaurentGerm.shift (integerShift P r s hP l j) (h j)
+
+@[simp] theorem transportGerm_toFun {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
+    (r : J → ℂ) (s : L → ℂ) (hP : Intertwines P r s)
+    (h : J → LaurentGerm) (l : L) (q : ℂ) :
+    (transportGerm P r s hP h l).toFun q =
+      ∑ j, P l j * q ^ integerShift P r s hP l j * (h j).toFun q := by
+  simp [transportGerm, mul_assoc]
+
+@[simp] theorem transportGerm_series {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
+    (r : J → ℂ) (s : L → ℂ) (hP : Intertwines P r s)
+    (h : J → LaurentGerm) (l : L) :
+    (transportGerm P r s hP h l).series = transportSeries P r s hP h l := by
+  simp [transportGerm, transportSeries]
+
+/-- The actual high-half-plane gauge is the value of the transported Laurent germ. -/
+theorem gauge_mapComponents_eq_transportGerm_value {J L : Type*} [Fintype J] (w : ℝ)
+    (P : Matrix L J ℂ) (r : J → ℂ) (s : L → ℂ) (h : J → LaurentGerm)
+    (hP : Intertwines P r s) (l : L) (tau : ℍ) :
+    gauge w s (mapComponents P (component w r h)) l tau =
+      (transportGerm P r s hP h l).value w tau := by
+  rw [gauge_mapComponents]
+  simp [LaurentGerm.value]
+
 /-- Laurent coefficients transform by the entrywise integer shifts. -/
 theorem transportSeries_coeff {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
     (r : J → ℂ) (s : L → ℂ) (hP : Intertwines P r s)
@@ -190,6 +373,15 @@ theorem transportSeries_coeff_ne_zero {J L : Type*} [Fintype J] (P : Matrix L J 
 /-- Shift a Laurent germ after changing one exponent by an integer. -/
 def liftSeries (m : ℤ) (h : LaurentSeries ℂ) : LaurentSeries ℂ :=
   HahnSeries.single (-m) 1 * h
+
+/-- The Laurent germ obtained by changing an exponent lift by the integer `m`. -/
+def liftGerm (m : ℤ) (h : LaurentGerm) : LaurentGerm := LaurentGerm.shift (-m) h
+
+@[simp] theorem liftGerm_toFun (m : ℤ) (h : LaurentGerm) (q : ℂ) :
+    (liftGerm m h).toFun q = q ^ (-m) * h.toFun q := rfl
+
+@[simp] theorem liftGerm_series (m : ℤ) (h : LaurentGerm) :
+    (liftGerm m h).series = liftSeries m h.series := rfl
 
 /-- Coefficients under an arbitrary integer exponent lift. -/
 theorem liftSeries_coeff (m n : ℤ) (h : LaurentSeries ℂ) :
