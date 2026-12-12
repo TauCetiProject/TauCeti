@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Martingale.Difference.Basic
 public import TauCeti.Probability.Martingale.Difference.Hilbert
 public import Mathlib.Analysis.MeanInequalitiesPow
 import TauCeti.Data.ENNReal.Mul
@@ -144,29 +145,6 @@ theorem jumpTerm_zero (f : ℕ → Ω → E) (ω : Ω) : jumpTerm f ω 0 = ‖f 
 theorem jumpTerm_succ (f : ℕ → Ω → E) (ω : Ω) (j : ℕ) :
     jumpTerm f ω (j + 1) = ‖f (j + 1) ω - f j ω‖ₑ :=
   (rfl)
-
-/-- The `j`-th difference of a sequence of functions: `jumpDiff f 0 = f 0` and
-`jumpDiff f (j + 1) = f (j + 1) - f j`. Its norm at `ω` is the jump term `jumpTerm f ω j`
-(`TauCeti.jumpTerm_eq_enorm_jumpDiff`). -/
-def jumpDiff {G : Type*} [AddGroup G] (f : ℕ → Ω → G) (j : ℕ) (ω : Ω) : G :=
-  f j ω - if j = 0 then 0 else f (j - 1) ω
-
-/-- Unfolding lemma for `TauCeti.jumpDiff`. -/
-theorem jumpDiff_def {G : Type*} [AddGroup G] (f : ℕ → Ω → G) (j : ℕ) (ω : Ω) :
-    jumpDiff f j ω = f j ω - if j = 0 then 0 else f (j - 1) ω :=
-  (rfl)
-
-/-- The initial difference is the initial value. -/
-@[simp]
-theorem jumpDiff_zero {G : Type*} [AddGroup G] (f : ℕ → Ω → G) (ω : Ω) :
-    jumpDiff f 0 ω = f 0 ω := by
-  simp [jumpDiff]
-
-/-- The difference of index `j + 1` is `f (j + 1) - f j`. -/
-@[simp]
-theorem jumpDiff_succ {G : Type*} [AddGroup G] (f : ℕ → Ω → G) (j : ℕ) (ω : Ω) :
-    jumpDiff f (j + 1) ω = f (j + 1) ω - f j ω := by
-  simp [jumpDiff]
 
 /-- The jump terms are the norms of the differences. -/
 theorem jumpTerm_eq_enorm_jumpDiff (f : ℕ → Ω → E) (ω : Ω) (j : ℕ) :

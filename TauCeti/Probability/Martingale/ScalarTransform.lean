@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Martingale.Basic
+public import TauCeti.Probability.Martingale.Difference.Matrix
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.Partition
@@ -91,6 +91,13 @@ theorem scalarTransform_succ (v : ℕ → Ω → 𝕜) (f : ℕ → Ω → E) (n
       scalarTransform v f n ω + v (n + 1) ω • (f (n + 1) ω - f n ω) := by
   simp only [scalarTransform_apply, Finset.sum_range_succ, add_assoc]
 
+/-- The scalar transform is the weighted sum of the differences, including the initial value. -/
+theorem scalarTransform_eq_sum_jumpDiff (v : ℕ → Ω → 𝕜) (f : ℕ → Ω → E)
+    (n : ℕ) (ω : Ω) :
+    scalarTransform v f n ω = ∑ j ∈ Finset.range (n + 1), v j ω • jumpDiff f j ω := by
+  rw [Finset.sum_range_succ', scalarTransform_apply, add_comm]
+  simp only [jumpDiff_zero, jumpDiff_succ]
+
 /-- The scalar transform at a later time adds the transformed increments in between. -/
 theorem scalarTransform_eq_add_sum_Ico (v : ℕ → Ω → 𝕜) (f : ℕ → Ω → E) {a b : ℕ} (hab : a ≤ b)
     (ω : Ω) :
@@ -141,6 +148,19 @@ theorem eLpNorm_scalarTransform_sub_le (hp : 1 ≤ p) (v w : ℕ → Ω → 𝕜
     exact (eLpNorm_add_le hp).trans (add_le_add_left ih _)
 
 end Lp
+
+/-- A martingale's scalar transform agrees almost everywhere with the transform reconstructed
+from its terminal value at the same horizon. Coefficients need not be predictable. -/
+theorem _root_.MeasureTheory.Martingale.ae_scalarTransform_condExp_eq
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [SMul 𝕜 E]
+    {m : MeasurableSpace Ω} {μ : Measure Ω} {F : Filtration ℕ m}
+    {f : ℕ → Ω → E} (hf : Martingale f F μ) (v : ℕ → Ω → 𝕜) (n : ℕ) :
+    scalarTransform v (fun j ↦ μ[f n | F j]) n =ᵐ[μ] scalarTransform v f n := by
+  filter_upwards [hf.ae_condDiff_eq_jumpDiff (n := n)] with x hx
+  simp only [scalarTransform_eq_sum_jumpDiff]
+  apply Finset.sum_congr rfl
+  intro j hj
+  rw [← condDiff_eq_jumpDiff, hx j (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj))]
 
 section OneSplit
 

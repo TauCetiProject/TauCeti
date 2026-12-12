@@ -11,8 +11,8 @@ public import TauCeti.Probability.Martingale.Transform.Matrix
 /-!
 # Interpolation of finite scalar martingale transforms
 
-A fixed scalar transform on a finite filtered measure space acts by the same matrix on
-every Banach fibre. Bounds at exponents `p₀`, `p₁` on a compatible couple therefore give
+A fixed scalar transform on a finite filtered measure space acts almost everywhere by the same
+matrix on every Banach fibre. Bounds at exponents `p₀`, `p₁` on a compatible couple therefore give
 the geometric-mean bound on its Lions–Peetre second mean space at the interpolated
 exponent. The initial value is transformed as well. Atom masses are arbitrary, and the
 coefficients may depend on the sample point.
@@ -46,7 +46,14 @@ variable {K 𝕜 X₀ X₁ V : Type*} [Finite K]
   [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] [ContinuousAdd V] [T1Space V]
   {C : TauCeti.CompatibleCouple 𝕜 X₀ X₁ V} {θ : ℝ} {p₀ p₁ p : ℝ≥0∞}
   [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)] [Fact (θ ∈ Set.Ioo 0 1)]
-  [NormedSpace ℝ (C.MeanSpace θ p₀ p₁)] [IsScalarTower ℝ 𝕜 (C.MeanSpace θ p₀ p₁)]
+
+/-- The real scalar action on the mean space is obtained by restricting its scalar field. -/
+noncomputable local instance : NormedSpace ℝ (C.MeanSpace θ p₀ p₁) :=
+  NormedSpace.restrictScalars ℝ 𝕜 _
+
+/-- Restriction of scalars gives the compatible real scalar tower on the mean space. -/
+local instance : IsScalarTower ℝ 𝕜 (C.MeanSpace θ p₀ p₁) :=
+  IsScalarTower.restrictScalars ℝ 𝕜 _
 
 /-- Endpoint bounds for the same finite conditional-expectation transform interpolate on
 the second mean space with the geometric mean of the constants. Endpoint exponents may
@@ -67,10 +74,8 @@ theorem eLpNorm_scalarTransform_condExp_meanSpace_le (F : Filtration ℕ mK)
       (C₀ : ℝ≥0∞) ^ (1 - θ) * (C₁ : ℝ≥0∞) ^ θ * eLpNorm g p μ := by
   classical
   let := Fintype.ofFinite K
-  let k := fun x y ↦ ∑ j ∈ Finset.range (n + 1),
-    v j x * algebraMap ℝ 𝕜 (TauCeti.diffCoeff μ F j x y)
   rw [eLpNorm_congr_ae (F.ae_scalarTransform_condExp_eq_sum_smul μ v n g)]
-  apply TauCeti.CompatibleCouple.MeanSpace.eLpNorm_sum_smul_le hp k
+  apply TauCeti.CompatibleCouple.MeanSpace.eLpNorm_sum_smul_le hp (F.scalarTransformCoeff μ v n)
   · intro g
     rw [← eLpNorm_congr_ae (F.ae_scalarTransform_condExp_eq_sum_smul μ v n g)]
     exact h₀ g
@@ -92,20 +97,7 @@ theorem eLpNorm_scalarTransform_meanSpace_le (F : Filtration ℕ mK)
     {f : ℕ → K → C.MeanSpace θ p₀ p₁} (hf : Martingale f F μ) :
     eLpNorm (TauCeti.scalarTransform v f n) p μ ≤
       (C₀ : ℝ≥0∞) ^ (1 - θ) * (C₁ : ℝ≥0∞) ^ θ * eLpNorm (f n) p μ := by
-  have hterminal : TauCeti.scalarTransform v (fun j ↦ μ[f n | F j]) n =ᵐ[μ]
-      TauCeti.scalarTransform v f n := by
-    have hlevels : ∀ᵐ x ∂μ, ∀ j ≤ n, μ[f n | F j] x = f j x := by
-      simp only [ae_all_iff]
-      intro j hj
-      exact hf.condExp_ae_eq hj
-    filter_upwards [hlevels] with x hx
-    simp only [TauCeti.scalarTransform_apply, hx 0 (Nat.zero_le _)]
-    congr 1
-    apply Finset.sum_congr rfl
-    intro j hj
-    rw [Finset.mem_range] at hj
-    rw [hx (j + 1) (by omega), hx j (by omega)]
-  rw [← eLpNorm_congr_ae hterminal]
+  rw [← eLpNorm_congr_ae (hf.ae_scalarTransform_condExp_eq v n)]
   apply F.eLpNorm_scalarTransform_condExp_meanSpace_le μ hp v n
   · intro g
     refine (h₀ _ (martingale_condExp g F μ)).trans ?_
