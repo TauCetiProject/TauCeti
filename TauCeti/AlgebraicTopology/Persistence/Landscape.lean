@@ -76,6 +76,13 @@ theorem barTent_def (p : ℝ × ℝ) (t : ℝ) : barTent p t = max 0 (min (t - p
 theorem barTent_nonneg (p : ℝ × ℝ) (t : ℝ) : 0 ≤ barTent p t :=
   le_max_left _ _
 
+/-- The tent function of a reversed or empty bar, with `p.2 ≤ p.1`, vanishes. -/
+theorem barTent_eq_zero_of_le {p : ℝ × ℝ} (h : p.2 ≤ p.1) (t : ℝ) : barTent p t = 0 := by
+  refine max_eq_left ?_
+  rcases le_total t p.1 with ht | ht
+  · exact min_le_of_left_le (by linarith)
+  · exact min_le_of_right_le (by linarith)
+
 /-- A bar with a positive tent value at `t` is born before `t` and dies after `t`. -/
 theorem lt_and_lt_of_barTent_pos {p : ℝ × ℝ} {t : ℝ} (h : 0 < barTent p t) : p.1 < t ∧ t < p.2 := by
   rw [barTent_def, lt_max_iff, lt_min_iff] at h
@@ -122,6 +129,17 @@ theorem landscape_def (D : Multiset (ℝ × ℝ)) (k : ℕ) (t : ℝ) :
     landscape D k t = (Multiset.sort (D.map fun p => barTent p t)).reverse.getD k 0 :=
   (rfl)
 
+/-- The `k`-th landscape function of a multiset of at most `k` bars vanishes. -/
+theorem landscape_eq_zero_of_card_le {D : Multiset (ℝ × ℝ)} {k : ℕ} (h : Multiset.card D ≤ k)
+    (t : ℝ) : landscape D k t = 0 := by
+  rw [landscape_def, List.getD_eq_default]
+  simpa using h
+
+/-- The landscape functions of the empty multiset of bars vanish. -/
+@[simp]
+theorem landscape_zero (k : ℕ) (t : ℝ) : landscape 0 k t = 0 :=
+  landscape_eq_zero_of_card_le (by simp) t
+
 /-- A landscape value is `0` or the tent value of one of the bars. -/
 theorem landscape_eq_zero_or_exists (D : Multiset (ℝ × ℝ)) (k : ℕ) (t : ℝ) :
     landscape D k t = 0 ∨ ∃ p ∈ D, landscape D k t = barTent p t := by
@@ -145,7 +163,7 @@ theorem le_landscape_iff {D : Multiset (ℝ × ℝ)} {k : ℕ} {t r : ℝ} (hr :
     (List.pairwise_reverse.2 (Multiset.pairwise_sort _ _)) hr.not_ge, List.filter_reverse,
     List.length_reverse, ← Multiset.coe_card, ← Multiset.filter_coe, Multiset.sort_eq,
     Multiset.filter_map, Multiset.card_map]
-  rfl
+  simp only [Function.comp_def]
 
 /-- If, for every level `r > δ`, the bars of `D` with tent value at least `r` at `t` are at most
 as many as the bars of `D'` with tent value at least `r - δ` at `s`, then
@@ -188,6 +206,27 @@ theorem Diagram.ofMultiset_apply (D : Multiset (ℝ × ℝ)) (x : OffDiag) :
       ((D.filter fun q => ((q.1 : EReal), (q.2 : EReal)) = x.val).card : ℕ∞) :=
   (rfl)
 
+/-- The multiplicity of a point `(b, d)` with real coordinates in `Diagram.ofMultiset D` is the
+number of bars of `D` equal to `(b, d)`. -/
+@[simp]
+theorem Diagram.ofMultiset_apply_coe (D : Multiset (ℝ × ℝ)) {b d : ℝ} (h : (b : EReal) < d) :
+    Diagram.ofMultiset D ⟨((b : EReal), (d : EReal)), h⟩ = D.count (b, d) := by
+  rw [ofMultiset_apply, Multiset.count_eq_card_filter_eq]
+  congr 2
+  exact Multiset.filter_congr fun q _ ↦ by simp [Prod.ext_iff, eq_comm]
+
+/-- The diagram of the empty multiset of bars is the empty diagram. -/
+@[simp]
+theorem Diagram.ofMultiset_zero : Diagram.ofMultiset 0 = 0 := by
+  funext x
+  simp [ofMultiset_apply]
+
+/-- The diagram of a sum of multisets of bars is the sum of their diagrams. -/
+theorem Diagram.ofMultiset_add (D D' : Multiset (ℝ × ℝ)) :
+    Diagram.ofMultiset (D + D') = Diagram.ofMultiset D + Diagram.ofMultiset D' := by
+  funext x
+  simp [ofMultiset_apply, Multiset.filter_add]
+
 /-- Every point of `Diagram.ofMultiset D` lies over a bar of `D`. -/
 theorem Diagram.exists_mem_of_ofMultiset_pt {D : Multiset (ℝ × ℝ)} (x : (ofMultiset D).Pt) :
     ∃ q ∈ D, x.point.val = ((q.1 : EReal), (q.2 : EReal)) := by
@@ -211,17 +250,13 @@ theorem Diagram.encard_ofMultiset_pt (D : Multiset (ℝ × ℝ)) (P : ℝ × ℝ
         (D.filter P).count q := by
     intro q hq
     have hq' := Multiset.mem_toFinset.1 hq
-    have hlt : ((q.1 : EReal), (q.2 : EReal)).1 < ((q.1 : EReal), (q.2 : EReal)).2 :=
-      EReal.coe_lt_coe_iff.2 (hP q (Multiset.mem_filter.1 hq').2)
+    have hlt : (q.1 : EReal) < q.2 := EReal.coe_lt_coe_iff.2 (hP q (Multiset.mem_filter.1 hq').2)
     have hset : {x : (ofMultiset D).Pt | x.point.val = ((q.1 : EReal), (q.2 : EReal))} =
-        {x : (ofMultiset D).Pt | x.point = ⟨_, hlt⟩} := by
+        {x : (ofMultiset D).Pt | x.point = ⟨((q.1 : EReal), (q.2 : EReal)), hlt⟩} := by
       ext x
       simp [Subtype.ext_iff]
-    rw [hset, encard_setOf_point_eq, ofMultiset_apply, Multiset.count_filter_of_pos
-      (Multiset.mem_filter.1 hq').2, Multiset.count_eq_card_filter_eq]
-    congr 2
-    refine Multiset.filter_congr fun q' _ ↦ ?_
-    simp [Prod.ext_iff, eq_comm]
+    rw [hset, encard_setOf_point_eq, ofMultiset_apply_coe,
+      Multiset.count_filter_of_pos (Multiset.mem_filter.1 hq').2]
   have hS : {x : (ofMultiset D).Pt | ∃ q ∈ D.filter P,
       x.point.val = ((q.1 : EReal), (q.2 : EReal))} =
       ⋃ q ∈ (F : Set (ℝ × ℝ)), {x | x.point.val = ((q.1 : EReal), (q.2 : EReal))} := by
@@ -236,13 +271,6 @@ theorem Diagram.encard_ofMultiset_pt (D : Multiset (ℝ × ℝ)) (P : ℝ × ℝ
   exact Prod.ext h.1 h.2
 
 /-! ### Stability -/
-
-/-- The `ℓ^∞` distance between two points of the extended plane with real coordinates `a` and
-`b` is `max |a.1 - b.1| |a.2 - b.2|`. -/
-theorem pointDist_eq_ofReal {x y : OffDiag} {a b : ℝ × ℝ}
-    (hx : x.val = ((a.1 : EReal), (a.2 : EReal))) (hy : y.val = ((b.1 : EReal), (b.2 : EReal))) :
-    pointDist x y = ENNReal.ofReal (max |a.1 - b.1| |a.2 - b.2|) := by
-  rw [pointDist_def, hx, hy, EReal.edist_coe_coe, EReal.edist_coe_coe, ENNReal.ofReal_max]
 
 /-- A matching of cost at most `η ≥ 0` between the diagrams of `D` and `D'` does not decrease,
 up to `η`, the number of bars above each level `r > η`: the bars of `D` with tent value at least
