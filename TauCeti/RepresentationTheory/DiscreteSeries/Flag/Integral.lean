@@ -70,35 +70,6 @@ section ChangeOfVariables
 
 variable {ε ε' : n → ℤˣ}
 
-/-- A set integral for the Cayley measure of `U(A)` over the `g` in an open set of matrices, in
-Cayley coordinates. -/
-private theorem setLIntegral_cayleyMeasure_eq {A : Matrix n n ℂ}
-    [MeasurableSpace (unitaryGroupOf A)] [BorelSpace (unitaryGroupOf A)]
-    (μ : Measure (skewAdjoint.submodule ℝ (Matrix n n ℂ))) (hA : A.IsHermitian)
-    {V : Set (Matrix n n ℂ)} (hV : IsOpen V) (f : Matrix n n ℂ → ℝ≥0∞) :
-    ∫⁻ g in {g : unitaryGroupOf A | ((g : GL n ℂ) : Matrix n n ℂ) ∈ V},
-        f ((g : GL n ℂ) : Matrix n n ℂ) ∂unitaryGroupOf.cayleyMeasure A μ =
-      ∫⁻ S in unitaryGroupOf.cayleyChartSource A ∩ unitaryGroupOf.cayleyChart A ⁻¹' V,
-        unitaryGroupOf.cayleyDensity A S * f (unitaryGroupOf.cayleyChart A S) ∂μ := by
-  have hU : MeasurableSet {g : unitaryGroupOf A | ((g : GL n ℂ) : Matrix n n ℂ) ∈ V} :=
-    (hV.preimage (Units.continuous_val.comp continuous_subtypeVal)).measurableSet
-  set P := unitaryGroupOf.cayleyChartSource A ∩ unitaryGroupOf.cayleyChart A ⁻¹' V
-  have hP : IsOpen P := unitaryGroupOf.continuousOn_cayleyChart.isOpen_inter_preimage
-    unitaryGroupOf.isOpen_cayleyChartSource hV
-  rw [← lintegral_indicator hU, unitaryGroupOf.lintegral_cayleyMeasure μ hA,
-    ← lintegral_indicator hP.measurableSet]
-  refine lintegral_congr fun S ↦ ?_
-  by_cases hS : S ∈ unitaryGroupOf.cayleyChartSource A
-  · have hc := unitaryGroupOf.coe_cayleyChartUnitary hA hS
-    by_cases hy : unitaryGroupOf.cayleyChart A S ∈ V
-    · rw [indicator_of_mem (show S ∈ P from ⟨hS, hy⟩),
-        indicator_of_mem (show _ ∈ {g : unitaryGroupOf A | _} by simpa [hc] using hy), hc]
-    · rw [indicator_of_notMem (fun h : S ∈ P ↦ hy h.2),
-        indicator_of_notMem (show _ ∉ {g : unitaryGroupOf A | _} by simpa [hc] using hy),
-        mul_zero]
-  · rw [unitaryGroupOf.cayleyDensity_of_notMem hS, zero_mul,
-      indicator_of_notMem (fun h : S ∈ P ↦ hS h.1)]
-
 /-- For a factorisation `y = Φ y * B y` on `U(ε) B` and a point `x c S` of `U(ε) B`, with `c` the
 Cayley chart of `U(ε')`, `x⁻¹ Φ (x c S) = c S (B (x c S))⁻¹`. -/
 private theorem inv_mul_unitaryFactor_cayleyChart {Φ B : Matrix n n ℂ → GL n ℂ}
@@ -281,9 +252,8 @@ private theorem setLIntegral_cayleyChart_le {F : Matrix n n ℂ → ℝ} (hF : I
       (unitaryGroupOf.hasFDerivAt_cayleyChart hS₁).differentiableAt.hasFDerivAt hS.2 _
   have hmem (S) (hS : S ∈ P) : Ψ S ∈ {k : Fock.unitaryGroup ε |
       ((x⁻¹ * k : GL n ℂ) : Matrix n n ℂ) ∈ openFlagOrbit ε' o} := by
-    change ((x⁻¹ * (Φ ((x : Matrix n n ℂ) * c S) : GL n ℂ) : GL n ℂ) : Matrix n n ℂ) ∈
-      openFlagOrbit ε' o
-    rw [inv_mul_unitaryFactor_cayleyChart (Φ := fun y ↦ (Φ y : GL n ℂ)) hfac x hS.1 hS.2]
+    rw [mem_ofPred_eq, inv_mul_unitaryFactor_cayleyChart (Φ := fun y ↦ (Φ y : GL n ℂ)) hfac x
+      hS.1 hS.2]
     exact coe_mul_mem_openFlagOrbit
       (unitaryGroupOf.cayleyChartUnitary (Fock.signMatrix ε') S).property (inv_mem (hB _ hS.2))
   calc _ = ∫⁻ S in P, ENNReal.ofReal |LinearMap.det
@@ -321,7 +291,7 @@ private theorem setLIntegral_ofReal_mul_left_le {F : Matrix n n ℂ → ℝ} (hF
   choose Φ B hΦB using h
   refine le_of_eq_of_le ?_ (setLIntegral_cayleyChart_le μ hF (fun y hy ↦ (hΦB y hy).1)
     (fun y hy ↦ (hΦB y hy).2.1) (fun y hy ↦ (hΦB y hy).2.2) x)
-  exact setLIntegral_cayleyMeasure_eq μ Fock.conjTranspose_signMatrix
+  exact unitaryGroupOf.setLIntegral_cayleyMeasure μ Fock.conjTranspose_signMatrix
     ((isOpen_openFlagOrbit ε o).preimage (continuous_const_mul (x : Matrix n n ℂ)))
     fun y ↦ ENNReal.ofReal (F ((x : Matrix n n ℂ) * y))
 
@@ -378,17 +348,14 @@ private theorem integrable_unitaryGroup_one {E : Type*} [NormedAddCommGroup E]
     {F : Matrix n n ℂ → E} (hFc : Continuous fun y : GL n ℂ ↦ F y) :
     Integrable (fun k : Fock.unitaryGroup (1 : n → ℤˣ) ↦ F ((k : GL n ℂ) : Matrix n n ℂ))
       (unitaryGroupOf.cayleyMeasure (Fock.signMatrix (1 : n → ℤˣ)) μ) := by
-  have : CompactSpace (Fock.unitaryGroup (1 : n → ℤˣ)) := by
-    refine isCompact_iff_compactSpace.1 ?_
-    have h : Fock.unitaryGroup (1 : n → ℤˣ) = unitarySubgroup (GL n ℂ) := by
-      rw [Fock.unitaryGroup, Fock.signMatrix_eq_diagonal]
-      simp [unitaryGroupOf_one]
-    rw [h]
-    exact Matrix.GeneralLinearGroup.isCompact_unitarySubgroup
-  have := unitaryGroupOf.isHaarMeasure_cayleyMeasure μ Fock.conjTranspose_signMatrix
-    (Fock.isUnit_signMatrix (ε := (1 : n → ℤˣ)))
-  exact (hFc.comp continuous_subtypeVal).integrable_of_hasCompactSupport
-    (HasCompactSupport.of_compactSpace _)
+  -- `U(diag 1)` is the unitary subgroup of `GL n ℂ`, which is compact.
+  have h : Fock.unitaryGroup (1 : n → ℤˣ) = unitarySubgroup (GL n ℂ) := by
+    rw [Fock.unitaryGroup, Fock.signMatrix_eq_diagonal]
+    simp [unitaryGroupOf_one]
+  have : CompactSpace (Fock.unitaryGroup (1 : n → ℤˣ)) :=
+    isCompact_iff_compactSpace.1 (h ▸ Matrix.GeneralLinearGroup.isCompact_unitarySubgroup)
+  exact unitaryGroupOf.integrable_cayleyMeasure_of_continuous μ Fock.conjTranspose_signMatrix
+    Fock.isUnit_signMatrix (hFc.comp continuous_subtypeVal)
 
 /-- **Integrability of densities on flags.** For a density `F` on the flags of `o` that is
 continuous on `GL n ℂ` and an invertible `x`, the function `g ↦ F (x g)` is integrable on
