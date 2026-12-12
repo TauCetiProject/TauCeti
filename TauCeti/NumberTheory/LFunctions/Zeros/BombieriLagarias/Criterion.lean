@@ -177,9 +177,9 @@ private theorem frequently_tsum_neg_of_maximal_dilation (s : Finset ℂ) {r M : 
   refine (tsum_le_of_dilation_gap hs s hr.le hgap hphase).trans_lt ?_
   have hbound : A + (n : ℝ) ^ 2 * r ^ n * C < A / 2 * M ^ n := by
     apply (div_lt_iff₀ (pow_pos hM₀ n)).mp
-    rw [add_div, div_eq_mul_inv A]
-    rw [div_pow, ← mul_div_assoc, div_mul_eq_mul_div] at htail
-    exact htail
+    calc
+      _ = A * (M ^ n)⁻¹ + (n : ℝ) ^ 2 * (r / M) ^ n * C := by rw [div_pow]; ring
+      _ < A / 2 := htail
   dsimp only [A, C] at hbound
   linarith only [hbound]
 
