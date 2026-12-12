@@ -47,25 +47,12 @@ example {F F' : Type*} [Field F] [Field F'] [Algebra F F']
   have := Factors.finite ((Polynomial.map_ne_zero_iff (algebraMap F F').injective).2
     π.property.2.ne_zero)
   let _ := Fintype.ofFinite ((π : F[X]).map (algebraMap F F')).Factors
-  -- The class `1` of `K_0ᴹ` comes from `K_0ᴹ(F)` and from `K_0ᴹ(F')`.
-  have h₁ : (degreeZeroEquiv 1 : degree (F[X] ⧸ Ideal.span {(π : F[X])}) 0) =
-      degreeMap (algebraMap F _) 0 (degreeZeroEquiv 1) :=
-    Subtype.ext (by simp only [coe_degreeMap, coe_degreeZeroEquiv, Int.cast_one, map_one])
-  have h₂ (q : ((π : F[X]).map (algebraMap F F')).Factors) :
-      degreeMap (Ideal.quotientMap (Ideal.span {(q : F'[X])}) (mapRingHom (algebraMap F F'))
-        (Ideal.span_singleton_le_comap_span_singleton_iff.2 q.dvd)) 0 (degreeZeroEquiv 1) =
-        degreeMap (algebraMap F' _) 0 (degreeZeroEquiv 1) :=
-    Subtype.ext (by simp only [coe_degreeMap, coe_degreeZeroEquiv, Int.cast_one, map_one])
-  have h₃ : degreeMap (algebraMap F F') 0 (degreeZeroEquiv 1) = degreeZeroEquiv 1 :=
-    Subtype.ext (by simp only [coe_degreeMap, coe_degreeZeroEquiv, Int.cast_one, map_one])
+  -- In degree zero both sides are integers: `N_π(1) = deg π` and the image of `1` is `1`.
   have h := degreeMap_algebraMap_ratFuncPlaceTransfer (F' := F') π (degreeZeroEquiv 1)
-  simp only [h₂, ratFuncPlaceTransfer_degreeMap_algebraMap, finsum_eq_sum_of_fintype] at h
-  rw [h₁, ratFuncPlaceTransfer_degreeMap_algebraMap, map_nsmul, h₃] at h
-  apply_fun degreeZeroEquiv.symm at h
-  simp only [map_nsmul, map_sum, smul_smul, LinearEquiv.symm_apply_apply,
-    Nat.smul_one_eq_cast] at h
+  simp only [degreeMap_degreeZeroEquiv, ratFuncPlaceTransfer_degreeZeroEquiv, mul_one,
+    finsum_eq_sum_of_fintype, ← map_nsmul, ← map_sum] at h
   rw [finsum_eq_sum_of_fintype]
-  exact_mod_cast h
+  simpa [nsmul_eq_mul] using degreeZeroEquiv.injective h
 
 /-! ### A minimal polynomial that stays irreducible -/
 
