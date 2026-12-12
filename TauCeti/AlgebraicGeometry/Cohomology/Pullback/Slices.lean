@@ -89,12 +89,8 @@ theorem eq_zero_of_cohomologyPullback_eq_zero
   let c₀ := (cohomologyOnTopIso (𝟙_ P.Modules) 1).inv c
   let c' := cohomologyOnMap e.inv 1 ⊤ c₀
   have hc' : sX.cohomologyOnPullback _ 1 ⊤ c' = 0 := by
-    have h₁ : sX.cohomologyOnPullback (𝟙_ P.Modules) 1 ⊤ c₀ = 0 := by
-      refine (ConcreteCategory.bijective_of_isIso
-        (cohomologyOnTopIso ((Scheme.Modules.pullback sX).obj (𝟙_ P.Modules)) 1).hom).1 ?_
-      -- `erw`: the class lives over `sX ⁻¹ᵁ ⊤`, which is `⊤` by definition.
-      erw [_root_.AlgebraicGeometry.Scheme.Hom.cohomologyOnTopIso_hom_cohomologyOnPullback,
-        Iso.inv_hom_id_apply, hcX, map_zero]
+    have h₁ : sX.cohomologyOnPullback (𝟙_ P.Modules) 1 ⊤ c₀ = 0 :=
+      (sX.cohomologyOnPullback_cohomologyOnTopIso_inv_eq_zero_iff _ 1 c).2 hcX
     have h₂ := ConcreteCategory.congr_hom
       (sX.cohomologyOnMap_comp_cohomologyOnPullback e.inv 1 ⊤) c₀
     simp only [ConcreteCategory.comp_apply] at h₂

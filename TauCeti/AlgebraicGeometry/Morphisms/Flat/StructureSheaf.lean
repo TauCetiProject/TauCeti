@@ -50,7 +50,9 @@ point is needed in this version.
   isomorphisms on the sections over all opens once it does so over a basis of opens.
 * `TauCeti.AlgebraicGeometry.isIso_app_pullback_fst_of_flat` and
   `TauCeti.AlgebraicGeometry.isIso_app_pullback_snd_of_flat`: `f_* 𝒪_X = 𝒪_S` is stable under
-  flat base change for quasi-compact quasi-separated `f`.
+  flat base change for quasi-compact quasi-separated `f`, and
+  `TauCeti.AlgebraicGeometry.isIso_app_of_isPullback_of_flat` is the same for the projection of
+  any pullback square.
 * `AlgebraicGeometry.Scheme.Hom.isIso_app_of_isIso_appTop_of_isAffine`: over an affine target,
   `f_* 𝒪_X = 𝒪_Y` for quasi-compact quasi-separated `X` as soon as `Γ(Y, 𝒪) ≅ Γ(X, 𝒪)`.
 * `TauCeti.AlgebraicGeometry.isIso_appTop_of_isPullback_of_flat`: over an affine base, an
@@ -190,18 +192,25 @@ theorem isIso_app_pullback_snd_of_flat [QuasiCompact f] [QuasiSeparated f] [Flat
   exact (isIso_app_pullback_fst_of_flat f g hf U).comp_isIso'
     ((pullbackSymmetry f g).hom.isIso_app _ fun x _ ↦ ⟨(pullbackSymmetry f g).inv x, by simp⟩)
 
+/-- **Flat base change for `f_* 𝒪_X = 𝒪_S`, for a pullback square.** If `f : X ⟶ S` is
+quasi-compact and quasi-separated and induces isomorphisms `Γ(S, V) ≅ Γ(X, f⁻¹ V)` on all affine
+opens `V` of `S`, then for every flat `g : T ⟶ S` and every pullback square `P = X ×_S T` the
+projection `π : P ⟶ T` induces isomorphisms on the sections over all opens of `T`. -/
+theorem isIso_app_of_isPullback_of_flat {P : Scheme.{u}} {f : X ⟶ S} {g : T ⟶ S} {pX : P ⟶ X}
+    {π : P ⟶ T} (H : IsPullback pX π f g) [QuasiCompact f] [QuasiSeparated f] [Flat g]
+    (hf : ∀ V : S.affineOpens, IsIso (f.app V)) (U : T.Opens) : IsIso (π.app U) := by
+  have h : IsIso (H.isoPullback.hom.app (pullback.snd f g ⁻¹ᵁ U)) := inferInstance
+  rw [← H.isoPullback_hom_snd, Scheme.Hom.comp_app]
+  exact (isIso_app_pullback_snd_of_flat f g hf U).comp_isIso' h
+
 /-- **Flat base change for `Γ(Y, 𝒪) = Γ(X, 𝒪)`.** Let `f : X ⟶ Y` be a morphism from a
 quasi-compact quasi-separated scheme to an affine scheme which induces an isomorphism on global
 sections, for instance `X ⟶ Spec Γ(X, ⊤)`. Then every base change of `f` along a flat morphism
 `g : T ⟶ Y` again induces an isomorphism on global sections. -/
 theorem isIso_appTop_of_isPullback_of_flat {P Y : Scheme.{u}} {f : X ⟶ Y} {g : T ⟶ Y}
     {f' : P ⟶ T} {g' : P ⟶ X} (H : IsPullback g' f' f g) [IsAffine Y] [CompactSpace X]
-    [QuasiSeparatedSpace X] [Flat g] [IsIso f.appTop] : IsIso f'.appTop := by
-  have h₁ := isIso_app_pullback_snd_of_flat f g
-    (fun V ↦ f.isIso_app_of_isIso_appTop_of_isAffine V) ⊤
-  have h₂ : IsIso H.isoPullback.hom.appTop := inferInstanceAs (IsIso (H.isoPullback.hom.app ⊤))
-  rw [← H.isoPullback_hom_snd, Scheme.Hom.comp_appTop]
-  exact h₁.comp_isIso' h₂
+    [QuasiSeparatedSpace X] [Flat g] [IsIso f.appTop] : IsIso f'.appTop :=
+  isIso_app_of_isPullback_of_flat H (fun V ↦ f.isIso_app_of_isIso_appTop_of_isAffine V) ⊤
 
 variable {K : Type u} [Field K]
 
@@ -219,12 +228,8 @@ pullback square `P = X ×_K T` the projection `π : P ⟶ T` induces isomorphism
 all opens of `T`. -/
 theorem isIso_app_of_isPullback_of_isIso_appTop {P : Scheme.{u}} {f : X ⟶ Spec (.of K)}
     {g : T ⟶ Spec (.of K)} {pX : P ⟶ X} {π : P ⟶ T} (H : IsPullback pX π f g) [QuasiCompact f]
-    [QuasiSeparated f] [IsIso f.appTop] (U : T.Opens) : IsIso (π.app U) := by
-  have h₁ := isIso_app_pullback_snd_of_flat f g (fun V ↦ f.isIso_app_of_isIso_appTop V) U
-  have h₂ : IsIso (H.isoPullback.hom.app (pullback.snd f g ⁻¹ᵁ U)) :=
-    H.isoPullback.hom.isIso_app _ fun x _ ↦ ⟨H.isoPullback.inv x, by simp⟩
-  rw [← H.isoPullback_hom_snd, Scheme.Hom.comp_app]
-  exact h₁.comp_isIso' h₂
+    [QuasiSeparated f] [IsIso f.appTop] (U : T.Opens) : IsIso (π.app U) :=
+  isIso_app_of_isPullback_of_flat H (fun V ↦ f.isIso_app_of_isIso_appTop V) U
 
 /-- **`f_* 𝒪_X = 𝒪` universally for a proper integral scheme with a rational point.** If `X` is
 integral, universally closed and quasi-separated over a field `K` (for instance proper) and has a
