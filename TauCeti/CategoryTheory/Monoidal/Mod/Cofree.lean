@@ -109,7 +109,7 @@ lemma cofreeModLift_hom (M : Mod C A) {Y : C} (f : M.X ⟶ Y) :
     (cofreeModLift A M f).hom = curry (M.mod.smul ≫ f) := (rfl)
 
 /-- Evaluation at the unit recovers the original map. -/
-@[simp, reassoc]
+@[reassoc]
 lemma cofreeModLift_π (M : Mod C A) {Y : C} (f : M.X ⟶ Y) :
     (cofreeModLift A M f).hom ≫ cofreeModπ A Y = f := by
   rw [cofreeModπ, freeModι_naturality_assoc, cofreeModLift_hom]
