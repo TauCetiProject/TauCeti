@@ -526,6 +526,7 @@ end Map
 
 /-- **The inverse is the pushforward along inversion.** For a commutative Lie group `A`, pushing a
 class forward along the homomorphism `a ↦ a⁻¹` gives its inverse. -/
+@[simp]
 theorem map_invMonoidHom (x : NonabelianCechH1 IB IG n A U) :
     map invMonoidHom (contMDiff_inv IG n) x = x⁻¹ := by
   induction x using ind with | mk c hc => ?_
