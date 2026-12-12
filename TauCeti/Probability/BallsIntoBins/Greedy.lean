@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.UniformOn
 public import TauCeti.Algebra.Order.BigOperators.Majorization
+public import TauCeti.Probability.BallsIntoBins.Basic
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.MeasureTheory.Measure.Real
 import TauCeti.Algebra.Order.BigOperators.Majorization.AddSingle
@@ -22,13 +23,13 @@ an offered bin of least current load, with ties broken in any way.
 
 ## Main definitions
 
-* `TauCeti.Probability.maxLoad L`: the largest load of a load vector `L : Fin n → ℕ` (`0` for
-  `n = 0`).
 * `TauCeti.Probability.AllocationRule n d`, `TauCeti.Probability.allocLoads`,
   `TauCeti.Probability.IsGreedy`.
 
 ## Main results
 
+* `TauCeti.WeaklyMajorizes.maxLoad_le`: weak majorization of load vectors bounds the largest load
+  (`TauCeti.Probability.maxLoad`).
 * `TauCeti.Probability.exists_equiv_weaklyMajorizes_allocLoads`: for a greedy rule `G` and any
   rule `A`, there is a bijection `f` of the offer sequences such that the loads of `G` on `c` are
   weakly majorized by the loads of `A` on `f c`.
@@ -58,29 +59,10 @@ namespace TauCeti.Probability
 
 variable {n d : ℕ}
 
-/-- The largest load of a load vector `L : Fin n → ℕ`, and `0` when there are no bins. -/
-def maxLoad (L : Fin n → ℕ) : ℕ :=
-  univ.sup L
-
-/-- The largest load is the supremum of the loads. -/
-theorem maxLoad_def (L : Fin n → ℕ) : maxLoad L = univ.sup L := (rfl)
-
-/-- Every load is at most the largest load. -/
-theorem le_maxLoad (L : Fin n → ℕ) (i : Fin n) : L i ≤ maxLoad L :=
-  le_sup (mem_univ i)
-
-/-- The largest load is at most `k` exactly when every load is at most `k`. -/
-theorem maxLoad_le_iff {L : Fin n → ℕ} {k : ℕ} : maxLoad L ≤ k ↔ ∀ i, L i ≤ k := by
-  simp [maxLoad]
-
-/-- With no balls, the largest load is `0`. -/
-@[simp] theorem maxLoad_zero : maxLoad (0 : Fin n → ℕ) = 0 := by
-  simp [maxLoad]
-
 /-- Weak majorization of load vectors bounds the largest load. -/
 theorem _root_.TauCeti.WeaklyMajorizes.maxLoad_le {L L' : Fin n → ℕ} (h : WeaklyMajorizes L L') :
-    maxLoad L ≤ maxLoad L' :=
-  h.sup_le_sup
+    maxLoad L ≤ maxLoad L' := by
+  simpa only [maxLoad_def] using h.sup_le_sup
 
 variable (n d) in
 /-- An allocation rule for `n` bins and `d` offers per ball: given the number `t` of balls placed
@@ -130,10 +112,6 @@ private theorem weaklyMajorizes_add_single_greedy {g a : Fin n → ℕ} (h : Wea
       (a + Pi.single (Tuple.sortDesc a ((Tuple.sortDesc g).symm (ch k'))) 1) := by
   set σ := Tuple.sortDesc g
   set π := Tuple.sortDesc a
-  have hsingle (τ : Equiv.Perm (Fin n)) (b : Fin n) :
-      (Pi.single b 1 : Fin n → ℕ) ∘ τ = Pi.single (τ.symm b) 1 := by
-    funext x
-    simp [Pi.single_apply, Equiv.eq_symm_apply]
   -- The offered bin of largest `g`-rank, which the greedy ball may be moved to.
   obtain ⟨kmax, -, hkmax⟩ := exists_max_image univ (fun k ↦ σ.symm (ch k)) ⟨kG, mem_univ _⟩
   have h₁ : WeaklyMajorizes (g + Pi.single (ch kG) 1) (g + Pi.single (ch kmax) 1) :=
@@ -144,7 +122,7 @@ private theorem weaklyMajorizes_add_single_greedy {g a : Fin n → ℕ} (h : Wea
     have := weaklyMajorizes_add_single (Tuple.antitone_sortDesc g) (Tuple.antitone_sortDesc a)
       ((weaklyMajorizes_comp_perm_left_iff σ).2 ((weaklyMajorizes_comp_perm_right_iff π).2 h))
       (σ.symm (ch kmax))
-    simpa only [Pi.add_comp, hsingle, Equiv.symm_apply_apply] using this
+    simpa only [Pi.add_comp, Pi.single_comp_equiv, Equiv.symm_apply_apply] using this
   have h₃ : WeaklyMajorizes (a + Pi.single (π (σ.symm (ch kmax))) 1)
       (a + Pi.single (π (σ.symm (ch k'))) 1) :=
     (majorizes_add_single_of_le (u := a) (Tuple.antitone_sortDesc a (hkmax k' (mem_univ _)))
