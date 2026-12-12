@@ -55,6 +55,9 @@ density, `E(s)` is at most a constant `K` times the energy `∫₀¹ e(s, t) dt`
 (`TauCeti.SymplecticForm.exists_abs_hamiltonianAction_sub_le_mul_setIntegral_floerEnergyDensity`),
 which is `-E'(s)`. Integrating over steps of length `K` halves `E`, and
 `TauCeti.le_div_mul_exp_of_antitoneOn` turns this into exponential decay at the rate `log 2 / K`.
+The limit of the actions need not be identified in advance: an excess `A_H(u(s, ·)) - A_H(x) > 0`
+would double over every step (`TauCeti.le_of_forall_two_mul_sub_le_sub`), against the bound on the
+actions given by the finite energy.
 
 **Exponential convergence.** If moreover `∂_s u` is bounded on the half-cylinder, the loops
 converge to `x` exponentially fast: eventually `‖u(s, t) - x(t)‖ ≤ C exp (-κ s)` for all `t`
@@ -112,8 +115,10 @@ expansion cancel (`TauCeti.SymplecticForm.exists_forall_norm_sub_le_mul_integral
 `TauCeti.SymplecticForm.exists_abs_hamiltonianAction_sub_le_of_forall_norm_le`). Periodicity is one
 such condition; boundary values in two isotropic subspaces, for strips, is another
 (`TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.Strip`). So are the slice estimates, stated
-with the suffix `_of_forall_norm_le` and specialized to loops here, and the passage from
-exponential decay of the energy to exponential convergence
+with the suffix `_of_forall_norm_le` and specialized to loops here, the exponential decay of the
+action and of the energy for solutions whose horizontal sides contribute equally to the area
+(`SymplecticForm.exists_pos_eventually_abs_hamiltonianAction_sub_le_exp_of_forall_norm_le`), and the
+passage from exponential decay of the energy to exponential convergence
 (`TauCeti.SymplecticForm.exists_eventually_norm_sub_le_exp_of_forall_norm_le`).
 
 ## Main results
@@ -125,6 +130,10 @@ exponential decay of the energy to exponential convergence
   `exists_forall_norm_sub_le_mul_sqrt_setIntegral_floerEnergyDensity_of_forall_norm_le` and
   `exists_forall_norm_sub_le_mul_add_mul_sqrt_setIntegral_floerEnergyDensity_of_forall_norm_le`:
   the slice estimates below, for such a boundary condition.
+* `exists_pos_eventually_abs_hamiltonianAction_sub_le_exp_of_forall_norm_le` and
+  `exists_pos_eventually_setLIntegral_floerEnergyDensity_Ici_le_exp_of_forall_norm_le`: the actions
+  of a finite-energy Floer solution converge exponentially and its energy decays exponentially, for
+  such a boundary condition and horizontal sides contributing equally to the area.
 * `TauCeti.SymplecticForm.exists_eventually_norm_sub_le_exp_of_forall_norm_le`: exponential decay
   of the energy gives exponential convergence of the paths, for such a boundary condition.
 * `TauCeti.SymplecticForm.exists_forall_norm_sub_le_mul_integral_of_nondegenerate`: a loop near a
@@ -699,16 +708,201 @@ theorem exists_forall_norm_sub_le_mul_add_mul_sqrt_setIntegral_floerEnergyDensit
   exact ⟨δ, hδ, K, hK, fun hU hu hR hh hper ↦
     hwin hU hu hR hh fun r hr ↦ by simp only [hper r hr, hx1]⟩
 
-/-- **Exponential decay of the energy at a nondegenerate end.** Let `H` be a `C²` Hamiltonian,
-`1`-periodic in time, and let `u` be a `C²` solution of the Floer equation
-`∂_s u + J (∂_t u - X_{H_t}(u)) = 0` on the half-cylinder `s > a`, with `1`-periodic loops,
-almost complex structures satisfying `c ‖v‖² ≤ ω(v, J z v)` and `‖J z v‖ ≤ M ‖v‖` with `c > 0`, and
-finite energy. Suppose that the loops `u(s, ·)` converge uniformly as `s → ∞` to a `1`-periodic
-orbit `x` which is nondegenerate: the propagator of `ζ' = dX_{H_t}(x(t)) ζ` has no nonzero fixed
-vector at time `1`. Then the energy of `u` over `[s, ∞) × [0, 1]` is eventually at most
+/-- Under the hypotheses of
+`TauCeti.SymplecticForm.exists_pos_eventually_abs_hamiltonianAction_sub_le_exp_of_forall_norm_le`,
+there are `s₀ > a` and `K > 0` such that beyond `s₀` the distance of the action `A_H(u(s, ·))` to
+`A_H(x)` is at most `K` times the energy of the slice at `s`. -/
+private theorem exists_forall_abs_hamiltonianAction_sub_le_mul_setIntegral_of_forall_norm_le
+    {P : (ℝ → V) → Prop} {C₀ : ℝ} (hH : ContDiff ℝ 2 (uncurry H))
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hC₀ : 0 ≤ C₀)
+    (hA : ∀ ⦃w f : ℝ → V⦄, Continuous f →
+      (∀ t, HasDerivAt w (fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) (w t) + f t) t) →
+      P w → ∀ t ∈ Icc (0 : ℝ) 1, ‖w t‖ ≤ C₀ * ∫ s in (0 : ℝ)..1, ‖f s‖)
+    (hP : ∀ ⦃w : ℝ → V⦄, P w → ω (x 1) (w 1) = ω (x 0) (w 0))
+    (hu : ContDiffOn ℝ 2 u (Ioi a ×ˢ univ)) (huP : ∀ s, a < s → P (fun t ↦ u (s, t) - x t))
+    (hc : 0 < c) (hJc : ∀ z ∈ Ioi a ×ˢ Icc 0 1, ∀ v, c * ‖v‖ ^ 2 ≤ ω v (J z v))
+    (hJM : ∀ z ∈ Ioi a ×ˢ Icc 0 1, ∀ v, ‖J z v‖ ≤ M * ‖v‖)
+    (hfloer : ∀ z ∈ Ioi a ×ˢ Icc 0 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
+    (hux : TendstoUniformlyOn (fun s t ↦ u (s, t)) x atTop (Icc 0 1)) :
+    ∃ s₀, a < s₀ ∧ ∃ K, 0 < K ∧ ∀ s, s₀ ≤ s →
+      |ω.hamiltonianAction H (fun t ↦ u (s, t)) - ω.hamiltonianAction H x| ≤
+        K * ∫ t in Icc (0 : ℝ) 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s, t) := by
+  obtain ⟨δ, hδ, K, hKpos, hslice⟩ :=
+    exists_abs_hamiltonianAction_sub_le_mul_setIntegral_floerEnergyDensity_of_forall_norm_le hH hx
+      hC₀ hA hP c M hc
+  -- Eventually the paths are `δ`-close to `x`.
+  obtain ⟨s₁, hs₁⟩ := eventually_atTop.1 (Metric.tendstoUniformlyOn_iff.1 hux δ hδ)
+  refine ⟨max s₁ (a + 1), (lt_add_one a).trans_le (le_max_right _ _), K, hKpos, fun s hs ↦ ?_⟩
+  have hsa : a < s := (lt_add_one a).trans_le ((le_max_right _ _).trans hs)
+  refine hslice (isOpen_Ioi.prod isOpen_univ) (hu.of_le (by norm_num))
+    (fun t ↦ ⟨hsa, mem_univ t⟩) (huP s hsa) (fun t ht ↦ hJc _ ⟨hsa, ht⟩)
+    (fun t ht ↦ hJM _ ⟨hsa, ht⟩) (fun t ht ↦ hfloer _ ⟨hsa, ht⟩) fun t ht ↦ ?_
+  have h := hs₁ s ((le_max_left _ _).trans hs) t ht
+  rw [dist_comm, dist_eq_norm] at h
+  exact h.le
+
+/-- Along a Floer solution of finite energy on `(a, ∞) × [0, 1]` whose horizontal sides contribute
+equally to the area, the action of the paths beyond `s₀ > a` exceeds that at `s₀` by at most the
+energy of the half-strip. -/
+private theorem hamiltonianAction_le_add_toReal_of_integral_eq (hH : ContDiff ℝ 1 (uncurry H))
+    (hu : ContDiffOn ℝ 2 u (Ioi a ×ˢ univ))
+    (hside : ∀ s₁ s₂, a < s₁ → s₁ ≤ s₂ →
+      ∫ s in s₁..s₂, ω (u (s, 1)) (deriv (fun s ↦ u (s, 1)) s) =
+        ∫ s in s₁..s₂, ω (u (s, 0)) (deriv (fun s ↦ u (s, 0)) s))
+    (hJ : ∀ z ∈ Ioi a ×ˢ Icc 0 1, ω.Tames (J z))
+    (hfloer : ∀ z ∈ Ioi a ×ˢ Icc 0 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
+    (hE : ∫⁻ z in Ioi a ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≠ ⊤)
+    {s₀ b : ℝ} (hs₀ : a < s₀) (hb : s₀ ≤ b) :
+    ω.hamiltonianAction H (fun t ↦ u (b, t)) ≤ ω.hamiltonianAction H (fun t ↦ u (s₀, t)) +
+      (∫⁻ z in Ioi a ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z)).toReal := by
+  have hsub : Icc s₀ b ×ˢ Icc (0 : ℝ) 1 ⊆ Ioi a ×ˢ Icc 0 1 :=
+    prod_mono (fun r hr ↦ hs₀.trans_le hr.1) le_rfl
+  have h := ω.setLIntegral_floerEnergyDensity_eq_ofReal_hamiltonianAction_sub_of_integral_eq
+    (fun z hz ↦ hJ z (hsub hz)) hH (isOpen_Ioi.prod isOpen_univ) hu hb
+    (hsub.trans (prod_mono le_rfl (subset_univ _))) (hside s₀ b hs₀ hb)
+    fun z hz ↦ hfloer z (hsub hz)
+  have h' := (ENNReal.ofReal_le_iff_le_toReal hE).1 (h.symm.trans_le (lintegral_mono_set hsub))
+  linarith
+
+/-- **Exponential convergence of the action, from a linear estimate.** Let `H` be a `C²`
+Hamiltonian, `x` an orbit of its Hamiltonian vector field, and `P` a boundary condition on paths
+with the linear estimate and the matching endpoint terms of
+`TauCeti.SymplecticForm.exists_abs_hamiltonianAction_sub_le_of_forall_norm_le`. Let `u` be a `C²`
+solution of the Floer equation `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` on `(a, ∞) × [0, 1]`, with
+`u(s, ·) - x` satisfying `P` for `s > a`, such that over every interval `[s₁, s₂] ⊆ (a, ∞)` the
+integrals of the primitive `ω(γ, γ')` along the two horizontal sides agree, for almost complex
+structures satisfying `c ‖v‖² ≤ ω(v, J z v)` and `‖J z v‖ ≤ M ‖v‖` with `c > 0`, and with finite
+energy. If the paths `u(s, ·)` converge uniformly on `[0, 1]` to `x`, their actions converge
+exponentially fast to the action of `x`: eventually `|A_H(x) - A_H(u(s, ·))| ≤ C exp (-κ s)`, for
+some `κ > 0`.
+
+The action `A(s)` increases in `s`, and near `x` its distance to `A_H(x)` is at most `K` times the
+energy of the slice at `s`, which is `A'(s)`; this makes the deficit `A_H(x) - A(s)` halve over
+every step of length `K`. No limit of the actions is needed in advance: an excess
+`A(s) - A_H(x) > 0` would double over every step (`TauCeti.le_of_forall_two_mul_sub_le_sub`),
+against the bound on `A` given by the finite energy. -/
+theorem exists_pos_eventually_abs_hamiltonianAction_sub_le_exp_of_forall_norm_le
+    {P : (ℝ → V) → Prop} {C₀ : ℝ} (hH : ContDiff ℝ 2 (uncurry H))
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hC₀ : 0 ≤ C₀)
+    (hA : ∀ ⦃w f : ℝ → V⦄, Continuous f →
+      (∀ t, HasDerivAt w (fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) (w t) + f t) t) →
+      P w → ∀ t ∈ Icc (0 : ℝ) 1, ‖w t‖ ≤ C₀ * ∫ s in (0 : ℝ)..1, ‖f s‖)
+    (hP : ∀ ⦃w : ℝ → V⦄, P w → ω (x 1) (w 1) = ω (x 0) (w 0))
+    (hu : ContDiffOn ℝ 2 u (Ioi a ×ˢ univ)) (huP : ∀ s, a < s → P (fun t ↦ u (s, t) - x t))
+    (hside : ∀ s₁ s₂, a < s₁ → s₁ ≤ s₂ →
+      ∫ s in s₁..s₂, ω (u (s, 1)) (deriv (fun s ↦ u (s, 1)) s) =
+        ∫ s in s₁..s₂, ω (u (s, 0)) (deriv (fun s ↦ u (s, 0)) s))
+    (hc : 0 < c) (hJc : ∀ z ∈ Ioi a ×ˢ Icc 0 1, ∀ v, c * ‖v‖ ^ 2 ≤ ω v (J z v))
+    (hJM : ∀ z ∈ Ioi a ×ˢ Icc 0 1, ∀ v, ‖J z v‖ ≤ M * ‖v‖)
+    (hfloer : ∀ z ∈ Ioi a ×ˢ Icc 0 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
+    (hE : ∫⁻ z in Ioi a ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≠ ⊤)
+    (hux : TendstoUniformlyOn (fun s t ↦ u (s, t)) x atTop (Icc 0 1)) :
+    ∃ κ > 0, ∃ C, ∀ᶠ s in atTop,
+      |ω.hamiltonianAction H x - ω.hamiltonianAction H (fun t ↦ u (s, t))| ≤
+        C * Real.exp (-(κ * s)) := by
+  set A : ℝ → ℝ := fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))
+  set a₀ := ω.hamiltonianAction H x
+  have hH1 : ContDiff ℝ 1 (uncurry H) := hH.of_le (by norm_num)
+  have hJ : ∀ z ∈ Ioi a ×ˢ Icc 0 1, ω.Tames (J z) := fun z hz ↦
+    tames_of_mul_norm_sq_le hc (hJc z hz)
+  obtain ⟨s₀, hs₀a, K, hKpos, hfle⟩ :=
+    exists_forall_abs_hamiltonianAction_sub_le_mul_setIntegral_of_forall_norm_le hH hx hC₀ hA hP
+      hu huP hc hJc hJM hfloer hux
+  have hmono : MonotoneOn A (Ioi a) :=
+    ω.monotoneOn_hamiltonianAction_of_floer_of_integral_eq isOpen_Ioi hH1 hu
+      (fun s₁ hs₁ s₂ _ h ↦ hside s₁ s₂ hs₁ h) hJ hfloer
+  -- Over a step of length `K` the excess `A - a₀` at least doubles forwards and the deficit
+  -- `a₀ - A` at least halves.
+  have hdbl (s : ℝ) (hs : s₀ ≤ s) :
+      2 * (A s - a₀) ≤ A (s + K) - a₀ ∧ A s - a₀ ≤ 2 * (A (s + K) - a₀) := by
+    have hIcc : Icc s (s + K) ⊆ Ioi a := fun r hr ↦ (hs₀a.trans_le hs).trans_le hr.1
+    have hsK : s ≤ s + K := by linarith
+    obtain ⟨hint, heq⟩ :=
+      ω.integrableOn_and_integral_setIntegral_floerEnergyDensity_eq_of_integral_eq hH1
+        (isOpen_Ioi.prod isOpen_univ) hu hsK (prod_mono hIcc (subset_univ _))
+        (hside s (s + K) (hs₀a.trans_le hs) hsK)
+    exact two_mul_sub_le_and_sub_le_two_mul_of_abs_sub_le_mul hKpos (hmono.mono hIcc)
+      (fun r hr ↦ hfle r (hs.trans hr.1)) hint heq
+  -- By the finite energy, `A` is bounded above beyond `s₀`, so the excess vanishes.
+  have hle (s : ℝ) (hs : s₀ ≤ s) : A s ≤ a₀ :=
+    le_of_forall_two_mul_sub_le_sub hKpos (hmono.mono fun r hr ↦ hs₀a.trans_le hr)
+      (fun b hb ↦ hamiltonianAction_le_add_toReal_of_integral_eq hH1 hu hside hJ hfloer hE hs₀a hb)
+      (fun r hr ↦ (hdbl r hr).1) hs
+  -- The deficit halves over every step of length `K`, so it decays exponentially.
+  have hdecay (s : ℝ) (hs : s₀ ≤ s) :=
+    le_div_mul_exp_of_antitoneOn (E := fun s ↦ a₀ - A s) (q := 1 / 2) (T := K) (by norm_num)
+      (by norm_num)
+      (fun s hs s' hs' h ↦ sub_le_sub_left (hmono (hs₀a.trans_le hs) (hs₀a.trans_le hs') h) _)
+      (sub_nonneg.2 (hle s₀ le_rfl)) (fun s hs ↦ by linarith [(hdbl s hs).2]) hs
+  refine ⟨Real.log 2 / K, div_pos (Real.log_pos one_lt_two) hKpos,
+    2 * (a₀ - A s₀) * Real.exp (Real.log 2 / K * s₀),
+    (eventually_ge_atTop s₀).mono fun s hs ↦ ?_⟩
+  have hexp : Real.log (1 / 2) / K * (s - s₀) = Real.log 2 / K * s₀ + -(Real.log 2 / K * s) := by
+    rw [one_div, Real.log_inv]
+    ring
+  rw [abs_of_nonneg (sub_nonneg.2 (hle s hs))]
+  refine (hdecay s hs).trans_eq ?_
+  rw [hexp, Real.exp_add]
+  ring
+
+/-- **Exponential decay of the energy, from a linear estimate.** Under the hypotheses of
+`TauCeti.SymplecticForm.exists_pos_eventually_abs_hamiltonianAction_sub_le_exp_of_forall_norm_le`,
+the energy of `u` over `[s, ∞) × [0, 1]`, which is `A_H(x) - A_H(u(s, ·))`, is eventually at most
 `C exp (-κ s)`, for some `κ > 0`. -/
+theorem exists_pos_eventually_setLIntegral_floerEnergyDensity_Ici_le_exp_of_forall_norm_le
+    {P : (ℝ → V) → Prop} {C₀ : ℝ} (hH : ContDiff ℝ 2 (uncurry H))
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hC₀ : 0 ≤ C₀)
+    (hA : ∀ ⦃w f : ℝ → V⦄, Continuous f →
+      (∀ t, HasDerivAt w (fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) (w t) + f t) t) →
+      P w → ∀ t ∈ Icc (0 : ℝ) 1, ‖w t‖ ≤ C₀ * ∫ s in (0 : ℝ)..1, ‖f s‖)
+    (hP : ∀ ⦃w : ℝ → V⦄, P w → ω (x 1) (w 1) = ω (x 0) (w 0))
+    (hu : ContDiffOn ℝ 2 u (Ioi a ×ˢ univ)) (huP : ∀ s, a < s → P (fun t ↦ u (s, t) - x t))
+    (hside : ∀ s₁ s₂, a < s₁ → s₁ ≤ s₂ →
+      ∫ s in s₁..s₂, ω (u (s, 1)) (deriv (fun s ↦ u (s, 1)) s) =
+        ∫ s in s₁..s₂, ω (u (s, 0)) (deriv (fun s ↦ u (s, 0)) s))
+    (hc : 0 < c) (hJc : ∀ z ∈ Ioi a ×ˢ Icc 0 1, ∀ v, c * ‖v‖ ^ 2 ≤ ω v (J z v))
+    (hJM : ∀ z ∈ Ioi a ×ˢ Icc 0 1, ∀ v, ‖J z v‖ ≤ M * ‖v‖)
+    (hfloer : ∀ z ∈ Ioi a ×ˢ Icc 0 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
+    (hE : ∫⁻ z in Ioi a ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≠ ⊤)
+    (hux : TendstoUniformlyOn (fun s t ↦ u (s, t)) x atTop (Icc 0 1)) :
+    ∃ κ > 0, ∃ C, ∀ᶠ s in atTop, ∫⁻ z in Ici s ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≤
+        ENNReal.ofReal (C * Real.exp (-(κ * s))) := by
+  obtain ⟨κ, hκ, C, hdecay⟩ :=
+    exists_pos_eventually_abs_hamiltonianAction_sub_le_exp_of_forall_norm_le hH hx hC₀ hA hP hu huP
+      hside hc hJc hJM hfloer hE hux
+  -- The actions converge to the action of `x`, and the energy beyond `s` is their increase.
+  have hlim : Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) atTop
+      (𝓝 (ω.hamiltonianAction H x)) := by
+    have hup : Tendsto (fun s ↦ C * Real.exp (-(κ * s))) atTop (𝓝 0) := by
+      simpa using (Real.tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp
+        (tendsto_id.const_mul_atTop hκ))).const_mul C
+    refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (Eventually.of_forall
+      fun _ ↦ norm_nonneg _) (hdecay.mono fun s hs ↦ ?_) hup)
+    rwa [Real.norm_eq_abs, abs_sub_comm]
+  refine ⟨κ, hκ, C, (hdecay.and (eventually_gt_atTop a)).mono fun s hs ↦ ?_⟩
+  rw [ω.setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_hamiltonianAction_of_integral_eq
+    (hH.of_le (by norm_num)) hu hside (fun z hz ↦ tames_of_mul_norm_sq_le hc (hJc z hz)) hfloer
+    hs.2 hlim]
+  exact ENNReal.ofReal_le_ofReal ((le_abs_self _).trans hs.1)
+
+/-- **Exponential decay of the energy at a nondegenerate end.** Let `H` be a `C²` Hamiltonian,
+and let `u` be a `C²` solution of the Floer equation `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` on the
+half-cylinder `s > a`, with `1`-periodic loops, almost complex structures satisfying
+`c ‖v‖² ≤ ω(v, J z v)` and `‖J z v‖ ≤ M ‖v‖` with `c > 0`, and finite energy. Suppose that the loops
+`u(s, ·)` converge uniformly as `s → ∞` to a `1`-periodic orbit `x` which is nondegenerate: the
+propagator of `ζ' = dX_{H_t}(x(t)) ζ` has no nonzero fixed vector at time `1`. Then the energy of
+`u` over `[s, ∞) × [0, 1]` is eventually at most `C exp (-κ s)`, for some `κ > 0`. -/
 theorem exists_pos_eventually_setLIntegral_floerEnergyDensity_Ici_le_exp
-    (hH : ContDiff ℝ 2 (uncurry H)) (hHper : Periodic H 1)
+    (hH : ContDiff ℝ 2 (uncurry H))
     (hu : ContDiffOn ℝ 2 u (Ioi a ×ˢ univ)) (hper : ∀ s, a < s → Periodic (fun t ↦ u (s, t)) 1)
     (hc : 0 < c) (hJc : ∀ z ∈ Ioi a ×ˢ Icc 0 1, ∀ v, c * ‖v‖ ^ 2 ≤ ω v (J z v))
     (hJM : ∀ z ∈ Ioi a ×ˢ Icc 0 1, ∀ v, ‖J z v‖ ≤ M * ‖v‖)
@@ -723,80 +917,15 @@ theorem exists_pos_eventually_setLIntegral_floerEnergyDensity_Ici_le_exp
     ∃ κ > 0, ∃ C, ∀ᶠ s in atTop, ∫⁻ z in Ici s ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≤
         ENNReal.ofReal (C * Real.exp (-(κ * s))) := by
-  set e : ℝ × ℝ → ℝ := ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u
-  set A : ℝ → ℝ := fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))
-  have hH1 : ContDiff ℝ 1 (uncurry H) := hH.of_le (by norm_num)
-  have hopen : IsOpen (Ioi a ×ˢ (univ : Set ℝ)) := isOpen_Ioi.prod isOpen_univ
-  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
-  have hJ : ∀ z ∈ Ioi a ×ˢ Icc 0 1, ω.Tames (J z) := fun z hz ↦
-    tames_of_mul_norm_sq_le hc (hJc z hz)
-  obtain ⟨δ, hδ, K, hKpos, hslice⟩ :=
-    exists_abs_hamiltonianAction_sub_le_mul_setIntegral_floerEnergyDensity hH hx
-      (by simpa using hxper 0) hnd c M hc
-  -- Eventually the loops are `min δ 1`-close to `x`.
-  obtain ⟨s₁, hs₁⟩ := eventually_atTop.1
-    (Metric.tendstoUniformly_iff.1 hux (min δ 1) (lt_min hδ one_pos))
-  set s₀ := max s₁ (a + 1)
-  have hs₀a : a < s₀ := (lt_add_one a).trans_le (le_max_right _ _)
-  have hclose (s : ℝ) (hs : s₀ ≤ s) (t : ℝ) : ‖u (s, t) - x t‖ ≤ min δ 1 := by
-    have h := hs₁ s ((le_max_left _ _).trans hs) t
-    rw [dist_comm, dist_eq_norm] at h
-    exact h.le
-  -- The actions tend to the action of `x`, which is therefore the asymptotic orbit of `u`.
-  have hsub : Ioi s₀ ×ˢ Icc (0 : ℝ) 1 ⊆ Ioi a ×ˢ Icc 0 1 :=
-    prod_mono (Ioi_subset_Ioi hs₀a.le) le_rfl
-  have hK : IsCompact (cthickening 1 (range x)) :=
-    (hxper.compact_of_continuous one_ne_zero hxc).cthickening
-  obtain ⟨x₀, -, -, ⟨φ, -, hφ, hux₀⟩, hlim⟩ :=
-    exists_periodic_hasDerivAt_tendsto_hamiltonianAction_of_floer (a := s₀) hH1 hHper
-      (hu.mono (prod_mono (Ioi_subset_Ioi hs₀a.le) le_rfl)) (fun s hs ↦ hper s (hs₀a.trans hs))
-      hK (fun s hs t ↦ mem_cthickening_of_dist_le _ (x t) 1 _ (mem_range_self t) (by
-        rw [dist_eq_norm]; exact (hclose s hs.le t).trans (min_le_right _ _)))
-      hc (fun z hz ↦ hJc z (hsub hz)) (fun z hz ↦ hJM z (hsub hz)) (fun z hz ↦ hfloer z (hsub hz))
-      (ne_top_of_le_ne_top hE (lintegral_mono_set hsub))
-  have hx₀ : x₀ = x := funext fun t ↦
-    tendsto_nhds_unique (hux₀.tendsto_at t) ((hux.tendsto_at t).comp hφ)
-  rw [hx₀] at hlim
-  -- The action defect `f s = A_H(x) - A_H(u(s, ·))` is nonnegative and nonincreasing.
-  have hmono : MonotoneOn A (Ioi a) :=
-    ω.monotoneOn_hamiltonianAction_of_floer isOpen_Ioi hH1 hu hper hJ hfloer
-  set f : ℝ → ℝ := fun s ↦ ω.hamiltonianAction H x - A s with hfdef
-  have hf0 (s : ℝ) (hs : a < s) : 0 ≤ f s :=
-    sub_nonneg.2 (ge_of_tendsto hlim ((eventually_ge_atTop s).mono fun s' h ↦
-      hmono hs (hs.trans_le h) h))
-  have hfanti : AntitoneOn f (Ici s₀) := fun s hs s' hs' h ↦
-    sub_le_sub_left (hmono (hs₀a.trans_le hs) (hs₀a.trans_le hs') h) _
-  have hfle (s : ℝ) (hs : s₀ ≤ s) :
-      |A s - ω.hamiltonianAction H x| ≤ K * ∫ t in Icc (0 : ℝ) 1, e (s, t) := by
-    have hsa : a < s := hs₀a.trans_le hs
-    exact hslice hopen (hu.of_le (by norm_num)) (fun t ↦ ⟨hsa, mem_univ t⟩)
-      (by simpa using hper s hsa 0) (fun t ht ↦ hJc _ ⟨hsa, ht⟩) (fun t ht ↦ hJM _ ⟨hsa, ht⟩)
-      (fun t ht ↦ hfloer _ ⟨hsa, ht⟩) fun t _ ↦ (hclose s hs t).trans (min_le_left _ _)
-  -- Over a step of length `K` the action defect drops by half: by the energy identity in slices,
-  -- the negative part of `A - A_H(x)` doubles backwards.
-  have hstep (s : ℝ) (hs : s₀ ≤ s) : f (s + K) ≤ 1 / 2 * f s := by
-    have hIcc : Icc s (s + K) ⊆ Ioi a := fun r hr ↦ (hs₀a.trans_le hs).trans_le hr.1
-    obtain ⟨hint, heq⟩ := ω.integrableOn_and_integral_setIntegral_floerEnergyDensity_eq hH1 hopen
-      hu (by linarith : s ≤ s + K) (prod_mono hIcc (subset_univ _)) fun r hr ↦ by
-        simpa using hper r (hIcc hr) 0
-    have h := (two_mul_sub_le_and_sub_le_two_mul_of_abs_sub_le_mul hKpos (hmono.mono hIcc)
-      (fun r hr ↦ hfle r (hs.trans hr.1)) hint heq).2
-    simp only [hfdef]
-    linarith
-  -- Halving over every step of length `K` is exponential decay at the rate `log 2 / K`.
-  obtain hdecay := fun s (hs : s₀ ≤ s) ↦ le_div_mul_exp_of_antitoneOn (by norm_num)
-    (by norm_num) hfanti (hf0 s₀ hs₀a) hstep hs
-  set κ : ℝ := Real.log 2 / K
-  refine ⟨κ, div_pos (Real.log_pos one_lt_two) hKpos, 2 * f s₀ * Real.exp (κ * s₀),
-    (eventually_ge_atTop s₀).mono fun s hs ↦ ?_⟩
-  rw [setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_hamiltonianAction hH1 hu hper hJ hfloer
-    (hs₀a.trans_le hs) hlim]
-  refine ENNReal.ofReal_le_ofReal ((hdecay s hs).trans_eq ?_)
-  have hexp : Real.log (1 / 2) / K * (s - s₀) = κ * s₀ + -(κ * s) := by
-    rw [one_div, Real.log_inv]
-    ring
-  rw [hexp, Real.exp_add]
-  ring
+  obtain ⟨C₀, hC₀, hA⟩ := exists_forall_norm_le_mul_integral_norm_of_nondegenerate hH hx hnd
+  have hx1 : x 1 = x 0 := by simpa using hxper 0
+  -- The two horizontal sides of the half-cylinder are glued.
+  exact exists_pos_eventually_setLIntegral_floerEnergyDensity_Ici_le_exp_of_forall_norm_le hH hx
+    hC₀ hA (fun w (hw : w 1 = w 0) ↦ by rw [hw, hx1]) hu
+    (fun s hs ↦ by simp only [show u (s, 1) = u (s, 0) by simpa using hper s hs 0, hx1])
+    (fun _ _ hs₁ h ↦ ω.integral_symplecticForm_deriv_eq_of_eqOn h fun s hs ↦ by
+      simpa using hper s (hs₁.trans_le hs.1) 0)
+    hc hJc hJM hfloer hE hux.tendstoUniformlyOn
 
 /-- On a half-strip `(a, ∞) × [0, 1]` on which `u` solves the Floer equation for tame almost complex
 structures, the energy over a window `[s, s + h] × [0, 1]`, `s > a`, is at most the energy over
@@ -897,7 +1026,7 @@ moreover that `∂_s u` is bounded by `L` on the half-cylinder. Then the loops `
 the nondegenerate orbit `x` exponentially fast: for some `κ > 0` and `C`, eventually
 `‖u(s, t) - x(t)‖ ≤ C exp (-κ s)` for every `t`. -/
 theorem exists_pos_eventually_norm_sub_le_exp {L : ℝ}
-    (hH : ContDiff ℝ 2 (uncurry H)) (hHper : Periodic H 1)
+    (hH : ContDiff ℝ 2 (uncurry H))
     (hu : ContDiffOn ℝ 2 u (Ioi a ×ˢ univ)) (hper : ∀ s, a < s → Periodic (fun t ↦ u (s, t)) 1)
     (hc : 0 < c) (hJc : ∀ z ∈ Ioi a ×ˢ Icc 0 1, ∀ v, c * ‖v‖ ^ 2 ≤ ω v (J z v))
     (hJM : ∀ z ∈ Ioi a ×ˢ Icc 0 1, ∀ v, ‖J z v‖ ≤ M * ‖v‖)
@@ -912,7 +1041,7 @@ theorem exists_pos_eventually_norm_sub_le_exp {L : ℝ}
     (hux : TendstoUniformly (fun s t ↦ u (s, t)) x atTop) :
     ∃ κ > 0, ∃ C, ∀ᶠ s in atTop, ∀ t, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)) := by
   obtain ⟨κ₀, hκ₀, C₀, hdecay⟩ := exists_pos_eventually_setLIntegral_floerEnergyDensity_Ici_le_exp
-    hH hHper hu hper hc hJc hJM hfloer hE hxper hx hnd hux
+    hH hu hper hc hJc hJM hfloer hE hxper hx hnd hux
   obtain ⟨C₁, hC₁, hA⟩ := exists_forall_norm_le_mul_integral_norm_of_nondegenerate hH hx hnd
   have hx1 : x 1 = x 0 := by simpa using hxper 0
   obtain ⟨C, hC⟩ := exists_eventually_norm_sub_le_exp_of_forall_norm_le hH hx hC₁ hA
@@ -997,7 +1126,7 @@ theorem exists_pos_eventually_norm_fderiv_apply_one_zero_le_exp (hH : ContDiff �
     (hJ.continuousOn.mono hKW) hJper hJt
   -- The energy of the end beyond `s` decays exponentially.
   obtain ⟨κ, hκ, C₀, hdecay⟩ := exists_pos_eventually_setLIntegral_floerEnergyDensity_Ici_le_exp
-    (J := fun z ↦ J z.2 (u z)) (hH.of_le (by norm_num)) hHper (hu.of_le (by norm_num)) hper hc
+    (J := fun z ↦ J z.2 (u z)) (hH.of_le (by norm_num)) (hu.of_le (by norm_num)) hper hc
     (fun z hz v ↦ (hcM z.2 _ (huK z.1 hz.1 z.2) v).1)
     (fun z hz v ↦ (hcM z.2 _ (huK z.1 hz.1 z.2) v).2) hfloer hE hxper hx hnd hux
   -- `‖∂ₛu(z)‖²` is bounded by the energy beyond `z.1 - 1`.
@@ -1070,7 +1199,7 @@ theorem exists_pos_eventually_norm_fderiv_sub_smulRight_le_exp (hH : ContDiff �
   have hsub : Ioi (a + 1) ×ˢ Icc (0 : ℝ) 1 ⊆ Ioi a ×ˢ Icc 0 1 :=
     Set.prod_mono (Ioi_subset_Ioi (by linarith)) le_rfl
   obtain ⟨κ₂, hκ₂, C₂, h₂⟩ := exists_pos_eventually_norm_sub_le_exp (a := a + 1)
-    (J := fun z ↦ J z.2 (u z)) (L := L) hH2 hHper
+    (J := fun z ↦ J z.2 (u z)) (L := L) hH2
     ((hu.of_le (by norm_num)).mono (Set.prod_mono (Ioi_subset_Ioi (by linarith)) le_rfl))
     (fun s hs ↦ hper s (by linarith)) hc
     (fun z hz v ↦ (hcM z.2 _ (huK z.1 (hsub hz).1 z.2) v).1)
@@ -1179,7 +1308,7 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_exp
     ((eventually_gt_atTop (a + 1)).mono fun s hs ↦ huK s (by linarith) t)
   -- The loops and the derivative converge exponentially, at possibly different rates.
   obtain ⟨κ₀, hκ₀, C₀, h₀⟩ := exists_pos_eventually_norm_sub_le_exp (a := a + 1)
-    (J := fun z ↦ J z.2 (u z)) (L := L) (hH.of_le (by norm_num)) hHper hu₁
+    (J := fun z ↦ J z.2 (u z)) (L := L) (hH.of_le (by norm_num)) hu₁
     (fun s hs ↦ hper s (by linarith)) hc hJc hJM (fun z hz ↦ hfloer z (hsub hz)) hE₁
     (fun z hz ↦ ((fderiv ℝ u z).unit_le_opNorm _ (by simp)).trans (hL z (mem_Ioi.1 hz.1).le))
     hxper hx hdy hux

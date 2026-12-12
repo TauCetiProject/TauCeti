@@ -45,18 +45,17 @@ the horizontal sides cancel instead because they are glued.
   For the autonomous Hamiltonian `ε H` this is `ε (H(p₁) - H(p₀))`, at most `|ε|` times the
   oscillation of `H` over the image of the strip, which is how the strips counted by the Floer
   complex of a `C²`-small Hamiltonian deformation are shown to have small energy.
-* For the cylindrical perturbation `K = H_t dt`, the energy of a strip over a rectangle
-  `[a, b] × [0, 1]` is the increase `A_H(γ_b) - A_H(γ_a)` of the action
-  (`TauCeti.SymplecticForm.integral_floerEnergyDensity_eq_hamiltonianAction_sub_of_isIsotropic`),
-  also read through Fubini's theorem as the integral of the energies of the slices
-  (`integrableOn_and_integral_setIntegral_floerEnergyDensity_eq_of_isIsotropic`). Along a Floer
-  strip the action therefore increases in `s`
-  (`TauCeti.SymplecticForm.monotoneOn_hamiltonianAction_of_floer_of_isIsotropic`), and the energy
+* The integrals of the primitive `ω(γ, γ')` along the two horizontal sides of such a strip both
+  vanish (`TauCeti.SymplecticForm.integral_symplecticForm_deriv_eq_of_isIsotropic`). This is the
+  hypothesis of the statements of `TauCeti.Geometry.Symplectic.Floer.Action` for maps whose
+  horizontal sides contribute equally to the area, of which the cylinder statements are the cases
+  for loops. With it, for the cylindrical perturbation `K = H_t dt`, the energy of a strip over a
+  rectangle `[a, b] × [0, 1]` is the increase `A_H(γ_b) - A_H(γ_a)` of the action
+  (`SymplecticForm.integral_floerEnergyDensity_eq_hamiltonianAction_sub_of_integral_eq`), the action
+  increases along a Floer strip
+  (`TauCeti.SymplecticForm.monotoneOn_hamiltonianAction_of_floer_of_integral_eq`), and the energy
   of a half-strip `[b, ∞) × [0, 1]` is the increase of the action up to its limit
-  (`setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_hamiltonianAction_of_isIsotropic`). These are
-  the cases, for strips with isotropic boundary, of the statements of
-  `TauCeti.Geometry.Symplectic.Floer.Action` for maps whose horizontal sides contribute equally to
-  the area, of which the cylinder statements are the cases for loops.
+  (`setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_hamiltonianAction_of_integral_eq`).
 
 ## References
 
@@ -102,9 +101,13 @@ section Energy
 
 variable {H : ℝ → V → ℝ}
 
-/-- Along horizontal sides in isotropic subspaces `L₀` and `L₁`, the primitive `ω(γ, γ')` has
-vanishing integral, so its integrals along the two sides agree. -/
-private theorem integral_symplecticForm_deriv_eq_of_isIsotropic (hL₀ : ω.IsIsotropic L₀)
+/-- **The horizontal sides of a strip with isotropic boundary.** Along horizontal sides
+`s ↦ u(s, 0)` in an isotropic subspace `L₀` and `s ↦ u(s, 1)` in an isotropic subspace `L₁`, the
+primitive `ω(γ, γ')` has vanishing integral, so its integrals along the two sides agree. This is the
+hypothesis of the energy identities with matching horizontal sides of
+`TauCeti.Geometry.Symplectic.Floer.Action`, supplied for loops by
+`TauCeti.SymplecticForm.integral_symplecticForm_deriv_eq_of_eqOn`. -/
+theorem integral_symplecticForm_deriv_eq_of_isIsotropic (hL₀ : ω.IsIsotropic L₀)
     (hL₁ : ω.IsIsotropic L₁) (hab : a ≤ b) (hu0 : ∀ s ∈ Icc a b, u (s, 0) ∈ L₀)
     (hu1 : ∀ s ∈ Icc a b, u (s, 1) ∈ L₁) :
     ∫ s in a..b, ω (u (s, 1)) (deriv (fun s ↦ u (s, 1)) s) =
@@ -162,96 +165,6 @@ theorem lintegral_floerEnergyDensity_eq_of_tendstoUniformlyOn_of_isIsotropic
     hRU (fun a b hab ↦ integral_symplecticForm_deriv_eq_of_isIsotropic hL₀ hL₁ hab
       (fun s _ ↦ hu0 s) fun s _ ↦ hu1 s) (fun z hz ↦ ?_) (hlim hbot hbot') (hlim htop htop')
   simpa using (ω.isComplexLinearMap_perturbedFDeriv_iff _ _ _ u z).1 (hfloer z hz)
-
-/-- **The energy identity of a strip with isotropic boundary.** Let `H` be a `C¹` time-dependent
-Hamiltonian and let `u` be `C²` on an open neighbourhood `U` of `[a, b] × [0, 1]`, with `u(s, 0)`
-in an isotropic subspace `L₀` and `u(s, 1)` in an isotropic subspace `L₁` for `s ∈ [a, b]`. For the
-cylindrical perturbation `K = H_t dt`, the Floer energy of `u` over the rectangle is the action of
-the path at `s = b` minus the action of the path at `s = a`. -/
-theorem integral_floerEnergyDensity_eq_hamiltonianAction_sub_of_isIsotropic
-    (hL₀ : ω.IsIsotropic L₀) (hL₁ : ω.IsIsotropic L₁) (hH : ContDiff ℝ 1 (uncurry H))
-    (hU : IsOpen U) (hu : ContDiffOn ℝ 2 u U) (hab : a ≤ b) (hRU : Icc a b ×ˢ Icc 0 1 ⊆ U)
-    (hu0 : ∀ s ∈ Icc a b, u (s, 0) ∈ L₀) (hu1 : ∀ s ∈ Icc a b, u (s, 1) ∈ L₁) :
-    ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z =
-      ω.hamiltonianAction H (fun t ↦ u (b, t)) - ω.hamiltonianAction H (fun t ↦ u (a, t)) :=
-  ω.integral_floerEnergyDensity_eq_hamiltonianAction_sub_of_integral_eq hH hU hu hab hRU
-    (integral_symplecticForm_deriv_eq_of_isIsotropic hL₀ hL₁ hab hu0 hu1)
-
-/-- **The energy identity of a strip with isotropic boundary, in slices.** Under the hypotheses of
-`TauCeti.SymplecticForm.integral_floerEnergyDensity_eq_hamiltonianAction_sub_of_isIsotropic`, the
-energy `∫₀¹ e(r, t) dt` of the slice at `r` is integrable over `[a, b]`, and its integral is the
-change `A_H(u(b, ·)) - A_H(u(a, ·))` of the action. -/
-theorem integrableOn_and_integral_setIntegral_floerEnergyDensity_eq_of_isIsotropic
-    (hL₀ : ω.IsIsotropic L₀) (hL₁ : ω.IsIsotropic L₁) (hH : ContDiff ℝ 1 (uncurry H))
-    (hU : IsOpen U) (hu : ContDiffOn ℝ 2 u U) (hab : a ≤ b) (hRU : Icc a b ×ˢ Icc 0 1 ⊆ U)
-    (hu0 : ∀ s ∈ Icc a b, u (s, 0) ∈ L₀) (hu1 : ∀ s ∈ Icc a b, u (s, 1) ∈ L₁) :
-    IntegrableOn (fun r ↦ ∫ t in Icc (0 : ℝ) 1,
-        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u (r, t)) (Icc a b) ∧
-      ∫ r in Icc a b, ∫ t in Icc (0 : ℝ) 1,
-          ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u (r, t) =
-        ω.hamiltonianAction H (fun t ↦ u (b, t)) - ω.hamiltonianAction H (fun t ↦ u (a, t)) :=
-  ω.integrableOn_and_integral_setIntegral_floerEnergyDensity_eq_of_integral_eq hH hU hu hab hRU
-    (integral_symplecticForm_deriv_eq_of_isIsotropic hL₀ hL₁ hab hu0 hu1)
-
-/-- **The energy of a Floer strip over a rectangle.** Under the hypotheses of
-`TauCeti.SymplecticForm.integral_floerEnergyDensity_eq_hamiltonianAction_sub_of_isIsotropic`, if
-`u` solves the Floer equation `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` on the rectangle for almost
-complex structures `J z` tamed by `ω`, then the Floer energy of `u` over `[a, b] × [0, 1]`, as the
-lower Lebesgue integral of its nonnegative energy density, is the increase
-`A_H(u(b, ·)) - A_H(u(a, ·))` of the action. -/
-theorem setLIntegral_floerEnergyDensity_eq_ofReal_hamiltonianAction_sub_of_isIsotropic
-    {J : ℝ × ℝ → AlmostComplexStructure V} (hJ : ∀ z ∈ Icc a b ×ˢ Icc 0 1, ω.Tames (J z))
-    (hL₀ : ω.IsIsotropic L₀) (hL₁ : ω.IsIsotropic L₁) (hH : ContDiff ℝ 1 (uncurry H))
-    (hU : IsOpen U) (hu : ContDiffOn ℝ 2 u U) (hab : a ≤ b) (hRU : Icc a b ×ˢ Icc 0 1 ⊆ U)
-    (hu0 : ∀ s ∈ Icc a b, u (s, 0) ∈ L₀) (hu1 : ∀ s ∈ Icc a b, u (s, 1) ∈ L₁)
-    (hfloer : ∀ z ∈ Icc a b ×ˢ Icc 0 1,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
-        (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V)) :
-    ∫⁻ z in Icc a b ×ˢ Icc 0 1,
-        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
-      ENNReal.ofReal (ω.hamiltonianAction H (fun t ↦ u (b, t)) -
-        ω.hamiltonianAction H (fun t ↦ u (a, t))) :=
-  ω.setLIntegral_floerEnergyDensity_eq_ofReal_hamiltonianAction_sub_of_integral_eq hJ hH hU hu hab
-    hRU (integral_symplecticForm_deriv_eq_of_isIsotropic hL₀ hL₁ hab hu0 hu1) hfloer
-
-/-- **The action increases along a Floer strip.** Let `S` be an open interval of `s`-values, for
-instance a half-line `s > a`, and let `u` be a `C²` solution of the Floer equation on `S × [0, 1]`
-with tame almost complex structures, with `u(s, 0)` in an isotropic subspace `L₀` and `u(s, 1)` in
-an isotropic subspace `L₁` for `s ∈ S`. Then the action `A_H(u(s, ·))` of the path at `s` is
-monotone in `s ∈ S`. -/
-theorem monotoneOn_hamiltonianAction_of_floer_of_isIsotropic
-    {J : ℝ × ℝ → AlmostComplexStructure V} {S : Set ℝ} (hS : IsOpen S) [S.OrdConnected]
-    (hL₀ : ω.IsIsotropic L₀) (hL₁ : ω.IsIsotropic L₁) (hH : ContDiff ℝ 1 (uncurry H))
-    (hu : ContDiffOn ℝ 2 u (S ×ˢ univ)) (hu0 : ∀ s ∈ S, u (s, 0) ∈ L₀)
-    (hu1 : ∀ s ∈ S, u (s, 1) ∈ L₁) (hJ : ∀ z ∈ S ×ˢ Icc 0 1, ω.Tames (J z))
-    (hfloer : ∀ z ∈ S ×ˢ Icc 0 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
-      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V)) :
-    MonotoneOn (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) S :=
-  ω.monotoneOn_hamiltonianAction_of_floer_of_integral_eq hS hH hu
-    (fun _ hs₁ _ hs₂ h ↦ integral_symplecticForm_deriv_eq_of_isIsotropic hL₀ hL₁ h
-      (fun s hs ↦ hu0 s (Set.Icc_subset S hs₁ hs₂ hs))
-      fun s hs ↦ hu1 s (Set.Icc_subset S hs₁ hs₂ hs)) hJ hfloer
-
-/-- **The energy of a Floer half-strip.** Let `u` be a `C²` solution of the Floer equation on
-`(a, ∞) × [0, 1]` with tame almost complex structures, with `u(s, 0)` in an isotropic subspace
-`L₀` and `u(s, 1)` in an isotropic subspace `L₁` for `s > a`. If the actions `A_H(u(s, ·))` tend to
-`A` as `s → ∞`, then for `b > a` the energy of `u` over `[b, ∞) × [0, 1]` is
-`A - A_H(u(b, ·))`. -/
-theorem setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_hamiltonianAction_of_isIsotropic
-    {J : ℝ × ℝ → AlmostComplexStructure V} (hL₀ : ω.IsIsotropic L₀) (hL₁ : ω.IsIsotropic L₁)
-    (hH : ContDiff ℝ 1 (uncurry H)) (hu : ContDiffOn ℝ 2 u (Ioi a ×ˢ univ))
-    (hu0 : ∀ s, a < s → u (s, 0) ∈ L₀) (hu1 : ∀ s, a < s → u (s, 1) ∈ L₁)
-    (hJ : ∀ z ∈ Ioi a ×ˢ Icc 0 1, ω.Tames (J z))
-    (hfloer : ∀ z ∈ Ioi a ×ˢ Icc 0 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
-      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
-    {b A : ℝ} (hb : a < b)
-    (hA : Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) atTop (𝓝 A)) :
-    ∫⁻ z in Ici b ×ˢ Icc 0 1,
-        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
-      ENNReal.ofReal (A - ω.hamiltonianAction H (fun t ↦ u (b, t))) :=
-  ω.setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_hamiltonianAction_of_integral_eq hH hu
-    (fun _ _ hs₁ h ↦ integral_symplecticForm_deriv_eq_of_isIsotropic hL₀ hL₁ h
-      (fun s hs ↦ hu0 s (hs₁.trans_le hs.1)) fun s hs ↦ hu1 s (hs₁.trans_le hs.1)) hJ hfloer hb hA
 
 end Energy
 

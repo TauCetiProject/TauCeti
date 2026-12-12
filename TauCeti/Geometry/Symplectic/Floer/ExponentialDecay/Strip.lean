@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay
 public import TauCeti.Geometry.Symplectic.Floer.StripAction.Isotropic
 import TauCeti.Analysis.ODE.BoundaryValue
-import TauCeti.Analysis.SpecificLimits.DiscreteGronwall
-import TauCeti.Analysis.SpecificLimits.ShiftDoubling
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
@@ -50,11 +48,12 @@ converge exponentially fast to `A_H(x)`
 (`TauCeti.SymplecticForm.exists_pos_eventually_abs_hamiltonianAction_sub_le_exp_of_disjoint`), and
 the energy of `u` over `[s, ∞) × [0, 1]`, which is `A_H(x) - A(s)`, decays exponentially in `s`
 (`SymplecticForm.exists_pos_eventually_setLIntegral_floerEnergyDensity_Ici_le_exp_of_disjoint`).
-The action `A(s)` increases in `s`, and near `x` its distance to `A_H(x)` is at most `K` times the
-energy of the slice at `s`, which is `A'(s)`; this makes the deficit `A_H(x) - A(s)` halve over
-every step of length `K`. No limit of the actions is needed in advance: an excess
-`A(s) - A_H(x) > 0` would double over every step (`TauCeti.le_of_forall_two_mul_sub_le_sub`),
-against the bound on `A` given by the finite energy.
+These are the cases of
+`SymplecticForm.exists_pos_eventually_abs_hamiltonianAction_sub_le_exp_of_forall_norm_le` and
+`exists_pos_eventually_setLIntegral_floerEnergyDensity_Ici_le_exp_of_forall_norm_le` for this
+boundary condition: the primitive `ω(γ, γ')` vanishes along the horizontal sides in the isotropic
+`L₀` and `L₁` (`TauCeti.SymplecticForm.integral_symplecticForm_deriv_eq_of_isIsotropic`), so they
+contribute equally to the area.
 
 **Exponential convergence.** If moreover `∂_s u` is bounded, the paths converge to `x`
 exponentially fast: eventually `‖u(s, t) - x(t)‖ ≤ C exp (-κ s)` for `t ∈ [0, 1]`
@@ -279,65 +278,6 @@ private theorem mem_and_mem_of_tendstoUniformlyOn
     L₁.isClosed_of_finiteDimensional.mem_of_tendsto (hux.tendsto_at (right_mem_Icc.2 zero_le_one))
       ((eventually_gt_atTop a).mono hu1)⟩
 
-/-- Under the hypotheses of
-`TauCeti.SymplecticForm.exists_pos_eventually_abs_hamiltonianAction_sub_le_exp_of_disjoint`, there
-are `s₀ > a` and `K > 0` such that beyond `s₀` the distance of the action `A_H(u(s, ·))` to
-`A_H(x)` is at most `K` times the energy of the slice at `s`. -/
-private theorem exists_forall_abs_hamiltonianAction_sub_le_mul_setIntegral_of_disjoint
-    {u : ℝ × ℝ → V} {J : ℝ × ℝ → AlmostComplexStructure V}
-    (hL₀ : ω.IsIsotropic L₀) (hL₁ : ω.IsIsotropic L₁) (hH : ContDiff ℝ 2 (uncurry H))
-    (hu : ContDiffOn ℝ 2 u (Ioi a ×ˢ univ)) (hu0 : ∀ s, a < s → u (s, 0) ∈ L₀)
-    (hu1 : ∀ s, a < s → u (s, 1) ∈ L₁)
-    (hc : 0 < c) (hJc : ∀ z ∈ Ioi a ×ˢ Icc 0 1, ∀ v, c * ‖v‖ ^ 2 ≤ ω v (J z v))
-    (hJM : ∀ z ∈ Ioi a ×ˢ Icc 0 1, ∀ v, ‖J z v‖ ≤ M * ‖v‖)
-    (hfloer : ∀ z ∈ Ioi a ×ˢ Icc 0 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
-      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
-    (hnd : Disjoint (L₀.map (↑(dysonSeriesLeft
-      (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) 1) : V →ₗ[ℝ] V)) L₁)
-    (hux : TendstoUniformlyOn (fun s t ↦ u (s, t)) x atTop (Icc 0 1)) :
-    ∃ s₀, a < s₀ ∧ ∃ K, 0 < K ∧ ∀ s, s₀ ≤ s →
-      |ω.hamiltonianAction H (fun t ↦ u (s, t)) - ω.hamiltonianAction H x| ≤
-        K * ∫ t in Icc (0 : ℝ) 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s, t) := by
-  obtain ⟨hx0, hx1⟩ := mem_and_mem_of_tendstoUniformlyOn hu0 hu1 hux
-  obtain ⟨δ, hδ, K, hKpos, hslice⟩ :=
-    exists_abs_hamiltonianAction_sub_le_mul_setIntegral_floerEnergyDensity_of_disjoint hL₀ hL₁ hH
-      hx hx0 hx1 hnd c M hc
-  -- Eventually the paths are `δ`-close to `x`.
-  obtain ⟨s₁, hs₁⟩ := eventually_atTop.1 (Metric.tendstoUniformlyOn_iff.1 hux δ hδ)
-  refine ⟨max s₁ (a + 1), (lt_add_one a).trans_le (le_max_right _ _), K, hKpos, fun s hs ↦ ?_⟩
-  have hsa : a < s := (lt_add_one a).trans_le ((le_max_right _ _).trans hs)
-  refine hslice (isOpen_Ioi.prod isOpen_univ) (hu.of_le (by norm_num))
-    (fun t ↦ ⟨hsa, mem_univ t⟩) (hu0 s hsa) (hu1 s hsa) (fun t ht ↦ hJc _ ⟨hsa, ht⟩)
-    (fun t ht ↦ hJM _ ⟨hsa, ht⟩) (fun t ht ↦ hfloer _ ⟨hsa, ht⟩) fun t ht ↦ ?_
-  have h := hs₁ s ((le_max_left _ _).trans hs) t ht
-  rw [dist_comm, dist_eq_norm] at h
-  exact h.le
-
-/-- Along a Floer strip of finite energy on `(a, ∞) × [0, 1]`, the action of the paths beyond
-`s₀ > a` exceeds that at `s₀` by at most the energy of the half-strip. -/
-private theorem hamiltonianAction_le_add_toReal_of_isIsotropic {u : ℝ × ℝ → V}
-    {J : ℝ × ℝ → AlmostComplexStructure V} (hL₀ : ω.IsIsotropic L₀) (hL₁ : ω.IsIsotropic L₁)
-    (hH : ContDiff ℝ 1 (uncurry H)) (hu : ContDiffOn ℝ 2 u (Ioi a ×ˢ univ))
-    (hu0 : ∀ s, a < s → u (s, 0) ∈ L₀) (hu1 : ∀ s, a < s → u (s, 1) ∈ L₁)
-    (hJ : ∀ z ∈ Ioi a ×ˢ Icc 0 1, ω.Tames (J z))
-    (hfloer : ∀ z ∈ Ioi a ×ˢ Icc 0 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
-      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
-    (hE : ∫⁻ z in Ioi a ×ˢ Icc 0 1,
-      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≠ ⊤)
-    {s₀ b : ℝ} (hs₀ : a < s₀) (hb : s₀ ≤ b) :
-    ω.hamiltonianAction H (fun t ↦ u (b, t)) ≤ ω.hamiltonianAction H (fun t ↦ u (s₀, t)) +
-      (∫⁻ z in Ioi a ×ˢ Icc 0 1,
-        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z)).toReal := by
-  have hsub : Icc s₀ b ×ˢ Icc (0 : ℝ) 1 ⊆ Ioi a ×ˢ Icc 0 1 :=
-    prod_mono (fun r hr ↦ hs₀.trans_le hr.1) le_rfl
-  have h := setLIntegral_floerEnergyDensity_eq_ofReal_hamiltonianAction_sub_of_isIsotropic
-    (fun z hz ↦ hJ z (hsub hz)) hL₀ hL₁ hH (isOpen_Ioi.prod isOpen_univ) hu hb
-    (hsub.trans (prod_mono le_rfl (subset_univ _))) (fun r hr ↦ hu0 r (hs₀.trans_le hr.1))
-    (fun r hr ↦ hu1 r (hs₀.trans_le hr.1)) fun z hz ↦ hfloer z (hsub hz)
-  have h' := (ENNReal.ofReal_le_iff_le_toReal hE).1 (h.symm.trans_le (lintegral_mono_set hsub))
-  linarith
-
 /-- **Exponential convergence of the action at a nondegenerate chord.** Let `L₀` and `L₁` be
 isotropic, `H` a `C²` Hamiltonian, and `u` a `C²` solution of the Floer equation
 `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` on the half-strip `s > a`, with `u(s, 0) ∈ L₀` and
@@ -364,48 +304,16 @@ theorem exists_pos_eventually_abs_hamiltonianAction_sub_le_exp_of_disjoint
     ∃ κ > 0, ∃ C, ∀ᶠ s in atTop,
       |ω.hamiltonianAction H x - ω.hamiltonianAction H (fun t ↦ u (s, t))| ≤
         C * Real.exp (-(κ * s)) := by
-  set A : ℝ → ℝ := fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))
-  set a₀ := ω.hamiltonianAction H x
-  have hH1 : ContDiff ℝ 1 (uncurry H) := hH.of_le (by norm_num)
-  have hJ : ∀ z ∈ Ioi a ×ˢ Icc 0 1, ω.Tames (J z) := fun z hz ↦
-    tames_of_mul_norm_sq_le hc (hJc z hz)
-  obtain ⟨s₀, hs₀a, K, hKpos, hfle⟩ :=
-    exists_forall_abs_hamiltonianAction_sub_le_mul_setIntegral_of_disjoint hL₀ hL₁ hH hu hu0 hu1
-      hc hJc hJM hfloer hx hnd hux
-  have hmono : MonotoneOn A (Ioi a) :=
-    monotoneOn_hamiltonianAction_of_floer_of_isIsotropic isOpen_Ioi hL₀ hL₁ hH1 hu hu0 hu1 hJ
-      hfloer
-  -- Over a step of length `K` the excess `A - a₀` at least doubles forwards and the deficit
-  -- `a₀ - A` at least halves.
-  have hdbl (s : ℝ) (hs : s₀ ≤ s) :
-      2 * (A s - a₀) ≤ A (s + K) - a₀ ∧ A s - a₀ ≤ 2 * (A (s + K) - a₀) := by
-    have hIcc : Icc s (s + K) ⊆ Ioi a := fun r hr ↦ (hs₀a.trans_le hs).trans_le hr.1
-    obtain ⟨hint, heq⟩ := integrableOn_and_integral_setIntegral_floerEnergyDensity_eq_of_isIsotropic
-      hL₀ hL₁ hH1 (isOpen_Ioi.prod isOpen_univ) hu (by linarith : s ≤ s + K)
-      (prod_mono hIcc (subset_univ _)) (fun r hr ↦ hu0 r (hIcc hr)) fun r hr ↦ hu1 r (hIcc hr)
-    exact two_mul_sub_le_and_sub_le_two_mul_of_abs_sub_le_mul hKpos (hmono.mono hIcc)
-      (fun r hr ↦ hfle r (hs.trans hr.1)) hint heq
-  -- By the finite energy, `A` is bounded above beyond `s₀`, so the excess vanishes.
-  have hle (s : ℝ) (hs : s₀ ≤ s) : A s ≤ a₀ :=
-    le_of_forall_two_mul_sub_le_sub hKpos (hmono.mono fun r hr ↦ hs₀a.trans_le hr)
-      (fun b hb ↦ hamiltonianAction_le_add_toReal_of_isIsotropic hL₀ hL₁ hH1 hu hu0 hu1 hJ hfloer
-        hE hs₀a hb) (fun r hr ↦ (hdbl r hr).1) hs
-  -- The deficit halves over every step of length `K`, so it decays exponentially.
-  have hdecay (s : ℝ) (hs : s₀ ≤ s) :=
-    le_div_mul_exp_of_antitoneOn (E := fun s ↦ a₀ - A s) (q := 1 / 2) (T := K) (by norm_num)
-      (by norm_num)
-      (fun s hs s' hs' h ↦ sub_le_sub_left (hmono (hs₀a.trans_le hs) (hs₀a.trans_le hs') h) _)
-      (sub_nonneg.2 (hle s₀ le_rfl)) (fun s hs ↦ by linarith [(hdbl s hs).2]) hs
-  refine ⟨Real.log 2 / K, div_pos (Real.log_pos one_lt_two) hKpos,
-    2 * (a₀ - A s₀) * Real.exp (Real.log 2 / K * s₀),
-    (eventually_ge_atTop s₀).mono fun s hs ↦ ?_⟩
-  have hexp : Real.log (1 / 2) / K * (s - s₀) = Real.log 2 / K * s₀ + -(Real.log 2 / K * s) := by
-    rw [one_div, Real.log_inv]
-    ring
-  rw [abs_of_nonneg (sub_nonneg.2 (hle s hs))]
-  refine (hdecay s hs).trans_eq ?_
-  rw [hexp, Real.exp_add]
-  ring
+  obtain ⟨hx0, hx1⟩ := mem_and_mem_of_tendstoUniformlyOn hu0 hu1 hux
+  obtain ⟨C₀, hC₀, hA⟩ := exists_forall_norm_le_mul_integral_norm_of_disjoint_map hH hx hnd
+  -- The endpoint terms `ω(x, ξ)` and the primitive along the horizontal sides vanish on the
+  -- isotropic `L₀` and `L₁`.
+  exact exists_pos_eventually_abs_hamiltonianAction_sub_le_exp_of_forall_norm_le hH hx hC₀ hA
+    (fun w hw ↦ by rw [isIsotropic_iff.1 hL₁ _ hx1 _ hw.2, isIsotropic_iff.1 hL₀ _ hx0 _ hw.1]) hu
+    (fun s hs ↦ ⟨sub_mem (hu0 s hs) hx0, sub_mem (hu1 s hs) hx1⟩)
+    (fun _ _ hs₁ h ↦ integral_symplecticForm_deriv_eq_of_isIsotropic hL₀ hL₁ h
+      (fun s hs ↦ hu0 s (hs₁.trans_le hs.1)) fun s hs ↦ hu1 s (hs₁.trans_le hs.1))
+    hc hJc hJM hfloer hE hux
 
 /-- **Exponential decay of the energy at a nondegenerate chord.** Let `L₀` and `L₁` be isotropic,
 `H` a `C²` Hamiltonian, and `u` a `C²` solution of the Floer equation
@@ -432,23 +340,15 @@ theorem exists_pos_eventually_setLIntegral_floerEnergyDensity_Ici_le_exp_of_disj
     ∃ κ > 0, ∃ C, ∀ᶠ s in atTop, ∫⁻ z in Ici s ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≤
         ENNReal.ofReal (C * Real.exp (-(κ * s))) := by
-  obtain ⟨κ, hκ, C, hdecay⟩ :=
-    exists_pos_eventually_abs_hamiltonianAction_sub_le_exp_of_disjoint hL₀ hL₁ hH hu hu0 hu1 hc
-      hJc hJM hfloer hE hx hnd hux
-  -- The actions converge to the action of `x`, and the energy beyond `s` is their increase.
-  have hA : Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) atTop
-      (𝓝 (ω.hamiltonianAction H x)) := by
-    have hup : Tendsto (fun s ↦ C * Real.exp (-(κ * s))) atTop (𝓝 0) := by
-      simpa using (Real.tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp
-        (tendsto_id.const_mul_atTop hκ))).const_mul C
-    refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (Eventually.of_forall
-      fun _ ↦ norm_nonneg _) (hdecay.mono fun s hs ↦ ?_) hup)
-    rwa [Real.norm_eq_abs, abs_sub_comm]
-  refine ⟨κ, hκ, C, (hdecay.and (eventually_gt_atTop a)).mono fun s hs ↦ ?_⟩
-  rw [setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_hamiltonianAction_of_isIsotropic hL₀ hL₁
-    (hH.of_le (by norm_num)) hu hu0 hu1
-    (fun z hz ↦ tames_of_mul_norm_sq_le hc (hJc z hz)) hfloer hs.2 hA]
-  exact ENNReal.ofReal_le_ofReal ((le_abs_self _).trans hs.1)
+  obtain ⟨hx0, hx1⟩ := mem_and_mem_of_tendstoUniformlyOn hu0 hu1 hux
+  obtain ⟨C₀, hC₀, hA⟩ := exists_forall_norm_le_mul_integral_norm_of_disjoint_map hH hx hnd
+  exact exists_pos_eventually_setLIntegral_floerEnergyDensity_Ici_le_exp_of_forall_norm_le hH hx
+    hC₀ hA
+    (fun w hw ↦ by rw [isIsotropic_iff.1 hL₁ _ hx1 _ hw.2, isIsotropic_iff.1 hL₀ _ hx0 _ hw.1]) hu
+    (fun s hs ↦ ⟨sub_mem (hu0 s hs) hx0, sub_mem (hu1 s hs) hx1⟩)
+    (fun _ _ hs₁ h ↦ integral_symplecticForm_deriv_eq_of_isIsotropic hL₀ hL₁ h
+      (fun s hs ↦ hu0 s (hs₁.trans_le hs.1)) fun s hs ↦ hu1 s (hs₁.trans_le hs.1))
+    hc hJc hJM hfloer hE hux
 
 /-- **Exponential convergence at a nondegenerate chord.** Under the hypotheses of
 `SymplecticForm.exists_pos_eventually_setLIntegral_floerEnergyDensity_Ici_le_exp_of_disjoint`,
