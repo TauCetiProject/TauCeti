@@ -63,7 +63,8 @@ operators on the scalar dual, provided the operator image is Artinian. The prese
 and the representation space need not be finite-dimensional, and the action need not be
 semisimple. -/
 theorem exists_ne_zero_forall_dualMap_eq_smul_iff
-    (ρ : A →ₐ[k] Module.End k M) [IsArtinianRing (A ⧸ RingHom.ker ρ)] (χ : A →ₐ[k] k) :
+    (ρ : A →ₐ[k] Module.End k M) [IsArtinianRing (A ⧸ RingHom.ker (ρ : A →+* Module.End k M))]
+    (χ : A →ₐ[k] k) :
     (∃ φ : Module.Dual k M, φ ≠ 0 ∧ ∀ a : A, (ρ a).dualMap φ = χ a • φ) ↔
       ∃ m : M, m ≠ 0 ∧ ∀ a : A, ρ a m = χ a • m := by
   -- Use the existing precomposition action, installed only for this representation.
@@ -77,9 +78,10 @@ theorem exists_ne_zero_forall_dualMap_eq_smul_iff
     ext m
     exact (TauCeti.linearMapTransposeAction_compHom_smul_apply k M k a φ m).trans
       (congrArg φ (hM a m))
-  have hann : Module.annihilator A M = RingHom.ker ρ := by
+  have hann : Module.annihilator A M = RingHom.ker (ρ : A →+* Module.End k M) := by
     ext a
     simp only [Module.mem_annihilator, RingHom.mem_ker, hM]
+    change (∀ m, ρ a m = 0) ↔ ρ a = 0
     exact ⟨fun h ↦ LinearMap.ext h, fun h m ↦ by simp [h]⟩
   have : IsArtinianRing (A ⧸ Module.annihilator A M) := by
     rw [hann]

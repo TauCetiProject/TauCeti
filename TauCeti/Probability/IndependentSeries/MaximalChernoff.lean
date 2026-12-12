@@ -120,7 +120,6 @@ theorem measureReal_exists_partialSum_ge_le_exp_mul_mgf (h_indep : iIndepFun X �
     aemeasurable_of_aemeasurable_exp_mul ht.ne' (hexp i hi).aemeasurable
   -- Replace the summands by a measurable independent family, vanishing from `n` on.
   obtain ⟨Y, hYm, hXYi, hY0, hindY⟩ := h_indep.exists_measurable_ae_eq (s := {i | i < n}) hXm 0
-  have hXY : ∀ᵐ ω ∂μ, ∀ i < n, X i ω = Y i ω := (ae_ball_iff (Set.to_countable _)).2 hXYi
   -- The new summands satisfy the hypotheses of the measurable case for every index.
   have hexpY (i : ℕ) : Integrable (fun ω ↦ exp (t * Y i ω)) μ := by
     by_cases hi : i < n
@@ -128,10 +127,8 @@ theorem measureReal_exists_partialSum_ge_le_exp_mul_mgf (h_indep : iIndepFun X �
       filter_upwards [hXYi i hi] with ω hω using by rw [hω]
     · simp [hY0 i hi]
   -- The partial sums up to `n` agree almost surely with those of `X`.
-  have hsum : ∀ᵐ ω ∂μ, ∀ k ≤ n, partialSum X k ω = partialSum Y k ω := by
-    filter_upwards [hXY] with ω hω k hk
-    simp only [partialSum_apply]
-    exact Finset.sum_congr rfl fun i hi ↦ hω i ((Finset.mem_range.1 hi).trans_le hk)
+  have hsum : ∀ᵐ ω ∂μ, ∀ k ≤ n, partialSum X k ω = partialSum Y k ω :=
+    TauCeti.Probability.ae_forall_le_partialSum_eq hXYi
   have hmgfY : mgf (partialSum X n) μ t = ∏ i ∈ Finset.range n, mgf (Y i) μ t := by
     rw [mgf_congr (hsum.mono fun ω hω ↦ hω n le_rfl), ← hindY.mgf_sum hYm]
     congr 1

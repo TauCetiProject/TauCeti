@@ -35,6 +35,8 @@ degenerate, then `a n → a₀ > 0`, `b n → b₀` and `ν₀ = affineMap μ₀
 
 * `TauCeti.isDegenerate_of_norm_charFun_eq_one`: a probability law on `ℝ` whose characteristic
   function has modulus one at two frequencies with irrational ratio is degenerate.
+* `TauCeti.IsDegenerate.norm_charFun_eq_one`: the characteristic function of a degenerate measure
+  has modulus one.
 * `TauCeti.isDegenerate_of_norm_charFun_mul_eq`: if `‖charFun μ (c * t)‖ = ‖charFun μ t‖` for all
   `t` and some `0 ≤ c < 1`, then `μ` is degenerate.
 * `TauCeti.isDegenerate_affineMap_iff`: a nonzero affine image of a law is degenerate exactly
@@ -120,6 +122,13 @@ theorem isDegenerate_of_norm_charFun_mul_eq (μ : Measure ℝ) [IsProbabilityMea
     simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hc0 hc1).mul_const t
   simp_rw [hpow, charFun_zero, probReal_univ, ofReal_one, norm_one] at hlim
   exact tendsto_nhds_unique tendsto_const_nhds hlim
+
+/-- The characteristic function of a degenerate measure has modulus one everywhere. -/
+theorem IsDegenerate.norm_charFun_eq_one {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E}
+    (h : IsDegenerate μ) (t : E) : ‖charFun μ t‖ = 1 := by
+  obtain ⟨c, rfl⟩ := isDegenerate_iff.1 h
+  rw [charFun_dirac, norm_exp_ofReal_mul_I]
 
 /-! ### Affine images -/
 

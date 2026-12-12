@@ -130,26 +130,29 @@ occurs on that module if the acting algebra modulo the annihilator is Artinian.
 The module need not be finitely generated, and the action need not be semisimple. -/
 theorem AlgHom.exists_ne_zero_forall_smul_eq_smul_of_annihilator_le
     [IsArtinianRing (H ⧸ Module.annihilator H V)] (χ : H →ₐ[k] k)
-    (hχ : Module.annihilator H V ≤ RingHom.ker χ) : ∃ v : V, v ≠ 0 ∧ ∀ h : H, h • v = χ h • v := by
+    (hχ : Module.annihilator H V ≤ RingHom.ker (χ : H →+* k)) :
+    ∃ v : V, v ≠ 0 ∧ ∀ h : H, h • v = χ h • v := by
   let I := Module.annihilator H V
   let := Module.quotientAnnihilator (R := H) (M := V)
   let : IsScalarTower k (H ⧸ I) V := (Module.isTorsionBySet_annihilator H V).isScalarTower
   let χ' := Ideal.Quotient.liftₐ I χ hχ
   have hχ' (a : H) : χ' (Ideal.Quotient.mk I a) = χ a :=
     AlgHom.congr_fun (Ideal.Quotient.liftₐ_comp I χ hχ) a
-  have hann : Module.annihilator (H ⧸ I) V ≤ RingHom.ker χ' := by
+  have hann : Module.annihilator (H ⧸ I) V ≤ RingHom.ker (χ' : (H ⧸ I) →+* k) := by
     intro b hb
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective b
-    rw [RingHom.mem_ker, hχ']
+    rw [RingHom.mem_ker]
+    change χ' (Ideal.Quotient.mk I a) = 0
+    rw [hχ']
     apply hχ
     exact Module.mem_annihilator.mpr fun v ↦ by
       simpa only [Module.IsTorsionBySet.mk_smul] using Module.mem_annihilator.mp hb v
   obtain ⟨v, hv0, hv⟩ :=
     IsArtinianRing.exists_ne_zero_forall_smul_eq_zero_of_annihilator_le
-      (RingHom.ker_ne_top χ') hann
+      (RingHom.ker_ne_top (χ' : (H ⧸ I) →+* k)) hann
   refine ⟨v, hv0, fun h ↦ ?_⟩
   have he (b : H ⧸ I) : b • v = χ' b • v := by
-    have hmem : b - algebraMap k (H ⧸ I) (χ' b) ∈ RingHom.ker χ' := by
+    have hmem : b - algebraMap k (H ⧸ I) (χ' b) ∈ RingHom.ker (χ' : (H ⧸ I) →+* k) := by
       simp [RingHom.mem_ker]
     rw [← algebraMap_smul (H ⧸ I) (χ' b) v, ← sub_eq_zero, ← sub_smul]
     exact hv _ hmem
@@ -175,7 +178,7 @@ variable {k H V : Type*} [CommSemiring k] [Semiring H] [Algebra k H]
 No Artinian hypothesis or compatibility between the two scalar actions is needed. -/
 theorem AlgHom.annihilator_le_ker_of_smul_eq_smul (χ : H →ₐ[k] k) {v : V}
     (hv : v ≠ 0) (hχ : ∀ a : H, a • v = χ a • v) :
-    Module.annihilator H V ≤ RingHom.ker χ := by
+    Module.annihilator H V ≤ RingHom.ker (χ : H →+* k) := by
   intro a ha
   exact (eq_zero_or_eq_zero_of_smul_eq_zero
     ((hχ a).symm.trans ((Module.mem_annihilator.mp ha) v))).resolve_right hv
@@ -193,7 +196,7 @@ need not be Artinian, as for a polynomial algebra with finite-dimensional operat
 theorem AlgHom.exists_ne_zero_forall_smul_eq_smul_iff_annihilator_le
     [IsScalarTower k H V] [IsArtinianRing (H ⧸ Module.annihilator H V)] (χ : H →ₐ[k] k) :
     (∃ v : V, v ≠ 0 ∧ ∀ a : H, a • v = χ a • v) ↔
-      Module.annihilator H V ≤ RingHom.ker χ := by
+      Module.annihilator H V ≤ RingHom.ker (χ : H →+* k) := by
   exact ⟨fun ⟨_, hv, hχ⟩ ↦ χ.annihilator_le_ker_of_smul_eq_smul hv hχ,
     χ.exists_ne_zero_forall_smul_eq_smul_of_annihilator_le⟩
 

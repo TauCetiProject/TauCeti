@@ -8,11 +8,11 @@ module
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
-public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Basic
+public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Parahoric
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import Mathlib.Data.Finsupp.Multiset
 import Mathlib.Data.Sym.NatCard
-import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Parahoric
+import TauCeti.RingTheory.MvPolynomial.GaussFiltration
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
@@ -38,6 +38,8 @@ forms are two instances.
   `ZMod N → ℕ`.
 * `TauCeti.FrobeniusCycle.letterRep`: the matrix `ρ_n(g)` of the action on forms of degree `n`
   in each letter, as a monoid homomorphism.
+* `TauCeti.FrobeniusCycle.realDepthWeight`: weight one on deep variables and zero elsewhere,
+  for Gauss filtrations indexed by real levels.
 * `TauCeti.FrobeniusCycle.translatesIn`, `TauCeti.FrobeniusCycle.defectConditions`,
   `TauCeti.FrobeniusCycle.deepForms`: forms all of whose Levi translates have the coefficients
   at a set of exponents in an ideal.
@@ -64,6 +66,8 @@ forms are two instances.
 * `TauCeti.FrobeniusCycle.translatesIn_mono`, `TauCeti.FrobeniusCycle.defectConditions_mono`,
   `TauCeti.FrobeniusCycle.deepForms_anti`: monotonicity in the ideal, the set of exponents, the
   defect bound and the depth.
+* `TauCeti.FrobeniusCycle.mem_deepForms_iff_forall_coset_representatives`: in characteristic
+  `p`, testing depth of translates needs only one test per right parahoric coset.
 
 ## References
 
@@ -75,11 +79,14 @@ forms are two instances.
   `TauCeti.FrobeniusCycle.twistedAction_X_eq_sum_C_mul` is adapted from the file
   `New/UpperBound/ElementaryDivisors/RootLemma.lean` there (Apache 2.0, Copyright 2026 Anthropic,
   PBC).
+* The parahoric depth test is used in
+  `New.FrobeniusCycle.exists_originFunctions_factorization_det_dvd` in
+  `New/UpperBound/ElementaryDivisors/Edges.lean` at the same revision.
 -/
 
 public section
 
-open MvPolynomial Matrix TauCeti.GeneralLinear
+open MvPolynomial Matrix TauCeti.GeneralLinear IsLocalRing
 
 namespace TauCeti.FrobeniusCycle
 
@@ -534,5 +541,93 @@ theorem deepForms_zero (r : ℕ) : T.deepForms k n r 0 = ⊤ :=
 theorem deepForms_anti (r : ℕ) {d d' : ℕ} (hd : d ≤ d') :
     T.deepForms k n r d' ≤ T.deepForms k n r d :=
   T.translatesIn_mono le_rfl fun _ hβ ↦ lt_of_lt_of_le hβ hd
+
+/-! ### Testing depth on parahoric cosets -/
+
+/-- Real weights for the depth filtration: deep variables have weight one. -/
+def realDepthWeight (r : ℕ) (x : Fin k × ZMod N) : ℝ := if T.IsDeep r x then 1 else 0
+
+/-- Evaluating the real depth weight tests whether the variable is deep. -/
+@[simp]
+theorem realDepthWeight_apply (r : ℕ) (x : Fin k × ZMod N) :
+    T.realDepthWeight r x = if T.IsDeep r x then 1 else 0 := (rfl)
+
+/-- A monomial's weight for the real depth weights is its depth, viewed as a real number. -/
+theorem weight_realDepthWeight (r : ℕ) (α : Fin k × ZMod N →₀ ℕ) :
+    Finsupp.weight (T.realDepthWeight r) α = (T.depth r α : ℝ) := by
+  simp [Finsupp.weight_apply, depth_apply, Finsupp.sum, apply_ite]
+
+/-- In residue characteristic the parahoric action preserves the depth weight of a variable. -/
+private theorem twistedAction_X_mem_depthFiltration {r : ℕ} {g : GL (Fin k) W}
+    (hg : g ∈ parahoricSubgroup (twoBlockLabel r) (maximalIdeal W)) (hp : (T.p : R) = 0)
+    (x : Fin k × ZMod N) :
+    T.twistedAction g (X x) ∈ gaussFiltration (adicFiltration (0 : R)) (T.realDepthWeight r)
+      (T.realDepthWeight r x) := by
+  obtain ⟨i, s⟩ := x
+  rw [T.twistedAction_X]
+  apply sum_mem
+  intro j _
+  rw [smul_eq_C_mul, C_mul_X_eq_monomial]
+  apply monomial_mem_gaussFiltration
+  apply mem_adicFiltration_of_nonpos
+  intro hne
+  rw [Finsupp.weight_single, one_smul]
+  by_contra! h
+  have hdeep : T.IsDeep r (i, s) ∧ ¬T.IsDeep r (j, s) := by
+    by_cases hi : T.IsDeep r (i, s) <;> by_cases hj : T.IsDeep r (j, s)
+    all_goals
+      first
+      | exact ⟨hi, hj⟩
+      | simp only [realDepthWeight_apply, hi, hj, ite_true, ite_false] at h; norm_num at h
+  obtain ⟨hi, hj⟩ := hdeep
+  apply hne
+  have hdiv := T.p_dvd_letterMatrix_of_mem_parahoricSubgroup hg (s := s) (i := j) (j := i) (by
+    cases hs : T.isEven s
+    · have hi' : (i : ℕ) < r := by simpa [hs] using hi
+      have hj' : r ≤ (j : ℕ) := by simpa [hs] using hj
+      exact Or.inr ⟨rfl, (twoBlockLabel_lt_iff r i j).mpr ⟨hi', hj'⟩⟩
+    · have hi' : r ≤ (i : ℕ) := by simpa [hs] using hi
+      have hj' : (j : ℕ) < r := by simpa [hs] using hj
+      exact Or.inl ⟨rfl, (twoBlockLabel_lt_iff r j i).mpr ⟨hj', hi'⟩⟩)
+  simpa [hp] using hdiv
+
+/-- Over a coefficient ring where the cycle prime vanishes, a parahoric translate of a form
+supported at depth at least `d` is still supported at depth at least `d`. -/
+theorem letterRep_mulVec_apply_eq_zero_of_depth_lt {r : ℕ} {g : GL (Fin k) W}
+    (hg : g ∈ parahoricSubgroup (twoBlockLabel r) (maximalIdeal W)) (hp : (T.p : R) = 0)
+    {d : ℕ} {F : Exponent N k n → R} (hF : ∀ β, T.depth r β.val < d → F β = 0)
+    {β : Exponent N k n} (hβ : T.depth r β.val < d) : (T.letterRep n g *ᵥ F) β = 0 := by
+  let G := gaussFiltration (adicFiltration (0 : R)) (T.realDepthWeight (k := k) r)
+  have hpoly : formToMvPolynomial F ∈ G d := by
+    refine mem_gaussFiltration_iff.mpr fun α ↦ ?_
+    apply mem_adicFiltration_of_nonpos
+    intro hα
+    obtain ⟨γ, rfl, hγ⟩ := exists_of_mem_support_formToMvPolynomial (mem_support_iff.mpr hα)
+    rw [T.weight_realDepthWeight]
+    exact sub_nonpos.mpr (by exact_mod_cast le_of_not_gt fun h ↦ hγ (hF γ h))
+  have hconst {s : ℝ} {x : R} (hx : x ∈ adicFiltration (0 : R) s) :
+      algebraMap R (MvPolynomial (Fin k × ZMod N) R) x ∈ G s := by
+    simpa only [MvPolynomial.algebraMap_eq] using
+      C_mem_gaussFiltration (c := T.realDepthWeight r) hx
+  have h := (T.twistedAction g).mem_of_mem_gaussFiltration G hpoly
+    (T.twistedAction_X_mem_depthFiltration hg hp) hconst
+  rw [T.twistedAction_formToMvPolynomial] at h
+  have hm := (mem_gaussFiltration_iff.mp h) β.val
+  rw [T.weight_realDepthWeight, coeff_formToMvPolynomial] at hm
+  have ht : 0 < (d : ℝ) - T.depth r β.val := sub_pos.mpr (by exact_mod_cast hβ)
+  simpa only [mem_adicFiltration_iff, zero_pow (Nat.ceil_pos.mpr ht).ne', zero_dvd_iff] using hm
+
+/-- One test per right parahoric coset suffices to characterize deep forms in residue
+characteristic. The test family can repeat representatives. -/
+theorem mem_deepForms_iff_forall_coset_representatives {r : ℕ} {E : Type*} (g₀ : E → GL (Fin k) W)
+    (hcover : ∀ g : GL (Fin k) W, ∃ e,
+      g * (g₀ e)⁻¹ ∈ parahoricSubgroup (twoBlockLabel r) (maximalIdeal W))
+    (hp : (T.p : R) = 0) {d : ℕ} {F : Exponent N k n → R} :
+    F ∈ T.deepForms k n r d ↔ ∀ e β, T.depth r β.val < d → (T.letterRep n (g₀ e) *ᵥ F) β = 0 := by
+  rw [T.mem_deepForms_iff]
+  refine ⟨fun h e ↦ h (g₀ e), fun h g β hβ ↦ ?_⟩
+  obtain ⟨e, he⟩ := hcover g
+  have hz := T.letterRep_mulVec_apply_eq_zero_of_depth_lt he hp (h e) hβ
+  rwa [mulVec_mulVec, ← map_mul, inv_mul_cancel_right] at hz
 
 end TauCeti.FrobeniusCycle

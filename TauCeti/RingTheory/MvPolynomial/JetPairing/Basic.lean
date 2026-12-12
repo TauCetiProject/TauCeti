@@ -19,7 +19,8 @@ import TauCeti.RingTheory.MvPolynomial.Basic
 
 A polynomial acts as a constant-coefficient differential operator. Its pairing with a
 formal power series is the constant term after applying that operator. In monomial
-coordinates the pairing weights each coefficient by its multi-index factorial.
+coordinates the pairing weights each coefficient by its multi-index factorial. On two
+polynomials the pairing is symmetric.
 
 The adjoint of multiplication by a variable is the corresponding formal partial
 derivative. When the multi-index factorials are units, every linear functional on

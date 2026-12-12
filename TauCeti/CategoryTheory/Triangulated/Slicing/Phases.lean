@@ -25,7 +25,7 @@ smallest phase `φ` with a nonzero map from `E` to an object of `P φ`. They are
 * `TauCeti.Slicing.phiPlus s E`, `TauCeti.Slicing.phiMinus s E`: the supremum of the phases of
   objects of a slice with a nonzero map to `E`, and the infimum of those with a nonzero map from
   `E` (`TauCeti.Slicing.phiPlus_def`, `TauCeti.Slicing.phiMinus_def`). They are the first and
-  last phases of any Harder–Narasimhan filtration of `E`, and `0` when `E` is zero.
+  last phases of any Harder–Narasimhan filtration of `E` with a factor, and `0` when `E` is zero.
 
 ## Main results
 
@@ -86,15 +86,17 @@ theorem isLeast_phase_last (F : HNFiltration s.P E) [NeZero F.n] :
   obtain ⟨f, hf⟩ := s.exists_hom_to_factor_last_ne_zero F
   exact ⟨_, f, F.mem_factor _, hf⟩
 
-/-- The largest phase `φ⁺(E)` of `E`: the supremum of the phases `φ` such that an object of `P φ`
-maps nonzero to `E`. It is the first phase of any Harder–Narasimhan filtration of `E` when `E` is
-nonzero (`TauCeti.Slicing.phiPlus_eq_phase`), and `0` when `E` is zero
+/-- The supremum `φ⁺(E)` of the phases `φ` such that an object of `P φ` maps nonzero to `E`.
+When `E` is nonzero it is the largest such phase
+(`TauCeti.Slicing.isGreatest_phiPlus`) and the first phase of any Harder–Narasimhan filtration of
+`E` (`TauCeti.Slicing.phiPlus_eq_phase`); when `E` is zero the set is empty and `φ⁺(E)` is `0`
 (`TauCeti.Slicing.phiPlus_eq_zero_of_isZero`). -/
 noncomputable def phiPlus (E : C) : ℝ := sSup {φ | ∃ (A : C) (f : A ⟶ E), s.P φ A ∧ f ≠ 0}
 
-/-- The smallest phase `φ⁻(E)` of `E`: the infimum of the phases `φ` such that `E` maps nonzero to
-an object of `P φ`. It is the last phase of any Harder–Narasimhan filtration of `E` when `E` is
-nonzero (`TauCeti.Slicing.phiMinus_eq_phase`), and `0` when `E` is zero
+/-- The infimum `φ⁻(E)` of the phases `φ` such that `E` maps nonzero to an object of `P φ`.
+When `E` is nonzero it is the smallest such phase
+(`TauCeti.Slicing.isLeast_phiMinus`) and the last phase of any Harder–Narasimhan filtration of `E`
+(`TauCeti.Slicing.phiMinus_eq_phase`); when `E` is zero the set is empty and `φ⁻(E)` is `0`
 (`TauCeti.Slicing.phiMinus_eq_zero_of_isZero`). -/
 noncomputable def phiMinus (E : C) : ℝ := sInf {φ | ∃ (B : C) (f : E ⟶ B), s.P φ B ∧ f ≠ 0}
 

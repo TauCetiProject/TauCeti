@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
 import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Criteria
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Flat.Degree
 
 /-!
@@ -24,7 +25,9 @@ function fields, including its inseparable part. The comparisons use
 `Scheme.Hom.finrank_eq_finrank_fieldRange_functionFieldMap`.
 We extend the degree to all homomorphisms by assigning degree zero to non-isogenies.
 
-The resulting degree is multiplicative on isogenies and invariant under field extension.
+The resulting degree is multiplicative on isogenies, and more generally on composites
+`A ⟶ B ⟶ C` with `dim B ≤ dim A` (`TauCeti.AlgebraicGeometry.AbelianVariety.deg_comp`), since such
+a composite is an isogeny exactly when both factors are. It is invariant under field extension.
 Isomorphisms are exactly the homomorphisms of degree one. Pointwise inversion preserves degree.
 Every endomorphism in dimension zero has degree one, and the zero endomorphism in positive
 dimension has degree zero.
@@ -113,6 +116,20 @@ theorem deg_comp_of_isIsogeny {f : A ⟶ B} {g : B ⟶ C} (hf : IsIsogeny f) (hg
   rw [(hf.comp hg).deg_eq_groupScheme_degree s, InducedCategory.comp_hom, Functor.map_comp]
   exact (hf.isogenyOfDegree_deg.comp hg.isogenyOfDegree_deg).degree_eq s
 
+/-- The degree is multiplicative on a composite `A ⟶ B ⟶ C` whose middle variety `B` has
+dimension at most that of the source `A`, in particular on composites of homomorphisms between
+abelian varieties of equal dimension. Without the dimension hypothesis this fails: for the trivial
+abelian variety `0` and a positive-dimensional `B`, the composite `0 ⟶ B ⟶ 0` is the identity, of
+degree one, while `0 ⟶ B` is not an isogeny and has degree zero. -/
+theorem deg_comp (f : A ⟶ B) (g : B ⟶ C) (hdim : B.dim ≤ A.dim) :
+    deg (f ≫ g) = deg f * deg g := by
+  by_cases h : IsIsogeny f ∧ IsIsogeny g
+  · exact deg_comp_of_isIsogeny h.1 h.2
+  · rw [(deg_eq_zero_iff _).mpr (h ∘ (isIsogeny_comp_iff f g hdim).mp)]
+    rcases not_and_or.mp h with hf | hg
+    · rw [(deg_eq_zero_iff f).mpr hf, zero_mul]
+    · rw [(deg_eq_zero_iff g).mpr hg, mul_zero]
+
 /-- An isomorphism of abelian varieties has degree one. -/
 @[simp]
 theorem deg_eq_one_of_isIso (f : A ⟶ B) [IsIso f] : deg f = 1 := by
@@ -158,11 +175,7 @@ theorem deg_inv (f : A ⟶ B) : deg f⁻¹ = deg f := by
   have : IsIso (mulBy A (-1)) := isIso_mulBy_neg_one A
   have hinv : mulBy A (-1) ≫ f = f⁻¹ := by
     rw [mulBy_neg, mulBy_one, Hom.inv_comp, Category.id_comp]
-  rw [← hinv]
-  by_cases hf : IsIsogeny f
-  · rw [deg_comp_of_isIsogeny (isIsogeny_of_isIso _) hf, deg_eq_one_of_isIso, one_mul]
-  · rw [(deg_eq_zero_iff f).mpr hf, deg_eq_zero_iff]
-    exact hf ∘ ((isogenies K).cancel_left_of_respectsIso _ _).mp
+  rw [← hinv, deg_comp _ _ le_rfl, deg_eq_one_of_isIso, one_mul]
 
 /-- The degree of a homomorphism of abelian varieties is unchanged by any extension of the
 ground field. -/

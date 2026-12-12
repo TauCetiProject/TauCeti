@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Error
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Newton
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Newton.Family
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Linearization
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 
 /-!
 # Gluing a Floer cylinder to the end of a Floer pair of pants
@@ -38,7 +37,13 @@ weight `ρ = TauCeti.Floer.cylindricalWeight` and `2 < p < ∞`). Its inputs mus
   `TauCeti.SymplecticForm`,
   `exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd`).
 
-The main result, in the namespace `TauCeti.SymplecticForm`,
+The iteration only uses these three inputs, so it is stated once for any family of maps `w_R`
+continuous on `S` with a bounded `t`-derivative and a defect `O(e^{-κ R})` in the metric, for data
+that may depend on `R` (in the
+namespace `TauCeti.SymplecticForm`, `exists_eventually_exists_norm_le_ae_floerConformal_add`, and
+its classical form `exists_eventually_exists_floerOperator_eq_zero` for families of class `C^ℓ`,
+both in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Newton.Family`). The main result, in
+the namespace `TauCeti.SymplecticForm`,
 `exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add`, is the resulting conditional
 gluing theorem: if `D_{w_R}` has right inverses of norm at most `C₁` for every large `R`, then for
 every large `R` some `ξ ∈ W^{1,p}_0(S)` of norm at most `C' e^{-κ R}` makes `w_R + ξ` a solution
@@ -300,33 +305,17 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add_of_err
             (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) z
             (preglueEnd q x u v R z + continuousValue p hasBoundedGeometry_cylindricalWeight ξ z) =
           0 := by
-  -- The `t`-derivative of `w_R` in the cylindrical metric is bounded uniformly in `R`, and its
-  -- defect is `O(e^{-κ R})`, so the smallness condition of the iteration holds for large `R`.
+  -- The `t`-derivative of `w_R` in the cylindrical metric is bounded uniformly in `R`.
   obtain ⟨B', hB'⟩ := exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le hx
     hxp (hu.differentiableOn one_ne_zero) (hv.differentiable one_ne_zero) hvp hκ.le huB hvB hux
     hdux hvx
   obtain ⟨CF, hCF⟩ := hF
-  set Λ := ‖continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight‖ *
-    (2 * K + M * max B' 0 + N)
-  have hsmall : ∀ᶠ R in atTop, 2 * C₁ ^ 2 * Λ * (CF * exp (-(κ * R))) < 1 := by
-    have h : Tendsto (fun R ↦ 2 * C₁ ^ 2 * Λ * (CF * exp (-(κ * R)))) atTop (𝓝 0) := by
-      simpa using ((tendsto_exp_neg_atTop_nhds_zero.comp
-        (tendsto_id.const_mul_atTop hκ)).const_mul CF).const_mul (2 * C₁ ^ 2 * Λ)
-    exact h.eventually (gt_mem_nhds one_pos)
   have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
-  refine ⟨2 * C₁ * CF, ?_⟩
-  filter_upwards [hB', hCF, hQ, hsmall, eventually_ge_atTop 1] with R hBR ⟨hFm, hFn⟩
-    ⟨Q, hQR, hQn⟩ hsm hR1
-  have hw := aestronglyMeasurable_preglueEnd (q := q) hxc hxp hu.continuousOn hv.continuous hvp hR1
-  have hQ0 : 0 ≤ ‖Q‖ := opNorm_nonneg Q
-  have hC₁ : 0 ≤ C₁ := hQ0.trans hQn
-  obtain ⟨ξ, hξn, hξ⟩ := exists_norm_le_ae_floerConformal_add_of_thricePuncturedSphereReal hp hpt
-    hJc (hGc R) hJ'c (hG'c R) hw hBR hJC hJ hJ'K hJ'L (hG R) (hG'K R) (hG'L R) (hKs R) (hKt R)
-    hQR hFm
-    ((by gcongr : 2 * ‖Q‖ ^ 2 * Λ * _ ≤ 2 * C₁ ^ 2 * Λ * (CF * exp (-(κ * R)))).trans_lt hsm)
-  refine ⟨ξ, hξn.trans ?_, hξ⟩
-  calc 2 * ‖Q‖ * _ ≤ 2 * C₁ * (CF * exp (-(κ * R))) := by gcongr
-    _ = 2 * C₁ * CF * exp (-(κ * R)) := by ring
+  refine ω.exists_eventually_exists_norm_le_ae_floerConformal_add hκ ?_ hB' hp hpt hCF hJc hGc
+    hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+  filter_upwards [eventually_ge_atTop 1] with R hR1
+  exact (contDiffOn_preglueEnd (n := 0) (contDiff_zero.2 hxc) hxp (hu.of_le (by norm_num))
+    (hv.of_le (by norm_num)) hvp hR1).continuousOn
 
 /-- **Gluing at an end of a pair of pants gives classical solutions, from the pre-gluing error.**
 Under the hypotheses of
@@ -390,27 +379,18 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_error (ω :
           0) ∧
       ∀ z, ‖w z - preglueEnd q x u v R z‖ ≤ C' * exp (-(κ * R)) := by
   have hℓ' : ((1 : ℕ∞) : WithTop ℕ∞) ≤ ℓ := by exact_mod_cast hℓ
-  have hρ := hasBoundedGeometry_cylindricalWeight
-  -- The continuity hypotheses of the Newton iteration follow from the regularity of the data.
-  have hGc (R : ℝ) : ContinuousOn (uncurry (ω.floerConformalZerothOrder cylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R)))
-      (thricePuncturedSphereReal ×ˢ univ) :=
-    ω.continuousOn_floerConformalZerothOrder hρ.isWeight.continuousOn hρ.isWeight.pos
-      (ω.contDiffOn_uncurry_floerZerothOrder hρ.isWeight.isOpen hJℓ (hKsℓ R)
-        (hKtℓ R)).continuousOn
-  obtain ⟨C', hC'⟩ := ω.exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add_of_error
-    hx hxp (hu.of_le hℓ') (hv.of_le hℓ') hvp hκ hux hdux hvx huB hvB hp hpt hJℓ.continuousOn hGc
-    hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hF hQ
+  -- The `t`-derivative of `w_R` in the cylindrical metric is bounded uniformly in `R`.
+  obtain ⟨B', hB'⟩ := exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le hx
+    hxp ((hu.of_le hℓ').differentiableOn one_ne_zero) ((hv.of_le hℓ').differentiable one_ne_zero)
+    hvp hκ.le huB hvB hux hdux hvx
+  obtain ⟨CF, hCF⟩ := hF
   -- The orbit `x` is as regular as `H_e`, so `w_R` is `C^ℓ` on `S`.
   have hxℓ : ContDiff ℝ ℓ x :=
     (ω.contDiff_of_hasDerivAt_hamiltonianVectorField hHe hx).of_le le_self_add
-  refine ⟨‖continuousValue (V := V) p hρ‖ * C', ?_⟩
-  filter_upwards [hC', eventually_ge_atTop 1] with R ⟨ξ, hξn, hξ⟩ hR1
-  -- Elliptic regularity: the weak solution `w_R + ξ` is a classical `C^ℓ` solution on `S`.
-  obtain ⟨w, hwℓ, hwF, hwn⟩ :=
-    exists_contDiffOn_floerOperator_eq_zero_norm_sub_le_of_ae_floerConformal hρ hp hpt hℓ hJℓ
-      (hKsℓ R) (hKtℓ R) (contDiffOn_preglueEnd (q := q) hxℓ hxp hu hv hvp hR1) hξn hξ
-  exact ⟨w, hwℓ, hwF, fun z ↦ (hwn z).trans_eq (mul_assoc _ _ _).symm⟩
+  refine ω.exists_eventually_exists_floerOperator_eq_zero hℓ hκ ?_ hB' hp hpt hCF hJℓ hKsℓ hKtℓ
+    hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+  filter_upwards [eventually_ge_atTop 1] with R hR1
+  exact contDiffOn_preglueEnd hxℓ hxp hu hv hvp hR1
 
 variable {Ks Kt : ℝ × ℝ → V → ℝ}
 
