@@ -143,35 +143,20 @@ theorem meas_ge_le_variance_div_card_mul_sq_pi [Nonempty ι] {f : Ω → ℝ} (h
     {t : ℝ} (ht : 0 < t) :
     (Measure.pi fun _ : ι => ν) {x | t ≤ |(∑ j, f (x j)) / Fintype.card ι - ∫ a, f a ∂ν|} ≤
       ENNReal.ofReal (Var[f; ν] / (Fintype.card ι * t ^ 2)) := by
-  -- The average has variance `Var[f] / |ι|` because the coordinates are independent
-  -- (`variance_sum_pi`), so this is Chebyshev's inequality `meas_ge_le_variance_div_sq` for it.
-  have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
-  have hX : ∀ _ : ι, MemLp (fun a => f a * (Fintype.card ι : ℝ)⁻¹) 2 ν :=
-    fun _ => hf.mul_const _
-  have hsum : (fun x : ι → Ω => (∑ j, f (x j)) / Fintype.card ι) =
-      ∑ j : ι, fun x : ι → Ω => f (x j) * (Fintype.card ι : ℝ)⁻¹ := by
-    ext x
-    simp only [Finset.sum_apply, div_eq_mul_inv, Finset.sum_mul]
-  have hmemLp : MemLp (fun x : ι → Ω => (∑ j, f (x j)) / Fintype.card ι) 2
-      (Measure.pi fun _ : ι => ν) := by
-    rw [hsum]
-    exact memLp_finsetSum' _ fun j _ =>
-      (hX j).comp_measurePreserving (measurePreserving_eval (fun _ : ι => ν) j)
-  have hvar : Var[fun x : ι → Ω => (∑ j, f (x j)) / Fintype.card ι; Measure.pi fun _ : ι => ν] =
-      Var[f; ν] / Fintype.card ι := by
-    rw [hsum, variance_sum_pi hX, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-      variance_mul_const]
+  -- The average is the sum of the coordinates `f (x j) / |ι|`, whose variances `Var[f] / |ι|²`
+  -- add up to `Var[f] / |ι|` (`meas_ge_le_sum_variance_div_sq_pi`).
+  have hN : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  have h := meas_ge_le_sum_variance_div_sq_pi (μ := fun _ : ι ↦ ν)
+    (f := fun _ a ↦ f a * (Fintype.card ι : ℝ)⁻¹) (fun _ ↦ hf.mul_const _) ht
+  simp only [integral_mul_const, variance_mul_const, Finset.sum_const, Finset.card_univ,
+    nsmul_eq_mul, ← Finset.sum_mul] at h
+  have hvar : (Fintype.card ι : ℝ) * (Var[f; ν] * (Fintype.card ι : ℝ)⁻¹ ^ 2) / t ^ 2 =
+      Var[f; ν] / (Fintype.card ι * t ^ 2) := by
     field_simp
-  have hmean : ∫ x, (∑ j, f (x j)) / Fintype.card ι ∂(Measure.pi fun _ : ι => ν) =
-      ∫ a, f a ∂ν := by
-    rw [integral_div, integral_finsetSum _ fun j _ =>
-      integrable_comp_eval (hf.integrable one_le_two)]
-    rw [Finset.sum_congr rfl fun j _ =>
-      integral_comp_eval (μ := fun _ : ι => ν) (i := j) hf.aestronglyMeasurable,
-      Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  have hmean : (Fintype.card ι : ℝ) * ((∫ a, f a ∂ν) * (Fintype.card ι : ℝ)⁻¹) = ∫ a, f a ∂ν := by
     field_simp
-  have h := meas_ge_le_variance_div_sq hmemLp ht
-  rwa [hvar, hmean, div_div] at h
+  simp_rw [hmean, hvar, ← div_eq_mul_inv] at h
+  exact h
 
 /-- **Weak law of large numbers for a bounded statistic.** For an almost everywhere measurable
 `f : Ω → ℝ` with values almost everywhere in `[a, b]`, the average of `f` over the `|ι|`
