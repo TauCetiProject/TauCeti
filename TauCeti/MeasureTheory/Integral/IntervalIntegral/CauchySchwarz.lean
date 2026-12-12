@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
@@ -25,11 +27,40 @@ integrals and with square roots taken.
 Its consequence `TauCeti.integral_norm_sq_le_of_forall_norm_le_mul` passes from a pointwise bound
 `‖w t‖ ≤ B ∫₀ᵈ ‖f‖` on `[0, d]` to the `L²` bound `∫₀ᵈ ‖w‖² ≤ d² B² ∫₀ᵈ ‖f‖²`, as used for the
 `L²` estimates of linear differential equations.
+
+`MeasureTheory.Lp.norm_intervalIntegral_le_sqrt_mul_norm` bounds the integral of an `L²`
+function on a subinterval by its full `L²` norm times the square root of the subinterval length.
 -/
 
 public section
 
 open Set MeasureTheory
+
+open scoped ENNReal in
+/-- The integral of a square-integrable function over a subinterval is bounded by the
+original interval's `L²` norm times the square root of the subinterval length. -/
+theorem MeasureTheory.Lp.norm_intervalIntegral_le_sqrt_mul_norm {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {a b s t : ℝ} (v : Lp F 2 (volume.restrict (Icc a b)))
+    (hs : s ∈ Icc a b) (ht : t ∈ Icc a b) (hst : s ≤ t) :
+    ‖∫ r in s..t, v r‖ ≤ Real.sqrt (t - s) * ‖v‖ := by
+  have hsub : Ioc s t ⊆ Icc a b := fun r hr ↦ ⟨hs.1.trans hr.1.le, hr.2.trans ht.2⟩
+  have hμ : volume.restrict (Ioc s t) ≤ volume.restrict (Icc a b) :=
+    Measure.restrict_mono hsub le_rfl
+  have hv := (Lp.memLp v).mono_measure hμ
+  have he : (eLpNorm (⇑v) 2 (volume.restrict (Ioc s t))).toReal ≤ ‖v‖ := by
+    rw [Lp.norm_def]
+    exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top v) (eLpNorm_mono_measure v hμ)
+  have hlength :
+      (volume.restrict (Ioc s t) univ).toReal ^ (1 / 2 : ℝ) = Real.sqrt (t - s) := by
+    rw [Measure.restrict_apply_univ, Real.volume_Ioc, ENNReal.toReal_ofReal (sub_nonneg.mpr hst),
+      Real.sqrt_eq_rpow]
+  have hpower : (1 - 1 / (2 : ℝ≥0∞).toReal) = (1 / 2 : ℝ) := by norm_num
+  rw [intervalIntegral.integral_of_le hst]
+  refine (norm_integral_le_integral_norm _).trans ((hv.integral_norm_le_mul_eLpNorm
+    (by norm_num : (1 : ℝ≥0∞) ≤ 2)).trans ?_)
+  rw [hpower, ← ENNReal.toReal_rpow, hlength]
+  exact mul_le_mul_of_nonneg_left he (Real.sqrt_nonneg _)
 
 namespace TauCeti
 

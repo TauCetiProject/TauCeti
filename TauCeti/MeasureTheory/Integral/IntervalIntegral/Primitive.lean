@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
@@ -503,6 +505,26 @@ theorem continuousOn_of_forall_eq_add_integral (hab : a ≤ b) (u : ℝ → E)
     (_root_.intervalIntegral.continuousOn_primitive_interval' hw left_mem_uIcc)
   rw [uIcc_of_le hab] at hc
   exact hc.congr hprimitive
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] in
+/-- Two endpoints in a convex set are joined by an affine integral path with constant
+square-integrable velocity. -/
+theorem exists_affine_primitive_mapsTo_of_convex {a b : ℝ} (hab : a < b) {K : Set F}
+    (hK : Convex ℝ K) {p q : F} (hp : p ∈ K) (hq : q ∈ K) :
+    ∃ u w : ℝ → F, MapsTo u (Icc a b) K ∧ u b = q ∧
+      MemLp w 2 (volume.restrict (Icc a b)) ∧
+      ∀ t ∈ Icc a b, u t = p + ∫ s in a..t, w s := by
+  let u (t : ℝ) := p + ((t - a) / (b - a)) • (q - p)
+  let w (_ : ℝ) : F := (b - a)⁻¹ • (q - p)
+  have hba : 0 < b - a := sub_pos.mpr hab
+  refine ⟨u, w, ?_, ?_, memLp_const _, ?_⟩
+  · intro t ht
+    exact hK.add_smul_sub_mem hp hq
+      ⟨div_nonneg (sub_nonneg.mpr ht.1) hba.le,
+        (div_le_one hba).2 (sub_le_sub_right ht.2 _)⟩
+  · simp [u, hba.ne']
+  · intro t _
+    simp only [u, w, _root_.intervalIntegral.integral_const, smul_smul, div_eq_mul_inv]
 
 /-- An integrable velocity is the classical derivative almost everywhere of any function
 agreeing with its integral primitive on a closed interval. -/

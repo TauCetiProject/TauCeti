@@ -174,6 +174,19 @@ theorem intervalIntegrable_quadraticDensity {a b : ℝ} (hab : a ≤ b)
   apply (intervalIntegrable_iff_integrableOn_Icc_of_le hab).mpr
   exact ((hGtop.integrable_bilinear_apply hw hw).div_const 2).add hV.integrableOn_Icc
 
+/-- Continuous coefficients along a continuous path in the constraint, together with a
+square-integrable velocity, give an interval-integrable quadratic action density. -/
+theorem intervalIntegrable_quadraticDensity_of_mapsTo {a b : ℝ} (hab : a ≤ b)
+    {K : Set E} {G : ℝ × E → E →L[ℝ] E →L[ℝ] ℝ} {V : ℝ × E → ℝ} {u w : ℝ → E}
+    (hG : ContinuousOn G (Icc a b ×ˢ K)) (hV : ContinuousOn V (Icc a b ×ˢ K))
+    (hu : ContinuousOn u (Icc a b)) (huK : MapsTo u (Icc a b) K)
+    (hw : MemLp w 2 (volume.restrict (Icc a b))) :
+    IntervalIntegrable (fun t ↦ G (t, u t) (w t) (w t) / 2 + V (t, u t)) volume a b := by
+  have hpair := continuousOn_id.prodMk hu
+  have hdom : MapsTo (fun t ↦ (t, u t)) (Icc a b) (Icc a b ×ˢ K) :=
+    fun _ ht ↦ ⟨ht, huK ht⟩
+  exact intervalIntegrable_quadraticDensity hab (hG.comp hpair hdom) (hV.comp hpair hdom) hw
+
 private theorem quadraticAffine_integrability {a b δ : ℝ}
     (hab : a ≤ b) (hδ : 0 < δ)
     (K : Set E) (u w η ν : ℝ → E)

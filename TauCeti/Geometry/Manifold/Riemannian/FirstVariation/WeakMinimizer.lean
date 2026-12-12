@@ -81,11 +81,7 @@ theorem isQuadraticActionMinimizerOn_chartMetric
   have hu : ContinuousOn (e ∘ γ) (Icc a b) :=
     intervalIntegral.continuousOn_of_forall_eq_add_integral hab (e ∘ γ) hwint hprimitive
   have htarget : MapsTo (e ∘ γ) (Icc a b) e.target := fun s hs ↦ e.map_source (hsrc hs)
-  have hpair := continuousOn_id.prodMk hu
-  have hdom : MapsTo (fun s ↦ (s, (e ∘ γ) s)) (Icc a b) (Icc a b ×ˢ e.target) :=
-    fun s hs ↦ ⟨hs, htarget hs⟩
-  have hint := intervalIntegrable_quadraticDensity hab (hG.comp hpair hdom)
-    (hV.comp hpair hdom) hw
+  have hint := intervalIntegrable_quadraticDensity_of_mapsTo hab hG hV hu htarget hw
   apply (isQuadraticActionMinimizerOn_iff _ _ _ _ _ _ _).mpr
   refine ⟨hab, htarget, hw, hprimitive, hint, ?_⟩
   intro v z hz hvtarget hva hvb hprimv _
