@@ -78,6 +78,6 @@ theorem commute_integralScalar (z : unitary (integralAdeles (𝓞 E) E))
       (Units.map ((IsLocalRing.residue _).comp (FiniteAdeleRing.integralProj E w))
         (Unitary.toUnits z)) := by
   rw [residueProj_apply, integralProj_integralScalar, GeneralLinearGroup.map_scalar]
-  exact congrArg (GeneralLinearGroup.scalar ι) (Units.ext rfl)
+  exact congrArg (GeneralLinearGroup.scalar ι) (Units.ext (by simp))
 
 end TauCeti.integralAdelicUnitaryGroup

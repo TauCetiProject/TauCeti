@@ -154,20 +154,25 @@ identity at the conjugate place. -/
     residueProj E ι w.conjPlace g = 1 ↔ residueProj E ι w g = 1 := by
   have transfer (v : HeightOneSpectrum (𝓞 E)) (h : residueProj E ι v g = 1) :
       residueProj E ι v.conjPlace g = 1 := by
-    have hInv : residueProj E ι v g⁻¹ = 1 := by rw [map_inv, h, inv_one]
-    refine residueProj_eq_one_iff.2 fun i j ↦ ?_
+    have hi : residueProj E ι v g⁻¹ = 1 := by rw [map_inv, h, inv_one]
+    refine residueProj_eq_one_iff.mpr fun i j ↦ ?_
     let σ := adicCompletionCongr v v.conjPlace (complexConj E).toRingEquiv (valuation_conjPlace v)
-    have hEntry : (1 : Matrix ι ι (v.conjPlace.adicCompletion E)) i j =
-        σ ((1 : Matrix ι ι (v.adicCompletion E)) j i) := by
-      have hMatrix : ((1 : Matrix ι ι (v.adicCompletion E))ᵀ.map σ) = 1 := by
-        rw [Matrix.transpose_one, Matrix.map_one σ (map_zero σ) (map_one σ)]
-      simpa only [Matrix.map_apply, Matrix.transpose_apply] using
-        (congrArg (fun M : Matrix ι ι (v.conjPlace.adicCompletion E) ↦ M i j) hMatrix).symm
-    rw [proj_conjPlace_apply, hEntry, ← map_sub, valued_adicCompletionCongr]
-    simpa only [map_inv, Subgroup.coe_inv] using residueProj_eq_one_iff.mp hInv j i
+    have hEntry : σ ((1 : Matrix ι ι (v.adicCompletion E)) j i) =
+        (1 : Matrix ι ι (v.conjPlace.adicCompletion E)) i j := by
+      by_cases hij : i = j <;> simp [Matrix.one_apply, hij, ne_comm]
+    rw [proj_conjPlace_apply, ← hEntry, ← map_sub, valued_adicCompletionCongr, ← map_inv]
+    exact residueProj_eq_one_iff.mp hi j i
   refine ⟨fun h ↦ ?_, transfer w⟩
   have hv := transfer w.conjPlace h
   rwa [conjPlace_conjPlace] at hv
+
+/-- The reductions of an integral unitary matrix at conjugate places have the same order. -/
+theorem orderOf_residueProj_conjPlace (g : integralAdelicUnitaryGroup E ι)
+    (w : HeightOneSpectrum (𝓞 E)) :
+    orderOf (residueProj E ι w.conjPlace g) = orderOf (residueProj E ι w g) := by
+  rw [orderOf_eq_orderOf_iff]
+  intro k
+  simpa only [map_pow] using residueProj_conjPlace_eq_one_iff w (g ^ k)
 
 variable (E ι) in
 /-- The **reduction** `K₀ → ∏ᵢ GL_n(k_{wᵢ})` at a family `w` of finite places. -/
@@ -291,6 +296,30 @@ theorem mem_residueLevel_iff {g : finiteAdelicUnitaryGroup E ι} :
 theorem coe_mem_residueLevel_iff {g : integralAdelicUnitaryGroup E ι} :
     (g : finiteAdelicUnitaryGroup E ι) ∈ residueLevel E ι w H ↔ residuePi E ι w g ∈ H :=
   mem_residueLevel_iff.trans ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨g.property, h⟩⟩
+
+/-- If the level requires the identity at `w j` and the matrix reduces to the identity away from
+that conjugate pair at all tested places, its powers return to the level exactly at multiples
+of the order of its reduction at `w j`. -/
+theorem integralAdelicUnitaryGroup.pow_mem_residueLevel_iff_orderOf_residueProj_dvd
+    (g : integralAdelicUnitaryGroup E ι) (w : σ → HeightOneSpectrum (𝓞 E)) (j : σ)
+    {H : Subgroup (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E)))}
+    (hH : ∀ a ∈ H, a j = 1)
+    (hs : ∀ i, w i ≠ w j → w i ≠ (w j).conjPlace → residueProj E ι (w i) g = 1) (k : ℕ) :
+    (g : finiteAdelicUnitaryGroup E ι) ^ k ∈ residueLevel E ι w H ↔
+      orderOf (residueProj E ι (w j) g) ∣ k := by
+  rw [← Subgroup.coe_pow, coe_mem_residueLevel_iff]
+  constructor
+  · intro hm
+    simpa only [orderOf_dvd_iff_pow_eq_one, ← map_pow, residuePi_apply] using hH _ hm
+  · intro hj
+    suffices residuePi E ι w (g ^ k) = 1 by rw [this]; exact H.one_mem
+    funext i
+    rw [residuePi_apply, Pi.one_apply, map_pow, ← orderOf_dvd_iff_pow_eq_one]
+    rcases eq_or_ne (w i) (w j) with he | he
+    · rwa [he]
+    rcases eq_or_ne (w i) (w j).conjPlace with hc | hc
+    · rwa [hc, orderOf_residueProj_conjPlace]
+    simp [hs i he hc]
 
 variable (E ι w) in
 /-- `K_H` is contained in `K₀`. -/
