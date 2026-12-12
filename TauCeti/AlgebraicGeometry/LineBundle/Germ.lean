@@ -14,8 +14,9 @@ public import TauCeti.AlgebraicGeometry.Modules.RationalFunctions
 
 A section of a line bundle on an integral scheme is determined by its restriction to any
 nonempty open subset, and even by its germ at any point of its domain. In particular, the
-map to the generic stalk is injective. A rational section is regular on an open subset exactly
-when it comes from the stalk at every point of that subset
+map to the generic stalk is injective, and a nonzero section has nonzero coefficients in every
+local frame (`germ_ne_zero_of_smul_eq_map`). A rational section is regular on an open subset
+exactly when it comes from the stalk at every point of that subset
 (`mem_range_genericPoint_germ_iff`). These are the uniqueness and gluing inputs for realizing a
 line bundle as a subsheaf of rational sections in the divisor--line-bundle correspondence.
 
@@ -102,6 +103,19 @@ theorem germ_injective_of_isIntegral (L : InvertibleSheaf X) {U : X.Opens} (x : 
   obtain ⟨V, hxV, i, j, h⟩ := L.obj.presheaf.germ_eq x hx hx a b hab
   let : Nonempty V := ⟨⟨x, hxV⟩⟩
   exact L.map_injective_of_isIntegral i (by simpa only [Subsingleton.elim j i] using h)
+
+/-- On an integral scheme, if a nonzero section `s` of a line bundle restricts on `V` to the
+multiple `a • t` of a section `t`, then the germ of the regular function `a` at every point of
+`V` is nonzero. -/
+theorem germ_ne_zero_of_smul_eq_map (L : InvertibleSheaf X) {U V : X.Opens} (i : V ⟶ U)
+    {s : Γ(L.obj, U)} (hs : s ≠ 0) {t : Γ(L.obj, V)} {a : Γ(X, V)}
+    (ha : a • t = L.obj.presheaf.map i.op s) {x : X} (hx : x ∈ V) :
+    X.presheaf.germ V x hx a ≠ 0 := by
+  have : Nonempty V := ⟨⟨x, hx⟩⟩
+  intro h
+  have ha0 : a = 0 :=
+    _root_.AlgebraicGeometry.germ_injective_of_isIntegral X x hx (h.trans (map_zero _).symm)
+  exact hs (L.map_injective_of_isIntegral i (by rw [← ha, ha0, zero_smul, map_zero]))
 
 /-- A rational section of a line bundle is regular on a nonempty open subset if and only if
 it lies in the image of the stalk at every point of that open subset. The local images are taken
