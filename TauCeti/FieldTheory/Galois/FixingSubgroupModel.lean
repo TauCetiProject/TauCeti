@@ -50,8 +50,6 @@ transport along `ι` and the topology.
   the model and its inverse are conjugation by `ι` and by `ι⁻¹`.
 * `AlgEquiv.coe_restrictScalarsAutCongr_eq_conj`: the models for two isomorphisms `ι` and `ι'`
   are conjugate by `ι' ∘ ι⁻¹`.
-* `AlgHom.fieldRange_eq_bot`: an `F`-algebra map out of `F` has image `⊥`; so for `K = F` the
-  model is all of `Gal(Ω'/F)`.
 * `TauCeti.cyclotomicCharacter_restrictScalarsAutCongr`: the model preserves the `p`-adic cyclotomic
   character.
 -/
@@ -143,16 +141,6 @@ theorem coe_restrictScalarsAutCongr_eq_conj (ι ι' : Ω ≃ₐ[F] Ω') (σ : Ga
   simp
 
 end AlgEquiv
-
-/-- **For `K = F` the model is all of `Gal(Ω'/F)`.** An `F`-algebra map out of `F` has image the
-bottom intermediate field, whose fixing subgroup is everything
-(`IntermediateField.fixingSubgroup_bot`). -/
-@[simp]
-theorem AlgHom.fieldRange_eq_bot {F L : Type*} [Field F] [Field L] [Algebra F L]
-    (f : F →ₐ[F] L) : f.fieldRange = ⊥ := by
-  ext y
-  simp only [AlgHom.mem_fieldRange, IntermediateField.mem_bot, Set.mem_range]
-  exact exists_congr fun x ↦ by rw [← f.commutes x, Algebra.algebraMap_self, RingHom.id_apply]
 
 namespace TauCeti
 

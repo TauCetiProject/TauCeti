@@ -266,7 +266,9 @@ theorem AlgEquiv.isEmbedding_restrictScalarsHom (F K Ω : Type*) [Field F] [Fiel
   have hev := AlgEquiv.eventually_fix_algebraMap_of_finite (M := F) (K := K) (F := E) (E := Ω)
     fun y ↦ Algebra.IsIntegral.isIntegral (R := F) (algebraMap E Ω y)
   refine Filter.mem_comap.2 ⟨_, hev, fun g hg ↦ hEs ?_⟩
-  exact (IntermediateField.mem_fixingSubgroup_iff E g).2 fun x hx ↦ hg g (fun _ ↦ rfl) ⟨x, hx⟩
+  refine (IntermediateField.mem_fixingSubgroup_iff E g).2 fun x hx ↦ ?_
+  simpa using hg g
+    (fun z ↦ by rw [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.coe_restrictScalars]) ⟨x, hx⟩
 
 /-- **Mathlib's `IntermediateField.fixingSubgroupEquiv` is a homeomorphism.** For an algebraic
 extension `Ω/F` and an intermediate field `E`, the subgroup of `Gal(Ω/F)` fixing `E` is isomorphic
