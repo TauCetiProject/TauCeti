@@ -133,9 +133,11 @@ theorem diamondIntegral_mono {S : Subring ℂ} (h : R ≤ S) :
 
 /-- `diamondIntegral R N k` is stable under scaling by elements of `R`. -/
 theorem smul_mem_diamondIntegral {r : ℂ} (hr : r ∈ R) {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
-    (hf : f ∈ diamondIntegral R N k) : r • f ∈ diamondIntegral R N k := fun d n ↦ by
-  rw [map_smul, CuspForm.qExpansion_coeff_smul one_pos (one_mem_strictPeriods_Gamma1_map N)]
-  exact R.mul_mem hr (hf d n)
+    (hf : f ∈ diamondIntegral R N k) : r • f ∈ diamondIntegral R N k := by
+  refine mem_diamondIntegral_iff.mpr fun d n ↦ ?_
+  rw [map_smul, FunLike.coe_smul, _root_.ModularForm.qExpansion_smul one_pos
+    (one_mem_strictPeriods_Gamma1_map N), PowerSeries.coeff_smul, smul_eq_mul]
+  exact R.mul_mem hr (mem_diamondIntegral_iff.mp hf d n)
 
 /-- When the coefficients of the diamond translates of an integral form span one over `R`,
 a scalar multiple is integral exactly when its scalar belongs to `R`. -/
@@ -147,16 +149,17 @@ theorem smul_mem_diamondIntegral_iff_of_one_mem_span {c : ℂ}
     c • f ∈ diamondIntegral R N k ↔ c ∈ R := by
   refine ⟨fun h ↦ ?_, fun hc ↦ smul_mem_diamondIntegral hc hf⟩
   let S := Set.range fun p : (ZMod N)ˣ × ℕ ↦ (qExpansion 1 (diamondOpCusp k p.1 f)).coeff p.2
+  have hmem (z : ℂ) : z ∈ (⊥ : Subalgebra R ℂ).toSubmodule ↔ z ∈ R := by
+    rw [Subalgebra.mem_toSubmodule, ← Subalgebra.mem_toSubring, Algebra.toSubring_bot]
   have H := (Submodule.map_span_le (LinearMap.mulLeft R c) S
     (⊥ : Subalgebra R ℂ).toSubmodule).mpr (by
       rintro _ ⟨⟨d, n⟩, rfl⟩
       have hcn := mem_diamondIntegral_iff.mp h d n
-      rw [map_smul, CuspForm.qExpansion_coeff_smul one_pos
-        (one_mem_strictPeriods_Gamma1_map N)] at hcn
-      exact Algebra.mem_bot.mpr ⟨⟨_, hcn⟩, rfl⟩)
+      rw [map_smul, FunLike.coe_smul, _root_.ModularForm.qExpansion_smul one_pos
+        (one_mem_strictPeriods_Gamma1_map N), PowerSeries.coeff_smul, smul_eq_mul] at hcn
+      exact (hmem _).mpr (by simpa only [LinearMap.mulLeft_apply] using hcn))
   have hc := H (Submodule.mem_map_of_mem h₁)
-  change c * 1 ∈ (⊥ : Subalgebra R ℂ).toSubring at hc
-  simpa only [mul_one, Algebra.toSubring_bot] using hc
+  simpa only [LinearMap.mulLeft_apply, mul_one] using (hmem _).mp hc
 
 /-- **Diamond stability.** `diamondIntegral R N k` is stable under every diamond operator. -/
 theorem diamondOpCusp_mem_diamondIntegral (e : (ZMod N)ˣ)
