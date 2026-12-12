@@ -79,7 +79,7 @@ theorem singletonAdjunctionEquiv_symm_apply (adj : f ⊣ g) :
 
 /-- The singleton pseudofunctor on specified adjunction arrows is inverse transfer,
 including the adjoint-arrow wrappers. -/
-theorem mapAdj_map_singleton {a b : Adj R.GeneratorBicategory} (A : a ⟶ b) :
+theorem singletonPseudofunctor_mapAdj_map {a b : Adj R.GeneratorBicategory} (A : a ⟶ b) :
     R.singletonPseudofunctor.mapAdj.map A =
       Adj.Hom.mk (R.singletonAdjunctionEquiv.symm A.adj) := by
   rw [singletonAdjunctionEquiv_symm_apply]

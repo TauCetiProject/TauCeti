@@ -74,6 +74,11 @@ theorem mapAdj_obj (a : Adj B) : F.mapAdj.obj a = ⟨F.obj a.obj⟩ := (rfl)
 
 variable {a b c : Adj B}
 
+/-- Mapping an adjunction arrow constructor maps its full specified adjunction. -/
+@[simp]
+theorem mapAdj_map_mk {a b : B} {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
+    F.mapAdj.map (Adj.Hom.mk adj) = Adj.Hom.mk (F.mapAdjunction adj) := (rfl)
+
 @[simp]
 theorem mapAdj_map_l (f : a ⟶ b) : (F.mapAdj.map f).l = F.map f.l := (rfl)
 

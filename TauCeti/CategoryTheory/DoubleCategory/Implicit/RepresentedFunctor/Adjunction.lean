@@ -54,11 +54,11 @@ theorem map_singletonAdjunction {a b : Adj R₁.GeneratorBicategory} (A : a ⟶ 
   have hl : F.toStrictDoubleFunctor.mapHorizontalBicategory.map
       (R₁.singletonPseudofunctor.map A.l) =
       R₂.singletonPseudofunctor.map (hF.generatorPseudofunctor.map A.l) :=
-    HorizontalGlobular.ext (F.hMap_toPath A.l)
+    hF.map_singletonPseudofunctor_map A.l
   have hr : F.toStrictDoubleFunctor.mapHorizontalBicategory.map
       (R₁.singletonPseudofunctor.map A.r) =
       R₂.singletonPseudofunctor.map (hF.generatorPseudofunctor.map A.r) :=
-    HorizontalGlobular.ext (F.hMap_toPath A.r)
+    hF.map_singletonPseudofunctor_map A.r
   have hadj := Pseudofunctor.mapAdjunction_mapAdjunction_heq_of_comp_eq
     hF.singletonPseudofunctor_naturality A.adj
   exact Adj.Hom.ext_of_adj_heq hl hr hadj
@@ -74,18 +74,16 @@ theorem map_singletonAdjunctionIdIso_heq (a : R₁.GeneratorBicategory) :
   let G := hF.generatorPseudofunctor
   have hl : M.map (R₁.singletonPseudofunctor.map (𝟙 a)) =
       R₂.singletonPseudofunctor.map (𝟙 (G.obj a)) :=
-    HorizontalGlobular.ext ((F.hMap_toPath (R₁.unit a.obj)).trans
-      (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_unit a.obj)))
+    (hF.map_singletonPseudofunctor_map (𝟙 a)).trans
+      (congrArg R₂.singletonPseudofunctor.map (G.map_id a))
   have hsrc' := (hF.map_singletonAdjunction (𝟙 (Adj.mk a))).trans
     (congrArg R₂.singletonPseudofunctor.mapAdj.map
       (G.toStrictlyUnitaryPseudofunctor.mapAdj_map_id (Adj.mk a)))
   have hsrc : M.toPseudofunctor.mapAdj.map
       (Adj.Hom.mk (R₁.singletonAdjunctionEquiv.symm (Adjunction.id a))) =
       Adj.Hom.mk (R₂.singletonAdjunctionEquiv.symm (Adjunction.id (G.obj a))) := by
-    -- `erw` unfolds the identity arrow's adjunction to `Adjunction.id` and the
-    -- `Adj.Hom.mk` projections so `mapAdj_map_singleton` matches these presentations.
-    erw [← R₁.mapAdj_map_singleton (𝟙 (Adj.mk a)),
-      ← R₂.mapAdj_map_singleton (𝟙 (Adj.mk (G.obj a)))]
+    simp only [HorizontalRepresentation.singletonPseudofunctor_mapAdj_map,
+      Adj.id_adj, Adj.id_l, Adj.id_r] at hsrc'
     exact hsrc'
   have htgt := M.toStrictlyUnitaryPseudofunctor.mapAdj_map_id
     (Adj.mk (R₁.singletonPseudofunctor.obj a))
@@ -111,8 +109,8 @@ theorem map_singletonAdjunctionCompIso_heq {a b c : R₁.GeneratorBicategory}
   let G := hF.generatorPseudofunctor
   have hl : M.map (R₁.singletonPseudofunctor.map (f₁ ≫ f₂)) =
       R₂.singletonPseudofunctor.map (G.map f₁ ≫ G.map f₂) :=
-    HorizontalGlobular.ext ((F.hMap_toPath (R₁.mul f₁ f₂)).trans
-      (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_mul f₁ f₂)))
+    (hF.map_singletonPseudofunctor_map (f₁ ≫ f₂)).trans
+      (congrArg R₂.singletonPseudofunctor.map (G.map_comp f₁ f₂))
   have hsrc := (hF.map_singletonAdjunction
       (Adj.Hom.mk adj₁ ≫ Adj.Hom.mk adj₂)).trans
     (congrArg R₂.singletonPseudofunctor.mapAdj.map
@@ -125,24 +123,15 @@ theorem map_singletonAdjunctionCompIso_heq {a b c : R₁.GeneratorBicategory}
   have hl' : M.map (R₁.singletonPseudofunctor.map f₁ ≫ R₁.singletonPseudofunctor.map f₂) =
       R₂.singletonPseudofunctor.map (G.map f₁) ≫ R₂.singletonPseudofunctor.map (G.map f₂) :=
     (M.map_comp _ _).trans (congrArg₂ (· ≫ ·)
-      (HorizontalGlobular.ext (F.hMap_toPath f₁)) (HorizontalGlobular.ext (F.hMap_toPath f₂)))
+      (hF.map_singletonPseudofunctor_map f₁) (hF.map_singletonPseudofunctor_map f₂))
   refine Adj.iso₂_hext (by
     simp only [Equiv.apply_symm_apply]
-    -- `erw` unfolds the composite arrow's adjunction to `Adjunction.comp` and
-    -- `mapAdj.map A` to `Adj.Hom.mk (mapAdjunction A.adj)` on the target side.
-    -- This matches `mapAdj_map_singleton` to the comparison's source presentation.
-    erw [← R₁.mapAdj_map_singleton (Adj.Hom.mk adj₁ ≫ Adj.Hom.mk adj₂),
-      ← R₂.mapAdj_map_singleton
-        (G.toPseudofunctor.mapAdj.map (Adj.Hom.mk adj₁) ≫
-          G.toPseudofunctor.mapAdj.map (Adj.Hom.mk adj₂))]
+    simp only [Pseudofunctor.mapAdj_map_mk,
+      HorizontalRepresentation.singletonPseudofunctor_mapAdj_map,
+      Adj.comp_adj, Adj.comp_l, Adj.comp_r] at hsrc
     exact hsrc) (by
-    -- Each mapped arrow is definitionally `Adj.Hom.mk (mapAdjunction adjᵢ)`.
-    -- `erw` unfolds `mapAdj.map` and the `Adj.Hom.mk` projections to match the
-    -- four inverse-transfer factors with `mapAdj_map_singleton`.
-    erw [← R₁.mapAdj_map_singleton (Adj.Hom.mk adj₁),
-      ← R₁.mapAdj_map_singleton (Adj.Hom.mk adj₂),
-      ← R₂.mapAdj_map_singleton (G.toPseudofunctor.mapAdj.map (Adj.Hom.mk adj₁)),
-      ← R₂.mapAdj_map_singleton (G.toPseudofunctor.mapAdj.map (Adj.Hom.mk adj₂))]
+    simp only [Pseudofunctor.mapAdj_map_mk,
+      HorizontalRepresentation.singletonPseudofunctor_mapAdj_map] at htgt
     exact htgt) ?_
   simp only [PrelaxFunctor.map₂Iso_hom, Pseudofunctor.mapAdj_map₂_τl,
     HorizontalRepresentation.singletonAdjunctionCompIso_hom_τl]
