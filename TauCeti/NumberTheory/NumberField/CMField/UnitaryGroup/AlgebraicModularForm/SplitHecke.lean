@@ -20,14 +20,14 @@ level `J` has `φ(g) = ρ(γ_∞) φ(c(y))`.
 
 At a split place `w`, write `T_{w,j}` for the Hecke operator of
 `GL_n(𝒪_w) η_j GL_n(𝒪_w)`, `η_j = diag(π 1_j, 1_{n-j})`. An **edge** `(x, b)` is a class `x` and
-a member `b` of a coset system `t_x` of this double coset; its point is `c(x) · ι_w(t_x(b))`. The
-**origin** of the edge is the class of that point, and a chosen factorisation of the point gives a
-**rational part** `γ_{x,b}` and a **level part** `η_{x,b} ∈ J`. If `J` contains
-`K_w = ι_w(GL_n(𝒪_w))`, then `(T_{w,j} φ)(c(x)) = Σ_b γ_{x,b} · φ(c(origin(x, b)))`, with
-`γ_{x,b}` acting in the weight.
+a member `b` of a coset system `t` of this double coset chosen for `x`; its point is
+`c(x) · ι_w(t(b))`. The **origin** of the edge is the class of that point, and a chosen
+factorisation of the point gives a **rational part** `γ_{x,b}` and a **level part** `η_{x,b} ∈ J`.
+If `J` contains `K_w = ι_w(GL_n(𝒪_w))`, then
+`(T_{w,j} φ)(c(x)) = Σ_b γ_{x,b} · φ(c(origin(x, b)))`, with `γ_{x,b}` acting in the weight.
 
 If `c(x)` is integral at `w`, the parahoric cosets `b` of `GL_n(𝒪_w)` with integral
-representatives `β_b` give the coset system `t_x(b) = c(x)_w⁻¹ β_b η_j`: the point of `(x, b)` is
+representatives `β_b` give the coset system `t(b) = c(x)_w⁻¹ β_b η_j`: the point of `(x, b)` is
 `c(x)` with its component at `w` replaced by `β_b η_j` (and the component at `conj w`
 accordingly). If all representatives and `J` are integral at `w`, then `(γ_{x,b})_w⁻¹ β_b η_j` is
 integral at `w`, that is `γ_{x,b}⁻¹ = g η_j⁻¹ β_b⁻¹` at `w` with `g ∈ GL_n(𝒪_w)`.
@@ -79,57 +79,59 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
   (c : DoubleCoset.Quotient (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι))
     (J : Set (finiteAdelicUnitaryGroup E ι)) → finiteAdelicUnitaryGroup E ι)
   (hc : ∀ q, DoubleCoset.mk V.finiteRationalPoints J (c q) = q)
-  {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w) {β : Type*}
-  (t : DoubleCoset.Quotient (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι))
-    (J : Set (finiteAdelicUnitaryGroup E ι)) → β → GL ι (w.adicCompletion E))
+  {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
   (x : DoubleCoset.Quotient (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι))
-    (J : Set (finiteAdelicUnitaryGroup E ι))) (b : β)
+    (J : Set (finiteAdelicUnitaryGroup E ι))) {β : Type*} (t : β → GL ι (w.adicCompletion E))
+  (b : β)
 
-/-- The **origin** of the edge `(x, b)`: the class of its point `c(x) · ι_w(t_x(b))`. -/
-@[expose] def splitEdgeOrigin :
+/-- The **origin** of the edge `(x, b)`: the class of its point `c(x) · ι_w(t(b))`. -/
+def splitEdgeOrigin :
     DoubleCoset.Quotient (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι))
       (J : Set (finiteAdelicUnitaryGroup E ι)) :=
-  DoubleCoset.mk V.finiteRationalPoints J (c x * ofSplitPlace E ι w hw (t x b))
+  DoubleCoset.mk V.finiteRationalPoints J (c x * ofSplitPlace E ι w hw (t b))
 
-theorem splitEdgeOrigin_def : V.splitEdgeOrigin J c hw t x b =
-    DoubleCoset.mk V.finiteRationalPoints J (c x * ofSplitPlace E ι w hw (t x b)) := rfl
+theorem splitEdgeOrigin_def : V.splitEdgeOrigin J c hw x t b =
+    DoubleCoset.mk V.finiteRationalPoints J (c x * ofSplitPlace E ι w hw (t b)) :=
+  (rfl)
 
 /-- A chosen **rational part** `γ_{x,b}` of the edge `(x, b)`: the `classRationalPart` of its
 point. -/
-@[expose] def splitEdgeRationalPart : unitaryGroupOf V.gram :=
-  V.classRationalPart J hc (c x * ofSplitPlace E ι w hw (t x b))
+def splitEdgeRationalPart : unitaryGroupOf V.gram :=
+  V.classRationalPart J hc (c x * ofSplitPlace E ι w hw (t b))
 
-theorem splitEdgeRationalPart_def : V.splitEdgeRationalPart J c hc hw t x b =
-    V.classRationalPart J hc (c x * ofSplitPlace E ι w hw (t x b)) := rfl
+theorem splitEdgeRationalPart_def : V.splitEdgeRationalPart J c hc hw x t b =
+    V.classRationalPart J hc (c x * ofSplitPlace E ι w hw (t b)) :=
+  (rfl)
 
 /-- A chosen **level part** `η_{x,b} ∈ J` of the edge `(x, b)`: the `classLevelPart` of its
 point. -/
-@[expose] def splitEdgeLevelPart : J :=
-  V.classLevelPart J hc (c x * ofSplitPlace E ι w hw (t x b))
+def splitEdgeLevelPart : J :=
+  V.classLevelPart J hc (c x * ofSplitPlace E ι w hw (t b))
 
-theorem splitEdgeLevelPart_def : V.splitEdgeLevelPart J c hc hw t x b =
-    V.classLevelPart J hc (c x * ofSplitPlace E ι w hw (t x b)) := rfl
+theorem splitEdgeLevelPart_def : V.splitEdgeLevelPart J c hc hw x t b =
+    V.classLevelPart J hc (c x * ofSplitPlace E ι w hw (t b)) :=
+  (rfl)
 
 /-- The point of an edge is `γ_{x,b} · c(origin(x, b)) · η_{x,b}`. -/
 theorem rep_mul_ofSplitPlace_eq :
-    c x * ofSplitPlace E ι w hw (t x b) =
-      V.finiteRationalEmbedding (V.splitEdgeRationalPart J c hc hw t x b) *
-        c (V.splitEdgeOrigin J c hw t x b) * V.splitEdgeLevelPart J c hc hw t x b :=
+    c x * ofSplitPlace E ι w hw (t b) =
+      V.finiteRationalEmbedding (V.splitEdgeRationalPart J c hc hw x t b) *
+        c (V.splitEdgeOrigin J c hw x t b) * V.splitEdgeLevelPart J c hc hw x t b :=
   (V.finiteRationalEmbedding_classRationalPart_mul_rep_mul J hc _).symm
 
 /-- **The rational part at `w`.** If the representatives are integral at `w` and `J` is integral at
-`w`, then `γ_{x,b}⁻¹ · c(x)_w · t_x(b)` is integral at `w`: the rational part of an edge is the
+`w`, then `γ_{x,b}⁻¹ · c(x)_w · t(b)` is integral at `w`: the rational part of an edge is the
 component at `w` of its point up to right multiplication by `GL_n(𝒪_w)`. For the coset systems
-of `splitHeckeOperator_apply_rep_eq_finsum_parahoric`, `c(x)_w · t_x(b) = β_b η_j`. -/
+of `splitHeckeOperator_apply_rep_eq_finsum_parahoric`, `c(x)_w · t(b) = β_b η_j`. -/
 theorem proj_splitEdgeRationalPart_inv_mul_mem
     (hcw : ∀ y, c y ∈ integralOn E ι {w}) (hJw : J ≤ integralOn E ι {w}) :
-    (proj E ι w (V.finiteRationalEmbedding (V.splitEdgeRationalPart J c hc hw t x b)))⁻¹ *
-        (proj E ι w (c x) * t x b) ∈
+    (proj E ι w (V.finiteRationalEmbedding (V.splitEdgeRationalPart J c hc hw x t b)))⁻¹ *
+        (proj E ι w (c x) * t b) ∈
       (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range := by
-  rw [← proj_ofSplitPlace_self hw (t x b), ← map_mul, V.rep_mul_ofSplitPlace_eq J c hc hw t x b,
+  rw [← proj_ofSplitPlace_self hw (t b), ← map_mul, V.rep_mul_ofSplitPlace_eq J c hc hw x t b,
     map_mul, map_mul, mul_assoc, inv_mul_cancel_left]
   exact mul_mem (mem_integralOn_iff.mp (hcw _) w rfl)
-    (mem_integralOn_iff.mp (hJw (V.splitEdgeLevelPart J c hc hw t x b).property) w rfl)
+    (mem_integralOn_iff.mp (hJw (V.splitEdgeLevelPart J c hc hw x t b).property) w rfl)
 
 end Edge
 
@@ -145,11 +147,10 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {A W : Type*} [Comm
     (J : Set (finiteAdelicUnitaryGroup E (Fin n))) → finiteAdelicUnitaryGroup E (Fin n))
   (hc : ∀ q, DoubleCoset.mk V.finiteRationalPoints J (c q) = q)
   {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w) {β : Type*}
-  (t : DoubleCoset.Quotient (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (Fin n)))
-    (J : Set (finiteAdelicUnitaryGroup E (Fin n))) → β → GL (Fin n) (w.adicCompletion E))
+  (t : β → GL (Fin n) (w.adicCompletion E))
 
-/-- **The split Hecke operator at a class representative.** Let `J` contain `K_w`, and at the
-class `x` let `t_x` be a coset system of `GL_n(𝒪_w) η_j GL_n(𝒪_w)`, `η_j = diag(π 1_j, 1_{n-j})`.
+/-- **The split Hecke operator at a class representative.** Let `J` contain `K_w`, let `x` be a
+class and let `t` be a coset system of `GL_n(𝒪_w) η_j GL_n(𝒪_w)`, `η_j = diag(π 1_j, 1_{n-j})`.
 For a form `φ` of level `J`, `(T_{w,j} φ)(c(x)) = Σ_b γ_{x,b} · φ(c(origin(x, b)))`. -/
 theorem splitHeckeOperator_apply_rep_eq_finsum {ϖ : w.adicCompletionIntegers E}
     {π : (w.adicCompletion E)ˣ} (hϖ : Irreducible ϖ)
@@ -159,14 +160,14 @@ theorem splitHeckeOperator_apply_rep_eq_finsum {ϖ : w.adicCompletionIntegers E}
     (ht : Subgroup.IsCosetSystem
       (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n))
       (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n))
-      (minusculeDiag π n j) (t x))
+      (minusculeDiag π n j) t)
     (hJ : sphericalSubgroup E (Fin n) w hw ≤ J)
     {φ : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)}
     (hφ : φ ∈ V.algebraicModularFormsOfLevel ρ J 1) :
     ((coind V.finiteRationalEmbedding (V.coefficientRep ρ)).splitHeckeOperator w hw j φ).val
         (c x) =
-      ∑ᶠ b, V.coefficientRep ρ (V.splitEdgeRationalPart J c hc hw t x b)
-        (φ.val (c (V.splitEdgeOrigin J c hw t x b))) := by
+      ∑ᶠ b, V.coefficientRep ρ (V.splitEdgeRationalPart J c hc hw x t b)
+        (φ.val (c (V.splitEdgeOrigin J c hw x t b))) := by
   have hlevel := ((V.mem_algebraicModularFormsOfLevel_iff ρ).mp hφ).2
   have hsph : φ ∈ (coind V.finiteRationalEmbedding (V.coefficientRep ρ)).splitSphericalVectors
       w hw := (mem_splitSphericalVectors_iff hw).mpr fun g hg ↦ Subtype.ext <| funext fun y ↦ by
@@ -182,7 +183,7 @@ theorem splitHeckeOperator_apply_rep_eq_finsum {ϖ : w.adicCompletionIntegers E}
 /-- **The split Hecke operator at a class representative, over parahoric cosets.** Let the
 representative `c(x)` be integral at `w`, and let `β_b` be integral representatives of the cosets
 `b` of the two-block parahoric subgroup of `GL_n(𝒪_w)`. The point of the edge `(x, b)`, for the
-coset system `t_x(b) = c(x)_w⁻¹ β_b η_j`, is `c(x)` with its component at `w` replaced by `β_b η_j`
+coset system `t(b) = c(x)_w⁻¹ β_b η_j`, is `c(x)` with its component at `w` replaced by `β_b η_j`
 (`TauCeti.finiteAdelicUnitaryGroup.proj_ofSplitPlace_self`), and
 `(T_{w,j} φ)(c(x)) = Σ_b γ_{x,b} · φ(c(origin(x, b)))`. -/
 theorem splitHeckeOperator_apply_rep_eq_finsum_parahoric {ϖ : w.adicCompletionIntegers E}
@@ -198,11 +199,11 @@ theorem splitHeckeOperator_apply_rep_eq_finsum_parahoric {ϖ : w.adicCompletionI
     (hφ : φ ∈ V.algebraicModularFormsOfLevel ρ J 1) :
     ((coind V.finiteRationalEmbedding (V.coefficientRep ρ)).splitHeckeOperator w hw j φ).val
         (c x) =
-      ∑ᶠ b, V.coefficientRep ρ (V.splitEdgeRationalPart J c hc hw (fun y b ↦
-          (proj E (Fin n) w (c y))⁻¹ *
-            (GeneralLinearGroup.map (algebraMap _ _) (g b) * minusculeDiag π n j)) x b)
-        (φ.val (c (V.splitEdgeOrigin J c hw (fun y b ↦ (proj E (Fin n) w (c y))⁻¹ *
-          (GeneralLinearGroup.map (algebraMap _ _) (g b) * minusculeDiag π n j)) x b))) := by
+      ∑ᶠ b, V.coefficientRep ρ (V.splitEdgeRationalPart J c hc hw x (fun b ↦
+          (proj E (Fin n) w (c x))⁻¹ *
+            (GeneralLinearGroup.map (algebraMap _ _) (g b) * minusculeDiag π n j)) b)
+        (φ.val (c (V.splitEdgeOrigin J c hw x (fun b ↦ (proj E (Fin n) w (c x))⁻¹ *
+          (GeneralLinearGroup.map (algebraMap _ _) (g b) * minusculeDiag π n j)) b))) := by
   refine V.splitHeckeOperator_apply_rep_eq_finsum ρ J c hc hw _ hϖ hπ ?_ hJ hφ
   -- Left translation by `c(x)_w⁻¹ ∈ GL_n(𝒪_w)` permutes the cosets of the double coset.
   have hd : (proj E (Fin n) w (c x))⁻¹ ∈
