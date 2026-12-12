@@ -114,10 +114,10 @@ theorem eq_and_eq_of_mul_charmatrix_eq_of_finrank_ker_eq_one
   have hscale : ∀ j : n, ∃ c : Kˣ, (fun r => V₂.val r j) = (c : K) • (fun r => V₁.val r j) :=
     fun j => exists_units_smul_col_eq_of_finrank_ker_eq_one (hker j) (hker₁ j) (hker₂ j)
   choose c hc using hscale
-  have hV₂ : V₂ = V₁ * TauCeti.diagGL c := by
+  have hV₂ : V₂ = V₁ * GeneralLinearGroup.diagonal c := by
     ext i j
     have := congrFun (hc j) i
-    simpa [TauCeti.diagGL_coe, mul_diagonal, mul_comm] using this
+    simpa [GeneralLinearGroup.coe_diagonal_apply, mul_diagonal, mul_comm] using this
   have hB : V₁.val * diagonal a * V₁⁻¹.val = V₂.val * diagonal a * V₂⁻¹.val := by
     rw [hV₂, V₁.conj_diagonal_mul_diagGL]
   have hD : D₁ = D₂ := by
