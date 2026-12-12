@@ -13,7 +13,7 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Analysis.SpecialFunctions.Log.Sum
 
 /-!
-# Lower bounds for comparison sorting
+# Comparison sorting
 
 A comparison tree on `n` items with outputs in `Equiv.Perm (Fin n)` sorts when its output on
 every ranking `σ` is `σ` itself, that is, when it solves the problem with all rankings admissible
@@ -22,6 +22,11 @@ the `n!` rankings, so the counting bounds for comparison trees apply: some ranki
 `⌈log₂ n!⌉` comparisons, and the average cost over all rankings is at least `log₂ n!`. With the
 logarithmic form of Stirling's lower bound for `n!`, both costs are at least
 `n log₂ n - n / ln 2`.
+
+A list-valued tree that sorts all items can be relabelled as a ranking-valued tree without
+changing its costs or depth (`TauCeti.CompTree.exists_map_solves_of_eval_perm_of_eval_pairwise`).
+This conversion lets
+list-based constructions supply upper bounds in the same model.
 
 The counting step is `TauCeti.CompTree.Solves.exists_clog_card_le_cost` and
 `TauCeti.CompTree.Solves.card_mul_logb_card_le_sum_cost` of `Counting.lean`, with all rankings

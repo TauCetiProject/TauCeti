@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ComparisonTree.Basic
+import TauCeti.GroupTheory.Perm.List
 
 /-!
 # Comparison complexity
@@ -66,6 +67,35 @@ def Solves (t : CompTree n α) (A : Set (Equiv.Perm (Fin n)))
 theorem solves_iff {t : CompTree n α} {A : Set (Equiv.Perm (Fin n))}
     {R : Equiv.Perm (Fin n) → α → Prop} : t.Solves A R ↔ ∀ σ ∈ A, R σ (t.eval ⇑σ) :=
   Iff.rfl
+
+/-- Relabel a list-valued tree that sorts all items on the admissible rankings as a
+ranking-valued sorting tree. Relabelling preserves each input cost and the depth by
+`cost_map` and `depth_map`. -/
+theorem exists_map_solves_of_eval_perm_of_eval_pairwise (t : CompTree n (List (Fin n)))
+    {A : Set (Equiv.Perm (Fin n))}
+    (hperm : ∀ σ ∈ A, (t.eval ⇑σ).Perm (List.finRange n))
+    (hsorted : ∀ σ ∈ A, (t.eval ⇑σ).Pairwise (fun i j => σ i ≤ σ j)) :
+    ∃ f : List (Fin n) → Equiv.Perm (Fin n), (t.map f).Solves A (fun σ τ => τ = σ) := by
+  classical
+  let toPerm (s : List (Fin n)) (hs : s.Perm (List.finRange n)) : Equiv.Perm (Fin n) :=
+    (permutationWordEquiv n).symm ⟨s, hs⟩
+  let f (s : List (Fin n)) : Equiv.Perm (Fin n) :=
+    if hs : s.Perm (List.finRange n) then (toPerm s hs).symm else Equiv.refl _
+  refine ⟨f, ?_⟩
+  rw [solves_iff]
+  intro σ hσ
+  let s := t.eval (⇑σ)
+  have hp : s.Perm (List.finRange n) := hperm σ hσ
+  have hs : s.Pairwise (fun i j => σ i ≤ σ j) := hsorted σ hσ
+  have hm : Monotone (toPerm s hp |>.trans σ) := by
+    intro i j hij
+    simp only [toPerm, Equiv.trans_apply, permutationWordEquiv_symm_apply]
+    exact hs.rel_get_of_le (by simpa only [Fin.le_def] using hij)
+  have he := (Equiv.Perm.monotone_iff _).mp hm
+  simp only [eval_map]
+  dsimp only [f]
+  rw [dite_eq_left hp]
+  exact Equiv.trans_eq_refl_iff_symm_eq.mp he
 
 /-- A tree whose output agrees on every admissible ranking with that of a tree solving a problem
 solves the problem as well. -/
