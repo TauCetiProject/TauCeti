@@ -31,6 +31,11 @@ namespace CategoryTheory.Linear
 variable (R : Type u) [CommRing R] (C : Type uC) [Category.{u} C]
 variable [Preadditive C] [Linear R C]
 
+private theorem composition_tmul (X Y Z : C) (f : X ⟶ Y) (g : Y ⟶ Z) :
+    (TensorProduct.lift (Linear.comp (S := R) X Y Z)) (f ⊗ₜ[R] g) = f ≫ g := by
+  rw [TensorProduct.lift.tmul]
+  rfl
+
 /-- Enrich a linear category in modules, using its ordinary morphism modules and composition. -/
 @[expose, instance_reducible]
 noncomputable def moduleCatEnrichedCategory : EnrichedCategory (ModuleCat.{u} R) C where
@@ -47,9 +52,7 @@ noncomputable def moduleCatEnrichedCategory : EnrichedCategory (ModuleCat.{u} R)
       ModuleCat.MonoidalCategory.whiskerRight_apply]
     change (TensorProduct.lift (Linear.comp (S := R) X X Y))
       ((LinearMap.toSpanSingleton R (X ⟶ X) (𝟙 X) 1) ⊗ₜ[R] f) = f
-    rw [LinearMap.toSpanSingleton_apply_one, TensorProduct.lift.tmul]
-    change (𝟙 X) ≫ f = f
-    exact Category.id_comp f
+    simp only [LinearMap.toSpanSingleton_apply_one, composition_tmul, Category.id_comp]
   comp_id X Y := by
     apply ModuleCat.hom_ext
     ext f
@@ -61,9 +64,7 @@ noncomputable def moduleCatEnrichedCategory : EnrichedCategory (ModuleCat.{u} R)
       ModuleCat.MonoidalCategory.whiskerLeft_apply]
     change (TensorProduct.lift (Linear.comp (S := R) X Y Y))
       (f ⊗ₜ[R] (LinearMap.toSpanSingleton R (Y ⟶ Y) (𝟙 Y) 1)) = f
-    rw [LinearMap.toSpanSingleton_apply_one, TensorProduct.lift.tmul]
-    change f ≫ (𝟙 Y) = f
-    exact Category.comp_id f
+    simp only [LinearMap.toSpanSingleton_apply_one, composition_tmul, Category.comp_id]
   assoc W X Y Z := by
     apply ModuleCat.MonoidalCategory.tensor_ext₃
     intro f g h
@@ -83,9 +84,29 @@ noncomputable def moduleCatEnrichedCategory : EnrichedCategory (ModuleCat.{u} R)
       ((TensorProduct.lift (Linear.comp (S := R) W X Y)) (f ⊗ₜ[R] g) ⊗ₜ[R] h) =
       (TensorProduct.lift (Linear.comp (S := R) W X Z))
         (f ⊗ₜ[R] (TensorProduct.lift (Linear.comp (S := R) X Y Z)) (g ⊗ₜ[R] h))
-    simp only [TensorProduct.lift.tmul]
-    change (f ≫ g) ≫ h = f ≫ (g ≫ h)
-    exact Category.assoc f g h
+    simp only [composition_tmul, Category.assoc]
+
+/-- The enriched hom-object is the ordinary morphism module. -/
+@[simp]
+theorem moduleCatEnrichedCategory_Hom (X Y : C) :
+    letI := moduleCatEnrichedCategory R C
+    (X ⟶[ModuleCat.{u} R] Y) = ModuleCat.of R (X ⟶ Y) := by
+  rfl
+
+/-- Enriched identity evaluates a scalar as the corresponding multiple of the identity. -/
+@[simp]
+theorem moduleCatEnrichedCategory_eId_hom (X : C) (r : R) :
+    letI := moduleCatEnrichedCategory R C
+    (eId (ModuleCat.{u} R) X).hom r = r • 𝟙 X := by
+  rfl
+
+/-- Enriched composition evaluates on pure tensors as ordinary composition. -/
+@[simp]
+theorem moduleCatEnrichedCategory_eComp_hom_tmul {X Y Z : C} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    letI := moduleCatEnrichedCategory R C
+    (eComp (ModuleCat.{u} R) X Y Z).hom (f ⊗ₜ[R] g) = f ≫ g := by
+  change (TensorProduct.lift (Linear.comp (S := R) X Y Z)) (f ⊗ₜ[R] g) = f ≫ g
+  exact composition_tmul R C X Y Z f g
 
 /-- The module enrichment of a linear category recovers its original ordinary morphisms. -/
 @[expose, instance_reducible]
@@ -127,6 +148,25 @@ noncomputable def moduleCatEnrichedOrdinaryCategory :
     simp only [LinearMap.toSpanSingleton_apply_one, TensorProduct.lift.tmul]
     rfl
 
+/-- The ordinary-to-enriched hom equivalence sends a morphism to its span-singleton map. -/
+@[simp]
+theorem moduleCatEnrichedOrdinaryCategory_eHomEquiv {X Y : C} (f : X ⟶ Y) :
+    letI := moduleCatEnrichedOrdinaryCategory R C
+    eHomEquiv (ModuleCat.{u} R) f =
+      ModuleCat.ofHom (LinearMap.toSpanSingleton R (X ⟶ Y) f) := by
+  exact ModuleCat.homSelfLinearEquiv_symm_apply (S := R)
+    (M := ModuleCat.of R (X ⟶ Y)) f
+
+/-- The enriched-to-ordinary hom equivalence evaluates a generalized element at one. -/
+@[simp]
+theorem moduleCatEnrichedOrdinaryCategory_eHomEquiv_symm {X Y : C} :
+    letI := moduleCatEnrichedOrdinaryCategory R C
+    ∀ (g : 𝟙_ (ModuleCat.{u} R) ⟶ (X ⟶[ModuleCat.{u} R] Y)),
+      (eHomEquiv (ModuleCat.{u} R)).symm g = g.hom 1 := by
+  intro g
+  exact ModuleCat.homSelfLinearEquiv_apply (S := R)
+    (M := ModuleCat.of R (X ⟶ Y)) g
+
 end CategoryTheory.Linear
 
 universe uD
@@ -136,6 +176,7 @@ namespace CategoryTheory.Functor
 variable (R : Type u) [CommRing R] {C : Type uC} {D : Type uD}
 variable [Category.{u} C] [Category.{u} D] [Preadditive C] [Preadditive D]
 variable [CategoryTheory.Linear R C] [CategoryTheory.Linear R D]
+
 /-- An ordinary linear functor induces a functor between the explicit module enrichments. -/
 @[expose, implicit_reducible]
 noncomputable def moduleCatEnriched (F : C ⥤ D) [Functor.Additive F]
@@ -176,19 +217,32 @@ noncomputable def moduleCatEnriched (F : C ⥤ D) [Functor.Additive F]
         change F.map ((TensorProduct.lift (CategoryTheory.Linear.comp
           (S := R) X Y Z)) (f ⊗ₜ[R] g)) =
             (TensorProduct.lift (CategoryTheory.Linear.comp
-              (S := R) (F.obj X) (F.obj Y) (F.obj Z)))
-                (F.map f ⊗ₜ[R] F.map g)
-        simp only [TensorProduct.lift.tmul]
-        change F.map (f ≫ g) = F.map f ≫ F.map g
-        exact F.map_comp f g }
+              (S := R) (F.obj X) (F.obj Y) (F.obj Z))) (F.map f ⊗ₜ[R] F.map g)
+        simp only [CategoryTheory.Linear.composition_tmul, F.map_comp] }
 
 variable (F : C ⥤ D) [Functor.Additive F] [Functor.Linear R F]
 
+/-- The enriched functor has the same object map as the ordinary functor. -/
+@[simp]
+theorem moduleCatEnriched_obj (X : C) :
+    letI := CategoryTheory.Linear.moduleCatEnrichedOrdinaryCategory R C
+    letI := CategoryTheory.Linear.moduleCatEnrichedOrdinaryCategory R D
+    (moduleCatEnriched R F).obj X = F.obj X := by
+  rfl
+
 /-- The enriched hom map is the existing linear map induced by the ordinary functor. -/
+@[simp]
 theorem moduleCatEnriched_map (X Y : C) :
     letI := CategoryTheory.Linear.moduleCatEnrichedOrdinaryCategory R C
     letI := CategoryTheory.Linear.moduleCatEnrichedOrdinaryCategory R D
-    (moduleCatEnriched R F).map X Y = ModuleCat.ofHom (F.mapLinearMap R) := by
+    (moduleCatEnriched R F).map X Y = ModuleCat.ofHom (F.mapLinearMap R) := (rfl)
+
+/-- The enriched hom map evaluates as the ordinary functor map. -/
+@[simp]
+theorem moduleCatEnriched_map_hom_apply {X Y : C} (f : X ⟶ Y) :
+    letI := CategoryTheory.Linear.moduleCatEnrichedOrdinaryCategory R C
+    letI := CategoryTheory.Linear.moduleCatEnrichedOrdinaryCategory R D
+    ((moduleCatEnriched R F).map X Y).hom f = F.map f := by
   rfl
 
 end CategoryTheory.Functor
