@@ -90,8 +90,7 @@ zero. -/
 theorem sq_lmul_quotient_mk_X_span_range_X_sq_eq_zero (i : σ) :
     Algebra.lmul R (MvPolynomial σ R ⧸ Ideal.span (Set.range fun j : σ ↦ (X j ^ 2 :
       MvPolynomial σ R))) (Ideal.Quotient.mk _ (X i)) ^ 2 = 0 := by
-  rw [← map_pow, ← map_pow,
-    Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span (Set.mem_range_self i)), map_zero]
+  rw [← map_pow, quotient_mk_X_sq_span_range_X_sq_eq_zero, map_zero]
 
 /-- Modulo the squares of the variables, over a nontrivial commutative ring, multiplication by the
 class of a variable is nonzero. -/
@@ -124,8 +123,7 @@ theorem minpoly_quotient_mk_X_span_range_X_sq {k : Type*} [Field k] (i : σ) :
   have hint : IsIntegral k (Ideal.Quotient.mk I (X i)) := isIntegral_quotient_mk_X_span_range_X_sq i
   have hdvd : minpoly k (Ideal.Quotient.mk I (X i)) ∣ Polynomial.X ^ 2 := by
     refine minpoly.dvd k _ ?_
-    rw [Polynomial.aeval_X_pow, ← map_pow]
-    exact Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span (Set.mem_range_self i))
+    rw [Polynomial.aeval_X_pow, quotient_mk_X_sq_span_range_X_sq_eq_zero]
   refine (Polynomial.eq_of_monic_of_dvd_of_natDegree_le (minpoly.monic hint)
     (Polynomial.monic_X_pow 2) hdvd ?_).symm
   -- The minimal polynomial has positive degree, and degree `1` would make `x_i` a constant.
@@ -164,7 +162,8 @@ theorem iInf_ker_lmul_quotient_mk_X_span_range_X_sq [Fintype σ] :
     simp only [mem_support_iff, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply,
       coeff_monomial] at hd
     split_ifs at hd with hed
-    · simp_all [e]
+    · subst d
+      simp [e] at hd
     have hd' : p.coeff d ≠ 0 := by simpa using hd
     by_contra! hlt
     refine hed (Finsupp.ext fun j ↦ ?_)
