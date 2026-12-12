@@ -124,21 +124,16 @@ theorem isSupportedOn_iff_forall : IsSupportedOn S x ↔ ∀ j k, ∀ v ∉ S, x
   refine forall_congr' fun j ↦ forall_congr' fun k ↦ forall_congr' fun v ↦ ?_
   by_cases hv : v ∈ S <;> simp [hv]
 
-/-- The projection onto the places outside `S'` factors through the places outside `S`, for
-`S ⊆ S'`. -/
-private theorem projectPlaces_compl_of_subset (hS : S ⊆ S') {ι : Type*} (y : ι → 𝔸ᶠ[E]) :
-    projectPlaces S'ᶜ y = projectPlaces S'ᶜ (projectPlaces Sᶜ y) := by
-  rw [projectPlaces_projectPlaces_eq_inter, Set.inter_eq_left.2 (Set.compl_subset_compl.2 hS)]
-
 /-- Admissibility passes to a larger set of places. -/
 theorem IsAdmissible.mono (hx : IsAdmissible a S x) (hS : S ⊆ S') : IsAdmissible a S' x :=
-  fun j ↦ projectPlaces_compl_of_subset hS (a • x j) ▸
+  fun j ↦ projectPlaces_projectPlaces_of_subset_left (Set.compl_subset_compl.2 hS) (a • x j) ▸
     projectPlaces_mem_piIntegralAdeles S'ᶜ (hx j)
 
 /-- Support passes to a larger set of places. -/
 theorem IsSupportedOn.mono (hx : IsSupportedOn S x) (hS : S ⊆ S') : IsSupportedOn S' x := by
   intro j
-  rw [projectPlaces_compl_of_subset hS, hx j, projectPlaces_zero]
+  rw [← projectPlaces_projectPlaces_of_subset_left (Set.compl_subset_compl.2 hS), hx j,
+    projectPlaces_zero]
 
 /-- A translation supported on `S` is admissible for `S` and every finite adele `a`: outside `S`
 the projection of `a • x_j` is `a` times that of `x_j`, which is `0`. -/

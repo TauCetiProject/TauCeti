@@ -425,6 +425,11 @@ theorem projectPlaces_projectPlaces_of_subset {S T : Set (HeightOneSpectrum R)} 
     (x : ι → FiniteAdeleRing R K) : projectPlaces S (projectPlaces T x) = projectPlaces T x := by
   rw [projectPlaces_projectPlaces_eq_inter, Set.inter_eq_right.2 h]
 
+/-- Projecting onto `T` and then onto a subset `S` of `T` is projecting onto `S`. -/
+theorem projectPlaces_projectPlaces_of_subset_left {S T : Set (HeightOneSpectrum R)} (h : S ⊆ T)
+    (x : ι → FiniteAdeleRing R K) : projectPlaces S (projectPlaces T x) = projectPlaces S x := by
+  rw [projectPlaces_projectPlaces_eq_inter, Set.inter_eq_left.2 h]
+
 /-- Projecting onto `T` and then onto a set `S` disjoint from `T` gives `0`. -/
 theorem projectPlaces_projectPlaces_of_disjoint {S T : Set (HeightOneSpectrum R)}
     (h : Disjoint S T) (x : ι → FiniteAdeleRing R K) : projectPlaces S (projectPlaces T x) = 0 := by
