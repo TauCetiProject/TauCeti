@@ -27,7 +27,8 @@ by the integral over `[a, b]` for a decreasing function and natural endpoints.
 A nonnegative decreasing integrable function on the positive half-line vanishes at infinity.
 For an `ℝ≥0∞`-valued function decreasing on `(0, ∞)`, with no measurability or integrability
 hypothesis, every uniform-mesh right-endpoint sum is at most the Lebesgue integral over `(0, ∞)`
-(`AntitoneOn.tsum_ofReal_mul_le_setLIntegral_Ioi`).
+(`AntitoneOn.tsum_ofReal_mul_le_setLIntegral_Ioi`). For a strictly decreasing function with
+finite integral the comparison is strict (`StrictAntiOn.tsum_ofReal_mul_lt_setLIntegral_Ioi`).
 
 For `f` nonnegative and decreasing on `[a, ∞)`, with `a` a natural number, the differences
 `∑_{a < n ≤ N} f n - ∫_a^N f` decrease (`AntitoneOn.antitoneOn_sum_Ioc_sub_integral`), while
@@ -403,6 +404,40 @@ theorem tsum_ofReal_mul_le_setLIntegral_Ioi {ψ : ℝ → ℝ≥0∞} (hψ : Ant
         lt_of_le_of_lt (by positivity : 0 ≤ h * (n : ℝ)) hx.1)
 
 end AntitoneOn
+
+open scoped ENNReal in
+/-- A right-endpoint sum of a strictly decreasing function on `(0, ∞)` is strictly
+smaller than its finite lower integral. For a nonpositive mesh the sum vanishes. -/
+theorem StrictAntiOn.tsum_ofReal_mul_lt_setLIntegral_Ioi {ψ : ℝ → ℝ≥0∞}
+    (hψ : StrictAntiOn ψ (Ioi 0)) (h : ℝ)
+    (hfin : ∫⁻ x in Ioi 0, ψ x ≠ ⊤) :
+    ∑' n : ℕ, ENNReal.ofReal h * ψ (h * ((n : ℝ) + 1)) < ∫⁻ x in Ioi 0, ψ x := by
+  wlog hh : 0 < h generalizing h
+  · have hpos := (zero_le : (0 : ℝ≥0∞) ≤ _).trans_lt (this 1 zero_lt_one)
+    simpa [ENNReal.ofReal_of_nonpos (le_of_not_gt hh)] using hpos
+  -- Bisect each cell: the midpoint strictly improves its right-endpoint sample.
+  let f : ℕ → ℝ≥0∞ := fun n ↦ ENNReal.ofReal (h / 2) * ψ (h / 2 * ((n : ℝ) + 1))
+  have hsplit : ∑' n, (f (2 * n) + f (2 * n + 1)) = ∑' n, f n := by
+    rw [tsum_add, tsum_even_add_odd CompleteLattice.summable CompleteLattice.summable]
+  have hcell (n : ℕ) : ENNReal.ofReal h * ψ (h * ((n : ℝ) + 1)) <
+      f (2 * n) + f (2 * n + 1) := by
+    have hmid : h / 2 * (((2 * n : ℕ) : ℝ) + 1) < h * ((n : ℝ) + 1) := by
+      push_cast; nlinarith
+    have hend : h / 2 * (((2 * n + 1 : ℕ) : ℝ) + 1) = h * ((n : ℝ) + 1) := by
+      push_cast; ring
+    have hlt := hψ (show 0 < _ from by positivity) (show 0 < _ from by positivity) hmid
+    have hpos : ENNReal.ofReal (h / 2) ≠ 0 := by positivity
+    have hmul := ENNReal.mul_lt_mul_right hpos ENNReal.ofReal_ne_top hlt
+    have hval : ψ (h * ((n : ℝ) + 1)) ≠ ⊤ := hlt.ne_top
+    have hhalf : ENNReal.ofReal h = ENNReal.ofReal (h / 2) + ENNReal.ofReal (h / 2) := by
+      rw [← ENNReal.ofReal_add (by positivity) (by positivity)]; congr 1; ring
+    dsimp only [f]
+    rw [hend, hhalf, add_mul]
+    exact ENNReal.add_lt_add_right (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hval) hmul
+  have hle := hψ.antitoneOn.tsum_ofReal_mul_le_setLIntegral_Ioi h
+  exact (ENNReal.tsum_lt_tsum (ne_top_of_le_ne_top hfin hle)
+    (fun n ↦ (hcell n).le) (hcell 0)).trans_le (hsplit.trans_le
+      (hψ.antitoneOn.tsum_ofReal_mul_le_setLIntegral_Ioi (h / 2)))
 
 /-- The sum of an increasing function at the right endpoints of the unit cells of
 `[x₀, x₀ + a]` differs from its integral by at most `f (x₀ + a) - f x₀`. -/

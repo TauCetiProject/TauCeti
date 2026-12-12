@@ -41,6 +41,9 @@ These are Theorem 319 (a)–(c) of Hardy–Littlewood–Pólya. For series, when
 * `TauCeti.tsum_tsum_kernel_le`: the bilinear form for series,
   `∑ₘ ∑ₙ K(m + 1, n + 1) aₘ bₙ ≤ k ‖a‖_p ‖b‖_q` (Theorem 318 (a)). No measurability of `K` is
   assumed.
+* `TauCeti.tsum_tsum_kernel_lt`: the strict bilinear bound for nonzero sequences with finite
+  power sums, when the constant is finite and the first weighted section strictly decreases.
+  The second weighted section need only decrease.
 
 The constant is computed for the Hardy
 kernel (`TauCeti.kernelConstant_hardy`, the constant `p / (p - 1)` of Hardy's inequality) and for
@@ -366,6 +369,19 @@ theorem kernelConstant_max {p q : ℝ} (hpq : p.HolderConjugate q) :
 
 /-! ### The series theorem -/
 
+private theorem kernel_mul_div_rpow_inv_eq
+    (hK : ∀ c x y : ℝ, 0 < c → 0 < x → 0 < y → K (c * x) (c * y) = (ENNReal.ofReal c)⁻¹ * K x y)
+    (p : ℝ) {y : ℝ} (hy : 0 < y) (m : ℕ) :
+    K ((m : ℝ) + 1) y * ENNReal.ofReal ((y / ((m : ℝ) + 1)) ^ p⁻¹) =
+      ENNReal.ofReal y⁻¹ *
+        (K (y⁻¹ * ((m : ℝ) + 1)) 1 * ENNReal.ofReal ((y⁻¹ * ((m : ℝ) + 1)) ^ (-p⁻¹))) := by
+  have h := hK y (y⁻¹ * ((m : ℝ) + 1)) 1 hy (by positivity) one_pos
+  rw [mul_one, mul_inv_cancel_left₀ hy.ne'] at h
+  have hpow : (y⁻¹ * ((m : ℝ) + 1)) ^ (-p⁻¹) = (y / ((m : ℝ) + 1)) ^ p⁻¹ := by
+    rw [Real.rpow_neg (by positivity), ← Real.inv_rpow (by positivity), mul_inv, inv_inv,
+      div_eq_mul_inv]
+  rw [h, hpow, ENNReal.ofReal_inv_of_pos hy, mul_assoc]
+
 /-- For a kernel homogeneous of degree `-1` whose weighted section `x ↦ K(x, 1) x^(-1/p)` is
 decreasing on `(0, ∞)`, the weighted sums over the first variable at the positive integers are at
 most the constant: `∑ₘ K(m + 1, y) (y / (m + 1))^(1/p) ≤ kernelConstant K p` for every `y > 0`.
@@ -377,13 +393,52 @@ theorem tsum_kernel_mul_div_rpow_inv_le
     ∑' m : ℕ, K ((m : ℝ) + 1) y * ENNReal.ofReal ((y / ((m : ℝ) + 1)) ^ p⁻¹) ≤
       kernelConstant K p := by
   rw [kernelConstant_def]
-  refine (tsum_congr fun m ↦ ?_).trans_le (hdec.tsum_ofReal_mul_le_setLIntegral_Ioi y⁻¹)
-  have h := hK y (y⁻¹ * ((m : ℝ) + 1)) 1 hy (by positivity) one_pos
-  rw [mul_one, mul_inv_cancel_left₀ hy.ne'] at h
-  have hpow : (y⁻¹ * ((m : ℝ) + 1)) ^ (-p⁻¹) = (y / ((m : ℝ) + 1)) ^ p⁻¹ := by
-    rw [Real.rpow_neg (by positivity), ← Real.inv_rpow (by positivity), mul_inv, inv_inv,
-      div_eq_mul_inv]
-  rw [h, hpow, ENNReal.ofReal_inv_of_pos hy, mul_assoc]
+  simp_rw [kernel_mul_div_rpow_inv_eq hK _ hy]
+  exact hdec.tsum_ofReal_mul_le_setLIntegral_Ioi y⁻¹
+
+/-- The weighted sum of a strictly decreasing section of a homogeneous kernel is strictly
+smaller than its finite kernel constant at every positive value of the other variable. -/
+theorem tsum_kernel_mul_div_rpow_inv_lt
+    (hK : ∀ c x y : ℝ, 0 < c → 0 < x → 0 < y → K (c * x) (c * y) = (ENNReal.ofReal c)⁻¹ * K x y)
+    {p : ℝ} (hdec : StrictAntiOn (fun x ↦ K x 1 * ENNReal.ofReal (x ^ (-p⁻¹))) (Ioi 0))
+    (hfin : kernelConstant K p ≠ ⊤) {y : ℝ} (hy : 0 < y) :
+    ∑' m : ℕ, K ((m : ℝ) + 1) y * ENNReal.ofReal ((y / ((m : ℝ) + 1)) ^ p⁻¹) <
+      kernelConstant K p := by
+  rw [kernelConstant_def] at hfin ⊢
+  simp_rw [kernel_mul_div_rpow_inv_eq hK _ hy]
+  exact hdec.tsum_ofReal_mul_lt_setLIntegral_Ioi y⁻¹ hfin
+
+private theorem tsum_mul_tsum_kernel_lt
+    (hK : ∀ c x y : ℝ, 0 < c → 0 < x → 0 < y → K (c * x) (c * y) = (ENNReal.ofReal c)⁻¹ * K x y)
+    {p : ℝ} (hdec : StrictAntiOn (fun x ↦ K x 1 * ENNReal.ofReal (x ^ (-p⁻¹))) (Ioi 0))
+    (hk : kernelConstant K p ≠ ⊤) {w : ℕ → ℝ≥0∞} (hw0 : w ≠ 0) (hw : ∑' n, w n ≠ ⊤) :
+    (∑' n : ℕ, w n * ∑' m : ℕ, K ((m : ℝ) + 1) ((n : ℝ) + 1) *
+      ENNReal.ofReal ((((n : ℝ) + 1) / ((m : ℝ) + 1)) ^ p⁻¹)) <
+        (∑' n, w n) * kernelConstant K p := by
+  have hcol (n : ℕ) := tsum_kernel_mul_div_rpow_inv_lt hK hdec hk
+    (show 0 < (n : ℝ) + 1 from by positivity)
+  obtain ⟨j, hj⟩ := Function.ne_iff.mp hw0
+  have hle n := mul_le_mul_right (hcol n).le (w n)
+  have hfin := ENNReal.mul_ne_top hw hk
+  have hlt := ENNReal.mul_lt_mul_right hj (ne_top_of_le_ne_top hw (le_tsum w j)) (hcol j)
+  simpa only [ENNReal.tsum_mul_right] using ENNReal.tsum_lt_tsum
+    (ne_top_of_le_ne_top hfin (by
+      simpa only [ENNReal.tsum_mul_right] using tsum_le_tsum hle)) hle hlt
+
+private theorem homogeneousKernel_schurWeights (p q : ℝ)
+    (m n : ℕ) :
+    ENNReal.ofReal ((((m : ℝ) + 1) / ((n : ℝ) + 1)) ^ q⁻¹) ^ p⁻¹ *
+      ENNReal.ofReal ((((n : ℝ) + 1) / ((m : ℝ) + 1)) ^ p⁻¹) ^ q⁻¹ = 1 := by
+  have hm : (0 : ℝ) < (m : ℝ) + 1 := by positivity
+  have hn : (0 : ℝ) < (n : ℝ) + 1 := by positivity
+  have hr : ((((m : ℝ) + 1) / ((n : ℝ) + 1)) ^ q⁻¹) ^ p⁻¹ *
+      ((((n : ℝ) + 1) / ((m : ℝ) + 1)) ^ p⁻¹) ^ q⁻¹ = 1 := by
+    rw [← Real.rpow_mul (by positivity), ← Real.rpow_mul (by positivity), mul_comm q⁻¹,
+      ← Real.mul_rpow (by positivity) (by positivity), div_mul_div_cancel₀ hn.ne',
+      div_self hm.ne', Real.one_rpow]
+  rw [ENNReal.ofReal_rpow_of_pos (by positivity),
+    ENNReal.ofReal_rpow_of_pos (by positivity),
+    ← ENNReal.ofReal_mul (by positivity), hr, ENNReal.ofReal_one]
 
 /-- **The series theorem for a kernel homogeneous of degree `-1`** (Hardy–Littlewood–Pólya,
 Theorem 318 (a)): if the weighted sections `x ↦ K(x, 1) x^(-1/p)` and `y ↦ K(1, y) y^(-1/q)` are
@@ -397,20 +452,6 @@ theorem tsum_tsum_kernel_le
     (a b : ℕ → ℝ≥0∞) :
     ∑' m : ℕ, ∑' n : ℕ, K ((m : ℝ) + 1) ((n : ℝ) + 1) * a m * b n ≤
       kernelConstant K p * (∑' m, a m ^ p) ^ p⁻¹ * (∑' n, b n ^ q) ^ q⁻¹ := by
-  -- The weights `(x / y)^(1/q)` and `(y / x)^(1/p)` of Schur's test are reciprocal.
-  have huv (m n : ℕ) :
-      ENNReal.ofReal ((((m : ℝ) + 1) / ((n : ℝ) + 1)) ^ q⁻¹) ^ p⁻¹ *
-        ENNReal.ofReal ((((n : ℝ) + 1) / ((m : ℝ) + 1)) ^ p⁻¹) ^ q⁻¹ = 1 := by
-    have hm : (0 : ℝ) < (m : ℝ) + 1 := by positivity
-    have hn : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-    have hr : ((((m : ℝ) + 1) / ((n : ℝ) + 1)) ^ q⁻¹) ^ p⁻¹ *
-        ((((n : ℝ) + 1) / ((m : ℝ) + 1)) ^ p⁻¹) ^ q⁻¹ = 1 := by
-      rw [← Real.rpow_mul (by positivity), ← Real.rpow_mul (by positivity), mul_comm q⁻¹,
-        ← Real.mul_rpow (by positivity) (by positivity), div_mul_div_cancel₀ hn.ne',
-        div_self hm.ne', Real.one_rpow]
-    rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) hpq.inv_nonneg,
-      ENNReal.ofReal_rpow_of_nonneg (by positivity) hpq.symm.inv_nonneg,
-      ← ENNReal.ofReal_mul (by positivity), hr, ENNReal.ofReal_one]
   -- The weighted row sums are the sums of the transposed kernel for the exponent `q`.
   have hrow (m : ℕ) : ∑' n : ℕ, K ((m : ℝ) + 1) ((n : ℝ) + 1) *
       ENNReal.ofReal ((((m : ℝ) + 1) / ((n : ℝ) + 1)) ^ q⁻¹) ≤ kernelConstant K p := by
@@ -418,8 +459,62 @@ theorem tsum_tsum_kernel_le
     exact tsum_kernel_mul_div_rpow_inv_le (K := fun x y ↦ K y x)
       (fun c x y hc hx hy ↦ hK c y x hc hy hx) hdec₂ (by positivity)
   have h := ENNReal.tsum_tsum_mul_mul_le_of_tsum_le (fun m n : ℕ ↦ K ((m : ℝ) + 1) ((n : ℝ) + 1))
-    a b hpq huv hrow fun n ↦ tsum_kernel_mul_div_rpow_inv_le hK hdec₁ (by positivity)
+    a b hpq (homogeneousKernel_schurWeights p q) hrow
+    fun n ↦ tsum_kernel_mul_div_rpow_inv_le hK hdec₁ (by positivity)
   rwa [← ENNReal.rpow_add_of_nonneg _ _ hpq.inv_nonneg hpq.symm.inv_nonneg,
     hpq.inv_add_inv_eq_one, ENNReal.rpow_one] at h
+
+/-- **The strict series theorem for a homogeneous kernel** (Hardy–Littlewood–Pólya,
+Theorem 318 (a)). If the first weighted section strictly decreases, the second decreases,
+and the constant is finite, the bilinear bound is strict for nonzero sequences with finite
+power sums. -/
+theorem tsum_tsum_kernel_lt
+    (hK : ∀ c x y : ℝ, 0 < c → 0 < x → 0 < y → K (c * x) (c * y) = (ENNReal.ofReal c)⁻¹ * K x y)
+    {p q : ℝ} (hpq : p.HolderConjugate q)
+    (hdec₁ : StrictAntiOn (fun x ↦ K x 1 * ENNReal.ofReal (x ^ (-p⁻¹))) (Ioi 0))
+    (hdec₂ : AntitoneOn (fun y ↦ K 1 y * ENNReal.ofReal (y ^ (-q⁻¹))) (Ioi 0))
+    (hk : kernelConstant K p ≠ ⊤) {a b : ℕ → ℝ≥0∞} (ha0 : a ≠ 0) (hb0 : b ≠ 0)
+    (ha : ∑' m, a m ^ p ≠ ⊤) (hb : ∑' n, b n ^ q ≠ ⊤) :
+    ∑' m : ℕ, ∑' n : ℕ, K ((m : ℝ) + 1) ((n : ℝ) + 1) * a m * b n <
+      kernelConstant K p * (∑' m, a m ^ p) ^ p⁻¹ * (∑' n, b n ^ q) ^ q⁻¹ := by
+  let k (m n : ℕ) := K ((m : ℝ) + 1) ((n : ℝ) + 1)
+  let u (m n : ℕ) := ENNReal.ofReal ((((m : ℝ) + 1) / ((n : ℝ) + 1)) ^ q⁻¹)
+  let v (m n : ℕ) := ENNReal.ofReal ((((n : ℝ) + 1) / ((m : ℝ) + 1)) ^ p⁻¹)
+  have hrow (m : ℕ) : ∑' n, k m n * u m n ≤ kernelConstant K p := by
+    rw [← kernelConstant_transpose hK hpq]
+    exact tsum_kernel_mul_div_rpow_inv_le (K := fun x y ↦ K y x)
+      (fun c x y hc hx hy ↦ hK c y x hc hy hx) hdec₂ (by positivity)
+  have hcol (n : ℕ) : ∑' m, k m n * v m n < kernelConstant K p :=
+    tsum_kernel_mul_div_rpow_inv_lt hK hdec₁ hk (by positivity)
+  have hF : ∑' m, a m ^ p * ∑' n, k m n * u m n ≤
+      (∑' m, a m ^ p) * kernelConstant K p := by
+    rw [← ENNReal.tsum_mul_right]
+    exact tsum_le_tsum fun m ↦ mul_le_mul_right (hrow m) _
+  have ha_pos : (∑' m, a m ^ p) ≠ 0 := by
+    intro h
+    apply ha0
+    funext m
+    exact (ENNReal.rpow_eq_zero_iff_of_pos hpq.pos).1 ((tsum_eq_zero_iff.1 h) m)
+  have hb0' : (fun n ↦ b n ^ q) ≠ 0 := by
+    simpa only [ne_eq, funext_iff, Pi.zero_apply,
+      ENNReal.rpow_eq_zero_iff_of_pos hpq.symm.pos] using hb0
+  have hGlt := tsum_mul_tsum_kernel_lt hK hdec₁ hk hb0' hb
+  have hk_pos : kernelConstant K p ≠ 0 := (bot_le.trans_lt (hcol 0)).ne'
+  have hA_pos := (ENNReal.rpow_pos_of_nonneg
+    (pos_iff_ne_zero.2 (mul_ne_zero ha_pos hk_pos)) hpq.inv_nonneg).ne'
+  have hA_fin := ENNReal.rpow_ne_top_of_nonneg hpq.inv_nonneg (ENNReal.mul_ne_top ha hk)
+  refine (ENNReal.tsum_tsum_mul_mul_le_rpow_mul_rpow k a b hpq
+    (homogeneousKernel_schurWeights p q)).trans_lt ?_
+  refine (mul_le_mul_left (ENNReal.rpow_le_rpow hF hpq.inv_nonneg) _).trans_lt ?_
+  have hlt := ENNReal.mul_lt_mul_right hA_pos hA_fin
+    (ENNReal.rpow_lt_rpow hGlt hpq.symm.inv_pos)
+  refine hlt.trans_eq ?_
+  rw [ENNReal.mul_rpow_of_nonneg _ _ hpq.inv_nonneg,
+    ENNReal.mul_rpow_of_nonneg _ _ hpq.symm.inv_nonneg]
+  calc _ = (kernelConstant K p ^ p⁻¹ * kernelConstant K p ^ q⁻¹) *
+        (∑' m, a m ^ p) ^ p⁻¹ * (∑' n, b n ^ q) ^ q⁻¹ := by ring
+    _ = _ := by
+      rw [← ENNReal.rpow_add_of_nonneg _ _ hpq.inv_nonneg hpq.symm.inv_nonneg,
+        hpq.inv_add_inv_eq_one, ENNReal.rpow_one]
 
 end TauCeti
