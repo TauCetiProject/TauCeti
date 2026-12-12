@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Trace.Basic
 public import TauCeti.Analysis.Polynomial.L1Norm
 import Mathlib.Algebra.Field.GeomSum
 import TauCeti.RingTheory.Polynomial.Cyclotomic.TraceDualBounds
+import TauCeti.RingTheory.RootsOfUnity.Complex
 
 /-!
 # Tight frames from powers of a root of unity
@@ -81,11 +82,7 @@ theorem sum_conj_mul_apply_gen_inv_pow [Field E] [Algebra K E] (pb : PowerBasis 
   by_cases hn : n = 0
   · subst n
     simp
-  have hc (ρ : E →ₐ[K] ℂ) (i : Fin n) :
-      ρ (pb.gen⁻¹ ^ (i : ℕ)) = conj (ρ (pb.gen ^ (i : ℕ))) := by
-    have hρ : (ρ pb.gen) ^ n = 1 := by rw [← map_pow, hζ, map_one]
-    simp only [map_pow, map_inv₀, Complex.inv_eq_conj (Complex.norm_eq_one_of_pow_eq_one hρ hn)]
-  simp only [hc, Complex.conj_conj]
+  simp only [map_inv_pow_eq_conj hn hζ, Complex.conj_conj]
   rw [eq_comm (a := σ)]
   exact (Finset.sum_congr rfl fun i _ ↦ mul_comm _ _).trans
     (pb.sum_conj_mul_apply_gen_pow hζ τ σ)
