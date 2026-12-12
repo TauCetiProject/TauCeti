@@ -32,10 +32,10 @@ namespace TauCeti.DualWeylModule
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] {N n : ℕ}
   {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n)
 
-/-- The tensor comparison carries the scalar extension of substitution by a rectangular matrix `z`
-over `R` to substitution by its entrywise image over `S`. This is Tau Ceti's
-`LinearMap.liftBaseChange_comp_baseChange` applied to
-`TauCeti.DualWeylModule.baseChangeMap_mulLeftMap`. -/
+/-- The tensor comparison carries the scalar extension of the substitution `f ↦ f(z x)` by an
+`N' × N` matrix `z` over `R`, from the dual Weyl module in `N'` rows to the one in `N` rows, to the
+substitution by the entrywise image of `z` over `S`
+(via `LinearMap.liftBaseChange_comp_baseChange`). -/
 theorem baseChangeEquiv_comp_baseChange_mulLeftMap {N' : ℕ}
     (z : Matrix (Fin N') (Fin N) R) :
     (baseChangeEquiv R S N hμ).toLinearMap ∘ₗ
@@ -70,6 +70,8 @@ noncomputable def weylBaseChangeMap :
 
 variable {R S N}
 
+/-- Evaluating the extension of a form `φ` at the coefficient image of `f` gives
+`algebraMap R S (φ f)`. -/
 @[simp]
 theorem weylBaseChangeMap_apply_baseChangeMap
     (φ : Module.Dual R (dualWeylModule R N fun s : Fin n => μ.rowLen s))
@@ -105,10 +107,11 @@ theorem weylBaseChangeMap_polynomialWeylRep (g : Matrix (Fin N) (Fin N) R)
       polynomialWeylRep S N _ (g.map (algebraMap R S)) (weylBaseChangeMap R S N hμ φ) := by
   simpa only [polynomialWeylRep_apply] using weylBaseChangeMap_dualMap_mulLeftMap hμ g φ
 
-/-- The Weyl tensor comparison carries the scalar extension of the dual of substitution by a
-rectangular matrix `z` over `R` to the dual of substitution by its entrywise image over `S`.
-This is Tau Ceti's `LinearMap.liftBaseChange_comp_baseChange` applied to
-`TauCeti.DualWeylModule.weylBaseChangeMap_dualMap_mulLeftMap`. -/
+/-- The Weyl tensor comparison carries the scalar extension of the dual of substitution by an
+`N' × N` matrix `z` over `R` to the dual of substitution by the entrywise image of `z` over `S`.
+Unlike `TauCeti.DualWeylModule.baseChangeEquiv_comp_baseChange_mulLeftMap`, the maps run in the
+reverse direction, from the Weyl module in `N` rows to the one in `N'` rows
+(via `LinearMap.liftBaseChange_comp_baseChange`). -/
 theorem weylBaseChangeEquiv_comp_baseChange_dualMap_mulLeftMap {N' : ℕ}
     (z : Matrix (Fin N') (Fin N) R) :
     (isBaseChange_weylBaseChangeMap R S N' hμ).equiv.toLinearMap ∘ₗ

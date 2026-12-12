@@ -17,6 +17,7 @@ public import TauCeti.Combinatorics.Young.ColumnStrictFilling
 public import TauCeti.Combinatorics.Young.Sum
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MulLeft
 import TauCeti.Algebra.MvPolynomial.AevalConstX
+import TauCeti.Algebra.Polynomial.Map.Basic
 import TauCeti.Data.Matrix.Basis
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
@@ -300,25 +301,6 @@ section Map
 
 variable {S : Type*} [CommSemiring S] (φ : R →+* S)
 
-/-- A change of coefficients preserves fixed points of operations compatible with it: if
-`op' (map φ p)` is the coefficient image of `op p` and `op p = C p`, then
-`op' (map φ p) = C (map φ p)`. This is the column-operation step shared by
-`TauCeti.DualWeylModule.map_mem_dualWeylModule` and its multi-place analogue. -/
-theorem map_eq_C_of_eq_C {σ : Type*} {op : MvPolynomial σ R → Polynomial (MvPolynomial σ R)}
-    {op' : MvPolynomial σ S → Polynomial (MvPolynomial σ S)} {p : MvPolynomial σ R}
-    (hop : op' (map φ p) = Polynomial.map (map φ) (op p)) (hp : op p = Polynomial.C p) :
-    op' (map φ p) = Polynomial.C (map φ p) := by
-  rw [hop, hp, Polynomial.map_C]
-
-/-- An injective change of coefficients reflects fixed points of operations compatible with it,
-as in `TauCeti.DualWeylModule.map_eq_C_of_eq_C`. -/
-theorem map_eq_C_iff_eq_C {σ : Type*} {φ : R →+* S} (hφ : Function.Injective φ)
-    {op : MvPolynomial σ R → Polynomial (MvPolynomial σ R)}
-    {op' : MvPolynomial σ S → Polynomial (MvPolynomial σ S)} {p : MvPolynomial σ R}
-    (hop : op' (map φ p) = Polynomial.map (map φ) (op p)) :
-    op' (map φ p) = Polynomial.C (map φ p) ↔ op p = Polynomial.C p := by
-  rw [hop, ← Polynomial.map_C, (Polynomial.map_injective _ (map_injective φ hφ)).eq_iff]
-
 /-- The column operations commute with a change of coefficients. -/
 theorem columnOperation_map (s t : Fin n) (f : MvPolynomial (Fin N × Fin n) R) :
     columnOperation S s t (map φ f) = Polynomial.map (map φ) (columnOperation R s t f) := by
@@ -332,8 +314,8 @@ theorem columnOperation_map (s t : Fin n) (f : MvPolynomial (Fin N × Fin n) R) 
 theorem map_mem_dualWeylModule (hf : f ∈ dualWeylModule R N d) :
     map φ f ∈ dualWeylModule S N d := by
   rw [mem_dualWeylModule] at hf ⊢
-  exact ⟨fun m hm => hf.1 m (support_map_subset φ f hm), fun s t hst =>
-    map_eq_C_of_eq_C φ (columnOperation_map φ s t f) (hf.2 s t hst)⟩
+  refine ⟨fun m hm => hf.1 m (support_map_subset φ f hm), fun s t hst => ?_⟩
+  rw [columnOperation_map, hf.2 s t hst, Polynomial.map_C]
 
 /-- **Saturation.** For an injective change of coefficients `φ : R → S`, a polynomial over `R`
 lies in the dual Weyl module over `R` as soon as its image lies in the one over `S`. For
@@ -343,7 +325,8 @@ theorem map_mem_dualWeylModule_iff {φ : R →+* S} (hφ : Function.Injective φ
   refine ⟨fun hf => ?_, map_mem_dualWeylModule φ⟩
   rw [mem_dualWeylModule] at hf ⊢
   exact ⟨fun m hm => hf.1 m (by rwa [support_map_of_injective f hφ]), fun s t hst =>
-    (map_eq_C_iff_eq_C hφ (columnOperation_map φ s t f)).1 (hf.2 s t hst)⟩
+    (Polynomial.map_eq_C_iff_of_injective (map_injective φ hφ)).1 <|
+      (columnOperation_map φ s t f).symm.trans (hf.2 s t hst)⟩
 
 /-- Over any commutative ring `R`, the dual Weyl module is saturated in
 `MvPolynomial (Fin N × Fin n) R`, so its quotient is torsion-free over `R`. -/

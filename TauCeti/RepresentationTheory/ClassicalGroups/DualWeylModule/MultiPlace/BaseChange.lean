@@ -51,6 +51,8 @@ noncomputable def multiBaseChangeEquiv [Finite Φ] :
 
 variable {R S N}
 
+/-- The multi-place base change isomorphism sends `s ⊗ₜ f` to `s` times the coefficient image
+of `f`. -/
 @[simp]
 theorem multiBaseChangeEquiv_tmul [Finite Φ] (s : S)
     (f : multiDualWeylModule (n := n) R N fun τ s ↦ (μ τ).rowLen s) :
@@ -88,6 +90,8 @@ noncomputable def multiWeylBaseChangeMap [Finite Φ] :
 
 variable {R S N}
 
+/-- Evaluating the extension of a form `φ` at the coefficient image of `f` gives
+`algebraMap R S (φ f)`. -/
 @[simp]
 theorem multiWeylBaseChangeMap_apply_multiBaseChangeMap [Finite Φ]
     (φ : Module.Dual R (multiDualWeylModule (n := n) R N (fun τ s ↦ (μ τ).rowLen s)))

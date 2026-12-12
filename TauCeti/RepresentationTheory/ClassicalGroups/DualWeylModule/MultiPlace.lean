@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Basis
 import TauCeti.Algebra.MvPolynomial.Equiv
+import TauCeti.Algebra.Polynomial.Map.Basic
 
 /-!
 # Multi-place dual Weyl modules and the product bideterminant basis
@@ -273,8 +274,8 @@ theorem map_mem_multiDualWeylModule {d : ∀ τ, Fin (n τ) → ℕ}
     {f : MvPolynomial (Σ τ : Φ, Fin (N τ) × Fin (n τ)) R} (hf : f ∈ multiDualWeylModule R N d) :
     map φ f ∈ multiDualWeylModule S N d := by
   rw [mem_multiDualWeylModule] at hf ⊢
-  exact ⟨fun m hm => hf.1 m (support_map_subset φ f hm), fun τ s t hst =>
-    map_eq_C_of_eq_C φ (multiColumnOperation_map φ τ s t f) (hf.2 τ s t hst)⟩
+  refine ⟨fun m hm => hf.1 m (support_map_subset φ f hm), fun τ s t hst => ?_⟩
+  rw [multiColumnOperation_map, hf.2 τ s t hst, Polynomial.map_C]
 
 /-- An injective coefficient map reflects membership in the multi-place dual Weyl module,
 as in `TauCeti.DualWeylModule.map_mem_dualWeylModule_iff`. -/
@@ -285,7 +286,8 @@ theorem map_mem_multiDualWeylModule_iff {φ : R →+* S} (hφ : Function.Injecti
   refine ⟨fun hf => ?_, map_mem_multiDualWeylModule φ⟩
   rw [mem_multiDualWeylModule] at hf ⊢
   exact ⟨fun m hm => hf.1 m (by rwa [support_map_of_injective f hφ]), fun τ s t hst =>
-    (map_eq_C_iff_eq_C hφ (multiColumnOperation_map φ τ s t f)).1 (hf.2 τ s t hst)⟩
+    (Polynomial.map_eq_C_iff_of_injective (map_injective φ hφ)).1 <|
+      (multiColumnOperation_map φ τ s t f).symm.trans (hf.2 τ s t hst)⟩
 
 section BaseChange
 

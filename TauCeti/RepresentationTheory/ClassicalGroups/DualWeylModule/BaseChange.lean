@@ -59,6 +59,7 @@ noncomputable def baseChangeEquiv :
 
 variable {R S N}
 
+/-- The base change isomorphism sends `s ⊗ₜ f` to `s` times the coefficient image of `f`. -/
 @[simp]
 theorem baseChangeEquiv_tmul (s : S) (f : dualWeylModule R N fun s : Fin n => μ.rowLen s) :
     baseChangeEquiv R S N hμ (s ⊗ₜ f) = s • baseChangeMap R S N _ f :=
