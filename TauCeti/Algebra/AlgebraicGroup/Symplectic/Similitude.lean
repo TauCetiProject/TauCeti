@@ -243,12 +243,12 @@ theorem pointsMulEquiv_matrixProjection (A : CommAlgCat.{w} R)
     GeneralLinear.pointsMulEquiv 2
       ((CommHopfAlgCat.Hom.mapPointsFunctor (inl R 2 ≫ coordinateMap R 2 (JFin 1 R))).app A p) =
         pointsMulEquivGLTwo R A p := by
-  rw [pointsMulEquivGLTwo_apply, ← ConstantFormSimilitude.pointsMulEquiv_coe R 2 (JFin 1 R) p,
-    ConstantFormSimilitude.ambientPointsMulEquiv_apply,
-    CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply, ConstantFormSimilitude.coordinateMap_def]
+  rw [pointsMulEquivGLTwo_apply, ← ConstantFormSimilitude.pointsMulEquiv_coe R 2 (JFin 1 R) p]
   -- Both descriptions precompose the point with the quotient map and the left inclusion.
-  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
-    CommHopfAlgCat.quotientPointsHom_apply, BialgHom.mapDomain_apply]
+  simp -index only [ConstantFormSimilitude.ambientPointsMulEquiv_apply,
+    ConstantFormSimilitude.coordinateMap_def, ↓CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply,
+    CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, CommHopfAlgCat.quotientPointsHom_apply,
+    BialgHom.mapDomain_apply]
 
 /-- **Under `GSp₂ = GL₂` on points, the multiplier is the determinant.** -/
 theorem det_pointsMulEquivGLTwo

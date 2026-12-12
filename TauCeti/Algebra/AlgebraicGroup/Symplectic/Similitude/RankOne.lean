@@ -51,8 +51,8 @@ noncomputable def coordinateIsoGLTwo :
 /-- The inverse is pullback along the matrix projection `GSp₂ → GL₂`. -/
 -- Keep the inverse intact for the generic isomorphism cancellation lemmas.
 theorem coordinateIsoGLTwo_inv :
-    (coordinateIsoGLTwo R).inv = inl R 2 ≫ coordinateMap R 2 (JFin 1 R) :=
-  (rfl)
+    (coordinateIsoGLTwo R).inv = inl R 2 ≫ coordinateMap R 2 (JFin 1 R) := by
+  simp only [coordinateIsoGLTwo, Iso.symm_inv, asIso_hom]
 
 /-- The forward isomorphism recovers every function pulled back from the matrix factor. -/
 -- Simplify before the composite is expanded into two applications.
@@ -71,13 +71,13 @@ theorem coordinateIsoGLTwo_hom_multiplier :
   let A := CommAlgCat.of R (GeneralLinear.coordinateHopfAlgebra R 2)
   let p := toConv (coordinateIsoGLTwo R).hom.hom.toAlgHom
   calc
-    _ = ((multiplierPoints R 1 A (pointsMulEquiv R 1 A p) : Aˣ) : A) :=
-      (multiplierPoints_pointsMulEquiv p).symm
+    _ = ((multiplierPoints R 1 A (pointsMulEquiv R 1 A p) : Aˣ) : A) := by
+      rw [multiplierPoints_pointsMulEquiv, ofConv_toConv, BialgHom.coe_toAlgHom]
     _ = _ := by
-      rw [← det_pointsMulEquivGLTwo, ← pointsMulEquiv_matrixProjection R A p,
-        CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, Matrix.GeneralLinearGroup.val_det_apply,
-        GeneralLinear.pointsMulEquiv_apply, ← GeneralLinear.point_apply_determinantGroupLike]
-      rw [ofConv_toConv, AlgHom.comp_apply, ofConv_toConv]
+      rw [← det_pointsMulEquivGLTwo, ← pointsMulEquiv_matrixProjection R A p]
+      simp -index only [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
+        Matrix.GeneralLinearGroup.val_det_apply, GeneralLinear.pointsMulEquiv_apply,
+        ← GeneralLinear.point_apply_determinantGroupLike, AlgHom.comp_apply, p]
       simp only [BialgHom.coe_toAlgHom, coordinateIsoGLTwo_hom_matrixProjection R]
 
 end TauCeti.SymplecticSimilitude
