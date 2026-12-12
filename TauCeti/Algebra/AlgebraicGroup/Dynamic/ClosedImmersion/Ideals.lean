@@ -6,18 +6,20 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
 /-!
 # Defining ideals of dynamic subgroups under closed immersions
 
-A closed immersion identifies the dynamic parabolic and unipotent subgroup with the
+A closed immersion identifies the dynamic parabolic, Levi and unipotent subgroup with the
 scheme-theoretic inverse images of the corresponding ambient subgroups. This file expresses
 that compatibility as equality of defining Hopf ideals. In particular, differentiating these
 equalities allows a faithful matrix representation to compute dynamic tangent spaces.
 Read in the ambient group, the dynamic parabolic and unipotent subgroups of a closed subgroup `Z`
-are the intersections `Z ∩ P_G(λ)` and `Z ∩ U_G(λ)`.
+are the intersections `Z ∩ P_G(λ)` and `Z ∩ U_G(λ)`, and its dynamic Levi subgroup is
+`Z ∩ Z_G(λ)`.
 
 The comparison retains the infinitesimal structure; no reducedness or smoothness
 assumption is required.
@@ -57,6 +59,18 @@ theorem parabolicDefiningHopfIdeal_eq_map_of_surjective
     CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
   simp only [HopfIdeal.mem_map_iff_of_surjective hφ, BialgHom.mapDomain_apply_apply,
     forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+
+/-- The dynamic Levi subgroup of a closed subgroup is the scheme-theoretic inverse image of the
+ambient dynamic Levi subgroup. -/
+theorem leviDefiningHopfIdeal_eq_map_of_surjective
+    (φ : H →ₐc[R] K) (hφ : Function.Surjective φ)
+    (l : K →ₐc[R] LaurentPolynomial R) :
+    leviDefiningHopfIdeal l = (leviDefiningHopfIdeal (l.comp φ)).map φ := by
+  rw [leviDefiningHopfIdeal_def, leviDefiningHopfIdeal_def, HopfIdeal.map_sup,
+    parabolicDefiningHopfIdeal_eq_map_of_surjective φ hφ l,
+    parabolicDefiningHopfIdeal_eq_map_of_surjective φ hφ l.oppositeCocharacter,
+    oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg,
+    oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg, BialgHom.comp_assoc]
 
 /-- The dynamic unipotent subgroup of a closed subgroup is the scheme-theoretic inverse
 image of the ambient dynamic unipotent subgroup. -/
