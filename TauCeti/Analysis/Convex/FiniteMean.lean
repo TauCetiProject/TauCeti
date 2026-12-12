@@ -101,6 +101,7 @@ theorem finiteMean_comp_equiv {κ : Type*} [Fintype κ] (f : κ → E) (e : ι �
   simp only [finiteMean_eq_inv_smul_sum, Fintype.card_congr e, e.sum_comp]
 
 /-- The finite mean of a scalar family is monotone in its entries. -/
+@[gcongr]
 theorem finiteMean_mono [LinearOrder R] [IsStrictOrderedRing R] {f g : ι → R}
     (h : ∀ i, f i ≤ g i) : finiteMean R f ≤ finiteMean R g := by
   simp only [finiteMean_eq_inv_smul_sum, smul_eq_mul]
