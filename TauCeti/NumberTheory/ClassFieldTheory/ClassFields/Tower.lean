@@ -241,6 +241,7 @@ theorem finrank_rayClassField_rayClassField {𝔪 𝔫 : Modulus K} (h : 𝔪 �
     [Algebra (rayClassField 𝔪) (rayClassField 𝔫)]
     [IsScalarTower K (rayClassField 𝔪) (rayClassField 𝔫)] :
     Module.finrank (rayClassField 𝔪) (rayClassField 𝔫) = Nat.card (classMap h).ker :=
+  have := isGalois_rayClassField_of_tower (K := K) (rayClassField 𝔪) (𝔫 := 𝔫)
   (classMap h).finrank_eq_natCard_ker_of_restrictNormalHom (rayClassArtinEquiv 𝔫)
     (rayClassArtinEquiv 𝔪) (rayClassArtinEquiv 𝔪).injective
     (restrictNormalHom_rayClassArtinEquiv h)

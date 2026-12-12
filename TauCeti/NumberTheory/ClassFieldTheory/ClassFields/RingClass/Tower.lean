@@ -125,6 +125,7 @@ theorem finrank_ringClassField_ringClassField (h : O.toSubalgebra ≤ O'.toSubal
     [IsScalarTower K (ringClassField O') (ringClassField O)] :
     Module.finrank (ringClassField O') (ringClassField O) =
       Nat.card (Hom.ofLE h).mapPic.ker :=
+  have := IsGalois.tower_top_of_isGalois K (ringClassField O') (ringClassField O)
   (Hom.ofLE h).mapPic.finrank_eq_natCard_ker_of_restrictNormalHom (ringClassArtinEquiv O)
     (ringClassArtinEquiv O') (ringClassArtinEquiv O').injective
     (restrictNormalHom_ringClassArtinEquiv h)
