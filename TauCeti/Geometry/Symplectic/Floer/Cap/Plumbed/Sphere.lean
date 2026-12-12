@@ -369,6 +369,17 @@ theorem plumbedReceivingMap_endChart_inf {z : ℝ × ℝ} (hz : z.1 ≤ min 0 (L
     0 ≤ 2 - ‖q.endScale‖)]
 
 omit hu [TopologicalSpace X] in
+/-- For a neck of length `L > 2` the plumbing map carries the disc `‖w‖ ≤ 2` inside the circle
+`s_q = L/2 + 1` of the end `q`. -/
+theorem norm_plumbingMap_sub_endCenter_lt (hq : q ≠ inf) (hL : 2 < L) {w : ℂ} (hw : ‖w‖ ≤ 2) :
+    ‖q.plumbingMap L w - q.endCenter‖ < q.endRadius (L / 2 + 1) := by
+  rw [plumbingMap_apply, add_sub_cancel_left, norm_mul, norm_plumbingFactor_of_ne_inf hq,
+    endRadius_of_ne_inf hq]
+  have : Real.exp (-(2 * π * L)) < Real.exp (-(2 * π * (L / 2 + 1))) :=
+    Real.exp_lt_exp.2 (by nlinarith [Real.pi_pos])
+  nlinarith [Real.exp_pos (-(2 * π * L)), norm_nonneg w]
+
+omit hu [TopologicalSpace X] in
 /-- **The inserted half along an input end is `u ∘ ψ`**: on the part `s ≥ 0` of an input end `p`
 of the inserted pair of pants the inserted half is `u` read through the plumbing map, since the
 plumbing map carries that part inside the circle `s_q = L/2 + 1`. -/
@@ -380,11 +391,8 @@ theorem plumbedInsertedMap_endChart (hq : q ≠ inf) (hL : 2 < L) {p : Puncture}
   have hw : ‖w‖ ≤ 2 := by
     simpa using norm_cylindricalEndLift_sub_le hp (c := 0) le_rfl zero_le_one
       (z := Complex.equivRealProdCLM.symm z) (by simpa using hz)
-  rw [equivRealProdCLM_symm_endChart, plumbingMap_apply, add_sub_cancel_left, norm_mul,
-    norm_plumbingFactor_of_ne_inf hq, endRadius_of_ne_inf hq]
-  have : Real.exp (-(2 * π * L)) ≤ Real.exp (-(2 * π * (L / 2 + 1))) :=
-    Real.exp_le_exp.2 (by nlinarith [Real.pi_pos])
-  nlinarith [Real.exp_pos (-(2 * π * L)), norm_nonneg w]
+  rw [equivRealProdCLM_symm_endChart]
+  exact (norm_plumbingMap_sub_endCenter_lt hq hL hw).le
 
 omit hu in
 /-- **The receiving half along the output end.** If the loops of `u` along the output end converge

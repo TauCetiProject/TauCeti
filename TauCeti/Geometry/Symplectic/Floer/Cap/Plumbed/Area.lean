@@ -22,17 +22,15 @@ its four ends, `TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere` cuts `u` a
 circle `s_q = L/2` of the neck into a receiving half and an inserted half, two maps of the pair of
 pants, and glues caps of the three input loops along the resulting seamed four-holed sphere. This
 file computes the area of the glued cap class for a closed `C¹` two-form `σ`: for cap classes
-`q₁`, `q₂`, `q₃` of the input loops it is
-
-`area q₁ + area q₂ + area q₃ + ∫_{Σ_L} u^* σ`,
-
-with `∫_{Σ_L} u^* σ` written as the sum of the integrals over the pieces of `Σ_L`: the two input
+`q₁`, `q₂`, `q₃` of the input loops it is `area q₁ + area q₂ + area q₃` plus the sum of the
+integrals of `σ` over `u` on the following pieces, which together make up `Σ_L`: the two input
 ends and the core of `S'`, read through `ψ`, the neck, read in the end chart of `q` on
 `[0, L] × [0, 1]`, and the other input end, the core and, with the orientation of its reading
 reversed, the output end of `S`
 (`TauCeti.Floer.SphericalCapClass.area_glue₃_plumbedSphereHomLeft` for `q = 0`, the composition
 `(x₁ x₂) x₃`, and `TauCeti.Floer.SphericalCapClass.area_glue₃_plumbedSphereHomRight` for `q = 1`,
-the composition `x₁ (x₂ x₃)`). This is the area term of the energy identity of a plumbed
+the composition `x₁ (x₂ x₃)`). Identifying this sum with the integral `∫_{Σ_L} u^* σ` over the
+whole plumbed sphere is not done here. This is the area term of the energy identity of a plumbed
 four-punctured sphere, the member of the associativity family near either end, at cap classes of
 its four asymptotic orbits; as for one pair of pants
 (`TauCeti.Floer.SphericalCapClass.area_pantsGlue_pairOfPantsHom`), it relates the class of `u`
@@ -199,67 +197,6 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {φ : RoughForm I M F 2}
 
-/-- **The area of a half-cylinder reparametrized in the height by a function constant at large
-heights.** Let `w` be `C¹` on an open set containing `[[c, d]] × ℝ`, and `g` a `C¹` function sending
-`[0, ∞)` into `[[c, d]]` whose derivative vanishes beyond the height `S ≥ 0`. If
-`(s, t) ↦ w (g s, t)` agrees on `s ≥ 0` with a `C¹` map of the plane, the pullback of `φ` by it is
-integrable over `[0, ∞) × [0, 1]`, with the integral of `φ` over `w` on the rectangle between the
-heights `g 0` and `g S`. -/
-private theorem integrableOn_and_setIntegral_comp_prodMap (hφ : IsSmoothForm I 0 φ)
-    {w : ℝ × ℝ → M} {U : Set (ℝ × ℝ)} (hU : IsOpen U) (hw : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 w U)
-    {g : ℝ → ℝ} (hg : ContDiff ℝ 1 g) {c d S : ℝ} (hS : 0 ≤ S)
-    (hgI : ∀ s, 0 ≤ s → g s ∈ [[c, d]]) (hcd : [[c, d]] ×ˢ univ ⊆ U)
-    (hderiv : ∀ s, S < s → deriv g s = 0) {W : ℝ × ℝ → M}
-    (hW : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 W) (hWeq : ∀ z : ℝ × ℝ, 0 ≤ z.1 → w (g z.1, z.2) = W z) :
-    IntegrableOn (fun z ↦ φ ((w ∘ Prod.map g id) z)
-      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (w ∘ Prod.map g id) z (1, 0),
-        mfderiv 𝓘(ℝ, ℝ × ℝ) I (w ∘ Prod.map g id) z (0, 1)]) (Ici 0 ×ˢ Icc 0 1) ∧
-    ∫ z in Ici 0 ×ˢ Icc 0 1, φ ((w ∘ Prod.map g id) z)
-        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (w ∘ Prod.map g id) z (1, 0),
-          mfderiv 𝓘(ℝ, ℝ × ℝ) I (w ∘ Prod.map g id) z (0, 1)] =
-      rectangleIntegral φ w (g 0, 0) (g S, 1) := by
-  have hmem (s : ℝ) (hs : 0 ≤ s) (t : ℝ) : (g s, t) ∈ U := hcd ⟨hgI s hs, mem_univ t⟩
-  -- The area density at height `s ≥ 0` is `g' s` times that of `w` at height `g s`.
-  have hdens (z : ℝ × ℝ) (hz : 0 ≤ z.1) :
-      φ ((w ∘ Prod.map g id) z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (w ∘ Prod.map g id) z (1, 0),
-        mfderiv 𝓘(ℝ, ℝ × ℝ) I (w ∘ Prod.map g id) z (0, 1)] =
-        deriv g z.1 • φ (w (g z.1, z.2)) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w (g z.1, z.2) (1, 0),
-          mfderiv 𝓘(ℝ, ℝ × ℝ) I w (g z.1, z.2) (0, 1)] := by
-    obtain ⟨s, t⟩ := z
-    have h := mpullback_comp_prodMap_apply φ (hg.differentiable one_ne_zero s).hasDerivAt
-      (hasDerivAt_id t)
-      ((hw.contMDiffAt (hU.mem_nhds (hmem s hz t))).mdifferentiableAt one_ne_zero)
-    rw [mul_one] at h
-    exact (mpullback_apply_pair _ _ _ _ _).symm.trans
-      (h.trans (congrArg (deriv g s • ·) (mpullback_apply_pair w φ (g s, t) (1, 0) (0, 1))))
-  have hcont : ContinuousOn (fun z : ℝ × ℝ ↦ deriv g z.1 • φ (w (g z.1, z.2))
-      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w (g z.1, z.2) (1, 0),
-        mfderiv 𝓘(ℝ, ℝ × ℝ) I w (g z.1, z.2) (0, 1)]) (Ici 0 ×ˢ univ) :=
-    ((hg.continuous_deriv le_rfl).comp continuous_fst).continuousOn.smul
-      ((hφ.continuousOn_apply_mfderiv hU hw (1, 0) (0, 1)).comp
-        (by fun_prop : Continuous fun z : ℝ × ℝ ↦ (g z.1, z.2)).continuousOn
-        fun z hz ↦ hmem z.1 hz.1 z.2)
-  -- Beyond the height `S` the density vanishes.
-  have hzero : ∀ z ∈ Ici 0 ×ˢ Icc 0 1 \ Icc 0 S ×ˢ Icc 0 1,
-      φ ((w ∘ Prod.map g id) z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (w ∘ Prod.map g id) z (1, 0),
-        mfderiv 𝓘(ℝ, ℝ × ℝ) I (w ∘ Prod.map g id) z (0, 1)] = 0 := by
-    rintro ⟨s, t⟩ ⟨⟨hs, ht⟩, hn⟩
-    rw [hdens _ hs, hderiv s (lt_of_not_ge fun h ↦ hn ⟨⟨hs, h⟩, ht⟩), zero_smul]
-  have hmeas : MeasurableSet (Ici (0 : ℝ) ×ˢ Icc (0 : ℝ) 1) :=
-    measurableSet_Ici.prod measurableSet_Icc
-  refine ⟨(((hcont.mono (prod_mono Icc_subset_Ici_self (subset_univ _))).integrableOn_compact
-    (isCompact_Icc.prod isCompact_Icc)).congr_fun (fun z hz ↦ (hdens z hz.1.1).symm)
-    (measurableSet_Icc.prod measurableSet_Icc)).of_forall_sdiff_eq_zero hmeas hzero, ?_⟩
-  rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero hmeas
-    (prod_mono Icc_subset_Ici_self le_rfl) hzero, Icc_prod_Icc]
-  refine (hφ.setIntegral_eq_rectangleIntegral_of_eqOn hW (Prod.mk_le_mk.2 ⟨hS, zero_le_one⟩)
-    fun z hz ↦ hWeq z hz.1.1).trans ?_
-  exact rectangleIntegral_comp_prodMap_of_contMDiffOn (u := w) (a := (0, 0)) (b := (S, 1)) hφ hU hw
-    (fun s _ ↦ (hg.differentiable one_ne_zero s).hasDerivAt)
-    (hg.continuous_deriv le_rfl).continuousOn
-    (fun s hs ↦ hgI s (show s ∈ Icc 0 S by simpa [uIcc_of_le hS] using hs).1)
-    fun z hz ↦ hcd ⟨hz.1, mem_univ _⟩
-
 variable {q : Puncture} {L : ℝ} {u : ℝ × ℝ → M}
   (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
     Complex.equivRealProdCLM.symm z ≠ 1) ∧ Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1})
@@ -281,7 +218,7 @@ integral of `φ` over `u` read in the end chart on the half `[0, L/2] × [0, 1]`
 clamp reparametrizes the heights in `[0, L/2]` and sends the heights beyond `L/2` to `L/2`, where
 the half is constant in the height. -/
 theorem integrableOn_and_setIntegral_comp_endChart_plumbedReceivingMap (hφ : IsSmoothForm I 0 φ)
-    (hq : q ≠ inf) (hL : 4 < L) :
+    (hq : q ≠ inf) (hL : 2 < L) :
     IntegrableOn (fun z ↦ φ (plumbedReceivingMap q L u (endChart q z))
       ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (plumbedReceivingMap q L u ∘ endChart q) z (1, 0),
         mfderiv 𝓘(ℝ, ℝ × ℝ) I (plumbedReceivingMap q L u ∘ endChart q) z (0, 1)])
@@ -303,7 +240,7 @@ theorem integrableOn_and_setIntegral_comp_endChart_plumbedReceivingMap (hφ : Is
       exact ⟨hs.trans this.1, this.2.trans (by linarith)⟩
     · rw [clampHeight_receiving_of_ge h]
       exact ⟨by linarith, by linarith⟩
-  have key := integrableOn_and_setIntegral_comp_prodMap hφ
+  have key := integrableOn_Ici_prod_Icc_and_setIntegral_comp_prodMap hφ
     ((isOpen_plumbedSphere q L).preimage (contDiff_endChart q 0).continuous)
     (contMDiffOn_comp_endChart hu) (S := L / 2)
     (contDiff_clampHeight (b := q.endRadius (L / 2 - 1)) (q.endRadius_pos (L / 2))) (by linarith)
@@ -360,7 +297,7 @@ theorem integrableOn_and_setIntegral_comp_endChart_inf_plumbedInsertedMap
     · rw [clampHeight_inserted_of_le (by linarith)]
       exact ⟨by linarith, by linarith⟩
   have hneg : ContDiff ℝ 1 fun z : ℝ × ℝ ↦ (-z.1, z.2) := by fun_prop
-  have key := integrableOn_and_setIntegral_comp_prodMap hφ
+  have key := integrableOn_Ici_prod_Icc_and_setIntegral_comp_prodMap hφ
     ((isOpen_plumbedSphere q L).preimage (contDiff_endChart q 0).continuous)
     (contMDiffOn_comp_endChart hu) (S := L / 2)
     (g := fun s ↦ clampHeight q (q.endRadius (L / 2)) (q.endRadius (L / 2 + 1)) (L - s))
@@ -441,69 +378,10 @@ private theorem eqOn_plumbedInsertedMap (hq : q ≠ inf) (hL : 4 < L) :
     rw [← inf.cylindricalEndLift_endCoord hc, ← sub_zero (inf.cylindricalEndLift _),
       ← endCenter_inf, norm_cylindricalEndLift_sub_endCenter]
     simpa [endRadius_def] using this
-  rw [mem_ofPred_eq, plumbingMap_apply, add_sub_cancel_left, norm_mul,
-    norm_plumbingFactor_of_ne_inf hq, endRadius_of_ne_inf hq]
-  have : Real.exp (-(2 * π * L)) < Real.exp (-(2 * π * (L / 2 + 1))) :=
-    Real.exp_lt_exp.2 (by nlinarith [Real.pi_pos])
-  nlinarith [Real.exp_pos (-(2 * π * L)), norm_nonneg (Complex.equivRealProdCLM.symm z)]
+  exact norm_plumbingMap_sub_endCenter_lt hq (by linarith) hw
 
 end Away
 
-/-! ### Areas of maps which agree on open sets -/
-
-section Congr
-
-variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] {φ : RoughForm I M F 2} {v w : ℝ × ℝ → M}
-
-/-- Two maps which agree on an open set have the same area density there. -/
-private theorem apply_mfderiv_congr {O : Set (ℝ × ℝ)} (hO : IsOpen O) (h : EqOn v w O)
-    {z : ℝ × ℝ} (hz : z ∈ O) :
-    φ (v z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (0, 1)] =
-      φ (w z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I w z (0, 1)] := by
-  have he : mpullback 𝓘(ℝ, ℝ × ℝ) I v φ z = mpullback 𝓘(ℝ, ℝ × ℝ) I w φ z :=
-    (Filter.eventuallyEq_of_mem (hO.mem_nhds hz) h).mpullback_eq φ
-  replace he := congrFun (congrArg DFunLike.coe he) ![(1, 0), (0, 1)]
-  exact (mpullback_apply_pair _ _ _ _ _).symm.trans (he.trans (mpullback_apply_pair _ _ _ _ _))
-
-/-- Two maps which agree on an open set containing a measurable set have the same area over it. -/
-private theorem setIntegral_congr_of_eqOn {O S : Set (ℝ × ℝ)} (hO : IsOpen O) (h : EqOn v w O)
-    (hS : MeasurableSet S) (hSO : S ⊆ O) :
-    ∫ z in S, φ (v z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (0, 1)] =
-      ∫ z in S, φ (w z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I w z (0, 1)] :=
-  setIntegral_congr_fun hS fun _ hz ↦ apply_mfderiv_congr hO h (hSO hz)
-
-/-- Two maps which agree on the half-plane `s > 0` have the same area density over the
-half-cylinder `[0, ∞) × [0, 1]`, up to its null boundary: one is integrable there exactly when the
-other is, and their integrals agree. -/
-private theorem integrableOn_iff_and_setIntegral_eq_of_eqOn (h : EqOn v w {z | 0 < z.1}) :
-    (IntegrableOn (fun z ↦ φ (v z)
-        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (0, 1)])
-        (Ici 0 ×ˢ Icc 0 1) ↔
-      IntegrableOn (fun z ↦ φ (w z)
-        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I w z (0, 1)])
-        (Ici 0 ×ˢ Icc 0 1)) ∧
-    ∫ z in Ici 0 ×ˢ Icc 0 1, φ (v z)
-        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (0, 1)] =
-      ∫ z in Ici 0 ×ˢ Icc 0 1, φ (w z)
-        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I w z (0, 1)] := by
-  have hO : IsOpen {z : ℝ × ℝ | 0 < z.1} := isOpen_lt continuous_const continuous_fst
-  have hae : (Ioi (0 : ℝ) ×ˢ Ioo (0 : ℝ) 1 : Set (ℝ × ℝ)) =ᵐ[volume] Ici 0 ×ˢ Icc 0 1 := by
-    rw [Measure.volume_eq_prod]
-    exact Measure.set_prod_ae_eq Ioi_ae_eq_Ici Ioo_ae_eq_Icc
-  have hm : MeasurableSet (Ioi (0 : ℝ) ×ˢ Ioo (0 : ℝ) 1) := measurableSet_Ioi.prod measurableSet_Ioo
-  have heq : EqOn (fun z ↦ φ (v z)
-      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (0, 1)])
-      (fun z ↦ φ (w z)
-        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I w z (0, 1)])
-      (Ioi 0 ×ˢ Ioo 0 1) := fun z hz ↦ apply_mfderiv_congr hO h (show 0 < z.1 from hz.1)
-  refine ⟨?_, ?_⟩
-  · rw [← integrableOn_congr_set_ae hae, ← integrableOn_congr_set_ae hae]
-    exact ⟨fun hv ↦ hv.congr_fun heq hm, fun hw ↦ hw.congr_fun heq.symm hm⟩
-  · rw [← setIntegral_congr_set hae, ← setIntegral_congr_set hae, setIntegral_congr_fun hm heq]
-
-end Congr
 
 
 /-! ### Convergence of the ends of the two halves -/
@@ -700,8 +578,11 @@ private theorem area_pantsGlue_plumbedInsertedHom {q : Puncture} (hq : q ≠ inf
     (hξn.differentiable (by simp))
   obtain ⟨hintn, hneckArea⟩ := integrableOn_and_setIntegral_comp_endChart_inf_plumbedInsertedMap
     (hu.of_le (m := 1) (by simp)) (hσ.of_le (by norm_num)) hq hL
-  have hE₀ := integrableOn_iff_and_setIntegral_eq_of_eqOn (φ := σ) hEq₀
-  have hE₁ := integrableOn_iff_and_setIntegral_eq_of_eqOn (φ := σ) hEq₁
+  have hpos : IsOpen {z : ℝ × ℝ | 0 < z.1} := isOpen_lt continuous_const continuous_fst
+  have hE₀ := integrableOn_Ici_prod_Icc_iff_and_setIntegral_eq_of_eventuallyEq σ fun z hz ↦
+    hEq₀.eventuallyEq_of_mem (hpos.mem_nhds hz.1)
+  have hE₁ := integrableOn_Ici_prod_Icc_iff_and_setIntegral_eq_of_eventuallyEq σ fun z hz ↦
+    hEq₁.eventuallyEq_of_mem (hpos.mem_nhds hz.1)
   obtain ⟨O, hO, hSO, hEO⟩ := eqOn_plumbedInsertedMap (u := u) hq hL
   have hA := area_pantsGlue_pairOfPantsHom hI
     (fun t ↦ tendsto_plumbedInsertedMap_endChart hq (by linarith) (by decide) (hγ₁ t))
@@ -710,23 +591,13 @@ private theorem area_pantsGlue_plumbedInsertedHom {q : Puncture} (hq : q ≠ inf
     hξ₁ hξp₁ hξΦ₁ hsrc₁' hconv₁' (hE₀.1.2 hint₁) hξ₂ hξp₂ hξΦ₂ hsrc₂' hconv₂' (hE₁.1.2 hint₂)
     hξn hξpn (fun t ↦ Φn.map_source (hneck t)) hsrcn hconvn hintn (hω _) (hω _) (hω _) (hω _)
     hc₁ hc₂ hI₀₁ hI₀ hI₁ hn q₁ q₂
-  simp only [plumbedInsertedHom_def]
-  erw [hA]
-  have e₀ : (∫ z in Ici 0 ×ˢ Icc 0 1, σ (plumbedInsertedMap q L u (endChart zero z))
-      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (plumbedInsertedMap q L u ∘ endChart zero) z (1, 0),
-        mfderiv 𝓘(ℝ, ℝ × ℝ) I (plumbedInsertedMap q L u ∘ endChart zero) z (0, 1)]) =
-      ∫ z in Ici 0 ×ˢ Icc 0 1, σ ((u ∘ realChart (q.plumbingMap L)) (endChart zero z))
-        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I ((u ∘ realChart (q.plumbingMap L)) ∘ endChart zero) z (1, 0),
-          mfderiv 𝓘(ℝ, ℝ × ℝ) I ((u ∘ realChart (q.plumbingMap L)) ∘ endChart zero) z
-            (0, 1)] := hE₀.2
-  have e₁ : (∫ z in Ici 0 ×ˢ Icc 0 1, σ (plumbedInsertedMap q L u (endChart one z))
-      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (plumbedInsertedMap q L u ∘ endChart one) z (1, 0),
-        mfderiv 𝓘(ℝ, ℝ × ℝ) I (plumbedInsertedMap q L u ∘ endChart one) z (0, 1)]) =
-      ∫ z in Ici 0 ×ˢ Icc 0 1, σ ((u ∘ realChart (q.plumbingMap L)) (endChart one z))
-        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I ((u ∘ realChart (q.plumbingMap L)) ∘ endChart one) z (1, 0),
-          mfderiv 𝓘(ℝ, ℝ × ℝ) I ((u ∘ realChart (q.plumbingMap L)) ∘ endChart one) z
-            (0, 1)] := hE₁.2
-  rw [e₀, e₁, hneckArea, setIntegral_congr_of_eqOn hO hEO (measurableSet_preimage_truncation 0) hSO]
+  rw [plumbedInsertedHom_def]
+  refine hA.trans ?_
+  simp only [Function.comp_apply] at hE₀ hE₁
+  rw [hE₀.2, hE₁.2, hneckArea,
+    setIntegral_apply_mfderiv_congr σ (measurableSet_preimage_truncation 0)
+      fun z hz ↦ hEO.eventuallyEq_of_mem (hO.mem_nhds (hSO hz))]
+  simp only [Function.comp_apply]
   ring
 
 /-- **The area of the cap class glued along the seamed four-holed sphere of a map of the sphere
@@ -885,9 +756,12 @@ theorem area_glue₃_plumbedSphereHomLeft (hL : 4 < L)
   obtain ⟨hsrc₃', hconv₃'⟩ := source_and_conv_of_eqOn hEq₁ hsrc₃ hconv₃
   obtain ⟨hsrc', hconv'⟩ := source_and_conv_of_eqOn hEq hsrc hconv
   obtain ⟨hint₀, hneckArea⟩ := integrableOn_and_setIntegral_comp_endChart_plumbedReceivingMap hu₁
-    hσ₀ (q := zero) (by decide) hL
-  have hE₁ := integrableOn_iff_and_setIntegral_eq_of_eqOn (φ := σ) hEq₁
-  have hE := integrableOn_iff_and_setIntegral_eq_of_eqOn (φ := σ) hEq
+    hσ₀ (q := zero) (by decide) (by linarith)
+  have hpos : IsOpen {z : ℝ × ℝ | 0 < z.1} := isOpen_lt continuous_const continuous_fst
+  have hE₁ := integrableOn_Ici_prod_Icc_iff_and_setIntegral_eq_of_eventuallyEq σ fun z hz ↦
+    hEq₁.eventuallyEq_of_mem (hpos.mem_nhds hz.1)
+  have hE := integrableOn_Ici_prod_Icc_iff_and_setIntegral_eq_of_eventuallyEq σ fun z hz ↦
+    hEq.eventuallyEq_of_mem (hpos.mem_nhds hz.1)
   obtain ⟨O, hO, hSO, hEO⟩ := eqOn_plumbedReceivingMap (u := u) (q := zero) (by decide) hL
   have hA := area_pantsGlue_pairOfPantsHom
     (contMDiffOn_plumbedReceivingMap hu (by decide) (by linarith))
@@ -905,14 +779,10 @@ theorem area_glue₃_plumbedSphereHomLeft (hL : 4 < L)
   refine hA.trans ?_
   rw [area_pantsGlue_plumbedInsertedHom (by decide) hL hu hγ₁ hγ₂ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hint₁
     hξ₂ hξp₂ hξΦ₂ hsrc₂ hconv₂ hint₂ hneck hω hc₁ hc₂ hn hI₀₁ hI₀ hI₁ q₁ q₂]
-  have e₁ : (∫ z in Ici 0 ×ˢ Icc 0 1, σ (plumbedReceivingMap zero L u (endChart one z))
-      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (plumbedReceivingMap zero L u ∘ endChart one) z (1, 0),
-        mfderiv 𝓘(ℝ, ℝ × ℝ) I (plumbedReceivingMap zero L u ∘ endChart one) z (0, 1)]) =
-      ∫ z in Ici 0 ×ˢ Icc 0 1, σ (u (endChart one z))
-        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ endChart one) z (1, 0),
-          mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ endChart one) z (0, 1)] := hE₁.2
-  rw [e₁, hE.2, hneckArea,
-    setIntegral_congr_of_eqOn hO hEO (measurableSet_preimage_truncation 0) hSO,
+  simp only [Function.comp_apply] at hE₁
+  rw [hE₁.2, hE.2, hneckArea,
+    setIntegral_apply_mfderiv_congr σ (measurableSet_preimage_truncation 0)
+      fun z hz ↦ hEO.eventuallyEq_of_mem (hO.mem_nhds (hSO hz)),
     ← rectangleIntegral_neck_add hu₁ hσ₀ (by decide) hL]
   ring
 
@@ -1066,9 +936,12 @@ theorem area_glue₃_plumbedSphereHomRight (hL : 4 < L)
   obtain ⟨hsrc₁', hconv₁'⟩ := source_and_conv_of_eqOn hEq₀ hsrc₁ hconv₁
   obtain ⟨hsrc', hconv'⟩ := source_and_conv_of_eqOn hEq hsrc hconv
   obtain ⟨hintn, hneckArea⟩ := integrableOn_and_setIntegral_comp_endChart_plumbedReceivingMap hu₁
-    hσ₀ (q := one) (by decide) hL
-  have hE₀ := integrableOn_iff_and_setIntegral_eq_of_eqOn (φ := σ) hEq₀
-  have hE := integrableOn_iff_and_setIntegral_eq_of_eqOn (φ := σ) hEq
+    hσ₀ (q := one) (by decide) (by linarith)
+  have hpos : IsOpen {z : ℝ × ℝ | 0 < z.1} := isOpen_lt continuous_const continuous_fst
+  have hE₀ := integrableOn_Ici_prod_Icc_iff_and_setIntegral_eq_of_eventuallyEq σ fun z hz ↦
+    hEq₀.eventuallyEq_of_mem (hpos.mem_nhds hz.1)
+  have hE := integrableOn_Ici_prod_Icc_iff_and_setIntegral_eq_of_eventuallyEq σ fun z hz ↦
+    hEq.eventuallyEq_of_mem (hpos.mem_nhds hz.1)
   obtain ⟨O, hO, hSO, hEO⟩ := eqOn_plumbedReceivingMap (u := u) (q := one) (by decide) hL
   have hA := area_pantsGlue_pairOfPantsHom
     (contMDiffOn_plumbedReceivingMap hu (by decide) (by linarith))
@@ -1086,14 +959,10 @@ theorem area_glue₃_plumbedSphereHomRight (hL : 4 < L)
   refine hA.trans ?_
   rw [area_pantsGlue_plumbedInsertedHom (by decide) hL hu hγ₂ hγ₃ hξ₂ hξp₂ hξΦ₂ hsrc₂ hconv₂ hint₂
     hξ₃ hξp₃ hξΦ₃ hsrc₃ hconv₃ hint₃ hneck hω hc₂ hc₃ hn hI₀₁ hI₀ hI₁ q₂ q₃]
-  have e₀ : (∫ z in Ici 0 ×ˢ Icc 0 1, σ (plumbedReceivingMap one L u (endChart zero z))
-      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (plumbedReceivingMap one L u ∘ endChart zero) z (1, 0),
-        mfderiv 𝓘(ℝ, ℝ × ℝ) I (plumbedReceivingMap one L u ∘ endChart zero) z (0, 1)]) =
-      ∫ z in Ici 0 ×ˢ Icc 0 1, σ (u (endChart zero z))
-        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ endChart zero) z (1, 0),
-          mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ endChart zero) z (0, 1)] := hE₀.2
-  rw [e₀, hE.2, hneckArea,
-    setIntegral_congr_of_eqOn hO hEO (measurableSet_preimage_truncation 0) hSO,
+  simp only [Function.comp_apply] at hE₀
+  rw [hE₀.2, hE.2, hneckArea,
+    setIntegral_apply_mfderiv_congr σ (measurableSet_preimage_truncation 0)
+      fun z hz ↦ hEO.eventuallyEq_of_mem (hO.mem_nhds (hSO hz)),
     ← rectangleIntegral_neck_add hu₁ hσ₀ (by decide) hL]
   ring
 
