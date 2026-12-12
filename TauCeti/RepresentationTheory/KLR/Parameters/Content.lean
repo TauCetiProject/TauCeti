@@ -49,8 +49,8 @@ def parameterProductLeadingUnit (ν : I →₀ ℕ) (c : I) : kˣ :=
   (freeCommMonoidCharEquiv.symm (fun j => if h : c = j then 1 else P.t c j h))
     (Multiplicative.ofAdd ν)
 
-/-- The content formula defining the leading unit. -/
-theorem parameterProductLeadingUnit_def (ν : I →₀ ℕ) (c : I) [∀ j, Decidable (c = j)] :
+/-- The leading unit as a `Finsupp.prod` over the content. -/
+theorem parameterProductLeadingUnit_eq_finsuppProd (ν : I →₀ ℕ) (c : I) [∀ j, Decidable (c = j)] :
     P.parameterProductLeadingUnit ν c =
       ν.prod (fun j m => (if h : c = j then 1 else P.t c j h) ^ m) := by
   unfold parameterProductLeadingUnit
@@ -62,19 +62,14 @@ theorem parameterProductLeadingUnit_def (ν : I →₀ ℕ) (c : I) [∀ j, Deci
 /-- The empty parameter product has leading unit one. -/
 @[simp]
 theorem parameterProductLeadingUnit_zero (c : I) : P.parameterProductLeadingUnit 0 c = 1 := by
-  classical
-  unfold parameterProductLeadingUnit
-  exact map_one (freeCommMonoidCharEquiv.symm (fun j => if h : c = j then 1 else P.t c j h))
+  simp only [parameterProductLeadingUnit, ofAdd_zero, map_one]
 
 /-- The leading unit is multiplicative under addition of contents. -/
 @[simp]
 theorem parameterProductLeadingUnit_add (μ ν : I →₀ ℕ) (c : I) :
     P.parameterProductLeadingUnit (μ + ν) c =
       P.parameterProductLeadingUnit μ c * P.parameterProductLeadingUnit ν c := by
-  classical
-  unfold parameterProductLeadingUnit
-  exact map_mul (freeCommMonoidCharEquiv.symm (fun j => if h : c = j then 1 else P.t c j h))
-    (Multiplicative.ofAdd μ) (Multiplicative.ofAdd ν)
+  simp only [parameterProductLeadingUnit, ofAdd_add, map_mul]
 
 /-- The leading unit on the content of a single colour. -/
 @[simp]
@@ -82,7 +77,7 @@ theorem parameterProductLeadingUnit_single (j : I) (m : ℕ) (c : I) [Decidable 
     P.parameterProductLeadingUnit (Finsupp.single j m) c =
       (if h : c = j then 1 else P.t c j h) ^ m := by
   classical
-  rw [parameterProductLeadingUnit_def, Finsupp.prod_single_index (by simp)]
+  rw [parameterProductLeadingUnit_eq_finsuppProd, Finsupp.prod_single_index (by simp)]
   congr 1
   split_ifs <;> rfl
 
@@ -107,15 +102,16 @@ theorem parameterProductLeadingUnit_map (f : k →+* S) (ν : I →₀ ℕ) (c :
     (P.map f).parameterProductLeadingUnit ν c =
       Units.map f.toMonoidHom (P.parameterProductLeadingUnit ν c) := by
   classical
-  simp only [parameterProductLeadingUnit_def, Finsupp.prod, map_prod, map_pow, apply_dite,
-    map_one, map_t]
+  simp only [parameterProductLeadingUnit_eq_finsuppProd, Finsupp.prod, map_prod, map_pow,
+    apply_dite, map_one, map_t]
 
 /-- Computing the leading unit as a product over the strands of any sequence of that content. -/
 theorem parameterProductLeadingUnit_eq_prod (i : Seq ν) (c : I)
     [DecidablePred fun r : Fin ν.degree => c ≠ i r] :
     P.parameterProductLeadingUnit ν c = ∏ r, (if h : c ≠ i r then P.t c (i r) h else 1) := by
   classical
-  rw [parameterProductLeadingUnit_def, ← i.prod_comp fun j => if h : c = j then 1 else P.t c j h]
+  rw [parameterProductLeadingUnit_eq_finsuppProd,
+    ← i.prod_comp fun j => if h : c = j then 1 else P.t c j h]
   refine Finset.prod_congr rfl fun r _ => ?_
   by_cases h : c = i r <;> simp [h]
 
