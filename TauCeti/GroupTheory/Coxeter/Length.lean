@@ -81,6 +81,14 @@ theorem length_mul_add_and_iff (u v w : W) :
   rw [mul_assoc] at h₃
   omega
 
+/-- Concatenating reduced words gives a reduced word when their products have additive length. -/
+theorem IsReduced.append_of_length_mul {cs : CoxeterSystem M W} {α β : List B}
+    (hα : cs.IsReduced α) (hβ : cs.IsReduced β)
+    (h : cs.length (cs.wordProd α * cs.wordProd β) =
+      cs.length (cs.wordProd α) + cs.length (cs.wordProd β)) :
+    cs.IsReduced (α ++ β) := by
+  simp only [IsReduced, cs.wordProd_append, List.length_append, h, hα.eq, hβ.eq]
+
 /-! ### Simple reflections are involutions -/
 
 /-- **A simple reflection is not the identity**: it has length one. -/

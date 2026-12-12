@@ -802,9 +802,7 @@ the given basis of the model space. -/
 @[simp]
 theorem localFrame_trivializationAt_self {ι : Type*} (b : Basis ι 𝕜 E) (x : M) (i : ι) :
     (trivializationAt E (TangentSpace I) x).localFrame b i x = b i := by
-  have hx : x ∈ (trivializationAt E (TangentSpace I) x).baseSet :=
-    mem_baseSet_trivializationAt E (TangentSpace I) x
-  rw [← TauCeti.Manifold.symmL_basis_eq_localFrame b hx (i := i)]
+  rw [← TauCeti.Manifold.symmL_basis_eq_localFrame b (i := i)]
   exact symmL_trivializationAt_self (I := I) x (b i)
 
 end BasePoint

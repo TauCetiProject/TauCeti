@@ -5,12 +5,15 @@ Authors: Cameron Freer, The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Countable.Defs
 public import Mathlib.Data.Finmap
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Order.Hom.Basic
 public import TauCeti.SetTheory.Forcing.Atomless
 import TauCeti.Data.Finmap
 import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Basic.Countable.Basic
+import Mathlib.Logic.Equiv.List
 
 /-!
 # Finite partial functions as forcing conditions
@@ -175,6 +178,12 @@ theorem lookup_eq_some_iff : p.lookup i = some b ↔ (⟨i, b⟩ : Σ i, β i) �
 theorem ext (h : ∀ i, p.lookup i = q.lookup i) : p = q := by
   cases p; cases q
   exact congrArg _ (Finmap.ext_lookup h)
+
+/-- Over countably many coordinates, each with countably many values, there are countably many
+finite partial functions. -/
+instance [Countable ι] [∀ i, Countable (β i)] : Countable (FinitePartialFunction β) :=
+  Function.Injective.countable (f := fun p : FinitePartialFunction β ↦ p.toFinmap.entries)
+    fun ⟨_⟩ ⟨_⟩ h ↦ congrArg _ (Finmap.ext h)
 
 /-- A condition decides a coordinate exactly when it assigns it a value. -/
 theorem mem_keys : i ∈ p.keys ↔ (p.lookup i).isSome := by
