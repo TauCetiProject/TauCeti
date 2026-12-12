@@ -43,6 +43,8 @@ zero interval. Degenerate intervals with equal endpoints require no separate hyp
   for every entry.
 * `TauCeti.matrixBox_mono`: if `J i j ≤ J' i j` for every entry, then
   `TauCeti.matrixBox J ⊆ TauCeti.matrixBox J'`.
+* `TauCeti.fst_mem_matrixBox`: the matrix of lower endpoints `(J i j).fst` lies in
+  `TauCeti.matrixBox J`.
 * `TauCeti.matrixBox_def`: over a partial order, `TauCeti.matrixBox J` is the preimage under
   `Matrix.of.symm` of the product over rows and columns of the entry intervals.
 * `TauCeti.intervalMulVec_apply`: each coordinate of an interval matrix-vector product is the sum
@@ -105,6 +107,13 @@ theorem matrixBox_mono {J J' : ι → κ → NonemptyInterval α} (hJ : ∀ i j,
   obtain ⟨hfst, hsnd⟩ := NonemptyInterval.le_def.mp (hJ i j)
   obtain ⟨h₁, h₂⟩ := NonemptyInterval.mem_def.mp (mem_matrixBox.mp hM i j)
   exact ⟨hfst.trans h₁, h₂.trans hsnd⟩
+
+/-- The lower endpoints of the entry intervals form a matrix with entries in them. -/
+theorem fst_mem_matrixBox (J : ι → κ → NonemptyInterval α) :
+    Matrix.of (fun i j ↦ (J i j).fst) ∈ matrixBox J := by
+  refine mem_matrixBox.mpr fun i j ↦ ?_
+  rw [Matrix.of_apply, NonemptyInterval.mem_def]
+  exact ⟨le_rfl, (J i j).fst_le_snd⟩
 
 end Preorder
 
