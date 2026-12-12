@@ -239,6 +239,43 @@ end Equiv
 
 end FusionRules
 
+namespace PreFSymbols
+
+variable {ι : Type u} [Fintype ι] [DecidableEq ι] {R : Type v} {S : Type v'} {T : Type v''}
+  [CommSemiring R] [CommSemiring S] [CommSemiring T] {N : FusionRules ι}
+
+/-- **Base change** of pre-F-symbols along a ring homomorphism, applied entrywise. -/
+def map (f : R →+* S) (P : PreFSymbols R N) : PreFSymbols S N where
+  F a b c d := (P.F a b c d).map f
+  Finv a b c d := (P.Finv a b c d).map f
+  F_mul_Finv a b c d := by
+    rw [← Matrix.map_mul, P.F_mul_Finv, Matrix.map_one _ (map_zero f) (map_one f)]
+  Finv_mul_F a b c d := by
+    rw [← Matrix.map_mul, P.Finv_mul_F, Matrix.map_one _ (map_zero f) (map_one f)]
+  triangle a c d j l := by
+    simp [P.triangle, apply_ite f]
+
+@[simp]
+theorem map_F (f : R →+* S) (P : PreFSymbols R N) (a b c d : ι) :
+    (P.map f).F a b c d = (P.F a b c d).map f := (rfl)
+
+@[simp]
+theorem map_Finv (f : R →+* S) (P : PreFSymbols R N) (a b c d : ι) :
+    (P.map f).Finv a b c d = (P.Finv a b c d).map f := (rfl)
+
+@[simp]
+theorem map_id (P : PreFSymbols R N) : P.map (RingHom.id R) = P := by
+  ext
+  simp
+
+@[simp]
+theorem map_map (f : R →+* S) (g : S →+* T) (P : PreFSymbols R N) :
+    (P.map f).map g = P.map (g.comp f) := by
+  ext
+  simp
+
+end PreFSymbols
+
 namespace FSymbols
 
 variable {ι : Type u} {ι' : Type u'} {ι'' : Type u''} [Fintype ι] [DecidableEq ι] [Fintype ι']
@@ -389,6 +426,10 @@ theorem map_F (f : R →+* S) (P : FSymbols R N) (a b c d : ι) :
 @[simp]
 theorem map_Finv (f : R →+* S) (P : FSymbols R N) (a b c d : ι) :
     (P.map f).Finv a b c d = (P.Finv a b c d).map f := (rfl)
+
+@[simp]
+theorem toPreFSymbols_map (f : R →+* S) (P : FSymbols R N) :
+    (P.map f).toPreFSymbols = P.toPreFSymbols.map f := (rfl)
 
 @[simp]
 theorem map_id (P : FSymbols R N) : P.map (RingHom.id R) = P := by
