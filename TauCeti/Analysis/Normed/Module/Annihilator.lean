@@ -32,7 +32,9 @@ is dense exactly when its annihilator is zero. The dual distance formula
 subspace whose annihilator is finite-dimensional has finite codimension
 (`Submodule.finiteDimensional_quotient_of_finiteDimensional_orthogonalBilin`). Dually, a
 finite-dimensional subspace of the strong dual is the continuous annihilator of its
-preannihilator. As an application, `ContinuousLinearMap.surjective_smul_add_apply_iff`
+preannihilator. In finite dimension, a functional vanishing on an intersection splits into
+functionals vanishing on the two subspaces (`Submodule.exists_add_eq_of_forall_mem_inf`).
+As an application, `ContinuousLinearMap.surjective_smul_add_apply_iff`
 characterizes surjectivity of `(τ, ξ) ↦ τ • w + H ξ` onto the dual of a finite-dimensional
 space for symmetric `H`. Over the real or complex field, a weak sum of a subfamily lies in
 the closed linear span of the family
@@ -193,6 +195,27 @@ theorem mem_topologicalClosure_span_range_of_forall_hasSum_indicator {u : ι →
   · simp [hi]
 
 end TauCeti
+
+namespace Submodule
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+
+/-- In finite dimension, a continuous linear functional `β` vanishing on `V ⊓ W` is the sum
+`ν + μ` of a continuous linear functional `ν` vanishing on `V` and one `μ` vanishing on `W`: the
+annihilator of an intersection is the sum of the annihilators. -/
+theorem exists_add_eq_of_forall_mem_inf (V : Submodule 𝕜 E) {W : Submodule 𝕜 E} {β : StrongDual 𝕜 E}
+    (hβ : ∀ a ∈ V ⊓ W, β a = 0) :
+    ∃ ν μ : StrongDual 𝕜 E, (∀ a ∈ V, ν a = 0) ∧ (∀ a ∈ W, μ a = 0) ∧ ν + μ = β := by
+  have hmem : (β : E →ₗ[𝕜] 𝕜) ∈ (V ⊓ W).dualAnnihilator := (mem_dualAnnihilator _).2 hβ
+  rw [Subspace.dualAnnihilator_inf_eq, mem_sup] at hmem
+  obtain ⟨ν, hν, μ, hμ, hsum⟩ := hmem
+  refine ⟨LinearMap.toContinuousLinearMap ν, LinearMap.toContinuousLinearMap μ,
+    (mem_dualAnnihilator _).1 hν, (mem_dualAnnihilator _).1 hμ, ?_⟩
+  ext a
+  simpa using LinearMap.congr_fun hsum a
+
+end Submodule
 
 /-! ### Maps onto the dual of a finite-dimensional space -/
 
