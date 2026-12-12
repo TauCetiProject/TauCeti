@@ -258,8 +258,8 @@ theorem eLpNorm_sum_le_of_isRelativeCondExp {s : Finset ι} {f h : ι → Ω →
     exact le_top
   -- Each `fᵢ` lies below the sum, hence in `Lᵖ`, hence is σ-integrable for `ℱ i`.
   have hσ : ∀ i ∈ s, SigmaIntegrable (ℱ i) (f i) μ := fun i hi ↦ by
-    refine MemLp.sigmaIntegrable (ℱ.le i) hp (memLp_iff.2 ((eLpNorm_mono_ae (hf i hi) ?_).trans_lt
-      hF))
+    refine MemLp.sigmaIntegrable (ℱ.le i) hp ((memLp_iff_eLpNorm_of_ne_zero
+      (zero_lt_one.trans_le hp).ne').2 ((eLpNorm_mono_ae (hf i hi) ?_).trans_lt hF))
     filter_upwards [(eventually_all_finset s).2 hf0] with ω hω
     rw [Real.norm_of_nonneg (hω i hi), Real.norm_of_nonneg (Finset.sum_nonneg hω)]
     exact Finset.single_le_sum hω hi
@@ -294,7 +294,8 @@ theorem eLpNorm_tsum_ofReal_le_of_isRelativeCondExp [Countable ι] {f h : ι →
     exact le_top
   -- Each `fᵢ` lies below the series, hence in `Lᵖ`, hence is σ-integrable for `ℱ i`.
   have hσ : ∀ i, SigmaIntegrable (ℱ i) (f i) μ := fun i ↦ by
-    refine MemLp.sigmaIntegrable (ℱ.le i) hp (memLp_iff.2 ((eLpNorm_mono_eNorm_ae (hf i)
+    refine MemLp.sigmaIntegrable (ℱ.le i) hp ((memLp_iff_eLpNorm_of_ne_zero
+      (zero_lt_one.trans_le hp).ne').2 ((eLpNorm_mono_eNorm_ae (hf i)
       ((hf0 i).mono fun ω hω ↦ ?_)).trans_lt hF))
     rw [Real.eNorm_of_nonneg hω, eNorm_eq_self]
     exact le_tsum (fun j ↦ ENNReal.ofReal (f j ω)) i
