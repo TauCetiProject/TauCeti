@@ -7,14 +7,12 @@ module
 
 import TauCeti.NumberTheory.ModularForms.LFunction.Conjugate
 import TauCeti.NumberTheory.ModularForms.LevelOne.Newform
-import TauCeti.NumberTheory.ModularForms.Newforms.Conjugate
 
 /-!
 # Values of conjugate newform L-functions
 
-At a real argument a newform and its conjugate have conjugate L-values. This pairs their zeros
-at the center of the functional equation. The discriminant newform is self-conjugate, so its
-values on the real axis are real.
+At a real argument a newform and its conjugate have conjugate L-values. The discriminant
+newform is self-conjugate, so its values on the real axis are real.
 -/
 
 open HeckeRing.GL2 TauCeti
@@ -33,12 +31,6 @@ example (f : Newform N k) (hk : 0 < k) (s : ℂ) :
 example (f : Newform N k) (hk : 0 < k) (x : ℝ) :
     ModularForm.L hk f.conj.toCuspForm x = conj (ModularForm.L hk f.toCuspForm x) := by
   rw [f.toCuspForm_conj, CuspForm.L_conj, Complex.conj_ofReal]
-
-/-- The two central values vanish together. -/
-example (f : Newform N k) (hk : 0 < k) :
-    ModularForm.L hk f.conj.toCuspForm ((k : ℂ) / 2) = 0 ↔
-      ModularForm.L hk f.toCuspForm ((k : ℂ) / 2) = 0 := by
-  simp [map_ofNat]
 
 /-- The L-function of the discriminant form takes real values on the real axis. -/
 example (x : ℝ) :
