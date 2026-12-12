@@ -63,6 +63,13 @@ is contractible and all K-groups vanish.
 * `TauCeti.ExactStructure.contractibleSpace_classifyingSpaceQ`,
   `TauCeti.ExactStructure.subsingleton_kGroup`: when every object is zero, `BQ(E)` is contractible
   and the K-groups vanish.
+
+## References
+
+* Daniel Quillen, *Higher algebraic K-theory: I*, in *Algebraic K-theory I*, Lecture Notes in
+  Mathematics **341** (1973), 85--147, §2, pp. 99--104.
+* Charles A. Weibel, *The K-book: An Introduction to Algebraic K-theory*, Chapter IV,
+  Definition 6.3.
 -/
 
 public section
@@ -123,6 +130,12 @@ noncomputable def homotopyGroupMulEquivKGroup {Z : C} (hZ : IsZero Z) (n : ℕ) 
     π_ (n + 1) E.classifyingSpaceQ (vertex (QConstruction.mk E Z)) ≃* E.KGroup n :=
   homotopyGroupMulEquivOfPath (E.zeroPath hZ)
 
+/-- The change of zero object is base-point change along `zeroPath`. -/
+theorem homotopyGroupMulEquivKGroup_apply {Z : C} (hZ : IsZero Z) (n : ℕ)
+    (a : π_ (n + 1) E.classifyingSpaceQ (vertex (QConstruction.mk E Z))) :
+    E.homotopyGroupMulEquivKGroup hZ n a = homotopyGroupTransport (E.zeroPath hZ) a :=
+  homotopyGroupMulEquivOfPath_apply _ a
+
 /-- For the zero object itself, the change of zero object is the identity. -/
 @[simp]
 theorem homotopyGroupMulEquivKGroup_zero (n : ℕ) :
@@ -166,10 +179,10 @@ left. -/
 theorem zerothHomotopyKTheorySpaceEquiv_mk_trans (γ δ : E.KTheorySpace) :
     E.zerothHomotopyKTheorySpaceEquiv ⟦γ.trans δ⟧ =
       E.zerothHomotopyKTheorySpaceEquiv ⟦δ⟧ * E.zerothHomotopyKTheorySpaceEquiv ⟦γ⟧ := by
-  rw [zerothHomotopyKTheorySpaceEquiv_mk, zerothHomotopyKTheorySpaceEquiv_mk,
-    zerothHomotopyKTheorySpaceEquiv_mk, ← map_mul]
   -- Mathlib's fundamental group multiplies `p * q` as the path `q` followed by `p`.
-  rfl
+  rw [zerothHomotopyKTheorySpaceEquiv_mk, zerothHomotopyKTheorySpaceEquiv_mk,
+    zerothHomotopyKTheorySpaceEquiv_mk, ← map_mul, FundamentalGroup.mul_def,
+    Path.Homotopic.Quotient.mk_trans]
 
 /-- **The higher homotopy groups of the K-theory space are the higher K-groups.** The loop-space
 shift identifies `π_(n+1) K(E)`, based at the constant loop, with
@@ -177,6 +190,12 @@ shift identifies `π_(n+1) K(E)`, based at the constant loop, with
 noncomputable def homotopyGroupKTheorySpaceMulEquiv (n : ℕ) :
     π_ (n + 1) E.KTheorySpace (Path.refl E.zeroVertex) ≃* E.KGroup (n + 1) :=
   HomotopyGroup.pathLoopSpaceMulEquiv n
+
+/-- The identification `π_(n+1) K(E) ≃* K_(n+1)(E)` is the loop-space shift
+`HomotopyGroup.pathLoopSpaceMulEquiv`. -/
+theorem homotopyGroupKTheorySpaceMulEquiv_def (n : ℕ) :
+    E.homotopyGroupKTheorySpaceMulEquiv n = HomotopyGroup.pathLoopSpaceMulEquiv n :=
+  (rfl)
 
 /-! ### Maps induced by exact functors -/
 
@@ -197,12 +216,13 @@ theorem QConstruction.homotopic_classifyingSpaceMap_map_of_iso (hF : E.IsConflat
 /-- Functors `Q(E) ⥤ Q(E')` joined by a natural transformation induce the same homomorphism from
 the homotopy groups at the base point of `BQ(E)` to those at the base point of `BQ(E')`. The
 Q-morphisms that move the base point into `0` play no role, as there is only one. -/
-private theorem homotopyGroupHom_eq_of_natTrans {Φ Ψ : E.QConstruction ⥤ E'.QConstruction}
-    (η : Φ ⟶ Ψ) {N : Type*} [Fintype N] [DecidableEq N] [Nonempty N]
+private theorem classifyingSpaceHomotopyGroupHom_eq_of_natTrans
+    {Φ Ψ : E.QConstruction ⥤ E'.QConstruction} (η : Φ ⟶ Ψ)
+    {N : Type*} [Fintype N] [DecidableEq N] [Nonempty N]
     (f : Φ.obj (QConstruction.mk E 0) ⟶ QConstruction.mk E' 0)
     (g : Ψ.obj (QConstruction.mk E 0) ⟶ QConstruction.mk E' 0) :
-    homotopyGroupHom (N := N) Φ f = homotopyGroupHom Ψ g := by
-  rw [← homotopyGroupHom_app_comp η g]
+    Φ.classifyingSpaceHomotopyGroupHom (N := N) f = Ψ.classifyingSpaceHomotopyGroupHom g := by
+  rw [← Functor.classifyingSpaceHomotopyGroupHom_app_comp η g]
   congr 1
   exact (QConstruction.subsingleton_hom_of_isZero (Φ.obj (QConstruction.mk E 0)).obj
     (isZero_zero D)).elim _ _
@@ -212,15 +232,30 @@ map `K_n(E) → K_n(E')` of the functor `Q(F)` on homotopy groups of classifying
 base-point change along the edge of the Q-isomorphism `F 0 ≅ 0`. -/
 noncomputable def KGroup.map (hF : E.IsConflationExact E' F) (n : ℕ) :
     E.KGroup n →* E'.KGroup n :=
-  homotopyGroupHom (QConstruction.map hF) (QConstruction.mapZeroObject hF).hom
+  (QConstruction.map hF).classifyingSpaceHomotopyGroupHom (QConstruction.mapZeroObject hF).hom
+
+/-- The map of K-groups induced by `F` is the homomorphism of homotopy groups of the functor
+`Q(F)` and the Q-isomorphism `F 0 ≅ 0`. -/
+theorem KGroup.map_def (hF : E.IsConflationExact E' F) (n : ℕ) :
+    KGroup.map hF n = (QConstruction.map hF).classifyingSpaceHomotopyGroupHom
+      (QConstruction.mapZeroObject hF).hom :=
+  (rfl)
+
+/-- The map of K-groups induced by `F` applies the map of classifying spaces of `Q(F)` and then
+transports along the edge of the Q-isomorphism `F 0 ≅ 0`. -/
+theorem KGroup.map_apply (hF : E.IsConflationExact E' F) (n : ℕ) (a : E.KGroup n) :
+    KGroup.map hF n a = homotopyGroupTransport (edge (QConstruction.mapZeroObject hF).hom)
+      (HomotopyGroup.map (QConstruction.map hF).classifyingSpaceMap.hom
+        ((QConstruction.map hF).classifyingSpaceMap_vertex _) a) := by
+  rw [KGroup.map_def, Functor.classifyingSpaceHomotopyGroupHom_apply]
 
 variable (E) in
 /-- The identity functor induces the identity of the K-groups. -/
 @[simp]
 theorem KGroup.map_id (n : ℕ) :
     KGroup.map (IsConflationExact.id (E := E)) n = MonoidHom.id (E.KGroup n) :=
-  (homotopyGroupHom_eq_of_natTrans (eqToHom (QConstruction.map_id E)) _
-    (𝟙 (QConstruction.mk E 0))).trans (homotopyGroupHom_id _)
+  (classifyingSpaceHomotopyGroupHom_eq_of_natTrans (eqToHom (QConstruction.map_id E)) _
+    (𝟙 (QConstruction.mk E 0))).trans (Functor.classifyingSpaceHomotopyGroupHom_id _)
 
 /-- **Functoriality.** A composite of conflation-exact functors induces the composite of the maps
 of K-groups. -/
@@ -228,13 +263,13 @@ theorem KGroup.map_comp {K : Type u} [Category.{v} K] [Preadditive K] [HasZeroOb
     [HasBinaryBiproducts K] {E'' : ExactStructure K} {H : D ⥤ K} [H.Additive]
     (hF : E.IsConflationExact E' F) (hH : E'.IsConflationExact E'' H) (n : ℕ) :
     KGroup.map (hF.comp hH) n = (KGroup.map hH n).comp (KGroup.map hF n) :=
-  (homotopyGroupHom_eq_of_natTrans (eqToHom (QConstruction.map_comp hF hH)) _ _).trans
-    (homotopyGroupHom_comp _ _ _ _)
+  (classifyingSpaceHomotopyGroupHom_eq_of_natTrans (eqToHom (QConstruction.map_comp hF hH)) _
+    _).trans (Functor.classifyingSpaceHomotopyGroupHom_comp _ _ _ _)
 
 /-- **Isomorphic exact functors induce the same maps of K-groups.** -/
 theorem KGroup.map_eq_of_iso (hF : E.IsConflationExact E' F) (hG : E.IsConflationExact E' G)
     (e : F ≅ G) (n : ℕ) : KGroup.map hF n = KGroup.map hG n :=
-  homotopyGroupHom_eq_of_natTrans (QConstruction.mapNatIso hF hG e).hom _ _
+  classifyingSpaceHomotopyGroupHom_eq_of_natTrans (QConstruction.mapNatIso hF hG e).hom _ _
 
 end Map
 
