@@ -172,6 +172,46 @@ theorem setOf_lt_decreasingRearrangement (f : α → ℝ≥0∞) (c : ℝ≥0∞
   ext s
   exact μ.lt_decreasingRearrangement_iff
 
+/-- The positive interval below the total mass is measurable. -/
+theorem measurableSet_Ioi_inter_setOf_ofReal_lt : MeasurableSet
+    (Ioi (0 : ℝ) ∩ {t | ENNReal.ofReal t < μ univ}) :=
+  measurableSet_Ioi.inter (measurableSet_lt ENNReal.measurable_ofReal measurable_const)
+
+/-- Almost-everywhere positivity transfers to the rearrangement below the total mass. -/
+theorem ae_decreasingRearrangement_pos
+    (hpos : ∀ᵐ x ∂μ, 0 < f x) :
+    ∀ᵐ t ∂(volume.restrict (Ioi 0 ∩ {t | ENNReal.ofReal t < μ univ})),
+      0 < μ.decreasingRearrangement f t := by
+  have hm : μ {x | 0 < f x} = μ univ :=
+    measure_congr (hpos.mono fun _ hx ↦ iff_of_true hx (mem_univ _))
+  filter_upwards [ae_restrict_mem μ.measurableSet_Ioi_inter_setOf_ofReal_lt] with t ht
+  exact μ.lt_decreasingRearrangement_iff.2 (hm.symm ▸ ht.2)
+
+/-- The rearrangement is finite at positive arguments if the function is almost everywhere finite
+and has a finite superlevel set at a finite height. -/
+theorem decreasingRearrangement_lt_top_of_superlevels (hf : AEMeasurable f μ)
+    (hfin : ∀ᵐ x ∂μ, f x < ∞) {b : ℝ≥0∞} (hb : b ≠ ∞)
+    (hlevel : μ {x | b < f x} ≠ ∞) {t : ℝ} (ht : 0 < t) :
+    μ.decreasingRearrangement f t < ∞ := by
+  let c (n : ℕ) := b + (n : ℝ≥0∞)
+  let A (n : ℕ) := {x | c n < f x}
+  have hcmono : Monotone c := fun _ _ hmn => add_le_add_right (Nat.cast_le.2 hmn) b
+  have hlim := tendsto_measure_iInter_atTop (μ := μ) (s := A)
+    (fun _ ↦ nullMeasurableSet_lt aemeasurable_const hf)
+    (fun _ _ hij _ hx ↦ (hcmono hij).trans_lt hx)
+    ⟨0, by simpa only [A, c, Nat.cast_zero, add_zero] using hlevel⟩
+  have hzero : μ (⋂ i, A i) = 0 := by
+    refine measure_mono_null (fun x hx ↦ ?_) (ae_iff.1 hfin)
+    simp only [mem_iInter, A, mem_ofPred_eq] at hx
+    change ¬ f x < ∞
+    intro h
+    obtain ⟨n, hn⟩ := ENNReal.exists_nat_gt h.ne
+    exact (not_lt_of_ge (hn.le.trans le_add_self)) (hx n)
+  rw [hzero] at hlim
+  obtain ⟨i, hi⟩ := (hlim.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 ht))).exists
+  exact (μ.decreasingRearrangement_le_iff.2 hi.le).trans_lt
+    (ENNReal.add_ne_top.2 ⟨hb, ENNReal.natCast_ne_top _⟩).lt_top
+
 /-- The infimum defining `f* s` is attained: the superlevel set of `f` at the level `f* s` has
 measure at most `s`. -/
 theorem measure_setOf_decreasingRearrangement_lt_le (f : α → ℝ≥0∞) (s : ℝ) :
