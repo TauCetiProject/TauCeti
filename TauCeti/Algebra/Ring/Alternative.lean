@@ -35,8 +35,9 @@ nucleus of a magma or non-associative ring.
 * `TauCeti.AlternativeLaws.mulOpposite`: the opposite magma of an alternative magma is
   alternative.
 * `TauCeti.AlternativeLaws.associator_swap_left`, `TauCeti.AlternativeLaws.associator_swap_right`,
-  `TauCeti.AlternativeLaws.associator_self_outer`, `TauCeti.AlternativeLaws.associator_rev`:
-  alternating properties of the associator in an alternative ring.
+  `TauCeti.AlternativeLaws.associator_self_outer`, `TauCeti.AlternativeLaws.flexible`,
+  `TauCeti.AlternativeLaws.associator_rev`, `TauCeti.AlternativeLaws.associator_cyclic`:
+  alternating properties of the associator and the flexible law in an alternative ring.
 * `TauCeti.AlternativeLaws.associator_self_mul_middle`,
   `TauCeti.AlternativeLaws.associator_mul_self_middle_of_eq_zero`,
   `TauCeti.AlternativeLaws.mul_associator_add_associator_mul_middle_eq_zero`,
@@ -217,11 +218,20 @@ theorem associator_self_outer (hR : AlternativeLaws R) (x y : R) :
     associator x y x = 0 := by
   rw [hR.associator_swap_right, hR.associator_self_left, neg_zero]
 
+/-- **The flexible law**: `x * y * x = x * (y * x)`. -/
+theorem flexible (hR : AlternativeLaws R) (x y : R) : x * y * x = x * (y * x) :=
+  sub_eq_zero.1 (hR.associator_self_outer x y)
+
 /-- Reversing all three arguments of the associator changes its sign. -/
 theorem associator_rev (hR : AlternativeLaws R) (x y z : R) :
     associator x y z = -associator z y x := by
   rw [hR.associator_swap_left y x z, hR.associator_swap_right y z x,
     hR.associator_swap_left z y x, neg_neg]
+
+/-- Cyclic permutation of all three arguments preserves the associator. -/
+theorem associator_cyclic (hR : AlternativeLaws R) (x y z : R) :
+    associator x y z = associator y z x := by
+  rw [hR.associator_swap_left y x z, hR.associator_swap_right y z x, neg_neg]
 
 /-- Left multiplication identity for the associator in an alternative ring:
 `associator a (a * b) d = associator (a * a) b d - a * associator a b d`. -/
@@ -258,9 +268,8 @@ theorem associator_mul_self_middle_of_eq_zero (hR : AlternativeLaws R) {s m d : 
 /-- **The left Moufang identity**: `x * y * x * z = x * (y * (x * z))`. -/
 theorem moufang_left (hR : AlternativeLaws R) (x y z : R) :
     x * y * x * z = x * (y * (x * z)) := by
-  have hflex : x * y * x = x * (y * x) := sub_eq_zero.1 (hR.associator_self_outer x y)
   have hlin := hR.mul_associator_add_associator_mul_middle_eq_zero x y z
-  rw [hflex]
+  rw [hR.flexible x y]
   apply eq_of_sub_eq_zero
   have h : x * (y * x) * z - x * (y * (x * z)) =
       x * associator y x z + associator x (y * x) z := by
@@ -271,24 +280,19 @@ theorem moufang_left (hR : AlternativeLaws R) (x y z : R) :
 theorem moufang_right (hR : AlternativeLaws R) (x y z : R) :
     x * (y * z * y) = x * y * z * y := by
   have h := hR.mulOpposite.moufang_left (MulOpposite.op y) (MulOpposite.op z) (MulOpposite.op x)
-  have hflex : y * (z * y) = y * z * y := (sub_eq_zero.1 (hR.associator_self_outer y z)).symm
   apply MulOpposite.op_injective
-  simpa [← MulOpposite.op_mul, hflex] using h
+  simpa [← MulOpposite.op_mul, (hR.flexible y z).symm] using h
 
 /-- **The middle Moufang identity**: `x * y * (z * x) = x * (y * z) * x`. -/
 theorem moufang_middle (hR : AlternativeLaws R) (x y z : R) :
     x * y * (z * x) = x * (y * z) * x := by
-  have hflex : x * (y * z) * x = x * ((y * z) * x) :=
-    sub_eq_zero.1 (hR.associator_self_outer x (y * z))
-  rw [hflex]
+  rw [hR.flexible x (y * z)]
   apply eq_of_sub_eq_zero
   have hdiff : x * y * (z * x) - x * ((y * z) * x) =
       associator x y (z * x) - x * associator y z x := by
     simp only [associator_apply, mul_sub]
     abel
-  have hcyc : associator y z x = associator z x y := by
-    rw [hR.associator_swap_left z y x, hR.associator_swap_right z x y, neg_neg]
-  rw [hdiff, hcyc, hR.associator_swap_right x (z * x) y,
+  rw [hdiff, hR.associator_cyclic y z x, hR.associator_swap_right x (z * x) y,
     ← neg_eq_zero.2 (hR.mul_associator_add_associator_mul_middle_eq_zero x z y)]
   abel
 

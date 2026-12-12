@@ -841,7 +841,7 @@ theorem alternativeLaws : AlternativeLaws (Octonion R) :=
 /-- **The flexible law**: `x * y * x = x * (y * x)`, so the two bracketings of `x * y * x` agree. -/
 @[grind =]
 theorem flexible (x y : Octonion R) : x * y * x = x * (y * x) :=
-  sub_eq_zero.1 (alternativeLaws.associator_self_outer x y)
+  alternativeLaws.flexible x y
 
 /-! ### Worked examples: `Octonion ℤ` is neither commutative nor associative
 
