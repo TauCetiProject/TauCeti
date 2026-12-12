@@ -98,7 +98,8 @@ variable [IsManifold IB 1 B] [ContMDiffVectorBundle 1 FV V IB]
 
 /-- On the flat cylinder over the target of a preferred chart of the total space, the pullback of
 `H^* η`, for fibre scaling `H`, is the pullback of the chart expression of `η` by the flat fibre
-scaling `TauCeti.fiberScaling`: in the chart, `H` is that scaling. -/
+scaling `TauCeti.fiberScaling`: in the chart, `H` is that scaling
+(`TauCeti.mpullbackWithin_cylinderChart_mpullback_eq`). -/
 private theorem mpullbackWithin_cylinderChart_mpullback_vectorBundleFiberScaling
     (η : RoughForm (IB.prod 𝓘(ℝ, FV)) (TotalSpace FV V) F (k + 1)) (p : TotalSpace FV V)
     {y : EB × FV} (hy : y ∈ (extChartAt (IB.prod 𝓘(ℝ, FV)) p).target) {t : ℝ}
@@ -117,23 +118,11 @@ private theorem mpullbackWithin_cylinderChart_mpullback_vectorBundleFiberScaling
       ((extChartAt (IB.prod 𝓘(ℝ, FV)) p).target ×ˢ Icc 0 1) := fun z hz ↦ by
     simp only [Function.comp_apply, cylinderChart_apply, fiberScaling_apply]
     rw [vectorBundleFiberScaling_extChartAt_symm p hz.1, projIcc_of_mem _ hz.2]
-  have hyt : (y, t) ∈ (extChartAt (IB.prod 𝓘(ℝ, FV)) p).target ×ˢ Icc (0 : ℝ) 1 := ⟨hy, ht⟩
-  have hu : UniqueDiffWithinAt ℝ ((extChartAt (IB.prod 𝓘(ℝ, FV)) p).target ×ˢ Icc (0 : ℝ) 1)
-      (y, t) :=
-    (uniqueDiffOn_extChartAt_target p).prod uniqueDiffOn_Icc_zero_one _ hyt
-  rw [← mpullbackWithin_univ, ← mpullbackWithin_comp_at
-    ((contMDiffOn_cylinderChart (n := 1) p subset_rfl _ hyt).mdifferentiableWithinAt
-      one_ne_zero)
-    ((contMDiff_vectorBundleFiberScaling (n := 1) _).mdifferentiableAt one_ne_zero
-      |>.mdifferentiableWithinAt) (mapsTo_univ _ _) hu.uniqueMDiffWithinAt,
-    mpullbackWithin_congr hcomp hyt]
-  rw [mpullbackWithin_comp_apply_of_hasFDerivWithinAt
-    ((contDiff_fiberScaling (r := 1)).differentiable one_ne_zero _).hasFDerivAt.hasFDerivWithinAt
-    (mdifferentiableWithinAt_extChartAt_symm (hST hyt)) (hST.mono_right
-      (extChartAt_target_subset_range p)) hu η, fiberScalingPullback_apply]
-  congr 1
-  ext v
-  exact (mpullbackWithin_apply _ _ η _ v).trans (RoughForm.inChartAt_apply η p _ v).symm
+  rw [fiberScalingPullback_apply]
+  exact mpullbackWithin_cylinderChart_mpullback_eq subset_rfl (uniqueDiffOn_extChartAt_target p)
+    hST hcomp ⟨hy, ht⟩
+    ((contMDiff_vectorBundleFiberScaling (n := 1) _).mdifferentiableAt one_ne_zero)
+    ((contDiff_fiberScaling (r := 1)).differentiable one_ne_zero _).hasFDerivAt.hasFDerivWithinAt η
 
 /-- **The relative Poincaré operator in a chart.** In the preferred chart at any point `p` of the
 total space of a vector bundle, the relative Poincaré operator of a form `η` is the flat relative

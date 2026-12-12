@@ -126,9 +126,9 @@ applies even when the manifold has boundary.
   derivatives and contains the chart point.
 * `TauCeti.exists_convex_uniqueDiffOn_mem_nhdsWithin_extChartAt`: a convex neighbourhood of the
   chart point within the model range, inside the chart target, with unique derivatives and
-  interior accumulating at the chart point;
-  `TauCeti.exists_convex_subset_mem_nhdsWithin_extChartAt_target` gives a convex neighbourhood
-  within the target of any point of a chart target.
+  interior accumulating at the chart point, which the inverse chart maps into a prescribed
+  neighbourhood; `TauCeti.exists_convex_subset_mem_nhdsWithin_extChartAt_target` gives a convex
+  neighbourhood within the target of any point of a chart target.
 * `TauCeti.exists_contDiffBump_extChartAt_subset`: a bump function in the chart at an interior
   point `x` of a manifold, with closed outer ball in the chart target and image in a given
   neighbourhood of `x`; `TauCeti.isCompact_extChartAt_symm_image_closedBall` shows that the image
@@ -1207,20 +1207,20 @@ protected theorem _root_.ModelWithCorners.discreteTopology {𝕜 E H : Type*}
 
 /-- A neighbourhood of the chart point within the model range on which flat arguments in a
 chart apply: it lies in the chart target, is convex over `ℝ` with unique derivatives over the
-field of the model, and its interior accumulates at the chart point. It is the intersection of a
-small ball with `range I`, so it need not be open when `M` has boundary or corners. -/
+field of the model, and its interior accumulates at the chart point. Moreover the inverse chart
+maps it into a prescribed neighbourhood `O` of `x₀`; with `O = univ` this says nothing. It is the
+intersection of a small ball with `range I`, so it need not be open when `M` has boundary or
+corners. -/
 theorem exists_convex_uniqueDiffOn_mem_nhdsWithin_extChartAt {𝕜 E H M : Type*}
     [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
     [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
-    (x₀ : M) :
+    {x₀ : M} {O : Set M} (hO : O ∈ 𝓝 x₀) :
     ∃ s : Set E, s ⊆ (extChartAt I x₀).target ∧ UniqueDiffOn 𝕜 s ∧ Convex ℝ s ∧
       s ∈ 𝓝[Set.range I] extChartAt I x₀ x₀ ∧ extChartAt I x₀ x₀ ∈ s ∧
-      extChartAt I x₀ x₀ ∈ closure (interior s) := by
-  obtain ⟨ε, hε, hsub⟩ : ∃ ε > 0, Metric.ball (extChartAt I x₀ x₀) ε ∩ Set.range I ⊆
-      (extChartAt I x₀).target :=
-    Metric.mem_nhdsWithin_iff.mp (extChartAt_target_mem_nhdsWithin x₀)
+      extChartAt I x₀ x₀ ∈ closure (interior s) ∧ Set.MapsTo (extChartAt I x₀).symm s O := by
+  obtain ⟨ε, hε, hsub⟩ := exists_ball_inter_range_subset_extChartAt (I := I) hO
   obtain ⟨hconv, hu, hx⟩ := convex_uniqueDiffOn_ball_inter_range_extChartAt (I := I) x₀ hε
-  refine ⟨Metric.ball (extChartAt I x₀ x₀) ε ∩ Set.range I, hsub, hu, hconv, ?_, hx, ?_⟩
+  refine ⟨_, fun z hz ↦ (hsub hz).1, hu, hconv, ?_, hx, ?_, fun z hz ↦ (hsub hz).2⟩
   · rw [Set.inter_comm]
     exact inter_mem_nhdsWithin _ (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self hε))
   · rw [interior_inter, Metric.isOpen_ball.interior_eq]

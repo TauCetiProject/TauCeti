@@ -189,8 +189,8 @@ private theorem contDiffWithinAt_poincareHomotopy_inChartAt_mpullback_prodMk [Is
     IsManifold.of_le (n := ∞) (by exact_mod_cast le_top)
   have : IsManifold J ((r : WithTop ℕ∞) + 1) N :=
     IsManifold.of_le (n := ∞) (by exact_mod_cast le_top)
-  obtain ⟨t, hts, htu, htc, htn, -, -⟩ := exists_convex_uniqueDiffOn_mem_nhdsWithin_extChartAt
-    (I := J) p₀
+  obtain ⟨t, hts, htu, htc, htn, -, -, -⟩ := exists_convex_uniqueDiffOn_mem_nhdsWithin_extChartAt
+    (I := J) (x₀ := p₀) Filter.univ_mem
   obtain ⟨hs, hsu, hc⟩ :=
     convex_uniqueDiffOn_ball_inter_range_extChartAt (I := I) x (pos_of_mem_ball hw.1)
   set s := ball (extChartAt I x x) ε ∩ range I

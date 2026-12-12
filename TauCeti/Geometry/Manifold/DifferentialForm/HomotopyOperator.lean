@@ -60,6 +60,8 @@ the unit tangent vector at every time.
   `h φ` evaluated on tangent vectors is the displayed integral.
 * `TauCeti.inChartAt_homotopyOperator`: in the chart at `x₀`, `h φ` is the flat cylinder homotopy
   operator of the pullback of `φ` along `TauCeti.cylinderChart`.
+* `TauCeti.mpullbackWithin_cylinderChart_mpullback_eq`: on the flat cylinder, a pullback `S^* η`
+  is the pullback of the chart expression of `η` by any flat map representing `S` in charts.
 * `TauCeti.IsSmoothForm.homotopyOperator`: `h` preserves `C^r` regularity.
 * `TauCeti.homotopyOperator_add`, `TauCeti.homotopyOperator_sub`: `h` is additive on continuous
   forms.
@@ -381,6 +383,38 @@ theorem contMDiffOn_cylinderChart {n : WithTop ℕ∞} [IsManifold I n M] (x₀ 
   rw [cylinderChart, modelWithCornersSelf_prod, ← chartedSpaceSelf_prod]
   exact ((contMDiffOn_extChartAt_symm x₀).mono hs).prodMap contMDiffOn_projIcc
 
+/-- **The pullback `S^* η`, read on the flat cylinder.** Let `S : M × [0, 1] → N` and let
+`T : E × ℝ → E'` represent `S` in charts over a subset `s` of the chart target at `x₀`, with unique
+derivatives: `S ∘ cylinderChart I x₀ = (extChartAt I' y₀).symm ∘ T` on `s ×ˢ [0, 1]`, and `T` maps
+`s ×ˢ [0, 1]` into the chart target at `y₀`. If `T` has derivative `T'` at `p` within
+`s ×ˢ [0, 1]` and `S` is differentiable at the image of `p`, the pullback of `S^* η` to the flat
+cylinder at `p` is the pullback of the chart expression of `η` at `y₀` by `T'`.
+
+For `T = extChartAt I' y₀ ∘ S ∘ cylinderChart I x₀` this reads the homotopy operator of `S^* η`
+through the chart at `y₀`; for the fibre scaling of a vector bundle, `T` is the flat fibre scaling
+`TauCeti.fiberScaling` of a chart. -/
+theorem mpullbackWithin_cylinderChart_mpullback_eq {E' H' N : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] [IsManifold I 1 M] [IsManifold I' 1 N] {S : M × Icc (0 : ℝ) 1 → N}
+    {x₀ : M} {y₀ : N} {s : Set E} (hs : s ⊆ (extChartAt I x₀).target) (hsu : UniqueDiffOn ℝ s)
+    {T : E × ℝ → E'} (hTt : MapsTo T (s ×ˢ Icc 0 1) (extChartAt I' y₀).target)
+    (hST : EqOn (S ∘ cylinderChart I x₀) ((extChartAt I' y₀).symm ∘ T) (s ×ˢ Icc 0 1))
+    {p : E × ℝ} (hp : p ∈ s ×ˢ Icc (0 : ℝ) 1)
+    (hS : MDifferentiableAt (I.prod (𝓡∂ 1)) I' S (cylinderChart I x₀ p)) {T' : E × ℝ →L[ℝ] E'}
+    (hT : HasFDerivWithinAt T T' (s ×ˢ Icc 0 1) p) (η : RoughForm I' N F k) :
+    mpullbackWithin 𝓘(ℝ, E × ℝ) (I.prod (𝓡∂ 1)) (cylinderChart I x₀) (s ×ˢ Icc 0 1)
+      (mpullback (I.prod (𝓡∂ 1)) I' S η) p = (η.inChartAt y₀ (T p)).compContinuousLinearMap T' := by
+  have hu : UniqueDiffWithinAt ℝ (s ×ˢ Icc (0 : ℝ) 1) p := hsu.prod uniqueDiffOn_Icc_zero_one _ hp
+  rw [← mpullbackWithin_univ, ← mpullbackWithin_comp_at
+    ((contMDiffOn_cylinderChart (n := 1) x₀ hs p hp).mdifferentiableWithinAt one_ne_zero)
+    hS.mdifferentiableWithinAt (mapsTo_univ _ _) hu.uniqueMDiffWithinAt,
+    mpullbackWithin_congr hST hp, mpullbackWithin_comp_apply_of_hasFDerivWithinAt hT
+      (mdifferentiableWithinAt_extChartAt_symm (hTt hp))
+      (hTt.mono_right (extChartAt_target_subset_range y₀)) hu η]
+  congr 1
+  ext v
+  exact (mpullbackWithin_apply _ _ η _ v).trans (RoughForm.inChartAt_apply η y₀ _ v).symm
+
 /-- The pullback of a `C^r` form on `M × [0, 1]` to the flat cylinder over a subset of a chart
 target is `C^r`. -/
 private theorem contDiffOn_mpullbackWithin_cylinder {r : ℕ∞} [IsManifold I 1 M]
@@ -441,8 +475,8 @@ theorem IsSmoothForm.homotopyOperator {r : ℕ∞} [IsManifold I 1 M] [IsManifol
     {φ : RoughForm (I.prod (𝓡∂ 1)) (M × Icc (0 : ℝ) 1) F (k + 1)}
     (hφ : IsSmoothForm (I.prod (𝓡∂ 1)) r φ) : IsSmoothForm I r (homotopyOperator φ) := by
   refine IsSmoothForm.of_contDiffWithinAt_inChartAt_self fun x₀ ↦ ?_
-  obtain ⟨s, hsub, hsu, hconv, hsn, hxs, -⟩ :=
-    exists_convex_uniqueDiffOn_mem_nhdsWithin_extChartAt (I := I) x₀
+  obtain ⟨s, hsub, hsu, hconv, hsn, hxs, -, -⟩ :=
+    exists_convex_uniqueDiffOn_mem_nhdsWithin_extChartAt (I := I) (x₀ := x₀) Filter.univ_mem
   have heq : (TauCeti.homotopyOperator φ).inChartAt x₀ =ᶠ[𝓝[range I] extChartAt I x₀ x₀]
       cylinderHomotopy (mpullbackWithin 𝓘(ℝ, E × ℝ) (I.prod (𝓡∂ 1)) (cylinderChart I x₀)
         (s ×ˢ Icc 0 1) φ) := by
@@ -460,8 +494,8 @@ theorem homotopyOperator_add [IsManifold I 1 M]
     homotopyOperator (φ + ψ) = homotopyOperator φ + homotopyOperator ψ := by
   have : IsManifold I ((0 : ℕ∞) + 1 : WithTop ℕ∞) M := by simpa only [zero_add]
   funext x₀
-  obtain ⟨s, hsub, hsu, -, -, hxs, -⟩ :=
-    exists_convex_uniqueDiffOn_mem_nhdsWithin_extChartAt (I := I) x₀
+  obtain ⟨s, hsub, hsu, -, -, hxs, -, -⟩ :=
+    exists_convex_uniqueDiffOn_mem_nhdsWithin_extChartAt (I := I) (x₀ := x₀) Filter.univ_mem
   -- At `x₀`, the homotopy operator is the flat cylinder homotopy operator in the chart at `x₀`.
   have key (χ : RoughForm (I.prod (𝓡∂ 1)) (M × Icc (0 : ℝ) 1) F (k + 1)) :
       homotopyOperator χ x₀ = cylinderHomotopy (mpullbackWithin 𝓘(ℝ, E × ℝ) (I.prod (𝓡∂ 1))
@@ -495,8 +529,8 @@ private theorem intervalIntegrable_homotopyIntegrand [IsManifold I 1 M]
     (hφ : IsSmoothForm (I.prod (𝓡∂ 1)) 0 φ) (x₀ : M) :
     IntervalIntegrable (homotopyIntegrand φ x₀) volume 0 1 := by
   have : IsManifold I ((0 : ℕ∞) + 1 : WithTop ℕ∞) M := by simpa only [zero_add]
-  obtain ⟨s, hsub, hsu, -, -, hxs, -⟩ :=
-    exists_convex_uniqueDiffOn_mem_nhdsWithin_extChartAt (I := I) x₀
+  obtain ⟨s, hsub, hsu, -, -, hxs, -, -⟩ :=
+    exists_convex_uniqueDiffOn_mem_nhdsWithin_extChartAt (I := I) (x₀ := x₀) Filter.univ_mem
   obtain ⟨D, hD⟩ := isInvertible_mfderivWithin_extChartAt_symm (hsub hxs)
   let D' : E ≃L[ℝ] E := D
   let L : (E [⋀^Fin k]→L[ℝ] F) ≃L[ℝ] E [⋀^Fin k]→L[ℝ] F :=
@@ -627,8 +661,8 @@ theorem mextDeriv_homotopyOperator_add_homotopyOperator_mextDeriv [IsManifold I 
       mpullback I (I.prod (𝓡∂ 1)) (fun x ↦ (x, 1)) φ x₀ -
         mpullback I (I.prod (𝓡∂ 1)) (fun x ↦ (x, 0)) φ x₀ := by
   have : IsManifold I ((1 : ℕ∞) + 1 : WithTop ℕ∞) M := IsManifold.of_le (n := 2) (by norm_num)
-  obtain ⟨s, hsub, hsu, hconv, hsn, hxs, hxc⟩ :=
-    exists_convex_uniqueDiffOn_mem_nhdsWithin_extChartAt (I := I) x₀
+  obtain ⟨s, hsub, hsu, hconv, hsn, hxs, hxc, -⟩ :=
+    exists_convex_uniqueDiffOn_mem_nhdsWithin_extChartAt (I := I) (x₀ := x₀) Filter.univ_mem
   -- The flat pullback of `φ` to the cylinder over `s`, and its cylinder homotopy identity.
   set η := mpullbackWithin 𝓘(ℝ, E × ℝ) (I.prod (𝓡∂ 1)) (cylinderChart I x₀) (s ×ˢ Icc 0 1) φ
   have key := hconv.extDerivWithin_cylinderHomotopy_add_cylinderHomotopy_extDerivWithin
@@ -661,8 +695,8 @@ theorem homotopyOperator_mextDeriv_eq_sub [IsManifold I 2 M] [CompleteSpace F]
       mpullback I (I.prod (𝓡∂ 1)) (fun x ↦ (x, 1)) φ x₀ -
         mpullback I (I.prod (𝓡∂ 1)) (fun x ↦ (x, 0)) φ x₀ := by
   have : IsManifold I ((1 : ℕ∞) + 1 : WithTop ℕ∞) M := IsManifold.of_le (n := 2) (by norm_num)
-  obtain ⟨s, hsub, hsu, -, -, hxs, hxc⟩ :=
-    exists_convex_uniqueDiffOn_mem_nhdsWithin_extChartAt (I := I) x₀
+  obtain ⟨s, hsub, hsu, -, -, hxs, hxc, -⟩ :=
+    exists_convex_uniqueDiffOn_mem_nhdsWithin_extChartAt (I := I) (x₀ := x₀) Filter.univ_mem
   rw [homotopyOperator_mextDeriv_apply_eq_cylinderHomotopy hφ hsub hsu hxs hxc,
     cylinderHomotopy_extDerivWithin_eq_sub hsu
       (contDiffOn_mpullbackWithin_cylinder (r := 1) x₀ hsub hsu hφ) hxs]
