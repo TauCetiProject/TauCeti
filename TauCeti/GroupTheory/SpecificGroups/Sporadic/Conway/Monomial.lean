@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.One
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Mathieu.TwentyFour.Golay
 public import TauCeti.LinearAlgebra.IntegralLattice.ConstructionB.Naturality
 public import Mathlib.GroupTheory.SemidirectProduct
+import TauCeti.Algebra.Module.ZMod.Exponent
 
 /-!
 # The monomial subgroup `2¹² : M₂₄` of `Co₀`
@@ -251,6 +252,12 @@ theorem signChangeHom_apply (c : Multiplicative BinaryGolay.code.toAddSubgroup)
     (x : Fin 24 → ℚ) (i : Fin 24) :
     signChangeHom c x i = if (c.toAdd : Fin 24 → ZMod 2) i = 0 then x i else -x i :=
   signChange_apply _ x i
+
+/-- A sign change is an involution, because the Golay code has exponent two. -/
+@[simp]
+theorem signChangeHom_sq (c : Multiplicative BinaryGolay.code.toAddSubgroup) :
+    signChangeHom c ^ 2 = 1 := by
+  rw [← map_pow, c.pow_eq_one_of_module_zmod, map_one]
 
 /-- **The coordinate permutations by Golay permutation automorphisms.** For a coordinate
 permutation `σ` preserving the Golay code, `π_σ : x ↦ x ∘ σ⁻¹` is an isometry of the Leech

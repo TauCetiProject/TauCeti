@@ -9,6 +9,7 @@ public import TauCeti.InformationTheory.Coding.Binary.Generators
 public import TauCeti.InformationTheory.Coding.Binary.TypeII
 public import TauCeti.InformationTheory.Coding.Weight.Enumerator
 
+import TauCeti.InformationTheory.Coding.MinimumDistance.Operations
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 
@@ -698,57 +699,27 @@ theorem eight_le_hammingNorm {x : Fin 24 → ZMod 2} (hx : x ∈ code) (hx0 : x 
 
 /-- The extended binary Golay code shortened to a set of at most seven coordinates is zero: a
 nonzero codeword has weight at least eight. -/
-theorem shorten_code_eq_bot {s : Set (Fin 24)} (hs : s.ncard ≤ 7) : shorten code s = ⊥ := by
-  refine (Submodule.eq_bot_iff _).mpr fun y hy ↦ ?_
-  obtain ⟨x, hx, hxs, hxy⟩ := mem_shorten.mp hy
-  have hx0 : x = 0 := by
-    by_contra hne
-    have h8 := eight_le_hammingNorm hx hne
-    have hle : hammingNorm x ≤ s.ncard := by
-      rw [hammingNorm, ← Set.ncard_coe_finset]
-      refine Set.ncard_le_ncard (fun i hi ↦ ?_) s.toFinite
-      by_contra his
-      exact (by simpa using hi : x i ≠ 0) (hxs i his)
-    omega
-  exact funext fun j ↦ by rw [← hxy j, hx0, Pi.zero_apply, Pi.zero_apply]
+theorem shorten_code_eq_bot {s : Set (Fin 24)} (hs : s.ncard ≤ 7) : shorten code s = ⊥ :=
+  shorten_eq_bot_of_ncard_lt_hammingMinDist code s (by rw [hammingMinDist_code]; omega)
 
 /-- **Any seven coordinates of the extended binary Golay code are independent**: the code
-punctured to a set of at most seven coordinates is the whole word space. Indeed the dual of the
-punctured code is the shortened code, which is zero. -/
-theorem puncture_code_eq_top {s : Set (Fin 24)} (hs : s.ncard ≤ 7) : puncture code s = ⊤ := by
-  have := Fintype.ofFinite s
-  rw [← Submodule.euclideanDual_euclideanDual (puncture code s), euclideanDual_puncture,
-    euclideanDual_code, shorten_code_eq_bot hs, Submodule.euclideanDual_bot_eq_top]
-
-/-- Some word of the extended binary Golay code takes any prescribed values on at most seven
-coordinates. -/
-theorem exists_mem_code_forall_apply_eq {s : Set (Fin 24)} (hs : s.ncard ≤ 7)
-    (v : Fin 24 → ZMod 2) : ∃ c ∈ code, ∀ i ∈ s, c i = v i := by
-  have h : (fun j : s ↦ v j) ∈ puncture code s := puncture_code_eq_top hs ▸ Submodule.mem_top
-  obtain ⟨c, hc, hcv⟩ := mem_puncture.mp h
-  exact ⟨c, hc, fun i hi ↦ hcv ⟨i, hi⟩⟩
+punctured to a set of at most seven coordinates is the whole word space, because the code is its
+own dual and has minimum distance eight. -/
+theorem puncture_code_eq_top {s : Set (Fin 24)} (hs : s.ncard ≤ 7) : puncture code s = ⊤ :=
+  puncture_eq_top_of_ncard_lt_hammingMinDist_euclideanDual code s
+    (by rw [euclideanDual_code, hammingMinDist_code]; omega)
 
 /-- Distinct coordinates of `Fin 24` are separated by some codeword of `code`. -/
 theorem eq_of_forall_mem_code_apply_eq {i j : Fin 24} (h : ∀ c ∈ code, c i = c j) : i = j := by
   by_contra hij
-  let v : Fin 24 → ZMod 2 := Pi.single i 1 - Pi.single j 1
-  have hv_mem : v ∈ code := by
-    rw [← euclideanDual_code, Submodule.mem_euclideanDual]
-    intro c hc
-    simp [v, dotProduct_sub, h c hc]
-  have hv_ne : v ≠ 0 := by
-    intro hv0
-    have hi := congrFun hv0 i
-    simp [v, hij] at hi
-  have h8 : 8 ≤ hammingNorm v := eight_le_hammingNorm hv_mem hv_ne
-  have hle2 : hammingNorm v ≤ 2 := by
-    have hsub : Finset.univ.filter (fun k ↦ v k ≠ 0) ⊆ ({i, j} : Finset (Fin 24)) := by
-      intro k hk
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk
-      by_contra hnij
-      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnij
-      exact hk (by simp [v, Pi.single_eq_of_ne hnij.1, Pi.single_eq_of_ne hnij.2])
-    exact (Finset.card_le_card hsub).trans (Finset.card_insert_le i {j})
-  omega
+  -- The two coordinates are independent, so some codeword is `1` at `i` and `0` at `j`.
+  have hs : ({i, j} : Set (Fin 24)).ncard ≤ 7 := (Set.ncard_pair hij).le.trans (by norm_num)
+  have hmem : (fun k : ({i, j} : Set (Fin 24)) ↦ (Pi.single i 1 : Fin 24 → ZMod 2) k) ∈
+      puncture code {i, j} := puncture_code_eq_top hs ▸ Submodule.mem_top
+  obtain ⟨c, hc, hcv⟩ := mem_puncture.mp hmem
+  have hi : c i = 1 := by rw [hcv ⟨i, Set.mem_insert i _⟩, Pi.single_eq_same]
+  have hj : c j = 0 := by
+    rw [hcv ⟨j, Set.mem_insert_of_mem i rfl⟩, Pi.single_eq_of_ne (Ne.symm hij)]
+  exact one_ne_zero (hi.symm.trans ((h c hc).trans hj))
 
 end TauCeti.BinaryGolay

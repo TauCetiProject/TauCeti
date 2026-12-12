@@ -8,13 +8,17 @@ module
 public import TauCeti.InformationTheory.Coding.MinimumDistance.Basic
 public import TauCeti.InformationTheory.Coding.Additive.SingleCoordinate
 public import TauCeti.InformationTheory.Coding.Additive.DirectSum
+public import TauCeti.InformationTheory.Coding.Duality
 
 /-!
 # Minimum distance under coordinate operations
 
 Puncturing can reduce minimum distance by at most the number of deleted coordinates, and
 preserves dimension as long as the minimum distance is at least two.
-Shortening cannot reduce it unless the shortened code is zero. The minimum distance of a
+Shortening cannot reduce it unless the shortened code is zero. Hence shortening to fewer
+coordinates than the minimum distance gives the zero code and, dually, puncturing a linear code to
+fewer coordinates than the minimum distance of its Euclidean dual gives the whole word space: any
+such set of coordinates is independent. The minimum distance of a
 direct sum of two nonzero codes is the minimum of their distances; a zero summand leaves
 the distance unchanged. The zero-code cases matter because minimum distance is defined as
 zero for the zero code.
@@ -87,6 +91,18 @@ theorem hammingMinDist_le_hammingMinDist_shorten (hS : shorten C s ≠ ⊥) :
       rw [hammingNorm_eq_domRestrict_add_domRestrict_compl s, hxs, hxsc, hammingNorm_zero,
         add_zero, hyd]
 
+omit [DecidablePred (· ∈ s)] in
+/-- Shortening an additive code to fewer coordinates than its minimum distance gives the zero
+code: a nonzero word of the shortened code would be a nonzero codeword supported on the retained
+coordinates. -/
+theorem shorten_eq_bot_of_ncard_lt_hammingMinDist
+    (hs : s.ncard < hammingMinDist (C : Set (ι → A))) : shorten C s = ⊥ := by
+  classical
+  by_contra hS
+  have h := (hammingMinDist_le_hammingMinDist_shorten C s hS).trans hammingMinDist_le_card
+  rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq] at h
+  exact hs.not_ge h
+
 end CoordinateSets
 
 section SingleCoordinate
@@ -157,6 +173,25 @@ theorem hammingMinDist_le_hammingMinDist_shorten (hS : shorten C s ≠ ⊥) :
     exact fun h ↦ hS (Submodule.toAddSubgroup_injective h)
   simpa only [← LinearCode.shorten_toAddSubgroup, Submodule.coe_toAddSubgroup] using
     AdditiveCode.hammingMinDist_le_hammingMinDist_shorten C.toAddSubgroup s hS'
+
+omit [DecidablePred (· ∈ s)] in
+/-- Shortening a linear code to fewer coordinates than its minimum distance gives the zero
+code. -/
+theorem shorten_eq_bot_of_ncard_lt_hammingMinDist
+    (hs : s.ncard < hammingMinDist (C : Set (ι → F))) : shorten C s = ⊥ :=
+  Submodule.toAddSubgroup_injective <| by
+    rw [LinearCode.shorten_toAddSubgroup, Submodule.bot_toAddSubgroup]
+    exact AdditiveCode.shorten_eq_bot_of_ncard_lt_hammingMinDist C.toAddSubgroup s hs
+
+omit [DecidablePred (· ∈ s)] in
+/-- **Fewer coordinates than the dual distance are independent.** Puncturing a linear code to
+fewer coordinates than the minimum distance of its Euclidean dual gives the whole word space: the
+dual of the punctured code is the shortened dual code, which is zero. -/
+theorem puncture_eq_top_of_ncard_lt_hammingMinDist_euclideanDual
+    (hs : s.ncard < hammingMinDist (C.euclideanDual : Set (ι → F))) : puncture C s = ⊤ := by
+  classical
+  rw [← Submodule.euclideanDual_euclideanDual C, ← euclideanDual_shorten,
+    shorten_eq_bot_of_ncard_lt_hammingMinDist _ s hs, Submodule.euclideanDual_bot_eq_top]
 
 /-- Deleting one coordinate reduces minimum distance by at most one. -/
 theorem hammingMinDist_le_hammingMinDist_punctureAt_add_one [DecidableEq ι] (i : ι) :
