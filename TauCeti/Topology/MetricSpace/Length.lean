@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.StrictConvexBetween
 public import Mathlib.Analysis.Normed.Affine.AddTorsor
-public import Mathlib.Topology.Connected.PathConnected
+public import Mathlib.Topology.Connected.LocallyPathConnected
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 
 /-!
@@ -58,6 +58,9 @@ already has length `edist x y`, by `eVariationOn.edist_le`.
   infimum is attained, by `TauCeti.IsGeodesicSpace.exists_eVariationOn_eq`.
 * `TauCeti.IsLengthSpace.pathConnectedSpace` — a nonempty length space with finite distances is
   path connected.
+* `TauCeti.IsGeodesicSpace.isPathConnected_ball` and
+  `TauCeti.IsGeodesicSpace.locallyPathConnectedSpace` — balls of positive radius in a geodesic
+  space are path connected, and a geodesic space is locally path connected.
 * `TauCeti.IsLengthSpace.isPreconnected_eball` — open balls in an extended-metric length space
   are preconnected; `TauCeti.IsLengthSpace.isPreconnected_ball` is the metric version.
 * `TauCeti.instIsGeodesicSpace` — a real seminormed space is a geodesic space: the affine segment
@@ -392,6 +395,25 @@ theorem IsGeodesicSegment.eVariationOn_eq (h : IsGeodesicSegment γ x y) :
 class IsGeodesicSpace (X : Type*) [PseudoMetricSpace X] : Prop where
   /-- Any two points are joined by a geodesic segment. -/
   exists_isGeodesicSegment (x y : X) : ∃ γ : ℝ → X, IsGeodesicSegment γ x y
+
+/-- In a geodesic space, every ball of positive radius is path connected: a geodesic from
+its centre to any point of the ball stays in the ball. -/
+theorem IsGeodesicSpace.isPathConnected_ball [IsGeodesicSpace X] (x : X) {r : ℝ}
+    (hr : 0 < r) : IsPathConnected (Metric.ball x r) := by
+  refine ⟨x, Metric.mem_ball_self hr, fun {y} hy => ?_⟩
+  obtain ⟨γ, hγ⟩ := IsGeodesicSpace.exists_isGeodesicSegment x y
+  refine JoinedIn.ofLine hγ.continuousOn hγ.source hγ.target ?_
+  rintro _ ⟨t, ht, rfl⟩
+  rw [Metric.mem_ball, dist_comm, hγ.dist_source_apply ht]
+  exact (mul_le_of_le_one_left dist_nonneg ht.2).trans_lt
+    (by simpa only [Metric.mem_ball, dist_comm] using hy)
+
+/-- A geodesic space is locally path connected. This is a theorem rather than an instance
+because its conclusion does not determine the metric structure. -/
+theorem IsGeodesicSpace.locallyPathConnectedSpace [IsGeodesicSpace X] :
+    LocallyPathConnectedSpace X :=
+  LocallyPathConnectedSpace.of_bases (fun _ => Metric.nhds_basis_ball) fun x _ hr =>
+    IsGeodesicSpace.isPathConnected_ball x hr
 
 /-- A geodesic space has an intermediate point at any prescribed distance between
 zero and the distance between the endpoints. -/
