@@ -111,15 +111,23 @@ theorem ι_positiveGenerator_mem_vermaIdeal (i : I) :
     (ι K (positiveGenerator R i) : U) ∈ vermaIdeal R lam :=
   Submodule.subset_span (Or.inr ⟨i, rfl⟩)
 
+/-- Every element `n` of the positive subalgebra `n⁺` gives an element `ι n` of the Verma ideal,
+for every weight `λ`. -/
+theorem ι_mem_vermaIdeal_of_mem_positiveSubalgebra {n : PresentedLieAlgebra R}
+    (hn : n ∈ positiveSubalgebra R) : (ι K n : U) ∈ vermaIdeal R lam := by
+  rw [positiveSubalgebra_def] at hn
+  refine Submodule.ι_mem_of_mem_lieSpan _ ?_ hn
+  rintro _ ⟨i, rfl⟩
+  exact ι_positiveGenerator_mem_vermaIdeal R lam i
+
 /-- **A left ideal contains the Verma ideal exactly when it contains the Verma relations**: the
 elements `ι(h) - lam(h)` for `h ∈ H` and `ι(eᵢ)` for `i ∈ I`. -/
 theorem vermaIdeal_le_iff {J : Submodule U U} :
     vermaIdeal R lam ≤ J ↔
       (∀ x : H, (ι K (cartanElement R x) : U) - algebraMap K U (lam x) ∈ J) ∧
         ∀ i : I, (ι K (positiveGenerator R i) : U) ∈ J := by
-  rw [vermaIdeal_def, Submodule.span_le, vermaRelations, Set.union_subset_iff, Set.range_subset_iff,
-    Set.range_subset_iff]
-  rfl
+  simp only [vermaIdeal_def, Submodule.span_le, vermaRelations, Set.union_subset_iff,
+    Set.range_subset_iff, SetLike.mem_coe]
 
 /-! ## The Verma module -/
 
@@ -149,6 +157,11 @@ theorem vermaGenerator_mem_weightSpace :
 theorem lie_positiveGenerator_vermaGenerator (i : I) :
     ⁅positiveGenerator R i, vermaGenerator R lam⁆ = 0 :=
   lie_cyclicGenerator_eq_zero_of_mem _ (ι_positiveGenerator_mem_vermaIdeal R lam i)
+
+/-- Every positive element kills the highest-weight generator. -/
+theorem lie_vermaGenerator_eq_zero_of_mem_positiveSubalgebra {n : PresentedLieAlgebra R}
+    (hn : n ∈ positiveSubalgebra R) : ⁅n, vermaGenerator R lam⁆ = 0 :=
+  lie_cyclicGenerator_eq_zero_of_mem _ (ι_mem_vermaIdeal_of_mem_positiveSubalgebra R lam hn)
 
 /-! ## The universal property -/
 

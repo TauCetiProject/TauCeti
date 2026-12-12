@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.LinearPMap
 public import TauCeti.Algebra.Lie.Weights.Span
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Lie.Subalgebra.Complement
 import TauCeti.Algebra.Lie.Submodule.Finrank
 import TauCeti.Algebra.Lie.Weights.Basic
 import TauCeti.LinearAlgebra.Dimension.DirectSum
@@ -595,15 +596,9 @@ theorem lie_mem_positiveNilradical_of_mem_borelSubalgebra {x y : L}
 theorem lie_mem_positiveNilradical_of_mem_borelSubalgebra_of_mem_borelSubalgebra
     {x y : L} (hx : x ∈ borelSubalgebra H b) (hy : y ∈ borelSubalgebra H b) :
     ⁅x, y⁆ ∈ positiveNilradical H b := by
-  rw [← LieSubalgebra.mem_toSubmodule, borelSubalgebra_toSubmodule, Submodule.mem_sup] at hy
-  obtain ⟨h, hh, n, hn, rfl⟩ := hy
-  rw [lie_add, ← lie_skew x h]
-  refine add_mem (neg_mem ?_) (lie_mem_positiveNilradical_of_mem_borelSubalgebra H b hx hn)
-  rw [← LieSubalgebra.mem_toSubmodule, borelSubalgebra_toSubmodule, Submodule.mem_sup] at hx
-  obtain ⟨h', hh', n', hn', rfl⟩ := hx
-  rw [lie_add, LieSubalgebra.lie_eq_zero_of_mem hh hh']
-  exact add_mem (zero_mem _) (lie_mem_positiveNilradical_of_mem_borelSubalgebra H b
-    (le_borelSubalgebra H b hh) hn')
+  rw [← LieSubalgebra.mem_toSubmodule, borelSubalgebra_toSubmodule] at hx hy
+  exact (positiveNilradical H b).lie_mem_of_mem_sup_of_mem_sup H
+    (fun x hx _ hy ↦ LieSubmodule.lie_mem _ (x := (⟨x, hx⟩ : H)) hy) hx hy
 
 /-! ### The triangular decomposition -/
 
