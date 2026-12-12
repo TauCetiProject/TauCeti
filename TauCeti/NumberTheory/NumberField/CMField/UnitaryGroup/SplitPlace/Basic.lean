@@ -50,6 +50,9 @@ Hecke eigenforms on unitary groups are read at split places.
 * `TauCeti.finiteAdelicUnitaryGroup.proj_ofSplitPlace_self`,
   `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_ofSplitPlace`,
   `TauCeti.finiteAdelicUnitaryGroup.proj_ofSplitPlace_of_ne`: the components of `ι_w(g)`.
+* `TauCeti.finiteAdelicUnitaryGroup.proj_mul_ofSplitPlace_inv_proj_mul`,
+  `TauCeti.finiteAdelicUnitaryGroup.proj_mul_ofSplitPlace_of_ne`: `g ι_w(g_w⁻¹ h)` is `g` with its
+  component at `w` replaced by `h`.
 * `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_injective`,
   `TauCeti.finiteAdelicUnitaryGroup.continuous_ofSplitPlace`: `ι_w` is injective and continuous.
 * `TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace_eq_supportedOn`: the image of `ι_w` is
@@ -314,6 +317,20 @@ theorem ofSplitPlace_proj_mul_cut_compl {w : HeightOneSpectrum (𝓞 E)} (hw : w
           (preimage_conjPlace_compl_pair w) g = g := by
   rw [← cut_pair_eq_ofSplitPlace hw g]
   exact cut_mul_cut_compl (preimage_conjPlace_pair w) g
+
+/-- Right multiplication by `ι_w(k)` does not change the components away from `w` and `conj w`. -/
+theorem proj_mul_ofSplitPlace_of_ne {u : HeightOneSpectrum (𝓞 E)} (hu : u ≠ w)
+    (hu' : u ≠ w.conjPlace) (g : finiteAdelicUnitaryGroup E ι) (k : GL ι (w.adicCompletion E)) :
+    proj E ι u (g * ofSplitPlace E ι w hw k) = proj E ι u g := by
+  rw [map_mul, proj_ofSplitPlace_of_ne hw hu hu', mul_one]
+
+/-- **Replacing the component at a split place.** `g * ι_w(g_w⁻¹ h)` has component `h` at `w`;
+with `proj_mul_ofSplitPlace_of_ne` it is `g` with its components at `w` and `conj w` replaced by
+those of `ι_w(h)`. -/
+theorem proj_mul_ofSplitPlace_inv_proj_mul (g : finiteAdelicUnitaryGroup E ι)
+    (h : GL ι (w.adicCompletion E)) :
+    proj E ι w (g * ofSplitPlace E ι w hw ((proj E ι w g)⁻¹ * h)) = h := by
+  rw [map_mul, proj_ofSplitPlace_self, mul_inv_cancel_left]
 
 /-! ### The dual embedding `j_w = ι_w ∘ θ` -/
 
