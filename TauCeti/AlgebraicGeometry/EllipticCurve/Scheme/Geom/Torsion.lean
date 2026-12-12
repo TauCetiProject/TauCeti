@@ -7,7 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Hom.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.GroupLaw
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 import TauCeti.Data.ZMod.MonoidHomEquiv
 
 /-!
@@ -72,6 +74,8 @@ free of rank `n²`, which rests on the finiteness and flatness of `[n]`.
   (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.locallyOfFinitePresentation_ker_torsionι_left`).
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isPullback_torsionMap`: the `n`-torsion commutes
   with base change.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.mul_left_torsionMap`: the morphism `E'[n] ⟶ E[n]`
+  induced by a base change square carries the group law of `E'[n]` to that of `E[n]`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isPullback_torsionMap_torsionι` and
   `TauCeti.AlgebraicGeometry.EllipticCurveGeom.ker_torsionι_left_of_isPullback`: `E'[n]` is the
   inverse image of `E[n]` under `E' ⟶ E`, as a closed subscheme.
@@ -318,6 +322,19 @@ theorem one_left_torsionMap :
   have h' := congrArg CommaMorphism.left (MonObj.one_comp (X := 𝟙_ (Over S)) (E.torsionι n))
   simp only [Over.comp_left, hom_one_left] at h h'
   simp [reassoc_of% h, h', h0]
+
+/-- **The `n`-torsion of a base change square is multiplicative.** The morphism `E'[n] ⟶ E[n]`
+carries the group law of `E'[n]` to that of `E[n]`. -/
+@[reassoc]
+theorem mul_left_torsionMap :
+    μ[(E'.torsion n).X].left ≫ torsionMap n hg h0 =
+      pullback.map _ _ _ _ (torsionMap n hg h0) (torsionMap n hg h0) f
+          (torsionMap_hom n hg h0).symm (torsionMap_hom n hg h0).symm ≫
+        μ[(E.torsion n).X].left := by
+  -- compare after the inclusion into `E`, where `g` carries the addition of `E'` to that of `E`
+  rw [← cancel_mono (E.torsionι n).left]
+  simp [Over.mul_hom_left, Over.mul_hom_left_assoc, addition_comp_of_isPullback hg h0,
+    pullback.map_comp_assoc]
 
 /-- **The `n`-torsion commutes with base change.** For a morphism `g : E' ⟶ E` of elliptic curves
 lying over `f : S' ⟶ S`, forming a pullback square with the structure morphisms and carrying the

@@ -107,18 +107,6 @@ theorem sum_Ioc_mul_smul_eq_sum_sum (f g : ArithmeticFunction R) (w : ℕ → A)
         rw [this]
         exact sum_congr rfl fun ℓ _ ↦ (smul_smul _ _ _).symm
 
-open scoped ArithmeticFunction.zeta in
-/-- Rewrite a logarithmically weighted sum by expanding the logarithm over divisors. -/
-theorem sum_Ioc_log_mul_eq_sum_sum_vonMangoldt (f : ℕ → ℝ) (N : ℕ) :
-    ∑ n ∈ Ioc 0 N, Real.log n * f n =
-      ∑ m ∈ Ioc 0 N, ∑ d ∈ Ioc 0 (N / m), Λ d * f (m * d) := by
-  have H := sum_Ioc_mul_smul_eq_sum_sum (ζ : ArithmeticFunction ℝ) vonMangoldt f N
-  rw [zeta_mul_vonMangoldt] at H
-  simp only [log_apply, smul_eq_mul] at H
-  rw [H]
-  refine sum_congr rfl fun m hm ↦ ?_
-  rw [natCoe_apply, zeta_apply_ne (mem_Ioc.mp hm).1.ne', Nat.cast_one, one_mul]
-
 /-- At a prime power, a Dirichlet convolution is the sum over the pairs of exponents with sum `k`:
 `(f * g)(p ^ k) = ∑_{i + j = k} f(p ^ i) g(p ^ j)`. -/
 theorem mul_apply_prime_pow (f g : ArithmeticFunction R) {p : ℕ} (hp : p.Prime) (k : ℕ) :
@@ -169,6 +157,19 @@ theorem prodPrimeFactors_apply_prime {M : Type*} [CommMonoidWithZero M] (f : ℕ
   rw [prodPrimeFactors_apply hp.ne_zero, hp.primeFactors, prod_singleton]
 
 end ArithmeticFunction
+
+open ArithmeticFunction in
+open scoped ArithmeticFunction.zeta in
+/-- Rewrite a logarithmically weighted sum by expanding the logarithm over divisors. -/
+theorem TauCeti.ArithmeticFunction.sum_Ioc_log_mul_eq_sum_sum_vonMangoldt (f : ℕ → ℝ) (N : ℕ) :
+    ∑ n ∈ Ioc 0 N, Real.log n * f n =
+      ∑ m ∈ Ioc 0 N, ∑ d ∈ Ioc 0 (N / m), Λ d * f (m * d) := by
+  have H := sum_Ioc_mul_smul_eq_sum_sum (ζ : ArithmeticFunction ℝ) vonMangoldt f N
+  rw [zeta_mul_vonMangoldt] at H
+  simp only [log_apply, smul_eq_mul] at H
+  rw [H]
+  refine sum_congr rfl fun m hm ↦ ?_
+  rw [natCoe_apply, zeta_apply_ne (mem_Ioc.mp hm).1.ne', Nat.cast_one, one_mul]
 
 namespace TauCeti
 

@@ -306,6 +306,16 @@ theorem min_one_le_logb_two_one_add {t : ℝ} (ht : 0 ≤ t) : min 1 t ≤ logb 
     exact (logb_self_eq_one one_lt_two).symm.le.trans
       (logb_le_logb_of_le one_lt_two two_pos (by linarith))
 
+/-- A rational upper bound for the squared logarithm on the ray starting at one. -/
+theorem log_sq_le_eight_div_three_mul_sqrt {x : ℝ} (hx : 1 ≤ x) :
+    log x ^ 2 ≤ (8 / 3 : ℝ) * √x := by
+  have he : (5 / 2 : ℝ) ≤ exp 1 := by linarith [exp_one_gt_d9]
+  have he2 : (6 : ℝ) ≤ exp 1 ^ 2 := by
+    nlinarith [mul_self_le_mul_self (by norm_num : (0 : ℝ) ≤ 5 / 2) he]
+  have hs := sq_log_mul_exp_one_le_sixteen_mul_sqrt hx
+  rw [mul_pow] at hs
+  nlinarith only [hs, mul_le_mul_of_nonneg_left he2 (sq_nonneg (log x))]
+
 end Real
 
 namespace TauCeti
