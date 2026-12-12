@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Subgroup.Map
+public import TauCeti.GroupTheory.Commutator.Subgroup
 public import Mathlib.GroupTheory.Coset.Card
 public import Mathlib.GroupTheory.IsPerfect
 public import Mathlib.GroupTheory.QuotientGroup.Basic
@@ -295,25 +296,6 @@ theorem quotientCenterEquivOfPerfect_mk (h : commutator G = ⊤) (ψ : G ≃* G'
 end DerivedCentralQuotient
 
 /-! ## The derived central quotient of a subgroup -/
-
-/-- The derived subgroup of a subgroup `H` of `G`, formed inside the group `↥H`, is isomorphic to
-the subgroup `⁅H, H⁆` of `G`. The isomorphism is stated for a subgroup `N` equal to `⁅H, H⁆`, so
-that a use site names the derived subgroup in the form in which it was computed. On elements it
-is the inclusion of `H` in `G`. -/
-noncomputable def Subgroup.commutatorEquivOfEq {H N : Subgroup G} (h : ⁅H, H⁆ = N) :
-    ↥(commutator ↥H) ≃* ↥N :=
-  ((commutator ↥H).equivMapOfInjective H.subtype H.subtype_injective).trans
-    (MulEquiv.subgroupCongr (H.map_subtype_commutator.trans h))
-
-@[simp]
-theorem Subgroup.coe_commutatorEquivOfEq_apply {H N : Subgroup G} (h : ⁅H, H⁆ = N)
-    (x : ↥(commutator ↥H)) : (Subgroup.commutatorEquivOfEq h x : G) = ((x : ↥H) : G) :=
-  (rfl)
-
-@[simp]
-theorem Subgroup.coe_coe_commutatorEquivOfEq_symm_apply {H N : Subgroup G} (h : ⁅H, H⁆ = N)
-    (y : ↥N) : ((((Subgroup.commutatorEquivOfEq h).symm y : ↥(commutator ↥H)) : ↥H) : G) = y := by
-  rw [← Subgroup.coe_commutatorEquivOfEq_apply h, MulEquiv.apply_symm_apply]
 
 namespace DerivedCentralQuotient
 
