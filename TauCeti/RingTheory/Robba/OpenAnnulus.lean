@@ -102,7 +102,8 @@ noncomputable instance : Algebra R (OpenAnnulusRing R r) :=
 noncomputable def toAnnulusAlgEquiv : OpenAnnulusRing R r ≃ₐ[R] annulus R r :=
   Equiv.algEquiv R (annulusEquiv (R := R) (r := r))
 
--- Keep the bundled equivalence head available to the generic map and inverse simp laws.
+-- Keep the bundled equivalence head available to `map_add`, `map_mul`, and the generic
+-- simp lemmas for equality of images.
 theorem toAnnulusAlgEquiv_apply (f : OpenAnnulusRing R r) :
     toAnnulusAlgEquiv f = f.toAnnulus := (rfl)
 
@@ -536,20 +537,22 @@ noncomputable def ofLaurentPolynomial : LaurentPolynomial R →ₐ[R] OpenAnnulu
         exact mem_range_restrictFamily_iff_coeff.mpr fun v w ↦ by
           simp only [AlgHom.pi_apply, ClosedAnnulusRing.coe_ofLaurentPolynomial])
 
+/-- On each compact window, the Laurent-polynomial inclusion is the closed-annulus inclusion. -/
+theorem restrictFamily_ofLaurentPolynomial (p : LaurentPolynomial R) (w : AnnulusWindow r) :
+    restrictFamily (ofLaurentPolynomial p) w = ClosedAnnulusRing.ofLaurentPolynomial p := by
+  simp only [ofLaurentPolynomial, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
+    ← AlgEquiv.ofInjective_apply restrictFamily isUniformEmbedding_restrictFamily.injective,
+    AlgEquiv.apply_symm_apply, AlgHom.coe_codRestrict, AlgHom.pi_apply]
+
 /-- The Laurent-polynomial inclusion preserves the coefficient family. -/
 @[simp]
 theorem coe_ofLaurentPolynomial (p : LaurentPolynomial R) :
     (ofLaurentPolynomial (r := r) p : ℤ → R) = p.coeff := by
   obtain ⟨w⟩ := (inferInstance : Nonempty (AnnulusWindow r))
-  have h : restrictFamily (ofLaurentPolynomial (r := r) p) w =
-      ClosedAnnulusRing.ofLaurentPolynomial p := by
-    unfold ofLaurentPolynomial
-    rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ← AlgEquiv.ofInjective_apply
-      restrictFamily isUniformEmbedding_restrictFamily.injective, AlgEquiv.apply_symm_apply,
-      AlgHom.coe_codRestrict, AlgHom.pi_apply]
   simpa only [restrictFamily_apply, coe_restrictToClosedAnnulus,
     ClosedAnnulusRing.coe_ofLaurentPolynomial] using
-    congrArg (fun f : ClosedAnnulusRing R w.fst w.snd ↦ (f : ℤ → R)) h
+    congrArg (fun f : ClosedAnnulusRing R w.fst w.snd ↦ (f : ℤ → R))
+      (restrictFamily_ofLaurentPolynomial p w)
 
 /-- The compact restriction of a Laurent polynomial is its closed-annulus inclusion. -/
 @[simp]
@@ -559,6 +562,15 @@ theorem restrictToClosedAnnulus_ofLaurentPolynomial {α β : ℝ} [Fact (0 < α)
       ClosedAnnulusRing.ofLaurentPolynomial p := by
   ext n
   simp
+
+/-- The Laurent-polynomial inclusion sends `T n` to the degree-`n` monomial. -/
+@[simp]
+theorem ofLaurentPolynomial_T (n : ℤ) :
+    ofLaurentPolynomial (R := R) (r := r) (LaurentPolynomial.T n) = monomial n 1 := by
+  obtain ⟨w⟩ := (inferInstance : Nonempty (AnnulusWindow r))
+  apply restrictToClosedAnnulus_injective w.inner_lt w.fst_le_snd w.snd.property.2
+  simp only [restrictToClosedAnnulus_ofLaurentPolynomial, ClosedAnnulusRing.ofLaurentPolynomial_T,
+    restrictToClosedAnnulus_monomial]
 
 /-- The inclusion of Laurent polynomials into the open annulus is injective. -/
 theorem ofLaurentPolynomial_injective :
