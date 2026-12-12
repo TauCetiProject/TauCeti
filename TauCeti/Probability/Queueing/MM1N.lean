@@ -8,7 +8,6 @@ module
 public import Mathlib.Probability.Distributions.Geometric
 public import TauCeti.LinearAlgebra.Matrix.BirthDeath
 import Mathlib.Analysis.SpecificLimits.Normed
-import TauCeti.Algebra.Ring.GeomSum
 
 /-!
 # The single-server queue with a finite waiting room
@@ -126,16 +125,20 @@ theorem sum_mul_mm1nLaw (hρ : 0 ≤ ρ) (hρ1 : ρ ≠ 1) (N : ℕ) :
   have h1 : 1 - ρ ≠ 0 := sub_ne_zero.2 (Ne.symm hρ1)
   have h2 : 1 - ρ ^ (N + 1) ≠ 0 :=
     sub_ne_zero.2 fun h => hρ1 ((pow_eq_one_iff_of_nonneg hρ N.succ_ne_zero).1 h.symm)
-  have key := one_sub_sq_mul_sum_range_mul_pow ρ N
   have hsum : ∑ n ∈ range (N + 1), (n : ℝ) * mm1nLaw N ρ n =
       (1 - ρ) * (∑ n ∈ range (N + 1), (n : ℝ) * ρ ^ n) / (1 - ρ ^ (N + 1)) := by
     rw [mul_sum, sum_div]
     refine sum_congr rfl fun n hn => ?_
     rw [mm1nLaw_of_ne_one hρ1 (Nat.lt_succ_iff.1 (mem_range.1 hn))]
     ring
+  -- `(1 - ρ) ∑ n ρ ^ n + (N + 1) ρ ^ (N + 1) = ρ ∑_(k ≤ N) ρ ^ k`, from Mathlib's weighted sum
+  have key := sum_range_mul_geometric_add ρ (N + 1)
+  rw [← Finset.Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range, Nat.add_sub_cancel] at key
+  simp_rw [← mul_assoc, ← sum_mul, add_comm 1, pow_succ, ← sum_mul] at key
+  push_cast at key
   rw [hsum]
   field_simp
-  linear_combination key
+  linear_combination (1 - ρ) * key + ρ * mul_neg_geom_sum ρ (N + 1)
 
 /-- **Infinite waiting room, stable case.** For a success probability `p ≠ 0` and the traffic
 intensity `ρ = 1 - p < 1`, as `N → ∞` the truncated geometric law converges at every state to the
