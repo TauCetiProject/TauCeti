@@ -184,7 +184,7 @@ theorem exists_partialDiffeomorph_mvfderiv_hamiltonianVectorField_eq_of_isInteri
   have hxU : x ∈ U := ⟨hxe, mem_interior_iff_mem_nhds.2 <|
     eventually_all.2 fun i ↦ eventually_all.2 (hcomm i)⟩
   obtain ⟨Φ, hxΦ, hΦU, hΦκ⟩ := hloc.exists_partialDiffeomorph_eqOn
-    (e.open_source.inter isOpen_interior) hxU
+    ((e.open_source.inter isOpen_interior).mem_nhds hxU)
   refine ⟨Φ, hxΦ, fun y hy ↦ ⟨(hΦκ hy).symm ▸ rfl, fun i ↦ ?_⟩⟩
   have hyU := hΦU hy
   rw [(eventuallyEq_of_mem (Φ.open_source.mem_nhds hy) fun z hz ↦ (hΦκ hz).symm).mvfderiv_eq,
@@ -246,7 +246,7 @@ private theorem exists_darbouxChart_of_shear (hx : I.IsInteriorPoint x)
   have hloc := isLocalDiffeomorphAt_of_injective_mfderiv
     (hχs.contMDiffOn.comp (Φ.contMDiffOn_toFun.mono inter_subset_left) fun _ hy ↦ hy.2) hSo hxS
     hx (by simp) (injective_mvfderiv_iff.1 hinj) (by simp [finrank_prod, ← hdim, two_mul])
-  obtain ⟨chart, hxc, hcS, hcκ⟩ := hloc.exists_partialDiffeomorph_eqOn hSo hxS
+  obtain ⟨chart, hxc, hcS, hcκ⟩ := hloc.exists_partialDiffeomorph_eqOn (hSo.mem_nhds hxS)
   refine ⟨chart, hxc, ?_, fun y hy ↦ ?_, ⟨fun y hy v w ↦ ?_⟩⟩
   · have ha0' : a (F x) = 0 := hΦF x hxΦ ▸ ha0
     rw [← hcκ hxc]

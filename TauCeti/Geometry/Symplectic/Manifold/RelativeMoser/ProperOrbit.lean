@@ -144,14 +144,14 @@ private theorem trans_liftOpens_spec {θ : SmoothTwoForm J Y} {σ₂ : SmoothTwo
       (⟨Ψ.source, Ψ.open_source⟩ : Opens Y) ∞) (x₀ : (⟨Ψ.source, Ψ.open_source⟩ : Opens Y))
     (hΦ'σ : ∀ x ∈ Φ'.source, mpullback J J Φ' (SmoothForm.mpullback _ hΨS σ₂).val x =
       (SmoothForm.mpullback Subtype.val contMDiff_subtypeVal θ).val x) :
-    (∀ y, y ∈ ((Φ'.liftOpens ⟨x₀⟩ ⟨x₀⟩).trans Ψ).source ↔ ∃ x ∈ Φ'.source, (x : Y) = y) ∧
-      (∀ x ∈ Φ'.source, (Φ'.liftOpens ⟨x₀⟩ ⟨x₀⟩).trans Ψ x = Ψ (Φ' x)) ∧
-      IsSymplecticMapOn θ σ₂ ((Φ'.liftOpens ⟨x₀⟩ ⟨x₀⟩).trans Ψ)
-        ((Φ'.liftOpens ⟨x₀⟩ ⟨x₀⟩).trans Ψ).source := by
-  set Λ := Φ'.liftOpens ⟨x₀⟩ ⟨x₀⟩
+    (∀ y, y ∈ ((Φ'.liftOpens ⟨x₀⟩).trans Ψ).source ↔ ∃ x ∈ Φ'.source, (x : Y) = y) ∧
+      (∀ x ∈ Φ'.source, (Φ'.liftOpens ⟨x₀⟩).trans Ψ x = Ψ (Φ' x)) ∧
+      IsSymplecticMapOn θ σ₂ ((Φ'.liftOpens ⟨x₀⟩).trans Ψ)
+        ((Φ'.liftOpens ⟨x₀⟩).trans Ψ).source := by
+  set Λ := Φ'.liftOpens ⟨x₀⟩
   have hΛs {y : Y} : y ∈ Λ.source ↔ ∃ x ∈ Φ'.source, (x : Y) = y := by
     rw [PartialDiffeomorph.liftOpens_source, mem_image]
-  have hΛ (x : (⟨Ψ.source, Ψ.open_source⟩ : Opens Y)) : Λ x = Φ' x := Φ'.liftOpens_apply_coe _ _ x
+  have hΛ (x : (⟨Ψ.source, Ψ.open_source⟩ : Opens Y)) : Λ x = Φ' x := Φ'.liftOpens_apply_coe _ x
   have hsrcΦ {y : Y} : y ∈ (Λ.trans Ψ).source ↔ y ∈ Λ.source := by
     rw [PartialDiffeomorph.trans_source]
     refine ⟨fun h ↦ h.1, fun h ↦ ⟨h, ?_⟩⟩
@@ -175,7 +175,7 @@ private theorem trans_liftOpens_spec {θ : SmoothTwoForm J Y} {σ₂ : SmoothTwo
   have h : mpullback J I₂ (Λ.trans Ψ) σ₂.val x = θ.val x := by
     rw [PartialDiffeomorph.coe_trans, mpullback_comp_at
       (Λ.mdifferentiableAt (by simp) (hsrcΦ.1 hy)) (Ψ.mdifferentiableAt (by simp) hΨx),
-      mpullback_liftOpens_apply_coe Φ' (by simp) _ _ _ hx, hσΨ, hΦ'σ x hx,
+      mpullback_liftOpens_apply_coe Φ' ⟨x₀⟩ _ x, hσΨ, hΦ'σ x hx,
       SmoothForm.coe_mpullback_subtype_val_apply]
   rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply, ← mpullback_apply_pair, h]
 

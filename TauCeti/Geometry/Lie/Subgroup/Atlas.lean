@@ -118,13 +118,15 @@ theorem exists_isSliceChart_of_isClosed_subgroup {K : Subgroup G}
     have h := hf.localInverse_left_inv (x' := 0) hf.localInverse_mem_target
     rw [Submodule.lieExpMulLieExp_zero] at h
     rwa [hΦ₀_apply]
-  refine ⟨q, Φ₀.restrOpen V hV, hpq, ⟨h1, h1, ?_⟩, ?_,
-    hf.localInverse.contMDiffOn_toOpenPartialHomeomorph_restrOpen hV,
-    hf.localInverse.contMDiffOn_toOpenPartialHomeomorph_restrOpen_symm hV⟩
+  let Φ := hf.localInverse.restrOpen V hV
+  refine ⟨q, Φ.toOpenPartialHomeomorph, hpq, ?_, ?_, Φ.contMDiffOn, Φ.symm.contMDiffOn⟩
   · -- The inverse chart sends `1` to `0`, whose transverse coordinate lies in every positive ball.
+    rw [PartialDiffeomorph.restrOpen_toOpenPartialHomeomorph]
+    refine ⟨h1, h1, ?_⟩
     rw [Set.mem_preimage, hzero]
     exact Metric.mem_ball_self hε
-  · refine isSliceChart_restrOpen_of_lieExp_mul_lieExp
+  · rw [PartialDiffeomorph.restrOpen_toOpenPartialHomeomorph]
+    refine isSliceChart_restrOpen_of_lieExp_mul_lieExp
       (fun z hz ↦ lieExp_mem_of_mem_lieSubalgebraOfSubgroup hK hz) hsep Φ₀ (fun x hx ↦ ?_) hV
       fun x hx ↦ ?_
     · have h := hf.localInverse_right_inv (hΦ₀_source ▸ hx)

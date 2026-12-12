@@ -272,17 +272,17 @@ theorem exists_equivariant_partialDiffeomorph_mfderiv_eq_of_eval₂_eq [SecondCo
     hΨG hnd heq
   -- Read `φ` as a partial diffeomorphism `Φ` of `Y` into `M₂`, with source `U₀`.
   have h0 : y₀ ∈ U₀ := one_smul G y₀ ▸ (hφ 1).1
-  set Φ := φ.toPartialDiffeomorph.liftOpens ⟨⟨_, h0⟩⟩ ⟨φ ⟨_, h0⟩⟩
+  set Φ := φ.toPartialDiffeomorph.liftOpens ⟨⟨_, h0⟩⟩
   have hΦs : Φ.source = U₀ := by
     rw [PartialDiffeomorph.liftOpens_source]
     ext y
     exact ⟨fun ⟨z, _, hz⟩ ↦ hz ▸ z.property, fun hy ↦ ⟨⟨y, hy⟩, by simp, rfl⟩⟩
   have hΦ (y : Y) (hy : y ∈ U₀) : Φ y = φ ⟨y, hy⟩ :=
-    (PartialDiffeomorph.liftOpens_apply_coe _ _ _ ⟨y, hy⟩).trans
+    (PartialDiffeomorph.liftOpens_apply_coe _ _ ⟨y, hy⟩).trans
       (by rw [Diffeomorph.coe_toPartialDiffeomorph])
   have hdΦ (y : Y) (hy : y ∈ U₀) (v : TangentSpace J y) :
       mfderiv J I₂ Φ y v = mfderiv J I₂ φ ⟨y, hy⟩ v :=
-    (PartialDiffeomorph.mfderiv_liftOpens_apply_coe _ _ _ ⟨y, hy⟩ v).trans
+    (PartialDiffeomorph.mfderiv_liftOpens_apply_coe _ _ ⟨y, hy⟩ v).trans
       (by rw [Diffeomorph.coe_toPartialDiffeomorph])
   refine ⟨Φ, fun g ↦ ?_, fun g y hy ↦ ?_, fun y hy v w ↦ ?_⟩
   · obtain ⟨hg, hφg, hdφg⟩ := hφ g
@@ -290,7 +290,7 @@ theorem exists_equivariant_partialDiffeomorph_mfderiv_eq_of_eval₂_eq [SecondCo
   · rw [hΦs] at hy ⊢
     obtain ⟨hgy, hg⟩ := hφG g ⟨y, hy⟩
     exact ⟨hgy, by rw [hΦ _ hgy, hg, hΦ _ hy]⟩
-  · exact (φ.isSymplecticMapOn_toPartialDiffeomorph_liftOpens _ _ hφσ).apply hy v w
+  · exact (φ.isSymplecticMapOn_toPartialDiffeomorph_liftOpens _ hφσ).apply hy v w
 
 omit [FiniteDimensional ℝ E₁] [I₁.Boundaryless] [T2Space M₁] [FiniteDimensional ℝ E₂]
   [I₂.Boundaryless] [T2Space M₂] in

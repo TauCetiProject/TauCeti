@@ -142,12 +142,12 @@ namespace Diffeomorph
 back to the restriction of `θ` to `U`, read as a partial diffeomorphism from `M` to `N`
 (`PartialDiffeomorph.liftOpens`), is a symplectic map from `θ` to `σ` on its source `U`. -/
 theorem isSymplecticMapOn_toPartialDiffeomorph_liftOpens {U : Opens M} {V : Opens N}
-    (φ : U ≃ₘ⟮I, J⟯ V) (hU : Nonempty U) (hV : Nonempty V)
+    (φ : U ≃ₘ⟮I, J⟯ V) (hU : Nonempty U)
     (hφ : SmoothForm.mpullback φ φ.contMDiff
         (SmoothForm.mpullback (Subtype.val : V → N) contMDiff_subtypeVal σ) =
       SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal θ) :
-    θ.IsSymplecticMapOn σ (φ.toPartialDiffeomorph.liftOpens hU hV)
-      (φ.toPartialDiffeomorph.liftOpens hU hV).source := by
+    θ.IsSymplecticMapOn σ (φ.toPartialDiffeomorph.liftOpens hU)
+      (φ.toPartialDiffeomorph.liftOpens hU).source := by
   -- `φ` carries `σ` to `θ` on every tangent space of `U`.
   have hφσ (z : U) (v w : TangentSpace I z) :
       SmoothBundleForm.eval₂ σ (φ z : N) (mfderiv I J φ z v) (mfderiv I J φ z w) =

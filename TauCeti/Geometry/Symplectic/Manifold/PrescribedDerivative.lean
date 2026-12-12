@@ -382,8 +382,7 @@ theorem exists_diffeomorph_opens_mfderiv_eq_iff (i : SmoothEmbedding J I ∞ Q M
   -- along `i(Q)` are `g` and `A`.
   obtain ⟨q₀⟩ := id hQ
   have hU₀ : Nonempty U₀ := ⟨⟨i q₀, (hφ q₀).1⟩⟩
-  have hU₁ : Nonempty U₁ := ⟨φ ⟨i q₀, (hφ q₀).1⟩⟩
-  let Ψ := φ.toPartialDiffeomorph.liftOpens hU₀ hU₁
+  let Ψ := φ.toPartialDiffeomorph.liftOpens hU₀
   have hsrc : range i ⊆ Ψ.source := by
     rintro _ ⟨q, rfl⟩
     rw [PartialDiffeomorph.liftOpens_source]
@@ -392,11 +391,11 @@ theorem exists_diffeomorph_opens_mfderiv_eq_iff (i : SmoothEmbedding J I ∞ Q M
     obtain ⟨h, hφq, -⟩ := hφ q
     rw [← hφq]
     simpa only [Diffeomorph.coe_toPartialDiffeomorph] using
-      φ.toPartialDiffeomorph.liftOpens_apply_coe hU₀ hU₁ ⟨i q, h⟩
+      φ.toPartialDiffeomorph.liftOpens_apply_coe hU₀ ⟨i q, h⟩
   have hd (q : Q) : mfderiv I K Ψ (i q) = A q := by
     obtain ⟨h, -, hdφ⟩ := hφ q
     ext v
-    have hv := φ.toPartialDiffeomorph.mfderiv_liftOpens_apply_coe hU₀ hU₁ ⟨i q, h⟩ v
+    have hv := φ.toPartialDiffeomorph.mfderiv_liftOpens_apply_coe hU₀ ⟨i q, h⟩ v
     rw [Diffeomorph.coe_toPartialDiffeomorph] at hv
     exact hv.trans (hdφ v)
   -- `Ψ` carries `σ` to `θ` on its source, in particular along `i(Q)`.
@@ -404,7 +403,7 @@ theorem exists_diffeomorph_opens_mfderiv_eq_iff (i : SmoothEmbedding J I ∞ Q M
       SmoothBundleForm.eval₂ σ (g q) (A q v) (A q w) = SmoothBundleForm.eval₂ θ (i q) v w := by
     have hz : SmoothBundleForm.eval₂ σ (Ψ (i q)) (mfderiv I K Ψ (i q) v)
         (mfderiv I K Ψ (i q) w) = SmoothBundleForm.eval₂ θ (i q) v w :=
-      (φ.isSymplecticMapOn_toPartialDiffeomorph_liftOpens hU₀ hU₁ hpull).apply
+      (φ.isSymplecticMapOn_toPartialDiffeomorph_liftOpens hU₀ hpull).apply
         (hsrc ⟨q, rfl⟩) v w
     rwa [hd q, hval q] at hz
   obtain ⟨hg, hgi, hA, hAinv, hAi⟩ :=

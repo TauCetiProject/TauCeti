@@ -676,9 +676,7 @@ theorem IsLocallyConformallyFlat.exists_partialDiffeomorph_ball_of_isInteriorPoi
     TauCeti.exists_riemannianIsometry_ball_of_eventually_curvatureTensor_eq_zero_of_isInteriorPoint
       hx₀ hflat hU L
   have hW : Nonempty W := ⟨⟨x₀, hx₀W⟩⟩
-  have hB : Nonempty (⟨Metric.ball (0 : F) r, Metric.isOpen_ball⟩ : Opens F) :=
-    ⟨Ψ ⟨x₀, hx₀W⟩⟩
-  let e := Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens hW hB
+  let e := Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens hW
   have he_src : e.source = W := by
     simp [e, Diffeomorph.toPartialDiffeomorph_toPartialEquiv]
   have he_tgt : e.target = Metric.ball 0 r := by
@@ -695,7 +693,7 @@ theorem IsLocallyConformallyFlat.exists_partialDiffeomorph_ball_of_isInteriorPoi
   have hinner_eq :
       ⟪mfderiv I 𝓘(ℝ, F) e y u, mfderiv I 𝓘(ℝ, F) e y v⟫_ℝ = f y * g.inner y u v := by
     calc ⟪mfderiv I 𝓘(ℝ, F) e y u, mfderiv I 𝓘(ℝ, F) e y v⟫_ℝ
-        = ⟪u, v⟫_ℝ := Ψ.inner_mfderiv_liftOpens hW hB hyW u v
+        = ⟪u, v⟫_ℝ := Ψ.inner_mfderiv_liftOpens hW hyW u v
       _ = g₁.inner y u v := inner_riemannianBundle g₁ y u v
       _ = f y * g.inner y u v := g.rescale_inner f hf hf_pos y u v
   rw [hinner_eq, inv_mul_cancel_left₀ (hf_pos y).ne']

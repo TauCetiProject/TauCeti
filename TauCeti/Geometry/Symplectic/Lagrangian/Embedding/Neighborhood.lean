@@ -230,8 +230,7 @@ theorem snd_zeroSectionTangentEquiv_mfderiv_apply {σ : SmoothTwoForm J N} {U : 
       SmoothBundleForm.eval₂ σ (i q) (mfderiv I J i q w) n := by
   -- Extend `φ` to a partial diffeomorphism `Ψ` from `N` to `T*Q`, symplectic on its source.
   have hU' : Nonempty U := ⟨⟨i q, hU q⟩⟩
-  have hV' : Nonempty V := ⟨φ ⟨i q, hU q⟩⟩
-  set Ψ := φ.toPartialDiffeomorph.liftOpens hU' hV'
+  set Ψ := φ.toPartialDiffeomorph.liftOpens hU'
   have hsrc (x : Q) : i x ∈ Ψ.source := by
     rw [PartialDiffeomorph.liftOpens_source]
     exact ⟨⟨i x, hU x⟩, by simp, rfl⟩
@@ -239,14 +238,14 @@ theorem snd_zeroSectionTangentEquiv_mfderiv_apply {σ : SmoothTwoForm J N} {U : 
     funext fun x ↦ by
       rw [Function.comp_apply, ← hφi x]
       simpa only [coe_toPartialDiffeomorph] using
-        φ.toPartialDiffeomorph.liftOpens_apply_coe hU' hV' ⟨i x, hU x⟩
+        φ.toPartialDiffeomorph.liftOpens_apply_coe hU' ⟨i x, hU x⟩
   have hd : (mfderiv J (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) Ψ (i q) n : E × (E →L[ℝ] ℝ)) =
       mfderiv J (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) φ ⟨i q, hU q⟩ n := by
-    have hv := φ.toPartialDiffeomorph.mfderiv_liftOpens_apply_coe hU' hV' ⟨i q, hU q⟩ n
+    have hv := φ.toPartialDiffeomorph.mfderiv_liftOpens_apply_coe hU' ⟨i q, hU q⟩ n
     rwa [coe_toPartialDiffeomorph] at hv
   refine (congrArg (fun a : E × (E →L[ℝ] ℝ) ↦ (TauCeti.Bundle.zeroSectionTangentEquiv (I := I)
     (F := E →L[ℝ] ℝ) (V := fun x : Q ↦ TangentSpace I x →L[ℝ] ℝ) q a).2 w) hd.symm).trans ?_
-  exact (φ.isSymplecticMapOn_toPartialDiffeomorph_liftOpens hU' hV'
+  exact (φ.isSymplecticMapOn_toPartialDiffeomorph_liftOpens hU'
     hφ).snd_zeroSectionTangentEquiv_mfderiv_apply (Filter.EventuallyEq.of_eq hΨi) (hsrc q) hi
     (Ψ.mdifferentiableAt (by simp) (hsrc q)) n w
 
