@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
+public import Mathlib.Analysis.InnerProductSpace.Subspace
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 /-!
@@ -26,6 +27,8 @@ norm at most `1`, they also map convergent families to convergent families. Math
   at `v` and `v i → v`, then the projections of `v i` converge to `v`.
 * `Submodule.tendsto_starProjection_self_of_tendsto_infDist`: if the distance of `v` to `U i`
   tends to `0`, the projections of `v` onto `U i` converge to `v`.
+* `OrthogonalFamily.hasSum_starProjection`: for an orthogonal family of subspaces `V i`, every
+  vector in the closure of their span is the sum of its projections onto the `V i`.
 
 The lemmas `tendsto_starProjection_self_of_exists_tendsto` and
 `tendsto_starProjection_of_tendsto` are adapted from local steps of
@@ -36,7 +39,7 @@ The lemmas `tendsto_starProjection_self_of_exists_tendsto` and
 public section
 
 open Filter
-open scoped Topology
+open scoped InnerProductSpace Topology
 
 namespace Submodule
 
@@ -76,5 +79,48 @@ theorem tendsto_starProjection_of_tendsto {v : ι → E} {v₀ : E}
     exact squeeze_zero (fun _ ↦ norm_nonneg _)
       (fun i ↦ (U i).norm_starProjection_apply_le _) hv
   simpa only [map_sub, sub_add_cancel, zero_add] using herr.add hU
+
+/-- **Expansion along an orthogonal family of subspaces.** If the subspaces `V i` are mutually
+orthogonal and admit orthogonal projections, every vector `x` in the closure of their span is the
+unconditional sum of its projections onto the `V i`. No completeness of `E` is needed: the
+partial sum over a finite set `s` is the best approximation of `x` in `⨆ i ∈ s, V i`. -/
+theorem _root_.OrthogonalFamily.hasSum_starProjection {V : ι → Submodule 𝕜 E}
+    [∀ i, (V i).HasOrthogonalProjection]
+    (hV : OrthogonalFamily 𝕜 (fun i ↦ V i) fun i ↦ (V i).subtypeₗᵢ) {x : E}
+    (hx : x ∈ (⨆ i, V i).topologicalClosure) :
+    HasSum (fun i ↦ (V i).starProjection x) x := by
+  classical
+  -- For `v ∈ V i` with `i ∈ s`, `⟪v, ∑ j ∈ s, P_j x⟫ = ⟪v, P_i x⟫ = ⟪v, x⟫`.
+  have horth (s : Finset ι) {u : E} (hu : u ∈ ⨆ i ∈ s, V i) :
+      ⟪u, x - ∑ j ∈ s, (V j).starProjection x⟫_𝕜 = 0 := by
+    rw [iSup_subtype'] at hu
+    refine Submodule.iSup_induction _
+      (motive := fun u ↦ ⟪u, x - ∑ j ∈ s, (V j).starProjection x⟫_𝕜 = 0) hu (fun i v hv ↦ ?_)
+      (inner_zero_left _) fun u w hu hw ↦ by rw [inner_add_left, hu, hw, add_zero]
+    rw [inner_sub_right, _root_.inner_sum, Finset.sum_eq_single_of_mem _ i.property fun j _ hj ↦ ?_,
+      ← Submodule.inner_starProjection_left_eq_right, Submodule.starProjection_eq_self_iff.2 hv,
+      sub_self]
+    have := hV.eq_ite (i := i) (j := j) ⟨v, hv⟩ ((V j).orthogonalProjectionOnto x)
+    rw [ite_eq_right (fun h ↦ hj h.symm)] at this
+    simpa only [Submodule.starProjection_apply, Submodule.coe_subtypeₗᵢ,
+      Submodule.subtype_apply] using this
+  rw [HasSum, SummationFilter.unconditional_filter, Metric.tendsto_atTop]
+  intro ε hε
+  rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe, Metric.mem_closure_iff] at hx
+  obtain ⟨a, ha, hxa⟩ := hx ε hε
+  obtain ⟨s₀, has₀⟩ := Submodule.mem_iSup_iff_exists_finset.1 ha
+  refine ⟨s₀, fun s hs ↦ ?_⟩
+  set y := ∑ j ∈ s, (V j).starProjection x
+  have hy : y ∈ ⨆ i ∈ s, V i := Submodule.sum_mem _ fun j hj ↦ Submodule.mem_iSup_of_mem j
+    (Submodule.mem_iSup_of_mem hj (Submodule.starProjection_apply_mem _ x))
+  have has : a ∈ ⨆ i ∈ s, V i :=
+    (biSup_mono fun i hi ↦ hs hi : ⨆ i ∈ s₀, V i ≤ ⨆ i ∈ s, V i) has₀
+  -- Pythagoras: `‖x - a‖ ^ 2 = ‖x - y‖ ^ 2 + ‖y - a‖ ^ 2`.
+  have hpyth := norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero (𝕜 := 𝕜) (x - y) (y - a)
+    (by rw [inner_eq_zero_symm]; exact horth s (Submodule.sub_mem _ hy has))
+  rw [sub_add_sub_cancel] at hpyth
+  rw [dist_eq_norm] at hxa
+  rw [dist_eq_norm, norm_sub_rev]
+  nlinarith [norm_nonneg (x - y), norm_nonneg (x - a), sq_nonneg ‖y - a‖]
 
 end Submodule

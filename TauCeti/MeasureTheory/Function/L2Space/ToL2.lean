@@ -28,8 +28,8 @@ its square integrability is proved, as in the closed span of a family of random 
 * `MeasureTheory.Lp.toL2_coeFn`: `toL2 P` of a representative of a class is that class.
 * `TauCeti.toL2_zero`, `TauCeti.toL2_neg`, `TauCeti.toL2_smul`: compatibility with zero,
   negation and scalar multiplication, including outside `L²`.
-* `MeasureTheory.MemLp.toL2_add`, `MeasureTheory.MemLp.toL2_sub`: sums and differences of
-  square-integrable functions.
+* `MeasureTheory.MemLp.toL2_add`, `MeasureTheory.MemLp.toL2_sub`, `TauCeti.toL2_finsetSum`: sums,
+  differences and finite sums of square-integrable functions.
 * `TauCeti.toL2_const`: on a finite measure space the class of a constant function is
   `MeasureTheory.Lp.const`.
 * `MeasureTheory.MemLp.inner_toL2`: the inner product of two classes is the integral of the
@@ -141,6 +141,17 @@ theorem toL2_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [IsBo
 @[simp]
 theorem toL2_const [IsFiniteMeasure P] (c : E) : toL2 P (fun _ ↦ c) = Lp.const 2 P c := by
   rw [(memLp_const c).toL2_eq_toLp, MemLp.toLp_const]
+
+/-- Taking the `L²` class preserves finite sums of square-integrable functions. -/
+theorem toL2_finsetSum {ι : Type*} {s : Finset ι} {f : ι → Ω → E}
+    (hf : ∀ i ∈ s, MemLp (f i) 2 P) : toL2 P (∑ i ∈ s, f i) = ∑ i ∈ s, toL2 P (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    rw [Finset.forall_mem_insert] at hf
+    rw [Finset.sum_insert hi, Finset.sum_insert hi,
+      hf.1.toL2_add (memLp_finsetSum' s hf.2), ih hf.2]
 
 end TauCeti
 
