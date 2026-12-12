@@ -174,11 +174,13 @@ instance instGroup : Group (DiagonalExtension θ) where
   one_mul x := by ext : 1 <;> simp
   mul_one x := by
     ext : 1
-    · rw [mul_loop, one_loop, map_one, mul_one]
+    · ext : 1 <;> simp
     · simp
   inv_mul_cancel x := by
     ext : 1
-    · rw [mul_loop, inv_loop, inv_form, ← map_mul, CodeLoop.inv_mul_cancel, map_one, one_loop]
+    · -- Keep the diagonal automorphism folded: it is multiplicative, so it carries the product
+      -- of the inverse of `x.loop` with `x.loop` to the identity.
+      simp [-CodeLoop.diagonalAut_apply, ← map_mul]
     · simp [ZModModule.add_self, associatorForm_self θ.isDoublyEven.isSelfOrthogonal]
 
 /-! ### The generators -/
@@ -204,7 +206,7 @@ def ofForm (θ : LoopFactorSet C) :
   map_one' := rfl
   map_mul' χ ψ := by
     ext : 1
-    · rw [mul_loop, map_one, mul_one]
+    · ext : 1 <;> simp
     · simp
 
 @[simp]
@@ -223,9 +225,7 @@ theorem ofForm_injective : Function.Injective (ofForm θ) :=
 linear form `δ`. -/
 theorem ofLoop_mul_ofForm (x : CodeLoop θ) (χ : Multiplicative (Module.Dual (ZMod 2) C)) :
     ofLoop x * ofForm θ χ = ⟨x, χ.toAdd⟩ := by
-  ext : 1
-  · rw [mul_loop, ofLoop_loop, ofForm_loop, map_one, mul_one]
-  · simp
+  ext : 1 <;> simp
 
 /-- Every element of the diagonal extension is the product of the element `x_d` of its loop
 component and the element `x_δ` of its linear form. -/
@@ -237,9 +237,7 @@ theorem ofLoop_loop_mul_ofForm_form (x : DiagonalExtension θ) :
 /-- The inverse of the element `x_d` is the element of the inverse of `d` in the code loop. -/
 @[simp]
 theorem inv_ofLoop (x : CodeLoop θ) : (ofLoop x)⁻¹ = ofLoop x⁻¹ := by
-  ext : 1
-  · rw [inv_loop, ofLoop_form, ofAdd_zero, map_one, ofLoop_loop, ofLoop_loop, MulAut.one_apply]
-  · rw [inv_form, ofLoop_form, ofLoop_form]
+  ext : 1 <;> simp
 
 /-- **Conway's relation `x_d * x_e = x_{d * e} * x_{A(d, e)}`**: the elements `x_d` multiply as
 in the code loop, up to the associator form of the codewords below them. -/
