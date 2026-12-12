@@ -28,6 +28,8 @@ both sides are `0` as well.
 * `Matrix.l2_opNorm_inv_eq_inv_minimalStretch`: the `ℓ²` operator norm of the inverse is the
   reciprocal of the least singular value, `‖A⁻¹‖ = ℓ(A)⁻¹`, for every square matrix.
 * `Matrix.conditionNumber_eq_singularValues_div`: `κ(A) = σ₀ / σ_(N-1)`.
+* `Matrix.l2_opNorm_inv_le_inv_of_forall_mul_norm_le`: a matrix with `c ‖v‖ ≤ ‖A v‖` for all
+  `v`, `c > 0`, has `‖A⁻¹‖ ≤ c⁻¹`.
 
 ## References
 
@@ -81,5 +83,15 @@ theorem conditionNumber_eq_singularValues_div (A : Matrix n n 𝕜) :
   rw [TauCeti.conditionNumber_def, ← nonsing_inv_eq_ringInverse, l2_opNorm_eq_singularValues_zero,
     l2_opNorm_inv_eq_inv_minimalStretch, LinearMap.minimalStretch_def, finrank_euclideanSpace,
     div_eq_mul_inv]
+
+/-- A square matrix that stretches every vector by at least `c > 0` has an inverse of Euclidean
+operator norm at most `c⁻¹`. -/
+theorem l2_opNorm_inv_le_inv_of_forall_mul_norm_le (A : Matrix n n 𝕜) {c : ℝ} (hc : 0 < c)
+    (h : ∀ v : EuclideanSpace 𝕜 n, c * ‖v‖ ≤ ‖A.toEuclideanLin v‖) : ‖A⁻¹‖ ≤ c⁻¹ := by
+  rw [l2_opNorm_inv_eq_inv_minimalStretch]
+  rcases isEmpty_or_nonempty n with hn | hn
+  · rw [A.toEuclideanLin.minimalStretch_of_subsingleton, _root_.inv_zero]
+    exact inv_nonneg.2 hc.le
+  · exact inv_anti₀ hc ((A.toEuclideanLin.le_minimalStretch_iff).2 h)
 
 end Matrix
