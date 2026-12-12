@@ -51,14 +51,12 @@ def qiuProjection :
           toLp q ((x.fst.fst + x.snd.fst) / 2, x.snd.snd))
       map_add' := by
         intros
-        apply ofLp_injective p
-        apply Prod.ext <;> apply ofLp_injective q <;> apply Prod.ext <;>
-          simp [add_div] <;> ring
+        simp [WithLp.ext_iff, Prod.ext_iff, add_div]
+        ring
       map_smul' := by
         intros
-        apply ofLp_injective p
-        apply Prod.ext <;> apply ofLp_injective q <;> apply Prod.ext <;>
-          simp [smul_eq_mul] <;> ring }
+        simp [WithLp.ext_iff, Prod.ext_iff, smul_eq_mul]
+        ring }
 
 /-- The two rows of the coordinate projection. -/
 theorem qiuProjection_apply (x : WithLp p (WithLp q (𝕜 × 𝕜) × WithLp q (𝕜 × 𝕜))) :
@@ -66,14 +64,43 @@ theorem qiuProjection_apply (x : WithLp p (WithLp q (𝕜 × 𝕜) × WithLp q (
       (toLp q ((x.fst.fst + x.snd.fst) / 2, x.fst.snd),
         toLp q ((x.fst.fst + x.snd.fst) / 2, x.snd.snd)) := (rfl)
 
+/-- The first coordinate of the first row is the average of the first column. -/
+@[simp]
+theorem qiuProjection_fst_fst
+    (x : WithLp p (WithLp q (𝕜 × 𝕜) × WithLp q (𝕜 × 𝕜))) :
+    (qiuProjection p q 𝕜 x).fst.fst = (x.fst.fst + x.snd.fst) / 2 := (rfl)
+
+/-- The second coordinate of the first row is unchanged. -/
+@[simp]
+theorem qiuProjection_fst_snd
+    (x : WithLp p (WithLp q (𝕜 × 𝕜) × WithLp q (𝕜 × 𝕜))) :
+    (qiuProjection p q 𝕜 x).fst.snd = x.fst.snd := (rfl)
+
+/-- The first coordinate of the second row is the average of the first column. -/
+@[simp]
+theorem qiuProjection_snd_fst
+    (x : WithLp p (WithLp q (𝕜 × 𝕜) × WithLp q (𝕜 × 𝕜))) :
+    (qiuProjection p q 𝕜 x).snd.fst = (x.fst.fst + x.snd.fst) / 2 := (rfl)
+
+/-- The second coordinate of the second row is unchanged. -/
+@[simp]
+theorem qiuProjection_snd_snd
+    (x : WithLp p (WithLp q (𝕜 × 𝕜) × WithLp q (𝕜 × 𝕜))) :
+    (qiuProjection p q 𝕜 x).snd.snd = x.snd.snd := (rfl)
+
 /-- Averaging an already averaged column leaves it unchanged. -/
 @[simp]
 theorem qiuProjection_idempotent
     (x : WithLp p (WithLp q (𝕜 × 𝕜) × WithLp q (𝕜 × 𝕜))) :
     qiuProjection p q 𝕜 (qiuProjection p q 𝕜 x) = qiuProjection p q 𝕜 x := by
-  simp only [qiuProjection_apply, toLp_fst, toLp_snd]
-  apply ofLp_injective p
-  apply Prod.ext <;> apply ofLp_injective q <;> apply Prod.ext <;> simp
+  simp [qiuProjection_apply]
+
+/-- Composing Qiu's projection with itself gives the same operator. -/
+@[simp]
+theorem qiuProjection_comp_self :
+    qiuProjection p q 𝕜 ∘L qiuProjection p q 𝕜 = qiuProjection p q 𝕜 := by
+  ext x
+  exact qiuProjection_idempotent p q 𝕜 x
 
 /-- The range of the projection consists of matrices with constant first column. -/
 @[simp]
@@ -88,8 +115,7 @@ theorem qiuProjection_eq_self_iff
     exact h₁.symm.trans h₂
   · intro h
     rw [qiuProjection_apply]
-    apply ofLp_injective p
-    apply Prod.ext <;> apply ofLp_injective q <;> apply Prod.ext <;> simp [← h]
+    simp [WithLp.ext_iff, Prod.ext_iff, ← h]
 
 variable {𝕜}
 
@@ -97,26 +123,20 @@ variable {𝕜}
 private theorem norm_qiuProjection_top_one_le
     (x : WithLp ∞ (WithLp 1 (𝕜 × 𝕜) × WithLp 1 (𝕜 × 𝕜))) :
     ‖qiuProjection ∞ 1 𝕜 x‖ ≤ (3 / 2 : ℝ) * ‖x‖ := by
-  have ht : ‖(x.fst.fst + x.snd.fst) / 2‖ ≤
-      (‖x.fst.fst‖ + ‖x.snd.fst‖) / 2 := by
-    simpa [norm_div] using
-      div_le_div_of_nonneg_right (norm_add_le x.fst.fst x.snd.fst) (by norm_num : (0 : ℝ) ≤ 2)
   have h₁ := le_max_left (‖x.fst.fst‖ + ‖x.fst.snd‖)
     (‖x.snd.fst‖ + ‖x.snd.snd‖)
   have h₂ := le_max_right (‖x.fst.fst‖ + ‖x.fst.snd‖)
     (‖x.snd.fst‖ + ‖x.snd.snd‖)
   simp only [qiuProjection_apply, prod_norm_eq_sup, prod_norm_eq_of_L1, toLp_fst, toLp_snd]
-  apply max_le <;> nlinarith [norm_nonneg x.fst.fst, norm_nonneg x.fst.snd,
+  simp only [norm_div, RCLike.norm_two]
+  apply max_le <;> linarith [norm_add_le x.fst.fst x.snd.fst,
+    norm_nonneg x.fst.fst, norm_nonneg x.fst.snd,
     norm_nonneg x.snd.fst, norm_nonneg x.snd.snd]
 
 /-- The endpoint estimate on ℓ¹₂(ℓ∞₂), with the sharp factor `3 / 2`. -/
 private theorem norm_qiuProjection_one_top_le
     (x : WithLp 1 (WithLp ∞ (𝕜 × 𝕜) × WithLp ∞ (𝕜 × 𝕜))) :
     ‖qiuProjection 1 ∞ 𝕜 x‖ ≤ (3 / 2 : ℝ) * ‖x‖ := by
-  have ht : ‖(x.fst.fst + x.snd.fst) / 2‖ ≤
-      (‖x.fst.fst‖ + ‖x.snd.fst‖) / 2 := by
-    simpa [norm_div] using
-      div_le_div_of_nonneg_right (norm_add_le x.fst.fst x.snd.fst) (by norm_num : (0 : ℝ) ≤ 2)
   have h₁ := le_max_left ‖x.fst.fst‖ ‖x.fst.snd‖
   have h₂ := le_max_right ‖x.fst.fst‖ ‖x.fst.snd‖
   have h₃ := le_max_left ‖x.snd.fst‖ ‖x.snd.snd‖
@@ -125,7 +145,8 @@ private theorem norm_qiuProjection_one_top_le
   rcases le_total ‖x.fst.snd‖ ‖(x.fst.fst + x.snd.fst) / 2‖ with h | h <;>
     rcases le_total ‖x.snd.snd‖ ‖(x.fst.fst + x.snd.fst) / 2‖ with h' | h' <;>
     simp only [max_eq_left h, max_eq_right h, max_eq_left h', max_eq_right h'] <;>
-    nlinarith [norm_nonneg x.fst.fst, norm_nonneg x.fst.snd,
+    simp only [norm_div, RCLike.norm_two] at * <;>
+    linarith [norm_add_le x.fst.fst x.snd.fst, norm_nonneg x.fst.fst, norm_nonneg x.fst.snd,
       norm_nonneg x.snd.fst, norm_nonneg x.snd.snd]
 
 /-- Qiu's projection has norm `3 / 2` on ℓ∞₂(ℓ¹₂), over ℝ or ℂ.
