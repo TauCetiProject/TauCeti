@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.ObjectProperty.Equivalence
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
 
@@ -129,14 +130,12 @@ noncomputable def extendScalarsFiniteProjectiveEquivalence (e : R ≃+* S)
     (h : e.toRingHom.comp σ = τ.comp e.toRingHom) :
     (isFiniteProjective σ).FullSubcategory ≌ (isFiniteProjective τ).FullSubcategory :=
   let eqv := extendScalarsEquivalence e h
-  CategoryTheory.Equivalence.mk
-    (extendScalarsFiniteProjective e.toRingHom h)
-    (extendScalarsFiniteProjective e.symm.toRingHom
-      (RingHom.comp_symm_eq_symm_comp (f := σ) (g := τ) (σ := e) (τ := e) h.symm).symm)
-    (NatIso.ofComponents (fun M ↦ (isFiniteProjective σ).isoMk (eqv.unitIso.app M.obj))
-      fun a ↦ ObjectProperty.hom_ext _ (eqv.unitIso.hom.naturality a.hom))
-    (NatIso.ofComponents (fun M ↦ (isFiniteProjective τ).isoMk (eqv.counitIso.app M.obj))
-      fun a ↦ ObjectProperty.hom_ext _ (eqv.counitIso.hom.naturality a.hom))
+  let h' := (RingHom.comp_symm_eq_symm_comp (f := σ) (g := τ) (σ := e) (τ := e) h.symm).symm
+  eqv.congrFullSubcategory (P := isFiniteProjective σ) (Q := isFiniteProjective τ) <|
+    le_antisymm
+      (fun M hM ↦ (isFiniteProjective σ).prop_of_iso (eqv.unitIso.app M).symm
+        (isFiniteProjective_extendScalars e.symm.toRingHom h' _ hM))
+      (isFiniteProjective_extendScalars e.toRingHom h)
 
 /-- The forward functor of `extendScalarsFiniteProjectiveEquivalence` is restricted scalar
 extension along `e`. -/

@@ -5,16 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.GlobalSections
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
-public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
-import Mathlib.RingTheory.Flat.Basic
-import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
-import TauCeti.AlgebraicGeometry.Modules.Sections
-import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
-import TauCeti.RingTheory.TensorProduct.IsBaseChange
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
 # The generic fiber of a finite locally free sheaf on an integral scheme
@@ -27,9 +25,10 @@ canonical morphism from the spectrum of the generic stalk. Pulling back a finite
 Its dimension equals the rank of `E` at the generic point, and on a free sheaf `𝒪_X^I` it is
 canonically isomorphic to `I →₀ k(X)`. Along a dominant morphism `g : Y ⟶ X` of integral schemes,
 extending scalars along `g^* : k(X) ⟶ k(Y)` identifies `k(Y) ⊗_{k(X)} E_η` with the generic fiber
-of `g^* E`, naturally in `E`. Finally, the generic-fiber functor is faithful: on every nonempty
-affine open `U` of `X`, the sections `Γ(E, U)` are projective over `Γ(X, U)` and therefore inject
-into their base change `k(X) ⊗_{Γ(X, U)} Γ(E, U) ≅ E_η`.
+of `g^* E`, naturally in `E`, and induces the pullback `pullbackGenericMap g` on rational
+generic-fiber morphisms. Finally, the generic-fiber functor is faithful: on every nonempty affine
+open `U` of `X`, the sections `Γ(E, U)` are projective over `Γ(X, U)` and therefore inject into
+their base change `k(X) ⊗_{Γ(X, U)} Γ(E, U) ≅ E_η` (`sectionsToGenericFiber_injective`).
 -/
 
 public section
@@ -89,23 +88,12 @@ theorem finrank_genericFiber (E : FiniteLocallyFreeSheaf X) :
     Module.finrank X.functionField ((genericFiber X).obj E).obj = E.rank (genericPoint X) := by
   let j := X.fromSpecStalk (genericPoint X)
   let x : Spec X.functionField := IsLocalRing.closedPoint X.functionField
-  have h := rank_pullback_apply j E x
-  rw [Scheme.fromSpecStalk_closedPoint] at h
-  let M := (genericFiber X).obj E
-  have hrank := rank_finiteProjectiveEquiv_functor_obj_apply (R := X.functionField) M x
-  have hcounit := congrFun (congrArg DFunLike.coe (rank_eq_of_iso
-    ((Scheme.Modules.isFiniteLocallyFree _).ι.mapIso
-      ((finiteProjectiveEquiv X.functionField).counitIso.app ((pullback j).obj E))))) x
-  dsimp only [Functor.comp_obj, Functor.id_obj] at hcounit
-  -- By definition, `(genericFiber X).obj E` is the inverse of `finiteProjectiveEquiv` applied to
-  -- the pullback of `E` along `j`.
-  rw [show (finiteProjectiveEquiv X.functionField).inverse.obj ((pullback j).obj E) = M from rfl]
-    at hcounit
-  have _ : Module.Free X.functionField M.obj := inferInstance
-  rw [← h, ← hcounit, hrank, Module.rankAtStalk_eq_finrank_of_free]
-  -- The right side evaluates the constant function `finrank` at the point `x`, whose type
-  -- `Spec k(X)` is by definition `PrimeSpectrum k(X)`; `M` is the `let`-bound generic fiber.
-  rfl
+  have h : ((pullback j).obj E).rank x = E.rank (genericPoint X) := by
+    rw [rank_pullback_apply, Scheme.fromSpecStalk_closedPoint]
+  have hfin : Module.finrank X.functionField
+      (moduleSpecΓFunctor.obj ((pullback j).obj E).obj) = ((pullback j).obj E).rank x :=
+    finrank_moduleSpecΓ ((pullback j).obj E) x
+  rw [← h, ← hfin, genericFiber_obj_obj E, pullback_obj_obj]
 
 variable (X) in
 /-- The generic fiber of the free sheaf on a finite type `I` is canonically isomorphic to
@@ -119,6 +107,21 @@ def genericFiberFreeIso (I : Type u) [Finite I] :
     eqToIso (by simp [free_obj]) ≪≫
     moduleSpecΓFunctorFreeIso (R := X.functionField) I
 
+/-- The forward map of `genericFiberFreeIso X I` takes global sections of `pullbackFreeIso` and
+identifies them with `I →₀ k(X)` via `moduleSpecΓFunctorFreeIso`. -/
+theorem genericFiberFreeIso_hom (I : Type u) [Finite I] :
+    (genericFiberFreeIso X I).hom =
+      eqToHom (genericFiber_obj_obj (free X I)) ≫
+        moduleSpecΓFunctor.map
+          (eqToHom (pullback_obj_obj _ _).symm ≫
+            (pullbackFreeIso (X.fromSpecStalk (genericPoint X)) I).hom.hom) ≫
+        eqToHom (congrArg moduleSpecΓFunctor.obj
+          (free_obj (Spec (X.presheaf.stalk (genericPoint X))) I)) ≫
+        (moduleSpecΓFunctorFreeIso (R := X.functionField) I).hom := by
+  unfold genericFiberFreeIso
+  simp [eqToHom_map]
+  rfl
+
 /-- A basis `b` of a `k(X)`-module `M` indexed by a finite type `I` identifies the generic fiber of
 the free sheaf `𝒪_X^I` with `M`. -/
 def genericFiberFreeIsoOfBasis {M : ModuleCat.{u} X.functionField} {I : Type u} [Finite I]
@@ -126,22 +129,110 @@ def genericFiberFreeIsoOfBasis {M : ModuleCat.{u} X.functionField} {I : Type u} 
     ((genericFiber X).obj (free X I)).obj ≅ M :=
   genericFiberFreeIso X I ≪≫ b.repr.toModuleIso.symm
 
+/-- The forward map of `genericFiberFreeIsoOfBasis b` composes `genericFiberFreeIso X I` with
+`b.repr.symm`. -/
+theorem genericFiberFreeIsoOfBasis_hom {M : ModuleCat.{u} X.functionField} {I : Type u} [Finite I]
+    (b : Module.Basis I X.functionField M) :
+    (genericFiberFreeIsoOfBasis b).hom =
+      (genericFiberFreeIso X I).hom ≫ b.repr.toModuleIso.inv :=
+  (rfl)
+
+/-- The inverse map of `genericFiberFreeIsoOfBasis b` composes `b.repr` with
+`(genericFiberFreeIso X I).inv`. -/
+theorem genericFiberFreeIsoOfBasis_inv {M : ModuleCat.{u} X.functionField} {I : Type u} [Finite I]
+    (b : Module.Basis I X.functionField M) :
+    (genericFiberFreeIsoOfBasis b).inv =
+      b.repr.toModuleIso.hom ≫ (genericFiberFreeIso X I).inv :=
+  (rfl)
+
 section DominantPullback
 
 variable {Y : Scheme.{u}} [IsIntegral Y] (g : Y ⟶ X) [IsDominant g]
+
+private def genericFiberCompιIso (Z : Scheme.{u}) [IsIntegral Z] :
+    genericFiber Z ⋙ (finiteProjectiveModules Z.functionField).ι ≅
+      (Scheme.Modules.isFiniteLocallyFree Z).ι ⋙
+        Scheme.Modules.pullback (Z.fromSpecStalk (genericPoint Z)) ⋙ moduleSpecΓFunctor :=
+  Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft (pullback (Z.fromSpecStalk (genericPoint Z)))
+      (ObjectProperty.liftCompιIso (finiteProjectiveModules Z.functionField)
+        ((Scheme.Modules.isFiniteLocallyFree (Spec Z.functionField)).ι ⋙ moduleSpecΓFunctor)
+        (fun E ↦ finiteProjectiveModules_iff.mpr (finite_projective_moduleSpecΓ E))) ≪≫
+    (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (pullbackCompιIso (Z.fromSpecStalk (genericPoint Z)))
+      moduleSpecΓFunctor ≪≫
+    Functor.associator _ _ _
+
+private lemma genericFiberCompιIso_hom_app (Z : Scheme.{u}) [IsIntegral Z]
+    (E : FiniteLocallyFreeSheaf Z) :
+    (genericFiberCompιIso Z).hom.app E = eqToHom (genericFiber_obj_obj E) := by
+  unfold genericFiberCompιIso genericFiber finiteProjectiveEquiv
+  simp [ObjectProperty.liftCompιIso, eqToHom_map]
+
+private lemma genericFiberCompιIso_inv_app (Z : Scheme.{u}) [IsIntegral Z]
+    (E : FiniteLocallyFreeSheaf Z) :
+    (genericFiberCompιIso Z).inv.app E = eqToHom (genericFiber_obj_obj E).symm := by
+  unfold genericFiberCompιIso genericFiber finiteProjectiveEquiv
+  simp [ObjectProperty.liftCompιIso, eqToHom_map]
+
+/-- Functor-level comparison between extending scalars of the generic fiber along `g^*` and
+taking the generic fiber of `g^* (-)`. -/
+def genericFiberPullbackNatIso :
+    genericFiber X ⋙ (finiteProjectiveModules X.functionField).ι ⋙
+        ModuleCat.extendScalars g.functionFieldMap.hom ≅
+      pullback g ⋙ genericFiber Y ⋙ (finiteProjectiveModules Y.functionField).ι :=
+  (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (genericFiberCompιIso X)
+      (ModuleCat.extendScalars g.functionFieldMap.hom) ≪≫
+    Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft (Scheme.Modules.isFiniteLocallyFree X).ι
+      (Functor.associator _ _ _) ≪≫
+    NatIso.ofComponents
+      (F := (Scheme.Modules.isFiniteLocallyFree X).ι ⋙
+        Scheme.Modules.pullback (X.fromSpecStalk (genericPoint X)) ⋙
+          (moduleSpecΓFunctor ⋙ ModuleCat.extendScalars g.functionFieldMap.hom))
+      (G := (Scheme.Modules.isFiniteLocallyFree X).ι ⋙
+        Scheme.Modules.pullback (X.fromSpecStalk (genericPoint X)) ⋙
+          (Scheme.Modules.pullback (Spec.map g.functionFieldMap) ⋙ moduleSpecΓFunctor))
+      (fun E ↦ g.functionFieldMap.moduleSpecΓPullbackIso
+        ((Scheme.Modules.pullback (X.fromSpecStalk (genericPoint X))).obj E.obj))
+      (fun {E F} f ↦ by
+        simp only [Functor.comp_map, ObjectProperty.ι_map,
+          CommRingCat.Hom.moduleSpecΓPullbackIso_hom]
+        exact g.functionFieldMap.moduleSpecΓPullback.naturality
+          ((Scheme.Modules.pullback (X.fromSpecStalk (genericPoint X))).map f.hom)) ≪≫
+    Functor.isoWhiskerLeft (Scheme.Modules.isFiniteLocallyFree X).ι
+      (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerLeft (Scheme.Modules.isFiniteLocallyFree X).ι
+      (Functor.isoWhiskerRight
+        (Scheme.Modules.pullbackCompIsoOfCommSq ⟨g.SpecMap_functionFieldMap_fromSpecStalk⟩)
+        moduleSpecΓFunctor) ≪≫
+    (Functor.associator _ _ _).symm ≪≫
+    (Functor.isoWhiskerRight (pullbackCompιIso g)
+      (Scheme.Modules.pullback (Y.fromSpecStalk (genericPoint Y)) ⋙ moduleSpecΓFunctor)).symm ≪≫
+    Functor.associator _ _ _ ≪≫
+    (Functor.isoWhiskerLeft (pullback g) (genericFiberCompιIso Y)).symm
 
 /-- Along a dominant morphism `g : Y ⟶ X` of integral schemes, extending scalars of the generic
 fiber of `E` along `g^* : k(X) ⟶ k(Y)` yields the generic fiber of `g^* E`. -/
 def genericFiberPullbackIso (E : FiniteLocallyFreeSheaf X) :
     (ModuleCat.extendScalars g.functionFieldMap.hom).obj ((genericFiber X).obj E).obj ≅
       ((genericFiber Y).obj ((pullback g).obj E)).obj :=
-  (ModuleCat.extendScalars g.functionFieldMap.hom).mapIso (eqToIso (genericFiber_obj_obj E)) ≪≫
-    g.functionFieldMap.moduleSpecΓPullbackIso
-      ((Scheme.Modules.pullback (X.fromSpecStalk (genericPoint X))).obj E.obj) ≪≫
-    moduleSpecΓFunctor.mapIso
-      ((Scheme.Modules.pullbackCompIsoOfCommSq
-        ⟨g.SpecMap_functionFieldMap_fromSpecStalk⟩).app E.obj) ≪≫
-    eqToIso (by simp only [Functor.comp_obj, genericFiber_obj_obj, pullback_obj_obj])
+  (genericFiberPullbackNatIso g).app E
+
+/-- The forward map of `genericFiberPullbackIso g E` is the affine base change of global sections
+along `g^*` composed with the pullback square comparison for `Spec k(Y) ⟶ Spec k(X) ⟶ X`. -/
+theorem genericFiberPullbackIso_hom (E : FiniteLocallyFreeSheaf X) :
+    (genericFiberPullbackIso g E).hom =
+      (ModuleCat.extendScalars g.functionFieldMap.hom).map (eqToHom (genericFiber_obj_obj E)) ≫
+        (g.functionFieldMap.moduleSpecΓPullback).app
+          ((Scheme.Modules.pullback (X.fromSpecStalk (genericPoint X))).obj E.obj) ≫
+        moduleSpecΓFunctor.map
+          ((Scheme.Modules.pullbackCompIsoOfCommSq
+            ⟨g.SpecMap_functionFieldMap_fromSpecStalk⟩).hom.app E.obj) ≫
+        eqToHom (by simp only [Functor.comp_obj, genericFiber_obj_obj, pullback_obj_obj]) := by
+  simp [genericFiberPullbackIso, genericFiberPullbackNatIso, genericFiberCompιIso_hom_app,
+    genericFiberCompιIso_inv_app, eqToHom_map]
 
 /-- The generic-fiber pullback comparison is natural in morphisms of finite locally free
 sheaves. -/
@@ -150,64 +241,112 @@ theorem genericFiberPullbackIso_naturality {E F : FiniteLocallyFreeSheaf X} (f :
     (ModuleCat.extendScalars g.functionFieldMap.hom).map ((genericFiber X).map f).hom ≫
         (genericFiberPullbackIso g F).hom =
       (genericFiberPullbackIso g E).hom ≫
-        ((genericFiber Y).map ((pullback g).map f)).hom := by
-  -- The comparison is a composite of two natural isomorphisms (up to `eqToHom` coherences), so
-  -- the square is pasted from two naturality squares: `hΓ` for the base change of global sections
-  -- along `k(X) ⟶ k(Y)`, and `hsq` for the pullback comparison along the commutative square
-  -- `Spec k(Y) ⟶ Spec k(X) ⟶ X = Spec k(Y) ⟶ Y ⟶ X`.
-  have hΓ := (g.functionFieldMap.moduleSpecΓPullback).naturality
-    ((Scheme.Modules.pullback (X.fromSpecStalk (genericPoint X))).map f.hom)
-  dsimp only [Functor.comp_map] at hΓ
-  have hsq := (Scheme.Modules.pullbackCompIsoOfCommSq
-    ⟨g.SpecMap_functionFieldMap_fromSpecStalk⟩).hom.naturality f.hom
-  dsimp only [Functor.comp_map] at hsq
-  dsimp only [genericFiberPullbackIso, Iso.trans_hom, Functor.mapIso_hom, eqToIso.hom]
-  rw [CommRingCat.Hom.moduleSpecΓPullbackIso_hom, CommRingCat.Hom.moduleSpecΓPullbackIso_hom,
-    genericFiber_map_hom, genericFiber_map_hom, pullback_map_hom]
-  simp only [Functor.map_comp, eqToHom_map, Category.assoc]
-  -- Cancel the leading `eqToHom` coherence, then slide `f` across the first square `hΓ`.
-  congr 1
-  rw [eqToHom_trans_assoc, eqToHom_refl, Category.id_comp,
-    reassoc_of% hΓ]
-  -- Cancel the base-change factor, then slide `f` across the second square `hsq`.
-  congr 1
-  rw [← moduleSpecΓFunctor.map_comp_assoc]
-  simp only [Iso.app_hom, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  rw [hsq, moduleSpecΓFunctor.map_comp_assoc]
-  simp
+        ((genericFiber Y).map ((pullback g).map f)).hom :=
+  (genericFiberPullbackNatIso g).hom.naturality f
+
+/-- The `k(Y)`-linear map `(g^* E)_η ⟶ (g^* F)_η` induced by a rational map `f : E_η ⟶ F_η`
+via scalar extension along `g^* : k(X) ⟶ k(Y)` and the generic-fiber pullback comparison. -/
+def pullbackGenericMap {E F : FiniteLocallyFreeSheaf X}
+    (f : (genericFiber X).obj E ⟶ (genericFiber X).obj F) :
+    ((genericFiber Y).obj ((pullback g).obj E)).obj ⟶
+      ((genericFiber Y).obj ((pullback g).obj F)).obj :=
+  (genericFiberPullbackIso g E).inv ≫
+    (ModuleCat.extendScalars g.functionFieldMap.hom).map f.hom ≫
+      (genericFiberPullbackIso g F).hom
+
+/-- Formula for `pullbackGenericMap` in terms of scalar extension and `genericFiberPullbackIso`. -/
+theorem pullbackGenericMap_eq {E F : FiniteLocallyFreeSheaf X}
+    (f : (genericFiber X).obj E ⟶ (genericFiber X).obj F) :
+    pullbackGenericMap g f =
+      (genericFiberPullbackIso g E).inv ≫
+        (ModuleCat.extendScalars g.functionFieldMap.hom).map f.hom ≫
+          (genericFiberPullbackIso g F).hom :=
+  (rfl)
+
+/-- Pulling back the identity map on generic fibers gives the identity. -/
+@[simp]
+theorem pullbackGenericMap_id (E : FiniteLocallyFreeSheaf X) :
+    pullbackGenericMap g (𝟙 ((genericFiber X).obj E)) = 𝟙 _ := by
+  simp [pullbackGenericMap]
+
+/-- Pulling back generic-fiber maps respects composition. -/
+@[simp, reassoc]
+theorem pullbackGenericMap_comp {E F G : FiniteLocallyFreeSheaf X}
+    (f : (genericFiber X).obj E ⟶ (genericFiber X).obj F)
+    (h : (genericFiber X).obj F ⟶ (genericFiber X).obj G) :
+    pullbackGenericMap g (f ≫ h) =
+      pullbackGenericMap g f ≫ pullbackGenericMap g h := by
+  simp [pullbackGenericMap]
+
+/-- For a regular bundle morphism `φ : E ⟶ F`, the generic-fiber pullback of `φ_η` agrees with
+the generic fiber of `g^* φ`. -/
+@[simp]
+theorem pullbackGenericMap_map {E F : FiniteLocallyFreeSheaf X} (φ : E ⟶ F) :
+    pullbackGenericMap g ((genericFiber X).map φ) =
+      ((genericFiber Y).map ((pullback g).map φ)).hom := by
+  rw [pullbackGenericMap, Iso.inv_comp_eq, genericFiberPullbackIso_naturality]
 
 end DominantPullback
 
-private theorem pullbackSectionsLE_injective_of_isAffineOpen (E : FiniteLocallyFreeSheaf X)
+/-- Pulling back sections of a finite locally free sheaf `E` from an affine open `U` containing
+the generic point to `Spec k(X)` is injective. -/
+theorem pullbackSectionsLE_genericPoint_injective (E : FiniteLocallyFreeSheaf X)
     {U : X.Opens} (hU : IsAffineOpen U) (hη : genericPoint X ∈ U) :
     Function.Injective ((X.fromSpecStalk (genericPoint X)).pullbackSectionsLE
-      E.obj U ⊤ (Scheme.fromSpecStalk_preimage_eq_top hη).ge) := by
-  let j := X.fromSpecStalk (genericPoint X)
-  have hpre : j ⁻¹ᵁ U = ⊤ := Scheme.fromSpecStalk_preimage_eq_top hη
-  let _hAlg : Algebra Γ(X, U) Γ(Spec X.functionField, ⊤) :=
-    (j.appLE U ⊤ hpre.ge).hom.toAlgebra
-  let _hMod : Module Γ(X, U) Γ((Scheme.Modules.pullback j).obj E.obj, ⊤) :=
-    Module.compHom _ (algebraMap Γ(X, U) Γ(Spec X.functionField, ⊤))
-  have _hTower : IsScalarTower Γ(X, U) Γ(Spec X.functionField, ⊤)
-      Γ((Scheme.Modules.pullback j).obj E.obj, ⊤) :=
-    IsScalarTower.of_compHom _ _ _
-  have _hProj : Module.Projective Γ(X, U) Γ(E.obj, U) :=
+      E.obj U ⊤ (Scheme.fromSpecStalk_preimage_eq_top hη).ge) :=
+  have : Module.Projective Γ(X, U) Γ(E.obj, U) :=
     (E.obj.isFiniteLocallyFree_iff_forall_isAffineOpen.mp E.property U hU).2
-  have _hFlat : Module.Flat Γ(X, U) Γ(E.obj, U) := inferInstance
-  have hinj : Function.Injective (algebraMap Γ(X, U) Γ(Spec X.functionField, ⊤)) := by
-    simpa only [RingHom.algebraMap_toAlgebra] using j.appLE_injective_of_isDominant U ⊤ hpre.ge
-  have _hFaith : FaithfulSMul Γ(X, U) Γ(Spec X.functionField, ⊤) :=
-    (faithfulSMul_iff_algebraMap_injective _ _).2 hinj
-  let φ : Γ(E.obj, U) →ₗ[Γ(X, U)] Γ((Scheme.Modules.pullback j).obj E.obj, ⊤) :=
-    { toFun := j.pullbackSectionsLE E.obj U ⊤ hpre.ge
-      map_add' := map_add _
-      map_smul' r s := (j.pullbackSectionsLE E.obj U ⊤ hpre.ge).map_smulₛₗ r s }
-  have hbc : IsBaseChange Γ(Spec X.functionField, ⊤) φ :=
-    j.isBaseChange_pullbackSectionsLE E.obj hU (isAffineOpen_top _) hpre.ge
-      (fun _ ↦ rfl) φ (fun _ ↦ rfl)
-  exact IsBaseChange.injective_of_tensorProduct_mk_injective hbc
-    (Module.Flat.tensorProduct_mk_injective Γ(X, U) Γ(E.obj, U)
-      Γ(Spec X.functionField, ⊤))
+  have : Module.Flat Γ(X, U) Γ(E.obj, U) := inferInstance
+  (X.fromSpecStalk (genericPoint X)).pullbackSectionsLE_injective_of_flat E.obj hU
+    (isAffineOpen_top _) (Scheme.fromSpecStalk_preimage_eq_top hη).ge
+    ((X.fromSpecStalk (genericPoint X)).appLE_injective_of_isDominant U ⊤
+      (Scheme.fromSpecStalk_preimage_eq_top hη).ge)
+
+/-- The canonical map from sections of a finite locally free sheaf `E` over a nonempty open `U`
+into the generic fiber `E_η`, semilinear over `X.germToFunctionField U : Γ(X, U) →+* k(X)`. -/
+def sectionsToGenericFiber (E : FiniteLocallyFreeSheaf X) (U : X.Opens) [Nonempty U] :
+    Γ(E.obj, U) →ₛₗ[(X.germToFunctionField U).hom] ((genericFiber X).obj E).obj where
+  toFun s := (eqToHom (genericFiber_obj_obj E).symm).hom
+    (Scheme.Modules.moduleSpecΓAddEquiv
+        ((Scheme.Modules.pullback (X.fromSpecStalk (genericPoint X))).obj E.obj) |>.symm
+      ((X.fromSpecStalk (genericPoint X)).pullbackSectionsLE E.obj U ⊤
+        (Scheme.fromSpecStalk_preimage_eq_top (Scheme.genericPoint_mem U)).ge s))
+  map_add' x y := by simp
+  map_smul' r s := by
+    let j := X.fromSpecStalk (genericPoint X)
+    have hη : genericPoint X ∈ U := Scheme.genericPoint_mem U
+    have hpre : j ⁻¹ᵁ U = ⊤ := Scheme.fromSpecStalk_preimage_eq_top hη
+    have happ : j.appLE U ⊤ hpre.ge =
+        X.germToFunctionField U ≫ (Scheme.ΓSpecIso X.functionField).inv := by
+      rw [Scheme.Hom.appLE, Scheme.fromSpecStalk_app hη, Category.assoc, Category.assoc,
+        ← Functor.map_comp, ← op_comp,
+        show homOfLE hpre.ge ≫ homOfLE le_top = 𝟙 ⊤ from Subsingleton.elim _ _, op_id]
+      simp
+    have hr : (j.appLE U ⊤ hpre.ge).hom r =
+        (Scheme.ΓSpecIso X.functionField).inv ((X.germToFunctionField U).hom r) :=
+      ConcreteCategory.congr_hom happ r
+    rw [(j.pullbackSectionsLE E.obj U ⊤ hpre.ge).map_smulₛₗ r s, hr,
+      Scheme.Modules.moduleSpecΓAddEquiv_symm_smul, map_smul]
+
+/-- Applying `sectionsToGenericFiber` and reading the result in global sections via
+`genericFiber_obj_obj` and `moduleSpecΓAddEquiv` recovers `pullbackSectionsLE`. -/
+@[simp]
+theorem sectionsToGenericFiber_apply (E : FiniteLocallyFreeSheaf X) (U : X.Opens) [Nonempty U]
+    (s : Γ(E.obj, U)) :
+    ((Scheme.Modules.pullback (X.fromSpecStalk (genericPoint X))).obj E.obj).moduleSpecΓAddEquiv
+        ((eqToHom (genericFiber_obj_obj E)).hom (sectionsToGenericFiber E U s)) =
+      (X.fromSpecStalk (genericPoint X)).pullbackSectionsLE E.obj U ⊤
+        (Scheme.fromSpecStalk_preimage_eq_top (Scheme.genericPoint_mem U)).ge s := by
+  simp [sectionsToGenericFiber, ← ModuleCat.comp_apply]
+
+/-- Over a nonempty affine open `U`, the canonical map from `Γ(E, U)` into the generic fiber `E_η`
+is injective. -/
+theorem sectionsToGenericFiber_injective (E : FiniteLocallyFreeSheaf X) (U : X.Opens)
+    [Nonempty U] (hU : IsAffineOpen U) :
+    Function.Injective (sectionsToGenericFiber E U) := by
+  intro s t hst
+  apply pullbackSectionsLE_genericPoint_injective E hU (Scheme.genericPoint_mem U)
+  rw [← sectionsToGenericFiber_apply E U s, ← sectionsToGenericFiber_apply E U t, hst]
 
 /-- Taking the generic fiber is faithful on finite locally free sheaves over an integral
 scheme. -/
@@ -222,18 +361,10 @@ instance genericFiber_faithful : (genericFiber X).Faithful where
       rw [pullback_map_hom, pullback_map_hom, cancel_epi, cancel_mono] at h
       exact congrArg (fun α : (Scheme.Modules.pullback j).obj E.obj ⟶
         (Scheme.Modules.pullback j).obj F.obj ↦ α.app ⊤) h
-    refine ObjectProperty.hom_ext _ (Scheme.Modules.hom_ext _ _ fun V ↦ ?_)
+    refine ObjectProperty.hom_ext _ (Scheme.Modules.hom_ext_of_isAffineOpen fun U hU ↦ ?_)
     ext s
-    refine Scheme.Modules.sections_ext_of_isAffineOpen fun U hU hUV ↦ ?_
-    have hf : F.obj.presheaf.map (homOfLE hUV).op (f.hom.app V s) =
-        f.hom.app U (E.obj.presheaf.map (homOfLE hUV).op s) :=
-      (ConcreteCategory.congr_hom (f.hom.mapPresheaf.naturality (homOfLE hUV).op) s).symm
-    have hg : F.obj.presheaf.map (homOfLE hUV).op (g.hom.app V s) =
-        g.hom.app U (E.obj.presheaf.map (homOfLE hUV).op s) :=
-      (ConcreteCategory.congr_hom (g.hom.mapPresheaf.naturality (homOfLE hUV).op) s).symm
-    rw [hf, hg]
     by_cases hη : genericPoint X ∈ U
-    · apply pullbackSectionsLE_injective_of_isAffineOpen F hU hη
+    · apply pullbackSectionsLE_genericPoint_injective F hU hη
       have hpre := (Scheme.fromSpecStalk_preimage_eq_top hη).ge
       rw [← j.pullbackSectionsLE_naturality E.obj U ⊤ hpre f.hom,
         ← j.pullbackSectionsLE_naturality E.obj U ⊤ hpre g.hom]

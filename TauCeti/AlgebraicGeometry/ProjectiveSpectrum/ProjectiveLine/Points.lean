@@ -11,6 +11,7 @@ import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.CoordinateMap
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 
 /-!
 # Polynomial chart points of the projective line
@@ -342,9 +343,7 @@ theorem SpecMap_functionFieldEquiv_fromSpecStalk :
       polynomialPoint R (algebraMap R (RatFunc R)) 0 RatFunc.X := by
   let hU := isAffineOpen_image_awayι_top R 0
   have hmem : genericPoint (projectiveLine R) ∈ awayι R 0 ''ᵁ ⊤ :=
-    ((genericPoint_spec (projectiveLine R)).mem_open_set_iff (awayι R 0 ''ᵁ ⊤).isOpen).mpr
-      ⟨(Classical.arbitrary (awayι R 0 ''ᵁ ⊤)).val, trivial,
-        (Classical.arbitrary (awayι R 0 ''ᵁ ⊤)).property⟩
+    TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem _
   have hring : (projectiveLine R).germToFunctionField (awayι R 0 ''ᵁ ⊤) ≫
       CommRingCat.ofHom (functionFieldEquiv R).toRingHom =
       CommRingCat.ofHom (chartSectionsEquiv R 0).toRingHom ≫
@@ -356,11 +355,9 @@ theorem SpecMap_functionFieldEquiv_fromSpecStalk :
   -- reducible abbreviation for that germ, so `change` only retypes the middle object.
   change Spec.map ((projectiveLine R).germToFunctionField (awayι R 0 ''ᵁ ⊤) ≫
       CommRingCat.ofHom (functionFieldEquiv R).toRingHom) ≫ hU.fromSpec = _
-  rw [hring, Spec.map_comp_assoc, SpecMap_chartSectionsEquiv_fromSpec]
-  have halg : algebraMap R[X] (RatFunc R) =
-      Polynomial.eval₂RingHom (algebraMap R (RatFunc R)) RatFunc.X :=
-    Polynomial.ringHom_ext (fun r ↦ by simp) (by simp [RatFunc.algebraMap_X])
-  rw [halg, polynomialPoint_def]
+  rw [hring, Spec.map_comp_assoc, SpecMap_chartSectionsEquiv_fromSpec, ← polynomialPoint_X,
+    SpecMap_polynomialPoint, RatFunc.algebraMap_comp_C, ← RatFunc.algebraMap_eq_C,
+    RatFunc.algebraMap_X]
 
 end FunctionField
 

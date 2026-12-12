@@ -729,14 +729,16 @@ theorem SpecMap_chartSectionsEquiv_fromSpec :
         (isAffineOpen_image_awayι_top R 0).fromSpec =
       polynomialChartι R 0 := by
   have he : CommRingCat.ofHom (chartSectionsEquiv R 0).toRingHom =
-      ((awayι R 0).appIso ⊤).hom ≫ (Scheme.ΓSpecIso _).hom ≫
+      (awayι R 0).appLE _ ⊤ (Scheme.Hom.preimage_image_eq _ _).ge ≫
+        (Scheme.ΓSpecIso _).hom ≫
         CommRingCat.ofHom (awayEquivPolynomial R 0).toRingHom :=
-    CommRingCat.hom_ext (RingHom.ext fun a ↦ chartSectionsEquiv_apply R 0 a)
-  rw [he, Spec.map_comp_assoc, Spec.map_comp_assoc, Scheme.Hom.appIso_hom',
-    IsAffineOpen.SpecMap_appLE_fromSpec _ (hV := isAffineOpen_top _)
-      (hU := isAffineOpen_image_awayι_top R 0), IsAffineOpen.fromSpec_top,
-    Scheme.isoSpec_Spec_inv]
-  conv_lhs => rhs; rw [← Spec.map_comp_assoc, Iso.inv_hom_id, Spec.map_id, Category.id_comp]
+    CommRingCat.hom_ext <| RingHom.ext fun a ↦ by
+      change chartSectionsEquiv R 0 a =
+        (awayEquivPolynomial R 0) ((Scheme.ΓSpecIso _).hom
+          ((awayι R 0).appLE _ ⊤ (Scheme.Hom.preimage_image_eq _ _).ge a))
+      rw [chartSectionsEquiv_apply, Scheme.Hom.appIso_hom']
+  rw [he, Spec.map_comp_assoc, Spec.map_comp_assoc, ← Scheme.isoSpec_Spec_hom,
+    Scheme.isoSpec_hom, Scheme.Hom.toSpecΓ_SpecMap_appLE_fromSpec]
   exact (polynomialChartι_def R 0).symm
 
 /-- The chart `D₊(Xᵢ)`, as the image of `awayι`, is the basic open set of `Xᵢ`. -/
