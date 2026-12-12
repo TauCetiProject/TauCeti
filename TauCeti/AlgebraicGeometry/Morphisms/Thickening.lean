@@ -12,7 +12,10 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
 import Mathlib.Algebra.TrivSqZeroExt.Ideal
 import Mathlib.RingTheory.Ideal.Quotient.PowTransition
+import Mathlib.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.RingTheory.Ideal.Radical
+import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
 /-!
 # Thickenings of schemes
@@ -76,6 +79,8 @@ module of homomorphisms into `I`.
   is a universal homeomorphism.
 * `TauCeti.AlgebraicGeometry.IsFirstOrderThickening.isNilpotent_ker`: the ideal sheaf of a
   first-order thickening is nilpotent.
+* For a nilpotent closed immersion into an affine scheme, the map on global sections has
+  nilpotent kernel and is surjective on units.
 
 ## References
 
@@ -131,6 +136,27 @@ theorem isThickening_of_isNilpotent_ker (i : Z ⟶ X) [IsClosedImmersion i]
       _ = X.nilradical := by
         rw [pow_eq_zero_of_le m.le_succ hm, Scheme.IdealSheafData.zero_eq_bot,
           Scheme.IdealSheafData.radical_bot]
+
+/-- A nilpotent closed immersion into an affine scheme induces a map with nilpotent kernel
+on global sections. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isNilpotent_ker_appTop (i : X ⟶ Y)
+    [IsAffine Y] [IsClosedImmersion i] (hnil : IsNilpotent i.ker) :
+    IsNilpotent (RingHom.ker i.appTop.hom) := by
+  let U : Y.affineOpens := ⟨⊤, isAffineOpen_top Y⟩
+  have hK : i.ker.ideal U = RingHom.ker i.appTop.hom := i.ker_apply U
+  rw [← hK]
+  exact Scheme.IdealSheafData.isNilpotent_ideal hnil U
+
+/-- Global units on a nilpotent closed subscheme of an affine scheme lift to the ambient
+scheme. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.appTop_units_surjective_of_isNilpotent_ker
+    (i : X ⟶ Y) [IsAffine Y] [IsClosedImmersion i] (hnil : IsNilpotent i.ker) :
+    Function.Surjective (Units.map i.appTop.hom.toMonoidHom) := by
+  have hsurj : Function.Surjective i.appTop.hom := i.app_surjective ⊤ (isAffineOpen_top Y)
+  have hlocal : IsLocalHom i.appTop.hom :=
+    RingHom.isLocalHom_of_surjective_of_isNilpotent_ker _ hsurj fun x hx ↦
+      Ideal.le_nilradical_of_isNilpotent (i.isNilpotent_ker_appTop hnil) (RingHom.mem_ker.2 hx)
+  exact IsLocalRing.surjective_units_map_of_local_ringHom _ hsurj hlocal
 
 namespace IsThickening
 

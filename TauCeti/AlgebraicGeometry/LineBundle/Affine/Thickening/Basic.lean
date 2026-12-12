@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Affine.Picard
 public import TauCeti.AlgebraicGeometry.Morphisms.Thickening
-import TauCeti.AlgebraicGeometry.IdealSheaf.Power
 import TauCeti.RingTheory.PicardGroup.Nilpotent
 
 /-!
@@ -38,12 +37,8 @@ theorem pullback_bijective_of_isNilpotent_ker (i : X ⟶ Y) [IsAffine Y]
     [IsClosedImmersion i] (hnil : IsNilpotent i.ker) : Function.Bijective (pullback i) := by
   let : IsAffine X := isAffine_of_isAffineHom i
   have hsurj : Function.Surjective i.appTop.hom := i.app_surjective ⊤ (isAffineOpen_top Y)
-  have hker : IsNilpotent (RingHom.ker i.appTop.hom) := by
-    let U : Y.affineOpens := ⟨⊤, isAffineOpen_top Y⟩
-    have hK : i.ker.ideal U = RingHom.ker i.appTop.hom := i.ker_apply U
-    rw [← hK]
-    exact Scheme.IdealSheafData.isNilpotent_ideal hnil U
-  have h := CommRing.Pic.mapRingHom_bijective_of_isNilpotent_ker i.appTop.hom hsurj hker
+  have h := CommRing.Pic.mapRingHom_bijective_of_isNilpotent_ker i.appTop.hom hsurj
+    (i.isNilpotent_ker_appTop hnil)
   have heq : pullback i = (equivPicOfIsAffine X).symm ∘
       (CommRing.Pic.mapRingHom i.appTop.hom) ∘ (equivPicOfIsAffine Y) := by
     funext L

@@ -48,6 +48,18 @@ namespace CategoryTheory.IsPullback
 
 open Limits
 
+/-- Precomposing a map to a pullback gives the lift of the precomposed legs. -/
+@[reassoc]
+theorem comp_lift {C : Type*} [Category* C] {W U V S Y Z : C}
+    {a : W ⟶ U} {b : W ⟶ V} {f : U ⟶ S} {g : V ⟶ S}
+    (H : IsPullback a b f g) (r : Z ⟶ Y) {c : Y ⟶ U} {d : Y ⟶ V}
+    {c' : Z ⟶ U} {d' : Z ⟶ V} (hc : r ≫ c = c') (hd : r ≫ d = d')
+    (h : c ≫ f = d ≫ g) (h' : c' ≫ f = d' ≫ g) :
+    r ≫ H.lift c d h = H.lift c' d' h' := by
+  apply H.hom_ext
+  · simpa only [Category.assoc, IsPullback.lift_fst] using hc
+  · simpa only [Category.assoc, IsPullback.lift_snd] using hd
+
 variable {C : Type*} [Category* C] {S S' X Y X' Y' : C} {f : S' ⟶ S} {pX : X ⟶ S} {pY : Y ⟶ S}
   {pX' : X' ⟶ S'} {pY' : Y' ⟶ S'} {iX : X' ⟶ X} {iY : Y' ⟶ Y}
 

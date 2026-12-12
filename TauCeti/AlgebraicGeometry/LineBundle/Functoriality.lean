@@ -657,6 +657,14 @@ lemma pullback_mk (f : X ⟶ Y) (L : InvertibleSheaf Y) :
     pullback f (mk L) = mk ((InvertibleSheaf.pullback f).obj L) :=
   lift_mk L
 
+/-- A pulled-back class equals the class of a line bundle exactly when their underlying
+modules are isomorphic. -/
+lemma pullback_mk_eq_mk_iff (f : X ⟶ Y) (L : InvertibleSheaf Y) (M : InvertibleSheaf X) :
+    pullback f (mk L) = mk M ↔ Nonempty ((Scheme.Modules.pullback f).obj L.obj ≅ M.obj) := by
+  rw [pullback_mk, mk_eq_mk_iff]
+  exact ⟨fun ⟨e⟩ ↦ ⟨(eqToIso (InvertibleSheaf.pullback_obj_obj f L)).symm ≪≫ e⟩,
+    fun ⟨e⟩ ↦ ⟨eqToIso (InvertibleSheaf.pullback_obj_obj f L) ≪≫ e⟩⟩
+
 /-- Line bundles with the same class have isomorphic underlying sheaves after pullback. -/
 lemma nonempty_iso_pullback_obj_of_mk_eq (f : X ⟶ Y) {L L' : InvertibleSheaf Y}
     (h : mk L = mk L') :
