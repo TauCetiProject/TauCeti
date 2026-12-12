@@ -108,7 +108,8 @@ theorem coproduct_dp (n : ℕ) (x : M) :
 
 variable {R M} in
 /-- The diagonal coproduct commutes with the maps induced by linear maps on the generators. -/
-theorem coproduct_comp_map {N : Type*} [AddCommMonoid N] [Module R N] (f : M →ₗ[R] N) :
+theorem _root_.LinearMap.dividedPowerAlgebra_coproduct_comp_map {N : Type*}
+    [AddCommMonoid N] [Module R N] (f : M →ₗ[R] N) :
     (coproduct R N).comp (map R f) =
       (Algebra.TensorProduct.map (map R f) (map R f)).comp (coproduct R M) := by
   apply algHom_ext (R := R) (M := M)
@@ -138,46 +139,24 @@ theorem coproduct_cocomm :
     TauCeti.Bialgebra.comm_comul_apply_of_eq_sum_antidiagonal
       (a := fun n ↦ dp R n x) (coproduct_dp R M · x) n
 
-/-- Augmenting the first factor of the diagonal coproduct recovers the second factor. -/
-theorem lid_comp_map_augmentation_comp_coproduct :
-    ((Algebra.TensorProduct.lid R Γ).toAlgHom.comp
-      (Algebra.TensorProduct.map (augmentation R M) (AlgHom.id R Γ))).comp (coproduct R M) =
-        AlgHom.id R Γ := by
-  apply algHom_ext (R := R) (M := M) (A := Γ)
-  intro n x
-  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgHom.id_apply]
-  rw [TauCeti.Bialgebra.rTensor_counit_comul_apply_of_eq_sum_antidiagonal
-    (a := fun n ↦ dp R n x) (coproduct_dp R M · x) (augmentation_dp · x) n,
-    Algebra.TensorProduct.lid_tmul, one_smul]
-
-/-- Augmenting the second factor of the diagonal coproduct recovers the first factor. -/
-theorem rid_comp_map_id_augmentation_comp_coproduct :
-    ((Algebra.TensorProduct.rid R R Γ).toAlgHom.comp
-      (Algebra.TensorProduct.map (AlgHom.id R Γ) (augmentation R M))).comp (coproduct R M) =
-        AlgHom.id R Γ := by
-  apply algHom_ext (R := R) (M := M) (A := Γ)
-  intro n x
-  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgHom.id_apply]
-  rw [TauCeti.Bialgebra.lTensor_counit_comul_apply_of_eq_sum_antidiagonal
-    (a := fun n ↦ dp R n x) (coproduct_dp R M · x) (augmentation_dp · x) n,
-    Algebra.TensorProduct.rid_tmul, one_smul]
-
 /-- The diagonal coproduct and augmentation make the divided-power algebra a bialgebra. -/
 instance instBialgebra : Bialgebra R Γ :=
   Bialgebra.ofAlgHom (coproduct R M) (augmentation R M)
     (by simpa only [AlgHom.comp_assoc] using coproduct_coassoc R M)
     (by
-      refine DFunLike.ext _ _ fun x ↦ ?_
-      apply (Algebra.TensorProduct.lid R Γ).injective
-      simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgHom.id_apply,
-        AlgEquiv.apply_symm_apply] using
-        DFunLike.congr_fun (lid_comp_map_augmentation_comp_coproduct R M) x)
+      apply algHom_ext (R := R) (M := M) (A := R ⊗[R] Γ)
+      intro n x
+      simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
+        Algebra.TensorProduct.lid_symm_apply] using
+        TauCeti.Bialgebra.rTensor_counit_comul_apply_of_eq_sum_antidiagonal
+          (a := fun n ↦ dp R n x) (coproduct_dp R M · x) (augmentation_dp · x) n)
     (by
-      refine DFunLike.ext _ _ fun x ↦ ?_
-      apply (Algebra.TensorProduct.rid R R Γ).injective
-      simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgHom.id_apply,
-        AlgEquiv.apply_symm_apply] using
-        DFunLike.congr_fun (rid_comp_map_id_augmentation_comp_coproduct R M) x)
+      apply algHom_ext (R := R) (M := M) (A := Γ ⊗[R] R)
+      intro n x
+      simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
+        Algebra.TensorProduct.rid_symm_apply] using
+        TauCeti.Bialgebra.lTensor_counit_comul_apply_of_eq_sum_antidiagonal
+          (a := fun n ↦ dp R n x) (coproduct_dp R M · x) (augmentation_dp · x) n)
 
 -- Both maps agree pointwise by the definition of Bialgebra.ofAlgHom.
 /-- The bialgebra comultiplication is the diagonal coproduct. -/
@@ -359,7 +338,7 @@ theorem homogeneousCoproduct_comp_mapHomogeneousSubmodule (a b : ℕ)
       TensorProduct.map (mapHomogeneousSubmodule f a) (mapHomogeneousSubmodule f b) ∘ₗ
         homogeneousCoproduct R M a b := by
   refine LinearMap.ext fun x ↦ ?_
-  have h := AlgHom.congr_fun (coproduct_comp_map f) (x : DividedPowerAlgebra R M)
+  have h := AlgHom.congr_fun f.dividedPowerAlgebra_coproduct_comp_map (x : DividedPowerAlgebra R M)
   simp only [AlgHom.comp_apply, Algebra.TensorProduct.map_apply_eq_map] at h
   simp only [LinearMap.comp_apply, homogeneousCoproduct_apply, coe_mapHomogeneousSubmodule_apply,
     h, TensorProduct.map_map, homogeneousProj_comp_map]
