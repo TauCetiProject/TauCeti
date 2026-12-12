@@ -184,9 +184,14 @@ an additive Haar measure. -/
 theorem _root_.MeasureTheory.MemLp.comp_continuousLinearEquiv_restrict_preimage {p : ℝ≥0∞}
     {u : E → G} {s : Set E} (hu : MemLp u p (μ.restrict s)) (e : E ≃L[ℝ] E) :
     MemLp (fun x ↦ u (e x)) p (μ.restrict (e ⁻¹' s)) := by
-  rw [memLp_iff, ← Function.comp_def, eLpNorm_comp_continuousLinearEquiv_restrict_preimage]
-  exact ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
-    ENNReal.ofReal_ne_top) hu.eLpNorm_lt_top
+  have hdet : LinearMap.det (e : E →ₗ[ℝ] E) ≠ 0 := (LinearEquiv.isUnit_det' e.toLinearEquiv).ne_zero
+  have hmap : map e μ = ENNReal.ofReal |(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| • μ :=
+    map_linearMap_addHaar_eq_smul_addHaar μ hdet
+  have he : MeasurableEmbedding e := e.toHomeomorph.measurableEmbedding
+  have h : MemLp u p (map e (μ.restrict (e ⁻¹' s))) := by
+    rw [← he.restrict_map, hmap, restrict_smul]
+    exact hu.of_measure_le_smul ENNReal.ofReal_ne_top le_rfl
+  exact (memLp_map_measure_iff h.aestronglyMeasurable he.measurable.aemeasurable).1 h
 
 variable {μ} in
 /-- Precomposition with a linear automorphism preserves `Lᵖ` for an additive Haar measure. -/
@@ -456,10 +461,10 @@ theorem MemLp.memLp_scaled_density_and_ae_zero
     MemLp φ p ∧ ∀ᵐ s ∂volume, t < |s| → φ s = 0 := by
   have hq := Measure.quasiMeasurePreserving_smul (volume : Measure ℝ) (inv_ne_zero hc.ne')
   have hd : MemLp (fun s : ℝ ↦ g (c⁻¹ * s)) p := by
-    have hnorm : eLpNorm (fun s : ℝ ↦ g (c⁻¹ • s)) p volume < ∞ := by
-      rw [Measure.eLpNorm_comp_inv_smul volume g hc.ne' p]
-      exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hg.eLpNorm_lt_top
-    exact memLp_iff.mpr (by simpa only [smul_eq_mul] using hnorm)
+    have h : MemLp g p (Measure.map (c⁻¹ * ·) volume) := by
+      rw [Real.map_volume_mul_left (inv_ne_zero hc.ne')]
+      exact hg.of_measure_le_smul ENNReal.ofReal_ne_top le_rfl
+    exact (memLp_map_measure_iff h.aestronglyMeasurable (measurable_const_mul _).aemeasurable).1 h
   refine ⟨hd.const_smul (c⁻¹ : ℝ), ?_⟩
   filter_upwards [hq.ae h] with s hs hst
   have habs : c * |c⁻¹ * s| = |s| := by

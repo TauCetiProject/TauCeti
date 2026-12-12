@@ -33,6 +33,8 @@ characteristic, or an invertible `2`.
 * `TauCeti.linearRec₂_mul_eq_sum_pow_mul`: once `d` is normalised by `d 0 = 1` and `d 1 = D`,
   and `D` commutes with `S`, a product of two terms is a *sum* of single terms,
   `d r * d s = ∑ i ∈ Finset.range (r + 1), S ^ i * d (r + s - 2 * i)` for `r ≤ s`.
+* `TauCeti.linearRec₂_sub_succ`: when `S = 1`, consecutive differences satisfy
+  `f (m + 2) - f (m + 1) = (k - 2) * f (m + 1) + (f (m + 1) - f m)` in any ring.
 
 The second identity is the point. It is the Clebsch–Gordan shape: the product of two terms
 collapses to a linear combination of single terms, with no product of `d`-values surviving on
@@ -142,5 +144,13 @@ theorem linearRec₂_mul_eq_sum_pow_mul (h0 : d 0 = 1) (h1 : d 1 = D) (hDS : Com
       sum_range_succ (fun i ↦ S ^ i * d (r + 2 + s - 2 * i)) (r + 2), htop]
     simp only [← mul_assoc, ← pow_succ']
     abel
+
+/-- **Consecutive differences.** For a sequence obeying `f (m + 2) = k * f (m + 1) - f m`, the
+difference of two consecutive terms is `k - 2` times the middle term plus the previous
+difference. -/
+theorem linearRec₂_sub_succ {f : ℕ → R} {k : R} (hrec : ∀ m, f (m + 2) = k * f (m + 1) - f m)
+    (m : ℕ) : f (m + 2) - f (m + 1) = (k - 2) * f (m + 1) + (f (m + 1) - f m) := by
+  rw [hrec m, sub_mul, two_mul]
+  abel
 
 end TauCeti

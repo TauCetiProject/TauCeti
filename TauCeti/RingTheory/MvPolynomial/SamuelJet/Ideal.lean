@@ -225,9 +225,10 @@ example : (fun _ ↦ 1 : Fin 1 → ℚ) ∉ zeroLocus ℚ
     have hf := h1 (mem_map_of_mem _ (mem_span_singleton_self _))
     rw [mem_pow_idealOfVars_iff'] at hf
     have h' := hf (Finsupp.single 0 1) (by simp)
-    rw [coeff_single_one_taylor] at h'
+    rw [AlgHom.coe_toRingHom, coeff_single_one_taylor] at h'
     norm_num at h'
-  · rw [map_span, span_le, Set.image_singleton, Set.singleton_subset_iff, taylor_zero]
+  · rw [map_span, span_le, Set.image_singleton, Set.singleton_subset_iff,
+      AlgHom.coe_toRingHom, taylor_zero]
     exact mul_mem_right _ _
       (pow_mem_pow (subset_span ⟨0, rfl⟩ : X 0 ∈ idealOfVars (Fin 1) ℚ) 2)
 

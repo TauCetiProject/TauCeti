@@ -127,7 +127,10 @@ theorem isFrobeniusIntegrableAt_neg_clm_apply
   have hf_deriv : HasFDerivAt (fun p : E × F ↦ -Γ p.1 p.2)
       (-((Γ z).comp (ContinuousLinearMap.snd 𝕜 E F) +
         ((fderiv 𝕜 Γ z).comp (ContinuousLinearMap.fst 𝕜 E F)).flip w)) (z, w) :=
-    ((hΓ.hasFDerivAt.comp (z, w) hasFDerivAt_fst).clm_apply hasFDerivAt_snd).neg
+    have h₁ : HasFDerivAt (fun p : E × F ↦ Γ p.1)
+        ((fderiv 𝕜 Γ z).comp (ContinuousLinearMap.fst 𝕜 E F)) (z, w) :=
+      hΓ.hasFDerivAt.comp (z, w) hasFDerivAt_fst
+    (h₁.clm_apply hasFDerivAt_snd).neg
   rw [isFrobeniusIntegrableAt_iff, hf_deriv.fderiv]
   intro a c
   have heval (ξ η : E) :

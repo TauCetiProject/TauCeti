@@ -23,7 +23,7 @@ trivialization at the base point `(f x).proj` followed by the base chart there, 
 trivialization.  This file turns that observation into a criterion: `f` has the manifold
 derivative `L` within a set exactly when its base map has the manifold derivative `L` followed by
 the first projection and its fibre coordinate has the derivative `L` followed by the second
-projection.  This is the derivative form of `mdifferentiableWithinAt_totalSpace`.
+projection.  This is the derivative form of `mdifferentiableWithinAt_totalSpace_iff`.
 
 For a curve `z` the criterion is restated with ordinary derivatives: the curve has a manifold
 derivative within a parameter set exactly when it is continuous there and its base curve read in
@@ -116,7 +116,7 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace 𝕜 EM] {HM : Type*}
 fibre bundle has the manifold derivative `L` within `u` at `x` exactly when its base map has the
 manifold derivative `L` followed by the first projection there and its fibre coordinate, read in
 the trivialization at `(f x).proj`, has the derivative `L` followed by the second projection.
-This is the derivative form of `mdifferentiableWithinAt_totalSpace`. -/
+This is the derivative form of `mdifferentiableWithinAt_totalSpace_iff`. -/
 theorem hasMFDerivWithinAt_totalSpace_iff :
     HasMFDerivWithinAt IM (IB.prod 𝓘(𝕜, F)) f u x L ↔
       HasMFDerivWithinAt IM IB (fun y ↦ (f y).proj) u x
@@ -349,7 +349,7 @@ theorem mfderiv_totalSpaceMk {s : ∀ x, V x} {b : B}
     -- The fibre coordinate is valued in `F`, where `mfderiv` and `mvfderiv` agree.
     have key : (mfderiv IB 𝓘(𝕜, F) c b : EB →L[𝕜] F) = mvfderiv IB c b :=
       ContinuousLinearMap.ext fun u ↦ (mvfderiv_apply_eq_mfderiv_apply c b u).symm
-    exact ((mdifferentiableAt_totalSpace _ _).1 hs).2.hasMFDerivAt.congr_mfderiv key
+    exact ((mdifferentiableAt_totalSpace_iff _ _).1 hs).2.hasMFDerivAt.congr_mfderiv key
 
 /-- In the preferred charts at `b` and at `s b`, the tangent space of the graph of a section `s`,
 differentiable at `b`, is the graph of the derivative at `b` of its fibre coordinate in the

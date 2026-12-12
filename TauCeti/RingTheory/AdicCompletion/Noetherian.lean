@@ -148,7 +148,8 @@ private theorem fg_span_initialForms [Finite σ]
       Ideal.subset_span ⟨0, isHomogeneous_C _ a, Ideal.mem_sup_right (by simpa using ha)⟩
   have : IsNoetherianRing (MvPolynomial σ R ⧸ Ideal.map C I) :=
     isNoetherianRing_of_ringEquiv _ (quotientEquivQuotientMvPolynomial I).toRingEquiv
-  refine Ideal.fg_of_fg_map_of_fg_inf_ker_of_surjective (f := Ideal.Quotient.mk (Ideal.map C I))
+  refine Ideal.fg_of_fg_map_of_fg_inf_ker_of_surjective
+    (f := Ideal.Quotient.mk (Ideal.map (C : R →+* MvPolynomial σ R) I))
     ((isNoetherianRing_iff_ideal_fg _).mp this _) ?_ Ideal.Quotient.mk_surjective
   rw [Ideal.mk_ker, inf_eq_right.mpr hKS]
   exact Ideal.FG.map (Submodule.fg_span (Set.finite_range f)) C
@@ -278,7 +279,7 @@ theorem comap_map_algebraMap_adicCompletion_le (J : Ideal R) :
     map_le_iff_le_comap.mpr fun j hj ↦ by
       simpa [AdicCompletion.algebraMap_apply] using mem_map_of_mem (Quotient.mk (I ^ n)) hj
   rw [← mk_ker (I := I ^ n), ← comap_map_of_surjective' _ Quotient.mk_surjective, mem_comap]
-  simpa only [mem_comap, AdicCompletion.algebraMap_apply, AdicCompletion.evalₐ_of,
+  simpa only [mem_comap, AdicCompletion.algebraMap_apply, RingHom.coe_coe, AdicCompletion.evalₐ_of,
     Algebra.algebraMap_self, RingHom.id_apply] using hle ha
 
 variable {I} in

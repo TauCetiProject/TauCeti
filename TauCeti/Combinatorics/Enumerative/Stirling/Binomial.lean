@@ -14,11 +14,13 @@ import Mathlib.Tactic.Ring
 
 Multiplying the second-kind Stirling triangle on the left by Pascal's triangle shifts both
 indices up by one. For the unsigned first-kind triangle the same shift comes from multiplying
-on the right. Both identities follow from the row recurrences.
+on the right. Both identities follow from the row recurrences. The second-kind recurrence
+also gives a closed form for the number of partitions into two blocks.
 
 ## References
 
-* R. L. Graham, D. E. Knuth, O. Patashnik, *Concrete Mathematics*, 2nd ed., (6.15) and (6.16).
+* R. L. Graham, D. E. Knuth, O. Patashnik, *Concrete Mathematics*, 2nd ed., (6.15), (6.16)
+  and Table 264.
 -/
 
 public section
@@ -49,6 +51,14 @@ theorem stirlingSecond_succ_succ_eq_sum_choose (n m : ℕ) :
       rw [h, stirlingSecond_succ_succ (n + 1)]
       simp only [ih, mul_sum, ← sum_add_distrib]
       exact sum_congr rfl fun k _ ↦ step (n.choose k) k
+
+/-- The number of partitions of `n + 1` elements into two nonempty blocks. -/
+theorem stirlingSecond_succ_two (n : ℕ) : stirlingSecond (n + 1) 2 = 2 ^ n - 1 := by
+  rw [stirlingSecond_succ_succ_eq_sum_choose n 1, sum_range_succ' _ n]
+  simp only [stirlingSecond_one_right, mul_one, stirlingSecond_zero_succ, mul_zero, add_zero]
+  have h := sum_range_choose n
+  rw [sum_range_succ' _ n, choose_zero_right] at h
+  omega
 
 /-- Summing the unsigned first-kind Stirling numbers of row `n` against the binomial
 coefficients `k.choose m` gives entry `m + 1` of the next row. -/

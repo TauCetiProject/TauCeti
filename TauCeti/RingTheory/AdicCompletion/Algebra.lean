@@ -74,11 +74,12 @@ variable {R : Type*} [CommRing R] {I : Ideal R}
 /-- For a finitely generated ideal `I`, the kernel of the projection of the adic completion
 onto `R ⧸ I ^ n` is the extension of `I ^ n` to the completion. -/
 theorem ker_evalₐ_eq_map_pow (fg : I.FG) (n : ℕ) :
-    RingHom.ker (evalₐ I n) = (I ^ n).map (algebraMap R (AdicCompletion I R)) := by
+    RingHom.ker (evalₐ I n : AdicCompletion I R →+* R ⧸ I ^ n) =
+      (I ^ n).map (algebraMap R (AdicCompletion I R)) := by
   ext x
   trans x ∈ (eval I R n).ker
   · have eq : (I ^ n • ⊤ : Ideal R) = I ^ n := by simp
-    rw [RingHom.mem_ker, ← factor_eval_eq_evalₐ I x eq.le, LinearMap.mem_ker]
+    rw [RingHom.mem_ker, RingHom.coe_coe, ← factor_eval_eq_evalₐ I x eq.le, LinearMap.mem_ker]
     -- The factor map is the quotient equivalence from which `evalₐ` is built.
     exact map_eq_zero_iff _ (Ideal.quotientEquivAlgOfEq R eq).injective
   · simp [← pow_smul_top_eq_ker_eval fg, Ideal.smul_top_eq_map]
@@ -121,7 +122,8 @@ theorem algebraMap_mem_map_pow_iff (n : ℕ) {x : R} :
     algebraMap R (AdicCompletion I R) x ∈ (I ^ n).map (algebraMap R (AdicCompletion I R)) ↔
       x ∈ I ^ n := by
   refine ⟨fun h ↦ ?_, Ideal.mem_map_of_mem _⟩
-  have hker : (I ^ n).map (algebraMap R (AdicCompletion I R)) ≤ RingHom.ker (evalₐ I n) := by
+  have hker : (I ^ n).map (algebraMap R (AdicCompletion I R)) ≤
+      RingHom.ker (evalₐ I n : AdicCompletion I R →+* R ⧸ I ^ n) := by
     rw [Ideal.map_le_iff_le_comap]
     intro y hy
     simp [algebraMap_apply, Ideal.Quotient.eq_zero_iff_mem, hy]
@@ -149,7 +151,7 @@ theorem exists_sub_algebraMap_mem_map_pow (fg : I.FG) (n : ℕ) (x : AdicComplet
       (I ^ n).map (algebraMap R (AdicCompletion I R)) := by
   obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (evalₐ I n x)
   refine ⟨y, ?_⟩
-  rw [← ker_evalₐ_eq_map_pow fg, RingHom.mem_ker, map_sub, ← hy]
+  rw [← ker_evalₐ_eq_map_pow fg, RingHom.mem_ker, RingHom.coe_coe, map_sub, ← hy]
   exact sub_eq_zero.mpr (evalₐ_of I n y).symm
 
 /-- For a finitely generated ideal `I` and a module `N` over the completion `R̂` (with compatible
@@ -169,7 +171,7 @@ theorem of_smul (fg : I.FG) {N : Type*} [AddCommGroup N] [Module (AdicCompletion
         Submodule (AdicCompletion I R) N) := Submodule.smul_mem_smul hd Submodule.mem_top
     rwa [← Submodule.restrictScalars_mem R, Ideal.smul_restrictScalars,
       Submodule.restrictScalars_top] at h
-  have hx : evalₐ I n d = 0 := by rwa [← RingHom.mem_ker, ker_evalₐ_eq_map_pow fg]
+  have hx : evalₐ I n d = 0 := RingHom.mem_ker.mp ((ker_evalₐ_eq_map_pow fg n).ge hd)
   simpa [add_smul, smul_eval, hx, (Submodule.Quotient.mk_eq_zero _).mpr hm] using
     val_smul_eq_evalₐ_smul I n d (Submodule.Quotient.mk m)
 

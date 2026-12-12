@@ -1,0 +1,114 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
+import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
+import TauCeti.Analysis.SpecialFunctions.Jacobi.Orthogonality
+
+/-!
+# Orthogonality of the Legendre polynomials
+
+The Legendre polynomial `Pₙ(x)` is Mathlib's shifted Legendre polynomial
+`Polynomial.shiftedLegendre n` evaluated at `(1 - x)/2`. The Legendre polynomials are orthogonal
+on `[-1, 1]` with the norms `∫₋₁¹ Pₙ(x)² dx = 2/(2n + 1)` (DLMF 14.17.6 at `m = 0`, DLMF Table
+18.3.1):
+
+  `∫₋₁¹ Pₗ(x) Pₙ(x) dx = δₗₙ · 2/(2n + 1)`.
+
+These results specialize Jacobi orthogonality at `α = β = 0`, using
+`Polynomial.jacobi_zero_zero_eq_shiftedLegendre_comp`. At these parameters the Jacobi measure is
+Lebesgue measure on `(-1, 1)` and its squared norm is `2/(2n + 1)`.
+
+## Main results
+
+* `Polynomial.integral_eval_mul_legP_eq_zero`: `∫₋₁¹ q(x) Pₙ(x) dx = 0` for every real polynomial
+  `q` of degree `< n`.
+* `TauCeti.Real.integral_legP_mul_legP_of_ne`, `TauCeti.Real.integral_legP_mul_self`: orthogonality
+  and the norms `∫₋₁¹ Pₙ(x)² dx = 2/(2n + 1)`, for real values.
+* `TauCeti.Real.integral_legP_mul_legP`: the orthogonality relation with the norms, for real values.
+* `TauCeti.Complex.integral_legP_mul_legP`: the orthogonality relation for complex values,
+  used in the rest of the Legendre theory.
+
+In the theorem names, `legP` stands for `Pₙ(x)`, that is, for the evaluation
+`((shiftedLegendre n).map (Int.castRingHom 𝕜)).eval ((1 - x) / 2)` with `𝕜 = ℝ` or `ℂ` displayed
+in the statements; it is not a separate definition.
+
+## References
+
+* E. T. Whittaker and G. N. Watson, *A Course of Modern Analysis*, §15·14.
+* N. N. Lebedev, *Special Functions and Their Applications*, (4.5.1)–(4.5.2).
+* DLMF, *NIST Digital Library of Mathematical Functions*, 14.17.6 and Table 18.3.1.
+-/
+
+public section
+
+open Polynomial intervalIntegral
+
+namespace Polynomial
+
+/-- **Orthogonality to lower degrees.** The Legendre polynomial `Pₙ` is orthogonal on `[-1, 1]` to
+every real polynomial of degree `< n`. -/
+theorem integral_eval_mul_legP_eq_zero (q : ℝ[X]) {n : ℕ} (hq : q.degree < n) :
+    ∫ x in (-1 : ℝ)..1,
+      q.eval x * ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) = 0 := by
+  rw [integral_of_le (by norm_num), MeasureTheory.integral_Ioc_eq_integral_Ioo]
+  simpa [jacobi_zero_zero_eq_shiftedLegendre_comp, eval_comp, div_eq_mul_inv, mul_comm] using
+    integral_eval_mul_jacobi_jacobiMeasure_of_degree_lt (α := 0) (β := 0)
+      (by norm_num) (by norm_num) hq
+
+end Polynomial
+
+namespace TauCeti.Real
+
+/-- **Orthogonality of the Legendre polynomials** (DLMF 14.17.6 at `m = 0`, DLMF Table 18.3.1):
+`∫₋₁¹ Pₗ(x) Pₙ(x) dx` is `2/(2n + 1)` for `l = n` and `0` otherwise. -/
+theorem integral_legP_mul_legP (l n : ℕ) :
+    ∫ x in (-1 : ℝ)..1, ((shiftedLegendre l).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) *
+      ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) =
+      if l = n then 2 / (2 * (n : ℝ) + 1) else 0 := by
+  have hnorm : jacobiNormSq 0 0 n = 2 / (2 * (n : ℝ) + 1) := by
+    rw [jacobiNormSq_eq_div (by positivity)]
+    simp [Real.Gamma_nat_eq_factorial, Nat.factorial_ne_zero]
+  rw [integral_of_le (by norm_num), MeasureTheory.integral_Ioc_eq_integral_Ioo]
+  simpa [jacobi_zero_zero_eq_shiftedLegendre_comp, eval_comp, div_eq_mul_inv, mul_comm,
+    hnorm] using
+    integral_jacobi_mul_jacobi_jacobiMeasure (α := 0) (β := 0) (by norm_num) (by norm_num) l n
+
+/-- **Orthogonality of the Legendre polynomials**: `∫₋₁¹ Pₗ(x) Pₙ(x) dx = 0` for `l ≠ n`. -/
+theorem integral_legP_mul_legP_of_ne {l n : ℕ} (hln : l ≠ n) :
+    ∫ x in (-1 : ℝ)..1, ((shiftedLegendre l).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) *
+      ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) = 0 := by
+  simp [integral_legP_mul_legP, hln]
+
+/-- **The norms of the Legendre polynomials**: `∫₋₁¹ Pₙ(x)² dx = 2/(2n + 1)`. -/
+theorem integral_legP_mul_self (n : ℕ) :
+    ∫ x in (-1 : ℝ)..1, ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) *
+      ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) = 2 / (2 * (n : ℝ) + 1) := by
+  simp [integral_legP_mul_legP]
+
+end TauCeti.Real
+
+namespace TauCeti.Complex
+
+/-- **Orthogonality of the Legendre polynomials** (DLMF 14.17.6 at `m = 0`, DLMF Table 18.3.1):
+`∫₋₁¹ Pₗ(x) Pₙ(x) dx` is `2/(2n + 1)` for `l = n` and `0` otherwise, for the complex values
+`Pₙ(x)`. -/
+theorem integral_legP_mul_legP (l n : ℕ) :
+    ∫ x in (-1 : ℝ)..1, ((shiftedLegendre l).map (Int.castRingHom ℂ)).eval ((1 - (x : ℂ)) / 2) *
+      ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - (x : ℂ)) / 2) =
+      if l = n then 2 / (2 * (n : ℂ) + 1) else 0 := by
+  have hcast (p : ℤ[X]) (x : ℝ) :
+      (p.map (Int.castRingHom ℂ)).eval ((1 - (x : ℂ)) / 2) =
+        (((p.map (Int.castRingHom ℝ)).eval ((1 - x) / 2) : ℝ) : ℂ) := by
+    simpa [map_map, RingHom.eq_intCast'] using
+      (eval_map_apply _root_.Complex.ofRealHom (p := p.map (Int.castRingHom ℝ)) ((1 - x) / 2))
+  simp_rw [hcast, ← _root_.Complex.ofReal_mul, integral_ofReal, Real.integral_legP_mul_legP]
+  split_ifs <;> simp
+
+end TauCeti.Complex

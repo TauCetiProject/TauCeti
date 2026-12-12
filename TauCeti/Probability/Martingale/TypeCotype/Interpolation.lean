@@ -28,6 +28,14 @@ norms, of the real interpolation space `(X₀, X₁)_{θ,p}`. Martingale type an
   martingale cotype `p` with constant `C₀ ^ (1 - θ) C₁ ^ θ`
   (`TauCeti.martingaleCotypeBound_meanSpace`).
 
+For cotype one endpoint exponent may also be infinite: since every Banach space has martingale
+cotype `∞` with constant `2`, if `X₀` has martingale cotype `p₀ < ∞` then `S(X₀, X₁)` with
+exponents `p₀` and `∞` has martingale cotype `p₀ / (1 - θ)` with constant `C₀ ^ (1 - θ) 2 ^ θ`,
+whatever `X₁` is (`TauCeti.martingaleCotypeBound_meanSpace_top_right`), and symmetrically
+(`TauCeti.martingaleCotypeBound_meanSpace_top_left`). When both exponents are infinite, so is
+`p`, and the cotype `∞` bound holds in every Banach space
+(`MeasureTheory.Martingale.eLpNorm_jumpMax_top_le`).
+
 Both bounds are tested on finite probability spaces, and it suffices to test them on `Fin N` with
 its discrete σ-algebra (`TauCeti.martingaleTypeBound_iff_fin`). There the conditional expectations
 act on functions with values in every Banach space by one real matrix
@@ -35,7 +43,7 @@ act on functions with values in every Banach space by one real matrix
 
 * for cotype, the difference map `f ↦ (E₀ f, E₁ f - E₀ f, …, E_N f - E_{N-1} f)`, from
   `Lᵖ(Ω; X)` to `Lᵖ(Ω × {0, …, N}; X)`, has norm at most the cotype constant at the diagonal
-  exponent, by conditional contraction;
+  exponent, and at most `2` at the exponent `∞`, by conditional contraction;
 * for type, the synthesis map `(u₀, …, u_N) ↦ E₀ u₀ + ∑_{j ≥ 1} (E_j - E_{j-1}) u_j` has norm at
   most twice the type constant
   (`TauCeti.MartingaleTypeBound.eLpNorm_condExp_add_sum_condExp_sub_le`).
@@ -98,16 +106,17 @@ private theorem eLpNorm_sum_diffCoeff_smul_le_of_cotype [Fintype K] [DecidableEq
     h.eLpNorm_sum_diffCoeff_smul_le ((ENNReal.dichotomy r).resolve_left hr) n u
 
 omit [CompleteSpace X₀] [CompleteSpace X₁] [IsProbabilityMeasure ν] in
-/-- At the interpolated exponent `p`, the `Lᵖ` seminorm of the jump norm is the `Lᵖ(ν ⊗ count)`
-seminorm of the differences. -/
-private theorem eLpNorm_jumpNorm_eq_of_inv_eq (hp₀' : p₀ ≠ ∞)
+/-- At a finite interpolated exponent `p`, the `Lᵖ` seminorm of the jump norm is the
+`Lᵖ(ν ⊗ count)` seminorm of the differences. -/
+private theorem eLpNorm_jumpNorm_eq_of_inv_eq (hp_top : p ≠ ∞)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     (f : ℕ → K → C.MeanSpace θ p₀ p₁) (n : ℕ) :
     eLpNorm (jumpNorm f n p.toReal) p ν =
       eLpNorm (fun z : K × Fin (n + 1) ↦ jumpDiff f z.2 z.1) p (ν.prod Measure.count) := by
-  simpa only [ENNReal.ofReal_toReal (ne_top_of_inv_eq hθ.out hp₀' hp)] using
-    eLpNorm_jumpNorm_eq_eLpNorm_jumpDiff (ν := ν) f n (toReal_pos_of_inv_eq
-      (one_pos.trans_le hp₀.out).ne' (one_pos.trans_le hp₁.out).ne' hp₀' hθ.out hp)
+  have hp1 : 1 ≤ p := one_le_of_inv_eq hp₀.out hp₁.out (Set.Ioo_subset_Icc_self hθ.out) hp
+  simpa only [ENNReal.ofReal_toReal hp_top] using
+    eLpNorm_jumpNorm_eq_eLpNorm_jumpDiff (ν := ν) f n
+      (ENNReal.toReal_pos (one_pos.trans_le hp1).ne' hp_top)
 
 /-- Martingale type interpolates, tested on a finite discrete probability space. -/
 private theorem eLpNorm_le_jumpNorm_of_meanSpace (hp₀' : p₀ ≠ ∞) (hp₁' : p₁ ≠ ∞)
@@ -130,7 +139,8 @@ private theorem eLpNorm_le_jumpNorm_of_meanSpace (hp₀' : p₀ ≠ ∞) (hp₁'
       hf.ae_condDiff_jumpDiff_eq] with x h₁ h₂
     rw [Fintype.sum_prod_type_right]
     simp only [h₁, h₂, sum_jumpDiff]
-  rw [eLpNorm_congr_ae hL, ← eLpNorm_jumpNorm_eq_of_inv_eq hp₀' hp] at key
+  rw [eLpNorm_congr_ae hL, ← eLpNorm_jumpNorm_eq_of_inv_eq (ne_top_of_inv_eq hθ.out hp₀' hp) hp]
+    at key
   refine key.trans_eq ?_
   -- `(2 C₀) ^ (1 - θ) (2 C₁) ^ θ = 2 C₀ ^ (1 - θ) C₁ ^ θ`.
   rw [mul_comm 2 C₀, mul_comm 2 C₁, mul_comm 2 (C₀ ^ (1 - θ) * C₁ ^ θ)]
@@ -138,20 +148,23 @@ private theorem eLpNorm_le_jumpNorm_of_meanSpace (hp₀' : p₀ ≠ ∞) (hp₁'
     ENNReal.coe_rpow_of_nonneg _ hθ.out.1.le]
   rw [ENNReal.mul_rpow_one_sub_mul_mul_rpow hθ.out.1.le hθ.out.2.le]
 
-/-- Martingale cotype interpolates, tested on a finite discrete probability space. -/
-private theorem eLpNorm_jumpNorm_le_of_meanSpace (hp₀' : p₀ ≠ ∞) (hp₁' : p₁ ≠ ∞)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) {C₀ C₁ : ℝ≥0}
-    (h₀ : MartingaleCotypeBound X₀ p₀.toReal p₀.toReal C₀)
-    (h₁ : MartingaleCotypeBound X₁ p₁.toReal p₁.toReal C₁) {f : ℕ → K → C.MeanSpace θ p₀ p₁}
-    (hf : Martingale f F ν) (n : ℕ) :
+omit [Finite K] in
+/-- Martingale cotype interpolates, tested on a finite discrete probability space: if the
+difference matrices up to time `n` are bounded on `L^{p₀}(ν; X₀)` with constant `C₀` and on
+`L^{p₁}(ν; X₁)` with constant `C₁`, the jump norm of a martingale with values in the second mean
+space is bounded at the interpolated exponent `p` with constant `C₀ ^ (1 - θ) C₁ ^ θ`. -/
+private theorem eLpNorm_jumpNorm_le_of_meanSpace [Fintype K] [DecidableEq K] (hp_top : p ≠ ∞)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) {C₀ C₁ : ℝ≥0} {n : ℕ}
+    (h₀ : ∀ u : K → X₀, eLpNorm (fun z : K × Fin (n + 1) ↦ ∑ y, diffCoeff ν F z.2 z.1 y • u y) p₀
+      (ν.prod Measure.count) ≤ C₀ * eLpNorm u p₀ ν)
+    (h₁ : ∀ u : K → X₁, eLpNorm (fun z : K × Fin (n + 1) ↦ ∑ y, diffCoeff ν F z.2 z.1 y • u y) p₁
+      (ν.prod Measure.count) ≤ C₁ * eLpNorm u p₁ ν)
+    {f : ℕ → K → C.MeanSpace θ p₀ p₁} (hf : Martingale f F ν) :
     eLpNorm (jumpNorm f n p.toReal) p ν ≤ ↑(C₀ ^ (1 - θ) * C₁ ^ θ) * eLpNorm (f n) p ν := by
-  have := Fintype.ofFinite K
-  classical
   -- The difference matrix applied to the terminal value, interpolated between the endpoints.
   have key := CompatibleCouple.MeanSpace.eLpNorm_sum_smul_le (ρ := ν)
-    (σ := ν.prod Measure.count) hp (fun (z : K × Fin (n + 1)) y ↦ diffCoeff ν F z.2 z.1 y)
-    (eLpNorm_sum_diffCoeff_smul_le_of_cotype hp₀' h₀ n)
-    (eLpNorm_sum_diffCoeff_smul_le_of_cotype hp₁' h₁ n) (f n)
+    (σ := ν.prod Measure.count) hp (fun (z : K × Fin (n + 1)) y ↦ diffCoeff ν F z.2 z.1 y) h₀ h₁
+    (f n)
   -- It sends the terminal value of the martingale to its differences.
   have hL : (fun z : K × Fin (n + 1) ↦ ∑ y, diffCoeff ν F z.2 z.1 y • f n y) =ᵐ[ν.prod
       Measure.count] fun z ↦ jumpDiff f z.2 z.1 := by
@@ -159,7 +172,7 @@ private theorem eLpNorm_jumpNorm_le_of_meanSpace (hp₀' : p₀ ≠ ∞) (hp₁'
       (ae_sum_diffCoeff_smul_eq (ν := ν) (F := F) fun _ ↦ f n),
       Measure.quasiMeasurePreserving_fst.ae (hf.ae_condDiff_eq_jumpDiff (n := n))] with z h₁ h₂
     rw [h₁ z.2, h₂ z.2 (Nat.lt_succ_iff.1 z.2.isLt)]
-  rw [eLpNorm_congr_ae hL, ← eLpNorm_jumpNorm_eq_of_inv_eq hp₀' hp] at key
+  rw [eLpNorm_congr_ae hL, ← eLpNorm_jumpNorm_eq_of_inv_eq hp_top hp] at key
   refine key.trans_eq ?_
   rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ (sub_nonneg.2 hθ.out.2.le),
     ENNReal.coe_rpow_of_nonneg _ hθ.out.1.le]
@@ -197,6 +210,46 @@ theorem martingaleCotypeBound_meanSpace (C : CompatibleCouple ℝ X₀ X₁ V) (
     MartingaleCotypeBound (C.MeanSpace θ p₀ p₁) p.toReal p.toReal (C₀ ^ (1 - θ) * C₁ ^ θ) :=
   martingaleCotypeBound_iff_fin.2 fun _ ν _ _ _ hf n ↦ by
     simpa only [ENNReal.ofReal_toReal (ne_top_of_inv_eq Fact.out hp₀ hp)] using
-      eLpNorm_jumpNorm_le_of_meanSpace (ν := ν) hp₀ hp₁ hp h₀ h₁ hf n
+      eLpNorm_jumpNorm_le_of_meanSpace (ν := ν) (ne_top_of_inv_eq Fact.out hp₀ hp) hp
+        (eLpNorm_sum_diffCoeff_smul_le_of_cotype hp₀ h₀ n)
+        (eLpNorm_sum_diffCoeff_smul_le_of_cotype hp₁ h₁ n) hf
+
+/-- **Martingale cotype interpolates under the real method, with an infinite second exponent.**
+Let `0 < θ < 1`, `1 ≤ p₀ < ∞` and `1 / p = (1 - θ) / p₀`. If `X₀` has martingale cotype `p₀`,
+with equal inner and outer exponents and constant `C₀`, then for every Banach space `X₁` the
+Lions–Peetre second mean space `S(X₀, X₁) = C.MeanSpace θ p₀ ∞` has martingale cotype `p` with
+constant `C₀ ^ (1 - θ) 2 ^ θ`. No hypothesis on `X₁` is needed: every Banach space has martingale
+cotype `∞`, with constant `2` for the outer exponent `∞`. -/
+theorem martingaleCotypeBound_meanSpace_top_right (C : CompatibleCouple ℝ X₀ X₁ V)
+    (hp₀ : p₀ ≠ ∞) (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹) {C₀ : ℝ≥0}
+    (h₀ : MartingaleCotypeBound X₀ p₀.toReal p₀.toReal C₀) :
+    MartingaleCotypeBound (C.MeanSpace θ p₀ ∞) p.toReal p.toReal (C₀ ^ (1 - θ) * 2 ^ θ) := by
+  have hp' : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * ∞⁻¹ := by
+    rw [ENNReal.inv_top, mul_zero, add_zero, hp]
+  have hp_top : p ≠ ∞ := ne_top_of_inv_eq Fact.out hp₀ hp'
+  exact martingaleCotypeBound_iff_fin.2 fun _ ν _ F _ hf n ↦ by
+    simpa only [ENNReal.ofReal_toReal hp_top] using
+      eLpNorm_jumpNorm_le_of_meanSpace (ν := ν) hp_top hp'
+        (eLpNorm_sum_diffCoeff_smul_le_of_cotype hp₀ h₀ n)
+        (fun u ↦ by simpa using eLpNorm_sum_diffCoeff_smul_top_le (ν := ν) (F := F) n u) hf
+
+/-- **Martingale cotype interpolates under the real method, with an infinite first exponent.**
+Let `0 < θ < 1`, `1 ≤ p₁ < ∞` and `1 / p = θ / p₁`. If `X₁` has martingale cotype `p₁`, with
+equal inner and outer exponents and constant `C₁`, then for every Banach space `X₀` the
+Lions–Peetre second mean space `S(X₀, X₁) = C.MeanSpace θ ∞ p₁` has martingale cotype `p` with
+constant `2 ^ (1 - θ) C₁ ^ θ`. No hypothesis on `X₀` is needed: every Banach space has martingale
+cotype `∞`, with constant `2` for the outer exponent `∞`. -/
+theorem martingaleCotypeBound_meanSpace_top_left (C : CompatibleCouple ℝ X₀ X₁ V)
+    (hp₁ : p₁ ≠ ∞) (hp : p⁻¹ = ENNReal.ofReal θ * p₁⁻¹) {C₁ : ℝ≥0}
+    (h₁ : MartingaleCotypeBound X₁ p₁.toReal p₁.toReal C₁) :
+    MartingaleCotypeBound (C.MeanSpace θ ∞ p₁) p.toReal p.toReal (2 ^ (1 - θ) * C₁ ^ θ) := by
+  have hp' : p⁻¹ = ENNReal.ofReal (1 - θ) * ∞⁻¹ + ENNReal.ofReal θ * p₁⁻¹ := by
+    rw [ENNReal.inv_top, mul_zero, zero_add, hp]
+  have hp_top : p ≠ ∞ := fun h ↦ hp₁ ((eq_top_iff_of_inv_eq Fact.out hp').1 h).2
+  exact martingaleCotypeBound_iff_fin.2 fun _ ν _ F _ hf n ↦ by
+    simpa only [ENNReal.ofReal_toReal hp_top] using
+      eLpNorm_jumpNorm_le_of_meanSpace (ν := ν) hp_top hp'
+        (fun u ↦ by simpa using eLpNorm_sum_diffCoeff_smul_top_le (ν := ν) (F := F) n u)
+        (eLpNorm_sum_diffCoeff_smul_le_of_cotype hp₁ h₁ n) hf
 
 end TauCeti

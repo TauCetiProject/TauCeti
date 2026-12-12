@@ -17,6 +17,8 @@ import Mathlib.NumberTheory.ModularForms.JacobiTheta.Bounds
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # The normalized Mellin continuation

@@ -170,7 +170,7 @@ theorem slobodeckijEnergy_lt_top_iff_memLp (hp0 : p ≠ 0) (hp : p ≠ ∞)
     slobodeckijEnergy μ s p f < ∞ ↔
       MemLp (fun z : E × E => f z.1 - f z.2) p (slobodeckijMeasure μ s p) := by
   rw [slobodeckijEnergy_eq_eLpNorm_rpow hp0 hp hf,
-    ENNReal.rpow_lt_top_iff_of_pos (ENNReal.toReal_pos hp0 hp), memLp_iff]
+    ENNReal.rpow_lt_top_iff_of_pos (ENNReal.toReal_pos hp0 hp), memLp_iff_eLpNorm_of_ne_zero hp0]
 
 /-- The energy as an iterated integral `∫ (∫ ‖f x - f y‖ᵖ / ‖x - y‖ ^ (d + s p) dμ(y)) dμ(x)`. -/
 theorem slobodeckijEnergy_eq_lintegral_lintegral [SFinite μ] (hf : AEStronglyMeasurable f μ) :

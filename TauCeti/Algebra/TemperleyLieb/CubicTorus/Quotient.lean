@@ -98,7 +98,8 @@ variable {tr : ∀ n : ℕ, TemperleyLieb ℂ (Real.sqrt 3 : ℂ) n →ₗ[ℂ] 
 /-- **The kernel of the cubic comparison map is the trace radical**: for every Markov trace `tr`
 at `δ = √3`, `RingHom.ker (cubicHom m)` is the radical of the trace form of `tr m`. -/
 theorem traceRadical_eq_ker_cubicHom (htr : IsMarkovTrace ℂ (Real.sqrt 3 : ℂ) tr) (m : ℕ) :
-    (tr m).traceRadical (htr.map_mul_comm m) = RingHom.ker (cubicHom m) := by
+    (tr m).traceRadical (htr.map_mul_comm m) =
+      RingHom.ker (cubicHom m : TemperleyLieb ℂ (Real.sqrt 3 : ℂ) m →+* cubicFixed (m - 1)) := by
   have hne : (Real.sqrt 3 : ℂ) ^ m ≠ 0 := pow_ne_zero m (by simp)
   -- `tr m` is `(√3) ^ m` times the pullback `τ` of the faithful positive trace `s_(m-1)`, so both
   -- have the same radical, which is the kernel of the pullback map.
@@ -121,7 +122,8 @@ theorem traceRadical_eq_ker_cubicHom (htr : IsMarkovTrace ℂ (Real.sqrt 3 : ℂ
 theorem cubicHom_eq_zero_iff (htr : IsMarkovTrace ℂ (Real.sqrt 3 : ℂ) tr) {m : ℕ}
     (x : TemperleyLieb ℂ (Real.sqrt 3 : ℂ) m) :
     cubicHom m x = 0 ↔ ∀ y, tr m (x * y) = 0 := by
-  rw [← RingHom.mem_ker, ← htr.traceRadical_eq_ker_cubicHom m, LinearMap.mem_traceRadical]
+  rw [← RingHom.coe_coe (cubicHom m), ← RingHom.mem_ker,
+    ← htr.traceRadical_eq_ker_cubicHom m, LinearMap.mem_traceRadical]
 
 /-- The **Jones quotient at `δ = √3` embeds in the inversion-fixed cubic quantum torus**: the
 injective algebra map `TL_m ⧸ R_m →ₐ[ℂ] C_(m-1)` induced by the cubic comparison map. -/
@@ -172,7 +174,8 @@ theorem cubicHom_jonesWenzl_five : cubicHom 5 (jonesWenzl (Real.sqrt 3 : ℂ) 5)
     · simp [qInt_three_of_mul_self_eq_three hsqrt]
     · simp [qInt_four_of_mul_self_eq_three hsqrt]
     · simp [qInt_five_of_mul_self_eq_three hsqrt]
-  rw [← RingHom.mem_ker, ← isMarkovTrace_cubicTrace.traceRadical_eq_ker_cubicHom 5,
+  rw [← RingHom.coe_coe (cubicHom 5), ← RingHom.mem_ker,
+    ← isMarkovTrace_cubicTrace.traceRadical_eq_ker_cubicHom 5,
     isMarkovTrace_cubicTrace.jonesWenzl_mem_traceRadical_iff hunits]
   exact qInt_six_of_mul_self_eq_three hsqrt
 

@@ -467,7 +467,7 @@ theorem exists_fourierIntegral_eq (hψ : Continuous ψ) (h1 : ψ ≠ 1) (μ : Me
   simp only [coe_fourierCompactlySupported_apply] at hG
   rw [isAddLeftInvariant_eq_smul μ ψ.selfDualMeasure, ← hc_def, Fourier.fourierIntegral_def,
     integral_smul_nnreal_measure, ← Fourier.fourierIntegral_def]
-  simp only [f, Submodule.coe_smul, LocallyConstant.coe_smul, Fourier.fourierIntegral_const_smul,
+  simp only [f, Submodule.coe_smul, FunLike.coe_smul, Fourier.fourierIntegral_const_smul,
     Pi.smul_apply, hG, NNReal.smul_def, ← Complex.coe_smul, smul_smul, mul_inv_cancel₀ hc, one_smul,
     G, LocallyConstant.coe_mk]
 

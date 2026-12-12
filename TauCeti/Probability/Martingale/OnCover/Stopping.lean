@@ -27,6 +27,9 @@ so the increment keeps relative conditional mean zero. The started process `f - 
 stopped process `f^τ` started at `σ`, namely `f^τ - (f^τ)^σ = f^τ - f^(τ ∧ σ)`, are then
 martingales on a cover by `TauCeti.MartingaleOnCover.sub`; the increments of the started process
 are those of `f` on `{τ ≤ i}` (`MeasureTheory.sub_stoppedProcess_succ_sub_sub_stoppedProcess`).
+In particular, `f` started at time `k` on an `ℱ k`-measurable set `A` and stopped at time `b ≥ k`,
+`1_A (f (min n b) - f (min n k))`, is a martingale on a cover
+(`TauCeti.MartingaleOnCover.indicator_sub_min`).
 
 On a σ-finite filtration, sampling at a stopping time bounded by `j` contracts every `Lᵖ`
 seminorm, `1 ≤ p ≤ ∞`, onto that of `f j` (`TauCeti.MartingaleOnCover.eLpNorm_stoppedValue_le`).
@@ -96,6 +99,35 @@ theorem stoppedProcess [CompleteSpace E] [SuccOrder ι] [IsSuccArchimedean ι]
   · rw [stoppedProcess_succ_sub_stoppedProcess]
     simpa using (hf.isRelativeCondExp_sub (le_succ i)).indicator (hτ.measurableSet_gt i)
 
+/-- A martingale on a cover, started at time `k` on an `ℱ k`-measurable set `A` and stopped at
+time `b ≥ k`, is a martingale on a cover. It is the difference of `f` stopped at `b` and `f`
+stopped at the stopping time equal to `k` on `A` and to `b` off `A`. -/
+theorem indicator_sub_min [CompleteSpace E] [SuccOrder ι] [IsSuccArchimedean ι]
+    (hf : MartingaleOnCover f ℱ μ) {k b : ι} (hkb : k ≤ b) {A : Set Ω}
+    (hA : MeasurableSet[ℱ k] A) :
+    MartingaleOnCover (fun n ↦ A.indicator (f (min n b) - f (min n k))) ℱ μ := by
+  classical
+  -- Where a stopping time equals `t`, the stopped process samples `f` at `min n t`.
+  have hval (τ : Ω → WithTop ι) {t : ι} (n : ι) {ω : Ω} (h : τ ω = t) :
+      MeasureTheory.stoppedProcess f τ n ω = f (min n t) ω := by
+    rcases le_total n t with h' | h'
+    · rw [stoppedProcess_eq_of_le (h ▸ WithTop.coe_le_coe.2 h'), min_eq_left h']
+    · rw [stoppedProcess_eq_of_ge (h ▸ WithTop.coe_le_coe.2 h')]
+      simp [h, min_eq_right h']
+  have heq : MeasureTheory.stoppedProcess f (fun _ ↦ (b : WithTop ι)) -
+      MeasureTheory.stoppedProcess f (A.piecewise (fun _ ↦ (k : WithTop ι)) fun _ ↦ b) =
+        fun n ↦ A.indicator (f (min n b) - f (min n k)) := by
+    funext n ω
+    by_cases hω : ω ∈ A
+    · simp [Set.indicator_of_mem hω, hval (fun _ ↦ (b : WithTop ι)) (t := b) n (ω := ω) rfl,
+        hval (A.piecewise (fun _ ↦ (k : WithTop ι)) fun _ ↦ b) (t := k) n
+          (Set.piecewise_eq_of_mem A (fun _ ↦ (k : WithTop ι)) (fun _ ↦ (b : WithTop ι)) hω)]
+    · simp [Set.indicator_of_notMem hω, hval (fun _ ↦ (b : WithTop ι)) (t := b) n (ω := ω) rfl,
+        hval (A.piecewise (fun _ ↦ (k : WithTop ι)) fun _ ↦ b) (t := b) n
+          (Set.piecewise_eq_of_notMem A (fun _ ↦ (k : WithTop ι)) (fun _ ↦ (b : WithTop ι)) hω)]
+  exact heq ▸ (hf.stoppedProcess (isStoppingTime_const ℱ b)).sub
+    (hf.stoppedProcess (isStoppingTime_piecewise_const hkb hA))
+
 section SigmaFinite
 
 variable [CompleteSpace E] [SigmaFiniteFiltration μ ℱ] {p : ℝ≥0∞}
@@ -136,7 +168,8 @@ cover sampled at any stopping time bounded by `j`, for `1 ≤ p ≤ ∞`. -/
 theorem memLp_stoppedValue (hf : MartingaleOnCover f ℱ μ) (hρ : IsStoppingTime ℱ ρ)
     (hρj : ∀ ω, ρ ω ≤ j) (hp : 1 ≤ p) (hfj : MemLp (f j) p μ) :
     MemLp (stoppedValue f ρ) p μ :=
-  memLp_iff.2 ((hf.eLpNorm_stoppedValue_le hρ hρj hp).trans_lt hfj.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2
+    ((hf.eLpNorm_stoppedValue_le hρ hρj hp).trans_lt hfj.eLpNorm_lt_top)
 
 /-- On a σ-finite filtration, a martingale on a cover stopped at a stopping time has `Lᵖ`
 seminorm at time `i` at most that of `f j` for `i ≤ j`, for `1 ≤ p ≤ ∞`. -/
@@ -152,7 +185,8 @@ on a cover at every time `i ≤ j`, for `1 ≤ p ≤ ∞`. -/
 theorem memLp_stoppedProcess (hf : MartingaleOnCover f ℱ μ) (hτ : IsStoppingTime ℱ τ)
     (hij : i ≤ j) (hp : 1 ≤ p) (hfj : MemLp (f j) p μ) :
     MemLp (MeasureTheory.stoppedProcess f τ i) p μ :=
-  memLp_iff.2 ((hf.eLpNorm_stoppedProcess_le hτ hij hp).trans_lt hfj.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2
+    ((hf.eLpNorm_stoppedProcess_le hτ hij hp).trans_lt hfj.eLpNorm_lt_top)
 
 /-- On a σ-finite filtration, the difference of two stopped processes of a martingale on a cover
 has `Lᵖ` seminorm at time `i` at most twice that of `f j` for `i ≤ j`, for `1 ≤ p ≤ ∞`. The two

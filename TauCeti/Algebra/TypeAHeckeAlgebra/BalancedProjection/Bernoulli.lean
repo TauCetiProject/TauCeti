@@ -165,7 +165,7 @@ private noncomputable def boolTrace (η : R) : (MvPolynomial ℕ R ⧸ boolIdeal
 
 private theorem boolTrace_mk (η : R) (p : MvPolynomial ℕ R) :
     boolTrace η (Ideal.Quotient.mkₐ R (boolIdeal R) p) = boolExpect η p := by
-  simp [boolTrace, Ideal.Quotient.mkₐ_eq_mk]
+  simp [boolTrace]
 
 /-- Appending a new last variable multiplies the Bernoulli expectation by `η`. -/
 private theorem boolExpect_mul_X {η : R} {n : ℕ} {p : MvPolynomial ℕ R}
@@ -256,11 +256,12 @@ theorem bernoulliTrace_prod_map_e (l : List ℕ) :
 private theorem indicatorCharacter_apply_of_eq (s : Set ℕ) {x : BalancedProjectionAlgebra R (0 : R)}
     {p : MvPolynomial ℕ R} (h : Ideal.Quotient.mkₐ R (boolIdeal R) p = toBool R x) :
     indicatorCharacter R s x = eval (s.indicator 1) p := by
-  have hI (a : MvPolynomial ℕ R) (ha : a ∈ boolIdeal R) : aeval (s.indicator (1 : ℕ → R)) a = 0 :=
-    RingHom.mem_ker.1 <| (Ideal.span_le (I := RingHom.ker (aeval (s.indicator (1 : ℕ → R))))).2
-      (by
-        rintro _ ⟨i, rfl⟩
-        by_cases hi : i ∈ s <;> simp [hi]) ha
+  have hI (a : MvPolynomial ℕ R) (ha : a ∈ boolIdeal R) :
+      aeval (s.indicator (1 : ℕ → R)) a = 0 := by
+    refine (RingHom.mem_ker (f := (aeval (R := R) (s.indicator (1 : ℕ → R)) :
+      MvPolynomial ℕ R →+* R))).1 (Ideal.span_le.2 ?_ ha)
+    rintro _ ⟨i, rfl⟩
+    by_cases hi : i ∈ s <;> simp [hi]
   have key : indicatorCharacter R s =
       (Ideal.Quotient.liftₐ (boolIdeal R) _ hI).comp (toBool R) := by
     ext i

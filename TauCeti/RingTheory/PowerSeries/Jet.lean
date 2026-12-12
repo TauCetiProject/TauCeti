@@ -250,9 +250,10 @@ theorem isNilpotent_constantCoeff_of_isNilpotent_jet {f : R⟦X⟧} (hN : N ≠ 
   exact ⟨n, hc⟩
 
 /-- The kernel of the jet map `R⟦X⟧ → R[X]/(X ^ N)` is the ideal `(X ^ N)`. -/
-theorem ker_jet : RingHom.ker (jet R N) = Ideal.span {X ^ N} := by
+theorem ker_jet :
+    RingHom.ker (jet R N : R⟦X⟧ →+* AdjoinRoot (Polynomial.X ^ N : R[X])) = Ideal.span {X ^ N} := by
   ext f
-  rw [RingHom.mem_ker, jet_eq_zero_iff, Ideal.mem_span_singleton]
+  rw [RingHom.mem_ker, RingHom.coe_coe, jet_eq_zero_iff, Ideal.mem_span_singleton]
 
 /-- Reduction to a positive jet level reflects units, since its kernel lies in the Jacobson
 radical of the power series ring. -/

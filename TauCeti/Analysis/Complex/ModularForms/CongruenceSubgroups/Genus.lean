@@ -59,7 +59,9 @@ example `X₀(2)` has genus `0`, `X₀(11)` has genus `1`, and `X₁(13)` has ge
   and `CongruenceSubgroup.twelve_mul_genus_compactifiedQuotient_Gamma0_add_of_prime` its form
   `12 g + 3 ε₂ + 4 ε₃ = p + 1` at a prime level `p`.
 * `CongruenceSubgroup.twenty_four_mul_genus_compactifiedQuotient_Gamma1_add`: the genus of
-  `X₁(N)` for `N ≥ 4`.
+  `X₁(N)` for `N ≥ 4`, and
+  `CongruenceSubgroup.twenty_four_mul_genus_compactifiedQuotient_Gamma1_add_of_prime` its form
+  `24 g + 12 (p - 1) = 24 + (p - 1) (p + 1)` at a prime level `p ≥ 5`.
 * `CongruenceSubgroup.twelve_mul_genus_compactifiedQuotient_Gamma_add`: the genus of `X(N)` for
   `N ≥ 2`.
 * `CongruenceSubgroup.genus_compactifiedQuotient_Gamma0_two`,
@@ -236,6 +238,16 @@ theorem twenty_four_mul_genus_compactifiedQuotient_Gamma1_add (hN : 4 ≤ N) :
   rw [Matrix.SpecialLinearGroup.index_eq_two_mul_index_withCenter_of_neg_one_notMem hneg]
   omega
 
+/-- **The genus of `X₁(p)` for a prime `p ≥ 5`**: there `[SL(2, ℤ) : Γ₁(p)] = (p - 1) (p + 1)`
+and `ε∞ = p - 1`, so `24 g + 12 (p - 1) = 24 + (p - 1) (p + 1)`. -/
+theorem twenty_four_mul_genus_compactifiedQuotient_Gamma1_add_of_prime (hp : N.Prime)
+    (hN : 5 ≤ N) :
+    24 * genus ((Gamma1 N).map sl2zToPSL2R).CompactifiedQuotient + 12 * (N - 1) =
+      24 + (N - 1) * (N + 1) := by
+  have : Fact N.Prime := ⟨hp⟩
+  have h := twenty_four_mul_genus_compactifiedQuotient_Gamma1_add N (by omega)
+  rwa [card_cuspOrbit_Gamma1_of_prime (by omega), Gamma1_prime_index N hp] at h
+
 /-- **The genus of `X(N)` for `N ≥ 2`**: then `X(N)` has no elliptic points and all its cusps have
 width `N`, so `12 g + 6 ε∞ = 12 + N ε∞`, that is, `g = 1 + (N - 6) ε∞ / 12`. -/
 theorem twelve_mul_genus_compactifiedQuotient_Gamma_add (hN : 2 ≤ N) :
@@ -310,10 +322,8 @@ theorem genus_compactifiedQuotient_Gamma0_two :
 points, so `g = 1 + 7 - 6`. Using the index `168` in place of the degree `84` would give `9`. -/
 theorem genus_compactifiedQuotient_Gamma1_thirteen :
     genus ((Gamma1 13).map sl2zToPSL2R).CompactifiedQuotient = 2 := by
-  have : Fact (Nat.Prime 13) := ⟨by decide⟩
-  have h := twenty_four_mul_genus_compactifiedQuotient_Gamma1_add 13 (by norm_num)
-  rw [card_cuspOrbit_Gamma1_of_prime (by norm_num), Gamma1_index, Nat.card_eq_fintype_card,
-    ZMod.card_units, Gamma0_prime_index 13 Fact.out] at h
+  have h := twenty_four_mul_genus_compactifiedQuotient_Gamma1_add_of_prime 13 (by decide)
+    (by norm_num)
   omega
 
 /-- **The degree of `X₁(13) → X(1)` is not the index.** `[SL(2, ℤ) : Γ₁(13)] = 168`, but

@@ -62,7 +62,7 @@ variable {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} {n r : ℕ} {R
 `i ∈ [r - 1, n - 1]` that is relatively best (`R i = 0`), and the last candidate `n - 1` if there
 is none. It passes over the candidates `0, …, r - 2`. -/
 noncomputable def thresholdRule (n r : ℕ) (R : ℕ → Ω → ℕ) : Ω → WithTop ℕ :=
-  fun ω ↦ (hittingBtwn R {0} (r - 1) (n - 1) ω : ℕ)
+  fun ω ↦ (Function.hittingBtwn (R · ω) {0} (r - 1) (n - 1) : ℕ)
 
 /-- The probability that the threshold rule with threshold `r` selects the best of `n`
 candidates: `1 / n` for `r = 1`, and `(r - 1) / n * ∑_{k = r}^{n} 1 / (k - 1)` otherwise
@@ -72,19 +72,19 @@ noncomputable def thresholdWinProb (n r : ℕ) : ℝ :=
 
 /-- The threshold rule unfolded as a hitting time. -/
 theorem thresholdRule_apply (ω : Ω) :
-    thresholdRule n r R ω = (hittingBtwn R {0} (r - 1) (n - 1) ω : ℕ) :=
+    thresholdRule n r R ω = (Function.hittingBtwn (R · ω) {0} (r - 1) (n - 1) : ℕ) :=
   (rfl)
 
 /-- The threshold rule stops at the last candidate at the latest. -/
 theorem thresholdRule_le (ω : Ω) : thresholdRule n r R ω ≤ (n - 1 : ℕ) := by
   rw [thresholdRule_apply, Nat.cast_le]
-  exact hittingBtwn_le ω
+  exact Function.hittingBtwn_le _ _ _ _
 
 /-- The threshold rule with threshold `r ≤ n` passes over the first `r - 1` candidates. -/
 theorem le_thresholdRule (hrn : r ≤ n) (ω : Ω) :
     ((r - 1 : ℕ) : WithTop ℕ) ≤ thresholdRule n r R ω := by
   rw [thresholdRule_apply, Nat.cast_le]
-  exact le_hittingBtwn (by omega) ω
+  exact Function.start_le_hittingBtwn (by omega)
 
 /-- A threshold rule is a stopping time of the rank filtration. -/
 theorem isStoppingTime_thresholdRule (hR : ∀ i, Measurable (R i)) :
@@ -178,9 +178,9 @@ private theorem integral_stoppedValue_secretaryAdaptedReward_thresholdRule
   have hsv : stoppedValue (secretaryAdaptedReward n R) (thresholdRule n r R) =
       ∑ i ∈ Finset.Ico (r - 1) n,
         {ω | thresholdRule n r R ω = i ∧ R i ω = 0}.indicator fun _ ↦ ((i : ℝ) + 1) / n := by
-    rw [stoppedValue_eq_of_mem_finset fun ω ↦ ⟨hittingBtwn R {0} (r - 1) (n - 1) ω,
-      Finset.mem_Ico.2 ⟨le_hittingBtwn (by omega) ω,
-        (hittingBtwn_le ω).trans_lt (show n - 1 < n by omega)⟩,
+    rw [stoppedValue_eq_of_mem_finset fun ω ↦ ⟨Function.hittingBtwn (R · ω) {0} (r - 1) (n - 1),
+      Finset.mem_Ico.2 ⟨Function.start_le_hittingBtwn (by omega),
+        (Function.hittingBtwn_le _ _ _ _).trans_lt (show n - 1 < n by omega)⟩,
       (thresholdRule_apply ω).symm⟩]
     refine Finset.sum_congr rfl fun i hi ↦ ?_
     ext ω

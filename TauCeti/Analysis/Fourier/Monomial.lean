@@ -93,7 +93,7 @@ theorem fourier_pow (k : ℤ) (m : ℕ) :
     simp
   | succ m ih =>
     ext x
-    rw [pow_succ, ContinuousMap.mul_apply, ih, Nat.cast_add, Nat.cast_one, add_mul, one_mul,
+    rw [pow_succ, mul_apply, ih, Nat.cast_add, Nat.cast_one, add_mul, one_mul,
       AddCircle.fourier_add]
 
 /-- The `m`-th power of the fundamental Fourier monomial `fourier 1` is `fourier m`. -/
@@ -105,7 +105,7 @@ theorem fourier_one_pow (m : ℕ) :
 theorem fourier_add_eq_mul (m n : ℤ) :
     AddCircle.fourier (T := T) (m + n) = AddCircle.fourier m * AddCircle.fourier n := by
   ext x
-  rw [AddCircle.fourier_add, ContinuousMap.mul_apply]
+  rw [AddCircle.fourier_add, mul_apply]
 
 /-- The adjoint of the Fourier monomial `fourier n` in `C(AddCircle T, ℂ)` is `fourier (-n)`. -/
 @[simp]
@@ -117,7 +117,7 @@ theorem star_fourier (n : ℤ) : star (AddCircle.fourier (T := T) n) = AddCircle
 of natural frequency `m`. -/
 theorem fourier_one_pow_apply (m : ℕ) (x : AddCircle T) :
     AddCircle.fourier 1 x ^ m = AddCircle.fourier (m : ℤ) x := by
-  simpa only [ContinuousMap.pow_apply] using
+  simpa only [pow_apply] using
     congrArg (fun f : C(AddCircle T, ℂ) ↦ f x) (fourier_one_pow m)
 
 /-- A Fourier monomial turns a sum of points into a product:
@@ -288,7 +288,7 @@ theorem hasSum_integral_inv_one_sub_mul_fourier {f : AddCircle T → ℂ}
       (∫ t, (1 - c * AddCircle.fourier m t)⁻¹ * f t ∂haarAddCircle) := by
   have hpow (n : ℕ) (t : AddCircle T) :
       (AddCircle.fourier m t : ℂ) ^ n = AddCircle.fourier (n * m) t := by
-    rw [← fourier_pow, ContinuousMap.pow_apply]
+    rw [← fourier_pow, pow_apply]
   set F : ℕ → AddCircle T → ℂ := fun n t ↦ c ^ n * (AddCircle.fourier (n * m) t * f t) with hF
   have hF_int (n : ℕ) : Integrable (F n) haarAddCircle :=
     (hf.bdd_mul (c := 1) (AddCircle.fourier _).continuous.aestronglyMeasurable

@@ -295,10 +295,10 @@ private theorem natCard_algHom_pos (h : A) [∀ 𝔪 : MaximalSpectrum A,
   have hsurj (φ : A →ₐ[ℝ] ℝ) : Function.Surjective φ := fun r ↦ ⟨algebraMap ℝ A r, by simp⟩
   -- The residue of `x` at the kernel of `φ` is a square exactly when `φ x ≥ 0`.
   have hsq (φ : A →ₐ[ℝ] ℝ) (x : A) :
-      IsSquare (Ideal.Quotient.mk (RingHom.ker φ) x) ↔ 0 ≤ φ x := by
+      IsSquare (Ideal.Quotient.mk (RingHom.ker (φ : A →+* ℝ)) x) ↔ 0 ≤ φ x := by
     rw [← IsSquare.map_iff (Ideal.quotientKerAlgEquivOfSurjective (hsurj φ)),
       Ideal.quotientKerAlgEquivOfSurjective_mk, Real.isSquare_iff]
-  refine Nat.card_eq_of_bijective (fun φ ↦ ⟨⟨RingHom.ker φ.val,
+  refine Nat.card_eq_of_bijective (fun φ ↦ ⟨⟨RingHom.ker (φ.val : A →+* ℝ),
       RingHom.ker_isMaximal_of_surjective _ (hsurj φ.val)⟩, ?_, ?_, ?_⟩) ⟨?_, ?_⟩
   · exact fun hφ ↦ φ.property.ne' (RingHom.mem_ker.1 hφ)
   · exact (hsq φ.val h).2 φ.property.le
@@ -306,10 +306,10 @@ private theorem natCard_algHom_pos (h : A) [∀ 𝔪 : MaximalSpectrum A,
     exact φ.property.not_ge
   · -- Two maps with the same kernel agree, since `x - φ x` lies in the kernel of `φ`.
     intro φ ψ hφψ
-    have hker : RingHom.ker φ.val = RingHom.ker ψ.val := congr_arg MaximalSpectrum.asIdeal
-      (congr_arg Subtype.val hφψ)
+    have hker : RingHom.ker (φ.val : A →+* ℝ) = RingHom.ker (ψ.val : A →+* ℝ) :=
+      congr_arg MaximalSpectrum.asIdeal (congr_arg Subtype.val hφψ)
     refine Subtype.ext (AlgHom.ext fun x ↦ ?_)
-    have hx : x - algebraMap ℝ A (φ.val x) ∈ RingHom.ker ψ.val := by
+    have hx : x - algebraMap ℝ A (φ.val x) ∈ RingHom.ker (ψ.val : A →+* ℝ) := by
       rw [← hker]
       simp
     rw [eq_comm, ← sub_eq_zero]
@@ -318,8 +318,8 @@ private theorem natCard_algHom_pos (h : A) [∀ 𝔪 : MaximalSpectrum A,
     rintro ⟨𝔪, hh, hsq𝔪, hnsq⟩
     let := Ideal.Quotient.field 𝔪.asIdeal
     rcases Real.nonempty_algEquiv_or (A ⧸ 𝔪.asIdeal) with ⟨⟨e⟩⟩ | ⟨⟨e⟩⟩
-    · have hker : RingHom.ker ((e : A ⧸ 𝔪.asIdeal →ₐ[ℝ] ℝ).comp (Ideal.Quotient.mkₐ ℝ 𝔪.asIdeal)) =
-          𝔪.asIdeal := by
+    · have hker : RingHom.ker (((e : A ⧸ 𝔪.asIdeal →ₐ[ℝ] ℝ).comp
+          (Ideal.Quotient.mkₐ ℝ 𝔪.asIdeal) : A →ₐ[ℝ] ℝ) : A →+* ℝ) = 𝔪.asIdeal := by
         ext x
         simp [Ideal.Quotient.eq_zero_iff_mem]
       have hne : e (Ideal.Quotient.mk 𝔪.asIdeal h) ≠ 0 := by

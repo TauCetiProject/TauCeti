@@ -30,6 +30,11 @@ the resulting equivalence between genericity for dense sets and genericity for m
   `S` with which every member of `S` is compatible; hence every dense set contains a maximal
   antichain, and every set dense below a condition `p` contains an antichain of conditions below
   `p` which is predense below `p`;
+* if each of a family of lower sets `R x` collects the conditions deciding the value `x` of some
+  object, and the conditions deciding some value are dense below `p`, then a predense antichain
+  below `p` selects, for each of its conditions, a value that condition decides, such that the
+  conditions deciding one of the selected values are still dense below `p`; there are at most as
+  many selected values as the antichain has conditions (the deciding-antichain argument);
 * a filter meets an antichain in at most one condition, so a filter generic for an antichain meets
   it in exactly one;
 * a filter meets every dense set exactly when it meets every maximal antichain, and exactly when
@@ -49,6 +54,8 @@ antichain through its downward closure, which is dense, rather than through the 
 * `TauCeti.Forcing.exists_isMaxAntichain_subset`: every dense set contains a maximal antichain.
 * `TauCeti.Forcing.exists_isAntichain_subset_inter_Iic`: every set dense below a condition `p`
   contains an antichain of conditions below `p` which is predense below `p`.
+* `TauCeti.Forcing.exists_isAntichain_forall_mem_forall_le_exists_le_mem`: a deciding antichain
+  below a condition, with the values it decides.
 * `Order.PFilter.inter_subsingleton_of_isAntichain`, `Order.PFilter.IsGeneric.existsUnique_mem`:
   a filter meets an antichain at most once, and a generic one exactly once.
 * `Order.PFilter.isGeneric_setOf_isMaxAntichain_iff_isCoinitial`,
@@ -141,6 +148,25 @@ theorem exists_isAntichain_subset_inter_Iic (hD : IsCoinitialFor (Iic p) D) :
   refine ⟨A, fun a ha ↦ ⟨(hAD ha).1, ?_⟩, hA, fun q hq ↦ hcompat q hq⟩
   obtain ⟨q, hq, haq⟩ := (hAD ha).2
   exact haq.trans hq
+
+/-- **Deciding antichain.** Let `R x`, for `x : X`, be a lower set of conditions, read as the
+conditions deciding the value `x` of some object. If the conditions deciding some value are dense
+below the condition `p`, there is an antichain `A` of conditions below `p`, predense below `p`, and
+an assignment `g` of a value to each condition of `A` that decides it, such that the conditions
+deciding one of the values `g a` are dense below `p`. The sets `R x` may overlap, so this is a
+dense selection of values rather than a list of every value decided below `p`; the selected values
+`g a` are at most as many as the antichain has conditions. -/
+theorem exists_isAntichain_forall_mem_forall_le_exists_le_mem {X : Type*} {R : X → Set P}
+    (hR : ∀ x, IsLowerSet (R x)) (hp : ∀ r ≤ p, ∃ q ≤ r, ∃ x, q ∈ R x) :
+    ∃ A ⊆ Iic p, IsAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) A ∧
+      (∀ q ≤ p, ∃ a ∈ A, ∃ r, r ≤ q ∧ r ≤ a) ∧
+      ∃ g : A → X, (∀ a, (a : P) ∈ R (g a)) ∧ ∀ r ≤ p, ∃ q ≤ r, ∃ a, q ∈ R (g a) := by
+  obtain ⟨A, hAD, hA, hcompat⟩ := exists_isAntichain_subset_inter_Iic (D := {q | ∃ x, q ∈ R x})
+    fun r hr ↦ by obtain ⟨q, hqr, hq⟩ := hp r hr; exact ⟨q, hq, hqr⟩
+  choose g hg using fun a : A ↦ (hAD a.property).1
+  refine ⟨A, fun a ha ↦ (hAD ha).2, hA, hcompat, g, hg, fun r hr ↦ ?_⟩
+  obtain ⟨a, ha, s, hsr, hsa⟩ := hcompat r hr
+  exact ⟨s, hsr, ⟨a, ha⟩, hR _ hsa (hg ⟨a, ha⟩)⟩
 
 end TauCeti.Forcing
 

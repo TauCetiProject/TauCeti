@@ -300,13 +300,10 @@ the whole space `S₂(Γ₀(N))` vanishes by the Sturm bound, so `g⁺(N) = 0`. 
 `N = 1, 2, 3`, of indices `1, 3, 4`. -/
 theorem newDimension_eq_zero_of_index_lt_six {N : ℕ} [NeZero N] (h : (Gamma0 N).index < 6) :
     newDimension N = 0 := by
-  rw [newDimension_def, Submodule.finrank_eq_zero, eq_bot_iff]
-  intro f hf
-  have hf0 : (⟨f, hf.2⟩ : cuspFormCharSpace 2 (1 : (ZMod N)ˣ →* ℂˣ)) = 0 :=
-    (cuspFormCharSpaceOneEquiv N 2).injective <| by
-      rw [_root_.map_zero]
-      exact CuspForm.eq_zero_of_mul_index_lt_twelve (by omega) _
-  exact (Submodule.mem_bot ℂ).mpr (congrArg Subtype.val hf0)
+  rw [newDimension_def]
+  refine Nat.eq_zero_of_le_zero ((Submodule.finrank_mono inf_le_right).trans_eq ?_)
+  rw [(cuspFormCharSpaceOneEquiv N 2).finrank_eq]
+  exact CuspForm.finrank_eq_zero_of_mul_index_lt_twelve (by omega)
 
 /-- There are no weight-two newforms of level one: `g⁺(1) = 0`. -/
 @[simp]

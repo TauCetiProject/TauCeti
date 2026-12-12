@@ -232,6 +232,13 @@ theorem Points.sectionValue_app_top {f : X ⟶ Spec (.of k)} (x : Points (R := R
   rw [← Scheme.Hom.sectionValue_comp, x.property]
   exact Scheme.Hom.sectionValue_specMap _ t
 
+/-- The value at a point over `k` of the pull-back of a constant `c` on the base `Spec k` is its
+image `algebraMap k R c`. -/
+theorem Points.sectionValue_app_top_ΓSpecIso_inv {f : X ⟶ Spec (.of k)} (x : Points (R := R) f)
+    (c : k) :
+    x.val.sectionValue (f.app ⊤ ((Scheme.ΓSpecIso (.of k)).inv c)) = algebraMap k R c := by
+  rw [Points.sectionValue_app_top, Iso.inv_hom_id_apply]
+
 /-- Apply an affine chart to a point of its coordinate algebra. The equality `hi` says
 that the chart is a morphism over the base. -/
 noncomputable def chartPoint (A : CommAlgCat.{u} k) (i : Spec (.of A) ⟶ X)

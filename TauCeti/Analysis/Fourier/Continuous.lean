@@ -271,7 +271,8 @@ theorem eLpNorm_fourier_top_le (f : V → E) : eLpNorm (𝓕 f) ∞ volume ≤ e
     exact eLpNormEssSup_le_of_ae_eNorm_bound (ae_of_all _ (enorm_fourier_apply_le_eLpNorm_one f))
   · have h : eLpNorm f 1 volume = ∞ := by
       by_contra h
-      exact hf (memLp_one_iff_integrable.1 (memLp_iff.2 (lt_top_iff_ne_top.2 h)))
+      exact hf (memLp_one_iff_integrable.1
+        ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 (lt_top_iff_ne_top.2 h)))
     rw [h]
     exact le_top
 
@@ -284,7 +285,8 @@ theorem _root_.ContinuousAt.enorm_sub_fourierInv_apply_le_eLpNorm_sub {u v : V �
   by_cases hvg : eLpNorm (v - g) 1 volume = ∞
   · simp [hvg]
   have hvg' : Integrable (v - g) :=
-    memLp_one_iff_integrable.1 (memLp_iff.2 (lt_top_iff_ne_top.2 hvg))
+    memLp_one_iff_integrable.1
+      ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 (lt_top_iff_ne_top.2 hvg))
   -- `𝓕⁻ v` is continuous, so it agrees with `u` at the continuity point `x`: otherwise they
   -- would differ on a neighbourhood of `x`, which has positive measure.
   have hcont : Continuous (𝓕⁻ v) := by

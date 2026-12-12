@@ -47,23 +47,24 @@ variable {O H : Type*} [CommRing O] [IsLocalRing O] [CommRing H] [Algebra O H]
 
 /-- The kernel of an `O`-algebra map to the residue field of `O` lies over the maximal ideal. -/
 theorem under_ker_eq_maximalIdeal (χ : H →ₐ[O] ResidueField O) :
-    (RingHom.ker χ).under O = maximalIdeal O := by
+    (RingHom.ker (χ : H →+* ResidueField O)).under O = maximalIdeal O := by
   ext x
   simp [Ideal.under, RingHom.mem_ker, ResidueField.algebraMap_eq, residue_eq_zero_iff]
 
 /-- The kernel of a residual character, as a prime lying over the maximal ideal. -/
 instance liesOver_ker (χ : H →ₐ[O] ResidueField O) :
-    (RingHom.ker χ).LiesOver (maximalIdeal O) :=
+    (RingHom.ker (χ : H →+* ResidueField O)).LiesOver (maximalIdeal O) :=
   ⟨χ.under_ker_eq_maximalIdeal.symm⟩
 
 /-- Under going down over a local domain `O`, some prime below the kernel of a residual character
 meets `O` only in zero. -/
 theorem exists_isPrime_le_ker_under_eq_bot [IsDomain O] [Algebra.HasGoingDown O H]
     (χ : H →ₐ[O] ResidueField O) :
-    ∃ P ≤ RingHom.ker χ, P.IsPrime ∧ P.under O = ⊥ := by
-  have := RingHom.ker_isPrime χ
+    ∃ P ≤ RingHom.ker (χ : H →+* ResidueField O), P.IsPrime ∧ P.under O = ⊥ := by
+  have := RingHom.ker_isPrime (χ : H →+* ResidueField O)
   obtain ⟨P, hPQ, hP, hlies⟩ :=
-    (RingHom.ker χ).exists_ideal_le_liesOver_of_le (p := ⊥) (q := maximalIdeal O) bot_le
+    (RingHom.ker (χ : H →+* ResidueField O)).exists_ideal_le_liesOver_of_le (p := ⊥)
+      (q := maximalIdeal O) bot_le
   exact ⟨P, hPQ, hP, hlies.over.symm⟩
 
 /-- An integral algebra `H` with going down over a local domain `O` has an `O`-algebra map to an
@@ -72,7 +73,8 @@ residual character. -/
 theorem exists_algHom_algebraicClosure_ker_le [IsDomain O] [Algebra.HasGoingDown O H]
     [Algebra.IsIntegral O H] (χ : H →ₐ[O] ResidueField O) (K : Type*) [Field K] [Algebra O K]
     [IsFractionRing O K] :
-    ∃ φ : H →ₐ[O] AlgebraicClosure K, RingHom.ker φ ≤ RingHom.ker χ := by
+    ∃ φ : H →ₐ[O] AlgebraicClosure K,
+      RingHom.ker (φ : H →+* AlgebraicClosure K) ≤ RingHom.ker (χ : H →+* ResidueField O) := by
   obtain ⟨P, hPQ, hP, hbot⟩ := χ.exists_isPrime_le_ker_under_eq_bot
   have hinj : Function.Injective (algebraMap O (H ⧸ P)) := by
     rw [RingHom.injective_iff_ker_eq_bot, ← hbot]
@@ -85,7 +87,8 @@ theorem exists_algHom_algebraicClosure_ker_le [IsDomain O] [Algebra.HasGoingDown
   have : Algebra.IsAlgebraic O (H ⧸ P) := Algebra.IsIntegral.isAlgebraic
   let ι : H ⧸ P →ₐ[O] AlgebraicClosure K := IsAlgClosed.lift
   -- `ι` is injective: its kernel meets `O` only in zero, and `H ⧸ P` is integral over `O`.
-  have hι : Function.Injective ι := (RingHom.injective_iff_ker_eq_bot ι).mpr <|
+  have hι : Function.Injective ι :=
+    (RingHom.injective_iff_ker_eq_bot (ι : H ⧸ P →+* AlgebraicClosure K)).mpr <|
     Ideal.eq_bot_of_under_eq_bot (R := O) <| by
       ext x
       simp [map_eq_zero_iff _ hΩ]

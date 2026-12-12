@@ -63,7 +63,7 @@ theorem degreeMutation_single (A : ExchangeMatrix row) (k : K)
     (g : (I →₀ ℤ) →ₗ[ℤ] H) (i : I) :
     A.degreeMutation k g (Finsupp.single i 1) =
       g (Finsupp.equivFunOnFinite.symm ((matrixMutationLeft row A.matrix k 1).col i)) := by
-  rw [degreeMutation_apply, Finsupp.single_eq_pi_single, Matrix.mulVec_single_one]
+  rw [degreeMutation_apply, Finsupp.coe_single, Matrix.mulVec_single_one]
 
 omit [DecidableEq K] in
 /-- Mutating leaves the degree of every unselected coordinate unchanged. -/

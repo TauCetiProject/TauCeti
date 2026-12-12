@@ -219,7 +219,8 @@ theorem isCompactOperator_valueL [FiniteDimensional ℝ X] :
     rw [eLpNorm_pathJet_eq]
     exact ENNReal.ofReal_le_one.2 hw.le
   have hmem : MemLp (fun t ↦ χ t • (w : ℝ → X) t) 2 volume :=
-    (hest _ hc).2.1.trans_lt (hw1.trans_lt ENNReal.one_lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <|
+      (hest _ hc).2.1.trans_lt (hw1.trans_lt ENNReal.one_lt_top)
   refine ⟨_, ⟨hmem.toLp _, ⟨w, hc, hw1, hmem.coeFn_toLp⟩, rfl⟩, ?_⟩
   rw [dist_eq_norm, Lp.norm_def, eLpNorm_congr_ae (valueL_jetH1_sub_ae_eq w hmem)]
   refine ENNReal.toReal_le_of_le_ofReal hε.le ((ENNReal.pow_le_pow_left_iff two_ne_zero).1 ?_)
