@@ -151,6 +151,7 @@ theorem iota_map {R' : Type*} [CommRing R'] (φ : R →+* R') (x : CycloCompleti
   -- `by exact` postpones `dvd_rfl` until the index is known from the representative.
   rw [TaylorProduct.map_apply, PowerSeries.coeff_map,
     coeff_iota_of_proj_eq_mk (by exact dvd_rfl) hg', coeff_iota_of_proj_eq_mk (by exact dvd_rfl)
-      hg.symm, map_mul, map_pow, map_neg, AdjoinRoot.map_root, AdjoinRoot.map_mk, hasseDeriv_map]
+      hg.symm]
+  simp [hasseDeriv_map]
 
 end TauCeti.CycloCompletion
