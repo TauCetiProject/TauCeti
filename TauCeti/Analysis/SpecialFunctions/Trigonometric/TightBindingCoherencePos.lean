@@ -19,6 +19,11 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 /-!
 # The squared uncertainty ratio `C_N(d)²` of the open tight-binding chain exceeds one from `d = 4`
 
+Source and credit: this is the constant `CNava` of Physlib PR #1723 (PhyslibAlpha,
+`TightBindingChain/ElementalUncertainty.lean`, author naype888-cloud), which also gives
+`1 < CNava` from four sites on. The cube form is Physlib PR #1725. The Tau Ceti statement
+is the same theorem, proved here with trigonometric bounds.
+
 `C_N(d)²` is a closed form in `θ = π / (d + 1)` that depends on the size `d` only. For at least
 two sites and nonzero hopping it is the squared energy–position uncertainty ratio of the
 maximal-current state on the `d`-site open chain. It equals `1` at `d = 2, 3` and is
