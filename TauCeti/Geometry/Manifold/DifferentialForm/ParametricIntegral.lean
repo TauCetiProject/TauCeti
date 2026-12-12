@@ -234,6 +234,8 @@ theorem continuous_pathIntegral_of_continuous_degreeOneEquiv {P : Type*} [Topolo
   refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' ?_ a b
   -- The integrand pairs the section `(p, t) ↦ θ_p(γ t)` of the cotangent bundle with the
   -- velocity `t ↦ γ' t`, a section of the tangent bundle over the same base point.
+  -- `clm_bundle_apply` needs the target bundle `Trivial M F`; its fibre `Trivial M F x` unfolds
+  -- to `F`, so `hθ` restates in that bundle without change.
   have hϕ : Continuous fun q : P × ℝ ↦ TotalSpace.mk' (E →L[ℝ] F)
       (E := fun x : M ↦ TangentSpace I x →L[ℝ] Trivial M F x) (γ q.2)
         (SmoothForm.degreeOneEquiv (θ q.1) (γ q.2)) :=
@@ -244,7 +246,8 @@ theorem continuous_pathIntegral_of_continuous_degreeOneEquiv {P : Type*} [Topolo
       hγ.continuous_curveVelocityLift.comp continuous_snd
   have h := (Trivial.homeomorphProd M F).continuous.snd.comp (hϕ.clm_bundle_apply hv)
   refine h.congr fun q ↦ ?_
-  simp [Trivial.homeomorphProd, Matrix.vec_single_eq_const, Function.uncurry_def]
+  simp only [Trivial.homeomorphProd_apply, SmoothForm.degreeOneEquiv_apply_apply_vec,
+    Matrix.vec_single_eq_const, comp_apply, uncurry_def]
 
 omit [IsManifold I ∞ M] in
 /-- **The flux term of a `C¹` map is interval integrable.** For a family of one-forms `θ_t` jointly
