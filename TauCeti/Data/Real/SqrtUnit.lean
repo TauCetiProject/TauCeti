@@ -10,7 +10,8 @@ public import Mathlib.Analysis.Real.Sqrt
 /-!
 # Positive square roots as real units
 
-This constructor is shared by the regular and shuffle Hecke projector constructions.
+The positive square root `√Q` of a positive real as an element of `ℝˣ`, with its
+coercion, positivity and square laws, for building unit parameters from positive reals.
 -/
 
 public section
@@ -18,7 +19,6 @@ public section
 namespace Real
 
 /-- The positive square root of a positive real number, as a unit. -/
-@[expose]
 noncomputable def sqrtUnit {Q : ℝ} (hQ : 0 < Q) : ℝˣ :=
   Units.mk0 (Real.sqrt Q) (Real.sqrt_pos.mpr hQ).ne'
 

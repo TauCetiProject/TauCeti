@@ -41,6 +41,11 @@ namespace TauCeti.TypeAHeckeAlgebra
 
 open YoungTableau Matrix
 
+/-- Positive real unit parameters have nonzero additive contents at positive natural indices. -/
+theorem additiveContent_sq_ne_zero {q : ℝˣ} (hq : 0 < (q : ℝ)) {m : ℕ} :
+    ∀ d : ℕ, 0 < d → d ≤ m → additiveContent ((q : ℝ) ^ 2) d ≠ 0 :=
+  fun _ hd _ => additiveContent_natCast_ne_zero_of_pos (sq_pos_of_pos hq) hd
+
 variable {n : ℕ}
 
 private abbrev Path (n : ℕ) :=
@@ -246,19 +251,16 @@ private theorem regularPathProjector_sqrt {Q : ℝ} (hQ : 0 < Q)
     (t : Path (n + 1)) :
     regularPathProjector Q t =
       Algebra.leftMulMatrix (basisTw (Real.sqrtUnit hQ) (permCoxeterSystem (n + 1)))
-        (seminormalPathIdempotent (fun _ hd _ =>
-          additiveContent_natCast_ne_zero_of_pos
-            (sq_pos_of_pos (Real.sqrt_pos.mpr hQ)) hd) t) := by
-  simpa only [Real.sqrtUnit, Units.val_mk0, Real.sq_sqrt hQ.le] using
-    regularPathProjector_eq_leftMulMatrix (Real.sqrtUnit hQ) (Real.sqrt_pos.mpr hQ) _ t
+        (seminormalPathIdempotent (additiveContent_sq_ne_zero (Real.sqrtUnit_pos hQ)) t) := by
+  simpa only [Real.sqrtUnit_sq hQ] using
+    regularPathProjector_eq_leftMulMatrix (Real.sqrtUnit hQ) (Real.sqrtUnit_pos hQ) _ t
 
 /-- The regular path matrices form a complete orthogonal family of idempotents. -/
 theorem completeOrthogonalIdempotents_regularPathProjector {Q : ℝ} (hQ : 0 < Q) :
     CompleteOrthogonalIdempotents (regularPathProjector (n := n) Q) := by
   classical
   have h := (completeOrthogonalIdempotents_seminormalPathIdempotent
-    (fun _ hd _ => additiveContent_natCast_ne_zero_of_pos
-      (sq_pos_of_pos (Real.sqrt_pos.mpr hQ)) hd)).map
+    (additiveContent_sq_ne_zero (Real.sqrtUnit_pos hQ))).map
         (Algebra.leftMulMatrix
           (basisTw (Real.sqrtUnit hQ) (permCoxeterSystem (n + 1)))).toRingHom
   convert h using 1
@@ -360,9 +362,7 @@ theorem commute_regularYoungProjector_leftMulMatrix (q : ℝˣ) (hq : 0 < (q : �
     Commute (regularYoungProjector ((q : ℝ) ^ 2) μ)
       (Algebra.leftMulMatrix (basisTw q (permCoxeterSystem (n + 1))) x) := by
   classical
-  have hn (d : ℕ) (hd : 0 < d) (_ : d ≤ n + 1) :
-      additiveContent ((q : ℝ) ^ 2) d ≠ 0 :=
-    additiveContent_natCast_ne_zero_of_pos (sq_pos_of_pos hq) hd
+  have hn := additiveContent_sq_ne_zero (m := n + 1) hq
   have h := (commute_sum_seminormalPathIdempotent hn μ x).map
     (Algebra.leftMulMatrix (basisTw q (permCoxeterSystem (n + 1))))
   simpa only [map_sum, regularYoungProjector_def,
@@ -375,8 +375,9 @@ theorem commute_regularYoungProjector_heckeLeftMatrix {Q : ℝ} (hQ : 0 < Q)
       ((permCoxeterSystem (n + 1)).heckeLeftMatrix (Real.sqrt Q) i) := by
   classical
   have h := commute_regularYoungProjector_leftMulMatrix (Real.sqrtUnit hQ)
-    (Real.sqrt_pos.mpr hQ) μ ((Real.sqrtUnit hQ : ℝ) • T (n := n + 1) (Real.sqrtUnit hQ) i)
+    (Real.sqrtUnit_pos hQ) μ ((Real.sqrtUnit hQ : ℝ) • T (n := n + 1) (Real.sqrtUnit hQ) i)
   rw [← CoxeterSystem.heckeLeftMatrix_eq_leftMulMatrix] at h
-  simpa only [Real.sqrtUnit, Units.val_mk0, Real.sq_sqrt hQ.le] using h
+  rw [Real.sqrtUnit_sq hQ, Real.coe_sqrtUnit] at h
+  exact h
 
 end TauCeti.TypeAHeckeAlgebra

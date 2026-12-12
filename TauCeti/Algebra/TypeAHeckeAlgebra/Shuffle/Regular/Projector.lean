@@ -43,15 +43,11 @@ the multiplicities of the parabolic Pieri rule at `Q = 1`.
 
 ## Main definitions
 
-* `TauCeti.TypeAHeckeAlgebra.regularShuffleRep`: the shuffle action on the PBW coordinates.
-* `TauCeti.TypeAHeckeAlgebra.regularShuffleMatrix`: the explicit generator matrices.
 * `TauCeti.TypeAHeckeAlgebra.regularShuffleRightProjector`: the projections `B_t`.
 * `TauCeti.TypeAHeckeAlgebra.regularShuffleYoungProjector`: the central Young projectors `z_Λ`.
 
 ## Main results
 
-* `TauCeti.TypeAHeckeAlgebra.regularShuffleRep_smul_T`: the explicit matrices are the action of
-  `g_i = q T_i`.
 * `TauCeti.TypeAHeckeAlgebra.commute_regularShuffleRightProjector_regularShuffleRep`: `B_t`
   commutes with the action of every element of the big Hecke algebra.
 * `TauCeti.TypeAHeckeAlgebra.continuousOn_regularShuffleYoungProjector`: `z_Λ` is continuous on
@@ -135,15 +131,12 @@ theorem isIdempotentElem_regularShuffleRightProjector (k : ℕ) {Q : ℝ} (hQ : 
 theorem sum_regularShuffleRightProjector (k : ℕ) {Q : ℝ} (hQ : 0 < Q) :
     ∑ t, regularShuffleRightProjector (n := n) k Q t = 1 := by
   classical
+  -- View the Kronecker product as a linear map in its second factor to apply map_sum.
   change ∑ t, Matrix.kroneckerBilinear (R := ℝ)
       (1 : Matrix (ShuffleMask k (n + 1)) (ShuffleMask k (n + 1)) ℝ)
       (regularRightPathProjector Q t) = 1
   rw [← map_sum, sum_regularRightPathProjector hQ]
   exact Matrix.one_kronecker_one
-
-private theorem additiveContent_sq_ne_zero {q : ℝˣ} (hq : 0 < (q : ℝ)) {m : ℕ} :
-    ∀ d : ℕ, 0 < d → d ≤ m → additiveContent ((q : ℝ) ^ 2) d ≠ 0 :=
-  fun _ hd _ => additiveContent_natCast_ne_zero_of_pos (sq_pos_of_pos hq) hd
 
 /-- For `q > 0`, `B_t` at `Q = q²` is the matrix of right multiplication by the path
 idempotent `e_t` for the Hecke parameter `q`, applied at every mask. -/
@@ -151,8 +144,8 @@ theorem regularShuffleRightProjector_eq_toMatrix (q : ℝˣ) (hq : 0 < (q : ℝ)
     (t : Σ μ : (n + 1).Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) :
     regularShuffleRightProjector k ((q : ℝ) ^ 2) t =
       LinearMap.toMatrix (regularShuffleBasis q k n) (regularShuffleBasis q k n)
-        ((LinearMap.mulRight ℝ (seminormalPathIdempotent (fun _ hd _ =>
-          additiveContent_natCast_ne_zero_of_pos (sq_pos_of_pos hq) hd) t)).compLeft
+        ((LinearMap.mulRight ℝ
+          (seminormalPathIdempotent (additiveContent_sq_ne_zero hq) t)).compLeft
           (ShuffleMask k (n + 1))) := by
   classical
   ext ⟨S, v⟩ ⟨S', w⟩
@@ -176,7 +169,7 @@ theorem commute_regularShuffleRightProjector_regularShuffleRep (q : ℝˣ) (hq :
     (fun i => LinearMap.ext fun y => by simp [mul_assoc]) x
   have hm := congrArg (LinearMap.toMatrixAlgEquiv (regularShuffleBasis q k n)) h
   simp only [← Module.End.mul_eq_comp, map_mul] at hm
-  rw [regularShuffleRightProjector_eq_toMatrix q hq, regularShuffleRep]
+  rw [regularShuffleRightProjector_eq_toMatrix q hq, regularShuffleRep_eq_toMatrixAlgEquiv]
   exact hm
 
 /-- The central Young projector `z_Λ(Q)` on the regular shuffle carrier: for `Q > 0`, the action
@@ -189,6 +182,14 @@ noncomputable def regularShuffleYoungProjector (k : ℕ) (Q : ℝ) (Λ : (k + (n
     regularShuffleRep (Real.sqrtUnit hQ) k n
       (∑ t, seminormalPathIdempotent (additiveContent_sq_ne_zero (Real.sqrtUnit_pos hQ)) ⟨Λ, t⟩)
   else 0
+
+/-- At a positive parameter, the Young projector is the action of the path-idempotent sum. -/
+theorem regularShuffleYoungProjector_of_pos (k : ℕ) {Q : ℝ} (hQ : 0 < Q)
+    (Λ : (k + (n + 1)).Partition) :
+    regularShuffleYoungProjector k Q Λ = regularShuffleRep (Real.sqrtUnit hQ) k n
+      (∑ t, seminormalPathIdempotent
+        (additiveContent_sq_ne_zero (Real.sqrtUnit_pos hQ)) ⟨Λ, t⟩) := by
+  simp only [regularShuffleYoungProjector, hQ, ↓reduceDIte]
 
 /-- The Young projector vanishes at nonpositive parameters. -/
 @[simp]
@@ -203,19 +204,17 @@ theorem regularShuffleYoungProjector_sq (q : ℝˣ) (hq : 0 < (q : ℝ))
     (Λ : (k + (n + 1)).Partition) :
     regularShuffleYoungProjector k ((q : ℝ) ^ 2) Λ =
       regularShuffleRep q k n
-        (∑ t, seminormalPathIdempotent (fun _ hd _ =>
-          additiveContent_natCast_ne_zero_of_pos (sq_pos_of_pos hq) hd) ⟨Λ, t⟩) := by
+        (∑ t, seminormalPathIdempotent (additiveContent_sq_ne_zero hq) ⟨Λ, t⟩) := by
   have hQ : 0 < (q : ℝ) ^ 2 := sq_pos_of_pos hq
-  have hu : Real.sqrtUnit hQ = q := Units.ext (Real.sqrt_sq hq.le)
+  have hu : Real.sqrtUnit hQ = q := Units.ext ((Real.coe_sqrtUnit hQ).trans (Real.sqrt_sq hq.le))
   have key : ∀ (q' : ℝˣ) (_ : q' = q)
       (hn' : ∀ d : ℕ, 0 < d → d ≤ k + (n + 1) → additiveContent ((q' : ℝ) ^ 2) d ≠ 0),
       regularShuffleRep q' k n (∑ t, seminormalPathIdempotent hn' ⟨Λ, t⟩) =
         regularShuffleRep q k n
-        (∑ t, seminormalPathIdempotent (fun _ hd _ =>
-          additiveContent_natCast_ne_zero_of_pos (sq_pos_of_pos hq) hd) ⟨Λ, t⟩) := by
+        (∑ t, seminormalPathIdempotent (additiveContent_sq_ne_zero hq) ⟨Λ, t⟩) := by
     rintro q' rfl hn'
     rfl
-  simp only [regularShuffleYoungProjector, hQ, ↓reduceDIte]
+  simp only [regularShuffleYoungProjector_of_pos _ hQ]
   exact key _ hu _
 
 /-- For `q > 0`, the Young projector at `Q = q²` commutes with the whole shuffle
@@ -231,7 +230,7 @@ theorem commute_regularShuffleYoungProjector_regularShuffleRep (q : ℝˣ) (hq :
 theorem isIdempotentElem_regularShuffleYoungProjector (k : ℕ) {Q : ℝ} (hQ : 0 < Q)
     (Λ : (k + (n + 1)).Partition) :
     IsIdempotentElem (regularShuffleYoungProjector (n := n) k Q Λ) := by
-  simp only [regularShuffleYoungProjector, hQ, ↓reduceDIte]
+  simp only [regularShuffleYoungProjector_of_pos _ hQ]
   have he := (completeOrthogonalIdempotents_seminormalPathIdempotent
     (additiveContent_sq_ne_zero (Real.sqrtUnit_pos hQ))).toOrthogonalIdempotents.embedding
       ⟨Sigma.mk Λ, sigma_mk_injective⟩
@@ -243,7 +242,7 @@ theorem regularShuffleYoungProjector_mul (k : ℕ) {Q : ℝ} (hQ : 0 < Q)
     regularShuffleYoungProjector (n := n) k Q Λ * regularShuffleYoungProjector k Q Λ' =
       if Λ = Λ' then regularShuffleYoungProjector k Q Λ else 0 := by
   classical
-  simp only [regularShuffleYoungProjector, hQ, ↓reduceDIte, ← map_mul]
+  simp only [regularShuffleYoungProjector_of_pos _ hQ, ← map_mul]
   by_cases h : Λ = Λ'
   · subst Λ'
     simp [Finset.sum_mul, Finset.mul_sum, seminormalPathIdempotent_mul]
@@ -253,7 +252,7 @@ theorem regularShuffleYoungProjector_mul (k : ℕ) {Q : ℝ} (hQ : 0 < Q)
 @[simp]
 theorem sum_regularShuffleYoungProjector (k : ℕ) {Q : ℝ} (hQ : 0 < Q) :
     ∑ Λ : (k + (n + 1)).Partition, regularShuffleYoungProjector (n := n) k Q Λ = 1 := by
-  simp only [regularShuffleYoungProjector, hQ, ↓reduceDIte, ← map_sum]
+  simp only [regularShuffleYoungProjector_of_pos _ hQ, ← map_sum]
   rw [← Fintype.sum_sigma (fun t => seminormalPathIdempotent _ t), sum_seminormalPathIdempotent,
     map_one]
 
@@ -261,25 +260,26 @@ theorem sum_regularShuffleYoungProjector (k : ℕ) {Q : ℝ} (hQ : 0 < Q) :
 @[simp]
 theorem transpose_regularShuffleYoungProjector (k : ℕ) (Q : ℝ) (Λ : (k + (n + 1)).Partition) :
     (regularShuffleYoungProjector (n := n) k Q Λ)ᵀ = regularShuffleYoungProjector k Q Λ := by
-  rw [regularShuffleYoungProjector]
-  split_ifs with hQ
-  · rw [transpose_regularShuffleRep, map_sum]
+  by_cases hQ : 0 < Q
+  · rw [regularShuffleYoungProjector_of_pos _ hQ]
+    rw [transpose_regularShuffleRep, map_sum]
     simp only [reverse_seminormalPathIdempotent]
-  · exact transpose_zero
+  · rw [regularShuffleYoungProjector_eq_zero_of_nonpos _ (le_of_not_gt hQ), transpose_zero]
 
 /-- The Young projectors commute with `B_t` at every parameter. -/
 theorem commute_regularShuffleYoungProjector_regularShuffleRightProjector (k : ℕ) (Q : ℝ)
     (Λ : (k + (n + 1)).Partition)
     (t : Σ μ : (n + 1).Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) :
     Commute (regularShuffleYoungProjector k Q Λ) (regularShuffleRightProjector k Q t) := by
-  rw [regularShuffleYoungProjector]
-  split_ifs with hQ
-  · have h := commute_regularShuffleRightProjector_regularShuffleRep (Real.sqrtUnit hQ)
+  by_cases hQ : 0 < Q
+  · rw [regularShuffleYoungProjector_of_pos _ hQ]
+    have h := commute_regularShuffleRightProjector_regularShuffleRep (Real.sqrtUnit hQ)
       (Real.sqrtUnit_pos hQ) t
       (∑ t, seminormalPathIdempotent (additiveContent_sq_ne_zero (Real.sqrtUnit_pos hQ)) ⟨Λ, t⟩)
     rw [Real.sqrtUnit_sq hQ] at h
     exact h.symm
-  · exact Commute.zero_left _
+  · rw [regularShuffleYoungProjector_eq_zero_of_nonpos _ (le_of_not_gt hQ)]
+    exact Commute.zero_left _
 
 /-- The PBW expansion of a Young projector on the regular shuffle carrier: its coefficients are
 the entries of the regular Young projector, and each `T_w` acts through a reduced word in the
@@ -313,12 +313,12 @@ private theorem regularShuffleYoungProjector_eq_sum (k : ℕ) {Q : ℝ} (hQ : 0 
     congr 1
     refine List.map_congr_left fun i _ => ?_
     rw [Function.comp_apply, regularShuffleRep_T]
-    simp [q, Real.sqrtUnit]
+    simp [q, Real.coe_sqrtUnit]
   have hz : z = ∑ w, (basisTw q cs).repr z w • Tw q cs w := by
     conv_lhs => rw [← (basisTw q cs).sum_repr z]
     simp only [coe_basisTw]
   have hprojector : regularShuffleYoungProjector k Q Λ = regularShuffleRep q k n z := by
-    simp only [regularShuffleYoungProjector, hQ, ↓reduceDIte, q, z]
+    simp only [regularShuffleYoungProjector_of_pos _ hQ, q, z]
   rw [hprojector]
   rw [hz, map_sum]
   simp only [map_smul, hTw, hcoef]

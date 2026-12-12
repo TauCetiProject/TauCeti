@@ -195,12 +195,10 @@ theorem rank_regularRightPathProjector {Q : ℝ} (hQ : 0 < Q)
     (t : Σ μ : (n + 1).Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) :
     Matrix.rank (regularRightPathProjector Q t) =
       standardCount (YoungDiagram.ofPartition t.1) := by
-  let q : ℝˣ := Units.mk0 (Real.sqrt Q) (Real.sqrt_pos.mpr hQ).ne'
-  have hq : 0 < (q : ℝ) := Real.sqrt_pos.mpr hQ
-  have hn (d : ℕ) (hd : 0 < d) (_ : d ≤ n + 1) :
-      additiveContent ((q : ℝ) ^ 2) d ≠ 0 :=
-    additiveContent_natCast_ne_zero_of_pos (sq_pos_of_pos hq) hd
-  have he : Q = (q : ℝ) ^ 2 := (Real.sq_sqrt hQ.le).symm
+  let q := Real.sqrtUnit hQ
+  have hq : 0 < (q : ℝ) := Real.sqrtUnit_pos hQ
+  have hn := additiveContent_sq_ne_zero (m := n + 1) hq
+  have he : Q = (q : ℝ) ^ 2 := (Real.sqrtUnit_sq hQ).symm
   rw [he, ← Matrix.finrank_range_mulVecLin,
     ← (regularRightPathProjectorRangeEquiv q hq hn t).finrank_eq,
     finrank_span_singleton_seminormalPathIdempotent]

@@ -14,6 +14,16 @@ public import TauCeti.GroupTheory.Perm.Coxeter
 
 The mask/PBW basis identifies the shuffle of the left regular Hecke module with one fixed
 matrix carrier. At unit parameters the explicit scalar matrices give the rescaled generators.
+
+## Main definitions
+
+* `TauCeti.TypeAHeckeAlgebra.regularShuffleRep`: the shuffle action on the PBW coordinates.
+* `TauCeti.TypeAHeckeAlgebra.regularShuffleMatrix`: the explicit generator matrices.
+
+## Main results
+
+* `TauCeti.TypeAHeckeAlgebra.regularShuffleRep_smul_T`: the explicit matrices are the action of
+  `g_i = q T_i`.
 -/
 
 public section
@@ -120,13 +130,18 @@ theorem regularShuffleMatrix_apply_of_notMem_of_notMem (s : R) (i : Fin (k + (n 
 
 /-- The action of `H_(k+n+1)` on the shuffle module `Sh_k` of the left regular module of
 `H_(n+1)`, as matrices in the PBW coordinates `TauCeti.TypeAHeckeAlgebra.regularShuffleBasis`. -/
-@[expose]
 noncomputable def regularShuffleRep (q : Rˣ) (k n : ℕ) :
     TypeAHeckeAlgebra R q (k + (n + 1)) →ₐ[R]
       Matrix (ShuffleMask k (n + 1) × Equiv.Perm (Fin (n + 1)))
         (ShuffleMask k (n + 1) × Equiv.Perm (Fin (n + 1))) R :=
   (LinearMap.toMatrixAlgEquiv (regularShuffleBasis q k n)).toAlgHom.comp
     (shuffleRep k (Algebra.lmul R (TypeAHeckeAlgebra R q (n + 1))))
+
+/-- The regular shuffle representation is the shuffle action transported to PBW matrices. -/
+theorem regularShuffleRep_eq_toMatrixAlgEquiv (q : Rˣ)
+    (x : TypeAHeckeAlgebra R q (k + (n + 1))) :
+    regularShuffleRep q k n x = LinearMap.toMatrixAlgEquiv (regularShuffleBasis q k n)
+      (shuffleRep k (Algebra.lmul R (TypeAHeckeAlgebra R q (n + 1))) x) := by rfl
 
 /-- The entries of the shuffle action in PBW coordinates. -/
 theorem regularShuffleRep_apply (q : Rˣ) (x : TypeAHeckeAlgebra R q (k + (n + 1)))
@@ -142,6 +157,10 @@ theorem regularShuffleRep_smul_T (q : Rˣ) (i : Fin (k + (n + 1) - 1)) :
     regularShuffleRep q k n ((q : R) • T q i) = regularShuffleMatrix k (q : R) i := by
   classical
   ext ⟨S, v⟩ ⟨S', w⟩
+  have hswap (S : ShuffleMask k (n + 1))
+      (h : BraidGroup.strand i ∈ S.val ↔ BraidGroup.strandSucc i ∉ S.val) :
+      S ≠ S.swap (BraidGroup.strand i) (BraidGroup.strandSucc i) :=
+    Ne.symm (ShuffleMask.swap_ne_self h)
   rw [map_smul, Matrix.smul_apply, regularShuffleRep_apply, smul_eq_mul]
   have hT : (basisTw q (permCoxeterSystem (n + 1))).repr (Tw q (permCoxeterSystem (n + 1)) w) =
       Finsupp.single w 1 := by
@@ -156,14 +175,12 @@ theorem regularShuffleRep_smul_T (q : Rˣ) (i : Fin (k + (n + 1) - 1)) :
     simp only [regularShuffleMatrix, ha, hb, Pi.single_apply, ↓reduceIte, Prod.mk.injEq]
     by_cases h1 : S' = S
     · subst h1
-      simp [hT, Finsupp.single_apply, eq_comm, Ne.symm (ShuffleMask.swap_ne_self
-          (a := BraidGroup.strand i) (b := BraidGroup.strandSucc i) (by tauto)), mul_sub, sq]
+      simp [hT, Finsupp.single_apply, eq_comm, hswap _ (by tauto), mul_sub, sq]
       split_ifs <;> ring
     · by_cases h2 : S' = S.swap (BraidGroup.strand i) (BraidGroup.strandSucc i)
       · subst h2
         have h3 : S ≠ S.swap (BraidGroup.strand i) (BraidGroup.strandSucc i) :=
-          Ne.symm (ShuffleMask.swap_ne_self
-          (a := BraidGroup.strand i) (b := BraidGroup.strandSucc i) (by tauto))
+          hswap _ (by tauto)
         simp [hT, Finsupp.single_apply, eq_comm, h3]
       · simp [h1, Ne.symm h1, h2, Ne.symm h2]
   · rw [shuffleRep_T_apply_of_notMem_of_mem _ ha hb]
@@ -189,15 +206,17 @@ theorem transpose_regularShuffleMatrix (s : R) (i : Fin (k + (n + 1) - 1)) :
     (regularShuffleMatrix k s i)ᵀ = regularShuffleMatrix k s i := by
   classical
   ext ⟨S, v⟩ ⟨S', w⟩
+  have hswap (S : ShuffleMask k (n + 1))
+      (h : BraidGroup.strand i ∈ S.val ↔ BraidGroup.strandSucc i ∉ S.val) :
+      S ≠ S.swap (BraidGroup.strand i) (BraidGroup.strandSucc i) :=
+    Ne.symm (ShuffleMask.swap_ne_self h)
   simp only [transpose_apply, regularShuffleMatrix, Prod.mk.injEq]
   by_cases h1 : S' = S
   · subst h1
     by_cases ha : BraidGroup.strand i ∈ S'.val <;> by_cases hb : BraidGroup.strandSucc i ∈ S'.val
     · simp [ha, hb, eq_comm]
-    · simp [ha, hb, eq_comm, Ne.symm (ShuffleMask.swap_ne_self
-          (a := BraidGroup.strand i) (b := BraidGroup.strandSucc i) (by tauto))]
-    · simp [ha, hb, eq_comm, Ne.symm (ShuffleMask.swap_ne_self
-          (a := BraidGroup.strand i) (b := BraidGroup.strandSucc i) (by tauto))]
+    · simp [ha, hb, eq_comm, hswap _ (by tauto)]
+    · simp [ha, hb, eq_comm, hswap _ (by tauto)]
     · simp only [ha, hb, ↓reduceIte]
       split_ifs
       · exact congrFun (congrFun (CoxeterSystem.transpose_heckeLeftMatrix _ _ _) v) w
