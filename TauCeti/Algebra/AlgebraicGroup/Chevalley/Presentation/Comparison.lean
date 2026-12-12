@@ -492,7 +492,9 @@ theorem extendedElementaryComparisonEquiv_torusPoints
 theorem extendedElementaryComparisonEquiv_symm (heq : E.weightLattice = D.weightLattice) :
     (extendedElementaryComparisonEquiv K E heq).symm =
       extendedElementaryComparisonEquiv K D heq.symm :=
-  MulEquiv.ext fun g => Subtype.ext (coe_extendedElementaryComparisonEquiv_symm_apply E heq g)
+  MulEquiv.ext fun g => Subtype.ext
+    ((coe_extendedElementaryComparisonEquiv_symm_apply E heq g).trans
+      (coe_extendedElementaryComparisonEquiv_apply D heq.symm g).symm)
 
 variable (D) in
 /-- The equal-lattice isomorphism of a datum with itself is the identity. -/
