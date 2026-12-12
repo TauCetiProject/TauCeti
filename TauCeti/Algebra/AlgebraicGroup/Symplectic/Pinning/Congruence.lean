@@ -113,7 +113,8 @@ theorem constantFormPinning_torus_points [Nontrivial R] [ConnectedSpace (PrimeSp
   rw [splitMaximalTorus_coordinateMap, mapPointsFunctor_diagonalTorusCoordinateMap_app,
     ConstantForm.mapPointsFunctor_coordinateMap_app, pointsMulEquiv_coe,
     pointsMulEquiv_diagonalTorusPoints]
-  simp only [GLSymplecticFin.coe_diagonal, map_inv, inv_inv, Units.val_mul, diagGL_coe]
+  simp only [GLSymplecticFin.coe_diagonal, map_inv, inv_inv, Units.val_mul,
+      GeneralLinearGroup.coe_diagonal_apply]
 
 /-- **The Borel subgroup of the transported pinning on points.** A point of the subgroup scheme
 preserving `C` with matrix `M` lies in the transported Borel subgroup exactly when `P M P⁻¹`, with

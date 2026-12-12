@@ -64,6 +64,25 @@ omit [Fintype S] in
 @[simp] theorem keepsPaths_refl (y : ℕ → Y) (n : ℕ) : M.KeepsPaths M y n :=
   fun _ hx ↦ hx
 
+omit [Fintype S] in
+/-- A path absent from the candidate must also be absent from the original model. -/
+theorem KeepsPaths.jointDensity_eq_zero {M N : HMM S Y} {y : ℕ → Y} {n : ℕ}
+    (h : M.KeepsPaths N y n) (x : Fin (n + 1) → S)
+    (hx : N.jointDensity (fun i ↦ x (Fin.clamp i n)) y n = 0) :
+    M.jointDensity (fun i ↦ x (Fin.clamp i n)) y n = 0 := by
+  by_contra hm
+  exact h x hm hx
+
+omit [Fintype S] in
+/-- Retaining every positive path preserves nonzero likelihood. -/
+theorem KeepsPaths.likelihood_ne_zero {M N : HMM S Y} {y : ℕ → Y} {n : ℕ}
+    (h : M.KeepsPaths N y n) (hM : M.likelihood y n ≠ 0) : N.likelihood y n ≠ 0 := by
+  intro hn
+  rw [N.likelihood_eq_tsum, tsum_eq_zero_iff] at hn
+  apply hM
+  rw [M.likelihood_eq_tsum, tsum_eq_zero_iff]
+  exact fun x ↦ h.jointDensity_eq_zero x (hn x)
+
 /-- Baum's inequality for finite hidden state spaces and arbitrary observation spaces. -/
 theorem auxiliary_sub_le (y : ℕ → Y) (n : ℕ) (h : M.KeepsPaths N y n) :
     M.auxiliary N y n - M.auxiliary M y n ≤ (M.likelihood y n).toReal *
@@ -76,10 +95,7 @@ theorem auxiliary_sub_le (y : ℕ → Y) (n : ℕ) (h : M.KeepsPaths N y n) :
   have hzero (x) (hx : b x = 0) : a x = 0 := by
     have hbx : N.jointDensity (fun i ↦ x (Fin.clamp i n)) y n = 0 := by
       simpa [b, pathMass, ENNReal.toReal_eq_zero_iff] using hx
-    by_contra hax
-    apply h x _ hbx
-    intro hmx
-    exact hax (by simp [a, pathMass, hmx])
+    simp [a, pathMass, h.jointDensity_eq_zero x hbx]
   have hs := TauCeti.sum_mul_log_div_le_of_nonneg (s := univ)
     (fun x _ ↦ ha x) (fun x _ ↦ hb x) (fun x _ ↦ hzero x)
   rw [M.toReal_likelihood_eq_sum, N.toReal_likelihood_eq_sum, auxiliary_def, auxiliary_def]
@@ -108,15 +124,7 @@ theorem likelihood_le_of_auxiliary_le (y : ℕ → Y) (n : ℕ) (h : M.KeepsPath
   by_cases hz : M.likelihood y n = 0
   · simp [hz]
   have hA := ENNReal.toReal_pos hz (M.likelihood_ne_top y n)
-  have hn : N.likelihood y n ≠ 0 := by
-    intro hn
-    rw [M.likelihood_eq_tsum] at hz
-    rw [N.likelihood_eq_tsum, tsum_eq_zero_iff] at hn
-    apply hz
-    rw [tsum_eq_zero_iff]
-    intro x
-    by_contra hx
-    exact h x hx (hn x)
+  have hn := h.likelihood_ne_zero hz
   have hB := ENNReal.toReal_pos hn (N.likelihood_ne_top y n)
   have hg := M.auxiliary_sub_le N y n h
   have hd := nonneg_of_mul_nonneg_right ((sub_nonneg.mpr haux).trans hg) hA
