@@ -658,32 +658,39 @@ theorem equivCoprodFreeGroup_edge_eq_dartWord [∀ y, Subsingleton (𝔸.edgeGro
   rw [MulEquiv.symm_apply_eq]
   exact (equivCoprodFreeGroup_edge 𝔸 T hO hT e.property).symm
 
+/-- When all vertex groups of `𝔸` are trivial, `π₁(𝔸, T)` is isomorphic to the fundamental group
+of the trivial graph of groups `GraphOfGroups.trivial Γ`. -/
+private def equivTrivial [∀ v, Subsingleton (𝔸.vertexGroup v)] :
+    π₁Tree 𝔸 T ≃* (GraphOfGroups.trivial Γ).π₁Tree T :=
+  MonoidHom.toMulEquiv
+    (lift (fun _ => 1) (GraphOfGroups.π₁Tree.edge (𝔸 := GraphOfGroups.trivial Γ) T)
+      (fun _ => GraphOfGroups.π₁Tree.edge_eq_one) GraphOfGroups.π₁Tree.edge_rev
+      fun e c => by
+        simp [Subsingleton.elim (𝔸.ω e c) 1, Subsingleton.elim (𝔸.α e c) 1])
+    (GraphOfGroups.π₁Tree.lift (𝔸 := GraphOfGroups.trivial Γ) (fun _ => 1) (edge T)
+      (fun _ => edge_eq_one) edge_rev fun _ _ => by simp)
+    (hom_ext (fun _ => MonoidHom.ext fun a => by simp [Subsingleton.elim a 1]) fun e => by simp)
+    (GraphOfGroups.π₁Tree.hom_ext
+      (fun _ => MonoidHom.ext fun a => by simp [Subsingleton.elim a 1]) fun e => by simp)
+
+@[simp] private theorem equivTrivial_edge [∀ v, Subsingleton (𝔸.vertexGroup v)] (e : Γ.E) :
+    equivTrivial 𝔸 T (edge T e) =
+      GraphOfGroups.π₁Tree.edge (𝔸 := GraphOfGroups.trivial Γ) T e := by
+  simp [equivTrivial]
+
 /-- A pre-graph of groups with trivial vertex groups, relative to a reversal-closed set `T` of
 darts, has fundamental group free on the darts of `O \ T` for any orientation `O`. -/
 noncomputable def equivFreeGroup [∀ v, Subsingleton (𝔸.vertexGroup v)] {O : Set Γ.E}
     (hO : Γ.IsOrientation O) (hT : ∀ e ∈ T, Γ.rev e ∈ T) :
     π₁Tree 𝔸 T ≃* FreeGroup ↥(O \ T) :=
-  let 𝔹 : GraphOfGroups.{u, v, 0, 0} Γ :=
-    { vertexGroup := fun _ => PUnit
-      edgeGroup := fun _ => PUnit
-      ω := fun _ => 1
-      ω_injective := fun _ => Function.injective_of_subsingleton _ }
-  (MonoidHom.toMulEquiv
-    (lift (fun _ => 1) (GraphOfGroups.π₁Tree.edge (𝔸 := 𝔹) T)
-      (fun _ => GraphOfGroups.π₁Tree.edge_eq_one) GraphOfGroups.π₁Tree.edge_rev
-      fun e c => by
-        simp [Subsingleton.elim (𝔸.ω e c) 1, Subsingleton.elim (𝔸.α e c) 1])
-    (GraphOfGroups.π₁Tree.lift (𝔸 := 𝔹) (fun _ => 1) (edge T)
-      (fun _ => edge_eq_one) edge_rev fun _ _ => by simp)
-    (hom_ext (fun _ => MonoidHom.ext fun a => by simp [Subsingleton.elim a 1]) fun e => by simp)
-    (GraphOfGroups.π₁Tree.hom_ext
-      (fun _ => MonoidHom.ext fun a => by simp [Subsingleton.elim a 1]) fun e => by simp)).trans
-    (GraphOfGroups.π₁Tree.equivFreeGroup 𝔹 hO hT)
+  (equivTrivial 𝔸 T).trans
+    (GraphOfGroups.π₁Tree.equivFreeGroup (GraphOfGroups.trivial Γ) hO hT)
 
 theorem equivFreeGroup_edge_eq_dartWord [∀ v, Subsingleton (𝔸.vertexGroup v)] {O : Set Γ.E}
     (hO : Γ.IsOrientation O) (hT : ∀ e ∈ T, Γ.rev e ∈ T) (e : Γ.E) :
     equivFreeGroup 𝔸 T hO hT (edge T e) = GraphOfGroups.π₁Tree.dartWord O T e := by
-  simp [equivFreeGroup, GraphOfGroups.π₁Tree.equivFreeGroup_edge_eq_dartWord]
+  rw [equivFreeGroup, MulEquiv.trans_apply, equivTrivial_edge,
+    GraphOfGroups.π₁Tree.equivFreeGroup_edge_eq_dartWord]
 
 @[simp] theorem equivFreeGroup_edge [∀ v, Subsingleton (𝔸.vertexGroup v)] {O : Set Γ.E}
     (hO : Γ.IsOrientation O) (hT : ∀ e ∈ T, Γ.rev e ∈ T) {e : Γ.E} (he : e ∈ O \ T) :

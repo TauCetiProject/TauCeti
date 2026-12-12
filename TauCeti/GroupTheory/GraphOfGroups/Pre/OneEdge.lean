@@ -173,21 +173,35 @@ theorem equivPushoutI_equivOfGraphOfGroups (hf : Function.Injective f)
       Monoid.PushoutI (segmentMaps f g) :=
     (MulEquiv.cast (M := Monoid.PushoutI) (segmentMaps_eq_graphOfGroups f g hf hg)).toMonoidHom
   -- `ofGraphOfGroups (GraphOfGroups.segment f g hf hg)` agrees definitionally with `segment f g`
-  -- (`ofGraphOfGroups_segment`), so the composite homomorphism is well-typed.
+  -- (`ofGraphOfGroups_segment`) at default transparency, so the composite homomorphism is
+  -- well-typed; `simp`/`rw` cannot match `MonoidHom.comp_apply` across this mismatch, so each
+  -- branch below begins with a `rfl` step in `calc` to unfold the composition.
   have hF :
       (equivPushoutI f g hT).toMonoidHom.comp
           (equivOfGraphOfGroups (GraphOfGroups.segment f g hf hg) T).toMonoidHom =
         eCast.comp (GraphOfGroups.π₁Tree.equivPushoutI f g hf hg hT).toMonoidHom := by
     refine GraphOfGroups.π₁Tree.hom_ext (fun b => MonoidHom.ext fun a => ?_) fun e => ?_
-    · exact ((congrArg (equivPushoutI f g hT)
-          (equivOfGraphOfGroups_of (GraphOfGroups.segment f g hf hg) T b a)).trans
-        ((equivPushoutI_of hT b a).trans (cast_pushoutI_of_segmentMaps hf hg b a).symm)).trans
-        (congrArg eCast (GraphOfGroups.π₁Tree.equivPushoutI_of hT b a)).symm
-    · exact ((congrArg (equivPushoutI f g hT)
-          (equivOfGraphOfGroups_edge (GraphOfGroups.segment f g hf hg) T e)).trans
-        (equivPushoutI_edge hT e)).trans
-        ((congrArg eCast (GraphOfGroups.π₁Tree.equivPushoutI_edge hT e)).trans
-          eCast.map_one).symm
+    · calc
+        _ = equivPushoutI f g hT
+              (equivOfGraphOfGroups (GraphOfGroups.segment f g hf hg) T
+                (GraphOfGroups.π₁Tree.of T b a)) := rfl
+        _ = Monoid.PushoutI.of (φ := segmentMaps f g) b a := by
+          rw [equivOfGraphOfGroups_of]
+          exact equivPushoutI_of hT b a
+        _ = _ := by
+          simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, eCast,
+            GraphOfGroups.π₁Tree.equivPushoutI_of]
+          exact (cast_pushoutI_of_segmentMaps hf hg b a).symm
+    · calc
+        _ = equivPushoutI f g hT
+              (equivOfGraphOfGroups (GraphOfGroups.segment f g hf hg) T
+                (GraphOfGroups.π₁Tree.edge T e)) := rfl
+        _ = 1 := by
+          rw [equivOfGraphOfGroups_edge]
+          exact equivPushoutI_edge hT e
+        _ = _ := by
+          simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+            GraphOfGroups.π₁Tree.equivPushoutI_edge, map_one]
   exact DFunLike.congr_fun hF x
 
 end π₁Tree
