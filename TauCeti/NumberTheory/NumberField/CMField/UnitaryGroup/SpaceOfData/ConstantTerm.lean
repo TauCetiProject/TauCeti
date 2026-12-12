@@ -20,18 +20,16 @@ adelic vector `w` is the continuous linear form `f ↦ ∫ θ (ϱ (x⁻¹ v) ϱ 
 ## Main definitions
 
 * `TauCeti.posDegreeSubspace`: the vectors of `E^ι` vanishing on the coordinates of degree `≤ 0`.
-* `TauCeti.FramedHermitianSpace.constTerm`: the constant term at `w`, a form on `𝒮(V)`.
+* `TauCeti.FramedHermitianSpace.constantTerm`: the constant term at `w`, a form on `𝒮(V)`.
 
 ## Main results
 
 * `TauCeti.FramedHermitianSpace.gramForm_eq_zero_of_mem_posDegreeSubspace`: `Z₊` is isotropic.
 * `TauCeti.FramedHermitianSpace.adelicHeisenbergDatum_posDegree_rationalVectors_eq_one`: the
   adelic datum pairs `Z₊(𝔸)` trivially with the rational vectors of degree `≥ 0`.
-* `TauCeti.FramedHermitianSpace.constTerm_eq_integral`: the constant term as a mean.
-* `TauCeti.FramedHermitianSpace.constTerm_algebraMap_comp_congr`: at rational vectors `w`, `w'`
-  agreeing on the coordinates of negative degree, the constant terms agree.
-* `TauCeti.FramedHermitianSpace.constTerm_eq_adelicHeisenbergDatum_mul`: if `w`, `w'` agree in
-  degree `≤ 0`, the constant term at `w'` is `β_s (x⁻¹ w, x⁻¹ w')` times that at `w`.
+* `TauCeti.FramedHermitianSpace.constantTerm_eq_integral`: the constant term as a mean.
+* `TauCeti.FramedHermitianSpace.constantTerm_algebraMap_comp_congr`: rational shift invariance.
+* `TauCeti.FramedHermitianSpace.constantTerm_eq_adelicHeisenbergDatum_mul`: the shift law.
 
 ## References
 
@@ -109,68 +107,70 @@ variable {Φ : CMType E} (W : WeilData Φ) (hdeg : ∀ r r', 0 < deg r + deg r' 
 
 /-- The **constant term** at an adelic vector `w` in frame coordinates, along positive degree:
 the continuous linear form sending `f` to the `ν`-mean of `θ (ϱ (x⁻¹ v) ϱ (x⁻¹ w) f)` over `v`. -/
-def constTerm (w : ι → 𝔸[E]) : W.spaceOfData s →L[ℂ] ℂ :=
+def constantTerm (w : ι → 𝔸[E]) : W.spaceOfData s →L[ℂ] ℂ :=
   (V.subspaceMean W (fun _ hγ _ hη ↦ V.gramForm_eq_zero_of_mem_posDegreeSubspace hdeg hγ hη)
     (fun γ _ ↦ hθ γ) ν).comp (W.dataHeisenbergRep s (V.frameCoords.symm w))
 
 /-- The constant term at `w` is the subspace mean of `ϱ (x⁻¹ w) f`. -/
-theorem constTerm_eq_subspaceMean (w : ι → 𝔸[E]) (f : W.spaceOfData s) :
-    V.constTerm W hdeg hθ ν w f = V.subspaceMean W
+theorem constantTerm_eq_subspaceMean (w : ι → 𝔸[E]) (f : W.spaceOfData s) :
+    V.constantTerm W hdeg hθ ν w f = V.subspaceMean W
       (fun _ hγ _ hη ↦ V.gramForm_eq_zero_of_mem_posDegreeSubspace hdeg hγ hη) (fun γ _ ↦ hθ γ)
       ν (W.dataHeisenbergRep s (V.frameCoords.symm w) f) := by
-  rw [constTerm, ContinuousLinearMap.comp_apply]
+  rw [constantTerm, ContinuousLinearMap.comp_apply]
 
 /-- The constant term at `w` has norm at most `ν(Z₊(𝔸) / Z₊(E)) ‖θ‖`. -/
-theorem norm_constTerm_le (w : ι → 𝔸[E]) :
-    ‖V.constTerm W hdeg hθ ν w‖ ≤ ν.real Set.univ * ‖θ‖ :=
-  ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun f ↦ by
-    rw [constTerm_eq_subspaceMean]; refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
-    rw [HeisenbergDatum.Representation.norm_apply]; gcongr; apply norm_subspaceMean_le
+theorem norm_constantTerm_le (w : ι → 𝔸[E]) :
+    ‖V.constantTerm W hdeg hθ ν w‖ ≤ ν.real Set.univ * ‖θ‖ :=
+  (ContinuousLinearMap.opNorm_comp_le _ _).trans <| (mul_le_of_le_one_right (norm_nonneg _)
+    (ContinuousLinearMap.opNorm_le_bound _ zero_le_one (by simp))).trans (norm_subspaceMean_le ..)
 
 /-- The constant term is the `ν`-integral of `θ (ϱ (x⁻¹ v) ϱ (x⁻¹ w) f)`, `v` a representative. -/
-theorem constTerm_eq_integral (w : ι → 𝔸[E]) (f : W.spaceOfData s) :
-    V.constTerm W hdeg hθ ν w f =
+theorem constantTerm_eq_integral (w : ι → 𝔸[E]) (f : W.spaceOfData s) :
+    V.constantTerm W hdeg hθ ν w f =
       ∫ q, θ (W.dataHeisenbergRep s
         (V.frameCoords.symm (Quotient.out q : (posDegreeSubspace E deg).adelicPoints))
         (W.dataHeisenbergRep s (V.frameCoords.symm w) f)) ∂ν :=
-  (constTerm_eq_subspaceMean ..).trans (subspaceMean_apply ..)
+  (constantTerm_eq_subspaceMean ..).trans (subspaceMean_apply ..)
 
-/-- **The constant term at a rational vector depends only on its entries of negative degree**:
-the constant terms at `γ` and `γ'` agree if `γ` and `γ'` agree in negative degree. -/
-theorem constTerm_algebraMap_comp_congr {γ γ' : ι → E} (h : ∀ r, deg r < 0 → γ r = γ' r)
+/-- **The constant terms at rational vectors agreeing in negative degree agree.** -/
+theorem constantTerm_algebraMap_comp_congr {γ γ' : ι → E} (h : ∀ r, deg r < 0 → γ r = γ' r)
     (f : W.spaceOfData s) :
-    V.constTerm W hdeg hθ ν (algebraMap E 𝔸[E] ∘ γ) f =
-      V.constTerm W hdeg hθ ν (algebraMap E 𝔸[E] ∘ γ') f := by
-  simp only [constTerm_eq_integral, ← rationalVectors_eq_frameCoords_symm]
+    V.constantTerm W hdeg hθ ν (algebraMap E 𝔸[E] ∘ γ) f =
+      V.constantTerm W hdeg hθ ν (algebraMap E 𝔸[E] ∘ γ') f := by
+  simp only [constantTerm_eq_integral, ← rationalVectors_eq_frameCoords_symm]
   congr 1 with q
   set β := adelicHeisenbergDatum ι (W.j / 2) W.half_j_mem_skewAdjoint s
   set ϱ := W.dataHeisenbergRep s
-  set a : ι → 𝔸[E] := ((Quotient.out q : (posDegreeSubspace E deg).adelicPoints) : ι → 𝔸[E])
-  -- `ϱ (x⁻¹ (γ - γ'))` commutes with `ϱ (x⁻¹ a)`, and `θ` absorbs it.
-  have h₁ : β (V.frameCoords.symm a) (V.rationalVectors (γ - γ')) = 1 :=
-    V.adelicHeisenbergDatum_posDegree_rationalVectors_eq_one hdeg _ _ (Quotient.out q).property
-      fun r hr ↦ sub_eq_zero.2 (h r hr)
-  have h₂ := β.apply_mul_apply_swap (V.frameCoords.symm a) (V.rationalVectors (γ - γ'))
-  rw [h₁, one_mul] at h₂
-  rw [← sub_add_cancel γ γ', map_add,
-    ϱ.apply_add_of_apply_eq_one ((W.isSelfDualLattice_rationalVectors V).apply_eq_one _ _),
-    ← ϱ.apply_add_of_apply_eq_one h₁, add_comm, ϱ.apply_add_of_apply_eq_one h₂, hθ]
+  set a := V.frameCoords.symm (Quotient.out q : (posDegreeSubspace E deg).adelicPoints)
+  set d := V.rationalVectors (γ - γ')
+  have h₁ : β a d = 1 := V.adelicHeisenbergDatum_posDegree_rationalVectors_eq_one hdeg _ _
+    (Quotient.out q).property fun r hr ↦ sub_eq_zero.2 (h r hr)
+  have h₂ : β d a = 1 := by simpa [h₁] using β.apply_mul_apply_swap a d
+  have h₃ : β d (V.rationalVectors γ') = 1 :=
+    (W.isSelfDualLattice_rationalVectors V).apply_eq_one _ _
+  have hγ : V.rationalVectors γ = d + V.rationalVectors γ' := by rw [← map_add, sub_add_cancel]
+  have hc (g) : ϱ a (ϱ d g) = ϱ d (ϱ a g) := by
+    rw [← ϱ.apply_add_of_apply_eq_one h₁, add_comm, ϱ.apply_add_of_apply_eq_one h₂]
+  rw [hγ, ϱ.apply_add_of_apply_eq_one h₃, hc, hθ]
 
 /-- **The constant term under a change of degree `≥ 1`**: if `w` and `w'` agree in degree `≤ 0`,
 the constant term at `w'` is `β_s (x⁻¹ w, x⁻¹ w')` times that at `w`, for `ν` right-invariant. -/
-theorem constTerm_eq_adelicHeisenbergDatum_mul
+theorem constantTerm_eq_adelicHeisenbergDatum_mul
     [MeasurableAdd ((posDegreeSubspace E deg).adelicPoints ⧸
       (posDegreeSubspace E deg).rationalPoints)] [ν.IsAddRightInvariant]
     {w w' : ι → 𝔸[E]} (h : ∀ r, deg r ≤ 0 → w r = w' r) (f : W.spaceOfData s) :
-    V.constTerm W hdeg hθ ν w' f =
+    V.constantTerm W hdeg hθ ν w' f =
       adelicHeisenbergDatum ι (W.j / 2) W.half_j_mem_skewAdjoint s (V.frameCoords.symm w)
-        (V.frameCoords.symm w') * V.constTerm W hdeg hθ ν w f := by
-  have ha : w - w' ∈ (posDegreeSubspace E deg).adelicPoints :=
-    mem_adelicPoints_posDegreeSubspace.2 fun r hr ↦ sub_eq_zero.2 (h r hr)
-  -- The mean absorbs the shift by `w - w'`, and the phase `β (w - w', w')` is `β (w, w')`.
-  rw [constTerm_eq_subspaceMean, constTerm_eq_subspaceMean, ← V.subspaceMean_apply_dataHeisenbergRep
-    W _ _ ν ha, (W.dataHeisenbergRep s).apply_apply, ← map_add, sub_add_cancel, map_smul,
-    smul_eq_mul, map_sub, HeisenbergDatum.map_sub_left, HeisenbergDatum.apply_self, mul_one]
+        (V.frameCoords.symm w') * V.constantTerm W hdeg hθ ν w f := by
+  set β := adelicHeisenbergDatum ι (W.j / 2) W.half_j_mem_skewAdjoint s
+  set x := V.frameCoords.symm
+  have hc : W.dataHeisenbergRep s (x (w - w')) (W.dataHeisenbergRep s (x w') f) =
+      β (x (w - w')) (x w') • W.dataHeisenbergRep s (x w) f := by
+    rw [HeisenbergDatum.Representation.apply_apply, ← map_add, sub_add_cancel]
+  have hβ : β (x (w - w')) (x w') = β (x w) (x w') := by simp [HeisenbergDatum.map_sub_left]
+  rw [constantTerm_eq_subspaceMean, constantTerm_eq_subspaceMean,
+    ← V.subspaceMean_apply_dataHeisenbergRep W _ _ ν (a := w - w') (by simpa [sub_eq_zero]),
+    hc, hβ, map_smul, smul_eq_mul]
 
 end FramedHermitianSpace
 
