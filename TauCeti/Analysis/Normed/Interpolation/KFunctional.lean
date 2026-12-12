@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Continuous
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple
 import TauCeti.Analysis.Convex.Monotone
 
@@ -38,6 +39,9 @@ We prove the basic properties of `K` from Bergh–Löfström, §3.1:
 * for every `c > 1`, every `u` has near-optimal decompositions `u = a₀(s) + a₁(s)` with
   `‖a₀(s)‖ + s ‖a₁(s)‖ ≤ c K(s, u)` (`exists_decomposition_le_mul`), and such a decomposition
   satisfies `t ‖a₁(s)‖ ≤ c K(t, u)` for `0 < t ≤ s` (`mul_norm_le_mul_kFunctional`);
+* in the exponential scale, `s ↦ log K(e ^ s, u)` is continuous and monotone with difference
+  quotients at most `1` (`continuous_log_kFunctional_exp`, `monotone_log_kFunctional_exp`,
+  `log_kFunctional_exp_le_add`);
 * every `x` in the intersection has a dyadic decomposition `x = ∑ⱼ uⱼ`, `j ∈ ℤ`, with
   `‖uⱼ‖_{X₀} ≤ 4 K(2 ^ j, x)` and `2 ^ j ‖uⱼ‖_{X₁} ≤ 6 K(2 ^ j, x)`
   (`CompatibleCouple.DyadicDecomposition`, `nonempty_dyadicDecomposition`).
@@ -220,6 +224,11 @@ theorem kFunctional_eq_zero_iff [T1Space V] (ht : 0 < t) :
   have hu : ‖u‖ ≤ 0 := nonpos_of_mul_nonpos_right h' (lt_min zero_lt_one ht)
   exact norm_le_zero_iff.1 hu
 
+/-- For `t > 0`, `K(t, u)` is positive exactly when `u ≠ 0`. -/
+theorem kFunctional_pos_iff [T1Space V] (ht : 0 < t) :
+    0 < C.kFunctional t u ↔ u ≠ 0 :=
+  (kFunctional_nonneg ht.le).lt_iff_ne'.trans (kFunctional_eq_zero_iff ht).not
+
 /-- For `t ≥ 0`, `K(t, ·)` is subadditive: `K(t, u + v) ≤ K(t, u) + K(t, v)`. -/
 theorem kFunctional_add_le (ht : 0 ≤ t) (u v : C.SumSpace) :
     C.kFunctional t (u + v) ≤ C.kFunctional t u + C.kFunctional t v := by
@@ -311,6 +320,38 @@ theorem mul_norm_le_mul_kFunctional {c : ℝ} (hc : 0 ≤ c) (ht : 0 < t) (hts :
   refine le_of_mul_le_mul_left ?_ hs
   nlinarith [mul_le_mul_of_nonneg_left hx ht.le, mul_nonneg ht.le (norm_nonneg x₀),
     mul_le_mul_of_nonneg_left hK hc]
+
+/-- In the exponential scale, `s ↦ log K(e ^ s, u)` is continuous. -/
+theorem continuous_log_kFunctional_exp [T1Space V] (u : C.SumSpace) :
+    Continuous fun s ↦ Real.log (C.kFunctional (Real.exp s) u) := by
+  rcases eq_or_ne u 0 with rfl | hu
+  · simp only [kFunctional_zero (Real.exp_pos _).le, Real.log_zero]
+    exact continuous_const
+  exact ((continuousOn_kFunctional u).comp_continuous Real.continuous_exp Real.exp_pos).log
+    fun s ↦ ((kFunctional_pos_iff (Real.exp_pos s)).2 hu).ne'
+
+/-- In the exponential scale, `s ↦ log K(e ^ s, u)` is monotone. -/
+theorem monotone_log_kFunctional_exp [T1Space V] (u : C.SumSpace) :
+    Monotone fun s ↦ Real.log (C.kFunctional (Real.exp s) u) := by
+  rcases eq_or_ne u 0 with rfl | hu
+  · simp only [kFunctional_zero (Real.exp_pos _).le, Real.log_zero]
+    exact monotone_const
+  exact fun s s' h ↦ Real.log_le_log ((kFunctional_pos_iff (Real.exp_pos s)).2 hu)
+    (kFunctional_mono (Real.exp_pos s).le (Real.exp_le_exp.2 h) u)
+
+/-- In the exponential scale, `s ↦ log K(e ^ s, u)` has difference quotients at most `1`:
+`log K(e ^ t, u) ≤ log K(e ^ s, u) + (t - s)` for `s ≤ t`, since `K(t, u) / t` is decreasing. -/
+theorem log_kFunctional_exp_le_add [T1Space V] (hst : s ≤ t) (u : C.SumSpace) :
+    Real.log (C.kFunctional (Real.exp t) u) ≤
+      Real.log (C.kFunctional (Real.exp s) u) + (t - s) := by
+  rcases eq_or_ne u 0 with rfl | hu
+  · simp only [kFunctional_zero (Real.exp_pos _).le, Real.log_zero, zero_add]
+    linarith
+  have hK (r : ℝ) : 0 < C.kFunctional (Real.exp r) u := (kFunctional_pos_iff (Real.exp_pos r)).2 hu
+  have h := kFunctional_le_max_mul (C := C) (Real.exp_pos s) (Real.exp_pos t).le u
+  rw [max_eq_right ((one_le_div (Real.exp_pos s)).2 (Real.exp_le_exp.2 hst)), ← Real.exp_sub] at h
+  have := Real.log_le_log (hK t) h
+  rwa [Real.log_mul (Real.exp_pos _).ne' (hK s).ne', Real.log_exp, add_comm] at this
 
 section Dyadic
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Telescoping
 import TauCeti.Analysis.Normed.Interpolation.RealMethod.Density
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SumIntegralComparisons.LevelPoints
@@ -130,53 +130,6 @@ private theorem norm_sub_le_of_floor_log {c : ℝ} (hc : 0 ≤ c) {a : ℤ → X
   rw [Real.exp_add, mul_comm (Real.exp (⌊Real.log t⌋ : ℝ)) (Real.exp 1)] at h₁
   exact norm_sub_le_of_mem_Ico hc (Real.exp_pos _) hI (hle ⌊Real.log t⌋) h₁
 
-/-- For `0 < θ < 1` and `x` of finite `K`-method norm, the decompositions `x = aₙ + bₙ` controlled
-by `K(e ^ n, x)` satisfy `aₙ → x` as `n → ∞` (since `bₙ → 0` in `X₁`) and `aₙ → 0` as `n → -∞`. -/
-private theorem tendsto_of_decomposition [T1Space V] (hθ : θ ∈ Ioo 0 1) (hp : 1 ≤ p)
-    (hx : C.kMethodENorm θ p x < ⊤) {c : ℝ} (hc : 0 ≤ c) {a : ℤ → X₀} {b : ℤ → X₁}
-    (hab : ∀ n, C.fstToSum (a n) + C.sndToSum (b n) = x)
-    (hle : ∀ n : ℤ, ‖a n‖ + Real.exp n * ‖b n‖ ≤ c * C.kFunctional (Real.exp n) x) :
-    Tendsto (fun N : ℕ ↦ C.fstToSum (a N)) atTop (𝓝 x) ∧
-      Tendsto (fun N : ℕ ↦ C.fstToSum (a (-N))) atTop (𝓝 0) := by
-  -- `K(t, x) ≤ t ^ θ M` for all `t > 0`
-  have : Fact (1 ≤ p) := ⟨hp⟩
-  set y := KMethodSpace.mk x (mem_kMethod_iff.2 hx)
-  set M := (kMethodConst θ p).toReal⁻¹ * ‖y‖
-  have hM (t : ℝ) (ht : 0 < t) : C.kFunctional t x ≤ t ^ θ * M := by
-    have h := KMethodSpace.kFunctional_le_rpow_mul y ht
-    rwa [KMethodSpace.toSumₗ_mk] at h
-  constructor
-  · rw [← tendsto_sub_nhds_zero_iff]
-    refine squeeze_zero_norm (a := fun N : ℕ ↦ c * M * Real.exp ((θ - 1) * N)) (fun N ↦ ?_) ?_
-    · have h := hle N
-      have hK := mul_le_mul_of_nonneg_left (hM _ (Real.exp_pos N)) hc
-      -- `(e ^ N) ^ θ = e ^ ((θ - 1) N) e ^ N`
-      have hexp : Real.exp N ^ θ = Real.exp ((θ - 1) * N) * Real.exp N := by
-        rw [← Real.exp_mul, ← Real.exp_add]
-        ring_nf
-      push_cast at h
-      rw [hexp] at hK
-      have hb : ‖C.fstToSum (a N) - x‖ ≤ ‖b N‖ := by
-        rw [← hab N, sub_add_cancel_left, norm_neg]
-        exact C.norm_sndToSum_le _
-      refine hb.trans (le_of_mul_le_mul_right ?_ (Real.exp_pos (N : ℝ)))
-      nlinarith [norm_nonneg (a N)]
-    · have h := (Real.tendsto_exp_atBot.comp (tendsto_natCast_atTop_atTop.const_mul_atTop_of_neg
-        (by linarith [hθ.2] : θ - 1 < 0))).const_mul (c * M)
-      rwa [mul_zero] at h
-  · refine squeeze_zero_norm (a := fun N : ℕ ↦ c * M * Real.exp (-θ * N)) (fun N ↦ ?_) ?_
-    · have h := hle (-N)
-      have hK := mul_le_mul_of_nonneg_left (hM _ (Real.exp_pos (-N : ℤ))) hc
-      -- `(e ^ (-N)) ^ θ = e ^ (-θ N)`
-      have hexp : Real.exp (-N) ^ θ = Real.exp (-θ * N) := by
-        rw [← Real.exp_mul, neg_mul, mul_comm, neg_mul]
-      push_cast at h hK
-      rw [hexp] at hK
-      nlinarith [C.norm_fstToSum_le (a (-N)), norm_nonneg (b (-N)), Real.exp_pos (-(N : ℝ))]
-    · have h := (Real.tendsto_exp_atBot.comp (tendsto_natCast_atTop_atTop.const_mul_atTop_of_neg
-        (by linarith [hθ.1] : -θ < 0))).const_mul (c * M)
-      rwa [mul_zero] at h
-
 /-- A pointwise bound by a multiple of `t ^ (-θ) K(t, x)` bounds an `L^p(dt / t)` norm by the same
 multiple of the `K`-method norm. -/
 private theorem eLpNorm_le_ofReal_mul_kMethodENorm {f : ℝ → ℝ}
@@ -187,26 +140,6 @@ private theorem eLpNorm_le_ofReal_mul_kMethodENorm {f : ℝ → ℝ}
   refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul hf (ae_pos_multHaar.mono fun t ht ↦ ?_) p
   rw [Real.norm_of_nonneg (mul_nonneg (Real.rpow_nonneg ht.le _) (kFunctional_nonneg ht.le))]
   exact h t ht
-
-/-- The pieces `(aₙ₊₁ - aₙ, bₙ - bₙ₊₁)` of decompositions `x = aₙ + bₙ`, as elements of the
-intersection: `aₙ₊₁ - aₙ = bₙ - bₙ₊₁` in the ambient space. -/
-private def telescopingPiece {a : ℤ → X₀} {b : ℤ → X₁}
-    (hab : ∀ n, C.fstToSum (a n) + C.sndToSum (b n) = x) (n : ℤ) : C.inter :=
-  ⟨(a (n + 1) - a n, b n - b (n + 1)), by
-    have h (m : ℤ) : C.embed₀ (a m) = C.sumSpaceEmbed x - C.embed₁ (b m) := by
-      rw [← hab m]; simp
-    simp only [mem_inter_iff, map_sub, h]
-    abel⟩
-
-private theorem interFst_telescopingPiece {a : ℤ → X₀} {b : ℤ → X₁}
-    (hab : ∀ n, C.fstToSum (a n) + C.sndToSum (b n) = x) (n : ℤ) :
-    C.interFst (telescopingPiece hab n) = a (n + 1) - a n :=
-  C.interFst_apply _
-
-private theorem interSnd_telescopingPiece {a : ℤ → X₀} {b : ℤ → X₁}
-    (hab : ∀ n, C.fstToSum (a n) + C.sndToSum (b n) = x) (n : ℤ) :
-    C.interSnd (telescopingPiece hab n) = b n - b (n + 1) :=
-  C.interSnd_apply _
 
 /-! ### An infinite second exponent: level points -/
 
@@ -473,57 +406,6 @@ end InfiniteExponent
 variable [NormedAlgebra ℝ 𝕜] [NormedSpace ℝ X₀] [IsScalarTower ℝ 𝕜 X₀] [NormedSpace ℝ X₁]
   [IsScalarTower ℝ 𝕜 X₁] [T1Space V]
 
-/-- **Telescoping mean representations.** If the values `v n` of an intersection-valued sequence
-are the increments `A (n + 1) - A n` of a sequence in the sum space tending to `x` at `+∞` and to
-`0` at `-∞`, then the function equal to `v n` on `[e ^ n, e ^ (n + 1))` represents `x`, provided it
-is integrable in the sum space. -/
-private theorem isMeanRepresentation_comp_floor_log [CompleteSpace C.SumSpace]
-    {v : ℤ → C.inter} {A : ℤ → C.SumSpace}
-    (hv : ∀ n, C.fstToSum (C.interFst (v n)) = A (n + 1) - A n)
-    (hA : Tendsto (fun N : ℕ ↦ A N) atTop (𝓝 x)) (hA' : Tendsto (fun N : ℕ ↦ A (-N)) atTop (𝓝 0))
-    (hint : Integrable (fun t ↦ C.fstToSum (C.interFst (v ⌊Real.log t⌋))) multHaar) :
-    C.IsMeanRepresentation (fun t ↦ v ⌊Real.log t⌋) x := by
-  refine isMeanRepresentation_iff.2
-    ⟨(stronglyMeasurable_comp_floor_log v).aestronglyMeasurable, hint, ?_⟩
-  set s : ℤ → Set ℝ := fun n ↦ Ico (Real.exp n) (Real.exp (n + 1))
-  have hpos (n : ℤ) {t : ℝ} (ht : t ∈ s n) : 0 < t := (Real.exp_pos _).trans_le ht.1
-  have hdisj : Pairwise (Function.onFun Disjoint s) := fun m n hmn ↦
-    Set.disjoint_left.2 fun t hm hn ↦
-      hmn (((Real.floor_log_eq_iff_mem_Ico (hpos m hm) m).2 hm).symm.trans
-        ((Real.floor_log_eq_iff_mem_Ico (hpos n hn) n).2 hn))
-  -- each interval has mass one, and the representation is constant there
-  have hmass (n : ℤ) : multHaar.real (s n) = 1 := by
-    rw [measureReal_def, multHaar_Ico (Real.exp_pos _) (Real.exp_le_exp.2 (by linarith)),
-      Real.log_exp, Real.log_exp, add_sub_cancel_left, ENNReal.ofReal_one, ENNReal.toReal_one]
-  have hset (n : ℤ) : ∫ t in s n, C.fstToSum (C.interFst (v ⌊Real.log t⌋)) ∂multHaar =
-      A (n + 1) - A n := by
-    have hcongr : Set.EqOn (fun t ↦ C.fstToSum (C.interFst (v ⌊Real.log t⌋)))
-        (fun _ ↦ C.fstToSum (C.interFst (v n))) (s n) := fun t ht ↦ by
-      simp only [(Real.floor_log_eq_iff_mem_Ico (hpos n ht) n).2 ht]
-    rw [setIntegral_congr_fun measurableSet_Ico hcongr, setIntegral_const, hmass, one_smul, hv]
-  have hunion : multHaar.restrict (⋃ n, s n) = multHaar :=
-    Measure.restrict_eq_self_of_ae_mem (ae_pos_multHaar.mono fun t ht ↦
-      mem_iUnion.2 ⟨_, (Real.floor_log_eq_iff_mem_Ico ht _).1 rfl⟩)
-  have hsum : HasSum (fun n ↦ A (n + 1) - A n)
-      (∫ t, C.fstToSum (C.interFst (v ⌊Real.log t⌋)) ∂multHaar) := by
-    have h := hasSum_integral_iUnion (fun n ↦ measurableSet_Ico) hdisj hint.integrableOn
-    rw [hunion] at h
-    convert h using 1
-    exact (funext hset).symm
-  -- the symmetric partial sums telescope to `A N - A (-N)`
-  have hpartial (N : ℕ) : ∑ k ∈ Finset.range N, ((A ((k : ℤ) + 1) - A k) +
-      (A (-((k : ℤ) + 1) + 1) - A (-((k : ℤ) + 1)))) = A N - A (-N) := by
-    have hidx (k : ℤ) : -(k + 1) + 1 = -k := by ring
-    have h := Finset.sum_range_sub (fun k : ℕ ↦ A k - A (-(k : ℤ))) N
-    simp only [Nat.cast_zero, neg_zero, sub_self, sub_zero, Nat.cast_add, Nat.cast_one] at h
-    rw [← h]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [hidx]
-    abel
-  have hlim := hsum.nat_add_neg_add_one.tendsto_sum_nat
-  simp only [hpartial] at hlim
-  exact tendsto_nhds_unique hlim (by simpa using hA.sub hA')
-
 /-- **The partition construction.** Let `x = aₙ + bₙ` be decompositions with `aₙ → x` as
 `n → ∞` and `aₙ → 0` as `n → -∞` in the sum space. The representation equal to
 `(aₙ₊₁ - aₙ, bₙ - bₙ₊₁)` on `[e ^ n, e ^ (n + 1))` bounds the second mean by every finite common
@@ -578,7 +460,8 @@ private theorem secondMean_le_mul_kMethodENorm_of_one_lt [CompleteSpace C.SumSpa
     have := mul_le_mul_of_nonneg_left (hpt t ht).2 (Real.rpow_nonneg ht.le (-θ))
     simp only [u, interSnd_telescopingPiece]
     linarith
-  obtain ⟨hdecay₀, hdecay₁⟩ := tendsto_of_decomposition hθ hp hx hc0 hab hle
+  obtain ⟨hdecay₀, hdecay₁⟩ := tendsto_fstToSum_of_norm_add_exp_mul_norm_le
+    (s := fun n : ℤ ↦ (n : ℝ)) hθ hp hx hc0 one_pos (fun n ↦ by push_cast; rfl) hab hle
   exact secondMean_le_of_telescopingPiece hθ hp hp hab hdecay₀ hdecay₁
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hx) h₀ h₁
 
