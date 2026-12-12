@@ -12,17 +12,30 @@ public import TauCeti.Algebra.Coalgebra.Comodule.ContravariantDual
 /-!
 # Weight spaces of contravariant duals
 
-Let `π : H → R[X]` be a coalgebra morphism out of a Hopf algebra, so that corestriction along
-`π` restricts a representation of the group `G` with coordinate Hopf algebra `H` to the
-diagonalizable group `D(X)`, and let `θ` be a coalgebra endomorphism of `H`, the coordinate map
-of a group automorphism `σ`. The contravariant dual `TauCeti.Comodule.contravariantDual M θ` of a
-representation `M` is the dual space with the action `(g · φ)(m) = φ(τ(g) m)`, where
-`τ(g) = σ(g)⁻¹` has coordinate map `θ ∘ S`.
+Let `H` be a Hopf algebra with antipode `S`, let `π : H → R[X]` be a coalgebra morphism to the
+monoid algebra of a type `X`, and let `θ` be a coalgebra endomorphism of `H`. Corestriction along
+`π` makes a comodule `M` over `H` into a comodule over `R[X]`, that is, an `X`-graded module,
+whose graded pieces are the weight spaces of `M`. The contravariant dual
+`TauCeti.Comodule.contravariantDual M θ` of a finite projective comodule `M` is its dual comodule
+corestricted along `θ`.
 
-This file shows that if `τ` restricts to the identity of `D(X)`, that is, `π ∘ θ ∘ S = π`, then
-contravariant duality preserves weights: the `x`-weight space of the contravariant dual of `M` is
-the dual of the `x`-weight space of `M`. The ordinary dual, by contrast, inverts weights, see
+This file shows that if `π ∘ θ ∘ S = π`, then contravariant duality preserves weights: the
+`x`-weight space of the contravariant dual of `M` is the dual of the `x`-weight space of `M`. The
+ordinary dual, by contrast, inverts weights, see
 `TauCeti.DiagonalizableGroup.apply_eq_zero_of_mem_weightSpace_dual`.
+
+## Group interpretation
+
+Suppose that `H` is the coordinate Hopf algebra of an affine group scheme `G`, that `X` is a
+commutative group, so that `R[X]` is the coordinate Hopf algebra of the diagonalizable group
+`D(X)` with character group `X`, that `π` is a Hopf algebra morphism and that `θ` is a Hopf
+algebra automorphism. Then `π` is the coordinate map of a group homomorphism `D(X) → G`,
+corestriction along `π` is restriction of representations of `G` to `D(X)`, and `θ` is the
+coordinate map of a group automorphism `σ` of `G`. The contravariant dual of a representation `M`
+is the dual space with the action `(g · φ)(m) = φ(τ(g) m)`, where the anti-automorphism
+`τ(g) = σ(g)⁻¹` has coordinate map `θ ∘ S`, and the hypothesis `π ∘ θ ∘ S = π` says that `τ`
+fixes the image of `D(X)` pointwise. None of these extra assumptions is used by the results of
+this file.
 
 ## Main results
 
@@ -37,7 +50,8 @@ the dual of the `x`-weight space of `M`. The ordinary dual, by contrast, inverts
 * `TauCeti.DiagonalizableGroup.weightSpace_contravariantDual_eq_top`: if every vector of `M` has
   weight `x`, so does every functional in the contravariant dual.
 * `TauCeti.DiagonalizableGroup.weightSpace_contravariantDual_antipodeBialgHom_eq_top`: the case
-  of a commutative group with `τ` the identity, for instance a character of a torus.
+  of a commutative and cocommutative Hopf algebra with `θ` the antipode, which for the coordinate
+  Hopf algebra of a commutative group is `τ` the identity, for instance a character of a torus.
 
 ## References
 
@@ -204,10 +218,13 @@ variable {A : Type*} [CommSemiring A] [HopfAlgebra R A] [Coalgebra.IsCocomm R A]
 variable {M : Type*} [AddCommMonoid M] [Module R M] [Comodule R A M] [Module.Finite R M]
   [Module.Projective R M]
 
-/-- **A character of a commutative group and its contravariant dual have the same weight.** On a
-commutative group the identity is an anti-automorphism `τ`, with `θ` the antipode. For this
-contravariant dual, if every vector of `M` has weight `x`, then so does every functional; in the
-ordinary dual they have weight `x⁻¹`. -/
+/-- **A character of a commutative group and its contravariant dual have the same weight.** Let
+`A` be a commutative and cocommutative Hopf algebra, so that its antipode is a bialgebra morphism,
+and take `θ` to be the antipode, so that `θ ∘ S` is the identity. When `A` is the coordinate Hopf
+algebra of a commutative affine group scheme, this is the contravariant dual for the identity,
+which is an anti-automorphism `τ` of a commutative group. For this contravariant dual, if every
+vector of `M` has weight `x`, then so does every functional; when `X` is a group, in the ordinary
+dual they have weight `x⁻¹`. -/
 theorem weightSpace_contravariantDual_antipodeBialgHom_eq_top (π : A →ₗc[R] MonoidAlgebra R X)
     {x : X} (h : weightSpace M π x = ⊤) :
     (letI : Comodule R A (Module.Dual R M) :=
