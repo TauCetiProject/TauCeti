@@ -25,6 +25,9 @@ finite sets.
   `SimpleGraph.fromRel`.
 * `SimpleGraph.symmDiff_adj` and `SimpleGraph.edgeSet_symmDiff`: adjacency in `G₁ ∆ G₂` is given by
   `Xor`, and `(G₁ ∆ G₂).edgeSet = G₁.edgeSet ∆ G₂.edgeSet`.
+* `SimpleGraph.neighborTraces G A`: the subsets `{a ∈ A | G.Adj b a}` of a finite set `A`, for `b`
+  a vertex of the whole graph, with `SimpleGraph.mem_neighborTraces` and the restriction law
+  `SimpleGraph.image_inter_neighborTraces`.
 -/
 
 public section
@@ -93,5 +96,55 @@ theorem symmDiff_adj (G₁ G₂ : SimpleGraph V) (u v : V) :
 theorem edgeSet_symmDiff (G₁ G₂ : SimpleGraph V) :
     (G₁ ∆ G₂).edgeSet = G₁.edgeSet ∆ G₂.edgeSet := by
   simp only [symmDiff_def, edgeSet_sup, edgeSet_sdiff]
+
+/-! ### Neighbourhood traces -/
+
+section NeighborTraces
+
+variable (G : SimpleGraph V)
+
+open scoped Classical in
+/-- The neighbourhood traces on a finite set `A`: the subsets of `A` of the form
+`{a ∈ A | G.Adj b a}` for a vertex `b` of the whole graph. The family is finite for every vertex
+type. -/
+noncomputable def neighborTraces (A : Finset V) : Finset (Finset V) :=
+  A.powerset.filter fun T ↦ ∃ b, (T : Set V) = (A : Set V) ∩ G.neighborSet b
+
+variable {G}
+
+/-- A finite set `T` is a neighbourhood trace on `A` exactly when, for some vertex `b`, the
+members of `T` are the members of `A` adjacent to `b`. -/
+@[simp]
+theorem mem_neighborTraces {A T : Finset V} :
+    T ∈ G.neighborTraces A ↔ ∃ b, ∀ a, a ∈ T ↔ a ∈ A ∧ G.Adj b a := by
+  classical
+  simp only [neighborTraces, Finset.mem_filter, Finset.mem_powerset, Set.ext_iff, Finset.mem_coe,
+    Set.mem_inter_iff, mem_neighborSet]
+  exact ⟨fun ⟨_, h⟩ ↦ h, fun ⟨b, hb⟩ ↦ ⟨fun a ha ↦ ((hb a).1 ha).1, b, hb⟩⟩
+
+/-- Each neighbourhood trace on `A` is a subset of `A`. -/
+theorem subset_of_mem_neighborTraces {A T : Finset V} (hT : T ∈ G.neighborTraces A) : T ⊆ A := by
+  obtain ⟨b, hb⟩ := mem_neighborTraces.1 hT
+  exact fun a ha ↦ ((hb a).1 ha).1
+
+/-- For `s ⊆ A`, the neighbourhood traces on `s` are the intersections of `s` with the
+neighbourhood traces on `A`. -/
+theorem image_inter_neighborTraces [DecidableEq V] {A s : Finset V} (hs : s ⊆ A) :
+    (G.neighborTraces A).image (s ∩ ·) = G.neighborTraces s := by
+  classical
+  ext T
+  simp only [Finset.mem_image, mem_neighborTraces]
+  have key : ∀ (b : V) (U : Finset V), (∀ a, a ∈ U ↔ a ∈ A ∧ G.Adj b a) →
+      ∀ a, a ∈ s ∩ U ↔ a ∈ s ∧ G.Adj b a := fun b U hU a ↦ by
+    rw [Finset.mem_inter, hU]
+    exact ⟨fun h ↦ ⟨h.1, h.2.2⟩, fun h ↦ ⟨h.1, hs h.1, h.2⟩⟩
+  constructor
+  · rintro ⟨U, ⟨b, hb⟩, rfl⟩
+    exact ⟨b, key b U hb⟩
+  · rintro ⟨b, hb⟩
+    refine ⟨A.filter (G.Adj b ·), ⟨b, fun a ↦ Finset.mem_filter⟩, Finset.ext fun a ↦ ?_⟩
+    rw [key b _ (fun a ↦ Finset.mem_filter), hb]
+
+end NeighborTraces
 
 end SimpleGraph
