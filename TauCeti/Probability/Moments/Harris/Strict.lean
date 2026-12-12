@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Moments.Harris
+public import TauCeti.Probability.Moments.Harris.Basic
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.IdentDistrib
 
