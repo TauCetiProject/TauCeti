@@ -193,19 +193,29 @@ theorem exists_linearEquiv_pi_span_map_dividedPowerIdempotent :
 `φ : Rₙ → B` and every left `B`-module `M`, the piece `φ(e(cⁿ)) M` is isomorphic to `n!` copies
 of the piece `φ(e(c^(n))) M`, indexed by the Artin exponents. The isomorphism is linear over every
 ring `S` acting on `M` compatibly with `B`, and it commutes with the action of every element of
-`B` commuting with the image of `φ`. -/
-theorem exists_linearEquiv_pi_smul_top_map_dividedPowerIdempotent {S M : Type*} [Semiring S]
-    [AddCommMonoid M] [Module B M] [Module S M] [SMulCommClass B S M] :
-    ∃ Φ : ↥(φ (e fun _ => c) • (⊤ : Submodule S M)) ≃ₗ[S]
+`B` commuting with the image of `φ`. The splitting elements are chosen once for all modules;
+the forward map is the action of `φ(tₐ)` and the inverse is the sum of the actions of
+`φ(gₐ)`. In particular these formulas commute with every `B`-linear map. -/
+theorem exists_linearEquiv_pi_smul_top_map_dividedPowerIdempotent :
+    ∃ g t : ArtinExponent n → QuiverHeckeAlgebra P n,
+      ∀ (S M : Type*) [Semiring S] [AddCommMonoid M] [Module B M] [Module S M]
+        [SMulCommClass B S M], ∃ Φ : ↥(φ (e fun _ => c) • (⊤ : Submodule S M)) ≃ₗ[S]
         (ArtinExponent n → ↥(φ (dividedPowerIdempotent P n c) • (⊤ : Submodule S M))),
+      (∀ (x : ↥(φ (e fun _ => c) • (⊤ : Submodule S M))) (a : ArtinExponent n),
+        (Φ x a : M) = φ (t a) • (x : M)) ∧
+      (∀ x, (Φ.symm x : M) = ∑ a, φ (g a) • (x a : M)) ∧
       ∀ b : B, (∀ z, Commute b (φ z)) → ∀ (x : ↥(φ (e fun _ => c) • (⊤ : Submodule S M)))
         (hx : b • (x : M) ∈ φ (e fun _ => c) • (⊤ : Submodule S M)) (a : ArtinExponent n),
         (Φ ⟨b • (x : M), hx⟩ a : M) = b • (Φ x a : M) := by
   obtain ⟨g, t, hg, ht, htg, hgt⟩ := exists_mul_eq_ite_and_sum_mul_eq_e P n c
+  refine ⟨g, t, ?_⟩
+  intro S M _ _ _ _ _
   refine ⟨smulTopPiLinearEquiv (g := fun a => φ (g a)) (t := fun a => φ (t a))
     (fun a => by rw [← map_mul, hg]) (fun a b => by rw [← map_mul, htg, apply_ite φ, map_zero])
     (by simp only [← map_mul, ← map_sum, hgt]) (fun a => by rw [← map_mul, ht])
-    ((isIdempotentElem_dividedPowerIdempotent P n c).map φ), fun b hb x hx a => ?_⟩
+    ((isIdempotentElem_dividedPowerIdempotent P n c).map φ),
+    (fun x a => coe_smulTopPiLinearEquiv_apply ..),
+    (fun x => coe_smulTopPiLinearEquiv_symm_apply ..), fun b hb x hx a => ?_⟩
   simp only [coe_smulTopPiLinearEquiv_apply, smul_smul, (hb (t a)).eq]
 
 end Map

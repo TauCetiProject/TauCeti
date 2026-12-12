@@ -141,7 +141,6 @@ def finalBlockMap (n m : ℕ) :
 
 variable (P Λ) in
 /-- The final-block map is the shifted block map followed by the quotient map. -/
-@[simp]
 theorem finalBlockMap_apply (n m : ℕ) (z : QuiverHeckeAlgebra P m) :
     finalBlockMap P Λ n m z = mkAlgHom (blockMap P n m (n + m) le_rfl z) :=
   (rfl)
@@ -190,6 +189,8 @@ theorem concat_tmul (n m : ℕ) (z : CyclotomicQuiverHeckeAlgebra P n Λ)
 
 variable (P Λ) in
 /-- The final-block map is cyclotomic concatenation with `1` on the first `n` strands. -/
+-- Preserve the block-map normal form before concat_tmul expands the tensor.
+@[simp 1100]
 theorem concat_one_tmul (n m : ℕ) (z : QuiverHeckeAlgebra P m) :
     concat P Λ n m (1 ⊗ₜ[k] z) = finalBlockMap P Λ n m z := by
   rw [concat_tmul, map_one, one_mul, finalBlockMap_apply]
