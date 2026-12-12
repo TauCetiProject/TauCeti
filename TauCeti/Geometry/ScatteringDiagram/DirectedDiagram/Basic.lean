@@ -33,9 +33,7 @@ open CategoryTheory Opposite Set TauCeti.CompletedGroup
 
 namespace TauCeti
 
-universe u
-
-variable {Γ : Type} {Λ R V : Type*} {L : Type u}
+variable {Γ Λ R V L : Type*}
   [AddCommGroup Γ] [DecidableEq Γ] [AddCommGroup Λ]
   [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R L]
   [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
@@ -177,6 +175,10 @@ theorem active_mono : Monotone D.active := by
 
 /-- The active walls' supports at order `k`, retaining their original indices. -/
 abbrev levelSupport (k : ℕ) (j : D.active k) : Set V := (D.wall j).support
+
+/-- The real conormal of an active wall at a given cutoff. -/
+abbrev levelNormal (k : ℕ) (j : D.active k) : V →ₗ[ℝ] ℝ :=
+  h.realCharacter (D.wall j).normal
 
 /-- At each cutoff, equal affine spans force the projected labels to commute. -/
 theorem commute_projection_of_affineSpan_eq (k : ℕ) (a b : D.active k)

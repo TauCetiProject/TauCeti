@@ -12,7 +12,9 @@ import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 /-!
 # Gaussian importance sampling for the second moment
 
-The squared proposal weight transforms the wide proposal into a rescaled Gaussian law.
+For target N(0,1), proposal N(0,4) and observable x², the likelihood ratio is
+2 exp(−3x²/8). The self-normalized asymptotic variance is 164/(49√7), strictly below
+the variance 2 of estimating the second moment by sampling directly from the target.
 -/
 
 public section
@@ -48,21 +50,27 @@ private theorem gaussian_wide_squared_weight (x : ℝ) :
 
 private noncomputable def weight (x : ℝ) : ℝ≥0∞ := ENNReal.ofReal (2 * exp (-3 * x ^ 2 / 8))
 
-private theorem weight_m : Measurable weight := by unfold weight; fun_prop
+private theorem weight_eq : weight = fun x ↦ ENNReal.ofReal (2 * exp (-3 * x ^ 2 / 8)) := rfl
 
-/-- The likelihood ratio of the unit target against the proposal of variance four. -/
-theorem gaussian_wide_rnDeriv :
-    (gaussianReal 0 1).rnDeriv (gaussianReal 0 4) =ᵐ[gaussianReal 0 4]
-      fun x ↦ ENNReal.ofReal (2 * exp (-3 * x ^ 2 / 8)) := by
+private theorem weight_m : Measurable weight := by rw [weight_eq]; fun_prop
+
+private theorem gaussian_wide_rnDeriv_weight :
+    (gaussianReal 0 1).rnDeriv (gaussianReal 0 4) =ᵐ[gaussianReal 0 4] weight := by
   have hq := gaussianReal_absolutelyContinuous 0 (by norm_num : (4 : NNReal) ≠ 0)
   have hp := gaussianReal_absolutelyContinuous 0 (by norm_num : (1 : NNReal) ≠ 0)
   filter_upwards [Measure.rnDeriv_eq_div hp hq, hq.ae_le (rnDeriv_gaussianReal 0 1),
     hq.ae_le (rnDeriv_gaussianReal 0 4)] with x he hp hq'
   rw [he, hp, hq']
-  change ENNReal.ofReal _ / ENNReal.ofReal _ = _
+  simp only [gaussianPDF_def, weight_eq]
   rw [gaussian_wide_weight, ENNReal.ofReal_mul (by positivity)]
   have hpos := gaussianPDFReal_pos 0 4 x (by norm_num)
   exact ENNReal.mul_div_cancel_right (ENNReal.ofReal_pos.mpr hpos).ne' ENNReal.ofReal_ne_top
+
+/-- The likelihood ratio of the unit target against the proposal of variance four. -/
+theorem gaussian_wide_rnDeriv :
+    (gaussianReal 0 1).rnDeriv (gaussianReal 0 4) =ᵐ[gaussianReal 0 4]
+      fun x ↦ ENNReal.ofReal (2 * exp (-3 * x ^ 2 / 8)) := by
+  simpa only [weight_eq] using gaussian_wide_rnDeriv_weight
 
 private theorem gauss_weighted_integral (g : ℝ → ℝ≥0∞) (hg : Measurable g) :
     (∫⁻ x, weight x ^ 2 * g x ∂gaussianReal 0 4) =
@@ -79,7 +87,7 @@ private theorem gauss_weighted_integral (g : ℝ → ℝ≥0∞) (hg : Measurabl
   rw [← mul_assoc, ← mul_assoc]
   congr 1
   rw [mul_comm (gaussianPDF 0 4 x)]
-  unfold weight gaussianPDF
+  simp only [weight_eq, gaussianPDF_def]
   rw [← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity),
     ← ENNReal.ofReal_mul (by positivity), gaussian_wide_squared_weight]
 
@@ -101,7 +109,7 @@ private theorem gauss_snis_of_moments (hmean : (∫ x, x ^ 2 ∂gaussianReal 0 1
   calc
     _ = ∫⁻ x, weight x ^ 2 * ‖x ^ 2 - 1‖ₑ ^ 2 ∂gaussianReal 0 4 := by
       apply lintegral_congr_ae
-      filter_upwards [gaussian_wide_rnDeriv] with x hx using by rw [hx]; rfl
+      filter_upwards [gaussian_wide_rnDeriv_weight] with x hx using by rw [hx]
     _ = _ := by
       rw [gauss_weighted_integral _ (by fun_prop)]
       have hnorm (x : ℝ) : ‖x ^ 2 - 1‖ₑ ^ 2 = ENNReal.ofReal ((x ^ 2 - 1) ^ 2) := by
@@ -118,8 +126,8 @@ private theorem centered_sq_gaussian (v : ℝ≥0) :
     (integrable_pow_gaussianReal 0 v 4), integral_sq_gaussianReal]
   simpa using congrArg (fun z : ℝ ↦ z - 2 * (v : ℝ) + 1) (integral_sub_pow_four_gaussianReal 0 v)
 
-/-- For the quadratic observable, sampling a wide Gaussian proposal has strictly smaller
-self-normalized asymptotic variance than plain sampling from the unit Gaussian target. -/
+/-- For target N(0,1), proposal N(0,4) and observable x², the self-normalized
+asymptotic variance is 164/(49√7), strictly below the plain variance 2. -/
 theorem gaussian_wide_snis_variance :
     snisAsymptoticVariance (gaussianReal 0 1) (gaussianReal 0 4) (fun x ↦ x ^ 2) =
         ENNReal.ofReal (164 / (49 * √7)) ∧

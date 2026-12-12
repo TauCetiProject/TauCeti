@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.LatticeVacuum
 public import TauCeti.NumberTheory.NumberField.CMField.HeisenbergDatum
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.WeilData
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 
 /-!
 # The finite Heisenberg datum of Weil data and its lattice vacuum
@@ -105,6 +105,12 @@ theorem finiteDatum_apply (x y : n → 𝔸ᶠ[E]) :
   congr 2
   rw [div_eq_mul_inv, map_mul]
   ring
+
+variable {n} in
+/-- The finite Heisenberg datum `β_f(x, y) = ψ₀(½ y* x)` is jointly locally constant. -/
+theorem isLocallyConstant_finiteDatum :
+    IsLocallyConstant fun p : (n → 𝔸ᶠ[E]) × (n → 𝔸ᶠ[E]) ↦ W.finiteDatum n p.1 p.2 :=
+  isLocallyConstant_finiteHeisenbergDatum _ _
 
 variable {n} in
 /-- The square of `β_f` is `β_f(x, y)² = ψ₀(y* x)`. -/

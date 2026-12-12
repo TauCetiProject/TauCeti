@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Basic
 
 import TauCeti.RingTheory.AdjoinRoot.Basic
@@ -32,6 +33,11 @@ the comaximality of cyclotomic polynomials, this gives Habiro's examples of unit
   cyclotomic factors are the `Φ_{2 d}` for the divisors `d ≠ 1` of `m`
   (`Odd.prod_cyclotomic_two_mul_eq_sum_neg_X_pow`). The order `2 d` has two distinct prime
   factors and is coprime to every order of `S`, so `Φ_{2 d}` is comaximal with every `Φ_n`, `n ∈ S`.
+
+Conversely, a polynomial `p` that is not coprime to `Φ_m` for some order `m ∈ T` is not a unit of
+`R[q]^T`. So no ring map from a localization of `R[q]^S` away from `p` to `R[q]^T` keeps `p`
+(`TauCeti.CycloCompletion.apply_algebraMap_fromPoly_ne`): inverting such a `p` does not give the
+restriction `R[q]^S → R[q]^T`.
 
 ## References
 
@@ -72,13 +78,6 @@ theorem isUnit_iff_forall_isUnit_proj_cyclotomic {x : CycloCompletion R S} :
   | mul g₁ g₂ _ _ ih₁ ih₂ =>
     exact fun hdvd ↦ (ih₁ (dvd_of_mul_right_dvd hdvd)).mul_left (ih₂ (dvd_of_mul_left_dvd hdvd))
 
-/-- A polynomial is a unit of `R[q]^S` exactly when it is coprime to `Φ_n` for every order
-`n ∈ S`. -/
-theorem isUnit_fromPoly_iff_forall_isCoprime {p : R[X]} :
-    IsUnit (fromPoly R S p) ↔ ∀ n ∈ S, IsCoprime (cyclotomic n R) p := by
-  simp only [isUnit_iff_forall_isUnit_proj_cyclotomic, proj_fromPoly,
-    AdjoinRoot.isUnit_mk_iff_isCoprime]
-
 /-- Over a nonzero ring, `1 - q` is a unit of `R[q]^S` exactly when `S` does not contain one and,
 for every positive power `p ^ a ∈ S` of a prime `p`, the prime `p` is a unit of `R`. Indeed `Φ_n`
 and `q - 1 = Φ₁` are coprime exactly when the adjacency index of `n` and one is a unit. -/
@@ -112,5 +111,15 @@ theorem isUnit_fromPoly_sum_neg_X_pow {m : ℕ} (hm : Odd m) (hS : ∀ n ∈ S, 
     simp [cycloAdjIndex_one_left, hpp, show 2 * d ≠ 1 by omega]
   · exact cycloAdjIndex_eq_one_of_coprime
       (Nat.Coprime.coprime_dvd_right (mul_dvd_mul_left 2 hdm) (hS n hn)) hn1 (by omega)
+
+/-- If some order `m ∈ T` has `Φ_m` not coprime to the polynomial `p`, then no ring map from a
+localization `L` of `R[q]^S` away from `p` to `R[q]^T` keeps `p`: `p` is a unit of `L` but not of
+`R[q]^T`. -/
+theorem apply_algebraMap_fromPoly_ne {T : Set ℕ} {L : Type*} [CommRing L]
+    [Algebra (CycloCompletion R S) L] {p : R[X]} [IsLocalization.Away (fromPoly R S p) L]
+    {m : ℕ} (hm : m ∈ T) (h : ¬IsCoprime (cyclotomic m R) p) (f : L →+* CycloCompletion R T) :
+    f (algebraMap _ L (fromPoly R S p)) ≠ fromPoly R T p :=
+  fun hf ↦ h <| isUnit_fromPoly_iff_forall_isCoprime.1
+    (hf ▸ (IsLocalization.Away.algebraMap_isUnit (fromPoly R S p)).map f) m hm
 
 end TauCeti.CycloCompletion

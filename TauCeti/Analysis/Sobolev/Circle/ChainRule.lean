@@ -162,7 +162,7 @@ private theorem coeff_mulDerivOfLift_precompEquivOfLift_derivative (a : CircleSo
         ((F' y : ℂ) * (2 * π * I * m / T * AddCircle.fourier m (F y : AddCircle T)))) * x := by
     rw [← intervalIntegral.integral_mul_const]
     refine intervalIntegral.integral_congr fun y _ ↦ ?_
-    simp only [toContinuousMap_single, smul_eq_mul, ContinuousMap.mul_apply,
+    simp only [toContinuousMap_single, smul_eq_mul, mul_apply,
       ContinuousMap.const_apply, derivOfLift_coe, hφ]
     ring
   have h₂ : ∫ y in (0 : ℝ)..T, AddCircle.fourier (-n) (y : AddCircle T) •
@@ -172,7 +172,7 @@ private theorem coeff_mulDerivOfLift_precompEquivOfLift_derivative (a : CircleSo
               := by
     rw [← intervalIntegral.integral_mul_const]
     refine intervalIntegral.integral_congr fun y _ ↦ ?_
-    simp only [toContinuousMap_single, smul_eq_mul, ContinuousMap.mul_apply,
+    simp only [toContinuousMap_single, smul_eq_mul, mul_apply,
       ContinuousMap.const_apply, hφ]
     ring
   rw [h₁, h₂, key]

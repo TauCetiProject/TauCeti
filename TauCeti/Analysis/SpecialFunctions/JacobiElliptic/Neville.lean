@@ -44,6 +44,10 @@ lowest terms, and its junk values are exactly at its poles.
 * `TauCeti.jacobiK_neg_inv`: `K(-1/τ) = -iτ K(τ)`, for every `τ`; for `0 < τ.im` this is the
   complementary quarter period `K′(τ)`.
 
+* `TauCeti.jacobiSnTau_jacobiThetaThree_zero_sq_mul`,
+  `TauCeti.jacobiCnTau_jacobiThetaThree_zero_sq_mul`,
+  `TauCeti.jacobiDnTau_jacobiThetaThree_zero_sq_mul`: `sn`, `cn`, `dn` at `θ₃²(0|τ) ζ` as
+  quotients of theta functions at `ζ`.
 * `TauCeti.nevilleTheta_zero`: `θ_s(0) = 0`, `θ_s′(0) = 1` and `θ_c(0) = θ_d(0) = θ_n(0) = 1`,
   also as the separate lemmas `TauCeti.nevilleTheta_s_zero`, `TauCeti.nevilleTheta_c_zero`,
   `TauCeti.nevilleTheta_d_zero`, `TauCeti.nevilleTheta_n_zero` and
@@ -214,6 +218,50 @@ theorem jacobiCnTau_zero {τ : ℂ} (hτ : 0 < τ.im) : jacobiCnTau τ 0 = 1 := 
 @[simp]
 theorem jacobiDnTau_zero {τ : ℂ} (hτ : 0 < τ.im) : jacobiDnTau τ 0 = 1 := by
   simp [jacobiGlaisherTau_def, hτ]
+
+/-! ### The Jacobian elliptic functions as quotients of theta functions -/
+
+/-- `sn(θ₃²(0|τ) ζ | τ) = θ₃(0|τ)/θ₂(0|τ) · θ₁(ζ|τ)/θ₄(ζ|τ)` (DLMF 22.2.4). For `τ.im ≤ 0` both
+sides are `0`. -/
+theorem jacobiSnTau_jacobiThetaThree_zero_sq_mul (τ ζ : ℂ) :
+    jacobiSnTau τ (jacobiThetaThree 0 τ ^ 2 * ζ) =
+      jacobiThetaThree 0 τ / jacobiThetaTwo 0 τ * (jacobiThetaOne ζ τ / jacobiThetaFour ζ τ) := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ, jacobiThetaFour_undef _ hτ]
+  have h2 := jacobiThetaTwo_zero_ne_zero hτ
+  have h3 := jacobiThetaThree_zero_ne_zero hτ
+  have h4 := jacobiThetaFour_zero_ne_zero hτ
+  simp only [jacobiGlaisherTau_def, nevilleTheta_s, nevilleTheta_n]
+  rw [mul_div_cancel_left₀ ζ (pow_ne_zero 2 h3), deriv_jacobiThetaOne_zero]
+  field_simp
+
+/-- `cn(θ₃²(0|τ) ζ | τ) = θ₄(0|τ)/θ₂(0|τ) · θ₂(ζ|τ)/θ₄(ζ|τ)` (DLMF 22.2.5). For `τ.im ≤ 0` both
+sides are `0`. -/
+theorem jacobiCnTau_jacobiThetaThree_zero_sq_mul (τ ζ : ℂ) :
+    jacobiCnTau τ (jacobiThetaThree 0 τ ^ 2 * ζ) =
+      jacobiThetaFour 0 τ / jacobiThetaTwo 0 τ * (jacobiThetaTwo ζ τ / jacobiThetaFour ζ τ) := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ, jacobiThetaFour_undef _ hτ]
+  have h2 := jacobiThetaTwo_zero_ne_zero hτ
+  have h3 := jacobiThetaThree_zero_ne_zero hτ
+  have h4 := jacobiThetaFour_zero_ne_zero hτ
+  simp only [jacobiGlaisherTau_def, nevilleTheta_c, nevilleTheta_n]
+  rw [mul_div_cancel_left₀ ζ (pow_ne_zero 2 h3)]
+  field_simp
+
+/-- `dn(θ₃²(0|τ) ζ | τ) = θ₄(0|τ)/θ₃(0|τ) · θ₃(ζ|τ)/θ₄(ζ|τ)` (DLMF 22.2.6). For `τ.im ≤ 0` both
+sides are `0`. -/
+theorem jacobiDnTau_jacobiThetaThree_zero_sq_mul (τ ζ : ℂ) :
+    jacobiDnTau τ (jacobiThetaThree 0 τ ^ 2 * ζ) =
+      jacobiThetaFour 0 τ / jacobiThetaThree 0 τ *
+        (jacobiThetaThree ζ τ / jacobiThetaFour ζ τ) := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ, jacobiThetaFour_undef _ hτ]
+  have h3 := jacobiThetaThree_zero_ne_zero hτ
+  have h4 := jacobiThetaFour_zero_ne_zero hτ
+  simp only [jacobiGlaisherTau_def, nevilleTheta_d, nevilleTheta_n]
+  rw [mul_div_cancel_left₀ ζ (pow_ne_zero 2 h3)]
+  field_simp
 
 /-- `θ_s′(0|τ) = 1` for `0 < τ.im`, so that `θ_s(u|τ) = u + O(u²)`. -/
 theorem hasDerivAt_nevilleTheta_s_zero {τ : ℂ} (hτ : 0 < τ.im) :

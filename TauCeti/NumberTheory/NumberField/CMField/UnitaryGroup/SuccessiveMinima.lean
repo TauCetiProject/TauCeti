@@ -102,14 +102,8 @@ theorem successiveMin_traceCoords_sq_le_rootDiscr_of_gramDual_le
     ZLattice.successiveMin ((L.restrictScalars ℤ).map (V.traceCoords.restrictScalars ℤ))
       (ConvexBody.closedUnitBall _) i ^ 2 ≤
       (finrank ℚ E : ℝ) * (Fintype.card ι : ℝ) ^ 2 * rootDiscr E ^ 2 := by
-  have h := V.successiveMin_traceCoords_sq_le_discr_relIndex L i
-  have hindex := AddSubgroup.relIndex_eq_one.mpr (Submodule.toAddSubgroup_mono hdual)
-  simp only [hindex, Nat.cast_one, mul_one] at h
-  have hroot : rootDiscr E ^ 2 = (((discr E).natAbs : ℝ) ^ 2) ^ (finrank ℚ E : ℝ)⁻¹ := by
-    rw [rootDiscr_def, Int.abs_eq_natAbs, Int.cast_natCast,
-      ← Real.rpow_mul_natCast (Nat.cast_nonneg _) _ 2,
-      ← Real.rpow_natCast_mul (Nat.cast_nonneg _) 2, mul_comm]
-  simpa only [hroot, Nat.cast_pow] using h
+  simpa only [V.discr_sq_mul_relIndex_gramDual_rpow_eq_rootDiscr_sq L hdual] using
+    V.successiveMin_traceCoords_sq_le_discr_relIndex L i
 
 /-- If a positive integer `N` lies in the different of `E`, every successive minimum of the
 trace-coordinate image of `Λ_V` is at most `[E : ℚ] · n · N / (√2 λ(V))`, where `n` is the rank. -/

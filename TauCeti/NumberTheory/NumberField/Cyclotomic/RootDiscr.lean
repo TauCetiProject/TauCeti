@@ -27,7 +27,12 @@ lower bound for any number field containing a primitive root of that order.
 At an arbitrary level `n`, Mathlib's `IsCyclotomicExtension.Rat.natAbs_discr` gives the exact
 value `n / ∏ p ^ (1 / (p - 1))` over the prime factors `p` of `n`. The bounds `n` and, at even
 levels, `n / 2` follow from it. Monotonicity of the root discriminant then bounds the
-logarithmic absolute discriminant of any subfield by its own degree times `log n`.
+logarithmic absolute discriminant of any subfield by its own degree times `log n`. Multiplying
+the level by a factor `m` without new prime divisors multiplies the root discriminant by `m`,
+over `ℚ` (`IsCyclotomicExtension.Rat.rootDiscr_cyclotomicField_mul`) and over any base whose
+discriminant is coprime to the level
+(`IsCyclotomicExtension.rootDiscr_mul_level_of_primeFactors_subset`); the scaling is adapted from
+Tau Ceti PR #48353 by sqrt-of-2.
 -/
 
 public section
@@ -187,5 +192,38 @@ theorem Rat.rootDiscr_le_half_of_even (n : ℕ) [NeZero n] (F : Type*) [Field F]
   norm_num only [Nat.cast_ofNat]
   exact le_mul_of_one_le_right zero_le_two (Finset.one_le_prod₀ fun p hp ↦
     one_le_prime_rpow_inv_sub_one (Nat.prime_of_mem_primeFactors (Finset.mem_of_mem_erase hp)))
+
+/-- Multiplying the level of `ℚ(μₙ)` by a factor `m` without new prime divisors multiplies the
+root discriminant by `m`. At `n = 0` the hypothesis forces `m = 1`. -/
+theorem Rat.rootDiscr_cyclotomicField_mul {n m : ℕ} [NeZero m]
+    (hm : m.primeFactors ⊆ n.primeFactors) :
+    rootDiscr (CyclotomicField (n * m) ℚ) = m * rootDiscr (CyclotomicField n ℚ) := by
+  obtain rfl | hn := eq_or_ne n 0
+  · obtain rfl : m = 1 := by
+      have h : m.primeFactors = ∅ := Finset.subset_empty.mp (by simpa using hm)
+      exact (Nat.primeFactors_eq_empty.mp h).resolve_left (NeZero.ne m)
+    simp
+  have : NeZero n := ⟨hn⟩
+  have : IsCyclotomicExtension {n} ℚ (CyclotomicField n ℚ) :=
+    CyclotomicField.isCyclotomicExtension n ℚ
+  have : IsCyclotomicExtension {n * m} ℚ (CyclotomicField (n * m) ℚ) :=
+    CyclotomicField.isCyclotomicExtension (n * m) ℚ
+  have hs : (n * m).primeFactors = n.primeFactors := by
+    rw [Nat.primeFactors_mul hn (NeZero.ne m), Finset.union_eq_left.mpr hm]
+  rw [Rat.rootDiscr_eq (n * m) (CyclotomicField (n * m) ℚ), Rat.rootDiscr_eq n, hs,
+    Nat.cast_mul, mul_comm (n : ℝ), mul_div_assoc]
+
+/-- Over a number field whose discriminant is coprime to the level, multiplying the level of a
+cyclotomic extension by a factor `m` without new prime divisors multiplies the root
+discriminant by `m`. -/
+theorem rootDiscr_mul_level_of_primeFactors_subset (K L E : Type*) [Field K] [Field L]
+    [Field E] [NumberField K] [NumberField L] [NumberField E] [Algebra K L] [Algebra K E]
+    {n m : ℕ} [NeZero m] [IsCyclotomicExtension {n} K L] [IsCyclotomicExtension {n * m} K E]
+    (hm : m.primeFactors ⊆ n.primeFactors) (hcop : (discr K).natAbs.Coprime (n * m)) :
+    rootDiscr E = m * rootDiscr L := by
+  rw [rootDiscr_eq_mul_of_coprime_level K E (n * m) hcop,
+    rootDiscr_eq_mul_of_coprime_level K L n (hcop.coprime_dvd_right (dvd_mul_right n m)),
+    Rat.rootDiscr_cyclotomicField_mul hm]
+  ring
 
 end IsCyclotomicExtension

@@ -14,9 +14,10 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 
 A proposal dominating a positive multiple of the target bounds the self-normalized asymptotic
 variance by its reciprocal times the target variance. The mixture with residual measure `r`
-satisfies `a • p ≤ a • p + (1 - a) • r`. A singular residual attains the bound.
-For finite target variance, equality holds precisely when the weight saturates its bound
-wherever the observable differs from its target mean.
+satisfies `a • p ≤ a • p + (1 - a) • r`. For positive weights a singular residual
+attains the bound.
+For positive weights and finite target variance, equality holds precisely when the weight
+saturates its bound wherever the observable differs from its target mean.
 
 See Art B. Owen, *Monte Carlo theory, methods and examples*, Chapter 9, Theorem 9.5,
 after Hesterberg (1995).
@@ -31,26 +32,26 @@ namespace TauCeti.Probability
 
 variable {α : Type*} [MeasurableSpace α]
 
-/-- A proposal dominating a positive fraction of the target bounds the self-normalized
+private theorem rnDeriv_le_inv_of_nnreal_smul_le {p q : Measure α} [SigmaFinite q]
+    {a : ℝ≥0} (hpq : a • p ≤ q) : ∀ᵐ x ∂q, p.rnDeriv q x ≤ (a : ℝ≥0∞)⁻¹ := by
+  apply rnDeriv_le_inv_of_smul_le (μ := p) (ν := q) (c := a)
+  rwa [Measure.coe_nnreal_smul]
+
+/-- A proposal dominating a nonnegative fraction of the target bounds the self-normalized
 asymptotic variance by the target variance divided by that fraction. -/
 theorem snisAsymptoticVariance_le_div_of_smul_le {p q : Measure α} [SigmaFinite q]
-    {a : ℝ≥0} (ha : a ≠ 0) (hpq : a • p ≤ q) {f : α → ℝ} (hf : AEMeasurable f q) :
+    {a : ℝ≥0} (hpq : a • p ≤ q) {f : α → ℝ} (hf : AEMeasurable f q) :
     snisAsymptoticVariance p q f ≤ evariance f p / a := by
-  have hpq' : (a : ℝ≥0∞) • p ≤ q := by rwa [Measure.coe_nnreal_smul]
-  have hw := rnDeriv_le_inv_of_smul_le (μ := p) (ν := q) (c := a) hpq'
-  have hw' : ∀ᵐ x ∂q, p.rnDeriv q x ≤ ((a⁻¹ : ℝ≥0) : ℝ≥0∞) := by
-    filter_upwards [hw] with x hx
-    simpa only [ENNReal.coe_inv ha] using hx
-  simpa only [ENNReal.coe_inv ha, div_eq_mul_inv, mul_comm] using
-    snisAsymptoticVariance_le_mul_of_rnDeriv_le hw' hf
+  simpa only [div_eq_mul_inv, mul_comm] using
+    snisAsymptoticVariance_le_mul_of_rnDeriv_le (rnDeriv_le_inv_of_nnreal_smul_le hpq) hf
 
-/-- Mixing a positive fraction of the target into a proposal bounds the self-normalized
+/-- Mixing a nonnegative fraction of the target into a proposal bounds the self-normalized
 asymptotic variance uniformly over the residual proposal. -/
-theorem snisAsymptoticVariance_defensive_le (p r : Measure α) {a : ℝ≥0} (ha : a ≠ 0)
+theorem snisAsymptoticVariance_defensive_le (p r : Measure α) {a : ℝ≥0}
     [SigmaFinite (a • p + (1 - a) • r)] {f : α → ℝ}
     (hf : AEMeasurable f (a • p + (1 - a) • r)) :
     snisAsymptoticVariance p (a • p + (1 - a) • r) f ≤ evariance f p / a :=
-  snisAsymptoticVariance_le_div_of_smul_le ha (le_add_of_nonneg_right (Measure.zero_le _)) hf
+  snisAsymptoticVariance_le_div_of_smul_le (le_add_of_nonneg_right (Measure.zero_le _)) hf
 
 private theorem evariance_div_eq_lintegral (p : Measure α) (f : α → ℝ) {a : ℝ≥0} (ha : a ≠ 0) :
     evariance f p / a = ∫⁻ x, (a : ℝ≥0∞)⁻¹ * ‖f x - ∫ y, f y ∂p‖ₑ ^ 2 ∂p := by
@@ -60,17 +61,19 @@ private theorem evariance_div_eq_lintegral (p : Measure α) (f : α → ℝ) {a 
 /-- For a finite target variance, the defensive bound is attained exactly when the likelihood
 ratio reaches its upper bound wherever the observable differs from its target mean. -/
 theorem snisAsymptoticVariance_eq_div_iff {p q : Measure α}
-    [SigmaFinite p] [SigmaFinite q] {a : ℝ≥0} (ha : a ≠ 0) (hpq : a • p ≤ q)
+    [SigmaFinite q] {a : ℝ≥0} (ha : a ≠ 0) (hpq : a • p ≤ q)
     {f : α → ℝ} (hf : AEMeasurable f q) (hfinite : evariance f p ≠ ∞) :
     snisAsymptoticVariance p q f = evariance f p / a ↔
       ∀ᵐ x ∂p, f x = ∫ y, f y ∂p ∨ p.rnDeriv q x = (a : ℝ≥0∞)⁻¹ := by
+  have : SigmaFinite p := by
+    have : SigmaFinite (a • p) := sigmaFinite_of_le q hpq
+    simpa only [smul_smul, inv_mul_cancel₀ ha, one_smul] using
+      (inferInstance : SigmaFinite (a⁻¹ • (a • p)))
   have hac : p ≪ q := (absolutelyContinuous_smul (ENNReal.coe_ne_zero.mpr ha)).trans
     (Measure.absolutelyContinuous_of_le hpq)
   let c := (a : ℝ≥0∞)⁻¹
   let g := fun x ↦ ‖f x - ∫ y, f y ∂p‖ₑ ^ 2
-  have hpq' : (a : ℝ≥0∞) • p ≤ q := by rwa [Measure.coe_nnreal_smul]
-  have hwq := rnDeriv_le_inv_of_smul_le (μ := p) (ν := q) (c := a) hpq'
-  have hw : ∀ᵐ x ∂p, p.rnDeriv q x ≤ c := hac.ae_le hwq
+  have hw : ∀ᵐ x ∂p, p.rnDeriv q x ≤ c := hac.ae_le (rnDeriv_le_inv_of_nnreal_smul_le hpq)
   have hg : AEMeasurable g p := ((hf.mono_ac hac).sub_const _).eNorm.pow_const 2
   have hcmp : (fun x ↦ p.rnDeriv q x * g x) ≤ᵐ[p] (fun x ↦ c * g x) :=
     hw.mono fun _ h ↦ mul_le_mul_left h _

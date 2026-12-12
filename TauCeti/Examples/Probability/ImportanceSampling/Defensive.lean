@@ -86,10 +86,10 @@ theorem snisAsymptoticVariance_two_atom_defensive :
     simp only [div_eq_mul_inv, inv_inv]
     ennreal_arith
 
--- A defensive mixture dominates its target component for every positive mixing weight.
+-- A defensive mixture dominates its target component for every nonnegative mixing weight.
 example {α : Type*} [MeasurableSpace α] (p r : Measure α) [IsFiniteMeasure p] [IsFiniteMeasure r]
-    {a : ℝ≥0} (ha : a ≠ 0) {f : α → ℝ} (hf : Measurable f) :
+    {a : ℝ≥0} {f : α → ℝ} (hf : Measurable f) :
     snisAsymptoticVariance p (a • p + (1 - a) • r) f ≤ evariance f p / a :=
-  snisAsymptoticVariance_defensive_le p r ha hf.aemeasurable
+  snisAsymptoticVariance_defensive_le p r hf.aemeasurable
 
 end TauCeti.Examples

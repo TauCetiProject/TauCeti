@@ -90,6 +90,11 @@ theorem isIsogeny_of_isIso (f : A ⟶ B) [IsIso f] : IsIsogeny f :=
 
 namespace IsIsogeny
 
+/-- An isogeny of abelian schemes is an isogeny of the underlying group schemes. -/
+theorem toGrpFunctor_map {f : A ⟶ B} (hf : IsIsogeny f) :
+    GroupScheme.IsIsogeny (toGrpFunctor.map f) :=
+  hf
+
 /-- The underlying scheme morphism of an abelian-scheme isogeny is finite. -/
 theorem isFinite {f : A ⟶ B} (hf : IsIsogeny f) : IsFinite (toOverHom f).left :=
   (isIsogeny_iff_isFinite_and_surjective f).mp hf |>.1
