@@ -382,6 +382,12 @@ theorem toBlocks₂₂_gradedGram [Zero R] [One R] [Neg R] (N : R) :
     (gradedGram X s N).toBlocks₂₂ = gradedStringGram s N := by
   rw [gradedGram_eq_fromBlocks, toBlocks_fromBlocks₂₂]
 
+/-- With an empty string the graded Gram matrix is the identity. -/
+@[simp] theorem gradedGram_zero [Zero R] [One R] [Neg R] (N : R) :
+    gradedGram X 0 N = 1 := by
+  have h : gradedStringGram 0 N = 1 := Subsingleton.elim _ _
+  rw [gradedGram_eq_fromBlocks, h, fromBlocks_one]
+
 /-- The graded Gram matrix acts as the identity on the rows indexed by `X`. -/
 theorem gradedGram_mul_apply_inl [Fintype X] [NonAssocRing R] (N : R) {m : Type*}
     (M : Matrix (X ⊕ Fin s) m R) (x : X) (j : m) :
@@ -397,7 +403,7 @@ theorem gradedGram_mul_apply_inr [Fintype X] [NonAssocRing R] (N : R) {m : Type*
   simp [Matrix.mul_apply, Fintype.sum_sum_type]
 
 /-- The graded Gram matrix is hermitian when `N` is self-adjoint. -/
-theorem isHermitian_gradedGram [Ring R] [StarRing R] {N : R} (hN : star N = N) :
+theorem isHermitian_gradedGram [NonAssocRing R] [StarRing R] {N : R} (hN : star N = N) :
     (gradedGram X s N).IsHermitian := by
   ext (x | a) (y | b)
   · simp [(isHermitian_one (n := X) (α := R)).apply]
@@ -449,6 +455,11 @@ theorem isUnit_det_gradedGram [CommRing R] {N : R} (hN : IsUnit N) :
   obtain ⟨u, rfl⟩ := hN
   exact isUnit_det_of_right_inverse (gradedGram_mul_gradedGram u.mul_inv)
 
+/-- The graded Gram matrix of a unit `N` is a unit. -/
+theorem isUnit_gradedGram [CommRing R] {N : R} (hN : IsUnit N) :
+    IsUnit (gradedGram X s N) :=
+  (isUnit_iff_isUnit_det _).2 (isUnit_det_gradedGram hN)
+
 /-- The inverse graded Gram matrix has zero entries between grades that are not opposite. -/
 theorem inv_gradedGram_apply_eq_zero_of_add_ne_zero [CommRing R] {N : R} {i k : X ⊕ Fin s}
     (h : gradedGrade X s i + gradedGrade X s k ≠ 0) : (gradedGram X s N)⁻¹ i k = 0 := by
@@ -489,6 +500,45 @@ theorem raisesDegree_formAdjoint_gradedGram [CommRing R] [StarRing R] {N : R} {d
 
 end Gram
 
+section Degree
+
+variable [Fintype X] [DecidableEq X]
+
+/-- A row of the Gram product only uses entries from the opposite grade. -/
+private theorem gradedGram_mul_apply_eq_zero_of_oppositeGrade [NonAssocRing R] (N : R)
+    (A : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) (i j : X ⊕ Fin s)
+    (h : ∀ k, gradedGrade X s i + gradedGrade X s k = 0 → A k j = 0) :
+    (gradedGram X s N * A) i j = 0 := by
+  cases i with
+  | inl x => rw [gradedGram_mul_apply_inl, h (.inl x) (by simp)]
+  | inr a => rw [gradedGram_mul_apply_inr,
+      h (.inr a.rev) (by simp only [gradedGrade_inr_rev, add_neg_cancel]), mul_zero]
+
+/-- A matrix supported where the sum of the grades is at most `-d` becomes degree-raising
+by `d` after left multiplication by the graded Gram matrix. -/
+theorem raisesDegree_gradedGram_mul_of_apply_eq_zero [NonAssocRing R] {d : ℤ} (N : R)
+    {A : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R}
+    (h : ∀ i j, -d < gradedGrade X s i + gradedGrade X s j → A i j = 0) :
+    RaisesDegree (gradedGrade X s) d (gradedGram X s N * A) := by
+  refine raisesDegree_iff.2 fun i j hij ↦ ?_
+  by_contra hd
+  exact hij (gradedGram_mul_apply_eq_zero_of_oppositeGrade N A i j
+    fun k hk ↦ h k j (by omega))
+
+/-- Multiplication by the graded Gram matrix converts degree raising into a vanishing
+condition symmetric in the two indices. -/
+theorem raisesDegree_iff_gradedGram_mul_apply_eq_zero [Ring R] {d : ℤ} {N N' : R}
+    (hN : N' * N = 1) (A : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) :
+    RaisesDegree (gradedGrade X s) d A ↔ ∀ i j,
+      -d < gradedGrade X s i + gradedGrade X s j → (gradedGram X s N * A) i j = 0 := by
+  refine ⟨fun h i j hij ↦ ?_, fun h ↦ ?_⟩
+  · exact gradedGram_mul_apply_eq_zero_of_oppositeGrade N A i j
+      fun k hk ↦ h.apply_eq_zero (r := k) (s := j) (by omega)
+  · simpa only [← Matrix.mul_assoc, gradedGram_mul_gradedGram hN, Matrix.one_mul] using
+      raisesDegree_gradedGram_mul_of_apply_eq_zero N' h
+
+end Degree
+
 /-! ### Even strings -/
 
 section Even
@@ -511,7 +561,7 @@ theorem gradedGram_eq_of_even [Zero R] [One R] [Neg R] (hs : Even s) (N N' : R) 
     · simp only [gradedGram_inr_inr, ite_eq_right hij]
 
 /-- The graded Gram matrix of an even string is Hermitian for any middle parameter. -/
-theorem isHermitian_gradedGram_of_even [Ring R] [StarRing R] (hs : Even s) (N : R) :
+theorem isHermitian_gradedGram_of_even [NonAssocRing R] [StarRing R] (hs : Even s) (N : R) :
     (gradedGram X s N).IsHermitian := by
   rw [gradedGram_eq_of_even (X := X) hs N 1]
   exact isHermitian_gradedGram (star_one R)
@@ -1025,7 +1075,8 @@ section Map
 variable {S : Type*}
 
 /-- The graded Gram matrix is compatible with ring homomorphisms. -/
-@[simp] theorem gradedGram_map [Ring R] [Ring S] [DecidableEq X] (f : R →+* S) (N : R) :
+@[simp] theorem gradedGram_map [NonAssocRing R] [NonAssocRing S] [DecidableEq X]
+    (f : R →+* S) (N : R) :
     (gradedGram X s N).map f = gradedGram X s (f N) := by
   ext (x | a) (y | b) <;> simp [Matrix.one_apply, apply_ite f]
 

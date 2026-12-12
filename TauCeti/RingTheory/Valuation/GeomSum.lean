@@ -20,7 +20,9 @@ differs from `d` by an element of valuation at most `v (α - 1)`. Hence
 `∑ i ∈ Finset.range (d ^ n), α ^ i` inductively via `TauCeti.geom_sum_range_mul` yields the
 `n`-th power bound `v (∑ i ∈ Finset.range (d ^ n), α ^ i) ≤ max (v (α - 1)) (v (d : R)) ^ n`,
 together with its `AddValuation` counterpart and the induced divisibility criterion whenever `v`
-(for example a pullback `v'.comap f`) reflects divisibility by `(d : R) ^ m`.
+(for example a pullback `v'.comap f`) reflects divisibility by `(d : R) ^ m`. Applied to `1 + x`,
+the power-length bound controls `(1 + x) ^ (d ^ n) - 1` by factoring it as the geometric sum
+times `x`.
 
 ## Main results
 
@@ -28,6 +30,8 @@ together with its `AddValuation` counterpart and the induced divisibility criter
   `v (∑ i ∈ Finset.range d, α ^ i) ≤ max (v (α - 1)) (v (d : R))` when `v α ≤ 1`.
 * `Valuation.map_geom_sum_pow_le`:
   `v (∑ i ∈ Finset.range (d ^ n), α ^ i) ≤ max (v (α - 1)) (v (d : R)) ^ n` when `v α ≤ 1`.
+* `Valuation.map_one_add_pow_pow_sub_one_le`:
+  `v ((1 + x) ^ (p ^ n) - 1) ≤ v x * max (v (p : R)) (v x) ^ n` when `v x ≤ 1`.
 * `Valuation.pow_dvd_geom_sum_pow`: divisibility
   `(d : R) ^ m ∣ ∑ i ∈ Finset.range (d ^ n), α ^ i` whenever `v` reflects divisibility by
   `(d : R) ^ m` and `max (v (α - 1)) (v (d : R)) ^ n ≤ v (d : R) ^ m`.
@@ -68,12 +72,20 @@ theorem map_geom_sum_pow_le (v : Valuation R Γ₀) {α : R} (hα : v α ≤ 1) 
   induction n with
   | zero => simp
   | succ n ih =>
-    have hαpow : v (α ^ d ^ n) ≤ 1 := (v.map_pow α (d ^ n)).trans_le (pow_le_one' hα _)
+    have hαpow : v (α ^ d ^ n) ≤ 1 := (v.map_pow α (d ^ n)).trans_le (pow_le_one hα _)
     have hsub : v (α ^ d ^ n - 1) ≤ v (α - 1) := v.map_pow_sub_one_le hα (d ^ n)
     have hstep : v (∑ j ∈ Finset.range d, (α ^ d ^ n) ^ j) ≤ max (v (α - 1)) (v (d : R)) :=
       (v.map_geom_sum_le_max hαpow d).trans (max_le_max hsub le_rfl)
     rw [pow_succ, TauCeti.geom_sum_range_mul, map_mul, pow_succ]
     exact mul_le_mul' ih hstep
+
+/-- Taking the `p^n`-th power of an element `1 + x` of the closed unit ball contracts its
+distance from `1` by a factor bounded by `(max (v p) (v x))^n`. -/
+theorem map_one_add_pow_pow_sub_one_le (v : Valuation R Γ₀) {x : R} (hx : v x ≤ 1)
+    (p n : ℕ) : v ((1 + x) ^ p ^ n - 1) ≤ v x * max (v (p : R)) (v x) ^ n := by
+  have hval : v (1 + x) ≤ 1 := (v.map_add 1 x).trans (by simp [hx])
+  rw [← geom_sum_mul, add_sub_cancel_left, map_mul, mul_comm]
+  exact mul_le_mul_right (by simpa [max_comm] using v.map_geom_sum_pow_le hval p n) _
 
 /-- If a valuation `v` on `R` reflects divisibility by `(d : R) ^ m` and
 `max (v (α - 1)) (v (d : R)) ^ n ≤ v (d : R) ^ m`, then `(d : R) ^ m` divides
@@ -91,8 +103,8 @@ theorem pow_dvd_geom_sum_pow (v : Valuation R Γ₀) {α : R} {d m n : ℕ}
     · have hsub : v (α - 1) = v α := v.map_sub_eq_of_lt_left (v.map_one.symm ▸ hα)
       have hmax : 1 < max (v (α - 1)) (v (d : R)) :=
         hα.trans_le (hsub ▸ le_max_left _ _)
-      have hpow := one_lt_pow' hmax n.succ_ne_zero
-      exact absurd ((hpow.trans_le h).trans_le (pow_le_one' (v.map_natCast_le_one d) m))
+      have hpow := one_lt_pow hmax n.succ_ne_zero
+      exact absurd ((hpow.trans_le h).trans_le (pow_le_one (v.map_natCast_le_one d) m))
         (lt_irrefl 1)
 
 end Valuation

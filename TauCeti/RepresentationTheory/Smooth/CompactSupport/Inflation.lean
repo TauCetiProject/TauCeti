@@ -34,7 +34,7 @@ theorem convIndicator_mapDomain_subtype_apply {G Q R : Type*} [Group G] [Topolog
   induction a using MonoidAlgebra.induction_linear with
   | zero => simp
   | add a b ha hb =>
-    simp only [mapDomain_add, map_add, Submodule.coe_add, LocallyConstant.add_apply, coeff_add,
+    simp only [mapDomain_add, map_add, Submodule.coe_add, add_apply, coeff_add,
       Finsupp.add_apply, ha, hb]
     split_ifs <;> simp
   | single k c =>

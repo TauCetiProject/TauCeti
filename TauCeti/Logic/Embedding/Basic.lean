@@ -15,6 +15,8 @@ Transferring an injective function `f : α₁ → β₁` along equivalences `e�
 `{f : α₁ → β₁ // Function.Injective f}` and `{f : α₂ → β₂ // Function.Injective f}`, obtained by
 conjugating `Equiv.embeddingCongr e₁ e₂` along `Equiv.subtypeInjectiveEquivEmbedding`.
 
+The one-point embedding `Function.Embedding.punit` evaluates to its chosen value.
+
 ## Main definitions
 
 * `Equiv.subtypeInjectiveCongr`: equivalence on subtypes of injective functions induced by
@@ -63,3 +65,11 @@ theorem subtypeInjectiveCongr_trans {α₁ α₂ α₃ β₁ β₂ β₃ : Sort*
   (rfl)
 
 end Equiv
+
+namespace Function.Embedding
+
+/-- The embedding of a one-point type takes its unique point to the chosen value. -/
+@[simp]
+theorem punit_apply {α : Sort*} (a : α) (x : PUnit.{u}) : punit a x = a := (rfl)
+
+end Function.Embedding

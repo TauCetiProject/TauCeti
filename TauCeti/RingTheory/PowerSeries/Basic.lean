@@ -25,6 +25,7 @@ coefficients `map f` acts on the constant coefficient.
 
 ## Main definitions
 
+* `PowerSeries.coeffZ f k`: the coefficient of `f` at an integer index, zero at negative indices.
 * `PowerSeries.constantCoeffAlgHom A`: the constant coefficient `S⟦X⟧ →ₐ[A] S`.
 
 ## Main results
@@ -63,6 +64,40 @@ coefficients `map f` acts on the constant coefficient.
 public section
 
 open scoped PowerSeries
+
+namespace PowerSeries
+
+section CoeffZ
+
+variable {R : Type*} [Semiring R]
+
+/-- The coefficient `c_k` of the power series `f` at an integer index, `0` for `k < 0`. -/
+noncomputable def coeffZ (f : PowerSeries R) (k : ℤ) : R :=
+  if k < 0 then 0 else PowerSeries.coeff k.toNat f
+
+/-- The defining formula of `coeffZ`. -/
+theorem coeffZ_def (f : PowerSeries R) (k : ℤ) :
+    coeffZ f k = if k < 0 then 0 else PowerSeries.coeff k.toNat f := (rfl)
+
+/-- At a natural index `coeffZ` is the coefficient. -/
+@[simp high]
+theorem coeffZ_natCast (f : PowerSeries R) (k : ℕ) : coeffZ f k = PowerSeries.coeff k f := by
+  simp [coeffZ_def]
+
+/-- At a negative index `coeffZ` vanishes. -/
+@[simp]
+theorem coeffZ_of_neg (f : PowerSeries R) {k : ℤ} (hk : k < 0) : coeffZ f k = 0 := by
+  simp [coeffZ_def, hk]
+
+/-- At a nonnegative index `coeffZ` is the coefficient. -/
+@[simp]
+theorem coeffZ_of_nonneg (f : PowerSeries R) {k : ℤ} (hk : 0 ≤ k) :
+    coeffZ f k = PowerSeries.coeff k.toNat f := by
+  simp [coeffZ_def, hk]
+
+end CoeffZ
+
+end PowerSeries
 
 namespace TauCeti
 

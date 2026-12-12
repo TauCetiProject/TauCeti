@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
 
 /-!
 # Precomposition on bicategories of pseudofunctors
@@ -138,5 +139,29 @@ lemma precomposition_mapId (F : B' ⥤ᵖ C) :
 lemma precomposition_mapComp {F G H : B' ⥤ᵖ C} (η : F ⟶ G) (θ : G ⟶ H) :
     (P.precomposition C).mapComp η θ = P.whiskerLeftComp η θ :=
   (rfl)
+
+/-- Restricting an adjoint equivalence evaluates its unit at the image object. -/
+theorem precomposition_mapEquivalence_unit_hom_as_app {F G : B' ⥤ᵖ C}
+    (e : F ≌ G) (a : B) :
+    ((P.precomposition C).mapEquivalence e).unit.hom.as.app a =
+      e.unit.hom.as.app (P.obj a) := by
+  simp only [mapEquivalence_unit, Iso.trans_hom, Iso.symm_hom, PrelaxFunctor.map₂Iso_hom,
+    homCategory_comp_as_app]
+  simp only [precomposition_mapId, precomposition_map₂,
+    precomposition_mapComp, whiskerLeftId_inv_as_app, whiskerLeft₂_as_app,
+    whiskerLeftComp_hom_as_app]
+  exact (Category.id_comp _).trans (Category.comp_id _)
+
+/-- Restricting an adjoint equivalence evaluates its counit at the image object. -/
+theorem precomposition_mapEquivalence_counit_hom_as_app {F G : B' ⥤ᵖ C}
+    (e : F ≌ G) (a : B) :
+    ((P.precomposition C).mapEquivalence e).counit.hom.as.app a =
+      e.counit.hom.as.app (P.obj a) := by
+  simp only [mapEquivalence_counit, Iso.trans_hom, Iso.symm_hom, PrelaxFunctor.map₂Iso_hom,
+    homCategory_comp_as_app]
+  simp only [precomposition_mapId, precomposition_map₂,
+    precomposition_mapComp, whiskerLeftId_hom_as_app, whiskerLeft₂_as_app,
+    whiskerLeftComp_inv_as_app]
+  exact (Category.id_comp _).trans (Category.comp_id _)
 
 end CategoryTheory.Pseudofunctor

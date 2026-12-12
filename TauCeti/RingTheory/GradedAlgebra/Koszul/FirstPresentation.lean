@@ -109,6 +109,11 @@ instance instModuleFirstLetterModule : Module Aᵐᵒᵖ G.firstLetterModule :=
 def firstLetterTensor (x : V₁) (a : A) : G.firstLetterModuleCarrier :=
   BalancedTensorProduct.tmul k S₀ x a
 
+/-- The pure-tensor constructor agrees with the underlying balanced tensor product.
+This formula lets linear maps on the balanced carrier act on the bundled presentation. -/
+theorem firstLetterTensor_eq_tmul (x : V₁) (a : A) :
+    G.firstLetterTensor x a = BalancedTensorProduct.tmul k S₀ x a := by rfl
+
 /-- A pure tensor with zero generator is zero. -/
 @[simp] theorem firstLetterTensor_zero_left (a : A) : G.firstLetterTensor 0 a = 0 :=
   BalancedTensorProduct.zero_tmul k S₀ a
@@ -326,6 +331,14 @@ private theorem firstPresentationMap_inclusion_eq_iff (p : ℤ) (z w : G.firstLe
     G.firstPresentationMap_inclusion]
   exact Subtype.val_injective.eq_iff
 
+/-- A homogeneous strand element lands in the presentation kernel exactly when its product
+vanishes. -/
+theorem firstLetterInclusion_mem_ker_firstPresentationMap_iff (p : ℤ)
+    (w : G.firstLetterStrand p) :
+    G.firstLetterInclusion p w ∈ LinearMap.ker G.firstPresentationMap.hom ↔
+      G.firstLetterMul p w = 0 := by
+  simpa only [LinearMap.mem_ker, map_zero] using G.firstPresentationMap_inclusion_eq_iff p w 0
+
 /-- The presentation has no kernel in degree one. -/
 theorem firstPresentationMap_injOn :
     Set.InjOn G.firstPresentationMap.hom (G.firstLetterModule.grading.piece 1) := by
@@ -409,10 +422,6 @@ theorem IsRightKoszul.ker_firstPresentationMap_eq_span {G : InternalGrading k A 
         (G.firstLetterInclusion 1 '' (LinearMap.ker (G.firstLetterMul 1) : Set _)) := by
   let L := kernelObj G.firstPresentationMap
   have hL := h.isGeneratedInDegree_two_kernelObj_firstPresentationMap
-  have he (w : G.firstLetterStrand 1) :
-      G.firstLetterInclusion 1 w ∈ LinearMap.ker G.firstPresentationMap.hom ↔
-        w ∈ LinearMap.ker (G.firstLetterMul 1) := by
-    simpa only [LinearMap.mem_ker, map_zero] using G.firstPresentationMap_inclusion_eq_iff 1 w 0
   refine le_antisymm (fun z hz => ?_) (Submodule.span_le.2 ?_)
   · let x : L := ⟨z, hz⟩
     have hx := (isGeneratedInDegree_iff _ _).1 hL x
@@ -424,8 +433,9 @@ theorem IsRightKoszul.ker_firstPresentationMap_eq_span {G : InternalGrading k A 
     change t.val ∈ G.firstLetterModule.grading.piece (1 + 1) at ht'
     rw [G.firstLetterModule_piece] at ht'
     obtain ⟨w, hw⟩ := ht'
-    exact ⟨w, (he w).1 (hw ▸ t.prop), hw⟩
+    exact ⟨w, LinearMap.mem_ker.mpr
+      ((G.firstLetterInclusion_mem_ker_firstPresentationMap_iff 1 w).1 (hw ▸ t.prop)), hw⟩
   · rintro _ ⟨w, hw, rfl⟩
-    exact (he w).2 hw
+    exact (G.firstLetterInclusion_mem_ker_firstPresentationMap_iff 1 w).2 (LinearMap.mem_ker.mp hw)
 
 end TauCeti.InternalGrading

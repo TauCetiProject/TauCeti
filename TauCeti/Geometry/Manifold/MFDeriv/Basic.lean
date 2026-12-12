@@ -215,7 +215,7 @@ theorem mfderiv_comp_const_add_smul_apply (u : F → M) (c w : F) (ε : 𝕜) (v
     exact (zero_smul 𝕜 (mfderiv 𝓘(𝕜, F) I u (c + (0 : 𝕜) • w) v)).symm
   have hφ : HasMFDerivAt 𝓘(𝕜, F) 𝓘(𝕜, F) (fun w ↦ c + ε • w) w
       (ε • ContinuousLinearMap.id 𝕜 F) :=
-    (((hasFDerivAt_id w).const_smul ε).const_add c).hasMFDerivAt
+    (((hasFDerivAt_id (𝕜 := 𝕜) w).const_smul ε).const_add c).hasMFDerivAt
   by_cases hu : MDifferentiableAt 𝓘(𝕜, F) I u (c + ε • w)
   · have h := (hu.hasMFDerivAt.comp w hφ).mfderiv
     rw [Function.comp_def] at h

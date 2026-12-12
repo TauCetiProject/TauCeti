@@ -230,7 +230,7 @@ private theorem apply_self_mem_bot_of_single_mem {Λ : Subalgebra A (Matrix n n 
       split_ifs <;> grind
     rw [this]
     exact Λ.add_mem (Λ.mul_mem (Λ.mul_mem (h i) hx) (h i)) (Λ.sub_mem Λ.one_mem (h i))
-  have := ((isIntegral_algHom_iff _ diagonal_injective).1 (hΛ.isIntegral hd)).map
+  have := ((isIntegral_algHom_iff _ Matrix.diagonal_injective).1 (hΛ.isIntegral hd)).map
     (Pi.evalAlgHom A (fun _ : n => K) i)
   rw [Pi.evalAlgHom_apply, Function.update_self] at this
   exact Algebra.mem_bot.2 (IsIntegrallyClosed.isIntegral_iff.1 this)
