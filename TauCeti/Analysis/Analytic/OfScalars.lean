@@ -175,7 +175,7 @@ theorem _root_.TauCeti.hasSum_choose_mul_mul_pow_changeOrigin_ofScalars
     (hy : ‖y‖ₑ < (ofScalars 𝕂 c).radius) (k : ℕ) :
     HasSum (fun n ↦ (n.choose k : 𝕂) * c n * y ^ (n - k))
       ((ofScalars 𝕂 c).changeOrigin y k fun _ ↦ 1) := by
-  have hsum := ContinuousMultilinearMap.hasSum_eval
+  have hsum := hasSum_apply
     (((ofScalars 𝕂 c).hasFPowerSeriesOnBall_changeOrigin k (pos_of_gt hy)).hasSum
       (mem_eball_zero_iff.mpr hy)) fun _ ↦ (1 : 𝕂)
   rw [zero_add] at hsum
