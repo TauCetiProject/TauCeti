@@ -50,6 +50,8 @@ its explicit `f 0` term and hence the Hansen–Pedersen inequality.
 * `TauCeti.IsOperatorConvexOn.cfc_sum_conjTranspose_mul_mul_le`: finite Kraus Jensen.
 * `TauCeti.IsOperatorConvexOn.cfc_conjTranspose_mul_mul_le_add_of_conjTranspose_mul_self_le_one`
   gives the inequality with its correction term.
+* `TauCeti.IsOperatorConcaveOn.conjTranspose_mul_cfc_mul_le_cfc_of_conjTranspose_mul_self_le_one`
+  gives the concave Hansen–Pedersen inequality.
 * `TauCeti.isOperatorConvexOn_and_apply_zero_nonpos_iff_forall_cfc_conjTranspose_mul_mul_le`
   gives the contraction criterion.
 
@@ -285,6 +287,19 @@ theorem IsOperatorConvexOn.cfc_conjTranspose_mul_mul_le_of_conjTranspose_mul_sel
     cfc f (Kᴴ * A * K) ≤ Kᴴ * cfc f A * K := by
   exact (hf.cfc_conjTranspose_mul_mul_le_add_of_conjTranspose_mul_self_le_one h0 hA hAI hK).trans
     (add_le_of_nonpos_right (smul_nonpos_of_nonpos_of_nonneg hf0 (sub_nonneg.mpr hK)))
+
+/-- The Hansen–Pedersen inequality for an operator-concave function on a spectral set `I`.
+If `0 ∈ I`, `0 ≤ f 0`, and `Kᴴ * K ≤ 1`, then for Hermitian `A` with spectrum in `I`,
+`Kᴴ * cfc f A * K ≤ cfc f (Kᴴ * A * K)`. -/
+theorem IsOperatorConcaveOn.conjTranspose_mul_cfc_mul_le_cfc_of_conjTranspose_mul_self_le_one
+    {f : ℝ → ℝ} {I : Set ℝ} (hf : IsOperatorConcaveOn f I) (h0 : 0 ∈ I) (hf0 : 0 ≤ f 0)
+    {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
+    {A : Matrix m m ℂ} (hA : A.IsHermitian) (hAI : spectrum ℝ A ⊆ I)
+    {K : Matrix m n ℂ} (hK : Kᴴ * K ≤ 1) :
+    Kᴴ * cfc f A * K ≤ cfc f (Kᴴ * A * K) := by
+  have h := (isOperatorConcaveOn_iff.1 hf
+    ).cfc_conjTranspose_mul_mul_le_of_conjTranspose_mul_self_le_one h0 (neg_nonpos.2 hf0) hA hAI hK
+  rwa [cfc_neg, cfc_neg, Matrix.mul_neg, Matrix.neg_mul, neg_le_neg_iff] at h
 
 /-- For a spectral set containing zero, operator convexity with `f 0 ≤ 0` is equivalent to
 `cfc f (Kᴴ * A * K) ≤ Kᴴ * cfc f A * K` for all rectangular `K` with `Kᴴ * K ≤ 1` and
