@@ -32,19 +32,6 @@ namespace TauCeti
 
 variable {G : Type*} [Group G] [Finite G]
 
-/-- A finite group isomorphic to a power `ι → S` of a simple group `S` has composition length
-`Nat.card ι`. The simple group need not be assumed finite: for nonempty `ι` it embeds in the
-finite group as the constant functions. -/
-private theorem compositionLength_eq_of_mulEquiv_fun {Q S ι : Type*} [Group Q] [Group S] [Finite Q]
-    [Finite ι] [IsSimpleGroup S] (e : Q ≃* (ι → S)) : compositionLength Q = Nat.card ι := by
-  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
-  · rw [Nat.card_of_isEmpty, compositionLength_eq_zero_iff]
-    exact e.toEquiv.subsingleton
-  · have : Finite S := Finite.of_injective (fun x ↦ e.symm fun _ ↦ x) fun x y h ↦
-      congr_fun (e.symm.injective h) i
-    rw [compositionLength_congr e, compositionLength_fun, ← card_compositionFactors,
-      compositionFactors_of_isSimpleGroup, Multiset.card_singleton, mul_one]
-
 /-- Along a monotone sequence of normal subgroups, the composition factors of the last term are
 those of the first together with those of the successive quotients. -/
 private theorem compositionFactors_last_eq_add_sum :
@@ -70,11 +57,14 @@ namespace ChiefSeries
 theorem compositionFactors_eq_sum (s : ChiefSeries G) (h₀ : s.head = ⊥) (h₁ : s.last = ⊤) :
     compositionFactors G = ∑ i : Fin s.length, compositionFactors
       ((s i.succ : Subgroup G) ⧸ (s i.castSucc : Subgroup G).subgroupOf (s i.succ)) := by
+  -- The sequence runs from `⊥`, which has no composition factors, to `⊤ ≅ G`.
+  simp only [RelSeries.head, RelSeries.last] at h₀ h₁
+  have hbot : (s 0 : Subgroup G) = ⊥ := by simp [h₀]
+  have htop : (s (Fin.last s.length) : Subgroup G) = ⊤ := by simp [h₁]
   have h := compositionFactors_last_eq_add_sum s s.strictMono.monotone
-  rwa [RelSeries.apply_last, h₁, RelSeries.apply_zero, h₀, CompleteSublattice.coe_top,
-    CompleteSublattice.coe_bot, compositionFactors_congr Subgroup.topEquiv,
-    compositionFactors_eq_zero_iff.2 (inferInstance : Subsingleton (⊥ : Subgroup G)),
-    zero_add] at h
+  rwa [compositionFactors_congr ((MulEquiv.subgroupCongr htop).trans Subgroup.topEquiv),
+    compositionFactors_congr (MulEquiv.subgroupCongr hbot),
+    compositionFactors_eq_zero_iff (G := (⊥ : Subgroup G)).2 inferInstance, zero_add] at h
 
 /-- The composition length of a finite group is the sum of the exponents of its chief factors:
 if the chief factors `s (i + 1) ⧸ s i` of a chief series from `⊥` to `⊤` are the powers

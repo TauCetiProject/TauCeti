@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.CompositionSeries.JordanHolder
+import Mathlib.Logic.Equiv.Fin.Basic
+import TauCeti.Algebra.Group.Equiv.Pi
 
 /-!
 # Composition factors of products
@@ -23,6 +25,11 @@ read off its chief factors, each of which is such a power.
   composition length of `G × H`.
 * `TauCeti.compositionFactors_fun`, `TauCeti.compositionLength_fun`: composition factors and
   composition length of `ι → H`.
+* `TauCeti.compositionFactors_fun_of_isSimpleGroup`,
+  `TauCeti.compositionLength_fun_of_isSimpleGroup`: the power `ι → S` of a finite simple group `S`
+  has `Nat.card ι` composition factors, all equal to `S`.
+* `TauCeti.compositionLength_eq_of_mulEquiv_fun`: a finite group isomorphic to `ι → S`, for a
+  simple group `S`, has composition length `Nat.card ι`.
 -/
 
 public section
@@ -51,13 +58,6 @@ theorem compositionLength_prod :
   rw [← card_compositionFactors, compositionFactors_prod, Multiset.card_add,
     card_compositionFactors, card_compositionFactors]
 
-omit [Finite G] in
-/-- `Fin (n + 1) → H` is the product of `H` and `Fin n → H`, through the value at `0` and the
-tail. -/
-private def finSuccFunMulEquiv (n : ℕ) : (Fin (n + 1) → H) ≃* H × (Fin n → H) where
-  toEquiv := (Fin.consEquiv fun _ ↦ H).symm
-  map_mul' _ _ := rfl
-
 /-- The composition factors of a finite power `ι → H` are those of `H`, each repeated
 `Nat.card ι` times. -/
 @[simp]
@@ -71,7 +71,9 @@ theorem compositionFactors_fun (ι : Type*) [Finite ι] :
     rw [zero_smul, compositionFactors_eq_zero_iff]
     infer_instance
   | succ n ih =>
-    rw [compositionFactors_congr (finSuccFunMulEquiv n), compositionFactors_prod, ih, succ_nsmul']
+    -- `Fin (n + 1) → H` is `H × (Fin n → H)`, through `Fin (n + 1) ≃ Option (Fin n)`.
+    rw [compositionFactors_congr ((MulEquiv.arrowCongr (finSuccEquiv n) (.refl H)).trans
+      MulEquiv.piOptionEquivProd), compositionFactors_prod, ih, succ_nsmul']
 
 /-- The composition length of a finite power `ι → H` is `Nat.card ι` times that of `H`. -/
 @[simp]
@@ -79,5 +81,29 @@ theorem compositionLength_fun (ι : Type*) [Finite ι] :
     compositionLength (ι → H) = Nat.card ι * compositionLength H := by
   rw [← card_compositionFactors, compositionFactors_fun, Multiset.card_nsmul,
     card_compositionFactors]
+
+/-- The composition factors of a finite power `ι → H` of a finite simple group `H` are
+`Nat.card ι` copies of `H`. -/
+theorem compositionFactors_fun_of_isSimpleGroup (ι : Type*) [Finite ι] [IsSimpleGroup H] :
+    compositionFactors (ι → H) = Nat.card ι • {IsoClass.mk H} := by
+  rw [compositionFactors_fun, compositionFactors_of_isSimpleGroup]
+
+/-- A finite power `ι → H` of a finite simple group `H` has composition length `Nat.card ι`. -/
+theorem compositionLength_fun_of_isSimpleGroup (ι : Type*) [Finite ι] [IsSimpleGroup H] :
+    compositionLength (ι → H) = Nat.card ι := by
+  rw [compositionLength_fun, compositionLength_eq_one_iff.2 ‹_›, mul_one]
+
+omit [Finite H] in
+/-- A finite group `G` isomorphic to a power `ι → H` of a simple group `H` has composition length
+`Nat.card ι`. The simple group need not be assumed finite: for nonempty `ι` it embeds in the
+finite group as the constant functions. -/
+theorem compositionLength_eq_of_mulEquiv_fun {ι : Type*} [Finite ι] [IsSimpleGroup H]
+    (e : G ≃* (ι → H)) : compositionLength G = Nat.card ι := by
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
+  · rw [Nat.card_of_isEmpty, compositionLength_eq_zero_iff]
+    exact e.toEquiv.subsingleton
+  · have : Finite H := Finite.of_injective (fun x ↦ e.symm fun _ ↦ x) fun x y h ↦
+      congr_fun (e.symm.injective h) i
+    rw [compositionLength_congr e, compositionLength_fun_of_isSimpleGroup]
 
 end TauCeti

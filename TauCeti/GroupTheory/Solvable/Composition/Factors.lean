@@ -64,19 +64,21 @@ theorem compositionFactors_of_isSolvable (G : Type u) [Group G] [Finite G] [Grou
   have := Fact.mk hp
   have hcard := Subgroup.card_eq_card_quotient_mul_card_subgroup (N : Subgroup G)
   have hN0 : Nat.card (N : Subgroup G) ≠ 0 := Nat.card_pos.ne'
-  -- Split off the factor `G ⧸ N ≅ ZMod p` and apply the induction hypothesis to `N`.
-  rw [← compositionFactors_quotient_add (N : Subgroup G), compositionFactors_of_isSimpleGroup,
-    IsoClass.mk_eq_mk_of_mulEquiv (mulEquivOfPrimeCardEq (G' := Multiplicative (ZMod _)) rfl
-      (by rw [Nat.card_congr Multiplicative.toAdd, Nat.card_zmod])),
-    ih _ (by rw [hcard]; exact lt_mul_left Nat.card_pos hp.one_lt) _ rfl, Multiset.singleton_add,
-    Multiset.cons_coe]
+  have e : G ⧸ (N : Subgroup G) ≃* Multiplicative (ZMod (Nat.card (G ⧸ (N : Subgroup G)))) :=
+    mulEquivOfPrimeCardEq rfl (by rw [Nat.card_congr Multiplicative.toAdd, Nat.card_zmod])
+  have hlt : Nat.card (N : Subgroup G) < Nat.card G := by
+    rw [hcard]
+    exact lt_mul_left Nat.card_pos hp.one_lt
   have hperm : (Nat.card G).primeFactorsList.Perm
       (Nat.card (G ⧸ (N : Subgroup G)) :: (Nat.card (N : Subgroup G)).primeFactorsList) := by
     rw [hcard]
     simpa [Nat.primeFactorsList_prime hp] using Nat.perm_primeFactorsList_mul hp.ne_zero hN0
-  exact Multiset.coe_eq_coe.2 (hperm.pmap
-    (fun (p : ℕ) hp ↦ haveI : NeZero p := ⟨hp.ne_zero⟩; IsoClass.mk (Multiplicative (ZMod p)))
-    (H₂ := fun _ h ↦ hperm.symm.subset h |> Nat.prime_of_mem_primeFactorsList)).symm
+  -- Split off the factor `G ⧸ N ≅ ZMod p`, apply the induction hypothesis to `N`, and reorder the
+  -- prime factors of `Nat.card G` as `p` followed by those of `Nat.card N`.
+  rw [← compositionFactors_quotient_add (N : Subgroup G), compositionFactors_of_isSimpleGroup,
+    IsoClass.mk_eq_mk_of_mulEquiv e, ih _ hlt _ rfl, Multiset.coe_eq_coe.2 (hperm.pmap _
+      (H₂ := fun _ h ↦ hperm.symm.subset h |> Nat.prime_of_mem_primeFactorsList)),
+    List.pmap_cons, ← Multiset.cons_coe, Multiset.singleton_add]
 
 /-- The composition length of a finite solvable group `G` is the number `Ω(Nat.card G)` of prime
 factors of its order, counted with multiplicity. -/

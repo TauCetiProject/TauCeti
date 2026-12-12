@@ -216,11 +216,23 @@ theorem mapSubtypeHom_apply (N : Subgroup G) (H : Subgroup N) :
     mapSubtypeHom N H = H.map N.subtype :=
   (rfl)
 
+/-- Pulling subgroups back along a surjective homomorphism preserves composition steps. -/
+def comapHom {Q : Type*} [Group Q] (f : G →* Q) (hf : Function.Surjective f) :
+    SetRel.Hom {p : Subgroup Q × Subgroup Q | p.1.IsCompositionStep p.2}
+      {p : Subgroup G × Subgroup G | p.1.IsCompositionStep p.2} :=
+  ⟨fun H ↦ H.comap f, fun {_ _} h ↦ h.comap _ hf⟩
+
+/-- `comapHom f hf` sends a subgroup to its preimage under `f`. -/
+@[simp]
+theorem comapHom_apply {Q : Type*} [Group Q] (f : G →* Q) (hf : Function.Surjective f)
+    (H : Subgroup Q) : comapHom f hf H = H.comap f :=
+  (rfl)
+
 /-- Pulling subgroups of `G ⧸ N` back to `G` preserves composition steps. -/
 def comapMkHom (N : Subgroup G) [N.Normal] :
     SetRel.Hom {p : Subgroup (G ⧸ N) × Subgroup (G ⧸ N) | p.1.IsCompositionStep p.2}
       {p : Subgroup G × Subgroup G | p.1.IsCompositionStep p.2} :=
-  ⟨fun H ↦ H.comap (mk' N), fun {_ _} h ↦ h.comap _ (mk'_surjective N)⟩
+  comapHom (mk' N) (mk'_surjective N)
 
 /-- `comapMkHom N` sends a subgroup of `G ⧸ N` to its preimage in `G`. -/
 @[simp]
@@ -283,6 +295,13 @@ theorem extension_mk_length (t : GroupCompositionSeries N) (s : GroupComposition
   change t.toRelSeries.last.map N.subtype = N
   rw [t.last_eq_top, Subgroup.map_top, Subgroup.range_subtype]
 
+/-- Pulling a step back along a surjective homomorphism does not change its factor class. -/
+private theorem mk_comap_quotient {Q : Type*} [Group Q] [Finite Q] (f : G →* Q)
+    (hf : Function.Surjective f) (K H : Subgroup Q) [(K.subgroupOf H).Normal] :
+    IsoClass.mk (H.comap f ⧸ (K.comap f).subgroupOf (H.comap f)) =
+      IsoClass.mk (H ⧸ K.subgroupOf H) :=
+  IsoClass.mk_eq_mk_of_mulEquiv (f.comapSubquotientEquivOfSurjective hf K H)
+
 /-- The factors of the extension of a composition series of `G ⧸ N` by one of `N` are the factors
 of the two series: pushing into `G` and pulling back along `G → G ⧸ N` preserve factors. -/
 theorem factors_extension [Finite G] (t : GroupCompositionSeries N)
@@ -298,8 +317,7 @@ theorem factors_extension [Finite G] (t : GroupCompositionSeries N)
     exacts [extension_castAdd t s i, extension_succ_castAdd t s i]
   · refine (mk_quotient_congr (H' := (s i.castSucc).comap (mk' N))
       (K' := (s i.succ).comap (mk' N)) ?_ ?_).trans
-      (IsoClass.mk_eq_mk_of_mulEquiv
-        ((mk' N).comapSubquotientEquivOfSurjective (mk'_surjective N) (s i.castSucc) (s i.succ)))
+      (mk_comap_quotient (mk' N) (mk'_surjective N) (s i.castSucc) (s i.succ))
     exacts [extension_natAdd t s i, extension_succ_natAdd t s i]
 
 end GroupCompositionSeries
@@ -363,20 +381,14 @@ theorem compositionLength_quotient_add (N : Subgroup G) [N.Normal] :
   rw [← card_compositionFactors, ← card_compositionFactors, ← card_compositionFactors,
     ← Multiset.card_add, compositionFactors_quotient_add]
 
-/-- Pulling subgroups back along a group isomorphism preserves composition steps. -/
-private def comapMulEquivHom {H : Type*} [Group H] (e : G ≃* H) :
-    SetRel.Hom {p : Subgroup H × Subgroup H | p.1.IsCompositionStep p.2}
-      {p : Subgroup G × Subgroup G | p.1.IsCompositionStep p.2} :=
-  ⟨fun K ↦ K.comap (e : G →* H), fun {_ _} h ↦ h.comap _ e.surjective⟩
-
 /-- The composition series of `G` whose terms are the preimages of the terms of a composition
 series of `H` under an isomorphism `e : G ≃* H`. -/
 private def GroupCompositionSeries.comapMulEquiv {H : Type*} [Group H] (e : G ≃* H)
     (s : GroupCompositionSeries H) : GroupCompositionSeries G where
-  toRelSeries := s.toRelSeries.map (comapMulEquivHom e)
+  toRelSeries := s.toRelSeries.map (comapHom (e : G →* H) e.surjective)
   head_eq_bot := by
-    simpa [comapMulEquivHom, s.head_eq_bot] using (MonoidHom.ker_eq_bot_iff _).2 e.injective
-  last_eq_top := by simp [comapMulEquivHom, s.last_eq_top]
+    simpa [s.head_eq_bot] using (MonoidHom.ker_eq_bot_iff _).2 e.injective
+  last_eq_top := by simp [s.last_eq_top]
 
 /-- Pulling a composition series back along an isomorphism does not change its factors. -/
 private theorem GroupCompositionSeries.factors_comapMulEquiv {H : Type*} [Group H] [Finite H]
@@ -387,9 +399,8 @@ private theorem GroupCompositionSeries.factors_comapMulEquiv {H : Type*} [Group 
     IsoClass.mk ((s i.succ).comap (e : G →* H) ⧸
       ((s i.castSucc).comap (e : G →* H)).subgroupOf ((s i.succ).comap (e : G →* H)))) = _
   rw [factors_def]
-  refine Multiset.map_congr rfl fun i _ ↦ ?_
-  exact IsoClass.mk_eq_mk_of_mulEquiv
-    ((e : G →* H).comapSubquotientEquivOfSurjective e.surjective (s i.castSucc) (s i.succ))
+  exact Multiset.map_congr rfl fun i _ ↦
+    mk_comap_quotient (e : G →* H) e.surjective (s i.castSucc) (s i.succ)
 
 /-- Isomorphic finite groups have the same composition factors. -/
 theorem compositionFactors_congr {H : Type*} [Group H] [Finite H] (e : G ≃* H) :
