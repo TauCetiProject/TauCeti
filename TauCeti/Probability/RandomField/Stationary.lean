@@ -9,7 +9,7 @@ public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
 public import TauCeti.Probability.RandomField.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
-import TauCeti.LinearAlgebra.Matrix.OfReal
+import TauCeti.Analysis.PositiveDefinite.RealValued
 import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 import TauCeti.Probability.RandomField.GaussianField.Basic
 
@@ -248,13 +248,10 @@ theorem posSemidef_covariance (hZ : IsSecondOrderStationary Z P) :
 /-- The stationary covariance of a second-order stationary field is positive definite. -/
 theorem isPositiveDefiniteSub_stationaryCov (hZ : IsSecondOrderStationary Z P) :
     IsPositiveDefiniteSub fun h ↦ (stationaryCov Z P h : ℂ) := by
-  rw [isPositiveDefiniteSub_iff_posSemidef]
-  have h := hZ.posSemidef_covariance.map_ofReal
-  have heq : (Matrix.of fun s t ↦ cov[Z s, Z t; P]).map ((↑) : ℝ → ℂ) =
-      fun a b ↦ (stationaryCov Z P (a - b) : ℂ) := by
-    ext a b
-    simp [hZ.covariance_eq]
-  rwa [heq] at h
+  refine isPositiveDefiniteSub_ofReal_iff_posSemidef.2 ?_
+  convert hZ.posSemidef_covariance using 1
+  ext s t
+  simp [hZ.covariance_eq]
 
 /-- The stationary covariance is bounded by its value at the origin: `|C(h)| ≤ C(0)`. -/
 theorem abs_stationaryCov_le (hZ : IsSecondOrderStationary Z P) (h : G) :
@@ -321,12 +318,8 @@ theorem exists_isGaussianProcess_stationaryCov (C : G → ℝ)
       IsGaussianProcess (fun t (ω : G → ℝ) ↦ ω t) P ∧ (∀ t, ∫ ω, ω t ∂P = 0) ∧
       IsSecondOrderStationary (fun t (ω : G → ℝ) ↦ ω t) P ∧
       stationaryCov (fun t (ω : G → ℝ) ↦ ω t) P = C := by
-  -- The kernel `C (s - t)` is the real part of a positive semidefinite complex kernel.
-  have hK : (Matrix.of fun s t ↦ C (s - t)).PosSemidef := by
-    convert (isPositiveDefiniteSub_iff_posSemidef.1 hC).map_re using 1
-    ext s t
-    exact (Complex.ofReal_re (C (s - t))).symm
-  obtain ⟨P, hP, hG, hmean, hcov⟩ := exists_isGaussianProcess_coord 0 _ hK
+  obtain ⟨P, hP, hG, hmean, hcov⟩ :=
+    exists_isGaussianProcess_coord 0 _ (isPositiveDefiniteSub_ofReal_iff_posSemidef.1 hC)
   refine ⟨P, hP, hG, hmean, ⟨hG.isSecondOrderField, fun s t ↦ ?_, fun s t h ↦ ?_⟩,
     funext fun h ↦ ?_⟩
   · simp only [hmean, Pi.zero_apply]
