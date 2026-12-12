@@ -73,8 +73,8 @@ the theta functions, are the same in both conventions.
 * `ZLattice.norm_twistedTranslate_appellHumbertData_apply_zero`,
   `ZLattice.norm_twistedTranslate_sigmaSignData_apply_zero`: the norm of a twisted translate at `0`
   is `‖(T_u f)(0)‖ = exp (-π ‖u‖² / (2 A)) ‖f u‖`.
-* `ZLattice.form_nsmul_sigmaSignData_mul_of_covolume_eq`,
-  `ZLattice.twistedTranslate_nsmul_sigmaSignData_comp_mul_of_covolume_eq`: if
+* `ZLattice.form_nsmul_appellHumbertData_mul_of_covolume_eq`,
+  `ZLattice.twistedTranslate_nsmul_appellHumbertData_comp_mul_of_covolume_eq`: if
   `‖a‖² A = N A'`, then pulling back the degree-`n` form of `Λ'` along `z ↦ a z` gives the
   degree-`n N` form of `Λ`, and twisted translations commute with pullback `z ↦ g (a z)`.
 
@@ -92,7 +92,7 @@ covolume. The isogenies of that file are in `TauCeti.Algebra.Module.ZLattice.Com
 `ZLattice.mem_of_forall_im_hermitianForm_eq_intCast` is adapted from
 `New.riemannForm_periods_mul_eq_sub` and the second half of the proof of
 `New.addSubgroupOf_dualLattice_nsmul_eq_range`, in the same file.
-`ZLattice.twistedTranslate_nsmul_sigmaSignData_comp_mul_of_covolume_eq` is adapted from
+`ZLattice.twistedTranslate_nsmul_appellHumbertData_comp_mul_of_covolume_eq` is adapted from
 `New.CMLattice.twistedTranslate_comp_isogeny` in `grh/src/Lib/CM/Sigma/ThetaSections.lean` of
 the same repository and commit, generalized from CM lattices to arbitrary lattices in `ℂ`.
 
@@ -483,30 +483,33 @@ theorem norm_twistedTranslate_sigmaSignData_apply_zero (f : ℂ → ℂ) (u : �
 section Pullback
 
 variable {Λ Λ' : Submodule ℤ ℂ} [DiscreteTopology Λ] [IsZLattice ℝ Λ] [DiscreteTopology Λ']
-  [IsZLattice ℝ Λ']
+  [IsZLattice ℝ Λ'] {χ : Λ → Circle} {ψ : Λ' → Circle}
 
-/-- If `‖a‖² * covolume Λ = N * covolume Λ'`, the form of `(n * N) • (H, ε)` for `Λ` is the
-pullback along `z ↦ a * z` of the form of `n • (H', ε')` for `Λ'`. -/
-theorem form_nsmul_sigmaSignData_mul_of_covolume_eq {a : ℂ} {N : ℕ}
+/-- If `‖a‖² * covolume Λ = N * covolume Λ'`, the degree-`n * N` form for `Λ` is the pullback
+along `z ↦ a * z` of the degree-`n` form for `Λ'`, independently of the multipliers. -/
+theorem form_nsmul_appellHumbertData_mul_of_covolume_eq {a : ℂ} {N : ℕ}
+    (hχ : IsAppellHumbertMultiplier Λ χ) (hψ : IsAppellHumbertMultiplier Λ' ψ)
     (hcov : ‖a‖ ^ 2 * covolume Λ = N * covolume Λ') (n : ℕ) (v w : ℂ) :
-    ((n * N) • sigmaSignData Λ).form v w = (n • sigmaSignData Λ').form (a * v) (a * w) := by
+    ((n * N) • appellHumbertData Λ χ hχ).form v w =
+      (n • appellHumbertData Λ' ψ hψ).form (a * v) (a * w) := by
   have hH := hermitianForm_mul_of_covolume_eq (covolume_pos Λ).ne' (covolume_pos Λ').ne' hcov w v
   simp only [ofReal_natCast] at hH
   simp only [TauCeti.AppellHumbertData.form_nsmul, ← Nat.cast_smul_eq_nsmul ℂ,
-    smul_apply, smul_eq_mul, form_sigmaSignData_apply, Nat.cast_mul]
+    smul_apply, smul_eq_mul, form_appellHumbertData_apply, Nat.cast_mul]
   calc
     _ = (n : ℂ) * π * ((N : ℂ) * hermitianForm Λ w v) := by rw [hermitianForm_apply]; ring
     _ = _ := by rw [← hH, hermitianForm_apply]; ring
 
 /-- Twisted translation commutes with pullback `z ↦ g (a * z)` when
 `‖a‖² * covolume Λ = N * covolume Λ'`. -/
-theorem twistedTranslate_nsmul_sigmaSignData_comp_mul_of_covolume_eq {a : ℂ} {N : ℕ}
+theorem twistedTranslate_nsmul_appellHumbertData_comp_mul_of_covolume_eq {a : ℂ} {N : ℕ}
+    (hχ : IsAppellHumbertMultiplier Λ χ) (hψ : IsAppellHumbertMultiplier Λ' ψ)
     (hcov : ‖a‖ ^ 2 * covolume Λ = N * covolume Λ') (n : ℕ) (g : ℂ → ℂ) (u : ℂ) :
-    ((n * N) • sigmaSignData Λ).twistedTranslate u (fun z ↦ g (a * z)) =
-      fun z ↦ (n • sigmaSignData Λ').twistedTranslate (a * u) g (a * z) := by
+    ((n * N) • appellHumbertData Λ χ hχ).twistedTranslate u (fun z ↦ g (a * z)) =
+      fun z ↦ (n • appellHumbertData Λ' ψ hψ).twistedTranslate (a * u) g (a * z) := by
   funext z
   simp only [TauCeti.AppellHumbertData.twistedTranslate_apply,
-    form_nsmul_sigmaSignData_mul_of_covolume_eq hcov, mul_add]
+    form_nsmul_appellHumbertData_mul_of_covolume_eq hχ hψ hcov, mul_add]
 
 end Pullback
 

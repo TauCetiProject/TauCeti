@@ -222,7 +222,7 @@ theorem IsVertexConnected.exists_open_ear_of_sup_edge [Finite V] {s t : V}
   obtain ⟨u, P, hinj, hu, hP, hint, hdisj⟩ := h.exists_fan hx hU2
   have htransfer (i : Fin 2) : ∀ e ∈ (P i).edges, e ∈ G.edgeSet := by
     intro e he
-    induction e with | h v w => ?_
+    induction e with | mk v w => ?_
     refine ((P i).adj_of_mem_edges he).elim id fun hedge ↦ False.elim ?_
     rw [edge_adj] at hedge
     have hvU : v ∈ U := by rcases hedge.1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> assumption

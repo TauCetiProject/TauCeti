@@ -40,8 +40,8 @@ theorem coeFn_tensorLpL_parabolicDilation (hl : 0 < l)
     (coeFn_tensorLpL (p := p) u v)
   filter_upwards [coeFn_tensorLpL (p := p) (parabolicDilation E r E hl u)
     (parabolicDilation E r E hl v),
-    coeFn_parabolicDilation_of_ae_eq hl (EventuallyEq.refl _ (u : E → E)),
-    coeFn_parabolicDilation_of_ae_eq hl (EventuallyEq.refl _ (v : E → E)),
+    coeFn_parabolicDilation hl u,
+    coeFn_parabolicDilation hl v,
     h] with x hx hu hv huv
   simp only [Function.comp_apply] at huv
   rw [hx, hu, hv, huv]
@@ -51,7 +51,7 @@ variable {q : ℝ≥0∞} [Fact (1 ≤ q)]
 
 /-- Scaling a quadratic forcing term contributes the square of the time-change factor's
 spatial scale in addition to the velocity scaling. -/
-private theorem oseenConvolutionL_tensorLpL_velocityDilation (hpq : p ≤ q) (hl : 0 < l)
+private theorem oseenConvolutionL_tensorLpL_parabolicDilation (hpq : p ≤ q) (hl : 0 < l)
     (s : ℝ) (u v : Lp E r (volume : Measure E)) :
     oseenConvolutionL hpq s
       (tensorLpL p (parabolicDilation E r E hl u)
@@ -63,7 +63,7 @@ private theorem oseenConvolutionL_tensorLpL_velocityDilation (hpq : p ≤ q) (hl
     (coeFn_tensorLpL_parabolicDilation hl u v)
   apply Lp.ext
   filter_upwards [h, Lp.coeFn_smul (l ^ 2) (parabolicDilation E q E hl F),
-    coeFn_parabolicDilation_of_ae_eq hl (EventuallyEq.refl _ (F : E → E))]
+    coeFn_parabolicDilation hl F]
     with x hx hy hz
   rw [hx, hy, Pi.smul_apply, hz, smul_smul]
 
@@ -75,7 +75,7 @@ theorem oseenDuhamel_parabolicDilation (hpq : p ≤ q) (hl : 0 < l) (ν t : ℝ)
         (fun s ↦ parabolicDilation E r E hl (v (l ^ 2 * s))) t =
       parabolicDilation E q E hl (oseenDuhamel hpq ν u v (l ^ 2 * t)) := by
   let F := fun s ↦ oseenConvolutionL hpq (ν * (l ^ 2 * t - s)) (tensorLpL p (u s) (v s))
-  simp only [oseenDuhamel_def, oseenConvolutionL_tensorLpL_velocityDilation]
+  simp only [oseenDuhamel_def, oseenConvolutionL_tensorLpL_parabolicDilation]
   have htime (s : ℝ) : l ^ 2 * (ν * (t - s)) = ν * (l ^ 2 * t - l ^ 2 * s) := by ring
   simp only [htime]
   -- Fold the rescaled integrand to use the same function on both sides of interval substitution.
@@ -87,7 +87,7 @@ theorem oseenDuhamel_parabolicDilation (hpq : p ≤ q) (hl : 0 < l) (ν t : ℝ)
     mul_zero, intervalIntegral_parabolicDilation]
 
 /-- Parabolic dilation of a mild solution, with scaled initial velocity and final time. -/
-theorem IsNavierStokesMildSolution.velocityDilation {p₀ : ℝ≥0∞} [Fact (1 ≤ p₀)] {hp₀ : p₀ ≠ ∞}
+theorem IsNavierStokesMildSolution.parabolicDilation {p₀ : ℝ≥0∞} [Fact (1 ≤ p₀)] {hp₀ : p₀ ≠ ∞}
     {ν T : ℝ} {a : Lp E p₀ (volume : Measure E)} {u : ℝ → Lp E r (volume : Measure E)}
     (hu : IsNavierStokesMildSolution p hp₀ ν T a u) (hl : 0 < l) :
     IsNavierStokesMildSolution p hp₀ ν (T / l ^ 2) (parabolicDilation E p₀ E hl a)
@@ -102,8 +102,8 @@ theorem IsNavierStokesMildSolution.velocityDilation {p₀ : ℝ≥0∞} [Fact (1
   let H := (heatSemigroup hp₀).realOperator (ν * (l ^ 2 * t)) a
   let B := oseenDuhamel (ENNReal.HolderTriple.le r r p) ν u u (l ^ 2 * t)
   filter_upwards [coeFn_parabolicDilation_of_ae_eq hl (hu _ ht'),
-    coeFn_parabolicDilation_of_ae_eq hl (EventuallyEq.refl _ (H : E → E)),
-    coeFn_parabolicDilation_of_ae_eq hl (EventuallyEq.refl _ (B : E → E))]
+    coeFn_parabolicDilation hl H,
+    coeFn_parabolicDilation hl B]
     with x hx hH hB
   rw [Pi.sub_apply]
   rw [hH, hB, ← smul_sub]

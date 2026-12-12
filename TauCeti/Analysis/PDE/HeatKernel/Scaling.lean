@@ -61,7 +61,7 @@ theorem heatSemigroup_realOperator_parabolicDilation (hp : p ≠ ∞) (hl : 0 < 
   by_cases hs : 0 < s
   · apply Lp.ext
     have h := coeFn_heatConvolutionL_of_ae_eq_comp_smul (t := s) (le_refl p) hl
-      (coeFn_parabolicDilation_of_ae_eq hl (EventuallyEq.refl _ (a : E → F)))
+      (coeFn_parabolicDilation hl a)
     have hscaled := heatConvolutionL_ae_eq_realOperator hp (le_refl p)
       (mul_pos (sq_pos_of_pos hl) hs) a
     exact (heatConvolutionL_ae_eq_realOperator hp (le_refl p) hs _).symm.trans <| h.trans
