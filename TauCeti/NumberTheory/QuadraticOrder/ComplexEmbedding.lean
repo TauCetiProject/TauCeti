@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.MetricSpace.Ultra.Basic
 public import TauCeti.NumberTheory.NumberField.Discriminant.Stickelberger
 public import TauCeti.NumberTheory.NumberField.Global.Orders.IntAddMulOrder
 public import TauCeti.NumberTheory.NumberField.Quadratic.ComplexEmbedding
 public import TauCeti.NumberTheory.QuadraticOrder.Basic
 public import TauCeti.Data.Int.DivMod
 import TauCeti.Algebra.QuadraticAlgebra.Star
+import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.OrderOfConductor
 
 /-!
@@ -48,6 +50,13 @@ see `map_toSubalgebra_intAddMulOrder_eq_complexOrder`).
   `TauCeti.QuadraticOrder.map_toSubalgebra_intAddMulOrder_eq_complexOrder`:
   span presentation `ℤ + ℤ · (f · complexGenerator D)` of `complexOrder (f² D)` and comparison with
   `ℤ + f 𝓞 K` for any imaginary quadratic field `K` and complex embedding `K →+* ℂ`.
+* `RingHom.norm_le_one_of_mem_complexOrder`: a ring homomorphism from `ℂ` to
+  an ultrametric seminormed ring with power-multiplicative norm maps `complexOrder D` into the
+  closed unit ball.
+  Adapted from Tau Ceti PR #53827 by ajirving, following
+  `New.mem_normPairClosure_of_pow_eq` in `Lib.General.NumberTheory.PadicLimitsValuation` of
+  https://github.com/lsernau/grh-lean (commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 ## References
 
@@ -325,7 +334,8 @@ theorem map_toSubalgebra_intAddMulOrder_eq_complexOrder {K : Type*} [Field K] [N
   have : Fact (¬ IsSquare D) := ⟨fun ⟨r, hr⟩ ↦ by nlinarith [sq_nonneg r]⟩
   have hD4 := Int.sq_mul_emod_four_eq_zero_or_one
     (TauCeti.NumberField.discr_emod_four_eq_zero_or_one K) f
-  obtain ⟨δ, hδ⟩ := Multiquadratic.exists_sq_eq_discr hK
+  have : Algebra.IsQuadraticExtension ℚ K := ⟨hK⟩
+  obtain ⟨δ, hδ⟩ := NumberField.QuadraticField.exists_sq_eq_discr K
   have hfδ : ((f : K) * δ) ^ 2 = (D : K) := by rw [mul_pow, hδ]; push_cast [D]; ring
   rw [← numberFieldOrderOfSqrt_eq_intAddMulOrder hK hD4 rfl ((f : K) * δ) hfδ,
     numberFieldOrderOfSqrt_toSubalgebra, Subalgebra.map_map]
@@ -353,5 +363,15 @@ theorem apply_coe_mem_complexOrder {K : Type*} [Field K] [NumberField K]
   rw [map_toSubalgebra_intAddMulOrder_eq_complexOrder hK hD0] at hx
   convert hx using 2
   simp
+
+/-- **Integrality bound for `complexOrder D`.** A ring homomorphism from `ℂ` to an ultrametric
+seminormed ring with power-multiplicative norm maps every element of `complexOrder D` into the
+closed unit ball, since it is integral over `ℤ`. -/
+theorem _root_.RingHom.norm_le_one_of_mem_complexOrder {R : Type*} [SeminormedRing R]
+    [IsUltrametricDist R] {D : ℤ} {hD0 : D ≤ 0} {hD : D % 4 = 0 ∨ D % 4 = 1} (ι : ℂ →+* R)
+    (hR : IsPowMul (‖·‖ : R → ℝ)) {α : ℂ} (hα : α ∈ complexOrder D hD0 hD) : ‖ι α‖ ≤ 1 :=
+  IsUltrametricDist.norm_le_one_of_isIntegral hR
+    (((Algebra.IsIntegral.isIntegral (⟨α, hα⟩ : complexOrder D hD0 hD)).map
+      (complexOrder D hD0 hD).val).map ι.toIntAlgHom)
 
 end TauCeti.QuadraticOrder

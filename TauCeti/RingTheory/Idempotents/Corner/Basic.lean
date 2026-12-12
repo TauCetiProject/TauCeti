@@ -81,6 +81,10 @@ is `(1 - e)`.
   corner `eᵢ A eᵢ` is `eᵢ x`.
 * `CompleteOrthogonalIdempotents.val_center`: a complete orthogonal family of idempotents of the
   centre of an algebra is one of the algebra.
+* `IsIdempotentElem.isNoetherianRing_corner`: the corner of a left Noetherian semiring at any
+  idempotent is left Noetherian. The right Noetherian version
+  `IsIdempotentElem.isNoetherianRing_corner_mulOpposite` is in
+  `TauCeti.RingTheory.Idempotents.Corner.Opposite`.
 
 ## References
 
@@ -376,6 +380,41 @@ theorem compressAlgHom_surjective : Function.Surjective (he.compressAlgHom R hc)
 
 end AlgHom
 
+/-- The corner of a left Noetherian semiring at any idempotent is left Noetherian. -/
+theorem isNoetherianRing_corner [IsNoetherianRing A] : IsNoetherianRing he.Corner := by
+  -- Extending left ideals to A reflects inclusion: compression recovers the original ideal.
+  let extend (L : Ideal he.Corner) : Ideal A := Ideal.span (Subtype.val '' (L : Set he.Corner))
+  have recover (L : Ideal he.Corner) (x : A) (hx : x ∈ extend L) :
+      ∀ a : A, he.compress (a * x) ∈ L := by
+    induction hx using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨y, hy, rfl⟩ := hx
+      -- Restore the corner type after image elimination so its unital multiplication elaborates.
+      change he.Corner at y
+      intro a
+      have h : he.compress (a * y.val) = he.compress a * (y : he.Corner) := by
+        apply Subtype.ext
+        simp only [val_compress, Corner.val_mul]
+        simp only [mul_assoc, he.corner_val_mul, he.mul_corner_val]
+      rw [h]
+      exact L.mul_mem_left _ hy
+    | zero => intro a; simp
+    | add x y _ _ hx hy =>
+      intro a
+      simpa only [mul_add, compress_add] using L.add_mem (hx a) (hy a)
+    | smul r x _ hx =>
+      intro a
+      simpa only [smul_eq_mul, ← mul_assoc] using hx (a * r)
+  let f : Ideal he.Corner ↪o Ideal A := OrderEmbedding.ofMapLEIff extend (by
+    intro L M
+    constructor
+    · intro h y hy
+      have hmem : y.val ∈ extend M := h (Ideal.subset_span ⟨y, hy, rfl⟩)
+      simpa using recover M y.val hmem 1
+    · intro h
+      exact Ideal.span_mono (Set.image_mono h))
+  exact isNoetherian_iff.mpr f.dual.wellFoundedLT
+
 section RestrictCorner
 
 variable {R : Type v} [CommSemiring R] [Algebra R A] {B : Type*} [Semiring B] [Algebra R B]
@@ -428,7 +467,7 @@ variable (R : Type v) [CommSemiring R] {A : Type u} [Ring A] [Algebra R A]
 /-- The kernel of compression `A →ₐ[R] eAe` onto a central idempotent corner is the principal
 ideal `(1 - e)`. -/
 theorem ker_compressAlgHom :
-    RingHom.ker (he.compressAlgHom R hc) = Ideal.span {1 - e} :=
+    RingHom.ker (he.compressAlgHom R hc : A →+* he.Corner) = Ideal.span {1 - e} :=
   he.ker_eq_span_one_sub_of_iff_mul_eq_zero hc.comm (he.compressAlgHom R hc : A →+* he.Corner)
     fun x ↦ by
       rw [AlgHom.coe_toRingHom]
@@ -441,11 +480,11 @@ include hc in
 kernel the principal ideal `(1 - e)`. -/
 theorem ker_eq_span_one_sub_of_injective_restrictCorner {B : Type*} [Semiring B] [Algebra R B]
     (φ : A →ₐ[R] B) (hφ : φ e = 1) (hinj : Function.Injective (he.restrictCorner φ hφ)) :
-    RingHom.ker φ = Ideal.span {1 - e} := by
+    RingHom.ker (φ : A →+* B) = Ideal.span {1 - e} := by
   rw [← he.ker_compressAlgHom R hc]
   ext x
-  rw [RingHom.mem_ker, RingHom.mem_ker, ← he.restrictCorner_compressAlgHom hc φ hφ,
-    map_eq_zero_iff _ hinj]
+  rw [RingHom.mem_ker, RingHom.mem_ker, AlgHom.coe_toRingHom, AlgHom.coe_toRingHom,
+    ← he.restrictCorner_compressAlgHom hc φ hφ, map_eq_zero_iff _ hinj]
 
 end CentralRing
 
@@ -510,6 +549,35 @@ theorem cornerMap_surjective (f : A →ₙ+* B) (h : f e = e') (hf : Function.Su
   refine ⟨he.compress x, ?_⟩
   rw [cornerMap_compress, hx, he'.compress_val]
 
+/-- Injectivity on the ambient corner is equivalent to injectivity of the corner map. -/
+theorem injOn_corner_iff_injective_cornerMap {f : A →ₙ+* B} (h : f e = e') :
+    Set.InjOn f (Subsemigroup.corner e) ↔ Function.Injective (he.cornerMap he' f h) := by
+  refine ⟨fun hf x y hxy => Subtype.ext (hf x.property y.property ?_),
+    fun hf x hx y hy hxy => ?_⟩
+  · rw [← val_cornerMap he he' f h, ← val_cornerMap he he' f h, hxy]
+  · let x' : he.Corner := ⟨x, hx⟩
+    let y' : he.Corner := ⟨y, hy⟩
+    refine congrArg Subtype.val (@hf x' y' (Subtype.ext ?_))
+    rwa [val_cornerMap, val_cornerMap]
+
+/-- An injective homomorphism is injective on every idempotent corner. -/
+theorem cornerMap_injective {f : A →ₙ+* B} (h : f e = e') (hf : Function.Injective f) :
+    Function.Injective (he.cornerMap he' f h) :=
+  (he.injOn_corner_iff_injective_cornerMap he' h).mp hf.injOn
+
+/-- A nonunital homomorphism injective on `EAE` is injective on the corner of any idempotent
+`e` with `E * e = e = e * E`. The element `E` need not itself be idempotent. -/
+theorem cornerMap_injective_of_injOn_corner {E : A} (hEe : E * e = e)
+    (heE : e * E = e) {f : A →ₙ+* B} (h : f e = e') (hf : Set.InjOn f (Subsemigroup.corner E)) :
+    Function.Injective (he.cornerMap he' f h) := by
+  apply (he.injOn_corner_iff_injective_cornerMap he' h).mp
+  apply hf.mono
+  rintro _ ⟨a, rfl⟩
+  refine ⟨e * a * e, ?_⟩
+  calc
+    E * (e * a * e) * E = (E * e) * a * (e * E) := by simp only [mul_assoc]
+    _ = e * a * e := by rw [hEe, heE]
+
 /-- A ring equivalence `f` with `f e = e'` restricts to an equivalence between the corners
 `eAe ≃+* e'Be'`. -/
 def cornerEquiv (f : A ≃+* B) (h : f e = e') : he.Corner ≃+* he'.Corner where
@@ -555,6 +623,19 @@ theorem val_cornerAlgHom_apply (f : A →ₐ[R] B) (h : f e = e') (x : he.Corner
 theorem cornerAlgHom_surjective {f : A →ₐ[R] B} (h : f e = e') (hf : Function.Surjective f) :
     Function.Surjective (he.cornerAlgHom he' f h) :=
   he.cornerMap_surjective he' _ h hf
+
+/-- An algebra homomorphism injective on an idempotent corner is injective on every
+smaller idempotent corner. -/
+theorem cornerAlgHom_injective_of_injOn_corner {E : A}
+    (hEe : E * e = e) (heE : e * E = e) {f : A →ₐ[R] B} (h : f e = e')
+    (hf : Set.InjOn f (Subsemigroup.corner E)) :
+    Function.Injective (he.cornerAlgHom he' f h) :=
+  he.cornerMap_injective_of_injOn_corner he' hEe heE h hf
+
+/-- An injective algebra homomorphism is injective on every idempotent corner. -/
+theorem cornerAlgHom_injective {f : A →ₐ[R] B} (h : f e = e') (hf : Function.Injective f) :
+    Function.Injective (he.cornerAlgHom he' f h) :=
+  he.cornerMap_injective he' h hf
 
 /-- An algebra equivalence `f` with `f e = e'` restricts to an equivalence of corner algebras
 `eAe ≃ₐ[R] e'Be'`. -/
@@ -689,6 +770,12 @@ theorem compressLinearMap_comp_cornerValLinearMap :
 finite-dimensional. -/
 instance isNoetherian_corner [IsNoetherian R A] : IsNoetherian R he.Corner :=
   isNoetherian_of_linearEquiv (he.cornerLinearEquivCornerSubmodule (R := R)).symm
+
+/-- **The corner of a module-finite algebra is module-finite**: `eAe` is the image of `A` under
+the surjective compression `x ↦ e * x * e`. -/
+instance finite_corner [Module.Finite R A] : Module.Finite R he.Corner :=
+  .of_surjective he.compressLinearMap fun b ↦
+    ⟨b.val, by rw [compressLinearMap_apply, compress_val]⟩
 
 end IsIdempotentElem
 

@@ -8,15 +8,18 @@ module
 -- `TauCeti.laurentFunctions`, the subalgebra restricted into below, and the characters spanning
 -- it; this module also re-exports `TauCeti.weightChar`.
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.LaurentFunctions
--- `TauCeti.diagGL`, the diagonal embedding of the torus points, and `TauCeti.det_diagGL`.
+-- `Matrix.GeneralLinearGroup.diagonal`, the diagonal embedding of the torus points, and
+-- `TauCeti.det_diagGL`.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
--- `TauCeti.Matrix.GeneralLinearGroup.rationalFunctions`, restricted along `diagGL` below.
+-- `TauCeti.Matrix.GeneralLinearGroup.rationalFunctions`, restricted along
+-- `Matrix.GeneralLinearGroup.diagonal` below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunctions.Basic
 
 /-!
 # Restricting a rational function on `GL n R` to the diagonal torus
 
-A rational function on `GL n R` restricts along the diagonal embedding `TauCeti.diagGL` to a
+A rational function on `GL n R` restricts along the diagonal embedding
+`Matrix.GeneralLinearGroup.diagonal` to a
 Laurent function on the torus (`TauCeti.comp_diagGL_mem_laurentFunctions`). The determinant becomes
 the product of the coordinates, hence a character, so inverting a power of it stays inside the
 algebra; a polynomial in the matrix entries becomes a polynomial in the coordinates, because an
@@ -50,19 +53,21 @@ variable {R : Type u} [CommRing R] {n : ℕ}
 /-- A matrix entry of a diagonal matrix, as a function of the point of the torus, is a Laurent
 function: off the diagonal it vanishes, and on the diagonal it is a coordinate. -/
 theorem entry_diagGL_mem_laurentFunctions (p : Fin n × Fin n) :
-    (fun t : Fin n → Rˣ ↦ (diagGL t : Matrix (Fin n) (Fin n) R) p.1 p.2)
+    (fun t : Fin n → Rˣ ↦ (GeneralLinearGroup.diagonal t : Matrix (Fin n) (Fin n) R) p.1 p.2)
       ∈ laurentFunctions R (Fin n) := by
   by_cases hp : p.1 = p.2
-  · have h : (fun t : Fin n → Rˣ ↦ (diagGL t : Matrix (Fin n) (Fin n) R) p.1 p.2)
+  · have h : (fun t : Fin n → Rˣ ↦ (GeneralLinearGroup.diagonal t : Matrix (Fin n) (Fin n) R) p.1
+      p.2)
         = ⇑(weightCharHom R (Pi.single p.1 1)) := by
       funext t
-      rw [diagGL_apply, weightCharHom_single]
+      rw [GeneralLinearGroup.coe_diagonal_apply_apply, weightCharHom_single]
       simp [hp]
     rw [h]
     exact weightCharHom_mem_laurentFunctions R _
-  · have h : (fun t : Fin n → Rˣ ↦ (diagGL t : Matrix (Fin n) (Fin n) R) p.1 p.2) = 0 := by
+  · have h : (fun t : Fin n → Rˣ ↦ (GeneralLinearGroup.diagonal t : Matrix (Fin n) (Fin n) R) p.1
+      p.2) = 0 := by
       funext t
-      rw [diagGL_apply]
+      rw [GeneralLinearGroup.coe_diagonal_apply_apply]
       simp [hp]
     rw [h]
     exact zero_mem _
@@ -71,7 +76,8 @@ theorem entry_diagGL_mem_laurentFunctions (p : Fin n × Fin n) :
 function on the torus. -/
 theorem eval_diagGL_mem_laurentFunctions (P : MvPolynomial (Fin n × Fin n) R) :
     (fun t : Fin n → Rˣ ↦
-        MvPolynomial.eval (fun p ↦ (diagGL t : Matrix (Fin n) (Fin n) R) p.1 p.2) P)
+        MvPolynomial.eval (fun p ↦ (GeneralLinearGroup.diagonal t : Matrix (Fin n) (Fin n)
+            R) p.1 p.2) P)
       ∈ laurentFunctions R (Fin n) := by
   induction P using MvPolynomial.induction_on with
   | C a =>
@@ -90,24 +96,27 @@ inverted character and stays inside the algebra, while the numerator is handled 
 `TauCeti.eval_diagGL_mem_laurentFunctions`. -/
 theorem comp_diagGL_mem_laurentFunctions {f : GL (Fin n) R → R}
     (hf : f ∈ Matrix.GeneralLinearGroup.rationalFunctions R n) :
-    (fun t : Fin n → Rˣ ↦ f (diagGL t)) ∈ laurentFunctions R (Fin n) := by
+    (fun t : Fin n → Rˣ ↦ f (GeneralLinearGroup.diagonal t)) ∈ laurentFunctions R (Fin n) := by
   obtain ⟨P, m, hP⟩ := Matrix.GeneralLinearGroup.mem_rationalFunctions.mp hf
-  have hval : ∀ t : Fin n → Rˣ, f (diagGL t)
+  have hval : ∀ t : Fin n → Rˣ, f (GeneralLinearGroup.diagonal t)
       = weightCharHom R (fun _ ↦ -(m : ℤ)) t *
-        MvPolynomial.eval (fun p ↦ (diagGL t : Matrix (Fin n) (Fin n) R) p.1 p.2) P := by
+        MvPolynomial.eval (fun p ↦ (GeneralLinearGroup.diagonal t : Matrix (Fin n) (Fin n)
+            R) p.1 p.2) P := by
     intro t
-    have hd : ((∏ i, t i : Rˣ) : R) ^ m * f (diagGL t)
-        = MvPolynomial.eval (fun p ↦ (diagGL t : Matrix (Fin n) (Fin n) R) p.1 p.2) P := by
-      have := hP (diagGL t)
+    have hd : ((∏ i, t i : Rˣ) : R) ^ m * f (GeneralLinearGroup.diagonal t)
+        = MvPolynomial.eval (fun p ↦ (GeneralLinearGroup.diagonal t : Matrix (Fin n) (Fin n)
+            R) p.1 p.2) P := by
+      have := hP (GeneralLinearGroup.diagonal t)
       rwa [← Matrix.GeneralLinearGroup.val_det_apply, det_diagGL] at this
     have hu : (((∏ j, t j : Rˣ) ^ (-(m : ℤ)) : Rˣ) : R) * ((∏ i, t i : Rˣ) : R) ^ m = 1 := by
       rw [← Units.val_pow_eq_pow_val, ← Units.val_mul, ← zpow_natCast (∏ i, t i) m,
         ← _root_.zpow_add]
       simp
     rw [← hd, weightCharHom_const, ← mul_assoc, hu, one_mul]
-  have hfun : (fun t : Fin n → Rˣ ↦ f (diagGL t))
+  have hfun : (fun t : Fin n → Rˣ ↦ f (GeneralLinearGroup.diagonal t))
       = ⇑(weightCharHom R (fun _ : Fin n ↦ -(m : ℤ))) *
-        fun t ↦ MvPolynomial.eval (fun p ↦ (diagGL t : Matrix (Fin n) (Fin n) R) p.1 p.2) P := by
+        fun t ↦ MvPolynomial.eval (fun p ↦ (GeneralLinearGroup.diagonal t : Matrix (Fin n)
+            (Fin n) R) p.1 p.2) P := by
     funext t
     rw [Pi.mul_apply, hval t]
   rw [hfun]

@@ -176,8 +176,8 @@ theorem congruenceSubgroup_span_X_pow_le_comap_mapValue {S : Type*} [CommRing S]
       (congruenceSubgroup k H (Ideal.span {(X : S⟦X⟧) ^ N})).comap
         (AlgHom.mapValue (H := H) (PowerSeries.mapAlgHom f)) := by
   refine congruenceSubgroup_le_comap_mapValue _ ?_
-  rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, map_pow, PowerSeries.mapAlgHom_apply,
-    map_X]
+  rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, RingHom.coe_coe, map_pow,
+    PowerSeries.mapAlgHom_apply, map_X]
   exact Ideal.mem_span_singleton_self _
 
 variable (k H) in

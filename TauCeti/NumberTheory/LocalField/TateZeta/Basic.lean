@@ -46,8 +46,8 @@ local field are in `TauCeti.NumberTheory.LocalField.TateZeta.Nonarchimedean`.
 
 * `TauCeti.TateZeta.localZetaIntegral_add`, `TauCeti.TateZeta.localZetaIntegral_const_mul`:
   linearity in the test function.
-* `TauCeti.TateZeta.differentiableOn_localZetaIntegral_of_integrable`: holomorphy on a
-  half-plane of absolute convergence.
+* `TauCeti.TateZeta.differentiableOn_localZetaIntegral_of_integrable`: holomorphy on the
+  half-plane `α < re s` under the weighted-norm integrability condition.
 * `TauCeti.TateZeta.localZetaIntegral_smul_measure`: `z_{c ν} = c z_ν`.
 * `TauCeti.TateZeta.localZetaIntegral_of_twist`: `z(s, χ a^t; f) = z(s + t, χ; f)`.
 * `TauCeti.TateZeta.localZetaIntegral_comp_mul_left`:
@@ -107,15 +107,15 @@ theorem localZetaIntegral_const_mul (c : ℂ) (f : F → ℂ) (s : ℂ) :
   rw [localZetaIntegral_def, localZetaIntegral_def, ← integral_const_mul]
   simp only [mul_assoc]
 
-/-- **Holomorphy on a half-plane of absolute convergence.** If `a` is positive and measurable
-on `Fˣ`, `f χ` is almost everywhere strongly measurable and `‖f(x) χ(x)‖ a(x) ^ σ` is integrable
-for every `σ > α`, then `s ↦ z(s, χ; f)` is holomorphic on the half-plane `α < re s`. -/
+/-- **Holomorphy of the local zeta integral under weighted integrability.** If `a` is positive
+and a.e. measurable on `Fˣ` and `‖f(x) χ(x)‖ a(x) ^ σ` is integrable for every `σ > α`, then
+`s ↦ z(s, χ; f)` is holomorphic on the half-plane `α < re s`. If `f χ` is not a.e. strongly
+measurable, the integrals are all `0` by Mathlib's convention. -/
 theorem differentiableOn_localZetaIntegral_of_integrable {f : F → ℂ} (ha : ∀ x : Fˣ, 0 < a x)
-    (ham : Measurable fun x : Fˣ ↦ a x)
-    (hf : AEStronglyMeasurable (fun x : Fˣ ↦ f x * (χ x : ℂ)) ν) {α : ℝ}
+    (ham : AEMeasurable (fun x : Fˣ ↦ a x) ν) {α : ℝ}
     (hint : ∀ σ : ℝ, α < σ → Integrable (fun x : Fˣ ↦ ‖f x * (χ x : ℂ)‖ * a x ^ σ) ν) :
     DifferentiableOn ℂ (localZetaIntegral ν a χ f) {s | α < s.re} :=
-  differentiableOn_integral_mul_cpow ν ha hf ham hint
+  differentiableOn_integral_mul_cpow ν ha ham hint
 
 /-- Rescaling the multiplicative measure by `c` rescales the local zeta integral by `c`. -/
 theorem localZetaIntegral_smul_measure (c : ENNReal) (f : F → ℂ) (s : ℂ) :

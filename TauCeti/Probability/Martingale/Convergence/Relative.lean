@@ -24,6 +24,9 @@ and `u` need not be integrable.
   some level `ℱ k`, then `f n` converges to `g` almost everywhere.
 * `MeasureTheory.MemLp.tendsto_eLpNorm_of_isRelativeCondExp`: if `u ∈ Lᵖ` with `1 ≤ p < ∞`, then
   `f n` converges to `g` in `Lᵖ`.
+* `MeasureTheory.MemLp.tendsto_eLpNorm_condExp_of_sigmaFiniteFiltration`: in particular, for
+  `u ∈ Lᵖ` with `1 ≤ p < ∞`, Mathlib's conditional expectations `μ[u | ℱ n]` converge to
+  `μ[u | ⨆ n, ℱ n]` in `Lᵖ`.
 * `MeasureTheory.MemLp.exists_stronglyMeasurable_filtration_eLpNorm_sub_lt`: consequently, the
   functions in `Lᵖ` that are strongly measurable for a single level `ℱ n` are dense among the
   functions in `Lᵖ` that are almost everywhere strongly measurable for `⨆ n, ℱ n`.
@@ -106,6 +109,19 @@ theorem tendsto_eLpNorm_of_isRelativeCondExp [SigmaFiniteFiltration μ ℱ] {p :
     (hg.memLp hp hu) (uniformIntegrable_of_isRelativeCondExp ℱ.le hf hu hp hp_top).unifIntegrable
     (unifTight_of_isRelativeCondExp (ℱ.le 0) ℱ.le (fun n => ℱ.mono (Nat.zero_le n)) hf hu hp hp_top)
     ((hu.sigmaIntegrable (ℱ.le 0) hp).tendsto_ae_of_isRelativeCondExp (fun n _ => hf n) hg)
+
+/-- **Lévy's upward theorem in `Lᵖ` for σ-finite filtrations.** Let the measure be σ-finite on
+every level of the filtration `ℱ`, let `1 ≤ p < ∞` and let `u ∈ Lᵖ`. Then the conditional
+expectations `μ[u | ℱ n]` converge in `Lᵖ` to `μ[u | ⨆ n, ℱ n]`. The measure need not be finite.
+-/
+theorem tendsto_eLpNorm_condExp_of_sigmaFiniteFiltration [SigmaFiniteFiltration μ ℱ]
+    {p : ℝ≥0∞} (hu : MemLp u p μ) (hp : 1 ≤ p) (hp_top : p ≠ ∞) :
+    Tendsto (fun n => eLpNorm (μ[u | ℱ n] - μ[u | ⨆ n, ℱ n]) p μ) atTop (𝓝 0) := by
+  have : SigmaFinite (μ.trim (iSup_le ℱ.le)) := sigmaFiniteTrim_mono _ (le_iSup ℱ 0)
+  by_cases hui : Integrable u μ
+  · exact hu.tendsto_eLpNorm_of_isRelativeCondExp hp hp_top
+      (fun _ => hui.isRelativeCondExp_condExp) hui.isRelativeCondExp_condExp
+  · simp only [condExp_of_not_integrable hui, sub_self, eLpNorm_zero, tendsto_const_nhds]
 
 /-- **Density of the levels of a filtration in `Lᵖ`.** Let the measure be σ-finite on every level
 of the filtration `ℱ` and let `1 ≤ p < ∞`. Every function in `Lᵖ` that is almost everywhere

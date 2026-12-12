@@ -106,7 +106,7 @@ lemma nullSeqDiscreteTensorHomEquivFinsupp_difference (M : ModuleCat.{u} R)
   simp only [nullSeqDiscreteTensorHomEquivFinsupp, AddEquiv.trans_apply, map_sub,
     tensorSwapCurryEquiv_precomp, nullSeqDiscreteHomEquiv_shift,
     Finsupp.sub_apply,
-    Finsupp.oneSubShiftEquiv_apply, Finsupp.oneSubShift_apply, LocallyConstant.sub_apply]
+    Finsupp.oneSubShiftEquiv_apply, Finsupp.oneSubShift_apply, sub_apply]
   exact congrArg (fun a : LocallyConstant S M ↦
     (ModuleCat.nullSeqHomEquivFinsupp (ModuleCat.of R (LocallyConstant S M))
       (nullSeqDiscreteHomEquiv M S (tensorSwapCurryEquiv (nullSeq R)

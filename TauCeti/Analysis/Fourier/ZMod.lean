@@ -41,6 +41,7 @@ function with values in a subring `R ⊆ ℂ` containing them again has its valu
 
 ## Main results
 
+* `ZMod.dft_comp_linearMap`: applying a complex-linear map to a signal commutes with its DFT.
 * `ZMod.sum_inner_dft_dft`: **Parseval's identity** `∑ₖ ⟪𝓕 Φ k, 𝓕 Ψ k⟫ = N ∑ⱼ ⟪Φ j, Ψ j⟫` for
   functions with values in a complex inner product space, and `ZMod.sum_norm_sq_dft`, its form
   `∑ₖ ‖𝓕 Φ k‖ ^ 2 = N ∑ⱼ ‖Φ j‖ ^ 2`.
@@ -83,6 +84,14 @@ public section
 open scoped InnerProductSpace DiscreteConvolution
 
 namespace ZMod
+
+/-- Applying a complex-linear map to the values of a signal commutes with the discrete Fourier
+transform. -/
+theorem dft_comp_linearMap {N : ℕ} [NeZero N] {E F : Type*}
+    [AddCommGroup E] [Module ℂ E] [AddCommGroup F] [Module ℂ F]
+    (φ : E →ₗ[ℂ] F) (f : ZMod N → E) : 𝓕 (φ ∘ f) = φ ∘ 𝓕 f := by
+  funext k
+  simp only [dft_apply, Function.comp_apply, map_sum, LinearMap.map_smul]
 
 /-- The normalized inverse discrete Fourier transform preserves uniform norm bounds. -/
 theorem norm_invDFT_le_of_forall_norm_le {N : ℕ} [NeZero N] {E : Type*}

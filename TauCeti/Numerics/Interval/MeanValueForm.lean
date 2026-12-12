@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Normed.Group.Constructions
 public import Mathlib.Algebra.Order.Interval.Basic
-public import TauCeti.Numerics.Interval.Expression
+public import TauCeti.Numerics.Interval.Box
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Convex.Basic
 

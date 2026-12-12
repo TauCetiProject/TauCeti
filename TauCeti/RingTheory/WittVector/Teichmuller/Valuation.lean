@@ -81,7 +81,7 @@ private theorem exists_map_eq_teichmuller_mul {x : 𝕎 R} {c : R}
   -- the Witt coordinates of `x` are bounded by powers of `w c`
   have hcoeff (n : ℕ) : w (x.coeff n) ≤ w c ^ p ^ n := by
     rw [← teichmullerCoeff_pow, map_pow]
-    exact pow_le_pow_left' (hx n) _
+    exact pow_le_pow_left (hx n) _
   by_cases hc : ψ c = 0
   · -- then `w c = 0`, and every Witt coordinate of `x` lies in the support of `w`
     have hwc : w c = 0 := by rw [← Valuation.residueFieldValuation_algebraMap w rfl, hc, map_zero]

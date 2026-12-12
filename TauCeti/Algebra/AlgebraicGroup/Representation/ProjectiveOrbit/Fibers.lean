@@ -61,7 +61,7 @@ theorem projectiveOrbitMap_SpecMap_eq_iff_exists_units_matrixCoefficient (m : M)
   have hspan {B : Type u} [CommRing B] [Algebra R B] (q : H →ₐ[R] B) :
       Ideal.span (Set.range fun φ : Module.Dual R M ↦ q (matrixCoefficient (C := H) φ m)) = ⊤ := by
     have himage : (Set.range fun φ : Module.Dual R M ↦ q (matrixCoefficient (C := H) φ m)) =
-        q '' Set.range fun φ : Module.Dual R M ↦ matrixCoefficient (C := H) φ m := by
+        (q : H →+* B) '' Set.range fun φ : Module.Dual R M ↦ matrixCoefficient (C := H) φ m := by
       rw [← Set.range_comp]
       rfl
     rw [himage, ← Ideal.map_span, (span_matrixCoefficient_eq_top_iff_isUnimodular m).mpr hm,

@@ -54,11 +54,9 @@ lowest nonzero coefficient, so the list has the trailing sign of `trailingCoeff`
 @[simp]
 theorem lastSign_coeffList (f : R[X]) :
     f.coeffList.lastSign = SignType.sign f.trailingCoeff := by
-  rcases eq_or_ne f 0 with rfl | hf
-  · simp
-  obtain ⟨l, hl⟩ := reverse_coeffList_eq_replicate_append hf
-  rw [← List.firstSign_reverse, hl]
-  simp [List.firstSign_append, List.firstSign_eq_zero_iff, hf]
+  rw [← List.firstSign_reverse, reverse_coeffList]
+  simp [List.firstSign_append, List.firstSign_eq_zero_iff, firstSign_coeffList,
+    reverse_leadingCoeff]
 
 /-- **Parity of the sign variations.** A polynomial has an even number of sign variations in its
 coefficients exactly when its lowest nonzero and its leading coefficient have the same sign. -/

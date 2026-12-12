@@ -38,7 +38,7 @@ quantities attached to a single cell in finite element analysis:
   `Affine.Simplex.cellMap_image_closedInterior_faceOpposite`). Integrals over a face of `K`
   against Hausdorff measure are thereby compared with integrals over a fixed face of `K̂`, through
   the Lipschitz and inverse-Lipschitz bounds
-  `LipschitzOnWith.eLpNorm_restrict_image_hausdorffMeasure_le` and
+  `LipschitzOnWith.eLpNorm_restrict_image_smul_hausdorffMeasure_le` and
   `AntilipschitzWith.eLpNorm_comp_restrict_hausdorffMeasure_le`; this is the scaling step of
   discrete trace inequalities.
 * `Affine.Simplex.cellDiam K`, the diameter `h_K` of the closed cell.
@@ -52,7 +52,8 @@ quantities attached to a single cell in finite element analysis:
 * `Affine.Simplex.cellOpen K`, the open cell: the topological interior of the closed cell, as an
   open set. For a cell of positive dimension spanning the space it is the open simplex
   (`Affine.Simplex.coe_cellOpen_eq_interior`). It is bounded and, in a real normed space, convex
-  (`Affine.Simplex.isBounded_cellOpen`, `Affine.Simplex.convex_cellOpen`). It is nonempty when the
+  (`Affine.Simplex.isBounded_interior_closedInterior`, `Affine.Simplex.convex_cellOpen`). It is
+  nonempty when the
   cell spans the space (`Affine.Simplex.cellOpen_nonempty`), and when nonempty it has the closed
   cell as closure and has diameter `h_K` (`Affine.Simplex.closure_cellOpen`,
   `Affine.Simplex.diam_cellOpen`). For a cell of positive dimension spanning a real inner product
@@ -317,34 +318,24 @@ theorem dist_le_cellDiam {x y : P} (hx : x ∈ K.closedInterior) (hy : y ∈ K.c
     dist x y ≤ K.cellDiam :=
   K.cellDiam_def ▸ dist_le_diam_of_mem K.isCompact_closedInterior.isBounded hx hy
 
-/-- The open cell of a simplex: the topological interior of the closed simplex, as an open set. -/
-def cellOpen : TopologicalSpace.Opens P :=
-  ⟨interior K.closedInterior, isOpen_interior⟩
-
-/-- The underlying set of the open cell. -/
-@[simp]
-theorem coe_cellOpen : (K.cellOpen : Set P) = interior K.closedInterior :=
-  (rfl)
-
 /-- The open cell lies in the closed simplex. -/
-theorem cellOpen_subset_closedInterior : (K.cellOpen : Set P) ⊆ K.closedInterior :=
-  interior_subset
-
-/-- The open cell is bounded. -/
-theorem isBounded_cellOpen : Bornology.IsBounded (K.cellOpen : Set P) :=
-  K.isCompact_closedInterior.isBounded.subset K.cellOpen_subset_closedInterior
+theorem cellOpen_subset_closedInterior : (K.cellOpen : Set P) ⊆ K.closedInterior := by
+  rw [coe_cellOpen]
+  exact interior_subset
 
 /-- The open cell of a simplex of positive dimension spanning the space is its open simplex. -/
 theorem coe_cellOpen_eq_interior [NeZero n] (hK : affineSpan ℝ (range K.points) = ⊤) :
-    (K.cellOpen : Set P) = K.interior :=
-  K.interior_closedInterior hK
+    (K.cellOpen : Set P) = K.interior := by
+  rw [coe_cellOpen]
+  exact K.interior_closedInterior hK
 
 end Metric
 
 /-- The open cell of a simplex in a real normed space is convex. -/
 theorem convex_cellOpen [NormedAddCommGroup V] [NormedSpace ℝ V] (K : Simplex ℝ V n) :
-    Convex ℝ (K.cellOpen : Set V) :=
-  K.convex_closedInterior.interior
+    Convex ℝ (K.cellOpen : Set V) := by
+  rw [coe_cellOpen]
+  exact K.convex_closedInterior.interior
 
 section Euclidean
 
@@ -453,8 +444,9 @@ variable [NormedAddCommGroup V] [InnerProductSpace ℝ V] [NeZero n] (K : Simple
 include hK
 
 /-- A simplex spanning a real inner product space contains its inscribed ball in its open cell. -/
-theorem ball_subset_cellOpen : ball K.incenter K.inradius ⊆ K.cellOpen :=
-  interior_maximal (K.ball_subset_and_starConvex hK).1 isOpen_ball
+theorem ball_subset_cellOpen : ball K.incenter K.inradius ⊆ K.cellOpen := by
+  rw [coe_cellOpen]
+  exact interior_maximal (K.ball_subset_and_starConvex hK).1 isOpen_ball
 
 end CellOpen
 

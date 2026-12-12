@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Monoidal
 public import TauCeti.Algebra.HopfAlgebra.Module.Dual
+import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
 
 /-!
 # Right duals of finite-dimensional Hopf algebra modules
@@ -38,6 +39,10 @@ be bijective. Left duals, which use the inverse of the antipode, are not constru
   functional, the right adjoint mate of a morphism is its transpose, and the tensor product
   pairing of `(X₁, X₁ᘁ)` and `(X₂, X₂ᘁ)` multiplies the two evaluations. These reduce identities
   between morphisms out of tensor products with duals to computations with linear functionals.
+* `TauCeti.FiniteHopfModuleCat.dualEquiv_rightDualTensorIso_inv_tmul`: the canonical
+  comparison `Yᘁ ⊗ Xᘁ ⟶ (X ⊗ Y)ᘁ` sends `β ⊗ α` to the functional
+  `x ⊗ y ↦ α(x) β(y)`. This identifies the rigid tensor comparison with the usual
+  tensor pairing on functionals, without unfolding its construction by adjoint mates.
 
 ## References
 
@@ -183,5 +188,19 @@ theorem tensor_evaluation_tmul (X₁ X₂ : FiniteHopfModuleCat k H)
   -- The carriers of the categorical tensor products and duals agree with the module-level
   -- carriers only up to unfolding.
   exact dualEval_tensorMap_assoc_tmul β α x₁ x₂
+
+/-- Under the canonical comparison from reversed tensor duals to the dual of a tensor,
+functionals multiply on pure tensors, in the order fixed by the right duality. -/
+@[simp]
+theorem dualEquiv_rightDualTensorIso_inv_tmul (X Y : FiniteHopfModuleCat k H)
+    (β : (Yᘁ : FiniteHopfModuleCat k H)) (α : (Xᘁ : FiniteHopfModuleCat k H))
+    (x : X) (y : Y) :
+    dualEquiv k H ↑(X ⊗ Y)
+        ((rightDualTensorIso X Y).inv.hom.hom (tmul k H β α)) (tmul k H x y) =
+      dualEquiv k H X α x * dualEquiv k H Y β y := by
+  have h := whiskerRight_comp_tmul (rightDualTensorIso_inv_whiskerRight_evaluation X Y)
+    (tmul k H β α) (tmul k H x y)
+  rw [evaluation_tmul, tensor_evaluation_tmul] at h
+  exact (trivialEquiv k H).symm.injective h
 
 end TauCeti.FiniteHopfModuleCat

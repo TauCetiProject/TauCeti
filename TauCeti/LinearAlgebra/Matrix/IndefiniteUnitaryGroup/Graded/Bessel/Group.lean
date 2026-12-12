@@ -205,6 +205,25 @@ theorem mem_gradedUnipotent_iff_blockUnitriangular_reindex {ϱ : ℕ}
     · have h1 := h.apply_of_eq heq.symm
       simpa only [reindex_apply, submatrix_apply, Equiv.symm_apply_apply, hone] using h1
 
+/-- Change coefficients in the graded unipotent group along an involution-preserving ring map. -/
+def gradedUnipotent.map {S : Type*} [CommRing S] [StarRing S]
+    (f : R →+* S) (hf : ∀ a, f (star a) = star (f a)) :
+    gradedUnipotent X s N →* gradedUnipotent X s (f N) where
+  toFun g := ⟨⟨GeneralLinearGroup.map f g.val.val, by
+    simpa only [gradedGram_map] using map_mem_unitaryGroupOf hf g.val.property⟩,
+    mem_gradedUnipotent_iff_blockUnitriangular.2 <| by
+      rw [GeneralLinearGroup.val_map_apply]
+      exact (mem_gradedUnipotent_iff_blockUnitriangular.1 g.property).map f⟩
+  map_one' := Subtype.ext (Subtype.ext (map_one _))
+  map_mul' _ _ := Subtype.ext (Subtype.ext (map_mul _ _ _))
+
+/-- On matrices, base change in the graded unipotent group acts entrywise. -/
+@[simp]
+theorem gradedUnipotent.val_map_apply {S : Type*} [CommRing S] [StarRing S]
+    (f : R →+* S) (hf : ∀ a, f (star a) = star (f a)) (g : gradedUnipotent X s N) :
+    ((gradedUnipotent.map f hf g).val.val : Matrix _ _ S) = g.val.val.val.map f :=
+  GeneralLinearGroup.val_map_apply _ _
+
 /-! ### The degree filtration of the unipotent group -/
 
 variable (X s N) in
@@ -725,6 +744,30 @@ theorem continuous_gradedBesselProj [TopologicalSpace R] :
         Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) :=
     Units.continuous_val.comp (continuous_subtypeVal.comp continuous_subtypeVal)
   exact h.matrix_submatrix Sum.inl Sum.inl
+
+/-- An element of the Bessel group changes the column of the `i`-th frame index only in the rows
+of earlier frame indices: every other entry of `g - 1` in that column vanishes. A row of grade at
+most that of the column is fixed by the definition of the group, and a string row of larger grade
+is an earlier frame index. -/
+theorem gradedBesselGroup.sub_one_apply_gradedBesselFrameIndex_eq_zero
+    {g : unitaryGroupOf (gradedGram X s N)} (hg : g ∈ gradedBesselGroup X s N)
+    {i : Fin ((s + 1) / 2)} {a : X ⊕ Fin s}
+    (ha : a ∉ (Finset.Iio i).map (gradedBesselFrameIndex X s)) :
+    (((g : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) - 1) a
+      (gradedBesselFrameIndex X s i) = 0 := by
+  rw [Matrix.sub_apply, sub_eq_zero, gradedBesselFrameIndex_apply]
+  have hi : 0 ≤ gradedGrade X s (.inr (i.castLE (by omega))) := by
+    rw [← gradedBesselFrameIndex_apply, gradedGrade_gradedBesselFrameIndex]
+    have := i.isLt
+    omega
+  refine mem_gradedBesselGroup_iff.mp hg _ _ hi ?_
+  rcases a with a | b
+  · simpa only [gradedGrade_inl] using hi
+  · by_contra! hlt
+    have hbi : b.val < i.val := by
+      simp only [gradedGrade_inr, Fin.val_castLE] at hlt
+      omega
+    exact ha (Finset.mem_map.mpr ⟨⟨b, hbi.trans i.isLt⟩, Finset.mem_Iio.mpr hbi, by simp⟩)
 
 end TauCeti
 

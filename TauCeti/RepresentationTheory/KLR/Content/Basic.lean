@@ -61,6 +61,29 @@ theorem content_apply (i : Fin n → I) (c : I) : content i c = #{r | i r = c} :
   rw [content, Multiset.toFinsupp_apply, Multiset.count_map]
   simp [Finset.card, Finset.filter_val, eq_comm]
 
+/-- The constant sequence has content `nα_c`. -/
+@[simp]
+theorem content_const (c : I) : content (fun _ : Fin n => c) = Finsupp.single c n := by
+  ext d
+  by_cases h : c = d
+  · subst d
+    simp [content_apply]
+  · simp [content_apply, h, Ne.symm h]
+
+/-- A sequence has content `nα_c` exactly when all its entries are `c`, including when
+there are no strands. -/
+@[simp]
+theorem content_eq_single_iff (i : Fin n → I) (c : I) :
+    content i = Finsupp.single c n ↔ i = fun _ => c := by
+  constructor
+  · intro h
+    have hc := congrArg (fun ν : I →₀ ℕ => ν c) h
+    rw [content_apply, Finsupp.single_eq_same] at hc
+    funext r
+    exact Finset.card_filter_eq_iff.mp (by simpa using hc) r (Finset.mem_univ r)
+  · rintro rfl
+    exact content_const c
+
 /-- The colours occurring in a sequence form the support of its content. -/
 @[simp]
 theorem support_content (i : Fin n → I) : (content i).support = Finset.univ.image i := by
@@ -92,17 +115,51 @@ theorem exists_content_iff {ν : I →₀ ℕ} :
     rw [content, Fin.univ_val_map, List.ofFn_get]
     simpa only [l, Multiset.coe_toList] using Finsupp.toMultiset_toFinsupp ν
 
+/-- Concatenating colour sequences adds their contents. -/
+@[simp]
+theorem content_append {I : Type*} [DecidableEq I] {n m : ℕ}
+    (i : Fin n → I) (j : Fin m → I) : content (Fin.append i j) = content i + content j := by
+  ext c
+  simp only [content_apply, Finsupp.add_apply, Finset.card_eq_sum_ones, Finset.sum_filter]
+  rw [Fin.sum_univ_add]
+  simp
+
 /-- Permuting the positions of a sequence does not change its content. -/
 @[simp]
 theorem content_comp_perm (i : Fin n → I) (w : Equiv.Perm (Fin n)) :
     content (i ∘ w) = content i := by
   rw [content, content, ← Multiset.map_map, Multiset.map_univ_val_equiv]
 
+/-- Composing a colour sequence with a map of colours pushes its content forward. -/
+theorem content_comp (g : I → J) (i : Fin n → I) :
+    content (g ∘ i) = (content i).mapDomain g := by
+  apply Multiset.toFinsupp.symm.injective
+  simp only [Multiset.toFinsupp_symm_apply, ← Finsupp.toMultiset_map, content,
+    Multiset.toFinsupp_toMultiset, Multiset.map_map]
+
+/-- Composing a colour sequence with an embedding of colours pushes its content forward. -/
+theorem content_comp_embedding (f : I ↪ J) (i : Fin n → I) :
+    content (f ∘ i) = (content i).embDomain f := by
+  rw [Finsupp.embDomain_eq_mapDomain, content_comp]
+
 /-- Relabelling the colours of a sequence relabels its content. -/
 theorem content_comp_equiv (σ : I ≃ J) (i : Fin n → I) :
     content (σ ∘ i) = (content i).equivMapDomain σ := by
-  ext c
-  simp [content_apply, ← Equiv.eq_symm_apply]
+  rw [Finsupp.equivMapDomain_eq_mapDomain, content_comp]
+
+/-- A sequence whose content is pushed forward along an embedding of colours factors through the
+embedding, by a sequence of the original content. -/
+theorem exists_comp_eq_of_content_eq_embDomain (f : J ↪ I) {i : Fin n → I} {ν : J →₀ ℕ}
+    (h : content i = ν.embDomain f) : ∃ j : Fin n → J, f ∘ j = i ∧ content j = ν := by
+  have hr : Set.range i ⊆ Set.range f := by
+    rintro _ ⟨r, rfl⟩
+    apply Finset.coe_map_subset_range f ν.support
+    rw [← Finsupp.support_embDomain, ← h, support_content]
+    exact Finset.mem_image_of_mem i (Finset.mem_univ r)
+  obtain ⟨j, hj⟩ := Set.range_subset_range_iff_exists_comp.mp hr
+  have hfj := hj.symm
+  refine ⟨j, hfj, Finsupp.embDomain_injective f ?_⟩
+  rw [← content_comp_embedding, hfj, h]
 
 end Content
 
@@ -125,6 +182,14 @@ def contentIdempotent (ν : I →₀ ℕ) : QuiverHeckeAlgebra P n :=
 
 theorem contentIdempotent_def (ν : I →₀ ℕ) :
     contentIdempotent (P := P) (n := n) ν = ∑ i with content i = ν, e i := (rfl)
+
+/-- The content idempotent at `nα_c` is the idempotent of the constant sequence. -/
+@[simp]
+theorem contentIdempotent_single (c : I) :
+    contentIdempotent (P := P) (n := n) (Finsupp.single c n) = e (fun _ => c) := by
+  classical
+  simp only [contentIdempotent_def, content_eq_single_iff]
+  rw [Finset.sum_eq_single (fun _ => c)] <;> simp_all
 
 /-- `e(ν) e(i)` is `e(i)` when `i` has content `ν`, and zero otherwise. -/
 @[simp]
@@ -176,46 +241,38 @@ theorem sum_contentIdempotent :
   rw [← Finset.sum_coe_sort]
   exact completeOrthogonalIdempotents_contentIdempotent.complete
 
-/-- Content idempotents commute with sequence idempotents. -/
-theorem commute_contentIdempotent_e (ν : I →₀ ℕ) (i : Fin n → I) :
-    Commute (contentIdempotent (P := P) ν) (e i) := by
-  simp [commute_iff_eq]
-
-/-- Content idempotents commute with dots. -/
-theorem commute_contentIdempotent_y (ν : I →₀ ℕ) (r : Fin n) :
-    Commute (contentIdempotent (P := P) ν) (y r) :=
-  Commute.sum_left _ _ _ fun i _ ↦ (commute_y_e r i).symm
-
-/-- A crossing permutes the sequences of each content among themselves, so it commutes with
-the content idempotents. -/
-theorem commute_contentIdempotent_psi (ν : I →₀ ℕ) (r : Fin (n - 1)) :
-    Commute (contentIdempotent (P := P) ν) (psi r) := by
-  calc contentIdempotent ν * psi r = contentIdempotent ν * (psi r * ∑ i, e i) := by
-        rw [sum_e, mul_one]
-    _ = ∑ i, if content i = ν then
-          e (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) * psi r else 0 := by
-        simp only [Finset.mul_sum, psi_mul_e, ← mul_assoc, contentIdempotent_mul_e,
-          content_comp_perm, ite_mul, zero_mul]
-    _ = psi r * contentIdempotent ν := by
-        rw [contentIdempotent_def, Finset.mul_sum, Finset.sum_filter]
-        simp only [psi_mul_e]
+/-- The content idempotents are central, in the form used by Mathlib's product decomposition
+`CompleteOrthogonalIdempotents.ringEquivOfIsMulCentral`. -/
+theorem isMulCentral_contentIdempotent (ν : I →₀ ℕ) :
+    IsMulCentral (contentIdempotent (P := P) (n := n) ν) := by
+  classical
+  have h : contentIdempotent (P := P) (n := n) ν =
+      diagonal (fun i => if content i = ν then (1 : k) else 0) := by
+    simp [contentIdempotent_def, diagonal_def, Finset.sum_filter, ite_smul]
+  rw [h]
+  exact isMulCentral_diagonal _ fun i σ => by simp only [content_comp_perm]
 
 /-- The content idempotents are central. -/
 theorem contentIdempotent_mem_center (ν : I →₀ ℕ) :
     contentIdempotent (P := P) (n := n) ν ∈ Subalgebra.center k (QuiverHeckeAlgebra P n) :=
-  Subalgebra.mem_center_iff.mpr fun b ↦ (Algebra.commute_of_mem_adjoin_of_forall_mem_commute
-    (by rw [adjoin_range_e_union_range_y_union_range_psi]; exact Algebra.mem_top)
-    (by
-      rintro _ ((⟨i, rfl⟩ | ⟨r, rfl⟩) | ⟨r, rfl⟩)
-      · exact commute_contentIdempotent_e ν i
-      · exact commute_contentIdempotent_y ν r
-      · exact commute_contentIdempotent_psi ν r)).eq.symm
+  Subalgebra.mem_center_iff.mpr (Semigroup.mem_center_iff.mp
+    (isMulCentral_contentIdempotent ν))
 
-/-- The content idempotents are central, in the form used by Mathlib's product decomposition
-`CompleteOrthogonalIdempotents.ringEquivOfIsMulCentral`. -/
-theorem isMulCentral_contentIdempotent (ν : I →₀ ℕ) :
-    IsMulCentral (contentIdempotent (P := P) (n := n) ν) :=
-  Semigroup.mem_center_iff.mpr (Subalgebra.mem_center_iff.mp (contentIdempotent_mem_center ν))
+/-- Content idempotents commute with sequence idempotents. -/
+theorem commute_contentIdempotent_e (ν : I →₀ ℕ) (i : Fin n → I) :
+    Commute (contentIdempotent (P := P) ν) (e i) :=
+  (isMulCentral_contentIdempotent ν).comm _
+
+/-- Content idempotents commute with dots. -/
+theorem commute_contentIdempotent_y (ν : I →₀ ℕ) (r : Fin n) :
+    Commute (contentIdempotent (P := P) ν) (y r) :=
+  (isMulCentral_contentIdempotent ν).comm _
+
+/-- A crossing permutes the sequences of each content among themselves, so it commutes with
+the content idempotents. -/
+theorem commute_contentIdempotent_psi (ν : I →₀ ℕ) (r : Fin (n - 1)) :
+    Commute (contentIdempotent (P := P) ν) (psi r) :=
+  (isMulCentral_contentIdempotent ν).comm _
 
 variable (P n) in
 /-- **The decomposition of `Rₙ` by content.** The quiver Hecke algebra on `n` strands is the

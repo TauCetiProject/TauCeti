@@ -246,7 +246,7 @@ theorem continuous_substAlgHom : Continuous (substAlgHom hφ hφ₀) := by
     rw [← map_pow, Valuation.restrict_inj, map_pow, valuation_substAlgHom]
   obtain ⟨m, hm⟩ := Nat.exists_eq_add_one_of_ne_zero (toNat_order_ne_zero hφ hφ₀)
   rw [h, hm, pow_succ]
-  exact (mul_le_of_le_one_left' (pow_le_one' hf.2.le m)).trans_lt hf.1
+  exact (mul_le_of_le_one_left' (pow_le_one hf.2.le m)).trans_lt hf.1
 
 /-- **Chain rule for Laurent series substitution.** The derivative of `f (φ)` is
 `(Df)(φ) * Dφ`. -/
@@ -288,7 +288,7 @@ theorem coeff_neg_one_substAlgHom_mul_derivative_eq_nsmul (f : K⸨X⸩) :
       ← _root_.LaurentSeries.algebraMap_apply, AlgHom.commutes]
   · intro g hg
     rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, valuation_substAlgHom]
-    exact pow_le_one' hg _
+    exact pow_le_one hg _
 
 /-- **Coordinate-change invariance of the residue (`ord φ = 1`).** If `φ` has order one, then
 `Res(f(φ) Dφ dX) = Res(f dX)`. -/

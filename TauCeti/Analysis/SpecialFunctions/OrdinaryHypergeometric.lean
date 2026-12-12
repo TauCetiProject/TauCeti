@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Binomial
 import Mathlib.Analysis.Analytic.ChangeOrigin
 import Mathlib.Analysis.Analytic.Order
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
+import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.RingTheory.PowerSeries.Derivative
@@ -55,10 +56,18 @@ transformations, are proved.
   `TauCeti.one_add_sq_mul_le_ordinaryHypergeometric`, `TauCeti.exists_ordinaryHypergeometric_le`:
   `₂F₁(a, a; 1; x) = 1 + a² x + O(x²)`, with the explicit tail on the open unit disc and two-sided
   bounds for real `0 ≤ x ≤ r < 1`.
+* `TauCeti.ordinaryHypergeometricCoefficient_self_one_self_add_one`,
+  `TauCeti.hasSum_ordinaryHypergeometric_self_one_self_add_one`: the coefficients and series of
+  `₂F₁(a, 1; a + 1; z)`.
+* `TauCeti.ordinaryHypergeometric_neg_natCast_neg_natCast`: with equal nonpositive integer
+  first and third parameters, `₂F₁(−m, b; −m; z)` is the first `m + 1` binomial-series terms.
 * `TauCeti.ordinaryHypergeometric_neg_nat_eq_sum`: a terminating `₂F₁(−n, b; c; z)` is the sum of
   its first `n + 1` terms.
 * `TauCeti.ordinaryHypergeometricCoefficient_eq_div`: the coefficient as `(a)ₙ (b)ₙ / ((c)ₙ n!)`.
 * `TauCeti.ordinaryHypergeometricCoefficient_add_one`: the coefficient recurrence.
+* `TauCeti.ordinaryHypergeometric_contiguous_15_5_12`: Gauss's contiguous relation DLMF 15.5.12
+  `(b - a) • ₂F₁(a, b; c; z) + a • ₂F₁(a + 1, b; c; z) - b • ₂F₁(a, b + 1; c; z) = 0` on the open
+  unit ball of a complete normed division algebra over the real or complex parameter field.
 * `TauCeti.iteratedDeriv_ordinaryHypergeometric_zero`: the iterated derivatives at `0`; in
   particular `TauCeti.deriv_ordinaryHypergeometric_zero` gives `(₂F₁ a b c)' 0 = a b / c`.
 * `TauCeti.ordinaryHypergeometric_gaussEquation`: Gauss's hypergeometric equation inside the disc
@@ -68,6 +77,9 @@ transformations, are proved.
 * `AnalyticAt.eventuallyEq_mul_ordinaryHypergeometric_of_gaussEquation`: a solution of Gauss's
   equation analytic at `0` is `w(0) ₂F₁(a, b; c; ·)` near `0`, when `c` is not a nonpositive
   integer.
+* `TauCeti.mul_comp_eventuallyEq_ordinaryHypergeometric`: the common step, also used for the cubic
+  transformations: a function `p · (F ∘ φ)` that solves a hypergeometric equation near `0` and
+  takes the value `1` at `0` is the Gauss function of that equation.
 * `TauCeti.mk_ordinaryHypergeometricCoefficient_gaussEquation`: Gauss's hypergeometric equation
   for the series as a formal power series, over any field of characteristic zero, and
   `TauCeti.mk_ordinaryHypergeometricCoefficient_gaussEquation_eulerOperator`: the same equation
@@ -75,7 +87,14 @@ transformations, are proved.
 
 ## References
 
-* NIST Digital Library of Mathematical Functions, §15.2 and equation 15.10.1.
+* NIST Digital Library of Mathematical Functions, §15.2 and equations 15.5.12 and 15.10.1.
+
+The coefficient and series lemmas `ordinaryHypergeometricCoefficient_self_one_self_add_one` and
+`hasSum_ordinaryHypergeometric_self_one_self_add_one` adapt the coefficient computations in
+B. Braams's `lean-DLMF`, `DLMF/Hypergeometric/Basic/SpecialValues.lean`
+(<https://github.com/bjbraams/lean-DLMF>), from `log_one_add_eq_ordinaryHypergeometric` and
+`arctan_eq_ordinaryHypergeometric`. The two computations are merged into one coefficient lemma
+for `₂F₁(a, 1; a + 1; ·)`.
 -/
 
 public section
@@ -114,6 +133,27 @@ theorem ordinaryHypergeometricCoefficient_add_one {K : Type*} [Field K] (a b c :
   simp only [ordinaryHypergeometricCoefficient, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add,
     Nat.cast_one, ascPochhammer_succ_eval, div_eq_mul_inv, mul_inv]
   ring
+
+/-- The `n`-th coefficient of `₂F₁(a, 1; a + 1; ·)` is `a / (a + n)`, when `a` is none of
+`0, -1, …, -n`. -/
+theorem ordinaryHypergeometricCoefficient_self_one_self_add_one {K : Type*} [Field K] [CharZero K]
+    {a : K} {n : ℕ} (ha : ∀ k ≤ n, a ≠ -(k : K)) :
+    ordinaryHypergeometricCoefficient a 1 (a + 1) n = a / (a + n) := by
+  induction n with
+  | zero =>
+    have h₀ : a ≠ 0 := by simpa using ha 0 le_rfl
+    simp [ordinaryHypergeometricCoefficient, h₀]
+  | succ n ih =>
+    have han (k : ℕ) (hk : k ≤ n + 1) : a + k ≠ 0 := fun h =>
+      ha k hk (eq_neg_of_add_eq_zero_left h)
+    have h₁ := han n n.le_succ
+    have h₂ : a + ((n : K) + 1) ≠ 0 := mod_cast han (n + 1) le_rfl
+    have h₂' : a + 1 + (n : K) ≠ 0 := by rwa [add_assoc, add_comm 1]
+    have h₃ : (n : K) + 1 ≠ 0 := Nat.cast_add_one_ne_zero n
+    rw [ordinaryHypergeometricCoefficient_add_one, ih fun k hk => ha k (hk.trans n.le_succ)]
+    push_cast
+    field_simp
+    ring
 
 /-- The hypergeometric coefficient recurrence without division:
 `cₙ₊₁ ((n + 1) (c + n)) = (a + n) (b + n) cₙ` when `n + 1` and `c + n` are nonzero in `K`. -/
@@ -184,6 +224,15 @@ theorem hasSum_ordinaryHypergeometric [CompleteSpace 𝔸] (a b c : 𝕂) {x : �
     (mem_eball_ordinaryHypergeometricSeries_radius a b c hx)
   rw [ordinaryHypergeometricSeries_apply_eq'] at h
   exact h
+
+variable {𝔸} in
+/-- Inside the open unit ball, `₂F₁(a, 1; a + 1; x) = ∑ a / (a + n) xⁿ`, for `a` not a
+nonpositive integer. -/
+theorem hasSum_ordinaryHypergeometric_self_one_self_add_one [CompleteSpace 𝔸] {a : 𝕂}
+    (ha : ∀ k : ℕ, a ≠ -k) {x : 𝔸} (hx : ‖x‖ < 1) :
+    HasSum (fun n : ℕ => (a / (a + n)) • x ^ n) (₂F₁ a 1 (a + 1) x) := by
+  simpa only [ordinaryHypergeometricCoefficient_self_one_self_add_one fun k _ => ha k] using
+    hasSum_ordinaryHypergeometric a 1 (a + 1) hx
 
 variable {𝔸} in
 /-- Inside the open unit ball, the hypergeometric series `∑ (a)ₙ (b)ₙ / ((c)ₙ n!) xⁿ` converges
@@ -269,6 +318,22 @@ theorem ordinaryHypergeometric_neg_nat_eq_sum (n : ℕ) (b c : 𝕂) (z : 𝔸) 
   rw [ascPochhammer_eval_neg_natCast_of_lt (by simpa using hk)]
   simp
 
+/-- With equal nonpositive integer first and third parameters, Mathlib's `₂F₁ (-m) b (-m) z` is
+the sum of the first `m + 1` terms `(b)ₖ / k! zᵏ` of the binomial series of `(1 - z) ^ (-b)`. -/
+theorem ordinaryHypergeometric_neg_natCast_neg_natCast [CharZero 𝕂] (m : ℕ) (b : 𝕂) (z : 𝔸) :
+    ₂F₁ (-m : 𝕂) b (-m : 𝕂) z =
+      ∑ k ∈ Finset.range (m + 1), ((k ! : 𝕂)⁻¹ * (ascPochhammer 𝕂 k).eval b) • z ^ k := by
+  rw [ordinaryHypergeometric_neg_nat_eq_sum]
+  refine Finset.sum_congr rfl fun k hk => ?_
+  have hne : (ascPochhammer 𝕂 k).eval (-(m : 𝕂)) ≠ 0 := by
+    rw [Ne, ascPochhammer_eval_eq_zero_iff]
+    rintro ⟨l, hl, h⟩
+    have hlm : l = m := by exact_mod_cast h.trans (neg_neg (m : 𝕂))
+    have := Finset.mem_range.1 hk
+    omega
+  congr 1
+  field_simp
+
 end Terminating
 
 section Scalar
@@ -293,6 +358,28 @@ theorem deriv_ordinaryHypergeometric_zero (a b c : 𝕂) :
     deriv (₂F₁ a b c : 𝕂 → 𝕂) 0 = a * b / c := by
   rw [← iteratedDeriv_one, iteratedDeriv_ordinaryHypergeometric_zero]
   simp
+
+/-- **Gauss's contiguous relation DLMF 15.5.12** on the open unit ball of a complete normed
+division algebra over the real or complex parameter field, for all parameters. At nonpositive
+integral `c`, coefficients whose denominator vanishes take the junk value `0`:
+`(b - a) • ₂F₁(a, b; c; z) + a • ₂F₁(a + 1, b; c; z) - b • ₂F₁(a, b + 1; c; z) = 0`. -/
+theorem ordinaryHypergeometric_contiguous_15_5_12 {𝔸 : Type*} [NormedDivisionRing 𝔸]
+    [NormedAlgebra 𝕂 𝔸] [CompleteSpace 𝔸] {a b c : 𝕂} {z : 𝔸} (hz : ‖z‖ < 1) :
+    (b - a) • ₂F₁ a b c z + a • ₂F₁ (a + 1) b c z - b • ₂F₁ a (b + 1) c z = 0 := by
+  have hcoeff (n : ℕ) : (b - a) * ordinaryHypergeometricCoefficient a b c n +
+      a * ordinaryHypergeometricCoefficient (a + 1) b c n -
+      b * ordinaryHypergeometricCoefficient a (b + 1) c n = 0 := by
+    simp only [ordinaryHypergeometricCoefficient]
+    linear_combination
+      ((n.factorial : 𝕂)⁻¹ * (ascPochhammer 𝕂 n).eval b *
+        ((ascPochhammer 𝕂 n).eval c)⁻¹) * ascPochhammer_eval_succ n a -
+      ((n.factorial : 𝕂)⁻¹ * (ascPochhammer 𝕂 n).eval a *
+        ((ascPochhammer 𝕂 n).eval c)⁻¹) * ascPochhammer_eval_succ n b
+  have hsum := (((hasSum_ordinaryHypergeometric a b c hz).const_smul (b - a)).add
+    ((hasSum_ordinaryHypergeometric (a + 1) b c hz).const_smul a)).sub
+    ((hasSum_ordinaryHypergeometric a (b + 1) c hz).const_smul b)
+  refine hsum.unique (HasSum.congr_fun hasSum_zero fun n => ?_)
+  simp only [← mul_smul, ← add_smul, ← sub_smul, hcoeff, zero_smul]
 
 end Scalar
 
@@ -451,6 +538,58 @@ theorem _root_.AnalyticAt.eventuallyEq_mul_ordinaryHypergeometric_of_gaussEquati
       iteratedDeriv_const_mul _ (hF.contDiffAt.of_le le_top), hD i, sub_self]
   filter_upwards [analyticOrderAt_eq_top.mp htop] with x hx
   exact sub_eq_zero.mp hx
+
+/-- The hypergeometric operator with parameters `(A, B, C)`, applied to `p · (F ∘ φ)` at `z`,
+where `F = ₂F₁(a, b; c; ·)`, written through the derivatives of `p`, `φ` and `F`. -/
+private theorem gaussOperator_mul_comp {a b c A B C z : 𝕂} {p φ : 𝕂 → 𝕂}
+    (hp : AnalyticAt 𝕂 p z) (hφ : AnalyticAt 𝕂 φ z) (hz : ‖φ z‖ < 1) :
+    z * (1 - z) * deriv (deriv fun y => p y * ₂F₁ a b c (φ y)) z +
+        (C - (A + B + 1) * z) * deriv (fun y => p y * ₂F₁ a b c (φ y)) z -
+        A * B * (p z * ₂F₁ a b c (φ z)) =
+      z * (1 - z) * (deriv (deriv p) z * ₂F₁ a b c (φ z) +
+          2 * deriv p z * (deriv (₂F₁ a b c) (φ z) * deriv φ z) +
+          p z * (deriv (deriv (₂F₁ a b c)) (φ z) * deriv φ z ^ 2 +
+            deriv (₂F₁ a b c) (φ z) * deriv (deriv φ) z)) +
+        (C - (A + B + 1) * z) * (deriv p z * ₂F₁ a b c (φ z) +
+          p z * (deriv (₂F₁ a b c) (φ z) * deriv φ z)) -
+        A * B * (p z * ₂F₁ a b c (φ z)) := by
+  have hF : AnalyticAt 𝕂 (₂F₁ a b c) (φ z) :=
+    analyticOnNhd_ordinaryHypergeometric 𝕂 a b c _ (mem_ball_zero_iff.mpr hz)
+  rw [(hp.hasDerivAt_deriv_mul_comp hφ hF).deriv,
+    (hp.deriv_mul_comp_eventuallyEq hφ hF).self_of_nhds]
+
+/-- **The common step of the quadratic and cubic transformations.** Let `p` and `φ` be analytic
+at `0` with `p 0 = 1` and `φ 0 = 0`, and let `F = ₂F₁(a, b; c; ·)`. If, near `0` and wherever
+`‖φ z‖ < 1`, the hypergeometric operator with parameters `(A, B, C)` applied to `p · (F ∘ φ)`,
+written through the derivatives of `p`, `φ` and `F` by the product and chain rules, vanishes,
+and `C` is not a nonpositive integer, then `p · (F ∘ φ) = ₂F₁(A, B; C; ·)` near `0`. -/
+theorem mul_comp_eventuallyEq_ordinaryHypergeometric {a b c A B C : 𝕂} {p φ : 𝕂 → 𝕂}
+    (hC : ∀ k : ℕ, (k : 𝕂) ≠ -C) (hp : AnalyticAt 𝕂 p 0) (hp0 : p 0 = 1)
+    (hφ : AnalyticAt 𝕂 φ 0) (hφ0 : φ 0 = 0)
+    (h : ∀ᶠ z in 𝓝 0, ‖φ z‖ < 1 →
+      z * (1 - z) * (deriv (deriv p) z * ₂F₁ a b c (φ z) +
+          2 * deriv p z * (deriv (₂F₁ a b c) (φ z) * deriv φ z) +
+          p z * (deriv (deriv (₂F₁ a b c)) (φ z) * deriv φ z ^ 2 +
+            deriv (₂F₁ a b c) (φ z) * deriv (deriv φ) z)) +
+        (C - (A + B + 1) * z) * (deriv p z * ₂F₁ a b c (φ z) +
+          p z * (deriv (₂F₁ a b c) (φ z) * deriv φ z)) -
+        A * B * (p z * ₂F₁ a b c (φ z)) = 0) :
+    (fun z => p z * ₂F₁ a b c (φ z)) =ᶠ[𝓝 0] ₂F₁ A B C := by
+  have hF0 : AnalyticAt 𝕂 (₂F₁ a b c) (φ 0) :=
+    analyticOnNhd_ordinaryHypergeometric 𝕂 a b c _ (by simp [hφ0])
+  have hg0 : AnalyticAt 𝕂 (fun z => p z * ₂F₁ a b c (φ z)) 0 := hp.mul (hF0.comp hφ)
+  have hball : ∀ᶠ z in 𝓝 (0 : 𝕂), ‖φ z‖ < 1 :=
+    hφ.continuousAt.norm.eventually_lt continuousAt_const (by simp [hφ0])
+  have hode : ∀ᶠ z in 𝓝 0, z * (1 - z) * deriv (deriv fun y => p y * ₂F₁ a b c (φ y)) z +
+      (C - (A + B + 1) * z) * deriv (fun y => p y * ₂F₁ a b c (φ y)) z -
+      A * B * (p z * ₂F₁ a b c (φ z)) = 0 := by
+    filter_upwards [h, hball, hp.eventually_analyticAt, hφ.eventually_analyticAt]
+      with z hz hφz hpz hφz'
+    rw [gaussOperator_mul_comp hpz hφz' hφz]
+    exact hz hφz
+  refine (hg0.eventuallyEq_mul_ordinaryHypergeometric_of_gaussEquation hC hode).trans
+    (Filter.Eventually.of_forall fun z => ?_)
+  simp [hp0, hφ0]
 
 end Scalar
 

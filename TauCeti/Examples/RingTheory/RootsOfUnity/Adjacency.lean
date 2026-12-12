@@ -10,7 +10,6 @@ public import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 public import TauCeti.RingTheory.RootsOfUnity.Adjacency
 
 import Mathlib.Algebra.Algebra.Rat
-import Mathlib.Data.Nat.Prime.Int
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Noetherian
 
@@ -37,8 +36,7 @@ example : RootAdjacent ℂ Complex.I Complex.I :=
 /-- The integral roots `1` and `-1` are adjacent: `1 ^ 2 = (-1) ^ 2` and `ℤ` is separated at `2`. -/
 example : RootAdjacent ℤ 1 (-1) :=
   .of_pow_prime_pow_eq Nat.prime_two (e := 1) (by norm_num)
-    (isHausdorff_span_singleton_iff_not_isUnit.2
-      (Nat.prime_iff_prime_int.1 Nat.prime_two).not_isUnit)
+    Nat.prime_two.isHausdorff_int_span_singleton
 
 /-- The distinct complex roots `i` and `-i` are not adjacent: `ℂ` is separated at no prime. -/
 example : ¬RootAdjacent ℂ Complex.I (-Complex.I) := by

@@ -396,7 +396,7 @@ private lemma auxIso_hom_d (k q : ℕ) (p b p₀ : ℤ) (hb : b = k) (hm : p + b
   -- `Category.assoc` to these composites and `rw [key]` finds no occurrence, so the steps are
   -- composed as terms.
   refine congrArg (_ ≫ ·) ?_
-  refine ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Iso.inv_hom_id_assoc _ _))).trans ?_
+  refine (congrArg (_ ≫ ·) (Iso.inv_hom_id_assoc _ _)).trans ?_
   refine (Category.assoc _ _ _).symm.trans (((congrArg (· ≫ _) key).trans
     (Category.assoc _ _ _)).trans (congrArg (_ ≫ ·) ?_))
   exact (comp_whiskerRight (C := ModuleCat.{u} K) _ _ _).symm.trans

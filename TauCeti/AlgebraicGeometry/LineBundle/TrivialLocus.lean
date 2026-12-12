@@ -12,7 +12,12 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Dual
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import TauCeti.AlgebraicGeometry.Modules.BaseStalk
+public import Mathlib.AlgebraicGeometry.Geometrically.Integral
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import Mathlib.Topology.Semicontinuity.Basic
+import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
+import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # The locus where a line bundle is trivial on the fibres
@@ -35,17 +40,31 @@ closed by the semicontinuity theorem
 For a geometrically integral morphism every fibre is integral, which gives the form
 `TauCeti.AlgebraicGeometry.isClosed_setOf_pullback_mk_eq_one_of_geometricallyIntegral`.
 
+Over an arbitrary locally Noetherian base `S`, let `f : X ⟶ S` be proper and flat with
+geometrically integral fibres. The set of points `s ∈ S` such that `L` is trivial on the fibre
+`X_s` is closed
+(`TauCeti.AlgebraicGeometry.LineBundleClass.isClosed_setOf_pullback_fiberι_eq_one`). Since
+fibrewise triviality is compatible with restriction to an open subscheme of the base
+(`TauCeti.AlgebraicGeometry.LineBundleClass.pullback_fiberι_pullback_eq_one_iff`), this follows
+from the affine case. It is the closedness input in the proof of the theorem of the cube, where
+the locus of points `w` of a connected base `W` over which a line bundle on `U × V × W`
+restricts trivially is shown to be both closed and open.
+
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.isClosed_setOf_pullback_mk_eq_one`: the trivial locus of a line
   bundle on the fibres of a proper family with integral fibres is closed;
 * `TauCeti.AlgebraicGeometry.isClosed_setOf_pullback_mk_eq_one_of_geometricallyIntegral`: the
-  same for a geometrically integral family.
+  same for a geometrically integral family;
+* `TauCeti.AlgebraicGeometry.LineBundleClass.isClosed_setOf_pullback_fiberι_eq_one`: the
+  trivial locus of a line-bundle class on the fibres of a proper flat morphism with
+  geometrically integral fibres over a locally Noetherian scheme is closed.
 
 ## References
 
 * D. Mumford, *Abelian Varieties*, §5, Corollary 6 (the seesaw theorem).
 * J. S. Milne, *Abelian Varieties* (2008), I, §5, the seesaw principle.
+* R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Theorem III.12.8.
 -/
 
 public section
@@ -116,5 +135,78 @@ theorem isClosed_setOf_pullback_mk_eq_one_of_geometricallyIntegral [IsNoetherian
         (LineBundleClass.mk L) = 1} :=
   isClosed_setOf_pullback_mk_eq_one
     (fun _ ↦ GeometricallyIntegral.geometrically_isIntegral _ _ _ (.of_hasPullback _ _)) L hL
+
+namespace LineBundleClass
+
+section Affine
+
+variable [IsNoetherianRing R] [IsProper (X ↘ Spec (.of R))] [Flat (X ↘ Spec (.of R))]
+  [GeometricallyIntegral (X ↘ Spec (.of R))]
+
+/-- Over a Noetherian affine base, the locus of fibres `(X ↘ Spec R).fiberι p` on which a
+line-bundle class is trivial is closed: this is
+`TauCeti.AlgebraicGeometry.isClosed_setOf_pullback_mk_eq_one_of_geometricallyIntegral`, with the
+fibre over `p` identified with the base change along `Spec κ(p) ⟶ Spec R`. -/
+private theorem isClosed_setOf_pullback_fiberι_eq_one_of_affine (c : LineBundleClass X) :
+    IsClosed {p : Spec (.of R) | pullback ((X ↘ Spec (.of R)).fiberι p) c = 1} := by
+  obtain ⟨L, rfl⟩ := mk_surjective c
+  let r (p : PrimeSpectrum R) : Spec (.of p.asIdeal.ResidueField) ⟶ Spec (.of R) :=
+    Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))
+  -- The points of `Spec (.of R)` are by definition the elements of `PrimeSpectrum R`, and the
+  -- closedness result `isClosed_setOf_pullback_mk_eq_one_of_geometricallyIntegral` is stated for
+  -- a set of `PrimeSpectrum R`, so both sides are read as sets of prime ideals of `R`.
+  suffices hs : {p : Spec (.of R) | pullback ((X ↘ Spec (.of R)).fiberι p) (mk L) = 1} =
+      {p : PrimeSpectrum R | pullback (Limits.pullback.fst (X ↘ Spec (.of R)) (r p)) (mk L) = 1} by
+    rw [hs]
+    exact isClosed_setOf_pullback_mk_eq_one_of_geometricallyIntegral L
+      (fun x ↦ L.obj.flat_stalk_over_base R x)
+  refine Set.ext fun (p : PrimeSpectrum R) ↦ ?_
+  have hp : r p (IsLocalRing.closedPoint _) = p := Spec.map_algebraMap_residueField_closedPoint p
+  have key := (mk L).pullback_eq_one_iff_pullback_fiberι_eq_one (X ↘ Spec (.of R))
+    (IsPullback.of_hasPullback (X ↘ Spec (.of R)) (r p))
+  rw [hp] at key
+  exact key.symm
+
+end Affine
+
+variable {S : Scheme.{u}} [IsLocallyNoetherian S]
+
+/-- **The triviality locus is closed.** Let `f : X ⟶ S` be a proper flat morphism with
+geometrically integral fibres over a locally Noetherian scheme. For a line-bundle class `c` on `X`,
+the set of points `s ∈ S` such that `c` is trivial on the fibre `X_s` is closed. -/
+theorem isClosed_setOf_pullback_fiberι_eq_one {X : Scheme.{u}} (c : LineBundleClass X)
+    (f : X ⟶ S) [IsProper f] [Flat f] [GeometricallyIntegral f] :
+    IsClosed {s : S | pullback (f.fiberι s) c = 1} := by
+  refine (TopologicalSpace.IsOpenCover.mk (iSup_affineOpens_eq_top S)).isClosed_iff_coe_preimage
+    |>.mpr fun U ↦ ?_
+  -- Over the affine open `U ≅ Spec Γ(S, U)`, compare with the affine case through the restriction
+  -- of `f` to `f⁻¹ U`, which is the base change of `f` along `Spec Γ(S, U) ≅ U ⊆ S`.
+  let e := U.property.isoSpec
+  let g : (f ⁻¹ᵁ U.val).toScheme ⟶ Spec (.of Γ(S, U.val)) := f ∣_ U.val ≫ e.hom
+  have H : IsPullback (f ⁻¹ᵁ U.val).ι g f U.property.fromSpec := by
+    have H := (isPullback_morphismRestrict f U.val).flip.paste_vert
+      (IsPullback.of_vert_isIso (fst := U.val.ι) (snd := e.hom) (f := 𝟙 S)
+        (g := U.property.fromSpec) ⟨by simp [e, U.property.isoSpec_hom_fromSpec]⟩)
+    rwa [Category.comp_id] at H
+  have : IsNoetherianRing Γ(S, U.val) := IsLocallyNoetherian.component_noetherian U
+  let : (f ⁻¹ᵁ U.val).toScheme.Over (Spec (.of Γ(S, U.val))) := ⟨g⟩
+  have : IsProper ((f ⁻¹ᵁ U.val).toScheme ↘ Spec (.of Γ(S, U.val))) :=
+    MorphismProperty.of_isPullback H inferInstance
+  have : Flat ((f ⁻¹ᵁ U.val).toScheme ↘ Spec (.of Γ(S, U.val))) :=
+    MorphismProperty.of_isPullback H inferInstance
+  have : GeometricallyIntegral ((f ⁻¹ᵁ U.val).toScheme ↘ Spec (.of Γ(S, U.val))) :=
+    MorphismProperty.of_isPullback H inferInstance
+  have hA := isClosed_setOf_pullback_fiberι_eq_one_of_affine (R := Γ(S, U.val))
+    (pullback (f ⁻¹ᵁ U.val).ι c)
+  have hc : IsClosed ((fun x : U.val ↦ e.hom x) ⁻¹' _) := hA.preimage e.hom.continuous
+  convert hc using 2
+  refine Set.ext fun x ↦ ?_
+  -- View `x` as a point of the scheme `U`, on which `e` is defined.
+  let y : U.val.toScheme := x
+  have key := c.pullback_fiberι_pullback_eq_one_iff f H (e.hom y)
+  rw [← Scheme.Hom.comp_apply, U.property.isoSpec_hom_fromSpec] at key
+  exact key.symm
+
+end LineBundleClass
 
 end TauCeti.AlgebraicGeometry

@@ -50,6 +50,8 @@ These criteria are the route to the theorems of Lovász and Müller on graphs wi
 
 * `SimpleGraph.arrowCount_eq_zero_iff` and `SimpleGraph.arrowCount_pos_iff`: `arrowCount G H F`
   vanishes exactly when no permutation `σ` has `G ⊓ H.comap σ = F`.
+* `SimpleGraph.arrowCount_eq_zero_of_lt`: `arrowCount G H F = 0` when the sum of the edge counts of
+  `G` and `H` exceeds `n.choose 2 + e(F)`.
 * `SimpleGraph.sum_arrowCount_eq_labelledCopyCount`: for `F ≤ G`, the arrow counts
   `arrowCount G H X` over `F ≤ X ≤ G` sum to `H.labelledCopyCount F`.
 * `SimpleGraph.arrowCount_eq_sum_labelledCopyCount`: the inverse expansion of `arrowCount G H F` as
@@ -109,6 +111,25 @@ theorem arrowCount_pos_iff [Finite V] {G H F : SimpleGraph V} :
     0 < arrowCount G H F ↔ ∃ σ : Equiv.Perm V, G ⊓ H.comap σ = F := by
   rw [arrowCount_def, Nat.card_pos_iff, and_iff_left (Finite.of_injective _ Subtype.val_injective),
     nonempty_subtype]
+
+/-- On `n` vertices, the arrow count `arrowCount G H F` vanishes if the sum of the edge counts of
+`G` and `H`, with shared edges counted twice, exceeds `n.choose 2 + e(F)`: for every permutation
+`σ`, the union of `G` and `H.comap σ` has at most `n.choose 2` edges, so `G ⊓ H.comap σ` has more
+than `e(F)` edges. -/
+theorem arrowCount_eq_zero_of_lt [Finite V] {G H F : SimpleGraph V}
+    (h : (Nat.card V).choose 2 + F.edgeSet.ncard < G.edgeSet.ncard + H.edgeSet.ncard) :
+    arrowCount G H F = 0 := by
+  classical
+  have := Fintype.ofFinite V
+  refine arrowCount_eq_zero_iff.2 fun σ hσ => ?_
+  have hX : (H.comap σ).edgeSet.ncard = H.edgeSet.ncard := by
+    simpa only [← Set.ncard_coe_finset, coe_edgeFinset] using (Iso.comap σ H).card_edgeFinset_eq
+  have hsup : (G.edgeSet ∪ (H.comap σ).edgeSet).ncard ≤ (Nat.card V).choose 2 := by
+    simpa only [← Set.ncard_coe_finset, coe_edgeFinset, edgeSet_sup, Nat.card_eq_fintype_card]
+      using (G ⊔ H.comap σ).card_edgeFinset_le_card_choose_two
+  have hunion := Set.ncard_union_add_ncard_inter G.edgeSet (H.comap σ).edgeSet
+  rw [← edgeSet_inf, hσ, hX] at hunion
+  omega
 
 variable [Fintype V]
 

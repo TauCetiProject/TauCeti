@@ -5,7 +5,9 @@ Authors: Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
+import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecificLimits.Normed
 
 /-!
@@ -13,6 +15,8 @@ import Mathlib.Analysis.SpecificLimits.Normed
 
 `ENNReal.tsum_pow_div_factorial_lt_top_iff` transfers `Real.summable_pow_div_factorial`
 to finiteness of the exponential series at finite arguments in `ℝ≥0∞`.
+`ENNReal.tsum_ofReal_pow_div_factorial` evaluates the series: `∑ₙ x ^ n / n! = exp x` for real
+`x ≥ 0`.
 -/
 
 public section
@@ -38,5 +42,14 @@ theorem tsum_pow_div_factorial_lt_top_iff {b : ℝ≥0∞} :
     refine lt_top_iff_ne_top.mpr ?_
     simpa only [ENNReal.coe_div (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)),
       ENNReal.coe_pow, ENNReal.coe_natCast, ENNReal.coe_toNNReal hb.ne] using h
+
+/-- The exponential series in `ℝ≥0∞`: `∑ₙ x ^ n / n! = exp x` for a real `x ≥ 0`. -/
+theorem tsum_ofReal_pow_div_factorial {x : ℝ} (hx : 0 ≤ x) :
+    ∑' n : ℕ, ENNReal.ofReal x ^ n / n.factorial = ENNReal.ofReal (Real.exp x) := by
+  have hs := NormedSpace.expSeries_div_hasSum_exp (𝔸 := ℝ) x
+  rw [← Real.exp_eq_exp_ℝ] at hs
+  rw [← hs.tsum_eq, ENNReal.ofReal_tsum_of_nonneg (fun n ↦ by positivity) hs.summable]
+  refine tsum_congr fun n ↦ ?_
+  rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_pow hx, ENNReal.ofReal_natCast]
 
 end ENNReal
