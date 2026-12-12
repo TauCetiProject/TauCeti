@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.NilHecke.GradedSimple
 public import TauCeti.Algebra.Module.GradedModule.Basis
 public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.GradedDimension
-public import TauCeti.RingTheory.MvPolynomial.Demazure.Staircase
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
+import TauCeti.RingTheory.MvPolynomial.Symmetric.GradedRank
 
 /-!
 # The normalized nilHecke coinvariant module
@@ -35,44 +35,6 @@ namespace TauCeti.NilHeckeAlgebra
 open MvPolynomial PolynomialCoinvariant LaurentPolynomial CategoryTheory
 
 open scoped Pointwise
-
-/-- The quantum factorial enumerates the normalized degrees of the Artin monomials, when the
-variables have degree two. -/
-theorem sum_T_artinExponent_degree (n : ℕ) :
-    (∑ a : ArtinExponent n, T (2 * (∑ i : Fin n, (a i : ℤ)) - n.choose 2)) =
-      laurentQuantumFactorial n := by
-  have hdegree (a : ArtinExponent n) :
-      2 * (∑ i : Fin n, (a i : ℤ)) - n.choose 2 =
-        ∑ i : Fin n, (2 * (a i : ℤ) + 1 - (n - i.val : ℕ)) := by
-    have hbound : ∑ i : Fin n, (n - i.val - 1) = n.choose 2 := by
-      simpa [Nat.sub_sub, Nat.choose_two_right, Finset.sum_range_id] using
-        (sum_staircase (n := n))
-    have h := congrArg (Nat.cast : ℕ → ℤ) hbound
-    push_cast at h
-    rw [← h, Finset.mul_sum, ← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl
-    intro i _
-    have hi := i.isLt
-    rw [Nat.cast_sub (by omega : 1 ≤ n - i.val)]
-    ring
-  simp_rw [hdegree, T_sum]
-  rw [← Fintype.prod_sum (fun (i : Fin n) (j : Fin (n - i.val)) ↦
-    (T (2 * (j : ℤ) + 1 - (n - i.val : ℕ)) : ℤ[T;T⁻¹]))]
-  have hfactor (i : Fin n) :
-      (∑ j : Fin (n - i.val), (T (2 * (j : ℤ) + 1 - (n - i.val : ℕ)) : ℤ[T;T⁻¹])) =
-        laurentQuantumInteger (n - i.val : ℕ) := by
-    rw [laurentQuantumInteger_natCast_eq_sum, ← Fin.sum_univ_eq_sum_range]
-  simp_rw [hfactor]
-  calc
-    _ = ∏ i : Fin n, laurentQuantumInteger (i.val + 1) := by
-      rw [← Equiv.prod_comp (Fin.revPerm (n := n))]
-      apply Finset.prod_congr rfl
-      intro i _
-      congr 1
-      simp only [Fin.revPerm_apply, Fin.val_rev]
-      omega
-    _ = laurentQuantumFactorial n := by
-      rw [laurentQuantumFactorial_def, ← Fin.prod_univ_eq_prod_range]
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 

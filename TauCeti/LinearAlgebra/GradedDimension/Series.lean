@@ -83,6 +83,24 @@ theorem of_equiv (h : HasLaurentSeriesSupport R V) (e : ∀ d, V d ≃ₗ[R] W d
     let _ := hb d hd
     exact (e d).symm.injective.subsingleton
 
+/-- A family of submodules that is a finite free `T m` in degree `c * m`, for `c > 0`, and zero in
+the degrees outside `c • ℕ` consists of finite free modules vanishing in negative degree. -/
+theorem of_const_mul {M : Type*} [AddCommGroup M] [Module R M]
+    {c : ℤ} (hc : 0 < c) (S : ℤ → Submodule R M) {T : ℕ → Submodule R M}
+    [∀ m, Module.Finite R (T m)]
+    [∀ m, Module.Free R (T m)] (hmul : ∀ m : ℕ, S (c * m) = T m)
+    (hbot : ∀ d, (∀ m : ℕ, c * m ≠ d) → S d = ⊥) : HasLaurentSeriesSupport R fun d ↦ S d := by
+  have key (d : ℤ) : (∃ m, S d = T m) ∨ S d = ⊥ := by
+    by_cases h : ∃ m : ℕ, c * m = d
+    · obtain ⟨m, rfl⟩ := h
+      exact Or.inl ⟨m, hmul m⟩
+    · exact Or.inr (hbot d fun m hm ↦ h ⟨m, hm⟩)
+  refine ⟨fun d ↦ ?_, fun d ↦ ?_, ⟨0, fun d hd ↦ ?_⟩⟩
+  · rcases key d with ⟨m, h⟩ | h <;> rw [h] <;> infer_instance
+  · rcases key d with ⟨m, h⟩ | h <;> rw [h] <;> infer_instance
+  · rw [hbot d fun m hm ↦ by nlinarith [hm]]
+    infer_instance
+
 /-- Raising every degree by `s` preserves Laurent-series support. -/
 theorem reindex_sub (h : HasLaurentSeriesSupport R V) (s : ℤ) :
     HasLaurentSeriesSupport R (fun d ↦ V (d - s)) := by
