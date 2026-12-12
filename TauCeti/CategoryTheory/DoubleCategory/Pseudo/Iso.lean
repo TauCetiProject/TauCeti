@@ -1237,16 +1237,17 @@ theorem leftUnitorInv_vcomp_whiskerLeft_leftUnitorInv_vcomp_associatorInv
   rw [← unitCell_id a, ← leftUnitorInv_naturality, globular_vcomp_vcomp,
     leftUnitorInv_vcomp_associatorInv]
 
-/-- Coherence for the associator and two left unitors on the loose identity. -/
-theorem associator_vcomp_whiskerLeft_leftUnitor_vcomp_leftUnitor (b : D) :
-    vcomp (associator (looseId b) (looseId b) (looseId b))
-        (vcomp (hcomp (cellId (looseId b)) (leftUnitor (looseId b))) (leftUnitor (looseId b))
+/-- Coherence for the associator and two left unitors. -/
+theorem associator_vcomp_whiskerLeft_leftUnitor_vcomp_leftUnitor
+    {a b : D} (m : Loose a b) :
+    vcomp (associator (looseId a) (looseId a) m)
+        (vcomp (hcomp (cellId (looseId a)) (leftUnitor m)) (leftUnitor m)
           (Category.id_comp _) (Category.id_comp _))
         (Category.id_comp _) (Category.id_comp _) =
-      vcomp (hcomp (leftUnitor (looseId b)) (cellId (looseId b))) (leftUnitor (looseId b))
+      vcomp (hcomp (leftUnitor (looseId a)) (cellId m)) (leftUnitor m)
         (Category.id_comp _) (Category.id_comp _) := by
-  rw [← unitCell_id b, leftUnitor_naturality, ← globular_vcomp_vcomp,
-    associator_vcomp_leftUnitor, unitCell_id]
+  rw [← unitCell_id a, leftUnitor_naturality, ← globular_vcomp_vcomp,
+    associator_vcomp_leftUnitor]
 
 /-- Whiskering the inverse left unitor cancels the associator and left unitor. -/
 theorem leftUnitorInv_whiskerRight_vcomp_associator_vcomp_whiskerLeft_leftUnitor
