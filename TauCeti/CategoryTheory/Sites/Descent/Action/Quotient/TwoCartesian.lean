@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Cartesian
+public import TauCeti.CategoryTheory.Sites.Descent.Discrete.StrongTrans
 
 /-!
 # The 2-cartesian square of the quotient by a group action
@@ -30,6 +31,8 @@ object of `X ×_{[X/G]} X` along `f` precomposes its label with `f`
 
 * `ModObj.actionQuotient.twoFiberProductLabel_map`, `twoFiberProductObjEquiv_map`: the label and
   the point of a restricted object are restricted.
+* `ModObj.actionQuotient.πHomEquiv_map`: restricting a morphism between the images of two points
+  precomposes the corresponding section of `G`.
 * `ModObj.actionQuotient.toTwoFiberProduct`: the strong transformation `G × X ⟶ X ×_{[X/G]} X`
   sending `p : T ⟶ G ⊗ X` to the object labelled by `(p ≫ fst, p ≫ snd)`
   (`twoFiberProductObjEquiv_toTwoFiberProduct_app_obj`), an equivalence on every fibre
@@ -45,6 +48,7 @@ object of `X ×_{[X/G]} X` along `f` precomposes its label with `f`
 public noncomputable section
 
 open CategoryTheory Limits Opposite Bicategory
+open Pseudofunctor.StrongTrans (objAppIso objAppMap objAppMap_rfl)
 open scoped MonObj Pseudofunctor.StrongTrans
 
 namespace CategoryTheory.ModObj.actionQuotient
@@ -94,6 +98,37 @@ theorem twoFiberProductLabel_map (f : V ⟶ T) (o : TwoFiberProductFiber J (G :=
     _ = _ := homEquiv_pullback J _ _ f ((πAppIso J _).inv ≫ e.hom ≫ (πAppIso J _).hom)
     -- Fold the label of `e`.
     _ = _ := congrArg (f ≫ ·) (congrArg Subtype.val (πIsoEquiv_apply J _ _ e).symm)
+
+/-- Restriction of morphisms along `f : V ⟶ T` corresponds to composition with `f`. -/
+lemma πHomEquiv_map (f : V ⟶ T) {x y : T ⟶ X} (φ : πObj J (G := G) x ⟶ πObj J y)
+    (φ' : πObj J (G := G) (f ≫ x) ⟶ πObj J (f ≫ y))
+    (h : φ' ≫ (objAppIso (π J (G := G)) f.op.toLoc y).hom =
+      (objAppIso (π J (G := G)) f.op.toLoc x).hom ≫
+        ((actionQuotient G X J).map f.op.toLoc).toFunctor.map φ) :
+    (πHomEquiv J (f ≫ x) (f ≫ y) φ').val = f ≫ (πHomEquiv J x y φ).val := by
+  let o : TwoFiberProductFiber J (G := G) (X := X) T :=
+    ⟨(discreteObjEquiv T).symm x, (discreteObjEquiv T).symm y, asIso φ⟩
+  have hl := twoFiberProductLabel_map J f o
+  rw [twoFiberProductLabel_apply, twoFiberProductLabel_apply] at hl
+  refine (Eq.trans (congrArg Subtype.val ?_) hl).trans ?_
+  · refine Eq.trans ?_ (πHomEquiv_hom J (f ≫ x) (f ≫ y) _)
+    refine congrArg _ (((Iso.eq_comp_inv _).2 h).trans ((Category.assoc _ _ _).trans ?_))
+    exact (TauCeti.Stack.twoFiberProduct.mapIso_hom _ _ f.op o).symm
+  · exact congrArg (f ≫ ·) (congrArg Subtype.val (πHomEquiv_hom J x y (asIso φ))).symm
+
+/-- The lemma `πHomEquiv_map` for points that are equal to the restrictions of `x` and `y`. -/
+lemma πHomEquiv_map_of_eq (f : V ⟶ T) {x y : T ⟶ X} {x' y' : V ⟶ X} (hx : x' = f ≫ x)
+    (hy : y' = f ≫ y) (φ : πObj J (G := G) x ⟶ πObj J y) (φ' : πObj J (G := G) x' ⟶ πObj J y')
+    (h : φ' ≫ objAppMap (π J (G := G)) (a := .mk (op V)) hy ≫
+        (objAppIso (π J (G := G)) f.op.toLoc y).hom =
+      objAppMap (π J (G := G)) (a := .mk (op V)) hx ≫
+        (objAppIso (π J (G := G)) f.op.toLoc x).hom ≫
+          ((actionQuotient G X J).map f.op.toLoc).toFunctor.map φ) :
+    (πHomEquiv J x' y' φ').val = f ≫ (πHomEquiv J x y φ).val := by
+  subst hx hy
+  rw [objAppMap_rfl, objAppMap_rfl] at h
+  exact πHomEquiv_map J f φ φ' (((congrArg (φ' ≫ ·) (Category.id_comp _)).symm.trans h).trans
+    (Category.id_comp _))
 
 /-- Restricting an object of the fibre of `X ×_{[X/G]} X` along `f` restricts its label and its
 point. -/
