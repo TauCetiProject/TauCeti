@@ -21,7 +21,8 @@ and on monomials. An operator supported in `[0, n)` is the sum of its monomials 
 For skew Laurent operators over a semiring without zero divisors, the least and greatest
 exponents of a product of two nonzero operators are the sums of those of the factors
 (extracted via `SkewMonoidAlgebra.coeff_mul_ofAdd_add_of_unique`), so support
-width is additive on products of two nonzero operators (`SkewMonoidAlgebra.supportWidth_mul`).
+width is additive on products of two nonzero operators (`SkewMonoidAlgebra.supportWidth_mul`),
+and units have support width zero (`SkewMonoidAlgebra.supportWidth_eq_zero_of_isUnit`).
 Over a division ring the units are exactly the nonzero operators of support width zero
 (`SkewMonoidAlgebra.isUnit_iff_ne_zero_and_supportWidth_eq_zero`).
 
@@ -279,6 +280,22 @@ theorem supportWidth_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : 
   have := hlQ.2 huQ.1
   omega
 
+/-- A unit of a skew Laurent operator ring over a semiring without zero divisors has support
+width zero. -/
+theorem supportWidth_eq_zero_of_isUnit {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    (hP : IsUnit P) : P.supportWidth = 0 := by
+  by_cases h0 : P = 0
+  · simp [h0]
+  obtain ⟨u, rfl⟩ := hP
+  have huinv : (u⁻¹ : (SkewMonoidAlgebra R (Multiplicative ℤ))ˣ).val ≠ 0 := by
+    intro h
+    have h1 : (1 : SkewMonoidAlgebra R (Multiplicative ℤ)) = 0 := by
+      rw [← Units.val_one, ← mul_inv_cancel u, Units.val_mul, h, mul_zero]
+    exact h0 (by rw [← mul_one (u : SkewMonoidAlgebra R (Multiplicative ℤ)), h1, mul_zero])
+  have hmul := supportWidth_mul h0 huinv
+  rw [← Units.val_mul, mul_inv_cancel, Units.val_one, supportWidth_one] at hmul
+  exact Nat.eq_zero_of_add_eq_zero_right hmul.symm
+
 end NoZeroDivisors
 
 section DivisionRing
@@ -289,13 +306,9 @@ variable {L : Type*} [DivisionRing L] [MulSemiringAction (Multiplicative ℤ) L]
 width zero. -/
 theorem isUnit_iff_ne_zero_and_supportWidth_eq_zero {P : SkewMonoidAlgebra L (Multiplicative ℤ)} :
     IsUnit P ↔ P ≠ 0 ∧ P.supportWidth = 0 := by
-  refine ⟨fun ⟨u, hu⟩ ↦ ?_, fun ⟨hP, hw⟩ ↦ ?_⟩
-  · subst P
-    have hmul := supportWidth_mul u.ne_zero (u⁻¹).ne_zero
-    rw [← Units.val_mul, mul_inv_cancel, Units.val_one, supportWidth_one] at hmul
-    exact ⟨u.ne_zero, Nat.eq_zero_of_add_eq_zero_right hmul.symm⟩
-  · obtain ⟨a, c, hc, rfl⟩ := (supportWidth_eq_zero_iff_exists_single hP).mp hw
-    exact isUnit_single (Group.isUnit a) hc.isUnit
+  refine ⟨fun hP ↦ ⟨hP.ne_zero, supportWidth_eq_zero_of_isUnit hP⟩, fun ⟨hP, hw⟩ ↦ ?_⟩
+  obtain ⟨a, c, hc, rfl⟩ := (supportWidth_eq_zero_iff_exists_single hP).mp hw
+  exact isUnit_single (Group.isUnit a) hc.isUnit
 
 end DivisionRing
 

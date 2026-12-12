@@ -7,15 +7,15 @@ module
 
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Division
 public import TauCeti.LinearAlgebra.Quotient.SpanSingleton
-import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 
 /-!
 # Isomorphisms of cyclic modules over skew Laurent operators
 
-Let `D` be the ring of skew Laurent operators over a division ring. For nonzero `P` and `Q`,
-where `Q` has positive support width `n`, an isomorphism of cyclic left modules
-`D ⧸ D P ≃ D ⧸ D Q` yields a unit `u`, nonzero operators `A` and `B` with `A` of support width
-less than `n`, a relation `P * A = B * (u * Q)` and an isomorphism `D ⧸ D B ≃ D ⧸ D A`
+Let `D` be the ring of skew Laurent operators over a division ring. For operators `P` and `Q`,
+where `Q` has positive support width, an isomorphism of cyclic left modules `D ⧸ D P ≃ D ⧸ D Q`
+yields a unit `u`, nonzero operators `A` and `B` with `A.supportWidth < Q.supportWidth`, a
+relation `P * A = B * (u * Q)` and an isomorphism `D ⧸ D B ≃ D ⧸ D A`
 (`SkewMonoidAlgebra.exists_mul_eq_and_supportWidth_lt`). Invariants that are additive on
 products and unchanged by units can therefore be compared on isomorphic cyclic modules by
 induction on the support width.
@@ -56,32 +56,36 @@ private theorem exists_window_rep_of_equiv_monic {n : ℕ} {P₁ Q₁ : D}
     (Submodule.subsingleton_quotient_span_singleton_iff.mp e₁.symm.toEquiv.subsingleton)).2
   omega
 
-/-- Let `P` and `Q` be nonzero skew Laurent operators with `Q` of positive support width `n`.
-An isomorphism `D ⧸ D P ≃ D ⧸ D Q` yields a unit `u` and nonzero operators `A` and `B` with
-`A` of support width less than `n`, `P * A = B * (u * Q)` and `D ⧸ D B ≃ D ⧸ D A`. -/
-theorem exists_mul_eq_and_supportWidth_lt {n : ℕ} (hn : 0 < n) {P Q : D}
-    (hP : P ≠ 0) (hQ : Q ≠ 0) (hQn : Q.supportWidth = n)
+/-- Let `P` and `Q` be skew Laurent operators with `Q` of positive support width. An isomorphism
+`D ⧸ D P ≃ D ⧸ D Q` yields a unit `u` and nonzero operators `A` and `B` with
+`A.supportWidth < Q.supportWidth`, `P * A = B * (u * Q)` and `D ⧸ D B ≃ D ⧸ D A`. -/
+theorem exists_mul_eq_and_supportWidth_lt {P Q : D} (hQpos : 0 < Q.supportWidth)
     (e : (D ⧸ Ideal.span {P}) ≃ₗ[D] (D ⧸ Ideal.span {Q})) :
-    ∃ (u : Dˣ) (A B : D), A ≠ 0 ∧ B ≠ 0 ∧ A.supportWidth < n ∧
+    ∃ (u : Dˣ) (A B : D), A ≠ 0 ∧ B ≠ 0 ∧ A.supportWidth < Q.supportWidth ∧
       P * A = B * ((u : D) * Q) ∧
       Nonempty ((D ⧸ Ideal.span {B}) ≃ₗ[D] (D ⧸ Ideal.span {A})) := by
+  have hQ : Q ≠ 0 := by
+    rintro rfl
+    simp at hQpos
+  have hP : P ≠ 0 := fun hP0 ↦ hQ (Submodule.eq_zero_of_quotient_span_zero_equiv (hP0 ▸ e))
   obtain ⟨u, hmonic, hwin, h₀⟩ := exists_unit_mul_monic hQ
-  rw [hQn] at hmonic hwin
   have hQw_pos : 0 < ((u : D) * Q).supportWidth := by
-    rw [supportWidth_mul u.ne_zero hQ,
-      (isUnit_iff_ne_zero_and_supportWidth_eq_zero.mp u.isUnit).2, zero_add, hQn]
-    exact hn
+    rw [supportWidth_mul u.ne_zero hQ, supportWidth_eq_zero_of_isUnit u.isUnit, zero_add]
+    exact hQpos
   let e₁ : (D ⧸ Ideal.span {P}) ≃ₗ[D] (D ⧸ Ideal.span {(u : D) * Q}) :=
     e.trans (Submodule.quotEquivOfEq _ _ (Ideal.span_singleton_mul_left_unit u.isUnit Q).symm)
   obtain ⟨A, hA0, hA, he1⟩ := exists_window_rep_of_equiv_monic hmonic hwin h₀ hQw_pos e₁
   have hPA_mem : P * A ∈ Ideal.span {(u : D) * Q} := by
-    rw [← Submodule.Quotient.mk_eq_zero, ← Submodule.map_mk_eq_mk_mul e₁ he1,
-      (Submodule.Quotient.mk_eq_zero _).mpr (Ideal.subset_span (Set.mem_singleton P)), map_zero]
+    have hmk := e₁.toLinearMap.apply_quotient_mk_eq_smul_apply_one P
+    dsimp at hmk
+    rw [← Submodule.Quotient.mk_eq_zero, ← smul_eq_mul P A, Submodule.Quotient.mk_smul, ← he1,
+      ← hmk, (Submodule.Quotient.mk_eq_zero _).mpr (Ideal.subset_span (Set.mem_singleton P)),
+      map_zero]
   obtain ⟨B, hPQ⟩ := Ideal.mem_span_singleton'.mp hPA_mem
   have hB0 : B ≠ 0 := by
     rintro rfl
     exact mul_ne_zero hP hA0 (by rw [← hPQ, zero_mul])
-  exact ⟨u, A, B, hA0, hB0, supportWidth_lt_of_window_zero hn hA, hPQ.symm,
+  exact ⟨u, A, B, hA0, hB0, supportWidth_lt_of_window_zero hQpos hA, hPQ.symm,
     ⟨Submodule.quotientSpanEquivOfMulEq
       (IsRightCancelMulZero.mul_right_cancel_of_ne_zero (mul_ne_zero u.ne_zero hQ))
       hPQ.symm e₁ he1⟩⟩

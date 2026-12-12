@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Division
 public import Mathlib.RingTheory.Ideal.Span
+import Mathlib.RingTheory.PrincipalIdealDomain
 
 /-!
 # Principal ideal property of skew Laurent operators over a division ring
@@ -40,30 +41,25 @@ principal ideal ring. -/
 instance instIsPrincipalIdealRingLaurent : IsPrincipalIdealRing D where
   principal I := by
     classical
-    by_cases hbot : ∃ Q : D, Q ∈ I ∧ Q ≠ 0
-    · obtain ⟨Q, hQmin⟩ :=
-        exists_minimalFor_of_wellFoundedLT (fun Q : D ↦ Q ∈ I ∧ Q ≠ 0) supportWidth hbot
-      obtain ⟨hQI, hQ0⟩ := hQmin.prop
-      obtain ⟨u, hmonic, hwin, h₀⟩ := exists_unit_mul_monic hQ0
-      refine ⟨⟨Q, SetLike.ext fun f ↦ ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩⟩⟩
-      · obtain ⟨q, r, hqr, hr⟩ :=
-          exists_eq_mul_add_of_monic_of_isUnit_coeff_zero hmonic hwin h₀.isUnit f
-        have hrI : r ∈ I := by
-          have := I.sub_mem hf (I.smul_mem q (I.smul_mem (u : D) hQI))
-          rwa [smul_eq_mul, smul_eq_mul, hqr, add_sub_cancel_left] at this
-        have hr0 : r = 0 := by
-          by_contra hr_ne
-          exact hQmin.not_lt ⟨hrI, hr_ne⟩
-            ((eq_zero_or_supportWidth_lt_of_window_zero hr).resolve_left hr_ne)
-        rw [hr0, add_zero] at hqr
-        rw [Submodule.mem_span_singleton]
-        exact ⟨q * (u : D), by rw [smul_eq_mul, mul_assoc, hqr]⟩
-      · rw [Submodule.mem_span_singleton] at hf
-        obtain ⟨q, rfl⟩ := hf
-        exact I.smul_mem q hQI
-    · push Not at hbot
-      refine ⟨⟨0, SetLike.ext fun f ↦ ?_⟩⟩
-      simp only [Submodule.mem_span_singleton, smul_zero, exists_const]
-      exact ⟨fun hf ↦ (hbot f hf).symm, fun hf ↦ hf ▸ I.zero_mem⟩
+    by_cases hI : I = ⊥
+    · rw [hI]
+      exact bot_isPrincipal
+    obtain ⟨Q, hQmin⟩ := exists_minimalFor_of_wellFoundedLT (fun Q : D ↦ Q ∈ I ∧ Q ≠ 0)
+      supportWidth (Submodule.exists_mem_ne_zero_of_ne_bot hI)
+    obtain ⟨hQI, hQ0⟩ := hQmin.prop
+    obtain ⟨u, hmonic, hwin, h₀⟩ := exists_unit_mul_monic hQ0
+    refine ⟨⟨Q, le_antisymm (fun f hf ↦ ?_) ((Submodule.span_singleton_le_iff_mem Q I).mpr hQI)⟩⟩
+    obtain ⟨q, r, hqr, hr⟩ :=
+      exists_eq_mul_add_of_monic_of_isUnit_coeff_zero hmonic hwin h₀.isUnit f
+    have hrI : r ∈ I := by
+      have := I.sub_mem hf (I.smul_mem q (I.smul_mem (u : D) hQI))
+      rwa [smul_eq_mul, smul_eq_mul, hqr, add_sub_cancel_left] at this
+    have hr0 : r = 0 := by
+      by_contra hr_ne
+      exact hQmin.not_lt ⟨hrI, hr_ne⟩
+        ((eq_zero_or_supportWidth_lt_of_window_zero hr).resolve_left hr_ne)
+    rw [hr0, add_zero] at hqr
+    rw [Submodule.mem_span_singleton]
+    exact ⟨q * (u : D), by rw [smul_eq_mul, mul_assoc, hqr]⟩
 
 end SkewMonoidAlgebra

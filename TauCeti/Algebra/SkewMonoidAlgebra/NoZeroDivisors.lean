@@ -13,9 +13,9 @@ public import Mathlib.Algebra.SkewMonoidAlgebra.Support
 
 If a product exponent `a * b` in `SkewMonoidAlgebra R G` can be reached in at most one way from
 the supports of `P` and `Q`, then `(P * Q).coeff (a * b) = P.coeff a * a • Q.coeff b`
-(`SkewMonoidAlgebra.coeff_mul_mul_of_uniqueMul`). Consequently, a skew monoid algebra over a group
-with `UniqueProds` and coefficients without zero divisors has no zero divisors
-(`SkewMonoidAlgebra.instNoZeroDivisors`).
+(`SkewMonoidAlgebra.coeff_mul_mul_of_uniqueMul`). Consequently, a skew monoid algebra over a
+multiplication with `UniqueProds`, coefficients without zero divisors, and a left-cancellative
+zero-preserving action has no zero divisors (`SkewMonoidAlgebra.instNoZeroDivisors`).
 
 ## References
 
@@ -46,10 +46,11 @@ theorem coeff_mul_mul_of_uniqueMul {G R : Type*} [Mul G] [Semiring R] [SMulZeroC
     · rw [Finsupp.notMem_support_iff.mp ha, zero_mul]
     · rw [Finsupp.notMem_support_iff.mp hb, smul_zero, mul_zero]
 
-/-- A skew monoid algebra over a group with unique products and coefficients without zero
-divisors has no zero divisors. -/
-instance instNoZeroDivisors {G R : Type*} [Group G] [Semiring R] [NoZeroDivisors R]
-    [DistribMulAction G R] [UniqueProds G] : NoZeroDivisors (SkewMonoidAlgebra R G) where
+/-- A skew monoid algebra over a multiplication with unique products, coefficients without
+zero divisors, and a left-cancellative zero-preserving action has no zero divisors. -/
+instance instNoZeroDivisors {G R : Type*} [Mul G] [Semiring R] [NoZeroDivisors R]
+    [SMulZeroClass G R] [IsLeftCancelSMul G R] [UniqueProds G] :
+    NoZeroDivisors (SkewMonoidAlgebra R G) where
   eq_zero_or_eq_zero_of_mul_eq_zero {P Q} hPQ := by
     by_contra! h
     obtain ⟨a, ha, b, hb, huniq⟩ := UniqueProds.uniqueMul_of_nonempty
@@ -58,6 +59,8 @@ instance instNoZeroDivisors {G R : Type*} [Group G] [Semiring R] [NoZeroDivisors
     have hcoeff := coeff_mul_mul_of_uniqueMul huniq
     rw [hPQ, coeff_zero, Finsupp.coe_zero, Pi.zero_apply] at hcoeff
     exact mul_ne_zero (mem_support_iff.mp ha)
-      ((smul_ne_zero_iff_ne a).mpr (mem_support_iff.mp hb)) hcoeff.symm
+      (fun h0 ↦ mem_support_iff.mp hb
+        (IsLeftCancelSMul.left_cancel a _ _ (h0.trans (smul_zero a).symm)))
+      hcoeff.symm
 
 end SkewMonoidAlgebra

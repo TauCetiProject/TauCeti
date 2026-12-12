@@ -58,10 +58,6 @@ form a basis of the quotient by any submodule.
 * `Submodule.commute_mapQ`, `Submodule.mapQ_sub_algebraMap`: commuting endomorphisms preserving
   `p` induce commuting endomorphisms of `M ⧸ p`, and `T - c` induces the endomorphism induced by
   `T`, minus `c`.
-* `Submodule.map_mk_eq_mk_mul`: a linear map between quotients of `A` by left ideals is
-  determined by the image of the class of `1`.
-* `Submodule.eq_bot_of_quotient_equiv_self`: in a Dedekind-finite ring, `A ⧸ I ≃ A` forces
-  `I = ⊥`.
 -/
 
 public section
@@ -256,43 +252,5 @@ theorem mapQ_sub_algebraMap {R M : Type*} [CommRing R] [AddCommGroup M] [Module 
       p.mapQ p T hT - algebraMap R (Module.End R (M ⧸ p)) c :=
   linearMap_qext _ <| LinearMap.ext fun x ↦ by
     simp [Module.algebraMap_end_apply, Quotient.mk_smul]
-
-end Submodule
-
-namespace Submodule
-
-section LeftIdeal
-
-variable {A : Type*} [Ring A]
-
-/-- A linear map between quotients of `A` by left ideals that sends the class of `1` to the
-class of `a` sends the class of each `x` to the class of `x * a`. -/
-theorem map_mk_eq_mk_mul {I J : Submodule A A} {F : Type*} [FunLike F (A ⧸ I) (A ⧸ J)]
-    [LinearMapClass F A (A ⧸ I) (A ⧸ J)] (f : F) {a : A}
-    (hf : f (Quotient.mk 1) = Quotient.mk a) (x : A) :
-    f (Quotient.mk x) = Quotient.mk (x * a) := by
-  have hx : (Quotient.mk x : A ⧸ I) = x • Quotient.mk 1 := by
-    rw [← Quotient.mk_smul, smul_eq_mul, mul_one]
-  rw [hx, map_smul, hf, ← Quotient.mk_smul, smul_eq_mul]
-
-/-- In a Dedekind-finite ring, if `A ⧸ I ≃ₗ[A] A` for a left ideal `I`, then `I = ⊥`. -/
-theorem eq_bot_of_quotient_equiv_self [IsDedekindFiniteMonoid A] {I : Submodule A A}
-    (e : (A ⧸ I) ≃ₗ[A] A) : I = ⊥ := by
-  obtain ⟨b, hb⟩ := Quotient.mk_surjective I (e.symm 1)
-  have hmk (x : A) : e (Quotient.mk x) = x * e (Quotient.mk 1) := by
-    have hx : (Quotient.mk x : A ⧸ I) = x • Quotient.mk 1 := by
-      rw [← Quotient.mk_smul, smul_eq_mul, mul_one]
-    rw [hx, map_smul, smul_eq_mul]
-  have hba : b * e (Quotient.mk 1) = 1 := by
-    have := congrArg e hb
-    rwa [hmk, e.apply_symm_apply] at this
-  have hu : IsUnit (e (Quotient.mk 1)) := IsUnit.of_mul_eq_one_right b hba
-  rw [eq_bot_iff]
-  intro x hx
-  have hxa : x * e (Quotient.mk 1) = 0 := by
-    rw [← hmk, (Quotient.mk_eq_zero I).mpr hx, map_zero]
-  exact (mem_bot A).mpr (hu.mul_left_eq_zero.mp hxa)
-
-end LeftIdeal
 
 end Submodule
