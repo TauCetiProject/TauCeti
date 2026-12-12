@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.ODE.ExistUnique
+import Mathlib.Analysis.Calculus.FDeriv.Extend
 import TauCeti.Analysis.ODE.ExistUnique
 import TauCeti.Analysis.ODE.UniformTime
 import TauCeti.Topology.Compactness.Compact
@@ -41,6 +42,10 @@ The same holds at a finite left endpoint `a`, by reversing time.
 
 * `TauCeti.ode_exists_gt_of_mapClusterPt`: the extension criterion at a finite right endpoint,
   and `TauCeti.ode_exists_lt_of_mapClusterPt` at a finite left endpoint.
+* `TauCeti.ode_hasDerivWithinAt_Ici_of_continuousWithinAt` and
+  `TauCeti.ode_hasDerivWithinAt_Iic_of_continuousWithinAt`: a solution on an open interval which is
+  continuous at an endpoint, where the field is continuous, solves the equation there with a
+  one-sided derivative.
 * `TauCeti.ode_hasDerivAt_comp_neg` and `TauCeti.ode_lipschitzOnWith_neg`: reversing time turns
   a solution, and the Lipschitz bound in the state, into those of `z' t = -V (-t, z t)`;
   `TauCeti.ode_isOpen_neg` and `TauCeti.ode_continuousOn_neg` carry openness of `U` and
@@ -128,6 +133,32 @@ theorem ode_hasDerivAt_comp_neg (hγ : ∀ t ∈ Ioo a b, HasDerivAt γ (V (t, �
   intro t ht
   have h := (hγ (-t) ⟨by linarith [ht.2], by linarith [ht.1]⟩).scomp t (hasDerivAt_neg t)
   rwa [neg_one_smul] at h
+
+omit [CompleteSpace E] in
+/-- **A solution solves the equation at a left endpoint where it is continuous.** If `γ` solves
+`γ' t = V (t, γ t)` on `Ioo a b`, is continuous from the right at `a`, and `V` is continuous at
+`(a, γ a)`, then `γ` has right derivative `V (a, γ a)` at `a`. -/
+theorem ode_hasDerivWithinAt_Ici_of_continuousWithinAt (hab : a < b)
+    (hγ : ∀ t ∈ Ioo a b, HasDerivAt γ (V (t, γ t)) t) (hγc : ContinuousWithinAt γ (Ioi a) a)
+    (hV : ContinuousAt V (a, γ a)) : HasDerivWithinAt γ (V (a, γ a)) (Ici a) a := by
+  refine hasDerivWithinAt_Ici_of_tendsto_deriv
+    (fun t ht ↦ (hγ t ht).differentiableAt.differentiableWithinAt)
+    (hγc.mono Ioo_subset_Ioi_self) (Ioo_mem_nhdsGT hab) ?_
+  refine (hV.tendsto.comp (continuousWithinAt_id.prodMk hγc).tendsto).congr' ?_
+  filter_upwards [Ioo_mem_nhdsGT hab] with t ht using ((hγ t ht).deriv).symm
+
+omit [CompleteSpace E] in
+/-- **A solution solves the equation at a right endpoint where it is continuous.** If `γ` solves
+`γ' t = V (t, γ t)` on `Ioo a b`, is continuous from the left at `b`, and `V` is continuous at
+`(b, γ b)`, then `γ` has left derivative `V (b, γ b)` at `b`. -/
+theorem ode_hasDerivWithinAt_Iic_of_continuousWithinAt (hab : a < b)
+    (hγ : ∀ t ∈ Ioo a b, HasDerivAt γ (V (t, γ t)) t) (hγc : ContinuousWithinAt γ (Iio b) b)
+    (hV : ContinuousAt V (b, γ b)) : HasDerivWithinAt γ (V (b, γ b)) (Iic b) b := by
+  refine hasDerivWithinAt_Iic_of_tendsto_deriv
+    (fun t ht ↦ (hγ t ht).differentiableAt.differentiableWithinAt)
+    (hγc.mono Ioo_subset_Iio_self) (Ioo_mem_nhdsLT hab) ?_
+  refine (hV.tendsto.comp (continuousWithinAt_id.prodMk hγc).tendsto).congr' ?_
+  filter_upwards [Ioo_mem_nhdsLT hab] with t ht using ((hγ t ht).deriv).symm
 
 omit [NormedSpace ℝ E] [CompleteSpace E] in
 /-- **Time reversal of the Lipschitz bound.** If `V` is Lipschitz in the state, uniformly in time,
