@@ -191,8 +191,9 @@ theorem ofReal_sineKernel_eq_setIntegral_exp_mul_exp (x y : ℝ) :
   have h2π : 2 * Real.pi ≠ 0 := by positivity
   have hc := intervalIntegral.integral_comp_mul_left
     (fun t : ℝ ↦ exp ((x - y : ℝ) * t * I)) h2π (a := -(1 / 2)) (b := 1 / 2)
-  rw [show 2 * Real.pi * -(1 / 2) = -Real.pi by ring,
-    show 2 * Real.pi * (1 / 2) = Real.pi by ring] at hc
+  have hlo : 2 * Real.pi * -(1 / 2) = -Real.pi := by ring
+  have hhi : 2 * Real.pi * (1 / 2) = Real.pi := by ring
+  rw [hlo, hhi] at hc
   rw [ofReal_sineKernel_eq_integral, ← intervalIntegral.integral_of_le (by norm_num)]
   have hfe (ξ : ℝ) : exp ((x - y : ℝ) * (2 * Real.pi * ξ : ℝ) * I) =
       exp ((2 * Real.pi * x * ξ : ℝ) * I) * exp ((-2 * Real.pi * y * ξ : ℝ) * I) := by
