@@ -37,6 +37,10 @@ The `Lᵖ` distance between two scalar transforms is bounded by the distances be
 initial terms and transformed increments (`TauCeti.eLpNorm_scalarTransform_sub_le`), and one-split
 partitions are carried along measurable embeddings (`TauCeti.OneSplitPartitions.image`).
 
+`TauCeti.exists_scalarTransform_ae_eq_of_monotone` preserves scalar transforms under a monotone
+refinement of finitely many observation times. One assignment of old indices to refined steps
+works for all coefficient functions, including deterministic signs and phases.
+
 For filtrations by finite σ-algebras, testing an inequality for martingale transforms therefore
 reduces to martingales in which a single atom splits at each step, the multipliers after the
 initial one are constant scalars, and the initial multiplier is constant on the parts of the
@@ -105,6 +109,75 @@ theorem scalarTransform_comp_apply {Ω' : Type*} (v : ℕ → Ω → 𝕜) (f : 
   simp only [scalarTransform_apply, Function.comp_apply]
 
 end ScalarTransform
+
+section TimeRefinement
+
+variable [AddCommGroup E] [DistribSMul 𝕜 E] {m : MeasurableSpace Ω} {μ : Measure Ω}
+
+/-- A monotone refinement of finitely many observation times admits one assignment of old
+indices to new increments that preserves every scalar transform at the observation times.
+In particular, deterministic coefficients remain deterministic, and every new coefficient is an
+old one. The assignment is independent of the coefficients.
+
+Repeated observation times are allowed. The initial coefficient is repeated through `t 0`, so
+no condition on `t 0` or on the initial value is needed. No predictability assertion is made for
+arbitrary multiplier functions. -/
+theorem exists_scalarTransform_ae_eq_of_monotone {n : ℕ}
+    {t : Fin (n + 1) → ℕ} (ht : Monotone t) {f g : ℕ → Ω → E}
+    (hfg : ∀ j : Fin (n + 1), f j =ᵐ[μ] g (t j)) :
+    ∃ σ : ℕ → Fin (n + 1), ∀ v : ℕ → Ω → 𝕜, ∀ j : Fin (n + 1),
+      scalarTransform v f j =ᵐ[μ] scalarTransform (fun i => v (σ i)) g (t j) := by
+  classical
+  -- Assign an increment to the first observation at or after its time.
+  let idx (i : ℕ) : Fin (n + 1) := sInf {j | i ≤ t j}
+  have hfirst (i : ℕ) (hi : i ≤ t 0) : idx i = 0 :=
+    le_antisymm (sInf_le hi) (Fin.zero_le _)
+  have hblock (k : ℕ) (hk : k < n) (i : ℕ) (hki : t ⟨k, by omega⟩ < i)
+      (hik : i ≤ t ⟨k + 1, by omega⟩) : idx i = ⟨k + 1, by omega⟩ := by
+    refine le_antisymm (sInf_le hik) (le_sInf fun j hj => ?_)
+    have hkj : k < j := by
+      by_contra h
+      have hjk : j ≤ ⟨k, by omega⟩ := Nat.le_of_not_gt h
+      have := ht hjk
+      exact (not_lt_of_ge (hj.trans this)) hki
+    exact hkj
+  refine ⟨idx, fun v => ?_⟩
+  let w (i : ℕ) := v (idx i)
+  have hadd (a b : ℕ) (hab : a ≤ b) (c : Ω → 𝕜)
+      (hc : ∀ i ∈ Finset.Ico a b, w (i + 1) = c) (ω : Ω) :
+      scalarTransform w g b ω = scalarTransform w g a ω + c ω • (g b ω - g a ω) := by
+    have hs : (∑ i ∈ Finset.Ico a b, w (i + 1) ω • (g (i + 1) ω - g i ω)) =
+        c ω • (g b ω - g a ω) := by
+      calc
+        _ = ∑ i ∈ Finset.Ico a b, c ω • (g (i + 1) ω - g i ω) :=
+          Finset.sum_congr rfl (fun i hi => by rw [hc i hi])
+        _ = _ := by rw [← Finset.smul_sum, Finset.sum_Ico_sub (fun i => g i ω) hab]
+    rw [scalarTransform_eq_add_sum_Ico w g hab, hs]
+  have hzero (ω : Ω) : scalarTransform w g (t 0) ω = v 0 ω • g (t 0) ω := by
+    rw [hadd 0 (t 0) (Nat.zero_le _) (v 0) (fun i hi => by
+      simp only [w, hfirst (i + 1) (by have := Finset.mem_Ico.mp hi; omega), Fin.val_zero]),
+      scalarTransform_zero]
+    simp only [w, hfirst 0 (Nat.zero_le _), Fin.val_zero, ← smul_add, add_sub_cancel]
+  intro j
+  induction j using Fin.induction with
+  | zero =>
+    filter_upwards [hfg 0] with ω hω
+    simp only [Fin.val_zero] at hω
+    simpa only [Fin.val_zero, scalarTransform_zero, hω] using (hzero ω).symm
+  | succ j ih =>
+    filter_upwards [ih, hfg j.castSucc, hfg j.succ] with ω hω h₀ h₁
+    simp only [Fin.val_succ, Fin.val_castSucc] at *
+    rcases j with ⟨j, hj⟩
+    simp only [Fin.succ_mk, Fin.castSucc_mk] at *
+    have hle : t ⟨j, by omega⟩ ≤ t ⟨j + 1, by omega⟩ := ht (Nat.le_succ j)
+    have hc (i : ℕ) (hi : i ∈ Finset.Ico (t ⟨j, by omega⟩) (t ⟨j + 1, by omega⟩)) :
+        w (i + 1) = v (j + 1) := by
+      simp only [w, hblock j hj (i + 1)
+        (by have := Finset.mem_Ico.mp hi; omega)
+        (by have := Finset.mem_Ico.mp hi; omega), Fin.val_mk]
+    rw [scalarTransform_succ, hadd _ _ hle _ hc, hω, h₀, h₁]
+
+end TimeRefinement
 
 /-- The scalar transform vanishes at a point where every level of the process vanishes. -/
 theorem scalarTransform_apply_eq_zero [AddCommGroup E] [SMulZeroClass 𝕜 E] (v : ℕ → Ω → 𝕜)
