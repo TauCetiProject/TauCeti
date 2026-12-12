@@ -191,8 +191,7 @@ theorem mem_range_mfderiv_val_iff {A : specialUnitaryGroup n 𝕜} {V : Matrix n
       (star (A : Matrix n n 𝕜) * V)ᴴ = -(star (A : Matrix n n 𝕜) * V) ∧
         (star (A : Matrix n n 𝕜) * V).trace = 0 := by
   rw [mem_range_mfderiv_val_iff_mem_matrixTangentSpace, ClosedSubgroup.mem_matrixTangentSpace_iff,
-    ClosedSubgroup.mem_matrixLieAlgebra_specialUnitary_iff]
-  rfl
+    ClosedSubgroup.mem_matrixLieAlgebra_specialUnitary_iff, coe_toClosedSubgroup]
 
 /-- **The tangent spaces of `SU(n)`, right-translated.** A matrix `V` lies in the image of the
 tangent space of `SU(n)` at `A` under the differential of the inclusion into the matrices exactly
@@ -203,8 +202,7 @@ theorem mem_range_mfderiv_val_iff_mul_star {A : specialUnitaryGroup n 𝕜} {V :
         (V * star (A : Matrix n n 𝕜)).trace = 0 := by
   rw [mem_range_mfderiv_val_iff_mem_matrixTangentSpace,
     ClosedSubgroup.mem_matrixTangentSpace_iff_mul_star,
-    ClosedSubgroup.mem_matrixLieAlgebra_specialUnitary_iff]
-  rfl
+    ClosedSubgroup.mem_matrixLieAlgebra_specialUnitary_iff, coe_toClosedSubgroup]
 
 /-- **The dimension of `SU(n)`.** The Lie algebra of the special unitary group `SU(n)` over `ℂ`,
 which is the model space of its smooth structure, has real dimension `n² - 1`. -/

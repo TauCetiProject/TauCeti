@@ -109,19 +109,17 @@ private theorem contMDiff_commutatorProduct_specialUnitaryGroup :
     ContMDiff 𝓢ᵍ 𝓢 ∞ (commutatorProduct (G := specialUnitaryGroup (Fin r) ℂ) g) :=
   contMDiff_commutatorProduct g
 
-/-- An element of `𝔰𝔲(r)` is a trace-free skew-Hermitian matrix. -/
-private theorem conjTranspose_and_trace_coe (X : specialUnitaryLieAlgebra (Fin r)) :
-    (X : Matrix (Fin r) (Fin r) ℂ)ᴴ = -X ∧ (X : Matrix (Fin r) (Fin r) ℂ).trace = 0 :=
-  ⟨conjTranspose_coe_specialUnitaryLieAlgebra X, trace_coe_specialUnitaryLieAlgebra X⟩
-
 /-- The curve `t ↦ (Aⱼ exp (t ξⱼ), Bⱼ exp (t ηⱼ))ⱼ` in `SU(r)^{2g}` through
 `x = (Aⱼ, Bⱼ)ⱼ`, for directions `w = (ξⱼ, ηⱼ)ⱼ` in `𝔰𝔲(r)`. -/
 private def tupleExpCurve
     (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ)
     (w : Fin g → specialUnitaryLieAlgebra (Fin r) × specialUnitaryLieAlgebra (Fin r)) (t : ℝ) :
     Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ :=
-  fun j ↦ (specialUnitaryGroup.mulExpCurve (x j).1 (conjTranspose_and_trace_coe (w j).1) t,
-    specialUnitaryGroup.mulExpCurve (x j).2 (conjTranspose_and_trace_coe (w j).2) t)
+  fun j ↦
+    (specialUnitaryGroup.mulExpCurve (x j).1
+        (mem_specialUnitaryLieAlgebra_iff.mp (w j).1.property) t,
+      specialUnitaryGroup.mulExpCurve (x j).2
+        (mem_specialUnitaryLieAlgebra_iff.mp (w j).2.property) t)
 
 private theorem tupleExpCurve_zero
     (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ)
@@ -213,7 +211,7 @@ theorem isRegularPoint_commutatorProduct
   set Z : specialUnitaryLieAlgebra (Fin r) :=
     ⟨V * star (P : Matrix (Fin r) (Fin r) ℂ), mem_specialUnitaryLieAlgebra_iff.mpr hZ⟩
   have hZP : (Z : Matrix (Fin r) (Fin r) ℂ) * P = V := by
-    change V * star (P : Matrix (Fin r) (Fin r) ℂ) * P = V
+    simp only [Z]
     rw [Matrix.mul_assoc, specialUnitaryGroup.star_mul_self, Matrix.mul_one]
   -- The derivative of the matrix commutator product reaches `Z P` along some direction `w`.
   obtain ⟨w, hw⟩ : (Z : Matrix (Fin r) (Fin r) ℂ) * P ∈ Set.range fun w : Fin g →
@@ -365,10 +363,12 @@ theorem finrank_sub_finrank_specialUnitary :
     finrank ℝ (Fin g → 𝔰𝔲ᵣ × 𝔰𝔲ᵣ) - finrank ℝ 𝔰𝔲ᵣ = (2 * g - 1) * (r ^ 2 - 1) := by
   have h : finrank ℝ 𝔰𝔲ᵣ = r * r - 1 := by
     have := specialUnitaryGroup.finrank_groupLieAlgebra (n := Fin r)
-    rwa [Fintype.card_fin] at this
-  rw [Module.finrank_pi_fintype, Module.finrank_prod, h, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, smul_eq_mul, sq, Nat.sub_mul, one_mul]
-  congr 1
-  ring
+    rw [Fintype.card_fin] at this
+    -- The Lie algebra of `SU(r)` is the tangent space at `1`, which is by definition the model
+    -- space `𝔰𝔲ᵣ` of its smooth structure.
+    exact this
+  -- Only the natural-number arithmetic `g (k + k) - k = (2g - 1) k`, with `k = r² - 1`, remains.
+  simp [Module.finrank_pi_fintype, Module.finrank_prod, h, sq, Nat.sub_mul]
+  ring_nf
 
 end TauCeti.GaugeModuli
