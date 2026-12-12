@@ -18,7 +18,7 @@ import TauCeti.LinearAlgebra.Exact
 For a field `k` and a group `G`, the contragredient (dual) representation `V ↦ V^*` on
 finite-dimensional representations is exact: over a field, transposing a short exact sequence
 of vector spaces gives a short exact sequence. This file records that representation-level
-duality API for objects of `FDRep k G`: the transpose morphism `TauCeti.fdRepDualMap` and
+duality API for objects of `FDRep k G`: the transpose morphism `FDRep.dualMap` and
 exactness of dualisation on short complexes. (The tensor-distribution equivalence
 `(V ⊗ W)^* ≅ V^* ⊗ W^*` lives at the representation level, as `Representation.tprodDual`.)
 
@@ -29,12 +29,12 @@ released under the Apache 2.0 license.
 
 ## Main declarations
 
-* `TauCeti.fdRepDualMap`: the transpose of a morphism of finite-dimensional representations,
+* `FDRep.dualMap`: the transpose of a morphism of finite-dimensional representations,
   as a morphism of the dual representations in the reverse direction.
-* `TauCeti.shortExact_fdRepDual`: dualising a short exact sequence of finite-dimensional
+* `FDRep.shortExact_dualMap`: dualising a short exact sequence of finite-dimensional
   representations gives a short exact sequence, in reverse order: the explicit complex
-  `ShortComplex.mk (fdRepDualMap S.g) (fdRepDualMap S.f) _` is short exact.
-* `TauCeti.fdRepDualMap_id`, `TauCeti.fdRepDualMap_comp` and `TauCeti.fdRepDualMap_zero`:
+  `ShortComplex.mk (dualMap S.g) (dualMap S.f) _` is short exact.
+* `FDRep.dualMap_id`, `FDRep.dualMap_comp` and `FDRep.dualMap_zero`:
   dualisation is functorial on morphisms of finite-dimensional representations.
 -/
 
@@ -51,15 +51,6 @@ section Dual
 
 variable {k : Type u} {G : Type v} [Field k] [Group G] [Finite G]
 
-/-- The transpose of a morphism of finite-dimensional representations, as a morphism of the
-dual representations in the reverse direction. This is `Rep.dualMap` transported along the
-forgetful Hom equivalence. -/
-noncomputable def fdRepDualMap {A B : FDRep k G} (h : A ⟶ B) :
-    FDRep.of (_root_.Representation.dual B.ρ) ⟶
-      FDRep.of (_root_.Representation.dual A.ρ) :=
-  FDRep.forget₂HomLinearEquiv _ _
-    (Rep.dualMap ((FDRep.forget₂HomLinearEquiv _ _).symm h))
-
 omit [Finite G] in
 private theorem equivDualMapHomHom {A B : FDRep k G}
     (y : ((forget₂ (FDRep k G) (Rep k G)).obj B).dual ⟶
@@ -69,68 +60,89 @@ private theorem equivDualMapHomHom {A B : FDRep k G}
       ModuleCat.ofHom y.hom.toLinearMap :=
   rfl
 
+end Dual
+
+end TauCeti
+
+namespace FDRep
+
+universe u v
+
+section Dual
+
+variable {k : Type u} {G : Type v} [Field k] [Group G] [Finite G]
+
+/-- The transpose of a morphism of finite-dimensional representations, as a morphism of the
+dual representations in the reverse direction. This is `Rep.dualMap` transported along the
+forgetful Hom equivalence. -/
+noncomputable def dualMap {A B : FDRep k G} (h : A ⟶ B) :
+    FDRep.of (_root_.Representation.dual B.ρ) ⟶
+      FDRep.of (_root_.Representation.dual A.ρ) :=
+  FDRep.forget₂HomLinearEquiv _ _
+    (Rep.dualMap ((FDRep.forget₂HomLinearEquiv _ _).symm h))
+
 omit [Finite G] in
-/-- The transpose morphism `TauCeti.fdRepDualMap` evaluates as the algebraic transpose:
-`fdRepDualMap h φ v = φ (h v)`. -/
+/-- The transpose morphism `FDRep.dualMap` evaluates as the algebraic transpose:
+`dualMap h φ v = φ (h v)`. -/
 @[simp]
-theorem fdRepDualMap_apply {A B : FDRep k G} (h : A ⟶ B)
+theorem dualMap_apply {A B : FDRep k G} (h : A ⟶ B)
     (φ : Module.Dual k B) (v : A) :
-    (fdRepDualMap h).hom.hom.hom φ v = φ (h.hom.hom.hom v) := by
+    (dualMap h).hom.hom.hom φ v = φ (h.hom.hom.hom v) := by
   -- The `forget₂` instances in TauCeti's `forget₂HomLinearEquiv` lemma family and in
   -- Mathlib's differ, so these rewrites need `erw` (default transparency) rather than
   -- `simp`/`rw`; the same mismatch is why the proofs below use `erw` at the dual-map
   -- evaluation sites.
-  erw [fdRepDualMap, equivDualMapHomHom, ModuleCat.hom_ofHom, Rep.dualMap_hom_apply,
+  erw [dualMap, TauCeti.equivDualMapHomHom, ModuleCat.hom_ofHom, Rep.dualMap_hom_apply,
     FDRep.forget₂HomLinearEquiv_symm_apply, FDRep.forget₂_map_hom_apply]
   rfl
 
 omit [Finite G] in
-/-- Dualising the identity morphism gives the identity: `TauCeti.fdRepDualMap` preserves
+/-- Dualising the identity morphism gives the identity: `FDRep.dualMap` preserves
 identities. -/
 @[simp]
-theorem fdRepDualMap_id {A : FDRep k G} :
-    fdRepDualMap (𝟙 A) = 𝟙 (FDRep.of (_root_.Representation.dual A.ρ)) := by
+theorem dualMap_id {A : FDRep k G} :
+    dualMap (𝟙 A) = 𝟙 (FDRep.of (_root_.Representation.dual A.ρ)) := by
   ext φ v
-  erw [fdRepDualMap_apply]
+  erw [dualMap_apply]
   simp
 
 omit [Finite G] in
-/-- Dualising a composite reverses its order: `TauCeti.fdRepDualMap` is contravariantly
+/-- Dualising a composite reverses its order: `FDRep.dualMap` is contravariantly
 functorial. -/
 @[simp]
-theorem fdRepDualMap_comp {A B C : FDRep k G} (f : A ⟶ B) (g : B ⟶ C) :
-    fdRepDualMap (f ≫ g) = fdRepDualMap g ≫ fdRepDualMap f := by
+theorem dualMap_comp {A B C : FDRep k G} (f : A ⟶ B) (g : B ⟶ C) :
+    dualMap (f ≫ g) = dualMap g ≫ dualMap f := by
   ext φ v
-  erw [fdRepDualMap_apply, FDRep.comp_hom_hom_hom_apply, fdRepDualMap_apply,
-    fdRepDualMap_apply]
+  erw [dualMap_apply, FDRep.comp_hom_hom_hom_apply, dualMap_apply,
+    dualMap_apply]
 
 omit [Finite G] in
 /-- Dualising the zero morphism gives the zero morphism. -/
 @[simp]
-theorem fdRepDualMap_zero {A B : FDRep k G} :
-    fdRepDualMap (0 : A ⟶ B) = 0 := by
+theorem dualMap_zero {A B : FDRep k G} :
+    dualMap (0 : A ⟶ B) = 0 := by
   ext φ v
-  erw [fdRepDualMap_apply]
+  erw [dualMap_apply]
   simp
 
 omit [Finite G] in
 /-- The composite of two transposed morphisms is zero whenever the composite of the
 original morphisms is: transposing a composite `f ≫ g = 0` gives
-`fdRepDualMap g ≫ fdRepDualMap f = 0`. This is the zero-composition witness of the
-explicit dual complex in `TauCeti.shortExact_fdRepDual`. -/
-theorem fdRepDualMap_comp_fdRepDualMap {A B C : FDRep k G} {f : A ⟶ B} {g : B ⟶ C}
+`dualMap g ≫ dualMap f = 0`. This is the zero-composition witness of the
+explicit dual complex in `FDRep.shortExact_dualMap`. -/
+theorem dualMap_comp_dualMap {A B C : FDRep k G} {f : A ⟶ B} {g : B ⟶ C}
     (w : f ≫ g = 0) :
-    fdRepDualMap g ≫ fdRepDualMap f = 0 := by
-  rw [← fdRepDualMap_comp, w, fdRepDualMap_zero]
+    dualMap g ≫ dualMap f = 0 := by
+  rw [← dualMap_comp, w, dualMap_zero]
 
 omit [Finite G] in
 /-- Dualising a short exact sequence of finite-dimensional representations gives a short
 exact sequence, in reverse order: if `0 → X₁ → X₂ → X₃ → 0` is short exact, so is the
-explicit complex `ShortComplex.mk (fdRepDualMap S.g) (fdRepDualMap S.f) _`, that is
-`0 → X₃^* → X₂^* → X₁^* → 0`, whose maps are the transposes `TauCeti.fdRepDualMap`. -/
-theorem shortExact_fdRepDual {S : ShortComplex (FDRep k G)} (hS : S.ShortExact) :
-    (ShortComplex.mk (fdRepDualMap S.g) (fdRepDualMap S.f)
-      (fdRepDualMap_comp_fdRepDualMap S.zero)).ShortExact := by
+explicit complex `ShortComplex.mk (dualMap S.g) (dualMap S.f) _`, that is
+`0 → X₃^* → X₂^* → X₁^* → 0`, whose maps are the transposes `FDRep.dualMap`. -/
+theorem shortExact_dualMap {S : ShortComplex (FDRep k G)} (hS : S.ShortExact) :
+    (ShortComplex.mk (dualMap S.g) (dualMap S.f)
+      (dualMap_comp_dualMap S.zero)).ShortExact := by
   let F : FDRep k G ⥤ ModuleCat k :=
     Action.forget (FGModuleCat k) G ⋙ forget₂ (FGModuleCat k) (ModuleCat k)
   have hSF : (S.map F).ShortExact := hS.map_of_exact F
@@ -140,17 +152,17 @@ theorem shortExact_fdRepDual {S : ShortComplex (FDRep k G)} (hS : S.ShortExact) 
   -- `F` sends a transposed morphism to the algebraic dual map; this one fact computes
   -- both maps of the dualised complex (see `hFf` and `hFg` below).
   have hFmapDual : ∀ {A B : FDRep k G} (h : A ⟶ B),
-      F.map (fdRepDualMap h) = ModuleCat.ofHom h.hom.hom.hom.dualMap := by
+      F.map (dualMap h) = ModuleCat.ofHom h.hom.hom.hom.dualMap := by
     intro A B h
     ext φ
     refine LinearMap.ext fun v ↦ ?_
-    erw [hFmap, fdRepDualMap_apply, ModuleCat.ofHom_apply, LinearMap.dualMap_apply]
-  have hFf : ((ShortComplex.mk (fdRepDualMap S.g) (fdRepDualMap S.f)
-      (fdRepDualMap_comp_fdRepDualMap S.zero)).map F).f =
+    erw [hFmap, dualMap_apply, ModuleCat.ofHom_apply, LinearMap.dualMap_apply]
+  have hFf : ((ShortComplex.mk (dualMap S.g) (dualMap S.f)
+      (dualMap_comp_dualMap S.zero)).map F).f =
       ModuleCat.ofHom S.g.hom.hom.hom.dualMap := by
     rw [ShortComplex.map_f]; exact hFmapDual _
-  have hFg : ((ShortComplex.mk (fdRepDualMap S.g) (fdRepDualMap S.f)
-      (fdRepDualMap_comp_fdRepDualMap S.zero)).map F).g =
+  have hFg : ((ShortComplex.mk (dualMap S.g) (dualMap S.f)
+      (dualMap_comp_dualMap S.zero)).map F).g =
       ModuleCat.ofHom S.f.hom.hom.hom.dualMap := by
     rw [ShortComplex.map_g]; exact hFmapDual _
   refine ShortExact.reflects_shortExact_of_faithful F
@@ -164,4 +176,4 @@ theorem shortExact_fdRepDual {S : ShortComplex (FDRep k G)} (hS : S.ShortExact) 
 
 end Dual
 
-end TauCeti
+end FDRep

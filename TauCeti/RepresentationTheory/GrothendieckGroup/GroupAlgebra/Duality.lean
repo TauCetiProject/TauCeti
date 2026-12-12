@@ -68,7 +68,7 @@ private noncomputable def groupAlgebraDualAddHom :
     fun {S} hS ↦ by
       have heq := congrArg (fdRepK0RingEquiv k G)
         (ExactK0.of_conflation.{u} ((ExactStructure.abelian_conflation _).mpr
-          (shortExact_fdRepDual hS)))
+          (FDRep.shortExact_dualMap hS)))
       rwa [map_add, add_comm] at heq
 
 private theorem groupAlgebraDualAddHom_fdRepK0RingEquiv_of (V : FDRep k G) :
