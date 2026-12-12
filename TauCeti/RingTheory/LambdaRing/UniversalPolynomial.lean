@@ -459,9 +459,10 @@ theorem aeval_lambdaProductPoly_esymm_singleton {S : Type*} [CommRing S] (n : �
       (lambdaProductPoly (n + 1)) = X (Sum.inl n) * X (Sum.inr 0) ^ (n + 1) := by
     refine eq_of_forall_aeval_multiset_esymm_sumElim fun T _ s t => ?_
     rw [comp_aeval_apply, aeval_comp_sumElim_esymm_singleton, Sum.elim_comp_inl,
-      aeval_lambdaProductPoly, ← Multiset.cons_zero, Multiset.product_cons, Multiset.product_zero,
-      add_zero, Multiset.map_map]
-    simp [mul_comm _ (t.esymm 1), Multiset.esymm_map_mul, mul_comm (s.esymm _)]
+      aeval_lambdaProductPoly]
+    -- `s ×ˢ {b}` is `s` with each letter paired with `b`, so the products are `s` scaled by `b`
+    simp [← Multiset.cons_zero, Multiset.map_map, mul_comm _ (t.esymm 1), Multiset.esymm_map_mul,
+      mul_comm (s.esymm _)]
   have h := congrArg (aeval (Sum.elim a fun _ => b)) key
   rw [comp_aeval_apply, aeval_comp_sumElim_esymm_singleton, Sum.elim_comp_inl] at h
   simpa using h

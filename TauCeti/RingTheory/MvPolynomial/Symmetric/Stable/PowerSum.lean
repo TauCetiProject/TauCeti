@@ -229,9 +229,17 @@ theorem psumAlgEquiv_symm_of_stableEsymm (n : ℕ) :
 /-- The inverse of the power-sum presentation sends a symmetric function of degree `n` to a
 polynomial of weighted degree `n`, for the weight `X r ↦ r + 1`. -/
 theorem isWeightedHomogeneous_psumAlgEquiv_symm_of {n : ℕ} (f : stableSymmetricSubmodule R n) :
-    IsWeightedHomogeneous (· + 1) ((psumAlgEquiv R).symm (DirectSum.of _ n f)) n :=
-  isWeightedHomogeneous_of_aeval_eq_of (psumAlgHom_injective R)
-    ((psumAlgEquiv R).apply_symm_apply _)
+    IsWeightedHomogeneous (· + 1) ((psumAlgEquiv R).symm (DirectSum.of _ n f)) n := by
+  have hinj := psumAlgHom_injective R
+  have h : psumAlgHom R ((psumAlgEquiv R).symm (DirectSum.of _ n f)) ∈
+      DirectSum.summand R (fun n => stableSymmetricSubmodule R n) n := by
+    rw [psumAlgHom_psumAlgEquiv_symm]
+    exact DirectSum.of_mem_summand (M := fun n => stableSymmetricSubmodule R n) n f
+  -- `psumAlgHom R` is the substitution `X r ↦ p_(r + 1)`, and `p_(r + 1)` has degree `r + 1`
+  rw [psumAlgHom] at hinj h
+  exact isWeightedHomogeneous_of_aeval_mem
+    (DirectSum.summand R fun n => stableSymmetricSubmodule R n)
+    (fun r => DirectSum.of_mem_summand (r + 1) _) hinj h
 
 variable {R} in
 /-- **Over a `ℚ`-algebra, algebra homomorphisms out of the symmetric functions are determined by
