@@ -79,6 +79,9 @@ representation, makes `G` a group, as does averaging over `G`
   invariant form of which every invariant form is a multiple spans the invariant forms.
 * `TauCeti.Representation.isInvariantForm_iff_isIntertwiningMap`: a form is invariant exactly when
   it intertwines `ρ` with `ρ.dual`.
+* `Representation.forall_apply_apply_eq_iff_of_closure_eq_top`: invariance of any function `Q` of
+  two vectors, `Q (ρ g x) (ρ g y) = Q x y`, may be tested on a generating set of the group, and
+  `TauCeti.Representation.isInvariantForm_iff_of_closure_eq_top` is the case of a bilinear form.
 * `TauCeti.Representation.IsInvariantForm.dual_apply`: the dual representation acts on a covector
   `B v` through `ρ`.
 * `TauCeti.Representation.IsInvariantForm.stabilizer_dual_apply_eq_stabilizer`: for an injective
@@ -172,6 +175,30 @@ continuous representation.
 -/
 
 public section
+
+namespace Representation
+
+/-- **Invariance may be tested on a generating set**: if `s` generates the group `G`, a function
+`Q` of two vectors satisfies `Q (ρ g x) (ρ g y) = Q x y` for every `g : G` exactly when it does for
+every `g ∈ s`. No structure on `Q` is used: it may be a bilinear or a sesquilinear form, and no
+positivity or nondegeneracy enters. -/
+theorem forall_apply_apply_eq_iff_of_closure_eq_top {k G V : Type*} {α : Sort*} [Semiring k]
+    [Group G] [AddCommMonoid V] [Module k V] (ρ : Representation k G V) {s : Set G}
+    (hs : Subgroup.closure s = ⊤) (Q : V → V → α) :
+    (∀ (g : G) (x y : V), Q (ρ g x) (ρ g y) = Q x y) ↔
+      ∀ g ∈ s, ∀ x y, Q (ρ g x) (ρ g y) = Q x y := by
+  refine ⟨fun h g _ ↦ h g, fun h g ↦ ?_⟩
+  induction hs.ge (Subgroup.mem_top g) using Subgroup.closure_induction with
+  | mem g hg => exact h g hg
+  | one => simp
+  | mul g g' _ _ hg hg' =>
+    intro x y
+    rw [map_mul, mul_apply_eq_comp, mul_apply_eq_comp, hg, hg']
+  | inv g _ hg =>
+    intro x y
+    rw [← hg (ρ g⁻¹ x) (ρ g⁻¹ y), ρ.self_inv_apply, ρ.self_inv_apply]
+
+end Representation
 
 namespace TauCeti
 
@@ -380,6 +407,13 @@ theorem isInvariantForm_iff_isIntertwiningMap (ρ : Representation k G V) (B : B
     refine BilinForm.isIsometry_iff.mpr fun x y => ?_
     have h := DFunLike.congr_fun (hB.isIntertwining g x) (ρ g y)
     simpa [Module.Dual.transpose_apply] using h
+
+/-- **Invariance of a bilinear form may be tested on a generating set**: if `s` generates `G`, the
+form `B` is invariant exactly when every `ρ g` with `g ∈ s` preserves it. -/
+theorem isInvariantForm_iff_of_closure_eq_top {s : Set G} (hs : Subgroup.closure s = ⊤) :
+    IsInvariantForm ρ B ↔ ∀ g ∈ s, ∀ x y, B (ρ g x) (ρ g y) = B x y :=
+  isInvariantForm_iff.trans
+    (_root_.Representation.forall_apply_apply_eq_iff_of_closure_eq_top ρ hs fun x y ↦ B x y)
 
 /-- **The dual action on covectors given by an invariant form.** For an invariant form `B`, the
 dual representation acts on the covector `B v` through `ρ`: `ρ.dual g (B v) = B (ρ g v)`. This is
