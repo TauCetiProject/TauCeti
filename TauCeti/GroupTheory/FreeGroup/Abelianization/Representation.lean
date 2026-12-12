@@ -43,6 +43,8 @@ kernel `IA_ι` contains the inner automorphisms, so `B` descends to a surjection
   through row vectors on the right, `ψ_v ∘ γ = ψ_{v ᵥ* B(γ)}`.
 * `TauCeti.FreeGroup.autMatrix_permAut`: `B` sends a permutation of the generators to its
   permutation matrix.
+* `TauCeti.FreeGroup.det_autToGL_permAut`, `TauCeti.FreeGroup.det_autToGL_invertAut`: the
+  determinants of `B` on a permutation of the generators and on the inversion of one generator.
 * `FreeGroupBasis.autToGL_map`: the change-of-basis formula.
 * `TauCeti.FreeGroup.autToGL_surjective`: `autToGL` is surjective.
 * `FreeGroup.conj_mem_IA`: inner automorphisms lie in `IA_ι`.
@@ -190,6 +192,18 @@ theorem autToGL_nielsenMul {a b : ι} (hab : a ≠ b) (n : ℤ) :
   · simp [hj, Pi.single_apply, Matrix.one_apply, Matrix.single_apply]
     grind
 
+/-- `autToGL` of a permutation of the generators has determinant the sign of the permutation. -/
+@[simp]
+theorem det_autToGL_permAut (σ : Equiv.Perm ι) :
+    Matrix.GeneralLinearGroup.det (autToGL (permAut σ)) = Equiv.Perm.sign σ := by
+  ext
+  simp [Matrix.GeneralLinearGroup.val_det_apply]
+
+/-- `autToGL` of the inversion of one generator has determinant `-1`. -/
+theorem det_autToGL_invertAut (i : ι) :
+    Matrix.GeneralLinearGroup.det (autToGL (invertAut i)) = -1 := by
+  simp [Finset.prod_update_of_mem]
+
 /-- **`B` is surjective.** -/
 theorem autToGL_surjective : Function.Surjective (autToGL (ι := ι)) := by
   have hE : elementarySubgroup ι ℤ ≤ (autToGL (ι := ι)).range := by
@@ -206,10 +220,8 @@ theorem autToGL_surjective : Function.Surjective (autToGL (ι := ι)) := by
       rw [not_nonempty_iff] at hne
       simp [Units.ext_iff, Matrix.GeneralLinearGroup.val_det_apply] at h
     obtain ⟨i⟩ := this
-    have hT : Matrix.GeneralLinearGroup.det (autToGL (invertAut i)) = -1 := by
-      simp [Finset.prod_update_of_mem]
     obtain ⟨γ, hγ⟩ := hE (x := autToGL (invertAut i) * M) (by
-      rw [MonoidHom.mem_ker, _root_.map_mul, hT, h]
+      rw [MonoidHom.mem_ker, _root_.map_mul, det_autToGL_invertAut, h]
       simp)
     refine ⟨invertAut i * γ, ?_⟩
     rw [_root_.map_mul, hγ, ← mul_assoc, ← _root_.map_mul, invertAut_mul_self, _root_.map_one,

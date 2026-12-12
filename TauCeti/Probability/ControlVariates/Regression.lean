@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.CentralLimitTheorem
 public import Mathlib.Probability.StrongLaw
-public import Mathlib.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
 public import TauCeti.Probability.Process.BlockAverage.Limit
 import TauCeti.Probability.Process.BlockAverage.Measurable
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
@@ -163,29 +163,41 @@ theorem tendsto_regressionEstimator_ae [IsProbabilityMeasure Q]
   simpa only [sub_self, mul_zero, sub_zero, regressionEstimator] using
     ha.sub (hc.mul (hb.sub (tendsto_const_nhds (x := ∫ x, h x ∂Q))))
 
-private theorem prefixAverage_comp_aemeasurable (hX : ∀ i, HasLaw (X i) Q P)
-    (hf : Integrable f Q) (n : ℕ) : AEMeasurable (prefixAverage (fun i ↦ f ∘ X i) n) P :=
-  prefixAverage_aemeasurable n fun i ↦ ((hX i).integrable_comp hf).aemeasurable
-
-private theorem slope_aemeasurable [IsProbabilityMeasure Q] (hf : MemLp f 2 Q)
-    (hh : MemLp h 2 Q) (hX : ∀ i, HasLaw (X i) Q P) (n : ℕ) :
+omit [MeasurableSpace α] in
+/-- The fitted slope is a.e. measurable whenever the sampled responses and controls are. -/
+@[fun_prop] theorem aemeasurable_cvCoeffHat (n : ℕ)
+    (hf : ∀ i : Fin n, AEMeasurable (f ∘ X i) P)
+    (hh : ∀ i : Fin n, AEMeasurable (h ∘ X i) P) :
     AEMeasurable (cvCoeffHat f h X n) P := by
-  have a := prefixAverage_comp_aemeasurable hX (hf.integrable (by norm_num)) n
-  have b := prefixAverage_comp_aemeasurable hX (hh.integrable (by norm_num)) n
-  have c := prefixAverage_comp_aemeasurable hX (hf.integrable_mul hh) n
-  have d := prefixAverage_comp_aemeasurable hX hh.integrable_sq n
+  have a := prefixAverage_aemeasurable (X := fun i ↦ f ∘ X i) n hf
+  have b := prefixAverage_aemeasurable (X := fun i ↦ h ∘ X i) n hh
+  have c := prefixAverage_aemeasurable (X := fun i ↦ (fun x ↦ f x * h x) ∘ X i) n
+    (fun i ↦ (hf i).mul (hh i))
+  have d := prefixAverage_aemeasurable (X := fun i ↦ (fun x ↦ h x ^ 2) ∘ X i) n
+    (fun i ↦ (hh i).pow_const 2)
   exact (c.sub (a.mul b)).div (d.sub (b.pow_const 2))
 
-private theorem scaled_control_error [IsProbabilityMeasure Q] [IsProbabilityMeasure P]
+/-- The adjusted sample mean is a.e. measurable under the same coordinatewise hypotheses
+as its fitted slope. The known control mean is a constant on the sample space. -/
+@[fun_prop] theorem aemeasurable_regressionEstimator (Q : Measure α) (n : ℕ)
+    (hf : ∀ i : Fin n, AEMeasurable (f ∘ X i) P)
+    (hh : ∀ i : Fin n, AEMeasurable (h ∘ X i) P) :
+    AEMeasurable (regressionEstimator Q f h X n) P :=
+  (prefixAverage_aemeasurable n hf).sub ((aemeasurable_cvCoeffHat n hf hh).mul
+    ((prefixAverage_aemeasurable n hh).sub_const _))
+
+private theorem scaled_control_error [IsProbabilityMeasure Q]
     (hf : MemLp f 2 Q) (hh : MemLp h 2 Q)
     (hX : ∀ i, HasLaw (X i) Q P) (hind : iIndepFun X P) :
     TendstoInMeasure P (fun (n : ℕ) ω ↦
       (√n * (prefixAverage (fun i ↦ h ∘ X i) n ω - ∫ x, h x ∂Q)) *
         (covariance f h Q / variance h Q - cvCoeffHat f h X n ω)) atTop (fun _ ↦ 0) := by
+  have : IsProbabilityMeasure P := (hX 0).isProbabilityMeasure
   let b := covariance f h Q / variance h Q
   let V := fun n ω ↦ b - cvCoeffHat f h X n ω
   have hm (n : ℕ) : AEMeasurable (V n) P :=
-    (slope_aemeasurable hf hh hX n).const_sub _
+    (aemeasurable_cvCoeffHat n (fun i ↦ ((hX i).memLp_comp hf).aemeasurable)
+      (fun i ↦ ((hX i).memLp_comp hh).aemeasurable)).const_sub _
   have hv : TendstoInMeasure P V atTop (fun _ ↦ 0) := by
     apply tendstoInMeasure_of_tendsto_ae (fun n ↦ (hm n).aestronglyMeasurable)
     filter_upwards [tendsto_cvCoeffHat_ae hf hh hX (fun _ _ hij ↦ hind.indepFun hij)] with ω hw
@@ -194,16 +206,6 @@ private theorem scaled_control_error [IsProbabilityMeasure Q] [IsProbabilityMeas
     (g := fun z : ℝ × ℝ ↦ z.1 * z.2) (by fun_prop) hv hm
   simp only [mul_zero] at hv'
   exact hv'.tendstoInMeasure_const
-
-private theorem variance_residual [IsProbabilityMeasure Q] (hf : MemLp f 2 Q)
-    (hh : MemLp h 2 Q) :
-    variance (fun x ↦ f x - (covariance f h Q / variance h Q) * h x) Q =
-      variance f Q - covariance f h Q ^ 2 / variance h Q := by
-  rw [variance_fun_sub hf (hh.const_mul _), covariance_const_mul_right, variance_const_mul]
-  by_cases hv : variance h Q = 0
-  · simp [hv]
-  field_simp
-  ring
 
 omit [MeasurableSpace Ω] in
 private theorem adjusted_mean_identity [IsProbabilityMeasure Q] (hf : MemLp f 2 Q)
@@ -221,12 +223,14 @@ private theorem adjusted_mean_identity [IsProbabilityMeasure Q] (hf : MemLp f 2 
 limit of the optimally adjusted sample mean. Only second moments of the two observables
 are required. The variance formula includes almost surely constant controls. -/
 theorem tendstoInDistribution_regressionEstimator [IsProbabilityMeasure Q]
-    [IsProbabilityMeasure P] (hf : MemLp f 2 Q) (hh : MemLp h 2 Q)
+    (hf : MemLp f 2 Q) (hh : MemLp h 2 Q)
     (hX : ∀ i, HasLaw (X i) Q P) (hind : iIndepFun X P) :
+    have : IsProbabilityMeasure P := (hX 0).isProbabilityMeasure
     TendstoInDistribution
       (fun (n : ℕ) ω ↦ √n * (regressionEstimator Q f h X n ω - ∫ x, f x ∂Q))
       atTop id (fun _ ↦ P)
         (gaussianReal 0 (variance f Q - covariance f h Q ^ 2 / variance h Q).toNNReal) := by
+  have : IsProbabilityMeasure P := (hX 0).isProbabilityMeasure
   let b := covariance f h Q / variance h Q
   have hg : MemLp (fun x ↦ f x - b * h x) 2 Q := hf.sub (hh.const_mul b)
   rw [← variance_residual hf hh]
@@ -241,9 +245,8 @@ theorem tendstoInDistribution_regressionEstimator [IsProbabilityMeasure Q]
     rw [he]
     exact scaled_control_error hf hh hX hind
   · intro n
-    have a := prefixAverage_comp_aemeasurable hX (hf.integrable (by norm_num)) n
-    have d := prefixAverage_comp_aemeasurable hX (hh.integrable (by norm_num)) n
-    exact ((a.sub ((slope_aemeasurable hf hh hX n).mul (d.sub_const _))).sub_const _).const_mul _
+    exact ((aemeasurable_regressionEstimator Q n
+      (fun i ↦ ((hX i).memLp_comp hf).aemeasurable)
+      (fun i ↦ ((hX i).memLp_comp hh).aemeasurable)).sub_const _).const_mul _
 
 end TauCeti
-

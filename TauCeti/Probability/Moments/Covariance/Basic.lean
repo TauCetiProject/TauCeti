@@ -79,6 +79,19 @@ theorem inner_toLp_sub_integral {Ω : Type*} [MeasurableSpace Ω] {P : Measure �
     (hY.sub (memLp_const P[Y])).coeFn_toLp] with ω h₁ h₂
   rw [h₁, h₂, Pi.sub_apply, Pi.sub_apply, Real.inner_apply]
 
+/-- Residual variance at the covariance-to-variance coefficient, with totalized division
+when the control variance is zero. -/
+theorem variance_residual {α : Type*} [MeasurableSpace α] {Q : Measure α}
+    [IsFiniteMeasure Q] {f h : α → ℝ} (hf : MemLp f 2 Q)
+    (hh : MemLp h 2 Q) :
+    variance (fun x ↦ f x - (covariance f h Q / variance h Q) * h x) Q =
+      variance f Q - covariance f h Q ^ 2 / variance h Q := by
+  rw [variance_fun_sub hf (hh.const_mul _), covariance_const_mul_right, variance_const_mul]
+  by_cases hv : variance h Q = 0
+  · simp [hv]
+  field_simp
+  ring
+
 /-- The covariance of `X` with the error `ψ − c − ∑ wⱼ Yⱼ` of an affine predictor is
 `Cov(X, ψ) − ∑ wⱼ Cov(X, Yⱼ)`. -/
 theorem covariance_sub_sub_sum_mul_right {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]

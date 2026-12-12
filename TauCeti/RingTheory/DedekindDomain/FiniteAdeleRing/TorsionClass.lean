@@ -54,6 +54,8 @@ it contains `d Rⁿ` and is contained in `d⁻¹ Rⁿ`.
 * `IsDedekindDomain.FiniteAdeleRing.mk_comp_eq_zero_iff`,
   `Matrix.GeneralLinearGroup.torsionClass_eq_mk_comp`: the class of a vector of `𝔸_fⁿ` vanishes
   exactly when the vector is integral, and `[y]_g` is the class of `g⁻¹ y`.
+* `IsDedekindDomain.FiniteAdeleRing.exists_addSubgroup_mk_comp_mem_iff`: a subgroup of `𝔸_fⁿ`
+  containing `Ôⁿ` is the preimage of a subgroup of `(𝔸_f/Ô)ⁿ`.
 * `Matrix.GeneralLinearGroup.torsionClass_surjective`: every class in `T_n` is a torsion class.
 * `Matrix.GeneralLinearGroup.mem_of_forall_torsionClass_mem`: a closed condition on `𝔸_fⁿ` that
   holds at `g⁻¹ y` for every `y ∈ Kⁿ` with `[y]_g` in a set `S` of classes holds at every vector
@@ -77,7 +79,10 @@ it contains `d Rⁿ` and is contained in `d⁻¹ Rⁿ`.
   `New.Variety.realVecAction_mem_frameLattice`; the density argument of
   `Matrix.GeneralLinearGroup.mem_of_forall_torsionClass_mem` follows the proof of
   `New.ThetaTori.PeriodMap.dualLattice_inf_latticeOver_top` in
-  `Lib/Shimura/ThetaModuli/PELThetaTori.lean`).
+  `Lib/Shimura/ThetaModuli/PELThetaTori.lean`;
+  `IsDedekindDomain.FiniteAdeleRing.exists_addSubgroup_mk_comp_mem_iff` is the step `mem_map` of
+  `New.Variety.exists_forall_dvd_exists_isSafeGoodPEL` in
+  `Lib/Shimura/IntegralModel/PELDataExistence.lean`).
 -/
 
 public section
@@ -108,6 +113,21 @@ theorem mk_comp_eq_zero_iff {n : Type*} {z : n → FiniteAdeleRing R K} :
     Submodule.Quotient.mk (p := Subalgebra.toSubmodule (integralAdeles R K)) ∘ z = 0 ↔
       ∀ i, z i ∈ integralAdeles R K := by
   simp [funext_iff, Submodule.Quotient.mk_eq_zero]
+
+/-- **Subgroups of `(𝔸_f/Ô)ⁿ` from subgroups of `𝔸_fⁿ`.** A subgroup `H` of `𝔸_fⁿ` that contains
+the integral vectors is the preimage of a subgroup of `(𝔸_f/Ô)ⁿ`, its image: the class of `y`
+lies in that subgroup exactly when `y ∈ H`. -/
+theorem exists_addSubgroup_mk_comp_mem_iff {n : Type*} (H : AddSubgroup (n → FiniteAdeleRing R K))
+    (hH : ∀ z : n → FiniteAdeleRing R K, (∀ i, z i ∈ integralAdeles R K) → z ∈ H) :
+    ∃ H' : AddSubgroup (n → AdeleQuotient R K), ∀ y : n → FiniteAdeleRing R K,
+      Submodule.Quotient.mk ∘ y ∈ H' ↔ y ∈ H := by
+  set f := (Subalgebra.toSubmodule (integralAdeles R K)).mkQ.toAddMonoidHom.compLeft n
+  have hf (y : n → FiniteAdeleRing R K) : f y = Submodule.Quotient.mk ∘ y := by
+    ext
+    simp [f]
+  have hker : f.ker ≤ H := fun z hz ↦ hH z (mk_comp_eq_zero_iff.mp (by rwa [← hf]))
+  refine ⟨H.map f, fun y ↦ ?_⟩
+  rw [← hf, ← AddSubgroup.mem_comap, AddSubgroup.comap_map_eq_self hker]
 
 /-- The `R`-linear map `K → 𝔸_f/Ô`, `y ↦ [h y]`, of a finite adele `h`. -/
 private def mulMkQ (h : FiniteAdeleRing R K) : K →ₗ[R] AdeleQuotient R K :=
