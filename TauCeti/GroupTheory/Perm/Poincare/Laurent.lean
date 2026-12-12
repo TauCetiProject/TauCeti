@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Perm.Poincare.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
+import TauCeti.Algebra.Ring.QPochhammer.Basic
 
 /-!
 # The symmetric-group Poincaré polynomial as a Laurent quantum factorial
@@ -42,15 +43,16 @@ theorem sum_T_two_mul_permCoxeterSystem_length (n : ℕ) :
     congr 1
     push_cast
     ring
-  have hprod : (∏ d ∈ Icc 1 n, ∑ j ∈ range d, (T 2 : ℤ[T;T⁻¹]) ^ j) =
+  have hprod : qFactorial (T 2 : ℤ[T;T⁻¹]) n =
       T (n.choose 2 : ℤ) * laurentQuantumFactorial n := by
     induction n with
     | zero => simp
     | succ n ih =>
-      rw [prod_Icc_succ_top (by omega), ih, hfactor, laurentQuantumFactorial_succ,
+      rw [qFactorial_succ, ih, hfactor, laurentQuantumFactorial_succ,
         Nat.choose_succ_succ, Nat.choose_one_right, Nat.cast_add, T_add]
       ring
   simpa [T_pow, mul_comm _ (2 : ℤ)] using
-    (sum_pow_permCoxeterSystem_length (T 2 : ℤ[T;T⁻¹]) n).trans hprod
+    ((sum_pow_permCoxeterSystem_length (T 2 : ℤ[T;T⁻¹]) n).trans
+      (qFactorial_eq_prod_Icc _ n).symm).trans hprod
 
 end TauCeti
