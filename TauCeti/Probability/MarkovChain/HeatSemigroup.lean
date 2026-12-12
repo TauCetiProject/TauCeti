@@ -104,12 +104,12 @@ variable (κ : Kernel S S)
 theorem heatSemigroup_zero : κ.heatSemigroup 0 = 1 := by
   rw [heatSemigroup_def, zero_smul, exp_zero]
 
+open scoped Matrix.Norms.Operator in
 /-- The semigroup law `H_(s+t) = H_s H_t`. -/
 theorem heatSemigroup_add (s t : ℝ) :
     κ.heatSemigroup (s + t) = κ.heatSemigroup s * κ.heatSemigroup t := by
-  rw [heatSemigroup_def, heatSemigroup_def, heatSemigroup_def, add_smul]
-  exact Matrix.exp_add_of_commute _ _
-    (((Commute.refl (κ.transitionMatrix - 1)).smul_left s).smul_right t)
+  simp only [heatSemigroup_def]
+  exact exp_add_smul (κ.transitionMatrix - 1) s t
 
 /-- The heat semigroup commutes with the transition matrix: `P H_t = H_t P`. -/
 theorem commute_transitionMatrix_heatSemigroup (t : ℝ) :
@@ -124,7 +124,7 @@ makes a Poisson number of steps of the chain `P`. -/
 theorem heatSemigroup_eq_smul_exp (t : ℝ) :
     κ.heatSemigroup t = Real.exp (-t) • exp (t • κ.transitionMatrix) := by
   have h := exp_smul_eq_smul_exp_smul_uniformized (κ.transitionMatrix - 1) one_ne_zero t
-  rwa [one_mul, uniformized_def, inv_one, one_smul, add_sub_cancel] at h
+  rwa [one_mul, uniformized_sub_one_one] at h
 
 omit [Fintype S] in
 /-- The generator `P - 1` of the heat semigroup is a Metzler matrix: its off-diagonal entries are
@@ -154,7 +154,7 @@ variable [MeasurableSingletonClass S] [IsMarkovKernel κ]
 /-- The generator `P - 1` of the heat semigroup of a Markov kernel is a Q-matrix. -/
 theorem isQMatrix_transitionMatrix_sub_one : (κ.transitionMatrix - 1).IsQMatrix := by
   refine ((uniformized_mem_rowStochastic_iff one_pos).mp ?_).1
-  rw [uniformized_def, inv_one, one_smul, add_sub_cancel]
+  rw [uniformized_sub_one_one]
   exact κ.transitionMatrix_mem_rowStochastic
 
 /-- For a Markov kernel and `t ≥ 0`, the heat semigroup is a row-stochastic matrix. -/
@@ -278,12 +278,11 @@ theorem heatSemigroup_const [MeasurableSingletonClass S] (π : Measure S) [IsPro
     simp [transitionMatrix_apply, Measure.stationaryMatrix_apply]
   have hidem : IsIdempotentElem π.stationaryMatrix := π.stationaryMatrix_mul_self
   have hexp : exp (t • π.stationaryMatrix) =
-      Real.exp t • π.stationaryMatrix + (1 - π.stationaryMatrix) :=
-by
+      Real.exp t • π.stationaryMatrix + (1 - π.stationaryMatrix) := by
     rw [Real.exp_eq_exp_ℝ]
     exact hidem.exp_smul (𝔸 := Matrix S S ℝ) t
-  rw [heatSemigroup_eq_smul_exp, hP, hexp, smul_add, smul_smul, smul_sub,
-    ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_smul, sub_smul, one_smul]
-  abel
+  have he : Real.exp (-t) * Real.exp t = 1 := by rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
+  rw [heatSemigroup_eq_smul_exp, hP, hexp]
+  linear_combination (norm := module) he • π.stationaryMatrix
 
 end ProbabilityTheory.Kernel
