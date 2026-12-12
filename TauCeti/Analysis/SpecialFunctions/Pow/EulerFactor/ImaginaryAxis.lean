@@ -10,8 +10,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 /-!
 # Imaginary zeros of an Euler factor
 
-For a natural base `p > 1`, the factor `1 - p^(-it)` vanishes at integer multiples of
-`2π / log p`. For `p = 0` the same formula gives only `t = 0` by total division.
+For a positive real base `q ≠ 1`, the factor `1 - q^(-it)` vanishes at the integer multiples
+of `2π / log q`. For `q = 0` the same formula gives only `t = 0` by total division.
 -/
 
 public section
@@ -19,20 +19,19 @@ public section
 namespace Complex
 
 /-- The ordinates of the zeros of a single unweighted Euler factor on the imaginary axis. -/
-theorem one_sub_natCast_cpow_neg_ofReal_mul_I_eq_zero_iff {p : ℕ} (hp : p ≠ 1) {t : ℝ} :
-    1 - (p : ℂ) ^ (-(t * I)) = 0 ↔ ∃ k : ℤ, t = 2 * Real.pi * k / Real.log p := by
+theorem one_sub_ofReal_cpow_neg_ofReal_mul_I_eq_zero_iff {q : ℝ} (hq : 0 ≤ q) (hq₁ : q ≠ 1)
+    {t : ℝ} : 1 - (q : ℂ) ^ (-(t * I)) = 0 ↔ ∃ k : ℤ, t = 2 * Real.pi * k / Real.log q := by
   rw [sub_eq_zero, eq_comm]
-  rcases eq_or_ne p 0 with rfl | hp₀
+  rcases hq.eq_or_lt with rfl | hpos
   · simp [zero_cpow_eq_iff]
-  have hp₁ : 1 < (p : ℝ) := by exact_mod_cast (by omega : 1 < p)
-  rw [cpow_neg, inv_eq_one, cpow_def_of_ne_zero (Nat.cast_ne_zero.mpr hp₀)]
-  rw [← natCast_log, exp_eq_one_iff]
+  rw [cpow_neg, inv_eq_one, cpow_def_of_ne_zero (ofReal_ne_zero.mpr hpos.ne')]
+  rw [← ofReal_log hpos.le, exp_eq_one_iff]
   refine exists_congr fun k ↦ ?_
-  rw [eq_div_iff (Real.log_pos hp₁).ne']
+  rw [eq_div_iff (Real.log_ne_zero_of_pos_of_ne_one hpos hq₁)]
   constructor
   · intro h
     have hi := congrArg im h
-    simp [← mul_assoc, -natCast_log] at hi
+    simp [← mul_assoc] at hi
     linear_combination hi
   · intro h
     have hc := congrArg ofReal h
