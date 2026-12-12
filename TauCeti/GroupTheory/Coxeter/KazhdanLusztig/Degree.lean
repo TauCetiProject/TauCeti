@@ -79,7 +79,6 @@ theorem monic {u v : W} (huv : cs.BruhatLE u v) : (R u v).Monic :=
   (hR.isMonicOfDegree huv).monic
 
 /-- Nonvanishing of an R-polynomial characterizes Bruhat order. -/
-@[simp]
 theorem ne_zero_iff (u v : W) : R u v ≠ 0 ↔ cs.BruhatLE u v := by
   constructor
   · exact fun h => Classical.byContradiction fun huv => h (hR.zero_of_not_bruhatLE u v huv)
