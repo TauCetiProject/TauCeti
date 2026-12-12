@@ -123,9 +123,15 @@ def isLimitFanCochainComplexXOfBijective :
   IsLimit.ofIsoLimit (ModuleCat.productConeIsLimit _)
     (Fan.ext (LinearEquiv.ofBijective _ (bijective_cochainComplexXRestrict L h)).toModuleIso.symm
       fun i ↦ ModuleCat.hom_ext <| LinearMap.ext fun z ↦ by
+        -- The `i`-th leg of `ModuleCat.productCone` is `LinearMap.proj i`, and the inverse of
+        -- `LinearEquiv.toModuleIso` is the inverse linear equivalence.
+        change z i = (cochainComplexPullback (f i) L).f n
+          ((LinearEquiv.ofBijective _ (bijective_cochainComplexXRestrict L h)).symm z)
         -- The restriction to `X i` of the preimage of `z` is the `i`-th member of `z`.
-        exact (congrFun ((LinearEquiv.ofBijective _
-          (bijective_cochainComplexXRestrict L h)).apply_symm_apply z) i).symm)
+        have hz := congrFun ((LinearEquiv.ofBijective _
+          (bijective_cochainComplexXRestrict L h)).apply_symm_apply z) i
+        rw [LinearEquiv.ofBijective_apply, cochainComplexXRestrict_apply] at hz
+        exact hz.symm)
 
 end Bijective
 
