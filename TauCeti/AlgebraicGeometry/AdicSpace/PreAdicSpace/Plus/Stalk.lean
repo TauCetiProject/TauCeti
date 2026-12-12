@@ -183,14 +183,9 @@ theorem isOpen_setOf_vle_germ_one (hX : isLocallyAffinoid X) (U : Opens X)
     (isAffinoid_iff_exists_complete _).mp ((mem_propOpens_iff isAffinoid).mp hV)
   let g := e.inv ≫ X.ofRestrict V.isOpenEmbedding
   have hgV : Set.range g.base = V := by
-    have hV : Set.range (X.ofRestrict V.isOpenEmbedding).base = V := by
-      rw [ofRestrict_base]
-      exact Opens.set_range_inclusion' V
-    rw [← hV]
-    ext y
-    refine ⟨fun ⟨z, hz⟩ ↦ ⟨e.inv.base z, hz⟩, fun ⟨p, hp⟩ ↦ ?_⟩
-    obtain ⟨z, rfl⟩ := (isHomeomorph_base_of_isIso e.inv).surjective p
-    exact ⟨z, hp⟩
+    rw [comp_base, TopCat.coe_comp,
+      (isHomeomorph_base_of_isIso e.inv).surjective.range_comp, ofRestrict_base]
+    exact Opens.set_range_inclusion' V
   have hgU : Set.range g.base ⊆ U := hgV.le.trans hVU
   obtain ⟨a, ha⟩ := exists_vle_germ_one_iff g hgU s
   refine ⟨g.base '' {z | (z : spa S.plus).val ∈ basicOpen a 1}, ?_, ?_, ?_⟩
@@ -228,7 +223,7 @@ theorem plusStalk_eq (hX : isLocallyAffinoid X) (x : X) :
     X.plusStalk x = (X.stalkValuation x).valuation.integer := by
   ext f
   rw [mem_plusStalk_iff_vle_one hX, Valuation.mem_integer_iff,
-    ← map_one (X.stalkValuation x).valuation, ValuationSpectrum.valuation_le_iff]
+    ← ValuationSpectrum.valuation_le_iff, map_one]
 
 /-- On a locally affinoid pre-adic space, the maximal ideal `𝔪_x` of `𝒪_{X,x}` lies in `𝒪⁺_{X,x}`:
 it is the support of `v_x`. -/
@@ -242,28 +237,13 @@ theorem mem_plusStalk_of_mem_maximalIdeal (hX : isLocallyAffinoid X)
 
 /-! ### The residue map -/
 
-/-- The valuation of the residue field `k(x)` compares residues as the stalk valuation compares
-germs. -/
-private theorem vle_residue_iff (f g : X.toRingPresheafedSpace.presheaf.stalk x) :
-    (X.valuation x).toValuativeRel.vle (IsLocalRing.residue _ f) (IsLocalRing.residue _ g) ↔
-      (X.stalkValuation x).toValuativeRel.vle f g := by
-  rw [stalkValuation_def, ValuationSpectrum.comap_vle]
-
-/-- An element of `𝒪_{X,x}` has residue in `k(x)⁺` exactly when its stalk valuation is at most
-`1`. -/
-private theorem residue_mem_valuationSubring_iff (f : X.toRingPresheafedSpace.presheaf.stalk x) :
-    IsLocalRing.residue _ f ∈ (X.valuation x).valuation.valuationSubring ↔
-      (X.stalkValuation x).toValuativeRel.vle f 1 := by
-  rw [Valuation.mem_valuationSubring_iff, ← map_one (X.valuation x).valuation,
-    ValuationSpectrum.valuation_le_iff, ← map_one (IsLocalRing.residue _), vle_residue_iff]
-
 variable (X x) in
 /-- **The residue map `𝒪⁺_{X,x} → k(x)⁺`**: reduction modulo `𝔪_x` carries integral germs into the
 valuation ring `k(x)⁺` of the valuation of the residue field `k(x)`. -/
 noncomputable def plusStalkResidue :
     X.plusStalk x →+* (X.valuation x).valuation.valuationSubring :=
   ((IsLocalRing.residue _).comp (X.plusStalk x).subtype).codRestrict _ fun f ↦
-    (residue_mem_valuationSubring_iff f.val).mpr (vle_one_of_mem_plusStalk f.property)
+    (X.residue_mem_valuationSubring_iff x f.val).mpr (vle_one_of_mem_plusStalk f.property)
 
 /-- The residue map sends an integral germ to its residue in `k(x)`.
 Not `@[simp]`: `simp` rewrites the type of the stalk of `toRingPresheafedSpace`, so the
@@ -277,16 +257,16 @@ theorem plusStalkResidue_surjective (hX : isLocallyAffinoid X) :
     Function.Surjective (X.plusStalkResidue x) := by
   rintro ⟨b, hb⟩
   obtain ⟨f, rfl⟩ := IsLocalRing.residue_surjective b
-  exact ⟨⟨f, (mem_plusStalk_iff_vle_one hX).mpr ((residue_mem_valuationSubring_iff f).mp hb)⟩,
-    rfl⟩
+  exact ⟨⟨f, (mem_plusStalk_iff_vle_one hX).mpr
+    ((X.residue_mem_valuationSubring_iff x f).mp hb)⟩, rfl⟩
 
 /-- The kernel of the residue map `𝒪⁺_{X,x} → k(x)⁺` is `𝔪_x`. -/
 theorem ker_plusStalkResidue :
     RingHom.ker (X.plusStalkResidue x) =
       (IsLocalRing.maximalIdeal _).comap (X.plusStalk x).subtype := by
   ext f
-  rw [RingHom.mem_ker, Ideal.mem_comap, ← Subtype.coe_inj, coe_plusStalkResidue,
-    ZeroMemClass.coe_zero, IsLocalRing.residue_eq_zero_iff, Subring.subtype_apply]
+  rw [RingHom.mem_ker, Ideal.mem_comap, ← Subtype.coe_inj, coe_plusStalkResidue]
+  exact IsLocalRing.residue_eq_zero_iff _
 
 variable (X x) in
 /-- **`𝒪⁺_{X,x}/𝔪_x ≅ k(x)⁺`**: on a locally affinoid pre-adic space, the residue map identifies
@@ -318,8 +298,8 @@ theorem maximalIdeal_comap_le_span_pow (hX : isLocallyAffinoid X) {ϖ : X.plusSt
     Ideal.mul_mem_right _ _ hf
   refine Ideal.mem_span_singleton'.mpr ⟨⟨_, mem_plusStalk_of_mem_maximalIdeal hX hq⟩, ?_⟩
   ext
-  rw [MulMemClass.coe_mul, SubmonoidClass.coe_pow, mul_assoc, ← mul_pow, IsUnit.val_inv_mul,
-    one_pow, mul_one]
+  push_cast
+  simp only [mul_assoc, ← mul_pow, hϖ.val_inv_mul, one_pow, mul_one]
 
 /-- The ideal `ϖⁿ𝒪⁺_{X,x}` contains the kernel of the residue map, and maps onto `ϖⁿk(x)⁺`. -/
 private theorem comap_span_pow_plusStalkResidue (hX : isLocallyAffinoid X) {ϖ : X.plusStalk x}
