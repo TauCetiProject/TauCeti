@@ -138,7 +138,7 @@ theorem smul_mem_diamondIntegral {r : ℂ} (hr : r ∈ R) {f : CuspForm ((Gamma1
     (hf : f ∈ diamondIntegral R N k) : r • f ∈ diamondIntegral R N k := by
   refine mem_diamondIntegral_iff.mpr fun d n ↦ ?_
   rw [map_smul, FunLike.coe_smul,
-    TauCeti.CuspForm.qExpansion_one_coeff_smul_Gamma1_map]
+    CuspForm.qExpansion_one_coeff_smul_Gamma1_map]
   exact R.mul_mem hr (mem_diamondIntegral_iff.mp hf d n)
 
 /-- Suppose `f ∈ diamondIntegral R N k` and the coefficients of all its diamond translates
@@ -156,7 +156,7 @@ theorem smul_mem_diamondIntegral_iff_of_one_mem_span {c : ℂ}
       rintro _ ⟨⟨d, n⟩, rfl⟩
       have hcn := mem_diamondIntegral_iff.mp h d n
       rw [map_smul, FunLike.coe_smul,
-        TauCeti.CuspForm.qExpansion_one_coeff_smul_Gamma1_map]
+        CuspForm.qExpansion_one_coeff_smul_Gamma1_map]
         at hcn
       simpa only [Subalgebra.mem_toSubmodule, Subalgebra.mem_bot_subring,
         LinearMap.mulLeft_apply] using hcn)

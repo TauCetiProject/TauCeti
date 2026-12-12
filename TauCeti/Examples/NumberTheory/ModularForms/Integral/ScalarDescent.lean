@@ -53,7 +53,7 @@ public theorem TauCeti.Examples.discriminantNewform_scalarDescent :
     exact intCast_mem _ m
   have hne : Δ ≠ 0 := discriminantNewform.toEigenformAwayFromLevel.ne_zero
   have hq (c : ℂ) : (qExpansion 1 ⇑(c • Δ)).coeff 1 = c := by
-    rw [FunLike.coe_smul, TauCeti.CuspForm.qExpansion_one_coeff_smul_Gamma1_map, h₁, mul_one]
+    rw [FunLike.coe_smul, CuspForm.qExpansion_one_coeff_smul_Gamma1_map, h₁, mul_one]
   refine ⟨hq α, (smul_mem_definedOver_iff (hK K) hne).mpr
       (IntermediateField.subset_adjoin ℚ {α} (Set.mem_singleton α)), ?_, hq _, ?_, ?_⟩
   · rw [smul_mem_definedOver_iff (hK ⊥) hne, IntermediateField.mem_bot]
@@ -80,7 +80,7 @@ example :
   intro h f
   have h₁ : (qExpansion 1 f).coeff 1 = 11⁻¹ := by
     dsimp only [f]
-    rw [FunLike.coe_smul, TauCeti.CuspForm.qExpansion_one_coeff_smul_Gamma1_map,
+    rw [FunLike.coe_smul, CuspForm.qExpansion_one_coeff_smul_Gamma1_map,
       CuspForm.qExpansion_levelRaise_one,
       discriminantNewform.qExpansion_coeff_one, mul_one]
   have hV : (11 : ℂ) • f = CuspForm.levelRaise 1 (Gamma1_map_le_conjAct_scaleGL_of_dvd h)

@@ -41,12 +41,12 @@ theorem UpperHalfPlane.qExpansion_coeff_smul_iff_cuspFunction_smul
       simp [qExpansion_coeff, heq, mul_left_comm]
     rw [hexp, map_smul, smul_eq_mul]
 
+end TauCeti
+
 /-- At level `Γ₁(N)`, scaling a cusp form scales its width-one coefficients. -/
 @[simp]
 theorem CuspForm.qExpansion_one_coeff_smul_Gamma1_map {N : ℕ} {k : ℤ}
     (c : ℂ) (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) (n : ℕ) :
     (qExpansion 1 (c • ⇑f)).coeff n = c * (qExpansion 1 f).coeff n :=
-  UpperHalfPlane.qExpansion_coeff_smul_iff_cuspFunction_smul.mpr
-    (_root_.ModularForm.cuspFunction_smul one_pos (one_mem_strictPeriods_Gamma1_map N) c f) n
-
-end TauCeti
+  TauCeti.UpperHalfPlane.qExpansion_coeff_smul_iff_cuspFunction_smul.mpr
+    (ModularForm.cuspFunction_smul one_pos (TauCeti.one_mem_strictPeriods_Gamma1_map N) c f) n
