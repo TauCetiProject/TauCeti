@@ -58,6 +58,8 @@ as minus the `v`-adic order times `log N(v)`, the form in which valuations enter
 `NumberField.FinitePlace.finprod_comp_mk` reindexes a product over the finite places by the
 height one primes of the ring of integers, and `NumberField.FinitePlace.mk_injective` records that
 distinct primes give distinct places, so that a finite product over primes is one over places.
+A finite place lies over at most one prime number,
+`NumberField.FinitePlace.eq_of_natCast_mem_maximalIdeal`.
 
 Finally, `NumberField.FinitePlace.hasFiniteMulSupport_iSup` records that the maximum of the
 finite-place absolute values of the coordinates of a nonzero finite tuple is `1` at all but
@@ -257,6 +259,19 @@ theorem eq_iff_isEquiv {w v : FinitePlace K} : w = v ↔ w.val.IsEquiv v.val := 
 /-- Distinct height one primes of the ring of integers give distinct finite places. -/
 theorem mk_injective : Function.Injective (mk : HeightOneSpectrum (𝓞 K) → FinitePlace K) :=
   equivHeightOneSpectrum.symm.injective
+
+/-- A finite place lies over at most one prime number. -/
+theorem eq_of_natCast_mem_maximalIdeal {w : FinitePlace K} {p q : ℕ} (hp : p.Prime)
+    (hq : q.Prime) (hpw : (p : 𝓞 K) ∈ w.maximalIdeal.asIdeal)
+    (hqw : (q : 𝓞 K) ∈ w.maximalIdeal.asIdeal) : p = q := by
+  by_contra hne
+  obtain ⟨a, b, hab⟩ :=
+    (Nat.isCoprime_iff_coprime.mpr ((Nat.coprime_primes hp hq).mpr hne)).map
+      (Int.castRingHom (𝓞 K))
+  apply w.maximalIdeal.isPrime.ne_top
+  rw [Ideal.eq_top_iff_one, ← hab]
+  simp only [eq_intCast, Int.cast_natCast]
+  exact add_mem (Ideal.mul_mem_left _ _ hpw) (Ideal.mul_mem_left _ _ hqw)
 
 /-- A product over the finite places of a number field, reindexed by the height one primes of its
 ring of integers. -/

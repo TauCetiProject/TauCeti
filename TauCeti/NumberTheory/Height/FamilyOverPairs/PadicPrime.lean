@@ -25,8 +25,6 @@ the absolute norm of `𝔮`. Every prime of `K` over `ℓ` arises from some pair
 embedding `K →+* PadicAlgCl ℓ` inducing it extends, by the Steinitz extension theorem, to an
 isomorphism `ℂ ≃+* PadicAlgCl ℓ` that agrees with it on `f(K)`.
 
-This is part (a) of §7.2 of the ShortGRH roadmap `OneSidedPrimeSumBoundsAndAdmissibleData`.
-
 ## Main definitions
 
 * `TauCeti.PrimePadicIso.padicPrime`: the prime of `𝓞 K` induced by a pair and a complex
@@ -56,6 +54,11 @@ of `K` with `|ι(f w)| < 1`. -/
 noncomputable def padicPrime (ι : PrimePadicIso) (f : K →+* ℂ) : HeightOneSpectrum (𝓞 K) :=
   ((ι.iso : ℂ →+* PadicAlgCl ι.prime).comp f).padicPrime ι.prime
 
+/-- The prime of `ι` is the prime of the embedding `ι ∘ f : K →+* PadicAlgCl ℓ`. -/
+theorem padicPrime_def (ι : PrimePadicIso) (f : K →+* ℂ) :
+    ι.padicPrime f = ((ι.iso : ℂ →+* PadicAlgCl ι.prime).comp f).padicPrime ι.prime :=
+  (rfl)
+
 /-- An integer `w` of `K` lies in the prime of `ι` exactly when `|ι(f w)| < 1`. -/
 @[simp]
 theorem mem_padicPrime_iff (ι : PrimePadicIso) (f : K →+* ℂ) {w : 𝓞 K} :
@@ -75,17 +78,9 @@ theorem norm_iso_apply_eq_relativeAbsValue (ι : PrimePadicIso) (f : K →+* ℂ
   DFunLike.congr_fun
     (((ι.iso : ℂ →+* PadicAlgCl ι.prime).comp f).place_eq_relativeAbsValue_padicPrime ι.prime) w
 
-/-- The local-degree power of `|ι(f w)|` is the value at `w` of the finite place of the prime of
-`ι`: `|ι(f w)| ^ [K_𝔮 : ℚ_ℓ] = ‖w‖_𝔮`. -/
-theorem norm_iso_apply_pow_localDegree (ι : PrimePadicIso) (f : K →+* ℂ) (w : K) :
-    ‖ι.iso (f w)‖ ^ (FinitePlace.mk (ι.padicPrime f)).localDegree ℚ =
-      FinitePlace.mk (ι.padicPrime f) w :=
-  ((ι.iso : ℂ →+* PadicAlgCl ι.prime).comp f).norm_pow_localDegree ι.prime w
-
 /-- **Every prime of a number field is the prime of a pair.** Let `ℓ` be a prime number and `𝔮`
 a prime of `𝓞 K` over `ℓ`. For every complex embedding `f` of `K` there is a pair `ι` over `ℓ`
-whose prime is `𝔮`. An embedding `σ : K →+* PadicAlgCl ℓ` inducing `𝔮` extends to an isomorphism
-`PadicAlgCl ℓ ≃+* ℂ` sending `σ w` to `f w`, whose inverse is the pair. -/
+whose prime is `𝔮`. -/
 theorem exists_prime_eq_and_padicPrime_eq (f : K →+* ℂ) {ℓ : ℕ} (hℓ : ℓ.Prime)
     {v : HeightOneSpectrum (𝓞 K)} (hv : (ℓ : 𝓞 K) ∈ v.asIdeal) :
     ∃ ι : PrimePadicIso, ι.prime = ℓ ∧ ι.padicPrime f = v := by
@@ -98,7 +93,7 @@ theorem exists_prime_eq_and_padicPrime_eq (f : K →+* ℂ) {ℓ : ℕ} (hℓ : 
   have hcomp : (φ.symm : ℂ →+* PadicAlgCl ℓ).comp f = σ := by
     ext w
     exact φ.symm_apply_eq.mpr (hφ w).symm
-  rw [← hσ, padicPrime]
+  rw [← hσ, padicPrime_def]
   exact congrArg (fun g : K →+* PadicAlgCl ℓ ↦ g.padicPrime ℓ) hcomp
 
 /-- **The primes of pairs over `ℓ`.** For a prime number `ℓ` and a complex embedding `f` of `K`,

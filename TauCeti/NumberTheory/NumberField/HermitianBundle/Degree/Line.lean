@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.HermitianBundle.Degree.Tensor
 
 import TauCeti.LinearAlgebra.TensorProduct.Separation
+import TauCeti.RingTheory.FractionalIdeal.Projective
 import TauCeti.RingTheory.PicardGroup.Contraction
 
 /-!
@@ -33,6 +34,10 @@ proves that it is an invariant of the isometry class and additive on tensor prod
   `L` and `M`.
 * `TauCeti.HermitianMetric.lineDegree_rescale`: `deg^(L(c)) = deg^(L) + [K : ℚ] c`.
 * `TauCeti.HermitianMetric.lineDegree_trivial`: `deg^(Ō_K) = 0`.
+* `TauCeti.HermitianMetric.lineDegree_fractionalIdeal`: `deg^(𝔞, e^{-λ_v} |·|_v) =
+  -log N(𝔞) + Σ_v mult(v) λ_v` for a nonzero fractional ideal `𝔞`.
+* `TauCeti.HermitianMetric.lineDegree_fractionalIdeal_spanSingleton`:
+  `deg^(x 𝓞 K, |·|_v) = -log |N_{K/ℚ}(x)|`.
 
 ## References
 
@@ -113,5 +118,26 @@ theorem lineDegree_rescale [Module.Flat (𝓞 K) E] [Nontrivial E] (c : ℝ) :
 @[simp]
 theorem lineDegree_trivial : (trivial K).lineDegree = 0 := by
   rw [(trivial K).lineDegree_eq_sectionDegree_of_invertible one_ne_zero, sectionDegree_trivial_one]
+
+/-- The Arakelov degree of the hermitian line `(𝔞, e^{-λ_v} |·|_v)` of a nonzero fractional
+ideal `𝔞` is `-log N(𝔞) + Σ_v mult(v) λ_v`. -/
+theorem lineDegree_fractionalIdeal {I : FractionalIdeal (𝓞 K)⁰ K} (hI : I ≠ 0)
+    (w : InfinitePlace K → ℝ) :
+    (fractionalIdeal I hI w).lineDegree =
+      -Real.log (FractionalIdeal.absNorm I) + ∑ v : InfinitePlace K, v.mult * w v := by
+  have : Module.Invertible (𝓞 K) I :=
+    Units.val_mk0 hI ▸ FractionalIdeal.invertible_units (Units.mk0 I hI)
+  have := Module.Invertible.nontrivial (𝓞 K) I
+  obtain ⟨s, hs⟩ := exists_ne (0 : (I : Submodule (𝓞 K) K))
+  rw [lineDegree_eq_sectionDegree_of_invertible _ hs, sectionDegree_fractionalIdeal hI w hs]
+
+/-- The Arakelov degree of the principal fractional ideal `x 𝓞 K`, with the metrics `|σ(·)|` at
+the complex embeddings `σ`, is `-log |N_{K/ℚ}(x)|`. -/
+theorem lineDegree_fractionalIdeal_spanSingleton {x : K} (hx : x ≠ 0) :
+    (fractionalIdeal (FractionalIdeal.spanSingleton (𝓞 K)⁰ x)
+        (FractionalIdeal.spanSingleton_ne_zero_iff.mpr hx) 0).lineDegree =
+      -Real.log |(Algebra.norm ℚ x : ℝ)| := by
+  rw [lineDegree_fractionalIdeal, FractionalIdeal.absNorm_span_singleton]
+  simp
 
 end TauCeti.HermitianMetric

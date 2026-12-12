@@ -64,6 +64,8 @@ places and the infinite places contribute more than one.
   coordinates.
 * `NumberField.FinitePlace.finprod_iSup_ne_zero`: for a nonzero tuple, the finite part of the
   height is nonzero.
+* `NumberField.FinitePlace.hasFiniteSupport_posLog`: only finitely many finite places `w` have
+  `log⁺ ‖x‖_w ≠ 0`.
 * `NumberField.mulHeight_le_pow_finrank_of_forall_le`: a nonzero tuple of algebraic integers
   whose coordinates are at most `c` at every infinite place has height at most `c ^ [K : ℚ]`.
 * `NumberField.mulHeight_le_prod_of_forall_le_one`: the height of a nonzero tuple with absolute
@@ -178,6 +180,16 @@ theorem FinitePlace.finprod_iSup_ne_zero {x : ι → K} (hx : x ≠ 0) :
     ∏ᶠ v : FinitePlace K, ⨆ i, v (x i) ≠ 0 :=
   have := Fintype.ofFinite ι
   right_ne_zero_of_mul_eq_one (absNorm_spanFinset_mul_finprod_finitePlace_eq_one hx)
+
+open scoped Real in
+/-- Only finitely many finite places `w` have `log⁺ ‖x‖_w ≠ 0`: the summands of the finite part
+of the logarithmic height of `x` have finite support. -/
+theorem FinitePlace.hasFiniteSupport_posLog (x : K) :
+    (fun w : FinitePlace K ↦ log⁺ (w x)).HasFiniteSupport := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp [Function.HasFiniteSupport]
+  · refine (FinitePlace.hasFiniteMulSupport hx).subset fun w hw h ↦ hw ?_
+    simp [h]
 
 /-- A nonzero tuple of algebraic integers whose coordinates have absolute value at most `c` at
 every infinite place has multiplicative height at most `c ^ [K : ℚ]`. -/

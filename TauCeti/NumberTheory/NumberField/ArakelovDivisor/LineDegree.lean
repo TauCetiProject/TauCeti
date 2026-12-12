@@ -9,8 +9,6 @@ public import TauCeti.NumberTheory.NumberField.ArakelovDivisor.HermitianLine
 public import TauCeti.NumberTheory.NumberField.HermitianBundle.Degree.Line
 public import TauCeti.RingTheory.FractionalIdeal.Projective
 
-import TauCeti.RingTheory.PicardGroup.Contraction
-
 /-!
 # The Arakelov degree of the line of an Arakelov divisor
 
@@ -39,12 +37,7 @@ variable {K : Type*} [Field K] [NumberField K]
 @[simp]
 theorem lineDegree_hermitianMetric (D : ArakelovDivisor K) :
     D.hermitianMetric.lineDegree = degree K D := by
-  have := Module.Invertible.nontrivial (𝓞 K)
-    (((D.finitePart⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) :
-      Submodule (𝓞 K) K)
-  obtain ⟨s, hs⟩ := exists_ne (0 : (((D.finitePart⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
-    FractionalIdeal (𝓞 K)⁰ K) : Submodule (𝓞 K) K))
-  rw [D.hermitianMetric.lineDegree_eq_sectionDegree_of_invertible hs,
-    D.sectionDegree_hermitianMetric hs]
+  rw [hermitianMetric_def, HermitianMetric.lineDegree_fractionalIdeal, degree_apply]
+  simp [mul_div_cancel₀]
 
 end TauCeti.ArakelovDivisor
