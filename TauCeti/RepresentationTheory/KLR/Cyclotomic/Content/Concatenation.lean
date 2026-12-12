@@ -48,7 +48,7 @@ variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
 zero if the specified contents do not have these heights. -/
 def concatIdempotent : CyclotomicQuiverHeckeAlgebra P (n + m) Λ :=
   initialBlockMap P Λ n (n + m) (by omega) (mkAlgHom (contentIdempotent β)) *
-    mkAlgHom (blockMap P n m (n + m) le_rfl (contentIdempotent ν))
+    finalBlockMap P Λ n m (contentIdempotent ν)
 
 /-- The block projection is the image of the tensor of the two content projections. -/
 theorem concatIdempotent_eq_concat :
@@ -70,7 +70,7 @@ theorem concatIdempotent_eq_sum :
 theorem concatIdempotent_def :
     concatIdempotent P Λ n m β ν =
       initialBlockMap P Λ n (n + m) (by omega) (mkAlgHom (contentIdempotent β)) *
-        mkAlgHom (blockMap P n m (n + m) le_rfl (contentIdempotent ν)) :=
+        finalBlockMap P Λ n m (contentIdempotent ν) :=
   (rfl)
 
 /-- The block projection is idempotent. -/
@@ -124,10 +124,9 @@ def contentInitialBlockMap :
     (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) β).Corner →ₐ[k]
       (isIdempotentElem_concatIdempotent P Λ n m β ν).Corner :=
   (isIdempotentElem_mkAlgHom_contentIdempotent β).cornerAlgHomMul
-    ((isIdempotentElem_contentIdempotent ν).map
-      (mkAlgHom.comp (blockMap P n m (n + m) le_rfl)))
+    ((isIdempotentElem_contentIdempotent ν).map (finalBlockMap P Λ n m))
     (initialBlockMap P Λ n (n + m) (by omega))
-    (fun x => commute_initialBlockMap_mkAlgHom_blockMap _ _ le_rfl x _)
+    (fun x => commute_initialBlockMap_finalBlockMap P Λ n m x _)
 
 /-- The fixed-content map is the initial-block map followed by the final content projection. -/
 @[simp]
@@ -136,7 +135,7 @@ theorem val_contentInitialBlockMap_apply
       (P := P) (n := n) (Λ := Λ) β).Corner) :
     (contentInitialBlockMap P Λ n m β ν x).val =
       initialBlockMap P Λ n (n + m) (by omega) x.val *
-        mkAlgHom (blockMap P n m (n + m) le_rfl (contentIdempotent ν)) := by
+        finalBlockMap P Λ n m (contentIdempotent ν) := by
   exact IsIdempotentElem.val_cornerAlgHomMul_apply _ _ _ _ x
 
 end CyclotomicQuiverHeckeAlgebra
