@@ -186,9 +186,9 @@ theorem exists_homotopy_iff_augmentation_eq (M : BrownModel B b H R P ind)
     refine Finset.sum_eq_zero fun y _ ↦ ?_
     rw [cubicalChainModuleAugmentation_smul, hk0, mul_zero]
   have h := congrArg (cubicalChainModuleAugmentation (MoorePathFrom B' b') H R) (hk x)
-  rw [map_add, cubicalChainModuleAugmentation_differential, hsigned, add_zero, map_sub,
-    cubicalChainModuleAugmentation_linearMap, eq_comm, sub_eq_zero] at h
-  exact h
+  simp only [map_add, map_sub, cubicalChainModuleAugmentation_differential, hsigned, add_zero,
+    cubicalChainModuleAugmentation_linearMap] at h
+  exact sub_eq_zero.1 h.symm
 
 end Lift
 
