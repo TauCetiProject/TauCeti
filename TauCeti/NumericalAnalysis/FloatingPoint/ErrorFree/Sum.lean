@@ -182,14 +182,9 @@ private theorem exponent_apply_add_eq (h : F.IsRoundToNearest rnd)
   have hβ2 : (2 : ℝ) ≤ F.radix := by exact_mod_cast F.two_le_radix
   -- `V = (β ^ p - 1) β quantum a` is a number bounding `|a + b|`, hence `|rnd (a + b)|`
   have hV : ((F.radix : ℝ) ^ F.precision - 1) * ((F.radix : ℝ) * F.quantum a) ∈ F.numbers := by
-    have hv := F.value_mem_numbers (M := (F.radix : ℤ) ^ F.precision - 1) (e := F.exponent a + 1)
-      (F.valid_iff.2 ⟨by rw [abs_of_nonneg (by linarith [F.one_lt_significand_bound])]; omega,
-        by linarith [F.emin_le_exponent a], by omega⟩)
-    have hshift := F.value_mul_radix_pow ((F.radix : ℤ) ^ F.precision - 1) (F.exponent a) 1
-    simp only [Nat.cast_one, pow_one] at hshift
-    rw [← hshift, F.value_exponent] at hv
-    simpa only [Int.cast_mul, Int.cast_sub, Int.cast_pow, Int.cast_natCast,
-      Int.cast_one, mul_assoc] using hv
+    simpa [quantum_def, add_sub_right_comm, zpow_add_one₀ F.radix_pos.ne', mul_comm] using
+      F.radix_pow_sub_one_mul_radix_zpow_mem_numbers (e := F.exponent a + 1)
+        (by linarith [F.emin_le_exponent a]) (by omega)
   set V := ((F.radix : ℝ) ^ F.precision - 1) * ((F.radix : ℝ) * F.quantum a) with hVdef
   have hqb := F.quantum_le_quantum_of_exponent_le heb
   have hbq : |b| ≤ ((F.radix : ℝ) ^ F.precision - 1) * F.quantum a :=

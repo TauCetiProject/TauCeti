@@ -272,6 +272,14 @@ theorem valid_maxFinite : F.Valid ((F.radix : ℤ) ^ F.precision - 1) F.emax := 
   rw [abs_of_nonneg (by have := F.one_lt_significand_bound; omega)]
   omega
 
+/-- The largest value in a binade whose exponent is in range belongs to the format. -/
+theorem radix_pow_sub_one_mul_radix_zpow_mem_numbers {e : ℤ}
+    (he_min : F.emin ≤ e) (he_max : e ≤ F.emax) :
+    ((F.radix : ℝ) ^ F.precision - 1) *
+      (F.radix : ℝ) ^ (e - (F.precision : ℤ) + 1) ∈ F.numbers := by
+  simpa only [value_def, Int.cast_sub, Int.cast_pow, Int.cast_natCast, Int.cast_one] using
+    F.value_mem_numbers ⟨F.valid_maxFinite.1, he_min, he_max⟩
+
 /-- The largest finite value belongs to the format. -/
 @[simp] theorem maxFinite_mem_numbers : F.maxFinite ∈ F.numbers :=
   F.value_mem_numbers F.valid_maxFinite
