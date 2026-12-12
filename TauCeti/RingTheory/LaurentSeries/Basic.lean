@@ -192,6 +192,14 @@ theorem mem_range_ofPowerSeries_iff {R : Type*} [Semiring R] {f : R⸨X⸩} :
   · exact (hf n hn).symm
   · rw [PowerSeries.coeff_mk, Int.natCast_natAbs, abs_of_nonneg (not_lt.mp hn)]
 
+/-- The image of the power series consists of the Laurent series of nonnegative order.
+The zero series is included because its `order` is zero. -/
+theorem mem_range_ofPowerSeries_iff_zero_le_order {R : Type*} [Semiring R] {f : R⸨X⸩} :
+    f ∈ Set.range (HahnSeries.ofPowerSeries ℤ R) ↔ 0 ≤ f.order := by
+  rw [mem_range_ofPowerSeries_iff, ← HahnSeries.zero_le_orderTop_iff,
+    HahnSeries.le_orderTop_iff_forall]
+  simp
+
 /-- Ring homomorphisms out of `R⸨X⸩` that agree on power series are equal, since `R⸨X⸩` is the
 localization of `R⟦X⟧` at the powers of `X`. -/
 theorem ringHom_ext {R A : Type*} [CommRing R] [Semiring A] {f g : R⸨X⸩ →+* A}

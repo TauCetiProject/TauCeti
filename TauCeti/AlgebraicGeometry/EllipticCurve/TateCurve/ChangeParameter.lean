@@ -36,10 +36,12 @@ theorem substAlgEquiv_expand_specializeElliptic_tateCurve_mem_range_iff
         ∃ p, IsIntegralModularForm k.toNat p ∧ f = algebraMap _ _ p := by
   have hcast : ∀ z, Int.castRingHom R z = 0 → z = 0 := by simp
   have hd : 0 < (d : ℤ) := by exact_mod_cast d.pos
-  simp only [LaurentSeries.coe_algebraMap, Set.mem_range, ← mem_lattice_zero_iff,
-    substAlgEquiv_mem_lattice_iff]
-  simpa only [LaurentSeries.coe_algebraMap, Set.mem_range, ← mem_lattice_zero_iff,
-    mem_lattice_iff_le_orderTop, WithTop.coe_zero, HahnSeries.zero_le_orderTop_iff,
+  have hφ (g : R⸨X⸩) : substAlgEquiv φ g ∈ Set.range (HahnSeries.ofPowerSeries ℤ R) ↔
+      g ∈ Set.range (HahnSeries.ofPowerSeries ℤ R) := by
+    simpa only [Set.mem_range, ← mem_lattice_zero_iff] using
+      (substAlgEquiv_mem_lattice_iff φ (f := g) (a := 0))
+  rw [LaurentSeries.coe_algebraMap, hφ]
+  simpa only [LaurentSeries.coe_algebraMap, mem_range_ofPowerSeries_iff_zero_le_order,
     specializeElliptic_map, RingHom.comp_apply, HahnSeries.mapRingHom_apply,
     LaurentSeries.order_expand, mul_nonneg_iff_of_pos_left hd, HahnSeries.order_map_eq _ hcast]
     using hf.specializeElliptic_tateCurve_mem_range_iff
