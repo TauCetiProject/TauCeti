@@ -62,21 +62,23 @@ theorem exists_rademacherEmbedding_Lp (hp : p ≠ ∞) (d : ι → Lp E p μ)
   refine ⟨T, ?_, ?_, fun a ↦ ?_⟩
   · simpa only [T, LinearIsometryEquiv.toContinuousLinearMap_toLinearIsometry,
       ContinuousLinearMap.opNorm_linearIsometryEquiv_comp] using norm_rademacherSynthesis hp d
-  · refine T.antilipschitz_of_bound fun a ↦ ?_
-    have hnorm : ‖T a‖ = ‖S a‖ := by rw [hTa, e.symm.norm_map]
-    rw [hnorm]
-    exact S.bound_of_antilipschitz (antilipschitzWith_rademacherSynthesis hp d hθ hd) a
+  · simpa only [T, S, mul_one, ContinuousLinearMap.coe_comp,
+      LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry]
+      using e.symm.isometry.antilipschitzWith.comp
+        (antilipschitzWith_rademacherSynthesis hp d hθ hd)
   · filter_upwards [Lp.ae_ae_curryEquiv_symm_apply ℝ hp (S a),
       coeFn_rademacherSynthesis (p := p) d a] with ε hε hS
     rw [hS] at hε
-    simp only [Units.smul_def] at hε ⊢
-    filter_upwards [hε, Lp.coeFn_fun_finsetSum Finset.univ
-      (fun i ↦ (ε i : ℤ) • (a i • d i)), (Filter.eventually_all).2
-      (fun i ↦ Lp.coeFn_smul ((ε i : ℤ) : ℝ) (a i • d i)), (Filter.eventually_all).2
-      (fun i ↦ Lp.coeFn_smul (a i) (d i))] with ω hω hsum hsign hcoeff
-    simp only [Int.cast_smul_eq_zsmul] at hsign
-    rw [hTa, ← hω, hsum]
-    exact Finset.sum_congr rfl fun i _ ↦ by
-      rw [hsign i, Pi.smul_apply, hcoeff i, Pi.smul_apply]
+    have hsum : ⇑(∑ i, ε i • (a i • d i)) =ᵐ[μ]
+        fun ω ↦ ∑ i, ε i • (a i • d i ω) := by
+      filter_upwards [Lp.coeFn_linearCombination
+        (Finsupp.equivFunOnFinite.symm (fun i ↦ ((ε i : ℤ) : ℝ) * a i)) d] with ω hω
+      simpa [Finsupp.linearCombination_apply, Finsupp.sum_fintype,
+        Finset.sum_apply, Pi.smul_apply, mul_smul, Int.cast_smul_eq_zsmul,
+        Units.smul_def] using hω
+    rw [hTa]
+    filter_upwards [hε, hsum] with ω hω hsum
+    rw [← hω]
+    exact hsum
 
 end TauCeti

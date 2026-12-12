@@ -57,14 +57,24 @@ theorem norm_toLp_sum_units_smul (hp0 : p ≠ 0) (hp : p ≠ ∞) (x : ι → E)
   rw [integral_fintype Integrable.of_finite, expect_eq_sum_div_card]
   simp [measureReal_def, uniformOn_univ, div_eq_mul_inv, mul_comm, mul_sum]
 
+private def rademacherSummand (p : ℝ≥0∞) (x : ι → E) (i : ι) :
+    Lp E p (uniformOn (Set.univ : Set (ι → ℤˣ))) :=
+  (MemLp.of_discrete (f := fun ε : ι → ℤˣ ↦ ε i • x i)).toLp
+    (fun ε : ι → ℤˣ ↦ ε i • x i)
+
+omit [DecidableEq ι] [NormedSpace ℝ E] [Fact (1 ≤ p)] in
+private theorem coeFn_rademacherSummand (x : ι → E) (i : ι) :
+    rademacherSummand p x i =ᵐ[uniformOn (Set.univ : Set (ι → ℤˣ))]
+      fun ε : ι → ℤˣ ↦ ε i • x i :=
+  MemLp.coeFn_toLp _
+
 /-- The Rademacher synthesis operator from the finite real supremum space to Bochner
 `Lᵖ` on the uniform sign cube. The construction also makes sense at `p = ∞`. -/
 def rademacherSynthesis (p : ℝ≥0∞) [Fact (1 ≤ p)] (x : ι → E) :
     PiLp ∞ (fun _ : ι ↦ ℝ) →L[ℝ]
       Lp E p (uniformOn (Set.univ : Set (ι → ℤˣ))) :=
   ∑ i, (PiLp.proj ∞ (fun _ : ι ↦ ℝ) i).smulRight
-    ((MemLp.of_discrete (p := p) (μ := uniformOn (Set.univ : Set (ι → ℤˣ)))
-      (f := fun ε : ι → ℤˣ ↦ ε i • x i)).toLp (fun ε : ι → ℤˣ ↦ ε i • x i))
+    (rademacherSummand p x i)
 
 omit [DecidableEq ι] in
 /-- Synthesis has the expected random-sum representative. -/
@@ -73,17 +83,17 @@ theorem coeFn_rademacherSynthesis (x : ι → E) (a : PiLp ∞ (fun _ : ι ↦ �
       fun ε : ι → ℤˣ ↦ ∑ i, ε i • (a i • x i) := by
   simp only [rademacherSynthesis, sum_apply,
     ContinuousLinearMap.smulRight_apply, PiLp.proj_apply]
-  filter_upwards [Lp.coeFn_fun_finsetSum univ (fun i ↦
-    a i • (MemLp.of_discrete (p := p) (μ := uniformOn (Set.univ : Set (ι → ℤˣ)))
-      (f := fun ε : ι → ℤˣ ↦ ε i • x i)).toLp (fun ε : ι → ℤˣ ↦ ε i • x i)),
-    (Filter.eventually_all).2 (fun i ↦ Lp.coeFn_smul (a i)
-      ((MemLp.of_discrete (p := p) (μ := uniformOn (Set.univ : Set (ι → ℤˣ)))
-        (f := fun ε : ι → ℤˣ ↦ ε i • x i)).toLp (fun ε : ι → ℤˣ ↦ ε i • x i))),
-    (Filter.eventually_all).2 (fun i ↦ (MemLp.of_discrete (p := p)
-      (μ := uniformOn (Set.univ : Set (ι → ℤˣ)))
-      (f := fun ε : ι → ℤˣ ↦ ε i • x i)).coeFn_toLp)] with ε hsum hsmul hx
+  have hsum : ⇑(∑ i, a i • rademacherSummand p x i) =ᵐ[
+      uniformOn (Set.univ : Set (ι → ℤˣ))]
+      fun ε ↦ ∑ i, a i • rademacherSummand p x i ε := by
+    filter_upwards [Lp.coeFn_linearCombination
+      (Finsupp.equivFunOnFinite.symm a.ofLp) (rademacherSummand p x)] with ε hε
+    simpa [Finsupp.linearCombination_apply, Finsupp.sum_fintype,
+      Finset.sum_apply, Pi.smul_apply] using hε
+  filter_upwards [hsum, (Filter.eventually_all).2
+    (fun i ↦ coeFn_rademacherSummand (p := p) x i)] with ε hsum hx
   rw [hsum]
-  exact sum_congr rfl fun i _ ↦ by rw [hsmul i, Pi.smul_apply, hx i, smul_comm]
+  exact sum_congr rfl fun i _ ↦ by rw [hx i, smul_comm]
 
 /-- The norm of synthesis at a coefficient family is its weighted Rademacher moment. -/
 @[simp]
@@ -104,30 +114,31 @@ as real spaces. -/
 @[simp]
 theorem norm_rademacherSynthesis (hp : p ≠ ∞) (x : ι → E) :
     ‖rademacherSynthesis p x‖ = rademacherMoment p.toReal x := by
-  have hp1 : 1 ≤ p.toReal := by simpa using (ENNReal.toReal_mono hp (Fact.out : 1 ≤ p))
+  have hp1 : 1 ≤ p.toReal := p.dichotomy.resolve_left hp
   apply le_antisymm
   · refine (rademacherSynthesis p x).opNorm_le_bound
       (rademacherMoment_nonneg _ _) fun a ↦ ?_
     rw [norm_rademacherSynthesis_apply hp]
-    exact (rademacherMoment_smul_le hp1 (fun i ↦ PiLp.norm_apply_le a i) x).trans_eq
-      (mul_comm _ _)
+    simpa only [WithLp.toLp_ofLp] using
+      (rademacherMoment_smul_le_norm_toLp_top hp1 a.ofLp x).trans_eq (mul_comm _ _)
   · rcases isEmpty_or_nonempty ι with hι | hι
     · simp [rademacherMoment_of_isEmpty (zero_lt_one.trans_le hp1).ne']
     · let a : PiLp ∞ (fun _ : ι ↦ ℝ) := WithLp.toLp ∞ (fun _ ↦ 1)
       have ha : ‖a‖ = 1 := by simp [a]
+      have hax : (fun i ↦ a i • x i) = x := by simp [a]
       have h := (rademacherSynthesis p x).le_opNorm a
-      simpa [norm_rademacherSynthesis_apply hp, a, ha] using h
+      rwa [norm_rademacherSynthesis_apply hp, hax, ha, mul_one] at h
 
 omit [DecidableEq ι] in
 /-- Each coefficient is recovered in norm from synthesis, with the size of its vector as
 the lower-bound factor. -/
-theorem norm_smul_le_norm_rademacherSynthesis_apply (hp : p ≠ ∞) (x : ι → E)
+theorem norm_mul_norm_le_norm_rademacherSynthesis_apply (hp : p ≠ ∞) (x : ι → E)
     (a : PiLp ∞ (fun _ : ι ↦ ℝ)) (i : ι) :
     ‖a i‖ * ‖x i‖ ≤ ‖rademacherSynthesis p x a‖ := by
   classical
   rw [norm_rademacherSynthesis_apply hp, ← norm_smul (a i) (x i)]
   exact norm_le_rademacherMoment (p := p.toReal)
-    (by simpa using (ENNReal.toReal_mono hp (Fact.out : 1 ≤ p))) (fun j ↦ a j • x j) i
+    (p.dichotomy.resolve_left hp) (fun j ↦ a j • x j) i
 
 omit [DecidableEq ι] in
 /-- If the vectors have a common nonnegative lower bound, synthesis is bounded below on the
@@ -143,7 +154,7 @@ theorem mul_norm_le_norm_rademacherSynthesis_apply (hp : p ≠ ∞) (x : ι → 
   · simpa using div_nonneg (norm_nonneg (rademacherSynthesis p x a)) hθ.le
   refine ciSup_le fun i ↦ (le_div_iff₀ hθ).2 ?_
   exact (mul_le_mul_of_nonneg_left (hx i) (norm_nonneg _)).trans
-    (norm_smul_le_norm_rademacherSynthesis_apply hp x a i)
+    (norm_mul_norm_le_norm_rademacherSynthesis_apply hp x a i)
 
 omit [DecidableEq ι] in
 /-- A positive lower bound on the vectors gives a quantitative linear embedding into
