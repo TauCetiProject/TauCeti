@@ -55,6 +55,7 @@ reduction `𝔽₂[C₂]`, the projective cover of the trivial module.
 * `TauCeti.baseChangeEquivOfReduction`: a lattice whose reduction map onto `T` is surjective
   with kernel `ϖ X` has base change `k ⊗_O X` equivalent to `T` as a representation, and
   `TauCeti.baseChangeEquivOfReduction_tmul`: the equivalence sends `a ⊗ x` to `a • f x`.
+  The underlying bijectivity is `TauCeti.bijective_liftBaseChange_reductionLinearMap`.
 
 ## References
 
@@ -182,6 +183,27 @@ variable {f} {ϖ : O} (hf : Function.Surjective f)
   (hfker : ∀ x, f x = 0 ↔ x ∈ Ideal.span {ϖ} • (⊤ : Submodule O X))
 
 include hf hfker in
+/-- The base-change map of the reduction map `f` is bijective: it is surjective because
+`f` is, and its kernel is zero because an element mapping to zero lies in `ϖ X`, whose
+image in the residue field vanishes. -/
+theorem bijective_liftBaseChange_reductionLinearMap [instM : Module O T]
+    [instT : IsScalarTower O (IsLocalRing.ResidueField O) T]
+    (hϖ : ϖ ∈ IsLocalRing.maximalIdeal O) :
+    Function.Bijective ((reductionLinearMap f).liftBaseChange
+      (IsLocalRing.ResidueField O)) :=
+  ⟨(injective_iff_map_eq_zero _).mpr fun z hz ↦ by
+      obtain ⟨x, rfl⟩ := TensorProduct.mk_surjective _ _ _ IsLocalRing.residue_surjective z
+      rw [TensorProduct.mk_apply, LinearMap.liftBaseChange_tmul, one_smul] at hz
+      obtain ⟨y, rfl⟩ := Submodule.mem_span_singleton_smul_top_iff.mp ((hfker x).mp hz)
+      rw [TensorProduct.mk_apply, ← TensorProduct.smul_tmul]
+      simp [Algebra.smul_def, (IsLocalRing.residue_eq_zero_iff ϖ).mpr hϖ],
+    fun t ↦ by
+      obtain ⟨x, rfl⟩ := hf t
+      exact ⟨1 ⊗ₜ x, by
+        rw [LinearMap.liftBaseChange_tmul, one_smul]
+        exact reductionLinearMap_apply f x⟩⟩
+
+include hf hfker in
 /-- **The reduction of the lattice is `T`.** The base change `k ⊗_O X` of the representation read
 off `X` is equivalent to the representation read off `T`, through the map
 `a ⊗ x ↦ a • f x`. -/
@@ -191,24 +213,13 @@ noncomputable def baseChangeEquivOfReduction (hϖ : ϖ ∈ IsLocalRing.maximalId
       (Representation.ofModule' (k := IsLocalRing.ResidueField O) (G := H) T) :=
   letI : Module O T := Module.compHom T (algebraMap O (IsLocalRing.ResidueField O))
   haveI : IsScalarTower O (IsLocalRing.ResidueField O) T := IsScalarTower.of_compHom _ _ _
-  let fO : X →ₗ[O] T := reductionLinearMap f
   have hfO := (LinearMap.isIntertwiningMap_liftBaseChange_iff
     (Representation.ofModule' (k := O) (G := H) X)
-    (Representation.ofModule' (k := IsLocalRing.ResidueField O) (G := H) T) fO).mpr
+    (Representation.ofModule' (k := IsLocalRing.ResidueField O) (G := H) T)
+    (reductionLinearMap f)).mpr
     fun g x ↦ LinearMap.map_single_one_smul f g x
-  .mk (LinearEquiv.ofBijective (fO.liftBaseChange _) ⟨(injective_iff_map_eq_zero _).mpr
-    fun z hz ↦ by
-      obtain ⟨x, rfl⟩ := TensorProduct.mk_surjective _ _ _ IsLocalRing.residue_surjective z
-      rw [TensorProduct.mk_apply, LinearMap.liftBaseChange_tmul, one_smul] at hz
-      obtain ⟨y, rfl⟩ := Submodule.mem_span_singleton_smul_top_iff.mp ((hfker x).mp hz)
-      rw [TensorProduct.mk_apply, ← TensorProduct.smul_tmul, Algebra.smul_def, mul_one,
-        IsLocalRing.ResidueField.algebraMap_eq, (IsLocalRing.residue_eq_zero_iff ϖ).mpr hϖ,
-        TensorProduct.zero_tmul],
-    fun t ↦ by
-      obtain ⟨x, rfl⟩ := hf t
-      exact ⟨1 ⊗ₜ x, by
-        rw [LinearMap.liftBaseChange_tmul, one_smul]
-        exact reductionLinearMap_apply f x⟩⟩)
+  .mk (LinearEquiv.ofBijective ((reductionLinearMap f).liftBaseChange _)
+      (bijective_liftBaseChange_reductionLinearMap hf hfker hϖ))
     fun g ↦ LinearMap.ext (hfO.isIntertwining g)
 
 /-- The reduction equivalence `TauCeti.baseChangeEquivOfReduction` sends a pure tensor
@@ -219,10 +230,9 @@ theorem baseChangeEquivOfReduction_tmul (hϖ : ϖ ∈ IsLocalRing.maximalIdeal O
     baseChangeEquivOfReduction hf hfker hϖ (a ⊗ₜ[O] x) = a • f x := by
   let : Module O T := Module.compHom T (algebraMap O (IsLocalRing.ResidueField O))
   have : IsScalarTower O (IsLocalRing.ResidueField O) T := IsScalarTower.of_compHom _ _ _
-  have key : ∀ y, baseChangeEquivOfReduction hf hfker hϖ y =
-      (reductionLinearMap f).liftBaseChange (IsLocalRing.ResidueField O) y :=
-    fun y ↦ rfl
-  rw [key, LinearMap.liftBaseChange_tmul, reductionLinearMap_apply]
+  change (reductionLinearMap f).liftBaseChange (IsLocalRing.ResidueField O) (a ⊗ₜ[O] x) =
+    a • f x
+  rw [LinearMap.liftBaseChange_tmul, reductionLinearMap_apply]
 
 include hfker in
 /-- An `H`-stable submodule of a lattice `X` whose reduction `X ⧸ ϖ X ≃ T` is simple reduces to

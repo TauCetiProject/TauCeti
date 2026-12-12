@@ -22,7 +22,7 @@ torsion-free `O`-module `W` embeds in its generic fibre `K ⊗_O W` under
 `x ↦ 1 ⊗ x` (`Module.IsTorsionFree.mk_one_injective_of_isFractionRing`, in
 `TauCeti.Algebra.Module.Torsion.Localization`), and every vector of the
 generic fibre has a nonzero multiple in the image of `W`, so a subspace of
-`K ⊗_O W` is determined by the lattice it cuts out in `W`
+`K ⊗_O W` whose lattice in `W` is zero is itself zero
 (`TauCeti.eq_bot_of_comap_tensorProductMk_eq_bot`, in the same
 file).
 
