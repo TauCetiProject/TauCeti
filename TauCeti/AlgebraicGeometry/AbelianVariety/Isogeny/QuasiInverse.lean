@@ -7,16 +7,17 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
 import TauCeti.AlgebraicGeometry.GroupScheme.Isogeny.FactorisationDual
 
 /-!
 # Integral quasi-inverses of isogenies
 
 An isogeny of abelian varieties admits a reverse homomorphism whose two composites with the
-isogeny are multiplication by its rank at the target identity. The construction uses
-`GroupScheme.factorisationDual`, which descends multiplication through the scheme-theoretic
-kernel and thus applies to inseparable isogenies. See Milne, *Abelian Varieties* (2008),
-Chapter I, Remark 8.6 and §10.
+isogeny are multiplication by its rank at the target identity, which is its degree. The
+construction uses `GroupScheme.factorisationDual`, which descends multiplication through
+the scheme-theoretic kernel and thus applies to inseparable isogenies. See Milne, *Abelian
+Varieties* (2008), Chapter I, Remark 8.6 and §10.
 -/
 
 public section
@@ -69,5 +70,11 @@ theorem IsIsogeny.exists_comp_eq_mulBy_finrank {f : A ⟶ B} (hf : IsIsogeny f) 
       (natCast_asHom_eq_mulBy_hom A d)),
     InducedCategory.hom_ext ((GroupScheme.factorisationDual_comp f.hom hd).trans
       (natCast_asHom_eq_mulBy_hom B d))⟩
+
+/-- An isogeny admits a homomorphism in the reverse direction whose two composites with the
+isogeny are multiplication by its degree. -/
+theorem IsIsogeny.exists_comp_eq_mulBy_deg {f : A ⟶ B} (hf : IsIsogeny f) :
+    ∃ g : B ⟶ A, f ≫ g = mulBy A (deg f) ∧ g ≫ f = mulBy B (deg f) := by
+  simpa only [deg_eq_finrank hf B.zeroPoint] using hf.exists_comp_eq_mulBy_finrank
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
