@@ -189,6 +189,28 @@ theorem IsLeviCivitaConnection.christoffelMap_apply_eq_christoffelSecondKind
         h.isMetricCompatible.fderiv_chartMetric_apply b hy hint u v w)
   rw [← hA, ContinuousLinearMap.flip_apply]
 
+/-- On the target of a chart of a boundaryless manifold, the Christoffel map of a
+Levi-Civita connection is the flipped second-kind Christoffel map of its chart metric.
+The flip exchanges the conventional direction-first order with the connection API's
+section-first order. -/
+theorem IsLeviCivitaConnection.christoffelMap_extChartAt_symm_eq
+    {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
+    {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
+    [I.Boundaryless] (hcov : g.IsLeviCivitaConnection cov) (x₀ : M) {z : E}
+    (hz : z ∈ (extChartAt I x₀).target) {ι : Type*} [Fintype ι] (b : Basis ι ℝ E) :
+    christoffelMap b (cov.isCovariantDerivativeOn
+      (s := (trivializationAt E (TangentSpace I) x₀).baseSet)) ((extChartAt I x₀).symm z) =
+      (christoffelSecondKind (g.chartMetric x₀) z).flip := by
+  let e := extChartAt I x₀
+  have hsrc := e.map_target hz
+  have hint : e (e.symm z) ∈ interior (range I) := by simp [I.range_eq_univ]
+  ext v u
+  have h := hcov.christoffelMap_apply_eq_christoffelSecondKind b hsrc hint v u
+  -- The comparison theorem writes out the chart in the Christoffel argument.
+  have he : extChartAt I x₀ (e.symm z) = z := e.right_inv hz
+  rw [he] at h
+  exact h
+
 /-- **The index formula on the whole chart domain.** The coordinate partial derivatives are
 Fréchet derivatives within the chart target, so the formula includes boundary and corner points
 and requires no extension of the metric to an open subset of the model space. -/
