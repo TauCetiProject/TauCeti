@@ -29,11 +29,16 @@ function `φⁿ` whose square `|φ|²ⁿ` is integrable.
 
 ## Main results
 
+* `MeasureTheory.AEMeasurable.charFun_withDensity_ofReal`: the characteristic function for an
+  almost everywhere nonnegative measurable real density against an arbitrary measure.
 * `MeasureTheory.charFun_withDensity_eq_fourier`: the characteristic function of a measure with a
   density is the Fourier integral of the density at `-(2π)⁻¹ • t`.
 * `MeasureTheory.memLp_charFun_withDensity_two`: a finite measure with a square-integrable density
   has a square-integrable characteristic function.
 * `MeasureTheory.memLp_charFun_withDensity_two_of_ae_le`: the same for a bounded density.
+
+The real-density identity is adapted from B. Braams, `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>), file `MSSS/RandomFields/Spectral.lean`.
 
 ## References
 
@@ -44,9 +49,23 @@ function `φⁿ` whose square `|φ|²ⁿ` is integrable.
 public section
 
 open Complex
-open scoped ENNReal FourierTransform NNReal Real
+open scoped ENNReal FourierTransform NNReal Real RealInnerProductSpace
 
 namespace MeasureTheory
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+
+/-- The characteristic function of `F` with an almost everywhere nonnegative measurable real
+density `k` is the Fourier integral of `k` against `F`. -/
+theorem AEMeasurable.charFun_withDensity_ofReal {F : Measure E} {k : E → ℝ}
+    (hk : AEMeasurable k F) (hk0 : ∀ᵐ ω ∂F, 0 ≤ k ω) (t : E) :
+    charFun (F.withDensity fun ω ↦ ENNReal.ofReal (k ω)) t =
+      ∫ ω, (k ω : ℂ) * exp ((⟪ω, t⟫ : ℂ) * I) ∂F := by
+  rw [charFun_apply, integral_withDensity_eq_integral_toReal_smul₀
+    hk.ennreal_ofReal (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
+  refine integral_congr_ae ?_
+  filter_upwards [hk0] with ω hω
+  simp only [ENNReal.toReal_ofReal hω, Complex.real_smul]
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] {g : V → ℝ≥0∞}
