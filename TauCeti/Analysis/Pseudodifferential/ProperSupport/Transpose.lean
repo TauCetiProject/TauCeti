@@ -194,13 +194,11 @@ theorem waveFrontSet_subset_of_forall_apply_eq_complexPairing_mul (φ ψ : 𝓓(
     ext y
     simp [φ₁.contDiff, TestFunction.monoCLM_apply, show Ω ≤ ⊤ from le_top]
   rintro ⟨y, ξ⟩ h
-  rw [mem_waveFrontSet_iff] at h ⊢
-  obtain ⟨hy, hξ, hns⟩ := h
-  refine ⟨hy, hξ, fun hs ↦ hns ?_⟩
+  obtain ⟨hy, hξ, hns⟩ := mem_waveFrontSet_iff.1 h
+  refine mem_waveFrontSet_iff.2 ⟨hy, hξ, fun hs ↦ hns ?_⟩
   rw [← hX', isMicrolocallySmoothAt_restrictCLM_iff le_top hy]
   refine IsMicrolocallySmoothAt.smulLeftCLM ?_ _
-  refine .of_waveFrontSet_subset (waveFrontSet_transposeDistribution_subset hc D') (mem_univ y)
-    hξ ?_
+  refine .of_waveFrontSet_subset (waveFrontSet_transposeDistribution_subset hc D') trivial hξ ?_
   rw [← isMicrolocallySmoothAt_restrictCLM_iff (Ω' := Ω) le_top hy, hD']
   exact hs.smulLeftCLM _
 
