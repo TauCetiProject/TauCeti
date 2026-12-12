@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.PiTensorProduct.Generators
+public import Mathlib.LinearAlgebra.TensorProduct.Lift
+public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.Module.GradedModule.Coarsen
 public import TauCeti.Algebra.Module.GradedModule.Internal
@@ -368,3 +370,30 @@ theorem parityGrading_baseChange_one_eq_bot {R : Type u} {S : Type*} {M : Type v
   rw [parityGrading_one_eq_bot_iff] at h ⊢; intro k; simp [h k]
 
 end TauCeti
+
+namespace LinearMap.IsHomogeneous
+
+open TauCeti.InternalGrading
+
+variable {k A M Q : Type*} [CommSemiring k] [CommSemiring A] [Algebra k A]
+  [AddCommMonoid M] [Module k M] [Module A M] [IsScalarTower k A M]
+  [AddCommMonoid Q] [Module k Q]
+  {𝒜 : ℤ → Submodule k A} [GradedAlgebra 𝒜]
+  {G : TauCeti.InternalGrading k M ℤ} {H : TauCeti.InternalGrading k Q ℤ}
+  [SetLike.GradedSMul 𝒜 G.piece]
+
+/-- Extending a homogeneous map by scalars preserves its degree for the total grading. -/
+theorem liftBaseChange {σ : Q →ₗ[k] M} {r : ℤ}
+    (hσ : LinearMap.IsHomogeneous σ H.piece G.piece r) :
+    LinearMap.IsHomogeneous (σ.liftBaseChange A)
+      ((ofDecomposition 𝒜).tensorProduct H).piece G.piece r := by
+  refine LinearMap.isHomogeneous_def.mpr fun d z hz => ?_
+  refine (ofDecomposition 𝒜).tensorProduct_piece_le_of_add_eq H
+    (C := (G.piece (d + r)).comap ((σ.liftBaseChange A).restrictScalars k))
+    (fun p q hpq a ha x hx => ?_) hz
+  simp only [Submodule.mem_comap, LinearMap.restrictScalars_apply, LinearMap.liftBaseChange_tmul,
+    ofDecomposition_piece] at *
+  simpa only [vadd_eq_add, ← hpq, add_assoc] using
+    SetLike.GradedSMul.smul_mem ha (hσ.map_mem hx)
+
+end LinearMap.IsHomogeneous
