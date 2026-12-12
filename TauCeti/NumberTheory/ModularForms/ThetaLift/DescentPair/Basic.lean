@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Lift
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentLevel.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.WeilData
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
