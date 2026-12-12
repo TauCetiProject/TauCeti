@@ -320,6 +320,12 @@ theorem mem_rTorsion_iff {s : n → AdeleQuotient (𝓞 E) E} :
 theorem rTorsion_le_lagrangian : D.rTorsion ≤ D.lagrangian :=
   fun _ hs ↦ D.mem_lagrangian_of_nsmul_eq_zero _ (D.mem_rTorsion_iff.1 hs).2
 
+/-- `T[r]` is the kernel of multiplication by `r`, as `Λ ⊆ T` contains every class killed by `r`. -/
+theorem rTorsion_eq_ker_nsmulAddMonoidHom :
+    D.rTorsion = (nsmulAddMonoidHom (α := n → AdeleQuotient (𝓞 E) E) D.paddedNorm).ker :=
+  le_antisymm (fun _ hs ↦ (D.mem_rTorsion_iff.1 hs).2) fun _ hs ↦ D.mem_rTorsion_iff.2
+    ⟨D.lagrangian_le_dualTorsion (D.mem_lagrangian_of_nsmul_eq_zero _ hs), hs⟩
+
 /-- The integer `β₁ = #T β - ⌊#T / 2⌋` of `E`. As `#T` is odd, `conj β₁ = 1 - β₁`
 (`TauCeti.PELData.conj_rescaledBeta`), like `β`. -/
 def rescaledBeta : 𝓞 E :=

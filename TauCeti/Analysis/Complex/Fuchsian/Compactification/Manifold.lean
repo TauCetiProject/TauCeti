@@ -205,8 +205,8 @@ private theorem differentiableAt_cuspChart_symm_trans_of_ne_zero (D : Γ.CuspDat
     exact hu1.trans (cuspRadius_lt_one D (D.width_pos.trans_le hA))
   -- The second chart, pulled back to the upper half-plane: invariant under the cusp stabilizer.
   set f : ℍ → ℂ := fun τ ↦ c' (ofQuotient (Quotient.mk _ τ)) with hf
-  have hfinv : ∀ (g : stabilizer Γ D.cusp) (τ : ℍ), f (g • τ) = f τ := fun g τ ↦
-    congrArg (c' ∘ ofQuotient) (Quotient.sound (orbitRel_apply.mpr (mem_orbit τ (g : Γ))))
+  have hfinv : ∀ (g : stabilizer Γ D.cusp) (τ : ℍ), f (g • τ) = f τ := fun g ↦
+    apply_smul_of_forall_eq (fun _ ↦ rfl) (g : Γ)
   have hper := periodic_comp_ofComplex_inv_smul D f hfinv
   -- On the punctured disc, the transition map is Mathlib's cusp function of the scaled pullback.
   have heq : ⇑((cuspChart D hA).symm ≫ₕ c') =ᶠ[𝓝 u]
