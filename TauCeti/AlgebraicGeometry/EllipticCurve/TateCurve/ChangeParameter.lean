@@ -76,10 +76,10 @@ theorem substAlgEquiv_expand_specializeElliptic_tateCurve_mem_range_iff
     _ ↔ LaurentSeries.expand R d g ∈ Set.range (algebraMap R⟦X⟧ R⸨X⸩) := by
       simp only [g, LaurentSeries.coe_algebraMap, hlattice, substAlgEquiv_mem_lattice_iff]
     _ ↔ _ := by
-      apply hf.map_specializeElliptic_tateCurve_mem_range_iff d 1
-        (LaurentSeries.expand R d).toRingHom
-      intro p
-      simp [LaurentSeries.expand_coe, PowerSeries.expand_apply]
+      have hd : 0 < (d : ℤ) := by exact_mod_cast d.pos
+      rw [LaurentSeries.coe_algebraMap, mem_range_ofPowerSeries_iff_zero_le_order,
+        LaurentSeries.order_expand, mul_nonneg_iff_of_pos_left hd]
+      exact hf.zero_le_order_specializeElliptic_tateCurve_iff R
 
 /-- Over a characteristic-zero field, replacing the Tate parameter by any nonzero power series
 of positive order detects whether a weakly holomorphic form comes from an integral form. -/
@@ -91,12 +91,10 @@ theorem substAlgHom_specializeElliptic_tateCurve_mem_range_iff
       (HahnSeries.mapRingHom (Int.castRingHom K))).specializeElliptic f) ∈
       Set.range (algebraMap K⟦X⟧ K⸨X⸩) ↔
         ∃ p, IsIntegralModularForm k.toNat p ∧ f = algebraMap _ _ p := by
-  let d : ℕ+ := ⟨ψ.order.toNat, Nat.pos_of_ne_zero (PowerSeries.toNat_order_ne_zero hψ hψ₀)⟩
-  let u := PowerSeries.Unit_of_divided_by_X_pow_order ψ
-  apply hf.map_specializeElliptic_tateCurve_mem_range_iff d u
-    (substAlgHom hψ hψ₀).toRingHom
-  intro p
-  simp [d, u, PowerSeries.Unit_of_divided_by_X_pow_order_nonzero hψ₀,
-    PowerSeries.X_pow_order_mul_divXPowOrder, TauCeti.LaurentSeries.substAlgHom_coe]
+  have hd : 0 < (ψ.order.toNat : ℤ) := by
+    exact_mod_cast Nat.pos_of_ne_zero (PowerSeries.toNat_order_ne_zero hψ hψ₀)
+  rw [LaurentSeries.coe_algebraMap, mem_range_ofPowerSeries_iff_zero_le_order,
+    order_substAlgHom, mul_nonneg_iff_of_pos_left hd]
+  exact hf.zero_le_order_specializeElliptic_tateCurve_iff K
 
 end WeierstrassCurve.IsWeaklyHolomorphicModularForm

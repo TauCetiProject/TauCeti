@@ -8,6 +8,7 @@ module
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.ChangeParameter
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 import TauCeti.RingTheory.LaurentSeries.Rescale
+import TauCeti.RingTheory.PowerSeries.SelfConvolution
 
 /-!
 # Ramified changes of cusp parameter
@@ -62,24 +63,22 @@ example {k : ℤ} {f : Universal.EllipticRing} (hf : IsWeaklyHolomorphicModularF
   let g := (algebraMap ℤ⟦X⟧ ℤ⸨X⸩).comp
     (PowerSeries.substAlgHom (R := ℤ) (.of_constantCoeff_zero' hψ)).toRingHom
   have hg : IsUnit (g X) := by
-    simp only [g, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      PowerSeries.coe_substAlgHom, subst_X (.of_constantCoeff_zero' hψ), ψ, map_mul, map_pow]
-    exact ((IsLocalization.Away.algebraMap_isUnit X).pow 2).mul (hu.map _)
+    simpa [g, PowerSeries.substAlgHom_X, ψ] using
+      ((IsLocalization.Away.algebraMap_isUnit (S := ℤ⸨X⸩) (X : ℤ⟦X⟧)).pow 2).mul
+        (hu.map (algebraMap ℤ⟦X⟧ ℤ⸨X⸩))
   let σ : ℤ⸨X⸩ →+* ℤ⸨X⸩ := IsLocalization.Away.lift X hg
   have hσ (p : ℤ⟦X⟧) : σ p = ((p.subst ψ : ℤ⟦X⟧) : ℤ⸨X⸩) := by
-    simpa only [σ, g, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      PowerSeries.coe_substAlgHom, LaurentSeries.coe_algebraMap] using
+    simpa [σ, g, PowerSeries.coe_substAlgHom, LaurentSeries.coe_algebraMap] using
       (IsLocalization.Away.lift_eq (S := ℤ⸨X⸩) X hg p)
   refine ⟨σ, hσ, hf.map_specializeElliptic_tateCurve_mem_range_iff
     2 hu.unit σ ?_⟩
   simpa [ψ] using hσ
 
 -- The cubic coefficient of the square would be twice a product of integers.
-example (g : ℤ⟦X⟧) (hg : constantCoeff g = 0) :
-    g ^ 2 ≠ (X : ℤ⟦X⟧) ^ 2 * (1 + X) := by
+example (g : ℤ⟦X⟧) : g ^ 2 ≠ (X : ℤ⟦X⟧) ^ 2 * (1 + X) := by
   intro h
+  have hg : constantCoeff g = 0 := by simpa using congrArg constantCoeff h
   have hc := congrArg (coeff 3) h
-  rw [coeff_X_pow_mul', pow_two, coeff_mul,
-    Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j ↦ coeff i g * coeff j g)] at hc
+  rw [coeff_pow_two_eq_selfConvTwo, selfConvTwo_def, coeff_X_pow_mul'] at hc
   norm_num [Finset.sum_range_succ, coeff_zero_eq_constantCoeff_apply, hg, mul_comm] at hc
   omega
