@@ -391,6 +391,15 @@ theorem paleyWalshIncrement_apply {E : Type*} [Neg E] (r : ℕ → Ω → Bool)
     paleyWalshIncrement r v k ω =
       if r k ω then v k (bitPrefix r k ω) else -v k (bitPrefix r k ω) := (rfl)
 
+/-- Scaling each amplitude scales the corresponding Paley–Walsh increment. -/
+theorem paleyWalshIncrement_smul {𝕜 F : Type*} [AddGroup F] [DistribSMul 𝕜 F]
+    (r : ℕ → Ω → Bool) (v : (n : ℕ) → (Fin n → Bool) → F)
+    (c : ℕ → 𝕜) (k : ℕ) (ω : Ω) :
+    paleyWalshIncrement r (fun n e ↦ c n • v n e) k ω =
+      c k • paleyWalshIncrement r v k ω := by
+  simp only [paleyWalshIncrement_apply]
+  split <;> simp [smul_neg]
+
 /-- At time `j` the Paley–Walsh process is its initial value plus the sum of its increments
 before `j.toNat`. -/
 theorem paleyWalshProcess_apply {E : Type*} [AddCommMonoid E] [Neg E]
