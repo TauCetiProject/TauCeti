@@ -194,6 +194,19 @@ theorem isOpen_setOfPred_riemannianEDist_lt (x : M) (r : ℝ≥0∞) :
     ((ENNReal.add_lt_add_left (ne_top_of_lt hy) hz).trans hδr)
 
 variable (I) in
+/-- A closed Riemannian ball is closed in the manifold topology. -/
+theorem isClosed_setOfPred_riemannianEDist_le (x : M) (r : ℝ≥0∞) :
+    IsClosed {y | riemannianEDist I x y ≤ r} := by
+  rw [← isOpen_compl_iff, isOpen_iff_mem_nhds]
+  intro y hy
+  obtain ⟨δ, hδ, hδy⟩ := ENNReal.lt_iff_exists_add_pos_lt.1 (lt_of_not_ge hy)
+  filter_upwards [eventually_riemannianEDist_lt I y (ENNReal.coe_pos.2 hδ)] with z hz hz'
+  have hzy : riemannianEDist I z y ≤ δ := by
+    rw [riemannianEDist_comm]
+    exact hz.le
+  exact hδy.not_ge ((riemannianEDist_triangle (y := z)).trans (add_le_add hz' hzy))
+
+variable (I) in
 /-- The set of points at finite Riemannian distance from `x` is closed: if `y` is at infinite
 Riemannian distance from `x`, then so is any point close enough to `y`, again by the triangle
 inequality. -/

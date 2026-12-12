@@ -102,6 +102,28 @@ theorem riemannianEDist_toWithMetric_le_mul_toWithMetric_of_ball {C : ℝ≥0}
     TauCeti.Manifold.riemannianEDist_le_mul_of_norm_mfderiv_le_on_ball
       (diffeomorphWithMetric g g' 1).contMDiff hxy hnorm
 
+/-- A quadratic-form bound on a ball of the target metric controls distances when the
+starting point and the scaled source distance fit inside that ball. -/
+theorem riemannianEDist_toWithMetric_le_mul_toWithMetric_of_target_ball {C : ℝ≥0}
+    (hC : C ≠ 0) {p x y : M} {r : ℝ≥0∞}
+    (hxy : riemannianEDist I (toWithMetric g' p) (toWithMetric g' x) +
+      C * riemannianEDist I (toWithMetric g x) (toWithMetric g y) < r)
+    (hgg' : ∀ z : M, riemannianEDist I (toWithMetric g' p) (toWithMetric g' z) < r →
+      ∀ v : TangentSpace I z, g'.inner z v v ≤ (C : ℝ) ^ 2 * g.inner z v v) :
+    riemannianEDist I (toWithMetric g' x) (toWithMetric g' y) ≤
+      C * riemannianEDist I (toWithMetric g x) (toWithMetric g y) := by
+  let f := diffeomorphWithMetric g g' 1
+  have hnorm (z : WithMetric g)
+      (hz : riemannianEDist I (toWithMetric g' p) (f z) < r) (v : TangentSpace I z) :
+      ‖mfderiv I I f z v‖ ≤ C * ‖v‖ :=
+    norm_mfderiv_diffeomorphWithMetric_le_mul z v
+      (hgg' z.ofWithMetric (by simpa only [f, diffeomorphWithMetric_apply] using hz) v)
+  have h := TauCeti.Manifold.riemannianEDist_le_mul_of_norm_mfderiv_le_on_target_ball
+    f.contMDiff hC (p := toWithMetric g' p)
+    (x := toWithMetric g x) (y := toWithMetric g y)
+    (by simpa only [f, diffeomorphWithMetric_apply, ofWithMetric_toWithMetric] using hxy) hnorm
+  simpa only [f, diffeomorphWithMetric_apply, ofWithMetric_toWithMetric] using h
+
 end TwoMetrics
 
 section Intrinsic
