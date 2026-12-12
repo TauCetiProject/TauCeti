@@ -115,7 +115,12 @@ private theorem fiberComparison_hom (σ : Q →ₗ[k] M)
     (fiberComparison 𝒜 G H σ hσ).hom = σ.liftBaseChange A := by
   refine LinearMap.ext fun z => ?_
   induction z using TensorProduct.inductionOn with
-  | tmul a x => exact extendRestrictScalarsAdj_homEquiv_symm_apply_hom_tmul _ _ a x
+  | tmul a x =>
+    rw [fiberComparison, extendRestrictScalarsAdj_homEquiv_symm_apply_hom_tmul,
+      LinearMap.liftBaseChange_tmul, hom_ofHom]
+    -- The constructed linear map applies as `σ`; restriction changes only the `k`-action,
+    -- while the `A`-action on the target remains the original action on `M`.
+    rfl
   | add x y hx hy => rw [map_add, map_add, hx, hy]
 
 /-- A homogeneous section of the fibre map of a bounded-below projective graded module over a
