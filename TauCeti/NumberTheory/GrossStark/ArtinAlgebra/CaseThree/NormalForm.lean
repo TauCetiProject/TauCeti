@@ -418,32 +418,10 @@ private lemma mk_monomial_eq_zero_of_ne_zero {m : Option (Option ι) →₀ ℕ}
     (hi : m (some (some i)) ≠ 0) (h : m none ≠ 0 ∨ m (some none) ≠ 0) :
     mk R ι s t a c (monomial m 1) = 0 := by
   rcases h with h | h
-  · refine map_monomial_eq_zero_of_le (mk R ι s t a c)
-      (n := Finsupp.single none 1 + Finsupp.single (some (some i)) 1) (fun o => ?_) ?_
-    · rcases o with _ | _ | j
-      · simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same]
-        simp
-        omega
-      · simp
-      · by_cases hij : i = j
-        · subst hij
-          simp
-          omega
-        · simp [hij]
-    · rw [← X_mul_X_eq_monomial, map_mul, mk_X_none, mk_X_some_some, pi_mul_eps]
-  · refine map_monomial_eq_zero_of_le (mk R ι s t a c)
-      (n := Finsupp.single (some none) 1 + Finsupp.single (some (some i)) 1) (fun o => ?_) ?_
-    · rcases o with _ | _ | j
-      · simp
-      · simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same]
-        simp
-        omega
-      · by_cases hij : i = j
-        · subst hij
-          simp
-          omega
-        · simp [hij]
-    · rw [← X_mul_X_eq_monomial, map_mul, mk_X_some_none, mk_X_some_some, y_mul_eps]
+  · refine map_monomial_eq_zero_of_map_X_mul_X_eq_zero (mk R ι s t a c) (by simp) h hi ?_
+    rw [map_mul, mk_X_none, mk_X_some_some, pi_mul_eps]
+  · refine map_monomial_eq_zero_of_map_X_mul_X_eq_zero (mk R ι s t a c) (by simp) h hi ?_
+    rw [map_mul, mk_X_some_none, mk_X_some_some, y_mul_eps]
 
 /-- Every monomial reduces to the linear combination of basis vectors given by its
 coordinates. -/
@@ -623,30 +601,48 @@ private lemma basis_repr_mk (hts : t ≤ s) (p : MvPolynomial (Option (Option ι
 /-! ### The leading line -/
 
 omit [Nonempty ι] [NeZero t] in
-/-- Only the monomial `π^j` has a nonzero coordinate along the basis vector `π^j`, unless
-`j = s`. -/
-private lemma coordOf_inl_ne_zero {m : Option (Option ι) →₀ ℕ} {j : Fin (s + 1)}
-    (h : coordOf R s t a c m (.inl j) ≠ 0) : m = Finsupp.single none (j : ℕ) ∨ (j : ℕ) = s := by
+/-- A nonzero coordinate of a monomial `m` along `k` comes from the coordinates of `π^n`, where
+either `n = s` (a multiple of `π^s`) or `m` is `π^n` itself; from the basis vector `y^(j+1)` when
+`m` has total degree `j + 1` in `π` and `y`; or from a basis vector `ε_J`. -/
+private lemma coordOf_ne_zero {m : Option (Option ι) →₀ ℕ}
+    {k : Fin (s + 1) ⊕ Fin (t - 1) ⊕ {J : Finset ι // J.Nonempty ∧ J ≠ Finset.univ}}
+    (h : coordOf R s t a c m k ≠ 0) :
+    (∃ n, piCoord R ι s t n k ≠ 0 ∧ (n = s ∨ m = Finsupp.single none n)) ∨
+      (∃ j : Fin (t - 1), k = .inr (.inl j) ∧ m none + m (some none) = (j : ℕ) + 1) ∨
+      ∃ J, k = .inr (.inr J) := by
   by_cases hp : ∀ i, m (some (some i)) = 0
   · rw [coordOf_of_forall R a c hp] at h
     unfold powCoord at h
     split_ifs at h with hl
-    · refine Or.inl ?_
-      rw [eq_single_add_single hp, hl, piCoord_inl_ne_zero R h, Finsupp.single_zero, add_zero]
+    · refine Or.inl ⟨_, h, Or.inr ((eq_single_add_single hp).trans ?_)⟩
+      rw [hl, Finsupp.single_zero, add_zero]
     · unfold yCoord at h
       split_ifs at h with h₁ h₂
-      · exact absurd (Finsupp.single_eq_of_ne (by simp)) h
+      · refine Or.inr (Or.inl ⟨_, (Finsupp.single_apply_ne_zero.mp h).1, ?_⟩)
+        simp only
+        omega
       · rw [Finsupp.smul_apply] at h
-        exact Or.inr (piCoord_inl_ne_zero R (right_ne_zero_of_smul h))
+        exact Or.inl ⟨s, right_ne_zero_of_smul h, Or.inl rfl⟩
       · exact absurd rfl h
   · rw [coordOf, ite_eq_right hp] at h
     split_ifs at h
     · unfold epsCoord at h
       split_ifs at h
-      · exact absurd (Finsupp.single_eq_of_ne (by simp)) h
+      · exact Or.inr (Or.inr ⟨_, (Finsupp.single_apply_ne_zero.mp h).1⟩)
       · rw [Finsupp.smul_apply] at h
-        exact Or.inr (piCoord_inl_ne_zero R (right_ne_zero_of_smul h))
+        exact Or.inl ⟨s, right_ne_zero_of_smul h, Or.inl rfl⟩
     · exact absurd rfl h
+
+omit [Nonempty ι] [NeZero t] in
+/-- Only the monomial `π^j` has a nonzero coordinate along the basis vector `π^j`, unless
+`j = s`. -/
+private lemma coordOf_inl_ne_zero {m : Option (Option ι) →₀ ℕ} {j : Fin (s + 1)}
+    (h : coordOf R s t a c m (.inl j) ≠ 0) : m = Finsupp.single none (j : ℕ) ∨ (j : ℕ) = s := by
+  obtain ⟨n, hn, hm⟩ | ⟨_, hk, _⟩ | ⟨_, hk⟩ := coordOf_ne_zero R a c h
+  · obtain rfl := piCoord_inl_ne_zero R hn
+    exact hm.symm
+  · cases hk
+  · cases hk
 
 /-- For `n < s`, the coordinate of `y^n` along the basis vector `π^n` is `0`. -/
 private lemma basis_repr_y_pow_inl (hts : t ≤ s) {n : ℕ} (hn : n ≠ 0) (hns : n < s) :
@@ -713,30 +709,11 @@ omit [Nonempty ι] [NeZero t] in
 basis vector `y^(j+1)`. -/
 private lemma coordOf_inr_inl_ne_zero {m : Option (Option ι) →₀ ℕ} {j : Fin (t - 1)}
     (h : coordOf R s t a c m (.inr (.inl j)) ≠ 0) : m none + m (some none) = (j : ℕ) + 1 := by
-  by_cases hp : ∀ i, m (some (some i)) = 0
-  · rw [coordOf_of_forall R a c hp] at h
-    unfold powCoord at h
-    split_ifs at h with hl
-    · exact absurd (piCoord_inr R _ _) h
-    · unfold yCoord at h
-      split_ifs at h with h₁ h₂
-      · have hj : (⟨m none + m (some none) - 1, by omega⟩ : Fin (t - 1)) = j := by
-          by_contra hne
-          exact h (Finsupp.single_eq_of_ne fun h' => hne (by simpa using h'.symm))
-        rw [← hj]
-        simp only
-        omega
-      · rw [Finsupp.smul_apply, piCoord_inr, smul_zero] at h
-        exact absurd rfl h
-      · exact absurd rfl h
-  · rw [coordOf, ite_eq_right hp] at h
-    split_ifs at h
-    · unfold epsCoord at h
-      split_ifs at h
-      · exact absurd (Finsupp.single_eq_of_ne (by simp)) h
-      · rw [Finsupp.smul_apply, piCoord_inr, smul_zero] at h
-        exact absurd rfl h
-    · exact absurd rfl h
+  obtain ⟨n, hn, -⟩ | ⟨_, hk, hm⟩ | ⟨_, hk⟩ := coordOf_ne_zero R a c h
+  · exact absurd (piCoord_inr R n _) hn
+  · cases hk
+    exact hm
+  · cases hk
 
 /-- Multiples of `y^n` have zero coordinate along the basis vectors `y^(j+1)` with `j + 1 < n`. -/
 private lemma basis_repr_mul_y_pow_inr_inl (hts : t ≤ s) (x : CaseThreeAlgebra R ι s t a c)

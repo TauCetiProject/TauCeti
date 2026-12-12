@@ -646,18 +646,9 @@ private lemma mk_monomial_eq_zero_of_not_isNormalExp {m : Option ι →₀ ℕ}
   · refine map_monomial_eq_zero_of_le (mk R ι s a) (n := Finsupp.single (some i) 2)
       (Finsupp.single_le_iff.mpr hi) ?_
     rw [← X_pow_eq_monomial, map_pow, mk_X_some, eps_sq_eq_zero]
-  · refine map_monomial_eq_zero_of_le (mk R ι s a)
-      (n := Finsupp.single none 1 + Finsupp.single (some i) 1) ?_ ?_
-    · rintro (_ | j)
-      · simp
-        omega
-      · simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply, reduceCtorEq,
-          ite_false, zero_add, Option.some.injEq]
-        split_ifs with hj
-        · subst hj
-          omega
-        · exact Nat.zero_le _
-    · rw [← X_none_mul_X_some, map_mul, mk_X_none, mk_X_some, pi_mul_eps]
+  · refine map_monomial_eq_zero_of_map_X_mul_X_eq_zero (mk R ι s a) (Option.some_ne_none i).symm
+      hn hi ?_
+    rw [map_mul, mk_X_none, mk_X_some, pi_mul_eps]
 
 /-- Every monomial reduces to the linear combination of basis vectors given by its
 coordinates. -/
