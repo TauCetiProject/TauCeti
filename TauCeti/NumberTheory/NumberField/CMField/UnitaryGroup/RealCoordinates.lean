@@ -284,6 +284,12 @@ theorem finImage_add (x y : n → E) : W.finImage (x + y) = W.finImage x + W.fin
   ext i
   simp [finImage_def, smul_add]
 
+/-- The finite image of `-γ` is minus the finite image of `γ`. -/
+@[simp]
+theorem finImage_neg (γ : n → E) : W.finImage (-γ) = -W.finImage γ := by
+  ext i
+  simp [finImage_def]
+
 /-- The finite image of `c γ`, for `c ∈ E`, is `c` times the finite image of `γ`. -/
 @[simp]
 theorem finImage_smul (c : E) (γ : n → E) :
