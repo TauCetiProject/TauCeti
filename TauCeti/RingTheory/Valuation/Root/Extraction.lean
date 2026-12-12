@@ -119,8 +119,8 @@ theorem exists_one_add_pow_eq_and_pow_le_of_le_of_splits (v : Valuation R Γ₀)
   obtain ⟨y, hy_eq, hy_pow⟩ :=
     v.exists_one_add_pow_eq_and_pow_le_of_splits (Nat.ne_zero_of_lt hj) hs
   have hy1 : v y ≤ 1 :=
-    not_lt.1 fun h ↦ (one_lt_pow' h (Nat.ne_zero_of_lt hj)).not_ge (hy_pow.trans hx)
-  exact ⟨y, hy_eq, hy1, (pow_le_pow_right_of_le_one' hy1 hjm).trans hy_pow⟩
+    not_lt.1 fun h ↦ (one_lt_pow h (Nat.ne_zero_of_lt hj)).not_ge (hy_pow.trans hx)
+  exact ⟨y, hy_eq, hy1, (pow_le_pow_right_of_le_one hy1 hjm).trans hy_pow⟩
 
 end CommRing
 

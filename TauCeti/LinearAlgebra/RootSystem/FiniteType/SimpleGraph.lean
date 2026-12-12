@@ -34,8 +34,7 @@ simple graph has a positive definite form `2I - A` exactly when it is a Dynkin d
   Dynkin type whose Cartan matrix is simply laced is `2I - A` of its diagram.
 * `SimpleGraph.posDef_graphCartanMatrix_iff`: a connected graph has a positive definite `2I - A`
   exactly when it is isomorphic to the diagram of a valid simply-laced Dynkin type.
-* `TauCeti.DynkinType.exists_isSimplyLaced_diagramGraph_iso` and
-  `SimpleGraph.exists_valid_isSimplyLaced_dynkinType_iso_iff`: every standard Dynkin diagram is
+* `SimpleGraph.exists_valid_isSimplyLaced_dynkinType_iso_iff`: every standard Dynkin diagram is
   isomorphic as a simple graph to the diagram of a simply-laced Dynkin type.
 * `TauCeti.DynkinType.isAcyclic_diagramGraph_cartanMatrix` and
   `TauCeti.DynkinType.isBipartite_diagramGraph_cartanMatrix`: every standard Dynkin diagram is
@@ -130,20 +129,6 @@ theorem graphCartanMatrix_diagramGraph_cartanMatrix {t : DynkinType}
   · simp
   have hzero := DynkinType.cartanMatrix_apply_eq_zero_iff_symm t i j
   rcases ht hij with h | h <;> simp [h] at hzero <;> simp [hij, h, hzero]
-
-/-- Every standard Dynkin diagram is isomorphic to the diagram of a simply-laced Dynkin type of the
-same rank (preserving validity), since the underlying simple graphs of `Bₙ`, `Cₙ`, `F₄`, and `G₂`
-are path graphs. -/
-theorem _root_.TauCeti.DynkinType.exists_isSimplyLaced_diagramGraph_iso (t : DynkinType) :
-    ∃ s : DynkinType, s.IsSimplyLaced ∧ (t.Valid → s.Valid) ∧
-      Nonempty (diagramGraph t.cartanMatrix ≃g diagramGraph s.cartanMatrix) := by
-  by_cases ht : t.IsSimplyLaced
-  · exact ⟨t, ht, id, ⟨Iso.refl⟩⟩
-  · refine ⟨.A t.rank, by simp, fun hv => ?_, ⟨?_⟩⟩
-    · cases t <;> simp_all <;> omega
-    · simp only [t.diagramGraph_cartanMatrix_of_not_isSimplyLaced ht,
-        DynkinType.rank_A, DynkinType.cartanMatrix_A, DynkinType.diagramGraph_cartanMatrix_A]
-      exact Iso.refl
 
 omit [Finite V] in
 /-- **A graph isomorphic to the diagram of a standard Cartan matrix has a positive definite

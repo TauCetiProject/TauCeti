@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.Polynomial.AlgebraMap
@@ -15,6 +16,8 @@ public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.Combinatorics.Young.ColumnStrictFilling
 public import TauCeti.Combinatorics.Young.Sum
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MulLeft
+import TauCeti.Algebra.MvPolynomial.AevalConstX
+import TauCeti.Data.Matrix.Basis
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
@@ -66,6 +69,10 @@ lengths of `μ` (`TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`).
 * `TauCeti.DualWeylModule.aeval_ite_mul_eq_pow_mul_aeval` and
   `TauCeti.DualWeylModule.aeval_add_ite_mul_eq_aeval`: the conditions specialised to any matrix
   over any commutative algebra.
+* `TauCeti.DualWeylModule.mem_dualWeylModule_of_forall_aeval_mul_of_isUpperTriangular`:
+  over a commutative ring `R`, a polynomial satisfying
+  `f(Y * B) = (∏ i, B i i ^ d i) * f(Y)` for every upper triangular `B` over every
+  commutative `R`-algebra in the universe of `R` belongs to the dual Weyl module of degrees `d`.
 * `TauCeti.DualWeylModule.map_mem_dualWeylModule_iff`: saturation, `∇_R(d) = ∇_S(d) ∩ R[x]` for
   an injective change of coefficients `R → S`.
 * `TauCeti.DualWeylModule.isTorsionFree_quotient_dualWeylModule`: over any commutative ring `R`,
@@ -103,6 +110,8 @@ from the proof of `New.GL.hasLeftInv_comulMatrix` in the file
 -/
 
 public section
+
+universe u
 
 namespace TauCeti
 
@@ -171,6 +180,50 @@ theorem mem_dualWeylModule :
   simp [dualWeylModule, mem_restrictSupport_iff, Set.subset_def]
 
 namespace DualWeylModule
+
+open Matrix in
+/-- The upper triangular semi-invariance identity over commutative algebras in the
+coefficient ring's universe detects the elementary column-operation and column-degree conditions,
+for any degree vector. -/
+theorem mem_dualWeylModule_of_forall_aeval_mul_of_isUpperTriangular
+    {R : Type u} [CommRing R]
+    {d : Fin n → ℕ} {f : MvPolynomial (Fin N × Fin n) R}
+    (hf : ∀ (S : Type u) [CommRing S] [Algebra R S]
+      (Y : Matrix (Fin N) (Fin n) S) (B : Matrix (Fin n) (Fin n) S),
+      B.IsUpperTriangular → aeval (fun p => (Y * B) p.1 p.2) f =
+        (∏ i : Fin n, B i i ^ d i) * aeval (fun p => Y p.1 p.2) f) :
+    f ∈ dualWeylModule R N d := by
+  classical
+  let A := Polynomial (MvPolynomial (Fin N × Fin n) R)
+  let Y : Matrix (Fin N) (Fin n) A := fun i j => Polynomial.C (X (i, j))
+  have hC : aeval (fun p : Fin N × Fin n => Y p.1 p.2) f = Polynomial.C f :=
+    aeval_C_X f
+  rw [mem_dualWeylModule]
+  constructor
+  · intro m hm t
+    have h := hf A Y (diagonal fun i => if i = t then Polynomial.X else 1)
+      (blockTriangular_diagonal _)
+    have hscale : aeval (fun p : Fin N × Fin n =>
+        Polynomial.C (X p) * Polynomial.X ^ (if p.2 = t then 1 else 0)) f =
+        Polynomial.X ^ d t * Polynomial.C f := by
+      simp only [mul_diagonal, diagonal_apply_eq, hC] at h
+      simpa only [Y, pow_ite, pow_one, pow_zero, mul_one, ite_pow, one_pow,
+        Finset.prod_ite_eq', Finset.mem_univ, ite_true] using h
+    rw [mul_comm (Polynomial.X ^ d t) (Polynomial.C f)] at hscale
+    have hdeg := isWeightedHomogeneous_of_aeval_C_X_mul_X_pow_eq hscale
+    have hweight := hdeg (mem_support_iff.mp hm)
+    simpa [Finsupp.weight_apply, Finsupp.sum_fintype, Fintype.sum_prod_type] using hweight
+  · intro s t hst
+    have h := hf A Y (transvection s t (Polynomial.X : A))
+      (blockTriangular_transvection hst.le _)
+    have hdiag : Matrix.diag (transvection s t (Polynomial.X : A)) = 1 := by
+      simp [Matrix.transvection, Matrix.diag_add, hst.ne]
+    have hchar : (∏ i : Fin n, transvection s t (Polynomial.X : A) i i ^ d i) = 1 := by
+      simp only [← Matrix.diag_apply, hdiag, Pi.one_apply, one_pow, Finset.prod_const_one]
+    rw [hchar, one_mul, hC] at h
+    simp only [transvection, Matrix.mul_add, Matrix.mul_one, Matrix.add_apply,
+      Matrix.mul_single_apply] at h
+    simpa only [Y, mul_comm, columnOperation_def] using h
 
 /-- The monomials of a member of the dual Weyl module have the column degrees `d`. -/
 theorem sum_apply_eq_of_mem_support (hf : f ∈ dualWeylModule R N d) {m : Fin N × Fin n →₀ ℕ}

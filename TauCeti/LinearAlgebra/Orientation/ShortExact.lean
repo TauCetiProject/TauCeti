@@ -34,8 +34,8 @@ Conversely, orientations of `V` and `W` determine a unique orientation of `U`
 (`Orientation.shortExactLeft`), characterized by `Orientation.shortExactLeft_eq_iff`. This is how
 the orientation of a submanifold is induced from an orientation of the ambient space and of its
 normal space, as in the orientation of transverse intersections and fibre products
-(`TauCeti.LinearAlgebra.Orientation.FiberProduct`) and of spaces of gradient trajectories in Morse
-homology. The construction is natural for isomorphisms of short exact sequences
+(`TauCeti.LinearAlgebra.Orientation.FiberProduct.Basic`) and of spaces of gradient trajectories
+in Morse homology. The construction is natural for isomorphisms of short exact sequences
 (`Orientation.map_shortExact`), and reversing either outer orientation reverses the middle one.
 
 This is the orientation counterpart of the determinant-line isomorphism

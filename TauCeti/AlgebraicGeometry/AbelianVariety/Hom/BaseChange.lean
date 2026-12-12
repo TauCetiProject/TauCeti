@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
+import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # Base change of abelian-variety homomorphisms
@@ -40,7 +41,7 @@ functor on morphisms into a monoid object (`CategoryTheory.Functor.map_mul`).
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
 open scoped CategoryTheory.Obj CategoryTheory.MonObj
 
 namespace TauCeti
@@ -65,6 +66,26 @@ noncomputable def Hom.baseChange {A B : AbelianVariety K} (f : A ⟶ B)
   exact InducedCategory.homMk
     (eqToHom (commGrpMk_baseChange_toOver A L) ≫ F.mapCommGrp.map f.hom ≫
       eqToHom (commGrpMk_baseChange_toOver B L).symm)
+
+/-- After forgetting commutativity, the base-changed homomorphism is the pullback of the
+underlying group-scheme morphism, transported to the group objects of the base changes. -/
+lemma forget₂Grp_map_baseChange {A B : AbelianVariety K} (f : A ⟶ B)
+    (L : Type u) [Field L] [Algebra K L] :
+    (CommGrp.forget₂Grp _).map (Hom.baseChange f L).hom =
+      eqToHom (congrArg (CommGrp.forget₂Grp _).obj (commGrpMk_baseChange_toOver A L)) ≫
+        (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).mapGrp.map
+          ((CommGrp.forget₂Grp _).map f.hom) ≫
+        eqToHom (congrArg (CommGrp.forget₂Grp _).obj (commGrpMk_baseChange_toOver B L)).symm := by
+  -- Expose the commutative group morphism supplied to `InducedCategory.homMk`.
+  change (CommGrp.forget₂Grp _).map
+      (eqToHom (commGrpMk_baseChange_toOver A L) ≫
+        (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).mapCommGrp.map f.hom ≫
+        eqToHom (commGrpMk_baseChange_toOver B L).symm) = _
+  simp only [Functor.map_comp, eqToHom_map]
+  -- `forget₂Grp` is `inducedFunctor CommGrp.toGrp` and `mapCommGrp` maps by `homMk` of
+  -- `mapGrp`, so both sides agree definitionally; the source and target group objects
+  -- also agree only up to this unfolding, so no rewrite lemma can replace `rfl` here.
+  rfl
 
 /-- The underlying morphism over `Spec L` of a base-changed homomorphism is the pullback of its
 underlying morphism over `Spec K`. -/
@@ -96,6 +117,42 @@ lemma Hom.toSchemeHom_baseChange {A B : AbelianVariety K} (f : A ⟶ B)
           (Hom.toOverHom f) ≫
         eqToHom (baseChange_toOver B L).symm).left :=
   congrArg Over.Hom.left (Hom.toOverHom_baseChange f L)
+
+/-- The projection of the underlying scheme of a base-changed abelian variety to the original
+underlying scheme. -/
+def baseChangeπ (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
+    (A.baseChange L).toScheme ⟶ A.toScheme :=
+  eqToHom (congrArg Over.left (baseChange_toOver A L)) ≫
+    pullback.fst A.toOver.hom (Spec.map (CommRingCat.ofHom (algebraMap K L)))
+
+/-- The base-change projection and the structure morphism to the extension field exhibit the
+underlying scheme of the base change as a pullback. -/
+lemma isPullback_baseChangeπ (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
+    IsPullback (A.baseChangeπ L) (A.baseChange L).toOver.hom A.toOver.hom
+      (Spec.map (CommRingCat.ofHom (algebraMap K L))) := by
+  refine (IsPullback.of_hasPullback A.toOver.hom _).of_iso'
+    (eqToIso (congrArg Over.left (baseChange_toOver A L)))
+    (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_ (by simp) (by simp)
+  · simp only [baseChangeπ, Iso.refl_hom, Category.comp_id, eqToIso.hom]
+  · rw [Iso.refl_hom, Category.comp_id]
+    simpa only [Over.eqToHom_left, eqToIso.hom, Over.pullback_obj_hom] using
+      Over.w (eqToHom (baseChange_toOver A L))
+
+/-- The underlying scheme map of a base-changed homomorphism is the pullback of the original
+scheme map along the base-change projection on the target. -/
+lemma isPullback_toSchemeHom_baseChange {A B : AbelianVariety K} (f : A ⟶ B)
+    (L : Type u) [Field L] [Algebra K L] :
+    IsPullback (Hom.toSchemeHom (Hom.baseChange f L)) (A.baseChangeπ L) (B.baseChangeπ L)
+      (Hom.toSchemeHom f) := by
+  refine (Over.isPullback_pullback_map_left (Spec.map (CommRingCat.ofHom (algebraMap K L)))
+      (Hom.toOverHom f)).of_iso'
+    (eqToIso (congrArg Over.left (baseChange_toOver A L)))
+    (eqToIso (congrArg Over.left (baseChange_toOver B L)))
+    (Iso.refl _) (Iso.refl _) ?_ ?_ ?_ (by simp)
+  · simp only [Hom.toSchemeHom_baseChange, Over.comp_left, Over.eqToHom_left,
+      eqToIso.hom, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
+  · simp only [baseChangeπ, eqToIso.hom, Iso.refl_hom, Category.comp_id]
+  · simp only [baseChangeπ, eqToIso.hom, Iso.refl_hom, Category.comp_id]
 
 /-- A property invariant under isomorphisms holds for the underlying scheme morphism of a
 base-changed homomorphism exactly when it holds for the pullback morphism. -/

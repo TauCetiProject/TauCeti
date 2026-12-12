@@ -232,8 +232,7 @@ theorem fluxDivergence_eq_zero_iff {u : E → ℝ} {x : E}
 theorem nondivergenceOperator_eq (u : E → ℝ) (x : E) :
     nondivergenceOperator u x = (1 + ‖∇ u x‖ ^ 2) * Δ u x -
       fderiv ℝ (fderiv ℝ u) x (∇ u x) (∇ u x) := by
-  rw [nondivergenceOperator, TauCeti.laplacian_eq_trace_iteratedGradientChain_one,
-    TauCeti.iteratedGradientChain_succ, TauCeti.iteratedGradientChain_zero]
+  rw [nondivergenceOperator, TauCeti.laplacian_eq_trace_fderiv_gradient]
   congr 1
   rw [TauCeti.fderiv_gradient, real_inner_comm]
   exact TauCeti.inner_hessianOperator_left u x (∇ u x) (∇ u x)

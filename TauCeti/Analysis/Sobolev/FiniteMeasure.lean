@@ -452,6 +452,7 @@ theorem W1p0.integrable_mul_value_of_memLp [Nontrivial E]
   obtain ⟨t, ht0, h2t, hτn, hrt⟩ :=
     ENNReal.exists_nnreal_two_le_inv_sub_lt_and_inv_add_le_one (zero_lt_one.trans_le hn) hr hrn
   have hmemt : MemLp (W1p.value (v : W1p mu Omega 2)) t (mu.restrict Omega) :=
+    memLp_iff_eLpNorm_of_isFiniteMeasure.2 <|
     (W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt (mu := mu)
       hOmega h2t (δ := 2⁻¹ - (t : ℝ)⁻¹) (by rw [ENNReal.toReal_ofNat])
         hτn v.property).trans_lt (ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
@@ -488,7 +489,8 @@ theorem W1p0.exists_norm_setIntegral_mul_value_le [Nontrivial E]
         hOmega h2t (δ := 2⁻¹ - (t : ℝ)⁻¹) (by rw [ENNReal.toReal_ofNat])
         hτn v.property⟩
   have hmemt : ∀ v : W1p0 mu Omega 2, MemLp (W1p.value (v : W1p mu Omega 2)) t ν := fun v =>
-    (hS v).trans_lt (ENNReal.mul_lt_top hSfin.lt_top eNorm_lt_top)
+    memLp_iff_eLpNorm_of_isFiniteMeasure.2
+      ((hS v).trans_lt (ENNReal.mul_lt_top hSfin.lt_top eNorm_lt_top))
   -- Hölder's inequality: `|∫_Ω f v| ≤ ‖f‖_{Lʳ} ‖v‖_{Lᵗ} |Ω|^{...}`.
   refine ⟨S.toReal * ν.real univ ^ (1 - (r : ℝ)⁻¹ - (t : ℝ)⁻¹), by positivity, fun {f} hf v => ?_⟩
   have hhol := TauCeti.MeasureTheory.norm_integral_smul_le_eLpNorm_mul_eLpNorm_mul_measureReal_rpow

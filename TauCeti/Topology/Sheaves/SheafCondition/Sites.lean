@@ -22,6 +22,8 @@ object.
 
 * `TopCat.Sheaf.subsingleton_obj_of_eq_empty`: the sections of a sheaf with values in a concrete
   category over an empty open form a subsingleton.
+* `TopCat.Sheaf.surjective_app_of_nonempty_imp`: hence a morphism of sheaves is surjective on the
+  sections over an open as soon as it is when that open is nonempty.
 * `TopologicalSpace.Opens.isZero_sheaf_bot`: every sheaf on the empty open subspace is zero.
 -/
 
@@ -44,6 +46,19 @@ theorem subsingleton_obj_of_eq_empty
     Subsingleton (ToType (F.obj.obj (op U))) :=
   (Types.isTerminalEquivUnique _ (isTerminalOfEqEmpty
     ((sheafCompose _ (CategoryTheory.forget D)).obj F) (SetLike.coe_injective hU))).instSubsingleton
+
+/-- A morphism `f : F ⟶ G` of sheaves with values in a concrete category is surjective on the
+sections over an open `U` whose source sections are nonempty, as soon as it is when `U` is
+nonempty: over an empty `U` the target sections form a subsingleton. -/
+theorem surjective_app_of_nonempty_imp
+    [(Opens.grothendieckTopology X).HasSheafCompose (CategoryTheory.forget D)]
+    {F G : X.Sheaf D} (f : F ⟶ G) {U : Opens X} [Nonempty (ToType (F.obj.obj (op U)))]
+    (h : (U : Set X).Nonempty → Function.Surjective (f.hom.app (op U))) :
+    Function.Surjective (f.hom.app (op U)) := by
+  rcases (U : Set X).eq_empty_or_nonempty with hU | hU
+  · have := subsingleton_obj_of_eq_empty G hU
+    exact fun s ↦ ⟨Classical.arbitrary _, Subsingleton.elim _ _⟩
+  · exact h hU
 
 end TopCat.Sheaf
 

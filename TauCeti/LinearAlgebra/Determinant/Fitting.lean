@@ -286,7 +286,7 @@ private theorem exists_ne_zero_detLineEndEquiv_detLineRestrictEquiv :
   have hDκ := detLineEndEquiv_detLineRestrictEquiv_mul hpq hp hq hT v₀ z₀ hβ₀ hγ₀ hξ₀
     fun h ↦ hβ₀ne (by rw [hβγ₀, h, smul_zero])
   refine ⟨exteriorPower.ιMulti K _ u₀ ⊗ₜ ξ₀, fun h ↦ hβ₀ne ?_, ?_⟩
-  · rw [hβγ₀, h, map_zero, zero_smul]
+  · rw [hβγ₀, h, LinearEquiv.map_zero, zero_smul]
   have hdet := det_restrict_ne_zero hq hT.1
   have hck : finrank K (p ⧸ range T₀) = finrank K (ker T) := by
     have := T₀.finrank_range_add_finrank_ker

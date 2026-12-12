@@ -42,6 +42,9 @@ which is how the inequality bounds exponential sums.
   `(‖∑ b n‖ / Y)² ≤ 4 / H + 4 / (H Y) ∑_{h=1}^{H-1} ‖C(h)‖`.
 * `TauCeti.sum_Ioc_expTwoPiI_mul_conj_eq_intervalExpSum`: for `b n = e(f(n))` the correlation
   `C(r)` is the exponential sum of the difference `f(x + r) - f(x)`.
+* `TauCeti.norm_intervalExpSum_div_sq_le`: the normalised form for the exponential sum
+  `S = ∑_{X < n ≤ X + Y} e(f(n))`, `(‖S‖ / Y)² ≤ 4 / H + 4 / (H Y) ∑_{h=1}^{H-1} ‖S_h‖` with `S_h`
+  the exponential sum of `f(x + h) - f(x)` over `X < n ≤ X + Y - h`.
 * `TauCeti.norm_intervalExpSum_sq_le`: the A-process for the exponential sum
   `S = ∑_{a < n ≤ a + N} e(f(n))`,
   `‖S‖² ≤ (N - 1 + q) (N / q + (2 / q) ∑_{r=1}^{q-1} (1 - r / q) ‖S_r‖)` with `S_r` the
@@ -320,6 +323,26 @@ theorem sum_Ioc_expTwoPiI_mul_conj_eq_intervalExpSum (f : ℝ → ℝ) (a K : �
   rw [intervalExpSum_intCast_add_one, hfloor]
   refine sum_congr rfl fun n _ ↦ ?_
   rw [conj_expTwoPiI, ← expTwoPiI_add, ← sub_eq_add_neg, Int.cast_add, Int.cast_natCast]
+
+/-- **The normalised van der Corput inequality for an exponential sum.** For a real phase `f`,
+real `X` and an integer `1 ≤ H ≤ Y`, the sum `S = ∑_{X < n ≤ X + Y} e(f(n))` satisfies
+`(‖S‖ / Y)² ≤ 4 / H + 4 / (H Y) ∑_{h=1}^{H-1} ‖S_h‖`, where
+`S_h = ∑_{X < n ≤ X + Y - h} e(f(n + h) - f(n))` is the exponential sum of the difference
+`f(x + h) - f(x)`. -/
+theorem norm_intervalExpSum_div_sq_le (f : ℝ → ℝ) (X Y : ℝ) {H : ℕ} (hH : 0 < H)
+    (hHY : (H : ℝ) ≤ Y) :
+    (‖intervalExpSum f (⌊X⌋ + 1) (X + Y)‖ / Y) ^ 2 ≤
+      4 / H + 4 / (H * Y) * ∑ h ∈ Ico 1 H,
+        ‖intervalExpSum (fun x ↦ f (x + h) - f x) (⌊X⌋ + 1) (X + Y - h)‖ := by
+  have hvdc := norm_sum_Ioc_floor_div_sq_le_sum_norm (fun n : ℤ ↦ expTwoPiI (f n)) X Y hH hHY
+    fun n _ ↦ by simp [norm_expTwoPiI]
+  -- the interval `X < n ≤ X + Y - h` has the integer upper end `⌊X + Y⌋ - h`
+  have hend (h : ℕ) : intervalExpSum (fun x ↦ f (x + h) - f x) (⌊X⌋ + 1) (X + Y - h) =
+      intervalExpSum (fun x ↦ f (x + h) - f x) (⌊X⌋ + 1) ((⌊X + Y⌋ : ℝ) - h) := by
+    rw [intervalExpSum_def, intervalExpSum_def, Int.floor_sub_natCast, Int.floor_sub_natCast,
+      Int.floor_intCast]
+  simp only [sum_Ioc_expTwoPiI_mul_conj_eq_intervalExpSum] at hvdc
+  simpa only [intervalExpSum_intCast_add_one, hend] using hvdc
 
 /-- **The A-process.** For a real phase `f`, an integer `a` and an integer `q ≥ 1`, the exponential
 sum `S = ∑_{a < n ≤ a + N} e(f(n))` satisfies

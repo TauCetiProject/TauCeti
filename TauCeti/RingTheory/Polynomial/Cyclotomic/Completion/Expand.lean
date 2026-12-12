@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Map
-public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
 
 import TauCeti.Data.Nat.GCD
 

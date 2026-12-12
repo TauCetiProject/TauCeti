@@ -338,7 +338,7 @@ the `α`-part may run from a point on an arc to the boundary, or from the bounda
 theorem exists_isConnectingChain (x y : H.Generator) : ∃ c, H.IsConnectingChain x y c := by
   classical
   have := Fintype.ofFinite Point
-  have : Finite Arc := Finite.of_injective _ (H.arcEnd.injective.comp Sum.inl_injective)
+  have := H.finite_arc
   have := Fintype.ofFinite Arc
   -- The `α`-part has boundary `y - x` at the points and the balancing occupancy difference at the
   -- boundary node of each arc, so that its total along every `α`-curve vanishes.

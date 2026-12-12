@@ -1,0 +1,247 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.Normed.Operator.Basic
+public import Mathlib.LinearAlgebra.Dual.Lemmas
+
+/-!
+# The θ-scheme for an abstract parabolic problem
+
+Let `V` be a real seminormed space, `H` a real inner product space (the pivot space),
+`ι : V →L[ℝ] H` a continuous linear map and `a : V →L[ℝ] V →L[ℝ] ℝ` a bilinear form. For a
+trial space `S : Submodule ℝ V`, a parameter `θ`, a time step `k` and a forcing `F : ℕ → H`,
+the **θ-scheme** for the parabolic problem `(u', χ) + a(u, χ) = (f, χ)` asks for a sequence
+`U : ℕ → V` in `S` with
+`⟪ι (U (n + 1) - U n), ι χ⟫ + k * a (θ • U (n + 1) + (1 - θ) • U n) χ = k * ⟪F n, ι χ⟫`
+for every `n` and every `χ ∈ S`. The backward Euler method is `θ = 1` with `F n = f ((n + 1) k)`,
+and the Crank–Nicolson method is `θ = 1 / 2` with `F n = f ((n + 1 / 2) k)`.
+
+As for the Ritz and pivot projections, the scheme is a predicate on sequences rather than a
+chosen sequence.
+
+## Main definitions and results
+
+* `TauCeti.IsThetaSchemeSolution ι a S θ k F U`: `U` solves the θ-scheme, with the
+  characterisation `TauCeti.isThetaSchemeSolution_iff` and the equivalent form
+  `TauCeti.isThetaSchemeSolution_iff_inner_add_eq` of a step, in which the unknown `U (n + 1)`
+  is on the left side.
+* `TauCeti.isThetaSchemeSolution_one_iff`, `TauCeti.isThetaSchemeSolution_inv_two_iff`: the
+  backward Euler and Crank–Nicolson steps.
+* `TauCeti.IsThetaSchemeSolution.add`, `.sub`, `.smul`, `TauCeti.isThetaSchemeSolution_zero`:
+  the scheme is linear in the pair of the forcing and the solution.
+* `TauCeti.IsThetaSchemeSolution.eq_of_zero_eq`: two solutions with the same forcing and the
+  same initial value agree, if the form `⟪ι r, ι χ⟫ + k θ a(r, χ)` is nondegenerate on `S`.
+* `TauCeti.existsUnique_isThetaSchemeSolution_of_nondegenerate`: on a finite-dimensional trial
+  space on which that form is nondegenerate, the θ-scheme has a unique solution with a given
+  initial value in `S`.
+* `TauCeti.existsUnique_isThetaSchemeSolution`: this holds in particular if `ι` is injective on
+  `S`, `a` is nonnegative on `S`, `0 ≤ θ` and `0 ≤ k`.
+
+## References
+
+* V. Thomée, *Galerkin Finite Element Methods for Parabolic Problems*, 2nd ed., Springer, 2006:
+  (1.47), p. 14, for the backward Euler method, and (1.54), p. 16, for the Crank–Nicolson method.
+-/
+
+public section
+
+open scoped InnerProductSpace
+
+namespace TauCeti
+
+variable {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
+
+section Seminormed
+
+variable {H : Type*} [SeminormedAddCommGroup H] [InnerProductSpace ℝ H]
+  {ι : V →L[ℝ] H} {a : V →L[ℝ] V →L[ℝ] ℝ} {S : Submodule ℝ V} {θ k : ℝ} {F F' : ℕ → H}
+  {U U' : ℕ → V}
+
+variable (ι a S θ k F U) in
+/-- `U : ℕ → V` solves the θ-scheme with step `k` and forcing `F n` on the step from `n` to
+`n + 1`, on the trial space `S`: every `U n` lies in `S`, and
+`⟪ι (U (n + 1) - U n), ι χ⟫ + k * a (θ • U (n + 1) + (1 - θ) • U n) χ = k * ⟪F n, ι χ⟫` for every
+`n` and every `χ ∈ S`. -/
+structure IsThetaSchemeSolution : Prop where
+  /-- Every member of the sequence lies in the trial space. -/
+  mem : ∀ n, U n ∈ S
+  /-- The equation of the step from `n` to `n + 1`, tested with `χ ∈ S`. -/
+  step : ∀ n, ∀ χ ∈ S,
+    ⟪ι (U (n + 1) - U n), ι χ⟫_ℝ + k * a (θ • U (n + 1) + (1 - θ) • U n) χ = k * ⟪F n, ι χ⟫_ℝ
+
+theorem isThetaSchemeSolution_iff :
+    IsThetaSchemeSolution ι a S θ k F U ↔ (∀ n, U n ∈ S) ∧ ∀ n, ∀ χ ∈ S,
+      ⟪ι (U (n + 1) - U n), ι χ⟫_ℝ + k * a (θ • U (n + 1) + (1 - θ) • U n) χ =
+        k * ⟪F n, ι χ⟫_ℝ :=
+  ⟨fun h => ⟨h.mem, h.step⟩, fun h => ⟨h.1, h.2⟩⟩
+
+/-- The equation of one step of the θ-scheme, with the unknown `w` on the left side: the step
+from `u` to `w` with forcing `g`, tested with `χ`, says that
+`⟪ι w, ι χ⟫ + k θ a(w, χ) = ⟪ι u, ι χ⟫ - k (1 - θ) a(u, χ) + k ⟪g, ι χ⟫`. -/
+theorem inner_sub_add_mul_apply_eq_iff {u w χ : V} {g : H} :
+    ⟪ι (w - u), ι χ⟫_ℝ + k * a (θ • w + (1 - θ) • u) χ = k * ⟪g, ι χ⟫_ℝ ↔
+      ⟪ι w, ι χ⟫_ℝ + k * θ * a w χ =
+        ⟪ι u, ι χ⟫_ℝ - k * (1 - θ) * a u χ + k * ⟪g, ι χ⟫_ℝ := by
+  simp only [map_sub, inner_sub_left, map_add, map_smul, add_apply, smul_apply, smul_eq_mul]
+  constructor <;> intro h <;> linarith
+
+/-- A solution of the θ-scheme satisfies the equation of each step with the unknown
+`U (n + 1)` on the left side. -/
+theorem IsThetaSchemeSolution.inner_add_eq (h : IsThetaSchemeSolution ι a S θ k F U) (n : ℕ)
+    {χ : V} (hχ : χ ∈ S) :
+    ⟪ι (U (n + 1)), ι χ⟫_ℝ + k * θ * a (U (n + 1)) χ =
+      ⟪ι (U n), ι χ⟫_ℝ - k * (1 - θ) * a (U n) χ + k * ⟪F n, ι χ⟫_ℝ :=
+  inner_sub_add_mul_apply_eq_iff.1 (h.step n χ hχ)
+
+/-- The θ-scheme with the unknown `U (n + 1)` on the left side of each step. -/
+theorem isThetaSchemeSolution_iff_inner_add_eq :
+    IsThetaSchemeSolution ι a S θ k F U ↔ (∀ n, U n ∈ S) ∧ ∀ n, ∀ χ ∈ S,
+      ⟪ι (U (n + 1)), ι χ⟫_ℝ + k * θ * a (U (n + 1)) χ =
+        ⟪ι (U n), ι χ⟫_ℝ - k * (1 - θ) * a (U n) χ + k * ⟪F n, ι χ⟫_ℝ := by
+  simp only [isThetaSchemeSolution_iff, inner_sub_add_mul_apply_eq_iff]
+
+/-- **The backward Euler method** is the θ-scheme with `θ = 1`: each step is
+`⟪ι (U (n + 1) - U n), ι χ⟫ + k * a (U (n + 1)) χ = k * ⟪F n, ι χ⟫`. -/
+theorem isThetaSchemeSolution_one_iff :
+    IsThetaSchemeSolution ι a S 1 k F U ↔ (∀ n, U n ∈ S) ∧ ∀ n, ∀ χ ∈ S,
+      ⟪ι (U (n + 1) - U n), ι χ⟫_ℝ + k * a (U (n + 1)) χ = k * ⟪F n, ι χ⟫_ℝ := by
+  simp only [isThetaSchemeSolution_iff, one_smul, sub_self, zero_smul, add_zero]
+
+/-- **The Crank–Nicolson method** is the θ-scheme with `θ = 1 / 2`: each step is
+`⟪ι (U (n + 1) - U n), ι χ⟫ + k * a (2⁻¹ • (U (n + 1) + U n)) χ = k * ⟪F n, ι χ⟫`. -/
+theorem isThetaSchemeSolution_inv_two_iff :
+    IsThetaSchemeSolution ι a S 2⁻¹ k F U ↔ (∀ n, U n ∈ S) ∧ ∀ n, ∀ χ ∈ S,
+      ⟪ι (U (n + 1) - U n), ι χ⟫_ℝ + k * a ((2⁻¹ : ℝ) • (U (n + 1) + U n)) χ =
+        k * ⟪F n, ι χ⟫_ℝ := by
+  have h : (1 : ℝ) - 2⁻¹ = 2⁻¹ := by norm_num
+  simp only [isThetaSchemeSolution_iff, h, smul_add]
+
+/-! ### Linearity -/
+
+/-- The zero sequence solves the θ-scheme with zero forcing. -/
+@[simp] theorem isThetaSchemeSolution_zero : IsThetaSchemeSolution ι a S θ k 0 0 :=
+  ⟨fun _ => S.zero_mem, fun n χ _ => by simp⟩
+
+/-- The sum of two solutions of the θ-scheme solves the scheme with the sum of the forcings. -/
+theorem IsThetaSchemeSolution.add (h : IsThetaSchemeSolution ι a S θ k F U)
+    (h' : IsThetaSchemeSolution ι a S θ k F' U') :
+    IsThetaSchemeSolution ι a S θ k (F + F') (U + U') :=
+  isThetaSchemeSolution_iff_inner_add_eq.2 ⟨fun n => S.add_mem (h.mem n) (h'.mem n),
+    fun n χ hχ => by
+      simp only [Pi.add_apply, map_add, inner_add_left, add_apply]
+      linear_combination h.inner_add_eq n hχ + h'.inner_add_eq n hχ⟩
+
+/-- The difference of two solutions of the θ-scheme solves the scheme with the difference of
+the forcings. -/
+theorem IsThetaSchemeSolution.sub (h : IsThetaSchemeSolution ι a S θ k F U)
+    (h' : IsThetaSchemeSolution ι a S θ k F' U') :
+    IsThetaSchemeSolution ι a S θ k (F - F') (U - U') :=
+  isThetaSchemeSolution_iff_inner_add_eq.2 ⟨fun n => S.sub_mem (h.mem n) (h'.mem n),
+    fun n χ hχ => by
+      simp only [Pi.sub_apply, map_sub, inner_sub_left, sub_apply]
+      linear_combination h.inner_add_eq n hχ - h'.inner_add_eq n hχ⟩
+
+/-- A scalar multiple of a solution of the θ-scheme solves the scheme with the multiple of the
+forcing. -/
+theorem IsThetaSchemeSolution.smul (h : IsThetaSchemeSolution ι a S θ k F U) (c : ℝ) :
+    IsThetaSchemeSolution ι a S θ k (c • F) (c • U) :=
+  isThetaSchemeSolution_iff_inner_add_eq.2 ⟨fun n => S.smul_mem c (h.mem n),
+    fun n χ hχ => by
+      simp only [Pi.smul_apply, map_smul, real_inner_smul_left, smul_apply, smul_eq_mul]
+      linear_combination c * h.inner_add_eq n hχ⟩
+
+/-! ### Unique solvability -/
+
+/-- A solution of the θ-scheme with zero forcing and zero initial value is zero, if the form
+`⟪ι r, ι χ⟫ + k θ a(r, χ)` is nondegenerate on the trial space. -/
+theorem IsThetaSchemeSolution.eq_zero
+    (hnd : ∀ r ∈ S, (∀ χ ∈ S, ⟪ι r, ι χ⟫_ℝ + k * θ * a r χ = 0) → r = 0)
+    (h : IsThetaSchemeSolution ι a S θ k 0 U) (h0 : U 0 = 0) : U = 0 := by
+  funext n
+  induction n with
+  | zero => exact h0
+  | succ n ih =>
+    refine hnd _ (h.mem (n + 1)) fun χ hχ => ?_
+    rw [h.inner_add_eq n hχ, ih]
+    simp
+
+/-- Two solutions of the θ-scheme with the same forcing and the same initial value agree, if the
+form `⟪ι r, ι χ⟫ + k θ a(r, χ)` is nondegenerate on the trial space. -/
+theorem IsThetaSchemeSolution.eq_of_zero_eq
+    (hnd : ∀ r ∈ S, (∀ χ ∈ S, ⟪ι r, ι χ⟫_ℝ + k * θ * a r χ = 0) → r = 0)
+    (h : IsThetaSchemeSolution ι a S θ k F U) (h' : IsThetaSchemeSolution ι a S θ k F U')
+    (h0 : U 0 = U' 0) : U = U' := by
+  have hd := h.sub h'
+  rw [sub_self] at hd
+  exact sub_eq_zero.1 (hd.eq_zero hnd (by simp [h0]))
+
+/-- One step of the θ-scheme is uniquely solvable on a finite-dimensional trial space on which
+the form `⟪ι r, ι χ⟫ + k θ a(r, χ)` is nondegenerate. -/
+private theorem existsUnique_mem_and_step [FiniteDimensional ℝ S]
+    (hnd : ∀ r ∈ S, (∀ χ ∈ S, ⟪ι r, ι χ⟫_ℝ + k * θ * a r χ = 0) → r = 0) (g : H) (u : V) :
+    ∃! w, w ∈ S ∧ ∀ χ ∈ S,
+      ⟪ι (w - u), ι χ⟫_ℝ + k * a (θ • w + (1 - θ) • u) χ = k * ⟪g, ι χ⟫_ℝ := by
+  simp only [inner_sub_add_mul_apply_eq_iff]
+  -- The left side is an injective map `S → Dual S`; by dimension count it is onto.
+  let B : S →ₗ[ℝ] Module.Dual ℝ S :=
+    ((innerₗ H).compl₁₂ (ι : V →ₗ[ℝ] H) (ι : V →ₗ[ℝ] H) +
+      (k * θ) • ContinuousLinearMap.toLinearMap₁₂ a).domRestrict₁₂ S S
+  let ℓ : Module.Dual ℝ S :=
+    ((innerₗ H (ι u)).comp (ι : V →ₗ[ℝ] H) - (k * (1 - θ)) • (a u : V →ₗ[ℝ] ℝ) +
+      k • (innerₗ H g).comp (ι : V →ₗ[ℝ] H)).domRestrict S
+  have hB (r χ : S) : B r χ = ⟪ι r, ι χ⟫_ℝ + k * θ * a r χ := by
+    simp [B, LinearMap.domRestrict₁₂_apply]
+  have hℓ (χ : S) : ℓ χ = ⟪ι u, ι χ⟫_ℝ - k * (1 - θ) * a u χ + k * ⟪g, ι χ⟫_ℝ := by
+    simp [ℓ]
+  have hinj : Function.Injective B := (injective_iff_map_eq_zero B).2 fun r hr =>
+    Subtype.ext <| hnd r r.property fun χ hχ => by
+      rw [← hB r ⟨χ, hχ⟩, hr, LinearMap.zero_apply]
+  obtain ⟨w, hw⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    Subspace.dual_finrank_eq.symm).1 hinj ℓ
+  refine ⟨w, ⟨w.property, fun χ hχ => ?_⟩, fun w' hw' => ?_⟩
+  · rw [← hB w ⟨χ, hχ⟩, hw, hℓ]
+  · refine sub_eq_zero.1 <| hnd _ (S.sub_mem hw'.1 w.property) fun χ hχ => ?_
+    have h1 := hw'.2 χ hχ
+    have h2 := hB w ⟨χ, hχ⟩
+    rw [hw, hℓ] at h2
+    simp only [map_sub, inner_sub_left, sub_apply]
+    linarith
+
+variable (ι a S) in
+/-- **Unique solvability of the θ-scheme.** On a finite-dimensional trial space `S` on which the
+form `⟪ι r, ι χ⟫ + k θ a(r, χ)` is nondegenerate, the θ-scheme with forcing `F` has a unique
+solution with a given initial value `x ∈ S`. -/
+theorem existsUnique_isThetaSchemeSolution_of_nondegenerate [FiniteDimensional ℝ S]
+    (hnd : ∀ r ∈ S, (∀ χ ∈ S, ⟪ι r, ι χ⟫_ℝ + k * θ * a r χ = 0) → r = 0) (F : ℕ → H) {x : V}
+    (hx : x ∈ S) : ∃! U, U 0 = x ∧ IsThetaSchemeSolution ι a S θ k F U := by
+  choose f hf using fun (n : ℕ) (u : V) => (existsUnique_mem_and_step hnd (F n) u).exists
+  -- The sequence is defined by recursion, so `U (n + 1) = f n (U n)` holds by definition.
+  have hU : IsThetaSchemeSolution ι a S θ k F fun n => Nat.rec x f n :=
+    ⟨fun n => Nat.casesOn n hx fun n => (hf n _).1, fun n χ hχ => (hf n _).2 χ hχ⟩
+  exact ⟨_, ⟨rfl, hU⟩, fun U' hU' => hU'.2.eq_of_zero_eq hnd hU hU'.1⟩
+
+end Seminormed
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+
+/-- **Unique solvability of the θ-scheme.** If `ι` is injective on the finite-dimensional trial
+space `S`, the form `a` is nonnegative on `S`, `0 ≤ θ` and `0 ≤ k`, then the θ-scheme with forcing
+`F` has a unique solution with a given initial value `x ∈ S`. -/
+theorem existsUnique_isThetaSchemeSolution (ι : V →L[ℝ] H) (a : V →L[ℝ] V →L[ℝ] ℝ)
+    (S : Submodule ℝ V) [FiniteDimensional ℝ S] (hι : ∀ χ ∈ S, ι χ = 0 → χ = 0)
+    (hnn : ∀ χ ∈ S, 0 ≤ a χ χ) {θ k : ℝ} (hθ : 0 ≤ θ) (hk : 0 ≤ k) (F : ℕ → H) {x : V}
+    (hx : x ∈ S) : ∃! U, U 0 = x ∧ IsThetaSchemeSolution ι a S θ k F U := by
+  refine existsUnique_isThetaSchemeSolution_of_nondegenerate ι a S (fun r hr h => hι r hr ?_) F hx
+  -- With `χ = r` the two nonnegative terms `‖ι r‖ ^ 2` and `k θ a(r, r)` add up to `0`.
+  have h1 := h r hr
+  rw [real_inner_self_eq_norm_sq] at h1
+  have h2 := mul_nonneg (mul_nonneg hk hθ) (hnn r hr)
+  exact norm_eq_zero.1 <| pow_eq_zero_iff two_ne_zero |>.1 <|
+    le_antisymm (by linarith) (sq_nonneg _)
+
+end TauCeti

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
+public import TauCeti.Geometry.Symplectic.JHolomorphic.Adjunction
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 
 /-!
@@ -44,7 +45,17 @@ from Seiberg–Witten solutions in a good class:
 
 The argument expands `d(e) = ∑ m_i (d(C_i) + (e · C_i - C_i · C_i))`: each excess
 `m_i (e · C_i - C_i · C_i)` is nonnegative, and comparing the result with the point count
-`d(e) = 2 k ≤ ∑ 2 k_i ≤ ∑ d(C_i)` forces equality in every step.
+`d(e) = 2 k ≤ ∑ 2 k_i ≤ ∑ d(C_i)` forces equality in every step. The same equalities give the
+virtual dimension of every subcycle: `d(∑ a_i C_i) = 2 ∑ a_i k_i` for `a_i ≤ m_i`, so a subcycle
+passes through exactly half its virtual dimension of the points.
+
+For a `J` that is regular for simple curves, the index bound comes from the singular adjunction
+formula `C · C + κ · C = 2 g - 2 + 2 δ` of a simple curve of genus `g` and singularity number
+`δ` (`TauCeti.IsRegularSimpleCurve`): the moduli space of simple curves of genus `g` in the class
+of `C` has dimension `2 g - 2 - 2 κ · C = d(C) - 2 δ`, and generic points on a curve cut it by two
+real dimensions each, `2 k_i ≤ 2 g_i - 2 - 2 κ · C_i`. A positive cycle of such curves in a good
+class through `d(e) / 2` generic points is then a good cycle, and the points cut the moduli space
+of each of its curves down to dimension zero; a curve occurring more than once is a torus.
 
 ## Main declarations
 
@@ -64,6 +75,13 @@ The argument expands `d(e) = ∑ m_i (d(C_i) + (e · C_i - C_i · C_i))`: each e
   `TauCeti.IsGoodCycle.apply_canonical_eq_zero_of_one_lt_mult`,
   `TauCeti.IsGoodCycle.eq_empty_of_one_lt_mult`: repeated images have virtual dimension zero, are
   square-zero and orthogonal to `κ`, and avoid the points.
+* `TauCeti.IsGoodCycle.apply_sum_self_sub_apply_canonical_sum_eq`: every subcycle has virtual
+  dimension twice the number of points on it.
+* `TauCeti.isGoodCycle_of_isRegularSimpleCurve`: a positive cycle of regular simple curves in a
+  good class through `d(e) / 2` points on which the points cut the index is a good cycle.
+* `TauCeti.IsGoodCycle.index_eq_two_mul_card`, `TauCeti.IsGoodCycle.genus_eq_one_of_one_lt_mult`:
+  the points cut the moduli space of each of its curves to dimension zero, and repeated curves
+  are tori.
 
 ## References
 
@@ -358,6 +376,94 @@ theorem eq_empty_of_one_lt_mult (h : IsGoodCycle B κ e C m δ pts) {i : ι} (hi
   rw [h.apply_self_sub_apply_canonical_eq_zero_of_one_lt_mult hi] at this
   exact Finset.card_eq_zero.1 (by omega)
 
+/-- **Subcycles of a good cycle.** Every subcycle `∑ a i • C i`, `a i ≤ m i`, of a good cycle
+has virtual dimension twice the number of points on its images, counted with the multiplicities
+`a i`: `d(∑ a i • C i) = 2 ∑ a i |pts i|`. Distinct images are homologically disjoint, an image of
+multiplicity one contains half its virtual dimension of the points, and a repeated image is
+square-zero, orthogonal to `κ` and avoids the points. For `a = m` this is
+`d(e) = 2 ∑ |pts i|`. -/
+theorem apply_sum_self_sub_apply_canonical_sum_eq (hB : B.IsSymm)
+    (h : IsGoodCycle B κ e C m δ pts) {a : ι → ℕ} (ha : ∀ i, a i ≤ m i) :
+    B (∑ i, a i • C i) (∑ i, a i • C i) - B κ (∑ i, a i • C i) =
+      2 * ∑ i, (a i : ℤ) * (pts i).card := by
+  classical
+  have hr (x : H) : B x (∑ i, a i • C i) = ∑ i, (a i : ℤ) * B x (C i) := by
+    simp [map_sum, map_nsmul]
+  -- Distinct images are homologically disjoint, so only the squares of the images survive.
+  have hsq : B (∑ i, a i • C i) (∑ i, a i • C i) = ∑ i, (a i : ℤ) * (a i * B (C i) (C i)) := by
+    rw [apply_eq_sum (m := a) rfl]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [hr, Finset.sum_eq_single i (fun j _ hji ↦ by rw [h.apply_eq_zero hB hji.symm, mul_zero])
+      (by simp)]
+  rw [hsq, hr, ← Finset.sum_sub_distrib, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rcases (Nat.one_le_iff_ne_zero.2 (h.mult_pos i).ne').eq_or_lt with hm | hm
+  · -- An image of multiplicity one occurs at most once in the subcycle.
+    have hd := h.apply_self_sub_apply_canonical_eq i
+    rcases Nat.le_one_iff_eq_zero_or_eq_one.1 (hm ▸ ha i) with h0 | h1
+    · simp [h0]
+    · rw [h1]
+      push_cast
+      linarith
+  · rw [h.apply_self_eq_zero_of_one_lt_mult hB hm, h.apply_canonical_eq_zero_of_one_lt_mult hB hm,
+      h.eq_empty_of_one_lt_mult hm]
+    simp
+
 end IsGoodCycle
+
+/-! ### Cycles of regular simple curves -/
+
+section Regular
+
+variable [Fintype P] {g δ : ι → ℕ} {pts : ι → Finset P}
+
+/-- **A positive cycle of regular simple curves through generic points in a good class is a good
+cycle.** Let `∑ m i • C i = e` be a positive cycle of distinct simple curves which meet pairwise
+nonnegatively, where `C i` has genus `g i` and singularity number `δ i` and satisfies the
+adjunction formula and the index bound of a regular `J` (`TauCeti.IsRegularSimpleCurve`). Suppose
+the points on each curve cut the index `2 g i - 2 - 2 κ · C i` of its moduli space down to a
+nonnegative dimension, `e` is at least `-1` on every curve of negative square (which is an
+exceptional sphere by adjunction), every point lies on a curve, and the number of points is
+`d(e) / 2`. Then the cycle is a good cycle. -/
+theorem isGoodCycle_of_isRegularSimpleCurve (hm : ∀ i, 0 < m i)
+    (hpos : ∀ {i j}, i ≠ j → 0 ≤ B (C i) (C j))
+    (hreg : ∀ i, IsRegularSimpleCurve B κ (C i) (g i) (δ i))
+    (hind : ∀ i, 2 * ((pts i).card : ℤ) ≤ 2 * g i - 2 - 2 * B κ (C i))
+    (hgood : ∀ i, B (C i) (C i) < 0 → -1 ≤ B e (C i)) (hsum : ∑ i, m i • C i = e)
+    (hcov : ∀ p, ∃ i, p ∈ pts i) (hdim : B e e - B κ e = 2 * Fintype.card P) :
+    IsGoodCycle B κ e C m δ pts where
+  mult_pos := hm
+  apply_nonneg := hpos
+  two_mul_card_add_le i := by linarith [(hreg i).index_eq, hind i]
+  neg_one_le_apply := hgood
+  sum_eq := hsum
+  exists_mem := hcov
+  apply_self_sub_apply_canonical := hdim
+
+namespace IsGoodCycle
+
+/-- **The points cut the moduli space of each curve to dimension zero.** If a curve `C i` of a
+good cycle is a regular simple curve of genus `g`, the index `2 g - 2 - 2 κ · C i` of the moduli
+space of simple curves of genus `g` in the class of `C i` is twice the number of points on `C i`.
+In particular a curve through none of the points has index zero. -/
+theorem index_eq_two_mul_card (h : IsGoodCycle B κ e C m δ pts) {i : ι} {g : ℕ}
+    (hreg : IsRegularSimpleCurve B κ (C i) g (δ i)) :
+    2 * (g : ℤ) - 2 - 2 * B κ (C i) = 2 * (pts i).card := by
+  rw [hreg.index_eq, h.singularity_eq_zero i, h.apply_self_sub_apply_canonical_eq i]
+  simp
+
+/-- A regular simple curve occurring with multiplicity at least two in a good cycle is a
+torus. With `IsGoodCycle.singularity_eq_zero`, `IsGoodCycle.apply_self_eq_zero_of_one_lt_mult`,
+`IsGoodCycle.apply_canonical_eq_zero_of_one_lt_mult` and `IsGoodCycle.eq_empty_of_one_lt_mult`,
+it is an embedded square-zero torus orthogonal to the canonical class, through none of the
+points. -/
+theorem genus_eq_one_of_one_lt_mult (hB : B.IsSymm) (h : IsGoodCycle B κ e C m δ pts)
+    {i : ι} {g : ℕ} (hreg : IsRegularSimpleCurve B κ (C i) g (δ i)) (hi : 1 < m i) : g = 1 :=
+  hreg.genus_eq_one_of_apply_self_eq_zero (h.apply_self_eq_zero_of_one_lt_mult hB hi)
+    (h.apply_canonical_eq_zero_of_one_lt_mult hB hi)
+
+end IsGoodCycle
+
+end Regular
 
 end TauCeti

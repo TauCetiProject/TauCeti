@@ -32,27 +32,22 @@ noncomputable def dgAugmentation (hx : IsFreeGradedCommutative 𝒜 x deg)
     hx.augmentation hx.adjoin_range_eq_top hx.mem
     (fun i ↦ by rw [hx.augmentation_x]; exact zero_mem _)
     (fun i ↦ by
-      change 0 = hx.augmentation (d (x i))
+      rw [LinearMap.zero_apply]
       exact (hx.augmentation_eq_zero_of_mem_positivePart
-        (range_le_positivePart (n := 1) zero_lt_one
-          (DirectSum.Decomposition.isInternal 𝒜).submodule_iSup_eq_top
-          (fun _ hp ↦ hx.eq_bot_of_neg hp) hA.map_mem ⟨x i, rfl⟩)).symm)
-
-/-- The underlying algebra map of the DG augmentation is the existing algebra augmentation. -/
-@[simp]
-theorem dgAugmentation_toAlgHom (hx : IsFreeGradedCommutative 𝒜 x deg)
-    (hA : IsDGAlgebra 𝒜 d) :
-    (hx.dgAugmentation hA).toGradedAlgHom.toAlgHom = hx.augmentation := by
-  apply AlgHom.ext
-  intro a
-  change (hx.dgAugmentation hA) a = hx.augmentation a
-  simp only [dgAugmentation, DGAlgHom.coe_ofAdjoinRangeEqTop]
+        (mem_positivePart_of_mem (by omega) (hA.map_mem (hx.mem i)))).symm)
 
 /-- The DG augmentation evaluates by the existing algebra augmentation. -/
 @[simp]
 theorem dgAugmentation_apply (hx : IsFreeGradedCommutative 𝒜 x deg)
     (hA : IsDGAlgebra 𝒜 d) (a : A) : hx.dgAugmentation hA a = hx.augmentation a := by
-  exact congrArg (fun f : A →ₐ[K] K ↦ f a) (hx.dgAugmentation_toAlgHom hA)
+  simp only [dgAugmentation, DGAlgHom.coe_ofAdjoinRangeEqTop]
+
+/-- The underlying algebra map of the DG augmentation is the existing algebra augmentation. -/
+@[simp]
+theorem dgAugmentation_toAlgHom (hx : IsFreeGradedCommutative 𝒜 x deg)
+    (hA : IsDGAlgebra 𝒜 d) :
+    (hx.dgAugmentation hA).toGradedAlgHom.toAlgHom = hx.augmentation :=
+  AlgHom.ext fun a ↦ by simpa using hx.dgAugmentation_apply hA a
 
 /-- For positive-degree generators, the DG augmentation ideal is the positive part. -/
 theorem mem_dgAugmentation_augmentationIdeal_iff (hx : IsFreeGradedCommutative 𝒜 x deg)

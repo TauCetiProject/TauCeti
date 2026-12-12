@@ -9,6 +9,8 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Order.GroupWithZero.Defs
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Algebra.Order.Monoid.Defs
+public import Mathlib.Algebra.Order.ZeroLEOne
+import Mathlib.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
@@ -27,7 +29,8 @@ of its terms, the `j`-th of which is taken no later than position `D * j`. This 
 for vectors selected from an ordered family, such as a family of successive minima, into a bound
 by the product of the whole family. In the same way, a monotone sequence of terms at least `1`
 bounds the `(n - i)`-th power of its `i`-th term, the length of the tail it starts, by the product
-of the whole sequence.
+of the whole sequence. So if that product is at most `B ^ k`, every term starting a tail of at
+least `k` terms is at most `B`.
 
 ## Main results
 
@@ -49,6 +52,8 @@ of the whole sequence.
   `s j ≤ D * j`, then `(∏ⱼ c (s j)) ^ D ≤ ∏ᵢ cᵢ`.
 * `Fin.pow_sub_le_prod_of_monotone`: if `c : Fin n → R` is monotone with `1 ≤ cⱼ`, then
   `cᵢ ^ (n - i) ≤ ∏ⱼ cⱼ`.
+* `Fin.le_of_prod_le_pow_of_monotone`: if moreover `∏ⱼ cⱼ ≤ B ^ k` with `0 ≤ B` and `k ≠ 0`, then
+  `cᵢ ≤ B` whenever `i + k ≤ n`.
 -/
 
 public section
@@ -154,6 +159,19 @@ theorem pow_sub_le_prod_of_monotone {R : Type*} [CommMonoidWithZero R] [Preorder
         Finset.prod_le_prod_of_subset_of_one_le₀ (Finset.subset_univ _) (fun j _ ↦ hc0 j)
           fun j _ _ ↦ hc1 j
 
+/-- **Ordered-product root bound.** In a monotone sequence `c : Fin n → R` of terms at least `1`
+whose product is at most `B ^ k`, with `0 ≤ B` and `k ≠ 0`, every term `c i` with `i + k ≤ n` is at
+most `B`: its tail has at least `k` terms, each at least `c i`. For the sequence `(1, 2, 4, 8)`,
+with product `64 = 8 ^ 2`, this bounds the first three terms by `8`; the bound `B` itself need not
+be attained. -/
+theorem le_of_prod_le_pow_of_monotone {R : Type*} [CommMonoidWithZero R] [LinearOrder R]
+    [ZeroLEOneClass R] [PosMulStrictMono R] [MulPosMono R] {n k : ℕ} {c : Fin n → R} {B : R}
+    (hc1 : ∀ i, 1 ≤ c i) (hc : Monotone c) (hB : 0 ≤ B) (hk : k ≠ 0) (hprod : ∏ j, c j ≤ B ^ k)
+    {i : Fin n} (hi : (i : ℕ) + k ≤ n) : c i ≤ B :=
+  (pow_le_pow_iff_left₀ (zero_le_one.trans (hc1 i)) hB hk).1 <|
+    (pow_le_pow_right₀ (hc1 i) (by omega)).trans
+      ((pow_sub_le_prod_of_monotone hc1 hc i).trans hprod)
+
 open Finset in
 /-- **Doubling bound for partial sums.** If `r n ≤ δₙᵢ + ∑_{k < n} r k` for every `n`, then
 `∑ₖ r k ≤ 2^(M−1−i)`. -/
@@ -211,5 +229,34 @@ theorem sum_le_two_pow_of_le {α : Type*} [Semiring α] [PartialOrder α] [IsOrd
         simp only [T]
         rw [filter_true_of_mem fun k _ ↦ k.isLt]
     _ ≤ _ := hM
+
+/-- For a sequence `a` of size `n + 2` starting with a nonnegative entry and with its last
+entry at least its penultimate entry, if `(a 0 * ∏ j, a j) ^ 2 < δ ^ (n + 3)` for nonnegative
+`δ`, some reverse pair among the first `n + 1` terms has product less than `δ`. -/
+theorem exists_mul_rev_lt_of_prod_sq_lt {R : Type*} [CommMonoidWithZero R] [LinearOrder R]
+    [ZeroLEOneClass R] [PosMulMono R] {n : ℕ} {a : Fin (n + 2) → R}
+    (hlast : a (0 : Fin (n + 1)).rev.castSucc ≤ a (Fin.last (n + 1))) (ha : 0 ≤ a 0)
+    {δ : R} (hδ : 0 ≤ δ) (hsmall : (a 0 * ∏ j, a j) ^ 2 < δ ^ (n + 3)) :
+    ∃ i : Fin (n + 1), i ≤ i.rev ∧ a i.castSucc * a i.rev.castSucc < δ := by
+  have : MulPosMono R := PosMulMono.toMulPosMono
+  by_contra! h
+  have hpair (i : Fin (n + 1)) : δ ≤ a i.castSucc * a i.rev.castSucc := by
+    rcases le_total i i.rev with hi | hi
+    · exact h i hi
+    · simpa only [Fin.rev_rev, mul_comm] using h i.rev (by simpa only [Fin.rev_rev] using hi)
+  have hp : δ ^ (n + 1) ≤ (∏ i : Fin (n + 1), a i.castSucc) ^ 2 := by
+    have H := Finset.prod_le_prod₀ (s := Finset.univ) (fun _ _ ↦ hδ) (fun i _ ↦ hpair i)
+    have hr : (∏ i : Fin (n + 1), a i.rev.castSucc) = ∏ i : Fin (n + 1), a i.castSucc :=
+      Equiv.prod_comp Fin.revPerm (fun i : Fin (n + 1) ↦ a i.castSucc)
+    simpa [Finset.prod_mul_distrib, hr, pow_two] using H
+  have hends : δ ≤ a 0 * a (Fin.last (n + 1)) := by
+    refine (hpair 0).trans ?_
+    simpa only [Fin.castSucc_zero] using mul_le_mul_of_nonneg_left hlast ha
+  apply hsmall.not_ge
+  calc
+    δ ^ (n + 3) = δ ^ 2 * δ ^ (n + 1) := by rw [← pow_add]; congr 1; omega
+    _ ≤ (a 0 * a (Fin.last (n + 1))) ^ 2 * (∏ i : Fin (n + 1), a i.castSucc) ^ 2 :=
+      mul_le_mul (pow_le_pow_left₀ hδ hends _) hp (pow_nonneg hδ _) (pow_nonneg (hδ.trans hends) _)
+    _ = (a 0 * ∏ i, a i) ^ 2 := by rw [Fin.prod_univ_castSucc a, ← mul_pow]; congr 1; ac_rfl
 
 end Fin

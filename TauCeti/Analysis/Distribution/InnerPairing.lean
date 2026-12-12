@@ -236,14 +236,14 @@ theorem innerPairing_mapCLM {V' : Type*} [NormedAddCommGroup V'] [InnerProductSp
 `h`, the pairing of the product `h T` with `g` is the pairing of `T` with `h g`. -/
 theorem innerPairing_smulLeftCLM {h : E → ℝ} (hh : ContDiff ℝ n h) (T : 𝓓'^{n}(Ω, V))
     (g : 𝓓^{n}(Ω, V)) :
-    (smulLeftCLM hh T).innerPairing g = T.innerPairing (TestFunction.smulLeftCLM hh g) := by
+    (smulLeftCLM hh T).innerPairing g = T.innerPairing (TestFunction.smulLeftCLM' hh g) := by
   rw [innerPairing_eq_sum_basis (Module.finBasis ℝ V),
     innerPairing_eq_sum_basis (Module.finBasis ℝ V)]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [smulLeftCLM_apply]
   congr 2
   ext x
-  simp [TestFunction.smulLeftCLM_apply]
+  simp [TestFunction.smulLeftCLM'_apply]
 
 /-- For complex-valued distributions the pairing is the complex-linear extension of `T` applied to
 the conjugate of the test function. -/

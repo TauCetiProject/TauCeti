@@ -20,7 +20,9 @@ with dots of degree two and divided differences of degree minus two.
 
 `polynomialModule` is this object in the category of graded modules. The component formula
 for the action allows homogeneous projections to be moved through any homogeneous nilHecke
-operator. All constructions allow arbitrary commutative coefficient rings and zero strands.
+operator. Dually, evaluating at the dots a polynomial homogeneous of weight `e` gives a nilHecke
+element of degree `e`. All constructions allow arbitrary commutative coefficient rings and zero
+strands.
 
 ## References
 
@@ -119,5 +121,14 @@ theorem weightedHomogeneousComponent_smul {a : NilHeckeAlgebra R n} {d : ℤ}
     (fun _ _ hp ↦ SetLike.GradedSMul.smul_mem ha hp) (e - d) p
   simpa only [add_sub_cancel, coe_decompose_weightedHomogeneousSubmodule,
     DistribSMul.toAddMonoidHom_apply] using h.symm
+
+/-- The homogeneous components of the graded polynomial module are the weighted homogeneous
+components for variables of weight two. -/
+theorem coe_decompose_polynomialModule (p : MvPolynomial (Fin n) R) (e : ℤ) :
+    (DirectSum.decompose (polynomialModule R n).grading.piece p e : MvPolynomial (Fin n) R) =
+      weightedHomogeneousComponent (fun _ ↦ (2 : ℤ)) e p := by
+  let := weightedGradedAlgebra R (fun _ : Fin n ↦ (2 : ℤ))
+  exact (InternalGrading.coe_decompose_ofDecomposition_piece_apply _ p e).trans
+    (coe_decompose_weightedHomogeneousSubmodule _ p e)
 
 end TauCeti.NilHeckeAlgebra

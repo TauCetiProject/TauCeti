@@ -71,9 +71,7 @@ extensions, then `T₁.obj₂ ⊞ T₂.obj₂` also lies in it. -/
 theorem prop_biprod_obj₂_of_distTriang [P.IsTriangulatedClosed₂] [P.IsClosedUnderIsomorphisms]
     {T₁ T₂ : Triangle C} (hT₁ : T₁ ∈ distTriang C) (hT₂ : T₂ ∈ distTriang C)
     (h₁ : P (T₁.obj₁ ⊞ T₂.obj₁)) (h₃ : P (T₁.obj₃ ⊞ T₂.obj₃)) :
-    P (T₁.obj₂ ⊞ T₂.obj₂) := by
-  obtain ⟨T, hT, ⟨e₁⟩, ⟨e₂⟩, ⟨e₃⟩⟩ := Pretriangulated.exists_distTriang_iso_biprod T₁ T₂ hT₁ hT₂
-  exact P.prop_of_iso e₂ (P.ext_of_isTriangulatedClosed₂ _ hT
-    (P.prop_of_iso e₁.symm h₁) (P.prop_of_iso e₃.symm h₃))
+    P (T₁.obj₂ ⊞ T₂.obj₂) :=
+  P.ext_of_isTriangulatedClosed₂ _ (Triangle.biprod_distinguished hT₁ hT₂) h₁ h₃
 
 end CategoryTheory.ObjectProperty

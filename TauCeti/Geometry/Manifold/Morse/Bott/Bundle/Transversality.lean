@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.Transversality
 public import TauCeti.Geometry.Manifold.Morse.Stable.Transversality
 public import TauCeti.Geometry.Manifold.RegularValue
 import TauCeti.Algebra.Module.Submodule.Map
-import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.Morse.Bott.Flow.Related
 import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Flow
 import TauCeti.Geometry.Manifold.Morse.Submersion
 
@@ -25,12 +25,12 @@ Let `π : Z → B` be a `C²` submersion between compact boundaryless manifolds,
 related to `X` in this way. For the trivial bundle `B × N → B` the field `(X, 0)` is such a lift,
 adapted to `f ∘ Prod.fst` (`TauCeti.IsBottAdaptedPseudoGradient.comp_fst`).
 
-The trajectories of `Y` lie over those of `X`: `π` carries the flow of `Y` to the flow of `X`
-(`TauCeti.IsBottAdaptedPseudoGradient.apply_flow`), and therefore the forward and backward endpoint
-maps of `Y` to those of `X` (`TauCeti.IsBottAdaptedPseudoGradient.apply_stableEndpoint`). So for a
-set `S` of critical points of `f`, the stable and unstable manifolds of `π⁻¹ S` for `Y` are the
-preimages of those of `S` for `X`
-(`TauCeti.IsBottAdaptedPseudoGradient.biUnion_stableSet_preimage`). Their tangent spaces are the
+The trajectories of `Y` lie over those of `X` (`Bott/Flow/Related`): `π` carries the flow of `Y`
+to the flow of `X` (`TauCeti.IsBottAdaptedPseudoGradient.apply_flow`), and therefore the forward
+and backward endpoint maps of `Y` to those of `X`
+(`TauCeti.IsBottAdaptedPseudoGradient.apply_stableEndpoint`). So for a set `S` of critical points
+of `f`, the stable and unstable manifolds of `π⁻¹ S` for `Y` are the preimages of those of `S` for
+`X` (`TauCeti.IsBottAdaptedPseudoGradient.biUnion_stableSet_preimage`). Their tangent spaces are the
 preimages under `dπ` of the tangent spaces downstairs
 (`TauCeti.IsBottAdaptedPseudoGradient.span_mtangentConeAt_biUnion_stableSet_preimage`): the
 derivative of `π` maps the first into the second, and the dimensions agree, because the Morse
@@ -56,14 +56,10 @@ In particular `(X, 0)` is transverse between the critical fibres `{a} × N` and 
 
 In the namespace `TauCeti.IsBottAdaptedPseudoGradient`:
 
-* `apply_flow`, `apply_stableEndpoint`, `apply_unstableEndpoint`: `π` intertwines the flows and the
-  endpoint maps.
-* `biUnion_stableSet_preimage`, `biUnion_unstableSet_preimage`: the stable and unstable manifolds
-  of the preimage of a set of critical points are the preimages of its stable and unstable
-  manifolds.
 * `span_mtangentConeAt_biUnion_stableSet_preimage`,
-  `span_mtangentConeAt_biUnion_unstableSet_preimage`: their tangent spaces are the preimages of the
-  tangent spaces under `dπ`.
+  `span_mtangentConeAt_biUnion_unstableSet_preimage`: the tangent spaces of the stable and
+  unstable manifolds of the preimage of a set of critical points are the preimages of the tangent
+  spaces under `dπ`.
 * `span_mtangentConeAt_preimage_sup_eq_top_iff`: transversality upstairs at `z` is equivalent to
   transversality downstairs at `π z`.
 
@@ -132,56 +128,7 @@ private theorem manifoldMorseIndex_comp_of_mfderiv_eq_zero {p : Z}
 
 end Submersion
 
-/-! ### Flows, endpoints and stable manifolds -/
-
 variable [CompactSpace B] [T2Space B] [CompactSpace Z] [T2Space Z]
-
-section Flow
-
-variable (hX : IsBottAdaptedPseudoGradient f X) (hY : IsBottAdaptedPseudoGradient (f ∘ π) Y)
-  (hπ : MDifferentiable 𝓘(ℝ, F) 𝓘(ℝ, E) π)
-  (hYX : ∀ z, mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) π z (Y z) = X (π z))
-include hX hY hπ hYX
-
-/-- **The lifted flow lies over the base flow.** If `dπ` carries `Y` to `X`, then `π` carries the
-flow of `Y` to the flow of `X`. -/
-theorem apply_flow (t : ℝ) (z : Z) : π (hY.flow t z) = hX.flow t (π z) := by
-  rw [hY.flow_apply, hX.flow_apply, ← flowOf_apply, ← flowOf_apply]
-  exact hπ.apply_flowOf (hX.contMDiff.of_le (by simp)) hYX
-    (hY.isCompleteVectorField.mem_flowDomain t z)
-
-/-- **The forward endpoint of a lifted trajectory lies over the forward endpoint of its
-projection.** -/
-theorem apply_stableEndpoint (z : Z) : π (hY.stableEndpoint z) = hX.stableEndpoint (π z) := by
-  refine tendsto_nhds_unique ?_ (hX.tendsto_flow_stableEndpoint (π z))
-  refine ((hπ.continuous.tendsto _).comp (hY.tendsto_flow_stableEndpoint z)).congr fun t ↦ ?_
-  rw [comp_apply, hX.apply_flow hY hπ hYX]
-
-/-- **The backward endpoint of a lifted trajectory lies over the backward endpoint of its
-projection.** -/
-theorem apply_unstableEndpoint (z : Z) :
-    π (hY.unstableEndpoint z) = hX.unstableEndpoint (π z) := by
-  refine tendsto_nhds_unique ?_ (hX.tendsto_flow_unstableEndpoint (π z))
-  refine ((hπ.continuous.tendsto _).comp (hY.tendsto_flow_unstableEndpoint z)).congr fun t ↦ ?_
-  rw [comp_apply, hX.apply_flow hY hπ hYX]
-
-/-- **The stable manifold of a preimage is the preimage of the stable manifold.** For a set `S` of
-points of `B`, the points of `Z` whose trajectory converges forward to a point of `π⁻¹ S` are those
-lying over the stable manifold of `S`. -/
-theorem biUnion_stableSet_preimage (S : Set B) :
-    ⋃ p ∈ π ⁻¹' S, hY.flow.stableSet p = π ⁻¹' ⋃ q ∈ S, hX.flow.stableSet q := by
-  ext z
-  rw [mem_preimage, hY.mem_biUnion_stableSet_iff, hX.mem_biUnion_stableSet_iff, mem_preimage,
-    hX.apply_stableEndpoint hY hπ hYX]
-
-/-- **The unstable manifold of a preimage is the preimage of the unstable manifold.** -/
-theorem biUnion_unstableSet_preimage (S : Set B) :
-    ⋃ p ∈ π ⁻¹' S, hY.flow.unstableSet p = π ⁻¹' ⋃ q ∈ S, hX.flow.unstableSet q := by
-  ext z
-  rw [mem_preimage, hY.mem_biUnion_unstableSet_iff, hX.mem_biUnion_unstableSet_iff, mem_preimage,
-    hX.apply_unstableEndpoint hY hπ hYX]
-
-end Flow
 
 /-! ### Tangent spaces and transversality -/
 

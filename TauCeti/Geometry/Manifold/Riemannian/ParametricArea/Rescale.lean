@@ -54,22 +54,13 @@ theorem riemannianJacobian_rescale {n : ℕ∞ω} {ι : Type*} [Fintype ι]
         ⟨g.toRiemannianMetric⟩
        riemannianJacobian (I := I) b f x) := by
   let v (i : ι) := mfderiv 𝓘(ℝ, F) I f x (b i)
-  have hjac (h : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _)) :
-      (letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨h.toRiemannianMetric⟩
-       riemannianJacobian (I := I) b f x) =
-        Real.sqrt (Matrix.of (fun i j ↦ h.inner (f x) (v i) (v j))).det := by
-    let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨h.toRiemannianMetric⟩
-    have hgram : Matrix.gram ℝ v = Matrix.of (fun i j ↦ h.inner (f x) (v i) (v j)) :=
-      Matrix.ext fun i j ↦ h.inner_eq (f x) (v i) (v j)
-    exact (riemannianJacobian_eq_sqrt_det_gram (I := I) b f x).trans
-      (congrArg (fun A : Matrix ι ι ℝ ↦ Real.sqrt A.det) hgram)
   have hgram :
       Matrix.of (fun i j ↦ (g.rescale a ha ha_pos).inner (f x) (v i) (v j)) =
         a (f x) • Matrix.of (fun i j ↦ g.inner (f x) (v i) (v j)) := by
     ext i j
     simp only [Matrix.of_apply, Matrix.smul_apply, smul_eq_mul,
       rescale_inner]
-  rw [hjac, hjac, hgram]
+  rw [riemannianJacobian_eq_sqrt_det_inner, riemannianJacobian_eq_sqrt_det_inner, hgram]
   exact Matrix.sqrt_det_smul _ (ha_pos (f x)).le
 
 /-- A positive rescaling of the target metric multiplies the Jacobian of a map from a plane

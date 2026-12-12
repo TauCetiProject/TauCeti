@@ -21,8 +21,8 @@ supremum in `ℕ∞`, over `b ∈ B`, of the number of nondegenerate solutions `
 translated equation.
 
 This is the counting step behind the small-height regime of the unit equation, where `B` is a
-packing of a group of `S`-units and `s` is a sublevel set of a height; see
-`TauCeti.NumberTheory.UnitEquation.SmallSolutions.SUnit`.
+packing of algebraic tuples from a finite-rank group and `s` is a sublevel set of a height; see
+`TauCeti.NumberTheory.UnitEquation.SmallSolutions.Algebraic`.
 
 ## Main results
 

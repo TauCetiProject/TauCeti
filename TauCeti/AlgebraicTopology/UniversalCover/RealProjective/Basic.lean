@@ -64,7 +64,7 @@ noncomputable section
 
 /-- Real projective `n`-space, modelled as the orbit quotient of the unit sphere `Sⁿ` under the
 antipodal action of the two-element group `ℤˣ = {1, -1}`. -/
-def RealProjectiveSpace (n : ℕ) : Type _ :=
+@[expose] def RealProjectiveSpace (n : ℕ) : Type _ :=
   Quotient (MulAction.orbitRel ℤˣ
     (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1))
 
@@ -86,6 +86,12 @@ instance instCompactSpace : CompactSpace (RealProjectiveSpace n) :=
 def mk : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 → RealProjectiveSpace n :=
   Quotient.mk
     (MulAction.orbitRel ℤˣ (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1))
+
+/-- The real projective projection is the quotient map for the integer-unit action. -/
+theorem mk_def :
+    mk n = Quotient.mk
+      (MulAction.orbitRel ℤˣ (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)) :=
+  (rfl)
 
 /-- Every point of real projective space has a unit-vector representative. -/
 theorem mk_surjective : Function.Surjective (mk n) :=

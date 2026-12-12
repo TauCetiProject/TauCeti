@@ -20,7 +20,8 @@ In an additive monoid with one of exponential characteristic `p`, the natural-nu
 one in which `1 ≠ 0` some prime, `2` or `3`, has a nonzero cast; this is how one picks a prime `ℓ`
 different from the characteristic of a field. In a nontrivial ring only the characteristic can
 vanish among the primes, so there are arbitrarily large primes with nonzero cast. A natural number
-prime to the characteristic of a nontrivial ring is nonzero; conversely, when the characteristic
+prime to the characteristic of a nontrivial ring is nonzero, and so is `4` when the ring has no
+zero divisors and characteristic other than `2`; conversely, when the characteristic
 is prime, a natural number with nonzero cast is prime to it. In a nontrivial ring without zero
 divisors the characteristic `p` is prime or zero, so `p ^ k ∣ n` exactly when
 `k ≤ n.factorization p` for `n ≠ 0`. A ring map from a ring of prime
@@ -50,6 +51,8 @@ along `p`-torsion: if `p w = 0`, then `(y + w) ^ p = y ^ p + w ^ p` and
   nonzero cast.
 * `TauCeti.ne_zero_of_coprime_ringChar`: a natural number prime to the characteristic of a
   nontrivial ring is nonzero.
+* `TauCeti.four_ne_zero_of_ringChar_ne_two`: `4 ≠ 0` in a nontrivial ring without zero divisors
+  whose characteristic is not `2`.
 * `TauCeti.coprime_ringChar_of_natCast_ne_zero`: when the characteristic is prime, a natural
   number with nonzero cast is prime to it.
 * `TauCeti.ringChar_pow_dvd_iff_le_factorization`: in a nontrivial ring without zero divisors,
@@ -104,6 +107,12 @@ theorem ne_zero_of_coprime_ringChar {R : Type*} [NonAssocSemiring R] [Nontrivial
     (hm : m.Coprime (ringChar R)) : m ≠ 0 := by
   rintro rfl
   exact CharP.ringChar_ne_one (Nat.coprime_zero_left _ |>.1 hm)
+
+/-- In a nontrivial ring without zero divisors whose characteristic is not `2`, `4` is nonzero. -/
+theorem four_ne_zero_of_ringChar_ne_two {R : Type*} [NonAssocSemiring R] [Nontrivial R]
+    [NoZeroDivisors R] (hR : ringChar R ≠ 2) : (4 : R) ≠ 0 := by
+  rw [← two_add_two_eq_four, ← mul_two]
+  exact mul_ne_zero (Ring.two_ne_zero hR) (Ring.two_ne_zero hR)
 
 /-- When the characteristic of a semiring is prime, a natural number with nonzero cast is prime to
 it. -/

@@ -32,6 +32,8 @@ non-divergence-form operator `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu` with constant coe
   then the contraction of `H` with `M` is at most `n² ε ‖H‖` in absolute value.
 * `Matrix.abs_sum_sum_mul_apply_single_single_le`: the same bound for the contraction
   `∑ᵢⱼ Mᵢⱼ B eᵢ eⱼ` of a continuous bilinear form `B`, such as a second derivative.
+* `Matrix.abs_sum_sum_mul_apply_single_single_le_sum_abs_mul`: if every entry `B eᵢ eⱼ` is at
+  most `L` in absolute value, this contraction with `A` is at most `(∑ᵢⱼ |Aᵢⱼ|) L`.
 * `Matrix.abs_sum_sum_mul_apply_single_le`: the contraction `∑ᵢⱼ Aᵢⱼ (T eⱼ)ᵢ` of an
   endomorphism `T` is at most `(∑ᵢⱼ |Aᵢⱼ|) ‖T‖` in absolute value.
 -/
@@ -160,6 +162,22 @@ theorem abs_sum_sum_mul_apply_single_single_le {ι : Type*} [Fintype ι] [Decida
     _ = Fintype.card ι ^ 2 * ε * ‖B‖ := by
         simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
         ring
+
+/-- If the entries `B eᵢ eⱼ` of a continuous bilinear form on `EuclideanSpace ℝ ι`, such as a
+second derivative, are at most `L` in absolute value, then the contraction `∑ᵢⱼ Aᵢⱼ B eᵢ eⱼ` is at
+most `(∑ᵢⱼ |Aᵢⱼ|) L` in absolute value. -/
+theorem abs_sum_sum_mul_apply_single_single_le_sum_abs_mul {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (A : Matrix ι ι ℝ)
+    {B : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι →L[ℝ] ℝ} {L : ℝ}
+    (hB : ∀ i j, |B (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)| ≤ L) :
+    |∑ i, ∑ j, A i j * B (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)| ≤
+      (∑ i, ∑ j, |A i j|) * L := by
+  rw [Finset.sum_mul]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+  rw [Finset.sum_mul]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ => ?_)
+  rw [abs_mul]
+  exact mul_le_mul_of_nonneg_left (hB i j) (abs_nonneg _)
 
 /-- For an endomorphism `T` of `EuclideanSpace ℝ ι`, the contraction `∑ᵢⱼ Aᵢⱼ (T eⱼ)ᵢ`, such as
 the principal part `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu` with `T` a Hessian operator, is at most `(∑ᵢⱼ |Aᵢⱼ|) ‖T‖` in

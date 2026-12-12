@@ -27,6 +27,7 @@ transpose on invertible real or complex matrices, viewed as a real smooth map.
 * `Units.mvfderiv_val`: the vector-valued derivative of the units inclusion is the identity.
 * `Units.hasMFDerivAt_val`: the units inclusion has the identity as derivative.
 * `Units.isInvertible_mfderiv_val`: the derivative of the units inclusion is invertible.
+* `Units.isLocalDiffeomorph_val`: the inclusion is a local diffeomorphism.
 * `Units.isImmersion_val_comp`: an immersion into the units stays an immersion into the algebra.
 * `Units.contMDiff_star`: star is smooth on the group of units.
 
@@ -49,16 +50,25 @@ section Deriv
 variable {𝕜 R : Type*} [NontriviallyNormedField 𝕜]
   [NormedRing R] [NormedAlgebra 𝕜 R] [CompleteSpace R]
 
+/-- The extended chart at any unit is the inclusion into the ambient algebra. -/
+theorem coe_extChartAt (u : Rˣ) : (extChartAt 𝓘(𝕜, R) u : Rˣ → R) = val := by
+  funext g
+  simp only [extChartAt_coe, Function.comp_apply, Units.chartAt_apply, modelWithCornersSelf_coe,
+    id_eq]
+
+/-- The inclusion of the units into a complete normed algebra is a local diffeomorphism. -/
+theorem isLocalDiffeomorph_val {n : ℕ∞ω} :
+    IsLocalDiffeomorph 𝓘(𝕜, R) 𝓘(𝕜, R) n (val : Rˣ → R) := by
+  intro u
+  rw [← coe_extChartAt (𝕜 := 𝕜) u]
+  exact TauCeti.isLocalDiffeomorphAt_extChartAt_self u
+
 /-- The derivative of the units inclusion is the identity in the ambient algebra coordinates. -/
 @[simp]
 theorem mvfderiv_val (u : Rˣ) :
     mvfderiv 𝓘(𝕜, R) (val : Rˣ → R) u = ContinuousLinearMap.id 𝕜 R := by
-  have hc : (extChartAt 𝓘(𝕜, R) u) = (val : Rˣ → R) := by
-    funext g
-    simp only [extChartAt_coe, Function.comp_apply, Units.chartAt_apply,
-      modelWithCornersSelf_coe, id_eq]
   ext v
-  rw [mvfderiv_apply_eq_mfderiv_apply, ← hc, mfderiv_extChartAt_self]
+  rw [mvfderiv_apply_eq_mfderiv_apply, ← coe_extChartAt (𝕜 := 𝕜) u, mfderiv_extChartAt_self]
   exact ContinuousLinearMap.id_apply v
 
 /-- The units inclusion has the identity as derivative at every unit. -/
@@ -73,8 +83,7 @@ theorem hasMFDerivAt_val (u : Rˣ) :
 /-- The derivative of the units inclusion is invertible at every unit. -/
 theorem isInvertible_mfderiv_val (u : Rˣ) :
     (mfderiv 𝓘(𝕜, R) 𝓘(𝕜, R) (val : Rˣ → R) u).IsInvertible := by
-  have hc : (extChartAt 𝓘(𝕜, R) u : Rˣ → R) = val := funext fun _ ↦ by simp
-  rw [← hc]
+  rw [← coe_extChartAt (𝕜 := 𝕜) u]
   exact isInvertible_mfderiv_extChartAt (mem_extChartAt_source u)
 
 end Deriv

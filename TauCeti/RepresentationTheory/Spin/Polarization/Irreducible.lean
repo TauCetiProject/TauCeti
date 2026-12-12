@@ -146,7 +146,7 @@ theorem isIrreducible_typeBSpinLieRep :
       LieModule.compLieHom _ (P.typeBSpinLieRep b z hz)
     LieModule.IsIrreducible K (LieAlgebra.Orthogonal.typeB ι K)
       (ExteriorAlgebra K P.W) :=
-  LieModule.isIrreducible_compLieHom_of_eq_bot_or_eq_top (P.typeBSpinLieRep b z hz)
+  LieModule.isIrreducible_compLieHom_iff (P.typeBSpinLieRep b z hz) |>.mpr
     (P.eq_bot_or_eq_top_of_map_typeBSpinLieRep_le b z hz)
 
 end TypeB
@@ -205,8 +205,8 @@ theorem isIrreducible_typeDSpinPlusLieRep (hline : P.line = ⊥) :
       LieModule.compLieHom _ (P.typeDSpinPlusLieRep b hline)
     LieModule.IsIrreducible K (LieAlgebra.Orthogonal.typeD ι K) (spinPlus Q P) := by
   let _ : Nontrivial (spinPlus Q P) := nontrivial_spinPlus P
-  exact LieModule.isIrreducible_compLieHom_of_eq_bot_or_eq_top
-    (P.typeDSpinPlusLieRep b hline) (P.eq_bot_or_eq_top_of_map_typeDSpinPlusLieRep_le b hline)
+  exact (LieModule.isIrreducible_compLieHom_iff
+    (P.typeDSpinPlusLieRep b hline)).mpr (P.eq_bot_or_eq_top_of_map_typeDSpinPlusLieRep_le b hline)
 
 /-- **The odd type-`D` half-spin Lie module is irreducible when it is nonzero.** The action is
 pulled back along `P.typeDSpinMinusLieRep b hline`; the hypothesis `P.W ≠ ⊥` is necessary
@@ -218,8 +218,9 @@ theorem isIrreducible_typeDSpinMinusLieRep (hline : P.line = ⊥) (hW : P.W ≠ 
       LieModule.compLieHom _ (P.typeDSpinMinusLieRep b hline)
     LieModule.IsIrreducible K (LieAlgebra.Orthogonal.typeD ι K) (spinMinus Q P) := by
   let _ : Nontrivial (spinMinus Q P) := nontrivial_spinMinus P hW
-  exact LieModule.isIrreducible_compLieHom_of_eq_bot_or_eq_top
-    (P.typeDSpinMinusLieRep b hline) (P.eq_bot_or_eq_top_of_map_typeDSpinMinusLieRep_le b hline)
+  exact (LieModule.isIrreducible_compLieHom_iff
+    (P.typeDSpinMinusLieRep b hline)).mpr
+      (P.eq_bot_or_eq_top_of_map_typeDSpinMinusLieRep_le b hline)
 
 end TypeD
 

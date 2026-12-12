@@ -120,9 +120,8 @@ theorem exists_not_nullhomotopic_of_not_isLieAbelian {H : Type} [TopologicalSpac
   have : SecondCountableTopology H := I.secondCountableTopology
   have : SecondCountableTopology G := ChartedSpace.secondCountable_of_sigmaCompact H G
   obtain ⟨f, hf⟩ := exists_injective_lieHom_soThree_of_compactSpace (I := I) (G := G) hG
-  let ψ := f.comp (suTwoLieEquivSoThree.toLieHom.comp SU2.nativeLieEquiv.toLieHom)
-  have hψ : Function.Injective ψ :=
-    hf.comp (suTwoLieEquivSoThree.injective.comp SU2.nativeLieEquiv.injective)
+  let ψ := f.comp SU2.nativeLieEquivSoThree.toLieHom
+  have hψ : Function.Injective ψ := hf.comp SU2.nativeLieEquivSoThree.injective
   refine ⟨ψ.integrate, ψ.integrate.not_nullhomotopic_of_injective_lieMap SU2.finrank_lieAlgebra
     SU2.not_isLieAbelian_leftInvariantDerivation ?_⟩
   rw [LieHom.lieMap_integrate]

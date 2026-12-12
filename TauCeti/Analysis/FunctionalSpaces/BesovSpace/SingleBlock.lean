@@ -42,9 +42,12 @@ basic examples.
   `R(1, v) = ∑_{k ≤ N} Δₖ v`; the three series add up to `v`
   (`TauCeti.BesovSpace.hasSum_paraproduct_add_paraproduct_add_resonant_of_toDistr_eq_volume`).
   For `N = 1` this is `T_1 v = ∑_{j ≥ 2} Δⱼ v` and `R(1, v) = Δ₀ v + Δ₁ v`. The check pins the
-  convention for the cut-offs: with `S'_j = ∑_{k ≤ j} Δₖ` in place of `S_j`, the paraproduct
-  would be `∑_{j ≥ 1} Δⱼ v` and the three terms would add up to `v + Δ₁ v`, counting the pairs of
-  adjacent indices twice.
+  convention for the cut-offs: with the inclusive cut-offs `S'_j = ∑_{k ≤ j} Δₖ` in place of
+  `S_j`, the paraproduct is `∑_{j ≥ 1} Δⱼ v` and the three terms add up to `v + Δ₁ v`, counting
+  the pair of adjacent indices `(0, 1)` both in the paraproduct and in the resonant part; for a
+  gap `N > 0` they add up to `v + Δ_N v`
+  (`TauCeti.BesovSpace.hasSum_lowPass_add_one_sub_paraproducts_add_resonant_of_toDistr_eq_volume`).
+  So Bony's decomposition with the inclusive cut-offs fails for every `v` with `Δ_N v ≠ 0`.
 
 Each example has a single block, which is a bounded function, so it lies in `B^s_{∞,q}` for every
 `s` and `q` (`TemperedDistribution.memBesov_of_littlewoodPaleyBlock_eq_ite`), in particular in
@@ -293,6 +296,50 @@ theorem hasSum_paraproduct_add_paraproduct_add_resonant_of_toDistr_eq_volume :
   refine h.congr_fun fun j ↦ ?_
   rw [block_smul_lowPass_eq_zero_of_toDistr_eq_volume hu, Lp.toTemperedDistribution_add,
     Lp.toTemperedDistribution_add, Lp.toTemperedDistribution_zero]
+
+/-! ### The inclusive cut-offs `S'_m = ∑_{k ≤ m} Δₖ`
+
+The inclusive cut-off `S'_m = ∑_{k ≤ m} Δₖ` is `S_{m+1}`, so `S'_{j-N} = S_{j+1-N}`, which
+vanishes for `j < N` in natural-number subtraction. For `N > 0` this is `S_{j-(N-1)}`: the
+paraproducts with the inclusive cut-offs and gap `N` are those with the exclusive cut-offs and gap
+`N - 1`, while the resonant part keeps the gap `N`. -/
+
+/-- **Bony's decomposition of `1 · v` with the inclusive cut-offs counts `Δ_N v` twice**
+(Bahouri–Chemin–Danchin, §2.6). Replace the cut-offs `S_m = ∑_{k < m} Δₖ` of the paraproducts by
+`S'_m = ∑_{k ≤ m} Δₖ = S_{m+1}`, keeping the resonant part, and let `N > 0`. If `u` is the
+constant `1`, then the three series `T'_u v = ∑_{j ≥ N} Δⱼ v`, `T'_v u = 0` and
+`R(u, v) = ∑_{k ≤ N} Δₖ v` add up to `v + Δ_N v`: the pair of blocks `(0, N)` is counted both in
+the paraproduct and in the resonant part. Compare
+`TauCeti.BesovSpace.hasSum_paraproduct_add_paraproduct_add_resonant_of_toDistr_eq_volume`, where
+the three series add up to `v`. -/
+theorem hasSum_lowPass_add_one_sub_paraproducts_add_resonant_of_toDistr_eq_volume (hN : 0 < N) :
+    HasSum (fun j ↦ ((u.lowPass (j + 1 - N) • v.block j + u.block j • v.lowPass (j + 1 - N) +
+        u.block j • ∑ k ∈ Finset.Icc (j - N) (j + N), v.block k :
+          Lp F p (volume : Measure E)) : 𝓢'(E, F)))
+      (v.toDistr + littlewoodPaleyBlock F φ N v.toDistr) := by
+  -- Write `N = M + 1`: the paraproducts are those of gap `M`, the resonant part has gap `M + 1`.
+  obtain ⟨M, rfl⟩ : ∃ M, N = M + 1 := ⟨N - 1, by omega⟩
+  simp_rw [Nat.add_sub_add_right]
+  have h := ((hasSum_lowPass_smul_block_of_toDistr_eq_volume hu M v).add hasSum_zero).add
+    (hasSum_block_smul_sum_block_of_toDistr_eq_volume hu (M + 1) v)
+  rw [add_zero, Finset.sum_range_succ _ (M + 1), ← add_assoc, sub_add_cancel] at h
+  refine h.congr_fun fun j ↦ ?_
+  rw [block_smul_lowPass_eq_zero_of_toDistr_eq_volume hu M, Lp.toTemperedDistribution_add,
+    Lp.toTemperedDistribution_add, Lp.toTemperedDistribution_zero]
+
+/-- **The inclusive cut-offs break Bony's decomposition.** With the cut-offs
+`S'_m = ∑_{k ≤ m} Δₖ` in place of `S_m = ∑_{k < m} Δₖ` and a gap `N > 0`, the three series of
+Bony's decomposition of `1 · v` do not add up to `v` as soon as `Δ_N v ≠ 0`: their sum is
+`v + Δ_N v`
+(`TauCeti.BesovSpace.hasSum_lowPass_add_one_sub_paraproducts_add_resonant_of_toDistr_eq_volume`).
+This is why the paraproducts use the exclusive cut-offs `S_{j-N}`. -/
+theorem not_hasSum_lowPass_add_one_sub_paraproducts_add_resonant_of_toDistr_eq_volume
+    (hN : 0 < N) (hv : v.block N ≠ 0) :
+    ¬HasSum (fun j ↦ ((u.lowPass (j + 1 - N) • v.block j + u.block j • v.lowPass (j + 1 - N) +
+        u.block j • ∑ k ∈ Finset.Icc (j - N) (j + N), v.block k :
+          Lp F p (volume : Measure E)) : 𝓢'(E, F))) v.toDistr := fun h ↦
+  hv <| block_eq_zero_iff.2 <| add_eq_left.1 <|
+    (hasSum_lowPass_add_one_sub_paraproducts_add_resonant_of_toDistr_eq_volume hu N v hN).unique h
 
 end Constant
 

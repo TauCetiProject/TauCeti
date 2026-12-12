@@ -49,6 +49,12 @@ line of a representation, `n` is the sign of a determinant.
 
 * `TopPair.diagonalChainActionMap_app_comp_eqToHom`: on the underlying relative chain complexes,
   the induced chain map is the chain map of the map of pairs.
+* `TopPair.diagonalChainAction_map_comp_eqToHom`: on the underlying relative chain complex, an
+  element acts by the coefficient map of its action on coefficients followed by the chain map of
+  its action on the pair.
+* `TopPair.eqToHom_comp_diagonalChainAction_map`: the same, read back in the values of the action.
+* `TopPair.limit_π_comp_eqToHom_comp_diagonalChainAction`: invariant chains are fixed by that
+  action.
 
 ## References
 
@@ -161,6 +167,67 @@ def diagonalChainActionFunctor :
 lemma diagonalChainAction_obj_eq (Y : SingleObj G) :
     (diagonalChainAction L P).obj Y = (P.obj Y).singularChainComplex (L.obj Y) :=
   singularChainComplexFunctor_obj_obj _ _
+
+/-- `TopPair.diagonalChainAction_map`, with the values of the action and of the bifunctor identified
+by `eqToHom`, so that the composites on both sides are taken in the same objects. -/
+lemma diagonalChainAction_map_eq_eqToHom {Y Y' : SingleObj G} (g : Y ⟶ Y') :
+    (diagonalChainAction L P).map g = eqToHom (diagonalChainAction_obj L P Y) ≫
+      (((singularChainComplexFunctor C).map (L.map g)).app (P.obj Y) ≫
+        ((singularChainComplexFunctor C).obj (L.obj Y')).map (P.map g)) ≫
+          eqToHom (diagonalChainAction_obj L P Y').symm :=
+  (conj_eqToHom_iff_heq _ _ _ (diagonalChainAction_obj L P Y')).2
+    (heq_of_eq (diagonalChainAction_map L P g))
+
+/-- **The diagonal action, read in the relative chain complex**: an element `g` acts on the
+relative singular chains `C(P; L)` by the coefficient map of its action on `L`, followed by the
+chain map of its action on the pair. -/
+@[reassoc]
+lemma diagonalChainAction_map_comp_eqToHom (g : G) :
+    (diagonalChainAction L P).map (X := SingleObj.star G) (Y := SingleObj.star G) g ≫
+        eqToHom (diagonalChainAction_obj_eq L (P := P) (SingleObj.star G)) =
+      eqToHom (diagonalChainAction_obj_eq L (P := P) (SingleObj.star G)) ≫
+        ((SSetPair.chainComplexFunctor C).map
+            (L.map (X := SingleObj.star G) (Y := SingleObj.star G) g)).app
+          (toSSetPair.obj (P.obj (SingleObj.star G))) ≫
+        singularChainComplexMap (P.map (X := SingleObj.star G) (Y := SingleObj.star G) g)
+          (L.obj (SingleObj.star G)) := by
+  rw [diagonalChainAction_map_eq_eqToHom]
+  simp [singularChainComplexFunctor_obj_map]
+
+/-- `TopPair.diagonalChainAction_map_comp_eqToHom`, read back in the values of the action: the
+action of `g` after the identification of the relative chain complex with the value of the action
+is the coefficient map of `g` followed by the chain map of `g` on the pair, then that
+identification. -/
+@[reassoc]
+lemma eqToHom_comp_diagonalChainAction_map (g : G) :
+    eqToHom (diagonalChainAction_obj_eq L (P := P) (SingleObj.star G)).symm ≫
+        (diagonalChainAction L P).map (X := SingleObj.star G) (Y := SingleObj.star G) g =
+      ((SSetPair.chainComplexFunctor C).map
+            (L.map (X := SingleObj.star G) (Y := SingleObj.star G) g)).app
+          (toSSetPair.obj (P.obj (SingleObj.star G))) ≫
+        singularChainComplexMap (P.map (X := SingleObj.star G) (Y := SingleObj.star G) g)
+          (L.obj (SingleObj.star G)) ≫
+        eqToHom (diagonalChainAction_obj_eq L (P := P) (SingleObj.star G)).symm := by
+  rw [(comp_eqToHom_iff _ _ _).1 (diagonalChainAction_map_comp_eqToHom L (P := P) g)]
+  simp
+
+/-- An invariant chain, read in the relative chain complex, is fixed by the action of every
+element: the inclusion of the invariant chains followed by the coefficient map of `g` and the
+chain map of `g` on the pair is the inclusion itself. -/
+@[reassoc]
+lemma limit_π_comp_eqToHom_comp_diagonalChainAction [HasLimit (diagonalChainAction L P)]
+    (g : G) :
+    limit.π (diagonalChainAction L P) (SingleObj.star G) ≫
+        eqToHom (diagonalChainAction_obj_eq L (P := P) (SingleObj.star G)) ≫
+        ((SSetPair.chainComplexFunctor C).map
+            (L.map (X := SingleObj.star G) (Y := SingleObj.star G) g)).app
+          (toSSetPair.obj (P.obj (SingleObj.star G))) ≫
+        singularChainComplexMap (P.map (X := SingleObj.star G) (Y := SingleObj.star G) g)
+          (L.obj (SingleObj.star G)) =
+      limit.π (diagonalChainAction L P) (SingleObj.star G) ≫
+        eqToHom (diagonalChainAction_obj_eq L (P := P) (SingleObj.star G)) := by
+  rw [← diagonalChainAction_map_comp_eqToHom, ← Category.assoc,
+    limit.w (diagonalChainAction L P) (j := SingleObj.star G) (j' := SingleObj.star G) g]
 
 /-- **The diagonal action of a coefficient acting by an integer.** If `g` acts on the coefficient
 object by multiplication by an integer `n`, then it acts on the relative chains of the pair by `n`

@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Data.Nat.Factorization.Induction
 public import Mathlib.Data.Nat.Totient
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import Mathlib.RingTheory.RootsOfUnity.Complex
+import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 /-!
@@ -35,6 +37,8 @@ three-primes problem is `∑_q μ(q) c_q(N) / φ(q)³`.
 * `TauCeti.ramanujanSum_congr`: `c_q(n)` depends only on `n` modulo `q`
   (`TauCeti.ramanujanSum_emod`, `TauCeti.ramanujanSum_add_natCast_mul`).
 * `TauCeti.ramanujanSum_mul`: `c_q(n)` is multiplicative in `q`.
+* `TauCeti.ramanujanSum_eq_sum_isUnit`: for `q ≠ 0`, the same sum over the units of `ZMod q`, with
+  the additive character `ZMod.toCircle`.
 * `TauCeti.ramanujanSum_zero_right`, `TauCeti.ramanujanSum_of_gcd_eq_one`: `c_q(0) = φ(q)`, and
   `c_q(n) = μ(q)` when `gcd(n, q) = 1`.
 * `TauCeti.ramanujanSum_prime_pow_succ`, `TauCeti.ramanujanSum_prime`,
@@ -102,6 +106,19 @@ theorem ramanujanSum_zero_left (n : ℤ) : ramanujanSum 0 n = 0 := by
 @[simp]
 theorem ramanujanSum_zero_right (q : ℕ) : ramanujanSum q 0 = q.totient := by
   simp [ramanujanSum_def, Nat.totient]
+
+/-- For `q ≠ 0`, the Ramanujan sum is the sum over the units `b` of `ZMod q` of the standard
+additive character `ZMod.toCircle` at `nb`: `c_q(n) = ∑_{b ∈ (ℤ/qℤ)ˣ} e(nb/q)`. -/
+theorem ramanujanSum_eq_sum_isUnit (q : ℕ) [NeZero q] (n : ℤ) :
+    ramanujanSum q n = ∑ b : ZMod q with IsUnit b, (ZMod.toCircle ((n : ZMod q) * b) : ℂ) := by
+  rw [ramanujanSum_def, sum_filter, sum_filter, ← ZMod.sum_val_eq_sum_range fun b ↦
+    if q.Coprime b then Complex.exp (2 * π * I * ((b * n / q : ℝ) : ℂ)) else 0]
+  refine sum_congr rfl fun b _ ↦ if_congr ?_ ?_ rfl
+  · rw [Nat.coprime_comm, ← ZMod.isUnit_iff_coprime, ZMod.natCast_zmod_val]
+  · conv_rhs => rw [← ZMod.natCast_zmod_val b, ← Int.cast_natCast, ← Int.cast_mul,
+      ZMod.toCircle_intCast]
+    push_cast
+    ring_nf
 
 /-- The terms `0 ≤ b < q` with `gcd(q, b) = d` contribute the Ramanujan sum `c_{q/d}(n)`. -/
 private theorem ramanujanSum_div_eq_sum_filter_gcd {q d : ℕ} (hd : d ∣ q) (hq : q ≠ 0) (n : ℤ) :

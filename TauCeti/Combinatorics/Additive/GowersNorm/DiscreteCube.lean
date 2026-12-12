@@ -147,6 +147,12 @@ theorem conjPow_ofReal (ω : ι → Bool) (x : ℝ) : conjPow ω x = x := by
   simp only [conjPow_apply]
   split_ifs <;> simp
 
+/-- Relabelling the coordinates of a vertex preserves its conjugation endomorphism. -/
+@[simp]
+theorem conjPow_comp_equiv {κ : Type*} [Fintype κ] (e : κ ≃ ι) (ω : ι → Bool) :
+    conjPow (ω ∘ e) = conjPow ω := by
+  simp only [conjPow, Equiv.hammingNorm_comp]
+
 /-- On `Fin.cons b ω`, `conjPow` is that of `ω`, followed by a conjugation if `b = true`. -/
 theorem conjPow_cons {k : ℕ} (b : Bool) (ω : Fin k → Bool) (z : ℂ) :
     conjPow (Fin.cons b ω : Fin (k + 1) → Bool) z =
@@ -216,6 +222,14 @@ theorem select_eq_piecewise (ω : ι → Bool) (x₀ x₁ : ∀ i, X i) :
 theorem select_apply (ω : ι → Bool) (x₀ x₁ : ∀ i, X i) (i : ι) :
     select ω x₀ x₁ i = if ω i then x₁ i else x₀ i := by
   simp [select, Set.piecewise]
+
+/-- Restricting or relabelling coordinates commutes with selecting a box vertex. -/
+@[simp]
+theorem select_comp {κ : Type*} (e : κ → ι) (ω : ι → Bool) (x₀ x₁ : ∀ i, X i) :
+    select (ω ∘ e) (fun i ↦ x₀ (e i)) (fun i ↦ x₁ (e i)) =
+      fun i ↦ select ω x₀ x₁ (e i) := by
+  ext i
+  simp only [select_apply, Function.comp_apply]
 
 @[simp]
 theorem select_zero (x₀ x₁ : ∀ i, X i) : select (0 : ι → Bool) x₀ x₁ = x₀ := by

@@ -285,7 +285,7 @@ theorem exists_sectionChartSobolevExtension_comp_sectionChartSobolevQuantization
   set B : γ → ParameterSymbol n Λ (ι → ℂ) (ι → ℂ) (0 + -2) := fun i ↦
     (ofSpatial (fun x ↦ ψ i x • ContinuousLinearMap.id ℂ (ι → ℂ))
       ((ψ i).contDiff.smul contDiff_const)).comp (expansionRightParametrix
-        (cutoffExpansion (s' i) (v' i) (b' i) (hb' i) (hk' i)) (he' i) N) with hB
+        (cutoffExpansion (s' i) (v' i) (b' i) (hb' i) (hk' i)) (he' i) N)
   -- The supports of the `ψᵢ` are compact, so symbols vanishing at the positions outside them have
   -- compact spatial support.
   set Kψ : γ → Compacts (CoordinateSpace n) := fun i ↦
@@ -296,9 +296,8 @@ theorem exists_sectionChartSobolevExtension_comp_sectionChartSobolevQuantization
   -- The symbols of `Bᵢ` vanish at the positions outside the support of `ψᵢ`.
   have hBψ (i : γ) (z : ℂ) (x : CoordinateSpace n) (hx : x ∉ tsupport (ψ i))
       (ξ : CoordinateSpace n) : ((B i).toSymbol z).coefficient (x, ξ) = 0 := by
-    by_cases hz : z ∈ Λ
-    · simp [hB, hz, image_eq_zero_of_notMem_tsupport hx]
-    · simp [(B i).toSymbol_of_notMem hz]
+    rw [coefficient_toSymbol]
+    exact coefficient_ofSpatial_smul_id_comp_eq_zero_of_notMem_tsupport (ψ i).contDiff _ hx ξ z
   have hQ (z : ℂ) (i : γ) : ((B i).toSymbol z).HasCompactSpatialSupport := hcs i (hBψ i z)
   -- Outside `Λ` the remainder symbols are replaced by `0`, so that they always have compact
   -- spatial support.

@@ -362,8 +362,5 @@ theorem homologyCross_comp_homologyMap_cubicalCrossProductRel_comp_cubicalHomolo
   rw [cubicalCrossProductShortComplexMap_τ₁, ComplexShape.ε_down_ℕ, Preadditive.zsmul_comp]
   push_cast
   simp only [Category.assoc]
-  -- `push_cast` writes the sign `(-1) ^ p` with the monoid power instance of `ℤ`, which `congr`
-  -- identifies with the power in the statement
-  congr 1
 
 end TauCeti

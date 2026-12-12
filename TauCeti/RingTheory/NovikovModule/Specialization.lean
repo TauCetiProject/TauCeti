@@ -65,7 +65,11 @@ are given by the rows of the cyclic matrices of `Φ` and `Ψ`
 `TauCeti.NovikovModule.cyclicComplexHomotopyEquiv_inv_f_basis`). Over a field
 and with finitely many degrees, the number of orbits on one side is then at least the total
 dimension of the homology of the cyclic complex on the other side
-(`TauCeti.NovikovModule.sum_finrank_homology_cyclicComplex_le_card`).
+(`TauCeti.NovikovModule.sum_finrank_homology_cyclicComplex_le_card`). If moreover the degrees of
+all the generators have one parity, or more generally take one value under an additive map that
+does not kill `1`, then the Laurent differential vanishes, and the homology of the cyclic complex
+has total rank exactly the number of orbits
+(`TauCeti.NovikovModule.sum_finrank_homology_cyclicComplex_of_map_eq`).
 
 In capped Hamiltonian Floer theory on a monotone target the generators are the capped
 contractible periodic orbits, `H` is the period group and recapping by `h` shifts the
@@ -484,6 +488,31 @@ theorem finrank_cyclicComplex_X [Nontrivial R] (a : A) :
   Module.finrank_eq_card_basis (cyclicComplexBasis R d hd δ hδ hδδ a)
 
 end CyclicComplex
+
+section Parity
+
+universe u v
+
+variable {R : Type u} [CommRing R] {H A B : Type*} [AddGroup H] [AddGroup A] [One A]
+  [DecidableEq A] [AddLeftCancelMonoid B] {ι₁ : Type v} [Fintype ι₁] {P₁ : ι₁ → Type*}
+  [∀ i, AddTorsor H (P₁ i)] {d : (Σ i, P₁ i) → A}
+  {hd : ∀ i (g : H) (p : P₁ i), d ⟨i, g +ᵥ p⟩ = d ⟨i, p⟩} {δ : (Σ i, P₁ i) → (Σ i, P₁ i) → R}
+  {hδ : IsLaurentKernel d d 1 δ} {hδδ : ∀ p q, kernelComp δ δ p q = 0}
+
+/-- **The cyclic complex of generators of one parity.** If an additive map `χ` that does not kill
+`1` takes one value on the degrees of all the generators, for instance the reduction modulo `2`
+when all the generators have degrees of one parity, then the Laurent differential `δ` vanishes
+(`TauCeti.gradedMatrix_eq_zero_of_map_eq`) and the cyclic complex has zero differential. With
+finitely many degrees, its homology therefore has total rank the number of orbits. -/
+theorem sum_finrank_homology_cyclicComplex_of_map_eq [Nontrivial R] [Fintype A] (χ : A →+ B)
+    (hχ : χ 1 ≠ 0) (hdχ : ∀ p q, χ (d p) = χ (d q)) :
+    ∑ a, Module.finrank R ((cyclicComplex R d hd δ hδ hδδ).homology a) = Fintype.card ι₁ := by
+  have hδ0 : δ = 0 := gradedMatrix_eq_zero_of_map_eq hδ.degree_eq χ hχ fun p q ↦ hdχ q p
+  subst hδ0
+  refine (sum_finrank_homology_gradedMatrixComplex_of_eq_zero cyclicMatrix_zero _).trans ?_
+  simp
+
+end Parity
 
 section CyclicComplexHomotopyEquiv
 

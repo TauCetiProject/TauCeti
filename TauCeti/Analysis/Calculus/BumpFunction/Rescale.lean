@@ -36,6 +36,11 @@ derivative of any `C¹` compactly supported function is finite
   are rescalings of each other.
 * `ContDiffBump.fderiv_normed_apply_eq_of_rOut_div_rIn_eq`: the corresponding rescaling of the
   directional derivatives.
+* `ContDiffBump.fderiv_normed_eq_zero_of_norm_lt`,
+  `ContDiffBump.continuous_fderiv_normed_apply`: the derivative of a normalized bump vanishes on
+  the ball of its inner radius, and its directional derivatives are continuous.
+* `ContDiffBump.norm_fderiv_normed_le_of_rOut_div_rIn_eq`: the sup bound of the derivative of a
+  normalized bump scales like `c ^ (n + 1)` under rescaling by `c`.
 * `ContDiffBump.lintegral_eNorm_mul_eNorm_fderiv_normed_apply_eq`: the first moment of a
   directional derivative of a normalized bump only depends on the ratio of its radii.
 * `HasCompactSupport.lintegral_eNorm_mul_eNorm_fderiv_apply_ne_top`: this first moment is finite.
@@ -46,7 +51,7 @@ public section
 noncomputable section
 
 open ContinuousLinearMap MeasureTheory
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
@@ -72,6 +77,20 @@ theorem apply_eq_apply_smul_of_rOut_div_rIn_eq [HasContDiffBump E] (φ ψ : Cont
     φ x = ψ ((ψ.rIn / φ.rIn) • x) := by
   rw [φ.apply, ψ.apply, h, sub_zero, sub_zero, smul_smul,
     show ψ.rIn⁻¹ * (ψ.rIn / φ.rIn) = φ.rIn⁻¹ by field_simp [ψ.rIn_pos.ne']]
+
+/-- A normalized bump is constant on the ball of its inner radius, so its derivative vanishes
+there. -/
+theorem fderiv_normed_eq_zero_of_norm_lt [HasContDiffBump E] [MeasurableSpace E] {μ : Measure E}
+    (η : ContDiffBump (0 : E)) {y : E} (hy : ‖y‖ < η.rIn) : fderiv ℝ (η.normed μ) y = 0 := by
+  have h : η.normed μ =ᶠ[𝓝 y] fun _ ↦ 1 / ∫ z, η z ∂μ := by
+    filter_upwards [Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hy)] with z hz
+    rw [normed_def, η.one_of_mem_closedBall (Metric.ball_subset_closedBall hz)]
+  rw [h.fderiv_eq, fderiv_const_apply]
+
+/-- The directional derivative `y ↦ ∂ᵥ η y` of a normalized bump is continuous. -/
+theorem continuous_fderiv_normed_apply [HasContDiffBump E] [MeasurableSpace E] {μ : Measure E}
+    (η : ContDiffBump (0 : E)) (v : E) : Continuous fun y ↦ fderiv ℝ (η.normed μ) y v :=
+  (η.contDiff_normed (n := 1)).continuous_fderiv_apply_const one_ne_zero v
 
 variable [FiniteDimensional ℝ E]
 
@@ -131,5 +150,21 @@ theorem lintegral_eNorm_mul_eNorm_fderiv_normed_apply_eq [MeasurableSpace E] [Bo
   -- Change variables `s = c • t`.
   rw [lintegral_const_mul' _ _ eNorm_ne_top, Measure.lintegral_comp_smul μ w hc.ne', ← mul_assoc,
     hone, one_mul]
+
+/-- **Rescaled bound for the derivative of a normalized bump.** If `φ` and `ψ` have the same ratio
+of radii and `‖D(ψ.normed μ)‖ ≤ M`, then `‖D(φ.normed μ)‖ ≤ c ^ (n + 1) M`, where
+`c = ψ.rIn / φ.rIn` and `n = dim E`. -/
+theorem norm_fderiv_normed_le_of_rOut_div_rIn_eq [MeasurableSpace E] [BorelSpace E]
+    {μ : Measure E} [μ.IsAddHaarMeasure] (φ ψ : ContDiffBump (0 : E))
+    (h : φ.rOut / φ.rIn = ψ.rOut / ψ.rIn) {M : ℝ}
+    (hM : ∀ y, ‖fderiv ℝ (ψ.normed μ) y‖ ≤ M) (x : E) :
+    ‖fderiv ℝ (φ.normed μ) x‖ ≤ (ψ.rIn / φ.rIn) ^ (Module.finrank ℝ E + 1) * M := by
+  have hc : 0 ≤ ψ.rIn / φ.rIn := (div_pos ψ.rIn_pos φ.rIn_pos).le
+  refine opNorm_le_bound _ (mul_nonneg (pow_nonneg hc _) ((norm_nonneg _).trans (hM 0)))
+    fun v ↦ ?_
+  rw [fderiv_normed_apply_eq_of_rOut_div_rIn_eq φ ψ h, norm_mul, norm_pow, Real.norm_of_nonneg hc,
+    mul_assoc]
+  gcongr
+  exact (le_opNorm _ _).trans (by gcongr; exact hM _)
 
 end ContDiffBump

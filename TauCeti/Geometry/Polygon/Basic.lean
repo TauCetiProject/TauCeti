@@ -192,6 +192,12 @@ theorem edgePath_add (k : Fin n) (r c : R) : poly.edgePath R k (r + c) =
     c • (poly (finRotate n k) -ᵥ poly k) +ᵥ poly.edgePath R k r := by
   simp only [edgePath, AffineMap.lineMap_apply, vadd_vadd, ← add_smul, add_comm]
 
+/-- In a module, edge `k` of a polygon starts at vertex `k` and moves along the edge vector to
+the next vertex. -/
+theorem edgePath_apply (poly : Polygon V n) (k : Fin n) (t : R) :
+    poly.edgePath R k t = poly k + t • (poly (finRotate n k) - poly k) := by
+  rw [edgePath, AffineMap.lineMap_apply_module', add_comm]
+
 end EdgePath
 
 /-! ### Points of the boundary -/

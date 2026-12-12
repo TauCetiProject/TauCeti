@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedChainComplex
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedCochainComplex
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Projectivization
 public import TauCeti.Geometry.Manifold.Projectivization.Signs
+import TauCeti.Algebra.Homology.ModuleCat.HomologyOfDEqZero
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.Morse.Boundary.SignedDifferential
 import TauCeti.LinearAlgebra.Finsupp.LSum
@@ -65,10 +66,10 @@ So a multiple `n` of the saddle is a boundary exactly when `n` is even
 (`single_mem_range_signedMorseBoundary_iff_even_projectiveMomentFunction_real`): this is the
 computation `H₁(ℝℙ²; ℤ) = ℤ/2` on the level of the integral Morse boundary.
 
-Since the minimum is unique and `ℝℙ²` has dimension two, the integral Morse boundary squares to
-zero (`signedMorseBoundary_comp_signedMorseBoundary_projectiveMomentFunction_real`), so the
-integral Morse chain complex `TauCeti.IsAdaptedPseudoGradient.signedMorseComplex` is defined, and
-its homology is that of `ℝℙ²`:
+Every adapted pseudo-gradient of the moment function is Morse–Smale
+(`isMorseSmale_projectiveMomentFunction_real`), so the integral Morse chain complex
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseComplex` is defined, and its homology is
+that of `ℝℙ²`:
 
 * `H₀ = R` with coefficients in any ring `R`, for every adapted pseudo-gradient;
 * `H₁ = ℤ/2` and `H₂ = 0` over `ℤ`, for the adapted pseudo-gradients commuting with the sign
@@ -78,8 +79,9 @@ its homology is that of `ℝℙ²`:
   `mem_range_signedMorseBoundaryAt_one_iff_projectiveMomentFunction_real`). Modulo two all three
   homology groups are instead `ZMod 2`.
 
-The integral Morse cochain complex `TauCeti.IsAdaptedPseudoGradient.signedMorseCochainComplex`,
-`Hom_ℤ(CM_*(f; ℤ), R)`, is then defined too, and its cohomology is that of `ℝℙ²`:
+The integral Morse cochain complex
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseCochainComplex`, `Hom_ℤ(CM_*(f; ℤ), R)`, is
+then defined too, and its cohomology is that of `ℝℙ²`:
 
 * `H⁰ = R` with coefficients in any ring `R`, for every adapted pseudo-gradient, since the
   coboundary out of degree `0` is the transpose of `d₁ = 0`;
@@ -90,14 +92,14 @@ The integral Morse cochain complex `TauCeti.IsAdaptedPseudoGradient.signedMorseC
 So the torsion of `H₁` reappears in `H²`, as the universal coefficient theorem predicts. It is
 detected by the coefficients `ℤ/2`: the reduction modulo two `H²(ℝℙ²; ℤ) → H²(ℝℙ²; ℤ/2)` and the
 Bockstein map `H¹(ℝℙ²; ℤ/2) → H²(ℝℙ²; ℤ)` are bijective, by the long exact cohomology sequence of
-`0 → ℤ --2--> ℤ → ℤ/2 → 0` (`TauCeti.IsAdaptedPseudoGradient.signedMorseBockstein`), since
-`H¹(ℝℙ²; ℤ) = 0`, `H³(ℝℙ²; ℤ) = 0` and `H²(ℝℙ²; ℤ)` is killed by `2`. Moreover
-`H⁰ = ℤ` differs from `H₂ = 0`: Poincaré duality with untwisted coefficients fails on the
-nonorientable `ℝℙ²`. With coefficients in the orientation local system `o(Tℝℙ²)` it holds: the
-Morse homology of `-f` in degree `2` with coefficients in `o(Tℝℙ²)` is `R` over any ring `R`, for
-every adapted pseudo-gradient and all orientations, since by Poincaré duality with coefficients in
-the orientation system (`IsMorseSmale.signedMorseCohomologyEquivNegSignLocalSystemHomology` in the
-namespace `TauCeti.IsAdaptedPseudoGradient`) it is the integral Morse cohomology `H⁰ = R` of `f`.
+`0 → ℤ --2--> ℤ → ℤ/2 → 0` (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseBockstein`),
+since `H¹(ℝℙ²; ℤ) = 0`, `H³(ℝℙ²; ℤ) = 0` and `H²(ℝℙ²; ℤ)` is killed by `2`. Moreover `H⁰ = ℤ`
+differs from `H₂ = 0`: Poincaré duality with untwisted coefficients fails on the nonorientable
+`ℝℙ²`. With coefficients in the orientation local system `o(Tℝℙ²)` it holds: the Morse homology of
+`-f` in degree `2` with coefficients in `o(Tℝℙ²)` is `R` over any ring `R`, for every adapted
+pseudo-gradient and all orientations, since by Poincaré duality with coefficients in the orientation
+system (`IsMorseSmale.signedMorseCohomologyEquivNegSignLocalSystemHomology` in the namespace
+`TauCeti.IsAdaptedPseudoGradient`) it is the integral Morse cohomology `H⁰ = R` of `f`.
 
 ## Main declarations
 
@@ -130,7 +132,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `nonempty_linearEquiv_homology_one_signedMorseComplex_projectiveMomentFunction_real`,
   `isZero_homology_two_signedMorseComplex_projectiveMomentFunction_real`: the integral Morse
   homology in degree `0` is `R` over any ring; over `ℤ`, for pseudo-gradients commuting with the
-  sign changes, it is `ℤ/2` in degree `1` and `0` in degree `2`.
+  sign changes, it is `ℤ/2` in degree `1` and `0` in degree `2`, and so in every degree `p ≥ 2`
+  (`isZero_homology_signedMorseComplex_projectiveMomentFunction_real_of_two_le`).
 * `mem_range_lcomp_signedMorseBoundaryAt_one_iff_projectiveMomentFunction_real`: over `ℤ`, for
   pseudo-gradients commuting with the sign changes, an integral cochain of index two is a
   coboundary exactly when its value at the maximum is even.
@@ -275,8 +278,7 @@ theorem signedMorseBoundary_single_eq_zero_projectiveMomentFunction_real
 
 /-- **`∂² = 0` on `ℝℙ²`.** For every pseudo-gradient adapted to the moment function on the real
 projective plane and every choice of orientations of the unstable manifolds, the integral Morse
-boundary squares to zero, with coefficients in any ring. So the integral Morse chain complex
-`TauCeti.IsAdaptedPseudoGradient.signedMorseComplex` of `ℝℙ²` is defined. -/
+boundary squares to zero, with coefficients in any ring. -/
 theorem signedMorseBoundary_comp_signedMorseBoundary_projectiveMomentFunction_real
     (hX : IsAdaptedPseudoGradient (projectiveMomentFunction ℝ w) X)
     (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
@@ -287,7 +289,7 @@ theorem signedMorseBoundary_comp_signedMorseBoundary_projectiveMomentFunction_re
 
 /-- For distinct weights, the moment function on `ℝℙ²` has exactly one critical point of each index
 `k ≤ 2`. -/
-private theorem exists_forall_eq_projectiveMomentFunction_real (hw : Injective w) {k : ℕ}
+theorem exists_forall_eq_projectiveMomentFunction_real (hw : Injective w) {k : ℕ}
     (hk : k ≤ 2) :
     ∃ p : {p : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) //
         manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) p = k}, ∀ q, q = p :=
@@ -314,12 +316,15 @@ coefficients in any ring `R`, is `R`, since the minimum is the only critical poi
 theorem nonempty_linearEquiv_homology_zero_signedMorseComplex_projectiveMomentFunction_real
     (hX : IsAdaptedPseudoGradient (projectiveMomentFunction ℝ w) X)
     (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
-    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X) {R : Type*} [Ring R]
-    (hsq : hX.signedMorseBoundary 𝔬 hf R ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0) :
-    Nonempty ((hX.signedMorseComplex 𝔬 hf R hsq).homology 0 ≃ₗ[R] R) := by
+    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X) {R : Type*} [Ring R] :
+    Nonempty
+      ((hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
+        |>.signedMorseComplex 𝔬 hf R).homology 0 ≃ₗ[R] R) := by
+  have hMS :=
+    hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
   have hw := isMorse_projectiveMomentFunction_iff.1 hf
   obtain ⟨p, hp⟩ := exists_forall_eq_projectiveMomentFunction_real hw (k := 0) (by norm_num)
-  exact nonempty_linearEquiv_homology_zero_signedMorseComplex hsq
+  exact hMS.nonempty_linearEquiv_homology_zero_signedMorseComplex
     (IsMorseSmale.signedMorseBoundaryAt_zero_eq_zero_of_unique_index_zero hf
       (hX.isMorseSmale_projectiveMomentFunction_real hw)
       (subsingleton_setOf_manifoldMorseIndex_projectiveMomentFunction_real hw 0)) p hp
@@ -753,16 +758,19 @@ choice of orientations, the integral Morse homology in degree `1` is `ℤ/2`: ev
 one is a cycle, and it is a boundary exactly when its coefficient at the saddle is even. -/
 theorem nonempty_linearEquiv_homology_one_signedMorseComplex_projectiveMomentFunction_real
     (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
-    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X)
-    (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0) :
-    Nonempty ((hX.signedMorseComplex 𝔬 hf ℤ hsq).homology 1 ≃ₗ[ℤ] ZMod 2) := by
+    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X) :
+    Nonempty
+      ((hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
+        |>.signedMorseComplex 𝔬 hf ℤ).homology 1 ≃ₗ[ℤ] ZMod 2) := by
+  have hMS :=
+    hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
   have hw := isMorse_projectiveMomentFunction_iff.1 hf
   obtain ⟨q, -⟩ := exists_forall_eq_projectiveMomentFunction_real hw (k := 1) (by norm_num)
-  set K := hX.signedMorseComplex 𝔬 hf ℤ hsq
+  set K := hMS.signedMorseComplex 𝔬 hf ℤ
   have hm : (ComplexShape.down ℕ).next 1 = 0 := ChainComplex.next_nat_succ 0
   -- Every chain of index one is a cycle, since the minimum is unique, so the homology in degree
   -- one is the quotient of the chains by the boundaries.
-  have hd0 : K.d 1 0 = 0 := signedMorseComplex_d_eq_zero_of_signedMorseBoundaryAt_eq_zero hsq 0
+  have hd0 : K.d 1 0 = 0 := hMS.signedMorseComplex_d_eq_zero_of_signedMorseBoundaryAt_eq_zero 0
     (IsMorseSmale.signedMorseBoundaryAt_zero_eq_zero_of_unique_index_zero hf
       (hX.isMorseSmale_projectiveMomentFunction_real hw)
       (subsingleton_setOf_manifoldMorseIndex_projectiveMomentFunction_real hw 0))
@@ -781,9 +789,9 @@ theorem nonempty_linearEquiv_homology_one_signedMorseComplex_projectiveMomentFun
   -- The differential of `K` into degree one is the graded integral Morse boundary, and the terms
   -- of `K` are the chain modules by definition (`signedMorseComplex_X`).
   have hd : (K.d (1 + 1) 1).hom = hX.signedMorseBoundaryAt 𝔬 hf ℤ 1 :=
-    LinearMap.ext (signedMorseComplex_d_apply hsq 1)
+    LinearMap.ext (hMS.signedMorseComplex_d_apply 1)
   rw [← hd, ← ChainComplex.prev ℕ 1] at hexact
-  exact ⟨((K.isoHomologyι 1 0 hm hd0) ≪≫ (K.sc 1).moduleCatOpcyclesIso).toLinearEquiv.trans
+  exact ⟨(K.homologyLinearEquivQuotOfOutgoingDEqZero rfl hm hd0).trans
     (hexact.linearEquivOfSurjective hψ)⟩
 
 include hX hXε in
@@ -795,14 +803,34 @@ homology is instead `ZMod 2`
 (`IsMorseSmale.finrank_homology_morseComplex_projectiveMomentFunction_real`). -/
 theorem isZero_homology_two_signedMorseComplex_projectiveMomentFunction_real
     (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
-    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X)
-    (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0) :
-    CategoryTheory.Limits.IsZero ((hX.signedMorseComplex 𝔬 hf ℤ hsq).homology 2) := by
+    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X) :
+    CategoryTheory.Limits.IsZero
+      ((hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
+        |>.signedMorseComplex 𝔬 hf ℤ).homology 2) := by
+  have hMS :=
+    hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
   -- The differential out of degree two is injective, so there are no nonzero cycles.
-  refine (hX.signedMorseComplex 𝔬 hf ℤ hsq).isZero_homology_of_injective_d
+  refine (hMS.signedMorseComplex 𝔬 hf ℤ).isZero_homology_of_injective_d
     (ChainComplex.next_nat_succ 1) fun a b hab ↦ ?_
   exact injective_signedMorseBoundaryAt_one_projectiveMomentFunction_real hX hXε hf 𝔬 <|
-    (signedMorseComplex_d_apply hsq 1 a).symm.trans (hab.trans (signedMorseComplex_d_apply hsq 1 b))
+    (hMS.signedMorseComplex_d_apply 1 a).symm.trans (hab.trans (hMS.signedMorseComplex_d_apply 1 b))
+
+include hX hXε in
+/-- **`Hₚ(ℝℙ²; ℤ) = 0` for `p ≥ 2`.** For an adapted pseudo-gradient of the moment function on the
+real projective plane which commutes with the sign changes of the homogeneous coordinates, and
+every choice of orientations, the integral Morse homology vanishes in every degree `p ≥ 2`: in
+degree `2` by `isZero_homology_two_signedMorseComplex_projectiveMomentFunction_real`, and above the
+dimension because there are no chains. -/
+theorem isZero_homology_signedMorseComplex_projectiveMomentFunction_real_of_two_le
+    (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
+    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X) {p : ℕ} (hp : 2 ≤ p) :
+    CategoryTheory.Limits.IsZero
+      ((hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
+        |>.signedMorseComplex 𝔬 hf ℤ).homology p) := by
+  obtain rfl | hp := hp.eq_or_lt
+  · exact isZero_homology_two_signedMorseComplex_projectiveMomentFunction_real hX hXε hf 𝔬
+  · exact IsMorseSmale.isZero_homology_signedMorseComplex_of_finrank_lt _
+      (by rwa [Module.finrank_fin_fun])
 
 /-! ### The integral Morse cohomology of `ℝℙ²` -/
 
@@ -816,12 +844,15 @@ differs from the homology `H₂ = 0` of the complementary degree
 the nonorientable `ℝℙ²`. -/
 theorem nonempty_linearEquiv_homology_zero_signedMorseCochainComplex_projectiveMomentFunction_real
     (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
-    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X) {R : Type*} [Ring R]
-    (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0) :
-    Nonempty ((hX.signedMorseCochainComplex 𝔬 hf R hsq).homology 0 ≃ₗ[R] R) := by
+    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X) {R : Type*} [Ring R] :
+    Nonempty
+      ((hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
+        |>.signedMorseCochainComplex 𝔬 hf R).homology 0 ≃ₗ[R] R) := by
+  have hMS :=
+    hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
   have hw := isMorse_projectiveMomentFunction_iff.1 hf
   obtain ⟨p, hp⟩ := exists_forall_eq_projectiveMomentFunction_real hw (k := 0) (by norm_num)
-  exact nonempty_linearEquiv_homology_zero_signedMorseCochainComplex hsq
+  exact hMS.nonempty_linearEquiv_homology_zero_signedMorseCochainComplex
     (IsMorseSmale.signedMorseBoundaryAt_zero_eq_zero_of_unique_index_zero hf
       (hX.isMorseSmale_projectiveMomentFunction_real hw)
       (subsingleton_setOf_manifoldMorseIndex_projectiveMomentFunction_real hw 0)) p hp
@@ -856,18 +887,21 @@ degree `1` multiplies the value at the saddle by `±2`, so it is injective. The 
 appears in `H²` instead. -/
 theorem isZero_homology_one_signedMorseCochainComplex_projectiveMomentFunction_real
     (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
-    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X)
-    (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0) :
-    CategoryTheory.Limits.IsZero ((hX.signedMorseCochainComplex 𝔬 hf ℤ hsq).homology 1) := by
+    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X) :
+    CategoryTheory.Limits.IsZero
+      ((hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
+        |>.signedMorseCochainComplex 𝔬 hf ℤ).homology 1) := by
+  have hMS :=
+    hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
   have hw := isMorse_projectiveMomentFunction_iff.1 hf
   obtain ⟨p, -⟩ := exists_forall_eq_projectiveMomentFunction_real hw (k := 2) le_rfl
   obtain ⟨q, hq⟩ := exists_forall_eq_projectiveMomentFunction_real hw (k := 1) (by norm_num)
-  refine (hX.signedMorseCochainComplex 𝔬 hf ℤ hsq).isZero_homology_of_injective_d
+  refine (hMS.signedMorseCochainComplex 𝔬 hf ℤ).isZero_homology_of_injective_d
     (CochainComplex.next ℕ 1) fun (a b : ({q : criticalPoints 𝓘(ℝ, Fin 2 → ℝ)
       (projectiveMomentFunction ℝ w) // manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ)
         (projectiveMomentFunction ℝ w) q = 1} →₀ ℤ) →ₗ[ℤ] ℤ) hab ↦ ?_
-  replace hab := (signedMorseCochainComplex_d_apply hsq 1 a).symm.trans
-    (hab.trans (signedMorseCochainComplex_d_apply hsq 1 b))
+  replace hab := (hMS.signedMorseCochainComplex_d_apply 1 a).symm.trans
+    (hab.trans (hMS.signedMorseCochainComplex_d_apply 1 b))
   -- The coboundaries of `a` and `b` agree at the maximum, so `a` and `b` agree at the saddle.
   have hp := LinearMap.congr_fun hab (Finsupp.single p 1)
   rw [signedMorseBoundaryAt_one_comp_projectiveMomentFunction_real hX hf 𝔬 a p q,
@@ -924,15 +958,18 @@ integral Morse cohomology of `ℝℙ²` is `ℤ`, `0` and `ℤ/2` in degrees `0`
 integral Morse homology is `ℤ`, `ℤ/2` and `0`. -/
 theorem nonempty_linearEquiv_homology_two_signedMorseCochainComplex_projectiveMomentFunction_real
     (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
-    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X)
-    (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0) :
-    Nonempty ((hX.signedMorseCochainComplex 𝔬 hf ℤ hsq).homology 2 ≃ₗ[ℤ] ZMod 2) := by
+    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X) :
+    Nonempty
+      ((hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
+        |>.signedMorseCochainComplex 𝔬 hf ℤ).homology 2 ≃ₗ[ℤ] ZMod 2) := by
+  have hMS :=
+    hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
   have hw := isMorse_projectiveMomentFunction_iff.1 hf
   obtain ⟨p, -⟩ := exists_forall_eq_projectiveMomentFunction_real hw (k := 2) le_rfl
-  set K := hX.signedMorseCochainComplex 𝔬 hf ℤ hsq
+  set K := hMS.signedMorseCochainComplex 𝔬 hf ℤ
   -- There are no cochains of index three, so every cochain of index two is a cocycle and the
   -- cohomology in degree two is the quotient of the cochains by the coboundaries.
-  have hd : K.d 2 3 = 0 := (isZero_signedMorseCochainComplex_X_of_finrank_lt hsq
+  have hd : K.d 2 3 = 0 := (hMS.isZero_signedMorseCochainComplex_X_of_finrank_lt
     (by rw [Module.finrank_fin_fun]; norm_num)).eq_of_tgt _ _
   -- The value at the maximum modulo two vanishes exactly on the coboundaries.
   let ψ : (({p : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) //
@@ -952,22 +989,21 @@ theorem nonempty_linearEquiv_homology_two_signedMorseCochainComplex_projectiveMo
   -- and the terms of `K` are the modules of additive maps by definition
   -- (`signedMorseCochainComplex_X`).
   have hd' : (K.d 1 (1 + 1)).hom = LinearMap.lcomp ℤ ℤ (hX.signedMorseBoundaryAt 𝔬 hf ℤ 1) :=
-    (congrArg ModuleCat.Hom.hom (signedMorseCochainComplex_d hsq 1)).trans (ModuleCat.hom_ofHom _)
+    (congrArg ModuleCat.Hom.hom (hMS.signedMorseCochainComplex_d 1)).trans (ModuleCat.hom_ofHom _)
   rw [← hd'] at hexact
-  exact ⟨(K.homologyIsoSc' 1 2 3 (by simp) (by simp) ≪≫ (K.sc' 1 2 3).asIsoHomologyι hd ≪≫
-    (K.sc' 1 2 3).moduleCatOpcyclesIso).toLinearEquiv.trans
-      (hexact.linearEquivOfSurjective hψ)⟩
+  exact ⟨(K.homologyLinearEquivQuotOfOutgoingDEqZero (by simp) (by simp) hd).trans
+    (hexact.linearEquivOfSurjective hψ)⟩
 
 include hX hXε in
 /-- On `ℝℙ²`, the integral Morse cohomology in degree `2` is killed by `2`. -/
 private theorem two_nsmul_eq_zero_homology_two_projectiveMomentFunction_real
     (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
     (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X)
-    (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0)
-    (y : (hX.signedMorseCochainComplex 𝔬 hf ℤ hsq).homology 2) : 2 • y = 0 := by
+    (y : (hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
+      |>.signedMorseCochainComplex 𝔬 hf ℤ).homology 2) : 2 • y = 0 := by
   obtain ⟨e⟩ :=
     nonempty_linearEquiv_homology_two_signedMorseCochainComplex_projectiveMomentFunction_real hX hXε
-      hf 𝔬 hsq
+      hf 𝔬
   refine e.injective ?_
   rw [map_nsmul, map_zero]
   generalize e y = x
@@ -984,20 +1020,23 @@ So the nonzero class of `H²(ℝℙ²; ℤ/2)` is the reduction of the nonzero t
 `H²(ℝℙ²; ℤ)`. -/
 theorem bijective_signedMorseCohomologyCoeffMap_two_projectiveMomentFunction_real
     (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
-    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X)
-    (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0) :
+    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X) :
     Function.Bijective
-      (hX.signedMorseCohomologyCoeffMap 𝔬 hf hsq (Int.castRingHom (ZMod 2)) 2).hom := by
+      (hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
+        |>.signedMorseCohomologyCoeffMap 𝔬 hf (Int.castRingHom (ZMod 2)) 2).hom := by
+  have hMS :=
+    hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
   refine ⟨(injective_iff_map_eq_zero _).2 fun y hy ↦ ?_, fun x ↦ ?_⟩
   · -- A class reducing to zero is `2` times a class, hence zero.
-    obtain ⟨y', rfl⟩ := (signedMorseCohomologyCoeffMap_eq_zero_iff hsq 2 y).1 hy
+    obtain ⟨y', rfl⟩ := (hMS.signedMorseCohomologyCoeffMap_eq_zero_iff 2 y).1 hy
     exact two_nsmul_eq_zero_homology_two_projectiveMomentFunction_real hX
-      hXε hf 𝔬 hsq y'
+      hXε hf 𝔬 y'
   · -- Every class has vanishing Bockstein, which lies in `H³(ℝℙ²; ℤ) = 0`.
-    have h3 : Subsingleton ((hX.signedMorseCochainComplex 𝔬 hf ℤ hsq).homology 3) :=
-      ModuleCat.isZero_iff_subsingleton.1 (isZero_homology_signedMorseCochainComplex_of_finrank_lt
-        hsq (by rw [Module.finrank_fin_fun]; norm_num))
-    exact (signedMorseBockstein_eq_zero_iff hsq 2 rfl x).1 (Subsingleton.elim _ _)
+    have h3 : Subsingleton ((hMS.signedMorseCochainComplex 𝔬 hf ℤ).homology 3) :=
+      ModuleCat.isZero_iff_subsingleton.1
+        (hMS.isZero_homology_signedMorseCochainComplex_of_finrank_lt
+          (by rw [Module.finrank_fin_fun]; norm_num))
+    exact (hMS.signedMorseBockstein_eq_zero_iff 2 rfl x).1 (Subsingleton.elim _ _)
 
 include hX hXε in
 /-- **The Bockstein map `H¹(ℝℙ²; ℤ/2) → H²(ℝℙ²; ℤ)` is bijective.** For an adapted pseudo-gradient
@@ -1008,20 +1047,22 @@ because `H¹(ℝℙ²; ℤ) = 0`, so no class modulo two of degree `1` but zero 
 surjective because `H²(ℝℙ²; ℤ) = ℤ/2` is killed by `2`. -/
 theorem bijective_signedMorseBockstein_one_projectiveMomentFunction_real
     (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
-    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X)
-    (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0) :
-    Function.Bijective (hX.signedMorseBockstein 𝔬 hf hsq 2 1 2 rfl).hom := by
+    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X) :
+    Function.Bijective
+      (hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
+        |>.signedMorseBockstein 𝔬 hf 2 1 2 rfl).hom := by
+  have hMS :=
+    hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
   refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
   · -- A class with vanishing Bockstein is the reduction of a class of `H¹(ℝℙ²; ℤ) = 0`.
-    obtain ⟨y, rfl⟩ := (signedMorseBockstein_eq_zero_iff hsq 2 rfl x).1 hx
-    have h1 : Subsingleton ((hX.signedMorseCochainComplex 𝔬 hf ℤ hsq).homology 1) :=
+    obtain ⟨y, rfl⟩ := (hMS.signedMorseBockstein_eq_zero_iff 2 rfl x).1 hx
+    have h1 : Subsingleton ((hMS.signedMorseCochainComplex 𝔬 hf ℤ).homology 1) :=
       ModuleCat.isZero_iff_subsingleton.1
-        (isZero_homology_one_signedMorseCochainComplex_projectiveMomentFunction_real hX hXε hf 𝔬
-          hsq)
+        (isZero_homology_one_signedMorseCochainComplex_projectiveMomentFunction_real hX hXε hf 𝔬)
     rw [Subsingleton.elim y 0, map_zero]
-  · exact (exists_signedMorseBockstein_eq_iff hsq 2 rfl y).2
+  · exact (hMS.exists_signedMorseBockstein_eq_iff 2 rfl y).2
       (two_nsmul_eq_zero_homology_two_projectiveMomentFunction_real hX hXε
-        hf 𝔬 hsq y)
+        hf 𝔬 y)
 
 end Maximum
 
@@ -1048,22 +1089,18 @@ theorem nonempty_linearEquiv_homology_neg_two_twistedMorseComplex_neg_projective
           (Set.equivOfEq criticalPoints_neg p).property)).weight i < 0} → ℝ)
         (Fin (manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (-projectiveMomentFunction ℝ w) p)))
     {R : Type} [Ring R] :
-    Nonempty (((hX.neg hf).twistedMorseComplex (𝔬.neg hf o')
+    Nonempty ((((hX.isMorseSmale_projectiveMomentFunction_real
+      (isMorse_projectiveMomentFunction_iff.1 hf)).neg hf).twistedMorseComplex hf.neg (𝔬.neg hf o')
       (VectorBundleOrientationCover.signLocalSystem (Fin 2 → ℝ)
         (TangentSpace 𝓘(ℝ, Fin 2 → ℝ) : ℙ ℝ (Fin 3 → ℝ) → Type) R
-        (Fintype.card_fin (finrank ℝ (Fin 2 → ℝ)))) hf.neg
-      ((hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
-        ).twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg_eq_zero_of_int 𝔬 hf o'
-          (signedMorseBoundary_comp_signedMorseBoundary_projectiveMomentFunction_real hX hf 𝔬 ℤ))
-      ).homology (-2) ≃ₗ[R] R) := by
-  have hsqℤ := signedMorseBoundary_comp_signedMorseBoundary_projectiveMomentFunction_real hX hf 𝔬 ℤ
+        (Fintype.card_fin (finrank ℝ (Fin 2 → ℝ))))).homology (-2) ≃ₗ[R] R) := by
   obtain ⟨e⟩ :=
     nonempty_linearEquiv_homology_zero_signedMorseCochainComplex_projectiveMomentFunction_real hX hf
-      𝔬 (R := R) hsqℤ
+      𝔬 (R := R)
   have hMS :=
     hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
   -- Poincaré duality with coefficients in the orientation system, for `0 + 2 = dim ℝℙ²`.
-  exact ⟨(hMS.signedMorseCohomologyEquivNegSignLocalSystemHomology 𝔬 hf o' hsqℤ (i := 0) (k := 2)
+  exact ⟨(hMS.signedMorseCohomologyEquivNegSignLocalSystemHomology 𝔬 hf o' (i := 0) (k := 2)
     (by simp)).symm.trans e⟩
 
 end IsAdaptedPseudoGradient

@@ -28,7 +28,10 @@ structure (`TauCeti.IsLieGroupoid.isotropyChartedSpace`, `TauCeti.IsLieGroupoid.
 
 * **The isotropy action is smooth.** The action `Γ_ξ × Z_ξ → Z_ξ`, `(g, x) ↦ g · x`, is the
   action map of the groupoid restricted to the isotropy arrows and the fibre, so it is smooth
-  (`TauCeti.IsLieGroupoidAction.contMDiffSMul_isotropy`).
+  (`TauCeti.IsLieGroupoidAction.contMDiffSMul_isotropy`). Its orbit directions at `x`, the
+  differential at the unit of `h ↦ h · x` followed by the inclusion of the fibre, are the
+  infinitesimal actions of the tangent vectors of `Γ_ξ`
+  (`TauCeti.IsLieGroupoidAction.mfderiv_coe_mfderiv_smul_isotropy`).
 * **The quotient manifold.** If moreover `Γ_ξ` acts freely and properly on `Z_ξ`, the quotient
   manifold theorem `ProperSMul.orbitRelQuotientChartedSpace` applies, and `Z_ξ / Γ_ξ` is a smooth
   manifold (`TauCeti.IsLieGroupoidAction.isotropyQuotientChartedSpace`,
@@ -73,6 +76,8 @@ this file.
 
 * `TauCeti.IsLieGroupoidAction.contMDiffSMul_isotropy`: the isotropy group acts smoothly on a
   regular fibre.
+* `TauCeti.IsLieGroupoidAction.mfderiv_coe_mfderiv_smul_isotropy`: the orbit directions of the
+  isotropy group are infinitesimal actions.
 * `TauCeti.IsLieGroupoidAction.isManifold_isotropyQuotient`: the isotropy quotient of a regular
   fibre with free proper isotropy action is a smooth manifold.
 * `TauCeti.IsLieGroupoidAction.isSubmersion_quotientMk_isotropy`,
@@ -164,6 +169,74 @@ theorem contMDiffSMul_isotropy :
   rw [h]
   exact ((IsLieGroupoid.contMDiff_isotropyArrow I J ξ).comp contMDiff_fst).groupoidAct I J le_rfl
     (hemb.contMDiff.comp contMDiff_snd) _
+
+/-- **The orbit directions of the isotropy group.** At the point `x` of the regular fibre
+`p⁻¹(p x)`, the differential at the unit of the orbit map `h ↦ h · x` of the isotropy group,
+followed by the inclusion of the fibre, is the infinitesimal action of the tangent vectors of the
+isotropy group, read in the source fibre through `TauCeti.Isotropy.toSourceFiber`. -/
+theorem mfderiv_coe_mfderiv_smul_isotropy (x : X) (hx : IsRegularValue K I p (p x))
+    (u : letI := IsLieGroupoid.isotropyChartedSpace I J (p x)
+      TangentSpace
+        𝓘(ℝ, Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) -
+          IsLieGroupoid.anchorRank I J (p x)) → ℝ) (1 : Isotropy C (p x))) :
+    letI := IsLieGroupoid.isotropyChartedSpace I J (p x)
+    letI := IsLieGroupoid.sourceFiberChartedSpace I J (p x)
+    letI := fiberChartedSpace I J hx
+    mfderiv 𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ) K Subtype.val
+        (⟨x, rfl⟩ : {y : X // p y = p x})
+        (mfderiv
+          𝓘(ℝ, Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) -
+            IsLieGroupoid.anchorRank I J (p x)) → ℝ)
+          𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ)
+          (fun h : Isotropy C (p x) ↦ h • (⟨x, rfl⟩ : {y : X // p y = p x})) 1 u) =
+      infinitesimalAction I J K p x
+        (mfderiv
+          𝓘(ℝ, Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) -
+            IsLieGroupoid.anchorRank I J (p x)) → ℝ)
+          𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) Isotropy.toSourceFiber 1 u) := by
+  let := IsLieGroupoid.isotropyChartedSpace I J (p x)
+  let := IsLieGroupoid.sourceFiberChartedSpace I J (p x)
+  let := fiberChartedSpace I J hx
+  have := IsLieGroupoid.isManifold_isotropy I J (p x)
+  have := isManifold_fiber I J hx
+  have := contMDiffSMul_isotropy I J hx
+  have hval := ((isSmoothEmbedding_coe_fiber I J hx).contMDiff
+    ((1 : Isotropy C (p x)) • (⟨x, rfl⟩ : {y : X // p y = p x}))).mdifferentiableAt (by simp)
+  have hsmul : MDifferentiableAt
+      𝓘(ℝ, Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) -
+        IsLieGroupoid.anchorRank I J (p x)) → ℝ)
+      𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ)
+      (fun h : Isotropy C (p x) ↦ h • (⟨x, rfl⟩ : {y : X // p y = p x})) 1 :=
+    ((contMDiff_smul.comp (contMDiff_id.prodMk contMDiff_const) : ContMDiff
+      𝓘(ℝ, Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) -
+        IsLieGroupoid.anchorRank I J (p x)) → ℝ)
+      𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ) ∞
+      (fun h : Isotropy C (p x) ↦ h • (⟨x, rfl⟩ : {y : X // p y = p x}))) 1).mdifferentiableAt
+      (by simp)
+  -- The chain rule at the unit, read at `1 · x = x`.
+  have hcomp := mfderiv_comp_apply (1 : Isotropy C (p x)) hval hsmul u
+  rw [one_smul] at hcomp
+  refine hcomp.symm.trans ?_
+  -- Followed by the inclusion, the orbit map of the isotropy group is the orbit map of the
+  -- groupoid on the source fibre, restricted to the isotropy arrows.
+  have horbit := ((contMDiff_act_sourceFiber I J (K := K) x)
+    (Isotropy.toSourceFiber (1 : Isotropy C (p x)))).mdifferentiableAt (by simp)
+  have hsf := ((IsLieGroupoid.isSmoothEmbedding_isotropyToSourceFiber I J (p x)).contMDiff
+    (1 : Isotropy C (p x))).mdifferentiableAt (by simp)
+  have hfun : (Subtype.val ∘ fun h : Isotropy C (p x) ↦ h • (⟨x, rfl⟩ : {y : X // p y = p x})) =
+      (fun g : {g : Quiver.Total C // g.left = p x} ↦ GroupoidAction.act g.val x g.property) ∘
+        Isotropy.toSourceFiber :=
+    funext fun h ↦ by simp
+  rw [hfun, mfderiv_comp_apply (1 : Isotropy C (p x)) horbit hsf u]
+  -- The unit of the isotropy group is the unit arrow of the source fibre.
+  have key : ∀ (g : {g : Quiver.Total C // g.left = p x}), g = ⟨⟨p x, p x, 𝟙 (p x)⟩, rfl⟩ →
+      ∀ w, mfderiv 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) K
+          (fun g : {g : Quiver.Total C // g.left = p x} ↦ GroupoidAction.act g.val x g.property)
+          g w = infinitesimalAction I J K p x w := by
+    rintro _ rfl w
+    rw [infinitesimalAction_apply]
+    exact eq_of_heq (heq_tangentSpaceCast (GroupoidAction.act_unit x) _).symm
+  exact key _ (Subtype.ext (Isotropy.coe_toSourceFiber 1)) _
 
 /-! ### The quotient manifold -/
 

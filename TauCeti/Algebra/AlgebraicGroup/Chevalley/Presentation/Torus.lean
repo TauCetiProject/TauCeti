@@ -56,7 +56,8 @@ All declarations are in the namespace `TauCeti.DynkinType`.
 * `steinbergTorus_conj_steinbergRootSubgroup`: the action of the torus on the root generators.
 * `range_steinbergTorus_le_normalizer_steinbergSubsystemSubgroup`: the torus normalizes every
   root-set subgroup.
-* `steinbergLift_steinbergTorus`: Steinberg's homomorphism carries `T` to the torus of `G_sc(t)`.
+* `ChevalleyDatum.steinbergLift_steinbergTorus`: Steinberg's homomorphism carries `T` into the
+  torus of every Chevalley datum, by restriction of characters to its weight lattice.
 * `steinbergTorus_injective` and `injOn_steinbergLift_range_steinbergTorus`.
 
 ## References
@@ -318,34 +319,36 @@ theorem range_steinbergTorus_le_normalizer_steinbergSubsystemSubgroup (S : Set (
   rw [← ofAdd_toAdd a, steinbergTorus_conj_steinbergRootSubgroup]
   exact Subgroup.subset_closure (Set.mem_iUnion₂.mpr ⟨γ, hγ, _, rfl⟩)
 
-/-- **Steinberg's homomorphism carries the torus of `St` to the torus of `G_sc(t)`**: the point
-with parameter `s` goes to the point with the same parameter, both tori being parametrized in
-fundamental-weight coordinates. -/
+/-- **Steinberg's homomorphism carries the torus of `St` into the torus of every Chevalley
+datum**: the point with parameter `s`, a character of the full weight lattice `P`, goes to the
+torus point of `D` at the restriction of `s` to `Λ(D)`. For `G_sc(t)` the restriction is the
+identity (`TauCeti.DynkinType.scChevalleyDatum_fullWeightTorusRestriction`). -/
 @[simp]
-theorem steinbergLift_steinbergTorus (s : Fin t.rank → Aˣ) :
-    (t.scChevalleyDatum ht).steinbergLift A (t.steinbergTorus ht A s) =
-      (t.scChevalleyDatum ht).torusPoints A s := by
+theorem ChevalleyDatum.steinbergLift_steinbergTorus (D : ChevalleyDatum t ht)
+    (s : Fin t.rank → Aˣ) :
+    D.steinbergLift A (t.steinbergTorus ht A s) =
+      D.torusPoints A (D.fullWeightTorusRestriction A s) := by
   induction s using Pi.mulSingle_induction with
   | one => simp
-  | mul s s' hs hs' => rw [map_mul, map_mul, hs, hs', map_mul]
+  | mul s s' hs hs' => rw [map_mul, map_mul, hs, hs', map_mul, map_mul]
   | mulSingle i x =>
     rw [steinbergTorus_mulSingle, ChevalleyDatum.steinbergLift_steinbergCoroot,
       ← ChevalleyDatum.simpleCorootPoints_eq_corootPoints,
       ChevalleyDatum.simpleCorootPoints_eq_torusPoints,
-      ChevalleyDatum.simpleCorootParameter_eq_fullWeightTorusRestriction,
-      scChevalleyDatum_fullWeightTorusRestriction]
+      ChevalleyDatum.simpleCorootParameter_eq_fullWeightTorusRestriction]
 
 /-- **The torus of Steinberg's presented group is faithful**, over every commutative ring. -/
 theorem steinbergTorus_injective : Function.Injective (t.steinbergTorus ht A) := fun s s' h =>
   (t.scChevalleyDatum ht).torusPoints_injective A (by
-    rw [← steinbergLift_steinbergTorus, ← steinbergLift_steinbergTorus, h])
+    simpa using congrArg ((t.scChevalleyDatum ht).steinbergLift A) h)
 
 /-- **Steinberg's homomorphism is injective on the torus** of the presented group, over every
 commutative ring. -/
 theorem injOn_steinbergLift_range_steinbergTorus :
     Set.InjOn ((t.scChevalleyDatum ht).steinbergLift A) (t.steinbergTorus ht A).range := by
   rintro _ ⟨s, rfl⟩ _ ⟨s', rfl⟩ h
-  rw [steinbergLift_steinbergTorus, steinbergLift_steinbergTorus] at h
+  simp only [ChevalleyDatum.steinbergLift_steinbergTorus,
+    scChevalleyDatum_fullWeightTorusRestriction] at h
   rw [(t.scChevalleyDatum ht).torusPoints_injective A h]
 
 end TauCeti.DynkinType

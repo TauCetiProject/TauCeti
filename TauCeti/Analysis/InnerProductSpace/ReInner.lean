@@ -15,7 +15,8 @@ product of the underlying real inner product space (`InnerProductSpace.rclikeToR
 packages it as a continuous real-bilinear map `TauCeti.reInnerCLM`, so the calculus of bounded
 bilinear maps applies to `Re ⟪f, g⟫` without installing the real inner product structure as an
 instance. It also records `TauCeti.re_inner_smul_eq_real_inner_lsmul`, which rewrites
-`Re ⟪c • x, y⟫` as a real inner product against the real-linear map `x ↦ c • x`.
+`Re ⟪c • x, y⟫` as a real inner product against the real-linear map `x ↦ c • x`, and
+`TauCeti.re_inner_real_smul_right`, which pulls a real scalar out of `Re ⟪x, t • y⟫`.
 -/
 
 public section
@@ -43,5 +44,10 @@ theorem re_inner_smul_eq_real_inner_lsmul (c : ℂ) (x y : E) :
     re ⟪c • x, y⟫_ℂ = ⟪y, ContinuousLinearMap.lsmul ℝ ℂ c x⟫_ℝ := by
   rw [ContinuousLinearMap.lsmul_apply, real_inner_eq_re_inner ℂ, ← RCLike.re_to_complex,
     inner_re_symm]
+
+/-- A real scalar on the right of a complex inner product comes out of its real part:
+`Re ⟪x, t • y⟫ = t * Re ⟪x, y⟫`. -/
+theorem re_inner_real_smul_right (x y : E) (t : ℝ) : re ⟪x, t • y⟫_ℂ = t * re ⟪x, y⟫_ℂ := by
+  rw [inner_smul_right_eq_smul, Complex.smul_re, smul_eq_mul]
 
 end TauCeti

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Comap
-public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Meromorphic
+public import TauCeti.Analysis.Complex.Fuchsian.Compactification.FunctionField
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Order
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import TauCeti.RingTheory.HahnSeries.Map
@@ -98,25 +98,6 @@ theorem cuspFunction_eventuallyEq_of_eventuallyEq {H₁ H₂ : Γ.CompactifiedQu
   (cuspFunction_eventuallyEq_comp_cuspChart_symm D H₁).trans <|
     .trans (h.comp_tendsto (tendsto_cuspChart_symm_nhdsNE D le_rfl))
       (cuspFunction_eventuallyEq_comp_cuspChart_symm D H₂).symm
-
-/-- The cusp function of the pullback of a meromorphic function on the compactified quotient,
-read in the scaling of `D`, is meromorphic at `0`. -/
-theorem meromorphicAt_cuspFunction_finitePart (F : MeromorphicFunction Γ.CompactifiedQuotient) :
-    _root_.MeromorphicAt (cuspFunction D.width
-      (fun z ↦ F.finitePart (ofQuotient (Quotient.mk _ (D.scaling⁻¹ • z))))) 0 := by
-  have h := (meromorphicAt_ofCusp_iff (F := F.finitePart) D fun _ ↦ rfl).mp
-    (F.meromorphicAt_finitePart _)
-  rwa [TauCeti.Subgroup.CuspDatum.cuspExtension_def] at h
-
-/-- The pullback of a meromorphic function on the compactified quotient, read in the scaling of
-`D`, is periodic with the width of `D` as a period. -/
-theorem periodic_finitePart (F : MeromorphicFunction Γ.CompactifiedQuotient) :
-    Periodic ((fun z ↦ F.finitePart (ofQuotient (Quotient.mk _ (D.scaling⁻¹ • z)))) ∘ ofComplex)
-      D.width :=
-  TauCeti.Subgroup.CuspDatum.periodic_comp_ofComplex_inv_smul D
-    (fun z ↦ F.finitePart (ofQuotient (Quotient.mk _ z))) fun g z ↦
-      congrArg (fun p ↦ F.finitePart (ofQuotient p))
-        (Quotient.sound (MulAction.orbitRel_apply.mpr (MulAction.mem_orbit z (g : Γ))))
 
 /-- **The Laurent `q`-expansion at a cusp datum.** A meromorphic function `F` on the compactified
 quotient is sent to the Laurent expansion in `q = exp (2 π i z / w)` of its pullback

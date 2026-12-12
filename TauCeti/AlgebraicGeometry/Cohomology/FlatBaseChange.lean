@@ -8,9 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.Cohomology.BaseChange
 public import TauCeti.AlgebraicGeometry.Cohomology.Pullback
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import Mathlib.Algebra.FiveLemma
 import Mathlib.LinearAlgebra.TensorProduct.Prod
-import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Scheme.Induction
 
 /-!
@@ -64,6 +64,13 @@ the flat base change of sections over a quasi-compact quasi-separated open
 * `TauCeti.AlgebraicGeometry.bijective_cohomologyBaseChange_zero`: in degree zero it is bijective
   for every quasi-compact quasi-separated `X`, being the flat base change of global sections
   (`TauCeti.AlgebraicGeometry.linearEquivTensorCohomologyZeroPullback_toLinearMap`);
+* `TauCeti.AlgebraicGeometry.cohomologyBaseChange_zero_eq_sectionsPullbackExtend`: along any
+  ring map `R → R'`, in degree zero it is the scalar extension of pulling back global sections
+  (`TauCeti.AlgebraicGeometry.sectionsPullbackExtend`), so it is bijective whenever that map is
+  an isomorphism
+  (`TauCeti.AlgebraicGeometry.bijective_cohomologyBaseChange_zero_of_isIso_sectionsPullbackExtend`);
+* `TauCeti.AlgebraicGeometry.range_cohomologyBaseChange`: its image is the `R'`-span of the
+  pullbacks of cohomology classes;
 * `TauCeti.AlgebraicGeometry.cohomologyMapBaseLinear_comp_cohomologyBaseChange` and
   `TauCeti.AlgebraicGeometry.cohomologyδBaseLinear_comp_cohomologyBaseChange`: its naturality and
   its compatibility with connecting maps;
@@ -190,6 +197,18 @@ lemma cohomologyBaseChange_tmul (M : X.Modules) (n : ℕ) (r' : R') (x : Cohomol
     cohomologyBaseChange H M n (r' ⊗ₜ x) = r' • g.cohomologyPullback M n x :=
   (rfl)
 
+/-- The image of the base change map is the `R'`-span of the pullbacks of cohomology classes. In
+particular, the base change map is surjective exactly when these pullbacks span
+`Hⁿ(Y, g^* M)` over `R'`; no hypothesis on `R → R'` or on `M` is needed. -/
+theorem range_cohomologyBaseChange (M : X.Modules) (n : ℕ) :
+    LinearMap.range (cohomologyBaseChange H M n) =
+      Submodule.span R' (Set.range (g.cohomologyPullback M n)) :=
+  letI : Module R (Cohomology ((Scheme.Modules.pullback g).obj M) n) :=
+    Module.compHom _ (algebraMap R R')
+  haveI : IsScalarTower R R' (Cohomology ((Scheme.Modules.pullback g).obj M) n) :=
+    .of_algebraMap_smul fun _ _ ↦ rfl
+  LinearMap.range_liftBaseChange R' _
+
 /-- The flat base change map is natural in the coefficient sheaf. -/
 theorem cohomologyMapBaseLinear_comp_cohomologyBaseChange {M N : X.Modules} (α : M ⟶ N) (n : ℕ) :
     (cohomologyMapBaseLinear R' Y ((Scheme.Modules.pullback g).map α) n).comp
@@ -249,6 +268,61 @@ theorem bijective_cohomologyBaseChange_zero [Module.Flat R R'] [CompactSpace X]
     Function.Bijective (cohomologyBaseChange H M 0) := by
   rw [← linearEquivTensorCohomologyZeroPullback_toLinearMap]
   exact (linearEquivTensorCohomologyZeroPullback H M).bijective
+
+/-- In degree zero, the base change map is the component at `⊤` of `sectionsPullbackExtend`, the
+extension of scalars of pulling back global sections, transported along the identifications of
+degree-zero cohomology with global sections (`Scheme.Modules.cohomologyZeroBaseLinearEquiv`
+followed by `Scheme.Modules.globalSectionsLinearEquivSectionsBaseTop`). No hypothesis on `R → R'`
+or on `M` is needed. -/
+theorem cohomologyBaseChange_zero_eq_sectionsPullbackExtend (M : X.Modules) :
+    cohomologyBaseChange H M 0 =
+      ((cohomologyZeroBaseLinearEquiv R' Y ((Scheme.Modules.pullback g).obj M)).trans
+          (globalSectionsLinearEquivSectionsBaseTop R' _)).symm.toLinearMap ∘ₗ
+        ((sectionsPullbackExtend H.toCommSq M).app (op ⊤)).hom ∘ₗ
+          (ModuleCat.extendScalarsAlgebraMapIso _).inv.hom ∘ₗ
+            (((cohomologyZeroBaseLinearEquiv R X M).trans
+              (globalSectionsLinearEquivSectionsBaseTop R M)).baseChange R R' _ _).toLinearMap := by
+  let : Module R (Cohomology ((Scheme.Modules.pullback g).obj M) 0) :=
+    Module.compHom _ (algebraMap R R')
+  have : IsScalarTower R R' (Cohomology ((Scheme.Modules.pullback g).obj M) 0) :=
+    .of_algebraMap_smul fun _ _ ↦ rfl
+  let A := (sectionsPullbackExtend H.toCommSq M).app (op ⊤)
+  let eX :=
+    (cohomologyZeroBaseLinearEquiv R X M).trans (globalSectionsLinearEquivSectionsBaseTop R M)
+  have hX (x : Cohomology M 0) : eX x = cohomologyZeroEquiv M x := by
+    simp only [eX, LinearEquiv.trans_apply, cohomologyZeroBaseLinearEquiv_apply]
+    exact globalSectionsLinearEquivSectionsBaseTop_apply R _ _
+  -- An `R'`-linear map out of `R' ⊗[R] H⁰(X, M)` is determined by its values on unit tensors.
+  refine (LinearMap.liftBaseChangeEquiv R').symm.injective (LinearMap.ext fun x ↦ ?_)
+  rw [LinearMap.liftBaseChangeEquiv_symm_apply, LinearMap.liftBaseChangeEquiv_symm_apply,
+    cohomologyBaseChange_tmul, one_smul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.eq_symm_apply]
+  -- Evaluate both sides on the unit tensor `1 ⊗ x`: each is the pullback of the section of `x`.
+  have h₁ : A ((ModuleCat.extendScalarsAlgebraMapIso _).inv (1 ⊗ₜ eX x)) =
+      g.pullbackSections M ⊤ (cohomologyZeroEquiv M x) := by
+    rw [hX]
+    exact (congrArg A (ModuleCat.extendScalarsAlgebraMapIso_inv_tmul _ 1 _)).trans
+      (extendRestrictScalarsAdj_homEquiv_sectionsPullbackExtend_app_hom_apply H.toCommSq M (op ⊤) _)
+  have h₂ : ((cohomologyZeroBaseLinearEquiv R' Y ((Scheme.Modules.pullback g).obj M)).trans
+      (globalSectionsLinearEquivSectionsBaseTop R' _)) (g.cohomologyPullback M 0 x) =
+        g.pullbackSections M ⊤ (cohomologyZeroEquiv M x) := by
+    simp only [LinearEquiv.trans_apply, cohomologyZeroBaseLinearEquiv_apply,
+      g.cohomologyZeroEquiv_cohomologyPullback]
+    exact globalSectionsLinearEquivSectionsBaseTop_apply R' _ _
+  exact h₂.trans h₁.symm
+
+/-- In degree zero, the base change map is bijective as soon as pulling back global sections,
+extended to `R' ⊗_R Γ(X, M)`, is an isomorphism onto `Γ(Y, g^* M)`. -/
+theorem bijective_cohomologyBaseChange_zero_of_isIso_sectionsPullbackExtend (M : X.Modules)
+    [IsIso ((sectionsPullbackExtend H.toCommSq M).app (op ⊤))] :
+    Function.Bijective (cohomologyBaseChange H M 0) := by
+  have h₁ := ConcreteCategory.bijective_of_isIso ((sectionsPullbackExtend H.toCommSq M).app (op ⊤))
+  have h₂ := ConcreteCategory.bijective_of_isIso
+    (ModuleCat.extendScalarsAlgebraMapIso (S := R') (((sectionsBasePresheafFunctor R).obj M).obj
+      (op ⊤))).inv
+  rw [cohomologyBaseChange_zero_eq_sectionsPullbackExtend]
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
+  exact (LinearEquiv.bijective _).comp (h₁.comp (h₂.comp (LinearEquiv.bijective _)))
 
 section Opens
 

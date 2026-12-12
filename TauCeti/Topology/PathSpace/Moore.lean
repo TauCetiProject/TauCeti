@@ -52,6 +52,8 @@ parametrized by the unit interval: when `X` is a point, the Moore loops at it fo
   the constant loop of length zero.
 * `TauCeti.MooreLoopSpace.map`: the continuous monoid homomorphism induced by a based map.
 * `TauCeti.MooreLoopSpace.symm`: the reversal of a Moore loop, which reverses products.
+* `TauCeti.MooreLoopSpace.symmHom`: the reversal of Moore loops as a continuous anti-homomorphism
+  `MooreLoopSpace X x →ₜ* (MooreLoopSpace X x)ᵐᵒᵖ`.
 * `TauCeti.MooreLoopSpace.lengthHom`: the length, a continuous monoid homomorphism to `[0, ∞)`,
   with the constant loops `TauCeti.MooreLoopSpace.constOfLengthHom` as a section.
 
@@ -1023,6 +1025,18 @@ theorem symm_mul (γ δ : MooreLoopSpace X x) : (γ * δ).symm = δ.symm * γ.sy
 @[fun_prop]
 theorem continuous_symm : Continuous (symm : MooreLoopSpace X x → MooreLoopSpace X x) :=
   isEmbedding_toMoorePath.continuous_iff.2 continuous_toMoorePath.moorePath_symm
+
+/-- The **reversal of Moore loops** as a continuous anti-homomorphism of the Moore loop space,
+`γ ↦ γ.symm`. -/
+def symmHom : MooreLoopSpace X x →ₜ* (MooreLoopSpace X x)ᵐᵒᵖ where
+  toFun γ := MulOpposite.op γ.symm
+  map_one' := by simp
+  map_mul' γ δ := by simp
+  continuous_toFun := MulOpposite.continuous_op.comp continuous_symm
+
+@[simp]
+theorem symmHom_apply (γ : MooreLoopSpace X x) : symmHom γ = MulOpposite.op γ.symm :=
+  (rfl)
 
 /-- The Moore loop map of a based map commutes with reversal. -/
 @[simp]

@@ -37,7 +37,9 @@ terms. Compatible vertical families therefore give a compatible block structure 
 product two-form. When the vertical family also depends smoothly on a parameter, so does the
 block structure (`TauCeti.SmoothAlmostComplexStructure.contMDiff_prodFamily_family`).
 Equivariance under a product map reduces to equivariance of its two blocks; for a translation
-and a monodromy map this is precisely the vertical seam equation.
+and a monodromy map this is precisely the vertical seam equation. The projection to `P` is
+pseudoholomorphic from a block structure to its horizontal block
+(`TauCeti.SmoothAlmostComplexStructure.isPseudoholomorphic_fst_prodFamily`).
 
 The smooth product `TauCeti.SmoothAlmostComplexStructure.prod` of two smooth almost complex
 structures is the block structure with a vertical block independent of the domain point. It is
@@ -469,6 +471,17 @@ theorem mfderiv_prodMap_prodFamily_iff {F' H'' N : Type*} [NormedAddCommGroup F'
     ContMDiffAlmostComplexStructure.mfderiv_prodMap_prodFamily_iff
       (J.toContMDiff ⊤) K hK K' hK' p hf hg
 
+/-- The first projection `P × M → P` is pseudoholomorphic from a block structure to its
+horizontal block `J`, whatever the vertical family `K`. -/
+theorem isPseudoholomorphic_fst_prodFamily :
+    IsPseudoholomorphic (prodFamily J K hK) J (Prod.fst : P × M → P) :=
+  isPseudoholomorphic_iff.2 fun p ↦
+    isPseudoholomorphicAt_of_hasMFDerivAt (hasMFDerivAt_fst (I := I) (I' := I') p) fun _ ↦ by
+      simp only [prodFamily_apply, Manifold.tangentSpaceProdEquiv_apply,
+        Manifold.tangentSpaceProdEquiv_symm_apply]
+      -- `ContinuousLinearMap.fst` evaluates a pair to its component by definition.
+      rfl
+
 end TauCeti.SmoothAlmostComplexStructure
 
 namespace TauCeti.SmoothAlmostComplexStructure
@@ -628,12 +641,7 @@ theorem compatible_prod {σ : SmoothTwoForm I P} {τ : SmoothTwoForm I' M} (hσ 
 /-- The first projection `P × M → P` is pseudoholomorphic from `J × L` to `J`. -/
 theorem isPseudoholomorphic_fst_prod :
     IsPseudoholomorphic (prod J L) J (Prod.fst : P × M → P) :=
-  isPseudoholomorphic_iff.2 fun p ↦
-    isPseudoholomorphicAt_of_hasMFDerivAt (hasMFDerivAt_fst (I := I) (I' := I') p) fun _ ↦ by
-      simp only [prod_apply, Manifold.tangentSpaceProdEquiv_apply,
-        Manifold.tangentSpaceProdEquiv_symm_apply]
-      -- `ContinuousLinearMap.fst` evaluates a pair to its component by definition.
-      rfl
+  isPseudoholomorphic_fst_prodFamily J _ _
 
 /-- The second projection `P × M → M` is pseudoholomorphic from `J × L` to `L`. -/
 theorem isPseudoholomorphic_snd_prod :

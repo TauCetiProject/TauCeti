@@ -67,6 +67,12 @@ theorem count_take_ofFn {α : Type*} [DecidableEq α] {k : ℕ} (f : Fin k → �
 
 variable {α : Type*} {l m n : ℕ}
 
+/-- Reversing the list of a tuple reads the tuple in reverse index order. -/
+theorem reverse_ofFn (f : Fin n → α) : (ofFn f).reverse = ofFn (f ∘ Fin.rev) := by
+  apply ext_getElem (by simp)
+  intro i hi hj
+  simp [getElem_reverse, Fin.rev, Nat.sub_sub, Nat.add_comm]
+
 /-- The concatenation of the lists of two tuples `f` and `g` has no duplicates if and only if the
 map `Sum.elim f g` is injective. -/
 theorem nodup_ofFn_append_ofFn {f : Fin m → α} {g : Fin n → α} :

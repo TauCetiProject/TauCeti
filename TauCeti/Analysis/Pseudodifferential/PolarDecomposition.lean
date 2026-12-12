@@ -58,6 +58,11 @@ symbols of degree `m`.
   `HomogeneousSymbol.coefficient_normalize_comp_adjoint`.
 * `TauCeti.HomogeneousSymbol.isElliptic_lineMap_normalize`: the straight line from `a` to its
   normalization consists of elliptic symbols.
+* `TauCeti.HomogeneousSymbol.coefficient_polarFactor_comp_of_mem_unitary`,
+  `TauCeti.HomogeneousSymbol.coefficient_normalize_comp_of_mem_unitary` and
+  `TauCeti.HomogeneousSymbol.coefficient_lineMap_normalize_comp_of_mem_unitary`: unitaries
+  carrying `a (x, ξ)` to `a (x', ξ')` carry the polar factor, and when `‖ξ'‖ = ‖ξ‖` the
+  normalization and every point of the straight line to it, in the same way.
 * `TauCeti.HomogeneousSymbol.normalize_eq_self`: a symbol with `a† a = ‖ξ‖ ^ (2 m)` is its own
   normalization; `TauCeti.HomogeneousSymbol.adjoint_normalize`: when `W` is also
   finite-dimensional, normalization commutes with pointwise adjoints.
@@ -197,6 +202,16 @@ theorem isElliptic_polarFactor : (a.polarFactor ha).IsElliptic := isElliptic_iff
     (a.coefficient_polarFactor_comp_adjoint ha hξ)
     (a.adjoint_comp_coefficient_polarFactor ha hξ)
 
+/-- **The polar factor of an elliptic symbol is equivariant.** If unitaries `u` and `v` carry
+`a (x, ξ)` to `a (x', ξ')`, they carry the polar factor of `a` at `(x, ξ)` to its value at
+`(x', ξ')`. -/
+theorem coefficient_polarFactor_comp_of_mem_unitary {u : V →L[ℂ] V} {v : W →L[ℂ] W}
+    {x x' : X} {ξ ξ' : E} (hu : u ∈ unitary (V →L[ℂ] V)) (hv : v ∈ unitary (W →L[ℂ] W))
+    (h : a.coefficient (x', ξ') ∘L u = v ∘L a.coefficient (x, ξ)) :
+    (a.polarFactor ha).coefficient (x', ξ') ∘L u = v ∘L (a.polarFactor ha).coefficient (x, ξ) := by
+  rw [coefficient_polarFactor, coefficient_polarFactor]
+  exact ContinuousLinearMap.polarFactor_comp_eq_comp_polarFactor_of_mem_unitary hu hv h
+
 end PolarFactor
 
 end PolarDecomposition
@@ -231,6 +246,33 @@ theorem coefficient_normalize (p : X × E) :
   · simp
   · simp [normalize, hξ]
 
+/-- **The normalization of an elliptic symbol is equivariant.** If `‖ξ'‖ = ‖ξ‖` and unitaries `u`
+and `v` carry `a (x, ξ)` to `a (x', ξ')`, they carry the normalization `‖ξ‖ ^ m U` of `a` at
+`(x, ξ)` to its value at `(x', ξ')`. -/
+theorem coefficient_normalize_comp_of_mem_unitary {u : V →L[ℂ] V} {v : W →L[ℂ] W} {x x' : X}
+    {ξ ξ' : E} (hu : u ∈ unitary (V →L[ℂ] V)) (hv : v ∈ unitary (W →L[ℂ] W)) (hξ : ‖ξ'‖ = ‖ξ‖)
+    (h : a.coefficient (x', ξ') ∘L u = v ∘L a.coefficient (x, ξ)) :
+    (a.normalize ha).coefficient (x', ξ') ∘L u = v ∘L (a.normalize ha).coefficient (x, ξ) := by
+  rw [coefficient_normalize, coefficient_normalize]
+  dsimp only
+  rw [hξ]
+  ext w
+  simpa using congr(‖ξ‖ ^ m •
+    $(ContinuousLinearMap.polarFactor_comp_eq_comp_polarFactor_of_mem_unitary hu hv h) w)
+
+/-- **The straight line to the normalization is equivariant.** If `‖ξ'‖ = ‖ξ‖` and unitaries `u`
+and `v` carry `a (x, ξ)` to `a (x', ξ')`, then for every `s` they carry the value of
+`(1 - s) a + s ‖ξ‖ ^ m U` at `(x, ξ)` to its value at `(x', ξ')`. -/
+theorem coefficient_lineMap_normalize_comp_of_mem_unitary {u : V →L[ℂ] V} {v : W →L[ℂ] W}
+    {x x' : X} {ξ ξ' : E} (hu : u ∈ unitary (V →L[ℂ] V)) (hv : v ∈ unitary (W →L[ℂ] W))
+    (hξ : ‖ξ'‖ = ‖ξ‖) (h : a.coefficient (x', ξ') ∘L u = v ∘L a.coefficient (x, ξ)) (s : ℝ) :
+    (AffineMap.lineMap a (a.normalize ha) s).coefficient (x', ξ') ∘L u =
+      v ∘L (AffineMap.lineMap a (a.normalize ha) s).coefficient (x, ξ) := by
+  simp only [AffineMap.lineMap_apply_module, coefficient_add, coefficient_smul, Pi.add_apply,
+    Pi.smul_apply, ContinuousLinearMap.add_comp, ContinuousLinearMap.comp_add,
+    ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul, h,
+    a.coefficient_normalize_comp_of_mem_unitary ha hu hv hξ h]
+
 /-- At a nonzero frequency the normalized symbol satisfies `n† n = ‖ξ‖ ^ (2 m)`. -/
 theorem adjoint_comp_coefficient_normalize {x : X} {ξ : E} (hξ : ξ ≠ 0) :
     ((a.normalize ha).coefficient (x, ξ)).adjoint ∘L (a.normalize ha).coefficient (x, ξ) =
@@ -257,21 +299,12 @@ a strictly positive operator at every nonzero frequency. -/
 theorem isElliptic_lineMap_normalize {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) :
     (AffineMap.lineMap a (a.normalize ha) s).IsElliptic := by
   refine isElliptic_iff.mpr fun x ξ hξ ↦ ?_
-  set U := (a.coefficient (x, ξ)).polarFactor
-  set P := (a.coefficient (x, ξ)).modulus
-  -- The positive factor `(1 - s) |a| + s ‖ξ‖ ^ m` is strictly positive.
-  have hQ : _root_.IsStrictlyPositive ((1 - s) • P + (s * ‖ξ‖ ^ m) • (1 : V →L[ℂ] V)) := by
-    simpa [AffineMap.lineMap_apply_module, coefficient_normRpow_of_ne_zero _ _ _ hξ,
-      ← ContinuousLinearMap.one_def, smul_smul, P] using
-      isStrictlyPositive_iff.mp
-        (ha.isStrictlyPositive_modulus.lineMap (isStrictlyPositive_normRpow X V m) hs) x ξ hξ
-  have hdecomp : (AffineMap.lineMap a (a.normalize ha) s).coefficient (x, ξ) =
-      U ∘L ((1 - s) • P + (s * ‖ξ‖ ^ m) • (1 : V →L[ℂ] V)) := by
-    ext v
-    simp [AffineMap.lineMap_apply_module, U, P, smul_smul]
-  rw [hdecomp]
-  exact (isElliptic_iff.mp (a.isElliptic_polarFactor ha) x ξ hξ).comp
-    (ContinuousLinearMap.isInvertible_iff_isUnit.mpr hQ.isUnit)
+  convert (isElliptic_iff.mp ha x ξ hξ).isInvertible_smul_add_smul_polarFactor
+    (Real.rpow_pos_of_pos (norm_pos_iff.mpr hξ) m) hs using 1
+  ext v
+  simp only [AffineMap.lineMap_apply_module, coefficient_add, coefficient_smul, Pi.add_apply,
+    Pi.smul_apply, coefficient_normalize, add_apply, smul_apply, smul_smul, ← Complex.coe_smul]
+  simp
 
 /-- The normalization of an elliptic symbol is elliptic. -/
 theorem isElliptic_normalize : (a.normalize ha).IsElliptic := by

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.SquareZero.Quotient
+public import TauCeti.KnotTheory.Grid.Grading.Unblocked.MonomialDegree
 public import TauCeti.KnotTheory.Grid.Homology.Basic
 public import TauCeti.KnotTheory.Grid.XHomotopy.SimplyBlocked
 public import Mathlib.Algebra.Module.ZMod
@@ -56,6 +57,8 @@ rectangles.
 
 ## Main results
 
+* `TauCeti.GridDiagram.isHomogeneous_blockedChains_monomialDegreeGrading`: the blocked chains form
+  a homogeneous submodule for every grading of `GC⁻` by monomial degrees.
 * `TauCeti.GridDiagram.IsKnot.partiallyBlockedHomologySingletonEquiv_mk`,
   `TauCeti.GridDiagram.partiallyBlockedHomologyUnivEquiv_mk` and
   `TauCeti.GridDiagram.partiallyBlockedHomologyInsertEquiv_mk`: the three identifications on
@@ -160,6 +163,19 @@ theorem exists_sub_X_smul_mem_blockedChains {R : Type*} [CommRing R] {S : Finset
     · rw [h, mul_zero, sub_zero]
       exact Ideal.zero_mem _
     · exact ha _ (hc x)
+
+/-- The chains blocked for a set of columns form a homogeneous submodule of `GC⁻` for every
+grading by monomial degrees: a monomial involves a blocked variable whatever its degree. -/
+theorem isHomogeneous_blockedChains_monomialDegreeGrading (R : Type*) [CommRing R]
+    {ι : Type*} [DecidableEq ι] (deg : GridState n → (Fin n →₀ ℕ) → ι) (S : Finset (Fin n)) :
+    DirectSum.SetLike.IsHomogeneous (GridChainMinus.monomialDegreeGrading R deg).piece
+      (blockedChains R S) := by
+  intro g c hc
+  rw [mem_blockedChains_iff] at hc ⊢
+  intro x
+  rw [mem_ideal_span_X_image]
+  exact fun m hm => mem_ideal_span_X_image.mp (hc x) m
+    (GridChainMinus.support_decompose_monomialDegreeGrading_subset R deg c g x hm)
 
 /-- A chain is blocked for the single column `i` exactly when setting `V_i` to zero kills it. -/
 theorem simplyBlockedSpecialization_eq_zero_iff {i : Fin n} {c : GridChainMinus R n} :
