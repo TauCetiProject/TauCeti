@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Complex.Complexification
 public import TauCeti.Geometry.Symplectic.Complex.HermitianForm
 public import TauCeti.LinearAlgebra.BilinearForm.Complexification
 public import TauCeti.LinearAlgebra.ExteriorPower.AlmostComplexType
+public import TauCeti.RingTheory.KoszulComplex.LieMap
 import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 
 /-!
@@ -30,8 +31,8 @@ For a complexified vector `θ ∈ ℂ ⊗[ℝ] V`:
   real contraction `ι_u` by `⟪u, ·⟫` (`TauCeti.koszulDifferential`).
 
 Then `i_θ` is the Gram adjoint of `e_θ`, `h(θ ∧ x, y) = h(x, i_θ y)`
-(`TauCeti.sesqComplexification_complexWedgeLeft`), and the two satisfy the canonical
-anticommutation relation
+(`TauCeti.sesqComplexification_complexWedgeLeft_eq_sesqComplexification_complexContraction`),
+and the two satisfy the canonical anticommutation relation
 
 `e_θ i_η + i_η e_θ = h(η, θ)`
 
@@ -53,9 +54,11 @@ mixed-type anticommutators vanish
 family of vectors of one type the anticommutators are `δⱼₖ`. Exterior multiplication by a vector
 of type `(1,0)` raises the type `(p,q)` (`exteriorPower.typeSubmodule`) to `(p + 1, q)`, and by a
 vector of type `(0,1)` to `(p, q + 1)`; contraction lowers it correspondingly
-(`TauCeti.complexWedgeLeft_mem_typeSubmodule_add_one_left` and its companions). This rests on the
-Leibniz rules for the derivation action of `J` (`exteriorPower.lieMap_wedgeLeft`,
-`exteriorPower.lieMap_koszulDifferential`).
+(`TauCeti.complexWedgeLeft_mem_typeSubmodule_add_one_left` and its companions). These are cases
+of the eigenvalue shifts `TauCeti.complexWedgeLeft_mem_eigenspace_lieMap` and
+`TauCeti.complexContraction_mem_eigenspace_lieMap` for the complexified derivation action of `J`,
+which rest on the Leibniz rules `exteriorPower.lieMap_wedgeLeft` and
+`exteriorPower.lieMap_koszulDifferential`.
 
 ## The symbol of the Dolbeault Laplacian
 
@@ -88,57 +91,11 @@ noncomputable section
 open Module exteriorPower
 open scoped TensorProduct RealInnerProductSpace
 
-/-- **The Leibniz rule for exterior multiplication by a vector**: the derivation action of an
-endomorphism `f` on `m ∧ x` is `f m ∧ x + m ∧ f x`. This is the case of
-`exteriorPower.lieMap_wedge` for `TauCeti.ExteriorAlgebra.wedgeLeft`, whose target degree is
-`n + 1` rather than `1 + n`. -/
-theorem exteriorPower.lieMap_wedgeLeft {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-    (f : Module.End R M) (m : M) (n : ℕ) (x : ⋀[R]^n M) :
-    lieMap (n + 1) f (TauCeti.ExteriorAlgebra.wedgeLeft m n x) =
-      TauCeti.ExteriorAlgebra.wedgeLeft (f m) n x +
-        TauCeti.ExteriorAlgebra.wedgeLeft m n (lieMap n f x) :=
-  Subtype.ext <| by
-    simp only [← ExteriorAlgebra.derivationOfEnd_apply_coe,
-      TauCeti.ExteriorAlgebra.coe_wedgeLeft_apply, Submodule.coe_add,
-      TauCeti.derivationLieAlgebra.leibniz, ExteriorAlgebra.derivationOfEnd_ι]
-
-/-- **The Leibniz rule for contraction**: the derivation action `D` of an endomorphism `f` and the
-contraction `ι_φ` by a linear functional `φ` (`TauCeti.koszulDifferential`) satisfy
-`D (ι_φ y) = ι_φ (D y) - ι_{φ ∘ f} y`. -/
-theorem exteriorPower.lieMap_koszulDifferential {R M : Type*} [CommRing R] [AddCommGroup M]
-    [Module R M] (f : Module.End R M) (φ : Module.Dual R M) (n : ℕ) (y : ⋀[R]^(n + 1) M) :
-    lieMap n f (TauCeti.koszulDifferential φ n y) =
-      TauCeti.koszulDifferential φ n (lieMap (n + 1) f y) -
-        TauCeti.koszulDifferential (φ ∘ₗ f) n y := by
-  refine Subtype.ext ?_
-  simp only [← ExteriorAlgebra.derivationOfEnd_apply_coe,
-    TauCeti.coe_koszulDifferential_apply, Submodule.coe_sub]
-  -- the identity holds on the whole exterior algebra, by induction on `ι m * x`
-  generalize (y : ExteriorAlgebra R M) = x
-  induction x using CliffordAlgebra.left_induction with
-  | algebraMap r => simp [CliffordAlgebra.contractLeft_algebraMap]
-  | add x y hx hy =>
-    simp only [map_add, hx, hy]
-    abel
-  | ι_mul x m hx =>
-    simp only [CliffordAlgebra.contractLeft_ι_mul, map_sub, map_smul,
-      TauCeti.derivationLieAlgebra.leibniz, ExteriorAlgebra.derivationOfEnd_ι, map_add, hx,
-      LinearMap.comp_apply, mul_sub]
-    abel
-
 namespace TauCeti
 
 section General
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-
-/-- The contraction `(u, y) ↦ ι_u y` by `⟪u, ·⟫`, bilinear in the vector `u` and in `y`. -/
-private def innerContractionₗ (n : ℕ) : V →ₗ[ℝ] ⋀[ℝ]^(n + 1) V →ₗ[ℝ] ⋀[ℝ]^n V :=
-  LinearMap.mk₂ ℝ (fun u y ↦ koszulDifferential (innerₗ V u) n y)
-    (fun _ _ _ ↦ Subtype.ext <| by simp)
-    (fun _ _ _ ↦ Subtype.ext <| by simp)
-    (fun _ _ _ ↦ Subtype.ext <| by simp)
-    (fun _ _ _ ↦ Subtype.ext <| by simp)
 
 /-- **Complex exterior multiplication** `e_θ x = θ ∧ x` of a complexified vector
 `θ ∈ ℂ ⊗[ℝ] V` with a complexified `n`-vector: the complex-bilinear extension of the real wedge
@@ -153,11 +110,11 @@ def complexWedgeLeft (n : ℕ) :
 `i_{c ⊗ u} (d ⊗ y) = (conj c * d) ⊗ ι_u y`, where `ι_u` is the contraction by `⟪u, ·⟫`
 (`TauCeti.koszulDifferential`). It is conjugate-linear in `θ`: it is the contraction by the Gram
 dual `h(θ, ·)` of `θ`, the Gram adjoint of `e_θ`
-(`TauCeti.sesqComplexification_complexWedgeLeft`). -/
+(`TauCeti.sesqComplexification_complexWedgeLeft_eq_sesqComplexification_complexContraction`). -/
 def complexContraction (n : ℕ) :
     ℂ ⊗[ℝ] V →ₗ⋆[ℂ] ℂ ⊗[ℝ] ⋀[ℝ]^(n + 1) V →ₗ[ℂ] ℂ ⊗[ℝ] ⋀[ℝ]^n V :=
   (TensorProduct.curry <|
-    (TensorProduct.lift (innerContractionₗ (V := V) n)).baseChange ℂ ∘ₗ
+    (TensorProduct.lift (koszulDifferentialₗ n ∘ₗ innerₗ V)).baseChange ℂ ∘ₗ
       (TensorProduct.AlgebraTensorModule.distribBaseChange ℝ ℂ _ _).symm.toLinearMap).comp
     (tmulConj V)
 
@@ -170,7 +127,7 @@ theorem complexWedgeLeft_tmul_tmul (n : ℕ) (c d : ℂ) (u : V) (x : ⋀[ℝ]^n
 theorem complexContraction_tmul_tmul (n : ℕ) (c d : ℂ) (u : V) (y : ⋀[ℝ]^(n + 1) V) :
     complexContraction n (c ⊗ₜ u) (d ⊗ₜ y) =
       (starRingEnd ℂ c * d) ⊗ₜ koszulDifferential (innerₗ V u) n y := by
-  simp [complexContraction, innerContractionₗ]
+  simp [complexContraction]
 
 /-- Exterior multiplication by `c ⊗ u` is `c` times the complexification of `u ∧ ·`. -/
 theorem complexWedgeLeft_tmul (n : ℕ) (c : ℂ) (u : V) :
@@ -229,13 +186,12 @@ theorem complexWedgeLeft_comp_complexContraction_add (n : ℕ) (θ η : ℂ ⊗[
       -- the complexification of the real Koszul homotopy `ε_u ι_v + ι_v ε_u = ⟪v, u⟫`
       have key := congrArg (LinearMap.baseChange ℂ)
         (wedgeLeft_comp_koszulDifferential_add (innerₗ V v) u n)
-      rw [LinearMap.baseChange_add, LinearMap.baseChange_comp, LinearMap.baseChange_comp,
-        LinearMap.baseChange_smul, LinearMap.baseChange_id] at key
+      simp only [LinearMap.baseChange_add, LinearMap.baseChange_comp, LinearMap.baseChange_smul,
+        LinearMap.baseChange_id, innerₗ_apply_apply] at key
       simp only [complexWedgeLeft_tmul, complexContraction_tmul, LinearMap.smul_comp,
-        LinearMap.comp_smul, smul_smul, LinearMap.BilinForm.sesqComplexification_tmul_tmul,
-        innerₗ_apply_apply]
-      rw [mul_comm c, ← smul_add, key, innerₗ_apply_apply, ← algebraMap_smul ℂ ⟪v, u⟫,
-        smul_smul, Complex.coe_algebraMap]
+        LinearMap.comp_smul, LinearMap.BilinForm.sesqComplexification_tmul_tmul,
+        innerₗ_apply_apply, smul_smul, mul_comm c, ← smul_add, key]
+      module
 
 /-- **The canonical anticommutation relation on scalars**: on complexified `0`-vectors, where
 `i_η` vanishes, contraction after exterior multiplication is the Gram product,
@@ -252,11 +208,12 @@ theorem complexContraction_comp_complexWedgeLeft_zero (θ η : ℂ ⊗[ℝ] V) :
     | tmul d v =>
       have key := congrArg (LinearMap.baseChange ℂ)
         (koszulDifferential_comp_wedgeLeft_zero (innerₗ V v) u)
-      rw [LinearMap.baseChange_comp, LinearMap.baseChange_smul, LinearMap.baseChange_id] at key
+      simp only [LinearMap.baseChange_comp, LinearMap.baseChange_smul, LinearMap.baseChange_id,
+        innerₗ_apply_apply] at key
       simp only [complexWedgeLeft_tmul, complexContraction_tmul, LinearMap.smul_comp,
-        LinearMap.comp_smul, smul_smul, LinearMap.BilinForm.sesqComplexification_tmul_tmul]
-      rw [key, innerₗ_apply_apply, ← algebraMap_smul ℂ ⟪v, u⟫, smul_smul,
-        Complex.coe_algebraMap, mul_comm c]
+        LinearMap.comp_smul, LinearMap.BilinForm.sesqComplexification_tmul_tmul,
+        innerₗ_apply_apply, key]
+      module
 
 /-- **Mixed-type anticommutators vanish.** Let `f` be a skew-adjoint endomorphism of `V`, such as
 an orthogonal complex structure `J`. If `η` and `θ` are eigenvectors of the complexification of
@@ -292,6 +249,17 @@ theorem lieMap_baseChange_complexWedgeLeft (f : Module.End ℝ V) (n : ℕ) (θ 
     | tmul d x =>
       simp [lieMap_wedgeLeft, TensorProduct.tmul_add]
 
+/-- If `θ` is a `w`-eigenvector of the complexification of an endomorphism `f` and `x` is a
+`μ`-eigenvector of the complexified derivation action of `f`, then `θ ∧ x` is a
+`(w + μ)`-eigenvector of that action. -/
+theorem complexWedgeLeft_mem_eigenspace_lieMap {f : Module.End ℝ V} {n : ℕ} {θ : ℂ ⊗[ℝ] V}
+    {x : ℂ ⊗[ℝ] ⋀[ℝ]^n V} {w μ : ℂ} (hθ : θ ∈ Module.End.eigenspace (f.baseChange ℂ) w)
+    (hx : x ∈ Module.End.eigenspace ((lieMap n f).baseChange ℂ) μ) :
+    complexWedgeLeft n θ x ∈ Module.End.eigenspace ((lieMap (n + 1) f).baseChange ℂ) (w + μ) := by
+  rw [Module.End.mem_eigenspace_iff] at hθ hx ⊢
+  rw [lieMap_baseChange_complexWedgeLeft, hθ, hx, map_smul, LinearMap.smul_apply, map_smul,
+    add_smul]
+
 /-- Exterior multiplication by a vector of type `(1,0)`, an `I`-eigenvector of the
 complexification of `f`, sends the vectors of type `(p,q)` (`exteriorPower.typeSubmodule`) to
 vectors of type `(p + 1, q)`. -/
@@ -300,10 +268,9 @@ theorem complexWedgeLeft_mem_typeSubmodule_add_one_left {f : Module.End ℝ V} {
     {x : ℂ ⊗[ℝ] ⋀[ℝ]^n V} (hx : x ∈ typeSubmodule n f p q) :
     complexWedgeLeft n θ x ∈ typeSubmodule (n + 1) f (p + 1) q := by
   by_cases h : p + q = n
-  · rw [mem_typeSubmodule (by omega), lieMap_baseChange_complexWedgeLeft,
-      Module.End.mem_eigenspace_iff.1 hθ, (mem_typeSubmodule h).1 hx, map_smul,
-      LinearMap.smul_apply, map_smul, ← add_smul]
-    congr 1
+  · rw [mem_typeSubmodule h, ← Module.End.mem_eigenspace_iff] at hx
+    rw [mem_typeSubmodule (by omega), ← Module.End.mem_eigenspace_iff]
+    convert complexWedgeLeft_mem_eigenspace_lieMap hθ hx using 2
     push_cast
     ring
   · rw [typeSubmodule_eq_bot h, Submodule.mem_bot] at hx
@@ -317,10 +284,9 @@ theorem complexWedgeLeft_mem_typeSubmodule_add_one_right {f : Module.End ℝ V} 
     {x : ℂ ⊗[ℝ] ⋀[ℝ]^n V} (hx : x ∈ typeSubmodule n f p q) :
     complexWedgeLeft n θ x ∈ typeSubmodule (n + 1) f p (q + 1) := by
   by_cases h : p + q = n
-  · rw [mem_typeSubmodule (by omega), lieMap_baseChange_complexWedgeLeft,
-      Module.End.mem_eigenspace_iff.1 hθ, (mem_typeSubmodule h).1 hx, map_smul,
-      LinearMap.smul_apply, map_smul, ← add_smul]
-    congr 1
+  · rw [mem_typeSubmodule h, ← Module.End.mem_eigenspace_iff] at hx
+    rw [mem_typeSubmodule (by omega), ← Module.End.mem_eigenspace_iff]
+    convert complexWedgeLeft_mem_eigenspace_lieMap hθ hx using 2
     push_cast
     ring
   · rw [typeSubmodule_eq_bot h, Submodule.mem_bot] at hx
@@ -345,11 +311,21 @@ theorem lieMap_baseChange_complexContraction {f : V →ₗ[ℝ] V}
     | tmul d y =>
       have hφ : innerₗ V u ∘ₗ f = -innerₗ V (f u) :=
         LinearMap.ext fun w ↦ by simp [hf]
-      have hneg : koszulDifferential (-innerₗ V (f u)) n y =
-          -koszulDifferential (innerₗ V (f u)) n y :=
-        Subtype.ext <| by simp
-      simp [lieMap_koszulDifferential, hφ, hneg, TensorProduct.tmul_add,
+      simp [lieMap_koszulDifferential, hφ, koszulDifferential_neg, TensorProduct.tmul_add,
         sub_eq_add_neg]
+
+/-- If `θ` is a `w`-eigenvector of the complexification of a skew-adjoint endomorphism `f` and
+`y` is a `μ`-eigenvector of the complexified derivation action of `f`, then `i_θ y` is a
+`(μ + conj w)`-eigenvector of that action. -/
+theorem complexContraction_mem_eigenspace_lieMap {f : V →ₗ[ℝ] V}
+    (hf : ∀ v w, ⟪f v, w⟫ = -⟪v, f w⟫) {n : ℕ} {θ : ℂ ⊗[ℝ] V} {y : ℂ ⊗[ℝ] ⋀[ℝ]^(n + 1) V}
+    {w μ : ℂ} (hθ : θ ∈ Module.End.eigenspace (f.baseChange ℂ) w)
+    (hy : y ∈ Module.End.eigenspace ((lieMap (n + 1) f).baseChange ℂ) μ) :
+    complexContraction n θ y ∈
+      Module.End.eigenspace ((lieMap n f).baseChange ℂ) (μ + starRingEnd ℂ w) := by
+  rw [Module.End.mem_eigenspace_iff] at hθ hy ⊢
+  rw [lieMap_baseChange_complexContraction hf, hθ, hy, map_smul, map_smulₛₗ,
+    LinearMap.smul_apply, add_smul]
 
 /-- Contraction by a vector of type `(1,0)`, an `I`-eigenvector of the complexification of a
 skew-adjoint `f`, sends the vectors of type `(p + 1, q)` (`exteriorPower.typeSubmodule`) to
@@ -360,10 +336,9 @@ theorem complexContraction_mem_typeSubmodule_of_add_one_left {f : V →ₗ[ℝ] 
     {y : ℂ ⊗[ℝ] ⋀[ℝ]^(n + 1) V} (hy : y ∈ typeSubmodule (n + 1) f (p + 1) q) :
     complexContraction n θ y ∈ typeSubmodule n f p q := by
   by_cases h : p + q = n
-  · rw [mem_typeSubmodule h, lieMap_baseChange_complexContraction hf,
-      Module.End.mem_eigenspace_iff.1 hθ, (mem_typeSubmodule (by omega)).1 hy, map_smul,
-      map_smulₛₗ, LinearMap.smul_apply, ← add_smul]
-    congr 1
+  · rw [mem_typeSubmodule (by omega), ← Module.End.mem_eigenspace_iff] at hy
+    rw [mem_typeSubmodule h, ← Module.End.mem_eigenspace_iff]
+    convert complexContraction_mem_eigenspace_lieMap hf hθ hy using 2
     simp only [Complex.conj_I]
     push_cast
     ring
@@ -379,11 +354,10 @@ theorem complexContraction_mem_typeSubmodule_of_add_one_right {f : V →ₗ[ℝ]
     {y : ℂ ⊗[ℝ] ⋀[ℝ]^(n + 1) V} (hy : y ∈ typeSubmodule (n + 1) f p (q + 1)) :
     complexContraction n θ y ∈ typeSubmodule n f p q := by
   by_cases h : p + q = n
-  · rw [mem_typeSubmodule h, lieMap_baseChange_complexContraction hf,
-      Module.End.mem_eigenspace_iff.1 hθ, (mem_typeSubmodule (by omega)).1 hy, map_smul,
-      map_smulₛₗ, LinearMap.smul_apply, ← add_smul]
-    congr 1
-    simp only [map_neg, Complex.conj_I, neg_neg]
+  · rw [mem_typeSubmodule (by omega), ← Module.End.mem_eigenspace_iff] at hy
+    rw [mem_typeSubmodule h, ← Module.End.mem_eigenspace_iff]
+    convert complexContraction_mem_eigenspace_lieMap hf hθ hy using 2
+    simp only [map_neg, Complex.conj_I]
     push_cast
     ring
   · rw [typeSubmodule_eq_bot (by omega), Submodule.mem_bot] at hy
@@ -398,8 +372,8 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 /-- **Contraction is the Gram adjoint of exterior multiplication**: for the Hermitian Gram
 products `h` of the complexified exterior powers, `h(θ ∧ x, y) = h(x, i_θ y)`. -/
-theorem sesqComplexification_complexWedgeLeft (n : ℕ) (θ : ℂ ⊗[ℝ] V)
-    (x : ℂ ⊗[ℝ] ⋀[ℝ]^n V) (y : ℂ ⊗[ℝ] ⋀[ℝ]^(n + 1) V) :
+theorem sesqComplexification_complexWedgeLeft_eq_sesqComplexification_complexContraction (n : ℕ)
+    (θ : ℂ ⊗[ℝ] V) (x : ℂ ⊗[ℝ] ⋀[ℝ]^n V) (y : ℂ ⊗[ℝ] ⋀[ℝ]^(n + 1) V) :
     LinearMap.BilinForm.sesqComplexification (innerₗ (⋀[ℝ]^(n + 1) V))
         (complexWedgeLeft n θ x) y =
       LinearMap.BilinForm.sesqComplexification (innerₗ (⋀[ℝ]^n V)) x
@@ -424,12 +398,6 @@ namespace AlmostComplexStructure
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] (J : AlmostComplexStructure V)
 
-/-- An orthogonal complex structure, written as a skew-adjoint one, preserves the inner product:
-the `J`-invariance hypothesis of the Gram norms of `v^(1,0)` and `v^(0,1)`. -/
-private theorem innerₗ_apply_apply_of_skew (hJ : ∀ v w, ⟪J v, w⟫ = -⟪v, J w⟫) (v w : V) :
-    innerₗ V (J v) (J w) = innerₗ V v w := by
-  rw [innerₗ_apply_apply, innerₗ_apply_apply, hJ, J.apply_apply, inner_neg_right, neg_neg]
-
 /-- **The symbol of the Dolbeault Laplacian.** For an orthogonal complex structure `J` and a real
 vector `v`, exterior multiplication and contraction by the `(1,0)`-part `v^(1,0)` anticommute to
 `‖v‖² / 2` on complexified `(n + 1)`-vectors. Read through the metric identification of vectors
@@ -442,7 +410,8 @@ theorem complexWedgeLeft_comp_complexContraction_add_holomorphicPart
           complexWedgeLeft (n + 1) (J.holomorphicPart v) =
       ((‖v‖ ^ 2 / 2 : ℝ) : ℂ) • LinearMap.id := by
   rw [complexWedgeLeft_comp_complexContraction_add,
-    J.sesqComplexification_holomorphicPart_self isSymm_innerₗ (innerₗ_apply_apply_of_skew J hJ),
+    J.sesqComplexification_holomorphicPart_self isSymm_innerₗ
+      (J.bilinForm_apply_apply_of_apply_left_eq_neg_apply_right hJ),
     innerₗ_apply_apply, real_inner_self_eq_norm_sq]
   congr 1
   push_cast
@@ -455,7 +424,8 @@ theorem complexContraction_comp_complexWedgeLeft_zero_holomorphicPart
     complexContraction 0 (J.holomorphicPart v) ∘ₗ complexWedgeLeft 0 (J.holomorphicPart v) =
       ((‖v‖ ^ 2 / 2 : ℝ) : ℂ) • LinearMap.id := by
   rw [complexContraction_comp_complexWedgeLeft_zero,
-    J.sesqComplexification_holomorphicPart_self isSymm_innerₗ (innerₗ_apply_apply_of_skew J hJ),
+    J.sesqComplexification_holomorphicPart_self isSymm_innerₗ
+      (J.bilinForm_apply_apply_of_apply_left_eq_neg_apply_right hJ),
     innerₗ_apply_apply, real_inner_self_eq_norm_sq]
   congr 1
   push_cast
@@ -473,7 +443,8 @@ theorem complexWedgeLeft_comp_complexContraction_add_antiholomorphicPart
           complexWedgeLeft (n + 1) (J.antiholomorphicPart v) =
       ((‖v‖ ^ 2 / 2 : ℝ) : ℂ) • LinearMap.id := by
   rw [complexWedgeLeft_comp_complexContraction_add,
-    J.sesqComplexification_antiholomorphicPart_self isSymm_innerₗ (innerₗ_apply_apply_of_skew J hJ),
+    J.sesqComplexification_antiholomorphicPart_self isSymm_innerₗ
+      (J.bilinForm_apply_apply_of_apply_left_eq_neg_apply_right hJ),
     innerₗ_apply_apply, real_inner_self_eq_norm_sq]
   congr 1
   push_cast
@@ -488,7 +459,8 @@ theorem complexContraction_comp_complexWedgeLeft_zero_antiholomorphicPart
         complexWedgeLeft 0 (J.antiholomorphicPart v) =
       ((‖v‖ ^ 2 / 2 : ℝ) : ℂ) • LinearMap.id := by
   rw [complexContraction_comp_complexWedgeLeft_zero,
-    J.sesqComplexification_antiholomorphicPart_self isSymm_innerₗ (innerₗ_apply_apply_of_skew J hJ),
+    J.sesqComplexification_antiholomorphicPart_self isSymm_innerₗ
+      (J.bilinForm_apply_apply_of_apply_left_eq_neg_apply_right hJ),
     innerₗ_apply_apply, real_inner_self_eq_norm_sq]
   congr 1
   push_cast

@@ -27,7 +27,8 @@ Koszul complex `K(x)` of the sequence, whose zeroth homology is `R ⧸ (x₁, �
 * `TauCeti.koszulComplex φ`: the Koszul complex of `φ`, as an `ℕ`-indexed chain complex of
   `R`-modules.
 * `TauCeti.koszulDifferential φ n`: its differential `⋀ⁿ⁺¹ M → ⋀ⁿ M`, the contraction by `φ`, with
-  the alternating-deletion formula `TauCeti.koszulDifferential_ιMulti`.
+  the alternating-deletion formula `TauCeti.koszulDifferential_ιMulti`, and
+  `TauCeti.koszulDifferentialₗ n`, the same differential bundled as a linear map in `φ`.
 * `TauCeti.zeroEquiv_koszulDifferential_zero`: under `⋀⁰ M ≅ R` and `⋀¹ M ≅ M`, the first
   differential is `φ` itself.
 * `TauCeti.exact_koszulDifferential_of_retract`: exactness of a Koszul complex passes to a
@@ -99,6 +100,28 @@ theorem coe_koszulDifferential_apply (n : ℕ) (x : ⋀[R]^(n + 1) M) :
     (koszulDifferential φ n x : ExteriorAlgebra R M) =
       contractLeft (Q := (0 : QuadraticForm R M)) φ x :=
   (rfl)
+
+/-- The Koszul differential is additive in the functional. -/
+theorem koszulDifferential_add (φ' : Module.Dual R M) (n : ℕ) :
+    koszulDifferential (φ + φ') n = koszulDifferential φ n + koszulDifferential φ' n :=
+  LinearMap.ext fun _ ↦ Subtype.ext <| by simp
+
+/-- The Koszul differential is homogeneous in the functional. -/
+theorem koszulDifferential_smul (r : R) (n : ℕ) :
+    koszulDifferential (r • φ) n = r • koszulDifferential φ n :=
+  LinearMap.ext fun _ ↦ Subtype.ext <| by simp
+
+/-- The Koszul differential `⋀ⁿ⁺¹ M → ⋀ⁿ M`, bundled as a linear map in the functional. -/
+@[expose, simps]
+def koszulDifferentialₗ (n : ℕ) : Module.Dual R M →ₗ[R] ⋀[R]^(n + 1) M →ₗ[R] ⋀[R]^n M where
+  toFun φ := koszulDifferential φ n
+  map_add' φ φ' := koszulDifferential_add φ φ' n
+  map_smul' r φ := koszulDifferential_smul φ r n
+
+/-- The Koszul differential of `-φ` is the negative of that of `φ`. -/
+theorem koszulDifferential_neg (n : ℕ) :
+    koszulDifferential (-φ) n = -koszulDifferential φ n :=
+  map_neg (koszulDifferentialₗ n) φ
 
 /-- The Koszul differential on a wedge product of vectors is the alternating sum of deletions:
 `d(v₀ ∧ ⋯ ∧ vₙ) = ∑ᵢ (-1) ^ i φ(vᵢ) v₀ ∧ ⋯ ∧ v̂ᵢ ∧ ⋯ ∧ vₙ`. -/

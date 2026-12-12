@@ -127,6 +127,14 @@ theorem sesqComplexification_antiholomorphicPart_antiholomorphicPart
     J.sesqComplexification_holomorphicPart_holomorphicPart hgJ]
   simp [Complex.conj_I, Complex.conj_ofReal, sub_eq_add_neg, map_ofNat]
 
+/-- A bilinear form for which `J` is skew-adjoint, `g (J v, w) = -g (v, J w)`, is preserved by
+`J`: this is the invariance hypothesis of the squared norms of the `(1,0)`- and `(0,1)`-parts
+below, and the converse of `TauCeti.AlmostComplexStructure.bilinForm_apply_left_eq_neg_apply_right`.
+-/
+theorem bilinForm_apply_apply_of_apply_left_eq_neg_apply_right
+    (hgJ : ∀ v w, g (J v) w = -g v (J w)) (v w : V) : g (J v) (J w) = g v w := by
+  rw [hgJ, J.apply_apply, map_neg, neg_neg]
+
 /-- **The squared norm of the `(1,0)`-part** of a real vector is half the square of the vector:
 `h (v^(1,0), v^(1,0)) = g (v, v) / 2`, that is `|v^(1,0)|² = |v|² / 2` for a Euclidean
 metric `g`. -/
