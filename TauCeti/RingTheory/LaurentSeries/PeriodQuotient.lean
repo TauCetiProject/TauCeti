@@ -56,7 +56,7 @@ theorem periodQuotientConstants_injective (q : R⸨X⸩ˣ) (hq : (q : R⸨X⸩).
   rintro ⟨c, rfl⟩
   apply hq
   simp only [Units.coe_map, MonoidHom.coe_ofClass]
-  rw [TauCeti.LaurentSeries.algebraMap_apply, HahnSeries.order_C]
+  rw [TauCeti.LaurentSeries.algebraMap_apply_eq_C, HahnSeries.order_C]
 
 end Injectivity
 

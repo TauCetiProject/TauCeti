@@ -49,13 +49,13 @@ instance isIntegrallyClosedIn (R : Type*) [CommRing R] [IsDomain R] :
   have hφ : (algebraMap K K⸨X⸩).comp ι = φ.comp (algebraMap R R⸨X⸩) := by
     apply RingHom.ext
     intro r
-    simp only [RingHom.comp_apply, algebraMap_apply, φ, mapRingHom_apply, map_C]
+    simp only [RingHom.comp_apply, algebraMap_apply_eq_C, φ, mapRingHom_apply, map_C]
   refine isIntegrallyClosedIn_iff.mpr ⟨?_, fun {f} hf ↦ ?_⟩
   · intro a b h
-    exact C_injective (Γ := ℤ) (by simpa only [algebraMap_apply] using h)
+    exact C_injective (Γ := ℤ) (by simpa only [algebraMap_apply_eq_C] using h)
   obtain ⟨a, ha⟩ := IsIntegrallyClosedIn.isIntegral_iff.mp (hf.map_of_comp_eq ι φ hφ)
   have ha₀ : a = ι (f.coeff 0) := by
-    simpa only [algebraMap_apply, C_apply, coeff_single_same, φ, coeff_mapRingHom] using
+    simpa only [algebraMap_apply_eq_C, C_apply, coeff_single_same, φ, coeff_mapRingHom] using
       congrArg (fun s : K⸨X⸩ ↦ s.coeff 0) ha
   refine ⟨f.coeff 0, mapRingHom_injective (IsFractionRing.injective R K) ?_⟩
   calc

@@ -172,7 +172,7 @@ theorem algebraMap_eq_C_comp (R A : Type*) [CommSemiring R] [CommSemiring A] [Al
     HahnSeries.ofPowerSeries_C]
 
 /-- The same-coefficient scalar map sends a scalar to its constant Laurent series. -/
-theorem algebraMap_apply (r : R) : algebraMap R R⸨X⸩ r = HahnSeries.C r := by
+theorem algebraMap_apply_eq_C (r : R) : algebraMap R R⸨X⸩ r = HahnSeries.C r := by
   rw [algebraMap_eq_C_comp, RingHom.comp_apply, Algebra.algebraMap_self_apply]
 
 /-- Multiplying a Laurent series by a constant of the `R`-algebra structure on `R⸨X⸩` multiplies
@@ -180,7 +180,7 @@ each coefficient by that constant. -/
 @[simp]
 theorem coeff_algebraMap_mul (c : R) (f : R⸨X⸩) (n : ℤ) :
     (algebraMap R R⸨X⸩ c * f).coeff n = c * f.coeff n := by
-  rw [algebraMap_apply, HahnSeries.C_mul_eq_smul, HahnSeries.coeff_smul, smul_eq_mul]
+  rw [algebraMap_apply_eq_C, HahnSeries.C_mul_eq_smul, HahnSeries.coeff_smul, smul_eq_mul]
 
 /-- A Laurent series is the image of a power series exactly when its coefficients at negative
 exponents vanish. -/
