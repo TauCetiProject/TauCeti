@@ -156,7 +156,7 @@ private theorem splittingCochain_vadd_sub (u : PointwiseHom G C A) (s : S.AddSec
   apply Subtype.ext
   ext g₀ g₁ : 2
   refine (?_ : _ = _).trans (d_orbitCochain_apply (PointwiseHom.topRep G C A) u _ g₀ g₁).symm
-  rw [Submodule.coe_sub, ContinuousMap.sub_apply, ContinuousMap.sub_apply, splittingCochain_apply,
+  rw [Submodule.coe_sub, sub_apply, sub_apply, splittingCochain_apply,
     splittingCochain_apply, PointwiseHom.topRep_ρ_apply, PointwiseHom.topRep_ρ_apply]
   -- the subtraction above is that of the carrier of the coefficients, which is `Hom_pt(C, A)`
   have key : (g₁ • (u +ᵥ s) -ᵥ g₀ • (u +ᵥ s) : PointwiseHom G C A) - (g₁ • s -ᵥ g₀ • s) =
