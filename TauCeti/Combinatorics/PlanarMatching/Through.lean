@@ -176,19 +176,6 @@ theorem through_verticalReflect (D : TLDiagram n m) :
   have := (D.matching.val.val i).isLt
   omega
 
-/-- The relabelling of the cyclic boundary by horizontal reflection keeps each point on its own
-boundary row: `a ↦ n - 1 - a` modulo `n + m` maps the bottom labels `0, …, n - 1` to themselves. -/
-private theorem reflectLabel_lt_iff (a : Fin (n + m)) :
-    ((Fin.revPerm.trans (finRotate (n + m) ^ n) : Perm (Fin (n + m))) a : ℕ) < n ↔
-      (a : ℕ) < n := by
-  rw [Equiv.trans_apply, Fin.coe_finRotate_pow, Fin.revPerm_apply, Fin.val_rev]
-  have := a.isLt
-  by_cases ha : (a : ℕ) < n
-  · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-    omega
-  · rw [Nat.mod_eq_of_lt (by omega)]
-    omega
-
 /-- Mirroring a diagram left to right preserves its number of through strands. -/
 @[simp]
 theorem through_reflect (D : TLDiagram n m) : (reflect n m D).through = D.through := by
@@ -203,7 +190,8 @@ theorem through_reflect (D : TLDiagram n m) : (reflect n m D).through = D.throug
   symm
   apply Finset.card_equiv σ
   intro a
-  simp only [mem_filter, mem_univ, true_and, hD, σ, ← not_lt, reflectLabel_lt_iff]
+  simp only [mem_filter, mem_univ, true_and, hD, ← not_lt]
+  simp only [σ, Equiv.trans_apply, Fin.revPerm_apply, Fin.coe_finRotate_pow_rev_lt_iff]
 
 /-- The top half of a diagram, read left to right: cups are retained and through strands
 become defects. It has the same number of defects as the bottom half. -/
