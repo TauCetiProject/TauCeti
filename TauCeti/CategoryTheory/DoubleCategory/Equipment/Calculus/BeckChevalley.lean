@@ -89,8 +89,8 @@ theorem beckChevalley_eq_desc_lift (R : Restriction h m k) (E : Extension p m q)
   rw [← PseudoDoubleCategory.vcomp_globular_vcomp _ _ _ s.w.symm t.w.symm,
     E'.vcomp_desc, R'.lift_vcomp _ s.w.symm t.w.symm]
 
-/-- With identity horizontal edges and identity restrictions, the comparison is the identity
-on the specified extension. -/
+/-- When the restriction edges `h`, `k`, `u`, `v` are tight identities and both restrictions
+are identity restrictions, the comparison is the identity on the specified extension. -/
 @[simp]
 theorem beckChevalley_id_restrictions {a b c d : D} {p : a ⟶ c} {q : b ⟶ d}
     {m : Loose a b} (E : Extension p m q) :
@@ -104,8 +104,8 @@ theorem beckChevalley_id_restrictions {a b c d : D} {p : a ⟶ c} {q : b ⟶ d}
   simp only [PseudoDoubleCategory.cast_vcomp, CellIso.refl_hom,
     PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.vcomp_id]
 
-/-- With identity vertical edges and identity extensions, the comparison is the identity
-on the specified restriction. -/
+/-- When the extension edges `f`, `g`, `p`, `q` are tight identities and both extensions
+are identity extensions, the comparison is the identity on the specified restriction. -/
 @[simp]
 theorem beckChevalley_id_extensions {a b c d : D} {h : a ⟶ c} {k : b ⟶ d}
     {m : Loose c d} (R : Restriction h m k) :
@@ -134,6 +134,30 @@ noncomputable def beckChevalley (s : CommSq h f p u) (t : CommSq k g q v)
     (m : Loose a b) :
     Globular (extend f (restrict h m k) g) (restrict u (extend p m q) v) :=
   (Restriction.ofIsCartesianCell (restrictCell h m k)).beckChevalley
+    (Extension.ofIsOpcartesianCell (extendCell p m q))
+    (Extension.ofIsOpcartesianCell (m := restrict h m k) (extendCell f (restrict h m k) g))
+    (Restriction.ofIsCartesianCell (n := extend p m q) (restrictCell u (extend p m q) v)) s t
+
+/-- The chosen comparison is the comparison of the chosen universal cells. -/
+theorem beckChevalley_def (s : CommSq h f p u) (t : CommSq k g q v) (m : Loose a b) :
+    beckChevalley s t m =
+      (Restriction.ofIsCartesianCell (restrictCell h m k)).beckChevalley
+        (Extension.ofIsOpcartesianCell (extendCell p m q))
+        (Extension.ofIsOpcartesianCell (m := restrict h m k) (extendCell f (restrict h m k) g))
+        (Restriction.ofIsCartesianCell (n := extend p m q) (restrictCell u (extend p m q) v))
+        s t := (rfl)
+
+/-- The chosen comparison can also be obtained by lifting and then descending. -/
+theorem beckChevalley_eq_desc_lift
+    (s : CommSq h f p u) (t : CommSq k g q v) (m : Loose a b) :
+    beckChevalley s t m =
+      IsOpcartesianCell.desc (extendCell f (restrict h m k) g)
+        (IsCartesianCell.lift (restrictCell u (extend p m q) v)
+          (vcomp (restrictCell h m k) (extendCell p m q) rfl rfl) s.w.symm t.w.symm)
+        (Category.comp_id f) (Category.comp_id g) := by
+  rw [beckChevalley_def]
+  exact Restriction.beckChevalley_eq_desc_lift
+    (Restriction.ofIsCartesianCell (restrictCell h m k))
     (Extension.ofIsOpcartesianCell (extendCell p m q))
     (Extension.ofIsOpcartesianCell (m := restrict h m k) (extendCell f (restrict h m k) g))
     (Restriction.ofIsCartesianCell (n := extend p m q) (restrictCell u (extend p m q) v)) s t
@@ -175,21 +199,27 @@ theorem beckChevalley_naturality (s : CommSq h f p u) (t : CommSq k g q v)
   apply IsCartesianCell.vcomp_ext (restrictCell u (extend p n q) v)
     (Category.id_comp u) (Category.id_comp v)
   apply IsOpcartesianCell.vcomp_ext (extendCell f (restrict h m k) g) s.w.symm t.w.symm
-  -- Normalize the two pastings, then move the globular cell through the universal cells.
-  simp only [Globular.comp_def, PseudoDoubleCategory.globular_vcomp_vcomp,
-    restrictMap_vcomp_restrictCell]
-  rw [← PseudoDoubleCategory.vcomp_globular_vcomp _ _ _ s.w.symm t.w.symm,
-    extendCell_vcomp_extendMap,
-    PseudoDoubleCategory.globular_vcomp_vcomp _ _ _ s.w.symm t.w.symm,
-    extendCell_vcomp_beckChevalley_vcomp_restrictCell,
-    ← PseudoDoubleCategory.globular_vcomp_vcomp _ _ _ rfl rfl,
-    restrictMap_vcomp_restrictCell,
-    PseudoDoubleCategory.vcomp_globular_vcomp _ _ _ rfl rfl,
-    ← extendCell_vcomp_extendMap]
-  rw [← PseudoDoubleCategory.vcomp_vcomp_globular (beckChevalley s t m) _ _,
-    ← PseudoDoubleCategory.vcomp_vcomp_globular _ _ _ s.w.symm t.w.symm,
-    extendCell_vcomp_beckChevalley_vcomp_restrictCell]
-  exact (PseudoDoubleCategory.vcomp_vcomp_globular _ _ _ rfl rfl).symm
+  simp only [Globular.comp_def, PseudoDoubleCategory.globular_vcomp_vcomp]
+  -- Each pasting is the restriction cell, followed by α and the extension cell.
+  calc
+    _ = vcomp (restrictMap h k α)
+        (vcomp (restrictCell h n k) (extendCell p n q) rfl rfl)
+        (Category.id_comp _) (Category.id_comp _) := by
+      rw [← PseudoDoubleCategory.vcomp_globular_vcomp _ _ _ s.w.symm t.w.symm,
+        extendCell_vcomp_extendMap]
+      simp only [PseudoDoubleCategory.globular_vcomp_vcomp,
+        extendCell_vcomp_beckChevalley_vcomp_restrictCell]
+    _ = vcomp (restrictCell h m k)
+        (vcomp α (extendCell p n q) (Category.id_comp p) (Category.id_comp q)) rfl rfl := by
+      rw [← PseudoDoubleCategory.globular_vcomp_vcomp _ _ _ rfl rfl,
+        restrictMap_vcomp_restrictCell]
+      exact PseudoDoubleCategory.vcomp_globular_vcomp _ _ _ rfl rfl
+    _ = _ := by
+      rw [restrictMap_vcomp_restrictCell,
+        ← PseudoDoubleCategory.vcomp_vcomp_globular (beckChevalley s t m) _ _,
+        ← PseudoDoubleCategory.vcomp_vcomp_globular _ _ _ s.w.symm t.w.symm,
+        extendCell_vcomp_beckChevalley_vcomp_restrictCell]
+      simp only [PseudoDoubleCategory.vcomp_vcomp_globular, extendCell_vcomp_extendMap]
 
 end IsEquipment
 
