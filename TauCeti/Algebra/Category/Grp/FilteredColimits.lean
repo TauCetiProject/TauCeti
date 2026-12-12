@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.CategoryTheory.Limits.Types.Filtered
+import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
 
 /-!
 # Recognising colimits of additive commutative groups
@@ -80,5 +81,28 @@ noncomputable def isColimitOfJointlySurjective (t : Cocone F)
         exact (ConcreteCategory.congr_hom (hm j) y).trans (hfac s j y).symm }
 
 end AddCommGrpCat
+
+namespace CommGrpCat
+
+/-- Jointly surjective cocone legs with eventual equality exhibit a colimit of commutative
+groups. -/
+noncomputable def isColimitOfJointlySurjective {J : Type u} [Category.{w} J]
+    {F : J ⥤ _root_.CommGrpCat.{v}} (c : Cocone F)
+    (hsurj : ∀ x : c.pt, ∃ (j : J) (y : F.obj j), c.ι.app j y = x)
+    (hinj : ∀ (i j : J) (xi : F.obj i) (xj : F.obj j),
+      c.ι.app i xi = c.ι.app j xj →
+        ∃ (k : J) (f : i ⟶ k) (g : j ⟶ k), F.map f xi = F.map g xj) :
+    IsColimit c := by
+  apply isColimitOfReflects commGroupAddCommGroupEquivalence.functor
+  apply AddCommGrpCat.isColimitOfJointlySurjective
+  · intro x
+    obtain ⟨j, y, hy⟩ := hsurj (Additive.toMul x)
+    exact ⟨j, Additive.ofMul y, congrArg Additive.ofMul hy⟩
+  · intro i j xi xj hx
+    obtain ⟨k, f, g, h⟩ := hinj i j (Additive.toMul xi) (Additive.toMul xj)
+      (congrArg Additive.toMul hx)
+    exact ⟨k, f, g, congrArg Additive.ofMul h⟩
+
+end CommGrpCat
 
 end TauCeti

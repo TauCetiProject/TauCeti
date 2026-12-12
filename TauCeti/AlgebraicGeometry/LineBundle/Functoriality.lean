@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.AlgebraicGeometry.Fiber
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
@@ -819,6 +820,43 @@ theorem pullback_eq_one_of_fiberwise_trivial (c : LineBundleClass X) (f : X ⟶ 
   rw [← hq, ← pullback_comp, hc t, pullback_one]
 
 end LineBundleClass
+
+/-- The Picard group of a scheme, with pullback along morphisms. -/
+noncomputable def lineBundleClassFunctor : Scheme.{u}ᵒᵖ ⥤ CommGrpCat.{u + 1} where
+  obj X := CommGrpCat.of (LineBundleClass X.unop)
+  map f := CommGrpCat.ofHom (LineBundleClass.pullbackHom f.unop)
+  map_id X := by
+    rw [unop_id, LineBundleClass.pullbackHom_id, CommGrpCat.ofHom_id]
+  map_comp f g := by
+    rw [unop_comp, ← LineBundleClass.pullbackHom_comp, CommGrpCat.ofHom_comp]
+
+/-- The value of the Picard group functor is the bundled group of line-bundle classes. -/
+theorem lineBundleClassFunctor_obj (X : Scheme.{u}ᵒᵖ) :
+    lineBundleClassFunctor.obj X = CommGrpCat.of (LineBundleClass X.unop) := by
+  unfold lineBundleClassFunctor
+  rfl
+
+/-- The identification of the value of the Picard functor with line-bundle classes. -/
+noncomputable def lineBundleClassFunctorObjIso (X : Scheme.{u}ᵒᵖ) :
+    lineBundleClassFunctor.obj X ≅ CommGrpCat.of (LineBundleClass X.unop) := by
+  unfold lineBundleClassFunctor
+  exact Iso.refl _
+
+/-- Under the object identifications, the map of the Picard functor is class pullback. -/
+@[reassoc (attr := simp)]
+theorem lineBundleClassFunctor_map_hom {X Y : Scheme.{u}ᵒᵖ} (f : X ⟶ Y) :
+    lineBundleClassFunctor.map f ≫ (lineBundleClassFunctorObjIso Y).hom =
+      (lineBundleClassFunctorObjIso X).hom ≫ CommGrpCat.ofHom
+        (LineBundleClass.pullbackHom f.unop) := by
+  simp [lineBundleClassFunctor, lineBundleClassFunctorObjIso]
+
+/-- The Picard functor acts on line-bundle classes by pullback. -/
+@[simp]
+theorem lineBundleClassFunctor_map_apply {X Y : Scheme.{u}ᵒᵖ} (f : X ⟶ Y)
+    (a : lineBundleClassFunctor.obj X) :
+    (lineBundleClassFunctorObjIso Y).hom (lineBundleClassFunctor.map f a) =
+      LineBundleClass.pullback f.unop ((lineBundleClassFunctorObjIso X).hom a) :=
+  ConcreteCategory.congr_hom (lineBundleClassFunctor_map_hom f) a
 
 end
 

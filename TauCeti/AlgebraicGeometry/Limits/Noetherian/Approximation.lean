@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.Ring.AdjoinFinset
 public import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 public import TauCeti.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.RelativeSpec.Approximation
+import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # Noetherian approximation of schemes affine over finite-type bases
@@ -92,3 +93,31 @@ theorem Scheme.exists_isLimit_noetherian_of_isAffine (X : Scheme.{u}) [IsAffine 
     constructor
 
 end AlgebraicGeometry
+
+namespace CategoryTheory.Over
+
+/-- A test scheme affine over a Noetherian base is a cofiltered limit of Noetherian
+schemes affine and locally of finite type over the base, with affine transition maps. -/
+theorem exists_isLimit_noetherian_of_isAffineHom {S : Scheme.{u}} [IsNoetherian S]
+    (T : Over S) [hT : IsAffineHom T.hom] :
+    ∃ (I : Type u) (_ : SmallCategory I) (_ : IsCofiltered I) (D : I ⥤ Over S)
+      (π : (Functor.const I).obj T ⟶ D),
+      Nonempty (IsLimit (Cone.mk T π)) ∧
+      (∀ ⦃i j : I⦄ (g : i ⟶ j), IsAffineHom (D.map g).left) ∧
+      ∀ i, IsNoetherian (D.obj i).left ∧ IsAffineHom (D.obj i).hom ∧
+        LocallyOfFiniteType (D.obj i).hom := by
+  obtain ⟨Y, t, rfl⟩ := Over.mk_surjective T
+  have : IsAffineHom t := hT
+  obtain ⟨I, hI, hcof, D, p, π, ⟨hc⟩, hcomp, htrans, hstage⟩ :=
+    t.exists_isLimit_finiteType_of_isAffineHom
+  let := hI
+  let := hcof
+  have : Nonempty I := hcof.nonempty
+  let c := Over.liftCone D p (Cone.mk Y π) t hcomp
+  exact ⟨I, hI, hcof, Over.lift D p, c.π,
+    ⟨Over.isLimitLiftCone D p (Cone.mk Y π) t hcomp hc⟩, htrans, fun i ↦ by
+      have := (hstage i).1
+      have := (hstage i).2
+      exact ⟨TauCeti.AlgebraicGeometry.isNoetherian_of_finiteType (Y := S) (p.app i), hstage i⟩⟩
+
+end CategoryTheory.Over

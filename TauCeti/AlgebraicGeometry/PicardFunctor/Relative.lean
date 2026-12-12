@@ -66,16 +66,27 @@ noncomputable section
 
 variable {S X : Scheme.{u}} (f : X ⟶ S)
 
+/-- Pullback of classes along the base-change projection is natural in the test scheme. -/
+theorem lineBundleClass_pullback_fst_naturality {T' T : Over S} (φ : T' ⟶ T)
+    (a : LineBundleClass T.left) :
+    LineBundleClass.pullback ((Over.pullback f).map φ).left
+        (LineBundleClass.pullback (pullback.fst T.hom f) a) =
+      LineBundleClass.pullback (pullback.fst T'.hom f) (LineBundleClass.pullback φ.left a) := by
+  rw [LineBundleClass.pullback_comp, (Over.isPullback_pullback_map_left f φ).w,
+    ← LineBundleClass.pullback_comp]
+
 /-- Pullback along the morphism `X_{T'} ⟶ X_T` induced by `φ : T' ⟶ T` over `S` carries the
 line-bundle classes pulled back from `T` to line-bundle classes pulled back from `T'`. -/
 lemma range_pullbackHom_fst_le_comap {T' T : Over S} (φ : T' ⟶ T) :
     (LineBundleClass.pullbackHom (pullback.fst T.hom f)).range ≤
       (LineBundleClass.pullbackHom (pullback.fst T'.hom f)).range.comap
         (LineBundleClass.pullbackHom ((Over.pullback f).map φ).left) := by
-  rintro _ ⟨c, rfl⟩
+  intro a ha
+  obtain ⟨c, rfl⟩ := MonoidHom.mem_range.mp ha
+  apply MonoidHom.mem_range.mpr
   refine ⟨LineBundleClass.pullbackHom φ.left c, ?_⟩
-  simp only [← MonoidHom.comp_apply, LineBundleClass.pullbackHom_comp, Over.pullback_map_left,
-    pullback.lift_fst]
+  simpa only [LineBundleClass.pullbackHom_apply] using
+    (lineBundleClass_pullback_fst_naturality f φ c).symm
 
 /-- The **relative Picard presheaf** of a morphism `f : X ⟶ S`: it sends a scheme `T` over `S` to
 the quotient `Pic(X_T) / Pic(T)` of the Picard group of `X_T = T ×_S X` by the classes pulled back
