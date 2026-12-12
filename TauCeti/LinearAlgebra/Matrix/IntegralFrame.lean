@@ -113,6 +113,14 @@ private theorem QP_apply (i j : p ⊕ n ⊕ p) :
 @[simp] theorem dualL_mul_L : A.dualL * A.L = 1 :=
   ext fun i j ↦ by simpa [Matrix.one_apply] using A.QP_apply (.inr (.inr i)) (.inr (.inr j))
 
+/-- An integral frame is determined by `K`, `I` and `L`, since `Q` is the inverse of `P`. -/
+@[ext] theorem ext {B : IntegralFrame O m n p} (hK : A.K = B.K) (hI : A.I = B.I) (hL : A.L = B.L) :
+    A = B := by
+  have h := congrArg (· * fromRows B.dualK (fromRows B.dualI B.dualL)) A.Q_mul_P
+  simp only [hK, hI, hL, Matrix.mul_assoc, B.P_mul_Q, Matrix.mul_one, Matrix.one_mul,
+    fromRows_ext_iff] at h
+  cases A; cases B; simp_all
+
 /-- `P Q = 1` in blocks: `K K^∨ + I I^∨ + L L^∨ = 1`. -/
 @[simp] theorem K_mul_dualK_add_I_mul_dualI_add_L_mul_dualL :
     A.K * A.dualK + (A.I * A.dualI + A.L * A.dualL) = 1 := by
@@ -134,17 +142,17 @@ theorem mem_iff_blocks (z : Matrix a m F) :
   exact O.add_mem (Matrix.mul_apply_mem hK A.mem_dualK i j)
     (O.add_mem (Matrix.mul_apply_mem hI A.mem_dualI i j) (Matrix.mul_apply_mem hL A.mem_dualL i j))
 
-open scoped Classical in
 /-- The **standard datum** of a function `G` on matrices with `p + n` columns: the function of an
 `a × m` matrix `x` equal to `G (x (K | I))` if `x` has entries in `O` and `0` otherwise. -/
 noncomputable def stdDatum {V : Type*} [Zero V] (G : Matrix a (p ⊕ n) F → V) (x : Matrix a m F) :
     V :=
-  if ∀ i j, x i j ∈ O then G (x * fromCols A.K A.I) else 0
+  Set.indicator {y | ∀ i j, y i j ∈ O} (fun y ↦ G (y * fromCols A.K A.I)) x
 
 open scoped Classical in
 /-- The defining formula of the standard datum. -/
 theorem stdDatum_apply {V : Type*} [Zero V] (G : Matrix a (p ⊕ n) F → V) (x : Matrix a m F) :
-    A.stdDatum G x = if ∀ i j, x i j ∈ O then G (x * fromCols A.K A.I) else 0 := (rfl)
+    A.stdDatum G x = if ∀ i j, x i j ∈ O then G (x * fromCols A.K A.I) else 0 := by
+  simp only [stdDatum, Set.indicator_apply, Set.mem_ofPred_eq]
 
 open scoped Classical in
 /-- At the matrix `k K^∨ + w I^∨ + l L^∨` with blocks of coordinates `k`, `w`, `l` in the frame,
