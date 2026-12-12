@@ -70,21 +70,23 @@ theorem Hom.descend_surjective_iff [Module.FaithfullyFlat R S] (f : Hom D D') :
 of its descended morphism. No surjectivity hypothesis is needed. -/
 @[simp]
 theorem Hom.map_ker_descend [Module.Flat R S] (f : Hom D D') :
-    Ideal.map (D.descended.val : D.descended →+* B) (RingHom.ker f.descend) =
-      RingHom.ker f.toAlgHom := by
+    Ideal.map (D.descended.val : D.descended →+* B)
+        (RingHom.ker (f.descend : D.descended →+* D'.descended)) =
+      RingHom.ker (f.toAlgHom : B →+* B') := by
   rw [← D.baseChangeEquiv_comp_includeRight, ← Ideal.map_map]
   have hker : Ideal.map
       (Algebra.TensorProduct.includeRight : D.descended →ₐ[R] S ⊗[R] D.descended).toRingHom
-      (RingHom.ker f.descend) =
-      RingHom.ker (Algebra.TensorProduct.map (AlgHom.id R S) f.descend) :=
+      (RingHom.ker (f.descend : D.descended →+* D'.descended)) =
+      RingHom.ker (Algebra.TensorProduct.map (AlgHom.id R S) f.descend :
+        S ⊗[R] D.descended →+* S ⊗[R] D'.descended) :=
     (Algebra.TensorProduct.lTensor_ker_of_flat f.descend).symm
   rw [hker]
   rw [RingEquiv.toRingHom_eq_coe,
     Ideal.map_comap_of_equiv D.baseChangeEquiv.toRingEquiv]
-  -- Ideal.comap accepts any RingHomClass, but RingHom.comap_ker requires bundled ring maps.
   change Ideal.comap D.baseChangeEquiv.symm.toRingHom
-      (RingHom.ker (Algebra.TensorProduct.map (AlgHom.id R S) f.descend).toRingHom) =
-    RingHom.ker f.toAlgHom.toRingHom
+      (RingHom.ker (Algebra.TensorProduct.map (AlgHom.id R S) f.descend :
+        S ⊗[R] D.descended →+* S ⊗[R] D'.descended)) =
+    RingHom.ker (f.toAlgHom : B →+* B')
   rw [RingHom.comap_ker,
     ← RingHom.ker_comp_of_injective (f := D'.baseChangeEquiv.toRingHom) _
       D'.baseChangeEquiv.injective]
@@ -127,8 +129,8 @@ theorem map_val_injective [Module.FaithfullyFlat R S] (D : DescentDatum R S B) :
 Its existence includes the infinitesimal structure, not merely the underlying closed set. -/
 theorem Hom.existsUnique_ideal_map_eq_ker [Module.FaithfullyFlat R S] (f : Hom D D') :
     ∃! I : Ideal D.descended, Ideal.map (D.descended.val : D.descended →+* B) I =
-      RingHom.ker f.toAlgHom :=
-  ⟨RingHom.ker f.descend, f.map_ker_descend,
+      RingHom.ker (f.toAlgHom : B →+* B') :=
+  ⟨RingHom.ker (f.descend : D.descended →+* D'.descended), f.map_ker_descend,
     fun _ hI ↦ D.map_val_injective (hI.trans f.map_ker_descend.symm)⟩
 
 end TauCeti.Algebra.DescentDatum
