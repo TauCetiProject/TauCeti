@@ -69,7 +69,8 @@ private theorem tendsto_eLpNorm_sub_of_norm_le {V : Type*} [NormedAddCommGroup V
   refine tendsto_eLpNorm_sub_of_ae_tendsto (C := (2 * C).toNNReal) hr'
     ((lt_mem_nhds ht).mono fun s hs ↦ hkm hs)
     (bound := fun x : E ↦ (‖x‖ + √(t / 2)) ^ (-(Module.finrank ℝ E + 1 : ℝ)))
-    ((hM hc hr).trans_lt ENNReal.ofReal_lt_top) ?_ (.of_forall hkt)
+    ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hr).ne').2
+      ((hM hc hr).trans_lt ENNReal.ofReal_lt_top)) ?_ (.of_forall hkt)
   filter_upwards [lt_mem_nhds (half_lt_self ht)] with s hs
   refine .of_forall fun x ↦ ?_
   rw [Real.eNorm_eq_ofReal (by positivity), ← ENNReal.ofReal, ← ENNReal.ofReal_mul (by positivity),

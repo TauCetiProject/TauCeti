@@ -99,9 +99,12 @@ theorem completedGenericResidueEquiv_residue_toCompletedGenericIntegers (z : W) 
   have heval : Dagger.weakCompletion.eval ϖ 1 z = Ideal.Quotient.mk _ a := by
     have hz : Dagger.weakCompletion.eval ϖ 1
         (z - Dagger.weakCompletion.of ϖ A a) = 0 := by
-      apply RingHom.mem_ker.mp
-      rw [Dagger.weakCompletion.ker_eval]
-      exact ha
+      have h : z - Dagger.weakCompletion.of ϖ A a ∈ RingHom.ker
+          (Dagger.weakCompletion.eval ϖ 1 (S := A) :
+            W →+* A ⧸ Ideal.span {algebraMap O A ϖ} ^ 1) := by
+        rw [Dagger.weakCompletion.ker_eval]
+        exact ha
+      rwa [RingHom.mem_ker, RingHom.coe_coe] at h
     simpa only [map_sub, Dagger.weakCompletion.eval_of, sub_eq_zero] using hz
   rw [hres, completedGenericResidueEquiv_residue_algebraMap, heval,
     Ideal.quotEquivOfEq_mk]
@@ -195,7 +198,7 @@ theorem completedGenericIntegersFrobenius_toCompletedGenericIntegers
       toCompletedGenericIntegers ϖ (φ z) := by
   apply completedGenericIntegersLift_toCompletedGenericIntegers
   rw [← pow_one (Ideal.span {algebraMap O W ϖ}),
-    ← Dagger.weakCompletion.ker_eval ϖ 1, RingHom.mem_ker, hφ]
+    ← Dagger.weakCompletion.ker_eval ϖ 1, RingHom.mem_ker, RingHom.coe_coe, hφ]
   have hparam := Dagger.weakCompletion.eval_parameter_pow ϖ (S := A) 1
   simp only [pow_one] at hparam
   rw [hparam, zero_pow hq]

@@ -277,8 +277,9 @@ theorem besselY_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
       0 := by
   have hY₁ := hasDerivAt_besselY' (ν + 1) hz
   rw [add_sub_cancel_right] at hY₁
-  exact bessel_ode_of_hasDerivAt
-    (eventually_of_mem (isOpen_slitPlane.mem_nhds hz) fun w hw => hasDerivAt_besselY ν hw) hY₁
+  simpa only [one_mul] using bessel_ode_of_hasDerivAt (σ := 1)
+    (eventually_of_mem (isOpen_slitPlane.mem_nhds hz) fun w hw =>
+      by simpa only [one_mul] using hasDerivAt_besselY ν hw) hY₁
 
 /-! ### The Wronskian of `J_ν` and `Y_ν` -/
 
