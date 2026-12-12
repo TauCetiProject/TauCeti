@@ -99,6 +99,7 @@ theorem eq_of_mem_standardMonomials_toricIdeal [Nontrivial R] {u v : ι →₀ �
   m.toSyn.injective <| le_antisymm ((m.mem_standardMonomials_toricIdeal_iff).1 hu v h.symm)
     ((m.mem_standardMonomials_toricIdeal_iff).1 hv u h)
 
+variable (R a) in
 /-- Every fibre contains a standard monomial of the toric ideal: for every exponent `u` there is a
 standard monomial `w` with `A w = A u`. -/
 theorem exists_mem_standardMonomials_toricIdeal (u : ι →₀ ℕ) :
