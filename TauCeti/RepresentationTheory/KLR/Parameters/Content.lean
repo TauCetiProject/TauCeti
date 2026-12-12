@@ -15,14 +15,14 @@ For a sequence of content `ν` and a colour `c`, the product of the factors
 `Q(c,iᵣ)(T,vᵣ)` over the strands with `c ≠ iᵣ` has degree
 `∑ j ≠ c, νⱼ (-a_cj)` and a leading unit depending only on `ν` and `c`, independently of
 all the dot values `vᵣ`. Equal colours are omitted from this sum since `edgeDegree A c c = 0`.
-These statements hold after any specialization to a commutative coefficient ring.
+The leading-unit statement holds after any specialization to a commutative coefficient ring;
+the degree formula holds after any specialization to a nontrivial commutative ring.
 
 With a monic cyclotomic prefix, the same content-dependent unit normalizes the product to a
 monic polynomial. Regularity of the scalar follows factorwise from
 `TauCeti.KLR.Parameters.isRegular_eval₂_Q` and `IsRegular.prod`. This is the fixed-content monicity
 input for the composite of the presenting maps in the cyclotomic induction resolution.
-The degree formula for the parameter product alone requires a nontrivial target ring;
-monicity and regularity do not.
+Monicity and regularity do not require a nontrivial target ring.
 
 ## References
 
@@ -88,7 +88,8 @@ theorem parameterProductLeadingUnit_single_self (c : I) (m : ℕ) :
   classical
   simp
 
-/-- A colour distinct from the omitted one contributes its leading parameter unit. -/
+/-- `m` copies of a colour `j` distinct from the omitted colour `c` contribute the `m`th power
+of the leading parameter unit `P.t c j h`. -/
 @[simp]
 theorem parameterProductLeadingUnit_single_of_ne {j c : I} (h : c ≠ j) (m : ℕ) :
     P.parameterProductLeadingUnit (Finsupp.single j m) c = P.t c j h ^ m := by
@@ -97,7 +98,7 @@ theorem parameterProductLeadingUnit_single_of_ne {j c : I} (h : c ≠ j) (m : �
 
 /-- The leading unit commutes with changing the coefficient ring. -/
 @[simp]
-theorem map_parameterProductLeadingUnit (f : k →+* S) (ν : I →₀ ℕ) (c : I) :
+theorem parameterProductLeadingUnit_map (f : k →+* S) (ν : I →₀ ℕ) (c : I) :
     (P.map f).parameterProductLeadingUnit ν c =
       Units.map f.toMonoidHom (P.parameterProductLeadingUnit ν c) := by
   classical
@@ -105,10 +106,13 @@ theorem map_parameterProductLeadingUnit (f : k →+* S) (ν : I →₀ ℕ) (c :
     map_one, map_t]
 
 /-- Computing the leading unit as a product over the strands of any sequence of that content. -/
-theorem parameterProductLeadingUnit_eq_prod (i : Seq ν) (c : I) [∀ j, Decidable (c = j)] :
-    P.parameterProductLeadingUnit ν c = ∏ r, (if h : c = i r then 1 else P.t c (i r) h) := by
-  rw [parameterProductLeadingUnit_def]
-  exact (i.prod_comp fun j => if h : c = j then 1 else P.t c j h).symm
+theorem parameterProductLeadingUnit_eq_prod (i : Seq ν) (c : I)
+    [DecidablePred fun r : Fin ν.degree => c ≠ i r] :
+    P.parameterProductLeadingUnit ν c = ∏ r, (if h : c ≠ i r then P.t c (i r) h else 1) := by
+  classical
+  rw [parameterProductLeadingUnit_def, ← i.prod_comp fun j => if h : c = j then 1 else P.t c j h]
+  refine Finset.prod_congr rfl fun r _ => ?_
+  by_cases h : c = i r <;> simp [h]
 
 variable (i : Seq ν) (c : I) [DecidablePred fun r : Fin ν.degree => c ≠ i r]
   (f : k →+* S) (v : Fin ν.degree → S)
@@ -119,14 +123,9 @@ theorem leadingCoeff_prod_eval₂_Q_seq :
     (∏ r ∈ Finset.univ.filter (fun r => c ≠ i r),
       MvPolynomial.eval₂ (C.comp f) ![X, C (v r)] (P.Q c (i r))).leadingCoeff =
         f (P.parameterProductLeadingUnit ν c) := by
-  classical
-  -- Align the supplied filter instance with the negated classical equality instance used by
-  -- Finset.prod_dite below; proof irrelevance identifies these decidability instances.
-  obtain rfl : ‹DecidablePred fun r : Fin ν.degree => c ≠ i r› = fun _ => instDecidableNot :=
-    Subsingleton.elim _ _
   rw [P.leadingCoeff_prod_eval₂_Q _ (fun _ => c) i (fun r hr => (Finset.mem_filter.1 hr).2),
     P.parameterProductLeadingUnit_eq_prod i c, Finset.prod_dite]
-  simp only [Finset.prod_const_one, one_mul, Units.coe_prod, map_prod, Finset.univ_eq_attach]
+  simp only [Finset.prod_const_one, mul_one, Units.coe_prod, map_prod, Finset.univ_eq_attach]
 
 /-- Over a nontrivial ring, the degree of the parameter product is the content-weighted sum
 of the first-variable degrees. -/
@@ -151,8 +150,8 @@ theorem monic_normalized_mul_prod_eval₂_Q_seq {p : S[X]} (hp : p.Monic) :
   simp
 
 /-- The degree of the resolution scalar is the degree of its nonzero prefix plus the
-fixed-content parameter degree. In particular a cyclotomic power prefix contributes its
-highest weight. -/
+fixed-content parameter degree. In particular a cyclotomic prefix `X ^ (Λ c)` contributes the
+colour component `Λ c`. -/
 @[simp]
 theorem natDegree_mul_prod_eval₂_Q_seq {p : S[X]} (hp : p ≠ 0) :
     (p * ∏ r ∈ Finset.univ.filter (fun r => c ≠ i r),
