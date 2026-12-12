@@ -70,13 +70,11 @@ points of the target. -/]
 theorem isMonHom_iff_mul_hom {M N : C} [MonObj M] [GrpObj N] (f : M ⟶ N) :
     IsMonHom f ↔ μ ≫ f = (f ⊗ₘ f) ≫ μ := by
   refine ⟨fun _ ↦ IsMonHom.mul_hom f, fun h ↦ ⟨?_, h⟩⟩
-  have one_eq {X : C} [MonObj X] : (η[X] : 𝟙_ C ⟶ X) = 1 := by
-    rw [Hom.one_def, toUnit_unique (toUnit (𝟙_ C)) (𝟙 _), Category.id_comp]
   have idem : (η[M] ≫ f) * (η[M] ≫ f) = η[M] ≫ f := by
     calc (η[M] ≫ f) * (η[M] ≫ f) = (η[M] * η[M]) ≫ f := by
           rw [Hom.mul_def, Hom.mul_def, Category.assoc, h, lift_map_assoc]
-      _ = η[M] ≫ f := by rw [one_eq, _root_.one_mul]
-  rw [one_eq (X := N)]
+      _ = η[M] ≫ f := by rw [MonObj.one_eq_one M, _root_.one_mul]
+  rw [MonObj.one_eq_one N]
   exact mul_eq_left.mp idem
 
 /-- **The points of a product of monoid objects are the pairs of points**, as monoids: the

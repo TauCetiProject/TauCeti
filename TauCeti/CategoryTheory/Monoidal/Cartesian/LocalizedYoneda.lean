@@ -66,7 +66,7 @@ description after tensoring.
   description on points.
 -/
 
-@[expose] public section
+public section
 
 open CategoryTheory MonoidalCategory CartesianMonoidalCategory MonObj Opposite TensorProduct
 open scoped CategoryTheory.MonObj
@@ -125,13 +125,19 @@ It vanishes exactly on the underlying morphisms of homomorphisms
 noncomputable def mulDefect : Additive (G.X ⟶ H.X) →+ Additive (G.X ⊗ G.X ⟶ H.X) :=
   pointsPrecomp H μ[G.X] - pointsPrecomp H (fst G.X G.X) - pointsPrecomp H (snd G.X G.X)
 
+@[simp]
+theorem mulDefect_apply (f : Additive (G.X ⟶ H.X)) :
+    mulDefect G H f = .ofMul (μ[G.X] ≫ f.toMul) - .ofMul (fst G.X G.X ≫ f.toMul) -
+      .ofMul (snd G.X G.X ≫ f.toMul) :=
+  (rfl)
+
 /-- The homomorphisms `G ⟶ H` are exactly the morphisms `G.X ⟶ H.X` whose defect
 `μ ≫ f - fst ≫ f - snd ≫ f` vanishes. -/
 theorem exact_homPoints_mulDefect : Function.Exact (homPoints G H) (mulDefect G H) := by
   intro f
   have key : mulDefect G H f = 0 ↔ IsMonHom f.toMul := by
     rw [isMonHom_iff_mul_hom, ← lift_fst_comp_snd_comp, ← Hom.mul_def]
-    simp only [mulDefect, AddMonoidHom.sub_apply, pointsPrecomp_apply]
+    rw [mulDefect_apply]
     rw [sub_sub, sub_eq_zero, ← ofMul_mul, Additive.ofMul.injective.eq_iff]
   rw [key]
   refine ⟨fun _ ↦ ⟨homMk f.toMul, by simp⟩, ?_⟩
@@ -142,37 +148,37 @@ end Points
 
 variable (D : Type w) [CommRing D]
 
-/-- The localized Yoneda presheaf `T ↦ D ⊗[ℤ] (T ⟶ G.X)` of a commutative group object `G`, a
-presheaf of `D`-modules on `C` whose restriction maps are precomposition. -/
-noncomputable abbrev localizedYonedaObj (G : CommGrp C) : Cᵒᵖ ⥤ ModuleCat.{max v w} D where
-  obj T := ModuleCat.of D (D ⊗[ℤ] Additive (T.unop ⟶ G.X))
-  map t := ModuleCat.ofHom ((pointsPrecomp G t.unop).toIntLinearMap.baseChange D)
-  map_id T := ModuleCat.hom_ext <| AlgebraTensorModule.ext fun d f ↦ by simp
-  map_comp t t' := ModuleCat.hom_ext <| AlgebraTensorModule.ext fun d f ↦ by simp
-
 /-- The localized Yoneda functor, sending a commutative group object `G` to the presheaf of
-`D`-modules `T ↦ D ⊗[ℤ] (T ⟶ G.X)` and a homomorphism to postcomposition. -/
+`D`-modules `T ↦ D ⊗[ℤ] (T ⟶ G.X)`, whose restriction maps are precomposition, and a homomorphism
+to postcomposition. -/
+-- Reducible so that the `D`-module structure of each value is reducibly that of
+-- `D ⊗[ℤ] (T ⟶ G.X)`: with a plain definition, scalar multiplication of pure tensors elaborates
+-- with instances that are not reducibly equal, and rewriting with `smul_tmul'` fails.
 noncomputable abbrev localizedYoneda : CommGrp C ⥤ Cᵒᵖ ⥤ ModuleCat.{max v w} D where
-  obj G := localizedYonedaObj D G
+  obj G :=
+    { obj T := ModuleCat.of D (D ⊗[ℤ] Additive (T.unop ⟶ G.X))
+      map t := ModuleCat.ofHom ((pointsPrecomp G t.unop).toIntLinearMap.baseChange D)
+      map_id T := ModuleCat.hom_ext <| AlgebraTensorModule.ext fun d f ↦ by simp
+      map_comp t t' := ModuleCat.hom_ext <| AlgebraTensorModule.ext fun d f ↦ by simp }
   map φ :=
     { app T := ModuleCat.ofHom ((pointsPostcomp φ T.unop).toIntLinearMap.baseChange D)
       naturality T T' t := by
         ext1
-        simp only [localizedYonedaObj, ModuleCat.hom_comp, ModuleCat.hom_ofHom]
+        simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom]
         rw [← LinearMap.baseChange_comp, ← LinearMap.baseChange_comp]
         congr 1
         ext f
         simp }
   map_id G := by
     ext T : 3
-    simp only [localizedYonedaObj, NatTrans.id_app, ModuleCat.hom_ofHom, ModuleCat.hom_id]
+    simp only [NatTrans.id_app, ModuleCat.hom_ofHom, ModuleCat.hom_id]
     rw [← LinearMap.baseChange_id]
     congr 1
     ext f
     simp
   map_comp φ ψ := by
     ext T : 3
-    simp only [localizedYonedaObj, NatTrans.comp_app, ModuleCat.hom_comp, ModuleCat.hom_ofHom]
+    simp only [NatTrans.comp_app, ModuleCat.hom_comp, ModuleCat.hom_ofHom]
     rw [← LinearMap.baseChange_comp]
     congr 1
     ext f
@@ -181,6 +187,7 @@ noncomputable abbrev localizedYoneda : CommGrp C ⥤ Cᵒᵖ ⥤ ModuleCat.{max 
 variable {D}
 
 /-- The localized Yoneda presheaf of `G` takes `T` to `D ⊗[ℤ] (T ⟶ G.X)`. -/
+@[simp]
 theorem localizedYoneda_obj_obj (G : CommGrp C) (T : Cᵒᵖ) :
     ((localizedYoneda D).obj G).obj T = ModuleCat.of D (D ⊗[ℤ] Additive (T.unop ⟶ G.X)) :=
   (rfl)
@@ -232,8 +239,8 @@ variable {D}
 @[simp]
 theorem yonedaComparison_tmul {G H : CommGrp C} (d : D) (φ : G ⟶ H) :
     yonedaComparison D G H (d ⊗ₜ φ) = d • (localizedYoneda D).map φ := by
-  rw [yonedaComparison, LinearMap.liftBaseChange_tmul]
-  rfl
+  rw [yonedaComparison, LinearMap.liftBaseChange_tmul, AddMonoidHom.coe_toIntLinearMap,
+    Functor.mapAddHom_apply]
 
 section Comparison
 
@@ -292,19 +299,26 @@ private theorem lTensor_pointsPrecomp_evalId
     (α : (localizedYoneda D).obj G ⟶ (localizedYoneda D).obj H) {T : C} (t : T ⟶ G.X) :
     (pointsPrecomp H t).toIntLinearMap.lTensor D (evalId G H α) =
       (α.app (op T)).hom (1 ⊗ₜ .ofMul t) := by
-  rw [app_tmul α (op T) 1 (.ofMul t), one_smul]
-  rfl
+  rw [app_tmul α (op T) 1 (.ofMul t), one_smul, localizedYoneda_obj_map, Quiver.Hom.unop_op,
+    toMul_ofMul, ModuleCat.hom_ofHom, LinearMap.baseChange_eq_lTensor]
+
+/-- The multiplication defect as a `ℤ`-linear map is the corresponding combination of
+precompositions. -/
+private theorem toIntLinearMap_mulDefect :
+    (mulDefect G H).toIntLinearMap = (pointsPrecomp H μ[G.X]).toIntLinearMap -
+      (pointsPrecomp H (fst G.X G.X)).toIntLinearMap -
+        (pointsPrecomp H (snd G.X G.X)).toIntLinearMap := by
+  ext f
+  simp
 
 private theorem lTensor_mulDefect_evalId
     (α : (localizedYoneda D).obj G ⟶ (localizedYoneda D).obj H) :
     (mulDefect G H).toIntLinearMap.lTensor D (evalId G H α) = 0 := by
-  have hsub (f g : Additive (G.X ⟶ H.X) →+ Additive (G.X ⊗ G.X ⟶ H.X)) :
-      (f - g).toIntLinearMap = f.toIntLinearMap - g.toIntLinearMap := rfl
-  rw [mulDefect, hsub, hsub, LinearMap.lTensor_sub, LinearMap.lTensor_sub, LinearMap.sub_apply,
+  rw [toIntLinearMap_mulDefect, LinearMap.lTensor_sub, LinearMap.lTensor_sub, LinearMap.sub_apply,
     LinearMap.sub_apply, lTensor_pointsPrecomp_evalId, lTensor_pointsPrecomp_evalId,
-    lTensor_pointsPrecomp_evalId, ← map_sub, ← map_sub, ← tmul_sub, ← tmul_sub, ← ofMul_div,
-    ← ofMul_div, MonObj.mul_eq_mul, mul_div_cancel_left, div_self', ofMul_one,
-    tmul_zero, map_zero]
+    lTensor_pointsPrecomp_evalId]
+  -- On the universal pair of points, `μ` is the product `fst * snd`, so the defect cancels.
+  simp [← map_sub, ← tmul_sub, MonObj.mul_eq_mul]
 
 theorem yonedaComparison_surjective [Module.Flat ℤ D] :
     Function.Surjective (yonedaComparison D G H) := by
@@ -331,7 +345,16 @@ noncomputable def yonedaComparisonEquiv [Module.Flat ℤ D] :
 @[simp]
 theorem yonedaComparisonEquiv_apply [Module.Flat ℤ D] (y : D ⊗[ℤ] (G ⟶ H)) :
     yonedaComparisonEquiv D G H y = yonedaComparison D G H y :=
-  rfl
+  LinearEquiv.ofBijective_apply _ y
+
+/-- The inverse comparison: the element of `D ⊗[ℤ] (G ⟶ H)` corresponding to a natural
+transformation `α` has underlying morphisms the value of `α` at the universal point `1 ⊗ 𝟙 G.X`. -/
+theorem baseChange_homPoints_yonedaComparisonEquiv_symm [Module.Flat ℤ D]
+    (α : (localizedYoneda D).obj G ⟶ (localizedYoneda D).obj H) :
+    (homPoints G H).toIntLinearMap.baseChange D ((yonedaComparisonEquiv D G H).symm α) =
+      (α.app (op G.X)).hom (1 ⊗ₜ .ofMul (𝟙 G.X)) := by
+  rw [← evalId_yonedaComparison, ← yonedaComparisonEquiv_apply, LinearEquiv.apply_symm_apply,
+    evalId_apply]
 
 end Comparison
 
