@@ -220,13 +220,19 @@ variable [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f]
 
 /-! ### The group law of `Pic⁰` -/
 
+/-- The degree-zero Picard fppf sheaf is represented by the degree-zero component. -/
+def picardComponentZeroRepresentableBy :
+    ((relativePicardDegreeZeroFppfSheaf f).obj ⋙
+      forget AddCommGrpCat).RepresentableBy (picardComponent f 0) :=
+  (picardComponentRepresentableBy f 0).ofIso (relativePicardDegreeZeroFppfSheafIso f).symm
+
 /-- The representation of the degree-zero Picard sheaf, written multiplicatively, by
 `picardComponent f 0`, through the identification `relativePicardDegreeZeroFppfSheafIso` of its
 sections with those of `Pic⁰_{X/S}`. -/
 def picardComponentZeroMulRepresentableBy :
     (((relativePicardDegreeZeroFppfSheaf f).obj ⋙ AddCommGrpCat.toCommGrp) ⋙
       forget CommGrpCat).RepresentableBy (picardComponent f 0) :=
-  ((picardComponentRepresentableBy f 0).ofIso (relativePicardDegreeZeroFppfSheafIso f).symm).ofIso
+  (picardComponentZeroRepresentableBy f).ofIso
     (NatIso.ofComponents (fun _ ↦ Equiv.toIso Multiplicative.ofAdd) fun _ ↦ rfl)
 
 /-- The **group law of `Pic⁰_{X/S}`**: tensor product of line-bundle classes of degree zero,
@@ -261,6 +267,13 @@ lemma picardComponentZeroHomMulEquiv_apply {T : Over S} (φ : T ⟶ picardCompon
     picardComponentZeroHomMulEquiv f T φ =
       (picardComponentZeroMulRepresentableBy f).homEquiv' φ :=
   Functor.RepresentableBy.homMulEquiv_apply _ φ
+
+/-- The pointwise group equivalence and the degree-zero representation give the same class. -/
+theorem picardComponentZeroHomMulEquiv_toAdd {T : Over S} (φ : T ⟶ picardComponent f 0) :
+    (picardComponentZeroHomMulEquiv f T φ).toAdd =
+      (picardComponentZeroRepresentableBy f).homEquiv φ := by
+  rw [picardComponentZeroHomMulEquiv_apply]
+  rfl
 
 -- The lemmas below about `(picardComponentRepresentableBy f d).homEquiv` are not `@[simp]`: `simp`
 -- rewrites the type of the sections of `Picᵈ_{X/S}` by `Subfunctor.toFunctor_obj` and
