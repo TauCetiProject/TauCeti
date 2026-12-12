@@ -25,16 +25,17 @@ namespace Matrix
 open TauCeti (unimodularFrames exists_mem_unimodularFrames_mul_eq_map_iff_mk_eq_mk)
 
 /-- For an injective ring map `f : R →+* S`, suppose `X * u` is the image of a unimodular
-frame over `R`. Then a weighted sum of evaluations at `X * r q` supported on such images
+frame over `R`. If every nonzero weighted summand is evaluated at such an image, the sum
 reduces to the term for the coset of `u`. The frame at the chosen representative of that
 coset is also the image of a unimodular frame over `R`. -/
 theorem exists_mem_unimodularFrames_and_frameSection_eq
     {R S m n C : Type*} [CommRing R] [CommRing S] [Fintype m] [Fintype n] [DecidableEq n]
-    [NonUnitalNonAssocSemiring C]
+    [AddCommMonoid C] [Mul C]
     (X : Matrix m n S) {f : R →+* S} (hf : Function.Injective f)
     {r : GL n S ⧸ (GeneralLinearGroup.map f).range → GL n S}
     (hr : ∀ q, QuotientGroup.mk (r q) = q) (w : GL n S → C) (φ : Matrix m n S → C)
-    (hφ : ∀ Z, φ Z ≠ 0 → ∃ Y ∈ unimodularFrames R m n, Y.map f = Z)
+    (hφ : ∀ q, w (r q) * φ (X * (r q).val) ≠ 0 →
+      ∃ Y ∈ unimodularFrames R m n, Y.map f = X * (r q).val)
     (u : GL n S) {Y : Matrix m n R} (hY : Y ∈ unimodularFrames R m n)
     (hXu : Y.map f = X * u.val) :
     ∃ Z ∈ unimodularFrames R m n,
@@ -49,8 +50,7 @@ theorem exists_mem_unimodularFrames_and_frameSection_eq
   apply finsum_eq_single _ q₀
   intro q hq
   by_contra hne
-  obtain ⟨Y', hY', hYX⟩ := hφ (X * (r q).val) fun h ↦
-    hne ((congrArg (w (r q) * ·) h).trans (mul_zero _))
+  obtain ⟨Y', hY', hYX⟩ := hφ q hne
   exact hq ((hr q).symm.trans ((hcoset q).mp ⟨Y', hY', hYX.symm⟩))
 
 end Matrix

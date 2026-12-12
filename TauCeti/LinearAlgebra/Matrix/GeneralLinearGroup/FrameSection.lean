@@ -53,35 +53,41 @@ theorem frameSection_def (X : Matrix m n R) {H : Subgroup (GL n R)}
 
 end Weighted
 
-variable [Semiring C]
-
 /-- The section of the zero datum is zero for every choice of representatives. -/
-@[simp] theorem frameSection_zero (X : Matrix m n R) {H : Subgroup (GL n R)}
-    (r : GL n R ⧸ H → GL n R) (χ : GL n R →* C) : X.frameSection r χ 0 = 0 := by
+@[simp] theorem frameSection_zero [NonUnitalNonAssocSemiring C]
+    (X : Matrix m n R) {H : Subgroup (GL n R)} (r : GL n R ⧸ H → GL n R)
+    (w : GL n R → C) : X.frameSection r w 0 = 0 := by
   simp [frameSection_def]
 
 /-- The section is additive when both weighted summands have finite support. -/
-theorem frameSection_add (X : Matrix m n R) {H : Subgroup (GL n R)}
-    (r : GL n R ⧸ H → GL n R) (χ : GL n R →* C) {Φ Ψ : Matrix m n R → C}
-    (hΦ : (Function.support fun q ↦ χ (r q) * Φ (X * (r q : Matrix n n R))).Finite)
-    (hΨ : (Function.support fun q ↦ χ (r q) * Ψ (X * (r q : Matrix n n R))).Finite) :
-    X.frameSection r χ (Φ + Ψ) = X.frameSection r χ Φ + X.frameSection r χ Ψ := by
+theorem frameSection_add [AddCommMonoid C] [Mul C] [LeftDistribClass C]
+    (X : Matrix m n R) {H : Subgroup (GL n R)}
+    (r : GL n R ⧸ H → GL n R) (w : GL n R → C) {Φ Ψ : Matrix m n R → C}
+    (hΦ : (Function.support fun q ↦ w (r q) * Φ (X * (r q : Matrix n n R))).Finite)
+    (hΨ : (Function.support fun q ↦ w (r q) * Ψ (X * (r q : Matrix n n R))).Finite) :
+    X.frameSection r w (Φ + Ψ) = X.frameSection r w Φ + X.frameSection r w Ψ := by
   simpa only [frameSection_def, Pi.add_apply, mul_add] using finsum_add_distrib hΦ hΨ
 
 /-- The section commutes with scalar actions that distribute over addition and commute with
 left multiplication, provided the weighted summand has finite support. -/
-theorem frameSection_smul {S : Type*} [DistribSMul S C] [SMulCommClass S C C]
-    (X : Matrix m n R) {H : Subgroup (GL n R)}
-    (r : GL n R ⧸ H → GL n R) (χ : GL n R →* C) (c : S) {Ψ : Matrix m n R → C}
-    (hΨ : (Function.support fun q ↦ χ (r q) * Ψ (X * (r q : Matrix n n R))).Finite) :
-    X.frameSection r χ (c • Ψ) = c • X.frameSection r χ Ψ := by
+theorem frameSection_smul {S : Type*} [AddCommMonoid C] [Mul C]
+    [DistribSMul S C] [SMulCommClass S C C] (X : Matrix m n R) {H : Subgroup (GL n R)}
+    (r : GL n R ⧸ H → GL n R) (w : GL n R → C) (c : S) {Ψ : Matrix m n R → C}
+    (hΨ : (Function.support fun q ↦ w (r q) * Ψ (X * (r q : Matrix n n R))).Finite) :
+    X.frameSection r w (c • Ψ) = c • X.frameSection r w Ψ := by
   simpa only [frameSection_def, Pi.smul_apply, mul_smul_comm] using (smul_finsum' c hΨ).symm
 
-/-- Negating a ring-valued datum negates its section, regardless of support. -/
-theorem frameSection_neg {D : Type*} [Ring D] (X : Matrix m n R) {H : Subgroup (GL n R)}
-    (r : GL n R ⧸ H → GL n R) (χ : GL n R →* D) (Ψ : Matrix m n R → D) :
-    X.frameSection r χ (-Ψ) = -X.frameSection r χ Ψ := by
-  simp only [frameSection_def, Pi.neg_apply, mul_neg, finsum_neg_distrib]
+/-- With left-distributive multiplication, negating a datum negates its section regardless of
+support. -/
+theorem frameSection_neg [AddCommGroup C] [Mul C] [LeftDistribClass C]
+    (X : Matrix m n R) {H : Subgroup (GL n R)}
+    (r : GL n R ⧸ H → GL n R) (w : GL n R → C) (Ψ : Matrix m n R → C) :
+    X.frameSection r w (-Ψ) = -X.frameSection r w Ψ := by
+  have h (a b : C) : a * -b = -(a * b) :=
+    (AddMonoidHom.mk' (a * ·) (mul_add a)).map_neg b
+  simp only [frameSection_def, Pi.neg_apply, h, finsum_neg_distrib]
+
+variable [Semiring C]
 
 /-- The section of a covariant datum is independent of the representatives. -/
 theorem frameSection_congr_representatives (X : Matrix m n R) {H : Subgroup (GL n R)}

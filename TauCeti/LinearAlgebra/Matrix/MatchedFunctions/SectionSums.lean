@@ -71,11 +71,13 @@ private theorem frameSection_eq_of_normalizations
     mem_unimodularFrames_iff.mpr ⟨Bᵀ, by rw [← transpose_mul, hB, transpose_one]⟩
   obtain ⟨X', hX'mem, hX', hrow⟩ :=
     xᵀ.exists_mem_unimodularFrames_and_frameSection_eq O.subtype_injective hr
-      (fun g ↦ χ g.val.det) (fun Z ↦ Φ Zᵀ) hΦ v hXT ((transpose_normalization X v).mpr hX)
+      (fun g ↦ χ g.val.det) (fun Z ↦ Φ Zᵀ) (fun _ hq ↦ hΦ _ (right_ne_zero_of_mul hq))
+      v hXT ((transpose_normalization X v).mpr hX)
   obtain ⟨B', hB'⟩ := mem_unimodularFrames_iff.mp hX'mem
   obtain ⟨Y', hY'mem, hY', hcol⟩ :=
     y.exists_mem_unimodularFrames_and_frameSection_eq O.subtype_injective hs
-      (fun g ↦ χ g.val.det) Ψ hΨ u (mem_unimodularFrames_iff.mpr ⟨L, hL⟩) hY
+      (fun g ↦ χ g.val.det) Ψ (fun _ hq ↦ hΨ _ (right_ne_zero_of_mul hq))
+      u (mem_unimodularFrames_iff.mpr ⟨L, hL⟩) hY
   obtain ⟨L', hL'⟩ := mem_unimodularFrames_iff.mp hY'mem
   have hX'' := (transpose_normalization X'ᵀ (r (QuotientGroup.mk v))).mp
     (by simpa only [transpose_transpose] using hX')
