@@ -175,8 +175,8 @@ theorem exists_norm_barnes_kernel_mul_cos_le {A z : ℂ} {c : ℝ} (hc : ∀ n :
   obtain ⟨C, hC, K, h⟩ := exists_norm_barnes_kernel_le hc havoid
   refine ⟨C, hC, K, fun y ↦ ?_⟩
   have hcos : ‖cos (π * ((c : ℂ) + y * I))‖ ≤ Real.exp (π * |y|) := by
-    have h := norm_sin_le_exp_abs_im ((π : ℂ) / 2 - π * ((c : ℂ) + y * I))
-    simpa [sin_pi_div_two_sub, abs_mul, abs_of_pos Real.pi_pos] using h
+    simpa [abs_mul, abs_of_pos Real.pi_pos] using
+      Complex.norm_cos_le_exp_abs_im (π * ((c : ℂ) + y * I))
   rw [norm_mul]
   calc _ ≤ C * (1 + |y|) ^ K * Real.exp (-(3 * π / 2 - 2 * |arg z|) * |y|) *
         Real.exp (π * |y|) := mul_le_mul (h y) hcos (norm_nonneg _) (by positivity)
@@ -265,8 +265,8 @@ theorem exists_norm_barnes_kernel_mul_cos_le_of_mem_Icc (A z : ℂ) (c₁ c₂ :
   obtain ⟨C, hC, K, T₀, h⟩ := exists_norm_barnes_kernel_le_of_mem_Icc A z c₁ c₂
   refine ⟨C, hC, K, T₀, fun x hx y hy ↦ ?_⟩
   have hcos : ‖cos (π * ((x : ℂ) + y * I))‖ ≤ Real.exp (π * |y|) := by
-    have h := norm_sin_le_exp_abs_im ((π : ℂ) / 2 - π * ((x : ℂ) + y * I))
-    simpa [sin_pi_div_two_sub, abs_mul, abs_of_pos Real.pi_pos] using h
+    simpa [abs_mul, abs_of_pos Real.pi_pos] using
+      Complex.norm_cos_le_exp_abs_im (π * ((x : ℂ) + y * I))
   rw [norm_mul]
   calc _ ≤ C * (1 + |y|) ^ K * Real.exp (-(3 * π / 2 - 2 * |arg z|) * |y|) *
         Real.exp (π * |y|) := mul_le_mul (h x hx y hy) hcos (norm_nonneg _) (by positivity)

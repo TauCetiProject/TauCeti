@@ -50,10 +50,12 @@ theorem integrable_one_add_norm_rpow_of_measure_Icc_int_le (μ : Measure ℝ)
     exact Continuous.rpow_const (by fun_prop) (fun x => Or.inl (by positivity))
   -- On each unit interval, the weight is bounded by a constant times its value at the left end.
   have hb (n : ℤ) {x : ℝ} (hx : x ∈ Icc (n : ℝ) (n + 1)) : ‖f x‖ ≤ b n := by
+    have hxn : ‖x - n‖ ≤ 1 := by
+      rw [Real.norm_eq_abs, abs_le]
+      constructor <;> linarith [hx.1, hx.2]
+    have h := TauCeti.one_add_norm_rpow_le_two_rpow_abs_mul_of_norm_sub_le_one p hxn
     rw [Real.norm_of_nonneg (by positivity)]
-    refine TauCeti.one_add_norm_rpow_le_two_rpow_mul_of_norm_sub_le_one (by linarith) ?_
-    rw [Real.norm_eq_abs, abs_le]
-    constructor <;> linarith [hx.1, hx.2]
+    rwa [abs_of_nonpos (by linarith : p ≤ 0)] at h
   have hi (n : ℤ) : IntegrableOn f (Icc (n : ℝ) (n + 1)) μ := by
     have hm : μ (Icc (n : ℝ) (n + 1)) < ⊤ :=
       (hμ n).trans_lt (by simp)
