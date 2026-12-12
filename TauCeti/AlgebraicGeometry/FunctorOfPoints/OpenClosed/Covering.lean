@@ -103,7 +103,7 @@ theorem isZariskiLocallyTop_iSup_of_isField {ι : Type*} {U : ι → Subfunctor 
   obtain ⟨a, haI, ham⟩ : ∃ a ∈ I, a ∉ m' := by
     by_contra! H
     have : Nontrivial (A ⧸ m') := hK.nontrivial
-    have hbot : I.map (quotientMk m').hom = ⊥ := by
+    have hbot : I.map ((quotientMk m').hom : A →+* of R (A ⧸ m')) = ⊥ := by
       rw [hom_quotientMk]
       exact Ideal.map_mk_eq_bot_of_le H
     exact bot_ne_top (hbot.symm.trans ((hI _ _).1 hi))
