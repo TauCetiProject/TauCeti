@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.FiniteDimensional
-public import TauCeti.Geometry.Manifold.VectorBundle.PreferredChartReading
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.PreferredChartReading
 public import Mathlib.Analysis.Analytic.Order
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Order.Directed
 import TauCeti.Topology.Connected.Basic
-import TauCeti.Topology.OpenPartialHomeomorph.Continuity
 import Mathlib.RingTheory.Artinian.Module
 
 /-!
@@ -48,36 +46,7 @@ variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X]
   {V : X → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
   [FiberBundle F V]
 
-private theorem analyticAt_reading (s : Cₛ^ω⟮𝓘(ℂ); F, V⟯) (x : X) :
-    AnalyticAt ℂ (preferredChartReading ℂ F s x) (chartAt ℂ x x) :=
-  ((Bundle.contMDiffAt_section_iff x).mp (s.contMDiff x)).contDiffAt_comp_extChartAt_symm.analyticAt
-
-variable [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V]
-
-private theorem eventually_reading_linearEquiv (x : X) :
-    ∀ᶠ y in 𝓝 x, ∃ e : V y ≃ₗ[ℂ] F, ∀ s : Cₛ^ω⟮𝓘(ℂ); F, V⟯,
-      preferredChartReading ℂ F s x (chartAt ℂ x y) = e (s y) := by
-  filter_upwards [(chartAt ℂ x).open_source.mem_nhds (mem_chart_source ℂ x),
-    (trivializationAt F V x).open_baseSet.mem_nhds (mem_baseSet_trivializationAt F V x)]
-    with y hy he
-  exact ⟨(trivializationAt F V x).linearEquivAt ℂ y he,
-    fun s ↦ preferredChartReading_chartAt ℂ F s hy⟩
-
-private theorem eventually_isLinearMap_reading (x : X) :
-    ∀ᶠ z in 𝓝 (chartAt ℂ x x),
-      IsLinearMap ℂ (fun s : Cₛ^ω⟮𝓘(ℂ); F, V⟯ ↦ preferredChartReading ℂ F s x z) := by
-  rw [(chartAt ℂ x).eventually_nhds _ (mem_chart_source ℂ x)]
-  filter_upwards [eventually_reading_linearEquiv (F := F) (V := V) x] with y hy
-  obtain ⟨e, he⟩ := hy
-  simp only [he]
-  exact ⟨fun s t ↦ e.map_add (s y) (t y), fun c s ↦ e.map_smul c (s y)⟩
-
-private theorem eventually_reading_eq_zero_iff (s : Cₛ^ω⟮𝓘(ℂ); F, V⟯) (x : X) :
-    ∀ᶠ y in 𝓝 x, preferredChartReading ℂ F s x (chartAt ℂ x y) = 0 ↔ s y = 0 := by
-  filter_upwards [eventually_reading_linearEquiv (F := F) (V := V) x] with y hy
-  obtain ⟨e, he⟩ := hy
-  rw [he, map_eq_zero_iff e e.injective]
-
+variable [∀ x, AddCommMonoid (V x)] [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V] in
 /-- A global analytic section has infinite order at a point exactly when the section vanishes
 on that point's connected component. -/
 theorem analyticOrderAt_preferredChartReading_eq_top_iff
@@ -85,7 +54,7 @@ theorem analyticOrderAt_preferredChartReading_eq_top_iff
     analyticOrderAt (preferredChartReading ℂ F s x) (chartAt ℂ x x) = ⊤ ↔
       ∀ y ∈ connectedComponent x, s y = 0 := by
   rw [analyticOrderAt_eq_top, (chartAt ℂ x).eventually_nhds _ (mem_chart_source ℂ x),
-    eventually_congr (eventually_reading_eq_zero_iff s x)]
+    eventually_congr (s.eventually_preferredChartReading_eq_zero_iff x)]
   constructor
   · intro hx y hy
     have : PreconnectedSpace (connectedComponent x) :=
@@ -95,24 +64,18 @@ theorem analyticOrderAt_preferredChartReading_eq_top_iff
       refine eq_zero_of_eventually_eq_zero_of_forall_eventually
         (s := fun z : connectedComponent x ↦ s z) (fun z ↦ ?_)
         (x₀ := z₀) ((continuousAt_subtypeVal (x := z₀)).eventually (p := fun y ↦ s y = 0) hx)
-      have hr := eventually_reading_eq_zero_iff s z
-      have hc := mem_chart_source ℂ z.val
       have ht := continuousAt_subtypeVal (x := z)
-      rcases (analyticAt_reading s z).eventually_eq_zero_or_eventually_ne_zero with h | h
-      · left
-        exact ht.eventually (p := fun y ↦ s y = 0)
-          ((eventually_congr hr).mp (((chartAt ℂ z.val).eventually_nhds _ hc).mp h))
-      · right
-        have hv := ((chartAt ℂ z.val).tendsto_nhdsNE hc).eventually h
-        apply eventually_nhdsWithin_iff.mpr
-        filter_upwards [ht.eventually hr, ht.eventually (eventually_nhdsWithin_iff.mp hv)]
-          with w hw hw' hne
-        exact fun h0 ↦ hw' (Subtype.val_injective.ne hne) (hw.mpr h0)
+      have hne : Tendsto Subtype.val (𝓝[≠] z) (𝓝[≠] z.val) :=
+        ht.continuousWithinAt.tendsto_nhdsWithin fun _ hw ↦ Subtype.val_injective.ne hw
+      exact (s.eventually_eq_zero_or_eventually_ne_zero z).imp
+        (ht.eventually (p := fun y ↦ s y = 0)) (hne.eventually (p := fun y ↦ s y ≠ 0))
     exact congrFun hz ⟨y, hy⟩
   · intro h
     have : LocallyConnectedSpace X := ChartedSpace.locallyConnectedSpace ℂ X
     filter_upwards [isOpen_connectedComponent.mem_nhds (mem_connectedComponent (x := x))]
       with y hy using h y hy
+
+variable [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V]
 
 variable (F V) in
 /-- Global analytic sections vanishing to order at least `D x` at every `x`, measured in the
@@ -120,20 +83,22 @@ preferred chart and the preferred bundle trivialization. -/
 def vanishingSubmodule (D : X → ℕ) : Submodule ℂ Cₛ^ω⟮𝓘(ℂ); F, V⟯ where
   carrier := {s | ∀ x, D x ≤ analyticOrderAt (preferredChartReading ℂ F s x) (chartAt ℂ x x)}
   zero_mem' x := by
-    have hc := eventually_isLinearMap_reading (F := F) (V := V) x
+    have hc := eventually_isLinearMap_preferredChartReading ℂ ℂ F V ω x
     rw [analyticOrderAt_eq_top.mpr (hc.mono fun _ h ↦ h.map_zero)]
     exact le_top
   add_mem' {s t} hs ht x := by
-    have hc := eventually_isLinearMap_reading (F := F) (V := V) x
+    have hc := eventually_isLinearMap_preferredChartReading ℂ ℂ F V ω x
     refine ((le_min (hs x) (ht x)).trans le_analyticOrderAt_add).trans_eq ?_
     exact analyticOrderAt_congr (hc.mono fun _ h ↦ (h.map_add s t).symm)
   smul_mem' c s hs x := by
-    have hc := eventually_isLinearMap_reading (F := F) (V := V) x
-    have h := analyticOrderAt_smul (analyticAt_const (v := c)) (analyticAt_reading s x)
+    have hc := eventually_isLinearMap_preferredChartReading ℂ ℂ F V ω x
+    have h := analyticOrderAt_smul (analyticAt_const (v := c))
+      (s.analyticAt_preferredChartReading x)
     refine ((hs x).trans (le_add_self.trans_eq h.symm)).trans_eq ?_
     exact analyticOrderAt_congr (hc.mono fun _ h ↦ (h.map_smul c s).symm)
 
 /-- Membership in the vanishing submodule in terms of the extended analytic order. -/
+@[simp]
 theorem mem_vanishingSubmodule {s : Cₛ^ω⟮𝓘(ℂ); F, V⟯} {D : X → ℕ} :
     s ∈ vanishingSubmodule F V D ↔
       ∀ x, D x ≤ analyticOrderAt (preferredChartReading ℂ F s x) (chartAt ℂ x x) :=
@@ -144,12 +109,13 @@ variable (F V) in
 @[simp]
 theorem vanishingSubmodule_zero : vanishingSubmodule F V 0 = ⊤ := by
   ext s
-  simp [mem_vanishingSubmodule]
+  simp
 
 variable (F V) in
 /-- Increasing any of the prescribed orders decreases the submodule of sections. -/
 theorem vanishingSubmodule_antitone : Antitone (vanishingSubmodule F V) :=
-  fun _ _ h _ hs x ↦ (Nat.cast_le.mpr (h x)).trans (hs x)
+  fun _ _ h _ hs ↦ mem_vanishingSubmodule.mpr fun x ↦
+    (Nat.cast_le.mpr (h x)).trans (mem_vanishingSubmodule.mp hs x)
 
 /-- The sections surviving every multiple of `D` are exactly those vanishing on all connected
 components that meet the support of `D`. -/
@@ -175,7 +141,9 @@ theorem eventually_mem_vanishingSubmodule_iff (D : X → ℕ) :
     ∀ᶠ n : ℕ in atTop, ∀ s : Cₛ^ω⟮𝓘(ℂ); F, V⟯, s ∈ vanishingSubmodule F V (n • D) ↔
       ∀ x, D x ≠ 0 → ∀ y ∈ connectedComponent x, s y = 0 := by
   have ha : Antitone fun n : ℕ ↦ vanishingSubmodule F V (n • D) :=
-    (vanishingSubmodule_antitone F V).comp_monotone fun _ _ h x ↦ Nat.mul_le_mul_right _ h
+    (vanishingSubmodule_antitone F V).comp_monotone fun _ _ h x ↦ by
+      simp only [Pi.smul_apply, smul_eq_mul]
+      exact Nat.mul_le_mul_right _ h
   obtain ⟨n, hn⟩ := ha.directed_ge.exists_eq_iInf
   filter_upwards [eventually_ge_atTop n] with m hm s
   have heq : vanishingSubmodule F V (m • D) = ⨅ k : ℕ, vanishingSubmodule F V (k • D) :=
