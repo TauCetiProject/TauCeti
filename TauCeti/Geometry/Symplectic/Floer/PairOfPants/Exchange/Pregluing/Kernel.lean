@@ -36,8 +36,9 @@ the pair of pants, `eventually_forall_projKerOfRightInverse_endPreglue_bijective
   (`TauCeti.ConformalBandChart.translate` of the output end band chart by `(c, 0)`) with a cutoff
   `β` whose jet coefficient is bounded and is that of the cutoff `1` far out, such as the one of
   `exists_transferH1_translate_positiveEndBandChart_inf`. Pregluing `ξ₁ ∈ ker D_u` and
-  `ξ₂ ∈ ker D_v` gives `ξ₁ + Tr (β_R ξ₂(· - 2R, ·))` (`TauCeti.ConformalBandChart.endPreglue`, with
-  the zero stabilizers). Its projection `p ↦ p - Q (D_{w_R} p)` to the kernel along the range of a
+  `ξ₂ ∈ ker D_v` gives `ξ₁ + Tr (χ_R ξ₂(· - 2R, ·))` (`TauCeti.ConformalBandChart.endPreglue`, with
+  the zero stabilizers), where `χ_R = TauCeti.slowCutoff R` is the neck cutoff, unrelated to the
+  transfer cutoff `β`. Its projection `p ↦ p - Q (D_{w_R} p)` to the kernel along the range of a
   right inverse `Q` of `D_{w_R}` is a linear bijection from `ker D_u × ker D_v` onto
   `ker D_{w_R}`, for every bound `C₁`, every large `R` and every right inverse of norm at most
   `C₁` (`eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffineEnd`). This is
@@ -81,10 +82,10 @@ with a cutoff `β` whose jet coefficient is bounded and is that of the cutoff `1
 height. Then for every bound `C₁`, every large gluing parameter `R` and every right inverse `Q` of
 the linearized operator `D_{w_R}` along `w_R = preglueAffineEnd c 1 ∞ x u v R` with `‖Q‖ ≤ C₁`, the
 map sending `(ξ₁, ξ₂) ∈ ker D_u × ker D_v` to `p - Q (D_{w_R} p)`, where
-`p = ξ₁ + Tr (β_R ξ₂(· - 2R, ·))` is their pregluing (`TauCeti.ConformalBandChart.endPreglue`), is
-a bijection onto `ker D_{w_R}`. Such transfers exist
-(`exists_transferH1_translate_positiveEndBandChart_inf`), and so do right inverses of norm bounded
-independently of `R`
+`p = ξ₁ + Tr (χ_R ξ₂(· - 2R, ·))` is their pregluing (`TauCeti.ConformalBandChart.endPreglue`)
+with the neck cutoff `χ_R = TauCeti.slowCutoff R`, is a bijection onto `ker D_{w_R}`. Such
+transfers exist (`exists_transferH1_translate_positiveEndBandChart_inf`), and so do right inverses
+of norm bounded independently of `R`
 (`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueAffineEnd`). -/
 theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffineEnd
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
@@ -210,8 +211,8 @@ stationary, `∂s v ≠ 0` somewhere, and that the jet of `∂s v` is square int
 Then the class `ξ` of the jet of `∂s v` is a nonzero element of `W^{1,2}`, and for every bound
 `C₁`, every large gluing parameter `R` and every right inverse `Q` of the linearized operator
 `D_{w_R}` along `w_R = preglueAffineEnd c 1 ∞ x u v R` with `‖Q‖ ≤ C₁`, the kernel of `D_{w_R}` is
-the line spanned by the glued translation `p - Q (D_{w_R} p)`, `p = Tr (β_R ξ(· - 2R, ·))` the
-pregluing of `(0, ξ)`. -/
+the line spanned by the glued translation `p - Q (D_{w_R} p)`, `p = Tr (χ_R ξ(· - 2R, ·))` the
+pregluing of `(0, ξ)`, with the neck cutoff `χ_R = TauCeti.slowCutoff R`. -/
 theorem
     exists_forall_eventually_ker_floerConformalSobolevOperator_preglueAffineEnd_eq_span_singleton
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
