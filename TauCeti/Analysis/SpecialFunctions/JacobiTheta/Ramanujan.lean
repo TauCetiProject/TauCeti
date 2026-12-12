@@ -80,7 +80,8 @@ theorem ramanujanGeneralTheta_def {R : Type*} [Semiring R] [TopologicalSpace R] 
 private theorem ramanujanGeneralTheta_term_neg {R : Type*} [CommSemiring R] (a b : R) (n : ℤ) :
     a ^ (-n * (-n + 1) / 2).toNat * b ^ (-n * (-n - 1) / 2).toNat =
       b ^ (n * (n + 1) / 2).toNat * a ^ (n * (n - 1) / 2).toNat := by
-  rw [mul_comm, show -n * (-n - 1) = n * (n + 1) by ring, show -n * (-n + 1) = n * (n - 1) by ring]
+  -- `-n * (-n - 1) = n * (n + 1)` and `-n * (-n + 1) = n * (n - 1)`
+  rw [mul_comm, ← neg_add', neg_add_eq_sub, ← neg_sub n 1, neg_mul_neg, neg_mul_neg]
 
 /-- Ramanujan's general theta function is symmetric: `f(a, b) = f(b, a)`. -/
 theorem ramanujanGeneralTheta_comm {R : Type*} [CommSemiring R] [TopologicalSpace R] (a b : R) :
@@ -111,7 +112,8 @@ private theorem ramanujanGeneralTheta_term_zero_left {R : Type*} [Semiring R] (b
     (h₀ : n ≠ 0) (h₁ : n ≠ -1) :
     (0 : R) ^ (n * (n + 1) / 2).toNat * b ^ (n * (n - 1) / 2).toNat = 0 := by
   have h := ramanujanGeneralTheta_term_zero_right (1 : R) (neg_ne_zero.2 h₀) (n := -n) (by omega)
-  rw [one_pow, one_mul, show -n * (-n - 1) = n * (n + 1) by ring] at h
+  -- `-n * (-n - 1) = n * (n + 1)`
+  rw [one_pow, one_mul, ← neg_add', neg_mul_neg] at h
   rw [h, zero_mul]
 
 /-- `f(0, b) = 1 + b`: only the terms `n = 0` and `n = -1` survive. -/
