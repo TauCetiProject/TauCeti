@@ -10,8 +10,7 @@ public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Analysis.Complex.SiegelUpperHalfSpace
 public import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Basic
-import TauCeti.Analysis.Calculus.ContDiff.Matrix
-import TauCeti.Analysis.Matrix.BlockFractionalLinear
+import TauCeti.Analysis.Complex.SiegelUpperHalfSpace.Topology
 import TauCeti.Analysis.Matrix.PosDef
 
 /-!
@@ -21,9 +20,8 @@ The Siegel upper half space `H_g` (`TauCeti.SiegelUpperHalfSpace`) is an open su
 complex vector space of symmetric `g × g` matrices. A symmetric matrix is determined by its
 entries on and above the diagonal, so `H_g` embeds as an open subset of the coordinate space
 `ℂ^{g(g+1)/2}` (`TauCeti.SiegelUpperHalfSpace.Coordinates`, indexed by
-`TauCeti.upperTriangle`) by `Ω ↦ (Ω i j)_{i ≤ j}` (`TauCeti.SiegelUpperHalfSpace.upperEntries`).
-The inverse on the image fills in the lower triangle by symmetry
-(`TauCeti.SiegelUpperHalfSpace.ofUpperEntries`).
+`TauCeti.upperTriangle`) by `Ω ↦ (Ω i j)_{i ≤ j}` (`Matrix.upperEntries`). The inverse on the
+image fills in the lower triangle by symmetry (`Matrix.ofUpperEntries`).
 
 This file gives `H_g` the complex manifold structure of this single chart, as Mathlib does for the
 upper half plane (`UpperHalfPlane`'s `ChartedSpace ℂ ℍ` instance), and proves:
@@ -33,7 +31,8 @@ upper half plane (`UpperHalfPlane`'s `ChartedSpace ℂ ℍ` instance), and prove
 * `TauCeti.SiegelUpperHalfSpace.contMDiff_upperEntries` and
   `TauCeti.SiegelUpperHalfSpace.contMDiff_of_contMDiff_upperEntries`: a map into `H_g` is
   holomorphic exactly when its upper-triangular entries are.
-* `TauCeti.SiegelUpperHalfSpace.analyticAt_ofUpperEntries_apply`: the entries of the symmetric
+* `TauCeti.SiegelUpperHalfSpace.analyticAt_ofUpperEntries_apply` and
+  `TauCeti.SiegelUpperHalfSpace.analyticAt_ofUpperEntries`: the entries of the symmetric
   matrix with analytic upper-triangular entries are analytic; together with the chart this is how
   holomorphy of maps out of `H_g` is checked.
 * The `ContMDiffConstSMul` instance: the integral symplectic group `Sp_{2g}(ℤ)` acts on `H_g` by
@@ -62,69 +61,11 @@ variable {g : ℕ}
 of a symmetric `g × g` matrix, indexed by `TauCeti.upperTriangle g`. -/
 abbrev Coordinates (g : ℕ) : Type := upperTriangle g → ℂ
 
-/-- The entries on and above the diagonal of a complex `g × g` matrix. -/
-def upperEntries (Ω : Matrix (Fin g) (Fin g) ℂ) : Coordinates g :=
-  fun p ↦ Ω p.val.1 p.val.2
-
-/-- The symmetric `g × g` matrix with prescribed entries on and above the diagonal: the entry at
-`(i, j)` is the coordinate at `(min i j, max i j)`. -/
-def ofUpperEntries (u : Coordinates g) : Matrix (Fin g) (Fin g) ℂ :=
-  Matrix.of fun i j ↦ if h : i ≤ j then u ⟨(i, j), h⟩ else u ⟨(j, i), (not_le.1 h).le⟩
-
-@[simp]
-theorem upperEntries_apply (Ω : Matrix (Fin g) (Fin g) ℂ) (p : upperTriangle g) :
-    upperEntries Ω p = Ω p.val.1 p.val.2 :=
-  (rfl)
-
-theorem ofUpperEntries_apply (u : Coordinates g) (i j : Fin g) :
-    ofUpperEntries u i j =
-      if h : i ≤ j then u ⟨(i, j), h⟩ else u ⟨(j, i), (not_le.1 h).le⟩ :=
-  (rfl)
-
-/-- On and above the diagonal, `ofUpperEntries u` has the prescribed entries. -/
-theorem ofUpperEntries_apply_of_le (u : Coordinates g) {i j : Fin g} (h : i ≤ j) :
-    ofUpperEntries u i j = u ⟨(i, j), h⟩ := by
-  rw [ofUpperEntries_apply, dite_eq_left h]
-
-/-- The matrix `ofUpperEntries u` is symmetric. -/
-@[simp]
-theorem transpose_ofUpperEntries (u : Coordinates g) : (ofUpperEntries u)ᵀ = ofUpperEntries u := by
-  ext i j
-  rcases lt_trichotomy i j with h | rfl | h
-  · rw [transpose_apply, ofUpperEntries_apply, ofUpperEntries_apply, dite_eq_right (not_le.2 h),
-      dite_eq_left h.le]
-  · rfl
-  · rw [transpose_apply, ofUpperEntries_apply, ofUpperEntries_apply, dite_eq_left h.le,
-      dite_eq_right (not_le.2 h)]
-
-/-- Reading off the upper-triangular entries of `ofUpperEntries u` recovers `u`. -/
-@[simp]
-theorem upperEntries_ofUpperEntries (u : Coordinates g) : upperEntries (ofUpperEntries u) = u := by
-  ext p
-  rw [upperEntries_apply, ofUpperEntries_apply_of_le u p.property]
-
-/-- A symmetric matrix is recovered from its upper-triangular entries. -/
-theorem ofUpperEntries_upperEntries {Ω : Matrix (Fin g) (Fin g) ℂ} (hΩ : Ωᵀ = Ω) :
-    ofUpperEntries (upperEntries Ω) = Ω := by
-  ext i j
-  rw [ofUpperEntries_apply]
-  split_ifs with h
-  · rfl
-  · rw [upperEntries_apply, ← transpose_apply Ω i j, hΩ]
-
 /-- A point of the Siegel upper half space is recovered from its upper-triangular entries. -/
 @[simp]
 theorem ofUpperEntries_upperEntries_coe (Ω : SiegelUpperHalfSpace g) :
     ofUpperEntries (upperEntries (Ω : Matrix (Fin g) (Fin g) ℂ)) = Ω :=
   ofUpperEntries_upperEntries (transpose_eq Ω.property)
-
-theorem continuous_upperEntries : Continuous (upperEntries (g := g)) :=
-  continuous_pi fun p ↦ (continuous_apply p.val.2).comp (continuous_apply p.val.1)
-
-theorem continuous_ofUpperEntries : Continuous (ofUpperEntries (g := g)) :=
-  continuous_matrix fun i j ↦ by
-    rw [funext fun u ↦ ofUpperEntries_apply u i j]
-    split_ifs <;> exact continuous_apply _
 
 /-- If the upper-triangular entries of a family of matrices are analytic, then so are all the
 entries of the symmetric matrices they determine. -/
@@ -133,6 +74,23 @@ theorem analyticAt_ofUpperEntries_apply {E : Type*} [NormedAddCommGroup E] [Norm
     AnalyticAt ℂ (fun y ↦ ofUpperEntries (f y) i j) x := by
   simp only [ofUpperEntries_apply]
   split_ifs <;> exact (ContinuousLinearMap.proj (R := ℂ) _).analyticAt _ |>.comp hf
+
+open scoped Matrix.Norms.Elementwise in
+/-- The map `ofUpperEntries`, filling in a symmetric matrix from its upper-triangular entries, is
+analytic (for the entrywise sup norm on matrices). -/
+theorem analyticAt_ofUpperEntries (u : Coordinates g) :
+    AnalyticAt ℂ (ofUpperEntries (R := ℂ) (p := g)) u :=
+  AnalyticAt.pi fun i ↦ AnalyticAt.pi fun j ↦ analyticAt_ofUpperEntries_apply analyticAt_id i j
+
+/-- At the upper-triangular coordinates of a point `Ω` of `H_g`, the automorphy factor
+`C Ω + D` of `M ∈ Sp_{2g}(ℤ)` is invertible; this is the form in which holomorphy of the action
+and of the fibre maps is checked in coordinates. -/
+theorem isUnit_det_siegelFactor_ofUpperEntries (M : symplecticGroup (Fin g) ℤ)
+    (Ω : SiegelUpperHalfSpace g) :
+    IsUnit (siegelFactor ((M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ).map ((↑) : ℤ → ℝ))
+      (ofUpperEntries (upperEntries (Ω : Matrix (Fin g) (Fin g) ℂ)))).det := by
+  rw [ofUpperEntries_upperEntries_coe]
+  exact isUnit_det_siegelFactor_map_intCast M.property Ω.property
 
 /-! ### The chart -/
 
@@ -162,7 +120,7 @@ theorem isOpen_range_upperEntries :
   convert isOpen_setOfPred_posDef_selfAdjoint.preimage hf using 1
   ext u
   rw [mem_range_upperEntries_iff, mem_siegelUpperHalfSpace_iff, transpose_ofUpperEntries]
-  exact and_iff_right rfl
+  simp [f]
 
 /-- **The chart of the Siegel upper half space.** The map `Ω ↦ (Ω i j)_{i ≤ j}` is an open
 embedding of `H_g` into `ℂ^{g(g+1)/2}`. -/
@@ -249,6 +207,7 @@ theorem contMDiff_prod_of_contDiffAt {V F : Type*} [NormedAddCommGroup V] [Norme
   ((hφ p.1 p.2).contMDiffAt.comp p (hchart p)).congr_of_eventuallyEq
     (Filter.Eventually.of_forall fun q ↦ hf q.1 q.2)
 
+open scoped Matrix.Norms.Elementwise in
 /-- **Holomorphy of the integral symplectic action.** Each `M ∈ Sp_{2g}(ℤ)` acts on the Siegel
 upper half space by a holomorphic map `Ω ↦ (A Ω + B)(C Ω + D)⁻¹`. -/
 instance : ContMDiffConstSMul 𝓘(ℂ, Coordinates g) ω (symplecticGroup (Fin g) ℤ)
@@ -258,13 +217,11 @@ instance : ContMDiffConstSMul 𝓘(ℂ, Coordinates g) ω (symplecticGroup (Fin 
     refine contMDiff_of_contMDiff_upperEntries <|
       contMDiff_of_contDiffAt (fun u ↦ upperEntries (siegelAction M' (ofUpperEntries u)))
         (fun Ω ↦ AnalyticAt.contDiffAt ?_) fun Ω ↦ ?_
-    · have hdet := isUnit_det_siegelFactor_map_intCast M.property Ω.property
-      rw [← ofUpperEntries_upperEntries_coe Ω, siegelFactor_eq_blockDenom] at hdet
+    · have h := (analyticAt_siegelAction (isUnit_det_siegelFactor_ofUpperEntries M Ω)).comp
+        (analyticAt_ofUpperEntries _)
       refine analyticAt_pi_iff.2 fun p ↦ ?_
-      simp only [upperEntries_apply, siegelAction_eq_blockFractionalLinear]
-      exact AnalyticAt.matrix_blockFractionalLinear_apply (G := fun _ ↦ M'.map ((↑) : ℝ → ℂ))
-        (z := ofUpperEntries) (fun _ _ ↦ analyticAt_const)
-        (analyticAt_ofUpperEntries_apply analyticAt_id) hdet.ne_zero _ _
+      simp only [upperEntries_apply]
+      exact analyticAt_pi_iff.1 (analyticAt_pi_iff.1 h p.val.1) p.val.2
     · rw [val_smul, ofUpperEntries_upperEntries_coe]
 
 end TauCeti.SiegelUpperHalfSpace

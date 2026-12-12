@@ -32,6 +32,8 @@ coordinate system used to normalize Lebesgue measure on the subspace:
 
 * `TauCeti.upperTriangle` — the index type of upper-triangular positions.
 * `TauCeti.card_upperTriangle` — there are `p * (p + 1) / 2` such positions.
+* `Matrix.upperEntries`, `Matrix.ofUpperEntries` — the entries of a square matrix (over any
+  type) on or above the diagonal, and the symmetric matrix they determine.
 * `TauCeti.symmetricCoordinates` — the continuous linear equivalence with `upperTriangle p → ℝ`.
 * `TauCeti.symmetricCoordinatesMeasurableEquiv` — its measurable-equivalence form.
 * `TauCeti.symmetricBasis` — the basis dual to the upper-triangular coordinates.
@@ -92,6 +94,83 @@ end instances
 
 end TauCeti
 
+/-! ### Upper-triangular entries of a square matrix -/
+
+namespace Matrix
+
+open TauCeti
+
+variable {R : Type*} {p : ℕ}
+
+/-- The entries on and above the diagonal of a `p × p` matrix, indexed by
+`TauCeti.upperTriangle p`. -/
+def upperEntries (A : Matrix (Fin p) (Fin p) R) : upperTriangle p → R :=
+  fun ij ↦ A ij.val.1 ij.val.2
+
+/-- The symmetric `p × p` matrix with prescribed entries on and above the diagonal: the entry at
+`(i, j)` is the coordinate at `(min i j, max i j)`. -/
+def ofUpperEntries (u : upperTriangle p → R) : Matrix (Fin p) (Fin p) R :=
+  of fun i j ↦ if h : i ≤ j then u ⟨(i, j), h⟩ else u ⟨(j, i), (not_le.1 h).le⟩
+
+@[simp]
+theorem upperEntries_apply (A : Matrix (Fin p) (Fin p) R) (ij : upperTriangle p) :
+    upperEntries A ij = A ij.val.1 ij.val.2 :=
+  (rfl)
+
+theorem ofUpperEntries_apply (u : upperTriangle p → R) (i j : Fin p) :
+    ofUpperEntries u i j =
+      if h : i ≤ j then u ⟨(i, j), h⟩ else u ⟨(j, i), (not_le.1 h).le⟩ :=
+  (rfl)
+
+/-- On and above the diagonal, `ofUpperEntries u` has the prescribed entries. -/
+theorem ofUpperEntries_apply_of_le (u : upperTriangle p → R) {i j : Fin p} (h : i ≤ j) :
+    ofUpperEntries u i j = u ⟨(i, j), h⟩ := by
+  rw [ofUpperEntries_apply, dite_eq_left h]
+
+/-- On and below the diagonal, `ofUpperEntries u` has the prescribed entries reflected across the
+diagonal. -/
+theorem ofUpperEntries_apply_of_ge (u : upperTriangle p → R) {i j : Fin p} (h : j ≤ i) :
+    ofUpperEntries u i j = u ⟨(j, i), h⟩ := by
+  rcases h.lt_or_eq with h | rfl
+  · rw [ofUpperEntries_apply, dite_eq_right (not_le.2 h)]
+  · exact ofUpperEntries_apply_of_le u le_rfl
+
+/-- The matrix `ofUpperEntries u` is symmetric. -/
+@[simp]
+theorem transpose_ofUpperEntries (u : upperTriangle p → R) :
+    (ofUpperEntries u)ᵀ = ofUpperEntries u := by
+  ext i j
+  rcases le_total i j with h | h
+  · rw [transpose_apply, ofUpperEntries_apply_of_ge u h, ofUpperEntries_apply_of_le u h]
+  · rw [transpose_apply, ofUpperEntries_apply_of_le u h, ofUpperEntries_apply_of_ge u h]
+
+/-- Reading off the upper-triangular entries of `ofUpperEntries u` recovers `u`. -/
+@[simp]
+theorem upperEntries_ofUpperEntries (u : upperTriangle p → R) :
+    upperEntries (ofUpperEntries u) = u := by
+  ext ij
+  rw [upperEntries_apply, ofUpperEntries_apply_of_le u ij.property]
+
+/-- A symmetric matrix is recovered from its upper-triangular entries. -/
+theorem ofUpperEntries_upperEntries {A : Matrix (Fin p) (Fin p) R} (hA : Aᵀ = A) :
+    ofUpperEntries (upperEntries A) = A := by
+  ext i j
+  rcases le_total i j with h | h
+  · rw [ofUpperEntries_apply_of_le _ h, upperEntries_apply]
+  · rw [ofUpperEntries_apply_of_ge _ h, upperEntries_apply, ← transpose_apply A i j, hA]
+
+theorem continuous_upperEntries [TopologicalSpace R] :
+    Continuous (upperEntries (R := R) (p := p)) :=
+  continuous_pi fun ij ↦ (continuous_apply ij.val.2).comp (continuous_apply ij.val.1)
+
+theorem continuous_ofUpperEntries [TopologicalSpace R] :
+    Continuous (ofUpperEntries (R := R) (p := p)) :=
+  continuous_matrix fun i j ↦ by
+    rw [funext fun u ↦ ofUpperEntries_apply u i j]
+    split_ifs <;> exact continuous_apply _
+
+end Matrix
+
 /-! ### Symmetry of the entries -/
 
 namespace selfAdjoint
@@ -126,33 +205,13 @@ This coordinate system fixes the normalization of `TauCeti.symmetricLebesgue`. -
 def symmetricCoordinates :
     (selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ)) ≃L[ℝ] (upperTriangle p → ℝ) :=
   LinearEquiv.toContinuousLinearEquiv
-    { toFun A ij := (A : Matrix (Fin p) (Fin p) ℝ) ij.val.1 ij.val.2
-      map_add' A B := rfl
-      map_smul' c A := rfl
-      invFun x :=
-        ⟨Matrix.of fun i j =>
-            if h : i ≤ j then x ⟨(i, j), h⟩ else x ⟨(j, i), le_of_not_ge h⟩, by
-          refine Matrix.IsHermitian.ext fun i j => ?_
-          simp only [Matrix.of_apply, star_trivial]
-          rcases le_total i j with h | h
-          · rcases h.lt_or_eq with hlt | rfl
-            · rw [dite_eq_right (not_le.2 hlt), dite_eq_left h]
-            · rfl
-          · rcases h.lt_or_eq with hlt | rfl
-            · rw [dite_eq_left h, dite_eq_right (not_le.2 hlt)]
-            · rfl⟩
-      left_inv A := by
-        refine Subtype.ext ?_
-        ext i j
-        simp only [Matrix.of_apply]
-        by_cases h : i ≤ j
-        · exact dite_eq_left h
-        · rw [dite_eq_right h]
-          exact selfAdjoint.coe_apply_comm A j i
-      right_inv x := by
-        funext ij
-        obtain ⟨⟨i, j⟩, hij⟩ := ij
-        exact dite_eq_left hij }
+    { toFun A := Matrix.upperEntries (A : Matrix (Fin p) (Fin p) ℝ)
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl
+      invFun x := ⟨Matrix.ofUpperEntries x,
+        Matrix.isHermitian_iff_isSymm.2 (Matrix.transpose_ofUpperEntries x)⟩
+      left_inv A := Subtype.ext (Matrix.ofUpperEntries_upperEntries (selfAdjoint.transpose_coe A))
+      right_inv := Matrix.upperEntries_ofUpperEntries }
 
 @[simp]
 theorem symmetricCoordinates_apply (A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ))
@@ -164,16 +223,13 @@ theorem symmetricCoordinates_apply (A : selfAdjoint.submodule ℝ (Matrix (Fin p
 theorem coe_symmetricCoordinates_symm_apply_of_le (x : upperTriangle p → ℝ) {i j : Fin p}
     (h : i ≤ j) :
     ((symmetricCoordinates p).symm x : Matrix (Fin p) (Fin p) ℝ) i j = x ⟨(i, j), h⟩ :=
-  dite_eq_left h
+  Matrix.ofUpperEntries_apply_of_le x h
 
 @[simp]
 theorem coe_symmetricCoordinates_symm_apply_of_ge (x : upperTriangle p → ℝ) {i j : Fin p}
     (h : j ≤ i) :
-    ((symmetricCoordinates p).symm x : Matrix (Fin p) (Fin p) ℝ) i j = x ⟨(j, i), h⟩ := by
-  by_cases h' : i ≤ j
-  · obtain rfl : i = j := le_antisymm h' h
-    exact dite_eq_left h'
-  · exact dite_eq_right h'
+    ((symmetricCoordinates p).symm x : Matrix (Fin p) (Fin p) ℝ) i j = x ⟨(j, i), h⟩ :=
+  Matrix.ofUpperEntries_apply_of_ge x h
 
 /-- The measurable equivalence induced by `TauCeti.symmetricCoordinates`. -/
 def symmetricCoordinatesMeasurableEquiv :

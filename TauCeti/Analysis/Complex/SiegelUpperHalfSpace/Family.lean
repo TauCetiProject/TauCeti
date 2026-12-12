@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Module.ZLattice.Family.Fiber
 public import TauCeti.Analysis.Complex.SiegelPeriodMatrix
 public import TauCeti.Analysis.Complex.SiegelUpperHalfSpace.Manifold
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
-import TauCeti.Analysis.Matrix.BlockFractionalLinear
+import TauCeti.Analysis.Complex.SiegelUpperHalfSpace.Topology
 
 /-!
 # The Siegel universal family
@@ -218,6 +218,7 @@ theorem siegelPeriod_smul (M : symplecticGroup (Fin g) ℤ) (Ω : SiegelUpperHal
     siegelFiberCocycle_apply, val_smul]
   exact (siegelFiberMap_mulVec_siegelPeriodMatrix_mulVec M.property Ω.property v).symm
 
+open scoped Matrix.Norms.Elementwise in
 /-- **The fibre maps are holomorphic**: `(Ω, z) ↦ (C Ω + D)⁻ᵀ z` is holomorphic on `H_g × ℂ^g`. -/
 theorem contMDiff_siegelFiberCocycle {n : ℕ∞ω} (M : symplecticGroup (Fin g) ℤ) :
     ContMDiff (𝓘(ℂ, Coordinates g).prod 𝓘(ℂ, Fin g → ℂ)) 𝓘(ℂ, Fin g → ℂ) n
@@ -226,16 +227,16 @@ theorem contMDiff_siegelFiberCocycle {n : ℕ∞ω} (M : symplecticGroup (Fin g)
   refine contMDiff_prod_of_contDiffAt
     (fun q ↦ (siegelFactor M' (ofUpperEntries q.1))⁻¹ᵀ *ᵥ q.2)
     (fun Ω z ↦ AnalyticAt.contDiffAt ?_) fun Ω z ↦ ?_
-  · have hdet := isUnit_det_siegelFactor_map_intCast M.property Ω.property
-    rw [← ofUpperEntries_upperEntries_coe Ω] at hdet
+  · have hu : AnalyticAt ℂ (fun q : Coordinates g × (Fin g → ℂ) ↦ ofUpperEntries q.1)
+        (upperEntries Ω.val, z) :=
+      (analyticAt_ofUpperEntries _).comp analyticAt_fst
+    have h := (analyticAt_siegelFactor M' _).comp hu
     have hfac (i j : Fin g) : AnalyticAt ℂ (fun q : Coordinates g × (Fin g → ℂ) ↦
-        siegelFactor M' (ofUpperEntries q.1) i j) (upperEntries Ω.val, z) := by
-      simp only [siegelFactor_eq_blockDenom]
-      exact AnalyticAt.matrix_blockDenom_apply (G := fun _ ↦ M'.map ((↑) : ℝ → ℂ))
-        (z := fun q : Coordinates g × (Fin g → ℂ) ↦ ofUpperEntries q.1)
-        (fun _ _ ↦ analyticAt_const) (analyticAt_ofUpperEntries_apply analyticAt_fst) i j
+        siegelFactor M' (ofUpperEntries q.1) i j) (upperEntries Ω.val, z) :=
+      analyticAt_pi_iff.1 (analyticAt_pi_iff.1 h i) j
     exact analyticAt_pi_iff.2 <| AnalyticAt.matrix_mulVec_apply
-      (fun i j ↦ AnalyticAt.matrix_inv_apply hfac hdet.ne_zero j i)
+      (fun i j ↦ AnalyticAt.matrix_inv_apply hfac
+        (isUnit_det_siegelFactor_ofUpperEntries M Ω).ne_zero j i)
       fun j ↦ ((ContinuousLinearMap.proj j).comp
         (ContinuousLinearMap.snd ℂ (Coordinates g) (Fin g → ℂ))).analyticAt _
   · rw [siegelFiberCocycle_apply, siegelFiberMap_def, ofUpperEntries_upperEntries_coe]
