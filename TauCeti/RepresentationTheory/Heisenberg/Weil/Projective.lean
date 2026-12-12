@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Heisenberg.StoneVonNeumann
 public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Finite
 public import TauCeti.RepresentationTheory.ProjectiveRepresentation.Twist
+import TauCeti.LinearAlgebra.PerfectPairing.Finite
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Subrepresentation
 
@@ -107,9 +108,7 @@ theorem exists_isProjectiveRep_schroedinger (hψ : ψ ≠ 1) :
     have hy : v.2 = 0 := (inferInstance : B.IsPerfPair).separatingRight _ fun x ↦ by
       simpa [ω] using hv (x, 0)
     exact Prod.ext hx hy
-  let e : Y ≃ X :=
-    (B.flip.toPerfPair.trans (Module.Free.chooseBasis k X).toDualEquiv.symm).toEquiv
-  have : Finite Y := Finite.of_equiv X e.symm
+  have := IsPerfPair.finite_right B
   -- Present the Schrödinger model, stated for `⅟2 • ω`, as a model of `H(V)`, built on `2⁻¹ • ω`.
   let eH := ω.heisenbergEquivHalfForm
   have := isIrreducible_schroedinger B ψ hψ
