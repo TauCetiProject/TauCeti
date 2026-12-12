@@ -44,6 +44,8 @@ the paired wedge `ContinuousAlternatingMap.pairedWedge` of the one-form `α` wit
 * `TestFunction.tsupport_smulLeftCLM_subset`, `TestFunction.smulLeftCLM_monoCLM`: Mathlib's
   multiplication `φ ↦ f φ` of test functions does not enlarge supports and commutes with extension
   of test functions.
+* `TestFunction.smulLeftCLM_of_not_contDiff`: Mathlib's multiplication is zero on a multiplier
+  that is not `C^n`.
 * `TestFunction.smulLeftCLM_const`: multiplication by a constant function is scalar
   multiplication.
 * `TestFunction.smulLeftCLMOfContDiffOn`: multiplication `φ ↦ g φ` of test functions on `Ω` by a
@@ -92,6 +94,14 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 section SmulLeft
 
+/-- Mathlib's `TestFunction.smulLeftCLM` takes the junk value `0` on a multiplier that is not
+`C^n`. -/
+@[simp]
+theorem smulLeftCLM_of_not_contDiff {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+    [NormedSpace 𝕜 F] {g : E → 𝕜} (hg : ¬ ContDiff ℝ n g) :
+    smulLeftCLM Ω F n g = 0 := by
+  simp [smulLeftCLM, hg]
+
 variable {f g : E → ℝ}
 
 /-- Multiplying by a function does not enlarge the support of a test function. This holds for
@@ -100,7 +110,7 @@ theorem tsupport_smulLeftCLM_subset (f : E → ℝ) (φ : 𝓓^{n}(Ω, F)) :
     tsupport (smulLeftCLM Ω F n f φ : E → F) ⊆ tsupport f ∩ tsupport φ := by
   by_cases hf : ContDiff ℝ n f
   · exact tsupport_subset_inter_of_apply_eq_smul (smulLeftCLM_apply_apply hf φ)
-  · simp [smulLeftCLM, hf]
+  · simp [smulLeftCLM_of_not_contDiff hf]
 
 /-- Multiplying by a function does not enlarge the support of a test function: the support of
 `f φ` lies in that of `φ`. -/
@@ -130,7 +140,7 @@ theorem smulLeftCLM_monoCLM (f : E → ℝ) (φ : 𝓓^{n}(Ω', F)) :
   by_cases hf : ContDiff ℝ n f
   · ext x
     by_cases h : Ω' ≤ Ω <;> simp [monoCLM_apply, h, hf]
-  · simp [smulLeftCLM, hf]
+  · simp [smulLeftCLM_of_not_contDiff hf]
 
 open scoped ContDiff in
 /-- The product of a complex test function with a smooth function has temperate growth: it is
