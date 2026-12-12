@@ -22,10 +22,10 @@ contains the orbit of `x` under that stabilizer, so it consists of `0` and of al
 one of the two ranges, or of both: it has `417`, `1366` or `1782` elements. The size of a block of
 a transitive action divides the degree `1782 = 2 · 3⁴ · 11`, which neither `417 = 3 · 139` nor
 `1366 = 2 · 683` does, so the block is everything
-(`MulAction.IsPreprimitive.of_forall_mem_orbit_stabilizer`). Only these inclusions in orbits are
-used. The two ranges are the suborbits of lengths `416` and `1365` of the action of rank three of
-the Suzuki group on the cosets of `G₂(4)`, but that they are different orbits of the stabilizer of
-`0` is not shown here.
+(`MulAction.IsPreprimitive.of_forall_mem_orbit_stabilizer_of_ncard_eq`). Only these inclusions in
+orbits are used. The two ranges are the suborbits of lengths `416` and `1365` of the action of
+rank three of the Suzuki group on the cosets of `G₂(4)`, but that they are different orbits of the
+stabilizer of `0` is not shown here.
 
 The points `1`, …, `416` lie in the orbit of `1` under the stabilizer of `0` by
 `TauCeti.Sporadic.Suz.mem_orbit_stabilizer_zero_one`, which comes from the second level of the
@@ -197,6 +197,19 @@ private theorem word_farWord_apply : ∀ x : Fin 1782, 416 < x →
     word (farWord x) 0 = 0 ∧ word (farWord x) 417 = x := by
   decide +kernel
 
+/-- The two sets have `416` and `1365` points. -/
+private theorem ncard_suborbit_eq (t : Bool) :
+    {x : Fin 1782 | x ≠ 0 ∧ suborbit x = t}.ncard = if t then 416 else 1365 := by
+  rw [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
+  revert t
+  decide +kernel
+
+/-- One more than a sum of some of the sizes of the two sets divides `1782` only for the empty
+sum and for the full sum. -/
+private theorem eq_empty_or_eq_univ_of_dvd : ∀ s : Finset Bool,
+    1 + ∑ t ∈ s, (if t then 416 else 1365) ∣ 1782 → s = ∅ ∨ s = Finset.univ := by
+  decide
+
 /-! ### Primitivity -/
 
 /-- Each of the points `417`, …, `1781` lies in the orbit of the point `417` under the stabilizer
@@ -218,19 +231,11 @@ private theorem mem_orbit_suborbitRep {x : Fin 1782} (hx : x ≠ 0) :
   · simpa only [suborbit, suborbitRep, decide_eq_false hle, Bool.false_eq_true, ite_false] using
       mem_orbit_stabilizer_zero_of_lt (not_le.mp hle)
 
-/-- Two points other than `0` in the same set lie in one orbit of the stabilizer of `0`. -/
-private theorem mem_orbit_stabilizer {x y : Fin 1782} (hx : x ≠ 0) (hy : y ≠ 0)
-    (h : suborbit x = suborbit y) : y ∈ orbit (stabilizer Suz (0 : Fin 1782)) x := by
-  rw [orbit_eq_iff.mpr (mem_orbit_suborbitRep hx), h]
-  exact mem_orbit_suborbitRep hy
-
 /-- **The permutation model of the Suzuki sporadic group is primitive** on its `1782` points. -/
-instance instIsPreprimitive : IsPreprimitive Suz (Fin 1782) := by
-  refine IsPreprimitive.of_forall_mem_orbit_stabilizer 0 suborbit
-    (fun x y hx hy h ↦ mem_orbit_stabilizer hx hy h) fun s ↦ ?_
-  -- A union of `0` and of some of the two sets has `1`, `417`, `1366` or `1782` elements.
-  simp only [Nat.card_fin, Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
-  revert s
-  decide +kernel
+instance instIsPreprimitive : IsPreprimitive Suz (Fin 1782) :=
+  IsPreprimitive.of_forall_mem_orbit_stabilizer_of_ncard_eq 0 suborbit suborbitRep _
+    (fun _ ↦ mem_orbit_suborbitRep) ncard_suborbit_eq fun s hs ↦ by
+    rw [Nat.card_fin] at hs
+    rcases eq_empty_or_eq_univ_of_dvd s hs with rfl | rfl <;> simp
 
 end TauCeti.Sporadic.Suz
