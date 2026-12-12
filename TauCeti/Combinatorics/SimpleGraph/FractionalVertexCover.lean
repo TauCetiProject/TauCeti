@@ -278,12 +278,12 @@ theorem exists_half_integral_minimizer [Finite V] {w : V → ℝ} (hw : ∀ v, 0
       ∀ y ∈ G.fractionalVertexCovers, ∑ᶠ v, w v * x v ≤ ∑ᶠ v, w v * y v := by
   have := Fintype.ofFinite V
   simp only [finsum_eq_sum_of_fintype]
-  -- The weight is a continuous linear function.
-  set W : (V → ℝ) → ℝ := fun y ↦ ∑ v, w v * y v
+  -- The weight is the continuous linear function `y ↦ w ⬝ᵥ y`.
+  set W : (V → ℝ) → ℝ := (w ⬝ᵥ ·)
   have hWc : Continuous W :=
     continuous_finsetSum _ fun v _ ↦ continuous_const.mul (continuous_apply v)
   have hWadd (y z : V → ℝ) (s : ℝ) : W (y + s • z) = W y + s * W z := by
-    simp [W, mul_add, Finset.sum_add_distrib, Finset.mul_sum, mul_left_comm]
+    simp only [W, dotProduct_add, dotProduct_smul, smul_eq_mul]
   -- Minimize over the compact set `K` of fractional vertex covers with values at most `1`.
   set K := G.fractionalVertexCovers ∩ Icc 0 1
   have hKc : IsCompact K := isCompact_Icc.inter_left (isClosed_fractionalVertexCovers G)
@@ -370,11 +370,10 @@ private theorem add_smul_indicator_sub_indicator_mem {D : Set V} (hD : G.IsVerte
 /-- For a minimizer `x` and a vertex cover `D`, the vertices of value above `1/2` outside `D`
 weigh at most as much as the vertices of value below `1/2` in `D`: otherwise moving `x` slightly
 towards the indicator function of `D` on these vertices would lower its weight. -/
-private theorem sum_mul_indicator_le_of_forall_le [Fintype V] {w : V → ℝ} {D : Set V}
+private theorem dotProduct_indicator_le_of_forall_le [Fintype V] {w : V → ℝ} {D : Set V}
     (hD : G.IsVertexCover D) (hx : x ∈ G.fractionalVertexCovers)
     (hopt : ∀ y ∈ G.fractionalVertexCovers, ∑ v, w v * x v ≤ ∑ v, w v * y v) :
-    ∑ v, w v * ({v | 1 / 2 < x v} \ D).indicator 1 v ≤
-      ∑ v, w v * ({v | x v < 1 / 2} ∩ D).indicator 1 v := by
+    w ⬝ᵥ ({v | 1 / 2 < x v} \ D).indicator 1 ≤ w ⬝ᵥ ({v | x v < 1 / 2} ∩ D).indicator 1 := by
   by_contra hlt
   rw [not_le] at hlt
   obtain ⟨ε, hε₀, hε⟩ : ∃ ε : ℝ, 0 < ε ∧ ∀ v, 1 / 2 < x v → ε ≤ x v - 1 / 2 := by
@@ -383,10 +382,12 @@ private theorem sum_mul_indicator_le_of_forall_le [Fintype V] {w : V → ℝ} {D
         Set.exists_min_image {v | 1 / 2 < x v} (fun v ↦ x v - 1 / 2) (Set.toFinite _) hP
       exact ⟨x v₀ - 1 / 2, sub_pos.2 hv₀, fun v hv ↦ hmin v hv⟩
     · exact ⟨1, one_pos, fun v hv ↦ (hP ⟨v, hv⟩).elim⟩
-  have hle := hopt _ (add_smul_indicator_sub_indicator_mem hD hx hε₀.le hε)
-  simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul, mul_add, mul_sub,
-    Finset.sum_add_distrib, Finset.sum_sub_distrib, mul_left_comm _ ε, ← Finset.mul_sum] at hle
-  nlinarith
+  -- The weight `y ↦ w ⬝ᵥ y` is linear, so the move changes it by `ε` times a negative number.
+  have hle : w ⬝ᵥ x ≤ w ⬝ᵥ (x + ε • (({v | x v < 1 / 2} ∩ D).indicator 1 -
+      ({v | 1 / 2 < x v} \ D).indicator 1)) :=
+    hopt _ (add_smul_indicator_sub_indicator_mem hD hx hε₀.le hε)
+  rw [dotProduct_add, dotProduct_smul, dotProduct_sub, smul_eq_mul] at hle
+  linarith [mul_neg_of_pos_of_neg hε₀ (sub_neg.2 hlt)]
 
 /-- Replacing the vertices of value below `1/2` of a vertex cover `D` by the vertices of value
 above `1/2` gives a vertex cover. -/
@@ -421,19 +422,18 @@ theorem exists_isVertexCover_between [Finite V] (w : V → ℝ)
   classical
   have := Fintype.ofFinite V
   -- Weights of sets of vertices are weights of their indicator functions.
-  have hS (S : Set V) : ∑ᶠ v ∈ S, w v = ∑ v, w v * S.indicator 1 v := by
-    rw [finsum_mem_def, finsum_eq_sum_of_fintype]
+  have hS (S : Set V) : ∑ᶠ v ∈ S, w v = w ⬝ᵥ S.indicator 1 := by
+    rw [finsum_mem_def, finsum_eq_sum_of_fintype, dotProduct]
     refine Finset.sum_congr rfl fun v _ ↦ ?_
     by_cases hv : v ∈ S <;> simp [hv]
   simp only [hS, finsum_eq_sum_of_fintype] at hopt ⊢
-  set W : (V → ℝ) → ℝ := fun y ↦ ∑ v, w v * y v
   -- Start from a vertex cover `D` of least weight.
   obtain ⟨D, hD, hDmin⟩ := Set.exists_min_image {D : Set V | G.IsVertexCover D}
-    (fun D ↦ W (D.indicator 1)) (Set.toFinite _) ⟨univ, isVertexCover_univ⟩
+    (fun D ↦ w ⬝ᵥ D.indicator 1) (Set.toFinite _) ⟨univ, isVertexCover_univ⟩
   set P := {v | 1 / 2 < x v}
   set R := {v | x v < 1 / 2}
-  have hPR : W ((P \ D).indicator 1) ≤ W ((R ∩ D).indicator 1) :=
-    sum_mul_indicator_le_of_forall_le hD hx hopt
+  have hPR : w ⬝ᵥ (P \ D).indicator 1 ≤ w ⬝ᵥ (R ∩ D).indicator 1 :=
+    dotProduct_indicator_le_of_forall_le hD hx hopt
   refine ⟨(D \ R) ∪ P, isVertexCover_diff_union hD hx, fun D' hD' ↦ ?_, subset_union_right, ?_⟩
   · -- `1_C = 1_D + 1_{P \ D} - 1_{R ∩ D}`, since `P` and `R` are disjoint.
     have hC : ((D \ R) ∪ P).indicator (1 : V → ℝ) =
@@ -445,11 +445,9 @@ theorem exists_isVertexCover_between [Finite V] (w : V → ℝ)
           linarith
         by_cases hvD : v ∈ D <;> simp [hvP, hvR, hvD]
       · by_cases hvR : v ∈ R <;> by_cases hvD : v ∈ D <;> simp [hvP, hvR, hvD]
-    have hW : W (((D \ R) ∪ P).indicator 1) =
-        W (D.indicator 1) + W ((P \ D).indicator 1) - W ((R ∩ D).indicator 1) := by
-      rw [hC]
-      simp only [W, Pi.add_apply, Pi.sub_apply, mul_add, mul_sub, Finset.sum_add_distrib,
-        Finset.sum_sub_distrib]
+    have hW : w ⬝ᵥ ((D \ R) ∪ P).indicator 1 =
+        w ⬝ᵥ D.indicator 1 + w ⬝ᵥ (P \ D).indicator 1 - w ⬝ᵥ (R ∩ D).indicator 1 := by
+      rw [hC, dotProduct_sub, dotProduct_add]
     linarith [hDmin D' hD']
   · rintro v (⟨-, hv⟩ | hv) <;> simp only [R, P, mem_ofPred_eq, not_lt] at hv ⊢
     · exact hv
