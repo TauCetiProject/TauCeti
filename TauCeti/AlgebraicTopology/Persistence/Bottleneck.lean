@@ -109,6 +109,13 @@ theorem diagDist_eq_ofReal {x : OffDiag} {b d : ℝ} (hb : x.val.1 = b) (hd : x.
   rw [diagDist_def, hb, hd]
   simp [abs_of_neg (sub_neg.2 hbd), ENNReal.ofReal_div_of_pos]
 
+/-- The `ℓ^∞` distance between two points of the extended plane with real coordinates `a` and
+`b` is `max |a.1 - b.1| |a.2 - b.2|`. -/
+theorem pointDist_eq_ofReal {x y : OffDiag} {a b : ℝ × ℝ}
+    (hx : x.val = ((a.1 : EReal), (a.2 : EReal))) (hy : y.val = ((b.1 : EReal), (b.2 : EReal))) :
+    pointDist x y = ENNReal.ofReal (max |a.1 - b.1| |a.2 - b.2|) := by
+  rw [pointDist_def, hx, hy, EReal.edist_coe_coe, EReal.edist_coe_coe, ENNReal.ofReal_max]
+
 /-- The distance to the diagonal is infinite exactly for the points with an infinite
 coordinate, the bars born at `-∞` or never dying. -/
 theorem diagDist_eq_top_iff {x : OffDiag} : diagDist x = ⊤ ↔ x.val.1 = ⊥ ∨ x.val.2 = ⊤ := by
