@@ -28,6 +28,8 @@ of `M`. Every open set of `Mˣ` is therefore the preimage of a Borel set of `M`.
 * `Units.measurableSet_range_val`: the units of a Polish monoid form a Borel subset.
 * `Units.measurableEmbedding_val`: the coercion `Mˣ → M` is a measurable embedding.
 * `Units.borelSpace`: the units of a Polish monoid form a Borel space.
+* `MeasurableEquiv.piUnits`: for a countable type `ι` and a Polish monoid `M`, the isomorphism
+  `ContinuousMulEquiv.piUnits : (ι → M)ˣ ≃ₜ* (ι → Mˣ)` as a measurable equivalence.
 
 ## References
 
@@ -69,3 +71,27 @@ theorem measurableEmbedding_val : MeasurableEmbedding (val : Mˣ → M) :=
   continuous_val.measurableEmbedding val_injective
 
 end Units
+
+namespace MeasurableEquiv
+
+variable {ι : Type*} [Countable ι] {M : Type*} [Monoid M] [TopologicalSpace M] [ContinuousMul M]
+  [PolishSpace M] [MeasurableSpace M] [BorelSpace M]
+
+/-- For a countable type `ι` and a Polish monoid `M`, `ContinuousMulEquiv.piUnits` as a measurable
+equivalence `(ι → M)ˣ ≃ᵐ (ι → Mˣ)`. -/
+noncomputable def piUnits : (ι → M)ˣ ≃ᵐ (ι → Mˣ) :=
+  (ContinuousMulEquiv.piUnits (M := fun _ : ι ↦ M)).toHomeomorph.toMeasurableEquiv
+
+@[simp]
+theorem coe_piUnits :
+    ⇑(piUnits (ι := ι) (M := M)) = ContinuousMulEquiv.piUnits (M := fun _ ↦ M) := by
+  rw [piUnits, Homeomorph.toMeasurableEquiv_coe, ContinuousMulEquiv.toHomeomorph_eq_ofClass,
+    Homeomorph.coe_ofClass]
+
+@[simp]
+theorem coe_piUnits_symm :
+    ⇑(piUnits (ι := ι) (M := M)).symm = (ContinuousMulEquiv.piUnits (M := fun _ ↦ M)).symm := by
+  rw [piUnits, Homeomorph.toMeasurableEquiv_symm_coe, ContinuousMulEquiv.symm_toHomeomorph,
+    ContinuousMulEquiv.toHomeomorph_eq_ofClass, Homeomorph.coe_ofClass]
+
+end MeasurableEquiv
