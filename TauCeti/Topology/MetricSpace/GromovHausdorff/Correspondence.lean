@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.GromovHausdorff
+import TauCeti.Topology.MetricSpace.Gluing.Approximate
 
 /-!
 # Correspondences and the Gromov–Hausdorff distance
@@ -223,26 +224,18 @@ theorem ghDist_le_toReal_distortion_div_two {C : Set (X × Y)} (hC : IsCorrespon
   have hH (p q : C) : |dist p.val.1 q.val.1 - dist p.val.2 q.val.2| ≤ 2 * ε :=
     (abs_dist_sub_dist_le_toReal_distortion (distortion_ne_top C) p.property q.property).trans
       (by linarith)
-  -- Glue `X` and `Y` along `C`, putting related points at distance `ε`.
-  let _ : MetricSpace (X ⊕ Y) :=
-    glueMetricApprox (fun p : C ↦ p.val.1) (fun p : C ↦ p.val.2) ε (by positivity) hH
-  -- The distance of `glueMetricApprox` is `glueDist`, which is the given distance on each summand.
-  have hl : Isometry (Sum.inl : X → X ⊕ Y) := Isometry.of_dist_eq fun x x' ↦ by
-    change glueDist (fun p : C ↦ p.val.1) (fun p : C ↦ p.val.2) ε (.inl x) (.inl x') = _
-    simp only [glueDist]
-  have hr : Isometry (Sum.inr : Y → X ⊕ Y) := Isometry.of_dist_eq fun y y' ↦ by
-    change glueDist (fun p : C ↦ p.val.1) (fun p : C ↦ p.val.2) ε (.inr y) (.inr y') = _
-    simp only [glueDist]
-  have hglue (x : X) (y : Y) (h : (x, y) ∈ C) : dist (Sum.inl x : X ⊕ Y) (Sum.inr y) = ε :=
-    glueDist_glued_points (fun p : C ↦ p.val.1) (fun p : C ↦ p.val.2) ε ⟨(x, y), h⟩
+  obtain ⟨m, hm⟩ := exists_metricSpace_sum_dist_eq_of_abs_dist_sub_dist_le
+    (fun p : C ↦ p.val.1) (fun p : C ↦ p.val.2) (by positivity : 0 < ε) hH
+  let _ := m
+  obtain ⟨hl, hr, hglue⟩ := hm
   refine (ghDist_le_hausdorffDist hl hr).trans <| hausdorffDist_le_of_mem_dist (by positivity)
     ?_ ?_
   · rintro _ ⟨x, rfl⟩
     obtain ⟨y, hy⟩ := hC.1 x
-    exact ⟨Sum.inr y, mem_range_self y, (hglue x y hy).le⟩
+    exact ⟨Sum.inr y, mem_range_self y, (hglue ⟨(x, y), hy⟩).le⟩
   · rintro _ ⟨y, rfl⟩
     obtain ⟨x, hx⟩ := hC.2 y
-    exact ⟨Sum.inl x, mem_range_self x, (dist_comm (Sum.inr y : X ⊕ Y) _ ▸ hglue x y hx).le⟩
+    exact ⟨Sum.inl x, mem_range_self x, (dist_comm (Sum.inr y : X ⊕ Y) _ ▸ hglue ⟨(x, y), hx⟩).le⟩
 
 variable (X Y) in
 /-- **Correspondences compute the Gromov–Hausdorff distance.** For compact nonempty metric
