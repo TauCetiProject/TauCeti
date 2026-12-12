@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import TauCeti.Analysis.BoundedVariation.Perimeter
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
 import Mathlib.Analysis.Convex.Measure
 import TauCeti.Analysis.BoundedVariation.Convex
 import TauCeti.Analysis.BoundedVariation.DeGiorgi
@@ -49,12 +50,23 @@ The proof combines three facts. Convex sets have locally finite perimeter
 nor density one at a point of its frontier, so `∂ᵉK = frontier K`
 (`Convex.essentialBoundary_eq_frontier`).
 
+The same identification turns De Giorgi's Gauss–Green formula into the divergence theorem of a
+convex set with nonempty interior, `∫_K div φ = ∫_{frontier K ∩ Ω} ⟪φ, ν_K⟫ dHⁿ⁻¹` for `C¹` fields
+`φ` with compact support in `Ω`, an integral over the topological frontier against Hausdorff
+measure (`Convex.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal`). Applied to a simplex,
+whose outer normal is constant on each facet, this is the divergence theorem behind integration by
+parts on the cells of a finite element mesh.
+
 ## Main results
 
 * `Convex.perimeter_eq_euclideanHausdorffMeasure_frontier_inter`:
   `P(K; Ω) = Hⁿ⁻¹(frontier K ∩ Ω)`.
 * `Convex.perimeter_eq_euclideanHausdorffMeasure_frontier_of_two_le_finrank`:
   `P(K) = Hⁿ⁻¹(frontier K)`, with `K` bounded or not.
+* `Convex.frontier_inter_ae_eq_reducedBoundary`: `Hⁿ⁻¹`-almost every frontier point is a
+  reduced-boundary point.
+* `Convex.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal`: the divergence theorem
+  `∫_K div φ = ∫_{frontier K ∩ Ω} ⟪φ, ν_K⟫ dHⁿ⁻¹` for compactly supported `C¹` fields.
 
 ## References
 
@@ -67,7 +79,7 @@ nor density one at a point of its frontier, so `∂ᵉK = frontier K`
 public section
 
 open MeasureTheory Metric Module Set TopologicalSpace
-open scoped ENNReal Pointwise
+open scoped ENNReal Pointwise RealInnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {K : Set E}
@@ -76,21 +88,63 @@ namespace Convex
 
 open TauCeti
 
+/-- The indicator of a convex set is locally integrable, the integrability hypothesis of De Giorgi's
+structure theorem. -/
+private theorem locallyIntegrableOn_indicator (hK : Convex ℝ K) (Ω : Opens E) :
+    LocallyIntegrableOn (K.indicator (1 : E → ℝ)) Ω volume :=
+  locallyIntegrableOn_indicator_const
+    ((hK.nullMeasurableSet volume).mono Measure.restrict_le_self) 1
+
+/-- A convex set has locally finite perimeter in every open set, the finiteness hypothesis of De
+Giorgi's structure theorem. -/
+private theorem forall_isCompact_exists_totalVariationOn_ne_top (hK : Convex ℝ K) (Ω : Opens E)
+    (C : Set E) (hC : IsCompact C) (_ : C ⊆ Ω) :
+    ∃ U : Opens E, C ⊆ (U : Set E) ∧ totalVariationOn volume U (K.indicator 1) ≠ ∞ :=
+  hK.exists_opens_totalVariationOn_indicator_ne_top hC.isBounded
+
 /-- **The perimeter of a convex set is the Hausdorff measure of its frontier.** In dimension
 `n ≥ 2`, a convex set `K` with nonempty interior has `P(K; Ω) = Hⁿ⁻¹(frontier K ∩ Ω)` in every
 open set `Ω`. No boundedness of `K` is needed. -/
 theorem perimeter_eq_euclideanHausdorffMeasure_frontier_inter (hn : 2 ≤ finrank ℝ E)
     (hK : Convex ℝ K) (hKi : (interior K).Nonempty) (Ω : Opens E) :
     perimeter volume Ω K = μHE[finrank ℝ E - 1] (frontier K ∩ Ω) := by
-  have hu : LocallyIntegrableOn (K.indicator (1 : E → ℝ)) Ω volume :=
-    locallyIntegrableOn_indicator_const
-      ((hK.nullMeasurableSet volume).mono Measure.restrict_le_self) 1
-  have hfin (C : Set E) (hC : IsCompact C) (_ : C ⊆ Ω) :
-      ∃ U : Opens E, C ⊆ (U : Set E) ∧ totalVariationOn volume U (K.indicator 1) ≠ ∞ :=
-    hK.exists_opens_totalVariationOn_indicator_ne_top hC.isBounded
+  have hu := locallyIntegrableOn_indicator hK Ω
+  have hfin := forall_isCompact_exists_totalVariationOn_ne_top hK Ω
   rw [perimeter_eq_euclideanHausdorffMeasure_reducedBoundary hn hu hfin,
     ← measure_congr (essentialBoundary_inter_ae_eq_reducedBoundary hn hu hfin),
     hK.essentialBoundary_eq_frontier hKi]
+
+/-- **Almost every frontier point of a convex set is a reduced-boundary point.** In dimension
+`n ≥ 2`, for a convex set `K` with nonempty interior and every open `Ω`, the part in `Ω` of the
+frontier of `K` and the reduced boundary of `K` in `Ω` agree up to an `Hⁿ⁻¹`-null set. -/
+theorem frontier_inter_ae_eq_reducedBoundary (hn : 2 ≤ finrank ℝ E) (hK : Convex ℝ K)
+    (hKi : (interior K).Nonempty) (Ω : Opens E) :
+    (frontier K ∩ Ω : Set E) =ᵐ[μHE[finrank ℝ E - 1]] reducedBoundary volume Ω K := by
+  simpa only [hK.essentialBoundary_eq_frontier hKi] using
+    essentialBoundary_inter_ae_eq_reducedBoundary hn (locallyIntegrableOn_indicator hK Ω)
+      (forall_isCompact_exists_totalVariationOn_ne_top hK Ω)
+
+/-- **The divergence theorem on a convex set.** In dimension `n ≥ 2`, let `K` be a convex set with
+nonempty interior. For every `C¹` vector field `φ` with compact support in an open set `Ω`,
+
+`∫_K div φ = ∫_{frontier K ∩ Ω} ⟪φ, ν_K⟫ dHⁿ⁻¹`,
+
+where `div φ = tr (Dφ)` and `ν_K` is the outer normal of `K` in `Ω`. No boundedness of `K` is
+needed. -/
+theorem setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal (hn : 2 ≤ finrank ℝ E)
+    (hK : Convex ℝ K) (hKi : (interior K).Nonempty) (Ω : Opens E) {φ : E → E}
+    (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) (hs : tsupport φ ⊆ Ω) :
+    ∫ x in K, LinearMap.trace ℝ E (fderiv ℝ φ x : E →ₗ[ℝ] E) =
+      ∫ x in frontier K ∩ Ω, ⟪φ x, outerNormal volume Ω K x⟫ ∂μHE[finrank ℝ E - 1] := by
+  have hind : (fun x => LinearMap.trace ℝ E (fderiv ℝ φ x : E →ₗ[ℝ] E) * K.indicator 1 x) =
+      K.indicator fun x => LinearMap.trace ℝ E (fderiv ℝ φ x : E →ₗ[ℝ] E) := by
+    ext x
+    by_cases hx : x ∈ K <;> simp [hx]
+  rw [← integral_indicator₀ (hK.nullMeasurableSet volume), ← hind,
+    integral_trace_fderiv_mul_indicator_eq_setIntegral_inner_outerNormal hn
+      (locallyIntegrableOn_indicator hK Ω) (forall_isCompact_exists_totalVariationOn_ne_top hK Ω)
+      hφ hc hs,
+    setIntegral_congr_set (hK.frontier_inter_ae_eq_reducedBoundary hn hKi Ω).symm]
 
 /-- **The perimeter of a convex set is the Hausdorff measure of its frontier.** In dimension
 `n ≥ 2`, a convex set `K` with nonempty interior has `P(K) = Hⁿ⁻¹(frontier K)`: its surface area,

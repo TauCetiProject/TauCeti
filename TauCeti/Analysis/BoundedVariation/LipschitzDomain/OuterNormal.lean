@@ -15,6 +15,7 @@ import TauCeti.Analysis.BoundedVariation.BlowUp
 import TauCeti.Analysis.BoundedVariation.DeGiorgi
 import TauCeti.Analysis.BoundedVariation.LipschitzDomain.Perimeter
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
+import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.SphereChart
 import TauCeti.MeasureTheory.Function.AreaFormula.Graph
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
@@ -51,6 +52,8 @@ reduced boundary of `s`, the blow-up theorem gives the limit `{z | ⟪z, ν_s(x)
 through the origin determines its unit normal, so `ν_s(x)` is the classical normal
 (`TauCeti.outerNormal_eq_of_hasGradientAt`). Rademacher's theorem and the comparison of tangential
 Lebesgue measure with surface measure in a chart then give the almost-everywhere statement.
+At a point near which `s` is an open half-space `{z | ⟪z - x, ν⟫ < 0}`, as on a facet of a convex
+polytope, the outer normal is `ν` (`TauCeti.outerNormal_eq_of_eventually_mem_iff_inner_sub_lt`).
 
 ## Main results
 
@@ -59,6 +62,8 @@ Lebesgue measure with surface measure in a chart then give the almost-everywhere
 * `TauCeti.outerNormal_eq_of_hasGradientAt`: at a reduced-boundary point where the set is locally
   the epigraph of a function with gradient `g`, the outer normal is
   `e⁻¹ ((-1, g) / √(1 + ‖g‖²))`.
+* `TauCeti.outerNormal_eq_of_eventually_mem_iff_inner_sub_lt`: at a reduced-boundary point where
+  the set is locally the open half-space `{z | ⟪z - x, ν⟫ < 0}`, the outer normal is `ν`.
 * `Set.IsLipschitzChart.ae_mem_reducedBoundary_and_outerNormal_eq`: the outer normal of a
   Lipschitz domain in a boundary chart, for almost every tangential parameter.
 * `Set.IsLipschitzDomain.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal`:
@@ -232,6 +237,36 @@ theorem outerNormal_eq_of_hasGradientAt (hn : 2 ≤ finrank ℝ F) {U : Opens F}
       hs hK
   rw [hH] at hae
   exact ((setOf_inner_lt_zero_ae_eq_iff hnorm (norm_outerNormal hxs)).1 hae).symm
+
+/-- **The outer normal at a flat boundary point.** Let `F` have dimension `n ≥ 2` and let `x` be a
+point of the reduced boundary of `s` in `U` near which `s` is the open half-space
+`{z | ⟪z - x, ν⟫ < 0}` for a unit vector `ν`. Then the outer normal of `s` at `x` is `ν`. -/
+theorem outerNormal_eq_of_eventually_mem_iff_inner_sub_lt (hn : 2 ≤ finrank ℝ F) {U : Opens F}
+    {s : Set F} {x ν : F} (hν : ‖ν‖ = 1) (hxs : x ∈ reducedBoundary μ U s)
+    (hs : ∀ᶠ z in 𝓝 x, z ∈ s ↔ ⟪z - x, ν⟫ < 0) : outerNormal μ U s x = ν := by
+  -- In the rigid coordinates `e` at `ν`, `s` is near `x` the region above a constant graph.
+  set e := unitSphereChart ν hν
+  have hfst (z : F) : (e z).fst = 1 - ⟪z, ν⟫ := by
+    have h := congrArg (⟪·, ν⟫) (e.symm_apply_apply z)
+    have h0 : ⟪((e z).snd : F), ν⟫ = 0 :=
+      Submodule.mem_orthogonal_singleton_iff_inner_left.1 (e z).snd.property
+    simp only [e, unitSphereChart_symm_apply, inner_add_left, inner_sub_left, inner_smul_left,
+      real_inner_self_eq_norm_sq, hν] at h h0
+    simp at h
+    linarith
+  rw [outerNormal_eq_of_hasGradientAt (μ := μ) (e := e) (γ := fun _ => 1 - ⟪x, ν⟫) (g := 0) hn
+    hxs (hasGradientAt_const _ _) ?_]
+  · -- The linear part of `e` maps `ν = e⁻¹ (-1, 0) - e⁻¹ 0` to `(-1, 0)`.
+    have hν' : e.symm (WithLp.toLp 2 ((-1 : ℝ), 0)) -ᵥ e.symm 0 = ν := by
+      simp only [e, unitSphereChart_symm_apply, vsub_eq_sub]
+      simp
+    have h := e.map_vsub (e.symm (WithLp.toLp 2 ((-1 : ℝ), 0))) (e.symm 0)
+    rw [hν'] at h
+    rw [norm_zero, LinearIsometryEquiv.symm_apply_eq, h]
+    simp
+  · filter_upwards [hs] with z hz
+    rw [hz, hfst, inner_sub_left]
+    constructor <;> intro h <;> linarith
 
 end OuterNormal
 
