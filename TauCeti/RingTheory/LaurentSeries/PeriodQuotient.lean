@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.LaurentSeries
-public import TauCeti.RingTheory.LaurentSeries.IntegrallyClosed.Domain
-import TauCeti.RingTheory.LaurentSeries.Basic
-import TauCeti.RingTheory.IntegralClosure.PeriodQuotient
+public import TauCeti.RingTheory.IntegralClosure.PeriodQuotient
+public import TauCeti.RingTheory.LaurentSeries.IntegrallyClosed
 import TauCeti.RingTheory.RootsOfUnity.IntegrallyClosed
 
 /-!
@@ -34,16 +32,22 @@ noncomputable def periodQuotientConstants [CommSemiring R] (q : R⸨X⸩ˣ) :
 
 /-- A constant unit maps to the quotient class of its image in the Laurent series ring. -/
 @[simp] theorem periodQuotientConstants_apply [CommSemiring R] (q : R⸨X⸩ˣ) (c : Rˣ) :
-    q.periodQuotientConstants c = QuotientGroup.mk (Units.map (algebraMap R R⸨X⸩ : R →* R⸨X⸩) c) :=
-  (rfl)
+    q.periodQuotientConstants c =
+      QuotientGroup.mk (Units.map (algebraMap R R⸨X⸩ : R →* R⸨X⸩) c) := by
+  rw [periodQuotientConstants, MonoidHom.comp_apply, QuotientGroup.mk'_apply]
 
-variable [CommRing R] [IsDomain R]
+variable [CommRing R]
 
-/-- Constants inject into the period quotient exactly when the period is trivial or nonconstant. -/
+section Injectivity
+
+variable [IsIntegrallyClosedIn R R⸨X⸩]
+
+/-- When `R` is integrally closed in `R⸨X⸩`, constants inject into the period quotient
+exactly when the period is trivial or nonconstant. -/
 theorem periodQuotientConstants_injective_iff (q : R⸨X⸩ˣ) :
     Function.Injective q.periodQuotientConstants ↔
       q = 1 ∨ q ∉ (Units.map (algebraMap R R⸨X⸩ : R →* R⸨X⸩)).range :=
-  IsIntegrallyClosedIn.injective_mk_comp_units_map_iff q
+  q.injective_mk_comp_units_map_iff
 
 /-- A period of nonzero order preserves all constant units in the quotient. -/
 theorem periodQuotientConstants_injective (q : R⸨X⸩ˣ) (hq : (q : R⸨X⸩).order ≠ 0) :
@@ -52,38 +56,40 @@ theorem periodQuotientConstants_injective (q : R⸨X⸩ˣ) (hq : (q : R⸨X⸩).
   rintro ⟨c, rfl⟩
   apply hq
   simp only [Units.coe_map, MonoidHom.coe_ofClass]
-  rw [TauCeti.LaurentSeries.algebraMap_eq_C_comp, RingHom.comp_apply, HahnSeries.order_C]
+  rw [TauCeti.LaurentSeries.algebraMap_apply, HahnSeries.order_C]
 
-private theorem exists_const_mul_zpow_of_mk_pow_eq_one (q u : R⸨X⸩ˣ) (n : ℕ+)
+end Injectivity
+
+variable [IsDomain R]
+
+private theorem exists_const_mul_zpow_of_mk_pow_eq_one (q u : R⸨X⸩ˣ) (n : ℕ) [NeZero n]
     (hq : IsCoprime (n : ℤ) (q : R⸨X⸩).order)
-    (hx : (QuotientGroup.mk u : R⸨X⸩ˣ ⧸ Subgroup.zpowers q) ^ (n : ℕ) = 1) :
+    (hx : (QuotientGroup.mk u : R⸨X⸩ˣ ⧸ Subgroup.zpowers q) ^ n = 1) :
     ∃ (ζ : rootsOfUnity n R) (b : ℤ),
       Units.map (algebraMap R R⸨X⸩ : R →* R⸨X⸩) (ζ : Rˣ) * q ^ b = u := by
   rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, Subgroup.mem_zpowers_iff] at hx
   obtain ⟨a, ha⟩ := hx
-  let ord : R⸨X⸩ˣ →* Multiplicative ℤ :=
-    { toFun := fun t ↦ Multiplicative.ofAdd (t : R⸨X⸩).order
-      map_one' := congrArg Multiplicative.ofAdd HahnSeries.order_one
-      map_mul' := fun t v ↦
-        congrArg Multiplicative.ofAdd (HahnSeries.order_mul t.ne_zero v.ne_zero) }
   -- Taking the order of the relation in the unit group also handles negative exponents.
-  have ho := congrArg (fun t ↦ (ord t).toAdd) ha
+  have ho := congrArg (fun t ↦ (TauCeti.LaurentSeries.unitOrderHom R t).toAdd) ha
   simp only [map_zpow, map_pow, toAdd_zpow, toAdd_pow, zsmul_eq_mul, nsmul_eq_mul,
     Int.cast_id] at ho
+  simp only [TauCeti.LaurentSeries.unitOrderHom_apply, toAdd_ofAdd] at ho
   obtain ⟨b, rfl⟩ := hq.dvd_of_dvd_mul_right ⟨_, ho⟩
-  have hb : (q ^ b) ^ (n : ℕ) = u ^ (n : ℕ) := by simpa only [zpow_mul', zpow_natCast] using ha
+  have hb : (q ^ b) ^ n = u ^ n := by simpa only [zpow_mul', zpow_natCast] using ha
   let η : rootsOfUnity n R⸨X⸩ :=
     ⟨u / q ^ b, (mem_rootsOfUnity _ _).mpr (by rw [div_pow, hb, div_self'])⟩
   let ζ := (TauCeti.rootsOfUnityMulEquiv R R⸨X⸩ n).symm η
-  have hζ : Units.map (algebraMap R R⸨X⸩ : R →* R⸨X⸩) (ζ : Rˣ) = u / q ^ b :=
-    Units.ext (TauCeti.algebraMap_rootsOfUnityMulEquiv_symm_apply R R⸨X⸩ n η)
+  have hζ : Units.map (algebraMap R R⸨X⸩ : R →* R⸨X⸩) (ζ : Rˣ) = u / q ^ b := by
+    apply Units.ext
+    have he := TauCeti.algebraMap_rootsOfUnityMulEquiv_symm_apply R R⸨X⸩ n η
+    simpa only [Units.coe_map, MonoidHom.coe_ofClass, ζ, η] using he
   exact ⟨ζ, b, hζ ▸ div_mul_cancel u (q ^ b)⟩
 
 /-- If the order of the period is coprime to `n`, a quotient class is killed by `n` exactly when
 it has a unique representative among the constant `n`-th roots of unity. -/
 theorem pow_eq_one_iff_existsUnique_rootsOfUnity_periodQuotientConstants_eq
-    (q : R⸨X⸩ˣ) (n : ℕ+) (hq : IsCoprime (n : ℤ) (q : R⸨X⸩).order)
-    (x : R⸨X⸩ˣ ⧸ Subgroup.zpowers q) : x ^ (n : ℕ) = 1 ↔
+    (q : R⸨X⸩ˣ) (n : ℕ) [NeZero n] (hq : IsCoprime (n : ℤ) (q : R⸨X⸩).order)
+    (x : R⸨X⸩ˣ ⧸ Subgroup.zpowers q) : x ^ n = 1 ↔
       ∃! ζ : rootsOfUnity n R, q.periodQuotientConstants (ζ : Rˣ) = x := by
   constructor
   · obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective x
@@ -94,9 +100,9 @@ theorem pow_eq_one_iff_existsUnique_rootsOfUnity_periodQuotientConstants_eq
         (Subgroup.zpow_mem _ (Subgroup.mem_zpowers q) b)]
     refine ⟨ζ, hc, fun η hη ↦ ?_⟩
     by_cases h : (q : R⸨X⸩).order = 0
-    · have hone : (n : ℕ) = 1 := by
+    · have hone : n = 1 := by
         simpa [h, isCoprime_zero_right, Int.isUnit_iff_natAbs_eq] using hq
-      obtain rfl : n = 1 := PNat.eq hone
+      subst n
       exact Subsingleton.elim (α := rootsOfUnity 1 R) _ _
     · exact Subtype.ext (q.periodQuotientConstants_injective h (hη.trans hc.symm))
   · rintro ⟨ζ, rfl, -⟩

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
-import TauCeti.RingTheory.LaurentSeries.PeriodQuotient
+public import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
+public import TauCeti.RingTheory.LaurentSeries.PeriodQuotient
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -17,10 +17,16 @@ class killed by three. Over the third cyclotomic field, if the period has nonzer
 class of a primitive cube root has exact order three.
 -/
 
-open scoped LaurentSeries
-open Units
+public section
 
-example (q : ℚ⸨X⸩ˣ) (hq : IsCoprime 3 (q : ℚ⸨X⸩).order) (x : ℚ⸨X⸩ˣ ⧸ Subgroup.zpowers q) :
+open scoped LaurentSeries
+
+namespace Units
+
+/-- For a rational Laurent period of order coprime to three, only the identity class
+is killed by three. -/
+theorem periodQuotient_rat_cube_eq_one_iff (q : ℚ⸨X⸩ˣ)
+    (hq : IsCoprime 3 (q : ℚ⸨X⸩).order) (x : ℚ⸨X⸩ˣ ⧸ Subgroup.zpowers q) :
     x ^ 3 = 1 ↔ x = 1 := by
   refine ⟨fun hx ↦ ?_, fun h ↦ by simp [h]⟩
   obtain ⟨ζ, hζ, -⟩ :=
@@ -30,7 +36,9 @@ example (q : ℚ⸨X⸩ˣ) (hq : IsCoprime 3 (q : ℚ⸨X⸩).order) (x : ℚ⸨
   have h : (ζ : ℚˣ) = 1 := Units.ext (hodd.pow_injective (hc.trans (one_pow _).symm))
   simpa [h] using hζ.symm
 
-example (q : (CyclotomicField 3 ℚ)⸨X⸩ˣ)
+/-- Over the third cyclotomic field, the class of a primitive cube root has exact order
+three modulo powers of any Laurent period of nonzero order. -/
+theorem exists_isPrimitiveRoot_periodQuotientConstants_three (q : (CyclotomicField 3 ℚ)⸨X⸩ˣ)
     (hq : (q : (CyclotomicField 3 ℚ)⸨X⸩).order ≠ 0) :
     ∃ ζ : (CyclotomicField 3 ℚ)ˣ, (ζ : CyclotomicField 3 ℚ) ^ 2 + ζ + 1 = 0 ∧
       IsPrimitiveRoot (periodQuotientConstants q ζ) 3 := by
@@ -38,4 +46,7 @@ example (q : (CyclotomicField 3 ℚ)⸨X⸩ˣ)
   have hζ := IsCyclotomicExtension.zeta_spec 3 ℚ (CyclotomicField 3 ℚ)
   refine ⟨(hζ.isUnit (by decide)).unit, ?_,
     (hζ.isUnit_unit (by decide)).map_of_injective (periodQuotientConstants_injective q hq)⟩
-  simpa [add_comm, add_left_comm, add_assoc] using hζ.one_add_add_sq
+  simp only [IsUnit.unit_spec]
+  linear_combination hζ.one_add_add_sq
+
+end Units

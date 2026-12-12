@@ -171,13 +171,16 @@ theorem algebraMap_eq_C_comp (R A : Type*) [CommSemiring R] [CommSemiring A] [Al
   rw [RingHom.comp_apply, HahnSeries.algebraMap_apply', PowerSeries.algebraMap_apply,
     HahnSeries.ofPowerSeries_C]
 
+/-- The same-coefficient scalar map sends a scalar to its constant Laurent series. -/
+theorem algebraMap_apply (r : R) : algebraMap R R⸨X⸩ r = HahnSeries.C r := by
+  rw [algebraMap_eq_C_comp, RingHom.comp_apply, Algebra.algebraMap_self_apply]
+
 /-- Multiplying a Laurent series by a constant of the `R`-algebra structure on `R⸨X⸩` multiplies
 each coefficient by that constant. -/
 @[simp]
 theorem coeff_algebraMap_mul (c : R) (f : R⸨X⸩) (n : ℤ) :
     (algebraMap R R⸨X⸩ c * f).coeff n = c * f.coeff n := by
-  rw [algebraMap_eq_C_comp, RingHom.comp_apply, Algebra.algebraMap_self_apply,
-    HahnSeries.C_mul_eq_smul, HahnSeries.coeff_smul, smul_eq_mul]
+  rw [algebraMap_apply, HahnSeries.C_mul_eq_smul, HahnSeries.coeff_smul, smul_eq_mul]
 
 /-- A Laurent series is the image of a power series exactly when its coefficients at negative
 exponents vanish. -/
@@ -239,6 +242,22 @@ theorem val_unitX_zpow (n : ℤ) :
   · simp [unitX, HahnSeries.single_pow, ← inv_pow]
 
 end UnitX
+
+/-- Order as a homomorphism on Laurent-series units. In particular, it sends integer powers
+of units to integer multiples of their orders, even for non-field coefficients. -/
+noncomputable def unitOrderHom (R : Type*) [Semiring R] [NoZeroDivisors R] :
+    R⸨X⸩ˣ →* Multiplicative ℤ where
+  toFun u := Multiplicative.ofAdd (u : R⸨X⸩).order
+  map_one' := congrArg Multiplicative.ofAdd HahnSeries.order_one
+  map_mul' u v := by
+    rcases subsingleton_or_nontrivial R with h | h
+    · simp [Subsingleton.elim u 1, Subsingleton.elim v 1]
+    exact congrArg Multiplicative.ofAdd (HahnSeries.order_mul u.ne_zero v.ne_zero)
+
+/-- Evaluating the order homomorphism on a Laurent-series unit. -/
+@[simp] theorem unitOrderHom_apply {R : Type*} [Semiring R] [NoZeroDivisors R] (u : R⸨X⸩ˣ) :
+    unitOrderHom R u = Multiplicative.ofAdd (u : R⸨X⸩).order :=
+  (rfl)
 
 /-- The unit `X` of `R⸨X⸩`, the localization of `R⟦X⟧` at the powers of `X`, is `unitX`. -/
 -- Rewrite before simp normalizes the algebra-map expression indexing `IsUnit.unit`.
