@@ -158,13 +158,10 @@ theorem eq_zero_of_qExpansionSupportedOnDvd_of_coprime {q : ℕ} (hq : q ≠ 1)
   set b := (k * (Gamma1 M).index).toNat / 12
   obtain ⟨B, -, hB0, hBv⟩ := exists_ne_zero_forall_lt_pow_qExpansion_coeff_eq_zero hp
     (hqM.coprime_dvd_left hpq) hFχ hGχ hFG hG0 (b + 1)
-  refine hB0 (CuspForm.toModularFormₗ_injective ?_)
-  rw [map_zero]
-  refine ModularForm.sturm_bound_finiteIndex_SL2Z _ (lt_of_lt_of_le
-    (by exact_mod_cast Nat.lt_succ_self b) (PowerSeries.nat_le_order _ _ fun i hi ↦ ?_))
-  have hcoe : ⇑(CuspForm.toModularFormₗ B) = ⇑B := funext (CuspForm.toModularFormₗ_apply B)
-  rw [strictWidthInfty_Gamma1, hcoe]
-  exact hBv i (hi.trans (Nat.lt_pow_self hp.one_lt))
+  refine hB0 (CuspForm.eq_of_sturm_bound_SL2Z fun i _ hi ↦ ?_)
+  rw [strictWidthInfty_Gamma1,
+    hBv i ((Nat.lt_succ_of_le hi).trans (Nat.lt_pow_self hp.one_lt))]
+  simp [qExpansion_zero]
 
 /-- **Dropping a prime away from the level from a coprimality condition.** If
 `h ∈ S_k(Γ₁(M), χ)` has `a_n(h) = 0` at every `n` coprime to `q M`, for a prime `q` prime to

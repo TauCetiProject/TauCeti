@@ -417,6 +417,30 @@ theorem Conjoint.tightOpEquivCompanion_symm_compIso_inv {a b c : D} {f : a ⟶ b
   rw [TightOp.unop_vcomp] at hu
   exact hu
 
+/-- Tight duality reverses the canonical comparison between conjoints. -/
+theorem Companion.tightOpEquivConjoint_symm_uniqueUpToIso_hom {a b : D} {f : a ⟶ b}
+    (G₁ G₂ : Conjoint f) :
+    TightOp.Cell.unop (Companion.uniqueUpToIso (D := Dᵒᵖ)
+      ((Companion.tightOpEquivConjoint f).symm G₁)
+      ((Companion.tightOpEquivConjoint f).symm G₂)).hom = (G₂.uniqueUpToIso G₁).hom := by
+  apply Conjoint.eq_uniqueUpToIso_hom_of_counit G₂ G₁
+  have h := congrArg TightOp.Cell.unop (Companion.unit_vcomp_uniqueUpToIso_hom
+    ((Companion.tightOpEquivConjoint f).symm G₁) ((Companion.tightOpEquivConjoint f).symm G₂))
+  rw [TightOp.unop_vcomp] at h
+  exact h
+
+/-- Tight duality reverses the canonical comparison between companions. -/
+theorem Conjoint.tightOpEquivCompanion_symm_uniqueUpToIso_hom {a b : D} {f : a ⟶ b}
+    (F₁ F₂ : Companion f) :
+    TightOp.Cell.unop (Conjoint.uniqueUpToIso (D := Dᵒᵖ)
+      ((Conjoint.tightOpEquivCompanion f).symm F₁)
+      ((Conjoint.tightOpEquivCompanion f).symm F₂)).hom = (F₂.uniqueUpToIso F₁).hom := by
+  apply Companion.eq_uniqueUpToIso_hom_of_counit F₂ F₁
+  have h := congrArg TightOp.Cell.unop (Conjoint.unit_vcomp_uniqueUpToIso_hom
+    ((Conjoint.tightOpEquivCompanion f).symm F₁) ((Conjoint.tightOpEquivCompanion f).symm F₂))
+  rw [TightOp.unop_vcomp] at h
+  exact h
+
 @[simp]
 theorem hasCompanions_tightOp_iff : HasCompanions Dᵒᵖ ↔ HasConjoints D := by
   constructor

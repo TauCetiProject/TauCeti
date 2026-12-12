@@ -234,7 +234,6 @@ theorem comap_chartι_schemeSchubertLocus :
       (schubertCellToChart b hp hnk).ker := by
   rw [schemeSchubertLocus_def, comap_chartι_schemeRankLocus, ← ker_schubertChartAlgHom b hp hnk,
     schubertCellToChart_def, Scheme.Hom.ker_Spec_map, CommRingCat.hom_ofHom]
-  rfl
 
 /-- The open immersion of the Schubert cell `Spec (MvPolynomial ... R)` into the Schubert rank
 subscheme `(schemeSchubertLocus k b p).subscheme`. -/

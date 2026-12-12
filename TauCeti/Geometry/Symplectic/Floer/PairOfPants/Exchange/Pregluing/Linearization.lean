@@ -345,13 +345,11 @@ theorem contDiffAt_comp_positiveEndBandChart_translate_bandCoord {c : ℝ} {ξ :
     (hξ : ContDiff ℝ 2 ξ) (hξp : ∀ s t, ξ (s, t + 1) = ξ (s, t)) {z : ℝ × ℝ}
     (hz : z ≠ ((positiveEndBandChart inf).translate (c, 0)).center) :
     ContDiffAt ℝ 2 (ξ ∘ ((positiveEndBandChart inf).translate (c, 0)).bandCoord) z := by
-  have hz' : Complex.equivRealProdCLM.symm (z - (c, 0)) ≠ inf.endCenter :=
-    ne_positiveEndBandChart_center_iff.1 fun h ↦ hz (by
-      rw [ConformalBandChart.translate_center, ← h, sub_add_cancel])
-  refine ((contDiffAt_comp_endBandCoord inf hξ hξp hz').comp z
-    (contDiffAt_id.sub contDiffAt_const)).congr_of_eventuallyEq (.of_forall fun y ↦ ?_)
-  simp only [comp_apply, ConformalBandChart.translate_bandCoord, positiveEndBandChart_bandCoord,
-    id_eq]
+  rw [ConformalBandChart.translate_center, positiveEndBandChart_center, endCenter_inf, map_zero,
+    zero_add] at hz
+  refine (contDiffAt_comp_endBandCoord_inf_sub hξ hξp hz).congr_of_eventuallyEq
+    (.of_forall fun y ↦ ?_)
+  simp only [comp_apply, ConformalBandChart.translate_bandCoord, positiveEndBandChart_bandCoord]
 
 /-- Beyond the height `3` of the output end chart moved by `(c, 0)`, the jet coefficient of the
 transfer with the end cutoff at the height `2` moved by `(c, 0)` is that of the cutoff `1`. -/
@@ -443,25 +441,6 @@ theorem exists_forall_one_le_translate_scale_mul_sqrt_cylindricalWeight (c : ℝ
   have hs := (positiveEndBandChart inf).scale_pos ζ
   nlinarith [Real.two_le_pi]
 
-/-- The output end chart recentred at `c` leaves every compact set of the plane. -/
-theorem exists_forall_le_fst_translate_positiveEndBandChart_chart_notMem (c : ℝ)
-    {K : Set (ℝ × ℝ)} (hK : IsCompact K) :
-    ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → ((positiveEndBandChart inf).translate (c, 0)).chart ζ ∉ K := by
-  obtain ⟨r, hr⟩ := hK.exists_bound_of_continuousOn
-    (Complex.equivRealProdCLM.symm.continuous.continuousOn (s := K))
-  set k := ‖Complex.equivRealProdCLM.symm ((c, 0) : ℝ × ℝ)‖
-  refine ⟨max (r + k + 1) 0, fun ζ hs hK ↦ ?_⟩
-  have h := hr _ hK
-  rw [ConformalBandChart.translate_chart, positiveEndBandChart_chart, map_add] at h
-  -- `‖φ'_∞(ζ)‖` is at least `r + k + 1` for `ζ.1 ≥ max (r + k + 1) 0`.
-  have hR := le_norm_equivRealProdCLM_symm_positiveEndChart_inf (R := r + k + 1) hs
-  have htri := norm_sub_le
-    (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) +
-      Complex.equivRealProdCLM.symm ((c, 0) : ℝ × ℝ))
-    (Complex.equivRealProdCLM.symm ((c, 0) : ℝ × ℝ))
-  rw [add_sub_cancel_right] at htri
-  linarith
-
 /-- The jet coefficient of the transfer along the output end chart moved by `(c, 0)`,
 `0 ≤ c ≤ 1`, for the cylindrical weight and the end cutoff at the height `2` moved by `(c, 0)`, is
 essentially bounded. -/
@@ -471,10 +450,12 @@ theorem memLp_transferCoeff_translate_endCutoff {c : ℝ} (hc₀ : 0 ≤ c) (hc�
   obtain ⟨τ, hτ⟩ := exists_forall_norm_transferCoeff_translate_endCutoff_le (V := V) hc₀ hc₁
   have hβ : ContDiff ℝ 2 fun z ↦ endCutoff inf 2 (z - (c, 0)) :=
     (contDiff_endCutoff inf 2).comp (contDiff_id.sub contDiff_const)
-  exact memLp_top_of_bound ((((positiveEndBandChart inf).translate (c, 0)).continuous_transferCoeff
-    (hβ.of_le one_le_two) (continuous_sqrt_cylindricalWeight_chart_mul _ hβ.continuous
-      fun _ hz hzc ↦ mem_thricePuncturedSphereReal_of_mem_tsupport_endCutoff_two_sub hc₀ hc₁ hz
-        hzc)).aestronglyMeasurable) τ (.of_forall hτ)
+  set Φc := (positiveEndBandChart inf).translate (c, 0)
+  exact memLp_top_of_bound ((Φc.continuous_transferCoeff (hβ.of_le one_le_two)
+    (Φc.continuous_sqrt_chart_mul isOpen_thricePuncturedSphereReal
+      isWeight_cylindricalWeight.continuousOn hβ.continuous fun _ hz hzc ↦
+        mem_thricePuncturedSphereReal_of_mem_tsupport_endCutoff_two_sub hc₀ hc₁ hz
+          hzc)).aestronglyMeasurable) τ (.of_forall hτ)
 
 /-- **The far-end transfer along the recentred output end.** For `0 ≤ c ≤ 1`, the transfer
 `W^{1,2}(ℝ × S¹) → W^{1,2}_0(S)` for the cylindrical weight along the output end chart moved by
@@ -1211,7 +1192,9 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueAff
     (positiveEndBandChart inf).contDiff_translate_chart (contDiff_positiveEndBandChart_chart inf) _
   obtain ⟨δ, hδ, R₀, hglue⟩ := Φc.exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq
     (Tr := recentredFarEndTransfer hc₀ hc₁) (a := max 3 a) measurable_cylindricalWeight hφ
-    (fun _ _ hK ↦ exists_forall_le_fst_translate_positiveEndBandChart_chart_notMem c hK)
+    (fun _ _ hK ↦ by
+      simpa only [Φc, ConformalBandChart.translate_chart, positiveEndBandChart_chart] using
+        exists_forall_le_fst_positiveEndChart_inf_add_notMem (c, 0) hK)
     (coe_recentredFarEndTransfer hc₀ hc₁) (memLp_transferCoeff_translate_endCutoff hc₀ hc₁) hτ
     (fun _ hζ ↦ transferCoeff_translate_endCutoff_of_three_le (le_of_max_le_left hζ))
     (fun ζ hζ ↦ hρ ζ (le_of_max_le_right hζ)) hM

@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.DirichletCharacter.PrimeToPart
 public import TauCeti.NumberTheory.ModularForms.Newforms.BadPrime.AtkinLehner
 public import TauCeti.NumberTheory.ModularForms.Newforms.BadPrime.Ramified
 public import TauCeti.NumberTheory.ModularForms.Newforms.BadPrime.Vanishing
+import TauCeti.NumberTheory.ModularForms.Newforms.BadPrime.Primes
 
 /-!
 # The bad-prime eigenvalues of a newform, by the conductor of its nebentypus
@@ -43,6 +44,8 @@ the lowered character modulo `N / p` with `χ⁽ᵖ⁾(p)`.
 * `HeckeRing.GL2.Newform.qExpansion_coeff_prime_eq_zero_of_factorization_conductor_lt`: the case
   `c < v`, `v ≥ 2`.
 * `HeckeRing.GL2.Newform.qExpansion_coeff_prime_ne_zero_iff`: `a_p(f) ≠ 0 ↔ v = max(1, c)`.
+* `HeckeRing.GL2.Newform.forall_dvd_qExpansion_coeff_eq_zero_iff`: for any prime `p`, all
+  coefficients at multiples of `p` vanish exactly when `max(1, c) < v`.
 
 ## References
 
@@ -143,6 +146,31 @@ theorem qExpansion_coeff_prime_ne_zero_iff (f : Newform N k) (hp : p.Prime) (hpN
     have hnorm := f.norm_qExpansion_coeff_prime_of_factorization_conductor_eq hp hpN hc
     rw [h0, norm_zero] at hnorm
     exact zpow_ne_zero _ (Real.sqrt_ne_zero'.mpr (Nat.cast_pos.mpr hp.pos)) hnorm.symm
+
+/-- The Fourier coefficients at every multiple of a prime vanish precisely when its level
+exponent exceeds both one and the exponent of the character conductor. -/
+theorem forall_dvd_qExpansion_coeff_eq_zero_iff (f : Newform N k) (hp : p.Prime) :
+    (∀ n, p ∣ n → (qExpansion 1 f.toCuspForm).coeff n = 0) ↔
+      max 1 (f.dirichletLift.conductor.factorization p) < N.factorization p := by
+  constructor
+  · intro h
+    have ha := h p dvd_rfl
+    have hbad := (f.mem_badPrimes_iff (p := p)).mpr
+      ⟨hp, by simp [ha, h (p ^ 2) (dvd_pow_self p two_ne_zero)]⟩
+    have hpN := (f.mem_badPrimes_iff_dvd.mp hbad).2
+    have hv := hp.factorization_pos_of_dvd (NeZero.ne N) hpN
+    have hc := (Nat.factorization_le_iff_dvd f.dirichletLift.conductor_ne_zero (NeZero.ne N)).mpr
+      f.dirichletLift.conductor_dvd_level p
+    have hne := (f.qExpansion_coeff_prime_ne_zero_iff hp hpN).not.mp (not_not.mpr ha)
+    omega
+  · intro h n hn
+    have hpN := Nat.dvd_of_factorization_pos (p := p) (n := N) (by omega)
+    have ha := f.qExpansion_coeff_prime_eq_zero_of_factorization_conductor_lt hp (by omega)
+      (by omega)
+    obtain ⟨m, rfl⟩ := hn
+    have hm := (heckeUCuspNat_eq_smul_iff_forall_qExpansion_coeff_prime_mul k hp hpN _).mp
+      (f.heckeUCuspNat_eq_qExpansion_coeff_smul hp hpN) m
+    simpa [ha] using hm
 
 /-- At a prime dividing the level, the squared norm of a nonzero Fourier coefficient is an
 integer power of the prime. -/
