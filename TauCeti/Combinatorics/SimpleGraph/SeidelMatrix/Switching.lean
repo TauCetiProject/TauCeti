@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.SimpleGraph.OddTriple
 public import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.Basic
-public import TauCeti.Combinatorics.SimpleGraph.TwoGraph
 
 /-!
-# Two-graphs and switching classes
+# Odd triples and Seidel switching
 
 Two graphs on the same vertex type have the same odd triples exactly when one is a Seidel
 switch of the other. At a fixed vertex, the pairs on which the graphs disagree determine a
