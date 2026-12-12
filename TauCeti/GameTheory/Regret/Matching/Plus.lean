@@ -94,8 +94,7 @@ theorem regret_regretMatchingStrategy_regretMatchingPlusState_le {Δ : ℝ} (u :
     regret (fun t ↦ regretMatchingStrategy (regretMatchingPlusState u t)) u T a ≤
       Δ * √(Fintype.card ι * T) := by
   have : Nonempty ι := ⟨a⟩
-  exact regret_le_of_le_sqrt_mul_sum_const_sq hu.nonneg
-    (regret_regretMatchingStrategy_regretMatchingPlusState_le_of_ranges u (fun _ ↦ Δ)
-      (fun t _ ↦ hu.sub_le t) a)
+  exact (regret_regretMatchingStrategy_regretMatchingPlusState_le_of_ranges u (fun _ ↦ Δ)
+    (fun t _ ↦ hu.sub_le t) a).trans_eq (sqrt_mul_sum_range_const_sq hu.nonneg _ _)
 
 end TauCeti

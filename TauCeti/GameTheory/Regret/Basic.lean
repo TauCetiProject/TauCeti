@@ -196,13 +196,10 @@ theorem regret_le_sqrt_of_sum_sq_le {p u : ℕ → ι → ℝ} {Δ : ℕ → ℝ
 
 /-- For a constant nonnegative range `Δ`, the regret bound in terms of the sum of squared
 ranges simplifies to `Δ √(n T)` for `n` actions. -/
-theorem regret_le_of_le_sqrt_mul_sum_const_sq {p u : ℕ → ι → ℝ} {Δ : ℝ} {T : ℕ} {a : ι}
-    (hΔ : 0 ≤ Δ) (h : regret p u T a ≤ √(Fintype.card ι * ∑ _t ∈ range T, Δ ^ 2)) :
-    regret p u T a ≤ Δ * √(Fintype.card ι * T) := by
-  calc
-    _ ≤ √(Fintype.card ι * ∑ _t ∈ range T, Δ ^ 2) := h
-    _ = √(Fintype.card ι * T * Δ ^ 2) := by simp [mul_assoc]
-    _ = _ := by rw [Real.sqrt_mul' _ (sq_nonneg Δ), Real.sqrt_sq hΔ, mul_comm]
+theorem sqrt_mul_sum_range_const_sq {Δ : ℝ} (hΔ : 0 ≤ Δ) (n T : ℕ) :
+    √((n : ℝ) * ∑ _t ∈ range T, Δ ^ 2) = Δ * √((n : ℝ) * T) := by
+  rw [sum_const, card_range, nsmul_eq_mul, ← mul_assoc, Real.sqrt_mul' _ (sq_nonneg Δ),
+    Real.sqrt_sq hΔ, mul_comm]
 
 /-- The regret against a mixed comparator `q` is the `q`-average of the regrets against the
 actions. Only the total weight of `q` matters, so `q` need not be nonnegative. -/
