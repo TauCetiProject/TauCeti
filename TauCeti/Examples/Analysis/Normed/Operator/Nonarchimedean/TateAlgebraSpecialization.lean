@@ -110,9 +110,8 @@ local notation "ev₀" =>
 operators requires: it does not increase the Gauss norm. -/
 theorem exists_norm_evalAtHom_le : ∃ C : ℝ≥0, ∀ f : K⟨X⟩, ‖ev₀ f‖ ≤ C * ‖f‖ :=
   ⟨1, fun f ↦ by
-    simpa [TauCeti.PowerSeries.norm_eq_gaussNorm] using
-      PowerSeries.IsRestricted.norm_evalAt_le_gaussNorm f.property
-        (norm_zero.trans_le zero_le_one : ‖(0 : K)‖ ≤ 1)⟩
+    simpa using PowerSeries.IsRestricted.norm_evalAtHom_le (A := K) (b := 0)
+      (norm_zero.trans_le zero_le_one) f⟩
 
 /-- Setting `X = 0` sends `ϖ ^ i X ^ i` to `1` if `i = 0` and to `0` otherwise. -/
 theorem evalAtHom_diagonalEntry (ϖ : K) (i : ℕ) :

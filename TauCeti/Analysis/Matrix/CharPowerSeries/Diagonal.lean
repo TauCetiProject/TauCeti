@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.CharPowerSeries.GaussContinuity
 public import TauCeti.RingTheory.PowerSeries.Entire.Topology
+import TauCeti.Analysis.Matrix.Normed
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 
 /-!
@@ -56,11 +57,6 @@ theorem charPowerSeries_diagonal_of_support_subset [CommRing R] [TopologicalSpac
   · exact congrArg _ (prod_coe_sort T fun i ↦ 1 - C (d i) * X)
   · have hiT : i ∉ T := fun h ↦ hi ⟨⟨i, h⟩, rfl⟩
     simp [diagonal_apply, Function.notMem_support.mp fun h ↦ hiT (hd h)]
-
-/-- Each entry of `diagonal d` in row `i` has norm at most `‖d i‖`. -/
-theorem norm_diagonal_apply_le [SeminormedAddGroup R] (d : ι → R) (i j : ι) :
-    ‖diagonal d i j‖ ≤ ‖d i‖ := by
-  rcases eq_or_ne i j with rfl | hij <;> simp [*]
 
 section Normed
 
