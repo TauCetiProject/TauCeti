@@ -21,6 +21,7 @@ zero, and realizing `ℤ[X]/(Φ_n)` at such a root is injective.
 * `Polynomial.root_adjoinRoot_cyclotomic_pow_eq_one`: the root of `Φ_n` in `R[X]/(Φ_n)` is an
   `n`-th root of unity.
 * `Polynomial.subsingleton_adjoinRoot_cyclotomic_zero`: `R[X]/(Φ_0)` is the zero ring.
+* `Polynomial.root_adjoinRoot_cyclotomic_one`: the root of `Φ_1 = X - 1` in `R[X]/(Φ_1)` is `1`.
 * `Polynomial.lift_adjoinRoot_cyclotomic_injective`: realizing `ℤ[X]/(Φ_n)` at a root of `Φ_n` in
   a domain of characteristic zero is injective.
 -/
@@ -41,6 +42,13 @@ variable (R) in
 /-- `R[X]/(Φ_0)` is the zero ring, since `Φ_0 = 1`. -/
 theorem subsingleton_adjoinRoot_cyclotomic_zero : Subsingleton (AdjoinRoot (cyclotomic 0 R)) :=
   subsingleton_of_zero_eq_one (by simpa using (AdjoinRoot.mk_self (f := cyclotomic 0 R)).symm)
+
+variable (R) in
+/-- The root of `Φ_1 = X - 1` in `R[X]/(Φ_1)` is `1`. -/
+@[simp]
+theorem root_adjoinRoot_cyclotomic_one : AdjoinRoot.root (cyclotomic 1 R) = 1 := by
+  rw [← sub_eq_zero, ← AdjoinRoot.mk_X, ← map_one (AdjoinRoot.mk _), ← map_sub,
+    AdjoinRoot.mk_eq_zero, cyclotomic_one]
 
 /-- Realizing `ℤ[X]/(Φ_n)` at a root `μ` of `Φ_n` in a domain of characteristic zero is
 injective. -/
