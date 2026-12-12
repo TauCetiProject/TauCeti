@@ -28,9 +28,9 @@ example :
   dsimp only
   rintro ⟨Φ, h⟩
   have hu := (existsUnique_areMatrixPartners_single_iff (⊤ : Subring (ZMod 3))
-    (1 : MulChar _ (ZMod 3)) (1 : GL (Unit ⊕ Unit) _) 1).mp
+    (1 : MulChar _ (ZMod 3)) _ 1).mp
     ⟨Φ, h, fun _ h' ↦ h'.row_eq h⟩
-  rcases hu with hz | hu
+  rcases hu with hz | ⟨hu, _⟩
   · exact one_ne_zero hz
   · have he := congrArg (fun u : GL Unit (⊤ : Subring (ZMod 3)) ↦
         (u.val () () : ZMod 3)) (hu.elim (-1) 1)

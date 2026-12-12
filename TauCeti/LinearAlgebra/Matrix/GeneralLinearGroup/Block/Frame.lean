@@ -16,6 +16,8 @@ import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 The first columns of an invertible matrix and the last rows of its inverse give
 complementary column and row frames. These lemmas describe how the frames change
 under left multiplication and under independent changes of basis in the two blocks.
+The two first-block inverse identities follow `New.invFirstRows_mul_firstCols` in
+[`grh-lean`](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/General/LinearAlgebra/PartnerAlgebra.lean#L94-L99).
 The comparison of two completions follows `New.Exchange.exists_firstCols_eq_mul_of_invLastRows_eq`
 in `grh-lean`, `grh/src/New/Determinant/Chain/SquareLaw.lean` at revision `72fead1`.
 -/
@@ -34,8 +36,15 @@ variable {R a b : Type*} [Semiring R] [Fintype a] [DecidableEq a] [Fintype b] [D
 
 /-- The first rows of the inverse are a left inverse of the original first columns. -/
 @[simp↓] theorem toRows₁_coe_inv_mul_toCols₁ (k : GL (b ⊕ a) R) :
-    k⁻¹.val.toRows₁ * k.val.toCols₁ = 1 :=
-  Matrix.submatrix_mul_submatrix_eq_one Sum.inl_injective (Units.inv_mul k)
+    k⁻¹.val.toRows₁ * k.val.toCols₁ = 1 := by
+  have hr : k⁻¹.val.toRows₁ = k⁻¹.val.submatrix Sum.inl id := by
+    ext i j
+    simp only [toRows₁_apply, submatrix_apply, id_eq]
+  have hc : k.val.toCols₁ = k.val.submatrix id Sum.inl := by
+    ext i j
+    simp only [toCols₁_apply, submatrix_apply, id_eq]
+  rw [hr, hc]
+  exact Matrix.submatrix_mul_submatrix_eq_one Sum.inl_injective (Units.inv_mul k)
 
 /-- Left multiplication transforms the inverse's last rows by right multiplication by the
 inverse of the left factor. -/
@@ -92,11 +101,6 @@ section CommRing
 
 variable {R a b : Type*} [CommRing R] [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
 
-/-- The first rows of the nonsingular matrix inverse are a left inverse of the first columns. -/
-@[simp↓] theorem toRows₁_inv_coe_mul_toCols₁ (k : GL (b ⊕ a) R) :
-    (k.val⁻¹).toRows₁ * k.val.toCols₁ = 1 := by
-  rw [← Matrix.coe_units_inv, k.toRows₁_coe_inv_mul_toCols₁]
-
 /-- If two invertible matrices have the same last rows in their inverses, their first
 columns differ by a unique invertible change of basis, which accounts for the change in
 determinant. -/
@@ -131,3 +135,12 @@ theorem existsUnique_toCols₁_eq_mul_of_toRows₂_inv_eq (g k : GL (b ⊕ a) R)
 end CommRing
 
 end Matrix.GeneralLinearGroup
+
+/-- For a matrix with unit determinant, the first rows of its inverse are a left inverse
+of its first columns. -/
+@[simp↓] theorem Matrix.toRows₁_inv_mul_toCols₁ {R a b : Type*} [CommRing R]
+    [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
+    (M : Matrix (b ⊕ a) (b ⊕ a) R) (hM : IsUnit M.det) :
+    M⁻¹.toRows₁ * M.toCols₁ = 1 := by
+  obtain ⟨k, rfl⟩ := M.isUnit_iff_isUnit_det.mpr hM
+  rw [← Matrix.coe_units_inv, GeneralLinearGroup.toRows₁_coe_inv_mul_toCols₁]
