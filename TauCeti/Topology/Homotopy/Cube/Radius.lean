@@ -310,6 +310,14 @@ theorem cubeScale_apply_coe {s : ℝ} (hs : 0 ≤ s) {z : I^N} (h : s * cubeRadi
   simp only [cubeScale]
   rw [Set.coe_projIcc, max_eq_right (by simp; linarith), min_eq_right (by linarith)]
 
+omit [Fintype N] in
+/-- Shrinking the cube towards its centre by a factor `s ∈ [0, 1]` moves each coordinate `z i` to
+`1 / 2 + (z i - 1 / 2) s`. -/
+theorem cubeScale_apply_coe_of_le_one [Finite N] {s : ℝ} (hs₀ : 0 ≤ s) (hs₁ : s ≤ 1) (z : I^N)
+    (i : N) : ((cubeScale s z i : I) : ℝ) = 1 / 2 + ((z i : ℝ) - 1 / 2) * s := by
+  have := Fintype.ofFinite N
+  exact cubeScale_apply_coe hs₀ (by nlinarith [cubeRadius_nonneg z, cubeRadius_le_one z]) i
+
 /-- Rescaling radially by `s` multiplies the radius by `s`, provided the rescaled point still
 fits in the cube. -/
 theorem cubeRadius_cubeScale {s : ℝ} (hs : 0 ≤ s) {z : I^N} (h : s * cubeRadius z ≤ 1) :

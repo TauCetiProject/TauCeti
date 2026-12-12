@@ -26,8 +26,8 @@ read with integer coefficients, `[S²]` is the Hurewicz class of the standard sp
 of the sphere `v_*[riemannSphereSquare]` in `π₂(X, v ∞)`
 (`TauCeti.uliftIntIso_mapFundamentalClass_eq`). So the first Chern number `2` of the Riemann sphere
 and its area, both computed on the standard sphere
-(`TauCeti.SmoothTwoForm.IsNondegenerate.firstChernHom_apply_mk_riemannSphereSquare`), are values
-on `[S²]`.
+(`TauCeti.SmoothTwoForm.IsNondegenerate.firstChernHom_apply_mk_riemannSphereSquare` and
+`OnePoint.sphereIntegral_fubiniStudyForm_riemannSphereSquare`), are values on `[S²]`.
 
 Both classes generate `H₂(OnePoint ℂ; ℤ) ≅ ℤ`, so they agree up to sign, and the sign is read off
 in the local homology `H₂(OnePoint ℂ, OnePoint ℂ ∖ {0})` at the point `0`, where the fundamental
@@ -65,35 +65,6 @@ open scoped unitInterval Topology Topology.Homotopy
 
 namespace TauCeti
 
-/-! ### The Euclidean plane read as `ℂ` -/
-
-/-- The standard basis of the Euclidean plane `EuclideanSpace ℝ (ULift (Fin 2))`, whose orientation
-is `TauCeti.stdULiftOrientation 1`. -/
-private abbrev stdULiftBasis : Basis (Fin 2) ℝ (EuclideanSpace ℝ (ULift.{0} (Fin 2))) :=
-  ((EuclideanSpace.basisFun (ULift.{0} (Fin 2)) ℝ).reindex Equiv.ulift).toBasis
-
-/-- The Euclidean plane read as `ℂ`, through `x ↦ x₀ + x₁ i`: the linear equivalence sending the
-standard basis to the basis `(1, i)` of `ℂ`. -/
-private def euclideanComplexEquiv : EuclideanSpace ℝ (ULift.{0} (Fin 2)) ≃L[ℝ] ℂ :=
-  (stdULiftBasis.equiv Complex.basisOneI (Equiv.refl _)).toContinuousLinearEquiv
-
-private theorem euclideanComplexEquiv_apply (x : EuclideanSpace ℝ (ULift.{0} (Fin 2))) :
-    euclideanComplexEquiv x = x ⟨0⟩ + x ⟨1⟩ * Complex.I := by
-  have hb (i : Fin 2) : euclideanComplexEquiv (stdULiftBasis i) = Complex.basisOneI i :=
-    Basis.equiv_apply _ _ _ _
-  have h0 : euclideanComplexEquiv (EuclideanSpace.single ⟨0⟩ 1) = 1 := by simpa using hb 0
-  have h1 : euclideanComplexEquiv (EuclideanSpace.single ⟨1⟩ 1) = Complex.I := by simpa using hb 1
-  conv_lhs => rw [← stdULiftBasis.sum_repr x]
-  simp [Fin.sum_univ_two, h0, h1, mul_comm]
-
-/-- The Euclidean plane read as `ℂ` carries the standard orientation to `Complex.orientation`. -/
-private theorem map_complexOrientation_euclideanComplexEquiv_symm :
-    Complex.orientation.map (Fin 2) euclideanComplexEquiv.symm.toLinearEquiv =
-      stdULiftOrientation.{0} 1 := by
-  have h : Complex.basisOneI.map euclideanComplexEquiv.symm.toLinearEquiv = stdULiftBasis := by
-    simp [euclideanComplexEquiv, Basis.equiv_symm, Basis.map_equiv]
-  rw [Complex.orientation, ← Basis.orientation_map, h]
-
 variable {C : Type*} [Category C] [Limits.HasCoproducts.{0} C] [Abelian C] (R : C)
 
 /-- The local homology isomorphism of `ℂ` at `0` selected by `Complex.orientation`, inverted, is the
@@ -101,28 +72,18 @@ standard local generator of the Euclidean plane carried to `ℂ` by `x ↦ x₀ 
 private theorem localHomologyIso_complexOrientation_inv :
     (Complex.orientation.localHomologyIso R Complex.finrank_real_complex).inv =
       (stdULiftLocalHomologyIso.{0} R 1).inv ≫
-        TopPair.singularHomologyMap euclideanComplexEquiv.complZeroPairIso.hom R 2 := by
-  rw [Orientation.localHomologyIso_eq R _ _ euclideanComplexEquiv.symm,
-    map_complexOrientation_euclideanComplexEquiv_symm]
+        TopPair.singularHomologyMap euclideanULiftComplexEquiv.{0}.complZeroPairIso.hom R 2 := by
+  rw [Orientation.localHomologyIso_eq R _ _ euclideanULiftComplexEquiv.{0}.symm,
+    map_complexOrientation_euclideanULiftComplexEquiv_symm]
   simp [ContinuousLinearEquiv.complZeroPairIso_symm]
 
 /-! ### The standard sphere near the centre of the square -/
-
-/-- Shrinking the square towards its centre by a factor `s ∈ [0, 1]` moves each coordinate `y i`
-to `1 / 2 + (y i - 1 / 2) s`. -/
-private theorem coe_cubeScale_apply {s : ℝ} (hs₀ : 0 ≤ s) (hs₁ : s ≤ 1) (y : Fin 2 → I)
-    (i : Fin 2) : ((cubeScale s y i : I) : ℝ) = 1 / 2 + ((y i : ℝ) - 1 / 2) * s :=
-  cubeScale_apply_coe hs₀ (by nlinarith [cubeRadius_nonneg y, cubeRadius_le_one y]) i
-
-private theorem squareCenterOffset_cubeScale {s : ℝ} (hs₀ : 0 ≤ s) (hs₁ : s ≤ 1)
-    (y : Fin 2 → I) : squareCenterOffset (cubeScale s y) = (s : ℂ) * squareCenterOffset y := by
-  apply Complex.ext <;> simp [coe_cubeScale_apply hs₀ hs₁] <;> ring
 
 /-- Shrinking the square by `1 / 2` lands in its interior. -/
 private theorem cubeScale_half_notMem (y : Fin 2 → I) :
     cubeScale (1 / 2) y ∉ Cube.boundary (Fin 2) := by
   rintro ⟨i, hi | hi⟩ <;> have h := congrArg Subtype.val hi <;>
-    rw [coe_cubeScale_apply (by norm_num) (by norm_num)] at h <;> norm_num at h <;>
+    rw [cubeScale_apply_coe_of_le_one (by norm_num) (by norm_num)] at h <;> norm_num at h <;>
     linarith [unitInterval.nonneg (y i), unitInterval.le_one (y i)]
 
 /-- Shrinking the boundary of the square towards the centre never reaches the centre, so the
@@ -248,20 +209,24 @@ private theorem toCubeBoundaryPairHom_riemannSphereSquare_comp :
 `ℂ` through `x ↦ x₀ + x₁ i`. -/
 private theorem ofSubsetMap_squareAffine :
     TopPair.ofSubsetMap (TopCat.ofHom squareAffine) mapsTo_squareAffine =
-      cubeBoundaryPairToComplZero.{0} 2 ≫ euclideanComplexEquiv.complZeroPairIso.hom ≫
+      cubeBoundaryPairToComplZero.{0} 2 ≫ euclideanULiftComplexEquiv.{0}.complZeroPairIso.hom ≫
         TopPair.ofSubsetMap (TopCat.ofHom ⟨((↑) : ℂ → OnePoint ℂ), continuous_coe⟩)
           (B' := ({zeroPt}ᶜ : Set (TopCat.of (OnePoint ℂ))))
           (fun _ hz h ↦ hz (coe_injective h)) := by
   refine TopPair.hom_ext_of_fst _ ?_
   ext y
   simp only [squareAffine, TopPair.Hom.fst_comp, ConcreteCategory.comp_apply]
+  -- The `.fst` of `TopPair.ofSubsetMap` and of `complZeroPairIso` apply the underlying maps to
+  -- points of the ambient spaces, but here the points are typed in the first spaces
+  -- `(TopPair.ofSubset _).fst` of the pairs, which are those ambient spaces only after unfolding
+  -- `TopPair.ofSubset`; `rw` and `simp` do not match through this unfolding.
   erw [TopPair.ofSubsetMap_fst_apply, ContinuousLinearEquiv.complZeroPairIso_hom_fst_apply,
     TopPair.ofSubsetMap_fst_apply]
   simp only [TopCat.hom_ofHom, ContinuousMap.coe_mk]
   congr 1
   -- The point of `[-1, 1]²` is typed in the ambient space of the pair, which is the Euclidean
   -- plane only after unfolding `TopPair.ofSubset`.
-  erw [euclideanComplexEquiv_apply, cubeBoundaryPairToComplZero_fst_apply_ofLp,
+  erw [euclideanULiftComplexEquiv_apply, cubeBoundaryPairToComplZero_fst_apply_ofLp,
     cubeBoundaryPairToComplZero_fst_apply_ofLp]
   apply Complex.ext <;> simp <;> ring
 

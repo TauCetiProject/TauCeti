@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.DiskSphere
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Linear
+public import Mathlib.LinearAlgebra.Complex.Orientation
 public import Mathlib.Topology.Homotopy.Affine
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Cube.Generator
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Kunneth.Excisive
@@ -56,6 +57,11 @@ such generators.
   where the cross product of the identity cubes is the identity cube on the nose
   (`TauCeti.NormalizedCubicalChain.map_appendHomeomorph_crossProduct_ofCube_id`), and the three
   signs `(-1) ^ (n (n + 1) / 2)` of the identity cubes combine to the Koszul sign.
+
+* **The plane as `ℂ`.** Reading `ℝ²` as `ℂ` through `x ↦ x₀ + x₁ i`
+  (`TauCeti.euclideanULiftComplexEquiv`) carries the standard orientation to
+  `Complex.orientation`, given by the basis `(1, i)`
+  (`TauCeti.map_complexOrientation_euclideanULiftComplexEquiv_symm`).
 
 These comparisons are the sign conventions needed to read integral fundamental chains of products
 of oriented manifolds with corners, such as compactified trajectory spaces, as cross products of
@@ -575,5 +581,36 @@ theorem singularHomologyMap_euclideanULiftAppendEquiv_singularHomologyKunnethPai
   rfl
 
 end Product
+
+/-! ### The Euclidean plane as `ℂ` -/
+
+/-- The Euclidean plane `EuclideanSpace ℝ (ULift (Fin 2))` read as `ℂ`, through `x ↦ x₀ + x₁ i`:
+the linear equivalence sending the standard basis to the basis `(1, i)` of `ℂ`. -/
+def euclideanULiftComplexEquiv : EuclideanSpace ℝ (ULift.{w} (Fin 2)) ≃L[ℝ] ℂ :=
+  (((EuclideanSpace.basisFun (ULift.{w} (Fin 2)) ℝ).reindex Equiv.ulift).toBasis.equiv
+    Complex.basisOneI (Equiv.refl _)).toContinuousLinearEquiv
+
+/-- The Euclidean plane read as `ℂ` sends `x` to `x₀ + x₁ i`. -/
+@[simp]
+lemma euclideanULiftComplexEquiv_apply (x : EuclideanSpace ℝ (ULift.{w} (Fin 2))) :
+    euclideanULiftComplexEquiv x = x ⟨0⟩ + x ⟨1⟩ * Complex.I := by
+  set b := ((EuclideanSpace.basisFun (ULift.{w} (Fin 2)) ℝ).reindex Equiv.ulift).toBasis
+  have hb (i : Fin 2) : euclideanULiftComplexEquiv (b i) = Complex.basisOneI i :=
+    Basis.equiv_apply _ _ _ _
+  have h0 : euclideanULiftComplexEquiv (EuclideanSpace.single ⟨0⟩ 1) = 1 := by
+    simpa [b] using hb 0
+  have h1 : euclideanULiftComplexEquiv (EuclideanSpace.single ⟨1⟩ 1) = Complex.I := by
+    simpa [b] using hb 1
+  conv_lhs => rw [← b.sum_repr x]
+  simp [b, Fin.sum_univ_two, h0, h1, mul_comm]
+
+/-- Reading the Euclidean plane as `ℂ` carries the standard orientation to `Complex.orientation`. -/
+theorem map_complexOrientation_euclideanULiftComplexEquiv_symm :
+    Complex.orientation.map (Fin 2) euclideanULiftComplexEquiv.{w}.symm.toLinearEquiv =
+      stdULiftOrientation.{w} 1 := by
+  have h : Complex.basisOneI.map euclideanULiftComplexEquiv.{w}.symm.toLinearEquiv =
+      ((EuclideanSpace.basisFun (ULift.{w} (Fin 2)) ℝ).reindex Equiv.ulift).toBasis := by
+    simp [euclideanULiftComplexEquiv, Basis.equiv_symm, Basis.map_equiv]
+  rw [Complex.orientation, ← Basis.orientation_map, h]
 
 end TauCeti
