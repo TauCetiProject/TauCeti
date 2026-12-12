@@ -38,7 +38,7 @@ theorem dimH_space_prod_le_two (K : SimplicialComplex ℝ E) (hK : K.faces.Count
     (hcore : ∀ s ∈ K.faces, s.card ≤ 2) (t : Set ℝ) :
     dimH (K.space ×ˢ t) ≤ 2 := by
   classical
-  letI : Countable K.faces := hK.to_subtype
+  let _ : Countable K.faces := hK.to_subtype
   have hpair (s : K.faces) : ∃ a b : E, (s.val : Set E) = {a, b} := by
     have hs := K.nonempty_of_mem_faces s.property
     have hcard := hcore s.val s.property
