@@ -93,9 +93,8 @@ complex character that is an integer combination of characters of representation
   fixes the sign when its degree is a natural number;
   `TauCeti.mem_irreducibleCharacters_of_forall_exists_natCast_mul_eq_intCast` replaces virtuality
   by coefficients in `n⁻¹ ℤ`, one of them a nonzero integer.
-* `TauCeti.inv_natCard_mul_sum_one_sub_mul_one_sub_inv_eq_two` and
-  `TauCeti.characterPairing_self_eq_two_of_eq_one_sub`: the norm of `1 - ξ` is `2` for any
-  nontrivial linear character of a finite group, in sum and character-pairing form.
+* `TauCeti.inv_natCard_mul_sum_one_sub_mul_one_sub_inv_eq_two`: the norm of `1 - ξ` is `2` for
+  any nontrivial linear character of a finite group.
 * `TauCeti.exists_characterPairing_self_eq_natCast` and
   `TauCeti.characterPairing_self_eq_zero_iff`: the norm of a virtual character is a natural number,
   zero only for `0`, and at least `2` for a nonzero virtual character of degree `0`
@@ -644,15 +643,6 @@ theorem inv_natCard_mul_sum_one_sub_mul_one_sub_inv_eq_two [Fintype G] [CharZero
   simp_rw [hexp, Finset.sum_sub_distrib, hsum, hsum', Finset.sum_const, Finset.card_univ,
     ← Nat.card_eq_fintype_card, nsmul_eq_mul, sub_zero]
   field_simp
-
-/-- A class function with values `1 - ξ(g)` for a nontrivial linear character `ξ` has norm
-`2`. This is the character-pairing form of
-`TauCeti.inv_natCard_mul_sum_one_sub_mul_one_sub_inv_eq_two`. -/
-theorem characterPairing_self_eq_two_of_eq_one_sub [Fintype G] [CharZero k] {ξ : G →* kˣ}
-    (hξ : ξ ≠ 1) {D : ClassFunction k G} (hD : ∀ g, (D : G → k) g = 1 - ξ g) :
-    ClassFunction.characterPairing D D = 2 := by
-  simpa only [ClassFunction.characterPairing_apply, hD] using
-    inv_natCard_mul_sum_one_sub_mul_one_sub_inv_eq_two hξ
 
 end LinearCharacterNorm
 
