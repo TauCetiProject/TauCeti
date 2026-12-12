@@ -1111,7 +1111,6 @@ noncomputable def baseChangeFDRepUnitIso :
     | add x y _ _ => simp_all
 
 /-- The unit comparison evaluates by multiplication on pure tensors. -/
-@[simp]
 theorem baseChangeFDRepUnitIso_hom_hom_hom (a : k') (x : k) :
     (baseChangeFDRepUnitIso (G := G) k').hom.hom.hom (a ⊗ₜ[k] x) =
       algebraMap k k' x * a := by
@@ -1140,7 +1139,6 @@ noncomputable def baseChangeFDRepTensorIso (X Y : FDRep k G) :
     | add x y hx hy => simp_all
 
 /-- The tensor comparison evaluates by distributing scalar extension on pure tensors. -/
-@[simp]
 theorem baseChangeFDRepTensorIso_hom_hom_hom
     (X Y : FDRep k G) (a : k') (x : X) (y : Y) :
     (baseChangeFDRepTensorIso k' X Y).hom.hom.hom (a ⊗ₜ[k] (x ⊗ₜ[k] y)) =
