@@ -49,7 +49,8 @@ The compact case follows by the tube lemma.
 ## References
 
 * G. P. Paternain, M. Salo, G. Uhlmann, *Geometric Inverse Problems, with Emphasis on Two
-  Dimensions*, Cambridge University Press (2023), Section 3.1.
+  Dimensions*, Cambridge University Press (2023), Section 3.1 (Definition 3.1.7) and Section 3.3,
+  discussion around Proposition 3.3.1.
 * G. Uhlmann, A. Vasy, *The inverse problem for the local geodesic ray transform*, Invent. Math.
   205 (2016), 83–120, Section 1.
 -/
