@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import TauCeti.Algebra.MvPolynomial.Equiv
 import Mathlib.RingTheory.Polynomial.Quotient
+import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.AdjoinRoot.Minpoly
 import TauCeti.RingTheory.PowerBasis
 
@@ -149,16 +150,8 @@ theorem quotientSpanPowerBasis_repr_mk (f : MvPolynomial σ K) (hf : f ≠ 0) (g
     (quotientSpanAlgEquivMonic f hf (Ideal.Quotient.mk _ g)) j = _
   rw [AdjoinRoot.powerBasisAux'_repr_apply_to_fun, quotientSpanAlgEquivMonic, AlgEquiv.trans_apply,
     quotientSpanAlgEquivAdjoinRoot_mk]
-  let q := p * Polynomial.C p.leadingCoeff⁻¹
-  have he (h : Associated p q) :
-      (AdjoinRoot.algEquivOfAssociated K p q h).toAlgHom.comp (AdjoinRoot.mkₐ p) =
-        AdjoinRoot.mkₐ q := by
-    apply Polynomial.algHom_ext
-    simp [AdjoinRoot.mk_X]
-  have hm (h : Associated p q) (g' : Polynomial K) :
-      AdjoinRoot.algEquivOfAssociated K p q h (AdjoinRoot.mk p g') = AdjoinRoot.mk q g' :=
-    DFunLike.congr_fun (he h) g'
-  rw [hm, AdjoinRoot.modByMonicHom_mk]
+  rw [AdjoinRoot.coe_algEquivOfAssociated, AdjoinRoot.algHomOfDvd_mk,
+    AdjoinRoot.modByMonicHom_mk]
 
 /-- Over a field the principal quotient is finite-dimensional exactly when its generator is
 nonzero. At zero the quotient is the full univariate polynomial ring. -/
