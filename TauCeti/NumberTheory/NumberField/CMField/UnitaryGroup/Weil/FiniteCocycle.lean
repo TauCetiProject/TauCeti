@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVacuum.Haar
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FiniteMultiplier
-import TauCeti.Algebra.Module.Submodule.Quotient.SubmoduleOf
+import TauCeti.Algebra.Module.Lattice
 import TauCeti.Analysis.HeisenbergModel.WeilOperators
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
@@ -216,9 +216,11 @@ theorem exists_integral_finiteVacuum_eq_smul_sum (g s : finiteAdelicUnitaryGroup
     @AddSubgroup.finite_quotient_of_finiteIndex _ _ _ ⟨(AddSubgroup.inf_relIndex_right
       (L.prod L).toAddSubgroup M.toAddSubgroup).trans_ne
         (AddSubgroup.relIndex_ne_zero_of_isOpen_of_isCompact hLo hM)⟩
+  -- `M ⧸ N` is by definition the quotient of additive groups of `M` by `N.toAddSubgroup`, which
+  -- is the subgroup above by `Submodule.toAddSubgroup_submoduleOf`.
   have hQ : Fintype (M ⧸ N) :=
-    have : Finite (M ⧸ N) :=
-      .of_equiv _ (Submodule.quotientSubmoduleOfEquivAddSubgroupOf _ M).symm
+    have : Finite (M ⧸ N.toAddSubgroup) := by rwa [Submodule.toAddSubgroup_submoduleOf]
+    have : Finite (M ⧸ N) := this
     .ofFinite _
   have hMm : MeasurableSet (M : Set ((n → 𝔸ᶠ[E]) × (n → 𝔸ᶠ[E]))) := hM.isClosed.measurableSet
   let o : M ⧸ N → M := Quotient.out (s := N.quotientRel)
@@ -240,16 +242,15 @@ theorem exists_integral_finiteVacuum_eq_smul_sum (g s : finiteAdelicUnitaryGroup
       exact congrArg _ <| Set.ext fun _ ↦ ⟨fun ⟨⟨h₁, h₂⟩, _, h₃, h₄⟩ ↦
         ⟨⟨(hL _).mp h₁, h₃⟩, (hL _).mp h₂, h₄⟩,
         fun ⟨⟨h₁, h₃⟩, h₂, h₄⟩ ↦ ⟨⟨(hL _).mpr h₁, (hL _).mpr h₂⟩, add_mem h₁ h₂, h₃, h₄⟩⟩
-    · refine (finsum_comp_equiv (Submodule.quotientSubmoduleOfEquivAddSubgroupOf _ M)).symm.trans
-        ((finsum_congr fun i ↦ ?_).trans (finsum_eq_sum_of_fintype _))
-      have h := QuotientAddGroup.eq.mp <| (Quotient.out_eq _).trans <|
-        (congrArg _ (Quotient.out_eq i).symm).trans
-          (Submodule.quotientSubmoduleOfEquivAddSubgroupOf_mk _ M (o i))
-      have h₁ := (AddSubgroup.mem_addSubgroupOf.mp h).1
+    · refine (finsum_congr fun i ↦ ?_).trans (finsum_eq_sum_of_fintype (α := M ⧸ N) _)
+      -- `i` ranges over the additive-group quotient, which is `M ⧸ N` since `N.toAddSubgroup` is
+      -- the subgroup above (`Submodule.toAddSubgroup_submoduleOf`); so `i` is the class of `o i`.
+      have h : (Submodule.Quotient.mk (Quotient.out i) : M ⧸ N) = Submodule.Quotient.mk (o i) :=
+        (Quotient.out_eq i).trans (Quotient.out_eq (s := N.quotientRel) i).symm
+      have h₁ := ((Submodule.Quotient.eq N).mp h).1
       exact congrArg (fun z : Circle ↦ (z : ℂ))
-        (W.selfDualAddChar_eq_of_sub_mem (Subtype.property _) (o i).property
-          (by simpa [neg_add_eq_sub] using (hL _).mp h₁.1)
-          (by simpa [neg_add_eq_sub] using (hL _).mp h₁.2)).symm
+        (W.selfDualAddChar_eq_of_sub_mem (o i).property (Subtype.property _)
+          (by simpa using (hL _).mp h₁.1) (by simpa using (hL _).mp h₁.2))
   · have h₁ : (Submodule.Quotient.mk (o (t • q)) : M ⧸ N) = Submodule.Quotient.mk (t • o q) :=
       (Quotient.out_eq (t • q)).trans (congrArg (t • · : M ⧸ N → M ⧸ N) (Quotient.out_eq q)).symm
     have h₂ := ((Submodule.Quotient.eq N).mp h₁).1
