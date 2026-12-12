@@ -340,7 +340,7 @@ theorem jet_add (f g : NormedContDiffMapSupportedIn E F ℓ K) : jet (f + g) = j
   funext j
   ext x : 1
   have hj : (j : WithTop ℕ∞) ≤ ℓ := by exact_mod_cast Nat.lt_succ_iff.1 j.isLt
-  simp only [jet_apply, Pi.add_apply, ContinuousMap.add_apply]
+  simp only [jet_apply, Pi.add_apply, add_apply]
   exact iteratedFDeriv_add_apply (f.contDiff.contDiffAt.of_le hj)
     (g.contDiff.contDiffAt.of_le hj)
 
@@ -358,7 +358,7 @@ theorem jet_smul (c : 𝕜) (f : NormedContDiffMapSupportedIn E F ℓ K) :
   funext j
   ext x : 1
   have hj : (j : WithTop ℕ∞) ≤ ℓ := by exact_mod_cast Nat.lt_succ_iff.1 j.isLt
-  simp only [jet_apply, coe_smul, Pi.smul_apply, ContinuousMap.smul_apply]
+  simp only [jet_apply, coe_smul, Pi.smul_apply, smul_apply]
   exact iteratedFDeriv_const_smul_apply (f.contDiff.contDiffAt.of_le hj)
 
 /-- The jet map commutes with negation. -/

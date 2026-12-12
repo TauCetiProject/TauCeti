@@ -141,7 +141,7 @@ theorem mdifferentiableWithinAt_continuousMultilinearMap_bundle
         MDifferentiableWithinAt IM 𝓘(𝕜, ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F₁) F₂)
           (fun x ↦ inCoordinates F₁ F₂ (f x₀).proj (f x).proj (f x₀).proj (f x).proj (f x).snd)
           s x₀ :=
-  mdifferentiableWithinAt_totalSpace IB ..
+  mdifferentiableWithinAt_totalSpace_iff IB ..
 
 /-- A map into the bundle of continuous multilinear maps is differentiable at a point exactly
 when its projection is and its fibre component, read in the trivializations at the image of the
@@ -155,7 +155,7 @@ theorem mdifferentiableAt_continuousMultilinearMap_bundle
         MDifferentiableAt IM 𝓘(𝕜, ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F₁) F₂)
           (fun x ↦ inCoordinates F₁ F₂ (f x₀).proj (f x).proj (f x₀).proj (f x).proj (f x).snd)
           x₀ :=
-  mdifferentiableAt_totalSpace ..
+  mdifferentiableAt_totalSpace_iff ..
 
 end TauCeti
 
@@ -290,7 +290,7 @@ theorem MDifferentiableWithinAt.continuousMultilinearMap_apply_of_inCoordinates
     (hb₂ : MDifferentiableWithinAt IM IB₂ b₂ s m₀) :
     MDifferentiableWithinAt IM (IB₂.prod 𝓘(𝕜, F₂))
       (fun m ↦ (ϕ m (fun i ↦ v i m) : TotalSpace F₂ E₂)) s m₀ := by
-  simp_rw [mdifferentiableWithinAt_totalSpace] at hv ⊢
+  simp_rw [mdifferentiableWithinAt_totalSpace_iff] at hv ⊢
   refine ⟨hb₂, (hϕ.continuousMultilinearMap_apply fun i ↦ (hv i).2).congr_of_eventuallyEq_insert
     (eventuallyEq_continuousMultilinearMap_apply_inCoordinates ?_ ?_).symm⟩
   · rintro ⟨i₀⟩

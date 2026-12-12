@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Discrepancy.Star
 import Mathlib.Tactic.Linarith
-import TauCeti.Data.Finset.Card
+import Mathlib.Data.Finset.Density
 
 /-!
 # Stability of star discrepancy
@@ -20,7 +20,12 @@ between zero and one. This avoids imposing any range condition on the samples.
 
 ## References
 
-* Tau Ceti roadmap, *Probabilistic and Metric Number Theory*, §2.7.
+* H. Niederreiter, *Random Number Generation and Quasi-Monte Carlo Methods* (1992),
+  Lemma 2.5, p. 15, for the uniform perturbation estimate, as reported in O. Strauch and
+  Š. Porubský, *Distribution of Sequences: A Sampler*, Theorem 1.9.0.1.
+* L. Kuipers and H. Niederreiter, *Uniform Distribution of Sequences*, Chapter 2,
+  Theorem 4.1 and Exercise 4.2. We adapt the exceptional-index argument to initial
+  intervals, where only one endpoint moves.
 -/
 
 public section
@@ -47,15 +52,20 @@ theorem starDiscrepancy_perm (x : Fin n → ℝ) (e : Equiv.Perm (Fin n)) :
   simp only [starDiscrepancy_of_ne_zero _ hn, he]
 
 private noncomputable def propBelow (x : Fin n → ℝ) (t : ℝ) : ℝ :=
-  ((Finset.univ.filter fun i ↦ x i < t).card : ℝ) / n
+  ((Finset.univ.filter fun i ↦ x i < t).dens : ℝ)
+
+private theorem propBelow_eq (x : Fin n → ℝ) (t : ℝ) :
+    propBelow x t = ((Finset.univ.filter fun i ↦ x i < t).card : ℝ) / n := by
+  rw [propBelow, Finset.nnratCast_dens, Fintype.card_fin]
 
 private theorem propBelow_shift (s : Finset (Fin n)) (h : ∀ i ∉ s, |x i - y i| ≤ ε) (t : ℝ) :
     propBelow x t ≤ propBelow y (t + ε) + s.card / (n : ℝ) := by
+  have hs : (s.dens : ℝ) = s.card / (n : ℝ) := by
+    rw [Finset.nnratCast_dens, Fintype.card_fin]
+  rw [← hs]
   unfold propBelow
-  rw [← add_div]
-  refine div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg _)
   norm_cast
-  refine le_trans (Finset.card_le_card ?_) (Finset.card_union_le _ _)
+  refine le_trans (Finset.dens_le_dens ?_) (Finset.dens_union_le _ _)
   intro i hi
   by_cases hs : i ∈ s
   · exact Finset.mem_union_right _ hs
@@ -66,21 +76,22 @@ private theorem propBelow_shift (s : Finset (Fin n)) (h : ∀ i ∉ s, |x i - y 
 private theorem propBelow_le (x : Fin n → ℝ) (hn : n ≠ 0) {t : ℝ} (ht : 0 ≤ t) :
     propBelow x t ≤ t + starDiscrepancy x := by
   by_cases hu : t ≤ 1
-  · exact sub_le_iff_le_add'.mp (abs_le.mp
+  · rw [propBelow_eq]
+    exact sub_le_iff_le_add'.mp (abs_le.mp
       (abs_card_filter_div_sub_le_starDiscrepancy x hn ⟨ht, hu⟩)).2
-  have hh : propBelow x t ∈ Icc (0 : ℝ) 1 := by
-    simpa only [propBelow,Fintype.card_fin] using
-      (Finset.univ.filter fun i ↦ x i < t).card_div_fintype_card_mem_Icc (K := ℝ)
-  exact hh.2.trans ((le_of_not_ge hu).trans (le_add_of_nonneg_right (starDiscrepancy_nonneg x)))
+  have hh : propBelow x t ≤ 1 := by
+    unfold propBelow
+    exact_mod_cast Finset.dens_le_one
+  exact hh.trans ((le_of_not_ge hu).trans (le_add_of_nonneg_right (starDiscrepancy_nonneg x)))
 
 private theorem le_propBelow (x : Fin n → ℝ) (hn : n ≠ 0) {t : ℝ} (ht : t ≤ 1) :
     t - starDiscrepancy x ≤ propBelow x t := by
   by_cases hl : 0 ≤ t
   · have hh := (abs_le.mp (abs_card_filter_div_sub_le_starDiscrepancy x hn ⟨hl, ht⟩)).1
-    unfold propBelow
+    rw [propBelow_eq]
     linarith
   exact (sub_nonpos.mpr ((le_of_not_ge hl).trans (starDiscrepancy_nonneg x))).trans
-    (by unfold propBelow; positivity)
+    (NNRat.cast_nonneg _)
 
 private theorem perturb_le (s : Finset (Fin n)) (hε : 0 ≤ ε)
     (h : ∀ i ∉ s, |x i - y i| ≤ ε) :
@@ -90,7 +101,7 @@ private theorem perturb_le (s : Finset (Fin n)) (hε : 0 ≤ ε)
     simpa using hε
   apply starDiscrepancy_le_of_forall
   intro t ht
-  change |propBelow x t - t| ≤ _
+  rw [← propBelow_eq]
   have hs := propBelow_shift s (x := y) (y := x)
     (fun i hi ↦ by rw [abs_sub_comm]; exact h i hi) (t - ε)
   rw [sub_add_cancel] at hs
