@@ -29,6 +29,7 @@ variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
 /-- Loose duality sends horizontal pasting of left-adjoint squares to horizontal pasting of
 right-adjoint squares. -/
+@[simp]
 theorem unlop_leftAdjointSquare_hcomp {a b c d e f : LooseBicat (LooseOp D)}
     {g : a ⟶ d} {h : b ⟶ e} {k : c ⟶ f}
     {l₁ : a ⟶ b} {l₂ : d ⟶ e} {l₃ : b ⟶ c} {l₄ : e ⟶ f}
@@ -47,6 +48,7 @@ theorem unlop_leftAdjointSquare_hcomp {a b c d e f : LooseBicat (LooseOp D)}
 
 /-- Loose duality reverses vertical pasting of left-adjoint squares into vertical pasting of
 right-adjoint squares. -/
+@[simp]
 theorem unlop_leftAdjointSquare_vcomp {a b c d e f : LooseBicat (LooseOp D)}
     {g₁ : a ⟶ c} {g₂ : c ⟶ e} {h₁ : b ⟶ d} {h₂ : d ⟶ f}
     {l₁ : a ⟶ b} {l₂ : c ⟶ d} {l₃ : e ⟶ f}
