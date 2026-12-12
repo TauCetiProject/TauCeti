@@ -7,27 +7,27 @@ module
 
 import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 import TauCeti.RingTheory.LaurentSeries.PeriodQuotient
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Rational and cyclotomic cubic Tate parameters
 
-In the multiplicative Tate parameter quotient at a uniformizer over the rationals, the identity
-is the only class killed by three. Over the third cyclotomic field the class of a primitive cube
-root has exact order three. These computations distinguish the rational points of the multiplicative
-level structure from its geometric generators.
+Over the rationals, if the order of the period is coprime to three, the identity is the only
+class killed by three. Over the third cyclotomic field, if the period has nonzero order, the
+class of a primitive cube root has exact order three.
 -/
 
 open scoped LaurentSeries
-open TauCeti.LaurentSeries
+open Units
 
 example (q : ℚ⸨X⸩ˣ) (hq : IsCoprime 3 (q : ℚ⸨X⸩).order) (x : ℚ⸨X⸩ˣ ⧸ Subgroup.zpowers q) :
     x ^ 3 = 1 ↔ x = 1 := by
   refine ⟨fun hx ↦ ?_, fun h ↦ by simp [h]⟩
   obtain ⟨ζ, hζ, -⟩ :=
-    (pow_eq_one_iff_existsUnique_periodQuotientConstants q 3 hq x).mp hx
+    (pow_eq_one_iff_existsUnique_rootsOfUnity_periodQuotientConstants_eq q 3 hq x).mp hx
   have hc : ((ζ : ℚˣ) : ℚ) ^ 3 = 1 := (mem_rootsOfUnity' _ _).mp ζ.property
-  have h : (ζ : ℚˣ) = 1 :=
-    Units.ext ((show Odd 3 by decide).pow_injective (hc.trans (one_pow _).symm))
+  have hodd : Odd (3 : ℕ) := by decide
+  have h : (ζ : ℚˣ) = 1 := Units.ext (hodd.pow_injective (hc.trans (one_pow _).symm))
   simpa [h] using hζ.symm
 
 example (q : (CyclotomicField 3 ℚ)⸨X⸩ˣ)
@@ -38,5 +38,4 @@ example (q : (CyclotomicField 3 ℚ)⸨X⸩ˣ)
   have hζ := IsCyclotomicExtension.zeta_spec 3 ℚ (CyclotomicField 3 ℚ)
   refine ⟨(hζ.isUnit (by decide)).unit, ?_,
     (hζ.isUnit_unit (by decide)).map_of_injective (periodQuotientConstants_injective q hq)⟩
-  simpa [Polynomial.cyclotomic_three, Polynomial.IsRoot.def] using
-    ((Polynomial.isRoot_cyclotomic_iff_charZero (by decide : 0 < 3)).mpr hζ)
+  simpa [add_comm, add_left_comm, add_assoc] using hζ.one_add_add_sq

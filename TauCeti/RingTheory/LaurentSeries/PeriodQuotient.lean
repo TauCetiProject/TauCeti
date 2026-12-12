@@ -5,97 +5,101 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.QuotientGroup.Basic
-public import Mathlib.RingTheory.Coprime.Basic
 public import Mathlib.RingTheory.LaurentSeries
-public import Mathlib.RingTheory.RootsOfUnity.Basic
-import TauCeti.RingTheory.HahnSeries.Inverse
-import TauCeti.RingTheory.LaurentSeries.IntegrallyClosed
+public import TauCeti.RingTheory.LaurentSeries.IntegrallyClosed.Domain
+import TauCeti.RingTheory.LaurentSeries.Basic
+import TauCeti.RingTheory.IntegralClosure.PeriodQuotient
+import TauCeti.RingTheory.RootsOfUnity.IntegrallyClosed
 
 /-!
-# Torsion in the multiplicative period quotient of a Laurent series field
+# Torsion in the multiplicative period quotient of a Laurent series ring
 
-Let `q` be a unit of `K⸨X⸩`. If its order is relatively prime to `n`, every class killed by `n` in
-`K⸨X⸩ˣ / q^ℤ` is represented by a unique `n`-th root of unity in the coefficient field. In
-particular this holds at every positive index for a uniformizer.
-
-The equality `u^n = q^a` implies `n ∣ a` by taking orders. Dividing `u` by the appropriate power
-of `q` gives a Laurent series whose `n`-th power is one. We use
-`TauCeti.LaurentSeries.exists_rootsOfUnity_algebraMap_eq` to descend it to `K`.
+For a domain `R`, if the order of the period is coprime to `n`, every class killed by `n` in
+`R⸨X⸩ˣ / q^ℤ` has a unique representative among the constant `n`-th roots of unity. This applies
+to every positive index for a uniformizer. Constant units inject whenever the period has nonzero
+order, and more generally whenever the period is trivial or nonconstant.
 -/
 
 public section
 
 open scoped LaurentSeries
+namespace Units
 
-namespace TauCeti.LaurentSeries
+variable {R : Type*}
 
-variable {K : Type*} [Field K]
+/-- Map a constant unit to its class modulo the powers of the period. -/
+noncomputable def periodQuotientConstants [CommSemiring R] (q : R⸨X⸩ˣ) :
+    Rˣ →* R⸨X⸩ˣ ⧸ Subgroup.zpowers q :=
+  (QuotientGroup.mk' _).comp (Units.map (algebraMap R R⸨X⸩ : R →* R⸨X⸩))
 
-/-- Map a constant unit to its class modulo the integral powers of the period. -/
-noncomputable def periodQuotientConstants (q : K⸨X⸩ˣ) : Kˣ →* K⸨X⸩ˣ ⧸ Subgroup.zpowers q :=
-  (QuotientGroup.mk' _).comp (Units.map (algebraMap K K⸨X⸩ : K →* K⸨X⸩))
+/-- A constant unit maps to the quotient class of its image in the Laurent series ring. -/
+@[simp] theorem periodQuotientConstants_apply [CommSemiring R] (q : R⸨X⸩ˣ) (c : Rˣ) :
+    q.periodQuotientConstants c = QuotientGroup.mk (Units.map (algebraMap R R⸨X⸩ : R →* R⸨X⸩) c) :=
+  (rfl)
 
-/-- Constants inject into the period quotient when the period has nonzero order. -/
-theorem periodQuotientConstants_injective (q : K⸨X⸩ˣ) (hq : (q : K⸨X⸩).order ≠ 0) :
-    Function.Injective (periodQuotientConstants q) := by
-  apply (injective_iff_map_eq_one _).mpr
-  intro c hc
-  obtain ⟨a, ha⟩ := Subgroup.mem_zpowers_iff.mp ((QuotientGroup.eq_one_iff _).mp hc)
-  have hpow := congrArg (fun w : K⸨X⸩ˣ ↦ (w : K⸨X⸩)) ha
-  change (↑(q ^ a) : K⸨X⸩) = algebraMap K K⸨X⸩ (c : K) at hpow
-  rw [Units.val_zpow_eq_zpow_val] at hpow
-  have hord := congrArg HahnSeries.order hpow
-  rw [_root_.LaurentSeries.algebraMap_apply, HahnSeries.order_zpow, HahnSeries.order_C,
-    zsmul_eq_mul, Int.cast_id] at hord
-  obtain rfl := (mul_eq_zero.mp hord).resolve_right hq
-  exact Units.ext ((algebraMap K K⸨X⸩).injective (by simpa using hpow.symm))
+variable [CommRing R] [IsDomain R]
 
-private theorem exists_const_mul_zpow_of_mk_pow_eq_one (q u : K⸨X⸩ˣ) (n : ℕ+)
-    (hq : IsCoprime (n : ℤ) (q : K⸨X⸩).order)
-    (hx : (QuotientGroup.mk u : K⸨X⸩ˣ ⧸ Subgroup.zpowers q) ^ (n : ℕ) = 1) :
-    ∃ (ζ : rootsOfUnity n K) (b : ℤ),
-      (u : K⸨X⸩) = algebraMap K K⸨X⸩ (ζ : Kˣ) * (q : K⸨X⸩) ^ b := by
+/-- Constants inject into the period quotient exactly when the period is trivial or nonconstant. -/
+theorem periodQuotientConstants_injective_iff (q : R⸨X⸩ˣ) :
+    Function.Injective q.periodQuotientConstants ↔
+      q = 1 ∨ q ∉ (Units.map (algebraMap R R⸨X⸩ : R →* R⸨X⸩)).range :=
+  IsIntegrallyClosedIn.injective_mk_comp_units_map_iff q
+
+/-- A period of nonzero order preserves all constant units in the quotient. -/
+theorem periodQuotientConstants_injective (q : R⸨X⸩ˣ) (hq : (q : R⸨X⸩).order ≠ 0) :
+    Function.Injective q.periodQuotientConstants := by
+  refine q.periodQuotientConstants_injective_iff.mpr (Or.inr ?_)
+  rintro ⟨c, rfl⟩
+  apply hq
+  simp only [Units.coe_map, MonoidHom.coe_ofClass]
+  rw [TauCeti.LaurentSeries.algebraMap_eq_C_comp, RingHom.comp_apply, HahnSeries.order_C]
+
+private theorem exists_const_mul_zpow_of_mk_pow_eq_one (q u : R⸨X⸩ˣ) (n : ℕ+)
+    (hq : IsCoprime (n : ℤ) (q : R⸨X⸩).order)
+    (hx : (QuotientGroup.mk u : R⸨X⸩ˣ ⧸ Subgroup.zpowers q) ^ (n : ℕ) = 1) :
+    ∃ (ζ : rootsOfUnity n R) (b : ℤ),
+      Units.map (algebraMap R R⸨X⸩ : R →* R⸨X⸩) (ζ : Rˣ) * q ^ b = u := by
   rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, Subgroup.mem_zpowers_iff] at hx
   obtain ⟨a, ha⟩ := hx
-  have hpow := congrArg (fun w : K⸨X⸩ˣ ↦ (w : K⸨X⸩)) ha
-  simp only [Units.val_zpow_eq_zpow_val, Units.val_pow_eq_pow_val] at hpow
-  have hord := congrArg HahnSeries.order hpow
-  simp only [HahnSeries.order_zpow, HahnSeries.order_pow, zsmul_eq_mul, nsmul_eq_mul,
-    Int.cast_id] at hord
-  -- Comparing orders shows that the exponent of the period is divisible by the torsion index.
-  obtain ⟨b, rfl⟩ := hq.dvd_of_dvd_mul_right ⟨_, hord⟩
-  have hn : ((u : K⸨X⸩) / (q : K⸨X⸩) ^ b) ^ (n : ℕ) = 1 := by
-    rw [div_pow, ← zpow_natCast ((q : K⸨X⸩) ^ b), ← zpow_mul, mul_comm b, hpow]
-    exact div_self (pow_ne_zero _ u.ne_zero)
-  -- Dividing out that power of the period leaves a root of unity in the Laurent series field.
-  obtain ⟨ζ, hζ⟩ := exists_rootsOfUnity_algebraMap_eq hn
-  exact ⟨ζ, b, ((eq_div_iff (zpow_ne_zero _ q.ne_zero)).mp hζ).symm⟩
+  let ord : R⸨X⸩ˣ →* Multiplicative ℤ :=
+    { toFun := fun t ↦ Multiplicative.ofAdd (t : R⸨X⸩).order
+      map_one' := congrArg Multiplicative.ofAdd HahnSeries.order_one
+      map_mul' := fun t v ↦
+        congrArg Multiplicative.ofAdd (HahnSeries.order_mul t.ne_zero v.ne_zero) }
+  -- Taking the order of the relation in the unit group also handles negative exponents.
+  have ho := congrArg (fun t ↦ (ord t).toAdd) ha
+  simp only [map_zpow, map_pow, toAdd_zpow, toAdd_pow, zsmul_eq_mul, nsmul_eq_mul,
+    Int.cast_id] at ho
+  obtain ⟨b, rfl⟩ := hq.dvd_of_dvd_mul_right ⟨_, ho⟩
+  have hb : (q ^ b) ^ (n : ℕ) = u ^ (n : ℕ) := by simpa only [zpow_mul', zpow_natCast] using ha
+  let η : rootsOfUnity n R⸨X⸩ :=
+    ⟨u / q ^ b, (mem_rootsOfUnity _ _).mpr (by rw [div_pow, hb, div_self'])⟩
+  let ζ := (TauCeti.rootsOfUnityMulEquiv R R⸨X⸩ n).symm η
+  have hζ : Units.map (algebraMap R R⸨X⸩ : R →* R⸨X⸩) (ζ : Rˣ) = u / q ^ b :=
+    Units.ext (TauCeti.algebraMap_rootsOfUnityMulEquiv_symm_apply R R⸨X⸩ n η)
+  exact ⟨ζ, b, hζ ▸ div_mul_cancel u (q ^ b)⟩
 
-/-- If the order of the period is relatively prime to the torsion index, every torsion class has
-a unique representative that is a constant root of unity. -/
-theorem pow_eq_one_iff_existsUnique_periodQuotientConstants
-    (q : K⸨X⸩ˣ) (n : ℕ+) (hq : IsCoprime (n : ℤ) (q : K⸨X⸩).order)
-    (x : K⸨X⸩ˣ ⧸ Subgroup.zpowers q) : x ^ (n : ℕ) = 1 ↔
-      ∃! ζ : rootsOfUnity n K, periodQuotientConstants q (ζ : Kˣ) = x := by
+/-- If the order of the period is coprime to `n`, a quotient class is killed by `n` exactly when
+it has a unique representative among the constant `n`-th roots of unity. -/
+theorem pow_eq_one_iff_existsUnique_rootsOfUnity_periodQuotientConstants_eq
+    (q : R⸨X⸩ˣ) (n : ℕ+) (hq : IsCoprime (n : ℤ) (q : R⸨X⸩).order)
+    (x : R⸨X⸩ˣ ⧸ Subgroup.zpowers q) : x ^ (n : ℕ) = 1 ↔
+      ∃! ζ : rootsOfUnity n R, q.periodQuotientConstants (ζ : Rˣ) = x := by
   constructor
   · obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective x
     intro hx
-    obtain ⟨ζ, b, hζ⟩ := exists_const_mul_zpow_of_mk_pow_eq_one q u n hq hx
-    let c := Units.map (algebraMap K K⸨X⸩ : K →* K⸨X⸩) (ζ : Kˣ)
-    have hu : c * q ^ b = u := Units.ext (by simpa [c] using hζ.symm)
-    have hc : periodQuotientConstants q (ζ : Kˣ) = QuotientGroup.mk u :=
-      (QuotientGroup.mk'_eq_mk' (Subgroup.zpowers q)).mpr
-        ⟨_, Subgroup.zpow_mem _ (Subgroup.mem_zpowers q) _, hu⟩
-    refine ⟨ζ, hc, fun η hη ↦ Subtype.ext ?_⟩
-    by_cases h : (q : K⸨X⸩).order = 0
+    obtain ⟨ζ, b, hu⟩ := exists_const_mul_zpow_of_mk_pow_eq_one q u n hq hx
+    have hc : q.periodQuotientConstants (ζ : Rˣ) = QuotientGroup.mk u := by
+      rw [periodQuotientConstants_apply, ← hu, QuotientGroup.mk_mul_of_mem _
+        (Subgroup.zpow_mem _ (Subgroup.mem_zpowers q) b)]
+    refine ⟨ζ, hc, fun η hη ↦ ?_⟩
+    by_cases h : (q : R⸨X⸩).order = 0
     · have hone : (n : ℕ) = 1 := by
         simpa [h, isCoprime_zero_right, Int.isUnit_iff_natAbs_eq] using hq
-      have hz (r : rootsOfUnity n K) : (r : Kˣ) = 1 := by
-        simpa [hone] using (mem_rootsOfUnity _ _).mp r.property
-      exact (hz η).trans (hz ζ).symm
-    · exact periodQuotientConstants_injective q h (hη.trans hc.symm)
+      obtain rfl : n = 1 := PNat.eq hone
+      exact Subsingleton.elim (α := rootsOfUnity 1 R) _ _
+    · exact Subtype.ext (q.periodQuotientConstants_injective h (hη.trans hc.symm))
   · rintro ⟨ζ, rfl, -⟩
     rw [← map_pow, (mem_rootsOfUnity _ _).mp ζ.property, map_one]
 
-end TauCeti.LaurentSeries
+end Units
