@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.MoorePenrose
+import Mathlib.Analysis.Convex.StrictConvexSpace
+import Mathlib.Analysis.InnerProductSpace.Convex
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.NonlinearEquations.AffineCovariant
 import Mathlib.Topology.Algebra.Module.FiniteDimension
@@ -26,8 +28,9 @@ On a convex set `D` on which the derivative `f'` is injective and satisfies the 
 condition `‖f'(x)⁺ (f'(y) - f'(x)) (y - x)‖ ≤ ω ‖y - x‖²`, and with the incompatibility condition
 `‖f'(x)⁺ f(x⋆)‖ ≤ κ ‖x - x⋆‖` at a point `x⋆ ∈ D`, one step satisfies
 `‖x₊ - x⋆‖ ≤ (ω / 2) ‖x - x⋆‖² + κ ‖x - x⋆‖`. If `x₀ ∈ D`,
-`ρ = ‖x₀ - x⋆‖ < 2 (1 - κ) / ω` and `B(x⋆, ρ) ⊆ D`, the iterates stay in `D` and converge to
-`x⋆`. Also, `x⋆` is the only fixed point in `D ∩ B(x⋆, 2 (1 - κ) / ω)`.
+`ρ = ‖x₀ - x⋆‖ < 2 (1 - κ) / ω` and `B(x⋆, ρ) ⊆ D`, the iterates stay in `D` and converge
+to `x⋆` (for this, `D` need not be convex). Also, `x⋆` is the only fixed point in
+`D ∩ B(x⋆, 2 (1 - κ) / ω)`.
 
 The one-step estimate applies the remainder estimate
 `TauCeti.norm_apply_sub_sub_le_of_affineCovariant` with `A = f'(x)⁺`, using `f'(x)⁺ f'(x) = 1`
@@ -149,12 +152,9 @@ private theorem eq_of_affineCovariant_of_neg {f' : E → E →L[ℝ] F} {D : Set
   exact (sub_eq_zero.1 (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
     (le_antisymm this (sq_nonneg _))))).symm
 
-/-- **Local convergence of Gauss–Newton** (Deuflhard–Hohmann, Theorem 4.14). Under the
-hypotheses of `TauCeti.norm_gaussNewtonMap_sub_le`, let `x₀ ∈ D` with
-`ρ = ‖x₀ - x⋆‖ < 2 (1 - κ) / ω` and `B(x⋆, ρ) ⊆ D`. Then the Gauss–Newton iterates stay in `D`,
-lie in `B(x⋆, ρ)` from the first step on when `x₀ ≠ x⋆`, and converge to `x⋆`. -/
-theorem gaussNewtonSeq_tendsto {f : E → F} {f' : E → E →L[ℝ] F} {D : Set E} {ω κ : ℝ}
-    {xStar x₀ : E} (hDc : Convex ℝ D) (hf : ∀ x ∈ D, HasFDerivAt f (f' x) x)
+/-- `TauCeti.gaussNewtonSeq_tendsto` for a convex set `D` containing `x⋆`. -/
+private theorem gaussNewtonSeq_tendsto_of_convex {f : E → F} {f' : E → E →L[ℝ] F} {D : Set E}
+    {ω κ : ℝ} {xStar x₀ : E} (hDc : Convex ℝ D) (hf : ∀ x ∈ D, HasFDerivAt f (f' x) x)
     (hinj : ∀ x ∈ D, Function.Injective (f' x))
     (hcov : ∀ x ∈ D, ∀ y ∈ D,
       ‖((f' x : E →L[ℝ] F) : E →ₗ[ℝ] F).moorePenroseInverse ((f' y - f' x) (y - x))‖ ≤
@@ -215,6 +215,44 @@ theorem gaussNewtonSeq_tendsto {f : E → F} {f' : E → E →L[ℝ] F} {D : Set
   refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _)
     (fun k ↦ (hseq k).2) ?_)
   simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hθ0 hθ1).mul_const ρ
+
+/-- **Local convergence of Gauss–Newton** (Deuflhard–Hohmann, Theorem 4.14). Under the
+hypotheses of `TauCeti.norm_gaussNewtonMap_sub_le` except the convexity of `D` and `x⋆ ∈ D`, let
+`x₀ ∈ D` with `ρ = ‖x₀ - x⋆‖ < 2 (1 - κ) / ω` and `B(x⋆, ρ) ⊆ D`. Then the Gauss–Newton iterates
+stay in `D`, lie in `B(x⋆, ρ)` from the first step on when `x₀ ≠ x⋆`, and converge to `x⋆`. -/
+theorem gaussNewtonSeq_tendsto {f : E → F} {f' : E → E →L[ℝ] F} {D : Set E} {ω κ : ℝ}
+    {xStar x₀ : E} (hf : ∀ x ∈ D, HasFDerivAt f (f' x) x)
+    (hinj : ∀ x ∈ D, Function.Injective (f' x))
+    (hcov : ∀ x ∈ D, ∀ y ∈ D,
+      ‖((f' x : E →L[ℝ] F) : E →ₗ[ℝ] F).moorePenroseInverse ((f' y - f' x) (y - x))‖ ≤
+        ω * ‖y - x‖ ^ 2)
+    (hκ : ∀ x ∈ D, ‖((f' x : E →L[ℝ] F) : E →ₗ[ℝ] F).moorePenroseInverse (f xStar)‖ ≤
+      κ * ‖x - xStar‖)
+    (hx₀ : x₀ ∈ D) (hρ : ‖x₀ - xStar‖ < 2 * (1 - κ) / ω)
+    (hball : ball xStar ‖x₀ - xStar‖ ⊆ D) :
+    (∀ k, gaussNewtonSeq f x₀ k ∈ D) ∧
+    (x₀ ≠ xStar → ∀ k, gaussNewtonSeq f x₀ (k + 1) ∈ ball xStar ‖x₀ - xStar‖) ∧
+    Tendsto (gaussNewtonSeq f x₀) atTop (𝓝 xStar) := by
+  set ρ := ‖x₀ - xStar‖
+  -- the hypotheses hold on the convex set `D' = {x₀} ∪ B(x⋆, ρ) ⊆ D`, which contains `x⋆`
+  set D' := insert x₀ (ball xStar ρ)
+  have hD' : D' ⊆ D := insert_subset hx₀ hball
+  have hD'c : Convex ℝ D' := by
+    have hsub : D' ⊆ closedBall xStar ρ :=
+      insert_subset (mem_closedBall_iff_norm.2 le_rfl) ball_subset_closedBall
+    refine convex_iff_openSegment_subset.2 fun a ha b hb ↦ ?_
+    rcases eq_or_ne a b with rfl | hab
+    · rw [openSegment_same]
+      exact singleton_subset_iff.2 ha
+    · exact (openSegment_subset_ball_of_ne (hsub ha) (hsub hb) hab).trans (subset_insert _ _)
+  have hxStar : xStar ∈ D' := by
+    rcases (norm_nonneg (x₀ - xStar)).eq_or_lt with hρ0 | hρ0
+    · exact Or.inl (sub_eq_zero.1 (norm_eq_zero.1 hρ0.symm)).symm
+    · exact Or.inr (mem_ball_self hρ0)
+  obtain ⟨h1, h2, h3⟩ := gaussNewtonSeq_tendsto_of_convex hD'c (fun y hy ↦ hf y (hD' hy))
+    (fun y hy ↦ hinj y (hD' hy)) (fun y hy z hz ↦ hcov y (hD' hy) z (hD' hz))
+    (fun y hy ↦ hκ y (hD' hy)) hxStar (mem_insert _ _) hρ (subset_insert _ _)
+  exact ⟨fun k ↦ hD' (h1 k), h2, h3⟩
 
 /-- **Local uniqueness of the Gauss–Newton fixed point** (Deuflhard–Hohmann, Theorem 4.14). Under
 the hypotheses of `TauCeti.norm_gaussNewtonMap_sub_le`, `x⋆` is the only fixed point of the
