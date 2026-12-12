@@ -231,11 +231,9 @@ theorem ofReal_exp_le_partitionFunction (μ : Measure S) {Λ : Set S} (hΛ : μ 
   lift μ Λ to ℝ≥0 using hΛ with r
   obtain ⟨a, ha⟩ := WithTop.ne_top_iff_exists.1 hnd
   rw [Finset.card_empty, pow_zero, one_mul, gibbsWeight_of_eq_coe ha.symm, ENNReal.expNeg_coe, ← ha,
-    WithTop.untopD_coe, ENNReal.coe_toReal]
-  -- `ENNReal.ofReal y` is by definition the coercion of `Real.toNNReal y`
-  exact (by rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]; ring_nf :
-    ENNReal.ofReal (Real.exp (-(r : ℝ) - β * a)) =
-      ENNReal.ofReal (Real.exp (-β * a)) * ENNReal.ofReal (Real.exp (-(r : ℝ))))
+    WithTop.untopD_coe, ENNReal.coe_toReal, ENNReal.ofNNReal_toNNReal, ENNReal.ofNNReal_toNNReal,
+    ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
+  ring_nf
 
 /-- For an energy with `H x ≥ A n(x)`, `β ≥ 0` and a window on which `μ` has no atoms, the
 partition function is at most `e^{μ(Λ)(z e^{-β A} - 1)}`. On a window of infinite mass the
