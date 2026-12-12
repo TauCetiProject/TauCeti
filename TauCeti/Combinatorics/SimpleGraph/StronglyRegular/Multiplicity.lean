@@ -35,6 +35,19 @@ differ, `√Δ` is rational, so `Δ` is a square and `r`, `s` are integers; if t
 multiplicity formulas force the conference parameters. In a conference graph both
 multiplicities are `2μ` (`IsSRGWith.adjEigenMultiplicity_eq_of_conference`).
 
+## Main results
+
+* `SimpleGraph.IsSRGWith.sub_mul_sqrt_srgDiscriminant`: in a noncomplete strongly regular graph
+  with `0 < μ`, the restricted multiplicities `f`, `g` satisfy
+  `(f - g) √Δ = -(2k + (n - 1)(ℓ - μ))`.
+* `SimpleGraph.IsSRGWith.adjEigenMultiplicity_eq_iff_conference`: under the same hypotheses,
+  `f = g` exactly when the graph is a conference graph
+  (`SimpleGraph.IsSRGWith.conference_of_adjEigenMultiplicity_eq` is the forward direction).
+* `SimpleGraph.IsSRGWith.conference_or_integral`: a strongly regular graph on at least two
+  vertices is a conference graph or has integral parameter roots.
+* `SimpleGraph.IsSRGWith.adjEigenMultiplicity_eq_of_conference`: in a conference graph both
+  restricted multiplicities are `2μ`.
+
 ## References
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Theorem 9.1.3, §9.1.6 and §9.1.8.
@@ -150,6 +163,14 @@ theorem frame_quotient :
       rw [hdim, htrace, hs]
     _ = _ := by ring
 
+include h hμ htop in
+/-- In a noncomplete strongly regular graph with `0 < μ`, the difference of the restricted
+multiplicities satisfies `(f - g) √Δ = -(2k + (n - 1)(ℓ - μ))`. -/
+theorem sub_mul_sqrt_srgDiscriminant :
+    (f - g) * √(srgDiscriminant k ℓ μ) = -(2 * k + ((n : ℝ) - 1) * ((ℓ : ℝ) - μ)) := by
+  obtain ⟨-, hf, hg⟩ := h.adjEigenMultiplicity_spec hμ htop
+  linear_combination (hf - hg) / 2
+
 /-- A strongly regular graph in which any two distinct vertices, adjacent or not, have exactly
 one common neighbour (`ℓ = μ = 1`) is complete. -/
 theorem eq_top_of_one_one (h : G.IsSRGWith n k 1 1) : G = ⊤ := by
@@ -158,7 +179,6 @@ theorem eq_top_of_one_one (h : G.IsSRGWith n k 1 1) : G = ⊤ := by
   by_contra htop
   obtain ⟨v, w, hvw, hadj⟩ := ne_top_iff_exists_not_adj.1 htop
   have hk : 1 ≤ k := h.le_of_ne_top htop
-  obtain ⟨-, hf, hg⟩ := h.adjEigenMultiplicity_spec one_pos htop
   have hΔ : √(srgDiscriminant k 1 1) ^ 2 = 4 * ((k : ℝ) - 1) := by
     rw [Real.sq_sqrt (srgDiscriminant_nonneg hk), srgDiscriminant_def]
     push_cast
@@ -166,8 +186,7 @@ theorem eq_top_of_one_one (h : G.IsSRGWith n k 1 1) : G = ⊤ := by
   set a := G.adjEigenMultiplicity (srgEigenvalueR k 1 1)
   set b := G.adjEigenMultiplicity (srgEigenvalueS k 1 1)
   have hfg : ((a : ℝ) - b) * √(srgDiscriminant k 1 1) = -2 * k := by
-    push_cast at hf hg
-    linear_combination (hf - hg) / 2
+    linear_combination h.sub_mul_sqrt_srgDiscriminant one_pos htop
   have hreal : ((a : ℝ) - b) ^ 2 * ((k : ℝ) - 1) = (k : ℝ) ^ 2 := by
     linear_combination (((a : ℝ) - b) * √(srgDiscriminant k 1 1) - 2 * k) / 4 * hfg -
       ((a : ℝ) - b) ^ 2 / 4 * hΔ
@@ -229,17 +248,9 @@ theorem adjEigenvalues_eq [DecidableEq V] (i : Fin (Fintype.card V)) :
     rcases hmem i with hj | hj | hj <;> rw [hj] at hlt ⊢ <;> linarith
 
 include h hμ htop in
-/-- In a noncomplete strongly regular graph with `0 < μ`, the difference of the restricted
-multiplicities satisfies `(f - g) √Δ = -(2k + (n - 1)(ℓ - μ))`. -/
-private theorem sub_mul_sqrt_srgDiscriminant :
-    (f - g) * √(srgDiscriminant k ℓ μ) = -(2 * k + ((n : ℝ) - 1) * ((ℓ : ℝ) - μ)) := by
-  obtain ⟨-, hf, hg⟩ := h.adjEigenMultiplicity_spec hμ htop
-  linear_combination (hf - hg) / 2
-
-include h hμ htop in
 /-- If the two restricted eigenvalues of a noncomplete strongly regular graph with `0 < μ` have
 equal multiplicities, the graph is a conference graph. -/
-private theorem conference_of_adjEigenMultiplicity_eq
+theorem conference_of_adjEigenMultiplicity_eq
     (hfg : G.adjEigenMultiplicity r = G.adjEigenMultiplicity s) :
     n = 4 * μ + 1 ∧ k = 2 * μ ∧ ℓ + 1 = μ := by
   have hℓk := h.lt_of_ne_bot (h.ne_bot hμ htop)
@@ -334,5 +345,15 @@ theorem adjEigenMultiplicity_eq_of_conference (hn : n = 4 * μ + 1) (hℓ : ℓ 
   constructor
   · exact_mod_cast (by linarith only [hdim, hfg, hn'] : f = 2 * μ)
   · exact_mod_cast (by linarith only [hdim, hfg, hn'] : g = 2 * μ)
+
+include h hμ htop in
+/-- A noncomplete strongly regular graph with `0 < μ` has equal restricted multiplicities exactly
+when it is a conference graph, with `n = 4μ + 1`, `k = 2μ` and `ℓ + 1 = μ`. -/
+theorem adjEigenMultiplicity_eq_iff_conference :
+    G.adjEigenMultiplicity r = G.adjEigenMultiplicity s ↔
+      n = 4 * μ + 1 ∧ k = 2 * μ ∧ ℓ + 1 = μ := by
+  refine ⟨h.conference_of_adjEigenMultiplicity_eq hμ htop, fun ⟨hn, _, hℓ⟩ ↦ ?_⟩
+  obtain ⟨hr, hs⟩ := h.adjEigenMultiplicity_eq_of_conference hn hℓ
+  rw [hr, hs]
 
 end SimpleGraph.IsSRGWith

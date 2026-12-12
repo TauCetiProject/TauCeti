@@ -155,15 +155,10 @@ theorem IsSRGWith.le_of_ne_top (h : G.IsSRGWith n k ℓ μ) (htop : G ≠ ⊤) :
 /-- A complete strongly regular graph with a vertex has degree `k = n - 1`. -/
 theorem IsSRGWith.eq_card_sub_one_of_eq_top (h : G.IsSRGWith n k ℓ μ) (htop : G = ⊤)
     (hn : 0 < n) : k = n - 1 := by
-  classical
   obtain ⟨v⟩ : Nonempty V := by rw [← Fintype.card_pos_iff, h.card]; exact hn
   subst htop
-  -- In the complete graph the neighbours of `v` are all the other vertices.
-  have hnbr : (⊤ : SimpleGraph V).neighborFinset v = Finset.univ.erase v := by
-    ext w
-    simp [ne_comm]
-  rw [← h.regular v, ← h.card, ← card_neighborFinset_eq_degree, hnbr,
-    Finset.card_erase_of_mem (Finset.mem_univ v), Finset.card_univ]
+  rw [← h.regular.degree_eq v, ← h.card]
+  exact (degree_eq_card_sub_one (G := ⊤) v).2 (by simp)
 
 /-- In a strongly regular graph with an edge, `ℓ < k`: two adjacent vertices `v`, `w` have their
 `ℓ` common neighbours among the neighbours of `v` other than `w`. -/
