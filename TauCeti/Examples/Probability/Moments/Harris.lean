@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 Reflecting every coordinate of the unit cube is an antithetic transformation. For the identity
 on the unit interval the pair has covariance exactly -1/12 and its average is constant.
+The centered quadratic is invariant under reflection, so averaging the pair preserves its variance.
 -/
 
 public section
@@ -33,13 +34,18 @@ theorem variance_unitCube_reflection_le {ι : Type*} [Fintype ι] {f : (ι → I
     (fun _ _ h i ↦ unitInterval.symm_le_symm.mpr (h i))
     (measurePreserving_pi _ _ (fun _ ↦ unitInterval.measurePreserving_symm))
 
-private theorem unitInterval_integral_pow (n : ℕ) :
-    (∫ x : I, (x : ℝ) ^ n) = 1 / (n + 1) := by
+private theorem unitInterval_integral_sub_pow (c : ℝ) (n : ℕ) :
+    (∫ x : I, ((x : ℝ) - c) ^ n) = ((1 - c) ^ (n + 1) - (-c) ^ (n + 1)) / (n + 1) := by
   rw [unitInterval.measurePreserving_subtypeVal.integral_comp
-    unitInterval.measurableEmbedding_subtypeVal (fun x ↦ x ^ n),
+    unitInterval.measurableEmbedding_subtypeVal (fun x ↦ (x - c) ^ n),
     integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one,
+    intervalIntegral.integral_comp_sub_right (fun x : ℝ ↦ x ^ n) c,
     integral_pow]
   simp
+
+private theorem unitInterval_integral_pow (n : ℕ) :
+    (∫ x : I, (x : ℝ) ^ n) = 1 / (n + 1) := by
+  simpa using unitInterval_integral_sub_pow 0 n
 
 /-- Reflection of a uniform coordinate produces covariance -1/12 and a deterministic average. -/
 theorem uniform_reflection_covariance_variance :
@@ -102,6 +108,41 @@ theorem swapReflection_boundary :
       hg (hg.comp_measurePreserving hr),
       show variance (g ∘ r) volume = variance g volume from
         hr.variance_fun_comp hg.aemeasurable, hv]
+    norm_num
+
+/-- The centered quadratic is nonmonotone and unchanged by antithetic reflection. The pair
+therefore has twice the variance of an average of two independent copies. -/
+theorem uniform_antithetic_centered_quadratic :
+    let f := fun x : I ↦ ((x : ℝ) - 1 / 2) ^ 2
+    ¬ Monotone f ∧ (∀ x, f (unitInterval.symm x) = f x) ∧ variance f volume = 1 / 180 ∧
+      variance (fun x ↦ (f x + f (unitInterval.symm x)) / 2) volume = 1 / 180 ∧
+      variance (fun x : I × I ↦ (f x.1 + f x.2) / 2) (volume.prod volume) = 1 / 360 := by
+  intro f
+  have hr (x : I) : f (unitInterval.symm x) = f x := by
+    dsimp [f]
+    ring
+  have hf : MemLp f 2 volume := MemLp.of_bound (by dsimp [f]; fun_prop) 1 <| .of_forall fun x ↦ by
+    change ‖((x : ℝ) - 1 / 2) ^ 2‖ ≤ 1
+    rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
+    nlinarith [x.property.1, x.property.2, mul_nonneg x.property.1 (sub_nonneg.mpr x.property.2)]
+  have hm : (∫ x, f x) = 1 / 12 := by
+    norm_num [f, unitInterval_integral_sub_pow]
+  have hs : (∫ x, f x ^ 2) = 1 / 80 := by
+    simp only [f, ← pow_mul]
+    norm_num [unitInterval_integral_sub_pow]
+  have hv : variance f volume = 1 / 180 := by
+    rw [variance_eq_sub hf, hm]
+    simp only [Pi.pow_apply]
+    rw [hs]
+    norm_num
+  refine ⟨?_, hr, hv, ?_, ?_⟩
+  · intro h
+    have bad := h (show (0 : I) ≤ ⟨1 / 2, by constructor <;> norm_num⟩ from bot_le)
+    norm_num [f] at bad
+  · simpa only [hr, add_self_div_two] using hv
+  · have he (x : I × I) : (f x.1 + f x.2) / 2 = (1 / 2 : ℝ) * (f x.1 + f x.2) := by ring
+    simp_rw [he]
+    rw [variance_const_mul, variance_add_prod (μ := volume) (ν := volume) hf hf, hv]
     norm_num
 
 end TauCeti.Examples
