@@ -40,16 +40,20 @@ namespace Subgroup
 
 variable (H : Subgroup G) (A : Rep k G)
 
+/-- Pulling an element of `gHg⁻¹` back to `H` along `equivSMul (MulAut.conj g) H` is conjugation
+by `g⁻¹`. -/
+public theorem equivSMul_conj_symm_apply_coe (g : G) (x : ↥(MulAut.conj g • H)) :
+    ((equivSMul (MulAut.conj g) H).symm x : G) = g⁻¹ * x * g :=
+  (equivSMul_symm_apply_coe _ _ _).trans (MulAut.conj_inv_apply g x)
+
 /-- The coefficient morphism for conjugation by `g` acts by `A.ρ g`, from the restriction to
 `H` pulled back along inverse conjugation to the restriction to `gHg⁻¹`. -/
 public def groupCohomologyConjCoeff (g : G) :
     res (equivSMul (MulAut.conj g) H).symm.toMonoidHom (res H.subtype A) ⟶
       res (MulAut.conj g • H).subtype A :=
   Rep.ofHom ⟨A.ρ g, fun x ↦ by
-    have hx : ((equivSMul (MulAut.conj g) H).symm x : G) = (MulAut.conj g)⁻¹ • (x : G) :=
-      equivSMul_symm_apply_coe _ _ _
     simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Subgroup.coe_subtype,
-      hx, MulAut.smul_def, MulAut.conj_inv_apply, ← Module.End.mul_eq_comp, ← map_mul]
+      equivSMul_conj_symm_apply_coe, ← Module.End.mul_eq_comp, ← map_mul]
     congr 1
     group⟩
 
@@ -120,11 +124,8 @@ public theorem groupCohomologyConj_mul (g h : G) (n : ℕ) :
   refine TauCeti.groupCohomology.map_comp_eqToHom_subgroup (by rw [map_mul, mul_smul]) ?_ ?_ n
   · intro s t hst
     apply Subtype.ext
-    have hcoe (a : MulAut G) (U : Subgroup G) (x : ↥(a • U : Subgroup G)) :
-        ((equivSMul a U).symm x : G) = a⁻¹ • (x : G) :=
-      equivSMul_symm_apply_coe a U x
-    simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, hcoe, MulAut.smul_def,
-      MulAut.conj_inv_apply, hst]
+    simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, equivSMul_conj_symm_apply_coe,
+      hst]
     group
   · simp only [groupCohomologyConjCoeff_hom_toLinearMap, Rep.hom_comp_toLinearMap,
       Rep.resMap_hom_toLinearMap, map_mul, Module.End.mul_eq_comp]
@@ -304,10 +305,7 @@ public theorem groupCohomologyConj_eq_conjRes (g : G) (n : ℕ) :
             mem_pointwise_smul_iff_inv_smul_mem.1 x.property) n := by
   rw [groupCohomologyConj_eq_map, TauCeti.groupCohomology.conjRes_def]
   refine groupCohomology.map_congr (MonoidHom.ext fun x ↦ Subtype.ext ?_) ?_ n
-  · have hx : ((equivSMul (MulAut.conj g) H).symm x : G) = (MulAut.conj g)⁻¹ • (x : G) :=
-      equivSMul_symm_apply_coe _ _ _
-    rw [MulEquiv.coe_toMonoidHom, hx, MulAut.smul_def, MulAut.conj_inv_apply,
-      TauCeti.groupCohomology.conjResHom_coe, coe_subtype]
+  · simp [equivSMul_conj_symm_apply_coe]
   · rw [groupCohomologyConjCoeff_hom_toLinearMap,
       TauCeti.groupCohomology.conjResCoeff_hom_toLinearMap]
 

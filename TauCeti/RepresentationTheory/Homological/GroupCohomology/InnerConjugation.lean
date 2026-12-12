@@ -295,13 +295,9 @@ theorem groupCohomologyConj_of_mem {g : G} (hg : g ∈ H) (n : ℕ) :
   rw [groupCohomologyConj_eq_map, TauCeti.groupCohomology.map_comp_eqToHom_subgroup
     (conj_smul_eq_self_of_mem hg) (g := φ)
     (ψ := TauCeti.groupCohomology.innerConjCoeff a φ hφ (res H.subtype A))
-    (fun s t hst ↦ Subtype.ext (by
-      have hs : ((equivSMul (MulAut.conj g) H).symm s : G) = (MulAut.conj g)⁻¹ • (s : G) :=
-        equivSMul_symm_apply_coe _ _ _
-      simp [φ, a, hs, MulAut.smul_def, hst]))
-    (by rw [groupCohomologyConjCoeff_hom_toLinearMap,
-      TauCeti.groupCohomology.innerConjCoeff_hom_toLinearMap, Rep.res_obj_ρ, MonoidHom.comp_apply,
-      coe_subtype]) n]
-  exact TauCeti.groupCohomology.map_eq_id_of_inner a φ hφ _ _ (fun _ ↦ rfl) n
+    (fun s t hst ↦ Subtype.ext (by simp [φ, a, equivSMul_conj_symm_apply_coe, hst]))
+    (by rw [groupCohomologyConjCoeff_hom_toLinearMap]; simp [a]) n]
+  exact TauCeti.groupCohomology.map_eq_id_of_inner a φ hφ _ _
+    (TauCeti.groupCohomology.innerConjCoeff_hom_apply a φ hφ (res H.subtype A)) n
 
 end Subgroup
