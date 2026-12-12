@@ -405,14 +405,18 @@ end riskMeasureOf
 
 /-! ### The worst-case risk measure -/
 
+/-- A constant `m` makes a position nonnegative exactly when `-m` is a lower bound of it. -/
+private theorem mem_setOf_add_const_mem_Ici_zero {m : ℝ} :
+    m ∈ {m : ℝ | X + Function.const Ω m ∈ Ici 0} ↔ ∀ ω, -m ≤ X ω := by
+  simp only [mem_ofPred_eq, mem_Ici, Pi.le_def, Pi.zero_apply, Pi.add_apply, Function.const_apply]
+  exact forall_congr' fun ω => by constructor <;> intro <;> linarith
+
 /-- For a position bounded below on a nonempty type, the constants that make it nonnegative are
 those at least `-⨅ ω, X ω`. -/
 private theorem setOf_add_const_mem_Ici_zero [Nonempty Ω] (hX : BddBelow (range X)) :
     {m : ℝ | X + Function.const Ω m ∈ Ici 0} = Ici (-⨅ ω, X ω) := by
   ext m
-  simp only [mem_ofPred_eq, mem_Ici, Pi.le_def, Pi.zero_apply, Pi.add_apply, Function.const_apply,
-    neg_le, le_ciInf_iff hX]
-  exact forall_congr' fun ω => by constructor <;> intro <;> linarith
+  rw [mem_setOf_add_const_mem_Ici_zero, mem_Ici, neg_le, le_ciInf_iff hX]
 
 /-- The worst-case risk measure `X ↦ -⨅ ω, X ω` is the risk measure of the nonnegative
 positions. -/
@@ -427,12 +431,8 @@ theorem riskMeasureOf_Ici_zero (X : Ω → ℝ) : riskMeasureOf (Ici 0) X = -⨅
   · rw [setOf_add_const_mem_Ici_zero hX, csInf_Ici]
   · -- A position unbounded below is made nonnegative by no constant; both sides are `0`.
     have hempty : {m : ℝ | X + Function.const Ω m ∈ Ici 0} = ∅ :=
-      eq_empty_of_forall_notMem fun m hm =>
-        hX ⟨-m, forall_mem_range.2 fun ω => by
-          have hm : 0 ≤ X + Function.const Ω m := hm
-          have := hm ω
-          simp only [Pi.zero_apply, Pi.add_apply, Function.const_apply] at this
-          linarith⟩
+      eq_empty_of_forall_notMem fun _ hm =>
+        hX ⟨_, forall_mem_range.2 (mem_setOf_add_const_mem_Ici_zero.1 hm)⟩
     rw [hempty, Real.sInf_empty, Real.iInf_of_not_bddBelow hX, neg_zero]
 
 /-- On a finite nonempty type, the worst-case risk measure `X ↦ -⨅ ω, X ω` is coherent. -/
