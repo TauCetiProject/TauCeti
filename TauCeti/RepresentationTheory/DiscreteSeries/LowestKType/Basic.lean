@@ -30,6 +30,8 @@ exact doubled identities `TauCeti.two_mul_paramAddRho`, `TauCeti.two_mul_lowestK
 
 * `TauCeti.paramAddRho_def`, `TauCeti.lowestKType_def`: unfolding lemmas for `paramAddRho` and
   `lowestKType`.
+* `TauCeti.lowestKType_of_forall_eq`: for signs that are all equal, the lowest `K`-type is
+  `λ - ρ`.
 * `TauCeti.two_mul_paramAddRho`, `TauCeti.two_mul_lowestKType`,
   `TauCeti.DiscreteSeries.HasGap.two_mul_lowestKType`: exact doubled identities for `paramAddRho`
   and `lowestKType` under injectivity and parity (`HasGap`).
@@ -71,6 +73,14 @@ def lowestKType {α : Type*} [DecidableEq α] (s : n → α) (l : n → ℤ) (a 
 theorem lowestKType_def {α : Type*} [DecidableEq α] (s : n → α) (l : n → ℤ) (a : n) :
     lowestKType s l a = paramAddRho l a - twoRhoOn l (fun i j ↦ s i = s j) a :=
   (rfl)
+
+/-- For a signature whose signs are all equal (the compact form), the lowest `K`-type is
+`λ - ρ = paramAddRho l - 2ρ`. -/
+theorem lowestKType_of_forall_eq {α : Type*} [DecidableEq α] {s : n → α} (hs : ∀ a b, s a = s b)
+    (l : n → ℤ) (a : n) :
+    lowestKType s l a = paramAddRho l a - twoRhoOn l (fun _ _ ↦ True) a := by
+  have h (b : n) : (s a = s b) = True := eq_true (hs a b)
+  simp only [lowestKType_def, twoRhoOn_def, h]
 
 /-- When `l : n → ℤ` is injective and `Even (l a + Fintype.card n - 1)`, the division by `2` in
 `paramAddRho l a` is exact: `2 * paramAddRho l a = l a + twoRhoOn l (fun _ _ ↦ True) a`. -/

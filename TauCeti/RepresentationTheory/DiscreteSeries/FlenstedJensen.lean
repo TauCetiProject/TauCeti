@@ -1,0 +1,169 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.CompactDual
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
+public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
+public import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+
+/-!
+# Flensted-Jensen's function `c_λ`, the formal degree and the kernel `e_λ`
+
+Let `ε : ι → ℤˣ` be signs, `G = U(ε)` the unitary group of the hermitian form of `diag(ε)`
+(`U(p, q)`) and `K = U(p) × U(q)` its maximal compact subgroup (`TauCeti.Fock.maxCompact ε`), with
+its Haar probability measure `dk`. For a doubled Harish-Chandra parameter `l = 2λ`, write
+`Λ = λ + ρ - 2ρ_c` for its lowest `K`-type (`TauCeti.lowestKType`), `λ + ρ` for
+`TauCeti.paramAddRho l` and `m_w` for the product of principal minors of weight `w`
+(`Matrix.principalMinorProd`). Following Flensted-Jensen, the coefficient of the lowest `K`-type
+of the discrete series of parameter `λ` is the explicit integral
+
+`Ξ_l(a, z) = (∫_K m_Λ(a k) · conj m_Λ(k) / m_{-(λ+ρ)}(k* z k) dk) / ‖m_Λ‖²_K`,
+`c_λ(g) = Ξ_l(a_g, a_g⁻¹ g)`,
+
+where `‖m_w‖²_K = ∫_K |m_w(k)|² dk` (`TauCeti.Fock.kTypeNormSq`) and `a_g` is the block diagonal
+part of `g` for the signs `ε` (`Matrix.compactPart`), which is invertible for `g ∈ G`
+(`TauCeti.Fock.det_compactPart_ne_zero`). This file defines `Ξ_l`
+(`TauCeti.DiscreteSeries.flenstedJensenIntegral`) and `c_λ` as a function of a complex matrix
+(`TauCeti.DiscreteSeries.flenstedJensen`). For `n` indices `Fin n` it defines the formal degree
+`deg_λ = (∫_G |c_λ|² dμ^c)⁻¹` (`TauCeti.DiscreteSeries.formalDegree`) and the kernel
+`e_λ = deg_λ · conj c_λ` (`TauCeti.DiscreteSeries.kernel`), where `μ^c` is the compact-dual
+measure of `G` (`Matrix.unitaryGroupOf.compactDualMeasure`), the Haar measure normalised by the
+compact dual `U(n)`. The normalisation of `c_λ` is `c_λ(1) = 1`
+(`TauCeti.DiscreteSeries.flenstedJensen_one`): `m_Λ` is continuous on `K` and `1` at `1`, so
+`‖m_Λ‖²_K > 0` (`TauCeti.Fock.kTypeNormSq_pos`), and the integrand of `Ξ_l(1, 1)` is `|m_Λ(k)|²`.
+
+The definitions make sense for every `l`; the analytic properties of `c_λ` (its independence of
+the splitting `g = a_g · a_g⁻¹ g`, its decay, square integrability and Schur orthogonality) need a
+gap between the entries of `l` of different signs (`TauCeti.DiscreteSeries.HasGap`). When `c_λ` is
+not square integrable the integral defining `deg_λ` is `0`, and so is `deg_λ`, the value
+`1 / ∞` of the formal degree of a function that is not square integrable.
+
+## Main definitions
+
+* `TauCeti.DiscreteSeries.flenstedJensenIntegral ε l a z`: `Ξ_l(a, z)`.
+* `TauCeti.DiscreteSeries.flenstedJensen ε l g`: Flensted-Jensen's function `c_λ(g)`.
+* `TauCeti.DiscreteSeries.formalDegree ε l`: `deg_λ` for the compact-dual measure on `G`.
+* `TauCeti.DiscreteSeries.kernel ε l g`: `e_λ(g) = deg_λ · conj c_λ(g)`.
+
+## Main results
+
+* `TauCeti.DiscreteSeries.flenstedJensen_one`: `c_λ(1) = 1`.
+* `TauCeti.DiscreteSeries.formalDegree_nonneg`: `deg_λ ≥ 0`.
+
+## References
+
+* M. Flensted-Jensen, *Discrete series for semisimple symmetric spaces*, Ann. of Math. 111 (1980),
+  253–311.
+* B. Sun, *Matrix coefficients of cohomologically induced representations*, Compositio Math. 143
+  (2007).
+* The shorter formal proof of the Riemann hypothesis for Dirichlet `L`-functions,
+  <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
+  (Apache 2.0, Copyright 2026 Anthropic, PBC): the definitions follow `New.HCParam.flenstedJensen`,
+  `New.HCParam.dsCoeff`, `New.HCParam.formalDegree` and `New.HCParam.dsKernel` in
+  `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`, and `c_λ(1) = 1` follows `New.dsCoeff_one` in
+  `src/Lib/DiscreteSeries/FlenstedJensen/PsiKTypes.lean`.
+-/
+
+public section
+
+open MeasureTheory Matrix TauCeti.Fock
+open scoped ComplexConjugate
+
+namespace TauCeti.DiscreteSeries
+
+section FlenstedJensen
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] (ε : ι → ℤˣ)
+
+/-- **Flensted-Jensen's integral** `Ξ_l(a, z)` of the doubled parameter `l = 2λ`:
+`(∫_K m_Λ(a k) · conj m_Λ(k) / m_{-(λ+ρ)}(k* z k) dk) / ‖m_Λ‖²_K`, where `Λ` is the lowest `K`-type
+of `l` for the signs `ε`, `ρ` is taken for the order of `l`, and `dk` is the Haar probability
+measure of `K`. -/
+noncomputable def flenstedJensenIntegral (l : ι → ℤ) (a z : Matrix ι ι ℂ) : ℂ :=
+  (∫ k : maxCompact ε,
+      (a * ((k : GL ι ℂ) : Matrix ι ι ℂ)).principalMinorProd (lowestKType ε l) *
+        conj (((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd (lowestKType ε l)) /
+        (star ((k : GL ι ℂ) : Matrix ι ι ℂ) * z * ((k : GL ι ℂ) : Matrix ι ι ℂ)).principalMinorProd
+          (-paramAddRho l) ∂haarProb (maxCompact ε)) /
+    kTypeNormSq ε (lowestKType ε l)
+
+theorem flenstedJensenIntegral_def (l : ι → ℤ) (a z : Matrix ι ι ℂ) :
+    flenstedJensenIntegral ε l a z =
+      (∫ k : maxCompact ε,
+          (a * ((k : GL ι ℂ) : Matrix ι ι ℂ)).principalMinorProd (lowestKType ε l) *
+            conj (((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd (lowestKType ε l)) /
+            (star ((k : GL ι ℂ) : Matrix ι ι ℂ) * z *
+              ((k : GL ι ℂ) : Matrix ι ι ℂ)).principalMinorProd (-paramAddRho l)
+          ∂haarProb (maxCompact ε)) /
+        kTypeNormSq ε (lowestKType ε l) :=
+  (rfl)
+
+/-- **Flensted-Jensen's function** `c_λ(g) = Ξ_l(a_g, a_g⁻¹ g)` of the doubled parameter
+`l = 2λ`, where `a_g = Matrix.compactPart ε g` is the block diagonal part of `g` for the signs `ε`,
+invertible on the unitary group `U(ε)` (`TauCeti.Fock.det_compactPart_ne_zero`).
+Flensted-Jensen's integral formula identifies it, for a parameter with a gap, with the coefficient
+of the lowest `K`-type of the discrete series of parameter `λ`. -/
+noncomputable def flenstedJensen (l : ι → ℤ) (g : Matrix ι ι ℂ) : ℂ :=
+  flenstedJensenIntegral ε l (compactPart ε g) ((compactPart ε g)⁻¹ * g)
+
+theorem flenstedJensen_def (l : ι → ℤ) (g : Matrix ι ι ℂ) :
+    flenstedJensen ε l g =
+      flenstedJensenIntegral ε l (compactPart ε g) ((compactPart ε g)⁻¹ * g) :=
+  (rfl)
+
+/-- **Normalisation of Flensted-Jensen's function**: `c_λ(1) = 1`. -/
+@[simp]
+theorem flenstedJensen_one (l : ι → ℤ) : flenstedJensen ε l 1 = 1 := by
+  have hk (k : maxCompact ε) : star ((k : GL ι ℂ) : Matrix ι ι ℂ) * 1 * ((k : GL ι ℂ) :
+      Matrix ι ι ℂ) = 1 := by
+    rw [Matrix.mul_one, ← mem_unitaryGroup_iff']
+    exact mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 ((mem_maxCompact_iff ε).1 k.property).2
+  rw [flenstedJensen_def, compactPart_one, inv_one, Matrix.mul_one, flenstedJensenIntegral_def]
+  simp only [Matrix.one_mul, hk, principalMinorProd_one, div_one, Complex.mul_conj',
+    ← Complex.ofReal_pow]
+  rw [integral_complex_ofReal, ← kTypeNormSq_def]
+  exact div_self (by exact_mod_cast (kTypeNormSq_pos ε _).ne')
+
+end FlenstedJensen
+
+/-! ### The formal degree and the kernel -/
+
+section FormalDegree
+
+variable {n : ℕ} (ε : Fin n → ℤˣ) [MeasurableSpace (unitaryGroup ε)]
+
+/-- **The formal degree** `deg_λ = (∫_G |c_λ|² dμ^c)⁻¹` of Flensted-Jensen's function, for the
+compact-dual measure `μ^c` on `G = U(ε)` (`Matrix.unitaryGroupOf.compactDualMeasure`), the Haar
+measure normalised by the compact dual `U(n)`. It is `0` when `c_λ` is not square integrable. -/
+noncomputable def formalDegree (l : Fin n → ℤ) : ℝ :=
+  (∫ g : unitaryGroup ε, ‖flenstedJensen ε l ((g : GL (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ)‖ ^ 2
+    ∂unitaryGroupOf.compactDualMeasure (signMatrix ε))⁻¹
+
+theorem formalDegree_def (l : Fin n → ℤ) :
+    formalDegree ε l =
+      (∫ g : unitaryGroup ε,
+        ‖flenstedJensen ε l ((g : GL (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ)‖ ^ 2
+          ∂unitaryGroupOf.compactDualMeasure (signMatrix ε))⁻¹ :=
+  (rfl)
+
+theorem formalDegree_nonneg (l : Fin n → ℤ) : 0 ≤ formalDegree ε l :=
+  inv_nonneg.2 (integral_nonneg fun _ ↦ by positivity)
+
+/-- **The kernel** `e_λ = deg_λ · conj c_λ` of the doubled parameter `l = 2λ`, with the formal
+degree taken for the compact-dual measure on `U(ε)`: the kernel attached to the discrete series
+of parameter `λ` through its lowest `K`-type coefficient `c_λ`. -/
+noncomputable def kernel (l : Fin n → ℤ) (g : Matrix (Fin n) (Fin n) ℂ) : ℂ :=
+  formalDegree ε l * conj (flenstedJensen ε l g)
+
+theorem kernel_apply (l : Fin n → ℤ) (g : Matrix (Fin n) (Fin n) ℂ) :
+    kernel ε l g = formalDegree ε l * conj (flenstedJensen ε l g) :=
+  (rfl)
+
+end FormalDegree
+
+end TauCeti.DiscreteSeries
