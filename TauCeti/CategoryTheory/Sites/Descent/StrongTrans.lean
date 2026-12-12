@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Sites.Descent.IsStack
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 public import TauCeti.CategoryTheory.Sites.Descent.IsPrestack
+import TauCeti.CategoryTheory.Sites.Descent.DescentData
 
 /-!
 # Descent data along a strong transformation
@@ -827,6 +828,31 @@ noncomputable def StrongTrans.fullyFaithfulToDescentData
   have := (η.fullyFaithfulMapDescentData f hη).faithful
   .ofCompFaithful (G := η.mapDescentData f)
     (((hη S).comp hG).ofIso (η.toDescentDataCompMapDescentDataIso f).symm)
+
+/-- Effective descent restricts to a fibrewise full subcategory when membership in its
+essential image can be checked on the cover. -/
+theorem StrongTrans.isEquivalence_toDescentData_of_essImage
+    (hη : ∀ U : C, (η.app (.mk (op U))).toFunctor.FullyFaithful)
+    [(G.toDescentData f).IsEquivalence]
+    (hImage : ∀ z : G.obj (.mk (op S)),
+      (∀ i, (η.app (.mk (op (X i)))).toFunctor.essImage
+        ((G.map (f i).op.toLoc).toFunctor.obj z)) →
+      (η.app (.mk (op S))).toFunctor.essImage z) :
+    (F.toDescentData f).IsEquivalence := by
+  let hF := η.fullyFaithfulToDescentData f hη (.ofFullyFaithful _)
+  let hD := η.fullyFaithfulMapDescentData f hη
+  have := hF.full
+  have := hF.faithful
+  refine { essSurj := ?_ }
+  constructor
+  intro D
+  let D' := (η.mapDescentData f).obj D
+  let z := (G.toDescentData f).objPreimage D'
+  let e := (G.toDescentData f).objObjPreimageIso D'
+  obtain ⟨M, ⟨i⟩⟩ := hImage z (fun j ↦ ⟨D.obj j, ⟨(DescentData.isoApp e j).symm⟩⟩)
+  exact ⟨M, ⟨hD.preimageIso
+    ((η.toDescentDataCompMapDescentDataIso f).app M ≪≫
+      (G.toDescentData f).mapIso i ≪≫ e)⟩⟩
 
 section
 
