@@ -26,8 +26,10 @@ Nesterov's chain quadratic on `ℝⁿ` (`chainQuadratic n k L`), with coordinate
 is `L/4 (½ [x₀² + ∑_{i < k-1} (xᵢ - xᵢ₊₁)² + x_{k-1}²] - x₀)`; coordinates are read by
 `chainCoord`, which returns `0` past the dimension. For `1 ≤ k ≤ n` it is smooth and convex with
 `L`-Lipschitz gradient, and it is minimized at `chainMinimizer n k`, whose coordinates decrease
-linearly from `1` to `0`. Its gradient at a vector supported in the first `i` coordinates is
-supported in the first `i + 1` coordinates, so a span method started at `0` reaches at most one
+linearly from `k/(k + 1)` to `1/(k + 1)` and vanish from index `k` on. For `k ≤ p`, the chain
+quadratics of levels `p` and `k` agree on a vector that vanishes from coordinate `k` on.
+Its gradient at a vector supported in the first `i` coordinates is supported in the first
+`i + 1` coordinates, so a span method started at `0` reaches at most one
 new coordinate per step. These are the ingredients of the lower complexity bounds for smooth
 convex optimization.
 
@@ -50,6 +52,10 @@ The proofs write the chain quadratic as the least-squares objective
 
 * `TauCeti.IsSpanFirstOrder.mem_of_gradient_mem`: a span method whose gradients advance by at
   most one step along an increasing chain of subspaces stays in the chain.
+* `TauCeti.norm_chainMinimizer_sq`: for `k ≤ n`,
+  `‖chainMinimizer n k‖² = k (2k + 1)/(6 (k + 1))`.
+* `TauCeti.chainQuadratic_eq_of_chainCoord_eq_zero`: for `k ≤ p`, the chain quadratics of levels
+  `p` and `k` agree on vectors that vanish from coordinate `k` on.
 * `TauCeti.chainQuadratic_spec`: for `1 ≤ k ≤ n` the chain quadratic is smooth and convex with
   `L`-Lipschitz gradient, `chainMinimizer n k` minimizes it with value `L/8 (-1 + 1/(k + 1))`,
   and `‖chainMinimizer n k‖² ≤ (k + 1)/3`.
@@ -180,12 +186,30 @@ theorem norm_sq_eq_sum_chainCoord (x : EuclideanSpace ℝ (Fin n)) :
 theorem chainCoord_chainMinimizer {k : ℕ} (hkn : k ≤ n) (i : ℕ) :
     chainCoord (chainMinimizer n k) i = if i < k then 1 - ((i : ℝ) + 1) / (k + 1) else 0 := by
   by_cases hi : i < n
-  · rw [chainCoord_def, dite_eq_left hi, chainMinimizer_def]
+  · rw [chainCoord_def, dite_eq_left hi, chainMinimizer_def, PiLp.toLp_apply]
   · rw [chainCoord_of_le _ (not_lt.1 hi), ite_eq_right (by omega)]
 
 /-- At `k = 0` the chain quadratic is the one for `k = 1`, since `0 - 1 = 0` in `ℕ`. -/
 theorem chainQuadratic_zero (n : ℕ) (L : ℝ) : chainQuadratic n 0 L = chainQuadratic n 1 L :=
   (rfl)
+
+/-- **Restricting the level.** For `k ≤ p`, the chain quadratics of levels `p` and `k` agree on
+a vector that vanishes from coordinate `k` on. -/
+theorem chainQuadratic_eq_of_chainCoord_eq_zero {k p : ℕ} (hkp : k ≤ p) (L : ℝ)
+    {y : EuclideanSpace ℝ (Fin n)} (hy : ∀ j, k ≤ j → chainCoord y j = 0) :
+    chainQuadratic n p L y = chainQuadratic n k L y := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · -- For `k = 0` the vector is `0`, where every chain quadratic vanishes.
+    simp [chainQuadratic_def, hy]
+  induction p, hkp using Nat.le_induction with
+  | base => rfl
+  | succ q hkq ih =>
+    rw [← ih]
+    -- Raising the level from `q` to `q + 1` adds the terms `(y_{q-1} - y_q)²` and `y_q²` and
+    -- removes `y_{q-1}²`, and `y_q = 0`.
+    obtain ⟨r, rfl⟩ : ∃ r, q = r + 1 := ⟨q - 1, by omega⟩
+    simp only [chainQuadratic_def, Nat.add_sub_cancel, sum_range_succ, hy (r + 1) hkq]
+    ring
 
 /-- The sum of the first `k` squared coordinates is at most the squared norm. -/
 private theorem sum_range_chainCoord_sq_le (x : EuclideanSpace ℝ (Fin n)) (k : ℕ) :
@@ -254,7 +278,7 @@ private theorem sum_chainDiff_snd (k : ℕ) (g : ℝ → ℝ) (hg : g 0 = 0)
 private theorem norm_chainDiff_sq (k : ℕ) (x : EuclideanSpace ℝ (Fin n)) :
     ‖chainDiff n k x‖ ^ 2 = ∑ j : Fin (k + 1), chainDiffCoord k x j ^ 2 := by
   rw [EuclideanSpace.real_norm_sq_eq]
-  rfl
+  simp only [chainDiff_apply]
 
 /-- `‖D x‖ ≤ 2 ‖x‖`, from `(a - b)² ≤ 2 a² + 2 b²`. -/
 private theorem norm_chainDiff_le (k : ℕ) : ‖chainDiff n k‖ ≤ 2 := by
@@ -288,12 +312,7 @@ private theorem chainQuadratic_eq {k : ℕ} (hk : 1 ≤ k) (L : ℝ) (x : Euclid
   rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_succ, Fin.sum_univ_castSucc,
     chainQuadratic_def, Nat.add_sub_cancel,
     ← Fin.sum_univ_eq_sum_range (fun i ↦ (chainCoord x i - chainCoord x (i + 1)) ^ 2)]
-  simp only [chainShift, sub_neg_eq_add, PiLp.add_apply, chainDiff_apply, chainDiffCoord,
-    Fin.coe_ofNat_eq_mod, Nat.zero_mod, ↓reduceIte, lt_add_iff_pos_left, Order.lt_add_one_iff,
-    zero_le, zero_sub, PiLp.single_eq_same, Fin.val_succ, Fin.val_castSucc, Nat.add_eq_zero_iff,
-    one_ne_zero, and_false, add_tsub_cancel_right, Order.add_one_le_iff, Fin.is_lt, ne_eq,
-    Fin.ext_iff, not_false_eq_true, PiLp.single_eq_of_ne, add_zero, Fin.succ_last,
-    Nat.succ_eq_add_one, Fin.val_last, lt_self_iff_false, sub_zero]
+  simp [chainShift, chainDiff_apply, chainDiffCoord, Fin.ext_iff]
   ring
 
 /-- For `1 ≤ k`, the gradient of the chain quadratic is `L/4 · Dᵀ (D x - b)`. -/
@@ -449,14 +468,26 @@ private theorem sum_range_one_sub_div_sq (k : ℕ) :
         rw [← sum_div, hsq]
         field_simp
 
-/-- The squared norm of the chain minimizer is at most `(k + 1)/3`. -/
+/-- **The squared norm of the chain minimizer.** For `k ≤ n`,
+`‖chainMinimizer n k‖² = k (2k + 1)/(6 (k + 1))`. -/
+theorem norm_chainMinimizer_sq {k : ℕ} (hkn : k ≤ n) :
+    ‖chainMinimizer n k‖ ^ 2 = k * (2 * k + 1) / (6 * (k + 1)) := by
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hkn
+  rw [norm_sq_eq_sum_chainCoord, sum_range_add, ← sum_range_one_sub_div_sq, add_eq_left.2]
+  · exact sum_congr rfl fun i hi ↦ by
+      rw [chainCoord_chainMinimizer hkn, ite_eq_left (mem_range.1 hi)]
+  · exact sum_eq_zero fun i _ ↦ by
+      rw [chainCoord_chainMinimizer hkn, ite_eq_right (by omega), sq, mul_zero]
+
+/-- The squared norm of the chain minimizer is at most `(k + 1)/3`, for all `n` and `k`. -/
 theorem norm_chainMinimizer_sq_le (n k : ℕ) : ‖chainMinimizer n k‖ ^ 2 ≤ (k + 1) / 3 := by
   set g : ℕ → ℝ := fun i ↦ (if i < k then 1 - ((i : ℝ) + 1) / (k + 1) else 0) ^ 2
   have hg : ∀ i, 0 ≤ g i := fun i ↦ sq_nonneg _
+  -- The squared entries of `chainMinimizer n k` are the first `n` terms of `g`, also for `n < k`.
   have hnorm : ‖chainMinimizer n k‖ ^ 2 = ∑ i ∈ range n, g i := by
-    rw [EuclideanSpace.real_norm_sq_eq, ← Fin.sum_univ_eq_sum_range g]
-    -- The `i`-th entry of `chainMinimizer n k` is the `i`-th term of `g`, by definition.
-    rfl
+    rw [norm_sq_eq_sum_chainCoord]
+    exact sum_congr rfl fun i hi ↦ by
+      rw [chainCoord_def, dite_eq_left (mem_range.1 hi), chainMinimizer_def, PiLp.toLp_apply]
   calc ‖chainMinimizer n k‖ ^ 2 ≤ ∑ i ∈ range (k + n), g i := by
         rw [hnorm]
         exact sum_le_sum_of_subset_of_nonneg (range_subset_range.2 (by omega)) fun i _ _ ↦ hg i
@@ -491,9 +522,12 @@ private def chainSupport (n m : ℕ) : Submodule ℝ (EuclideanSpace ℝ (Fin n)
 
 /-- The gradient of a chain quadratic at a vector supported in the first `m` coordinates is
 supported in the first `m + 1` coordinates. -/
-private theorem gradient_chainQuadratic_mem_chainSupport {p : ℕ} (hp : 1 ≤ p) (L : ℝ) {m : ℕ}
+private theorem gradient_chainQuadratic_mem_chainSupport (p : ℕ) (L : ℝ) {m : ℕ}
     {y : EuclideanSpace ℝ (Fin n)} (hy : y ∈ chainSupport n m) :
     ∇ (chainQuadratic n p L) y ∈ chainSupport n (m + 1) := by
+  wlog hp : 1 ≤ p generalizing p
+  · obtain rfl : p = 0 := by omega
+    exact chainQuadratic_zero n L ▸ this 1 le_rfl
   intro j hj
   rw [gradient_chainQuadratic hp, ← inner_chainBasis, real_inner_smul_left,
     ContinuousLinearMap.adjoint_inner_left, mul_eq_zero]
@@ -518,12 +552,9 @@ theorem chainCoord_eq_zero_of_isSpanFirstOrder {p : ℕ} {L : ℝ}
     {x : ℕ → EuclideanSpace ℝ (Fin n)} (hx0 : x 0 = 0)
     (hx : IsSpanFirstOrder (chainQuadratic n p L) x) {k i : ℕ} (hki : k ≤ i) :
     chainCoord (x k) i = 0 := by
-  wlog hp : 1 ≤ p generalizing p
-  · obtain rfl : p = 0 := by omega
-    exact this (chainQuadratic_zero n L ▸ hx) le_rfl
   refine hx.mem_of_gradient_mem (W := chainSupport n)
     (fun a b hab y hy j hj ↦ hy j (hab.trans hj)) (fun j _ ↦ by rw [hx0, chainCoord_zero])
-    (fun _ _ ↦ gradient_chainQuadratic_mem_chainSupport hp L) k i hki
+    (fun _ _ ↦ gradient_chainQuadratic_mem_chainSupport p L) k i hki
 
 end Chain
 
