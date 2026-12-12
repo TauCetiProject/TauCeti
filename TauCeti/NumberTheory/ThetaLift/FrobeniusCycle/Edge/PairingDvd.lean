@@ -32,15 +32,16 @@ namespace TauCeti.FrobeniusCycle
 variable {W R : Type*} [CommRing W] [IsLocalRing W] [CommRing R] {N k n : ℕ}
   {T : FrobeniusCycle W R N} {c : R}
 
-/-- If `w` is regular, a form in all halfway lattices pairs with the two-block Levi translate
-of the unit vector at a monomial of defect at least `3j` to a multiple of `w ^ j`. -/
-theorem EdgePairing.pow_dvd_dotProduct_letterRep (B : EdgePairing T k n c)
+/-- If `w` is regular, a form `v` in all halfway lattices pairs, under the edge pairing `B`, with
+the two-block Levi translate of the unit vector at a monomial `β` of defect at least `3j` at the
+letter `i` along `(a, a')` to a multiple of `w ^ j`. In particular this holds whenever the defect
+exceeds `3kj`. -/
+theorem EdgePairing.pow_dvd_dotProduct_of_mem_allEdgesForms (B : EdgePairing T k n c)
     (hw : IsLeftRegular T.w) {r j : ℕ} {a a' : Fin k} (ha : (a : ℕ) < r) (ha' : r ≤ a')
     {v : Exponent N k n → R} (hv : v ∈ T.allEdgesForms k n r) {g : GL (Fin k) W}
     (hg : g ∈ leviSubgroup (twoBlockLabel r) W) (β : Exponent N k n) (i : ZMod N)
     (hβ : 3 * (j : ℝ) ≤ T.defect a a' i β.val) :
     T.w ^ j ∣ v ⬝ᵥ (diagonal B.weight *ᵥ (T.letterRep n g *ᵥ Pi.single β 1)) := by
-  classical
   have hg' : (GeneralLinearGroup.transposeMulEquiv _ g).unop ∈
       leviSubgroup (twoBlockLabel r) W :=
     (mem_leviSubgroup _).mpr fun x y hxy ↦ by
