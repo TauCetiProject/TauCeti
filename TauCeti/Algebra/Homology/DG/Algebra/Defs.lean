@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Ring.NegOnePow
 public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.RingTheory.GradedAlgebra.SignedDerivation.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Trivial
-public import TauCeti.RingTheory.GradedAlgebra.AlgHom
 import TauCeti.Algebra.Module.GradedModule.Internal
 import TauCeti.Data.List.ProdOfFn
 import TauCeti.Algebra.GradedMonoid
@@ -33,9 +32,6 @@ single carrier.  In the nonunital case it consists of a direct-sum decomposition
 degree-additive multiplication; the unital case uses Mathlib's `GradedAlgebra 𝒜`.  The product is
 therefore the product of `A`, so no signed totalization is needed to state the Leibniz rule, and
 `Int.negOnePow` carries the only sign.
-
-DG algebra laws descend along surjective graded algebra maps commuting with the specified
-differentials, since each homogeneous target element has a homogeneous preimage.
 
 Only a homogeneous *left* factor is constrained by the Leibniz axiom, because the sign depends on
 its degree alone.
@@ -61,7 +57,6 @@ its degree alone.
 * `TauCeti.IsDGAlgebra.map_eq_zero_of_mem_of_eq_bot`: a homogeneous element is a cycle when the
   algebra vanishes in the next degree.
 * `TauCeti.IsDGAlgebra.map_val_inv_eq_zero`: the inverse of a unit which is a cycle is a cycle.
-* `TauCeti.IsDGAlgebra.of_surjective`: descent of the DG laws along a surjective graded map.
 * `TauCeti.IsDGAlgebra.neg`: the negative of a differential is a differential.
 * `TauCeti.IsDGAlgebra.map_list_prod_ofFn`: the differential of an ordered product of homogeneous
   elements is given by the graded Leibniz rule, one factor at a time.
@@ -231,24 +226,6 @@ theorem map_list_prod_ofFn (h : IsDGAlgebra 𝒜 d) {n : ℕ} (b : ℕ → A) (e
         Function.update_of_ne (by omega : n ≠ k)]
     · rw [List.prod_ofFn_val_succ (Function.update b n (d (b n))), Function.update_self,
         List.prod_ofFn_val_congr fun i hi ↦ Function.update_of_ne (by omega : i ≠ n) _ _]
-
-/-- DG algebra laws descend along a surjective graded algebra map commuting with the
-specified differentials. No separate surjectivity hypothesis on the graded pieces is needed. -/
-theorem of_surjective {B : Type*} [Ring B] [Algebra R B] {ℬ : ℤ → Submodule R B}
-    [GradedAlgebra ℬ] {dB : B →ₗ[R] B} (h : IsDGAlgebra 𝒜 d) (φ : 𝒜 →ₐᵍ[R] ℬ)
-    (hφ : Function.Surjective φ) (hd : ∀ a, dB (φ a) = φ (d a)) : IsDGAlgebra ℬ dB where
-  map_mem {p} {b} hb := by
-    obtain ⟨a, ha, rfl⟩ := φ.exists_mem_eq_of_surjective hφ hb
-    rw [hd]
-    exact φ.map_mem (h.map_mem ha)
-  sq_zero b := by
-    obtain ⟨a, rfl⟩ := hφ b
-    rw [hd, hd, h.sq_zero, map_zero]
-  leibniz {p} {b} hb c := by
-    obtain ⟨a, ha, rfl⟩ := φ.exists_mem_eq_of_surjective hφ hb
-    obtain ⟨c, rfl⟩ := hφ c
-    rw [← map_mul, hd, h.leibniz ha]
-    simp only [map_add, map_mul, Units.smul_def, map_zsmul, ← hd]
 
 end IsDGAlgebra
 
