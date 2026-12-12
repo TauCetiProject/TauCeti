@@ -36,7 +36,6 @@ and of cyclotomic induction `Fᵢ` satisfy the commutation relation of the quant
 
 ## Main definitions
 
-* `TauCeti.SymmetrizableDatum.corootPairing`: the integer `⟨hᵢ, Λ - β⟩`.
 * `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.restriction`: ungraded restriction to the initial
   content block.
 * `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedRestriction`: graded restriction.
@@ -249,6 +248,51 @@ theorem mem_gradedRestriction_obj_piece_iff {p : ℤ} (x : (gradedRestriction P 
   IsIdempotentElem.mem_gradedCornerObj_piece_iff
     (isIdempotentElem_concatIdempotent P Λ β.degree ν.degree β ν)
     (concatIdempotent_mem_gradedPiece P Λ β ν) _
+
+/-- Construct an element of the graded restriction from a vector fixed by the block
+idempotent. -/
+def gradedRestrictionMk (x : M)
+    (hx : (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree + ν.degree) (Λ := Λ) (β + ν)).compressAlgHom k
+      (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
+      (concatIdempotent P Λ β.degree ν.degree β ν) • x = x) :
+    (gradedRestriction P Λ β ν).obj M :=
+  -- The carrier is the idempotent image in the module inflated along compression; its
+  -- membership condition is being fixed.
+  ⟨x, (isIdempotentElem_concatIdempotent P Λ β.degree ν.degree β ν).mem_smul_top_iff_smul_eq_self.2
+    hx⟩
+
+/-- Including a constructed element recovers the original vector. -/
+@[simp]
+theorem gradedRestrictionInclusion_gradedRestrictionMk (x : M) (hx) :
+    gradedRestrictionInclusion P Λ β ν M (gradedRestrictionMk P Λ β ν M x hx) = x :=
+  (rfl)
+
+/-- The inclusion of a vector of the graded restriction is fixed by the block idempotent. -/
+@[simp]
+theorem concatIdempotent_smul_gradedRestrictionInclusion (y : (gradedRestriction P Λ β ν).obj M) :
+    (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree + ν.degree) (Λ := Λ) (β + ν)).compressAlgHom k
+      (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
+      (concatIdempotent P Λ β.degree ν.degree β ν) •
+        gradedRestrictionInclusion P Λ β ν M y = gradedRestrictionInclusion P Λ β ν M y :=
+  (isIdempotentElem_concatIdempotent P Λ β.degree ν.degree β ν).smul_eq_self_of_mem_smul_top
+    y.property
+
+/-- The graded restriction is exactly the fixed part of the block idempotent. -/
+@[simp]
+theorem exists_gradedRestrictionInclusion_eq_iff (x : M) :
+    (∃ y, gradedRestrictionInclusion P Λ β ν M y = x) ↔
+      (isIdempotentElem_mkAlgHom_contentIdempotent
+        (P := P) (n := β.degree + ν.degree) (Λ := Λ) (β + ν)).compressAlgHom k
+        (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
+        (concatIdempotent P Λ β.degree ν.degree β ν) • x = x := by
+  constructor
+  · rintro ⟨y, rfl⟩
+    exact concatIdempotent_smul_gradedRestrictionInclusion P Λ β ν M y
+  · intro hx
+    exact ⟨gradedRestrictionMk P Λ β ν M x hx,
+      gradedRestrictionInclusion_gradedRestrictionMk P Λ β ν M x hx⟩
 
 /-- Initial-block scalars act on the graded restriction through the corner map and the
 total-content compression. -/

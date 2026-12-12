@@ -68,6 +68,10 @@ graded abelian category, whose canonical exact structure is
   and the map itself form a short exact sequence.
 * `TauCeti.GradedModuleCat.shortExact_cokernelπ`: a monomorphism and the projection onto its
   cokernel form a short exact sequence.
+* `TauCeti.GradedModuleCat.map_exact_of_compToModuleCatIso` and
+  `TauCeti.GradedModuleCat.preservesFiniteLimitsAndColimits_of_compToModuleCatIso`: a functor of
+  graded module categories that agrees, after forgetting gradings, with an exact functor of module
+  categories is exact, and so (when additive) preserves finite limits and colimits.
 -/
 
 public section
