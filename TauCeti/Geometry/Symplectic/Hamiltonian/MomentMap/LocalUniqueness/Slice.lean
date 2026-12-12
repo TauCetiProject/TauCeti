@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocalUniqueness.Face
+public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocalUniqueness.Orbit
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Slice
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Lattice
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Reindex
@@ -51,10 +52,16 @@ the coordinates gives a `K`-equivariant linear symplectomorphism between the two
 (`exists_linearEquiv_symplecticSlice_of_convexHull_range_eventuallyEq` in the namespace
 `TauCeti.SmoothTwoForm.HamiltonianTorusData`).
 
-This is the linear datum that
+**Local uniqueness at every point.** This is the linear datum that
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_partialDiffeomorph_apply_eq_of_symplecticSlice`
-takes to compare neighbourhoods of the orbits of `x₁` and `x₂`: the local models over the faces of
-the polytope in the uniqueness half of Delzant's classification.
+takes to compare neighbourhoods of the orbits of `x₁` and `x₂`. Together with the common
+stabilizer and moment value, it gives a `G`-equivariant symplectomorphism from an invariant
+neighbourhood of `x₁` into `M₂`, sending `x₁` to `x₂` and intertwining the moment maps
+(`exists_partialDiffeomorph_of_convexHull_range_eventuallyEq` in the namespace
+`TauCeti.SmoothTwoForm.HamiltonianTorusData`). So a symplectic toric manifold is determined near
+each orbit by its moment polytope near the image of that orbit, at vertices, over the interior and
+over the relative interiors of all other faces alike: these are the local models glued in the
+uniqueness half of Delzant's classification.
 
 ## Main results
 
@@ -66,6 +73,9 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.HamiltonianTorusDat
   the isotropy algebra, and whose moment image is the local cone on the isotropy algebra.
 * `exists_linearEquiv_symplecticSlice_of_convexHull_range_eventuallyEq`: polytopes agreeing near a
   common value give equivariantly symplectomorphic symplectic slices there.
+* `exists_partialDiffeomorph_of_convexHull_range_eventuallyEq`: polytopes agreeing near a common
+  value give equivariantly symplectomorphic neighbourhoods of the orbits over it, compatibly with
+  the moment maps.
 
 ## References
 
@@ -530,6 +540,37 @@ theorem exists_linearEquiv_symplecticSlice_of_convexHull_range_eventuallyEq
     (hS₁.symm.trans (SymplecticForm.isSymplectomorphism_iff.2
       (stdSymplecticForm_weightReindex e))).trans hS₂, fun g hg₁ hg₂ ↦
       trans_weightReindex_trans_apply e S₁ S₂ (hθ g hg₁ hg₂) (hS₁g _) (hS₂g _)⟩
+
+/-- **Symplectic toric manifolds are locally determined by their polytopes.** Let a compact
+connected commutative Lie group `G` act smoothly and effectively on compact connected symplectic
+manifolds `M₁` and `M₂` without boundary, preserving the forms, with moment maps `μ₁` and `μ₂` and
+`dim M₁ = dim M₂ = 2 dim G`, and let `x₁ ∈ M₁` and `x₂ ∈ M₂` have the same moment image, near
+which the two moment polytopes agree. Then there is a `G`-equivariant partial diffeomorphism `Φ`
+from a `G`-invariant neighbourhood of `x₁` into `M₂` with `Φ x₁ = x₂`, which pulls `σ₂` back to
+`σ₁` and satisfies `μ₂ ∘ Φ = μ₁` on its source. -/
+theorem exists_partialDiffeomorph_of_convexHull_range_eventuallyEq
+    (h₁ : σ₁.HamiltonianTorusData μ₁) (hσ₁ : σ₁.IsSymplectic)
+    (hdim₁ : finrank ℝ E₁ = 2 * finrank ℝ E) (h₂ : σ₂.HamiltonianTorusData μ₂)
+    (hσ₂ : σ₂.IsSymplectic) (hdim₂ : finrank ℝ E₂ = 2 * finrank ℝ E) {x₁ : M₁} {x₂ : M₂}
+    (hμ : μ₁ x₁ = μ₂ x₂)
+    (hconv :
+      convexHull ℝ (range fun x ↦ (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E))
+        =ᶠ[𝓝 (LinearMap.toContinuousLinearMap (μ₁ x₁) : StrongDual ℝ E)]
+        convexHull ℝ (range fun x ↦ (LinearMap.toContinuousLinearMap (μ₂ x) : StrongDual ℝ E))) :
+    ∃ Φ : PartialDiffeomorph 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) M₁ M₂ ∞, x₁ ∈ Φ.source ∧ Φ x₁ = x₂ ∧
+      (∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x) ∧
+      (∀ x ∈ Φ.source, ∀ v w : TangentSpace 𝓘(ℝ, E₁) x,
+        σ₂.eval₂ (Φ x) (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) Φ x v) (mfderiv 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) Φ x w) =
+          σ₁.eval₂ x v w) ∧
+      ∀ x ∈ Φ.source, μ₂ (Φ x) = μ₁ x := by
+  obtain ⟨B, hB, hBK⟩ :=
+    exists_linearEquiv_symplecticSlice_of_convexHull_range_eventuallyEq h₁ hσ₁ hdim₁ h₂ hσ₂ hdim₂
+      hμ hconv
+  exact h₁.toIsEquivariantMomentMap.exists_partialDiffeomorph_apply_eq_of_symplecticSlice
+    h₂.toIsEquivariantMomentMap hσ₁.isClosed hσ₂.isClosed hσ₁.isNondegenerate hσ₂.isNondegenerate
+    h₁.mpullback_smul h₂.mpullback_smul
+    (stabilizer_eq_of_convexHull_range_eventuallyEq h₁ hσ₁ hdim₁.le h₂ hσ₂ hdim₂.le hμ hconv) hμ
+    B hB hBK
 
 end Compare
 
