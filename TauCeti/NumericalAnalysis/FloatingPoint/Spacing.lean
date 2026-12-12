@@ -45,6 +45,13 @@ number above `x` is an integral multiple of `quantum x`.
   `TauCeti.FloatingPointFormat.sub_le_spacing_of_adjacent`: the gap between the two neighbours of
   a real `x`, at most `β ^ (1 - p)` times the smaller of their magnitudes when `|x| ≥ β ^ emin`,
   and at most `α` when `|x| < β ^ emin`.
+* `TauCeti.FloatingPointFormat.mem_numbers_of_eq_intCast_mul_quantum`,
+  `TauCeti.FloatingPointFormat.mem_numbers_of_eq_intCast_mul_quantum_of_abs_le`: an integral
+  multiple `N * quantum y` is a number when `exponent y ≤ emax` (for instance when `y` is a
+  nonzero number) and its magnitude is below `β ^ p * quantum y`, or when `y` is a number and
+  the multiple is at most `|y|` in magnitude;
+  `TauCeti.FloatingPointFormat.mem_numbers_of_eq_intCast_mul_quantum_of_abs_le_radix_pow`: the
+  same for `|N| ≤ β ^ p` when `exponent y < emax`.
 
 ## References
 
@@ -109,17 +116,8 @@ theorem succ_eq_add_quantum {x : ℝ} (hx : x ∈ F.numbers) (h₀ : 0 < x) (hΩ
       refine lt_of_le_of_ne hemax fun h => hΩ.ne ?_
       rw [maxFinite_def, ← h, ← heq, add_sub_cancel_right]
       exact (F.value_integralSignificand hx).symm
-    have hpow : (F.radix : ℤ) ^ F.precision =
-        (F.radix : ℤ) ^ (F.precision - 1) * (F.radix : ℤ) ^ 1 := by
-      rw [← pow_add]
-      congr 1
-      have := F.two_le_precision
-      omega
-    rw [hsum, heq, hpow, F.value_mul_radix_pow, Nat.cast_one]
-    refine F.value_mem_numbers (F.valid_iff.2 ⟨?_, by omega, by omega⟩)
-    rw [abs_of_nonneg (pow_nonneg (by positivity) _)]
-    exact pow_lt_pow_right₀ (by exact_mod_cast F.one_lt_radix_nat)
-      (by have := F.two_le_precision; omega)
+    rw [hsum, value_exponent, heq, Int.cast_pow, Int.cast_natCast, radix_pow_mul_quantum]
+    exact F.radix_zpow_mem_numbers (by omega) (by omega)
   · obtain ⟨N, rfl⟩ := exists_int_mul_quantum hy
       (exponent_mono h₀.ne' (by rw [abs_of_pos h₀, abs_of_pos (h₀.trans hxy)]; exact hxy.le))
     have hlt : (M : ℝ) * F.quantum x < N * F.quantum x := by rw [← hxM]; exact hxy
@@ -309,6 +307,46 @@ theorem sub_le_mul_min_abs_of_adjacent {l r x : ℝ} (hl : l ∈ F.numbers) (hr 
     rw [abs_of_neg (sub_neg.2 hlr), abs_of_neg hr0] at h
     rw [abs_of_neg hr0, abs_of_neg (hlr.trans hr0), min_eq_right (by linarith)]
     exact ⟨by linarith, by linarith [min_le_right (x - l) (r - x)], by linarith⟩
+
+/-- An integral multiple `N * quantum y` with `|N| < β ^ p`, that is of magnitude less than
+`β ^ p * quantum y`, is a number of the format, provided that `exponent y ≤ emax` (which holds
+for every nonzero number `y`). -/
+theorem mem_numbers_of_eq_intCast_mul_quantum {x y : ℝ} (hy : F.exponent y ≤ F.emax) {N : ℤ}
+    (hxN : x = N * F.quantum y) (hxy : |x| < (F.radix : ℝ) ^ F.precision * F.quantum y) :
+    x ∈ F.numbers := by
+  have hN : |N| < (F.radix : ℤ) ^ F.precision := by
+    rw [hxN, abs_mul, abs_of_pos (F.quantum_pos y)] at hxy
+    exact_mod_cast lt_of_mul_lt_mul_right hxy (F.quantum_pos y).le
+  rw [hxN, ← value_exponent]
+  exact F.value_mem_numbers (F.valid_iff.2 ⟨hN, F.emin_le_exponent y, hy⟩)
+
+/-- An integral multiple of the quantum of a number `y` that is no larger than `y` in magnitude
+is a number of the format. -/
+theorem mem_numbers_of_eq_intCast_mul_quantum_of_abs_le {x y : ℝ} (hy : y ∈ F.numbers) {N : ℤ}
+    (hxN : x = N * F.quantum y) (hxy : |x| ≤ |y|) : x ∈ F.numbers := by
+  obtain rfl | hy0 := eq_or_ne y 0
+  · rw [abs_nonpos_iff.1 (hxy.trans_eq abs_zero)]
+    exact F.zero_mem_numbers
+  exact mem_numbers_of_eq_intCast_mul_quantum (F.exponent_le_emax hy hy0) hxN
+    (hxy.trans_lt (F.abs_lt_radix_pow_mul_quantum y))
+
+/-- An integral multiple `N * quantum y` with `|N| ≤ β ^ p` is a number of the format when
+`exponent y < emax`: for `|N| = β ^ p` it is `± β ^ (exponent y + 1)`, represented with the
+next exponent. -/
+theorem mem_numbers_of_eq_intCast_mul_quantum_of_abs_le_radix_pow {x y : ℝ}
+    (hy : F.exponent y < F.emax) {N : ℤ} (hxN : x = N * F.quantum y)
+    (hN : |N| ≤ (F.radix : ℤ) ^ F.precision) : x ∈ F.numbers := by
+  rcases hN.lt_or_eq with hN | hN
+  · refine mem_numbers_of_eq_intCast_mul_quantum hy.le hxN ?_
+    rw [hxN, abs_mul, abs_of_pos (F.quantum_pos y), ← Int.cast_abs]
+    exact mul_lt_mul_of_pos_right (by exact_mod_cast hN) (F.quantum_pos y)
+  have hP := F.radix_zpow_mem_numbers (e := F.exponent y + 1) (by linarith [F.emin_le_exponent y])
+    (by omega)
+  rw [← radix_pow_mul_quantum] at hP
+  rcases abs_eq (pow_nonneg (Int.natCast_nonneg _) _) |>.1 hN with rfl | rfl
+  · simpa only [hxN, Int.cast_pow, Int.cast_natCast] using hP
+  · simpa only [hxN, Int.cast_neg, Int.cast_pow, Int.cast_natCast, neg_mul,
+      neg_mem_numbers_iff] using hP
 
 end FloatingPointFormat
 

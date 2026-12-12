@@ -272,6 +272,14 @@ theorem valid_maxFinite : F.Valid ((F.radix : ℤ) ^ F.precision - 1) F.emax := 
   rw [abs_of_nonneg (by have := F.one_lt_significand_bound; omega)]
   omega
 
+/-- The largest value in a binade whose exponent is in range belongs to the format. -/
+theorem radix_pow_sub_one_mul_radix_zpow_mem_numbers {e : ℤ}
+    (he_min : F.emin ≤ e) (he_max : e ≤ F.emax) :
+    ((F.radix : ℝ) ^ F.precision - 1) *
+      (F.radix : ℝ) ^ (e - (F.precision : ℤ) + 1) ∈ F.numbers := by
+  simpa only [value_def, Int.cast_sub, Int.cast_pow, Int.cast_natCast, Int.cast_one] using
+    F.value_mem_numbers ⟨F.valid_maxFinite.1, he_min, he_max⟩
+
 /-- The largest finite value belongs to the format. -/
 @[simp] theorem maxFinite_mem_numbers : F.maxFinite ∈ F.numbers :=
   F.value_mem_numbers F.valid_maxFinite
@@ -327,16 +335,22 @@ theorem minNormal_mul_radix_zpow :
   congr 1
   ring
 
+/-- Every radix power `β ^ e` with `emin ≤ e ≤ emax` is a number of the format. -/
+theorem radix_zpow_mem_numbers {e : ℤ} (he : F.emin ≤ e) (he' : e ≤ F.emax) :
+    (F.radix : ℝ) ^ e ∈ F.numbers := by
+  have hp : F.precision - 1 < F.precision := by have := F.two_le_precision; omega
+  refine F.mem_numbers_iff.2 ⟨(F.radix : ℤ) ^ (F.precision - 1), e, F.valid_iff.2 ⟨?_, he, he'⟩, ?_⟩
+  · rw [abs_of_nonneg (pow_nonneg (by positivity) _)]
+    exact pow_lt_pow_right₀ (by exact_mod_cast F.one_lt_radix) hp
+  · rw [value_def, Int.cast_pow, Int.cast_natCast, ← zpow_natCast, ← zpow_add₀ F.radix_pos.ne']
+    congr 1
+    have := F.two_le_precision
+    omega
+
 /-- The least normal number is representable even when its exponent is the least one. -/
 @[simp] theorem minNormal_mem_numbers : F.minNormal ∈ F.numbers := by
-  have hp : F.precision - 1 < F.precision := by have := F.two_le_precision; omega
-  refine ⟨(F.radix : ℤ) ^ (F.precision - 1), F.emin, ⟨?_, le_rfl,
-    F.emin_lt_emax.le⟩, ?_⟩
-  · rw [abs_of_nonneg (pow_nonneg (by positivity) _)]
-    apply pow_lt_pow_right₀ _ hp
-    exact_mod_cast F.one_lt_radix
-  · simpa only [value_def, Int.cast_pow, Int.cast_natCast, spacing_def] using
-      F.minNormal_eq_mul_spacing.symm
+  rw [minNormal_def]
+  exact F.radix_zpow_mem_numbers le_rfl F.emin_lt_emax.le
 
 /-- The largest finite value in terms of the top binade and its spacing. -/
 theorem maxFinite_eq : F.maxFinite =
@@ -440,12 +454,34 @@ theorem exponent_mono {x y : ℝ} (hx : x ≠ 0) (h : |x| ≤ |y|) : F.exponent 
   simp only [exponent_def]
   exact max_le_max le_rfl (Int.log_mono_right (abs_pos.2 hx) h)
 
+/-- Comparing canonical exponents compares their quanta. -/
+theorem quantum_le_quantum_of_exponent_le {x y : ℝ} (h : F.exponent x ≤ F.exponent y) :
+    F.quantum x ≤ F.quantum y := by
+  rw [quantum_def, quantum_def]
+  exact zpow_le_zpow_right₀ F.one_le_radix (by omega)
+
+/-- Equal canonical exponents give equal quanta. -/
+theorem quantum_eq_of_exponent_eq {x y : ℝ} (h : F.exponent x = F.exponent y) :
+    F.quantum x = F.quantum y := by
+  rw [quantum_def, quantum_def, h]
+
+/-- Increasing the canonical exponent by one multiplies the quantum by the radix. -/
+theorem quantum_eq_radix_mul_quantum_of_exponent_eq_add_one {x y : ℝ}
+    (h : F.exponent x = F.exponent y + 1) : F.quantum x = F.radix * F.quantum y := by
+  have he : F.exponent x - F.precision + 1 = (F.exponent y - F.precision + 1) + 1 := by
+    omega
+  rw [quantum_def, quantum_def, he, zpow_add_one₀ F.radix_pos.ne', mul_comm]
+
+/-- A strictly larger canonical exponent gives a quantum at least one radix times as large. -/
+theorem radix_mul_quantum_le_of_exponent_lt {x y : ℝ} (h : F.exponent x < F.exponent y) :
+    F.radix * F.quantum x ≤ F.quantum y := by
+  rw [quantum_def, quantum_def, mul_comm, ← zpow_add_one₀ F.radix_pos.ne']
+  exact zpow_le_zpow_right₀ F.one_le_radix (by omega)
+
 variable {F} in
 /-- The quantum grows with the magnitude, away from zero. -/
 theorem quantum_mono {x y : ℝ} (hx : x ≠ 0) (h : |x| ≤ |y|) : F.quantum x ≤ F.quantum y := by
-  have := exponent_mono (F := F) hx h
-  rw [quantum_def, quantum_def]
-  exact zpow_le_zpow_right₀ F.one_le_radix (by omega)
+  exact F.quantum_le_quantum_of_exponent_le (exponent_mono hx h)
 
 /-- The exponent at zero is the larger of `F.emin` and zero. -/
 @[simp] theorem exponent_zero : F.exponent 0 = max F.emin 0 := by
@@ -459,6 +495,13 @@ theorem quantum_mono {x y : ℝ} (hx : x ≠ 0) (h : |x| ≤ |y|) : F.quantum x 
 @[simp] theorem integralSignificand_zero : F.integralSignificand 0 = 0 := by
   rw [F.integralSignificand_def, zero_div, Int.floor_zero]
 
+/-- `β ^ p` times the quantum of `x` is the radix power `β ^ (exponent x + 1)`. -/
+theorem radix_pow_mul_quantum (x : ℝ) :
+    (F.radix : ℝ) ^ F.precision * F.quantum x = (F.radix : ℝ) ^ (F.exponent x + 1) := by
+  rw [F.quantum_def, ← zpow_natCast, ← zpow_add₀ F.radix_pos.ne']
+  congr 1
+  ring
+
 /-- Every real `x` has magnitude below `β ^ p · quantum x`. -/
 theorem abs_lt_radix_pow_mul_quantum (x : ℝ) :
     |x| < (F.radix : ℝ) ^ F.precision * F.quantum x := by
@@ -466,10 +509,7 @@ theorem abs_lt_radix_pow_mul_quantum (x : ℝ) :
   calc |x| < (F.radix : ℝ) ^ (Int.log F.radix |x| + 1) :=
         Int.lt_zpow_succ_log_self F.one_lt_radix_nat _
     _ ≤ (F.radix : ℝ) ^ (F.exponent x + 1) := zpow_le_zpow_right₀ F.one_le_radix (by omega)
-    _ = (F.radix : ℝ) ^ F.precision * F.quantum x := by
-        rw [F.quantum_def, ← zpow_natCast, ← zpow_add₀ F.radix_pos.ne']
-        congr 1
-        ring
+    _ = (F.radix : ℝ) ^ F.precision * F.quantum x := (F.radix_pow_mul_quantum x).symm
 
 /-- The integral significand of every real `x` is less than `β ^ p`. -/
 theorem integralSignificand_add_one_le (x : ℝ) :
@@ -561,6 +601,33 @@ theorem integralSignificand_mul_quantum {x : ℝ} (hx : x ∈ F.numbers) :
     (F.integralSignificand x : ℝ) * F.quantum x = x := by
   rw [← value_exponent]
   exact F.value_integralSignificand hx
+
+/-- The canonical exponent of a nonzero number of the format is at most `emax`. -/
+theorem exponent_le_emax {x : ℝ} (hx : x ∈ F.numbers) (h0 : x ≠ 0) : F.exponent x ≤ F.emax :=
+  (F.valid_iff.1 (F.valid_integralSignificand hx h0)).2.2
+
+/-- If `x = N * quantum y` for a number `y`, then `x - y` is the integral multiple
+`(N - integralSignificand y) * quantum y`. -/
+theorem sub_eq_intCast_mul_quantum {x y : ℝ} (hy : y ∈ F.numbers) {N : ℤ}
+    (hxN : x = N * F.quantum y) :
+    x - y = ((N - F.integralSignificand y : ℤ) : ℝ) * F.quantum y := by
+  rw [Int.cast_sub, sub_mul, ← hxN, F.integralSignificand_mul_quantum hy]
+
+/-- A number `x` of the format satisfies `|x| ≤ (β ^ p - 1) * quantum x`. -/
+theorem abs_le_radix_pow_sub_one_mul_quantum {x : ℝ} (hx : x ∈ F.numbers) :
+    |x| ≤ ((F.radix : ℝ) ^ F.precision - 1) * F.quantum x := by
+  have hlt := F.abs_lt_radix_pow_mul_quantum x
+  have hM := F.integralSignificand_mul_quantum hx
+  set q := F.quantum x with hq
+  have hq0 : 0 < q := F.quantum_pos x
+  rw [← hM, abs_mul, abs_of_pos hq0] at hlt ⊢
+  have hM' : |F.integralSignificand x| < (F.radix : ℤ) ^ F.precision := by
+    rw [← Int.cast_lt (R := ℝ), Int.cast_abs]
+    exact_mod_cast lt_of_mul_lt_mul_right hlt hq0.le
+  have hM'' : (|F.integralSignificand x| : ℝ) ≤ (F.radix : ℝ) ^ F.precision - 1 := by
+    rw [← Int.cast_abs]
+    exact_mod_cast Int.le_sub_one_of_lt hM'
+  exact mul_le_mul_of_nonneg_right hM'' hq0.le
 
 /-- For nonzero `x ∈ F.numbers`, `F.exponent x` is the least exponent of a valid
 representation of `x`. -/

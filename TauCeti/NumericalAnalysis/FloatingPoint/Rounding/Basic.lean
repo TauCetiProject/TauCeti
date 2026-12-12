@@ -273,6 +273,14 @@ theorem monotone (h : F.IsRoundToNearest rnd) : Monotone rnd := by
   have hy := sq_le_sq.mpr (h.abs_sub_le y (h.mem_numbers x))
   nlinarith only [hx, hy, mul_pos (sub_pos.mpr hab) (sub_pos.mpr hxy)]
 
+/-- The reflection `x ↦ -rnd (-x)` of a round-to-nearest function is a round-to-nearest
+function (with the reflected tie rule). -/
+theorem neg (h : F.IsRoundToNearest rnd) : F.IsRoundToNearest fun x ↦ -rnd (-x) :=
+  F.isRoundToNearest_iff.2 fun x ↦ ⟨F.neg_mem_numbers_iff.2 (h.mem_numbers _), fun t ht ↦ by
+    have := h.abs_sub_le (-x) (F.neg_mem_numbers_iff.2 ht)
+    rwa [show rnd (-x) - -x = -(-rnd (-x) - x) by ring, show -t - -x = -(t - x) by ring,
+      abs_neg, abs_neg] at this⟩
+
 /-- A round-to-nearest value not above the input is the greatest extended number not above
 the input. -/
 theorem isGreatest_of_le (h : F.IsRoundToNearest rnd) {x : ℝ} (hx : rnd x ≤ x) :
