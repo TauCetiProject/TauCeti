@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.DiophantineApproximation.DuffinSchaeffer.Determinant.AffineUnits
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # Reduced numerator pairs of fixed determinant
@@ -15,6 +14,11 @@ import Mathlib.Tactic.LinearCombination
 Solutions to a fixed determinant equation are parametrized by one integer. In a complete
 window for the first numerator, reduction of this parameter modulo the common divisor
 is injective. The simultaneous-unit count therefore bounds the number of reduced pairs.
+
+This is the fixed-determinant step of A. D. Pollington and R. C. Vaughan,
+*The k-dimensional Duffin and Schaeffer conjecture*, Mathematika 37 (1990), pp. 195–196.
+See the explicit CRT product in D. Koukoulopoulos, *Rational approximations of irrational
+numbers*, proof of Lemma 3.3, p. 10 (https://arxiv.org/pdf/2109.11003#page=10).
 -/
 
 public section
@@ -33,12 +37,10 @@ private theorem affine_param {a b x y u v : ℤ} (hu : u ≠ 0) (huv : IsCoprime
 private theorem numerator_eq_of_label_eq {g u x y : ℕ} {a s t : ℤ}
     (hx : 1 ≤ x ∧ x ≤ g * u) (hy : 1 ≤ y ∧ y ≤ g * u)
     (hs : x = a + u * s) (ht : y = a + u * t) (he : (s : ZMod g) = t) : x = y := by
-  obtain ⟨m, hm⟩ := (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).mp he
-  have hdiv : ((g * u : ℕ) : ℤ) ∣ (y : ℤ) - x := by
-    refine ⟨m, ?_⟩
-    rw [ht, hs, Nat.cast_mul]
-    linear_combination (u : ℤ) * hm
-  apply (Nat.modEq_iff_dvd.mpr hdiv).eq_of_abs_lt
+  have h := ((ZMod.intCast_eq_intCast_iff _ _ _).mp he).mul_left' (c := (u : ℤ))
+  have hxy := h.add_left a
+  rw [← hs, ← ht, mul_comm (u : ℤ), ← Nat.cast_mul] at hxy
+  apply (Int.natCast_modEq_iff.mp hxy).eq_of_abs_lt
   rw [abs_lt]
   omega
 

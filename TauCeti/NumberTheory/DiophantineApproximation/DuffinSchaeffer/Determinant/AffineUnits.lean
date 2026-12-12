@@ -14,6 +14,7 @@ public import Mathlib.Data.ZMod.QuotientRing
 public import Mathlib.RingTheory.Coprime.Lemmas
 
 import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.Divisibility
 import TauCeti.Data.ZMod.LocalRing
 
 /-!
@@ -22,6 +23,10 @@ import TauCeti.Data.ZMod.LocalRing
 For integer forms a + ut and b + vt, the number of admissible residue classes modulo g
 factors over the prime powers dividing g. A prime dividing a slope or the determinant
 removes one class. Every other prime removes two.
+
+The prime-power step uses `ZMod.isUnit_prime_pow_iff_castHom_ne_zero` and
+`ZMod.mul_card_filter_natCast_val`. The factorization uses `ZMod.equivPi` and
+`ZMod.card_filter_forall_natCast_val`.
 -/
 
 public section
@@ -43,25 +48,19 @@ private theorem card_prime_affine_units {p : ℕ} [Fact p.Prime] (a b u v : ZMod
   classical
   by_cases hu : u = 0
   · have hv := huv.resolve_left (not_not.mpr hu)
-    have H : (Finset.univ.filter (fun t : ZMod p ↦ a + u * t ≠ 0 ∧ b + v * t ≠ 0)) =
-        Finset.univ.erase (-b / v) := by
-      ext t
-      simp [hu, ha hu, affine_ne_iff b v t hv]
-    rw [H]; simp [hu, Finset.card_erase_of_mem]
+    simp only [hu, zero_mul, add_zero, eq_true (ha hu), true_and, affine_ne_iff b v _ hv,
+      Finset.filter_ne']
+    simp [Finset.card_erase_of_mem]
   by_cases hv : v = 0
-  · have H : (Finset.univ.filter (fun t : ZMod p ↦ a + u * t ≠ 0 ∧ b + v * t ≠ 0)) =
-        Finset.univ.erase (-a / u) := by
-      ext t
-      simp [hv, hb hv, affine_ne_iff a u t hu]
-    rw [H]; simp [hv, Finset.card_erase_of_mem]
-  have H : (Finset.univ.filter (fun t : ZMod p ↦ a + u * t ≠ 0 ∧ b + v * t ≠ 0)) =
-      (Finset.univ.erase (-a / u)).erase (-b / v) := by
-    ext t
-    simp [affine_ne_iff a u t hu, affine_ne_iff b v t hv, and_comm]
+  · simp only [hv, zero_mul, add_zero, eq_true (hb hv), and_true, affine_ne_iff a u _ hu,
+      Finset.filter_ne']
+    simp [Finset.card_erase_of_mem]
+  simp only [affine_ne_iff a u _ hu, affine_ne_iff b v _ hv]
+  rw [← Finset.filter_filter, Finset.filter_ne', Finset.filter_ne']
   have hroot : -b / v = -a / u ↔ a * v - b * u = 0 := by
     rw [div_eq_div_iff hv hu, sub_eq_zero]
     simp [eq_comm]
-  rw [H, Finset.card_erase_eq_ite]
+  rw [Finset.card_erase_eq_ite]
   by_cases hd : a * v - b * u = 0 <;>
     simp [hu, hv, hd, Finset.card_erase_of_mem, hroot, Nat.sub_sub]
 
@@ -84,8 +83,7 @@ private theorem card_prime_pow_affine_units {p : ℕ} [Fact p.Prime] (k : ℕ) (
   rw [he]
   refine Nat.eq_of_mul_eq_mul_left (NeZero.pos p) ?_
   rw [H, card_prime_affine_units _ _ _ _ huv ha hb, map_mul, map_mul, map_sub, map_mul,
-    map_mul, mul_left_comm p, ← pow_succ', Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hk),
-    mul_comm]
+    map_mul, mul_left_comm p, mul_pow_sub_one hk p, mul_comm]
 
 private theorem card_prime_power_integer {p : ℕ} [Fact p.Prime] (k : ℕ) (hk : k ≠ 0)
     {a b u v : ℤ} (huv : IsCoprime u v) (hau : IsCoprime a u) (hbv : IsCoprime b v) :
@@ -98,15 +96,6 @@ private theorem card_prime_power_integer {p : ℕ} [Fact p.Prime] (k : ℕ) (hk 
     simpa using ((hau.map (Int.castRingHom (ZMod p))).ne_zero_or_ne_zero).resolve_right)
     (by simpa using ((hbv.map (Int.castRingHom (ZMod p))).ne_zero_or_ne_zero).resolve_right))
   simp [CharP.intCast_eq_zero_iff, ← Int.cast_mul, ← Int.cast_sub]
-
-private theorem count_local_conditions {ι : Type*} [Fintype ι] (m : ι → ℕ)
-    [∀ i, NeZero (m i)] (hc : Pairwise fun i j ↦ (m i).Coprime (m j))
-    (Q : ∀ i, ZMod (m i) → Prop) [∀ i, DecidablePred (Q i)]
-    (g : ℕ) [NeZero g] (hg : g = ∏ i, m i) :
-    (Finset.univ.filter fun t : ZMod g ↦ ∀ i, Q i (t.val : ZMod (m i))).card =
-      ∏ i, (Finset.univ.filter (Q i)).card := by
-  subst g
-  exact ZMod.card_filter_forall_natCast_val m hc Q
 
 /-- Count the common unit values of two primitive integer affine forms with coprime slopes. -/
 theorem card_integer_affine_units (g : ℕ) [NeZero g] {a b u v : ℤ}
@@ -122,8 +111,7 @@ theorem card_integer_affine_units (g : ℕ) [NeZero g] {a b u v : ℤ}
   let (p : g.primeFactors) : Fact p.val.Prime := ⟨Nat.prime_of_mem_primeFactors p.property⟩
   let (p : g.primeFactors) : NeZero (m p) := by unfold m; infer_instance
   have hval (t : ZMod g) (p : g.primeFactors) : e t p = (t.val : ZMod (m p)) := by
-    simpa only [map_natCast, Pi.natCast_apply] using
-      congrArg (fun x ↦ e x p) (ZMod.natCast_zmod_val t).symm
+    simp only [e, ZMod.equivPi_apply, ZMod.castHom_apply, ZMod.cast_eq_val]
   have he : (Finset.univ.filter (fun t : ZMod g ↦ IsUnit (a + u * t) ∧ IsUnit (b + v * t))) =
       Finset.univ.filter (fun t : ZMod g ↦ ∀ p, Q p (t.val : ZMod (m p))) := by
     apply Finset.filter_congr
@@ -131,8 +119,14 @@ theorem card_integer_affine_units (g : ℕ) [NeZero g] {a b u v : ℤ}
     rw [← isUnit_map_iff e (a + u * t), ← isUnit_map_iff e (b + v * t)]
     simp only [map_add, map_mul, map_intCast, Pi.isUnit_iff, Pi.add_apply, Pi.mul_apply,
       Pi.intCast_apply, hval, Q, forall_and]
-  rw [he, count_local_conditions m g.pairwise_coprime_pow_primeFactors_factorization Q g
-    (Nat.prod_primeFactors_coe_pow_factorization (NeZero.ne g))]
+  let count (n : ℕ) [NeZero n] :=
+    (Finset.univ.filter fun t : ZMod n ↦ ∀ p, Q p (t.val : ZMod (m p))).card
+  have hc : count g = count (∏ p, m p) := by
+    congr 1
+    exact Nat.prod_primeFactors_coe_pow_factorization (NeZero.ne g)
+  rw [he]
+  refine hc.trans ((ZMod.card_filter_forall_natCast_val m
+    g.pairwise_coprime_pow_primeFactors_factorization Q).trans ?_)
   apply Finset.prod_congr rfl
   intro p _
   exact card_prime_power_integer (p := p.val) (g.factorization p.val)
