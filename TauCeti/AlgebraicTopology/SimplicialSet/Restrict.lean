@@ -89,7 +89,6 @@ def restrictMap : P.restrict S ⟶ P'.restrict S' :=
       rwa [← SSet.Subcomplex.image_eq_range, SSet.Subcomplex.image_le_iff]))
     (by ext n x; exact Subtype.ext congr($(f.w).app n x.val))
 
-@[simp]
 lemma restrictMap_left_app_coe {n : SimplexCategoryᵒᵖ} (x : (P.restrict S).left.obj n) :
     ((restrictMap f h).left.app n x).val = f.left.app n x.val := (rfl)
 

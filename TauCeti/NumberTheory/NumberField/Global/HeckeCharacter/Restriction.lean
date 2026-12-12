@@ -128,7 +128,7 @@ theorem finitePart_mul_normPow_of_mem_integralUnits (χ : HeckeCharacter K) (s :
 theorem finitePart_mul_normPow_neg_half_apply (υ : HeckeCharacter K) (x : 𝔸ᶠ[K]ˣ) :
     ((υ * normPow K (-(2⁻¹ : ℂ))).finitePart x : ℂ) =
       υ.finitePart x * ((genIndex K (x : 𝔸ᶠ[K]) : ℝ) ^ (2⁻¹ : ℝ) : ℝ) := by
-  rw [map_mul, ContinuousMonoidHom.mul_apply, Units.val_mul, finitePart_normPow_apply, neg_neg,
+  rw [map_mul, mul_apply, Units.val_mul, finitePart_normPow_apply, neg_neg,
     Complex.ofReal_cpow (by exact_mod_cast genIndex_nonneg _)]
   norm_num
 

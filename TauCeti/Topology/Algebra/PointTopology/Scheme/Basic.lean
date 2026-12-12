@@ -224,6 +224,14 @@ theorem overHomOfAlgHom_map {X Y : Over (Spec (.of k))} (ψ : R →ₐ[k] R') (g
 
 end OverHom
 
+/-- The value at a point over `k` that factors through `U` of the pull-back to `U` of a function
+on the base `Spec k` is its image under `algebraMap`. -/
+theorem Points.sectionValue_appLE {f : X ⟶ Spec (.of k)} (x : Points (R := R) f) {U : X.Opens}
+    (h : U ≤ f ⁻¹ᵁ ⊤) (hx : x.val ⁻¹ᵁ U = ⊤) (t : Γ(Spec (.of k), ⊤)) :
+    x.val.sectionValue (f.appLE ⊤ U h t) = algebraMap k R ((Scheme.ΓSpecIso (.of k)).hom t) := by
+  rw [Scheme.Hom.sectionValue_appLE _ _ _ hx, x.property]
+  exact Scheme.Hom.sectionValue_specMap _ t
+
 /-- The value at a point over `k` of the pull-back of a function on the base `Spec k` is its
 image under `algebraMap`. -/
 theorem Points.sectionValue_app_top {f : X ⟶ Spec (.of k)} (x : Points (R := R) f)
@@ -231,6 +239,13 @@ theorem Points.sectionValue_app_top {f : X ⟶ Spec (.of k)} (x : Points (R := R
     x.val.sectionValue (f.app ⊤ t) = algebraMap k R ((Scheme.ΓSpecIso (.of k)).hom t) := by
   rw [← Scheme.Hom.sectionValue_comp, x.property]
   exact Scheme.Hom.sectionValue_specMap _ t
+
+/-- The value at a point over `k` of the pull-back of a constant `c` on the base `Spec k` is its
+image `algebraMap k R c`. -/
+theorem Points.sectionValue_app_top_ΓSpecIso_inv {f : X ⟶ Spec (.of k)} (x : Points (R := R) f)
+    (c : k) :
+    x.val.sectionValue (f.app ⊤ ((Scheme.ΓSpecIso (.of k)).inv c)) = algebraMap k R c := by
+  rw [Points.sectionValue_app_top, Iso.inv_hom_id_apply]
 
 /-- Apply an affine chart to a point of its coordinate algebra. The equality `hi` says
 that the chart is a morphism over the base. -/
