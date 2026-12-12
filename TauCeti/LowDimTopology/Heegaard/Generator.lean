@@ -302,14 +302,11 @@ theorem point_alpha_eq_iff_betaPoint_beta_eq (g : D.Generator) (q : Point) :
   · intro h
     have hb : g.1.symm (D.beta q) = D.alpha q := by
       rw [Equiv.symm_apply_eq, ← D.beta_coe g, ← point_apply, h]
-    unfold betaPoint
-    rw [hb]
-    exact h
+    simpa [betaPoint, ← point_apply, hb] using h
   · intro h
     have ha : D.alpha q = g.1.symm (D.beta q) := by
       rw [← h, alpha_betaPoint, beta_betaPoint]
-    rw [ha]
-    exact h
+    simpa [betaPoint, ← point_apply, ha] using h
 
 /-- The `α`-curves of the points of a generator on the `β`-curves are all different and exhaust
 the `α`-curves. -/

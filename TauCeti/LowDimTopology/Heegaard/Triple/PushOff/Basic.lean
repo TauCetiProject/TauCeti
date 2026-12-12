@@ -52,11 +52,16 @@ The domains below are the combinatorial inputs of the triangle map `x ⊗ Θ ↦
   (`TauCeti.HeegaardRegionSystem.isTriangleDomain_pushOffTriple_pushOffSmallTriangle`).
 * **The two bigons.** The bigon `Sum.inr (Sum.inr (j, 0))` and the thin region to the right of
   `βⱼ`, the sum of all the other pieces along `βⱼ`, are both domains of `(β, γ)` from every
-  generator through `θⱼ⁰` to the generator through `θⱼ¹` with the same other points, and both
-  avoid the basepoints (`TauCeti.HeegaardRegionSystem.isBetaGammaDomainBetween_pushOffBigon`,
-  `TauCeti.HeegaardRegionSystem.isBetaGammaDomainBetween_pushOffStrip`). Their difference is a
-  periodic domain of `(β, γ)` with boundary `βⱼ - γⱼ`
-  (`TauCeti.HeegaardRegionSystem.pushOffStrip_sub_pushOffBigon_mem_betaGammaPeriodicDomains`).
+  generator through `θⱼ⁰` to the generator through `θⱼ¹` with the same other points
+  (`TauCeti.HeegaardRegionSystem.isBetaGammaDomainBetween_pushOffBigon`,
+  `TauCeti.HeegaardRegionSystem.isBetaGammaDomainBetween_pushOffStrip`). Both vanish on the
+  regions of `H` (`TauCeti.HeegaardRegionSystem.pushOffBigon_inl`,
+  `TauCeti.HeegaardRegionSystem.pushOffStrip_inl`), which contain the basepoints
+  (`TauCeti.HeegaardRegionSystem.pushOffTriple_basepoint`). Their difference is a periodic domain
+  of `(β, γ)`
+  (`TauCeti.HeegaardRegionSystem.pushOffStrip_sub_pushOffBigon_mem_betaGammaPeriodicDomains`);
+  geometrically it is the thin annulus between `βⱼ` and `γⱼ`, whose boundary is `βⱼ - γⱼ`, but
+  this boundary is not computed here.
   So `Θ` is the generator of `(β, γ)` from which all these bigons start, its top generator.
 
 ## Main definitions
@@ -393,16 +398,20 @@ theorem pushOffGammaNext_symm_inr (q : Point) :
     (H.pushOffGammaNext p hp).symm (.inr q) = ((H.pushOffBetaNext p hp).symm (.inl q)).swap :=
   (rfl)
 
+/-- The fibre of the `γ`-curves on the points of `β ∩ γ` and of `α ∩ γ`. -/
+private theorem sumElim_pushOffGammaNext (y : Fin n × Fin 2 ⊕ Point) :
+    Sum.elim Prod.fst H.beta (H.pushOffGammaNext p hp y) = Sum.elim Prod.fst H.beta y := by
+  have h := sumElim_pushOffBetaNext hp y.swap
+  rw [pushOffGammaNext_apply]
+  generalize H.pushOffBetaNext p hp y.swap = z at h
+  rcases y with x | q <;> rcases z with z | z <;> simpa using h
+
 /-- The successor along the `γ`-curves of the push-off triple is one cycle on every `γ`-curve. -/
 theorem pushOffGammaNext_isCycleOn (j : Fin n) :
     (H.pushOffGammaNext p hp).IsCycleOn {y | Sum.elim Prod.fst H.beta y = j} := by
   refine isCycleOn_fiber_of_forall_sameCycle_apply (e := Sum.inr) (f := H.beta)
-    H.betaNext_isCycleOn (fun y => ?_) (fun q => rfl) (fun q => ?_) (fun y => ?_) j
-  · have h := sumElim_pushOffBetaNext hp y.swap
-    rw [pushOffGammaNext_apply]
-    obtain ⟨z, hz⟩ : ∃ z, H.pushOffBetaNext p hp y.swap = z := ⟨_, rfl⟩
-    rw [hz] at h ⊢
-    rcases y with x | q <;> rcases z with z | z <;> simpa using h
+    H.betaNext_isCycleOn (sumElim_pushOffGammaNext hp) (fun q => rfl) (fun q => ?_)
+    (fun y => ?_) j
   · by_cases hq : p (H.beta q) = q
     · obtain ⟨j, rfl⟩ : ∃ j, q = p j := ⟨_, hq.symm⟩
       rw [← pushOffGammaNext_inl_one hp, ← pushOffGammaNext_inl_zero hp,
@@ -805,6 +814,7 @@ theorem pushOffTriple_gammaRight_inl_one (j : Fin n) :
 
 /-- The `β`-arc ending at a point `q` of `α ∩ β` has the piece starting at its start on its
 right. -/
+@[simp]
 theorem pushOffTriple_betaRight_betaNext_symm_inl (q : Point) :
     (H.pushOffTriple p hp).betaRight ((H.pushOffBetaNext p hp).symm (.inl q)) =
       .inr ((H.pushOffBetaNext p hp).symm (.inl q)) :=
@@ -812,6 +822,7 @@ theorem pushOffTriple_betaRight_betaNext_symm_inl (q : Point) :
 
 /-- The `β`-arc ending at a point `q` of `α ∩ β` has the region of `H` to the left of the old arc
 ending at `q` on its left. -/
+@[simp]
 theorem pushOffTriple_betaLeft_betaNext_symm_inl (q : Point) :
     (H.pushOffTriple p hp).betaLeft ((H.pushOffBetaNext p hp).symm (.inl q)) =
       .inl (H.betaLeft (H.betaNext.symm q)) :=
@@ -819,6 +830,7 @@ theorem pushOffTriple_betaLeft_betaNext_symm_inl (q : Point) :
 
 /-- The `γ`-arc ending at the copy `q'` of a point `q` has the piece starting at the start of the
 `β`-arc ending at `q` on its left. -/
+@[simp]
 theorem pushOffTriple_gammaLeft_gammaNext_symm_inr (q : Point) :
     (H.pushOffTriple p hp).gammaLeft ((H.pushOffGammaNext p hp).symm (.inr q)) =
       .inr ((H.pushOffBetaNext p hp).symm (.inl q)) :=
@@ -826,6 +838,7 @@ theorem pushOffTriple_gammaLeft_gammaNext_symm_inr (q : Point) :
 
 /-- The `γ`-arc ending at the copy `q'` of a point `q` has the region of `H` to the right of the
 old arc ending at `q` on its right. -/
+@[simp]
 theorem pushOffTriple_gammaRight_gammaNext_symm_inr (q : Point) :
     (H.pushOffTriple p hp).gammaRight ((H.pushOffGammaNext p hp).symm (.inr q)) =
       .inl (H.betaRight (H.betaNext.symm q)) :=
@@ -917,35 +930,12 @@ private theorem pushOffTriple_alphaArcBoundary_alphaBoundary
       Sum.elim (fun q => -D (.inr (.inl q))) fun q => D (.inr (.inl q)) := by
   funext y
   obtain ⟨q, rfl | rfl⟩ := H.exists_eq_pushOffAlphaFirst_or_eq_pushOffAlphaSecond y <;>
-    by_cases hq : H.IsPositiveCrossing q
-  · simp only [HeegaardTripleRegionSystem.alphaArcBoundary_apply,
-      HeegaardTripleRegionSystem.alphaBoundary_apply, pushOffTriple_alphaNext,
-      pushOffAlphaNext_symm_pushOffAlphaFirst, pushOffTriple_alphaLeft_pushOffAlphaSecond,
-      pushOffTriple_alphaRight_pushOffAlphaSecond,
-      pushOffTriple_alphaLeft_pushOffAlphaFirst_of_isPositiveCrossing hq,
-      pushOffTriple_alphaRight_pushOffAlphaFirst_of_isPositiveCrossing hq, hprev, hinl]
-    simp [pushOffAlphaFirst_of_isPositiveCrossing hq]
-  · simp only [HeegaardTripleRegionSystem.alphaArcBoundary_apply,
-      HeegaardTripleRegionSystem.alphaBoundary_apply, pushOffTriple_alphaNext,
-      pushOffAlphaNext_symm_pushOffAlphaFirst, pushOffTriple_alphaLeft_pushOffAlphaSecond,
-      pushOffTriple_alphaRight_pushOffAlphaSecond,
-      pushOffTriple_alphaLeft_pushOffAlphaFirst_of_not_isPositiveCrossing hq,
-      pushOffTriple_alphaRight_pushOffAlphaFirst_of_not_isPositiveCrossing hq, hprev, hinl]
-    simp [pushOffAlphaFirst_of_not_isPositiveCrossing hq]
-  · simp only [HeegaardTripleRegionSystem.alphaArcBoundary_apply,
-      HeegaardTripleRegionSystem.alphaBoundary_apply, pushOffTriple_alphaNext,
-      pushOffAlphaNext_symm_pushOffAlphaSecond, pushOffTriple_alphaLeft_pushOffAlphaSecond,
-      pushOffTriple_alphaRight_pushOffAlphaSecond,
-      pushOffTriple_alphaLeft_pushOffAlphaFirst_of_isPositiveCrossing hq,
-      pushOffTriple_alphaRight_pushOffAlphaFirst_of_isPositiveCrossing hq, hprev, hinl]
-    simp [pushOffAlphaSecond_of_isPositiveCrossing hq]
-  · simp only [HeegaardTripleRegionSystem.alphaArcBoundary_apply,
-      HeegaardTripleRegionSystem.alphaBoundary_apply, pushOffTriple_alphaNext,
-      pushOffAlphaNext_symm_pushOffAlphaSecond, pushOffTriple_alphaLeft_pushOffAlphaSecond,
-      pushOffTriple_alphaRight_pushOffAlphaSecond,
-      pushOffTriple_alphaLeft_pushOffAlphaFirst_of_not_isPositiveCrossing hq,
-      pushOffTriple_alphaRight_pushOffAlphaFirst_of_not_isPositiveCrossing hq, hprev, hinl]
-    simp [pushOffAlphaSecond_of_not_isPositiveCrossing hq]
+    by_cases hq : H.IsPositiveCrossing q <;>
+    simp [pushOffTriple_alphaLeft_pushOffAlphaFirst_of_isPositiveCrossing,
+      pushOffTriple_alphaRight_pushOffAlphaFirst_of_isPositiveCrossing,
+      pushOffTriple_alphaLeft_pushOffAlphaFirst_of_not_isPositiveCrossing,
+      pushOffTriple_alphaRight_pushOffAlphaFirst_of_not_isPositiveCrossing, hq, hprev, hinl] <;>
+    simp [pushOffAlphaFirst, pushOffAlphaSecond, hq]
 
 /-- **The small triangles of the push-off triple.** Let `x` be a generator of `(α, β)` passing
 through the chosen point `p j` of every `β`-curve, and `x'` the generator of `(α, γ)` at the copies
@@ -983,8 +973,7 @@ theorem isTriangleDomain_pushOffTriple_pushOffSmallTriangle
   · rw [pushOffTriple_alphaArcBoundary_alphaBoundary (fun r => rfl) hprev]
     rcases y with q | q <;> simp [hgc', -HeegaardIntersectionSystem.generatorChain_apply]
   · rcases y with q | ⟨j, k⟩
-    · simp [pushOffTriple_betaLeft_betaNext_symm_inl, pushOffTriple_betaRight_betaNext_symm_inl,
-        hprev]
+    · simp [hprev]
     · rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;>
         simp [-HeegaardIntersectionSystem.generatorChain_apply, hpj,
           generatorChain_pushOffTheta]
@@ -992,8 +981,7 @@ theorem isTriangleDomain_pushOffTriple_pushOffSmallTriangle
     · rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;>
         simp [-HeegaardIntersectionSystem.generatorChain_apply, hpj,
           generatorChain_pushOffTheta]
-    · simp [pushOffTriple_gammaLeft_gammaNext_symm_inr, pushOffTriple_gammaRight_gammaNext_symm_inr,
-        hprev, hgc', -HeegaardIntersectionSystem.generatorChain_apply]
+    · simp [hprev, hgc', -HeegaardIntersectionSystem.generatorChain_apply]
 
 variable (Point Region) in
 /-- The bigon of the push-off triple between `βⱼ` and the finger of `γⱼ`: the piece starting at
@@ -1065,8 +1053,7 @@ theorem isBetaGammaDomainBetween_pushOffBigon {a : Fin n → Fin 2} {j : Fin n} 
     ⟨pushOffTriple_alphaBoundary_eq_zero (fun r => rfl) (by simp [hprev]), funext fun y => ?_,
       funext fun y => ?_⟩
   · rcases y with q | ⟨i, k⟩
-    · simp [pushOffTriple_betaLeft_betaNext_symm_inl, pushOffTriple_betaRight_betaNext_symm_inl,
-        hprev]
+    · simp [hprev]
     · by_cases hi : i = j
       · subst hi
         rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;> simp [ha]
@@ -1078,8 +1065,7 @@ theorem isBetaGammaDomainBetween_pushOffBigon {a : Fin n → Fin 2} {j : Fin n} 
         rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;> simp [ha]
       · rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;>
           simp [hi]
-    · simp [pushOffTriple_gammaLeft_gammaNext_symm_inr,
-        pushOffTriple_gammaRight_gammaNext_symm_inr, hprev]
+    · simp [hprev]
 
 /-- **The thin region to the right of `βⱼ`** is a domain of `(β, γ)` from every generator through
 `θⱼ⁰` to the generator through `θⱼ¹` with the same other points. -/
@@ -1094,11 +1080,7 @@ theorem isBetaGammaDomainBetween_pushOffStrip {a : Fin n → Fin 2} {j : Fin n} 
     ⟨pushOffTriple_alphaBoundary_eq_zero (fun r => rfl) hprev, funext fun y => ?_,
       funext fun y => ?_⟩
   · rcases y with q | ⟨i, k⟩
-    · simp only [HeegaardTripleRegionSystem.betaArcBoundary_apply,
-        HeegaardTripleRegionSystem.betaBoundary_apply, pushOffTriple_betaNext,
-        pushOffTriple_betaLeft_betaNext_symm_inl, pushOffTriple_betaRight_betaNext_symm_inl,
-        hprev]
-      simp
+    · simp [hprev]
     · by_cases hi : i = j
       · subst hi
         rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;> simp [ha, hp]
@@ -1110,14 +1092,11 @@ theorem isBetaGammaDomainBetween_pushOffStrip {a : Fin n → Fin 2} {j : Fin n} 
         rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;> simp [ha, hp]
       · rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;>
           simp [hi, hp]
-    · simp only [HeegaardTripleRegionSystem.gammaArcBoundary_apply,
-        HeegaardTripleRegionSystem.gammaBoundary_apply, pushOffTriple_gammaNext,
-        pushOffTriple_gammaLeft_gammaNext_symm_inr, pushOffTriple_gammaRight_gammaNext_symm_inr,
-        hprev]
-      simp
+    · simp [hprev]
 
-/-- The difference of the two bigons from `θⱼ⁰` to `θⱼ¹` is a periodic domain of `(β, γ)`; its
-boundary is `βⱼ - γⱼ`. -/
+/-- The difference of the two bigons from `θⱼ⁰` to `θⱼ¹` is a periodic domain of `(β, γ)`.
+Geometrically it is the thin annulus between `βⱼ` and `γⱼ`, whose boundary is `βⱼ - γⱼ`; only
+the membership is stated here. -/
 theorem pushOffStrip_sub_pushOffBigon_mem_betaGammaPeriodicDomains (j : Fin n) :
     H.pushOffStrip j - pushOffBigon Point Region j ∈
       (H.pushOffTriple p hp).betaGammaPeriodicDomains :=
