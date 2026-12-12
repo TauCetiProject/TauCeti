@@ -131,7 +131,6 @@ theorem derivation_apply_star (x : CayleyDickson ℍ[R]) :
 
 Since `trace (x * star y)` is the polar form of the norm (`normSq_add_eq_add_trace_mul_star`),
 this is the infinitesimal norm-preservation `d/dt|₀ N(x + t • D x) = 0`. -/
-@[simp]
 theorem trace_mul_star_derivation_apply_self_eq_zero (x : CayleyDickson ℍ[R]) :
     trace (x * star ((D : Module.End R (CayleyDickson ℍ[R])) x)) = 0 :=
   degreeTwoAlgebraData.trace_mul_conj_derivation_apply_self_eq_zero D x
