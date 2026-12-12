@@ -38,7 +38,10 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι]
 
-private theorem poisson_mul_multinomialWeight (r : ℝ≥0) (p : StdSimplex ℝ≥0 ι)
+/-- **Poisson allocation at a single count vector.** The probability that a Poisson total of rate
+`r` equals `∑ i, k i`, times the multinomial weight of `k` for the weights of `p`, is the
+probability that independent Poisson counts of rates `r * p.weights i` equal `k`. -/
+theorem poisson_mul_multinomialWeight (r : ℝ≥0) (p : StdSimplex ℝ≥0 ι)
     (k : ι → ℕ) :
     poissonMeasure r {∑ i, k i} * multinomialWeight p.weights k =
       ∏ i, poissonMeasure (r * p.weights i) {k i} := by

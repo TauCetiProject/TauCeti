@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Data.Nat.Choose.Multinomial
 public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.Data.Nat.Log
 import Mathlib.Data.Nat.Choose.Factorization
 import Mathlib.RingTheory.MvPolynomial.Basic
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 
 /-!
 # Multinomial coefficients
@@ -23,9 +25,13 @@ import Mathlib.RingTheory.MvPolynomial.Basic
   `Nat.multinomial s α`. For `f i e = x i ^ e` this is the multinomial theorem. In the method of
   moments it regroups the expansion of a `k`-th power of a sum of independent variables by the
   multiplicity with which each variable occurs. In particular, the number of words of length `k`
-  in which each letter `c` occurs `α c` times is `Nat.multinomial univ α`
-  (`Finset.card_filter_forall_card_filter_eq`). Taking `f i e = x i ^ e` on a single count vector
-  sums `∏ j, x (t j)` over the tuples with that count vector.
+  in which each letter `c` occurs `α c` times is `Nat.multinomial univ α` when `∑ c, α c = k`,
+  and `0` otherwise (`Finset.card_filter_forall_card_filter_eq`). Summing `∏ j, f (t j)` over the
+  `k`-tuples with a fixed count vector `α` gives `Nat.multinomial univ α * ∏ i, f i ^ α i` when
+  `∑ i, α i = k`, and `0` otherwise (`Finset.sum_filter_card_filter_prod_eq`). Splitting the words
+  of length `∑ i, D i` into consecutive blocks of lengths `D i` along `finSigmaFinEquiv`, the same
+  sum over the words with a fixed count vector `d i` in each block `i` factors over the blocks
+  (`Finset.sum_filter_card_filter_finSigmaFinEquiv_prod_eq`).
 -/
 
 public section
@@ -93,18 +99,47 @@ theorem card_filter_forall_card_filter_eq {ι : Type*} [Fintype ι] [DecidableEq
 
 /-- Summing `∏ j, f (t j)` over the `k`-tuples `t` in which each `i` occurs exactly `α i` times
 gives `Nat.multinomial univ α * ∏ i, f i ^ α i` when the counts add up to `k`, and `0` otherwise:
-exactly `Nat.multinomial univ α` tuples have the count vector `α`, and each contributes
-`∏ i, f i ^ α i`. -/
+when `∑ i, α i = k`, exactly `Nat.multinomial univ α` tuples have the count vector `α`, and each
+contributes `∏ i, f i ^ α i`; otherwise no tuple has the count vector `α`. -/
 theorem sum_filter_card_filter_prod_eq {ι R : Type*} [Fintype ι] [DecidableEq ι]
     [CommSemiring R] (f : ι → R) (k : ℕ) (α : ι → ℕ) :
     ∑ t : Fin k → ι with ∀ i, #{j | t j = i} = α i, ∏ j, f (t j) =
       if ∑ i, α i = k then (Nat.multinomial univ α : R) * ∏ i, f i ^ α i else 0 := by
   have hprod (t : Fin k → ι) (ht : ∀ i, #{j | t j = i} = α i) :
       ∏ j, f (t j) = ∏ i, f i ^ α i := by
-    rw [← prod_fiberwise_of_maps_to' fun j _ ↦ mem_univ (t j)]
-    simp only [prod_const, ht]
+    rw [← TauCeti.prod_pow_card_filter_eq_prod_comp (fun j _ ↦ mem_univ (t j)) f]
+    simp only [ht]
   rw [sum_congr rfl fun t ht ↦ hprod t (mem_filter.1 ht).2, sum_const,
     card_filter_forall_card_filter_eq, nsmul_eq_mul]
   split_ifs <;> simp
+
+/-- **Weighted word counts in blocks.** Split the words `w` of length `∑ i, D i` into consecutive
+blocks of lengths `D i` along `finSigmaFinEquiv`. If `∑ c, d i c = D i` for every `i`, then summing
+`∏ k, f (w k)` over the words whose block `i` contains each letter `c` exactly `d i c` times gives
+`∏ i, Nat.multinomial univ (d i) * ∏ c, f c ^ d i c`. -/
+theorem sum_filter_card_filter_finSigmaFinEquiv_prod_eq {ι R : Type*} [Fintype ι] [DecidableEq ι]
+    [CommSemiring R] {m : ℕ} (D : Fin m → ℕ) (d : Fin m → ι → ℕ) (hd : ∀ i, ∑ c, d i c = D i)
+    (f : ι → R) :
+    ∑ w : Fin (∑ i, D i) → ι with ∀ i c, #{j : Fin (D i) | w (finSigmaFinEquiv ⟨i, j⟩) = c} =
+        d i c, ∏ k, f (w k) =
+      ∏ i, (Nat.multinomial univ (d i) : R) * ∏ c, f c ^ d i c := by
+  -- Reindex the words as families of blocks, then factor the sum over the blocks.
+  let Φ : (Fin (∑ i, D i) → ι) ≃ ((i : Fin m) → Fin (D i) → ι) :=
+    (finSigmaFinEquiv.symm.arrowCongr (Equiv.refl ι)).trans (Equiv.piCurry fun _ _ ↦ ι)
+  have hΦ (w : Fin (∑ i, D i) → ι) (i : Fin m) (j : Fin (D i)) :
+      Φ w i j = w (finSigmaFinEquiv ⟨i, j⟩) := by
+    simp [Φ, Sigma.curry]
+  rw [sum_equiv Φ (t := Fintype.piFinset fun i ↦
+      ({v : Fin (D i) → ι | ∀ c, #{j | v j = c} = d i c} : Finset _))
+      (g := fun u ↦ ∏ i, ∏ j, f (u i j)),
+    ← prod_univ_sum (fun i ↦ ({v : Fin (D i) → ι | ∀ c, #{j | v j = c} = d i c} : Finset _))
+      fun _ v ↦ ∏ j, f (v j)]
+  · refine prod_congr rfl fun i _ ↦ ?_
+    simp only [sum_filter_card_filter_prod_eq, hd i, ↓reduceIte]
+  · intro w
+    simp [Fintype.mem_piFinset, hΦ]
+  · intro w _
+    rw [← finSigmaFinEquiv.prod_comp, Fintype.prod_sigma]
+    simp [hΦ]
 
 end Finset

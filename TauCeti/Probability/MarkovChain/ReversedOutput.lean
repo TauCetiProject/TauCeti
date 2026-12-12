@@ -222,7 +222,7 @@ theorem markovChainLaw_marks_eq [Countable S] [MeasurableSingletonClass S] [IsMa
 
 /-- The paths whose first `T` steps have the classes `w 0, …, w (T - 1)` and whose state at time
 `T` is `x` form a measurable set. -/
-private theorem measurableSet_marks_eq [Countable S] [MeasurableSingletonClass S] (T : ℕ)
+theorem measurableSet_marks_eq [Countable S] [MeasurableSingletonClass S] (T : ℕ)
     (w : Fin T → C) (x : S) :
     MeasurableSet
       {ω : ℕ → S | (∀ k : Fin T, mark (ω k) (ω ((k : ℕ) + 1)) = w k) ∧ ω T = x} := by
@@ -240,21 +240,23 @@ theorem markovChainLaw_marks_mem_eq [Countable S] [MeasurableSingletonClass S] [
     markovChainLaw π K
         {ω | (fun k : Fin T ↦ mark (ω k) (ω ((k : ℕ) + 1))) ∈ W ∧ ω T = x} =
       (∑ w ∈ W, ∏ k, p (w k)) * π {x} := by
-  have hset : {ω : ℕ → S | (fun k : Fin T ↦ mark (ω k) (ω ((k : ℕ) + 1))) ∈ W ∧ ω T = x} =
-      ⋃ w ∈ W, {ω | (∀ k : Fin T, mark (ω k) (ω ((k : ℕ) + 1)) = w k) ∧ ω T = x} := by
+  -- Sum the masses of the fibres of the joint label `ω ↦ (word, ω T)` over the pairs `(w, x)`.
+  have hfib (w : Fin T → C) : (fun ω : ℕ → S ↦ ((fun k : Fin T ↦ mark (ω k) (ω ((k : ℕ) + 1))),
+      ω T)) ⁻¹' {(w, x)} = {ω | (∀ k : Fin T, mark (ω k) (ω ((k : ℕ) + 1)) = w k) ∧ ω T = x} := by
     ext ω
-    simp only [Set.mem_ofPred_eq, Set.mem_iUnion, exists_prop]
-    constructor
-    · rintro ⟨hw, rfl⟩
-      exact ⟨_, hw, fun k ↦ rfl, rfl⟩
-    · rintro ⟨w, hw, hk, rfl⟩
-      exact ⟨(funext hk : (fun k : Fin T ↦ mark (ω k) (ω ((k : ℕ) + 1))) = w) ▸ hw, rfl⟩
-  have hdisj : (W : Set (Fin T → C)).PairwiseDisjoint fun w ↦
-      {ω : ℕ → S | (∀ k : Fin T, mark (ω k) (ω ((k : ℕ) + 1)) = w k) ∧ ω T = x} :=
-    fun w _ w' _ hww' ↦ Set.disjoint_left.mpr fun ω h₁ h₂ ↦
-      hww' (funext fun k ↦ (h₁.1 k).symm.trans (h₂.1 k))
-  rw [hset, measure_biUnion_finset hdisj fun w _ ↦ measurableSet_marks_eq T w x, Finset.sum_mul]
-  exact Finset.sum_congr rfl fun w _ ↦ markovChainLaw_marks_eq h T w x
+    simp [funext_iff]
+  have hset : {ω : ℕ → S | (fun k : Fin T ↦ mark (ω k) (ω ((k : ℕ) + 1))) ∈ W ∧ ω T = x} =
+      (fun ω ↦ ((fun k : Fin T ↦ mark (ω k) (ω ((k : ℕ) + 1))), ω T)) ⁻¹'
+        ↑(W.map (Function.Embedding.sectL _ x)) := by
+    ext ω
+    simp [@eq_comm _ x]
+  rw [hset, ← sum_measure_preimage_singleton _ ?_, Finset.sum_map, Finset.sum_mul]
+  · exact Finset.sum_congr rfl fun w _ ↦ by
+      rw [Function.Embedding.sectL_apply, hfib, markovChainLaw_marks_eq h T w x]
+  · simp only [Finset.mem_map]
+    rintro _ ⟨w, -, rfl⟩
+    rw [Function.Embedding.sectL_apply, hfib]
+    exact measurableSet_marks_eq T w x
 
 /-- **The classes of the first steps.** Under the reversed output condition, the mass under
 `markovChainLaw π K` of the paths whose first `T` steps have the classes `w 0, …, w (T - 1)` is
