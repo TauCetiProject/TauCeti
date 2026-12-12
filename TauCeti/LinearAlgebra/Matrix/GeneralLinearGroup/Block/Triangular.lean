@@ -178,6 +178,13 @@ def leviSubgroup (R : Type*) [CommRing R] : Subgroup (GL n R) :=
 @[simp] theorem mem_leviSubgroup {g : GL n R} :
     g ∈ leviSubgroup τ R ↔ ∀ i j : n, τ i ≠ τ j → (g : Matrix n n R) i j = 0 := .rfl
 
+variable {τ} in
+/-- The Levi subgroup is closed under transposition. -/
+theorem transpose_mem_leviSubgroup {g : GL n R} (hg : g ∈ leviSubgroup τ R) :
+    (Matrix.GeneralLinearGroup.transposeMulEquiv n g).unop ∈ leviSubgroup τ R :=
+  (mem_leviSubgroup τ).mpr fun i j hij ↦ by
+    simpa using (mem_leviSubgroup τ).mp hg j i (Ne.symm hij)
+
 /-- The preimage modulo an ideal `I` of the block lower triangular subgroup for a labelling `τ`:
 the invertible matrices whose entry `(i, j)` lies in `I` whenever `τ i < τ j`. For the ring of
 integers of a non-archimedean local field and its maximal ideal this is the standard parahoric

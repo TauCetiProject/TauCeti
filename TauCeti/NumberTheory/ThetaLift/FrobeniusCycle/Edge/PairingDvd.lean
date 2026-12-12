@@ -42,13 +42,10 @@ theorem EdgePairing.pow_dvd_dotProduct_of_mem_allEdgesForms (B : EdgePairing T k
     (hg : g ∈ leviSubgroup (twoBlockLabel r) W) (β : Exponent N k n) (i : ZMod N)
     (hβ : 3 * (j : ℝ) ≤ T.defect a a' i β.val) :
     T.w ^ j ∣ v ⬝ᵥ (diagonal B.weight *ᵥ (T.letterRep n g *ᵥ Pi.single β 1)) := by
-  have hg' : (GeneralLinearGroup.transposeMulEquiv _ g).unop ∈
-      leviSubgroup (twoBlockLabel r) W :=
-    (mem_leviSubgroup _).mpr fun x y hxy ↦ by
-      simpa using (mem_leviSubgroup _).mp hg y x (Ne.symm hxy)
   rw [B.dotProduct_diagonal_mulVec]
   simp only [dotProduct, mulVec_diagonal, Pi.single_apply, mul_ite, mul_one, mul_zero,
     Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-  exact (T.pow_dvd_letterRep_mulVec_of_mem_allEdgesForms hw ha ha' hv hg' β i hβ).mul_right _
+  exact (T.pow_dvd_letterRep_mulVec_of_mem_allEdgesForms hw ha ha' hv
+    (transpose_mem_leviSubgroup hg) β i hβ).mul_right _
 
 end TauCeti.FrobeniusCycle
