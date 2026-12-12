@@ -56,6 +56,8 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
   derivative of `∏_{x ∈ s} Q(x t)` is `∑ₘ gₘ pₘ(s) tᵐ`, with `pₘ(s)` the power sums of `s`.
 * `PowerSeries.X_mul_derivative_expand`: the Euler operator `X * d⁄dX` commutes with `X ↦ Xᵖ` up to
   the factor `p`.
+* `PowerSeries.derivative_pow_char`: in characteristic `p` the derivative of a `p`-th power
+  vanishes.
 * `PowerSeries.iterate_derivative_coe`: iterated derivatives of a polynomial are computed as
   polynomials.
 * `PowerSeries.coeff_iterate_derivative_eq_descFactorial`: the `M`-th coefficient of `f⁽ⁱ⁾` is
@@ -162,6 +164,12 @@ theorem coeff_X_mul_derivative (f : R⟦X⟧) (n : ℕ) :
     coeff n (X * d⁄dX f) = n * coeff n f := by
   have h := coeff_X_pow_mul_iterate_derivative f 1 n
   rwa [pow_one, Function.iterate_one, Nat.descFactorial_one] at h
+
+/-- In characteristic `p`, the derivative of a `p`-th power vanishes. In particular the Euler
+operator `X * d⁄dX` kills every `p`-th power, although `f ^ p` itself may be nonzero. -/
+theorem derivative_pow_char (p : ℕ) [CharP R p] (f : R⟦X⟧) : d⁄dX (f ^ p) = 0 := by
+  rw [derivative_pow, ← map_natCast (C (R := R)), CharP.cast_eq_zero, map_zero, zero_mul,
+    zero_mul]
 
 /-- Rescaling commutes with the Euler operator `X * d⁄dX`. -/
 theorem rescale_X_mul_derivative (a : R) (φ : R⟦X⟧) :
