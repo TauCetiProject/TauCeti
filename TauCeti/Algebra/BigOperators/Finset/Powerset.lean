@@ -16,6 +16,7 @@ public import TauCeti.Algebra.GroupWithZero.Indicator
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.Order.Preorder.Finite
 
 /-!
 # Splitting products and sums over the subsets of a finite set
@@ -67,6 +68,10 @@ Over a commutative ring without zero divisors in which `2 ≠ 0`, the sign chara
 * `Finset.prod_powerset_eq_mul_prod_insert_max`, `Finset.sum_powerset_eq_add_sum_insert_max`:
   splitting a product or sum over `u.powerset` in a linear order into `∅` and nonempty subsets
   grouped by their maximum element.
+* `Finset.exists_sum_eq_zero_and_forall_sum_sdiff_ne_zero`: removing a vanishing subsum can
+  leave a subsum with the same total and with no nonempty vanishing subsum.
+* `Finset.exists_minimal_nonempty_subsum_eq`: a sum over a nonempty finset has an
+  inclusion-minimal nonempty subsum with the same total, including when the total is zero.
 * `TauCeti.exists_minimal_subprod_eq_one`, `TauCeti.exists_minimal_vanishing_subsum`: a trivial
   product with a nontrivial factor has a minimal trivial subproduct with at least two factors, and
   likewise for sums.
@@ -297,6 +302,39 @@ theorem prod_powerset_eq_mul_prod_insert_max [LinearOrder α] (u : Finset α)
     obtain ⟨hxj, hxs⟩ := mem_erase.mp hx
     exact mem_filter.mpr ⟨mem_powerset.mp hsu hxs, lt_of_le_of_ne (le_max' s x hxs) hxj⟩
 
+/-- A finite product can be split into a trivial subproduct and a complementary subproduct
+having no nonempty trivial subproduct. The complementary subproduct has the original total. -/
+@[to_additive /-- A finite sum can be split into a vanishing subsum and a complementary subsum
+having no nonempty vanishing subsum. The complementary subsum has the original total. -/]
+theorem exists_prod_eq_one_and_forall_prod_sdiff_ne_one [DecidableEq α] (s : Finset α) (f : α → β) :
+    ∃ I ⊆ s, (∏ i ∈ I, f i) = 1 ∧ ∀ J ⊆ s \ I, J.Nonempty → ∏ i ∈ J, f i ≠ 1 := by
+  classical
+  let candidates := s.powerset.filter fun I ↦ ∏ i ∈ I, f i = 1
+  obtain ⟨I, hI⟩ := candidates.exists_maximal ⟨∅, by simp [candidates]⟩
+  have ⟨hIs, hI1⟩ : I ⊆ s ∧ ∏ i ∈ I, f i = 1 := by simpa [candidates] using hI.prop
+  refine ⟨I, hIs, hI1, fun J hJ hne hJ1 ↦ ?_⟩
+  obtain ⟨hJs, hdisj⟩ := subset_sdiff.mp hJ
+  have hunion : I ∪ J ∈ candidates := by
+    simp [candidates, union_subset hIs hJs, prod_union hdisj.symm, hI1, hJ1]
+  have hJI : J ⊆ I := subset_union_right.trans (hI.le_of_ge hunion subset_union_left)
+  obtain ⟨j, hj⟩ := hne
+  exact disjoint_left.mp hdisj hj (hJI hj)
+
+/-- A nonempty finite product has an inclusion-minimal nonempty subproduct with the same total. -/
+@[to_additive exists_minimal_nonempty_subsum_eq /-- A nonempty finite sum has an inclusion-minimal
+nonempty subsum with the same total. In particular, a nonempty vanishing sum has a minimal
+nonempty vanishing subsum. -/]
+theorem exists_minimal_nonempty_subprod_eq {s : Finset α} (hs : s.Nonempty) (f : α → β) :
+    ∃ I ⊆ s, I.Nonempty ∧ (∏ i ∈ I, f i) = ∏ i ∈ s, f i ∧
+      ∀ J ⊂ I, J.Nonempty → (∏ i ∈ J, f i) ≠ ∏ i ∈ s, f i := by
+  classical
+  let candidates := s.powerset.filter fun I ↦ I.Nonempty ∧ (∏ i ∈ I, f i) = ∏ i ∈ s, f i
+  obtain ⟨I, hI⟩ := candidates.exists_minimal ⟨s, by simp [candidates, hs]⟩
+  have ⟨hIs, hne, hprod⟩ : I ⊆ s ∧ I.Nonempty ∧ (∏ i ∈ I, f i) = ∏ i ∈ s, f i := by
+    simpa [candidates] using hI.prop
+  refine ⟨I, hIs, hne, hprod, fun J hJI hJ hprodJ ↦ hJI.not_ge (hI.le_of_le ?_ hJI.le)⟩
+  simp [candidates, hJI.le.trans hIs, hJ, hprodJ]
+
 end Finset
 
 namespace TauCeti
@@ -346,20 +384,17 @@ theorem exists_minimal_subprod_eq_one {ι M : Type*} [CommMonoid M] {s : Finset 
     (h : ∏ i ∈ s, f i = 1) (hf : ∃ i ∈ s, f i ≠ 1) :
     ∃ I ⊆ s, 2 ≤ #I ∧ ∏ i ∈ I, f i = 1 ∧ ∀ J ⊂ I, J.Nonempty → ∏ i ∈ J, f i ≠ 1 := by
   classical
-  -- Choose `I` of least cardinality among the nonempty trivial subproducts of nontrivial factors.
   let t := s.filter (f · ≠ 1)
-  let F := t.powerset.filter fun J ↦ J.Nonempty ∧ ∏ i ∈ J, f i = 1
-  have htF : t ∈ F := by
+  have ht : t.Nonempty := by
     obtain ⟨i, hi, hfi⟩ := hf
-    exact mem_filter.mpr ⟨mem_powerset_self t, ⟨i, mem_filter.mpr ⟨hi, hfi⟩⟩,
-      by rw [prod_filter_ne_one, h]⟩
-  obtain ⟨I, hIF, hImin⟩ := F.exists_min_image card ⟨t, htF⟩
-  obtain ⟨hIt, hIne, hI1⟩ : I ⊆ t ∧ I.Nonempty ∧ ∏ i ∈ I, f i = 1 := by simpa [F] using hIF
-  refine ⟨I, hIt.trans (filter_subset _ s), ?_, hI1, fun J hJI hJ hJ1 ↦ ?_⟩
-  · by_contra! hI
-    obtain ⟨i, rfl⟩ := card_eq_one.mp (le_antisymm (Nat.lt_succ_iff.mp hI) hIne.card_pos)
-    exact (mem_filter.mp (hIt (mem_singleton_self i))).2 (by simpa using hI1)
-  · exact (card_lt_card hJI).not_ge (hImin J (by simpa [F, hJ, hJ1] using hJI.subset.trans hIt))
+    exact ⟨i, mem_filter.mpr ⟨hi, hfi⟩⟩
+  have ht1 : ∏ i ∈ t, f i = 1 := (prod_filter_ne_one (f := f) s).trans h
+  obtain ⟨I, hIt, hIne, hI1, hImin⟩ := exists_minimal_nonempty_subprod_eq ht f
+  rw [ht1] at hI1 hImin
+  refine ⟨I, hIt.trans (filter_subset _ s), ?_, hI1, hImin⟩
+  by_contra! hI
+  obtain ⟨i, rfl⟩ := card_eq_one.mp (le_antisymm (Nat.lt_succ_iff.mp hI) hIne.card_pos)
+  exact (mem_filter.mp (hIt (mem_singleton_self i))).2 (by simpa using hI1)
 
 section SignCharacters
 
