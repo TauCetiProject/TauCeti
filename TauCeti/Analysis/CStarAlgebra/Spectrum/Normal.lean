@@ -21,8 +21,8 @@ eigenvalues of a normal `P` bounds `e^{tP}` by `e^{ηt}` for `t ≥ 0`.
 
 ## Main results
 
-* `nnNorm_pow_eq_spectralRadius_pow`: in a nontrivial C⋆-algebra, `‖aᵏ‖₊ = ρ(a)ᵏ` for normal `a`
-  and every `k`; in the zero algebra this fails at `k = 0`, where `‖a⁰‖₊ = 0` and `ρ(a)⁰ = 1`.
+* `eNorm_pow_eq_spectralRadius_pow`: in a nontrivial C⋆-algebra, `‖aᵏ‖ₑ = ρ(a)ᵏ` for normal `a`
+  and every `k`; in the zero algebra this fails at `k = 0`, where `‖a⁰‖ₑ = 0` and `ρ(a)⁰ = 1`.
 * `norm_pow_le_exp_of_spectralRadius_le`: if `a` is normal, `K ≥ 0`, `ρ(a) ≤ 1 + Kτ` and
   `kτ ≤ T`, then `‖aᵏ‖ ≤ e^{KT}`.
 * `norm_exp_le_of_isStarNormal`: if `a` is normal and every point of its spectrum has real part at
@@ -43,16 +43,19 @@ public section
 open NormedSpace
 open scoped ENNReal NNReal
 
+namespace TauCeti
+
 variable {A : Type*} [CStarAlgebra A]
 
 /-- In a nontrivial C⋆-algebra the norm of every power of a normal element is the power of its
 spectral radius. Nontriviality is needed only for `k = 0`. -/
-theorem nnNorm_pow_eq_spectralRadius_pow [Nontrivial A] {a : A} [IsStarNormal a] (k : ℕ) :
-    (‖a ^ k‖₊ : ℝ≥0∞) = spectralRadius ℂ a ^ k := by
+theorem eNorm_pow_eq_spectralRadius_pow [Nontrivial A] {a : A} [IsStarNormal a] (k : ℕ) :
+    ‖a ^ k‖ₑ = spectralRadius ℂ a ^ k := by
   rcases eq_or_ne k 0 with rfl | hk
   · simp
-  rw [IsStarNormal.spectralRadius_eq_nnNorm, ← ENNReal.coe_pow, ENNReal.coe_inj, ← NNReal.coe_inj,
-    coe_nnNorm, NNReal.coe_pow, coe_nnNorm, CFC.norm_pow ℂ a k hk]
+  rw [IsStarNormal.spectralRadius_eq_eNorm]
+  simpa only [ofReal_norm, ENNReal.ofReal_pow (norm_nonneg _)] using
+    congrArg ENNReal.ofReal (CFC.norm_pow ℂ a k hk)
 
 /-- **Von Neumann's condition is sufficient for normal elements**: if `a` is normal and
 `ρ(a) ≤ 1 + Kτ` with `K ≥ 0`, then `‖aᵏ‖ ≤ e^{KT}` whenever `kτ ≤ T`. -/
@@ -84,3 +87,5 @@ theorem norm_exp_le_of_isStarNormal {a : A} [IsStarNormal a] {η : ℝ}
   rw [Complex.norm_exp, smul_eq_mul, Complex.re_ofReal_mul, mul_comm η]
   gcongr
   exact hη z hz
+
+end TauCeti
