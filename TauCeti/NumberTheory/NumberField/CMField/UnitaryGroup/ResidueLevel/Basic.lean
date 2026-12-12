@@ -113,6 +113,27 @@ theorem residueProj_apply (w : HeightOneSpectrum (𝓞 E)) (g : integralAdelicUn
       GeneralLinearGroup.map (residue (w.adicCompletionIntegers E)) (integralProj E ι w g) :=
   (rfl)
 
+open FiniteAdeleRing in
+/-- The residue of an integral scalar matrix is the scalar matrix of the reduced idele. -/
+theorem residueProj_eq_scalar {g : integralAdelicUnitaryGroup E ι} {z : integralUnits (𝓞 E) E}
+    (hg : ((g : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) =
+      GeneralLinearGroup.scalar ι (z : (𝔸ᶠ[E])ˣ)) (v : HeightOneSpectrum (𝓞 E)) :
+    residueProj E ι v g = GeneralLinearGroup.scalar ι (v.integralUnitsReduction z) := by
+  let a : (v.adicCompletionIntegers E).unitGroup :=
+    ⟨unitsProj E v z, (Valuation.mem_unitGroup_iff _ Valued.v _).2 (by
+      rw [coe_unitsProj_apply]
+      exact mem_integralUnits_iff.1 z.property v)⟩
+  have hlocal : integralProj E ι v g =
+      GeneralLinearGroup.scalar ι ((v.adicCompletionIntegers E).unitGroupMulEquiv a) := by
+    rw [integralProj_eq_iff, finiteAdelicUnitaryGroup.proj_eq_scalar hg,
+      GeneralLinearGroup.map_scalar]
+    apply congrArg (GeneralLinearGroup.scalar ι) ∘ Units.ext
+    simp [a]
+  rw [residueProj_apply, hlocal, GeneralLinearGroup.map_scalar,
+    integralUnitsReduction_eq_of_unitsProj_eq v z a rfl]
+  exact congrArg (GeneralLinearGroup.scalar ι) (Units.ext
+    (ValuationSubring.coe_unitGroupToResidueFieldUnits_apply _ _).symm)
+
 /-- The reduction at `w` of the determinant of `k ∈ K₀` is the determinant of the reduction
 `k mod w`. -/
 @[simp]
