@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.EulerProduct
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
+import TauCeti.LinearAlgebra.LinearIndependent.Restrict
 import TauCeti.LinearAlgebra.Matrix.CokernelIndex
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
@@ -398,27 +399,24 @@ theorem IsLatticeOfRank.nonempty_linearEquiv
   classical
   obtain ⟨x, a, hx, rfl⟩ := isLatticeOfRank_iff.1 hL
   -- Finitely many rows `T` of `x` already have linearly independent columns.
-  let f (k : κ) : Submodule E (Fin r → E) :=
-    LinearMap.ker ((LinearMap.proj (R := E) (φ := fun _ : κ ↦ E) k).comp x.mulVecLin)
-  obtain ⟨T, hT⟩ := Finset.exists_inf_eq_iInf f
-  have hxT : LinearIndependent E (x.submatrix ((↑) : T → κ) id).col := by
-    refine Matrix.mulVec_injective_iff.1 fun v w hvw ↦ Matrix.mulVec_injective_iff.2 hx ?_
-    have h : v - w ∈ T.inf f := Submodule.mem_finsetInf.2 fun k hk ↦ by
-      simp only [f, LinearMap.mem_ker, LinearMap.comp_apply, Matrix.mulVecLin_apply,
-        Matrix.mulVec_sub, LinearMap.proj_apply, Pi.sub_apply, sub_eq_zero]
-      exact congrFun hvw ⟨k, hk⟩
-    rw [hT, Submodule.mem_iInf] at h
-    exact funext fun k ↦ by simpa [f, Matrix.mulVec_sub, sub_eq_zero] using h k
+  obtain ⟨T, hxT⟩ := hx.exists_finset_linearIndependent_restrict
+  replace hxT : LinearIndependent E (x.submatrix ((↑) : T → κ) id).col := by
+    rw [funext (x.col_submatrix_eq_comp _ id)]
+    exact hxT
   -- A left inverse `l` of the rows `T` of `B` recovers the coordinates in the columns of `B`.
   obtain ⟨l, hl⟩ := Matrix.exists_mul_map_mul_eq_one_of_linearIndependent_col hxT a
   set B := x.map (algebraMap E 𝔸ᶠ[E]) * (a : Matrix (Fin r) (Fin r) 𝔸ᶠ[E])
-  replace hl : l * B.submatrix ((↑) : T → κ) id = 1 := hl
+  replace hl : l * B.submatrix ((↑) : T → κ) id = 1 := by
+    rwa [Matrix.submatrix_mul _ _ _ id _ Function.bijective_id, Matrix.submatrix_map,
+      Matrix.submatrix_id_id]
   have h_inj : Function.Injective (colMap B) := by
     refine (injective_iff_map_eq_zero _).2 fun c hc ↦ funext fun j ↦ Subtype.val_injective ?_
     rw [Matrix.linearCombination_col_eq_mulVec] at hc
-    have hcT : B.submatrix ((↑) : T → κ) id *ᵥ (fun i ↦ (c i : 𝔸ᶠ[E])) = 0 :=
-      funext fun k ↦ congrFun hc k
-    simpa [Matrix.mulVec_mulVec, hl] using congrFun (congrArg (l *ᵥ ·) hcT) j
+    have hcT : B.submatrix ((↑) : T → κ) id *ᵥ (fun i ↦ algebraMap _ 𝔸ᶠ[E] (c i)) = 0 := by
+      rw [← Equiv.coe_refl, Matrix.submatrix_mulVec_equiv, Equiv.refl_symm, Equiv.coe_refl,
+        Function.comp_id, hc, Pi.zero_comp]
+    simpa using congrFun (Matrix.mulVec_injective_of_mul_eq_one hl
+      (hcT.trans (Matrix.mulVec_zero _).symm)) j
   exact ⟨((LinearEquiv.ofInjective _ h_inj).trans (LinearEquiv.ofEq _ _ (range_colMap B))).symm⟩
 
 /-- **The Euler product of the sums over sublattices.** For a lattice `L` of rank `r` in `𝔸_f^κ`
