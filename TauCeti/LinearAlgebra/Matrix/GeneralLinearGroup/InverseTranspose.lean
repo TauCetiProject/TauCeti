@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.Coset.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
-public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 import Mathlib.Algebra.Group.Units.Opposite
 import Mathlib.Algebra.Group.Equiv.Opposite
@@ -50,8 +49,6 @@ part of the pinned type-`A` graph automorphism.
   invertible matrix is unitary exactly when its inverse transpose is its entrywise star.
 * `Matrix.inverseTranspose_mem_unitaryGroupOf`: for `S * K = 1`, `g ∈ unitaryGroupOf S` implies
   `inverseTranspose g ∈ unitaryGroupOf Kᵀ`.
-* `Matrix.UnitaryGroup.toUnits_conj_eq_inverseTranspose`: on the standard unitary group, inverse
-  transpose is the entrywise star conjugation `Matrix.UnitaryGroup.conj`.
 
 ## Formalization source
 
@@ -234,17 +231,3 @@ theorem inverseTranspose_mem_unitaryGroupOf {S K : Matrix n n R} (hSK : S * K = 
     congrArg Matrix.transpose h
 
 end Matrix
-
-namespace Matrix.UnitaryGroup
-
-variable {R n : Type*} [CommRing R] [StarRing R] [Fintype n] [DecidableEq n]
-
-/-- On the unitary group, inverse transpose is entrywise star conjugation: viewed in the general
-linear group, `Matrix.UnitaryGroup.conj u` is the inverse transpose of `u`. -/
-theorem toUnits_conj_eq_inverseTranspose (u : unitaryGroup n R) :
-    Unitary.toUnits (conj u) = GeneralLinearGroup.inverseTranspose (Unitary.toUnits u) := by
-  ext i j
-  simp [Unitary.val_toUnits_apply, GeneralLinearGroup.coe_inverseTranspose,
-    Unitary.val_inv_toUnits_apply, Matrix.star_apply, starRingEnd_apply]
-
-end Matrix.UnitaryGroup
