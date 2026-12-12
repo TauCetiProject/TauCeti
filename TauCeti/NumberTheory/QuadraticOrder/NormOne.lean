@@ -116,16 +116,7 @@ theorem norm_coe (z : toSubalgebra D hD) :
     QuadraticAlgebra.norm (z : QuadraticAlgebra ℚ (D : ℚ) 0) =
       (_root_.Algebra.norm ℤ z : ℚ) := by
   obtain ⟨w, rfl⟩ := (equivToSubalgebra D hD).surjective z
-  rw [coe_equivToSubalgebra_apply, lift_apply, norm_equivToSubalgebra]
-  have hp := parameter_discr D hD
-  rw [QuadraticAlgebra.discr_def] at hp
-  have hpQ : (D : ℚ) ^ 2 + 4 * (((D - D ^ 2) / 4 : ℤ) : ℚ) = D := by
-    exact_mod_cast hp
-  simp only [QuadraticAlgebra.norm_def, QuadraticAlgebra.re_add, QuadraticAlgebra.re_smul,
-    QuadraticAlgebra.re_one, QuadraticAlgebra.im_add, QuadraticAlgebra.im_smul,
-    QuadraticAlgebra.im_one, generator_re, generator_im, Int.cast_add, Int.cast_mul,
-    Int.cast_sub, zero_mul, add_zero]
-  linear_combination (w.im : ℚ) ^ 2 / 4 * hpQ
+  rw [coe_equivToSubalgebra_apply, norm_lift, norm_equivToSubalgebra]
 
 /-- For negative discriminant every unit has norm one. -/
 theorem norm_unit_eq_one_of_neg (hneg : D < 0) (u : (toSubalgebra D hD)ˣ) :

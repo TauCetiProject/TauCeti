@@ -7,8 +7,8 @@ module
 public import Mathlib.RingTheory.QuadraticAlgebra
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 public import Mathlib.Algebra.QuadraticAlgebra.Int
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Algebra.CharP.Invertible
+import Mathlib.RingTheory.Localization.Module
+import TauCeti.Data.Int.DivMod
 
 /-!
 # Integral orders in rational quadratic algebras
@@ -19,24 +19,25 @@ has the integral basis `1, (D + ω)/2`, whose trace-pairing discriminant is `D`.
 spans the rational quadratic algebra. This construction applies to both square and nonsquare
 parameters; it does not require an ambient field.
 
-The embedding uses the integral model `QuadraticAlgebra ℤ ((D - D²)/4) D` and Mathlib's
-universal algebra homomorphism. The range description characterizes every order element
+The embedding `lift` factors the integral model `QuadraticAlgebra ℤ ((D - D²)/4) D` through its
+base change to `ℚ` (`QuadraticAlgebra.baseChange`) followed by the rational change of generator
+`ω ↦ (D + √D)/2` (`QuadraticAlgebra.changeGeneratorEquiv`,
+`Mathlib.Algebra.QuadraticAlgebra.Basic`). The range description characterizes every order element
 by its two integral coefficients.
 
-A rational change of generator `ω ↦ (D + √D)/2` identifies the rational ambient algebra
-`QuadraticAlgebra ℚ ((D - D²)/4) D` of the integral model with `QuadraticAlgebra ℚ D 0`, compatibly
-with the embedding. Transporting Mathlib's integral-closure criterion
-`QuadraticAlgebra.Int.isIntegralClosure_iff` (X. Roblot, `Mathlib.Algebra.QuadraticAlgebra.Int`)
-along it shows that the order is the integral closure of `ℤ` exactly when `D` is a fundamental
-discriminant.
+Transporting Mathlib's integral-closure criterion `QuadraticAlgebra.Int.isIntegralClosure_iff`
+(X. Roblot, `Mathlib.Algebra.QuadraticAlgebra.Int`) along this change of generator shows that the
+order is the integral closure of `ℤ` exactly when `D` is a fundamental discriminant.
 
 ## References
 
 * D. A. Cox, *Primes of the Form x² + ny²*, §7.
+* Mathlib, `Mathlib.Algebra.QuadraticAlgebra.Basic`, for `QuadraticAlgebra.changeGeneratorEquiv`
+  and `QuadraticAlgebra.baseChange`.
 * Mathlib, `Mathlib.Algebra.QuadraticAlgebra.Int`, for the integral-closure criterion of
   `QuadraticAlgebra ℤ a b`.
-* The transport of that criterion along a change of generator, with the equations for `ω` and
-  `algebraMap`, follows the earlier formalization by fzaiser in Tau Ceti PR #49136.
+* The transport of that criterion along a change of generator, via the factorization of `lift`
+  through base change, follows the earlier formalization by fzaiser in Tau Ceti PR #49136.
 -/
 
 public section
@@ -55,143 +56,148 @@ def generator (D : ℤ) : QuadraticAlgebra ℚ (D : ℚ) 0 :=
 /-- The square-root coefficient of the half-integral generator. -/
 @[simp] theorem generator_im (D : ℤ) : (generator D).im = 1 / 2 := (rfl)
 
-/-- Mutual integral expressions for a positive-imaginary generator and a positive multiple
-of `τ` force the latter to have the canonical half-integral imaginary coefficient. -/
-theorem mul_im_eq_half_of_mutual_generators (D a : ℤ) (ha : 0 < a)
-    (τ : QuadraticAlgebra ℚ (D : ℚ) 0) (hτim : 0 < τ.im) (m n r s : ℤ)
-    (hθrep : (a : QuadraticAlgebra ℚ (D : ℚ) 0) * τ =
-      m • 1 + n • generator D)
-    (hgenrep : generator D =
-      r • 1 + s • ((a : QuadraticAlgebra ℚ (D : ℚ) 0) * τ)) :
-    (a : ℚ) * τ.im = 1 / 2 := by
-  have hθim : (a : ℚ) * τ.im = (n : ℚ) / 2 := by
-    have h := congrArg QuadraticAlgebra.im hθrep
-    simpa [zsmul_eq_mul, div_eq_mul_inv] using h
-  have hgenim : 1 / 2 = (s : ℚ) * ((a : ℚ) * τ.im) := by
-    have h := congrArg QuadraticAlgebra.im hgenrep
-    simpa [zsmul_eq_mul] using h
-  have hsn : s * n = 1 := by
-    apply Int.cast_injective (α := ℚ)
-    push_cast
-    linear_combination -2 * hgenim - 2 * (s : ℚ) * hθim
-  have hn : n = 1 := by
-    have hnpos : 0 < n := by
-      have hpos : 0 < (n : ℚ) := by
-        have h : (n : ℚ) = 2 * (a : ℚ) * τ.im := by linear_combination -2 * hθim
-        rw [h]
-        exact mul_pos (mul_pos (by norm_num) (by exact_mod_cast ha)) hτim
-      exact_mod_cast hpos
-    rcases Int.eq_one_or_neg_one_of_mul_eq_one (by simpa only [mul_comm] using hsn) with h | h
-    · exact h
-    · omega
-  simpa only [hn, Int.cast_one] using hθim
+section
+
+variable (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
+include hD
 
 /-- The integral parameter has quadratic discriminant `D` for a valid discriminant. -/
-theorem parameter_discr (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
-    QuadraticAlgebra.discr ((D - D ^ 2) / 4) D = D := by
-  have hdiv : (4 : ℤ) ∣ D - D ^ 2 := by
-    rw [Int.dvd_iff_emod_eq_zero, Int.sub_emod, pow_two, Int.mul_emod]
-    rcases hD with hD | hD <;> simp [hD]
-  rw [QuadraticAlgebra.discr_def]
-  omega
+theorem parameter_discr : QuadraticAlgebra.discr ((D - D ^ 2) / 4) D = D := by
+  rw [QuadraticAlgebra.discr_def, Int.mul_ediv_cancel' ((Int.four_dvd_sub_sq_iff D).mpr hD)]
+  ring
 
-/-- The half-integral generator satisfies the defining integral relation. -/
-theorem generator_mul_generator (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
-    generator D * generator D = ((D - D ^ 2) / 4) • 1 + D • generator D := by
-  have hd : (D : ℚ) ^ 2 + 4 * (((D - D ^ 2) / 4 : ℤ) : ℚ) = D := by
-    have hd := parameter_discr D hD
-    rw [QuadraticAlgebra.discr_def] at hd
-    exact_mod_cast hd
-  ext <;> simp [generator]
-  · linarith
-  · ring
+/-- The rational change of generator from the rational ambient algebra
+`QuadraticAlgebra ℚ ((D - D²)/4) D` of the integral model to the square-root model
+`QuadraticAlgebra ℚ D 0`, sending `ω` to `(D + √D)/2`, constructed via Mathlib's
+`QuadraticAlgebra.changeGeneratorEquiv` (`Mathlib.Algebra.QuadraticAlgebra.Basic`). -/
+private def integralModelToSquareRootModelAlgEquiv :
+    QuadraticAlgebra ℚ (((D - D ^ 2) / 4 : ℤ) : ℚ) (D : ℚ) ≃ₐ[ℚ]
+      QuadraticAlgebra ℚ (D : ℚ) 0 :=
+  QuadraticAlgebra.changeGeneratorEquiv (D : ℚ) 0 (Units.mk0 (1 / 2 : ℚ) (by norm_num))
+    ((D : ℚ) / 2)
+    (by
+      rw [Int.cast_div ((Int.four_dvd_sub_sq_iff D).mpr hD) (by norm_num)]
+      push_cast
+      simp
+      ring)
+    (by ring)
+
+-- Mathlib's `QuadraticAlgebra.Int` defines the `Algebra` instance from
+-- `QuadraticAlgebra ℤ a b` to `QuadraticAlgebra ℚ (a : ℚ) (b : ℚ)` via
+-- `QuadraticAlgebra.algebra ℚ a b`, whose `algebraMap` is definitionally
+-- `QuadraticAlgebra.baseChange ℚ a b` (using `algebraMap ℤ ℚ = Int.cast` on the parameters).
+omit hD in
+private theorem baseChange_eq_algebraMap (w : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) :
+    QuadraticAlgebra.baseChange ℚ ((D - D ^ 2) / 4) D w =
+      algebraMap (QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D)
+        (QuadraticAlgebra ℚ (((D - D ^ 2) / 4 : ℤ) : ℚ) (D : ℚ)) w :=
+  rfl
 
 /-- Embedding the integral quadratic algebra generated by `(D + √D)/2`. -/
-def lift (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
-    QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D →ₐ[ℤ] QuadraticAlgebra ℚ (D : ℚ) 0 :=
-  QuadraticAlgebra.lift ⟨generator D, generator_mul_generator D hD⟩
+def lift : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D →ₐ[ℤ] QuadraticAlgebra ℚ (D : ℚ) 0 :=
+  -- Composing uses the definitional equality `algebraMap ℤ ℚ = Int.cast` on the parameters;
+  -- `Int.cast` is kept on the equiv domain so Mathlib's `QuadraticAlgebra.Int` instances match.
+  ((integralModelToSquareRootModelAlgEquiv D hD).restrictScalars ℤ).toAlgHom.comp
+    (QuadraticAlgebra.baseChange ℚ ((D - D ^ 2) / 4) D)
 
-/-- Evaluation of the integral-model embedding in its two coefficients. -/
-theorem lift_apply (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
-    (z : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) :
-    lift D hD z = z.re • 1 + z.im • generator D := by
-  simp only [lift, QuadraticAlgebra.lift_apply_apply]
+private theorem lift_eq_equiv_algebraMap (z : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) :
+    lift D hD z = integralModelToSquareRootModelAlgEquiv D hD
+      (algebraMap (QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D)
+        (QuadraticAlgebra ℚ (((D - D ^ 2) / 4 : ℤ) : ℚ) (D : ℚ)) z) := by
+  simp [lift, baseChange_eq_algebraMap D]
 
 /-- The integral-model generator maps to the half-integral generator. -/
-@[simp] theorem lift_omega (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
-    lift D hD ω = generator D := by
-  simp only [lift_apply, re_omega, im_omega, zero_smul, one_smul, zero_add]
+@[simp] theorem lift_omega : lift D hD ω = generator D := by
+  rw [lift_eq_equiv_algebraMap, QuadraticAlgebra.Int.algebraMap_omega]
+  rw [integralModelToSquareRootModelAlgEquiv, changeGeneratorEquiv_apply, changeGenerator_omega]
+  simpa only [Algebra.algebraMap_eq_smul_one, Units.val_mk0, generator_re, generator_im,
+    add_comm] using re_smul_add_im_smul (generator D)
 
-/-- The two integral generators are linearly independent. -/
-theorem lift_injective (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
-    Function.Injective (lift D hD) := by
-  rw [lift, QuadraticAlgebra.lift_injective_iff, LinearIndependent.pair_iff]
-  intro m n h
-  have hi := congrArg QuadraticAlgebra.im h
-  have hn : n = 0 := by
-    have hnQ : (n : ℚ) = 0 := by simpa [generator] using hi
-    exact_mod_cast hnQ
-  subst n
-  have hr := congrArg QuadraticAlgebra.re h
-  have hmQ : (m : ℚ) = 0 := by simpa using hr
-  exact ⟨by exact_mod_cast hmQ, rfl⟩
+/-- Evaluation of the integral-model embedding in its two coefficients. -/
+theorem lift_apply (z : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) :
+    lift D hD z = z.re • 1 + z.im • generator D := by
+  conv_lhs => rw [← QuadraticAlgebra.re_smul_add_im_smul z]
+  simp
+
+/-- The integral-model embedding preserves the quadratic norm. -/
+@[simp] theorem norm_lift (z : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) :
+    QuadraticAlgebra.norm (lift D hD z) = (z.norm : ℚ) := by
+  rw [lift_eq_equiv_algebraMap]
+  simpa using (QuadraticAlgebra.norm_algHom
+    (integralModelToSquareRootModelAlgEquiv D hD).toAlgHom
+    (integralModelToSquareRootModelAlgEquiv D hD).injective _).trans
+    (QuadraticAlgebra.Int.norm_algebraMap_eq z)
+
+/-- The half-integral generator satisfies the defining integral relation. -/
+theorem generator_mul_generator :
+    generator D * generator D = ((D - D ^ 2) / 4) • 1 + D • generator D := by
+  simpa using congrArg (lift D hD)
+    (QuadraticAlgebra.omega_mul_omega_eq_add (R := ℤ) (a := (D - D ^ 2) / 4) (b := D))
+
+/-- The integral-model embedding `lift D hD` is injective. -/
+theorem lift_injective : Function.Injective (lift D hD) := by
+  intro z w h
+  simp only [lift, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, AlgEquiv.restrictScalars_apply] at h
+  exact QuadraticAlgebra.baseChange_injective ℚ _ _
+    ((integralModelToSquareRootModelAlgEquiv D hD).injective h)
 
 /-- The actual integral order as a subalgebra of the quadratic algebra. -/
-def toSubalgebra (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
-    Subalgebra ℤ (QuadraticAlgebra ℚ (D : ℚ) 0) := (lift D hD).range
+def toSubalgebra : Subalgebra ℤ (QuadraticAlgebra ℚ (D : ℚ) 0) := (lift D hD).range
 
 /-- Every element of the order has two integral coefficients in the basis `1, (D + √D)/2`. -/
-theorem mem_toSubalgebra_iff (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1)
-    (z : QuadraticAlgebra ℚ (D : ℚ) 0) :
+theorem mem_toSubalgebra_iff (z : QuadraticAlgebra ℚ (D : ℚ) 0) :
     z ∈ toSubalgebra D hD ↔ ∃ m n : ℤ, z = m • 1 + n • generator D := by
   rw [toSubalgebra, AlgHom.mem_range]
-  constructor
-  · rintro ⟨w, rfl⟩
-    exact ⟨w.re, w.im, lift_apply D hD w⟩
-  · rintro ⟨m, n, rfl⟩
-    exact ⟨⟨m, n⟩, lift_apply D hD ⟨m, n⟩⟩
+  exact ⟨fun ⟨w, hw⟩ ↦ ⟨w.re, w.im, hw ▸ lift_apply D hD w⟩,
+    fun ⟨m, n, hz⟩ ↦ ⟨⟨m, n⟩, hz ▸ lift_apply D hD ⟨m, n⟩⟩⟩
+
+/-- The half-integral generator `(D + √D)/2` lies in the order. -/
+@[simp] theorem generator_mem_toSubalgebra : generator D ∈ toSubalgebra D hD := by
+  rw [toSubalgebra, AlgHom.mem_range]
+  exact ⟨ω, lift_omega D hD⟩
 
 /-- The order is generated by `(D + √D)/2`. -/
-theorem toSubalgebra_eq_adjoin (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
-    toSubalgebra D hD = Algebra.adjoin ℤ {generator D} :=
-  QuadraticAlgebra.range_lift (generator_mul_generator D hD)
+theorem toSubalgebra_eq_adjoin : toSubalgebra D hD = Algebra.adjoin ℤ {generator D} := by
+  rw [toSubalgebra, ← Algebra.map_top, ← QuadraticAlgebra.adjoin_omega_eq_top,
+    AlgHom.map_adjoin_singleton, lift_omega]
 
 /-- The integral model is algebra-isomorphic to the embedded order. -/
-noncomputable def equivToSubalgebra (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
+noncomputable def equivToSubalgebra :
     QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D ≃ₐ[ℤ] toSubalgebra D hD :=
   AlgEquiv.ofInjective (lift D hD) (lift_injective D hD)
 
 /-- The integral-model equivalence preserves its image in the quadratic algebra. -/
-@[simp] theorem coe_equivToSubalgebra_apply (D : ℤ)
-    (hD : D % 4 = 0 ∨ D % 4 = 1) (z : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) :
-    (equivToSubalgebra D hD z : QuadraticAlgebra ℚ (D : ℚ) 0) = lift D hD z := by
-  unfold toSubalgebra equivToSubalgebra
-  exact AlgEquiv.ofInjective_apply _ _ _
+@[simp] theorem coe_equivToSubalgebra_apply (z : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) :
+    (equivToSubalgebra D hD z : QuadraticAlgebra ℚ (D : ℚ) 0) = lift D hD z :=
+  AlgEquiv.ofInjective_apply (lift D hD) (lift_injective D hD) z
+
+/-- The integral basis `1, (D + √D)/2` of the order. -/
+noncomputable def basis : Module.Basis (Fin 2) ℤ (toSubalgebra D hD) :=
+  (QuadraticAlgebra.basis ((D - D ^ 2) / 4) D).map (equivToSubalgebra D hD).toLinearEquiv
+
+/-- The first order basis vector is one. -/
+@[simp] theorem coe_basis_zero : (basis D hD 0 : QuadraticAlgebra ℚ (D : ℚ) 0) = 1 := by
+  simp [basis]
+
+/-- The second order basis vector is the half-integral generator. -/
+@[simp] theorem coe_basis_one : (basis D hD 1 : QuadraticAlgebra ℚ (D : ℚ) 0) = generator D := by
+  simp [basis]
 
 /-- The embedded order is finite over the integers. -/
-instance instFinite (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
-    Module.Finite ℤ (toSubalgebra D hD) :=
-  Module.Finite.of_surjective (equivToSubalgebra D hD).toLinearEquiv.toLinearMap
-    (equivToSubalgebra D hD).surjective
+instance instFinite : Module.Finite ℤ (toSubalgebra D hD) :=
+  Module.Finite.of_basis (basis D hD)
+
+/-- The embedded order is free over the integers. -/
+instance instFree : Module.Free ℤ (toSubalgebra D hD) :=
+  Module.Free.of_basis (basis D hD)
 
 /-- Every element of the embedded order is integral over the integers. -/
-theorem isIntegral (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) (z : toSubalgebra D hD) :
+theorem isIntegral (z : toSubalgebra D hD) :
     IsIntegral ℤ (z : QuadraticAlgebra ℚ (D : ℚ) 0) :=
   (IsIntegral.of_finite ℤ z).map (toSubalgebra D hD).val
 
-/-- The integral basis `1, (D + √D)/2` of the order. -/
-noncomputable def basis (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
-    Module.Basis (Fin 2) ℤ (toSubalgebra D hD) :=
-  (QuadraticAlgebra.basis ((D - D ^ 2) / 4) D).map
-    (equivToSubalgebra D hD).toLinearEquiv
-
-/-- The embedded order is free over the integers. -/
-instance instFree (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
-    Module.Free ℤ (toSubalgebra D hD) := Module.Free.of_basis (basis D hD)
-
 /-- The trace-pairing discriminant of the order basis is `D`. -/
-theorem discr_basis (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
-    Algebra.discr ℤ (basis D hD) = D := by
+theorem discr_basis : Algebra.discr ℤ (basis D hD) = D := by
   calc
     Algebra.discr ℤ (basis D hD) =
         Algebra.discr ℤ (QuadraticAlgebra.basis ((D - D ^ 2) / 4) D) := by
@@ -200,93 +206,37 @@ theorem discr_basis (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
           (QuadraticAlgebra.basis ((D - D ^ 2) / 4) D) (equivToSubalgebra D hD)).symm
     _ = D := by rw [Algebra.discr_quadraticAlgebra, parameter_discr D hD]
 
+open scoped nonZeroDivisors in
 /-- The embedded order spans the rational quadratic algebra. -/
-theorem span_toSubalgebra_eq_top (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
+theorem span_toSubalgebra_eq_top :
     Submodule.span ℚ (toSubalgebra D hD : Set (QuadraticAlgebra ℚ (D : ℚ) 0)) = ⊤ := by
-  let S := Submodule.span ℚ (toSubalgebra D hD : Set (QuadraticAlgebra ℚ (D : ℚ) 0))
-  have h1 : (1 : QuadraticAlgebra ℚ (D : ℚ) 0) ∈ S :=
-    Submodule.subset_span (toSubalgebra D hD).one_mem
-  have hw : generator D ∈ S := by
-    apply Submodule.subset_span
-    rw [toSubalgebra_eq_adjoin]
-    exact Algebra.subset_adjoin (Set.mem_singleton _)
-  have hom : (ω : QuadraticAlgebra ℚ (D : ℚ) 0) =
-      (2 : ℚ) • generator D - (D : ℚ) • 1 := by
-    ext <;> simp [generator, smul_eq_mul]
-    ring
-  have ho : (ω : QuadraticAlgebra ℚ (D : ℚ) 0) ∈ S := by
-    rw [hom]
-    exact S.sub_mem (S.smul_mem _ hw) (S.smul_mem _ h1)
-  apply top_unique
-  intro z _
-  rw [← QuadraticAlgebra.re_smul_add_im_smul z]
-  exact S.add_mem (S.smul_mem _ h1) (S.smul_mem _ ho)
-
-/-- The first order basis vector is one. -/
-@[simp] theorem coe_basis_zero (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
-    (basis D hD 0 : QuadraticAlgebra ℚ (D : ℚ) 0) = 1 := by
-  rw [basis, Module.Basis.map_apply, QuadraticAlgebra.basis_apply_zero]
-  rw [AlgEquiv.coe_toLinearEquiv, coe_equivToSubalgebra_apply]
-  exact map_one _
-
-/-- The second order basis vector is the half-integral generator. -/
-@[simp] theorem coe_basis_one (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
-    (basis D hD 1 : QuadraticAlgebra ℚ (D : ℚ) 0) = generator D := by
-  rw [basis, Module.Basis.map_apply, QuadraticAlgebra.basis_apply_one]
-  rw [AlgEquiv.coe_toLinearEquiv, coe_equivToSubalgebra_apply]
-  simp [lift]
-
-/-- The rational change of generator from the rational ambient algebra
-`QuadraticAlgebra ℚ ((D - D²)/4) D` of the integral model to the square-root model
-`QuadraticAlgebra ℚ D 0`, sending `ω` to `(D + √D)/2`. It is Mathlib's standardization
-`QuadraticAlgebra.algEquivDiscrZero`, followed by relabelling its parameter
-`discr ((D - D²)/4) D` as `D`. -/
-private def integralModelToSquareRootModelAlgEquiv (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
-    QuadraticAlgebra ℚ (((D - D ^ 2) / 4 : ℤ) : ℚ) (D : ℚ) ≃ₐ[ℚ]
-      QuadraticAlgebra ℚ (D : ℚ) 0 :=
-  (QuadraticAlgebra.algEquivDiscrZero _ _).trans
-    (QuadraticAlgebra.changeGeneratorEquiv (D : ℚ) 0 1 0
-      (by
-        rw [QuadraticAlgebra.discr_def]
-        have hd := parameter_discr D hD
-        rw [QuadraticAlgebra.discr_def] at hd
-        simpa using congrArg (Int.cast : ℤ → ℚ) hd)
-      (by simp))
-
-/-- The change of generator sends `ω` to the half-integral generator `(D + √D)/2`. -/
-@[simp] private theorem integralModelToSquareRootModelAlgEquiv_omega (D : ℤ)
-    (hD : D % 4 = 0 ∨ D % 4 = 1) :
-    integralModelToSquareRootModelAlgEquiv D hD ω = generator D := by
-  ext <;> simp [integralModelToSquareRootModelAlgEquiv, generator, div_eq_inv_mul]
-
-/-- The change of generator carries the base change of the integral model to its embedding
-`TauCeti.QuadraticOrder.lift` in the square-root model. -/
-@[simp] private theorem integralModelToSquareRootModelAlgEquiv_algebraMap (D : ℤ)
-    (hD : D % 4 = 0 ∨ D % 4 = 1) (z : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) :
-    integralModelToSquareRootModelAlgEquiv D hD
-        (algebraMap (QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D)
-          (QuadraticAlgebra ℚ (((D - D ^ 2) / 4 : ℤ) : ℚ) (D : ℚ)) z) =
-      lift D hD z := by
-  rw [lift_apply]
-  ext <;> simp [integralModelToSquareRootModelAlgEquiv, Algebra.smul_def] <;> ring
+  let A := QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D
+  have hspan := span_eq_top_localization_localization ℚ ℤ⁰
+    (QuadraticAlgebra ℚ (((D - D ^ 2) / 4 : ℤ) : ℚ) (D : ℚ))
+    (Submodule.span_univ (M := A))
+  rw [Set.image_univ] at hspan
+  let e := integralModelToSquareRootModelAlgEquiv D hD
+  have hlift : ⇑(lift D hD) = e.toLinearMap ∘ algebraMap A _ :=
+    funext (lift_eq_equiv_algebraMap D hD)
+  rw [toSubalgebra, AlgHom.coe_range, hlift, Set.range_comp, ← Submodule.map_span,
+    hspan, Submodule.map_top, LinearMap.range_eq_top]
+  exact e.surjective
 
 /-- **The order `ℤ[(D + √D)/2]` is the integral closure of `ℤ` exactly when `D` is fundamental.**
 For every `D ≡ 0, 1 mod 4`, square or not, the subalgebra
 `TauCeti.QuadraticOrder.toSubalgebra D hD` of `QuadraticAlgebra ℚ D 0` is the integral closure of
 `ℤ` in `QuadraticAlgebra ℚ D 0` if and only if `D` is a fundamental discriminant. -/
-theorem toSubalgebra_eq_integralClosure_iff (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
+theorem toSubalgebra_eq_integralClosure_iff :
     toSubalgebra D hD = integralClosure ℤ (QuadraticAlgebra ℚ (D : ℚ) 0) ↔
       Int.IsFundamentalDiscr D := by
   conv_rhs => rw [← parameter_discr D hD]
   rw [← QuadraticAlgebra.Int.isIntegralClosure_iff, isIntegralClosure_iff]
   let e := (integralModelToSquareRootModelAlgEquiv D hD).restrictScalars ℤ
-  let ι := IsScalarTower.toAlgHom ℤ (QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D)
-    (QuadraticAlgebra ℚ (((D - D ^ 2) / 4 : ℤ) : ℚ) (D : ℚ))
-  have hlift : lift D hD = e.toAlgHom.comp ι :=
-    AlgHom.ext fun z ↦ by simp [e, ι]
-  rw [toSubalgebra, hlift, AlgHom.range_comp, ← integralClosure_map_algEquiv e,
+  rw [toSubalgebra, lift, AlgHom.range_comp, ← integralClosure_map_algEquiv e,
     (Subalgebra.map_injective (f := e.toAlgHom) e.injective).eq_iff, SetLike.ext_iff]
-  simp only [AlgHom.mem_range, mem_integralClosure_iff, ι, IsScalarTower.coe_toAlgHom']
+  simp only [AlgHom.mem_range, mem_integralClosure_iff, baseChange_eq_algebraMap D]
   exact forall_congr' fun _ ↦ iff_comm
+
+end
 
 end TauCeti.QuadraticOrder
