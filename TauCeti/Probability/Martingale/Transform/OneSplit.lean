@@ -5,23 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Martingale.Basic
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.MeasureTheory.Integral.Average
+public import TauCeti.Probability.Martingale.Transform.Basic
 import TauCeti.MeasureTheory.Integral.Average.Partition
-import TauCeti.MeasureTheory.MeasurableSpace.Atom
 import TauCeti.MeasureTheory.MeasurableSpace.Finpartition
-import TauCeti.Order.Setoid.Partition.Split
+import TauCeti.Probability.Process.Filtration.Atom
+public import TauCeti.MeasureTheory.MeasurableSpace.OneSplitPartitions
 
 /-!
-# Scalar martingale transforms and one-split refinements
+# One-split refinements of scalar martingale transforms
 
-For scalar multipliers `v` and a process `f` indexed by `ℕ`, the scalar transform is
-
-`scalarTransform v f n = v₀ f₀ + ∑_{j < n} v_{j+1} (f_{j+1} - f_j)`
-
-(`TauCeti.scalarTransform`). When `v` is predictable this is the martingale transform of `f` by
-`v`, the basic object of the Burkholder theory of martingale transforms.
+The scalar transform `TauCeti.scalarTransform` is defined in
+`TauCeti.Probability.Martingale.Transform.Basic`.
 
 A sequence of finite partitions is *one-split* (`TauCeti.OneSplitPartitions`) when each refines
 the previous one and has exactly one more part, so that each step splits a single part into two.
@@ -32,10 +26,6 @@ multiplier are recovered exactly, almost everywhere, at an increasing sequence o
 The new multiplier is constant on the whole space at every time after the initial one, and each
 of its values is a value of the original multiplier. If the initial multiplier is constant, the
 refinement starts from the trivial partition.
-
-The `Lᵖ` distance between two scalar transforms is bounded by the distances between their
-initial terms and transformed increments (`TauCeti.eLpNorm_scalarTransform_sub_le`), and one-split
-partitions are carried along measurable embeddings (`TauCeti.OneSplitPartitions.image`).
 
 For filtrations by finite σ-algebras, testing an inequality for martingale transforms therefore
 reduces to martingales in which a single atom splits at each step, the multipliers after the
@@ -66,126 +56,9 @@ namespace TauCeti
 
 variable {Ω E 𝕜 : Type*}
 
-section ScalarTransform
-
-variable [AddCommGroup E] [SMul 𝕜 E]
-
-/-- The scalar transform of a process `f` by multipliers `v` at time `n`:
-`v₀ f₀ + ∑_{j < n} v_{j+1} (f_{j+1} - f_j)`. For a predictable `v` this is the martingale
-transform of `f` by `v`. -/
-def scalarTransform (v : ℕ → Ω → 𝕜) (f : ℕ → Ω → E) (n : ℕ) (ω : Ω) : E :=
-  v 0 ω • f 0 ω + ∑ j ∈ Finset.range n, v (j + 1) ω • (f (j + 1) ω - f j ω)
-
-theorem scalarTransform_apply (v : ℕ → Ω → 𝕜) (f : ℕ → Ω → E) (n : ℕ) (ω : Ω) :
-    scalarTransform v f n ω =
-      v 0 ω • f 0 ω + ∑ j ∈ Finset.range n, v (j + 1) ω • (f (j + 1) ω - f j ω) :=
-  (rfl)
-
-@[simp]
-theorem scalarTransform_zero (v : ℕ → Ω → 𝕜) (f : ℕ → Ω → E) (ω : Ω) :
-    scalarTransform v f 0 ω = v 0 ω • f 0 ω := by
-  simp [scalarTransform_apply]
-
-theorem scalarTransform_succ (v : ℕ → Ω → 𝕜) (f : ℕ → Ω → E) (n : ℕ) (ω : Ω) :
-    scalarTransform v f (n + 1) ω =
-      scalarTransform v f n ω + v (n + 1) ω • (f (n + 1) ω - f n ω) := by
-  simp only [scalarTransform_apply, Finset.sum_range_succ, add_assoc]
-
-/-- The scalar transform at a later time adds the transformed increments in between. -/
-theorem scalarTransform_eq_add_sum_Ico (v : ℕ → Ω → 𝕜) (f : ℕ → Ω → E) {a b : ℕ} (hab : a ≤ b)
-    (ω : Ω) :
-    scalarTransform v f b ω =
-      scalarTransform v f a ω + ∑ j ∈ Finset.Ico a b, v (j + 1) ω • (f (j + 1) ω - f j ω) := by
-  simp only [scalarTransform_apply, add_assoc, Finset.sum_range_add_sum_Ico _ hab]
-
-/-- The scalar transform commutes with precomposition by a map `e`. -/
-theorem scalarTransform_comp_apply {Ω' : Type*} (v : ℕ → Ω → 𝕜) (f : ℕ → Ω → E) (e : Ω' → Ω)
-    (n : ℕ) (x : Ω') :
-    scalarTransform (fun j ↦ v j ∘ e) (fun j ↦ f j ∘ e) n x = scalarTransform v f n (e x) := by
-  simp only [scalarTransform_apply, Function.comp_apply]
-
-end ScalarTransform
-
-/-- The scalar transform vanishes at a point where every level of the process vanishes. -/
-theorem scalarTransform_apply_eq_zero [AddCommGroup E] [SMulZeroClass 𝕜 E] (v : ℕ → Ω → 𝕜)
-    {f : ℕ → Ω → E} {ω : Ω} (hf : ∀ k, f k ω = 0) (n : ℕ) : scalarTransform v f n ω = 0 := by
-  simp [scalarTransform_apply, hf]
-
-section Lp
-
-open scoped ENNReal
-
-variable [NormedAddCommGroup E] [SMul 𝕜 E] {m : MeasurableSpace Ω} {μ : Measure Ω} {p : ℝ≥0∞}
-
-/-- For `1 ≤ p`, the `Lᵖ` distance between two scalar transforms at time `n` is at most the
-distance between their initial terms plus the distances between their transformed increments up
-to time `n`. -/
-theorem eLpNorm_scalarTransform_sub_le (hp : 1 ≤ p) (v w : ℕ → Ω → 𝕜) (f g : ℕ → Ω → E) (n : ℕ) :
-    eLpNorm (scalarTransform v f n - scalarTransform w g n) p μ ≤
-      eLpNorm (v 0 • f 0 - w 0 • g 0) p μ + ∑ j ∈ Finset.range n,
-        eLpNorm (v (j + 1) • (f (j + 1) - f j) - w (j + 1) • (g (j + 1) - g j)) p μ := by
-  induction n with
-  | zero =>
-    have h : scalarTransform v f 0 - scalarTransform w g 0 = v 0 • f 0 - w 0 • g 0 := by
-      funext ω
-      simp
-    simp [h]
-  | succ n ih =>
-    have h : scalarTransform v f (n + 1) - scalarTransform w g (n + 1) =
-        (scalarTransform v f n - scalarTransform w g n) +
-          (v (n + 1) • (f (n + 1) - f n) - w (n + 1) • (g (n + 1) - g n)) := by
-      funext ω
-      simp only [Pi.sub_apply, Pi.add_apply, Pi.smul_apply', scalarTransform_succ]
-      abel
-    rw [h, Finset.sum_range_succ, ← add_assoc]
-    exact (eLpNorm_add_le hp).trans (add_le_add_left ih _)
-
-end Lp
-
 section OneSplit
 
 variable [MeasurableSpace Ω]
-
-/-- `P 0, …, P N` are finite partitions of `s` into nonempty measurable sets, each refining the
-previous one and having exactly one more part. Thus each step splits one part into two and keeps
-the others. The values `P j` for `j > N` are not constrained. -/
-structure OneSplitPartitions (s : Set Ω) (N : ℕ) (P : ℕ → Finset (Set Ω)) : Prop where
-  measurableSet_of_mem : ∀ j ≤ N, ∀ A ∈ P j, MeasurableSet A
-  nonempty_of_mem : ∀ j ≤ N, ∀ A ∈ P j, A.Nonempty
-  subset_of_mem : ∀ j ≤ N, ∀ A ∈ P j, A ⊆ s
-  existsUnique_mem : ∀ j ≤ N, ∀ ω ∈ s, ∃! A, A ∈ P j ∧ ω ∈ A
-  card_succ : ∀ j < N, (P (j + 1)).card = (P j).card + 1
-  exists_superset_of_mem : ∀ j < N, ∀ A ∈ P (j + 1), ∃ B ∈ P j, A ⊆ B
-
-/-- One-split partitions of `s` are carried by a measurable embedding `e` to one-split partitions
-of `e '' s`. -/
-theorem OneSplitPartitions.image {Ω' : Type*} [MeasurableSpace Ω'] [DecidableEq (Set Ω)]
-    {e : Ω' → Ω} (he : MeasurableEmbedding e) {s : Set Ω'} {N : ℕ} {P : ℕ → Finset (Set Ω')}
-    (hP : OneSplitPartitions s N P) :
-    OneSplitPartitions (e '' s) N fun j ↦ (P j).image (e '' ·) where
-  measurableSet_of_mem j hj A hA := by
-    obtain ⟨A', hA', rfl⟩ := Finset.mem_image.1 hA
-    exact he.measurableSet_image' (hP.measurableSet_of_mem j hj A' hA')
-  nonempty_of_mem j hj A hA := by
-    obtain ⟨A', hA', rfl⟩ := Finset.mem_image.1 hA
-    exact (hP.nonempty_of_mem j hj A' hA').image e
-  subset_of_mem j hj A hA := by
-    obtain ⟨A', hA', rfl⟩ := Finset.mem_image.1 hA
-    exact image_mono (hP.subset_of_mem j hj A' hA')
-  existsUnique_mem j hj ω hω := by
-    obtain ⟨x, hx, rfl⟩ := hω
-    obtain ⟨A, ⟨hA, hxA⟩, huniq⟩ := hP.existsUnique_mem j hj x hx
-    refine ⟨e '' A, ⟨Finset.mem_image_of_mem _ hA, mem_image_of_mem e hxA⟩, ?_⟩
-    rintro B ⟨hB, hxB⟩
-    obtain ⟨B', hB', rfl⟩ := Finset.mem_image.1 hB
-    rw [huniq B' ⟨hB', he.injective.mem_set_image.1 hxB⟩]
-  card_succ j hj := by
-    simp only [Finset.card_image_of_injective _ (image_injective.2 he.injective),
-      hP.card_succ j hj]
-  exists_superset_of_mem j hj A hA := by
-    obtain ⟨A', hA', rfl⟩ := Finset.mem_image.1 hA
-    obtain ⟨B, hB, hAB⟩ := hP.exists_superset_of_mem j hj A' hA'
-    exact ⟨e '' B, Finset.mem_image_of_mem _ hB, image_mono hAB⟩
 
 /-! ### Chains of splits between two finite partitions -/
 
@@ -300,41 +173,10 @@ private theorem exists_split_chain_stages [Zero 𝕜] (Q : ℕ → Finset (Set �
         exact ⟨k, by omega, by simpa [hiN] using hck⟩
       · exact ⟨K, by omega, by simpa [hiN] using (ha (i - N) (by omega)).1⟩
 
-omit [MeasurableSpace Ω] in
-/-- The measurable atoms of a finite sub-σ-algebra form a finite measurable partition. -/
-private theorem isPartition_atoms {m G : MeasurableSpace Ω} (hG : G ≤ m)
-    (h : {s : Set Ω | MeasurableSet[G] s}.Finite) :
-    @IsPartition Ω m (finite_range_measurableAtom h).toFinset := by
-  refine ⟨fun A hA => ?_, ?_⟩
-  · obtain ⟨x, rfl⟩ := (Set.Finite.mem_toFinset _).1 hA
-    exact hG _ (measurableSet_measurableAtom_of_finite h x)
-  · rw [Set.Finite.coe_toFinset]
-    exact isPartition_range_measurableAtom
-
 /-- The trivial partition of a nonempty space. -/
 private theorem isPartition_singleton_univ [Nonempty Ω] : IsPartition ({univ} : Finset (Set Ω)) :=
   ⟨fun _ hA => Finset.mem_singleton.1 hA ▸ MeasurableSet.univ,
     Finpartition.isPartition_parts (Finpartition.indiscrete univ_nonempty.ne_empty)⟩
-
-omit [MeasurableSpace Ω] in
-/-- The atoms of the levels `F 0, …, F n` of a filtration by finite σ-algebras, extended by the
-atoms of `F n` after time `n`. They form finite measurable partitions refining each other, and
-each part is a measurable atom of its level. -/
-private theorem exists_atom_partitions {m : MeasurableSpace Ω} {F : Filtration ℕ m} {n : ℕ}
-    (hfin : ∀ j ≤ n, {A : Set Ω | MeasurableSet[F j] A}.Finite) :
-    ∃ At : ℕ → Finset (Set Ω), (∀ k, IsPartition (At k)) ∧
-      (∀ k, ∀ A ∈ At (k + 1), ∃ B ∈ At k, A ⊆ B) ∧
-      ∀ k ≤ n, ∀ A ∈ At k, MeasurableSet[F k] A ∧ ∃ z, A = @measurableAtom Ω (F k) z := by
-  have hfin' (k : ℕ) : {s : Set Ω | MeasurableSet[F (min k n)] s}.Finite :=
-    hfin _ (min_le_right k n)
-  refine ⟨fun k => (finite_range_measurableAtom (hfin' k)).toFinset,
-    fun k => isPartition_atoms (F.le _) (hfin' k), fun k A hA => ?_, fun k hk A hA => ?_⟩
-  · obtain ⟨z, rfl⟩ := (Set.Finite.mem_toFinset _).1 hA
-    exact ⟨_, (Set.Finite.mem_toFinset _).2 ⟨z, rfl⟩,
-      measurableAtom_subset_of_le (F.mono (min_le_min_right n k.le_succ)) z⟩
-  · obtain ⟨z, rfl⟩ := (Set.Finite.mem_toFinset _).1 hA
-    rw [min_eq_left hk]
-    exact ⟨measurableSet_measurableAtom_of_finite (hfin k hk) z, z, rfl⟩
 
 end OneSplit
 
@@ -344,32 +186,6 @@ variable [NormedAddCommGroup E] [NormedSpace ℝ E] {m : MeasurableSpace Ω} {μ
 
 variable [NormedField 𝕜] [Module 𝕜 E]
 
-omit [NormedSpace ℝ E] in
-/-- If across each stage `[t k, t (k + 1))` of a refinement the new multipliers act on the
-increments of `g` as `v k` does, and `g` recovers `f` at the end of each stage, then the scalar
-transforms agree at the ends of the stages. -/
-private theorem scalarTransform_ae_eq_of_stages {v w : ℕ → Ω → 𝕜} {f g : ℕ → Ω → E}
-    {t : ℕ → ℕ} {n : ℕ} (ht : Monotone t) (ht0 : t 0 = 0) (hw0 : w 0 = v 0)
-    (hstep : ∀ k ≤ n, ∀ i, t k ≤ i → i < t (k + 1) → ∀ ω,
-      w (i + 1) ω • (g (i + 1) ω - g i ω) = v k ω • (g (i + 1) ω - g i ω))
-    (hfg : ∀ k ≤ n, f k =ᵐ[μ] g (t (k + 1))) :
-    ∀ k ≤ n, scalarTransform v f k =ᵐ[μ] scalarTransform w g (t (k + 1)) := by
-  -- across stage `k` the transform of `g` increases by `v k` times the increment of `g`
-  have hadd (k : ℕ) (hk : k ≤ n) (ω : Ω) : scalarTransform w g (t (k + 1)) ω =
-      scalarTransform w g (t k) ω + v k ω • (g (t (k + 1)) ω - g (t k) ω) := by
-    rw [scalarTransform_eq_add_sum_Ico w g (ht k.le_succ) ω, Finset.sum_congr rfl
-      fun i hi => hstep k hk i (Finset.mem_Ico.1 hi).1 (Finset.mem_Ico.1 hi).2 ω,
-      ← Finset.smul_sum, Finset.sum_Ico_sub (fun i => g i ω) (ht k.le_succ)]
-  intro k hk
-  induction k with
-  | zero =>
-    filter_upwards [hfg 0 hk] with ω hω
-    rw [hadd 0 hk ω, ht0, scalarTransform_zero, scalarTransform_zero, hw0, ← smul_add,
-      add_sub_cancel, hω]
-  | succ k ih =>
-    filter_upwards [ih (by omega), hfg k (by omega), hfg (k + 1) hk] with ω h₁ h₂ h₃
-    rw [scalarTransform_succ, hadd (k + 1) hk ω, h₁, h₂, h₃]
-
 /-- On a part `A` of a measurable finite partition, the partition average of `h` is constant and
 has the same integral over `A` as `h`. -/
 private theorem partitionAverage_const_setIntegral [IsFiniteMeasure μ] [CompleteSpace E]
@@ -378,15 +194,6 @@ private theorem partitionAverage_const_setIntegral [IsFiniteMeasure μ] [Complet
       ∫ ω in A, partitionAverage μ P h ω ∂μ = ∫ ω in A, h ω ∂μ :=
   ⟨⟨_, fun _ hω => partitionAverage_eq_of_mem hP.2.pairwiseDisjoint hA hω h⟩,
     setIntegral_partitionAverage hP.2.pairwiseDisjoint hA (hP.1 A hA) (measure_ne_top μ A) h⟩
-
-/-- A chain of single splits of measurable partitions of the whole space is a
-`TauCeti.OneSplitPartitions` of `univ`. -/
-private theorem oneSplitPartitions_univ {N : ℕ} {R : ℕ → Finset (Set Ω)} {S : ℕ → Set Ω}
-    (hR : ∀ i ≤ N, IsPartition (R i)) (hRs : ∀ i < N, IsSplit (R i) (R (i + 1)) (S i)) :
-    OneSplitPartitions univ N R :=
-  ⟨fun j hj => (hR j hj).1, fun j hj _ hA => Setoid.nonempty_of_mem_partition (hR j hj).2 hA,
-    fun _ _ _ _ => subset_univ _, fun j hj ω _ => (hR j hj).2.2 ω, fun j hj => (hRs j hj).card_eq,
-    fun j hj => (hRs j hj).exists_superset⟩
 
 /-- The refinement theorem for a martingale `f`, given the partitions `Q 0, …, Q (n + 1)` that it
 passes through: `Q (k + 1)` consists of sets of the `k`-th level on which `f k` is constant, and
@@ -471,7 +278,7 @@ private theorem exists_stage_partitions [Nonempty Ω] {F : Filtration ℕ m} {f 
       (∀ A ∈ Q 0, MeasurableSet[F 0] A) ∧
       ∀ k ≤ n, ∀ A ∈ Q (k + 1), MeasurableSet[F k] A ∧ ∀ x ∈ A, ∀ y ∈ A, f k x = f k y := by
   classical
-  obtain ⟨At, hpart, hrefine, hatom⟩ := exists_atom_partitions hfin
+  obtain ⟨At, hpart, hrefine, hatom⟩ := F.exists_atom_partitions hfin
   set Q₀ : Finset (Set Ω) := if ∃ c : 𝕜, v 0 = fun _ => c then {univ} else At 0 with hQ₀
   refine ⟨fun k => if k = 0 then Q₀ else At (k - 1), fun hc => by simp [hQ₀, hc],
     fun k _ => ?_, fun k hk A hA => ?_, fun k hk A hA => ?_, fun A hA => ?_,
