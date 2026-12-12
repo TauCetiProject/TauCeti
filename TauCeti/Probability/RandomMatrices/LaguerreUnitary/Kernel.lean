@@ -35,7 +35,9 @@ density `det [φᵢ(xⱼ)]² / n!` with the normalized Laguerre weight, and the 
 
 So the Laguerre unitary ensemble is the finite determinantal ensemble of the `φₖ` with reference
 measure Lebesgue measure on `(0, ∞)`, its kernel determinants are the normalized weight, and its
-gap probabilities are finite determinants.
+gap probabilities are finite determinants. The development parallels the Hermite kernel
+`TauCeti.Probability.hermiteKernel` of the Gaussian unitary ensemble in
+`TauCeti.Probability.RandomMatrices.BetaEnsemble.Determinantal`.
 
 ## Main definitions
 
@@ -54,7 +56,9 @@ gap probabilities are finite determinants.
   `TauCeti.Probability.laguerreKernel_succ_of_ne`: the kernel is the Christoffel–Darboux kernel of
   the Laguerre polynomials between square roots of the weight, and its closed form for `x ≠ y`.
 * `TauCeti.Probability.laguerreKernel_one`: at `n = 1`,
-  `K₁(x, y) = w(x) ^ (1 / 2) w(y) ^ (1 / 2) / Γ(α + 1)` for the weight `w(x) = x ^ α e^{-x}`.
+  `K₁(x, y) = x ^ (α / 2) e^{-x / 2} y ^ (α / 2) e^{-y / 2} / Γ(α + 1)`.
+* `TauCeti.Probability.laguerreKernel_one_eq_sqrt`: on `[0, ∞)`,
+  `K₁(x, y) = √w(x) √w(y) / Γ(α + 1)` for the Laguerre weight `w(x) = x ^ α e^{-x}`.
 * `TauCeti.Probability.determinantalDensity_laguerreEnsembleFunction` and
   `TauCeti.Probability.det_laguerreKernel`: on `[0, ∞) ^ n` the determinantal density is
   `∏ⱼ w(xⱼ) ∏_{i<j} (xᵢ - xⱼ)² / (n! ∏_{k<n} k! Γ(k + α + 1))`, and the kernel determinant
@@ -64,7 +68,7 @@ gap probabilities are finite determinants.
 * `TauCeti.Probability.determinantalEnsemble_laguerreEnsembleFunction`: the determinantal
   ensemble of the `φₖ` is Lebesgue measure on `(0, ∞) ^ n` weighted by the normalized density.
 * `measureReal_determinantalEnsemble_laguerreEnsembleFunction_particleCount_eq_zero`:
-  the probability that no particle lies in `B` is `det (I - [∫_B φᵢ φⱼ])`.
+  the probability that no particle lies in `B` is `det (I - [∫_{B ∩ (0, ∞)} φᵢ φⱼ])`.
 
 ## References
 
@@ -207,9 +211,8 @@ theorem laguerreKernel_one (hα : -1 < α) (x y : ℝ) :
     Nat.cast_one, div_one, one_mul]
   rw [div_mul_div_comm, mul_self_sqrt hΓ.le]
 
-/-- The roadmap form of `TauCeti.Probability.laguerreKernel_one`: on `[0, ∞)`,
-`K₁(x, y) = w(x) ^ (1 / 2) w(y) ^ (1 / 2) / Γ(α + 1)` for the Laguerre weight
-`w(x) = x ^ α e^{-x}`. -/
+/-- `TauCeti.Probability.laguerreKernel_one` in terms of the square root of the Laguerre weight
+`w(x) = x ^ α e^{-x}` on `[0, ∞)`: `K₁(x, y) = √w(x) √w(y) / Γ(α + 1)`. -/
 theorem laguerreKernel_one_eq_sqrt (hα : -1 < α) {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
     laguerreKernel α 1 x y = √(x ^ α * exp (-x)) * √(y ^ α * exp (-y)) / Gamma (α + 1) := by
   rw [laguerreKernel_one hα, sqrt_laguerreWeight hx, sqrt_laguerreWeight hy]
@@ -291,7 +294,7 @@ theorem determinantalDensity_laguerreEnsembleFunction (hα : -1 < α) {x : Fin n
     (fun i : Fin n ↦ C (√(Gamma ((i : ℕ) + α + 1) / (i : ℕ)!))⁻¹ * laguerre α (i : ℕ))
     (fun i ↦ (natDegree_C_mul_le _ _).trans (natDegree_laguerre_le α i))
     (fun y ↦ y ^ (α / 2) * exp (-y / 2)) x
-  beta_reduce at h
+  simp only [Real.norm_eq_abs, sq_abs] at h
   simp_rw [laguerreEnsembleFunction_eq_eval_mul]
   rw [h, ← Finset.prod_pow, Finset.prod_congr rfl fun i _ ↦ hc i,
     Finset.prod_congr rfl fun j _ ↦ hg j, Finset.prod_inv_distrib]
@@ -303,15 +306,10 @@ theorem det_laguerreKernel (hα : -1 < α) {x : Fin n → ℝ} (hx : ∀ j, 0 �
     det (Matrix.of fun i j ↦ laguerreKernel α n (x i) (x j)) =
       (∏ j, x j ^ α * exp (-x j)) * det (vandermonde x) ^ 2 /
         ∏ i : Fin n, ((i : ℕ)! * Gamma ((i : ℕ) + α + 1)) := by
-  have h := determinantalDensity_laguerreEnsembleFunction hα hx
-  rw [determinantalDensity_eq_re_det_finiteRankKernel_div_factorial, Fintype.card_fin,
-    RCLike.re_to_real, div_eq_div_iff (by positivity)
-      (by have := prod_factorial_mul_gamma_pos hα n; positivity)] at h
   simp only [laguerreKernel_def]
-  rw [eq_div_iff (prod_factorial_mul_gamma_pos hα n).ne']
-  have hn : (n ! : ℝ) ≠ 0 := by positivity
-  apply mul_left_cancel₀ hn
-  linear_combination h
+  rw [det_finiteRankKernel_eq_factorial_mul_determinantalDensity, RCLike.ofReal_real_eq_id, id,
+    determinantalDensity_laguerreEnsembleFunction hα hx, Fintype.card_fin, ← mul_div_assoc,
+    mul_div_mul_left _ _ (by positivity)]
 
 /-! ### The Laguerre–Selberg integral and the ensemble -/
 

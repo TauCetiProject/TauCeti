@@ -27,9 +27,13 @@ orthogonality relation (DLMF 18.2.1 with Table 18.3.1). The kernel
 `Kₙ(x, y) = ∑_{k<n} ψₖ(x) ψₖ(y)` reproduces itself and has trace `n`. Writing `ℓₖ` for the leading
 coefficient of `Pₖ^{(α,β)}`, the determinantal density `det [ψᵢ(xⱼ)]² / n!` is the Jacobi weight
 divided by `n! ∏_{k<n} hₖ / ℓₖ²` (`TauCeti.determinantalDensity_eval_mul`), and the normalization
-of a finite determinantal ensemble evaluates Selberg's integral at `β = 2` in its Jacobi form:
+of a finite determinantal ensemble evaluates Selberg's integral in the unitary case (Dyson index 2),
+in its Jacobi form:
 
 `∫_{(-1, 1) ^ n} ∏ᵢ (1 - xᵢ) ^ α (1 + xᵢ) ^ β ∏_{i<j} (xᵢ - xⱼ)² dx = n! ∏_{k<n} hₖ / ℓₖ²`.
+
+The development parallels the Hermite kernel `TauCeti.Probability.hermiteKernel` of the Gaussian
+unitary ensemble in `TauCeti.Probability.RandomMatrices.BetaEnsemble.Determinantal`.
 
 ## Main definitions
 
@@ -54,12 +58,12 @@ of a finite determinantal ensemble evaluates Selberg's integral at `β = 2` in i
   `TauCeti.Probability.det_jacobiKernel`: on `[-1, 1] ^ n` the determinantal density is
   `∏ⱼ w(xⱼ) ∏_{i<j} (xᵢ - xⱼ)² / (n! ∏_{k<n} hₖ / ℓₖ²)`, and the kernel determinant
   `det [Kₙ(xᵢ, xⱼ)]` is `n!` times it.
-* `TauCeti.Probability.integral_jacobiWeight_mul_det_vandermonde_sq`: Selberg's integral at
-  `β = 2` in its Jacobi form.
+* `TauCeti.Probability.integral_jacobiWeight_mul_det_vandermonde_sq`: Selberg's integral in the
+  unitary case (Dyson index 2), in its Jacobi form.
 * `TauCeti.Probability.determinantalEnsemble_jacobiEnsembleFunction`: the determinantal ensemble
   of the `ψₖ` is Lebesgue measure on `(-1, 1) ^ n` weighted by the normalized density.
 * `measureReal_determinantalEnsemble_jacobiEnsembleFunction_particleCount_eq_zero`:
-  the probability that no particle lies in `B` is `det (I - [∫_B ψᵢ ψⱼ])`.
+  the probability that no particle lies in `B` is `det (I - [∫_{B ∩ (-1, 1)} ψᵢ ψⱼ])`.
 
 ## References
 
@@ -235,19 +239,11 @@ theorem jacobiKernel_succ_of_ne (hα : -1 < α) (hβ : -1 < β) (n : ℕ) {x y :
 
 /-! ### The determinantal density -/
 
-/-- For `-1 < α` and `-1 < β` the coefficient of `xᵏ` in `Pₖ^{(α,β)}` is its nonzero leading
-coefficient. -/
-private theorem coeff_jacobi_self_eq_leadingCoeff (hα : -1 < α) (hβ : -1 < β) (k : ℕ) :
-    (jacobi α β k).coeff k = (jacobi α β k).leadingCoeff := by
-  rw [leadingCoeff, natDegree_jacobi α β k
-    (ascPochhammer_smeval_ne_zero_of_neg_two_lt_add (by linarith) k)]
-
 /-- For `-1 < α` and `-1 < β` the normalization `hₖ / ℓₖ²` is positive. -/
 private theorem jacobiNormSq_div_leadingCoeff_sq_pos (hα : -1 < α) (hβ : -1 < β) (k : ℕ) :
     0 < jacobiNormSq α β k / (jacobi α β k).leadingCoeff ^ 2 := by
-  have hc : (jacobi α β k).leadingCoeff ≠ 0 := by
-    rw [← coeff_jacobi_self_eq_leadingCoeff hα hβ]
-    exact coeff_jacobi_self_ne_zero (ascPochhammer_smeval_ne_zero_of_neg_two_lt_add (by linarith) k)
+  have hc : (jacobi α β k).leadingCoeff ≠ 0 :=
+    leadingCoeff_ne_zero.2 ((OrthogonalPolynomials.isOrthogonal_jacobi hα hβ).ne_zero k)
   exact div_pos (jacobiNormSq_pos hα hβ k) (by positivity)
 
 /-- The normalization `∏_{k<n} hₖ / ℓₖ²` is positive. -/
@@ -275,7 +271,7 @@ theorem determinantalDensity_jacobiEnsembleFunction (hα : -1 < α) (hβ : -1 < 
   have hc (i : Fin n) :
       ((C (√(jacobiNormSq α β i))⁻¹ * jacobi α β (i : ℕ)).coeff i) ^ 2 =
         (jacobiNormSq α β i / (jacobi α β i).leadingCoeff ^ 2)⁻¹ := by
-    rw [coeff_C_mul, coeff_jacobi_self_eq_leadingCoeff hα hβ, mul_pow, inv_pow,
+    rw [coeff_C_mul, (OrthogonalPolynomials.isOrthogonal_jacobi hα hβ).coeff_self, mul_pow, inv_pow,
       sq_sqrt (jacobiNormSq_pos hα hβ i).le, inv_div, div_eq_inv_mul]
   have hg (j : Fin n) :
       √((1 - x j) ^ α * (1 + x j) ^ β) ^ 2 = (1 - x j) ^ α * (1 + x j) ^ β := by
@@ -286,7 +282,7 @@ theorem determinantalDensity_jacobiEnsembleFunction (hα : -1 < α) (hβ : -1 < 
     (fun i : Fin n ↦ C (√(jacobiNormSq α β i))⁻¹ * jacobi α β (i : ℕ))
     (fun i ↦ (natDegree_C_mul_le _ _).trans (natDegree_jacobi_le α β i))
     (fun y ↦ √((1 - y) ^ α * (1 + y) ^ β)) x
-  beta_reduce at h
+  simp only [Real.norm_eq_abs, sq_abs] at h
   simp_rw [jacobiEnsembleFunction_eq_eval_mul]
   rw [h, ← Finset.prod_pow, Finset.prod_congr rfl fun i _ ↦ hc i,
     Finset.prod_congr rfl fun j _ ↦ hg j, Finset.prod_inv_distrib]
@@ -299,19 +295,15 @@ theorem det_jacobiKernel (hα : -1 < α) (hβ : -1 < β) {x : Fin n → ℝ}
     det (Matrix.of fun i j ↦ jacobiKernel α β n (x i) (x j)) =
       (∏ j, (1 - x j) ^ α * (1 + x j) ^ β) * det (vandermonde x) ^ 2 /
         ∏ i : Fin n, jacobiNormSq α β i / (jacobi α β i).leadingCoeff ^ 2 := by
-  have hZ := prod_jacobiNormSq_div_leadingCoeff_sq_pos hα hβ n
-  have h := determinantalDensity_jacobiEnsembleFunction hα hβ hx
-  rw [determinantalDensity_eq_re_det_finiteRankKernel_div_factorial, Fintype.card_fin,
-    RCLike.re_to_real, div_eq_div_iff (by positivity) (by positivity)] at h
   simp only [jacobiKernel_def]
-  rw [eq_div_iff hZ.ne']
-  have hn : (n ! : ℝ) ≠ 0 := by positivity
-  apply mul_left_cancel₀ hn
-  linear_combination h
+  rw [det_finiteRankKernel_eq_factorial_mul_determinantalDensity, RCLike.ofReal_real_eq_id, id,
+    determinantalDensity_jacobiEnsembleFunction hα hβ hx, Fintype.card_fin, ← mul_div_assoc,
+    mul_div_mul_left _ _ (by positivity)]
 
 /-! ### Selberg's integral and the ensemble -/
 
-/-- **Selberg's integral at `β = 2`, Jacobi form**: for `-1 < α` and `-1 < β`,
+/-- **Selberg's integral in the unitary case (Dyson index 2), Jacobi form**: for `-1 < α` and
+`-1 < β`,
 `∫_{(-1, 1) ^ n} ∏ⱼ (1 - xⱼ) ^ α (1 + xⱼ) ^ β ∏_{i<j} (xᵢ - xⱼ)² dx = n! ∏_{k<n} hₖ / ℓₖ²`, where
 `hₖ` is the squared norm and `ℓₖ` the leading coefficient of `Pₖ^{(α,β)}`. -/
 theorem integral_jacobiWeight_mul_det_vandermonde_sq (hα : -1 < α) (hβ : -1 < β) (n : ℕ) :

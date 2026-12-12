@@ -21,9 +21,10 @@ determinant reduces to a Vandermonde determinant
 `det [pᵢ(xⱼ) g(xⱼ)] = ∏ᵢ cᵢ ∏ⱼ g(xⱼ) ∏_{i<j} (xⱼ - xᵢ)`,
 
 where `cᵢ` is the coefficient of `xⁱ` in `pᵢ`. So the determinantal density
-`det [φᵢ(xⱼ)]² / n!` is `(∏ᵢ cᵢ)² ∏ⱼ g(xⱼ)² ∏_{i<j} (xᵢ - xⱼ)² / n!`: up to a constant, the
-weight `∏ⱼ g(xⱼ)²` times the squared Vandermonde determinant, the eigenvalue density of the
-classical unitary ensembles (Anderson–Guionnet–Zeitouni, Lemma 3.2.2 and its proof).
+`|det [φᵢ(xⱼ)]|² / n!` is `|∏ᵢ cᵢ|² ∏ⱼ |g(xⱼ)|² ∏_{i<j} |xᵢ - xⱼ|² / n!`: up to a constant, the
+weight `∏ⱼ |g(xⱼ)|²` times the squared Vandermonde determinant, the eigenvalue density of the
+classical unitary ensembles (Anderson–Guionnet–Zeitouni, Lemma 3.2.2 and its proof). The
+scalars are real or complex (`RCLike`), so particles on the line and in the plane are covered.
 
 ## Main results
 
@@ -48,13 +49,14 @@ namespace TauCeti
 variable {n : ℕ}
 
 /-- **The determinantal density of polynomials times a weight**: if `pᵢ` has degree at most `i`,
-the density of the functions `pᵢ(x) g(x)` is `(∏ᵢ cᵢ)² ∏ⱼ g(xⱼ)² det V(x)² / n!`, where `cᵢ` is
-the coefficient of `xⁱ` in `pᵢ`. -/
-theorem determinantalDensity_eval_mul (p : Fin n → ℝ[X]) (hp : ∀ i, (p i).natDegree ≤ i)
-    (g : ℝ → ℝ) (x : Fin n → ℝ) :
+the density of the functions `pᵢ(x) g(x)` is `|∏ᵢ cᵢ|² ∏ⱼ |g(xⱼ)|² |det V(x)|² / n!`, where `cᵢ`
+is the coefficient of `xⁱ` in `pᵢ`. -/
+theorem determinantalDensity_eval_mul {𝕜 : Type*} [RCLike 𝕜] (p : Fin n → 𝕜[X])
+    (hp : ∀ i, (p i).natDegree ≤ i) (g : 𝕜 → 𝕜) (x : Fin n → 𝕜) :
     determinantalDensity (fun i y ↦ (p i).eval y * g y) x =
-      (∏ i, (p i).coeff i) ^ 2 * (∏ j, g (x j) ^ 2) * det (vandermonde x) ^ 2 / n ! := by
+      ‖∏ i, (p i).coeff i‖ ^ 2 * (∏ j, ‖g (x j)‖ ^ 2) * ‖det (vandermonde x)‖ ^ 2 / n ! := by
   rw [determinantalDensity_def, det_of_eval_mul_eq_prod_coeff_mul_det_vandermonde p hp,
-    Real.norm_eq_abs, sq_abs, Fintype.card_fin, mul_pow, mul_pow, Finset.prod_pow]
+    Fintype.card_fin, norm_mul, norm_mul, norm_prod _ fun j ↦ g (x j), mul_pow, mul_pow,
+    Finset.prod_pow]
 
 end TauCeti
