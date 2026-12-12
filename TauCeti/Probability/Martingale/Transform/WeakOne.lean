@@ -122,11 +122,13 @@ private theorem lintegral_eNorm_transform_le {L : ℝ≥0} (hvL : ∀ k < n, ∀
         simp only [Pi.sub_apply]
 
 /-- The constant of the good part: with `c = s / K`, the factor in front of `‖g n‖₁` is `2 K`. -/
-private theorem ofReal_mul_rpow_mul_rpow_eq {q : ℝ} (hq : 1 ≤ q) {K : ℝ≥0} (hK0 : 0 < K) {s : ℝ}
-    (hs : 0 < s) {c : ℝ≥0} (hc : (c : ℝ) = s / K) :
+private theorem ofReal_mul_rpow_mul_rpow_eq {q : ℝ} {K : ℝ≥0} (hK0 : 0 < K) {s : ℝ} (hs : 0 < s)
+    {c : ℝ≥0} (hc : (c : ℝ) = s / K) :
     ENNReal.ofReal (2 * s) * ENNReal.ofReal (s ^ (-q)) * (K : ℝ≥0∞) ^ q * (c : ℝ≥0∞) ^ (q - 1) =
       2 * K := by
   have hK0' : (0 : ℝ) < K := hK0
+  -- `c = s / K > 0`, so `c ^ (q - 1)` is finite for every real `q`.
+  have hc0 : (c : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 (NNReal.coe_pos.1 (hc ▸ div_pos hs hK0')).ne'
   -- The identity in `ℝ`.
   have h : 2 * s * s ^ (-q) * (K : ℝ) ^ q * (c : ℝ) ^ (q - 1) = 2 * K := by
     rw [hc, Real.div_rpow hs.le hK0'.le, Real.rpow_sub_one hs.ne', Real.rpow_sub_one hK0'.ne',
@@ -177,7 +179,7 @@ private theorem mul_measure_lt_eNorm_transform_le_of_bounded {q : ℝ} (hq : 1 �
           (by gcongr)
     _ = (ENNReal.ofReal (2 * s) * ENNReal.ofReal (s ^ (-q)) * (K : ℝ≥0∞) ^ q *
           (c : ℝ≥0∞) ^ (q - 1)) * eLpNorm (g n) 1 μ := by ring
-    _ = 2 * K * eLpNorm (g n) 1 μ := by rw [ofReal_mul_rpow_mul_rpow_eq hq hK0 hs hc]
+    _ = 2 * K * eLpNorm (g n) 1 μ := by rw [ofReal_mul_rpow_mul_rpow_eq hK0 hs hc]
 
 /-- The part of small variation: a process starting at zero has
 `2 s μ {‖T h‖ > s} ≤ 2 L ∑_{k < n} ‖h (k + 1) - h k‖₁`. -/
