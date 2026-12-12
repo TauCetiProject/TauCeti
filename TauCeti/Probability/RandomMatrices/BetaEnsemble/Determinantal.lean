@@ -176,9 +176,8 @@ theorem integral_hermiteKernel_mul_hermiteEnsembleFunction {k : ℕ} (hk : k < n
 /-- The diagonal of the Hermite kernel integrates to the number of particles. -/
 theorem integral_hermiteKernel_self (n : ℕ) : ∫ x, hermiteKernel n x x = n := by
   simp_rw [hermiteKernel_def]
-  simpa using integral_finiteRankKernel_self
-    (fun k : Fin n ↦ memLp_two_hermiteEnsembleFunction n k)
-    fun i ↦ by simpa using integral_hermiteEnsembleFunction_mul_star_hermiteEnsembleFunction i i
+  simpa using integral_finiteRankKernel_self (μ := volume) fun i : Fin n ↦ by
+    simpa using integral_hermiteEnsembleFunction_mul_star_hermiteEnsembleFunction i i
 
 /-! ### The determinantal density -/
 
