@@ -17,12 +17,12 @@ import TauCeti.Topology.Algebra.Module.FiniteDimension
 # Smooth invertible extensions of positive operator fields
 
 Let `V` be a finite-dimensional complex inner product space and `G` a field of operators on `V`,
-smooth on an open subset `U` of a finite-dimensional real normed space, whose values have positive
-definite real part: `0 < re ⟪G y v, v⟫` for `y ∈ U` and `v ≠ 0`. Such a field need not extend
-smoothly beyond `U`, but on every compact `K ⊆ U` it agrees with a field `g` that is smooth on the
-whole space and invertible everywhere (`ContDiffOn.exists_contDiff_isInvertible_eqOn`). The field
-`g = χ G + (1 - χ) 1`, for a smooth cutoff `0 ≤ χ ≤ 1` equal to `1` near `K` and supported in `U`,
-is a convex combination of operators with positive definite real part, so it is injective.
+`C^n` (for some `n ≤ ∞`) on an open subset `U` of a finite-dimensional real normed space, whose
+values have positive definite real part: `0 < re ⟪G y v, v⟫` for `y ∈ U` and `v ≠ 0`. Such a field
+need not extend beyond `U`, but on every compact `K ⊆ U` it agrees with a field `g` that is `C^n`
+on the whole space and invertible everywhere (`ContDiffOn.exists_contDiff_isInvertible_eqOn`). The
+field `g = χ G + (1 - χ) 1`, for a smooth cutoff `0 ≤ χ ≤ 1` equal to `1` near `K` and supported
+in `U`, is a convex combination of operators with positive definite real part, so it is injective.
 
 A typical `G` is the Gram operator of a Hermitian metric of a vector bundle read in a frame, times a
 positive density, on a chart target. Weights on all of `ℝⁿ` agreeing with it on a relatively compact
@@ -35,22 +35,23 @@ open Set
 open scoped ContDiff InnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
+  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V] {n : ℕ∞}
 
-/-- **A smooth positive operator field agrees on a compact set with a smooth invertible field.**
-Let `G` be smooth on an open set `U` with `0 < re ⟪G y v, v⟫` for `y ∈ U` and `v ≠ 0`, and let
-`K ⊆ U` be compact. Then there is a field `g` of operators on `V`, smooth on the whole space and
+/-- **A `C^n` positive operator field agrees on a compact set with a `C^n` invertible field.**
+Let `G` be `C^n` on an open set `U` with `0 < re ⟪G y v, v⟫` for `y ∈ U` and `v ≠ 0`, and let
+`K ⊆ U` be compact. Then there is a field `g` of operators on `V`, `C^n` on the whole space and
 invertible at every point, equal to `G` on `K`. -/
 theorem ContDiffOn.exists_contDiff_isInvertible_eqOn {G : E → V →L[ℂ] V} {U K : Set E}
-    (hG : ContDiffOn ℝ ∞ G U) (hU : IsOpen U) (hK : IsCompact K) (hKU : K ⊆ U)
+    (hG : ContDiffOn ℝ n G U) (hU : IsOpen U) (hK : IsCompact K) (hKU : K ⊆ U)
     (hpos : ∀ y ∈ U, ∀ v, v ≠ 0 → 0 < RCLike.re ⟪G y v, v⟫_ℂ) :
-    ∃ g : E → V →L[ℂ] V, ContDiff ℝ ∞ g ∧ (∀ y, (g y).IsInvertible) ∧ EqOn g G K := by
+    ∃ g : E → V →L[ℂ] V, ContDiff ℝ n g ∧ (∀ y, (g y).IsInvertible) ∧ EqOn g G K := by
   obtain ⟨χ, hχ, hχr, hχ1, -, hχU⟩ := hK.exists_contDiff_cutoff_eventuallyEq_one hU hKU
   refine ⟨fun y ↦ χ y • G y + (1 - χ y) • ContinuousLinearMap.id ℂ V, ?_, fun y ↦ ?_,
     fun y hy ↦ by simp [(hχ1 y hy).self_of_nhds]⟩
-  · -- `χ G` is smooth because `χ` is supported in `U`, where `G` is smooth.
-    exact (contDiffOn_univ.1 (TauCeti.contDiffOn_smul_of_tsupport_subset hχ.contDiffOn
-      (hG.mono inter_subset_right) hU hχU)).add ((contDiff_const.sub hχ).smul contDiff_const)
+  · -- `χ G` is `C^n` because `χ` is supported in `U`, where `G` is `C^n`.
+    have hχn : ContDiff ℝ n χ := hχ.of_le (mod_cast le_top)
+    exact (contDiffOn_univ.1 (TauCeti.contDiffOn_smul_of_tsupport_subset hχn.contDiffOn
+      (hG.mono inter_subset_right) hU hχU)).add ((contDiff_const.sub hχn).smul contDiff_const)
   -- The real part of `⟪g v, v⟫` is `χ re ⟪G v, v⟫ + (1 - χ) ‖v‖²`, positive for `v ≠ 0`.
   refine (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq rfl).2 <|
     (injective_iff_map_eq_zero _).2 fun v hv ↦ by_contra fun hv0 ↦ ?_
