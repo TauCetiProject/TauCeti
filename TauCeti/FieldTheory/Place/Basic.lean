@@ -270,6 +270,21 @@ noncomputable def comap (w : Place L) (σ : K →+* L) (h : (w.rep.comp σ.injec
     Place K :=
   mk (w.rep.comp σ.injective) h
 
+/-- A place restricts to `v` exactly when the restriction of its representative is
+equivalent to the representative of `v`. -/
+theorem comap_eq_iff {w : Place L} {v : Place K} {σ : K →+* L}
+    {h : (w.rep.comp σ.injective).IsNontrivial} :
+    w.comap σ h = v ↔ (w.rep.comp σ.injective).IsEquiv v.rep :=
+  mk_eq_iff
+
+/-- A place is nontrivial on the image of a composite exactly when its restriction
+along the outer map is nontrivial on the image of the inner map. -/
+theorem isNontrivial_comp_comp_iff {M : Type*} [Field M] {u : Place M} {w : Place L}
+    {τ : L →+* M} {hτ : (u.rep.comp τ.injective).IsNontrivial} (h : u.comap τ hτ = w)
+    (σ : K →+* L) :
+    (u.rep.comp (τ.comp σ).injective).IsNontrivial ↔ (w.rep.comp σ.injective).IsNontrivial :=
+  AbsoluteValue.IsEquiv.isNontrivial_congr fun x y ↦ comap_eq_iff.mp h (σ x) (σ y)
+
 /-- The restriction of the place of `w` is the place of the restriction of `w`. -/
 theorem comap_mk {w : AbsoluteValue L ℝ} {hw : w.IsNontrivial} (σ : K →+* L)
     (h : ((mk w hw).rep.comp σ.injective).IsNontrivial) :
