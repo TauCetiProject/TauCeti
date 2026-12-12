@@ -31,6 +31,8 @@ is how a characteristic polynomial is computed from a trace formula.
   determinant.
 * `LinearMap.det_eq_neg_one_iff_trace_eq_zero_of_mul_self_eq_one`: an involution of a free module
   of rank two has determinant `-1` exactly when it is traceless.
+* `LinearMap.charpoly_eq_X_sq_sub_one_iff_of_mul_self_eq_one`: an involution of a free module of
+  rank two has determinant `-1` exactly when its characteristic polynomial is `X ^ 2 - 1`.
 -/
 
 public section
@@ -102,5 +104,15 @@ theorem det_eq_neg_one_iff_trace_eq_zero_of_mul_self_eq_one (h : finrank R M = 2
   have key := Matrix.trace_smul_eq_one_add_det_smul_of_mul_self_eq_one_fin_two hA
   rw [htr, zero_smul] at key
   exact eq_neg_of_add_eq_zero_right (by simpa using (congrFun (congrFun key 0) 0).symm)
+
+/-- **Involutions of determinant `-1` in rank two are those with characteristic polynomial
+`X ^ 2 - 1`.** No hypothesis on `2` is needed. This is the basis-free form of
+`Matrix.charpoly_eq_X_sq_sub_one_iff_of_mul_self_eq_one_fin_two`. -/
+theorem charpoly_eq_X_sq_sub_one_iff_of_mul_self_eq_one (h : finrank R M = 2) {f : M →ₗ[R] M}
+    (hf : f * f = 1) : f.charpoly = X ^ 2 - 1 ↔ LinearMap.det f = -1 := by
+  let b := Module.finBasisOfFinrankEq R M h
+  rw [← charpoly_toMatrix f b, ← det_toMatrix b]
+  exact Matrix.charpoly_eq_X_sq_sub_one_iff_of_mul_self_eq_one_fin_two
+    (by rw [← toMatrix_mul, hf, toMatrix_one])
 
 end LinearMap

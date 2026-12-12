@@ -11,9 +11,8 @@ import Mathlib.Probability.ProbabilityMassFunction.Monad
 /-!
 # One observation law with two different likelihoods
 
-The one-state, one-symbol example in the Baum–Welch monotonicity check compares likelihoods
-relative to counting measure and to half counting measure. The emission law is identical in
-the two descriptions, although the likelihood ratio grows exponentially with record length.
+A one-state, one-symbol model has the same emission law under counting and half-counting
+references. Its likelihoods for a record of length `n + 1` are `1` and `2^(n+1)`, respectively.
 -/
 
 public section

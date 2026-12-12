@@ -153,8 +153,8 @@ private theorem sameCycle_twoHandleNext (a b : Unit ⊕ Fin p) :
     rcases p with _ | n
     · exact ⟨0, Fin.ext (by omega)⟩
     · exact isCycle_finRotate.sameCycle
-        (Equiv.Perm.mem_support.mp (by simp [support_finRotate]))
-        (Equiv.Perm.mem_support.mp (by simp [support_finRotate]))
+        (Equiv.Perm.mem_supportFinset_iff.mp (by simp [supportFinset_finRotate]))
+        (Equiv.Perm.mem_supportFinset_iff.mp (by simp [supportFinset_finRotate]))
   refine ⟨i, ?_⟩
   rw [twoHandleNext, ← Equiv.permCongrHom_coe, ← map_zpow, Equiv.permCongrHom_coe,
     Equiv.permCongr_apply, hi, Equiv.apply_symm_apply]

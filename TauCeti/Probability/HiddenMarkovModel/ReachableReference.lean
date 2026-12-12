@@ -25,8 +25,20 @@ namespace TauCeti.HMM
 
 variable {S Y : Type*} [MeasurableSpace Y] (M : HMM S Y)
 
-/-- A countable transition-closed set contains the initial support, even for an arbitrary
-hidden state type. -/
+/-- Restricting the reference to emission support preserves all forward scores. -/
+@[simp] theorem restrictEmissionSupport_forward :
+    M.restrictEmissionSupport.forward = M.forward := by
+  funext y n s
+  simp only [forward_eq_tsum, restrictEmissionSupport_jointDensity]
+
+/-- Restricting the reference to emission support preserves the likelihood of each record. -/
+@[simp] theorem restrictEmissionSupport_likelihood :
+    M.restrictEmissionSupport.likelihood = M.likelihood := by
+  funext y n
+  simp only [likelihood_def, restrictEmissionSupport_forward]
+
+/-- For an arbitrary hidden state type, there is a countable set of hidden states containing
+the initial support and closed under supported transitions. -/
 theorem exists_countable_closed_support :
     ∃ R : Set S, R.Countable ∧ M.init.support ⊆ R ∧
       ∀ s ∈ R, (M.trans s).support ⊆ R := by
@@ -40,9 +52,9 @@ theorem exists_countable_closed_support :
   obtain ⟨n, hn⟩ := Set.mem_iUnion.mp hs
   exact Set.mem_iUnion.mpr ⟨n + 1, Set.mem_iUnion₂.mpr ⟨s, hn, ht⟩⟩
 
-
-/-- Every hidden state space admits a model with a σ-finite reference and identical finite
-path scores. The initial and transition weights stay fixed; unreachable emission rows may change. -/
+/-- For every model `M` there is a model `N` on the same states with a σ-finite reference,
+the same initial and transition weights, and the same joint densities, forward scores and
+likelihoods as `M`. Emission rows of states unreachable from the initial support may change. -/
 theorem exists_sigmaFinite_ref_same_scores :
     ∃ N : HMM S Y, SigmaFinite N.ref ∧ N.init = M.init ∧ N.trans = M.trans ∧
       N.jointDensity = M.jointDensity ∧ N.forward = M.forward ∧ N.likelihood = M.likelihood := by

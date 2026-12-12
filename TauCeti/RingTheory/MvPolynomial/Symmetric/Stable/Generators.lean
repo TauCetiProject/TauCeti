@@ -29,6 +29,8 @@ functions over a commutative ring. In finitely many variables this is Mathlib's
 * `TauCeti.stableEsymm R n`, `TauCeti.stableHsymm R n`: the symmetric functions `e_n` and `h_n`.
 * `TauCeti.stablePsum R hn`: the power sum symmetric function `p_n`, for `hn : n ≠ 0`.
 * `TauCeti.stablePsumPart R μ`: the power-sum product symmetric function `p_μ` of a partition `μ`.
+* `TauCeti.SymmetricFunction.psumOrZero R n`: the power sum `p_n` in `Λ_R` for `n ≠ 0`, and `0` for
+  `n = 0`.
 * `TauCeti.SymmetricFunction.esymmAlgHom R`: the algebra homomorphism `R[X₀, X₁, …] → Λ_R` sending
   `X r` to `e_(r + 1)`.
 * `TauCeti.SymmetricFunction.esymmAlgEquiv R`: this homomorphism as an algebra equivalence.
@@ -37,6 +39,7 @@ functions over a commutative ring. In finitely many variables this is Mathlib's
 
 * `TauCeti.stableSchur_ones`, `TauCeti.stableSchur_indiscrete`: `s_{(1ⁿ)} = e_n` and
   `s_{(n)} = h_n`.
+* `TauCeti.stablePsum_one_eq_stableEsymm`: `p₁ = e₁`.
 * `TauCeti.aeval_snoc_zero_esymm`: setting the last variable to `0` turns `e_d` in `n + 1`
   variables into `e_d` in `n` variables.
 * `TauCeti.SymmetricFunction.of_stablePsumPart`: `p_μ = p_(μ₁) p_(μ₂) ⋯` in `Λ_R`.
@@ -136,6 +139,14 @@ theorem coe_stableSymmetricProj_stablePsum {n : ℕ} (hn : n ≠ 0) (d : ℕ) :
     (stableSymmetricProj R n d (stablePsum R hn) : MvPolynomial (Fin d) R) = psum (Fin d) R n := by
   rw [stablePsum, stableSymmetricProj_mk]
 
+/-- **`p_1 = h_1`**: both are the sum of the variables. -/
+theorem stablePsum_one : stablePsum R one_ne_zero = stableHsymm R 1 :=
+  stableSymmetricSubmodule_ext fun _ => Subtype.ext <| by simp [psum_one, hsymm_one]
+
+/-- **`p₁ = e₁`**: both are the sum of the variables. -/
+theorem stablePsum_one_eq_stableEsymm : stablePsum R one_ne_zero = stableEsymm R 1 :=
+  stableSymmetricSubmodule_ext fun _ => Subtype.ext <| by simp [psum_one, esymm_one]
+
 /-- **The power-sum product symmetric function** `p_μ = p_(μ₁) p_(μ₂) ⋯` of a partition `μ` of
 `n`: the compatible family of the power-sum products `MvPolynomial.psumPart`. Unlike the zeroth
 power sum it is stable for every partition, since the parts of a partition are positive. -/
@@ -177,6 +188,22 @@ theorem of_stablePsumPart {n : ℕ} (μ : n.Partition) :
   rw [specialization_of, coe_stableSymmetricProj_stablePsumPart, map_multiset_prod,
     Multiset.map_pmap]
   simp only [specialization_of, coe_stableSymmetricProj_stablePsum, Multiset.pmap_eq_map, psumPart]
+
+/-- The power sum `p_n` as a symmetric function for `n ≠ 0`, and `0` for `n = 0` in place of the
+zeroth power sum, which is not stable. Sums and generating series indexed by all of `ℕ` use it. -/
+noncomputable def psumOrZero (n : ℕ) : SymmetricFunction R :=
+  if hn : n = 0 then 0 else DirectSum.of _ n (stablePsum R hn)
+
+/-- `TauCeti.SymmetricFunction.psumOrZero` vanishes at `0`. -/
+@[simp]
+theorem psumOrZero_zero : psumOrZero R 0 = 0 :=
+  dite_eq_left rfl
+
+/-- `TauCeti.SymmetricFunction.psumOrZero` is the power sum `p_n` for `n ≠ 0`. -/
+@[simp]
+theorem psumOrZero_of_ne_zero {n : ℕ} (hn : n ≠ 0) :
+    psumOrZero R n = DirectSum.of _ n (stablePsum R hn) :=
+  dite_eq_right hn
 
 /-- `e_0` is the unit of the ring of symmetric functions. -/
 theorem of_stableEsymm_zero : DirectSum.of _ 0 (stableEsymm R 0) = (1 : SymmetricFunction R) := by

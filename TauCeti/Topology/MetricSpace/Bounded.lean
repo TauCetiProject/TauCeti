@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Bounded
+public import Mathlib.Topology.MetricSpace.Lipschitz
 public import TauCeti.Topology.EMetricSpace.Bounded
 
 /-!
@@ -28,6 +29,10 @@ A nonempty compact set attains its diameter at some pair of its points
 
 In a proper space the frontier of a bounded set is compact
 (`Bornology.IsBounded.isCompact_frontier`), as a closed subset of its compact closure.
+
+The distances from a point to the points of a bounded set `S` are bounded above
+(`Bornology.IsBounded.bddAbove_range_dist`), and when `S` is also nonempty its *circumradius*
+`x ↦ ⨆ a : S, dist x a` is `1`-Lipschitz (`Bornology.IsBounded.lipschitzWith_iSup_dist`).
 
 In a proper pseudometric space, closed balls are compact and hence totally bounded, so any
 function whose distance from a base point is uniformly bounded has totally bounded range
@@ -113,3 +118,17 @@ theorem IsCompact.exists_mem_diam_eq_dist {X : Type*} [PseudoMetricSpace X] {s :
 theorem Bornology.IsBounded.isCompact_frontier {X : Type*} [PseudoMetricSpace X] [ProperSpace X]
     {s : Set X} (hs : Bornology.IsBounded s) : IsCompact (frontier s) :=
   hs.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
+
+/-- The distances from a point to the points of a bounded set are bounded above. -/
+theorem Bornology.IsBounded.bddAbove_range_dist {X : Type*} [PseudoMetricSpace X] {S : Set X}
+    (hS : Bornology.IsBounded S) (x : X) : BddAbove (Set.range fun a : S ↦ dist x a) := by
+  obtain ⟨r, hr⟩ := hS.subset_closedBall x
+  exact ⟨r, by rintro _ ⟨a, rfl⟩; exact Metric.mem_closedBall'.1 (hr a.property)⟩
+
+/-- The circumradius `x ↦ ⨆ a : S, dist x a` of a nonempty bounded set `S` is `1`-Lipschitz. -/
+theorem Bornology.IsBounded.lipschitzWith_iSup_dist {X : Type*} [PseudoMetricSpace X]
+    {S : Set X} (hS : Bornology.IsBounded S) (hne : S.Nonempty) :
+    LipschitzWith 1 fun x : X ↦ ⨆ a : S, dist x a := by
+  have := hne.to_subtype
+  refine LipschitzWith.of_le_add fun x y ↦ ciSup_le fun a ↦ ?_
+  linarith [dist_triangle x y a, le_ciSup (hS.bddAbove_range_dist y) a]

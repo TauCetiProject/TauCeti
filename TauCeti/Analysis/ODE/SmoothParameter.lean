@@ -117,7 +117,7 @@ private theorem hasStrictFDerivAt_picardResidual_path (f : E × F → F) (p₀ :
           (0 : Icc (0 : ℝ) 1 → F) := by
         funext t
         simpa using hUsub (hq (mem_univ t))
-      rw [hzero_comp, ← ContinuousMap.coe_zero, ContinuousMap.mkD_eq_self]
+      rw [hzero_comp, ← FunLike.coe_zero (F := C(Icc (0 : ℝ) 1, F)), ContinuousMap.mkD_eq_self]
     rw [picardResidual, hcomp, map_zero, sub_zero]
   exact (hasStrictFDerivAt_sub_const (ContinuousMap.const _ x₀)).congr_of_eventuallyEq heq
 

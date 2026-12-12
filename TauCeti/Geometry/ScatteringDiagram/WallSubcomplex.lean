@@ -70,4 +70,33 @@ theorem singularSupport_walls_eq_support_codimensionGE_wallSubcomplex :
     have hle := Submodule.finrank_mono (AffineSubspace.direction_le (affineSpan_mono ℝ hWP))
     omega
 
+/-- The singular support of the wall family lies in the codimension-at-least-two skeleton. -/
+theorem singularSupport_walls_subset_support_codimensionGE :
+    singularSupport (fun W : C.walls => (W : Set V)) ⊆ (C.codimensionGE 2).support := by
+  rw [C.singularSupport_walls_eq_support_codimensionGE_wallSubcomplex, C.wallSubcomplex_def]
+  exact ((C.generatedSubcomplex_isSubcomplex _).codimensionGE 2).isWeakRefinement.support_subset
+
+/-- The joints of the wall subcomplex are the original joints contained in a wall. -/
+theorem mem_joints_wallSubcomplex {J : Set V} :
+    J ∈ C.wallSubcomplex.joints ↔ J ∈ C.joints ∧ ∃ P ∈ C.walls, J ⊆ P := by
+  simp only [mem_cellsOfCodimension, C.mem_cells_wallSubcomplex]
+  tauto
+
+/-- A joint contained in a wall is contained in the singular support of the wall family. -/
+theorem subset_singularSupport_of_joint_subset_wall {J : Set V} (hJ : J ∈ C.joints)
+    {P : C.walls} (hJP : J ⊆ (P : Set V)) :
+    J ⊆ singularSupport (fun P : C.walls => (P : Set V)) := by
+  rw [C.singularSupport_walls_eq_support_codimensionGE_wallSubcomplex]
+  have hJ' := C.mem_joints_wallSubcomplex.mpr ⟨hJ, P, P.property, hJP⟩
+  exact subset_support (C.wallSubcomplex.cellsOfCodimension_subset_cells_codimensionGE 2 hJ')
+
+/-- A singular point off the codimension-at-least-three skeleton of the wall subcomplex
+belongs to the relative interior of one of its joints. -/
+theorem exists_joint_of_mem_singularSupport {q : V}
+    (hq : q ∈ singularSupport (fun P : C.walls => (P : Set V)))
+    (h3 : q ∉ (C.wallSubcomplex.codimensionGE 3).support) :
+    ∃ J ∈ C.wallSubcomplex.joints, q ∈ intrinsicInterior ℝ J := by
+  rw [C.singularSupport_walls_eq_support_codimensionGE_wallSubcomplex] at hq
+  exact C.wallSubcomplex.exists_mem_cellsOfCodimension_mem_intrinsicInterior hq h3
+
 end TauCeti.FinitePolyhedralComplex

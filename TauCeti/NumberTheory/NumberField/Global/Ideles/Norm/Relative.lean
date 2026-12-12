@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Extension
 public import TauCeti.RingTheory.Norm.Units
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.GroupTheory.QuotientGroup.Index
+import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
 
 /-!
 # The norm map of ideles and idele classes
@@ -67,6 +68,9 @@ homomorphism to `ℝ≥0ˣ`.
   `TauCeti.GlobalNumberFields.index_range_ideleClassNormMap`: the idele-class norm group
   `N_{L/K}(C_L)` is the image of `N_{L/K}(𝕀_L)` in `C_K`, so its index in `C_K` is the index of
   `Kˣ · N_{L/K}(𝕀_L)` in `𝕀_K`.
+* `TauCeti.GlobalNumberFields.isClosed_normOneIdeles`,
+  `TauCeti.GlobalNumberFields.instLocallyCompactSpaceNormOneIdeles`: the norm-one ideles form a
+  closed, hence locally compact, subgroup.
 
 ## References
 
@@ -343,5 +347,13 @@ noncomputable def normOneIdeles (K L : Type*) [Field K] [NumberField K] [Field L
 theorem mem_normOneIdeles_iff {K L : Type*} [Field K] [NumberField K] [Field L]
     [NumberField L] [Algebra K L] {x : IdeleGroup (𝓞 L) L} :
     x ∈ normOneIdeles K L ↔ ideleNormMap K L x = 1 := (Iff.rfl)
+
+/-- The relative norm-one ideles form a closed subgroup of the ideles. -/
+theorem isClosed_normOneIdeles : IsClosed (normOneIdeles K L : Set (IdeleGroup (𝓞 L) L)) :=
+  isClosed_singleton.preimage (ideleNormMap K L).continuous
+
+/-- The relative norm-one ideles are locally compact, as a closed subgroup of the ideles. -/
+instance instLocallyCompactSpaceNormOneIdeles : LocallyCompactSpace (normOneIdeles K L) :=
+  (isClosed_normOneIdeles K L).isClosedEmbedding_subtypeVal.locallyCompactSpace
 
 end TauCeti.GlobalNumberFields

@@ -29,6 +29,10 @@ In that case every rational strictly between `a / b` and `c / d` has denominator
 and the mediant is the only one of denominator `b + d`: for such a rational `p / q` in lowest
 terms, `q = d (p b - a q) + b (c q - p d)` with both differences at least `1`.
 
+The mediant of `a / b` and `e / f` is a third rational `c / d` exactly when the cross differences
+`b c - a d` and `d e - c f` agree. This recovers the middle one of three consecutive terms of a
+Farey sequence from its two neighbours.
+
 ## Main definitions
 
 * `Rat.mediant x y`: the rational number `(x.num + y.num) / (x.den + y.den)`.
@@ -42,6 +46,8 @@ terms, `q = d (p b - a q) + b (c q - p d)` with both differences at least `1`.
   `x.den + y.den` are coprime, they are the numerator and the denominator of the mediant.
 * `Rat.num_mediant`, `Rat.den_mediant`: the same when `y.num * x.den - x.num * y.den = 1`, which
   forces the coprimality (`Rat.coprime_natAbs_num_add_num_den_add_den`).
+* `Rat.mediant_eq_iff`: the mediant of `a / b` and `e / f` is `c / d` exactly when
+  `b c - a d = d e - c f`.
 * `Rat.den_add_den_le_den_of_mem_Ioo`: if `y.num * x.den - x.num * y.den = 1`, every rational
   strictly between `x` and `y` has denominator at least `x.den + y.den`.
 * `Rat.eq_mediant_iff_den_eq_of_mem_Ioo`: among those rationals, the mediant is the only one of
@@ -169,6 +175,17 @@ theorem num_mediant (h : y.num * x.den - x.num * y.den = 1) :
 theorem den_mediant (h : y.num * x.den - x.num * y.den = 1) :
     (mediant x y).den = x.den + y.den :=
   den_mediant_of_coprime (coprime_natAbs_num_add_num_den_add_den h)
+
+/-- The mediant of `x = a / b` and `z = e / f` equals `y = c / d` exactly when the cross
+differences `b c - a d` and `d e - c f` agree, since `c (b + f) - d (a + e)` is their
+difference. -/
+theorem mediant_eq_iff {z : ℚ} :
+    mediant x z = y ↔ y.num * x.den - x.num * y.den = z.num * y.den - y.num * z.den := by
+  have hy : y * y.den = y.num := Rat.mul_den_eq_num y
+  rw [mediant_def, div_eq_iff (den_add_den_pos x z).ne',
+    ← mul_left_inj' (Nat.cast_ne_zero.2 y.den_nz : (y.den : ℚ) ≠ 0), ← @Int.cast_inj ℚ]
+  push_cast
+  constructor <;> intro h <;> linear_combination -h - (x.den + z.den : ℚ) * hy
 
 /-! ### Fractions between two neighbours -/
 

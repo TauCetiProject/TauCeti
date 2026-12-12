@@ -65,6 +65,13 @@ and avoid exposing the definitional equality of the objects being transported.
   comparisons that transport along an equality of functors.
 * `TauCeti.unop_heq`: `Quiver.Hom.unop` preserves heterogeneous equality of morphisms between
   equal endpoints.
+* `TauCeti.comp_eqToHom_eq_eqToHom_comp_iff`: equality of morphisms up to endpoint transports is
+  equivalent to the corresponding equation factored through intermediate equal objects.
+* `TauCeti.natTrans_eq_of_app_eqToHom`, `TauCeti.eqToIso_hom_app_eqToHom`,
+  `TauCeti.natTrans_comp_app_eqToHom`, `TauCeti.whiskerRight_app_eqToHom` and
+  `TauCeti.whiskerLeft_app_eqToHom`: uniqueness of natural transformations whose components are
+  `eqToHom`, together with closure under `eqToIso`, vertical composition and left/right
+  whiskering.
 * `CategoryTheory.WideSubcategory.eqToHom_hom`: the underlying morphism of an `eqToHom` in a
   wide subcategory is `eqToHom` on the underlying objects.
 -/
@@ -179,6 +186,66 @@ theorem unop_heq {C : Type*} [Quiver C] {X₁ X₂ Y₁ Y₂ : Cᵒᵖ}
   subst hX hY
   obtain rfl := eq_of_heq hf
   rfl
+
+/-- Two morphisms between equal endpoints satisfy `f ≫ eqToHom hY = eqToHom hX ≫ g` if and only
+if the equation holds after factoring the left and right transports through intermediate equal
+objects `X₀` and `Y₀`. -/
+theorem comp_eqToHom_eq_eqToHom_comp_iff {C : Type*} [Category* C]
+    {X₁ X₂ X₀ Y₁ Y₂ Y₀ : C} {f : X₁ ⟶ Y₁} {g : X₂ ⟶ Y₂}
+    (hX : X₁ = X₂) (hY : Y₁ = Y₂)
+    (hX₁ : X₁ = X₀) (hX₂ : X₀ = X₂) (hY₁ : Y₁ = Y₀) (hY₂ : Y₂ = Y₀) :
+    f ≫ eqToHom hY = eqToHom hX ≫ g ↔
+      f ≫ eqToHom hY₁ = eqToHom hX₁ ≫ eqToHom hX₂ ≫ g ≫ eqToHom hY₂ := by
+  subst hX hY hX₁ hY₁
+  simp
+
+/-- Two natural transformations whose components are all `eqToHom` are equal. -/
+theorem natTrans_eq_of_app_eqToHom {C D : Type*} [Category* C] [Category* D]
+    {F G : C ⥤ D} {α β : F ⟶ G}
+    (hα : ∀ X, ∃ h, α.app X = eqToHom h)
+    (hβ : ∀ X, ∃ h, β.app X = eqToHom h) : α = β := by
+  apply NatTrans.ext
+  funext X
+  obtain ⟨_, hαX⟩ := hα X
+  obtain ⟨_, hβX⟩ := hβ X
+  simp [hαX, hβX]
+
+/-- The components of `eqToIso h` for an equality of functors `h : F = G` are `eqToHom`. -/
+theorem eqToIso_hom_app_eqToHom {C D : Type*} [Category* C] [Category* D]
+    {F G : C ⥤ D} (h : F = G) (X : C) :
+    ∃ hX, (eqToIso h).hom.app X = eqToHom hX :=
+  ⟨congrArg (fun K : C ⥤ D ↦ K.obj X) h, by simp⟩
+
+/-- Vertical composition preserves the property that a natural transformation's component is
+`eqToHom`. -/
+theorem natTrans_comp_app_eqToHom {C D : Type*} [Category* C] [Category* D]
+    {F G H : C ⥤ D} {α : F ⟶ G} {β : G ⟶ H} {X : C}
+    (hα : ∃ h, α.app X = eqToHom h)
+    (hβ : ∃ h, β.app X = eqToHom h) :
+    ∃ h, (α ≫ β).app X = eqToHom h := by
+  obtain ⟨h₁, hα⟩ := hα
+  obtain ⟨h₂, hβ⟩ := hβ
+  exact ⟨h₁.trans h₂, by simp [hα, hβ]⟩
+
+/-- Right whiskering preserves the property that a natural transformation's component is
+`eqToHom`. -/
+theorem whiskerRight_app_eqToHom {C D E : Type*}
+    [Category* C] [Category* D] [Category* E]
+    {F G : C ⥤ D} {α : F ⟶ G} {H : D ⥤ E} {X : C}
+    (hα : ∃ h, α.app X = eqToHom h) :
+    ∃ h, (Functor.whiskerRight α H).app X = eqToHom h := by
+  obtain ⟨h₁, hα⟩ := hα
+  exact ⟨congrArg H.obj h₁, by simp [hα, eqToHom_map]⟩
+
+/-- Left whiskering preserves the property that a natural transformation's component is
+`eqToHom`. -/
+theorem whiskerLeft_app_eqToHom {C D E : Type*}
+    [Category* C] [Category* D] [Category* E]
+    {H : C ⥤ D} {F G : D ⥤ E} {α : F ⟶ G} {X : C}
+    (hα : ∃ h, α.app (H.obj X) = eqToHom h) :
+    ∃ h, (Functor.whiskerLeft H α).app X = eqToHom h := by
+  obtain ⟨h₁, hα⟩ := hα
+  exact ⟨h₁, by simp [hα]⟩
 
 end TauCeti
 

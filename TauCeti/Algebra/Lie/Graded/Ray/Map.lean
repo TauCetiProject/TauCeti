@@ -50,9 +50,7 @@ theorem map_rayLieSubalgebra_le (f : GradedLieHom T ℒ ℳ)
 
 end Lie
 
-universe u
-
-variable {N M P : Type*} {L L' L'' : Type u}
+variable {N M P L L' L'' : Type*}
   [AddCommGroup N] [AddCommGroup M] [AddCommGroup P] [DecidableEq N] [DecidableEq M] [DecidableEq P]
   [LieRing L] [LieAlgebra ℚ L] [LieRing L'] [LieAlgebra ℚ L'] [LieRing L''] [LieAlgebra ℚ L'']
   {d : PositiveDegrees N} {e : PositiveDegrees M} {p : PositiveDegrees P}

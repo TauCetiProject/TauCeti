@@ -30,9 +30,7 @@ open Module TauCeti.CompletedGroup
 
 namespace TauCeti.DirectedWall
 
-universe u
-
-variable {Γ : Type} {Λ R V : Type*} {L : Type u}
+variable {Γ Λ R V L : Type*}
   [AddCommGroup Γ] [DecidableEq Γ] [Module.Free ℤ Γ] [AddCommGroup Λ]
   [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R L]
   [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
@@ -42,9 +40,9 @@ variable {Γ : Type} {Λ R V : Type*} {L : Type u}
   {i : Λ →+ V} {h : Toric.IsIntegralLattice i} {H : DirectedWallSpaces ρ ℒ}
 
 /-- A nonzero homogeneous coefficient in the birth-order wall space of a transverse
-joint is realized by an outgoing swept wall. Its normal induces the sweep orientation,
-its ray contains the actual degree, and its label first appears at the birth order,
-where its logarithm is the negative of the coefficient. -/
+joint is realized by an outgoing swept wall. Its primitive normal induces the sweep
+orientation, its ray contains the actual degree, and its label first appears at the
+birth order, where its logarithm is the negative of the coefficient. -/
 theorem exists_cooriented_sweep (σ : OrientedCell h 2) {n : Γ} {k : ℕ}
     (hdegree : d.degree n = k) (htrans : i (ρ n) ∉ (affineSpan ℝ σ.carrier).direction)
     {m₀ : Λ →+ ℤ}
@@ -55,11 +53,12 @@ theorem exists_cooriented_sweep (σ : OrientedCell h 2) {n : Γ} {k : ℕ}
       W.support = (σ.sweep (ρ n) htrans).carrier ∧
       (∀ v : V, SignType.sign (h.realCharacter W.normal v) =
         (σ.sweep (ρ n) htrans).orientation.evalSign (fun _ : Fin 1 => v)) ∧
-      n ∈ W.ray.rayDegrees ∧ W.Outgoing ∧ W.HasPureBirthLog k ∧
+      IsPrimitive W.normal ∧ n ∈ W.ray.rayDegrees ∧ W.Outgoing ∧ W.HasPureBirthLog k ∧
       BCHGroup.log (L := d.truncatedLie (fun j => (ℒ j).restrictScalars ℚ) k)
         (projection k W.label) = -c := by
   let τ := σ.sweep (ρ n) htrans
-  obtain ⟨m, hm, hdir, hsign⟩ := τ.exists_ker_realCharacter_eq_direction_and_sign_eq_evalSign
+  obtain ⟨m, hm, hdir, hsign⟩ :=
+    τ.exists_isPrimitive_ker_realCharacter_eq_direction_and_sign_eq_evalSign
   -- Match the supplied wall space to the integral normal with the sweep's orientation.
   have hspan := σ.sweep_direction (ρ n) htrans
   have hrealKer := hdir.trans (hspan.trans hker.symm)
@@ -83,7 +82,7 @@ theorem exists_cooriented_sweep (σ : OrientedCell h 2) {n : Γ} {k : ℕ}
   have hnormal : m (ρ w.generator) = 0 :=
     (H.restrictScalars ℚ).normal_apply_generator_eq_zero hw ha ha₀
   let W : DirectedWall (d := d) h H :=
-    { normal := m, normal_ne_zero := hm, ray := w, normal_direction := hnormal
+    { normal := m, normal_ne_zero := hm.ne_zero, ray := w, normal_direction := hnormal
       support := τ.carrier, support_nonempty := τ.nonempty, rational_support := τ.rational
       direction_support := hdir.symm
       label := d.expToCompletion (fun j => (ℒ j).restrictScalars ℚ) (-a)
@@ -93,7 +92,7 @@ theorem exists_cooriented_sweep (σ : OrientedCell h 2) {n : Γ} {k : ℕ}
         exact (H.restrictScalars ℚ).mkQ_mem_truncated_raySubmodule d l
           ((H.restrictScalars ℚ).wall_le_raySubmodule w m hw
             (((H.restrictScalars ℚ).wall n m).neg_mem ha)) }
-  refine ⟨W, rfl, hsign, hw, ?_, ?_, ?_⟩
+  refine ⟨W, rfl, hsign, hm, hw, ?_, ?_, ?_⟩
   · have hnot := (W.incoming_iff_of_mem_rayDegrees hw).not.mpr
       (σ.notMem_recessionCone_sweep_carrier (ρ n) htrans)
     exact W.outgoing_iff.mpr (by simpa only [W.incoming_iff, not_forall, exists_prop] using hnot)

@@ -5,14 +5,34 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RingTheory.DualNumber
 
 /-!
-# Nilpotency in trivial square-zero extensions
+# Nilpotency in trivial square-zero extensions and ring homomorphisms out of them
 
 Every element `y : TrivSqZeroExt R M` differs from `TrivSqZeroExt.inl y.fst` by
 `TrivSqZeroExt.inr y.snd`, which is nilpotent by Mathlib's `TrivSqZeroExt.isNilpotent_inr`
 (`TauCeti/Algebra/TrivSqZeroExt/Basic.lean`: `TrivSqZeroExt.isNilpotent_sub_inl_fst`).
+
+For a finite type `ι`, a ring homomorphism `φ : B →+* C` of commutative rings and elements `L j`
+of `C` with pairwise products zero, for instance elements of the kernel of a surjection with
+square-zero kernel, sending `(b, v)` to `φ b + ∑ j, φ (v j) * L j` is a ring homomorphism
+`TrivSqZeroExt B (ι → B) →+* C`.
+
+## Main definitions
+
+* `TrivSqZeroExt.liftOfMulEqZero`: the ring homomorphism `B ⊕ B ^ ι →+* C` extending
+  `φ` and sending the `j`-th basis vector to `L j`.
+
+## Main results
+
+* `TrivSqZeroExt.isNilpotent_sub_inl_fst`: `y - inl y.fst` is nilpotent.
+* `TrivSqZeroExt.liftOfMulEqZero_apply`: the value of the lift at `(b, v)` is
+  `φ b + ∑ j, φ (v j) * L j`.
+* `TrivSqZeroExt.liftOfMulEqZero_comp_inlHom` and
+  `TrivSqZeroExt.liftOfMulEqZero_inr_single`: the lift extends `φ` and sends the basis
+  vectors to the `L j`.
 -/
 
 public section
@@ -26,5 +46,40 @@ theorem isNilpotent_sub_inl_fst {R M : Type*} [Ring R] [AddCommGroup M] [Module 
   have hy : y - inl y.fst = inr y.snd := by ext <;> simp
   rw [hy]
   exact isNilpotent_inr y.snd
+
+variable {B C ι : Type*} [CommRing B] [CommRing C] [Fintype ι]
+
+/-- The ring homomorphism from the trivial square-zero extension `B ⊕ B ^ ι` to `C` that extends
+`φ : B →+* C` and sends the `j`-th basis vector of `B ^ ι` to `L j`, for elements `L j` of `C`
+whose pairwise products vanish. -/
+noncomputable def liftOfMulEqZero (φ : B →+* C) (L : ι → C) (hL : ∀ i j, L i * L j = 0) :
+    TrivSqZeroExt B (ι → B) →+* C :=
+  letI := φ.toAlgebra
+  (liftEquivOfComm ⟨Fintype.linearCombination B L, fun v w ↦ by
+    simp only [Fintype.linearCombination_apply, Finset.sum_mul_sum, Algebra.smul_def]
+    exact Finset.sum_eq_zero fun i _ ↦ Finset.sum_eq_zero fun j _ ↦ by
+      rw [mul_mul_mul_comm, hL, mul_zero]⟩).toRingHom
+
+/-- The value of `TrivSqZeroExt.liftOfMulEqZero φ L hL` at `(b, v)` is
+`φ b + ∑ j, φ (v j) * L j`. -/
+theorem liftOfMulEqZero_apply (φ : B →+* C) (L : ι → C) (hL : ∀ i j, L i * L j = 0)
+    (e : TrivSqZeroExt B (ι → B)) :
+    liftOfMulEqZero φ L hL e = φ e.fst + ∑ j, φ (e.snd j) * L j := by
+  let := φ.toAlgebra
+  simp [liftOfMulEqZero, lift_def, Fintype.linearCombination_apply, Algebra.smul_def,
+    RingHom.algebraMap_toAlgebra]
+
+/-- `TrivSqZeroExt.liftOfMulEqZero φ L hL` extends `φ`. -/
+@[simp]
+theorem liftOfMulEqZero_comp_inlHom (φ : B →+* C) (L : ι → C) (hL : ∀ i j, L i * L j = 0) :
+    (liftOfMulEqZero φ L hL).comp (inlHom B (ι → B)) = φ :=
+  RingHom.ext fun b ↦ by simp [liftOfMulEqZero_apply]
+
+/-- `TrivSqZeroExt.liftOfMulEqZero φ L hL` sends the `j`-th basis vector to `L j`. -/
+@[simp]
+theorem liftOfMulEqZero_inr_single [DecidableEq ι] (φ : B →+* C) (L : ι → C)
+    (hL : ∀ i j, L i * L j = 0) (j : ι) :
+    liftOfMulEqZero φ L hL (inr (Pi.single j 1)) = L j := by
+  simp [liftOfMulEqZero_apply, Pi.single_apply]
 
 end TrivSqZeroExt

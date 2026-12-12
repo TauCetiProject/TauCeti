@@ -110,9 +110,9 @@ theorem traceRadical_eq_ker_of_nullSubmodule_eq_bot (τ : A →ₗ[ℂ] ℂ)
     (hτ : ∀ x y, τ (x * y) = τ (y * x))
     (ψ : TauCeti.StarPositiveFunctional B) (hψ : ψ.nullSubmodule = ⊥)
     (f : A →⋆ₐ[ℂ] B) (hf : ∀ a, ψ (f a) = τ a) :
-    τ.traceRadical hτ = RingHom.ker f := by
+    τ.traceRadical hτ = RingHom.ker (f : A →+* B) := by
   ext a
-  simp only [mem_traceRadical, RingHom.mem_ker]
+  simp only [mem_traceRadical, RingHom.mem_ker, RingHom.coe_coe]
   constructor
   · intro ha
     apply (ψ.apply_star_mul_self_eq_zero_iff_of_nullSubmodule_eq_bot hψ (f a)).mp

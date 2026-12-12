@@ -298,7 +298,8 @@ private theorem HasCompactSpatialSupport.fourier_toLp_quantizeSobolev_toBesselPo
     SchwartzMap.fourier_toLp_toBesselPotentialSpaceCLM]
   refine Lp.ext ?_
   filter_upwards [SchwartzMap.coeFn_toLp (SchwartzMap.smulLeftCLM W
-      (fun x : CoordinateSpace n ↦ (((1 + ‖x‖ ^ 2) ^ ((t - m) / 2) : ℝ) : ℂ)) (𝓕 w)) 2,
+      (fun x : CoordinateSpace n ↦ (((1 + ‖x‖ ^ 2) ^ ((t - m) / 2) : ℝ) : ℂ)) (𝓕 w))
+      two_ne_zero volume,
     coeFn_integralOperatorLp (hA := hrow) (hB := hcol) ((SchwartzMap.smulLeftCLM V
       (fun x : CoordinateSpace n ↦ (((1 + ‖x‖ ^ 2) ^ (t / 2) : ℝ) : ℂ)) (𝓕 v)).toLp 2)]
     with ξ h₁ h₂
@@ -309,7 +310,8 @@ private theorem HasCompactSpatialSupport.fourier_toLp_quantizeSobolev_toBesselPo
     ← integral_smul]
   refine integral_congr_ae ?_
   filter_upwards [SchwartzMap.coeFn_toLp (SchwartzMap.smulLeftCLM V
-    (fun x : CoordinateSpace n ↦ (((1 + ‖x‖ ^ 2) ^ (t / 2) : ℝ) : ℂ)) (𝓕 v)) 2] with ζ hζ
+    (fun x : CoordinateSpace n ↦ (((1 + ‖x‖ ^ 2) ^ (t / 2) : ℝ) : ℂ)) (𝓕 v))
+    two_ne_zero volume] with ζ hζ
   rw [hζ, SchwartzMap.smulLeftCLM_apply_apply (hw _), fourierKernel, smul_apply, map_smul,
     smul_smul, ← Complex.ofReal_mul, mul_assoc, one_add_norm_sq_rpow_neg_mul_rpow, mul_one]
 
@@ -409,7 +411,7 @@ private theorem eLpNorm_lintegral_ofReal_mul_lt_top {B r : ℝ} (hB : 0 ≤ B) (
   have hk : AEMeasurable (uncurry fun ξ ζ : CoordinateSpace n ↦
       ENNReal.ofReal (B * (1 + ‖ξ - ζ‖) ^ (-r))) (volume.prod volume) := by
     fun_prop
-  exact (memLp_lintegral_mul hk (memLp_iff.2 hg) one_le_two
+  exact (memLp_lintegral_mul hk ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 hg) one_le_two
     (.of_forall fun ξ ↦ (hrow ξ).le) (.of_forall fun ζ ↦ (hcol ζ).le)).eLpNorm_lt_top
 
 /-- The Schur step behind conic regularity: if the integrand of the convolution formula for
@@ -432,8 +434,9 @@ private theorem HasCompactSpatialSupport.memLp_smul_fourier_toLp_quantizeSobolev
       (𝓕 (a.quantizeSobolev ha t u).toLp : Lp W 2 _) ξ) :=
     (contDiff_ofReal_one_add_norm_sq_rpow (n := 0) _).continuous.aestronglyMeasurable.smul
       (Lp.aestronglyMeasurable _)
-  refine lt_of_le_of_lt ?_ (eLpNorm_lintegral_ofReal_mul_lt_top hB hr hg)
-  refine (eLpNorm_mono_eNorm_ae hfm.restrict ?_).trans
+  refine (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
+    (lt_of_le_of_lt ?_ (eLpNorm_lintegral_ofReal_mul_lt_top hB hr hg))
+  refine (eLpNorm_mono_eNorm_ae (ε' := ℝ≥0∞) hfm.restrict ?_).trans
     (eLpNorm_mono_measure _ Measure.restrict_le_self)
   filter_upwards [ae_restrict_of_ae (ha.fourier_toLp_quantizeSobolev_ae_eq t u),
     ae_restrict_mem hΓ'] with ξ hξ hξΓ'
