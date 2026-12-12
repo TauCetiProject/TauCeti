@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.BlochGroup.NegUnitTensor
 public import TauCeti.Topology.Compactification.OnePoint.Division
 import Mathlib.Algebra.Field.ZMod
+import TauCeti.Algebra.Field.Basic
 
 /-!
 # The projective presentation of the modified Bloch group
@@ -79,9 +80,6 @@ open negUnitTensor (fromAntisym)
 variable {F : Type*} [Field F]
 
 /-! ### The extended five-term elements -/
-
-private theorem one_sub_inv_ne_zero {z : F} (hz : z ≠ 1) : 1 - z⁻¹ ≠ 0 :=
-  sub_ne_zero.2 (Ne.symm (inv_ne_one.2 hz))
 
 /-- A pair `(X, Y)` of points of the projective line is *admissible* for the extended five-term
 relation when none of the three quotients `Y / X`, `(1 - X⁻¹) / (1 - Y⁻¹)` and
@@ -192,8 +190,10 @@ theorem projBoundary_of_coe_inv (x : F) :
   · simp
   have h := congrArg (fromAntisym F)
     (preBloch.boundary_preBlochSymbol_add_preBlochSymbol_inv (Units.mk0 x hx))
-  rw [negUnitTensor.fromAntisym_mk, negUnitTensor.mk_tmul_neg, map_add, map_add] at h
-  simpa [projBoundary_of_coe, eq_neg_iff_add_eq_zero, add_comm] using h
+  rw [negUnitTensor.fromAntisym_mk, negUnitTensor.mk_tmul_neg, map_add, map_add,
+    Units.val_inv_eq_inv_val, Units.val_mk0] at h
+  rw [projBoundary_of_coe, projBoundary_of_coe, eq_neg_iff_add_eq_zero]
+  exact (add_comm _ _).trans h
 
 /-- The boundary changes sign under `x ↦ 1 - x`: `d[1 - x] = -d[x]`. -/
 theorem projBoundary_of_coe_one_sub (x : F) :
@@ -458,18 +458,22 @@ private noncomputable def toKerBoundary :
       extendedPreBloch.boundary_mk]
     exact AddMonoidHom.mem_ker.1 α.property
 
+private theorem coe_toKerBoundary (α : (projBoundary F).ker) :
+    (toKerBoundary α : extendedPreBloch F) = extendedPreBloch.mk F α := by
+  simp only [toKerBoundary, AddMonoidHom.codRestrict_apply, AddMonoidHom.comp_apply,
+    AddSubgroup.coe_subtype]
+
 private theorem toKerBoundary_surjective : Function.Surjective (toKerBoundary (F := F)) := by
   rintro ⟨w, hw⟩
   obtain ⟨z, rfl⟩ := extendedPreBloch.mk_surjective w
-  exact ⟨⟨z, by simpa using hw⟩, rfl⟩
+  exact ⟨⟨z, by simpa using hw⟩, Subtype.ext (coe_toKerBoundary _)⟩
 
 private theorem ker_toKerBoundary :
     (toKerBoundary (F := F)).ker =
       (projFiveTermRelations F).addSubgroupOf (projBoundary F).ker := by
   ext α
   rw [AddMonoidHom.mem_ker, AddSubgroup.mem_addSubgroupOf, ← extendedPreBloch.mk_eq_zero_iff,
-    ← Subtype.coe_inj]
-  rfl
+    ← coe_toKerBoundary, ← Subtype.coe_inj, AddSubgroup.coe_zero]
 
 variable (F) in
 /-- `B_new(F) = ker d / C` is the kernel of the boundary of the extended pre-Bloch group
@@ -483,7 +487,10 @@ noncomputable def equivKerBoundary :
 @[simp]
 theorem coe_equivKerBoundary_cycleClass (α : (projBoundary F).ker) :
     (equivKerBoundary F (cycleClass F α) : extendedPreBloch F) = extendedPreBloch.mk F α := by
-  rfl
+  rw [equivKerBoundary, AddEquiv.trans_apply, cycleClass_apply,
+    QuotientAddGroup.quotientAddEquivOfEq_mk, QuotientAddGroup.quotientKerEquivOfSurjective,
+    QuotientAddGroup.quotientKerEquivOfRightInverse_apply, QuotientAddGroup.kerLift_mk,
+    coe_toKerBoundary]
 
 end modifiedBlochGroup
 

@@ -33,6 +33,8 @@ public section
 
 namespace OnePoint
 
+section DivisionRing
+
 variable {F : Type*} [DivisionRing F]
 
 open scoped Classical in
@@ -62,6 +64,12 @@ theorem coe_projDiv_coe (a : F) {b : F} (hb : b ≠ 0) :
     projDiv (a : OnePoint F) (b : OnePoint F) = ((a / b : F) : OnePoint F) := by
   simp [projDiv, hb]
 
+end DivisionRing
+
+section Zero
+
+variable {F : Type*} [Zero F]
+
 /-- The quotient `a / b` of two points of the projective line is *indeterminate* when it is
 `0 / 0` or `∞ / ∞`. -/
 def IsIndeterminateDiv (a b : OnePoint F) : Prop :=
@@ -71,5 +79,7 @@ theorem isIndeterminateDiv_iff {a b : OnePoint F} :
     IsIndeterminateDiv a b ↔
       a = ((0 : F) : OnePoint F) ∧ b = ((0 : F) : OnePoint F) ∨ a = ∞ ∧ b = ∞ :=
   Iff.rfl
+
+end Zero
 
 end OnePoint
