@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Scheme
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.CartierDuality.Constant
+public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 public import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat.Affine
 public import TauCeti.AlgebraicGeometry.GroupScheme.OfSpecZ
 
@@ -39,7 +40,10 @@ duality acts.
 
 * `TauCeti.GroupScheme.constant`: the constant group scheme `G_S` over `S`.
 * `TauCeti.GroupScheme.constantMap`: the homomorphism `G_S ⟶ H_S` induced by `G →* H`, with
-  `constantMap_id` and `constantMap_comp`.
+  `constantMap_id` and `constantMap_comp`, and `TauCeti.GroupScheme.constantIso`, the isomorphism
+  `G_S ≅ H_S` induced by `G ≃* H`.
+* `TauCeti.GroupScheme.constantSection`: the section `g_S` of `G_S` given by `g : G`, natural in
+  `G` by `constantSection_comp_constantMap`.
 * `TauCeti.GroupScheme.isFinite_constant`, `etale_constant`: `G_S` is finite and étale over `S`.
   It is commutative when `G` is, by `TauCeti.GroupScheme.isCommMonObj_ofSpecZ` and
   `TauCeti.ConstantGroup.isCommMonObj_groupScheme`.
@@ -113,6 +117,50 @@ theorem constantMap_comp (φ : G →* H) (ψ : H →* K) :
   rw [constantMap_def, constantMap_def, constantMap_def, ConstantGroup.groupSchemeMap_comp,
     CategoryTheory.Functor.map_comp]
 
+section Iso
+
+variable {G H K}
+
+/-- The isomorphism `G_S ≅ H_S` induced by a group isomorphism `e : G ≃* H`, whose two directions
+are `constantMap` of `e` and of `e.symm`. -/
+noncomputable def constantIso (e : G ≃* H) : constant S G ≅ constant S H where
+  hom := constantMap S e.toMonoidHom
+  inv := constantMap S e.symm.toMonoidHom
+  hom_inv_id := by
+    rw [← constantMap_comp, ← constantMap_id]
+    congr 1
+    ext x
+    simp
+  inv_hom_id := by
+    rw [← constantMap_comp, ← constantMap_id]
+    congr 1
+    ext x
+    simp
+
+/-- The forward map of `constantIso` is `constantMap`. -/
+@[simp]
+theorem constantIso_hom (e : G ≃* H) : (constantIso S e).hom = constantMap S e.toMonoidHom :=
+  (rfl)
+
+/-- The backward map of `constantIso` is `constantMap` of the inverse. -/
+@[simp]
+theorem constantIso_inv (e : G ≃* H) : (constantIso S e).inv = constantMap S e.symm.toMonoidHom :=
+  (rfl)
+
+/-- The identity of `G` induces the identity isomorphism of `G_S`. -/
+@[simp]
+theorem constantIso_refl : constantIso S (MulEquiv.refl G) = Iso.refl _ := by
+  ext1
+  exact constantMap_id S G
+
+/-- `constantIso` is covariant: a composite of group isomorphisms induces the composite. -/
+theorem constantIso_trans (e : G ≃* H) (e' : H ≃* K) :
+    constantIso S (e.trans e') = constantIso S e ≪≫ constantIso S e' := by
+  ext1
+  exact constantMap_comp S e.toMonoidHom e'.toMonoidHom
+
+end Iso
+
 /-- `G_S` is finite over `S`. -/
 instance isFinite_constant : IsFinite (constant S G).X.hom :=
   ofSpecZ_X_hom_of_isStableUnderBaseChange S inferInstance
@@ -139,6 +187,16 @@ theorem constantBaseChangeIso_hom_naturality (φ : G →* H) :
     (Over.pullback f).mapGrp.map (constantMap S φ) ≫ (constantBaseChangeIso H f).hom =
       (constantBaseChangeIso G f).hom ≫ constantMap S' φ :=
   (ofSpecZBaseChangeIso f).hom.naturality _
+
+variable {G H} in
+/-- The base-change comparison `constantBaseChangeIso` intertwines the isomorphisms `e_S` and
+`e_{S'}` induced by a group isomorphism `e`. -/
+theorem constantBaseChangeIso_symm_trans_mapIso_constantIso (e : G ≃* H) :
+    (constantBaseChangeIso G f).symm ≪≫ (Over.pullback f).mapGrp.mapIso (constantIso S e) =
+      constantIso S' e ≪≫ (constantBaseChangeIso H f).symm := by
+  ext1
+  simp only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, constantIso_hom, Iso.inv_comp_eq]
+  rw [← constantBaseChangeIso_hom_naturality_assoc, Iso.hom_inv_id, Category.comp_id]
 
 end BaseChange
 
@@ -197,6 +255,78 @@ theorem constantFiberIso_hom_naturality (s : S) (φ : G →* H) :
     constantBaseChangeIso_hom_naturality_assoc, constantSpecIso_hom_naturality, Category.assoc]
 
 end Fiber
+
+section Sections
+
+open MonoidalCategory
+
+variable {G H}
+
+variable (G) in
+/-- The section `g_S : S ⟶ G_S` given by `g : G`, the copy of `S` indexed by `g`. It is the base
+change along `S ⟶ Spec ℤ` of the `ℤ`-point of `Spec (G → ℤ)` given by evaluation at `g`, so that
+`g ↦ g_S` is a group homomorphism into the group of sections of `G_S`. -/
+noncomputable def constantSection : G →* (𝟙_ (Over S) ⟶ (constant S G).X) :=
+  (baseChangeSectionMulEquiv (specULiftZIsTerminal.from S)
+      (ConstantGroup.groupScheme (ULift.{u} ℤ) G)).symm.toMonoidHom.comp
+    (((yonedaGrpObj (ConstantGroup.groupScheme (ULift.{u} ℤ) G).X).map
+        (Over.homMk (specULiftZIsTerminal.from S) (specULiftZIsTerminal.hom_ext _ _) :
+          Over.mk (specULiftZIsTerminal.from S) ⟶ (Spec (CommRingCat.of (ULift.{u} ℤ))).asOver
+            (Spec (CommRingCat.of (ULift.{u} ℤ)))).op).hom.comp
+      ((ConstantGroup.groupSchemePointMulEquiv (ULift.{u} ℤ) G (ULift.{u} ℤ)).toMonoidHom.comp
+        (ConstantGroup.toPoints (ULift.{u} ℤ) G)))
+
+/-- Over `Spec R`, the homomorphism `Spec (G → R) ⟶ Spec (H → R)` induced by `φ` sends the
+evaluation point at `g` to the evaluation point at `φ g`. -/
+private theorem groupSchemePointMulEquiv_toPoints_comp_groupSchemeMap (R : Type u) [CommRing R]
+    (φ : G →* H) (g : G) :
+    ConstantGroup.groupSchemePointMulEquiv R G R (ConstantGroup.toPoints R G g) ≫
+      (ConstantGroup.groupSchemeMap R φ).hom.hom =
+    ConstantGroup.groupSchemePointMulEquiv R H R (ConstantGroup.toPoints R H (φ g)) := by
+  rw [ConstantGroup.groupSchemePointMulEquiv_groupSchemeMap]
+  congr 1
+  apply WithConv.ofConv_injective
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
+  simp [ConstantGroup.toPoints_apply]
+
+/-- The section `g_S` followed by the projection `G_S ⟶ Spec (G → ℤ)` is the evaluation point at
+`g` over `Spec ℤ`. -/
+private theorem constantSection_left_fst (g : G) :
+    (constantSection S G g).left ≫ pullback.fst (ConstantGroup.groupScheme (ULift.{u} ℤ) G).X.hom
+        (specULiftZIsTerminal.from S) =
+      specULiftZIsTerminal.from S ≫ (ConstantGroup.groupSchemePointMulEquiv (ULift.{u} ℤ) G
+        (ULift.{u} ℤ) (ConstantGroup.toPoints (ULift.{u} ℤ) G g)).left := by
+  rw [← baseChangeSectionMulEquiv_apply_left]
+  exact congrArg Over.Hom.left (MulEquiv.apply_symm_apply _ _)
+
+/-- The homomorphism `φ_S` commutes with the projections to the constant group schemes over
+`Spec ℤ`. -/
+private theorem constantMap_left_fst (φ : G →* H) :
+    (constantMap S φ).hom.hom.left ≫ pullback.fst (ConstantGroup.groupScheme (ULift.{u} ℤ) H).X.hom
+        (specULiftZIsTerminal.from S) =
+      pullback.fst (ConstantGroup.groupScheme (ULift.{u} ℤ) G).X.hom (specULiftZIsTerminal.from S) ≫
+        (ConstantGroup.groupSchemeMap (ULift.{u} ℤ) φ).hom.hom.left := by
+  rw [constantMap_def]
+  exact pullback.lift_fst _ _ _
+
+/-- The sections `g_S` are natural in `G`: `φ_S` sends the section of `g` to the section of
+`φ g`. -/
+theorem constantSection_comp_constantMap (φ : G →* H) (g : G) :
+    constantSection S G g ≫ (constantMap S φ).hom.hom = constantSection S H (φ g) := by
+  apply (baseChangeSectionMulEquiv (specULiftZIsTerminal.from S)
+      (ConstantGroup.groupScheme (ULift.{u} ℤ) H)).injective
+  ext1
+  rw [baseChangeSectionMulEquiv_apply_left, baseChangeSectionMulEquiv_apply_left,
+    constantSection_left_fst, ← groupSchemePointMulEquiv_toPoints_comp_groupSchemeMap,
+    Over.comp_left, Over.comp_left]
+  -- The carrier of `constant S H` is a pullback only up to unfolding, so `rw [Category.assoc]`
+  -- cannot see the composite; reassociate by unification instead.
+  refine (Category.assoc _ _ _).trans ?_
+  rw [constantMap_left_fst]
+  exact ((Category.assoc _ _ _).symm.trans (constantSection_left_fst S g =≫ _)).trans
+    (Category.assoc _ _ _)
+
+end Sections
 
 end TauCeti.GroupScheme
 
