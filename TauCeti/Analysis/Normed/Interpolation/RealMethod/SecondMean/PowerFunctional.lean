@@ -22,7 +22,7 @@ For a compatible couple `(X₀, X₁)` of Banach spaces, `0 < θ < 1`, exponents
 `‖x‖_{θ,p} ≤ 4 max(1 / θ, 1 / (1 - θ)) secondMean θ p₀ p₁ x`
 
 between the real interpolation norm and the Lions–Peetre second mean
-(`TauCeti.CompatibleCouple.kMethodENorm_le_four_mul_secondMean`). It is one of the two
+(`TauCeti.CompatibleCouple.kMethodENorm_le_secondMean_of_le`). It is one of the two
 inequalities identifying the domain of the second mean with the real interpolation space
 `(X₀, X₁)_{θ,p}`: every element of finite second mean lies in `(X₀, X₁)_{θ,p}`
 (`TauCeti.CompatibleCouple.mem_kMethod_of_secondMean_lt_top_of_le`).
@@ -487,7 +487,7 @@ private theorem IsMeanRepresentation.kMethodENorm_le_four (hu : C.IsMeanRepresen
 Veraar and Weis, Theorem C.3.14). For `0 < θ < 1`, exponents `1 ≤ p₀ ≤ p₁ < ∞` and
 `1 / p = (1 - θ) / p₀ + θ / p₁`, `‖x‖_{θ,p} ≤ 4 max(1 / θ, 1 / (1 - θ)) secondMean θ p₀ p₁ x` for
 every element `x` of the sum space. -/
-theorem kMethodENorm_le_four_mul_secondMean (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 ≤ p₀) (hle : p₀ ≤ p₁)
+theorem kMethodENorm_le_secondMean_of_le (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 ≤ p₀) (hle : p₀ ≤ p₁)
     (hp₁ : p₁ ≠ ∞) (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     (x : C.SumSpace) :
     C.kMethodENorm θ p x ≤ ENNReal.ofReal (4 * max θ⁻¹ (1 - θ)⁻¹) * C.secondMean θ p₀ p₁ x := by
@@ -539,7 +539,7 @@ theorem mem_kMethod_of_secondMean_lt_top_of_le (hθ : θ ∈ Ioo 0 1) (hp₀ : 1
     (hle : p₀ ≤ p₁) (hp₁ : p₁ ≠ ∞)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     (hx : C.secondMean θ p₀ p₁ x < ∞) : x ∈ C.kMethod θ p :=
-  mem_kMethod_iff.2 ((kMethodENorm_le_four_mul_secondMean hθ hp₀ hle hp₁ hp x).trans_lt
+  mem_kMethod_iff.2 ((kMethodENorm_le_secondMean_of_le hθ hp₀ hle hp₁ hp x).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hx))
 
 end Representation
