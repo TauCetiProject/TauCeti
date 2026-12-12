@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.AdjoinVariable
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.AdjoinStabilizer
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis.Defs
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.LinearAlgebra.Basis.Semilinear
 public import Mathlib.RingTheory.AlgebraTower
@@ -99,13 +100,6 @@ private theorem artinBasisStep_apply {ι : Type*}
       X 0 ^ (a : ℕ) *
         ((renameEquiv R (finSuccEquiv n)).trans (optionEquivRight R (Fin n))).symm (b j) := by
   simp [artinBasisStep, PowerBasis.basis_eq_pow, Subalgebra.smul_def]
-
-/-- The exponent tuples of the Artin monomials, with `0 ≤ a i < n - i`. -/
-abbrev ArtinExponent (n : ℕ) := (i : Fin n) → Fin (n - i.val)
-
-/-- The zero exponent tuple is an Artin exponent for every strand count. -/
-instance : Nonempty (ArtinExponent n) :=
-  ⟨fun i => ⟨0, Nat.sub_pos_of_lt i.isLt⟩⟩
 
 private def artinExponentSuccEquiv : Fin (n + 1) × ArtinExponent n ≃ ArtinExponent (n + 1) :=
   (Equiv.prodCongr (Equiv.refl _) (Equiv.piCongrRight fun i =>

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous.Basic
+import TauCeti.LinearAlgebra.Pi
 
 /-!
 # Homogeneous Artin coordinates
@@ -101,29 +102,13 @@ def artinWeightedHomogeneousEquiv (c d : ℤ) :
   have he : (weightedHomogeneousSubmodule R (fun _ : Fin n ↦ c) d).map e.toLinearMap =
       Submodule.pi Set.univ W := by
     ext g
-    rw [Submodule.mem_map]
-    constructor
-    · rintro ⟨p, hp, rfl⟩ a _
-      exact isWeightedHomogeneous_iff_forall_artinMonomialBasis_repr.mp hp a
-    · intro hg
-      refine ⟨e.symm g, ?_, e.apply_symm_apply g⟩
-      apply isWeightedHomogeneous_iff_forall_artinMonomialBasis_repr.mpr
-      intro a
-      have h := congrFun (e.apply_symm_apply g) a
-      -- Present the coordinate through the scalar-restricted equivalence
-      -- so its inverse law applies.
-      change ((e (e.symm g) a : symmetricSubalgebra (Fin n) R) :
-        MvPolynomial (Fin n) R).IsWeightedHomogeneous _ _
-      rw [h]
-      exact hg a (Set.mem_univ a)
-  let piSubtype : Submodule.pi Set.univ W ≃ₗ[R] ((a : ArtinExponent n) → W a) :=
-    { toFun := fun g a ↦ ⟨g.val a, g.property a (Set.mem_univ a)⟩
-      invFun := fun g ↦ ⟨fun a ↦ (g a).val, fun a _ ↦ (g a).property⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  exact (e.ofSubmodules _ _ he).trans <| piSubtype.trans <|
+    obtain ⟨p, rfl⟩ := e.surjective g
+    rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply, Submodule.mem_pi]
+    simpa only [Set.mem_univ, forall_true_left, W, e, Submodule.submoduleOf, Submodule.mem_comap,
+      mem_weightedHomogeneousSubmodule, Submodule.subtype_apply,
+      LinearEquiv.restrictScalars_apply, Basis.equivFun_apply] using
+      (isWeightedHomogeneous_iff_forall_artinMonomialBasis_repr (p := p))
+  exact (e.ofSubmodules _ _ he).trans <| (Submodule.piEquiv W).trans <|
     LinearEquiv.piCongrRight fun a ↦
       (Submodule.submoduleOfEquivInf _ _).trans
         (LinearEquiv.ofEq _ _ (symmetricWeightedHomogeneousSubmodule_def _ _).symm)
@@ -134,7 +119,7 @@ theorem coe_artinWeightedHomogeneousEquiv_apply (c d : ℤ)
     (p : weightedHomogeneousSubmodule R (fun _ : Fin n ↦ c) d) (a : ArtinExponent n) :
     (artinWeightedHomogeneousEquiv R n c d p a : MvPolynomial (Fin n) R) =
       (artinMonomialBasis R n).repr p a :=
-  (rfl)
+  by simp [artinWeightedHomogeneousEquiv, Submodule.submoduleOfEquivInf]
 
 /-- A family of homogeneous symmetric coordinates recombines to `∑_a gₐ ∏ Xᵢ^(aᵢ)`. -/
 @[simp]
@@ -143,10 +128,9 @@ theorem coe_artinWeightedHomogeneousEquiv_symm_apply (c d : ℤ)
       symmetricWeightedHomogeneousSubmodule (Fin n) R c (d - c * ∑ i, (a i : ℕ))) :
     ((artinWeightedHomogeneousEquiv R n c d).symm g : MvPolynomial (Fin n) R) =
       ∑ a, (g a : MvPolynomial (Fin n) R) * artinMonomialBasis R n a := by
-  -- The composed restrictions have the same inverse on underlying polynomials.
-  change (((artinMonomialBasis R n).equivFun).symm _ : MvPolynomial (Fin n) R) = _
-  rw [Basis.equivFun_symm_apply]
-  rfl
+  simp [artinWeightedHomogeneousEquiv, Submodule.submoduleOfEquivInf,
+    Basis.equivFun_symm_apply,
+    Subalgebra.smul_def, smul_eq_mul]
 
 end Artin
 

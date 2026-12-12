@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis.Poincare
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis.Poincare.Laurent
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous.Dimension
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis.Grading
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous.Dimension

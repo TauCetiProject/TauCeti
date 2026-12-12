@@ -9,7 +9,7 @@ public import TauCeti.Algebra.NilHecke.GradedSimple
 public import TauCeti.Algebra.Module.GradedModule.Basis
 public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.GradedDimension
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
-import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis.Poincare
+import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis.Poincare.Laurent
 
 /-!
 # The normalized nilHecke coinvariant module

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basis
-public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous.Dimension
+public import TauCeti.LinearAlgebra.GradedDimension.Series
 
 /-!
 # Finite free symmetric homogeneous pieces

@@ -10,7 +10,6 @@ public import TauCeti.Analysis.MvPolynomial.Hyperbolic.Esymm
 public import TauCeti.Analysis.MvPolynomial.Hyperbolic.Symmetric
 public import TauCeti.Analysis.MvPolynomial.NewtonMaclaurin
 public import TauCeti.Analysis.PDE.FullyNonlinear.AdmissiblePair
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous.Basic
 
 /-!
 # The Hessian cones `Γ_k` are admissible cones
