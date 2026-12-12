@@ -69,14 +69,17 @@ namespace TauCeti.MilnorK
 
 /-! ### Finite extensions -/
 
-/-- The kernel of restriction to a finite extension is killed by the degree, for a base field in
-the universe of the extension: the induction on the degree. -/
+/-- The kernel of restriction to a field extension `E / K` is killed by `[E : K]`, for a base field
+`K` in the universe of `E`: the induction on the degree. -/
 private theorem nsmul_eq_zero_of_finrank_eq_of_degreeMap_eq_zero {E : Type v} [Field E] (n d : ℕ) :
-    ∀ (K : Type v) [Field K] [Algebra K E] [FiniteDimensional K E], finrank K E = d →
+    ∀ (K : Type v) [Field K] [Algebra K E], finrank K E = d →
       ∀ x : degree K n, degreeMap (algebraMap K E) n x = 0 → d • x = 0 := by
   induction d using Nat.strong_induction_on with
   | _ d ih =>
-  intro K _ _ _ hd x hx
+  intro K _ _ hd x hx
+  by_cases hfin : FiniteDimensional K E
+  swap
+  · rw [← hd, finrank_of_not_finite hfin, zero_smul]
   by_cases htop : (⊥ : IntermediateField K E) = ⊤
   · -- Here `E = K`, and restriction is injective.
     let φ : E →ₐ[K] K := (botEquiv K E).toAlgHom.comp
@@ -104,13 +107,10 @@ private theorem nsmul_eq_zero_of_finrank_eq_of_degreeMap_eq_zero {E : Type v} [F
     rw [← hd, ← finrank_mul_finrank K K⟮a⟯ E, ← smul_smul]
     exact key.symm
 
-/-- The kernel of restriction to a finite field extension `E / F` is killed by `[E : F]`. -/
+/-- The kernel of restriction to a field extension `E / F` is killed by `[E : F]`. -/
 private theorem finrank_nsmul_eq_zero_of_field {F : Type u} {E : Type v} [Field F] [Field E]
     [Algebra F E] {n : ℕ} {x : degree F n} (hx : degreeMap (algebraMap F E) n x = 0) :
     finrank F E • x = 0 := by
-  by_cases hfin : FiniteDimensional F E
-  swap
-  · rw [finrank_of_not_finite hfin, zero_smul]
   -- Replace `F` by its copy `⊥` in `E`, which lives in the universe of `E`.
   apply degreeMap_algebraMap_injective_of_algHom (botEquiv F E).toAlgHom n
   rw [map_nsmul, map_zero, ← finrank_bot' (F := F) (E := E)]
