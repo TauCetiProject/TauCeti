@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.Matrix.Entropy
 import TauCeti.Analysis.Matrix.FunctionalCalculus
+import TauCeti.LinearAlgebra.Matrix.MulVec.Kernel
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.Trace.Positive
 
 /-!
 # Isometric invariance and additivity of the relative entropy
@@ -18,7 +21,9 @@ products the relative entropy is additive, with the trace of the other factor as
 The isometric invariance holds for arbitrary square matrices, with no Hermitian or positivity
 hypothesis: conjugation by `V` preserves the support condition (the kernel inclusion) in both
 directions, it commutes with the functional calculus of `log` and `negMulLog` since both vanish at
-`0` (`Matrix.cfc_mul_mul_conjTranspose`), and the trace is cyclic.
+`0` (`Matrix.cfc_mul_mul_conjTranspose`), and the trace is cyclic. The kernel criteria
+`Matrix.ker_mulVecLin_mul_mul_conjTranspose_le_iff` and `Matrix.ker_mulVecLin_diagonal_le_iff`
+are general linear algebra (`TauCeti.LinearAlgebra.Matrix.MulVec.Kernel`).
 
 The Kronecker formula is reduced, by conjugating with the eigenvector unitaries of `σ₁` and `σ₂`,
 to diagonal references, where the support condition splits column by column and
@@ -30,8 +35,6 @@ the `EReal` convention `0 · ⊤ = 0`.
 * `Matrix.relativeEntropy_mul_mul_conjTranspose`, `Matrix.vonNeumannEntropy_mul_mul_conjTranspose`
   — invariance under an isometric conjugation; `Matrix.relativeEntropy_conj_isometry` combines
   them;
-* `Matrix.ker_mulVecLin_mul_mul_conjTranspose_le_iff` — the support condition is invariant under
-  an isometric conjugation;
 * `Matrix.IsHermitian.vonNeumannEntropy_kronecker` —
   `S(ρ₁ ⊗ ρ₂) = Tr ρ₂ · S(ρ₁) + Tr ρ₁ · S(ρ₂)`;
 * `Matrix.relativeEntropy_kronecker` —
@@ -51,31 +54,6 @@ namespace Matrix
 
 variable {𝕜 : Type*} [RCLike 𝕜] {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
   [DecidableEq κ]
-
-omit [DecidableEq κ] in
-/-- **Kernels under an isometric conjugation.** For `V` with `Vᴴ * V = 1`, the kernel of
-`V * σ * Vᴴ` is contained in that of `V * ρ * Vᴴ` exactly when the kernel of `σ` is contained in
-that of `ρ`. -/
-theorem ker_mulVecLin_mul_mul_conjTranspose_le_iff {V : Matrix κ ι 𝕜} (hV : Vᴴ * V = 1)
-    {ρ σ : Matrix ι ι 𝕜} :
-    LinearMap.ker (V * σ * Vᴴ).mulVecLin ≤ LinearMap.ker (V * ρ * Vᴴ).mulVecLin ↔
-      LinearMap.ker σ.mulVecLin ≤ LinearMap.ker ρ.mulVecLin := by
-  -- `Vᴴ * (V * X * Vᴴ) = X * Vᴴ` and `(V * X * Vᴴ) * V = V * X`.
-  have hl (X : Matrix ι ι 𝕜) (w : κ → 𝕜) : Vᴴ *ᵥ ((V * X * Vᴴ) *ᵥ w) = X *ᵥ (Vᴴ *ᵥ w) := by
-    rw [mulVec_mulVec, mulVec_mulVec, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hV, Matrix.one_mul]
-  have hr (X : Matrix ι ι 𝕜) (v : ι → 𝕜) : (V * X * Vᴴ) *ᵥ (V *ᵥ v) = V *ᵥ (X *ᵥ v) := by
-    rw [mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc, hV, Matrix.mul_one]
-  refine ⟨fun h v hv ↦ ?_, fun h w hw ↦ ?_⟩
-  · rw [LinearMap.mem_ker, mulVecLin_apply] at hv ⊢
-    have h' := h (show V *ᵥ v ∈ LinearMap.ker (V * σ * Vᴴ).mulVecLin by
-      rw [LinearMap.mem_ker, mulVecLin_apply, hr, hv, mulVec_zero])
-    rw [LinearMap.mem_ker, mulVecLin_apply, hr] at h'
-    rw [← one_mulVec (ρ *ᵥ v), ← hV, ← mulVec_mulVec, h', mulVec_zero]
-  · rw [LinearMap.mem_ker, mulVecLin_apply] at hw ⊢
-    have h' := h (show Vᴴ *ᵥ w ∈ LinearMap.ker σ.mulVecLin by
-      rw [LinearMap.mem_ker, mulVecLin_apply, ← hl, hw, mulVec_zero])
-    rw [LinearMap.mem_ker, mulVecLin_apply] at h'
-    rw [← mulVec_mulVec, ← mulVec_mulVec, h', mulVec_zero]
 
 /-- **Isometric invariance of the relative entropy.** For `V` with `Vᴴ * V = 1`,
 `D(V ρ Vᴴ ‖ V σ Vᴴ) = D(ρ ‖ σ)` for all square `ρ`, `σ`, including the value `⊤`. -/
@@ -111,16 +89,11 @@ theorem relativeEntropy_conj_isometry {V : Matrix κ ι 𝕜} (hV : Vᴴ * V = 1
       vonNeumannEntropy (V * ρ * Vᴴ) = vonNeumannEntropy ρ :=
   ⟨relativeEntropy_mul_mul_conjTranspose hV ρ σ, vonNeumannEntropy_mul_mul_conjTranspose hV ρ⟩
 
-/-- A Hermitian matrix is a unitary conjugate `U * diagonal λ * Uᴴ` of the real diagonal matrix of
-its eigenvalues (the spectral theorem, in the form used for Kronecker products below). -/
-private theorem IsHermitian.exists_unitary_eq_mul_diagonal_mul {A : Matrix ι ι 𝕜}
-    (hA : A.IsHermitian) : ∃ U : Matrix ι ι 𝕜, Uᴴ * U = 1 ∧ U * Uᴴ = 1 ∧
-      A = U * diagonal (fun i ↦ (hA.eigenvalues i : 𝕜)) * Uᴴ := by
-  refine ⟨hA.eigenvectorUnitary, ?_, ?_, ?_⟩
-  · rw [← star_eq_conjTranspose, Unitary.coe_star_mul_self]
-  · rw [← star_eq_conjTranspose, Unitary.mul_star_self_of_mem (SetLike.coe_mem _)]
-  · conv_lhs => rw [hA.spectral_theorem]
-    rw [Unitary.conjStarAlgAut_apply, star_eq_conjTranspose, Function.comp_def]
+omit [DecidableEq ι] [DecidableEq κ] in
+/-- A Kronecker product of conjugates is the conjugate by the Kronecker product. -/
+private theorem kronecker_mul_mul_conjTranspose (U₁ A : Matrix ι ι 𝕜) (U₂ B : Matrix κ κ 𝕜) :
+    (U₁ * A * U₁ᴴ) ⊗ₖ (U₂ * B * U₂ᴴ) = (U₁ ⊗ₖ U₂) * (A ⊗ₖ B) * (U₁ ⊗ₖ U₂)ᴴ := by
+  simp only [conjTranspose_kronecker, mul_kronecker_mul]
 
 /-- **The von Neumann entropy of a Kronecker product** of Hermitian matrices:
 `S(ρ₁ ⊗ ρ₂) = Tr ρ₂ · S(ρ₁) + Tr ρ₁ · S(ρ₂)`. For density matrices this is the additivity of the
@@ -129,16 +102,16 @@ theorem IsHermitian.vonNeumannEntropy_kronecker {ρ₁ : Matrix ι ι 𝕜} {ρ�
     (h₁ : ρ₁.IsHermitian) (h₂ : ρ₂.IsHermitian) :
     (ρ₁ ⊗ₖ ρ₂).vonNeumannEntropy =
       RCLike.re ρ₂.trace * ρ₁.vonNeumannEntropy + RCLike.re ρ₁.trace * ρ₂.vonNeumannEntropy := by
-  obtain ⟨U₁, hU₁, -, e₁⟩ := h₁.exists_unitary_eq_mul_diagonal_mul
-  obtain ⟨U₂, hU₂, -, e₂⟩ := h₂.exists_unitary_eq_mul_diagonal_mul
+  obtain ⟨U₁, hU₁, e₁⟩ := h₁.exists_unitary_eq_mul_diagonal_mul
+  obtain ⟨U₂, hU₂, e₂⟩ := h₂.exists_unitary_eq_mul_diagonal_mul
   have hV : (U₁ ⊗ₖ U₂)ᴴ * (U₁ ⊗ₖ U₂) = 1 := by
-    rw [conjTranspose_kronecker, ← mul_kronecker_mul, hU₁, hU₂, one_kronecker_one]
+    rw [← star_eq_conjTranspose]
+    exact Unitary.star_mul_self_of_mem (kronecker_mem_unitary hU₁ hU₂)
   have hρ : ρ₁ ⊗ₖ ρ₂ = (U₁ ⊗ₖ U₂) *
       diagonal (fun p : ι × κ ↦ ((h₁.eigenvalues p.1 * h₂.eigenvalues p.2 : ℝ) : 𝕜)) *
         (U₁ ⊗ₖ U₂)ᴴ := by
     conv_lhs => rw [e₁, e₂]
-    simp only [conjTranspose_kronecker, mul_kronecker_mul, diagonal_kronecker_diagonal,
-      RCLike.ofReal_mul]
+    simp only [kronecker_mul_mul_conjTranspose, diagonal_kronecker_diagonal, RCLike.ofReal_mul]
   rw [hρ, vonNeumannEntropy_mul_mul_conjTranspose hV, vonNeumannEntropy_def, cfc_diagonal_ofReal,
     trace_diagonal, map_sum, Fintype.sum_prod_type, h₁.vonNeumannEntropy_eq_sum_negMulLog,
     h₂.vonNeumannEntropy_eq_sum_negMulLog, h₁.trace_eq_sum_eigenvalues,
@@ -146,32 +119,6 @@ theorem IsHermitian.vonNeumannEntropy_kronecker {ρ₁ : Matrix ι ι 𝕜} {ρ�
   simp only [RCLike.ofReal_re, map_sum, Real.negMulLog_mul, Finset.sum_add_distrib,
     Finset.sum_mul_sum]
   exact congrArg (· + _) Finset.sum_comm
-
-omit [Fintype κ] [DecidableEq κ] in
-/-- The kernel of `diagonal d` is contained in that of `A` exactly when every column `i` of `A`
-with `d i = 0` vanishes. -/
-private theorem ker_mulVecLin_diagonal_le_iff {d : ι → 𝕜} {A : Matrix κ ι 𝕜} :
-    LinearMap.ker (diagonal d).mulVecLin ≤ LinearMap.ker A.mulVecLin ↔
-      ∀ i, d i = 0 → ∀ k, A k i = 0 := by
-  refine ⟨fun h i hi k ↦ ?_, fun h v hv ↦ ?_⟩
-  · have hmem : Pi.single i 1 ∈ LinearMap.ker (diagonal d).mulVecLin := by
-      rw [LinearMap.mem_ker, mulVecLin_apply, mulVec_single_one]
-      ext j
-      by_cases hj : j = i
-      · subst hj
-        simp [hi]
-      · simp [diagonal_apply_ne d hj]
-    have h' := h hmem
-    rw [LinearMap.mem_ker, mulVecLin_apply, mulVec_single_one] at h'
-    exact congr_fun h' k
-  · rw [LinearMap.mem_ker, mulVecLin_apply] at hv ⊢
-    ext k
-    refine Finset.sum_eq_zero fun j _ ↦ ?_
-    have hj := congr_fun hv j
-    rw [mulVec_diagonal, Pi.zero_apply] at hj
-    rcases mul_eq_zero.1 hj with h0 | h0
-    · simp [h j h0 k]
-    · simp [h0]
 
 /-- A positive multiple of a relative entropy is never `⊥`. -/
 private theorem coe_mul_relativeEntropy_ne_bot {t : ℝ} (ht : 0 < t) (ρ σ : Matrix ι ι 𝕜) :
@@ -181,16 +128,6 @@ private theorem coe_mul_relativeEntropy_ne_bot {t : ℝ} (ht : 0 < t) (ρ σ : M
     exact EReal.coe_ne_bot _
   · rw [relativeEntropy_of_not_ker_le h, EReal.coe_mul_top_of_pos ht]
     exact top_ne_bot
-
-/-- `Tr (A * diagonal g) = ∑ i, A i i * g i` for a real diagonal `g`, on real parts. -/
-private theorem re_trace_mul_diagonal_ofReal (A : Matrix ι ι 𝕜) (g : ι → ℝ) :
-    RCLike.re (A * diagonal fun i ↦ (g i : 𝕜)).trace = ∑ i, RCLike.re (A i i) * g i := by
-  simp only [trace, diag, mul_diagonal, map_sum, RCLike.re_mul_ofReal]
-
-/-- A nonzero positive semidefinite matrix has positive (real) trace. -/
-private theorem PosSemidef.re_trace_pos {k : Type*} [Fintype k] {ρ : Matrix k k 𝕜}
-    (hρ : ρ.PosSemidef) (h : ρ ≠ 0) : 0 < RCLike.re ρ.trace :=
-  (RCLike.pos_iff.1 (hρ.trace_nonneg.lt_of_ne (Ne.symm (mt hρ.trace_eq_zero_iff.1 h)))).1
 
 /-- The support condition for a Kronecker product against a diagonal product is the pair of
 support conditions of the nonzero factors. -/
@@ -224,7 +161,7 @@ private theorem re_trace_kronecker_mul_log_diagonal {ρ₁ : Matrix ι ι 𝕜} 
         (diagonal fun p : ι × κ ↦ ((d₁ p.1 * d₂ p.2 : ℝ) : 𝕜))).trace =
       RCLike.re ρ₂.trace * RCLike.re (ρ₁ * cfc Real.log (diagonal fun i ↦ (d₁ i : 𝕜))).trace +
         RCLike.re ρ₁.trace * RCLike.re (ρ₂ * cfc Real.log (diagonal fun j ↦ (d₂ j : 𝕜))).trace := by
-  simp only [cfc_diagonal_ofReal, re_trace_mul_diagonal_ofReal]
+  simp only [cfc_diagonal_ofReal, trace_mul_diagonal, map_sum, RCLike.re_mul_ofReal]
   -- On the support, `log (d₁ i * d₂ j) = log (d₁ i) + log (d₂ j)`.
   have hterm (i : ι) (j : κ) : RCLike.re ((ρ₁ ⊗ₖ ρ₂) (i, j) (i, j)) * Real.log (d₁ i * d₂ j) =
       RCLike.re (ρ₁ i i) * Real.log (d₁ i) * RCLike.re (ρ₂ j j) +
@@ -286,8 +223,20 @@ theorem relativeEntropy_kronecker {ρ₁ σ₁ : Matrix ι ι 𝕜} {ρ₂ σ₂
       (RCLike.re ρ₂.trace : EReal) * relativeEntropy ρ₁ σ₁ +
         (RCLike.re ρ₁.trace : EReal) * relativeEntropy ρ₂ σ₂ := by
   -- Conjugate by the eigenvector unitaries of `σ₁` and `σ₂`, which makes them diagonal.
-  obtain ⟨U₁, hU₁, hU₁', e₁⟩ := hσ₁.exists_unitary_eq_mul_diagonal_mul
-  obtain ⟨U₂, hU₂, hU₂', e₂⟩ := hσ₂.exists_unitary_eq_mul_diagonal_mul
+  obtain ⟨U₁, hU₁m, e₁⟩ := hσ₁.exists_unitary_eq_mul_diagonal_mul
+  obtain ⟨U₂, hU₂m, e₂⟩ := hσ₂.exists_unitary_eq_mul_diagonal_mul
+  have hU₁ : U₁ᴴ * U₁ = 1 := by
+    rw [← star_eq_conjTranspose]
+    exact Unitary.star_mul_self_of_mem hU₁m
+  have hU₁' : U₁ * U₁ᴴ = 1 := by
+    rw [← star_eq_conjTranspose]
+    exact Unitary.mul_star_self_of_mem hU₁m
+  have hU₂ : U₂ᴴ * U₂ = 1 := by
+    rw [← star_eq_conjTranspose]
+    exact Unitary.star_mul_self_of_mem hU₂m
+  have hU₂' : U₂ * U₂ᴴ = 1 := by
+    rw [← star_eq_conjTranspose]
+    exact Unitary.mul_star_self_of_mem hU₂m
   have hρ₁e : ρ₁ = U₁ * (U₁ᴴ * ρ₁ * U₁) * U₁ᴴ := by
     rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hU₁', Matrix.one_mul, Matrix.mul_assoc, hU₁',
       Matrix.mul_one]
@@ -295,12 +244,11 @@ theorem relativeEntropy_kronecker {ρ₁ σ₁ : Matrix ι ι 𝕜} {ρ₂ σ₂
     rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hU₂', Matrix.one_mul, Matrix.mul_assoc, hU₂',
       Matrix.mul_one]
   have hV : (U₁ ⊗ₖ U₂)ᴴ * (U₁ ⊗ₖ U₂) = 1 := by
-    rw [conjTranspose_kronecker, ← mul_kronecker_mul, hU₁, hU₂, one_kronecker_one]
-  have key (A : Matrix ι ι 𝕜) (B : Matrix κ κ 𝕜) :
-      (U₁ * A * U₁ᴴ) ⊗ₖ (U₂ * B * U₂ᴴ) = (U₁ ⊗ₖ U₂) * (A ⊗ₖ B) * (U₁ ⊗ₖ U₂)ᴴ := by
-    simp only [conjTranspose_kronecker, mul_kronecker_mul]
-  rw [hρ₁e, hρ₂e, e₁, e₂, key, key, relativeEntropy_mul_mul_conjTranspose hV,
-    relativeEntropy_mul_mul_conjTranspose hU₁, relativeEntropy_mul_mul_conjTranspose hU₂,
+    rw [← star_eq_conjTranspose]
+    exact Unitary.star_mul_self_of_mem (kronecker_mem_unitary hU₁m hU₂m)
+  rw [hρ₁e, hρ₂e, e₁, e₂, kronecker_mul_mul_conjTranspose, kronecker_mul_mul_conjTranspose,
+    relativeEntropy_mul_mul_conjTranspose hV, relativeEntropy_mul_mul_conjTranspose hU₁,
+    relativeEntropy_mul_mul_conjTranspose hU₂,
     trace_mul_cycle U₁, trace_mul_cycle U₂, hU₁, hU₂, Matrix.one_mul, Matrix.one_mul]
   exact relativeEntropy_kronecker_diagonal (hρ₁.conjTranspose_mul_mul_same U₁)
     (hρ₂.conjTranspose_mul_mul_same U₂) _ _

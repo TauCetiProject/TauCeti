@@ -89,6 +89,8 @@ is used in the affine Dynkin classification.
 * `Matrix.PosSemidef.mulVec_eq_zero_of_posSemidef_sub`: null vectors of `B` are null vectors of
   `A` when `A` and `B - A` are positive semidefinite.
 * `Matrix.PosSemidef.sum_sum_le_card_mul_trace`: `∑ i, ∑ j, A i j ≤ card n * trace A`.
+* `Matrix.PosSemidef.trace_pos`, `Matrix.PosSemidef.re_trace_pos`: a nonzero
+  positive-semidefinite matrix over an `RCLike` field has positive trace.
 * `Matrix.PosSemidef.posDef_add_smul_one`: adding `t • 1` with `t > 0` to a positive-semidefinite
   matrix makes it positive definite.
 * `Matrix.posSemidef_fromBlocks_zero₁₂_zero₂₁_iff`: positivity of a block diagonal matrix.
@@ -376,6 +378,16 @@ theorem toNNReal_re_dotProduct_div_two_eq_zero_iff [Fintype α] {A : Matrix α �
       RCLike.re (star x ⬝ᵥ A *ᵥ x) = 0 := by
   rw [← NNReal.coe_eq_zero, hA.coe_toNNReal_re_dotProduct_div_two]
   simp
+
+/-- A nonzero positive-semidefinite matrix has positive trace. -/
+theorem trace_pos [Fintype α] {A : Matrix α α 𝕜} (hA : A.PosSemidef) (h : A ≠ 0) :
+    0 < A.trace :=
+  hA.trace_nonneg.lt_of_ne (Ne.symm (mt hA.trace_eq_zero_iff.1 h))
+
+/-- A nonzero positive-semidefinite matrix has positive real trace. -/
+theorem re_trace_pos [Fintype α] {A : Matrix α α 𝕜} (hA : A.PosSemidef) (h : A ≠ 0) :
+    0 < RCLike.re A.trace :=
+  (RCLike.pos_iff.1 (hA.trace_pos h)).1
 
 variable {R ι κ : Type*} [CommRing R] [PartialOrder R] [StarRing R] [StarOrderedRing R]
   [IsProperStar R] {S : Matrix (ι ⊕ κ) (ι ⊕ κ) R}

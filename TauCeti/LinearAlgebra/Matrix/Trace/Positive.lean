@@ -16,11 +16,19 @@ make this functional faithful on squares, including for rectangular matrices. Th
 finite matrix representations with nonuniform weights to detect null vectors of trace forms.
 Without weights, `Matrix.trace_mul_conjTranspose_self_pos` gives `0 < tr(A Aᴴ)` for `A ≠ 0`, and
 `Matrix.trace_mul_transpose_pos` gives `0 < (X * Xᵀ).trace` over a strictly ordered ring.
+The weighted trace itself is `Matrix.trace_mul_diagonal`: `tr(A diag(d)) = ∑ i, A i i * d i`.
 -/
 
 public section
 
 namespace Matrix
+
+/-- The trace of a matrix weighted by a diagonal matrix on the right:
+`tr (A * diagonal d) = ∑ i, A i i * d i`. -/
+theorem trace_mul_diagonal {R n : Type*} [NonUnitalNonAssocSemiring R] [Fintype n]
+    [DecidableEq n] (A : Matrix n n R) (d : n → R) :
+    (A * diagonal d).trace = ∑ i, A i i * d i := by
+  simp only [trace, diag, mul_diagonal]
 
 /-- `tr(A Aᴴ)` is positive for a nonzero matrix `A` over a star-ordered ring with a proper star. -/
 theorem trace_mul_conjTranspose_self_pos {R m n : Type*} [Ring R] [PartialOrder R] [StarRing R]
