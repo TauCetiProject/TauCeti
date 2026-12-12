@@ -16,6 +16,7 @@ public import TauCeti.RingTheory.RootsOfUnity.Basic
 import Mathlib.NumberTheory.SumTwoSquares
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
 import TauCeti.NumberTheory.NumberField.TotallyPositive
+import TauCeti.RingTheory.Norm.Quadratic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 
 /-!
@@ -41,6 +42,7 @@ coordinates of `ℤ[i]` in the basis `1, i` are described for every quadratic cy
   map `σ` of `ℤ[i]` cubing the fourth roots of unity sends `a + b i` to `a - b i`;
 * `IsPrimitiveRoot.norm_intCast_add_intCast_mul_toInteger_of_four`: the norm of `a + b i` is
   `a² + b²`;
+* `IsPrimitiveRoot.trace_ratCast_add_ratCast_mul_of_four`: the trace of `a + b i` is `2a`;
 * `IsPrimitiveRoot.odd_norm_intCast_add_intCast_mul_toInteger_iff_of_four`: the norm of `a + b i`
   is odd exactly when `a + b` is;
 * `IsPrimitiveRoot.isUnit_intCast_add_intCast_mul_toInteger_iff_of_four`: `a + b i` is a unit
@@ -102,6 +104,13 @@ theorem one_add_pow_three_dvd_iff_four_dvd_mul [IsDomain R] (h2 : (2 : R) ≠ 0)
     refine ⟨-c, mul_right_cancel₀ hne ?_⟩
     linear_combination hc + c * one_add_pow_four_of_sq_eq_neg_one hx
 
+/-- The fourth cyclotomic field `ℚ(i)` has degree `2` over `ℚ`. -/
+theorem finrank_eq_two_of_isCyclotomicExtension_four
+    {K : Type*} [Field K] [CharZero K] [IsCyclotomicExtension {4} ℚ K] :
+    Module.finrank ℚ K = 2 := by
+  rw [IsCyclotomicExtension.Rat.finrank 4 K]
+  decide
+
 end TauCeti
 
 namespace IsPrimitiveRoot
@@ -130,6 +139,19 @@ theorem apply_intCast_add_intCast_mul_toInteger_of_four
   have hsq := hζ.toInteger_isPrimitiveRoot.sq_eq_neg_one
   rw [map_add, map_mul, map_intCast, map_intCast, hσ _ hζ.toInteger_isPrimitiveRoot.pow_eq_one]
   linear_combination ((b : 𝓞 K) * hζ.toInteger) * hsq
+
+/-- The rational trace of `a + b i` in `ℚ(i)` is `2a`. -/
+theorem trace_ratCast_add_ratCast_mul_of_four [CharZero K] [IsCyclotomicExtension {4} ℚ K]
+    (a b : ℚ) : Algebra.trace ℚ K ((a : K) + (b : K) * ζ) = 2 * a := by
+  have : NumberField K := { to_finiteDimensional :=
+    IsCyclotomicExtension.finiteDimensional {4} ℚ K }
+  have htrace : Algebra.trace ℚ K ζ = 0 := by
+    simpa only [hζ.coe_toInteger] using _root_.NumberField.trace_gen_eq_zero
+      (GaussianRationals.minpoly_eq_X_sq_sub_C hζ.minpoly_toInteger_eq_X_sq_add_one)
+  let : Algebra.IsQuadraticExtension ℚ K :=
+    ⟨TauCeti.finrank_eq_two_of_isCyclotomicExtension_four⟩
+  simpa only [eq_ratCast, htrace, mul_zero, zero_add] using
+    Algebra.IsQuadraticExtension.trace_algebraMap_add_algebraMap_mul ℚ K b a ζ
 
 variable [NumberField K] [IsCyclotomicExtension {4} ℚ K]
 
@@ -169,13 +191,6 @@ theorem isUnit_intCast_add_intCast_mul_toInteger_iff_of_four {a b : ℤ} :
 end IsPrimitiveRoot
 
 namespace TauCeti
-
-/-- The fourth cyclotomic field `ℚ(i)` has degree `2` over `ℚ`. -/
-theorem finrank_eq_two_of_isCyclotomicExtension_four
-    {K : Type*} [Field K] [CharZero K] [IsCyclotomicExtension {4} ℚ K] :
-    Module.finrank ℚ K = 2 := by
-  rw [IsCyclotomicExtension.Rat.finrank 4 K]
-  decide
 
 variable (K : Type*) [Field K] [NumberField K] [IsCyclotomicExtension {4} ℚ K]
 
