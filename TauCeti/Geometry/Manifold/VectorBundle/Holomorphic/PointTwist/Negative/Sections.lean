@@ -4,8 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
+
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.Negative.Order
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
+import Mathlib.Algebra.Order.Group.Multiset
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Topology.VectorBundle.Trivialization
 
@@ -17,11 +19,21 @@ For analytic sections its image is the kernel of evaluation at `x`: division by 
 coordinate lifts each section that vanishes at `x`. Iterating over a list gives an inclusion into
 the original section space. Its image depends only on the multiset `D` of points and consists of
 sections whose order at each point is at least its multiplicity. For `n • D` this bound is
-`n * D.count z` at `z`, including identically zero germs. The empty list gives the identity map.
+`n * D.count z` at `z`, including identically zero germs. For the zero divisor the image is the whole
+space of analytic sections, obtained as the range of the identity.
 
 To apply this image calculation to the tensor-product bundle in the Serre duality argument, one
 also needs a holomorphic isomorphism from the iterated point-twist core to `E ⊗ 𝒪(-D)` respecting
 the inclusion. The line-bundle factor in that comparison is the signed-list `TauCeti.divisorCore`.
+
+The inverse fibre maps come from `PointTwist.Negative.Basic`. The division argument uses the local
+chart identities of `PointTwist.Negative.Order` and Mathlib's `AnalyticOnNhd.dslope`.
+
+## References
+
+* O. Forster, *Lectures on Riemann Surfaces*, Graduate Texts in Mathematics 81, §16.
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
+  Theorem C.1.10.
 -/
 
 public noncomputable section
@@ -36,17 +48,22 @@ variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X]
   {E : X → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, TopologicalSpace (E x)]
   [FiberBundle F E]
 
+private theorem contMDiffAt_section_iff_contDiffAt_preferredChartReading
+    {n : ℕ∞ω} {σ : ∀ y, E y} {x : X} :
+    ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n (fun y ↦ TotalSpace.mk' F y (σ y)) x ↔
+      ContDiffAt ℂ n (preferredChartReading ℂ F σ x) (chartAt ℂ x x) :=
+  (Bundle.contMDiffAt_section_iff x).trans contMDiffAt_iff_contDiffAt_comp_extChartAt_symm
+
 variable [∀ x, AddCommGroup (E x)] [∀ x, Module ℂ (E x)] [VectorBundle ℂ F E]
 
-/-- Dividing an analytic section vanishing at `x` by the local parameter preserves analyticity. -/
-theorem contMDiff_negPointTwistOfZero {x : X} {σ : ∀ y, E y} (hσx : σ x = 0)
-    (hσ : ContMDiff 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) ω (fun y ↦ TotalSpace.mk' F y (σ y))) :
-    ContMDiff 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) ω
-      (fun y ↦ TotalSpace.mk' F y (negPointTwistOfZero F x σ y)) := by
-  intro y
-  rw [Bundle.contMDiffAt_section_iff, contMDiffAt_iff_contDiffAt_comp_extChartAt_symm]
-  have hs : ContDiffAt ℂ ω (preferredChartReading ℂ F σ y) (chartAt ℂ y y) :=
-    ((Bundle.contMDiffAt_section_iff y).mp (hσ y)).contDiffAt_comp_extChartAt_symm
+/-- Division preserves analyticity at a point. Vanishing is required only when that point is
+the twisting point. -/
+theorem contMDiffAt_negPointTwistOfZero {x y : X} {σ : ∀ y, E y} (hσx : y = x → σ x = 0)
+    (hσ : ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) ω (fun z ↦ TotalSpace.mk' F z (σ z)) y) :
+    ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) ω
+      (fun z ↦ TotalSpace.mk' F z (negPointTwistOfZero F x σ z)) y := by
+  apply contMDiffAt_section_iff_contDiffAt_preferredChartReading.mpr
+  have hs := contMDiffAt_section_iff_contDiffAt_preferredChartReading.mp hσ
   by_cases h : y = x
   · subst y
     obtain ⟨U, hU, ho, hx⟩ := eventually_nhds_iff.mp (hs.eventually (by simp))
@@ -55,8 +72,15 @@ theorem contMDiff_negPointTwistOfZero {x : X} {σ : ∀ y, E y} (hσx : σ x = 0
     have hd := ((ha.dslope (chartAt ℂ x x)).contDiffOn (n := ω) ho.uniqueDiffOn).contDiffAt
       (ho.mem_nhds hx)
     exact hd.congr_of_eventuallyEq
-      (preferredChartReading_negPointTwistOfZero_eventuallyEq_dslope hσx)
+      (preferredChartReading_negPointTwistOfZero_eventuallyEq_dslope (hσx rfl))
   · exact hs.congr_of_eventuallyEq (preferredChartReading_negPointTwistOfZero_eventuallyEq_of_ne h)
+
+/-- Dividing an analytic section vanishing at `x` by the local parameter preserves analyticity. -/
+theorem contMDiff_negPointTwistOfZero {x : X} {σ : ∀ y, E y} (hσx : σ x = 0)
+    (hσ : ContMDiff 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) ω (fun y ↦ TotalSpace.mk' F y (σ y))) :
+    ContMDiff 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) ω
+      (fun y ↦ TotalSpace.mk' F y (negPointTwistOfZero F x σ y)) :=
+  fun y ↦ contMDiffAt_negPointTwistOfZero (fun _ ↦ hσx) (hσ y)
 
 variable (F E) in
 /-- The linear map on sections induced by inclusion of the negative point twist in `E`. -/
@@ -82,7 +106,7 @@ theorem negPointTwistInclusion_eq_iff {n : ℕ∞ω} {x : X}
   · rintro rfl
     refine ⟨?_, negPointTwistOfZero_pointTwistDiv (τ := τ) (τ.contMDiff x).continuousAt⟩
     rw [negPointTwistInclusion_apply, pointTwistDiv_self]
-    rfl
+    exact zero_apply _
   · rintro ⟨hx, he⟩
     refine ContMDiffSection.ext fun y ↦ ?_
     rw [negPointTwistInclusion_apply, ← he, pointTwistDiv_negPointTwistOfZero hx]
@@ -106,19 +130,20 @@ theorem mem_range_negPointTwistInclusion {x : X} {s : Cₛ^ω⟮𝓘(ℂ); F, E�
     exact ⟨⟨negPointTwistOfZero F x s, contMDiff_negPointTwistOfZero hs s.contMDiff⟩,
       negPointTwistInclusion_eq_iff.mpr ⟨hs, rfl⟩⟩
 
-/-- A section comes from the negative point twist exactly when its order there is at least one. -/
-theorem mem_range_negPointTwistInclusion_iff_order {x : X} {s : Cₛ^ω⟮𝓘(ℂ); F, E⟯} :
+/-- An analytic section comes from the negative point twist exactly when the order of its
+preferred chart reading at the twisting point is at least one. -/
+theorem mem_range_negPointTwistInclusion_iff_one_le_analyticOrderAt {x : X} {s : Cₛ^ω⟮𝓘(ℂ); F, E⟯} :
     s ∈ LinearMap.range (negPointTwistInclusion F E x) ↔
       1 ≤ analyticOrderAt (preferredChartReading ℂ F s x) (chartAt ℂ x x) := by
   have ha : AnalyticAt ℂ (preferredChartReading ℂ F s x) (chartAt ℂ x x) :=
-    ((Bundle.contMDiffAt_section_iff x).mp
-      (s.contMDiff x)).contDiffAt_comp_extChartAt_symm.analyticAt
+    (contMDiffAt_section_iff_contDiffAt_preferredChartReading.mp (s.contMDiff x)).analyticAt
   rw [mem_range_negPointTwistInclusion, Order.one_le_iff_ne_zero, ha.analyticOrderAt_ne_zero,
     preferredChartReading_chartAt ℂ F _ (mem_chart_source ℂ x)]
   exact ((trivializationAt F E x).snd_apply_eq_zero_iff ℂ
     (v := TotalSpace.mk' F x (s x)) (mem_baseSet_trivializationAt F E x)).symm
 
-/-- Inclusion raises the order by one at the twisting point and preserves it elsewhere. -/
+/-- Inclusion raises the order of an analytic section in the preferred chart by one at the
+twisting point and preserves it elsewhere. -/
 theorem analyticOrderAt_preferredChartReading_negPointTwistInclusion [DecidableEq X]
     (x : X) (τ : Cₛ^ω⟮𝓘(ℂ); F, (negPointTwistCore F E x).Fiber⟯) (y : X) :
     analyticOrderAt (preferredChartReading ℂ F (negPointTwistInclusion F E x τ) y)
@@ -129,8 +154,9 @@ theorem analyticOrderAt_preferredChartReading_negPointTwistInclusion [DecidableE
   · subst y
     rw [ite_eq_left rfl]
     have ha : AnalyticAt ℂ (preferredChartReading ℂ F (negPointTwistInclusion F E x τ) x)
-        (chartAt ℂ x x) := ((Bundle.contMDiffAt_section_iff x).mp
-      ((negPointTwistInclusion F E x τ).contMDiff x)).contDiffAt_comp_extChartAt_symm.analyticAt
+        (chartAt ℂ x x) :=
+      (contMDiffAt_section_iff_contDiffAt_preferredChartReading.mp
+        ((negPointTwistInclusion F E x τ).contMDiff x)).analyticAt
     rw [← analyticOrderAt_preferredChartReading_negPointTwistOfZero_add_one hs ha, hτ]
   · rw [ite_eq_right h, add_zero, ← analyticOrderAt_preferredChartReading_negPointTwistOfZero_of_ne
       (σ := ⇑(negPointTwistInclusion F E x τ)) (Ne.symm h), hτ]
@@ -138,7 +164,7 @@ theorem analyticOrderAt_preferredChartReading_negPointTwistInclusion [DecidableE
 variable (F E)
 
 /-- Twist negatively at `x`, then at every point of the list from right to left. -/
-def iteratedNegPointTwistCore (x : X) : List X → VectorBundleCore ℂ X F (X × Bool)
+@[expose] def iteratedNegPointTwistCore (x : X) : List X → VectorBundleCore ℂ X F (X × Bool)
   | [] => negPointTwistCore F E x
   | y :: l => negPointTwistCore F (iteratedNegPointTwistCore x l).Fiber y
 
@@ -154,7 +180,7 @@ theorem iteratedNegPointTwistCore_cons (x y : X) (l : List X) :
       negPointTwistCore F (iteratedNegPointTwistCore F E x l).Fiber y :=
   (rfl)
 
-/-- An iterated negative twist inherits the regularity of the original vector bundle. -/
+/-- Over a `C^n` manifold, the iterated negative twist of a `C^n` vector bundle is `C^n`. -/
 instance iteratedNegPointTwistCore.isContMDiff {n : ℕ∞ω} [IsManifold 𝓘(ℂ) n X]
     [ContMDiffVectorBundle n F E 𝓘(ℂ)] (x : X) (l : List X) :
     (iteratedNegPointTwistCore F E x l).IsContMDiff 𝓘(ℂ) n := by
@@ -171,17 +197,33 @@ def iteratedNegPointTwistInclusion {n : ℕ∞ω} (x : X) : (l : List X) →
   | y :: l => (iteratedNegPointTwistInclusion x l).comp
       (negPointTwistInclusion F (iteratedNegPointTwistCore F E x l).Fiber y)
 
+/-- With no further twisting points, the inclusion is the one at the distinguished point. -/
+@[simp] theorem iteratedNegPointTwistInclusion_nil {n : ℕ∞ω} (x : X) :
+    iteratedNegPointTwistInclusion (n := n) F E x [] = negPointTwistInclusion (n := n) F E x :=
+  (rfl)
+
+/-- Adding a point composes its inclusion with that of the previous twists. -/
+theorem iteratedNegPointTwistInclusion_cons {n : ℕ∞ω} (x y : X) (l : List X) :
+    iteratedNegPointTwistInclusion (n := n) F E x (y :: l) =
+      (iteratedNegPointTwistInclusion (n := n) F E x l).comp
+        (negPointTwistInclusion F (iteratedNegPointTwistCore F E x l).Fiber y) :=
+  (rfl)
+
 /-- The successive point inclusions give an injection on sections. -/
 theorem iteratedNegPointTwistInclusion_injective {n : ℕ∞ω} (x : X) (l : List X) :
     Function.Injective (iteratedNegPointTwistInclusion (n := n) F E x l) := by
   induction l with
-  | nil => exact negPointTwistInclusion_injective F E x
+  | nil =>
+    rw [iteratedNegPointTwistInclusion_nil]
+    exact negPointTwistInclusion_injective F E x
   | cons y l ih =>
+    rw [iteratedNegPointTwistInclusion_cons]
     exact ih.comp (negPointTwistInclusion_injective F (iteratedNegPointTwistCore F E x l).Fiber y)
 
 variable {F E}
 
-/-- An iterated inclusion adds the full multiplicity of the divisor at each point. -/
+/-- In each preferred chart, the iterated inclusion raises the order of an analytic section by
+the multiplicity of the twisting point in the divisor. -/
 theorem analyticOrderAt_preferredChartReading_iteratedNegPointTwistInclusion [DecidableEq X]
     (x : X) (l : List X) (τ : Cₛ^ω⟮𝓘(ℂ); F, (iteratedNegPointTwistCore F E x l).Fiber⟯)
     (z : X) :
@@ -192,20 +234,22 @@ theorem analyticOrderAt_preferredChartReading_iteratedNegPointTwistInclusion [De
   | nil =>
     refine (analyticOrderAt_preferredChartReading_negPointTwistInclusion
       (F := F) (E := E) x τ z).trans ?_
-    by_cases h : x = z <;> simp [h] <;> rfl
+    congr 1
+    simp only [List.count_singleton, beq_iff_eq, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
   | cons y l ih =>
+    -- The new source is the twist of the preceding core, by `iteratedNegPointTwistCore_cons`.
     let σ : Cₛ^ω⟮𝓘(ℂ); F,
         (negPointTwistCore F (iteratedNegPointTwistCore F E x l).Fiber y).Fiber⟯ := τ
     have hi := ih (negPointTwistInclusion F (iteratedNegPointTwistCore F E x l).Fiber y σ)
     rw [analyticOrderAt_preferredChartReading_negPointTwistInclusion] at hi
     refine hi.trans ?_
-    have hc : (x :: y :: l).count z = (x :: l).count z + (if y = z then 1 else 0) := by
-      rw [(List.Perm.swap y x l).count_eq]
-      simp only [List.count_cons, beq_iff_eq]
-    rw [hc, Nat.cast_add]
-    split_ifs <;> simp only [Nat.cast_one, Nat.cast_zero] <;> ac_rfl
+    change _ = analyticOrderAt (preferredChartReading ℂ F σ z) (chartAt ℂ z z) + _
+    rw [(List.Perm.swap y x l).count_eq]
+    simp only [List.count_cons, beq_iff_eq, Nat.cast_add, Nat.cast_ite, Nat.cast_one, Nat.cast_zero,
+      add_assoc, add_left_comm, add_comm]
 
-/-- The range of a nonempty sequence of point inclusions is cut out by the multiplicity bounds. -/
+/-- The image of a nonempty sequence of point inclusions consists of the analytic sections whose
+orders in the preferred charts dominate the multiplicities of the points. -/
 theorem mem_range_iteratedNegPointTwistInclusion [DecidableEq X]
     {x : X} {l : List X} {s : Cₛ^ω⟮𝓘(ℂ); F, E⟯} :
     s ∈ LinearMap.range (iteratedNegPointTwistInclusion F E x l) ↔
@@ -217,7 +261,7 @@ theorem mem_range_iteratedNegPointTwistInclusion [DecidableEq X]
   · intro h
     induction l with
     | nil =>
-      exact mem_range_negPointTwistInclusion_iff_order.mpr (by simpa using h x)
+      exact mem_range_negPointTwistInclusion_iff_one_le_analyticOrderAt.mpr (by simpa using h x)
     | cons y l ih =>
       have hsub := (List.sublist_cons_self y l).cons_cons x
       obtain ⟨τ, rfl⟩ := ih fun z ↦ (Nat.cast_le.mpr (hsub.count_le z)).trans (h z)
@@ -226,8 +270,8 @@ theorem mem_range_iteratedNegPointTwistInclusion [DecidableEq X]
         Nat.cast_one, add_comm _ 1,
         analyticOrderAt_preferredChartReading_iteratedNegPointTwistInclusion,
         ENat.add_le_add_iff_right (ENat.natCast_ne_top _)] at hy
-      obtain ⟨υ, rfl⟩ := mem_range_negPointTwistInclusion_iff_order.mpr hy
-      exact ⟨υ, rfl⟩
+      obtain ⟨υ, rfl⟩ := mem_range_negPointTwistInclusion_iff_one_le_analyticOrderAt.mpr hy
+      exact ⟨υ, LinearMap.comp_apply _ _ _⟩
 
 variable (F E)
 
@@ -262,25 +306,31 @@ theorem negDivisorTwistSectionRange_coe_cons (x : X) (l : List X) :
     negDivisorTwistSectionRange F E 0 = ⊤ :=
   LinearMap.range_id
 
-/-- Under the canonical identification of its section space with the original one, the
-inclusion for the empty divisor is the identity linear map. -/
-theorem negDivisorTwistSectionRange_zero_inclusion :
-    (negDivisorTwistSectionRange F E 0).subtype.comp
-      (LinearEquiv.ofTop (negDivisorTwistSectionRange F E 0)
-        (negDivisorTwistSectionRange_zero F E)).symm.toLinearMap = LinearMap.id := by
-  apply LinearMap.ext
-  intro s
-  rfl
-
-/-- A section belongs to the image of the iterated point-twist inclusions precisely when its
-order at each point dominates that point's multiplicity in `D`. -/
+/-- An analytic section belongs to the image of the iterated point-twist inclusions precisely
+when the order of each preferred chart reading dominates that point's multiplicity in `D`. -/
 @[simp]
 theorem mem_negDivisorTwistSectionRange [DecidableEq X] {D : Multiset X} {s : Cₛ^ω⟮𝓘(ℂ); F, E⟯} :
     s ∈ negDivisorTwistSectionRange F E D ↔
       ∀ z, D.count z ≤ analyticOrderAt (preferredChartReading ℂ F s z) (chartAt ℂ z z) := by
   induction D using Quotient.inductionOn with
   | _ l =>
-    simpa only [Multiset.quot_mk_to_coe, Multiset.coe_count, negDivisorTwistSectionRange,
-      Multiset.lift_coe] using! mem_negDivisorTwistSectionRangeList F E l s
+    simp only [Multiset.quot_mk_to_coe, Multiset.coe_count]
+    exact mem_negDivisorTwistSectionRangeList F E l s
+
+/-- Increasing the prescribed divisor decreases the subspace of analytic sections. -/
+theorem negDivisorTwistSectionRange_antitone : Antitone (negDivisorTwistSectionRange F E) := by
+  classical
+  intro D D' h s hs
+  rw [mem_negDivisorTwistSectionRange] at hs ⊢
+  exact fun z ↦ (Nat.cast_le.mpr (Multiset.count_le_of_le z h)).trans (hs z)
+
+/-- For a multiple of a divisor, the lower bound on each preferred-chart order is the same
+multiple of the point's multiplicity. -/
+theorem mem_negDivisorTwistSectionRange_nsmul [DecidableEq X] (n : ℕ) {D : Multiset X}
+    {s : Cₛ^ω⟮𝓘(ℂ); F, E⟯} :
+    s ∈ negDivisorTwistSectionRange F E (n • D) ↔
+      ∀ z, (n : ℕ∞) * D.count z ≤
+        analyticOrderAt (preferredChartReading ℂ F s z) (chartAt ℂ z z) := by
+  simp only [mem_negDivisorTwistSectionRange, Multiset.count_nsmul, Nat.cast_mul]
 
 end TauCeti
