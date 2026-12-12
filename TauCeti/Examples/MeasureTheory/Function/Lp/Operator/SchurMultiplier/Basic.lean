@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Examples.MeasureTheory.Function.Lp.Operator.Integral.MatrixUnit.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Basic
+import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 
 /-!
 # Examples: Schur multipliers on `S₂`
@@ -122,9 +123,8 @@ theorem schurMultiplierOperator_linftyIndicator_diagonal {α : Type*} [Measurabl
       0 := by
   have h : linftyIndicator (μ.prod ν) 𝕜 (Set.diagonal α) measurableSet_diagonal = 0 := by
     refine Lp.ext ((coeFn_linftyIndicator _).trans ?_ |>.trans (Lp.coeFn_zero _ _ _).symm)
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 (Measure.prod_graph_eq_zero (μ := μ)
-      (ν := ν) measurable_id)] with p hp
-    simp [Set.indicator_of_notMem fun h : p ∈ Set.diagonal α ↦ hp h.symm]
+    filter_upwards [Measure.ae_fst_ne_snd_prod μ ν] with p hp
+    simp [Set.indicator_of_notMem fun h : p ∈ Set.diagonal α ↦ hp h]
   rw [h, schurMultiplierOperator_zero]
 
 /-! ### The zero measure -/

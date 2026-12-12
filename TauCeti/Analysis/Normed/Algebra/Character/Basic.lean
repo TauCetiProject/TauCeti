@@ -80,9 +80,10 @@ variable {A : Type*} [NormedCommRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
 /-- The kernel of the Gelfand transform of a commutative unital complex Banach algebra is its
 Jacobson radical. -/
 theorem ker_gelfandTransform :
-    RingHom.ker (WeakDual.gelfandTransform ℂ A) = Ring.jacobson A := by
+    RingHom.ker (WeakDual.gelfandTransform ℂ A : A →+* C(WeakDual.characterSpace ℂ A, ℂ)) =
+      Ring.jacobson A := by
   ext a
-  rw [RingHom.mem_ker, Ring.mem_jacobson_iff_forall_algHom_apply_eq_zero,
+  rw [RingHom.mem_ker, RingHom.coe_coe, Ring.mem_jacobson_iff_forall_algHom_apply_eq_zero,
     WeakDual.CharacterSpace.equivAlgHom.forall_congr_right.symm]
   simp [ContinuousMap.ext_iff]
 
