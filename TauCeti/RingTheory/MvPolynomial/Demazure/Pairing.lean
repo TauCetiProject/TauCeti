@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Staircase
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis.Basic
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import Mathlib.Order.PiLex
 import Mathlib.Order.Prod.Lex.Basic

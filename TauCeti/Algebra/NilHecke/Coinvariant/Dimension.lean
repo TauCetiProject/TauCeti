@@ -9,7 +9,7 @@ public import TauCeti.Algebra.NilHecke.GradedSimple
 public import TauCeti.Algebra.Module.GradedModule.Basis
 public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.GradedDimension
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
-import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinExponent.Poincare
+import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis.Poincare
 
 /-!
 # The normalized nilHecke coinvariant module
@@ -43,13 +43,9 @@ exponent. -/
 theorem basisOfSymmetric_artinMonomialBasis_mem_coinvariantGrading_piece (a : ArtinExponent n) :
     basisOfSymmetric (artinMonomialBasis R n) a ∈
       (coinvariantGrading R n).piece (2 * ∑ i : Fin n, (a i : ℤ)) := by
-  rw [basisOfSymmetric_apply, artinMonomialBasis_apply]
+  rw [basisOfSymmetric_apply]
   apply mk_mem_coinvariantGrading_piece
-  have h := IsWeightedHomogeneous.prod Finset.univ
-    (fun i : Fin n ↦ (X i : MvPolynomial (Fin n) R) ^ (a i : ℕ))
-    (fun i ↦ (a i : ℕ) • (2 : ℤ))
-    (fun i _ ↦ (isWeightedHomogeneous_X R (fun _ ↦ (2 : ℤ)) i).pow _)
-  simpa [nsmul_eq_mul, ← Finset.sum_mul, mul_comm] using h
+  simpa using isWeightedHomogeneous_artinMonomialBasis (R := R) 2 a
 
 variable (R n) in
 /-- The normalized nilHecke coinvariant module `L(n)`, shifted down by `n.choose 2`.

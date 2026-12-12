@@ -155,6 +155,17 @@ def artinMonomialBasis (R : Type*) [CommRing R] : (n : ℕ) →
     rw [artinBasisStep_apply, ih, Fin.prod_univ_succ]
     simp [artinExponentSuccEquiv_symm_apply, AlgEquiv.symm_trans_apply, map_prod, map_pow]
 
+variable {R n} in
+/-- The Artin monomial of exponent `a` is homogeneous of degree `c ∑ aᵢ` when every variable has
+degree `c`. -/
+theorem isWeightedHomogeneous_artinMonomialBasis (c : ℤ) (a : ArtinExponent n) :
+    (artinMonomialBasis R n a).IsWeightedHomogeneous (fun _ ↦ c) (c * ∑ i, (a i : ℕ)) := by
+  rw [artinMonomialBasis_apply]
+  convert IsWeightedHomogeneous.prod Finset.univ
+    (fun i ↦ (X i : MvPolynomial (Fin n) R) ^ (a i : ℕ))
+    (fun i ↦ (a i : ℕ) • c) (fun i _ ↦ (isWeightedHomogeneous_X R _ i).pow _) using 1
+  simp [Finset.mul_sum, mul_comm]
+
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
 /-- Transport the Artin monomial basis along a chosen enumeration of the variables. -/

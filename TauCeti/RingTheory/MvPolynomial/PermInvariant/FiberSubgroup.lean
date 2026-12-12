@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Perm.FiberSubgroup
 public import TauCeti.RingTheory.MvPolynomial.PermInvariant.Basic
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.Algebra.MvPolynomial.Sum
 

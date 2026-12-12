@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.RelativeTrace
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Grassmannian
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Bialternant

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Basic
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal

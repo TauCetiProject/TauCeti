@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.KLR.Content.Basic
 public import TauCeti.RepresentationTheory.KLR.Scalars
 public import TauCeti.RepresentationTheory.KLR.Spanning
 public import TauCeti.RingTheory.Idempotents.Corner.Opposite
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 
 /-!

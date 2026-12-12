@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.GroupTheory.Perm.Poincare
 import TauCeti.RingTheory.MvPolynomial.Demazure.Staircase
