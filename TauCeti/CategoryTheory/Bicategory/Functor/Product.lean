@@ -173,112 +173,69 @@ section Sections
 
 variable {A : Type u₅} [Bicategory.{w₅, v₅} A]
 
+/-- The moving-coordinate comparison common to identity and composition cells. -/
+private theorem map₂_id_comp_cell (F : A ⥤ᵖ B) {a b : A} (f : a ⟶ b)
+    {g : F.obj a ⟶ F.obj b} (η : F.map f ⟶ g) :
+    F.map₂ (𝟙 f) ≫ η = η ≫ 𝟙 g := by
+  simp
+
 /-- A left product section commutes with applying a weak functor in its moving factor. -/
 @[simp]
 theorem sectL_comp_prod_id (F : A ⥤ᵖ B) (c : C) :
     (Bicategory.Prod.sectL A c).toPseudofunctor.comp (F.prod (id C)) =
       F.comp (Bicategory.Prod.sectL B c).toPseudofunctor := by
-  dsimp only [Pseudofunctor.comp]
   refine Pseudofunctor.hext rfl ?_ ?_
   · intro a
     apply heq_of_eq
     apply Iso.ext
-    have hL := Iso.trans_hom
-      ((F.prod (id C)).map₂Iso ((Bicategory.Prod.sectL A c).mapId a))
-      ((F.prod (id C)).mapId ((Bicategory.Prod.sectL A c).obj a))
-    have hR := Iso.trans_hom
-      ((Bicategory.Prod.sectL B c).map₂Iso (F.mapId a))
-      ((Bicategory.Prod.sectL B c).mapId (F.obj a))
-    erw [hL, hR]
-    simp only [PrelaxFunctor.map₂Iso_hom]
-    have hP := prod_map₂ F (id C) ((Bicategory.Prod.sectL A c).mapId a).hom
-    erw [hP]
-    -- Prove the fresh pair of cells without rewriting the dependent section object.
-    have h :
-        (F.map₂ (𝟙 (𝟙 a)) ≫ (F.mapId a).hom,
-          (𝟙 (𝟙 c) ≫ 𝟙 (𝟙 c))) =
-        ((F.mapId a).hom ≫ 𝟙 (𝟙 (F.obj a)),
-          (𝟙 (𝟙 c) ≫ 𝟙 (𝟙 c))) := by
-      simp only [PrelaxFunctor.map₂_id, Category.id_comp, Category.comp_id]
-    simpa only [prod_mapId_hom, Bicategory.Prod.sectL_mapId_hom,
-      Bicategory.Prod.sectL_map₂, Pseudofunctor.id_mapId, Iso.refl_hom] using! h
+    rw [comp_mapId_hom, comp_mapId_hom, prod_map₂]
+    simp only [prod_mapId_hom, Bicategory.Prod.sectL_map₂,
+      Bicategory.Prod.sectL_mapId_hom, Pseudofunctor.id_mapId, Iso.refl_hom]
+    change
+      (F.map₂ (𝟙 (𝟙 a)) ≫ (F.mapId a).hom, 𝟙 (𝟙 c) ≫ 𝟙 (𝟙 c)) =
+        ((F.mapId a).hom ≫ 𝟙 (𝟙 (F.obj a)), 𝟙 (𝟙 c) ≫ 𝟙 (𝟙 c))
+    exact Prod.ext (map₂_id_comp_cell F (𝟙 a) (F.mapId a).hom) rfl
   · intro a b d f g
     apply heq_of_eq
     apply Iso.ext
-    have hL := Iso.trans_hom
-      ((F.prod (id C)).map₂Iso ((Bicategory.Prod.sectL A c).mapComp f g))
-      ((F.prod (id C)).mapComp ((Bicategory.Prod.sectL A c).map f)
-        ((Bicategory.Prod.sectL A c).map g))
-    have hR := Iso.trans_hom
-      ((Bicategory.Prod.sectL B c).map₂Iso (F.mapComp f g))
-      ((Bicategory.Prod.sectL B c).mapComp (F.map f) (F.map g))
-    erw [hL, hR]
-    simp only [PrelaxFunctor.map₂Iso_hom]
-    have hP := prod_map₂ F (id C) ((Bicategory.Prod.sectL A c).mapComp f g).hom
-    erw [hP]
-    -- The fixed inverse unitor is the original sectL_mapComp_hom component.
-    have h :
-        (F.map₂ (𝟙 (f ≫ g)) ≫ (F.mapComp f g).hom,
-          ((ρ_ (𝟙 c)).inv ≫ 𝟙 (𝟙 c ≫ 𝟙 c))) =
+    rw [comp_mapComp_hom, comp_mapComp_hom, prod_map₂]
+    simp only [prod_mapComp_hom, Bicategory.Prod.sectL_map₂,
+      Bicategory.Prod.sectL_mapComp_hom, Pseudofunctor.id_mapComp, Iso.refl_hom]
+    change
+      (F.map₂ (𝟙 (f ≫ g)) ≫ (F.mapComp f g).hom,
+          (ρ_ (𝟙 c)).inv ≫ 𝟙 (𝟙 c ≫ 𝟙 c)) =
         ((F.mapComp f g).hom ≫ 𝟙 (F.map f ≫ F.map g),
-          (𝟙 (𝟙 c) ≫ (ρ_ (𝟙 c)).inv)) := by
-      simp only [PrelaxFunctor.map₂_id, Category.id_comp, Category.comp_id]
-    simpa only [prod_mapComp_hom, Bicategory.Prod.sectL_mapComp_hom,
-      Bicategory.Prod.sectL_map₂, Pseudofunctor.id_mapComp, Iso.refl_hom] using! h
+          𝟙 (𝟙 c) ≫ (ρ_ (𝟙 c)).inv)
+    exact Prod.ext (map₂_id_comp_cell F (f ≫ g) (F.mapComp f g).hom) (by simp)
 
 /-- A right product section commutes with applying a weak functor in its moving factor. -/
 @[simp]
 theorem sectR_comp_id_prod (F : A ⥤ᵖ B) (c : C) :
     (Bicategory.Prod.sectR c A).toPseudofunctor.comp ((id C).prod F) =
       F.comp (Bicategory.Prod.sectR c B).toPseudofunctor := by
-  -- As above, reduce only the outer composition boundary before extensionality.
-  dsimp only [Pseudofunctor.comp]
   refine Pseudofunctor.hext rfl ?_ ?_
   · intro a
     apply heq_of_eq
     apply Iso.ext
-    -- Instantiate the hom projection at both actual comparison carriers.
-    have hL := Iso.trans_hom (((id C).prod F).map₂Iso ((Bicategory.Prod.sectR c A).mapId a))
-      (((id C).prod F).mapId ((Bicategory.Prod.sectR c A).obj a))
-    have hR := Iso.trans_hom ((Bicategory.Prod.sectR c B).map₂Iso (F.mapId a))
-      ((Bicategory.Prod.sectR c B).mapId (F.obj a))
-    erw [hL, hR]
-    simp only [PrelaxFunctor.map₂Iso_hom]
-    -- Match the product 2-cell projection at the actual section comparison carrier.
-    have hP := prod_map₂ (id C) F ((Bicategory.Prod.sectR c A).mapId a).hom
-    erw [hP]
-    -- Prove the two factor equations before transporting to the actual carrier.
-    have h :
-        ((𝟙 (𝟙 c) ≫ 𝟙 (𝟙 c)),
-          F.map₂ (𝟙 (𝟙 a)) ≫ (F.mapId a).hom) =
-        ((𝟙 (𝟙 c) ≫ 𝟙 (𝟙 c)),
-          (F.mapId a).hom ≫ 𝟙 (𝟙 (F.obj a))) := by
-      simp only [PrelaxFunctor.map₂_id, Category.id_comp, Category.comp_id]
-    simpa only [prod_mapId_hom, Bicategory.Prod.sectR_mapId_hom,
-      Bicategory.Prod.sectR_map₂, Pseudofunctor.id_mapId, Iso.refl_hom] using! h
+    rw [comp_mapId_hom, comp_mapId_hom, prod_map₂]
+    simp only [prod_mapId_hom, Bicategory.Prod.sectR_map₂,
+      Bicategory.Prod.sectR_mapId_hom, Pseudofunctor.id_mapId, Iso.refl_hom]
+    change
+      (𝟙 (𝟙 c) ≫ 𝟙 (𝟙 c), F.map₂ (𝟙 (𝟙 a)) ≫ (F.mapId a).hom) =
+        (𝟙 (𝟙 c) ≫ 𝟙 (𝟙 c), (F.mapId a).hom ≫ 𝟙 (𝟙 (F.obj a)))
+    exact Prod.ext rfl (map₂_id_comp_cell F (𝟙 a) (F.mapId a).hom)
   · intro a b d f g
     apply heq_of_eq
     apply Iso.ext
-    -- Instantiate the hom projection at both actual comparison carriers.
-    have hL := Iso.trans_hom (((id C).prod F).map₂Iso ((Bicategory.Prod.sectR c A).mapComp f g))
-      (((id C).prod F).mapComp ((Bicategory.Prod.sectR c A).map f)
-        ((Bicategory.Prod.sectR c A).map g))
-    have hR := Iso.trans_hom ((Bicategory.Prod.sectR c B).map₂Iso (F.mapComp f g))
-      ((Bicategory.Prod.sectR c B).mapComp (F.map f) (F.map g))
-    erw [hL, hR]
-    simp only [PrelaxFunctor.map₂Iso_hom]
-    -- Match the product 2-cell projection at the actual section comparison carrier.
-    have hP := prod_map₂ (id C) F ((Bicategory.Prod.sectR c A).mapComp f g).hom
-    erw [hP]
-    -- Preserve the fixed inverse right unitor in its original factor.
-    have h :
-        (((ρ_ (𝟙 c)).inv ≫ 𝟙 (𝟙 c ≫ 𝟙 c)),
+    rw [comp_mapComp_hom, comp_mapComp_hom, prod_map₂]
+    simp only [prod_mapComp_hom, Bicategory.Prod.sectR_map₂,
+      Bicategory.Prod.sectR_mapComp_hom, Pseudofunctor.id_mapComp, Iso.refl_hom]
+    change
+      ((ρ_ (𝟙 c)).inv ≫ 𝟙 (𝟙 c ≫ 𝟙 c),
           F.map₂ (𝟙 (f ≫ g)) ≫ (F.mapComp f g).hom) =
-        ((𝟙 (𝟙 c) ≫ (ρ_ (𝟙 c)).inv),
-          (F.mapComp f g).hom ≫ 𝟙 (F.map f ≫ F.map g)) := by
-      simp only [PrelaxFunctor.map₂_id, Category.id_comp, Category.comp_id]
-    simpa only [prod_mapComp_hom, Bicategory.Prod.sectR_mapComp_hom,
-      Bicategory.Prod.sectR_map₂, Pseudofunctor.id_mapComp, Iso.refl_hom] using! h
+        (𝟙 (𝟙 c) ≫ (ρ_ (𝟙 c)).inv,
+          (F.mapComp f g).hom ≫ 𝟙 (F.map f ≫ F.map g))
+    exact Prod.ext (by simp) (map₂_id_comp_cell F (f ≫ g) (F.mapComp f g).hom)
 
 end Sections
 

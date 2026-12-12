@@ -102,6 +102,21 @@ theorem id_toLax : (id B).toLax = LaxFunctor.id B := (rfl)
 theorem comp_toLax {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : B ⥤ᵖ C) (G : C ⥤ᵖ D) :
     (F.comp G).toLax = F.toLax.comp G.toLax := (rfl)
 
+/-- The forward identity comparison of a composite pseudofunctor. -/
+@[simp]
+theorem comp_mapId_hom {D : Type u₃} [Bicategory.{w₃, v₃} D]
+    (F : B ⥤ᵖ C) (G : C ⥤ᵖ D) (a : B) :
+    ((F.comp G).mapId a).hom =
+      G.map₂ (F.mapId a).hom ≫ (G.mapId (F.obj a)).hom := (rfl)
+
+/-- The forward composition comparison of a composite pseudofunctor. -/
+@[simp]
+theorem comp_mapComp_hom {D : Type u₃} [Bicategory.{w₃, v₃} D]
+    (F : B ⥤ᵖ C) (G : C ⥤ᵖ D) {a b c : B}
+    (f : a ⟶ b) (g : b ⟶ c) :
+    ((F.comp G).mapComp f g).hom =
+      G.map₂ (F.mapComp f g).hom ≫ (G.mapComp (F.map f) (F.map g)).hom := (rfl)
+
 /-- Composing a pseudofunctor on the left with the identity pseudofunctor leaves it unchanged. -/
 @[simp]
 theorem id_comp (F : B ⥤ᵖ C) : (id B).comp F = F := by
