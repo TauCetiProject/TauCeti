@@ -35,6 +35,8 @@ Everything here concerns one completion. The comparison of two completions along
   prime lying under the maximal ideal of `𝒪_v`.
 * `IsDedekindDomain.HeightOneSpectrum.algebraMap_mem_adicCompletionIntegers_iff`: an element of
   `K` maps into `𝒪_v` exactly when it is integral at `v`.
+* `IsDedekindDomain.HeightOneSpectrum.algebraMap_dvd_algebraMap_adicCompletionIntegers_iff`:
+  divisibility of images of elements of `R` in `𝒪_v` is comparison of their `v`-adic valuations.
 * `IsDedekindDomain.HeightOneSpectrum.isUnit_algebraMap_adicCompletionIntegers_iff`: an element
   of `R` maps to a unit of `𝒪_v` exactly when it does not belong to `v`.
 * `IsDedekindDomain.HeightOneSpectrum.natCard_quotient_span_algebraMap_adicCompletionIntegers`:
@@ -241,6 +243,18 @@ theorem algebraMap_mem_adicCompletionIntegers_iff (x : K) :
     algebraMap K (v.adicCompletion K) x ∈ v.adicCompletionIntegers K ↔ v.valuation K x ≤ 1 := by
   rw [mem_adicCompletionIntegers, algebraMap_adicCompletion, Function.comp_apply,
     valuedAdicCompletion_eq_valuation', Algebra.algebraMap_self_apply]
+
+/-- The image of `x : R` divides the image of `y : R` in the ring of integers `𝒪_v` of the
+completion at `v` exactly when `v.intValuation y ≤ v.intValuation x`.
+
+Generalizes a local divisibility lemma of @weiwensangsang in TauCeti PR #54325. -/
+@[simp]
+theorem algebraMap_dvd_algebraMap_adicCompletionIntegers_iff {x y : R} :
+    algebraMap R (v.adicCompletionIntegers K) x ∣ algebraMap R (v.adicCompletionIntegers K) y ↔
+      v.intValuation y ≤ v.intValuation x := by
+  rw [(adicCompletionIntegers.integers K v).dvd_iff_le]
+  simp only [ValuationSubring.algebraMap_apply, algebraMap_adicCompletionIntegers_apply,
+    valuedAdicCompletion_eq_valuation', valuation_of_algebraMap]
 
 /-- An element of `K` with valuation one is the image of a unit in the ring of integers of its
 completion at `v`. -/

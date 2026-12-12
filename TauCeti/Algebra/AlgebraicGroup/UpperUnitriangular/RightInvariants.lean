@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.UpperUnitriangular.Scheme
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Corestrict
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Localization
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.ColumnInvariants
-import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UpperTriangular
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UpperTriangular.Basic
 
 /-!
 # Right invariants of the upper unitriangular group on matrices and on `GLₙ`

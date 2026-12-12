@@ -132,8 +132,9 @@ chosen prime of the source. -/
 theorem comap_prime (T : E ⟶ F) :
     F.prime.comap (T.field.restrictScalars R).mapIntegralClosure = E.prime := by
   ext x
-  rw [Ideal.mem_comap, ← IsLocalization.AtPrime.to_map_mem_maximal_iff F.localRing F.prime,
-    ← localMap_algebraMap, ← IsLocalization.AtPrime.to_map_mem_maximal_iff E.localRing E.prime,
+  rw [Ideal.mem_comap, RingHom.coe_coe,
+    ← IsLocalization.AtPrime.to_map_mem_maximal_iff F.localRing F.prime, ← localMap_algebraMap,
+    ← IsLocalization.AtPrime.to_map_mem_maximal_iff E.localRing E.prime,
     ← IsLocalRing.maximalIdeal_comap T.localMap.toRingHom, Ideal.mem_comap]
   -- the ring-hom coercion of `T.localMap` is `T.localMap`
   rfl

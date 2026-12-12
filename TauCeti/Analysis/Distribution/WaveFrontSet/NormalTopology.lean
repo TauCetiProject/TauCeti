@@ -195,7 +195,7 @@ theorem withOrder_order (i : WaveFrontSeminormIndex Ω Γ) (M : ℕ) :
 def smulLeft {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (hΓ : Γ ∩ tsupport g ×ˢ univ ⊆ Γ')
     (i : WaveFrontSeminormIndex Ω Γ') : WaveFrontSeminormIndex Ω Γ :=
   { i with
-    cutoff := TestFunction.smulLeftCLM hg i.cutoff
+    cutoff := TestFunction.smulLeftCLM' hg i.cutoff
     disjoint := disjoint_left.2 fun p hp hpΓ ↦ by
       have hp₁ := TestFunction.tsupport_smulLeftCLM_subset hg _ hp.1
       exact disjoint_left.1 i.disjoint ⟨hp₁.2, hp.2⟩ (hΓ ⟨hpΓ, hp₁.1, mem_univ _⟩) }
@@ -203,7 +203,7 @@ def smulLeft {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (hΓ : Γ ∩ tsupport g 
 @[simp]
 theorem smulLeft_cutoff {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (hΓ : Γ ∩ tsupport g ×ˢ univ ⊆ Γ')
     (i : WaveFrontSeminormIndex Ω Γ') :
-    (i.smulLeft hg hΓ).cutoff = TestFunction.smulLeftCLM hg i.cutoff :=
+    (i.smulLeft hg hΓ).cutoff = TestFunction.smulLeftCLM' hg i.cutoff :=
   (rfl)
 
 @[simp]
