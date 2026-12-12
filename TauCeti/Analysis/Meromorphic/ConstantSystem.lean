@@ -19,6 +19,7 @@ horizontal when `H(qz) A = B H(z)`. Its Laurent coefficient in degree `k` intert
 and `A` is invertible, there are only finitely many resonant degrees. Taking Laurent coefficients
 gives a linear equivalence between horizontal germs and finite Laurent sums that satisfy the
 degreewise intertwining equations, including for rectangular morphisms and Jordan blocks.
+Degreewise intertwiners are closed under Laurent convolution and Laurent Kronecker products.
 
 ## References
 
@@ -28,6 +29,7 @@ degreewise intertwining equations, including for rectangular morphisms and Jorda
 
 public noncomputable section
 
+open scoped Kronecker
 open TauCeti meromorphicGerms
 
 open Matrix (meromorphicLaurentCoeff meromorphicLaurentCoeff_apply
@@ -91,6 +93,42 @@ def horizontalLaurentSubmodule (q : Kˣ) (A : Matrix n n K) (B : Matrix m m K) :
     (F : ℤ →₀ Matrix m n K) :
     F ∈ horizontalLaurentSubmodule q A B ↔
       ∀ k : ℤ, (q : K) ^ k • (F k * A) = B * F k := (Iff.rfl)
+
+/-- In the degree-`k` coefficient of a Laurent convolution, `q ^ k` splits into the factors `q ^ i`
+and `q ^ (k - i)` acting on the degrees `i` and `k - i` of the two factors. -/
+private theorem zpow_smul_eq_zpow_smul_zpow_sub_smul {V : Type*} [AddCommMonoid V] [Module K V]
+    (q : Kˣ) (k i : ℤ) (v : V) : (q : K) ^ k • v = (q : K) ^ i • (q : K) ^ (k - i) • v := by
+  rw [← mul_smul, ← zpow_add₀ (Units.ne_zero q), add_sub_cancel]
+
+/-- The Laurent convolution of two degreewise intertwiners of constant systems is a degreewise
+intertwiner of the outer systems. -/
+theorem laurentMul_mem_horizontalLaurentSubmodule {q : Kˣ} {l : Type*} [Fintype l]
+    {A : Matrix l l K} {B : Matrix n n K} {C : Matrix m m K}
+    {F : ℤ →₀ Matrix m n K} {G : ℤ →₀ Matrix n l K}
+    (hF : F ∈ horizontalLaurentSubmodule q B C) (hG : G ∈ horizontalLaurentSubmodule q A B) :
+    F.laurentMul G ∈ horizontalLaurentSubmodule q A C := by
+  rw [mem_horizontalLaurentSubmodule] at hF hG ⊢
+  intro k
+  rw [Finsupp.laurentMul_apply, Matrix.sum_mul, Finset.smul_sum, Matrix.mul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [zpow_smul_eq_zpow_smul_zpow_sub_smul q k i, Matrix.mul_assoc, ← Matrix.mul_smul, hG,
+    ← Matrix.mul_assoc, ← Matrix.smul_mul, hF, Matrix.mul_assoc]
+
+/-- The Laurent Kronecker product of two degreewise intertwiners of constant systems is a
+degreewise intertwiner of the Kronecker product systems. -/
+theorem laurentKronecker_mem_horizontalLaurentSubmodule {q : Kˣ} {m' n' : Type*}
+    [Fintype m'] [Fintype n']
+    {A₁ : Matrix n n K} {B₁ : Matrix m m K} {A₂ : Matrix n' n' K} {B₂ : Matrix m' m' K}
+    {F : ℤ →₀ Matrix m n K} {G : ℤ →₀ Matrix m' n' K}
+    (hF : F ∈ horizontalLaurentSubmodule q A₁ B₁)
+    (hG : G ∈ horizontalLaurentSubmodule q A₂ B₂) :
+    F.laurentKronecker G ∈ horizontalLaurentSubmodule q (A₁ ⊗ₖ A₂) (B₁ ⊗ₖ B₂) := by
+  rw [mem_horizontalLaurentSubmodule] at hF hG ⊢
+  intro k
+  rw [Finsupp.laurentKronecker_apply, Matrix.sum_mul, Finset.smul_sum, Matrix.mul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [zpow_smul_eq_zpow_smul_zpow_sub_smul q k i, ← Matrix.mul_kronecker_mul,
+    ← Matrix.kronecker_smul, ← Matrix.smul_kronecker, hF, hG, Matrix.mul_kronecker_mul]
 
 variable [DecidableEq m] [DecidableEq n] [IsAlgClosed K]
 

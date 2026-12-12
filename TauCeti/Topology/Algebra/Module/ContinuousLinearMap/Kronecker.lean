@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.Topology.Algebra.Module.Equiv.Fin
+import TauCeti.Logic.Equiv.Fin.Basic
 
 /-!
 # Kronecker products of operators on finite coordinates
@@ -212,14 +213,8 @@ variable {R} {m n p : ℕ}
 @[simp] theorem kroneckerAssoc_apply (v : Fin (m * n * p) → R) (i : Fin m) (j : Fin n)
     (k : Fin p) :
     kroneckerAssoc R m n p v (finProdFinEquiv (i, finProdFinEquiv (j, k))) =
-      v (finProdFinEquiv (finProdFinEquiv (i, j), k)) := by
-  -- Both pairs sit at the position `k + p * j + p * n * i`.
-  have h : finCongr (Nat.mul_assoc m n p).symm (finProdFinEquiv (i, finProdFinEquiv (j, k))) =
-      finProdFinEquiv (finProdFinEquiv (i, j), k) := by
-    ext
-    simp only [finProdFinEquiv, Equiv.coe_fn_mk, finCongr_apply, Fin.val_cast]
-    ring
-  exact congrArg v h
+      v (finProdFinEquiv (finProdFinEquiv (i, j), k)) :=
+  congrArg v ((Equiv.symm_apply_eq _).mpr (TauCeti.finProdFinEquiv_assoc m n p i j k).symm)
 
 @[simp] theorem kroneckerComm_apply (v : Fin (m * n) → R) (i : Fin m) (j : Fin n) :
     kroneckerComm R m n v (finProdFinEquiv (j, i)) = v (finProdFinEquiv (i, j)) :=
@@ -227,11 +222,11 @@ variable {R} {m n p : ℕ}
 
 @[simp] theorem kroneckerLid_apply (v : Fin (1 * n) → R) (j : Fin n) :
     kroneckerLid R n v j = v (finProdFinEquiv (0, j)) :=
-  congrArg v (by ext; simp [finProdFinEquiv])
+  congrArg v ((Equiv.symm_apply_eq _).mpr (TauCeti.finProdFinEquiv_zero_left n j).symm)
 
 @[simp] theorem kroneckerRid_apply (v : Fin (n * 1) → R) (i : Fin n) :
     kroneckerRid R n v i = v (finProdFinEquiv (i, 0)) :=
-  congrArg v (by ext; simp [finProdFinEquiv])
+  congrArg v ((Equiv.symm_apply_eq _).mpr (TauCeti.finProdFinEquiv_zero_right n i).symm)
 
 /-- `kroneckerLid` reindexes coordinates along `1 * n = n`. -/
 theorem kroneckerLid_eq_piCongrLeft_finCongr (n : ℕ) :

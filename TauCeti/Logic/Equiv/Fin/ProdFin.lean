@@ -48,6 +48,12 @@ theorem finMulCommEquiv_symm : (finMulCommEquiv : Fin (m * n) ≃ Fin (n * m)).s
   ext x
   simp [finMulCommEquiv]
 
+/-- The exchange of the components sends the flattened pair `(i, j)` to the flattened `(j, i)`. -/
+@[simp]
+theorem finMulCommEquiv_finProdFinEquiv (i : Fin m) (j : Fin n) :
+    finMulCommEquiv (finProdFinEquiv (i, j)) = finProdFinEquiv (j, i) := by
+  simp [finMulCommEquiv]
+
 /-- The regrouping is its own inverse, with the middle sizes `n` and `m'` exchanged. -/
 @[simp]
 theorem finMulMulMulCommEquiv_symm :
