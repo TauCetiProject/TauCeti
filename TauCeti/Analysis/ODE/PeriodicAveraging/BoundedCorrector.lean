@@ -1,0 +1,294 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Calculus.Deriv.Prod
+public import Mathlib.Analysis.Calculus.FDeriv.Partial
+public import Mathlib.Analysis.ODE.Gronwall
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+public import TauCeti.Analysis.ODE.Gronwall.TwoSided
+
+/-!
+# Averaging through a bounded corrector
+
+Let `f : ℝ → E → E` be a time-dependent field and `F : E → E` an autonomous field. A
+*corrector* is a map `U : ℝ → E → E` with `U 0 x = 0`, time derivative `f τ x - F x` and state
+derivative `DU τ x`, both jointly continuous. If `x` solves the fast equation
+`x' t = f (t / ε) (x t)` and `z` solves the slow equation `z' t = F (z t)`, then the
+*corrected trajectory* `t ↦ z t + ε • U (t / ε) (z t)` is an approximate solution of the fast
+equation whose residual is `O(ε)` when `U` and `DU` are bounded. Grönwall's inequality then keeps
+`x` within `O(ε)` of `z` on every bounded time interval. No periodicity is involved: for a
+periodic field, the corrector is the primitive of the oscillatory part `f τ x - F x` with
+`F` the period mean, but any bounded corrector, for instance one for an almost periodic field,
+gives the same estimate. The corrected trajectory is not inverted, so no invertibility of the
+near-identity map `x ↦ x + ε • U τ x` is needed.
+
+## Main definitions
+
+* `PeriodicAveraging.correctedTrajectory U ε z`: the curve `t ↦ z t + ε • U (t / ε) (z t)`.
+
+## Main results
+
+* `PeriodicAveraging.hasDerivWithinAt_correctedTrajectory` and
+  `PeriodicAveraging.hasDerivAt_correctedTrajectory`: the corrected trajectory has derivative
+  `f (t / ε) (z t) + ε • DU (t / ε) (z t) (F (z t))`.
+* `PeriodicAveraging.norm_add_smul_sub_le`: the residual of the corrected trajectory in the fast
+  equation is at most `ε * (L * K + J * M)`, for a field `L`-Lipschitz in the state, `‖U‖ ≤ K`,
+  `‖DU‖ ≤ J` and `‖F‖ ≤ M`.
+* `PeriodicAveraging.norm_sub_le_mul_add_gronwallBound_of_corrector`: the comparison
+  `‖x t - z t‖ ≤ ε * K + gronwallBound δ L (ε * (L * K + J * M)) t` for `t ∈ [0, T]`, where `δ`
+  bounds the initial distance.
+* `PeriodicAveraging.norm_sub_le_mul_of_corrector`: for equal initial values and
+  `0 ≤ t ≤ H`, the explicit bound `‖x t - z t‖ ≤ ε * (K + (L * K + J * M) * H * exp (L * H))`.
+* `PeriodicAveraging.abs_sub_le_of_sin_add_sin_sqrt_two`: the field `sin τ + sin (√2 * τ)`, with
+  incommensurable frequencies and hence no period, satisfies `|x t - x 0| ≤ ε * (2 + √2)`
+  at every phase.
+
+## References
+
+* J. A. Sanders, F. Verhulst and J. Murdock, *Averaging Methods in Nonlinear Dynamical Systems*,
+  second edition, Springer, 2007, §2.8 (Theorem 2.8.1 and Lemma 2.8.4). The comparison here
+  follows their near-identity transformation argument, using the corrected trajectory as an
+  approximate solution in place of the inverse transformation.
+-/
+
+public section
+
+open Set Real
+open scoped NNReal
+
+namespace TauCeti.PeriodicAveraging
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The corrected trajectory `t ↦ z t + ε • U (t / ε) (z t)` built from a curve `z` and a
+corrector `U` evaluated at the fast time `t / ε`. -/
+noncomputable def correctedTrajectory (U : ℝ → E → E) (ε : ℝ) (z : ℝ → E) (t : ℝ) : E :=
+  z t + ε • U (t / ε) (z t)
+
+/-- The corrected trajectory at `t` is `z t + ε • U (t / ε) (z t)`. -/
+theorem correctedTrajectory_def (U : ℝ → E → E) (ε : ℝ) (z : ℝ → E) (t : ℝ) :
+    correctedTrajectory U ε z t = z t + ε • U (t / ε) (z t) := by
+  rfl
+
+/-- A corrector vanishing at time zero leaves the initial value unchanged. -/
+theorem correctedTrajectory_zero {U : ℝ → E → E} (hU₀ : ∀ x, U 0 x = 0) (ε : ℝ) (z : ℝ → E) :
+    correctedTrajectory U ε z 0 = z 0 := by
+  rw [correctedTrajectory_def, zero_div, hU₀, smul_zero, add_zero]
+
+/-- A corrector bounded by `K` keeps the corrected trajectory within `|ε| * K` of `z`. -/
+theorem norm_correctedTrajectory_sub_le {U : ℝ → E → E} {K : ℝ} (hUK : ∀ τ x, ‖U τ x‖ ≤ K)
+    (ε : ℝ) (z : ℝ → E) (t : ℝ) : ‖correctedTrajectory U ε z t - z t‖ ≤ |ε| * K := by
+  rw [correctedTrajectory_def, add_sub_cancel_left, norm_smul, Real.norm_eq_abs]
+  exact mul_le_mul_of_nonneg_left (hUK _ _) (abs_nonneg ε)
+
+/-- A map with jointly continuous time derivative `f τ x - F x` and state derivative `DU τ x` is
+strictly differentiable as a function of `(τ, x)`. -/
+private theorem hasStrictFDerivAt_uncurry {f U : ℝ → E → E} {F : E → E}
+    {DU : ℝ → E → E →L[ℝ] E} (hf : Continuous ↿f) (hF : Continuous F) (hDU : Continuous ↿DU)
+    (hUt : ∀ τ x, HasDerivAt (U · x) (f τ x - F x) τ)
+    (hUx : ∀ τ x, HasFDerivAt (U τ) (DU τ x) x) (p : ℝ × E) :
+    HasStrictFDerivAt ↿U
+      ((ContinuousLinearMap.toSpanSingleton ℝ (f p.1 p.2 - F p.2)).coprod (DU p.1 p.2)) p := by
+  have hc : Continuous fun q : ℝ × E ↦
+      ContinuousLinearMap.toSpanSingleton ℝ (f q.1 q.2 - F q.2) :=
+    (ContinuousLinearMap.toSpanSingletonLIE ℝ E).continuous.comp
+      (hf.sub (hF.comp continuous_snd))
+  exact hasStrictFDerivAt_uncurry_coprod (u := p)
+    (f₁ := fun τ x ↦ ContinuousLinearMap.toSpanSingleton ℝ (f τ x - F x))
+    (.of_forall fun q ↦ (hUt q.1 q.2).hasFDerivAt) (.of_forall fun q ↦ hUx q.1 q.2)
+    hc.continuousAt hDU.continuousAt
+
+/-- The corrected trajectory of a solution `z` of `z' = F z` has derivative
+`f (t / ε) (z t) + ε • DU (t / ε) (z t) (F (z t))` when the corrector `U` has jointly continuous
+time derivative `f τ x - F x` and state derivative `DU τ x`. The time derivative of `U` cancels
+the slow drift `F (z t)` and the factor `ε⁻¹` of the fast time. -/
+theorem hasDerivWithinAt_correctedTrajectory {f U : ℝ → E → E} {F : E → E}
+    {DU : ℝ → E → E →L[ℝ] E} (hf : Continuous ↿f) (hF : Continuous F) (hDU : Continuous ↿DU)
+    (hUt : ∀ τ x, HasDerivAt (U · x) (f τ x - F x) τ)
+    (hUx : ∀ τ x, HasFDerivAt (U τ) (DU τ x) x) {ε : ℝ} (hε : ε ≠ 0) {z : ℝ → E} {s : Set ℝ}
+    {t : ℝ} (hz : HasDerivWithinAt z (F (z t)) s t) :
+    HasDerivWithinAt (correctedTrajectory U ε z)
+      (f (t / ε) (z t) + ε • DU (t / ε) (z t) (F (z t))) s t := by
+  have hp : HasDerivWithinAt (fun t ↦ (t / ε, z t)) (ε⁻¹, F (z t)) s t := by
+    simpa only [one_div, id_eq] using
+      HasDerivWithinAt.prodMk ((hasDerivWithinAt_id (s := s) (x := t)).div_const ε) hz
+  have hU := (hasStrictFDerivAt_uncurry hf hF hDU hUt hUx (t / ε, z t)).hasFDerivAt
+    |>.comp_hasDerivWithinAt t hp
+  convert hz.add (hU.const_smul ε) using 1
+  · -- `↿U (τ, x)` is `U τ x` by the definition of the `HasUncurry` instance on functions.
+    funext s
+    rw [correctedTrajectory_def]
+    rfl
+  · simp only [ContinuousLinearMap.coprod_apply, ContinuousLinearMap.toSpanSingleton_apply,
+      smul_add, smul_smul, mul_inv_cancel₀ hε, one_smul]
+    abel
+
+/-- The corrected trajectory of a solution `z` of `z' = F z` has derivative
+`f (t / ε) (z t) + ε • DU (t / ε) (z t) (F (z t))`; the two-sided form of
+`PeriodicAveraging.hasDerivWithinAt_correctedTrajectory`. -/
+theorem hasDerivAt_correctedTrajectory {f U : ℝ → E → E} {F : E → E}
+    {DU : ℝ → E → E →L[ℝ] E} (hf : Continuous ↿f) (hF : Continuous F) (hDU : Continuous ↿DU)
+    (hUt : ∀ τ x, HasDerivAt (U · x) (f τ x - F x) τ)
+    (hUx : ∀ τ x, HasFDerivAt (U τ) (DU τ x) x) {ε : ℝ} (hε : ε ≠ 0) {z : ℝ → E} {t : ℝ}
+    (hz : HasDerivAt z (F (z t)) t) :
+    HasDerivAt (correctedTrajectory U ε z) (f (t / ε) (z t) + ε • DU (t / ε) (z t) (F (z t))) t :=
+  hasDerivWithinAt_univ.1 <|
+    hasDerivWithinAt_correctedTrajectory hf hF hDU hUt hUx hε hz.hasDerivWithinAt
+
+/-- The residual of the corrected trajectory in the fast equation: if `f τ` is `L`-Lipschitz,
+`‖U‖ ≤ K`, `‖DU‖ ≤ J` and `‖F‖ ≤ M`, then for `ε ≥ 0` the velocity
+`f τ x + ε • DU τ x (F x)` of the corrected trajectory differs from the field
+`f τ (x + ε • U τ x)` at its position by at most `ε * (L * K + J * M)`. -/
+theorem norm_add_smul_sub_le {f U : ℝ → E → E} {F : E → E} {DU : ℝ → E → E →L[ℝ] E}
+    {L : ℝ≥0} {M K J : ℝ} (hfL : ∀ τ, LipschitzWith L (f τ)) (hFM : ∀ x, ‖F x‖ ≤ M)
+    (hUK : ∀ τ x, ‖U τ x‖ ≤ K) (hUJ : ∀ τ x, ‖DU τ x‖ ≤ J) {ε : ℝ} (hε : 0 ≤ ε) (τ : ℝ)
+    (x : E) : ‖f τ x + ε • DU τ x (F x) - f τ (x + ε • U τ x)‖ ≤ ε * (L * K + J * M) := by
+  have h₁ : ‖f τ x - f τ (x + ε • U τ x)‖ ≤ L * (ε * K) := by
+    rw [← dist_eq_norm]
+    refine ((hfL τ).dist_le_mul _ _).trans (mul_le_mul_of_nonneg_left ?_ L.coe_nonneg)
+    rw [dist_self_add_right, norm_smul, Real.norm_of_nonneg hε]
+    exact mul_le_mul_of_nonneg_left (hUK τ x) hε
+  have h₂ : ‖ε • DU τ x (F x)‖ ≤ ε * (J * M) := by
+    rw [norm_smul, Real.norm_of_nonneg hε]
+    refine mul_le_mul_of_nonneg_left (((DU τ x).le_opNorm _).trans ?_) hε
+    exact mul_le_mul (hUJ τ x) (hFM x) (norm_nonneg _) ((norm_nonneg _).trans (hUJ τ x))
+  calc ‖f τ x + ε • DU τ x (F x) - f τ (x + ε • U τ x)‖
+      = ‖(f τ x - f τ (x + ε • U τ x)) + ε • DU τ x (F x)‖ := by
+        rw [add_sub_right_comm]
+    _ ≤ L * (ε * K) + ε * (J * M) := (norm_add_le _ _).trans (add_le_add h₁ h₂)
+    _ = ε * (L * K + J * M) := by ring
+
+/-- **Comparison through a bounded corrector.** Let `U` be a corrector for the fast field
+`f (t / ε)` and the slow field `F`: `U 0 = 0`, `U` has jointly continuous time derivative
+`f τ x - F x` and state derivative `DU τ x`, and `‖U‖ ≤ K`, `‖DU‖ ≤ J`. Suppose `f τ` is
+`L`-Lipschitz, `F` is continuous with `‖F‖ ≤ M`, and on `[0, T]` the curves `x` and `z` are
+continuous with right derivatives `f (t / ε) (x t)` and `F (z t)`. If `‖x 0 - z 0‖ ≤ δ`, then for
+`ε > 0` and `t ∈ [0, T]`,
+`‖x t - z t‖ ≤ ε * K + gronwallBound δ L (ε * (L * K + J * M)) t`. -/
+theorem norm_sub_le_mul_add_gronwallBound_of_corrector {f U : ℝ → E → E} {F : E → E}
+    {DU : ℝ → E → E →L[ℝ] E} (hf : Continuous ↿f) (hF : Continuous F) (hDU : Continuous ↿DU)
+    (hUt : ∀ τ x, HasDerivAt (U · x) (f τ x - F x) τ)
+    (hUx : ∀ τ x, HasFDerivAt (U τ) (DU τ x) x) (hU₀ : ∀ x, U 0 x = 0) {L : ℝ≥0} {M K J : ℝ}
+    (hfL : ∀ τ, LipschitzWith L (f τ)) (hFM : ∀ x, ‖F x‖ ≤ M) (hUK : ∀ τ x, ‖U τ x‖ ≤ K)
+    (hUJ : ∀ τ x, ‖DU τ x‖ ≤ J) {ε T δ : ℝ} (hε : 0 < ε) {x z : ℝ → E}
+    (hx : ContinuousOn x (Icc 0 T))
+    (hx' : ∀ t ∈ Ico 0 T, HasDerivWithinAt x (f (t / ε) (x t)) (Ici t) t)
+    (hz : ContinuousOn z (Icc 0 T))
+    (hz' : ∀ t ∈ Ico 0 T, HasDerivWithinAt z (F (z t)) (Ici t) t) (hδ : ‖x 0 - z 0‖ ≤ δ) :
+    ∀ t ∈ Icc 0 T,
+      ‖x t - z t‖ ≤ ε * K + gronwallBound δ L (ε * (L * K + J * M)) t := by
+  set y := correctedTrajectory U ε z with hy_def
+  have hy : ContinuousOn y (Icc 0 T) := by
+    have hU : Continuous ↿U := continuous_iff_continuousAt.2 fun p ↦
+      (hasStrictFDerivAt_uncurry hf hF hDU hUt hUx p).continuousAt
+    exact hz.add (continuousOn_const.smul (hU.comp_continuousOn
+      ((continuousOn_id.div_const ε).prodMk hz)))
+  have hy' : ∀ t ∈ Ico 0 T, HasDerivWithinAt y
+      (f (t / ε) (z t) + ε • DU (t / ε) (z t) (F (z t))) (Ici t) t := fun t ht ↦
+    hasDerivWithinAt_correctedTrajectory hf hF hDU hUt hUx hε.ne' (hz' t ht)
+  have hres : ∀ t ∈ Ico 0 T, dist (f (t / ε) (z t) + ε • DU (t / ε) (z t) (F (z t)))
+      (f (t / ε) (y t)) ≤ ε * (L * K + J * M) := fun t _ ↦ by
+    rw [dist_eq_norm, hy_def, correctedTrajectory_def]
+    exact norm_add_smul_sub_le hfL hFM hUK hUJ hε.le _ _
+  have hxsol : ∀ t ∈ Ico 0 T, dist (f (t / ε) (x t)) (f (t / ε) (x t)) ≤ 0 := fun t _ ↦ by
+    rw [dist_self]
+  have hgron := dist_le_of_approx_trajectories_ODE (v := fun t ↦ f (t / ε)) (δ := δ) (fun t ↦ hfL _)
+    hx hx' hxsol hy hy' hres (by rwa [dist_eq_norm, hy_def, correctedTrajectory_zero hU₀])
+  intro t ht
+  have h₁ := hgron t ht
+  rw [zero_add, sub_zero, dist_eq_norm] at h₁
+  have h₂ : ‖y t - z t‖ ≤ ε * K := by
+    simpa only [hy_def, abs_of_pos hε] using norm_correctedTrajectory_sub_le hUK ε z t
+  calc ‖x t - z t‖ = ‖(x t - y t) + (y t - z t)‖ := by rw [sub_add_sub_cancel]
+    _ ≤ ‖x t - y t‖ + ‖y t - z t‖ := norm_add_le _ _
+    _ ≤ ε * K + gronwallBound δ L (ε * (L * K + J * M)) t := by linarith
+
+/-- **Explicit averaging bound through a bounded corrector.** Under the hypotheses of
+`PeriodicAveraging.norm_sub_le_mul_add_gronwallBound_of_corrector` with equal initial values
+`x 0 = z 0`, for `ε > 0` and `0 ≤ t ≤ H`,
+`‖x t - z t‖ ≤ ε * (K + (L * K + J * M) * H * exp (L * H))`. The constant depends only on the
+bounds `L, M, K, J` and the horizon `H`. -/
+theorem norm_sub_le_mul_of_corrector {f U : ℝ → E → E} {F : E → E}
+    {DU : ℝ → E → E →L[ℝ] E} (hf : Continuous ↿f) (hF : Continuous F) (hDU : Continuous ↿DU)
+    (hUt : ∀ τ x, HasDerivAt (U · x) (f τ x - F x) τ)
+    (hUx : ∀ τ x, HasFDerivAt (U τ) (DU τ x) x) (hU₀ : ∀ x, U 0 x = 0) {L : ℝ≥0} {M K J : ℝ}
+    (hfL : ∀ τ, LipschitzWith L (f τ)) (hFM : ∀ x, ‖F x‖ ≤ M) (hUK : ∀ τ x, ‖U τ x‖ ≤ K)
+    (hUJ : ∀ τ x, ‖DU τ x‖ ≤ J) {ε H : ℝ} (hε : 0 < ε) {x z : ℝ → E}
+    (hx : ContinuousOn x (Icc 0 H))
+    (hx' : ∀ t ∈ Ico 0 H, HasDerivWithinAt x (f (t / ε) (x t)) (Ici t) t)
+    (hz : ContinuousOn z (Icc 0 H))
+    (hz' : ∀ t ∈ Ico 0 H, HasDerivWithinAt z (F (z t)) (Ici t) t) (hx₀ : x 0 = z 0) :
+    ∀ t ∈ Icc 0 H,
+      ‖x t - z t‖ ≤ ε * (K + (L * K + J * M) * H * exp (L * H)) := by
+  intro t ht
+  have hK : 0 ≤ K := (norm_nonneg _).trans (hUK 0 0)
+  have hJ : 0 ≤ J := (norm_nonneg _).trans (hUJ 0 0)
+  have hM : 0 ≤ M := (norm_nonneg _).trans (hFM 0)
+  have hr : 0 ≤ ε * (L * K + J * M) := by positivity
+  have h := norm_sub_le_mul_add_gronwallBound_of_corrector hf hF hDU hUt hUx hU₀ hfL hFM hUK
+    hUJ hε hx hx' hz hz' (δ := 0) (by rw [hx₀, sub_self, norm_zero]) t ht
+  have hg : gronwallBound 0 L (ε * (L * K + J * M)) t ≤
+      ε * (L * K + J * M) * H * exp (L * H) :=
+    (gronwallBound_zero_le_mul_exp L.coe_nonneg hr).trans <|
+      mul_le_mul (mul_le_mul_of_nonneg_left ht.2 hr)
+        (exp_le_exp.2 (mul_le_mul_of_nonneg_left ht.2 L.coe_nonneg)) (exp_pos _).le
+        (mul_nonneg hr (ht.1.trans ht.2))
+  calc ‖x t - z t‖ ≤ ε * K + ε * (L * K + J * M) * H * exp (L * H) := h.trans (by linarith)
+    _ = ε * (K + (L * K + J * M) * H * exp (L * H)) := by ring
+
+/-! ### A field without a common period -/
+
+/-- The phase-shifted primitive `cos α - cos (α + τ) + (cos (√2 * α) - cos (√2 * (α + τ))) / √2`
+of `sin (α + τ) + sin (√2 * (α + τ))` is bounded by `2 + √2`, uniformly in the phase `α`. -/
+private theorem abs_cos_sub_cos_add_le (α τ : ℝ) :
+    |cos α - cos (α + τ) + (cos (√2 * α) - cos (√2 * (α + τ))) / √2| ≤ 2 + √2 := by
+  have h₁ : |cos α - cos (α + τ)| ≤ 2 := abs_le.2
+    ⟨by linarith [neg_one_le_cos α, cos_le_one (α + τ)],
+      by linarith [cos_le_one α, neg_one_le_cos (α + τ)]⟩
+  have h₂ : |cos (√2 * α) - cos (√2 * (α + τ))| ≤ 2 := abs_le.2
+    ⟨by linarith [neg_one_le_cos (√2 * α), cos_le_one (√2 * (α + τ))],
+      by linarith [cos_le_one (√2 * α), neg_one_le_cos (√2 * (α + τ))]⟩
+  have h₃ : |(cos (√2 * α) - cos (√2 * (α + τ))) / √2| ≤ √2 := by
+    have hs : (0 : ℝ) < √2 := by positivity
+    rw [abs_div, abs_of_pos hs, div_le_iff₀ hs, mul_self_sqrt zero_le_two]
+    exact h₂
+  exact (abs_add_le _ _).trans (add_le_add h₁ h₃)
+
+/-- **Averaging without a common period.** A solution of
+`x' t = sin (α + t / ε) + sin (√2 * (α + t / ε))` on `[0, H]` stays within `ε * (2 + √2)` of its
+initial value, for every phase `α` and every `ε > 0`. The field has mean zero but, as `1` and `√2`
+are incommensurable, no period; the bound comes from
+`PeriodicAveraging.norm_sub_le_mul_of_corrector` with slow field `0` and the phase-shifted
+primitive as bounded corrector. -/
+theorem abs_sub_le_of_sin_add_sin_sqrt_two {x : ℝ → ℝ} {ε H : ℝ} (α : ℝ) (hε : 0 < ε)
+    (hx : ContinuousOn x (Icc 0 H))
+    (hx' : ∀ t ∈ Ico 0 H,
+      HasDerivWithinAt x (sin (α + t / ε) + sin (√2 * (α + t / ε))) (Ici t) t) :
+    ∀ t ∈ Icc 0 H, |x t - x 0| ≤ ε * (2 + √2) := by
+  have hUt : ∀ τ (_ : ℝ), HasDerivAt
+      (fun τ ↦ cos α - cos (α + τ) + (cos (√2 * α) - cos (√2 * (α + τ))) / √2)
+      (sin (α + τ) + sin (√2 * (α + τ)) - 0) τ := fun τ _ ↦ by
+    have h₁ := ((hasDerivAt_id τ).const_add α).cos
+    have h₂ := (((hasDerivAt_id τ).const_add α).const_mul √2).cos
+    have hs : √2 ≠ 0 := by positivity
+    refine (((hasDerivAt_const τ (cos α)).sub h₁).add
+      (((hasDerivAt_const τ (cos (√2 * α))).sub h₂).div_const √2)).congr_deriv ?_
+    simp only [id_eq]
+    field_simp
+    ring
+  intro t ht
+  have h := norm_sub_le_mul_of_corrector (E := ℝ) (L := 0) (M := 0) (J := 0) (F := fun _ ↦ 0)
+    (f := fun τ _ ↦ sin (α + τ) + sin (√2 * (α + τ)))
+    (U := fun τ _ ↦ cos α - cos (α + τ) + (cos (√2 * α) - cos (√2 * (α + τ))) / √2)
+    (DU := fun _ _ ↦ 0) (z := fun _ ↦ x 0) (by fun_prop) continuous_const continuous_const
+    hUt (fun _ _ ↦ hasFDerivAt_const _ _) (fun _ ↦ by simp)
+    (fun _ ↦ LipschitzWith.const _) (fun _ ↦ by simp) (fun τ _ ↦ abs_cos_sub_cos_add_le α τ)
+    (fun _ _ ↦ by simp) hε hx hx' continuousOn_const (fun _ _ ↦ hasDerivWithinAt_const _ _ _)
+    rfl t ht
+  simpa using h
+
+end TauCeti.PeriodicAveraging
