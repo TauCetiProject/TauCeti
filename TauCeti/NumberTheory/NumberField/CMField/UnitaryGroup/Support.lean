@@ -147,6 +147,12 @@ theorem mem_supportedOn_iff {S : Set (HeightOneSpectrum (𝓞 E))}
     g ∈ supportedOn E ι S ↔ ∀ w ∉ S, proj E ι w g = 1 :=
   MonoidHom.mem_kerOn
 
+/-- A scalar matrix is supported on any set outside which its idele is trivial. -/
+theorem scalar_mem_supportedOn {g : finiteAdelicUnitaryGroup E ι} {z : (𝔸ᶠ[E])ˣ}
+    (hg : (g : GL ι 𝔸ᶠ[E]) = GeneralLinearGroup.scalar ι z) {S : Set (HeightOneSpectrum (𝓞 E))}
+    (hs : ∀ v ∉ S, FiniteAdeleRing.unitsProj E v z = 1) : g ∈ supportedOn E ι S :=
+  mem_supportedOn_iff.2 fun v hv ↦ by rw [proj_eq_scalar hg, hs v hv, map_one]
+
 /-- Being supported on a set of places is inherited by larger sets. -/
 theorem supportedOn_mono : Monotone (supportedOn E ι) := fun _ _ hST ↦
   MonoidHom.kerOn_anti (proj E ι) (Set.compl_subset_compl.2 hST)

@@ -38,48 +38,7 @@ namespace TauCeti
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- At each finite place, the component of a scalar matrix is the scalar of the local idele. -/
-theorem finiteAdelicUnitaryGroup.proj_eq_scalar {g : finiteAdelicUnitaryGroup E ι}
-    {z : (𝔸ᶠ[E])ˣ} (hg : (g : GL ι 𝔸ᶠ[E]) = GeneralLinearGroup.scalar ι z)
-    (v : HeightOneSpectrum (𝓞 E)) :
-    proj E ι v g = GeneralLinearGroup.scalar ι (unitsProj E v z) := by
-  rw [proj_eq_map, hg, GeneralLinearGroup.map_scalar]
-  apply congrArg (GeneralLinearGroup.scalar ι) ∘ Units.ext
-  simp [FiniteAdeleRing.proj_apply]
-
-namespace finiteAdelicUnitaryGroup
-
-/-- A scalar matrix is supported on any set outside which its idele is trivial. -/
-theorem scalar_mem_supportedOn {g : finiteAdelicUnitaryGroup E ι} {z : (𝔸ᶠ[E])ˣ}
-    (hg : (g : GL ι 𝔸ᶠ[E]) = GeneralLinearGroup.scalar ι z) {S : Set (HeightOneSpectrum (𝓞 E))}
-    (hs : ∀ v ∉ S, unitsProj E v z = 1) : g ∈ supportedOn E ι S :=
-  mem_supportedOn_iff.2 fun v hv ↦ by rw [proj_eq_scalar hg, hs v hv, map_one]
-
-end finiteAdelicUnitaryGroup
-
 namespace integralAdelicUnitaryGroup
-
-/-- The residue of an integral scalar matrix is the scalar matrix of the reduced idele. -/
-theorem residueProj_eq_scalar {g : integralAdelicUnitaryGroup E ι} {z : integralUnits (𝓞 E) E}
-    (hg : ((g : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) =
-      GeneralLinearGroup.scalar ι (z : (𝔸ᶠ[E])ˣ)) (v : HeightOneSpectrum (𝓞 E)) :
-    residueProj E ι v g = GeneralLinearGroup.scalar ι (v.integralUnitsReduction z) := by
-  let a : (v.adicCompletionIntegers E).unitGroup :=
-    ⟨unitsProj E v z, (Valuation.mem_unitGroup_iff _ Valued.v _).2 (by
-      rw [coe_unitsProj_apply]
-      exact mem_integralUnits_iff.1 z.property v)⟩
-  have hlocal : integralProj E ι v g =
-      GeneralLinearGroup.scalar ι ((v.adicCompletionIntegers E).unitGroupMulEquiv a) := by
-    rw [integralProj_eq_iff, finiteAdelicUnitaryGroup.proj_eq_scalar hg,
-      GeneralLinearGroup.map_scalar]
-    apply congrArg (GeneralLinearGroup.scalar ι) ∘ Units.ext
-    simp [a]
-  rw [residueProj_apply, hlocal, GeneralLinearGroup.map_scalar,
-    integralUnitsReduction_eq_of_unitsProj_eq v z a rfl]
-  exact congrArg (GeneralLinearGroup.scalar ι) (Units.ext
-    (ValuationSubring.coe_unitGroupToResidueFieldUnits_apply _ _).symm)
-
-open finiteAdelicUnitaryGroup
 
 /-- If the orders at the tested places divide the order at the selected place, a power of an
 integral scalar lies in a scalar-detecting residue level exactly when the selected residue order
