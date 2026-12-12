@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Basic
-import TauCeti.Algebra.Polynomial.Laurent.Coeff
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
@@ -27,8 +26,8 @@ of `GLₙ` over its coordinate algebra, and only points of the group of invertib
 matrices are available.
 
 The two families of tests used are the diagonal matrices `diag(1, …, T, …, 1)`, which read off the
-column degrees through `MvPolynomial.coeff_aeval_single`, and the transvections `1 + T·e_{st}`
-with `s < t`, which are the column operations of the definition.
+column degrees through `MvPolynomial.isWeightedHomogeneous_of_aeval_single_eq`, and the
+transvections `1 + T·e_{st}` with `s < t`, which are the column operations of the definition.
 -/
 
 public section
@@ -40,38 +39,6 @@ namespace TauCeti.DualWeylModule
 
 variable {R S : Type*} [CommSemiring R] [CommRing S] [Algebra R S] {N n : ℕ} {d : Fin n → ℕ}
   {f : MvPolynomial (Fin N × Fin n) R}
-
-/-- **Column degrees from scaling a column by `T`.** Let `Y` be an `N × n` matrix over a
-commutative `R`-algebra `S` at which the evaluation of polynomials is injective. If multiplying
-the column `t` of `Y` by the Laurent variable `T` multiplies the value of `f` by `T ^ k`, then
-every monomial of `f` has degree `k` in the column `t`. -/
-theorem sum_apply_eq_of_aeval_mul_diagonal_eq (Y : Matrix (Fin N) (Fin n) S)
-    (hY : Function.Injective (aeval (R := R) fun p : Fin N × Fin n ↦ Y p.1 p.2)) {t : Fin n}
-    {k : ℕ}
-    (hf : aeval (fun p : Fin N × Fin n ↦ (Y.map LaurentPolynomial.C *
-        diagonal fun i ↦ if i = t then (LaurentPolynomial.T 1 : S[T;T⁻¹]) else 1) p.1 p.2) f =
-      LaurentPolynomial.T k * LaurentPolynomial.C (aeval (fun p : Fin N × Fin n ↦ Y p.1 p.2) f))
-    {m : Fin N × Fin n →₀ ℕ} (hm : m ∈ f.support) : ∑ a, m (a, t) = k := by
-  classical
-  -- The coefficient of `T ^ j` of the left-hand side is the value at `Y` of the part of `f` of
-  -- degree `j` in the column `t`.
-  let w : Fin N × Fin n → ℤ := fun p ↦ if p.2 = t then 1 else 0
-  have hleft : (fun p : Fin N × Fin n ↦ (Y.map LaurentPolynomial.C *
-      diagonal fun i ↦ if i = t then (LaurentPolynomial.T 1 : S[T;T⁻¹]) else 1) p.1 p.2) =
-      fun p ↦ AddMonoidAlgebra.single (w p) (Y p.1 p.2) := by
-    funext p
-    by_cases hp : p.2 = t <;> simp [w, hp, LaurentPolynomial.single_eq_C_mul_T]
-  rw [hleft, mul_comm] at hf
-  have hk := congrArg (fun P : S[T;T⁻¹] ↦ P.coeff (Finsupp.weight w m)) hf
-  simp only [coeff_aeval_single, LaurentPolynomial.coeff_C_mul_T] at hk
-  have hwm : Finsupp.weight w m = ((∑ a, m (a, t) : ℕ) : ℤ) := by
-    simp [w, Finsupp.weight_apply, Finsupp.sum_fintype, Fintype.sum_prod_type]
-  by_contra hne
-  rw [ite_eq_right (by rw [hwm]; exact_mod_cast fun h' : k = ∑ a, m (a, t) ↦ hne h'.symm),
-    ← map_zero (aeval (R := R) fun p : Fin N × Fin n ↦ Y p.1 p.2)] at hk
-  have hcoeff := congr($(hY hk).coeff m)
-  rw [coeff_weightedHomogeneousComponent, ite_eq_left rfl] at hcoeff
-  exact mem_support_iff.mp hm (hcoeff.trans (by simp))
 
 /-- **Column operations from transvections over Laurent polynomials.** Let `Y` be an `N × n`
 matrix over a commutative `R`-algebra `S` at which the evaluation of polynomials is injective. If
@@ -134,12 +101,23 @@ theorem mem_dualWeylModule_of_forall_isUnit_det_aeval_mul (Y : Matrix (Fin N) (F
   classical
   rw [mem_dualWeylModule]
   refine ⟨fun m hm t ↦ ?_, fun s t hst ↦ ?_⟩
-  · -- The diagonal matrix `diag(1, …, T, …, 1)` scales the column `t` by `T`.
-    refine sum_apply_eq_of_aeval_mul_diagonal_eq Y hY ?_ hm
-    rw [hf _ (blockTriangular_diagonal _) (by
-      rw [det_diagonal, Finset.prod_ite_eq' Finset.univ t, ite_eq_left (Finset.mem_univ t)]
-      exact LaurentPolynomial.isUnit_T 1)]
-    simp [diagonal_apply_eq, ite_pow, LaurentPolynomial.T_pow]
+  · -- The diagonal matrix `diag(1, …, T, …, 1)` scales the column `t` by `T`, so `f` is weighted
+    -- homogeneous of weight `d t` for the weights `1` on the column `t` and `0` elsewhere.
+    let w : Fin N × Fin n → ℤ := fun p ↦ if p.2 = t then 1 else 0
+    have hw : f.IsWeightedHomogeneous w (d t : ℤ) := by
+      refine isWeightedHomogeneous_of_aeval_single_eq hY ?_
+      have hleft : (fun p : Fin N × Fin n ↦ AddMonoidAlgebra.single (w p) (Y p.1 p.2)) =
+          fun p ↦ (Y.map LaurentPolynomial.C *
+            diagonal fun i ↦ if i = t then (LaurentPolynomial.T 1 : S[T;T⁻¹]) else 1) p.1 p.2 := by
+        funext p
+        by_cases hp : p.2 = t <;> simp [w, hp, LaurentPolynomial.single_eq_C_mul_T]
+      rw [hleft, hf _ (blockTriangular_diagonal _) (by
+        rw [det_diagonal, Finset.prod_ite_eq' Finset.univ t, ite_eq_left (Finset.mem_univ t)]
+        exact LaurentPolynomial.isUnit_T 1), LaurentPolynomial.single_eq_C_mul_T, mul_comm]
+      simp [diagonal_apply_eq, ite_pow, LaurentPolynomial.T_pow]
+    have hwm : Finsupp.weight w m = ((∑ a, m (a, t) : ℕ) : ℤ) := by
+      simp [w, Finsupp.weight_apply, Finsupp.sum_fintype, Fintype.sum_prod_type]
+    exact_mod_cast hwm.symm.trans (hw (mem_support_iff.mp hm))
   · -- The transvection `1 + T·e_{st}` has diagonal `1`.
     refine columnOperation_eq_C_of_aeval_mul_transvection_eq Y hY ?_
     rw [hf _ (blockTriangular_transvection hst.le _)

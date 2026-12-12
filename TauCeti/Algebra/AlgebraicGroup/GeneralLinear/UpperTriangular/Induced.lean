@@ -348,6 +348,20 @@ theorem coe_dualWeylLatticeEquiv_apply (l : DominantWeight n) (p : dualWeylLatti
   rw [dualWeylLatticeEquiv, LinearEquiv.trans_apply, coe_dualWeylModuleEquiv_apply, neg_neg]
   rfl
 
+/-- The inverse of the comparison `dualWeylLatticeEquiv` sends a function `f` to the polynomial
+whose function is `f * det ^ (-λₙ)`. -/
+@[simp]
+theorem coordinateRingMap_dualWeylLatticeEquiv_symm_apply (l : DominantWeight n)
+    (f : (weightGroupLike R n l.val).rightWeightSubcomodule (coordinateMap R n).hom) :
+    coordinateHopfAlgebraAlgEquiv R n
+        (coordinateRingMap R n ((dualWeylLatticeEquiv l).symm f)) =
+      (f : GeneralLinear.coordinateHopfAlgebra R n) *
+        ((determinantGroupLike R n ^ (-l.detShift) :
+          GroupLike R (GeneralLinear.coordinateHopfAlgebra R n)) :
+            GeneralLinear.coordinateHopfAlgebra R n) := by
+  rw [dualWeylLatticeEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.ofEq_symm,
+    LinearEquiv.coe_ofEq_apply, coordinateRingMap_dualWeylModuleEquiv_symm_apply]
+
 /-- **Functions of a dominant weight exist.** Over a nonzero ring, for a weakly decreasing
 integer vector `d` there is a nonzero function on `GLₙ` of right weight the character
 `b ↦ ∏ᵢ bᵢᵢ ^ dᵢ` of the upper-triangular subgroup. -/
