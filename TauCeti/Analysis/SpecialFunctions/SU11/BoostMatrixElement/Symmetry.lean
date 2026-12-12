@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Basic
+public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Hypergeometric
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.EulerTransformation
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
-import TauCeti.RingTheory.Binomial
 
 /-!
 # Transposition and reflection of the degree for `𝔓^τ_{mn}(cosh t)`
@@ -36,8 +35,8 @@ reciprocal Gamma functions so that they hold at the poles too (Vilenkin–Klimyk
 ## Implementation notes
 
 For a natural shift `k`, both sides are read off the `tanh²` form
-`𝔓^τ_{n+k,n} = cosh(t/2)^{2τ} (−(τ − n))^{(k)} / k! · (−tanh(t/2))^k ₂F₁(−τ + n + k, −τ − n; k + 1;
-tanh²(t/2))` (`TauCeti.SU11.boostMatrixElement_add_natCast_eq_ordinaryHypergeometric`), where the
+`𝔓^τ_{n+k,n} = (τ − n − k + 1)_k / k! · cosh(t/2)^{2τ} tanh(t/2)^k ₂F₁(−τ − n, −τ + n + k; k + 1;
+tanh²(t/2))` (`TauCeti.SU11.boostMatrixElement_eq_hypergeometric`), where the
 Pochhammer factor combines with the reciprocal Gamma functions. Transposition then follows from the
 symmetry of `₂F₁` in its upper parameters, after sign reversal `𝔓^τ_{n,n+k} = 𝔓^τ_{−n,−n−k}`;
 reflection follows from Euler's transformation
@@ -77,22 +76,16 @@ private theorem boostMatrixElement_mul_inv_Gamma_sub (τ : ℂ) (n t : ℝ) (k :
       (Real.cosh (t / 2) : ℂ) ^ (2 * τ) * ((Real.tanh (t / 2) : ℂ) ^ k * (k ! : ℂ)⁻¹ *
         (Gamma (τ - (n + k : ℝ) + 1))⁻¹ *
           ₂F₁ (-(τ - n) + k) (-(τ + n)) (k + 1 : ℂ) ((Real.tanh (t / 2) : ℂ) ^ 2)) := by
-  -- `(−a)^{(k)} (−1)^k / Γ(a + 1) = 1 / Γ(a − k + 1)` with `a = τ − n`
-  have hΓ := inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast (τ - n - k + 1) k
-  have harg : τ - n - k + 1 + k = τ - n + 1 := by ring
+  have hΓ := inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast
+    (τ - (n + k : ℝ) + 1) k
+  have harg : τ - ((n + k : ℝ) : ℂ) + 1 + k = τ - n + 1 := by push_cast; ring
   rw [harg] at hΓ
-  have hshift : τ - ((n + k : ℝ) : ℂ) + 1 = τ - n - k + 1 := by push_cast; ring
-  rw [hshift]
-  have hpoch : (ascPochhammer ℂ k).eval (-(τ - n)) =
-      (-1) ^ k * (ascPochhammer ℂ k).eval (τ - n - k + 1) := by
-    rw [ascPochhammer_eval_neg_eq_descPochhammer, descPochhammer_eval_eq_ascPochhammer]
-  have hsign : ((-1 : ℂ) ^ k) ^ 2 = 1 := by rw [← pow_mul, pow_mul', neg_one_sq, one_pow]
-  rw [boostMatrixElement_add_natCast_eq_ordinaryHypergeometric,
-    TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer, hpoch, hΓ, neg_pow]
-  linear_combination ((Real.cosh (t / 2) : ℂ) ^ (2 * τ) * (k ! : ℂ)⁻¹ *
-    (ascPochhammer ℂ k).eval (τ - n - k + 1) * (Gamma (τ - n + 1))⁻¹ *
-      (Real.tanh (t / 2) : ℂ) ^ k *
-        ₂F₁ (-(τ - n) + k) (-(τ + n)) (k + 1 : ℂ) ((Real.tanh (t / 2) : ℂ) ^ 2)) * hsign
+  have hparams : -τ - n = -(τ + n) ∧ -τ + (n + k : ℝ) = -(τ - n) + k := by
+    push_cast
+    constructor <;> ring
+  rw [boostMatrixElement_eq_hypergeometric, ordinaryHypergeometric_symm,
+    hparams.1, hparams.2, hΓ]
+  ring
 
 /-! ### Transposition -/
 

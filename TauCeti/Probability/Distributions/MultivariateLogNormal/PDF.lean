@@ -227,15 +227,15 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → Euclidea
 /-- A random vector with a nondegenerate multivariate log-normal law has a density. -/
 theorem hasPDF_of_hasLaw_multivariateLogNormalMeasure (hS : S.PosDef)
     (hX : HasLaw X (multivariateLogNormalMeasure m S) P) : HasPDF X P :=
-  hasPDF_of_hasLaw_withDensity (measurable_multivariateLogNormalPDF m S).aemeasurable
-    (by rwa [← multivariateLogNormalMeasure_eq_withDensity m hS])
+  HasLaw.hasPDF (by rwa [← multivariateLogNormalMeasure_eq_withDensity m hS])
+    (measurable_multivariateLogNormalPDF m S).aemeasurable
 
 /-- The canonical density of such a random vector equals the named log-normal density. -/
 theorem pdf_eq_multivariateLogNormalPDF_of_hasLaw_multivariateLogNormalMeasure (hS : S.PosDef)
     (hX : HasLaw X (multivariateLogNormalMeasure m S) P) :
     pdf X P =ᵐ[volume] multivariateLogNormalPDF m S :=
-  pdf_eq_of_hasLaw_withDensity (measurable_multivariateLogNormalPDF m S).aemeasurable
-    (by rwa [← multivariateLogNormalMeasure_eq_withDensity m hS])
+  HasLaw.pdf_eq (by rwa [← multivariateLogNormalMeasure_eq_withDensity m hS])
+    (measurable_multivariateLogNormalPDF m S).aemeasurable
 
 /-- The Radon–Nikodym derivative against Euclidean volume is the log-normal density. -/
 theorem rnDeriv_multivariateLogNormalMeasure (m : EuclideanSpace ℝ ι)

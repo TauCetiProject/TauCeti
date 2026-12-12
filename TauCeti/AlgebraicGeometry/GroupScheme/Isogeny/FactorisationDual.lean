@@ -87,7 +87,7 @@ noncomputable def factorisationDual (hf : IsogenyOfDegree f.hom n) :
   InducedCategory.homMk (factorisationLift f hf).val
 
 /-- Composing `f : A ⟶ B` with its factorisation dual `B ⟶ A` is `[n]` on `A`. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem comp_factorisationDual (hf : IsogenyOfDegree f.hom n) :
     f ≫ factorisationDual f hf = (n : End A).asHom :=
   InducedCategory.hom_ext (factorisationLift f hf).property
@@ -105,7 +105,7 @@ theorem eq_factorisationDual (hf : IsogenyOfDegree f.hom n)
   exact congrArg (fun k ↦ k.hom.hom.hom.left) (hg.trans (comp_factorisationDual f hf).symm)
 
 /-- Composing the factorisation dual `B ⟶ A` with `f : A ⟶ B` is `[n]` on `B`. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem factorisationDual_comp (hf : IsogenyOfDegree f.hom n) :
     factorisationDual f hf ≫ f = (n : End B).asHom := by
   have := hf.isIsogeny.flat

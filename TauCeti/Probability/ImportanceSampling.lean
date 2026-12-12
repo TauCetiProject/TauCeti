@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Combination
 public import TauCeti.Probability.HasLaw
+public import TauCeti.Probability.ImportanceSampling.Basic
 public import TauCeti.Probability.StrongLaw
 public import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 
@@ -35,14 +36,14 @@ variable {α Ω : Type*} [MeasurableSpace α] [MeasurableSpace Ω]
 /-- Self-normalized importance sampling using the real Radon–Nikodym weights. -/
 noncomputable def snisEstimator (p q : Measure α) (f : α → ℝ) (X : ℕ → Ω → α)
     (n : ℕ) (ω : Ω) : ℝ :=
-  (Finset.range n).centerMass (fun i ↦ (p.rnDeriv q (X i ω)).toReal) (fun i ↦ f (X i ω))
+  (Finset.range n).centerMass (fun i ↦ TauCeti.isWeight p q (X i ω)) (fun i ↦ f (X i ω))
 
 omit [MeasurableSpace Ω] in
 /-- The estimator is the ratio of the weighted sum to the total weight. -/
 theorem snisEstimator_def (p q : Measure α) (f : α → ℝ) (X : ℕ → Ω → α)
     (n : ℕ) (ω : Ω) : snisEstimator p q f X n ω =
-  (∑ i ∈ Finset.range n, (p.rnDeriv q (X i ω)).toReal * f (X i ω)) /
-    ∑ i ∈ Finset.range n, (p.rnDeriv q (X i ω)).toReal := by
+  (∑ i ∈ Finset.range n, TauCeti.isWeight p q (X i ω) * f (X i ω)) /
+    ∑ i ∈ Finset.range n, TauCeti.isWeight p q (X i ω) := by
   simp only [snisEstimator, Finset.centerMass, smul_eq_mul, div_eq_inv_mul]
 
 omit [MeasurableSpace Ω] in
@@ -59,23 +60,23 @@ omit [MeasurableSpace Ω] in
 omit [MeasurableSpace Ω] in
 /-- Centering the observable centers the estimate when the total real weight is nonzero. -/
 theorem snisEstimator_sub_const (f : α → ℝ) (m : ℝ) (n : ℕ) (ω : Ω)
-    (hw : ∑ i ∈ Finset.range n, (p.rnDeriv q (X i ω)).toReal ≠ 0) :
+    (hw : ∑ i ∈ Finset.range n, TauCeti.isWeight p q (X i ω) ≠ 0) :
     snisEstimator p q f X n ω - m = snisEstimator p q (fun x ↦ f x - m) X n ω := by
   simp only [snisEstimator_def, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul]
   field_simp
 
 /-- Each finite-sample estimate is almost everywhere measurable under the common sample law. -/
 theorem aemeasurable_snisEstimator {f : α → ℝ} (hX : ∀ i, HasLaw (X i) q P)
-    (hf : AEMeasurable (fun x ↦ (p.rnDeriv q x).toReal * f x) q) (n : ℕ) :
+    (hf : AEMeasurable (fun x ↦ TauCeti.isWeight p q x * f x) q) (n : ℕ) :
     AEMeasurable (snisEstimator p q f X n) P := by
   simp only [funext (snisEstimator_def p q f X n)]
   apply AEMeasurable.div
   · refine Finset.aemeasurable_fun_sum _ fun i _ ↦ ?_
-    have hm : AEMeasurable (fun x ↦ (p.rnDeriv q x).toReal * f x) (P.map (X i)) := by
+    have hm : AEMeasurable (fun x ↦ TauCeti.isWeight p q x * f x) (P.map (X i)) := by
       rwa [(hX i).map_eq]
     exact hm.comp_aemeasurable (hX i).aemeasurable
   · exact Finset.aemeasurable_fun_sum _ fun i _ ↦
-      ((p.measurable_rnDeriv q).ennreal_toReal.comp_aemeasurable (hX i).aemeasurable)
+      ((TauCeti.measurable_isWeight p q).comp_aemeasurable (hX i).aemeasurable)
 
 /-- Positive finite rescaling of the target preserves every sample-size estimate almost surely. -/
 theorem ae_snisEstimator_smul [IsFiniteMeasure p] [p.HaveLebesgueDecomposition q]
@@ -88,9 +89,9 @@ theorem ae_snisEstimator_smul [IsFiniteMeasure p] [p.HaveLebesgueDecomposition q
   filter_upwards [ae_all_iff.2 hw] with ω hω
   intro n
   unfold snisEstimator
-  refine (Finset.centerMass_congr_weights (w' := c.toReal • fun i ↦ (p.rnDeriv q (X i ω)).toReal)
+  refine (Finset.centerMass_congr_weights (w' := c.toReal • fun i ↦ TauCeti.isWeight p q (X i ω))
     (fun i _ ↦ ?_)).trans (Finset.centerMass_smul_left _ _ (ENNReal.toReal_ne_zero.mpr ⟨hc, hc'⟩))
-  simp only [hω, ENNReal.toReal_mul, Pi.smul_apply, smul_eq_mul]
+  simp only [TauCeti.isWeight_def, hω, ENNReal.toReal_mul, Pi.smul_apply, smul_eq_mul]
 
 /-- For pairwise independent samples with proposal law, the ratio converges almost surely to the
 normalized target mean. For the zero target the ratio and the stated limit both vanish. -/
@@ -105,7 +106,7 @@ theorem ae_tendsto_snisEstimator [IsFiniteMeasure p] [IsProbabilityMeasure q] (h
       apply (hX i).ae (p := fun x ↦ (0 : Measure α).rnDeriv q x = 0)
       simpa only [Filter.EventuallyEq, Pi.zero_apply] using rnDeriv_zero q
     filter_upwards [ae_all_iff.2 hw] with ω hω
-    simp [snisEstimator_def, hω]
+    simp [snisEstimator_def, TauCeti.isWeight_def, hω]
   have hnum := TauCeti.Probability.strong_law_ae_comp_of_hasLaw hX hind
     ((integrable_toReal_rnDeriv_mul_iff hpq).2 hf)
   simp only [smul_eq_mul, ← div_eq_inv_mul, integral_toReal_rnDeriv_mul hpq] at hnum
@@ -117,6 +118,7 @@ theorem ae_tendsto_snisEstimator [IsFiniteMeasure p] [IsProbabilityMeasure q] (h
   have hmass : p.real Set.univ ≠ 0 := measureReal_univ_ne_zero
   apply (hn.div hd hmass).congr'
   filter_upwards [eventually_gt_atTop 0] with n hn
-  simp [snisEstimator_def, div_div_div_cancel_right₀, Nat.cast_ne_zero.mpr hn.ne']
+  simp [snisEstimator_def, TauCeti.isWeight_def, div_div_div_cancel_right₀,
+    Nat.cast_ne_zero.mpr hn.ne']
 
 end ProbabilityTheory

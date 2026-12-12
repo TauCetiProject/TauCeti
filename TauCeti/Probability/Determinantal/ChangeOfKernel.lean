@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Determinantal.PointProcess
 import TauCeti.MeasureTheory.Measure.PiWithDensity
-import TauCeti.Probability.Determinantal.KernelMatrix
+import TauCeti.Probability.Determinantal.Kernel.Matrix
 
 /-!
 # Changes of kernel and reference measure for determinantal point processes
@@ -36,7 +36,7 @@ This file records three such changes.
 
 * `TauCeti.isDeterminantal_gauge_iff`: gauge invariance.
 * `TauCeti.isDeterminantal_congr`: indistinguishable kernels, through
-  `TauCeti.ae_submatrix_eq_of_ae_eq` of `TauCeti.Probability.Determinantal.Kernel`.
+  `TauCeti.ae_submatrix_eq_of_ae_eq` of `TauCeti.Probability.Determinantal.Kernel.Basic`.
 * `TauCeti.ae_det_nonneg_withDensity_iff`, `TauCeti.setLIntegral_ofReal_re_det_withDensity`,
   `TauCeti.isDeterminantal_withDensity_iff`: change of reference measure.
 
