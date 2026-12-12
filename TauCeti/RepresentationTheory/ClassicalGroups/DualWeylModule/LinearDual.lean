@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.MvPolynomial.Map
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UpperTriangular.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.WeylEquiv
 
