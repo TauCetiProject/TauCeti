@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.OperatorMonotone.Basic
 public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.OperatorMean
+import Mathlib.Algebra.Order.Star.Conjugate
 import TauCeti.Analysis.Matrix.OperatorJensen
 import TauCeti.Analysis.Matrix.OperatorMonotone.ChoiDavisJensen
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
@@ -138,17 +139,19 @@ theorem opMean_map_le_map_opMean (hf : IsOperatorConvexOn f (Ioi 0))
     opMean f (Φ A) (Φ B) ≤ Φ (opMean f A B) := by
   have hA' := hA.isStrictlyPositive
   have hΦA' := hΦA.isStrictlyPositive
-  -- The positive unital map `Ψ Y = conjSqrt (Φ A)⁻¹ (Φ (conjSqrt A Y))`, built from ℂ-linear
-  -- multiplications because `conjSqrt` is only ℝ-linear.
-  let Ψ₀ : Matrix n n ℂ →ₗ[ℂ] Matrix m m ℂ :=
-    (LinearMap.mulLeft ℂ (sqrt (Φ A)⁻¹ʳ) ∘ₗ LinearMap.mulRight ℂ (sqrt (Φ A)⁻¹ʳ)) ∘ₗ
-      Φ ∘ₗ (LinearMap.mulLeft ℂ (sqrt A) ∘ₗ LinearMap.mulRight ℂ (sqrt A))
-  have hΨ₀ (Y : Matrix n n ℂ) : Ψ₀ Y = conjSqrt (Φ A)⁻¹ʳ (Φ (conjSqrt A Y)) := by
-    simp [Ψ₀, conjSqrt_apply, mul_assoc]
-  let Ψ : Matrix n n ℂ →ₚ[ℂ] Matrix m m ℂ := PositiveLinearMap.mk₀ Ψ₀ fun Y hY ↦ by
-    rw [hΨ₀]
-    exact conjSqrt_nonneg _ (hΦ _ (nonneg_iff_posSemidef.1 (conjSqrt_nonneg _ hY))).nonneg
-  have hΨ (Y : Matrix n n ℂ) : Ψ Y = conjSqrt (Φ A)⁻¹ʳ (Φ (conjSqrt A Y)) := hΨ₀ Y
+  -- `Φ` as a positive map. `PositiveLinearMap.mk₀` has no apply lemma in Mathlib; it keeps the
+  -- underlying linear map, so `Φp X = Φ X` holds by `rfl`.
+  let Φp : Matrix n n ℂ →ₚ[ℂ] Matrix m m ℂ :=
+    PositiveLinearMap.mk₀ Φ fun X hX ↦ (hΦ X (nonneg_iff_posSemidef.1 hX)).nonneg
+  have hΦp (X : Matrix n n ℂ) : Φp X = Φ X := rfl
+  -- The positive unital map `Ψ Y = conjSqrt (Φ A)⁻¹ (Φ (conjSqrt A Y))`, built from Mathlib's
+  -- ℂ-linear conjugations because `conjSqrt` is only ℝ-linear.
+  let Ψ : Matrix n n ℂ →ₚ[ℂ] Matrix m m ℂ :=
+    (StarOrderedRing.conjPositiveLinearMap ℂ (sqrt (Φ A)⁻¹ʳ)).comp
+      (Φp.comp (StarOrderedRing.conjPositiveLinearMap ℂ (sqrt A)))
+  have hΨ (Y : Matrix n n ℂ) : Ψ Y = conjSqrt (Φ A)⁻¹ʳ (Φ (conjSqrt A Y)) := by
+    simp [Ψ, hΦp, conjSqrt_apply, LinearMap.mulLeftRight_apply, (sqrt_nonneg A).star_eq,
+      (sqrt_nonneg (Φ A)⁻¹ʳ).star_eq]
   have hΨ1 : Ψ 1 = 1 := by
     rw [hΨ, conjSqrt_one A hA'.nonneg, conjSqrt_ringInverse_self (Φ A) hΦA']
   -- Choi–Davis–Jensen for `X = conjSqrt A⁻¹ B`, then conjugation by `√(Φ A)`.
