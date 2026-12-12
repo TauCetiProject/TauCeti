@@ -30,11 +30,6 @@ of lsernau/grh-lean (`72fead102f663d5c7a407964a13dc0cf9d977207`).
 
 public section
 
-private theorem TauCeti.fourierChar_eq_one_iff_mem_one {r : ℝ} :
-    Real.fourierChar r = 1 ↔ r ∈ (1 : Submodule ℤ ℝ) := by
-  rw [Real.fourierChar_eq_one_iff, Submodule.mem_one, algebraMap_int_eq]
-  exact exists_congr fun _ ↦ eq_comm
-
 namespace LinearMap.BilinForm
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V]
@@ -48,9 +43,11 @@ private noncomputable def dualAddChar (x : B.dualSubmodule M) :
     _ fun y hy ↦ by
       rw [Submodule.toAddSubgroup_submoduleOf, AddSubgroup.mem_addSubgroupOf,
         Submodule.mem_toAddSubgroup] at hy
-      simpa only [AddChar.compAddMonoidHom_apply, AddMonoidHom.comp_apply,
-        LinearMap.toAddMonoidHom_coe, Submodule.subtype_apply] using
-        TauCeti.fourierChar_eq_one_iff_mem_one.mpr (B.mem_dualSubmodule.mp x.property y hy)
+      simp only [AddChar.compAddMonoidHom_apply, AddMonoidHom.comp_apply,
+        LinearMap.toAddMonoidHom_coe, Submodule.subtype_apply]
+      rw [← Set.mem_singleton_iff, ← Set.mem_preimage, Real.preimage_fourierChar_one]
+      simpa only [Set.mem_range, Submodule.mem_one, algebraMap_int_eq, Int.coe_castRingHom] using
+        B.mem_dualSubmodule.mp x.property y hy
 
 @[simp]
 private theorem dualAddChar_mk (x : B.dualSubmodule M) (y : L) :
@@ -80,8 +77,11 @@ noncomputable def dualQuotientAddChar (M L : Submodule ℤ V) :
       obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective q
       rw [Submodule.toAddSubgroup_submoduleOf, AddSubgroup.mem_addSubgroupOf,
         Submodule.mem_toAddSubgroup] at hx
-      exact (dualAddChar_mk B x y).trans
-        (TauCeti.fourierChar_eq_one_iff_mem_one.mpr (B.mem_dualSubmodule.mp hx y y.property)))
+      refine (dualAddChar_mk B x y).trans ?_
+      rw [AddChar.zero_apply, ← Set.mem_singleton_iff, ← Set.mem_preimage,
+        Real.preimage_fourierChar_one]
+      simpa only [Set.mem_range, Submodule.mem_one, algebraMap_int_eq, Int.coe_castRingHom] using
+        B.mem_dualSubmodule.mp hx y y.property)
 
 /-- The pairing on representatives is the real Fourier character evaluated at `B x y`. -/
 @[simp]
@@ -102,7 +102,9 @@ theorem dualQuotientAddChar_injective (M L : Submodule ℤ V) :
     Submodule.mem_toAddSubgroup]
   refine B.mem_dualSubmodule.mpr fun y hy ↦ ?_
   have he := congr($(AddMonoidHom.mem_ker.mp hq) (QuotientAddGroup.mk (⟨y, hy⟩ : L)))
-  rwa [dualQuotientAddChar_mk_mk, AddChar.zero_apply, TauCeti.fourierChar_eq_one_iff_mem_one] at he
+  rw [dualQuotientAddChar_mk_mk, AddChar.zero_apply, ← Set.mem_singleton_iff, ← Set.mem_preimage,
+    Real.preimage_fourierChar_one] at he
+  simpa only [Set.mem_range, Submodule.mem_one, algebraMap_int_eq, Int.coe_castRingHom] using he
 
 end LinearMap.BilinForm
 
@@ -139,13 +141,14 @@ theorem dualQuotientAddChar_surjective (hML : M ≤ L) (hB : B.Nondegenerate) :
     simpa only [ψ', AddChar.compAddMonoidHom_apply, AddMonoidHom.comp_apply,
       QuotientAddGroup.mk'_apply, hincl] using hℓ y'
   have hx : x ∈ B.dualSubmodule M := B.mem_dualSubmodule.mpr fun m hm ↦ by
-    have he := hval ⟨m, hML hm⟩
+    have he := (hval ⟨m, hML hm⟩).symm
     have hm' : (⟨m, hML hm⟩ : L) ∈ (M.submoduleOf L).toAddSubgroup := by
       rw [Submodule.toAddSubgroup_submoduleOf, AddSubgroup.mem_addSubgroupOf,
         Submodule.mem_toAddSubgroup]
       exact hm
-    rw [(QuotientAddGroup.eq_zero_iff _).mpr hm', AddChar.map_zero_eq_one] at he
-    exact TauCeti.fourierChar_eq_one_iff_mem_one.mp he.symm
+    rw [(QuotientAddGroup.eq_zero_iff _).mpr hm', AddChar.map_zero_eq_one,
+      ← Set.mem_singleton_iff, ← Set.mem_preimage, Real.preimage_fourierChar_one] at he
+    simpa only [Set.mem_range, Submodule.mem_one, algebraMap_int_eq, Int.coe_castRingHom] using he
   refine ⟨QuotientAddGroup.mk (⟨x, hx⟩ : B.dualSubmodule M), ?_⟩
   apply AddChar.ext
   intro q
