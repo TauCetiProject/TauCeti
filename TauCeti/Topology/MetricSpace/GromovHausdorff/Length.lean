@@ -89,7 +89,7 @@ end Filter.Tendsto
 
 namespace TauCeti
 
-open GromovHausdorff
+open _root_.GromovHausdorff
 
 /-- The compact length spaces form a closed subset of the Gromov–Hausdorff space. -/
 theorem isClosed_setOf_isLengthSpace_ghSpace :

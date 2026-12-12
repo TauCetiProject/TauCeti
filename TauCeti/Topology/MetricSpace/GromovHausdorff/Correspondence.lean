@@ -38,6 +38,8 @@ The surjectivity clauses of a correspondence are needed: the empty relation has 
 * `TauCeti.isCorrespondence_and_distortion_le_ofReal_two_mul_hausdorffDist`: for isometric
   images at Hausdorff distance `r`, the pairs at distance at most `r` form a correspondence of
   distortion at most `2 r`.
+* `TauCeti.exists_correspondence_distortion_le`: compact nonempty metric spaces admit a
+  correspondence of distortion at most twice their Gromov–Hausdorff distance.
 * `TauCeti.ghDist_eq_iInf_distortion`: `d_GH(X, Y) = (inf_C distortion C) / 2`.
 
 ## References
@@ -244,6 +246,15 @@ theorem ghDist_le_toReal_distortion_div_two {C : Set (X × Y)} (hC : IsCorrespon
     obtain ⟨x, hx⟩ := hC.2 y
     exact ⟨Sum.inl x, mem_range_self x, (dist_comm (Sum.inr y : X ⊕ Y) _ ▸ hglue x y hx).le⟩
 
+/-- An optimal coupling gives a correspondence with distortion at most twice the
+Gromov–Hausdorff distance. -/
+theorem exists_correspondence_distortion_le :
+    ∃ C : Set (X × Y), IsCorrespondence C ∧ distortion C ≤ ENNReal.ofReal (2 * ghDist X Y) := by
+  obtain ⟨Φ, Ψ, hΦ, hΨ, h⟩ := ghDist_eq_hausdorffDist X Y
+  obtain ⟨hC, hD⟩ := isCorrespondence_and_distortion_le_ofReal_two_mul_hausdorffDist hΦ hΨ
+  refine ⟨_, hC, ?_⟩
+  rwa [h]
+
 variable (X Y) in
 /-- **Correspondences compute the Gromov–Hausdorff distance.** For compact nonempty metric
 spaces, `d_GH(X, Y)` is half the infimum of the distortions of the correspondences between
@@ -257,10 +268,9 @@ theorem ghDist_eq_iInf_distortion :
     rw [← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul' zero_le_two,
       ← ENNReal.ofReal_toReal (distortion_ne_top C)]
     exact ENNReal.ofReal_le_ofReal (by linarith [ghDist_le_toReal_distortion_div_two hC])
-  · obtain ⟨Φ, Ψ, hΦ, hΨ, h⟩ := ghDist_eq_hausdorffDist X Y
-    obtain ⟨hC, hD⟩ := isCorrespondence_and_distortion_le_ofReal_two_mul_hausdorffDist hΦ hΨ
+  · obtain ⟨C, hC, hD⟩ := exists_correspondence_distortion_le (X := X) (Y := Y)
     refine ENNReal.div_le_of_le_mul ((iInf₂_le _ hC).trans (hD.trans_eq ?_))
-    rw [← h, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, mul_comm]
+    rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, mul_comm]
 
 end GromovHausdorff
 

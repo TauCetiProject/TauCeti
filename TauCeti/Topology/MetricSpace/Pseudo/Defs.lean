@@ -28,6 +28,9 @@ balls of those radii about the points near `x` eventually lie in `ball x r`.
 The bounded transform `dist x y / (1 + dist x y)` satisfies the triangle inequality
 (`Metric.dist_div_one_add_dist_le`).
 
+A strict lower bound on the extended distance by a finite radius is equivalent to the same
+bound on the real distance (`Metric.coe_lt_edist`).
+
 On the real line, the extended distance from `b` to `a ≤ b` is `b - a`
 (`Real.edist_eq_ofReal_sub_of_le`).
 
@@ -42,6 +45,13 @@ The metric entourages `{p | dist p.1 p.2 < ε}` and `{p | dist p.1 p.2 ≤ ε}` 
 public section
 
 open Metric
+open scoped ENNReal NNReal
+
+/-- A nonnegative radius is strictly below the extended distance exactly when it is strictly
+below the real distance. -/
+theorem Metric.coe_lt_edist {X : Type*} [PseudoMetricSpace X] (r : ℝ≥0) (x y : X) :
+    (r : ℝ≥0∞) < edist x y ↔ (r : ℝ) < dist x y := by
+  rw [eDist_nnDist, ENNReal.coe_lt_coe, dist_nnDist, NNReal.coe_lt_coe]
 
 /-- A sphere of positive radius `r < R` lies in the open ball of radius `R` about the same
 centre; the radius is written `|r|`, as in circle integrals. -/
