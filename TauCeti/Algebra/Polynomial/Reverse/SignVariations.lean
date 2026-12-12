@@ -20,10 +20,6 @@ unchanged by multiplication by a power of `X`, by the reversal `Polynomial.rever
 mirror `Polynomial.mirror`, and by the reflection `Polynomial.reflect N` at any bound `N` on the
 degree.
 
-On coefficient lists: multiplying by `X ^ k` appends `k` zeros to `Polynomial.coeffList`, and the
-coefficients of `p`, read from the constant term upwards, are `natTrailingDegree p` zeros
-followed by the coefficients of `p.reverse` from its leading term downwards.
-
 Reflection is the substitution `x ↦ 1 / x` followed by clearing denominators, so these
 statements say that `x ↦ 1 / x` keeps the number of sign variations. In Descartes' method on an
 interval `[a, b]` it is what makes the count symmetric in `a` and `b` (Basu–Pollack–Roy,
@@ -35,27 +31,6 @@ public section
 namespace Polynomial
 
 variable {R : Type*} [Semiring R]
-
-/-- Read from the constant term upwards, the coefficients of a polynomial `p` are
-`natTrailingDegree p` zeros followed by the coefficients of `p.reverse` read from its leading
-term downwards. -/
-theorem reverse_coeffList (p : R[X]) :
-    p.coeffList.reverse = List.replicate p.natTrailingDegree 0 ++ p.reverse.coeffList := by
-  rcases eq_or_ne p 0 with rfl | hp
-  · simp
-  have hrev : p.reverse ≠ 0 := mt reverse_eq_zero.mp hp
-  have ht : p.natTrailingDegree ≤ p.natDegree := natTrailingDegree_le_natDegree p
-  rw [coeffList_of_ne_zero hp, coeffList_of_ne_zero hrev, reverse_natDegree]
-  refine List.ext_getElem (by simp; omega) fun i h₁ h₂ ↦ ?_
-  simp only [List.length_reverse, List.length_map, List.length_range] at h₁
-  simp only [List.getElem_reverse, List.getElem_map, List.getElem_range, List.length_map,
-    List.length_reverse, List.length_range, List.getElem_append, List.length_replicate,
-    List.getElem_replicate, coeff_reverse]
-  split_ifs with hi
-  · exact coeff_eq_zero_of_lt_natTrailingDegree (by omega)
-  · rw [revAt_le (by omega)]
-    congr 1
-    omega
 
 section LinearOrder
 
