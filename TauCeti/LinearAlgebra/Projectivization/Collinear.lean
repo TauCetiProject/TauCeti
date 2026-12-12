@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Projectivization.Collinear
 public import TauCeti.LinearAlgebra.Projectivization.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Projectivization.Independence
 
 /-!
@@ -45,6 +47,8 @@ the classical configuration theorems rest.
   `r • u + s • v` are collinear.
 * `Projectivization.isCollinear_of_rank_le_two`: if `V` has rank at most two, every set of points
   is collinear.
+* `Projectivization.isCollinear_mk_iff_det_eq_zero`: three points of the projective plane are
+  collinear exactly when the determinant of their representatives is zero.
 
 -/
 
@@ -236,5 +240,20 @@ theorem isCollinear_of_rank_le_two (h : Module.rank K V ≤ 2) (S : Set (ℙ K V
   (IsCollinear_iff_rank S).2 ⟨⊤, by rwa [map_top, rank_top], by
     rw [← Subspace.span_univ]
     exact (Set.subset_univ S).trans (Subspace.subset_span _)⟩
+
+section Field
+
+variable {F : Type*} [Field F]
+
+/-- Three points `[u]`, `[v]`, `[w]` of the projective plane are collinear exactly when the
+determinant with rows `u`, `v`, `w` is zero. -/
+theorem isCollinear_mk_iff_det_eq_zero {u v w : Fin 3 → F} (hu : u ≠ 0) (hv : v ≠ 0)
+    (hw : w ≠ 0) :
+    IsCollinear {mk F u hu, mk F v hv, mk F w hw} ↔ (Matrix.of ![u, v, w]).det = 0 := by
+  rw [← not_iff_not, ← linearIndependent_iff_not_isCollinear_mk hu hv hw, ← ne_eq,
+    ← isUnit_iff_ne_zero, ← Matrix.isUnit_iff_isUnit_det, ← Matrix.linearIndependent_row_iff_isUnit,
+    Matrix.row_of]
+
+end Field
 
 end Projectivization
