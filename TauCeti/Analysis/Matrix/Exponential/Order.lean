@@ -43,7 +43,7 @@ while the exponential norm bound gives integrability under a finite measure.
 
 public section
 
-open scoped MatrixOrder Matrix.Norms.L2Operator
+open scoped ComplexOrder MatrixOrder Matrix.Norms.L2Operator
 
 namespace Matrix
 

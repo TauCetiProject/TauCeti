@@ -131,7 +131,8 @@ theorem pointMultiplicity_pos_of_mem {I : Ideal (MvPolynomial σ K)}
     [Module.Finite K (MvPolynomial σ K ⧸ I)] {a : σ → K} (ha : a ∈ zeroLocus K I) :
     0 < pointMultiplicity I a := by
   let A := MvPolynomial σ K ⧸ I
-  let P := RingHom.ker (Ideal.Quotient.liftₐ I (aeval a) (mem_zeroLocus_iff.mp ha))
+  let P := RingHom.ker (Ideal.Quotient.liftₐ I (aeval a) (mem_zeroLocus_iff.mp ha) :
+    MvPolynomial σ K ⧸ I →+* K)
   have : P.IsPrime := RingHom.ker_isPrime _
   have : IsArtinianRing A := IsArtinianRing.of_finite K A
   have : Module.Finite K (Localization.AtPrime P) :=

@@ -80,7 +80,7 @@ def fourierMultiplierL1 (σ : 𝓢(E, ℂ)) :
 /-- `σ(D) f` is the convolution `x ↦ ∫ 𝓕⁻ σ (x - y) • f y` almost everywhere. -/
 theorem coeFn_fourierMultiplierL1 (σ : 𝓢(E, ℂ)) (f : Lp F 1 (volume : Measure E)) :
     σ.fourierMultiplierL1 F f =ᵐ[volume] fun x ↦ ∫ y, 𝓕⁻ σ (x - y) • f y :=
-  Lp.coeFn_convolutionL1Top ((𝓕⁻ σ).coeFn_toLp ∞) f
+  Lp.coeFn_convolutionL1Top ((𝓕⁻ σ).coeFn_toLp ENNReal.top_ne_zero volume) f
 
 /-- **The `L¹ → L^∞` bound**: if the kernel `𝓕⁻ σ` is bounded by `B`, then `σ(D)` has norm at most
 `B` from `L¹` to `L^∞`. -/
@@ -88,7 +88,7 @@ theorem norm_fourierMultiplierL1_le (σ : 𝓢(E, ℂ)) {B : ℝ} (hB : ∀ x, �
     ‖σ.fourierMultiplierL1 F‖ ≤ B := by
   refine (Lp.norm_convolutionL1Top_le _).trans
     (Lp.norm_le_of_ae_bound_top ((norm_nonneg _).trans (hB 0)) ?_)
-  filter_upwards [(𝓕⁻ σ).coeFn_toLp ∞] with x hx
+  filter_upwards [(𝓕⁻ σ).coeFn_toLp ENNReal.top_ne_zero] with x hx
   rw [hx]
   exact hB x
 
@@ -125,10 +125,11 @@ theorem toTemperedDistribution_fourierMultiplierL1 (σ : 𝓢(E, ℂ))
       (Lp.toTemperedDistributionCLM F volume 1)) fun φ ↦ ?_) f
   -- On a Schwartz function `φ`, both sides are the `L²` multiplier of `φ`.
   have h₁₂ : (φ.toLp 1 : E → F) =ᵐ[volume] φ.toLp 2 :=
-    (φ.coeFn_toLp 1 volume).trans (φ.coeFn_toLp 2 volume).symm
+    (φ.coeFn_toLp one_ne_zero volume).trans (φ.coeFn_toLp two_ne_zero volume).symm
   simp only [ContinuousLinearMap.comp_apply, Lp.toTemperedDistributionCLM_apply]
   rw [Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2 h₁₂,
-    Lp.fourierMultiplierCLM_toTemperedDistribution_eq _ σ.hasTemperateGrowth (σ.memLp ∞),
+    Lp.fourierMultiplierCLM_toTemperedDistribution_eq _ σ.hasTemperateGrowth
+      (σ.memLp ∞ ENNReal.top_ne_zero),
     Lp.toTemperedDistribution_eq_toTemperedDistribution_iff]
   exact σ.fourierMultiplierL1_ae_eq_fourierMultiplierCLM h₁₂
 

@@ -27,6 +27,10 @@ satisfying the associativity and left/right unit coherence axioms. An oplax doub
 * `TauCeti.OplaxDoubleFunctor`: oplax double functors, extensionality (`hext`), identity (`id`),
   composition (`comp`), normality (`IsNormal`, `mapUnitIso`), and the induced oplax functor on
   loose bicategories (`toOplaxFunctor : LooseBicat D ⥤ᵒᵖᴸ LooseBicat E`).
+* `TauCeti.OplaxDoubleFunctor.mapUnitNatTrans` and `TauCeti.OplaxDoubleFunctor.mapCompNatTrans`:
+  comparison cells packaged as natural transformations indexed by the tight category `D` and by
+  `ComposablePair D` respectively (both valued in `LooseArrow E`), with invertibility
+  characterizations (`isIso_mapUnitNatTrans_iff`, `isIso_mapCompNatTrans_iff`).
 
 ## References
 
@@ -454,6 +458,148 @@ theorem mapUnitIso_inv_naturality (F : OplaxDoubleFunctor D E) [F.IsNormal] {a c
       vcomp (F.mapUnitIso a).inv (F.mapCell (unitCell f))
         (Category.id_comp _) (Category.id_comp _) :=
   GlobularIso.inv_naturality (F.mapUnitIso a) (F.mapUnitIso c) _ _ (by simp)
+
+/-! ### Comparison natural transformations on loose-arrow categories -/
+
+/- In the comparison proofs below, the tight-frame goals from LooseArrow.Hom.ext' need dsimp only
+to put dependent endpoint types into a common form before identity simp lemmas can fire. For
+example, ((hcompFunctor K).obj ((F.comp G).mapComposablePair.obj X)).src reduces to
+(F.comp G).obj X.left; simplifying only the displayed morphisms does not align these types. -/
+
+/-- The unit comparison `F.mapUnit` packaged as a natural transformation
+`unit D ⋙ F.mapLooseArrow ⟶ F.toFunctor ⋙ unit E`. -/
+def mapUnitNatTrans (F : OplaxDoubleFunctor D E) :
+    PseudoDoubleCategory.unit D ⋙ F.mapLooseArrow ⟶
+      F.toFunctor ⋙ PseudoDoubleCategory.unit E where
+  app a := ⟨𝟙 (F.obj a), 𝟙 (F.obj a), F.mapUnit a⟩
+  naturality {_ _} f := LooseArrow.Hom.ext' ((Category.comp_id _).trans (Category.id_comp _).symm)
+      ((Category.comp_id _).trans (Category.id_comp _).symm)
+    (PseudoDoubleCategory.vcomp_naturality_heq _ _ _ _ (F.mapUnit_naturality f))
+
+@[simp]
+theorem mapUnitNatTrans_app (F : OplaxDoubleFunctor D E) (a : D) :
+    F.mapUnitNatTrans.app a = ⟨𝟙 (F.obj a), 𝟙 (F.obj a), F.mapUnit a⟩ :=
+  (rfl)
+
+/-- The unit comparison natural transformation of the identity oplax double functor is the
+identity. -/
+@[simp]
+theorem id_mapUnitNatTrans :
+    (id D).mapUnitNatTrans = 𝟙 (PseudoDoubleCategory.unit D) := by
+  apply NatTrans.ext
+  funext a
+  rw [mapUnitNatTrans_app]
+  rfl
+
+/-- The unit comparison natural transformation of a composite of oplax double functors factors via
+whiskering of the constituent unit comparison natural transformations. -/
+@[simp]
+theorem comp_mapUnitNatTrans (F : OplaxDoubleFunctor D E) (G : OplaxDoubleFunctor E K) :
+    (F.comp G).mapUnitNatTrans =
+      Functor.whiskerRight F.mapUnitNatTrans G.mapLooseArrow ≫
+        Functor.whiskerLeft F.toFunctor G.mapUnitNatTrans := by
+  apply NatTrans.ext
+  funext a
+  dsimp only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app]
+  refine LooseArrow.Hom.ext'
+    (by simp; dsimp only [comp, PrelaxDoubleFunctor.comp, Functor.comp,
+          unit, PrelaxDoubleFunctor.mapLooseArrow]; simp)
+    (by simp; dsimp only [comp, PrelaxDoubleFunctor.comp, Functor.comp,
+          unit, PrelaxDoubleFunctor.mapLooseArrow]; simp) ?_
+  rw [mapUnitNatTrans_app, comp_mapUnit, Globular.comp_def]
+  exact (LooseArrow.Hom.comp_cell_heq
+    (G.mapLooseArrow.map (F.mapUnitNatTrans.app a)) (G.mapUnitNatTrans.app (F.obj a))
+    (by rw [PrelaxDoubleFunctor.mapLooseArrow_map, mapUnitNatTrans_app]; exact G.map_id _)
+    (by rw [PrelaxDoubleFunctor.mapLooseArrow_map, mapUnitNatTrans_app]; exact G.map_id _)
+    (by
+      rw [PrelaxDoubleFunctor.mapLooseArrow_map, mapUnitNatTrans_app]
+      exact (heq_of_eq (G.toPrelaxDoubleFunctor.mapCell_globular _)).trans (Cell.cast_heq _ _ _))
+    rfl rfl HEq.rfl
+    (Category.id_comp _) (Category.id_comp _)).symm
+
+/-- The composition comparison `F.mapComp` packaged as a natural transformation
+`hcompFunctor D ⋙ F.mapLooseArrow ⟶ F.mapComposablePair ⋙ hcompFunctor E`. -/
+def mapCompNatTrans (F : OplaxDoubleFunctor D E) :
+    PseudoDoubleCategory.hcompFunctor D ⋙ F.mapLooseArrow ⟶
+      F.mapComposablePair ⋙ PseudoDoubleCategory.hcompFunctor E where
+  app X := ⟨𝟙 (F.obj X.left), 𝟙 (F.obj X.right), F.mapComp X.fstLoose X.sndLoose⟩
+  naturality {_ _} φ := LooseArrow.Hom.ext' ((Category.comp_id _).trans (Category.id_comp _).symm)
+      ((Category.comp_id _).trans (Category.id_comp _).symm)
+    (PseudoDoubleCategory.vcomp_naturality_heq _ _ _ _ (F.mapComp_naturality φ.fstCell φ.sndCell))
+
+@[simp]
+theorem mapCompNatTrans_app (F : OplaxDoubleFunctor D E)
+    (X : LooseArrow.ComposablePair.{u₁, v₁, w₁, x₁} D) :
+    F.mapCompNatTrans.app X =
+      ⟨𝟙 (F.obj X.left), 𝟙 (F.obj X.right), F.mapComp X.fstLoose X.sndLoose⟩ :=
+  (rfl)
+
+/-- The composition comparison natural transformation of the identity oplax double functor is the
+identity. -/
+@[simp]
+theorem id_mapCompNatTrans :
+    (id D).mapCompNatTrans = 𝟙 (PseudoDoubleCategory.hcompFunctor D) := by
+  apply NatTrans.ext
+  funext X
+  rw [mapCompNatTrans_app]
+  rfl
+
+/-- The composition comparison natural transformation of a composite of oplax double functors
+factors via whiskering of the constituent composition comparison natural transformations. -/
+@[simp]
+theorem comp_mapCompNatTrans (F : OplaxDoubleFunctor D E) (G : OplaxDoubleFunctor E K) :
+    (F.comp G).mapCompNatTrans =
+      Functor.whiskerRight F.mapCompNatTrans G.mapLooseArrow ≫
+        Functor.whiskerLeft F.mapComposablePair G.mapCompNatTrans := by
+  apply NatTrans.ext
+  funext X
+  dsimp only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app]
+  refine LooseArrow.Hom.ext'
+    (by simp; dsimp only [comp, PrelaxDoubleFunctor.comp, Functor.comp,
+          hcompFunctor, PrelaxDoubleFunctor.mapComposablePair,
+          PrelaxDoubleFunctor.mapLooseArrow]; simp)
+    (by simp; dsimp only [comp, PrelaxDoubleFunctor.comp, Functor.comp,
+          hcompFunctor, PrelaxDoubleFunctor.mapComposablePair,
+          PrelaxDoubleFunctor.mapLooseArrow]; simp) ?_
+  rw [mapCompNatTrans_app, comp_mapComp, Globular.comp_def]
+  exact (LooseArrow.Hom.comp_cell_heq
+    (G.mapLooseArrow.map (F.mapCompNatTrans.app X))
+    (G.mapCompNatTrans.app (F.mapComposablePair.obj X))
+    (by rw [PrelaxDoubleFunctor.mapLooseArrow_map, mapCompNatTrans_app]; exact G.map_id _)
+    (by rw [PrelaxDoubleFunctor.mapLooseArrow_map, mapCompNatTrans_app]; exact G.map_id _)
+    (by
+      rw [PrelaxDoubleFunctor.mapLooseArrow_map, mapCompNatTrans_app]
+      exact (heq_of_eq (G.toPrelaxDoubleFunctor.mapCell_globular _)).trans (Cell.cast_heq _ _ _))
+    rfl rfl HEq.rfl
+    (Category.id_comp _) (Category.id_comp _)).symm
+
+theorem isIso_mapUnitNatTrans_app_iff (F : OplaxDoubleFunctor D E) (a : D) :
+    IsIso (F.mapUnitNatTrans.app a) ↔ IsIsoCell (F.mapUnit a) := by
+  rw [mapUnitNatTrans_app]
+  exact LooseArrow.isIso_mk_id_id_iff _
+
+theorem isIso_mapCompNatTrans_app_iff (F : OplaxDoubleFunctor D E)
+    (X : LooseArrow.ComposablePair.{u₁, v₁, w₁, x₁} D) :
+    IsIso (F.mapCompNatTrans.app X) ↔ IsIsoCell (F.mapComp X.fstLoose X.sndLoose) := by
+  rw [mapCompNatTrans_app]
+  exact LooseArrow.isIso_mk_id_id_iff _
+
+/-- The unit comparison natural transformation `F.mapUnitNatTrans` is an isomorphism iff `F` is
+normal (`F.IsNormal`). -/
+theorem isIso_mapUnitNatTrans_iff (F : OplaxDoubleFunctor D E) :
+    IsIso F.mapUnitNatTrans ↔ F.IsNormal := by
+  rw [NatTrans.isIso_iff_isIso_app]
+  simp only [isIso_mapUnitNatTrans_app_iff]
+  exact ⟨fun h => ⟨h⟩, fun h => h.isIsoCell_mapUnit⟩
+
+/-- The composition comparison natural transformation `F.mapCompNatTrans` is an isomorphism iff
+every composition comparison cell `F.mapComp m n` is invertible. -/
+theorem isIso_mapCompNatTrans_iff (F : OplaxDoubleFunctor D E) :
+    IsIso F.mapCompNatTrans ↔
+      ∀ {a b c : D} (m : Loose a b) (n : Loose b c), IsIsoCell (F.mapComp m n) := by
+  rw [NatTrans.isIso_iff_isIso_app]
+  simp only [isIso_mapCompNatTrans_app_iff]
+  exact ⟨fun h {a b c} m n => h ⟨a, b, c, m, n⟩, fun h X => h X.fstLoose X.sndLoose⟩
 
 end
 

@@ -82,7 +82,7 @@ theorem mem_lattice_iff {x : ℝ × ℝ} : x ∈ lattice ↔ ∃ m n : ℤ, x = 
   simp [Fin.forall_fin_two, Prod.ext_iff, eq_comm]
 
 /-- The orbit space `ℝ² / ℤ²` of the translation action of the integer lattice on the plane. It is
-a smooth manifold modelled on `ℝ × ℝ` (`TauCeti.instIsManifoldAddQuotient`). -/
+a smooth manifold modelled on `ℝ × ℝ` (`AddAction.instIsManifoldQuotient`). -/
 abbrev Torus : Type :=
   AddAction.orbitRel.Quotient lattice (ℝ × ℝ)
 

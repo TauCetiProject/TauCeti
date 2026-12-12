@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.Linearization
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Kernel
 import TauCeti.Geometry.Symplectic.Floer.Translation.Sobolev
 
@@ -195,7 +196,9 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffi
     exact (contDiff_positiveEndBandChart_chart inf).add contDiff_const
   obtain ⟨δ, hδ, R₀, hbij⟩ := Φc.exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective
     (a := max a a') measurable_cylindricalWeight hφ
-    (fun _ _ hK ↦ exists_forall_le_fst_translate_positiveEndBandChart_chart_notMem c hK) hTr hβN
+    (fun _ _ hK ↦ by
+      simpa only [Φc, ConformalBandChart.translate_chart, positiveEndBandChart_chart] using
+        exists_forall_le_fst_positiveEndChart_inf_add_notMem (c, 0) hK) hTr hβN
     hτ (fun ζ hζ ↦ hβ1 ζ (le_of_max_le_left hζ)) (fun ζ hζ ↦ hρ ζ (le_of_max_le_right hζ)) hM hN
     hMG hNG hQu (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv
       (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg inf _ ζ) hQv) B C₁
