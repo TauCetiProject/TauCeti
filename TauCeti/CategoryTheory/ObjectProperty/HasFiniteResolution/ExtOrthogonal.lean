@@ -33,31 +33,6 @@ namespace CategoryTheory.ObjectProperty
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C] (P : ObjectProperty C)
 
-/-- The positive right and left Ext orthogonals form a Galois connection between object properties
-and their opposite order. -/
-theorem gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal :
-    GaloisConnection (OrderDual.toDual (α := ObjectProperty C) ∘ positiveExtRightOrthogonal.{w})
-      (positiveExtLeftOrthogonal.{w} ∘ OrderDual.ofDual) := by
-  intro P Q
-  simp only [Function.comp_apply, ← OrderDual.ofDual_le_ofDual, OrderDual.ofDual_toDual]
-  constructor
-  · intro h X hX
-    exact positiveExtLeftOrthogonal_iff.2 fun n ↦ extLeftOrthogonal_iff.2 fun Y hY e ↦
-      extRightOrthogonal_iff.1 (positiveExtRightOrthogonal_iff.1 (h Y hY) n) hX e
-  · intro h Y hY
-    exact positiveExtRightOrthogonal_iff.2 fun n ↦ extRightOrthogonal_iff.2 fun X hX e ↦
-      extLeftOrthogonal_iff.1 (positiveExtLeftOrthogonal_iff.1 (h X hX) n) hY e
-
-/-- Enlarging an object property shrinks its positive right Ext orthogonal. -/
-theorem antitone_positiveExtRightOrthogonal :
-    Antitone (positiveExtRightOrthogonal.{w} (C := C)) :=
-  gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal.monotone_l
-
-/-- Enlarging an object property shrinks its positive left Ext orthogonal. -/
-theorem antitone_positiveExtLeftOrthogonal :
-    Antitone (positiveExtLeftOrthogonal.{w} (C := C)) :=
-  gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal.dual.monotone_l
-
 /-- Any object with a finite coresolution by objects in a positive left Ext orthogonal belongs to
 that orthogonal. -/
 theorem hasFiniteCoresolution_positiveExtLeftOrthogonal_le :
@@ -86,6 +61,7 @@ theorem hasFiniteResolution_positiveExtRightOrthogonal_le :
 
 /-- Passing to objects with finite coresolutions by objects satisfying `P` preserves the positive
 right Ext orthogonal of `P`. -/
+@[simp]
 theorem positiveExtRightOrthogonal_hasFiniteCoresolution :
     (P.op.hasFiniteResolution.unop).positiveExtRightOrthogonal.{w} =
       P.positiveExtRightOrthogonal.{w} := by
@@ -100,6 +76,7 @@ theorem positiveExtRightOrthogonal_hasFiniteCoresolution :
 
 /-- Passing to objects with finite resolutions by objects satisfying `P` preserves the positive
 left Ext orthogonal of `P`. -/
+@[simp]
 theorem positiveExtLeftOrthogonal_hasFiniteResolution :
     P.hasFiniteResolution.positiveExtLeftOrthogonal.{w} = P.positiveExtLeftOrthogonal.{w} := by
   apply le_antisymm
@@ -111,9 +88,9 @@ theorem positiveExtLeftOrthogonal_hasFiniteResolution :
 
 variable [P.IsStableUnderRetracts]
 
-/-- A summand-closed, self-orthogonal class is recovered from its finite coresolutions
-by taking the Ext-injectives. The first short exact sequence of a nontrivial coresolution
-splits because the remaining cokernel itself admits a finite coresolution. -/
+/-- For retract-closed, self-orthogonal `P`, the objects with a finite coresolution by objects
+satisfying `P` that also lie in the positive right Ext orthogonal of `P` are exactly those
+satisfying `P`. -/
 theorem hasFiniteCoresolution_inf_positiveExtRightOrthogonal_eq_self
     (hP : P ≤ P.positiveExtRightOrthogonal.{w}) :
     P.op.hasFiniteResolution.unop ⊓ P.positiveExtRightOrthogonal.{w} = P := by
@@ -132,9 +109,9 @@ theorem hasFiniteCoresolution_inf_positiveExtRightOrthogonal_eq_self
       (extRightOrthogonal_iff.1 (positiveExtRightOrthogonal_iff.1 he 0) h₃) (𝟙 _)
     exact P.prop_of_retract ⟨S.g.unop, r, hr⟩ h₂
 
-/-- A summand-closed, self-orthogonal class is recovered from its finite resolutions
-by taking the Ext-projectives. The kernel of the first epimorphism has a finite
-resolution, so the epimorphism splits. -/
+/-- For retract-closed, self-orthogonal `P`, the objects with a finite resolution by objects
+satisfying `P` that also lie in the positive left Ext orthogonal of `P` are exactly those
+satisfying `P`. -/
 theorem hasFiniteResolution_inf_positiveExtLeftOrthogonal_eq_self
     (hP : P ≤ P.positiveExtLeftOrthogonal.{w}) :
     P.hasFiniteResolution ⊓ P.positiveExtLeftOrthogonal.{w} = P := by

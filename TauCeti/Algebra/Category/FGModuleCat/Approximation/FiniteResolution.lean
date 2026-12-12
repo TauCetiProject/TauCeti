@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Abelian.Injective.Dimension
-public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import TauCeti.Algebra.Category.FGModuleCat.Approximation.Special
-public import TauCeti.CategoryTheory.ObjectProperty.HasFiniteResolution.ExtOrthogonal
 public import TauCeti.CategoryTheory.ObjectProperty.Resolving.FiniteResolution
 
 /-!
@@ -61,76 +58,67 @@ section Resolving
 
 variable [EnoughInjectives (FGModuleCat.{v} A)] [P.IsARResolving]
 
+private theorem coresolutionStep (hP : P.IsContravariantlyFinite)
+    (M : FGModuleCat.{v} A) :
+    ∃ (X Y : FGModuleCat.{v} A) (f : M ⟶ Y) (g : Y ⟶ X) (zero : f ≫ g = 0),
+      (ShortComplex.mk f g zero).ShortExact ∧ P.positiveExtRightOrthogonal.{w} Y ∧ P X := by
+  obtain ⟨X, Y, f, g, zero, hS, hY, hX⟩ :=
+    exists_shortExact_isLeftApproximation_positiveExtRightOrthogonal P hP M
+  exact ⟨X, Y, f, g, zero, hS, hY.prop, hX⟩
+
 /-- A finite module has a length-`n` coresolution by the Ext-injectives of `P` exactly when
 it belongs to `P` and has vanishing Ext from `P` in degree `n + 1`. -/
 theorem hasFiniteCoresolutionOfLength_inf_positiveExtRightOrthogonal_iff
     (hP : P.IsContravariantlyFinite) (n : ℕ) (M : FGModuleCat.{v} A) :
     (P ⊓ P.positiveExtRightOrthogonal.{w}).op.hasFiniteResolutionOfLength n (op M) ↔
-      P M ∧ P.extRightOrthogonal.{w} (n + 1) M := by
-  refine P.hasFiniteCoresolutionOfLength_inf_positiveExtRightOrthogonal_iff ?_ n M
-  intro N _
-  obtain ⟨X, Y, f, g, zero, hS, hY, hX⟩ :=
-    exists_shortExact_isLeftApproximation_positiveExtRightOrthogonal P hP N
-  exact ⟨X, Y, f, g, zero, hS, hY.prop, hX⟩
+      P M ∧ P.extRightOrthogonal.{w} (n + 1) M :=
+  P.hasFiniteCoresolutionOfLength_inf_positiveExtRightOrthogonal_iff
+    (fun M _ ↦ coresolutionStep P hP M) n M
 
-/-- A uniform projective dimension bound on `P` bounds the length of coresolutions
-by its Ext-injectives. This bound concerns all objects of `P`, including the objects
-against which Ext is tested. -/
+/-- If every object of `P` has projective dimension at most `n`, then `P` consists exactly
+of the objects admitting a length-`n` coresolution by its Ext-injectives. -/
 theorem hasFiniteCoresolutionOfLength_inf_positiveExtRightOrthogonal_eq
     (hP : P.IsContravariantlyFinite) {n : ℕ} (hd : ∀ X, P X → HasProjectiveDimensionLE X n) :
-    ((P ⊓ P.positiveExtRightOrthogonal.{w}).op.hasFiniteResolutionOfLength n).unop = P := by
-  ext M
-  rw [unop_iff, hasFiniteCoresolutionOfLength_inf_positiveExtRightOrthogonal_iff P hP]
-  refine and_iff_left_of_imp fun _ ↦ extRightOrthogonal_iff.2 ?_
-  intro X hX e
-  have := hd X hX
-  exact e.eq_zero_of_hasProjectiveDimensionLT (n + 1) le_rfl
+    ((P ⊓ P.positiveExtRightOrthogonal.{w}).op.hasFiniteResolutionOfLength n).unop = P :=
+  P.hasFiniteCoresolutionOfLength_inf_positiveExtRightOrthogonal_eq
+    (fun M _ ↦ coresolutionStep P hP M) hd
 
 /-- Under a uniform projective dimension bound, allowing arbitrary finite coresolution
 lengths by the Ext-injectives of `P` recovers exactly `P`. -/
 theorem hasFiniteCoresolution_inf_positiveExtRightOrthogonal_eq
     (hP : P.IsContravariantlyFinite) {n : ℕ} (hd : ∀ X, P X → HasProjectiveDimensionLE X n) :
-    (P ⊓ P.positiveExtRightOrthogonal.{w}).op.hasFiniteResolution.unop = P := by
-  refine le_antisymm ?_
-    ((hasFiniteCoresolutionOfLength_inf_positiveExtRightOrthogonal_eq P hP hd).ge.trans
-      (unop_monotone hasFiniteResolutionOfLength.le_hasFiniteResolution))
-  intro M hM
-  obtain ⟨_, h⟩ := hasFiniteResolution_iff.1 hM
-  exact (P.hasFiniteCoresolutionOfLength_inf_positiveExtRightOrthogonal h).1
+    (P ⊓ P.positiveExtRightOrthogonal.{w}).op.hasFiniteResolution.unop = P :=
+  P.hasFiniteCoresolution_inf_positiveExtRightOrthogonal_eq
+    (fun M _ ↦ coresolutionStep P hP M) hd
 
 /-- The Ext-injectives of a contravariantly finite resolving subcategory of bounded
 projective dimension have the same positive right Ext orthogonal as the whole subcategory. -/
 theorem positiveExtRightOrthogonal_inf_positiveExtRightOrthogonal_eq
     (hP : P.IsContravariantlyFinite) {n : ℕ} (hd : ∀ X, P X → HasProjectiveDimensionLE X n) :
     (P ⊓ P.positiveExtRightOrthogonal.{w}).positiveExtRightOrthogonal =
-      P.positiveExtRightOrthogonal := by
-  rw [← positiveExtRightOrthogonal_hasFiniteCoresolution,
-    hasFiniteCoresolution_inf_positiveExtRightOrthogonal_eq P hP hd]
+      P.positiveExtRightOrthogonal :=
+  P.positiveExtRightOrthogonal_inf_positiveExtRightOrthogonal_eq
+    (fun M _ ↦ coresolutionStep P hP M) hd
 
 /-- Recover a bounded resolving subcategory as the positive double Ext orthogonal
 of its Ext-injectives. -/
 theorem positiveExtLeftOrthogonal_positiveExtRightOrthogonal_inf_eq
     (hP : P.IsContravariantlyFinite) {n : ℕ} (hd : ∀ X, P X → HasProjectiveDimensionLE X n) :
     (P ⊓ P.positiveExtRightOrthogonal.{w}).positiveExtRightOrthogonal.positiveExtLeftOrthogonal =
-      P := by
-  rw [positiveExtRightOrthogonal_inf_positiveExtRightOrthogonal_eq P hP hd,
-    positiveExtLeftOrthogonal_positiveExtRightOrthogonal_eq P hP]
+      P :=
+  P.positiveExtLeftOrthogonal_positiveExtRightOrthogonal_inf_eq
+    (fun M _ ↦ coresolutionStep P hP M) hd
+    (exists_special_epi_positiveExtRightOrthogonal P hP)
 
 /-- The Ext-injectives are the unique summand-closed self-orthogonal class whose finite
-coresolutions give `P`. In particular any candidate for the additive closure of a tilting
-module can be tested against this intersection. -/
+coresolutions give `P`. -/
 theorem hasFiniteCoresolution_eq_iff_eq_inf_positiveExtRightOrthogonal
     (hP : P.IsContravariantlyFinite) {n : ℕ} (hd : ∀ X, P X → HasProjectiveDimensionLE X n)
     (Q : ObjectProperty (FGModuleCat.{v} A)) [Q.IsStableUnderRetracts]
     (hQ : Q ≤ Q.positiveExtRightOrthogonal.{w}) :
-    Q.op.hasFiniteResolution.unop = P ↔ Q = P ⊓ P.positiveExtRightOrthogonal.{w} := by
-  constructor
-  · intro h
-    rw [← h, positiveExtRightOrthogonal_hasFiniteCoresolution,
-      Q.hasFiniteCoresolution_inf_positiveExtRightOrthogonal_eq_self hQ]
-  · intro h
-    rw [h]
-    exact hasFiniteCoresolution_inf_positiveExtRightOrthogonal_eq P hP hd
+    Q.op.hasFiniteResolution.unop = P ↔ Q = P ⊓ P.positiveExtRightOrthogonal.{w} :=
+  P.hasFiniteCoresolution_eq_iff_eq_inf_positiveExtRightOrthogonal
+    (fun M _ ↦ coresolutionStep P hP M) hd Q hQ
 
 /-- Inclusion in a bounded resolving subcategory can be tested by reverse inclusion
 of right orthogonals, using just its Ext-injectives on the left of the test. -/
@@ -138,9 +126,10 @@ theorem le_iff_positiveExtRightOrthogonal_inf_le
     (hP : P.IsContravariantlyFinite) {n : ℕ} (hd : ∀ X, P X → HasProjectiveDimensionLE X n)
     (Q : ObjectProperty (FGModuleCat.{v} A)) :
     Q ≤ P ↔ (P ⊓ P.positiveExtRightOrthogonal.{w}).positiveExtRightOrthogonal ≤
-      Q.positiveExtRightOrthogonal := by
-  conv_lhs => rw [← positiveExtLeftOrthogonal_positiveExtRightOrthogonal_inf_eq P hP hd]
-  exact (gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal Q (OrderDual.toDual _)).symm
+      Q.positiveExtRightOrthogonal :=
+  P.le_iff_positiveExtRightOrthogonal_inf_le
+    (fun M _ ↦ coresolutionStep P hP M) hd
+    (exists_special_epi_positiveExtRightOrthogonal P hP) Q
 
 end Resolving
 
@@ -148,75 +137,67 @@ section Coresolving
 
 variable [EnoughProjectives (FGModuleCat.{v} A)] [P.IsARCoresolving]
 
+private theorem resolutionStep (hP : P.IsCovariantlyFinite)
+    (M : FGModuleCat.{v} A) :
+    ∃ (X Y : FGModuleCat.{v} A) (f : Y ⟶ X) (g : X ⟶ M) (zero : f ≫ g = 0),
+      (ShortComplex.mk f g zero).ShortExact ∧ P.positiveExtLeftOrthogonal.{w} X ∧ P Y := by
+  obtain ⟨X, Y, f, g, zero, hS, hX, hY⟩ :=
+    exists_shortExact_isRightApproximation_positiveExtLeftOrthogonal P hP M
+  exact ⟨X, Y, f, g, zero, hS, hX.prop, hY⟩
+
 /-- A finite module has a length-`n` resolution by the Ext-projectives of `P` exactly when
 it belongs to `P` and has vanishing Ext into `P` in degree `n + 1`. -/
 theorem hasFiniteResolutionOfLength_inf_positiveExtLeftOrthogonal_iff
     (hP : P.IsCovariantlyFinite) (n : ℕ) (M : FGModuleCat.{v} A) :
     (P ⊓ P.positiveExtLeftOrthogonal.{w}).hasFiniteResolutionOfLength n M ↔
-      P M ∧ P.extLeftOrthogonal.{w} (n + 1) M := by
-  refine P.hasFiniteResolutionOfLength_inf_positiveExtLeftOrthogonal_iff ?_ n M
-  intro N _
-  obtain ⟨X, Y, f, g, zero, hS, hX, hY⟩ :=
-    exists_shortExact_isRightApproximation_positiveExtLeftOrthogonal P hP N
-  exact ⟨X, Y, f, g, zero, hS, hX.prop, hY⟩
+      P M ∧ P.extLeftOrthogonal.{w} (n + 1) M :=
+  P.hasFiniteResolutionOfLength_inf_positiveExtLeftOrthogonal_iff
+    (fun M _ ↦ resolutionStep P hP M) n M
 
-/-- A uniform injective dimension bound on `P` bounds the length of resolutions
-by its Ext-projectives. -/
+/-- If every object of `P` has injective dimension at most `n`, then `P` consists exactly
+of the objects admitting a length-`n` resolution by its Ext-projectives. -/
 theorem hasFiniteResolutionOfLength_inf_positiveExtLeftOrthogonal_eq
     (hP : P.IsCovariantlyFinite) {n : ℕ} (hd : ∀ X, P X → HasInjectiveDimensionLE X n) :
-    (P ⊓ P.positiveExtLeftOrthogonal.{w}).hasFiniteResolutionOfLength n = P := by
-  ext M
-  rw [hasFiniteResolutionOfLength_inf_positiveExtLeftOrthogonal_iff P hP]
-  refine and_iff_left_of_imp fun _ ↦ extLeftOrthogonal_iff.2 ?_
-  intro X hX e
-  have := hd X hX
-  exact e.eq_zero_of_hasInjectiveDimensionLT (n + 1) le_rfl
+    (P ⊓ P.positiveExtLeftOrthogonal.{w}).hasFiniteResolutionOfLength n = P :=
+  P.hasFiniteResolutionOfLength_inf_positiveExtLeftOrthogonal_eq
+    (fun M _ ↦ resolutionStep P hP M) hd
 
 /-- Under a uniform injective dimension bound, allowing arbitrary finite resolution
 lengths by the Ext-projectives of `P` recovers exactly `P`. -/
 theorem hasFiniteResolution_inf_positiveExtLeftOrthogonal_eq
     (hP : P.IsCovariantlyFinite) {n : ℕ} (hd : ∀ X, P X → HasInjectiveDimensionLE X n) :
-    (P ⊓ P.positiveExtLeftOrthogonal.{w}).hasFiniteResolution = P := by
-  refine le_antisymm ?_
-    ((hasFiniteResolutionOfLength_inf_positiveExtLeftOrthogonal_eq P hP hd).ge.trans
-      hasFiniteResolutionOfLength.le_hasFiniteResolution)
-  intro M hM
-  obtain ⟨_, h⟩ := hasFiniteResolution_iff.1 hM
-  exact (P.hasFiniteResolutionOfLength_inf_positiveExtLeftOrthogonal h).1
+    (P ⊓ P.positiveExtLeftOrthogonal.{w}).hasFiniteResolution = P :=
+  P.hasFiniteResolution_inf_positiveExtLeftOrthogonal_eq
+    (fun M _ ↦ resolutionStep P hP M) hd
 
 /-- The Ext-projectives of a covariantly finite coresolving subcategory of bounded
 injective dimension have the same positive left Ext orthogonal as the whole subcategory. -/
 theorem positiveExtLeftOrthogonal_inf_positiveExtLeftOrthogonal_eq
     (hP : P.IsCovariantlyFinite) {n : ℕ} (hd : ∀ X, P X → HasInjectiveDimensionLE X n) :
     (P ⊓ P.positiveExtLeftOrthogonal.{w}).positiveExtLeftOrthogonal =
-      P.positiveExtLeftOrthogonal := by
-  rw [← positiveExtLeftOrthogonal_hasFiniteResolution,
-    hasFiniteResolution_inf_positiveExtLeftOrthogonal_eq P hP hd]
+      P.positiveExtLeftOrthogonal :=
+  P.positiveExtLeftOrthogonal_inf_positiveExtLeftOrthogonal_eq
+    (fun M _ ↦ resolutionStep P hP M) hd
 
 /-- Recover a bounded coresolving subcategory as the positive double Ext orthogonal
 of its Ext-projectives. -/
 theorem positiveExtRightOrthogonal_positiveExtLeftOrthogonal_inf_eq
     (hP : P.IsCovariantlyFinite) {n : ℕ} (hd : ∀ X, P X → HasInjectiveDimensionLE X n) :
     (P ⊓ P.positiveExtLeftOrthogonal.{w}).positiveExtLeftOrthogonal.positiveExtRightOrthogonal =
-      P := by
-  rw [positiveExtLeftOrthogonal_inf_positiveExtLeftOrthogonal_eq P hP hd,
-    positiveExtRightOrthogonal_positiveExtLeftOrthogonal_eq P hP]
+      P :=
+  P.positiveExtRightOrthogonal_positiveExtLeftOrthogonal_inf_eq
+    (fun M _ ↦ resolutionStep P hP M) hd
+    (exists_special_mono_positiveExtLeftOrthogonal P hP)
 
 /-- The Ext-projectives are the unique summand-closed self-orthogonal class whose finite
-resolutions give `P`. In particular any candidate for the additive closure of a cotilting
-module can be tested against this intersection. -/
+resolutions give `P`. -/
 theorem hasFiniteResolution_eq_iff_eq_inf_positiveExtLeftOrthogonal
     (hP : P.IsCovariantlyFinite) {n : ℕ} (hd : ∀ X, P X → HasInjectiveDimensionLE X n)
     (Q : ObjectProperty (FGModuleCat.{v} A)) [Q.IsStableUnderRetracts]
     (hQ : Q ≤ Q.positiveExtLeftOrthogonal.{w}) :
-    Q.hasFiniteResolution = P ↔ Q = P ⊓ P.positiveExtLeftOrthogonal.{w} := by
-  constructor
-  · intro h
-    rw [← h, positiveExtLeftOrthogonal_hasFiniteResolution,
-      Q.hasFiniteResolution_inf_positiveExtLeftOrthogonal_eq_self hQ]
-  · intro h
-    rw [h]
-    exact hasFiniteResolution_inf_positiveExtLeftOrthogonal_eq P hP hd
+    Q.hasFiniteResolution = P ↔ Q = P ⊓ P.positiveExtLeftOrthogonal.{w} :=
+  P.hasFiniteResolution_eq_iff_eq_inf_positiveExtLeftOrthogonal
+    (fun M _ ↦ resolutionStep P hP M) hd Q hQ
 
 /-- Inclusion in a bounded coresolving subcategory can be tested by reverse inclusion
 of left orthogonals, using just its Ext-projectives on the left of the test. -/
@@ -224,9 +205,10 @@ theorem le_iff_positiveExtLeftOrthogonal_inf_le
     (hP : P.IsCovariantlyFinite) {n : ℕ} (hd : ∀ X, P X → HasInjectiveDimensionLE X n)
     (Q : ObjectProperty (FGModuleCat.{v} A)) :
     Q ≤ P ↔ (P ⊓ P.positiveExtLeftOrthogonal.{w}).positiveExtLeftOrthogonal ≤
-      Q.positiveExtLeftOrthogonal := by
-  conv_lhs => rw [← positiveExtRightOrthogonal_positiveExtLeftOrthogonal_inf_eq P hP hd]
-  exact gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal _ (OrderDual.toDual Q)
+      Q.positiveExtLeftOrthogonal :=
+  P.le_iff_positiveExtLeftOrthogonal_inf_le
+    (fun M _ ↦ resolutionStep P hP M) hd
+    (exists_special_mono_positiveExtLeftOrthogonal P hP) Q
 
 end Coresolving
 
