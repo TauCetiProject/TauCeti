@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Order.Group.ConvexSubgroup
 public import TauCeti.RingTheory.Valuation.Composite.Basic
 
+import TauCeti.RingTheory.Valuation.ValuationSubring
+
 /-!
 # The value group of a composite valuation subring
 
@@ -25,7 +27,10 @@ resulting map `Γ_U → Γ_C` is an order embedding onto the kernel.
 
 * `ValuationSubring.unitsMapOfLE`: `mapOfLE` on the groups of units, as an ordered group
   homomorphism; `ValuationSubring.unitsMapOfLE_surjective`: it is surjective.
-* `ValuationSubring.convexKerMapOfLE`: its kernel, as a convex subgroup.
+* `ValuationSubring.convexKerMapOfLE`: its kernel, as a convex subgroup, containing the value of a
+  nonzero `x` exactly when `x, x⁻¹ ∈ S` (`ValuationSubring.mk0_valuation_mem_convexKerMapOfLE_iff`);
+  `ValuationSubring.convexKerMapOfLE_eq_bot_iff`, `ValuationSubring.convexKerMapOfLE_eq_top_iff`:
+  it is trivial exactly when `R = S`, and everything exactly when `S = ⊤`.
 * `ValuationSubring.comapResidueValuation`: the valuation on `κ(A)` induced by the composite,
   with valuation subring `U` (`ValuationSubring.comapResidueValuation_le_one_iff`).
 * `ValuationSubring.valueGroupToComapResidue`: the induced map of value groups with zero, strictly
@@ -49,6 +54,12 @@ namespace ValuationSubring
 
 variable {K : Type*} [Field K]
 
+/-- Every unit of the value group of `R` is the valuation `|x|` of some nonzero `x`. -/
+theorem exists_mk0_valuation_eq {R : ValuationSubring K} (γ : R.ValueGroupˣ) :
+    ∃ x : K, ∃ hx : x ≠ 0, Units.mk0 (R.valuation x) (by simpa using hx) = γ := by
+  obtain ⟨x, hx⟩ := R.valuation_surjective γ
+  exact ⟨x, (Valuation.ne_zero_iff _).mp (hx ▸ γ.ne_zero), Units.ext hx⟩
+
 section MapOfLE
 
 variable (R S : ValuationSubring K) (h : R ≤ S)
@@ -67,10 +78,8 @@ theorem coe_unitsMapOfLE_apply (γ : R.ValueGroupˣ) :
 /-- Every element of `Γ_S` is the image of an element of `Γ_R` along a coarsening `R ≤ S`. -/
 theorem unitsMapOfLE_surjective : Function.Surjective (unitsMapOfLE R S h) := by
   intro γ
-  obtain ⟨x, hx⟩ := S.valuation_surjective γ
-  have hx0 : x ≠ 0 := (Valuation.ne_zero_iff _).mp (hx ▸ γ.ne_zero)
-  refine ⟨Units.mk0 (R.valuation x) (by simpa using hx0), Units.ext ?_⟩
-  simp [hx]
+  obtain ⟨x, hx0, rfl⟩ := exists_mk0_valuation_eq γ
+  exact ⟨Units.mk0 (R.valuation x) (by simpa using hx0), Units.ext (by simp)⟩
 
 /-- The kernel of the map `Γ_R → Γ_S` of groups of units of value groups along a coarsening
 `R ≤ S`, as a convex subgroup of `Γ_R`. -/
@@ -82,6 +91,46 @@ variable {R S h} in
 theorem mem_convexKerMapOfLE {γ : R.ValueGroupˣ} :
     γ ∈ convexKerMapOfLE R S h ↔ R.mapOfLE S h γ = 1 := by
   simp [convexKerMapOfLE, ConvexSubgroup.mem_bot, Units.ext_iff]
+
+variable {R S h}
+
+/-- A nonzero `x` has its valuation `|x|` in the kernel of `Γ_R → Γ_S` exactly when `x` and `x⁻¹`
+both lie in `S`. -/
+theorem mk0_valuation_mem_convexKerMapOfLE_iff {x : K} (hx : x ≠ 0) :
+    Units.mk0 (R.valuation x) (by simpa using hx) ∈ convexKerMapOfLE R S h ↔
+      x ∈ S ∧ x⁻¹ ∈ S := by
+  rw [mem_convexKerMapOfLE, Units.val_mk0, mapOfLE_valuation_apply,
+    S.valuation_eq_one_iff_mem_and_inv_mem hx]
+
+/-- The kernel of `Γ_R → Γ_S` is trivial exactly when the coarsening `R ≤ S` is an equality. -/
+theorem convexKerMapOfLE_eq_bot_iff : convexKerMapOfLE R S h = ⊥ ↔ R = S := by
+  refine ⟨fun hker ↦ le_antisymm h fun x hxS ↦ ?_, ?_⟩
+  · by_contra hxR
+    have hx : x ≠ 0 := by rintro rfl; exact hxR R.zero_mem
+    have hγ : Units.mk0 (R.valuation x) (by simpa using hx) ∈ convexKerMapOfLE R S h :=
+      (mk0_valuation_mem_convexKerMapOfLE_iff hx).mpr
+        ⟨hxS, h ((R.mem_or_inv_mem x).resolve_left hxR)⟩
+    simp [hker, ConvexSubgroup.mem_bot, Units.ext_iff,
+      R.valuation_eq_one_iff_mem_and_inv_mem hx, hxR] at hγ
+  · rintro rfl
+    ext γ
+    obtain ⟨x, hx0, rfl⟩ := exists_mk0_valuation_eq γ
+    simp [mk0_valuation_mem_convexKerMapOfLE_iff hx0, ConvexSubgroup.mem_bot, Units.ext_iff,
+      R.valuation_eq_one_iff_mem_and_inv_mem hx0]
+
+/-- The kernel of `Γ_R → Γ_S` is all of `Γ_R` exactly when `S` is the trivial valuation subring
+`⊤`, that is, when `Γ_S` is trivial. -/
+theorem convexKerMapOfLE_eq_top_iff : convexKerMapOfLE R S h = ⊤ ↔ S = ⊤ := by
+  refine ⟨fun hker ↦ top_unique fun x _ ↦ ?_, ?_⟩
+  · rcases eq_or_ne x 0 with rfl | hx
+    · exact S.zero_mem
+    have hγ : Units.mk0 (R.valuation x) (by simpa using hx) ∈ convexKerMapOfLE R S h :=
+      hker ▸ ConvexSubgroup.mem_top
+    exact ((mk0_valuation_mem_convexKerMapOfLE_iff hx).mp hγ).1
+  · rintro rfl
+    ext γ
+    obtain ⟨x, hx0, rfl⟩ := exists_mk0_valuation_eq γ
+    simp [mk0_valuation_mem_convexKerMapOfLE_iff hx0]
 
 end MapOfLE
 
