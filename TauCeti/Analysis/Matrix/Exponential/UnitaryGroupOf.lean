@@ -11,13 +11,16 @@ public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import TauCeti.Algebra.Lie.Unitary.Form
 public import TauCeti.Geometry.Lie.Exponential.Units.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
 import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary.GroupOf
 
 /-!
 # The exponential and local logarithm of the unitary Lie algebra of a Hermitian form
@@ -38,6 +41,10 @@ the identity in `Matrix.unitaryGroupOf J`, the Banach-algebra logarithm `NormedS
 
 ## Main results
 
+* `TauCeti.continuous_expU`: `expU : 𝔲(J) → U(J)` is continuous.
+* `TauCeti.exists_expU_diagonal_eq_of_mem_blockTriangularGroup`: for `J = Matrix.diagonal w`
+  (with `w i ≠ 0`), an element of `Matrix.unitaryGroupOf J` that is upper triangular for an
+  injective ranking equals `expU Y` for a purely imaginary diagonal `Y ∈ 𝔲(J)`.
 * `TauCeti.expU_add_smul`: `t ↦ expU (t • Y)` is a one-parameter subgroup.
 * `TauCeti.hasDerivAt_const_mul_expU_smul_const`: the derivative of the curve
   `s ↦ g * expU (s • Y)`.
@@ -93,6 +100,51 @@ theorem coe_expU (X : unitaryLieAlgebraOf J) :
     (expU X).val.val = NormedSpace.exp (X : Matrix n n ℂ) :=
   expUnit_coe _
 
+/-- The exponential map `TauCeti.expU` is continuous from `𝔲(J)` to `U(J)`. -/
+theorem continuous_expU : Continuous (expU (J := J)) :=
+  (continuous_expUnit.comp continuous_subtypeVal).subtype_mk _
+
+/-- For an injective ranking `o : n → α` and `J = Matrix.diagonal w` with nonzero entries `w i`,
+every element `t ∈ Matrix.unitaryGroupOf J` that is upper triangular for `o` equals
+`TauCeti.expU Y` for a purely imaginary diagonal matrix `Y ∈ Matrix.unitaryLieAlgebraOf J` whose
+diagonal entries exponentiate to those of `t`. -/
+theorem exists_expU_diagonal_eq_of_mem_blockTriangularGroup {α : Type*} [LinearOrder α]
+    {w : n → ℂ} {o : n → α} (hJ : J = Matrix.diagonal w) (hw : ∀ i, w i ≠ 0)
+    (ho : Function.Injective o) {t : Matrix.unitaryGroupOf J}
+    (ht : (t : GL n ℂ) ∈ TauCeti.blockTriangularGroup ℂ o) :
+    ∃ (θ : n → ℝ) (Y : Matrix.unitaryLieAlgebraOf J),
+      (Y : Matrix n n ℂ) = Matrix.diagonal (fun a ↦ (θ a : ℂ) * Complex.I) ∧
+      ((t : GL n ℂ) : Matrix n n ℂ) =
+        Matrix.diagonal (fun a ↦ Complex.exp ((θ a : ℂ) * Complex.I)) ∧
+      expU Y = t := by
+  subst hJ
+  let θ : n → ℝ := fun i ↦ Complex.arg (((t : GL n ℂ) : Matrix n n ℂ) i i)
+  have ht_diag :
+      ((t : GL n ℂ) : Matrix n n ℂ) = Matrix.diagonal fun i ↦ Complex.exp (θ i * Complex.I) := by
+    ext i j
+    rcases eq_or_ne i j with rfl | hij
+    · rw [Matrix.diagonal_apply_eq]
+      have hnorm :=
+        norm_apply_self_eq_one_of_mem_unitaryGroupOf_of_mem_blockTriangularGroup hw ho
+          t.property ht i
+      simpa [θ, hnorm] using
+        (Complex.norm_mul_exp_arg_mul_I (((t : GL n ℂ) : Matrix n n ℂ) i i)).symm
+    · rw [Matrix.diagonal_apply_ne _ hij]
+      exact apply_eq_zero_of_mem_unitaryGroupOf_of_mem_blockTriangularGroup hw ho t.property
+        ht hij
+  have hY_lie : Matrix.diagonal (fun a ↦ (θ a : ℂ) * Complex.I) ∈
+      Matrix.unitaryLieAlgebraOf (Matrix.diagonal w) := by
+    rw [Matrix.mem_unitaryLieAlgebraOf_iff]
+    ext i j
+    rcases eq_or_ne i j with rfl | hij
+    · simp [mul_comm]
+    · simp [hij]
+  refine ⟨θ, ⟨Matrix.diagonal fun a ↦ (θ a : ℂ) * Complex.I, hY_lie⟩, rfl, ht_diag, ?_⟩
+  refine Subtype.ext (Units.ext ?_)
+  rw [coe_expU, ht_diag]
+  exact (Matrix.exp_diagonal (fun a ↦ (θ a : ℂ) * Complex.I)).trans
+    (congrArg Matrix.diagonal (funext fun a ↦ by simp [Complex.exp_eq_exp_ℂ]))
+
 /-- The exponential of `0 ∈ 𝔲(J)` is the identity of `U(J)`. -/
 @[simp]
 theorem expU_zero : expU (0 : unitaryLieAlgebraOf J) = 1 := by
@@ -140,7 +192,8 @@ attribute [local instance] TauCeti.normedAlgebraRatOfReal
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
 
-private local instance : CompleteSpace (Matrix n n ℂ) :=
+omit [Fintype n] in
+private local instance [Finite n] : CompleteSpace (Matrix n n ℂ) :=
   FiniteDimensional.completeSpace ℂ (Matrix n n ℂ)
 
 /-- If `g ∈ Matrix.unitaryGroupOf J` lies within Frobenius distance `1 / 2` of the identity, then
