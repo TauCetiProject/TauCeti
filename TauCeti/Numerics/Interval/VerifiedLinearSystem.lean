@@ -184,25 +184,14 @@ theorem mulVec_add_mulVec_mem_box_linearResidual {R : Matrix ι κ α} {x : ι �
     {A₀ : Matrix κ ι α} (hA₀ : A₀ ∈ matrixBox A) {b₀ : κ → α} (hb₀ : b₀ ∈ box b) {y : ι → α}
     (hy : y ∈ box X) :
     R *ᵥ (b₀ - A₀ *ᵥ x) + (1 - R * A₀) *ᵥ y ∈ box (linearResidual A b R x X) := by
-  have hR : R ∈ matrixBox (pointMatrix R) := (Matrix.mem_matrixBox_pointMatrix R R).2 rfl
-  have hAx (k : κ) : (A₀ *ᵥ x) k ∈ intervalMulVec A (fun j ↦ NonemptyInterval.pure (x j)) k :=
-    mulVec_apply_mem_intervalMulVec hA₀ (fun j ↦ NonemptyInterval.mem_pure_self _) k
-  have h₁ := mulVec_apply_mem_intervalMulVec hR (x := b₀ - A₀ *ᵥ x)
-    fun k ↦ NonemptyInterval.sub_mem_sub _ _ (mem_box.1 hb₀ k) (hAx k)
-  -- Entry `(k, j)` of `R * A₀` is entry `k` of `R` times column `j` of `A₀`.
-  have hC : 1 - R * A₀ ∈ matrixBox fun k j ↦
-      NonemptyInterval.pure ((1 : Matrix ι ι α) k j) -
-        intervalMulVec (pointMatrix R) (fun l ↦ A l j) k := by
-    refine mem_matrixBox.2 fun k j ↦ ?_
-    have hcol := mulVec_apply_mem_intervalMulVec hR (x := fun l ↦ A₀ l j)
-      (fun l ↦ mem_matrixBox.1 hA₀ l j) k
-    rw [Matrix.mulVec_apply_eq_sum, ← Matrix.mul_apply] at hcol
-    rw [Matrix.sub_apply]
-    exact NonemptyInterval.sub_mem_sub _ _ (NonemptyInterval.mem_pure_self _) hcol
-  have h₂ := mulVec_apply_mem_intervalMulVec hC (mem_box.1 hy)
-  refine mem_box.2 fun i ↦ ?_
-  rw [linearResidual_apply, Pi.add_apply]
-  exact NonemptyInterval.add_mem_add (h₁ i) (h₂ i)
+  have h := linearResidual_mono (A := pointMatrix A₀) (A' := A)
+    (b := fun k ↦ NonemptyInterval.pure (b₀ k)) (b' := b)
+    (X := fun j ↦ NonemptyInterval.pure (y j)) (X' := X)
+  -- Evaluate the residual on the point data, and rewrite each `pure a ≤ s` as `a ∈ s`.
+  simp only [Matrix.linearResidual_pointMatrix_pure, Matrix.pointMatrix_apply,
+    ← NonemptyInterval.coe_subset_coe, NonemptyInterval.coe_pure, Set.singleton_subset_iff,
+    SetLike.mem_coe] at h
+  exact mem_box.2 (h (mem_matrixBox.1 hA₀) (mem_box.1 hb₀) (mem_box.1 hy) R x)
 
 end Inclusion
 
@@ -235,7 +224,8 @@ theorem det_ne_zero_and_sub_mem_of_mapsTo_interior_of_fintype {ι : Type*} [Fint
     exact hmaps.iterate k (fst_mem_box X)
   rw [Complex.coe_algebraMap, ← isTopologicallyNilpotent_iff_spectralRadius_map_lt_one] at hρ
   have hlim := tendsto_stationaryIterate_of_isFixedPt (1 - R * A) (R *ᵥ (b - A *ᵥ x))
-    (fun i ↦ (X i).fst) hρ (x := A⁻¹ *ᵥ b - x) (by rw [Function.IsFixedPt, add_comm, hfix])
+    (fun i ↦ (X i).fst) hρ
+    (Function.mem_fixedPoints.1 (Function.mem_fixedPoints_iff.2 ((add_comm _ _).trans hfix)))
   exact ⟨hA, hR, _, (isClosed_box X).mem_of_tendsto hlim (.of_forall hiter), hfix⟩
 
 /-- **Verification of a point linear system.** If the affine map
