@@ -230,7 +230,7 @@ theorem mk_h_eq_pivotHom_mul (hι : 3 ≤ ENat.card ι) (k₀ : ι) {i j : ι} (
   rw [(commute_pivotHom hι k₀ hij u u⁻¹).eq, pivotHom_apply_of_ne hι hi, pivotHom_apply_of_ne hι hj,
     mk_h_inv hι, mk_h_eq_mul hj hij hi u, inv_mul_cancel_left]
 
-variable {κ : Type*} [Fintype κ] [DecidableEq κ]
+variable {κ : Type*} [Fintype κ]
 
 /-- The **pivot product** `∏_{k : κ} h_{e(k) k₀}(d_k)` modulo the symbol normal closure, for an
 injective family of indices `e : κ ↪ ι` and a family of units `d`; a factor with `e k = k₀` is
@@ -239,6 +239,8 @@ def pivotProd (hι : 3 ≤ ENat.card ι) (k₀ : ι) (e : κ ↪ ι) :
     (κ → Rˣ) →* IndexedSteinbergGroup ι R ⧸ symbolNormalClosure ι R :=
   MonoidHom.noncommPiCoprod (fun k ↦ pivotHom hι k₀ (e k)) fun _ _ hkl ↦
     commute_pivotHom hι k₀ (e.injective.ne hkl)
+
+variable [DecidableEq κ]
 
 /-- The pivot product of the family with `u` at `k` and `1` elsewhere is the single factor
 `pivotHom k₀ (e k) u`. -/
