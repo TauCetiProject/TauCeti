@@ -16,6 +16,8 @@ Base change `FiniteEtaleScheme.pullback f` of finite étale schemes along any mo
 schemes `f : T ⟶ S` preserves finite limits, finite coproducts and epimorphisms. Composing with
 the classification of finite étale schemes over a separably closed field, the same holds for
 every geometric fibre functor `FiniteEtaleScheme.fiber x : FiniteEtaleScheme S ⥤ FintypeCat`.
+In particular base change is a monoidal functor for the cartesian monoidal structures, so it
+carries group objects, the finite étale group schemes, to group objects.
 
 These are the axiom (G4) and the finite-coproduct and epimorphism parts of the axiom (G5) for a
 fibre functor in the sense of Lenstra, that is, the fields `preservesTerminalObjects`,
@@ -51,6 +53,12 @@ instance (f : T ⟶ S) : PreservesFiniteLimits (pullback f) := by
     rw [pullback_comp_ι]
     infer_instance
   exact preservesFiniteLimits_of_reflects_of_preserves _ (finiteEtaleSchemeProperty T).ι
+
+/-- Base change of finite étale schemes is monoidal for the cartesian monoidal structures, as it
+preserves finite products. It therefore carries finite étale group schemes over `S` to finite
+étale group schemes over `T`. -/
+noncomputable instance (f : T ⟶ S) : (pullback f).Monoidal :=
+  .ofChosenFiniteProducts _
 
 /-- Base change of finite étale schemes preserves finite coproducts. -/
 instance (f : T ⟶ S) : PreservesFiniteCoproducts (pullback f) := by
