@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.RestrictedIsometry
-public import TauCeti.Statistics.HighDimensional.SparseRecovery.RestrictedEigenvalue
+public import TauCeti.Statistics.HighDimensional.SparseRecovery.RestrictedEigenvalue.Basic
 import TauCeti.Analysis.InnerProductSpace.Euclidean.DecreasingBlocks
+import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
 # Restricted eigenvalues from restricted isometry
@@ -128,7 +129,6 @@ theorem mul_norm_le_norm_toEuclideanLin {A : Matrix m ι ℝ} {S : Finset ι}
   have hX := v.sum_norm_toLp_indicator_succ_le hcmp hcard hfull N
   have hv1 : v.restrictedL1Norm univ = δ.restrictedL1Norm Sᶜ := by
     rw [restrictedL1Norm_toLp_indicator, univ_inter]
-  have hS1 := δ.restrictedL1Norm_le_sqrt_card_mul_norm_toLp_indicator S
   have hSw : ‖WithLp.toLp 2 ((S : Set ι).indicator (WithLp.ofLp δ))‖ ≤ ‖w‖ := by
     refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 ?_
     rw [norm_sq_toLp_indicator, norm_sq_toLp_indicator]
@@ -136,10 +136,14 @@ theorem mul_norm_le_norm_toEuclideanLin {A : Matrix m ι ℝ} {S : Finset ι}
   have hsq : √((36 * #S : ℕ) : ℝ) = 6 * √(#S : ℝ) := by
     rw [Nat.cast_mul, Real.sqrt_mul (by norm_num), show ((36 : ℕ) : ℝ) = 6 ^ 2 by norm_num,
       Real.sqrt_sq (by norm_num)]
-  have hpos : 0 < √(#S : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 hS0)
   have htail : ∑ k ∈ range N, ‖u k‖ ≤ ‖w‖ / 2 := by
     rw [hv1, hsq, le_div_iff₀ (by positivity)] at hX
-    nlinarith
+    refine le_of_mul_le_mul_right ?_ (by positivity : 0 < 6 * √(#S : ℝ))
+    calc (∑ k ∈ range N, ‖u k‖) * (6 * √(#S : ℝ)) ≤ δ.restrictedL1Norm Sᶜ := hX
+      _ ≤ 3 * (√(#S : ℝ) * ‖WithLp.toLp 2 ((S : Set ι).indicator (WithLp.ofLp δ))‖) :=
+        hδ.trans (by gcongr; exact δ.restrictedL1Norm_le_sqrt_card_mul_norm_toLp_indicator S)
+      _ ≤ 3 * (√(#S : ℝ) * ‖w‖) := by gcongr
+      _ = ‖w‖ / 2 * (6 * √(#S : ℝ)) := by ring
   -- The restricted isometry bounds on `w` and on each `uₖ`.
   have hw : ‖w‖ * (1 / √2) ≤ ‖toEuclideanLin A w‖ := by
     have hsp : hammingNorm (WithLp.ofLp w) ≤ 37 * #S :=
@@ -171,8 +175,7 @@ theorem hasRestrictedEigenvalue_of_rip {n : ℕ} (X : Matrix (Fin n) ι ℝ) {S 
   have hc : 0 ≤ 2 / 3 * (1 / √2 - √6 / 4) * ‖δ‖ :=
     mul_nonneg (mul_nonneg (by norm_num) (sub_nonneg.2 sqrt_six_div_four_le)) (norm_nonneg _)
   have hn : ‖toEuclideanLin ((√(n : ℝ))⁻¹ • X) δ‖ ^ 2 = ‖toEuclideanLin X δ‖ ^ 2 / n := by
-    rw [map_smul, LinearMap.smul_apply, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, inv_pow,
-      Real.sq_sqrt (Nat.cast_nonneg _), inv_mul_eq_div]
+    rw [map_smul, LinearMap.smul_apply, TauCeti.norm_inv_sqrt_smul_sq (Nat.cast_nonneg _)]
   calc ((2 / 3) * (1 / √2 - √6 / 4)) ^ 2 * ‖δ‖ ^ 2 = (2 / 3 * (1 / √2 - √6 / 4) * ‖δ‖) ^ 2 := by
         ring
     _ ≤ _ := pow_le_pow_left₀ hc h 2
