@@ -78,7 +78,7 @@ instance [Subsingleton (Fin n)] :
 permutation matrix of `σ` has determinant one after a diagonal correction. -/
 theorem exists_toGL_eq_diagGL_mul_permutationGL (σ : Equiv.Perm (Fin n)) :
     ∃ g : SpecialLinearGroup (Fin n) k, ∃ d : Fin n → kˣ,
-      toGL g = diagGL d * permutationGL (k := k) σ := by
+      toGL g = GeneralLinearGroup.diagonal d * permutationGL (k := k) σ := by
   obtain ⟨g, d, hg⟩ := GeneralLinearGroup.exists_toGL_mul_eq ((permutationGL (k := k) σ)⁻¹)
   exact ⟨g⁻¹, d, by rw [map_inv, inv_eq_iff_mul_eq_one, ← mul_assoc, hg, inv_mul_cancel]⟩
 
@@ -100,12 +100,13 @@ private theorem exists_conj_mem_diagonalTorus_apply_ne
     (hg : g ∈ Subgroup.normalizer (diagonalTorus k n : Set (SpecialLinearGroup (Fin n) k)))
     {i j : Fin n} (hij : i ≠ j) :
     ∃ t : Fin n → kˣ,
-      toGL g * diagGL t * (toGL g)⁻¹ ∈ TauCeti.diagonalTorus k n ∧ t i ≠ t j := by
+      toGL g * GeneralLinearGroup.diagonal t * (toGL g)⁻¹ ∈ TauCeti.diagonalTorus k n ∧ t i ≠
+          t j := by
   obtain ⟨t, htprod, htne⟩ := diagonalTorusSeparatesCoordinates_iff.mp hsep i j hij
   let d : SpecialLinearGroup (Fin n) k :=
-    .mk (diagGL t : Matrix (Fin n) (Fin n) k) (by
-      simpa only [diagGL_coe, det_diagonal] using htprod)
-  have hd : toGL d = diagGL t := Units.ext rfl
+    .mk (GeneralLinearGroup.diagonal t : Matrix (Fin n) (Fin n) k) (by
+      simpa only [GeneralLinearGroup.coe_diagonal_apply, det_diagonal] using htprod)
+  have hd : toGL d = GeneralLinearGroup.diagonal t := Units.ext rfl
   have hs : d ∈ diagonalTorus k n := by
     rw [mem_diagonalTorus_iff_toGL_mem, hd]
     exact mem_diagonalTorus_iff_exists_diagGL.mpr ⟨t, rfl⟩

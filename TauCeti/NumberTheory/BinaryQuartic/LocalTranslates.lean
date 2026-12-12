@@ -40,7 +40,7 @@ where `r` maps to the unit `u` defining the diagonal. -/
 theorem mk_diagGL_smul_mem_coefficientRange_iff {S : Type*} [CommRing S]
     {φ : R →+* S} (hφ : Function.Injective φ) {r : R} {u : Sˣ}
     (hu : φ r = u) (f : BinaryQuartic R) :
-    ProjGenLinGroup.mk (diagGL ![1, u]) • (φ ∘ f) ∈ coefficientRange φ ↔
+    ProjGenLinGroup.mk (GeneralLinearGroup.diagonal ![1, u]) • (φ ∘ f) ∈ coefficientRange φ ↔
       r ^ 2 ∣ f 0 ∧ r ∣ f 1 := by
   rw [coefficientRange_eq_range]
   have hcoeff := sq_mul_mk_diagGL_smul_apply u (φ ∘ f)
@@ -68,7 +68,7 @@ where the coefficient map sends `ϖ` to the unit `π`. -/
 theorem pow_mul_two_dvd_disc_of_mem_doubleCoset {S : Type*} [CommRing S]
     {φ : R →+* S} (hφ : Function.Injective φ) {ϖ : R} {π : Sˣ}
     (hπ : φ ϖ = π) {k : ℕ} {g : PGL(2, S)} (f : BinaryQuartic R)
-    (hg : g ∈ doubleCoset (ProjGenLinGroup.mk (diagGL ![1, π ^ k]))
+    (hg : g ∈ doubleCoset (ProjGenLinGroup.mk (GeneralLinearGroup.diagonal ![1, π ^ k]))
       (GeneralLinearGroup.map (n := Fin 2) φ).projectiveImage
       (GeneralLinearGroup.map (n := Fin 2) φ).projectiveImage)
     (hf : g • (φ ∘ f) ∈ coefficientRange φ) :

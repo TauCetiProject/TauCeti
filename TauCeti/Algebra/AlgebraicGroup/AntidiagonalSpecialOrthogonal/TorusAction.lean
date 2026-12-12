@@ -62,7 +62,7 @@ shape.** If `d_{k'} = d_k⁻¹` for every `k`, then `d x_ij(a) d⁻¹ = x_ij(d_i
 distributes over the two commuting transvections making up `x_ij(a)`, and rescales each of them. -/
 theorem diagGL_mul_rootHom_mul_inv (d : Fin l → Aˣ) (hd : ∀ k, d (Fin.rev k) = (d k)⁻¹)
     (a : Multiplicative A) :
-    diagGL d * rootHom r A a * (diagGL d)⁻¹ =
+    GeneralLinearGroup.diagonal d * rootHom r A a * (GeneralLinearGroup.diagonal d)⁻¹ =
       rootHom r A
         (Multiplicative.ofAdd ((d r.i : A) * (((d r.j)⁻¹ : Aˣ) : A) * a.toAdd)) := by
   have hrev : Fin.rev r.j ≠ Fin.rev r.i := fun h ↦ r.ne (Fin.rev_injective h).symm

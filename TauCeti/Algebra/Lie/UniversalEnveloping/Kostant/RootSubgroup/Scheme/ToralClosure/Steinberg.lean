@@ -106,7 +106,7 @@ permutation. This holds even when the lattice symmetry is not monomial in the we
 @[simp]
 theorem kostantToralSteinberg_kostantTorusMatrix [Fintype κ] (s : κ → Aˣ) :
     kostantToralSteinberg e h ρ M hM hnil b wt σ θ hθM hθe hσ τ hwt p k A
-        ⟨diagGL fun i => torusCharacter s (wt i), by
+        ⟨Matrix.GeneralLinearGroup.diagonal fun i => torusCharacter s (wt i), by
           simpa only [kostantTorusMatrix_apply] using
             kostantTorusMatrix_mem_toralPoints e h ρ M hM hnil b wt A s⟩ =
       ⟨kostantTorusMatrix M b wt (MulEquiv.arrowCongr τ (MulEquiv.refl Aˣ) (s ^ p ^ k)),

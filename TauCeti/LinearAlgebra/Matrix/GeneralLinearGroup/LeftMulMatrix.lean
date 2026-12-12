@@ -42,7 +42,7 @@ itself lives over a semiring.
 The motivating instance is a degree-`2` field extension `E/F`, where this embeds `Eˣ` in
 `GL (Fin 2) F` as the **non-split torus**; see
 `TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/NonSplitTorus/Basic.lean`. Compare
-`TauCeti.diagGL`, which embeds the *split* torus.
+`Matrix.GeneralLinearGroup.diagonal`, which embeds the *split* torus.
 
 We also characterize the range of `TauCeti.unitsLeftMulMatrix b` as the invertible matrices in the
 range of `Algebra.leftMulMatrix b`, and record the equivariance and descent of

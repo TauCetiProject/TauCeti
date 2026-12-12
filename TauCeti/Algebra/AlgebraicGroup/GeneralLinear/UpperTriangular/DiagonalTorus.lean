@@ -56,7 +56,7 @@ theorem diagonalTorusPoints_mem
         (CommAlgCat.of R A) := by
   rw [mem_definingPointsSubgroup_iff,
     GeneralLinear.pointsMulEquiv_diagonalTorusPoints, UpperTriangularGroup.mem_iff,
-    diagGL_coe]
+    Matrix.GeneralLinearGroup.coe_diagonal_apply]
   exact Matrix.blockTriangular_diagonal _
 
 end Points
