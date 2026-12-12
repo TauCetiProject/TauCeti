@@ -170,6 +170,20 @@ section Map
 variable {B F : Type*} [Semiring B] [FunLike F (QuiverHeckeAlgebra P n) B]
   [RingHomClass F (QuiverHeckeAlgebra P n) B] (φ : F)
 
+/-- The splitting elements of `exists_mul_eq_ite_and_sum_mul_eq_e` keep their relations under
+every ring homomorphism `φ : Rₙ → B`: `φ(gₐ) ∈ B φ(e(c^(n)))`, `φ(tₐ) ∈ B φ(e(cⁿ))`,
+`φ(tₐ) φ(g_b) = δ_(ab) φ(e(c^(n)))` and `∑ₐ φ(gₐ) φ(tₐ) = φ(e(cⁿ))`. -/
+theorem exists_map_mul_eq_ite_and_sum_mul_eq_e :
+    ∃ g t : ArtinExponent n → QuiverHeckeAlgebra P n,
+      (∀ a, φ (g a) * φ (dividedPowerIdempotent P n c) = φ (g a)) ∧
+      (∀ a, φ (t a) * φ (e fun _ => c) = φ (t a)) ∧
+      (∀ a b, φ (t a) * φ (g b) = if a = b then φ (dividedPowerIdempotent P n c) else 0) ∧
+      ∑ a, φ (g a) * φ (t a) = φ (e fun _ => c) := by
+  obtain ⟨g, t, hg, ht, htg, hgt⟩ := exists_mul_eq_ite_and_sum_mul_eq_e P n c
+  exact ⟨g, t, fun a => by rw [← map_mul, hg], fun a => by rw [← map_mul, ht],
+    fun a b => by rw [← map_mul, htg, apply_ite φ, map_zero],
+    by simp only [← map_mul, ← map_sum, hgt]⟩
+
 /-- **`P(cⁿ) ≅ P(c^(n))^(⊕ n!)` along a ring homomorphism.** For every ring homomorphism
 `φ : Rₙ → B`, the left ideal `B φ(e(cⁿ))` is a direct sum of `n!` copies of `B φ(e(c^(n)))`,
 indexed by the Artin exponents. The isomorphism of left `B`-modules commutes with right
@@ -182,11 +196,9 @@ theorem exists_linearEquiv_pi_span_map_dividedPowerIdempotent :
       ∀ b : B, (∀ z, Commute b (φ z)) → ∀ (x : (Ideal.span {φ (e fun _ => c)} : Ideal B))
         (hx : (x : B) * b ∈ (Ideal.span {φ (e fun _ => c)} : Ideal B)) (a : ArtinExponent n),
         (Φ ⟨(x : B) * b, hx⟩ a : B) = (Φ x a : B) * b := by
-  obtain ⟨g, t, hg, ht, htg, hgt⟩ := exists_mul_eq_ite_and_sum_mul_eq_e P n c
+  obtain ⟨g, t, hg, ht, htg, hgt⟩ := exists_map_mul_eq_ite_and_sum_mul_eq_e P n c φ
   refine ⟨piSpanSingletonLinearEquiv (g := fun a => φ (g a)) (t := fun a => φ (t a))
-    (fun a => by rw [← map_mul, hg]) (fun a b => by rw [← map_mul, htg, apply_ite φ, map_zero])
-    (by simp only [← map_mul, ← map_sum, hgt]) (fun a => by rw [← map_mul, ht])
-    ((isIdempotentElem_dividedPowerIdempotent P n c).map φ), fun b hb x hx a => ?_⟩
+    hg htg hgt ht ((isIdempotentElem_dividedPowerIdempotent P n c).map φ), fun b hb x hx a => ?_⟩
   simp only [coe_piSpanSingletonLinearEquiv_apply, mul_assoc, (hb (g a)).eq]
 
 /-- **`e(cⁿ)M ≅ (e(c^(n))M)^(n!)` along a ring homomorphism.** For every ring homomorphism
@@ -207,13 +219,11 @@ theorem exists_linearEquiv_pi_smul_top_map_dividedPowerIdempotent :
       ∀ b : B, (∀ z, Commute b (φ z)) → ∀ (x : ↥(φ (e fun _ => c) • (⊤ : Submodule S M)))
         (hx : b • (x : M) ∈ φ (e fun _ => c) • (⊤ : Submodule S M)) (a : ArtinExponent n),
         (Φ ⟨b • (x : M), hx⟩ a : M) = b • (Φ x a : M) := by
-  obtain ⟨g, t, hg, ht, htg, hgt⟩ := exists_mul_eq_ite_and_sum_mul_eq_e P n c
+  obtain ⟨g, t, hg, ht, htg, hgt⟩ := exists_map_mul_eq_ite_and_sum_mul_eq_e P n c φ
   refine ⟨g, t, ?_⟩
   intro S M _ _ _ _ _
   refine ⟨smulTopPiLinearEquiv (g := fun a => φ (g a)) (t := fun a => φ (t a))
-    (fun a => by rw [← map_mul, hg]) (fun a b => by rw [← map_mul, htg, apply_ite φ, map_zero])
-    (by simp only [← map_mul, ← map_sum, hgt]) (fun a => by rw [← map_mul, ht])
-    ((isIdempotentElem_dividedPowerIdempotent P n c).map φ),
+    hg htg hgt ht ((isIdempotentElem_dividedPowerIdempotent P n c).map φ),
     (fun x a => coe_smulTopPiLinearEquiv_apply ..),
     (fun x => coe_smulTopPiLinearEquiv_symm_apply ..), fun b hb x hx a => ?_⟩
   simp only [coe_smulTopPiLinearEquiv_apply, smul_smul, (hb (t a)).eq]
