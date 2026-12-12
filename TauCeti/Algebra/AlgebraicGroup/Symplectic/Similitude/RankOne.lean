@@ -60,8 +60,8 @@ theorem coordinateIsoGLTwo_inv :
 theorem coordinateIsoGLTwo_hom_matrixProjection (x : GeneralLinear.coordinateHopfAlgebra R 2) :
     (coordinateIsoGLTwo R).hom.hom
       ((inl R 2 ≫ coordinateMap R 2 (JFin 1 R)).hom x) = x := by
-  rw [← coordinateIsoGLTwo_inv, ← CommHopfAlgCat.comp_apply, Iso.inv_hom_id,
-    CommHopfAlgCat.id_apply]
+  rw [← coordinateIsoGLTwo_inv]
+  exact (coordinateIsoGLTwo R).inv_hom_id_apply x
 
 /-- Under the rank-one isomorphism the multiplier coordinate is the generic determinant. -/
 @[simp↓]
