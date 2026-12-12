@@ -25,8 +25,9 @@ the cyclotomic twist implies `((ρ g).toMatrix e e).map γ → 1` along `comap j
 (`PadicComplex.tendsto_toMatrix_map_of_isHodgeTateFrame`).
 
 When `γ` is inducing (`Topology.IsInducing γ`), as for `ℚ_[p] → ℂ_[p]` and `ℤ_[p] → ℂ_[p]`,
-`(ρ g).toMatrix e e → 1` in `Matrix ι ι R` (`PadicComplex.tendsto_toMatrix_of_isHodgeTateFrame`).
-For a topological group `Γ` with continuous `j` and a topological semiring `R`, multiplicativity
+`(ρ g).toMatrix e e → 1` in `Matrix ι ι R` (`PadicComplex.tendsto_toMatrix_of_isHodgeTateFrame`),
+and `R` inherits a topological semiring structure from `ℂ_[p]`. For a group `Γ` with separately
+continuous multiplication (`SeparatelyContinuousMul Γ`) and continuous `j`, multiplicativity
 propagates continuity from `1` to all of `Γ`
 (`PadicComplex.continuous_toMatrix_of_isHodgeTateFrame`), yielding joint continuity of
 `(g, v) ↦ ρ g v` whenever `T` carries the `R`-module topology
@@ -39,8 +40,8 @@ or `IsInducing` separately on finite-dimensional Hausdorff topological `ℚ_[p]`
 * `PadicComplex.tendsto_toMatrix_map_of_isHodgeTateFrame`,
   `PadicComplex.tendsto_toMatrix_of_isHodgeTateFrame`: convergence to `1` along `comap j (𝓝 1)`.
 * `PadicComplex.continuous_toMatrix_of_isHodgeTateFrame`,
-  `PadicComplex.continuous_uncurry_of_isHodgeTateFrame`,
-  `PadicComplex.continuous_apply_of_isHodgeTateFrame`: automatic continuity from a Hodge–Tate frame.
+  `PadicComplex.continuous_uncurry_of_isHodgeTateFrame`: automatic continuity from a Hodge–Tate
+  frame.
 * `PadicComplex.continuous_uncurry_ratPadic_of_isHodgeTateFrame`: specialization to Hausdorff
   topological `ℚ_[p]`-vector spaces.
 
@@ -74,45 +75,44 @@ theorem tendsto_toMatrix_map_of_isHodgeTateFrame {e : Basis ι R T}
     Tendsto (fun g : Γ ↦ ((ρ g).toMatrix e e).map γ) (comap j (𝓝 1)) (𝓝 1) := by
   obtain ⟨hP_unit, -⟩ := (isHodgeTateFrame_iff e P k).mp hP
   have hdet : IsUnit P.det := (Matrix.isUnit_iff_isUnit_det P).mp hP_unit
+  have hcont : Continuous (fun τ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p ↦
+      P * Matrix.diagonal (fun l ↦ twist (-k l) τ.toRingEquiv) * (τ • P⁻¹)) := by
+    have hdiag : Continuous (fun τ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p ↦
+        Matrix.diagonal (fun l ↦ twist (-k l) τ.toRingEquiv)) :=
+      Continuous.matrix_diagonal (continuous_pi fun l ↦ by fun_prop)
+    have hinv : Continuous (fun τ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p ↦ τ • P⁻¹) :=
+      continuous_smul.comp (continuous_id.prodMk continuous_const)
+    exact (continuous_const.matrix_mul hdiag).matrix_mul hinv
   have hlim : Tendsto (fun τ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p ↦
-      P * Matrix.diagonal (fun l ↦ twist (-k l) τ.toRingEquiv) *
-        P⁻¹.map (MulSemiringAction.toRingHom _ ℂ_[p] τ)) (𝓝 1) (𝓝 1) := by
-    refine tendsto_pi_nhds.mpr fun a ↦ tendsto_pi_nhds.mpr fun b ↦ ?_
-    have hcont : Continuous (fun τ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p ↦
-        (P * Matrix.diagonal (fun l ↦ twist (-k l) τ.toRingEquiv) *
-          P⁻¹.map (MulSemiringAction.toRingHom _ ℂ_[p] τ)) a b) := by
-      simp only [Matrix.mul_apply, Matrix.map_apply, MulSemiringAction.toRingHom_apply]
-      fun_prop
-    have h1 : (P * Matrix.diagonal (fun l ↦ twist (-k l)
+      P * Matrix.diagonal (fun l ↦ twist (-k l) τ.toRingEquiv) * (τ • P⁻¹)) (𝓝 1) (𝓝 1) := by
+    have h1 : P * Matrix.diagonal (fun l ↦ twist (-k l)
         (1 : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p).toRingEquiv) *
-        P⁻¹.map (MulSemiringAction.toRingHom (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) ℂ_[p] 1)) a b =
-        (1 : Matrix ι ι ℂ_[p]) a b := by
-      have hmap : P⁻¹.map
-          (MulSemiringAction.toRingHom (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) ℂ_[p] 1) = P⁻¹ := by
-        ext r s
-        simp [MulSemiringAction.toRingHom_apply, one_smul]
-      simp [twist_algEquiv_one, hmap, Matrix.mul_nonsing_inv _ hdet]
+        ((1 : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) • P⁻¹) = 1 := by
+      rw [one_smul (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) P⁻¹]
+      simp [twist_algEquiv_one, Matrix.mul_nonsing_inv _ hdet]
     simpa only [h1] using (hcont.continuousAt (x := 1)).tendsto
-  exact (hlim.comp tendsto_comap).congr'
-    ((toMatrix_eq_of_isHodgeTateFrame hP).mono fun _ hg ↦ hg.symm)
+  refine (hlim.comp tendsto_comap).congr'
+    ((toMatrix_eq_of_isHodgeTateFrame hP).mono fun g hg ↦ ?_)
+  have hsmul : P⁻¹.map (MulSemiringAction.toRingHom _ ℂ_[p] (j g)) = j g • P⁻¹ := by
+    ext r s
+    simp [Matrix.map_apply, MulSemiringAction.toRingHom_apply]
+  simpa only [Function.comp_apply, hsmul] using hg.symm
 
 /-- When `γ : R →+* ℂ_[p]` is inducing (`Topology.IsInducing`), a column Hodge–Tate
 frame forces `(ρ g).toMatrix e e` to tend to `1` in `Matrix ι ι R` along `comap j (𝓝 1)`. -/
 theorem tendsto_toMatrix_of_isHodgeTateFrame [TopologicalSpace R] (hγ : Topology.IsInducing γ)
     {e : Basis ι R T} {P : Matrix ι ι ℂ_[p]} {k : ι → ℤ} (hP : IsHodgeTateFrame j ρ γ e P k) :
     Tendsto (fun g : Γ ↦ (ρ g).toMatrix e e) (comap j (𝓝 1)) (𝓝 1) := by
-  refine tendsto_pi_nhds.mpr fun a ↦ tendsto_pi_nhds.mpr fun b ↦ hγ.tendsto_nhds_iff.mpr ?_
-  have h1 := tendsto_pi_nhds.mp (tendsto_pi_nhds.mp
-    (tendsto_toMatrix_map_of_isHodgeTateFrame hP) a) b
-  simpa only [Function.comp_def, Matrix.map_apply, Matrix.one_apply, apply_ite γ, map_one,
-    map_zero] using h1
+  refine (hγ.matrix_map (m := ι) (n := ι)).tendsto_nhds_iff.mpr ?_
+  simpa only [Function.comp_def, Matrix.map_one γ (map_zero γ) (map_one γ)] using
+    tendsto_toMatrix_map_of_isHodgeTateFrame hP
 
 end Tendsto
 
 section Continuity
 
 variable {p : ℕ} [Fact p.Prime] {Γ R T ι : Type*} [Group Γ] [TopologicalSpace Γ]
-  [IsTopologicalGroup Γ] [CommSemiring R] [TopologicalSpace R] [IsTopologicalSemiring R]
+  [SeparatelyContinuousMul Γ] [CommSemiring R] [TopologicalSpace R]
   [AddCommMonoid T] [Module R T] [Fintype ι] [DecidableEq ι]
   {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)}
   {ρ : Representation R Γ T} {γ : R →+* ℂ_[p]}
@@ -123,11 +123,22 @@ variable {p : ℕ} [Fact p.Prime] {Γ R T ι : Type*} [Group Γ] [TopologicalSpa
 theorem continuous_toMatrix_of_isHodgeTateFrame (hj : Continuous j) (hγ : Topology.IsInducing γ)
     {e : Basis ι R T} {P : Matrix ι ι ℂ_[p]} {k : ι → ℤ} (hP : IsHodgeTateFrame j ρ γ e P k) :
     Continuous (fun g : Γ ↦ (ρ g).toMatrix e e) := by
+  have : ContinuousAdd R := hγ.continuousAdd γ
+  have : ContinuousMul R := hγ.continuousMul γ
   have h1 : Tendsto (fun g : Γ ↦ (ρ g).toMatrix e e) (𝓝 1) (𝓝 1) :=
     (tendsto_toMatrix_of_isHodgeTateFrame hγ hP).mono_left <| by
       simpa only [map_one] using (hj.continuousAt (x := 1)).tendsto.le_comap
-  exact continuous_of_continuousAt_one ((LinearMap.toMatrixAlgEquiv e).toMonoidHom.comp ρ)
-    (by rw [ContinuousAt, map_one]; exact h1)
+  refine continuous_iff_continuousAt.mpr fun g ↦ ?_
+  have hmap : Filter.map (g * ·) (𝓝 1) = 𝓝 g := by
+    simpa only [Homeomorph.coe_mulLeft, mul_one] using (Homeomorph.mulLeft g).map_nhds_eq 1
+  have hmul : Tendsto (fun h : Γ ↦ (ρ g).toMatrix e e * (ρ h).toMatrix e e) (𝓝 1)
+      (𝓝 ((ρ g).toMatrix e e)) := by
+    simpa only [Function.comp_def, id_eq, mul_one] using
+      ((continuous_const (y := (ρ g).toMatrix e e)).matrix_mul
+        continuous_id).continuousAt.tendsto.comp h1
+  rw [ContinuousAt, ← hmap, tendsto_map'_iff]
+  refine hmul.congr fun h ↦ ?_
+  simp only [Function.comp_apply, map_mul, LinearMap.toMatrix_mul]
 
 /-- **Joint automatic continuity of a representation from a Hodge–Tate frame.** Under the hypotheses
 of `continuous_toMatrix_of_isHodgeTateFrame`, if `T` carries the `R`-module topology
@@ -135,28 +146,24 @@ of `continuous_toMatrix_of_isHodgeTateFrame`, if `T` carries the `R`-module topo
 theorem continuous_uncurry_of_isHodgeTateFrame [TopologicalSpace T] [IsModuleTopology R T]
     (hj : Continuous j) (hγ : Topology.IsInducing γ)
     {e : Basis ι R T} {P : Matrix ι ι ℂ_[p]} {k : ι → ℤ} (hP : IsHodgeTateFrame j ρ γ e P k) :
-    Continuous (Function.uncurry fun g : Γ ↦ fun v : T ↦ ρ g v) :=
-  (TauCeti.ModuleTopology.continuous_linearMap_apply_iff_continuous_toMatrix e e ρ).mpr
+    Continuous (Function.uncurry fun g : Γ ↦ fun v : T ↦ ρ g v) := by
+  have : ContinuousAdd R := hγ.continuousAdd γ
+  have : ContinuousMul R := hγ.continuousMul γ
+  have : IsTopologicalSemiring R := ⟨⟩
+  exact (TauCeti.ModuleTopology.continuous_linearMap_apply_iff_continuous_toMatrix e e ρ).mpr
     (continuous_toMatrix_of_isHodgeTateFrame hj hγ hP)
-
-/-- Pointwise automatic continuity of `g ↦ ρ g v` from a Hodge–Tate frame. -/
-theorem continuous_apply_of_isHodgeTateFrame [TopologicalSpace T] [IsModuleTopology R T]
-    (hj : Continuous j) (hγ : Topology.IsInducing γ)
-    {e : Basis ι R T} {P : Matrix ι ι ℂ_[p]} {k : ι → ℤ}
-    (hP : IsHodgeTateFrame j ρ γ e P k) (v : T) :
-    Continuous (fun g : Γ ↦ ρ g v) :=
-  (continuous_uncurry_of_isHodgeTateFrame hj hγ hP).comp (continuous_id.prodMk continuous_const)
 
 end Continuity
 
 section PadicSpecializations
 
 variable {p : ℕ} [Fact p.Prime] {Γ T ι : Type*} [Group Γ] [TopologicalSpace Γ]
-  [IsTopologicalGroup Γ] [Fintype ι] [DecidableEq ι]
+  [SeparatelyContinuousMul Γ] [Fintype ι] [DecidableEq ι]
   {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)}
 
 /-- Joint automatic continuity of a representation on a finite-dimensional Hausdorff topological
-`ℚ_[p]`-vector space admitting a Hodge–Tate frame. -/
+`ℚ_[p]`-vector space admitting a column Hodge–Tate frame with respect to the canonical map
+`ℚ_[p] → ℂ_[p]` along a continuous homomorphism `j`. -/
 theorem continuous_uncurry_ratPadic_of_isHodgeTateFrame [AddCommGroup T] [Module ℚ_[p] T]
     [TopologicalSpace T] [IsTopologicalAddGroup T] [ContinuousSMul ℚ_[p] T] [T2Space T]
     {ρ : Representation ℚ_[p] Γ T} (hj : Continuous j) {e : Basis ι ℚ_[p] T}

@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Frame
 import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.NumberTheory.Padics.PadicIntegers
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Continuity
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Eventual `p ^ m`-divisibility of Hodge–Tate cocycles
@@ -52,15 +53,14 @@ theorem eventually_exists_pow_smul_of_isHodgeTateFrame
     ∀ᶠ g in comap j (𝓝 1), ∃ y : T, c g = (p : ℤ_[p]) ^ m • y := by
   have hlim : ∀ i : ι, Tendsto (fun g : Γ ↦ ‖algebraMap ℚ_[p] ℂ_[p] (e.repr (c g) i)‖)
       (comap j (𝓝 1)) (𝓝 0) := fun i ↦ by
-    have hentry := tendsto_pi_nhds.mp (tendsto_pi_nhds.mp
-      (tendsto_toMatrix_map_of_isHodgeTateFrame hP) (.inl i)) (.inr ())
+    have hentry := Matrix.tendsto_iff_tendsto_apply.mp
+      (tendsto_toMatrix_map_of_isHodgeTateFrame hP) (.inl i) (.inr ())
     have hnorm := hentry.norm
     simpa [Matrix.map_apply, LinearMap.toMatrix_apply, hc, Matrix.one_apply_ne] using hnorm
   have hsmall : ∀ᶠ g in comap j (𝓝 1), ∀ i : ι,
       ‖algebraMap ℚ_[p] ℂ_[p] (e.repr (c g) i)‖ ≤ (p : ℝ) ^ (-(m : ℤ)) :=
     eventually_all.mpr fun i ↦
-      ((hlim i).eventually (gt_mem_nhds (zpow_pos (Nat.cast_pos.mpr hp.out.pos) _))).mono
-        fun _ h ↦ h.le
+      (hlim i).eventually_le_const (zpow_pos (Nat.cast_pos.mpr hp.out.pos) _)
   filter_upwards [hsmall] with g hg
   have h_dvd (i : ι) : (p : ℤ_[p]) ^ m ∣ e.repr (c g) i := by
     have h1 := hg i

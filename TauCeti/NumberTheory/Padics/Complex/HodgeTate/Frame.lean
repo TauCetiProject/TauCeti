@@ -142,10 +142,9 @@ theorem isHodgeTateFrame_of_comp_surjective {G : Type*} [Monoid G] {j₁ : Γ �
   refine (isHodgeTateFrame_iff e P k).mpr ⟨hP_unit, ?_⟩
   have hcomp : comap (j₂.comp j₁) (𝓝 1) = comap j₁ (comap j₂ (𝓝 1)) := by
     rw [MonoidHom.coe_comp, ← Filter.comap_comap]
-  rw [hcomp, Filter.eventually_comap] at h_cols
-  filter_upwards [h_cols] with y hy
-  obtain ⟨g, rfl⟩ := hj₁ y
-  exact hy g rfl
+  rw [← Filter.map_comap_of_surjective hj₁ (comap j₂ (𝓝 1)), Filter.eventually_map]
+  rw [hcomp] at h_cols
+  simpa only [MonoidHom.comp_apply] using h_cols
 
 /-- A column Hodge–Tate frame `P` of weights `k` for `ρ` in a finite basis `e` expresses
 `((ρ g).toMatrix e e).map γ` near `1` as `P * diagonal (χ(j g) ^ (-k l)) * j g • P⁻¹`. -/
