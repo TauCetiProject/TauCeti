@@ -103,18 +103,32 @@ theorem deficiencySubspace_closure (S : E →ₗ.[𝕜] E) (z : 𝕜) :
     exact h0.closure hΦ continuous_const
       (S.graph_closure_subset_closure_graph (S.closure.mem_graph x))
 
+/-- **An operator with a densely defined formal adjoint is closable.** If `(0, e)` lies in the
+closure of the graph of `R`, then `⟪x, e⟫ = ⟪T x, 0⟫ = 0` for every `x` in the dense domain of `T`,
+so `e = 0`. In particular a densely defined symmetric operator is closable. No completeness is
+needed. -/
+theorem IsFormalAdjoint.isClosable {T : E →ₗ.[𝕜] F} {R : F →ₗ.[𝕜] E} (h : T.IsFormalAdjoint R)
+    (hd : Dense (T.domain : Set E)) : R.IsClosable := by
+  have hg : ∀ p ∈ R.graph.topologicalClosure, p.1 = 0 → p.2 = 0 := by
+    rintro ⟨a, e⟩ hp (ha : a = 0)
+    subst ha
+    refine hd.eq_zero_of_inner_right 𝕜 fun x hx => ?_
+    -- `⟪x, d⟫ = ⟪T x, c⟫` is a closed condition on graph points `(c, d)`.
+    let Φ : F × E → 𝕜 := fun q => inner 𝕜 x q.2 - inner 𝕜 (T ⟨x, hx⟩) q.1
+    have hΦ : Continuous Φ := by fun_prop
+    have h0 : Set.EqOn Φ 0 (R.graph : Set (F × E)) := by
+      rintro ⟨c, d⟩ hq
+      obtain ⟨y, rfl, rfl⟩ := R.mem_graph_iff.mp hq
+      exact sub_eq_zero.mpr (h ⟨x, hx⟩ y).symm
+    have := h0.closure hΦ continuous_const
+      (by rwa [← Submodule.topologicalClosure_coe] : ((0 : F), e) ∈ _)
+    simpa [Φ] using this
+  exact ⟨_, (R.graph.topologicalClosure.toLinearPMap_graph_eq hg).symm⟩
+
 end InnerProductSpace
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
   {S : E →ₗ.[𝕜] E}
-
-/-- **An operator with a densely defined formal adjoint is closable**: it lies in the adjoint of
-that formal adjoint, which is closed. In particular a densely defined symmetric operator is
-closable. -/
-theorem IsFormalAdjoint.isClosable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
-    {T : E →ₗ.[𝕜] F} {R : F →ₗ.[𝕜] E} (h : T.IsFormalAdjoint R) (hd : Dense (T.domain : Set E)) :
-    R.IsClosable :=
-  isClosable_iff_exists_closed_extension.2 ⟨T†, adjoint_isClosed hd, h.le_adjoint hd⟩
 
 /-- **Von Neumann's criterion for essential self-adjointness.** A densely defined symmetric
 operator `S` on a Hilbert space has self-adjoint closure exactly when its deficiency subspaces
