@@ -40,10 +40,8 @@ open scoped Topology
 
 namespace TauCeti
 
-private noncomputable abbrev dilation (z : ℂ) := z / (z - 1)
-
 private noncomputable abbrev errorWeight (z : ℂ) :=
-  |(dilation z - 1).re| + ‖dilation z - 1‖ ^ 2
+  |(z / (z - 1) - 1).re| + ‖z / (z - 1) - 1‖ ^ 2
 
 variable {m : ℂ → ℕ}
   (hs : Summable fun z : ℂ ↦ (m z : ℝ) * (1 + |z.re|) / (1 + ‖z‖) ^ 2)
@@ -72,8 +70,8 @@ private theorem summable_errorWeight : Summable fun z ↦ (m z : ℝ) * errorWei
   · simp [hm]
   have hd : 1 < ‖z - 1‖ := lt_of_not_ge fun h ↦ hz ⟨hm, mem_closedBall_iff_norm.mpr h⟩
   have hne : z - 1 ≠ 0 := norm_pos_iff.mp (zero_lt_one.trans hd)
-  have hw : dilation z - 1 = (z - 1)⁻¹ := by
-    rw [dilation, div_sub_one hne]
+  have hw : z / (z - 1) - 1 = (z - 1)⁻¹ := by
+    rw [div_sub_one hne]
     simp [div_eq_mul_inv]
   have hlin := Complex.abs_inv_re_le_div_norm_sq (z := z - 1) (B := |z.re| + 1)
     (by simpa using abs_sub (z.re) 1)
@@ -98,21 +96,21 @@ private theorem summable_errorWeight : Summable fun z ↦ (m z : ℝ) * errorWei
     _ = _ := by ring
 
 private theorem abs_re_one_sub_dilation_pow_le {r : ℝ} (hr : 1 ≤ r) {z : ℂ}
-    (hz : ‖dilation z‖ ≤ r) (n : ℕ) :
-    |(1 - dilation z ^ n).re| ≤ (n : ℝ) ^ 2 * r ^ n * errorWeight z := by
-  have h := norm_pow_sub_one_sub_nsmul_le (dilation z) hr hz n
+    (hz : ‖z / (z - 1)‖ ≤ r) (n : ℕ) :
+    |(1 - (z / (z - 1)) ^ n).re| ≤ (n : ℝ) ^ 2 * r ^ n * errorWeight z := by
+  have h := norm_pow_sub_one_sub_nsmul_le (z / (z - 1)) hr hz n
   have hlin : (n : ℝ) ≤ (n : ℝ) ^ 2 * r ^ n := by
     calc
       _ ≤ (n : ℝ) ^ 2 := by exact_mod_cast Nat.le_self_pow (by decide : 2 ≠ 0) n
       _ ≤ _ := le_mul_of_one_le_right (by positivity) (one_le_pow₀ hr)
-  let t := dilation z ^ n - 1 - n • (dilation z - 1)
-  have hid : dilation z ^ n - 1 = t + n • (dilation z - 1) := by simp [t]
+  let t := (z / (z - 1)) ^ n - 1 - n • (z / (z - 1) - 1)
+  have hid : (z / (z - 1)) ^ n - 1 = t + n • (z / (z - 1) - 1) := by simp [t]
   rw [← abs_neg, ← neg_re, neg_sub, hid, add_re]
   calc
-    _ ≤ |t.re| + |(n • (dilation z - 1)).re| := abs_add_le ..
-    _ ≤ (n : ℝ) ^ 2 * r ^ n * ‖dilation z - 1‖ ^ 2 + n * |(dilation z - 1).re| := by
-      simpa [nsmul_eq_mul, mul_re, abs_mul] using
-        add_le_add_right ((abs_re_le_norm t).trans h) ((n : ℝ) * |(dilation z - 1).re|)
+    _ ≤ |t.re| + |(n • (z / (z - 1) - 1)).re| := abs_add_le ..
+    _ ≤ (n : ℝ) ^ 2 * r ^ n * ‖z / (z - 1) - 1‖ ^ 2 + n * |(z / (z - 1) - 1).re| := by
+      rw [Complex.smul_re, nsmul_eq_mul, abs_mul, Nat.abs_cast]
+      exact add_le_add ((abs_re_le_norm t).trans h) le_rfl
     _ ≤ _ := by rw [errorWeight, mul_add, add_comm]; gcongr
 
 include hs in
@@ -123,7 +121,7 @@ theorem summable_mul_re_one_sub_div_sub_one_pow (n : ℕ) :
   filter_upwards [(finite_support_inter_ball hs 1).eventually_cofinite_notMem] with z hz
   by_cases hm : m z = 0
   · simp [hm]
-  have hw : ‖dilation z‖ ≤ 2 := by
+  have hw : ‖z / (z - 1)‖ ≤ 2 := by
     by_contra! h
     have hball := setOf_le_norm_div_sub_one_subset_closedBall (by norm_num : (1 : ℝ) < 2) h.le
     norm_num at hball
@@ -134,9 +132,9 @@ theorem summable_mul_re_one_sub_div_sub_one_pow (n : ℕ) :
 
 include hs in
 private theorem tsum_le_of_dilation_gap (s : Finset ℂ) {r M : ℝ} (hr : 1 ≤ r)
-    (hgap : ∀ z ∉ s, m z ≠ 0 → ‖dilation z‖ ≤ r) {n : ℕ}
-    (hphase : ∀ z ∈ s, M ^ n / 2 ≤ (dilation z ^ n).re) :
-    (∑' z, (m z : ℝ) * (1 - dilation z ^ n).re) ≤
+    (hgap : ∀ z ∉ s, m z ≠ 0 → ‖z / (z - 1)‖ ≤ r) {n : ℕ}
+    (hphase : ∀ z ∈ s, M ^ n / 2 ≤ ((z / (z - 1)) ^ n).re) :
+    (∑' z, (m z : ℝ) * (1 - (z / (z - 1)) ^ n).re) ≤
       (∑ z ∈ s, (m z : ℝ)) * (1 - M ^ n / 2) +
       (n : ℝ) ^ 2 * r ^ n * ∑' z : {z // z ∉ s}, (m z : ℝ) * errorWeight z := by
   rw [← (summable_mul_re_one_sub_div_sub_one_pow hs n).sum_add_tsum_subtype_compl s, Finset.sum_mul,
@@ -156,8 +154,9 @@ private theorem tsum_le_of_dilation_gap (s : Finset ℂ) {r M : ℝ} (hr : 1 ≤
 include hs in
 private theorem frequently_tsum_neg_of_maximal_dilation (s : Finset ℂ) {r M : ℝ}
     (hr : 1 < r) (hrM : r < M) (hmass : 0 < ∑ z ∈ s, (m z : ℝ))
-    (hmax : ∀ z ∈ s, ‖dilation z‖ = M) (hgap : ∀ z ∉ s, m z ≠ 0 → ‖dilation z‖ ≤ r) :
-    ∃ᶠ n : ℕ in atTop, (∑' z, (m z : ℝ) * (1 - dilation z ^ n).re) < 0 := by
+    (hmax : ∀ z ∈ s, ‖z / (z - 1)‖ = M)
+    (hgap : ∀ z ∉ s, m z ≠ 0 → ‖z / (z - 1)‖ ≤ r) :
+    ∃ᶠ n : ℕ in atTop, (∑' z, (m z : ℝ) * (1 - (z / (z - 1)) ^ n).re) < 0 := by
   let A := ∑ z ∈ s, (m z : ℝ)
   let C := ∑' z : {z // z ∉ s}, (m z : ℝ) * errorWeight z
   have hM := hr.trans hrM
@@ -170,17 +169,17 @@ private theorem frequently_tsum_neg_of_maximal_dilation (s : Finset ℂ) {r M : 
       (div_nonneg (zero_le_one.trans hr.le) hM₀.le) ((div_lt_one hM₀).mpr hrM)
     simpa using (hi.const_mul A).add (ht.mul_const C)
   have hsmall := hlim.eventually_lt_const (half_pos hmass)
-  have hrec := Complex.frequently_mul_norm_pow_le_re_pow (fun z : s ↦ dilation z)
+  have hrec := Complex.frequently_mul_norm_pow_le_re_pow (fun z : s ↦ z / (z - 1))
     (c := 1 / 2) (by norm_num)
   refine (hrec.and_eventually hsmall).mono fun n ⟨hn, htail⟩ ↦ ?_
-  have hphase (z : ℂ) (hz : z ∈ s) : M ^ n / 2 ≤ (dilation z ^ n).re := by
+  have hphase (z : ℂ) (hz : z ∈ s) : M ^ n / 2 ≤ ((z / (z - 1)) ^ n).re := by
     simpa only [hmax z hz, one_div, inv_mul_eq_div] using hn ⟨z, hz⟩
   refine (tsum_le_of_dilation_gap hs s hr.le hgap hphase).trans_lt ?_
   have hbound : A + (n : ℝ) ^ 2 * r ^ n * C < A / 2 * M ^ n := by
     apply (div_lt_iff₀ (pow_pos hM₀ n)).mp
-    rw [add_div]
-    rw [div_pow] at htail
-    simpa only [div_eq_mul_inv, mul_assoc, mul_comm, mul_left_comm] using htail
+    rw [add_div, div_eq_mul_inv A]
+    rw [div_pow, ← mul_div_assoc, div_mul_eq_mul_div] at htail
+    exact htail
   dsimp only [A, C] at hbound
   linarith only [hbound]
 
@@ -198,7 +197,7 @@ theorem bombieriLagarias (m : ℂ → ℕ) (h₁ : m 1 = 0)
     refine tsum_nonneg fun z ↦ ?_
     rcases eq_or_ne (m z) 0 with hm | hm
     · simp [hm]
-    have hw : ‖dilation z‖ ≤ 1 := not_lt.mp fun hlt ↦
+    have hw : ‖z / (z - 1)‖ ≤ 1 := not_lt.mp fun hlt ↦
       ((Complex.one_lt_norm_div_sub_one_iff z).mp hlt).2.not_ge (h z hm)
     refine mul_nonneg (Nat.cast_nonneg _) ?_
     rw [sub_re, one_re, sub_nonneg]
@@ -211,7 +210,7 @@ theorem bombieriLagarias (m : ℂ → ℕ) (h₁ : m 1 = 0)
       (support m).exists_finite_maximal_norm_div_sub_one (finite_support_inter_ball hs)
         ⟨z, hz, fun heq ↦ hz (heq ▸ h₁), hright⟩
     let s := hfin.toFinset
-    have hmem (u : ℂ) : u ∈ s ↔ m u ≠ 0 ∧ ‖dilation u‖ = M := hfin.mem_toFinset
+    have hmem (u : ℂ) : u ∈ s ↔ m u ≠ 0 ∧ ‖u / (u - 1)‖ = M := hfin.mem_toFinset
     obtain ⟨u, hu, huM⟩ := hgreat.1
     have hmass : 0 < ∑ z ∈ s, (m z : ℝ) :=
       Finset.sum_pos' (fun i _ ↦ Nat.cast_nonneg _) ⟨u, (hmem u).2 ⟨hu, huM⟩,
