@@ -68,7 +68,7 @@ of `f`, each of which is the pullback of its pushforward `Finpartition.pushforwa
 of the pullback; pulling a partition of `univ` back along an equivalence moves its parts along the
 inverse equivalence; and the partition of `α × β` into the fibres of the first coordinate
 (`Finpartition.ofSetoid_ker_fst_parts`). A partition into parts of `m` elements has `#s / m` parts
-(`Finpartition.card_parts_eq_card_div`), and a finite type has one whenever `m` divides its
+(`Finpartition.card_parts_eq_card_div`), and a finset has one whenever `m` divides its
 cardinality (`Finpartition.exists_forall_card_eq_of_dvd`). For a finite partition of a set `u`, the
 parts are nonempty and cover `u` (`Finpartition.sUnion_parts`), every point of `u` lies in exactly
 one part (`Finpartition.existsUnique_mem_set`), and under refinement each coarse part is the union
@@ -1329,25 +1329,17 @@ theorem card_parts_eq_card_div {s : Finset α} {P : Finpartition s} (hP : ∀ B 
   · refine Nat.eq_div_of_mul_eq_left hm.ne' ?_
     rw [← P.sum_card_parts, sum_const_nat hP]
 
-/-- **A finite type has a partition into parts of `m` elements** whenever `m` divides its
+/-- **A finset has a partition into parts of `m` elements** whenever `m` divides its
 cardinality. -/
-theorem exists_forall_card_eq_of_dvd [Fintype α] (h : m ∣ Fintype.card α) :
-    ∃ P : Finpartition (univ : Finset α), ∀ B ∈ P.parts, #B = m := by
+theorem exists_forall_card_eq_of_dvd {s : Finset α} (h : m ∣ #s) :
+    ∃ P : Finpartition s, ∀ B ∈ P.parts, #B = m := by
   obtain ⟨n, hn⟩ := h
-  rcases eq_or_ne m 0 with rfl | hm
-  · -- `α` is empty, so no partition of it has a part.
-    rw [Nat.zero_mul, Fintype.card_eq_zero_iff] at hn
-    exact ⟨⊥, fun B hB => absurd (Finpartition.nonempty_of_mem_parts _ hB)
-      (by rw [eq_empty_of_isEmpty B]; exact not_nonempty_empty)⟩
-  · -- Pull back the partition of `Fin n × Fin m` into the fibres of the first coordinate.
-    classical
-    have : Nonempty (Fin m) := ⟨⟨0, Nat.pos_of_ne_zero hm⟩⟩
-    let e : α ≃ Fin n × Fin m := Fintype.equivOfCardEq <| by
-      rw [hn, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin, mul_comm]
-    refine ⟨((ofSetoid (Setoid.ker (Prod.fst : Fin n × Fin m → Fin n))).copy
-      (image_univ_equiv e).symm).comap e, fun B hB => ?_⟩
-    rw [parts_comap_copy_equiv, mem_image] at hB
-    obtain ⟨A, hA, rfl⟩ := hB
-    rw [card_map, card_of_mem_ofSetoid_ker_fst_parts hA, Fintype.card_fin]
+  have hs : n * m + 0 * (m + 1) = #s := by rw [hn, zero_mul, add_zero, mul_comm]
+  -- Equitabilising with no parts of `m + 1` elements leaves only parts of `m` elements.
+  refine ⟨(⊥ : Finpartition s).equitabilise hs, fun B hB =>
+    (card_eq_of_mem_parts_equitabilise hB).resolve_right fun hB' => ?_⟩
+  have hbig := card_filter_equitabilise_big (⊥ : Finpartition s) hs
+  rw [card_eq_zero, filter_eq_empty_iff] at hbig
+  exact hbig hB hB'
 
 end Finpartition

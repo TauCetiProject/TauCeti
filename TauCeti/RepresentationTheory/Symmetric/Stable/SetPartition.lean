@@ -107,15 +107,11 @@ theorem coe_stableSymmetricProj_stableFrobeniusCharacteristic_partCardSubMulActi
           (Finpartition.partCardSubMulAction (Fin (m * n)) m)))) : MvPolynomial (Fin d) ℂ) =
       aeval (fun s : Sym (Fin d) m => ((s : Multiset (Fin d)).map X).prod)
         (hsymm (Sym (Fin d) m) ℂ n) := by
-  obtain ⟨P, hP⟩ := Finpartition.exists_forall_card_eq_of_dvd (α := Fin (m * n)) (m := m)
-    (by rw [Fintype.card_fin]; exact Nat.dvd_mul_right m n)
-  have hstab : stabilizer (Perm (Fin (m * n)))
-      (⟨P, Finpartition.mem_partCardSubMulAction.2 hP⟩ : Finpartition.partCardSubMulAction _ m) =
-      stabilizer (Perm (Fin (m * n))) P :=
-    Subgroup.ext fun σ => by
-      simp only [mem_stabilizer_iff, ← Subtype.val_inj, SubMulAction.val_smul]
+  obtain ⟨P, hP⟩ := Finpartition.exists_forall_card_eq_of_dvd
+    (s := (univ : Finset (Fin (m * n)))) (m := m)
+    (by rw [card_univ, Fintype.card_fin]; exact Nat.dvd_mul_right m n)
   rw [stableFrobeniusCharacteristic_ofMulAction_eq_cycleIndex _
-      ⟨P, Finpartition.mem_partCardSubMulAction.2 hP⟩, hstab,
+      ⟨P, Finpartition.mem_partCardSubMulAction.2 hP⟩, SubMulAction.stabilizer_of_subMul,
     coe_stableSymmetricProj_cycleIndex_stabilizer hP, Finpartition.card_parts_eq_card_div hP,
     card_univ, Fintype.card_fin, Nat.mul_div_cancel_left n (Nat.pos_of_ne_zero hm)]
 
