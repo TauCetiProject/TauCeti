@@ -371,13 +371,13 @@ theorem natFloor_one_div_add_div_le {δ c : K} (hδ : 0 < δ) (hδ' : δ ≤ 1 /
 end Field
 
 /-- A sequence bounded above by `T`, whose preterminal steps reach `T` or advance by
-at least `m > 0`, attains `T` within `⌈(T - t 0) / m⌉₊ + 1` steps. -/
+at least `m > 0`, attains `T` within `⌈(T - t 0) / m⌉₊` steps. -/
 theorem exists_le_eq_of_forall_lt_imp_eq_or_add_le {R : Type*} [Field R] [LinearOrder R]
     [IsStrictOrderedRing R] [FloorSemiring R] {t : ℕ → R} {T m : R} (hm : 0 < m)
     (hbound : ∀ k, t k ≤ T)
     (hprogress : ∀ k, t k < T → t (k + 1) = T ∨ t k + m ≤ t (k + 1)) :
-    ∃ k ≤ ⌈(T - t 0) / m⌉₊ + 1, t k = T := by
-  let N := ⌈(T - t 0) / m⌉₊ + 1
+    ∃ k ≤ ⌈(T - t 0) / m⌉₊, t k = T := by
+  let N := ⌈(T - t 0) / m⌉₊
   by_contra! hne
   have hstep (k : ℕ) (hk : k < N) : t k + m ≤ t (k + 1) :=
     (hprogress k (lt_of_le_of_ne (hbound k) (hne k hk.le))).resolve_left
@@ -390,12 +390,9 @@ theorem exists_le_eq_of_forall_lt_imp_eq_or_add_le {R : Type*} [Field R] [Linear
       have hs := hstep k (Nat.lt_of_succ_le hk)
       push_cast
       linarith
-  have hN : (T - t 0) / m < (N : R) := by
-    have := Nat.le_ceil ((T - t 0) / m)
-    dsimp [N]
-    push_cast
-    linarith
-  have hmul := (div_lt_iff₀ hm).mp hN
-  linarith [hlower N le_rfl, hbound N]
+  have hN : T - t 0 ≤ (N : R) * m := by
+    apply (div_le_iff₀ hm).mp
+    simpa only [N] using Nat.le_ceil ((T - t 0) / m)
+  exact (hne N le_rfl) (le_antisymm (hbound N) (by linarith [hlower N le_rfl]))
 
 end TauCeti

@@ -42,9 +42,9 @@ private theorem acceptedStep_preterminal {indicator : ℝ → E → ℝ → ℝ}
   have hH : 0 < s.firstTrial T := AdaptiveState.firstTrial_pos (hm.trans_le hms) ht
   obtain ⟨r, hr, hstep⟩ := acceptedStep_spec_of_small hθ hθ1 ht (hm.trans_le hms) hδ hsmall
   have hclip : acceptedStep indicator θ T s ≤ s.firstTrial T :=
-    hstep ▸ mul_le_of_le_one_left hH.le (pow_le_one₀ hθ.le hθ1.le)
+    acceptedStep_le_firstTrial (w := indicator) (T := T) (s := s) hθ.le hθ1.le hH.le
   have hlower : min (s.firstTrial T) (θ * δ) ≤ acceptedStep indicator θ T s :=
-    hstep ▸ hr.min_le_pow_mul hθ.le hθ1.le hsmall
+    min_le_acceptedStep hθ hθ1 ht (hm.trans_le hms) hδ hsmall
   refine ⟨r, hr, hstep, hstep ▸ mul_pos (pow_pos hθ _) hH, hclip, ?_⟩
   by_cases hrem : m ≤ T - s.time
   · have hfirst : m ≤ s.firstTrial T := by
@@ -81,7 +81,7 @@ theorem exists_le_adaptiveRun_time_eq {Φ : ℝ → E → ℝ → E}
       0 < h → h ≤ q.firstTrial T → indicator q.time q.value h ≤ 1 →
       κ * h ≤ proposal q.time q.value h ∧
         (h ≤ δg → h ≤ proposal q.time q.value h)) :
-    ∃ k ≤ ⌈(T - s.time) / m⌉₊ + 1,
+    ∃ k ≤ ⌈(T - s.time) / m⌉₊,
       (adaptiveRun Φ indicator proposal θ T Hmax s k).time = T ∧
       ∀ j, (adaptiveRun Φ indicator proposal θ T Hmax s j).time < T →
         let q := adaptiveRun Φ indicator proposal θ T Hmax s j
@@ -92,35 +92,36 @@ theorem exists_le_adaptiveRun_time_eq {Φ : ℝ → E → ℝ → E}
   let q := adaptiveRun Φ indicator proposal θ T Hmax s
   have hqsucc (k : ℕ) : q (k + 1) =
       adaptiveTransition Φ indicator proposal θ T Hmax (q k) := adaptiveRun_succ _ _ _ _ _ _ _ k
-  have hinv (k : ℕ) : (q k).time ≤ T ∧ ((q k).time < T → m ≤ (q k).proposal) := by
+  have hinv (k : ℕ) : (q k).time < T → m ≤ (q k).proposal := by
     induction k with
-    | zero => simpa only [q, adaptiveRun_zero] using And.intro hsT (fun _ ↦ hms)
+    | zero => simpa only [q, adaptiveRun_zero] using fun _ ↦ hms
     | succ k hk =>
       rw [hqsucc]
       by_cases ht : (q k).time < T
       · obtain ⟨r, hr, hstep, hpos, hclip, hfinal⟩ :=
-          acceptedStep_preterminal hθ hθ1 hm hmθδa (hk.2 ht) ht (hsmall k)
+          acceptedStep_preterminal hθ hθ1 hm hmθδa (hk ht) ht (hsmall k)
         have hp := hproposal k _ ht hpos hclip (by rw [hstep]; exact hr.indicator_le)
         rw [adaptiveTransition_of_lt ht]
-        refine ⟨by linarith [hclip.trans ((q k).firstTrial_le_sub T)], fun hnext ↦ ?_⟩
+        intro hnext
         have hmh : m ≤ acceptedStep indicator θ T (q k) :=
           hfinal.resolve_left (by intro heq; exact hnext.ne heq)
         exact le_min_of_le_of_mul_le hκ hmH hmh hmκδg hp.1 hp.2
       · simpa only [adaptiveTransition_of_le (le_of_not_gt ht)] using hk
   have hq0 : (q 0).time = s.time := by simp only [q, adaptiveRun_zero]
-  have hhit : ∃ k ≤ ⌈(T - s.time) / m⌉₊ + 1, (q k).time = T := by
+  have hhit : ∃ k ≤ ⌈(T - s.time) / m⌉₊, (q k).time = T := by
     rw [← hq0]
-    apply exists_le_eq_of_forall_lt_imp_eq_or_add_le hm (fun k ↦ (hinv k).1)
+    apply exists_le_eq_of_forall_lt_imp_eq_or_add_le hm
+      (fun k ↦ adaptiveRun_time_le hθ.le hθ1.le hsT k)
     intro k ht
     obtain ⟨_, _, _, _, _, hfinal⟩ :=
-      acceptedStep_preterminal hθ hθ1 hm hmθδa ((hinv k).2 ht) ht (hsmall k)
-    rw [hqsucc, time_adaptiveTransition_of_lt ht]
+      acceptedStep_preterminal hθ hθ1 hm hmθδa (hinv k ht) ht (hsmall k)
+    rw [adaptiveRun_succ, time_adaptiveTransition_of_lt ht]
     exact hfinal.imp_right (fun h ↦ by linarith)
   obtain ⟨k, hk, heq⟩ := hhit
   refine ⟨k, hk, heq, ?_⟩
   intro j ht
   obtain ⟨r, hr, hstep, hpos, hclip, hfinal⟩ :=
-    acceptedStep_preterminal hθ hθ1 hm hmθδa ((hinv j).2 ht) ht (hsmall j)
+    acceptedStep_preterminal hθ hθ1 hm hmθδa (hinv j ht) ht (hsmall j)
   refine ⟨r, hr, hstep, hpos, hclip, ?_⟩
   intro hnext
   apply hfinal.resolve_left
