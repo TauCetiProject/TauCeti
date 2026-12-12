@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Combination
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place.PiIntegralAdeles
+
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 
 /-!
 # Translations of the integral vacuum along a chain of spaces
@@ -17,12 +20,17 @@ A *translation* is a family `x = (x_j)_{j ≥ 0}` of finite adelic matrices `x_j
 (`TauCeti.WeilData.ChainTranslation`). For a scale `c` and signatures `s_j` of
 `Hom(X_j, X_{j+1})`, the translate of the integral vacuum by `x` in position `j` is
 `v_j(x) = ϱ_f(x_j) vac°` (`TauCeti.WeilData.chainTranslate`), a vacuum combination of size `1`
-(`TauCeti.WeilData.IsVacuumCombination.finHeisenbergOp_integralVacuum` applies to it directly).
+(`TauCeti.WeilData.IsVacuumCombination.finHeisenbergOp_integralVacuum` after
+`TauCeti.WeilData.chainTranslate_def`), and the translate by `0` is `vac°`
+(`TauCeti.WeilData.chainTranslate_zero`).
 
-A translation is *admissible for* a set of finite places `S` and a finite adele `a` if every entry
-of every `a * x_j` is integral at every place outside `S`
-(`TauCeti.WeilData.ChainTranslation.IsAdmissible`), and it is *supported on* `S` if every `x_j`
-vanishes at every place outside `S` (`TauCeti.WeilData.ChainTranslation.IsSupportedOn`).
+A translation is *admissible for* a set of finite places `S` and a finite adele `a` if the
+projection of every `a • x_j` onto the places outside `S` is an integral vector
+(`TauCeti.WeilData.ChainTranslation.IsAdmissible`), and it is *supported on* `S` if the projection
+of every `x_j` onto the places outside `S` is `0`
+(`TauCeti.WeilData.ChainTranslation.IsSupportedOn`); both are stated with the projection
+`IsDedekindDomain.FiniteAdeleRing.projectPlaces` and the integral vectors
+`IsDedekindDomain.FiniteAdeleRing.piIntegralAdeles`.
 In the application, `a` is the image in `𝔸_f` of a fixed integer of `E`, and `S` is the set of
 places dividing a level `q`.
 
@@ -36,12 +44,15 @@ places dividing a level `q`.
 ## Main results
 
 * `TauCeti.WeilData.ChainTranslation.isAdmissible_iff`,
-  `TauCeti.WeilData.ChainTranslation.isSupportedOn_iff`: the two conditions, unfolded.
+  `TauCeti.WeilData.ChainTranslation.isSupportedOn_iff`: the two conditions, unfolded, and
+  `TauCeti.WeilData.ChainTranslation.isAdmissible_iff_forall`,
+  `TauCeti.WeilData.ChainTranslation.isSupportedOn_iff_forall`: their coordinate forms.
 * `TauCeti.WeilData.ChainTranslation.IsAdmissible.mono`,
   `TauCeti.WeilData.ChainTranslation.IsSupportedOn.mono`: both conditions pass to larger sets of
   places.
 * `TauCeti.WeilData.ChainTranslation.IsSupportedOn.isAdmissible`: a translation supported on `S`
-  is admissible for `S` and every `a`.
+  is admissible for `S` and every `a`; in particular the zero translation is both.
+* `TauCeti.WeilData.chainTranslate_zero`: the translate by the zero translation is `vac°`.
 
 ## Provenance
 
@@ -55,7 +66,8 @@ levels `q`, `q′` are replaced by arbitrary sets of finite places.
 
 public section
 
-open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField
+open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum IsDedekindDomain.FiniteAdeleRing
+open NumberField
 open scoped NumberField.AdeleRing
 
 namespace TauCeti
@@ -76,44 +88,74 @@ variable {X : ℕ → Type*}
 namespace ChainTranslation
 
 /-- A translation `x` is **admissible** for a finite adele `a` and a set `S` of finite places if
-every entry of every `a * x_j` is integral at every finite place outside `S`. -/
+the projection of every `a • x_j` onto the places outside `S` is an integral vector, that is, every
+entry of every `a * x_j` is integral at every finite place outside `S`
+(`TauCeti.WeilData.ChainTranslation.isAdmissible_iff_forall`). -/
 def IsAdmissible (a : 𝔸ᶠ[E]) (S : Set (HeightOneSpectrum (𝓞 E))) (x : ChainTranslation E X) :
     Prop :=
-  ∀ j k, ∀ v ∉ S, (a * x j k) v ∈ v.adicCompletionIntegers E
+  ∀ j, projectPlaces Sᶜ (a • x j) ∈ piIntegralAdeles (𝓞 E) E (X (j + 1) × X j)
 
-/-- A translation `x` is **supported on** a set `S` of finite places if every `x_j` vanishes at
-every finite place outside `S`. -/
+/-- A translation `x` is **supported on** a set `S` of finite places if the projection of every
+`x_j` onto the places outside `S` is `0`, that is, every `x_j` vanishes at every finite place
+outside `S` (`TauCeti.WeilData.ChainTranslation.isSupportedOn_iff_forall`). -/
 def IsSupportedOn (S : Set (HeightOneSpectrum (𝓞 E))) (x : ChainTranslation E X) : Prop :=
-  ∀ j k, ∀ v ∉ S, x j k v = 0
+  ∀ j, projectPlaces Sᶜ (x j) = 0
 
 variable {a : 𝔸ᶠ[E]} {S S' : Set (HeightOneSpectrum (𝓞 E))} {x : ChainTranslation E X}
 
 theorem isAdmissible_iff :
-    IsAdmissible a S x ↔ ∀ j k, ∀ v ∉ S, (a * x j k) v ∈ v.adicCompletionIntegers E :=
+    IsAdmissible a S x ↔ ∀ j, projectPlaces Sᶜ (a • x j) ∈ piIntegralAdeles (𝓞 E) E _ :=
   Iff.rfl
 
-theorem isSupportedOn_iff : IsSupportedOn S x ↔ ∀ j k, ∀ v ∉ S, x j k v = 0 :=
+theorem isSupportedOn_iff : IsSupportedOn S x ↔ ∀ j, projectPlaces Sᶜ (x j) = 0 :=
   Iff.rfl
+
+/-- Admissibility in coordinates: every entry of every `a * x_j` is integral at every finite place
+outside `S`. -/
+theorem isAdmissible_iff_forall :
+    IsAdmissible a S x ↔ ∀ j k, ∀ v ∉ S, (a * x j k) v ∈ v.adicCompletionIntegers E := by
+  simp only [isAdmissible_iff, mem_piIntegralAdeles, projectPlaces_eq_smul, Pi.smul_apply,
+    smul_eq_mul, indicatorOne_mul_mem_integralAdeles_iff, Set.mem_compl_iff]
+
+/-- Support in coordinates: every `x_j` vanishes at every finite place outside `S`. -/
+theorem isSupportedOn_iff_forall : IsSupportedOn S x ↔ ∀ j k, ∀ v ∉ S, x j k v = 0 := by
+  simp only [isSupportedOn_iff, funext_iff, FiniteAdeleRing.ext_iff, projectPlaces_apply,
+    Pi.zero_apply, Set.mem_compl_iff]
+  refine forall_congr' fun j ↦ forall_congr' fun k ↦ forall_congr' fun v ↦ ?_
+  by_cases hv : v ∈ S <;> simp [hv]
+
+/-- The projection onto the places outside `S'` factors through the places outside `S`, for
+`S ⊆ S'`. -/
+private theorem projectPlaces_compl_of_subset (hS : S ⊆ S') {ι : Type*} (y : ι → 𝔸ᶠ[E]) :
+    projectPlaces S'ᶜ y = projectPlaces S'ᶜ (projectPlaces Sᶜ y) := by
+  rw [projectPlaces_projectPlaces_eq_inter, Set.inter_eq_left.2 (Set.compl_subset_compl.2 hS)]
 
 /-- Admissibility passes to a larger set of places. -/
 theorem IsAdmissible.mono (hx : IsAdmissible a S x) (hS : S ⊆ S') : IsAdmissible a S' x :=
-  fun j k v hv ↦ hx j k v fun h ↦ hv (hS h)
+  fun j ↦ projectPlaces_compl_of_subset hS (a • x j) ▸
+    projectPlaces_mem_piIntegralAdeles S'ᶜ (hx j)
 
 /-- Support passes to a larger set of places. -/
-theorem IsSupportedOn.mono (hx : IsSupportedOn S x) (hS : S ⊆ S') : IsSupportedOn S' x :=
-  fun j k v hv ↦ hx j k v fun h ↦ hv (hS h)
+theorem IsSupportedOn.mono (hx : IsSupportedOn S x) (hS : S ⊆ S') : IsSupportedOn S' x := by
+  intro j
+  rw [projectPlaces_compl_of_subset hS, hx j, projectPlaces_zero]
 
 /-- A translation supported on `S` is admissible for `S` and every finite adele `a`: outside `S`
-every entry of `a * x_j` is `0`. -/
+the projection of `a • x_j` is `a` times that of `x_j`, which is `0`. -/
 theorem IsSupportedOn.isAdmissible (hx : IsSupportedOn S x) (a : 𝔸ᶠ[E]) : IsAdmissible a S x := by
-  intro j k v hv
-  rw [FiniteAdeleRing.mul_apply, hx j k v hv, mul_zero]
+  intro j
+  rw [projectPlaces_eq_smul, smul_comm, ← projectPlaces_eq_smul, hx j, smul_zero]
   exact zero_mem _
 
 /-- The zero translation is supported on every set of places. -/
 @[simp]
 theorem isSupportedOn_zero : IsSupportedOn S (0 : ChainTranslation E X) :=
-  fun _ _ _ _ ↦ rfl
+  fun _ ↦ projectPlaces_zero _
+
+/-- The zero translation is admissible for every finite adele and every set of places. -/
+@[simp]
+theorem isAdmissible_zero : IsAdmissible a S (0 : ChainTranslation E X) :=
+  isSupportedOn_zero.isAdmissible a
 
 end ChainTranslation
 
@@ -130,6 +172,13 @@ theorem chainTranslate_def (c : ℂ) (s : ∀ j, X (j + 1) × X j → ℤˣ) (x 
     (j : ℕ) :
     W.chainTranslate c s x j = W.finHeisenbergOp (s j) (x j) (W.integralVacuum c (s j)) :=
   (rfl)
+
+/-- The translate by the zero translation is the integral vacuum `vac°`. -/
+@[simp]
+theorem chainTranslate_zero (c : ℂ) (s : ∀ j, X (j + 1) × X j → ℤˣ) (j : ℕ) :
+    W.chainTranslate c s 0 j = W.integralVacuum c (s j) := by
+  rw [chainTranslate_def, integralVacuum_def, map_smul, Pi.zero_apply,
+    W.finHeisenbergOp_dataVacuum (s j) (zero_mem _)]
 
 end WeilData
 
