@@ -14,7 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.ClassFunction
-import TauCeti.RingTheory.MvPolynomial.LocalizationAwayProdX
+import TauCeti.RingTheory.MvPolynomial.Localization.AwayProdX
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Vieta
 import TauCeti.RingTheory.Polynomial.Vieta
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant

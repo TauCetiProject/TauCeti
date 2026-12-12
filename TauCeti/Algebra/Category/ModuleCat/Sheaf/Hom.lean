@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocalIsomorphism
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PushforwardContinuous
 public import Mathlib.CategoryTheory.Sites.SheafHom
 public import Mathlib.CategoryTheory.Sites.Subsheaf
 public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
+import Mathlib.CategoryTheory.Sites.Spaces
 
 /-!
 # The sheaf of linear morphisms
@@ -361,6 +363,57 @@ lemma glueOfOpenCover_unique (ψ : M ⟶ N)
       congrArg _ htop
     _ = ((M.linearHomSectionsEquiv N).symm (glueOfOpenCover M N U hU φ hφ)).val V := by
       rw [glueOfOpenCover, Equiv.symm_apply_apply]
+
+/-- Restricting the glued morphism to a member of the cover recovers the local morphism. -/
+@[simp]
+lemma over_glueOfOpenCover (i : ι) :
+    (glueOfOpenCover M N U hU φ hφ).over (U i) = φ i := by
+  apply SheafOfModules.Hom.ext
+  apply PresheafOfModules.hom_ext
+  intro V
+  induction V using Opposite.rec with | op V => ?_
+  ext z
+  exact glueOfOpenCover_app M N U hU φ hφ i V.left V.hom.le z
+
+section Isomorphisms
+
+variable
+    {X : TopCat.{u₀}} {R : TopCat.Sheaf RingCat.{w₀} X}
+    (L N : SheafOfModules.{w₁} R) {ι : Type v₀} (U : ι → TopologicalSpace.Opens X)
+    (hU : iSup U = ⊤) (e : ∀ i, L.over (U i) ≅ N.over (U i))
+    (compat : ∀ i j (W : TopologicalSpace.Opens X) (hi : W ≤ U i) (hj : W ≤ U j)
+      (z : L.val.obj (op W)),
+      (e i).hom.val.app (op (Over.mk (homOfLE hi))) z =
+        (e j).hom.val.app (op (Over.mk (homOfLE hj))) z)
+
+/-- Gluing the homs of compatible local isomorphisms yields an isomorphism. -/
+theorem isIso_glueOfOpenCover :
+    IsIso (glueOfOpenCover L N U hU (fun i ↦ (e i).hom) compat) :=
+  SheafOfModules.isIso_of_coversTop
+    ((Opens.coversTop_iff (X : Type u₀) U).mpr
+      (TopologicalSpace.IsOpenCover.mk hU))
+    fun i ↦ by simpa using (show IsIso (e i).hom from inferInstance)
+
+/-- Glue compatible isomorphisms of module sheaves on an open cover. -/
+noncomputable def isoOfOpenCover : L ≅ N :=
+  let _ := isIso_glueOfOpenCover L N U hU e compat
+  asIso (glueOfOpenCover L N U hU (fun i ↦ (e i).hom) compat)
+
+/-- The forward map of the glued isomorphism glues the local forward maps. -/
+@[simp]
+lemma isoOfOpenCover_hom :
+    (isoOfOpenCover L N U hU e compat).hom =
+      glueOfOpenCover L N U hU (fun i ↦ (e i).hom) compat := by
+  simp only [isoOfOpenCover, asIso_hom]
+
+/-- The inverse of the glued isomorphism restricts to the local inverse on each cover member. -/
+@[simp]
+lemma isoOfOpenCover_inv_over (i : ι) :
+    (isoOfOpenCover L N U hU e compat).inv.over (U i) = (e i).inv := by
+  apply ((overFunctor R (U i)).mapIso (isoOfOpenCover L N U hU e compat)).inv_eq_inv (e i) |>.mpr
+  simp only [Functor.mapIso_hom, isoOfOpenCover_hom, over_glueOfOpenCover]
+
+end Isomorphisms
 
 end OpenCoverGluing
 
