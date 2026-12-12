@@ -184,7 +184,7 @@ theorem mul_assoc_of_mem_adjoin {a b c : CayleyDickson ℍ[R]}
     (ha : a ∈ NonUnitalAlgebra.adjoin R {1, x, y}) (hb : b ∈ NonUnitalAlgebra.adjoin R {1, x, y})
     (hc : c ∈ NonUnitalAlgebra.adjoin R {1, x, y}) : a * b * c = a * (b * c) := by
   have hsmul : ∀ r : R, r • (1 : CayleyDickson ℍ[R]) ∈ associativeNucleus (CayleyDickson ℍ[R]) :=
-    fun r => mem_associativeNucleus_iff.2 fun u v =>
+    fun r => mem_associativeNucleus_iff_associator.2 fun u v =>
       ⟨by rw [associator_smul_left, associator_one_left, smul_zero],
        by rw [associator_smul_middle, associator_one_middle, smul_zero],
        by rw [associator_smul_right, associator_one_right, smul_zero]⟩

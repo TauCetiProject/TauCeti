@@ -37,9 +37,10 @@ nucleus of a magma or non-associative ring.
 * `TauCeti.AlternativeLaws.associator_swap_left`, `TauCeti.AlternativeLaws.associator_swap_right`,
   `TauCeti.AlternativeLaws.associator_self_outer`, `TauCeti.AlternativeLaws.associator_rev`:
   alternating properties of the associator in an alternative ring.
-* `TauCeti.AlternativeLaws.associator_mul_left`,
+* `TauCeti.AlternativeLaws.associator_self_mul_middle`,
   `TauCeti.AlternativeLaws.associator_mul_self_middle_of_eq_zero`,
-  `TauCeti.AlternativeLaws.linearize_one`, `TauCeti.AlternativeLaws.linearize_two`:
+  `TauCeti.AlternativeLaws.mul_associator_add_associator_mul_middle_eq_zero`,
+  `TauCeti.AlternativeLaws.mul_associator_add_mul_associator_add_associator_mul_middle_eq_zero`:
   linearization identities in an alternative ring.
 * `TauCeti.AlternativeLaws.associator_mul_left_outer_of_mem_associativeNucleus`,
   `TauCeti.AlternativeLaws.associator_mul_right_outer_of_mem_associativeNucleus`,
@@ -98,7 +99,7 @@ theorem mem_associativeNucleus {R : Type*} [Mul R] {n : R} :
 
 /-- In a non-unital non-associative ring, `n` belongs to the associative nucleus iff the
 associator vanishes whenever `n` appears in any of the three positions. -/
-theorem mem_associativeNucleus_iff {R : Type*} [NonUnitalNonAssocRing R] {n : R} :
+theorem mem_associativeNucleus_iff_associator {R : Type*} [NonUnitalNonAssocRing R] {n : R} :
     n ∈ associativeNucleus R ↔
       ∀ x y : R, associator n x y = 0 ∧ associator x n y = 0 ∧ associator x y n = 0 := by
   simp only [associativeNucleus, Set.mem_ofPred_eq, associator_apply, sub_eq_zero]
@@ -170,7 +171,7 @@ associator: `associator x (y * n) z = associator x y (n * z)`. -/
 theorem associator_mul_middle_of_mem_associativeNucleus {R : Type*} [NonUnitalNonAssocRing R]
     {n : R} (hn : n ∈ associativeNucleus R) (x y z : R) :
     associator x (y * n) z = associator x y (n * z) := by
-  rw [mem_associativeNucleus_iff] at hn
+  rw [mem_associativeNucleus_iff_associator] at hn
   have hc := associator_cocycle x y n z
   rw [(hn y z).2.1, (hn (x * y) z).2.1, (hn x y).2.2] at hc
   exact sub_eq_zero.1 (by simpa using hc)
@@ -224,7 +225,7 @@ theorem associator_rev (hR : AlternativeLaws R) (x y z : R) :
 
 /-- Left multiplication identity for the associator in an alternative ring:
 `associator a (a * b) d = associator (a * a) b d - a * associator a b d`. -/
-theorem associator_mul_left (hR : AlternativeLaws R) (a b d : R) :
+theorem associator_self_mul_middle (hR : AlternativeLaws R) (a b d : R) :
     associator a (a * b) d = associator (a * a) b d - a * associator a b d := by
   have hc := associator_cocycle a a b d
   simp only [hR.associator_self_left, zero_mul, sub_zero] at hc
@@ -233,7 +234,7 @@ theorem associator_mul_left (hR : AlternativeLaws R) (a b d : R) :
   abel
 
 /-- **First linearization identity**: `a * associator b a d + associator a (b * a) d = 0`. -/
-theorem linearize_one (hR : AlternativeLaws R) (a b d : R) :
+theorem mul_associator_add_associator_mul_middle_eq_zero (hR : AlternativeLaws R) (a b d : R) :
     a * associator b a d + associator a (b * a) d = 0 := by
   -- In `associator_cocycle a b a d`, `associator a b a = 0` by the flexible law; swapping `(a * b)`
   -- and `(a * d)` past `a` exposes `associator a (a * b) d` and `associator a (a * d) b`, whose
@@ -241,23 +242,24 @@ theorem linearize_one (hR : AlternativeLaws R) (a b d : R) :
   have hc := associator_cocycle a b a d
   rw [hR.associator_self_outer, zero_mul, add_zero, hR.associator_swap_left a (a * b) d,
     sub_neg_eq_add, hR.associator_swap_right a (a * d) b, sub_neg_eq_add,
-    hR.associator_mul_left a b d, hR.associator_mul_left a d b,
+    hR.associator_self_mul_middle a b d, hR.associator_self_mul_middle a d b,
     hR.associator_swap_right (a * a) b d, hR.associator_swap_right a b d] at hc
   rw [← hc]
   simp only [mul_neg]
   abel
 
-/-- From `linearize_one`, if `associator s m d = 0` then `associator m (s * m) d = 0`. -/
+/-- From `mul_associator_add_associator_mul_middle_eq_zero`, if `associator s m d = 0` then
+`associator m (s * m) d = 0`. -/
 theorem associator_mul_self_middle_of_eq_zero (hR : AlternativeLaws R) {s m d : R}
     (h : associator s m d = 0) : associator m (s * m) d = 0 := by
-  have hlin := hR.linearize_one m s d
+  have hlin := hR.mul_associator_add_associator_mul_middle_eq_zero m s d
   rwa [h, mul_zero, zero_add] at hlin
 
 /-- **The left Moufang identity**: `x * y * x * z = x * (y * (x * z))`. -/
 theorem moufang_left (hR : AlternativeLaws R) (x y z : R) :
     x * y * x * z = x * (y * (x * z)) := by
   have hflex : x * y * x = x * (y * x) := sub_eq_zero.1 (hR.associator_self_outer x y)
-  have hlin := hR.linearize_one x y z
+  have hlin := hR.mul_associator_add_associator_mul_middle_eq_zero x y z
   rw [hflex]
   apply eq_of_sub_eq_zero
   have h : x * (y * x) * z - x * (y * (x * z)) =
@@ -287,18 +289,19 @@ theorem moufang_middle (hR : AlternativeLaws R) (x y z : R) :
   have hcyc : associator y z x = associator z x y := by
     rw [hR.associator_swap_left z y x, hR.associator_swap_right z x y, neg_neg]
   rw [hdiff, hcyc, hR.associator_swap_right x (z * x) y,
-    ← neg_eq_zero.2 (hR.linearize_one x z y)]
+    ← neg_eq_zero.2 (hR.mul_associator_add_associator_mul_middle_eq_zero x z y)]
   abel
 
 /-- **Second linearization identity**:
 `a * associator b c d + c * associator b a d + associator a (b * c) d + associator c (b * a) d = 0`,
-the linearization of `linearize_one` in `a`. -/
-theorem linearize_two (hR : AlternativeLaws R) (a b c d : R) :
+the linearization of `mul_associator_add_associator_mul_middle_eq_zero` in `a`. -/
+theorem mul_associator_add_mul_associator_add_associator_mul_middle_eq_zero
+    (hR : AlternativeLaws R) (a b c d : R) :
     a * associator b c d + c * associator b a d +
       associator a (b * c) d + associator c (b * a) d = 0 := by
-  have h := hR.linearize_one (a + c) b d
-  have ha := hR.linearize_one a b d
-  have hc := hR.linearize_one c b d
+  have h := hR.mul_associator_add_associator_mul_middle_eq_zero (a + c) b d
+  have ha := hR.mul_associator_add_associator_mul_middle_eq_zero a b d
+  have hc := hR.mul_associator_add_associator_mul_middle_eq_zero c b d
   rw [add_mul, mul_add, associator_add_middle, mul_add, mul_add, associator_add_left,
     associator_add_middle, associator_add_middle] at h
   have h' : (a * associator b a d + associator a (b * a) d) +
@@ -313,7 +316,7 @@ theorem linearize_two (hR : AlternativeLaws R) (a b c d : R) :
 satisfies `associator (x * n) y x = 0`. -/
 theorem associator_mul_left_outer_of_mem_associativeNucleus (hR : AlternativeLaws R) {n : R}
     (hn : n ∈ associativeNucleus R) (x y : R) : associator (x * n) y x = 0 := by
-  rw [mem_associativeNucleus_iff] at hn
+  rw [mem_associativeNucleus_iff_associator] at hn
   have hc := associator_cocycle x n y x
   rw [(hn y x).1, (hn x (y * x)).2.1, (hn x y).2.1, hR.associator_self_outer x (n * y)] at hc
   simpa using hc
@@ -321,21 +324,16 @@ theorem associator_mul_left_outer_of_mem_associativeNucleus (hR : AlternativeLaw
 /-- An element of the form `n * x` (`n` in the associative nucleus) in an alternative ring
 satisfies `associator x y (n * x) = 0`. -/
 theorem associator_mul_right_outer_of_mem_associativeNucleus (hR : AlternativeLaws R) {n : R}
-    (hn : n ∈ associativeNucleus R) (x y : R) : associator x y (n * x) = 0 := by
-  rw [mem_associativeNucleus_iff] at hn
-  have hc := associator_cocycle x y n x
-  rw [(hn y x).2.1, (hn (x * y) x).2.1, (hn x y).2.2, hR.associator_self_outer x (y * n)] at hc
-  simpa using hc
+    (hn : n ∈ associativeNucleus R) (x y : R) : associator x y (n * x) = 0 :=
+  (associator_mul_middle_of_mem_associativeNucleus hn x y x).symm.trans
+    (hR.associator_self_outer x (y * n))
 
 /-- An element of the form `x * n` (`n` in the associative nucleus) in an alternative ring
 satisfies `associator x (x * n) y = 0`. -/
 theorem associator_mul_middle_self_of_mem_associativeNucleus (hR : AlternativeLaws R) {n : R}
-    (hn : n ∈ associativeNucleus R) (x y : R) : associator x (x * n) y = 0 := by
-  rw [mem_associativeNucleus_iff] at hn
-  have hc := associator_cocycle x x n y
-  rw [(hn x y).2.1, (hn (x * x) y).2.1, (hn x x).2.2,
-    hR.associator_self_left x (n * y)] at hc
-  simpa [sub_eq_zero] using hc
+    (hn : n ∈ associativeNucleus R) (x y : R) : associator x (x * n) y = 0 :=
+  (associator_mul_middle_of_mem_associativeNucleus hn x x y).trans
+    (hR.associator_self_left x (n * y))
 
 end AlternativeLaws
 
