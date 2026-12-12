@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.ModelSpace
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
+public import TauCeti.Geometry.Symplectic.Cotangent.SmoothLiouville
 public import TauCeti.Geometry.Symplectic.StandardCompatible
 
 /-!
@@ -21,7 +22,11 @@ the canonical symplectic form `ω = -dλ` of `T*E` is the constant linear form
 
 that is `Σ dqᵢ ∧ dpᵢ` (`TauCeti.strongDualCotangentSymplecticForm`):
 `TauCeti.CotangentBundle.mpullback_modelSpaceDiffeomorph_constSmooth`. So `T*E` is
-symplectomorphic to the symplectic vector space `E × E*`, with no change of sign.
+symplectomorphic to the symplectic vector space `E × E*`, with no change of sign. In any
+dimension the coordinates also carry the linear Liouville form `λ_(q, p)(δq, δp) = p(δq)` to the
+Liouville form of `T*E`
+(`TauCeti.CotangentBundle.mpullback_modelSpaceDiffeomorph_cotangentLiouvilleSmoothForm`), so the
+exact prequantum lines of the two Liouville forms correspond.
 
 For the line, the further identification `p ↦ p 1` of a covector with its value on the unit vector
 gives the diffeomorphism `T*ℝ ≃ ℝ × ℝ`, `(q, p) ↦ (q, p 1)`
@@ -61,6 +66,22 @@ theorem mpullback_modelSpaceDiffeomorph_constSmooth (E : Type*) [NormedAddCommGr
   -- Both sides evaluate the linear form on the coordinate vectors `v` and `w`.
   exact congrArg₂ (fun a b ↦ strongDualCotangentSymplecticForm a b)
     (ContinuousLinearMap.id_apply v) (ContinuousLinearMap.id_apply w)
+
+/-- **The global coordinates of `T*E` carry the linear Liouville form to the Liouville form.** The
+coordinates `T*E ≃ E × (E →L[ℝ] ℝ)` pull the linear Liouville form `λ_(q, p)(δq, δp) = p(δq)` back
+to the Liouville form of `T*E`. No finite-dimensionality is needed. -/
+@[simp]
+theorem mpullback_modelSpaceDiffeomorph_cotangentLiouvilleSmoothForm (E : Type*)
+    [NormedAddCommGroup E] [NormedSpace ℝ E] :
+    SmoothForm.mpullback (modelSpaceDiffeomorph E) (modelSpaceDiffeomorph E).contMDiff
+        (cotangentLiouvilleSmoothForm E) =
+      liouvilleForm 𝓘(ℝ, E) E := by
+  refine Subtype.ext (funext fun z ↦ ContinuousAlternatingMap.ext fun v ↦ ?_)
+  rw [SmoothForm.mpullback_apply, cotangentLiouvilleSmoothForm_apply, liouvilleForm_apply,
+    mfderiv_modelSpaceDiffeomorph_apply, Bundle.mfderiv_proj_apply, snd_modelSpaceDiffeomorph]
+  -- Tangent vectors of `T*E` and of `E × E*` are their own coordinate vectors, which
+  -- `fromTangentSpace` leaves unchanged.
+  exact congrArg (fun w ↦ z.snd w.1) (NormedSpace.fromTangentSpace_apply (𝕜 := ℝ) _ (v 0))
 
 /-- On the line, the linear cotangent form is the standard area form in the coordinates
 `(q, p 1)`: a covector `p` is multiplication by `p 1`. -/
