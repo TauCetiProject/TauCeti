@@ -94,10 +94,11 @@ private theorem range_mvfderiv_eq_map_ker (x : sphericalPendulumPhaseSpace) :
     (contDiff_sphericalPendulumEnergyMomentum (n := 1)).contMDiff.mdifferentiableAt one_ne_zero
   have h := range_mfderiv_comp hF hval
   rw [range_mfderiv_coe_sphericalPendulumPhaseSpace, mfderiv_eq_fderiv] at h
-  rw [← Submodule.map_top, Submodule.map_mvfderiv_eq_map_mfderiv, Submodule.map_top]
+  rw [TauCeti.range_mvfderiv]
   -- `F` on the phase space is `F ∘ Subtype.val`, and the tangent spaces of the model spaces
-  -- `ℝ³ × ℝ³` and `ℝ × ℝ` are these spaces themselves.
-  exact h
+  -- `ℝ³ × ℝ³` and `ℝ × ℝ` are these spaces themselves, the identification of the tangent space of
+  -- `ℝ × ℝ` with `ℝ × ℝ` being the identity map.
+  exact (congrArg (Submodule.map _) h).trans (Submodule.map_id _)
 
 /-- A point of the phase space is a regular point of the energy–momentum map `F = (H, J)` on the
 phase space exactly when the differential of `F` maps the tangent space `ker dg` onto `ℝ²`. -/

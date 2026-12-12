@@ -112,7 +112,9 @@ theorem mfderiv_toContinuousLinearMap_apply
   have h' := mfderiv_comp_apply x (ContinuousLinearMap.apply ℝ ℝ ξ).mdifferentiableAt hf v
   rw [← hcomp, (ContinuousLinearMap.apply ℝ ℝ ξ).mfderiv_eq] at h'
   -- Both sides are `dμ_ξ (v)`.
-  exact h'.symm.trans ((mvfderiv_apply_eq_mfderiv_apply (fun y ↦ μ y ξ) x v).symm.trans
+  exact h'.symm.trans
+    (((mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply (fun y ↦ μ y ξ) x v).trans
+      (NormedSpace.fromTangentSpace_symm_apply _ _)).trans
     ((h.differential_apply x v ξ).symm.trans
       (congrFun (LinearMap.coe_toContinuousLinearMap' (h.differential x v)) ξ).symm))
 

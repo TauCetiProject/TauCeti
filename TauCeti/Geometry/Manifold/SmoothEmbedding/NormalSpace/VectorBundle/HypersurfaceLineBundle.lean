@@ -91,8 +91,10 @@ theorem coordChange_definingFunctions {x₀ x₁ y : Z} (h₀ : i y ∈ L.baseSe
   have hc := L.definingFunctions.coordChange_mfderiv hn hdim h₀ h₁ v
   -- the defining function chosen at `x` is the local equation chosen at `i x`
   simp only [smul_apply, smul_eq_mul] at hd
-  simp only [definingFunctions_apply, ← mvfderiv_apply_eq_mfderiv_apply, hd] at hc
-  rw [← mvfderiv_apply_eq_mfderiv_apply, hc, core_coordChange_apply]
+  simp only [definingFunctions_apply, mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+    NormedSpace.fromTangentSpace_symm_apply, hd] at hc
+  rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+    NormedSpace.fromTangentSpace_symm_apply, hc, core_coordChange_apply]
 
 /-- In the chart of the line bundle of `range i` at `i x₀`, the image under the differential of
 the local equation at `i x` of a normal vector at `x` is read as its image under the differential
@@ -195,7 +197,8 @@ theorem localTriv_normalBundleDiffeomorph_normalClass {a : M} {x : Z} (hx : i x 
   rw [hS.mvfderiv_eq, hd, normalBundleDiffeomorph_apply]
   simp only [VectorBundleCore.localTriv_apply, core_indexAt,
     SmoothEmbedding.DefiningFunctions.normalEquiv_normalClass, definingFunctions_apply,
-    ← mvfderiv_apply_eq_mfderiv_apply, core_coordChange_apply]
+    mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+    NormedSpace.fromTangentSpace_symm_apply, core_coordChange_apply]
 
 end Embedding
 

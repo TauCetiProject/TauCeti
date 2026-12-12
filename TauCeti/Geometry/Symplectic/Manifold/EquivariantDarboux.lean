@@ -196,7 +196,8 @@ private theorem IsSymplectic.exists_equivariant_darbouxChart_aux {form : SmoothT
   have hvec : (fun i ↦ mfderiv I 𝓘(ℝ, E) chart x (![v, w] i)) =
         ![mvfderiv I chart x v, mvfderiv I chart x w] := by
     ext i
-    fin_cases i <;> simp [mvfderiv_apply_eq_mfderiv_apply]
+    fin_cases i <;> exact ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans
+      (NormedSpace.fromTangentSpace_apply (E := E) _ _)).symm
   rw [SmoothBundleForm.eval₂_apply, hcη x hx, hvec]
   exact (hη0 _ _).trans (hform.isNondegenerate.symplecticFormAt_apply x₀ _ _).symm
 

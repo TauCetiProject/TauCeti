@@ -87,7 +87,7 @@ theorem coeff_covariantDerivative_eq_add_sum [Fintype ι] (hn : 1 ≤ n) {x : M}
     hσ]
   have hδ (i : ι) (c : ℝ) : hs.coeff l x (c • s i x) = if i = l then c else 0 := by
     rw [map_smul, hs.coeff_apply_self hx, smul_eq_mul, mul_ite, mul_one, mul_zero]
-  simp [-mvfderiv_apply_eq_mfderiv_apply, map_sum, hδ, Finset.sum_add_distrib, add_comm]
+  simp [map_sum, hδ, Finset.sum_add_distrib, add_comm]
 
 /-- **The change of frame formula for connection forms.** Let `s` and `t` be local frames, and
 write `Pᵐⱼ = tᵐ(sⱼ)` for the coefficients of `sⱼ` in `t`. Then the connection forms of `s` are

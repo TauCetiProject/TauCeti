@@ -269,7 +269,8 @@ theorem IsLeviCivitaConnection.eval₂_cartanTwoForm_mechanicalLagrangian_zero
     exact legendreChartDeriv_apply g z.proj z.snd _
   have hE : mvfderiv I.tangent (lagrangianEnergy (mechanicalLagrangian g 0)) z
       ((a, b) : TangentSpace I.tangent z) = 2⁻¹ * (G u b + (G b u + DG a u u)) := by
-    refine (mvfderiv_apply_eq_mfderiv_apply _ z _).trans ?_
+    refine ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ z _).trans
+      (NormedSpace.fromTangentSpace_apply _ _)).trans ?_
     rw [(hasMFDerivAt_lagrangianEnergy_mechanicalLagrangian_zero g z).mfderiv]
     exact energyChartDeriv_apply g z.proj z.snd (a, b)
   -- `ω_L = FL^* ω`, and `ω` is the linear cotangent form in the chart at `FL(z)`.
