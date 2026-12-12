@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
+public import Mathlib.CategoryTheory.Linear.FunctorCategory
 
 /-!
 # Basic facts about commutative algebras
@@ -25,6 +26,7 @@ only algebras in the universe of `k`.
 * `CommAlgCat.reflectsIsomorphisms_forget₂CommRingCat`: the forgetful functor to commutative rings
   reflects isomorphisms.
 * `CommAlgCat.Hom.toRingHom_comp`: the ring map of a composite is the composite of the ring maps.
+* `CommAlgCat.forgetSMul`: scaling by `l ∈ k`, a natural endomorphism of `forget (CommAlgCat k)`.
 -/
 
 public section
@@ -64,5 +66,16 @@ instance reflectsIsomorphisms_forget₂CommRingCat :
 lemma Hom.toRingHom_comp (f : R ⟶ S) (g : S ⟶ T) :
     (f ≫ g).hom.toRingHom = g.hom.toRingHom.comp f.hom.toRingHom := by
   simp only [hom_comp, AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom]
+
+/-- Scaling by `l`, a natural endomorphism of the forgetful functor `forget (CommAlgCat k)`. -/
+noncomputable def forgetSMul (l : k) : forget (CommAlgCat.{v} k) ⟶ forget (CommAlgCat.{v} k) :=
+  Functor.whiskerRight (l • 𝟙 (forget₂ (CommAlgCat.{v} k) (AlgCat.{v} k) ⋙
+    forget₂ (AlgCat.{v} k) (ModuleCat.{v} k))) (forget (ModuleCat.{v} k))
+
+/-- The component of `forgetSMul l` at `A` multiplies by `l`. -/
+@[simp]
+theorem forgetSMul_app (l : k) (A : CommAlgCat.{v} k) :
+    (forgetSMul l).app A = TypeCat.ofHom (fun a : A ↦ l • a) := by
+  ext a; simp [forgetSMul]
 
 end CommAlgCat

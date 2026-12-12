@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Modulus
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -55,6 +56,8 @@ on `T`.
 * `ContinuousLinearMap.modulus_adjoint_comp_polarFactor`: the left polar decomposition
   `|T†| U = T`.
 * `ContinuousLinearMap.polarFactor_eq_comp_inverse`: `U = T |T|⁻¹` when `|T|` is invertible.
+* `ContinuousLinearMap.IsInvertible.isInvertible_smul_add_smul_polarFactor`: for invertible `T`
+  and `c > 0`, the operators `(1 - τ) T + τ c U`, `0 ≤ τ ≤ 1`, are invertible.
 * `ContinuousLinearMap.norm_sub_polarFactor_le`: `‖T - U‖ ≤ ‖|T| - 1‖` for an endomorphism `T`.
 * `ContinuousLinearMap.continuousOn_polarFactor`: on real Hilbert spaces, `U` depends
   continuously on `T` where `|T|` is invertible.
@@ -350,6 +353,32 @@ theorem polarFactor_eq_comp_inverse (hT : IsUnit T.modulus) :
 theorem isUnit_polarFactor (T : E →L[𝕜] E) (hT : IsUnit T) : IsUnit T.polarFactor := by
   have hP := (isStrictlyPositive_modulus_of_isInvertible (isInvertible_iff_isUnit.mpr hT)).isUnit
   exact hP.mul_right_iff.mp (by simpa only [mul_def, polarFactor_comp_modulus] using hT)
+
+/-- **The straight line from an invertible operator to a multiple of its polar factor.** For an
+invertible operator `T : E →L[ℂ] F` with polar factor `U` and `c > 0`, every operator
+`(1 - τ) T + τ c U` with `0 ≤ τ ≤ 1` is invertible: it is `U ((1 - τ) |T| + τ c)`, where `U` is
+unitary and the second factor is strictly positive. -/
+theorem IsInvertible.isInvertible_smul_add_smul_polarFactor {E F : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℂ E] [CompleteSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
+    [CompleteSpace F] {T : E →L[ℂ] F} (hT : T.IsInvertible) {c : ℝ} (hc : 0 < c) {τ : ℝ}
+    (hτ : τ ∈ Set.Icc (0 : ℝ) 1) :
+    (((1 - τ : ℝ) : ℂ) • T + ((τ * c : ℝ) : ℂ) • T.polarFactor).IsInvertible := by
+  have hU : T.polarFactor.IsInvertible := IsInvertible.of_inverse
+    (polarFactor_comp_adjoint_polarFactor_of_denseRange hT.surjective.denseRange)
+    (adjoint_polarFactor_comp_polarFactor_of_injective hT.injective)
+  -- The positive factor `(1 - τ) |T| + τ c` is strictly positive.
+  have hP : IsStrictlyPositive ((1 - τ) • T.modulus + (τ * c) • (1 : E →L[ℂ] E)) := by
+    rcases hτ.2.lt_or_eq with hτ1 | rfl
+    · exact _root_.IsStrictlyPositive.add_nonneg
+        ((isStrictlyPositive_modulus_of_isInvertible hT).smul (sub_pos.mpr hτ1))
+        (smul_nonneg (mul_nonneg hτ.1 hc.le) zero_le_one)
+    · simpa using isStrictlyPositive_one.smul hc
+  have hdecomp : ((1 - τ : ℝ) : ℂ) • T + ((τ * c : ℝ) : ℂ) • T.polarFactor =
+      T.polarFactor ∘L ((1 - τ) • T.modulus + (τ * c) • (1 : E →L[ℂ] E)) := by
+    ext x
+    simp [← Complex.coe_smul]
+  rw [hdecomp]
+  exact hU.comp (isInvertible_iff_isUnit.mpr hP.isUnit)
 
 /-- The polar factor `U` of an endomorphism `T` satisfies `‖T - U‖ ≤ ‖|T| - 1‖`. -/
 theorem norm_sub_polarFactor_le (T : E →L[𝕜] E) : ‖T - T.polarFactor‖ ≤ ‖T.modulus - 1‖ :=

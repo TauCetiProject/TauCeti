@@ -47,6 +47,8 @@ manifold `N` may have boundary and corners, and no orientation is involved.
 * `IsCompact.hasFDerivAt_setIntegral_of_contMDiffAt`,
   `IsCompact.extDeriv_setIntegral_of_contMDiffAt`: differentiation and exterior differentiation
   under the integral sign over a compact set of parameters.
+* `IsCompact.hasDerivAt_setIntegral_of_contMDiffAt`: differentiation of a compact set integral
+  with a real parameter.
 * `IsCompact.hasFDerivAt_integral_of_contMDiffAt`: differentiation under the integral sign for an
   integrand vanishing outside a fixed compact set, for a parameter in a normed space.
 * `IsCompact.hasDerivAt_parametric_integral`, `IsCompact.hasDerivAt_deriv_parametric_integral`:
@@ -169,6 +171,19 @@ theorem _root_.IsCompact.hasFDerivAt_integral_of_contMDiffAt {g : E' → N → F
 
 variable {f : ℝ → N → F} {t₀ : ℝ}
 
+/-- For a real parameter, the derivative of an integral over a compact measurable set of
+finite measure is the set integral of the partial derivative. -/
+theorem _root_.IsCompact.hasDerivAt_setIntegral_of_contMDiffAt (hK : IsCompact K)
+    (hKm : MeasurableSet K) (hμK : μ K ≠ ⊤)
+    (hf : ∀ a ∈ K, ContMDiffAt (𝓘(ℝ).prod J) 𝓘(ℝ, F) 1 (uncurry f) (t₀, a)) :
+    HasDerivAt (fun t ↦ ∫ a in K, f t a ∂μ) (∫ a in K, deriv (fun s ↦ f s a) t₀ ∂μ)
+      t₀ := by
+  have heval := (ContinuousLinearMap.toSpanSingletonCLE (𝕜 := ℝ) (E := F)).symm.integral_comp_comm
+    (μ := μ.restrict K) (fun a ↦ fderiv ℝ (fun s ↦ f s a) t₀)
+  simp only [ContinuousLinearMap.toSpanSingletonCLE_symm_apply, fderiv_apply_one_eq_deriv] at heval
+  rw [heval]
+  exact (hK.hasFDerivAt_setIntegral_of_contMDiffAt hKm hμK hf).hasDerivAt
+
 /-- **Differentiation under the integral sign for an integrand vanishing outside a fixed compact
 set.** Let `K` be a compact measurable set of finite measure such that, for `t` near `t₀`, the
 function `f t` vanishes outside `K`. If `(t, a) ↦ f t a` is `C¹` at every point `(t₀, a)` with
@@ -178,12 +193,14 @@ theorem _root_.IsCompact.hasDerivAt_parametric_integral (hK : IsCompact K)
     (hf : ∀ a ∈ K, ContMDiffAt (𝓘(ℝ).prod J) 𝓘(ℝ, F) 1 (uncurry f) (t₀, a))
     (hfK : ∀ᶠ t in 𝓝 t₀, ∀ a ∉ K, f t a = 0) :
     HasDerivAt (fun t ↦ ∫ a, f t a ∂μ) (∫ a, deriv (fun s ↦ f s a) t₀ ∂μ) t₀ := by
-  -- Evaluating the integrated derivative at `1` commutes with the integral.
-  have e := (ContinuousLinearMap.toSpanSingletonCLE (𝕜 := ℝ) (E := F)).symm.integral_comp_comm
-    (μ := μ) (fun a ↦ fderiv ℝ (fun s ↦ f s a) t₀)
-  simp only [ContinuousLinearMap.toSpanSingletonCLE_symm_apply, fderiv_apply_one_eq_deriv] at e
-  rw [e]
-  exact (hK.hasFDerivAt_integral_of_contMDiffAt hKm hμK hf hfK).hasDerivAt
+  have hset := hK.hasDerivAt_setIntegral_of_contMDiffAt hKm hμK hf
+  have hzero (a : N) (ha : a ∉ K) : deriv (fun t ↦ f t a) t₀ = 0 := by
+    have heq : (fun t ↦ f t a) =ᶠ[𝓝 t₀] fun _ ↦ (0 : F) := hfK.mono fun t ht ↦ ht a ha
+    rw [heq.deriv_eq, deriv_const]
+  have hint : (fun t ↦ ∫ a in K, f t a ∂μ) =ᶠ[𝓝 t₀] fun t ↦ ∫ a, f t a ∂μ :=
+    hfK.mono fun t ht ↦ setIntegral_eq_integral_of_forall_compl_eq_zero ht
+  rw [setIntegral_eq_integral_of_forall_compl_eq_zero hzero] at hset
+  exact hset.congr_of_eventuallyEq hint.symm
 
 /-- **The second derivative of the integral of an integrand vanishing outside a fixed compact
 set.** Let `K` be a compact measurable set of finite measure such that, for `t` near `t₀`, the

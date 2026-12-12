@@ -79,7 +79,8 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
 
 * `TauCeti.FramedHermitianSpace.mem_finiteRationalPoints_iff`: `Γ_{V,f}` consists of the
   `x_f⁻¹ γ x_f`, and `TauCeti.FramedHermitianSpace.finiteRationalPoints_eq_map`: it is the image of
-  `Γ_V` in `G_f`.
+  `Γ_V` in `G_f`, and `TauCeti.FramedHermitianSpace.rationalPointsEquivFinite`: the bijection
+  `Γ_V ≃ Γ_{V,f}`, `γ ↦ γ_f`.
 * `TauCeti.FramedHermitianSpace.isHermitian_gram`, `TauCeti.FramedHermitianSpace.isUnit_gram`: the
   matrix `J` of a space is hermitian and invertible, and
   `TauCeti.FramedHermitianSpace.posDef_map_gram`: for a definite frame it is positive definite at
@@ -409,6 +410,24 @@ theorem finiteRationalPoints_eq_map :
     V.finiteRationalPoints = V.rationalPoints.map (adelicUnitaryGroup.finitePart E s) := by
   rw [finiteRationalPoints_def, rationalPoints_def, ← MonoidHom.range_comp]
   exact congrArg MonoidHom.range (MonoidHom.ext fun γ ↦ (V.finitePart_rationalEmbedding γ).symm)
+
+/-- The bijection `Γ_V ≃ Γ_{V,f}`, `γ ↦ γ_f`: both are images of `U(J)(E⁺)` under injective
+embeddings. -/
+def rationalPointsEquivFinite : V.rationalPoints ≃* V.finiteRationalPoints :=
+  (MulEquiv.subgroupCongr V.rationalPoints_def).trans <|
+    (MonoidHom.ofInjective V.rationalEmbedding_injective).symm.trans <|
+      (MonoidHom.ofInjective V.finiteRationalEmbedding_injective).trans
+        (MulEquiv.subgroupCongr V.finiteRationalPoints_def).symm
+
+/-- `rationalPointsEquivFinite` is the finite component. -/
+@[simp]
+theorem coe_rationalPointsEquivFinite (γ : V.rationalPoints) :
+    (V.rationalPointsEquivFinite γ : finiteAdelicUnitaryGroup E ι) =
+      adelicUnitaryGroup.finitePart E s γ := by
+  rw [rationalPointsEquivFinite, MulEquiv.trans_apply, MulEquiv.trans_apply,
+    MulEquiv.trans_apply, MulEquiv.subgroupCongr_symm_apply, MonoidHom.ofInjective_apply,
+    ← finitePart_rationalEmbedding, MonoidHom.apply_ofInjective_symm,
+    MulEquiv.subgroupCongr_apply]
 
 /-- `Γ_{V,f}` consists of the conjugates `x_f⁻¹ γ x_f` of the elements `γ ∈ U(J)(E⁺)` by the
 finite component `x_f` of the frame. -/

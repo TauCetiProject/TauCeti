@@ -6,10 +6,12 @@ Authors: Codex
 module
 
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
+public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
-import TauCeti.Algebra.TensorProduct.BaseChange
+import Mathlib.Topology.Algebra.OpenSubgroup
+public import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
@@ -37,8 +39,11 @@ An algebra morphism between scalar extensions
 therefore descends uniquely if and only if it commutes with the scalar-factor action.
 This supplies the underlying algebra map for descent of coordinate bialgebra morphisms.
 
+For integral extensions, each tensor also has an open stabilizer in the Krull topology.
+
 ## Main declarations
 
+* `TauCeti.ScalarAut.stabilizer_isOpen_of_isIntegral`: tensors have open stabilizers.
 * `TauCeti.GaloisDescent.tensorProduct_forall_map_eq_self_iff_exists_one_tmul_eq`: the fixed
   tensors are exactly those coming from the original vector space.
 * `Submodule.baseChange_comap_eq_of_forall_map_mem`: a stable subspace of a scalar
@@ -57,6 +62,30 @@ This supplies the underlying algebra map for descent of coordinate bialgebra mor
 public section
 
 open scoped TensorProduct
+
+namespace TauCeti.ScalarAut
+
+/-- For an integral field extension, every tensor has an open stabilizer for the scalar-factor
+action of the Galois group. -/
+theorem stabilizer_isOpen_of_isIntegral {k K A : Type*} [Field k] [Field K] [Algebra k K]
+    [Algebra.IsIntegral k K] [AddCommMonoid A] [Module k A] (x : K ⊗[k] A) :
+    IsOpen (MulAction.stabilizer Gal(K/k) x : Set Gal(K/k)) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a x =>
+      refine Subgroup.isOpen_mono (H₁ := MulAction.stabilizer Gal(K/k) a)
+        ?_ (_root_.stabilizer_isOpen_of_isIntegral a)
+      intro σ hσ
+      rw [MulAction.mem_stabilizer_iff, AlgEquiv.smul_def] at hσ
+      rw [MulAction.mem_stabilizer_iff, smul_tmul, hσ]
+  | add x y hx hy =>
+      refine Subgroup.isOpen_mono
+        (H₁ := MulAction.stabilizer Gal(K/k) x ⊓ MulAction.stabilizer Gal(K/k) y)
+        ?_ (hx.inter hy)
+      intro σ hσ
+      rw [Subgroup.mem_inf, MulAction.mem_stabilizer_iff, MulAction.mem_stabilizer_iff] at hσ
+      rw [MulAction.mem_stabilizer_iff, smul_add_tensor, hσ.1, hσ.2]
+
+end TauCeti.ScalarAut
 
 namespace TauCeti.GaloisDescent
 

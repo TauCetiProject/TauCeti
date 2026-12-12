@@ -22,6 +22,8 @@ all of which a construction transporting a group of matrices along a change of s
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.map_eq_unitsMap`: `map f` is `Units.map` of `f.mapMatrix`, the form
+  of lemmas stated for semiring homomorphisms.
 * `Matrix.GeneralLinearGroup.piEquiv_apply_eq_map_eval`: a component of a matrix over a product
   is its image under evaluation.
 * `Matrix.GeneralLinearGroup.piEquiv_mapEquiv_apply_eq_map` and
@@ -70,6 +72,11 @@ public section
 namespace Matrix.GeneralLinearGroup
 
 variable {n R S : Type*} [DecidableEq n] [Fintype n] [CommRing R] [CommRing S]
+
+/-- Change of scalars `map f` is `Units.map` of the entrywise ring hom `f.mapMatrix`; this lets a
+lemma stated with `Units.map`, such as `map_inverseTranspose`, be applied to `map f`. -/
+theorem map_eq_unitsMap (f : R →+* S) :
+    map (n := n) f = Units.map (MonoidHom.ofClass (f.mapMatrix (m := n))) := rfl
 
 /-- The component of an invertible matrix over a product of rings is its image under the
 corresponding evaluation homomorphism. -/
