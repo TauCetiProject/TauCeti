@@ -27,7 +27,8 @@ transvections. Throughout, the polar form of `Q` is nondegenerate and `Q` vanish
 **Reflections.** The product of the reflections in two vectors of the same nonzero norm lies in
 `EO(Q)` (`QuadraticMap.reflection_mul_reflection_mem_elementaryOrthogonalGroup`): the two
 vectors are conjugate under `EO(Q)`, hence so are the reflections, and `O(Q)` normalizes `EO(Q)`.
-Consequently the commutator of a reflection with any isometry lies in `EO(Q)`
+Consequently the commutator of a reflection with any isometry, which is the product of two such
+reflections (`TauCeti.QuadraticMap.commutatorElement_reflection`), lies in `EO(Q)`
 (`QuadraticMap.commutatorElement_reflection_mem_elementaryOrthogonalGroup`). Neither statement has
 a hypothesis on the characteristic or on the dimension.
 
@@ -37,9 +38,9 @@ a hypothesis on the characteristic or on the dimension.
 dimension is greater than four, then `EO(Q)` is perfect, and it is the derived subgroup of every
 group `H` with `EO(Q) ≤ H ≤ O(Q)`
 (`QuadraticMap.commutator_eq_elementaryOrthogonalGroup_of_le_orthogonalGroup`); in particular
-`EO(Q)` is the derived subgroup of `O(Q)` and of the special orthogonal group, classically written
-`Ω(Q)`. The derived central quotient of such a group `H` is therefore `EO(Q)` modulo its centre,
-and it is simple
+`EO(Q)`, classically written `Ω(Q)`, is the derived subgroup of `O(Q)` and of the special
+orthogonal group `SO(Q)`. The derived central quotient of such a group `H` is therefore `EO(Q)`
+modulo its centre, and it is simple
 (`QuadraticMap.isSimpleGroup_derivedCentralQuotient_of_le_orthogonalGroup`).
 
 **Finite fields.** Over a finite field a quadratic space of dimension greater than four contains
@@ -68,16 +69,6 @@ namespace QuadraticMap
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {Q : QuadraticForm K V}
 
-/-- For an isometry `g`, the commutator of the reflection in `x` with `g` is the product of the
-reflections in `x` and in `g x`, by the conjugation law `g τ_x g⁻¹ = τ_{g x}`. -/
-private theorem commutatorElement_reflection_eq {g : V ≃ₗ[K] V} (hg : g ∈ orthogonalGroup Q)
-    (x : V) [Invertible (Q x)] [Invertible (Q (g x))] :
-    ⁅reflection Q x, g⁆ = reflection Q x * reflection Q (g x) := by
-  have hconj : g * reflection Q x * g⁻¹ = reflection Q (g x) := by
-    simpa using congrArg Subtype.val (mul_reflectionOrthogonal_mul_inv Q ⟨g, hg⟩ x)
-  rw [← hconj, commutatorElement_def, reflection_inv]
-  simp only [mul_assoc]
-
 /-- **The product of two reflections in vectors of equal norm is elementary.** Over a field, let
 the polar form of `Q` be nondegenerate, and let `Q` vanish on a subspace of dimension at least
 two. If `Q x = Q y` is nonzero, then the product of the reflections in `x` and `y` lies in the
@@ -91,7 +82,7 @@ theorem reflection_mul_reflection_mem_elementaryOrthogonalGroup
   -- Some `g ∈ EO(Q)` sends `x` to `y`, and `EO(Q)` contains the conjugates of `g` by isometries.
   obtain ⟨g, hg, rfl⟩ :=
     exists_mem_elementaryOrthogonalGroup_apply_eq_of_map_eq hQ hW hW₂ hxy hx hy
-  rw [← commutatorElement_reflection_eq (elementaryOrthogonalGroup_le_orthogonalGroup hg) x,
+  rw [← commutatorElement_reflection (elementaryOrthogonalGroup_le_orthogonalGroup hg) x,
     commutatorElement_def]
   exact mul_mem (mul_mul_inv_mem_elementaryOrthogonalGroup (reflection_mem_orthogonalGroup Q x) hg)
     (inv_mem hg)
@@ -106,7 +97,7 @@ theorem commutatorElement_reflection_mem_elementaryOrthogonalGroup
     (hg : g ∈ orthogonalGroup Q) : ⁅reflection Q x, g⁆ ∈ elementaryOrthogonalGroup Q := by
   have hgx : Q (g x) = Q x := map_app_of_mem_orthogonalGroup hg x
   let _ : Invertible (Q (g x)) := ‹Invertible (Q x)›.copy _ hgx
-  rw [commutatorElement_reflection_eq hg x]
+  rw [commutatorElement_reflection hg x]
   exact reflection_mul_reflection_mem_elementaryOrthogonalGroup hQ hW hW₂ hgx.symm
 
 /-- **The derived subgroup of the orthogonal group is contained in the elementary orthogonal

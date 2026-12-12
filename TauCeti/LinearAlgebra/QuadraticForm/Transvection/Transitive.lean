@@ -48,8 +48,7 @@ theorem exists_mem_elementaryOrthogonalGroup_apply_eq_of_map_eq
     (hQ : (polarBilin Q).Nondegenerate) {W : Submodule K V} (hW : Q.IsTotallyIsotropic W)
     (hW₂ : 2 ≤ finrank K W) {x y : V} (hxy : Q x = Q y) (hx : x ≠ 0) (hy : y ≠ 0) :
     ∃ g ∈ elementaryOrthogonalGroup Q, g x = y := by
-  have hrad : Q.radical = ⊥ := eq_bot_iff.mpr fun z hz => hQ.1 z fun t => by
-    rw [LinearMap.mem_ker.mp (Q.radical_le_ker_polarBilin hz), LinearMap.zero_apply]
+  have hrad : Q.radical = ⊥ := (nondegenerate_of_nondegenerate_polarBilin hQ).radical_eq_bot
   have hiso : ¬Q.Anisotropic := by
     obtain ⟨e, he, he₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (p := W) <| by
       rintro rfl
