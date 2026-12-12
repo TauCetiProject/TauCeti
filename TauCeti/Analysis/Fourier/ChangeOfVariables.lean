@@ -269,14 +269,8 @@ theorem eLpNorm_fourierInv_comp_inv_smul (g : E → F) {R : ℝ} (hR : 0 < R) (r
     eLpNorm (𝓕⁻ fun ξ ↦ g (R⁻¹ • ξ)) r volume =
       ENNReal.ofReal (R ^ ((finrank ℝ E : ℝ) - finrank ℝ E / r.toReal)) *
         eLpNorm (𝓕⁻ g) r volume := by
-  -- `𝓕⁻ h = 𝓕 h ∘ neg`, and the reflection preserves Lebesgue measure.
-  have hneg (h : E → F) : eLpNorm (𝓕⁻ h) r volume = eLpNorm (𝓕 h) r volume := by
-    have hmap : eLpNorm (𝓕 h) r (volume.map Neg.neg) = eLpNorm (fun x ↦ 𝓕 h (-x)) r volume :=
-      measurableEmbedding_neg.eLpNorm_map_measure
-    rw [Measure.map_neg_eq_self] at hmap
-    rw [hmap]
-    exact congrArg (eLpNorm · r volume) (funext (Real.fourierInv_eq_fourier_neg h))
-  rw [hneg, hneg, eLpNorm_fourier_comp_inv_smul g hR r]
+  rw [eLpNorm_fourierInv_comp_smul g (inv_ne_zero hR.ne') r, abs_inv, abs_of_pos hR,
+    ← Real.rpow_neg_eq_inv_rpow, neg_sub]
 
 /-! ### Translation -/
 
