@@ -256,12 +256,8 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_eq_sub 
     rw [← norm_neg (S _), ← hTQu, toSectionChartSobolevSpace, LinearMap.norm_toRangeClosure]
   have hle : s ≤ (s.toNNReal : ℝ) := Real.le_coe_toNNReal s
   calc ‖sectionChartReading he ψ t ρ hρ b s ((T - Q) u)‖
-      ≤ ‖sectionChartReading he ψ t ρ hρ b s.toNNReal ((T - Q) u)‖ := by
-        -- The readings of order `s ≤ max s 0` are images of those of order `max s 0` under the
-        -- componentwise inclusions, which do not increase norms.
-        rw [← piMap_inclusion_sectionChartReading he ψ t ρ hρ b hle]
-        exact (ContinuousLinearMap.le_of_opNorm_le _ (PiLp.norm_piMap_le zero_le_one fun _ ↦
-          BesselPotentialSpace.norm_inclusion_le hle) _).trans_eq (one_mul _)
+      ≤ ‖sectionChartReading he ψ t ρ hρ b s.toNNReal ((T - Q) u)‖ :=
+        norm_sectionChartReading_le_of_le he ψ t ρ hρ b hle ((T - Q) u)
     _ ≤ ‖S‖ * (|C₀| * ‖sectionChartReading he ψ t ρ hρ b 0 u‖) := by
         rw [hn]
         refine (S.le_opNorm _).trans ?_
@@ -394,16 +390,6 @@ local notation "𝒜" => sectionChartSobolevRealization hμ he₀ φ₀ t₀ ρ�
   hρ₀φ₀ he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification hφ₀ hρ₀φ₀ (ContMDiffSection.complexifyLinearMap P.val)
   (zero_le_two : (0 : ℝ) ≤ 2)
 
-omit [ChartedSpace (CoordinateSpace n) M] [T2Space M] [CompactSpace M] [SecondCountableTopology M]
-  [MeasurableSpace M] [BorelSpace M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- Seeley's nested cutoffs: if `ψ = 1` near the support of `φ` and `θ = 1` on the support of `ψ`,
-then the support of `φ` lies in that of `θ`. -/
-private theorem tsupport_subset_tsupport_of_eventually_eq_one {X : Type*} [TopologicalSpace X]
-    {φ ψ θ : X → ℝ} (hφψ : ∀ᶠ x in 𝓝ˢ (tsupport φ), ψ x = 1)
-    (hθψ : ∀ x ∈ tsupport ψ, θ x = 1) : tsupport φ ⊆ tsupport θ := fun y hy ↦ by
-  have hψy : y ∈ tsupport ψ := subset_tsupport _ (by simp [hφψ.self_of_nhdsSet y hy])
-  exact subset_tsupport _ (by simp [hθψ y hψy])
-
 /-- **Seeley's chart quantization on smooth sections.** Read in `L²(ℂ ⊗ V, μ)`, the chart
 quantization `Op_χ(c) : H⁰(M; ℂ ⊗ V) → H^{-k}(M; ℂ ⊗ V)` of classical matrix symbols `cᵢ` of order
 `k ≤ 0`, applied to a smooth section `u`, is the class of the smooth section
@@ -508,9 +494,10 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_sectionCha
     rw [Trivialization.baseSet_complexification]
     exact (image_mono (θ i).tsupport_subset).trans
       ((e i).symm_image_target_eq_source.subset.trans (ht i))
-  have hφθ (i : γ) := tsupport_subset_tsupport_of_eventually_eq_one (hφψ i) (hθψ i)
+  have hφθ (i : γ) : ∀ y ∈ tsupport (φ i), θ i y = 1 := fun y hy ↦ hθψ i y
+    (tsupport_subset_tsupport_of_forall_eq_one (hφψ i).self_of_nhdsSet hy)
   have hφt (i : γ) : (e i).symm '' tsupport (φ i) ⊆ ((t i).complexification).baseSet :=
-    (image_mono (hφθ i)).trans (hθt i)
+    image_tsupport_subset_of_forall_eq_one (hφθ i) (hθt i)
   -- The chart quantization `Q = ∑ᵢ Op(cᵢ)` on smooth sections, of order `-2 τ`.
   set Q := ∑ i, (e i).sectionChartQuantization (he i) (t i).complexification
     (t i).complexification (θ i) (φ i) (hθt i) (hφt i) ((c i).map Φ)
@@ -529,11 +516,11 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_sectionCha
         have hs : (s : ℝ) ≤ ((s / 2 : ℝ≥0) : ℝ) * 2 := by push_cast; linarith
         refine ⟨sectionChartSobolevInclusion he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification hs ∘L S,
           fun u ↦ ?_⟩
-        rw [hS, sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-          ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-          ContinuousLinearEquiv.coe_coe,
-          sectionChartSobolevToLpSection_sectionChartSobolevQuantization_symm_toLp hμ b he₀ hρ₀ hφ₀
-            hρ₀φ₀ he hρ g hθt hφt (fun i y hy ↦ hρθ i y (hφθ i hy)) hρθ]
+        simp only [hS, sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
+        rw [sectionChartSobolevToLpSection_sectionChartSobolevQuantization_symm_toLp hμ b he₀ hρ₀
+          hφ₀ hρ₀φ₀ he hρ g hθt hφt
+          (fun i y hy ↦ hρθ i y (tsupport_subset_tsupport_of_forall_eq_one (hφθ i) hy)) hρθ]
+        -- The metric's instances on `ℂ ⊗ V` match the lemma's only up to unfolding, hence `erw`.
         erw [sectionChartSobolevToLpSection_sectionChartSobolevInclusion]
   exact ⟨T, hT, hTu⟩
 
