@@ -26,7 +26,10 @@ For families `a, b : K → 𝓞_E` with `Σ_k conj (a_k) a_k = r` and `Σ_k conj
 `Λ_{T[r]}` and `Σ_k conj (a_k) μ_k = t`, then `P(μ; ·)` is a theta function of the datum of degree
 `r` twisted by the character `l ↦ exp (2πi E_B (a_t, l))` of `Λ_{T[r]}`
 (`TauCeti.PolarizedPeriodMap.IsThetaTorus.thetaProduct_mem_thetaSpace`). Products with the same
-`t` thus lie in one theta space, the input of Riemann's theta relation.
+`t` thus lie in one theta space. The twisted translation by `a_k Q y`, for `y` over `s ∈ T`, turns
+`P(μ)` into a phase times `P(a s + μ)`
+(`TauCeti.PolarizedPeriodMap.prod_twistedTranslate_thetaCoord`). These two results are the input
+of Riemann's theta relation.
 
 ## Main definitions and results
 
@@ -34,6 +37,8 @@ For families `a, b : K → 𝓞_E` with `Σ_k conj (a_k) a_k = r` and `Σ_k conj
 * `TauCeti.PolarizedPeriodMap.IsThetaTorus.isRiemannTuple`: the Riemann tuple `(a_k, b_k w)`.
 * `TauCeti.PolarizedPeriodMap.IsThetaTorus.thetaProduct_mem_thetaSpace`: theta products are theta
   functions of the twisted datum of degree `r`.
+* `TauCeti.PolarizedPeriodMap.prod_twistedTranslate_thetaCoord`: twisted translation by `a_k Q y`
+  turns `P(μ)` into a phase times `P(a s + μ)`.
 
 ## Attribution
 
