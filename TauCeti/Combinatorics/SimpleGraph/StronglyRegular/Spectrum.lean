@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.NumberTheory.Real.Irrational
 public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Basic
 
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
@@ -37,6 +37,12 @@ feasibility conditions on the parameters are read off from this spectrum.
 
 * `TauCeti.sq_eq_iff_eq_srgEigenvalueR_or_eq_srgEigenvalueS`: for a nonnegative
   discriminant, `r` and `s` are exactly the roots of `x² - (ℓ - μ) x - (k - μ)`.
+* `TauCeti.exists_int_eq_srgEigenvalues_of_not_irrational`: if `Δ ≥ 0` and `√Δ` is rational,
+  then `r` and `s` are integers.
+* `SimpleGraph.IsSRGWith.srgDiscriminant_pos`: a noncomplete strongly regular graph with `0 < μ`
+  has positive discriminant.
+* `SimpleGraph.IsSRGWith.exists_int_eq_srgEigenvalues_of_mu_eq_zero`: a nonempty strongly regular
+  graph with `μ = 0` has integral parameter roots `r` and `s`.
 * `SimpleGraph.IsSRGWith.adjMatrix_sub_srgEigenvalueR_mul_sub_srgEigenvalueS`:
   `(A - r I)(A - s I) = μ J`.
 * `SimpleGraph.IsSRGWith.adjMatrix_sub_mul_sub_mul_sub_eq_zero`: `(A - k I)(A - r I)(A - s I) = 0`.
@@ -146,6 +152,40 @@ theorem srgEigenvalueS_lt_srgEigenvalueR (hμk : μ ≤ k) (hℓk : ℓ < k) :
   rw [srgEigenvalueR_def, srgEigenvalueS_def]
   linarith
 
+/-- If `Δ ≥ 0` and `√Δ` is rational, then both roots are integers. -/
+theorem exists_int_eq_srgEigenvalues_of_not_irrational (hΔ0 : 0 ≤ srgDiscriminant k ℓ μ)
+    (hΔ : ¬Irrational √(srgDiscriminant k ℓ μ)) :
+    ∃ a b : ℤ, (a : ℝ) = srgEigenvalueR k ℓ μ ∧ (b : ℝ) = srgEigenvalueS k ℓ μ := by
+  set D : ℤ := ((ℓ : ℤ) - μ) ^ 2 + 4 * ((k : ℤ) - μ) with hD
+  have hcast : srgDiscriminant k ℓ μ = (D : ℝ) := by
+    rw [srgDiscriminant_def, hD]
+    push_cast
+    ring
+  have hD0 : 0 ≤ D := by
+    rw [hcast] at hΔ0
+    exact_mod_cast hΔ0
+  -- `Δ` is the square of an integer `m`, and `ℓ - μ ≡ m (mod 2)` since `m² ≡ (ℓ - μ)² (mod 4)`.
+  rw [hcast, irrational_sqrt_intCast_iff_of_nonneg hD0, not_not] at hΔ
+  obtain ⟨m, hm⟩ := hΔ
+  have hsqrt : √(srgDiscriminant k ℓ μ) = |(m : ℝ)| := by
+    rw [hcast, hm, Int.cast_mul, Real.sqrt_mul_self_eq_abs]
+  -- `ℓ - μ` and `|m|` have the same parity.
+  have heven : Even ((ℓ : ℤ) - μ + |m|) := by
+    have h4 : Even (4 * ((k : ℤ) - μ)) := ⟨2 * ((k : ℤ) - μ), by ring⟩
+    have hpar : Even (|m| ^ 2) ↔ Even (((ℓ : ℤ) - μ) ^ 2) := by
+      rw [sq_abs, sq, ← hm, hD, Int.even_add]
+      simp [h4]
+    rw [Int.even_pow' two_ne_zero, Int.even_pow' two_ne_zero] at hpar
+    rw [Int.even_add, hpar]
+  obtain ⟨t, ht⟩ := heven
+  have ht' : ((ℓ : ℝ) - μ + |(m : ℝ)|) = t + t := by exact_mod_cast ht
+  refine ⟨t, t - |m|, ?_, ?_⟩
+  · rw [srgEigenvalueR_def, hsqrt]
+    linarith only [ht']
+  · rw [srgEigenvalueS_def, hsqrt]
+    push_cast
+    linarith only [ht']
+
 end TauCeti
 
 namespace SimpleGraph
@@ -161,6 +201,11 @@ eigenvalue `s` is less than the larger one `r`. -/
 theorem IsSRGWith.srgEigenvalueS_lt_srgEigenvalueR (h : G.IsSRGWith n k ℓ μ) (htop : G ≠ ⊤)
     (hbot : G ≠ ⊥) : srgEigenvalueS k ℓ μ < srgEigenvalueR k ℓ μ :=
   TauCeti.srgEigenvalueS_lt_srgEigenvalueR (h.le_of_ne_top htop) (h.lt_of_ne_bot hbot)
+
+/-- A noncomplete strongly regular graph with `0 < μ` has positive discriminant. -/
+theorem IsSRGWith.srgDiscriminant_pos (h : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ) (htop : G ≠ ⊤) :
+    0 < srgDiscriminant k ℓ μ :=
+  TauCeti.srgDiscriminant_pos (h.le_of_ne_top htop) (h.lt_of_ne_bot (h.ne_bot hμ htop))
 
 /-- For a strongly regular graph that is neither complete nor edgeless, the larger and smaller
 roots of the complement are `-1 - s` and `-1 - r`, respectively, where `r` and `s` are the
@@ -208,6 +253,31 @@ theorem IsSRGWith.srgEigenvalueR_lt (h : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ) 
     nlinarith [mul_pos hμ' hn']
   rw [srgEigenvalueR_def]
   linarith
+
+/-- A nonempty strongly regular graph with `μ = 0` has integral parameter roots `r` and `s`. -/
+theorem IsSRGWith.exists_int_eq_srgEigenvalues_of_mu_eq_zero (h : G.IsSRGWith n k ℓ 0)
+    (hn : 0 < n) :
+    ∃ a b : ℤ, (a : ℝ) = srgEigenvalueR k ℓ 0 ∧ (b : ℝ) = srgEigenvalueS k ℓ 0 := by
+  -- The parameter relation reads `k (k - ℓ - 1) = 0`; in both cases `√Δ` is a natural number.
+  have hpar := h.param_eq_cast (R := ℤ) hn
+  rw [Nat.cast_zero, mul_zero, mul_eq_zero] at hpar
+  obtain ⟨m, hm⟩ : ∃ m : ℕ, √(srgDiscriminant k ℓ 0) = m := by
+    rcases hpar with hk | hℓ
+    · -- No edges: `k = 0` and `Δ = ℓ²`, so `(r, s) = (ℓ, 0)`.
+      have hk : (k : ℝ) = 0 := by exact_mod_cast hk
+      exact ⟨ℓ, by simp [srgDiscriminant_def, hk]⟩
+    · -- A disjoint union of cliques: `ℓ = k - 1` and `Δ = (k + 1)²`, so `(r, s) = (k, -1)`.
+      have hℓ : (ℓ : ℝ) = k - 1 := by
+        have : (ℓ : ℤ) = k - 1 := by linear_combination -hℓ
+        exact_mod_cast this
+      refine ⟨k + 1, ?_⟩
+      rw [srgDiscriminant_def, hℓ, ← Real.sqrt_sq (Nat.cast_nonneg (k + 1))]
+      congr 1
+      push_cast
+      ring
+  refine exists_int_eq_srgEigenvalues_of_not_irrational (srgDiscriminant_nonneg k.zero_le) ?_
+  rw [hm]
+  exact Nat.not_irrational m
 
 variable [DecidableEq V]
 

@@ -43,6 +43,8 @@ parameter bounds specify separately when a nonadjacent pair, an edge, or just a 
   `n - (2 * k - ℓ)` does not truncate when the graph has a vertex. The inner subtraction does
   not truncate exactly when `ℓ ≤ 2 * k`, which is guaranteed if the graph has an edge.
 * `SimpleGraph.IsSRGWith.succ_le_card`: `k + 1 ≤ n` when the graph has a vertex.
+* `SimpleGraph.IsSRGWith.eq_card_sub_one_of_eq_top`: `k = n - 1` when the graph is complete and
+  has a vertex.
 * `SimpleGraph.IsSRGWith.ne_bot`: a strongly regular graph with `0 < μ` that is not complete has
   an edge.
 * `SimpleGraph.IsSRGWith.connected_iff`: a strongly regular graph that is not complete is
@@ -149,6 +151,19 @@ theorem IsSRGWith.le_of_ne_top (h : G.IsSRGWith n k ℓ μ) (htop : G ≠ ⊤) :
   obtain ⟨v, w, hne, hvw⟩ := ne_top_iff_exists_not_adj.1 htop
   rw [← h.of_not_adj hne hvw, ← h.regular v]
   exact G.card_commonNeighbors_le_degree_left v w
+
+/-- A complete strongly regular graph with a vertex has degree `k = n - 1`. -/
+theorem IsSRGWith.eq_card_sub_one_of_eq_top (h : G.IsSRGWith n k ℓ μ) (htop : G = ⊤)
+    (hn : 0 < n) : k = n - 1 := by
+  classical
+  obtain ⟨v⟩ : Nonempty V := by rw [← Fintype.card_pos_iff, h.card]; exact hn
+  subst htop
+  -- In the complete graph the neighbours of `v` are all the other vertices.
+  have hnbr : (⊤ : SimpleGraph V).neighborFinset v = Finset.univ.erase v := by
+    ext w
+    simp [ne_comm]
+  rw [← h.regular v, ← h.card, ← card_neighborFinset_eq_degree, hnbr,
+    Finset.card_erase_of_mem (Finset.mem_univ v), Finset.card_univ]
 
 /-- In a strongly regular graph with an edge, `ℓ < k`: two adjacent vertices `v`, `w` have their
 `ℓ` common neighbours among the neighbours of `v` other than `w`. -/
