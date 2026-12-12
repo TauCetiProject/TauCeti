@@ -29,13 +29,16 @@ bidegree `(p, q)`, and on the unit sphere it takes the values `R^{n-2}_{p,q}(⟪
 ## Main results
 
 * `TauCeti.diskHarmonic_mem_bidegreeHarmonic`: for `n ≥ 2` and `‖η‖ = 1` it lies in `H^{p,q}`.
+* `TauCeti.diskHarmonic_def`: the defining sum, written out.
 * `TauCeti.eval_diskHarmonic`: for `‖ξ‖ = 1` its value at `ξ` (with `ζⱼ ↦ conj ξⱼ`) is
   `R^{n-2}_{p,q}(⟪η, ξ⟫)`.
+* `TauCeti.eval_diskHarmonic_self`: for `‖η‖ = 1` its value at the axis `η` is `1`.
 
 ## Implementation notes
 
 Harmonicity is proved algebraically. With `s = |z|² - w v`, the complex Laplacian `L` satisfies
-`L(fg) = L(f) g + f L(g) + Γ(f, g)`, where `Γ(f, g) = ∑ⱼ (∂f/∂zⱼ ∂g/∂ζⱼ + ∂f/∂ζⱼ ∂g/∂zⱼ)` is a
+`L(fg) = L(f) g + f L(g) + Γ(f, g)` (`MvPolynomial.complexLaplacian_mul`), where
+`Γ(f, g) = ∑ⱼ (∂f/∂zⱼ ∂g/∂ζⱼ + ∂f/∂ζⱼ ∂g/∂zⱼ)` (`MvPolynomial.complexGradientPairing`) is a
 derivation in each argument. For a unit vector `η` one has `L s = n - 1`, `Γ(s, s) = 2s`,
 `Γ(s, w) = Γ(s, v) = 0` and `Γ(w, v) = 1`, whence
 `L(sᵃ wᵇ vᶜ) = a(a + n - 2) sᵃ⁻¹ wᵇ vᶜ + bc sᵃ wᵇ⁻¹ vᶜ⁻¹`; the coefficients `cᵢ` make the
@@ -55,8 +58,11 @@ open scoped Nat ComplexConjugate InnerProductSpace
 
 namespace TauCeti
 
-/-- The `U(n)`-zonal harmonic of bidegree `(p, q)`: with `w = ⟪η, z⟫`,
-`∑ᵢ cᵢ (|z|² - w v)ⁱ w^{p-i} v^{q-i}`, the coefficients `cᵢ` those of `R^{n-2}_{p,q}`. -/
+/-- The `U(n)`-zonal harmonic of bidegree `(p, q)` with axis `η`, a polynomial in the variables
+`zⱼ = X (Sum.inl j)` and `ζⱼ = X (Sum.inr j)`, where `ζⱼ` stands for `conj zⱼ`. With
+`w = ⟪η, z⟫ = ∑ⱼ conj ηⱼ zⱼ`, `v = ∑ⱼ ηⱼ ζⱼ` (standing for `conj w`) and `|z|² = ∑ⱼ zⱼ ζⱼ`, it is
+`∑ᵢ cᵢ (|z|² - w v)ⁱ w^{p-i} v^{q-i}` over `i ≤ min p q`, with the coefficients
+`cᵢ = (-1)ⁱ C(p, i) C(q, i) i! / (n - 1)ᵢ` of the disk polynomial `R^{n-2}_{p,q}`. -/
 def diskHarmonic (n p q : ℕ) (η : EuclideanSpace ℂ (Fin n)) : MvPolynomial (Fin n ⊕ Fin n) ℂ :=
   let w : MvPolynomial (Fin n ⊕ Fin n) ℂ :=
     ∑ j, MvPolynomial.C (conj (η j)) * MvPolynomial.X (Sum.inl j)
@@ -67,6 +73,17 @@ def diskHarmonic (n p q : ℕ) (η : EuclideanSpace ℂ (Fin n)) : MvPolynomial 
     MvPolynomial.C ((((-1) ^ i * (p.choose i * q.choose i * i ! : ℝ) /
       (ascPochhammer ℝ i).eval ((n : ℝ) - 1) : ℝ) : ℂ)) *
       (r2 - w * wb) ^ i * w ^ (p - i) * wb ^ (q - i)
+
+/-- The `U(n)`-zonal harmonic written out, with `|z|²` as `MvPolynomial.complexNormSq`. -/
+theorem diskHarmonic_def (n p q : ℕ) (η : EuclideanSpace ℂ (Fin n)) :
+    diskHarmonic n p q η = ∑ i ∈ Finset.range (min p q + 1),
+      MvPolynomial.C ((((-1) ^ i * (p.choose i * q.choose i * i ! : ℝ) /
+        (ascPochhammer ℝ i).eval ((n : ℝ) - 1) : ℝ) : ℂ)) *
+        (complexNormSq (Fin n) ℂ - (∑ j, C (conj (η j)) * X (Sum.inl j)) *
+          ∑ j, C (η j) * X (Sum.inr j)) ^ i *
+        (∑ j, C (conj (η j)) * X (Sum.inl j)) ^ (p - i) *
+        (∑ j, C (η j) * X (Sum.inr j)) ^ (q - i) := by
+  rw [diskHarmonic, complexNormSq_def]
 
 variable {n : ℕ}
 
@@ -89,7 +106,7 @@ private def diskCoeff (n p q i : ℕ) : ℝ :=
 private theorem diskHarmonic_eq (p q : ℕ) (η : EuclideanSpace ℂ (Fin n)) :
     diskHarmonic n p q η = ∑ i ∈ range (min p q + 1),
       C ((diskCoeff n p q i : ℝ) : ℂ) * sPoly η ^ i * wPoly η ^ (p - i) * wbPoly η ^ (q - i) := by
-  rw [diskHarmonic, sPoly, complexNormSq_def]
+  rw [diskHarmonic_def]
   rfl
 
 /-- **The coefficient recurrence** `c_{i+1} (i + 1)(i + n - 1) + cᵢ (p - i)(q - i) = 0`, for
@@ -149,30 +166,6 @@ private theorem pderiv_inr_sPoly (η : EuclideanSpace ℂ (Fin n)) (j : Fin n) :
     pderiv (Sum.inr j) (sPoly η) = X (Sum.inl j) - wPoly η * C (η j) := by
   simp [sPoly]
 
-/-- The bilinear form `Γ(f, g) = ∑ⱼ (∂f/∂zⱼ ∂g/∂ζⱼ + ∂f/∂ζⱼ ∂g/∂zⱼ)`. -/
-private def cross (f g : MvPolynomial (Fin n ⊕ Fin n) ℂ) : MvPolynomial (Fin n ⊕ Fin n) ℂ :=
-  ∑ j, (pderiv (Sum.inl j) f * pderiv (Sum.inr j) g + pderiv (Sum.inr j) f * pderiv (Sum.inl j) g)
-
-/-- The product rule `L(fg) = L(f) g + f L(g) + Γ(f, g)` of the complex Laplacian. -/
-private theorem complexLaplacian_mul (f g : MvPolynomial (Fin n ⊕ Fin n) ℂ) :
-    complexLaplacian (f * g) = complexLaplacian f * g + f * complexLaplacian g + cross f g := by
-  simp only [complexLaplacian_apply, cross, pderiv_mul, map_add, Finset.sum_mul, Finset.mul_sum,
-    ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun j _ ↦ by ring
-
-private theorem cross_comm (f g : MvPolynomial (Fin n ⊕ Fin n) ℂ) : cross f g = cross g f :=
-  Finset.sum_congr rfl fun j _ ↦ by ring
-
-private theorem cross_mul_right (f g h : MvPolynomial (Fin n ⊕ Fin n) ℂ) :
-    cross f (g * h) = g * cross f h + h * cross f g := by
-  simp only [cross, pderiv_mul, Finset.mul_sum, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun j _ ↦ by ring
-
-private theorem cross_pow_right (f g : MvPolynomial (Fin n ⊕ Fin n) ℂ) (k : ℕ) :
-    cross f (g ^ k) = k * g ^ (k - 1) * cross f g := by
-  simp only [cross, pderiv_pow, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun j _ ↦ by ring
-
 /-- `∑ⱼ conj ηⱼ ηⱼ = ‖η‖² = 1` for a unit vector `η`. -/
 private theorem sum_conj_mul_self {η : EuclideanSpace ℂ (Fin n)} (hη : ‖η‖ = 1) :
     ∑ j, conj (η j) * η j = 1 := by
@@ -189,12 +182,18 @@ private theorem sum_C_conj_mul_C : ∑ j, C (conj (η j)) * C (η j) =
     (1 : MvPolynomial (Fin n ⊕ Fin n) ℂ) := by
   simp_rw [← C_mul, ← map_sum, sum_conj_mul_self hη, C_1]
 
+/-- Multiplying `f` by `C (conj ηⱼ) C ηⱼ` and summing over `j` gives `f`, since `‖η‖ = 1`. -/
+private theorem sum_mul_C_conj_mul_C (f : MvPolynomial (Fin n ⊕ Fin n) ℂ) :
+    ∑ j, f * (C (conj (η j)) * C (η j)) = f := by
+  rw [← Finset.mul_sum, sum_C_conj_mul_C hη, mul_one]
+
 private theorem complexLaplacian_sPoly :
     complexLaplacian (sPoly η) = (n : MvPolynomial (Fin n ⊕ Fin n) ℂ) - 1 := by
   rw [sPoly, map_sub, complexLaplacian_mul, complexLaplacian_complexNormSq, Fintype.card_fin]
-  simp [complexLaplacian_apply, cross, sum_C_conj_mul_C hη]
+  simp [complexLaplacian_apply, complexGradientPairing_def, sum_C_conj_mul_C hη]
 
-private theorem cross_sPoly_self : cross (sPoly η) (sPoly η) = 2 * sPoly η := by
+private theorem pairing_sPoly_self :
+    complexGradientPairing (sPoly η) (sPoly η) = 2 * sPoly η := by
   have h1 : ∑ j, X (Sum.inr j) * X (Sum.inl j) = complexNormSq (Fin n) ℂ := by
     rw [complexNormSq_def]
     exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
@@ -205,53 +204,40 @@ private theorem cross_sPoly_self : cross (sPoly η) (sPoly η) = 2 * sPoly η :=
     rw [wPoly, Finset.sum_mul]
     exact Finset.sum_congr rfl fun _ _ ↦ by ring
   have h4 : ∑ j, C (conj (η j)) * wbPoly η * (wPoly η * C (η j)) = wPoly η * wbPoly η :=
-    calc _ = (∑ j, C (conj (η j)) * C (η j)) * (wPoly η * wbPoly η) := by
-          rw [Finset.sum_mul]
-          exact Finset.sum_congr rfl fun _ _ ↦ by ring
-      _ = wPoly η * wbPoly η := by rw [sum_C_conj_mul_C hη, one_mul]
-  calc cross (sPoly η) (sPoly η) = 2 * (∑ j, X (Sum.inr j) * X (Sum.inl j) -
+    (Finset.sum_congr rfl fun _ _ ↦ by ring).trans (sum_mul_C_conj_mul_C hη _)
+  calc complexGradientPairing (sPoly η) (sPoly η) = 2 * (∑ j, X (Sum.inr j) * X (Sum.inl j) -
         ∑ j, X (Sum.inr j) * (wPoly η * C (η j)) -
         ∑ j, C (conj (η j)) * wbPoly η * X (Sum.inl j) +
         ∑ j, C (conj (η j)) * wbPoly η * (wPoly η * C (η j))) := by
-        simp only [cross, pderiv_inl_sPoly, pderiv_inr_sPoly, ← Finset.sum_sub_distrib,
-          ← Finset.sum_add_distrib, Finset.mul_sum]
+        simp only [complexGradientPairing_def, pderiv_inl_sPoly, pderiv_inr_sPoly,
+          ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib, Finset.mul_sum]
         exact Finset.sum_congr rfl fun j _ ↦ by ring
     _ = 2 * sPoly η := by rw [h1, h2, h3, h4, sPoly]; ring
 
-private theorem cross_sPoly_wPoly : cross (sPoly η) (wPoly η) = 0 := by
+private theorem pairing_sPoly_wPoly : complexGradientPairing (sPoly η) (wPoly η) = 0 := by
   have hA : ∑ j, X (Sum.inl j) * C (conj (η j)) = wPoly η := by
     rw [wPoly]
     exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
   have hB : ∑ j, wPoly η * C (η j) * C (conj (η j)) = wPoly η :=
-    calc _ = wPoly η * ∑ j, C (conj (η j)) * C (η j) := by
-          rw [Finset.mul_sum]
-          exact Finset.sum_congr rfl fun _ _ ↦ by ring
-      _ = wPoly η := by rw [sum_C_conj_mul_C hη, mul_one]
-  simp only [cross, pderiv_inl_sPoly, pderiv_inr_sPoly, pderiv_inl_wPoly, pderiv_inr_wPoly,
-    mul_zero, zero_add, sub_mul, Finset.sum_sub_distrib, hA, hB, sub_self]
+    (Finset.sum_congr rfl fun _ _ ↦ by ring).trans (sum_mul_C_conj_mul_C hη _)
+  simp only [complexGradientPairing_def, pderiv_inl_sPoly, pderiv_inr_sPoly, pderiv_inl_wPoly,
+    pderiv_inr_wPoly, mul_zero, zero_add, sub_mul, Finset.sum_sub_distrib, hA, hB, sub_self]
 
-private theorem cross_sPoly_wbPoly : cross (sPoly η) (wbPoly η) = 0 := by
+private theorem pairing_sPoly_wbPoly : complexGradientPairing (sPoly η) (wbPoly η) = 0 := by
   have hA : ∑ j, X (Sum.inr j) * C (η j) = wbPoly η := by
     rw [wbPoly]
     exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
   have hB : ∑ j, C (conj (η j)) * wbPoly η * C (η j) = wbPoly η :=
-    calc _ = wbPoly η * ∑ j, C (conj (η j)) * C (η j) := by
-          rw [Finset.mul_sum]
-          exact Finset.sum_congr rfl fun _ _ ↦ by ring
-      _ = wbPoly η := by rw [sum_C_conj_mul_C hη, mul_one]
-  simp only [cross, pderiv_inl_sPoly, pderiv_inr_sPoly, pderiv_inl_wbPoly, pderiv_inr_wbPoly,
-    mul_zero, add_zero, sub_mul, Finset.sum_sub_distrib, hA, hB, sub_self]
+    (Finset.sum_congr rfl fun _ _ ↦ by ring).trans (sum_mul_C_conj_mul_C hη _)
+  simp only [complexGradientPairing_def, pderiv_inl_sPoly, pderiv_inr_sPoly, pderiv_inl_wbPoly,
+    pderiv_inr_wbPoly, mul_zero, add_zero, sub_mul, Finset.sum_sub_distrib, hA, hB, sub_self]
 
-private theorem cross_wPoly_pow_wbPoly_pow (b c : ℕ) :
-    cross (wPoly η ^ b) (wbPoly η ^ c) = (b * c : MvPolynomial (Fin n ⊕ Fin n) ℂ) *
-      wPoly η ^ (b - 1) * wbPoly η ^ (c - 1) := by
-  simp only [cross, pderiv_pow, pderiv_inl_wPoly, pderiv_inr_wPoly, pderiv_inl_wbPoly,
-    pderiv_inr_wbPoly, mul_zero, add_zero]
-  calc _ = (b * c : MvPolynomial (Fin n ⊕ Fin n) ℂ) * wPoly η ^ (b - 1) * wbPoly η ^ (c - 1) *
-        ∑ j, C (conj (η j)) * C (η j) := by
-        rw [Finset.mul_sum]
-        exact Finset.sum_congr rfl fun _ _ ↦ by ring
-    _ = _ := by rw [sum_C_conj_mul_C hη, mul_one]
+private theorem pairing_wPoly_pow_wbPoly_pow (b c : ℕ) :
+    complexGradientPairing (wPoly η ^ b) (wbPoly η ^ c) =
+      (b * c : MvPolynomial (Fin n ⊕ Fin n) ℂ) * wPoly η ^ (b - 1) * wbPoly η ^ (c - 1) := by
+  simp only [complexGradientPairing_def, pderiv_pow, pderiv_inl_wPoly, pderiv_inr_wPoly,
+    pderiv_inl_wbPoly, pderiv_inr_wbPoly, mul_zero, add_zero]
+  exact (Finset.sum_congr rfl fun _ _ ↦ by ring).trans (sum_mul_C_conj_mul_C hη _)
 
 private theorem complexLaplacian_sPoly_pow_succ (k : ℕ) :
     complexLaplacian (sPoly η ^ (k + 1)) =
@@ -259,8 +245,8 @@ private theorem complexLaplacian_sPoly_pow_succ (k : ℕ) :
   induction k with
   | zero => simp [complexLaplacian_sPoly hη]
   | succ k ih =>
-    rw [pow_succ', complexLaplacian_mul, ih, complexLaplacian_sPoly hη, cross_pow_right,
-      cross_sPoly_self hη, Nat.add_sub_cancel]
+    rw [pow_succ', complexLaplacian_mul, ih, complexLaplacian_sPoly hη,
+      complexGradientPairing_pow_right, pairing_sPoly_self hη, Nat.add_sub_cancel]
     push_cast
     ring
 
@@ -282,14 +268,15 @@ private theorem complexLaplacian_term (a b c : ℕ) :
       push_cast
       ring
   -- `Γ(s, wᵇ vᶜ) = 0`, hence `Γ(sᵃ, wᵇ vᶜ) = 0`
-  have hx : cross (sPoly η) (wPoly η ^ b * wbPoly η ^ c) = 0 := by
-    rw [cross_mul_right, cross_pow_right, cross_pow_right, cross_sPoly_wPoly hη,
-      cross_sPoly_wbPoly hη]
+  have hx : complexGradientPairing (sPoly η) (wPoly η ^ b * wbPoly η ^ c) = 0 := by
+    rw [complexGradientPairing_mul_right, complexGradientPairing_pow_right,
+      complexGradientPairing_pow_right, pairing_sPoly_wPoly hη, pairing_sPoly_wbPoly hη]
     ring
-  have hc : cross (sPoly η ^ a) (wPoly η ^ b * wbPoly η ^ c) = 0 := by
-    rw [cross_comm, cross_pow_right, cross_comm, hx, mul_zero]
+  have hc : complexGradientPairing (sPoly η ^ a) (wPoly η ^ b * wbPoly η ^ c) = 0 := by
+    rw [complexGradientPairing_comm, complexGradientPairing_pow_right,
+      complexGradientPairing_comm, hx, mul_zero]
   rw [complexLaplacian_mul, complexLaplacian_mul, hw, hwb, hs, hc,
-    cross_wPoly_pow_wbPoly_pow hη]
+    pairing_wPoly_pow_wbPoly_pow hη]
   ring
 
 end Unit
@@ -384,5 +371,13 @@ theorem eval_diskHarmonic (p q : ℕ) (η : EuclideanSpace ℂ (Fin n))
     Complex.normSq_eq_norm_sq]
   push_cast
   rfl
+
+/-- **Value at the axis.** For a unit vector `η`, the `U(n)`-zonal harmonic with axis `η` takes the
+value `1` at `η` (with `zⱼ ↦ ηⱼ` and `ζⱼ ↦ conj ηⱼ`). -/
+@[simp]
+theorem eval_diskHarmonic_self (p q : ℕ) {η : EuclideanSpace ℂ (Fin n)} (hη : ‖η‖ = 1) :
+    eval (Sum.elim (fun j ↦ η j) fun j ↦ conj (η j)) (diskHarmonic n p q η) = 1 := by
+  rw [eval_diskHarmonic p q η hη, inner_self_eq_norm_sq_to_K, hη]
+  simp [diskPolynomial_one]
 
 end TauCeti
