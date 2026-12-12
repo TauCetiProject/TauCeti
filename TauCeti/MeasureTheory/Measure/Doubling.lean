@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Doubling
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
-import Mathlib.MeasureTheory.Covering.Vitali
+import TauCeti.MeasureTheory.Covering.Vitali
 
 /-!
 # Doubling measures
@@ -23,12 +23,9 @@ open sets, this is the defining property of a space of homogeneous type.
 * `TauCeti.IsDoubling.measure_ball_two_pow_mul_le`: `μ(B(x, 2ᵏ r)) ≤ Dᵏ μ(B(x, r))`.
 * `TauCeti.IsDoubling.measure_ball_ne_top`: a locally finite doubling measure is finite on balls.
 * `TauCeti.isUnifLocDoublingMeasure_of_isDoubling`: a doubling measure is uniformly locally
-  doubling in Mathlib's sense (`IsUnifLocDoublingMeasure`), with constant `D²`, since
-  `μ(closedBall x (2r)) ≤ μ(B(x, 4r)) ≤ D² μ(closedBall x r)`.
-* `TauCeti.secondCountableTopology_of_measure_ball_ne_top`: a pseudometric space carrying a
-  measure that is positive on nonempty open sets and finite on balls is second countable, since a
-  maximal family of disjoint balls of radius `ε / 2` is countable; in particular
-  (`TauCeti.secondCountableTopology_of_isDoubling`) a space of homogeneous type is separable.
+  doubling in Mathlib's sense (`IsUnifLocDoublingMeasure`).
+* `TauCeti.secondCountableTopology_of_isDoubling`: a space of homogeneous type is second
+  countable, by `TauCeti.secondCountableTopology_of_measure_ball_ne_top`.
 * `TauCeti.measure_univ_lt_top_iff_isBounded`: on a space of homogeneous type, `μ(X) < ∞` exactly
   when `X` is bounded. If `X` is unbounded, a point `y` far from `x` has a ball `B(y, d(x, y)/2)`
   outside `B(x, R)` whose measure is at least `D⁻² μ(B(x, 1))`.
@@ -94,9 +91,8 @@ theorem measure_ball_ne_top [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D) (
 
 end IsDoubling
 
-/-- **Local doubling.** A doubling measure with constant `D` is uniformly locally doubling in the
-sense of Mathlib's `IsUnifLocDoublingMeasure`, with constant `D²` for closed balls of every
-radius. -/
+/-- **Local doubling.** A doubling measure is uniformly locally doubling
+(`IsUnifLocDoublingMeasure`). -/
 theorem isUnifLocDoublingMeasure_of_isDoubling (hD : IsDoubling μ D) :
     IsUnifLocDoublingMeasure μ := by
   refine ⟨⟨D ^ 2, eventually_nhdsWithin_of_forall fun ε (hε : 0 < ε) x ↦ ?_⟩⟩
@@ -105,41 +101,6 @@ theorem isUnifLocDoublingMeasure_of_isDoubling (hD : IsDoubling μ D) :
     _ ≤ D ^ 2 * μ (ball x ε) := by
         simpa using hD.measure_ball_two_pow_mul_le x ε 2
     _ ≤ D ^ 2 * μ (closedBall x ε) := by gcongr; exact ball_subset_closedBall
-
-/-- **Separability from a measure.** A pseudometric space with a measure that is positive on
-nonempty open sets and finite on every ball is second countable. For `ε > 0`, Vitali's lemma
-gives a family of disjoint balls of radius `ε / 2` whose centres are `ε`-dense; the centres in
-each ball `B(x₀, n)` are countable, since their balls have positive measure and lie in a ball of
-finite measure. -/
-theorem secondCountableTopology_of_measure_ball_ne_top [OpensMeasurableSpace X]
-    [μ.IsOpenPosMeasure] (h : ∀ (x : X) (r : ℝ), μ (ball x r) ≠ ∞) :
-    SecondCountableTopology X := by
-  refine Metric.secondCountable_of_almost_dense_set fun ε hε ↦ ?_
-  rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
-  · exact ⟨∅, countable_empty, fun x ↦ isEmptyElim x⟩
-  have hε2 : 0 < ε / 2 := half_pos hε
-  obtain ⟨u, -, hdisj, hcov⟩ := Vitali.exists_disjoint_subfamily_covering_enlargement
-    (fun y : X ↦ ball y (ε / 2)) univ (fun _ ↦ ε / 2) 2 one_lt_two (fun _ _ ↦ hε2.le) (ε / 2)
-    (fun _ _ ↦ le_rfl) (fun y _ ↦ nonempty_ball.2 hε2)
-  refine ⟨u, ?_, fun y ↦ ?_⟩
-  · have hu : u = ⋃ n : ℕ, u ∩ ball x₀ n := by
-      ext y
-      simp only [mem_iUnion, mem_inter_iff, mem_ball, exists_and_left, iff_self_and]
-      exact fun _ ↦ exists_nat_gt _
-    rw [hu]
-    refine countable_iUnion fun n ↦ ?_
-    have hc := Measure.countable_meas_pos_of_disjoint_of_meas_iUnion_ne_top μ
-      (As := fun i : ↥(u ∩ ball x₀ n) ↦ ball (i : X) (ε / 2)) (fun _ ↦ measurableSet_ball)
-      (fun i j hij ↦ hdisj i.property.1 j.property.1 (Subtype.coe_injective.ne hij))
-      (ne_top_of_le_ne_top (h x₀ (n + ε / 2)) (measure_mono (iUnion_subset fun i z hz ↦
-        mem_ball.2 ((dist_triangle z i x₀).trans_lt
-          (add_comm (n : ℝ) _ ▸ add_lt_add hz (mem_ball.1 i.property.2))))))
-    simp only [measure_ball_pos μ _ hε2, ofPred_true] at hc
-    exact countable_coe_iff.1 (countable_univ_iff.1 hc)
-  · obtain ⟨z, hz, ⟨w, hw₁, hw₂⟩, -⟩ := hcov y (mem_univ y)
-    refine ⟨z, hz, (dist_triangle y w z).trans ?_⟩
-    rw [mem_ball] at hw₁ hw₂
-    linarith [dist_comm y w]
 
 /-- **Separability.** A space of homogeneous type is second countable. -/
 theorem secondCountableTopology_of_isDoubling [OpensMeasurableSpace X] (hD : IsDoubling μ D)

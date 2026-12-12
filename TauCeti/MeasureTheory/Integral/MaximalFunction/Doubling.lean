@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
 public import TauCeti.MeasureTheory.Measure.Doubling
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import Mathlib.MeasureTheory.Covering.Vitali
+import TauCeti.MeasureTheory.Integral.Average
 
 /-!
 # The weak type `(1, 1)` bound of the maximal function for doubling measures
@@ -45,17 +46,6 @@ open scoped ENNReal NNReal Topology
 variable {X F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [ENorm F] {μ : Measure X}
   {D : ℝ≥0} {f : X → F} {t : ℝ≥0∞}
 
-omit [PseudoMetricSpace X] in
-/-- If the average of `‖f‖ₑ` over `s` exceeds `t`, then `s` has positive measure and
-`t μ(s) ≤ ∫_s ‖f‖ₑ`. -/
-private lemma mul_measure_le_setLIntegral_of_lt_setLAverage {s : Set X}
-    (h : t < ⨍⁻ z in s, ‖f z‖ₑ ∂μ) :
-    t * μ s ≤ ∫⁻ z in s, ‖f z‖ₑ ∂μ ∧ 0 < μ s := by
-  rw [setLAverage_eq] at h
-  refine ⟨ENNReal.mul_le_of_le_div h.le, pos_iff_ne_zero.2 fun h0 ↦ ?_⟩
-  rw [setLIntegral_measure_zero _ _ h0, ENNReal.zero_div] at h
-  exact not_lt_zero h
-
 /-- Vitali selection: among the balls of radius at most `R` on which the average of `‖f‖ₑ`
 exceeds `t`, a disjoint subfamily whose quadruples cover all of them. -/
 private lemma exists_disjoint_subfamily_ball_four_mul (f : X → F) (t : ℝ≥0∞) (R : ℝ) :
@@ -66,7 +56,7 @@ private lemma exists_disjoint_subfamily_ball_four_mul (f : X → F) (t : ℝ≥0
   set B : X × ℝ → Set X := fun p ↦ ball p.1 p.2
   set T : Set (X × ℝ) := {p | p.2 ≤ R ∧ t < ⨍⁻ z in B p, ‖f z‖ₑ ∂μ}
   have hne (p : X × ℝ) (hp : p ∈ T) : (B p).Nonempty :=
-    nonempty_of_measure_ne_zero (mul_measure_le_setLIntegral_of_lt_setLAverage hp.2).2.ne'
+    nonempty_of_measure_ne_zero (measure_pos_of_lt_setLAverage hp.2).ne'
   obtain ⟨u, huT, hdisj, hcov⟩ := Vitali.exists_disjoint_subfamily_covering_enlargement B T
     (fun p ↦ p.2) (3 / 2) (by norm_num) (fun p hp ↦ (nonempty_ball.1 (hne p hp)).le) R
     (fun p hp ↦ hp.1) hne
@@ -85,7 +75,9 @@ private lemma mul_measure_le_of_radius_le [OpensMeasurableSpace X] (hD : IsDoubl
       D ^ 2 * ∫⁻ x, ‖f x‖ₑ ∂μ := by
   set B : X × ℝ → Set X := fun p ↦ ball p.1 p.2
   obtain ⟨u, hu, hdisj, hsub⟩ := exists_disjoint_subfamily_ball_four_mul (μ := μ) f t R
-  have hT (b : u) := mul_measure_le_setLIntegral_of_lt_setLAverage (hu b b.property)
+  have hT (b : u) : t * μ (B b) ≤ ∫⁻ z in B b, ‖f z‖ₑ ∂μ ∧ 0 < μ (B b) :=
+    ⟨mul_measure_le_setLIntegral_of_le_setLAverage (hu b b.property).le,
+      measure_pos_of_lt_setLAverage (hu b b.property)⟩
   -- the selected balls have total measure at most `t⁻¹ ‖f‖₁`
   have hsum : t * ∑' b : u, μ (B b) ≤ ∫⁻ x, ‖f x‖ₑ ∂μ := by
     rw [tsum_eq_iSup_sum, ENNReal.mul_iSup]
@@ -108,7 +100,7 @@ private lemma mul_measure_le_of_radius_le [OpensMeasurableSpace X] (hD : IsDoubl
       obtain ⟨y, r, -, -, hlt⟩ := hx
       have h2 := hD.measure_ball_two_mul_le y (r / 2)
       rw [mul_div_cancel₀ r two_ne_zero, ENNReal.coe_zero, zero_mul, nonpos_iff_eq_zero] at h2
-      exact ((mul_measure_le_setLIntegral_of_lt_setLAverage hlt).2.ne' h2).elim
+      exact ((measure_pos_of_lt_setLAverage hlt).ne' h2).elim
     · rw [hI, ENNReal.mul_top (pow_ne_zero 2 (ENNReal.coe_ne_zero.2 hD0))]
       exact le_top
   have hfin : ∑' b : u, μ (B b) ≠ ∞ := fun h ↦ hI (top_unique (hsum.trans' (by
