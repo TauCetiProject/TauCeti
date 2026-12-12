@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Multiquadratic.CandidateGenusField.Relative.Quadratic
 public import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminant.Ramification
+import TauCeti.Algebra.Squarefree
 import TauCeti.NumberTheory.Multiquadratic.Quadratic.Ramification
 
 /-!
@@ -65,7 +66,7 @@ theorem isUnramifiedIn_candidateGenusField (hd : Squarefree d)
   -- a nonprime ideal has no prime over it
   by_cases h𝔭 : 𝔭.IsPrime
   swap
-  · exact fun Q hQ hl ↦ absurd (hl.over ▸ Ideal.comap_isPrime _ Q) h𝔭
+  · exact fun Q hQ hl ↦ absurd (hl.over ▸ Ideal.comap_isPrime Q _) h𝔭
   obtain ⟨hs, heven, hprod⟩ := genusPrimeDiscriminants_spec hd
   refine isUnramifiedIn_of_forall_ramificationIdx_eq_two
     (fun P : {P // P ∈ genusPrimeDiscriminants hd} => P.val) (candidateGenusFieldGen hd)
@@ -78,7 +79,9 @@ theorem isUnramifiedIn_candidateGenusField (hd : Squarefree d)
   have := hlies
   -- a rational square has no prime-discriminant factors, so there is nothing to check
   by_cases hnsq : IsSquare ((d : ℤ) : ℚ)
-  · exact absurd P.property (by simp [genusPrimeDiscriminants_eq_empty_of_isSquare hd hnsq])
+  · have hempty := (genusPrimeDiscriminants_eq_empty_iff hd).mpr
+      (hd.isSquare_intCast_rat_iff_eq_one.mp hnsq)
+    exact absurd P.property (by simp [hempty])
   have hdvd : ((primeDiscriminantPrime P.val : ℕ) : ℤ) ∣ fundamentalDiscriminant d :=
     (primeDiscriminantPrime_dvd P.val).trans
       (hprod ▸ Finset.dvd_prod_of_mem _ P.property)

@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 
 /-!
-# The Fourier transform of the theta-series Gaussian
+# Fourier transforms of Gaussians
 
 On a finite-dimensional real inner product space `E` of dimension `n`, the Gaussian
 `x ↦ exp (π i τ ‖x‖²)` with `0 < im τ` is the case `b = -π i τ` of the Gaussian
@@ -22,12 +22,22 @@ shape used for the inversion law of theta series,
 with the complex power `cpow`, and for even `n = 2k` the factor is the integer power
 `((-i) ^ k * τ ^ k)⁻¹`.
 
+Damping the Fourier transform of an integrable `f` by the Gaussian `e^{−‖w‖²/c}`, `c > 0`, and
+transforming back gives the convolution of `f` with the Gaussian `(π c)^{n/2} e^{−π² c ‖v‖²}`.
+As `c → ∞` these convolutions converge to `f` at its points of continuity, by Mathlib's
+`Real.tendsto_integral_gaussian_smul'`.
+
 ## Main declarations
 
 * `TauCeti.fourier_cexp_pi_mul_I_mul_norm_sq_mul`: the Fourier transform of
   `x ↦ exp (π i τ ‖x‖²)`, with the factor `(τ / i) ^ (-n / 2)`.
 * `TauCeti.fourier_cexp_pi_mul_I_mul_norm_sq_mul_of_finrank_eq`: the same in even rank `2k`, with
   the factor `((-i) ^ k * τ ^ k)⁻¹`.
+* `TauCeti.fourierInv_fourier_mul_gaussian`: Gaussian damping on the Fourier side is convolution
+  with a Gaussian.
+
+The last result and its proof follow `MSSS/RandomFields/SpaceTime.lean` of B. Braams, `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>).
 
 ## References
 
@@ -36,8 +46,8 @@ with the complex power `cpow`, and for even `n = 2k` the factor is the integer p
 
 public section
 
-open Complex Module
-open scoped Real FourierTransform
+open Complex Module MeasureTheory
+open scoped Real FourierTransform RealInnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -87,5 +97,38 @@ theorem fourier_cexp_pi_mul_I_mul_norm_sq_mul_of_finrank_eq {k : ℕ}
   rw [fourier_cexp_pi_mul_I_mul_norm_sq_mul hτ, hexp, cpow_neg, cpow_natCast, ← mul_pow, div_I]
   congr 2
   ring
+
+/-- **Gaussian damping on the Fourier side**: for integrable `f` and `c > 0`, the inverse Fourier
+transform of `w ↦ 𝓕 f w · e^{−‖w‖²/c}` is the convolution of `f` with the Gaussian
+`(π c)^{n/2} e^{−π² c ‖v‖²}`, where `n = finrank ℝ E`. -/
+theorem fourierInv_fourier_mul_gaussian {f : E → ℂ} (hf : Integrable f) {c : ℝ} (hc : 0 < c)
+    (v : E) :
+    𝓕⁻ (fun w ↦ 𝓕 f w * cexp ((-c⁻¹ * ‖w‖ ^ 2 : ℝ) : ℂ)) v =
+      ∫ w : E, ((π * c : ℂ) ^ (finrank ℝ E / 2 : ℂ) * cexp (-π ^ 2 * c * ‖v - w‖ ^ 2)) • f w := by
+  have hb : 0 < ((c⁻¹ : ℝ) : ℂ).re := by simpa only [ofReal_re] using inv_pos.mpr hc
+  let g (w : E) := cexp (-(c⁻¹ : ℝ) * ‖w‖ ^ 2 + 2 * π * I * ⟪v, w⟫)
+  have hg : Integrable g := GaussianFourier.integrable_cexp_neg_mul_sq_norm_add hb _ _
+  calc
+    _ = ∫ w, g w * 𝓕 f w := by
+      rw [Real.fourierInv_eq']
+      congr 1
+      funext w
+      simp only [g, smul_eq_mul, exp_add, real_inner_comm w v]
+      push_cast
+      ring_nf
+    _ = ∫ w, 𝓕 g w * f w := by
+      have hL : Continuous fun p : E × E ↦ (innerₗ E) p.1 p.2 := by
+        simp only [innerₗ_apply_apply]
+        fun_prop
+      have h := (VectorFourier.integral_fourierIntegral_smul_eq_flip
+        Real.continuous_fourierChar hL hg hf).symm
+      rw [flip_innerₗ] at h
+      exact h
+    _ = _ := by
+      apply integral_congr_ae <| ae_of_all _ fun w ↦ ?_
+      simp only [g, smul_eq_mul]
+      rw [fourier_gaussian_innerProductSpace' hb]
+      simp only [ofReal_inv, div_inv_eq_mul, neg_mul]
+      ring_nf
 
 end TauCeti

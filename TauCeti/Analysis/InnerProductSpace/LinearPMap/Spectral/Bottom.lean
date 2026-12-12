@@ -280,7 +280,7 @@ on a nonzero Hilbert space, `λ₀(A) = inf {re ⟪A x, x⟫ : x ∈ dom A, ‖x
 theorem _root_.IsSelfAdjoint.spectralBottom_eq_sInf [Nontrivial H] (hA : IsSelfAdjoint A)
     (hbdd : BddBelow (realSpectrum A)) :
     A.spectralBottom = sInf ((fun x : A.domain ↦ re ⟪A x, x⟫_ℂ) '' {x | ‖(x : H)‖ = 1}) :=
-  ((hA.isGLB_spectralBottom hbdd).csInf_eq (hA.isGLB_spectralBottom hbdd).nonempty).symm
+  (hA.isGLB_spectralBottom hbdd).sInf_eq.symm
 
 /-! ### Perturbations -/
 
@@ -359,6 +359,8 @@ theorem _root_.IsSelfAdjoint.spectralBottom_perturb_ofReal_smul_one [Nontrivial 
     IsSelfAdjoint.smul (by rw [isSelfAdjoint_iff, Complex.star_def, Complex.conj_ofReal])
       (IsSelfAdjoint.one _)
   have hre (x : H) : re ⟪((c : ℂ) • (1 : H →L[ℂ] H)) x, x⟫_ℂ = c * ‖x‖ ^ 2 := by
+    change re ⟪(c : ℂ) • x, x⟫_ℂ = _
+    rw [inner_smul_left]
     simp [inner_self_eq_norm_sq_to_K, ← Complex.ofReal_pow]
   exact le_antisymm (hA.spectralBottom_perturb_bounded_le hc hbdd fun x ↦ (hre x).le)
     (hA.spectralBottom_add_le_spectralBottom_perturb_bounded hc hbdd fun x ↦ (hre x).ge)

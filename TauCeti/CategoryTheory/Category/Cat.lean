@@ -16,11 +16,15 @@ transformations. Componentwise identities also imply the modification conditions
 unit-shaped and counit-shaped components, independently of any equivalence construction,
 as well as identity, composition, and modification coherence equations. Components respect
 heterogeneous equality of cells and points, so changing functor boundaries by equality
-leaves components heterogeneously equal.
+leaves components heterogeneously equal. Heterogeneous equality of 2-morphisms over equal
+functors is equivalent to heterogeneous equality of their underlying natural transformations
+(`Cat.Hom₂.heq_iff_toNatTrans_heq`).
 
 ## Main results
 
 * `Cat.Hom₂.isIso_of_isIso_app`: componentwise invertibility of a 2-morphism implies invertibility.
+* `NatTrans.toCatHom₂_whiskerLeft` and `NatTrans.toCatHom₂_whiskerRight`: converting functor
+  whiskering of natural transformations to bicategory whiskering in `Cat`.
 * `Cat.associator_hom`, `Cat.associator_inv`, `Cat.leftUnitor_hom`, `Cat.leftUnitor_inv`,
   `Cat.rightUnitor_hom`, and `Cat.rightUnitor_inv`: the associator and the left and right
   unitors of functors are identities.
@@ -46,6 +50,15 @@ open CategoryTheory Bicategory
 namespace CategoryTheory.Cat
 
 namespace Hom₂
+
+/-- Heterogeneous equality of 2-morphisms in `Cat` over equal source and target functors is
+equivalent to heterogeneous equality of their underlying natural transformations. -/
+theorem heq_iff_toNatTrans_heq {C D : Cat.{v, w}} {F₁ F₂ G₁ G₂ : C ⟶ D}
+    (hF : F₁ = F₂) (hG : G₁ = G₂) {α : F₁ ⟶ G₁} {β : F₂ ⟶ G₂} :
+    α ≍ β ↔ α.toNatTrans ≍ β.toNatTrans := by
+  subst hF hG
+  simp only [heq_eq_eq]
+  exact ⟨congrArg Hom₂.toNatTrans, Hom₂.ext⟩
 
 /-- Components respect heterogeneous equality of cells, including equalities of their
 endpoint categories and of the points at which they are evaluated. -/
@@ -79,6 +92,24 @@ lemma Hom₂.isIso_of_isIso_app {C D : Cat.{v, w}} {F G : C ⟶ D} (α : F ⟶ G
     simp
   · apply Hom₂.ext
     simp
+
+/-- Left whiskering a natural transformation corresponds under `toCatHom₂` to left whiskering
+in `Cat`. -/
+@[simp]
+lemma _root_.CategoryTheory.NatTrans.toCatHom₂_whiskerLeft
+    {C D E : Type w} [Category.{v} C] [Category.{v} D] [Category.{v} E]
+    (F : C ⥤ D) {G H : D ⥤ E} (τ : G ⟶ H) :
+    (Functor.whiskerLeft F τ).toCatHom₂ = F.toCatHom ◁ τ.toCatHom₂ :=
+  Hom₂.ext (by simp)
+
+/-- Right whiskering a natural transformation corresponds under `toCatHom₂` to right whiskering
+in `Cat`. -/
+@[simp]
+lemma _root_.CategoryTheory.NatTrans.toCatHom₂_whiskerRight
+    {C D E : Type w} [Category.{v} C] [Category.{v} D] [Category.{v} E]
+    {F G : C ⥤ D} (τ : F ⟶ G) (H : D ⥤ E) :
+    (Functor.whiskerRight τ H).toCatHom₂ = τ.toCatHom₂ ▷ H.toCatHom :=
+  Hom₂.ext (by simp)
 
 /-- The associator of three composable functors in `Cat` is the identity. -/
 @[simp]

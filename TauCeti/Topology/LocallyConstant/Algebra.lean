@@ -46,7 +46,7 @@ instance [SMul A Y] [SMul B Y] [SMulCommClass A B Y] :
 @[simp, norm_cast]
 theorem coe_finsetSum {ι : Type*} [AddCommMonoid Y] (s : Finset ι) (f : ι → LocallyConstant X Y) :
     ⇑(∑ i ∈ s, f i) = ∑ i ∈ s, ⇑(f i) :=
-  map_sum coeFnAddMonoidHom f s
+  map_sum (FunLike.coeAddMonoidHom (LocallyConstant X Y) X fun _ => Y) f s
 
 theorem finsetSum_apply {ι : Type*} [AddCommMonoid Y] (s : Finset ι) (f : ι → LocallyConstant X Y)
     (x : X) : (∑ i ∈ s, f i) x = ∑ i ∈ s, f i x := by
@@ -138,7 +138,7 @@ variable {X M : Type*} [TopologicalSpace X] [DiscreteTopology X]
 equivalence `LocallyConstant X M ≃ₗ[A] (X → M)`. -/
 def linearEquivFnOfDiscrete (A : Type*) [Semiring A] [AddCommMonoid M] [Module A M] :
     LocallyConstant X M ≃ₗ[A] (X → M) where
-  __ := coeFnₗ A
+  __ := FunLike.coeLinearMap A (LocallyConstant X M)
   invFun f := ⟨f, .of_discrete f⟩
   left_inv _ := rfl
   right_inv _ := rfl
