@@ -153,6 +153,84 @@ theorem Restriction.ofCompanionLeft_lift {a c d a' b' : D} {f : a ⟶ c} (F : Co
         (hcomp (vcomp (unitCell h) F.unit (Category.comp_id h) hf) θ)
         (Category.id_comp h) (by rw [Category.id_comp, ← hg, Category.comp_id]) := (rfl)
 
+/-- The left-companion restriction cell on a loose identity absorbs the right unitor. -/
+theorem Restriction.ofCompanionLeft_looseId_cell {a b : D} {g : a ⟶ b} (G : Companion g) :
+    (Restriction.ofCompanionLeft G (looseId b)).cell =
+      vcomp (rightUnitor G.loose) G.counit (Category.id_comp g) (Category.id_comp (𝟙 b)) := by
+  rw [Restriction.ofCompanionLeft_cell,
+    PseudoDoubleCategory.leftUnitor_looseId_eq_rightUnitor_looseId,
+    ← PseudoDoubleCategory.unitCell_id b, PseudoDoubleCategory.rightUnitor_naturality G.counit]
+
+/-- The inverse associator factors a composite companion restriction into two restrictions. -/
+theorem Restriction.associatorInv_vcomp_ofCompanionLeft_comp {a b c d : D} {f : a ⟶ b} {f' : b ⟶ c}
+    (F : Companion f) (F' : Companion f') (p : Loose c d) :
+    vcomp (associatorInv F.loose F'.loose p)
+        (vcomp (hcomp (vcomp (vcomp (hcomp F.counit (cellId F'.loose)) (leftUnitor F'.loose)
+            (Category.comp_id f) (Category.comp_id (𝟙 c))) F'.counit rfl (Category.comp_id (𝟙 c)))
+          (cellId p)) (leftUnitor p) (Category.comp_id (f ≫ f')) (Category.id_comp (𝟙 d)))
+        (Category.id_comp (f ≫ f')) (Category.id_comp (𝟙 d)) =
+      vcomp
+        (vcomp (hcomp F.counit (cellId (F'.loose ⊙ p))) (leftUnitor (F'.loose ⊙ p))
+          (Category.comp_id f) (Category.id_comp (𝟙 d)))
+        (vcomp (hcomp F'.counit (cellId p)) (leftUnitor p)
+          (Category.comp_id f') (Category.id_comp (𝟙 d)))
+        rfl (Category.id_comp (𝟙 d)) := by
+  -- Distribute right whiskering over the two counits, slide the associator past the first
+  -- counit, and cancel its unitor before reassembling the two restriction cells.
+  have hF :
+      hcomp (vcomp (vcomp (hcomp F.counit (cellId F'.loose)) (leftUnitor F'.loose)
+          (Category.comp_id f) (Category.comp_id (𝟙 c))) F'.counit rfl (Category.comp_id (𝟙 c)))
+        (cellId p) =
+      vcomp (hcomp (hcomp F.counit (cellId F'.loose)) (cellId p))
+        (vcomp (hcomp (leftUnitor F'.loose) (cellId p)) (hcomp F'.counit (cellId p))
+          (Category.id_comp f') (Category.id_comp (𝟙 d)))
+        rfl (Category.id_comp (𝟙 d)) := by
+    rw [PseudoDoubleCategory.hcomp_vcomp_cellId,
+      PseudoDoubleCategory.hcomp_vcomp_cellId,
+      PseudoDoubleCategory.vcomp_assoc _ (hcomp (leftUnitor F'.loose) (cellId p))
+        (hcomp F'.counit (cellId p)) (f₁₂ := f) (g₁₂ := 𝟙 d) (f₂₃ := f') (g₂₃ := 𝟙 d)]
+  rw [← PseudoDoubleCategory.vcomp_assoc _ (hcomp _ (cellId p)) (leftUnitor p)
+      (f₁₂ := f ≫ f') (g₁₂ := 𝟙 d),
+    hF,
+    ← PseudoDoubleCategory.vcomp_assoc (associatorInv F.loose F'.loose p)
+      (hcomp (hcomp F.counit (cellId F'.loose)) (cellId p)) _
+      (f₁₂ := f) (g₁₂ := 𝟙 d),
+    ← PseudoDoubleCategory.associatorInv_naturality F.counit (cellId F'.loose) (cellId p),
+    PseudoDoubleCategory.hcomp_cellId,
+    PseudoDoubleCategory.vcomp_assoc (hcomp F.counit (cellId (F'.loose ⊙ p)))
+      (associatorInv (looseId b) F'.loose p) _ (f₂₃ := f') (g₂₃ := 𝟙 d),
+    ← PseudoDoubleCategory.vcomp_assoc (associatorInv (looseId b) F'.loose p)
+      (hcomp (leftUnitor F'.loose) (cellId p)) (hcomp F'.counit (cellId p))
+      (f₁₂ := 𝟙 b) (g₁₂ := 𝟙 d),
+    ← PseudoDoubleCategory.associator_vcomp_leftUnitor F'.loose p,
+    PseudoDoubleCategory.vcomp_assoc_globular_left (associatorInv (looseId b) F'.loose p)
+      (associator (looseId b) F'.loose p) (leftUnitor (F'.loose ⊙ p))
+      (Category.id_comp _) (Category.id_comp _),
+    PseudoDoubleCategory.associatorInv_vcomp, PseudoDoubleCategory.id_vcomp]
+  rw [← PseudoDoubleCategory.vcomp_assoc (hcomp F.counit (cellId (F'.loose ⊙ p)))
+      (leftUnitor (F'.loose ⊙ p)) (hcomp F'.counit (cellId p)) (f₁₂ := f) (g₁₂ := 𝟙 d),
+    PseudoDoubleCategory.vcomp_vcomp_globular _ (hcomp F'.counit (cellId p)) (leftUnitor p)]
+
+/-- The associator identifies a restriction on a loose composite with a whiskered restriction. -/
+theorem Restriction.associator_vcomp_ofCompanionLeft {a c d e : D} {f : a ⟶ c}
+    (F : Companion f) (n : Loose c d) (p : Loose d e) :
+    vcomp (associator F.loose n p)
+        (vcomp (hcomp F.counit (cellId (n ⊙ p))) (leftUnitor (n ⊙ p))
+          (Category.comp_id f) (Category.id_comp (𝟙 e)))
+        (Category.id_comp f) (Category.id_comp (𝟙 e)) =
+      hcomp (vcomp (hcomp F.counit (cellId n)) (leftUnitor n)
+        (Category.comp_id f) (Category.id_comp (𝟙 d))) (cellId p) := by
+  rw [← PseudoDoubleCategory.vcomp_assoc (associator F.loose n p)
+      (hcomp F.counit (cellId (n ⊙ p))) (leftUnitor (n ⊙ p)) (f₁₂ := f) (g₁₂ := 𝟙 e),
+    ← PseudoDoubleCategory.hcomp_cellId n p,
+    ← PseudoDoubleCategory.associator_naturality F.counit (cellId n) (cellId p),
+    PseudoDoubleCategory.vcomp_assoc (hcomp (hcomp F.counit (cellId n)) (cellId p))
+      (associator (looseId c) n p) (leftUnitor (n ⊙ p)) (f₂₃ := 𝟙 c) (g₂₃ := 𝟙 e),
+    PseudoDoubleCategory.associator_vcomp_leftUnitor,
+    ← PseudoDoubleCategory.interchange (hf := Category.comp_id f) (hg := Category.comp_id (𝟙 d))
+      (hh := Category.id_comp (𝟙 e)),
+    PseudoDoubleCategory.id_vcomp]
+
 /-- Sliding a globular cell `α : Globular n n'` past the left-companion restriction cell
 `(Restriction.ofCompanionLeft F _).cell`. -/
 theorem Restriction.hcomp_vcomp_ofCompanionLeft_cell {a c d : D} {f : a ⟶ c}

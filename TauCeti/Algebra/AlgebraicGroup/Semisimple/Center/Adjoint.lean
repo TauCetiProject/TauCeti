@@ -40,9 +40,9 @@ variable {k : Type u} [Field k] [CharZero k]
 semisimple group in characteristic zero, over an arbitrary ground field. -/
 theorem adjointSemisimple_centerQuotient (hH : semisimpleCommHopfAlgProperty k H) :
     adjointSemisimpleCommHopfAlgProperty k
-      ⟨hH.reductive.centerQuotient, hH.semisimple_centerQuotient⟩ := by
+      ⟨H.centerQuotient, hH.semisimple_centerQuotient⟩ := by
   let _ : Module.Finite k
-      (CommHopfAlgCat.centerCoordinateHopfAlgebra hH.reductive.centerQuotient.obj) :=
+      (CommHopfAlgCat.centerCoordinateHopfAlgebra H.centerQuotient.obj) :=
     hH.semisimple_centerQuotient.moduleFinite_centerCoordinate
   apply (adjointSemisimpleCommHopfAlgProperty_iff _).mpr
   exact CommHopfAlgCat.IsIsogeny.centerDefiningIdeal_eq_augmentation_of_kernel_eq_center

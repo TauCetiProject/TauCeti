@@ -183,11 +183,13 @@ pair of indices admits a third one, conjugation by it permutes the root generato
 two statements are proved together, by induction over the generators. -/
 private theorem exists_toGL_eq_and_mul_x_mul_inv {g : IndexedSteinbergGroup ι R}
     (hg : g ∈ monomialSubgroup ι R) :
-    ∃ (σ : Equiv.Perm ι) (v : ι → Rˣ), toGL g = permutationGL σ * diagGL v ∧
+    ∃ (σ : Equiv.Perm ι) (v : ι → Rˣ), toGL g = permutationGL σ *
+        Matrix.GeneralLinearGroup.diagonal v ∧
       ((∀ i j : ι, ∃ m, m ≠ i ∧ m ≠ j) → ∀ ⦃k l : ι⦄ (hkl : k ≠ l) (t : R),
         g * x hkl t * g⁻¹ = x (σ.injective.ne hkl) (v k * t * ↑(v l)⁻¹)) := by
   have hw (i j : ι) (hij : i ≠ j) (u : Rˣ) :
-      ∃ (σ : Equiv.Perm ι) (v : ι → Rˣ), toGL (w hij u) = permutationGL σ * diagGL v ∧
+      ∃ (σ : Equiv.Perm ι) (v : ι → Rˣ), toGL (w hij u) = permutationGL σ *
+          Matrix.GeneralLinearGroup.diagonal v ∧
         ((∀ i j : ι, ∃ m, m ≠ i ∧ m ≠ j) → ∀ ⦃k l : ι⦄ (hkl : k ≠ l) (t : R),
           w hij u * x hkl t * (w hij u)⁻¹ = x (σ.injective.ne hkl) (v k * t * ↑(v l)⁻¹)) :=
     ⟨_, _, toGL_w hij u, fun h3 _ _ hkl t ↦ w_mul_x_mul_inv hij hkl (h3 i j) u t⟩
@@ -208,7 +210,8 @@ private theorem exists_toGL_eq_and_mul_x_mul_inv {g : IndexedSteinbergGroup ι R
     obtain ⟨σ₁, v₁, h₁, hx₁⟩ := ih₁
     obtain ⟨σ₂, v₂, h₂, hx₂⟩ := ih₂
     refine ⟨σ₁ * σ₂, (v₁ ∘ σ₂) * v₂, ?_, fun h3 k l hkl t ↦ ?_⟩
-    · calc toGL (g₁ * g₂) = permutationGL σ₁ * (diagGL v₁ * permutationGL σ₂) * diagGL v₂ := by
+    · calc toGL (g₁ * g₂) = permutationGL σ₁ * (Matrix.GeneralLinearGroup.diagonal v₁ *
+        permutationGL σ₂) * Matrix.GeneralLinearGroup.diagonal v₂ := by
             simp only [map_mul, h₁, h₂, mul_assoc]
         _ = _ := by
           rw [diagGL_mul_permutationGL]
@@ -222,7 +225,8 @@ private theorem exists_toGL_eq_and_mul_x_mul_inv {g : IndexedSteinbergGroup ι R
 `GL ι R` is `P_σ diag(v)` for a permutation `σ` and units `v`. -/
 theorem exists_toGL_eq_permutationGL_mul_diagGL {g : IndexedSteinbergGroup ι R}
     (hg : g ∈ monomialSubgroup ι R) :
-    ∃ (σ : Equiv.Perm ι) (v : ι → Rˣ), toGL g = permutationGL σ * diagGL v :=
+    ∃ (σ : Equiv.Perm ι) (v : ι → Rˣ), toGL g = permutationGL σ *
+        Matrix.GeneralLinearGroup.diagonal v :=
   let ⟨σ, v, h, _⟩ := exists_toGL_eq_and_mul_x_mul_inv hg
   ⟨σ, v, h⟩
 
@@ -231,7 +235,8 @@ If `g ∈ W_ι(R)` maps to the monomial matrix `P_σ diag(v)` and `ι` has at le
 then `g x_{kl}(t) g⁻¹ = x_{σk, σl}(v_k t v_l⁻¹)`. -/
 theorem mul_x_mul_inv_of_toGL_eq (hι : 3 ≤ Fintype.card ι) {g : IndexedSteinbergGroup ι R}
     (hg : g ∈ monomialSubgroup ι R) {σ : Equiv.Perm ι} {v : ι → Rˣ}
-    (hgσ : toGL g = permutationGL σ * diagGL v) {k l : ι} (hkl : k ≠ l) (t : R) :
+    (hgσ : toGL g = permutationGL σ * Matrix.GeneralLinearGroup.diagonal v) {k l : ι} (hkl : k ≠
+        l) (t : R) :
     g * x hkl t * g⁻¹ = x (σ.injective.ne hkl) (v k * t * ↑(v l)⁻¹) := by
   cases subsingleton_or_nontrivial R
   · exact Subsingleton.elim _ _
@@ -245,7 +250,8 @@ If `g ∈ W_ι(R)` maps to the monomial matrix `P_σ diag(v)` and `ι` has at le
 then `g w_{ij}(u) g⁻¹ = w_{σi, σj}(v_i u v_j⁻¹)`. -/
 theorem mul_w_mul_inv_of_toGL_eq (hι : 3 ≤ Fintype.card ι) {g : IndexedSteinbergGroup ι R}
     (hg : g ∈ monomialSubgroup ι R) {σ : Equiv.Perm ι} {v : ι → Rˣ}
-    (hgσ : toGL g = permutationGL σ * diagGL v) {i j : ι} (hij : i ≠ j) (u : Rˣ) :
+    (hgσ : toGL g = permutationGL σ * Matrix.GeneralLinearGroup.diagonal v) {i j : ι} (hij : i ≠
+        j) (u : Rˣ) :
     g * w hij u * g⁻¹ = w (σ.injective.ne hij) (v i * u * (v j)⁻¹) := by
   rw [← MulAut.conj_apply, w_def, map_mul, map_mul]
   simp only [MulAut.conj_apply, mul_x_mul_inv_of_toGL_eq hι hg hgσ]
@@ -258,7 +264,8 @@ theorem mul_w_mul_inv_of_toGL_eq (hι : 3 ≤ Fintype.card ι) {g : IndexedStein
 has at least three elements. -/
 theorem mul_h_mul_inv_of_toGL_eq (hι : 3 ≤ Fintype.card ι) {g : IndexedSteinbergGroup ι R}
     (hg : g ∈ monomialSubgroup ι R) {σ : Equiv.Perm ι} {v : ι → Rˣ}
-    (hgσ : toGL g = permutationGL σ * diagGL v) {i j : ι} (hij : i ≠ j) (u : Rˣ) :
+    (hgσ : toGL g = permutationGL σ * Matrix.GeneralLinearGroup.diagonal v) {i j : ι} (hij : i ≠
+        j) (u : Rˣ) :
     g * h hij u * g⁻¹ =
       h (σ.injective.ne hij) (v i * u * (v j)⁻¹) * (h (σ.injective.ne hij) (v i * (v j)⁻¹))⁻¹ := by
   rw [← MulAut.conj_apply, h_def, map_mul]
@@ -321,7 +328,8 @@ theorem monomialKernel_le_center (hι : 3 ≤ Fintype.card ι) :
     monomialKernel ι R ≤ Subgroup.center (IndexedSteinbergGroup ι R) := by
   intro g hg
   rw [mem_monomialKernel_iff] at hg
-  have hgσ : toGL g = permutationGL (1 : Equiv.Perm ι) * diagGL (1 : ι → Rˣ) := by
+  have hgσ : toGL g = permutationGL (1 : Equiv.Perm ι) * Matrix.GeneralLinearGroup.diagonal
+      (1 : ι → Rˣ) := by
     simp [hg.2]
   refine mem_center_iff_forall_commute_x.2 fun k l hkl t ↦ ?_
   have hconj : g * x hkl t * g⁻¹ = x hkl t :=
@@ -355,7 +363,7 @@ variable {R : Type*} [CommRing R]
 /-- A diagonal matrix `diag(v)` with `∏ v_k = 1` is the image of an element of the monomial
 subgroup: fixing an index `k₀`, it is the image of the product of the `h_{k k₀}(v_k)`. -/
 private theorem diagGL_mem_map_toGL_monomialSubgroup {v : ι → Rˣ} (hv : ∏ k, v k = 1) :
-    diagGL v ∈ (monomialSubgroup ι R).map toGL := by
+    Matrix.GeneralLinearGroup.diagonal v ∈ (monomialSubgroup ι R).map toGL := by
   cases isEmpty_or_nonempty ι
   · rw [Subsingleton.elim v 1, map_one]
     exact one_mem _
@@ -380,7 +388,8 @@ in `GL ι R` is the image of an element of `W_ι(R)` exactly when it is a monomi
 `P_σ diag(v)` of determinant one. -/
 theorem mem_map_toGL_monomialSubgroup_iff {g : GL ι R} :
     g ∈ (monomialSubgroup ι R).map toGL ↔
-      (∃ (σ : Equiv.Perm ι) (v : ι → Rˣ), g = permutationGL σ * diagGL v) ∧
+      (∃ (σ : Equiv.Perm ι) (v : ι → Rˣ), g = permutationGL σ *
+          Matrix.GeneralLinearGroup.diagonal v) ∧
         Matrix.GeneralLinearGroup.det g = 1 := by
   constructor
   · rintro ⟨z, hz, rfl⟩
@@ -395,9 +404,10 @@ theorem mem_map_toGL_monomialSubgroup_iff {g : GL ι R} :
   | swap_mul τ a b hab ih =>
     -- `P_{(a b)} = toGL (w_{ab}(1)) diag(c)` with `c = Pi.mulSingle a (-1)`, and `diag(c)` moves
     -- past `P_τ`.
-    have hfac : permutationGL (k := R) (Equiv.swap a b * τ) * diagGL v =
+    have hfac : permutationGL (k := R) (Equiv.swap a b * τ) * Matrix.GeneralLinearGroup.diagonal v =
         toGL (w hab 1) *
-          (permutationGL τ * diagGL ((fun k ↦ (Pi.mulSingle a (-1) : ι → Rˣ) (τ k)) * v)) := by
+          (permutationGL τ * Matrix.GeneralLinearGroup.diagonal ((fun k ↦
+              (Pi.mulSingle a (-1) : ι → Rˣ) (τ k)) * v)) := by
       rw [map_mul, permutationGL_swap_eq_toGL_w_mul hab, mul_assoc (toGL _),
         diagGL_mul_permutationGL]
       simp only [map_mul, mul_assoc]

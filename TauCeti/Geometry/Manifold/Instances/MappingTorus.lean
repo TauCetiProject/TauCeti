@@ -22,7 +22,7 @@ For a `C^n` diffeomorphism `φ : M ≃ₘ^n⟮I, I⟯ M` of a manifold, the mapp
 `Multiplicative ℤ` on `ℝ × M` by `k • (t, x) = (t + k, φ ^ (-k) x)`. This action is free and
 properly discontinuous, because it translates the real coordinate, and it acts by the `C^n` maps
 built from the iterates of `φ`. So when `M` is a locally compact Hausdorff `C^n` manifold,
-`TauCeti.instIsManifoldQuotient` makes `Y_φ` a Hausdorff `C^n` manifold modelled on
+`MulAction.instIsManifoldQuotient` makes `Y_φ` a Hausdorff `C^n` manifold modelled on
 `𝓘(ℝ).prod I` and the orbit projection is a `C^n` local diffeomorphism; `Y_φ` is second countable
 when `M` is. No compactness of `M` is needed.
 
