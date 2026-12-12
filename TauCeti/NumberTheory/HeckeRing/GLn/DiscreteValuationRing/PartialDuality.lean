@@ -85,7 +85,8 @@ private theorem exists_dual_lift (hπ : algebraMap R K ϖ = π) (hrij : r + i + 
     (hA : Associated A.det (ϖ ^ j)) (hB : ∀ a b : Fin n, (b : ℕ) < r → ϖ ∣ B a b) :
     ∃ C D : Matrix (Fin n) (Fin n) R,
       C.map (algebraMap R K) =
-        ↑(diagGL (fun a : Fin n ↦ if (a : ℕ) < r then 1 else π) * inverseTranspose g) ∧
+        ↑(GeneralLinearGroup.diagonal (fun a : Fin n ↦ if (a : ℕ) < r then 1 else π) *
+            inverseTranspose g) ∧
       C * D = ϖ • 1 ∧ Associated C.det (ϖ ^ i) ∧
       ∀ a b : Fin n, (b : ℕ) < r → ϖ ∣ D a b := by
   have hϖ : ϖ ≠ 0 := fun h ↦ π.ne_zero (by simpa [h] using hπ.symm)
@@ -100,7 +101,8 @@ private theorem exists_dual_lift (hπ : algebraMap R K ϖ = π) (hrij : r + i + 
     have hab := congr_fun (congr_fun he a) b
     simp only [Matrix.map_apply, minusculeDiagLift_def, diagonal_mul, map_mul,
       Matrix.smul_apply, smul_eq_mul] at hab
-    simp only [Units.val_mul, diagGL_coe, diagonal_mul, coe_inverseTranspose, Matrix.map_apply]
+    simp only [Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, diagonal_mul,
+        coe_inverseTranspose, Matrix.map_apply]
     by_cases ha : (a : ℕ) < r
     · apply π.isUnit.mul_left_cancel
       simpa only [ha, ite_true, hπ, Units.val_one, one_mul] using hab
@@ -119,13 +121,14 @@ theorem exists_integral_lift_diagGL_mul_inverseTranspose_iff
     (hπ : algebraMap R K ϖ = π) (hrij : r + i + j = n) (g : GL (Fin n) K) :
     (∃ C D : Matrix (Fin n) (Fin n) R,
       C.map (algebraMap R K) =
-        ↑(diagGL (fun a : Fin n ↦ if (a : ℕ) < r then 1 else π) * inverseTranspose g) ∧
+        ↑(GeneralLinearGroup.diagonal (fun a : Fin n ↦ if (a : ℕ) < r then 1 else π) *
+            inverseTranspose g) ∧
       C * D = ϖ • 1 ∧ Associated C.det (ϖ ^ i) ∧
       ∀ a b : Fin n, (b : ℕ) < r → ϖ ∣ D a b) ↔
     ∃ A B : Matrix (Fin n) (Fin n) R,
       A.map (algebraMap R K) = g ∧ A * B = ϖ • 1 ∧ Associated A.det (ϖ ^ j) ∧
       ∀ a b : Fin n, (b : ℕ) < r → ϖ ∣ B a b := by
-  let δ : GL (Fin n) K := diagGL fun a : Fin n ↦ if (a : ℕ) < r then 1 else π
+  let δ : GL (Fin n) K := GeneralLinearGroup.diagonal fun a : Fin n ↦ if (a : ℕ) < r then 1 else π
   have hδ : inverseTranspose δ = δ⁻¹ := by
     simp only [δ, inverseTranspose_diagGL, ← map_inv, Pi.inv_def]
   constructor
@@ -147,7 +150,8 @@ minuscule coset sets of colengths `j` and `i = n - r - j`. -/
 theorem diagGL_mul_inverseTranspose_mem_partialMinusculeCosets_iff
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (hrij : r + i + j = n)
     (g : GL (Fin n) K) :
-    diagGL (fun a : Fin n ↦ if (a : ℕ) < r then 1 else π) * inverseTranspose g ∈
+    GeneralLinearGroup.diagonal (fun a : Fin n ↦ if (a : ℕ) < r then 1 else π) *
+        inverseTranspose g ∈
       partialMinusculeCosets R π n r i ↔ g ∈ partialMinusculeCosets R π n r j := by
   have hmem {k : ℕ} (hk : k ≤ n) (u : GL (Fin n) K) :
       u ∈ partialMinusculeCosets R π n r k ↔

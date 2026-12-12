@@ -20,7 +20,8 @@ components `η.app (P.obj a)` and naturality isomorphisms `η.naturality (P.map 
 bicategorical analogue of `Functor.whiskerLeft`. Restricting a strong transformation along an
 inclusion of bicategories, for instance to a fiber of a product of locally discrete
 bicategories, is an instance of this construction. Extensionality for strong transformations and
-invertible modifications (`StrongTrans.ext`, `StrongTrans.hext`, `StrongTrans.iso_hext`)
+invertible modifications (`StrongTrans.ext`, `StrongTrans.hext`,
+`StrongTrans.hext_of_naturality_hom`, `StrongTrans.iso_hext`)
 supports reasoning across equal pseudofunctors.
 
 Whiskering preserves identities and composites up to the invertible modifications
@@ -205,6 +206,25 @@ theorem hext {F₁ F₂ G₁ G₂ : B ⥤ᵖ C} (hF : F₁ = F₂) (hG : G₁ = 
     (hnat : ∀ {a b : B} (f : a ⟶ b), HEq (η.naturality f) (θ.naturality f)) : HEq η θ := by
   subst hF hG
   exact heq_of_eq (ext (fun a ↦ eq_of_heq (happ a)) hnat)
+
+/-- Two strong transformations between equal pseudofunctors are heterogeneously equal when their
+object components and the forward 2-cells of their naturality isomorphisms agree heterogeneously.
+This weakens the naturality hypothesis of `StrongTrans.hext` from isomorphisms to their forward
+2-cells. -/
+theorem hext_of_naturality_hom {F₁ F₂ G₁ G₂ : B ⥤ᵖ C} (hF : F₁ = F₂) (hG : G₁ = G₂)
+    {η : F₁ ⟶ G₁} {θ : F₂ ⟶ G₂} (happ : ∀ a : B, HEq (η.app a) (θ.app a))
+    (hnat : ∀ {a b : B} (f : a ⟶ b), HEq (η.naturality f).hom (θ.naturality f).hom) :
+    HEq η θ := by
+  subst hF hG
+  cases η with | mk ηapp ηnat =>
+  cases θ with | mk θapp θnat =>
+  have ha : ηapp = θapp := funext fun a ↦ eq_of_heq (happ a)
+  subst ha
+  have hn : @ηnat = @θnat := by
+    funext a b f
+    exact Iso.ext (eq_of_heq (hnat f))
+  subst hn
+  rfl
 
 /-- Modifications between heterogeneously equal strong transformations are determined
 by their components after identifying the source and target pseudofunctors. -/

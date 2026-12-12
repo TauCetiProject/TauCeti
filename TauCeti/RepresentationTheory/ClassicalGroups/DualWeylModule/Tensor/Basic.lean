@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.Compound
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
@@ -50,6 +51,7 @@ matrices (`TauCeti.DualWeylModule.tensorCompound μ g`), and the Cauchy–Binet 
   the expansion reads `Π_S(z) = (ι *ᵥ ev_z) S`, with `ev_z` the evaluation vector of `z`.
 * `TauCeti.DualWeylModule.tensorEmbedding_map`: base change; the entries are integers.
 * `TauCeti.DualWeylModule.submatrix_tensorEmbedding_ofBoundedSSYT`,
+  `TauCeti.DualWeylModule.tensorEmbedding_mulVec_ofBoundedSSYT`,
   `TauCeti.DualWeylModule.tensorEmbedding_mulVec_injective`, and
   `TauCeti.DualWeylModule.tensorEmbedding_mul_left_cancel`: the rows of the semistandard
   tableaux form the identity matrix, so the embedding is injective and left-cancellable.
@@ -168,18 +170,21 @@ theorem submatrix_tensorEmbedding_ofBoundedSSYT [DecidableEq (BoundedSSYT N μ)]
   rw [submatrix_apply, id_eq, tensorEmbedding_apply, h, Module.Basis.repr_self,
     Finsupp.single_apply, Matrix.one_apply]
 
+/-- Restricting an embedded tensor to its semistandard rows recovers its Weyl coordinates. -/
+@[simp]
+theorem tensorEmbedding_mulVec_ofBoundedSSYT (v : BoundedSSYT N μ → R) (U : BoundedSSYT N μ) :
+    (tensorEmbedding R N μ *ᵥ v) (ofBoundedSSYT U) = v U := by
+  classical
+  simpa only [submatrix_id_id, submatrix_tensorEmbedding_ofBoundedSSYT, one_mulVec] using
+    (submatrix_mulVec_apply (tensorEmbedding R N μ) ofBoundedSSYT id v U).symm
+
 /-- **The tensor embedding is injective**: it has the left inverse that keeps the rows of the
 semistandard tableaux. -/
 theorem tensorEmbedding_mulVec_injective :
     Function.Injective (tensorEmbedding R N μ).mulVec := by
-  classical
   intro v w hvw
-  have h (u : BoundedSSYT N μ → R) : u = (tensorEmbedding R N μ *ᵥ u) ∘ ofBoundedSSYT := by
-    have h₁ := submatrix_mulVec_equiv (tensorEmbedding R N μ) u ofBoundedSSYT (Equiv.refl _)
-    simp only [Equiv.coe_refl, Equiv.refl_symm, Function.comp_id,
-      submatrix_tensorEmbedding_ofBoundedSSYT, one_mulVec] at h₁
-    exact h₁
-  rw [h v, h w, hvw]
+  funext U
+  simpa only [tensorEmbedding_mulVec_ofBoundedSSYT] using congrFun hvw (ofBoundedSSYT U)
 
 /-- Left cancellation for matrix multiplication by `tensorEmbedding R N μ`. -/
 theorem tensorEmbedding_mul_left_cancel {ι : Type*}
