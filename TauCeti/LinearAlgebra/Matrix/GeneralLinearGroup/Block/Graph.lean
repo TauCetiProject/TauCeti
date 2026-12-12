@@ -36,14 +36,8 @@ variable {R m k : Type*} [CommRing R] [Fintype m] [Fintype k] [DecidableEq m] [D
 @[simp]
 theorem toBlocks₂₁_inv_eq_zero_iff (g : GL (m ⊕ k) R) :
     ((g : Matrix (m ⊕ k) (m ⊕ k) R)⁻¹).toBlocks₂₁ = 0 ↔
-      (g : Matrix (m ⊕ k) (m ⊕ k) R).toBlocks₂₁ = 0 := by
-  -- A zero block from the columns `Sum.inl` to the rows `Sum.inr` survives the inverse.
-  have key (M : Matrix (m ⊕ k) (m ⊕ k) R) (hM : M.toBlocks₂₁ = 0) : M⁻¹.toBlocks₂₁ = 0 := by
-    ext i j
-    refine inv_apply_eq_zero_of_notMem_of_mem M (s := Set.range Sum.inl) ?_ (by simp) (by simp)
-    rintro (a | a) (b | b) ha hb <;> simp at ha hb
-    exact congrFun₂ hM a b
-  exact ⟨fun h ↦ by simpa using key _ h, key _⟩
+      (g : Matrix (m ⊕ k) (m ⊕ k) R).toBlocks₂₁ = 0 :=
+  ⟨fun h ↦ by simpa using toBlocks₂₁_inv_eq_zero h, toBlocks₂₁_inv_eq_zero⟩
 
 /-- The first columns `[u; v]` of `g` satisfy `v = X * u` exactly when the last rows `[w | z]`
 of `g⁻¹` satisfy `w = -(z * X)`. -/
