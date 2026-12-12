@@ -18,7 +18,11 @@ import TauCeti.Data.Set.Function
 
 Here the coefficients depend smoothly on the state. A classical solution takes values in
 the admissible open region and satisfies the equations with derivatives within its spacetime
-domain. The principal symbol pairs the time and spatial coefficient matrices with a covector.
+domain. When the spatial coefficients are the time coefficient applied to further matrices, the
+positive definite time coefficient can be cancelled, so the classical solutions are exactly the
+`C¹` solutions of the resulting quasilinear system `∂ₜU + Σᵢ Mⁱ(U)∂ᵢU = f(U)` in material form
+(`TauCeti.QuasilinearSystem.isClassicalSolution_iff_material`).
+The principal symbol pairs the time and spatial coefficient matrices with a covector.
 A round cone dominates at a state when every covector in its dual cone gives a positive
 semidefinite symbol. Domination is monotone under cone enlargement and closed in the admissible
 state space for fixed cone parameters. Cone domination bounds the propagation speeds of the system,
@@ -110,6 +114,42 @@ structure IsClassicalSolution (D : Set (ℝ × EuclideanSpace ℝ (Fin n)))
       ∑ i, Q.spaceCoefficient i (U z) *ᵥ
         (fderivWithin ℝ U D z (0, EuclideanSpace.single i 1)).ofLp =
       (Q.source (U z)).ofLp
+
+/-- **Symmetrisation criterion.** Suppose that on the admissible states the spatial coefficients
+of `Q` are the time coefficient applied to matrices `Mⁱ` and the source is the time coefficient
+applied to `f`. A `C¹` field with admissible values on a region `D` is then a classical solution
+of `Q` exactly when it satisfies the quasilinear system `∂ₜU + Σᵢ Mⁱ(U)∂ᵢU = f(U)` in material
+form, with derivatives within `D`: the positive definite time coefficient can be cancelled from
+the equation of `Q`. -/
+theorem isClassicalSolution_iff_material (Q : QuasilinearSystem n N)
+    (M : Fin n → EuclideanSpace ℝ (Fin N) → Matrix (Fin N) (Fin N) ℝ)
+    (f : EuclideanSpace ℝ (Fin N) → EuclideanSpace ℝ (Fin N))
+    (hM : ∀ i, ∀ x ∈ Q.domain, Q.spaceCoefficient i x = Q.timeCoefficient x * M i x)
+    (hf : ∀ x ∈ Q.domain, Q.timeCoefficient x *ᵥ (f x).ofLp = (Q.source x).ofLp)
+    {D : Set (ℝ × EuclideanSpace ℝ (Fin n))}
+    {U : ℝ × EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin N)}
+    (hD : UniqueDiffOn ℝ D) (hU : ContDiffOn ℝ 1 U D) (hdom : MapsTo U D Q.domain) :
+    Q.IsClassicalSolution D U ↔ ∀ z ∈ D,
+      (fderivWithin ℝ U D z (1, 0)).ofLp +
+        ∑ i, M i (U z) *ᵥ (fderivWithin ℝ U D z (0, EuclideanSpace.single i 1)).ofLp =
+        (f (U z)).ofLp := by
+  -- The time coefficient factors out of the left-hand side of the equation of `Q`.
+  have hkey (x : EuclideanSpace ℝ (Fin N)) (hx : x ∈ Q.domain) (v : Fin N → ℝ)
+      (w : Fin n → Fin N → ℝ) :
+      Q.timeCoefficient x *ᵥ v + ∑ i, Q.spaceCoefficient i x *ᵥ w i =
+        Q.timeCoefficient x *ᵥ (v + ∑ i, M i x *ᵥ w i) := by
+    rw [mulVec_add, mulVec_sum]
+    simp only [hM _ x hx, Matrix.mulVec_mulVec]
+  constructor
+  · intro h z hz
+    have hz' := h.equation z hz
+    rw [hkey (U z) (hdom hz), ← hf (U z) (hdom hz)] at hz'
+    exact (Q.posDef_timeCoefficient (U z) (hdom hz)).mulVec_injective hz'
+  · intro h
+    refine ⟨hD, hU, hdom, fun z hz ↦ ?_⟩
+    have h' := congrArg (Q.timeCoefficient (U z) *ᵥ ·) (h z hz)
+    rw [hf (U z) (hdom hz), ← hkey (U z) (hdom hz)] at h'
+    exact h'
 
 /-- The time coefficient is continuous on the admissible states. -/
 theorem continuousOn_timeCoefficient : ContinuousOn Q.timeCoefficient Q.domain :=
