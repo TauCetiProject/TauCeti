@@ -13,7 +13,7 @@ import TauCeti.Analysis.PDE.Quasilinear.CoefficientExtension
 import TauCeti.Analysis.PDE.Quasilinear.GlobalSchauder
 import TauCeti.Analysis.PDE.Quasilinear.SecondDerivatives.Basic
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
-import TauCeti.Analysis.Sobolev.W1p.LipschitzRepresentative
+import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Representative
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
 import TauCeti.Topology.MetricSpace.Holder
 

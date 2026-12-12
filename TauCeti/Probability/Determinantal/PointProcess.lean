@@ -55,6 +55,8 @@ kernel `φ(x) conj (φ(y))`: the projection process of rank one.
   moments of a single count by those of a Poisson count with the same mean.
 * `TauCeti.IsDeterminantal.lintegral_count_mul_count_le`: second-order repulsion,
   `𝔼 N(B) N(B') ≤ 𝔼 N(B) 𝔼 N(B')` for disjoint bounded windows.
+* `TauCeti.IsDeterminantal.of_ae_det_eq`: a determinantal point process is determinantal with
+  every measurable kernel with almost everywhere the same kernel determinants.
 * `TauCeti.isDeterminantal_dirac_mul_conj`: the one-point process with density `‖φ‖²` is
   determinantal with kernel `φ(x) conj (φ(y))`.
 
@@ -220,6 +222,24 @@ theorem lintegral_count_mul_count_le [SigmaFinite μ] (h : IsDeterminantal P N K
   refine (h.lintegral_factorialCountMoment_le_prod hK ![B, B'] id hm hc hdis).trans_eq ?_
   simp only [Fin.prod_univ_two, id, Matrix.cons_val_zero, Matrix.cons_val_one,
     h.lintegral_count hB hBc, h.lintegral_count hB' hB'c]
+
+/-- A determinantal point process with kernel `K` is determinantal with every measurable kernel
+`K'` whose kernel determinants agree with those of `K` at almost every tuple. -/
+theorem of_ae_det_eq {K' : S → S → 𝕜} (h : IsDeterminantal P N K μ)
+    (hK' : Measurable (uncurry K'))
+    (hdet : ∀ n : ℕ, ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ μ),
+      ((Matrix.of K').submatrix x x).det = ((Matrix.of K).submatrix x x).det) :
+    IsDeterminantal P N K' μ where
+  measurable := h.measurable
+  measurable_kernel := hK'
+  ae_det_nonneg n := by
+    filter_upwards [h.ae_det_nonneg n, hdet n] with x hx hd
+    rwa [hd]
+  lintegral_factorialCountMoment B c hB hBc hd := by
+    rw [h.lintegral_factorialCountMoment B c hB hBc hd]
+    refine lintegral_congr_ae (ae_restrict_of_ae ?_)
+    filter_upwards [hdet _] with x hx
+    rw [hx]
 
 end IsDeterminantal
 
