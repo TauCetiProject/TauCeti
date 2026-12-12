@@ -282,6 +282,20 @@ group law. -/
     mulBy A (m * n) = mulBy A n ≫ mulBy A m := by
   simp [mulBy]
 
+/-- Multiplication by `n ^ r` inherits from multiplication by `n` every property of scheme
+morphisms that holds for identities and is stable under composition, such as surjectivity and
+étaleness. -/
+theorem toSchemeHom_mulBy_pow_mem (P : MorphismProperty Scheme.{u})
+    [P.IsMultiplicative] (A : AbelianVariety K) (n : ℤ)
+    (h : P (Hom.toSchemeHom (mulBy A n))) (r : ℕ) : P (Hom.toSchemeHom (mulBy A (n ^ r))) := by
+  induction r with
+  | zero =>
+    rw [pow_zero, mulBy_one, Hom.toSchemeHom_id]
+    exact P.id_mem _
+  | succ r ih =>
+    rw [pow_succ, mulBy_mul, Hom.toSchemeHom_comp]
+    exact P.comp_mem _ _ h ih
+
 /-- Every homomorphism of abelian varieties commutes with multiplication by `n`. -/
 lemma mulBy_comp (n : ℤ) (f : A ⟶ B) : mulBy A n ≫ f = f ≫ mulBy B n := by
   simp [mulBy_eq_zpow]
