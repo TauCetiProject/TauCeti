@@ -109,10 +109,11 @@ theorem isProperOver_uliftCoyoneda_of_isIntegral {D B : CommRingCat.{u}} (φ : D
     refine ⟨B, ⟨𝟙 B⟩, fun K _ _ O z hz ↦ ?_⟩
     obtain ⟨ψ : B ⟶ CommRingCat.of K⟩ := z
     have hB (b : B) : ψ b ∈ O := by
-      let := φ.hom.toAlgebra
-      let := (φ ≫ ψ).hom.toAlgebra
-      exact ValuationSubring.isIntegral_iff_forall_algebraMap_mem.1
-        ((show IsIntegral D b from hφ b).map_of_comp_eq (RingHom.id D) ψ.hom rfl) O hz
+      -- With this algebra structure `IsIntegral D (ψ b)` unfolds to
+      -- `(ψ.hom.comp φ.hom).IsIntegralElem (ψ b)` (`RingHom.algebraMap_toAlgebra`).
+      let alg := (ψ.hom.comp φ.hom).toAlgebra
+      exact ValuationSubring.isIntegral_iff_forall_algebraMap_mem.1 ((hφ b).map ψ.hom) O
+        fun d ↦ by simpa [alg, RingHom.algebraMap_toAlgebra] using hz d
     exact ⟨CommRingCat.ofHom (ψ.hom.codRestrict O hB),
       ULift.ext (CommRingCat.hom_ext (RingHom.ext fun b ↦ by simp))⟩
 
