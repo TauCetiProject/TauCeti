@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
-import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Integral.MeanInequalities
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Second-moment bounds for unions and infinitely recurring events
@@ -19,6 +19,8 @@ lower bound on the measure of the limsup. No independence is required.
 ## References
 
 * K. L. Chung and P. Erdős, *On the application of the Borel–Cantelli lemma*, 1952.
+* S. Kochen and C. Stone, *A note on the Borel–Cantelli lemma*, Illinois J. Math. 8 (1964),
+  https://doi.org/10.1215/ijm/1256059668.
 -/
 
 public section
@@ -65,7 +67,8 @@ theorem sq_sum_measure_le_measure_biUnion_mul {X ι : Type*} [MeasurableSpace X]
     (Filter.Eventually.of_forall fun x ↦ by simp only [Pi.mul_apply, mul_pow, le_refl])
   rwa [hfirst, hsecond, hsquare] at hc
 
-/-- If some tail union has finite measure and every tail contains a finite family with
+/-- A tail version of the Kochen–Stone bound.
+If some tail union has finite measure and every tail contains a finite family with
 nonzero marginal sum whose pairwise-overlap sum is at most `C` times the squared marginal sum,
 then `C⁻¹ ≤ μ (limsup A atTop)`. -/
 theorem inv_le_measure_limsup_of_tail_second_moment {X : Type*} [MeasurableSpace X]
@@ -108,14 +111,8 @@ theorem inv_le_measure_limsup_of_tail_second_moment {X : Type*} [MeasurableSpace
   exact (ENNReal.inv_le_iff_le_mul (fun _ ↦ hc) (fun h ↦ (hC' h).elim)).mpr
     (by rwa [mul_comm])
 
-private theorem exists_ge_ne_zero_of_tsum_eq_top (f : ℕ → ℝ≥0∞) (hf : ∀ i, f i ≠ ∞)
-    (hs : ∑' i, f i = ∞) (m : ℕ) : ∃ i ≥ m, f i ≠ 0 := by
-  by_contra! hzero
-  have h : (∑' i, f i) = ∑ i ∈ Finset.range m, f i :=
-    tsum_eq_sum (fun i hi ↦ hzero i (by simpa using hi))
-  exact (ENNReal.sum_ne_top.mpr (fun i _ ↦ hf i)) (h.symm.trans hs)
-
-/-- On a finite measure space, if `∑' i, μ (A i) = ∞` and for every `m` the overlap sum over
+/-- A Kochen–Stone type bound from overlap estimates on intervals.
+On a finite measure space, if `∑' i, μ (A i) = ∞` and for every `m` the overlap sum over
 `Icc m n` is at most `C` times the squared marginal sum for arbitrarily large `n`, then
 `C⁻¹ ≤ μ (limsup A atTop)`. -/
 theorem inv_le_measure_limsup_of_frequently_overlap_le {X : Type*} [MeasurableSpace X]
@@ -128,7 +125,8 @@ theorem inv_le_measure_limsup_of_frequently_overlap_le {X : Type*} [MeasurableSp
   apply inv_le_measure_limsup_of_tail_second_moment μ A hA ⟨0, measure_ne_top _ _⟩
   intro m
   obtain ⟨i, hi, hpos⟩ :=
-    exists_ge_ne_zero_of_tsum_eq_top (fun i ↦ μ (A i)) (fun _ ↦ measure_ne_top _ _) hdiv m
+    ENNReal.exists_ge_ne_zero_of_tsum_eq_top (fun i ↦ μ (A i))
+      (fun _ ↦ measure_ne_top _ _) hdiv m
   obtain ⟨n, hn, hpair⟩ := (Filter.frequently_atTop.mp (h m)) i
   refine ⟨Finset.Icc m n, fun j hj ↦ (Finset.mem_Icc.mp hj).1, ?_, hpair⟩
   exact ne_of_gt ((pos_iff_ne_zero.mpr hpos).trans_le

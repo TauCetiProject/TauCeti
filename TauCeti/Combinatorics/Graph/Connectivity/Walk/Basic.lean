@@ -518,6 +518,11 @@ theorem IsPath.isTrail {p : G.Walk x y} (hp : p.IsPath) : p.IsTrail :=
 theorem IsPath.support_nodup {p : G.Walk x y} (hp : p.IsPath) : p.support.Nodup :=
   hp
 
+/-- The start of a path does not occur again later in its support. -/
+theorem IsPath.start_notMem_support_tail {p : G.Walk x y} (hp : p.IsPath) :
+    x ∉ p.support.tail :=
+  (List.nodup_cons.mp (p.cons_tail_support.symm ▸ hp.support_nodup)).1
+
 -- The append criteria and trail projections below are adapted from
 -- `SimpleGraph.Walk.isTrail_append`, `SimpleGraph.Walk.isPath_append`, and
 -- `SimpleGraph.Walk.isPath_append'` in `Mathlib.Combinatorics.SimpleGraph.Paths`.
