@@ -41,7 +41,9 @@ normal subgroups, including finite central kernels of representations.
 
 The covering input is Mathlib's `Subgroup.isQuotientCoveringMap`. The charts and local
 diffeomorphism use `IsLocalHomeomorph.isManifold_of_rightInverse` and
-`IsLocalHomeomorph.isLocalDiffeomorph_chartedSpaceOfRightInverse`. The Lie group structure
+`IsLocalHomeomorph.isLocalDiffeomorph_chartedSpaceOfRightInverse`, with the transition condition
+`MulAction.contMDiffTransitions_quotientMk` for the action of `N.op` on `G` by right
+multiplication, whose orbit space is `G ⧸ N`. The Lie group structure
 and smooth descent criterion use `IsLocalDiffeomorph.lieGroup` and
 `IsLocalDiffeomorph.contMDiff_comp_iff`, respectively.
 
@@ -124,11 +126,8 @@ identity component.
 
 ### Discrete subgroups
 
-Each of the following results also has an additive counterpart in the `AddSubgroup` or
-`QuotientAddGroup` namespace.
+Each of the following results also has an additive counterpart in the `AddSubgroup` namespace.
 
-* `QuotientGroup.contMDiffTransitions_mk`: the coset projection by any subgroup of a Lie group
-  satisfies Mathlib's `ContMDiffTransitions`.
 * `Subgroup.isLocalDiffeomorph_quotientMk`: the coset projection by a discrete subgroup is a
   local diffeomorphism.
 * `Subgroup.isLocalDiffeomorph_quotientMapOfLE`: so is the projection `G ⧸ N → G ⧸ N'` for
@@ -227,27 +226,13 @@ instance instChartedSpaceDiscreteQuotient : ChartedSpace H (G ⧸ N) :=
 
 variable [LieGroup I n G]
 
-omit [IsTopologicalGroup G] [DiscreteTopology N] in
-/-- The coset projection of a Lie group by any subgroup satisfies `ContMDiffTransitions`: two
-points with the same coset differ by right multiplication by a subgroup element. -/
-@[to_additive /-- The coset projection of an additive Lie group by any additive subgroup satisfies
-`ContMDiffTransitions`: two points with the same coset differ by translation by a subgroup
-element. -/]
-theorem _root_.QuotientGroup.contMDiffTransitions_mk :
-    ContMDiffTransitions I n (QuotientGroup.mk (s := N)) := by
-  intro z w h
-  have hn : z⁻¹ * w ∈ N := QuotientGroup.eq.mp h
-  refine ⟨fun x ↦ x * (z⁻¹ * w), by simp, (contMDiff_id.mul contMDiff_const).contMDiffAt,
-    Filter.Eventually.of_forall fun x ↦ ?_⟩
-  exact QuotientGroup.eq.mpr (by simpa using N.inv_mem hn)
-
 /-- A discrete subgroup's native coset space is a manifold, with the same model as the group. -/
 @[to_additive /-- A discrete additive subgroup's native coset space is a manifold, with the same
 model as the additive group. -/]
 instance instIsManifoldDiscreteQuotient : IsManifold I n (G ⧸ N) :=
   (isLocalHomeomorph_quotientMk N).isManifold_of_rightInverse
     QuotientGroup.mk_surjective.hasRightInverse.choose_spec
-      (QuotientGroup.contMDiffTransitions_mk N)
+      (MulAction.contMDiffTransitions_quotientMk (G := N.op) (M := G))
 
 /-- The native coset projection is a local diffeomorphism for the pushed-forward charts. -/
 @[to_additive /-- The native additive coset projection is a local diffeomorphism for the
@@ -256,7 +241,7 @@ theorem isLocalDiffeomorph_quotientMk :
     IsLocalDiffeomorph I I n (QuotientGroup.mk (s := N)) :=
   (isLocalHomeomorph_quotientMk N).isLocalDiffeomorph_chartedSpaceOfRightInverse (I := I) (n := n)
     QuotientGroup.mk_surjective.hasRightInverse.choose_spec
-      (QuotientGroup.contMDiffTransitions_mk N)
+      (MulAction.contMDiffTransitions_quotientMk (G := N.op) (M := G))
 
 /-- **The projection between quotients by nested discrete subgroups is a local diffeomorphism.**
 For discrete subgroups `N ≤ N'`, the projection `G ⧸ N → G ⧸ N'` is a `C^n` local diffeomorphism:
