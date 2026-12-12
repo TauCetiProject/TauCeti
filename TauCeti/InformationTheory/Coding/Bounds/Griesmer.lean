@@ -69,8 +69,7 @@ theorem sum_ceil_div_pow_le (C : LinearCode F ι) :
         ((finrank_puncture_compl_support_add_one hc hc₀ hw).trans hk)
       have htail := ih D hrank
       have hlen : Nat.card ↥sᶜ = Fintype.card ι - hammingNorm c := by
-        rw [compl_support]
-        exact natCard_subtype_apply_eq_zero c
+        rw [compl_support, Set.coe_ofPred, natCard_subtype_apply_eq_zero]
       have hdist (hk₀ : 0 < k) : (C : Set (ι → F)).hammingMinDist ≤
           Nat.card F * (D : Set (↥sᶜ → F)).hammingMinDist := by
         have hD : D ≠ ⊥ := Submodule.finrank_eq_zero.not.mp (by omega)

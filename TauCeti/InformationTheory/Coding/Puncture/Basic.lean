@@ -403,6 +403,12 @@ theorem shorten_inf (C D : LinearCode F ι) (s : Set ι) :
       · exact (hx0 i hi).trans (hz0 i hi).symm
     exact ⟨x, ⟨hxC, hxz ▸ hzD⟩, hx0, hxy⟩
 
+end
+
+section
+
+variable [DivisionRing F]
+
 /-- Puncturing cannot increase dimension. -/
 theorem finrank_puncture_le (C : LinearCode F ι) [FiniteDimensional F C] (s : Set ι) :
     Module.finrank F (puncture C s) ≤ Module.finrank F C := by
@@ -419,12 +425,6 @@ theorem finrank_puncture_eq (C : LinearCode F ι) (s : Set ι)
   intro x y hxy
   refine Subtype.ext (sub_eq_zero.mp (h _ (sub_mem x.property y.property) fun j ↦ ?_))
   simpa [sub_eq_zero] using congrFun hxy j
-
-end
-
-section
-
-variable [DivisionRing F]
 
 /-- Shortening preserves the dimension of the subcode of words supported on the retained
 coordinates. -/
@@ -470,10 +470,6 @@ theorem finrank_shorten_add_finrank_puncture_compl (C : LinearCode F ι) [Finite
   rw [hrange, hkerdim] at hrn
   exact (add_comm _ _).trans hrn
 
-end
-
-variable [Field F]
-
 /-- The dimensions of `puncture C s` and `shorten C sᶜ` add up to the dimension of `C`. -/
 theorem finrank_puncture_add_finrank_shorten_compl (C : LinearCode F ι) [FiniteDimensional F C]
     (s : Set ι) :
@@ -481,6 +477,10 @@ theorem finrank_puncture_add_finrank_shorten_compl (C : LinearCode F ι) [Finite
   have h := finrank_shorten_add_finrank_puncture_compl C sᶜ
   rw [compl_compl] at h
   omega
+
+end
+
+variable [Field F]
 
 /-- The dimension lost by shortening is at most the number of deleted coordinates. -/
 theorem finrank_le_finrank_shorten_add_ncard_compl [Finite ι]

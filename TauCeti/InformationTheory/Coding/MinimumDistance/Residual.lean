@@ -52,8 +52,7 @@ theorem finrank_puncture_compl_support_add_one (hc : c ∈ C) (hc₀ : c ≠ 0)
   have hpos := Submodule.finrank_eq_zero.not.mpr hS
   have hd := hammingMinDist_le_hammingMinDist_shorten C s hS
   have hbound := finrank_add_hammingMinDist_le (shorten C s)
-  have hcard : Nat.card s = hammingNorm c := natCard_subtype_apply_ne_zero c
-  rw [← Nat.card_eq_fintype_card, hcard] at hbound
+  rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, ← hammingNorm_eq_ncard_support] at hbound
   have hrank := finrank_shorten_add_finrank_puncture_compl C s
   omega
 
@@ -61,7 +60,7 @@ open Classical in
 /-- If deleting the support of a word of weight `m` leaves a nonzero code of minimum
 distance `d'`, then `q * d + m ≤ q * (m + d')`, where `d` is the original minimum distance
 and `q` is the order of the finite division ring. -/
-theorem natCard_mul_hammingMinDist_add_hammingNorm_le_natCard_mul_add_puncture_compl_support
+theorem natCard_mul_hammingMinDist_add_hammingNorm_le_natCard_mul_hammingNorm_add_hammingMinDist
     [Finite F] (hc : c ∈ C) (hD : puncture C (support c)ᶜ ≠ ⊥) :
     Nat.card F * (C : Set (ι → F)).hammingMinDist + hammingNorm c ≤
       Nat.card F * (hammingNorm c +
@@ -69,7 +68,7 @@ theorem natCard_mul_hammingMinDist_add_hammingNorm_le_natCard_mul_add_puncture_c
   classical
   let := Fintype.ofFinite F
   let s := support c
-  have hcard : Nat.card s = hammingNorm c := natCard_subtype_apply_ne_zero c
+  have hcard := (Nat.card_coe_set_eq s).trans (hammingNorm_eq_ncard_support c).symm
   obtain ⟨y, hy, hy₀, hyw⟩ := exists_hammingNorm_eq_hammingMinDist
     (Submodule.toAddSubgroup_injective.ne hD)
   simp only [Submodule.coe_toAddSubgroup] at hyw
@@ -113,6 +112,6 @@ theorem hammingMinDist_le_natCard_mul_hammingMinDist_puncture_compl_support [Fin
     (C : Set (ι → F)).hammingMinDist ≤
       Nat.card F * (puncture C (support c)ᶜ : Set (↥(support c)ᶜ → F)).hammingMinDist := by
   simpa only [hw, mul_add, Nat.add_le_add_iff_left] using
-    natCard_mul_hammingMinDist_add_hammingNorm_le_natCard_mul_add_puncture_compl_support hc hD
+    natCard_mul_hammingMinDist_add_hammingNorm_le_natCard_mul_hammingNorm_add_hammingMinDist hc hD
 
 end TauCeti
