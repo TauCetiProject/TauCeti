@@ -211,6 +211,39 @@ theorem restrictRelativeProjTwistingSheafIso_hom (n : ℤ)
       (A.relativeProjTwistingSheafGlueData n).restrictGluedHom U :=
   ModulesGlueData.restrictGluedIso_hom _ _ U
 
+/-- The projection of `𝒪(n)` to a chart of the relative `Proj` is adjoint to an
+isomorphism from its pullback to the twisting sheaf of that chart. -/
+theorem isIso_homEquiv_symm_π (n : ℤ) (U : X.AffineZariskiSite) :
+    IsIso (((Scheme.Modules.pullbackPushforwardAdjunction (A.relativeProjCover.f U)).homEquiv
+      (A.relativeProjTwistingSheaf n)
+      (Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) n)).symm
+        ((A.relativeProjTwistingSheafGlueData n).π U)) := by
+  have := (A.relativeProjTwistingSheafGlueData n).isIso_restrictGluedHom
+    (A.bijective_relativeProjTwistingSheafGlueData_map_app n) U
+  rw [ModulesGlueData.restrictGluedHom_eq,
+    ← Scheme.Modules.restrictFunctorIsoPullback_hom_app_comp_homEquiv_symm] at this
+  exact @IsIso.of_isIso_comp_left _ _ _ _ _
+    ((Scheme.Modules.restrictFunctorIsoPullback (A.relativeProjCover.f U)).hom.app _) _
+    (NatIso.hom_app_isIso (Scheme.Modules.restrictFunctorIsoPullback
+      (A.relativeProjCover.f U)) _) this
+
+/-- Pulling back the twisting sheaf of relative `Proj` to an affine chart gives the
+twisting sheaf of that chart. -/
+noncomputable def pullbackRelativeProjTwistingSheafIso (n : ℤ) (U : X.AffineZariskiSite) :
+    (Scheme.Modules.pullback (A.relativeProjCover.f U)).obj (A.relativeProjTwistingSheaf n) ≅
+      Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) n :=
+  @asIso _ _ _ _
+    (((Scheme.Modules.pullbackPushforwardAdjunction (A.relativeProjCover.f U)).homEquiv
+      _ _).symm ((A.relativeProjTwistingSheafGlueData n).π U)) (A.isIso_homEquiv_symm_π n U)
+
+/-- The pullback comparison is adjoint to the projection onto the affine chart. -/
+theorem pullbackRelativeProjTwistingSheafIso_hom (n : ℤ) (U : X.AffineZariskiSite) :
+    (A.pullbackRelativeProjTwistingSheafIso n U).hom =
+      ((Scheme.Modules.pullbackPushforwardAdjunction (A.relativeProjCover.f U)).homEquiv
+        _ _).symm ((A.relativeProjTwistingSheafGlueData n).π U) := by
+  unfold pullbackRelativeProjTwistingSheafIso
+  rfl
+
 open TauCeti.AlgebraicGeometry in
 /-- **The twisting sheaf `𝒪(n)` of a relative `Proj` restricts to `𝒪(n)` on each chart**: the
 pullback of the class of `𝒪(n)` along the chart `Proj (⨁ n, Γ(Aₙ, U)) ⟶ Proj_X(A)` over an affine

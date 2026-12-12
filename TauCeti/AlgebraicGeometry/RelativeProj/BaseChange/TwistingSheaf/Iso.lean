@@ -62,22 +62,6 @@ universe u
 
 variable {X Y : Scheme.{u}} (A : GradedQuasicoherentAlgebra Y) (g : X ⟶ Y) (n : ℤ)
 
-/-- The projection of `𝒪_A(n)` to the chart over `U` is adjoint to an isomorphism
-`ι_U^* 𝒪_A(n) ≅ 𝒪(n)`. -/
-private theorem isIso_homEquiv_symm_π (U : Y.AffineZariskiSite) :
-    IsIso (((Scheme.Modules.pullbackPushforwardAdjunction (A.obj.relativeProjCover.f U)).homEquiv
-      (A.obj.relativeProjTwistingSheaf n)
-      (Proj.twistingSheaf (A.obj.gradedSectionsGrading U.toOpens) n)).symm
-        ((A.obj.relativeProjTwistingSheafGlueData n).π U)) := by
-  have := (A.obj.relativeProjTwistingSheafGlueData n).isIso_restrictGluedHom
-    (A.obj.bijective_relativeProjTwistingSheafGlueData_map_app n) U
-  rw [ModulesGlueData.restrictGluedHom_eq,
-    ← Scheme.Modules.restrictFunctorIsoPullback_hom_app_comp_homEquiv_symm] at this
-  exact @IsIso.of_isIso_comp_left _ _ _ _ _
-    ((Scheme.Modules.restrictFunctorIsoPullback (A.obj.relativeProjCover.f U)).hom.app _) _
-    (NatIso.hom_app_isIso (Scheme.Modules.restrictFunctorIsoPullback
-      (A.obj.relativeProjCover.f U)) _) this
-
 /-- The morphism of twisting sheaves along `Proj (⨁ n, Γ(g^* Aₙ, V)) ⟶ Proj (⨁ n, Γ(Aₙ, U))` is
 adjoint to an isomorphism, since this morphism is a base change. -/
 private theorem isIso_homEquiv_symm_twistingSheafMap {V : X.AffineZariskiSite}
@@ -115,7 +99,7 @@ private theorem isIso_homEquiv_symm_relativeProjTwistingSheafChartHom {V : X.Aff
     (x := (A.obj.relativeProjTwistingSheafGlueData n).π U)
     (y := Proj.twistingSheafMap (A.pullbackGradedSectionsGradedHom g hV)
       (A.irrelevant_le_map_pullbackGradedSectionsGradedHom g hV U.property V.property) n)
-    ?_ (A.isIso_homEquiv_symm_π n U) (A.isIso_homEquiv_symm_twistingSheafMap g n hV)
+    ?_ (A.obj.isIso_homEquiv_symm_π n U) (A.isIso_homEquiv_symm_twistingSheafMap g n hV)
   -- on sections, both sides are the morphism of twisting sheaves of the charts applied to the
   -- projection to the chart over `U`, followed by the same restriction; `pushforwardComp` and
   -- `pushforwardCongr` act on sections as the identity and as a restriction
@@ -153,6 +137,6 @@ instance isIso_relativeProjPullbackTwistingSheafHom :
   have h₂ := (congrArg (fun f ↦ IsIso f) (Adjunction.homEquiv_naturality_left_symm _ _ _)).mp
     (A.isIso_homEquiv_symm_relativeProjPullbackTwistingSheafHom_comp_π g n hV)
   exact @IsIso.of_isIso_comp_right _ _ _ _ _ _ _
-    (isIso_homEquiv_symm_π ((pullback g).obj A) n V) h₂
+    (((pullback g).obj A).obj.isIso_homEquiv_symm_π n V) h₂
 
 end TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra
