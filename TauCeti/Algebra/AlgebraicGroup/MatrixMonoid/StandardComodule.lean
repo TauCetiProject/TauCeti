@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.Representation
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FromMatrix
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 
 /-!
 # The standard representation of the matrix monoid
@@ -18,6 +19,11 @@ space `ι → R`: the `j`-th standard basis vector goes to the `j`-th column of 
 tautological action of `End(V)` on `V` for `V = Rⁱ` with its standard basis. Under the canonical
 identification `A ⊗[R] (ι → R) ≃ (ι → A)`, a matrix with entries in `A` acts by matrix-vector
 multiplication (`TauCeti.MatrixMonoid.piScalarRight_comp_matrixRepresentation_standardComodule`).
+
+This follows the standard comodule `TauCeti.GeneralLinear.standardComodule` of `GLₙ` and its
+matrix action `TauCeti.GeneralLinear.piScalarRight_comp_endOfPoint`, with the coordinate
+bialgebra in place of the Hopf algebra; the matrix action is read off from the general
+computation `TauCeti.Comodule.piScalarRight_comp_endOfPoint` of point actions on column spaces.
 
 ## Main declarations
 
@@ -72,7 +78,7 @@ theorem standardComodule_coact_single (j : ι) :
       ∑ i, (Pi.single i (1 : R) : ι → R) ⊗ₜ[R]
         coordinateBialgebraAlgEquiv R ι (MvPolynomial.X (i, j)) := by
   rw [standardComodule_coact]
-  simpa using Comodule.matrixCoact_apply_basisFun R (genericMatrix R ι) j
+  simp
 
 /-- The coefficient matrix of the standard comodule in the standard basis is the generic
 matrix. -/
@@ -93,15 +99,9 @@ theorem piScalarRight_comp_matrixRepresentation_standardComodule (g : Matrix ι 
     (TensorProduct.piScalarRight R A A ι).toLinearMap ∘ₗ matrixRepresentation (ι → R) g =
       Matrix.mulVecLin g ∘ₗ (TensorProduct.piScalarRight R A A ι).toLinearMap := by
   let := standardComodule R ι
-  apply ((Pi.basisFun R ι).baseChange A).ext
-  intro j
-  ext i
-  simp only [LinearMap.comp_apply, Module.Basis.baseChange_apply, Pi.basisFun_apply,
-    matrixRepresentation_tmul, standardComodule_coact_single, map_sum, LinearMap.lTensor_tmul,
-    AlgHom.toLinearMap_apply, matrixToPoint_apply, MvPolynomial.aeval_X,
-    TensorProduct.comm_tmul, one_smul, Matrix.mulVecLin_apply, LinearEquiv.coe_toLinearMap]
-  simp [TensorProduct.piScalarRight_apply, TensorProduct.piScalarRightHom_tmul, Matrix.mulVec,
-    dotProduct, Pi.single_apply]
+  rw [matrixRepresentation_apply, Comodule.piScalarRight_comp_endOfPoint,
+    coefficientMatrix_standardComodule, map_genericMatrix_eq_pointToMatrix, toConv_ofConv,
+    pointToMatrix_matrixToPoint]
 
 end MatrixMonoid
 
