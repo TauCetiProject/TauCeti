@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Functor.OfSequence
 public import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Tower
+import TauCeti.AlgebraicGeometry.GroupScheme.Separated
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Iterated
 import TauCeti.CategoryTheory.Functor.InverseSystem
 import TauCeti.CategoryTheory.Functor.OfSequence
@@ -38,6 +39,8 @@ definition.
   from `Gᵥ` exactly when it is killed by `p ^ v`.
 * `TauCeti.AlgebraicGeometry.BarsottiTate.exists_comp_diagram_map_iff`: more generally, a point
   of `Gᵥ₊ₖ` comes from `Gᵥ` exactly when it is killed by `p ^ v`.
+* `TauCeti.AlgebraicGeometry.BarsottiTate.isClosedImmersion_transition_hom_hom_hom_left`: the
+  transitions are closed immersions.
 * `TauCeti.AlgebraicGeometry.BarsottiTate.zpow_eq_one`: the level `Gᵥ` is killed by `p ^ v`.
 * `TauCeti.AlgebraicGeometry.BarsottiTate.isIso_level_zero_structureMap`: the level `G₀` is the
   trivial group scheme.
@@ -95,6 +98,14 @@ instance mono_transition_hom_hom_hom (v : ℕ) : Mono (G.transition v).hom.hom.h
 instance mono_transition (v : ℕ) : Mono (G.transition v) :=
   (FiniteFlatCommGroupScheme.toGrp S ⋙ Grp.forget (Over S)).mono_of_mono_map
     (G.mono_transition_hom_hom_hom v)
+
+/-- **The transitions of a Barsotti–Tate group are closed immersions** on underlying schemes:
+each is the fibre over the unit section of the finite, hence separated, group scheme `Gᵥ₊₁`. -/
+instance isClosedImmersion_transition_hom_hom_hom_left (v : ℕ) :
+    IsClosedImmersion (G.transition v).hom.hom.hom.left :=
+  have : IsSeparated (G.level (v + 1)).toOver.hom := .of_isAffineHom (G.level (v + 1)).structureMap
+  MorphismProperty.of_isPullback ((G.isPullback_transition v).map (Over.forget S)).flip
+    (isClosedImmersion_one_of_isSeparated _)
 
 /-- **The points of a level of a Barsotti–Tate group.** A point of `Gᵥ₊₁` factors through the
 transition `Gᵥ ⟶ Gᵥ₊₁` if and only if it is killed by `p ^ v`. -/

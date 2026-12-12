@@ -55,9 +55,4 @@ theorem barsottiTate_transition_hom_hom_hom_torsionι (v : ℕ) :
       GroupScheme.torsionι E.toCommGrp ((p : ℤ) ^ v) :=
   BarsottiTate.ofTorsion_transition_hom_hom_hom_torsionι _ v
 
-/-- Every transition of `E[p^∞]` is a closed immersion. -/
-instance isClosedImmersion_barsottiTate_transition_left (v : ℕ) :
-    IsClosedImmersion ((E.barsottiTate p).transition v).hom.hom.hom.left :=
-  E.isClosedImmersion_torsionTower_map_left (homOfLE (Nat.le_succ v))
-
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom
