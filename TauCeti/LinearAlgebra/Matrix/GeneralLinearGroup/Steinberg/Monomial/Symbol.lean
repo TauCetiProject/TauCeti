@@ -387,23 +387,38 @@ theorem symbol_neg_one_neg_one_sq {n : ℕ} (hn : 3 ≤ n) :
   simpa [hneg] using congrArg (map (Int.castRingHom R)) h
 
 open scoped IsMulCommutative in
-/-- **The Steinberg relation for the finite-rank symbol** (Milnor, Lemma 9.8): when the units of
-`R` commute, `{u, v}_n = 1` for units with `u + v = 1`. The units generate a commutative subring
-`S` of `R`; the relation holds in `St_n(S)`, and the inclusion of `S` carries it to `St_n(R)`. -/
-theorem symbol_of_add_eq_one [IsMulCommutative Rˣ] {n : ℕ} (hn : 3 ≤ n) {u v : Rˣ}
-    (huv : (u : R) + v = 1) : symbol hn u v = 1 := by
-  let S := Subring.closure (Set.range ((↑) : Rˣ → R))
+/-- **The Steinberg relation for the finite-rank symbol** (Milnor, Lemma 9.8): `{u, v}_n = 1` for
+units with `u + v = 1`, over every ring. Such `u` and `v` commute, so they and their inverses
+generate a commutative subring `S` of `R`; the relation holds in `St_n(S)`, and the inclusion of
+`S` carries it to `St_n(R)`. -/
+theorem symbol_of_add_eq_one {n : ℕ} (hn : 3 ≤ n) {u v : Rˣ} (huv : (u : R) + v = 1) :
+    symbol hn u v = 1 := by
+  have hc : Commute (u : R) v := by
+    rw [eq_sub_of_add_eq' huv]
+    exact (Commute.one_right _).sub_right (Commute.refl _)
+  let S := Subring.closure ({↑u, ↑u⁻¹, ↑v, ↑v⁻¹} : Set R)
   have : IsMulCommutative S := Subring.isMulCommutative_closure <| by
-    rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩ -
-    exact Commute.units_val (mul_comm' a b)
-  -- A unit of `R` as a unit of `S`.
-  let φ (a : Rˣ) : Sˣ := ⟨⟨a, Subring.subset_closure ⟨a, rfl⟩⟩,
-    ⟨↑a⁻¹, Subring.subset_closure ⟨a⁻¹, rfl⟩⟩, Subtype.ext a.mul_inv, Subtype.ext a.inv_mul⟩
-  have hφ (a : Rˣ) : Units.map (S.subtype : S →* R) (φ a) = a := Units.ext rfl
-  have h₁ : symbol hn (φ u) (φ v) = 1 := by
+    have key : ∀ x ∈ ({↑u, ↑u⁻¹, ↑v, ↑v⁻¹} : Set R), Commute x u ∧ Commute x v := by
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp, forall_eq]
+      exact ⟨⟨.refl _, hc⟩, ⟨(Commute.refl _).units_inv_left, hc.units_inv_left⟩,
+        ⟨hc.symm, .refl _⟩, ⟨hc.symm.units_inv_left, (Commute.refl _).units_inv_left⟩⟩
+    intro x hx y hy _
+    obtain ⟨hxu, hxv⟩ := key x hx
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hy
+    rcases hy with rfl | rfl | rfl | rfl
+    exacts [hxu, hxu.units_inv_right, hxv, hxv.units_inv_right]
+  have hS {x : R} (hx : x ∈ ({↑u, ↑u⁻¹, ↑v, ↑v⁻¹} : Set R)) : x ∈ S := Subring.subset_closure hx
+  -- `u` and `v` as units of `S`.
+  let u' : Sˣ := ⟨⟨u, hS (by simp)⟩, ⟨↑u⁻¹, hS (by simp)⟩, Subtype.ext u.mul_inv,
+    Subtype.ext u.inv_mul⟩
+  let v' : Sˣ := ⟨⟨v, hS (by simp)⟩, ⟨↑v⁻¹, hS (by simp)⟩, Subtype.ext v.mul_inv,
+    Subtype.ext v.inv_mul⟩
+  have h₁ : symbol hn u' v' = 1 := by
     rw [symbol_def]
     exact commutatorElement_h_h_of_add_eq_one _ _ (by simp) (Subtype.ext huv)
-  rw [← hφ u, ← hφ v, ← map_symbol, h₁, map_one]
+  have hu : Units.map (S.subtype : S →* R) u' = u := Units.ext rfl
+  have hv : Units.map (S.subtype : S →* R) v' = v := Units.ext rfl
+  rw [← hu, ← hv, ← map_symbol, h₁, map_one]
 
 /-- **The finite-rank symbol is a Steinberg pairing** (Milnor, Lemmas 9.7 and 9.8): when the units
 of `R` commute, `(u, v) ↦ {u, v}_n` is bimultiplicative, trivial when either argument is `1`, and
