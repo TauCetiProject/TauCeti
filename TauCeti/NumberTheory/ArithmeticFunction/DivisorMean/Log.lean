@@ -90,7 +90,7 @@ theorem mean_of_kernel {f : ArithmeticFunction ℝ} (hm : f.IsMultiplicative)
   have hs : ∑ n ∈ Ioc 0 N, Real.log n * f n ≤ C * N * ∑ n ∈ Ioc 0 N, f n / n := by
     refine (sum_le_sum fun n hn ↦ log_mul_le hm hf n (mem_Ioc.mp hn).1.ne').trans ?_
     rw [sum_Ioc_mul_eq_sum_sum, mul_sum]
-    refine sum_le_sum fun m hm ↦ ?_
+    refine sum_le_sum fun m _ ↦ ?_
     have ht : (↑(N / m) : ℝ) ≤ (N : ℝ) / m := Nat.cast_div_le
     exact (mul_le_mul_of_nonneg_left ((hb _).trans (mul_le_mul_of_nonneg_left ht hc))
       (hf m)).trans_eq (by ring)

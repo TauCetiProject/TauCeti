@@ -13,7 +13,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 For a measurable set `s : Set α` and a measure `μ : Measure α`, the subtype pullback measure
 `μ.comap ((↑) : s → α)` pushes forward along `(↑) : s → α` to `μ.restrict s`
-(`map_comap_subtype_coe`). Mathlib provides the lower Lebesgue integral, `IntegrableOn`, and
+(`map_comap_subtypeVal`). Mathlib provides the lower Lebesgue integral, `IntegrableOn`, and
 Bochner integral bridges `lintegral_subtype_comap`, `integrableOn_iff_comap_subtypeVal`, and
 `integral_subtype_comap`.
 

@@ -762,7 +762,7 @@ theorem ramificationGroup_eq_comap_of_ringEquiv {φ : G →* H} {e : S ≃+* T}
     (he : ∀ (g : G) (x : S), e (g • x) = φ g • e x) (i : ℤ) :
     ramificationGroup G S i = (ramificationGroup H T i).comap φ :=
   ramificationGroup_eq_comap_of_comap_maximalIdeal_pow φ (e : S →+* T) he
-    (fun n ↦ by rw [Ideal.comap_coe, ← Ideal.map_symm e, Ideal.map_pow, map_ringEquiv_maximalIdeal])
+    (fun n ↦ by rw [← Ideal.map_symm e, Ideal.map_pow, map_ringEquiv_maximalIdeal])
     (fun _ y ↦ ⟨e.symm y, by simp⟩) i
 /-- If `e : G →* H` is compatible with the actions on `S`, then `G_i = (H_i).comap e`. -/
 theorem ramificationGroup_eq_comap_of_smul_eq {e : G →* H} {S : Type*} [CommRing S] [IsLocalRing S]
