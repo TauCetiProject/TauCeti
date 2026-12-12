@@ -77,6 +77,8 @@ family of almost complex structures on a mapping torus has to reach after one tu
 * `TauCeti.SmoothTwoForm.Tames.pullback`, `TauCeti.SmoothTwoForm.Invariant.pullback`,
   `TauCeti.SmoothTwoForm.Compatible.pullback`: tameness, invariance and compatibility pass to
   the pullbacks of the form and of the structure.
+* `TauCeti.SmoothTwoForm.tames_pullback_symm_iff`: a diffeomorphism preserving `Ω` maps the
+  structures tamed by `Ω` onto themselves.
 
 ## References
 
@@ -522,6 +524,19 @@ theorem Invariant.pullback (hJ : σ.Invariant J) (h : M ≃ₘ⟮I, I'⟯ N) :
 theorem Compatible.pullback (hJ : σ.Compatible J) (h : M ≃ₘ⟮I, I'⟯ N) :
     SmoothTwoForm.Compatible (SmoothForm.mpullback h h.contMDiff σ) (J.pullback h) :=
   ⟨hJ.invariant.pullback h, hJ.tames.pullback h⟩
+
+/-- **Symplectomorphisms act on tame structures.** A self-diffeomorphism `φ` of `M` preserving
+`Ω` pushes the almost complex structures tamed by `Ω` forward to structures tamed by `Ω`, and
+back: `Ω` tames `φ_* K = (φ⁻¹)^* K` exactly when it tames `K`. -/
+theorem tames_pullback_symm_iff {Ω : SmoothTwoForm I M} {φ : M ≃ₘ⟮I, I⟯ M}
+    (hφ : φ ∈ SmoothForm.diffeomorphStabilizer Ω) {K : SmoothAlmostComplexStructure I M} :
+    Ω.Tames (K.pullback φ.symm) ↔ Ω.Tames K := by
+  have hφ' : φ⁻¹ ∈ SmoothForm.diffeomorphStabilizer Ω := inv_mem hφ
+  rw [Diffeomorph.inv_def, SmoothForm.mem_diffeomorphStabilizer] at hφ'
+  rw [SmoothForm.mem_diffeomorphStabilizer] at hφ
+  refine ⟨fun hK ↦ ?_, fun hK ↦ hφ' ▸ hK.pullback φ.symm⟩
+  -- Pulling back along `φ` undoes the pushforward.
+  simpa only [hφ, SmoothAlmostComplexStructure.pullback_pullback_symm] using hK.pullback φ
 
 end SmoothTwoForm
 

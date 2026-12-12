@@ -24,8 +24,11 @@ form `g^*θ - h^*θ`, which integrates to zero over the closed manifold `M`
 
 By the de Rham theorem the hypothesis can be read on real singular homology: if `g` and `h` push
 forward classes of `Hₖ(Y; ℝ)` in the same way, then `g ∘ u` and `h ∘ u` have the same degree
-(`TauCeti.degree_comp_eq_degree_comp_of_singularHomologyMap_eq`). For instance, if a smooth
-self-map `φ` of a product `N × N'` acts trivially on `Hₖ(N × N'; ℝ)`, then the composites
+(`TauCeti.degree_comp_eq_degree_comp_of_singularHomologyMap_eq`). The same holds after a further
+smooth map `p` on the left: if `g` and `h` induce the same map on `Hₖ(·; ℝ)`, then `p ∘ g ∘ u` and
+`p ∘ h ∘ u` have the same degree
+(`TauCeti.degree_comp_comp_eq_degree_comp_comp_of_singularHomologyMap_eq`). For instance, if a
+smooth self-map `φ` of a product `N × N'` acts trivially on `Hₖ(N × N'; ℝ)`, then the composites
 `pr₁ ∘ φ ∘ u` and `pr₁ ∘ u` have the same degree for every map `u` of a closed `k`-manifold.
 
 ## Main results
@@ -34,6 +37,8 @@ self-map `φ` of a product `N × N'` acts trivially on `Hₖ(N × N'; ℝ)`, the
   depends on the map induced by `g` on de Rham cohomology in the top degree of `N`.
 * `TauCeti.degree_comp_eq_degree_comp_of_singularHomologyMap_eq`: the same for the map induced by
   `g` on real singular homology.
+* `TauCeti.degree_comp_comp_eq_degree_comp_comp_of_singularHomologyMap_eq`: the degree of
+  `p ∘ g ∘ u` only depends on the map induced by `g` on real singular homology.
 
 ## References
 
@@ -45,7 +50,7 @@ public section
 
 noncomputable section
 
-open AlgebraicTopology
+open AlgebraicTopology CategoryTheory
 open scoped Manifold ContDiff
 
 namespace TauCeti
@@ -119,7 +124,9 @@ variable {E H M E' H' N E'' H'' Y : Type}
   [ConnectedSpace N]
   [NormedAddCommGroup E''] [NormedSpace ℝ E''] [FiniteDimensional ℝ E''] [TopologicalSpace H'']
   {I'' : ModelWithCorners ℝ E'' H''} [TopologicalSpace Y] [ChartedSpace H'' Y]
-  [IsManifold I'' ∞ Y] [T2Space Y] [SigmaCompactSpace Y] {k : ℕ}
+  [IsManifold I'' ∞ Y] [T2Space Y] [SigmaCompactSpace Y]
+  {E''' H''' Y' : Type} [NormedAddCommGroup E'''] [NormedSpace ℝ E'''] [TopologicalSpace H''']
+  {I''' : ModelWithCorners ℝ E''' H'''} [TopologicalSpace Y'] [ChartedSpace H''' Y'] {k : ℕ}
 
 /-- **The degree of a composite only depends on the homology map of the outer map.** Let
 `u : M → Y` be a smooth map from a compact oriented boundaryless `k`-manifold to a Hausdorff
@@ -136,6 +143,26 @@ theorem degree_comp_eq_degree_comp_of_singularHomologyMap_eq
     degree o o' (g ∘ u) = degree o o' (h ∘ u) :=
   degree_comp_eq_degree_comp_of_deRhamCohomology_map_eq o o' hg hh
     ((deRhamCohomology.map_eq_map_iff hg hh k).2 hgh) hu
+
+/-- **Post-composing does not affect the comparison of degrees.** Let `u : M → Y` be a smooth map
+from a compact oriented boundaryless `k`-manifold to a Hausdorff `σ`-compact manifold, let
+`g, h : Y → Y'` be smooth maps which induce the same map `Hₖ(Y; ℝ) → Hₖ(Y'; ℝ)` on real singular
+homology, and let `p : Y' → N` be a smooth map to a connected oriented boundaryless `k`-manifold.
+Then `p ∘ g ∘ u` and `p ∘ h ∘ u` have the same degree. For instance, `p` can be a projection of a
+product `Y' = N × N'`. -/
+theorem degree_comp_comp_eq_degree_comp_comp_of_singularHomologyMap_eq
+    (o : Manifold.Orientation I M (Fin k)) (o' : Manifold.Orientation J N (Fin k)) {p : Y' → N}
+    (hp : ContMDiff I''' J ∞ p) {g h : Y → Y'} (hg : ContMDiff I'' I''' ∞ g)
+    (hh : ContMDiff I'' I''' ∞ h)
+    (hgh : ((singularHomologyFunctor (ModuleCat.{0} ℝ) k).obj (ModuleCat.of ℝ ℝ)).map
+        (TopCat.ofHom ⟨g, hg.continuous⟩) =
+      ((singularHomologyFunctor (ModuleCat.{0} ℝ) k).obj (ModuleCat.of ℝ ℝ)).map
+        (TopCat.ofHom ⟨h, hh.continuous⟩)) {u : M → Y} (hu : ContMDiff I I'' ∞ u) :
+    degree o o' (p ∘ g ∘ u) = degree o o' (p ∘ h ∘ u) :=
+  degree_comp_eq_degree_comp_of_singularHomologyMap_eq o o' (hp.comp hg) (hp.comp hh)
+    (by rw [TopCat.ofHom_comp (f := ⟨g, hg.continuous⟩) (g := ⟨p, hp.continuous⟩),
+      TopCat.ofHom_comp (f := ⟨h, hh.continuous⟩) (g := ⟨p, hp.continuous⟩), Functor.map_comp,
+      Functor.map_comp, hgh]) hu
 
 end SingularHomology
 
