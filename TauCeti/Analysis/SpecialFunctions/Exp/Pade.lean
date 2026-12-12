@@ -13,7 +13,6 @@ public import TauCeti.RingTheory.PowerSeries.Pade
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Data.Nat.Choose.Vandermonde
 import TauCeti.RingTheory.PowerSeries.Exp.Basic
@@ -42,7 +41,7 @@ vanishes to order at least `k + m + 1` at `0`.
 * `Complex.le_analyticOrderAt_padeDen_mul_exp_sub_padeNum`: the order condition.
 * `PowerSeries.IsBakerPade.eq_padeNum_and_eq_padeDen`, `Complex.eq_padeNum_of_le_analyticOrderAt`:
   uniqueness of the normalized pair.
-* `Complex.padeDen_eq_comp_neg_X`: `q_km(z) = p_mk(-z)`.
+* `Complex.padeDen_eq_padeNum_comp_neg_X`: `q_km(z) = p_mk(-z)`.
 
 ## Implementation notes
 
@@ -134,7 +133,7 @@ theorem padeDen_ne_zero (k m : ℕ) : padeDen k m ≠ 0 := fun h ↦ by
   simpa [h] using eval_zero_padeDen k m
 
 /-- `q_km(z) = p_mk(-z)`. -/
-theorem padeDen_eq_comp_neg_X (k m : ℕ) : padeDen k m = (padeNum m k).comp (-X) := by
+theorem padeDen_eq_padeNum_comp_neg_X (k m : ℕ) : padeDen k m = (padeNum m k).comp (-X) := by
   refine Polynomial.funext fun z ↦ ?_
   simp only [padeDen, padeNum, eval_comp, eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X,
     eval_neg, add_comm m k]
@@ -153,7 +152,6 @@ private theorem coeff_padeDen_eq_choose {k m j : ℕ} (hj : j ≤ k + m) :
   · rw [Nat.cast_choose ℂ (by omega : k ≤ k + m - j), Nat.cast_choose ℂ (by omega : k ≤ k + m),
       show k + m - j - k = m - j by omega, show k + m - k = m by omega]
     field_simp
-    exact (mul_div_mul_right _ _ (Nat.cast_ne_zero.2 k.factorial_ne_zero)).symm
   · rw [Nat.choose_eq_zero_of_lt (by omega : k + m - j < k)]
     simp
 
@@ -165,7 +163,6 @@ private theorem coeff_padeNum_eq_choose {k m j : ℕ} (hj : j ≤ k + m) :
   · rw [Nat.cast_choose ℂ (by omega : m ≤ k + m - j), Nat.cast_choose ℂ (by omega : k ≤ k + m),
       show k + m - j - m = k - j by omega, show k + m - k = m by omega]
     field_simp
-    exact (mul_div_mul_right _ _ (Nat.cast_ne_zero.2 m.factorial_ne_zero)).symm
   · rw [Nat.choose_eq_zero_of_lt (by omega : k + m - j < m)]
     simp
 
@@ -199,16 +196,25 @@ private theorem iteratedDeriv_eval_mul_exp_sub_eval (p q : ℂ[X]) (i : ℕ) :
   have hp : ContDiffAt ℂ i (fun z ↦ p.eval z) 0 :=
     (AnalyticOnNhd.eval_polynomial p 0 trivial).contDiffAt
   have hqe : ContDiffAt ℂ i ((fun z ↦ q.eval z) * exp) 0 := hq.mul he
-  -- the function is, by definition of the pointwise operations, `(eval · q) * exp - eval · p`
-  rw [show (fun z ↦ q.eval z * exp z - p.eval z) = (fun z ↦ q.eval z) * exp - fun z ↦ p.eval z
-    from rfl, iteratedDeriv_sub hqe hp, iteratedDeriv_mul hq he, Polynomial.iteratedDeriv_eval_zero,
-    map_sub, PowerSeries.coeff_coe_mul_exp, Polynomial.coeff_coe, mul_sub, Finset.mul_sum]
+  -- the Leibniz rule, with the derivatives at `0` of the polynomials read off their coefficients
+  have hcalc : iteratedDeriv i (fun z ↦ q.eval z * exp z - p.eval z) 0 =
+      ∑ j ∈ Finset.range (i + 1), (i.choose j : ℂ) * (j.factorial * q.coeff j) -
+        i.factorial * p.coeff i := by
+    -- the function is, by definition of the pointwise operations, `(eval · q) * exp - eval · p`
+    rw [show (fun z ↦ q.eval z * exp z - p.eval z) = (fun z ↦ q.eval z) * exp - fun z ↦ p.eval z
+      from rfl, iteratedDeriv_sub hqe hp, iteratedDeriv_mul hq he,
+      Polynomial.iteratedDeriv_eval_zero]
+    congr 1
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [Polynomial.iteratedDeriv_eval_zero, iteratedDeriv_eq_iterate, iter_deriv_exp, exp_zero,
+      mul_one]
+  -- the coefficients of `q · exp - p`
+  rw [hcalc, map_sub, PowerSeries.coeff_coe_mul_exp, Polynomial.coeff_coe, mul_sub, Finset.mul_sum]
   congr 1
   refine Finset.sum_congr rfl fun j hj ↦ ?_
   have hj : j ≤ i := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
   have hj0 : (j.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.2 j.factorial_ne_zero
-  rw [Polynomial.iteratedDeriv_eval_zero, iteratedDeriv_eq_iterate, iter_deriv_exp, exp_zero,
-    Nat.cast_choose ℂ hj]
+  rw [Nat.cast_choose ℂ hj]
   field_simp
 
 /-- `q(z) eᶻ - p(z)` vanishes to order at least `n` at `0` exactly when `Xⁿ` divides the formal
@@ -244,13 +250,23 @@ theorem exists_expDerivFactor_eq_C_mul_X_pow_of_isBakerPade {k m : ℕ} {p q : �
   -- the `k + 1`-th derivative of `p - q · exp` still vanishes to order `m`
   have hd : PowerSeries.X ^ m ∣
       (d⁄dX)^[k + 1] ((p : PowerSeries ℂ) - (q : PowerSeries ℂ) * PowerSeries.exp ℂ) := by
+    have hX : PowerSeries.X ^ (k + m + 1) ∣
+        (p : PowerSeries ℂ) - (q : PowerSeries ℂ) * PowerSeries.exp ℂ := by
+      rw [mul_comm]
+      exact h.X_pow_dvd
     refine PowerSeries.X_pow_dvd_iff.2 fun i hi ↦ ?_
-    rw [PowerSeries.coeff_iterate_derivative, PowerSeries.X_pow_dvd_iff.1
-      (mul_comm (PowerSeries.exp ℂ) (q : PowerSeries ℂ) ▸ h.X_pow_dvd) _ (by omega), mul_zero]
-  rw [iterate_map_sub, PowerSeries.iterate_derivative_coe, iterate_derivative_eq_zero
-      (h.natDegree_num_le.trans_lt (Nat.lt_succ_self k)), Polynomial.coe_zero, zero_sub,
-    dvd_neg, PowerSeries.iterate_derivative_coe_mul_of_derivative_eq_C_mul hexp,
-    (PowerSeries.isUnit_exp ℂ).dvd_mul_right] at hd
+    rw [PowerSeries.coeff_iterate_derivative, PowerSeries.X_pow_dvd_iff.1 hX _ (by omega),
+      mul_zero]
+  -- differentiating `k + 1` times removes `p`, of degree at most `k` ...
+  have hp : (d⁄dX)^[k + 1] (p : PowerSeries ℂ) = 0 := by
+    rw [PowerSeries.iterate_derivative_coe, iterate_derivative_eq_zero
+      (h.natDegree_num_le.trans_lt (Nat.lt_succ_self k)), Polynomial.coe_zero]
+  -- ... and turns `q · exp` into `S · exp`
+  have hqe : (d⁄dX)^[k + 1] ((q : PowerSeries ℂ) * PowerSeries.exp ℂ) =
+      (S : PowerSeries ℂ) * PowerSeries.exp ℂ :=
+    PowerSeries.iterate_derivative_coe_mul_of_derivative_eq_C_mul hexp q (k + 1)
+  -- so `Xᵐ` divides `S · exp`, hence `S`, as `exp` is a unit
+  rw [iterate_map_sub, hp, hqe, zero_sub, dvd_neg, (PowerSeries.isUnit_exp ℂ).dvd_mul_right] at hd
   -- `S` has degree at most `m` and its coefficients below `m` vanish
   have hS : S.natDegree ≤ m :=
     (natDegree_expDerivFactor_le 1 _ q).trans h.natDegree_den_le
@@ -270,8 +286,7 @@ theorem _root_.PowerSeries.IsBakerPade.eq_padeNum_and_eq_padeDen {k m : ℕ} {p 
     p = padeNum k m ∧ q = padeDen k m := by
   set L := expDerivFactor (1 : ℂ) (k + 1)
   have hP := isBakerPade_exp_padeNum_padeDen k m
-  have hinj : Function.Injective L := (injective_iff_map_eq_zero L).2 fun r hr ↦ by
-    rwa [expDerivFactor_eq_iterate, iterate_derivative_add_C_mul_eq_zero_iff one_ne_zero] at hr
+  have hinj : Function.Injective L := expDerivFactor_injective one_ne_zero (k + 1)
   obtain ⟨a, ha⟩ := exists_expDerivFactor_eq_C_mul_X_pow_of_isBakerPade h
   obtain ⟨b, hb⟩ := exists_expDerivFactor_eq_C_mul_X_pow_of_isBakerPade hP
   -- `b q` and `a q_km` have the same image under the injective `L`
