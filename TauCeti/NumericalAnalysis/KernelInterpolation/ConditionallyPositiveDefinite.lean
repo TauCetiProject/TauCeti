@@ -387,12 +387,17 @@ theorem existsUnique_augmentedInterpolant (m : ℕ)
   -- Another solution has the same image under the injective square map.
   rintro ⟨β, ⟨r, hrR⟩⟩ ⟨hr0, hβ, hβy⟩
   have hr := (mem_polyLT_iff_of_mem_restrictTotalDegree hrR).2 hr0
-  have := @hinj (β, ⟨r, hr⟩) (α, s) (hs ▸ Prod.ext (funext hβy) (LinearMap.ext fun q ↦ by
-    rcases q.property with hq | hq
-    · simp [augmentedMap_apply_snd, hq]
-    · exact hβ _ hq))
-  simp only [Prod.mk.injEq] at this
-  obtain ⟨rfl, rfl⟩ := this
+  have himg : augmentedMap K x m (β, ⟨r, hr⟩) = augmentedMap K x m (α, s) := by
+    rw [hs]
+    refine Prod.ext (funext fun i ↦ ?_) (LinearMap.ext fun q ↦ ?_)
+    · rw [augmentedMap_apply_fst]
+      exact hβy i
+    · rw [augmentedMap_apply_snd, LinearMap.zero_apply]
+      rcases q.property with hq | hq
+      · simp [hq]
+      · exact hβ _ hq
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (hinj himg)
+  -- `s = ⟨r, hr⟩`, whose coercion to a polynomial is `r`.
   rfl
 
 /-- **Polynomial reproduction.** Under the hypotheses of `existsUnique_augmentedInterpolant`, for
