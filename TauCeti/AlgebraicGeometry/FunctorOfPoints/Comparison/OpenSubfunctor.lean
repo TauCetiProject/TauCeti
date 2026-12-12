@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.ResidueField
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.ResidueField
 public import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 public import TauCeti.RingTheory.Spectrum.Prime.BasicOpenCover
@@ -215,7 +215,7 @@ theorem isOpenSubfunctor_openPoints (U : X.left.Opens) : IsOpenSubfunctor (openP
   let V : Set (PrimeSpectrum A) := (pointHom x ⁻¹ᵁ U : Set (Spec (CommRingCat.of A)))
   obtain ⟨s, hs⟩ := (PrimeSpectrum.isOpen_iff V).1 (pointHom x ⁻¹ᵁ U).isOpen
   refine ⟨Ideal.span s, fun B φ ↦ ?_⟩
-  rw [map_mem_openPoints_iff, ← Ideal.map_coe, Ideal.map_eq_top_iff_forall_comap_notMem_zeroLocus,
+  rw [map_mem_openPoints_iff, Ideal.map_eq_top_iff_forall_comap_notMem_zeroLocus,
     PrimeSpectrum.zeroLocus_span, ← hs]
   refine forall_congr' fun q ↦ ?_
   rw [Set.notMem_compl_iff]

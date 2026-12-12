@@ -54,13 +54,14 @@ noncomputable abbrev toPrimeResidueField {A : CommAlgCat.{u} R} (p : PrimeSpectr
 /-- Along the residue field `κ(p)`, the condition `I.map φ = ⊤` cutting out an open subfunctor
 says that `I` is not contained in `p`. -/
 theorem map_toPrimeResidueField_eq_top_iff {A : CommAlgCat.{u} R} (I : Ideal A)
-    (p : PrimeSpectrum A) : I.map (toPrimeResidueField p).hom = ⊤ ↔ ¬ I ≤ p.asIdeal :=
+    (p : PrimeSpectrum A) :
+    I.map ((toPrimeResidueField p).hom : A →+* p.asIdeal.ResidueField) = ⊤ ↔ ¬ I ≤ p.asIdeal :=
   Ideal.map_algebraMap_residueField_eq_top_iff I p.asIdeal
 
 /-- If an ideal `I` cuts out `G` at a point `x`, then `x` lies in `G` iff `I` is the unit ideal. -/
 theorem mem_iff_eq_top_of_forall_map_mem_iff {A : CommAlgCat.{u} R} {x : F.obj (op (op A))}
     {I : Ideal A} (hI : ∀ (B : CommAlgCat.{u} R) (φ : A ⟶ B),
-      F.map φ.op.op x ∈ G.obj (op (op B)) ↔ I.map φ.hom = ⊤) :
+      F.map φ.op.op x ∈ G.obj (op (op B)) ↔ I.map (φ.hom : A →+* B) = ⊤) :
     x ∈ G.obj _ ↔ I = ⊤ := by
   simpa using hI _ (𝟙 _)
 
