@@ -131,6 +131,25 @@ theorem dualMap_mulLeftMap_evalForm (z : Matrix (Fin N') (Fin N) R)
   ext f
   simp [eval_mvPolynomialMulLeft]
 
+variable {S : Type*} [CommSemiring S] [Algebra R S]
+
+/-- The change of coefficients carries the substitution `f ↦ f(z x)` by an `N' × N` matrix `z`
+over `R` to the substitution by its image over `S`. -/
+theorem baseChangeMap_mulLeftMap {N' : ℕ} (z : Matrix (Fin N') (Fin N) R)
+    (f : dualWeylModule R N' d) :
+    baseChangeMap R S N d (mulLeftMap z f) =
+      mulLeftMap (z.map (algebraMap R S)) (baseChangeMap R S N' d f) := by
+  ext1
+  simp [Matrix.map_mvPolynomialMulLeft]
+
+/-- Evaluating the image of `f` at the image of a matrix `y` is the image of the value of `f` at
+`y`. -/
+theorem evalForm_map_baseChangeMap (y : Matrix (Fin N) (Fin n) R) (f : dualWeylModule R N d) :
+    evalForm (y.map (algebraMap R S)) (baseChangeMap R S N d f) =
+      algebraMap R S (evalForm y f) := by
+  simp only [evalForm_apply, coe_baseChangeMap_apply, MvPolynomial.map_eval,
+    Function.comp_def, Matrix.map_apply]
+
 end Semiring
 
 end DualWeylModule
@@ -236,6 +255,21 @@ theorem polynomialWeylRep_evalForm_one_of_isUpperTriangular {b : Matrix (Fin n) 
   simpa using evalForm_mul_of_isUpperTriangular (d := d) (1 : Matrix (Fin n) (Fin n) R) hb
 
 end HighestWeight
+
+section BaseChangeAction
+
+variable {R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] {N n : ℕ}
+  {d : Fin n → ℕ}
+
+/-- The change of coefficients carries the action of a square matrix `a` over `R` to the action
+of its image over `S`. -/
+theorem baseChangeMap_dualWeylRep (a : Matrix (Fin N) (Fin N) R) (f : dualWeylModule R N d) :
+    baseChangeMap R S N d (dualWeylRep R N d a f) =
+      dualWeylRep S N d (a.map (algebraMap R S)) (baseChangeMap R S N d f) := by
+  simpa only [dualWeylRep_apply, Matrix.transpose_map] using
+    baseChangeMap_mulLeftMap (S := S) aᵀ f
+
+end BaseChangeAction
 
 end DualWeylModule
 

@@ -347,6 +347,25 @@ theorem isTorsionFree_quotient_dualWeylModule (R : Type*) [CommRing R]
         simp [Polynomial.coeff_C_of_ne_zero hp, smul_eq_C_mul, coeff_C_mul] at hpm
         simpa [Polynomial.coeff_C_of_ne_zero hp] using hk.left (hpm.trans (mul_zero k).symm)
 
+section BaseChange
+
+/-- **Change of coefficients on the dual Weyl module**: the `R`-linear map from the dual Weyl
+module over `R` to the one over the `R`-algebra `S` that applies `algebraMap R S` to the
+coefficients (`TauCeti.DualWeylModule.map_mem_dualWeylModule`). -/
+noncomputable def baseChangeMap (R S : Type*) [CommSemiring R] [CommSemiring S]
+    [Algebra R S] (N : ℕ) {n : ℕ} (d : Fin n → ℕ) :
+    dualWeylModule R N d →ₗ[R] dualWeylModule S N d :=
+  (MvPolynomial.mapAlgHom (Algebra.ofId R S)).toLinearMap.restrict
+    (q := (dualWeylModule S N d).restrictScalars R) fun _ hf =>
+      map_mem_dualWeylModule _ hf
+
+@[simp]
+theorem coe_baseChangeMap_apply [Algebra R S] (f : dualWeylModule R N d) :
+    (baseChangeMap R S N d f : MvPolynomial (Fin N × Fin n) S) = map (algebraMap R S) f :=
+  (rfl)
+
+end BaseChange
+
 end Map
 
 section RowAction
