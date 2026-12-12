@@ -34,9 +34,10 @@ the nonvanishing equivalence `1 - c * (x / (c * d)) ≠ 0 ↔ x ≠ d`
 (`TauCeti.one_sub_mul_div_mul_ne_zero_iff`). Away from `0` and `1`, the elements `1 - 1 / x` and
 `x / (x - 1)` of a division ring are mutually inverse (`TauCeti.one_sub_one_div_mul_div_sub_one`).
 The identity clearing the denominator in `a * x + b / x` holds over any semifield for nonzero `x`.
-For `z ≠ 0` and `j ≤ n`, `z ^ n * (-z) ^ (-j) = (-1) ^ j * z ^ (n - j)`
-(`TauCeti.pow_mul_neg_zpow_neg`). An infinite division ring contains an element `l` with
-`l ^ 3 - l` a unit (`TauCeti.exists_isUnit_pow_three_sub_self`).
+A power of `-1` is its own inverse (`TauCeti.inv_neg_one_pow`). For `z ≠ 0` and `j ≤ n`,
+`z ^ n * (-z) ^ (-j) = (-1) ^ j * z ^ (n - j)` (`TauCeti.pow_mul_neg_zpow_neg`). An infinite
+division ring contains an element `l` with `l ^ 3 - l` a unit
+(`TauCeti.exists_isUnit_pow_three_sub_self`).
 -/
 
 public section
@@ -129,10 +130,15 @@ theorem one_sub_one_div_mul_div_sub_one {x : K} (h0 : x ≠ 0) (h1 : x ≠ 1) :
   rw [← mul_div_assoc, sub_mul, one_mul, one_div, inv_mul_cancel₀ h0,
     div_self (sub_ne_zero.2 h1)]
 
+/-- A power of `-1` is its own inverse: `((-1) ^ n)⁻¹ = (-1) ^ n`. -/
+theorem inv_neg_one_pow {α : Type*} [DivisionMonoid α] [HasDistribNeg α] (n : ℕ) :
+    ((-1 : α) ^ n)⁻¹ = (-1) ^ n := by
+  rw [← inv_pow, inv_neg_one]
+
 /-- For `z ≠ 0` and `j ≤ n`, `z ^ n * (-z) ^ (-j) = (-1) ^ j * z ^ (n - j)`. -/
 theorem pow_mul_neg_zpow_neg {n j : ℕ} (hj : j ≤ n) {z : K} (hz : z ≠ 0) :
     z ^ n * (-z) ^ (-(j : ℤ)) = (-1) ^ j * z ^ (n - j) := by
-  rw [zpow_neg, zpow_natCast, neg_pow, mul_inv_rev, ← inv_pow (-1 : K), inv_neg_one, ← mul_assoc,
+  rw [zpow_neg, zpow_natCast, neg_pow, mul_inv_rev, inv_neg_one_pow, ← mul_assoc,
     ← pow_sub₀ z hz hj]
   exact ((Commute.neg_one_left _).pow_left j).eq.symm
 

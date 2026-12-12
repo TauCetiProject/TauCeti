@@ -35,6 +35,7 @@ and unitarity follow the symmetries of Edmonds (4.2.2)–(4.2.6) and the values 
 * `TauCeti.SU2.matrixElement_eulerMiddle`: `D^j_{m'm}(eulerMiddle β) = d^j_{m'm}(β)`.
 * `TauCeti.SU2.matrixElement_euler`: `D^j_{m'm}(euler α β γ) = e^{im'α} d^j_{m'm}(β) e^{imγ}`.
 * `TauCeti.SU2.wignerSmallD_add`: the group law `d(β + β') = d(β) d(β')` of the middle factors.
+* `TauCeti.SU2.sum_wignerSmallD_mul_wignerSmallD`: the columns of `d^j(β)` are orthonormal.
 * `TauCeti.SU2.wignerSmallD_neg`, `TauCeti.SU2.wignerSmallD_swap`,
   `TauCeti.SU2.wignerSmallD_reflect`, `TauCeti.SU2.wignerSmallD_pi_add`: the symmetries
   `d_{m'm}(-β) = d_{mm'}(β)`, `d_{m'm} = (-1)^{m'-m} d_{mm'} = (-1)^{m'-m} d_{-m',-m}` and
@@ -267,6 +268,20 @@ theorem wignerSmallD_neg (d i k : ℕ) (β : ℝ) :
 theorem wignerSmallD_swap (d i k : ℕ) (β : ℝ) :
     wignerSmallD d i k β = (-1) ^ (i + k) * wignerSmallD d k i β := by
   rw [← wignerSmallD_neg, wignerSmallD_neg_eq_neg_one_pow_mul, add_comm]
+
+/-- **Orthogonality of the columns of `d^j(β)`.** For `s, q ≤ d`,
+`Σ_x d_{xs}(β) d_{xq}(β) = δ_{sq}`. -/
+theorem sum_wignerSmallD_mul_wignerSmallD (d s q : ℕ) (hs : s ≤ d) (hq : q ≤ d) (β : ℝ) :
+    ∑ x ∈ range (d + 1), wignerSmallD d x s β * wignerSmallD d x q β = if s = q then 1 else 0 := by
+  have h := sum_conj_matrixElement_mul_matrixElement (d := d) ⟨s, by omega⟩ ⟨q, by omega⟩
+    (eulerMiddle β)
+  simp only [matrixElement_eulerMiddle, Complex.conj_ofReal, Fin.mk.injEq] at h
+  rw [Fin.sum_univ_eq_sum_range (fun x ↦ (wignerSmallD d x s β : ℂ) * wignerSmallD d x q β)]
+    at h
+  apply Complex.ofReal_injective
+  push_cast
+  rw [h]
+  split_ifs <;> simp
 
 /-- `d_{m'm}(0) = δ_{m'm}`. -/
 theorem wignerSmallD_zero (d i k : ℕ) (hi : i ≤ d) :
