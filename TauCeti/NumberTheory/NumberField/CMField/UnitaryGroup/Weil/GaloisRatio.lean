@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FiniteMultiplier
-public import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 
 /-!
 # The Galois ratio of the finite multiplier
@@ -22,14 +20,6 @@ Since `|Δ_f(g)|² = [Ôⁿ : Ôⁿ ∩ g⁻¹Ôⁿ]` is a natural number, `σ` 
 `Δ_f(g) / |Δ_f(g)|²`, the latter up to the factor `r_σ(g)`. On the finite unitary group `G_f`,
 where `υ(det g) Δ_f(g) = conj Δ_f(g)`, this gives `r_σ(g)² = υ(det g) / σ(υ(det g))`.
 
-The second part concerns the scale `b` of such a map. If `b conj b` is a unit at every finite
-place, and `E` contains a primitive fourth and a primitive seventh root of unity, then for every
-set `S` of finite places disjoint from its conjugate, `b = u a` with `u conj u = 1` and `a` a unit
-of the integral finite adeles `Ô` equal to `1` at the places of `S`. Indeed `b conj b = conj x x`
-for a unit `x` of `Ô` (`NumberField.IsCMField.exists_star_mul_self_eq_of_isPrimitiveRoot`), and
-`x` is replaced by `cut x = x + e (1 - x) - conj (e (1 - x)) x`, for `e` the indicator of `S`: it
-is `1` on `S`, `x conj x` on `conj S` and `x` elsewhere, multiplicative, of the norm of `x`.
-
 ## Main definitions
 
 * `TauCeti.WeilData.multiplierRatio`: the ratio `r_σ(g) = σ(Δ_f(g)) / Δ_f(g)`.
@@ -40,17 +30,12 @@ is `1` on `S`, `x conj x` on `conj S` and `x` elsewhere, multiplicative, of the 
 * `TauCeti.WeilData.map_finMultiplier_div_norm_sq`:
   `σ(Δ_f(g) / |Δ_f(g)|²) = r_σ(g) Δ_f(g) / |Δ_f(g)|²`.
 * `TauCeti.WeilData.multiplierRatio_sq`: `r_σ(g)² = υ(det g) / σ(υ(det g))` for `g ∈ G_f`.
-* `NumberField.IsCMField.exists_unitary_mul_unit`: `b = u a` with `u` unitary and `a` a unit of
-  `Ô` that is `1` on a given set of places disjoint from its conjugate.
 
 ## Attribution
 
-Adapts `New.multiplierRatio`, `New.map_finMultiplier_mul_conj`, `New.multiplierRatio_sq`,
-`New.map_finMultiplier_div_norm_sq` and `New.exists_unitary_mul_unit` in
-`grh/src/Lib/Weil/DualPair/GaloisLaw.lean` of grh-lean (revision
-72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC). There the
-fourth and seventh roots of unity are part of the Weil data; here they are hypotheses, and the
-hypothesis on `b` is that `b conj b` is an everywhere-integral unit, read for `b` a finite idele.
+Adapts `New.multiplierRatio`, `New.map_finMultiplier_mul_conj`, `New.multiplierRatio_sq` and
+`New.map_finMultiplier_div_norm_sq` in `grh/src/Lib/Weil/DualPair/GaloisLaw.lean` of grh-lean
+(revision 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -134,67 +119,3 @@ theorem multiplierRatio_sq {g : GL n 𝔸ᶠ[E]} (hg : g ∈ finiteAdelicUnitary
   linear_combination h
 
 end TauCeti.WeilData
-
-namespace NumberField.IsCMField
-
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
-
-/-- **A scale with integral unit norm is a unitary adele times an integral unit.** Let `E` contain
-a primitive fourth and a primitive seventh root of unity, `S` a set of finite places disjoint from
-its conjugate, and `b` a finite idele with `b conj b` a unit at every finite place. Then
-`b = u a` with `u conj u = 1` and `a` a unit of `Ô` that is `1` at the places of `S`. -/
-theorem exists_unitary_mul_unit {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
-    (h₇ : IsPrimitiveRoot ζ₇ 7) {S : Set (HeightOneSpectrum (𝓞 E))}
-    (hS : Disjoint S (HeightOneSpectrum.conjPlace ⁻¹' S)) {b : 𝔸ᶠ[E]ˣ}
-    (hb : ∀ w, Valued.v (((b * star b : 𝔸ᶠ[E]ˣ) : 𝔸ᶠ[E]) w) = 1) :
-    ∃ (u : unitary 𝔸ᶠ[E]) (a : (integralAdeles (𝓞 E) E)ˣ),
-      (b : 𝔸ᶠ[E]) = u * (a : 𝔸ᶠ[E]) ∧ indicatorOne S * (a : 𝔸ᶠ[E]) = indicatorOne S := by
-  -- `b conj b` is a conjugation-fixed unit `c` of `Ô`, hence `conj x * x` for a unit `x` of `Ô`.
-  obtain ⟨c, hc⟩ := (range_units_map_val_eq_integralUnits (𝓞 E) E).ge
-    (show b * star b ∈ integralUnits (𝓞 E) E from mem_integralUnits_iff.mpr hb)
-  replace hc : ((c : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) = b * star (b : 𝔸ᶠ[E]) := by
-    simpa [Units.coe_map, Units.coe_star] using congrArg Units.val hc
-  have hc_star : star c = c := Units.ext <| Subtype.ext <| by
-    rw [Units.coe_star, coe_star_integralAdeles, hc, star_mul', star_star, mul_comm]
-  obtain ⟨x, hx⟩ := exists_star_mul_self_eq_of_isPrimitiveRoot h₄ h₇ c hc_star
-  replace hx : star ((x : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) * x = b * star (b : 𝔸ᶠ[E]) := by
-    rw [← hc, ← hx, Units.val_mul, Units.coe_star, Subalgebra.coe_mul, coe_star_integralAdeles]
-  -- `cut y` is `1` on `S`, `y conj y` on `conj S` and `y` elsewhere.
-  set e : 𝔸ᶠ[E] := indicatorOne S
-  have h_idem : e * e = e := (isIdempotentElem_indicatorOne S).eq
-  have h_idem_star : star e * star e = star e := by rw [← star_mul', h_idem]
-  have h_disj : e * star e = 0 := by
-    rw [star_indicatorOne, indicatorOne_mul_indicatorOne_of_disjoint hS]
-  let cut (y : 𝔸ᶠ[E]) : 𝔸ᶠ[E] := y + e * (1 - y) - star (e * (1 - y)) * y
-  have h_mem {y : 𝔸ᶠ[E]} (hy : y ∈ integralAdeles (𝓞 E) E) : cut y ∈ integralAdeles (𝓞 E) E :=
-    have h_part := mul_mem (indicatorOne_mem_integralAdeles (K := E) S) (sub_mem (one_mem _) hy)
-    sub_mem (add_mem hy h_part) (mul_mem (star_mem_integralAdeles_iff.mpr h_part) hy)
-  have h_norm (y : 𝔸ᶠ[E]) : cut y * star (cut y) = y * star y := by
-    simp only [cut, star_sub, star_add, star_mul', star_star, star_one]
-    grind -- `e` and `star e` are orthogonal idempotents
-  have h_mul (y z : 𝔸ᶠ[E]) : cut y * cut z = cut (y * z) := by
-    simp only [cut, star_sub, star_mul', star_one]
-    grind
-  have h_cut_on (y : 𝔸ᶠ[E]) : e * cut y = e := by
-    simp only [cut, star_mul']
-    grind
-  have h_inv : cut (x : integralAdeles (𝓞 E) E) * cut (x⁻¹ : (integralAdeles (𝓞 E) E)ˣ) = 1 := by
-    rw [h_mul, ← Subalgebra.coe_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one,
-      OneMemClass.coe_one]
-    simp [cut]
-  let a : (integralAdeles (𝓞 E) E)ˣ :=
-    .mkOfMulEqOne ⟨_, h_mem (x : integralAdeles (𝓞 E) E).property⟩
-      ⟨_, h_mem (x⁻¹ : (integralAdeles (𝓞 E) E)ˣ).val.property⟩ (Subtype.ext h_inv)
-  set y := cut ((x⁻¹ : (integralAdeles (𝓞 E) E)ˣ) : integralAdeles (𝓞 E) E)
-  -- `a` has the norm of `x`, that of `b`, so `b / a = b * y` is unitary.
-  have h_norm_x : cut (x : integralAdeles (𝓞 E) E) * star (cut x) = b * star (b : 𝔸ᶠ[E]) := by
-    rw [h_norm, mul_comm, hx]
-  have h_unitary : (b : 𝔸ᶠ[E]) * y * star ((b : 𝔸ᶠ[E]) * y) = 1 := by
-    rw [star_mul', mul_mul_mul_comm, ← h_norm_x, mul_mul_mul_comm, ← star_mul', h_inv, star_one,
-      one_mul]
-  have h_eq : (b : 𝔸ᶠ[E]) = b * y * cut (x : integralAdeles (𝓞 E) E) := by
-    rw [mul_assoc, mul_comm y, h_inv, mul_one]
-  exact ⟨⟨_, Unitary.mem_iff.mpr ⟨(mul_comm _ _).trans h_unitary, h_unitary⟩⟩, a, h_eq,
-    h_cut_on _⟩
-
-end NumberField.IsCMField
