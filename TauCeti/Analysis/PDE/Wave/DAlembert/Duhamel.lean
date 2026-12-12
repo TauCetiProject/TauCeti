@@ -608,7 +608,7 @@ theorem eq_dAlembert_add_dAlembertDuhamel_of_deriv_deriv_eq (hu : ContDiff ℝ 2
   set g : ℝ → F := fun y ↦ deriv (fun s ↦ u s y) 0
   have hg : g = fun y ↦ D (0, y) (1, 0) := funext fun y ↦
     (hasDerivAt_parameterCurve_uncurry (hu.differentiable two_ne_zero (0, y))).deriv
-  have hgc : Continuous g := hg ▸ by fun_prop
+  have hgc : Continuous g := (contDiff_deriv_slice_left (n := 1) hu 0).continuous
   set H : ℝ → ℝ → F := fun s z ↦ (∫ y in 0..z, G s y) - D (s, 0) (0, 1)
   have hH : Continuous (uncurry H) :=
     (continuous_parametric_primitive_of_continuous hG).sub (by fun_prop)

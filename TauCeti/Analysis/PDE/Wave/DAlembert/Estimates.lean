@@ -149,17 +149,6 @@ theorem eLpNorm_dAlembertDuhamel_le {G : ℝ → ℝ → F} (hG : Continuous (un
         refine lintegral_congr fun s ↦ ?_
         simp [ENNReal.ofReal_mul, ← mul_assoc, ENNReal.inv_mul_cancel]
 
-/-- The initial velocity, and more generally the velocity at any time, of a `C²` function on
-space-time is continuous in space. -/
-private theorem continuous_deriv_time {u : ℝ → ℝ → F} (hu : ContDiff ℝ 2 (uncurry u)) (t : ℝ) :
-    Continuous fun y ↦ deriv (fun s ↦ u s y) t := by
-  have hv : (fun y ↦ deriv (fun s ↦ u s y) t) = fun y ↦ fderiv ℝ (uncurry u) (t, y) (1, 0) :=
-    funext fun y ↦
-      (hasDerivAt_parameterCurve_uncurry (hu.differentiable two_ne_zero (t, y))).deriv
-  have hD := hu.continuous_fderiv two_ne_zero
-  rw [hv]
-  fun_prop
-
 variable [CompleteSpace F]
 
 /-- **The finite-time bound for the forced wave equation on the line.** For a `C²` solution of
@@ -176,7 +165,8 @@ theorem eLpNorm_le_of_deriv_deriv_eq_add {u G : ℝ → ℝ → F} (hu : ContDif
         hwave t)]
   exact (eLpNorm_add_le (f := dAlembert (u 0) (fun y ↦ deriv (fun s ↦ u s y) 0) t)
     (g := dAlembertDuhamel G t) hr).trans (add_le_add
-      (eLpNorm_dAlembert_le (continuous_deriv_time hu 0).aestronglyMeasurable hr t)
+      (eLpNorm_dAlembert_le
+        (contDiff_deriv_slice_left (n := 1) hu 0).continuous.aestronglyMeasurable hr t)
       (eLpNorm_dAlembertDuhamel_le (continuous_uncurry_of_deriv_deriv_eq_add hu hwave) hr t))
 
 end Lp
@@ -186,19 +176,6 @@ end Lp
 section Energy
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-
-/-- The integrated parallelogram law: `∫ ‖P + Q‖² + ‖P - Q‖² = 2 ‖P‖₂² + 2 ‖Q‖₂²`. -/
-private theorem lintegral_enorm_add_sq_add_enorm_sub_sq {P Q : ℝ → H}
-    (hP : AEStronglyMeasurable P volume) (hQ : AEStronglyMeasurable Q volume) :
-    ∫⁻ x, (‖P x + Q x‖ₑ ^ 2 + ‖P x - Q x‖ₑ ^ 2) =
-      2 * eLpNorm P 2 volume ^ 2 + 2 * eLpNorm Q 2 volume ^ 2 := by
-  have hsq {R : ℝ → H} (hR : AEStronglyMeasurable R volume) :
-      ∫⁻ x, ‖R x‖ₑ ^ 2 = eLpNorm R 2 volume ^ 2 := by
-    simpa using (eLpNorm_nnreal_pow_eq_lintegral (p := 2) two_ne_zero hR).symm
-  simp_rw [parallelogram_law_with_enorm ℝ, mul_add]
-  rw [lintegral_add_left' ((hP.eNorm.pow_const 2).const_mul 2),
-    lintegral_const_mul'' _ (hP.eNorm.pow_const 2), lintegral_const_mul'' _ (hQ.eNorm.pow_const 2),
-    hsq hP, hsq hQ]
 
 /-- Minkowski's inequality in `ℝ²`, in the form that combines the bounds on the two
 characteristic components of the velocity. -/
@@ -262,7 +239,7 @@ private theorem lintegral_enorm_deriv_sq_add_enorm_deriv_sq_eq_characteristic {u
   have hG := continuous_uncurry_of_deriv_deriv_eq_add hu hwave
   set f := u 0
   set g : ℝ → H := fun y ↦ deriv (fun s ↦ u s y) 0
-  have hg : Continuous g := continuous_deriv_time hu 0
+  have hg : Continuous g := (contDiff_deriv_slice_left (n := 1) hu 0).continuous
   have hf : ContDiff ℝ 1 f := (hu.comp (contDiff_const.prodMk contDiff_id)).of_le (by norm_num)
   have hf' : Continuous (deriv f) := hf.continuous_deriv_one
   have hfd : Differentiable ℝ f := hf.differentiable one_ne_zero
@@ -303,8 +280,9 @@ private theorem lintegral_enorm_deriv_sq_add_enorm_deriv_sq_eq_characteristic {u
       (hG.comp (by fun_prop : Continuous fun p : ℝ × ℝ ↦ (p.2, p.1 + -(t - p.2)))) 0 t
     exact (((hg.sub hf').const_smul _).comp (continuous_id.add continuous_const)).add
       (this.const_smul _)
-  rw [← lintegral_enorm_add_sq_add_enorm_sub_sq hPc.aestronglyMeasurable
-    hQc.aestronglyMeasurable]
+  have hsq {R : ℝ → H} (hR : Continuous R) : ∫⁻ x, ‖R x‖ₑ ^ 2 = eLpNorm R 2 volume ^ 2 := by
+    simpa using (eLpNorm_nnreal_pow_eq_lintegral (p := 2) two_ne_zero hR.aestronglyMeasurable).symm
+  rw [← hsq hPc, ← hsq hQc, ← lintegral_enorm_add_sq_add_enorm_sub_sq ℝ hPc.aestronglyMeasurable]
   exact lintegral_congr fun x ↦ by rw [(hderiv x).1, (hderiv x).2]
 
 /-- **The energy inequality for the forced wave equation on the line.** For a `C²` solution `u`
