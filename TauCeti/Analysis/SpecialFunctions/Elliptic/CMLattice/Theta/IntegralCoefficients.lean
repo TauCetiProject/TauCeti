@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Normed.Ring.Ultra
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.TorsionNorm
 import TauCeti.Analysis.Polynomial.PairedInterpolation
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.NormalForm
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.TranslateCongruence
 
 /-!
 # Integral coefficients of theta functions with integral torsion values
