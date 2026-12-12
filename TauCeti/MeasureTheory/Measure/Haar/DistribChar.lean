@@ -46,6 +46,8 @@ particular a continuous involution of a commutative ring does not change the cha
 
 * `MeasureTheory.Measure.map_smul_eq_inv_distribHaarChar_smul`: pushing a Haar measure forward
   along `g • ·` divides it by `distribHaarChar A g`.
+* `MeasureTheory.measure_setOf_units_mul_mem`: for a unit `u` of a locally compact ring, the set
+  of the `x` with `u * x ∈ s` has measure `(distribHaarChar A u)⁻¹ * μ s`.
 * `MeasureTheory.Measure.map_smul_withDensity`: a measure with density `f` with respect to a Haar
   measure is invariant under `g • ·` when `distribHaarChar A g * f (g • x) = f x`.
 * `MeasureTheory.integral_comp_smul_eq_inv_distribHaarChar_smul`: the corresponding change of
@@ -142,6 +144,17 @@ theorem distribHaarChar_star {A : Type*} [CommRing A] [StarRing A] [TopologicalS
   -- `star (g * x) = star g * star x`
   (ContinuousAddEquiv.mk starAddEquiv (by exact continuous_star) (by exact continuous_star)
     ).distribHaarChar_eq g (star g) (fun x ↦ star_mul' (g : A) x) |>.symm
+
+/-- For a unit `u` of a locally compact ring and a regular additive Haar measure `μ`, the set of
+the `x` with `u * x ∈ s` has measure `(distribHaarChar A u)⁻¹ * μ s`. -/
+theorem measure_setOf_units_mul_mem {A : Type*} [Ring A] [TopologicalSpace A]
+    [IsTopologicalRing A] [LocallyCompactSpace A] [MeasurableSpace A] [BorelSpace A]
+    (μ : Measure A) [μ.IsAddHaarMeasure] [μ.Regular] (u : Aˣ) (s : Set A) :
+    μ {x | (u : A) * x ∈ s} = (distribHaarChar A u : ℝ≥0∞)⁻¹ * μ s := by
+  have h : {x : A | (u : A) * x ∈ s} = u⁻¹ • s := by
+    ext x
+    rw [Set.mem_inv_smul_set_iff, Units.smul_def, smul_eq_mul, Set.mem_ofPred_eq]
+  rw [h, ← distribHaarChar_mul, map_inv, ENNReal.coe_inv distribHaarChar_pos.ne']
 
 variable {G A : Type*} [Group G] [AddCommGroup A] [DistribMulAction G A] [TopologicalSpace A]
   [IsTopologicalAddGroup A] [LocallyCompactSpace A] [ContinuousConstSMul G A]

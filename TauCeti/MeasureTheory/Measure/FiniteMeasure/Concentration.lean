@@ -18,6 +18,14 @@ identify the concentration points. On balls about those points, the measures eve
 any smaller threshold. Off the concentration set, a sufficiently small closed ball has eventually
 subthreshold mass.
 
+A small-energy estimate turns this eventual small mass into a local uniform upper bound for
+functions on varying source spaces mapped into the ambient space. Each function is assumed
+bounded above separately: the small-energy estimate controls a tail and the individual bounds
+control the finitely many earlier terms. The admissible radius may depend on the center.
+The local estimates below combine with
+`exists_strictMono_tendsto_and_finite_setOf_le_measure_singleton` to give uniform upper bounds
+away from the large atoms of a weak subsequential limit.
+
 ## References
 
 * O. Chodosh, *Introduction to minimal surfaces*, Theorem 31.3.
@@ -93,5 +101,59 @@ theorem exists_strictMono_tendsto_and_finite_setOf_le_measure_singleton {X : Typ
     exact exists_eventually_measure_closedBall_lt_of_tendsto hlim (lt_of_not_ge hx)
   · intro x hx r hr ε' hε'
     exact eventually_lt_measure_ball_of_lt_measure_singleton_of_tendsto hlim hr (hε'.trans_le hx)
+
+end MeasureTheory.FiniteMeasure
+
+namespace TauCeti
+
+/-- An eventual small-mass bound on a closed ball, together with a small-energy estimate for
+positive radii up to `r₀` at its center, gives a local uniform upper bound. The functions may
+have varying source spaces mapped into the ambient space by `f j`. Each `q j` is assumed
+bounded above, with no common bound required; these individual bounds control the finite
+prefix before the small-energy estimate applies. No finiteness or measurability of balls is
+required. -/
+theorem exists_pos_forall_le_of_eventually_measure_closedBall_lt
+    {X : ℕ → Type*} {N : Type*} [PseudoMetricSpace N] [MeasurableSpace N]
+    (μ : ℕ → MeasureTheory.Measure N) {f : ∀ j, X j → N} {q : ∀ j, X j → ℝ}
+    (hq : ∀ j, BddAbove (range (q j))) {ε : ℝ≥0∞} {x : N} {r₀ : ℝ} (hr₀ : 0 < r₀)
+    (hreg : ∀ r > 0, r ≤ r₀ → ∃ A : ℝ, ∀ j,
+      μ j (ball x r) < ε → ∀ y, f j y ∈ ball x (r / 2) → q j y ≤ A)
+    {s : ℝ} (hs : 0 < s) (hsmall : ∀ᶠ j in atTop, μ j (closedBall x s) < ε) :
+    ∃ r > 0, ∃ A : ℝ, ∀ j y, f j y ∈ ball x r → q j y ≤ A := by
+  let r := min s r₀
+  have hr : 0 < r := lt_min hs hr₀
+  have hsub : ball x r ⊆ closedBall x s :=
+    (ball_subset_ball (min_le_left _ _)).trans ball_subset_closedBall
+  obtain ⟨A, hA⟩ := hreg r hr (min_le_right _ _)
+  obtain ⟨n, hn⟩ := eventually_atTop.1 hsmall
+  obtain ⟨B, hB⟩ : BddAbove (⋃ j ∈ Iio n, range (q j)) :=
+    (finite_Iio n).bddAbove_biUnion.2 fun j _ ↦ hq j
+  refine ⟨r / 2, half_pos hr, max A B, fun j y hy ↦ ?_⟩
+  rcases lt_or_ge j n with hj | hj
+  · exact (hB (mem_biUnion hj (mem_range_self y))).trans (le_max_right _ _)
+  · exact (hA j ((MeasureTheory.measure_mono hsub).trans_lt (hn j hj)) y hy).trans
+      (le_max_left _ _)
+
+end TauCeti
+
+namespace MeasureTheory.FiniteMeasure
+
+/-- Along a weakly convergent sequence of finite measures, a small-energy estimate for positive
+radii up to `r₀` at `x` gives a local uniform upper bound whenever the limiting singleton mass
+at `x` is below `ε`. Each function `q j` is assumed bounded above separately, with no common
+bound required, to control the finitely many terms before the small-energy estimate applies.
+Combined with `exists_strictMono_tendsto_and_finite_setOf_le_measure_singleton`, this gives local
+uniform upper bounds off the large atoms of a weak subsequential limit. -/
+theorem exists_pos_forall_le_of_measure_singleton_lt_of_tendsto
+    {X : ℕ → Type*} {N : Type*} [PseudoMetricSpace N] [MeasurableSpace N] [BorelSpace N]
+    {μ : ℕ → FiniteMeasure N} {ν : FiniteMeasure N} (h : Tendsto μ atTop (𝓝 ν))
+    {f : ∀ j, X j → N} {q : ∀ j, X j → ℝ} (hq : ∀ j, BddAbove (range (q j)))
+    {ε : ℝ≥0∞} {x : N} (hx : (ν : Measure N) {x} < ε) {r₀ : ℝ} (hr₀ : 0 < r₀)
+    (hreg : ∀ r > 0, r ≤ r₀ → ∃ A : ℝ, ∀ j,
+      (μ j : Measure N) (ball x r) < ε → ∀ y, f j y ∈ ball x (r / 2) → q j y ≤ A) :
+    ∃ r > 0, ∃ A : ℝ, ∀ j y, f j y ∈ ball x r → q j y ≤ A := by
+  obtain ⟨s, hs, hsmall⟩ := exists_eventually_measure_closedBall_lt_of_tendsto h hx
+  exact TauCeti.exists_pos_forall_le_of_eventually_measure_closedBall_lt
+    (fun j ↦ (μ j : Measure N)) hq hr₀ hreg hs hsmall
 
 end MeasureTheory.FiniteMeasure

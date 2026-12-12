@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Softmax.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.LinearAlgebra.Matrix.Symmetric
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Scaled dot-product attention and its derivative
@@ -28,6 +29,13 @@ and proves that they are the transpose of the derivative: for every output cotan
 pairing the derivative with `dO` gives `Σ dQ ⊙ ∂Q + Σ dK ⊙ ∂K + Σ dV ⊙ ∂V`, with
 `∂V = Pᵀ dO`, `∂Q = G K / √d`, `∂K = Gᵀ Q / √d` and `G = P ⊙ (dO Vᵀ - rowsum (P ⊙ dO Vᵀ) 1ᵀ)`.
 
+Through the chain rule this gives the derivative of dot-product self-attention
+`X ↦ attention (X W_Q) (X W_K) (X W_V)`, whose queries, keys and values are the tokens `X` times
+weight matrices. With at least two tokens, `W_Q W_Kᵀ ≠ 0` and `W_V ≠ 0`, this derivative is
+unbounded, so self-attention is not Lipschitz. The witnesses are the token matrices `X_r` whose
+only nonzero row is `r u` for a suitable `u`: a query with zero row has uniform weights, and in
+a fixed direction one entry of the derivative at `X_r` grows like `r²`.
+
 Data matrices are functions of two finite index types with the row index first, as for the
 tokens of a sequence. When `d` is empty the scores are `0` whatever the value of `√0`, and the
 weights are uniform.
@@ -44,15 +52,26 @@ weights are uniform.
 
 ## Main results
 
+* `TauCeti.attentionScores_vecMul`, `TauCeti.attentionScores_vecMul_sqrt_smul`: the scores of
+  queries and keys obtained by right multiplication by matrices are the values of a bilinear form.
 * `TauCeti.hasFDerivAt_attention`: attention has derivative `TauCeti.attentionDerivCLM` at every
   `(Q, K, V)`; `TauCeti.differentiable_attention` and `TauCeti.fderiv_attention_apply` follow.
+* `TauCeti.attentionDeriv_eq_sum_smul_sub_attention`: the derivative of attention with the values
+  centred at the output row.
 * `TauCeti.sum_attentionDeriv_dotProduct`: the backward maps are the transpose of the derivative.
+* `TauCeti.not_bddAbove_range_norm_fderiv_attention_vecMul`: with at least two tokens,
+  `W_Q W_Kᵀ ≠ 0` and `W_V ≠ 0`, the derivative of dot-product self-attention is unbounded, and
+  `TauCeti.not_lipschitzWith_attention_vecMul`: under the same hypotheses, dot-product
+  self-attention is not `K`-Lipschitz for the sup norm, whatever `K`.
 
 ## References
 
 * A. Vaswani, N. Shazeer, N. Parmar, J. Uszkoreit, L. Jones, A. N. Gomez, Ł. Kaiser and
   I. Polosukhin, *Attention is all you need*, NeurIPS 2017, arXiv:1706.03762, §3.2.1,
   equation (1).
+* H. Kim, G. Papamakarios and A. Mnih, *The Lipschitz constant of self-attention*, ICML 2021,
+  arXiv:2006.04710, Theorem 3.1 and Appendix C: the unbounded-Jacobian argument showing that
+  dot-product self-attention is not Lipschitz.
 * The backward maps of attention with `n × d` queries, keys and values are also proved correct
   in the Lean 4 project *Verified Deep Learning with Lean 4* (brettkoonce/lean4-mlir, file
   `LeanMlir/Proofs/Architectures/Attention.lean`, `sdpaBackQ_correct`, `sdpaBackK_correct`,
@@ -138,6 +157,30 @@ theorem attentionScores_apply (j : m) :
     attentionScores Q K i j = Q i ⬝ᵥ K j / √(Fintype.card d : ℝ) := by
   rw [attentionScores.eq_def]
 
+omit [Fintype m] in
+/-- Scaled dot-product attention scores with queries `y_iᵀ (√(card d) A)` and keys `z_j` are the
+scores `y_iᵀ A z_j` of the bilinear form `A`. When `d` is empty both sides are `0`. -/
+theorem attentionScores_vecMul_sqrt_smul (A : Matrix d d ℝ) (Y : n → d → ℝ) (Z : m → d → ℝ)
+    (i : n) (j : m) :
+    attentionScores (fun i ↦ Y i ᵥ* (√(Fintype.card d : ℝ) • A)) Z i j = Y i ⬝ᵥ A *ᵥ Z j := by
+  rcases isEmpty_or_nonempty d with hd | hd
+  · simp [attentionScores_apply, dotProduct]
+  have : √(Fintype.card d : ℝ) ≠ 0 := by positivity
+  simp only [attentionScores_apply, vecMul_smul, smul_dotProduct, smul_eq_mul,
+    ← dotProduct_mulVec]
+  field_simp
+
+omit [Fintype m] in
+/-- Scaled dot-product attention scores with queries `y_iᵀ W_Q` and keys `z_jᵀ W_K` are the scores
+`y_iᵀ A z_j` of the bilinear form `A = (√(card k))⁻¹ W_Q W_Kᵀ`. -/
+theorem attentionScores_vecMul {k : Type*} [Fintype k] (WQ WK : Matrix d k ℝ) (Y : n → d → ℝ)
+    (Z : m → d → ℝ) (i : n) (j : m) :
+    attentionScores (fun i ↦ Y i ᵥ* WQ) (fun j ↦ Z j ᵥ* WK) i j =
+      Y i ⬝ᵥ ((√(Fintype.card k : ℝ))⁻¹ • (WQ * WKᵀ)) *ᵥ Z j := by
+  simp only [attentionScores_apply, smul_mulVec, dotProduct_smul, ← mulVec_mulVec,
+    mulVec_transpose, dotProduct_mulVec, smul_eq_mul]
+  ring
+
 /-- The weights of row `i` are the softmax of the scores of query `i`. -/
 theorem attentionProbs_def : attentionProbs Q K i = softmax (attentionScores Q K i) := by
   rw [attentionProbs.eq_def]
@@ -170,6 +213,18 @@ theorem attentionDeriv_def (dQ : n → d → ℝ) (dK : m → d → ℝ) (dV : m
           ∑ l, attentionProbs Q K i l * (attentionScores dQ K i l + attentionScores Q dK i l))) •
         V j := by
   rw [attentionDeriv.eq_def]
+
+/-- Row `i` of the derivative of attention in centred form:
+`Σ_j P_ij dV_j + Σ_j P_ij dS_ij (V_j - attention Q K V i)`, the values being centred at row `i`
+of attention. -/
+theorem attentionDeriv_eq_sum_smul_sub_attention (dQ : n → d → ℝ) (dK : m → d → ℝ)
+    (dV : m → e → ℝ) :
+    attentionDeriv Q K V dQ dK dV i = ∑ j, attentionProbs Q K i j • dV j +
+      ∑ j, (attentionProbs Q K i j * (attentionScores dQ K i j + attentionScores Q dK i j)) •
+        (V j - attention Q K V i) := by
+  classical
+  rw [attentionDeriv_def, attention_def, ← sum_softmaxJacobian_mulVec_smul]
+  simp only [softmaxJacobian_mulVec, dotProduct]
 
 variable [Fintype e]
 
@@ -367,5 +422,115 @@ theorem sum_attentionDeriv_dotProduct (Q : n → d → ℝ) (K : m → d → ℝ
   ring
 
 end Backward
+
+/-! ### Dot-product self-attention is not Lipschitz -/
+
+section NotLipschitz
+
+variable {k : Type*} [Fintype n] [Fintype d] [Fintype k]
+
+/-- The derivative of dot-product self-attention `X ↦ attention (X W_Q) (X W_K) (X W_V)` is the
+derivative of attention at `(X W_Q, X W_K, X W_V)` in the direction `(H W_Q, H W_K, H W_V)`. -/
+private theorem fderiv_attention_vecMul_apply [Finite e] (WQ WK : Matrix d k ℝ)
+    (WV : Matrix d e ℝ) (X H : n → d → ℝ) :
+    fderiv ℝ (fun X : n → d → ℝ ↦
+        attention (fun i ↦ X i ᵥ* WQ) (fun i ↦ X i ᵥ* WK) (fun i ↦ X i ᵥ* WV)) X H =
+      attentionDeriv (fun i ↦ X i ᵥ* WQ) (fun i ↦ X i ᵥ* WK) (fun i ↦ X i ᵥ* WV)
+        (fun i ↦ H i ᵥ* WQ) (fun i ↦ H i ᵥ* WK) (fun i ↦ H i ᵥ* WV) := by
+  cases nonempty_fintype e
+  -- `X ↦ X W` is the continuous linear map multiplying every row by `W`.
+  let L (W : Matrix d k ℝ) : (n → d → ℝ) →L[ℝ] n → k → ℝ :=
+    ContinuousLinearMap.piMap fun _ ↦ LinearMap.toContinuousLinearMap W.vecMulLinear
+  let LV : (n → d → ℝ) →L[ℝ] n → e → ℝ :=
+    ContinuousLinearMap.piMap fun _ ↦ LinearMap.toContinuousLinearMap WV.vecMulLinear
+  let P := (L WQ).prod ((L WK).prod LV)
+  have hP (Y : n → d → ℝ) :
+      P Y = ((fun i ↦ Y i ᵥ* WQ), (fun i ↦ Y i ᵥ* WK), (fun i ↦ Y i ᵥ* WV)) := by
+    simp [P, L, LV, funext_iff, Pi.map_apply]
+  have hg := hasFDerivAt_attention (fun i ↦ X i ᵥ* WQ) (fun i ↦ X i ᵥ* WK) (fun i ↦ X i ᵥ* WV)
+  rw [← hP X] at hg
+  have hf : (fun X : n → d → ℝ ↦
+      attention (fun i ↦ X i ᵥ* WQ) (fun i ↦ X i ᵥ* WK) (fun i ↦ X i ᵥ* WV)) =
+      (fun x : (n → k → ℝ) × (n → k → ℝ) × (n → e → ℝ) ↦ attention x.1 x.2.1 x.2.2) ∘ P :=
+    funext fun Y ↦ by rw [Function.comp_apply, hP]
+  rw [hf, (hg.comp X P.hasFDerivAt).fderiv, ContinuousLinearMap.comp_apply, hP,
+    attentionDerivCLM_apply]
+
+/-- At the token matrix whose only nonzero row is row `i₁`, equal to `r • u`, every score of a
+query `i₀ ≠ i₁` vanishes, so its weights are uniform `1 / N`. In the direction whose only nonzero
+row is row `i₀`, equal to `v`, entry `(i₀, c)` of the derivative of dot-product self-attention is
+`N⁻¹ (v W_V)_c` plus `r²` times a coefficient that does not depend on `r`. -/
+private theorem attentionDeriv_vecMul_single_apply [DecidableEq n] {i₀ i₁ : n} (h : i₀ ≠ i₁)
+    (WQ WK : Matrix d k ℝ) (WV : Matrix d e ℝ) (u v : d → ℝ) (r : ℝ) (c : e) :
+    attentionDeriv (fun i ↦ (Pi.single i₁ (r • u) : n → d → ℝ) i ᵥ* WQ)
+        (fun i ↦ (Pi.single i₁ (r • u) : n → d → ℝ) i ᵥ* WK)
+        (fun i ↦ (Pi.single i₁ (r • u) : n → d → ℝ) i ᵥ* WV)
+        (fun i ↦ (Pi.single i₀ v : n → d → ℝ) i ᵥ* WQ)
+        (fun i ↦ (Pi.single i₀ v : n → d → ℝ) i ᵥ* WK)
+        (fun i ↦ (Pi.single i₀ v : n → d → ℝ) i ᵥ* WV) i₀ c =
+      (Fintype.card n : ℝ)⁻¹ * (v ᵥ* WV) c +
+        r ^ 2 * ((Fintype.card n : ℝ)⁻¹ * (1 - (Fintype.card n : ℝ)⁻¹) *
+          ((v ᵥ* WQ) ⬝ᵥ (u ᵥ* WK) / √(Fintype.card k : ℝ)) * (u ᵥ* WV) c) := by
+  have hP (j : n) : attentionProbs (fun i ↦ (Pi.single i₁ (r • u) : n → d → ℝ) i ᵥ* WQ)
+      (fun i ↦ (Pi.single i₁ (r • u) : n → d → ℝ) i ᵥ* WK) i₀ j = (Fintype.card n : ℝ)⁻¹ := by
+    simp [attentionProbs_def, softmax_apply, attentionScores_apply, h]
+  simp only [attentionDeriv_def, hP]
+  simp [Pi.single_apply, apply_ite (· ᵥ* WV), apply_ite (· ᵥ* WK), apply_ite (v ᵥ* WQ ⬝ᵥ ·),
+    smul_vecMul, attentionScores_apply, h, ite_div]
+  ring
+
+/-- **The derivative of dot-product self-attention is unbounded.** With at least two tokens, if
+`W_Q W_Kᵀ ≠ 0` and `W_V ≠ 0`, then the derivative of self-attention
+`X ↦ attention (X W_Q) (X W_K) (X W_V)` has unbounded operator norm for the sup norm. -/
+theorem not_bddAbove_range_norm_fderiv_attention_vecMul [Fintype e] (hn : 2 ≤ Fintype.card n)
+    {WQ WK : Matrix d k ℝ} {WV : Matrix d e ℝ} (hQK : WQ * WKᵀ ≠ 0) (hV : WV ≠ 0) :
+    ¬ BddAbove (Set.range fun X : n → d → ℝ ↦ ‖fderiv ℝ (fun X : n → d → ℝ ↦
+      attention (fun i ↦ X i ᵥ* WQ) (fun i ↦ X i ᵥ* WK) (fun i ↦ X i ᵥ* WV)) X‖) := by
+  classical
+  rintro ⟨C, hC⟩
+  obtain ⟨u, v, c, huvc⟩ := exists_dotProduct_mulVec_mul_vecMul_ne_zero hQK hV
+  rw [← mulVec_mulVec, dotProduct_mulVec, mulVec_transpose] at huvc
+  obtain ⟨i₀, i₁, h⟩ := Fintype.exists_pair_of_one_lt_card hn
+  have hk : Nonempty k := nonempty_of_mul_ne_zero hQK
+  have h1 : (1 : ℝ) < Fintype.card n := by exact_mod_cast hn
+  set β := (Fintype.card n : ℝ)⁻¹ * (1 - (Fintype.card n : ℝ)⁻¹) *
+    ((v ᵥ* WQ) ⬝ᵥ (u ᵥ* WK) / √(Fintype.card k : ℝ)) * (u ᵥ* WV) c
+  have hβ : β ≠ 0 := by
+    have hN : (Fintype.card n : ℝ)⁻¹ ≠ 0 := (inv_pos.2 (by linarith)).ne'
+    have hN' : 1 - (Fintype.card n : ℝ)⁻¹ ≠ 0 := sub_ne_zero.2 (inv_lt_one_of_one_lt₀ h1).ne'
+    have hsk : √(Fintype.card k : ℝ) ≠ 0 := by positivity
+    rw [mul_ne_zero_iff] at huvc
+    simp [β, hN, hN', hsk, huvc]
+  set H : n → d → ℝ := Pi.single i₀ v
+  set α := (Fintype.card n : ℝ)⁻¹ * (v ᵥ* WV) c
+  -- At `X_r = Pi.single i₁ (r • u)`, entry `(i₀, c)` of the derivative in the direction `H` is
+  -- `α + r² β`, and it is at most `C ‖H‖`.
+  have hbound (r : ℝ) : |α + r ^ 2 * β| ≤ C * ‖H‖ := by
+    have h' := (norm_le_pi_norm (fderiv ℝ (fun X : n → d → ℝ ↦ attention (fun i ↦ X i ᵥ* WQ)
+      (fun i ↦ X i ᵥ* WK) (fun i ↦ X i ᵥ* WV)) (Pi.single i₁ (r • u)) H i₀) c).trans
+      ((norm_le_pi_norm _ i₀).trans (((fderiv ℝ _ _).le_opNorm H).trans
+        (mul_le_mul_of_nonneg_right (hC ⟨_, rfl⟩) (norm_nonneg H))))
+    rwa [fderiv_attention_vecMul_apply, attentionDeriv_vecMul_single_apply h,
+      Real.norm_eq_abs] at h'
+  -- Since `β ≠ 0`, `|α + r² β|` tends to infinity with `r`, contradicting this bound.
+  have hlim : Filter.Tendsto (fun r : ℝ ↦ |α + r ^ 2 * β|) Filter.atTop Filter.atTop := by
+    rcases hβ.lt_or_gt with hβ | hβ
+    · exact Filter.tendsto_abs_atBot_atTop.comp (Filter.tendsto_atBot_add_const_left _ α
+        ((Filter.tendsto_pow_atTop two_ne_zero).atTop_mul_const_of_neg hβ))
+    · exact Filter.tendsto_abs_atTop_atTop.comp (Filter.tendsto_atTop_add_const_left _ α
+        ((Filter.tendsto_pow_atTop two_ne_zero).atTop_mul_const hβ))
+  exact Filter.not_bddAbove_of_tendsto_atTop hlim ⟨C * ‖H‖, Set.forall_mem_range.2 hbound⟩
+
+/-- **Dot-product self-attention is not Lipschitz.** With at least two tokens, if
+`W_Q W_Kᵀ ≠ 0` and `W_V ≠ 0`, then self-attention `X ↦ attention (X W_Q) (X W_K) (X W_V)` is not
+`K`-Lipschitz for the sup norm, whatever `K`. -/
+theorem not_lipschitzWith_attention_vecMul [Fintype e] (hn : 2 ≤ Fintype.card n)
+    {WQ WK : Matrix d k ℝ} {WV : Matrix d e ℝ} (hQK : WQ * WKᵀ ≠ 0) (hV : WV ≠ 0)
+    (K : NNReal) : ¬ LipschitzWith K (fun X : n → d → ℝ ↦
+      attention (fun i ↦ X i ᵥ* WQ) (fun i ↦ X i ᵥ* WK) (fun i ↦ X i ᵥ* WV)) := fun hK ↦
+  not_bddAbove_range_norm_fderiv_attention_vecMul hn hQK hV
+    ⟨K, Set.forall_mem_range.2 fun _ ↦ norm_fderiv_le_of_lipschitz ℝ hK⟩
+
+end NotLipschitz
 
 end TauCeti
