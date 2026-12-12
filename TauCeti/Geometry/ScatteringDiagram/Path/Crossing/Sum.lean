@@ -38,6 +38,14 @@ crossing and repeated visit. Positive normal velocity contributes the negative c
 def wallCrossingSum (p : AdmissiblePLPath x y) (ν : ι → V →ₗ[ℝ] ℝ) (c : ι → E) : E :=
   (p.wallPathProduct ν (Multiplicative.ofAdd ∘ c) (fun _ _ _ => Commute.all _ _)).toAdd
 
+/-- Additive crossing sums are wall path products with labels in the multiplicative copy of
+the coefficient group. -/
+theorem wallCrossingSum_eq_toAdd_wallPathProduct (p : AdmissiblePLPath x y)
+    (ν : ι → V →ₗ[ℝ] ℝ) (c : ι → E) :
+    p.wallCrossingSum ν c =
+      (p.wallPathProduct ν (Multiplicative.ofAdd ∘ c) (fun _ _ _ => Commute.all _ _)).toAdd :=
+  (rfl)
+
 /-- The crossing sum can be computed over the flattened signed event list in reverse traversal
 order. -/
 theorem wallCrossingSum_eq_sum_flatMap (p : AdmissiblePLPath x y) (ν : ι → V →ₗ[ℝ] ℝ)
@@ -124,21 +132,24 @@ namespace TauCeti.WallComplement
 variable {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {W : ι → Set V}
 
 open Classical in
-/-- For a full hyperplane the signed crossing exponent, extended by zero on a segment
-missing the hyperplane, is the drop in its positive half-space indicator. -/
+/-- When a wall agrees with a hyperplane along the segment, its signed crossing exponent,
+extended by zero on a segment missing the wall, is the drop in the positive side indicator. -/
 theorem crossingExponent_eq_side_sub (x y : WallComplement W)
-    (ν : V →ₗ[ℝ] ℝ) (b : ℝ) (j : ι) (hW : W j = {v | ν v = b}) :
+    (ν : V →ₗ[ℝ] ℝ) (b : ℝ) (j : ι)
+    (hW : ∀ v ∈ segment ℝ x.val y.val, v ∈ W j ↔ ν v = b) :
     (if ∃ t, (j, t) ∈ crossings x y then
       crossingExponent (ν (y.val - x.val)) else 0) =
       (if b < ν x.val then 1 else 0 : ℤ) - (if b < ν y.val then 1 else 0) := by
-  have hx : ν x.val ≠ b := fun he => x.notMem j (by simpa only [hW, mem_ofPred_eq] using he)
-  have hy : ν y.val ≠ b := fun he => y.notMem j (by simpa only [hW, mem_ofPred_eq] using he)
+  have hx : ν x.val ≠ b := fun he => x.notMem j ((hW _ (left_mem_segment ℝ _ _)).mpr he)
+  have hy : ν y.val ≠ b := fun he => y.notMem j ((hW _ (right_mem_segment ℝ _ _)).mpr he)
   have himage : ν '' segment ℝ x.val y.val = uIcc (ν x.val) (ν y.val) := by
     rw [← segment_eq_uIcc]
     exact image_segment ℝ ν.toAffineMap x.val y.val
   have hc : (∃ t, (j, t) ∈ crossings x y) ↔ b ∈ uIcc (ν x.val) (ν y.val) := by
     rw [← himage, segment_eq_image_lineMap, image_image]
-    simp only [mem_crossings, hW, mem_ofPred_eq, mem_image]
+    simp only [mem_crossings, mem_image]
+    exact exists_congr fun t => and_congr_right fun ht =>
+      hW _ (lineMap_mem_segment ℝ _ _ ht)
   rw [hc, map_sub]
   simp only [mem_uIcc, crossingExponent]
   split_ifs <;> norm_num at * <;> grind
@@ -169,7 +180,8 @@ theorem wallCrossingSum_eq_sum_side_sub (p : AdmissiblePLPath x y)
     refine Finset.sum_congr rfl fun j _ => ?_
     by_cases hj : c j = 0
     · simp [hj]
-    · rw [crossingExponent_eq_side_sub u v (ν j) (b j) j (hW j hj)]
+    · rw [crossingExponent_eq_side_sub u v (ν j) (b j) j
+        (fun _ _ => by simp only [hW j hj, mem_ofPred_eq])]
   let side (u : WallComplement W) : E := ∑ j, (if b j < ν j u.val then 1 else 0 : ℤ) • c j
   have hside (u v : WallComplement W) : side u - side v = ∑ j,
       ((if b j < ν j u.val then 1 else 0 : ℤ) -

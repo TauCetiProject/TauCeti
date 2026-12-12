@@ -124,6 +124,18 @@ theorem scalarCurvature_eq_mul_exp_sub_of_surface_soliton [PreconnectedSpace M]
     _ = ∇.scalarCurvature p * Real.exp (f x - f p) := by
       rw [mul_assoc, ← Real.exp_add, sub_eq_add_neg, add_comm (-f p)]
 
+/-- Scalar and Hamilton conservation express the squared gradient norm relative to any base
+point in terms of the potential difference. -/
+theorem norm_mgradient_sq_eq_of_surface_soliton [PreconnectedSpace M]
+    (hn : Module.finrank ℝ E = 2) {f : M → ℝ} {ρ : ℝ}
+    (hf : ContMDiff I 𝓘(ℝ) ∞ f)
+    (hsol : SatisfiesGradientRicciSolitonEquation (I := I) f ρ) (p x : M) :
+    ‖mgradient I f x‖ ^ 2 = ‖mgradient I f p‖ ^ 2 + 2 * ρ * (f x - f p) -
+      ∇.scalarCurvature p * (Real.exp (f x - f p) - 1) := by
+  have h := hsol.hamilton_eq hf x p
+  rw [scalarCurvature_eq_mul_exp_sub_of_surface_soliton hn hf hsol p x] at h
+  linarith only [h]
+
 /-- A shrinking surface gradient soliton with positive scalar curvature at one point has a
 uniform positive Ricci lower bound. Completeness and a global curvature-sign assumption are
 not required. -/

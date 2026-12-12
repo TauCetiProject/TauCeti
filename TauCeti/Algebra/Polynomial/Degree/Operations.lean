@@ -35,6 +35,9 @@ linear factors by `card s` over any commutative ring, without the nontriviality 
 `X ^ n + C a * X + C b` for `2 ≤ n`, and `Polynomial.natDegree_comp_C_mul_X_add_C` shows
 that an affine substitution `X ↦ a X + b` with `a ≠ 0` keeps the degree, while
 `Polynomial.natDegree_comp_C_mul_X_le` shows that a rescaling `X ↦ a X` never increases it.
+`Polynomial.natDegree_comp_C_sub_C_mul_X_le` shows the same for the affine substitution
+`X ↦ a - b X` over a ring. Both follow from `Polynomial.natDegree_comp_le_of_natDegree_le_one`:
+composition with a polynomial of degree at most one does not raise the degree.
 Over a formally real semiring, the degree of `a ^ 2 + b ^ 2` is twice the larger of the degrees of
 `a` and `b` (`Polynomial.natDegree_sq_add_sq`).
 `Polynomial.sub_C_ne_zero` records that a nonconstant polynomial differs from every constant
@@ -187,11 +190,21 @@ theorem _root_.Polynomial.natDegree_comp_C_mul_X_add_C [NoZeroDivisors R] {a : R
     (b : R) (p : R[X]) : (p.comp (C a * X + C b)).natDegree = p.natDegree := by
   rw [natDegree_comp, natDegree_linear ha, mul_one]
 
+/-- Composition with a polynomial of degree at most one does not raise the degree. -/
+theorem _root_.Polynomial.natDegree_comp_le_of_natDegree_le_one {p q : R[X]}
+    (hq : q.natDegree ≤ 1) : (p.comp q).natDegree ≤ p.natDegree :=
+  natDegree_comp_le.trans ((Nat.mul_le_mul_left _ hq).trans_eq (mul_one _))
+
 /-- A rescaling `X ↦ a X` does not increase the degree. -/
 theorem _root_.Polynomial.natDegree_comp_C_mul_X_le (a : R) (p : R[X]) :
     (p.comp (C a * X)).natDegree ≤ p.natDegree :=
-  natDegree_comp_le.trans
-    ((Nat.mul_le_mul_left _ ((natDegree_C_mul_le a X).trans natDegree_X_le)).trans_eq (mul_one _))
+  natDegree_comp_le_of_natDegree_le_one ((natDegree_C_mul_le a X).trans natDegree_X_le)
+
+/-- Composition with the affine polynomial `C a - C b * X` does not raise the degree. -/
+theorem _root_.Polynomial.natDegree_comp_C_sub_C_mul_X_le {S : Type*} [Ring S] (p : S[X])
+    (a b : S) : (p.comp (C a - C b * X)).natDegree ≤ p.natDegree :=
+  natDegree_comp_le_of_natDegree_le_one
+    (natDegree_sub_le_of_le (natDegree_C a).le ((natDegree_C_mul_le b X).trans natDegree_X_le))
 
 /-- Over a formally real semiring, the degree of a sum of two squares of polynomials is twice the
 larger of their degrees. -/

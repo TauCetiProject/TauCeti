@@ -158,7 +158,7 @@ theorem _root_.SchwartzMap.exists_hasWeakDivergenceOn_adjoint_apply (F : 𝓢(E,
   refine ⟨d.toLp 2 volume, fun a ↦ ?_⟩
   refine ((F.smooth 1).contDiffOn.hasWeakDivergenceOn_adjoint_apply e a).congr_ae .rfl ?_
   rw [TopologicalSpace.Opens.coe_top, Measure.restrict_univ]
-  filter_upwards [d.coeFn_toLp 2 (volume : Measure E)] with x hx
+  filter_upwards [d.coeFn_toLp (p := 2) (by norm_num) (volume : Measure E)] with x hx
   simp [hx, d, D, SchwartzMap.evalCLM_apply_apply, SchwartzMap.fderivCLM_apply]
 
 variable [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]

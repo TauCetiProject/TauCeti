@@ -56,7 +56,9 @@ bilinear) form `a` satisfies `|RCLike.re (a u u)| ≤ ‖a‖ * ‖u‖ ^ 2`
 For a continuous bilinear map `B : G × V → H`, the expression `B(A ∘ D, v)` is linear in each of
 `A`, `D` and `v`; `ContinuousLinearMap.compPrecompL E F B` is the continuous bilinear map
 `(D, v) ↦ (A ↦ B(A ∘ D, v))` that treats `A` as a separate factor
-(`ContinuousLinearMap.compPrecompL_apply`).
+(`ContinuousLinearMap.compPrecompL_apply`). The derivative of a convolution with a scalar kernel is
+computed along `precompR` of the scalar multiplication, which is the scalar multiplication of the
+space of continuous linear maps (`ContinuousLinearMap.precompR_lsmul`).
 
 Postcomposition with a continuous linear map `a` has norm at most `‖a‖`
 (`ContinuousLinearMap.norm_compL_apply_le`). Composing a bilinear map `f` with linear maps `g` and
@@ -189,6 +191,14 @@ def compPrecompL (B : G →L[𝕜] V →L[𝕜] H) :
 theorem compPrecompL_apply (B : G →L[𝕜] V →L[𝕜] H) (D : E →L[𝕜] F) (v : V)
     (A : F →L[𝕜] G) : compPrecompL E F B D v A = B.precompL E (A.comp D) v :=
   (rfl)
+
+variable (𝕜 E F) in
+/-- `precompR` of the scalar multiplication of `F`, the bilinear map along which derivatives of
+convolutions with a scalar kernel are computed, is the scalar multiplication of `E →L[𝕜] F`. -/
+@[simp]
+theorem precompR_lsmul : (lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] F →L[𝕜] F).precompR E = lsmul 𝕜 𝕜 := by
+  ext g v
+  simp only [precompR_apply, compL_apply, comp_apply, lsmul_apply, smul_apply]
 
 end CompPrecompL
 

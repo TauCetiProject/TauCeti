@@ -17,6 +17,7 @@ import Mathlib.Algebra.Algebra.Rat
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.Data.Nat.Prime.Int
+import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Noetherian
 
@@ -52,6 +53,11 @@ to Habiro's restriction theorem.
 
 * `TauCeti.cycloAdjIndex_eq_zero_iff`, `TauCeti.cycloAdjIndex_eq_iff_of_prime`,
   `TauCeti.cycloAdjIndex_eq_one_iff`: the three possible values of the adjacency index.
+* `TauCeti.cycloAdjIndex_one_left`, `TauCeti.cycloAdjIndex_eq_one_of_coprime`: the adjacency index
+  of the order one and `n` is `0`, the prime `p`, or `1`, as `n` is one, a power of `p`, or neither;
+  two coprime orders other than one have adjacency index one.
+* `TauCeti.cycloAdjIndex_dvd_mul`: the adjacency index of two distinct orders divides their
+  product.
 * `TauCeti.exists_prime_subset_range_mul_pow`: a set of orders of which no two have adjacency
   index one lies in a single chain `d, d p, d p ², …` of a prime `p`.
 * `TauCeti.cycloAdjacent_iff`: the adjacency relation in elementary terms, over any ring.
@@ -200,6 +206,36 @@ theorem cycloAdjIndex_eq_zero_or_eq_one_or_prime (m n : ℕ) :
   · exact .inr <| .inr (hc ▸ hq)
   · exact .inr <| .inl hc
 
+/-- The adjacency index of the order one and `n`: zero for `n = 1`, the prime `p` when `n` is a
+positive power of `p`, and one otherwise. -/
+theorem cycloAdjIndex_one_left (n : ℕ) :
+    cycloAdjIndex 1 n = if n = 1 then 0 else if IsPrimePow n then n.minFac else 1 := by
+  unfold cycloAdjIndex
+  rcases eq_or_ne n 1 with rfl | hn
+  · simp
+  · simp [hn, Ne.symm hn, Nat.dvd_one]
+
+/-- Two coprime orders, neither of them one, have adjacency index one: neither divides the
+other. -/
+theorem cycloAdjIndex_eq_one_of_coprime {m n : ℕ} (h : m.Coprime n) (hm : m ≠ 1) (hn : n ≠ 1) :
+    cycloAdjIndex m n = 1 := by
+  refine cycloAdjIndex_eq_one_iff.2 ⟨fun hmn ↦ hm ?_, fun p a _ _ ↦
+    ⟨fun hmn ↦ hn (Nat.Coprime.eq_one_of_dvd h.symm ⟨_, hmn⟩),
+      fun hnm ↦ hm (Nat.Coprime.eq_one_of_dvd h ⟨_, hnm⟩)⟩⟩
+  rw [hmn] at h ⊢
+  exact (Nat.coprime_self _).1 h
+
+/-- The adjacency index of two distinct orders divides their product. -/
+theorem cycloAdjIndex_dvd_mul {m n : ℕ} (hmn : m ≠ n) : cycloAdjIndex m n ∣ m * n := by
+  rcases cycloAdjIndex_cases m n with ⟨h, -⟩ | ⟨-, p, a, -, ha, rfl | rfl, hc⟩ | ⟨-, -, hc⟩
+  · exact absurd h hmn
+  · rw [hc]
+    exact ((dvd_pow_self p ha.ne').mul_left n).mul_right n
+  · rw [hc]
+    exact ((dvd_pow_self p ha.ne').mul_left m).mul_left m
+  · rw [hc]
+    exact one_dvd _
+
 /-! ### Orders along a single prime -/
 
 /-- The adjacency index is not one exactly when the orders are equal or one is the other times a
@@ -214,20 +250,28 @@ theorem cycloAdjIndex_ne_one_iff {m n : ℕ} :
     · exact absurd h hmn
     · exact (h.elim (hrat q a hq ha).1 (hrat q a hq ha).2).elim
 
-/-- Two orders that are equal, or differ by a power of a prime, have the same multiplicity at every
-prime but one. -/
-theorem exists_forall_factorization_eq_of_cycloAdjIndex_ne_one {m n : ℕ}
-    (h : cycloAdjIndex m n ≠ 1) : ∃ q, ∀ r ≠ q, m.factorization r = n.factorization r := by
-  rcases cycloAdjIndex_ne_one_iff.1 h with rfl | ⟨q, a, hq, -, hqa⟩
-  · exact ⟨0, fun _ _ ↦ rfl⟩
-  refine ⟨q, fun r hr ↦ ?_⟩
-  -- Multiplying by `q ^ a` changes only the multiplicity at `q`.
-  have hmul (k : ℕ) : (k * q ^ a).factorization r = k.factorization r := by
-    rcases eq_or_ne k 0 with rfl | hk
-    · simp
-    · simp [Nat.factorization_mul hk (pow_ne_zero _ hq.ne_zero), hq.factorization_pow, hr.symm]
-  rcases hqa with rfl | rfl
-  exacts [hmul n, (hmul m).symm]
+/-- Two orders whose adjacency index is not one have the same multiplicity at every `r` other
+than that index. -/
+theorem factorization_eq_of_ne_cycloAdjIndex {m n : ℕ} (h : cycloAdjIndex m n ≠ 1) {r : ℕ}
+    (hr : r ≠ cycloAdjIndex m n) : m.factorization r = n.factorization r := by
+  rcases cycloAdjIndex_eq_zero_or_eq_one_or_prime m n with h0 | h1 | hq
+  · rw [cycloAdjIndex_eq_zero_iff.1 h0]
+  · exact absurd h1 h
+  · generalize hqi : cycloAdjIndex m n = q at hq hr
+    obtain ⟨hmn, a, -, hrat⟩ := (cycloAdjIndex_eq_iff_of_prime hq).1 hqi
+    -- Multiplying a nonzero order by `q ^ a` changes only the multiplicity at `q`.
+    have hmul {k : ℕ} (hk : k ≠ 0) : (k * q ^ a).factorization r = k.factorization r := by
+      rw [mul_comm, hq.factorization_pow_mul_apply a hk]
+      simp [hr.symm]
+    rcases hrat with rfl | rfl
+    · exact hmul fun hn ↦ hmn (by rw [hn, zero_mul])
+    · exact (hmul fun hm ↦ hmn (by rw [hm, zero_mul])).symm
+
+/-- Two orders with different multiplicities at `p` and adjacency index other than one have
+adjacency index `p`. -/
+theorem eq_cycloAdjIndex_of_factorization_ne {m n p : ℕ} (h : cycloAdjIndex m n ≠ 1)
+    (hp : m.factorization p ≠ n.factorization p) : p = cycloAdjIndex m n :=
+  by_contra fun hne ↦ hp (factorization_eq_of_ne_cycloAdjIndex h hne)
 
 /-- Let the orders `s` and `t` have different multiplicities at `p`. An order `u` whose adjacency
 indices with `s`, with `t`, and that of `s` with `t`, are not one has the same multiplicity as `s`
@@ -236,23 +280,17 @@ private theorem factorization_eq_of_factorization_ne {u s t p : ℕ}
     (hus : cycloAdjIndex u s ≠ 1) (hut : cycloAdjIndex u t ≠ 1) (hst : cycloAdjIndex s t ≠ 1)
     (hp : s.factorization p ≠ t.factorization p) {r : ℕ} (hr : r ≠ p) :
     u.factorization r = s.factorization r := by
-  -- `s` and `t` differ only at `p`.
-  have hst_eq (r : ℕ) (hr : r ≠ p) : s.factorization r = t.factorization r := by
-    obtain ⟨q, hq⟩ := exists_forall_factorization_eq_of_cycloAdjIndex_ne_one hst
-    by_cases hrq : r = q
-    · subst hrq
-      exact absurd (hq p (Ne.symm hr)) hp
-    · exact hq r hrq
-  obtain ⟨q₁, hq₁⟩ := exists_forall_factorization_eq_of_cycloAdjIndex_ne_one hus
-  obtain ⟨q₂, hq₂⟩ := exists_forall_factorization_eq_of_cycloAdjIndex_ne_one hut
-  by_cases hrq₁ : r = q₁
-  · subst hrq₁
-    -- If `u` and `s` differ at `r ≠ p`, then `u` and `t` differ at `r` and agree at `p`.
-    by_cases hpq₂ : p = q₂
-    · subst hpq₂
-      rw [hq₂ r hr, ← hst_eq r hr]
-    · exact absurd ((hq₁ p (Ne.symm hr)).symm.trans (hq₂ p hpq₂)) hp
-  · exact hq₁ r hrq₁
+  -- `s` and `t` differ only at their adjacency index, which is therefore `p`.
+  have hst_eq : s.factorization r = t.factorization r :=
+    factorization_eq_of_ne_cycloAdjIndex hst (eq_cycloAdjIndex_of_factorization_ne hst hp ▸ hr)
+  by_cases hrus : r = cycloAdjIndex u s
+  · -- If `u` and `s` differ at `r ≠ p`, then `u` and `t` differ at `r` and agree at `p`.
+    have hus_p : u.factorization p = s.factorization p :=
+      factorization_eq_of_ne_cycloAdjIndex hus (hrus ▸ hr.symm)
+    have hut_p : p = cycloAdjIndex u t :=
+      eq_cycloAdjIndex_of_factorization_ne hut (hus_p ▸ hp)
+    rw [factorization_eq_of_ne_cycloAdjIndex hut (hut_p ▸ hr), hst_eq]
+  · exact factorization_eq_of_ne_cycloAdjIndex hus hrus
 
 /-- **Orders along a single prime.** If any two orders of a set `S` are equal or differ by a
 nontrivial power of a prime, that is if no two have adjacency index one, then `S` lies in a single
@@ -412,18 +450,9 @@ theorem CycloAdjacent.isHausdorff_of_factorization_ne {m n p : ℕ}
     IsHausdorff (Ideal.span {(p : R)}) R := by
   rcases subsingleton_or_nontrivial R with hR | hR
   · infer_instance
-  have hmn : m ≠ n := fun h ↦ hp (by rw [h])
-  obtain ⟨ℓ, hℓ, ⟨a, -, hrat⟩, hH⟩ := (cycloAdjacent_iff_of_ne hmn).1 had
-  -- The step multiplies one order by `ℓ ^ a`, which changes only the `ℓ`-adic valuation.
-  suffices ℓ = p from this ▸ hH
-  by_contra hℓp
-  have hval (k : ℕ) (hk : k ≠ 0) : (k * ℓ ^ a).factorization p = k.factorization p := by
-    simp [Nat.factorization_mul hk (pow_ne_zero _ hℓ.ne_zero), hℓ.factorization_pow, hℓp]
-  rcases hrat with rfl | rfl
-  · have hn : n ≠ 0 := by rintro rfl; simp at hmn
-    exact hp (hval n hn)
-  · have hm : m ≠ 0 := by rintro rfl; simp at hmn
-    exact hp (hval m hm).symm
+  -- The orders are adjacent, so their adjacency index is not one: it is `p`.
+  have h1 : cycloAdjIndex m n ≠ 1 := fun h1 ↦ not_cycloAdjacent_of_cycloAdjIndex_eq_one h1 had
+  rwa [eq_cycloAdjIndex_of_factorization_ne h1 hp]
 
 /-- If a chain of adjacent orders joins `m` to `n` and their `p`-adic valuations differ, the ring
 is `p`-adically separated. -/
@@ -527,7 +556,6 @@ theorem isCycloAdjConnected_pos_iff :
 
 /-- Over `ℤ`, the positive orders form a connected set. -/
 theorem isCycloAdjConnected_int_pos : IsCycloAdjConnected ℤ {n | 0 < n} :=
-  isCycloAdjConnected_pos_iff.2 fun _ hp ↦
-    isHausdorff_span_singleton_iff_not_isUnit.2 (Nat.prime_iff_prime_int.1 hp).not_isUnit
+  isCycloAdjConnected_pos_iff.2 fun _ hp ↦ hp.isHausdorff_int_span_singleton
 
 end TauCeti

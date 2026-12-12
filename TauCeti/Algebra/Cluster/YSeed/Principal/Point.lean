@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.CoefficientSemifield.Universal
+public import TauCeti.Algebra.Cluster.Laurent.FrozenOrder
 public import TauCeti.Algebra.Cluster.YSeed.Points
 public import TauCeti.Algebra.Cluster.YSeed.Principal.Basic
 
@@ -77,6 +78,18 @@ theorem eval_principalPoint (B : ExchangeMatrix (Function.Embedding.refl K))
   have h := congrFun (B.principalYSeed.map_pointMutationWordEquiv (Trop.eval (Qsf.X ∘ Sum.inr))
     (Qsf.eval (Sum.elim x y)) w (Qsf.X ∘ Sum.inl)) j
   simpa [principalPoint, Trop.comp_eval, Function.comp_def] using h
+
+/-- The subtraction-free coordinate of the principal tropical seed is the principal point. -/
+theorem principalYSeed_subtractionFreeCoordinate
+    (B : ExchangeMatrix (Function.Embedding.refl K)) (w : List K) (j : K) :
+    B.principalYSeed.subtractionFreeCoordinate w j = B.principalPoint w j := by
+  rw [YSeed.subtractionFreeCoordinate_def, ← B.eval_principalPoint
+    (fun i ↦ Qsf.X (Sum.inl i)) (fun j ↦ Qsf.X (Sum.inr j)) w j]
+  have helim : Sum.elim (fun i : K ↦ Qsf.X (Sum.inl i)) (fun j : K ↦ Qsf.X (Sum.inr j)) =
+      (Qsf.X : K ⊕ K → Qsf (K ⊕ K)) := by
+    ext x
+    cases x <;> rfl
+  simp [helim]
 
 /-- Setting the initial mutable variables of the principal coordinate to one gives the
 subtraction-free representative of the F-polynomial. -/

@@ -28,6 +28,10 @@ agree almost everywhere, `TauCeti.CompatibleCouple.exists_inter_ae_eq` realizes 
 endpoint functions in the endpoint intersection, and
 `TauCeti.CompatibleCouple.exists_simpleFunc_inter_tendsto_norm_interFst_sub` approximates every
 endpoint-intersection element by finite-measure simple functions in the fibre intersection.
+Hence, for any additive map out of the endpoint intersection with dense range and an
+interpolation inequality, such as the inclusion into a complex or real interpolation space, the
+images of these elements are dense
+(`TauCeti.CompatibleCouple.dense_simpleFunc_inter_of_norm_le_rpow_mul_rpow`).
 
 ## References
 
@@ -174,5 +178,34 @@ theorem exists_simpleFunc_inter_tendsto_norm_interFst_sub (hp₀ : p₀ ≠ ∞)
       _ ≤ ‖D.interSnd u‖ + 1 := by
           rw [← Submodule.norm_coe, Lp.norm_def, ← ENNReal.toReal_one]
           exact ENNReal.toReal_le_add hbound (Lp.eLpNorm_ne_top _) ENNReal.one_ne_top
+
+/-- **A simple core for interpolation-type maps.** Consider a couple of Bochner spaces as in
+`TauCeti.CompatibleCouple.exists_simpleFunc_inter_tendsto_norm_interFst_sub`, and an additive map
+`T` out of its endpoint intersection with dense range satisfying an interpolation inequality
+`‖T u‖ ≤ c ‖u‖_{X₀} ^ (1 - θ) ‖u‖_{X₁} ^ θ` with `0 ≤ θ < 1`. Then the images under `T` of the
+endpoint-intersection elements represented by finite-measure simple functions in the fibre
+intersection are dense. The simple approximants converge in the first endpoint with bounded
+errors in the second, which suffices by
+`TauCeti.CompatibleCouple.tendsto_of_norm_le_rpow_mul_rpow`. -/
+theorem dense_simpleFunc_inter_of_norm_le_rpow_mul_rpow {E F : Type*} [SeminormedAddCommGroup E]
+    [FunLike F D.inter E] [AddMonoidHomClass F D.inter E] (T : F) (hT : DenseRange T)
+    {θ c : ℝ} (hθ : θ ∈ Ico 0 1)
+    (hTle : ∀ u, ‖T u‖ ≤ c * (‖D.interFst u‖ ^ (1 - θ) * ‖D.interSnd u‖ ^ θ)) (hp₀ : p₀ ≠ ∞)
+    (hP : ∀ w : SimpleFunc S C.inter, μ (support w) < ∞ →
+      ∃ g : P, (g.val : S → X₁) =ᵐ[μ] w.map C.interSnd)
+    (hD : ∀ (f : Lp X₀ p₀ μ) (g : P), D.embed₀ f = D.embed₁ g ↔
+      ∀ᵐ s ∂μ, C.embed₀ (f s) = C.embed₁ (g.val s)) :
+    Dense {z : E | ∃ (u : D.inter) (w : SimpleFunc S C.inter),
+      μ (support w) < ∞ ∧
+      (D.interFst u : S → X₀) =ᵐ[μ] (fun s ↦ C.interFst (w s)) ∧
+      ((D.interSnd u).val : S → X₁) =ᵐ[μ] (fun s ↦ C.interSnd (w s)) ∧
+      T u = z} := by
+  apply Dense.of_closure
+  refine hT.mono ?_
+  rintro _ ⟨u, rfl⟩
+  obtain ⟨w, v, hw, h₀, h₁, hlim, hb⟩ :=
+    C.exists_simpleFunc_inter_tendsto_norm_interFst_sub P D hp₀ hP hD u
+  exact mem_closure_of_tendsto (D.tendsto_of_norm_le_rpow_mul_rpow T hθ hTle hlim hb)
+    (Eventually.of_forall fun n ↦ ⟨v n, w n, hw n, h₀ n, h₁ n, rfl⟩)
 
 end TauCeti.CompatibleCouple

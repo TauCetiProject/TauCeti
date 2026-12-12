@@ -167,8 +167,8 @@ theorem mem_maximalIdeal_integer_pow_iff {x : 𝒪[v.adicCompletion K]} {n : ℕ
       Valued.v (x : v.adicCompletion K) ≤ WithZero.exp (-(n : ℤ)) := by
   let e := v.integerEquivAdicCompletionIntegers (K := K)
   rw [← coe_integerEquivAdicCompletionIntegers v x, ← mem_maximalIdeal_pow_iff,
-    ← IsLocalRing.map_ringEquiv_maximalIdeal e, ← Ideal.map_pow, ← Ideal.mem_comap,
-    Ideal.comap_map_of_bijective _ e.bijective]
+    ← IsLocalRing.map_ringEquiv_maximalIdeal e, ← Ideal.map_pow, ← RingHom.coe_coe,
+    ← Ideal.mem_comap, Ideal.comap_map_of_bijective (RingHomClass.toRingHom e) e.bijective]
 
 /-- An element of `K_v` lies in `𝒪_v` exactly when the valuation of the valuative relation is at
 most `1`. This is Mathlib's `mem_adicCompletionIntegers`, which is stated for the adic valuation

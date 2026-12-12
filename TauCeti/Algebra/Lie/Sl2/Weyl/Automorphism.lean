@@ -84,6 +84,8 @@ statement above then reads as a relation in the group of units rather than in th
   one triple to those of another intertwines their Weyl automorphisms.
 * `LieHom.map_weylAut`: a Lie endomorphism exchanging `e` with `-f` and `f` with `-e` commutes with
   the Weyl automorphism.
+* `TauCeti.weylAut_comm`: the Weyl automorphisms of two `sl₂` triples whose raising and lowering
+  elements commute with each other commute.
 * `IsSl2Triple.ofLinearEquiv_weylAut_mem_intLieAlgebra`: when `ad e` and `ad f` are nilpotent, not
   merely locally nilpotent, the Weyl automorphism lies in the group `TauCeti.intLieAlgebra K L` of
   inner automorphisms.
@@ -374,6 +376,17 @@ theorem _root_.LieHom.map_weylAut (ω : L →ₗ⁅K⁆ L) (t : IsSl2Triple h e 
     (he z).imp fun _ ↦ ad_neg_pow_apply_eq_zero_iff.mpr
   exact (ω.map_weylAut_of_eq t t.neg_symm he hf hf' he' hωe hωf y).trans
     (t.weylAut_neg_symm he hf hf' he' (ω y))
+
+/-- **The Weyl automorphisms of two commuting `sl₂` triples commute.** If the raising and lowering
+elements of one triple commute with those of the other, as for the triples of two roots `α` and
+`β` such that none of `α ± β` is a root or zero, then the two Weyl automorphisms commute. -/
+theorem weylAut_comm {h' e' f' : L} (t : IsSl2Triple h e f) (t' : IsSl2Triple h' e' f')
+    (he : ∀ z, ∃ k, ((ad K L e) ^ k) z = 0) (hf : ∀ z, ∃ k, ((ad K L f) ^ k) z = 0)
+    (he' : ∀ z, ∃ k, ((ad K L e') ^ k) z = 0) (hf' : ∀ z, ∃ k, ((ad K L f') ^ k) z = 0)
+    (hee : ⁅e', e⁆ = 0) (hef : ⁅e', f⁆ = 0) (hfe : ⁅f', e⁆ = 0) (hff : ⁅f', f⁆ = 0) (y : L) :
+    weylAut t he hf (weylAut t' he' hf' y) = weylAut t' he' hf' (weylAut t he hf y) :=
+  (weylAut t he hf : L →ₗ⁅K⁆ L).map_weylAut_of_eq t' t' he' hf' he' hf'
+    (weylAut_apply_of_lie_eq_zero he hf t hee hef) (weylAut_apply_of_lie_eq_zero he hf t hfe hff) y
 
 end CommRing
 

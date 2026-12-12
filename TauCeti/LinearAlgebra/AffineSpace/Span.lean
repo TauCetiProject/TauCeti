@@ -23,6 +23,8 @@ reflects equality of affine spans, and for nonempty sets also equality of their 
 
 A predicate describing a set can be restricted to its own affine span without changing that set.
 
+The vector span of a Minkowski sum of nonempty sets is the sum of the vector spans.
+
 The vector span of a finite family of points is spanned by its edge vectors from the initial
 point.
 
@@ -39,6 +41,8 @@ constant on a nonempty set `W₁` whose affine span is a fiber of `ν`, then `ke
   and `u`.
 * `TauCeti.span_range_succ_vsub_zero_eq_vectorSpan`: the edge vectors `p j.succ -ᵥ p 0` of a
   family `p : Fin (n + 1) → P` span its vector span.
+* `TauCeti.vectorSpan_add`: the vector span of the Minkowski sum of two nonempty sets is the sum
+  of their vector spans.
 * `LinearMap.map_eq_zero_of_affineSpan_eq`: if `f` is constant on a set `W₁` containing a point
   `y`, and `affineSpan W₁ = affineSpan W₂` is a fiber of `ν`, then `ν q = 0` implies `f q = 0`.
 
@@ -150,5 +154,24 @@ theorem direction_affineSpan_prod_eq_iff {s t : Set P} {u : Set Q}
     simpa only [Submodule.prod_map_fst] using
       congrArg (Submodule.map (LinearMap.fst k V E)) h
   · exact fun h => congrArg (fun S : Submodule k V => S.prod (vectorSpan k u)) h
+
+/-- The vector span of the Minkowski sum of two nonempty sets is the sum of their vector
+spans. -/
+theorem vectorSpan_add {k V : Type*} [Ring k] [AddCommGroup V] [Module k V] {s t : Set V}
+    (hs : s.Nonempty) (ht : t.Nonempty) :
+    vectorSpan k (s + t) = vectorSpan k s ⊔ vectorSpan k t := by
+  obtain ⟨p, hp⟩ := hs
+  obtain ⟨q, hq⟩ := ht
+  rw [vectorSpan_eq_span_vsub_set_right k hp, vectorSpan_eq_span_vsub_set_right k hq,
+    vectorSpan_eq_span_vsub_set_right k (Set.add_mem_add hp hq), ← Submodule.span_union]
+  simp only [vsub_eq_sub]
+  refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
+  · rintro _ ⟨_, ⟨x, hx, y, hy, rfl⟩, rfl⟩
+    simp only [SetLike.mem_coe, add_sub_add_comm]
+    exact Submodule.add_mem _ (Submodule.subset_span (Or.inl ⟨x, hx, rfl⟩))
+      (Submodule.subset_span (Or.inr ⟨y, hy, rfl⟩))
+  · rintro _ (⟨x, hx, rfl⟩ | ⟨y, hy, rfl⟩)
+    · exact Submodule.subset_span ⟨x + q, Set.add_mem_add hx hq, add_sub_add_right_eq_sub x p q⟩
+    · exact Submodule.subset_span ⟨p + y, Set.add_mem_add hp hy, add_sub_add_left_eq_sub y q p⟩
 
 end TauCeti

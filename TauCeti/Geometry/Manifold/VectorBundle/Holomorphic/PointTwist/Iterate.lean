@@ -20,14 +20,25 @@ The coordinate core `TauCeti.iteratedPointTwistCore F E x n` is that of `E((n + 
 twist is applied to `E` itself, and every further one to the core already built, so that each
 stage is again a coordinate core carrying all the bundle instances.
 
+A vector of `E((n + 1) x)` is read as a vector of `E` by `TauCeti.iteratedPointTwistDiv`, the
+composite of the `n + 1` maps `TauCeti.pointTwistDiv`. Off `x` this reading is injective and
+preserves smoothness of sections, and in the charts at `x` it divides coordinates by the
+`(n + 1)`-th power of the centred chart coordinate. So a holomorphic section of `E((n + 1) x)`
+reads as a section of `E` with a pole of order at most `n + 1` at `x`.
+
 ## Main definitions
 
 * `TauCeti.iteratedPointTwistCore`: the coordinate core of `E((n + 1) x)`.
+* `TauCeti.iteratedPointTwistDiv`: reading a vector of `E((n + 1) x)` as a vector of `E`.
 
 ## Main results
 
 * `TauCeti.iteratedPointTwistCore.isContMDiff`: the iterated twists of a `C^n` bundle are `C^n`;
   for `n = ω` over `𝓘(ℂ)` they are holomorphic.
+* `TauCeti.pointTwistCoord_pow_smul_trivializationAt_iteratedPointTwistDiv`: in the charts at `x`,
+  the reading divides coordinates by the `(n + 1)`-th power of the centred chart coordinate.
+* `TauCeti.contMDiffAt_iteratedPointTwistDiv_section`: off `x`, the reading of a `C^n` section is
+  `C^n`.
 
 ## References
 
@@ -66,7 +77,91 @@ theorem iteratedPointTwistCore_succ (x : X) (n : ℕ) :
       pointTwistCore F (iteratedPointTwistCore F E x n).Fiber x :=
   (rfl)
 
-variable {F E} {n : ℕ∞ω} [IsManifold 𝓘(ℂ) n X] [ContMDiffVectorBundle n F E 𝓘(ℂ)]
+/-- The chart of `E((n + 1) x)` at `x` lies over the part of the chart disc of `x` in the base set
+of the chart of `E` at `x`. -/
+theorem iteratedPointTwistCore_trivializationAt_baseSet (x : X) (n : ℕ) :
+    (trivializationAt F (iteratedPointTwistCore F E x n).Fiber x).baseSet =
+      (trivializationAt F E x).baseSet ∩ (chartAt ℂ x).source := by
+  induction n with
+  | zero =>
+    rw [iteratedPointTwistCore_zero, signedPointTwistCore_trivializationAt_self,
+      signedPointTwistCore_localTriv_baseSet, pointTwistBaseSet_true]
+  | succ n ih =>
+    rw [iteratedPointTwistCore_succ, signedPointTwistCore_trivializationAt_self,
+      signedPointTwistCore_localTriv_baseSet, ih, pointTwistBaseSet_true, Set.inter_assoc,
+      Set.inter_self]
+
+/-! ### Reading the iterated twists as sections of `E` -/
+
+/-- Reading a vector of the iterated point twist `E((n + 1) x)` as a vector of `E`: the composite
+of the `n + 1` maps `TauCeti.pointTwistDiv`, one for each twist. Off `x` it is injective
+(`TauCeti.iteratedPointTwistDiv_injective`), and in the charts at `x` it divides coordinates by the
+`(n + 1)`-th power of the centred chart coordinate
+(`TauCeti.pointTwistCoord_pow_smul_trivializationAt_iteratedPointTwistDiv`). -/
+def iteratedPointTwistDiv (x : X) : ℕ → (z : X) → F →L[ℂ] E z
+  | 0, z => pointTwistDiv F E x z
+  | n + 1, z => iteratedPointTwistDiv x n z ∘L
+      pointTwistDiv F (iteratedPointTwistCore F E x n).Fiber x z
+
+/-- For `E(x)`, the reading is `TauCeti.pointTwistDiv`. -/
+@[simp]
+theorem iteratedPointTwistDiv_zero (x z : X) :
+    iteratedPointTwistDiv F E x 0 z = pointTwistDiv F E x z :=
+  (rfl)
+
+/-- For `E((n + 2) x)`, the reading first reads a vector of the last twist as a vector of
+`E((n + 1) x)`. -/
+@[simp]
+theorem iteratedPointTwistDiv_succ_apply (x : X) (n : ℕ) (z : X) (w : F) :
+    iteratedPointTwistDiv F E x (n + 1) z w = iteratedPointTwistDiv F E x n z
+      (pointTwistDiv F (iteratedPointTwistCore F E x n).Fiber x z w) :=
+  (rfl)
+
+variable {F E}
+
+/-- Off `x`, reading a vector of `E((n + 1) x)` as a vector of `E` is injective. -/
+theorem iteratedPointTwistDiv_injective {x z : X} (h : z ≠ x) (n : ℕ) :
+    Function.Injective (iteratedPointTwistDiv F E x n z) := by
+  induction n with
+  | zero => exact (pointTwistDiv_bijective_of_ne h).1
+  | succ n ih => exact ih.comp (pointTwistDiv_bijective_of_ne h).1
+
+/-- Off `x`, in the charts at `x`, a vector of `E((n + 1) x)` reads as the `(n + 1)`-th power of
+the centred chart coordinate times its image under `TauCeti.iteratedPointTwistDiv`. -/
+theorem pointTwistCoord_pow_smul_trivializationAt_iteratedPointTwistDiv {x z : X} {n : ℕ}
+    (hz : z ∈ (trivializationAt F (iteratedPointTwistCore F E x n).Fiber x).baseSet) (hzx : z ≠ x)
+    (w : F) :
+    pointTwistCoord x z ^ (n + 1) •
+        (trivializationAt F E x ⟨z, iteratedPointTwistDiv F E x n z w⟩).2 =
+      (trivializationAt F (iteratedPointTwistCore F E x n).Fiber x ⟨z, w⟩).2 := by
+  induction n generalizing w with
+  | zero =>
+    rw [iteratedPointTwistCore_trivializationAt_baseSet] at hz
+    rw [zero_add, pow_one]
+    exact pointTwistCoord_smul_trivializationAt_pointTwistDiv hz.1 hzx w
+  | succ n ih =>
+    have hz' : z ∈ (trivializationAt F (iteratedPointTwistCore F E x n).Fiber x).baseSet := by
+      rw [iteratedPointTwistCore_trivializationAt_baseSet] at hz ⊢
+      exact hz
+    rw [pow_succ', mul_smul]
+    exact (congrArg (pointTwistCoord x z • ·)
+      (ih hz' (pointTwistDiv F (iteratedPointTwistCore F E x n).Fiber x z w))).trans
+        (pointTwistCoord_smul_trivializationAt_pointTwistDiv hz' hzx w)
+
+variable {n : ℕ∞ω}
+
+/-- Off `x`, reading a section of `E((m + 1) x)` as a section of `E` preserves smoothness:
+`TauCeti.iteratedPointTwistDiv` of a section that is `C^n` at `z₀ ≠ x` is `C^n` at `z₀`. -/
+theorem contMDiffAt_iteratedPointTwistDiv_section {x z₀ : X} (h : z₀ ≠ x) {m : ℕ}
+    {τ : ∀ z, (iteratedPointTwistCore F E x m).Fiber z}
+    (hτ : ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n (fun z ↦ TotalSpace.mk' F z (τ z)) z₀) :
+    ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n
+      (fun z ↦ TotalSpace.mk' F z (iteratedPointTwistDiv F E x m z (τ z))) z₀ := by
+  induction m with
+  | zero => exact (contMDiffAt_pointTwist_section_iff_of_ne h).1 hτ
+  | succ m ih => exact ih ((contMDiffAt_pointTwist_section_iff_of_ne h).1 hτ)
+
+variable [IsManifold 𝓘(ℂ) n X] [ContMDiffVectorBundle n F E 𝓘(ℂ)]
 
 /-- **The iterated point twists of a holomorphic bundle are holomorphic.** The coordinate changes
 of `E((m + 1) x)` are `C^n` over `𝓘(ℂ)` when those of `E` are, since point twists of `C^n` bundles

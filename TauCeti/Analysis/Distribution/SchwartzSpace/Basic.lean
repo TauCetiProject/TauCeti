@@ -203,8 +203,9 @@ theorem integrable_norm_pow_mul_norm_sq (f : 𝓢(E, F)) (k : ℕ) :
 omit [BorelSpace E] [SecondCountableTopology E] in
 /-- The squared `L²` norm of a Schwartz function is the integral of its squared pointwise norm. -/
 theorem norm_toLp_sq [OpensMeasurableSpace E] [SecondCountableTopologyEither E F] (f : 𝓢(E, F)) :
-    ‖f.toLp 2 μ‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 ∂μ :=
-  (f.memLp 2 μ).norm_toLp_sq
+    ‖f.toLp 2 μ‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 ∂μ := by
+  rw [f.toLp_of_ne_zero two_ne_zero]
+  exact (f.memLp 2 two_ne_zero μ).norm_toLp_sq
 
 omit [SecondCountableTopology E] in
 /-- A Schwartz function vanishes if and only if the integral of its squared norm does, against a
@@ -225,7 +226,8 @@ the pointwise product `f x * g x` is integrable. -/
 theorem integrable_mul {A : Type*} [NonUnitalNormedRing A] [NormedSpace ℝ A]
     [SecondCountableTopologyEither E A] (f g : 𝓢(E, A)) : Integrable (fun x ↦ f x * g x) μ :=
   -- `‖f x * g x‖ ≤ ‖f x‖ * sup ‖g‖`, and `f` is integrable since it lies in `L¹`.
-  ((memLp_one_iff_integrable.1 (f.memLp 1 μ)).norm.mul_const (SchwartzMap.seminorm ℝ 0 0 g)).mono'
+  ((memLp_one_iff_integrable.1 (f.memLp 1 one_ne_zero μ)).norm.mul_const
+      (SchwartzMap.seminorm ℝ 0 0 g)).mono'
     (f.continuous.mul g.continuous).aestronglyMeasurable
     (.of_forall fun x ↦ (norm_mul_le _ _).trans (by gcongr; exact g.norm_le_seminorm ℝ x))
 
@@ -757,8 +759,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
 /-- The `Lᵖ` class of a smooth compactly supported function does not depend on whether it is
 built through `HasCompactSupport.toSchwartzMap` or from any proof of `Lᵖ` membership. -/
 theorem HasCompactSupport.toSchwartzMap_toLp {f : E → F} (hc : HasCompactSupport f)
-    (hf : ContDiff ℝ ∞ f) {p : ℝ≥0∞} (h : MemLp f p μ) :
+    (hf : ContDiff ℝ ∞ f) {p : ℝ≥0∞} (hp : p ≠ 0) (h : MemLp f p μ) :
     (hc.toSchwartzMap hf).toLp p μ = h.toLp f :=
-  Lp.ext (((hc.toSchwartzMap hf).coeFn_toLp p μ).trans h.coeFn_toLp.symm)
+  Lp.ext (((hc.toSchwartzMap hf).coeFn_toLp hp μ).trans h.coeFn_toLp.symm)
 
 end CompactSupport

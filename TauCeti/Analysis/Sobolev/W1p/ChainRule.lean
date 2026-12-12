@@ -600,14 +600,6 @@ private theorem abs_posPartApprox_sub_le {delta : ℝ} (hd : 0 < delta) (t : ℝ
     rw [abs_le]
     constructor <;> linarith
 
-private theorem tendsto_posPartApprox {d : ℕ → ℝ} (hd : ∀ n, 0 < d n)
-    (hd0 : Tendsto d atTop (𝓝 0)) (t : ℝ) :
-    Tendsto (fun n => posPartApprox (d n) t) atTop (𝓝 (max t 0)) := by
-  have h : Tendsto (fun n => posPartApprox (d n) t - max t 0) atTop (𝓝 0) :=
-    squeeze_zero_norm
-      (fun n => by simpa [Real.norm_eq_abs] using abs_posPartApprox_sub_le (hd n) t) hd0
-  simpa using h.add_const (max t 0)
-
 private theorem tendsto_deriv_posPartApprox {d : ℕ → ℝ} (hd : ∀ n, 0 < d n)
     (hd0 : Tendsto d atTop (𝓝 0)) (t : ℝ) :
     Tendsto (fun n => deriv (posPartApprox (d n)) t) atTop (𝓝 (if 0 < t then 1 else 0)) := by

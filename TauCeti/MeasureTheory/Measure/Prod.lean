@@ -11,10 +11,13 @@ public import Mathlib.MeasureTheory.Measure.Count
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.Real
+public import Mathlib.MeasureTheory.Measure.Typeclasses.NoAtoms
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.Topology.EMetricSpace.Defs
 public import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Prod
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
+import TauCeti.MeasureTheory.Measure.Atom
+import TauCeti.MeasureTheory.Measure.Typeclasses.NoAtoms
 
 /-!
 # Marginal masses and sections of product measures
@@ -115,6 +118,11 @@ single-factor invariance from product pushforward invariance
 
 The image of `ν` under `x ↦ (x, c)` gives a rectangle `A × L` the mass `ν A` when `c ∈ L` and `0`
 otherwise (`MeasureTheory.Measure.map_prodMk_const_apply_prod`).
+
+A product `μ.prod ν` of σ-finite measures has no atoms when `ν` has none
+(`MeasureTheory.Measure.prod.instNoAtoms_snd`): the second marginal of the product on a set of
+finite mass is absolutely continuous with respect to `ν`. Adjoining an atomless probability factor,
+such as the unit interval, therefore makes any σ-finite measure space atomless.
 -/
 
 public section
@@ -346,6 +354,31 @@ theorem measure_prod_eq_zero_of_fst_eq_zero {α β : Type*} [MeasurableSpace α]
     σ (t ×ˢ s) = 0 :=
   measure_mono_null (Set.prod_subset_preimage_fst t s)
     (preimage_null_of_map_null measurable_fst.aemeasurable ht)
+
+/-- **A product with a σ-finite factor without atoms has no atoms.** If `μ` is σ-finite and `ν`
+is a σ-finite measure without atoms, then `μ.prod ν` has no atoms. The σ-finiteness of `μ` cannot
+be dropped: for `μ = ∞ • dirac a` every measurable set has `μ.prod ν`-mass `0` or `∞`. -/
+instance prod.instNoAtoms_snd {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} [SigmaFinite μ] [SigmaFinite ν] [NoAtoms ν] :
+    NoAtoms (μ.prod ν) := by
+  refine ⟨fun s hs ↦ ?_⟩
+  -- The second marginal `ρ` of `μ.prod ν` on the atom `s` is finite and absolutely continuous
+  -- with respect to `ν`, so it has no atoms, and a set splitting `ρ` splits `s`.
+  set ρ := ((μ.prod ν).restrict s).snd
+  have hρ (B : Set β) (hB : MeasurableSet B) : ρ B = μ.prod ν (s ∩ Prod.snd ⁻¹' B) := by
+    rw [snd_apply hB, restrict_apply (measurable_snd hB), Set.inter_comm]
+  have hρuniv : ρ Set.univ = μ.prod ν s := by
+    rw [hρ _ .univ, Set.preimage_univ, Set.inter_univ]
+  have : IsFiniteMeasure ρ := ⟨hρuniv ▸ hs.measure_ne_top.lt_top⟩
+  have hρν : ρ ≪ ν := AbsolutelyContinuous.mk fun B hB hνB ↦ by
+    rw [hρ B hB]
+    refine measure_mono_null Set.inter_subset_right ?_
+    rw [← Set.univ_prod, prod_prod, hνB, mul_zero]
+  have := hρν.noAtoms
+  obtain ⟨B, -, hB, hB₀, hBs⟩ := NoAtoms.exists_measurable_subset_lt MeasurableSet.univ
+    (hρuniv ▸ hs.pos)
+  rw [hρ B hB] at hB₀ hBs
+  exact (hs.measure_eq_zero_or_eq Set.inter_subset_left).elim hB₀.ne' (hBs.trans_eq hρuniv).ne
 
 /-- The graph of a measurable function is null for a product measure whose second factor gives
 no mass to points, since each vertical section of the graph is a single point. No

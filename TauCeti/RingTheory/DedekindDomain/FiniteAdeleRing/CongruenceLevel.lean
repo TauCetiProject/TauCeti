@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
@@ -50,9 +51,14 @@ case every element of `GL_n(𝔸_f)` commensurates `K(N)`.
   `TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL`, with entrywise membership
   criteria `mem_principalLevel_iff`, `mem_level1_iff` and `mem_level0_iff`, all instances of
   `mem_map_integralGL_iff`.
+* `IsDedekindDomain.FiniteAdeleRing.mem_principalLevel_iff_forall_places` and
+  `mem_principalLevel_iff_at_places`: local membership tests for the principal level, with the
+  congruence test needed only at places where the inverse of the generating idele is not integral.
 * `IsDedekindDomain.FiniteAdeleRing.principalLevel_le_level1`, `level1_le_level0` and the
   monotonicity lemmas `principalLevel_mono`, `level1_mono`, `level0_mono`.
 * `IsDedekindDomain.FiniteAdeleRing.principalLevel_bot`: `K(0) = {1}`.
+* `IsDedekindDomain.FiniteAdeleRing.inverseTranspose_mem_principalLevel_iff`: `K(N)` is stable
+  under the inverse transpose `g ↦ (gᵀ)⁻¹`.
 * `IsDedekindDomain.FiniteAdeleRing.map_algebraMap_mem_principalLevel`: the image of a matrix of
   `GL₂(R)` congruent to `1` modulo `N` lies in `K(N)`; for `N ≠ ⊥`,
   `map_algebraMap_mem_principalLevel_iff`, `map_algebraMap_mem_level1_iff` and
@@ -70,6 +76,9 @@ case every element of `GL_n(𝔸_f)` commensurates `K(N)`.
 
 * J. S. Milne, *Introduction to Shimura varieties*, §4, p. 42.
 * A. Borel, *Automorphic L-functions*, Proc. Sympos. Pure Math. 33, Part 2 (1979), §1.7, p. 8.
+* The placewise criteria follow `New.Filling.mem_unitaryLevel_iff` in
+  `grh/src/New/Spanning/MainTerm/FillingLevel.lean` of
+  [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207).
 -/
 
 public section
@@ -147,6 +156,88 @@ theorem mem_principalLevel_iff {N : Ideal R} {g : GL ι 𝔸ᶠ[R, K]} :
     (P := fun M ↦ ∀ i j, M i j - (1 : Matrix ι ι _) i j ∈ completedIdeal K N)
     fun _ ↦ Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff _]
   simp only [Matrix.of_apply]
+
+/-- The principal level `K(N)` is stable under the inverse transpose `g ↦ (gᵀ)⁻¹`. -/
+@[simp]
+theorem inverseTranspose_mem_principalLevel_iff {N : Ideal R} {g : GL ι 𝔸ᶠ[R, K]} :
+    Matrix.GeneralLinearGroup.inverseTranspose g ∈ principalLevel K ι N ↔
+      g ∈ principalLevel K ι N := by
+  have key {g : GL ι 𝔸ᶠ[R, K]} (hg : g ∈ principalLevel K ι N) :
+      Matrix.GeneralLinearGroup.inverseTranspose g ∈ principalLevel K ι N := by
+    rw [principalLevel_eq_map_ker, Subgroup.mem_map] at hg ⊢
+    obtain ⟨h, hker, rfl⟩ := hg
+    refine ⟨Matrix.GeneralLinearGroup.inverseTranspose h, ?_, ?_⟩
+    · simp only [MonoidHom.mem_ker, Matrix.GeneralLinearGroup.map_eq_unitsMap,
+        Matrix.GeneralLinearGroup.map_inverseTranspose] at hker ⊢
+      rw [hker, map_one]
+    · simp [integralGL_def, Matrix.GeneralLinearGroup.map_eq_unitsMap]
+  exact ⟨fun hg ↦ Matrix.GeneralLinearGroup.inverseTranspose_inverseTranspose g ▸ key hg, key⟩
+
+section
+
+open Matrix
+open scoped nonZeroDivisors
+
+/-- At every finite place, a matrix of the principal level and its inverse are integral, and
+its difference from the identity is divisible by the component of a generating finite idele.
+Conversely, these local conditions imply membership in the principal level. -/
+theorem mem_principalLevel_iff_forall_places {N : Ideal R} {t : 𝔸ᶠ[R, K]ˣ}
+    (ht : (toFractionalIdeal t : FractionalIdeal R⁰ K) = N) {g : GL ι 𝔸ᶠ[R, K]} :
+    g ∈ principalLevel K ι N ↔ ∀ (v : HeightOneSpectrum R) (i j : ι),
+      (g.val i j) v ∈ v.adicCompletionIntegers K ∧
+      (g⁻¹.val i j) v ∈ v.adicCompletionIntegers K ∧
+      ((t⁻¹ : 𝔸ᶠ[R, K]ˣ).val v) * ((g.val i j - (1 : Matrix ι ι 𝔸ᶠ[R, K]) i j) v) ∈
+        v.adicCompletionIntegers K := by
+  have hN : N ≠ ⊥ := by
+    intro h
+    exact (toFractionalIdeal t).ne_zero (by simp [ht, h])
+  have ht' : toFractionalIdeal t = FractionalIdeal.mk0 K ⟨N, mem_nonZeroDivisors_of_ne_zero hN⟩ :=
+    Units.ext (by simpa only [FractionalIdeal.coe_mk0] using ht)
+  have hentry (i j : ι) (h : g.val i j ∈ integralAdeles R K) :
+      (⟨_, h⟩ - (1 : Matrix ι ι (integralAdeles R K)) i j : integralAdeles R K) ∈
+        completedIdeal K N ↔ ∀ v : HeightOneSpectrum R,
+        ((t⁻¹ : 𝔸ᶠ[R, K]ˣ).val v) * ((g.val i j - (1 : Matrix ι ι 𝔸ᶠ[R, K]) i j) v) ∈
+          v.adicCompletionIntegers K := by
+    rw [← coe_mem_finiteAdelicIdeal_iff_mem_completedIdeal hN, mem_finiteAdelicIdeal_iff t ht',
+      mem_integralAdeles]
+    by_cases hij : i = j <;> simp [Matrix.one_apply, hij, mul_apply]
+  rw [mem_principalLevel_iff]
+  constructor
+  · rintro ⟨h, hinv, hcong⟩ v i j
+    exact ⟨(mem_integralAdeles.mp (h i j)) v, (mem_integralAdeles.mp (hinv i j)) v,
+      (hentry i j (h i j)).mp (hcong i j) v⟩
+  · intro h
+    refine ⟨fun i j ↦ mem_integralAdeles.mpr fun v ↦ (h v i j).1,
+      fun i j ↦ mem_integralAdeles.mpr fun v ↦ (h v i j).2.1, fun i j ↦ ?_⟩
+    exact (hentry i j _).mpr fun v ↦ (h v i j).2.2
+
+/-- If `t⁻¹` is integral outside `S`, membership in the principal level of the ideal represented
+by `t` is equivalent to `g` and `g⁻¹` being integral at every finite place and `g ≡ 1` modulo
+the local component of `t` at every place in `S`. -/
+theorem mem_principalLevel_iff_at_places {N : Ideal R} {t : 𝔸ᶠ[R, K]ˣ}
+    (ht : (toFractionalIdeal t : FractionalIdeal R⁰ K) = N) {S : Set (HeightOneSpectrum R)}
+    (hS : ∀ v ∉ S, ((t⁻¹ : 𝔸ᶠ[R, K]ˣ).val v) ∈ v.adicCompletionIntegers K)
+    {g : GL ι 𝔸ᶠ[R, K]} :
+    g ∈ principalLevel K ι N ↔
+      (∀ v ∉ S, ∀ i j : ι, (g.val i j) v ∈ v.adicCompletionIntegers K ∧
+        (g⁻¹.val i j) v ∈ v.adicCompletionIntegers K) ∧
+      (∀ v ∈ S, ∀ i j : ι, (g.val i j) v ∈ v.adicCompletionIntegers K ∧
+        (g⁻¹.val i j) v ∈ v.adicCompletionIntegers K ∧
+        ((t⁻¹ : 𝔸ᶠ[R, K]ˣ).val v) * ((g.val i j - (1 : Matrix ι ι 𝔸ᶠ[R, K]) i j) v) ∈
+          v.adicCompletionIntegers K) := by
+  rw [mem_principalLevel_iff_forall_places ht]
+  constructor
+  · exact fun h ↦ ⟨fun v _ i j ↦ ⟨(h v i j).1, (h v i j).2.1⟩, fun v _ ↦ h v⟩
+  · rintro ⟨hoff, hon⟩ v i j
+    by_cases hv : v ∈ S
+    · exact hon v hv i j
+    obtain ⟨hg, hginv⟩ := hoff v hv i j
+    refine ⟨hg, hginv, mul_mem (hS v hv) ?_⟩
+    rw [sub_apply]
+    refine sub_mem hg ?_
+    by_cases hij : i = j <;> simp [Matrix.one_apply, hij]
+
+end
 
 /-- Entrywise membership in `K₁(N)`: integral entries, integral inverse entries, `c ∈ NÔ` and
 `d - 1 ∈ NÔ`. -/

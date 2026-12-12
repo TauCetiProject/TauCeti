@@ -51,10 +51,14 @@ equal almost everywhere
 equation improves integrability: if `u ∈ W^{2,p}(ℝ^{n+1})` and `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u ∈ L^r`, then
 `u ∈ W^{2,r}(ℝ^{n+1})`
 (`TauCeti.PDE.exists_forall_exists_value_ae_eq_of_sum_mul_inner_sub_mul_eq_of_memVMO`). The a
-priori estimate alone gives no such conclusion, since it assumes `u ∈ W^{2,r}`. A local strong
-solution multiplied by a cutoff solves the shifted equation on the whole space, with the
-lower-order terms of the cutoff on the right, which is the form in which this regularity applies
-to local solutions.
+priori estimate alone gives no such conclusion, since it assumes `u ∈ W^{2,r}`. Both thresholds
+have the form `λ₀ = K r₀⁻²` as well, with `K` and `δ` depending only on `n`, `p`, `r`, `λ` and
+`Λ`, for every radius `r₀ > 0` with `η_a(16 r₀) ≤ δ`
+(`TauCeti.PDE.exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_vmoModulus_le` and
+`TauCeti.PDE.exists_forall_exists_value_ae_eq_of_sum_mul_inner_sub_mul_eq_of_vmoModulus_le`). A
+local strong solution multiplied by a cutoff solves the shifted equation on the whole space, with
+the lower-order terms of the cutoff on the right, which is the form in which this regularity
+applies to local solutions.
 
 Without the shift this is the counterpart of Gilbarg–Trudinger's Lemma 9.16 for coefficients of
 vanishing mean oscillation: a strong solution `u ∈ W^{2,p}(ℝ^{n+1})` of `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` with
@@ -63,25 +67,18 @@ vanishing mean oscillation: a strong solution `u ∈ W^{2,p}(ℝ^{n+1})` of `∑
 close to a constant elliptic operator this is
 `TauCeti.exists_wkp_value_ae_eq_of_trace_comp_iteratedGradient_eq_of_norm_sub_le`; coefficients of
 vanishing mean oscillation are close to constants only in mean, so the solution operator of `Δ - μ`
-alone does not give a contraction.
+alone does not give a contraction. The mean oscillation need only be small at one radius:
+`η_a(16 r₀) ≤ δ` for some `r₀ > 0`, with `δ` depending only on `n`, `p`, `r`, `λ` and `Λ`,
+suffices (`TauCeti.PDE.exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le`).
 
 ## The argument
 
 * **The segment.** The coefficients `aₜ = t a + (1 - t) I`, `t ∈ [0, 1]`, are uniformly elliptic
-  with the constants `min λ 1` and `max Λ 1`, and have vanishing mean oscillation. So the a priori
-  estimate holds for each of them with one constant `C`, above a threshold `λ₀(t)` that depends on
-  `t` through the radius below which the mean oscillation of `aₜ` is small.
-* **One threshold.** The operators `Lₜ u = ∑ᵢⱼ (aₜ)ᵢⱼ ∂ᵢ∂ⱼu - μ u` satisfy
-  `Lₜ u - Lₛ u = (t - s) ∑ᵢⱼ (aᵢⱼ - δᵢⱼ) ∂ᵢ∂ⱼu`, which is at most `K |t - s| ‖D²u‖`. The a priori
-  estimate controls `‖D²u‖` by `C ‖Lₜ u‖` with no factor of `μ`, so for `C K |t - s| ≤ 1 / 2`
-  the estimate passes from `t` to `s` with the constant `2 C`, at every `μ ≥ λ₀(t)`: the radius
-  does not depend on `μ`. Finitely many such neighbourhoods cover `[0, 1]`, and the largest of
-  their thresholds serves the whole segment (`TauCeti.PDE.exists_forall_norm_le_lineMap_of_memVMO`,
-  for the whole space).
-* **The threshold in terms of the VMO modulus.** The compactness argument is not needed when the
-  estimate is the one stated in terms of the VMO modulus: `aₜ` differs from `t a` by a constant,
-  so its VMO modulus is `t η_a ≤ η_a`, and the estimate holds for every `aₜ` with one constant
-  above the one threshold `K r₀⁻²` (`TauCeti.PDE.exists_forall_norm_le_lineMap_of_vmoModulus_le`).
+  with the constants `min λ 1` and `max Λ 1`. Each `aₜ` differs from `t a` by a constant, so its
+  VMO modulus is `t η_a ≤ η_a`, and the a priori estimate stated in terms of the VMO modulus holds
+  for every `aₜ` with one constant above the one threshold `K r₀⁻²`
+  (`TauCeti.PDE.exists_forall_norm_le_lineMap_of_vmoModulus_le`). No compactness argument along
+  the segment is needed.
 * **The method of continuity.** For `μ > 0` this bounds the `W^{2,p}` norm of `u` by
   `(1 + μ⁻¹) C ‖Lₜ u‖` uniformly in `t`. At `t = 0` the operator is `Δ - μ`, which is onto
   (`TauCeti.Wkp.smul_valueL_sub_laplacianL_surjective`), so the method of continuity
@@ -122,15 +119,21 @@ variable {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-! ### The segment from `Δ - μ` -/
 
-/-- **The segment with one bound.** For `1 < p < ∞` and `a` uniformly elliptic with vanishing mean
-oscillation there are constants `K, C ≥ 0` and `λ₀ ≥ 1` such that for every `μ ≥ λ₀` the operators
-`L₀ u = tr D²u - μ u` and `L₁ u = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u` from `W^{2,p}(ℝ^{n+1})` to `Lᵖ(ℝ^{n+1})`
-satisfy `‖(L₁ - L₀) u‖ ≤ K ‖u‖` and `‖u‖ ≤ C ‖(1 - t) L₀ u + t L₁ u‖` for every `t ∈ [0, 1]`. -/
-private theorem exists_segment_of_memVMO (hp : 1 < p) (hp_top : p ≠ ⊤) {lam Lam : ℝ}
-    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume)
-    (hell : UniformlyEllipticOn univ a lam Lam) :
-    ∃ K C lam₀ : ℝ, 0 ≤ K ∧ 0 ≤ C ∧ 1 ≤ lam₀ ∧ ∀ μ : ℝ, lam₀ ≤ μ →
+/-- **The segment with one bound, explicit in the VMO modulus.** For `1 < p < ∞` and constants
+`λ, Λ` there are `K, δ > 0` with the following property. Let `a` be locally integrable and uniformly
+elliptic with constants `λ, Λ`, let `r₀ > 0` satisfy `η_a(16 r₀) ≤ δ`, and let `μ ≥ K r₀⁻²`. Then
+there are constants `K', C ≥ 0` such that the operators `L₀ u = tr D²u - μ u` and
+`L₁ u = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u` from `W^{2,p}(ℝ^{n+1})` to `Lᵖ(ℝ^{n+1})` satisfy
+`‖(L₁ - L₀) u‖ ≤ K' ‖u‖` and `‖u‖ ≤ C ‖(1 - t) L₀ u + t L₁ u‖` for every `t ∈ [0, 1]`. -/
+private theorem exists_segment_of_vmoModulus_le (hp : 1 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
+    ∃ K δ : ℝ, 0 < K ∧ 0 < δ ∧
+      ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ : ℝ},
+        LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+        UniformlyEllipticOn univ a lam Lam → 0 < r₀ →
+        vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * r₀) ≤
+          ENNReal.ofReal δ →
+      ∀ μ : ℝ, K * (r₀ ^ 2)⁻¹ ≤ μ →
+      ∃ K' C : ℝ, 0 ≤ K' ∧ 0 ≤ C ∧
       ∃ L₀ L₁ : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2 →L[ℝ]
           Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
             (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))),
@@ -141,19 +144,21 @@ private theorem exists_segment_of_memVMO (hp : 1 < p) (hp_top : p ≠ ⊤) {lam 
         (∀ u, ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
             (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))),
           L₁ u x = contraction (a x) (Wkp.iteratedGradient 1 u x) - μ * Wkp.value 2 u x) ∧
-        (∀ u, ‖(L₁ - L₀) u‖ ≤ K * ‖u‖) ∧
+        (∀ u, ‖(L₁ - L₀) u‖ ≤ K' * ‖u‖) ∧
         ∀ t ∈ Icc (0 : ℝ) 1, ∀ u, Wkp.firstOrder 1 u ∈ w1p0Submodule volume ⊤ p →
           ‖u‖ ≤ C * ‖AffineMap.lineMap L₀ L₁ t u‖ := by
-  obtain ⟨C, hC⟩ :=
-    exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_sum_mul_inner_sub_mul_eq_of_memVMO (n := n)
-      hp hp_top (min lam 1) (max Lam 1)
-  obtain ⟨K, C', lam₀, hK, hC', hlam₀, hseg⟩ := exists_forall_norm_le_lineMap_of_memVMO
-    (𝒪 := fun Ω => Ω = ⊤) hvmo hell fun hb hbell => by
-      obtain ⟨lam₁, -, h⟩ := hC hb hbell
-      refine ⟨lam₁, fun μ hμ Ω hΩ u _ f heq => ?_⟩
+  -- The a priori estimate for every field with the constants `min λ 1` and `max Λ 1`, which
+  -- covers the segment from `Δ - μ`.
+  obtain ⟨C, K, δ, hK, hδ, hC⟩ :=
+    exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_sum_mul_inner_sub_mul_eq_of_vmoModulus_le
+      (n := n) hp hp_top (min lam 1) (max Lam 1)
+  refine ⟨K, δ, hK, hδ, fun {a r₀} hloc hell hr₀ hη μ hμ => ?_⟩
+  have hμ0 : 0 < μ := (by positivity : 0 < K * (r₀ ^ 2)⁻¹).trans_le hμ
+  obtain ⟨K', hK', hseg⟩ := exists_forall_norm_le_lineMap_of_vmoModulus_le (p := p)
+    (𝒪 := fun Ω => Ω = ⊤) hloc hell hη fun hb hbell hbη μ hμ Ω hΩ u _ f heq => by
       subst hΩ
-      exact h μ hμ u f (by rwa [Measure.ae_restrict_coe_opens_top] at heq)
-  exact ⟨K, C', lam₀, hK, hC', hlam₀, fun μ hμ => hseg μ hμ ⊤ rfl⟩
+      exact hC hb hbell hr₀ hbη μ hμ u f (by rwa [Measure.ae_restrict_coe_opens_top] at heq)
+  exact ⟨K', (1 + μ⁻¹) * C, hK', by positivity, hseg μ hμ hμ0 ⊤ rfl⟩
 
 /-- **`Δ - μ` is onto.** If `L₀ u = tr D²u - μ u` on `W^{2,p}(ℝ^{n+1})`, `μ > 0`, then every
 `g ∈ Lᵖ(ℝ^{n+1})` is `L₀ u` for some `u ∈ W^{2,p}(ℝ^{n+1})`. -/
@@ -208,18 +213,10 @@ theorem exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_vmoModulus_le (hp
         ∃! u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2,
           ∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
             EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 u x = f x := by
-  -- The a priori estimate for every field with the constants `min λ 1` and `max Λ 1`, which
-  -- covers the segment from `Δ - μ`.
-  obtain ⟨C, K, δ, hK, hδ, hC⟩ :=
-    exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_sum_mul_inner_sub_mul_eq_of_vmoModulus_le
-      (n := n) hp hp_top (min lam 1) (max Lam 1)
+  obtain ⟨K, δ, hK, hδ, hseg⟩ := exists_segment_of_vmoModulus_le (n := n) hp hp_top lam Lam
   refine ⟨K, δ, hK, hδ, fun {a r₀} hloc hell hr₀ hη μ hμ f => ?_⟩
   have hμ0 : 0 < μ := (by positivity : 0 < K * (r₀ ^ 2)⁻¹).trans_le hμ
-  obtain ⟨_, -, hseg⟩ := exists_forall_norm_le_lineMap_of_vmoModulus_le (p := p)
-    (𝒪 := fun Ω => Ω = ⊤) hloc hell hη fun hb hbell hbη μ hμ Ω hΩ u _ f heq => by
-      subst hΩ
-      exact hC hb hbell hr₀ hbη μ hμ u f (by rwa [Measure.ae_restrict_coe_opens_top] at heq)
-  obtain ⟨L₀, L₁, hL₀, hL₁, -, hnorm⟩ := hseg μ hμ hμ0 ⊤ rfl
+  obtain ⟨_, _, -, -, L₀, L₁, hL₀, hL₁, -, hnorm⟩ := hseg hloc hell hr₀ hη μ hμ
   have hiff : ∀ v, (∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 v x
       (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 v x = f x) ↔
         L₁ v = f := fun v => by
@@ -262,20 +259,25 @@ theorem exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_memVMO (hp : 1 < 
 
 /-! ### Agreement of solutions across exponents -/
 
-/-- **Solutions of Krylov's shifted equation agree across exponents.** Let `1 < p, r < ∞`, and let
-`a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, whose
-operators `a(x)` have vanishing mean oscillation. Then there is `λ₀ > 0` such that for `μ ≥ λ₀`,
-if `u ∈ W^{2,p}(ℝ^{n+1})` and `w ∈ W^{2,r}(ℝ^{n+1})` satisfy
+/-- **Solutions of Krylov's shifted equation agree across exponents, above a threshold explicit in
+the VMO modulus.** Let `1 < p, r < ∞` and `0 < λ ≤ Λ`. There are `K > 0` and `δ > 0`, depending
+only on `n`, `p`, `r`, `λ` and `Λ`, with the following property. Let `a` be a coefficient matrix on
+`ℝ^{n+1}` whose operators `a(x)` are locally integrable and uniformly elliptic with constants
+`λ, Λ`, and let `r₀ > 0` be a radius at which the VMO modulus satisfies `η_a(16 r₀) ≤ δ`. Then for
+`μ ≥ K r₀⁻²`, if `u ∈ W^{2,p}(ℝ^{n+1})` and `w ∈ W^{2,r}(ℝ^{n+1})` satisfy
 
 `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼw - μ w` almost everywhere,
 
 then `u = w` almost everywhere. -/
-theorem exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_memVMO (hp : 1 < p)
-    (hp_top : p ≠ ⊤) {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : 1 < r) (hr_top : r ≠ ⊤) {lam Lam : ℝ}
-    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume)
-    (hell : UniformlyEllipticOn univ a lam Lam) :
-    ∃ lam₀ : ℝ, 0 < lam₀ ∧ ∀ μ : ℝ, lam₀ ≤ μ →
+theorem exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_vmoModulus_le (hp : 1 < p)
+    (hp_top : p ≠ ⊤) {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : 1 < r) (hr_top : r ≠ ⊤) (lam Lam : ℝ) :
+    ∃ K δ : ℝ, 0 < K ∧ 0 < δ ∧
+      ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ : ℝ},
+        LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+        UniformlyEllipticOn univ a lam Lam → 0 < r₀ →
+        vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * r₀) ≤
+          ENNReal.ofReal δ →
+      ∀ μ : ℝ, K * (r₀ ^ 2)⁻¹ ≤ μ →
       ∀ (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2)
         (w : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ r 2),
         (∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
@@ -283,13 +285,18 @@ theorem exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_memVMO (hp :
           ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 w x (EuclideanSpace.single i 1),
             EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 w x) →
         (Wkp.value 2 u : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[volume] Wkp.value 2 w := by
-  obtain ⟨K₁, C₁, lam₁, hK₁, hC₁, hlam₁, hseg₁⟩ := exists_segment_of_memVMO hp hp_top hvmo hell
-  obtain ⟨K₂, C₂, lam₂, hK₂, hC₂, -, hseg₂⟩ := exists_segment_of_memVMO hr hr_top hvmo hell
-  refine ⟨max lam₁ lam₂, zero_lt_one.trans_le (hlam₁.trans (le_max_left _ _)),
-    fun μ hμ u w h => ?_⟩
-  have hμ0 : 0 < μ := zero_lt_one.trans_le (hlam₁.trans ((le_max_left _ _).trans hμ))
-  obtain ⟨L₀, L₁, hL₀, hL₁, hLK, hnorm⟩ := hseg₁ μ ((le_max_left _ _).trans hμ)
-  obtain ⟨L₀', L₁', hL₀', hL₁', hLK', hnorm'⟩ := hseg₂ μ ((le_max_right _ _).trans hμ)
+  obtain ⟨K₁, δ₁, hK₁, hδ₁, hseg₁⟩ := exists_segment_of_vmoModulus_le (n := n) hp hp_top lam Lam
+  obtain ⟨K₂, δ₂, -, hδ₂, hseg₂⟩ := exists_segment_of_vmoModulus_le (n := n) hr hr_top lam Lam
+  refine ⟨max K₁ K₂, min δ₁ δ₂, lt_max_of_lt_left hK₁, lt_min hδ₁ hδ₂,
+    fun {a r₀} hloc hell hr₀ hη μ hμ u w h => ?_⟩
+  have hr₀' : 0 < (r₀ ^ 2)⁻¹ := by positivity
+  have hμ0 : 0 < μ := (mul_pos (lt_max_of_lt_left hK₁) hr₀').trans_le hμ
+  obtain ⟨K₁', C₁, hK₁', hC₁, L₀, L₁, hL₀, hL₁, hLK, hnorm⟩ := hseg₁ hloc hell hr₀
+    (hη.trans (ENNReal.ofReal_le_ofReal (min_le_left _ _))) μ
+    ((mul_le_mul_of_nonneg_right (le_max_left _ _) hr₀'.le).trans hμ)
+  obtain ⟨K₂', C₂, hK₂', hC₂, L₀', L₁', hL₀', hL₁', hLK', hnorm'⟩ := hseg₂ hloc hell hr₀
+    (hη.trans (ENNReal.ofReal_le_ofReal (min_le_right _ _))) μ
+    ((mul_le_mul_of_nonneg_right (le_max_right _ _) hr₀'.le).trans hμ)
   -- At `t = 0` both solutions are convolutions with the heat resolvent kernel.
   have h₀ := fun (v : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2)
       (w : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ r 2)
@@ -305,17 +312,88 @@ theorem exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_memVMO (hp :
       rw [h₁, h₂] at hx
       linarith))
   rw [Filter.EventuallyEq, ← Measure.ae_restrict_coe_opens_top]
-  exact value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_forall_norm_le_lineMap hK₁ hK₂ hC₁ hC₂ hL₀
+  exact value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_forall_norm_le_lineMap hK₁' hK₂' hC₁ hC₂ hL₀
     hL₁ hL₀' hL₁' hLK hLK' hnorm hnorm' (surjective_trace_sub_mul hp hp_top hμ0 hL₀)
     (surjective_trace_sub_mul hr hr_top hμ0 hL₀') h₀ (W1p.mem_w1p0Submodule_top hp_top _)
     (W1p.mem_w1p0Submodule_top hr_top _) (ae_restrict_of_ae h)
+
+/-- **Solutions of Krylov's shifted equation agree across exponents.** Let `1 < p, r < ∞`, and let
+`a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, whose
+operators `a(x)` have vanishing mean oscillation. Then there is `λ₀ > 0` such that for `μ ≥ λ₀`,
+if `u ∈ W^{2,p}(ℝ^{n+1})` and `w ∈ W^{2,r}(ℝ^{n+1})` satisfy
+
+`∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼw - μ w` almost everywhere,
+
+then `u = w` almost everywhere. The threshold depends on `a` through the radius below which its
+mean oscillation is small, as
+`TauCeti.PDE.exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_vmoModulus_le` states. -/
+theorem exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_memVMO (hp : 1 < p)
+    (hp_top : p ≠ ⊤) {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : 1 < r) (hr_top : r ≠ ⊤) {lam Lam : ℝ}
+    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume)
+    (hell : UniformlyEllipticOn univ a lam Lam) :
+    ∃ lam₀ : ℝ, 0 < lam₀ ∧ ∀ μ : ℝ, lam₀ ≤ μ →
+      ∀ (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2)
+        (w : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ r 2),
+        (∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+            EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 u x =
+          ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 w x (EuclideanSpace.single i 1),
+            EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 w x) →
+        (Wkp.value 2 u : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[volume] Wkp.value 2 w := by
+  obtain ⟨K, δ, hK, hδ, h⟩ :=
+    exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_vmoModulus_le (n := n) hp hp_top hr
+      hr_top lam Lam
+  obtain ⟨r₀, hr₀, hη⟩ := hvmo.exists_vmoModulus_mul_le (ENNReal.ofReal_pos.2 hδ)
+    (by norm_num : (0 : ℝ) < 16)
+  exact ⟨K * (r₀ ^ 2)⁻¹, by positivity, h hvmo.memBMO.locallyIntegrable hell hr₀ hη⟩
+
+/-- **`W^{2,r}` regularity for Krylov's shifted equation, above a threshold explicit in the VMO
+modulus.** Let `1 < p, r < ∞` and `0 < λ ≤ Λ`. There are `K > 0` and `δ > 0`, depending only on
+`n`, `p`, `r`, `λ` and `Λ`, with the following property. Let `a` be a coefficient matrix on
+`ℝ^{n+1}` whose operators `a(x)` are locally integrable and uniformly elliptic with constants
+`λ, Λ`, and let `r₀ > 0` be a radius at which the VMO modulus satisfies `η_a(16 r₀) ≤ δ`. Then for
+`μ ≥ K r₀⁻²`, if `u ∈ W^{2,p}(ℝ^{n+1})` satisfies `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = f` almost everywhere with
+`f ∈ L^r(ℝ^{n+1})`, then `u ∈ W^{2,r}(ℝ^{n+1})`: some `w ∈ W^{2,r}(ℝ^{n+1})` equals `u` almost
+everywhere. -/
+theorem exists_forall_exists_value_ae_eq_of_sum_mul_inner_sub_mul_eq_of_vmoModulus_le (hp : 1 < p)
+    (hp_top : p ≠ ⊤) {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : 1 < r) (hr_top : r ≠ ⊤) (lam Lam : ℝ) :
+    ∃ K δ : ℝ, 0 < K ∧ 0 < δ ∧
+      ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ : ℝ},
+        LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+        UniformlyEllipticOn univ a lam Lam → 0 < r₀ →
+        vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * r₀) ≤
+          ENNReal.ofReal δ →
+      ∀ μ : ℝ, K * (r₀ ^ 2)⁻¹ ≤ μ →
+      ∀ (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2)
+        (f : Lp ℝ r ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))))),
+        (∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+          EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 u x = f x) →
+        ∃ w : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ r 2,
+          (Wkp.value 2 w : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[volume] Wkp.value 2 u := by
+  obtain ⟨K₁, δ₁, hK₁, hδ₁, h₁⟩ :=
+    exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_vmoModulus_le (n := n) hp hp_top hr
+      hr_top lam Lam
+  obtain ⟨K₂, δ₂, -, hδ₂, h₂⟩ :=
+    exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_vmoModulus_le (n := n) hr hr_top lam Lam
+  refine ⟨max K₁ K₂, min δ₁ δ₂, lt_max_of_lt_left hK₁, lt_min hδ₁ hδ₂,
+    fun {a r₀} hloc hell hr₀ hη μ hμ u f hu => ?_⟩
+  have hr₀' : 0 ≤ (r₀ ^ 2)⁻¹ := by positivity
+  obtain ⟨w, hw, -⟩ := h₂ hloc hell hr₀ (hη.trans (ENNReal.ofReal_le_ofReal (min_le_right _ _))) μ
+    ((mul_le_mul_of_nonneg_right (le_max_right _ _) hr₀').trans hμ) f
+  refine ⟨w, (h₁ hloc hell hr₀ (hη.trans (ENNReal.ofReal_le_ofReal (min_le_left _ _))) μ
+    ((mul_le_mul_of_nonneg_right (le_max_left _ _) hr₀').trans hμ) u w ?_).symm⟩
+  filter_upwards [hu, hw] with x h₁ h₂
+  rw [h₁, h₂]
 
 /-- **`W^{2,r}` regularity for Krylov's shifted equation.** Let `1 < p, r < ∞`, and let `a` be a
 coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, whose operators `a(x)`
 have vanishing mean oscillation. Then there is `λ₀ > 0` such that for `μ ≥ λ₀`, if
 `u ∈ W^{2,p}(ℝ^{n+1})` satisfies `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = f` almost everywhere with
 `f ∈ L^r(ℝ^{n+1})`, then `u ∈ W^{2,r}(ℝ^{n+1})`: some `w ∈ W^{2,r}(ℝ^{n+1})` equals `u` almost
-everywhere. -/
+everywhere. The threshold depends on `a` through the radius below which its mean oscillation is
+small, as stated by
+`TauCeti.PDE.exists_forall_exists_value_ae_eq_of_sum_mul_inner_sub_mul_eq_of_vmoModulus_le`. -/
 theorem exists_forall_exists_value_ae_eq_of_sum_mul_inner_sub_mul_eq_of_memVMO (hp : 1 < p)
     (hp_top : p ≠ ⊤) {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : 1 < r) (hr_top : r ≠ ⊤) {lam Lam : ℝ}
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
@@ -329,16 +407,64 @@ theorem exists_forall_exists_value_ae_eq_of_sum_mul_inner_sub_mul_eq_of_memVMO (
           EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 u x = f x) →
         ∃ w : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ r 2,
           (Wkp.value 2 w : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[volume] Wkp.value 2 u := by
-  obtain ⟨lam₁, hlam₁, h₁⟩ :=
-    exists_forall_value_ae_eq_of_sum_mul_inner_sub_mul_ae_eq_of_memVMO hp hp_top hr hr_top hvmo
-      hell
-  obtain ⟨lam₂, -, h₂⟩ := exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_memVMO hr hr_top
-    hvmo hell
-  refine ⟨max lam₁ lam₂, lt_max_of_lt_left hlam₁, fun μ hμ u f hu => ?_⟩
-  obtain ⟨w, hw, -⟩ := h₂ μ ((le_max_right _ _).trans hμ) f
-  refine ⟨w, (h₁ μ ((le_max_left _ _).trans hμ) u w ?_).symm⟩
-  filter_upwards [hu, hw] with x h₁ h₂
-  rw [h₁, h₂]
+  obtain ⟨K, δ, hK, hδ, h⟩ :=
+    exists_forall_exists_value_ae_eq_of_sum_mul_inner_sub_mul_eq_of_vmoModulus_le (n := n) hp
+      hp_top hr hr_top lam Lam
+  obtain ⟨r₀, hr₀, hη⟩ := hvmo.exists_vmoModulus_mul_le (ENNReal.ofReal_pos.2 hδ)
+    (by norm_num : (0 : ℝ) < 16)
+  exact ⟨K * (r₀ ^ 2)⁻¹, by positivity, h hvmo.memBMO.locallyIntegrable hell hr₀ hη⟩
+
+/-- **Integrability gain for coefficients of small mean oscillation** (the counterpart of
+Gilbarg–Trudinger, Lemma 9.16, on the whole space). Let `1 < p, r < ∞` and `0 < λ ≤ Λ`. There is
+`δ > 0`, depending only on `n`, `p`, `r`, `λ` and `Λ`, with the following property. Let `a` be a
+coefficient matrix on `ℝ^{n+1}`, neither symmetric nor continuous in general, whose operators
+`a(x)` are locally integrable and uniformly elliptic with constants `λ, Λ`, and whose VMO modulus
+satisfies `η_a(16 r₀) ≤ δ` at some radius `r₀ > 0`. Let `u ∈ W^{2,p}(ℝ^{n+1})` solve
+
+`∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` almost everywhere, where `u, f ∈ Lʳ(ℝ^{n+1})`.
+
+Then `u ∈ W^{2,r}(ℝ^{n+1})`: its value is the value of an element `v` of `W^{2,r}(ℝ^{n+1})`, and
+the weak Hessians of `u` and `v` agree almost everywhere. Coefficients of vanishing mean
+oscillation satisfy the hypothesis at a small enough radius
+(`TauCeti.PDE.exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO`). -/
+theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le (hp : 1 < p) (hp_top : p ≠ ⊤)
+    {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : 1 < r) (hr_top : r ≠ ⊤) (lam Lam : ℝ) :
+    ∃ δ : ℝ, 0 < δ ∧
+      ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ : ℝ},
+        LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+        UniformlyEllipticOn univ a lam Lam → 0 < r₀ →
+        vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * r₀) ≤
+          ENNReal.ofReal δ →
+      ∀ (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2)
+        {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}, MemLp f r volume →
+        MemLp (Wkp.value 2 u : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) r volume →
+        (∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+          EuclideanSpace.single j 1⟫_ℝ = f x) →
+        ∃ v : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ r 2,
+          (Wkp.value 2 v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[volume] Wkp.value 2 u ∧
+          (Wkp.iteratedGradient 1 v : EuclideanSpace ℝ (Fin (n + 1)) →
+            EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) =ᵐ[volume]
+            Wkp.iteratedGradient 1 u := by
+  obtain ⟨K, δ, -, hδ, h⟩ :=
+    exists_forall_exists_value_ae_eq_of_sum_mul_inner_sub_mul_eq_of_vmoModulus_le (n := n) hp
+      hp_top hr hr_top lam Lam
+  refine ⟨δ, hδ, fun {a r₀} hloc hell hr₀ hη u f hf hur heq => ?_⟩
+  -- Shift by `μ = K r₀⁻²`: then `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = f - μ u ∈ Lʳ`.
+  set μ := K * (r₀ ^ 2)⁻¹
+  have hg : MemLp (fun x => f x - μ * Wkp.value 2 u x) r
+      ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+        (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))) :=
+    (hf.sub (hur.const_mul μ)).mono_measure Measure.restrict_le_self
+  obtain ⟨v, hv⟩ := h hloc hell hr₀ hη μ le_rfl u (hg.toLp _) (by
+    have hgv : (hg.toLp _ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[volume]
+        fun x => f x - μ * Wkp.value 2 u x := by
+      rw [← Measure.ae_restrict_coe_opens_top]
+      exact hg.coeFn_toLp
+    filter_upwards [heq, hgv] with x hx hx'
+    rw [hx, hx'])
+  refine ⟨v, hv, ?_⟩
+  rw [← Measure.ae_restrict_coe_opens_top] at hv ⊢
+  exact Wkp.iteratedGradient_ae_eq_of_value_ae_eq 1 hv
 
 /-- **Integrability gain for coefficients of vanishing mean oscillation** (the counterpart of
 Gilbarg–Trudinger, Lemma 9.16, on the whole space). Let `1 < p, r < ∞` and let `a` be a
@@ -351,7 +477,9 @@ continuous in general, whose operators `a(x)` have vanishing mean oscillation. L
 Then `u ∈ W^{2,r}(ℝ^{n+1})`: its value is the value of an element `v` of `W^{2,r}(ℝ^{n+1})`, and
 the weak Hessians of `u` and `v` agree almost everywhere. For coefficients uniformly close to a
 constant elliptic operator this is
-`TauCeti.exists_wkp_value_ae_eq_of_trace_comp_iteratedGradient_eq_of_norm_sub_le`. -/
+`TauCeti.exists_wkp_value_ae_eq_of_trace_comp_iteratedGradient_eq_of_norm_sub_le`; for
+coefficients whose mean oscillation is small at one radius it is
+`TauCeti.PDE.exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le`. -/
 theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO (hp : 1 < p) (hp_top : p ≠ ⊤)
     {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : 1 < r) (hr_top : r ≠ ⊤) {lam Lam : ℝ}
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
@@ -367,23 +495,11 @@ theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO (hp : 1 < p) (hp_to
       (Wkp.iteratedGradient 1 v : EuclideanSpace ℝ (Fin (n + 1)) →
         EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) =ᵐ[volume]
         Wkp.iteratedGradient 1 u := by
-  obtain ⟨lam₀, -, h⟩ :=
-    exists_forall_exists_value_ae_eq_of_sum_mul_inner_sub_mul_eq_of_memVMO hp hp_top hr hr_top
-      hvmo hell
-  have hg : MemLp (fun x => f x - lam₀ * Wkp.value 2 u x) r
-      ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-        (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))) :=
-    (hf.sub (hur.const_mul lam₀)).mono_measure Measure.restrict_le_self
-  obtain ⟨v, hv⟩ := h lam₀ le_rfl u (hg.toLp _) (by
-    have hgv : (hg.toLp _ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) =ᵐ[volume]
-        fun x => f x - lam₀ * Wkp.value 2 u x := by
-      rw [← Measure.ae_restrict_coe_opens_top]
-      exact hg.coeFn_toLp
-    filter_upwards [heq, hgv] with x hx hx'
-    rw [hx, hx'])
-  refine ⟨v, hv, ?_⟩
-  rw [← Measure.ae_restrict_coe_opens_top] at hv ⊢
-  exact Wkp.iteratedGradient_ae_eq_of_value_ae_eq 1 hv
+  obtain ⟨δ, hδ, h⟩ :=
+    exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le (n := n) hp hp_top hr hr_top lam Lam
+  obtain ⟨r₀, hr₀, hη⟩ := hvmo.exists_vmoModulus_mul_le (ENNReal.ofReal_pos.2 hδ)
+    (by norm_num : (0 : ℝ) < 16)
+  exact h hvmo.memBMO.locallyIntegrable hell hr₀ hη u hf hur heq
 
 end PDE
 

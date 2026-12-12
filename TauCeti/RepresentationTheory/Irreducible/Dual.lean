@@ -11,7 +11,9 @@ public import TauCeti.RepresentationTheory.Irreducible
 # Irreducibility of contragredient representations
 
 The contragredient of a finite-dimensional irreducible group representation over a field is
-irreducible. The proof uses the annihilator correspondence for subrepresentations.
+irreducible. The proof uses the annihilator correspondence for subrepresentations. As a
+consequence, the translates `ℓ ∘ₗ ρ g` of any nonzero linear form `ℓ` span the dual space
+(`Representation.IsIrreducible.span_range_comp_eq_top`).
 -/
 
 public section
@@ -37,5 +39,18 @@ theorem IsIrreducible.dual {ρ : Representation k G V} (hρ : ρ.IsIrreducible) 
     apply Subrepresentation.toSubmodule_injective
     rw [← hS, ← Subrepresentation.toSubmodule_dualCoannihilator, h]
     simp
+
+/-- **The translates of a nonzero linear form span the dual.** For a finite-dimensional
+irreducible group representation `ρ` and a nonzero linear form `ℓ`, the forms `ℓ ∘ₗ ρ g` span
+`Module.Dual k V`: these are the translates of `ℓ` under the irreducible contragredient. -/
+theorem IsIrreducible.span_range_comp_eq_top {ρ : Representation k G V} (hρ : ρ.IsIrreducible)
+    {ℓ : Module.Dual k V} (hℓ : ℓ ≠ 0) :
+    Submodule.span k (Set.range fun g ↦ ℓ ∘ₗ ρ g) = ⊤ := by
+  have := hρ.dual
+  rw [← IsIrreducible.span_range_apply_eq_top (ρ := ρ.dual) hℓ,
+    ← (Equiv.inv G).surjective.range_comp fun g ↦ ρ.dual g ℓ]
+  congr
+  ext g x
+  simp [Module.Dual.transpose_apply]
 
 end Representation

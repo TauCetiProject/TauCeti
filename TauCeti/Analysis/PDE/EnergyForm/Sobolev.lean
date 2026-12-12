@@ -167,12 +167,6 @@ private theorem jetField_zero_ae : jetField (0 : W1p mu Omega p) =ᵐ[mu.restric
   rw [jetField_apply, hval, hgrad]
   exact Prod.ext hx hy
 
-private theorem jetField_add_ae (u v : W1p mu Omega p) :
-    jetField (u + v) =ᵐ[mu.restrict Omega] fun x => jetField u x + jetField v x := by
-  filter_upwards [W1p.value_add_ae u v, W1p.gradient_add_ae u v] with x hx hy
-  simp only [jetField_apply]
-  exact Prod.ext hx hy
-
 private theorem jetField_smul_ae (r : ℝ) (u : W1p mu Omega p) :
     jetField (r • u) =ᵐ[mu.restrict Omega] fun x => r • jetField u x := by
   filter_upwards [W1p.value_smul_ae r u, W1p.gradient_smul_ae r u] with x hx hy

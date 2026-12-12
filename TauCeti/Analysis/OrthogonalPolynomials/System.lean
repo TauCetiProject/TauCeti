@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.OrthogonalPolynomials.Basic
 public import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Algebra.Polynomial.Sequence
+import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 
 /-!
 # Orthogonal systems, their constants and the orthonormal polynomials
@@ -125,6 +126,31 @@ when `μ` is finite, and `0` when it is infinite. -/
 @[simp]
 theorem normSq_monic_zero (μ : Measure ℝ) : normSq μ (monic μ) 0 = μ.real Set.univ := by
   simp [normSq_def, pairing_def]
+
+/-- Once a squared norm `h_k` of the monic orthogonal polynomials vanishes, so do all later ones:
+`monic μ k` vanishes on the support, and `monic μ n` differs from `X ^ (n - k) * monic μ k` by a
+polynomial of degree less than `n`. -/
+theorem normSq_monic_eq_zero_of_le
+    (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) {k n : ℕ} (hk : normSq μ (monic μ) k = 0)
+    (hkn : k ≤ n) : normSq μ (monic μ) n = 0 := by
+  rcases hkn.eq_or_lt with rfl | hlt
+  · exact hk
+  have hvan := (pairing_self_eq_zero_iff hint).1 ((normSq_def μ (monic μ) k).symm.trans hk)
+  have hdeg : (monic μ n - X ^ (n - k) * monic μ k).natDegree < n := by
+    refine IsMonicOfDegree.natDegree_sub_lt (by omega) ⟨natDegree_monic μ n, monic_monic μ n⟩ ?_
+    simpa [Nat.sub_add_cancel hkn] using
+      (isMonicOfDegree_X_pow ℝ (n - k)).mul ⟨natDegree_monic μ k, monic_monic μ k⟩
+  -- split the second argument as `(monic μ n - X ^ (n - k) * monic μ k) + X ^ (n - k) * monic μ k`
+  have h1 : pairing μ (monic μ n) (monic μ n - X ^ (n - k) * monic μ k) = 0 :=
+    pairing_monic_eq_zero hint hdeg
+  have h2 : pairing μ (monic μ n) (X ^ (n - k) * monic μ k) = 0 := by
+    rw [pairing_comm]
+    exact pairing_eq_zero_of_forall_mem_support (fun x hx => by simp [hvan x hx]) _
+  calc normSq μ (monic μ) n
+      = pairing μ (monic μ n)
+          (monic μ n - X ^ (n - k) * monic μ k + X ^ (n - k) * monic μ k) := by
+        rw [normSq_def, sub_add_cancel]
+    _ = 0 := by rw [pairing_add_right hint, h1, h2, add_zero]
 
 /-- The leading coefficient `k_n` of the orthonormal polynomial is `h_n^{-1/2}`, `h_n` being the
 squared norm of `monic μ n`. -/

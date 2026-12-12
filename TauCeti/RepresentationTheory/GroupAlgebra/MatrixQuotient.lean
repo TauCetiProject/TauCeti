@@ -91,8 +91,9 @@ theorem rangeRestrict_groupRingPiHom_eq_zero_iff (τ : ∀ s : κ, G →* A s)
 /-- The kernel of `MonoidAlgebra O G → (groupRingPiHom O τ).range` is the intersection of the
 kernels of the coordinate linear extensions `MonoidAlgebra.lift O (A s) G (τ s)`. -/
 theorem ker_rangeRestrict_groupRingPiHom (τ : ∀ s : κ, G →* A s) :
-    RingHom.ker (groupRingPiHom O τ).rangeRestrict =
-      ⨅ s : κ, RingHom.ker (MonoidAlgebra.lift O (A s) G (τ s)) := by
+    RingHom.ker ((groupRingPiHom O τ).rangeRestrict :
+        MonoidAlgebra O G →+* (groupRingPiHom O τ).range) =
+      ⨅ s : κ, RingHom.ker (MonoidAlgebra.lift O (A s) G (τ s) : MonoidAlgebra O G →+* A s) := by
   ext y
   simp [RingHom.mem_ker, rangeRestrict_groupRingPiHom_eq_zero_iff]
 

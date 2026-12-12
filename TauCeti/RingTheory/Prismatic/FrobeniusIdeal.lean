@@ -320,6 +320,12 @@ theorem Ir_span_qInteger (hq : φ q = q ^ p) (r : ℕ) :
     Ir φ (span {qInteger q p}) r = span {qInteger q (p ^ r)} := by
   rw [Ir_span_singleton, prod_pow_apply_qInteger hq]
 
+/-- If `φ(q) = q ^ p` then for `I = ([p]_q)` one has `[p ^ r]_q ∈ I_r`. -/
+theorem qInteger_pow_mem_Ir (hq : φ q = q ^ p) (r : ℕ) :
+    qInteger q (p ^ r) ∈ Ir φ (span {qInteger q p}) r := by
+  rw [Ir_span_qInteger hq]
+  exact mem_span_singleton_self _
+
 end QDeRham
 
 open QCrys in

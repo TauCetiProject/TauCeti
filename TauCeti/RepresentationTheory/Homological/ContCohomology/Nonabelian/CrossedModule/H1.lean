@@ -378,7 +378,7 @@ theorem gauge_gauge (z : OneCocycle G M) (v w : C(G, T)) :
     (z.gauge hM w).gauge hM v = z.gauge hM (v * w) :=
   OneCocycle.ext (funext fun g ↦ by simp [mul_assoc]) (funext₂ fun g k ↦ by
     simp only [gauge_defect, gauge_cochain, act_boundary_mul]
-    simp only [ContinuousMap.mul_apply, smul_mul', map_mul, mul_inv_rev]
+    simp only [mul_apply, smul_mul', map_mul, mul_inv_rev]
     group)
 
 variable [ContinuousSMul G H]
@@ -387,10 +387,10 @@ variable [ContinuousSMul G H]
 theorem twist_gauge (z : OneCocycle G M) (v : C(G, T)) (a : H) :
     (z.gauge hM v).twist a = (z.twist a).gauge hM (M.act a⁻¹ • v) :=
   OneCocycle.ext (funext fun g ↦ by
-    simp only [twist_cochain, gauge_cochain, ContinuousMap.smul_apply, MulAut.smul_def,
+    simp only [twist_cochain, gauge_cochain, smul_apply, MulAut.smul_def,
       boundary_act, inv_inv]
     group) (funext₂ fun g k ↦ by
-    simp only [twist_defect, gauge_defect, twist_cochain, ContinuousMap.smul_apply,
+    simp only [twist_defect, gauge_defect, twist_cochain, smul_apply,
       MulAut.smul_def, act_twist_smul_act]
     simp only [map_mul, map_inv])
 
@@ -414,9 +414,9 @@ instance setoid : Setoid (OneCocycle G M) where
         simp
     · rintro z z' z'' ⟨a, v, hp, hu⟩ ⟨b, w, hp', hu'⟩
       refine ⟨a * b, w * M.act b⁻¹ • v, fun g ↦ ?_, fun g k ↦ ?_⟩
-      · simp only [ContinuousMap.mul_apply, ContinuousMap.smul_apply, MulAut.smul_def]
+      · simp only [mul_apply, smul_apply, MulAut.smul_def]
         rw [hp', hp, boundary_mul_twist_twist]
-      · simp only [ContinuousMap.mul_apply, ContinuousMap.smul_apply, MulAut.smul_def]
+      · simp only [mul_apply, smul_apply, MulAut.smul_def]
         rw [hu', hp, hu, defect_twist_twist]
 
 theorem equiv_iff {z z' : OneCocycle G M} :

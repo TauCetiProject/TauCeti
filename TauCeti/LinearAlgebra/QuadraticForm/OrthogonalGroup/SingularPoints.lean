@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.Projectivization.Basic
 
 /-!
 # Singular points of a quadratic map
@@ -46,12 +47,16 @@ difference of two vectors that are not.
 * `QuadraticMap.singularPoints Q`: the set of singular points of `Q` in `ℙ K V`.
 * `QuadraticMap.singularPointsSubMulAction`: the singular points as an invariant subset for a
   subgroup of the orthogonal group of `Q`.
+* `QuadraticMap.singularPointsSubMulAction.mk`: the singular point `[v]` of a nonzero singular
+  vector `v`, as an element of the invariant subset.
 
 ## Main results
 
 * `QuadraticMap.mk_mem_singularPoints_iff`: the point `[v]` is singular exactly when `Q v = 0`.
 * `QuadraticMap.smul_mem_singularPoints_iff`: an isometry preserves and reflects singularity of
   points.
+* `QuadraticMap.polar_rep_mk_eq_zero_iff`: orthogonality to the chosen representative of the
+  point `[w]` is orthogonality to `w`.
 * `QuadraticMap.exists_forall_apply_eq_smul_of_forall_mem_span`: a linear map preserving every
   singular line is a scalar.
 * `QuadraticMap.mem_center_of_forall_smul_eq`: an element of a group of isometries that fixes
@@ -136,9 +141,44 @@ variable {hH} in
 theorem map_rep_eq_zero (p : singularPointsSubMulAction hH) : Q (p : ℙ K V).rep = 0 :=
   mem_singularPoints_iff.mp p.property
 
+variable {hH} in
+/-- The chosen representative of a singular point does not lie on the line spanned by the chosen
+representative of a different singular point. -/
+theorem rep_notMem_span_rep_of_ne {p q : singularPointsSubMulAction hH} (h : p ≠ q) :
+    (p : ℙ K V).rep ∉ K ∙ (q : ℙ K V).rep :=
+  fun hmem => h (Subtype.ext (Projectivization.rep_mem_span_rep_iff.mp hmem))
+
+/-- **The singular point of a singular vector**: the point `[v]` of a nonzero vector `v` with
+`Q v = 0`, as an element of the invariant subset of singular points. -/
+def singularPointsSubMulAction.mk {v : V} (hv : v ≠ 0) (hQv : Q v = 0) :
+    singularPointsSubMulAction hH :=
+  ⟨Projectivization.mk K v hv, (mk_mem_singularPoints_iff hv).mpr hQv⟩
+
+/-- The singular point of a nonzero singular vector `v` is the point `[v]` of projective space. -/
+@[simp]
+theorem singularPointsSubMulAction.coe_mk {v : V} (hv : v ≠ 0) (hQv : Q v = 0) :
+    (singularPointsSubMulAction.mk hH hv hQv : ℙ K V) = Projectivization.mk K v hv :=
+  (rfl)
+
 end SubMulAction
 
 end Points
+
+section Polar
+
+variable {K V N : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup N] [Module K N]
+  {Q : QuadraticMap K V N}
+
+/-- Whether a vector is orthogonal to the chosen representative of the point `[w]` does not depend
+on the choice: it is orthogonal to the representative exactly when it is orthogonal to `w`. -/
+@[simp]
+theorem polar_rep_mk_eq_zero_iff {v w : V} (hw : w ≠ 0) :
+    polar Q v (Projectivization.mk K w hw).rep = 0 ↔ polar Q v w = 0 := by
+  obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep K w hw
+  rw [← ha, Units.smul_def, polar_smul_right]
+  exact a.isUnit.smul_eq_zero
+
+end Polar
 
 section Kernel
 

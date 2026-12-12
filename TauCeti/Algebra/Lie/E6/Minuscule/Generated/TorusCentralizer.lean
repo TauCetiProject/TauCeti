@@ -67,7 +67,8 @@ theorem mem_centralizerPointsSubgroup_iff_isDiag (A : CommAlgCat.{v} R)
   rw [hcomp, GeneralLinear.centralizerHopfIdeal_weightTorus_le_ker_iff_isDiag _
     DynkinType.e6MinusculeWeight_injective] at h
   rw [BialgHom.centralizerPointsSubgroup, CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-  simpa only [IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker, HopfIdeal.mem_toIdeal] using h.symm
+  simpa only [IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker, HopfIdeal.mem_toIdeal,
+    RingHom.coe_coe] using h.symm
 
 /-- On every value algebra, the schematic torus centralizer is the inverse image of the full
 diagonal torus under the generated carrier's closed matrix embedding. -/
