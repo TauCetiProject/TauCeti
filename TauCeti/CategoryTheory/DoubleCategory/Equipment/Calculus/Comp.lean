@@ -530,6 +530,25 @@ private theorem tightOp_unop_compReassocIso_inv {a' a c b' b d : D}
   -- frame equality proofs.
   rfl
 
+/-- Tight duality takes the inverse composite-restriction comparison to the forward
+composite-extension comparison. -/
+theorem Extension.compOfConjointCompanionIso_hom_eq_unop {a c e b d e' : D}
+    {f : a ⟶ c} {h : c ⟶ e} {g : b ⟶ d} {k : d ⟶ e'}
+    (FH : Conjoint (f ≫ h)) (H : Conjoint h) (F : Conjoint f)
+    (GK : Companion (g ≫ k)) (K : Companion k) (G : Companion g) (m : Loose a b) :
+    (Extension.compOfConjointCompanionIso FH H F GK K G m).hom =
+      TightOp.Cell.unop
+        (Restriction.compOfCompanionConjointIso
+          ((Companion.tightOpEquivConjoint (f ≫ h)).symm FH)
+          ((Companion.tightOpEquivConjoint h).symm H)
+          ((Companion.tightOpEquivConjoint f).symm F)
+          ((Conjoint.tightOpEquivCompanion (g ≫ k)).symm GK)
+          ((Conjoint.tightOpEquivCompanion k).symm K)
+          ((Conjoint.tightOpEquivCompanion g).symm G) (TightOp.opLoose m)).inv :=
+  (tightOp_unop_compReassocIso_inv
+    (Companion.tightOpEquivConjoint_symm_compIso_inv FH F H)
+    (Conjoint.tightOpEquivCompanion_symm_compIso_inv GK G K) m).symm
+
 /-- Vertically composing the composite extension cell with
 `Extension.compOfConjointCompanionIso.hom` recovers the iterated extension cell. -/
 @[simp]
@@ -555,13 +574,7 @@ theorem Extension.cell_vcomp_compOfConjointCompanionIso_hom {a c e b d e' : D} {
       (Restriction.ofCompanionConjoint F' (TightOp.opLoose m) G').cell rfl rfl)
     (Restriction.ofCompanionConjoint FH' (TightOp.opLoose m) GK').cell
     (Restriction.compOfCompanionConjointIso_hom_vcomp FH' H' F' GK' K' G' (TightOp.opLoose m))
-  have hunop :
-      TightOp.Cell.unop eIso.inv =
-        (Extension.compOfConjointCompanionIso FH H F GK K G m).hom :=
-    tightOp_unop_compReassocIso_inv
-      (Companion.tightOpEquivConjoint_symm_compIso_inv FH F H)
-      (Conjoint.tightOpEquivCompanion_symm_compIso_inv GK G K) m
-  rw [← hunop]
+  rw [Extension.compOfConjointCompanionIso_hom_eq_unop]
   exact h1
 
 /-- Vertically composing the iterated extension cell with
