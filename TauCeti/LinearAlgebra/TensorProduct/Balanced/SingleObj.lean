@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Basic
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Linear
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Functor
 
 import Mathlib.Algebra.Category.ModuleCat.Abelian
@@ -33,7 +34,17 @@ For an algebra `A` over a commutative ring `R`, the same comparison identifies t
 abelian group of the `R`-module `M ⊗_A N` with the coend tensor
 (`TauCeti.BalancedTensorProduct.tensorObjForgetIso`), naturally in both modules
 (`TauCeti.BalancedTensorProduct.functorForgetIso`). Since the coend tensor with a fixed module is a
-left adjoint, it follows that `M ⊗_A -` is right exact.
+left adjoint, it follows that `M ⊗_A -` is right exact. The scalar identities `r • 𝟙` of the
+`R`-linear category `SingleObj Aᵐᵒᵖ` act on the left module as the scalars `algebraMap R A r`, so
+this comparison is `R`-linear: the `R`-module `M ⊗_A N` is the `R`-linear coend tensor product
+`ModCat.linearTensor R`, naturally in both modules
+(`TauCeti.BalancedTensorProduct.functorLinearIso`).
+
+## References
+
+* B. Mitchell, *Rings with several objects*, Adv. Math. 8 (1972), 1–161, §6, pp. 26–27 (the
+  tensor product of functors) and §11, pp. 50–52 (modules and tensor products over a category
+  linear over a commutative ring).
 -/
 
 public section
@@ -277,6 +288,105 @@ theorem functorForgetIso_hom_app_app (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleC
 theorem functorForgetIso_inv_app_app (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A) :
     ((functorForgetIso R A).inv.app M).app N = (tensorObjForgetIso R M N).inv :=
   functorForgetIsoOfIntIso_inv_app_app R _ _ _ M N
+
+/-- The comparison from the coend tensor product to the balanced tensor product commutes with the
+actions of `R`: on the coend side `r` acts through `r • 𝟙` on the left module over
+`SingleObj Aᵐᵒᵖ`, on the balanced side through `algebraMap R A r` on the left `A`-module. -/
+private theorem functorForgetIso_inv_app_app_smul (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A)
+    (r : R)
+    (y : ((ModCat.linearTensor R).obj ((moduleCatMulOppositeEquivModCatOp.{v} A).functor.obj M)).obj
+      ((moduleCatEquivModCat.{v} A).functor.obj N)) :
+    ((functorForgetIso R A).inv.app M).app N (r • y) =
+      HSMul.hSMul (β := ((functor R A).obj M).obj N) r
+        (((functorForgetIso R A).inv.app M).app N y) := by
+  have key : (ModCat.tensor.obj ((moduleCatMulOppositeEquivModCatOp.{v} A).functor.obj M)).map
+        (AdditiveFunctor.smulEnd R r ((moduleCatEquivModCat.{v} A).functor.obj N)) ≫
+          ((functorForgetIso R A).inv.app M).app N =
+      ((functorForgetIso R A).inv.app M).app N ≫
+        ((((functor R A).obj M).obj N).smul r).asHom := by
+    apply ModCat.tensorObj_hom_ext
+    intro X m n
+    obtain rfl : X = SingleObj.star Aᵐᵒᵖ := Subsingleton.elim _ _
+    let := moduleRight R M
+    let := moduleLeft R N
+    rw [CategoryTheory.comp_apply, CategoryTheory.comp_apply, ModCat.tensor_obj_map_tmul,
+      AdditiveFunctor.smulEnd_hom_app, functorForgetIso_inv_app_app]
+    -- The scalar identity acts on `n` as `algebraMap R A r`, which is the action of `r` on `N`,
+    -- and the balanced pure tensor is `R`-linear in its second entry.
+    exact (congrArg (fun n' ↦ (tensorObjForgetIso R M N).inv (ModCat.tmul _ m n'))
+      (moduleCatEquivModCat_functor_obj_obj_map_smul_id_apply A N _ r n)).trans
+        ((tensorObjForgetIso_inv_tmul R M N (m : M) _).trans
+          ((congrArg (tmul (M := M) (N := N) R A m) (moduleLeft_smul R N r n).symm).trans
+            ((tmul_smul (M := M) (N := N) R A r m n).trans
+              (congrArg (r • ·) (tensorObjForgetIso_inv_tmul R M N (m : M) (n : N)).symm))))
+  rw [ModCat.linearTensor_smul]
+  exact ConcreteCategory.congr_hom key y
+
+/-- The comparison `functorForgetIso` from the coend side, at a fixed right module, as a natural
+isomorphism of abelian-group functors whose source is the `R`-linear coend tensor product. -/
+private noncomputable abbrev functorForgetIsoInvApp (M : ModuleCat.{v} Aᵐᵒᵖ) :
+    Functor.moduleCoeff ((moduleCatEquivModCat.{v} A).functor ⋙
+        (ModCat.linearTensor R).obj ((moduleCatMulOppositeEquivModCatOp.{v} A).functor.obj M)) ≅
+      Functor.moduleCoeff ((functor R A).obj M) :=
+  Functor.isoWhiskerLeft (moduleCatEquivModCat.{v} A).functor
+      ((ModCat.linearTensorForgetIso R).app _) ≪≫ ((functorForgetIso R A).app M).symm
+
+private theorem functorForgetIsoInvApp_hom_app_apply (M : ModuleCat.{v} Aᵐᵒᵖ)
+    (N : ModuleCat.{v} A)
+    (y : ((ModCat.linearTensor R).obj ((moduleCatMulOppositeEquivModCatOp.{v} A).functor.obj M)).obj
+      ((moduleCatEquivModCat.{v} A).functor.obj N)) :
+    (functorForgetIsoInvApp R M).hom.app N y = ((functorForgetIso R A).inv.app M).app N y :=
+  congrArg (((functorForgetIso R A).inv.app M).app N)
+    (ModCat.linearTensorForgetIso_hom_app_app_apply R _ _ y)
+
+private theorem functorForgetIsoInvApp_inv_app_apply (M : ModuleCat.{v} Aᵐᵒᵖ)
+    (N : ModuleCat.{v} A) (z : ((functor R A).obj M).obj N) :
+    (functorForgetIsoInvApp R M).inv.app N z = ((functorForgetIso R A).hom.app M).app N z :=
+  ModCat.linearTensorForgetIso_inv_app_app_apply R _ _ _
+
+variable (A) in
+/-- **The balanced tensor product over a ring is the `R`-linear coend tensor product over its
+one-object category.** For an `R`-algebra `A`, the balanced tensor product bifunctor over `A`,
+valued in `R`-modules, is the `R`-linear coend tensor product bifunctor `ModCat.linearTensor R`
+over `SingleObj Aᵐᵒᵖ` along `moduleCatMulOppositeEquivModCatOp` and `moduleCatEquivModCat`,
+naturally in both modules. Its underlying maps are those of `functorForgetIso`
+(`functorLinearIso_hom_app_app_apply`). -/
+noncomputable def functorLinearIso :
+    functor.{v} R A ≅
+      (moduleCatMulOppositeEquivModCatOp.{v} A).functor ⋙ ModCat.linearTensor R ⋙
+        (Functor.whiskeringLeft _ _ _).obj (moduleCatEquivModCat.{v} A).functor :=
+  NatIso.ofComponents
+    (fun M ↦ (Functor.isoOfModuleCoeffIso (functorForgetIsoInvApp R M) fun N r y ↦
+      (functorForgetIsoInvApp_hom_app_apply R M N (r • y)).trans
+        ((functorForgetIso_inv_app_app_smul R M N r y).trans
+          (congrArg _ (functorForgetIsoInvApp_hom_app_apply R M N y).symm))).symm)
+    fun f ↦ by
+      ext N z
+      simp only [NatTrans.comp_app, Iso.symm_hom, ModuleCat.hom_comp, LinearMap.comp_apply,
+        Functor.isoOfModuleCoeffIso_inv_app_apply]
+      -- Both sides are the two sides of the naturality square of `functorForgetIso` at `f`.
+      exact (functorForgetIsoInvApp_inv_app_apply R _ N _).trans
+        ((ConcreteCategory.congr_hom
+          (NatTrans.congr_app ((functorForgetIso R A).hom.naturality f) N) z).trans
+          ((ModCat.linearTensor_flip_map_hom_apply R _ _ _).symm.trans
+            (congrArg _ (functorForgetIsoInvApp_inv_app_apply R _ N z).symm)))
+
+/-- The `R`-linear comparison `functorLinearIso` has the same underlying maps as
+`functorForgetIso`. -/
+theorem functorLinearIso_hom_app_app_apply (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A)
+    (z : ((functor R A).obj M).obj N) :
+    ((functorLinearIso R A).hom.app M).app N z = ((functorForgetIso R A).hom.app M).app N z :=
+  (Functor.isoOfModuleCoeffIso_inv_app_apply (functorForgetIsoInvApp R M) _ N z).trans
+    (functorForgetIsoInvApp_inv_app_apply R M N z)
+
+/-- The inverse of the `R`-linear comparison `functorLinearIso` has the same underlying maps as
+the inverse of `functorForgetIso`. -/
+theorem functorLinearIso_inv_app_app_apply (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A)
+    (y : ((ModCat.linearTensor R).obj ((moduleCatMulOppositeEquivModCatOp.{v} A).functor.obj M)).obj
+      ((moduleCatEquivModCat.{v} A).functor.obj N)) :
+    ((functorLinearIso R A).inv.app M).app N y = ((functorForgetIso R A).inv.app M).app N y :=
+  (Functor.isoOfModuleCoeffIso_hom_app_apply (functorForgetIsoInvApp R M) _ N y).trans
+    (functorForgetIsoInvApp_hom_app_apply R M N y)
 
 /-- The balanced tensor product `M ⊗_A -` is right exact: on underlying abelian groups it is the
 coend tensor product with a module over `SingleObj Aᵐᵒᵖ`, which is a left adjoint. -/

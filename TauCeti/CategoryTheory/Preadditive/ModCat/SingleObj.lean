@@ -223,6 +223,16 @@ theorem moduleCatEquivModCat_functor_obj_obj_map (M : ModuleCat.{v} A)
       (DistribSMul.toAddMonoidHom M (MulOpposite.unop (α := A) f.unop)) :=
   singleObjFunctor_obj_map A M f
 
+/-- For an `R`-algebra `A`, the scalar identity `r • 𝟙 X` of the `R`-linear category
+`SingleObj Aᵐᵒᵖ` acts on a left module `M` as the scalar `algebraMap R A r` of `A`. -/
+theorem moduleCatEquivModCat_functor_obj_obj_map_smul_id_apply {R : Type*} [CommSemiring R]
+    [Algebra R A] (M : ModuleCat.{v} A) (X : (SingleObj Aᵐᵒᵖ)ᵒᵖ) (r : R) (x : M) :
+    ((moduleCatEquivModCat A).functor.obj M).obj.map (r • 𝟙 X) x = algebraMap R A r • x := by
+  rw [moduleCatEquivModCat_functor_obj_obj_map, Linear.unop_smul, unop_id, SingleObj.id_as_one,
+    Algebra.algebraMap_eq_smul_one]
+  -- The scalar `r • 1` of `Aᵐᵒᵖ` has underlying element `r • 1` of `A`.
+  rfl
+
 /-- The functor of `moduleCatEquivModCat A` sends a linear map to itself at every object. -/
 @[simp]
 theorem moduleCatEquivModCat_functor_map_hom_app {M N : ModuleCat.{v} A} (φ : M ⟶ N)
