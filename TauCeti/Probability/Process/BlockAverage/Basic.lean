@@ -147,6 +147,15 @@ theorem followingAverage_apply (n : ℕ) (ω : Ω) :
     followingAverage X n ω = 𝔼 i : Fin n, X (n + i) ω := by
   simp [followingAverage_def]
 
+/-- A prefix average of a scalar observable is its sum over the first n observations
+divided by n, with the empty prefix evaluating to zero. -/
+theorem prefixAverage_comp_apply {α K : Type*} [Semifield K] [CharZero K]
+    (f : α → K) (X : ℕ → Ω → α) (n : ℕ) (ω : Ω) :
+    prefixAverage (fun i ↦ f ∘ X i) n ω = (∑ i ∈ Finset.range n, f (X i ω)) / n := by
+  rw [prefixAverage_apply, Fintype.expect_eq_sum_div_card, Fintype.card_fin]
+  simp only [Function.comp_apply]
+  rw [Fin.sum_univ_eq_sum_range (fun i ↦ f (X i ω))]
+
 end Selections
 
 /-- The **fixed-start selection**: the window of length `n + 1` beginning at `r`. -/

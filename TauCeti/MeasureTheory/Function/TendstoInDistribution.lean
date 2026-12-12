@@ -45,6 +45,8 @@ distribution is preserved by maps continuous at almost every point of the limit 
 * `MeasureTheory.TendstoInDistribution.exists_measure_nnnorm_ge_le` — convergence in distribution
   implies boundedness in probability: for every `ε > 0` some radius `R` eventually has
   `μᵢ {‖Xᵢ‖ ≥ R} ≤ ε`.
+* `MeasureTheory.TendstoInDistribution.tendstoInMeasure_const` — convergence in distribution
+  to a constant in a pseudometric space implies convergence in measure to that constant.
 -/
 
 public section
@@ -209,5 +211,25 @@ theorem TendstoInDistribution.exists_measure_nnnorm_ge_le {l : Filter ι}
   simpa only [Set.preimage_ofPred_eq, nnDist_zero_left] using hi
 
 end BoundedInProbability
+
+/-- On a fixed probability space, convergence in distribution to a constant in a pseudometric
+space implies convergence in measure. The constant limit may be defined on a different space. -/
+theorem TendstoInDistribution.tendstoInMeasure_const
+    {F Ω₀ : Type*} [PseudoMetricSpace F] [MeasurableSpace F] [OpensMeasurableSpace F]
+    [MeasurableSpace Ω₀] {P : Measure Ω₀} [IsProbabilityMeasure P]
+    {l : Filter ι} {X : ι → Ω₀ → F} {c : F}
+    (h : TendstoInDistribution X l (fun _ ↦ c) (fun _ ↦ P) μ') :
+    TendstoInMeasure P X l (fun _ ↦ c) := by
+  rw [tendstoInMeasure_iff_dist]
+  intro ε hε
+  let s := {x : F | ε ≤ dist x c}
+  have hs : IsClosed s := isClosed_le continuous_const (by fun_prop)
+  have hz : μ' ((fun _ : Ω' ↦ c) ⁻¹' s) = 0 := by
+    simp [Set.preimage, s, hε.not_ge]
+  have hb : frontier s ⊆ s := frontier_subset_closure.trans hs.closure_eq.subset
+  have H := h.tendsto_measure_preimage_of_null_frontier (s := s)
+    (measure_mono_null (Set.preimage_mono hb) hz)
+  rw [hz] at H
+  simpa only [Set.preimage, s, Set.mem_ofPred_eq] using H
 
 end MeasureTheory
