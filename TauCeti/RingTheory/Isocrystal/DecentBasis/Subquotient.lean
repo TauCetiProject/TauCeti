@@ -7,8 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.Fiber
-import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.InformationTheory.Coding.InformationSet
+import TauCeti.LinearAlgebra.LinearIndependent.Extend
 
 /-!
 # Decent bases of stable subspaces and quotients
@@ -72,15 +72,6 @@ variable {L N : Type*} [Field L] [AddCommGroup N] [Module L N] {σ : L →+* L}
   {Φ : N →ₛₗ[σ] N} {π : L} {r : ℕ} {ι : Type*} [Finite ι] {e : Basis ι L N} {a : ι → ℤ}
   {W : Submodule L N}
 
-/-- A subspace `W` has a basis indexed by a set `s` of coordinates of the finite basis `e`, whose
-coordinate functionals are the `e`-coordinates at `s`. -/
-private theorem exists_basis_repr_eq (e : Basis ι L N) (W : Submodule L N) :
-    ∃ (s : Set ι) (b : Basis s L W), ∀ (x : W) (j : s), b.repr x j = e.repr x j := by
-  obtain ⟨s, -, hs⟩ := TauCeti.exists_isInformationSet (W.map e.equivFun.toLinearMap)
-  refine ⟨s, (Pi.basisFun L s).map ((e.equivFun.submoduleMap W).trans hs.equiv).symm,
-    fun x j ↦ ?_⟩
-  simp
-
 /-- **Decent bases of stable subspaces.** If `Φ ^ r (e i) = π ^ (a i) • e i` on a finite basis
 `e`, every subspace `W` stable under `Φ ^ r` has a basis `b`, indexed by a set `s`
 of indices of `e`, with `Φ ^ r (b j) = π ^ (a j) • b j`. Its coordinate functionals are the
@@ -90,18 +81,16 @@ theorem exists_basis_iterate_eq_of_mapsTo (he : ∀ i, Φ^[r] (e i) = π ^ a i �
     ∃ (s : Set ι) (b : Basis s L W), (∀ (x : W) (j : s), b.repr x j = e.repr x j) ∧
       ∀ j : s, Φ^[r] (b j : N) = π ^ a j • (b j : N) := by
   classical
-  obtain ⟨s, b, hb⟩ := exists_basis_repr_eq e W
+  obtain ⟨s, b, hb⟩ := e.exists_basis_submodule_repr_eq W
   refine ⟨s, b, hb, fun j ↦ ?_⟩
   have hbj (i : s) : e.repr (b j : N) i = if j = i then 1 else 0 := by
     rw [← hb, b.repr_self, Finsupp.single_apply]
   -- `Φ ^ r (b j)` and `π ^ (a j) • b j` lie in `W` and have the same `s`-coordinates.
   have h : (⟨Φ^[r] (b j), hW _ (b j).property⟩ : W) = π ^ a j • b j :=
     b.repr.injective <| Finsupp.ext fun i ↦ by
-      rw [hb, hb, Submodule.coe_smul, map_smul, Finsupp.smul_apply, repr_iterate he, hbj,
-        smul_eq_mul]
-      split_ifs with h
-      · rw [← h, iterate_map_one, one_mul, mul_one]
-      · rw [iterate_map_zero, zero_mul, mul_zero]
+      rw [hb, hb, repr_iterate he]
+      simp only [hbj, Submodule.coe_smul, map_smul, Finsupp.smul_apply]
+      split_ifs with h <;> simp [h, iterate_map_one, iterate_map_zero]
   exact congrArg Subtype.val h
 
 variable (K : Type*) [CommRing K] [Module K N] [Algebra K L] [IsScalarTower K L N]
@@ -130,6 +119,14 @@ section Stable
 variable (hW : ∀ x ∈ W, Φ x ∈ W)
 include hW
 
+/-- The inclusion of a `Φ`-stable subspace intertwines the restriction of `Φ` with `Φ`. -/
+private theorem semiconj_subtype_restrict : Function.Semiconj W.subtype (Φ.restrict hW) Φ :=
+  fun x ↦ coe_restrict_apply hW x
+
+/-- The quotient map by a `Φ`-stable subspace intertwines `Φ` with the induced map. -/
+private theorem semiconj_mkQ_mapQ : Function.Semiconj W.mkQ Φ (W.mapQ W Φ hW) :=
+  fun x ↦ (Submodule.mapQ_apply W W Φ x).symm
+
 /-- The restriction of `Φ` to a `Φ`-stable subspace `W` has a decent basis: one indexed by a
 set `s` of indices of `e`, with the same exponents `a j`, whose coordinate functionals are the
 `e`-coordinates at `s`. -/
@@ -138,8 +135,8 @@ private theorem exists_basis_restrict_iterate_eq (he : ∀ i, Φ^[r] (e i) = π 
       ∀ j : s, (Φ.restrict hW)^[r] (b j) = π ^ a j • b j := by
   obtain ⟨s, b, hb, hbr⟩ := exists_basis_iterate_eq_of_mapsTo he
     (Set.MapsTo.iterate (f := Φ) (s := W) (fun x hx ↦ hW x hx) r)
-  have hsc : Function.Semiconj ((↑) : W → N) (Φ.restrict hW) Φ := fun _ ↦ rfl
-  exact ⟨s, b, hb, fun j ↦ Subtype.ext <| (hsc.iterate_right r (b j)).trans (hbr j)⟩
+  exact ⟨s, b, hb, fun j ↦ Subtype.ext <|
+    ((semiconj_subtype_restrict hW).iterate_right r (b j)).trans (hbr j)⟩
 
 /-- **The decent fibre of a subobject.** Let `W` be a `Φ`-stable subspace. If `N` has a finite
 basis `e` with `Φ ^ r (e i) = π ^ (a i) • e i`, `σ` preserves a valuation `v` with `v π ≠ 1` and
@@ -150,7 +147,7 @@ theorem map_subtype_decentFiber_restrict (hv : ∀ x, v (σ x) = v x) (hπ : π 
     (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) :
     ((Φ.restrict hW).decentFiber K π r).map (W.subtype.restrictScalars K) =
       W.restrictScalars K ⊓ Φ.decentFiber K π r := by
-  refine le_antisymm (le_inf ?_ (map_decentFiber_le W.subtype fun _ ↦ rfl)) ?_
+  refine le_antisymm (le_inf ?_ (map_decentFiber_le W.subtype (semiconj_subtype_restrict hW))) ?_
   · rintro _ ⟨x, -, rfl⟩
     exact x.property
   obtain ⟨s, b, hb, hbr⟩ := exists_basis_restrict_iterate_eq hW he
@@ -181,18 +178,12 @@ omit [Finite ι] in
 theorem exists_basis_mapQ_iterate_eq (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) :
     ∃ (t : Set ι) (c : Basis t L (N ⧸ W)), (∀ j : t, c j = W.mkQ (e j)) ∧
       ∀ j : t, (W.mapQ W Φ hW)^[r] (c j) = π ^ a j • c j := by
-  obtain ⟨t, -, -, hspan, hli⟩ := exists_linearIndepOn_extension (v := W.mkQ ∘ e)
-    (linearIndepOn_empty L _) (Set.empty_subset Set.univ)
-  have hli' : LinearIndependent L fun j : t ↦ W.mkQ (e j) := hli.linearIndependent
-  have htop : ⊤ ≤ Submodule.span L (Set.range fun j : t ↦ W.mkQ (e j)) := by
-    have h : Submodule.span L (Set.range (W.mkQ ∘ e)) = ⊤ := by
-      rw [Set.range_comp, ← Submodule.map_span, e.span_eq, Submodule.map_top,
-        Submodule.range_mkQ]
-    rw [← h, Submodule.span_le, ← Set.image_univ]
-    rwa [Set.image_eq_range _ t] at hspan
-  have hsc : Function.Semiconj W.mkQ Φ (W.mapQ W Φ hW) := fun _ ↦ rfl
-  refine ⟨t, Basis.mk hli' htop, fun j ↦ Basis.mk_apply _ _ _, fun j ↦ ?_⟩
-  rw [Basis.mk_apply, ← hsc.iterate_right r, he, map_smul]
+  obtain ⟨t, hli, hspan⟩ := TauCeti.exists_linearIndepOn_span_image_eq (K := L) (W.mkQ ∘ e)
+  have htop : ⊤ ≤ Submodule.span L (Set.range fun j : t ↦ (W.mkQ ∘ e) j) := by
+    rw [← Set.image_eq_range (W.mkQ ∘ e) t, hspan, Set.range_comp, ← Submodule.map_span,
+      e.span_eq, Submodule.map_top, Submodule.range_mkQ]
+  refine ⟨t, Basis.mk hli.linearIndependent htop, fun j ↦ Basis.mk_apply _ _ _, fun j ↦ ?_⟩
+  rw [Basis.mk_apply, Function.comp_apply, ← (semiconj_mkQ_mapQ hW).iterate_right r, he, map_smul]
 
 /-- **The decent fibre of a quotient.** Let `W` be a `Φ`-stable subspace. If `N` has a finite
 basis `e` with `Φ ^ r (e i) = π ^ (a i) • e i`, `σ` preserves a valuation `v` with `v π ≠ 1` and
@@ -203,7 +194,7 @@ theorem map_mkQ_decentFiber (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ 
     (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) :
     (Φ.decentFiber K π r).map (W.mkQ.restrictScalars K) =
       (W.mapQ W Φ hW).decentFiber K π r := by
-  refine le_antisymm (map_decentFiber_le W.mkQ fun _ ↦ rfl) ?_
+  refine le_antisymm (map_decentFiber_le W.mkQ (semiconj_mkQ_mapQ hW)) ?_
   obtain ⟨t, c, hc, hcr⟩ := exists_basis_mapQ_iterate_eq hW he
   rw [decentFiber_eq_span_range hv hπ hvπ hK hcr, Submodule.span_le]
   rintro _ ⟨j, rfl⟩
