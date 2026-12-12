@@ -39,7 +39,8 @@ where `1` is a line element, `f[d]` for a natural number `d` is the value of `f`
 variables equal to `1`.
 
 None of this needs the pre-λ structure to be special. Specialness enters with the scaling rule
-`pₙ[t g] = tⁿ pₙ[g]` for a line element `t`, which uses the multiplicativity of `ψⁿ`.
+`f[t g] = tⁿ f[g]` for `f` of degree `n` and a line element `t`: in a special λ-ring
+`λʳ(t g) = tʳ λʳ(g)`, and `f` is a polynomial of weighted degree `n` in the `eᵣ`.
 
 ## Main definitions
 
@@ -60,9 +61,11 @@ None of this needs the pre-λ structure to be special. Specialness enters with t
   `f[g + h] = ∑ f₁[g] f₂[h]`, `f[0] = ε(f)` and `f[-g] = (S f)[g]`.
 * `TauCeti.SymmetricFunction.plethysm_sum_of_isLine`: plethysm with a sum of line elements is the
   evaluation at those elements.
-* `TauCeti.SymmetricFunction.plethysm_zsmul_of_stablePsum`,
-  `TauCeti.SymmetricFunction.plethysm_mul_of_stablePsum_of_isLine`: `pₙ[c g] = c pₙ[g]` for an
-  integer `c`, and `pₙ[t g] = tⁿ pₙ[g]` for a line element `t` of a special λ-ring.
+* `TauCeti.SymmetricFunction.plethysm_mul_of_isLine`: `f[t g] = tⁿ f[g]` for `f` of degree `n`
+  and a line element `t` of a special λ-ring, in particular
+  `TauCeti.SymmetricFunction.plethysm_mul_of_stablePsum_of_isLine`, `pₙ[t g] = tⁿ pₙ[g]`.
+* `TauCeti.SymmetricFunction.plethysm_zsmul_of_stablePsum`: `pₙ[c g] = c pₙ[g]` for an integer
+  `c`.
 
 ## References
 
@@ -222,12 +225,24 @@ theorem plethysm_zsmul_of_stablePsum (c : ℤ) (g : B) {n : ℕ} (hn : n ≠ 0) 
       c • plethysm R Λ g (DirectSum.of _ n (stablePsum R hn)) := by
   rw [plethysm_of_stablePsum, plethysm_of_stablePsum, map_zsmul]
 
+/-- **Scaling by a line element**: `f[t g] = tⁿ f[g]` for a symmetric function `f` of degree `n`
+and a line element `t` of a special λ-ring. Each `λʳ(t g) = tʳ λʳ(g)` carries the factor `tʳ`, and
+`f` is a polynomial of weighted degree `n` in the `eᵣ`. -/
+theorem plethysm_mul_of_isLine (hΛ : Λ.IsSpecial) {t : B} (ht : Λ.IsLine t) (g : B) {n : ℕ}
+    (f : stableSymmetricSubmodule R n) :
+    plethysm R Λ (t * g) (DirectSum.of _ n f) = t ^ n * plethysm R Λ g (DirectSum.of _ n f) := by
+  have hl : (fun r => Λ.lambda (r + 1) (t * g)) = fun r => t ^ (r + 1) * Λ.lambda (r + 1) g :=
+    funext fun r => by rw [mul_comm t, hΛ.lambda_mul_of_isLine ht, mul_comm]
+  rw [← (esymmAlgEquiv R).apply_symm_apply (DirectSum.of _ n f), esymmAlgEquiv_apply,
+    plethysm_esymmAlgHom, plethysm_esymmAlgHom, hl,
+    (isWeightedHomogeneous_esymmAlgEquiv_symm_of R f).aeval_pow_mul]
+
 /-- `pₙ[t g] = tⁿ pₙ[g]` for a line element `t` of a special λ-ring. -/
 theorem plethysm_mul_of_stablePsum_of_isLine (hΛ : Λ.IsSpecial) {t : B} (ht : Λ.IsLine t)
     (g : B) {n : ℕ} (hn : n ≠ 0) :
     plethysm R Λ (t * g) (DirectSum.of _ n (stablePsum R hn)) =
-      t ^ n * plethysm R Λ g (DirectSum.of _ n (stablePsum R hn)) := by
-  rw [plethysm_of_stablePsum, plethysm_of_stablePsum, hΛ.adams_mul, ht.adams_eq_pow hn]
+      t ^ n * plethysm R Λ g (DirectSum.of _ n (stablePsum R hn)) :=
+  plethysm_mul_of_isLine hΛ ht g (stablePsum R hn)
 
 end SymmetricFunction
 

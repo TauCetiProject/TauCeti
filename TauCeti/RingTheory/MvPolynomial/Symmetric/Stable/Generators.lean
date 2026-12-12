@@ -10,6 +10,8 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Complete
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Elementary
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Algebra
+import TauCeti.RingTheory.GradedAlgebra.DirectSum
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # The elementary, complete and power-sum symmetric functions, and the fundamental theorem
@@ -48,6 +50,9 @@ functions over a commutative ring. In finitely many variables this is Mathlib's
   at the elementary symmetric polynomials in every finite number of variables.
 * `TauCeti.SymmetricFunction.algHom_ext`: algebra homomorphisms out of `Λ_R` are determined by
   their values on the elementary symmetric functions.
+* `TauCeti.SymmetricFunction.isWeightedHomogeneous_esymmAlgEquiv_symm_of`: the polynomial in the
+  elementary symmetric functions representing a symmetric function of degree `n` has weighted
+  degree `n` for the weight `X r ↦ r + 1`.
 
 ## References
 
@@ -60,7 +65,7 @@ public section
 
 namespace TauCeti
 
-open MvPolynomial DirectSum
+open MvPolynomial _root_.DirectSum
 
 section CommSemiring
 
@@ -209,32 +214,16 @@ theorem specialization_esymmAlgHom (d : ℕ) (p : MvPolynomial ℕ R) :
     MvPolynomial.algHom_ext fun r => by simp
   exact DFunLike.congr_fun h p
 
-/-- Each monomial in the elementary symmetric functions is homogeneous. -/
-private theorem exists_esymmAlgHom_monomial_eq_of (s : ℕ →₀ ℕ) (a : R) :
-    ∃ (k : ℕ) (y : stableSymmetricSubmodule R k),
-      esymmAlgHom R (monomial s a) = DirectSum.of _ k y := by
-  refine induction_on_monomial (motive := fun p => ∃ (k : ℕ) (y : stableSymmetricSubmodule R k),
-    esymmAlgHom R p = DirectSum.of _ k y) (fun a => ?_) (fun p r hp => ?_) s a
-  · exact ⟨0, _, (esymmAlgHom R).commutes a⟩
-  · obtain ⟨k, y, hy⟩ := hp
-    exact ⟨_, _, by rw [map_mul, hy, esymmAlgHom_X, DirectSum.of_mul_of]⟩
-
 /-- The image of `TauCeti.SymmetricFunction.esymmAlgHom` contains the homogeneous components of its
 elements. -/
 private theorem of_esymmAlgHom_apply_mem_range (p : MvPolynomial ℕ R) (n : ℕ) :
     DirectSum.of _ n (esymmAlgHom R p n) ∈ (esymmAlgHom R).range := by
-  induction p using MvPolynomial.induction_on' with
-  | monomial s a =>
-    obtain ⟨k, y, hy⟩ := exists_esymmAlgHom_monomial_eq_of R s a
-    rw [hy]
-    obtain rfl | hnk := eq_or_ne n k
-    · rw [DirectSum.of_eq_same, ← hy]
-      exact AlgHom.mem_range_self _ _
-    · rw [DirectSum.of_eq_of_ne _ _ _ hnk, map_zero]
-      exact zero_mem _
-  | add p q hp hq =>
-    rw [map_add, DirectSum.add_apply, map_add]
-    exact add_mem hp hq
+  classical
+  -- `esymmAlgHom R` is the substitution `X r ↦ e_(r + 1)`, which is graded
+  refine (AlgHom.mem_range _).mpr ⟨weightedHomogeneousComponent (· + 1) n p, ?_⟩
+  rw [esymmAlgHom, MvPolynomial.aeval_weightedHomogeneousComponent
+    (summand R fun n => stableSymmetricSubmodule R n) (fun r => of_mem_summand (r + 1) _),
+    coe_decompose_summand]
 
 end SymmetricFunction
 
@@ -328,6 +317,20 @@ theorem esymmAlgEquiv_apply (p : MvPolynomial ℕ R) : esymmAlgEquiv R p = esymm
 theorem esymmAlgEquiv_symm_of_stableEsymm (r : ℕ) :
     (esymmAlgEquiv R).symm (DirectSum.of _ (r + 1) (stableEsymm R (r + 1))) = X r := by
   rw [AlgEquiv.symm_apply_eq, esymmAlgEquiv_apply, esymmAlgHom_X]
+
+/-- The inverse of the fundamental equivalence sends a symmetric function of degree `n` to a
+polynomial of weighted degree `n`, for the weight `X r ↦ r + 1`. -/
+theorem isWeightedHomogeneous_esymmAlgEquiv_symm_of {n : ℕ} (f : stableSymmetricSubmodule R n) :
+    IsWeightedHomogeneous (· + 1) ((esymmAlgEquiv R).symm (DirectSum.of _ n f)) n := by
+  have hinj := esymmAlgHom_injective R
+  have h : esymmAlgHom R ((esymmAlgEquiv R).symm (DirectSum.of _ n f)) ∈
+      summand R (fun n => stableSymmetricSubmodule R n) n := by
+    rw [← esymmAlgEquiv_apply, AlgEquiv.apply_symm_apply]
+    exact of_mem_summand (M := fun n => stableSymmetricSubmodule R n) n f
+  -- `esymmAlgHom R` is the substitution `X r ↦ e_(r + 1)`, and `e_(r + 1)` has degree `r + 1`
+  rw [esymmAlgHom] at hinj h
+  exact isWeightedHomogeneous_of_aeval_mem (summand R fun n => stableSymmetricSubmodule R n)
+    (fun r => of_mem_summand (r + 1) _) hinj h
 
 /-- In `d` variables, the polynomial in the elementary symmetric functions representing a symmetric
 function `x` becomes the specialization of `x` when the elementary symmetric polynomials are
