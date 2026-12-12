@@ -67,9 +67,8 @@ theorem resolutionIntertwinerWord_eq_prod (t : ℕ) (h : t < n) :
 /-- On `t + 1` strands, the word uses every adjacent resolution intertwiner once. -/
 theorem resolutionIntertwinerWord_eq_prod_finRange (t : ℕ) :
     resolutionIntertwinerWord P t (by omega) =
-      (((List.finRange t).reverse).map (resolutionIntertwiner (n := t + 1) P)).prod := by
+      (((List.finRange (t + 1 - 1)).reverse).map (resolutionIntertwiner (n := t + 1) P)).prod := by
   rw [resolutionIntertwinerWord_eq_prod, List.take_of_length_le (by simp)]
-  rfl
 
 /-- A crossing beyond the word commutes with every factor of it. -/
 theorem commute_psi_resolutionIntertwinerWord (t : ℕ) (h : t < n)
@@ -110,11 +109,8 @@ theorem e_mul_resolutionIntertwinerWord (t : ℕ) (i : Fin (t + 1) → I) :
     e (P := P) i * resolutionIntertwinerWord P t (by omega) =
       resolutionIntertwinerWord P t (by omega) *
         e (i ∘ ((finRotate (t + 1))⁻¹ : Equiv.Perm (Fin (t + 1)))) := by
-  rw [resolutionIntertwinerWord_eq_prod_finRange]
-  have he := e_mul_resolutionIntertwiner_prod (P := P) (n := t + 1)
-    ((List.finRange (t + 1 - 1)).reverse) i
-  rw [← permCoxeterSystem_wordProd, permCoxeterSystem_wordProd_reverse_finRange] at he
-  simpa only [Nat.add_one_sub_one] using he
+  rw [resolutionIntertwinerWord_eq_prod_finRange, e_mul_resolutionIntertwiner_prod,
+    ← permCoxeterSystem_wordProd, permCoxeterSystem_wordProd_reverse_finRange]
 
 /-- A polynomial moves through the full word by the inverse cyclic rotation of variables. -/
 theorem resolutionIntertwinerWord_mul_orderedProdEval (t : ℕ)
@@ -123,11 +119,8 @@ theorem resolutionIntertwinerWord_mul_orderedProdEval (t : ℕ)
       orderedProdEval y (MvPolynomial.rename
         ((finRotate (t + 1))⁻¹ : Equiv.Perm (Fin (t + 1))) p) *
           resolutionIntertwinerWord P t (by omega) := by
-  rw [resolutionIntertwinerWord_eq_prod_finRange]
-  have he := resolutionIntertwiner_prod_mul_orderedProdEval (P := P) (n := t + 1)
-    ((List.finRange (t + 1 - 1)).reverse) p
-  rw [← permCoxeterSystem_wordProd, permCoxeterSystem_wordProd_reverse_finRange] at he
-  simpa only [Nat.add_one_sub_one] using he
+  rw [resolutionIntertwinerWord_eq_prod_finRange, resolutionIntertwiner_prod_mul_orderedProdEval,
+    ← permCoxeterSystem_wordProd, permCoxeterSystem_wordProd_reverse_finRange]
 
 /-- A sequence idempotent on the initial block moves through the word to the shifted block. -/
 theorem blockMap_e_mul_resolutionIntertwinerWord (t : ℕ) (i : Fin t → I) :
