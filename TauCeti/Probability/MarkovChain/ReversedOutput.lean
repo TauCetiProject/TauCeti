@@ -265,15 +265,13 @@ theorem markovChainLaw_marks_eq_mul_univ [Countable S] [MeasurableSingletonClass
     [IsMarkovKernel K] (h : IsReversedOutput π K mark p) (T : ℕ) (w : Fin T → C) :
     markovChainLaw π K {ω | ∀ k : Fin T, mark (ω k) (ω ((k : ℕ) + 1)) = w k} =
       (∏ k, p (w k)) * π Set.univ := by
-  have hset : {ω : ℕ → S | ∀ k : Fin T, mark (ω k) (ω ((k : ℕ) + 1)) = w k} =
-      ⋃ x, {ω | (∀ k : Fin T, mark (ω k) (ω ((k : ℕ) + 1)) = w k) ∧ ω T = x} := by
-    ext ω
-    simp
-  have hdisj : Pairwise (Function.onFun Disjoint fun x : S ↦
-      {ω : ℕ → S | (∀ k : Fin T, mark (ω k) (ω ((k : ℕ) + 1)) = w k) ∧ ω T = x}) :=
-    fun x y hxy ↦ Set.disjoint_left.mpr fun ω hx hy ↦ hxy (hx.2.symm.trans hy.2)
-  rw [hset, measure_iUnion hdisj (measurableSet_marks_eq T w)]
-  simp_rw [markovChainLaw_marks_eq h]
+  -- Split the event by the state at time `T`.
+  have hcell (x : S) : {ω : ℕ → S | ∀ k : Fin T, mark (ω k) (ω ((k : ℕ) + 1)) = w k} ∩
+      (fun ω ↦ ω T) ⁻¹' {x} =
+        {ω | (∀ k : Fin T, mark (ω k) (ω ((k : ℕ) + 1)) = w k) ∧ ω T = x} :=
+    Set.ext fun _ ↦ Iff.rfl
+  rw [← tsum_measure_inter_preimage_singleton (measurable_pi_apply T)]
+  simp_rw [hcell, markovChainLaw_marks_eq h]
   rw [ENNReal.tsum_mul_left, Measure.tsum_apply_singleton]
 
 end TauCeti.Probability
