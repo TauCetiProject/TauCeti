@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.List.Forall2
-public import TauCeti.Data.List.SignVariationsFilling
+public import TauCeti.Data.List.SignVariations.Filling
 
 /-!
 # Maximal sign variations of a vector
@@ -26,7 +26,8 @@ positive and totally nonnegative matrices.
 
 ## Main results
 
-* `signVariations_le_maxSignVariations`: `S⁻(x) ≤ S⁺(x)`.
+* `signVariations_le_maxSignVariations`: `S⁻(x) ≤ S⁺(x)`, with equality for vectors without zero
+  entries (`maxSignVariations_eq_signVariations`).
 * `maxSignVariations_add_signVariations_alternate`: for every `x : Fin (n + 1) → R` and its
   alternation `x'ᵢ = (-1)ⁱ xᵢ`, `S⁺(x) + S⁻(x') = n`. This includes `x = 0`.
 
@@ -40,6 +41,8 @@ positive and totally nonnegative matrices.
 -/
 
 public section
+
+namespace TauCeti
 
 variable {R : Type*}
 
@@ -71,8 +74,13 @@ theorem fillSigns_of_ne_zero (h : x i ≠ 0) : fillSigns x e i = x i := by
   simp [fillSigns_apply, h]
 
 /-- `fillSigns x e` gives a zero entry of `x` the value `1` or `-1` according to `e`. -/
+@[simp]
 theorem fillSigns_of_eq_zero (h : x i = 0) : fillSigns x e i = if e i then 1 else -1 := by
   simp [fillSigns_apply, h]
+
+/-- `fillSigns x e = x` when `x` has no zero entries. -/
+theorem fillSigns_eq_self (h : ∀ i, x i ≠ 0) : fillSigns x e = x :=
+  funext fun i ↦ fillSigns_of_ne_zero (h i)
 
 end FillSigns
 
@@ -113,6 +121,12 @@ theorem signVariations_le_maxSignVariations (x : Fin n → R) :
   (List.signVariations_le_of_forall₂ (List.forall₂_ofFn_left_iff.2
     ⟨fillSigns x fun _ ↦ true, fun _ h ↦ fillSigns_of_ne_zero h, rfl⟩)).trans
     (signVariations_fillSigns_le_maxSignVariations _)
+
+/-- For a vector without zero entries, `S⁺(x) = S⁻(x)`. -/
+theorem maxSignVariations_eq_signVariations (h : ∀ i, x i ≠ 0) :
+    maxSignVariations x = (List.ofFn x).signVariations :=
+  le_antisymm (maxSignVariations_le_iff.2 fun e ↦ by rw [fillSigns_eq_self h])
+    (signVariations_le_maxSignVariations x)
 
 end MaxSignVariations
 
@@ -184,3 +198,5 @@ theorem maxSignVariations_add_signVariations_alternate {n : ℕ} (x : Fin (n + 1
   omega
 
 end Duality
+
+end TauCeti

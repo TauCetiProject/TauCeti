@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.List.SignVariations
+public import TauCeti.Data.List.SignVariations.Basic
 
 /-!
 # Sign variations under deletion, filling and alternation
@@ -29,29 +29,12 @@ section Order
 
 variable {R : Type*} [Zero R] [LinearOrder R]
 
-/-- Inserting an entry into a list does not decrease its number of sign variations. -/
-theorem signVariations_append_le_append_cons (l₁ l₂ : List R) (a : R) :
-    signVariations (l₁ ++ l₂) ≤ signVariations (l₁ ++ a :: l₂) := by
-  rcases eq_or_ne a 0 with rfl | ha
-  · simp [signVariations_append]
-  rw [signVariations_append_cons_of_ne_zero _ _ ha, signVariations_append l₁ [a],
-    signVariations_append l₁ l₂, signVariations_singleton, firstSign_singleton,
-    signVariations_cons (a := a) l₂]
-  have hsa : SignType.sign a ≠ 0 := by rwa [ne_eq, sign_eq_zero_iff]
-  generalize SignType.sign a = s at hsa
-  generalize lastSign l₁ = u
-  generalize firstSign l₂ = v
-  cases s <;> cases u <;> cases v <;> simp_all <;> omega
-
 /-- Deleting entries of a list does not increase its number of sign variations. -/
 theorem Sublist.signVariations_le {l₁ l₂ : List R} (h : l₁ <+ l₂) :
     signVariations l₁ ≤ signVariations l₂ := by
-  suffices ∀ p : List R, signVariations (p ++ l₁) ≤ signVariations (p ++ l₂) by
-    simpa using this []
-  induction h with
-  | slnil => exact fun _ ↦ le_rfl
-  | cons a _ ih => exact fun p ↦ (ih p).trans (signVariations_append_le_append_cons p _ a)
-  | cons_cons a _ ih => exact fun p ↦ by simpa using ih (p ++ [a])
+  unfold signVariations
+  exact Nat.sub_le_sub_right (IsChain.length_le_length_destutter_ne
+    ((destutter_sublist _ _).trans ((h.map _).filter _)) (isChain_destutter _ _)) 1
 
 /-- Giving zero entries of a list arbitrary values does not decrease its number of sign
 variations. -/
@@ -143,8 +126,7 @@ theorem signVariations_ofFn_add_signVariations_ofFn_alternate {n : ℕ} (y : Fin
       funext i
       simp [pow_succ]
     have hfs : firstSign (ofFn fun i : Fin (n + 1) ↦ y i.succ) = SignType.sign (y 1) := by
-      rw [ofFn_succ, firstSign_cons_of_ne_zero _ (hy _)]
-      rfl
+      rw [ofFn_succ, firstSign_cons_of_ne_zero _ (hy _), Fin.succ_zero_eq_one]
     have hfs' : firstSign (Lalt.map fun b ↦ -1 * b) = -SignType.sign (y 1) := by
       rw [hLalt, ofFn_succ, map_cons, firstSign_cons_of_ne_zero _ (by simpa using hy 1)]
       simp [Left.sign_neg]
