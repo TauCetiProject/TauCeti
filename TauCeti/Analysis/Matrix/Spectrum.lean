@@ -119,6 +119,8 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
 * `Matrix.IsHermitian.prod_comp_eigenvalues` and `Matrix.IsHermitian.sum_comp_eigenvalues` — a
   product or sum of a function over the matrix-indexed eigenvalues is the same over the sorted
   eigenvalues.
+* `Matrix.spectrum_real_diagonal_ofReal`: the real spectrum of the diagonal matrix of real
+  numbers `d i`, read in `𝕜`, is the range of `d`.
 
 ## References
 
@@ -719,3 +721,18 @@ theorem exists_simultaneous_diagonal_real {ι : Type*} [Fintype ι] [DecidableEq
       hOL_mul, hOL]
 
 end Matrix.PosDef
+
+namespace Matrix
+
+variable {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- The real spectrum of a diagonal matrix with real entries, read in `𝕜`, is the set of its
+diagonal entries. -/
+@[simp]
+theorem spectrum_real_diagonal_ofReal (d : ι → ℝ) :
+    spectrum ℝ (diagonal (RCLike.ofReal ∘ d) : Matrix ι ι 𝕜) = Set.range d := by
+  rw [← spectrum.preimage_algebraMap 𝕜, spectrum_diagonal]
+  ext x
+  simp [RCLike.algebraMap_eq_ofReal]
+
+end Matrix
