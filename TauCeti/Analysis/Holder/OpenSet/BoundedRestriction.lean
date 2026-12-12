@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.Holder.OpenSet.Basic
 public import TauCeti.Geometry.Manifold.ContMDiff.Holder
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Topology.MetricSpace.Holder
-import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 
 /-!
@@ -29,33 +29,23 @@ namespace TauCeti
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {k : ℕ} {α : ℝ≥0} {f : E → F}
 
-/-- In model vector spaces, local Hölder differentiability gives a Hölder estimate on the
-ordinary iterated derivative throughout an open ball. -/
-theorem ContMDiffHolderAt.exists_holderOnWith_iteratedFDeriv_ball {x : E}
-    (h : ContMDiffHolderAt 𝓘(ℝ, E) 𝓘(ℝ, F) k α f x) :
-    ∃ r > 0, ∃ C : ℝ≥0, HolderOnWith C α (iteratedFDeriv ℝ k f) (ball x r) := by
-  obtain ⟨-, r, hr, C, -, -, hC⟩ := contMDiffHolderAt_iff.1 h
-  simp only [modelWithCornersSelf_coe, range_id, univ_inter, extChartAt_model_space_eq_id,
-    PartialEquiv.refl_coe, id_eq, writtenInExtChartAt_model_space] at hC
-  exact ⟨r, hr, C, hC.congr fun y hy ↦
-    iteratedFDerivWithin_of_isOpen k isOpen_ball hy⟩
-
 namespace CkHolderSpaceOn
 
 variable {Ω : Opens E}
 
 /-- Restrict a locally `C^{k,α}` map near the compact closure of an open set to its bounded
-Hölder space. -/
+Hölder space. `IsCompact.exists_holderOnWith_of_forall_mem_nhds_inter` supplies the uniform
+Hölder estimate, and `CkHolderSpaceOn.ofContDiffOn` bundles the restriction from this estimate
+and the derivative bounds. -/
 def ofContMDiffHolderOnClosure (hΩ : IsCompact (closure (Ω : Set E)))
     (hf : ContMDiffHolderOn 𝓘(ℝ, E) 𝓘(ℝ, F) k α f (closure (Ω : Set E))) :
     CkHolderSpaceOn k α Ω F := by
-  have hd (x : E) (hx : x ∈ closure (Ω : Set E)) : ContDiffAt ℝ k f x :=
-    contMDiffAt_iff_contDiffAt.1 (contMDiffHolderOn_iff.1 hf x hx).contMDiffAt
-  refine ofContDiffOn f (fun x hx ↦ (hd x (subset_closure hx)).contDiffWithinAt) ?_ ?_
+  have hc := contMDiffOn_iff_contDiffOn.1 hf.contMDiffOn
+  refine ofContDiffOn f (hc.mono subset_closure) ?_ ?_
   · intro j hj
-    obtain ⟨C, hC⟩ := hΩ.exists_bound_of_continuousOn (f := _root_.iteratedFDeriv ℝ j f)
-      (fun x hx ↦ ((hd x hx).continuousAt_iteratedFDeriv (by exact_mod_cast hj)).continuousWithinAt)
-    exact ⟨C, fun x ↦ hC x (subset_closure x.property)⟩
+    have hcj : ContDiffOn ℝ j f (closure (Ω : Set E)) := hc.of_le (by exact_mod_cast hj)
+    obtain ⟨C, hC⟩ := hcj.exists_bound_norm_iteratedFDeriv_of_isCompact_closure Ω.isOpen hΩ
+    exact ⟨C, fun x ↦ hC x x.property⟩
   · obtain ⟨C, hC⟩ := hΩ.exists_holderOnWith_of_forall_mem_nhds_inter
       (s := (Ω : Set E)) subset_closure (f := _root_.iteratedFDeriv ℝ k f) (α := α) (by
         intro x hx
