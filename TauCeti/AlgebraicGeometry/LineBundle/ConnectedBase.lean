@@ -23,7 +23,8 @@ Noetherian scheme `S`, and `c` a line-bundle class on `X`. Consider the two sets
 * over the local scheme `X ×_S Spec 𝒪_{S,s}`, an open set
   (`AlgebraicGeometry.Scheme.Hom.isOpen_setOf_lineBundleClass_pullback_fromSpecStalk_eq`).
 
-The second set is contained in the first, since the fibre lies over the local scheme. When
+The second set is contained in the first, since the fibre lies over the local scheme
+(`TauCeti.AlgebraicGeometry.LineBundleClass.pullback_fiberι_eq_one_of_pullback_fromSpecStalk`). When
 they coincide, that is when every fibre on which `c` is trivial has a trivialization of `c` over
 its local scheme, the set is open and closed. Over a connected base it is then empty or all of
 `S`. In the second case `c` is trivial over the preimages of an open cover of `S`; if moreover
@@ -45,8 +46,6 @@ on `E × E` is trivial on the fibre `E × {0}` and on no fibre `E × {a}` with `
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.LineBundleClass.pullback_fiberι_eq_one_of_pullback_fromSpecStalk`:
-  a class trivial over the local scheme at `s` is trivial on the fibre at `s`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.isClopen_setOf_pullback_fiberι_eq_one`: if
   triviality on each fibre propagates to the local scheme, the fibrewise trivial locus is open and
   closed.
@@ -75,18 +74,6 @@ namespace TauCeti.AlgebraicGeometry.LineBundleClass
 open _root_.AlgebraicGeometry
 
 variable {X S : Scheme.{u}}
-
-/-- **The fibre lies over the local scheme.** A line-bundle class trivial over the local scheme
-`X ×_S Spec 𝒪_{S,s}` is trivial on the fibre `X_s`. -/
-theorem pullback_fiberι_eq_one_of_pullback_fromSpecStalk (π : X ⟶ S) (s : S)
-    {c : LineBundleClass X} (h : pullback (Limits.pullback.fst π (S.fromSpecStalk s)) c = 1) :
-    pullback (π.fiberι s) c = 1 := by
-  -- `Spec κ(s) ⟶ S` factors through `Spec 𝒪_{S,s}`, so the fibre maps to the local scheme.
-  have h' := congrArg (pullback (Limits.pullback.lift
-    (Limits.pullback.fst π (S.fromSpecResidueField s))
-    (Limits.pullback.snd π (S.fromSpecResidueField s) ≫ Spec.map (S.residue s))
-    (by rw [Limits.pullback.condition, Category.assoc, Scheme.fromSpecResidueField]))) h
-  rwa [pullback_comp, Limits.pullback.lift_fst, pullback_one] at h'
 
 variable [IsLocallyNoetherian S] (π : X ⟶ S) [IsProper π] [Flat π] [GeometricallyIntegral π]
 
@@ -145,19 +132,20 @@ theorem eq_pullback_of_pullback_fiberι_eq_one {e : S ⟶ X} (he : e ≫ π = �
     c = pullback π (pullback e c) := by
   -- Apply the trivial case to `d = c / π^* e^* c`, which has the same fibres and local schemes.
   set d := c / pullback π (pullback e c)
+  -- `π^* e^* c` is trivial on `X ×_S T` whenever `T` has trivial Picard group.
+  have key (T : Scheme.{u}) [Subsingleton (LineBundleClass T)] (t : T ⟶ S) :
+      pullback (Limits.pullback.fst π t) d = pullback (Limits.pullback.fst π t) c := by
+    simp only [d, div_eq_mul_inv, pullback_mul, pullback_inv, pullback_fst_pullback_eq_one,
+      inv_one, mul_one]
+  -- The fibre `π.fiberι s` is by definition `pullback.fst π (S.fromSpecResidueField s)`.
   have hfib (s : S) : pullback (π.fiberι s) d = pullback (π.fiberι s) c := by
-    have h1 : pullback (π.fiberι s) (pullback π (pullback e c)) = 1 :=
-      pullback_fst_pullback_eq_one π _ _
-    simp only [d, div_eq_mul_inv, pullback_mul, pullback_inv, h1, inv_one, mul_one]
+    rw [Scheme.Hom.fiberι]
+    exact key _ _
   have hstalk (s : S) : pullback (Limits.pullback.fst π (S.fromSpecStalk s)) d =
-      pullback (Limits.pullback.fst π (S.fromSpecStalk s)) c := by
+      pullback (Limits.pullback.fst π (S.fromSpecStalk s)) c :=
     -- The Picard group of `Spec 𝒪_{S,s}` is trivial; the instance is stated for `Spec (.of R)`,
     -- a form in which instance search does not see the stalk.
-    have h1 :
-        pullback (Limits.pullback.fst π (S.fromSpecStalk s)) (pullback π (pullback e c)) = 1 :=
-      @pullback_fst_pullback_eq_one _ _ _ (subsingleton_spec_of_isLocalRing (S.presheaf.stalk s))
-        π _ _
-    simp only [d, div_eq_mul_inv, pullback_mul, pullback_inv, h1, inv_one, mul_one]
+    @key _ (subsingleton_spec_of_isLocalRing (S.presheaf.stalk s)) _
   refine div_eq_one.mp (eq_one_of_pullback_fiberι_eq_one π he hπ d (fun s hs ↦ ?_)
     ((hfib s₀).trans hs₀) (pullback_div_pullback_pullback_eq_one he c))
   rw [hstalk]
