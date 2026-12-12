@@ -191,6 +191,15 @@ instance _root_.AlgebraicGeometry.Scheme.Modules.sectionsFunctorPreservesLimitsO
   _root_.SheafOfModules.evaluationPreservesLimitsOfSize _ _
 
 variable {X} in
+/-- A monomorphism of `𝒪ₓ`-modules is injective on sections over every open, since taking
+sections preserves limits. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.app_injective_of_mono {M N : X.Modules}
+    (φ : M ⟶ N) [Mono φ] (U : X.Opens) : Function.Injective (φ.app U) := fun s t h ↦
+  (ModuleCat.mono_iff_injective _).mp ((Scheme.Modules.sectionsFunctor U).map_mono φ)
+    (by rwa [Scheme.Modules.sectionsFunctor_map_hom_apply,
+      Scheme.Modules.sectionsFunctor_map_hom_apply])
+
+variable {X} in
 /-- The sections over `U`, as a functor to abelian groups, send a morphism of `𝒪ₓ`-modules to
 its component `Scheme.Modules.Hom.app` over `U`, which is defined as this composite. -/
 lemma _root_.AlgebraicGeometry.Scheme.Modules.forget₂_map_sectionsFunctor_map (U : X.Opens)
