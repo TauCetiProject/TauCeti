@@ -9,7 +9,9 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.Deriv.Pi
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
+import Mathlib.Analysis.Calculus.FDeriv.Pi
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Normed.Module.FiniteDimension
@@ -56,6 +58,19 @@ public section
 open Filter Metric Set Topology
 
 namespace TauCeti
+
+/-- The matrix entry of a Fréchet derivative on a finite real coordinate space is the
+corresponding one-coordinate directional derivative. -/
+theorem toMatrix'_fderiv_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {f : (ι → ℝ) → (ι → ℝ)} {x : ι → ℝ} (hf : DifferentiableAt ℝ f x) (r j : ι) :
+    LinearMap.toMatrix' (fderiv ℝ f x : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)) r j =
+      deriv (fun t => f (Function.update x j t) r) (x j) := by
+  have hfx : HasFDerivAt f (fderiv ℝ f x) (Function.update x j (x j)) := by
+    simpa [Function.update_eq_self] using hf.hasFDerivAt
+  have hcomp := hfx.comp_hasDerivAt (x j) (hasDerivAt_update x j (x j))
+  have hcoord := (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) r).hasFDerivAt
+    |>.comp_hasDerivAt (x j) hcomp
+  simpa [LinearMap.toMatrix'_apply, Function.comp_def] using hcoord.deriv.symm
 
 variable {ι G : Type*} [Fintype ι] [DecidableEq ι] [NormedAddCommGroup G] [NormedSpace ℝ G]
 
