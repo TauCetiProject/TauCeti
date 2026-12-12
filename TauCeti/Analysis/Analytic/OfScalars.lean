@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Analytic.Composition
 public import Mathlib.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 import Mathlib.Analysis.Analytic.Uniqueness
@@ -41,6 +42,12 @@ of positive radius whose sums agree near `0` have the same coefficients
 field, complete or not, two scalar series that converge on a disc `‖z‖ < r` with `r > 0` to the
 same function have the same coefficients (`TauCeti.eq_of_forall_norm_lt_hasSum_mul_pow`; for
 convergence at every point, `TauCeti.eq_of_forall_hasSum_mul_pow`).
+
+For real coefficients, the series also has an explicit Taylor expansion at each real `x`
+with `|x| < R`, with coefficients `∑ₙ (n choose k) aₙ x^(n-k)`
+(`TauCeti.hasFPowerSeriesOnBall_ofScalars_tsum_choose`). This expansion is adapted from
+B. Braams, `lean-COMB` (<https://github.com/bjbraams/lean-COMB>), file
+`COMB/Asymptotics/Pringsheim.lean`, `hasFPowerSeriesOnBall_ofScalars_tsum_choose`.
 
 In any normed `𝕜`-algebra `A` with summable geometric series (not necessarily commutative), the
 higher geometric series `∑ₙ C(n + k, k) xⁿ` has convergence radius at least `1`
@@ -161,6 +168,25 @@ theorem changeOriginSeries_ofScalars_apply {𝕂 R : Type*} [NontriviallyNormedF
   simp_rw [hx]
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_finset_len, Fintype.card_fin]
 
+/-- Inside the ball of convergence of a scalar series, the binomially weighted coefficient
+series sums to the corresponding coefficient after changing the origin to `y`. -/
+theorem _root_.TauCeti.hasSum_choose_mul_mul_pow_changeOrigin_ofScalars
+    {𝕂 : Type*} [NontriviallyNormedField 𝕂] [CompleteSpace 𝕂] {c : ℕ → 𝕂} {y : 𝕂}
+    (hy : ‖y‖ₑ < (ofScalars 𝕂 c).radius) (k : ℕ) :
+    HasSum (fun n ↦ (n.choose k : 𝕂) * c n * y ^ (n - k))
+      ((ofScalars 𝕂 c).changeOrigin y k fun _ ↦ 1) := by
+  have hsum := hasSum_apply
+    (((ofScalars 𝕂 c).hasFPowerSeriesOnBall_changeOrigin k (pos_of_gt hy)).hasSum
+      (mem_eball_zero_iff.mpr hy)) fun _ ↦ (1 : 𝕂)
+  rw [zero_add] at hsum
+  -- Reindex along `l ↦ l + k`; the binomial coefficient vanishes at indices below `k`.
+  refine ((add_left_injective k).hasSum_iff fun n hn ↦ ?_).mp (hsum.congr_fun fun l ↦ ?_)
+  · simp [Nat.choose_eq_zero_of_lt (not_le.mp fun h ↦ hn ⟨n - k, Nat.sub_add_cancel h⟩)]
+  · simp only [Function.comp_apply, changeOriginSeries_ofScalars_apply,
+      Nat.add_sub_cancel, nsmul_eq_mul, smul_eq_mul, one_pow, mul_one]
+    rw [add_comm l k, Nat.choose_symm_add]
+    ring
+
 /-- Inside its ball of convergence, the iterated derivatives of a scalar power series are
 given by the termwise differentiated series. -/
 theorem _root_.HasFPowerSeriesOnBall.iteratedDeriv_eq_tsum_descFactorial_mul_pow
@@ -174,20 +200,12 @@ theorem _root_.HasFPowerSeriesOnBall.iteratedDeriv_eq_tsum_descFactorial_mul_pow
   have hderiv : iteratedDeriv n f y = (n.factorial : 𝕂) * p.changeOrigin y n fun _ ↦ 1 := by
     rw [iteratedDeriv_eq_iteratedFDeriv]
     simpa only [zero_add, nsmul_eq_mul] using ((hf.changeOrigin hy).factorial_smul 1 n).symm
-  have hsum := hasSum_apply
-    ((p.hasFPowerSeriesOnBall_changeOrigin n (hf.r_pos.trans_le hf.r_le)).hasSum
-      (mem_eball_zero_iff.mpr (hy.trans_le hf.r_le))) fun _ ↦ (1 : 𝕂)
-  rw [zero_add] at hsum
-  -- reindex along `l ↦ l + n`: the terms with `k < n` vanish since `k.descFactorial n = 0`
+  have hsum := TauCeti.hasSum_choose_mul_mul_pow_changeOrigin_ofScalars
+    (hy.trans_le hf.r_le) n
   rw [hderiv]
-  refine (((add_left_injective n).hasSum_iff fun k hk ↦ ?_).mp
-    ((hsum.mul_left _).congr_fun fun l ↦ ?_)).tsum_eq.symm
-  · simp [Nat.descFactorial_eq_zero_iff_lt.mpr (not_le.mp fun h ↦ hk ⟨k - n, Nat.sub_add_cancel h⟩)]
-  · simp only [Function.comp_apply, p, changeOriginSeries_ofScalars_apply, add_comm l n,
-      Nat.add_sub_cancel_left, Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul,
-      nsmul_eq_mul, smul_eq_mul, one_pow, mul_one]
-    rw [Nat.choose_symm_add]
-    ring
+  refine ((hsum.mul_left (n.factorial : 𝕂)).congr_fun fun k ↦ ?_).tsum_eq.symm
+  simp only [Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul]
+  ring
 
 /-- The iterated derivatives at zero of the sum of a scalar formal multilinear series over a
 complete nontrivially normed field recover its coefficients, up to the factorial normalization. -/
@@ -390,6 +408,72 @@ theorem le_radius_ofScalars_of_summable_sub {𝕜 : Type*} [DenselyNormedField �
     ENNReal.ofReal r ≤ (FormalMultilinearSeries.ofScalars 𝕜 a).radius :=
   FormalMultilinearSeries.le_radius_ofScalars_of_summable a fun z hz0 hz ↦ by
     simpa using h (z + z₀) (by simpa using hz0) (by simpa using eNorm_lt_ofReal_iff.1 hz)
+
+section RealCoefficients
+
+open FormalMultilinearSeries
+
+/-- `‖aₙ‖ = |aₙ|` for the power series with real coefficients `aₙ`. -/
+theorem norm_ofScalars_ofReal (a : ℕ → ℝ) (n : ℕ) :
+    ‖ofScalars ℂ (fun n ↦ (a n : ℂ)) n‖ = |a n| := by
+  rw [ofScalars_norm, Complex.norm_real, Real.norm_eq_abs]
+
+/-- Weighting the norm of a real scalar-series coefficient by a nonnegative power gives
+the absolute value of the corresponding real monomial. -/
+theorem norm_ofScalars_ofReal_mul_pow (a : ℕ → ℝ) {y : ℝ} (hy : 0 ≤ y) (n : ℕ) :
+    ‖ofScalars ℂ (fun n ↦ (a n : ℂ)) n‖ * (y.toNNReal : ℝ) ^ n = |a n * y ^ n| := by
+  rw [norm_ofScalars_ofReal, Real.coe_toNNReal _ hy, abs_mul, abs_pow, abs_of_nonneg hy]
+
+/-- If `∑ aₙ yⁿ` converges absolutely for a real `y`, then the radius of convergence of
+`∑ aₙ zⁿ` is at least `y`. -/
+theorem ofReal_le_radius_ofScalars_of_summable {a : ℕ → ℝ} {y : ℝ}
+    (h : Summable fun n ↦ a n * y ^ n) :
+    ENNReal.ofReal y ≤ (ofScalars ℂ fun n ↦ (a n : ℂ)).radius := by
+  rcases le_or_gt y 0 with hy | hy
+  · simp [ENNReal.ofReal_of_nonpos hy]
+  · refine le_radius_of_summable _ (h.abs.congr fun n ↦ ?_)
+    exact (norm_ofScalars_ofReal_mul_pow a hy.le n).symm
+
+/-- For a real `x` inside the disc of convergence of `∑ aₙ zⁿ`, the series
+`∑ₙ (n choose k) aₙ x^(n-k)` of the `k`-th Taylor coefficient at `x` converges. -/
+theorem summable_choose_mul_mul_pow {a : ℕ → ℝ} {x : ℝ}
+    (hxR : ENNReal.ofReal |x| < (ofScalars ℂ fun n ↦ (a n : ℂ)).radius) (k : ℕ) :
+    Summable fun n ↦ (n.choose k : ℝ) * a n * x ^ (n - k) := by
+  have hxn : ‖(x : ℂ)‖ₑ = ENNReal.ofReal |x| := by
+    rw [← ofReal_norm, Complex.norm_real, Real.norm_eq_abs]
+  have hf := (hasSum_choose_mul_mul_pow_changeOrigin_ofScalars
+    (c := fun n ↦ (a n : ℂ)) (y := (x : ℂ)) (by rwa [hxn]) k).summable
+  simp only [← Complex.ofReal_natCast, ← Complex.ofReal_pow, ← Complex.ofReal_mul] at hf
+  exact Complex.summable_ofReal.1 hf
+
+/-- **Taylor expansion at a real point.** Let the real `x` satisfy `|x| < R`, the radius of
+convergence of `f(z) = ∑ aₙ zⁿ`, with real coefficients. Then `f` has at `x` the power series
+`∑ₖ bₖ (z - x)ᵏ`, `bₖ = ∑ₙ (n choose k) aₙ x^(n-k)`, on the ball of radius `R - |x|`. -/
+theorem hasFPowerSeriesOnBall_ofScalars_tsum_choose {a : ℕ → ℝ} {x : ℝ}
+    (hxR : ENNReal.ofReal |x| < (ofScalars ℂ fun n ↦ (a n : ℂ)).radius) :
+    HasFPowerSeriesOnBall (fun z : ℂ ↦ ∑' n, (a n : ℂ) * z ^ n)
+      (ofScalars ℂ fun k ↦ ((∑' n, (n.choose k : ℝ) * a n * x ^ (n - k) : ℝ) : ℂ)) (x : ℂ)
+      ((ofScalars ℂ fun n ↦ (a n : ℂ)).radius - ENNReal.ofReal |x|) := by
+  set p := ofScalars ℂ fun n ↦ (a n : ℂ)
+  have hxn : (‖(x : ℂ)‖₊ : ℝ≥0∞) = ENNReal.ofReal |x| := by
+    rw [Complex.nnNorm_real, ← ENNReal.ofReal_coe_nnreal, coe_nnNorm, Real.norm_eq_abs]
+  have hr : 0 < p.radius := pos_of_gt hxR
+  -- the series of `f` recentred at `x` is the change of origin of `p` to `x`
+  have h := (p.hasFPowerSeriesOnBall hr).changeOrigin (y := (x : ℂ)) (by rwa [hxn])
+  rw [zero_add, hxn] at h
+  convert h using 1
+  · funext z
+    simp only [FormalMultilinearSeries.sum, p, ofScalars_apply_eq, smul_eq_mul]
+  -- its `k`-th coefficient is the sum of the change-of-origin series evaluated at `x` and `1`
+  rw [← ofScalars_coeff (p.changeOrigin x)]
+  congr 1
+  funext k
+  have hf := hasSum_choose_mul_mul_pow_changeOrigin_ofScalars
+    (c := fun n ↦ (a n : ℂ)) (y := (x : ℂ)) (by rwa [eNorm_eq_nnNorm, hxn]) k
+  simp only [← Complex.ofReal_natCast, ← Complex.ofReal_pow, ← Complex.ofReal_mul] at hf
+  rw [Complex.ofReal_tsum, hf.tsum_eq, coeff, Pi.one_def]
+
+end RealCoefficients
 
 open FormalMultilinearSeries in
 /-- **Uniqueness of coefficients on a disc.** Two scalar power series that converge on the disc
