@@ -162,17 +162,17 @@ theorem isResolventAt_generator (S : StronglyContinuousSemigroup X) [CompleteSpa
     S.resolventLeftInv hb lambda hlambda ⟨(x : X), by rw [← S.generator_domain]; exact x.property⟩
 
 /-- Every `lambda` beyond the growth exponent lies in the resolvent set of the generator. -/
-theorem mem_resolventSet_generator (S : StronglyContinuousSemigroup X) [CompleteSpace X]
+theorem mem_continuousResolventSet_generator (S : StronglyContinuousSemigroup X) [CompleteSpace X]
     {omega M : ℝ} (hb : S.HasGrowthBound omega M) {lambda : ℝ} (hlambda : omega < lambda) :
-    lambda ∈ LinearPMap.resolventSet S.generator :=
-  (S.isResolventAt_generator hb hlambda).mem_resolventSet
+    lambda ∈ LinearPMap.continuousResolventSet S.generator :=
+  (S.isResolventAt_generator hb hlambda).mem_continuousResolventSet
 
 /-- The half-line `(omega, ∞)` lies in the resolvent set of the generator — the hypothesis `hres`
 of the Hille--Yosida generation theorem, here in its (already available) converse direction. -/
-theorem Ioi_subset_resolventSet_generator (S : StronglyContinuousSemigroup X) [CompleteSpace X]
-    {omega M : ℝ} (hb : S.HasGrowthBound omega M) :
-    Set.Ioi omega ⊆ LinearPMap.resolventSet S.generator :=
-  fun _ hlambda => S.mem_resolventSet_generator hb hlambda
+theorem Ioi_subset_continuousResolventSet_generator (S : StronglyContinuousSemigroup X)
+    [CompleteSpace X] {omega M : ℝ} (hb : S.HasGrowthBound omega M) :
+    Set.Ioi omega ⊆ LinearPMap.continuousResolventSet S.generator :=
+  fun _ hlambda => S.mem_continuousResolventSet_generator hb hlambda
 
 /-- **The Laplace-transform bridge.** The resolvent of the generator, in the unbounded sense, is
 the Laplace transform `R(lambda) x = ∫₀^∞ e^{-λt} S(t) x dt`. -/
@@ -204,7 +204,8 @@ theorem resolvent_sub_resolvent_apply (S : StronglyContinuousSemigroup X)
         S.resolvent hbLambda lambda hlambda (S.resolvent hbMu mu hmu x) := by
   rw [← S.generator_resolvent_eq hbLambda hlambda, ← S.generator_resolvent_eq hbMu hmu]
   exact _root_.LinearPMap.resolvent_sub_resolvent_apply
-    (S.mem_resolventSet_generator hbLambda hlambda) (S.mem_resolventSet_generator hbMu hmu) x
+    (S.mem_continuousResolventSet_generator hbLambda hlambda)
+    (S.mem_continuousResolventSet_generator hbMu hmu) x
 
 /-- The resolvent identity
 `R(lambda) - R(mu) = (mu - lambda) R(lambda) R(mu)` as an equality of continuous linear maps. -/
@@ -217,8 +218,9 @@ theorem resolvent_sub_resolvent (S : StronglyContinuousSemigroup X)
       (mu - lambda) •
         (S.resolvent hbLambda lambda hlambda ∘L S.resolvent hbMu mu hmu) := by
   rw [← S.generator_resolvent_eq hbLambda hlambda, ← S.generator_resolvent_eq hbMu hmu]
-  exact _root_.LinearPMap.resolvent_sub_resolvent (S.mem_resolventSet_generator hbLambda hlambda)
-    (S.mem_resolventSet_generator hbMu hmu)
+  exact _root_.LinearPMap.resolvent_sub_resolvent
+    (S.mem_continuousResolventSet_generator hbLambda hlambda)
+    (S.mem_continuousResolventSet_generator hbMu hmu)
 
 /-- The resolvent identity for `resolventFun`, written in the ring `X →L[ℝ] X`. -/
 theorem resolventFun_sub_resolventFun (S : StronglyContinuousSemigroup X) {omega M : ℝ}
@@ -237,8 +239,8 @@ theorem resolvent_comm (S : StronglyContinuousSemigroup X) {omegaLambda MLambda 
     S.resolvent hbLambda lambda hlambda ∘L S.resolvent hbMu mu hmu =
       S.resolvent hbMu mu hmu ∘L S.resolvent hbLambda lambda hlambda := by
   rw [← S.generator_resolvent_eq hbLambda hlambda, ← S.generator_resolvent_eq hbMu hmu]
-  exact _root_.LinearPMap.resolvent_comm (S.mem_resolventSet_generator hbLambda hlambda)
-    (S.mem_resolventSet_generator hbMu hmu)
+  exact _root_.LinearPMap.resolvent_comm (S.mem_continuousResolventSet_generator hbLambda hlambda)
+    (S.mem_continuousResolventSet_generator hbMu hmu)
 
 end StronglyContinuousSemigroup
 
@@ -292,10 +294,10 @@ theorem resolvent_comm (S : ContractionSemigroup X) [CompleteSpace X]
       (by simpa using hlambda) (by simpa using hmu)
 
 /-- Every `lambda > 0` lies in the resolvent set of the generator of a contraction semigroup. -/
-theorem mem_resolventSet_generator (S : ContractionSemigroup X) [CompleteSpace X] {lambda : ℝ}
-    (hlambda : 0 < lambda) :
-    lambda ∈ LinearPMap.resolventSet S.toStronglyContinuousSemigroup.generator :=
-  S.toStronglyContinuousSemigroup.mem_resolventSet_generator S.hasGrowthBound
+theorem mem_continuousResolventSet_generator (S : ContractionSemigroup X) [CompleteSpace X]
+    {lambda : ℝ} (hlambda : 0 < lambda) :
+    lambda ∈ LinearPMap.continuousResolventSet S.toStronglyContinuousSemigroup.generator :=
+  S.toStronglyContinuousSemigroup.mem_continuousResolventSet_generator S.hasGrowthBound
     (by simpa using hlambda)
 
 /-- The resolvent of the generator of a contraction semigroup is its Laplace transform. -/
