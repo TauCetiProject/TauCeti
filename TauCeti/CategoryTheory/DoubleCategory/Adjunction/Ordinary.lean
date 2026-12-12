@@ -198,6 +198,46 @@ theorem mates_map_vComp {a b c d e f : B} {p : a ⟶ b} {q : c ⟶ d} {r : e ⟶
         ((ordinaryMatesDoubleIso B).hom.map β) :=
   (ordinaryLeftAdjointDoubleCategory B).transportIso_hom_map_vComp _ α β
 
+/-- The inverse square map takes the horizontal identity right-adjoint square back to the
+horizontal identity left-adjoint square, without boundary casts. -/
+@[simp↓]
+theorem mates_inv_map_hId (l : Adj.Hom a b) :
+    (ordinaryMatesDoubleIso B).inv.map ((ordinaryRightAdjointDoubleCategory B).hId l) =
+      (ordinaryLeftAdjointDoubleCategory B).hId l :=
+  (ordinaryLeftAdjointDoubleCategory B).transportIso_inv_map_hId _ l
+
+/-- The inverse square map takes the vertical identity right-adjoint square back to the
+vertical identity left-adjoint square, without boundary casts. -/
+@[simp↓]
+theorem mates_inv_map_vId (p : a ⟶ b) :
+    (ordinaryMatesDoubleIso B).inv.map ((ordinaryRightAdjointDoubleCategory B).vId p) =
+      (ordinaryLeftAdjointDoubleCategory B).vId p :=
+  (ordinaryLeftAdjointDoubleCategory B).transportIso_inv_map_vId _ p
+
+/-- The inverse square map preserves horizontal pasting: the inverse mate of a horizontal
+composite is the horizontal composite of the inverse mates, without boundary casts. -/
+@[simp↓]
+theorem mates_inv_map_hComp {a b c d e f : B} {p : a ⟶ b} {q : b ⟶ c}
+    {r : d ⟶ e} {t : e ⟶ f} {l : Adj.Hom a d} {m : Adj.Hom b e} {n : Adj.Hom c f}
+    (α : (ordinaryRightAdjointDoubleCategory B).Cell p r l m)
+    (β : (ordinaryRightAdjointDoubleCategory B).Cell q t m n) :
+    (ordinaryMatesDoubleIso B).inv.map ((ordinaryRightAdjointDoubleCategory B).hComp α β) =
+      (ordinaryLeftAdjointDoubleCategory B).hComp ((ordinaryMatesDoubleIso B).inv.map α)
+        ((ordinaryMatesDoubleIso B).inv.map β) :=
+  (ordinaryLeftAdjointDoubleCategory B).transportIso_inv_map_hComp _ α β
+
+/-- The inverse square map preserves vertical pasting: the inverse mate of a vertical
+composite is the vertical composite of the inverse mates, without boundary casts. -/
+@[simp↓]
+theorem mates_inv_map_vComp {a b c d e f : B} {p : a ⟶ b} {q : c ⟶ d} {r : e ⟶ f}
+    {l : Adj.Hom a c} {m : Adj.Hom b d} {n : Adj.Hom c e} {t : Adj.Hom d f}
+    (α : (ordinaryRightAdjointDoubleCategory B).Cell p q l m)
+    (β : (ordinaryRightAdjointDoubleCategory B).Cell q r n t) :
+    (ordinaryMatesDoubleIso B).inv.map ((ordinaryRightAdjointDoubleCategory B).vComp α β) =
+      (ordinaryLeftAdjointDoubleCategory B).vComp ((ordinaryMatesDoubleIso B).inv.map α)
+        ((ordinaryMatesDoubleIso B).inv.map β) :=
+  (ordinaryLeftAdjointDoubleCategory B).transportIso_inv_map_vComp _ α β
+
 /-- Horizontal identities have the right and inverse left unitors of the right adjoint. -/
 @[simp]
 theorem hId (l : Adj.Hom a b) :
