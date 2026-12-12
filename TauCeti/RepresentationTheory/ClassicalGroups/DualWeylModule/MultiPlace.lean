@@ -50,6 +50,7 @@ The basis theorem is proved by induction on `Fintype.card Φ` (via `Fin k` and
   `TauCeti.DualWeylModule.prod_rename_bideterminant_mem_multiDualWeylModule`: single-place
   embeddings, products of one-place dual Weyl vectors, and products of bideterminants of arbitrary
   fillings lie in `multiDualWeylModule`.
+* `TauCeti.DualWeylModule.X_mem_multiDualWeylModule`: first-column variables are members.
 * `TauCeti.DualWeylModule.rename_sigmaCongrLeft_mem_multiDualWeylModule_iff`: reindexing
   invariance of `multiDualWeylModule` along an equivalence of place index types.
 * `TauCeti.DualWeylModule.linearIndependent_prod_rename_bideterminant_ssytFilling` and
@@ -243,6 +244,27 @@ theorem prod_rename_bideterminant_mem_multiDualWeylModule {R : Type*} [CommRing 
     (∏ τ : Φ, rename (Sigma.mk τ) (bideterminant R (μ τ) (hμ τ) (T τ))) ∈
       multiDualWeylModule R N (fun τ s ↦ (μ τ).rowLen s) :=
   prod_rename_mem_multiDualWeylModule fun τ ↦ bideterminant_mem_dualWeylModule R (μ τ) (hμ τ) (T τ)
+
+/-- A variable of the first column at place `τ` is a multi-place dual Weyl vector of degree one in
+that column and zero elsewhere. -/
+theorem X_mem_multiDualWeylModule (τ : Φ) [NeZero (n τ)] (a : Fin (N τ)) :
+    (X ⟨τ, a, 0⟩ : MvPolynomial (Σ τ : Φ, Fin (N τ) × Fin (n τ)) R) ∈
+      multiDualWeylModule R N (Pi.single τ (Pi.single 0 1)) := by
+  rw [mem_multiDualWeylModule]
+  refine ⟨fun m hm σ s ↦ ?_, fun σ s t hst ↦ ?_⟩
+  · rw [X] at hm
+    rw [Finset.mem_singleton.mp (support_monomial_subset hm)]
+    rcases eq_or_ne σ τ with rfl | hσ
+    · rcases eq_or_ne s 0 with rfl | hs
+      · simp [Finsupp.single_apply]
+      · simp [hs, eq_comm]
+    · simp [hσ]
+  · rw [multiColumnOperation_X]
+    rcases eq_or_ne τ σ with rfl | hσ
+    · -- the column `0` of the variable is never a column `t > s`
+      have ht : (0 : Fin (n τ)) ≠ t := ((Fin.zero_le s).trans_lt hst).ne
+      simp [ht]
+    · simp [hσ]
 
 end ProdMem
 
