@@ -12,7 +12,6 @@ import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.SpecialFunctions.Bessel.J
 import TauCeti.Analysis.SpecialFunctions.Choose
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Limits
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.Analysis.SpecificLimits.Basic
 
 /-!
@@ -77,18 +76,7 @@ private theorem tendsto_contractionTerm {k e : ℕ → ℕ}
         Real.cos (x / l / 2) ^ (k l + e l - n - 2 * t) * Real.sin (x / l / 2) ^ (n + 2 * t))
       atTop (𝓝 ((-1) ^ t * (x / 2) ^ (2 * t + n) / (t ! * (t + n)!))) := by
   have hinv : Tendsto (fun l : ℕ ↦ ((l : ℝ))⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_nhds_zero_nat
-  have hθ : Tendsto (fun l : ℕ ↦ x / l / 2) atTop (𝓝 0) := by
-    simpa using (tendsto_const_div_atTop_nhds_zero_nat x).div_const 2
-  -- `l sin (x / (2 l)) → x / 2`, through `θ sinc θ = sin θ`.
-  have hsin : Tendsto (fun l : ℕ ↦ (l : ℝ) * Real.sin (x / l / 2)) atTop (𝓝 (x / 2)) := by
-    have h := ((Real.continuous_sinc.tendsto 0).comp hθ).const_mul (x / 2)
-    rw [Real.sinc_zero, mul_one] at h
-    refine h.congr' ?_
-    filter_upwards [eventually_ne_atTop 0] with l hl
-    have hl' : (l : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hl
-    rw [Function.comp_apply, ← Real.mul_sinc, ← mul_assoc]
-    congr 1
-    field_simp
+  have hsin := Real.tendsto_natCast_mul_sin_div_two x
   have hcos : Tendsto (fun l : ℕ ↦ Real.cos (x / l / 2) ^ (k l + e l - n - 2 * t)) atTop
       (𝓝 1) := by
     simpa only [div_right_comm x 2] using
