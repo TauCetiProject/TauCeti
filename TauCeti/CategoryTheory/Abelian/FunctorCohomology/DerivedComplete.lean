@@ -304,9 +304,9 @@ theorem isDerivedComplete_extWithAction {I : Ideal S}
     (N : C ⥤ AddCommGrpCat.{w}) (n : ℕ) :
     IsDerivedComplete I (ExtWithAction (moduleScalarAction Φ) N n) := by
   -- Remark (not part of the result): the product-over-`ℕ` argument (cohomology commutes
-  -- with the product of the telescope coefficients) would avoid the size hypotheses, but
-  -- it needs a lemma that `Ext` commutes with products in the second variable, which is
-  -- not currently available.
+  -- with the product of the telescope coefficients, `Ext.addEquivProduct`) is
+  -- `TauCeti.Abelian.ExtWithAction.isDerivedComplete_of_isIso`. It avoids the size
+  -- hypotheses, but needs enough injectives in `C ⥤ AddCommGrpCat` instead.
   have key : ∀ n : ℕ, ∀ N : C ⥤ AddCommGrpCat.{w},
       IsDerivedComplete I (ExtWithAction (moduleScalarAction Φ) N n) := by
     intro n
