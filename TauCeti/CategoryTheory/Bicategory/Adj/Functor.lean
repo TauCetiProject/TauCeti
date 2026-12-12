@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
+public import TauCeti.CategoryTheory.Bicategory.Adj.Basic
 
 /-!
 # Pseudofunctors on specified adjunctions
@@ -15,6 +16,8 @@ adjunctions. It maps both adjoints, the unit and counit, and both members of eac
 conjugate pair. Its identity and composition comparisons are the original comparisons
 on left adjoints and their inverses on right adjoints. This allows evaluation of path
 adjunctions to retain its bicategorical coherence, rather than only its local action.
+A strictly unitary pseudofunctor preserves identity adjunction arrows by equality;
+a strict 2-functor also preserves their composition by equality.
 
 The construction uses Mathlib's `Pseudofunctor.mapAdjunction` and Joël Riou's
 bicategory `Bicategory.Adj`.
@@ -153,3 +156,41 @@ instance (a b : Adj B) [(F.mapFunctor a.obj b.obj).Full] :
     exact ⟨{ τl := τ, τr := conjugateEquiv g.adj f.adj τ }, Adj.hom₂_ext hτ⟩
 
 end CategoryTheory.Pseudofunctor
+
+namespace CategoryTheory.StrictlyUnitaryPseudofunctor
+
+open Bicategory
+
+variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
+  {C : Type u₂} [Bicategory.{w₂, v₂} C] (F : StrictlyUnitaryPseudofunctor B C)
+
+/-- A strictly unitary pseudofunctor preserves the full specified identity adjunction as an arrow
+of the adjunction bicategory. -/
+@[simp]
+theorem mapAdj_map_id (a : Adj B) :
+    F.toPseudofunctor.mapAdj.map (𝟙 a) = 𝟙 (F.toPseudofunctor.mapAdj.obj a) := by
+  have h := (Adjunction.heq_iff_unit_counit rfl rfl
+    (heq_of_eq (F.map_id a.obj)) (heq_of_eq (F.map_id a.obj)) _ _).mp
+      (F.mapAdjunction_id_heq a.obj)
+  exact Adj.Hom.ext (F.map_id _) (F.map_id _) h.1 h.2
+
+end CategoryTheory.StrictlyUnitaryPseudofunctor
+
+namespace CategoryTheory.StrictPseudofunctor
+
+open Bicategory
+
+variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
+  {C : Type u₂} [Bicategory.{w₂, v₂} C] (F : StrictPseudofunctor B C)
+
+/-- A strict 2-functor preserves composition of full specified adjunction arrows. -/
+@[simp]
+theorem mapAdj_map_comp {a b c : Adj B} (f : a ⟶ b) (g : b ⟶ c) :
+    F.toPseudofunctor.mapAdj.map (f ≫ g) =
+      F.toPseudofunctor.mapAdj.map f ≫ F.toPseudofunctor.mapAdj.map g := by
+  have h := (Adjunction.heq_iff_unit_counit rfl rfl
+    (heq_of_eq (F.map_comp f.l g.l)) (heq_of_eq (F.map_comp g.r f.r)) _ _).mp
+      (F.mapAdjunction_comp_heq f.adj g.adj)
+  exact Adj.Hom.ext (F.map_comp _ _) (F.map_comp _ _) h.1 h.2
+
+end CategoryTheory.StrictPseudofunctor
