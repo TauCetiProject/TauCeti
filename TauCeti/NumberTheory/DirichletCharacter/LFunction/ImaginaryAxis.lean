@@ -15,6 +15,9 @@ import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 On the imaginary axis the Riemann zeta function is nonzero. The zeros of the principal
 Dirichlet L-function of level `N` there come from the deleted Euler factors, one arithmetic
 progression of ordinates for each prime dividing `N`.
+
+The Euler product used here is `DirichletCharacter.LFunctionTrivChar_eq_mul_riemannZeta`,
+proved by David Loeffler and Michael Stoll in `Mathlib.NumberTheory.LSeries.DirichletContinuation`.
 -/
 
 public section
