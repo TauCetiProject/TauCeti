@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CanonicalMap
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Constant
@@ -126,19 +127,18 @@ private theorem map_coinvariantCoaction_ofConv_inv_mul_eq [Module.Flat R H] {v :
     ((Algebra.TensorProduct.map (AlgHom.id I.coinvariants H) f).restrictScalars R)
   have hFu (f : H →ₐ[I.coinvariants] H ⊗[R] (H ⧸ I.toIdeal)) :
       HopfAlgebra.mapPoints (H := H) (F f) u = U := by
-    rw [HopfAlgebra.mapPoints_toConv]
-    refine congrArg toConv (AlgHom.ext fun x ↦ ?_)
-    rw [AlgHom.comp_apply, CommAlgCat.hom_ofHom, AlgHom.restrictScalars_apply,
-      Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.map_tmul, map_one,
-      AlgHom.id_apply, Algebra.TensorProduct.includeLeft_apply]
+    rw [HopfAlgebra.mapPoints_toConv, CommAlgCat.hom_ofHom]
+    -- By definition, `u` and `U` are the left inclusions over the invariants with scalars
+    -- restricted to `R`, and restricting scalars commutes with composition.
+    exact congrArg (fun g ↦ toConv (g.restrictScalars R))
+      ((Algebra.TensorProduct.map_comp_includeLeft (AlgHom.id I.coinvariants H) f).trans
+        (AlgHom.comp_id _))
   have hFu' (f : H →ₐ[I.coinvariants] H ⊗[R] (H ⧸ I.toIdeal)) :
       HopfAlgebra.mapPoints (H := H) (F f) u' =
         HopfAlgebra.mapPoints (H := H) j (toConv (f.restrictScalars R)) := by
-    rw [HopfAlgebra.mapPoints_toConv, HopfAlgebra.mapPoints_toConv]
-    refine congrArg toConv (AlgHom.ext fun x ↦ ?_)
-    simp only [F, j, AlgHom.comp_apply, CommAlgCat.hom_ofHom, AlgHom.restrictScalars_apply,
-      Algebra.TensorProduct.includeRight_apply]
-    rw [Algebra.TensorProduct.map_tmul, map_one]
+    rw [HopfAlgebra.mapPoints_toConv, HopfAlgebra.mapPoints_toConv, CommAlgCat.hom_ofHom,
+      CommAlgCat.hom_ofHom, ← AlgHom.restrictScalars_comp, ← AlgHom.restrictScalars_comp,
+      Algebra.TensorProduct.map_comp_includeRight]
   have key (f : H →ₐ[I.coinvariants] H ⊗[R] (H ⧸ I.toIdeal)) :
       Algebra.TensorProduct.map (AlgHom.id I.coinvariants H) f ((u⁻¹ * u').ofConv v) =
         (U⁻¹ * HopfAlgebra.mapPoints (H := H) j (toConv (f.restrictScalars R))).ofConv v := by
@@ -278,11 +278,13 @@ theorem coinvariants_map_mkQuotient_eq_bot [Module.Flat R H] [Module.Flat I.coin
     Algebra.TensorProduct.lift e (Ideal.Quotient.mkₐ I.coinvariants J.toIdeal) fun _ _ ↦ .all _ _
   have hθ₁ (x : H) : θ (x ⊗ₜ[I.coinvariants] 1) =
       algebraMap R (H ⧸ J.toIdeal) (Coalgebra.counit (R := R) x) :=
-    (Algebra.TensorProduct.lift_tmul e (Ideal.Quotient.mkₐ I.coinvariants J.toIdeal)
-      (fun _ _ ↦ .all _ _) x 1).trans (by rw [map_one, mul_one]; exact AlgHom.convOne_apply x)
+    (AlgHom.congr_fun (Algebra.TensorProduct.lift_comp_includeLeft e
+      (Ideal.Quotient.mkₐ I.coinvariants J.toIdeal) fun _ _ ↦ .all _ _) x).trans
+        (AlgHom.convOne_apply x)
   have hθ₂ (x : H) : θ (1 ⊗ₜ[I.coinvariants] x) = Ideal.Quotient.mk J.toIdeal x :=
-    (Algebra.TensorProduct.lift_tmul e (Ideal.Quotient.mkₐ I.coinvariants J.toIdeal)
-      (fun _ _ ↦ .all _ _) 1 x).trans (by rw [map_one, one_mul, Ideal.Quotient.mkₐ_eq_mk])
+    (AlgHom.congr_fun (Algebra.TensorProduct.lift_comp_includeRight' e
+      (Ideal.Quotient.mkₐ I.coinvariants J.toIdeal) fun _ _ ↦ .all _ _) x).trans
+        (congrFun (Ideal.Quotient.mkₐ_eq_mk I.coinvariants J.toIdeal) x)
   let Θ : CommAlgCat.of R (H ⊗[I.coinvariants] H) ⟶ CommAlgCat.of R (H ⧸ J.toIdeal) :=
     CommAlgCat.ofHom (θ.restrictScalars R)
   have hu : HopfAlgebra.mapPoints (H := H) Θ (toConv Algebra.TensorProduct.includeLeft) = 1 := by
