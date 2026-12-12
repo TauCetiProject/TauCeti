@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Group.AddCircle
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Analysis.Convex.HermiteHadamard
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant
 
 /-!
@@ -68,7 +69,8 @@ private theorem halfSpacing_intervals_fract {ι : Type*} [DecidableEq ι] {s : F
 /-- The squared cosecant row at `i`, with varying spacing weights `δ j`, is at most
 `4 / (π² * δ i)`. Each `δ j` is a lower bound for all circular distances from `x j` to the
 other points. Only the reference spacing must be positive; negative weights contribute
-nonpositively and need not be excluded. -/
+nonpositively and need not be excluded. The proof uses the midpoint integral comparison of
+Montgomery and Vaughan, *Hilbert's inequality* (1974), Lemma 2. -/
 theorem sum_spacing_div_sin_sq_le {ι : Type*} [DecidableEq ι] {s : Finset ι}
     {x δ : ι → ℝ} {i : ι} (hi : i ∈ s) (hδi : 0 < δ i)
     (hsep : ∀ j ∈ s, ∀ k ∈ s, j ≠ k → δ j ≤ ‖((x j - x k : ℝ) : UnitAddCircle)‖) :
@@ -88,17 +90,18 @@ theorem sum_spacing_div_sin_sq_le {ι : Type*} [DecidableEq ι] {s : Finset ι}
   have hab : a ≤ π - a := by linarith
   -- Compare the scaled row with the integral between the two outer cutoffs.
   obtain ⟨hends, hsep'⟩ := halfSpacing_intervals_fract hi hsep
-  have hmain := sum_spacing_mul_inv_sin_sq_le_integral (s.erase i)
-    (z := fun j ↦ π * Int.fract (x j - x i)) (r := fun j ↦ π * δ j)
-    ha (sub_lt_self π ha) hab hends hsep'
+  have hdom : Icc a (π - a) ⊆ Ioo 0 π := Icc_subset_Ioo ha (sub_lt_self π ha)
+  have hconv := convexOn_inv_sin_sq_Ioo.subset hdom (convex_Icc _ _)
+  have hnonneg (t : ℝ) : 0 ≤ (sin t ^ 2)⁻¹ := by positivity
+  have hmain := hconv.sum_mul_le_intervalIntegral_midpoint hab
+    (fun t _ ↦ hnonneg t) (fun j _ _ ↦ hnonneg _) hends hsep'
   have hper : Function.Periodic (fun t ↦ sin (π * t) ^ 2) 1 :=
     fun t ↦ by simp only [mul_add, mul_one, sin_add_pi, neg_sq]
   simp_rw [hper.apply_fract, mul_assoc, ← div_eq_mul_inv, ← Finset.mul_sum] at hmain
   -- The ordered cutoffs lie between the poles, so the integral is bounded by `2 / a`.
   have hcut : (∫ t in a..π - a, (sin t ^ 2)⁻¹) ≤ 4 / (π * δ i) := by
     have hsub : uIcc a (π - a) ⊆ Ioo 0 π := by
-      rw [uIcc_of_le hab]
-      exact Icc_subset_Ioo ha (sub_lt_self π ha)
+      rwa [uIcc_of_le hab]
     rw [integral_inv_sin_sq (fun t ht ↦ (sin_pos_of_pos_of_lt_pi (hsub ht).1 (hsub ht).2).ne')]
     have hreflect : cot (π - a) = -cot a := by
       simp only [← tan_inv_eq_cot, tan_pi_sub, inv_neg]

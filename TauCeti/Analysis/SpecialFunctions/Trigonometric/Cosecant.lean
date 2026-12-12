@@ -17,18 +17,15 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Convex.HermiteHadamard
-import TauCeti.Analysis.Convex.Integral
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
-import TauCeti.Order.Interval.Set.Disjoint
 
 /-!
 # Cosecant sums and integrals
 
 The sum of `1 / sin (π k / q)` over the nonzero frequencies `1 ≤ k < q` is bounded
 by `(2q / π) log (4q / π)`. The leading constant `2 / π` is used in explicit
-Pólya–Vinogradov bounds for character interval sums. For squared cosecant we give convexity,
-an integral formula, and a comparison of weighted sums at separated points with an interval
-integral.
+Pólya–Vinogradov bounds for character interval sums. For squared cosecant we give convexity
+and an integral formula.
 
 The midpoint integral comparison is from C. Pomerance, *Remarks on the Pólya–Vinogradov
 inequality*, Integers 11 (2011), 531–542, proof of Lemma 4. Here the symmetric integral is
@@ -181,53 +178,3 @@ theorem sum_inv_sin_pi_mul_div_lt {q : ℕ} (hq : 0 < q) :
     _ = _ := by ring
 
 end Real
-
-namespace TauCeti
-
-open Real
-
-/-- The sum of squared cosecants at centers `z j`, weighted by `r j`, is bounded by the
-integral of squared cosecant over `[a, b] ⊂ (0, π)`. The left and right endpoints of each centered
-interval satisfy the respective cutoff bounds, and each width `r j` is at most the distance to
-every other center. Nonpositive weights contribute nonpositively. This is the interval comparison
-used by Montgomery and Vaughan in *Hilbert's inequality* (1974), Lemma 2. -/
-theorem sum_spacing_mul_inv_sin_sq_le_integral {ι : Type*} (s : Finset ι)
-    {z r : ι → ℝ} {a b : ℝ} (ha : 0 < a) (hb : b < π) (hab : a ≤ b)
-    (hends : ∀ j ∈ s, a ≤ z j - r j / 2 ∧ z j + r j / 2 ≤ b)
-    (hsep : ∀ j ∈ s, ∀ k ∈ s, j ≠ k → r j ≤ |z j - z k|) :
-    ∑ j ∈ s, r j * (sin (z j) ^ 2)⁻¹ ≤ ∫ t in a..b, (sin t ^ 2)⁻¹ := by
-  let l j := z j - r j / 2
-  let u j := z j + r j / 2
-  let f (t : ℝ) := (sin t ^ 2)⁻¹
-  have hsub (j) (hj : j ∈ s) : Icc (l j) (u j) ⊆ Icc a b :=
-    Icc_subset_Icc (hends j hj).1 (hends j hj).2
-  have hdisj : (s : Set ι).PairwiseDisjoint (fun j ↦ Ioc (l j) (u j)) := by
-    intro j hj k hk hjk
-    have hjk' := hsep j hj k hk hjk
-    have hkj' := hsep k hk j hj hjk.symm
-    rw [abs_sub_comm] at hkj'
-    exact Ioc_disjoint_Ioc_of_add_le_abs_sub (r := r j / 2) (s := r k / 2) (by linarith)
-  have hconv := convexOn_inv_sin_sq_Ioo.subset (Icc_subset_Ioo ha hb) (convex_Icc a b)
-  have hint : IntegrableOn f (Ioc a b) := hconv.integrableOn_Icc.mono_set Ioc_subset_Icc_self
-  have hsubIoc (j) (hj : j ∈ s) : Ioc (l j) (u j) ⊆ Ioc a b :=
-    Ioc_subset_Ioc (hends j hj).1 (hends j hj).2
-  have hcover : (⋃ j ∈ s, Ioc (l j) (u j)) ⊆ Ioc a b := iUnion₂_subset hsubIoc
-  rw [integral_of_le hab]
-  calc
-    _ ≤ ∑ j ∈ s, ∫ t in Ioc (l j) (u j), f t := by
-      refine Finset.sum_le_sum fun j hj ↦ ?_
-      have hw : u j - l j = r j := by dsimp only [u, l]; ring
-      rcases lt_or_ge (l j) (u j) with hlu | hlu
-      · have hconv' := hconv.subset (hsub j hj) (convex_Icc _ _)
-        have hz : (l j + u j) / 2 = z j := by dsimp only [u, l]; ring
-        simpa only [hw, hz, integral_of_le hlu.le] using
-          hconv'.sub_mul_le_intervalIntegral_midpoint hlu.le
-      · rw [Ioc_eq_empty (not_lt.mpr hlu), setIntegral_empty]
-        exact mul_nonpos_of_nonpos_of_nonneg (hw ▸ sub_nonpos.mpr hlu) (by positivity)
-    _ = ∫ t in ⋃ j ∈ s, Ioc (l j) (u j), f t :=
-      (integral_biUnion_finset s (fun _ _ ↦ measurableSet_Ioc) hdisj fun j hj ↦
-        hint.mono_set (hsubIoc j hj)).symm
-    _ ≤ _ := setIntegral_mono_set hint (.of_forall fun t ↦ inv_nonneg.mpr (sq_nonneg (sin t)))
-      (.of_forall fun _ hx ↦ hcover hx)
-
-end TauCeti
