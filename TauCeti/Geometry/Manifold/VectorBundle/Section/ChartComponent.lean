@@ -128,7 +128,7 @@ theorem chartTestCLM_eq_sum_chartTestCLM {ι : Type*} [Fintype ι] (v : F) (w : 
         (TestFunction.postcompCLM (toSpanSingleton ℝ v) (TestFunction.monoCLM ℝ φ)) =
       ∑ j, t.chartTestCLM c hc hct (TestFunction.postcompCLM (toSpanSingleton ℝ (w j))
         (TestFunction.pushforwardCLM (c'.symm.trans c) he he' hB hBc
-          (TestFunction.smulLeftCLM (hg j) φ))) := by
+          (TestFunction.smulLeftCLM' (hg j) φ))) := by
   have hφ (y : E) (hy : y ∉ (B : Set E)) : φ y = 0 :=
     image_eq_zero_of_notMem_tsupport fun h ↦ hy (φ.tsupport_subset h)
   have hmono : ⇑(TestFunction.monoCLM ℝ φ : 𝓓(⟨c'.target, c'.open_target⟩, ℝ)) = φ := by
@@ -145,7 +145,7 @@ theorem chartTestCLM_eq_sum_chartTestCLM {ι : Type*} [Fintype ι] (v : F) (w : 
       have hκx : (c'.symm.trans c) (c' x) = c x := by simp [c'.left_inv hx']
       simp only [TestFunction.postcompCLM_apply, Function.comp_apply, toSpanSingleton_apply,
         ← hκx, TestFunction.pushforwardCLM_apply_of_mem_source _ hκs,
-        TestFunction.smulLeftCLM_apply, smul_eq_mul]
+        TestFunction.smulLeftCLM'_apply, smul_eq_mul]
       by_cases hB' : c' x ∈ B
       · have hne := abs_ne_zero.2
           ((c'.symm.trans c).det_fderiv_ne_zero_of_contDiffOn he he' (by simp) hκs)
