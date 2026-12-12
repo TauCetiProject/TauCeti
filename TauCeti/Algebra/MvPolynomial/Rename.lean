@@ -48,6 +48,10 @@ discarding `X a` and renaming back.
   renaming is killed by `killCompl`.
 * `MvPolynomial.aeval_snoc_X_zero_eq_killCompl`: setting the last of `n + 1` variables to zero is
   `killCompl` along `Fin.castSucc`.
+* `MvPolynomial.killCompl_castLE_eq_of_aeval_snoc_zero`: a family compatible under setting the
+  last variable to zero is compatible under discarding all but the first `d` variables.
+* `MvPolynomial.eq_of_aeval_snoc_zero_of_eq`: two such families that agree in one alphabet, and
+  whose agreement propagates to larger alphabets, are equal.
 * `MvPolynomial.killCompl_expand`, `MvPolynomial.aeval_snoc_zero_expand`: for `n ≠ 0`, discarding
   variables, in particular setting the last variable to zero, commutes with the substitution
   `x_i ↦ x_iⁿ` of `MvPolynomial.expand n`.
@@ -148,6 +152,41 @@ theorem aeval_snoc_X_zero_eq_killCompl (n : ℕ) :
     exact Fin.castSucc_ne_last j hj
   | cast j =>
     rw [aeval_X, Fin.snoc_castSucc, ← rename_X Fin.castSucc j, killCompl_rename_app]
+
+/-- **Compatible families along the inclusions of alphabets**: if a family of polynomials `p d` in
+the alphabets `Fin d` is compatible under setting the last variable to zero, then discarding all
+but the first `d` of `e ≥ d` variables turns `p e` into `p d`. -/
+theorem killCompl_castLE_eq_of_aeval_snoc_zero {p : ∀ d : ℕ, MvPolynomial (Fin d) R}
+    (hp : ∀ d, aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) (p (d + 1)) = p d)
+    {d e : ℕ} (h : d ≤ e) : killCompl (Fin.castLE_injective h) (p e) = p d := by
+  induction e, h using Nat.le_induction with
+  | base =>
+    ext s
+    rw [coeff_killCompl, Fin.castLE_rfl, Finsupp.mapDomain_id]
+  | succ e hde ih =>
+    rw [← ih, ← hp e, aeval_snoc_X_zero_eq_killCompl]
+    have hcomp : Fin.castSucc ∘ Fin.castLE hde = Fin.castLE (hde.trans e.le_succ) :=
+      funext fun i => Fin.ext (by simp)
+    ext s
+    rw [coeff_killCompl, coeff_killCompl, coeff_killCompl, ← Finsupp.mapDomain_comp, hcomp]
+
+/-- **Compatible families agreeing in one alphabet agree everywhere**, as soon as agreement
+propagates upwards: if two families of polynomials in the alphabets `Fin e` are compatible under
+setting the last variable to zero and agree in `d` variables, and agreement in `e ≥ d` variables
+implies agreement in `e + 1` variables, then the two families are equal. Below `d` this is
+`MvPolynomial.killCompl_castLE_eq_of_aeval_snoc_zero`. -/
+theorem eq_of_aeval_snoc_zero_of_eq {p q : ∀ e : ℕ, MvPolynomial (Fin e) R}
+    (hp : ∀ e, aeval (Fin.snoc (X : Fin e → MvPolynomial (Fin e) R) 0) (p (e + 1)) = p e)
+    (hq : ∀ e, aeval (Fin.snoc (X : Fin e → MvPolynomial (Fin e) R) 0) (q (e + 1)) = q e)
+    {d : ℕ} (hstep : ∀ e, d ≤ e → p e = q e → p (e + 1) = q (e + 1)) (h : p d = q d) :
+    p = q := by
+  funext e
+  rcases le_total e d with hed | hde
+  · rw [← killCompl_castLE_eq_of_aeval_snoc_zero hp hed,
+      ← killCompl_castLE_eq_of_aeval_snoc_zero hq hed, h]
+  · induction e, hde using Nat.le_induction with
+    | base => exact h
+    | succ e hde ih => exact hstep e hde ih
 
 /-- **Discarding variables commutes with `MvPolynomial.expand n`** for `n ≠ 0`: the variables
 outside the range of an injective renaming are set to zero, and `0 ^ n = 0`. -/
