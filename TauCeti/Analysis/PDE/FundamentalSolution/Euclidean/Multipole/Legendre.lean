@@ -124,7 +124,7 @@ theorem hasSum_multipole {ρ : EuclideanSpace ℝ (Fin 3) → ℝ} (hρ : Integr
     have hx0 : 0 < ‖x‖ := (norm_nonneg y).trans_lt (hya.trans_lt hx)
     obtain ⟨ht₀, ht₁⟩ := abs_le.1 (abs_real_inner_div_norm_mul_norm_le_one x y)
     have hw : (‖x‖ ^ (l + 1))⁻¹ * ‖y‖ ^ l ≤ ‖x‖⁻¹ * q ^ l := by
-      rw [div_pow, pow_succ, mul_inv]
+      simp only [q, div_pow, pow_succ, mul_inv]
       calc (‖x‖ ^ l)⁻¹ * ‖x‖⁻¹ * ‖y‖ ^ l = ‖x‖⁻¹ * (‖y‖ ^ l / ‖x‖ ^ l) := by ring
         _ ≤ _ := by gcongr; exact hya.trans (le_max_left _ _)
     simp only [Real.norm_eq_abs, abs_mul, abs_inv, abs_pow, abs_norm,
