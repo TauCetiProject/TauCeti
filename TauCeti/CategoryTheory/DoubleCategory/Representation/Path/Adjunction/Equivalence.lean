@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Representation.Path.Adjunction
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Path.Comparison
 public import TauCeti.CategoryTheory.Bicategory.Adj.Functor
 
