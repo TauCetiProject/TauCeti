@@ -65,6 +65,7 @@ deeper digits of the factors do not enter.
 * `TauCeti.monic_neg_one_pow_mul_factorialPoly`, `TauCeti.leadingCoeff_factorialPoly`,
   `TauCeti.natDegree_factorialPoly`: `(-1) ^ N P_N` is monic, `P_N` has leading coefficient
   `(-1) ^ N`, and degree `N (N + 1) / 2` over a nontrivial ring.
+* `TauCeti.isRegular_factorialPoly`: `P_N` is a nonzerodivisor, as a unit times a monic polynomial.
 * `TauCeti.prod_cyclotomic_pow_dvd_factorialPoly`: `∏_{d ∈ s} Φ_d ^ e_d ∣ P_N` once
   `d e_d ≤ N` for every `d ∈ s`.
 * `TauCeti.exists_dvd_factorialPoly`, `TauCeti.neg_one_pow_mul_factorialPoly_mem_cycloIndex`:
@@ -211,6 +212,10 @@ theorem monic_neg_one_pow_mul_factorialPoly (N : ℕ) :
     ((-1) ^ N * factorialPoly R N).Monic := by
   rw [neg_one_pow_mul_factorialPoly]
   exact monic_prod_of_monic _ _ fun i _ ↦ monic_X_pow_sub_C 1 i.succ_ne_zero
+
+/-- `P_N` is a nonzerodivisor: `(-1) ^ N P_N` is monic. -/
+theorem isRegular_factorialPoly (N : ℕ) : IsRegular (factorialPoly R N) :=
+  (isRegular_mul_iff.1 (monic_neg_one_pow_mul_factorialPoly N).isRegular).2
 
 /-- The signed cyclotomic factorization of the factorial polynomial:
 `(-1) ^ N P_N = ∏_{d = 1}^{N} Φ_d ^ ⌊N / d⌋`. -/
