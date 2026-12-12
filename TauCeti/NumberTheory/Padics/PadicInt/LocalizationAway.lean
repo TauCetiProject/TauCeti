@@ -23,7 +23,7 @@ exactly when the image of `a` divides the image of `b` in `ℤ_p` for every prim
 lies in `dS` exactly when its image lies in `dℤ_p` for every prime `p ∤ Δ`.
 
 For integers `d` and `b`, the element `b` lies in `dS` exactly when `d ∣ Δ ^ k * b` in `ℤ` for some
-`k`, by `IsLocalization.Away.algebraMap_mem_map_algebraMap_iff` for the ideal `dℤ`. This holds
+`k` (`IsLocalization.Away.algebraMap_dvd_algebraMap_iff`). This holds
 exactly when `d` divides `b` in `ℤ_p` for every prime `p ∤ Δ`
 (`Int.exists_dvd_pow_mul_iff_forall_dvd_padicInt`), that is, for nonzero `d` and `b`, when
 `v_p(d) ≤ v_p(b)` for every prime `p ∤ Δ`
@@ -56,8 +56,8 @@ theorem exists_dvd_pow_mul_iff_forall_dvd_padicInt {Δ d b : ℤ} :
     (∃ k : ℕ, d ∣ Δ ^ k * b) ↔
       ∀ (p : ℕ) [Fact p.Prime], ¬(p : ℤ) ∣ Δ → (d : ℤ_[p]) ∣ (b : ℤ_[p]) := by
   refine ⟨fun ⟨k, hk⟩ p _ hp ↦ ?_, fun h ↦ ?_⟩
-  · have := map_dvd (Int.castRingHom ℤ_[p]) hk
-    rw [eq_intCast, eq_intCast, Int.cast_mul, Int.cast_pow] at this
+  · have := Int.cast_dvd_cast (α := ℤ_[p]) _ _ hk
+    push_cast at this
     exact ((PadicInt.isUnit_intCast_iff.2 hp).pow k).dvd_mul_left.1 this
   rcases eq_or_ne Δ 0 with rfl | hΔ
   · exact ⟨1, by simp⟩
@@ -130,10 +130,8 @@ theorem dvd_iff_forall_toPadicInt_dvd {a b : S} :
   obtain ⟨m, a', ha⟩ := surj Δ a
   obtain ⟨n, b', hb⟩ := surj Δ b
   have hu := algebraMap_isUnit (S := S) Δ
-  rw [← (hu.pow m).mul_right_dvd, ← (hu.pow n).dvd_mul_right, ha, hb, ← Ideal.mem_span_singleton,
-    ← Set.image_singleton, ← Ideal.map_span, algebraMap_mem_map_algebraMap_iff Δ]
-  simp_rw [Ideal.mem_span_singleton]
-  rw [Int.exists_dvd_pow_mul_iff_forall_dvd_padicInt]
+  rw [← (hu.pow m).mul_right_dvd, ← (hu.pow n).dvd_mul_right, ha, hb,
+    algebraMap_dvd_algebraMap_iff Δ, Int.exists_dvd_pow_mul_iff_forall_dvd_padicInt]
   refine forall_congr' fun p ↦ forall_congr' fun _ ↦ forall_congr' fun hp ↦ ?_
   have hΔ := PadicInt.isUnit_intCast_iff.2 hp
   have ha' : toPadicInt p hp a * (Δ : ℤ_[p]) ^ m = a' := by

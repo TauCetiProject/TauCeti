@@ -49,7 +49,7 @@ absolute value. -/
 theorem associated_intCast_pow_padicValInt {a : ℤ} (ha : a ≠ 0) :
     Associated (a : ℤ_[p]) ((p : ℤ_[p]) ^ padicValInt p a) := by
   have h := (Int.associated_natAbs a).map (Int.castRingHom ℤ_[p])
-  rw [eq_intCast, eq_intCast, Int.cast_natCast] at h
+  simp only [eq_intCast, Int.cast_natCast] at h
   exact h.trans (associated_natCast_pow_multiplicity (Int.natAbs_ne_zero.2 ha))
 
 /-- Nonzero integers `a` and `b` satisfy `a ∣ b` in `ℤ_[p]` exactly when `v_p(a) ≤ v_p(b)`. -/
