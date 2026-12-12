@@ -173,11 +173,11 @@ private theorem exists_pos_forall_isAdmissiblePair_expansion
   obtain ⟨hQs, hDs⟩ := hδQ α y h s ⟨hs.1, hs.2.trans (by gcongr; exact min_le_left _ _)⟩ hsT
   have hTaylor : |φ (s, y s) - φ (t, x) - ((s - t) * timeFDeriv φ t x + p (y s - x))| ≤
       ε / 2 * (s - t) := by
-    have hw : ((s, y s) - (t, x) : ℝ × EuclideanSpace ℝ (Fin n)) = (s - t, y s - x) := rfl
-    have hd := fderiv_uncurry_apply (f := curry φ) hφ (s - t, y s - x)
-    change fderiv ℝ φ (t, x) (s - t, y s - x) = (s - t) • deriv (fun r ↦ φ (r, x)) t +
-      fderiv ℝ (fun z ↦ φ (t, z)) x (y s - x) at hd
-    rw [(hasDerivAt_parameterCurve hφ).deriv, fderiv_timeSlice hφ, smul_eq_mul] at hd
+    have hw : ((s, y s) - (t, x) : ℝ × EuclideanSpace ℝ (Fin n)) = (s - t, y s - x) :=
+      Prod.mk_sub_mk ..
+    have hd := fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right hφ (s - t, y s - x)
+    rw [fderiv_eq_smul_deriv, (hasDerivAt_parameterCurve hφ).deriv, fderiv_timeSlice hφ,
+      smul_eq_mul] at hd
     rw [hw, hd] at hDs
     rw [← Real.norm_eq_abs]
     refine hDs.trans ?_
@@ -214,7 +214,7 @@ theorem neg_timeFDeriv_add_hamiltonian_le_zero {φ : ℝ × EuclideanSpace ℝ (
   obtain ⟨Kf, hKf⟩ := hP.lipschitz_f
   obtain ⟨KL, hKL⟩ := hP.lipschitz_L
   rw [neg_add_nonpos_iff]
-  refine csSup_le (hP.nonempty_U.image _) (forall_mem_image.2 fun u hu ↦ ?_)
+  refine hamiltonian_le hP.nonempty_U fun u hu ↦ ?_
   by_contra hlt
   set c := spatialFDeriv (𝕜 := ℝ) φ x t (P.f x u) + P.L x u
   have hε : 0 < -(timeFDeriv φ t x + c) / 2 := by linarith

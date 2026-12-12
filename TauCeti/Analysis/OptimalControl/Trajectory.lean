@@ -6,18 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OptimalControl.Basic
-import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Analysis.ODE.NonlinearCaratheodory.Basic
 import TauCeti.MeasureTheory.Integral.CompactControl
 
 /-!
 # Existence, uniqueness and Grönwall estimates for controlled trajectories
 
-For a control problem `P` whose dynamics `f(·, u)` are `K`-Lipschitz uniformly in `u ∈ U`, a
-measurable control `α` with values in a compact `U` has a trajectory from every initial time and
-state, by the nonlinear Carathéodory theorem applied to `F(s, y) = f(y, α s)`, and two trajectories
-of the same control satisfy the Grönwall estimate `‖y s - y' s‖ ≤ e^(K (s - t)) ‖x - x'‖`. In
-particular a trajectory is determined by its control and its initial data.
+Suppose `f` and `L` are continuous on `ℝⁿ × U`, `U` is compact, and `f(·, u)` is `K`-Lipschitz
+uniformly in `u ∈ U`. Every measurable control `α` with values in `U` has a trajectory from each
+initial time and state, by the nonlinear Carathéodory theorem applied to `F(s, y) = f(y, α s)`.
+Two trajectories of the same control satisfy `‖y s - y' s‖ ≤ e^(K (s - t)) ‖x - x'‖`.
+In particular, a trajectory is determined on the time interval by its control and initial data.
 
 ## Main results
 
@@ -76,36 +75,22 @@ theorem exists_isAdmissiblePair (hU : IsCompact P.U)
 
 namespace IsAdmissiblePair
 
-private theorem norm_sub_le_add_mul_integral (hK : ∀ u ∈ P.U, LipschitzWith K (fun x ↦ P.f x u))
-    (h : P.IsAdmissiblePair t x α y) (h' : P.IsAdmissiblePair t x' α y') {s : ℝ}
-    (hs : s ∈ Icc t P.T) : ‖y s - y' s‖ ≤ ‖x - x'‖ + K * ∫ r in t..s, ‖y r - y' r‖ := by
-  have ht : t ∈ Icc t P.T := ⟨le_rfl, hs.1.trans hs.2⟩
-  have hsub := intervalIntegral.integral_sub (h.intervalIntegrable_f ht hs)
-    (h'.intervalIntegrable_f ht hs)
-  have hint : IntervalIntegrable (fun r ↦ (K : ℝ) * ‖y r - y' r‖) volume t s :=
-    (((h.continuousOn.sub h'.continuousOn).norm.mono
-      (uIcc_subset_Icc ht hs)).intervalIntegrable).const_mul _
-  calc ‖y s - y' s‖ = ‖(x - x') + ∫ r in t..s, (P.f (y r) (α r) - P.f (y' r) (α r))‖ := by
-        rw [h.eq_integral s hs, h'.eq_integral s hs, hsub]
-        congr 1
-        abel
-    _ ≤ ‖x - x'‖ + ∫ r in t..s, (K : ℝ) * ‖y r - y' r‖ := by
-        refine (norm_add_le _ _).trans (add_le_add_right ?_ _)
-        refine intervalIntegral.norm_integral_le_of_norm_le hs.1 (ae_of_all _ fun r _ ↦ ?_) hint
-        simpa [dist_eq_norm] using (hK _ (h.mem r)).dist_le_mul (y r) (y' r)
-    _ = ‖x - x'‖ + K * ∫ r in t..s, ‖y r - y' r‖ := by
-        rw [intervalIntegral.integral_const_mul]
-
 /-- The Grönwall estimate: if `f(·, u)` is `K`-Lipschitz for every `u ∈ U`, two admissible pairs
 with the same control from `(t, x)` and `(t, x')` satisfy
 `‖y s - y' s‖ ≤ e^(K (s - t)) ‖x - x'‖` on `[t, T]`. -/
 theorem norm_sub_le_exp_mul (hK : ∀ u ∈ P.U, LipschitzWith K (fun x ↦ P.f x u))
     (h : P.IsAdmissiblePair t x α y) (h' : P.IsAdmissiblePair t x' α y') {s : ℝ}
     (hs : s ∈ Icc t P.T) : ‖y s - y' s‖ ≤ exp (K * (s - t)) * ‖x - x'‖ := by
-  rw [mul_comm]
-  exact le_mul_exp_of_le_add_mul_integral (h.continuousOn.sub h'.continuousOn).norm.integrableOn_Icc
-    K.coe_nonneg (ae_restrict_of_forall_mem measurableSet_Icc fun r hr ↦
-      norm_sub_le_add_mul_integral hK h h' hr) hs (norm_sub_le_add_mul_integral hK h h' hs)
+  have ht : t ∈ Icc t P.T := ⟨le_rfl, hs.1.trans hs.2⟩
+  have hd := dist_le_mul_exp_of_forall_mem_Icc_eq_picard_of_integrableOn
+    (F := fun r z ↦ P.f z (α r)) (L := fun _ ↦ K) (x₀ := x) (y₀ := x')
+    (integrableOn_const measure_Icc_lt_top.ne)
+    (ae_of_all _ fun r ↦ hK _ (h.mem r)) ht h.continuousOn h'.continuousOn
+    h.integrableOn_f h'.integrableOn_f
+    (fun r hr ↦ by simpa only [ODE.picard_apply] using h.eq_integral r hr)
+    (fun r hr ↦ by simpa only [ODE.picard_apply] using h'.eq_integral r hr) hs
+  simpa only [dist_eq_norm, intervalIntegral.integral_const, smul_eq_mul,
+    abs_of_nonneg (mul_nonneg (sub_nonneg.2 hs.1) K.coe_nonneg), mul_comm] using hd
 
 /-- If `‖f(x, u)‖ ≤ M` for all `x` and `u ∈ U`, an admissible pair from `(t, x)` satisfies
 `‖y s - x‖ ≤ M (s - t)` on `[t, T]`. -/

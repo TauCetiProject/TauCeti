@@ -55,7 +55,7 @@ Apache-2.0.
   Princeton University Press, 2012, §3.3.1 and §5.1.
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Set
 
@@ -105,12 +105,20 @@ def costs (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) : Set ℝ :=
 variable {P} {t τ : ℝ} {x : EuclideanSpace ℝ (Fin n)} {α β : ℝ → EuclideanSpace ℝ (Fin m)}
   {y z : ℝ → EuclideanSpace ℝ (Fin n)}
 
-theorem cost_self (α : ℝ → EuclideanSpace ℝ (Fin m)) (y : ℝ → EuclideanSpace ℝ (Fin n)) :
+/-- Unfold the cost into its running and terminal parts. -/
+theorem cost_def : P.cost t α y = (∫ s in t..P.T, P.L (y s) (α s)) + P.g (y P.T) := (rfl)
+
+/-- A cost is attainable exactly when an admissible pair has that cost. -/
+theorem mem_costs {c : ℝ} : c ∈ P.costs t x ↔ ∃ α y, P.IsAdmissiblePair t x α y ∧
+    P.cost t α y = c := Iff.rfl
+
+@[simp] theorem cost_self (α : ℝ → EuclideanSpace ℝ (Fin m)) (y : ℝ → EuclideanSpace ℝ (Fin n)) :
     P.cost P.T α y = P.g (y P.T) := by
   simp [cost]
 
 namespace IsAdmissiblePair
 
+/-- The cost of an admissible pair belongs to the set of attainable costs. -/
 theorem cost_mem_costs (h : P.IsAdmissiblePair t x α y) : P.cost t α y ∈ P.costs t x :=
   ⟨α, y, h, rfl⟩
 
@@ -122,10 +130,12 @@ theorem apply_initial (h : P.IsAdmissiblePair t x α y) (ht : t ≤ P.T) : y t =
 theorem cost_terminal (h : P.IsAdmissiblePair P.T x α y) : P.cost P.T α y = P.g x := by
   rw [cost_self, h.apply_initial le_rfl]
 
+/-- The velocity along an admissible pair is integrable on subintervals of `[t, T]`. -/
 theorem intervalIntegrable_f (h : P.IsAdmissiblePair t x α y) {a b : ℝ} (ha : a ∈ Icc t P.T)
     (hb : b ∈ Icc t P.T) : IntervalIntegrable (fun s ↦ P.f (y s) (α s)) volume a b :=
   (h.integrableOn_f.mono_set (uIcc_subset_Icc ha hb)).intervalIntegrable
 
+/-- The running cost along an admissible pair is integrable on subintervals of `[t, T]`. -/
 theorem intervalIntegrable_L (h : P.IsAdmissiblePair t x α y) {a b : ℝ} (ha : a ∈ Icc t P.T)
     (hb : b ∈ Icc t P.T) : IntervalIntegrable (fun s ↦ P.L (y s) (α s)) volume a b :=
   (h.integrableOn_L.mono_set (uIcc_subset_Icc ha hb)).intervalIntegrable
@@ -159,9 +169,13 @@ theorem cost_eq_integral_add_cost (h : P.IsAdmissiblePair t x α y) (htτ : t �
 `(β, z)` from `(τ, y τ)` from `τ` on gives an admissible pair from `(t, x)`. -/
 theorem piecewise (h₁ : P.IsAdmissiblePair t x α y) (h₂ : P.IsAdmissiblePair τ (y τ) β z)
     (htτ : t ≤ τ) : P.IsAdmissiblePair t x ((Iio τ).piecewise α β) ((Iio τ).piecewise y z) := by
-  have hf := integrableOn_apply_piecewise_Iio P.f h₁.integrableOn_f h₂.integrableOn_f
+  have hf := integrableOn_piecewise_Iio h₁.integrableOn_f h₂.integrableOn_f
+  have hL := integrableOn_piecewise_Iio h₁.integrableOn_L h₂.integrableOn_L
+  have heq := (Iio τ).piecewise_op₂ y z α β (fun _ ↦ P.f)
+  rw [heq] at hf
+  rw [(Iio τ).piecewise_op₂ y z α β (fun _ ↦ P.L)] at hL
   refine ⟨Measurable.piecewise (measurableSet_Iio (a := τ)) h₁.measurable h₂.measurable,
-    fun s ↦ ?_, ?_, hf, integrableOn_apply_piecewise_Iio P.L h₁.integrableOn_L h₂.integrableOn_L,
+    fun s ↦ ?_, ?_, hf, hL,
     fun s hs ↦ ?_⟩
   · by_cases hs : s ∈ Iio τ
     · simpa [piecewise_eq_of_mem _ _ _ hs] using h₁.mem s
@@ -185,8 +199,8 @@ theorem piecewise (h₁ : P.IsAdmissiblePair t x α y) (h₂ : P.IsAdmissiblePai
       (hf.mono_set (uIcc_subset_Icc ha hb)).intervalIntegrable (μ := volume)
     rw [piecewise_eq_of_notMem _ _ _ (notMem_Iio.2 hτs), h₂.eq_integral s ⟨hτs, hs.2⟩,
       h₁.eq_integral τ hτ', ← intervalIntegral.integral_add_adjacent_intervals
-      (hi ⟨le_rfl, htτ.trans hτ'.2⟩ hτ') (hi hτ' hs), integral_apply_piecewise_Iio_left P.f htτ,
-      integral_apply_piecewise_Iio_right P.f hτs, add_assoc]
+      (hi ⟨le_rfl, htτ.trans hτ'.2⟩ hτ') (hi hτ' hs), ← heq,
+      integral_piecewise_Iio_left htτ, integral_piecewise_Iio_right hτs, add_assoc]
 
 /-- The cost of the concatenation of `(α, y)` before `τ` and `(β, z)` from `τ` on is the running
 cost of `(α, y)` on `[t, τ]` plus the cost of `(β, z)` from `τ`. -/
@@ -195,8 +209,9 @@ theorem cost_piecewise (h₁ : P.IsAdmissiblePair t x α y) (h₂ : P.IsAdmissib
     P.cost t ((Iio τ).piecewise α β) ((Iio τ).piecewise y z) =
       (∫ s in t..τ, P.L (y s) (α s)) + P.cost τ β z := by
   rw [(h₁.piecewise h₂ htτ).cost_eq_integral_add_cost htτ hτ,
-    integral_apply_piecewise_Iio_left P.L htτ, cost, cost,
-    integral_apply_piecewise_Iio_right P.L hτ, piecewise_eq_of_notMem _ _ _ (notMem_Iio.2 hτ)]
+    cost_def, cost_def, ← (Iio τ).piecewise_op₂ y z α β (fun _ ↦ P.L),
+    integral_piecewise_Iio_left htτ, integral_piecewise_Iio_right hτ,
+    piecewise_eq_of_notMem _ _ _ (notMem_Iio.2 hτ)]
 
 end IsAdmissiblePair
 

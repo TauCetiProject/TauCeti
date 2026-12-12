@@ -49,7 +49,7 @@ Apache-2.0.
   Princeton University Press, 2012, §5.1.3.
 -/
 
-@[expose] public section
+public section
 
 open Set Function
 open scoped NNReal
@@ -64,6 +64,21 @@ noncomputable def hamiltonian (x : EuclideanSpace ℝ (Fin n))
   sSup ((fun u ↦ -p (P.f x u) - P.L x u) '' P.U)
 
 variable {P} {x : EuclideanSpace ℝ (Fin n)} {Mf : ℝ} {Kf KL : ℝ≥0}
+
+/-- The Hamiltonian is the supremum of the signed costs over the control set. -/
+theorem hamiltonian_def (p : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) :
+    P.hamiltonian x p = sSup ((fun u ↦ -p (P.f x u) - P.L x u) '' P.U) := (rfl)
+
+/-- A common upper bound on the control values bounds the Hamiltonian. -/
+theorem hamiltonian_le {p : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ} {c : ℝ} (hne : P.U.Nonempty)
+    (hc : ∀ u ∈ P.U, -p (P.f x u) - P.L x u ≤ c) : P.hamiltonian x p ≤ c :=
+  csSup_le (hne.image _) (forall_mem_image.2 hc)
+
+/-- When the control values are bounded above, each is at most the Hamiltonian. -/
+theorem le_hamiltonian {p : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ}
+    (hb : BddAbove ((fun u ↦ -p (P.f x u) - P.L x u) '' P.U))
+    {u : EuclideanSpace ℝ (Fin m)} (hu : u ∈ P.U) : -p (P.f x u) - P.L x u ≤ P.hamiltonian x p :=
+  le_csSup hb ⟨u, hu, rfl⟩
 
 /-- If `U` is compact and nonempty and `f(x, ·)` and `L(x, ·)` are continuous on `U`, the
 supremum defining the Hamiltonian at `x` is attained. -/

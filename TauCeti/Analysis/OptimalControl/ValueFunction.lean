@@ -50,7 +50,7 @@ Apache-2.0.
   Princeton University Press, 2012, §5.1.2 and §5.3.3.
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Set Function Real
 open scoped NNReal
@@ -78,24 +78,32 @@ structure Assumptions : Prop where
 noncomputable def valueFunction (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) : ℝ :=
   sInf (P.costs t x)
 
+/-- The value is the infimum of the attainable costs. -/
+theorem valueFunction_def (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
+    P.valueFunction t x = sInf (P.costs t x) := (rfl)
+
 variable {P} {t τ s : ℝ} {x x' : EuclideanSpace ℝ (Fin n)} {α : ℝ → EuclideanSpace ℝ (Fin m)}
   {y y' : ℝ → EuclideanSpace ℝ (Fin n)} {ML Mg Mf : ℝ} {Kf KL Kg : ℝ≥0}
 
+/-- If `|L| ≤ M_L` and the control takes values in `U`, the accumulated running cost between
+`a` and `b` has absolute value at most `M_L |b - a|`. -/
 theorem abs_integral_L_le (hML : ∀ x, ∀ u ∈ P.U, |P.L x u| ≤ ML) (hαU : ∀ s, α s ∈ P.U)
     (y : ℝ → EuclideanSpace ℝ (Fin n)) (a b : ℝ) :
     |∫ s in a..b, P.L (y s) (α s)| ≤ ML * |b - a| :=
   (Real.norm_eq_abs _).symm.trans_le <| intervalIntegral.norm_integral_le_of_norm_le_const
     fun s _ ↦ (Real.norm_eq_abs _).trans_le (hML _ _ (hαU s))
 
+/-- Bounds on the running and terminal costs give `|cost| ≤ M_L |T - t| + M_g`. -/
 theorem abs_cost_le (hML : ∀ x, ∀ u ∈ P.U, |P.L x u| ≤ ML) (hMg : ∀ x, |P.g x| ≤ Mg)
     (hαU : ∀ s, α s ∈ P.U) (t : ℝ) (y : ℝ → EuclideanSpace ℝ (Fin n)) :
-    |P.cost t α y| ≤ ML * |P.T - t| + Mg :=
-  (abs_add_le _ _).trans (add_le_add (abs_integral_L_le hML hαU y t P.T) (hMg _))
+    |P.cost t α y| ≤ ML * |P.T - t| + Mg := by
+  rw [cost_def]
+  exact (abs_add_le _ _).trans (add_le_add (abs_integral_L_le hML hαU y t P.T) (hMg _))
 
 /-- Every cost from `(t, x)` lies in `[-(M_L |T - t| + M_g), M_L |T - t| + M_g]`. -/
 theorem abs_le_of_mem_costs (hML : ∀ x, ∀ u ∈ P.U, |P.L x u| ≤ ML) (hMg : ∀ x, |P.g x| ≤ Mg)
     {c : ℝ} (hc : c ∈ P.costs t x) : |c| ≤ ML * |P.T - t| + Mg := by
-  obtain ⟨α, y, h, rfl⟩ := hc
+  obtain ⟨α, y, h, rfl⟩ := mem_costs.mp hc
   exact abs_cost_le hML hMg h.mem t y
 
 namespace Assumptions
@@ -111,11 +119,13 @@ theorem exists_isAdmissiblePair (hα : Measurable α) (hαU : ∀ s, α s ∈ P.
   ControlProblem.exists_isAdmissiblePair hP.isCompact_U hP.continuousOn_f hP.continuousOn_L hK hα
     hαU t x
 
+/-- A constant control gives an attainable cost from every initial state. -/
 theorem costs_nonempty (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) : (P.costs t x).Nonempty := by
   obtain ⟨u, hu⟩ := hP.nonempty_U
   obtain ⟨y, hy⟩ := hP.exists_isAdmissiblePair measurable_const (fun _ ↦ hu) t x
   exact ⟨_, hy.cost_mem_costs⟩
 
+/-- Uniform bounds on the running and terminal costs bound all attainable costs below. -/
 theorem bddBelow_costs (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) : BddBelow (P.costs t x) := by
   obtain ⟨ML, hML⟩ := hP.bounded_L
   obtain ⟨Mg, hMg⟩ := hP.bounded_g
@@ -126,10 +136,12 @@ theorem isGLB_valueFunction (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
     IsGLB (P.costs t x) (P.valueFunction t x) :=
   isGLB_csInf (hP.costs_nonempty t x) (hP.bddBelow_costs t x)
 
+/-- The value at an initial state is at most the cost of each admissible pair from it. -/
 theorem valueFunction_le_cost (h : P.IsAdmissiblePair t x α y) :
     P.valueFunction t x ≤ P.cost t α y :=
   csInf_le (hP.bddBelow_costs t x) h.cost_mem_costs
 
+/-- If `|L| ≤ M_L` on `ℝⁿ × U` and `|g| ≤ M_g`, then `|v(t, x)| ≤ M_L |T - t| + M_g`. -/
 theorem abs_valueFunction_le (hML : ∀ x, ∀ u ∈ P.U, |P.L x u| ≤ ML) (hMg : ∀ x, |P.g x| ≤ Mg)
     (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) : |P.valueFunction t x| ≤ ML * |P.T - t| + Mg := by
   obtain ⟨c, hc⟩ := hP.costs_nonempty t x
@@ -139,7 +151,9 @@ theorem abs_valueFunction_le (hML : ∀ x, ∀ u ∈ P.U, |P.L x u| ≤ ML) (hMg
 /-- At the terminal time the value function is the terminal cost. -/
 theorem valueFunction_terminal (x : EuclideanSpace ℝ (Fin n)) : P.valueFunction P.T x = P.g x := by
   have : P.costs P.T x = {P.g x} := (hP.costs_nonempty P.T x).subset_singleton_iff.1
-    fun _ ⟨_, _, h, hc⟩ ↦ hc.symm.trans h.cost_terminal
+    fun _ hc ↦ by
+      obtain ⟨_, _, h, rfl⟩ := mem_costs.mp hc
+      exact h.cost_terminal
   rw [valueFunction, this, csInf_singleton]
 
 /-- One half of the dynamic programming principle: along an admissible pair, the value at `(t, x)`
@@ -148,7 +162,8 @@ theorem valueFunction_le_integral_add (h : P.IsAdmissiblePair t x α y) (htτ : 
     (hτ : τ ≤ P.T) :
     P.valueFunction t x ≤ (∫ s in t..τ, P.L (y s) (α s)) + P.valueFunction τ (y τ) := by
   rw [← sub_le_iff_le_add']
-  refine le_csInf (hP.costs_nonempty τ (y τ)) fun c ⟨β, z, hβz, hc⟩ ↦ ?_
+  refine le_csInf (hP.costs_nonempty τ (y τ)) fun c hmem ↦ ?_
+  obtain ⟨β, z, hβz, hc⟩ := mem_costs.mp hmem
   rw [sub_le_iff_le_add', ← hc, ← h.cost_piecewise hβz htτ hτ]
   exact hP.valueFunction_le_cost (h.piecewise hβz htτ)
 
@@ -158,8 +173,9 @@ theorem exists_integral_add_lt (htτ : t ≤ τ) (hτ : τ ≤ P.T) (x : Euclide
     {ε : ℝ} (hε : 0 < ε) :
     ∃ α y, P.IsAdmissiblePair t x α y ∧
       (∫ s in t..τ, P.L (y s) (α s)) + P.valueFunction τ (y τ) < P.valueFunction t x + ε := by
-  obtain ⟨_, ⟨α, y, h, rfl⟩, hc⟩ := exists_lt_of_csInf_lt (hP.costs_nonempty t x)
+  obtain ⟨_, hmem, hc⟩ := exists_lt_of_csInf_lt (hP.costs_nonempty t x)
     (lt_add_of_pos_right (P.valueFunction t x) hε)
+  obtain ⟨α, y, h, rfl⟩ := mem_costs.mp hmem
   refine ⟨α, y, h, lt_of_le_of_lt ?_ hc⟩
   rw [h.cost_eq_integral_add_cost htτ hτ]
   gcongr
@@ -208,7 +224,7 @@ theorem abs_cost_sub_cost_le (hKf : ∀ u ∈ P.U, LipschitzWith Kf (fun x ↦ P
     exact this.trans (by gcongr; exact hy _ hT)
   have hsplit : P.cost t α y - P.cost t α y' = (∫ s in t..P.T,
       (P.L (y s) (α s) - P.L (y' s) (α s))) + (P.g (y P.T) - P.g (y' P.T)) := by
-    rw [cost, cost, intervalIntegral.integral_sub (h.intervalIntegrable_L ⟨le_rfl, ht⟩ hT)
+    rw [cost_def, cost_def, intervalIntegral.integral_sub (h.intervalIntegrable_L ⟨le_rfl, ht⟩ hT)
       (h'.intervalIntegrable_L ⟨le_rfl, ht⟩ hT)]
     ring
   rw [hsplit]
@@ -221,13 +237,16 @@ namespace Assumptions
 variable (hP : P.Assumptions)
 include hP
 
+/-- Changing only the initial state increases the value by at most
+`(K_L (T - t) + K_g) exp (K_f (T - t))` times the initial displacement. -/
 theorem valueFunction_le_add_mul (hKf : ∀ u ∈ P.U, LipschitzWith Kf (fun x ↦ P.f x u))
     (hKL : ∀ u ∈ P.U, LipschitzWith KL (fun x ↦ P.L x u)) (hKg : LipschitzWith Kg P.g)
     (ht : t ≤ P.T) (x x' : EuclideanSpace ℝ (Fin n)) :
     P.valueFunction t x' ≤
       P.valueFunction t x + (KL * (P.T - t) + Kg) * exp (Kf * (P.T - t)) * ‖x - x'‖ := by
   rw [← sub_le_iff_le_add]
-  refine le_csInf (hP.costs_nonempty t x) fun c ⟨α, y, h, hc⟩ ↦ ?_
+  refine le_csInf (hP.costs_nonempty t x) fun c hmem ↦ ?_
+  obtain ⟨α, y, h, hc⟩ := mem_costs.mp hmem
   obtain ⟨y', h'⟩ := hP.exists_isAdmissiblePair h.measurable h.mem t x'
   have := abs_cost_sub_cost_le hKf hKL hKg h h' ht
   have := neg_abs_le (P.cost t α y - P.cost t α y')
