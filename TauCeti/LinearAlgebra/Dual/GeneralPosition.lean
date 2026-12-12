@@ -130,9 +130,18 @@ theorem isGeneralPosition_iff_inGeneralPosition [DecidableEq ι] [Fintype κ] {n
       simp [σ, range_comp]
     exact ((key σ hσ).mp ((hcoef σ).mp (hl σ hσ))).mono (hrange ▸ coe_subset.mpr hst)
 
+end Module.Dual
+
+namespace TauCeti.Module.Dual
+
+open _root_.Module.Dual
+
+variable {F ι : Type*} [Field F] [Fintype ι]
+
 /-- The coordinate forms and their sum are in general position. The sum is indexed by
-`none` and the coordinate forms by `some i`. -/
-theorem isGeneralPosition_option_elim_sum_proj :
+`none` and the coordinate forms by `some i`. The coefficient-vector criterion transports
+`TauCeti.inGeneralPosition_coords_add_sum` to this family of forms. -/
+@[simp] theorem isGeneralPosition_option_elim_sum_proj :
     IsGeneralPosition (fun o : Option ι ↦
       o.elim (∑ i : ι, LinearMap.proj i) (LinearMap.proj (R := F))) := by
   classical
@@ -149,4 +158,4 @@ theorem isGeneralPosition_option_elim_sum_proj :
   rw [isGeneralPosition_iff_inGeneralPosition e (by simp), hcoeff]
   exact TauCeti.inGeneralPosition_coords_add_sum.comp_injective _ (Equiv.optionCongr e).injective
 
-end Module.Dual
+end TauCeti.Module.Dual
