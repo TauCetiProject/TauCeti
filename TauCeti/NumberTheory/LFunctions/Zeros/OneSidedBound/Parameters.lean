@@ -254,6 +254,10 @@ theorem two_pow_succ_dvd_q₁ (s : ℕ) : 2 ^ (s + 1) ∣ P.q₁ s := by
 /-- `q₀ ∣ q₁ s`. -/
 theorem q₀_dvd_q₁ (s : ℕ) : P.q₀ ∣ P.q₁ s := dvd_mul_right _ _
 
+/-- The cyclotomic level `q₁(s)` is even. -/
+theorem even_q₁ (s : ℕ) : Even (P.q₁ s) :=
+  even_iff_two_dvd.mpr (P.two_dvd_q₀.trans (P.q₀_dvd_q₁ s))
+
 /-- The order `q₁(s)` is a multiple of `5040`. A primitive `q₁(s)`-th root therefore gives a
 primitive `5040`-th root by taking the `q₁(s) / 5040`-th power. -/
 theorem five_thousand_forty_dvd_q₁ (s : ℕ) : 5040 ∣ P.q₁ s := by

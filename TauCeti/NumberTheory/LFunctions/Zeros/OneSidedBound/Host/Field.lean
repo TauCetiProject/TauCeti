@@ -78,6 +78,15 @@ theorem coe_baseRoot_sq : (P.baseRoot : ℂ) ^ 2 = -(P.d : ℂ) := by
   rw [P.coe_baseRoot, sq, QuadraticAlgebra.sqrtRadicand_mul_self]
   simp
 
+/-- The odd prime discriminant associated to `P.d` is `-P.d`. -/
+theorem oddPrimeDiscriminant_d : Multiquadratic.oddPrimeDiscriminant P.d = -(P.d : ℤ) :=
+  Multiquadratic.oddPrimeDiscriminant_of_mod_four_eq_three (by have := P.d_mod_eight; omega)
+
+/-- The complex image of the quadratic generator squares to the odd prime discriminant of `P.d`. -/
+theorem coe_baseRoot_sq_eq_oddPrimeDiscriminant :
+    (P.baseRoot : ℂ) ^ 2 = (Multiquadratic.oddPrimeDiscriminant P.d : ℂ) := by
+  simpa only [P.oddPrimeDiscriminant_d, Int.cast_neg, Int.cast_natCast] using P.coe_baseRoot_sq
+
 /-- The complex image of `P.baseRoot` is nonzero. -/
 theorem coe_baseRoot_ne_zero : (P.baseRoot : ℂ) ≠ 0 := by
   rw [P.coe_baseRoot, ne_eq, QuadraticAlgebra.sqrtRadicand_eq_zero_iff]
@@ -106,15 +115,14 @@ theorem adjoin_baseRoot_eq_top : Algebra.adjoin ℚ {P.baseRoot} = ⊤ :=
 
 /-- The discriminant of the quadratic base in the host construction is `-d`. -/
 @[simp] theorem discr_baseField : discr P.baseField = -(P.d : ℤ) := by
-  have h₄ : P.d % 4 = 3 := by have := P.d_mod_eight; omega
-  have hD := Multiquadratic.oddPrimeDiscriminant_of_mod_four_eq_three h₄
   have hs : QuadraticAlgebra.sqrtRadicand (-(P.d : ℚ)) ^ 2 =
       algebraMap ℤ ℂ (Multiquadratic.primeDiscriminantRadicand
         (Multiquadratic.oddPrimeDiscriminant P.d)) := by
-    rw [Multiquadratic.primeDiscriminantRadicand_oddPrimeDiscriminant P.odd_d, hD]
-    simp [sq]
+    rw [Multiquadratic.primeDiscriminantRadicand_oddPrimeDiscriminant P.odd_d]
+    simpa only [P.coe_baseRoot, eq_intCast] using P.coe_baseRoot_sq_eq_oddPrimeDiscriminant
   exact (Multiquadratic.discr_adjoin_singleton_eq_primeDiscriminant
-    (Multiquadratic.isPrimeDiscriminant_oddPrimeDiscriminant P.prime_d P.odd_d) hs).trans hD
+    (Multiquadratic.isPrimeDiscriminant_oddPrimeDiscriminant P.prime_d P.odd_d) hs).trans
+      P.oddPrimeDiscriminant_d
 
 /-- The discriminant character of the quadratic base is the Legendre symbol modulo `d`. -/
 theorem fundamentalDiscriminantChar_discr_baseField_eq_legendreSym (n : ℤ) :
@@ -272,7 +280,7 @@ theorem exists_hostRoot_pow_eq_of_isIntegral_of_mul_complexConj_eq_one (s : ℕ)
   let E := P.hostField s
   let z : E := algebraMap P.baseField E P.baseRoot
   have hx : z ^ 2 = (Multiquadratic.oddPrimeDiscriminant P.d : E) := by
-    rw [Multiquadratic.oddPrimeDiscriminant_of_mod_four_eq_three (by have := P.d_mod_eight; omega)]
+    rw [P.oddPrimeDiscriminant_d]
     simp [z, ← map_pow]
   have hgen : ℚ⟮P.hostRoot s⟯ ⊔ ℚ⟮z⟯ = ⊤ := by
     let f := E.val.restrictScalars ℚ
@@ -284,9 +292,8 @@ theorem exists_hostRoot_pow_eq_of_isIntegral_of_mul_complexConj_eq_one (s : ℕ)
       Set.image_singleton, IntermediateField.map_top, hf]
     -- The inclusion sends the two generators to their chosen complex realizations.
     exact (P.hostField_restrictScalars s).symm
-  have heven : Even (P.q₁ s) := even_iff_two_dvd.mpr (P.two_dvd_q₀.trans (P.q₀_dvd_q₁ s))
   exact ((P.isPrimitiveRoot_hostRoot s).exists_pow_eq_iff_isIntegral_and_mul_complexConj_eq_one
-    heven P.prime_d (by have := P.sixty_four_lt_d; omega) hx hgen).mpr ⟨hu, hc⟩
+    (P.even_q₁ s) P.prime_d (by have := P.sixty_four_lt_d; omega) hx hgen).mpr ⟨hu, hc⟩
 
 /-- Every number field containing a primitive root of the host order has an even number
 of infinite places, independently of the choice of the base quadratic field. -/
