@@ -45,6 +45,8 @@ change of basis by which Hermite's matrix is congruent to a Bézout matrix.
 
 ## Main results
 
+* `Polynomial.hermiteMatrix_eq_toMatrix_traceForm_compl₂_lmul`: for `f ≠ 0`, `Her(f, g)` is the
+  Gram matrix of the trace form of `K[X]/(f)` twisted by `g` in the basis of powers of the root.
 * `Polynomial.algebraMap_hermiteMatrix_apply`: the entries of `Her(f, g)` are the power sums
   `∑ g(α) αʲ⁺ᵏ` over the roots of `f`, with multiplicity, in a domain in which `f` splits.
 * `Polynomial.det_hornerMatrix`: the determinant of the Horner matrix is
@@ -181,6 +183,29 @@ theorem hermiteMatrix_apply (f g : K[X]) (j k : Fin f.natDegree) :
 theorem isSymm_hermiteMatrix (f g : K[X]) : (hermiteMatrix f g).IsSymm := by
   rw [hermiteMatrix_eq_hankelMatrix]
   exact TauCeti.isSymm_hankelMatrix _ _
+
+/-- **Hermite's matrix as a Gram matrix.** For `f ≠ 0`, `Her(f, g)` is the Gram matrix, in the
+basis `1, x, …, xⁿ⁻¹` of `K[X]/(f)`, of the trace form twisted by `g`, the bilinear form
+`(a, b) ↦ Tr(a g b)`. So the quadratic form of `Her(f, g)` is the form `a ↦ Tr(a² g)` on
+`K[X]/(f)`, written in coordinates. -/
+theorem hermiteMatrix_eq_toMatrix_traceForm_compl₂_lmul {f : K[X]} (hf : f ≠ 0) (g : K[X]) :
+    hermiteMatrix f g = LinearMap.BilinForm.toMatrix (AdjoinRoot.powerBasis hf).basis
+      ((Algebra.traceForm K (AdjoinRoot f)).compl₂
+        (Algebra.lmul K (AdjoinRoot f) (AdjoinRoot.mk f g))) := by
+  -- The power basis is indexed by `Fin (powerBasis hf).dim`, which is `Fin f.natDegree` by
+  -- definition; `hpow` states its values with the index type of `hermiteMatrix`, and the entries
+  -- of the Gram matrix are read by unification, `toMatrix_apply` not rewriting across the two.
+  have hpow (i : Fin f.natDegree) :
+      (AdjoinRoot.powerBasis hf).basis i = AdjoinRoot.mk f (X ^ (i : ℕ)) := by
+    rw [(AdjoinRoot.powerBasis hf).basis_eq_pow i, AdjoinRoot.powerBasis_gen, map_pow,
+      AdjoinRoot.mk_X]
+  ext j k
+  refine (hermiteMatrix_apply f g j k).trans
+    (Eq.trans ?_ (LinearMap.BilinForm.toMatrix_apply (AdjoinRoot.powerBasis hf).basis _ j k).symm)
+  rw [hpow, hpow, LinearMap.compl₂_apply, Algebra.traceForm_apply, Algebra.coe_lmul_eq_mul,
+    LinearMap.mul_apply', ← map_mul, ← map_mul]
+  congr 2
+  ring
 
 /-- **Entries of Hermite's matrix as power sums.** In a domain `L` over `K` in which `f` splits,
 for instance an algebraically closed extension of `K`, the image of the `(j, k)` entry of

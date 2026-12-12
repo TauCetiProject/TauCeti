@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 
 import Mathlib.Tactic.LinearCombination
@@ -15,12 +16,17 @@ import Mathlib.Tactic.LinearCombination
 The quadratic involution `star` of `QuadraticAlgebra R a b`, sending `x + yω` to
 `(x + by) - yω`, fixes `R`. Mathlib bundles it as the `R`-algebra automorphism
 `QuadraticAlgebra.starAlgEquiv`. This file records that it sends `ω` to `b - ω`, that the bundled
-automorphism is its own inverse, and that two `R`-algebra maps from `QuadraticAlgebra R a b` into a
-commutative `R`-algebra without zero divisors agree up to conjugation.
+automorphism is its own inverse, that it commutes with evaluating polynomials over `R`, so that
+the roots of such a polynomial are closed under conjugation, and that two `R`-algebra maps from
+`QuadraticAlgebra R a b` into a commutative `R`-algebra without zero divisors agree up to
+conjugation.
 
 ## Main results
 
 * `QuadraticAlgebra.star_omega`: `star ω = b - ω`.
+* `QuadraticAlgebra.aeval_star`: `p(star z) = star (p(z))` for a polynomial `p` over `R`.
+* `QuadraticAlgebra.star_mem_aroots`: the roots of a polynomial over `R` are closed under
+  conjugation.
 * `AlgHom.eq_or_eq_comp_starAlgEquiv`: two `R`-algebra maps from `QuadraticAlgebra R a b` into a
   commutative `R`-algebra without zero divisors agree, or agree after precomposing one of them
   with conjugation.
@@ -44,6 +50,21 @@ may coincide with `ω`. -/
 @[simp] theorem starAlgEquiv_symm :
     (starAlgEquiv : QuadraticAlgebra R a b ≃ₐ[R] _).symm = starAlgEquiv :=
   AlgEquiv.ext fun _ ↦ by simp
+
+open Polynomial in
+/-- Conjugation commutes with evaluating a polynomial with coefficients in `R`. -/
+theorem aeval_star (p : R[X]) (z : QuadraticAlgebra R a b) :
+    aeval (star z) p = star (aeval z p) := by
+  rw [← starAlgEquiv_apply, aeval_algHom_apply, starAlgEquiv_apply]
+
+open Polynomial in
+/-- The roots in `QuadraticAlgebra R a b` of a polynomial with coefficients in `R` are closed
+under conjugation. -/
+theorem star_mem_aroots [IsDomain (QuadraticAlgebra R a b)] {p : R[X]}
+    {z : QuadraticAlgebra R a b} (hz : z ∈ p.aroots (QuadraticAlgebra R a b)) :
+    star z ∈ p.aroots (QuadraticAlgebra R a b) := by
+  rw [mem_aroots'] at hz ⊢
+  exact ⟨hz.1, by rw [aeval_star, hz.2, star_zero]⟩
 
 end QuadraticAlgebra
 
