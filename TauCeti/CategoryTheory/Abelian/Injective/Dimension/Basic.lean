@@ -29,6 +29,10 @@ injective dimension.
 * `TauCeti.forall_hasProjectiveDimensionLT_iff_forall_hasInjectiveDimensionLT` and
   `TauCeti.forall_hasProjectiveDimensionLE_iff_forall_hasInjectiveDimensionLE`: uniform projective
   and injective dimension bounds on all objects of `C` are equivalent.
+* `CategoryTheory.hasProjectiveDimensionLT_op_iff`, `CategoryTheory.projectiveDimension_op`,
+  `CategoryTheory.hasInjectiveDimensionLT_op_iff`, `CategoryTheory.hasProjectiveDimensionLE_op_iff`,
+  `CategoryTheory.hasInjectiveDimensionLE_op_iff`, and `CategoryTheory.injectiveDimension_op`:
+  opposite duality between projective and injective dimensions.
 -/
 
 public section
@@ -109,5 +113,39 @@ theorem hasProjectiveDimensionLT_op_iff (X : C) (n : ℕ) :
 theorem projectiveDimension_op (X : C) :
     projectiveDimension (op X) = injectiveDimension X := by
   simp only [projectiveDimension, injectiveDimension, hasProjectiveDimensionLT_op_iff]
+
+/-- Opposite objects have the same injective dimension bounds as the original objects have
+projective dimension bounds. -/
+@[simp]
+theorem hasInjectiveDimensionLT_op_iff (X : C) (n : ℕ) :
+    HasInjectiveDimensionLT (op X) n ↔ HasProjectiveDimensionLT X n := by
+  let := HasExt.standard C
+  let := HasExt.standard Cᵒᵖ
+  simp only [hasInjectiveDimensionLT_iff, hasProjectiveDimensionLT_iff]
+  refine ⟨fun h i hi Y e ↦ ?_, fun h i hi Y e ↦ ?_⟩
+  · apply (Ext.opAddEquiv X Y i).injective
+    rw [map_zero]
+    exact h i hi _
+  · apply (Ext.opAddEquiv X Y.unop i).symm.injective
+    rw [map_zero]
+    exact h i hi _
+
+/-- Opposite objects have the same projective dimension bounds `≤ n` as the original objects have
+injective dimension bounds `≤ n`. -/
+theorem hasProjectiveDimensionLE_op_iff (X : C) (n : ℕ) :
+    HasProjectiveDimensionLE (op X) n ↔ HasInjectiveDimensionLE X n :=
+  hasProjectiveDimensionLT_op_iff X (n + 1)
+
+/-- Opposite objects have the same injective dimension bounds `≤ n` as the original objects have
+projective dimension bounds `≤ n`. -/
+theorem hasInjectiveDimensionLE_op_iff (X : C) (n : ℕ) :
+    HasInjectiveDimensionLE (op X) n ↔ HasProjectiveDimensionLE X n :=
+  hasInjectiveDimensionLT_op_iff X (n + 1)
+
+/-- The injective dimension of the opposite object is the projective dimension of the object. -/
+@[simp]
+theorem injectiveDimension_op (X : C) :
+    injectiveDimension (op X) = projectiveDimension X := by
+  simp only [injectiveDimension, projectiveDimension, hasInjectiveDimensionLT_op_iff]
 
 end CategoryTheory
