@@ -50,6 +50,6 @@ theorem exists_norm_iteratedFDeriv_le_mul_norm_toBesselPotentialSpaceCLM {s : �
     BesselPotentialSpace.ext (by
       rw [TemperedDistribution.MemSobolev.toBesselPotentialSpace_toDistr,
         toDistr_toBesselPotentialSpaceCLM, Lp.toTemperedDistribution_toLp_eq])
-  exact hφB ▸ hC hφ φ.continuous (φ.coeFn_toLp 2 volume) j hj x
+  exact hφB ▸ hC hφ φ.continuous (φ.coeFn_toLp two_ne_zero volume) j hj x
 
 end SchwartzMap

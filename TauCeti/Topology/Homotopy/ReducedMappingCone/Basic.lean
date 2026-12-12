@@ -278,7 +278,7 @@ private def quotientTargetDesc : (targetPair f).ordinaryPairQuotient ⟶
 private theorem isHomeomorph_quotientTargetDesc : IsHomeomorph (quotientTargetDesc f) := by
   let c := _root_.TopCat.ofHom (collapse f).toContinuousMap
   have hbase (z) : c z = ReducedSuspension.basepoint ↔ z ∈ Set.range (targetPair f).map :=
-    (collapse_eq_basepoint_iff f z).trans (by rw [TopPair.range_ofSubset_map]; rfl)
+    (collapse_eq_basepoint_iff f z).trans (by rw [TopPair.range_ofSubset_map])
   have hd : Function.Bijective (quotientTargetDesc f) := by
     rw [quotientTargetDesc]
     exact (targetPair f).ordinaryPairQuotientDesc_bijective c _

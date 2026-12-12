@@ -241,7 +241,7 @@ end Local
 @[simp]
 theorem localOrder_map_equiv {R S : Type*} [CommRing R] [CommRing S]
     [IsLocalRing R] [IsLocalRing S] (I : Ideal R) (e : R ≃+* S) :
-    (I.map e).localOrder = I.localOrder := by
+    (I.map (e : R →+* S)).localOrder = I.localOrder := by
   apply ENat.eq_of_forall_natCast_le_iff
   intro n
   rw [natCast_le_localOrder_iff, natCast_le_localOrder_iff,

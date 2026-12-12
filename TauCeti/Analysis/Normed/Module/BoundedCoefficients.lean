@@ -69,6 +69,10 @@ products are summable for every family of scalars whose norms are at most one
 (`TauCeti.summable_iff_forall_summable_smul_of_norm_le_one`). These results allow arbitrary
 index sets.
 
+If the bound `S` holds for all scalar phases, coefficients of norm at most `t` give `t * S`
+over either field (`TauCeti.norm_sum_smul_le_of_forall_norm_eq_one`). Thus passing from scalar
+phases to the closed scalar unit ball preserves the constant.
+
 ## References
 
 * F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, Section 3.1.
@@ -207,6 +211,21 @@ theorem norm_sum_smul_le_two_mul_of_forall_abs_eq_one
         (norm_sum_ofReal_smul_le_of_forall_abs_eq_one hS ht fun i hi ↦
           (RCLike.abs_im_le_norm _).trans (ha i hi)))
     _ = 2 * t * S := by ring
+
+/-- A bound for all scalar phases bounds every combination with coefficients of norm at most
+`t` by `t` times the same constant, over both real and complex scalars. -/
+theorem norm_sum_smul_le_of_forall_norm_eq_one
+    (hS : ∀ ε : ι → 𝕜, (∀ i, ‖ε i‖ = 1) → ‖∑ i ∈ s, ε i • v i‖ ≤ S) (ht : 0 ≤ t)
+    {a : ι → 𝕜} (ha : ∀ i ∈ s, ‖a i‖ ≤ t) :
+    ‖∑ i ∈ s, a i • v i‖ ≤ t * S := by
+  choose c hc hca using fun i ↦ RCLike.exists_norm_mul_eq_self (a i)
+  have h := norm_sum_ofReal_smul_le_of_forall_abs_eq_one
+    (v := fun i ↦ c i • v i) (s := s) (S := S) (a := fun i ↦ ‖a i‖)
+    (fun ε hε ↦ by
+      simpa only [mul_smul] using hS (fun i ↦ (ε i : 𝕜) * c i)
+        (fun i ↦ by simp [norm_mul, hε i, hc i])) ht
+    (fun i hi ↦ by simpa only [abs_norm] using ha i hi)
+  simpa only [← mul_smul, mul_comm _ (c _), hca] using h
 
 /-- If every `±1`-signed combination `∑ i ∈ s, ε i • v i` with `|ε i| = 1` has norm at most `S`,
 then any subsum over `u ⊆ s` has norm at most `(‖∑ i ∈ s, v i‖ + S) / 2`. -/

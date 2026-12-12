@@ -252,6 +252,7 @@ variable {V : M → Type*} [∀ x, TopologicalSpace (V x)] [∀ x, AddCommGroup 
   [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
   [∀ x, IsScalarTower ℝ ℂ (W x)] [∀ x, ContinuousSMul ℂ (W x)]
 
+omit [∀ x, ContinuousSMul ℝ (V x)] [∀ x, ContinuousSMul ℝ (W x)] in
 /-- The complex linear part of a direct sum is the direct sum of the complex linear parts. -/
 theorem sectionComplexLinearPart_sectionProdMap :
     sectionComplexLinearPart (V := V ×ᵇ W) (sectionProdMap D₁ D₂) =
@@ -275,6 +276,7 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {D₁ D₁' : (Π x : M, V x) → Π x : M, TangentSpace I x →L[ℝ] V x}
   {D₂ D₂' : (Π x : M, W x) → Π x : M, TangentSpace I x →L[ℝ] W x}
 
+omit [∀ x, ContinuousSMul ℝ (V x)] [∀ x, ContinuousSMul ℝ (W x)] in
 variable [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
   [∀ x, IsScalarTower ℝ ℂ (W x)] [∀ x, ContinuousSMul ℂ (W x)] in
 /-- The direct sum of two complex linear operators is complex linear. -/
@@ -479,6 +481,7 @@ variable {V : M → Type*} [∀ x, TopologicalSpace (V x)] [∀ x, AddCommGroup 
   {Φ : Π x : M, V x ≃L[ℂ] W x} {D : (Π x : M, V x) → Π x : M, TangentSpace I x →L[ℝ] V x}
   [∀ x, ContinuousSMul ℂ (V x)] [∀ x, ContinuousSMul ℂ (W x)]
 
+omit [∀ x, ContinuousSMul ℝ (V x)] [∀ x, ContinuousSMul ℝ (W x)] in
 /-- Transport commutes with taking the complex linear part. -/
 theorem sectionComplexLinearPart_sectionTransport :
     sectionComplexLinearPart (sectionTransport Φ D) =
@@ -507,6 +510,7 @@ section ComplexPart
 
 variable [∀ x, ContinuousSMul ℂ (V x)] [∀ x, ContinuousSMul ℂ (W x)]
 
+omit [∀ x, ContinuousSMul ℝ (V x)] [∀ x, ContinuousSMul ℝ (W x)] in
 /-- The transport of a complex linear operator along a fibrewise complex linear isomorphism whose
 inverse preserves differentiability of sections is complex linear. -/
 theorem IsComplexLinearOperator.transport (hD : IsComplexLinearOperator F D)
@@ -522,6 +526,7 @@ theorem IsComplexLinearOperator.transport (hD : IsComplexLinearOperator F D)
     ext v
     simp
 
+omit [∀ x, ContinuousSMul ℝ (V x)] [∀ x, ContinuousSMul ℝ (W x)] in
 /-- An operator is complex linear exactly when its transport along a fibrewise complex linear
 isomorphism preserving differentiability of sections in both directions is. -/
 theorem isComplexLinearOperator_sectionTransport_iff
@@ -625,6 +630,7 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   [∀ x, Module ℝ (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   {D₀ D₁ : (Π x : M, V x) → Π x : M, TangentSpace I x →L[ℝ] V x}
 
+omit [∀ x, ContinuousSMul ℝ (V x)] in
 /-- A pointwise linear combination `a • D₀ + b • D₁` of two complex linear operators, with weights
 `a b : Π x, S x` acting on the fibres, is complex linear; in particular so is every point
 `(1 - t) • D₀ + t • D₁` of the straight line between them. -/
