@@ -8,7 +8,6 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Separated
-import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
