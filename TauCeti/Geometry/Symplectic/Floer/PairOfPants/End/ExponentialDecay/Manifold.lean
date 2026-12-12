@@ -9,8 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.ExponentialDecay
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
-import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
-import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 
 /-!
 # Exponential convergence of the ends of a Floer pair of pants in a manifold
@@ -361,30 +359,11 @@ theorem exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart
   have hmemB : ∀ᶠ s in atTop, ∀ t, u (endChart q (q.endSign * s, t)) ∈ B := by
     filter_upwards [eventually_gt_atTop a] with s hs t
     simpa only [positiveEndChart_mk, endSign_mul_endSign_mul] using huB (s, q.endSign * t) hs
-  -- The bound `C exp (-κ s)` tends to `0`.
-  have hexp := Real.tendsto_const_mul_exp_neg_mul_atTop C hκ
-  have hconv : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t,
-      ‖φ (u (endChart q (q.endSign * s, t))) - y t‖ +
-        ‖fderiv ℝ ((φ ∘ u) ∘ endChart q) (q.endSign * s, t) -
-          (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv y t)‖ ≤ ε := fun ε hε ↦ by
-    filter_upwards [hdecay, (tendsto_order.1 hexp).2 ε hε] with s hs hsε t
-    rw [(hy t).deriv]
-    exact (hs t).trans hsε.le
-  -- The orbit lies in the compact, hence closed, image `φ(B)`, inside the target of `φ`.
-  have hclosed : IsClosed (φ '' B) :=
-    (hB.image_of_continuousOn (φ.contMDiffOn.continuousOn.mono hBφ)).isClosed
-  have hyB : ∀ t, y t ∈ φ '' B := fun t ↦ by
-    refine hclosed.mem_of_tendsto (b := atTop) (f := fun s ↦ φ (u (endChart q (q.endSign * s, t))))
-      ?_ (hmemB.mono fun s hs ↦ mem_image_of_mem φ (hs t))
-    refine Metric.tendsto_nhds.2 fun ε hε ↦ (hconv (ε / 2) (half_pos hε)).mono fun s hs ↦ ?_
-    rw [dist_eq_norm]
-    linarith [hs t, norm_nonneg (fderiv ℝ ((φ ∘ u) ∘ endChart q) (q.endSign * s, t) -
-      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv y t))]
-  have hyC : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) y := by
-    simpa using ω₀.contDiff_of_hasDerivAt_hamiltonianVectorField (n := ⊤) (by simpa using hH') hy
-  refine ⟨y, hyC, hyper, hy, hyB, fun t ↦ ?_, hmemB.mono fun s hs t ↦ hBφ (hs t), hconv⟩
-  obtain ⟨x, hx, hxy⟩ := hyB t
-  exact hxy ▸ φ.map_source (hBφ hx)
+  obtain ⟨hyC, hyB, hyφ, hsrc, hconv⟩ :=
+    ω₀.contDiff_and_forall_eventually_norm_sub_add_norm_sub_le_of_le_exp φ hB hBφ hH' hy
+      (f := fun z ↦ u (endChart q (q.endSign * z.1, z.2))) hmemB
+      (D := fun z ↦ fderiv ℝ ((φ ∘ u) ∘ endChart q) (q.endSign * z.1, z.2)) hκ hdecay
+  exact ⟨y, hyC, hyper, hy, hyB, hyφ, hsrc, hconv⟩
 
 /-- **The ends of a Floer pair of pants converge in `C¹` to smooth orbits in symplectic charts.**
 Let `K` be equal to `H_q(t) dt` beyond `T₀` on each end `q`, for `1`-periodic `C¹` Hamiltonians
