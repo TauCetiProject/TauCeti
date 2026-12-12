@@ -108,9 +108,9 @@ theorem sum_exists_det_submatrix_castLE_eq_zero_le {G F ι H : Type*} [Group G] 
     calc
       _ = (3 * (n : ℝ)) / b ^ 10 := by ring
       _ ≤ b ^ 6 / b ^ 10 := div_le_div_of_nonneg_right hn (by positivity)
-      _ = _ := by
-        simpa [div_eq_mul_inv, inv_pow, mul_comm] using
-          (inv_pow_sub_of_lt b (by decide : 6 < 10)).symm
+      _ = (b ^ 10)⁻¹ * b ^ 6 := div_eq_inv_mul _ _
+      _ = b⁻¹ ^ 4 := (inv_pow_sub_of_lt b (by decide : 6 < 10)).symm
+      _ = 1 / b ^ 4 := by rw [inv_pow, one_div]
   simpa only [bad, Z, Finset.mem_filter, Finset.mem_univ, true_and] using (calc
     ∑ s ∈ univ.filter (fun s : G ↦ ∃ l : Fin n, s ∈ bad l), Θ s
         ≤ ∑ l : Fin n, ∑ s ∈ bad l, Θ s := by
