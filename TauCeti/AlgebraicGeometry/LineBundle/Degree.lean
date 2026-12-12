@@ -120,6 +120,23 @@ lemma eulerDegree_eq_finrank_sub (L : InvertibleSheaf X) :
   rw [eulerDegree_def, Scheme.Modules.eulerCharBelow_two,
     Scheme.Modules.eulerCharBelow_two]
 
+variable {k} in
+/-- If the global functions are exactly the ground field and the first cohomology of a line
+bundle vanishes, the degree-zero finrank is its Euler-characteristic degree plus one minus
+the first-cohomology finrank of the structure sheaf. -/
+theorem finrank_cohomology_zero_eq_eulerDegree_add_one_sub_genus_of_subsingleton
+    (L : InvertibleSheaf X) (hL : Subsingleton (Scheme.Modules.Cohomology L.obj 1))
+    (hk : Function.Bijective (Scheme.Modules.baseRingToGlobalSections k X)) :
+    (finrank k (Scheme.Modules.Cohomology L.obj 0) : ℤ) = L.eulerDegree k + 1 -
+      finrank k (Scheme.Modules.Cohomology (trivial X).obj 1) := by
+  have : Subsingleton (Scheme.Modules.Cohomology L.obj 1) := hL
+  have hzero : finrank k (Scheme.Modules.Cohomology L.obj 1) = 0 :=
+    Module.finrank_zero_of_subsingleton
+  have hunit := (finrank_cohomology_zero_trivial_eq_one_iff_bijective k).mpr hk
+  have hd := L.eulerDegree_eq_finrank_sub k
+  rw [hzero, hunit] at hd
+  omega
+
 /-- **Line bundles of large degree have sections.** A line bundle `L` whose degree exceeds
 `dim H¹(X, 𝒪_X)` has a nonzero global section, since
 `dim H⁰(X, L) ≥ χ(L) = deg L + χ(𝒪_X) ≥ deg L - dim H¹(X, 𝒪_X)`. On a proper curve this is

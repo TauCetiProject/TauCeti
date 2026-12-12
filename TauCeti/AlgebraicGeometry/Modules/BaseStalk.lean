@@ -71,6 +71,24 @@ end Base
 
 section Flat
 
+/-- The action of the base stalk on a module stalk, via the stalk map of a morphism. -/
+abbrev stalkModuleOver {X S : Scheme.{u}} (M : X.Modules) (f : X ⟶ S) (x : X) :
+    Module (S.presheaf.stalk (f x)) (M.presheaf.stalk x) :=
+  Module.compHom _ (f.stalkMap x).hom
+
+/-- For a flat morphism, flatness over the source stalk implies flatness over the base stalk. -/
+theorem flat_stalk_over_stalk {X S : Scheme.{u}} (M : X.Modules) (f : X ⟶ S) [Flat f]
+    (x : X) [Module.Flat (X.presheaf.stalk x) (M.presheaf.stalk x)] :
+    letI := M.stalkModuleOver f x
+    Module.Flat (S.presheaf.stalk (f x)) (M.presheaf.stalk x) := by
+  let := M.stalkModuleOver f x
+  let : Algebra (S.presheaf.stalk (f x)) (X.presheaf.stalk x) := (f.stalkMap x).hom.toAlgebra
+  let : IsScalarTower (S.presheaf.stalk (f x)) (X.presheaf.stalk x) (M.presheaf.stalk x) :=
+    IsScalarTower.of_compHom _ _ _
+  have : Module.Flat (S.presheaf.stalk (f x)) (X.presheaf.stalk x) :=
+    RingHom.flat_algebraMap_iff.mp (Flat.stalkMap f x)
+  exact Module.Flat.trans (S.presheaf.stalk (f x)) (X.presheaf.stalk x) (M.presheaf.stalk x)
+
 variable (R : Type u) [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))] (M : X.Modules)
 
 /-- On a scheme flat over an affine base, a stalk of a module flat over the local ring is
