@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Addition
 
 /-!
@@ -54,7 +52,7 @@ private theorem inv_sin_mul_inv_sin_eq {x : ι → ℝ}
     simp [hij, Ne.symm hij]
   by_cases hjr : j = r
   · subst j
-    simp [hir, Real.inv_sin_sub_comm (x r) (x i)]
+    simp [hir, Real.inv_sin_sub_eq_neg_inv_sin_sub (x r) (x i)]
   simp only [ite_eq_right hij, ite_eq_right hir, ite_eq_right hjr, zero_add, add_zero]
   rw [Real.cot_sub_cot (hx (Ne.symm hir)) (hx (Ne.symm hjr))]
   have he : x r - x j - (x r - x i) = x i - x j := by ring
@@ -77,7 +75,7 @@ private theorem norm_sum_inv_sin_mul_sq_eq [Fintype ι] {x : ι → ℝ}
   have hp (i j : ι) : p j i = p i j := by
     simp only [p, Complex.mul_re, Complex.conj_re, Complex.conj_im]
     ring
-  have ha (i j : ι) : a j i = -a i j := Real.inv_sin_sub_comm (x i) (x j)
+  have ha (i j : ι) : a j i = -a i j := Real.inv_sin_sub_eq_neg_inv_sin_sub (x i) (x j)
   have hsum (i k : ι) : (u i * conj (∑ j, (a k j : ℂ) * u j)).re = ∑ j, a k j * p i j := by
     simp only [map_sum, map_mul, Complex.conj_ofReal, Finset.mul_sum, Complex.re_sum,
       mul_left_comm (u i), Complex.re_ofReal_mul, p]
@@ -145,7 +143,7 @@ theorem sum_mul_norm_sum_inv_sin_mul_sq_le [Fintype ι] {x : ι → ℝ}
       rw [abs_mul]
       exact mul_le_mul (Real.abs_cot_mul_inv_sin_le_inv_sin_sq _) hp (abs_nonneg _) (sq_nonneg _))
   have hsymm (r i : ι) : t i r = t r i := by
-    simp only [t, Real.inv_sin_sub_comm (x r) (x i), neg_sq, mul_comm ‖u r‖]
+    simp only [t, Real.inv_sin_sub_eq_neg_inv_sin_sub (x r) (x i), neg_sq, mul_comm ‖u r‖]
   have hswap : ∑ r, ∑ i, δ i * t r i = ∑ r, ∑ i, δ r * t r i := by
     rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun i _ ↦ by rw [hsymm]
