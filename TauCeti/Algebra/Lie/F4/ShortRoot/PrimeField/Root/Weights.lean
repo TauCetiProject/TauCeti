@@ -112,8 +112,9 @@ theorem rootDerivationAt_mem_adjointWeightSpace (k : Fin F4.numRoots) :
     simp only [Matrix.map_apply, Algebra.ofId_apply]
   have h := weightTorusPoints_conj_tangentMatrix_rootDerivationAt K k s
   rw [hmap, coe_weightTorusPoints, F4ShortRoot.coe_weightTorusPoints,
-    UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, ← map_inv, diagGL_coe,
-    diagGL_coe] at h
+    UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, ← map_inv,
+        Matrix.GeneralLinearGroup.coe_diagonal_apply,
+    Matrix.GeneralLinearGroup.coe_diagonal_apply] at h
   have he := congrFun (congrFun h a) b
   simp only [Matrix.mul_diagonal, Matrix.diagonal_mul, Matrix.map_apply,
     Pi.inv_apply, Matrix.smul_apply, smul_eq_mul] at he

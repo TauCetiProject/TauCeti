@@ -24,7 +24,7 @@ quotient with a cylinder as topological groups (`Module.Basis.quotientCylinderEq
 
 This file shows that this identification is a `C^n` diffeomorphism for every `n`, analytic
 included, for the quotient manifold structure of the orbit space of translation by `L`
-(`TauCeti.instIsManifoldAddQuotient`) and the product of the torus `(ℝ / ℤ)^ι`, modelled on
+(`AddAction.instIsManifoldQuotient`) and the product of the torus `(ℝ / ℤ)^ι`, modelled on
 `ModelWithCorners.pi fun _ ↦ 𝓘(ℝ)`, with the vector space `ℝ^κ`
 (`Module.Basis.orbitRelQuotientCylinderDiffeomorph`).
 

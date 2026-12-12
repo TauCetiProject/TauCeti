@@ -58,8 +58,8 @@ namespace TauCeti.Gauss
 /-- Every inverse branch maps the closed unit interval into itself. -/
 theorem v_mem_Icc (n : ℕ) {x : ℝ} (hx : x ∈ Icc 0 1) : v n x ∈ Icc 0 1 := by
   have hn := Nat.cast_nonneg (α := ℝ) n
-  have hp : 0 < (n : ℝ) + 1 + x := by linarith [hx.1]
-  exact ⟨one_div_nonneg.mpr hp.le, (div_le_iff₀ hp).mpr (by linarith [hx.1])⟩
+  have hp : 0 < (n : ℝ) + 1 + x := by linarith only [hn, hx.1]
+  exact ⟨one_div_nonneg.mpr hp.le, (div_le_iff₀ hp).mpr (by linarith only [hn, hx.1])⟩
 
 /-- The normalized branch weights are nonnegative on the unit interval. -/
 theorem w_nonneg (n : ℕ) {x : ℝ} (hx : x ∈ Icc 0 1) : 0 ≤ w n x := by

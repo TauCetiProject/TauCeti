@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.Algebra.Module.GradedModule.Shift
+import Mathlib.Order.Int.LeastGreatest
+public import TauCeti.RingTheory.GradedAlgebra.Trivial
 
 /-!
 # The category of graded modules
@@ -31,6 +33,8 @@ graded algebras are formed in this category with this shift.
 ## Main definitions
 
 * `TauCeti.GradedModuleCat 𝒜`: the category of graded `𝒜`-modules.
+* `TauCeti.GradedModuleCat.ofInternalGrading`: an internally graded module over the trivially
+  graded coefficient ring.
 * `TauCeti.GradedModuleCat.ofHom`: the morphism given by an `A`-linear map of degree zero.
 * `TauCeti.GradedModuleCat.isoMk`: the isomorphism given by an `A`-linear equivalence which
   preserves and reflects degrees.
@@ -81,6 +85,12 @@ variable {𝒜}
 instance : CoeSort (GradedModuleCat.{v} 𝒜) (Type v) :=
   ⟨GradedModuleCat.carrier⟩
 
+/-- A module with an integer grading, as a graded module over the trivially graded
+coefficient ring. -/
+abbrev ofInternalGrading {Q : Type v} [AddCommGroup Q] [Module k Q]
+    (H : InternalGrading k Q ℤ) : GradedModuleCat.{v} (trivialGrading k k) :=
+  { carrier := Q, grading := H }
+
 /-- When the coefficient algebra is the base ring itself, its action on a graded
 module agrees with the carried base-ring action. -/
 theorem algebraModule_smul_eq_baseModule_smul {ℬ : ℤ → Submodule k k}
@@ -109,6 +119,17 @@ theorem exists_ne_zero_mem_piece (M : GradedModuleCat.{v} 𝒜) [Nontrivial M] :
   exact hx (_root_.DirectSum.Decomposition.inductionOn M.grading.piece
     (motive := fun y : M ↦ y = 0) rfl (fun y ↦ h _ y y.property)
     (fun _ _ hy hz ↦ by rw [hy, hz, add_zero]) x)
+
+/-- A nontrivial graded module whose pieces vanish below some degree has a lowest nonzero
+homogeneous piece. -/
+theorem exists_least_piece_ne_bot (M : GradedModuleCat.{v} 𝒜) [Nontrivial M]
+    {b : ℤ} (hb : ∀ p < b, M.grading.piece p = ⊥) :
+    ∃ e, M.grading.piece e ≠ ⊥ ∧ ∀ p < e, M.grading.piece p = ⊥ := by
+  classical
+  obtain ⟨d, m, hm, hne⟩ := exists_ne_zero_mem_piece M
+  obtain ⟨e, he, hmin⟩ := Int.exists_least_of_bdd (P := fun p ↦ M.grading.piece p ≠ ⊥)
+    ⟨b, fun p hp ↦ not_lt.mp fun hlt ↦ hp (hb p hlt)⟩ ⟨d, fun h ↦ hne (by simpa [h] using hm)⟩
+  exact ⟨e, he, fun p hp ↦ by_contra fun h ↦ (hmin p h).not_gt hp⟩
 
 /-- A morphism of graded `𝒜`-modules: an `A`-linear map of degree zero. -/
 structure Hom (M N : GradedModuleCat.{v} 𝒜) where
