@@ -50,6 +50,8 @@ The basis theorem is proved by induction on `Fintype.card Φ` (via `Fin k` and
   `TauCeti.DualWeylModule.prod_rename_bideterminant_mem_multiDualWeylModule`: single-place
   embeddings, products of one-place dual Weyl vectors, and products of bideterminants of arbitrary
   fillings lie in `multiDualWeylModule`.
+* `TauCeti.DualWeylModule.map_mem_multiDualWeylModule`: a change of coefficients maps
+  `multiDualWeylModule` over `R` into the one over `S`.
 * `TauCeti.DualWeylModule.rename_sigmaCongrLeft_mem_multiDualWeylModule_iff`: reindexing
   invariance of `multiDualWeylModule` along an equivalence of place index types.
 * `TauCeti.DualWeylModule.linearIndependent_prod_rename_bideterminant_ssytFilling` and
@@ -245,6 +247,35 @@ theorem prod_rename_bideterminant_mem_multiDualWeylModule {R : Type*} [CommRing 
   prod_rename_mem_multiDualWeylModule fun τ ↦ bideterminant_mem_dualWeylModule R (μ τ) (hμ τ) (T τ)
 
 end ProdMem
+
+section Map
+
+variable {R S : Type*} [CommSemiring R] [CommSemiring S] (φ : R →+* S) {Φ : Type*} [DecidableEq Φ]
+  {N n : Φ → ℕ}
+
+/-- The multi-place column operations commute with a change of coefficients. -/
+theorem multiColumnOperation_map (τ : Φ) (s t : Fin (n τ))
+    (f : MvPolynomial (Σ i : Φ, Fin (N i) × Fin (n i)) R) :
+    multiColumnOperation S τ s t (map φ f) =
+      Polynomial.map (map φ) (multiColumnOperation R τ s t f) := by
+  have h : (multiColumnOperation (N := N) S τ s t).toRingHom.comp (map φ) =
+      (Polynomial.mapRingHom (map φ)).comp (multiColumnOperation (N := N) R τ s t).toRingHom :=
+    MvPolynomial.ringHom_ext (fun r => by simp [Polynomial.algebraMap_apply])
+      fun p => by simp only [RingHom.coe_comp, Function.comp_apply, map_X, AlgHom.toRingHom_eq_coe,
+        RingHom.coe_coe, multiColumnOperation_X, Polynomial.coe_mapRingHom, Polynomial.map_add,
+        Polynomial.map_C]; split_ifs <;> simp
+  exact congr($h f)
+
+/-- A change of coefficients maps the multi-place dual Weyl module over `R` into the one over
+`S`. -/
+theorem map_mem_multiDualWeylModule {d : ∀ τ, Fin (n τ) → ℕ}
+    {f : MvPolynomial (Σ τ : Φ, Fin (N τ) × Fin (n τ)) R} (hf : f ∈ multiDualWeylModule R N d) :
+    map φ f ∈ multiDualWeylModule S N d := by
+  rw [mem_multiDualWeylModule] at hf ⊢
+  refine ⟨fun m hm => hf.1 m (support_map_subset φ f hm), fun τ s t hst => ?_⟩
+  rw [multiColumnOperation_map, hf.2 τ s t hst, Polynomial.map_C]
+
+end Map
 
 section Splitting
 
