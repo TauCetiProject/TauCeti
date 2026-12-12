@@ -429,21 +429,15 @@ variable [HasPicardScheme f]
 
 /-- The inclusion of `Pic⁰_{X/S}` into the Picard scheme is a homomorphism of group objects:
 `Pic⁰_{X/S}` is a subgroup scheme of the Picard scheme. -/
-instance : IsMonHom (picardComponentι f 0) where
-  one_hom := by
-    refine (picardSchemeRepresentableBy f).homEquiv.injective ?_
-    rw [picardSchemeRepresentableBy_homEquiv_comp_picardComponentι,
-      ← Category.id_comp η[picardScheme f], ← toUnit_unique (toUnit _) (𝟙 _), ← Hom.one_def,
-      picardSchemeRepresentableBy_homEquiv_one, ← Category.id_comp η[picardComponent f 0],
-      ← toUnit_unique (toUnit _) (𝟙 _), ← Hom.one_def,
+instance : IsMonHom (picardComponentι f 0) := by
+  refine isMonHom_of_picardScheme_homEquiv f _ ?_ ?_
+  · rw [MonObj.one_eq_one (picardComponent f 0),
+      picardSchemeRepresentableBy_homEquiv_comp_picardComponentι,
       picardComponentRepresentableBy_homEquiv_one_val]
-  mul_hom := by
-    refine (picardSchemeRepresentableBy f).homEquiv.injective ?_
-    rw [picardSchemeRepresentableBy_homEquiv_comp_picardComponentι, ← lift_fst_comp_snd_comp,
-      ← Hom.mul_def, picardSchemeRepresentableBy_homEquiv_mul,
+  · rw [MonObj.mul_eq_mul (picardComponent f 0),
       picardSchemeRepresentableBy_homEquiv_comp_picardComponentι,
       picardSchemeRepresentableBy_homEquiv_comp_picardComponentι,
-      ← Category.id_comp μ[picardComponent f 0], ← lift_fst_snd, ← Hom.mul_def,
+      picardSchemeRepresentableBy_homEquiv_comp_picardComponentι,
       picardComponentRepresentableBy_homEquiv_mul_val]
 
 /-- In the Picard scheme, the action of `Pic⁰_{X/S}` on `Picᵈ_{X/S}` is the restriction of the
