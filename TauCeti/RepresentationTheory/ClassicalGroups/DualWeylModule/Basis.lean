@@ -600,6 +600,17 @@ theorem coe_standardBasis (T : BoundedSSYT N μ) :
       bideterminant R μ hμ (ssytFilling T) := by
   simp [standardBasis, Module.Basis.span_apply]
 
+/-- The change of coefficients sends the standard bideterminant basis over `R` to the standard
+bideterminant basis over `S`. -/
+@[simp]
+theorem baseChangeMap_standardBasis (R S : Type*) [CommRing R] [CommRing S] [Algebra R S]
+    (N : ℕ) {n : ℕ} {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n) (T : BoundedSSYT N μ) :
+    baseChangeMap R S N (fun s : Fin n => μ.rowLen s) (standardBasis R N hμ T) =
+      standardBasis S N hμ T := by
+  ext1
+  simp [map_bideterminant]
+
+
 variable {R N} in
 /-- **Expansion in the standard basis.** A dual Weyl vector is the combination of the standard
 bideterminants with its coordinates in the standard basis. -/
