@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Convex.ConvexSpace.Defs
+public import Mathlib.Geometry.Convex.ConvexSpace.Barycenter
 public import Mathlib.Topology.Instances.NNReal.Lemmas
 import TauCeti.Geometry.Convex.ConvexSpace.Defs
 import TauCeti.Geometry.Convex.ConvexSpace.Topology
@@ -17,7 +17,8 @@ The finite simplex `Convexity.StdSimplex ℝ≥0 ι` carries the topology induce
 vector, for which the weight map is a closed embedding. This makes continuity of probability
 vectors equivalent to continuity of their weights, including at zero weights. The weights also
 sum to one after casting them to `ℝ`, and `Convexity.StdSimplex.toNNReal` regards a real
-probability vector as one with weights in `ℝ≥0`.
+probability vector as one with weights in `ℝ≥0`; for the barycenter every weight is
+`(card X)⁻¹`.
 
 This is the finite-coordinate construction of Mathlib's
 `Convexity.StdSimplex.topologicalSpaceInduced`. That construction requires a coefficient ring
@@ -89,3 +90,16 @@ theorem continuous_weights_apply_nnreal (i : ι) :
   (continuous_apply i).comp isClosedEmbedding_toFun_comp_weights_nnreal.continuous
 
 end Convexity.StdSimplex
+
+namespace TauCeti
+
+open Convexity
+
+/-- The barycenter of the standard simplex, with weights in `ℝ≥0`, has every weight equal to
+`(card X)⁻¹`. -/
+@[simp]
+theorem weights_toNNReal_barycenter {X : Type*} [Fintype X] [Nonempty X] (i : X) :
+    (StdSimplex.barycenter : StdSimplex ℝ X).toNNReal.weights i = (Fintype.card X : ℝ≥0)⁻¹ :=
+  NNReal.coe_injective <| by simp [StdSimplex.weights_barycenter_apply]
+
+end TauCeti
