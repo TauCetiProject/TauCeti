@@ -27,7 +27,7 @@ The scalar-sum height is a seminorm of the logarithmic images of the coordinates
 packing bound `Seminorm.card_le_of_rank_le` in the real span of the logarithmic image of `Γ`.
 Torsion has zero logarithms, and the bound does not depend on its size or on the field.
 
-With `C = 4 n² log n` and `δ = 1 / (2 q)` for `n`-tuples and `q ≥ 1`, the tuples of absolute
+For `n ≥ 1` and `q ≥ 1`, take `C = 4 n² log n` and `δ = 1 / (2 q)`. The `n`-tuples of absolute
 affine logarithmic height at most `4 n log n` lie within scalar-sum distance less than `1 / (2 q)`
 of at most `(16 n³ q) ^ r` centres in `Γ`. This is the small-height regime in counting the
 solutions of unit equations in groups of finite rank, where the centres translate the equation
@@ -43,14 +43,13 @@ at positive distance.
 ## Main results
 
 * `TauCeti.NumberField.SUnit.card_le_of_scalarSumHeight_le`: the packing bound.
-* `TauCeti.NumberField.SUnit.exists_finset_scalarSumHeight_div_lt`: at most `(1 + 2 C / δ) ^ r`
-  centres in `Γ` for the tuples of `Γ` with `h_s ≤ C`.
-* `TauCeti.NumberField.SUnit.exists_finset_scalarSumHeight_div_lt_of_absoluteLogHeightAff_le`:
-  at most `(16 n³ q) ^ r` centres for the tuples of affine height at most `4 n log n`.
 * `TauCeti.encard_le_floor_of_scalarSumHeight_le`: the packing bound for separated sets of
   algebraic tuples in a group of tuples of units of rank at most `r`.
 * `TauCeti.exists_finset_scalarSumHeight_div_lt`: at most `(1 + 2 C / δ) ^ r` centres drawn from
   a set of algebraic tuples of such a group with `h_s ≤ C`.
+* `TauCeti.exists_finset_scalarSumHeight_div_lt_of_absoluteLogHeightAff_le`:
+  for `n ≥ 1` and `q ≥ 1`, at most `(16 n³ q) ^ r` centres for the tuples of affine height
+  at most `4 n log n`.
 
 ## References
 
@@ -123,69 +122,6 @@ theorem card_le_of_scalarSumHeight_le
   · rw [← ofMul_toMul x, ← ofMul_toMul y, scalarSumHeightSeminorm_tupleLogEmbedding_sub]
     refine hsδ _ (hmem hx) _ (hmem hy) fun h ↦ hxy ?_
     exact Additive.toMul.injective (Subtype.ext h)
-
-/-- **Centres for the tuples of bounded scalar height.** In a group `Γ` of tuples of `S`-units of
-rank at most `r`, for `C ≥ 0` and `δ > 0`, there are at most `(1 + 2 C / δ) ^ r` tuples `b ∈ Γ`
-of scalar-sum height at most `C` such that every `x ∈ Γ` of scalar-sum height at most `C` has
-`h_s(x / b) < δ` for one of them. -/
-theorem exists_finset_scalarSumHeight_div_lt
-    {Γ : Subgroup (κ → (S : Set (HeightOneSpectrum (𝓞 K))).unit K)} {r : ℕ}
-    (hr : Module.rank ℤ (Additive Γ) ≤ r) {C δ : ℝ} (hC : 0 ≤ C) (hδ : 0 < δ) :
-    ∃ B : Finset (κ → (S : Set (HeightOneSpectrum (𝓞 K))).unit K),
-      (∀ b ∈ B, b ∈ Γ ∧ scalarSumHeight (fun k ↦ ((b k : Kˣ) : K)) ≤ C) ∧
-      (B.card : ℝ) ≤ (1 + 2 * C / δ) ^ r ∧
-      ∀ x ∈ Γ, scalarSumHeight (fun k ↦ ((x k : Kˣ) : K)) ≤ C →
-        ∃ b ∈ B, scalarSumHeight (fun k ↦ (((x / b) k : Kˣ) : K)) < δ := by
-  let A : Set (Additive Γ) :=
-    {x | scalarSumHeight (fun k ↦ ((x.toMul.val k : Kˣ) : K)) ≤ C}
-  obtain ⟨B, hBA, hB, hcover⟩ := Seminorm.exists_finset_card_le_of_rank_le
-    (scalarSumHeightSeminorm S) (tupleLogEmbedding S Γ) hr (A := A) hC hδ fun x hx ↦ by
-      rw [← ofMul_toMul x, scalarSumHeightSeminorm_tupleLogEmbedding]
-      exact hx
-  let e : Additive Γ ↪ (κ → (S : Set (HeightOneSpectrum (𝓞 K))).unit K) :=
-    Additive.toMul.toEmbedding.trans (Function.Embedding.subtype _)
-  have he (b : Additive Γ) : e b = b.toMul.val := rfl
-  refine ⟨B.map e, fun b hb ↦ ?_, by rwa [Finset.card_map], fun x hxΓ hx ↦ ?_⟩
-  · obtain ⟨b, hbB, rfl⟩ := Finset.mem_map.1 hb
-    rw [he]
-    exact ⟨b.toMul.property, hBA hbB⟩
-  · obtain ⟨b, hb, hxb⟩ := hcover (Additive.ofMul ⟨x, hxΓ⟩) hx
-    refine ⟨e b, Finset.mem_map_of_mem e hb, ?_⟩
-    rwa [← ofMul_toMul b, scalarSumHeightSeminorm_tupleLogEmbedding_sub, ← he] at hxb
-
-/-- **Centres for the tuples of small affine height.** Let `Γ` be a group of `n`-tuples of
-`S`-units of rank at most `r`, with `n ≥ 1`, and let `q ≥ 1`. There are at most `(16 n³ q) ^ r`
-tuples `b ∈ Γ` such that every `x ∈ Γ` of absolute affine logarithmic height at most `4 n log n`
-has `h_s(x / b) < 1 / (2 q)` for one of them. -/
-theorem exists_finset_scalarSumHeight_div_lt_of_absoluteLogHeightAff_le {n : ℕ} (hn : 1 ≤ n)
-    {Γ : Subgroup (Fin n → (S : Set (HeightOneSpectrum (𝓞 K))).unit K)} {r : ℕ}
-    (hr : Module.rank ℤ (Additive Γ) ≤ r) {q : ℝ} (hq : 1 ≤ q) :
-    ∃ B : Finset (Fin n → (S : Set (HeightOneSpectrum (𝓞 K))).unit K), (∀ b ∈ B, b ∈ Γ) ∧
-      (B.card : ℝ) ≤ (16 * n ^ 3 * q) ^ r ∧
-      ∀ x ∈ Γ, absoluteLogHeightAff (fun i ↦ ((x i : Kˣ) : K)) ≤ 4 * n * Real.log n →
-        ∃ b ∈ B, scalarSumHeight (fun i ↦ (((x / b) i : Kˣ) : K)) < 1 / (2 * q) := by
-  have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
-  obtain ⟨B, hBΓ, hB, hcover⟩ := exists_finset_scalarSumHeight_div_lt S hr
-    (C := 4 * n ^ 2 * Real.log n) (δ := 1 / (2 * q)) (by positivity) (by positivity)
-  refine ⟨B, fun b hb ↦ (hBΓ b hb).1, hB.trans (pow_le_pow_left₀ (by positivity) ?_ r),
-    fun x hxΓ hx ↦ hcover x hxΓ ?_⟩
-  · -- `1 + 16 n² q log n ≤ 16 n³ q`, from `log n ≤ n - 1` and `1 ≤ 16 n² q`.
-    have h1 : Real.log n ≤ n - 1 := Real.log_le_sub_one_of_pos (by positivity)
-    have h2 : 1 ≤ 16 * (n : ℝ) ^ 2 * q := by nlinarith
-    have h3 : 16 * (n : ℝ) ^ 2 * q * Real.log n ≤ 16 * n ^ 2 * q * (n - 1) :=
-      mul_le_mul_of_nonneg_left h1 (by positivity)
-    have h4 : 1 + 2 * (4 * (n : ℝ) ^ 2 * Real.log n) / (1 / (2 * q)) =
-        1 + 16 * n ^ 2 * q * Real.log n := by
-      field_simp
-      ring
-    rw [h4]
-    nlinarith
-  · calc scalarSumHeight (fun i ↦ ((x i : Kˣ) : K))
-        ≤ n * absoluteLogHeightAff (fun i ↦ ((x i : Kˣ) : K)) :=
-          scalarSumHeight_le_mul_absoluteLogHeightAff _
-            fun i ↦ Algebra.IsAlgebraic.isAlgebraic _
-      _ ≤ n * (4 * n * Real.log n) := by gcongr
-      _ = 4 * n ^ 2 * Real.log n := by ring
 
 end TauCeti.NumberField.SUnit
 
@@ -266,5 +202,44 @@ theorem exists_finset_scalarSumHeight_div_lt {Γ : Subgroup (ι → Fˣ)} {r : �
   intro x hx
   obtain ⟨b, hb, hxb⟩ := SetRel.IsCover.of_maximal_isSeparated hB hx
   exact ⟨b, hfin.mem_toFinset.mpr hb, hxb⟩
+
+/-- **Centres for the tuples of small affine height.** Let `Γ` be a group of `n`-tuples of
+units in an algebraic extension of `ℚ`, of rank at most `r`, with `n ≥ 1`, and let `q ≥ 1`.
+There are at most `(16 n³ q) ^ r` tuples `b ∈ Γ` such that every `x ∈ Γ` of absolute affine
+logarithmic height at most `4 n log n` has `h_s(x / b) < 1 / (2 q)` for one of them. -/
+theorem exists_finset_scalarSumHeight_div_lt_of_absoluteLogHeightAff_le
+    [Algebra.IsAlgebraic ℚ F] {n : ℕ} (hn : 1 ≤ n)
+    {Γ : Subgroup (Fin n → Fˣ)} {r : ℕ}
+    (hr : Module.rank ℤ (Additive Γ) ≤ r) {q : ℝ} (hq : 1 ≤ q) :
+    ∃ B : Finset (Fin n → Fˣ), (∀ b ∈ B, b ∈ Γ) ∧
+      (B.card : ℝ) ≤ (16 * n ^ 3 * q) ^ r ∧
+      ∀ x ∈ Γ, absoluteLogHeightAff (fun i ↦ (x i : F)) ≤ 4 * n * Real.log n →
+        ∃ b ∈ B, scalarSumHeight (fun i ↦ ((x / b) i : F)) < 1 / (2 * q) := by
+  have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  let A : Set (Fin n → Fˣ) :=
+    {x ∈ Γ | absoluteLogHeightAff (fun i ↦ (x i : F)) ≤ 4 * n * Real.log n}
+  have hheight (x : Fin n → Fˣ) (hx : x ∈ A) :
+      scalarSumHeight (fun i ↦ (x i : F)) ≤ 4 * n ^ 2 * Real.log n := by
+    calc
+      _ ≤ n * absoluteLogHeightAff (fun i ↦ (x i : F)) :=
+        scalarSumHeight_le_mul_absoluteLogHeightAff _ fun _ ↦ Algebra.IsAlgebraic.isAlgebraic _
+      _ ≤ n * (4 * n * Real.log n) := mul_le_mul_of_nonneg_left hx.2 (Nat.cast_nonneg _)
+      _ = 4 * n ^ 2 * Real.log n := by ring
+  obtain ⟨B, hBA, hB, hcover⟩ := exists_finset_scalarSumHeight_div_lt hr
+    (fun _ hx ↦ hx.1 : A ⊆ Γ) (fun _ _ _ ↦ Algebra.IsAlgebraic.isAlgebraic _)
+    (C := 4 * n ^ 2 * Real.log n) (δ := 1 / (2 * q)) (by positivity) (by positivity) hheight
+  refine ⟨B, fun b hb ↦ (hBA hb).1, hB.trans (pow_le_pow_left₀ (by positivity) ?_ r),
+    fun x hxΓ hx ↦ hcover x ⟨hxΓ, hx⟩⟩
+  · -- `1 + 16 n² q log n ≤ 16 n³ q`, from `log n ≤ n - 1` and `1 ≤ 16 n² q`.
+    have h1 : Real.log n ≤ n - 1 := Real.log_le_sub_one_of_pos (by positivity)
+    have h2 : 1 ≤ 16 * (n : ℝ) ^ 2 * q := by nlinarith
+    have h3 : 16 * (n : ℝ) ^ 2 * q * Real.log n ≤ 16 * n ^ 2 * q * (n - 1) :=
+      mul_le_mul_of_nonneg_left h1 (by positivity)
+    have h4 : 1 + 2 * (4 * (n : ℝ) ^ 2 * Real.log n) / (1 / (2 * q)) =
+        1 + 16 * n ^ 2 * q * Real.log n := by
+      field_simp
+      ring
+    rw [h4]
+    nlinarith
 
 end TauCeti

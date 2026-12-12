@@ -195,7 +195,7 @@ private theorem valuation_le_max_one_valuation_sub (P : Place k F) {φ : MvPolyn
         have := MvPolynomial.add_le_totalDegree_of_mem_support hs
         omega
       simp only [t, e, hsn, ↓reduceIte, sub_zero, map_mul, map_pow]
-      exact (mul_le_of_le_one_left' (mul_le_one' (hint _) (pow_le_one' hw _))).trans_lt
+      exact (mul_le_of_le_one_left' (mul_le_one (hint _) (pow_le_one hw _))).trans_lt
         (pow_lt_one₀ zero_le hyinv hpos)
   rw [Finset.sum_sub_distrib, ht, he, zero_sub, Valuation.map_neg,
     Valuation.IsTrivialOn.eq_one _ hc] at hlt1

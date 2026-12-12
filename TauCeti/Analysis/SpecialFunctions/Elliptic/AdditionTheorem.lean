@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Uniformization
 import Mathlib.Analysis.Normed.Module.Connected
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Order
 
 /-!
 # The addition theorem for `℘` and the group law on `ℂ / Λ`
@@ -101,20 +102,13 @@ theorem hasDerivAt_derivWeierstrassP (hz : z ∉ L.lattice) :
     have := (L.analyticOnNhd_derivWeierstrassP.deriv z hz).continuousAt
     have := (L.analyticOnNhd_weierstrassP z hz).continuousAt
     fun_prop
+  -- `℘'` has no zeros near `z`, so the second factor vanishes on a punctured neighbourhood of `z`
   have hz' : deriv ℘'[L] z = 6 * ℘[L] z ^ 2 - L.g₂ / 2 := by
-    rcases (L.analyticOnNhd_derivWeierstrassP z hz).eventually_eq_zero_or_eventually_ne_zero
-      with h | h
-    · -- `℘'` cannot vanish near `z`: it would then vanish on the connected set `Λᶜ`, but it has
-      -- no zeros near `0`.
-      have h0 := L.analyticOnNhd_derivWeierstrassP.eqOn_zero_of_preconnected_of_eventuallyEq_zero
-        (L.countable_lattice.isConnected_compl_of_one_lt_rank (by simp)).isPreconnected hz h
-      obtain ⟨u, hu, hul⟩ := ((L.eventually_derivWeierstrassP_ne_zero (zero_mem _)).and
-        (L.eventually_notMem_lattice 0)).exists
-      exact (hu (h0 hul)).elim
-    · refine sub_eq_zero.mp (tendsto_nhds_unique
-        (hk.tendsto.mono_left (nhdsWithin_le_nhds (s := {z}ᶜ))) (tendsto_const_nhds.congr' ?_))
-      filter_upwards [h, L.eventually_notMem_lattice z] with u hu hul
-      exact ((mul_eq_zero.mp (hmul u hul)).resolve_left hu).symm
+    refine sub_eq_zero.mp (tendsto_nhds_unique
+      (hk.tendsto.mono_left (nhdsWithin_le_nhds (s := {z}ᶜ))) (tendsto_const_nhds.congr' ?_))
+    filter_upwards [L.eventually_derivWeierstrassP_ne_zero z, L.eventually_notMem_lattice z]
+      with u hu hul
+    exact ((mul_eq_zero.mp (hmul u hul)).resolve_left hu).symm
   exact hz' ▸ (L.analyticOnNhd_derivWeierstrassP z hz).differentiableAt.hasDerivAt
 
 /-- `℘'' = 6 ℘² - g₂ / 2` off the lattice. -/

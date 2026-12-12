@@ -25,7 +25,9 @@ three times the sum of their squared norms. The extended norm satisfies the tria
 extended-norm bound, and `‖x‖ₑ < ENNReal.ofReal r` exactly when `‖x‖ < r`. For `g > 0`, a radius
 `r ≥ 0` is at most `ENNReal.ofReal g / ‖ψ‖ₑ` exactly when `r * ‖ψ‖ ≤ g`. Through the point
 `b`, a bound `c ‖a - b‖² ≤ r` with `c > 0` bounds `‖a‖²` by `2 / c * r + 2 ‖b‖²`. The
-reciprocal transform `(1 + ‖x - a‖²)⁻¹` of a squared distance is at most `1`.
+reciprocal transform `(1 + ‖x - a‖²)⁻¹` of a squared distance is at most `1`. Bounds
+`‖b‖² ≤ r² T` and `‖a - b‖² ≤ s² T` give `‖a‖² ≤ (r + s)² T`
+(`TauCeti.norm_sq_le_of_norm_sq_le_of_norm_sub_sq_le`).
 
 A bound `α ‖u_h - v‖ ≤ c + K ‖u - v‖` with `α > 0` gives a bound on `‖u - u_h‖`
 by the triangle inequality (`TauCeti.norm_sub_le_of_mul_norm_sub_le`).
@@ -223,6 +225,44 @@ theorem norm_sq_le_of_mul_norm_sub_sq_le {E : Type*} [SeminormedAddGroup E] {a b
   have htri := (pow_le_pow_left₀ (norm_nonneg a) (norm_le_norm_sub_add a b) 2).trans add_sq_le
   rw [div_mul_eq_mul_div, mul_div_assoc]
   linarith
+
+/-- If `‖b‖² ≤ r² T` and `‖a - b‖² ≤ s² T` with `r, s ≥ 0`, then `‖a‖² ≤ (r + s)² T`: the
+triangle inequality through `b`, in squared form with a common scale `T`. Adapted from
+https://github.com/TauCetiProject/TauCeti/pull/50830 (sqrt-of-2). -/
+theorem norm_sq_le_of_norm_sq_le_of_norm_sub_sq_le {E : Type*} [SeminormedAddGroup E] {a b : E}
+    {r s T : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s) (hb : ‖b‖ ^ 2 ≤ r ^ 2 * T)
+    (hab : ‖a - b‖ ^ 2 ≤ s ^ 2 * T) :
+    ‖a‖ ^ 2 ≤ (r + s) ^ 2 * T := by
+  rcases lt_or_ge T 0 with hT | hT
+  · -- For `T < 0` both hypotheses force norm `0`, and then `r ^ 2 * T = s ^ 2 * T = 0`.
+    have hrT : r ^ 2 * T = 0 :=
+      le_antisymm (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg r) hT.le)
+        ((sq_nonneg _).trans hb)
+    have hsT : s ^ 2 * T = 0 :=
+      le_antisymm (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg s) hT.le)
+        ((sq_nonneg _).trans hab)
+    have hr₀ : r = 0 := pow_eq_zero_iff two_ne_zero |>.mp
+      ((mul_eq_zero.mp hrT).resolve_right hT.ne)
+    have hs₀ : s = 0 := pow_eq_zero_iff two_ne_zero |>.mp
+      ((mul_eq_zero.mp hsT).resolve_right hT.ne)
+    have hb₀ : ‖b‖ = 0 := pow_eq_zero_iff two_ne_zero |>.mp
+      (le_antisymm (hb.trans_eq hrT) (sq_nonneg _))
+    have hab₀ : ‖a - b‖ = 0 := pow_eq_zero_iff two_ne_zero |>.mp
+      (le_antisymm (hab.trans_eq hsT) (sq_nonneg _))
+    have ha₀ : ‖a‖ = 0 :=
+      le_antisymm ((norm_le_norm_sub_add a b).trans_eq (by rw [hab₀, hb₀, add_zero]))
+        (norm_nonneg _)
+    simp [ha₀, hr₀, hs₀]
+  have hM : Real.sqrt T ^ 2 = T := Real.sq_sqrt hT
+  have hM₀ : 0 ≤ Real.sqrt T := Real.sqrt_nonneg T
+  have h₁ : ‖b‖ ≤ r * Real.sqrt T :=
+    (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hr hM₀)).mp (by rwa [mul_pow, hM])
+  have h₂ : ‖a - b‖ ≤ s * Real.sqrt T :=
+    (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hs hM₀)).mp (by rwa [mul_pow, hM])
+  have h₃ : ‖a‖ ≤ (r + s) * Real.sqrt T := (norm_le_norm_sub_add a b).trans (by linarith)
+  calc
+    ‖a‖ ^ 2 ≤ ((r + s) * Real.sqrt T) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h₃ 2
+    _ = (r + s) ^ 2 * T := by rw [mul_pow, hM]
 
 /-- The reciprocal transform `(1 + ‖x - a‖²)⁻¹` of the squared distance is at most `1`. -/
 theorem inv_one_add_norm_sub_sq_le_one {E : Type*} [SeminormedAddCommGroup E] (x a : E) :

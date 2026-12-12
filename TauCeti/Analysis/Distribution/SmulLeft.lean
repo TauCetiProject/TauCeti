@@ -15,7 +15,7 @@ import TauCeti.Analysis.Distribution.Support
 
 For a `C^n` function `g : E → ℝ` and a distribution `T` of order at most `n` on an open set `Ω`,
 the product `g T` is the distribution `φ ↦ T (g φ)`. It is the transpose of multiplication of test
-functions by `g` (`TestFunction.smulLeftCLM`), and on a locally integrable function `f` it is the
+functions by `g` (`TestFunction.smulLeftCLM'`), and on a locally integrable function `f` it is the
 pointwise product `g f`. This file packages it as a continuous linear map
 `Distribution.smulLeftCLM` on `𝓓'^{n}(Ω, F)`, in the way Mathlib's `Distribution.lineDerivCLM`
 transposes differentiation of test functions.
@@ -92,16 +92,16 @@ theorem complexPairing_eq_of_coe_eq_comp {Ω' : Opens E} {S : 𝓓'^{n}(Ω', ℂ
 /-- The product `g T` of a distribution `T` with a `C^n` function `g`, defined by
 `(g T) φ = T (g φ)`, as a continuous linear map on distributions of order at most `n`. -/
 def smulLeftCLM (hg : ContDiff ℝ n g) : 𝓓'^{n}(Ω, F) →L[ℝ] 𝓓'^{n}(Ω, F) :=
-  (TestFunction.smulLeftCLM hg).precompCompactConvergenceCLM F
+  (TestFunction.smulLeftCLM' hg).precompCompactConvergenceCLM F
 
 @[simp]
 theorem smulLeftCLM_apply (hg : ContDiff ℝ n g) (T : 𝓓'^{n}(Ω, F)) (φ : 𝓓^{n}(Ω, ℝ)) :
-    smulLeftCLM hg T φ = T (TestFunction.smulLeftCLM hg φ) :=
+    smulLeftCLM hg T φ = T (TestFunction.smulLeftCLM' hg φ) :=
   (rfl)
 
 /-- As a function on test functions, `g T` is `T` composed with multiplication by `g`. -/
 theorem coe_smulLeftCLM (hg : ContDiff ℝ n g) (T : 𝓓'^{n}(Ω, F)) :
-    ⇑(smulLeftCLM hg T) = ⇑T ∘ ⇑(TestFunction.smulLeftCLM hg) :=
+    ⇑(smulLeftCLM hg T) = ⇑T ∘ ⇑(TestFunction.smulLeftCLM' hg) :=
   (rfl)
 
 /-- Multiplying a distribution by the constant function `c` is scalar multiplication by `c`. -/
@@ -109,7 +109,7 @@ theorem coe_smulLeftCLM (hg : ContDiff ℝ n g) (T : 𝓓'^{n}(Ω, F)) :
 theorem smulLeftCLM_const (c : ℝ) (T : 𝓓'^{n}(Ω, F)) :
     smulLeftCLM (contDiff_const (c := c)) T = c • T := by
   ext φ
-  have h : TestFunction.smulLeftCLM (contDiff_const (c := c)) φ = c • φ := by
+  have h : TestFunction.smulLeftCLM' (contDiff_const (c := c)) φ = c • φ := by
     ext x
     simp
   simp [h]
@@ -144,9 +144,9 @@ with `g ψ`. -/
 @[simp]
 theorem complexPairing_smulLeftCLM (hg : ContDiff ℝ n g) (T : 𝓓'^{n}(Ω, ℂ))
     (ψ : 𝓓^{n}(Ω, ℂ)) :
-    (smulLeftCLM hg T).complexPairing ψ = T.complexPairing (TestFunction.smulLeftCLM hg ψ) :=
-  complexPairing_eq_of_coe_eq_comp (coe_smulLeftCLM hg T) (TestFunction.smulLeftCLM_apply hg)
-    (TestFunction.smulLeftCLM_apply hg ψ)
+    (smulLeftCLM hg T).complexPairing ψ = T.complexPairing (TestFunction.smulLeftCLM' hg ψ) :=
+  complexPairing_eq_of_coe_eq_comp (coe_smulLeftCLM hg T) (TestFunction.smulLeftCLM'_apply hg)
+    (TestFunction.smulLeftCLM'_apply hg ψ)
 
 section SmulLeftOfContDiffOn
 

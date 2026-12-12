@@ -93,7 +93,8 @@ theorem FourierBound.eLpNorm_fourier_mul_le_of_withLp_prod
   have hF : Integrable F := integrable_comp_toLp_prod_iff.mp (by
     simpa only [F, WithLp.toLp_fst, WithLp.toLp_snd] using hg.smul_prod hf)
   have hFp : MemLp F p volume := by
-    rw [memLp_iff, eLpNorm_withLp_prod_smul hg.aestronglyMeasurable hf.aestronglyMeasurable]
+    rw [memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne',
+      eLpNorm_withLp_prod_smul hg.aestronglyMeasurable hf.aestronglyMeasurable]
     exact ENNReal.mul_lt_top hgp.eLpNorm_lt_top hfp.eLpNorm_lt_top
   have key := h.eLpNorm_fourier_le hF hFp
   rwa [funext (Real.fourier_prod_smul g f), eLpNorm_withLp_prod_smul
@@ -111,7 +112,8 @@ theorem FourierBound.of_withLp_prod_of_eLpNorm_le [CompleteSpace X]
     FourierBound X V p q (A * c) := by
   -- `‖g‖_p ≤ c ‖𝓕 g‖_q < ∞`, so `g ∈ Lᵖ(W)`.
   have hgp : MemLp g p volume :=
-    memLp_iff.2 (hc.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hFg.lt_top))
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2
+      (hc.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hFg.lt_top))
   refine fourierBound_of_forall_eLpNorm_fourier_le hp fun f hf hfp ↦ ?_
   refine (ENNReal.mul_le_mul_iff_right hFg₀ hFg).1 ?_
   calc eLpNorm (𝓕 g) q volume * eLpNorm (𝓕 f) q volume
@@ -222,14 +224,15 @@ theorem FourierBound.withLp_prod [CompleteSpace X] (hA : FourierBound X V p q A)
       A * eLpNorm (fun x ↦ G (x, η)) p μ := by
     have hfin : ∀ᵐ η ∂ν, eLpNorm (fun x ↦ G (x, η)) p μ < ∞ :=
       ae_lt_top_of_eLpNorm_ne_top hq₀ (hmix.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top
-        (memLp_iff.1 hfp))).ne
+        ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').1 hfp))).ne
     filter_upwards [hfin, hG.prodMk_right] with η hηp hηm
     -- `‖G (x, η)‖ ≤ ∫ ‖F (x, y)‖ dy`, which is integrable in `x`.
     have hη₁ : Integrable (fun x ↦ G (x, η)) μ :=
       hF.integral_norm_prod_left.mono' hηm
         (ae_of_all _ fun x ↦ Real.norm_fourier_le_integral_norm _ _)
     simp_rw [hfG]
-    exact hA.eLpNorm_fourier_le hη₁ (memLp_iff.2 hηp)
+    exact hA.eLpNorm_fourier_le hη₁
+      ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2 hηp)
   -- Compute the `L^q` norm on `V × W` with the inner integral over `V`, and combine.
   have hFf : AEStronglyMeasurable (fun z : V × W ↦ 𝓕 f (toLp 2 z)) (μ.prod ν) :=
     (hf.continuous_fourier.comp (by fun_prop)).aestronglyMeasurable

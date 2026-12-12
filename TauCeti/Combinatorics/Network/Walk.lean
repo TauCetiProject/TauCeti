@@ -67,8 +67,13 @@ capacity; for residual capacities these are augmenting walks.
   `Quiver.Path.isChain_vertices`, the vertex sequences of walks are the lists of vertices in which
   consecutive vertices are joined by an arrow; `TauCeti.ArrowWalk.vertices_injective` shows that
   they determine the walk when at most one arrow runs from any vertex to any other.
+* `TauCeti.ArrowWalk.eq_of_forall_mem_arrows_mem`: if no arrow of a set `T` ends at `s` and at
+  most one arrow of `T` ends at each vertex, then a walk from `s` along `T` is determined by its
+  end.
 * `TauCeti.ArrowWalk.IsPath.nodup_arrows` and `TauCeti.ArrowWalk.IsCycle.nodup_arrows`: paths and
   cycles traverse every arrow at most once.
+* `TauCeti.ArrowWalk.IsPath.length_lt_card`: a path on finitely many vertices has fewer arrows
+  than there are vertices.
 * `TauCeti.ArrowWalk.exists_isPath_arrows_subset`: every walk contains a path with the same
   endpoints.
 * `TauCeti.ArrowWalk.exists_eq_comp_comp_of_not_isPath`: a walk that is not a path runs around a
@@ -282,6 +287,26 @@ theorem vertices_injective [∀ v w, Subsingleton (Q v w)] {s t : V} :
   rw [reverse_vertices, reverse_vertices] at h'
   exact @Quiver.Path.toList_injective V ⟨Q⟩ _ s t p q (List.cons_injective h')
 
+/-- Let `T` be a set of arrows such that no arrow of `T` ends at `s` and at most one arrow of `T`
+ends at each vertex. Then two walks from `s` to `v` whose arrows all lie in `T` are equal. -/
+theorem eq_of_forall_mem_arrows_mem {T : Set (Σ x y, Q x y)} {s : V}
+    (hs : ∀ a ∈ T, a.2.1 ≠ s) (hT : ∀ a ∈ T, ∀ b ∈ T, a.2.1 = b.2.1 → a = b) {v : V}
+    {p q : ArrowWalk Q s v} (hp : ∀ a ∈ p.arrows, a ∈ T) (hq : ∀ a ∈ q.arrows, a ∈ T) :
+    p = q := by
+  induction p with
+  | nil =>
+    cases q with
+    | nil => rfl
+    | cons q f => exact absurd rfl (hs _ (hq ⟨_, _, f⟩ (by simp)))
+  | cons p e ih =>
+    cases q with
+    | nil => exact absurd rfl (hs _ (hp ⟨_, _, e⟩ (by simp)))
+    | cons q f =>
+      simp only [arrows_cons, List.mem_append, List.mem_singleton] at hp hq
+      obtain ⟨rfl, h⟩ := Sigma.mk.inj_iff.1 (hT _ (hp _ (Or.inr rfl)) _ (hq _ (Or.inr rfl)) rfl)
+      obtain rfl := eq_of_heq (Sigma.mk.inj_iff.1 (eq_of_heq h)).2
+      rw [ih (fun a ha ↦ hp a (Or.inl ha)) (fun a ha ↦ hq a (Or.inl ha))]
+
 /-! ### Paths and cycles -/
 
 /-- A directed *path*: a walk that visits no vertex twice. -/
@@ -298,6 +323,13 @@ theorem isPath_nil (s : V) : (nil s : ArrowWalk Q s s).IsPath := by
 /-- A path traverses every arrow at most once. -/
 theorem IsPath.nodup_arrows {s t : V} {p : ArrowWalk Q s t} (hp : p.IsPath) : p.arrows.Nodup :=
   nodup_arrows_of_nodup_tail hp.tail
+
+/-- A path on finitely many vertices has fewer arrows than there are vertices. -/
+theorem IsPath.length_lt_card [Fintype V] {s t : V} {p : ArrowWalk Q s t} (hp : p.IsPath) :
+    p.length < Fintype.card V := by
+  have hcard : p.vertices.length ≤ Fintype.card V := ((isPath_def p).1 hp).length_le_card
+  have hlen : p.vertices.length = p.length + 1 := @Quiver.Path.vertices_length V ⟨Q⟩ _ _ p
+  omega
 
 /-- A directed *cycle*: a closed walk of positive length that visits no vertex twice, apart from
 its common first and last vertex. A loop is a cycle of length one. -/
