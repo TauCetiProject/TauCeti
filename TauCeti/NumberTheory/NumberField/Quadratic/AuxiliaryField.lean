@@ -59,6 +59,7 @@ public section
 
 open Module NumberField TauCeti.Multiquadratic
 open scoped NumberField Real
+open NumberField.QuadraticField (isFundamentalDiscr_discr)
 
 namespace TauCeti.NumberField
 
@@ -116,12 +117,13 @@ private theorem exists_auxiliaryQuadraticField_of_squarefree (p : ℕ) [hp : Fac
   have hK : finrank ℚ (QuadraticAlgebra ℚ ((-n : ℤ) : ℚ) 0) = 2 :=
     QuadraticAlgebra.finrank_eq_two _ _
   have hD := discr_neg_eq n hsf (by omega)
-  have h2 : fundamentalDiscriminantChar _ (isFundamentalDiscr_discr hK) (2 : ℕ) = 1 := by
+  have : Algebra.IsQuadraticExtension ℚ (QuadraticAlgebra ℚ ((-n : ℤ) : ℚ) 0) := ⟨hK⟩
+  have hfd := isFundamentalDiscr_discr (QuadraticAlgebra ℚ ((-n : ℤ) : ℚ) 0)
+  have h2 : fundamentalDiscriminantChar _ hfd (2 : ℕ) = 1 := by
     rw [Nat.cast_ofNat]
     exact (fundamentalDiscriminantChar_two_eq_one_iff _).mpr (by rw [hD]; omega)
-  have hχp : fundamentalDiscriminantChar _ (isFundamentalDiscr_discr hK) p = -1 := by
-    have h := (fundamentalDiscriminantChar_natCast_eq_legendreSym (isFundamentalDiscr_discr hK)
-      hp2).trans
+  have hχp : fundamentalDiscriminantChar _ hfd p = -1 := by
+    have h := (fundamentalDiscriminantChar_natCast_eq_legendreSym hfd hp2).trans
       (by rwa [hD] : legendreSym p (discr (QuadraticAlgebra ℚ ((-n : ℤ) : ℚ) 0)) = -1)
     rwa [Int.cast_natCast] at h
   obtain ⟨P, Q, hP, hQ, hPQ, hPQ2⟩ :=
