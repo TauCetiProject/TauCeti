@@ -107,11 +107,6 @@ module: the `η`-component of the direct-sum decomposition, included back into
 def homogeneousComponent (η : ι) : Module.End R M :=
   (ℳ η).subtype.comp (homogeneousProj ℳ η)
 
-/-- The component endomorphism is projection followed by inclusion. -/
-theorem homogeneousComponent_eq_subtype_comp (η : ι) :
-    homogeneousComponent ℳ η = (ℳ η).subtype ∘ₗ homogeneousProj ℳ η := by
-  rw [homogeneousComponent]
-
 /-- Selecting a piece takes the corresponding component of the decomposition. -/
 @[simp]
 theorem homogeneousComponent_apply (η : ι) (a : M) :
