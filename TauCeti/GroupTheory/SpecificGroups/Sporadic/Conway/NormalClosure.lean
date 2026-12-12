@@ -232,6 +232,10 @@ private theorem eq_top_of_normal_of_signChangeHom_mem
   -- A Golay automorphism moving them to `0, 1` and `2, 3`.
   obtain ⟨σ, hσ⟩ := exists_permutationAut_apply_eq (n := 4) (by norm_num)
     ⟨![a, b, e, f], hinj⟩ ⟨![0, 1, 2, 3], by decide⟩
+  have hσa : (σ : Equiv.Perm (Fin 24)) a = 0 := by simpa using hσ 0
+  have hσb : (σ : Equiv.Perm (Fin 24)) b = 1 := by simpa using hσ 1
+  have hσe : (σ : Equiv.Perm (Fin 24)) e = 2 := by simpa using hσ 2
+  have hσf : (σ : Equiv.Perm (Fin 24)) f = 3 := by simpa using hσ 3
   have hval {i i' : Fin 24} (h : (σ : Equiv.Perm (Fin 24)) i = i') :
       ((AdditiveCode.permutationAutToMulAut _ σ c).toAdd : Fin 24 → ZMod 2) i' =
         (c.toAdd : Fin 24 → ZMod 2) i := by
@@ -241,10 +245,7 @@ private theorem eq_top_of_normal_of_signChangeHom_mem
     coordPermHom_mul_signChangeHom_mul_inv σ c ▸ hK.conj_mem _ hc _
   have hg := sextetIsometry_mul_signChangeHom_mul_sextetIsometry_apply_single
     (c := AdditiveCode.permutationAutToMulAut _ σ c)
-    (by rwa [hval (show (σ : Equiv.Perm (Fin 24)) a = 0 from hσ 0)])
-    (by rwa [hval (show (σ : Equiv.Perm (Fin 24)) b = 1 from hσ 1)])
-    (by rwa [hval (show (σ : Equiv.Perm (Fin 24)) e = 2 from hσ 2)])
-    (by rwa [hval (show (σ : Equiv.Perm (Fin 24)) f = 3 from hσ 3)])
+    (by rwa [hval hσa]) (by rwa [hval hσb]) (by rwa [hval hσe]) (by rwa [hval hσf])
   obtain ⟨p, hp⟩ := monomialSubgroup_def ▸ mem_monomialSubgroup_of_apply_single_four hg
   refine eq_top_of_normal_of_monomialHom_mem (p := p) ?_
     (right_ne_one_of_monomialHom_apply_single_four (by decide) (hp ▸ hg))
@@ -263,9 +264,10 @@ theorem eq_top_of_normal_of_mem_monomialSubgroup {g : Co0} (hgK : g ∈ K)
       rw [monomialHom_apply, hright, map_one, mul_one]
     rw [hp] at hgK hone hneg
     refine eq_top_of_normal_of_signChangeHom_mem hgK (fun h ↦ hone ?_) fun h ↦ hneg ?_
-    · rw [show p.left = 1 from Subtype.ext h, map_one]
-    · rw [← signChangeHom_ofAdd_one, show p.left = Multiplicative.ofAdd
-        ⟨1, BinaryCode.one_mem_of_isSelfDual isSelfDual_code⟩ from Subtype.ext h]
+    · rw [toAdd_eq_zero.mp (ZeroMemClass.coe_eq_zero.mp h), map_one]
+    · have hp1 : p.left.toAdd = ⟨1, BinaryCode.one_mem_of_isSelfDual isSelfDual_code⟩ :=
+        Subtype.ext h
+      rw [← signChangeHom_ofAdd_one, ← hp1, ofAdd_toAdd]
   · exact eq_top_of_normal_of_monomialHom_mem hgK hright
 
 end Normal
