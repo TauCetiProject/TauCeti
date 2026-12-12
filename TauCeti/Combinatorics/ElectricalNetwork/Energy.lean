@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.EffectiveResistance
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import TauCeti.Combinatorics.WeightedGraph.SpectralGap
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
 # The Dirichlet energy and Dirichlet's principle
@@ -39,6 +41,8 @@ monotonicity in the conductances follows.
 * `TauCeti.ElectricalNetwork.dotProduct_laplacian_mulVec`: Green's identity for the Laplacian of
   a network, and `TauCeti.ElectricalNetwork.dirichletEnergy_eq_dotProduct`: the energy is the
   quadratic form of the Laplacian.
+* `TauCeti.ElectricalNetwork.dirichletEnergy_indicator`: the energy of the indicator of a set of
+  vertices is the weight `TauCeti.WeightedGraph.cutWeight` of its cut.
 * `TauCeti.ElectricalNetwork.posSemidef_laplacian`: the Laplacian is positive semidefinite.
 * `TauCeti.ElectricalNetwork.dirichletEnergy_eq_zero_iff`: a potential has zero energy exactly
   when it is constant along every edge.
@@ -147,10 +151,7 @@ theorem reachable_of_forall_dirichletEnergy_eq_zero {N' : ElectricalNetwork V}
     have hguw := N'.dirichletEnergy_eq_zero_iff.1 hg u w huw
     by_contra hr
     simp [g, hr] at hguw
-  obtain ⟨p⟩ := hxy
-  induction p with
-  | nil => rfl
-  | cons huw _ ih => exact (hadj _ _ huw).trans ih
+  exact SimpleGraph.Reachable.of_forall_adj_reachable (fun u w huw => hadj u w huw) hxy
 
 /-! ### The energy as the quadratic form of the Laplacian -/
 
@@ -170,6 +171,14 @@ theorem dotProduct_laplacian_mulVec (f g : V → ℝ) :
 theorem dirichletEnergy_eq_dotProduct (f : V → ℝ) :
     N.dirichletEnergy f = f ⬝ᵥ (N.laplacian *ᵥ f) := by
   simp only [dotProduct_laplacian_mulVec, dirichletEnergy_def, sq, mul_assoc]
+
+/-- The Dirichlet energy of the indicator of a set `S` of vertices is the weight
+`∑ x ∈ S, ∑ y ∉ S, c x y` of the cut between `S` and its complement. -/
+theorem dirichletEnergy_indicator (S : Finset V) :
+    N.dirichletEnergy (fun x => if x ∈ S then 1 else 0) =
+      WeightedGraph.cutWeight (of N.cond) S := by
+  rw [dirichletEnergy_eq_dotProduct, laplacian_def,
+    ← WeightedGraph.cutWeight_eq_dotProduct_laplacian_mulVec]
 
 /-- The Laplacian of a network is positive semidefinite by nonnegativity of its Dirichlet energy. -/
 theorem posSemidef_laplacian : N.laplacian.PosSemidef := by

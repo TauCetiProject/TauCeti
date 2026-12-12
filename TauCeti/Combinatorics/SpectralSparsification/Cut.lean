@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SpectralSparsification.Network
-import TauCeti.Combinatorics.WeightedGraph.SpectralGap
 
 /-!
 # Spectral approximation preserves cuts
@@ -33,20 +32,6 @@ open Finset
 
 namespace TauCeti
 
-namespace ElectricalNetwork
-
-variable {V : Type*} [Fintype V] [DecidableEq V]
-
-/-- The Dirichlet energy of the indicator of a set `S` of vertices is the weight
-`∑ x ∈ S, ∑ y ∉ S, c x y` of the cut between `S` and its complement. -/
-theorem dirichletEnergy_indicator (N : ElectricalNetwork V) (S : Finset V) :
-    N.dirichletEnergy (fun x => if x ∈ S then 1 else 0) = ∑ x ∈ S, ∑ y ∈ Sᶜ, N.cond x y := by
-  rw [dirichletEnergy_eq_dotProduct, laplacian_def,
-    ← WeightedGraph.cutWeight_eq_dotProduct_laplacian_mulVec, WeightedGraph.cutWeight_def]
-  simp
-
-end ElectricalNetwork
-
 namespace SpectralSparsification
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
@@ -58,7 +43,8 @@ theorem cutWeight_le_of_isApprox {ε : ℝ} {N H : ElectricalNetwork V} (h : IsA
     (S : Finset V) :
     (1 - ε) * ∑ x ∈ S, ∑ y ∈ Sᶜ, N.cond x y ≤ ∑ x ∈ S, ∑ y ∈ Sᶜ, H.cond x y ∧
       ∑ x ∈ S, ∑ y ∈ Sᶜ, H.cond x y ≤ (1 + ε) * ∑ x ∈ S, ∑ y ∈ Sᶜ, N.cond x y := by
-  simpa only [ElectricalNetwork.dirichletEnergy_indicator] using
+  simpa only [ElectricalNetwork.dirichletEnergy_indicator, WeightedGraph.cutWeight_def,
+    Matrix.of_apply] using
     isApprox_iff_dirichletEnergy.1 h fun x => if x ∈ S then 1 else 0
 
 end SpectralSparsification
