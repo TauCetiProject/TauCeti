@@ -22,10 +22,11 @@ of a generator `x` of the original diagram and one of the two new intersection p
 `gr` of the original diagram
 (`TauCeti.HeegaardRegionSystem.isMaslovGrading_sumCircleTimesSphere_iff_exists`). So the one-handle
 map is `x ↦ (x, p)` (`TauCeti.HeegaardRegionSystem.oneHandleMap`), defined here with coefficients in
-any semiring. It is a chain map for the hat, minus and infinity differentials
-(`TauCeti.HeegaardRegionSystem.hatDifferential_comp_oneHandleMap`,
-`TauCeti.HeegaardRegionSystem.minusDifferential_comp_oneHandleMap`,
-`TauCeti.HeegaardRegionSystem.infinityDifferential_comp_oneHandleMap`), because these differentials
+any semiring. It is a chain map for the minus and infinity differentials, and for the hat
+differential when `r₀` contains a basepoint
+(`TauCeti.HeegaardRegionSystem.minusDifferential_comp_oneHandleMap`,
+`TauCeti.HeegaardRegionSystem.infinityDifferential_comp_oneHandleMap`,
+`TauCeti.HeegaardRegionSystem.hatDifferential_comp_oneHandleMap`), because these differentials
 of the connected sum are two copies of those of the original diagram.
 
 The relative gradings leave one constant free on each side. The absolute grading of Ozsváth and
@@ -74,7 +75,8 @@ of holomorphic disks.
 
 * `TauCeti.HeegaardRegionSystem.hatDifferential_comp_oneHandleMap`,
   `TauCeti.HeegaardRegionSystem.minusDifferential_comp_oneHandleMap`,
-  `TauCeti.HeegaardRegionSystem.infinityDifferential_comp_oneHandleMap`: it is a chain map.
+  `TauCeti.HeegaardRegionSystem.infinityDifferential_comp_oneHandleMap`: it is a chain map (for
+  the hat differential when `r₀` contains a basepoint).
 * `TauCeti.HeegaardRegionSystem.isHomogeneous_oneHandleMap_iff_eq_addBasepointGrading` and
   `TauCeti.HeegaardRegionSystem.isHomogeneous_oneHandleMap_cobordismDegree_iff`: the one-handle
   normalization of the grading of the connected sum.
@@ -233,6 +235,23 @@ theorem isHomogeneous_oneHandleMap_hatGrading_iff [Nontrivial R] :
       rw [Fin.zero_eta, h, hc y hg]
     · exact absurd (oneHandleMap_apply_addBasepointGenerator_one H _ y) hg
 
+/-- The step shared by the minus and infinity flavors: if every nonzero coefficient `coeff (c x) k`
+of `c` has `gr(x) - 2 f(k) = q`, then every nonzero coefficient of its image under the one-handle
+map has `gr'(g) - 2 f(k) = q + δ`. -/
+private theorem oneHandleMap_degree_of_coeff {S K T : Type*} [Semiring S] [Zero T]
+    (coeff : S → K → T) (hcoeff : ∀ k, coeff 0 k = 0) (f : K → ℚ)
+    (h : ∀ x, gr' (H.addBasepointGenerator r₀ x 0) = gr x + δ) {c : H.Generator →₀ S} {q : ℚ}
+    (hc : ∀ x k, coeff (c x) k ≠ 0 → gr x - 2 * f k = q) :
+    ∀ g k, coeff (H.oneHandleMap S r₀ c g) k ≠ 0 → gr' g - 2 * f k = q + δ := by
+  intro g k hg
+  obtain ⟨⟨y, i⟩, rfl⟩ := (H.addBasepointGeneratorEquiv r₀).surjective g
+  rw [addBasepointGeneratorEquiv_apply] at hg ⊢
+  fin_cases i
+  · rw [Fin.zero_eta, oneHandleMap_apply_addBasepointGenerator_zero] at hg
+    rw [Fin.zero_eta, h, ← hc y k hg]
+    ring
+  · simp [hcoeff] at hg
+
 /-- **The degree of the one-handle map on the minus complex.** If `gr'(x, p) = gr(x) + δ` for every
 generator `x`, then the one-handle map is homogeneous of degree `δ` from `CF⁻` graded by `gr` to
 `CF⁻` of the connected sum graded by `gr'`. -/
@@ -242,14 +261,8 @@ theorem isHomogeneous_oneHandleMap_minusGrading
       ((H.sumCircleTimesSphere r₀).minusGrading R gr').piece δ := by
   refine LinearMap.isHomogeneous_def.2 fun q c hc => ?_
   rw [minusGrading_piece, mem_minusGradedPiece_iff] at hc ⊢
-  intro g k hg
-  obtain ⟨⟨y, i⟩, rfl⟩ := (H.addBasepointGeneratorEquiv r₀).surjective g
-  rw [addBasepointGeneratorEquiv_apply] at hg ⊢
-  fin_cases i
-  · rw [Fin.zero_eta, oneHandleMap_apply_addBasepointGenerator_zero] at hg
-    rw [Fin.zero_eta, h, ← hc y k hg]
-    ring
-  · simp at hg
+  exact H.oneHandleMap_degree_of_coeff (fun (a : R[X]) k => a.coeff k) (fun _ => coeff_zero _)
+    (fun k : ℕ => (k : ℚ)) h hc
 
 /-- **The degree of the one-handle map on the infinity complex.** If `gr'(x, p) = gr(x) + δ` for
 every generator `x`, then the one-handle map is homogeneous of degree `δ` from `CF^∞` graded by
@@ -260,14 +273,8 @@ theorem isHomogeneous_oneHandleMap_infinityGrading
       ((H.sumCircleTimesSphere r₀).infinityGrading R gr').piece δ := by
   refine LinearMap.isHomogeneous_def.2 fun q c hc => ?_
   rw [infinityGrading_piece, mem_infinityGradedPiece_iff] at hc ⊢
-  intro g k hg
-  obtain ⟨⟨y, i⟩, rfl⟩ := (H.addBasepointGeneratorEquiv r₀).surjective g
-  rw [addBasepointGeneratorEquiv_apply] at hg ⊢
-  fin_cases i
-  · rw [Fin.zero_eta, oneHandleMap_apply_addBasepointGenerator_zero] at hg
-    rw [Fin.zero_eta, h, ← hc y k hg]
-    ring
-  · simp at hg
+  exact H.oneHandleMap_degree_of_coeff (fun (a : R[T;T⁻¹]) k => a.coeff k) (fun _ => rfl)
+    (fun k : ℤ => (k : ℚ)) h hc
 
 end Grading
 

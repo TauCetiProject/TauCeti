@@ -130,10 +130,7 @@ theorem cobordismDegree_of_subsingleton [Subsingleton A] (c : B) (χ : ℤ) :
     QuadraticForm.sigNeg_eq_zero_of_finrank_eq_zero _ h0]
   -- `2 / 4 = 1 / 2` in every field, including those of characteristic two, where both vanish.
   have h4 : (2 : K) / 4 = 1 / 2 := by
-    rcases eq_or_ne (2 : K) 0 with h2 | h2
-    · simp [show (4 : K) = 2 * 2 by norm_num, h2]
-    · rw [div_eq_div_iff (by rw [show (4 : K) = 2 * 2 by norm_num]; exact mul_ne_zero h2 h2) h2]
-      ring
+    rw [show (4 : K) = 2 * 2 by norm_num, div_self_mul_self', one_div]
   linear_combination (-(χ : K)) * h4
 
 variable [IsStrictOrderedRing K]
