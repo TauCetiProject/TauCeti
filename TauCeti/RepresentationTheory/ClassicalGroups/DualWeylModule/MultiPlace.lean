@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Basis
 import TauCeti.Algebra.MvPolynomial.Equiv
+import TauCeti.Data.Finsupp.Weight
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
@@ -51,11 +52,11 @@ The basis theorem is proved by induction on `Fintype.card Φ` (via `Fin k` and
   `TauCeti.DualWeylModule.prod_rename_bideterminant_mem_multiDualWeylModule`: single-place
   embeddings, products of one-place dual Weyl vectors, and products of bideterminants of arbitrary
   fillings lie in `multiDualWeylModule`.
-* `TauCeti.DualWeylModule.prodMvPolynomialMulLeft_mem_multiDualWeylModule`,
-  `TauCeti.DualWeylModule.map_iSup_multiDualWeylModule_le`: left translation
+* `TauCeti.DualWeylModule.multiColumnOperation_prodMvPolynomialMulLeft`: the multi-place row
+  action `Matrix.prodMvPolynomialMulLeft z` commutes with the multi-place column operations.
+* `TauCeti.DualWeylModule.prodMvPolynomialMulLeft_mem_multiDualWeylModule`: the row action
   `Matrix.prodMvPolynomialMulLeft z` at every place maps `multiDualWeylModule R N' d` into
-  `multiDualWeylModule R N d`, and hence any sum of these modules over a set of degrees `d` into
-  the corresponding sum.
+  `multiDualWeylModule R N d`.
 * `TauCeti.DualWeylModule.rename_sigmaCongrLeft_mem_multiDualWeylModule_iff`: reindexing
   invariance of `multiDualWeylModule` along an equivalence of place index types.
 * `TauCeti.DualWeylModule.linearIndependent_prod_rename_bideterminant_ssytFilling` and
@@ -256,29 +257,9 @@ section MulLeft
 
 variable {R : Type*} [CommSemiring R] {Φ : Type*} [DecidableEq Φ] {N N' n : Φ → ℕ}
 
-/-- The degree of a monomial `m` in column `s` at place `τ` is its weight for the indicator
-weights of the variables of column `s` at place `τ`. -/
-theorem weight_ite_sigma_snd_eq_sum (τ : Φ) (s : Fin (n τ))
-    (m : (Σ i : Φ, Fin (N i) × Fin (n i)) →₀ ℕ) :
-    Finsupp.weight (fun p : Σ i : Φ, Fin (N i) × Fin (n i) ↦
-        if (⟨p.1, p.2.2⟩ : Σ i, Fin (n i)) = ⟨τ, s⟩ then 1 else 0) m =
-      ∑ a : Fin (N τ), m ⟨τ, (a, s)⟩ := by
-  induction m using Finsupp.induction_linear with
-  | zero => simp
-  | add f g hf hg => simp only [map_add, hf, hg, Finsupp.add_apply, Finset.sum_add_distrib]
-  | single p c =>
-    obtain ⟨τ', b, h⟩ := p
-    by_cases hτ : τ' = τ
-    · subst hτ
-      by_cases hs : h = s
-      · subst hs
-        simp [Finsupp.weight_single, Finsupp.single_apply]
-      · simp [Finsupp.weight_single, hs]
-    · simp [Finsupp.weight_single, hτ]
-
-/-- Multi-place left translation commutes with the multi-place column operations, which act on
-the columns: `multiColumnOperation` of the image is the image of `multiColumnOperation` under the
-coefficientwise translation. -/
+/-- The multi-place row action, left translation `x ↦ z x` at every place, commutes with the
+multi-place column operations, which act on the columns: `multiColumnOperation` of the image
+is the image of `multiColumnOperation` under the coefficientwise row action. -/
 theorem multiColumnOperation_prodMvPolynomialMulLeft (z : ∀ τ, Matrix (Fin (N' τ)) (Fin (N τ)) R)
     (τ : Φ) (s t : Fin (n τ)) (f : MvPolynomial (Σ i : Φ, Fin (N' i) × Fin (n i)) R) :
     multiColumnOperation R τ s t (Matrix.prodMvPolynomialMulLeft z f) =
@@ -295,9 +276,9 @@ theorem multiColumnOperation_prodMvPolynomialMulLeft (z : ∀ τ, Matrix (Fin (N
     · simp [hτ]
   exact congr($h f)
 
-/-- **Left translation preserves the multi-place dual Weyl module.** For every family of
-`N' τ × N τ` matrices `z τ`, replacing the variables at every place `τ` by the entries of
-`z τ * x_τ` maps `multiDualWeylModule R N' d` into `multiDualWeylModule R N d`. -/
+/-- **The row action preserves the multi-place dual Weyl module.** For every family of
+`N' τ × N τ` matrices `z τ`, the row action replacing the variables at every place `τ` by the
+entries of `z τ * x_τ` maps `multiDualWeylModule R N' d` into `multiDualWeylModule R N d`. -/
 theorem prodMvPolynomialMulLeft_mem_multiDualWeylModule
     (z : ∀ τ, Matrix (Fin (N' τ)) (Fin (N τ)) R) {d : ∀ τ, Fin (n τ) → ℕ}
     {f : MvPolynomial (Σ τ : Φ, Fin (N' τ) × Fin (n τ)) R}
@@ -307,7 +288,7 @@ theorem prodMvPolynomialMulLeft_mem_multiDualWeylModule
   refine ⟨fun m hm τ s ↦ ?_, fun τ s t hst ↦ ?_⟩
   · have hf' : f.IsWeightedHomogeneous (fun p : Σ i, Fin (N' i) × Fin (n i) ↦
         if (⟨p.1, p.2.2⟩ : Σ i, Fin (n i)) = ⟨τ, s⟩ then 1 else 0) (d τ s) := fun {m'} hm' ↦ by
-      rw [weight_ite_sigma_snd_eq_sum]
+      rw [Finsupp.weight_ite_sigma_snd_eq_sum]
       exact hf.1 m' (mem_support_iff.mpr hm') τ s
     have hw : (Matrix.prodMvPolynomialMulLeft z f).IsWeightedHomogeneous
         (fun p : Σ i, Fin (N i) × Fin (n i) ↦
@@ -317,20 +298,10 @@ theorem prodMvPolynomialMulLeft_mem_multiDualWeylModule
       -- The weights of `X p` and `X ⟨p.1, a, p.2.2⟩` agree by definition.
       simpa using (isWeightedHomogeneous_C _ (z p.1 p.2.1 a)).mul
         (isWeightedHomogeneous_X R _ (⟨p.1, a, p.2.2⟩ : Σ i, Fin (N i) × Fin (n i)))
-    rw [← weight_ite_sigma_snd_eq_sum, hw (mem_support_iff.mp hm)]
+    rw [← Finsupp.weight_ite_sigma_snd_eq_sum (β := fun i ↦ Fin (n i)) m τ s,
+      hw (mem_support_iff.mp hm)]
   · rw [multiColumnOperation_prodMvPolynomialMulLeft, hf.2 τ s t hst, Polynomial.coe_mapAlgHom,
       Polynomial.map_C, AlgHom.coe_toRingHom]
-
-/-- For every set `D` of column degree families, multi-place left translation maps the sum of the
-modules `multiDualWeylModule R N' d` over `d ∈ D` into the corresponding sum in `N` rows. -/
-theorem map_iSup_multiDualWeylModule_le (z : ∀ τ, Matrix (Fin (N' τ)) (Fin (N τ)) R)
-    (D : Set (∀ τ, Fin (n τ) → ℕ)) :
-    (⨆ d ∈ D, multiDualWeylModule R N' d).map (Matrix.prodMvPolynomialMulLeft z).toLinearMap ≤
-      ⨆ d ∈ D, multiDualWeylModule R N d := by
-  rw [Submodule.map_le_iff_le_comap]
-  exact iSup₂_le fun d hd f hf ↦
-    le_iSup₂ (f := fun d (_ : d ∈ D) ↦ multiDualWeylModule R N d) d hd
-      (prodMvPolynomialMulLeft_mem_multiDualWeylModule z hf)
 
 end MulLeft
 
