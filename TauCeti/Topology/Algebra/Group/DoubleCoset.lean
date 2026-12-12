@@ -9,7 +9,9 @@ public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.Topology.Algebra.OpenSubgroup
 
 /-!
-# Double cosets of compact open subgroups
+# Topology of double cosets
+
+A double coset is open if its right-hand set is open.
 
 For a compact open subgroup `K` of a topological group `G` and `g ∈ G`, the double coset `K g K`
 is compact and `G ⧸ K` is discrete, so `K g K` is a union of finitely many left cosets of `K`. In
@@ -25,6 +27,12 @@ PBC), `src/Lib/Adelic/Hecke/Basic.lean` (`New.isHeckeFunction_doubleCoset`).
 public section
 
 open Function Set
+
+/-- The double coset `s a t` is open whenever `t` is open. -/
+theorem IsOpen.doubleCoset {G : Type*} [Group G] [TopologicalSpace G] [ContinuousConstSMul G G]
+    {t : Set G} (ht : IsOpen t) (a : G) (s : Set G) : IsOpen (DoubleCoset.doubleCoset a s t) := by
+  rw [DoubleCoset.doubleCoset]
+  exact ht.mul_left
 
 namespace QuotientGroup
 
