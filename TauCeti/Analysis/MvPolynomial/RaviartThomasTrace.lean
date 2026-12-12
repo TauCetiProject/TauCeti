@@ -24,9 +24,6 @@ pp. 163–164). For `v = p + x q` with `p ∈ P_k^d` and `q` homogeneous of degr
 
 ## Main results
 
-* `TauCeti.exists_sum_mul_eval_eq_of_mem_raviartThomas`: over any commutative semiring, for
-  `v ∈ RT_k` and coefficients `n`, `c`, there is a polynomial `r` of total degree at most `k` with
-  `∑ₗ nₗ vₗ(x) = r(x)` at every point `x` with `∑ₗ nₗ xₗ = c`.
 * `TauCeti.exists_normalComp_eq_of_mem_raviartThomas`: the normal component of a real field of
   `RT_k` on the hyperplane `⟪n, x⟫ = c` of `EuclideanSpace ℝ ι` is a polynomial function of
   total degree at most `k`.
@@ -56,23 +53,19 @@ def normalComp (v : ι → MvPolynomial ι ℝ) (n x : EuclideanSpace ℝ ι) : 
 theorem normalComp_def (v : ι → MvPolynomial ι ℝ) (n x : EuclideanSpace ℝ ι) :
     normalComp v n x = ∑ l, n l * polynomialEvalₗ ι (v l) x := (rfl)
 
-/-- **Normal traces of Raviart–Thomas fields**, over any commutative semiring: for `v ∈ RT_k`
-and coefficients `n` and `c`, the combination `∑ₗ nₗ vₗ(x)` agrees with one polynomial `r` of
-total degree at most `k` at every point `x` with `∑ₗ nₗ xₗ = c`. -/
-theorem exists_sum_mul_eval_eq_of_mem_raviartThomas {σ R : Type*} [CommSemiring R] [Fintype σ]
-    {k : ℕ} {v : σ → MvPolynomial σ R} (hv : v ∈ raviartThomas σ R k) (n : σ → R) (c : R) :
-    ∃ r ∈ restrictTotalDegree σ R k, ∀ x : σ → R, ∑ l, n l * x l = c →
-      ∑ l, n l * eval x (v l) = eval x r := by
-  obtain ⟨p, hp, q, hq, rfl⟩ := mem_raviartThomas.1 hv
-  refine ⟨∑ l, n l • p l + c • q, add_mem (Submodule.sum_mem _ fun l _ ↦
-    Submodule.smul_mem _ _ ((mem_restrictTotalDegree _ _ _).2 (mem_polyFieldsTotalDegreeLE.1 hp l)))
-    (Submodule.smul_mem _ _ ((mem_restrictTotalDegree _ _ _).2 hq.totalDegree_le)), ?_⟩
-  intro x hx
-  simp only [Pi.add_apply, xMul_apply, map_add, map_mul, eval_X, map_sum, smul_eval, mul_add,
-    Finset.sum_add_distrib]
-  rw [← hx, Finset.sum_mul]
-  congr 1
-  exact Finset.sum_congr rfl fun l _ ↦ by ring
+/-- The zero polynomial field has zero normal component. -/
+@[simp] theorem normalComp_zero (n x : EuclideanSpace ℝ ι) : normalComp 0 n x = 0 := by
+  simp [normalComp_def]
+
+/-- The normal component preserves addition of polynomial fields. -/
+@[simp] theorem normalComp_add (v w : ι → MvPolynomial ι ℝ) (n x : EuclideanSpace ℝ ι) :
+    normalComp (v + w) n x = normalComp v n x + normalComp w n x := by
+  simp [normalComp_def, mul_add, Finset.sum_add_distrib]
+
+/-- The normal component preserves scalar multiplication of polynomial fields. -/
+@[simp] theorem normalComp_smul (a : ℝ) (v : ι → MvPolynomial ι ℝ)
+    (n x : EuclideanSpace ℝ ι) : normalComp (a • v) n x = a * normalComp v n x := by
+  simp [normalComp_def, Finset.mul_sum, mul_left_comm]
 
 /-- **Normal traces of Raviart–Thomas fields** (Ern and Guermond, Lemma 14.7): on every affine
 hyperplane `⟪n, x⟫ = c` of `EuclideanSpace ℝ ι`, the normal component `normalComp v n` of a field
