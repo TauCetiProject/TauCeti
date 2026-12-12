@@ -194,6 +194,41 @@ theorem map_fst_restrict_prod_apply {α β : Type*} [MeasurableSpace α]
     restrict_apply (hs.prod MeasurableSet.univ)]
   simp only [Set.prod_inter_prod, Set.univ_inter]
 
+/-- Projecting a joint measure restricted to `u ×ˢ A` assigns mass `μ (u ×ˢ (t ∩ A))`
+to each measurable set `t` in the second coordinate. -/
+@[simp]
+theorem map_snd_restrict_prod_apply {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] (μ : Measure (α × β)) (u : Set α) (A : Set β)
+    {t : Set β} (ht : MeasurableSet t) :
+    ((μ.restrict (u ×ˢ A)).map Prod.snd) t = μ (u ×ˢ (t ∩ A)) := by
+  rw [map_apply measurable_snd ht, ← Set.univ_prod,
+    restrict_apply (MeasurableSet.univ.prod ht)]
+  simp only [Set.prod_inter_prod, Set.univ_inter]
+
+/-- The first marginal of a measure finite on compact sets remains finite on compact sets
+when the second coordinate is restricted to a subset of a compact set. -/
+theorem isFiniteMeasureOnCompacts_map_fst_restrict_prod {G F : Type*}
+    [TopologicalSpace G] [MeasurableSpace G] [BorelSpace G] [T2Space G]
+    [TopologicalSpace F] [MeasurableSpace F]
+    (μ : Measure (G × F)) [IsFiniteMeasureOnCompacts μ] {T K : Set F}
+    (hK : IsCompact K) (hTK : T ⊆ K) :
+    IsFiniteMeasureOnCompacts ((μ.restrict (Set.univ ×ˢ T)).map Prod.fst) := by
+  refine ⟨fun A hA ↦ ?_⟩
+  rw [map_fst_restrict_prod_apply μ Set.univ T hA.measurableSet, Set.inter_univ]
+  exact (measure_mono (Set.prod_mono Set.Subset.rfl hTK)).trans_lt (hA.prod hK).measure_lt_top
+
+/-- The second marginal of a measure finite on compact sets remains finite on compact sets
+when the first coordinate is restricted to a subset of a compact set. -/
+theorem isFiniteMeasureOnCompacts_map_snd_restrict_prod {G F : Type*}
+    [TopologicalSpace G] [MeasurableSpace G] [TopologicalSpace F]
+    [MeasurableSpace F] [BorelSpace F] [T2Space F]
+    (μ : Measure (G × F)) [IsFiniteMeasureOnCompacts μ] {C L : Set G}
+    (hL : IsCompact L) (hCL : C ⊆ L) :
+    IsFiniteMeasureOnCompacts ((μ.restrict (C ×ˢ Set.univ)).map Prod.snd) := by
+  refine ⟨fun K hK ↦ ?_⟩
+  rw [map_snd_restrict_prod_apply μ C Set.univ hK.measurableSet, Set.inter_univ]
+  exact (measure_mono (Set.prod_mono hCL Set.Subset.rfl)).trans_lt (hL.prod hK).measure_lt_top
+
 /-- The mass of a rectangle under a product measure is bounded by the product of its masses,
 without measurability or s-finiteness assumptions. -/
 theorem prod_prod_le {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]

@@ -17,6 +17,9 @@ finite on compact sets. The transverse measure is obtained by restricting the fi
 to a compact cell of positive Haar measure, taking the second marginal, and normalizing by
 the Haar measure of the cell.
 
+The compact-window comparison uses Mathlib’s
+`MeasureTheory.Measure.measure_add_measure_eq` from `Mathlib.MeasureTheory.Group.Prod`.
+
 ## References
 
 * L. Simon, *Lectures on Geometric Measure Theory*, Proceedings of the Centre for Mathematical
@@ -31,16 +34,6 @@ open scoped ENNReal NNReal
 namespace MeasureTheory.Measure
 
 variable {G F : Type*}
-
-private theorem isFiniteMeasureOnCompacts_map_fst_restrict_prod
-    [TopologicalSpace G] [MeasurableSpace G] [BorelSpace G] [T2Space G]
-    [TopologicalSpace F] [MeasurableSpace F]
-    (μ : Measure (G × F)) [IsFiniteMeasureOnCompacts μ] {T K : Set F}
-    (hK : IsCompact K) (hTK : T ⊆ K) :
-    IsFiniteMeasureOnCompacts ((μ.restrict (univ ×ˢ T)).map Prod.fst) := by
-  refine ⟨fun A hA ↦ ?_⟩
-  rw [map_fst_restrict_prod_apply μ univ T hA.measurableSet, inter_univ]
-  exact (measure_mono (Set.prod_mono Subset.rfl hTK)).trans_lt (hA.prod hK).measure_lt_top
 
 private theorem isAddLeftInvariant_map_fst_restrict_prod
     [AddGroup G] [MeasurableSpace G] [MeasurableAdd₂ G] [MeasurableSpace F]
@@ -57,29 +50,6 @@ private theorem isAddLeftInvariant_map_fst_restrict_prod
   have heq := congrArg (fun m : Measure (G × F) ↦ m (A ×ˢ T)) (hμ a)
   rw [map_apply (by fun_prop) (hA.prod hT)] at heq
   exact heq
-
-private theorem isFiniteMeasureOnCompacts_map_snd_restrict_prod
-    [TopologicalSpace G] [MeasurableSpace G] [TopologicalSpace F]
-    [MeasurableSpace F] [BorelSpace F] [T2Space F]
-    (μ : Measure (G × F)) [IsFiniteMeasureOnCompacts μ] {C L : Set G}
-    (hL : IsCompact L) (hCL : C ⊆ L) :
-    IsFiniteMeasureOnCompacts ((μ.restrict (C ×ˢ univ)).map Prod.snd) := by
-  refine ⟨fun K hK ↦ ?_⟩
-  rw [map_apply measurable_snd hK.measurableSet,
-    restrict_apply (measurable_snd hK.measurableSet)]
-  have hset : Prod.snd ⁻¹' K ∩ C ×ˢ univ = C ×ˢ K := by
-    ext p
-    simp [and_comm]
-  rw [hset]
-  exact (measure_mono (Set.prod_mono hCL Subset.rfl)).trans_lt (hL.prod hK).measure_lt_top
-
-private theorem map_snd_restrict_prod_apply {α β : Type*} [MeasurableSpace α]
-    [MeasurableSpace β] (μ : Measure (α × β)) (C : Set α) {T : Set β} (hT : MeasurableSet T) :
-    ((μ.restrict (C ×ˢ univ)).map Prod.snd) T = μ (C ×ˢ T) := by
-  rw [map_apply measurable_snd hT, restrict_apply (measurable_snd hT)]
-  congr 1
-  ext p
-  simp [and_comm]
 
 variable {G F : Type*} [TopologicalSpace G] [AddGroup G] [MeasurableSpace G]
   [MeasurableAdd₂ G] [MeasurableNeg G] [BorelSpace G] [T2Space G] [SigmaCompactSpace G]
@@ -129,8 +99,7 @@ theorem exists_eq_prod_of_map_add_fst_eq (η : Measure G) [η.IsAddHaarMeasure]
     IsFiniteMeasureOnCompacts.smul ν₀ (ENNReal.inv_ne_top.mpr hC0)
   have hν (T : Set F) (hT : MeasurableSet T) :
       ν T = (η (C : Set G))⁻¹ * μ ((C : Set G) ×ˢ T) := by
-    change (η (C : Set G))⁻¹ * ν₀ T = _
-    rw [map_snd_restrict_prod_apply μ _ hT]
+    rw [smul_apply, smul_eq_mul, map_snd_restrict_prod_apply μ _ _ hT, inter_univ]
   refine ⟨ν, hνfin, ?_⟩
   symm
   apply prod_eq
