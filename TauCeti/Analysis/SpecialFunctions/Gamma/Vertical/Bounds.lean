@@ -72,8 +72,14 @@ theorem norm_Gamma_add_mul_I_ge {x : ℝ} (hx : 1 / 2 ≤ x) (y : ℝ) :
       Real.sqrt π * Real.sqrt (1 / Real.cosh (π * y)) := by
     rw [← Real.sqrt_mul Real.pi_pos.le, mul_one_div, ← h2, Real.sqrt_sq (norm_nonneg _)]
   have hG := Real.Gamma_pos_of_pos (one_half_pos.trans_le hx)
-  rw [hhalf, Real.Gamma_one_half_eq, div_mul_eq_mul_div, le_div_iff₀ hG, mul_assoc] at hle
+  rw [hhalf, Real.Gamma_one_half_eq] at hle
   rw [mul_comm I]
-  exact le_of_mul_le_mul_left hle (Real.sqrt_pos.2 Real.pi_pos)
+  -- multiply the bound at `1/2` by `Γ(x)` and cancel the factor `√π`
+  refine le_of_mul_le_mul_left ?_ (Real.sqrt_pos.2 Real.pi_pos)
+  calc √π * (√(1 / Real.cosh (π * y)) * Real.Gamma x)
+      = √π * √(1 / Real.cosh (π * y)) * Real.Gamma x := (mul_assoc _ _ _).symm
+    _ ≤ √π / Real.Gamma x * ‖Gamma (x + y * I)‖ * Real.Gamma x :=
+      mul_le_mul_of_nonneg_right hle hG.le
+    _ = √π * ‖Gamma (x + y * I)‖ := by field_simp
 
 end Complex
