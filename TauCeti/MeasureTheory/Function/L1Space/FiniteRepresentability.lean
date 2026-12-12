@@ -6,18 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable
-public import TauCeti.Analysis.Normed.Lp.Basic
-public import TauCeti.MeasureTheory.Function.SimpleFunc.L1
+public import Mathlib.Analysis.Normed.Lp.lpSpace
+public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
+import TauCeti.MeasureTheory.Function.SimpleFunc.SequenceSpace
 
 /-!
-# Finite representability of real L¹ in ℓ¹
+# Finite representability of Bochner L¹ in ℓ¹
 
-Every finite-dimensional subspace of real `L¹(μ)` embeds into `ℓ¹(ℕ)` with arbitrarily small
+Every finite-dimensional real subspace of `L¹(μ; E)` embeds into `ℓ¹(ℕ; E)` with arbitrarily small
 norm distortion, for an arbitrary measure `μ`. Thus estimates inherited under finite
 representability can be transferred from the sequence space to the function space.
 
 A finite family of integrable simple functions has one common finite partition. Weighting
-its values by the masses of the cells preserves the L¹ norm of every linear combination.
+its values by `μ.real` of the cells preserves the L¹ norm of every linear combination.
+Infinite-mass cells contribute zero because integrability forces the functions to vanish there.
 Approximating a finite-dimensional inclusion by a simple-function-valued operator gives the
 finite representability theorem via `LinearIsometry.finitelyRepresentable_of_denseRange`.
 No finiteness or σ-finiteness assumption on `μ` is needed.
@@ -35,63 +37,39 @@ noncomputable section
 open MeasureTheory
 open scoped ENNReal Topology
 
-attribute [local instance] Lp.simpleFunc.normedSpace
+namespace MeasureTheory.Measure
 
-namespace ContinuousLinearMap
+open TauCeti
 
-variable {Ω V : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- A simple-function-valued operator on a finite-dimensional real space has the same
-pointwise norms as an operator into `ℓ¹(ℕ)`. In particular, an injective such operator can
-be realized inside the sequence space without changing its distortion. -/
-theorem exists_norm_eq_lp_of_simpleFunc (U : V →L[ℝ] Lp.simpleFunc ℝ 1 μ) :
-    ∃ T : V →L[ℝ] lp (fun _ : ℕ ↦ ℝ) 1, ∀ x, ‖T x‖ = ‖U x‖ := by
-  classical
-  let b := Module.finBasis ℝ V
-  let F := SimpleFunc.pi (fun i ↦ Lp.simpleFunc.toSimpleFunc (U (b i)))
-  let e : F.range ↪ ℕ :=
-    ⟨fun z ↦ (Fintype.equivFin F.range z).val,
-      Fin.val_injective.comp (Fintype.equivFin F.range).injective⟩
-  let t (z : F.range) : V →ₗ[ℝ] ℝ := ∑ i, z.val i • b.coord i
-  let T : V →ₗ[ℝ] lp (fun _ : ℕ ↦ ℝ) 1 :=
-    ∑ z : F.range, (lp.lsingle 1 (e z)).comp (μ.real (F ⁻¹' {z.val}) • t z)
-  have heval (x : V) : T x = ∑ z : F.range,
-      lp.single 1 (e z) (μ.real (F ⁻¹' {z.val}) * ∑ i, b.repr x i * z.val i) := by
-    simp [T, t, Module.Basis.coord_apply, mul_comm]
-  refine ⟨T.toContinuousLinearMap, fun x ↦ ?_⟩
-  have hnorm := lp.norm_sum_single_of_injOn (E := fun _ : ℕ ↦ ℝ) (p := 1) (s := Finset.univ)
-    (by simp) (g := e) (fun _ _ _ _ h ↦ e.injective h)
-    (fun z ↦ μ.real (F ⁻¹' {z.val}) * ∑ i, b.repr x i * z.val i)
-  simp only [ENNReal.toReal_one, Real.rpow_one] at hnorm
-  have hU : (U x : Lp ℝ 1 μ) = ∑ i, b.repr x i • (U (b i) : Lp ℝ 1 μ) := by
-    conv_lhs => rw [← b.sum_repr x, map_sum]
-    simp
-  rw [LinearMap.coe_toContinuousLinearMap', heval, hnorm]
-  simp_rw [norm_mul, Real.norm_of_nonneg measureReal_nonneg]
-  rw [← AddSubgroup.norm_coe, hU, Lp.simpleFunc.norm_sum_smul_eq_sum_pi]
-  exact Finset.sum_coe_sort F.range
-    (fun z ↦ μ.real (F ⁻¹' {z}) * ‖∑ i, b.repr x i * z i‖)
-
-end ContinuousLinearMap
-
-namespace TauCeti
-
-variable {Ω : Type*} [MeasurableSpace Ω]
-
-/-- Real `L¹` over any measure is finitely representable in real `ℓ¹(ℕ)`. -/
+/-- Bochner `L¹` over any measure, with values in a real normed space `E`, is finitely
+representable over `ℝ` in `ℓ¹(ℕ; E)`. -/
 theorem finitelyRepresentable_L1_lp (μ : Measure Ω) :
-    FinitelyRepresentable ℝ (Lp ℝ 1 μ) (lp (fun _ : ℕ ↦ ℝ) 1) := by
-  let I : Lp.simpleFunc ℝ 1 μ →ₗᵢ[ℝ] Lp ℝ 1 μ :=
-    { (Lp.simpleFunc.coeToLp Ω ℝ ℝ (p := 1) (μ := μ)).toLinearMap with
-      norm_map' := AddSubgroup.norm_coe }
-  apply (I.finitelyRepresentable_of_denseRange (Lp.simpleFunc.denseRange (by simp))).trans
+    FinitelyRepresentable ℝ (Lp E 1 μ) (lp (fun _ : ℕ ↦ E) 1) := by
+  let : NormedSpace ℝ (Lp.simpleFunc E 1 μ) := Lp.simpleFunc.normedSpace
+  let L : Lp.simpleFunc E 1 μ →L[ℝ] Lp E 1 μ := Lp.simpleFunc.coeToLp Ω E ℝ
+  have hL (f : Lp.simpleFunc E 1 μ) : L f = (f : Lp E 1 μ) := rfl
+  let I : Lp.simpleFunc E 1 μ →ₗᵢ[ℝ] Lp E 1 μ :=
+    { L.toLinearMap with
+      norm_map' := fun f ↦ by
+        rw [ContinuousLinearMap.coe_coe, hL, AddSubgroup.norm_coe] }
+  have hI : ⇑I = ((↑) : Lp.simpleFunc E 1 μ → Lp E 1 μ) := funext hL
+  have hdense : DenseRange I := by
+    rw [hI]
+    exact Lp.simpleFunc.denseRange (by simp)
+  apply (I.finitelyRepresentable_of_denseRange hdense).trans
   apply finitelyRepresentable_iff.2
   intro S _ ε hε
-  obtain ⟨T, hT⟩ := ContinuousLinearMap.exists_norm_eq_lp_of_simpleFunc
-    (Ω := Ω) (μ := μ) (V := S) S.subtypeL
+  -- Supply the subspace instance explicitly to align the inherited subtype structures.
+  obtain ⟨T, hT⟩ := @ContinuousLinearMap.exists_lp_norm_apply_eq_of_simpleFunc
+    Ω S E _ μ _ S.normedSpace _ _ _ (I.toContinuousLinearMap ∘L S.subtypeL) (fun x ↦ by
+      rw [ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap, hI]
+      exact (x : Lp.simpleFunc E 1 μ).property)
   refine ⟨T, fun x ↦ ?_⟩
-  rw [hT, Submodule.subtypeL_apply, Submodule.norm_coe]
+  rw [hT, ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap, hI,
+    AddSubgroup.norm_coe,
+    Submodule.subtypeL_apply, Submodule.norm_coe]
   constructor <;> nlinarith [norm_nonneg x]
 
-end TauCeti
+end MeasureTheory.Measure
