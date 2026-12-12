@@ -28,7 +28,7 @@ Koszul complex `K(x)` of the sequence, whose zeroth homology is `R ⧸ (x₁, �
   `R`-modules.
 * `TauCeti.koszulDifferential φ n`: its differential `⋀ⁿ⁺¹ M → ⋀ⁿ M`, the contraction by `φ`, with
   the alternating-deletion formula `TauCeti.koszulDifferential_ιMulti`, and
-  `TauCeti.koszulDifferentialₗ n`, the same differential bundled as a linear map in `φ`.
+  `TauCeti.koszulDifferentialₗ`, the differential as a bilinear map in `φ` and the exterior vector.
 * `TauCeti.zeroEquiv_koszulDifferential_zero`: under `⋀⁰ M ≅ R` and `⋀¹ M ≅ M`, the first
   differential is `φ` itself.
 * `TauCeti.exact_koszulDifferential_of_retract`: exactness of a Koszul complex passes to a
@@ -101,28 +101,6 @@ theorem coe_koszulDifferential_apply (n : ℕ) (x : ⋀[R]^(n + 1) M) :
       contractLeft (Q := (0 : QuadraticForm R M)) φ x :=
   (rfl)
 
-/-- The Koszul differential is additive in the functional. -/
-theorem koszulDifferential_add (φ' : Module.Dual R M) (n : ℕ) :
-    koszulDifferential (φ + φ') n = koszulDifferential φ n + koszulDifferential φ' n :=
-  LinearMap.ext fun _ ↦ Subtype.ext <| by simp
-
-/-- The Koszul differential is homogeneous in the functional. -/
-theorem koszulDifferential_smul (r : R) (n : ℕ) :
-    koszulDifferential (r • φ) n = r • koszulDifferential φ n :=
-  LinearMap.ext fun _ ↦ Subtype.ext <| by simp
-
-/-- The Koszul differential `⋀ⁿ⁺¹ M → ⋀ⁿ M`, bundled as a linear map in the functional. -/
-@[expose, simps]
-def koszulDifferentialₗ (n : ℕ) : Module.Dual R M →ₗ[R] ⋀[R]^(n + 1) M →ₗ[R] ⋀[R]^n M where
-  toFun φ := koszulDifferential φ n
-  map_add' φ φ' := koszulDifferential_add φ φ' n
-  map_smul' r φ := koszulDifferential_smul φ r n
-
-/-- The Koszul differential of `-φ` is the negative of that of `φ`. -/
-theorem koszulDifferential_neg (n : ℕ) :
-    koszulDifferential (-φ) n = -koszulDifferential φ n :=
-  map_neg (koszulDifferentialₗ n) φ
-
 /-- The Koszul differential on a wedge product of vectors is the alternating sum of deletions:
 `d(v₀ ∧ ⋯ ∧ vₙ) = ∑ᵢ (-1) ^ i φ(vᵢ) v₀ ∧ ⋯ ∧ v̂ᵢ ∧ ⋯ ∧ vₙ`. -/
 theorem koszulDifferential_ιMulti (n : ℕ) (v : Fin (n + 1) → M) :
@@ -144,6 +122,23 @@ theorem koszulDifferential_comp_koszulDifferential (n : ℕ) :
 theorem koszulDifferential_koszulDifferential (n : ℕ) (x : ⋀[R]^(n + 2) M) :
     koszulDifferential φ n (koszulDifferential φ (n + 1) x) = 0 :=
   LinearMap.congr_fun (koszulDifferential_comp_koszulDifferential φ n) x
+
+variable (R M) in
+/-- The Koszul differential `(φ, v) ↦ d_φ v` as a bilinear map, linear in the functional `φ` as
+well as in `v`. -/
+def koszulDifferentialₗ (n : ℕ) : Module.Dual R M →ₗ[R] ⋀[R]^(n + 1) M →ₗ[R] ⋀[R]^n M where
+  toFun ψ := koszulDifferential ψ n
+  map_add' _ _ := LinearMap.ext fun _ ↦ Subtype.ext <| by simp
+  map_smul' _ _ := LinearMap.ext fun _ ↦ Subtype.ext <| by simp
+
+@[simp]
+theorem koszulDifferentialₗ_apply (n : ℕ) : koszulDifferentialₗ R M n φ = koszulDifferential φ n :=
+  (rfl)
+
+/-- The Koszul differential of `-φ` is the negative of that of `φ`. -/
+theorem koszulDifferential_neg (n : ℕ) :
+    koszulDifferential (-φ) n = -koszulDifferential φ n :=
+  map_neg (koszulDifferentialₗ R M n) φ
 
 /-- **The first Koszul differential is `φ`**: under the identifications `⋀⁰ M ≅ R` and
 `⋀¹ M ≅ M`, the differential `⋀¹ M → ⋀⁰ M` is `φ`. -/

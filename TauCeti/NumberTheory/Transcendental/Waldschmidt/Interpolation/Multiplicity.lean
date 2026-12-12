@@ -127,7 +127,9 @@ theorem finrank_quotient_iInf_ker_waldschmidtDerivation_curveJet
     Module.finrank K
       (MvPolynomial (Option (Fin (n + 1))) K ⧸ ⨅ s : S,
         RingHom.ker (waldschmidtDerivation.curveJet
-          (aeval (fun i ↦ i.elim (∏ j, α j ^ s.val j) (waldschmidtPoint b s.val))) (N s))) =
+          (aeval (fun i ↦ i.elim (∏ j, α j ^ s.val j) (waldschmidtPoint b s.val))) (N s) :
+            MvPolynomial (Option (Fin (n + 1))) K →+*
+              AdjoinRoot (Polynomial.X ^ N s : Polynomial K))) =
       ∑ s : S, N s := by
   apply Derivation.finrank_quotient_iInf_ker_curveJet _ _ _
     (x := X (some 0)) waldschmidtDerivation_X_zero

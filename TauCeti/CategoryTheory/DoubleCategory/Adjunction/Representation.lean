@@ -412,6 +412,15 @@ theorem representedMatesDoubleIso_hom_map {a b c d : B} {p : Quiver.Path a b}
     (α : (leftAdjointDoubleCategory B).Cell p q l r) :
     (representedMatesDoubleIso B).hom.map α = (matesDoubleIso B).hom.map α := rfl
 
+/-- The represented inverse cell map is the original inverse mates map on every path
+boundary. -/
+-- Not `@[simp]`: it would rewrite the left-hand side of `toNatTrans_mates_inv_map` in `Cat`.
+theorem representedMatesDoubleIso_inv_map {a b c d : B} {p : Quiver.Path a b}
+    {q : Quiver.Path c d} {l : @Quiver.Path B (adjunctionQuiver B) a c}
+    {r : @Quiver.Path B (adjunctionQuiver B) b d}
+    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
+    (representedMatesDoubleIso B).inv.map β = (matesDoubleIso B).inv.map β := rfl
+
 /-- The forward functor is the existing generator-preserving mates functor. -/
 @[simp]
 theorem representedMatesDoubleIso_hom_toImplicitDoubleFunctor :

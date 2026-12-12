@@ -67,16 +67,6 @@ private theorem cutoff_ge_sixty_four (D : AdmissibleData P vacuumBound x) : 64 �
   D.sixty_four_le_log_b.trans <|
     (le_self_pow₀ (by linarith [D.sixty_four_le_log_b]) (by decide : 100 ≠ 0)).trans D.log_b_pow_le
 
-private theorem log_auxiliary_product_le (D : AdmissibleData P vacuumBound x) :
-    log ((D.p₀ : ℝ) * D.p₁) ≤ 22 * log D.b := by
-  have h₀ : (D.p₀ : ℝ) ≤ (D.b : ℝ) ^ 11 := by exact_mod_cast D.p₀_mem.2
-  have h₁ : (D.p₁ : ℝ) ≤ (D.b : ℝ) ^ 11 := by exact_mod_cast D.p₁_mem.2
-  calc
-    _ ≤ log ((D.b : ℝ) ^ 11 * (D.b : ℝ) ^ 11) :=
-      log_le_log (by exact_mod_cast Nat.mul_pos D.prime_p₀.pos D.prime_p₁.pos)
-        (mul_le_mul h₀ h₁ (by positivity) (by positivity))
-    _ = _ := by rw [← pow_add, log_pow]; norm_num
-
 /-- The residue-ring multiplicity in the last-path expansion fits in `exp (x^99 b²)`.
 Here `n` is the bound on the linear size of an edge matrix (twice the final definite rank
 in the maximal case), and `m` is the number of lifts on either half of the path. -/
@@ -94,8 +84,10 @@ private theorem lastPathMultiplicity_le (D : AdmissibleData P vacuumBound x) {n 
   have hm : (m : ℝ) ≤ x := by exact_mod_cast D.chainLength_le_cutoff
   have hn₂ : (n : ℝ) ≤ (n : ℝ) ^ 2 := by exact_mod_cast Nat.le_self_pow two_ne_zero n
   have hf := D.place_count_mul_rank_sq_le hn
-  have hlog := D.log_auxiliary_product_le.trans
-    (mul_le_mul_of_nonneg_left (log_le_self (Nat.cast_nonneg D.b)) (by norm_num : (0 : ℝ) ≤ 22))
+  have hlog : log ((D.p₀ : ℝ) * D.p₁) ≤ 22 * D.b := by
+    rw [← Nat.cast_mul]
+    exact D.log_auxiliaryModulus_le.trans
+      (mul_le_mul_of_nonneg_left (log_le_self (Nat.cast_nonneg D.b)) (by norm_num))
   have hpow : (66 : ℝ) * (x : ℝ) ^ 28 ≤ (x : ℝ) ^ 99 := calc
     _ ≤ (x : ℝ) ^ 2 * (x : ℝ) ^ 28 := by gcongr; nlinarith
     _ = (x : ℝ) ^ 30 := by rw [← pow_add]

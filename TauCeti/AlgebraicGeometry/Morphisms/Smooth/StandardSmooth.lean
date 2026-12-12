@@ -17,7 +17,8 @@ has an affine open neighbourhood `W` on which the map `Γ(Y, ⊤) → Γ(X, W)` 
 standard smooth of relative dimension `n`. The defining charts of `SmoothOfRelativeDimension n`
 only provide this over some affine open of `Y`; shrinking them to basic opens and using that
 standard smoothness is stable under localization away from an element brings the source of the
-ring map up to all of `Y`.
+ring map up to all of `Y`. For `Y = Spec R`, `W` can moreover be chosen inside any given open of
+`X`, and the sections over `W` then form a standard smooth `R`-algebra.
 
 A smooth morphism has, around every point, standard smooth charts of some relative dimension,
 so it is smooth of some relative dimension on an open neighbourhood of every point. Smoothness of
@@ -39,6 +40,10 @@ relative dimension `n` over the terminal scheme.
 * `SmoothOfRelativeDimension.exists_isStandardSmoothOfRelativeDimension_appLE_top`, in Mathlib's
   `AlgebraicGeometry` namespace: standard smooth charts whose ring map starts at the global
   sections of the affine target.
+* `SmoothOfRelativeDimension.exists_isAffineOpen_isStandardSmoothOfRelativeDimension`: for
+  `f : X ⟶ Spec R` smooth of relative dimension `n`, every point of an open `U` of `X` has an
+  affine open neighbourhood inside `U` whose sections form a standard smooth `R`-algebra of
+  relative dimension `n`.
 * `SmoothOfRelativeDimension.exists_isStandardSmoothOfRelativeDimension_of_comp_ι`: standard
   smooth charts of `f` inside an open `U ⊆ X` on which `f` is smooth.
 * `SmoothOfRelativeDimension.terminal_from_Spec` and
@@ -157,6 +162,31 @@ theorem exists_isStandardSmoothOfRelativeDimension_appLE_top
   rw [heq, CommRingCat.hom_comp]
   exact (isStandardSmoothOfRelativeDimension_stableUnderCompositionWithLocalizationAway n).left
     _ r _ hf₁
+
+/-- If `f : X ⟶ Spec R` is smooth of relative dimension `n`, then every point of an open `U` of `X`
+has an affine open neighbourhood `W ≤ U` whose sections form a standard smooth `R`-algebra of
+relative dimension `n`: shrink a standard smooth chart of `f` to a basic open inside `U`, a
+localization away from an element. -/
+theorem exists_isAffineOpen_isStandardSmoothOfRelativeDimension {R : Type u} [CommRing R]
+    {X : Scheme.{u}} (f : X ⟶ Spec (.of R)) (n : ℕ) [SmoothOfRelativeDimension n f]
+    {U : X.Opens} {x : X} (hx : x ∈ U) :
+    ∃ W : X.Opens, IsAffineOpen W ∧ x ∈ W ∧ W ≤ U ∧
+      let := f.sectionsAlgebra W
+      Algebra.IsStandardSmoothOfRelativeDimension n R Γ(X, W) := by
+  obtain ⟨⟨V, hV⟩, hxV, hstd⟩ := exists_isStandardSmoothOfRelativeDimension_appLE_top f n x
+  obtain ⟨g, hgU, hxg⟩ := hV.exists_basicOpen_le ⟨x, hx⟩ hxV
+  refine ⟨X.basicOpen g, hV.basicOpen g, hxg, hgU, ?_⟩
+  let := f.sectionsAlgebra (X.basicOpen g)
+  have : IsLocalization.Away g Γ(X, X.basicOpen g) := hV.isLocalization_basicOpen g
+  -- the structure map is `R ≅ Γ(Spec R, ⊤) → Γ(X, V) → Γ(X, D(g))`, standard smooth of relative
+  -- dimensions `0`, `n` and `0`
+  have h₁ := isStandardSmoothOfRelativeDimension_respectsIso.right _
+    (Scheme.ΓSpecIso (.of R)).commRingCatIsoToRingEquiv.symm hstd
+  have h := (isStandardSmoothOfRelativeDimension_stableUnderCompositionWithLocalizationAway
+    n).right Γ(X, X.basicOpen g) g _ h₁
+  rw [← isStandardSmoothOfRelativeDimension_algebraMap, f.algebraMap_sections,
+    ← f.appLE_map le_top (homOfLE (X.basicOpen_le g)).op]
+  exact h
 
 /-- If `f : X ⟶ Y` restricted to an open subscheme `U ⊆ X` is smooth of relative dimension `n`,
 then every point of `U` has an affine open neighbourhood `V ⊆ U` lying over an affine open `W`

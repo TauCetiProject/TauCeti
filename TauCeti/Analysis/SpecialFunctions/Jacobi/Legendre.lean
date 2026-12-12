@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Complex.Basic
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import Mathlib.RingTheory.Polynomial.Wronskian
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
@@ -35,6 +36,8 @@ formula `(d/dx)ⁿ (x² - 1)ⁿ = 2ⁿ n! Pₙ(x)` (`Polynomial.iterate_derivati
 * `TauCeti.shiftedLegendre_christoffelDarboux`: the weighted kernel identity for the shifted
   Legendre polynomials, evaluated in any commutative ring.
 * `TauCeti.shiftedLegendre_christoffelDarboux_confluent`: the diagonal identity in Wronskian form.
+* `Complex.ofReal_legP`: at a real argument the complex Legendre polynomial is the real
+  polynomial evaluation coerced to `ℂ`.
 
 ## References
 
@@ -108,6 +111,21 @@ theorem shiftedLegendre_succ_succ (n : ℕ) :
   linear_combination hJ
 
 end Polynomial
+
+namespace Complex
+
+open Polynomial
+
+/-- At a real argument the Legendre polynomial is the real polynomial evaluation. -/
+@[simp, norm_cast]
+theorem ofReal_legP (n : ℕ) (x : ℝ) :
+    ((((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) : ℝ) : ℂ) =
+      ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - (x : ℂ)) / 2) := by
+  rw [show Int.castRingHom ℂ = ofRealHom.comp (Int.castRingHom ℝ) from RingHom.ext_int _ _,
+    ← Polynomial.map_map, show (1 - (x : ℂ)) / 2 = ofRealHom ((1 - x) / 2) by simp,
+    Polynomial.eval_map_apply, Complex.ofRealHom_eq_coe]
+
+end Complex
 
 namespace TauCeti
 

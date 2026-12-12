@@ -77,8 +77,8 @@ theorem map_span_natCast {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S)
 
 /-- Taking the radical before extending an ideal does not change the radical of its extension. -/
 @[simp]
-theorem radical_map_radical {R S F : Type*} [CommSemiring R] [CommSemiring S]
-    [FunLike F R S] [RingHomClass F R S] (I : Ideal R) (f : F) :
+theorem radical_map_radical {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (I : Ideal R) (f : R →+* S) :
     (I.radical.map f).radical = (I.map f).radical :=
   le_antisymm (radical_le_radical_iff.mpr (map_radical_le f))
     (radical_mono (map_mono le_radical))
@@ -93,18 +93,20 @@ theorem comap_eq_map_of_ringHomInvPair {R S : Type*} [Semiring R] [Semiring S] {
 /-- Pullback along a ring equivalence commutes with products of ideals. -/
 @[simp]
 theorem comap_mul_of_ringEquiv {R S : Type*} [CommSemiring R] [CommSemiring S]
-    (I J : Ideal R) (e : S ≃+* R) : (I * J).comap e = I.comap e * J.comap e := by
+    (I J : Ideal R) (e : S ≃+* R) :
+    (I * J).comap (e : S →+* R) = I.comap (e : S →+* R) * J.comap (e : S →+* R) := by
   rw [← map_symm, ← map_symm, ← map_symm, Ideal.map_mul]
 
 /-- Pullback along a ring equivalence commutes with powers of ideals. -/
 @[simp]
 theorem comap_pow_of_ringEquiv {R S : Type*} [CommSemiring R] [CommSemiring S]
-    (I : Ideal R) (e : S ≃+* R) (n : ℕ) : (I ^ n).comap e = I.comap e ^ n := by
+    (I : Ideal R) (e : S ≃+* R) (n : ℕ) :
+    (I ^ n).comap (e : S →+* R) = I.comap (e : S →+* R) ^ n := by
   rw [← map_symm, ← map_symm, Ideal.map_pow]
 
 /-- Extension along a ring homomorphism commutes with finite products of ideals. -/
-theorem map_finset_prod {R S F ι : Type*} [CommSemiring R] [CommSemiring S] [FunLike F R S]
-    [RingHomClass F R S] (f : F) (s : Finset ι) (J : ι → Ideal R) :
+theorem map_finset_prod {R S ι : Type*} [CommSemiring R] [CommSemiring S]
+    (f : R →+* S) (s : Finset ι) (J : ι → Ideal R) :
     (∏ i ∈ s, J i).map f = ∏ i ∈ s, (J i).map f :=
   map_prod (mapHom f) J s
 
@@ -112,14 +114,15 @@ theorem map_finset_prod {R S F ι : Type*} [CommSemiring R] [CommSemiring S] [Fu
 `Ideal.isMaximal_map_iff_of_bijective`. -/
 theorem isPrime_map_iff_of_bijective {R S F : Type*} [Semiring R] [Semiring S] [FunLike F R S]
     [RingHomClass F R S] (f : F) (hf : Function.Bijective f) {I : Ideal R} :
-    (I.map f).IsPrime ↔ I.IsPrime :=
-  ⟨fun _ => comap_map_of_bijective f hf (I := I) ▸ comap_isPrime f (I.map f),
+    (I.map (f : R →+* S)).IsPrime ↔ I.IsPrime :=
+  ⟨fun _ => comap_map_of_bijective (f : R →+* S) hf (I := I) ▸
+      comap_isPrime (f := (f : R →+* S)) (K := I.map (f : R →+* S)),
     fun _ => map_isPrime_of_equiv (RingEquiv.ofBijective f hf)⟩
 
 /-- Extension preserves coprimality: if `I` is coprime to the contraction of `J`, then the
 extension of `I` is coprime to `J`. -/
-theorem map_sup_eq_top_of_coprime_comap {R S F : Type*} [Semiring R] [Semiring S]
-    [FunLike F R S] [RingHomClass F R S] {f : F} {I : Ideal R} {J : Ideal S}
+theorem map_sup_eq_top_of_coprime_comap {R S : Type*} [Semiring R] [Semiring S]
+    {f : R →+* S} {I : Ideal R} {J : Ideal S}
     (h : I ⊔ J.comap f = ⊤) : I.map f ⊔ J = ⊤ := by
   rw [eq_top_iff, ← map_top f, ← h, map_sup]
   exact sup_le_sup_left map_comap_le _
@@ -129,26 +132,26 @@ ideal. -/
 theorem span_range_comp_eq_top {R S F ι : Type*} [Semiring R] [Semiring S] [FunLike F R S]
     [RingHomClass F R S] (f : F) {g : ι → R} (hg : Ideal.span (Set.range g) = ⊤) :
     Ideal.span (Set.range fun i ↦ f (g i)) = ⊤ := by
-  rw [Set.range_comp' f g, ← Ideal.map_span, hg, Ideal.map_top]
+  rw [Set.range_comp' f g, ← RingHom.coe_coe f, ← Ideal.map_span, hg, Ideal.map_top]
 
 /-- An element belongs to `I.map f` if and only if it is a finite `S`-linear combination of images
 of elements of `I`. -/
-theorem mem_map_iff_exists_sum_mul_map {R S F : Type*} [Semiring R] [Semiring S]
-    [FunLike F R S] (f : F) {I : Ideal R} {z : S} :
+theorem mem_map_iff_exists_sum_mul_map {R S : Type*} [Semiring R] [Semiring S]
+    (f : R →+* S) {I : Ideal R} {z : S} :
     z ∈ I.map f ↔ ∃ (t : Finset R), (t : Set R) ⊆ I ∧ ∃ (c : t → S), (∑ i : t, c i * f i) = z := by
   rw [Ideal.map, Submodule.mem_span_image_iff_exists_fun]
   simp only [smul_eq_mul]
 
 /-- A finite `S`-linear combination of images of elements of `I` lies in `I.map f`. -/
-theorem sum_mul_map_mem {R S F ι : Type*} [Semiring R] [Semiring S] [FunLike F R S]
-    (f : F) {I : Ideal R} {s : Finset ι} (b : ι → S) {x : ι → R} (hx : ∀ i ∈ s, x i ∈ I) :
+theorem sum_mul_map_mem {R S ι : Type*} [Semiring R] [Semiring S]
+    (f : R →+* S) {I : Ideal R} {s : Finset ι} (b : ι → S) {x : ι → R} (hx : ∀ i ∈ s, x i ∈ I) :
     ∑ i ∈ s, b i * f (x i) ∈ I.map f :=
   Submodule.sum_mem _ fun i hi ↦ (I.map f).mul_mem_left _ (Ideal.mem_map_of_mem f (hx i hi))
 
 /-- An element belongs to `(Ideal.span {x}).map f` if and only if it is a left `S`-multiple of
 `f x`. -/
-theorem mem_map_span_singleton {R S F : Type*} [Semiring R] [Semiring S]
-    [FunLike F R S] [RingHomClass F R S] (f : F) {x : R} {z : S} :
+theorem mem_map_span_singleton {R S : Type*} [Semiring R] [Semiring S]
+    (f : R →+* S) {x : R} {z : S} :
     z ∈ (Ideal.span {x}).map f ↔ ∃ b : S, z = b * f x := by
   rw [map_span, Set.image_singleton, mem_span_singleton']
   simp_rw [eq_comm]
@@ -231,8 +234,8 @@ theorem exists_finite_witness_of_mem_mul {A : Type*} [Semiring A] (I J : Ideal A
 
 /-- Along a surjective ring homomorphism, the powers of the image of an ideal lie in the image of
 its powers. Unlike `Ideal.map_pow`, neither ring need be commutative. -/
-theorem pow_map_le_map_pow_of_surjective {R S F : Type*} [Semiring R] [Semiring S]
-    [FunLike F R S] [RingHomClass F R S] {f : F} (hf : Function.Surjective f) (I : Ideal R)
+theorem pow_map_le_map_pow_of_surjective {R S : Type*} [Semiring R] [Semiring S]
+    {f : R →+* S} (hf : Function.Surjective f) (I : Ideal R)
     (n : ℕ) : I.map f ^ n ≤ (I ^ n).map f := by
   induction n with
   | zero => simp only [Submodule.pow_zero, one_eq_top, map_top, le_refl]
@@ -248,8 +251,8 @@ theorem pow_map_le_map_pow_of_surjective {R S F : Type*} [Semiring R] [Semiring 
 the same power of its preimage, enlarged by the kernel. -/
 theorem comap_pow_of_surjective {R S F : Type*} [CommRing R] [CommRing S] [FunLike F R S]
     [RingHomClass F R S] {f : F} (hf : Function.Surjective f) (J : Ideal S) (n : ℕ) :
-    (J ^ n).comap f = J.comap f ^ n ⊔ RingHom.ker f := by
-  rw [← comap_map_of_surjective' f hf, Ideal.map_pow, map_comap_of_surjective f hf]
+    (J ^ n).comap (f : R →+* S) = J.comap (f : R →+* S) ^ n ⊔ RingHom.ker (f : R →+* S) := by
+  rw [← comap_map_of_surjective' (f : R →+* S) hf, Ideal.map_pow, map_comap_of_surjective _ hf]
 
 /-- A ring endomorphism `φ` that is congruent modulo a radical ideal `P` to a power map
 `a ↦ a ^ q` with `q ≠ 0`, as a Frobenius lift is, has `φ⁻¹ P = P`. -/
@@ -277,15 +280,15 @@ theorem apply_mem_span_algebraMap_pow {R A B F : Type*} [CommSemiring R] [CommSe
     [CommSemiring B] [Algebra R A] [Algebra R B] [FunLike F A B] [AlgHomClass F R A B]
     (φ : F) {r : R} {n : ℕ} {x : A} (hx : x ∈ span {algebraMap R A r} ^ n) :
     φ x ∈ span {algebraMap R B r} ^ n := by
-  have h : (span {algebraMap R A r} ^ n).map φ = span {algebraMap R B r} ^ n := by
-    rw [Ideal.map_pow, map_span, Set.image_singleton, AlgHomClass.commutes]
-  exact h ▸ mem_map_of_mem φ hx
+  have h : (span {algebraMap R A r} ^ n).map (φ : A →+* B) = span {algebraMap R B r} ^ n := by
+    rw [Ideal.map_pow, map_span, Set.image_singleton, RingHom.coe_coe, AlgHomClass.commutes]
+  exact h ▸ mem_map_of_mem (φ : A →+* B) hx
 
 open scoped Pointwise in
 /-- If `f r` is a unit, `r • I ≤ (t)`, and `t ∈ I`, then `I` generates the principal ideal
 `(f t)` after applying the ring homomorphism `f`. -/
-theorem map_eq_span_singleton_of_isUnit {B B' F : Type*} [CommSemiring B] [Semiring B']
-    [FunLike F B B'] [RingHomClass F B B'] (f : F) {I : Ideal B} {r t : B} (ht : t ∈ I)
+theorem map_eq_span_singleton_of_isUnit {B B' : Type*} [CommSemiring B] [Semiring B']
+    (f : B →+* B') {I : Ideal B} {r t : B} (ht : t ∈ I)
     (h : r • I ≤ span {t}) (hr : IsUnit (f r)) :
     I.map f = span {f t} := by
   refine le_antisymm (map_le_iff_le_comap.mpr fun i hi ↦ ?_)
@@ -360,7 +363,7 @@ theorem map_eq_span_singleton_and_annihilator {A L L' : Type*} [CommSemiring A]
   rw [hmap, h𝔟, ← hspan]
   ext x
   simp only [Ideal.mem_comap, Submodule.mem_annihilator, smul_eq_mul,
-    coe_toRingEquiv]
+    RingHom.coe_coe, coe_toRingEquiv]
   constructor
   · intro hx y hy
     exact e.injective (by simpa only [map_mul, map_zero] using hx (e y) hy)
