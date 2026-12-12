@@ -14,7 +14,6 @@ import TauCeti.Data.Set.Restrict
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Geometry.Manifold.Diffeomorph.ChartLinear
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
 # The unordered fibres of a finite holomorphic map as a holomorphic map to a symmetric power
@@ -58,11 +57,11 @@ patches: so the tuple over a nearby point stays in the chart.
 * `TauCeti.RiemannSurface.FiniteHolomorphicMap.contMDiff_fiberSym`: it is holomorphic.
 * `TauCeti.RiemannSurface.FiniteHolomorphicMap.continuous_fiberSym`: it is continuous for
   continuous `u`.
-* `TauCeti.exists_finiteHolomorphicMap_degree_eq` and `TauCeti.exists_contMDiffOn_sym_mem_iff`:
-  a proper holomorphic map `u` between open subsets `Ω` and `S` of `ℂ`, with one fibre a single
-  point and the others of `n` points, is a finite holomorphic map of degree `n`, and its unordered
-  fibres `z ↦ Ω ∩ u⁻¹(z)` form a holomorphic map from `S` to `Sym ℂ n`. This is the form in which
-  the local models of holomorphic discs, such as a rectangle mapped onto a strip, use `fiberSym`.
+* `TauCeti.exists_contMDiffOn_sym_mem_iff`: for a proper holomorphic map `u` between open subsets
+  `Ω` and `S` of `ℂ`, with one fibre a single point and the others of `n` points, the unordered
+  fibres `z ↦ Ω ∩ u⁻¹(z)` form a holomorphic map from `S` to `Sym ℂ n`. Its degree is computed by
+  `TauCeti.exists_finiteHolomorphicMap_degree_eq`. This is the form in which the local models of
+  holomorphic discs, such as a rectangle mapped onto a strip, use `fiberSym`.
 
 ## References
 
@@ -279,57 +278,6 @@ end TauCeti.RiemannSurface
 open TopologicalSpace
 
 namespace TauCeti
-
-/-- A holomorphic map `u` from an open set `Ω` of `ℂ` to a connected open set `S`, proper as a
-map from `Ω` to `S`, whose fibre over `u b` is `{b}` and whose other fibres have `n > 0` points,
-is a finite holomorphic map of degree `n`. -/
-theorem exists_finiteHolomorphicMap_degree_eq {Ω S : Set ℂ} (hΩo : IsOpen Ω)
-    (hSo : IsOpen S) (hSc : IsConnected S) {u : ℂ → ℂ} (hud : DifferentiableOn ℂ u Ω)
-    (huΩ : MapsTo u Ω S) (hp : IsProperMap (huΩ.restrict u Ω S)) {b : ℂ} (hb : b ∈ Ω)
-    (hb₁ : Ω ∩ u ⁻¹' {u b} = {b}) {n : ℕ} (hn : 0 < n)
-    (hn₂ : ∀ z ∈ S, z ≠ u b → (Ω ∩ u ⁻¹' {z}).ncard = n) :
-    ∃ f : RiemannSurface.FiniteHolomorphicMap (⟨Ω, hΩo⟩ : Opens ℂ) (⟨S, hSo⟩ : Opens ℂ),
-      ⇑f = huΩ.restrict u Ω S ∧ RiemannSurface.degree f = n := by
-  let Ω' : Opens ℂ := ⟨Ω, hΩo⟩
-  let S' : Opens ℂ := ⟨S, hSo⟩
-  have : ConnectedSpace S' := isConnected_iff_connectedSpace.1 hSc
-  -- a second point of `S`, so that `S` has no isolated points
-  obtain ⟨z₀, hz₀⟩ := hSc.nonempty
-  obtain ⟨ε, hε, hεS⟩ := Metric.isOpen_iff.1 hSo z₀ hz₀
-  have hz₁ : z₀ + ε / 2 ∈ S := hεS (by simp [abs_of_pos hε, hε])
-  have : Nontrivial S' := ⟨⟨_, hz₀⟩, ⟨_, hz₁⟩, fun h => by simp_all [hε.ne']⟩
-  let f₀ : Ω' → S' := huΩ.restrict u Ω S
-  have hfib (y : S') : ((↑) : Ω' → ℂ) '' (f₀ ⁻¹' {y}) = Ω ∩ u ⁻¹' {(y : ℂ)} :=
-    (huΩ.image_val_preimage_restrict {y}).trans (by rw [image_singleton])
-  have hncard (y : S') : (f₀ ⁻¹' {y}).ncard = (Ω ∩ u ⁻¹' {(y : ℂ)}).ncard := by
-    rw [← hfib, ncard_image_of_injective _ Subtype.val_injective]
-  have hncard' (y : S') : (f₀ ⁻¹' {y}).ncard = if (y : ℂ) = u b then 1 else n := by
-    split_ifs with hy
-    · rw [hncard, hy, hb₁, ncard_singleton]
-    · exact (hncard y).trans (hn₂ y y.property hy)
-  -- a fibre other than that over `u b` is nonempty, so `u` is not constant
-  obtain ⟨y, hy⟩ := exists_ne (⟨u b, huΩ hb⟩ : S')
-  have hyb : (y : ℂ) ≠ u b := fun h => hy (Subtype.ext h)
-  obtain ⟨w, hw, hwy⟩ := nonempty_of_ncard_ne_zero ((hn₂ y y.property hyb).trans_ne hn.ne')
-  have hcomp : ((↑) : S' → ℂ) ∘ f₀ = u ∘ ((↑) : Ω' → ℂ) := funext huΩ.val_restrict_apply
-  let f : RiemannSurface.FiniteHolomorphicMap Ω' S' :=
-    { toFun := f₀
-      holomorphic := fun x => by
-        rw [← Manifold.mdifferentiableAt_subtype_val_comp_iff, hcomp,
-          Manifold.mdifferentiableAt_comp_subtype_val_iff, mdifferentiableAt_iff_differentiableAt]
-        exact hud.differentiableAt (hΩo.mem_nhds x.property)
-      nonconstant := ⟨⟨b, hb⟩, ⟨w, hw⟩, fun h => hyb ((mem_singleton_iff.1 hwy).symm.trans
-        (congrArg Subtype.val h).symm)⟩
-      finite_fiber := fun y => finite_of_ncard_pos (by rw [hncard' y]; split_ifs <;> omega) }
-  refine ⟨f, rfl, f.degree_eq_of_preimage_eq_singleton_of_isProperMap hp (b := ⟨b, hb⟩) ?_
-    (eventually_nhdsWithin_of_forall fun y hy => ?_)⟩
-  · refine Subtype.val_injective.image_injective ?_
-    rw [image_singleton]
-    exact (hfib _).trans hb₁
-  · rw [hncard' y]
-    split_ifs with h
-    · exact absurd (Subtype.ext h) hy
-    · rfl
 
 /-- **The unordered fibres as a holomorphic map to the symmetric power.** Under the hypotheses of
 `exists_finiteHolomorphicMap_degree_eq`, there is a map `v` from `ℂ` to `Sym ℂ n`, holomorphic on
