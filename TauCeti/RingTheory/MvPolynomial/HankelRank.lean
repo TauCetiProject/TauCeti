@@ -8,7 +8,7 @@ module
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.MvPolynomial.Basic
-import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Hankel ranks of linear functionals on multivariate polynomials
@@ -16,8 +16,10 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 For a linear functional `L` on the real polynomials in the variables `ι` and a degree `n`, the
 Hankel form `TauCeti.hankelForm L n` is the bilinear form `(p, q) ↦ L (p * q)` on the polynomials
 of total degree at most `n`, and the rank `TauCeti.hankelRank L n` of `L` in degree `n` is the
-rank of this form. In coordinates it is the rank of the moment matrix
-`(L (x ^ (α + β)))_{|α|, |β| ≤ n}`.
+`Module.finrank` of the range of this form. When that range is finite-dimensional (always so for
+finitely many variables `ι`) this is the rank of the form, in coordinates the rank of the moment
+matrix `(L (x ^ (α + β)))_{|α|, |β| ≤ n}`; otherwise it is `0` by the convention of
+`Module.finrank`.
 
 If `L` is integration against a finitely atomic signed measure `∑_{x ∈ s} w(x) δ_x` with all
 weights nonzero, the Hankel form is the sum `∑_{x ∈ s} w(x) l_x ⊗ l_x` of the rank-one forms of
@@ -58,8 +60,10 @@ def hankelForm (L : MvPolynomial ι ℝ →ₗ[ℝ] ℝ) (n : ℕ) :
     (fun p q q' ↦ by simp [mul_add])
     (fun c p q ↦ by simp)
 
-/-- The rank of a linear functional `L` in degree `n`: the rank of its Hankel form, that is, the
-rank of the moment matrix `(L (x ^ (α + β)))_{|α|, |β| ≤ n}`. -/
+/-- The rank of a linear functional `L` in degree `n`: the `Module.finrank` of the range of its
+Hankel form. When that range is finite-dimensional (always so for finitely many variables `ι`),
+this is the rank of the moment matrix `(L (x ^ (α + β)))_{|α|, |β| ≤ n}`; otherwise it is `0` by
+convention. -/
 def hankelRank (L : MvPolynomial ι ℝ →ₗ[ℝ] ℝ) (n : ℕ) : ℕ :=
   Module.finrank ℝ (LinearMap.range (hankelForm L n))
 
@@ -99,7 +103,6 @@ theorem hankelRank_le_card_and_eq_iff (L : MvPolynomial ι ℝ →ₗ[ℝ] ℝ) 
         LinearIndependent ℝ fun x : s ↦
           ((MvPolynomial.aeval (x : ι → ℝ)).toLinearMap.domRestrict
             (restrictTotalDegree ι ℝ n) : Module.Dual ℝ (restrictTotalDegree ι ℝ n))) := by
-  classical
   set E := Fintype.linearCombination ℝ fun x : s ↦
     (MvPolynomial.aeval (x : ι → ℝ)).toLinearMap.domRestrict (restrictTotalDegree ι ℝ n)
   set T : restrictTotalDegree ι ℝ n →ₗ[ℝ] s → ℝ := LinearMap.pi fun x : s ↦
@@ -120,30 +123,9 @@ theorem hankelRank_le_card_and_eq_iff (L : MvPolynomial ι ℝ →ₗ[ℝ] ℝ) 
       (LinearMap.ker_eq_bot.1 (Submodule.finrank_eq_zero.1 hker))
   · have hinj : Function.Injective E :=
       linearIndependent_iff_injective_fintypeLinearCombination.1 hli
-    -- The map `T` is onto: a functional vanishing on its range gives a vanishing combination.
-    have hT : LinearMap.range T = ⊤ := by
-      by_contra hne
-      obtain ⟨f, hf, hfT⟩ := Submodule.exists_dual_map_eq_bot_of_lt_top (lt_top_iff_ne_top.2 hne)
-        inferInstance
-      apply hf
-      have hc : E (fun x ↦ w x * f (Pi.single x 1)) = 0 := by
-        ext p
-        have h0 : f (T p) = 0 := by
-          rw [← Submodule.mem_bot ℝ, ← hfT]
-          exact Submodule.mem_map_of_mem (LinearMap.mem_range_self T p)
-        rw [LinearMap.zero_apply, ← h0, LinearMap.pi_apply_eq_sum_univ f (T p)]
-        simp only [E, T, Fintype.linearCombination_apply, LinearMap.coe_sum, Finset.sum_apply,
-          LinearMap.smul_apply, LinearMap.pi_apply, LinearMap.domRestrict_apply,
-          AlgHom.toLinearMap_apply, smul_eq_mul]
-        refine Finset.sum_congr rfl fun x _ ↦ ?_
-        have hsingle : (fun j ↦ if x = j then (1 : ℝ) else 0) = Pi.single x 1 := by
-          ext j
-          simp [Pi.single_apply, eq_comm]
-        rw [hsingle]
-        ring
-      have hc0 := congrFun (hinj (hc.trans E.map_zero.symm))
-      refine LinearMap.pi_ext' fun x ↦ LinearMap.ext_ring ?_
-      simpa [hw x x.property] using hc0 x
+    -- Nonzero weights keep the evaluations independent, so `T` is onto.
+    have hT : LinearMap.range T = ⊤ := LinearMap.range_eq_top.2 <|
+      (hli.units_smul fun x ↦ Units.mk0 (w x) (hw x x.property)).pi_surjective
     rw [hankelRank_def, hH, LinearMap.range_comp, hT, Submodule.map_top,
       LinearMap.finrank_range_of_inj hinj]
     simp
