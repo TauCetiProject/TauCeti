@@ -25,8 +25,8 @@ matrix `B` over a commutative ring, the Pfaffian transforms under congruence by 
 
 (`Matrix.pfaffian_mul_mul_transpose`). Consequently a matrix of determinant one preserves the
 Pfaffian of every alternating matrix, which is why `SL₂ₙ` acts on alternating forms by
-isometries of the Pfaffian, and a matrix `h` with `h J hᵀ = r J` for an alternating `J` of
-Pfaffian one has determinant `rⁿ`.
+isometries of the Pfaffian, and a matrix `h` with `h J hᵀ = r J` for an alternating `J` of size
+`2n` and Pfaffian one has determinant `rⁿ` (`Matrix.det_eq_pow_of_mul_mul_transpose_eq_smul`).
 
 The proof reads the Pfaffian off the top divided power of a two-form in an exterior algebra
 (`TauCeti.ExteriorAlgebra.coe_evenDividedPowers_dpow_eq_pfaffian_smul_ιMulti`). Write `νᵢ` for
@@ -43,6 +43,8 @@ a generic matrix and a generic alternating matrix to every commutative ring.
 * `Matrix.sum_lt_mul_mul_transpose_apply_smul_mul`: a linear change of anticommuting generators
   transforms the coefficient matrix of a two-form by congruence.
 * `Matrix.pfaffian_mul_mul_transpose`: `Pf (B * A * Bᵀ) = det B * Pf A` for alternating `A`.
+* `Matrix.det_eq_pow_of_mul_mul_transpose_eq_smul`: a similitude `h J hᵀ = r J` of an alternating
+  form `J` of size `2n` whose Pfaffian is a non-zero-divisor has `det h = rⁿ`.
 
 ## References
 
@@ -167,7 +169,7 @@ theorem pfaffian_mul_mul_transpose [Fintype α] [LinearOrder α] (B A : Matrix �
   rcases Nat.even_or_odd (Fintype.card α) with ⟨n, hn⟩ | h
   · let e : Fin (2 * n) ≃o α := Fintype.orderIsoFinOfCardEq α (by omega)
     have h := pfaffian_mul_mul_transpose_fin (B.submatrix e e) (A.submatrix e e)
-      (by rw [transpose_submatrix, hA]; rfl) fun i ↦ hA₀ _
+      (by rw [transpose_submatrix, hA, submatrix_neg, Pi.neg_apply, Pi.neg_apply]) fun i ↦ hA₀ _
     have h₁ : B.submatrix e e * A.submatrix e e = (B * A).submatrix e e :=
       submatrix_mul_equiv B A e e.toEquiv e
     have h₂ : (B * A).submatrix e e * Bᵀ.submatrix e e = (B * A * Bᵀ).submatrix e e :=
@@ -176,5 +178,16 @@ theorem pfaffian_mul_mul_transpose [Fintype α] [LinearOrder α] (B A : Matrix �
     rwa [transpose_submatrix, h₁, h₂, h₃, pfaffian_submatrix_orderIso,
       pfaffian_submatrix_orderIso] at h
   · simp [pfaffian_eq_zero_of_odd_card _ h]
+
+/-- **Similitudes of an alternating form have determinant a power of the multiplier**: if `J` is
+alternating of size `2n` with Pfaffian a non-zero-divisor (for instance `Pf J = 1`) and
+`h J hᵀ = r J`, then `det h = rⁿ`. -/
+theorem det_eq_pow_of_mul_mul_transpose_eq_smul [Fintype α] [LinearOrder α] {h J : Matrix α α R}
+    {r : R} (hJ : Jᵀ = -J) (hJ₀ : ∀ i, J i i = 0) (hPf : J.pfaffian ∈ nonZeroDivisors R)
+    (hh : h * J * hᵀ = r • J) : h.det = r ^ (Fintype.card α / 2) := by
+  have h₁ := congrArg pfaffian hh
+  rw [pfaffian_mul_mul_transpose _ _ hJ hJ₀, pfaffian_smul] at h₁
+  rw [← sub_eq_zero]
+  exact mem_nonZeroDivisors_iff_right.mp hPf _ (by rw [sub_mul, h₁, sub_self])
 
 end Matrix
