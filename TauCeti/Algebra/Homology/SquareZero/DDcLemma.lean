@@ -59,8 +59,11 @@ theorem iff_submodule_le : HasDDcLemma d dc ↔
   simp only [HasDDcLemma, le_iff_mem_imp_mem, Submodule.mem_inf, LinearMap.mem_ker,
     and_imp, or_imp, forall_and]
 
-/-- A `d`-cycle admits a common-cycle representative obtained by adding a `d`-boundary. -/
-theorem exists_common_cycle_eq_add
+end HasDDcLemma
+
+/-- A `d`-cycle admits a common-cycle representative from the range-`dᶜ` half of the
+`ddᶜ` condition. -/
+theorem exists_common_cycle_eq_add_of_range_le
     (h : (LinearMap.ker d ⊓ LinearMap.ker dc) ⊓ LinearMap.range dc ≤
       LinearMap.range (d ∘ₗ dc))
     (hd : ∀ a, d (d a) = 0) (hdc : ∀ a, dc (dc a) = 0)
@@ -75,8 +78,9 @@ theorem exists_common_cycle_eq_add
   · rw [map_add, ← he]
     exact hanti e
 
-/-- A common cycle which is a `d`-boundary has a primitive killed by `dᶜ`. -/
-theorem exists_dc_closed_primitive
+/-- A common cycle which is a `d`-boundary has a `dᶜ`-closed primitive from the
+range-`d` half of the `ddᶜ` condition. -/
+theorem exists_dc_closed_primitive_of_range_le
     (h : (LinearMap.ker d ⊓ LinearMap.ker dc) ⊓ LinearMap.range d ≤
       LinearMap.range (d ∘ₗ dc))
     (hdc : ∀ a, dc (dc a) = 0) {z : M}
@@ -86,6 +90,8 @@ theorem exists_dc_closed_primitive
     ⟨⟨LinearMap.mem_ker.mpr hz, LinearMap.mem_ker.mpr hcz⟩, hex⟩)
   simp only [LinearMap.comp_apply] at he
   exact ⟨dc e, hdc e, he⟩
+
+namespace HasDDcLemma
 
 /-- With `dᶜ = 0`, the `ddᶜ`-lemma forces a square-zero `d` to vanish. -/
 @[simp]
@@ -156,20 +162,16 @@ section AddCommGroup
 variable {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M]
   {d dc : M →ₗ[R] M}
 
-namespace HasDDcLemma
-
-/-- A `d`-cycle admits a representative killed by both maps, modulo `d`-boundaries. -/
-theorem exists_common_cycle_sub_mem_range
+/-- A `d`-cycle has a common-cycle representative modulo `d`-boundaries from the
+range-`dᶜ` half of the `ddᶜ` condition. -/
+theorem exists_common_cycle_sub_mem_range_of_range_le
     (h : (LinearMap.ker d ⊓ LinearMap.ker dc) ⊓ LinearMap.range dc ≤
       LinearMap.range (d ∘ₗ dc))
     (hd : ∀ a, d (d a) = 0) (hdc : ∀ a, dc (dc a) = 0)
     (hanti : ∀ a, d (dc a) + dc (d a) = 0) {z : M} (hz : d z = 0) :
     ∃ w, d w = 0 ∧ dc w = 0 ∧ w - z ∈ LinearMap.range d := by
-  obtain ⟨w, hw, hcw, e, rfl⟩ := exists_common_cycle_eq_add h hd hdc hanti hz
+  obtain ⟨w, hw, hcw, e, rfl⟩ := exists_common_cycle_eq_add_of_range_le h hd hdc hanti hz
   exact ⟨z + d e, hw, hcw, e, by rw [add_sub_cancel_left]⟩
-
-
-end HasDDcLemma
 
 end AddCommGroup
 
