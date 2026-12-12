@@ -82,7 +82,9 @@ None of these identities uses a property of `C`.
   `TauCeti.ConstantFormSimilitude.pointsMulEquiv`: the points are the pairs `(h, r)` with
   `h C hᵀ = r C`, with `pointsMulEquiv_fst` and `pointsMulEquiv_snd` computing the two
   components, and `pointsMulEquiv_mapValue`: naturality in the value algebra, through the
-  componentwise map `pointsSubgroupMap`.
+  componentwise map `pointsSubgroupMap`, read for algebra homomorphisms as `pointsMulEquiv_comp`;
+  `coordinateHopfAlgebra_algHom_ext`: algebra homomorphisms out of the coordinate Hopf algebra
+  are determined by their similitudes.
 * `TauCeti.ConstantFormSimilitude.ambientPointsMulEquiv`: the points of `GLₙ × 𝔾_m` are
   `GLₙ(A) × Aˣ`, naturally in `A` (`ambientPointsMulEquiv_mapValue`).
 * `TauCeti.ConstantFormSimilitude.quotientPointsMulEquiv`: the points of the closed subgroup
@@ -731,6 +733,22 @@ theorem pointsMulEquiv_mapValue (phi : A →ₐ[R] B)
   apply Subtype.ext
   rw [coe_pointsSubgroupMap]
   exact quotientPointsMulEquiv_mapValue R n _ phi _ _ _ _ f
+
+/-- The similitude of a point, mapped along an algebra homomorphism: the naturality
+`pointsMulEquiv_mapValue`, read for algebra homomorphisms `f : O(GSim(C)) →ₐ[R] A` rather than for
+points. -/
+theorem pointsMulEquiv_comp (phi : A →ₐ[R] B) (f : coordinateHopfAlgebra R n C →ₐ[R] A) :
+    (pointsMulEquiv R n C (A := B) (toConv (phi.comp f)) : GL (Fin n) B × Bˣ) =
+      Prod.map (Matrix.GeneralLinearGroup.map (phi : A →+* B)) (Units.map (phi : A →* B))
+        (pointsMulEquiv R n C (A := A) (toConv f)) := by
+  rw [← coe_pointsSubgroupMap, ← pointsMulEquiv_mapValue, AlgHom.mapValue_apply]
+
+/-- Algebra homomorphisms out of the coordinate Hopf algebra of `GSim(C)` are determined by their
+similitudes. -/
+theorem coordinateHopfAlgebra_algHom_ext {f g : coordinateHopfAlgebra R n C →ₐ[R] A}
+    (h : (pointsMulEquiv R n C (A := A) (toConv f) : GL (Fin n) A × Aˣ) =
+      pointsMulEquiv R n C (A := A) (toConv g)) : f = g :=
+  toConv_injective ((pointsMulEquiv R n C).injective (Subtype.ext h))
 
 end Points
 

@@ -173,6 +173,13 @@ theorem _root_.LinearMap.mem_pointSpectrum_toPMap_top_iff (f : Module.End 𝕜 X
   · rintro ⟨x, hx, hx0⟩
     exact ⟨⟨x, Submodule.mem_top⟩, hx0, Module.End.mem_eigenspace_iff.1 hx⟩
 
+/-- A partial linear map vanishing on its whole domain has no eigenvalue other than `0`. -/
+theorem eq_zero_of_mem_pointSpectrum_of_ker_eq_top [IsCancelMulZero 𝕜]
+    [Module.IsTorsionFree 𝕜 X] (hker : A.ker = ⊤) (hz : z ∈ A.pointSpectrum) : z = 0 := by
+  obtain ⟨x, hx0, hx⟩ := mem_pointSpectrum_iff_exists.1 hz
+  rw [coe_mem_ker_iff.1 (hker ▸ Submodule.mem_top), eq_comm, smul_eq_zero] at hx
+  exact hx.resolve_right hx0
+
 end CommRing
 
 end LinearPMap

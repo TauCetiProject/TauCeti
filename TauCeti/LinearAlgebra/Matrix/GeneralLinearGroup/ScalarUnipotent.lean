@@ -103,7 +103,8 @@ splitting `B = T U` — applies to it; for `b = 0` it is the scalar matrix `a` (
 
 Over a field and for `b ≠ 0` this is the non-semisimple normal form of `GL₂`, a single Jordan block
 with repeated eigenvalue `a`, and it is then one of the four conjugacy class representatives of
-`GL₂(𝔽_q)`, alongside the scalars, `TauCeti.diagGL` and `TauCeti.GL2NonSplitTorusHom`. Over an
+`GL₂(𝔽_q)`, alongside the scalars, `Matrix.GeneralLinearGroup.diagonal` and
+`TauCeti.GL2NonSplitTorusHom`. Over an
 arbitrary ring no such claim is made: only the matrix shape is. -/
 def jordanGL (a : Rˣ) (b : R) : GL (Fin 2) R := GL2Borel.mk a a b
 
@@ -221,12 +222,13 @@ rescales the parameter of the remaining transvection by the value `1 · b⁻¹` 
 (`TauCeti.diagGL_mul_transvectionUnit_mul_inv`). Over a field this applies to every `b ≠ 0` through
 `Units.mk0`, so leaving `b` free below costs no generality. -/
 theorem isConj_jordanGL (a b : Rˣ) : IsConj (jordanGL a (b : R)) (jordanGL a 1) := by
-  have hcomm : Commute (diagGL ![1, b]) (Matrix.GeneralLinearGroup.scalar (Fin 2) a) :=
+  have hcomm : Commute (GeneralLinearGroup.diagonal ![1, b])
+      (Matrix.GeneralLinearGroup.scalar (Fin 2) a) :=
     (Matrix.GeneralLinearGroup.scalar_commute a _).symm
   -- The root `ε₀ - ε₁` takes the value `1 · b⁻¹` at `diag (1, b)`, which cancels the `b`.
   have hpar : ((![1, b] 0 : Rˣ) : R) * ((a⁻¹ : Rˣ) * b) * (((![1, b] 1)⁻¹ : Rˣ) : R)
       = ((a⁻¹ : Rˣ) : R) * 1 := by simp
-  refine isConj_iff.mpr ⟨diagGL ![1, b], ?_⟩
+  refine isConj_iff.mpr ⟨GeneralLinearGroup.diagonal ![1, b], ?_⟩
   rw [jordanGL_eq_scalar_mul_transvectionUnit, jordanGL_eq_scalar_mul_transvectionUnit,
     hcomm.left_comm, mul_assoc, diagGL_mul_transvectionUnit_mul_inv, hpar]
 

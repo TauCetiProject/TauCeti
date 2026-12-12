@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Intertwining
+public import TauCeti.RepresentationTheory.Intertwining.Translate
 public import TauCeti.LinearAlgebra.Spreading
+import TauCeti.RepresentationTheory.Intertwining
 
 /-!
 # Normalized translates in a projected representation
@@ -20,6 +21,16 @@ nonzero scalar preserves spreading and the images of every subspace of the sourc
 The construction is the linear-algebra part of `New.Data.normalizedPoincare` in
 `New/Reduction/ShortAndEnough.lean` of lsernau/grh-lean (`72fead1`). For a central group-algebra
 idempotent, use Mathlib's `Representation.IntertwiningMap.centralAlgebraMul` as the projection.
+
+An equivariant lift that intertwines endomorphisms of the source and target transports the
+corresponding translates. When `Θ ∘ P = c • B` with `c` a unit, rescaling by `a * c⁻¹` cancels
+`c`, so the transported translate is `a` times the translate of `B`. The transport and
+cancellation follow `New.Data.lowerChain_goodProjTranslate_apply` in
+`New/UpperBound/Size/ArchimedeanSize.lean` and `New.Data.exists_lowerChain_poincare_eq` in
+`New/Reduction/ShortAndEnough.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1), as used in
+`New.Data.span_short_integralRamified_eq_top`.
+The two transport theorems port the approach of @sqrt-of-2,
+[Tau Ceti PR #50001](https://github.com/TauCetiProject/TauCeti/pull/50001).
 -/
 
 public section
@@ -66,6 +77,42 @@ theorem normalizedProjectedTranslate_mul (e : ρ.IntertwiningMap ρ) (P : V →�
     isIntertwining]
 
 end Semiring
+
+/-- A lift `Θ` intertwining the endomorphisms `e` and `d` transports normalized projected
+translates into the target representation `σ`: composed with the inclusion of `e.range` and with
+`Θ`, the normalized translate at scale `s` is `s • d.translateComp (Θ ∘ P) g`, that is
+`u ↦ s • d (σ g (Θ (P u)))`. -/
+theorem comp_normalizedProjectedTranslate_of_comp_eq
+    {A G U V W : Type*} [CommSemiring A] [Monoid G]
+    [AddCommMonoid U] [Module A U] [AddCommMonoid V] [Module A V]
+    [AddCommMonoid W] [Module A W] {ρ : Representation A G V} {σ : Representation A G W}
+    (Θ : ρ.IntertwiningMap σ) (e : ρ.IntertwiningMap ρ) (d : σ.IntertwiningMap σ)
+    (h : Θ.comp e = d.comp Θ) (P : U →ₗ[A] V) (s : A) (g : G) :
+    (Θ.toLinearMap.comp e.range.toSubmodule.subtype).comp
+      (e.normalizedProjectedTranslate P s g) = s • d.translateComp (Θ.toLinearMap.comp P) g := by
+  ext u
+  have he (v : V) : Θ (e v) = d (Θ v) := by
+    simpa only [comp_apply] using DFunLike.congr_fun h v
+  simp only [LinearMap.comp_apply, Submodule.subtype_apply, coe_normalizedProjectedTranslate_apply,
+    toLinearMap_apply, LinearMap.smul_apply, translateComp_apply, map_smul, he, Θ.isIntertwining]
+
+/-- If `Θ ∘ P = c • B` with `c` a unit and `z` is a central monoid-algebra element, lifting the
+translate of `P` followed by the action of `z` and scaled by `a / c` gives the translate of `B`
+followed by the action of `z`, scaled by `a`. The element `z` need not be idempotent, and the
+lift is restricted to the range of its action on `ρ`. The domain of `P` and `B` need not carry a
+monoid action. -/
+theorem comp_normalizedProjectedTranslate_of_comp_eq_smul
+    {A G U V W : Type*} [CommSemiring A] [Monoid G]
+    [AddCommMonoid U] [Module A U] [AddCommMonoid V] [Module A V]
+    [AddCommMonoid W] [Module A W] {ρ : Representation A G V} {σ : Representation A G W}
+    (Θ : ρ.IntertwiningMap σ) (P : U →ₗ[A] V) (B : U →ₗ[A] W) (c : Aˣ)
+    (h : Θ.toLinearMap.comp P = (c : A) • B) {z : MonoidAlgebra A G}
+    (hz : z ∈ Submonoid.center (MonoidAlgebra A G)) (a : A) (g : G) :
+    (Θ.toLinearMap.comp (centralAlgebraMul ρ hz).range.toSubmodule.subtype).comp
+      ((centralAlgebraMul ρ hz).normalizedProjectedTranslate P (a * (↑(c⁻¹) : A)) g) =
+        a • (centralAlgebraMul σ hz).translateComp B g := by
+  rw [Θ.comp_normalizedProjectedTranslate_of_comp_eq _ _ (Θ.comp_centralAlgebraMul hz), h,
+    translateComp_smul, smul_smul, Units.inv_mul_cancel_right]
 
 /-- Normalization does not change the image of any source subspace. This also applies to the
 whole source, and to the sum of images for any fixed selection of translates. -/

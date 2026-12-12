@@ -513,6 +513,13 @@ theorem inner_def (x : WithMetric g) (v w : TangentSpace I x) :
       g.inner x.ofWithMetric (mfderiv I I ofWithMetric x v) (mfderiv I I ofWithMetric x w) :=
   ContMDiffRiemannianMetric.pullback_inner _ _ _ _ x v w
 
+variable (g) in
+/-- The tangent inner product at the copy of `x` in `WithMetric g` is `g.inner x`. -/
+@[simp]
+theorem inner_toWithMetric (x : M) (v w : TangentSpace I (toWithMetric g x)) :
+    inner ℝ v w = g.inner x v w := by
+  rw [inner_def, mfderiv_ofWithMetric_apply, mfderiv_ofWithMetric_apply, ofWithMetric_toWithMetric]
+
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
 /-- A pointwise comparison with `g` bounds the differential of `ofWithMetric` by the same
 factor. Only the metric comparison for the given tangent vector is needed. -/

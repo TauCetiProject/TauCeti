@@ -10,6 +10,8 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
 import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.LowerOrder
 import TauCeti.Analysis.PDE.Regularity.FrozenCoefficient
+import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
+import TauCeti.Analysis.Sobolev.LipschitzDomain.Morrey
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
 
 /-!
@@ -36,11 +38,12 @@ This file adds the zero-order term to the global `C^{1,β}` theory without lower
   where `C` depends only on `Ω`, `n`, `α`, `β`, `q`, `λ`, `Λ`, a bound for the Hölder constant of
   `a` and `Γ` (`TauCeti.PDE.exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_mass`).
   No sign of `c` is needed; as in Gilbarg–Trudinger, the supremum of `u` enters the estimate.
-* **Solvability** (Gilbarg–Trudinger, Theorem 8.34). For `c ≥ 0` and a boundary datum `g` that is
-  moreover essentially bounded, the Dirichlet problem has exactly one weak solution; it is
-  essentially bounded and its gradient agrees almost everywhere with a function `β`-Hölder on
-  `closure Ω`, so the estimate above applies to it. In the `TauCeti.PDE` namespace, this theorem
-  carries the name of its counterpart without lower-order terms,
+* **Solvability** (Gilbarg–Trudinger, Theorem 8.34). For `c ≥ 0` the Dirichlet problem has exactly
+  one weak solution; it is essentially bounded and its gradient agrees almost everywhere with a
+  function `β`-Hölder on `closure Ω`, so the estimate above applies to it. No boundedness of the
+  boundary datum is assumed: a datum with bounded gradient on a bounded Lipschitz domain is
+  essentially bounded. In the `TauCeti.PDE` namespace, this theorem carries the name of its
+  counterpart without lower-order terms,
   `existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_and_holderOnWith_gradient_closure`,
   with the suffix `_of_mass`. The weak solvability step for `c ≥ 0` alone is
   `UniformlyEllipticOn.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_isBounded`.
@@ -55,10 +58,13 @@ the estimate without lower-order terms
 (`TauCeti.PDE.exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule`) applies.
 
 For solvability, the energy form is coercive on `H¹₀(Ω)` when `c ≥ 0`, since `Ω` lies in a ball,
-and Lax–Milgram gives the weak solution. It is essentially bounded by Stampacchia's maximum
-principle with boundary values (`TauCeti.PDE.exists_ae_abs_value_le_add_of_sub_mem_w1p0Submodule`),
-applied at an exponent `r > max 2 (n + 1)` with `f ∈ L^{r/2}(Ω)`, which exists because
-`q > n + 1`. The estimate then gives the regularity of the gradient.
+and Lax–Milgram gives the weak solution. The boundary datum `g` is essentially bounded, since `Ω`
+is a bounded Lipschitz domain (`TauCeti.isLipschitzDomain_of_contDiffAt`) and `∇g` is bounded
+(`TauCeti.W1p.memLp_value_top_of_memLp_gradient_top_of_isLipschitzDomain`). So the solution is
+essentially bounded by Stampacchia's maximum principle with boundary values
+(`TauCeti.PDE.exists_ae_abs_value_le_add_of_sub_mem_w1p0Submodule`), applied at an exponent
+`r > max 2 (n + 1)` with `f ∈ L^{r/2}(Ω)`, which exists because `q > n + 1`. The estimate then
+gives the regularity of the gradient.
 
 ## References
 
@@ -274,10 +280,10 @@ frontier points as in
 `0 < β < 1` with `β ≤ α` and `β ≤ 1 - (n + 1) / q`, `q ≥ 2`.
 
 Let `a` be uniformly elliptic and `α`-Hölder on `closure Ω`, let `c` be measurable with
-`0 ≤ c ≤ Γ` on `Ω`, let `G` be `α`-Hölder on `closure Ω`, and let `f ∈ L^q(Ω)`. Let `g ∈ H¹(Ω)` be
-essentially bounded, with a gradient that agrees almost everywhere on `Ω` with a function `Dg` that
-is `α`-Hölder and bounded on `closure Ω`. Then there is exactly one `u ∈ H¹(Ω)` with
-`u - g ∈ H¹₀(Ω)` and
+`0 ≤ c ≤ Γ` on `Ω`, let `G` be `α`-Hölder on `closure Ω`, and let `f ∈ L^q(Ω)`. Let `g ∈ H¹(Ω)` have
+a gradient that agrees almost everywhere on `Ω` with a function `Dg` that is `α`-Hölder and bounded
+on `closure Ω`; such a `g` is essentially bounded, since `Ω` is a bounded Lipschitz domain. Then
+there is exactly one `u ∈ H¹(Ω)` with `u - g ∈ H¹₀(Ω)` and
 
 `∫_Ω ⟨a ∇u, ∇v⟩ + ∫_Ω c u v = ∫_Ω ⟨G, ∇v⟩ + ∫_Ω f v` for every `v ∈ H¹₀(Ω)`,
 
@@ -314,8 +320,7 @@ existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_and_holderOnWith_gradi
     (hf : MemLp f q (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))))
     (hgD : ⇑(W1p.gradient g) =ᵐ[volume.restrict Ω] Dg)
     (hDg : HolderOnWith Kg α Dg (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))))
-    (hMg : ∀ y ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), ‖Dg y‖ ≤ Mg)
-    (hg : MemLp (W1p.value g) ⊤ (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))) :
+    (hMg : ∀ y ∈ closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), ‖Dg y‖ ≤ Mg) :
     (∃! u : W1p volume Ω 2, u - g ∈ w1p0Submodule volume Ω 2 ∧
         ∀ v : W1p0 volume Ω 2, energyFormH1 a 0 c u (v : W1p volume Ω 2) =
           (∫ x in Ω, ⟪G x, W1p.gradient (v : W1p volume Ω 2) x⟫_ℝ) +
@@ -344,6 +349,17 @@ existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_and_holderOnWith_gradi
     rw [hu v]
     simp only [Pi.neg_apply, inner_neg_left, integral_neg, sub_neg_eq_add]
     exact add_comm _ _
+  -- `g` is essentially bounded: `Ω` is a bounded Lipschitz domain and `∇g` is bounded.
+  have hΩL : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E :=
+    isLipschitzDomain_of_contDiffAt fun x hx => by
+      obtain ⟨e, γ, h₀, r₀, -, hex, hh₀, hr₀, hγ0, hγ, -, hgraph⟩ := hchart x hx
+      exact ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ.contDiffAt, hgraph⟩
+  have hg : MemLp (W1p.value g) ⊤ ν :=
+    W1p.memLp_value_top_of_memLp_gradient_top_of_isLipschitzDomain hΩL hΩ
+      (memLp_top_of_bound (Lp.aestronglyMeasurable _) Mg (by
+        filter_upwards [hgD, ae_restrict_mem Ω.isOpen.measurableSet] with x hx hxΩ
+        rw [hx]
+        exact hMg x (subset_closure hxΩ)))
   -- `u` is essentially bounded, by Stampacchia's bound with the boundary values of `g`.
   obtain ⟨r, hr2, hrn, hfr⟩ := exists_two_lt_and_lt_and_memLp_div_two hβ hq hβq hf
   obtain ⟨CS, -, HS⟩ := exists_ae_abs_value_le_add_of_sub_mem_w1p0Submodule (mu := volume)

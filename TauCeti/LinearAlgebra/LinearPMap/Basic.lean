@@ -17,6 +17,8 @@ General lemmas on `LinearPMap` that Mathlib does not provide.
 * `LinearPMap.comp_domain` and `LinearPMap.comp_apply`: the source domain and action of
   admitted semilinear composition.
 
+* `LinearPMap.apply_smul_sub`: a partial semilinear map is semilinear on its domain.
+
 * `LinearPMap.congr_fun`: the value-level part of `LinearPMap.ext_iff`, with the two domain
   memberships as explicit arguments.
 * `LinearPMap.neg_smul` and `LinearPMap.smul_neg`: a negation moves through a scalar multiple.
@@ -38,6 +40,8 @@ General lemmas on `LinearPMap` that Mathlib does not provide.
 * `LinearPMap.apply_mem_domain_of_anticommute`, `LinearPMap.apply_apply_eq_neg_apply_apply` and
   `LinearPMap.apply_mem_ker_of_anticommute`: an operator anticommuting with `Γ` has `Γ`-invariant
   domain and kernel, and `D (Γ x) = -Γ (D x)`.
+* `LinearPMap.map_mem_ker_of_intertwines`: a zero-preserving map `J`, possibly between modules
+  over different rings, with `A (J v) = J (T v)` on the domain of `T` sends `ker T` into `ker A`.
 -/
 
 public section
@@ -52,6 +56,14 @@ with the two domain memberships as explicit arguments. -/
 protected theorem congr_fun {f g : E →ₛₗ.[σ] F} (h : f = g) {x : E} (hf : x ∈ f.domain)
     (hg : x ∈ g.domain) : f ⟨x, hf⟩ = g ⟨x, hg⟩ :=
   (LinearPMap.ext_iff.mp h).2 (x := x) (hf := hf) (hg := hg)
+
+/-- A partial semilinear map is semilinear on its domain: `T (c • x - y) = σ c • T x - T y`
+whenever `x`, `y` and `c • x - y` lie in the domain. -/
+theorem apply_smul_sub (T : E →ₛₗ.[σ] F) (c : R) {x y : E} (hx : x ∈ T.domain)
+    (hy : y ∈ T.domain) (hxy : c • x - y ∈ T.domain) :
+    T ⟨c • x - y, hxy⟩ = σ c • T ⟨x, hx⟩ - T ⟨y, hy⟩ := by
+  have hsub : (⟨c • x - y, hxy⟩ : T.domain) = c • ⟨x, hx⟩ - ⟨y, hy⟩ := Subtype.ext (by simp)
+  rw [hsub, map_sub, map_smulₛₗ]
 
 section Composition
 
@@ -201,6 +213,16 @@ theorem apply_mem_ker_of_anticommute {G : Type*} [FunLike G E E] [LinearMapClass
     (hx : x ∈ D.ker) : Γ x ∈ D.ker := by
   rw [mem_ker_iff_mem_graph] at hx ⊢
   simpa using hΓ x 0 hx
+
+/-- A zero-preserving map `J`, possibly between modules over different rings, sending the domain of
+`T` into that of `A` with `A (J v) = J (T v)` sends the kernel of `T` into the kernel of `A`. -/
+theorem map_mem_ker_of_intertwines {G : Type*} [FunLike G E F] [ZeroHomClass G E F]
+    {T : E →ₗ.[R] E} {A : F →ₗ.[S] F} {J : G}
+    (hJ : ∀ v : T.domain, ∃ h : J v ∈ A.domain, A ⟨J v, h⟩ = J (T v)) {u : E} (hu : u ∈ T.ker) :
+    J u ∈ A.ker := by
+  obtain ⟨v, rfl, hv⟩ := mem_ker_iff.1 hu
+  obtain ⟨h, hAv⟩ := hJ v
+  exact mem_ker_iff.2 ⟨⟨J v, h⟩, rfl, by rw [hAv, hv, _root_.map_zero]⟩
 
 end LinearPMap
 

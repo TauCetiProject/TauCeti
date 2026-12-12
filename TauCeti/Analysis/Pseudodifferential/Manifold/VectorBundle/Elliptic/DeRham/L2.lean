@@ -37,8 +37,11 @@ the pseudodifferential one
 the domain of the Hilbert-complex realization consists exactly of the real forms `u` with `1 ⊗ u`
 of Sobolev class `H²` (`TauCeti.L2Form.mem_domain_hodgeLaplacian_iff`,
 `Bundle.ContMDiffRiemannianMetric.mem_domain_complexifiedRealization_iff`), and there it takes the
-values of the pseudodifferential realization (`TauCeti.L2Form.oneTmulLp_hodgeLaplacian`). So the
-`L²` Hodge theory of forms and the elliptic theory of `Δ_ℂ` concern the same analytic object.
+values of the pseudodifferential realization (`TauCeti.L2Form.oneTmulLp_hodgeLaplacian`). Its
+kernel, the `L²` harmonic space of weakly closed and weakly coclosed forms, is the real part of the
+kernel of the pseudodifferential realization
+(`TauCeti.L2Form.oneTmulLp_mem_ker_complexifiedRealization_iff`). So the `L²` Hodge theory of forms
+and the elliptic theory of `Δ_ℂ` concern the same analytic object.
 
 The proof applies the uniqueness of self-adjoint realizations of real elliptic operators
 (`TauCeti.mem_graph_iff_mem_graph_complexifiedRealization`): the Hilbert-complex realization is
@@ -54,6 +57,8 @@ agreement with `Δ` on smooth forms (`TauCeti.L2Form.toL2Form_mem_graph_hodgeLap
   `H²`.
 * `TauCeti.L2Form.oneTmulLp_hodgeLaplacian`: on its domain it takes the values of the realization
   of `Δ_ℂ`.
+* `TauCeti.L2Form.oneTmulLp_mem_ker_complexifiedRealization_iff`: the `L²` harmonic space is the
+  real part of the kernel of the realization of `Δ_ℂ`.
 
 ## References
 
@@ -193,6 +198,25 @@ theorem oneTmulLp_hodgeLaplacian (u : (hodgeLaplacian o hkl).domain)
     (isSectionClassicalElliptic_complexifyLinearMap_hodgeLaplacianSection o _)
     (isFormalAdjoint_hodgeLaplacianSection_alternatingFormRiemannianMetric o _)
     (isSelfAdjoint_hodgeLaplacian o hkl) (toLp_mem_graph_hodgeLaplacian o hkl) u hu
+
+/-- **The kernel of the `L²` Hodge Laplacian is the real part of the kernel of the realization of
+`Δ_ℂ`.** On a compact oriented Riemannian manifold of dimension `m = k + 2 + l`, a real `L²`
+`(k + 1)`-form `u` is weakly closed and weakly coclosed exactly when `1 ⊗ u` lies in the kernel of
+the realization of the complexified Hodge Laplacian on `L²(ℂ ⊗ Λᵏ⁺¹ T*M)`. -/
+theorem oneTmulLp_mem_ker_complexifiedRealization_iff {u : L2Form I₀ M (k + 1)} :
+    oneTmul(k + 1, u) ∈
+      (Bundle.ContMDiffRiemannianMetric.complexifiedRealization
+        hasSmoothPositiveDensity_riemannianVolume gram(k + 1) he ψ t ρ hρ b hψ hρψ
+        (hodgeLaplacianSection o (by omega : k + 1 + (l + 1) = m)) zero_le_two).ker ↔
+      u ∈ harmonicSpace o hkl := by
+  rw [← ker_hodgeLaplacian o hkl]
+  exact TauCeti.oneTmulLp_mem_ker_complexifiedRealization_iff
+    hasSmoothPositiveDensity_riemannianVolume gram(k + 1) he ψ t ρ hρ b hψ hρψ zero_le_two
+    (formMetric_eq_toContinuousRiemannianMetric (n := ∞))
+    (complexifyLinearMap_hodgeLaplacianSection_mem_sectionClassicalPseudodifferentialOperators o _)
+    (isSectionClassicalElliptic_complexifyLinearMap_hodgeLaplacianSection o _)
+    (isFormalAdjoint_hodgeLaplacianSection_alternatingFormRiemannianMetric o _)
+    (isSelfAdjoint_hodgeLaplacian o hkl) (toLp_mem_graph_hodgeLaplacian o hkl)
 
 end L2Form
 

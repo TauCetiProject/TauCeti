@@ -99,7 +99,7 @@ theorem lift_kroneckerDimension_add_lift_trdeg (K : Type u) (L : Type v) [Field 
   let : IsScalarTower k l L := IsScalarTower.of_algebraMap_eq fun x ↦ by
     rw [IsScalarTower.algebraMap_apply k K L]
     simp only [RingHom.algebraMap_toAlgebra, RingEquiv.toRingHom_eq_coe,
-      RingEquiv.coe_toRingHom, Subfield.algebraMap_ofSubfield, Subfield.coe_subtype]
+      Subfield.algebraMap_ofSubfield, Subfield.coe_subtype]
     exact ((algebraMap K L).botSubfieldEquiv_apply_coe x).symm
   let : Algebra.IsAlgebraic k l := (Algebra.isIntegral_of_surjective φ.surjective).isAlgebraic
   have hbase : Algebra.trdeg l L = Algebra.trdeg k L := trdeg_eq_of_isAlgebraic_base

@@ -596,8 +596,8 @@ theorem exists_weightChart_stabilizer [T2Space G]
   have hes (η : F) : ι (es η) = η := congrArg Subtype.val (e.apply_symm_apply η)
   -- The weights, read on the model space `H` of the Lie algebra of `G_x`.
   let β' : Fin n → StrongDual ℝ H := β
-  have hfix (g : MulAction.stabilizer G x) (g' : G) : g • g' • x = g' • x := by
-    rw [Subgroup.smul_def, smul_smul, mul_comm, mul_smul, MulAction.mem_stabilizer_iff.1 g.property]
+  have hfix (g : MulAction.stabilizer G x) (g' : G) : g • g' • x = g' • x :=
+    MulAction.le_stabilizer_smul_right g' x g.property
   refine ⟨n, F, fun k ↦ (β' k).comp es, χ, chart, fun ξ ↦ ?_, fun k g η hg ↦ ?_, hxc, hcx,
     hequiv, hform, fun y hy η ↦ ?_, fun ν hν ↦ exists_fderiv_comp_symm_eq h hσ hxc hcx hν,
     fun w hw ↦ fderiv_comp_symm_eq_zero (F := H) h hβ hxc hcx (fun g y hy ↦ (hequiv g y hy).2)

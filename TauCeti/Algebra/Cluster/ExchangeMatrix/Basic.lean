@@ -214,6 +214,11 @@ theorem symmetrizer_mul_matrix (i j : K) :
 theorem matrix_row_self (k : K) : B.matrix (row k) k = 0 :=
   B.isSkewSymmetrizer.apply_self k
 
+/-- A nonzero entry in the principal block occurs at distinct mutable indices. -/
+theorem ne_of_matrix_row_ne_zero {i j : K} (h : B.matrix (row i) j ≠ 0) : i ≠ j := by
+  rintro rfl
+  exact h (B.matrix_row_self i)
+
 /-- Restrict and relabel the rows and columns of an exchange matrix along maps `f` and `g` that
 are compatible with the mutable embeddings.
 

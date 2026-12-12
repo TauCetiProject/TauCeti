@@ -136,8 +136,8 @@ theorem IsNondegenerate.exists_contMDiff_integral_apply_deriv_floerOperator_pos
         (ω.hamiltonianVectorField (K w) (u w) : E) := by
     have hK : MDifferentiableAt I 𝓘(ℝ) ((-K) w) (u w) :=
       ((hs.neg).comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiableAt (by simp)
-    have heq := HasDerivAt.deriv (F := E)
-      (ω.hasDerivAt_floerOperator_add_smul_left J Ks Kt u (-K) w (hKs w) hK 0)
+    have heq :=
+      (ω.hasDerivAt_floerOperator_add_smul_left J Ks Kt u (-K) w (hKs w) hK 0).deriv
     simp only [Pi.neg_apply, hamiltonianVectorField_neg, neg_neg] at heq
     exact heq
   refine ⟨-K, hs.neg, hc.neg, ?_, ?_, ?_⟩

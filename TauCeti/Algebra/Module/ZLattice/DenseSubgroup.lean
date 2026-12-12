@@ -10,6 +10,7 @@ import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Topology.MetricSpace.Sequences
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
+import TauCeti.Topology.Algebra.Module.DiscreteSubgroup
 
 /-!
 # Dense additive subgroups of finite-dimensional real spaces
@@ -66,10 +67,7 @@ if it contains no line through the origin. -/
 theorem discreteTopology_iff_forall_smul_mem_imp_eq_zero {G : AddSubgroup E}
     (hG : IsClosed (G : Set E)) :
     DiscreteTopology G ↔ ∀ v : E, (∀ t : ℝ, t • v ∈ G) → v = 0 := by
-  refine ⟨fun _ v hv ↦ ?_, fun hline ↦ ?_⟩
-  · -- The line `t ↦ t • v`, as a continuous map from `ℝ` to the discrete space `G`, is constant.
-    have hc : Continuous fun t : ℝ ↦ (⟨t • v, hv t⟩ : G) := by fun_prop
-    simpa using congrArg Subtype.val (hc.isConst_of_preconnectedSpace 1 0)
+  refine ⟨fun _ v hv ↦ G.eq_zero_of_forall_smul_mem hv, fun hline ↦ ?_⟩
   rw [discreteTopology_iff_isOpen_singleton_zero, Metric.isOpen_singleton_iff]
   by_contra! h
   -- Nonzero elements `g k` of norm `r k < 1 / (k + 1)`, with unit vectors `u k = g k / r k`.

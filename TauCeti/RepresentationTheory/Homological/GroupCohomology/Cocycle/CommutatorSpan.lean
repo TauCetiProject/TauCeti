@@ -30,17 +30,22 @@ namespace groupCohomology
 variable {G M : Type*} [Group G] [AddCommGroup M] [DistribMulAction G M] {c : G → M}
   {R : Type*}
 
+/-- If `z` acts as a scalar `r` commuting with the action of `G` and `c z = 0`, the value of the
+one-cocycle `c` at the commutator `⁅g, z⁆` is `(1 - r) • c g`. -/
+theorem IsCocycle₁.apply_commutatorElement_eq_smul [Ring R] [Module R M] [SMulCommClass G R M]
+    (hc : IsCocycle₁ c) {z : G} {r : R} (hscalar : ∀ v : M, z • v = r • v) (hz : c z = 0)
+    (g : G) : c ⁅g, z⁆ = (1 - r) • c g := by
+  have hact : (g * z * g⁻¹) • c g = r • c g := by
+    simp [mul_smul, hscalar, smul_comm g r]
+  rw [hc.apply_commutatorElement_of_apply_eq_zero hz, hact, sub_smul, one_smul]
+
 /-- If `z` acts as a scalar `r` with `1 - r` a unit and `c z = 0`, the values of `c` at the
 commutators `⁅g, z⁆` span the same submodule as its full range. -/
 theorem IsCocycle₁.span_range_commutatorElement_eq [CommRing R] [Module R M] [SMulCommClass G R M]
     (hc : IsCocycle₁ c) {z : G} {r : R}
     (hscalar : ∀ v : M, z • v = r • v) (hr : IsUnit (1 - r)) (hz : c z = 0) :
     Submodule.span R (Set.range fun g : G => c ⁅g, z⁆) = Submodule.span R (Set.range c) := by
-  have h (g : G) : c ⁅g, z⁆ = (1 - r) • c g := by
-    have hact : (g * z * g⁻¹) • c g = r • c g := by
-      rw [mul_smul, mul_smul, hscalar, smul_comm g r, smul_inv_smul]
-    rw [hc.apply_commutatorElement_of_apply_eq_zero hz, hact, sub_smul, one_smul]
-  simp_rw [h]
+  simp_rw [hc.apply_commutatorElement_eq_smul hscalar hz]
   rw [Set.range_smul, Submodule.span_smul_eq_of_isUnit _ _ hr]
 
 omit [Group G] [DistribMulAction G M] in

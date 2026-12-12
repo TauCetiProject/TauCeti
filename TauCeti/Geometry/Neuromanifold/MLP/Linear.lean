@@ -17,8 +17,9 @@ layers with nothing between them. Its bias-free realizations are linear networks
 
 For bias-free parameters `w` of any specification, `MLPSpec.weightProduct A w i` is the product
 `Wᵢ ⋯ W₁` of the first `i` weight matrices, with the identity matrix at layer `0`. It depends only
-on the widths of `A`. The two prefix formulas below hold for every specification whose hidden
-activations are all `id`, and are specialised to `MLPSpec.linear d`. For `MLPSpec.linear d`:
+on the widths of `A`. The two prefix formulas below, and the affine formula for the realization
+that follows from them, hold for every specification whose hidden activations are all `id`, and
+are specialised to `MLPSpec.linear d`. For `MLPSpec.linear d`:
 
 * the bias-free prefix at layer `i` is `x ↦ (Wᵢ ⋯ W₁) x`, so the bias-free realization is
   `Matrix.mulVec` of the full weight product, and the bias-free neuromanifold is the image of
@@ -96,6 +97,14 @@ theorem evalPrefix_eq_mulVec_add_of_activation_eq_id (A : MLPSpec K L)
   | succ i ih =>
     funext j
     simp [A.layerActivation_eq_id_of_activation_eq_id h, ih, mulVec_add, mulVec_mulVec, add_assoc]
+
+/-- With identity hidden activations, the realization is affine: its linear part is the full
+weight product `W_L ⋯ W_1`, and its translation is the realization at the zero input. -/
+theorem realize_eq_mulVec_add_of_activation_eq_id (A : MLPSpec K L)
+    (h : ∀ j, A.activation j = id) (θ : A.Parameters) (x : Fin (A.width 0) → K) :
+    A.realize θ x = A.weightProduct (fun j => (θ j).1) (Fin.last L) *ᵥ x + A.realize θ 0 := by
+  rw [realize_def, realize_def]
+  exact A.evalPrefix_eq_mulVec_add_of_activation_eq_id h θ x (Fin.last L)
 
 variable (d : Fin (L + 1) → ℕ)
 

@@ -33,7 +33,10 @@ public section
 
 namespace Matrix.IsSkewSymmetrizer
 
-variable {I : Type*} {B : Matrix I I ℤ} {s t : I → ℤ}
+section Ring
+
+variable {I R : Type*} [Ring R] [PartialOrder R] [NoZeroDivisors R] [IsAddTorsionFree R]
+  {B : Matrix I I R} {s : I → R}
 
 /-- On a skew-symmetrizable matrix the usual symmetrized support graph has exactly the
 nonzero entries as its adjacency relation. -/
@@ -46,6 +49,10 @@ theorem fromRel_adj_iff (hs : B.IsSkewSymmetrizer s) (i j : I) :
     · exact hs.apply_eq_zero_iff.not.mpr h
   · intro h
     exact ⟨fun hij ↦ h (hij ▸ hs.apply_self i), Or.inl h⟩
+
+end Ring
+
+variable {I : Type*} {B : Matrix I I ℤ} {s t : I → ℤ}
 
 section Domain
 

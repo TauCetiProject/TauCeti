@@ -39,7 +39,7 @@ theorem charFn_mul_charFn (hU : IsClopen U) (hV : IsClopen V) :
 
 /-- The characteristic function of a clopen set is an idempotent. -/
 theorem isIdempotentElem_charFn (hU : IsClopen U) : IsIdempotentElem (charFn R hU) :=
-  coe_injective (by rw [coe_mul, coe_charFn, ← Set.inter_indicator_one, Set.inter_self])
+  coe_injective (by rw [FunLike.coe_mul, coe_charFn, ← Set.inter_indicator_one, Set.inter_self])
 
 @[simp]
 theorem charFn_empty : charFn R (isClopen_empty : IsClopen (∅ : Set X)) = 0 :=

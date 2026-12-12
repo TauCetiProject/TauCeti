@@ -38,6 +38,9 @@ A negative power reverses a comparison up to a constant: if `0 < x ≤ a y` with
 power `y ^ (-q)` by a shifted power such as `(T + |s|) ^ (-q)` when `T + |s|` is at most a
 multiple of `y`, as in splitting an integral of a decaying integrand.
 
+For nonnegative factors whose product is at least `t > 0`, splitting their common exponent
+as `a + b` with `b ≤ 0` bounds the product of powers by `t ^ b` times the product of `a`-th powers.
+
 The pointwise bound `TauCeti.one_add_abs_rpow_mul_exp_neg_le` controls an exponential weight
 under a logarithmic lower bound by a real power of `1 + |x|`.
 
@@ -136,6 +139,8 @@ both for `0 ≤ log x` and for the case `p = 0`, where the statement reduces to 
 * `Real.pow_mul_sqrt_le_rpow_div_two`: `q ^ n √q ≤ q ^ (M / 2)` for `1 ≤ q` and `2n < M`.
 * `Real.rpow_neg_le_mul_rpow_neg`: `y ^ (-q) ≤ a ^ q x ^ (-q)` for `0 < x ≤ a y`, `a ≥ 0` and
   `q ≥ 0`.
+* `Real.finsetProd_rpow_add_le`: a positive lower bound for a product of nonnegative factors
+  bounds the nonpositive part of a split exponent.
 * `Real.exists_pos_lt_one_lt_rpow`: for `θ < 1` and any `β`, some `τ ∈ (0, 1)` has `θ < τ ^ β`.
 * `Real.exists_mul_rpow_le_rpow_mul`: for `0 < c` and `1 < X₀`, some `D` has `K X ^ B ≤ X ^ D y`
   whenever `X₀ ≤ X` and `c ≤ y`.
@@ -254,6 +259,15 @@ theorem rpow_neg_le_mul_rpow_neg {x y a q : ℝ} (hx : 0 < x) (ha : 0 ≤ a) (hq
   calc y ^ (-q) = a ^ q * ((a ^ q)⁻¹ * y ^ (-q)) :=
         (mul_inv_cancel_left₀ (rpow_pos_of_pos ha q).ne' _).symm
     _ ≤ a ^ q * x ^ (-q) := by gcongr
+
+/-- If a product of nonnegative factors is at least `t > 0`, the nonpositive part `b` of the
+exponent `a + b` contributes at most `t ^ b` to the product of powers. -/
+theorem finsetProd_rpow_add_le {ι : Type*} (s : Finset ι) {x : ι → ℝ} {a b t : ℝ}
+    (hx : ∀ i ∈ s, 0 ≤ x i) (hb : b ≤ 0) (ht : 0 < t) (hle : t ≤ ∏ i ∈ s, x i) :
+    ∏ i ∈ s, x i ^ (a + b) ≤ t ^ b * ∏ i ∈ s, x i ^ a := by
+  rw [finsetProd_rpow s x hx, rpow_add (ht.trans_le hle), finsetProd_rpow s x hx, mul_comm (t ^ b)]
+  exact mul_le_mul_of_nonneg_left (rpow_le_rpow_of_nonpos ht hle hb)
+    (rpow_nonneg (Finset.prod_nonneg hx) _)
 
 /-- For `θ < 1` and any exponent `β`, some ratio `τ ∈ (0, 1)` has `θ < τ ^ β`. -/
 theorem exists_pos_lt_one_lt_rpow {θ : ℝ} (hθ : θ < 1) (β : ℝ) :
