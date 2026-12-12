@@ -42,6 +42,7 @@ noncomputable def equivAdjoinRoot (d b : R) :
     _root_.QuadraticAlgebra R (-d) (-b) ≃ₐ[R] AdjoinRoot (X ^ 2 + C b * X + C d) :=
   AlgEquiv.ofAlgHom (lift ⟨AdjoinRoot.root _, adjoinRoot_root_mul_root d b⟩)
     (AdjoinRoot.liftAlgHom _ (Algebra.ofId R _) omega (by
+      -- Mathlib's `QuadraticAlgebra.aeval_omega_eq_zero`, with signs normalized.
       simpa only [Algebra.toRingHom_ofId, ← aeval_def, map_neg, neg_mul, sub_neg_eq_add] using
         aeval_omega_eq_zero (-d) (-b)))
     (AdjoinRoot.algHom_ext (by
