@@ -83,10 +83,10 @@ monoid.
   over `j ∈ range (b + 1)` plus the sum of `F (-(j : ℤ))` over `j ∈ range (a + 1)`.
 * `Finset.sum_Ico_neg_zero_eq_sum_range`: reindex the sum over `-a ≤ j < 0` by
   `k < a`, with summand `F (-(k : ℤ) - 1)`.
-* `Finset.sum_Ioc_neg_zero_eq_sum_range`: the sum of `F j` over `-a < j ≤ 0` is the sum of
-  `F (-(k : ℤ))` over `k < a`.
-* `Finset.sum_Ioc_zero_natCast_eq_sum_range`: the sum of `F j` over `0 < j ≤ b` is the sum of
-  `F (k + 1)` over `k < b`.
+* `Finset.prod_Ioc_sub_eq_prod_range`, `Finset.sum_Ioc_sub_eq_sum_range`: the product (sum) of
+  `F j` over `c - a < j ≤ c` is the product (sum) of `F (c - k)` over `k < a`.
+* `Finset.prod_Ioc_add_eq_prod_range`, `Finset.sum_Ioc_add_eq_sum_range`: the product (sum) of
+  `F j` over `c < j ≤ c + b` is the product (sum) of `F (c + k + 1)` over `k < b`.
 * `Finset.sum_Icc_neg_natCast_eq_sum_range`: the sum of `F j` over `-n ≤ j ≤ n` is the sum of
   `F (k - n)` over `k < 2 n + 1`.
 * `Finset.sum_Icc_neg_eq_sum_fin`, `Finset.sum_Ico_int_add_eq_sum_range`, and
@@ -224,15 +224,22 @@ theorem sum_range_sum_range_int_sub_eq {M : Type*} [AddCommMonoid M] (A : ℤ �
     simp only [sum_range_succ, sum_add_distrib, hrow, hcol, sub_self, ih, hsplit, succ_nsmul]
     abel
 
+/-- Reindexing a left-shifted integer interval: the product of `F j` over `c - a < j ≤ c` is the
+product of `F (c - k)` over `k < a`. -/
+@[to_additive /-- Reindexing a left-shifted integer interval: the sum of `F j` over `c - a < j ≤ c`
+is the sum of `F (c - k)` over `k < a`. -/]
+theorem prod_Ioc_sub_eq_prod_range {M : Type*} [CommMonoid M] (F : ℤ → M) (c : ℤ) (a : ℕ) :
+    ∏ j ∈ Ioc (c - a) c, F j = ∏ k ∈ range a, F (c - k) := by
+  symm
+  refine prod_nbij' (fun k ↦ c - k) (fun j ↦ (c - j).toNat) ?_ ?_ ?_ ?_ fun _ _ ↦ rfl <;>
+    intro j hj <;> simp only [mem_range, mem_Ioc] at hj ⊢ <;> omega
+
 /-- The sum of `f` over the window `m - H < n ≤ m` intersected with `s`, written as a sum over the
 `H` shifts `m - j`, `j < H`, of the zero extension of `f` off `s`. -/
 theorem sum_inter_Ioc_eq_sum_range {M : Type*} [AddCommMonoid M] (s : Finset ℤ) (f : ℤ → M)
     (m : ℤ) (H : ℕ) :
     ∑ n ∈ s ∩ Ioc (m - H) m, f n = ∑ j ∈ range H, if m - j ∈ s then f (m - j) else 0 := by
-  rw [inter_comm, ← sum_ite_mem (Ioc (m - H) m) s f]
-  symm
-  refine sum_nbij' (fun j : ℕ ↦ m - j) (fun x ↦ (m - x).toNat) ?_ ?_ ?_ ?_ fun _ _ ↦ rfl <;>
-    intro j hj <;> simp only [mem_range, mem_Ioc] at hj ⊢ <;> omega
+  rw [inter_comm, ← sum_ite_mem (Ioc (m - H) m) s f, sum_Ioc_sub_eq_sum_range]
 
 /-- If `m < n`, the summands `f m = β m`, `f n = γ n`, and `f k = γ k + β k` for
 `m < k < n` regroup as the adjacent pairs `β k + γ (k + 1)` over `m ≤ k < n`. -/
@@ -287,42 +294,22 @@ theorem sum_Icc_eq_add_sum_range {M : Type*} [AddCommMonoid M] (F : ℤ → M) (
   rw [hkey, hs, ht, sum_image (fun _ _ _ _ h ↦ by exact_mod_cast h),
     sum_image (fun _ _ _ _ h ↦ by omega)]
 
-/-- Reindexing a nonpositive integer interval: the sum of `F j` over `-a < j ≤ 0` is the sum of
-`F (-(k : ℤ))` over `k < a`. -/
-theorem sum_Ioc_neg_zero_eq_sum_range {M : Type*} [AddCommMonoid M] (F : ℤ → M) (a : ℕ) :
-    ∑ j ∈ Ioc (-(a : ℤ)) 0, F j = ∑ k ∈ range a, F (-(k : ℤ)) := by
-  refine sum_nbij' (fun j ↦ (-j).toNat) (fun k ↦ -(k : ℤ)) (fun j hj ↦ ?_) (fun k hk ↦ ?_)
-    (fun j hj ↦ ?_) (fun k _ ↦ by simp) (fun j hj ↦ ?_)
-  · simp only [mem_Ioc, mem_range] at hj ⊢
-    omega
-  · simp only [mem_Ioc, mem_range] at hk ⊢
-    omega
-  · simp only [mem_Ioc] at hj
-    omega
-  · simp only [mem_Ioc] at hj
-    rw [Int.toNat_of_nonneg (by omega), neg_neg]
-
 /-- Reindexing a negative integer interval: the sum of F j over -a ≤ j < 0 is the sum
 of F (-(k : ℤ) - 1) over k < a. -/
 theorem sum_Ico_neg_zero_eq_sum_range {M : Type*} [AddCommMonoid M] (F : ℤ → M) (a : ℕ) :
     ∑ j ∈ Ico (-(a : ℤ)) 0, F j = ∑ k ∈ range a, F (-(k : ℤ) - 1) := by
-  rw [← sum_Ico_add_right_sub_eq (f := F) (-(a : ℤ)) 0 1,
-    Ico_add_one_add_one_eq_Ioc, sum_Ioc_neg_zero_eq_sum_range]
+  rw [← sum_Ico_add_right_sub_eq (f := F) (-(a : ℤ)) 0 1, Ico_add_one_add_one_eq_Ioc]
+  simpa only [zero_sub] using sum_Ioc_sub_eq_sum_range (fun x ↦ F (x - 1)) 0 a
 
-/-- Reindexing a positive integer interval: the sum of `F j` over `0 < j ≤ b` is the sum of
-`F (k + 1)` over `k < b`. -/
-theorem sum_Ioc_zero_natCast_eq_sum_range {M : Type*} [AddCommMonoid M] (F : ℤ → M) (b : ℕ) :
-    ∑ j ∈ Ioc (0 : ℤ) b, F j = ∑ k ∈ range b, F ((k : ℤ) + 1) := by
-  refine sum_nbij' (fun j ↦ (j - 1).toNat) (fun k ↦ (k : ℤ) + 1) (fun j hj ↦ ?_) (fun k hk ↦ ?_)
-    (fun j hj ↦ ?_) (fun k _ ↦ by simp) (fun j hj ↦ ?_)
-  · simp only [mem_Ioc, mem_range] at hj ⊢
-    omega
-  · simp only [mem_Ioc, mem_range] at hk ⊢
-    omega
-  · simp only [mem_Ioc] at hj
-    omega
-  · simp only [mem_Ioc] at hj
-    rw [Int.toNat_of_nonneg (by omega), sub_add_cancel]
+/-- Reindexing a right-shifted integer interval: the product of `F j` over `c < j ≤ c + b` is the
+product of `F (c + k + 1)` over `k < b`. -/
+@[to_additive /-- Reindexing a right-shifted integer interval: the sum of `F j` over `c < j ≤ c + b`
+is the sum of `F (c + k + 1)` over `k < b`. -/]
+theorem prod_Ioc_add_eq_prod_range {M : Type*} [CommMonoid M] (F : ℤ → M) (c : ℤ) (b : ℕ) :
+    ∏ j ∈ Ioc c (c + b), F j = ∏ k ∈ range b, F (c + k + 1) := by
+  symm
+  refine prod_nbij' (fun k ↦ c + k + 1) (fun j ↦ (j - c - 1).toNat) ?_ ?_ ?_ ?_ fun _ _ ↦ rfl <;>
+    intro j hj <;> simp only [mem_range, mem_Ioc] at hj ⊢ <;> omega
 
 /-- Reindexing a centred integer interval: the sum of `F j` over `-n ≤ j ≤ n` is the sum of
 `F (k - n)` over `k < 2 n + 1`. -/

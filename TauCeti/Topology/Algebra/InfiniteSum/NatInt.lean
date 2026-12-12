@@ -5,62 +5,81 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.SuccPred
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.ZMod.Basic
-public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Ring
-public import TauCeti.Topology.Algebra.InfiniteSum.Constructions
 import Mathlib.Algebra.BigOperators.Group.Finset.Interval
+import Mathlib.Logic.Equiv.Fin.Basic
+import Mathlib.Order.Filter.AtTopBot.Group
 import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.Constructions
 
 /-!
-# Reindexing infinite sums between the integers and natural numbers
+# Reindexing infinite products and sums between the integers and natural numbers
 
-This file supplements Mathlib's results on infinite sums over `ℕ` and `ℤ` with a reindexing
-lemma for an integer-indexed family whose support is bounded below, with reindexing lemmas for
-the tails `∑_{m > n} f m` of a family indexed by the natural numbers, with the splitting of a
-summable integer-indexed family into its residue classes modulo `M`, and with the grouping of an
-integer-indexed sum, or of a product or sum indexed by the natural numbers, into blocks of `M`
-consecutive terms. It also turns convergent series over `ℕ` into limits of the partial sums
-`∑_{a < j ≤ 0} f j` and `∑_{0 < j ≤ b} f j` of an integer-indexed family, and combines these into
-the two-sided partial sums `∑_{a < j ≤ b} f j`.
+This file supplements Mathlib's results on infinite products and sums over `ℕ` and `ℤ` with a
+reindexing lemma for an integer-indexed family whose support is bounded below, with reindexing
+lemmas for the tails `∏_{m > n} f m` and `∑_{m > n} f m`, with the grouping of a product or sum
+indexed by `ℤ` or `ℕ` into blocks of `M` consecutive terms, and with the splitting of a
+multipliable or summable integer-indexed family into its residue classes modulo `M`. It also
+identifies limits of one-sided partial products or sums `∏_{a < j ≤ c} f j` and
+`∏_{c < j ≤ b} f j` with partial products or sums over `ℕ`, combines them into the two-sided
+partial products or sums `∏_{a < j ≤ b} f j`, and passes from paired partial products or sums
+over `ℕ` to ordinary ones.
 
 ## Main results
 
-* `TauCeti.hasSum_int_iff_natCast_sub`: reindex a family supported in `[-k, ∞)` by `n ↦ n - k`.
+* `TauCeti.hasProd_int_iff_natCast_sub`, `TauCeti.hasSum_int_iff_natCast_sub`: reindex a family
+  supported in `[-k, ∞)` by `n ↦ n - k`.
 * `TauCeti.hasSum_mul_zpow_natCast_sub_iff`: move an integer-power shift between the summands and
-  their sum.
-* `TauCeti.hasSum_conditional_nat_iff`, `TauCeti.summable_conditional_nat_iff`: a sequence is
-  summable for `SummationFilter.conditional ℕ` exactly when its partial sums `∑_{n < N} f n`
-  converge, and its conditional sum is their limit.
-* `TauCeti.tsum_Ioi_eq_tsum_nat_add`: the tail `∑_{m > n} f m` is the sum of the family shifted
-  by `n + 1`.
-* `Summable.tsum_Ioi_eq_add`: the tail `∑_{m > n} f m` splits off its first term `f (n + 1)`,
-  in any topological monoid.
-* `TauCeti.tsum_int_eq_sum_fin_tsum`: a summable family on `ℤ` sums to the sum over the residues
-  `r < M` of its sums over the classes `qM + r`.
-* `Summable.tsum_int_eq_sum_zmod_tsum`: the same split indexed by `ZMod M` via `ZMod.finEquiv`.
-* `HasSum.sum_fin_mul_add`: a family on `ℤ` has the same sum as its sums over the blocks
-  `qM + r`, `r < M`.
-* `HasSum.sum_zmod_val_sub`: the same, with the blocks `a - N y` indexed by the least
-  nonnegative representatives `a` of the residues modulo `N`.
-* `HasProd.prod_fin_mul_add_nat`, `HasSum.sum_fin_mul_add_nat`: the grouping of
-  `HasSum.sum_fin_mul_add` into blocks `qM + r`, `r < M`, for a product or sum over the natural
-  numbers.
-* `HasSum.tendsto_sum_Ioc_atBot`, `HasSum.tendsto_sum_Ioc_atTop`: if `∑ₖ f (-k)`, respectively
-  `∑ₖ f (k + 1)`, converges over `k ∈ ℕ`, then the partial sums `∑_{a < j ≤ 0} f j` converge as
-  `a → -∞`, respectively `∑_{0 < j ≤ b} f j` as `b → ∞`, to the same sum.
-* `Filter.Tendsto.sum_Ioc_prod_atBot_atTop`: if the partial sums `∑_{a < j ≤ 0} f j` and
-  `∑_{0 < j ≤ b} f j` converge, then so do the two-sided partial sums `∑_{a < j ≤ b} f j`, as
-  `a → -∞` and `b → ∞`, to the sum of the two limits.
-* `HasSum.tendsto_sum_nat_of_even_add_odd_of_tendsto_zero`: if the paired terms
-  `f (2 n) + f (2 n + 1)` sum to `a` and `f n → 0`, then the partial sums `∑_{k < N} f k` tend
-  to `a`; this is how a conditionally convergent series such as an alternating one is summed from
-  its pairs. It is adapted from `tendsto_of_tendsto_even_odd` in `DLMF/Gamma/RationalSeries.lean`
-  of B. Braams, `lean-DLMF`, <https://github.com/bjbraams/lean-DLMF>.
+  their sum in a division semiring with continuous right multiplication, for any summation
+  filter on `ℕ`.
+* `TauCeti.hasProd_conditional_nat_iff`, `TauCeti.hasSum_conditional_nat_iff`,
+  `TauCeti.multipliable_conditional_nat_iff`, `TauCeti.summable_conditional_nat_iff`: a sequence is
+  multipliable (summable) for `SummationFilter.conditional ℕ` exactly when its partial products
+  (sums) over `Finset.range N` converge, with the same limit.
+* `TauCeti.tprod_Ioi_eq_tprod_nat_add`, `TauCeti.tsum_Ioi_eq_tsum_nat_add`: the tail
+  `∏_{m > n} f m` (`∑_{m > n} f m`) is the product (sum) of the family shifted by `n + 1`.
+* `Multipliable.tprod_Ioi_eq_mul`, `Summable.tsum_Ioi_eq_add`: in any `SuccAddOrder` without a
+  maximum (such as `ℕ` or `ℤ`), the tail over `Set.Ioi n` splits off its first factor (term)
+  `f (n + 1)`.
+* `HasProd.prod_fin_mul_add`, `HasSum.sum_fin_mul_add`: a family on `ℤ` has the same product (sum)
+  as its products (sums) over the blocks `q * M + r`, `r < M`.
+* `HasProd.prod_fin_mul_add_nat`, `HasSum.sum_fin_mul_add_nat`: the same grouping into blocks
+  `n * M + r`, `r < M`, for a product or sum over the natural numbers.
+* `HasProd.prod_zmod_val_sub`, `HasSum.sum_zmod_val_sub`: the same on `ℤ`, with the blocks
+  `r - N * y` indexed by the least nonnegative representatives `r` of the residues modulo `N`.
+* `TauCeti.hasProd_int_of_fin_mul_add`, `TauCeti.hasSum_int_of_fin_mul_add`,
+  `TauCeti.tprod_int_eq_prod_fin_tprod`, `TauCeti.tsum_int_eq_sum_fin_tsum`,
+  `TauCeti.tprod_int_eq_prod_zmod_tprod`, `TauCeti.tsum_int_eq_sum_zmod_tsum`: reassemble and
+  split an integer-indexed family into its residue classes modulo `M` (indexed by `Fin M` or
+  `ZMod M`) in a commutative monoid with continuous multiplication (addition), given convergence
+  on each residue class. The identities for `tprod` and `tsum` also assume a Hausdorff topology.
+* `Multipliable.tprod_int_eq_prod_fin_tprod`, `Summable.tsum_int_eq_sum_fin_tsum`,
+  `Multipliable.tprod_int_eq_prod_zmod_tprod`, `Summable.tsum_int_eq_sum_zmod_tsum`: the
+  corollaries for a single multipliable (summable) family in a complete uniform group.
+* `TauCeti.tendsto_prod_Ioc_atBot_iff`, `TauCeti.tendsto_sum_Ioc_atBot_iff`,
+  `TauCeti.tendsto_prod_Ioc_atTop_iff`, `TauCeti.tendsto_sum_Ioc_atTop_iff`,
+  `HasProd.tendsto_prod_Ioc_atBot`, `HasSum.tendsto_sum_Ioc_atBot`,
+  `HasProd.tendsto_prod_Ioc_atTop`, `HasSum.tendsto_sum_Ioc_atTop`: the partial products
+  (sums) over `Ioc a c` as `a → -∞`, respectively `Ioc c b` as `b → ∞`, converge to `w` if and only
+  if the partial products (sums) over `k < n` of `f (c - k)`, respectively `f (c + k + 1)`, do,
+  with corollaries for unconditionally convergent products (sums).
+* `Filter.Tendsto.prod_Ioc_prod_atBot_atTop`, `Filter.Tendsto.sum_Ioc_prod_atBot_atTop`: in any
+  locally finite linear order, if the partial products (sums) over `Ioc a c` and `Ioc c b`
+  converge, then so do the two-sided partial products (sums) over `Ioc a b` as `a → -∞` and
+  `b → ∞`, to the product (sum) of the two limits.
+* `Filter.Tendsto.prod_range_of_even_mul_odd`, `Filter.Tendsto.sum_range_of_even_add_odd`: if the
+  partial products (sums) of the paired terms `f (2 n) * f (2 n + 1)` (`f (2 n) + f (2 n + 1)`)
+  tend to `a` and the even terms `f (2 n)` tend to `1` (`0`), then the partial products (sums) over
+  `Finset.range N` tend to `a`. It is adapted from `tendsto_of_tendsto_even_odd` in
+  `DLMF/Gamma/RationalSeries.lean` of B. Braams, `lean-DLMF`,
+  <https://github.com/bjbraams/lean-DLMF>.
 * `Summable.hasSum_int_sub_sub_one`: a summable family of differences `g j - g (j - 1)` over `ℤ`
   telescopes to the difference of the limits of `g` at `+∞` and `-∞`.
 -/
@@ -69,184 +88,259 @@ public section
 
 namespace TauCeti
 
-/-- A sum over the integers whose terms vanish below `-k` can be reindexed over the natural
+/-- A product over the integers whose factors equal `1` below `-k` can be reindexed over the natural
 numbers by `n ↦ n - k`. -/
-theorem hasSum_int_iff_natCast_sub {E : Type*} [AddCommMonoid E] [TopologicalSpace E]
-    {k : ℤ} {f : ℤ → E} (hf : ∀ j < -k, f j = 0) {s : E} :
-    HasSum f s ↔ HasSum (fun n : ℕ ↦ f ((n : ℤ) - k)) s := by
-  let g : ℕ → ℤ := fun n ↦ (n : ℤ) - k
-  have hg : Function.Injective g := by
-    intro m n hmn
-    simp only [g] at hmn
-    omega
-  have hoff : ∀ j ∉ Set.range g, f j = 0 := by
-    intro j hj
-    apply hf j
-    by_contra hjlt
-    apply hj
-    use (j + k).toNat
-    simp only [g]
-    omega
-  simpa only [Function.comp_def, g] using (hg.hasSum_iff hoff).symm
+@[to_additive /-- A sum over the integers whose terms vanish below `-k` can be reindexed over the
+natural numbers by `n ↦ n - k`. -/]
+theorem hasProd_int_iff_natCast_sub {E : Type*} [CommMonoid E] [TopologicalSpace E]
+    {k : ℤ} {f : ℤ → E} (hf : ∀ j < -k, f j = 1) {s : E} :
+    HasProd f s ↔ HasProd (fun n : ℕ ↦ f ((n : ℤ) - k)) s := by
+  have hg : Function.Injective (fun n : ℕ ↦ (n : ℤ) - k) := fun m n hmn ↦ by dsimp at hmn; omega
+  have hoff : ∀ j ∉ Set.range (fun n : ℕ ↦ (n : ℤ) - k), f j = 1 := fun j hj ↦
+    hf j (by by_contra hjlt; exact hj ⟨(j + k).toNat, by dsimp; omega⟩)
+  simpa only [Function.comp_def] using (hg.hasProd_iff hoff).symm
 
-/-- Multiplication by `q ^ k` converts a sum with powers `q ^ (n - k)` into one with powers
-`q ^ n`. -/
-theorem hasSum_mul_zpow_natCast_sub_iff {K : Type*} [Semifield K] [TopologicalSpace K]
-    [IsTopologicalSemiring K] {a : ℕ → K} {q s : K}
+/-- Multiplication on the right by `q ^ k` converts a sum with powers `q ^ (n - k)` into one with
+powers `q ^ n`. -/
+theorem hasSum_mul_zpow_natCast_sub_iff {K : Type*} [DivisionSemiring K] [TopologicalSpace K]
+    [ContinuousConstSMul Kᵐᵒᵖ K] {L : SummationFilter ℕ} {a : ℕ → K} {q s : K}
     (hq : q ≠ 0) (k : ℤ) :
-    HasSum (fun n : ℕ ↦ a n * q ^ ((n : ℤ) - k)) s ↔
-      HasSum (fun n : ℕ ↦ a n * q ^ n) (q ^ k * s) := by
-  have hpow (n : ℕ) : q ^ k * (a n * q ^ ((n : ℤ) - k)) = a n * q ^ n := by
-    rw [mul_left_comm, ← zpow_natCast, ← zpow_add₀ hq, add_sub_cancel]
-  exact (hasSum_mul_left_iff (zpow_ne_zero k hq)).symm.trans (by simp only [hpow])
+    HasSum (fun n : ℕ ↦ a n * q ^ ((n : ℤ) - k)) s L ↔
+      HasSum (fun n : ℕ ↦ a n * q ^ n) (s * q ^ k) L := by
+  have hpow (n : ℕ) : a n * q ^ ((n : ℤ) - k) * q ^ k = a n * q ^ n := by
+    rw [mul_assoc, ← zpow_add₀ hq, sub_add_cancel, zpow_natCast]
+  have hu : IsUnit (q ^ k) := isUnit_iff_ne_zero.mpr (zpow_ne_zero k hq)
+  rw [← hu.hasSum_mul_right_iff]
+  simp only [hpow]
 
-/-- **A sum over the integers splits into its residue classes modulo `M`**: for a summable family,
-`∑ n, f n = ∑_{r < M} ∑ q, f (q * M + r)`. -/
-theorem tsum_int_eq_sum_fin_tsum {E : Type*} [AddCommGroup E] [UniformSpace E]
-    [IsUniformAddGroup E] [CompleteSpace E] [T0Space E] {f : ℤ → E} (hf : Summable f) (M : ℕ)
-    [NeZero M] :
-    ∑' n, f n = ∑ r : Fin M, ∑' q : ℤ, f (q * M + r) := by
-  have hs : Summable (f ∘ (Int.divModEquiv M).symm) := (Equiv.summable_iff _).2 hf
-  have h := hs.tsum_prod' fun _ ↦ .of_finite
-  simp only [Function.comp_apply, tsum_fintype, Int.divModEquiv_symm_apply] at h
-  rw [← (Int.divModEquiv M).symm.tsum_eq f]
-  simp only [Int.divModEquiv_symm_apply]
-  rw [h]
-  refine Summable.tsum_finsetSum fun r _ ↦ hf.comp_injective fun a b h ↦ ?_
-  simpa [NeZero.ne M] using h
-
-/-- A summable integer-indexed series splits into sums over the classes of `ZMod M`, sampled
-at `q * M + r.val` for each residue `r`. -/
-theorem _root_.Summable.tsum_int_eq_sum_zmod_tsum {E : Type*} [AddCommGroup E] [UniformSpace E]
-    [IsUniformAddGroup E] [CompleteSpace E] [T0Space E] {f : ℤ → E} (hf : Summable f) (M : ℕ)
-    [NeZero M] :
-    ∑' n, f n = ∑ r : ZMod M, ∑' q : ℤ, f (q * M + r.val) := by
-  rw [tsum_int_eq_sum_fin_tsum hf M, ← (ZMod.finEquiv M).toEquiv.sum_comp]
-  refine Finset.sum_congr rfl fun r _ ↦ ?_
-  have hr : (ZMod.finEquiv M).toEquiv r = (r.val : ZMod M) := ZMod.finEquiv_apply r
-  simp only [hr, ZMod.val_natCast_of_lt r.isLt]
-
-/-- A sequence has conditional sum `a` exactly when its partial sums `∑_{n < N} f n` tend to
-`a`. -/
-theorem hasSum_conditional_nat_iff {α : Type*} [AddCommMonoid α] [TopologicalSpace α]
-    {f : ℕ → α} {a : α} : HasSum f a (SummationFilter.conditional ℕ) ↔
-      Filter.Tendsto (fun N ↦ ∑ n ∈ Finset.range N, f n) Filter.atTop (nhds a) := by
-  rw [HasSum, SummationFilter.conditional_filter_eq_map_range, Filter.tendsto_map'_iff,
+/-- A sequence has conditional product `a` exactly when its partial products `∏_{n < N} f n` tend
+to `a`. -/
+@[to_additive /-- A sequence has conditional sum `a` exactly when its partial sums `∑_{n < N} f n`
+tend to `a`. -/]
+theorem hasProd_conditional_nat_iff {α : Type*} [CommMonoid α] [TopologicalSpace α]
+    {f : ℕ → α} {a : α} : HasProd f a (SummationFilter.conditional ℕ) ↔
+      Filter.Tendsto (fun N ↦ ∏ n ∈ Finset.range N, f n) Filter.atTop (nhds a) := by
+  rw [HasProd, SummationFilter.conditional_filter_eq_map_range, Filter.tendsto_map'_iff,
     Function.comp_def]
 
-/-- A sequence is conditionally summable exactly when its partial sums `∑_{n < N} f n`
+/-- A sequence is conditionally multipliable exactly when its partial products `∏_{n < N} f n`
 converge. -/
-theorem summable_conditional_nat_iff {α : Type*} [AddCommMonoid α] [TopologicalSpace α]
-    {f : ℕ → α} : Summable f (SummationFilter.conditional ℕ) ↔
-      ∃ a, Filter.Tendsto (fun N ↦ ∑ n ∈ Finset.range N, f n) Filter.atTop (nhds a) :=
-  exists_congr fun _ ↦ hasSum_conditional_nat_iff
+@[to_additive /-- A sequence is conditionally summable exactly when its partial sums
+`∑_{n < N} f n` converge. -/]
+theorem multipliable_conditional_nat_iff {α : Type*} [CommMonoid α] [TopologicalSpace α]
+    {f : ℕ → α} : Multipliable f (SummationFilter.conditional ℕ) ↔
+      ∃ a, Filter.Tendsto (fun N ↦ ∏ n ∈ Finset.range N, f n) Filter.atTop (nhds a) :=
+  exists_congr fun _ ↦ hasProd_conditional_nat_iff
 
-/-- A sum over the natural numbers greater than `n` is the sum of the family shifted by
+/-- A product over the natural numbers greater than `n` is the product of the family shifted by
 `n + 1`. -/
-theorem tsum_Ioi_eq_tsum_nat_add {α : Type*} [AddCommMonoid α] [TopologicalSpace α]
-    (f : ℕ → α) (n : ℕ) : ∑' m : Set.Ioi n, f m = ∑' j, f (j + (n + 1)) := by
+@[to_additive /-- A sum over the natural numbers greater than `n` is the sum of the family shifted
+by `n + 1`. -/]
+theorem tprod_Ioi_eq_tprod_nat_add {α : Type*} [CommMonoid α] [TopologicalSpace α]
+    (f : ℕ → α) (n : ℕ) : ∏' m : Set.Ioi n, f m = ∏' j, f (j + (n + 1)) := by
   have hrange : Set.range (fun j : ℕ ↦ j + (n + 1)) = Set.Ioi n := by
     ext m
     simp only [Set.mem_range, Set.mem_Ioi]
     exact ⟨fun ⟨j, hj⟩ ↦ by omega, fun hm ↦ ⟨m - (n + 1), by omega⟩⟩
-  rw [← hrange, tsum_range f (add_left_injective (n + 1))]
+  rw [← hrange, tprod_range f (add_left_injective (n + 1))]
 
 end TauCeti
 
-/-- The tail `∑_{m > n} f m` splits off its first term `f (n + 1)`, provided the tail
-`∑_{m > n + 1} f m` is summable. -/
-theorem Summable.tsum_Ioi_eq_add {α : Type*} [AddCommMonoid α] [TopologicalSpace α]
-    [ContinuousAdd α] [T2Space α] {f : ℕ → α} {n : ℕ}
-    (hf : Summable fun m : Set.Ioi (n + 1) ↦ f m) :
-    ∑' m : Set.Ioi n, f m = f (n + 1) + ∑' m : Set.Ioi (n + 1), f m := by
-  have hrange : Set.range (fun j : ℕ ↦ j + (n + 2)) = Set.Ioi (n + 1) := by
-    ext m
-    simp only [Set.mem_range, Set.mem_Ioi]
-    exact ⟨fun ⟨j, hj⟩ ↦ by omega, fun hm ↦ ⟨m - (n + 2), by omega⟩⟩
-  rw [← hrange] at hf
-  obtain ⟨s, hs⟩ := hf
-  have hs' : Summable fun j ↦ f (j + 1 + (n + 1)) :=
-    (((add_left_injective (n + 2)).hasSum_range_iff.1 hs).summable).congr fun j ↦ by
-      simp only [Function.comp_apply]; congr 1; omega
-  rw [TauCeti.tsum_Ioi_eq_tsum_nat_add, TauCeti.tsum_Ioi_eq_tsum_nat_add, tsum_eq_zero_add' hs']
-  simp only [zero_add]
-  congr 1
-  exact tsum_congr fun j ↦ by congr 1; omega
+/-- The tail `∏_{m > n} f m` splits off its first factor `f (n + 1)`, provided the tail
+`∏_{m > n + 1} f m` is multipliable. -/
+@[to_additive (dont_translate := ι) /-- The tail `∑_{m > n} f m` splits off its first term
+`f (n + 1)`, provided the tail `∑_{m > n + 1} f m` is summable. -/]
+theorem Multipliable.tprod_Ioi_eq_mul {ι α : Type*} [PartialOrder ι] [Add ι] [One ι]
+    [SuccAddOrder ι] [NoMaxOrder ι] [CommMonoid α] [TopologicalSpace α] [ContinuousMul α]
+    [T2Space α] {f : ι → α} {n : ι} (hf : Multipliable fun m : Set.Ioi (n + 1) ↦ f m) :
+    ∏' m : Set.Ioi n, f m = f (n + 1) * ∏' m : Set.Ioi (n + 1), f m := by
+  have h : ({n + 1} : Set ι) ∪ Set.Ioi (n + 1) = Set.Ioi n := by
+    rw [Set.singleton_union, Set.insert_Ioi, ← Order.succ_eq_add_one, Order.Ici_succ]
+  rw [← h, Multipliable.tprod_union_of_disjoint (Set.disjoint_singleton_left.2 (lt_irrefl _))
+    .of_finite hf, tprod_singleton]
 
-/-- **A sum over the integers grouped into blocks of `M` consecutive terms**: if `f` has sum `s`,
-then so does the family of block sums `q ↦ ∑_{r < M} f (q * M + r)`. -/
-theorem HasSum.sum_fin_mul_add {E : Type*} [AddCommMonoid E] [TopologicalSpace E]
-    {f : ℤ → E} {s : E} (hf : HasSum f s) (M : ℕ)
-    [NeZero M] : HasSum (fun q : ℤ ↦ ∑ r : Fin M, f (q * M + r)) s := by
+section ResidueClasses
+
+/-- **A product over the integers grouped into blocks of `M` consecutive factors**: if `f` has
+product `a`, then so does the family of block products `q ↦ ∏_{r < M} f (q * M + r)`. -/
+@[to_additive sum_fin_mul_add /-- **A sum over the integers grouped into blocks of `M` consecutive
+terms**: if `f` has sum `a`, then so does the family of block sums
+`q ↦ ∑_{r < M} f (q * M + r)`. -/]
+theorem HasProd.prod_fin_mul_add {E : Type*} [CommMonoid E] [TopologicalSpace E]
+    {f : ℤ → E} {a : E} (hf : HasProd f a) (M : ℕ) [NeZero M] :
+    HasProd (fun q : ℤ ↦ ∏ r : Fin M, f (q * M + r)) a := by
   simpa [Function.comp_def] using
-    ((Int.divModEquiv M).symm.hasSum_iff.mpr hf).sum_fiberwise_of_fintype
+    ((Int.divModEquiv M).symm.hasProd_iff.mpr hf).prod_fiberwise_of_fintype
 
 /-- **A product over the natural numbers grouped into blocks of `M` consecutive factors**: if `f`
 has product `a`, then so does the family of block products `n ↦ ∏_{r < M} f (n * M + r)`. -/
-@[to_additive /-- **A sum over the natural numbers grouped into blocks of `M` consecutive terms**:
-if `f` has sum `s`, then so does the family of block sums `n ↦ ∑_{r < M} f (n * M + r)`. -/]
+@[to_additive sum_fin_mul_add_nat /-- **A sum over the natural numbers grouped into blocks of `M`
+consecutive terms**: if `f` has sum `a`, then so does the family of block sums
+`n ↦ ∑_{r < M} f (n * M + r)`. -/]
 theorem HasProd.prod_fin_mul_add_nat {E : Type*} [CommMonoid E] [TopologicalSpace E]
-    {f : ℕ → E} {a : E} (hf : HasProd f a) (M : ℕ)
-    [NeZero M] : HasProd (fun n : ℕ ↦ ∏ r : Fin M, f (n * M + r)) a := by
+    {f : ℕ → E} {a : E} (hf : HasProd f a) (M : ℕ) [NeZero M] :
+    HasProd (fun n : ℕ ↦ ∏ r : Fin M, f (n * M + r)) a := by
   simpa [Function.comp_def] using
     ((Nat.divModEquiv M).symm.hasProd_iff.mpr hf).prod_fiberwise_of_fintype
 
-/-- **A sum over the integers grouped into blocks of `N` consecutive terms**: if `f` has sum `s`,
-then so does the family of block sums `y ↦ ∑_a f (a - N y)`, where `a` runs over the least
-nonnegative representatives of the residues modulo `N`. -/
-theorem HasSum.sum_zmod_val_sub {E : Type*} [AddCommMonoid E] [TopologicalSpace E]
-    {f : ℤ → E} {s : E} (hf : HasSum f s) (N : ℕ)
-    [NeZero N] : HasSum (fun y : ℤ ↦ ∑ a : ZMod N, f ((a.val : ℤ) - N * y)) s := by
-  have hbij : Function.Bijective fun r : Fin N ↦ ((r : ℕ) : ZMod N) :=
-    (Fintype.bijective_iff_surjective_and_card _).mpr
-      ⟨fun j ↦ ⟨⟨j.val, j.val_lt⟩, by simp⟩, by simp [ZMod.card]⟩
-  refine ((Equiv.neg ℤ).hasSum_iff.mpr (hf.sum_fin_mul_add N)).congr_fun fun y ↦ ?_
-  rw [Function.comp_apply, Equiv.neg_apply,
-    ← Fintype.sum_bijective _ hbij (fun r : Fin N ↦ _) _ fun _ ↦ rfl]
-  refine Finset.sum_congr rfl fun r _ ↦ ?_
-  rw [ZMod.val_cast_of_lt r.isLt]
-  rw [sub_eq_neg_add, neg_mul, mul_comm]
+/-- **A product over the integers grouped into blocks of `N` consecutive factors**: if `f` has
+product `a`, then so does the family of block products `y ↦ ∏_r f (r - N * y)`, where `r` runs
+over the least nonnegative representatives of the residues modulo `N`. -/
+@[to_additive /-- **A sum over the integers grouped into blocks of `N` consecutive
+terms**: if `f` has sum `a`, then so does the family of block sums `y ↦ ∑_r f (r - N * y)`, where
+`r` runs over the least nonnegative representatives of the residues modulo `N`. -/]
+theorem HasProd.prod_zmod_val_sub {E : Type*} [CommMonoid E] [TopologicalSpace E]
+    {f : ℤ → E} {a : E} (hf : HasProd f a) (N : ℕ) [NeZero N] :
+    HasProd (fun y : ℤ ↦ ∏ r : ZMod N, f ((r.val : ℤ) - N * y)) a := by
+  refine ((Equiv.neg ℤ).hasProd_iff.mpr (hf.prod_fin_mul_add N)).congr_fun fun y ↦ ?_
+  rw [Function.comp_apply, Equiv.neg_apply, ← (ZMod.finEquiv N).toEquiv.prod_comp]
+  refine Finset.prod_congr rfl fun r _ ↦ ?_
+  simp [ZMod.val_natCast_of_lt r.isLt, sub_eq_neg_add, mul_comm]
+
+/-- **Reassembling a product over the integers from its residue classes modulo `M`**: if each
+residue class `q ↦ f (q * M + r)` has product `g r`, then `f` has product `∏ r : Fin M, g r`. -/
+@[to_additive hasSum_int_of_fin_mul_add /-- **Reassembling a sum over the integers from its residue
+classes modulo `M`**: if each residue class `q ↦ f (q * M + r)` has sum `g r`, then `f` has sum
+`∑ r : Fin M, g r`. -/]
+theorem TauCeti.hasProd_int_of_fin_mul_add {E : Type*} [CommMonoid E] [TopologicalSpace E]
+    [ContinuousMul E] {f : ℤ → E} {M : ℕ} [NeZero M] {g : Fin M → E}
+    (hf : ∀ r : Fin M, HasProd (fun q : ℤ ↦ f (q * M + r)) (g r)) :
+    HasProd f (∏ r : Fin M, g r) := by
+  rw [← (Int.divModEquiv M).symm.hasProd_iff]
+  have hfiber (r : Fin M) :
+      HasProd (fun p : ℤ × Fin M ↦ if p.2 = r then f (p.1 * M + p.2) else 1) (g r) := by
+    have hoff : ∀ p ∉ Set.range (fun q : ℤ ↦ (q, r)),
+        (if p.2 = r then f (p.1 * M + p.2) else 1) = 1 := by
+      rintro ⟨q, r'⟩ hp
+      exact ite_eq_right fun h ↦ hp ⟨q, by subst h; rfl⟩
+    exact ((Prod.mk_left_injective r).hasProd_iff hoff).1 (by simpa [Function.comp_def] using hf r)
+  convert hasProd_prod (s := Finset.univ) fun r _ ↦ hfiber r using 1
+  ext ⟨q, r⟩
+  simp
+
+/-- **A product over the integers splits into its residue classes modulo `M`**: if each residue
+class `q ↦ f (q * M + r)` is multipliable, then
+`∏' n, f n = ∏ r : Fin M, ∏' q, f (q * M + r)`. -/
+@[to_additive /-- **A sum over the integers splits into its residue classes modulo `M`**: if each
+residue class `q ↦ f (q * M + r)` is summable, then
+`∑' n, f n = ∑ r : Fin M, ∑' q, f (q * M + r)`. -/]
+theorem TauCeti.tprod_int_eq_prod_fin_tprod {E : Type*} [CommMonoid E] [TopologicalSpace E]
+    [ContinuousMul E] [T2Space E] {f : ℤ → E} {M : ℕ} [NeZero M]
+    (hf : ∀ r : Fin M, Multipliable fun q : ℤ ↦ f (q * M + r)) :
+    ∏' n, f n = ∏ r : Fin M, ∏' q : ℤ, f (q * M + r) :=
+  (hasProd_int_of_fin_mul_add fun r ↦ (hf r).hasProd).tprod_eq
+
+/-- A product over the integers whose residue classes modulo `M` are each multipliable splits into
+products over `ZMod M`, sampled at `q * M + r.val`. -/
+@[to_additive /-- A series over the integers whose residue classes modulo `M` are each summable
+splits into sums over `ZMod M`, sampled at `q * M + r.val`. -/]
+theorem TauCeti.tprod_int_eq_prod_zmod_tprod {E : Type*} [CommMonoid E] [TopologicalSpace E]
+    [ContinuousMul E] [T2Space E] {f : ℤ → E} {M : ℕ} [NeZero M]
+    (hf : ∀ r : ZMod M, Multipliable fun q : ℤ ↦ f (q * M + r.val)) :
+    ∏' n, f n = ∏ r : ZMod M, ∏' q : ℤ, f (q * M + r.val) := by
+  rw [TauCeti.tprod_int_eq_prod_fin_tprod (M := M) fun r ↦ by
+    simpa [ZMod.val_natCast_of_lt r.isLt] using hf (ZMod.finEquiv M r),
+    ← (ZMod.finEquiv M).toEquiv.prod_comp]
+  refine Finset.prod_congr rfl fun r _ ↦ ?_
+  simp [ZMod.val_natCast_of_lt r.isLt]
+
+/-- **A product over the integers splits into its residue classes modulo `M`**: for a multipliable
+family in a complete uniform group, `∏' n, f n = ∏_{r < M} ∏' q, f (q * M + r)`. -/
+@[to_additive /-- **A sum over the integers splits into its residue classes modulo `M`**: for a
+summable family in a complete uniform group, `∑' n, f n = ∑_{r < M} ∑' q, f (q * M + r)`. -/]
+theorem Multipliable.tprod_int_eq_prod_fin_tprod {E : Type*} [CommGroup E] [UniformSpace E]
+    [IsUniformGroup E] [CompleteSpace E] [T0Space E] {f : ℤ → E} (hf : Multipliable f) (M : ℕ)
+    [NeZero M] :
+    ∏' n, f n = ∏ r : Fin M, ∏' q : ℤ, f (q * M + r) :=
+  TauCeti.tprod_int_eq_prod_fin_tprod fun _ ↦
+    hf.comp_injective fun _ _ h ↦ by simpa [NeZero.ne M] using h
+
+/-- A multipliable integer-indexed product in a complete uniform group splits into products over
+the classes of `ZMod M`, sampled at `q * M + r.val` for each residue `r`. -/
+@[to_additive /-- A summable integer-indexed series in a complete uniform group splits into sums
+over the classes of `ZMod M`, sampled at `q * M + r.val` for each residue `r`. -/]
+theorem Multipliable.tprod_int_eq_prod_zmod_tprod {E : Type*} [CommGroup E] [UniformSpace E]
+    [IsUniformGroup E] [CompleteSpace E] [T0Space E] {f : ℤ → E} (hf : Multipliable f) (M : ℕ)
+    [NeZero M] :
+    ∏' n, f n = ∏ r : ZMod M, ∏' q : ℤ, f (q * M + r.val) :=
+  TauCeti.tprod_int_eq_prod_zmod_tprod fun _ ↦
+    hf.comp_injective fun _ _ h ↦ by simpa [NeZero.ne M] using h
+
+end ResidueClasses
 
 section PartialSums
 
 open Filter Topology
 
-variable {M : Type*} [AddCommMonoid M] [TopologicalSpace M] {f : ℤ → M}
+/-- **Partial products over left-infinite integer intervals.** The partial products
+`∏_{a < j ≤ c} f j` converge to `w` as `a → -∞` if and only if the partial products
+`∏_{k < n} f (c - k)` converge to `w` as `n → ∞`. -/
+@[to_additive /-- **Partial sums over left-infinite integer intervals.** The partial sums
+`∑_{a < j ≤ c} f j` converge to `w` as `a → -∞` if and only if the partial sums
+`∑_{k < n} f (c - k)` converge to `w` as `n → ∞`. -/]
+theorem TauCeti.tendsto_prod_Ioc_atBot_iff {M : Type*} [CommMonoid M] [TopologicalSpace M]
+    {f : ℤ → M} {c : ℤ} {w : M} :
+    Tendsto (fun a : ℤ ↦ ∏ j ∈ Finset.Ioc a c, f j) atBot (𝓝 w) ↔
+      Tendsto (fun n : ℕ ↦ ∏ k ∈ Finset.range n, f (c - k)) atTop (𝓝 w) := by
+  rw [← (OrderIso.addLeft c).map_atBot, ← map_neg_atTop, ← Nat.map_cast_int_atTop,
+    Filter.map_map, Filter.map_map, tendsto_map'_iff]
+  simp only [Function.comp_def, OrderIso.addLeft_apply, ← sub_eq_add_neg,
+    Finset.prod_Ioc_sub_eq_prod_range]
 
-/-- **Partial sums over the nonpositive integers.** If `∑ₖ f (-k)` converges to `w` over
-`k ∈ ℕ`, then the partial sums `∑_{a < j ≤ 0} f j` converge to `w` as `a → -∞`. -/
-theorem HasSum.tendsto_sum_Ioc_atBot {w : M} (hf : HasSum (fun k : ℕ ↦ f (-k)) w) :
-    Tendsto (fun a : ℤ ↦ ∑ j ∈ Finset.Ioc a 0, f j) atBot (𝓝 w) := by
-  have htoNat : Tendsto (fun a : ℤ ↦ (-a).toNat) atBot atTop :=
-    tendsto_atTop.2 fun N ↦ (eventually_le_atBot (-(N : ℤ))).mono fun a ha ↦ by omega
-  refine (hf.tendsto_sum_nat.comp htoNat).congr' ?_
-  filter_upwards [eventually_le_atBot (0 : ℤ)] with a ha
-  obtain ⟨n, rfl⟩ : ∃ n : ℕ, a = -n := ⟨(-a).toNat, by omega⟩
-  simp [Finset.sum_Ioc_neg_zero_eq_sum_range]
+/-- **Partial products over right-infinite integer intervals.** The partial products
+`∏_{c < j ≤ b} f j` converge to `w` as `b → ∞` if and only if the partial products
+`∏_{k < n} f (c + k + 1)` converge to `w` as `n → ∞`. -/
+@[to_additive /-- **Partial sums over right-infinite integer intervals.** The partial sums
+`∑_{c < j ≤ b} f j` converge to `w` as `b → ∞` if and only if the partial sums
+`∑_{k < n} f (c + k + 1)` converge to `w` as `n → ∞`. -/]
+theorem TauCeti.tendsto_prod_Ioc_atTop_iff {M : Type*} [CommMonoid M] [TopologicalSpace M]
+    {f : ℤ → M} {c : ℤ} {w : M} :
+    Tendsto (fun b : ℤ ↦ ∏ j ∈ Finset.Ioc c b, f j) atTop (𝓝 w) ↔
+      Tendsto (fun n : ℕ ↦ ∏ k ∈ Finset.range n, f (c + k + 1)) atTop (𝓝 w) := by
+  rw [← (OrderIso.addLeft c).map_atTop, ← Nat.map_cast_int_atTop, Filter.map_map,
+    tendsto_map'_iff]
+  simp only [Function.comp_def, OrderIso.addLeft_apply, Finset.prod_Ioc_add_eq_prod_range]
 
-/-- **Partial sums over the positive integers.** If `∑ₖ f (k + 1)` converges to `w` over
-`k ∈ ℕ`, then the partial sums `∑_{0 < j ≤ b} f j` converge to `w` as `b → ∞`. -/
-theorem HasSum.tendsto_sum_Ioc_atTop {w : M} (hf : HasSum (fun k : ℕ ↦ f (k + 1)) w) :
-    Tendsto (fun b : ℤ ↦ ∑ j ∈ Finset.Ioc 0 b, f j) atTop (𝓝 w) := by
-  have htoNat : Tendsto (fun b : ℤ ↦ b.toNat) atTop atTop :=
-    tendsto_atTop.2 fun N ↦ (eventually_ge_atTop (N : ℤ)).mono fun b hb ↦ by omega
-  refine (hf.tendsto_sum_nat.comp htoNat).congr' ?_
-  filter_upwards [eventually_ge_atTop (0 : ℤ)] with b hb
-  obtain ⟨n, rfl⟩ : ∃ n : ℕ, b = n := ⟨b.toNat, by omega⟩
-  simp [Finset.sum_Ioc_zero_natCast_eq_sum_range]
+/-- **Partial products over left-infinite integer intervals from an infinite product.** If
+`∏ₖ f (c - k)` converges to `w` over `k ∈ ℕ`, then the partial products `∏_{a < j ≤ c} f j`
+converge to `w` as `a → -∞`. -/
+@[to_additive /-- **Partial sums over left-infinite integer intervals from an infinite sum.** If
+`∑ₖ f (c - k)` converges to `w` over `k ∈ ℕ`, then the partial sums `∑_{a < j ≤ c} f j` converge
+to `w` as `a → -∞`. -/]
+theorem HasProd.tendsto_prod_Ioc_atBot {M : Type*} [CommMonoid M] [TopologicalSpace M]
+    {f : ℤ → M} {c : ℤ} {w : M} (hf : HasProd (fun k : ℕ ↦ f (c - k)) w) :
+    Tendsto (fun a : ℤ ↦ ∏ j ∈ Finset.Ioc a c, f j) atBot (𝓝 w) :=
+  TauCeti.tendsto_prod_Ioc_atBot_iff.2 hf.tendsto_prod_nat
 
-/-- **Two-sided partial sums over the integers.** If the partial sums `∑_{a < j ≤ 0} f j`
-converge to `v` as `a → -∞` and the partial sums `∑_{0 < j ≤ b} f j` converge to `w` as
-`b → ∞`, then the partial sums `∑_{a < j ≤ b} f j` converge to `v + w` as `a → -∞` and
-`b → ∞`. -/
-theorem Filter.Tendsto.sum_Ioc_prod_atBot_atTop [ContinuousAdd M] {v w : M}
-    (hlow : Tendsto (fun a : ℤ ↦ ∑ j ∈ Finset.Ioc a 0, f j) atBot (𝓝 v))
-    (hhigh : Tendsto (fun b : ℤ ↦ ∑ j ∈ Finset.Ioc 0 b, f j) atTop (𝓝 w)) :
-    Tendsto (fun ab : ℤ × ℤ ↦ ∑ j ∈ Finset.Ioc ab.1 ab.2, f j) (atBot ×ˢ atTop) (𝓝 (v + w)) := by
-  refine ((hlow.comp tendsto_fst).add (hhigh.comp tendsto_snd)).congr' ?_
-  filter_upwards [tendsto_fst.eventually (eventually_le_atBot (0 : ℤ)),
-    tendsto_snd.eventually (eventually_ge_atTop (0 : ℤ))] with ab ha hb
-  rw [Function.comp_apply, Function.comp_apply, ← Finset.sum_union
+/-- **Partial products over right-infinite integer intervals from an infinite product.** If
+`∏ₖ f (c + k + 1)` converges to `w` over `k ∈ ℕ`, then the partial products `∏_{c < j ≤ b} f j`
+converge to `w` as `b → ∞`. -/
+@[to_additive /-- **Partial sums over right-infinite integer intervals from an infinite sum.** If
+`∑ₖ f (c + k + 1)` converges to `w` over `k ∈ ℕ`, then the partial sums `∑_{c < j ≤ b} f j`
+converge to `w` as `b → ∞`. -/]
+theorem HasProd.tendsto_prod_Ioc_atTop {M : Type*} [CommMonoid M] [TopologicalSpace M]
+    {f : ℤ → M} {c : ℤ} {w : M} (hf : HasProd (fun k : ℕ ↦ f (c + k + 1)) w) :
+    Tendsto (fun b : ℤ ↦ ∏ j ∈ Finset.Ioc c b, f j) atTop (𝓝 w) :=
+  TauCeti.tendsto_prod_Ioc_atTop_iff.2 hf.tendsto_prod_nat
+
+/-- **Two-sided partial products over a locally finite linear order.** If the partial products
+`∏_{a < j ≤ c} f j` converge to `v` as `a → -∞` and the partial products `∏_{c < j ≤ b} f j`
+converge to `w` as `b → ∞`, then the partial products `∏_{a < j ≤ b} f j` converge to `v * w` as
+`a → -∞` and `b → ∞`. -/
+@[to_additive sum_Ioc_prod_atBot_atTop /-- **Two-sided partial sums over a locally finite linear
+order.** If the partial sums `∑_{a < j ≤ c} f j` converge to `v` as `a → -∞` and the partial sums
+`∑_{c < j ≤ b} f j` converge to `w` as `b → ∞`, then the partial sums `∑_{a < j ≤ b} f j` converge
+to `v + w` as `a → -∞` and `b → ∞`. -/]
+theorem Filter.Tendsto.prod_Ioc_prod_atBot_atTop {ι M : Type*} [LinearOrder ι]
+    [LocallyFiniteOrder ι] [CommMonoid M] [TopologicalSpace M] [ContinuousMul M] {f : ι → M}
+    {c : ι} {v w : M}
+    (hlow : Tendsto (fun a : ι ↦ ∏ j ∈ Finset.Ioc a c, f j) atBot (𝓝 v))
+    (hhigh : Tendsto (fun b : ι ↦ ∏ j ∈ Finset.Ioc c b, f j) atTop (𝓝 w)) :
+    Tendsto (fun ab : ι × ι ↦ ∏ j ∈ Finset.Ioc ab.1 ab.2, f j) (atBot ×ˢ atTop) (𝓝 (v * w)) := by
+  refine ((hlow.comp tendsto_fst).mul (hhigh.comp tendsto_snd)).congr' ?_
+  filter_upwards [tendsto_fst.eventually (eventually_le_atBot c),
+    tendsto_snd.eventually (eventually_ge_atTop c)] with ab ha hb
+  rw [Function.comp_apply, Function.comp_apply, ← Finset.prod_union
     (Finset.Ioc_disjoint_Ioc_of_le le_rfl), Finset.Ioc_union_Ioc_eq_Ioc ha hb]
 
 end PartialSums
@@ -255,26 +349,28 @@ section PairedPartialSums
 
 open Filter Topology
 
-variable {M : Type*} [AddCommMonoid M] [TopologicalSpace M] [ContinuousAdd M] {f : ℕ → M}
-
-/-- **Partial sums from paired terms.** If the sums `f (2 n) + f (2 n + 1)` of consecutive pairs
-of terms have the sum `a` and the terms tend to `0`, then the partial sums `∑_{k < N} f k` tend
-to `a`. The family `f` itself need not be summable, as for an alternating series.
+/-- **Partial products from paired factors.** If the partial products of consecutive pairs
+`f (2 n) * f (2 n + 1)` tend to `a` and the even factors `f (2 n)` tend to `1`, then the partial
+products `∏_{k < N} f k` tend to `a`. The family `f` itself need not be multipliable.
 
 Adapted from `tendsto_of_tendsto_even_odd` in `DLMF/Gamma/RationalSeries.lean` of B. Braams,
 `lean-DLMF`, <https://github.com/bjbraams/lean-DLMF>. -/
-theorem HasSum.tendsto_sum_nat_of_even_add_odd_of_tendsto_zero {a : M}
-    (h : HasSum (fun n ↦ f (2 * n) + f (2 * n + 1)) a) (hf : Tendsto f atTop (𝓝 0)) :
-    Tendsto (fun N ↦ ∑ k ∈ Finset.range N, f k) atTop (𝓝 a) := by
-  have heven (n : ℕ) : ∑ k ∈ Finset.range (2 * n), f k =
-      ∑ m ∈ Finset.range n, (f (2 * m) + f (2 * m + 1)) := by
-    rw [Finset.sum_range_two_mul, Finset.sum_add_distrib]
-  have h0 : Tendsto (fun n ↦ ∑ k ∈ Finset.range (2 * n), f k) atTop (𝓝 a) := by
-    simpa only [heven] using h.tendsto_sum_nat
-  have h1 : Tendsto (fun n ↦ ∑ k ∈ Finset.range (2 * n + 1), f k) atTop (𝓝 a) := by
-    have h2 : Tendsto (fun n : ℕ ↦ 2 * n) atTop atTop :=
-      tendsto_atTop_mono (fun n ↦ by simp only [id]; omega) tendsto_id
-    simpa only [Finset.sum_range_succ, Function.comp_apply, add_zero] using h0.add (hf.comp h2)
+@[to_additive /-- **Partial sums from paired terms.** If the partial sums of consecutive pairs
+`f (2 n) + f (2 n + 1)` tend to `a` and the even terms `f (2 n)` tend to `0`, then the partial
+sums `∑_{k < N} f k` tend to `a`. The family `f` itself need not be summable, as for an
+alternating series.
+
+Adapted from `tendsto_of_tendsto_even_odd` in `DLMF/Gamma/RationalSeries.lean` of B. Braams,
+`lean-DLMF`, <https://github.com/bjbraams/lean-DLMF>. -/]
+theorem Filter.Tendsto.prod_range_of_even_mul_odd {M : Type*} [CommMonoid M] [TopologicalSpace M]
+    [ContinuousMul M] {f : ℕ → M} {a : M}
+    (h : Tendsto (fun n ↦ ∏ m ∈ Finset.range n, (f (2 * m) * f (2 * m + 1))) atTop (𝓝 a))
+    (hf : Tendsto (fun n ↦ f (2 * n)) atTop (𝓝 1)) :
+    Tendsto (fun N ↦ ∏ k ∈ Finset.range N, f k) atTop (𝓝 a) := by
+  have h0 : Tendsto (fun n ↦ ∏ k ∈ Finset.range (2 * n), f k) atTop (𝓝 a) := by
+    simpa only [Finset.prod_range_two_mul, Finset.prod_mul_distrib] using h
+  have h1 : Tendsto (fun n ↦ ∏ k ∈ Finset.range (2 * n + 1), f k) atTop (𝓝 a) := by
+    simpa only [Finset.prod_range_succ, mul_one] using h0.mul hf
   rw [tendsto_atTop'] at h0 h1 ⊢
   intro s hs
   obtain ⟨N₀, hN₀⟩ := h0 s hs

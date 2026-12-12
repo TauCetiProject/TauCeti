@@ -64,7 +64,7 @@ theorem jacobiTheta_sub_natCast_div_two (N : ℕ) {τ : ℂ} :
   have hsplit (σ : ℂ) (hσ : 0 < σ.im) : jacobiTheta σ =
       ∑' q : ℤ, jacobiTheta₂_term (2 * q) 0 σ + ∑' q : ℤ, jacobiTheta₂_term (2 * q + 1) 0 σ := by
     rw [jacobiTheta_eq_jacobiTheta₂, jacobiTheta₂,
-      tsum_int_eq_sum_fin_tsum ((summable_jacobiTheta₂_term_iff _ _).2 hσ) 2, Fin.sum_univ_two]
+      ((summable_jacobiTheta₂_term_iff _ _).2 hσ).tsum_int_eq_sum_fin_tsum 2, Fin.sum_univ_two]
     simp [mul_comm]
   -- Even terms see the shift by `-N/2` as a multiple of `2πi`, odd terms as `-πiN/2`.
   have heven (q : ℤ) : jacobiTheta₂_term (2 * q) 0 (τ - N / 2) = jacobiTheta₂_term q 0 (4 * τ) := by
