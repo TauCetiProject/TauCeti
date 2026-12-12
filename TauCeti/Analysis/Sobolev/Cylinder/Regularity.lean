@@ -226,7 +226,8 @@ theorem memLp_jet_of_hasSemiFredholmEstimate (hM : MemLp M ∞ stripMeasure)
   obtain ⟨A, hA, hbound⟩ := exists_eLpNorm_jet_smul_fst_le hM hest hξ hper hξ2 hD B
   have hj (n : ℕ) : Continuous (jet fun w ↦ ρ n w.1 • ξ w) :=
     continuous_jet ((((hρ n).comp contDiff_fst).smul hξ).of_le (by norm_num))
-  refine memLp_iff.2 ((Lp.eLpNorm_le_of_ae_tendsto (Eventually.of_forall fun n ↦
+  refine (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
+    ((Lp.eLpNorm_le_of_ae_tendsto (Eventually.of_forall fun n ↦
     hbound (hρ n) (h01 n) (h0 n) (hd n) (hb n))
     (fun n ↦ (hj n).aestronglyMeasurable)
     (continuous_jet (hξ.of_le (by norm_num))).aestronglyMeasurable
@@ -287,7 +288,9 @@ theorem exists_mem_W1p_norm_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (hpt : p ≠ �
       ‖hj.toLp (jet ξ)‖ ≤ (eLpNorm g p volume).toReal := by
   have hle := eLpNorm_le_eLpNorm_of_norm_le p
     (continuous_jet (hξ.of_le (by norm_num))).aestronglyMeasurable hξg
-  have hj : MemLp (jet ξ) p stripMeasure := hle.trans_lt hg.eLpNorm_lt_top
+  have hj : MemLp (jet ξ) p stripMeasure :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').2
+      (hle.trans_lt hg.eLpNorm_lt_top)
   refine ⟨hj, toLp_jet_mem_W1p hpt hξ hper hj, ?_⟩
   rw [Lp.norm_toLp]
   exact ENNReal.toReal_mono hg.eLpNorm_ne_top hle

@@ -300,7 +300,7 @@ private theorem reflection_reyeQuadratic_single_coe (i : Fin 10) (y : Fin 10 →
       (Finsupp.linearCombination (ZMod 2)
         (reyeDiagram.integralGramMatrix.map (Int.castRingHom (ZMod 2)) i))) fun k ↦
     LinearMap.ext_ring <| by
-      simp [Module.preReflection_apply, Finsupp.single_eq_pi_single,
+      simp [Module.preReflection_apply, Finsupp.coe_single,
         polar_comm _ (Pi.single k 1), polar_reyeQuadratic_single_single, sub_eq_add_neg,
         ← Pi.single_neg, ← Pi.single_smul', ZMod.neg_eq_self_mod_two]
   exact LinearMap.congr_fun h y
