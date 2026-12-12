@@ -152,16 +152,11 @@ theorem blockMap_mul_resolutionIntertwinerWord_of_finRotate (t a b l : ℕ) (ha 
     · have he := resolutionIntertwinerWord_mul_orderedProdEval (P := P) t
         (MvPolynomial.X ⟨b + r, by omega⟩)
       simpa only [blockMap_y, MvPolynomial.rename_X, orderedProdEval_X, hab r] using he.symm
-    · have hr := congrArg Fin.val (Equiv.Perm.inv_eq_iff_eq.mp (hab ⟨r, by omega⟩))
-      rw [coe_finRotate] at hr
-      split_ifs at hr with hlast
-      · simp only [Fin.ext_iff, Fin.val_last] at hlast
-        omega
-      · simp only at hr
-        simp only [blockMap_psi]
-        convert psi_mul_resolutionIntertwinerWord (P := P) (n := t + 1) t (by omega) (a + r)
-          (by omega) using 3
-        exact Fin.ext hr
+    · have h := Equiv.Perm.inv_eq_iff_eq.mp (hab ⟨r, by omega⟩)
+      simp only [Fin.finRotate_mk (k := a + r) (n := t + 1) (by omega)] at h
+      have hba : b + (r : ℕ) = a + r + 1 := congrArg Fin.val h
+      simpa only [blockMap_psi, hba] using
+        psi_mul_resolutionIntertwinerWord (P := P) (n := t + 1) t (by omega) (a + r) (by omega)
   | algebraMap a => simp [Algebra.commutes]
   | add a b _ha _hb ia ib => simp [add_mul, mul_add, ia, ib]
   | mul a b _ha _hb ia ib => rw [map_mul, map_mul, mul_assoc, ib, ← mul_assoc, ia, mul_assoc]
@@ -188,10 +183,8 @@ theorem y_mul_resolutionIntertwinerWord (t : ℕ) (r : Fin t) :
     y (P := P) (n := t + 1) ⟨r, by omega⟩ *
         resolutionIntertwinerWord P t (by omega) =
       resolutionIntertwinerWord P t (by omega) * y ⟨1 + r, by omega⟩ := by
-  have he := resolutionIntertwinerWord_mul_orderedProdEval (P := P) t
-    (MvPolynomial.X ⟨1 + r, by omega⟩)
-  simpa only [MvPolynomial.rename_X, orderedProdEval_X, Nat.add_comm 1,
-    Fin.finRotate_inv_mk (by omega : (r : ℕ) + 1 < t + 1)] using he.symm
+  simpa only [blockMap_y, Nat.zero_add] using
+    blockMap_mul_resolutionIntertwinerWord (P := P) t (y r)
 
 /-- The last strand moves through the word to the first strand: right multiplication by the word
 intertwines the one-strand blocks at the two ends. -/
