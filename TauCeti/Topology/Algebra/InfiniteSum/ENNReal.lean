@@ -63,6 +63,9 @@ tends to `L` at `-∞`, then `L + ∑_{j ≤ n} (a j - a (j - 1)) = a n`, with n
 assumption. Applied to running maxima, this writes a running maximum as its value at `-∞`
 plus the sum of its increments.
 
+Pairing a sequence `u` with the tails of a sequence `a` is pairing `a` with the partial sums of
+`u` (summation by parts in `ℝ≥0∞`, with no finiteness assumption).
+
 ## Main declarations
 
 * `HasSum.toReal`: a series in `ℝ≥0∞` with finite sum has the termwise `toReal` sum.
@@ -99,6 +102,8 @@ plus the sum of its increments.
   up to time `n`, together with its limit `L` at `-∞`, add up to `a n`.
 * `ENNReal.sum_range_add_one_le_tsum_subtype_int_le`: the terms of `x : ℤ → ℝ≥0∞` at the times
   `1, …, n` sum to at most its sum over all integers up to `n`.
+* `ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul`: summation by parts for tails,
+  `∑ₙ uₙ ∑_{k ≥ n} aₖ = ∑ₘ (∑_{n ≤ m} uₙ) aₘ`.
 
 ## Provenance
 
@@ -551,3 +556,21 @@ theorem ENNReal.sum_range_add_one_le_tsum_subtype_int_le (x : ℤ → ℝ≥0∞
         tsum_comp_le_tsum_of_injective
           (f := fun k : Fin n ↦ (⟨(k : ℕ) + 1, by omega⟩ : {k : ℤ // k ≤ n}))
           (fun i j hij ↦ Fin.ext (by simpa using congrArg Subtype.val hij)) fun j ↦ x j
+
+/-- Summation by parts for tails in `ℝ≥0∞`: pairing `u` with the tails of `a` is pairing `a` with
+the partial sums of `u`. -/
+theorem ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul (u a : ℕ → ℝ≥0∞) :
+    ∑' n, u n * ∑' k, a (n + k) = ∑' m, (∑ n ∈ Finset.range (m + 1), u n) * a m := by
+  have htail : ∀ n, ∑' k, a (n + k) = ∑' m, if n ≤ m then a m else 0 := fun n ↦ by
+    refine Eq.trans ?_ ((add_right_injective n).tsum_eq
+      (f := fun m ↦ if n ≤ m then a m else 0) fun m hm ↦ ?_)
+    · simp
+    · have hnm : n ≤ m := by by_contra h; simp [h] at hm
+      exact ⟨m - n, by simp only; omega⟩
+  simp_rw [htail, ← ENNReal.tsum_mul_left, mul_ite, mul_zero]
+  rw [tsum_comm]
+  refine tsum_congr fun m ↦ ?_
+  rw [tsum_eq_sum (s := Finset.range (m + 1)) fun n hn ↦ by
+    simp only [Finset.mem_range, not_lt] at hn
+    simp [show ¬n ≤ m by omega], Finset.sum_mul]
+  exact Finset.sum_congr rfl fun n hn ↦ by simp [Nat.lt_succ_iff.1 (Finset.mem_range.1 hn)]
