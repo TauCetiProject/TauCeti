@@ -91,11 +91,15 @@ private theorem exists_mem_tensorSpan_eq_mul_re (hV : (Ω : Set E) ×ˢ (O : Set
     imCLM.contDiff.comp hv
   have hre' : ContDiff ℝ ∞ fun t ↦ (w t).re := reCLM.contDiff.comp hw
   have him' : ContDiff ℝ ∞ fun t ↦ (w t).im := imCLM.contDiff.comp hw
-  refine ⟨prodSMulCLM (smulLeftCLM' hre' χ₂) hV (smulLeftCLM' (hre u hu) χ₁) -
-    prodSMulCLM (smulLeftCLM' him' χ₂) hV (smulLeftCLM' (him u hu) χ₁),
+  refine ⟨prodSMulCLM (smulLeftCLM _ _ _ (fun t ↦ (w t).re) χ₂) hV
+      (smulLeftCLM _ _ _ (fun x ↦ (u x).re) χ₁) -
+    prodSMulCLM (smulLeftCLM _ _ _ (fun t ↦ (w t).im) χ₂) hV
+      (smulLeftCLM _ _ _ (fun x ↦ (u x).im) χ₁),
     sub_mem (Submodule.subset_span ⟨(_, _), rfl⟩) (Submodule.subset_span ⟨(_, _), rfl⟩),
     fun z ↦ ?_⟩
-  simp only [sub_apply, prodSMulCLM_apply, smulLeftCLM'_apply, smul_eq_mul, mul_re]
+  simp only [sub_apply, prodSMulCLM_apply, smulLeftCLM_apply_apply hre',
+    smulLeftCLM_apply_apply (hre u hu), smulLeftCLM_apply_apply him',
+    smulLeftCLM_apply_apply (him u hu), smul_eq_mul, mul_re]
   ring
 
 /-- The cut-off real part `(χ₁ ⊗ χ₂) Re (p ∘ L)` of a trigonometric polynomial `p` read through a
