@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Ball.Pointwise
+public import TauCeti.Analysis.Normed.Module.Submodule.InfDist
 
 /-!
 # Distances to a subspace enlarged by one vector
@@ -39,8 +39,7 @@ theorem norm_mul_infDist_sup_span_singleton_le_infDist_add_smul (W : Submodule �
   · simp [Metric.infDist_nonneg]
   -- Rescale by `a⁻¹`, which maps `W` onto itself.
   have hscale : Metric.infDist (u + a • y) W = ‖a‖ * Metric.infDist (a⁻¹ • u + y) W := by
-    rw [← _root_.infDist_smul₀, ← coe_pointwise_smul, smul_eq_self_of_isUnit ha.isUnit,
-      smul_add, smul_inv_smul₀ ha]
+    simpa only [smul_add, smul_inv_smul₀ ha] using W.infDist_smul a (a⁻¹ • u + y)
   rw [hscale]
   gcongr
   -- Each point `p` of `W` gives the point `p - a⁻¹ • u` of the enlarged subspace.

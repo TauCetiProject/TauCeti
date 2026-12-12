@@ -1,0 +1,156 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
+
+/-!
+# The interchange `tensorμ` composed with morphisms out of tensor products
+
+In a braided monoidal category `C`, Mathlib's `tensorμ X₁ X₂ Y₁ Y₂ :
+(X₁ ⊗ X₂) ⊗ (Y₁ ⊗ Y₂) ⟶ (X₁ ⊗ Y₁) ⊗ (X₂ ⊗ Y₂)` is the tensorator making the tensor product
+`C × C ⥤ C` a monoidal functor; its naturality, associativity and unitality are
+`CategoryTheory.MonoidalCategory.tensorμ_natural_left`,
+`CategoryTheory.MonoidalCategory.tensor_left_unitality`,
+`CategoryTheory.MonoidalCategory.tensor_associativity`,
+`CategoryTheory.MonoidalCategory.associator_monoidal`,
+`CategoryTheory.MonoidalCategory.leftUnitor_monoidal` and
+`CategoryTheory.MonoidalCategory.rightUnitor_monoidal`. This file restates these identities
+followed by arbitrary morphisms `φᵢ : tᵢ ⊗ pᵢ ⟶ qᵢ` out of the interchanged factors, in the form
+in which they compare composites of such morphisms. These are the identities behind the
+componentwise tensor product of morphisms of the form `t ⊗ p ⟶ q`, as in Quillen's category
+`S⁻¹S`.
+
+In a symmetric monoidal category, `tensorμ` also commutes with the braiding
+(`TauCeti.tensorμ_comp_braiding`): the tensor product `C × C ⥤ C` is then a braided functor.
+This generalises Mathlib's `CategoryTheory.SymmetricCategory.tensorμ_braid_swap`, the case
+`X₁ = X₂` and `Y₁ = Y₂`. In a category which is only braided this fails.
+
+## References
+
+* C. A. Weibel, *The K-book: An Introduction to Algebraic K-theory*, Grad. Stud. Math. 145, AMS,
+  2013, Chapter IV, Definition 4.2, p. IV.37.
+-/
+
+public section
+
+universe v u
+
+open CategoryTheory MonoidalCategory BraidedCategory
+
+namespace TauCeti
+
+section Braided
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [BraidedCategory C]
+
+/-- Naturality of `tensorμ` in `t₁` and `t₂`, followed by morphisms `φ : s₁ ⊗ p ⟶ r` and
+`ψ : s₂ ⊗ q ⟶ r'`: applying `f₁ ⊗ f₂` before interchanging is interchanging and then precomposing
+`φ` and `ψ` with `f₁ ▷ p` and `f₂ ▷ q`. -/
+@[reassoc]
+theorem whiskerRight_tensorμ_comp_tensorHom {t₁ t₂ s₁ s₂ p q r r' : C} (f₁ : t₁ ⟶ s₁)
+    (f₂ : t₂ ⟶ s₂) (φ : s₁ ⊗ p ⟶ r) (ψ : s₂ ⊗ q ⟶ r') :
+    (f₁ ⊗ₘ f₂) ▷ (p ⊗ q) ≫ tensorμ s₁ s₂ p q ≫ (φ ⊗ₘ ψ) =
+      tensorμ t₁ t₂ p q ≫ ((f₁ ▷ p ≫ φ) ⊗ₘ (f₂ ▷ q ≫ ψ)) := by
+  rw [tensorμ_natural_left_assoc, tensorHom_comp_tensorHom]
+
+/-- Left unitality of `tensorμ` followed by morphisms `f : p ⟶ p'` and `g : q ⟶ q'`: removing the
+units from `(𝟙_ C ⊗ 𝟙_ C) ⊗ (p ⊗ q)` and applying `f ⊗ g` is interchanging, removing the unit in
+each factor, and applying `f ⊗ g`. -/
+@[reassoc]
+theorem leftUnitor_whiskerRight_comp_leftUnitor_comp_tensorHom {p q p' q' : C} (f : p ⟶ p')
+    (g : q ⟶ q') :
+    (λ_ (𝟙_ C)).hom ▷ (p ⊗ q) ≫ (λ_ (p ⊗ q)).hom ≫ (f ⊗ₘ g) =
+      tensorμ (𝟙_ C) (𝟙_ C) p q ≫ (((λ_ p).hom ≫ f) ⊗ₘ ((λ_ q).hom ≫ g)) := by
+  rw [tensor_left_unitality]
+  simp only [Category.assoc, hom_inv_whiskerRight_assoc, tensorHom_comp_tensorHom]
+
+/-- Associativity of `tensorμ` followed by morphisms `φᵢ : tᵢ ⊗ pᵢ ⟶ qᵢ` and
+`ψᵢ : sᵢ ⊗ qᵢ ⟶ rᵢ`: interchanging `(s₁ ⊗ s₂) ⊗ (t₁ ⊗ t₂)` and then `(s₁ ⊗ t₁) ⊗ (s₂ ⊗ t₂)` with
+`p₁ ⊗ p₂` before applying `φᵢ` and `ψᵢ` in each factor is interchanging `t₁ ⊗ t₂` with
+`p₁ ⊗ p₂`, applying `φ₁ ⊗ φ₂`, and then interchanging `s₁ ⊗ s₂` with `q₁ ⊗ q₂` and applying
+`ψ₁ ⊗ ψ₂`. -/
+@[reassoc]
+theorem tensorμ_whiskerRight_comp_tensorμ_comp_tensorHom {s₁ s₂ t₁ t₂ p₁ p₂ q₁ q₂ r₁ r₂ : C}
+    (φ₁ : t₁ ⊗ p₁ ⟶ q₁) (φ₂ : t₂ ⊗ p₂ ⟶ q₂) (ψ₁ : s₁ ⊗ q₁ ⟶ r₁) (ψ₂ : s₂ ⊗ q₂ ⟶ r₂) :
+    tensorμ s₁ s₂ t₁ t₂ ▷ (p₁ ⊗ p₂) ≫ tensorμ (s₁ ⊗ t₁) (s₂ ⊗ t₂) p₁ p₂ ≫
+        (((α_ s₁ t₁ p₁).hom ≫ s₁ ◁ φ₁ ≫ ψ₁) ⊗ₘ ((α_ s₂ t₂ p₂).hom ≫ s₂ ◁ φ₂ ≫ ψ₂)) =
+      (α_ (s₁ ⊗ s₂) (t₁ ⊗ t₂) (p₁ ⊗ p₂)).hom ≫
+        (s₁ ⊗ s₂) ◁ (tensorμ t₁ t₂ p₁ p₂ ≫ (φ₁ ⊗ₘ φ₂)) ≫ tensorμ s₁ s₂ q₁ q₂ ≫ (ψ₁ ⊗ₘ ψ₂) := by
+  rw [← tensorHom_comp_tensorHom, ← tensorHom_comp_tensorHom, tensor_associativity_assoc,
+    whiskerLeft_comp, Category.assoc, tensorμ_natural_right_assoc]
+
+/-- Compatibility of `tensorμ` with the associators, followed by morphisms
+`φᵢ : tᵢ ⊗ pᵢ ⟶ qᵢ`: the two ways of interchanging `t₁ ⊗ t₂ ⊗ t₃` with `p₁ ⊗ p₂ ⊗ p₃`,
+bracketed on the right or on the left, agree up to the associators. -/
+@[reassoc]
+theorem associator_whiskerRight_comp_whiskerLeft_associator_comp_tensorμ
+    {t₁ t₂ t₃ p₁ p₂ p₃ q₁ q₂ q₃ : C} (φ₁ : t₁ ⊗ p₁ ⟶ q₁) (φ₂ : t₂ ⊗ p₂ ⟶ q₂)
+    (φ₃ : t₃ ⊗ p₃ ⟶ q₃) :
+    (α_ t₁ t₂ t₃).hom ▷ ((p₁ ⊗ p₂) ⊗ p₃) ≫ (t₁ ⊗ t₂ ⊗ t₃) ◁ (α_ p₁ p₂ p₃).hom ≫
+        tensorμ t₁ (t₂ ⊗ t₃) p₁ (p₂ ⊗ p₃) ≫ (φ₁ ⊗ₘ (tensorμ t₂ t₃ p₂ p₃ ≫ (φ₂ ⊗ₘ φ₃))) =
+      tensorμ (t₁ ⊗ t₂) t₃ (p₁ ⊗ p₂) p₃ ≫ ((tensorμ t₁ t₂ p₁ p₂ ≫ (φ₁ ⊗ₘ φ₂)) ⊗ₘ φ₃) ≫
+        (α_ q₁ q₂ q₃).hom := by
+  have h₁ : φ₁ ⊗ₘ (tensorμ t₂ t₃ p₂ p₃ ≫ (φ₂ ⊗ₘ φ₃)) =
+      (t₁ ⊗ p₁) ◁ tensorμ t₂ t₃ p₂ p₃ ≫ (φ₁ ⊗ₘ (φ₂ ⊗ₘ φ₃)) := by
+    rw [← id_tensorHom, tensorHom_comp_tensorHom, Category.id_comp]
+  have h₂ : (tensorμ t₁ t₂ p₁ p₂ ≫ (φ₁ ⊗ₘ φ₂)) ⊗ₘ φ₃ =
+      tensorμ t₁ t₂ p₁ p₂ ▷ (t₃ ⊗ p₃) ≫ ((φ₁ ⊗ₘ φ₂) ⊗ₘ φ₃) := by
+    rw [← tensorHom_id, tensorHom_comp_tensorHom, Category.id_comp]
+  rw [← tensorHom_def_assoc, h₁, ← associator_monoidal_assoc, h₂, Category.assoc,
+    associator_naturality]
+
+/-- Left unitality of `tensorμ` followed by a morphism `φ : t ⊗ p ⟶ q`: removing the units from
+`(𝟙_ C ⊗ t) ⊗ (𝟙_ C ⊗ p)` and applying `φ` is interchanging, applying `λ_ (𝟙_ C) ⊗ φ`, and
+removing the remaining unit. -/
+@[reassoc]
+theorem leftUnitor_whiskerRight_comp_whiskerLeft_leftUnitor_comp {t p q : C}
+    (φ : t ⊗ p ⟶ q) :
+    (λ_ t).hom ▷ (𝟙_ C ⊗ p) ≫ t ◁ (λ_ p).hom ≫ φ =
+      tensorμ (𝟙_ C) t (𝟙_ C) p ≫ ((λ_ (𝟙_ C)).hom ⊗ₘ φ) ≫ (λ_ q).hom := by
+  rw [← tensorHom_def_assoc, leftUnitor_monoidal_assoc, tensorHom_def_assoc,
+    leftUnitor_naturality]
+
+/-- Right unitality of `tensorμ` followed by a morphism `φ : t ⊗ p ⟶ q`: removing the units from
+`(t ⊗ 𝟙_ C) ⊗ (p ⊗ 𝟙_ C)` and applying `φ` is interchanging, applying `φ ⊗ λ_ (𝟙_ C)`, and
+removing the remaining unit. -/
+@[reassoc]
+theorem rightUnitor_whiskerRight_comp_whiskerLeft_rightUnitor_comp {t p q : C}
+    (φ : t ⊗ p ⟶ q) :
+    (ρ_ t).hom ▷ (p ⊗ 𝟙_ C) ≫ t ◁ (ρ_ p).hom ≫ φ =
+      tensorμ t (𝟙_ C) p (𝟙_ C) ≫ (φ ⊗ₘ (λ_ (𝟙_ C)).hom) ≫ (ρ_ q).hom := by
+  rw [← tensorHom_def_assoc, rightUnitor_monoidal_assoc, tensorHom_def'_assoc,
+    rightUnitor_naturality]
+
+end Braided
+
+section Symmetric
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [SymmetricCategory C]
+
+/-- In a symmetric monoidal category, `tensorμ` commutes with the braiding: interchanging and then
+braiding `X₁ ⊗ Y₁` past `X₂ ⊗ Y₂` is braiding `X₁` past `X₂` and `Y₁` past `Y₂` and then
+interchanging. -/
+@[reassoc]
+theorem tensorμ_comp_braiding (X₁ X₂ Y₁ Y₂ : C) :
+    tensorμ X₁ X₂ Y₁ Y₂ ≫ (β_ (X₁ ⊗ Y₁) (X₂ ⊗ Y₂)).hom =
+      ((β_ X₁ X₂).hom ⊗ₘ (β_ Y₁ Y₂).hom) ≫ tensorμ X₂ X₁ Y₂ Y₁ := by
+  simp [tensorμ, SymmetricCategory.braiding_swap_eq_inv_braiding Y₁ X₂, tensorHom_def]
+
+/-- In a symmetric monoidal category, `tensorμ` followed by morphisms `φᵢ : tᵢ ⊗ pᵢ ⟶ qᵢ` commutes
+with the braiding: braiding `t₁` past `t₂` and `p₁` past `p₂`, interchanging, and applying
+`φ₂ ⊗ φ₁` is interchanging, applying `φ₁ ⊗ φ₂`, and braiding `q₁` past `q₂`. -/
+@[reassoc]
+theorem braiding_whiskerRight_comp_whiskerLeft_braiding_comp_tensorμ {t₁ t₂ p₁ p₂ q₁ q₂ : C}
+    (φ₁ : t₁ ⊗ p₁ ⟶ q₁) (φ₂ : t₂ ⊗ p₂ ⟶ q₂) :
+    (β_ t₁ t₂).hom ▷ (p₁ ⊗ p₂) ≫ (t₂ ⊗ t₁) ◁ (β_ p₁ p₂).hom ≫ tensorμ t₂ t₁ p₂ p₁ ≫
+        (φ₂ ⊗ₘ φ₁) =
+      tensorμ t₁ t₂ p₁ p₂ ≫ (φ₁ ⊗ₘ φ₂) ≫ (β_ q₁ q₂).hom := by
+  rw [← tensorHom_def_assoc, ← tensorμ_comp_braiding_assoc, braiding_naturality]
+
+end Symmetric
+
+end TauCeti

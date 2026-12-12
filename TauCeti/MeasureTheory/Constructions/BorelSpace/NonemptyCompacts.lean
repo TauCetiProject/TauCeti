@@ -1,0 +1,139 @@
+/-
+Copyright (c) 2026 Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Group.Measure
+public import TauCeti.Topology.Sets.VietorisTopology
+
+/-!
+# The Borel structure of the nonempty compact sets, and sets of translates hitting a closed set
+
+The nonempty compact subsets of a topological space carry Mathlib's Vietoris topology, which for
+a metric space is the topology of the Hausdorff metric. Mathlib gives them no measurable
+structure; this file names the Borel σ-algebra of that topology and proves that the pairs
+`(g, K)` for which the translate `g • K` hits a closed set `F` form a closed set. These pairs
+form a measurable set for the product σ-algebra when the acting space has measurable open sets
+and either factor of the product is second countable. Fubini's theorem gives the measure of
+any measurable hitting set for a product measure. This is the
+measure-theoretic input of the hitting numbers of germ-grain models: the grains hitting `F` are
+counted by a random measure evaluated at that set.
+
+## Main definitions
+
+* `TauCeti.compactsMeasurableSpace X`: the Borel σ-algebra of `TopologicalSpace.NonemptyCompacts X`,
+  an abbreviation meant to be used as a local instance.
+
+## Main results
+
+* `TauCeti.compactsMeasurableSpace_def`, `TauCeti.borelSpace_nonemptyCompacts`: the σ-algebra is
+  the Borel σ-algebra.
+* `TauCeti.isClosed_setOf_smul_inter_nonempty` and its additive form
+  `isClosed_setOf_vadd_inter_nonempty`: for a continuous action and a closed set `F`, the set of
+  pairs `(g, K)` with `g • K` hitting `F` is closed.
+* `TauCeti.measurableSet_setOf_smul_inter_nonempty` and
+  `measurableSet_setOf_vadd_inter_nonempty`: this set is measurable for the product σ-algebra
+  when the acting space has measurable open sets and either product factor is second countable.
+* `MeasureTheory.Measure.prod_setOf_smul_inter_nonempty` and
+  `MeasureTheory.Measure.prod_setOf_vadd_inter_nonempty`: in a group, the `μ ⊗ Q`-measure of
+  the set is `∫⁻ K, μ (F / K) ∂Q`, additively `∫⁻ K, μ (F - K) ∂Q`.
+
+The measure formula follows R. Schneider and W. Weil, *Stochastic and Integral Geometry*,
+Springer, 2008, proof of Theorem 9.1.1, p. 380. The statements are adapted from B. Braams,
+`lean-MSSS`, `MSSS/StochasticGeometry/RandomClosedSets.lean`
+(<https://github.com/bjbraams/lean-MSSS>), where the grains are closed sets with the Fell
+σ-algebra.
+-/
+
+public section
+
+open MeasureTheory Set TopologicalSpace
+open scoped Pointwise ENNReal
+
+namespace TauCeti
+
+/-- The Borel σ-algebra of the nonempty compact subsets of a topological space, for the Vietoris
+topology; on a metric space this is the topology of the Hausdorff metric. It is an
+abbreviation, to be used as a local instance. -/
+abbrev compactsMeasurableSpace (X : Type*) [TopologicalSpace X] :
+    MeasurableSpace (NonemptyCompacts X) :=
+  borel (NonemptyCompacts X)
+
+/-- The σ-algebra `TauCeti.compactsMeasurableSpace X` is the Borel σ-algebra of the nonempty
+compact sets. -/
+theorem compactsMeasurableSpace_def (X : Type*) [TopologicalSpace X] :
+    compactsMeasurableSpace X = borel (NonemptyCompacts X) :=
+  (rfl)
+
+attribute [local instance] compactsMeasurableSpace
+
+/-- With the σ-algebra `TauCeti.compactsMeasurableSpace`, the nonempty compact sets form a Borel
+space. -/
+theorem borelSpace_nonemptyCompacts (X : Type*) [TopologicalSpace X] :
+    BorelSpace (NonemptyCompacts X) :=
+  ⟨compactsMeasurableSpace_def X⟩
+
+end TauCeti
+
+attribute [local instance] TauCeti.compactsMeasurableSpace
+
+namespace TauCeti
+
+variable {M α : Type*} [TopologicalSpace M] [TopologicalSpace α]
+
+/-- For a continuous action of `M` on `α` and a closed set `F`, the pairs `(g, K)` for
+which `g • K` hits `F` form a measurable set for the product σ-algebra, provided `M` has
+measurable open sets and either `M` or the Vietoris space of nonempty compact sets is second
+countable. -/
+@[to_additive /-- For a continuous additive action of `M` on `α` and a closed set `F`, the
+pairs `(g, K)` for which `g +ᵥ K` hits `F` form a measurable set for the product σ-algebra,
+provided `M` has measurable open sets and either `M` or the Vietoris space of nonempty compact
+sets is second countable. -/]
+theorem measurableSet_setOf_smul_inter_nonempty [MeasurableSpace M] [OpensMeasurableSpace M]
+    [SecondCountableTopologyEither M (NonemptyCompacts α)] [SMul M α] [ContinuousSMul M α]
+    {F : Set α} (hF : IsClosed F) :
+    MeasurableSet {p : M × NonemptyCompacts α | ((p.1 • (p.2 : Set α)) ∩ F).Nonempty} := by
+  have : BorelSpace (NonemptyCompacts α) := TauCeti.borelSpace_nonemptyCompacts α
+  exact (isClosed_setOf_smul_inter_nonempty hF).measurableSet
+
+end TauCeti
+
+/-- For s-finite measures `μ` on a group `E` and `Q` on its nonempty compact sets, a
+measurable set of pairs `(x, K)` for which `x • K` hits `F` has `μ ⊗ Q`-measure
+`∫⁻ K, μ (F / K) ∂Q`. No compatibility between the group operations and the topology or
+σ-algebra is needed beyond measurability of this hitting set. -/
+@[to_additive MeasureTheory.Measure.prod_setOf_vadd_inter_nonempty
+/-- For s-finite measures `μ` on an additive group `E` and `Q` on its nonempty compact sets,
+a measurable set of pairs `(x, K)` for which `x +ᵥ K` hits `F` has `μ ⊗ Q`-measure
+`∫⁻ K, μ (F - K) ∂Q`. No compatibility between the group operations and the topology or
+σ-algebra is needed beyond measurability of this hitting set. -/]
+theorem MeasureTheory.Measure.prod_setOf_smul_inter_nonempty {E : Type*} [TopologicalSpace E]
+    [MeasurableSpace E] [Group E] (μ : Measure E) [SFinite μ]
+    (Q : Measure (NonemptyCompacts E)) [SFinite Q] {F : Set E}
+    (hF : MeasurableSet {p : E × NonemptyCompacts E |
+      ((p.1 • (p.2 : Set E)) ∩ F).Nonempty}) :
+    μ.prod Q {p : E × NonemptyCompacts E | ((p.1 • (p.2 : Set E)) ∩ F).Nonempty} =
+      ∫⁻ K, μ (F / (K : Set E)) ∂Q := by
+  rw [Measure.prod_apply_symm hF]
+  refine lintegral_congr fun K ↦ congrArg μ ?_
+  ext x
+  simp only [mem_preimage, mem_ofPred_eq, Set.smul_inter_nonempty_iff', Set.mem_div]
+  aesop
+
+/-- For a negation-invariant s-finite measure `μ` on an additive group and an
+s-finite grain measure `Q`, the scaled intensity of a measurable hitting set is the scale
+times the mean measure of `K - F`. Negation exchanges `F - K` and `K - F`. -/
+theorem MeasureTheory.Measure.prod_smul_setOf_vadd_inter_nonempty {E : Type*}
+    [TopologicalSpace E] [MeasurableSpace E] [AddGroup E] [MeasurableNeg E]
+    (μ : Measure E) [SFinite μ] [μ.IsNegInvariant] (c : ℝ≥0∞)
+    (Q : Measure (NonemptyCompacts E)) [SFinite Q] {F : Set E}
+    (hF : MeasurableSet {p : E × NonemptyCompacts E |
+      ((p.1 +ᵥ (p.2 : Set E)) ∩ F).Nonempty}) :
+    (c • μ).prod Q {p : E × NonemptyCompacts E |
+      ((p.1 +ᵥ (p.2 : Set E)) ∩ F).Nonempty} =
+      c * ∫⁻ K, μ ((K : Set E) - F) ∂Q := by
+  rw [Measure.prod_smul_left, smul_apply, smul_eq_mul,
+    Measure.prod_setOf_vadd_inter_nonempty μ Q hF]
+  simp_rw [← neg_sub F, Measure.measure_neg]

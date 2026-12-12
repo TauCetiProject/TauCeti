@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.Vortex.Divisor.Kernel.Metric
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
+import TauCeti.Analysis.Calculus.ContDiff.Compact
+import TauCeti.Analysis.Calculus.ContDiff.ContinuousLinearMap
 import TauCeti.Analysis.Normed.Operator.CompactFamily
 
 /-!
@@ -75,6 +77,20 @@ window of divisors is at most a constant times `(|∂_s σ| + |∂_t σ|) |γ|`
 (`TauCeti.Vortex.exists_norm_orthogonalLeftInverse_fderiv_add_compLpL_fderiv_sub_le`).
 In Taubes's rescaled coordinates `∂σ = O(h)`, so it is a perturbation of order `h` of `2 ∂bar`.
 
+**Arbitrary families.** A family `u` of `L²` fields along the moving divisor need not take values
+in the kernels; its slow coordinates are `γ y = κ_{σ y} (u y)`, the divisor coordinates of
+`Π_{σ y} (u y)`. Differentiating `κ_c (F_c v) = v` gives `(∂_a κ)_c (F_c v) = -A_c(a) v`
+(`TauCeti.Vortex.fderiv_orthogonalLeftInverse_apply_normalizedVortexKernelFrame`),
+so the derivative of `κ_σ` only sees the fast part `u - Π_σ u` beyond the connection term:
+
+`κ_{σ x} (∂_d u) = ∇_d γ - (∂_{∂_d σ} κ)_{σ x} (u x - Π_{σ x} (u x))`
+
+(`TauCeti.Vortex.orthogonalLeftInverse_normalizedVortexKernelFrame_fderiv_eq_add_sub`). Hence the
+kernel coordinates of `∂_s u + J ∂_t u` are `∇_s γ + i ∇_t γ` up to a term bounded over a compact
+window by a constant times `(|∂_s σ| + |∂_t σ|) ‖u - Π_σ u‖`
+(`TauCeti.Vortex.exists_norm_orthogonalLeftInverse_fderiv_add_compLpL_fderiv_sub_le_mul_norm_sub`):
+the motion of the divisor couples the slow equation to the fast part only at order `|∂σ|`.
+
 ## Main definitions
 
 * `TauCeti.Vortex.normalizedVortexKernelConnectionForm`: the connection form `A_c` of the `L²`
@@ -92,6 +108,13 @@ In Taubes's rescaled coordinates `∂σ = O(h)`, so it is a perturbation of orde
 * `TauCeti.Vortex.exists_norm_orthogonalLeftInverse_fderiv_add_compLpL_fderiv_sub_le`:
   it differs from `∂_s γ + i ∂_t γ` by at most a window constant times
   `(|∂_s σ| + |∂_t σ|) |γ|`.
+* `TauCeti.Vortex.`
+  `orthogonalLeftInverse_normalizedVortexKernelFrame_fderiv_add_compLpL_fderiv_eq_add_sub`:
+  for an arbitrary family `u` of `L²` fields with slow coordinates `γ = κ_σ u`, the kernel
+  coordinates of `∂_s u + J ∂_t u` are `∇_s γ + i ∇_t γ` minus the derivative of `κ_σ` applied to
+  the fast part `u - Π_σ u`.
+* `TauCeti.Vortex.exists_norm_orthogonalLeftInverse_fderiv_add_compLpL_fderiv_sub_le_mul_norm_sub`:
+  that correction is at most a window constant times `(|∂_s σ| + |∂_t σ|) ‖u - Π_σ u‖`.
 
 ## References
 
@@ -323,5 +346,120 @@ theorem exists_norm_orthogonalLeftInverse_fderiv_add_compLpL_fderiv_sub_le
   exact add_le_add (h _ hw _ _) (h _ hw _ _)
 
 end Covariant
+
+/-! ### The kernel component of the derivative of an arbitrary family -/
+
+section Arbitrary
+
+variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+
+/-- **The derivative of the kernel coordinates on a kernel field is minus the connection form.**
+Differentiating `κ_c (F_c v) = v` in a direction `a` of the divisor coordinates gives
+`(∂_a κ)_c (F_c v) = -A_c(a) v`. -/
+theorem fderiv_orthogonalLeftInverse_apply_normalizedVortexKernelFrame (c a v : Fin m → ℂ) :
+    fderiv ℝ (fun c' ↦ (normalizedVortexKernelFrame hm c').orthogonalLeftInverse) c a
+        (normalizedVortexKernelFrame hm c v) =
+      -normalizedVortexKernelConnectionForm hm c a v :=
+  ((contDiff_orthogonalLeftInverse_normalizedVortexKernelFrame hm).differentiable (by simp)
+    c).hasFDerivAt.apply_apply_eq_neg_of_eventually_comp_eq_id
+    (((contDiff_normalizedVortexKernelFrame hm).differentiable (by simp) c).hasFDerivAt)
+    (.of_forall fun c' ↦ ContinuousLinearMap.orthogonalLeftInverse_comp_self
+      (hasLeftInverse_normalizedVortexKernelFrame hm c')) a v
+
+/-- **The kernel component of the derivative of an arbitrary family of `L²` fields.** Let `σ` be a
+family of divisor coordinates and `u` a family of `L²` fields, differentiable at `x`, with slow
+coordinates `γ y = κ_{σ y} (u y)`. The kernel coordinates at `y_{σ x}` of the derivative of `u` in
+a direction `d` are the covariant derivative `∂_d γ + A_{σ x}(∂_d σ) γ` minus the derivative of the
+kernel coordinates `κ` in the direction `∂_d σ`, applied to the fast part `u x - Π_{σ x} (u x)`. -/
+theorem orthogonalLeftInverse_normalizedVortexKernelFrame_fderiv_eq_add_sub {σ : X → Fin m → ℂ}
+    {u : X → L²ℝ⁴} {x : X} (hσ : DifferentiableAt ℝ σ x) (hu : DifferentiableAt ℝ u x) (d : X) :
+    (normalizedVortexKernelFrame hm (σ x)).orthogonalLeftInverse (fderiv ℝ u x d) =
+      fderiv ℝ (fun y ↦ (normalizedVortexKernelFrame hm (σ y)).orthogonalLeftInverse (u y)) x d +
+        normalizedVortexKernelConnectionForm hm (σ x) (fderiv ℝ σ x d)
+          ((normalizedVortexKernelFrame hm (σ x)).orthogonalLeftInverse (u x)) -
+        fderiv ℝ (fun c ↦ (normalizedVortexKernelFrame hm c).orthogonalLeftInverse) (σ x)
+          (fderiv ℝ σ x d)
+          (u x - (weakGaugeFixedKernel (normalizedVortex (σ x))).starProjection (u x)) := by
+  have hκ := ((contDiff_orthogonalLeftInverse_normalizedVortexKernelFrame hm).differentiable
+    (by simp) (σ x)).hasFDerivAt
+  have h : HasFDerivAt
+      (fun y ↦ (normalizedVortexKernelFrame hm (σ y)).orthogonalLeftInverse (u y)) _ x :=
+    (hκ.comp x hσ.hasFDerivAt).clm_apply hu.hasFDerivAt
+  rw [h.fderiv]
+  simp only [add_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
+    ContinuousLinearMap.flip_apply]
+  -- The kernel part of `u x` is `F_{σ x} (κ_{σ x} (u x))`, on which `∂κ` is `-A`.
+  rw [← normalizedVortexKernelFrame_orthogonalLeftInverse_apply hm, map_sub,
+    fderiv_orthogonalLeftInverse_apply_normalizedVortexKernelFrame]
+  abel
+
+variable {σ : ℂ → Fin m → ℂ} {u : ℂ → L²ℝ⁴} {w : ℂ}
+
+/-- **The kernel component of the paired base coupling on an arbitrary family.** Let
+`σ : ℂ → ℂᵐ` be a family of divisor coordinates and `u` a family of `L²` fields over the base
+`w = s + i t`, real differentiable at `w`, with slow coordinates `γ w' = κ_{σ w'} (u w')`. The
+kernel coordinates at `y_{σ w}` of `∂_s u + J ∂_t u` are `∇_s γ + i ∇_t γ`, for the covariant
+derivative `∇_d γ = ∂_d γ + A_{σ w}(∂_d σ) γ` of the `L²` connection, minus
+`(∂_{∂_s σ} κ + i ∂_{∂_t σ} κ)` applied to the fast part `u w - Π_{σ w} (u w)`. -/
+theorem orthogonalLeftInverse_normalizedVortexKernelFrame_fderiv_add_compLpL_fderiv_eq_add_sub
+    (hσ : DifferentiableAt ℝ σ w) (hu : DifferentiableAt ℝ u w) :
+    (normalizedVortexKernelFrame hm (σ w)).orthogonalLeftInverse
+        (fderiv ℝ u w 1 + (Jℝ⁴).compLpL 2 volume (fderiv ℝ u w I)) =
+      (fderiv ℝ (fun w' ↦
+            (normalizedVortexKernelFrame hm (σ w')).orthogonalLeftInverse (u w')) w 1 +
+          normalizedVortexKernelConnectionForm hm (σ w) (fderiv ℝ σ w 1)
+            ((normalizedVortexKernelFrame hm (σ w)).orthogonalLeftInverse (u w))) +
+        I • (fderiv ℝ (fun w' ↦
+              (normalizedVortexKernelFrame hm (σ w')).orthogonalLeftInverse (u w')) w I +
+          normalizedVortexKernelConnectionForm hm (σ w) (fderiv ℝ σ w I)
+            ((normalizedVortexKernelFrame hm (σ w)).orthogonalLeftInverse (u w))) -
+        (fderiv ℝ (fun c ↦ (normalizedVortexKernelFrame hm c).orthogonalLeftInverse) (σ w)
+            (fderiv ℝ σ w 1)
+            (u w - (weakGaugeFixedKernel (normalizedVortex (σ w))).starProjection (u w)) +
+          I • fderiv ℝ (fun c ↦ (normalizedVortexKernelFrame hm c).orthogonalLeftInverse) (σ w)
+            (fderiv ℝ σ w I)
+            (u w - (weakGaugeFixedKernel (normalizedVortex (σ w))).starProjection (u w))) := by
+  rw [map_add, orthogonalLeftInverse_normalizedVortexKernelFrame_compLpL_apply hm,
+    orthogonalLeftInverse_normalizedVortexKernelFrame_fderiv_eq_add_sub hm hσ hu,
+    orthogonalLeftInverse_normalizedVortexKernelFrame_fderiv_eq_add_sub hm hσ hu, smul_sub]
+  abel
+
+/-- **The motion of the divisor couples the slow equation to the fast part at the order of its
+velocity.** Over a compact window `S` of divisor coordinates there is `C ≥ 0` such that, in the
+setting of `TauCeti.Vortex.`
+`orthogonalLeftInverse_normalizedVortexKernelFrame_fderiv_add_compLpL_fderiv_eq_add_sub` with
+`σ w ∈ S`, the kernel coordinates of `∂_s u + J ∂_t u` differ from `∇_s γ + i ∇_t γ` by at most
+`C (|∂_s σ| + |∂_t σ|) ‖u w - Π_{σ w} (u w)‖`. -/
+theorem exists_norm_orthogonalLeftInverse_fderiv_add_compLpL_fderiv_sub_le_mul_norm_sub
+    {S : Set (Fin m → ℂ)} (hS : IsCompact S) :
+    ∃ C, 0 ≤ C ∧ ∀ (σ : ℂ → Fin m → ℂ) (u : ℂ → L²ℝ⁴) (w : ℂ), σ w ∈ S →
+      DifferentiableAt ℝ σ w → DifferentiableAt ℝ u w →
+      ‖(normalizedVortexKernelFrame hm (σ w)).orthogonalLeftInverse
+          (fderiv ℝ u w 1 + (Jℝ⁴).compLpL 2 volume (fderiv ℝ u w I)) -
+          ((fderiv ℝ (fun w' ↦
+                (normalizedVortexKernelFrame hm (σ w')).orthogonalLeftInverse (u w')) w 1 +
+              normalizedVortexKernelConnectionForm hm (σ w) (fderiv ℝ σ w 1)
+                ((normalizedVortexKernelFrame hm (σ w)).orthogonalLeftInverse (u w))) +
+            I • (fderiv ℝ (fun w' ↦
+                (normalizedVortexKernelFrame hm (σ w')).orthogonalLeftInverse (u w')) w I +
+              normalizedVortexKernelConnectionForm hm (σ w) (fderiv ℝ σ w I)
+                ((normalizedVortexKernelFrame hm (σ w)).orthogonalLeftInverse (u w))))‖ ≤
+        C * (‖fderiv ℝ σ w 1‖ + ‖fderiv ℝ σ w I‖) *
+          ‖u w - (weakGaugeFixedKernel (normalizedVortex (σ w))).starProjection (u w)‖ := by
+  obtain ⟨C, hC⟩ := hS.exists_norm_fderiv_le (f := fun c ↦
+    (normalizedVortexKernelFrame hm c).orthogonalLeftInverse) (n := ∞) (by simp) fun c _ ↦
+    (contDiff_orthogonalLeftInverse_normalizedVortexKernelFrame hm).contDiffAt
+  refine ⟨C, C.coe_nonneg, fun σ u w hw hσ hu ↦ ?_⟩
+  set D := fderiv ℝ (fun c ↦ (normalizedVortexKernelFrame hm c).orthogonalLeftInverse) (σ w)
+  set f := u w - (weakGaugeFixedKernel (normalizedVortex (σ w))).starProjection (u w)
+  have hb (a : Fin m → ℂ) : ‖D a f‖ ≤ C * ‖a‖ * ‖f‖ :=
+    (D.le_opNorm₂ a f).trans (by gcongr; exact hC _ hw)
+  rw [orthogonalLeftInverse_normalizedVortexKernelFrame_fderiv_add_compLpL_fderiv_eq_add_sub hm hσ
+    hu, sub_sub_cancel_left, norm_neg]
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_smul, norm_I, one_mul, mul_add, add_mul]
+  exact add_le_add (hb _) (hb _)
+
+end Arbitrary
 
 end TauCeti.Vortex

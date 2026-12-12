@@ -52,7 +52,9 @@ product closes the arc between them into an orbit that contains only one of the 
 merging statement `TauCeti.sameCycle_swap_mul_of_mem_periodicPts_of_not_sameCycle` does need is that
 the orbit being walked round comes back to its starting point, that is, that `b` is periodic for
 `σ`. Every point of a finite type is periodic (`Function.Injective.mem_periodicPts`), which is how
-the merging orbit-count steps below supply that.
+the merging orbit-count steps below supply that. In particular, a transposition of two points on
+two disjoint cycles of a permutation of a finite type merges them into one cycle
+(`Equiv.Perm.IsCycleOn.swap_mul_union`).
 
 ⚠ That periodicity is essential for merging rather than a convenience. For the shift on two
 disjoint copies of `ℤ`, with `a` and `b` the two origins, the product `Equiv.swap a b * σ` cuts
@@ -223,6 +225,35 @@ theorem sameCycle_swap_mul_of_mem_periodicPts_of_not_sameCycle
     h (SameCycle.symm (⟨(i : ℤ), by simpa using hcon⟩ : σ.SameCycle b a))
   refine SameCycle.symm (⟨(m : ℤ), ?_⟩ : (Equiv.swap a b * σ).SameCycle b a)
   simpa using pow_swap_mul_apply_eq hmpos (fun i hi him => ⟨hna i, hmin i hi him⟩) hmb
+
+/-- **Merging two cycles by a transposition.** If `σ` is one cycle on `s` and one cycle on a
+disjoint set `t` of a finite type, then for `a ∈ s` and `b ∈ t` the product `Equiv.swap a b * σ`
+is one cycle on `s ∪ t`. -/
+theorem _root_.Equiv.Perm.IsCycleOn.swap_mul_union [Finite α] {s t : Set α}
+    (hs : σ.IsCycleOn s) (ht : σ.IsCycleOn t) (hst : Disjoint s t) (ha : a ∈ s) (hb : b ∈ t) :
+    (Equiv.swap a b * σ).IsCycleOn (s ∪ t) := by
+  have hmaps : Set.MapsTo (Equiv.swap a b * σ) (s ∪ t) (s ∪ t) := by
+    intro x hx
+    have hσx : σ x ∈ s ∪ t := hx.imp (fun h => hs.1.mapsTo h) (fun h => ht.1.mapsTo h)
+    rw [Equiv.Perm.mul_apply]
+    by_cases h1 : σ x = a
+    · rw [h1, Equiv.swap_apply_left]; exact Or.inr hb
+    by_cases h2 : σ x = b
+    · rw [h2, Equiv.swap_apply_right]; exact Or.inl ha
+    rw [Equiv.swap_apply_of_ne_of_ne h1 h2]; exact hσx
+  have hns : ¬ σ.SameCycle a b := by
+    intro h
+    obtain ⟨n, hn⟩ := h.exists_nat_pow_eq
+    have hmem : (σ ^ n) a ∈ s := by rw [Equiv.Perm.coe_pow]; exact hs.1.mapsTo.iterate n ha
+    exact Set.disjoint_left.mp hst (hn ▸ hmem) hb
+  have hab := sameCycle_swap_mul_of_mem_periodicPts_of_not_sameCycle
+    (σ.injective.mem_periodicPts b) hns
+  have hto : ∀ x ∈ s ∪ t, (Equiv.swap a b * σ).SameCycle x a := by
+    rintro x (hx | hx)
+    · exact hab.swap_mul_of_sameCycle (hs.2 hx ha)
+    · exact (hab.swap_mul_of_sameCycle (ht.2 hx hb)).trans hab.symm
+  exact ⟨((Set.toFinite _).injOn_iff_bijOn_of_mapsTo hmaps).mp (Equiv.injective _).injOn,
+    fun x hx y hy => (hto x hx).trans (hto y hy).symm⟩
 
 /-- The data from the closed arc used in the splitting step: `a` remains periodic under the
 product, while `a` and `b` no longer share an orbit. -/

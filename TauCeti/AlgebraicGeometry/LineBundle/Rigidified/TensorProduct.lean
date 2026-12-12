@@ -401,6 +401,14 @@ lemma pullbackHom_apply (w : s' ≫ h = g ≫ s) (a : RigidifiedLineBundleClass 
     pullbackHom w a = pullback w a :=
   (rfl)
 
+/-- Pullback homomorphisms along two stacked squares compose to the pullback homomorphism along
+the composite square. -/
+lemma pullbackHom_comp {T'' Y'' : Scheme.{u}} {s'' : T'' ⟶ Y''} {h' : Y'' ⟶ Y'}
+    {g' : T'' ⟶ T'} {h'' : Y'' ⟶ Y} {g'' : T'' ⟶ T} (hh : h' ≫ h = h'') (hg : g' ≫ g = g'')
+    (w : s' ≫ h = g ≫ s) (w' : s'' ≫ h' = g' ≫ s') (w'' : s'' ≫ h'' = g'' ≫ s) :
+    (pullbackHom w').comp (pullbackHom w) = pullbackHom w'' :=
+  MonoidHom.ext (pullback_comp hh hg w w' w'')
+
 /-- Pullback of classes of rigidified line bundles along a commutative square preserves the
 identity class. -/
 @[simp]

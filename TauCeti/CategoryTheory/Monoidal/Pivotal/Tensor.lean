@@ -171,7 +171,7 @@ theorem leftTrace_tensorHom {X Y : C} (f : X ⟶ X) (g : Y ⟶ Y) :
   -- Replace the dual `(X ⊗ Y)ᘁ` by `Yᘁ ⊗ Xᘁ` with the tensor product pairings.
   rw [leftTrace_def, ← rightDualTensorIso_hom_whiskerRight_evaluation, whisker_exchange_assoc,
     pivotalExactPairing_tensor_coevaluation_assoc]
-  refine (@ExactPairing.coevaluation_whiskerLeft_tensorHom_evaluation C _ _ _ _ _ _
+  refine (@ExactPairing.coevaluation_whiskerLeft_tensorHom_evaluation C _ _ _ _ _ _ _ _
     (pivotalExactPairing X) _ (pivotalExactPairing Y) _ f g).trans ?_
   rw [leftTrace_def, leftTrace_def]
 
@@ -182,7 +182,7 @@ theorem rightTrace_tensorHom {X Y : C} (f : X ⟶ X) (g : Y ⟶ Y) :
   -- Replace the dual `(X ⊗ Y)ᘁ` by `Yᘁ ⊗ Xᘁ` with the tensor product pairings.
   rw [rightTrace_def, pivotalExactPairing_tensor_evaluation, ← whisker_exchange_assoc,
     coevaluation_comp_whiskerLeft_rightDualTensorIso_hom_assoc]
-  refine (@ExactPairing.coevaluation_tensorHom_whiskerRight_evaluation C _ _ _ _ _ _
+  refine (@ExactPairing.coevaluation_tensorHom_whiskerRight_evaluation C _ _ _ _ _ _ _ _
     (pivotalExactPairing X) _ (pivotalExactPairing Y) _ f g).trans ?_
   rw [rightTrace_def, rightTrace_def]
 

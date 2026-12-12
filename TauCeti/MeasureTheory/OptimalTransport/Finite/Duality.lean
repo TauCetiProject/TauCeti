@@ -144,13 +144,6 @@ private def stdSimplexSet : Set (ι × κ → ℝ) :=
 /-- The cost of a real transport plan. -/
 private def costFun (c : ι × κ → ℝ) (f : ι × κ → ℝ) : ℝ := ∑ q, c q * f q
 
-namespace TransportMatrix
-
-private theorem cost_eq_costFun (c : ι × κ → ℝ) (A : TransportMatrix μ ν) :
-    A.cost c = costFun c A.toRealFun := A.cost_def c
-
-end TransportMatrix
-
 /-! ### The algebraic core
 
 The difference between the cost of a plan and the value of a pair of potentials is the total
@@ -178,7 +171,7 @@ the pointwise gap. -/
 theorem cost_sub_finiteDualValue (A : TransportMatrix μ ν) (c : ι × κ → ℝ) (φ : ι → ℝ)
     (ψ : κ → ℝ) :
     A.cost c - finiteDualValue μ ν φ ψ = ∑ q, (c q - φ q.1 - ψ q.2) * A.toRealFun q := by
-  rw [sum_gap_mul, ← cost_eq_costFun, finiteDualValue_def]
+  rw [sum_gap_mul, costFun, ← A.cost_def c, finiteDualValue_def]
   simp only [A.sum_toRealFun_row, A.sum_toRealFun_col, mul_comm]
   ring
 
@@ -279,7 +272,7 @@ theorem TransportMatrix.exists_forall_cost_le (c : ι × κ → ℝ) (μ : PMF �
   obtain ⟨f, hf, hmin⟩ := isCompact_realPlans.exists_isMinOn (realPlans_nonempty μ ν)
     (continuous_costFun c).continuousOn
   refine ⟨ofRealFun hf, fun B ↦ ?_⟩
-  rw [cost_ofRealFun, cost_eq_costFun]
+  rw [cost_ofRealFun, cost_def]
   exact isMinOn_iff.1 hmin _ B.toRealFun_mem_realPlans
 
 /-! ### Dual attainment

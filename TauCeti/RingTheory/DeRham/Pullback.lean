@@ -80,9 +80,10 @@ public section
 (`pullback_base_smul`). -/
 noncomputable def pullback (f : B →ₐ[A] C) (n : ℕ) :
     Forms A B n →ₛₗ[(f : B →+* C)] Forms A C n where
-  toFun ω := ⟨KaehlerDeRham.map f ω.val, KaehlerDeRham.mem_grading_natCast.mp <|
-    GradedFunLike.map_mem (KaehlerDeRham.map f)
-      (KaehlerDeRham.mem_grading_natCast.mpr ω.property)⟩
+  toFun ω := ⟨KaehlerDeRham.map f ω.val,
+    ExteriorAlgebra.mem_restrictScalarsIntegerGrading_natCast.mp <|
+      GradedFunLike.map_mem (KaehlerDeRham.map f)
+        (ExteriorAlgebra.mem_restrictScalarsIntegerGrading_natCast.mpr ω.property)⟩
   map_add' ω η := Subtype.ext (map_add (KaehlerDeRham.map f) ω.val η.val)
   map_smul' b ω := Subtype.ext (KaehlerDeRham.map_smul f b ω.val)
 

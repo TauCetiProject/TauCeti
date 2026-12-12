@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Slice
 public import TauCeti.AlgebraicTopology.SimplicialSet.Comma
 public import TauCeti.AlgebraicTopology.SimplicialSet.Horn
+public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Model
 
 /-!
 # Slices and coslices of quasicategories
@@ -42,6 +43,9 @@ fibrations (HTT Proposition 2.1.2.1). Those are proved through the pushout-join 
   restriction of cones `C_{/τ} ⟶ C_{/(Λ[m, j] ⟶ Δ[m] ⟶ C)}` is a trivial fibration; in particular
   (`SSet.slice.hasLiftingProperty_map_δ_one`) so is the restriction `C_{/g} ⟶ C_{/g(0)}` of cones
   over an edge `g` to cones over its source.
+* `SSet.rightFibration_sliceModelπ`, `SSet.leftFibration_cosliceModelπ`: for a quasicategory `X`,
+  the projections of the slice and coslice cone models of
+  `TauCeti.AlgebraicTopology.SimplicialSet.Slice.Model` are right and left fibrations.
 
 ## References
 
@@ -238,5 +242,26 @@ instance quasicategory [Quasicategory A] [Quasicategory B] : Quasicategory (comm
   quasicategory_of_innerFibration (π i b)
 
 end comma
+
+/-! ### Cone models of slices and coslices -/
+
+section coneModel
+
+variable {X : SSet.{u}} (x y : X _⦋0⦌)
+
+/-- The cone projection inherits the right fibration structure of the slice. -/
+instance rightFibration_sliceModelπ [X.Quasicategory] : RightFibration (sliceModelπ X y) := by
+  rw [← Iso.inv_hom_id_assoc (sliceModelIso y) (sliceModelπ X y), sliceModelIso_hom_sliceModelπ]
+  infer_instance
+
+
+/-- The cone projection inherits the left fibration structure of the coslice. -/
+instance leftFibration_cosliceModelπ [X.Quasicategory] : LeftFibration (cosliceModelπ X x) := by
+  rw [← Iso.inv_hom_id_assoc (cosliceModelIso x) (cosliceModelπ X x),
+    cosliceModelIso_hom_cosliceModelπ]
+  infer_instance
+
+
+end coneModel
 
 end SSet

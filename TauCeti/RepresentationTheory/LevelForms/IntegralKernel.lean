@@ -139,4 +139,25 @@ theorem doubleCosetClassSum_inner_levelFormsIntegral [CompleteSpace M]
     exact ((innerSLFlip 𝕜 ((F : G → M) q.out)).integrable_comp (hK q)).smul
       (𝕜 := ℚ) _
 
+/-- The adjoint pairing for a scalar source function `y`: pairing the integral of `y x • θ x` with
+a level form `F` in the class sum gives the integral of `conj (y x)` times the class-sum pairing
+of `θ x` with `F`. -/
+theorem doubleCosetClassSum_inner_levelFormsIntegral_smul [CompleteSpace M]
+    [Finite (DoubleCoset.Quotient (Γ : Set G) J)]
+    (hρ : ∀ u : J, Continuous (ρ (op u))) (y : X → 𝕜) (θ : X → ρ.levelForms Γ)
+    (F : ρ.levelForms Γ)
+    (hK : ∀ q : DoubleCoset.Quotient (Γ : Set G) J,
+      Integrable (fun x ↦ y x • (θ x : G → M) q.out) μ) :
+    doubleCosetClassSum Γ J (fun g ↦ ⟪(ρ.levelFormsIntegral hρ μ (fun x ↦ y x • θ x) : G → M) g,
+      (F : G → M) g⟫_𝕜) =
+      ∫ x, starRingEnd 𝕜 (y x) *
+        doubleCosetClassSum Γ J (fun g ↦ ⟪(θ x : G → M) g, (F : G → M) g⟫_𝕜) ∂μ := by
+  rw [doubleCosetClassSum_inner_levelFormsIntegral hρ _ F hK]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
+  -- the inner product is conjugate-linear in its first argument
+  simp only [Submodule.coe_smul, Pi.smul_apply, inner_smul_left, ← smul_eq_mul,
+    ← doubleCosetClassSum_smul]
+  -- `c • f` is `fun g ↦ c • f g` by definition of the scalar action on functions
+  rfl
+
 end Representation

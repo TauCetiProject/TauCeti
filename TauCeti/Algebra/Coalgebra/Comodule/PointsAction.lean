@@ -92,6 +92,8 @@ tensor expressions in the regular cocycle identity.
   endomorphism.
 * `TauCeti.Comodule.map_endOfPoint_eq_of_mapsTo`: inverse points preserving a submodule
   carry it onto itself.
+* `TauCeti.Comodule.map_endOfPoint_eq_iff_mapsTo`: a point carries a submodule onto itself
+  exactly when it and its inverse preserve it.
 
 ## References
 
@@ -769,6 +771,21 @@ variable (V) in
 lemma endOfPoint_comp_inv (g : WithConv (H →ₐ[R] A)) :
     endOfPoint V g.ofConv ∘ₗ endOfPoint V (g⁻¹).ofConv = LinearMap.id := by
   simpa only [inv_inv] using endOfPoint_inv_comp V g⁻¹
+
+variable (V) in
+/-- A point carries a submodule onto itself exactly when both the point and its inverse
+preserve the submodule. -/
+theorem map_endOfPoint_eq_iff_mapsTo (g : WithConv (H →ₐ[R] A))
+    (p : Submodule A (A ⊗[R] V)) :
+    p.map (endOfPoint V g.ofConv) = p ↔
+      Set.MapsTo (endOfPoint V g.ofConv) p p ∧ Set.MapsTo (endOfPoint V (g⁻¹).ofConv) p p := by
+  refine ⟨fun h ↦ ⟨fun z hz ↦ h ▸ Submodule.mem_map_of_mem hz, fun z hz ↦ ?_⟩,
+    fun ⟨hg, hginv⟩ ↦ map_endOfPoint_eq_of_mapsTo V g g⁻¹ (mul_inv_cancel g) p hg hginv⟩
+  rw [SetLike.mem_coe, ← h] at hz
+  obtain ⟨z', hz', rfl⟩ := hz
+  have hinv := LinearMap.congr_fun (endOfPoint_inv_comp V g) z'
+  rw [LinearMap.comp_apply, LinearMap.id_apply] at hinv
+  rwa [SetLike.mem_coe, hinv]
 
 end HopfAlgebra
 

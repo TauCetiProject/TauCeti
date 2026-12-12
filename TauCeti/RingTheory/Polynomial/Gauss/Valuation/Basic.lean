@@ -93,7 +93,7 @@ theorem le_gaussValuation (p : R[X]) (i : ℕ) :
 /-- The Gauss valuation is monotone in the radius `r`. -/
 theorem monotone_gaussValuation (p : R[X]) : Monotone (p.gaussValuation v) :=
   fun _ _ hr ↦ (gaussValuation_le_iff v _).mpr fun i ↦
-    (mul_le_mul_right (pow_le_pow_left' hr i) _).trans (le_gaussValuation v _ p i)
+    (mul_le_mul_right (pow_le_pow_left hr i) _).trans (le_gaussValuation v _ p i)
 
 /-- The Gauss valuation is monotone in the coefficient valuation at a fixed radius. -/
 theorem gaussValuation_mono_val {w : Valuation R Γ₀} (hwv : ∀ a, w a ≤ v a) (p : R[X]) :
@@ -195,7 +195,7 @@ theorem valuation_eval₂_le_gaussValuation {S : Type*} [Ring S] (f : R →+* S)
   refine v.map_sum_le fun i _ ↦ ?_
   calc v (f (p.coeff i) * x ^ i)
       = (v.comap f) (p.coeff i) * v x ^ i := by rw [map_mul, map_pow, Valuation.comap_apply]
-    _ ≤ (v.comap f) (p.coeff i) * r ^ i := mul_le_mul_right (pow_le_pow_left' hx i) _
+    _ ≤ (v.comap f) (p.coeff i) * r ^ i := mul_le_mul_right (pow_le_pow_left hx i) _
     _ ≤ p.gaussValuation (v.comap f) r := le_gaussValuation (v.comap f) r p i
 
 /-- Evaluating `p` at `x` with `v x ≤ r` gives valuation at most `p.gaussValuation v r`. -/

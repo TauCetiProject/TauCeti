@@ -95,6 +95,10 @@ An entrywise ring isomorphism `σ : R₁ ≃+* R₂` intertwines `M.mulVecLin` w
   then `(A *ᵥ v) i = A i i * v i`.
 * `Matrix.image_diagonal_mulVec_univ_pi`: a diagonal matrix scales each factor of a product set
   by the corresponding diagonal entry.
+* `Matrix.submatrix_mulVec_apply`: reindexing the rows of `A` by `e` reindexes the entries of
+  `A *ᵥ v` by `e`.
+* `Matrix.mulVec_snoc_zero`: `A *ᵥ Fin.snoc v 0` is the product of `v` with the submatrix of `A`
+  omitting its last column.
 * `Matrix.mulVec_comp_of_submatrix_eq`: multiplying an `e₂`-invariant vector by an
   `(e₁, e₂)`-invariant matrix yields an `e₁`-invariant vector.
 * `Matrix.diagonal_const_sub_mulVec_eq_zero_iff`: `(a - A) v = 0` for a constant diagonal `a`
@@ -119,6 +123,8 @@ An entrywise ring isomorphism `σ : R₁ ≃+* R₂` intertwines `M.mulVecLin` w
 * `Matrix.comp_smul_dotProduct_mulVec_smul`: `h(c v, c v) = σ c * c * h(v, v)`.
 * `Matrix.forall_mem_sup_span_singleton_mulVec_eq_self`: if `A` fixes `S` and `x`, then `A` fixes
   `S ⊔ (R ∙ x)`.
+* `Matrix.map_mulVecLin_pi_le_pi_iff`: `A` maps the vectors with coordinates in an ideal `I` on
+  `s` into those with coordinates in `I` on `t` exactly when `A_{ab} ∈ I` for `a ∈ t`, `b ∉ s`.
 * `Matrix.range_mulVecLin_one_sub_pow_le`: `(1 - Aᵏ) Rⁿ ⊆ (1 - A) Rⁿ`.
 * `Matrix.mk_pow_mulVec_quotient_range_one_sub` and `Matrix.mk_mulVec_quotient_range_one_sub`:
   the powers of `A` act trivially on `Rⁿ / (1 - A) Rⁿ`.
@@ -154,6 +160,14 @@ open scoped Matrix Pointwise
 namespace Matrix
 
 variable {m n : Type*} [Fintype n]
+
+/-- The rank-one matrix `(eᵢ - eⱼ)(eᵢ - eⱼ)ᵀ` sends `z` to `(zᵢ - zⱼ)(eᵢ - eⱼ)`. -/
+theorem vecMulVec_single_sub_single_mulVec {R : Type*} [CommRing R] [DecidableEq n]
+    (i j : n) (z : n → R) :
+    vecMulVec (Pi.single i 1 - Pi.single j 1) (Pi.single i 1 - Pi.single j 1) *ᵥ z =
+      (z i - z j) • (Pi.single i 1 - Pi.single j 1 : n → R) := by
+  rw [vecMulVec_mulVec, sub_dotProduct, single_one_dotProduct, single_one_dotProduct]
+  exact funext fun k ↦ mul_comm _ _
 
 /-- A square-zero matrix annihilates every vector in two multiplications. -/
 theorem mulVec_mulVec_eq_zero_of_sq_eq_zero [DecidableEq n] {R : Type*} [Semiring R]
@@ -206,6 +220,12 @@ theorem mulVec_comp_of_submatrix_eq {M : Matrix m n R} {e₁ : m → m} {e₂ : 
   conv_rhs => rw [← hM, ← hv]
   rw [submatrix_mulVec_equiv, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
 
+/-- Reindexing the rows of a matrix by `e` reindexes the entries of its product with a vector. -/
+theorem submatrix_mulVec_apply {l o p : Type*} [Fintype p] (A : Matrix m o R) (e : l → m)
+    (f : p → o) (v : p → R) (i : l) :
+    (A.submatrix e f *ᵥ v) i = (A.submatrix id f *ᵥ v) (e i) :=
+  (rfl)
+
 /-- The image of a Cartesian product under a diagonal matrix is the product of the scaled sets. -/
 theorem image_diagonal_mulVec_univ_pi [DecidableEq n] (d : n → R) (s : n → Set R) :
     (diagonal d).mulVec '' Set.univ.pi s = Set.univ.pi fun i ↦ d i • s i := by
@@ -213,6 +233,12 @@ theorem image_diagonal_mulVec_univ_pi [DecidableEq n] (d : n → R) (s : n → S
     funext fun _ ↦ funext fun _ ↦ mulVec_diagonal ..
   rw [hdiag, Set.piMap_image_univ_pi]
   simp only [Set.image_smul]
+
+/-- Extending a vector by a last coordinate `0` drops the last column from the product. -/
+theorem mulVec_snoc_zero {k : ℕ} (A : Matrix m (Fin (k + 1)) R) (v : Fin k → R) :
+    A *ᵥ Fin.snoc v 0 = A.submatrix id Fin.castSucc *ᵥ v := by
+  ext i
+  simp [mulVec, dotProduct, Fin.sum_univ_castSucc]
 
 end NonUnitalNonAssocSemiring
 
@@ -542,5 +568,32 @@ theorem piCongrRightₛₗ_mulVecLin {R₁ R₂ m n : Type*} [CommSemiring R₁]
   simp [Matrix.mulVec, dotProduct]
 
 end PiCongrRight
+
+/-- A matrix `A : Matrix m n R` maps `L_s(I) ⊆ Rⁿ` into `L_t(I) ⊆ Rᵐ` exactly when `A_{ab} ∈ I`
+for `a ∈ t` and `b ∉ s`, where `L_s(I)` is the module of vectors whose coordinates in `s` lie in
+`I`. -/
+theorem map_mulVecLin_pi_le_pi_iff {R : Type*} [CommSemiring R] (A : Matrix m n R) {s : Set n}
+    {t : Set m} {I : Ideal R} :
+    (Submodule.pi s fun _ ↦ (I : Submodule R R)).map A.mulVecLin ≤
+        Submodule.pi t (fun _ ↦ (I : Submodule R R)) ↔
+      ∀ a ∈ t, ∀ b ∉ s, A a b ∈ I := by
+  classical
+  rw [Submodule.map_le_iff_le_comap]
+  constructor
+  · -- The basis vector `e_b` (`b ∉ s`) lies in `L_s(I)`; `A e_b` is the column `b` of `A`.
+    intro h a ha b hb
+    have hmem : (Pi.single b 1 : n → R) ∈ Submodule.pi s (fun _ ↦ (I : Submodule R R)) :=
+      Submodule.mem_pi.mpr fun c hc ↦ by
+        rw [Pi.single_eq_of_ne (ne_of_mem_of_not_mem hc hb)]
+        exact zero_mem _
+    simpa using Submodule.mem_pi.mp (h hmem) a ha
+  · -- `(A v)_a = ∑_b A_{ab} v_b`: `v_b ∈ I` for `b ∈ s`, and `A_{ab} ∈ I` for `a ∈ t`, `b ∉ s`.
+    intro h v hv
+    refine Submodule.mem_pi.mpr fun a ha ↦ ?_
+    simp only [mulVecLin_apply, mulVec, dotProduct]
+    refine Submodule.sum_mem I fun b _ ↦ ?_
+    by_cases hb : b ∈ s
+    · exact I.mul_mem_left _ (Submodule.mem_pi.mp hv b hb)
+    · exact I.mul_mem_right _ (h a ha b hb)
 
 end Matrix

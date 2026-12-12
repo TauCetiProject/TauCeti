@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.IsoCat
 public import Mathlib.Logic.Relation
 public import TauCeti.CategoryTheory.Bicategory.Truncation
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Flat
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Inclusion
 
 /-!
 # The pseudo double category of types, functions, and relations
@@ -30,9 +31,9 @@ Main constructions and results:
   Mathlib's `CategoryTheory.RelCat`.
 * `TauCeti.RelDbl.graphRel`, `TauCeti.RelDbl.converseGraphRel`, their binding cells, functoriality
   on the nose (`graphRel_comp`, `converseGraphRel_comp`), the compatibility of `graphRel` with
-  `RelCat.graphFunctor`, the bicategorical adjunction `graphRelAdjunction`, kernel/cokernel
-  formulas, and characterizations of inclusions (`Function.Injective`) and covers
-  (`Function.Surjective`).
+  `RelCat.graphFunctor`, the bicategorical adjunction `graphRelAdjunction`, `hasCompanions`,
+  `hasConjoints`, `isEquipment`, kernel/cokernel formulas, and characterizations of inclusions
+  (`isInclusion_iff_injective`) and covers (`isCover_iff_surjective`).
 * Restriction (`Function.bicompl S f g`) and extension (`Relation.Map R f g`) in `RelDbl`:
   their equipment formulas (`graphRel_looseComp_looseComp_converseGraphRel`,
   `converseGraphRel_looseComp_looseComp_graphRel`), universal properties (`restrictRelEquiv`,
@@ -517,15 +518,26 @@ theorem graphTruncationFunctor_comp_truncationToRelCat :
 
 end
 
+private def graphRelCompanion {X Y : RelDbl.{u}} (f : X ⟶ Y) : Companion f where
+  loose := graphRel f
+  unit := graphRelUnit f
+  counit := graphRelCounit f
+  unit_vcomp_counit := Subsingleton.elim _ _
+  leftUnitorInv_vcomp_hcomp_unit_counit_vcomp_rightUnitor := Subsingleton.elim _ _
+
+private def converseGraphRelConjoint {X Y : RelDbl.{u}} (f : X ⟶ Y) : Conjoint f where
+  loose := converseGraphRel f
+  unit := converseGraphRelUnit f
+  counit := converseGraphRelCounit f
+  unit_vcomp_counit := Subsingleton.elim _ _
+  rightUnitorInv_vcomp_hcomp_counit_unit_vcomp_leftUnitor := Subsingleton.elim _ _
+
 /-- In `LooseBicat RelDbl.{u}`, the graph relation `f_!` is left adjoint to the converse graph
 relation `f^*`. -/
 def graphRelAdjunction {X Y : RelDbl.{u}} (f : X ⟶ Y) :
     Bicategory.Adjunction (a := (⟨X⟩ : LooseBicat RelDbl.{u})) (b := ⟨Y⟩)
-      (graphRel f) (converseGraphRel f) where
-  unit := cellMk fun _ _ h => ⟨f _, rfl, h ▸ rfl⟩
-  counit := cellMk fun _ _ ⟨_, hy1, hy2⟩ => hy1.symm.trans hy2
-  left_triangle := Subsingleton.elim _ _
-  right_triangle := Subsingleton.elim _ _
+      (graphRel f) (converseGraphRel f) :=
+  (graphRelCompanion f).adjunction (converseGraphRelConjoint f)
 
 /-- The kernel relation `f_! ⊙ f^*` is kernel-pair equality `f x = f x'`. -/
 theorem graphRel_looseComp_converseGraphRel {X Y : RelDbl.{u}} (f : X ⟶ Y) :
@@ -556,6 +568,26 @@ theorem isIso_graphRelAdjunction_counit_iff {X Y : RelDbl.{u}} (f : X ⟶ Y) :
   simp only [LooseBicat.id_def, LooseBicat.comp_def,
     converseGraphRel_looseComp_graphRel, looseId_apply]
   exact ⟨fun h y => (h y y rfl).2, fun h _ _ hy => ⟨hy, by subst hy; exact h _⟩⟩
+
+instance hasCompanions : HasCompanions RelDbl.{u} :=
+  HasCompanions.mk fun f => ⟨graphRelCompanion f⟩
+
+instance hasConjoints : HasConjoints RelDbl.{u} :=
+  HasConjoints.mk fun f => ⟨converseGraphRelConjoint f⟩
+
+instance isEquipment : IsEquipment RelDbl.{u} := ⟨⟩
+
+/-- A tight arrow in `RelDbl` is an equipment inclusion iff it is injective. -/
+theorem isInclusion_iff_injective {X Y : RelDbl.{u}} (f : X ⟶ Y) :
+    IsInclusion f ↔ Function.Injective f :=
+  (TauCeti.isInclusion_iff_isIso_adjunction_unit (graphRelCompanion f)
+    (converseGraphRelConjoint f)).trans (isIso_graphRelAdjunction_unit_iff f)
+
+/-- A tight arrow in `RelDbl` is an equipment cover iff it is surjective. -/
+theorem isCover_iff_surjective {X Y : RelDbl.{u}} (f : X ⟶ Y) :
+    IsCover f ↔ Function.Surjective f :=
+  (TauCeti.isCover_iff_isIso_adjunction_counit (graphRelCompanion f)
+    (converseGraphRelConjoint f)).trans (isIso_graphRelAdjunction_counit_iff f)
 
 /-! ### Restriction and extension -/
 

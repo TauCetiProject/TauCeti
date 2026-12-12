@@ -53,6 +53,9 @@ to state the subformula property of cut-free LK derivations.
 * `FirstOrder.Language.BoundedFormula.IsAtomic.inst`,
   `FirstOrder.Language.BoundedFormula.IsQF.inst`: instances of atomic and quantifier-free formulas
   are atomic and quantifier-free.
+* `FirstOrder.Language.LHom.onFormula_inst`, `FirstOrder.Language.LHom.onFormula_inst_single`,
+  `FirstOrder.Language.LHom.depth_onBoundedFormula` and `FirstOrder.Language.LHom.depth_onFormula`:
+  a language map commutes with instances and keeps the depth.
 
 * `TauCeti.SequentCalculus.IsSubformulaInstance.least`: the closure is contained in every
   predicate containing the seeds and closed under both operations.
@@ -343,6 +346,44 @@ theorem IsQF.inst {φ : L.BoundedFormula α k} (h : φ.IsQF) (ts : Fin k → L.T
   h.toFormula.subst _
 
 end FirstOrder.Language.BoundedFormula
+
+namespace FirstOrder.Language.LHom
+
+variable {L L' : Language} {α : Type*} {k : ℕ} (g : L →ᴸ L')
+
+/-- A language map sends an instance to the instance of the mapped formula at the mapped terms. -/
+@[simp]
+theorem onFormula_inst (φ : L.BoundedFormula α k) (ts : Fin k → L.Term α) :
+    g.onFormula (φ.inst ts) = (g.onBoundedFormula φ).inst fun i => g.onTerm (ts i) := by
+  rw [BoundedFormula.inst_def, BoundedFormula.inst_def, onFormula_subst, onFormula_toFormula]
+  congr 1
+  funext x
+  cases x <;> rfl
+
+/-- A language map sends the instance of a formula at a single term to the instance of the
+mapped formula at the mapped term. Not a simp lemma: `onFormula_inst` already rewrites its
+left-hand side. -/
+theorem onFormula_inst_single (φ : L.BoundedFormula α 1) (t : L.Term α) :
+    g.onFormula (φ.inst ![t]) = (g.onBoundedFormula φ).inst ![g.onTerm t] := by
+  rw [onFormula_inst, Matrix.vec_single_eq_const, Matrix.vec_single_eq_const]
+
+/-- A language map keeps the depth of a bounded formula. -/
+@[simp]
+theorem depth_onBoundedFormula (φ : L.BoundedFormula α k) :
+    (g.onBoundedFormula φ).depth = φ.depth := by
+  induction φ with
+  | falsum => rfl
+  | equal => rfl
+  | rel => rfl
+  | imp φ ψ ihφ ihψ => simp [onBoundedFormula, ihφ, ihψ]
+  | all φ ih => simp [onBoundedFormula, ih]
+
+/-- A language map keeps the depth of a formula. -/
+@[simp]
+theorem depth_onFormula (φ : L.Formula α) : (g.onFormula φ).depth = φ.depth :=
+  depth_onBoundedFormula g φ
+
+end FirstOrder.Language.LHom
 
 namespace TauCeti.SequentCalculus
 

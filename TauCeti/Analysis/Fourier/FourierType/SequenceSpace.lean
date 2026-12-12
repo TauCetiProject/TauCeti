@@ -104,7 +104,7 @@ theorem FourierBound.lp [Countable ι] (hpr : p ≤ r) (hrq : r ≤ q) (hq : q �
         rw [← lp.eLpNorm_count]
         exact congrArg (eLpNorm · r Measure.count) (funext (hFf ξ))
     _ ≤ eLpNorm (fun i ↦ eLpNorm (fun ξ ↦ 𝓕 (fun x ↦ f x i) ξ) q volume) r Measure.count :=
-        eLpNorm_eLpNorm_swap_le hF hrq hq
+        eLpNorm_eLpNorm_swap_le hF hrq
     _ ≤ eLpNorm (fun i ↦ (A : ℝ≥0∞) * eLpNorm (fun x ↦ f x i) p volume) r Measure.count :=
         eLpNorm_mono_eNorm .of_discrete fun i ↦ by
           simpa only [eNorm_eq_self] using h.eLpNorm_fourier_le (hfi i) (hfpi i)
@@ -112,7 +112,7 @@ theorem FourierBound.lp [Countable ι] (hpr : p ≤ r) (hrq : r ≤ q) (hq : q �
         eLpNorm_const_mul_ennreal_of_pos (zero_lt_one.trans_le Fact.out)
     _ ≤ A * eLpNorm (fun x ↦ eLpNorm (fun i ↦ f x i) r Measure.count) p volume := by
         gcongr
-        exact eLpNorm_eLpNorm_swap_le hG hpr hr
+        exact eLpNorm_eLpNorm_swap_le hG hpr
     _ = A * eLpNorm f p volume := by
         rw [← eLpNorm_eNorm f hfp.aestronglyMeasurable]
         congr 2
@@ -335,11 +335,12 @@ private theorem eLpNorm_sumSingle_translateTest_le [DecidableEq ι] (g : ℕ ↪
           _ = _ := by simp [Measure.addHaar_ball_center]
     _ = _ := ENNReal.mul_rpow_of_nonneg _ _ (by positivity)
 
-omit [CompleteSpace X] [Fact (1 ≤ p)] in
+omit [CompleteSpace X] in
 private theorem memLp_sumSingle_translateTest [DecidableEq ι] (g : ℕ ↪ ι) {w : V}
     (hw : ‖w‖ = 1) {v : X} (hv : ‖v‖ = 1) (N : ℕ) :
     MemLp (sumSingle r ((Finset.range N).map g) (translateTest g w v)) p :=
-  memLp_iff.2 <| (eLpNorm_sumSingle_translateTest_le g hw hv N).trans_lt <|
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2 <|
+    (eLpNorm_sumSingle_translateTest_le g hw hv N).trans_lt <|
     ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg (by positivity) (ENNReal.natCast_ne_top N))
       (ENNReal.rpow_lt_top_of_nonneg (by positivity) measure_ball_lt_top.ne)
 
@@ -474,13 +475,14 @@ private theorem eLpNorm_sumSingle_modulationTest_le [DecidableEq ι] (g : ℕ �
           rwa [Finset.card_map, Finset.card_range] at this
     _ = _ := eLpNorm_natCast_rpow_smul N (by positivity) φ p
 
-omit [CompleteSpace X] [Fact (1 ≤ p)] in
+omit [CompleteSpace X] in
 private theorem memLp_sumSingle_modulationTest [DecidableEq ι] (g : ℕ ↪ ι) (δ : ℝ) (w : V)
     {φ : V → ℂ} (hφ : Integrable φ) (hφp : MemLp φ p) {v : X} (hv : ‖v‖ = 1) (N : ℕ) :
     MemLp (sumSingle r ((Finset.range N).map g) (modulationTest g δ w φ v)) p :=
-  memLp_iff.2 <| (eLpNorm_sumSingle_modulationTest_le g δ w hφ hv N).trans_lt <|
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2 <|
+    (eLpNorm_sumSingle_modulationTest_le g δ w hφ hv N).trans_lt <|
     ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg (by positivity) (ENNReal.natCast_ne_top N))
-      (memLp_iff.1 hφp)
+      hφp.eLpNorm_lt_top
 
 end Modulations
 
@@ -515,7 +517,7 @@ theorem not_fourierBound_lp_of_gt [Nontrivial X] [Nontrivial V] [Infinite ι] (h
   refine false_of_forall_mul_natCast_rpow_le (s := q.toReal⁻¹) (t := r.toReal⁻¹)
     (inv_pos.2 hq0) ?_
     (a := ‖‖𝓕 φ 0‖ / 2‖ₑ * volume (Metric.ball (0 : V) δ) ^ q.toReal⁻¹) ?_
-    (K := A * eLpNorm φ p volume) (ENNReal.mul_ne_top ENNReal.coe_ne_top (memLp_iff.1 hφp).ne)
+    (K := A * eLpNorm φ p volume) (ENNReal.mul_ne_top ENNReal.coe_ne_top hφp.eLpNorm_lt_top.ne)
     fun N ↦ ?_
   · exact ENNReal.toReal_inv_lt_toReal_inv (zero_lt_one.trans_le Fact.out).ne' hqr
   · exact mul_ne_zero (by simpa using hφ0.ne')

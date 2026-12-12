@@ -61,6 +61,10 @@ contribute to the principal symbol at `x`.
 * `TauCeti.sectionClassicalPrincipalSymbol_smul_left`,
   `TauCeti.sectionClassicalPrincipalSymbol_comp_smul`: multiplying an operator by a smooth function
   `g` on either side multiplies its principal symbol at `x` by `g(x)`.
+* `TauCeti.sectionClassicalPrincipalSymbol_smul_comp_smul_inv`,
+  `TauCeti.isSectionClassicalElliptic_smul_comp_smul_inv_iff`: conjugating an operator by a nowhere
+  vanishing smooth function `g`, `s ↦ g P (g⁻¹ s)`, changes neither its principal symbol nor its
+  ellipticity.
 * `TauCeti.sectionClassicalPrincipalSymbol_comp`: the principal symbol of a composition is the
   composition of the principal symbols.
 * `TauCeti.IsSectionClassicalEllipticAt.comp`, `TauCeti.IsSectionClassicalElliptic.comp`: a
@@ -166,6 +170,37 @@ theorem sectionClassicalPrincipalSymbol_comp_smul
   -- The entries of `P g` are those of `P` composed with the multiplication by `g`.
   rw [sectionEntry_comp_smul, classicalPrincipalSymbol_comp_mulLeft
     ((mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).2 t ψ hψ v t' χ hχ ℓ), mul_comm]
+
+/-- **Conjugation by a nowhere vanishing function.** For a unit `g` of the ring of complex smooth
+functions, the conjugate `s ↦ g P (g⁻¹ s)` has the principal symbol of `P`. -/
+theorem sectionClassicalPrincipalSymbol_smul_comp_smul_inv
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ˣ) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionClassicalPrincipalSymbol m ((g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) •
+        (P ∘ₗ (((g⁻¹ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ˣ) :
+          C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) • LinearMap.id))) x ξ =
+      sectionClassicalPrincipalSymbol m P x ξ := by
+  have hg : (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) x *
+      ((g⁻¹ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ˣ) :
+        C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) x = 1 :=
+    congr($(g.mul_inv) x)
+  rw [sectionClassicalPrincipalSymbol_smul_left
+      (comp_smul_mem_sectionClassicalPseudodifferentialOperators hP _),
+    sectionClassicalPrincipalSymbol_comp_smul hP, smul_smul, hg, one_smul]
+
+/-- **Conjugation by a nowhere vanishing function preserves ellipticity.** For a unit `g` of the
+ring of complex smooth functions, the conjugate `s ↦ g P (g⁻¹ s)` is elliptic exactly when `P`
+is. -/
+theorem isSectionClassicalElliptic_smul_comp_smul_inv_iff
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ˣ) :
+    IsSectionClassicalElliptic m ((g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) •
+        (P ∘ₗ (((g⁻¹ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ˣ) :
+          C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) • LinearMap.id))) ↔
+      IsSectionClassicalElliptic m P := by
+  simp only [isSectionClassicalElliptic_iff, isSectionClassicalEllipticAt_iff,
+    sectionClassicalPrincipalSymbol_smul_comp_smul_inv hP g]
 
 /-! ### Composition -/
 

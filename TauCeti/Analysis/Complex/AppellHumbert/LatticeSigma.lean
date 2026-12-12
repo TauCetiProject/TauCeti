@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.ReducedSigm
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.GroupTheory.IndexNSmul
+import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Complex.AppellHumbert.BasePoints
 import TauCeti.Analysis.Complex.AppellHumbert.Frobenius
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
@@ -387,10 +388,11 @@ theorem eq_deriv_smul_weierstrassSigma {F : ℂ → ℂ} (hF : Differentiable �
     F = deriv F 0 • L.weierstrassSigma := by
   have hper (l : ℂ) (hl : l ∈ L.lattice) : Function.Periodic (F / L.weierstrassSigma) l := by
     obtain ⟨m, n, rfl⟩ := mem_lattice.mp hl
-    exact ((periodic_div_weierstrassSigma (l := ⟨_, L.ω₁_mem_lattice⟩)
-      L.ω₁_div_two_notMem_lattice h₁).int_mul m).add_period
-      ((periodic_div_weierstrassSigma (l := ⟨_, L.ω₂_mem_lattice⟩)
-        L.ω₂_div_two_notMem_lattice h₂).int_mul n)
+    have hp₁ : Function.Periodic (F / L.weierstrassSigma) L.ω₁ :=
+      periodic_div_weierstrassSigma (l := ⟨_, L.ω₁_mem_lattice⟩) L.ω₁_div_two_notMem_lattice h₁
+    have hp₂ : Function.Periodic (F / L.weierstrassSigma) L.ω₂ :=
+      periodic_div_weierstrassSigma (l := ⟨_, L.ω₂_mem_lattice⟩) L.ω₂_div_two_notMem_lattice h₂
+    exact hp₁.int_mul_add_int_mul hp₂ m n
   -- `e^{-s₂ z² / 2} F` is a multiple of `σ_Λ = e^{-s₂ z² / 2} σ`
   obtain ⟨c, hc⟩ : ∃ c : ℂ, F = c • L.weierstrassSigma := ⟨_, funext fun z ↦ by
     have h := congrFun (eq_deriv_smul_reducedSigma_of_mem_thetaSpace_sigmaSignData

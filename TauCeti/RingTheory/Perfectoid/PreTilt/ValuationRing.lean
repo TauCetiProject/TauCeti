@@ -105,11 +105,8 @@ private theorem dvd_of_untilt_dvd_untilt [IsDomain V] [IsIntegrallyClosed V] {x 
     rw [← ht, ← untilt_iterate_frobeniusEquiv_symm_succ_pow x n,
       ← untilt_iterate_frobeniusEquiv_symm_succ_pow y n, ← mul_pow]
     exact (congrArg (· ^ p) (ht (n + 1))).symm
-  let z : Perfection (ModP V p) p :=
-    ⟨fun n ↦ Ideal.Quotient.mk _ (t n), fun n ↦ by rw [← map_pow, hcompat]⟩
-  refine ⟨equivPerfection.symm z, ext fun n ↦ ?_⟩
-  rw [map_mul, coeff_equivPerfection_symm, coeff_eq_mk_untilt_iterate,
-    coeff_eq_mk_untilt_iterate]
+  refine ⟨ofRoots t hcompat, ext fun n ↦ ?_⟩
+  rw [map_mul, coeff_ofRoots, coeff_eq_mk_untilt_iterate, coeff_eq_mk_untilt_iterate]
   exact (congrArg _ (ht n)).trans (map_mul _ _ _)
 
 /-- **Divisibility in the tilt is detected by the sharp map.** For a `p`-adically complete

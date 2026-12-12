@@ -280,7 +280,7 @@ private theorem exists_cellChainSystem_isRepresenting_compl_range [Countable ι]
       exact Subtype.ext (ContinuousMap.coe_codRestrict_apply _ _ _ _))
     (fun x _ ↦ h.dense_setOf_mem_range_morseLatourCellComp hf hc hdense x)
     (fun x y y' _ _ hy ↦ by
-      rw [hX.range_morseLatourCellComp_compl_prod_compl hc]
+      rw [Set.range_restrict_prod]
       exact hX.disjoint_range_morseLatourCellComp_image hc hdense hy)
     (fun x y _ _ p hp ⟨r, hr⟩ ↦ ?_)⟩
   -- A point of the boundary of the product is not a pair of unbroken (half-)trajectories.

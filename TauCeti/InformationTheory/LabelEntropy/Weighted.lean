@@ -31,8 +31,8 @@ theorem labelEntropy_add_integral_le_log_sum_exp {X ι : Type*}
   let p : ι → ℝ := fun i ↦ μ.real (a ⁻¹' {i})
   have hp : ∑ i, p i = 1 :=
     sum_measureReal_preimage_singleton_eq_one fun i ↦ ha (measurableSet_singleton i)
-  have h := sum_mul_log_div_le (s := Finset.univ) (a := p) (b := fun i ↦ exp (w i))
-    (fun _ _ ↦ measureReal_nonneg) (fun _ _ ↦ exp_pos _)
+  have h := neg_log_sum_le_sum_mul_log_div (fun i ↦ exp_pos (w i))
+    (mem_simplex_iff.2 ⟨fun _ ↦ measureReal_nonneg, hp⟩ : p ∈ simplex ι)
   have he (i : ι) : p i * log (p i / exp (w i)) =
       -(negMulLog (p i) + p i * w i) := by
     rcases eq_or_ne (p i) 0 with h0 | h0
@@ -40,8 +40,7 @@ theorem labelEntropy_add_integral_le_log_sum_exp {X ι : Type*}
     rw [log_div h0 (exp_ne_zero _), log_exp, negMulLog]
     ring
   simp_rw [he] at h
-  rw [hp, one_mul, one_div, log_inv, Finset.sum_neg_distrib, Finset.sum_add_distrib,
-    neg_le_neg_iff] at h
+  rw [Finset.sum_neg_distrib, Finset.sum_add_distrib, neg_le_neg_iff] at h
   rw [labelEntropy_def, integral_comp_eq_sum_measureReal_preimage_singleton ha.aemeasurable]
   exact h
 
