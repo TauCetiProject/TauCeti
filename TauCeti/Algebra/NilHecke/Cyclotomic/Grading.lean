@@ -113,6 +113,57 @@ theorem mkGradedAlgHom_toAlgHom :
 theorem mkGradedAlgHom_apply (a : NilHeckeAlgebra R n) :
     mkGradedAlgHom (ℓ := ℓ) a = mkAlgHom a := (rfl)
 
+section Lift
+
+variable {B : Type*} [Semiring B] [Algebra R B] {ℬ : ℤ → Submodule R B} [GradedAlgebra ℬ]
+
+/-- Graded maps out of a cyclotomic quotient are determined by their composites with the
+quotient map. -/
+@[ext high]
+theorem gradedAlgHom_ext {f g : gradedPiece R n ℓ →ₐᵍ[R] ℬ}
+    (h : f.comp mkGradedAlgHom = g.comp mkGradedAlgHom) : f = g := by
+  apply GradedAlgHom.coe_toAlgHom_injective
+  apply hom_ext
+  simpa only [GradedAlgHom.comp_toAlgHom, mkGradedAlgHom_toAlgHom] using
+    congrArg GradedAlgHom.toAlgHom h
+
+variable (f : NilHeckeAlgebra.gradedPiece R n →ₐᵍ[R] ℬ)
+  (h : ∀ i, f (x i) ^ ℓ = 0)
+
+/-- A graded representation satisfying the cyclotomic relations descends to a graded
+representation of the cyclotomic quotient. -/
+def liftGraded : gradedPiece R n ℓ →ₐᵍ[R] ℬ where
+  __ := lift f.toAlgHom h
+  map_mem := by
+    intro d x hx
+    obtain ⟨a, ha, rfl⟩ := mem_gradedPiece_iff.mp hx
+    simpa only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, lift_mkAlgHom,
+      GradedAlgHom.coe_toAlgHom] using f.map_mem ha
+
+@[simp]
+theorem liftGraded_toAlgHom : (liftGraded f h).toAlgHom = lift f.toAlgHom h := (rfl)
+
+/-- The descended graded representation agrees with the original on representatives. -/
+@[simp]
+theorem liftGraded_mkAlgHom (a : NilHeckeAlgebra R n) :
+    liftGraded f h (mkAlgHom a) = f a :=
+  lift_mkAlgHom f.toAlgHom h a
+
+/-- Composing the graded factorization with the quotient map recovers the given representation. -/
+@[simp]
+theorem liftGraded_comp_mkGradedAlgHom : (liftGraded f h).comp mkGradedAlgHom = f := by
+  apply GradedAlgHom.coe_toAlgHom_injective
+  apply AlgHom.ext
+  intro a
+  exact lift_mkAlgHom f.toAlgHom h a
+
+/-- The graded factorization through the cyclotomic quotient is unique. -/
+theorem liftGraded_unique (g : gradedPiece R n ℓ →ₐᵍ[R] ℬ)
+    (hg : g.comp mkGradedAlgHom = f) : g = liftGraded f h :=
+  gradedAlgHom_ext (hg.trans (liftGraded_comp_mkGradedAlgHom f h).symm)
+
+end Lift
+
 /-- Dots in the quotient have degree two. -/
 theorem mkAlgHom_x_mem_gradedPiece (i : Fin n) :
     mkAlgHom (ℓ := ℓ) (x (R := R) i) ∈ gradedPiece R n ℓ 2 :=
@@ -135,8 +186,11 @@ theorem boundedMonomialMulDPerm_mem_gradedPiece
       (∑ i, (aw.1 i).val • (2 : ℤ)) :=
     IsWeightedHomogeneous.prod _ _ _ fun i _ =>
       (isWeightedHomogeneous_X R (fun _ => (2 : ℤ)) i).pow _
-  simpa [Finset.mul_sum, sub_eq_add_neg, mul_comm] using
+  have hm :=
     SetLike.mul_mem_graded (polynomialMap_mem_gradedPiece hp) (dPerm_mem_gradedPiece aw.2)
+  convert hm using 2
+  simp only [nsmul_eq_mul, ← Finset.sum_mul]
+  ring
 
 /-- Each homogeneous piece is spanned by the bounded normal forms of that exact degree. -/
 theorem gradedPiece_eq_span (j : ℤ) :
