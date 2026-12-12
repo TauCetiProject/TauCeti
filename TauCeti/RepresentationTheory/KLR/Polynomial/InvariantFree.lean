@@ -22,8 +22,9 @@ underlying module of the polynomial representation of the quiver Hecke algebra o
 multiplication; for `σ = Fin n` they map into the centre of the quiver Hecke algebra
 (`TauCeti.KLR.QuiverHeckeAlgebra.polynomialFamilyMap_mem_center`), and the basis theorem
 identifies them with that centre. This file proves that, for finitely many strands and over every
-commutative ring, the polynomial families form a free module over the invariant families, of rank
-`n!` where `n` is the number of strands, whatever the colour type `I`.
+commutative ring, the polynomial families form a finite free module over the invariant families.
+Over a nonzero ring, and whenever there is at least one colour sequence `σ → I`, its rank is `n!`
+where `n` is the number of strands.
 
 Combined with the freeness of the quiver Hecke algebra over its polynomial part, with basis the
 crossings along chosen reduced words, this gives the rank `(n!)²` of the quiver Hecke algebra over
@@ -34,8 +35,8 @@ its centre.
 * `TauCeti.KLR.instFreeInvariantPolynomialFamilies`: the polynomial families are free over the
   invariant families.
 * `TauCeti.KLR.instFiniteInvariantPolynomialFamilies`: they are finite over them.
-* `TauCeti.KLR.finrank_invariantPolynomialFamilies`: over a nonzero ring, the rank is
-  `(Nat.card σ)!`.
+* `TauCeti.KLR.finrank_invariantPolynomialFamilies`: over a nonzero ring, and when there is a
+  colour sequence `σ → I`, the rank is `(Nat.card σ)!`.
 
 ## Implementation notes
 
@@ -72,19 +73,11 @@ variable {I σ : Type*} {k : Type*} [CommRing k]
 /-- The orbits of colour sequences under permutation of the positions. -/
 local notation "Orbits" => orbitRel.Quotient (Equiv.Perm σ)ᵈᵐᵃ (σ → I)
 
-/-- Every colour sequence is obtained from the representative of its orbit by a permutation of
-the positions. -/
-private theorem exists_out_comp_eq (j : σ → I) :
-    ∃ w : Equiv.Perm σ, (⟦j⟧ : Orbits).out ∘ ⇑w = j := by
-  obtain ⟨w, hw⟩ := mem_orbit_domMulAct_iff.mp
-    (orbitRel_apply.mp (Quotient.mk_out (s := orbitRel _ _) j))
-  exact ⟨w⁻¹, by rw [← hw]; ext a; simp⟩
-
 /-- A permutation taking the representative of the orbit of `j` to `j`. -/
-private def outPerm (j : σ → I) : Equiv.Perm σ := (exists_out_comp_eq j).choose
+private def outPerm (j : σ → I) : Equiv.Perm σ := (exists_orbitRel_out_comp_eq j).choose
 
 private theorem out_comp_outPerm (j : σ → I) : (⟦j⟧ : Orbits).out ∘ ⇑(outPerm j) = j :=
-  (exists_out_comp_eq j).choose_spec
+  (exists_orbitRel_out_comp_eq j).choose_spec
 
 /-- The value of an invariant family at `j` is its component at the orbit of `j`, moved by the
 inverse of `outPerm j`. -/
@@ -126,13 +119,6 @@ private def orbitTuplesEquiv :
   right_inv f := by
     ext1 j
     simp [rename_rename]
-
-/-- Orbit-stabilizer: the size of an orbit times the order of the Young subgroup of its
-representative is `n!`. -/
-private theorem natCard_orbit_mul_natCard_fiberSubgroup_out [Finite σ] (O : Orbits) :
-    Nat.card O.orbit * Nat.card (fiberSubgroup O.out) = (Nat.card σ).factorial := by
-  rw [orbitRel.Quotient.orbit_eq_orbit_out O Quotient.out_eq',
-    natCard_orbit_mul_natCard_fiberSubgroup]
 
 variable (I σ k) in
 /-- Over a nonzero ring, a basis of the polynomial families over the invariant families indexed by
