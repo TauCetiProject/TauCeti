@@ -13,7 +13,8 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.Diagonal
 The **diagonal torus** `TauCeti.diagonalTorus k n` of `GL n k`, the subgroup of invertible
 diagonal matrices, is built in
 `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic`, where its three descriptions —
-as the range of `TauCeti.diagGL`, by diagonality of the matrix, and as its own centralizer — are
+as the range of `Matrix.GeneralLinearGroup.diagonal`, by diagonality of the matrix, and as its own
+centralizer — are
 proved.
 What is recorded here is its action on the coordinate lines `k ∙ eᵢ` of the standard
 representation: every torus element scales `eᵢ` by its `i`-th diagonal entry
@@ -45,7 +46,8 @@ namespace TauCeti
 variable {k : Type u} [CommRing k] {n : ℕ}
 
 /-- An element of the diagonal torus scales the standard basis vector `eᵢ` by its `(i, i)` matrix
-entry, the `i`-th coordinate character of the torus read off `diagGL` through
+entry, the `i`-th coordinate character of the torus read off `Matrix.GeneralLinearGroup.diagonal`
+through
 `TauCeti.diagonalTorusEquiv`.  This is an eigen-relation rather than an eigenvector statement:
 over the zero ring `eᵢ` itself vanishes. -/
 theorem stdRep_apply_basisFun_of_mem_diagonalTorus {g : GL (Fin n) k}
@@ -53,7 +55,7 @@ theorem stdRep_apply_basisFun_of_mem_diagonalTorus {g : GL (Fin n) k}
     stdRep k n g (Pi.basisFun k (Fin n) i) =
       (g : Matrix (Fin n) (Fin n) k) i i • Pi.basisFun k (Fin n) i := by
   obtain ⟨t, rfl⟩ := mem_diagonalTorus_iff_exists_diagGL.mp hg
-  rw [stdRep_diagGL_apply_basisFun, diagGL_coe, Matrix.diagonal_apply_eq]
+  rw [stdRep_diagGL_apply_basisFun, GeneralLinearGroup.coe_diagonal_apply, Matrix.diagonal_apply_eq]
 
 /-- Each coordinate line of the standard representation is stable under the diagonal torus, a
 torus element acting on it by the invertible scalar given by its `i`-th diagonal entry. -/

@@ -143,7 +143,8 @@ theorem isCompact_map_iwahori [CompactSpace (Valued.v (R := K)).valuationSubring
   rw [← comap_generalLinearGroupMap_residue_upperTriangularGroup]
   exact isCompact_map_comap_residue (upperTriangularGroup m _)
 
-/-- Conjugating lower-unitriangular matrices in `I₁` by `(diagGL (t ^ k))⁻¹` for a strictly dominant
+/-- Conjugating lower-unitriangular matrices in `I₁` by `(GeneralLinearGroup.diagonal (t ^ k))⁻¹`
+for a strictly dominant
 `t` contracts them uniformly into any neighborhood of `1` in `GL m K`. -/
 theorem eventually_diagGL_pow_inv_mul_mul_mem_of_mem_nhds_one [MulArchimedean Γ₀ˣ]
     {t : m → Kˣ} (ht : StrictMono fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (t i : K))
@@ -152,7 +153,7 @@ theorem eventually_diagGL_pow_inv_mul_mul_mem_of_mem_nhds_one [MulArchimedean Γ
       l ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K)) →
       (l : Matrix m m K).IsLowerTriangular → (∀ i, l i i = 1) →
-      (diagGL (t ^ k))⁻¹ * l * diagGL (t ^ k) ∈ U := by
+      (GeneralLinearGroup.diagonal (t ^ k))⁻¹ * l * GeneralLinearGroup.diagonal (t ^ k) ∈ U := by
   classical
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   obtain ⟨γ, hγ⟩ := exists_forall_valuation_sub_one_lt_mem_of_mem_nhds_one hU
@@ -163,12 +164,16 @@ theorem eventually_diagGL_pow_inv_mul_mul_mem_of_mem_nhds_one [MulArchimedean Γ
   have hbound (g : GL m K)
       (hg_mem : g ∈ (iwahoriOne m 𝒪).map (GeneralLinearGroup.map (algebraMap 𝒪 K)))
       (hg_low : (g : Matrix m m K).IsLowerTriangular) (hg_diag : ∀ i, g i i = 1) (i j : m) :
-      Valued.v ((((diagGL (t ^ k))⁻¹ * g * diagGL (t ^ k) : GL m K) :
+      Valued.v ((((GeneralLinearGroup.diagonal (t ^ k))⁻¹ * g *
+          GeneralLinearGroup.diagonal (t ^ k) : GL m K) :
         Matrix m m K) i j - (1 : Matrix m m K) i j) < γ := by
-    have hmul : (((diagGL (t ^ k))⁻¹ * g * diagGL (t ^ k) : GL m K) : Matrix m m K) i j =
+    have hmul : (((GeneralLinearGroup.diagonal (t ^ k))⁻¹ * g *
+        GeneralLinearGroup.diagonal (t ^ k) : GL m K) : Matrix m m K) i j =
         ((((t i)⁻¹ * t j : Kˣ) : K) ^ k) * (g : Matrix m m K) i j := by
-      have hrew : (diagGL (t ^ k))⁻¹ * g * diagGL (t ^ k) =
-          diagGL (t ^ k)⁻¹ * g * (diagGL (t ^ k)⁻¹)⁻¹ := by simp [map_inv]
+      have hrew : (GeneralLinearGroup.diagonal (t ^ k))⁻¹ * g *
+          GeneralLinearGroup.diagonal (t ^ k) =
+          GeneralLinearGroup.diagonal (t ^ k)⁻¹ * g *
+              (GeneralLinearGroup.diagonal (t ^ k)⁻¹)⁻¹ := by simp [map_inv]
       rw [hrew, diagGL_mul_mul_inv_apply]
       simp only [Pi.inv_apply, Pi.pow_apply, inv_inv, Units.val_inv_eq_inv_val,
         Units.val_pow_eq_pow_val, Units.val_mul, mul_pow]; ring
@@ -191,8 +196,10 @@ theorem eventually_diagGL_pow_inv_mul_mul_mem_of_mem_nhds_one [MulArchimedean Γ
   have hinv_diag : ∀ i, ((l⁻¹ : GL m K) : Matrix m m K) i i = 1 := fun i ↦ by
     rw [Matrix.GeneralLinearGroup.coe_inv]
     exact Matrix.inv_apply_diag_of_isLowerTriangular hl_low (hl_diag i)
-  have hinv_eq : (((diagGL (t ^ k))⁻¹ * l * diagGL (t ^ k))⁻¹ : GL m K) =
-      (diagGL (t ^ k))⁻¹ * l⁻¹ * diagGL (t ^ k) := by group
+  have hinv_eq : (((GeneralLinearGroup.diagonal (t ^ k))⁻¹ * l *
+      GeneralLinearGroup.diagonal (t ^ k))⁻¹ : GL m K) =
+      (GeneralLinearGroup.diagonal (t ^ k))⁻¹ * l⁻¹ * GeneralLinearGroup.diagonal (t ^ k) :=
+          by group
   exact hγ _ (hbound l hl_mem hl_low hl_diag)
     (hinv_eq ▸ hbound l⁻¹ (inv_mem hl_mem) hinv_low hinv_diag)
 

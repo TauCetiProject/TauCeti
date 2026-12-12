@@ -247,7 +247,8 @@ with `-1` at `a`. It relates the point at infinity of the projective line to the
 the affine coordinate `ι i r`. -/
 def swapTransvection (r : W) : GL (Fin k) W :=
   permutationGL (Equiv.swap D.fst D.snd) *
-    transvectionUnit D.ne (if T.isEven D.letter then -r else r) * diagGL D.signAt
+    transvectionUnit D.ne (if T.isEven D.letter then -r else r) *
+        GeneralLinearGroup.diagonal D.signAt
 
 /-- The sign `-1` at the variables with index `a`, and `1` at the other variables. -/
 def moveSign (z : Fin k × ZMod N) : ℤ := if z.1 = D.fst then -1 else 1
@@ -269,13 +270,13 @@ theorem swapTransvection_mem_rootSL (r : W) : D.swapTransvection r ∈ rootSL W 
   have h_tr (x : W) : transvectionUnit D.ne x ∈ columnRowFixingSubgroup W P P := by
     refine mem_columnRowFixingSubgroup_iff.2 ⟨fun j hj i ↦ ?_, fun i hi j ↦ ?_⟩ <;>
       simp only [hP] at * <;> simp [transvection, Matrix.single_apply] <;> grind
-  have h_sign : diagGL D.signAt ∈ columnRowFixingSubgroup W P P := by
+  have h_sign : GeneralLinearGroup.diagonal D.signAt ∈ columnRowFixingSubgroup W P P := by
     refine mem_columnRowFixingSubgroup_iff.2 ⟨fun j hj i ↦ ?_, fun i hi j ↦ ?_⟩ <;>
       simp only [hP] at * <;> by_cases h : i = j <;> simp_all [signAt, Matrix.one_apply]
   rw [rootSL_def]
   refine Subgroup.mem_inf.2 ⟨mul_mem (mul_mem h_perm (h_tr _)) h_sign, ?_⟩
   -- The three factors have determinants `-1`, `1` and `-1`.
-  have h_diag : GeneralLinearGroup.det (diagGL D.signAt) = -1 := by
+  have h_diag : GeneralLinearGroup.det (GeneralLinearGroup.diagonal D.signAt) = -1 := by
     ext
     simp [signAt, Finset.prod_update_of_mem]
   have h_perm : GeneralLinearGroup.det (permutationGL (k := W) (Equiv.swap D.fst D.snd)) = -1 := by
@@ -288,9 +289,10 @@ theorem swapTransvection_mem_rootSL (r : W) : D.swapTransvection r ∈ rootSL W 
 /-- The diagonal factor of `D.swapTransvection r` is its own inverse transpose, and multiplies the
 variables with index `a` by `-1`. -/
 theorem twistedAction_signAt_X (z : Fin k × ZMod N) :
-    T.twistedAction (diagGL D.signAt) (X z) = D.moveSign z • X z := by
-  have h_even : (if T.isEven z.2 then diagGL D.signAt
-      else GeneralLinearGroup.inverseTranspose (diagGL D.signAt)) = diagGL D.signAt := by
+    T.twistedAction (GeneralLinearGroup.diagonal D.signAt) (X z) = D.moveSign z • X z := by
+  have h_even : (if T.isEven z.2 then GeneralLinearGroup.diagonal D.signAt
+      else GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.diagonal D.signAt)) =
+          GeneralLinearGroup.diagonal D.signAt := by
     split_ifs <;> simp [← Pi.inv_def, signAt_inv]
   rw [twistedAction_X_eq_sum_C_mul, h_even,
     Finset.sum_eq_single z.1 (fun b _ hb ↦ by simp [hb]) (by simp)]

@@ -74,17 +74,18 @@ section SignFlip
 
 /-- The diagonal sign-flip matrix `diag(-1, 1, …, 1) ∈ GL_n(ℤ)` in positive rank `n`. -/
 noncomputable def signFlipGL [NeZero n] : GL (Fin n) ℚ :=
-  TauCeti.diagGL fun i : Fin n ↦ if i = 0 then (-1 : ℚˣ) else 1
+  GeneralLinearGroup.diagonal fun i : Fin n ↦ if i = 0 then (-1 : ℚˣ) else 1
 
 /-- `signFlipGL` belongs to `GL_n(ℤ)`. -/
 theorem signFlipGL_mem_GLnZ [NeZero n] : signFlipGL n ∈ GLnZ n := by
-  refine (mem_GLnZ_iff n).mpr ⟨TauCeti.diagGL fun i : Fin n ↦ if i = 0 then (-1 : ℤˣ) else 1, ?_⟩
+  refine (mem_GLnZ_iff n).mpr ⟨GeneralLinearGroup.diagonal fun i : Fin n ↦ if i =
+      0 then (-1 : ℤˣ) else 1, ?_⟩
   rw [TauCeti.map_diagGL, signFlipGL]; congr 1; funext i; split_ifs <;> simp
 
 /-- `signFlipGL` is an involution. -/
 @[simp]
 theorem signFlipGL_mul_self [NeZero n] : signFlipGL n * signFlipGL n = 1 := by
-  rw [signFlipGL, ← map_mul]; convert map_one TauCeti.diagGL
+  rw [signFlipGL, ← map_mul]; convert map_one GeneralLinearGroup.diagonal
   funext i; simp only [Pi.mul_apply, Pi.one_apply]; split_ifs <;> simp
 
 /-- `signFlipGL` equals its own inverse. -/
@@ -103,8 +104,8 @@ theorem det_signFlipGL [NeZero n] : (↑(signFlipGL n) : Matrix (Fin n) (Fin n) 
 
 /-- `signFlipGL` commutes with every diagonal matrix in `GL_n(ℚ)`. -/
 theorem signFlipGL_comm_diagGL [NeZero n] (t : Fin n → ℚˣ) :
-    signFlipGL n * TauCeti.diagGL t = TauCeti.diagGL t * signFlipGL n :=
-  ((Commute.all _ t).map TauCeti.diagGL).eq
+    signFlipGL n * GeneralLinearGroup.diagonal t = GeneralLinearGroup.diagonal t * signFlipGL n :=
+  ((Commute.all _ t).map GeneralLinearGroup.diagonal).eq
 
 /-- `signFlipGL` commutes with every natural diagonal matrix `natDiagGL n a`. -/
 theorem signFlipGL_comm_natDiagGL [NeZero n] (a : Fin n → ℕ) :

@@ -197,7 +197,7 @@ theorem finMultiplier_integralGL_mul_diagGL_mul_integralGL
     (hδ : ∀ i, Submodule.span (integralAdeles (𝓞 E) E) {(δ i : 𝔸ᶠ[E])} =
       Submodule.span (integralAdeles (𝓞 E) E) {1} ⊓
         Submodule.span (integralAdeles (𝓞 E) E) {(((d i)⁻¹ : 𝔸ᶠ[E]ˣ) : 𝔸ᶠ[E])}) :
-    W.finMultiplier (integralGL E n k * TauCeti.diagGL d * integralGL E n k') =
+    W.finMultiplier (integralGL E n k * GeneralLinearGroup.diagonal d * integralGL E n k') =
         ∏ i, (W.adelicChar.finitePart (δ i) : ℂ) := by
   simp only [finMultiplier, integralGL_def, glMultiplier_map_mul_diagGL_mul_map k k' hδ, map_prod,
     Units.coe_prod, QuotientGroup.lift_mk, ContinuousMonoidHom.coe_toMonoidHom,

@@ -242,7 +242,7 @@ theorem blockTriangularGroup_inf_leviSubgroup_le {β γ : Type*} [LinearOrder β
 
 /-- Every invertible diagonal matrix lies in `leviSubgroup τ R`. -/
 theorem diagGL_mem_leviSubgroup (t : n → Rˣ) :
-    diagGL t ∈ leviSubgroup τ R :=
+    GeneralLinearGroup.diagonal t ∈ leviSubgroup τ R :=
   (mem_leviSubgroup τ).mpr fun _ _ hij ↦ by simp [ne_of_apply_ne τ hij]
 
 /-- For a constant labelling, the Levi subgroup is all of `GL n R`. -/

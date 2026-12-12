@@ -9,7 +9,8 @@ module
 -- are computed here.
 public import TauCeti.RepresentationTheory.CharacterTable.GL2.Steinberg
 -- The fixed-coset counts are the content of every Steinberg proof below, and this module
--- re-exports `TauCeti.diagGL`, `TauCeti.jordanGL` and `TauCeti.GL2NonSplitTorusHom`, which occur
+-- re-exports `Matrix.GeneralLinearGroup.diagonal`, `TauCeti.jordanGL` and
+-- `TauCeti.GL2NonSplitTorusHom`, which occur
 -- in the statements.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjectiveLine
 -- The boundary principal-series row is the general principal-series row at `α = β = 1`.
@@ -88,7 +89,7 @@ theorem character_GL2Steinberg_scalar (u : Fˣ) :
 /-- **The Steinberg character at a split semisimple element is `1`.** A diagonal matrix with
 distinct entries fixes exactly the two coordinate axes. -/
 theorem character_GL2Steinberg_diagGL {a b : Fˣ} (hab : a ≠ b) :
-    (GL2Steinberg F).character (diagGL ![a, b]) = 1 := by
+    (GL2Steinberg F).character (Matrix.GeneralLinearGroup.diagonal ![a, b]) = 1 := by
   rw [character_GL2Steinberg, GL2Borel.natCard_fixedCosets_diagGL hab]
   norm_num
 
@@ -132,7 +133,7 @@ theorem character_GL2PrincipalSeries_one_one_scalar (u : Fˣ) :
 
 /-- The boundary principal series has character `2` at a split semisimple element. -/
 theorem character_GL2PrincipalSeries_one_one_diagGL {a b : Fˣ} (hab : a ≠ b) :
-    (GL2PrincipalSeries F 1 1).character (diagGL ![a, b]) = 2 := by
+    (GL2PrincipalSeries F 1 1).character (Matrix.GeneralLinearGroup.diagonal ![a, b]) = 2 := by
   rw [character_GL2PrincipalSeries_diagGL _ _ hab]
   norm_num
 

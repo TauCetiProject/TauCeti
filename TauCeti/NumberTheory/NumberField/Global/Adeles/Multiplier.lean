@@ -255,16 +255,18 @@ theorem glMultiplier_map_mul_diagGL_mul_map (k k' : GL n (integralAdeles (𝓞 E
     (hδ : ∀ i, Submodule.span (integralAdeles (𝓞 E) E) {(δ i : 𝔸ᶠ[E])} =
       Submodule.span (integralAdeles (𝓞 E) E) {1} ⊓
         Submodule.span (integralAdeles (𝓞 E) E) {(((d i)⁻¹ : 𝔸ᶠ[E]ˣ) : 𝔸ᶠ[E])}) :
-    glMultiplier (map (integralAdeles (𝓞 E) E).val.toRingHom k * TauCeti.diagGL d *
+    glMultiplier (map (integralAdeles (𝓞 E) E).val.toRingHom k * GeneralLinearGroup.diagonal d *
       map (integralAdeles (𝓞 E) E).val.toRingHom k') =
         ∏ i, (δ i : 𝔸ᶠ[E]ˣ ⧸ integralUnits (𝓞 E) E) := by
-  -- `diagGL δ` is saturating for `diagGL d`: its columns span `Ôⁿ ∩ (diagGL d)⁻¹ Ôⁿ`.
-  have hsat : IsSaturating (integralAdeles (𝓞 E) E) (TauCeti.diagGL d) (TauCeti.diagGL δ) := by
+  -- `GeneralLinearGroup.diagonal δ` is saturating for `GeneralLinearGroup.diagonal d`: its columns
+  -- span `Ôⁿ ∩ (GeneralLinearGroup.diagonal d)⁻¹ Ôⁿ`.
+  have hsat : IsSaturating (integralAdeles (𝓞 E) E) (GeneralLinearGroup.diagonal d)
+      (GeneralLinearGroup.diagonal δ) := by
     rw [isSaturating_iff_span_col_eq]
     ext x
     rw [Submodule.mem_inf, mem_span_col_one_iff, mem_span_col_iff_mulVec_inv_mem,
-      mem_span_col_iff_mulVec_inv_mem, inv_inv, ← map_inv, TauCeti.diagGL_coe,
-      TauCeti.diagGL_coe]
+      mem_span_col_iff_mulVec_inv_mem, inv_inv, ← map_inv, GeneralLinearGroup.coe_diagonal_apply,
+      GeneralLinearGroup.coe_diagonal_apply]
     simp only [mulVec_diagonal, ← forall_and]
     refine forall_congr' fun i ↦ ?_
     have h := SetLike.ext_iff.1 (hδ i) (x i)

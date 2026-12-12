@@ -49,11 +49,11 @@ interlacing shapes.
 The last coordinate records the number of boxes removed from the shape. -/
 theorem char_weylRepOfShape_diagonal_snoc (t : Fin n → kˣ) (z : kˣ) :
     Representation.character (V := ↥(weylModuleOfShape k (n + 1) μ).toSubmodule)
-        (weylRepOfShape k (n + 1) μ) (diagGL (Fin.snoc t z)) =
+        (weylRepOfShape k (n + 1) μ) (Matrix.GeneralLinearGroup.diagonal (Fin.snoc t z)) =
       ∑ ν ∈ YoungDiagram.interlacingShapes n μ,
         (z : k) ^ (μ.card - ν.card) *
           Representation.character (V := ↥(weylModuleOfShape k n ν).toSubmodule)
-            (weylRepOfShape k n ν) (diagGL t) := by
+            (weylRepOfShape k n ν) (Matrix.GeneralLinearGroup.diagonal t) := by
   classical
   simp_rw [char_weylRepOfShape_diagonal_eq_eval_diagramSchurPoly]
   have hsnoc : (fun i : Fin (n + 1) => ((Fin.snoc t z : Fin (n + 1) → kˣ) i : k)) =
@@ -63,28 +63,30 @@ theorem char_weylRepOfShape_diagonal_snoc (t : Fin n → kˣ) (z : kˣ) :
 
 /-- The diagonal-torus branching identity for the bundled Weyl module. -/
 theorem char_weylFDRepOfShape_diagonal_snoc (t : Fin n → kˣ) (z : kˣ) :
-    (weylFDRepOfShape k (n + 1) μ).character (diagGL (Fin.snoc t z)) =
+    (weylFDRepOfShape k (n + 1) μ).character (Matrix.GeneralLinearGroup.diagonal (Fin.snoc t z)) =
       ∑ ν ∈ YoungDiagram.interlacingShapes n μ,
-        (z : k) ^ (μ.card - ν.card) * (weylFDRepOfShape k n ν).character (diagGL t) :=
+        (z : k) ^ (μ.card - ν.card) * (weylFDRepOfShape k n ν).character
+            (Matrix.GeneralLinearGroup.diagonal t) :=
   char_weylRepOfShape_diagonal_snoc k n μ t z
 
 /-- On the diagonal torus, restriction along the upper-left block inclusion branches the
 Weyl character as a sum over interlacing shapes, each occurring once. -/
 theorem char_weylRepOfShape_glBlockSucc_diagGL (t : Fin n → kˣ) :
     Representation.character (V := ↥(weylModuleOfShape k (n + 1) μ).toSubmodule)
-        (weylRepOfShape k (n + 1) μ) (glBlockSucc k n (diagGL t)) =
+        (weylRepOfShape k (n + 1) μ) (glBlockSucc k n (Matrix.GeneralLinearGroup.diagonal t)) =
       ∑ ν ∈ YoungDiagram.interlacingShapes n μ,
         Representation.character (V := ↥(weylModuleOfShape k n ν).toSubmodule)
-          (weylRepOfShape k n ν) (diagGL t) := by
+          (weylRepOfShape k n ν) (Matrix.GeneralLinearGroup.diagonal t) := by
   rw [glBlockSucc_diagGL, char_weylRepOfShape_diagonal_snoc]
   simp
 
 /-- The block-restriction character identity on the diagonal torus for the bundled Weyl
 module, equivalently the Schur functor over `ℂ`. -/
 theorem char_weylFDRepOfShape_glBlockSucc_diagGL (t : Fin n → kˣ) :
-    (weylFDRepOfShape k (n + 1) μ).character (glBlockSucc k n (diagGL t)) =
+    (weylFDRepOfShape k (n + 1) μ).character (glBlockSucc k n
+        (Matrix.GeneralLinearGroup.diagonal t)) =
       ∑ ν ∈ YoungDiagram.interlacingShapes n μ,
-        (weylFDRepOfShape k n ν).character (diagGL t) :=
+        (weylFDRepOfShape k n ν).character (Matrix.GeneralLinearGroup.diagonal t) :=
   char_weylRepOfShape_glBlockSucc_diagGL k n μ t
 
 end TauCeti

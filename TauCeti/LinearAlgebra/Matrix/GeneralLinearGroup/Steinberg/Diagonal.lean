@@ -205,7 +205,8 @@ private abbrev toStableGLSymbol :
 `k ≠ 0` it is the class of the diagonal matrix with `u` at `k`, `u⁻¹` at `0` and `1` elsewhere. -/
 private theorem toStableGLSymbol_diagProd_mulSingle {n : ℕ} (k : Fin (n + 1)) (u : Rˣ) :
     toStableGLSymbol (diagProd (n + 1) (Pi.mulSingle k u)) =
-      StableGeneralLinearGroup.of R (n + 1) (diagGL (Pi.mulSingle k u * Pi.mulSingle 0 u⁻¹)) := by
+      StableGeneralLinearGroup.of R (n + 1) (GeneralLinearGroup.diagonal (Pi.mulSingle k u *
+          Pi.mulSingle 0 u⁻¹)) := by
   rw [diagProd_mulSingle]
   rcases eq_or_ne (k : ℕ) 0 with hk | hk
   · obtain rfl : k = 0 := Fin.ext hk
@@ -218,7 +219,8 @@ private theorem toStableGLSymbol_diagProd_mulSingle {n : ℕ} (k : Fin (n + 1)) 
 at `k ≠ 0`, and the inverse of their product at `0`. -/
 private theorem toStableGLSymbol_diagProd {n : ℕ} (d : Fin (n + 1) → Rˣ) :
     toStableGLSymbol (diagProd (n + 1) d) =
-      StableGeneralLinearGroup.of R (n + 1) (diagGL (d * Pi.mulSingle 0 (∏ k, d k)⁻¹)) := by
+      StableGeneralLinearGroup.of R (n + 1) (GeneralLinearGroup.diagonal (d *
+          Pi.mulSingle 0 (∏ k, d k)⁻¹)) := by
   -- Both sides are homomorphisms in `d` that agree on single-coordinate functions.
   let φ : (Fin (n + 1) → Rˣ) →* (Fin (n + 1) → Rˣ) :=
     MonoidHom.id _ * (MonoidHom.mulSingle (fun _ ↦ Rˣ) 0).comp
@@ -228,7 +230,7 @@ private theorem toStableGLSymbol_diagProd {n : ℕ} (d : Fin (n + 1) → Rˣ) :
       MonoidHom.inv_apply, MonoidHom.finsetProd_apply, Pi.evalMonoidHom_apply,
       MonoidHom.mulSingle_apply]
   have key : toStableGLSymbol.comp (diagProd (n + 1)) =
-      (StableGeneralLinearGroup.of R (n + 1)).comp (diagGL.comp φ) := by
+      (StableGeneralLinearGroup.of R (n + 1)).comp (GeneralLinearGroup.diagonal.comp φ) := by
     refine MonoidHom.pi_ext fun k u ↦ ?_
     simp only [MonoidHom.comp_apply, toStableGLSymbol_diagProd_mulSingle, hφ,
       Fintype.prod_pi_mulSingle']
@@ -256,8 +258,8 @@ theorem mem_symbolSubgroup_of_mem_diagonalSubgroup {x : AlgebraicK2 R}
     rw [← hd, QuotientGroup.mk'_apply, QuotientGroup.lift_mk]
     exact (MonoidHom.mem_ker).1 x.property
   rw [toStableGLSymbol_diagProd, ← map_one (StableGeneralLinearGroup.of R (n₀ + 1)),
-    ← map_one diagGL] at himg
-  have hE := diagGL_injective (StableGeneralLinearGroup.of_injective _ himg)
+    ← map_one GeneralLinearGroup.diagonal] at himg
+  have hE := GeneralLinearGroup.diagonal_injective (StableGeneralLinearGroup.of_injective _ himg)
   have hd₀ : d = Pi.mulSingle 0 (d 0) := by
     ext1 m
     rcases eq_or_ne m 0 with rfl | hm

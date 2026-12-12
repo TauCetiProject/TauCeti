@@ -177,7 +177,7 @@ private theorem mk_eq_one_or_mk_eq_mk_diagGL {a : Kˣ} {S R : GL (Fin 2) K} {d :
     (hS00 : (S : Matrix (Fin 2) (Fin 2) K) 0 0 = 0) (hS11 : (S : Matrix (Fin 2) (Fin 2) K) 1 1 = 0)
     (h01 : (R : Matrix (Fin 2) (Fin 2) K) 0 1 = 0) (h10 : (R : Matrix (Fin 2) (Fin 2) K) 1 0 = 0)
     (hd : (R : Matrix (Fin 2) (Fin 2) K) * S = d • ((S : Matrix (Fin 2) (Fin 2) K) * R)) :
-    mk R = 1 ∨ mk R = mk (diagGL ![a, -a]) := by
+    mk R = 1 ∨ mk R = mk (GeneralLinearGroup.diagonal ![a, -a]) := by
   obtain ⟨-, e01, e10, -⟩ := entries_of_mul_eq_smul_mul hS00 hS11 hd
   obtain ⟨hS01, hS10⟩ := antidiag_ne_zero_of_det_ne_zero S.det_ne_zero hS00 hS11
   have hR00 := GeneralLinearGroup.a_ne_zero_of_c_eq_zero h10
@@ -207,7 +207,7 @@ private theorem mk_eq_mk_or_mk_eq_mk_diagGL_mul {a : Kˣ} {S R : GL (Fin 2) K} {
     (hS00 : (S : Matrix (Fin 2) (Fin 2) K) 0 0 = 0) (hS11 : (S : Matrix (Fin 2) (Fin 2) K) 1 1 = 0)
     (h00 : (R : Matrix (Fin 2) (Fin 2) K) 0 0 = 0) (h11 : (R : Matrix (Fin 2) (Fin 2) K) 1 1 = 0)
     (hd : (R : Matrix (Fin 2) (Fin 2) K) * S = d • ((S : Matrix (Fin 2) (Fin 2) K) * R)) :
-    mk R = mk S ∨ mk R = mk (diagGL ![a, -a] * S) := by
+    mk R = mk S ∨ mk R = mk (GeneralLinearGroup.diagonal ![a, -a] * S) := by
   obtain ⟨e00, -, -, e11⟩ := entries_of_mul_eq_smul_mul hS00 hS11 hd
   obtain ⟨hS01, hS10⟩ := antidiag_ne_zero_of_det_ne_zero S.det_ne_zero hS00 hS11
   obtain ⟨hR01, -⟩ := antidiag_ne_zero_of_det_ne_zero R.det_ne_zero h00 h11
@@ -249,8 +249,10 @@ and let `S` be invertible and antidiagonal. If the class of `R` in `PGL₂(K)` c
 of `D` and `S`, then it is one of the four classes `1`, `D`, `S` and `D S`. -/
 private theorem mk_mem_of_commute_of_commute {a : Kˣ} (ha : (a : K) ≠ -a) {S R : GL (Fin 2) K}
     (hS00 : (S : Matrix (Fin 2) (Fin 2) K) 0 0 = 0) (hS11 : (S : Matrix (Fin 2) (Fin 2) K) 1 1 = 0)
-    (hRD : Commute (mk R) (mk (diagGL ![a, -a]))) (hRS : Commute (mk R) (mk S)) :
-    mk R ∈ ({1, mk (diagGL ![a, -a]), mk S, mk (diagGL ![a, -a] * S)} : Set PGL(2, K)) := by
+    (hRD : Commute (mk R) (mk (GeneralLinearGroup.diagonal ![a,
+        -a]))) (hRS : Commute (mk R) (mk S)) :
+    mk R ∈ ({1, mk (GeneralLinearGroup.diagonal ![a, -a]), mk S,
+        mk (GeneralLinearGroup.diagonal ![a, -a] * S)} : Set PGL(2, K)) := by
   obtain ⟨c, hc⟩ := exists_mul_eq_smul_mul_of_commute hRD
   obtain ⟨d, hd⟩ := exists_mul_eq_smul_mul_of_commute hRS
   rw [diagGL_coe_fin_two, Units.val_neg] at hc
@@ -308,7 +310,7 @@ dividing `24`. -/
 private theorem natCard_projectiveImage_dvd_of_eq_diagGL_neg
     (hN : ∀ x ∈ N, ∀ y ∈ N, Commute (ProjGenLinGroup.mk (ρ x)) (ProjGenLinGroup.mk (ρ y)))
     {x₀ y : G} (hx₀ : x₀ ∈ N) (hy : y ∈ N) {a : Kˣ} (ha : (a : K) ≠ -a)
-    (hρx₀ : ρ x₀ = diagGL ![a, -a])
+    (hρx₀ : ρ x₀ = GeneralLinearGroup.diagonal ![a, -a])
     (hy00 : (ρ y : Matrix (Fin 2) (Fin 2) K) 0 0 = 0)
     (hy11 : (ρ y : Matrix (Fin 2) (Fin 2) K) 1 1 = 0) :
     Nat.card ρ.projectiveImage ∣ 24 := by
@@ -358,7 +360,8 @@ by `diag(a, b)`, `a ≠ b`, then either every `ρ g` is diagonal or antidiagonal
 image of `ρ` has order dividing `24`. -/
 private theorem forall_mem_normalizer_diagonalTorus_or_natCard_projectiveImage_dvd_of_eq_diagGL
     (hN : ∀ x ∈ N, ∀ y ∈ N, Commute (ProjGenLinGroup.mk (ρ x)) (ProjGenLinGroup.mk (ρ y)))
-    {x₀ : G} (hx₀ : x₀ ∈ N) {a b : Kˣ} (hab : a ≠ b) (hρx₀ : ρ x₀ = diagGL ![a, b]) :
+    {x₀ : G} (hx₀ : x₀ ∈ N) {a b : Kˣ} (hab : a ≠ b) (hρx₀ : ρ x₀ =
+        GeneralLinearGroup.diagonal ![a, b]) :
     (∀ g, ρ g ∈ Subgroup.normalizer (diagonalTorus K 2 : Set (GL (Fin 2) K))) ∨
       Nat.card ρ.projectiveImage ∣ 24 := by
   have : Nontrivial Kˣ := ⟨⟨a, b, hab⟩⟩
@@ -409,7 +412,8 @@ theorem exists_conj_mem_normalizer_diagonalTorus_or_natCard_projectiveImage_dvd_
       Nat.card ρ.projectiveImage ∣ 24 := by
   have hρx₀' : (ρ x₀ : Matrix (Fin 2) (Fin 2) K) ∉ Set.range (Matrix.scalar (Fin 2)) := by
     rwa [Ne, mk_eq_one, GeneralLinearGroup.mem_center_iff_val_mem_range_scalar] at hρx₀
-  obtain ⟨c, hc⟩ : ∃ c : GL (Fin 2) K, (∃ a b : Kˣ, a ≠ b ∧ c * ρ x₀ * c⁻¹ = diagGL ![a, b]) ∨
+  obtain ⟨c, hc⟩ : ∃ c : GL (Fin 2) K, (∃ a b : Kˣ, a ≠ b ∧ c * ρ x₀ * c⁻¹ =
+      GeneralLinearGroup.diagonal ![a, b]) ∨
       ∃ a : Kˣ, c * ρ x₀ * c⁻¹ = jordanGL a 1 := by
     rcases exists_isConj_diagGL_or_jordanGL_one hρx₀' with ⟨a, b, hab, h⟩ | ⟨a, h⟩
     · obtain ⟨c, hc⟩ := isConj_iff.1 h
