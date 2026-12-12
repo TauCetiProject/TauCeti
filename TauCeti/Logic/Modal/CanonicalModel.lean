@@ -66,8 +66,10 @@ theorem dia_mem_iff_exists_canonicalRel :
   rw [not_forall]
   exact exists_congr fun Δ => by rw [Classical.not_imp, Δ.property.neg_mem_iff, not_not]
 
-/-- **Truth lemma**. Truth at a canonical world coincides with membership. -/
-theorem sat_canonical_iff (Ax : Set (Formula α)) (Γ : CanonicalWorld Ax) (φ : Formula α) :
+/-- **Truth lemma**. Truth at a canonical world coincides with membership.
+The higher priority lets this rule apply before `sat_box` and `sat_imp` expand satisfaction. -/
+@[simp high] theorem sat_canonical_iff (Ax : Set (Formula α)) (Γ : CanonicalWorld Ax)
+    (φ : Formula α) :
     Sat (canonicalRel Ax) (canonicalVal Ax) Γ φ ↔ φ ∈ Γ.val := by
   induction φ generalizing Γ with
   | var => simp
