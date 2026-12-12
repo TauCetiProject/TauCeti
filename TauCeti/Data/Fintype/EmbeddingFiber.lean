@@ -8,8 +8,6 @@ module
 public import Mathlib.Data.Fintype.CardEmbedding
 public import Mathlib.Data.Set.PowersetCard
 import TauCeti.Data.Set.PowersetCard
-import TauCeti.Data.Fintype.Card.Embedding
-import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 
 /-!
 # Embeddings with a prescribed image of a finite subset
@@ -23,12 +21,6 @@ When the source is `Fin r` itself, `Set.powersetCard.card_filter_ofFinEmb_eq` co
 injective `r`-tuples in a finite type with a prescribed unordered image `t`, and
 `Finset.card_filter_ofFinEmb_eq_sum_factorial` decomposes any unordered predicate count on a finite
 set of injective `r`-tuples by fiber multiplicity in `{1, …, r!}`.
-
-For pairwise disjoint windows `B j` and an assignment `c` of `k` indices to them,
-`TauCeti.card_filter_embedding_forall_mem_eq_prod_descFactorial` counts the injective `k`-tuples
-of labels whose `p`th point lies in `B (c p)`: there are `∏ⱼ Nⱼ (Nⱼ - 1) ⋯ (Nⱼ - kⱼ + 1)` of
-them, where `Nⱼ` labels have their point in `B j` and `kⱼ` indices are assigned to it. These are
-the factorial count moments of a finite point configuration.
 -/
 
 public section
@@ -62,56 +54,6 @@ theorem card_embedding_map_eq_le {α β : Type*} [Fintype α] [Fintype β] {r : 
   simpa only [Nat.card_eq_fintype_card, Fintype.card_prod, Fintype.card_embedding_eq,
     Fintype.card_fun, Fintype.card_coe, Set.powersetCard.card_eq, Finset.card_compl,
     Nat.descFactorial_self] using Nat.card_le_card_of_injective code hinj
-
-open Finset Function in
-/-- For pairwise disjoint windows `B j`, the injective `k`-tuples of labels `a` whose `p`th point
-`x (a p)` lies in the window `B (c p)` number `∏ⱼ Nⱼ (Nⱼ - 1) ⋯ (Nⱼ - kⱼ + 1)`, where
-`Nⱼ = #{i | x i ∈ B j}` and `kⱼ = #{p | c p = j}`. This is
-`Nat.card_embedding_mem_eq_prod_descFactorial` for the cells of labels with their point in each
-window, indexed by the windows. -/
-theorem card_filter_embedding_forall_mem_eq_prod_descFactorial {ι S κ : Type*} [Fintype ι]
-    [Fintype κ] [DecidableEq κ] {B : κ → Set S}
-    [∀ j, DecidablePred (· ∈ B j)] (hB : Pairwise (Disjoint on B)) (x : ι → S) {k : ℕ}
-    (c : Fin k → κ) :
-    #{a : Fin k ↪ ι | ∀ p, x (a p) ∈ B (c p)} =
-      ∏ j, Nat.descFactorial #{i | x i ∈ B j} #{p | c p = j} := by
-  classical
-  -- The labels with their point in the window `B j` form pairwise disjoint cells `C j`.
-  let C : κ → Finset ι := fun j ↦ {i | x i ∈ B j}
-  have hC : Pairwise (Disjoint on C) := fun j j' h ↦
-    disjoint_filter.2 fun _ _ hi hi' ↦ Set.disjoint_left.1 (hB h) hi hi'
-  have hdisj : ((univ.image C : Finset (Finset ι)) : Set (Finset ι)).PairwiseDisjoint id := by
-    rw [coe_image, coe_univ, Set.image_univ]
-    exact hC.range_pairwise
-  have hcard : Nat.card {a : Fin k ↪ ι // ∀ p, x (a p) ∈ B (c p)} =
-      Nat.card {a : Fin k ↪ ι // ∀ p, a p ∈ (C ∘ c) p} :=
-    Nat.card_congr (Equiv.subtypeEquivRight fun a ↦ by simp [C])
-  rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card, hcard,
-    Nat.card_embedding_mem_eq_prod_descFactorial (C ∘ c) (fun p ↦ mem_image_of_mem C (mem_univ _))
-      hdisj]
-  -- Distinct windows give the same cell only when both cells are empty.
-  refine prod_image' (fun j ↦ Nat.descFactorial #(C j) #{p | c p = j}) fun j _ ↦ ?_
-  rcases (C j).eq_empty_or_nonempty with hj | hj
-  · -- The indices assigned to the empty cell are those assigned to some window with no point.
-    have hfib : occCount (C ∘ c) (C j) = ∑ j' ∈ univ with C j' = C j, #{p | c p = j'} := by
-      rw [occCount_eq_card_filter, sum_card_fiberwise_eq_card_filter]
-      simp only [comp_apply, mem_filter, mem_univ, true_and]
-    rw [hfib, prod_congr rfl fun j' hj' ↦ by rw [(mem_filter.1 hj').2]]
-    simp only [hj, card_empty]
-    -- Both sides are `1` if no index is assigned to these windows and `0` otherwise.
-    have h0 (m : ℕ) : (0 : ℕ).descFactorial m = if m = 0 then 1 else 0 := by
-      cases m <;> simp
-    simp only [h0, prod_boole]
-    congr 1
-    exact propext sum_eq_zero_iff
-  · -- A nonempty cell determines its window.
-    have hCj (j' : κ) : C j' = C j ↔ j' = j := by
-      refine ⟨fun h ↦ by_contra fun hne ↦ hj.ne_empty ?_, fun h ↦ h ▸ rfl⟩
-      have hd := hC hne
-      rw [onFun, h] at hd
-      exact disjoint_self.1 hd
-    simp only [hCj, filter_eq', mem_univ, ↓reduceIte, prod_singleton, occCount_eq_card_filter,
-      comp_apply]
 
 end TauCeti
 

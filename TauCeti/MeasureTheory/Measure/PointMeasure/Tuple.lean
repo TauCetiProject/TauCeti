@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Configuration
 public import TauCeti.MeasureTheory.Measure.PointMeasure.Finset
-import TauCeti.Data.Fintype.EmbeddingFiber
+import TauCeti.Data.Fintype.Card.Embedding
 
 /-!
 # The point measure of a finite tuple
