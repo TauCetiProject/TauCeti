@@ -21,7 +21,7 @@ A linear code on coordinates `ι` is a submodule of the word space `ι → F`, a
 puncturing restricts every codeword to `s`. Shortening first restricts to the codewords which
 vanish outside `s`, and then forgets those zero coordinates.
 
-Neither the field nor the coordinate type is assumed finite; finiteness enters only in the
+Neither the scalar ring nor the coordinate type is assumed finite; finiteness enters only in the
 dimension bounds. The API records membership, order preservation, the zero and whole-space cases,
 the comparison between shortening and puncturing, and dimension control. Restriction to the deleted
 coordinates has the shortened code as its kernel, so `dim shorten C s + dim puncture C sᶜ = dim C`.
@@ -145,7 +145,11 @@ theorem shorten_top (s : Set ι) : shorten (⊤ : AdditiveCode A ι) s = ⊤ :=
 
 end AdditiveCode
 
-variable {F : Type*} [Field F] {ι : Type*}
+variable {F ι : Type*}
+
+section
+
+variable [Semiring F]
 
 /-- Puncturing a code at `s` retains precisely the coordinates in `s`. -/
 noncomputable def puncture (C : LinearCode F ι) (s : Set ι) : LinearCode F s :=
@@ -165,6 +169,12 @@ noncomputable def shorten (C : LinearCode F ι) (s : Set ι) : LinearCode F s :=
 theorem shorten_def (C : LinearCode F ι) (s : Set ι) :
     shorten C s = (C ⊓ Submodule.pi sᶜ fun _ ↦ (⊥ : Submodule F F)).map
       (LinearMap.funLeft F F (Subtype.val : s → ι)) := (rfl)
+
+end
+
+section
+
+variable [Ring F]
 
 /-- Forgetting scalar closure commutes with puncturing a linear code. -/
 @[simp]
@@ -199,6 +209,12 @@ theorem mem_shorten {C : LinearCode F ι} {s : Set ι} {y : s → F} :
       ∃ x ∈ C, (∀ i ∉ s, x i = 0) ∧ ∀ j : s, x j = y j := by
   rw [← Submodule.mem_toAddSubgroup, LinearCode.shorten_toAddSubgroup]
   simp only [AdditiveCode.mem_shorten, Submodule.mem_toAddSubgroup]
+
+end
+
+section
+
+variable [Field F]
 
 /-- A word on the retained coordinates belongs to the shortened code exactly when its extension
 by zero belongs to the original code. -/
@@ -404,6 +420,12 @@ theorem finrank_puncture_eq (C : LinearCode F ι) (s : Set ι)
   refine Subtype.ext (sub_eq_zero.mp (h _ (sub_mem x.property y.property) fun j ↦ ?_))
   simpa [sub_eq_zero] using congrFun hxy j
 
+end
+
+section
+
+variable [DivisionRing F]
+
 /-- Shortening preserves the dimension of the subcode of words supported on the retained
 coordinates. -/
 theorem finrank_shorten_eq (C : LinearCode F ι) (s : Set ι) :
@@ -447,6 +469,10 @@ theorem finrank_shorten_add_finrank_puncture_compl (C : LinearCode F ι) [Finite
   have hrn := (f.domRestrict C).finrank_range_add_finrank_ker
   rw [hrange, hkerdim] at hrn
   exact (add_comm _ _).trans hrn
+
+end
+
+variable [Field F]
 
 /-- The dimensions of `puncture C s` and `shorten C sᶜ` add up to the dimension of `C`. -/
 theorem finrank_puncture_add_finrank_shorten_compl (C : LinearCode F ι) [FiniteDimensional F C]
