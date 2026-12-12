@@ -36,17 +36,21 @@ derivative within `s`, so on `s = {0, 1}` any two collision-free states form a s
 ## Main declarations
 
 * `TauCeti.NBody.newtonAccel`, `TauCeti.NBody.forceFunction`, `TauCeti.NBody.kineticEnergy`,
-  `TauCeti.NBody.energy`, `TauCeti.NBody.totalMomentum`, `TauCeti.NBody.angularMomentum`: the
-  acceleration and the classical quantities.
+  `TauCeti.NBody.energy`, `TauCeti.NBody.totalMomentum`, `TauCeti.NBody.angularMomentum`,
+  `TauCeti.NBody.inertia`: the acceleration and the classical quantities.
+* `TauCeti.NBody.mul_div_norm_sub_le_forceFunction`: with nonnegative masses the force function
+  bounds the term of each pair.
 * `TauCeti.NBody.IsSolutionOn`: solutions of Newton's equations on a set of times;
   `TauCeti.NBody.isSolutionOn_fin_one`: a single body moves freely.
 * `TauCeti.NBody.sum_smul_newtonAccel`: the forces sum to zero, `Σ mⱼ aⱼ = 0` with
   `aⱼ = newtonAccel m x j`.
 * `TauCeti.NBody.sum_mul_inner_newtonAccel`: Euler's identity `Σ mⱼ ⟪xⱼ, aⱼ⟫ = -U` for the
   force function, homogeneous of degree `-1`.
+* `TauCeti.NBody.sum_mul_inner_sub_newtonAccel`: the same identity about an arbitrary origin.
 * `TauCeti.NBody.angularMomentum_newtonAccel`: the total torque vanishes.
 * `TauCeti.NBody.hasDerivWithinAt_forceFunction`: along a collision-free curve,
   `dU/dt = Σ mⱼ ⟪x'ⱼ, newtonAccel m x j⟫`.
+* `TauCeti.NBody.hasDerivWithinAt_inertia`: along a curve, `dI/dt = 2 Σ mⱼ ⟪xⱼ, x'ⱼ⟫`.
 * `TauCeti.NBody.totalMomentum_eq`, `TauCeti.NBody.energy_eq`,
   `TauCeti.NBody.angularMomentum_eq`: conservation of momentum (with the uniform motion of the
   first moment `Σ mⱼ xⱼ`), of energy and of angular momentum.
@@ -96,6 +100,19 @@ theorem energy_def (m : Fin n → ℝ) (x v : Fin n → E) :
     energy m x v = kineticEnergy m v - forceFunction m x :=
   (rfl)
 
+/-- The moment of inertia `I = Σ mⱼ ‖xⱼ‖²` about the origin, with no factor `½`. -/
+def inertia (m : Fin n → ℝ) (x : Fin n → E) : ℝ :=
+  ∑ j, m j * ‖x j‖ ^ 2
+
+theorem inertia_def (m : Fin n → ℝ) (x : Fin n → E) :
+    inertia m x = ∑ j, m j * ‖x j‖ ^ 2 :=
+  (rfl)
+
+/-- With nonnegative masses the moment of inertia is nonnegative. -/
+theorem inertia_nonneg {m : Fin n → ℝ} (hm : ∀ j, 0 ≤ m j) (x : Fin n → E) :
+    0 ≤ inertia m x :=
+  sum_nonneg fun j _ ↦ mul_nonneg (hm j) (sq_nonneg _)
+
 /-- The force function as half the sum over all ordered pairs: the diagonal terms vanish, since
 `‖xᵢ - xᵢ‖ = 0` and division by `0` gives `0`. -/
 theorem forceFunction_eq_sum_sum (m : Fin n → ℝ) (x : Fin n → E) :
@@ -106,6 +123,29 @@ theorem forceFunction_eq_sum_sum (m : Fin n → ℝ) (x : Fin n → E) :
   rw [hsum, sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi _ fun i j ↦ by
     rw [norm_sub_rev, mul_comm], forceFunction, two_nsmul]
   ring
+
+/-- With nonnegative masses, the force function is at least the term `mᵢ mⱼ / ‖xᵢ - xⱼ‖` of any
+one pair. For `i = j` the term is `0` because division by `0` gives `0`. -/
+theorem mul_div_norm_sub_le_forceFunction {m : Fin n → ℝ} (hm : ∀ k, 0 ≤ m k) (x : Fin n → E)
+    (i j : Fin n) : m i * m j / ‖x i - x j‖ ≤ forceFunction m x := by
+  have hterm (a b : Fin n) : 0 ≤ m a * m b / ‖x a - x b‖ :=
+    div_nonneg (mul_nonneg (hm a) (hm b)) (norm_nonneg _)
+  rcases eq_or_ne i j with rfl | hij
+  · rw [sub_self, norm_zero, div_zero, forceFunction_def]
+    exact sum_nonneg fun a _ ↦ sum_nonneg fun b _ ↦ hterm a b
+  rw [forceFunction_eq_sum_sum, le_div_iff₀ two_pos]
+  calc m i * m j / ‖x i - x j‖ * 2
+      = m i * m j / ‖x i - x j‖ + m j * m i / ‖x j - x i‖ := by
+        rw [norm_sub_rev, mul_comm (m j)]
+        ring
+    _ ≤ ∑ b, m i * m b / ‖x i - x b‖ + ∑ b, m j * m b / ‖x j - x b‖ :=
+        add_le_add (single_le_sum (f := fun b ↦ m i * m b / ‖x i - x b‖)
+          (fun b _ ↦ hterm i b) (mem_univ j))
+          (single_le_sum (f := fun b ↦ m j * m b / ‖x j - x b‖) (fun b _ ↦ hterm j b)
+            (mem_univ i))
+    _ ≤ ∑ a, ∑ b, m a * m b / ‖x a - x b‖ :=
+        add_le_sum (f := fun a ↦ ∑ b, m a * m b / ‖x a - x b‖)
+          (fun a _ ↦ sum_nonneg fun b _ ↦ hterm a b) (mem_univ i) (mem_univ j) hij
 
 variable [InnerProductSpace ℝ E]
 
@@ -200,6 +240,15 @@ theorem sum_mul_inner_newtonAccel (m : Fin n → ℝ) (x : Fin n → E) :
     · simp [hr]
     · field_simp
   linarith
+
+/-- **Euler's identity** about an arbitrary origin `c`: `Σ mⱼ ⟪xⱼ - c, aⱼ⟫ = -U` with
+`aⱼ = newtonAccel m x j`, since the forces sum to zero. -/
+theorem sum_mul_inner_sub_newtonAccel (m : Fin n → ℝ) (x : Fin n → E) (c : E) :
+    ∑ j, m j * ⟪x j - c, newtonAccel m x j⟫ = -forceFunction m x := by
+  have hc : ∑ j, m j * ⟪c, newtonAccel m x j⟫ = ⟪c, ∑ j, m j • newtonAccel m x j⟫ := by
+    simp only [inner_sum, real_inner_smul_right]
+  rw [sum_smul_newtonAccel, inner_zero_right] at hc
+  simp only [inner_sub_left, mul_sub, sum_sub_distrib, sum_mul_inner_newtonAccel, hc, sub_zero]
 
 /-- The total torque vanishes: the angular momentum of the positions paired with the
 accelerations is `0`, for all real masses and every configuration. -/
@@ -296,6 +345,15 @@ theorem hasDerivWithinAt_kineticEnergy (m : Fin n → ℝ) {v : ℝ → Fin n �
   convert h using 1
   rw [sum_div]
   exact sum_congr rfl fun j _ ↦ by ring
+
+/-- Along a curve with velocity `x'`, the moment of inertia has derivative
+`2 Σ mⱼ ⟪xⱼ, x'ⱼ⟫`. -/
+theorem hasDerivWithinAt_inertia (m : Fin n → ℝ) {x : ℝ → Fin n → E} {x' : Fin n → E}
+    {s : Set ℝ} {t : ℝ} (hx : HasDerivWithinAt x x' s t) :
+    HasDerivWithinAt (fun τ ↦ inertia m (x τ)) (2 * ∑ j, m j * ⟪x t j, x' j⟫) s t := by
+  convert (hasDerivWithinAt_kineticEnergy m hx).const_mul 2 using 1
+  ext τ
+  rw [inertia_def, kineticEnergy_def, mul_div_cancel₀ _ two_ne_zero]
 
 /-! ### Conservation laws -/
 
