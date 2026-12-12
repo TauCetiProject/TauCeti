@@ -165,8 +165,6 @@ private theorem exists_isProper_pullback_snd_of_isLimit_affine_noetherian
   let t := D.map a
   let p₁ := pullback.snd p t
   have : IsAffine (D.obj i₁) := isAffine_of_isAffineHom t
-  have : CompactSpace (↑(pullback p t : Scheme.{u})) :=
-    QuasiCompact.compactSpace_of_compactSpace (pullback.fst p t)
   have : IsSeparated p₁ := hsep
   have : IsProper (pullback.snd p₁ (c.π.app i₁)) :=
     MorphismProperty.pullback_snd_pullback_snd (P := @IsProper) p t _ _ (𝟙 _)

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Relative
+import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 public import Mathlib.Algebra.Category.Grp.Colimits
 public import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
 public import Mathlib.Algebra.Category.Grp.Limits
@@ -47,7 +48,7 @@ component, require additional geometric input.
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits Opposite
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -350,6 +351,42 @@ instance isLocallySurjective_relativePicardToFppfSheaf :
     Presheaf.IsLocallySurjective (Scheme.fppfTopology.over S) (relativePicardToFppfSheaf f) := by
   rw [relativePicardToFppfSheaf_eq]
   infer_instance
+
+/-- A Picard sheaf section has a line-bundle representative on an fppf neighbourhood
+whose open image contains the given point. -/
+theorem exists_relativePicardToFppfSheaf_app_eq_map_of_mem {T : Over S}
+    (σ : (relativePicardFppfSheaf f).obj.obj (op T)) (t : T.left) :
+    ∃ (U : Over S) (g : U ⟶ T), IsOpenMap g.left ∧ t ∈ Set.range g.left ∧
+      ∃ a : LineBundleClass (pullback U.hom f),
+        (relativePicardToFppfSheaf f).app (op U) (relativePicardAddPresheafMk f (op U) a) =
+          (relativePicardFppfSheaf f).obj.map g.op σ := by
+  have h := Presheaf.imageSieve_mem (Scheme.fppfTopology.over S)
+    (relativePicardToFppfSheaf f) σ
+  rw [GrothendieckTopology.mem_over_iff,
+    Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at h
+  obtain ⟨R, ⟨hsurj, hprop⟩, hR⟩ := h
+  obtain ⟨_, _, hg, ht⟩ := hsurj t
+  cases hg with
+  | @of Y g hg =>
+    have : Flat g := (hprop hg).1
+    have : LocallyOfFinitePresentation g := (hprop hg).2
+    have hmem := hR Y g hg
+    rw [Sieve.overEquiv_iff] at hmem
+    obtain ⟨b, hb⟩ := hmem
+    obtain ⟨a, rfl⟩ := relativePicardAddPresheafMk_surjective f _ b
+    let U := Over.mk (g ≫ T.hom)
+    let ψ : U ⟶ T := Over.homMk g
+    exact ⟨U, ψ, g.isOpenMap, ht, a, hb⟩
+
+/-- Restricting a represented Picard sheaf section pulls back its line-bundle class. -/
+@[simp]
+theorem relativePicardFppfSheaf_map_toFppfSheaf_mk {T U : Over S} (g : U ⟶ T)
+    (a : LineBundleClass (pullback T.hom f)) :
+    (relativePicardFppfSheaf f).obj.map g.op
+        ((relativePicardToFppfSheaf f).app (op T) (relativePicardAddPresheafMk f (op T) a)) =
+      (relativePicardToFppfSheaf f).app (op U) (relativePicardAddPresheafMk f (op U)
+        (LineBundleClass.pullback ((Over.pullback f).map g).left a)) := by
+  rw [← NatTrans.naturality_apply, relativePicardAddPresheaf_map_mk, Quiver.Hom.unop_op]
 
 /-- **Universal property of the relative Picard fppf sheaf.** Maps from the sheafification to an
 fppf sheaf `F` are naturally equivalent to maps from the relative Picard presheaf to the
