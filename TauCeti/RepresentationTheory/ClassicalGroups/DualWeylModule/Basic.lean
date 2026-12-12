@@ -482,10 +482,8 @@ theorem det_map_mul_mvPolynomialX_mem_dualWeylModule {R : Type*} [CommRing R] {N
   have hEq : Matrix.mvPolynomialMulLeft c (Matrix.mvPolynomialMinor R (id : Fin k → Fin k)
       (Fin.castLE hk)) =
       (c.map C * (Matrix.mvPolynomialX (Fin N) (Fin n) R).submatrix id (Fin.castLE hk)).det := by
-    rw [Matrix.mvPolynomialMinor_eq_det_submatrix, AlgHom.map_det]
-    congr 1
-    ext i j
-    simp [Matrix.mul_apply, Matrix.mvPolynomialMulLeft_X, Matrix.mvPolynomialX_apply]
+    rw [Matrix.mvPolynomialMulLeft_def, Matrix.aeval_mvPolynomialMinor,
+      Matrix.submatrix_mul _ _ _ id _ Function.bijective_id, Matrix.submatrix_id_id]
   rw [← hEq]
   exact mvPolynomialMulLeft_mem_dualWeylModule c (mvPolynomialMinor_mem_dualWeylModule R hk id)
 

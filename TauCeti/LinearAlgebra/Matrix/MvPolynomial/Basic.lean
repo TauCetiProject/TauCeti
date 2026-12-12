@@ -365,6 +365,7 @@ end LeadingTerm
 
 /-- Applying an `R`-algebra homomorphism `φ : MvPolynomial σ R →ₐ[R] S` to the determinant of
 `ξ.map C * Y` yields the determinant of `ξ.map (algebraMap R S) * Y.map φ`. -/
+@[simp]
 theorem map_det_map_C_mul {R S σ : Type*} [CommRing R] [CommRing S] [Algebra R S]
     {m p : Type*} [Fintype m] [Fintype p] [DecidableEq p]
     (φ : MvPolynomial σ R →ₐ[R] S) (ξ : Matrix p m R) (Y : Matrix m p (MvPolynomial σ R)) :
