@@ -681,10 +681,13 @@ theorem exists_memSobolev_ae_eq_of_mem_realSobolevFunctions {s : ℝ} {f g : E �
   obtain ⟨a, hae, ha⟩ := mem_realSobolevFunctions.1 hf
   obtain ⟨b, hbe, hb⟩ := mem_realSobolevFunctions.1 hg
   refine ⟨Complex.ofRealCLM.compLp a + Complex.I • Complex.ofRealCLM.compLp b, ?_, ?_⟩
-  · filter_upwards [Lp.coeFn_compLp_add_I_smul_compLp Complex.ofRealCLM a b, hae, hbe]
-      with x h ha' hb'
-    rw [h]
-    simp [ha', hb']
+  · filter_upwards [Lp.coeFn_add (Complex.ofRealCLM.compLp a)
+        (Complex.I • Complex.ofRealCLM.compLp b),
+      Lp.coeFn_smul Complex.I (Complex.ofRealCLM.compLp b),
+      Complex.ofRealCLM.coeFn_compLp a, Complex.ofRealCLM.coeFn_compLp b, hae, hbe]
+      with x h₁ h₂ h₃ h₄ ha' hb'
+    rw [h₁, Pi.add_apply, h₂, Pi.smul_apply, h₃, h₄, ha', hb']
+    simp
   · have e := map_add (Lp.toTemperedDistributionCLM ℂ (volume : Measure E) p)
       (Complex.ofRealCLM.compLp a) (Complex.I • Complex.ofRealCLM.compLp b)
     rw [map_smul, Lp.toTemperedDistributionCLM_apply, Lp.toTemperedDistributionCLM_apply,

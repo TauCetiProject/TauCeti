@@ -42,7 +42,7 @@ on every real normed space whose open sets are measurable, for every measure and
   (`TauCeti.Wkp.iteratedGradient_fst_sobolevGraphComplexEquivWkpProd`,
   `TauCeti.Wkp.iteratedGradient_snd_sobolevGraphComplexEquivWkpProd`,
   `TauCeti.SobolevGraphStage.highest_sobolevGraphComplexEquivWkpProd_symm`), and the equivalence
-  commutes with lowering the order (`TauCeti.Wkp.lowerOrder_sobolevGraphComplexEquivWkpProd`).
+  commutes with lowering the order (`TauCeti.Wkp.toOrderL_sobolevGraphComplexEquivWkpProd`).
 * Complex scalars: for the complex structure `TauCeti.sobolevGraphNormedSpace` of the complex
   graph, the equivalence sends `c • u` to `(re c • w₁ - im c • w₂, im c • w₁ + re c • w₂)`, where
   `(w₁, w₂)` is the image of `u` (`TauCeti.sobolevGraphComplexEquivWkpProd_smul`).
@@ -114,13 +114,8 @@ private def wkpProdToLpComplexL (k : ℕ) :
 private theorem wkpProdToLpComplexL_apply (w : Wkp μ Ω p k × Wkp μ Ω p k) :
     wkpProdToLpComplexL k w = Lp.complexificationEquiv p (μ.restrict Ω)
       (WithLp.toLp 2 ⟨Wkp.value k w.1, Wkp.value k w.2⟩) := by
-  simp only [wkpProdToLpComplexL, LinearIsometryEquiv.toContinuousLinearEquiv_symm,
-    ContinuousLinearEquiv.comp_coe, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.coe_prodMap', ContinuousLinearEquiv.coe_coe,
-    ContinuousLinearEquiv.trans_apply, WithLp.prodContinuousLinearEquiv_symm_apply,
-    LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv,
-    WithLp.complexificationEquivProd_symm_apply, Prod.map_fst, Wkp.valueL_apply, Prod.map_snd,
-    ContinuousLinearMap.coe_restrictScalars']
+  simp [wkpProdToLpComplexL, Wkp.valueL_apply,
+    WithLp.complexificationEquivProd_symm_apply]
 
 /-- The real part of `w₁ + i w₂` is `w₁`. -/
 private theorem reCLM_compLp_wkpProdToLpComplexL (w : Wkp μ Ω p k × Wkp μ Ω p k) :
@@ -248,20 +243,16 @@ theorem sobolevGraphComplexEquivWkpProd_smul (c : ℂ) (u : (sobolevGraph μ Ω 
       Lp.imCLM_compLp_smul, Wkp.value_sub, Wkp.value_add, Wkp.value_smul, RCLike.re_to_complex,
       RCLike.im_to_complex, add_comm]
 
-/-- The equivalence `TauCeti.sobolevGraphComplexEquivWkpProd` commutes with lowering the order: if
-`u'` in the complex graph of order `k` has the same value as `u` in the complex graph of order
-`k + 1`, then lowering the order of both components of the image of `u` gives the image of `u'`.
-By `TauCeti.sobolevGraph_value_toOrderL`, `TauCeti.sobolevGraphToOrderL k.le_succ u` is such a
-`u'`. -/
-theorem Wkp.lowerOrder_sobolevGraphComplexEquivWkpProd
-    (u : (sobolevGraph μ Ω p ℂ (k + 1)).Carrier) {u' : (sobolevGraph μ Ω p ℂ k).Carrier}
-    (h : (sobolevGraph μ Ω p ℂ k).value u' = (sobolevGraph μ Ω p ℂ (k + 1)).value u) :
-    Prod.map (Wkp.lowerOrder k) (Wkp.lowerOrder k) (sobolevGraphComplexEquivWkpProd μ Ω p (k + 1) u)
-      = sobolevGraphComplexEquivWkpProd μ Ω p k u' := by
-  refine Prod.ext (Wkp.ext k ?_) (Wkp.ext k ?_) <;>
-    simp only [Prod.map_fst, Prod.map_snd, ← Wkp.value_succ,
+/-- The complex graph equivalence commutes with truncation to any lower order. -/
+@[simp]
+theorem Wkp.toOrderL_sobolevGraphComplexEquivWkpProd {j : ℕ} (h : j ≤ k)
+    (u : (sobolevGraph μ Ω p ℂ k).Carrier) :
+    Prod.map (Wkp.toOrderL h) (Wkp.toOrderL h) (sobolevGraphComplexEquivWkpProd μ Ω p k u) =
+      sobolevGraphComplexEquivWkpProd μ Ω p j (sobolevGraphToOrderL h u) := by
+  refine Prod.ext (Wkp.ext j ?_) (Wkp.ext j ?_) <;>
+    simp only [Prod.map_fst, Prod.map_snd, Wkp.value_toOrderL,
       Wkp.value_fst_sobolevGraphComplexEquivWkpProd,
-      Wkp.value_snd_sobolevGraphComplexEquivWkpProd, h]
+      Wkp.value_snd_sobolevGraphComplexEquivWkpProd, sobolevGraph_value_toOrderL]
 
 /-- If the value of `w` in `W^{n+1,p}(Ω)` is the image under `L : X →L[ℝ] ℝ` of the value of `u`
 in the `X`-valued graph, then the highest recorded iterated gradient of `w` is the highest field of
@@ -342,13 +333,21 @@ theorem SobolevGraphStage.highest_sobolevGraphComplexEquivWkpProd_symm {n : ℕ}
     (((hw w.2 v).clm_comp (RCLike.ofRealCLM (K := ℂ))).const_smul Complex.I)).congr_ae ?_)
       |>.congr_ae_deriv ?_
   · rw [SobolevGraphStage.value_sobolevGraphComplexEquivWkpProd_symm]
-    filter_upwards [Lp.coeFn_compLp_add_I_smul_compLp (RCLike.ofRealCLM (K := ℂ))
-      (Wkp.value (n + 1) w.1) (Wkp.value (n + 1) w.2)] with x hx
-    simp only [hx, Pi.add_apply, Pi.smul_apply]
-  · filter_upwards [Lp.coeFn_compLp_add_I_smul_compLp C (T.compLp (Wkp.iteratedGradient n w.1))
-      (T.compLp (Wkp.iteratedGradient n w.2))] with x hx
-    simp only [hx, Pi.add_apply, Pi.smul_apply, C, add_apply,
-      smul_apply, ContinuousLinearMap.compContinuousMultilinearMapL_apply,
-      ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply]
+    let L := RCLike.ofRealCLM (K := ℂ)
+    filter_upwards [Lp.coeFn_add (L.compLp (Wkp.value (n + 1) w.1))
+        (Complex.I • L.compLp (Wkp.value (n + 1) w.2)),
+      Lp.coeFn_smul Complex.I (L.compLp (Wkp.value (n + 1) w.2)),
+      (RCLike.ofRealCLM (K := ℂ)).coeFn_compLp (Wkp.value (n + 1) w.1),
+      (RCLike.ofRealCLM (K := ℂ)).coeFn_compLp (Wkp.value (n + 1) w.2)] with x h₁ h₂ h₃ h₄
+    dsimp only [L] at h₁ h₂
+    simp only [h₁, Pi.add_apply, h₂, Pi.smul_apply, h₃, h₄]
+  · filter_upwards [Lp.coeFn_add (C.compLp (T.compLp (Wkp.iteratedGradient n w.1)))
+        (Complex.I • C.compLp (T.compLp (Wkp.iteratedGradient n w.2))),
+      Lp.coeFn_smul Complex.I (C.compLp (T.compLp (Wkp.iteratedGradient n w.2))),
+      C.coeFn_compLp (T.compLp (Wkp.iteratedGradient n w.1)),
+      C.coeFn_compLp (T.compLp (Wkp.iteratedGradient n w.2))] with x h₁ h₂ h₃ h₄
+    simp only [h₁, Pi.add_apply, h₂, Pi.smul_apply, h₃, h₄]
+    simp [C, ContinuousLinearMap.compContinuousMultilinearMapL_apply,
+      ContinuousLinearMap.compContinuousMultilinearMap_coe]
 
 end TauCeti

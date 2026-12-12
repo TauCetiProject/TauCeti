@@ -73,7 +73,7 @@ weak derivatives.
   invariance under almost-everywhere changes.
 * `TauCeti.MemWkp.add`, `TauCeti.MemWkp.clm_comp`: closure under sums and continuous real-linear
   maps of the fibre.
-* `TauCeti.memWkp_prod_iff`, `TauCeti.memWkp_iff_re_im`: a function into a product of Banach spaces
+* `TauCeti.memWkp_prod_iff`, `TauCeti.memWkp_iff_re_im`: a function into a product of normed spaces
   is Sobolev exactly when its components are, and a complex function exactly when its real and
   imaginary parts are.
 * `TauCeti.memWkp_of_le_iSup`, `TauCeti.memWkp_of_forall_mem_closure`: membership on a finite open
@@ -227,13 +227,21 @@ theorem MemWkp.clm_comp [OpensMeasurableSpace E] {Y : Type*} [NormedAddCommGroup
     let ⟨u', hu'Lp, hu'⟩ := h.2 n hn v
     ⟨fun x => L (u' x), L.comp_memLp' hu'Lp, hu'.clm_comp L⟩⟩
 
-/-- A function into a product of real Banach spaces lies in `W^{k,p}(Ω; X × Y)` if and only if
+/-- A function into a product of real normed spaces lies in `W^{k,p}(Ω; X × Y)` if and only if
 both of its components do. -/
-theorem memWkp_prod_iff [OpensMeasurableSpace E] [CompleteSpace X] {Y : Type*}
-    [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y] {f : E → X × Y} :
+theorem memWkp_prod_iff [OpensMeasurableSpace E] {Y : Type*}
+    [NormedAddCommGroup Y] [NormedSpace ℝ Y] {f : E → X × Y} :
     MemWkp k p Ω f μ ↔ MemWkp k p Ω (fun x => (f x).1) μ ∧ MemWkp k p Ω (fun x => (f x).2) μ := by
-  refine ⟨fun h => ⟨h.clm_comp (ContinuousLinearMap.fst ℝ X Y),
-    h.clm_comp (ContinuousLinearMap.snd ℝ X Y)⟩, fun ⟨h₁, h₂⟩ => ?_⟩
+  constructor
+  · intro h
+    let := h.completeSpace
+    let : CompleteSpace X := CompleteSpace.fst_of_prod (β := Y)
+    let : CompleteSpace Y := CompleteSpace.snd_of_prod (α := X)
+    exact ⟨h.clm_comp (ContinuousLinearMap.fst ℝ X Y),
+      h.clm_comp (ContinuousLinearMap.snd ℝ X Y)⟩
+  rintro ⟨h₁, h₂⟩
+  let := h₁.completeSpace
+  let := h₂.completeSpace
   -- Reassemble `f = (f₁, 0) + (0, f₂)` from the two components.
   refine ((h₁.clm_comp (ContinuousLinearMap.inl ℝ X Y)).add
     (h₂.clm_comp (ContinuousLinearMap.inr ℝ X Y))).congr_ae
@@ -1014,8 +1022,8 @@ theorem sobolevGraph_highest_eq_compLp_of_value_eq {Y : Type*} [NormedAddCommGro
     exact (L.coeFn_compLp' ((sobolevGraph μ Ω p X n).value u)).symm
   · filter_upwards [(ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin n => E) X Y
       L).coeFn_compLp ((sobolevGraph μ Ω p X n).highest u)] with x hx
-    rw [hx, ContinuousLinearMap.compContinuousMultilinearMapL_apply,
-      ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply]
+    simp [hx, ContinuousLinearMap.compContinuousMultilinearMapL_apply,
+      ContinuousLinearMap.compContinuousMultilinearMap_coe]
 
 end Uniqueness
 
