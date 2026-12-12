@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.ExtendScalars
 public import TauCeti.RingTheory.GradedAlgebra.Trivial
 import TauCeti.Algebra.Category.GradedModuleCat.Reduction
 import TauCeti.Algebra.Category.GradedModuleCat.Projective
-import TauCeti.Algebra.Module.GradedModule.HomogeneousPart
+import TauCeti.LinearAlgebra.Graded.Splitting
 
 /-!
 # Extending a projective graded module from its fibre
@@ -25,11 +25,6 @@ extension-restriction adjunction attaches to the section. Its isomorphism proper
 criterion of `GradedModuleCat.Reduction`, and the homogeneous section is chosen with
 `InternalGrading.homogeneousPart`. All coefficient rings are commutative; neither freeness nor a
 field hypothesis is required.
-
-## Main definitions
-
-* `TauCeti.GradedModuleCat.ofInternalGrading`: a graded `k`-module, as an object of the category
-  of graded modules over the trivially graded `k`.
 
 ## Main results
 
@@ -72,7 +67,7 @@ private theorem fiber_map_smul (ε : A →ₐ[k] k) (q : M →ₗ[k] Q)
     q (a • x) = ε a • q x := by
   have h : (a - algebraMap k A (ε a)) • x ∈ LinearMap.ker q :=
     hqker ▸ Submodule.smul_mem_smul (hε a) Submodule.mem_top
-  rwa [LinearMap.mem_ker, sub_smul, map_sub, algebraMap_smul, q.map_smul, sub_eq_zero] at h
+  simpa [LinearMap.mem_ker, sub_smul, sub_eq_zero] using h
 
 omit [GradedAlgebra 𝒜] in
 /-- After removing its constant tensor, an element of the scalar extension belongs to the
@@ -88,18 +83,13 @@ private theorem sub_one_tmul_liftBaseChange_mem_positive
   have hqs (x : Q) : q (σ x) = x := LinearMap.congr_fun hqσ x
   induction z using TensorProduct.inductionOn with
   | tmul a x =>
-    rw [LinearMap.liftBaseChange_tmul, hqa, hqs, ← TensorProduct.smul_tmul,
-      ← Algebra.algebraMap_eq_smul_one, ← TensorProduct.sub_tmul]
-    have hm := Submodule.smul_mem_smul (hε a)
-      (Submodule.mem_top (x := (1 : A) ⊗ₜ[k] x))
-    simpa only [TensorProduct.smul_tmul', smul_eq_mul, mul_one] using hm
+    have ht : a ⊗ₜ[k] x - 1 ⊗ₜ[k] (ε a • x) =
+        (a - algebraMap k A (ε a)) • ((1 : A) ⊗ₜ[k] x) := by
+      simp [TensorProduct.smul_tmul', Algebra.smul_def, TensorProduct.sub_tmul]
+    rw [LinearMap.liftBaseChange_tmul, hqa, hqs, ht]
+    exact Submodule.smul_mem_smul (hε a) Submodule.mem_top
   | add x y hx hy => simpa only [map_add, TensorProduct.tmul_add, add_sub_add_comm] using
       Submodule.add_mem _ hx hy
-
-/-- A `k`-module `Q` with an integer grading `H`, as a graded module over the trivially graded
-ring `k`. Extending its scalars to `A` gives `A ⊗[k] Q` with the total-degree grading. -/
-abbrev ofInternalGrading : GradedModuleCat.{u} (trivialGrading k k) :=
-  { carrier := Q, grading := H }
 
 /-- The degree-zero comparison `A ⊗[k] Q ⟶ M` attached by the extension-restriction adjunction
 to a homogeneous section `σ` of the fibre map. -/
@@ -143,18 +133,15 @@ theorem bijective_liftBaseChange_of_fiber [Module.Projective A M]
   have hqs (x : Q) : q (σ x) = x := LinearMap.congr_fun hqσ x
   have hqa := fiber_map_smul 𝒜 ε q hqker hε
   let f := fiberComparison 𝒜 G H σ hσ
-  have hX : ∀ p < bM, ((extendScalars (algebraMap_mem_of_mem_trivialGrading 𝒜)).obj
-      (ofInternalGrading H)).grading.piece p = ⊥ := by
-    refine fun d hd => bot_unique
-      (extendScalarsObj_piece_le_of_add_eq (algebraMap_mem_of_mem_trivialGrading 𝒜) _ ?_)
-    intro p r hpr a ha x hx
-    by_cases hp : p < 0
-    · have ha0 : a = 0 := by simpa [h𝒜 p hp] using ha
-      simp [ha0]
-    · have hσx : σ x ∈ G.piece (r + 0) := hσ.map_mem hx
-      rw [hM (r + 0) (by omega), Submodule.mem_bot] at hσx
-      have hx0 : x = 0 := by rw [← hqs x, hσx, map_zero]
-      simp [hx0]
+  have hQ : ∀ p < bM, H.piece p = ⊥ := by
+    intro p hp
+    apply (Submodule.eq_bot_iff _).mpr
+    intro x hx
+    have hσx : σ x ∈ G.piece (p + 0) := hσ.map_mem hx
+    have hσx0 : σ x = 0 := by simpa [hM p hp] using hσx
+    rw [← hqs x, hσx0, map_zero]
+  have hX := extendScalarsObj_piece_eq_bot_of_lt
+    (algebraMap_mem_of_mem_trivialGrading 𝒜) (ofInternalGrading H) h𝒜 hQ
   have hf : Function.Bijective (positiveReduction f) := by
     have hfh : f.hom = σ.liftBaseChange A := fiberComparison_hom 𝒜 G H σ hσ
     constructor
@@ -200,13 +187,8 @@ theorem exists_tensorProduct_equiv_of_projective_fiber
         (extendScalarsObj (algebraMap_mem_of_mem_trivialGrading 𝒜)
           (ofInternalGrading H)).grading.piece G.piece 0 ∧
       ∀ x, q (e (1 ⊗ₜ[k] x)) = x := by
-  obtain ⟨s, hs⟩ := q.exists_rightInverse_of_surjective (LinearMap.range_eq_top.mpr hsurj)
-  let σ := H.homogeneousPart G s 0
-  have hσ : LinearMap.IsHomogeneous σ H.piece G.piece 0 :=
-    H.isHomogeneous_homogeneousPart G s 0
-  have hqσ : q.comp σ = LinearMap.id := by
-    rw [H.comp_homogeneousPart G H s 0 hq, hs]
-    exact H.homogeneousPart_eq_self H LinearMap.id 0 (LinearMap.isHomogeneous_id H.piece)
+  obtain ⟨σ, hqσ, hσ⟩ := hq.exists_rightInverse hsurj
+  rw [neg_zero] at hσ
   let e := LinearEquiv.ofBijective (σ.liftBaseChange A)
     (bijective_liftBaseChange_of_fiber 𝒜 G H ε q σ hσ hqσ hqker hε h𝒜 bM hM)
   refine ⟨e, ?_, fun x => ?_⟩
