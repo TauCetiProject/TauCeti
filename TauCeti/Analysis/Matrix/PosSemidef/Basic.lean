@@ -22,6 +22,8 @@ but do not depend on Tau Ceti's positive-definite-function theory. No Mathlib co
 ## Main declarations
 
 * `Matrix.PosSemidef.re_apply_self_nonneg`: the diagonal entries have nonnegative real part.
+* `Matrix.IsHermitian.det_fin_two`: the determinant of a `2 × 2` Hermitian matrix is the real
+  number `re (A 0 0) * re (A 1 1) - ‖A 0 1‖ ^ 2`.
 * `Matrix.PosSemidef.normSq_le`: scalar Cauchy--Schwarz.
 * `Matrix.PosSemidef.eq_zero_of_apply_self_eq_zero_left` and
   `Matrix.PosSemidef.eq_zero_of_apply_self_eq_zero_right`: zero-diagonal vanishing.
@@ -47,6 +49,15 @@ public section
 
 open Matrix
 open scoped ComplexConjugate ComplexOrder
+
+/-- **The determinant of a `2 × 2` Hermitian matrix** is the real number
+`re (A 0 0) * re (A 1 1) - ‖A 0 1‖ ^ 2`. -/
+theorem Matrix.IsHermitian.det_fin_two {𝕜 : Type*} [RCLike 𝕜] {A : Matrix (Fin 2) (Fin 2) 𝕜}
+    (hA : A.IsHermitian) :
+    A.det = ((RCLike.re (A 0 0) * RCLike.re (A 1 1) - ‖A 0 1‖ ^ 2 : ℝ) : 𝕜) := by
+  rw [Matrix.det_fin_two, ← hA.apply 1 0]
+  simp only [RCLike.star_def, RCLike.mul_conj, RCLike.ofReal_sub, RCLike.ofReal_mul,
+    RCLike.ofReal_pow, hA.coe_re_apply_self]
 
 namespace Matrix.PosSemidef
 
@@ -79,21 +90,10 @@ theorem re_apply_self_nonneg {K : α → α → 𝕜} (hK : Matrix.PosSemidef K)
 theorem normSq_le {K : α → α → 𝕜}
     (hK : Matrix.PosSemidef K) (a b : α) :
     RCLike.normSq (K a b) ≤ RCLike.re (K a a) * RCLike.re (K b b) := by
-  have hsymm (x y : α) : conj (K x y) = K y x := by
-    simpa only [starRingEnd_apply] using hK.isHermitian.apply y x
-  let A : Matrix (Fin 2) (Fin 2) 𝕜 := Matrix.of fun i j => K (![a, b] i) (![a, b] j)
-  have hA : A.PosSemidef := finTwo_posSemidef hK a b
-  have hdet : 0 ≤ A.det := Matrix.PosSemidef.det_nonneg hA
-  have hdet_re : 0 ≤ RCLike.re A.det := by
-    simpa using (RCLike.le_iff_re_im.mp hdet).1
-  have hconj : K b a = conj (K a b) := (hsymm a b).symm
-  have haa_im : RCLike.im (K a a) = 0 := RCLike.conj_eq_iff_im.mp (hsymm a a)
-  have hbb_im : RCLike.im (K b b) = 0 := RCLike.conj_eq_iff_im.mp (hsymm b b)
-  have hdet_eval :
-      RCLike.re A.det =
-        RCLike.re (K a a) * RCLike.re (K b b) - RCLike.normSq (K a b) := by
-    simp [A, Matrix.det_fin_two, hconj, RCLike.normSq_apply, haa_im, hbb_im]
-  nlinarith
+  have hA := finTwo_posSemidef hK a b
+  have hdet := (RCLike.nonneg_iff.1 hA.det_nonneg).1
+  rw [hA.isHermitian.det_fin_two, RCLike.ofReal_re] at hdet
+  simpa [RCLike.normSq_eq_def'] using hdet
 
 /-- A zero diagonal entry forces the corresponding row entry to vanish. -/
 theorem eq_zero_of_apply_self_eq_zero_left {K : α → α → 𝕜}
