@@ -450,19 +450,24 @@ theorem coe_extendedElementaryComparisonEquiv_apply (heq : E.weightLattice = D.w
       extendedElementaryComparison K E heq.le g :=
   (rfl)
 
+/-- The equal-lattice isomorphism sends `g` to its extended comparison, as an element of
+`E_E(K)`. -/
+theorem extendedElementaryComparisonEquiv_apply (heq : E.weightLattice = D.weightLattice)
+    (g : D.extendedElementarySubgroup K) :
+    extendedElementaryComparisonEquiv K E heq g =
+      ⟨extendedElementaryComparison K E heq.le g,
+        range_extendedElementaryComparison_le E heq.le ⟨g, rfl⟩⟩ :=
+  Subtype.ext (coe_extendedElementaryComparisonEquiv_apply E heq g)
+
 /-- The inverse of the equal-lattice isomorphism is the reverse comparison. -/
 @[simp]
 theorem coe_extendedElementaryComparisonEquiv_symm_apply
     (heq : E.weightLattice = D.weightLattice) (g : E.extendedElementarySubgroup K) :
     ((extendedElementaryComparisonEquiv K E heq).symm g : D.points K) =
       extendedElementaryComparison K D heq.ge g := by
-  have hg : extendedElementaryComparisonEquiv K E heq
-      ⟨extendedElementaryComparison K D heq.ge g,
-        range_extendedElementaryComparison_le D heq.ge ⟨g, rfl⟩⟩ = g :=
-    Subtype.ext ((coe_extendedElementaryComparisonEquiv_apply E heq _).trans
-      ((extendedElementaryComparison_extendedElementaryComparison D heq.ge E heq.le g).trans
-        (extendedElementaryComparison_self E g)))
-  rw [(MulEquiv.symm_apply_eq _).mpr hg.symm]
+  rw [(MulEquiv.symm_apply_eq _).mpr ((extendedElementaryComparisonEquiv_apply E heq _).trans
+    (Subtype.ext ((extendedElementaryComparison_extendedElementaryComparison D heq.ge E heq.le
+      g).trans (extendedElementaryComparison_self E g)))).symm]
 
 /-- The equal-lattice isomorphism matches every root subgroup, retaining its parameter. -/
 @[simp]
@@ -511,12 +516,8 @@ theorem extendedElementaryComparisonEquiv_trans (heq : E.weightLattice = D.weigh
     (extendedElementaryComparisonEquiv K E heq).trans (extendedElementaryComparisonEquiv K F heq') =
       extendedElementaryComparisonEquiv K F (heq'.trans heq) :=
   MulEquiv.ext fun g => Subtype.ext <| by
-    have hg : extendedElementaryComparisonEquiv K E heq g =
-        ⟨extendedElementaryComparison K E heq.le g,
-          range_extendedElementaryComparison_le E heq.le ⟨g, rfl⟩⟩ :=
-      Subtype.ext (coe_extendedElementaryComparisonEquiv_apply E heq g)
-    rw [MulEquiv.trans_apply, hg, coe_extendedElementaryComparisonEquiv_apply,
-      coe_extendedElementaryComparisonEquiv_apply]
+    rw [MulEquiv.trans_apply, extendedElementaryComparisonEquiv_apply E heq g,
+      coe_extendedElementaryComparisonEquiv_apply, coe_extendedElementaryComparisonEquiv_apply]
     exact extendedElementaryComparison_extendedElementaryComparison E heq.le F heq'.le g
 
 /-- **The kernel of the comparison on the elementary subgroups** consists of the torus points of
