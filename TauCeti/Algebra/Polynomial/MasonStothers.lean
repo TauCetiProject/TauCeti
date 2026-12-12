@@ -17,12 +17,13 @@ Let `F` be a field and `K` an algebraically closed field containing `F`. For `p 
 `n₀(p)` for the number of distinct roots of `p` in `K`, the cardinality
 `(p.rootSet K).ncard` of its root set.
 
-* **Mason–Stothers** (`Polynomial.mason_stothers`): if `a + b + c = 0`, `a` and `b` are coprime
-  and `a', b', c'` are not all `0`, then `max(deg a, deg b, deg c) + 1 ≤ n₀(abc)`.
-* **Fermat's equation for polynomials** (`Polynomial.fermat_le_two`): if `n` is nonzero in `F`,
-  `u` and `v` are coprime and `u, v, w` are not all constant, then `uⁿ + vⁿ = wⁿ` forces `n ≤ 2`.
-* **Davenport's inequality** (`Polynomial.davenport`): if `2` and `3` are nonzero in `F` and
-  `f, g` are coprime and not both constant, then `deg f + 2 ≤ 2 deg(f³ - g²)`.
+* **Mason–Stothers** (`TauCeti.Polynomial.mason_stothers`): if `a + b + c = 0`, `a` and `b` are
+  coprime and `a', b', c'` are not all `0`, then `max(deg a, deg b, deg c) + 1 ≤ n₀(abc)`.
+* **Fermat's equation for polynomials** (`TauCeti.Polynomial.fermat_le_two`): if `n` is nonzero
+  in `F`, `u` and `v` are coprime and `u, v, w` are not all constant, then `uⁿ + vⁿ = wⁿ` forces
+  `n ≤ 2`.
+* **Davenport's inequality** (`TauCeti.Polynomial.davenport`): if `2` and `3` are nonzero in `F`
+  and `f, g` are coprime and not both constant, then `deg f + 2 ≤ 2 deg(f³ - g²)`.
 
 Mathlib's `Polynomial.abc` is the bound with the degree of the radical in place of `n₀(abc)`;
 over an algebraically closed field the two agree
@@ -37,9 +38,9 @@ The file is adapted from B. Braams, `lean-POLY`, <https://github.com/bjbraams/le
 
 ## Main statements
 
-* `Polynomial.mason_stothers`: the Mason–Stothers theorem with `n₀(abc)`.
-* `Polynomial.fermat_le_two`: Fermat's equation for polynomials.
-* `Polynomial.davenport`: Davenport's inequality.
+* `TauCeti.Polynomial.mason_stothers`: the Mason–Stothers theorem with `n₀(abc)`.
+* `TauCeti.Polynomial.fermat_le_two`: Fermat's equation for polynomials.
+* `TauCeti.Polynomial.davenport`: Davenport's inequality.
 
 ## References
 
@@ -51,9 +52,9 @@ The file is adapted from B. Braams, `lean-POLY`, <https://github.com/bjbraams/le
 
 public section
 
-open UniqueFactorizationMonoid
+open Polynomial UniqueFactorizationMonoid
 
-namespace Polynomial
+namespace TauCeti.Polynomial
 
 variable {F : Type*} [Field F]
 
@@ -229,4 +230,4 @@ theorem davenport (h2 : (2 : F) ≠ 0) (h3 : (3 : F) ≠ 0) {f g : F[X]} (hfg : 
     rw [hdf, hdh]
     nlinarith
 
-end Polynomial
+end TauCeti.Polynomial
