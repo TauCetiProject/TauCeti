@@ -35,6 +35,8 @@ the defining predicates.
   (additive: `Pairwise.hasSum_indicator_apply`, `Pairwise.tsum_indicator_apply_mem`): at any
   point, such a product (sum) converges unconditionally, and its value is one (zero) or one of
   the factors (summands).
+* `tprod_subtype_int_le`, `tsum_subtype_int_le`: a product (sum) over the integers up to `n` is
+  the product (sum) over `ℕ` of the factors (summands) at `n - i`.
 * `tprod_ite_and_eq`, `tsum_ite_and_eq`: a product (sum) of the terms selected by `p ∧ b = x`
   is the term at `x` if `p` holds, and one (zero) otherwise.
 * `hasProd_union_leftCoset`, `hasSum_union_leftAddCoset`: a product (sum) over the union of a
@@ -139,6 +141,21 @@ theorem hasProd_quotient_of_le {G α : Type*} [Group G] [CommMonoid α] [Topolog
     Subgroup.subgroupOfEquivOfLe_apply_coe h l
   simp only [e, Function.comp_apply, Subgroup.groupEquivQuotientProdSubgroup_symm_apply,
     Subgroup.coe_mul, hl]
+
+/-- A product over the integers up to `n` is the product over `ℕ` of the factors counted
+backwards from `n`. -/
+@[to_additive /-- A sum over the integers up to `n` is the sum over `ℕ` of the summands counted
+backwards from `n`. -/]
+theorem tprod_subtype_int_le {α : Type*} [CommMonoid α] [TopologicalSpace α] (f : ℤ → α)
+    (n : ℤ) : ∏' j : {k : ℤ // k ≤ n}, f j = ∏' i : ℕ, f (n - i) :=
+  -- `i ↦ n - i` identifies `ℕ` with the integers up to `n`.
+  (Equiv.tprod_eq (α := α)
+    ({ toFun i := ⟨n - i, by omega⟩
+       invFun j := (n - j).toNat
+       left_inv i := by simp
+       right_inv j := Subtype.ext (by have := j.property; simp; omega) } :
+      ℕ ≃ {k : ℤ // k ≤ n})
+    fun j ↦ f j).symm
 
 end TauCeti
 

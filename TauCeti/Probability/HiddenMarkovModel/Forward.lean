@@ -208,9 +208,6 @@ theorem likelihood_ne_top [Finite S] (y : ℕ → Y) (n : ℕ) : M.likelihood y 
 theorem forward_ne_top [Finite S] (y : ℕ → Y) (t : ℕ) (s : S) : M.forward y t s ≠ ∞ :=
   ne_top_of_le_ne_top (M.likelihood_ne_top y t) (M.forward_le_likelihood y t s)
 
-/-! ### Reachable hidden states and measurability -/
-
-
 /-- Forward mass vanishes outside the reachable hidden states for every observation sequence. -/
 theorem forward_eq_zero_of_notMem_reachableStates (y : ℕ → Y) {n : ℕ} {s : S}
     (hs : s ∉ M.reachableStates n) : M.forward y n s = 0 := by
@@ -226,45 +223,25 @@ theorem forward_eq_zero_of_notMem_reachableStates (y : ℕ → Y) {n : ℕ} {s :
       · rw [ih hr, zero_mul]
     simp [forward_succ, hzero]
 
-/-- The forward recursion as a sum over reachable predecessor states. -/
-theorem forward_succ_eq_tsum_reachableStates (y : ℕ → Y) (n : ℕ) (s : S) :
-    M.forward y (n + 1) s =
-      (∑' r : M.reachableStates n, M.forward y n r * M.trans r s) * M.dens s (y (n + 1)) := by
-  rw [forward_succ]
-  congr 1
-  symm
-  apply tsum_subtype_eq_of_support_subset (f := fun r ↦ M.forward y n r * M.trans r s)
-  intro r hr
-  by_contra hn
-  exact hr (by simp [M.forward_eq_zero_of_notMem_reachableStates y hn])
+/-! ### Measurability -/
 
-/-- The likelihood is the sum of the forward masses over the reachable states. -/
-theorem likelihood_eq_tsum_reachableStates (y : ℕ → Y) (n : ℕ) :
-    M.likelihood y n = ∑' r : M.reachableStates n, M.forward y n r := by
-  rw [likelihood_def]
-  symm
-  apply tsum_subtype_eq_of_support_subset
-  intro r hr
-  exact not_imp_comm.mp (M.forward_eq_zero_of_notMem_reachableStates y) hr
-
-/-- The forward variable is measurable in the observations on any hidden state type. -/
+/-- On a countable state space, the forward variable is a measurable function of the observation
+sequence. -/
 @[fun_prop]
-theorem measurable_forward (t : ℕ) (s : S) :
+theorem measurable_forward [Countable S] (t : ℕ) (s : S) :
     Measurable fun y : ℕ → Y ↦ M.forward y t s := by
   induction t generalizing s with
   | zero => simp only [forward_zero]; fun_prop
   | succ t ih =>
-    have : Countable (M.reachableStates t) := (M.countable_reachableStates t).to_subtype
-    simp only [forward_succ_eq_tsum_reachableStates]
-    exact (Measurable.tsum fun r : M.reachableStates t ↦ (ih r).mul_const _).mul (by fun_prop)
+    simp only [forward_succ]
+    exact (Measurable.tsum fun s ↦ (ih s).mul_const _).mul (by fun_prop)
 
-/-- The likelihood is measurable in the observations on any hidden state type. -/
+/-- On a countable state space, the likelihood is a measurable function of the observation
+sequence. -/
 @[fun_prop]
-theorem measurable_likelihood (n : ℕ) : Measurable fun y : ℕ → Y ↦ M.likelihood y n := by
-  have : Countable (M.reachableStates n) := (M.countable_reachableStates n).to_subtype
-  simp only [likelihood_eq_tsum_reachableStates]
-  exact Measurable.tsum fun r ↦ M.measurable_forward n r
-
+theorem measurable_likelihood [Countable S] (n : ℕ) :
+    Measurable fun y : ℕ → Y ↦ M.likelihood y n :=
+  Measurable.tsum fun s ↦ M.measurable_forward n s
 
 /-! ### Matrix form -/
 
