@@ -51,14 +51,12 @@ private def lastDotLayerMap (t : ℕ) :
     mem_lastDotPowSubmodule.mpr
       (Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _))⟩
   map_add' q r := by ext; simp [mul_add]
-  map_smul' z q := by
-    apply Subtype.ext
-    have h := congrArg (fun φ : Module.End K _ ↦ φ q.val)
-      (((commute_concat_x_last z).pow_right t).map (coinvariantRepresentation K (n + 1))).eq
-    simpa only [Submodule.coe_smul, tensorProduct_smul_eq_concat_smul,
-      smul_eq_coinvariantRepresentation,
-      map_pow, mul_apply_eq_comp, coinvariantRepresentation_x, LinearMap.pow_mulLeft,
-      LinearMap.mulLeft_apply, RingHom.id_apply] using h.symm
+  map_smul' z q := Subtype.ext (smul_mk_X_last_pow_mul z t q.val).symm
+
+@[simp]
+private theorem coe_lastDotLayerMap (t : ℕ) (q : lastDotPowSubmodule K n 0) :
+    (lastDotLayerMap t q : PolynomialCoinvariant K (Fin (n + 1))) =
+      mk K (Fin (n + 1)) (X (Fin.last n)) ^ t * q.val := (rfl)
 
 private theorem lastDotLayerMap_surjective (t : ℕ) :
     Function.Surjective (lastDotLayerMap (K := K) (n := n) t) := by
@@ -74,19 +72,11 @@ of the last-dot filtration. -/
 def lastDotLayerQuotientMap (t : ℕ) :
     LastDotLayer K n 0 →ₗ[NilHeckeAlgebra K n ⊗[K] NilHeckeAlgebra K 1]
       LastDotLayer K n t :=
-  ((lastDotPowSubmodule K n 1).comap (lastDotPowSubmodule K n 0).subtype).liftQ
-    (((lastDotPowSubmodule K n (t + 1)).comap
-      (lastDotPowSubmodule K n t).subtype).mkQ.comp (lastDotLayerMap t)) (by
-        intro q hq
-        rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
-          Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, mem_lastDotPowSubmodule]
-        obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.mp
-          (mem_lastDotPowSubmodule.mp (Submodule.mem_comap.mp hq))
-        apply Ideal.mem_span_singleton'.mpr
-        refine ⟨c, ?_⟩
-        simpa only [lastDotLayerMap, LinearMap.coe_mk, AddHom.coe_mk, Submodule.coe_subtype,
-          pow_one, pow_zero, one_mul, mul_one, pow_succ, mul_assoc, mul_left_comm] using
-          congrArg (mk K (Fin (n + 1)) (X (Fin.last n)) ^ t * ·) hc)
+  Submodule.mapQ _ _ (lastDotLayerMap t) fun q hq ↦ by
+    obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.mp (by simpa using hq)
+    simp only [Submodule.mem_comap, Submodule.coe_subtype, coe_lastDotLayerMap,
+      mem_lastDotPowSubmodule]
+    exact Ideal.mem_span_singleton'.mpr ⟨c, by rw [← hc]; ring⟩
 
 /-- On representatives, the layer map multiplies by the indicated power of the last dot. -/
 @[simp]
@@ -109,7 +99,8 @@ section Field
 
 variable {F : Type*} [Field F]
 
-/-- Consecutive powers of the last dot are adjacent submodules in the restriction. -/
+/-- For `t ≤ n`, `xₙᵗ⁺¹ L` is covered by `xₙᵗ L`: consecutive nonzero powers of the last dot
+are adjacent submodules in the restriction. -/
 theorem lastDotPowSubmodule_covBy {t : ℕ} (ht : t ≤ n) :
     lastDotPowSubmodule F n (t + 1) ⋖ lastDotPowSubmodule F n t := by
   refine ⟨lastDotPowSubmodule_strictAntiOn (by simp; omega) (by simp; omega) (by omega), ?_⟩
@@ -148,6 +139,11 @@ def lastDotLayerEquiv (F : Type*) [Field F] (n t : ℕ) (ht : t ≤ n) :
 @[simp]
 theorem lastDotLayerEquiv_toLinearMap (t : ℕ) (ht : t ≤ n) :
     (lastDotLayerEquiv F n t ht).toLinearMap = lastDotLayerQuotientMap F n t := (rfl)
+
+/-- The layer equivalence applies the multiplication map. -/
+@[simp]
+theorem lastDotLayerEquiv_apply (t : ℕ) (ht : t ≤ n) (x : LastDotLayer F n 0) :
+    lastDotLayerEquiv F n t ht x = lastDotLayerQuotientMap F n t x := (rfl)
 
 /-- The composition series of the last-strand restriction, ordered from zero to the
 whole module. Its `j`-th term is `xₙ^(n + 1 - j) L`. -/
