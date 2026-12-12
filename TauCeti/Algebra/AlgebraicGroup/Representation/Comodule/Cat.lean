@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Basic
+public import Mathlib.Algebra.Category.ModuleCat.Basic
 
 /-!
 # The category of point representations
@@ -58,6 +59,10 @@ instance (V : PointRepresentationCat.{u, v, w} R H) : AddCommMonoid V :=
 
 instance (V : PointRepresentationCat.{u, v, w} R H) : Module R V :=
   V.isModule
+
+/-- The underlying module of a point representation over a ring is an additive group. -/
+instance (V : PointRepresentationCat.{u, v, w} R H) : AddCommGroup V :=
+  Module.addCommMonoidToAddCommGroup R
 
 /-- Bundle a natural point representation on an `R`-module. -/
 abbrev of (V : Type w) [AddCommMonoid V] [Module R V]
@@ -170,6 +175,24 @@ theorem forget₂_map {V W : PointRepresentationCat.{u, v, w} R H} (f : V ⟶ W)
     (forget₂ (PointRepresentationCat.{u, v, w} R H) (SemimoduleCat.{w} R)).map f =
       SemimoduleCat.ofHom f.toLinearMap :=
   rfl
+
+/-- Forget a natural point representation to its underlying module over the base ring. -/
+noncomputable instance hasForgetToModule :
+    HasForget₂ (PointRepresentationCat.{u, v, w} R H) (ModuleCat.{w} R) where
+  forget₂ :=
+    { obj V := ModuleCat.of R V
+      map f := ModuleCat.ofHom f.toLinearMap }
+
+/-- The module forgetful functor sends a representation to its underlying module. -/
+@[simp]
+theorem forget₂_moduleCat_obj (V : PointRepresentationCat.{u, v, w} R H) :
+    (forget₂ _ (ModuleCat.{w} R)).obj V = ModuleCat.of R V := (rfl)
+
+variable {R H} in
+/-- The module forgetful functor sends a morphism to its underlying linear map. -/
+@[simp]
+theorem forget₂_moduleCat_map {V W : PointRepresentationCat.{u, v, w} R H} (f : V ⟶ W) :
+    (forget₂ _ (ModuleCat.{w} R)).map f = ModuleCat.ofHom f.toLinearMap := (rfl)
 
 /-- A categorical isomorphism of point representations induces the underlying linear
 equivalence. -/
