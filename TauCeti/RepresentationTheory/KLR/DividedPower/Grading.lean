@@ -90,21 +90,11 @@ private theorem exists_homogeneous_splitting :
         (-((A.symmetrizer c : ℤ) * (2 * ∑ r : Fin n, (a r : ℤ) - 2 * n.choose 2)))) := by
   obtain ⟨g, t, hg, htg, hgt, hgdeg, htdeg⟩ :=
     NilHeckeAlgebra.exists_mul_eq_ite_and_sum_mul_eq_one k n
-  refine ⟨fun a ↦ ((cornerNilHeckeEquiv P n c).symm (g a)).val,
-    fun a ↦ ((cornerNilHeckeEquiv P n c).symm (t a)).val, fun a ↦ ?_, fun a b ↦ ?_, ?_,
-    fun a ↦ IsIdempotentElem.corner_val_mul _ _,
+  obtain ⟨hG, hTG, hGT⟩ := val_cornerNilHeckeEquiv_symm_mul_eq_ite_and_sum_mul_eq P n c hg htg hgt
+  refine ⟨_, _, hG, hTG, hGT, fun a ↦ IsIdempotentElem.corner_val_mul _ _,
     fun a ↦ val_cornerNilHeckeEquiv_symm_mem_gradedPiece P n c (hgdeg a), fun a ↦ ?_⟩
-  · rw [dividedPowerIdempotent_def, ← val_cornerNilHeckeEquiv_symm_mul, hg]
-  · rw [← val_cornerNilHeckeEquiv_symm_mul, htg]
-    split_ifs
-    · exact (dividedPowerIdempotent_def P n c).symm
-    · rw [map_zero, IsIdempotentElem.Corner.val_zero]
-  · have h := congrArg (fun z => (isIdempotentElem_e P n fun _ => c).cornerValLinearMap (R := k)
-      ((cornerNilHeckeEquiv P n c).symm z)) hgt
-    simpa only [map_sum, val_cornerNilHeckeEquiv_symm_mul,
-      IsIdempotentElem.cornerValLinearMap_apply, map_one, IsIdempotentElem.Corner.val_one] using h
-  · convert val_cornerNilHeckeEquiv_symm_mem_gradedPiece P n c (htdeg a) using 2
-    ring
+  convert val_cornerNilHeckeEquiv_symm_mem_gradedPiece P n c (htdeg a) using 2
+  ring
 
 variable [Fact P.IsHomogeneous]
 
@@ -161,7 +151,7 @@ theorem nonempty_iso_directSumObj_dividedPowerModule :
   refine ⟨GradedModuleCat.isoMk Ψ fun p x ↦ ?_⟩
   have hx : (x : QuiverHeckeAlgebra P n) * e (fun _ => c) = (x : QuiverHeckeAlgebra P n) :=
     (mem_span_singleton_iff_mul_eq_self (isIdempotentElem_e P n _)).1 x.property
-  rw [mem_sequenceIdealModule_piece_iff, InternalGrading.directSum_piece,
+  rw [GradedModuleCat.mem_ofIdeal_piece_iff, InternalGrading.directSum_piece,
     InternalGrading.mem_directSumPiece_iff,
     GradedAlgebra.mem_iff_forall_mul_mem_of_sum_mul_eq (gradedPiece P n) hGdeg hTdeg hGT hx]
   refine forall_congr' fun a ↦ ?_

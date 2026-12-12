@@ -59,6 +59,13 @@ private def regularEquivSum (R : Type*) [CommRing R] (n : ℕ) :
     (DirectSum.linearEquivFunOnFintype (NilHeckeAlgebra R n) (ArtinExponent n)
       (fun a ↦ summand R n a)).symm
 
+/-- The `a`-th coordinate of `regularEquivSum` is that of the ungraded decomposition. -/
+private theorem coe_regularEquivSum_apply (x : NilHeckeAlgebra R n) (a : ArtinExponent n) :
+    (regularEquivSum R n x a : NilHeckeAlgebra R n) = regularModuleEquivDividedPower R n x a :=
+  congrArg Subtype.val (congrFun ((DirectSum.linearEquivFunOnFintype (NilHeckeAlgebra R n)
+    (ArtinExponent n) (fun a ↦ summand R n a)).apply_symm_apply
+      (regularModuleEquivDividedPower R n x)) a)
+
 private theorem regularEquivSum_homogeneous :
     LinearMap.IsHomogeneous (regularEquivSum R n).toLinearMap
       (GradedModuleCat.regular (𝒜 := gradedPiece R n)).grading.piece
@@ -82,13 +89,8 @@ private theorem regularEquivSum_homogeneous :
     ((dividedPowerModuleEquiv R n).symm (x • artinMonomialBasis R n a))
     (p + 2 * ∑ r : Fin n, (a r : ℤ) - 2 * (n.choose 2 : ℤ))).mp
       (by simpa only [sub_add_cancel, LinearEquiv.apply_symm_apply] using h)
-  have hcoord : regularEquivSum R n x a =
-      (dividedPowerModuleEquiv R n).symm (x • artinMonomialBasis R n a) := by
-    rw [← regularModuleEquivDividedPower_apply]
-    exact congrFun ((DirectSum.linearEquivFunOnFintype (NilHeckeAlgebra R n)
-      (ArtinExponent n) (fun a ↦ summand R n a)).apply_symm_apply
-        (regularModuleEquivDividedPower R n x)) a
-  rw [LinearEquiv.coe_toLinearMap, hcoord]
+  rw [LinearEquiv.coe_toLinearMap, coe_regularEquivSum_apply,
+    regularModuleEquivDividedPower_apply]
   convert he using 1
   congr 1
   ring
@@ -111,9 +113,7 @@ theorem regularModuleIsoDividedPower_hom_apply (x : NilHeckeAlgebra R n) (a : Ar
     (regularModuleIsoDividedPower R n).hom.hom x a =
       (dividedPowerModuleEquiv R n).symm (x • artinMonomialBasis R n a) := by
   rw [← regularModuleEquivDividedPower_apply]
-  exact congrFun ((DirectSum.linearEquivFunOnFintype (NilHeckeAlgebra R n)
-    (ArtinExponent n) (fun a ↦ summand R n a)).apply_symm_apply
-      (regularModuleEquivDividedPower R n x)) a
+  exact Subtype.ext (coe_regularEquivSum_apply x a)
 
 /-- The inverse graded decomposition reconstructs the polynomial operator by evaluating its
 left-ideal components at the staircase monomial. -/
@@ -142,12 +142,7 @@ theorem mem_gradedPiece_iff_forall_regularModuleEquivDividedPower_mem
     InternalGrading.mem_directSumPiece_iff]
   refine forall_congr' fun a ↦ ?_
   rw [GradedModuleCat.mem_shiftObj_piece_iff, mem_dividedPowerModule_piece_iff]
-  have hcoord : (regularEquivSum R n x a : NilHeckeAlgebra R n) =
-      regularModuleEquivDividedPower R n x a := by
-    exact congrArg Subtype.val (congrFun ((DirectSum.linearEquivFunOnFintype
-      (NilHeckeAlgebra R n) (ArtinExponent n) (fun a ↦ summand R n a)).apply_symm_apply
-        (regularModuleEquivDividedPower R n x)) a)
-  rw [hcoord]
+  rw [coe_regularEquivSum_apply]
   congr! 2
   ring
 

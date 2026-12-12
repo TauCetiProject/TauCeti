@@ -754,13 +754,6 @@ abbrev sequenceIdealModule (i : Fin n → I) : GradedModuleCat (gradedPiece P n)
   GradedModuleCat.ofIdeal (gradedPiece P n) (Ideal.span {e i})
     (Ideal.isHomogeneous_span_singleton _ ⟨0, e_mem_gradedPiece P i⟩)
 
-/-- Degree in the sequence ideal is degree in the quiver Hecke algebra. -/
-theorem mem_sequenceIdealModule_piece_iff {i : Fin n → I}
-    {z : sequenceIdealModule P n i} {p : ℤ} :
-    z ∈ (sequenceIdealModule P n i).grading.piece p ↔
-      (z : QuiverHeckeAlgebra P n) ∈ gradedPiece P n p :=
-  GradedModuleCat.mem_ofIdeal_piece_iff _
-
 /-- The sequence ideal `Rₙ e(𝐢)` is a projective object in the graded module category. -/
 instance (i : Fin n → I) : Projective (sequenceIdealModule P n i) :=
   GradedModuleCat.projective_ofIdeal_span_singleton (isIdempotentElem_e P n i) _

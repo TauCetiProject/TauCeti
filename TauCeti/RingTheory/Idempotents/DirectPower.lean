@@ -105,12 +105,10 @@ components `g_b` of `φ e` satisfy `tₐ g_b = δ_(ab) f`. -/
 theorem coe_symm_single_mul_coe_apply_eq_ite (he : IsIdempotentElem e) (a b : ι) :
     (φ.symm (Pi.single a (spanSingletonGenerator f)) : A) * (φ (spanSingletonGenerator e) b : A) =
       if a = b then f else 0 := by
-  -- `tₐ • e = tₐ` as elements of `Ae`, so `φ (tₐ • e) = Pi.single a f`.
-  have h := congrArg (fun z => (z b : A))
-    (show φ ((φ.symm (Pi.single a (spanSingletonGenerator f)) : A) • spanSingletonGenerator e) =
-        Pi.single a (spanSingletonGenerator f) by
-      rw [smul_spanSingletonGenerator he, LinearEquiv.apply_symm_apply])
-  simpa [Pi.single_apply, eq_comm, apply_ite Subtype.val] using h
+  -- The `b`-th component of `φ` is right multiplication by `g_b`.
+  have h := coe_apply_eq_mul_apply_generator he ((LinearMap.proj b).comp φ.toLinearMap)
+    (φ.symm (Pi.single a (spanSingletonGenerator f)))
+  simpa [Pi.single_apply, eq_comm, apply_ite Subtype.val] using h.symm
 
 /-- For an isomorphism `φ : Ae ≃ (Af)^ι`, the components `gₐ` of `φ e` and the preimages `tₐ`
 of `f` in position `a` satisfy `∑ₐ gₐ tₐ = e`. -/
