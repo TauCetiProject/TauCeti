@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Module.Semidef
 public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
+import TauCeti.Topology.ApproximateUnit
 
 /-!
 # Basic norm estimates for Hilbert C⋆-modules
@@ -409,10 +410,9 @@ on `A` such that `b e → b` for every `b ∈ A`. This applies to any approximat
 through `Filter.IsApproximateUnit.tendsto_mul_left`; no norm bound on `l` is needed. -/
 theorem tendsto_op_smul [SMul Aᵐᵒᵖ E] [CStarModule Aᵐᵒᵖ E] {l : Filter A}
     (hl : ∀ b : A, Tendsto (b * ·) l (𝓝 b)) (x : E) :
-    Tendsto (fun e ↦ op e • x) l (𝓝 x) := by
-  refine (tendsto_smul (A := Aᵐᵒᵖ) (l := l.map op) (fun b ↦ ?_) x).comp tendsto_map
-  rw [tendsto_map'_iff]
-  simpa [Function.comp_def] using (continuous_op.tendsto (unop b)).comp (hl (unop b))
+    Tendsto (fun e ↦ op e • x) l (𝓝 x) :=
+  (tendsto_smul (A := Aᵐᵒᵖ) (l := l.map op)
+    (fun b ↦ TauCeti.tendsto_mul_right_map_op_iff.2 (hl b.unop)) x).comp tendsto_map
 
 end Essential
 
@@ -434,7 +434,8 @@ private lemma inr_inner_unitization_smul {E : Type*} [AddCommGroup E] [Module �
   · simp only [Unitization.snd_inr, Unitization.snd_mul, Unitization.fst_mul, Unitization.fst_inr,
       Unitization.fst_star, Unitization.snd_star, zero_mul, zero_smul, zero_add, add_zero,
       inner_add_left, inner_add_right, inner_smul_left_complex, inner_smul_right_complex,
-      inner_op_smul_left, inner_op_smul_right, smul_add, smul_smul, mul_add, mul_smul_comm,
+      CStarModule.inner_smul_left, CStarModule.inner_smul_right, smul_add, smul_smul, mul_add,
+      mul_smul_comm,
       mul_assoc]
 
 /-- Regularized Paschke estimate: for any strictly positive majorant `b ≥ ⟪x, x⟫_A` in

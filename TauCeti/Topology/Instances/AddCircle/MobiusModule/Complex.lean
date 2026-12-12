@@ -153,7 +153,7 @@ theorem mobiusSectionsComplexifyEquiv_symm_apply (w : mobiusSections ℂ) :
 `z = fourier 1` is the function `[t] ↦ exp (2πit)`. At `[t]` it is `exp (πit) (cos πt, sin πt)`
 (`mobiusComplexFrame_apply_mk`), a unit vector on the line of the Möbius bundle at `[t]`. -/
 def mobiusComplexFrame : Fin 2 → 𝓒ℂ :=
-  ![(2⁻¹ : ℂ) • (1 + fourier 1), (2⁻¹ * Complex.I) • (1 - fourier 1)]
+  ![(2⁻¹ : ℂ) • (1 + AddCircle.fourier 1), (2⁻¹ * Complex.I) • (1 - AddCircle.fourier 1)]
 
 @[simp]
 theorem mobiusComplexFrame_zero_apply (x : AddCircle (1 : ℝ)) :
@@ -197,7 +197,7 @@ theorem vecMulVec_mobiusComplexFrame_star :
       starRingEnd ℂ (Complex.exp ((π * t : ℝ) * Complex.I)) = 1 := by
     rw [Complex.mul_conj', Complex.norm_exp_ofReal_mul_I]
     simp
-  simp only [vecMulVec_apply, Pi.star_apply, ContinuousMap.mul_apply, ContinuousMap.star_apply,
+  simp only [vecMulVec_apply, Pi.star_apply, mul_apply, ContinuousMap.star_apply,
     mobiusProjection_apply_mk, mobiusComplexFrame_apply_mk, star_mul', Complex.star_def,
     Complex.conj_ofReal, Complex.coe_algebraMap, Complex.ofReal_mul] at h ⊢
   linear_combination (↑(![cos (π * t), sin (π * t)] i) * ↑(![cos (π * t), sin (π * t)] j) : ℂ) * h
@@ -207,8 +207,8 @@ theorem star_mobiusComplexFrame_dotProduct_self :
     star mobiusComplexFrame ⬝ᵥ mobiusComplexFrame = 1 := by
   ext x
   induction x using QuotientAddGroup.induction_on with | H t => ?_
-  simp only [dotProduct, Fin.sum_univ_two, Pi.star_apply, ContinuousMap.add_apply,
-    ContinuousMap.mul_apply, ContinuousMap.star_apply, ContinuousMap.one_apply,
+  simp only [dotProduct, Fin.sum_univ_two, Pi.star_apply, add_apply,
+    mul_apply, ContinuousMap.star_apply, one_apply,
     mobiusComplexFrame_apply_mk, Complex.star_def, Complex.conj_mul', norm_mul,
     Complex.norm_exp_ofReal_mul_I, one_mul, Complex.norm_real, Real.norm_eq_abs,
     cons_val_zero, cons_val_one]

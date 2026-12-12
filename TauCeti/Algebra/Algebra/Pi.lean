@@ -73,6 +73,8 @@ algebra map `R → (ι → A)` of the product algebra.
 
 ## Main definitions
 
+* `AlgEquiv.mul_symm_single_one`: multiplication by a split algebra element on a coordinate
+  idempotent is scalar multiplication by its coordinate.
 * `AlgHom.surjective_pi_of_injective`: distinct finitely many augmentations admit arbitrary
   simultaneous values.
 * `AlgHom.exists_apply_eq_comp_of_entries`: an algebra map `(ι → T) →ₐ[T] (κ → T)` whose matrix
@@ -97,6 +99,20 @@ algebra map `R → (ι → A)` of the product algebra.
 -/
 
 public section
+
+namespace AlgEquiv
+
+variable {R A ι : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [DecidableEq ι]
+
+/-- On a coordinate idempotent, multiplication by an element of a split algebra is scalar
+multiplication by the corresponding coordinate of that element. -/
+theorem mul_symm_single_one (e : A ≃ₐ[R] (ι → R)) (i : ι) (a : A) :
+    a * e.symm (Pi.single i 1) = algebraMap R A (e a i) * e.symm (Pi.single i 1) := by
+  apply e.injective
+  simp only [map_mul, apply_symm_apply, commutes, Pi.algebraMap_apply,
+    Algebra.algebraMap_self, RingHom.id_apply, ← Pi.single_mul_right, mul_one]
+
+end AlgEquiv
 
 namespace Pi
 
@@ -349,8 +365,9 @@ theorem AlgHom.pi_bijective_of_isUnit_det {s : ι → B →ₐ[A] A} (b : Module
   have he (x : B) : e x = AlgHom.pi s x := by
     ext i
     simp only [e, LinearEquiv.trans_apply, Matrix.toLinearEquiv_apply,
-      Matrix.toLin_eq_toLin', Matrix.toLin'_apply, Module.Basis.equivFun_apply,
-      Matrix.mulVec, dotProduct, Matrix.of_apply, _root_.AlgHom.pi_apply]
+      Matrix.toLin_eq_toLin', Matrix.toLin'_apply', Matrix.mulVecLin_apply,
+      Module.Basis.equivFun_apply, Matrix.mulVec, dotProduct, Matrix.of_apply,
+      _root_.AlgHom.pi_apply]
     simpa [map_smul, Algebra.smul_def, mul_comm] using congrArg (s i) (b.sum_repr x)
   exact (funext he : (e : B → ι → A) = AlgHom.pi s) ▸ e.bijective
 

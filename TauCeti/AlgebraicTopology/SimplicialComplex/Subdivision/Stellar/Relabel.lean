@@ -129,20 +129,14 @@ private theorem StellarEquivalent.exists_stellarEquivalent_map_inl {a b : ι →
     ∃ c : ι → ι ⊕ ℕ, {x | ({x} : Finset ι) ∈ L}.InjOn c ∧
       StellarEquivalent (K.map Sum.inl) (L.map c) := by
   obtain ⟨U, hU, hKL, hmap⟩ := h.exists_finite_forall_map_of_injOn
-  -- A left inverse of `a` on the vertices of `K`, through the vertex subtype.
-  obtain ⟨p, hp, hpa⟩ := (Set.injOn_iff_injective.mp ha).exists_injOn_comp_eq_inl hU.countable
-  let q : κ → ι ⊕ ℕ := Sum.map Subtype.val id ∘ p
-  have hq : (Set.range ({x | ({x} : Finset ι) ∈ K}.domRestrict a) ∪ U).InjOn q :=
-    (Sum.map_injective.mpr ⟨Subtype.val_injective, injective_id⟩).comp_injOn hp
-  have hqa (x : ι) (hx : ({x} : Finset ι) ∈ K) : q (a x) = Sum.inl x :=
-    congrArg (Sum.map Subtype.val id) (congrFun hpa ⟨x, hx⟩)
+  obtain ⟨q, hq, hqa⟩ := ha.exists_injOn_eq_inl hU.countable
   have hsub : {y | ({y} : Finset κ) ∈ K.map a} ∪ U ⊆
-      Set.range ({x | ({x} : Finset ι) ∈ K}.domRestrict a) ∪ U := by
+      a '' {x | ({x} : Finset ι) ∈ K} ∪ U := by
     refine Set.union_subset_union_left _ fun y hy => ?_
     obtain ⟨x, hx, rfl⟩ := singleton_mem_map_iff.mp hy
-    exact ⟨⟨x, hx⟩, rfl⟩
+    exact ⟨x, hx, rfl⟩
   have hbL : ∀ x ∈ {x | ({x} : Finset ι) ∈ L},
-      b x ∈ Set.range ({x | ({x} : Finset ι) ∈ K}.domRestrict a) ∪ U := fun x hx =>
+      b x ∈ a '' {x | ({x} : Finset ι) ∈ K} ∪ U := fun x hx =>
     hsub (hKL ▸ Or.inl (singleton_mem_map_iff.mpr ⟨x, hx, rfl⟩))
   refine ⟨q ∘ b, fun x hx y hy hxy => hb hx hy (hq (hbL x hx) (hbL y hy) hxy), ?_⟩
   have hqe := hmap q (hq.mono hsub)

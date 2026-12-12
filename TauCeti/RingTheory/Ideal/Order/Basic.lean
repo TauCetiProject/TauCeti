@@ -241,7 +241,7 @@ end Local
 @[simp]
 theorem localOrder_map_equiv {R S : Type*} [CommRing R] [CommRing S]
     [IsLocalRing R] [IsLocalRing S] (I : Ideal R) (e : R ≃+* S) :
-    (I.map e).localOrder = I.localOrder := by
+    (I.map (e : R →+* S)).localOrder = I.localOrder := by
   apply ENat.eq_of_forall_natCast_le_iff
   intro n
   rw [natCast_le_localOrder_iff, natCast_le_localOrder_iff,
@@ -268,6 +268,16 @@ theorem natCast_le_orderAt_iff (I : Ideal R) (p : PrimeSpectrum R) (n : ℕ) :
       I.map (algebraMap R (Localization.AtPrime p.asIdeal)) ≤
         maximalIdeal (Localization.AtPrime p.asIdeal) ^ n :=
   natCast_le_localOrder_iff _ _
+
+/-- If the associated graded ring of a prime has no zero divisors, order thresholds at that
+prime are given by containment in its ordinary powers. -/
+theorem natCast_le_orderAt_iff_of_noZeroDivisors (I : Ideal R) (p : PrimeSpectrum R)
+    [NoZeroDivisors p.asIdeal.AssociatedGraded] (n : ℕ) :
+    (n : ℕ∞) ≤ I.orderAt p ↔ I ≤ p.asIdeal ^ n := by
+  rw [natCast_le_orderAt_iff, ← Localization.AtPrime.map_eq_maximalIdeal, ← Ideal.map_pow,
+    Ideal.map_le_iff_le_comap,
+    p.asIdeal.comap_map_pow_eq_of_isLocalization (M := p.asIdeal.primeCompl)
+      (fun _ ha ↦ Ideal.mem_primeCompl_iff.mp ha)]
 
 /-- Inclusion reverses orders at every prime. -/
 theorem orderAt_anti {I J : Ideal R} (h : I ≤ J) (p : PrimeSpectrum R) :

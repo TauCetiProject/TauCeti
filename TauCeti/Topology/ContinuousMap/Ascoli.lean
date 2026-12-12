@@ -56,6 +56,9 @@ and adds companion statements used for compactness and finite approximation of f
   equicontinuous on `U` with pointwise relatively compact values has a subsequence converging
   locally uniformly on `U`. In particular this applies to maps that are Hölder on each compact
   subset of `U` with a common constant, and the limit inherits those Hölder bounds.
+* A sequence of maps with values on a compact interval `[a, b]` in a compact subset of a
+  pseudometric space, with a common modulus of continuity on `[a, b]`, has a subsequence
+  converging uniformly on `[a, b]`.
 * A sequence of continuous `1`-periodic loops in a compact subset of a pseudometric space, with a
   common modulus of continuity on `[0, 1]`, has a subsequence converging uniformly on `ℝ`. In
   particular the `1`-periodic `L`-Lipschitz loops in a compact set form a compact subset of
@@ -138,7 +141,9 @@ at distance at least `1` from each other, so no subsequence converges uniformly
 * `TauCeti.isCompact_setOfPred_lipschitzWith`: the uniformly Lipschitz maps into a compact space
   form a compact set, and
   `TauCeti.isCompact_setOfPred_lipschitzWith_antilipschitzWithFrom` adds an anchor with a
-  fixed antilipschitz constant.
+  fixed antilipschitz constant, and
+  `TauCeti.isCompact_setOfPred_lipschitzWith_antilipschitzWithFrom_le_infEDist` a lower bound on
+  the distance from the image of the anchor to a fixed set.
 * `TauCeti.isCompact_setOf_lipschitzWith_apply_eq`: for a proper target, uniformly Lipschitz
   maps with a common value at a fixed point form a compact set, with
   `TauCeti.isCompact_setOf_lipschitzWith_apply_eq_of_isCompact_closedBall` its interval form for
@@ -429,6 +434,40 @@ namespace TauCeti
 open Function
 open scoped NNReal UniformConvergence
 
+/-- **Arzelà–Ascoli on a compact interval.** A sequence of maps `y n : ℝ → M` with values on
+`[a, b]` in a compact set `K`, sharing a modulus of continuity `ρ` on `[a, b]` with `ρ(h) → 0` as
+`h → 0`, has a subsequence converging uniformly on `[a, b]` to a map continuous on `[a, b]`. -/
+theorem exists_tendstoUniformlyOn_Icc_subseq_of_modulus {M : Type*} [PseudoMetricSpace M]
+    {K : Set M} (hK : IsCompact K) {a b : ℝ} {y : ℕ → ℝ → M}
+    (hyK : ∀ n, ∀ t ∈ Icc a b, y n t ∈ K) {ρ : ℝ → ℝ} (hρ : Tendsto ρ (𝓝 0) (𝓝 0))
+    (hmod : ∀ n, ∀ t₁ ∈ Icc a b, ∀ t₂ ∈ Icc a b, t₁ ≤ t₂ →
+      dist (y n t₂) (y n t₁) ≤ ρ (t₂ - t₁)) :
+    ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ ∃ x : ℝ → M, ContinuousOn x (Icc a b) ∧
+      TendstoUniformlyOn (fun n ↦ y (ψ n)) x atTop (Icc a b) := by
+  rcases lt_or_ge b a with hba | hab
+  · exact ⟨id, strictMono_id, y 0, by simp [Icc_eq_empty_of_lt hba],
+      by simp [Icc_eq_empty_of_lt hba, tendstoUniformlyOn_empty]⟩
+  -- Arzelà–Ascoli on `C([a, b], M)`.
+  have hYeq : Equicontinuous fun n (t : Icc a b) ↦ y n t := by
+    refine Metric.equicontinuous_of_continuity_modulus ρ hρ _ fun t₁ t₂ n ↦ ?_
+    rw [Subtype.dist_eq, Real.dist_eq]
+    rcases le_total (t₁ : ℝ) t₂ with h | h
+    · rw [dist_comm, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 h)]
+      exact hmod n t₁ t₁.property t₂ t₂.property h
+    · rw [abs_of_nonneg (sub_nonneg.2 h)]
+      exact hmod n t₂ t₂.property t₁ t₁.property h
+  let G : ℕ → C(Icc a b, M) := fun n ↦ ⟨fun t ↦ y n t, hYeq.continuous n⟩
+  obtain ⟨g, ψ, hψ, hlim⟩ := ArzelaAscoli.exists_strictMono_tendsto (f := G) hYeq
+    (fun t ↦ ⟨K, hK, fun n ↦ hyK n t t.property⟩)
+  -- The limit, extended to `ℝ` by its values at the end points.
+  refine ⟨ψ, hψ, IccExtend hab g, (g.continuous.comp continuous_projIcc).continuousOn, ?_⟩
+  rw [tendstoUniformlyOn_iff_restrict]
+  have hrestrict : (Icc a b).domRestrict (IccExtend hab g) = (g : Icc a b → M) := by
+    funext t
+    simp
+  rw [hrestrict]
+  exact ContinuousMap.tendsto_iff_tendstoUniformly.1 hlim
+
 /-- **Periodic Arzelà–Ascoli.** A sequence of continuous `1`-periodic loops in a compact set `K`,
 sharing a modulus of continuity `ρ` with `ρ(h) → 0` as `h → 0` on `[0, 1]`, has a subsequence
 converging uniformly on `ℝ` to a continuous `1`-periodic loop. -/
@@ -440,29 +479,20 @@ theorem exists_tendstoUniformly_subseq_of_periodic_of_modulus {M : Type*} [Pseud
       dist (y n t₂) (y n t₁) ≤ ρ (t₂ - t₁)) :
     ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ ∃ x : ℝ → M, Periodic x 1 ∧ Continuous x ∧
       TendstoUniformly (fun n ↦ y (ψ n)) x atTop := by
-  -- Arzelà–Ascoli on `C([0, 1], M)`.
-  let G : ℕ → C(Icc (0 : ℝ) 1, M) := fun n ↦ ⟨fun t ↦ y n t, (hy n).comp continuous_subtypeVal⟩
-  have hGeq : Equicontinuous fun n ↦ ⇑(G n) := by
-    refine Metric.equicontinuous_of_continuity_modulus ρ hρ _ fun t₁ t₂ n ↦ ?_
-    rw [Subtype.dist_eq, Real.dist_eq]
-    rcases le_total (t₁ : ℝ) t₂ with h | h
-    · rw [dist_comm, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 h)]
-      exact hmod n t₁ t₁.property t₂ t₂.property h
-    · rw [abs_of_nonneg (sub_nonneg.2 h)]
-      exact hmod n t₂ t₂.property t₁ t₁.property h
-  obtain ⟨g, ψ, hψ, hlim⟩ := ArzelaAscoli.exists_strictMono_tendsto hGeq
-    (fun t ↦ ⟨K, hK, fun n ↦ hyK n t⟩)
-  have hunif := ContinuousMap.tendsto_iff_tendstoUniformly.1 hlim
-  -- The limit loop, extended periodically.
-  let p : ℝ → Icc (0 : ℝ) 1 := fun t ↦ ⟨Int.fract t, Int.fract_nonneg t, (Int.fract_lt_one t).le⟩
-  set x : ℝ → M := fun t ↦ g (p t)
-  have hxper : Periodic x 1 := fun t ↦ by simp only [x, p, Int.fract_add_one]
+  obtain ⟨ψ, hψ, x₀, -, hux₀⟩ :=
+    exists_tendstoUniformlyOn_Icc_subseq_of_modulus hK (fun n t _ ↦ hyK n t) hρ hmod
+  -- The limit loop on `[0, 1]`, extended periodically.
+  set x : ℝ → M := fun t ↦ x₀ (Int.fract t)
+  have hxper : Periodic x 1 := fun t ↦ by simp only [x, Int.fract_add_one]
   have hux : TendstoUniformly (fun n ↦ y (ψ n)) x atTop := by
-    have heq : (fun n ↦ y (ψ n)) = fun n ↦ ⇑((G ∘ ψ) n) ∘ p := by
-      funext n t
+    have h := hux₀.comp Int.fract
+    rw [show Int.fract ⁻¹' Icc (0 : ℝ) 1 = univ from
+      eq_univ_of_forall fun t ↦ ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩,
+      tendstoUniformlyOn_univ] at h
+    convert h using 1
+    · funext n t
       exact ((hper (ψ n)).apply_fract t).symm
-    rw [heq]
-    exact hunif.comp p
+    · rfl
   exact ⟨ψ, hψ, x, hxper, hux.continuous (Frequently.of_forall fun n ↦ hy _), hux⟩
 
 /-- **Periodic Arzelà–Ascoli, compact form.** In the topology of uniform convergence on `ℝ`, the
@@ -653,7 +683,7 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_of_holderOnWith {Z M : Type*}
 section Lipschitz
 
 open ContinuousMap
-open scoped NNReal unitInterval
+open scoped ENNReal NNReal unitInterval
 
 /-- **Arzelà–Ascoli for Lipschitz maps.** The `C`-Lipschitz maps into a compact space form a
 compact subset of `C(X, Y)`. -/
@@ -677,6 +707,19 @@ theorem isCompact_setOfPred_lipschitzWith_antilipschitzWithFrom {X Y : Type*}
   simpa [ofPred_and, prod_univ] using
     ((isCompact_setOfPred_lipschitzWith (X := X) (Y := Y) C).prod isCompact_univ).inter_right
       (isClosed_setOfPred_antilipschitzWithFrom L)
+
+/-- Between compact spaces, the continuous maps that are `C`-Lipschitz and antilipschitz from an
+anchor point with constant `L`, the image of the anchor lying at extended distance at least `δ` from
+a set `s`, form, together with that point, a compact set. These are the compact pieces of the
+exhaustion of the curves with an injective point away from a fixed region `s`. -/
+theorem isCompact_setOfPred_lipschitzWith_antilipschitzWithFrom_le_infEDist {X Y : Type*}
+    [PseudoEMetricSpace X] [PseudoEMetricSpace Y] [CompactSpace X] [CompactSpace Y] (C L : ℝ≥0)
+    (δ : ℝ≥0∞) (s : Set Y) :
+    IsCompact {p : C(X, Y) × X | LipschitzWith C p.1 ∧ AntilipschitzWithFrom L p.1 p.2 ∧
+      δ ≤ Metric.infEDist (p.1 p.2) s} := by
+  simpa [ofPred_and, prod_univ] using
+    ((isCompact_setOfPred_lipschitzWith (X := X) (Y := Y) C).prod isCompact_univ).inter_right
+      (isClosed_setOfPred_antilipschitzWithFrom_and_le_infEDist L δ s)
 
 /-- The `C`-Lipschitz maps whose value at `x₀` lies in a closed set `K` form a compact subset
 of `C(X, Y)` when the closed `(C * dist x x₀)`-thickening of `K` is compact for every `x`. -/

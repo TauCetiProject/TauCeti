@@ -81,7 +81,7 @@ theorem wedge_kahlerPowerForm_apply_complexRealFrame {m : ℕ} {u : Fin (m + 1) 
     (alternatingFormEquiv_kahlerForm_vecCons_eq_zero hJ hJu)
     (alternatingFormEquiv_kahlerForm_vecCons_apply hJ hu)
     (alternatingFormEquiv_kahlerForm_vecCons_apply_apply_eq_zero hJ hJu)
-  rw [wedge_def, kahlerPowerForm_def, pairedWedge_smul_left, ContinuousAlternatingMap.smul_apply,
+  rw [wedge_def, kahlerPowerForm_def, pairedWedge_smul_left, smul_apply,
     smul_eq_mul, complexRealFrame_def, h]
   simp only [Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one]
   field_simp

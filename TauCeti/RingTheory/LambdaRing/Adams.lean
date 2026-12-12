@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.LambdaRing.Binomial
 public import TauCeti.RingTheory.LambdaRing.MonoidAlgebra
+public import TauCeti.RingTheory.LambdaRing.UniversalPolynomial
 import TauCeti.RingTheory.PowerSeries.Binomial
 import TauCeti.RingTheory.PowerSeries.Rescale
 
@@ -39,8 +40,12 @@ The series has no constant term, so `ψ⁰` is the zero map here. An Adams opera
 sense of an augmented λ-ring, the augmentation followed by a section, needs that extra data and is
 not this zero map.
 
-Multiplicativity, `ψⁿ ∘ ψᵐ = ψⁿᵐ` and the congruence `ψᵖ x ≡ xᵖ` modulo a prime `p` hold for
-special λ-rings, and are not proved here.
+Newton's recurrence makes `ψⁿ x` the value at `λ¹ x, λ² x, …` of the universal Adams polynomial
+`TauCeti.lambdaAdamsPoly n`, which expresses the power sum `pₙ` through the elementary symmetric
+functions. Since that polynomial is congruent to `a₁ᵖ` modulo a prime `p`, every pre-λ ring
+satisfies `ψᵖ x ≡ xᵖ` modulo `p`. Multiplicativity and `ψⁿ ∘ ψᵐ = ψⁿᵐ` hold for special λ-rings
+(`TauCeti.PreLambdaStructure.IsSpecial.adams_mul`,
+`TauCeti.PreLambdaStructure.IsSpecial.adams_adams`).
 
 ## Main definitions
 
@@ -58,11 +63,15 @@ special λ-rings, and are not proved here.
 * `TauCeti.PreLambdaStructure.adams_eq_sum`: Newton's recurrence for `ψⁿ`.
 * `TauCeti.PreLambdaStructure.adams_one`, `TauCeti.PreLambdaStructure.adams_two`,
   `TauCeti.PreLambdaStructure.adams_three`: the first three Adams operations.
+* `TauCeti.PreLambdaStructure.adams_eq_aeval_lambdaAdamsPoly`: `ψⁿ x = Nₙ(λ¹ x, λ² x, …)`.
+* `TauCeti.PreLambdaStructure.natCast_dvd_adams_sub_pow`: `ψᵖ x ≡ xᵖ` modulo a prime `p`.
 * `TauCeti.PreLambdaHom.map_adams`: morphisms of pre-λ structures commute with Adams operations.
 * `TauCeti.PreLambdaStructure.IsLine.adams_eq_pow`: `ψⁿ l = lⁿ` for a line element `l` and `n ≥ 1`.
 * `TauCeti.PreLambdaStructure.binomial_adamsSeries`,
   `TauCeti.PreLambdaStructure.binomial_adams_apply`: the binomial Adams series is `∑_{n ≥ 1} x tⁿ`,
   so the binomial Adams operations are the identity.
+* `TauCeti.PreLambdaStructure.lineMonomial_adams`: in the line-monomial structure,
+  `ψⁿ (∑ cₘ [m]) = ∑ cₘ [m]ⁿ` for `n ≥ 1`.
 
 ## References
 
@@ -204,6 +213,34 @@ theorem adams_three (x : R) :
   simp only [lambda_one, Nat.reduceSub, adams_one, AddMonoidHom.id_apply, adams_two]
   ring
 
+/-! ### The universal Adams polynomials -/
+
+/-- **The Adams operations are the universal Adams polynomials in the λ-operations**:
+`ψⁿ x = Nₙ(λ¹ x, λ² x, …)` for `TauCeti.lambdaAdamsPoly n`. -/
+theorem adams_eq_aeval_lambdaAdamsPoly (n : ℕ) (x : R) :
+    Λ.adams n x = MvPolynomial.aeval (fun r => Λ.lambda (r + 1) x) (lambdaAdamsPoly n) := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp
+    rw [adams_eq_sum, lambdaAdamsPoly_eq_sum, map_add, map_sum]
+    simp only [map_mul, map_pow, map_neg, map_one, map_natCast, MvPolynomial.aeval_X,
+      Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hn)]
+    congr 1
+    refine sum_congr rfl fun i hi => ?_
+    obtain ⟨hi1, hin⟩ := mem_Ico.mp hi
+    rw [ih (n - i) (Nat.sub_lt_self hi1 hin.le), Nat.sub_add_cancel hi1]
+
+/-- **The Adams operation at a prime lifts the Frobenius**: `ψᵖ x ≡ xᵖ` modulo `p`. This holds in
+every pre-λ ring, since `ψᵖ x - xᵖ` is an integer polynomial in `λ¹ x, …, λᵖ x` whose coefficients
+are divisible by `p` (`TauCeti.natCast_dvd_lambdaAdamsPoly_sub_X_pow`). -/
+theorem natCast_dvd_adams_sub_pow {p : ℕ} (hp : p.Prime) (x : R) :
+    (p : R) ∣ Λ.adams p x - x ^ p := by
+  have h := map_dvd (MvPolynomial.aeval fun r => Λ.lambda (r + 1) x)
+    (natCast_dvd_lambdaAdamsPoly_sub_X_pow hp)
+  rwa [map_natCast, map_sub, map_pow, MvPolynomial.aeval_X, lambda_one,
+    ← adams_eq_aeval_lambdaAdamsPoly] at h
+
 /-! ### Line elements -/
 
 /-- A line element `l` has Adams operations `ψⁿ l = lⁿ` for `n ≥ 1`. -/
@@ -282,10 +319,21 @@ theorem binomial_adams_apply {n : ℕ} (hn : n ≠ 0) (x : R) : (binomial R).ada
 
 end Binomial
 
+/-- In the line-monomial structure on a monoid algebra, `ψⁿ (∑ cₘ [m]) = ∑ cₘ [m]ⁿ` for
+`n ≥ 1`. -/
+theorem lineMonomial_adams {M : Type*} [CommMonoid M] {n : ℕ} (hn : n ≠ 0)
+    (x : MonoidAlgebra ℤ M) :
+    (lineMonomial M).adams n x = ∑ m ∈ x.coeff.support, x.coeff m • MonoidAlgebra.of ℤ M m ^ n := by
+  conv_lhs => rw [← MonoidAlgebra.sum_coeff_single x, Finsupp.sum]
+  refine (map_sum _ _ _).trans (sum_congr rfl fun m _ => ?_)
+  rw [← (isLine_lineMonomial_of m).adams_eq_pow hn, ← map_zsmul]
+  congr 1
+  simp [MonoidAlgebra.of_apply]
+
 /-- In the line-monomial structure on a monoid algebra, `ψⁿ [m] = [mⁿ]` for `n ≥ 1`. -/
 theorem lineMonomial_adams_of {M : Type*} [CommMonoid M] {n : ℕ} (hn : n ≠ 0) (m : M) :
     (lineMonomial M).adams n (MonoidAlgebra.of ℤ M m) = MonoidAlgebra.of ℤ M (m ^ n) := by
-  rw [(isLine_lineMonomial_of m).adams_eq_pow hn, map_pow]
+  simp [lineMonomial_adams hn, MonoidAlgebra.of_apply]
 
 end PreLambdaStructure
 

@@ -38,7 +38,7 @@ Rellich theorem.
 
 * `TauCeti.Wkp.isCompactOperator_of_isCompactOperator_lowerOrderL_iteratedGradientL`: the
   componentwise compactness criterion.
-* `TauCeti.Wkp.isCompactOperator_lowerOrderL_of_isCompactOperator_valueL`: higher-order
+* `TauCeti.Wkp.isCompactOperator_lowerOrderL_of_isCompactOperator_w1pValue`: higher-order
   compactness from first-order compactness.
 * `TauCeti.Wkp.isCompactOperator_toOrderL_of_isCompactOperator_lowerOrderL` and
   `TauCeti.Wkp.isCompactOperator_valueL_of_isCompactOperator_lowerOrderL`: compactness of
@@ -84,19 +84,7 @@ theorem isCompactOperator_of_isCompactOperator_lowerOrderL_iteratedGradientL
     (hlo : IsCompactOperator ((lowerOrderL k).comp T))
     (hD : IsCompactOperator ((iteratedGradientL k).comp T)) : IsCompactOperator T := by
   let J := (lowerOrderL (mu := mu) (Omega := Omega) (p := p) k).prod (iteratedGradientL k)
-  have hj : AntilipschitzWith 2 J := J.antilipschitz_of_bound fun u => by
-    have h := norm_le_norm_lowerOrder_add_norm_iteratedGradient k u
-    have hJu : J u = (lowerOrder k u, iteratedGradient k u) := by
-      dsimp only [J]
-      rw [ContinuousLinearMap.prod_apply, lowerOrderL_apply k u, iteratedGradientL_apply k u]
-    have h₁ : ‖lowerOrder k u‖ ≤ ‖J u‖ := by
-      rw [hJu, Prod.norm_def]
-      exact le_max_left _ _
-    have h₂ : ‖iteratedGradient k u‖ ≤ ‖J u‖ := by
-      rw [hJu, Prod.norm_def]
-      exact le_max_right _ _
-    norm_num only [NNReal.coe_ofNat]
-    linarith
+  have hj : AntilipschitzWith 2 J := antilipschitzWith_lowerOrderL_prod_iteratedGradientL k
   have hJT : IsCompactOperator (J.comp T) := by
     have heq : J.comp T =
         (ContinuousLinearMap.inl ℝ _ _).comp ((lowerOrderL k).comp T) +
@@ -117,17 +105,18 @@ theorem isCompactOperator_of_isCompactOperator_lowerOrderL_iteratedGradientL
 /-- **Higher-order Rellich compactness from first-order compactness.** If the value map
 `W^{1,p}(Ω) → Lᵖ(Ω)` is compact, then forgetting the highest weak derivative is a compact operator
 `W^{k+1,p}(Ω) → W^{k,p}(Ω)` for every `k`. -/
-theorem isCompactOperator_lowerOrderL_of_isCompactOperator_valueL
-    (h : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := p))) :
+theorem isCompactOperator_lowerOrderL_of_isCompactOperator_w1pValue
+    (h : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := p))) :
     ∀ k : ℕ, IsCompactOperator (lowerOrderL (mu := mu) (Omega := Omega) (p := p) k) := by
   intro k
   induction k with
   | zero =>
-      have heq : lowerOrderL (mu := mu) (Omega := Omega) (p := p) 0 = W1p.valueL := by
+      have heq : lowerOrderL (mu := mu) (Omega := Omega) (p := p) 0 =
+          W1p.value (mu := mu) (Omega := Omega) (p := p) := by
         apply ContinuousLinearMap.ext
         intro u
         rw [lowerOrderL_apply 0 u, lowerOrder_zero u]
-        exact (W1p.valueL_apply _).symm
+        rfl
       rw [heq]
       exact h
   | succ k ih =>

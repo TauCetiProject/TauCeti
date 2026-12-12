@@ -43,8 +43,12 @@ Mathlib's `GL(2, ℝ)`-invariance).
   mapping to `ℝ`) on `(ℍ, volume)`.
 * `UpperHalfPlane.psl2zToPSL2R_smul` and `UpperHalfPlane.sl2zToPSL2R_smul` — the integral
   actions factor through the `PSL(2, ℝ)`-action along `psl2zToPSL2R` and `sl2zToPSL2R`.
+* `Subgroup.exists_upperHalfPlane_notMem_orbit` — every orbit of a countable subgroup of
+  `PSL(2, ℝ)` misses a point of the upper half-plane.
 * `Subgroup.orbitRel_map_sl2zToPSL2R_iff` — the orbits of the image in `PSL(2, ℝ)` of a
   subgroup `Γ ≤ SL(2, ℤ)` are the orbits of `Γ`.
+* `Subgroup.forall_mem_map_sl2zToPSL2R_apply_smul_eq_iff` — a function on `ℍ` is invariant under
+  that image exactly when it is invariant under `Γ`.
 * `Matrix.GLPos.toPSL_smul` — the det-normalized projective representative
   `Matrix.GLPos.toPSL g` of a `GL(2, ℝ)⁺` element acts on `ℍ` exactly as the original element.
 * `TauCeti.UpperHalfPlane.pslS_smul` — `TauCeti.pslS` (the `PSL(2, ℝ)` image of
@@ -80,11 +84,12 @@ namespace UpperHalfPlane
 
 variable {R : Type*} [CommRing R] [Algebra R ℝ]
 
-instance : MeasurableConstSMul SL(2, R) ℍ where
-  measurable_const_smul g := by
+/-- Each special linear transformation acts continuously on the upper half-plane. -/
+instance : ContinuousConstSMul SL(2, R) ℍ where
+  continuous_const_smul g := by
     -- the `SL(2, R)`-action on `ℍ` is `MulAction.compHom` along `mapGL ℝ`
     simp only [MulAction.compHom_smul_def]
-    exact (continuous_const_smul (mapGL ℝ g)).measurable
+    exact continuous_const_smul (mapGL ℝ g)
 
 /-- `SL(2, R)` preserves the invariant measure on `ℍ` for any coefficients mapping to `ℝ`;
 the action factors through `GL(2, ℝ)`, whose invariance is Mathlib's. -/
@@ -199,6 +204,19 @@ theorem psl2zToPSL2R_smul (g : PSL(2, ℤ)) (τ : ℍ) : psl2zToPSL2R g • τ =
 theorem sl2zToPSL2R_smul (g : SL(2, ℤ)) (τ : ℍ) : sl2zToPSL2R g • τ = g • τ := by
   rw [← psl2zToPSL2R_mk, psl2zToPSL2R_smul, pslMk_smul]
 
+/-- The orbit of a point under a countable subgroup misses a point of the upper half-plane. -/
+theorem _root_.Subgroup.exists_upperHalfPlane_notMem_orbit
+    (Γ : Subgroup PSL(2, ℝ)) [Countable Γ] (w : ℍ) :
+    ∃ z : ℍ, z ∉ MulAction.orbit Γ w := by
+  by_contra! hall
+  have hcount : (Set.univ : Set ℍ).Countable :=
+    (Set.countable_range fun g : Γ ↦ g • w).mono fun z _ ↦ hall z
+  -- the horizontal line `t ↦ t + I` embeds the uncountable `ℝ` into the upper half-plane
+  have hinj : Function.Injective fun t : ℝ ↦ (⟨t + Complex.I, by simp⟩ : ℍ) := fun s t hst ↦ by
+    simpa using congrArg (fun z : ℍ ↦ (z : ℂ).re) hst
+  have : Countable ℍ := Set.countable_univ_iff.mp hcount
+  exact not_countable (α := ℝ) hinj.countable
+
 /-- **Orbits of the effective image of `Γ`** are the orbits of `Γ` itself: two points are related
 exactly when an element of `Γ` carries one to the other. -/
 theorem _root_.Subgroup.orbitRel_map_sl2zToPSL2R_iff (Γ : Subgroup SL(2, ℤ)) {z w : ℍ} :
@@ -210,6 +228,14 @@ theorem _root_.Subgroup.orbitRel_map_sl2zToPSL2R_iff (Γ : Subgroup SL(2, ℤ)) 
   · rintro ⟨g, hg, h⟩
     exact ⟨⟨sl2zToPSL2R g, Subgroup.mem_map_of_mem _ hg⟩,
       by rwa [Subgroup.smul_def, sl2zToPSL2R_smul]⟩
+
+/-- **Invariance under the effective image of `Γ`.** A function on `ℍ`, with values in any type, is
+invariant under the image of `Γ ≤ SL(2, ℤ)` in `PSL(2, ℝ)` exactly when it is invariant under
+`Γ`. -/
+theorem _root_.Subgroup.forall_mem_map_sl2zToPSL2R_apply_smul_eq_iff {α : Type*}
+    (Γ : Subgroup SL(2, ℤ)) {f : ℍ → α} :
+    (∀ g ∈ Γ.map sl2zToPSL2R, ∀ τ : ℍ, f (g • τ) = f τ) ↔ ∀ γ ∈ Γ, ∀ τ : ℍ, f (γ • τ) = f τ := by
+  simp only [← SetLike.mem_coe, Subgroup.coe_map, Set.forall_mem_image, sl2zToPSL2R_smul]
 
 /-- The `PSL(2, ℤ)`-action on `ℍ` is faithful, through the injective descent
 `psl2zToPSL2R` and the faithfulness of the `PSL(2, ℝ)`-action. -/

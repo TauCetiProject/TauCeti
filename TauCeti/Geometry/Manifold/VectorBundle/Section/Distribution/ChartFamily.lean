@@ -233,6 +233,16 @@ theorem mapsTo_scalarDensityChart_symm_trans (α β : M) :
       (⟨(scalarDensityChart I α).target, (scalarDensityChart I α).open_target⟩ : Opens E) :=
   fun _ hy ↦ (((scalarDensityChart I β).symm.trans (scalarDensityChart I α)).map_source hy).1
 
+/-- The chart transitions between preferred charts have invertible, hence surjective, derivatives:
+they are submersions on every subset of their sources. -/
+theorem surjective_fderiv_scalarDensityChart_symm_trans (α β : M) {U : Set E}
+    (hU : U ⊆ ((scalarDensityChart I β).symm.trans (scalarDensityChart I α)).source) :
+    ∀ x ∈ U, Function.Surjective
+      (fderiv ℝ ((scalarDensityChart I β).symm.trans (scalarDensityChart I α)) x) := fun _ hx ↦
+  (OpenPartialHomeomorph.isInvertible_fderiv_of_contDiffOn _
+    (contDiffOn_scalarDensityChart_symm_trans_and_symm α β).1
+    (contDiffOn_scalarDensityChart_symm_trans_and_symm α β).2 (by simp) (hU hx)).surjective
+
 /-- The preferred chart at `α` sends `α` into its target, where it is the extended chart at `α`. -/
 theorem extChartAt_mem_scalarDensityChart_target (α : M) :
     extChartAt I α α ∈ (scalarDensityChart I α).target := by

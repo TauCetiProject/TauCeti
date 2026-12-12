@@ -18,7 +18,9 @@ For a smooth embedding into a manifold whose tangent spaces carry a Riemannian m
 intrinsic normal class has a unique representative orthogonal to the tangent space of the
 embedded submanifold. This identifies the intrinsic normal space with the orthogonal complement
 of the embedded tangent space, as the complement representatives
-(`TauCeti.SmoothEmbedding.complementRepresentative`) of the orthogonal complement.
+(`TauCeti.SmoothEmbedding.complementRepresentative`) of the orthogonal complement. Together with the
+differential it splits the ambient tangent space orthogonally as `T_x M × (N_f)_x ≃ T_(f x) N`,
+`(v, ν) ↦ df_x v + r(ν)` (`TauCeti.SmoothEmbedding.tangentProdNormalEquiv`).
 
 The metric also induces a quotient norm on each normal space
 (`TauCeti.SmoothEmbedding.normalSpaceNormedAddCommGroup`), whose topology is the quotient topology.
@@ -151,6 +153,42 @@ theorem inner_normalRepresentative_mfderiv
   exact Submodule.inner_left_of_mem_orthogonal
     ((f.isImmersion.mem_tangentRange_iff x hn _).2 ⟨w, rfl⟩)
     (f.normalRepresentative_mem_orthogonal x hn v)
+
+/-- **The orthogonal splitting of the ambient tangent space along an embedding**: the isomorphism
+`T_x M × (N_f)_x ≃ T_(f x) N`, `(v, ν) ↦ df_x v + r(ν)`, where `r(ν)` is the representative of the
+normal class `ν` orthogonal to the tangent range `df_x(T_x M)`. -/
+def tangentProdNormalEquiv (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) (x : M) :
+    (TangentSpace I x × f.isImmersion.NormalSpace x hn) ≃L[ℝ] TangentSpace J (f x) :=
+  ((f.isImmersion.tangentSpaceEquivTangentRange x hn).prodCongr
+    (f.normalSpaceOrthogonalComplementEquiv x hn)).trans
+    (Submodule.prodEquivOfIsTopCompl _ _ (isTopCompl_tangentRange_orthogonal f x hn))
+
+/-- The orthogonal splitting takes `(v, ν)` to `df_x v + r(ν)`. -/
+@[simp]
+theorem tangentProdNormalEquiv_apply (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) (x : M)
+    (p : TangentSpace I x × f.isImmersion.NormalSpace x hn) :
+    f.tangentProdNormalEquiv hn x p = mfderiv I J f x p.1 + f.normalRepresentative x hn p.2 := by
+  simp [tangentProdNormalEquiv, Submodule.prodEquivOfIsTopCompl_apply, normalRepresentative_apply]
+
+/-- The normal component of the inverse splitting of an ambient tangent vector is its normal
+class. -/
+@[simp]
+theorem snd_tangentProdNormalEquiv_symm_apply (f : SmoothEmbedding I J n M N) (hn : n ≠ 0)
+    (x : M) (w : TangentSpace J (f x)) :
+    ((f.tangentProdNormalEquiv hn x).symm w).2 = f.isImmersion.normalClass x hn w := by
+  obtain ⟨p, rfl⟩ := (f.tangentProdNormalEquiv hn x).surjective w
+  rw [ContinuousLinearEquiv.symm_apply_apply]
+  simp
+
+/-- The differential of the tangent component of the inverse splitting of an ambient tangent
+vector `w` is `w` minus the orthogonal representative of its normal class. -/
+@[simp]
+theorem mfderiv_fst_tangentProdNormalEquiv_symm_apply (f : SmoothEmbedding I J n M N)
+    (hn : n ≠ 0) (x : M) (w : TangentSpace J (f x)) :
+    mfderiv I J f x ((f.tangentProdNormalEquiv hn x).symm w).1 =
+      w - f.normalRepresentative x hn (f.isImmersion.normalClass x hn w) := by
+  rw [eq_sub_iff_add_eq, ← snd_tangentProdNormalEquiv_symm_apply, ← tangentProdNormalEquiv_apply,
+    ContinuousLinearEquiv.apply_symm_apply]
 
 omit [FiniteDimensional ℝ V] in
 /-- The orthogonal complement of the tangent range of an embedding is its normal space

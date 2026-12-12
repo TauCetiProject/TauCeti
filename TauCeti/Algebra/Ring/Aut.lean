@@ -12,7 +12,9 @@ public import Mathlib.Algebra.Ring.Aut
 
 `RingAut.toPermRingHom` turns the action of the target ring's automorphisms on ring
 homomorphisms into a monoid homomorphism. Its range gives a finite quotient of the
-automorphism group whenever there are finitely many ring homomorphisms.
+automorphism group whenever there are finitely many ring homomorphisms. The lemmas
+`RingAut.coe_mul_comp`, `RingAut.coe_one_comp` and `RingAut.coe_inv_comp_eq_iff` describe the
+postcomposition action itself.
 -/
 
 public section
@@ -37,5 +39,36 @@ def toPermRingHom : RingAut S →* Equiv.Perm (R →+* S) where
 @[simp]
 theorem toPermRingHom_apply (σ : RingAut S) (f : R →+* S) :
     toPermRingHom R S σ f = σ.toRingHom.comp f := (rfl)
+
+variable {R S} in
+/-- An automorphism acting trivially on the homomorphisms from `R` to `S` fixes each of them. -/
+theorem comp_eq_of_toPermRingHom_eq_one {σ : RingAut S} (h : toPermRingHom R S σ = 1)
+    (f : R →+* S) : (σ : S →+* S).comp f = f :=
+  DFunLike.congr_fun h f
+
+variable {R S}
+
+/-- Postcomposing with a product of automorphisms postcomposes with each factor in turn. -/
+@[simp]
+theorem coe_mul_comp (σ τ : RingAut S) (f : R →+* S) :
+    ((σ * τ : RingAut S) : S →+* S).comp f = (σ : S →+* S).comp ((τ : S →+* S).comp f) := by
+  ext
+  simp
+
+/-- Postcomposing with the identity automorphism does nothing. -/
+@[simp]
+theorem coe_one_comp (f : R →+* S) : ((1 : RingAut S) : S →+* S).comp f = f := by
+  ext
+  simp
+
+/-- Postcomposing with `σ⁻¹` sends `f` to `g` exactly when postcomposing with `σ` sends `g`
+to `f`. -/
+theorem coe_inv_comp_eq_iff (σ : RingAut S) {f g : R →+* S} :
+    ((σ⁻¹ : RingAut S) : S →+* S).comp f = g ↔ f = (σ : S →+* S).comp g := by
+  constructor
+  · rintro rfl
+    rw [← coe_mul_comp, mul_inv_cancel, coe_one_comp]
+  · rintro rfl
+    rw [← coe_mul_comp, inv_mul_cancel, coe_one_comp]
 
 end RingAut

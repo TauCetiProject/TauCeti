@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.BesovSpace
 public import TauCeti.Analysis.Pseudodifferential.BesselPotentialSpace
 public import TauCeti.Analysis.Pseudodifferential.Composition.Parametrix
+import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 import TauCeti.Analysis.Pseudodifferential.Smoothing
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 
@@ -73,8 +74,9 @@ For a scalar symbol `a`, the same argument runs once on all tempered distributio
   regularity of `u` is asked in a little space because the remainder `Op(R) u` gains orders but
   stays in the closure of the Schwartz functions only if `u` does.
 * `TauCeti.Symbol.exists_norm_besov_le_of_toDistr_eq_smulLeftCLM`: the interior estimate
-  `‖ψ u‖_{B^{s + m}_{p,q}} ≤ C (‖Op(c) u‖_{B^s_{p,q}} + ‖u‖_{B^r_{p,q}})` for `u ∈ B^{s + m}_{p,q}`,
-  by the quantization on Besov spaces (`TauCeti.Symbol.quantizeBesov`).
+  `‖ψ u‖_{B^{s + m}_{p,q}} ≤ C (‖Op(c) u‖_{B^s_{p,q}} + ‖u‖_{B^r_{p,q}})` for `u ∈ B^r_{p,q}` with
+  `Op(c) u ∈ B^s_{p,q}`, for all real `r` and `s`, by the quantization on Besov spaces
+  (`TauCeti.Symbol.quantizeBesov`).
 * `TauCeti.Symbol.memBesov_smulLeftCLM_of_memBesov_quantizeSobolev`: interior regularity of
   systems on the Besov scale, for finite-dimensional complex inner product spaces `V` and `W` and
   all `1 ≤ p, q ≤ ∞`: if `u ∈ H^r(ℝⁿ; V)` and `Op(c) u ∈ B^s_{p,q}`, then
@@ -90,6 +92,22 @@ For a scalar symbol `a`, the same argument runs once on all tempered distributio
   operator `TauCeti.Symbol.quantizeUniformBesselPotentialSpace`, which is `Op(a)` on the tempered
   distributions of the elements of `H^{s,p}`
   (`TauCeti.Symbol.HasBesselPotentialSpaceExtension.toDistr_quantizeUniformBesselPotentialSpace`).
+* `TauCeti.Symbol.postcomp_toDistr_quantizeUniformBesselPotentialSpace`: for a symbol `a` with
+  values in `V →L[ℂ] W` and compact spatial support, the component `ℓ ∘ Op(a) u` of its
+  quantization on `H^{s,p}`, `1 < p < ∞`, is the sum of the scalar quantizations of the entries
+  `ℓ ∘ a ∘ e_j` applied to the coordinates of `u`, the `H^{s,p}` form of
+  `TauCeti.Symbol.postcomp_toDistr_quantizeSobolev`. It rests on
+  `TauCeti.Symbol.quantizeUniformBesselPotentialSpace_map`.
+* `TauCeti.Symbol.memSobolev_smulLeftCLM_of_memSobolev_quantizeSobolev_of_one_lt` and
+  `TauCeti.Symbol.memLittleBesov_smulLeftCLM_of_memLittleBesov_quantizeSobolev`: interior
+  regularity of systems on `H^{s,p}`, `1 < p < ∞`, and on the little Besov spaces `b^s_{p,∞}`,
+  `1 ≤ p ≤ ∞`: if `u ∈ H^r(ℝⁿ; V)` and `Op(c) u` lies in `H^{s,p}` (respectively `b^s_{p,∞}`),
+  then so does `ψ u` at the order `s + m`. As on the Besov scale, `Op(ψ b)` acts through its scalar
+  entries (`TauCeti.Symbol.memSobolev_toDistr_quantizeSobolev_of_one_lt`,
+  `TauCeti.Symbol.memLittleBesov_toDistr_quantizeSobolev`), and `Op(R) u` lies in every space of
+  either scale (`TauCeti.Symbol.IsSmoothing.memLittleBesov_toDistr_quantizeSobolev` for the
+  little Besov spaces). Since the a priori regularity is only `u ∈ H^r`, no little Besov
+  regularity of `u` is needed here.
 
 ## The local parametrix
 
@@ -185,8 +203,7 @@ private theorem exists_coefficient_eq_sharp_sub_ofSpatial {a : Symbol n V W m}
   have hsm := isSmoothing_sharp_sub_ofSpatial hab (ψ.smooth ⊤)
     (fun x ξ ↦ coefficient_smulLeft (ψ.smooth ⊤) b (x, ξ)) hc hca
   obtain ⟨R, hR⟩ := isSmoothing_iff.1 hsm μ
-  refine ⟨R, isSmoothing_iff.2 fun μ' ↦ (isSmoothing_iff.1 hsm μ').imp fun _ h ↦ h.trans hR.symm,
-    ?_, hR⟩
+  refine ⟨R, hsm.of_coefficient_eq hR, ?_, hR⟩
   exact (((hasCompactSpatialSupport_smulLeft _ hψ b).sharp hc).sub
     (((hasCompactSpatialSupport_ofSpatial_iff _).2 hψ.smul_right).inclusion _)).of_coefficient_eq
       hR
@@ -574,37 +591,37 @@ theorem memLittleBesov_smulLeftCLM_of_memLittleBesov_quantizeTempered [CompleteS
 /-- **Interior elliptic estimate on Besov spaces.** Let `b` be a formal left parametrix of the
 scalar symbol `a` of order `m`, `1 ∼ ∑ₖ sharpTerm b a k`, let `ψ` be a compactly supported Schwartz
 function, and `c` a symbol with compact spatial support which agrees with `a` at all positions near
-the support of `ψ`. For all real `s` and `r ≤ s + m` there is a constant `C` with
+the support of `ψ`. For all real `r` and `s` there is a constant `C` with
 
 `‖ψ u‖_{B^{s + m}_{p,q}} ≤ C (‖Op(c) u‖_{B^s_{p,q}} + ‖u‖_{B^r_{p,q}})`
 
-for every `u ∈ B^{s + m}_{p,q}`. Here the left side is `‖v‖`, where `v` is any element of
-`B^{s + m}_{p,q}` whose tempered distribution is `ψ u`. This is the Besov counterpart of the
-estimate on `H^{s,p}`, `TauCeti.Symbol.exists_norm_le_of_toDistr_eq_smulLeftCLM`. -/
+for every `u ∈ B^r_{p,q}` with `Op(c) u ∈ B^s_{p,q}`. Here `f` and `v` are elements of
+`B^s_{p,q}` and `B^{s + m}_{p,q}` with the tempered distributions `Op(c) u` and `ψ u`; the latter
+exists by `TauCeti.Symbol.memBesov_smulLeftCLM_of_memBesov_quantizeTempered`. The order `r` is
+arbitrary: `u` need not lie in `B^{s + m}_{p,q}`. This is the Besov counterpart of the estimate on
+`H^{s,p}`, `TauCeti.Symbol.exists_norm_le_of_toDistr_eq_smulLeftCLM`. -/
 theorem exists_norm_besov_le_of_toDistr_eq_smulLeftCLM [CompleteSpace F]
     (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k)
       (inclusion (by simp) (const (.id ℂ ℂ))) (b.sharpTerm a))
     (hψ : HasCompactSupport ψ) (hc : c.HasCompactSpatialSupport)
     (hca : ∀ᶠ x in 𝓝ˢ (tsupport ψ), ∀ ξ, c.coefficient (x, ξ) = a.coefficient (x, ξ))
-    (s : ℝ) {r : ℝ} (hr : r ≤ s + m) :
-    ∃ C, ∀ u v : BesovSpace F φ (s + m) p q, v.toDistr = smulLeftCLM F ψ u.toDistr →
-      ‖v‖ ≤ C * (‖quantizeBesov F φ p q c hc.isUniform (s' := s) (by ring) u‖ +
-        ‖BesovSpace.inclusion F φ p hr le_rfl u‖) := by
+    (r s : ℝ) :
+    ∃ C, ∀ (u : BesovSpace F φ r p q) (f : BesovSpace F φ s p q) (v : BesovSpace F φ (s + m) p q),
+      f.toDistr = quantizeTempered F c hc.isUniform u.toDistr →
+      v.toDistr = smulLeftCLM F (ψ : CoordinateSpace n → ℂ) u.toDistr →
+        ‖v‖ ≤ C * (‖f‖ + ‖u‖) := by
   obtain ⟨e, he, h⟩ :=
     exists_smulLeftCLM_eq_quantizeTempered_sub_quantizeTempered (F := F) hab hψ hc hca (r - (s + m))
   set Q := quantizeBesov F φ p q (smulLeft (ψ.smooth ⊤) b)
     (hasCompactSpatialSupport_smulLeft _ hψ b).isUniform (s := s) (s' := s + m) (by ring)
   set E := quantizeBesov F φ p q e he.isUniform (s := r) (s' := s + m) (by ring)
-  refine ⟨max ‖Q‖ ‖E‖, fun u v hv ↦ ?_⟩
-  -- `v = ψ u = Q (Op(c) u) - E u`.
-  set c' := quantizeBesov F φ p q c hc.isUniform (s' := s) (by ring) u
-  set u' := BesovSpace.inclusion F φ p hr le_rfl u
-  have hvQE : v = Q c' - E u' := by
+  refine ⟨max ‖Q‖ ‖E‖, fun u f v hf hv ↦ ?_⟩
+  -- `v = ψ u = Q f - E u`.
+  have hvQE : v = Q f - E u := by
     refine BesovSpace.ext ?_
-    rw [hv, BesovSpace.toDistr_sub, toDistr_quantizeBesov, toDistr_quantizeBesov,
-      toDistr_quantizeBesov, BesovSpace.toDistr_inclusion, h u.toDistr]
-  calc ‖v‖ ≤ ‖Q c'‖ + ‖E u'‖ := hvQE ▸ norm_sub_le _ _
-    _ ≤ ‖Q‖ * ‖c'‖ + ‖E‖ * ‖u'‖ := add_le_add (Q.le_opNorm c') (E.le_opNorm u')
+    rw [hv, BesovSpace.toDistr_sub, toDistr_quantizeBesov, toDistr_quantizeBesov, hf, h u.toDistr]
+  calc ‖v‖ ≤ ‖Q f‖ + ‖E u‖ := hvQE ▸ norm_sub_le _ _
+    _ ≤ ‖Q‖ * ‖f‖ + ‖E‖ * ‖u‖ := add_le_add (Q.le_opNorm f) (E.le_opNorm u)
     _ ≤ _ := by
       rw [mul_add]
       gcongr
@@ -663,6 +680,119 @@ theorem memSobolev_smulLeftCLM_of_memSobolev_quantizeTempered
   exact hψu u ▸ h₁.sub h₂
 
 end Tempered
+
+/-! ### Matrix-valued symbols on `H^{s,p}` -/
+
+section MatrixBesselPotential
+
+variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
+  [FiniteDimensional ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W] [CompleteSpace W]
+  [FiniteDimensional ℂ W] {a : Symbol n V W m} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- **Components of a matrix-valued quantization on `H^{s,p}`.** Let `1 < p < ∞`. For a functional
+`ℓ` on `W` and a basis `(e_j)` of `V` with dual basis `(c_j)`, the component `ℓ ∘ Op(a) u` of the
+quantization on `H^{s,p}` of a symbol `a` with compact spatial support is the sum over `j` of the
+scalar quantizations of the entries `ℓ ∘ a ∘ e_j`, applied to the coordinates `c_j u`. This is the
+`H^{s,p}` form of `TauCeti.Symbol.postcomp_toDistr_quantizeSobolev`. -/
+theorem postcomp_toDistr_quantizeUniformBesselPotentialSpace (ha : a.HasCompactSpatialSupport)
+    (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) {ι : Type*} [Fintype ι] (b : Module.Basis ι ℂ V)
+    (ℓ : W →L[ℂ] ℂ) {s : ℝ}
+    (u : H^{s, p}(CoordinateSpace n, V)) :
+    PointwiseConvergenceCLM.postcomp _ ℓ
+        (a.quantizeUniformBesselPotentialSpace ha.isUniform s p u).toDistr =
+      ∑ j, quantizeTempered ℂ (a.map (entryMap ℓ (b j))) (ha.map _).isUniform
+        (PointwiseConvergenceCLM.postcomp _ (b.coord j).toContinuousLinearMap u.toDistr) := by
+  -- The term of `u = ∑ⱼ (c_j u) e_j` along `e_j` contributes the scalar quantization of the entry
+  -- `ℓ ∘ a ∘ e_j`.
+  have h (j : ι) : PointwiseConvergenceCLM.postcomp _ ℓ
+      (a.quantizeUniformBesselPotentialSpace ha.isUniform s p
+        (BesselPotentialSpace.postcomp _ s p (ContinuousLinearMap.toSpanSingleton ℂ (b j))
+          (BesselPotentialSpace.postcomp _ s p (b.coord j).toContinuousLinearMap u))).toDistr =
+      quantizeTempered ℂ (a.map (entryMap ℓ (b j))) (ha.map _).isUniform
+        (PointwiseConvergenceCLM.postcomp _ (b.coord j).toContinuousLinearMap u.toDistr) := by
+    have hj := congrArg (fun L ↦
+        (L (BesselPotentialSpace.postcomp _ s p (b.coord j).toContinuousLinearMap u)).toDistr)
+      (quantizeUniformBesselPotentialSpace_map ha hp hp_top ℓ _ (entryMap_apply ℓ (b j)) s)
+    simp only [ContinuousLinearMap.comp_apply] at hj
+    rw [← BesselPotentialSpace.toDistr_postcomp, ← hj,
+      ((ha.map _).hasBesselPotentialSpaceExtension hp
+        hp_top).toDistr_quantizeUniformBesselPotentialSpace hp_top,
+      BesselPotentialSpace.toDistr_postcomp]
+  conv_lhs => rw [← BesselPotentialSpace.sum_postcomp_toSpanSingleton_coord b u]
+  rw [map_sum, ← _root_.BesselPotentialSpace.toDistrCLM_apply, map_sum, map_sum]
+  simp only [_root_.BesselPotentialSpace.toDistrCLM_apply, h]
+
+end MatrixBesselPotential
+
+/-! ### Interior regularity of systems on `H^{s,p}` and little Besov spaces -/
+
+section SystemTempered
+
+variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
+  [FiniteDimensional ℂ V] [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W]
+  [FiniteDimensional ℂ W] {a c : Symbol n V W m} {b : Symbol n W V (-m)}
+  {ψ : 𝓢(CoordinateSpace n, ℂ)} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- **Matrix-valued symbols on `H^{s,p}`.** Let `1 < p < ∞` and let `a` be a symbol of order `m`
+with values in `V →L[ℂ] W`, for finite-dimensional complex inner product spaces `V` and `W`, with
+compact spatial support. If `u ∈ H^t(ℝⁿ; V)` lies in `H^{s,p}`, then `Op(a) u ∈ H^{s - m,p}`,
+whatever the order `t` at which `Op(a)` is applied: each entry of the matrix of scalar operators
+(`TauCeti.Symbol.postcomp_toDistr_quantizeSobolev`) does so
+(`TemperedDistribution.MemSobolev.quantizeTempered`). -/
+theorem memSobolev_toDistr_quantizeSobolev_of_one_lt (ha : a.HasCompactSpatialSupport) (hp : 1 < p)
+    (hp_top : p ≠ (∞ : ℝ≥0∞)) {s t : ℝ} {u : H^{t}(CoordinateSpace n, V)}
+    (hu : u.toDistr.MemSobolev s p) :
+    (a.quantizeSobolev ha t u).toDistr.MemSobolev (s - m) p := by
+  refine (memSobolev_iff_forall_postcomp_coord (Module.finBasis ℂ W)).2 fun k ↦ ?_
+  rw [postcomp_toDistr_quantizeSobolev ha (Module.finBasis ℂ V)]
+  exact MemSobolev.sum fun j _ ↦ (hu.postcomp _).quantizeTempered
+    ((ha.map _).hasBesselPotentialSpaceExtension hp hp_top) hp_top
+
+/-- **Interior elliptic regularity of systems on `H^{s,p}`.** Let `1 < p < ∞`, let `V` and `W` be
+finite-dimensional, let `b` be a formal left parametrix of the symbol `a` of order `m` with values
+in `V →L[ℂ] W`, `1 ∼ ∑ₖ sharpTerm b a k`, let `ψ` be a compactly supported Schwartz function, and
+`c` a symbol with compact spatial support which agrees with `a` at all positions near the support
+of `ψ`. If `u ∈ H^r(ℝⁿ; V)` and `Op(c) u ∈ H^{s,p}`, then `ψ u ∈ H^{s + m,p}`. The order `r` is
+arbitrary, and `u` is not assumed to lie in any `H^{σ,p}`. -/
+theorem memSobolev_smulLeftCLM_of_memSobolev_quantizeSobolev_of_one_lt
+    (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k)
+      (inclusion (by simp) (const (.id ℂ V))) (b.sharpTerm a))
+    (hψ : HasCompactSupport ψ) (hc : c.HasCompactSpatialSupport)
+    (hca : ∀ᶠ x in 𝓝ˢ (tsupport ψ), ∀ ξ, c.coefficient (x, ξ) = a.coefficient (x, ξ))
+    (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) {r s : ℝ} (u : H^{r}(CoordinateSpace n, V))
+    (hu : (c.quantizeSobolev hc r u).toDistr.MemSobolev s p) :
+    (smulLeftCLM V (ψ : CoordinateSpace n → ℂ) u.toDistr).MemSobolev (s + m) p := by
+  obtain ⟨R, hR, hRs, hψu⟩ := exists_toDistr_quantizeSobolev_localize hab hψ hc hca 0
+  rw [hψu r u]
+  -- `Op(ψ b)` gains back `m` orders on `Op(c) u`, and `Op(R) u` lies in every `B^σ_{p,1}`.
+  refine MemSobolev.sub ?_
+    (hRs.memBesov_toDistr_quantizeSobolev hR u default _ p one_ne_zero).memSobolev
+  simpa only [sub_neg_eq_add] using memSobolev_toDistr_quantizeSobolev_of_one_lt
+    (hasCompactSpatialSupport_smulLeft (ψ.smooth ⊤) hψ b) hp hp_top hu
+
+/-- **Interior elliptic regularity of systems on little Besov spaces.** Let `V` and `W` be
+finite-dimensional, let `b` be a formal left parametrix of the symbol `a` of order `m` with values
+in `V →L[ℂ] W`, `1 ∼ ∑ₖ sharpTerm b a k`, let `ψ` be a compactly supported Schwartz function, and
+`c` a symbol with compact spatial support which agrees with `a` at all positions near the support
+of `ψ`. If `u ∈ H^r(ℝⁿ; V)` and `Op(c) u ∈ b^s_{p,∞}`, then `ψ u ∈ b^{s + m}_{p,∞}`, for every
+`1 ≤ p ≤ ∞`. The order `r` is arbitrary, and `u` is not assumed to lie in any little Besov
+space. -/
+theorem memLittleBesov_smulLeftCLM_of_memLittleBesov_quantizeSobolev
+    (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k)
+      (inclusion (by simp) (const (.id ℂ V))) (b.sharpTerm a))
+    (hψ : HasCompactSupport ψ) (hc : c.HasCompactSpatialSupport)
+    (hca : ∀ᶠ x in 𝓝ˢ (tsupport ψ), ∀ ξ, c.coefficient (x, ξ) = a.coefficient (x, ξ))
+    {φ : ContDiffBump (0 : CoordinateSpace n)} {r s : ℝ} (u : H^{r}(CoordinateSpace n, V))
+    (hu : (c.quantizeSobolev hc r u).toDistr.MemLittleBesov φ s p) :
+    (smulLeftCLM V (ψ : CoordinateSpace n → ℂ) u.toDistr).MemLittleBesov φ (s + m) p := by
+  obtain ⟨R, hR, hRs, hψu⟩ := exists_toDistr_quantizeSobolev_localize hab hψ hc hca 0
+  rw [hψu r u]
+  -- `Op(ψ b)` gains back `m` orders on `Op(c) u`, and `Op(R) u` lies in every little Besov space.
+  refine MemLittleBesov.sub ?_ (hRs.memLittleBesov_toDistr_quantizeSobolev hR u φ _ p)
+  simpa only [sub_neg_eq_add] using
+    memLittleBesov_toDistr_quantizeSobolev (hasCompactSpatialSupport_smulLeft (ψ.smooth ⊤) hψ b) hu
+
+end SystemTempered
 
 end Symbol
 

@@ -1,0 +1,161 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Degree.Basic
+import TauCeti.Algebra.Ring.QPochhammer.Order
+import TauCeti.Analysis.Real.Inequalities
+import TauCeti.Data.Nat.Cast.Basic
+import TauCeti.FieldTheory.Finite.Polynomial
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+
+/-!
+# Closed-form degree, positivity, and Plancherel bounds for `labelChar`
+
+Building on `TauCeti.HallAlgebra.toClassFunction_labelChar_one_mul_prod`, this file studies the
+degree `Ξ_c(1) = ((labelChar T c).toClassFunction n).val 1` for a finite field `k`, an extension
+`K / k`, a multiplicative character `T : MulChar K ℂ`, a polynomial `c : k[X]`, and a finite
+index type `n`.
+
+Assuming `c ≠ 0`, `(c.map (algebraMap k K)).Splits`, and `Fintype.card n = c.natDegree`, we derive
+the closed-form rational formula for `Ξ_c(1)`, prove that `Ξ_c(1)` is a strictly positive real
+number, specialize to Green's cuspidal degree formula `∏_{i < |n| - 1} (q ^ (i + 1) - 1)` when `c`
+is irreducible, and establish the degree and Plancherel-weight lower bounds
+`(1 - |n| / q) / q ^ |n| ≤ (Ξ_c(1)).re ^ 2 / |GL_n(k)|`. Without the nonzero or matching-dimension
+assumptions, `toClassFunction_labelChar_one_im` still shows that `Ξ_c(1)` has zero imaginary part
+whenever `c` splits over `K`.
+
+## References
+
+* J. A. Green, *The characters of the finite general linear groups*, Trans. AMS 80 (1955), 402–447.
+* Adapted from `New.labelChar_degree_bounds` in `src/Lib/LocalGL/Green/TauFunctions.lean` of
+  grh-lean (https://github.com/lsernau/grh-lean, commit
+  72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC).
+-/
+
+public section
+
+open Polynomial UniqueFactorizationMonoid Finset
+
+namespace TauCeti.HallAlgebra
+
+variable {k K : Type*} [Field k] [Finite k] [Field K] [Algebra k K]
+
+section Degree
+
+variable (T : MulChar K ℂ) {c : k[X]} (hc : c ≠ 0) (hsplits : (c.map (algebraMap k K)).Splits)
+  {n : Type*} [Fintype n] [DecidableEq n] (hn : Fintype.card n = c.natDegree)
+include hc hsplits hn
+
+open scoped Classical in
+/-- Closed-form complex formula for the degree `Ξ_c(1)` of `labelChar T c` on `GL_n(k)`. -/
+theorem toClassFunction_labelChar_one_eq_div :
+    ((labelChar T c).toClassFunction n).val 1 =
+      (∏ i ∈ range (Fintype.card n), ((Nat.card k : ℂ) ^ (i + 1) - 1)) /
+        ((normalizedFactors c).map fun P ↦ (Nat.card k : ℂ) ^ P.natDegree - 1).prod := by
+  have hden : ((normalizedFactors c).map fun P ↦ (Nat.card k : ℂ) ^ P.natDegree - 1).prod ≠ 0 := by
+    simpa [← Complex.coe_algebraMap, map_multiset_prod, Multiset.map_map] using
+      Complex.ofReal_ne_zero.mpr (Polynomial.prod_map_pow_natDegree_sub_one_pos c).ne'
+  exact eq_div_of_mul_eq hden (toClassFunction_labelChar_one_mul_prod T hc hsplits hn)
+
+open scoped Classical in
+/-- The degree `Ξ_c(1)` is the complex coercion of an explicit positive real ratio. -/
+theorem toClassFunction_labelChar_one_eq_ofReal :
+    ((labelChar T c).toClassFunction n).val 1 =
+      (((∏ i ∈ range (Fintype.card n), ((Nat.card k : ℝ) ^ (i + 1) - 1)) /
+        ((normalizedFactors c).map fun P ↦ (Nat.card k : ℝ) ^ P.natDegree - 1).prod : ℝ) : ℂ) := by
+  rw [toClassFunction_labelChar_one_eq_div T hc hsplits hn, Complex.ofReal_div, Complex.ofReal_prod,
+    ← Complex.coe_algebraMap, map_multiset_prod, Multiset.map_map]
+  simp
+
+/-- The degree `Ξ_c(1)` of `labelChar T c` on `GL_n(k)` has strictly positive real part. -/
+theorem toClassFunction_labelChar_one_re_pos :
+    0 < (((labelChar T c).toClassFunction n).val 1).re := by
+  classical
+  rw [toClassFunction_labelChar_one_eq_ofReal T hc hsplits hn, Complex.ofReal_re]
+  exact div_pos (Real.prod_range_pow_succ_sub_one_pos (Nat.one_lt_cast.mpr Finite.one_lt_card) _)
+    (Polynomial.prod_map_pow_natDegree_sub_one_pos c)
+
+/-- Degree lower bound: `(∏_{i < |n|} (|k| ^ (i + 1) - 1)) / |k| ^ |n| ≤ (Ξ_c(1)).re`. -/
+theorem div_pow_le_toClassFunction_labelChar_one_re :
+    (∏ i ∈ range (Fintype.card n), ((Nat.card k : ℝ) ^ (i + 1) - 1)) /
+        (Nat.card k : ℝ) ^ Fintype.card n ≤
+      (((labelChar T c).toClassFunction n).val 1).re := by
+  classical
+  rw [toClassFunction_labelChar_one_eq_ofReal T hc hsplits hn, Complex.ofReal_re]
+  have hq : (1 : ℝ) < Nat.card k := Nat.one_lt_cast.mpr Finite.one_lt_card
+  have hden_le :
+      ((normalizedFactors c).map fun P ↦ (Nat.card k : ℝ) ^ P.natDegree - 1).prod ≤
+        (Nat.card k : ℝ) ^ Fintype.card n := by
+    calc ((normalizedFactors c).map fun P ↦ (Nat.card k : ℝ) ^ P.natDegree - 1).prod
+        ≤ ((normalizedFactors c).map fun P ↦ (Nat.card k : ℝ) ^ P.natDegree).prod :=
+          Multiset.prod_map_le_prod_map₀ _ _ (fun P _ ↦ sub_nonneg.mpr (one_le_pow₀ hq.le))
+            (fun P _ ↦ sub_le_self _ zero_le_one)
+      _ = (Nat.card k : ℝ) ^ ((normalizedFactors c).map natDegree).sum := by
+          induction normalizedFactors c using Multiset.induction_on <;> simp_all [pow_add]
+      _ = (Nat.card k : ℝ) ^ Fintype.card n := by
+          rw [sum_natDegree_normalizedFactors, ← hn]
+  exact div_le_div_of_nonneg_left (Real.prod_range_pow_succ_sub_one_pos hq _).le
+    (Polynomial.prod_map_pow_natDegree_sub_one_pos c) hden_le
+
+/-- Plancherel-weight lower bound: `(1 - |n| / |k|) / |k| ^ |n| ≤ (Ξ_c(1)).re ^ 2 / |GL_n(k)|`. -/
+theorem one_sub_div_div_pow_le_toClassFunction_labelChar_one_re_sq_div_natCard_GL :
+    (1 - (Fintype.card n : ℝ) / (Nat.card k : ℝ)) / (Nat.card k : ℝ) ^ Fintype.card n ≤
+      (((labelChar T c).toClassFunction n).val 1).re ^ 2 / (Nat.card (GL n k) : ℝ) := by
+  set r : ℕ := Fintype.card n
+  set q : ℝ := (Nat.card k : ℝ)
+  have hq : 1 < q := Nat.one_lt_cast.mpr Finite.one_lt_card
+  have hq0 : (0 : ℝ) < q := zero_lt_one.trans hq
+  have hqinv₀ : 0 ≤ q⁻¹ := inv_nonneg.mpr hq0.le
+  have hqinv₁ : q⁻¹ ≤ 1 := (inv_lt_one_of_one_lt₀ hq).le
+  have hdensity : 1 - r / q ≤ qPochhammer q⁻¹ q⁻¹ r := by
+    have hsum : ∑ i ∈ range r, q⁻¹ * q⁻¹ ^ i ≤ r / q := calc
+      _ ≤ ∑ _ ∈ range r, q⁻¹ := sum_le_sum fun i _ ↦
+        mul_le_of_le_one_right hqinv₀ (pow_le_one₀ hqinv₀ hqinv₁)
+      _ = r / q := by simp [div_eq_mul_inv, nsmul_eq_mul]
+    exact sub_le_comm.mp ((one_sub_qPochhammer_le_sum hqinv₀ hqinv₁ hqinv₀ hqinv₁ r).trans hsum)
+  have hlow : (1 - (r : ℝ) / q) / q ^ r ≤
+      ((∏ i ∈ range r, (q ^ (i + 1) - 1)) / q ^ r) ^ 2 / (Nat.card (GL n k) : ℝ) := by
+    rw [div_pow, div_right_comm, sq_prod_range_pow_sub_one_div_natCard_GL ℝ k]
+    calc
+      _ ≤ qPochhammer q⁻¹ q⁻¹ r / q ^ r := div_le_div_of_nonneg_right hdensity (pow_nonneg hq0.le r)
+      _ = _ := by rw [pow_two, ← div_div, mul_div_cancel_left₀ _ (pow_ne_zero _ hq0.ne')]
+  have hnum := (Real.prod_range_pow_succ_sub_one_pos hq r).le
+  exact hlow.trans (div_le_div_of_nonneg_right
+    (pow_le_pow_left₀ (div_nonneg hnum (pow_nonneg hq0.le r))
+      (div_pow_le_toClassFunction_labelChar_one_re T hc hsplits hn) 2) (Nat.cast_nonneg _))
+
+end Degree
+
+/-- For any polynomial `c` splitting over `K` and any finite index type `n`, the degree `Ξ_c(1)` of
+`labelChar T c` on `GL_n(k)` has zero imaginary part. -/
+theorem toClassFunction_labelChar_one_im (T : MulChar K ℂ) {c : k[X]}
+    (hsplits : (c.map (algebraMap k K)).Splits) {n : Type*} [Fintype n] [DecidableEq n] :
+    (((labelChar T c).toClassFunction n).val 1).im = 0 := by
+  by_cases hc : c = 0
+  · simp [hc]
+  · by_cases hn : Fintype.card n = c.natDegree
+    · rw [toClassFunction_labelChar_one_eq_ofReal T hc hsplits hn, Complex.ofReal_im]
+    · rw [toClassFunction_apply, labelChar_eq_zero_of_dim_ne]
+      · simp
+      · simpa [SimilarityClass.dim_ofEnd, Module.finrank_fintype_fun_eq_card] using hn
+
+/-- **Green's cuspidal degree formula**: for an irreducible polynomial `P ∈ k[X]` splitting over `K`
+and `|n| = deg P`, `Ξ_P(1) = ∏_{i < |n| - 1} (|k| ^ (i + 1) - 1)`. -/
+theorem toClassFunction_labelChar_one_of_irreducible (T : MulChar K ℂ) {P : k[X]}
+    (hP : Irreducible P) (hsplits : (P.map (algebraMap k K)).Splits)
+    {n : Type*} [Fintype n] [DecidableEq n] (hn : Fintype.card n = P.natDegree) :
+    ((labelChar T P).toClassFunction n).val 1 =
+      ∏ i ∈ range (Fintype.card n - 1), ((Nat.card k : ℂ) ^ (i + 1) - 1) := by
+  classical
+  have hpos : 0 < Fintype.card n := hn ▸ hP.natDegree_pos
+  rw [toClassFunction_labelChar_one_eq_div T hP.ne_zero hsplits hn,
+    normalizedFactors_irreducible hP, Multiset.map_singleton, Multiset.prod_singleton,
+    natDegree_normalize, ← hn]
+  conv_lhs => rw [← Nat.sub_add_cancel hpos, prod_range_succ, Nat.sub_add_cancel hpos]
+  exact mul_div_cancel_right₀ _ (Nat.cast_pow_sub_one_ne_zero Finite.one_lt_card hpos.ne')
+
+end TauCeti.HallAlgebra

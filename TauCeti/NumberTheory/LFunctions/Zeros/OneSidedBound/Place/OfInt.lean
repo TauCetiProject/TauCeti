@@ -66,6 +66,11 @@ theorem isUnit_intCast_q₁_iff (s : ℕ) (a : ℤ) :
     P.placeOfInt s (a ^ k) = P.placeOfInt s a ^ k := by
   simp [placeOfInt_def]
 
+/-- For an odd exponent, the label of minus a power is the power of the negative label. -/
+@[simp] theorem placeOfInt_neg_pow (s : ℕ) (a : ℤ) {k : ℕ} (hk : Odd k) :
+    P.placeOfInt s (-(a ^ k)) = P.placeOfInt s (-a) ^ k := by
+  rw [← P.placeOfInt_pow, hk.neg_pow]
+
 /-- On integers invertible at the base, reduction to any divisor of `q₁` gives the residue. -/
 @[simp] theorem val_unitsMap_placeOfInt_of_isUnit {s m : ℕ} (hm : m ∣ P.q₁ s) {a : ℤ}
     (ha : IsUnit (a : ZMod P.q₀)) : (ZMod.unitsMap hm (P.placeOfInt s a) : ZMod m) = a := by
@@ -81,10 +86,7 @@ theorem isUnit_intCast_q₁_iff (s : ℕ) (a : ℤ) :
 /-- A label is in the `-1` fiber over the base exactly for integers congruent to `-1`. -/
 theorem unitsMap_placeOfInt_eq_neg_one_iff (s : ℕ) (a : ℤ) :
     ZMod.unitsMap (P.q₀_dvd_q₁ s) (P.placeOfInt s a) = -1 ↔ a ≡ -1 [ZMOD P.q₀] := by
-  let : Fact (2 < P.q₀) := ⟨by have := P.le_q₀; omega⟩
-  have h : (-1 : (ZMod P.q₀)ˣ) ≠ 1 := fun he ↦
-    ZMod.neg_one_ne_one (by simpa using congrArg Units.val he)
-  rw [P.unitsMap_placeOfInt, Units.unitOrOne_eq_iff_of_ne_one h]
+  rw [P.unitsMap_placeOfInt, Units.unitOrOne_eq_iff_of_ne_one P.units_q₀_neg_one_ne_one]
   simpa only [Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one] using
     ZMod.intCast_eq_intCast_iff a (-1) P.q₀
 

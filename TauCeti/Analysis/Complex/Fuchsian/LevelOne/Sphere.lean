@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Extension
 public import TauCeti.Analysis.Complex.RiemannSurface.Degree
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
+import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
 # The modular invariant identifies the level-one surface with the sphere
@@ -24,7 +25,8 @@ Restricted to the coarse quotient, the biholomorphism shows that `j` is injectiv
 (`jQuotient_injective`): two points of the upper half-plane have the same value of `j` exactly
 when they lie in one `SL(2, ℤ)`-orbit (`j_eq_j_iff`). Away from the cusp it is in fact a bijection
 from the coarse quotient onto `ℂ` (`jQuotient_bijective`), so the modular invariant `j : ℍ → ℂ` is
-surjective (`TauCeti.ModularForm.j_surjective`).
+surjective (`TauCeti.ModularForm.j_surjective`). As the restriction of a map of compact Hausdorff
+spaces to the preimage of `ℂ`, this bijection is moreover proper (`isProperMap_jQuotient`).
 
 ## References
 
@@ -36,6 +38,7 @@ surjective (`TauCeti.ModularForm.j_surjective`).
 public noncomputable section
 
 open Filter Function MulAction OnePoint Set Topology UpperHalfPlane
+open _root_.UpperHalfPlane (I)
 open TauCeti.ModularForm TauCeti.RiemannSurface TauCeti.Subgroup.CuspDatum
 open _root_.Subgroup.CompactifiedQuotient
 open scoped ContDiff Manifold MatrixGroups
@@ -211,6 +214,17 @@ theorem jQuotient_bijective : Bijective jQuotient := by
   cases x with
   | ofQuotient p => exact ⟨p, by simpa using hx⟩
   | ofCusp C => simp at hx
+
+/-- **The modular invariant is proper on the coarse level-one quotient.** The map
+`jQuotient : Y(1) → ℂ` is the restriction of `jSphere : X(1) → ℙ¹(ℂ)`, a continuous map of
+compact Hausdorff spaces, to `Y(1)`, which is the preimage of `ℂ` since only the cusp is sent to
+`∞`. So the preimage of every compact subset of `ℂ` is compact. -/
+theorem isProperMap_jQuotient : IsProperMap jQuotient := by
+  refine mdifferentiable_jSphere.continuous.isProperMap.of_isEmbedding_of_range_eq
+    isOpenEmbedding_ofQuotient.isInducing OnePoint.isOpenEmbedding_coe.isEmbedding
+    (funext jSphere_ofQuotient) ?_
+  -- a point of `X(1)` lies in `Y(1)` exactly when its image is not `∞`
+  ext (p | C) <;> simp
 
 /-- **The modular invariant `j : ℍ → ℂ` is surjective.** -/
 theorem _root_.TauCeti.ModularForm.j_surjective : Surjective j := by

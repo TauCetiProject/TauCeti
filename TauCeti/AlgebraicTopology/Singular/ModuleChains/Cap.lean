@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.Embedding.HomEquiv
 public import TauCeti.AlgebraicTopology.Cohomology.Cap.Pushforward
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Relative
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Twist
@@ -576,7 +577,7 @@ private def capAmbient :
       (((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).obj
         (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownNatAdd n) :=
   (ComplexShape.embeddingDownNatAdd n).liftExtend (capRestrictionHom P hp₀ χ hφ)
-    fun _ hj ↦ hj.false_of_isTruncLE.elim
+    (ComplexShape.Embedding.hasLift_of_isTruncLE _ _)
 
 include hp₀ hφ in
 /-- In degree `q + n`, `capAmbient` is `capRep` followed by the identification of the twisted chains

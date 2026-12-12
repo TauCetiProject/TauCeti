@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Transfer
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.InvertibleTwo
 
 /-!
 # Adelic frames of a rational isotropic splitting
@@ -199,17 +200,6 @@ theorem adelicLevi_mem_rationalPoints (a : GL p E) {g₀ : adelicUnitaryGroup E 
 
 /-! ### Adelic unipotent elements -/
 
-/-- The canonical inverse of two in the rational coefficient field. -/
-local instance : Invertible (2 : E) := invertibleOfNonzero two_ne_zero
-
-/-- The inverse of two transported from the coefficient field to the infinite adeles. -/
-local instance : Invertible (2 : InfiniteAdeleRing E) :=
-  (Invertible.map (algebraMap E (InfiniteAdeleRing E)) (2 : E)).copy _ (map_ofNat _ 2).symm
-
-/-- The inverse of two transported from the coefficient field to the finite adeles. -/
-local instance : Invertible (2 : 𝔸ᶠ[E]) :=
-  (Invertible.map (algebraMap E 𝔸ᶠ[E]) (2 : E)).copy _ (map_ofNat _ 2).symm
-
 variable {j : Eˣ}
   (hj : star (j : E) = -j)
 
@@ -217,7 +207,8 @@ variable {j : Eˣ}
 `c ∈ M_{n₀ × p}(𝔸)` and `b ∈ M_p(𝔸)` given by their archimedean and finite components: in each
 component the unipotent element of the adelic frames, which fixes the adelic frame `k`. Here `j`
 is a unit of `E` with `star j = -j`, read in the infinite and in the finite adeles, and `⅟2` is
-taken in both. Only `b + bᴴ` matters, componentwise; see
+the inverse of two transported from `E` to both (`NumberField.InfiniteAdeleRing.instInvertibleTwo`,
+`IsDedekindDomain.FiniteAdeleRing.instInvertibleTwo`). Only `b + bᴴ` matters, componentwise; see
 `TauCeti.IsotropicSplitting.unipotent_eq_unipotent_iff`. -/
 def adelicUnipotent (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
     (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) : adelicUnitaryGroup E s :=

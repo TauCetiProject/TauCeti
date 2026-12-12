@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.Index
 public import TauCeti.Geometry.Manifold.Instances.Projectivization
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 public import TauCeti.Geometry.Manifold.Morse.Hessian
 public import TauCeti.LinearAlgebra.Projectivization.Signs
 import Mathlib.Analysis.Convex.Contractible
@@ -17,6 +17,7 @@ import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Data.Set.Card
 import TauCeti.Geometry.Manifold.Morse.Diffeomorph
+import TauCeti.LinearAlgebra.Dimension.Pi
 
 /-!
 # Moment functions on projective space
@@ -836,11 +837,8 @@ theorem range_map_eq_criticalPoints_inter_preimage_projectiveMomentFunction {m :
     range (map L hL) = criticalPoints 𝓘(ℝ, Fin n → 𝕜) (projectiveMomentFunction 𝕜 w) ∩
       projectiveMomentFunction 𝕜 w ⁻¹' {c} := by
   -- The weight space of `c` has dimension `m + 1`, so `L` is onto it.
-  have hrange : LinearMap.range L = Pi.spanSubset 𝕜 {i | w i = c} := by
-    refine Submodule.eq_of_le_of_finrank_le ?_ ?_
-    · rintro _ ⟨u, rfl⟩
-      exact Pi.mem_spanSubset_iff.2 (hLw u)
-    · rw [Pi.dim_spanSubset, hm, LinearMap.finrank_range_of_inj hL, Module.finrank_fin_fun]
+  have hrange : LinearMap.range L = Pi.spanSubset 𝕜 {i | w i = c} :=
+    L.range_eq_spanSubset_of_injective hL hLw (by rw [hm, Module.finrank_fin_fun])
   ext x
   induction x using ind with | h v hv =>
   rw [mem_inter_iff, mem_preimage, mem_singleton_iff,

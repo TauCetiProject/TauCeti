@@ -236,25 +236,14 @@ theorem multiplicity_differentIdeal_eq_multiplicity_under [IsDomain Rₘ] [IsDed
     (faithfulSMul_iff_algebraMap_injective S Sₘ).mpr (IsLocalization.injective Sₘ hMS)
   have hmap : (P.under S).map (algebraMap S Sₘ) = P :=
     IsLocalization.map_under (Algebra.algebraMapSubmonoid S M) Sₘ P
-  have hunder : P.under S ≠ ⊥ := fun h ↦ hP (by rw [← hmap, h, Ideal.map_bot])
-  have hD : differentIdeal R S ≠ ⊥ :=
-    differentIdeal_ne_bot_of_isSeparable (K := K) (L := L)
-  have hone : Ideal.ramificationIdx' (P.under S) P = 1 := by
-    have h : Ideal.ramificationIdx' (P.under S) ((P.under S).map (algebraMap S Sₘ)) = 1 :=
-      Ideal.ramificationIdx'_map_self_eq_one (by rw [hmap]; exact Ideal.IsPrime.ne_top ‹_›)
-        (by rwa [hmap])
-    rwa [hmap] at h
-  have h := Ideal.IsDedekindDomain.emultiplicity_map_eq_ramificationIdx'_mul hD
-    (Ideal.prime_of_isPrime hunder (Ideal.IsPrime.under S P)).irreducible
-    (Ideal.prime_of_isPrime hP ‹P.IsPrime›).irreducible hP
-  rw [hone, Nat.cast_one, one_mul,
-    (FiniteMultiplicity.of_prime_left (Ideal.prime_of_isPrime hP ‹P.IsPrime›)
-      (Ideal.map_ne_bot_of_ne_bot hD)).emultiplicity_eq_multiplicity,
-    (FiniteMultiplicity.of_prime_left (Ideal.prime_of_isPrime hunder (Ideal.IsPrime.under S P))
-      hD).emultiplicity_eq_multiplicity,
-    map_differentIdeal_eq_differentIdeal (R := R) (Rₘ := Rₘ) (S := S) (Sₘ := Sₘ) (K := K)
-      (L := L) (M := M)] at h
-  exact_mod_cast h
+  have hone : P.ramificationIdx S = 1 := by
+    rw [Ideal.IsDedekindDomain.ramificationIdx_eq_multiplicity (P.under S) P (by rwa [hmap]),
+      hmap]
+    exact multiplicity_self (FiniteMultiplicity.of_prime_left (Ideal.prime_of_isPrime hP ‹_›) hP)
+  rw [← map_differentIdeal_eq_differentIdeal (R := R) (Rₘ := Rₘ) (S := S) (Sₘ := Sₘ) (K := K)
+      (L := L) (M := M),
+    Ideal.IsDedekindDomain.multiplicity_map_eq_ramificationIdx_mul (P.under S) P hP, hone,
+    one_mul]
 
 end TauCeti
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.RepresentationTheory.FiniteIndex
+public import TauCeti.Algebra.GroupAction.CosetRepresentation
 public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.Induction.Basic
@@ -104,6 +105,17 @@ theorem rightCosetFactor_mul_out (g : G) : (rightCosetFactor (S := S) g : G) *
         Quotient.out (Quotient.mk'' g :
           Quotient (QuotientGroup.rightRel S)) = g := by
   simp [rightCosetFactor]
+
+/-- At a fixed right coset the subgroup factor is the conjugated group element. -/
+theorem rightCosetFactor_eq_of_fixed (S : Subgroup G) (g : G)
+    (q : Quotient (QuotientGroup.rightRel S))
+    (hfix : Quotient.mk'' (q.out * g) = q) :
+    rightCosetFactor (S := S) (q.out * g) =
+      ⟨q.out * g * q.out⁻¹, (S.out_mul_mul_out_inv_mem_iff g q).mpr hfix⟩ := by
+  apply Subtype.ext
+  have h := rightCosetFactor_mul_out (S := S) (q.out * g)
+  rw [hfix] at h
+  exact eq_mul_inv_of_mul_eq h
 
 /-- The right-coset factor of a chosen representative is trivial. -/
 @[simp]
@@ -245,6 +257,19 @@ theorem _root_.Representation.indVEquivPi_symm_apply [S.FiniteIndex]
     Subsingleton.elim _ _
   rfl
 
+/-- **Induction from a finite-index subgroup preserves torsion-freeness** of the
+underlying module, for a representation on a module in any universe: in the coset
+model (`Representation.indVEquivPi`) the induced carrier is a product of copies of
+the original carrier. Stated as a lemma rather than an instance: torsion-freeness
+of an induced carrier is consumed explicitly, and a global instance would add a
+search rule for every `Module.IsTorsionFree` goal on an `IndV` carrier. -/
+theorem _root_.Representation.isTorsionFree_indV [S.FiniteIndex] {W : Type*}
+    [AddCommGroup W] [Module k W] [Module.IsTorsionFree k W]
+    (σ : Representation k S W) :
+    Module.IsTorsionFree k (Representation.IndV S.subtype σ) :=
+  (Representation.indVEquivPi σ).injective.moduleIsTorsionFree _
+    (fun c x ↦ by simp)
+
 /-- **Induction from a finite-index subgroup preserves finiteness** of the underlying module, for
 a representation on a module in any universe. -/
 instance _root_.Representation.finite_indV [S.FiniteIndex] {W : Type*} [AddCommGroup W]
@@ -274,6 +299,17 @@ theorem _root_.Representation.indVEquivPi_ind_apply [S.FiniteIndex] {W : Type*}
   rw [← Representation.Equiv.coe_toIntertwiningMap,
     Representation.IntertwiningMap.isIntertwining, Representation.Equiv.coe_toIntertwiningMap]
   exact coindSubtypeEquivPi_ρ_apply (Rep.of σ) g _ q
+
+/-- Conjugating induction into its right-coset coordinates gives a weighted permutation of the
+coordinates: the permutation `S.rightCosetPerm g` followed by the action of the coset factor of
+`q.out * g` on the coordinate at `q`. -/
+theorem _root_.Representation.indVEquivPi_conj_ind_apply [S.FiniteIndex] {W : Type*}
+    [AddCommGroup W] [Module k W] (σ : Representation k S W) (g : G)
+    (x : Quotient (QuotientGroup.rightRel S) → W) (q : Quotient (QuotientGroup.rightRel S)) :
+    (Representation.indVEquivPi σ).conj (Representation.ind S.subtype σ g) x q =
+      σ (rightCosetFactor (S := S) (q.out * g)) (x (S.rightCosetPerm g q)) := by
+  rw [LinearEquiv.conj_apply_apply, Representation.indVEquivPi_ind_apply,
+    LinearEquiv.apply_symm_apply, S.rightCosetPerm_out]
 
 /-- An induced intertwining map acts coordinatewise in the right-coset model of induction. -/
 theorem _root_.Representation.IntertwiningMap.indVEquivPi_ind [S.FiniteIndex] {V W : Type*}
@@ -650,7 +686,7 @@ theorem indEndAlgHom_asHom [H.FiniteIndex] (A : FDRep k H) (f : CategoryTheory.E
 /-- Induction from a finite-index subgroup embeds the endomorphism algebra. -/
 theorem indEndAlgHom_injective [H.FiniteIndex] (A : FDRep k H) :
     Function.Injective A.indEndAlgHom :=
-  indFDRepFunctor.mapEndAlgHom_injective k A
+  (indFDRepFunctor.mapEndAlgHom_injective_iff k A).2 indFDRepFunctor.map_injective
 
 end FDRep
 

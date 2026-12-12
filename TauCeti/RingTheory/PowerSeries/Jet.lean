@@ -9,6 +9,10 @@ public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.PowerSeries.Trunc
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Polynomial.Truncated.Basic
+public import TauCeti.RingTheory.PowerSeries.CoeffProd
+public import Mathlib.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Trunc
+import TauCeti.RingTheory.PowerSeries.Jacobson
 
 /-!
 # Finite jets of power series
@@ -26,6 +30,9 @@ the presentation of the positive loop group `G(R⟦X⟧)` as the limit of the je
 ## Main definitions
 
 * `PowerSeries.jet N`: the `R`-algebra map `R⟦X⟧ → R[X]/(X ^ N)`, `f ↦ trunc N f`.
+* `PowerSeries.aevalOfPowEqZero`: evaluation of a power series at an element `x` of a possibly
+  noncommutative algebra with `x ^ n = 0`, through the `n`-jet;
+  `PowerSeries.aevalOfPowEqZero_subst` evaluates a substitution `f.subst a`.
 
 ## Main results
 
@@ -40,6 +47,11 @@ the presentation of the positive loop group `G(R⟦X⟧)` as the limit of the je
 * `PowerSeries.eq_of_forall_jet_eq` and `PowerSeries.exists_forall_jet_eq`: `R⟦X⟧` is the inverse
   limit of the rings `R[X]/(X ^ N)`.
 * `PowerSeries.map_jet`: jets are natural in the coefficient ring.
+* `PowerSeries.jetConstantCoeff` takes the constant coefficient of a positive jet, and
+  `PowerSeries.jetOneUnits` is the subgroup of units with constant coefficient one.
+* `PowerSeries.exists_prodOneSubCMulXPow` represents a constant-one series through degree `N`
+  as a finite Euler denominator product, using `PowerSeries.coeff_prodOneSubCMulXPow`
+  from the finite product API.
 
 ## References
 
@@ -112,6 +124,97 @@ theorem jet_coe (p : R[X]) : jet R N (p : R⟦X⟧) = AdjoinRoot.mk _ p :=
 theorem jet_X : jet R N X = AdjoinRoot.root (Polynomial.X ^ N : R[X]) := by
   rw [← Polynomial.coe_X, jet_coe, AdjoinRoot.mk_X]
 
+/-- The first-jet map factors through the constant coefficient and the inclusion of constants. -/
+theorem jet_one_comp_C_constantCoeff :
+    (↑(jet R 1) : R⟦X⟧ →+* AdjoinRoot (Polynomial.X ^ 1 : R[X])).comp
+      ((C : R →+* R⟦X⟧).comp constantCoeff) = ↑(jet R 1) := by
+  ext f
+  apply jet_eq_jet_iff.mpr
+  intro d hd
+  obtain rfl : d = 0 := by omega
+  simp [coeff_zero_eq_constantCoeff]
+
+/-- The constant coefficient on the quotient by `X ^ (N + 1)`. -/
+noncomputable def jetConstantCoeff (R : Type*) [CommRing R] (N : ℕ) :
+    AdjoinRoot (Polynomial.X ^ (N + 1) : R[X]) →+* R :=
+  AdjoinRoot.lift (RingHom.id R) 0 (by simp)
+
+/-- The constant coefficient of a polynomial class is its degree-zero coefficient. -/
+@[simp] theorem jetConstantCoeff_mk (N : ℕ) (p : R[X]) :
+    jetConstantCoeff R N (AdjoinRoot.mk _ p) = p.coeff 0 := by
+  simp only [jetConstantCoeff, AdjoinRoot.lift_mk, Polynomial.eval₂_at_zero, RingHom.id_apply]
+
+/-- The class of `X` has constant coefficient zero. -/
+@[simp] theorem jetConstantCoeff_root (N : ℕ) :
+    jetConstantCoeff R N (AdjoinRoot.root _) = 0 := AdjoinRoot.lift_root ..
+
+/-- The class of a constant polynomial has that constant coefficient. -/
+@[simp] theorem jetConstantCoeff_of (N : ℕ) (r : R) :
+    jetConstantCoeff R N (AdjoinRoot.of _ r) = r := AdjoinRoot.lift_of ..
+
+/-- Taking the constant coefficient after `jet` recovers the original constant. -/
+@[simp] theorem jetConstantCoeff_jet (N : ℕ) (f : R⟦X⟧) :
+    jetConstantCoeff R N (jet R (N + 1) f) = constantCoeff f := by
+  simp [jet_apply, coeff_trunc, coeff_zero_eq_constantCoeff]
+
+/-- The subgroup of units with constant coefficient one in the quotient by `X ^ (N + 1)`. -/
+noncomputable def jetOneUnits (R : Type*) [CommRing R] (N : ℕ) :
+    Subgroup (AdjoinRoot (Polynomial.X ^ (N + 1) : R[X]))ˣ :=
+  (Units.map (jetConstantCoeff R N : _ →* R)).ker
+
+/-- A unit belongs to `jetOneUnits` exactly when its constant coefficient is one. -/
+@[simp] theorem mem_jetOneUnits_iff (N : ℕ) (u : (AdjoinRoot (Polynomial.X ^ (N + 1) : R[X]))ˣ) :
+    u ∈ jetOneUnits R N ↔ jetConstantCoeff R N ↑u = 1 := by
+  simp only [jetOneUnits, MonoidHom.mem_ker, Units.ext_iff, Units.coe_map, Units.val_one,
+    MonoidHom.coe_ofClass]
+
+/-- A bundled constant-one jet unit has constant coefficient one. -/
+@[simp] theorem jetConstantCoeff_val_jetOneUnits (N : ℕ) (u : jetOneUnits R N) :
+    jetConstantCoeff R N (u.val : AdjoinRoot (Polynomial.X ^ (N + 1) : R[X])) = 1 :=
+  (mem_jetOneUnits_iff N u.val).mp u.property
+
+section EulerProduct
+
+open Finset
+
+/-- Taking a jet of an Euler denominator product gives the product of the jets of its factors. -/
+@[simp] theorem jet_prodOneSubCMulXPow (M N : ℕ) (a : ℕ → R) :
+    jet R M (prodOneSubCMulXPow N a) =
+      ∏ d ∈ Ioc 0 N, (1 - jet R M (C (a d)) * AdjoinRoot.root _ ^ d) := by
+  rw [map_prodOneSubCMulXPow]
+  simp only [map_sub, map_one, map_mul, map_pow, jet_X]
+
+/-- Every series with constant coefficient one agrees with an Euler denominator product
+through degree `N`. -/
+theorem exists_prodOneSubCMulXPow (N : ℕ) (f : R⟦X⟧) (hf : constantCoeff f = 1) :
+    ∃ a : ℕ → R, jet R (N + 1) (prodOneSubCMulXPow N a) = jet R (N + 1) f := by
+  classical
+  induction N with
+  | zero =>
+    exact ⟨0, jet_eq_jet_iff.mpr fun n hn ↦ by
+      obtain rfl : n = 0 := by lia
+      simp only [prodOneSubCMulXPow_zero, coeff_zero_eq_constantCoeff, map_one, hf]⟩
+  | succ N ih =>
+    obtain ⟨a, ha⟩ := ih
+    let b := Function.update a (N + 1)
+      (coeff (N + 1) (prodOneSubCMulXPow N a) - coeff (N + 1) f)
+    have hb (m : ℕ) (hm : m ≤ N) : prodOneSubCMulXPow m b = prodOneSubCMulXPow m a :=
+      prodOneSubCMulXPow_congr _ fun d hd ↦
+        Function.update_of_ne (by have := (mem_Ioc.mp hd).2; lia) ..
+    refine ⟨b, jet_eq_jet_iff.mpr fun n hn ↦ ?_⟩
+    rcases n.eq_zero_or_pos with rfl | hn₀
+    · simp only [coeff_zero_eq_constantCoeff, constantCoeff_prodOneSubCMulXPow, hf]
+    by_cases h : n ≤ N
+    · have hbn : b n = a n := Function.update_of_ne (by lia) ..
+      rw [coeff_prodOneSubCMulXPow _ n hn₀ (by lia), hb _ (by lia), hbn,
+        ← coeff_prodOneSubCMulXPow N n hn₀ h]
+      exact jet_eq_jet_iff.mp ha n (by lia)
+    · obtain rfl : n = N + 1 := by lia
+      rw [coeff_prodOneSubCMulXPow _ _ (by lia) le_rfl, Nat.add_sub_cancel, hb N le_rfl]
+      simp [b]
+
+end EulerProduct
+
 /-- Every element of `R[X]/(X ^ N)` is the jet of a power series, for instance of a polynomial. -/
 theorem jet_surjective : Function.Surjective (jet R N) := fun y ↦ by
   obtain ⟨p, rfl⟩ := AdjoinRoot.mk_surjective y
@@ -121,6 +224,10 @@ theorem jet_surjective : Function.Surjective (jet R N) := fun y ↦ by
 theorem jet_eq_zero_iff {f : R⟦X⟧} : jet R N f = 0 ↔ X ^ N ∣ f := by
   rw [← map_zero (jet R N), jet_eq_jet_iff, PowerSeries.X_pow_dvd_iff]
   simp
+
+/-- The `N`-jet of `X ^ m` vanishes when `m` is at least `N`. -/
+theorem jet_X_pow_eq_zero_of_le {m : ℕ} (hm : N ≤ m) :
+    jet R N (X ^ m) = 0 := jet_eq_zero_iff.mpr (pow_dvd_pow X hm)
 
 /-- A positive jet lies in the ideal generated by the root exactly when its constant
 coefficient vanishes. -/
@@ -148,9 +255,20 @@ theorem isNilpotent_constantCoeff_of_isNilpotent_jet {f : R⟦X⟧} (hN : N ≠ 
   exact ⟨n, hc⟩
 
 /-- The kernel of the jet map `R⟦X⟧ → R[X]/(X ^ N)` is the ideal `(X ^ N)`. -/
-theorem ker_jet : RingHom.ker (jet R N) = Ideal.span {X ^ N} := by
+theorem ker_jet :
+    RingHom.ker (jet R N : R⟦X⟧ →+* AdjoinRoot (Polynomial.X ^ N : R[X])) = Ideal.span {X ^ N} := by
   ext f
-  rw [RingHom.mem_ker, jet_eq_zero_iff, Ideal.mem_span_singleton]
+  rw [RingHom.mem_ker, RingHom.coe_coe, jet_eq_zero_iff, Ideal.mem_span_singleton]
+
+/-- Reduction to a positive jet level reflects units, since its kernel lies in the Jacobson
+radical of the power series ring. -/
+instance isLocalHom_jet [NeZero N] :
+    IsLocalHom (↑(jet R N) : R⟦X⟧ →+* AdjoinRoot (Polynomial.X ^ N : R[X])) := by
+  apply (RingHom.isLocalHom_iff_ker_le_jacobson jet_surjective).2
+  intro f hf
+  obtain ⟨g, rfl⟩ := jet_eq_zero_iff.mp hf
+  rw [mem_jacobson_iff]
+  simp [NeZero.ne N]
 
 /-- Jets are compatible with truncation: the image of the `M`-jet of `f` in `R[X]/(X ^ N)`, for
 `N ≤ M`, is the `N`-jet of `f`. -/
@@ -219,5 +337,78 @@ theorem map_jet {S : Type*} [CommRing S] (φ : R →+* S) (f : R⟦X⟧) :
     AdjoinRoot.map φ (Polynomial.X ^ N : R[X]) (Polynomial.X ^ N : S[X]) (by simp) (jet R N f) =
       jet S N (map φ f) := by
   rw [jet_apply, AdjoinRoot.map_mk, jet_apply, trunc_map]
+
+section Evaluation
+
+variable {A : Type*} [Semiring A] [Algebra R A]
+
+/-- Evaluation at an element `x` of a possibly noncommutative `R`-algebra with `x ^ n = 0`: the
+`n`-jet followed by the evaluation `R[X]/(X ^ n) → A` at `x`. A power series is sent to the value
+at `x` of its truncation below `n`, the partial sum `∑_{i < n} cᵢ • xⁱ`. -/
+noncomputable def aevalOfPowEqZero (x : A) {n : ℕ} (hx : x ^ n = 0) : R⟦X⟧ →ₐ[R] A :=
+  (Ideal.Quotient.liftₐ _ (Polynomial.aeval x) fun p hp ↦ by
+    obtain ⟨q, rfl⟩ := Ideal.mem_span_singleton.mp hp
+    rw [map_mul, map_pow, Polynomial.aeval_X, hx, zero_mul]).comp (jet R n)
+
+/-- Evaluation at `x` is evaluation of the truncation below `n`. -/
+theorem aevalOfPowEqZero_apply {x : A} {n : ℕ} (hx : x ^ n = 0) (f : R⟦X⟧) :
+    aevalOfPowEqZero x hx f = Polynomial.aeval x (trunc n f) :=
+  (rfl)
+
+/-- Evaluation at `x` sends the variable to `x`. -/
+@[simp]
+theorem aevalOfPowEqZero_X {x : A} {n : ℕ} (hx : x ^ n = 0) :
+    aevalOfPowEqZero (R := R) x hx X = x := by
+  rw [aevalOfPowEqZero_apply, aeval_trunc_eq_aeval_of_pow_eq_zero hx (p := Polynomial.X)
+    fun d _ ↦ by simp [coeff_X, Polynomial.coeff_X, eq_comm], Polynomial.aeval_X]
+
+/-- Evaluation at `x` does not depend on the chosen exponent `n` with `x ^ n = 0`. -/
+theorem aevalOfPowEqZero_congr {x : A} {m n : ℕ} (hm : x ^ m = 0) (hn : x ^ n = 0) :
+    aevalOfPowEqZero x hm = aevalOfPowEqZero (R := R) x hn := by
+  ext f
+  rw [aevalOfPowEqZero_apply, aevalOfPowEqZero_apply]
+  rcases le_total m n with hmn | hnm
+  · exact aeval_trunc_eq_aeval_of_pow_eq_zero hm fun d hd ↦ by
+      simp [coeff_trunc, hd.trans_le hmn]
+  · exact (aeval_trunc_eq_aeval_of_pow_eq_zero hn fun d hd ↦ by
+      simp [coeff_trunc, hd.trans_le hnm]).symm
+
+/-- Algebra homomorphisms commute with evaluation at an element with a vanishing power. -/
+theorem map_aevalOfPowEqZero {B : Type*} [Semiring B] [Algebra R B] (φ : A →ₐ[R] B) {x : A}
+    {n : ℕ} (hx : x ^ n = 0) (f : R⟦X⟧) :
+    φ (aevalOfPowEqZero x hx f) =
+      aevalOfPowEqZero (n := n) (φ x) (by rw [← map_pow, hx, map_zero]) f := by
+  rw [aevalOfPowEqZero_apply, aevalOfPowEqZero_apply, Polynomial.aeval_algHom_apply]
+
+/-- Evaluation at an element with a vanishing power turns substitution of a series `a` without
+constant term into polynomial evaluation of the truncation at the value of `a`. -/
+theorem aevalOfPowEqZero_subst {x : A} {n : ℕ} (hx : x ^ n = 0) {a : R⟦X⟧}
+    (ha : constantCoeff a = 0) (f : R⟦X⟧) :
+    aevalOfPowEqZero x hx (f.subst a) =
+      Polynomial.aeval (aevalOfPowEqZero x hx a) (trunc n f) := by
+  have hsub : HasSubst a := HasSubst.of_constantCoeff_zero' ha
+  -- The value of `a = X * b` is `x * y` with `y` commuting with `x`, so its `n`th power vanishes.
+  have hpow : aevalOfPowEqZero x hx a ^ n = 0 := by
+    obtain ⟨b, rfl⟩ := X_dvd_iff.mpr ha
+    have hcomm : Commute x (aevalOfPowEqZero x hx b) := by
+      simpa using (Commute.all X b).map (aevalOfPowEqZero x hx)
+    rw [map_mul, aevalOfPowEqZero_X, hcomm.mul_pow, hx, zero_mul]
+  conv_lhs => rw [eq_shift_mul_X_pow_add_trunc n f]
+  rw [subst_add hsub, subst_mul hsub, subst_pow hsub, subst_X hsub, subst_coe hsub, map_add,
+    map_mul, map_pow, hpow, mul_zero, zero_add, Polynomial.aeval_algHom_apply]
+
+/-- An algebra homomorphism out of `R⟦X⟧` whose value on `X` has a vanishing `n`th power is
+evaluation at that value. -/
+theorem eq_aevalOfPowEqZero (φ : R⟦X⟧ →ₐ[R] A) {n : ℕ} (hx : φ X ^ n = 0) :
+    φ = aevalOfPowEqZero (φ X) hx := by
+  have hpoly : φ.comp (Polynomial.coeToPowerSeries.algHom R) = Polynomial.aeval (φ X) :=
+    Polynomial.algHom_ext (by simp)
+  refine AlgHom.ext fun f ↦ ?_
+  conv_lhs => rw [eq_shift_mul_X_pow_add_trunc n f]
+  rw [map_add, map_mul, map_pow, hx, mul_zero, zero_add, aevalOfPowEqZero_apply,
+    ← AlgHom.congr_fun hpoly]
+  simp
+
+end Evaluation
 
 end PowerSeries

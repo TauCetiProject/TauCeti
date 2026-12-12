@@ -35,8 +35,8 @@ theorem centralizerHopfIdeal_comp_le_ker_iff
     (π : K →ₐc[R] MonoidAlgebra R X)
     {A : Type y} [CommRing A] [Algebra R A] (g : WithConv (K →ₐ[R] A)) :
     (centralizerHopfIdeal (π.comp ρ)).toIdeal ≤
-        RingHom.ker (mapDomain ρ g).ofConv ↔
-      (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker g.ofConv := by
+        RingHom.ker ((mapDomain ρ g).ofConv : H →+* A) ↔
+      (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker (g.ofConv : K →+* A) := by
   rw [centralizerHopfIdeal_le_ker_iff_commute_of_injective _ _ (AlgHom.id R _)
       Function.injective_id,
     centralizerHopfIdeal_le_ker_iff_commute_of_injective _ _ (AlgHom.id R _)

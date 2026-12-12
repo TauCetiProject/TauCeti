@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Suppor
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Topology.VectorBundle.Trivialization
 
@@ -127,7 +128,7 @@ theorem chartTestCLM_eq_sum_chartTestCLM {ι : Type*} [Fintype ι] (v : F) (w : 
         (TestFunction.postcompCLM (toSpanSingleton ℝ v) (TestFunction.monoCLM ℝ φ)) =
       ∑ j, t.chartTestCLM c hc hct (TestFunction.postcompCLM (toSpanSingleton ℝ (w j))
         (TestFunction.pushforwardCLM (c'.symm.trans c) he he' hB hBc
-          (TestFunction.smulLeftCLM (hg j) φ))) := by
+          (TestFunction.smulLeftCLM' (hg j) φ))) := by
   have hφ (y : E) (hy : y ∉ (B : Set E)) : φ y = 0 :=
     image_eq_zero_of_notMem_tsupport fun h ↦ hy (φ.tsupport_subset h)
   have hmono : ⇑(TestFunction.monoCLM ℝ φ : 𝓓(⟨c'.target, c'.open_target⟩, ℝ)) = φ := by
@@ -144,7 +145,7 @@ theorem chartTestCLM_eq_sum_chartTestCLM {ι : Type*} [Fintype ι] (v : F) (w : 
       have hκx : (c'.symm.trans c) (c' x) = c x := by simp [c'.left_inv hx']
       simp only [TestFunction.postcompCLM_apply, Function.comp_apply, toSpanSingleton_apply,
         ← hκx, TestFunction.pushforwardCLM_apply_of_mem_source _ hκs,
-        TestFunction.smulLeftCLM_apply, smul_eq_mul]
+        TestFunction.smulLeftCLM'_apply, smul_eq_mul]
       by_cases hB' : c' x ∈ B
       · have hne := abs_ne_zero.2
           ((c'.symm.trans c).det_fderiv_ne_zero_of_contDiffOn he he' (by simp) hκs)
@@ -306,8 +307,7 @@ theorem isVanishingOn_chartComponent {T : BundleTest I F V →L_c[ℝ] ℝ} {U :
   rw [ContMDiffSection.tsupport_def] at h
   rw [coe_chartTestCLM, h]
   rintro _ ⟨z, hz, rfl⟩
-  rw [TestFunction.postcompCLM_apply] at hz
-  exact (hφ (tsupport_comp_subset (map_zero _) φ hz)).2
+  exact (hφ (TestFunction.tsupport_postcompCLM_subset _ φ hz)).2
 
 /-- Over the chart target, the support of a component of `T` lies in the image under the chart of
 the support of `T`. -/
@@ -448,9 +448,8 @@ theorem isVanishingOn_of_isVanishingOn_chartDistributionCLM
   rw [← hΦ', ← TestFunction.sum_postcompCLM_toSpanSingleton_coord (Module.finBasis ℝ F) Φ',
     map_sum, map_sum]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
-  rw [← chartDistributionCLM_apply_apply, hT _ (by
-    rw [TestFunction.postcompCLM_apply]
-    exact (tsupport_comp_subset (map_zero _) Φ').trans hΦ'B), zero_apply]
+  rw [← chartDistributionCLM_apply_apply,
+    hT _ ((TestFunction.tsupport_postcompCLM_subset _ Φ').trans hΦ'B), zero_apply]
 
 end Bundle.Trivialization
 

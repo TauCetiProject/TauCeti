@@ -7,9 +7,10 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MkOfDetNeZero
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Short
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Long
 
 /-!
 # The standard general-linear subgroup of the symplectic group
@@ -74,7 +75,7 @@ variable {R : Type u} [CommRing R]
 private theorem leviMatrix_mem (A : GL l R) :
     Matrix.fromBlocks (A : Matrix l l R) 0 0
         ((A⁻¹ : GL l R) : Matrix l l R)ᵀ ∈ Matrix.symplecticGroup l R := by
-  apply SymplecticGroup.fromBlocks_diagonal_mem
+  apply SymplecticGroup.fromBlocks_diagonal_mem_iff.mpr
   rw [← Matrix.transpose_mul, ← Units.val_mul]
   simp
 

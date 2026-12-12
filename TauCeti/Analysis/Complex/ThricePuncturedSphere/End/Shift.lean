@@ -47,6 +47,9 @@ that do not depend on `L`.
   end inside the thrice-punctured sphere.
 * `TauCeti.ThricePuncturedSphere.Puncture.hasDerivAt_endShift`: the translation is affine with the
   positive real derivative `e^{-2π (±L)}`.
+* `TauCeti.ThricePuncturedSphere.pairwise_disjoint_elim_image_realChart_endShift`: a window of a
+  truncation and windows beyond the collars translated along the ends past the truncation are
+  pairwise disjoint, as needed to add up the energies of the pieces of a long-neck limit.
 -/
 
 public section
@@ -54,7 +57,9 @@ public section
 open Real
 open TauCeti.Complex (realChart contDiff_realChart)
 
-namespace TauCeti.ThricePuncturedSphere.Puncture
+namespace TauCeti.ThricePuncturedSphere
+
+namespace Puncture
 
 /-- The translation by `±L` along the end `q`, where `±` is the sign of the end: the homothety
 `w ↦ c_q + e^{-2π (±L)} (w - c_q)` with center the center `c_q` of the end (`AffineMap.homothety`).
@@ -171,4 +176,39 @@ theorem endShift_ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos (q : Puncture
     rw [q.endSign_mul_re_endCoord_endShift L (q.ne_endCenter_of_endSign_mul_re_endCoord_pos hw)]
     exact add_pos_of_pos_of_nonneg hw hL
 
-end TauCeti.ThricePuncturedSphere.Puncture
+end Puncture
+
+open _root_.Complex (equivRealProdCLM)
+open TauCeti.Complex (equivRealProdCLM_symm_realChart)
+
+/-- **Translated windows beyond the truncation are disjoint.** Let `Ω` lie in the truncation
+`S_T`, and for each end `q` let `Ω'_q` consist of points whose signed longitudinal coordinate on
+`q` is at least `2`, translated along `q` by `ℓ_q > -2` with `T < ℓ_q + 2`. Then `Ω` and the
+translated windows are pairwise disjoint: the translated window of the end `q` lies on the part
+`±s ≥ ℓ_q + 2 > T` of that end, and on the part `±s ≤ 0` of every other end. -/
+theorem pairwise_disjoint_elim_image_realChart_endShift {T : ℝ} {ℓ : Puncture → ℝ}
+    (hℓ : ∀ q, 0 < ℓ q + 2) (hTℓ : ∀ q, T < ℓ q + 2) {Ω : Set (ℝ × ℝ)}
+    (hΩT : Ω ⊆ equivRealProdCLM.symm ⁻¹' truncation T) {Ω' : Puncture → Set (ℝ × ℝ)}
+    (hΩ' : ∀ q, ∀ w ∈ Ω' q, 2 ≤ q.endSign * (q.endCoord (equivRealProdCLM.symm w)).re) :
+    Pairwise (Function.onFun Disjoint fun i : Option Puncture ↦ i.elim Ω fun q ↦
+      realChart (q.endShift (ℓ q)) '' Ω' q) := by
+  have hbeyond (q : Puncture) {y : ℝ × ℝ} (hy : y ∈ realChart (q.endShift (ℓ q)) '' Ω' q) :
+      ℓ q + 2 ≤ q.endSign * (q.endCoord (equivRealProdCLM.symm y)).re := by
+    obtain ⟨w, hw, rfl⟩ := hy
+    have hw' := hΩ' q w hw
+    rw [equivRealProdCLM_symm_realChart, q.endSign_mul_re_endCoord_endShift (ℓ q)
+      (q.ne_endCenter_of_endSign_mul_re_endCoord_pos (two_pos.trans_le hw'))]
+    linarith
+  rintro (_ | q) (_ | q') hij
+  · exact absurd rfl hij
+  · refine Set.disjoint_left.2 fun y hy hy' ↦ ?_
+    linarith [(mem_truncation.1 (hΩT hy)).2.2 q', hbeyond q' hy', hTℓ q']
+  · refine Set.disjoint_left.2 fun y hy hy' ↦ ?_
+    linarith [(mem_truncation.1 (hΩT hy')).2.2 q, hbeyond q hy, hTℓ q]
+  · have hqq' : q ≠ q' := fun h ↦ hij (congrArg some h)
+    refine Set.disjoint_left.2 fun y hy hy' ↦ ?_
+    linarith [hbeyond q' hy', hℓ q', Puncture.endSign_mul_re_endCoord_nonpos hqq'
+      (show 0 < q.endSign * (q.endCoord (equivRealProdCLM.symm y)).re by
+        linarith [hbeyond q hy, hℓ q])]
+
+end TauCeti.ThricePuncturedSphere

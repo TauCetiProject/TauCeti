@@ -184,17 +184,17 @@ noncomputable def functionFieldRatFuncEquivOfAdjoinEqTop
     W.FunctionField ≃ₐ[RatFunc K] L :=
   letI := ratFuncAlgebraOfTranscendental hx
   letI := isScalarTower_ratFuncAlgebraOfTranscendental hx
-  { W.functionFieldEquivOfAdjoinEqTop h hx hxy with
-    commutes' r := by
-      have hcomm := map_algebraMap_ratFuncAlgebraOfTranscendental
-        (W.functionFieldEquivOfAdjoinEqTop h hx hxy)
-        (transcendental_genericX W) r
-      rw [ratFuncAlgebraOfTranscendental_eq_liftAlgebra
-          (transcendental_genericX W)
-          (genericX_eq_algebraMap W).symm] at hcomm
-      refine hcomm.trans ?_
-      congr! 2
-      simp }
+  .ofCommutes (W.functionFieldEquivOfAdjoinEqTop h hx hxy).toRingEquiv fun r ↦ by
+    have hcomm := map_algebraMap_ratFuncAlgebraOfTranscendental
+      (W.functionFieldEquivOfAdjoinEqTop h hx hxy)
+      (transcendental_genericX W) r
+    rw [ratFuncAlgebraOfTranscendental_eq_liftAlgebra
+        (transcendental_genericX W)
+        (genericX_eq_algebraMap W).symm] at hcomm
+    refine hcomm.trans ?_
+    congr! 2
+    simp
+    rfl
 
 /-- Restricting the presentation isomorphism to `K` recovers the original `K`-algebra
 isomorphism. -/

@@ -7,12 +7,12 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Genus
 public import TauCeti.Analysis.Complex.RiemannSurface.Branch.EulerCharacteristic
+public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.GenusZero
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.RiemannRoch
 public import TauCeti.Geometry.Manifold.Complex.FiniteCWType
 import TauCeti.Analysis.Complex.RiemannSurface.Branch.Sphere
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 import TauCeti.Geometry.Manifold.ChartedSpace
-import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Topology.Instances.Shrink
 
@@ -35,9 +35,10 @@ and `deg K = 2 g_an - 2` with `g_an = genus X` by Serre duality. A surface in an
 homeomorphic to one in `Type`, `Shrink.{0} X` with the pulled-back charts, and the Euler
 characteristic does not depend on the universe. So Riemann–Hurwitz holds in genus form for every
 finite holomorphic map of compact connected Riemann surfaces
-(`TauCeti.RiemannSurface.riemannHurwitz`), and the first rational Betti number of a compact
-connected Riemann surface, `2 - χ(X)`, is even
-(`TauCeti.RiemannSurface.even_finrank_singularHomology_one`).
+(`TauCeti.RiemannSurface.riemannHurwitz`). The same identity `χ = 2 - 2 · genus` holds on every
+closed connected oriented surface, by Poincaré duality
+(`TauCeti.HomologicalOrientation.eulerChar_eq_two_sub_two_mul_genus`); the proof here instead goes
+through the analytic genus.
 
 Since `deg f ≥ 1` and `R(f) ≥ 0`, Riemann–Hurwitz compares the genera of the two surfaces, for
 every finite holomorphic map `f : X → Y` from a compact Riemann surface to a connected one:
@@ -56,7 +57,10 @@ In analytic genus zero, Riemann–Roch gives a finite holomorphic map `X → ℙ
 It is unramified
 (`TauCeti.RiemannSurface.FiniteHolomorphicMap.ramificationDegree_eq_zero_of_degree_eq_one`), so
 the topological Riemann–Hurwitz formula over the sphere gives `χ(X) = 2` and topological genus
-`0`.
+`0`. Conversely, the analytic genus does not increase under finite holomorphic maps of compact
+connected Riemann surfaces, since it is the topological genus. So a compact Riemann surface that
+is the image of a finite holomorphic map from the Riemann sphere has genus `0` and is the Riemann
+sphere, the Riemann surface form of Lüroth's theorem.
 
 ## Main results
 
@@ -64,8 +68,6 @@ the topological Riemann–Hurwitz formula over the sphere gives `χ(X) = 2` and 
   compact connected Riemann surface.
 * `TauCeti.RiemannSurface.riemannHurwitz`: the Riemann–Hurwitz formula
   `2 genus X - 2 = deg f · (2 genus Y - 2) + R(f)` for compact connected Riemann surfaces.
-* `TauCeti.RiemannSurface.even_finrank_singularHomology_one`: the first rational Betti number of
-  a compact connected Riemann surface is even.
 * `TauCeti.RiemannSurface.eulerChar_eq_two_of_analyticGenus_eq_zero` and
   `TauCeti.RiemannSurface.genus_eq_zero_of_analyticGenus_eq_zero`: a compact connected Riemann
   surface with analytic genus `0` has `χ(X) = 2` and topological
@@ -76,6 +78,10 @@ the topological Riemann–Hurwitz formula over the sphere gives `χ(X) = 2` and 
 * `TauCeti.RiemannSurface.FiniteHolomorphicMap.genus_le_genus`,
   `TauCeti.RiemannSurface.FiniteHolomorphicMap.genus_eq_genus_iff`: `genus Y ≤ genus X` and its
   equality case.
+* `TauCeti.RiemannSurface.FiniteHolomorphicMap.analyticGenus_le_analyticGenus`: the same
+  inequality for the analytic genus.
+* `TauCeti.RiemannSurface.FiniteHolomorphicMap.nonempty_diffeomorph_onePoint`: a Riemann surface
+  covered by the Riemann sphere is biholomorphic to it.
 
 ## Checks
 
@@ -96,7 +102,7 @@ public section
 
 noncomputable section
 
-open scoped Manifold
+open scoped Manifold ContDiff
 
 universe u
 
@@ -254,16 +260,39 @@ theorem genus_eq_genus_iff [ConnectedSpace X] :
 
 end FiniteHolomorphicMap
 
-/-- **The first Betti number of a compact Riemann surface is even.** The first rational Betti
-number `dim H₁(X; ℚ)` of a compact connected Hausdorff Riemann surface `X` is even. -/
-theorem even_finrank_singularHomology_one (X : Type) [TopologicalSpace X] [ChartedSpace ℂ X]
-    [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [CompactSpace X] [ConnectedSpace X] :
-    Even (Module.finrank ℚ (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℚ) 1).obj
-      (ModuleCat.of ℚ ℚ)).obj (TopCat.of X))) :=
-  ((complexHomologicalOrientation X).eulerChar_eq_two_sub_two_mul_genus_iff_even_finrank
-    Complex.finrank_real_complex).1 (eulerChar_eq_two_sub_two_mul_genus X)
-
 end EulerNumber
+
+section GenusComparison
+
+namespace FiniteHolomorphicMap
+
+variable {X Y : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
+  [TopologicalSpace Y] [ChartedSpace ℂ Y] [IsManifold 𝓘(ℂ) 1 Y] [T2Space Y] [PreconnectedSpace Y]
+
+/-- **The analytic genus does not increase under finite holomorphic maps**: if `f : X → Y` is a
+finite holomorphic map from a compact connected Riemann surface to a connected one, then
+`g_an(Y) ≤ g_an(X)`. Both analytic genera are topological genera. -/
+theorem analyticGenus_le_analyticGenus [CompactSpace X] [T2Space X] [ConnectedSpace X]
+    (f : FiniteHolomorphicMap X Y) : analyticGenus Y ≤ analyticGenus X := by
+  have := f.compactSpace_codomain
+  have : ConnectedSpace Y := f.surjective.connectedSpace f.holomorphic.continuous
+  rw [analyticGenus_eq_genus, analyticGenus_eq_genus]
+  exact f.genus_le_genus
+
+/-- **A Riemann surface covered by the Riemann sphere is the Riemann sphere.** If a connected
+Hausdorff Riemann surface `Y` is the target of a finite holomorphic map from the Riemann sphere,
+then `Y` is biholomorphic to the Riemann sphere: its analytic genus is at most that of the sphere,
+which is `0`. This is the Riemann surface form of Lüroth's theorem. -/
+theorem nonempty_diffeomorph_onePoint (f : FiniteHolomorphicMap (OnePoint ℂ) Y) :
+    Nonempty (Y ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ OnePoint ℂ) := by
+  have := f.compactSpace_codomain
+  have : ConnectedSpace Y := f.surjective.connectedSpace f.holomorphic.continuous
+  refine analyticGenus_eq_zero_iff_nonempty_diffeomorph_onePoint.1 (Nat.eq_zero_of_le_zero ?_)
+  simpa using f.analyticGenus_le_analyticGenus
+
+end FiniteHolomorphicMap
+
+end GenusComparison
 
 end RiemannSurface
 

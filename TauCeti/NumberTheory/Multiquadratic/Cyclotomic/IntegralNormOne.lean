@@ -43,7 +43,17 @@ theorem exists_pow_eq_iff_isIntegral_and_mul_complexConj_eq_one
   have : FiniteDimensional ℚ (⊤ : IntermediateField ℚ E) := hpair ▸
     finiteDimensional_adjoin_pair (Algebra.IsIntegral.isIntegral ζ)
       (Algebra.IsIntegral.isIntegral x)
+  #adaptation_note /-- Before leanprover-community/mathlib4#45954 (which generalized `AlgEquiv`
+  to carry its scalar actions as `SMul` instance arguments), transferring finite dimensionality
+  along `IntermediateField.topEquiv.toLinearEquiv` was cheap; afterwards unifying the `SMul`
+  instances of `⊤` and `E` exhausts the heartbeat budget, so the finrank of `⊤` is used
+  instead. The original proof:
+  ```
   have : FiniteDimensional ℚ E := IntermediateField.topEquiv.toLinearEquiv.finiteDimensional
+  ```
+  -/
+  have : FiniteDimensional ℚ E :=
+    .of_finrank_pos (by rw [← IntermediateField.finrank_top']; exact Module.finrank_pos)
   have : NumberField E := { }
   rw [← isOfFinOrder_iff_isIntegral_and_mul_complexConj_eq_one]
   constructor

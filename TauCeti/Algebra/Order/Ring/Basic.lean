@@ -32,18 +32,41 @@ In a linearly ordered semiring, clipping two nonnegative elements `x`, `y` at `1
 lower bound `1 ≤ a x + y` when `a = 0` or `1 ≤ a`. This caps a dual certificate of a covering
 linear programme at `1` without losing feasibility.
 
+In a linearly ordered commutative semiring with `ExistsAddOfLE`, `MulPosStrictMono` and
+`AddLeftReflectLE` (the assumptions of Mathlib's `two_mul_le_add_sq`, whose `AddLeftMono` follows
+from the others), equality holds in the AM-GM inequality `2 * a * b ≤ a ^ 2 + b ^ 2` only for
+`a = b`.
+
+In a linearly ordered commutative ring, `s (n + 1) ≤ ε` with `n, s ≥ 0` and `ε > 0` gives
+`n s² < ε²`, turning a linear smallness bound into the quadratic one used for points near the
+faces of a Morse box, where `n` is the dimension.
+
+In a linearly ordered ring, the clamp `c = min b (max a z)` of `z` to an interval `[a, b]`
+satisfies `(z - c) * (u - c) ≤ 0` for every `u` of the interval: if `z` lies outside the interval,
+then `c` is the endpoint between `z` and `u`. This is the variational inequality that
+characterizes the nearest point of an interval, and pointwise that of a box of functions.
+
 ## Main results
 
 * `TauCeti.ite_inv_zpow_ite_mul_pos`: nonzero rescaling of a nonzero scalar preserves its
   sign-dependent group power when negative scaling inverts the base.
+* `TauCeti.ite_and_mul_lt_zero`: the sign factor `if p ∧ x < 0 then -1 else 1` is multiplicative
+  in `x` over nonzero factors.
 * `TauCeti.neg_lt_of_neg_lt_mul`: `-c < a` from `-c < a * p` for `0 ≤ c` and `1 ≤ p`.
 * `TauCeti.one_add_pow_mul_one_add_pow_le`: `(1 + s) ^ i (1 + t) ^ j ≤ (1 + s + t) ^ M` for
   `s, t ≥ 0` and `i + j ≤ M`.
+* `TauCeti.two_mul_eq_add_sq_iff`: `2 * a * b = a ^ 2 + b ^ 2` exactly when `a = b`.
 * `TauCeti.one_add_pow_add_le_one_add_two_pow_mul`: `(1 + a) ^ n + a ≤ 1 + 2 ^ n a` for
   `0 ≤ a ≤ 1`.
 * `TauCeti.natCast_mul_nonneg`: `0 ≤ (n : α) * b` when `0 < n → 0 ≤ b`.
 * `TauCeti.le_mul_min_add_min`: `c ≤ a min(x, c) + min(y, c)` from `c ≤ a x + y` for
   `c, x, y ≥ 0` and `a = 0 ∨ 1 ≤ a`.
+* `TauCeti.mul_sq_lt_sq_of_mul_add_one_le`: `n s² < ε²` from `s (n + 1) ≤ ε` for `n, s ≥ 0` and
+  `ε > 0`.
+* `TauCeti.sub_min_max_mul_sub_min_max_nonpos`: `(z - c) * (u - c) ≤ 0` for `a ≤ u ≤ b`, where
+  `c = min b (max a z)` is `z` clamped to `[a, b]`.
+* `TauCeti.max_mul_max_lt_of_mul_lt`: `max a 0 * max b 0 < c` from `0 < c` and `a * b < c`, and
+  its scaled variant `TauCeti.max_mul_two_mul_max_lt_of_mul_two_mul_lt`.
 -/
 
 public section
@@ -61,6 +84,15 @@ theorem ite_inv_zpow_ite_mul_pos {S G : Type*} [Ring S] [LinearOrder S] [IsStric
     · simp [hneg.not_gt, hvneg.not_gt, mul_pos_of_neg_of_neg hneg hvneg]
     · simp [hneg.not_gt, hvpos, (mul_neg_of_neg_of_pos hneg hvpos).not_gt]
   · simp [hpos, mul_pos_iff_of_pos_left hpos]
+
+/-- The sign factor `if p ∧ x < 0 then -1 else 1` is multiplicative in `x` over nonzero factors. -/
+theorem ite_and_mul_lt_zero {α β : Type*} [Ring α] [LinearOrder α] [IsStrictOrderedRing α]
+    [MulOneClass β] [HasDistribNeg β] {p : Prop} [Decidable p] {x y : α}
+    (hx : x ≠ 0) (hy : y ≠ 0) :
+    (if p ∧ x * y < 0 then (-1 : β) else 1) =
+      (if p ∧ x < 0 then (-1 : β) else 1) * (if p ∧ y < 0 then (-1 : β) else 1) := by
+  rcases hx.lt_or_gt with hx | hx <;> rcases hy.lt_or_gt with hy | hy <;> by_cases hp : p <;>
+    simp [hp, hx, hy, hx.not_gt, hy.not_gt, mul_neg_iff]
 
 /-- For `c ≥ 0` and `p ≥ 1`, the condition `a p > -c` implies `a > -c`, since multiplying a
 negative `a` by `p` only decreases it. With `c` the dimension of the space: when `‖x‖ ^ a` is
@@ -82,6 +114,24 @@ theorem one_add_pow_mul_one_add_pow_le {α : Type*} [Semiring α] [PartialOrder 
     _ = (1 + s + t) ^ (i + j) := (pow_add _ _ _).symm
     _ ≤ (1 + s + t) ^ M :=
         pow_le_pow_right₀ ((le_add_of_nonneg_right ht).trans' (le_add_of_nonneg_right hs)) h
+
+/-- The equality case of the AM-GM inequality `2 * a * b ≤ a ^ 2 + b ^ 2`: in a linearly ordered
+commutative semiring with `ExistsAddOfLE`, `MulPosStrictMono` and `AddLeftReflectLE` (the
+assumptions of Mathlib's `two_mul_le_add_sq`, whose `AddLeftMono` follows from the others),
+equality holds exactly when `a = b`. -/
+theorem two_mul_eq_add_sq_iff {R : Type*} [CommSemiring R] [LinearOrder R] [ExistsAddOfLE R]
+    [MulPosStrictMono R] [AddLeftReflectLE R] {a b : R} :
+    2 * a * b = a ^ 2 + b ^ 2 ↔ a = b := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, sq, two_mul, add_mul]⟩
+  -- In a linear order `AddLeftReflectLE` gives strict monotonicity, hence monotonicity.
+  have : AddLeftMono R := addLeftMono_of_addLeftStrictMono R
+  have h' : a * b + b * a = a * a + b * b := by
+    rw [mul_comm b a, ← two_mul, ← mul_assoc, h, sq, sq]
+  -- If `a ≠ b`, the rearrangement inequality makes `a * b + b * a < a * a + b * b` strict.
+  rcases lt_trichotomy a b with hab | hab | hab
+  · exact absurd h' (mul_add_mul_lt_mul_add_mul hab hab).ne
+  · exact hab
+  · exact absurd h' (mul_add_mul_lt_mul_add_mul' hab hab).ne
 
 /-- An upper bound of Bernoulli type: `(1 + a) ^ n + a ≤ 1 + 2 ^ n * a` for `0 ≤ a ≤ 1`, with
 equality at `a = 0` and at `a = 1`. Where subtraction is available this reads
@@ -129,5 +179,51 @@ theorem le_mul_min_add_min {α : Type*} [Semiring α] [LinearOrder α] [IsOrdere
       · exact le_add_of_le_of_nonneg (by simpa using mul_le_mul_of_nonneg_right ha hc) hy
   · rw [min_eq_right hyc]
     exact le_add_of_nonneg_left (mul_nonneg ha0 (le_min hx hc))
+
+/-- In a linearly ordered commutative ring, a bound `s (n + 1) ≤ ε` with `n, s ≥ 0` and `ε > 0`
+gives `n s² < ε²`: indeed `n s² < (s (n + 1))²` unless `s = 0`. -/
+theorem mul_sq_lt_sq_of_mul_add_one_le {α : Type*} [CommRing α] [LinearOrder α]
+    [IsStrictOrderedRing α] {n s ε : α} (hn : 0 ≤ n) (hs : 0 ≤ s) (hε : 0 < ε)
+    (h : s * (n + 1) ≤ ε) : n * s ^ 2 < ε ^ 2 := by
+  have h₁ : (s * (n + 1)) ^ 2 ≤ ε ^ 2 := pow_le_pow_left₀ (mul_nonneg hs (by linarith)) h 2
+  rcases hs.eq_or_lt with rfl | hs'
+  · simpa using pow_pos hε 2
+  · nlinarith [mul_pos hs' hs', mul_nonneg hn (mul_nonneg hs hs),
+      mul_nonneg (mul_nonneg hn hn) (mul_nonneg hs hs)]
+
+/-- The clamp `c = min b (max a z)` of `z` to the interval `[a, b]` lies between `z` and every
+point `u` of the interval: `(z - c) * (u - c) ≤ 0`. -/
+theorem sub_min_max_mul_sub_min_max_nonpos {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
+    {a b u : R} (hau : a ≤ u) (hub : u ≤ b) (z : R) :
+    (z - min b (max a z)) * (u - min b (max a z)) ≤ 0 := by
+  rcases le_total z a with hza | haz
+  · rw [max_eq_left hza, min_eq_right (hau.trans hub)]
+    exact mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr hza) (sub_nonneg.mpr hau)
+  · rw [max_eq_right haz]
+    rcases le_total z b with hzb | hbz
+    · rw [min_eq_right hzb, sub_self, zero_mul]
+    · rw [min_eq_left hbz]
+      exact mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr hbz) (sub_nonpos.mpr hub)
+
+/-- In a linearly ordered `MulZeroClass`, replacing both factors of `a * b < c` (with `0 < c`)
+by their nonnegative parts `max · 0` preserves the strict upper bound `c`. -/
+theorem max_mul_max_lt_of_mul_lt {α : Type*} [MulZeroClass α] [LinearOrder α]
+    {a b c : α} (hc : 0 < c) (h : a * b < c) :
+    max a 0 * max b 0 < c := by
+  rcases max_choice a 0 with ha | ha <;> rcases max_choice b 0 with hb | hb <;>
+    rw [ha, hb]
+  · exact h
+  · simpa using hc
+  · simpa using hc
+  · simpa using hc
+
+/-- A scaled variant of `TauCeti.max_mul_max_lt_of_mul_lt`: `a * (2 * b) < c` with `0 < c` gives
+`max a 0 * (2 * max b 0) < c`. -/
+theorem max_mul_two_mul_max_lt_of_mul_two_mul_lt {α : Type*} [Semiring α] [LinearOrder α]
+    [IsOrderedRing α] {a b c : α} (hc : 0 < c) (h : a * (2 * b) < c) :
+    max a 0 * (2 * max b 0) < c := by
+  have := max_mul_max_lt_of_mul_lt hc h
+  rwa [show max (2 * b) 0 = 2 * max b 0 by
+    rw [mul_max_of_nonneg _ _ zero_le_two, mul_zero]] at this
 
 end TauCeti

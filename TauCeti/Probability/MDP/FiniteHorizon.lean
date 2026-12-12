@@ -30,6 +30,11 @@ plus the discounted residuals of the actual transitions
 `v 0 s` plus the discounted integrals of the residuals (`MDP.finiteReturn_eq_add_sum_integral`).
 For `v n = T^(N - n) g` every residual is nonpositive, and it vanishes at greedy actions.
 
+The same decomposition evaluates a randomized Markov policy `ofMarkov π`: the action at time `n`
+is drawn from `π n` at the current state (`HistoryPolicy.integral_comp_eval_ofMarkov`), so if
+`v n = T^(π n) (v (n + 1))` for the evaluation operators `T^(π n) = M.bellmanEval γ (π n)`, every
+residual integrates to zero and the `N`-step return is `v 0 s`.
+
 ## Main results
 
 * `MDP.finiteReturn_eq_add_sum_integral`: the residual decomposition of the `N`-step return.
@@ -39,11 +44,15 @@ For `v n = T^(N - n) g` every residual is nonpositive, and it vanishes at greedy
   `T^(N - (n + 1)) g` at each time `n < N` attains `T^N g s`.
 * `MDP.isGreatest_finiteReturn`, `MDP.iSup_finiteReturn`: `T^N g s` is the largest `N`-step
   return.
+* `MDP.finiteReturn_ofMarkov_eq_of_bellmanEval_eq`: finite-horizon policy evaluation for a
+  randomized Markov policy.
+* `MDP.finiteReturn_ofStationary_eq_iterate_bellmanEval`: the `N`-step return of a stationary
+  policy `π` is `(T^π)^N g`, where `T^π = M.bellmanEval γ π`.
 
 ## References
 
 * M. L. Puterman, *Markov decision processes: discrete stochastic dynamic programming*, Wiley,
-  1994, Theorem 4.5.1.
+  1994, Section 4.2 and Theorem 4.5.1.
 -/
 
 public section
@@ -150,6 +159,48 @@ theorem finiteReturn_eq_add_sum_integral (γ : ℝ≥0) (N : ℕ) (v : ℕ → B
   simp_rw [integral_const_mul, hstep]
 
 end Residual
+
+/-! ### Policy evaluation -/
+
+section Evaluation
+
+variable [Fintype A]
+
+/-- **Finite-horizon policy evaluation.** Let `π` be a randomized Markov policy and `v` a
+sequence of bounded value functions with `v n = T^(π n) (v (n + 1))` for every `n < N`, where
+`T^(π n) = M.bellmanEval γ (π n)`. Then the `N`-step return of `ofMarkov π` with terminal value
+`v N` is `v 0`, for every discount `γ`. -/
+theorem finiteReturn_ofMarkov_eq_of_bellmanEval_eq (γ : ℝ≥0) {N : ℕ} {π : ℕ → S → PMF A}
+    {v : ℕ → BoundedFn S} (hv : ∀ n < N, M.bellmanEval γ (π n) (v (n + 1)) = v n) (s : S) :
+    M.finiteReturn γ N (v N) (HistoryPolicy.ofMarkov π) s = v 0 s := by
+  rw [M.finiteReturn_eq_add_sum_integral γ N v, add_eq_left]
+  refine sum_eq_zero fun n hn ↦ mul_eq_zero_of_right _ ?_
+  have hf (x : S × A) : |M.reward x.1 x.2 + γ * M.expect (v (n + 1)) x.1 x.2 - v n x.1| ≤
+      M.rewardBound + γ * ‖v (n + 1)‖ + ‖v n‖ := by
+    refine (abs_sub _ _).trans (add_le_add (M.abs_reward_add_expect_le γ _ _ _) ?_)
+    exact (Real.norm_eq_abs _).symm.trans_le (lp.norm_apply_le_norm ENNReal.top_ne_zero _ _)
+  rw [HistoryPolicy.integral_comp_eval_ofMarkov M.transKernel s π n
+    (f := fun x ↦ M.reward x.1 x.2 + γ * M.expect (v (n + 1)) x.1 x.2 - v n x.1) hf]
+  -- Averaged over the actions, the residual is `T^(π n) (v (n + 1)) - v n = 0`.
+  refine integral_eq_zero_of_ae (Eventually.of_forall fun ω ↦ ?_)
+  have h := congrArg (· (ω n).1) (hv n (mem_range.1 hn))
+  simp only [bellmanEval_apply] at h
+  simp only [mul_sub, sum_sub_distrib, ← sum_mul, (π n (ω n).1).sum_toReal_eq_one, one_mul, h,
+    sub_self, Pi.zero_apply]
+
+/-- **Finite-horizon evaluation of a stationary policy.** For every discount `γ` and bounded
+terminal value `g`, the `N`-step return of `ofStationary π` with terminal value `g` is
+`(T^π)^N g`, where `T^π = M.bellmanEval γ π`. -/
+theorem finiteReturn_ofStationary_eq_iterate_bellmanEval (γ : ℝ≥0) (N : ℕ) (g : BoundedFn S)
+    (π : S → PMF A) (s : S) :
+    M.finiteReturn γ N g (HistoryPolicy.ofStationary π) s = (M.bellmanEval γ π)^[N] g s := by
+  have h := M.finiteReturn_ofMarkov_eq_of_bellmanEval_eq γ (N := N) (π := fun _ ↦ π)
+    (v := fun n ↦ (M.bellmanEval γ π)^[N - n] g) (fun n hn ↦ by
+      have hsub : (N - (n + 1)).succ = N - n := by omega
+      rw [← Function.iterate_succ_apply' (M.bellmanEval γ π), hsub]) s
+  simpa [← HistoryPolicy.ofStationary_eq_ofMarkov] using h
+
+end Evaluation
 
 variable [Finite A] [Nonempty A]
 

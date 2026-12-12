@@ -267,18 +267,10 @@ theorem comp_comp_mem_sectionClassicalPseudodifferentialOperators_iff [FiniteDim
   refine ⟨fun h ↦ ?_, fun hP ↦
     comp_comp_mem_sectionClassicalPseudodifferentialOperators_of_map_smul Φ hP hA hB⟩
   -- The inverses are semilinear over `Φ⁻¹`, and they undo `A` and `B`.
-  have hA' (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) s :
-      A.symm (f • s) = Φ.symm.compRightComplexAlgEquiv f • A.symm s := by
-    refine A.injective ?_
-    rw [A.apply_symm_apply, hA, A.apply_symm_apply, ← Diffeomorph.compRightComplexAlgEquiv_symm,
-      AlgEquiv.apply_symm_apply]
-  have hB' (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), N; 𝓘(ℝ, ℂ), ℂ⟯) h :
-      B.symm (g • h) = Φ.symm.symm.compRightComplexAlgEquiv g • B.symm h := by
-    refine B.injective ?_
-    rw [B.apply_symm_apply, hB, B.apply_symm_apply, Diffeomorph.symm_symm,
-      ← Diffeomorph.compRightComplexAlgEquiv_symm, AlgEquiv.symm_apply_apply]
   have hP := comp_comp_mem_sectionClassicalPseudodifferentialOperators_of_map_smul Φ.symm h
-    (A := A.symm.toLinearMap) (B := B.symm.toLinearMap) hA' hB'
+    (A := A.symm.toLinearMap) (B := B.symm.toLinearMap)
+    (A.symm_map_smul_compRightComplexAlgEquiv hA)
+    (B.symm_map_smul_compRightComplexAlgEquiv (Ψ := Φ.symm) hB)
   convert hP using 1
   ext s x
   simp

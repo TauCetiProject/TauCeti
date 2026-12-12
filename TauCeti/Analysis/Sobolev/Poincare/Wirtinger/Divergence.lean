@@ -129,7 +129,7 @@ private theorem abs_integral_mul_le_of_integral_eq_zero {p r : ℝ≥0∞} [Fact
   have hgrad : eLpNorm (∇ (φ : E → ℝ)) q μ ≠ ⊤ :=
     (φ.hasCompactSupport.memLp_gradient (φ.contDiff.of_le (by simp))).eLpNorm_ne_top
   have hφs : MemLp (fun x => (φ : E → ℝ) x - c) s (μ.restrict B) :=
-    hSP.trans_lt (by
+    (memLp_iff_eLpNorm_of_ne_zero (ENNReal.HolderConjugate.ne_zero s r)).2 <| hSP.trans_lt (by
       refine ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.ofReal_lt_top ?_) ?_
       · exact (ENNReal.rpow_ne_top_of_ne_zero hB0 hBt).lt_top
       · exact (eLpNorm_mono_measure _ Measure.restrict_le_self).trans_lt hgrad.lt_top)
@@ -272,9 +272,7 @@ theorem exists_memLp_forall_integral_mul_eq_integral_inner_gradient_of_halfSpace
       by_cases hφx : (φ : E → ℝ) x = 0
       · simp [hφx]
       have hxH : x ∈ H := φ.tsupport_subset (subset_tsupport _ hφx)
-      have hρH : ρ x ∉ H := fun hm =>
-        lt_asymm ((inner_hyperplaneReflection_lt_iff hν c₀).2 ((hH x).1 hxH)) ((hH _).1 hm)
-      simp [h', hx fun hm => hρH hm.2]
+      simp [h', hx fun hm => hyperplaneReflection_notMem hν hH hxH hm.2]
     have hψ := hFφ (TestFunction.monoCLM ℝ φ)
     rw [TestFunction.coe_monoCLM_of_le le_rfl le_top] at hψ
     rw [← integral_congr_ae hzero]

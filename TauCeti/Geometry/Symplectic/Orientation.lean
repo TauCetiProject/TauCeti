@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 public import TauCeti.LinearAlgebra.Complex.Orientation
 public import TauCeti.LinearAlgebra.Orientation.Prod
 
+import TauCeti.Geometry.Symplectic.Darboux.EuclideanBasis
 import TauCeti.Geometry.Symplectic.ExistsCompatible
 import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 import TauCeti.LinearAlgebra.Basis.Fin
@@ -68,6 +69,9 @@ space, and the product law computes the orientation of a product such as
 
 ## Main results
 
+* `TauCeti.SymplecticForm.orientation_rescale_of_neg_of_even`,
+  `TauCeti.SymplecticForm.orientation_rescale_of_neg_of_odd`: rescaling by `c < 0` keeps the
+  symplectic orientation when half the dimension is even and reverses it when it is odd.
 * `TauCeti.SymplecticForm.orientation_prod`: the symplectic orientation of a direct sum is the
   product of the symplectic orientations.
 * `TauCeti.SymplecticForm.orientation_stdSymplecticForm_real`: the standard symplectic form on
@@ -183,6 +187,22 @@ theorem orientation_rescale_of_pos (ω : SymplecticForm V) {c : ℝ} (hc : 0 < c
   rw [orientation_rescale, Module.Ray.units_smul_of_pos]
   simpa using pow_pos hc _
 
+/-- Negative rescaling preserves the symplectic orientation when half the dimension, `k / 2`, is
+even. -/
+theorem orientation_rescale_of_neg_of_even (ω : SymplecticForm V) {c : ℝ} (hc : c < 0)
+    (he : Even (k / 2)) (hk : finrank ℝ V = k) :
+    (ω.rescale c hc.ne).orientation hk = ω.orientation hk := by
+  rw [orientation_rescale, Module.Ray.units_smul_of_pos]
+  simpa using he.pow_pos hc.ne
+
+/-- Negative rescaling reverses the symplectic orientation when half the dimension, `k / 2`, is
+odd. -/
+theorem orientation_rescale_of_neg_of_odd (ω : SymplecticForm V) {c : ℝ} (hc : c < 0)
+    (ho : Odd (k / 2)) (hk : finrank ℝ V = k) :
+    (ω.rescale c hc.ne).orientation hk = -ω.orientation hk := by
+  rw [orientation_rescale, Module.Ray.units_smul_of_neg]
+  simpa using ho.pow_neg hc
+
 /-- **The symplectic orientation of a direct sum** `ω₁ ⊕ ω₂` is the product of the symplectic
 orientations of `ω₁` and `ω₂`. -/
 theorem orientation_prod [FiniteDimensional ℝ W] (ω₁ : SymplecticForm V) (ω₂ : SymplecticForm W)
@@ -217,16 +237,16 @@ basis `((1, 0), (0, 1))`. -/
 theorem orientation_stdSymplecticForm_real (hk : finrank ℝ (ℝ × ℝ) = 2) :
     (stdSymplecticForm (V := ℝ)).orientation hk = (Basis.finTwoProd ℝ).orientation := by
   have h : 1 * 2 = 2 := rfl
-  let e : Fin 1 × Fin 2 ≃ Fin 2 := finProdFinEquiv.trans (finCongr h)
-  have hb : (stdSymplecticForm (V := ℝ)).IsDarbouxBasis ((Basis.finTwoProd ℝ).reindex e.symm) := by
-    -- The Darboux pair is `q = (1, 0)` and `p = (0, 1)`.
-    have h₀ : finProdFinEquiv ((0 : Fin 1), (0 : Fin 2)) = 0 := rfl
-    have h₁ : finProdFinEquiv ((0 : Fin 1), (1 : Fin 2)) = 1 := rfl
-    refine ⟨fun i j ↦ ?_, fun i j ↦ ?_, fun i j ↦ ?_⟩ <;> fin_cases i <;> fin_cases j <;>
-      simp [e, stdSymplecticForm_apply, h₀, h₁]
-  rw [← hb.orientation_reindex hk h]
+  rw [← isDarbouxBasis_stdDarbouxBasisReal.orientation_reindex hk h]
   congr 1
-  exact Basis.eq_of_apply_eq fun i ↦ by simp [e]
+  -- The interleaved order lists `q = (1, 0)` before `p = (0, 1)`.
+  refine Basis.eq_of_apply_eq fun i ↦ ?_
+  -- Evaluate `finProdFinEquiv.symm` on the literals `0` and `1` of `Fin (1 * 2)`.
+  have h₀ : finProdFinEquiv.symm (0 : Fin (1 * 2)) = ((0 : Fin 1), (0 : Fin 2)) := rfl
+  have h₁ : finProdFinEquiv.symm (1 : Fin (1 * 2)) = ((0 : Fin 1), (1 : Fin 2)) := rfl
+  fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, finCongr_refl, Equiv.trans_refl,
+    Basis.coe_reindex, Function.comp_apply, Basis.finTwoProd_zero, Basis.finTwoProd_one, h₀, h₁]
+  exacts [stdDarbouxBasisReal_zero 0, stdDarbouxBasisReal_one 0]
 
 /-- The symplectic orientation of `ds ∧ dt + ω` on `ℝ × (ℝ × V)`, the direct sum of the standard
 symplectic form of the plane `ℝ²_(s,t)` with `ω`, reassociated, is the product of the standard

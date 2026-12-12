@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.Witten
-public import TauCeti.Geometry.Manifold.Riemannian.Codifferential
+public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Symbol
 public import TauCeti.Geometry.Manifold.DifferentialForm.Tensoriality
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.DeRham.DegreeZero
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Green
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Divergence.Basic
 
@@ -82,8 +84,12 @@ boundaryless manifold the Witten-harmonic functions are exactly the multiples of
 `f = x²` on the line and `t > 0` this ground state is the Gaussian `e^{-t x²}` of the harmonic
 oscillator.
 
-The Hilbert-space realization of `Δ_t` as a self-adjoint operator and its spectral analysis as
-`t → ∞` are not treated here.
+The realization of `Δ_t` as a self-adjoint operator on square-integrable forms is in
+`TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.Witten`, for which this file also provides
+`d_t^*` and `Δ_t` on compactly supported forms
+(`TauCeti.compactlySupportedForms.wittenCodifferential`,
+`TauCeti.compactlySupportedForms.wittenLaplacian`); its spectral analysis as `t → ∞` is not
+treated here.
 
 ## Main definitions
 
@@ -92,6 +98,8 @@ The Hilbert-space realization of `Δ_t` as a self-adjoint operator and its spect
 * `TauCeti.wittenHessianTerm`: the Hessian term `K_f`, the coefficient of `t` in `Δ_t`.
 * `TauCeti.wittenHessianEnd`: the Hessian term at a point, an endomorphism of the alternating forms
   on the tangent space there.
+* `TauCeti.compactlySupportedForms.wittenCodifferential`,
+  `TauCeti.compactlySupportedForms.wittenLaplacian`: `d_t^*` and `Δ_t` on compactly supported forms.
 
 ## Main results
 
@@ -356,6 +364,72 @@ theorem wittenLaplacian_mem_compactlySupportedForms (o : Manifold.Orientation I 
   SmoothForm.laplacian_mem_compactlySupportedForms (wittenExtDerivₗ_mem_compactlySupportedForms f t)
     (wittenCodifferential_mem_compactlySupportedForms o f t) hkl hα
 
+namespace compactlySupportedForms
+
+/-- The Witten codifferential `d_t^*` of compactly supported smooth forms, which does not enlarge
+supports. -/
+def wittenCodifferential (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) (t : ℝ)
+    (hkl : k + 1 + l = m) :
+    compactlySupportedForms I M (k + 1) →ₗ[ℝ] compactlySupportedForms I M k :=
+  (TauCeti.wittenCodifferential o f t hkl).restrict fun _ ↦
+    wittenCodifferential_mem_compactlySupportedForms o f t hkl
+
+/-- The Witten codifferential of a compactly supported form is its Witten codifferential as a
+smooth form. -/
+@[simp]
+theorem coe_wittenCodifferential (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯)
+    (t : ℝ) (hkl : k + 1 + l = m) (β : compactlySupportedForms I M (k + 1)) :
+    (wittenCodifferential o f t hkl β : SmoothForm I M ℝ k) =
+      TauCeti.wittenCodifferential o f t hkl β :=
+  (rfl)
+
+/-- At `t = 0` the Witten codifferential of compactly supported forms is the codifferential. -/
+@[simp]
+theorem wittenCodifferential_zero (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯)
+    (hkl : k + 1 + l = m) : wittenCodifferential o f 0 hkl = codifferential o hkl := by
+  ext β : 2
+  simp
+
+/-- The Witten codifferential of compactly supported forms does not depend on the orientation. -/
+@[simp]
+theorem wittenCodifferential_neg_orientation (o : Manifold.Orientation I M (Fin m))
+    (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + l = m) :
+    wittenCodifferential (-o) f t hkl = wittenCodifferential o f t hkl := by
+  ext β : 2
+  simp
+
+/-- The Witten Laplacian `Δ_t` of compactly supported smooth forms, which does not enlarge
+supports. -/
+def wittenLaplacian (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) (t : ℝ)
+    (hkl : k + l = m) : compactlySupportedForms I M k →ₗ[ℝ] compactlySupportedForms I M k :=
+  (TauCeti.wittenLaplacian o f t hkl).restrict fun _ ↦
+    wittenLaplacian_mem_compactlySupportedForms o f t hkl
+
+/-- The Witten Laplacian of a compactly supported form is its Witten Laplacian as a smooth
+form. -/
+@[simp]
+theorem coe_wittenLaplacian (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) (t : ℝ)
+    (hkl : k + l = m) (α : compactlySupportedForms I M k) :
+    (wittenLaplacian o f t hkl α : SmoothForm I M ℝ k) = TauCeti.wittenLaplacian o f t hkl α :=
+  (rfl)
+
+/-- At `t = 0` the Witten Laplacian of compactly supported forms is the Hodge Laplacian. -/
+@[simp]
+theorem wittenLaplacian_zero (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯)
+    (hkl : k + l = m) : wittenLaplacian o f 0 hkl = hodgeLaplacian o hkl := by
+  ext α : 2
+  simp
+
+/-- The Witten Laplacian of compactly supported forms does not depend on the orientation. -/
+@[simp]
+theorem wittenLaplacian_neg_orientation (o : Manifold.Orientation I M (Fin m))
+    (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + l = m) :
+    wittenLaplacian (-o) f t hkl = wittenLaplacian o f t hkl := by
+  ext α : 2
+  simp
+
+end compactlySupportedForms
+
 /-- **`e^{-t f}` is Witten-harmonic**: `Δ_t e^{-t f} = 0`, since `d_t` annihilates `e^{-t f}`.
 For `f = x²` on the line and `t > 0` this is the Gaussian ground state `e^{-t x²}` of the harmonic
 oscillator. -/
@@ -387,7 +461,7 @@ theorem wittenCodifferential_eq_add_smul_gradInteriorₗ (o : Manifold.Orientati
   have h1 := ContMDiffMap.expMul_mul_expMul_neg f t
   simp only [ContMDiffMap.expMul_apply] at h1
   have he := LinearMap.congr_fun (expSMulEquiv_eq_funSMulₗ (k := k + 1) f (-t)) β
-  rw [LinearEquiv.coe_coe] at he
+  rw [LinearEquiv.coe_toLinearMap] at he
   rw [wittenCodifferential_def, he, SmoothForm.codifferential_funSMulₗ]
   apply Subtype.ext
   funext x
@@ -616,7 +690,7 @@ theorem wittenHessianEnd_zero (o : Manifold.Orientation I M (Fin m)) (f : C^∞�
   conv_lhs => rw [hα, wittenHessianTerm_ofFunction, SmoothForm.coe_funSMulₗ]
   -- `g x` is `α(x)` at the empty tuple, by `ContMDiffMap.coeFn_mk`.
   have hg : g x = α.val x 0 := congrFun (ContMDiffMap.coeFn_mk _ α.contMDiff_apply_zero) x
-  simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul, hg, mul_comm]
+  simp only [smul_apply, smul_eq_mul, hg, mul_comm]
 
 /-- **In the top degree the Hessian term at a point is multiplication by `-(Δf)(x)`**, for the
 Hodge Laplacian `Δf = -div grad f` of `f`. -/

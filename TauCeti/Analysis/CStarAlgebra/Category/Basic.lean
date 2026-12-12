@@ -13,6 +13,7 @@ public import TauCeti.CategoryTheory.Dagger.Basic
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.CategoryTheory.Dagger.Polarization
+import TauCeti.CategoryTheory.Linear.Endomorphism
 
 /-!
 # C*-categories
@@ -35,6 +36,8 @@ is stated as `f ≫ dagger f = g ≫ dagger g` for an endomorphism `g` of `X`; i
 * `TauCeti.CStarCategory.norm_comp_dagger_sq_le` and `TauCeti.CStarCategory.norm_dagger_comp_sq_le`:
   norm Cauchy–Schwarz inequalities.
 * `TauCeti.CStarCategory.norm_comp_dagger_le_polarization`: polarization norm bound.
+* `TauCeti.CStarCategory.exists_ne_zero_smul_id_eq_dagger_comp`: if the endomorphisms of `Y`
+  are scalars, `dagger e ≫ e` is a nonzero multiple of `𝟙 Y` for nonzero `e` into `Y`.
 * `TauCeti.CStarCategory.norm_id`, `TauCeti.CStarCategory.isZero_iff_norm_id_eq_zero`, and
   `TauCeti.CStarCategory.not_isZero_iff_norm_id_eq_one`: zero-object vs nonzero identity norms,
   together with norm formulas for unitary arrows.
@@ -170,6 +173,15 @@ theorem norm_dagger_comp_self (f : X ⟶ Y) : ‖dagger f ≫ f‖ = ‖f‖ ^ 2
 /-- An arrow `f` with `f f† = 0`, that is `dagger f ≫ f = 0`, is zero. -/
 @[simp] theorem dagger_comp_self_eq_zero {f : X ⟶ Y} : dagger f ≫ f = 0 ↔ f = 0 := by
   rw [← norm_eq_zero, norm_dagger_comp_self, pow_eq_zero_iff two_ne_zero, norm_eq_zero]
+
+/-- If every endomorphism of `Y` is a scalar, then `dagger e ≫ e` is a nonzero multiple of the
+identity of `Y` for every nonzero `e : Z ⟶ Y`. -/
+theorem exists_ne_zero_smul_id_eq_dagger_comp (hY : Function.Surjective (algebraMap ℂ (End Y)))
+    {e : Z ⟶ Y} (he : e ≠ 0) : ∃ c : ℂ, c ≠ 0 ∧ c • 𝟙 Y = dagger e ≫ e := by
+  obtain ⟨c, hc⟩ := End.exists_smul_id_eq_of_surjective hY (dagger e ≫ e)
+  refine ⟨c, ?_, hc⟩
+  rintro rfl
+  exact he (dagger_comp_self_eq_zero.1 (by simpa using hc.symm))
 
 /-- Norm Cauchy–Schwarz inequality for `f ≫ dagger g`:
 `‖f ≫ dagger g‖ ^ 2 ≤ ‖f ≫ dagger f‖ * ‖g ≫ dagger g‖`. -/

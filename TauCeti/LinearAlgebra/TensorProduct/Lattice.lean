@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 public import TauCeti.Algebra.Module.Lattice
+import Mathlib.RingTheory.Finiteness.Bilinear
 
 /-!
 # Tensor products of full lattices

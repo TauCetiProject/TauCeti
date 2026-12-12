@@ -28,6 +28,8 @@ by pre-composition.
   transformation from the points functor of `K` to the points functor of `H`.
 * `CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply`: pointwise contravariance under composition
   of coordinate morphisms.
+* `BialgHom.mapDomain_extendPoint`: a morphism of groups commutes with extending ground-ring-valued
+  points.
 * `TauCeti.CommHopfAlgCat.pointsFunctor`: the contravariant functor
   `(CommHopfAlgCat R)ᵒᵖ ⥤ CommAlgCat R ⥤ GrpCat`.
 * `CommHopfAlgCat.grpObj`: the underlying object of the represented group object.
@@ -43,6 +45,10 @@ by pre-composition.
   in `CommHopfAlgCat` is `BialgHom.id`.
 * `TauCeti.CommHopfAlgCat.injective_hom_of_comp_eq`: in a commutative square `g ≫ j = i ≫ f`
   with `f` and `i` injective, `g` is injective.
+* `CommHopfAlgCat.Hom.isScalarTower_toAlgebra_comp`: the algebra structures defined by `f`, `g`
+  and `f ≫ g` form a scalar tower.
+* `TauCeti.CommHopfAlgCat.toAlgHom_comp_eq_id_of_comp_eq_id`: a retraction `f ≫ g = 𝟙 H` gives a
+  retraction of the underlying algebra morphisms.
 * `CommHopfAlgCat.autToAlgEquiv`: the group homomorphism `Aut H →* (H ≃ₐ[R] H)`.
 
 ## See also
@@ -127,7 +133,7 @@ theorem _root_.CommHopfAlgCat.Hom.grpObjMap_comp
 /-- The bialgebra equivalence underlying an isomorphism of commutative Hopf algebras has the
 forward morphism of the isomorphism as its underlying bialgebra morphism. -/
 theorem coe_ofIso {H K : _root_.CommHopfAlgCat.{u} R} (e : H ≅ K) :
-    ((_root_.CommHopfAlgCat.ofIso e : H ≃ₐc[R] K) : H →ₐc[R] K) = e.hom.hom :=
+    (_root_.CommHopfAlgCat.ofIso e : H ≃ₐc[R] K).toBialgHom = e.hom.hom :=
   (rfl)
 
 /-- The underlying bialgebra morphism of the identity in `CommHopfAlgCat R` is `BialgHom.id`.
@@ -148,6 +154,25 @@ theorem injective_hom_of_comp_eq {H K P Q : _root_.CommHopfAlgCat.{v} R} {f : H 
     exact hf.comp hi
   rw [BialgHom.coe_comp] at hcomp
   exact hcomp.of_comp
+
+/-- For morphisms `f : H ⟶ K` and `g : K ⟶ L` of commutative Hopf algebras, the algebra structures
+defined by `f`, `g` and `f ≫ g` form a scalar tower `H → K → L`. -/
+theorem _root_.CommHopfAlgCat.Hom.isScalarTower_toAlgebra_comp
+    {H K L : _root_.CommHopfAlgCat.{v} R} (f : H ⟶ K) (g : K ⟶ L) :
+    letI := f.hom.toAlgHom.toAlgebra
+    letI := g.hom.toAlgHom.toAlgebra
+    letI := (f ≫ g).hom.toAlgHom.toAlgebra
+    IsScalarTower H K L :=
+  letI := f.hom.toAlgHom.toAlgebra
+  letI := g.hom.toAlgHom.toAlgebra
+  letI := (f ≫ g).hom.toAlgHom.toAlgebra
+  .of_algebraMap_eq fun x ↦ by simp [RingHom.algebraMap_toAlgebra]
+
+/-- If `f ≫ g = 𝟙 H` in `CommHopfAlgCat R`, then the underlying algebra morphism of `g` is a
+retraction of that of `f`. -/
+theorem toAlgHom_comp_eq_id_of_comp_eq_id {H K : _root_.CommHopfAlgCat.{v} R} {f : H ⟶ K}
+    {g : K ⟶ H} (h : f ≫ g = 𝟙 H) : g.hom.toAlgHom.comp f.hom.toAlgHom = AlgHom.id R H :=
+  AlgHom.ext fun x ↦ congrArg (fun φ : H ⟶ H ↦ φ.hom x) h
 
 /-- Viewing a Hopf-algebra automorphism `e : Aut H` as an `R`-algebra equivalence `H ≃ₐ[R] H` is a
 group homomorphism. -/
@@ -211,6 +236,20 @@ lemma _root_.CommHopfAlgCat.Hom.mapPointsFunctor_naturality_apply
     HopfAlgebra.mapPoints (H := H) χ ((mapPointsFunctor φ).app A f) =
       (mapPointsFunctor φ).app B (HopfAlgebra.mapPoints (H := K) χ f) := by
   exact DFunLike.congr_fun (BialgHom.mapValue_mapDomain φ.hom χ.hom).symm f
+
+/-- A morphism `φ : G ⟶ G'` of affine groups with coordinate map `φ` commutes with extending
+ground-ring-valued points: `φ(g_A) = φ(g)_A` for an `R`-point `g` of `G`. -/
+-- Not `@[simp]`: `simp` never matches its left-hand side (the carrier `points A` is reduced first);
+-- use it by name.
+theorem _root_.BialgHom.mapDomain_extendPoint {H H' : Type*} [Semiring H]
+    [Semiring H'] [_root_.HopfAlgebra R H] [_root_.HopfAlgebra R H'] (φ : H' →ₐc[R] H)
+    (A : CommAlgCat R) (g : TauCeti.HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    φ.mapDomain (TauCeti.HopfAlgebra.extendPoint H A g) =
+      TauCeti.HopfAlgebra.extendPoint H' A (φ.mapDomain g) := by
+  -- Both sides are post- and precomposition, which commute.
+  rw [TauCeti.HopfAlgebra.extendPoint_apply, TauCeti.HopfAlgebra.extendPoint_apply,
+    ← AlgHom.mapValue_apply, ← AlgHom.mapValue_apply]
+  exact DFunLike.congr_fun (φ.mapValue_mapDomain (Algebra.ofId R A)) g
 
 /-- Pre-composition with a surjective coordinate morphism is injective on points. -/
 lemma _root_.CommHopfAlgCat.Hom.mapPointsFunctor_app_injective_of_surjective

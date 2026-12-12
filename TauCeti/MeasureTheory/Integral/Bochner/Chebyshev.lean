@@ -19,7 +19,7 @@ public section
 namespace MeasureTheory
 
 /-- Chebyshev's integral inequality under almost-everywhere comonotonicity of two copies. -/
-theorem integral_mul_integral_le_integral_mul_of_ae_ae {α : Type*} [MeasurableSpace α]
+theorem Integrable.integral_mul_integral_le_integral_mul_of_ae_ae {α : Type*} [MeasurableSpace α]
     {μ : Measure α} [IsProbabilityMeasure μ] {f g : α → ℝ}
     (hf : Integrable f μ) (hg : Integrable g μ) (hfg : Integrable (fun x ↦ f x * g x) μ)
     (hc : ∀ᵐ x ∂μ, ∀ᵐ y ∂μ, 0 ≤ (f x - f y) * (g x - g y)) :

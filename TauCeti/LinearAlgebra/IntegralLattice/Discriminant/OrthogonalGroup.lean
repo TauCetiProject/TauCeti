@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.OrthogonalGroup
-public import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.Quadratic
+public import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.Operations
 public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Group
+public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Reflection
 public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
+import TauCeti.LinearAlgebra.QuadraticForm.Prod
 
 /-!
 # The action of the isometry group on the discriminant form
@@ -25,6 +27,10 @@ Its kernel, the *discriminant kernel* `Õ(L)`, consists of the self-isometries a
 index in `O(L)`, since `A_L` is finite. It contains the principal congruence subgroup of every
 level `d` with `d • A_L = 0`; it contains `-1` exactly when `A_L` is `2`-elementary; it is all of
 `O(L)` when `L` is unimodular; and conjugation by an isometry `L ≅ M` carries `Õ(L)` onto `Õ(M)`.
+
+An orthogonal sum `f ⊥ g` lies in `Õ(L ⊥ M)` exactly when `f ∈ Õ(L)` and `g ∈ Õ(M)`. When `L` is
+even unimodular, `A_L = 0` and the discriminant form of `L ⊥ M` is that of `M`, so surjectivity of
+`O(M) → O(q_M)` passes to `O(L ⊥ M) → O(q_{L ⊥ M})` through the isometries `1 ⊥ g`.
 
 ## Main definitions
 
@@ -45,6 +51,9 @@ level `d` with `d • A_L = 0`; it contains `-1` exactly when `A_L` is `2`-eleme
   unit `u` of `ℤ` acts on `A_L` as multiplication by `u`.
 * `TauCeti.IntegralLattice.Isometry.neg_mem_discriminantKernel_iff`: `-1 ∈ Õ(L)` exactly when
   `2 • A_L = 0`.
+* `TauCeti.IntegralLattice.Isometry.rootReflection_mem_discriminantKernel` and
+  `TauCeti.IntegralLattice.Isometry.negRootReflection_mem_discriminantKernel`: reflections in
+  lattice vectors of norm `2` and `-2` lie in `Õ(L)`.
 * `TauCeti.IntegralLattice.IsUnimodular.discriminantKernel_eq_top`: `Õ(L) = O(L)` for unimodular
   `L`.
 * `TauCeti.IntegralLattice.Isometry.map_conjMulEquiv_discriminantKernel`: conjugation by an
@@ -55,6 +64,10 @@ level `d` with `d • A_L = 0`; it contains `-1` exactly when `A_L` is `2`-eleme
   `TauCeti.IntegralLattice.Isometry.discriminantOrthogonalHom_surjective_iff`: an isometry
   `L ≅ M` intertwines `O(L) →* O(q_L)` and `O(M) →* O(q_M)`, so one is surjective exactly when
   the other is.
+* `TauCeti.IntegralLattice.Isometry.orthogonalSum_mem_discriminantKernel_iff`: `f ⊥ g ∈ Õ(L ⊥ M)`
+  exactly when `f ∈ Õ(L)` and `g ∈ Õ(M)`.
+* `TauCeti.IntegralLattice.IsUnimodular.discriminantOrthogonalHom_orthogonalSum_surjective`: for
+  `L` even unimodular, if `O(M) → O(q_M)` is surjective then so is `O(L ⊥ M) → O(q_{L ⊥ M})`.
 
 ## References
 
@@ -200,6 +213,24 @@ theorem neg_mem_discriminantKernel_iff :
   · rw [LinearEquiv.neg_apply, FunLike.coe_one_eq_id, id_eq, neg_eq_iff_add_eq_zero, ← two_zsmul]
     exact h a
 
+/-- The reflection in a lattice vector of norm `2` lies in the discriminant kernel: it moves a dual
+vector `y` by `-B(x, y) • x`, an integral multiple of the lattice vector `x`. -/
+theorem rootReflection_mem_discriminantKernel (x : L) (hx : L.integralNorm x = 2) :
+    rootReflection x hx ∈ discriminantKernel L := by
+  refine mem_discriminantKernel_iff.mpr fun y hy ↦ ?_
+  rw [rootReflection_apply, sub_sub_cancel_left, L.isSymm.eq, ← L.dualPairing_cast ⟨y, hy⟩ x,
+    Int.cast_smul_eq_zsmul]
+  exact neg_mem (Submodule.smul_mem _ _ x.property)
+
+/-- The reflection in a lattice vector of norm `-2` lies in the discriminant kernel: it moves a dual
+vector `y` by `B(x, y) • x`, an integral multiple of the lattice vector `x`. -/
+theorem negRootReflection_mem_discriminantKernel (x : L) (hx : L.integralNorm x = -2) :
+    negRootReflection x hx ∈ discriminantKernel L := by
+  refine mem_discriminantKernel_iff.mpr fun y hy ↦ ?_
+  rw [negRootReflection_apply, add_sub_cancel_left, L.isSymm.eq, ← L.dualPairing_cast ⟨y, hy⟩ x,
+    Int.cast_smul_eq_zsmul]
+  exact Submodule.smul_mem _ _ x.property
+
 /-! ### Conjugation -/
 
 variable {W : Type*} [AddCommGroup W] [Module ℚ W] {M : IntegralLattice W}
@@ -312,6 +343,24 @@ theorem discriminantOrthogonalHom_surjective_iff [L.IsNondegenerate] [M.IsNondeg
     funext (discriminantOrthogonalHom_conjMulEquiv hL hM e)
   rw [← e.conjMulEquiv.surjective.of_comp_iff, h, EquivLike.comp_surjective]
 
+/-! ### Orthogonal sums -/
+
+/-- An orthogonal sum of self-isometries acts trivially on the discriminant group of `L ⊥ M`
+exactly when each summand acts trivially on its own discriminant group. -/
+@[simp]
+theorem orthogonalSum_mem_discriminantKernel_iff {f : Isometry L L} {g : Isometry M M} :
+    f.orthogonalSum g ∈ discriminantKernel (L.orthogonalSum M) ↔
+      f ∈ discriminantKernel L ∧ g ∈ discriminantKernel M := by
+  simp only [discriminantKernel, MonoidHom.mem_ker, discriminantGroupHom_apply]
+  refine ⟨fun h ↦ ⟨LinearEquiv.ext fun a ↦ ?_, LinearEquiv.ext fun b ↦ ?_⟩, fun ⟨hf, hg⟩ ↦ ?_⟩
+  · simpa [h] using (congrArg Prod.fst (discriminantGroupOrthogonalSumEquiv_orthogonalSum
+      f g ((L.discriminantGroupOrthogonalSumEquiv M).symm (a, 0)))).symm
+  · simpa [h] using (congrArg Prod.snd (discriminantGroupOrthogonalSumEquiv_orthogonalSum
+      f g ((L.discriminantGroupOrthogonalSumEquiv M).symm (0, b)))).symm
+  · refine LinearEquiv.ext fun c ↦ (L.discriminantGroupOrthogonalSumEquiv M).injective ?_
+    rw [discriminantGroupOrthogonalSumEquiv_orthogonalSum, hf, hg]
+    simp only [FunLike.coe_one_eq_id, id_eq]
+
 end Isometry
 
 variable {V : Type*} [AddCommGroup V] [Module ℚ V]
@@ -325,6 +374,41 @@ theorem IsUnimodular.discriminantKernel_eq_top {L : IntegralLattice V} (hL : L.I
   intro g _
   rw [Isometry.discriminantKernel, MonoidHom.mem_ker]
   exact LinearEquiv.ext fun a ↦ Subsingleton.elim _ _
+
+variable {W : Type*} [AddCommGroup W] [Module ℚ W] {L : IntegralLattice V} {M : IntegralLattice W}
+
+/-- **Adding an even unimodular summand preserves discriminant surjectivity.** Let `L` be even
+unimodular and `M` even nondegenerate. If every isometry of the discriminant form of `M` is induced
+by an isometry of `M`, then every isometry of the discriminant form of `L ⊥ M` is induced by an
+isometry of `L ⊥ M`. -/
+theorem IsUnimodular.discriminantOrthogonalHom_orthogonalSum_surjective (hLu : L.IsUnimodular)
+    (hL : L.IsEven) (hM : M.IsEven) [M.IsNondegenerate] [(L.orthogonalSum M).IsNondegenerate]
+    (h : Function.Surjective (Isometry.discriminantOrthogonalHom M hM)) :
+    Function.Surjective (Isometry.discriminantOrthogonalHom (L.orthogonalSum M)
+      ((L.isEven_orthogonalSum_iff M).mpr ⟨hL, hM⟩)) := by
+  have : L.IsNondegenerate := ⟨hLu.nondegenerate⟩
+  let : Unique (L.discriminantQuadraticModule hL) :=
+    @uniqueOfSubsingleton _ (L.isUnimodular_iff_subsingleton_discriminantGroup.mp hLu) 0
+  -- The discriminant form of `L ⊥ M` is that of `M`, by deleting the trivial factor `A_L`.
+  let ψ := (discriminantQuadraticIsometryOrthogonalSum L M hL hM).trans
+    (QuadraticMap.IsometryEquiv.uniqueProd _ _)
+  -- Since `A_L = 0`, a preimage of `σ` is `1 ⊥ g`, where `g ∈ O(M)` induces `σ` read on `A_M`.
+  intro σ
+  obtain ⟨g, hg⟩ := h (ψ.orthogonalGroupCongr σ)
+  refine ⟨(1 : Isometry L L).orthogonalSum g, ψ.orthogonalGroupCongr.injective ?_⟩
+  rw [← hg]
+  refine Subtype.ext <| LinearEquiv.ext fun a ↦ ?_
+  simp only [QuadraticMap.IsometryEquiv.coe_orthogonalGroupCongr_apply,
+    Isometry.coe_discriminantOrthogonalHom, Isometry.discriminantGroupHom_apply]
+  -- `ψ` reads off the `A_M`-component of the canonical splitting `A_(L ⊥ M) ≃ A_L × A_M`.
+  have hψ (x) : ψ x = (L.discriminantGroupOrthogonalSumEquiv M x).2 :=
+    (QuadraticMap.IsometryEquiv.uniqueProd_apply _ _ _).trans
+      (congrArg Prod.snd (discriminantQuadraticIsometryOrthogonalSum_apply L M hL hM x))
+  obtain ⟨c, rfl⟩ := EquivLike.surjective ψ a
+  rw [QuadraticMap.IsometryEquiv.symm_apply_apply, hψ, hψ]
+  -- The carrier of the discriminant quadratic module is definitionally the discriminant group,
+  -- which `rw` cannot see through; the naturality statement applies up to this unfolding.
+  exact congrArg Prod.snd (discriminantGroupOrthogonalSumEquiv_orthogonalSum 1 g c)
 
 end IntegralLattice
 

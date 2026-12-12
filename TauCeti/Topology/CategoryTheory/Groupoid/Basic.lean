@@ -20,7 +20,9 @@ subspace topology from the product of total-arrow spaces. There is no topology o
 hom types and no separation assumption on the arrow space.
 
 Inversion is a homeomorphism, units embed the object space, and openness of source and target
-are equivalent, as is their being local homeomorphisms. These facts let smooth groupoids use the
+are equivalent, as is their being local homeomorphisms. Composites of converging families of
+composable arrows converge to the composite of the limits
+(`Filter.Tendsto.totalComp`). These facts let smooth groupoids use the
 same topology when their smooth structure is forgotten.
 
 When the source is an open map, composition is open: every arrow near a composite `a ≫ b` is a
@@ -87,6 +89,45 @@ theorem inverseHomeomorph_apply (a : Quiver.Total C) :
 theorem inverseHomeomorph_symm_apply (a : Quiver.Total C) :
     (inverseHomeomorph C).symm a = ⟨a.right, a.left, inv a.hom⟩ := (rfl)
 
+/-- Precomposition by a fixed arrow is continuous on the source fibre over its target. -/
+theorem continuous_comp_const_left (g : Quiver.Total C) :
+    Continuous (fun a : {a : Quiver.Total C // a.left = g.right} ↦
+      g.comp a.val a.property.symm) :=
+  continuous_comp.comp
+    ((continuous_const.prodMk continuous_subtypeVal).subtype_mk fun a ↦ a.property.symm)
+
+/-- Right translation by `g` in geometric multiplication order, namely precomposition by `g`
+in categorical order, is a homeomorphism from the source fibre over its target to the source
+fibre over its source. -/
+noncomputable def rightMulHomeomorph (g : Quiver.Total C) :
+    {a : Quiver.Total C // a.left = g.right} ≃ₜ {a : Quiver.Total C // a.left = g.left} where
+  toFun a := ⟨g.comp a.val a.property.symm, Quiver.Total.comp_left ..⟩
+  invFun b := ⟨(⟨g.right, g.left, inv g.hom⟩ : Quiver.Total C).comp b.val b.property.symm,
+    Quiver.Total.comp_left ..⟩
+  left_inv a := Subtype.ext (Quiver.Total.inv_comp_comp g a.val a.property.symm _)
+  right_inv b := Subtype.ext (Quiver.Total.comp_inv_comp g b.val b.property.symm _)
+  continuous_toFun := (continuous_comp_const_left C g).subtype_mk _
+  continuous_invFun :=
+    (continuous_comp_const_left C ⟨g.right, g.left, inv g.hom⟩).subtype_mk _
+
+@[simp]
+theorem coe_rightMulHomeomorph_apply (g : Quiver.Total C)
+    (a : {a : Quiver.Total C // a.left = g.right}) :
+    (rightMulHomeomorph C g a).val = g.comp a.val a.property.symm :=
+  (rfl)
+
+@[simp]
+theorem coe_rightMulHomeomorph_symm_apply (g : Quiver.Total C)
+    (a : {a : Quiver.Total C // a.left = g.left}) :
+    ((rightMulHomeomorph C g).symm a).val =
+      (⟨g.right, g.left, inv g.hom⟩ : Quiver.Total C).comp a.val a.property.symm :=
+  (rfl)
+
+@[simp]
+theorem rightMulHomeomorph_apply_unit (g : Quiver.Total C) :
+    rightMulHomeomorph C g ⟨⟨g.right, g.right, 𝟙 g.right⟩, rfl⟩ = ⟨g, rfl⟩ :=
+  Subtype.ext g.comp_unit
+
 /-- The object topology is exactly the topology induced by the unit map. -/
 theorem isEmbedding_unit :
     Topology.IsEmbedding (fun x : C ↦ (⟨x, x, 𝟙 x⟩ : Quiver.Total C)) :=
@@ -120,6 +161,18 @@ theorem isOpenMap_target_of_local_source_sections
   (isOpenMap_source_iff_target C).mp (.of_local_sections h)
 
 end IsTopologicalGroupoid
+
+/-- In a topological groupoid, composites of composable arrows converging to `a` and `b` converge
+to `a ≫ b`. -/
+theorem _root_.Filter.Tendsto.totalComp {C : Type*} [Category C] [IsGroupoid C]
+    [TopologicalSpace C] [TopologicalSpace (Quiver.Total C)] [IsTopologicalGroupoid C]
+    {α : Type*} {l : Filter α} {u v : α → Quiver.Total C} {a b : Quiver.Total C}
+    (hu : Filter.Tendsto u l (𝓝 a)) (hv : Filter.Tendsto v l (𝓝 b))
+    (h : ∀ x, (u x).right = (v x).left) (h₀ : a.right = b.left) :
+    Filter.Tendsto (fun x ↦ (u x).comp (v x) (h x)) l (𝓝 (a.comp b h₀)) :=
+  (IsTopologicalGroupoid.continuous_comp.tendsto
+    (⟨(a, b), h₀⟩ : {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left})).comp
+      ((tendsto_subtype_rng (f := fun x ↦ ⟨(u x, v x), h x⟩)).2 (hu.prodMk_nhds hv))
 
 section OpenSource
 

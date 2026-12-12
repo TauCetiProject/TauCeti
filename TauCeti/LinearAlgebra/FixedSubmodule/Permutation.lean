@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.GroupTheory.Perm.Cycle.Factors
 import TauCeti.Algebra.BigOperators.Quotient
-import TauCeti.LinearAlgebra.Matrix.Dual
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 
 /-!
 # Fixed vectors of coordinate permutations
@@ -44,11 +44,11 @@ def permutationFixedEquiv (σ : Perm I) :
   toFun a := ⟨(TauCeti.invariantColouringEquiv σ a).val, by
     apply LinearMap.mem_fixedSubmodule_iff.mpr
     funext i
-    simpa only [coe_coe, funCongrLeft_apply, LinearMap.funLeft_apply, Function.comp_apply]
+    simpa only [coe_toLinearMap, funCongrLeft_apply, LinearMap.funLeft_apply, Function.comp_apply]
       using congrFun (TauCeti.invariantColouringEquiv σ a).property i⟩
   invFun v := (TauCeti.invariantColouringEquiv σ).symm ⟨v.val, by
     funext i
-    simpa only [coe_coe, funCongrLeft_apply, LinearMap.funLeft_apply, Function.comp_apply]
+    simpa only [coe_toLinearMap, funCongrLeft_apply, LinearMap.funLeft_apply, Function.comp_apply]
       using congrFun (LinearMap.mem_fixedSubmodule_iff.mp v.property) i⟩
   left_inv a := (TauCeti.invariantColouringEquiv σ).symm_apply_apply a
   right_inv v := by
@@ -155,7 +155,7 @@ theorem permutationFixedProjection_apply (σ : Perm I)
     (r : Quotient (Perm.SameCycle.setoid σ) → I) (v : I → M) (i : I) :
     (permutationFixedProjection (R := R) σ r v).val i =
       v (r (Quotient.mk _ i)) := by
-  simp only [permutationFixedProjection, LinearMap.comp_apply, coe_coe,
+  simp only [permutationFixedProjection, LinearMap.comp_apply, coe_toLinearMap,
     permutationFixedEquiv_apply, LinearMap.funLeft_apply]
 
 /-- A section-based projection fixes every vector in the fixed submodule. -/

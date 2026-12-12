@@ -1,0 +1,213 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Data.Sym.Sym2
+public import TauCeti.Analysis.SierpinskiGasket.Basic
+
+/-!
+# The level graphs of the Sierpiński gasket
+
+A word `w` of length `m` has the composite map `F_w = sierpinskiIFS.wordMap (List.ofFn w)` of
+the Sierpiński system, the first letter applied last, and the level-`m` cells are the images
+`F_w(K)` of the gasket `K`.
+
+The level-`m` graph approximating the gasket is realised by points of the plane:
+
+* `vertices m` is the finite set `V_m` of the images `F_w pᵢ` of the three corners under the
+  words of length `m`. A junction point shared by two cells is one element of this set.
+* `edges m` is the finite set of unordered pairs `{F_w pᵢ, F_w pᵢ₊₁}`, the sides of the `3^m`
+  small triangles, so that each side is one element of this set.
+* `vertexSet` is the union `V_*` of all the `V_m`.
+
+Both finite sets are built recursively from the previous level: `V_(m+1)` is the union of the
+images of `V_m` under the three maps (`coe_vertices_succ`), and likewise for the
+edges (`coe_edges_succ`). The levels increase (`monotone_vertices`).
+
+The main result is `closure_vertexSet`: every attractor `K` of the Sierpiński system is the
+closure of `V_*`. The corners lie in `K` because each is the fixed point of its map, so
+`V_* ⊆ K`; conversely the images of a corner under all words are dense in `K`, as for any point
+of the attractor of a finite system. These graphs and this density statement are the basis of
+the renormalised graph energies, harmonic functions and Laplacian of Kigami's analysis on the
+gasket.
+
+## References
+
+* J. Kigami, *Harmonic calculus on p.c.f. self-similar sets*, Trans. Amer. Math. Soc. 335
+  (1993), 721–755, Definition 1.6 and Example 8.2.
+* R. S. Strichartz, *Analysis on fractals*, Notices Amer. Math. Soc. 46 (1999), 1199–1208.
+-/
+
+public section
+
+noncomputable section
+
+open Set
+
+namespace TauCeti.SierpinskiGasket
+
+/-! ### The vertices of the level graphs -/
+
+open Classical in
+/-- The vertex set `V_m` of the level-`m` graph: the images `F_w pᵢ` of the three corners under
+the composite maps of the words `w` of length `m`. A junction point, the image of two different
+pairs `(w, i)`, is one point of this set. -/
+def vertices (m : ℕ) : Finset Plane :=
+  Finset.univ.image fun p : (Fin m → Fin 3) × Fin 3 ↦
+    sierpinskiIFS.wordMap (List.ofFn p.1) (corner p.2)
+
+theorem mem_vertices {m : ℕ} {x : Plane} :
+    x ∈ vertices m ↔
+      ∃ (w : Fin m → Fin 3) (i : Fin 3), sierpinskiIFS.wordMap (List.ofFn w) (corner i) = x := by
+  simp [vertices]
+
+/-- The image of a corner under the word `w` is a vertex of the level given by the length
+of `w`. -/
+theorem wordMap_corner_mem_vertices (w : List (Fin 3)) (i : Fin 3) :
+    sierpinskiIFS.wordMap w (corner i) ∈ vertices w.length :=
+  mem_vertices.2 ⟨w.get, i, by rw [List.ofFn_get]⟩
+
+@[simp]
+theorem mem_vertices_zero {x : Plane} : x ∈ vertices 0 ↔ ∃ i, corner i = x := by
+  simp [mem_vertices]
+
+/-- The level-`0` vertices are the three corners. -/
+theorem coe_vertices_zero : (vertices 0 : Set Plane) = range corner := by
+  ext x
+  simp
+
+theorem mem_vertices_succ {m : ℕ} {x : Plane} :
+    x ∈ vertices (m + 1) ↔ ∃ i, ∃ y ∈ vertices m, cellMap i y = x := by
+  constructor
+  · rw [mem_vertices]
+    rintro ⟨w, j, rfl⟩
+    exact ⟨w 0, _, mem_vertices.2 ⟨fun k ↦ w k.succ, j, rfl⟩, by simp [List.ofFn_succ]⟩
+  · rintro ⟨i, y, hy, rfl⟩
+    obtain ⟨w, j, rfl⟩ := mem_vertices.1 hy
+    simpa using wordMap_corner_mem_vertices (i :: List.ofFn w) j
+
+/-- The vertices of level `m + 1` are the images of the vertices of level `m` under the three
+cell maps. -/
+theorem coe_vertices_succ (m : ℕ) :
+    (vertices (m + 1) : Set Plane) = ⋃ i, cellMap i '' vertices m := by
+  ext x
+  simp [mem_vertices_succ]
+
+theorem cellMap_mem_vertices_succ {m : ℕ} (i : Fin 3) {x : Plane} (hx : x ∈ vertices m) :
+    cellMap i x ∈ vertices (m + 1) :=
+  mem_vertices_succ.2 ⟨i, x, hx, rfl⟩
+
+theorem vertices_subset_vertices_succ (m : ℕ) : vertices m ⊆ vertices (m + 1) := by
+  induction m with
+  | zero =>
+    intro x hx
+    obtain ⟨i, rfl⟩ := mem_vertices_zero.1 hx
+    simpa only [(isFixedPt_cellMap i).eq] using
+      cellMap_mem_vertices_succ i (mem_vertices_zero.2 ⟨i, rfl⟩)
+  | succ m ih =>
+    intro x hx
+    obtain ⟨i, y, hy, rfl⟩ := mem_vertices_succ.1 hx
+    exact cellMap_mem_vertices_succ i (ih hy)
+
+/-- The vertex sets increase with the level. -/
+theorem monotone_vertices : Monotone vertices :=
+  monotone_nat_of_le_succ vertices_subset_vertices_succ
+
+/-- Each corner is a vertex of every level. -/
+@[simp]
+theorem corner_mem_vertices (m : ℕ) (i : Fin 3) : corner i ∈ vertices m :=
+  monotone_vertices (Nat.zero_le m) (mem_vertices_zero.2 ⟨i, rfl⟩)
+
+/-! ### The edges of the level graphs -/
+
+open Classical in
+/-- The edge set of the level-`m` graph: the three sides `{F_w pᵢ, F_w pᵢ₊₁}` of every cell of
+level `m`, as unordered pairs of points, so that a side shared by two words is one edge. -/
+def edges (m : ℕ) : Finset (Sym2 Plane) :=
+  Finset.univ.image fun p : (Fin m → Fin 3) × Fin 3 ↦
+    s(sierpinskiIFS.wordMap (List.ofFn p.1) (corner p.2),
+      sierpinskiIFS.wordMap (List.ofFn p.1) (corner (p.2 + 1)))
+
+theorem mem_edges {m : ℕ} {e : Sym2 Plane} :
+    e ∈ edges m ↔
+      ∃ (w : Fin m → Fin 3) (i : Fin 3),
+        s(sierpinskiIFS.wordMap (List.ofFn w) (corner i),
+          sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 1))) = e := by
+  simp [edges]
+
+/-- The image of a side of the triangle under the word `w` is an edge of the level given by the
+length of `w`. -/
+theorem mk_wordMap_corner_mem_edges (w : List (Fin 3)) (i : Fin 3) :
+    s(sierpinskiIFS.wordMap w (corner i), sierpinskiIFS.wordMap w (corner (i + 1))) ∈
+      edges w.length :=
+  mem_edges.2 ⟨w.get, i, by rw [List.ofFn_get]⟩
+
+@[simp]
+theorem mem_edges_zero {e : Sym2 Plane} : e ∈ edges 0 ↔ ∃ i, s(corner i, corner (i + 1)) = e := by
+  simp [mem_edges]
+
+/-- The level-`0` edges are the three sides of the triangle. -/
+theorem coe_edges_zero :
+    (edges 0 : Set (Sym2 Plane)) = range fun i ↦ s(corner i, corner (i + 1)) := by
+  ext e
+  simp
+
+theorem mem_edges_succ {m : ℕ} {e : Sym2 Plane} :
+    e ∈ edges (m + 1) ↔ ∃ i, ∃ e' ∈ edges m, e'.map (cellMap i) = e := by
+  constructor
+  · rw [mem_edges]
+    rintro ⟨w, j, rfl⟩
+    exact ⟨w 0, _, mem_edges.2 ⟨fun k ↦ w k.succ, j, rfl⟩, by simp [List.ofFn_succ]⟩
+  · rintro ⟨i, e', he', rfl⟩
+    obtain ⟨w, j, rfl⟩ := mem_edges.1 he'
+    simpa using mk_wordMap_corner_mem_edges (i :: List.ofFn w) j
+
+/-- The edges of level `m + 1` are the images of the edges of level `m` under the three cell
+maps. -/
+theorem coe_edges_succ (m : ℕ) :
+    (edges (m + 1) : Set (Sym2 Plane)) = ⋃ i, Sym2.map (cellMap i) '' edges m := by
+  ext e
+  simp [mem_edges_succ]
+
+/-- Both ends of an edge of level `m` are vertices of level `m`. -/
+theorem mem_vertices_of_mem_edges {m : ℕ} {e : Sym2 Plane} (he : e ∈ edges m) {x : Plane}
+    (hx : x ∈ e) : x ∈ vertices m := by
+  obtain ⟨w, i, rfl⟩ := mem_edges.1 he
+  rcases Sym2.mem_iff.1 hx with rfl | rfl
+  · exact mem_vertices.2 ⟨w, i, rfl⟩
+  · exact mem_vertices.2 ⟨w, i + 1, rfl⟩
+
+/-! ### The vertices are dense in the gasket -/
+
+/-- The set `V_*` of the vertices of all levels. -/
+def vertexSet : Set Plane :=
+  ⋃ m, (vertices m : Set Plane)
+
+@[simp]
+theorem mem_vertexSet {x : Plane} : x ∈ vertexSet ↔ ∃ m, x ∈ vertices m := by
+  simp [vertexSet]
+
+theorem vertices_subset_vertexSet (m : ℕ) : (vertices m : Set Plane) ⊆ vertexSet :=
+  subset_iUnion (fun m ↦ (vertices m : Set Plane)) m
+
+/-- Every vertex lies in every attractor of the Sierpiński system. -/
+theorem vertexSet_subset_of_isAttractor {K : Set Plane} (hK : sierpinskiIFS.IsAttractor K) :
+    vertexSet ⊆ K := by
+  intro x hx
+  obtain ⟨m, hm⟩ := mem_vertexSet.1 hx
+  obtain ⟨w, i, rfl⟩ := mem_vertices.1 hm
+  exact hK.wordMap_image_subset _ (mem_image_of_mem _ (corner_mem_of_isAttractor hK i))
+
+/-- **The vertices are dense in the gasket.** Every attractor of the Sierpiński system is the
+closure of the set `V_*` of the vertices of all levels. -/
+theorem closure_vertexSet {K : Set Plane} (hK : sierpinskiIFS.IsAttractor K) :
+    closure vertexSet = K := by
+  refine (closure_minimal (vertexSet_subset_of_isAttractor hK) hK.isCompact.isClosed).antisymm ?_
+  rw [← hK.closure_range_wordMap (corner_mem_of_isAttractor hK 0)]
+  exact closure_mono (range_subset_iff.2 fun w ↦
+    vertices_subset_vertexSet _ (wordMap_corner_mem_vertices w 0))
+
+end TauCeti.SierpinskiGasket

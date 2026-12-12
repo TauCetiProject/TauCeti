@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.NumericalType.Topology
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Picard.Torsion.Basic
 import Mathlib.LinearAlgebra.Matrix.Rank
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Bounding prime torsion by the topological genus
@@ -378,7 +378,7 @@ private lemma card_orientedEdge :
         rw [h1, h2] at hp
         exact absurd (hp.trans hq) (lt_irrefl _)
     · induction e using Sym2.ind with
-      | h a b =>
+      | mk a b =>
         have hab : T.Adj a b := by simpa [SimpleGraph.mem_edgeSet] using he
         rcases equivFin_lt_or_gt ((T.adj_iff).1 hab).1 with h | h
         · exact ⟨⟨(a, b), h, hab⟩, rfl⟩

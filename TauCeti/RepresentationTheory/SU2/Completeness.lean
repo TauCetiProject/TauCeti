@@ -57,6 +57,8 @@ the span.
 * `TauCeti.SU2.character_symPower_eq_chebyshevU_eval`: `χ_d = U_d (tr / 2)`.
 * `TauCeti.SU2.character_symPower_eq_chebyshevU_eval_cos_conjugacyAngle`: `χ_d = U_d (cos θ)`
   in the conjugacy angle `θ`.
+* `TauCeti.SU2.sum_exp_mul_exp_neg_eq_chebyshevU_eval_cos`: the weight string
+  `∑ⱼ e^{ijθ} e^{-i(d-j)θ}` is `U_d (cos θ)` for every angle `θ`.
 * `TauCeti.SU2.continuous_character_symPower`: the characters are continuous.
 * `TauCeti.SU2.pow_symPowerCharacter_one_mem_characterSpan`: every power of the trace lies in the
   span of the characters.
@@ -195,6 +197,24 @@ theorem character_symPower_eq_chebyshevU_eval_cos_conjugacyAngle (d : ℕ) (g : 
   rw [← Polynomial.Chebyshev.map_U Complex.ofRealHom]
   exact Polynomial.eval_map_apply Complex.ofRealHom _
 
+/-- **The weight string as a Chebyshev value.** For every angle `θ`, the character of `Symᵈ(ℂ²)`
+at `diag (e^{iθ}, e^{-iθ})`, the sum of the `d + 1` products `e^{ijθ} e^{-i(d-j)θ}`, is the real
+Chebyshev value `U_d(cos θ)`. -/
+theorem sum_exp_mul_exp_neg_eq_chebyshevU_eval_cos (d : ℕ) (θ : ℝ) :
+    ∑ j : Fin (d + 1), Complex.exp (θ * Complex.I) ^ (j : ℕ) *
+        Complex.exp (-(θ * Complex.I)) ^ (d - j) =
+      (((Chebyshev.U ℝ d).eval (Real.cos θ) : ℝ) : ℂ) := by
+  -- the character at `torusExp θ` is `U_d` at half the trace `2 cos θ`
+  have h : (symPower d).character (torusExp θ) =
+      (((Chebyshev.U ℝ d).eval (Real.cos θ) : ℝ) : ℂ) := by
+    rw [character_symPower_eq_chebyshevU_eval, trace_torusExp,
+      mul_div_cancel_left₀ _ two_ne_zero, ← Polynomial.Chebyshev.map_U Complex.ofRealHom]
+    exact Polynomial.eval_map_apply Complex.ofRealHom _
+  -- and it is the weight string `∑ⱼ z ^ j (z⁻¹) ^ (d - j)` at `z = e^{iθ}`
+  rw [← h, torusExp_def, character_symPower_torusHom, Circle.coe_exp, Complex.exp_neg]
+  exact Fin.sum_univ_eq_sum_range (fun j ↦ Complex.exp (θ * Complex.I) ^ j *
+    (Complex.exp (θ * Complex.I))⁻¹ ^ (d - j)) (d + 1)
+
 /-! ### The characters as continuous functions -/
 
 /-- The trace is continuous on `SU(2)`, the topology being induced from the matrices. -/
@@ -298,7 +318,7 @@ private theorem polyTrace_apply (p : Polynomial ℝ) {g : SU2} {t : ℝ}
     polyTrace p g = ((p.eval t : ℝ) : ℂ) := by
   rw [polyTrace, aeval_eq_sum_range, p.eval_eq_sum_range]
   push_cast
-  simp [ContinuousMap.sum_apply, ht, Complex.real_smul]
+  simp [ht, Complex.real_smul]
 
 /-! ### Uniform density in the class functions -/
 
@@ -349,7 +369,7 @@ theorem exists_mem_characterSpan_norm_sub_lt {f : C(SU2, ℂ)}
       = ((p₁.eval (2 * Real.cos θ) : ℝ) : ℂ)
         + Complex.I * ((p₂.eval (2 * Real.cos θ) : ℝ) : ℂ) := by
     simp [polyTrace_apply p₁ htr, polyTrace_apply p₂ htr]
-  rw [ContinuousMap.sub_apply, hfg, hval]
+  rw [sub_apply, hfg, hval]
   have h₁' : |(F (2 * Real.cos θ)).re - p₁.eval (2 * Real.cos θ)| < ε / 3 := by
     rw [abs_sub_comm]; exact h₁
   have h₂' : |(F (2 * Real.cos θ)).im - p₂.eval (2 * Real.cos θ)| < ε / 3 := by

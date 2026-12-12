@@ -13,7 +13,7 @@ import TauCeti.NumberTheory.NumberField.Cyclotomic.Splitting
 import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Cyclotomic
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
-import TauCeti.RingTheory.Ideal.Span
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # The Eisenstein reciprocity law

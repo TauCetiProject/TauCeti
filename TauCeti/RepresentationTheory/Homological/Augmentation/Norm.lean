@@ -91,7 +91,7 @@ private theorem span_range_sumElim_eq_top {B : Rep ℤ Q}
       rintro _ ⟨y, hy, rfl⟩
       exact ⟨Sum.inr ⟨y, hy⟩, rfl⟩
     have hmem' := Submodule.span_le_restrictScalars ℤ (MonoidAlgebra ℤ Q) _ hmem
-    simpa only [LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] using
+    simpa only [LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] using
       Submodule.span_mono hle hmem'
   -- So `N ⊔ ker f = N` is everything.
   rwa [LinearMap.map_eq_top_iff (top_unique (hmap ▸ LinearMap.map_le_range)),

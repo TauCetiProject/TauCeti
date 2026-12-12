@@ -321,12 +321,12 @@ private noncomputable def resolutionModuleMap (f : TopRep.res (φ : H →* G) X 
     -- Forgetting to modules preserves the carrier and scalar action definitionally. This
     -- conversion only evaluates the `ofHom` components and composition on that same carrier;
     -- the differential itself is rewritten through its characteristic equation below.
-    change ((resolutionModuleComplex Y).d n (n + 1)).hom
-        ((_root_.ContinuousCohomology.resolutionMap φ f (n + 1)).hom x) =
-      (_root_.ContinuousCohomology.resolutionMap φ f (n + 1 + 1)).hom
-        (((resolutionModuleComplex X).d n (n + 1)).hom x)
+    change (_root_.ContinuousCohomology.resolutionMap φ f (n + 1 + 1)).hom
+        (((resolutionModuleComplex X).d n (n + 1)).hom x) =
+      ((resolutionModuleComplex Y).d n (n + 1)).hom
+        ((_root_.ContinuousCohomology.resolutionMap φ f (n + 1)).hom x)
     erw [resolutionModuleComplex_d_apply, resolutionModuleComplex_d_apply]
-    exact TauCeti.ContinuousCohomology.resolutionMap_d_apply φ f (n + 1) x
+    exact (TauCeti.ContinuousCohomology.resolutionMap_d_apply φ f (n + 1) x).symm
 
 private theorem resolutionModuleMap_f_apply (f : TopRep.res (φ : H →* G) X ⟶ Y) (n : ℕ)
     (x : (resolutionModuleComplex X).X n) :
@@ -909,7 +909,7 @@ example :
       (map_zero (DirectSum.lof (ZMod 2) ℕ (fun n ↦ (resolutionX X (n + 1)).V) 2)).symm)
   have hv := congrArg (fun F : (resolutionX X 3).V ↦ F 1 1 1) hd
   rw [hom_d_succ_apply_apply X 1] at hv
-  simp only [ContinuousMap.sub_apply] at hv
+  simp only [sub_apply] at hv
   rw [hom_d_succ_apply_apply X 0] at hv
   simp [F, d_zero, ContRepresentation.coind₁ι_toFun] at hv
 

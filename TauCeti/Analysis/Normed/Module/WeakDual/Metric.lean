@@ -62,7 +62,7 @@ theorem isEmbedding_eval_denseSeq {K : Set (WeakDual 𝕜 E)} (hK : IsCompact K)
     Topology.IsEmbedding (fun f : K ↦ fun n ↦ (f : WeakDual 𝕜 E) (u n)) := by
   let : CompactSpace K := isCompact_iff_compactSpace.mp hK
   have hc : Continuous (fun f : K ↦ fun n ↦ (f : WeakDual 𝕜 E) (u n)) :=
-    continuous_pi fun n ↦ (eval_continuous (u n : E)).comp continuous_subtypeVal
+    continuous_pi fun n ↦ continuous_eval continuous_subtypeVal (u n : E)
   exact (hc.isClosedEmbedding fun f g hfg ↦
     Subtype.ext (ext_of_denseRange_unitBall hu (congrFun hfg))).isEmbedding
 

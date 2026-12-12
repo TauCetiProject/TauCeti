@@ -39,6 +39,8 @@ GTM 176 (2018), Proposition 2.44 and the discussion of the Riemannian density fo
 * `TauCeti.riemannianVolume_restrict_source`: on the source of each preferred chart, the
   Riemannian volume is the chart volume.
 * `TauCeti.eq_riemannianVolume_iff`: this property characterizes the Riemannian volume.
+* `TauCeti.riemannianVolume_eq_of_riemannianBundle_eq`: equal bundle metrics determine the same
+  volume measure.
 * `TauCeti.riemannianVolume_apply_of_subset`: the volume of a subset of a chart source is its
   chart volume.
 * `TauCeti.riemannianVolume_apply_eq_setLIntegral_of_subset`: the volume of a measurable subset
@@ -109,6 +111,18 @@ metric Gram determinant. It is characterized by `TauCeti.eq_riemannianVolume_iff
 def riemannianVolume : Measure M :=
   (existsUnique_restrict_eq_chartRiemannianVolume I M).exists.choose
 
+/-- Reinstalling the same bundle metric preserves the Riemannian volume measure. -/
+theorem riemannianVolume_eq_of_riemannianBundle_eq :
+    let ambient : RiemannianBundle (fun x : M ↦ TangentSpace I x) := inferInstance
+    let μ := riemannianVolume I M
+    ∀ (b : RiemannianBundle (fun x : M ↦ TangentSpace I x)) (_ : b = ambient)
+      (hcont : letI := b; IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)),
+      (letI := b; letI := hcont; riemannianVolume I M) = μ := by
+  intro ambient μ b hb hcont
+  -- Substitute the bundle before comparing its dependent continuity instances.
+  subst b
+  rfl
+
 /-- On the source of each preferred chart, the Riemannian volume is the chart volume. -/
 @[simp]
 theorem riemannianVolume_restrict_source (α : M) :
@@ -168,6 +182,32 @@ theorem setIntegral_riemannianVolume_of_subset {F : Type*} [NormedAddCommGroup F
           ∂(Module.finBasis ℝ E).addHaar := by
   rw [← Measure.restrict_restrict_of_subset hs, riemannianVolume_restrict_source,
     setIntegral_chartRiemannianVolume α hs', inter_eq_left.2 (by rwa [extChartAt_source])]
+
+/-- A function supported in a chart source is integrable for Riemannian volume
+exactly when its density-weighted coordinate expression is integrable on the chart target. -/
+theorem integrable_riemannianVolume_iff_of_support_subset {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {α : M} {g : M → F}
+    (hs : Function.support g ⊆ (chartAt H α).source) :
+    Integrable g (riemannianVolume I M) ↔ IntegrableOn
+      (fun z ↦ chartVolumeDensity (I := I) α ((extChartAt I α).symm z) •
+        g ((extChartAt I α).symm z))
+      (extChartAt I α).target (Module.finBasis ℝ E).addHaar := by
+  rw [← integrableOn_iff_integrable_of_support_subset hs, IntegrableOn,
+    riemannianVolume_restrict_source]
+  exact integrable_chartRiemannianVolume_iff α g
+
+/-- The Riemannian integral of a function supported in a chart source is its density-weighted
+coordinate integral over the chart target. -/
+theorem integral_riemannianVolume_eq_setIntegral_of_support_subset
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {α : M} {g : M → F}
+    (hs : Function.support g ⊆ (chartAt H α).source) :
+    ∫ x, g x ∂riemannianVolume I M =
+      ∫ z in (extChartAt I α).target,
+        chartVolumeDensity (I := I) α ((extChartAt I α).symm z) • g ((extChartAt I α).symm z)
+          ∂(Module.finBasis ℝ E).addHaar := by
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (Function.support_subset_iff'.1 hs),
+    setIntegral_riemannianVolume_of_subset subset_rfl (chartAt H α).open_source.measurableSet,
+    ← extChartAt_source (I := I), (extChartAt I α).image_source_eq_target]
 
 /-- **Integration in coordinates over an open coordinate set**: for an open set `Ω` of the chart
 target, the integral of `φ` over the chart preimage of `Ω` is the integral over `Ω` of `φ` read in

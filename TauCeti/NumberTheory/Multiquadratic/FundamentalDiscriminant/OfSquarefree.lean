@@ -59,6 +59,8 @@ law in `Quadratic/Ramification.lean`: a prime coprime to `2` divides it exactly 
 * `TauCeti.Multiquadratic.abs_le_abs_fundamentalDiscriminant`: `|d| ≤ |fundamentalDiscriminant d|`.
 * `TauCeti.Multiquadratic.fundamentalDiscriminant_primeDiscriminantRadicand`: a prime discriminant
   is the fundamental discriminant of its own radicand.
+* `TauCeti.Multiquadratic.prod_neg_four_oddPrimeDiscriminant`: for an odd prime `p`, the
+  fundamental discriminant of `-p*` factors as `(-4) · p*`.
 -/
 
 public section
@@ -139,10 +141,7 @@ theorem fundamentalDiscriminant_ne_zero {d : ℤ} (hd : d ≠ 0) :
 `4 * d`. -/
 theorem isFundamentalDiscr_fundamentalDiscriminant {d : ℤ} (hd : Squarefree d) :
     Int.IsFundamentalDiscr (fundamentalDiscriminant d) := by
-  have h4 : d % 4 ≠ 0 := by
-    intro h
-    obtain ⟨q, hq⟩ : (4 : ℤ) ∣ d := by omega
-    exact absurd (hd 2 ⟨q, by rw [hq]; ring⟩) (by norm_num [Int.isUnit_iff])
+  have h4 := TauCeti.Int.not_four_dvd_of_squarefree hd
   by_cases hmod : d % 4 = 1
   · rw [fundamentalDiscriminant_of_mod_four_eq_one hmod]
     exact Int.isFundamentalDiscr_iff_squarefree.mpr (Or.inl ⟨hmod, hd⟩)
@@ -255,5 +254,14 @@ theorem fundamentalDiscriminant_primeDiscriminantRadicand {D : ℤ} (hD : IsPrim
   · rw [primeDiscriminantRadicand_oddPrimeDiscriminant hodd,
       fundamentalDiscriminant_of_mod_four_eq_one
         (oddPrimeDiscriminant_mod_four_eq_one_iff.mpr hodd)]
+
+/-- For an odd prime `p`, the fundamental discriminant `-4p*` of `ℚ(√-p*)` is the product of the
+distinct prime discriminants `-4` and `p*`. -/
+theorem prod_neg_four_oddPrimeDiscriminant {p : ℕ} (hodd : Odd p) :
+    ∏ P ∈ ({-4, oddPrimeDiscriminant p} : Finset ℤ), P =
+      fundamentalDiscriminant (-oddPrimeDiscriminant p) := by
+  have hmod : oddPrimeDiscriminant p % 4 = 1 := oddPrimeDiscriminant_mod_four_eq_one_iff.2 hodd
+  rw [Finset.prod_pair (by omega), fundamentalDiscriminant_of_mod_four_ne_one (by omega)]
+  ring
 
 end TauCeti.Multiquadratic

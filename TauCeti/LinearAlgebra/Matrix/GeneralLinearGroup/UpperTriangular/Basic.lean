@@ -33,10 +33,15 @@ defined in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel`.
   for a ranking `b : m → α`.
 * `TauCeti.upperTriangularGroup`: the subgroup of upper-triangular elements of `GL m R`, the
   block triangular group of the identity ranking.
+* `TauCeti.val_inv_apply_self_of_mem_blockTriangularGroup`: for an injective ranking, the
+  diagonal of the inverse is the inverse of the diagonal.
+* `TauCeti.upperTriangularGroup_le_blockTriangularGroup`: for a monotone ranking, upper-triangular
+  matrices are block upper triangular.
 * `TauCeti.UpperTriangularGroup.mem_comap_toGL_iff`: its preimage in `SL m R` consists of the
   upper-triangular determinant-one matrices.
 * `TauCeti.UpperTriangularGroup.diag`: the diagonal homomorphism to `m → Rˣ`.
-* `TauCeti.UpperTriangularGroup.diagonalHom`: its section by diagonal matrices.
+* `TauCeti.diagGL_mem_upperTriangularGroup`: invertible diagonal matrices are upper triangular.
+* `TauCeti.UpperTriangularGroup.diagonalHom`: the section of `diag` by diagonal matrices.
 * `TauCeti.UpperTriangularGroup.exists_det_eq_one_map_inv_mul_mul_map_mem`:
   a triangularizing basis can be rescaled to have determinant one.
 * `TauCeti.UpperTriangularGroup.ker_diag`: identification of the diagonal kernel.
@@ -79,6 +84,31 @@ theorem mem_blockTriangularGroup_iff {b : m → α} {g : GL m R} :
     g ∈ blockTriangularGroup R b ↔ (g : Matrix m m R).BlockTriangular b :=
   Iff.rfl
 
+/-- A block triangular group element for an injective ranking has nonzero diagonal
+entries: its determinant is the product of its diagonal entries
+(`Matrix.BlockTriangular.det_eq_prod_diag`), and the determinant of a group element is
+a unit. This is the bridge from `TauCeti.blockTriangularGroup` membership to the
+nonvanishing hypothesis `hd` of `Matrix.BlockTriangular.principalMinorProd_eq_diagChar`. -/
+theorem apply_self_ne_zero_of_mem_blockTriangularGroup [Nontrivial R] {b : m → α} {g : GL m R}
+    (hg : g ∈ blockTriangularGroup R b) (ho : Function.Injective b) (a : m) :
+    (g : Matrix m m R) a a ≠ 0 := by
+  have hdet : (g : Matrix m m R).det = ∏ i, (g : Matrix m m R) i i :=
+    (mem_blockTriangularGroup_iff.mp hg).det_eq_prod_diag ho
+  intro ha
+  apply (g.isUnit.map Matrix.detMonoidHom).ne_zero
+  rw [Matrix.coe_detMonoidHom, hdet]
+  exact Finset.prod_eq_zero (Finset.mem_univ a) ha
+
+/-- For an injective ranking, the diagonal entries of the inverse of an element of the block
+triangular group are the inverses of its diagonal entries. -/
+theorem val_inv_apply_self_of_mem_blockTriangularGroup {K : Type*} [Field K] {b : m → α}
+    (ho : Function.Injective b) {g : GL m K} (hg : g ∈ blockTriangularGroup K b) (a : m) :
+    (↑g⁻¹ : Matrix m m K) a a = ((g : Matrix m m K) a a)⁻¹ := by
+  refine eq_inv_of_mul_eq_one_right ?_
+  rw [← (mem_blockTriangularGroup_iff.1 hg).mul_apply_self
+    (mem_blockTriangularGroup_iff.1 (inv_mem hg)) ho]
+  simp
+
 end BlockTriangular
 
 variable (m : Type*) [Fintype m] [LinearOrder m] (R : Type u) [CommRing R]
@@ -87,6 +117,15 @@ variable (m : Type*) [Fintype m] [LinearOrder m] (R : Type u) [CommRing R]
 block triangular group of the identity ranking. -/
 def upperTriangularGroup : Subgroup (GL m R) :=
   blockTriangularGroup R (id : m → m)
+
+variable {m R} in
+/-- For monotone `b : m → α`, every upper-triangular matrix in `GL m R` is block upper triangular
+for `b`. -/
+theorem upperTriangularGroup_le_blockTriangularGroup {α : Type*} [LinearOrder α] {b : m → α}
+    (hb : Monotone b) :
+    upperTriangularGroup m R ≤ blockTriangularGroup R b :=
+  fun _ hg ↦ mem_blockTriangularGroup_iff.mpr fun _ _ hji ↦
+    mem_blockTriangularGroup_iff.mp hg (hb.reflect_lt hji)
 
 namespace UpperTriangularGroup
 
@@ -168,12 +207,15 @@ theorem diag_apply_val (g : upperTriangularGroup m R) (i : m) :
     ((diag g i : Rˣ) : R) = ((g : GL m R) : Matrix m m R) i i := by
   simp [diag]
 
+/-- An invertible diagonal matrix is upper triangular. -/
+theorem _root_.TauCeti.diagGL_mem_upperTriangularGroup (t : m → Rˣ) :
+    diagGL t ∈ upperTriangularGroup m R := by
+  rw [mem_iff, diagGL_coe]
+  exact blockTriangular_diagonal _
+
 /-- The diagonal matrices give a homomorphic section of the diagonal projection. -/
 def diagonalHom : (m → Rˣ) →* upperTriangularGroup m R :=
-  (diagGL (k := R) (ι := m)).codRestrict (upperTriangularGroup m R) fun t ↦
-    mem_iff.mpr fun i j hji ↦ by
-      rw [diagGL_coe]
-      exact Matrix.diagonal_apply_ne _ (ne_of_gt hji)
+  (diagGL (k := R) (ι := m)).codRestrict (upperTriangularGroup m R) diagGL_mem_upperTriangularGroup
 
 /-- The element of `GL` underlying `diagonalHom t` is `diagGL t`. -/
 @[simp]

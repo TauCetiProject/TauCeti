@@ -127,7 +127,7 @@ instance isAddHaarMeasure_dualMeasure : h.dualMeasure.IsAddHaarMeasure := by
 
 /-- The parallelepiped spanned by any dual basis has measure one. -/
 theorem dualMeasure_parallelepiped (b : Basis κ ℤ N) :
-    h.dualMeasure (parallelepiped (h.dualBasis b)) = 1 := by
+    h.dualMeasure (parallelepiped ℝ (h.dualBasis b)) = 1 := by
   rw [← h.addHaar_dualBasis b, Basis.addHaar_self]
 
 /-- **The weight lattice has covolume one** for the lattice-normalized measure. -/

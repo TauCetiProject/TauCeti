@@ -14,6 +14,8 @@ public import Mathlib.CategoryTheory.ObjectProperty.Retract
 /-!
 # Properties of objects stable under retracts
 
+An ambient retract between objects satisfying a property lifts to its full subcategory.
+
 If idempotents split in a category `C` and an object property `P` is stable under retracts, then
 idempotents split in the full subcategory of `P`: an idempotent of a `P`-object splits in `C`
 through a retract of that object, which again satisfies `P`. This is how a full subcategory of an
@@ -21,9 +23,10 @@ abelian category, such as the finitely generated projective modules, inherits th
 idempotents that makes indecomposability equivalent to the absence of nontrivial idempotent
 endomorphisms.
 
-The zero objects form a property stable under retracts, and stability under retracts is inherited
-by inverse images along functors; in particular, the objects that a functor sends to zero form a
-property stable under retracts. A property closed under subobjects is stable under retracts.
+The zero objects form a property stable under retracts; since stability under retracts passes to
+inverse images along functors (an instance in Mathlib), the objects that a functor sends to zero
+form a property stable under retracts too. A property closed under subobjects is stable under
+retracts.
 
 Conversely, the essential image of a fully faithful functor out of an idempotent-complete category
 is stable under retracts: a retract of `F.obj Z` is cut out by an idempotent of `F.obj Z`, which
@@ -41,6 +44,27 @@ public section
 
 namespace CategoryTheory.ObjectProperty
 
+/-- Lift a retract of the underlying object of a full subcategory when the retract satisfies the
+defining property. -/
+def liftRetract {C : Type*} [Category* C] (P : ObjectProperty C) {X : P.FullSubcategory} {Y : C}
+    (r : Retract Y X.obj) (hY : P Y) : Retract (⟨Y, hY⟩ : P.FullSubcategory) X where
+  i := homMk r.i
+  r := homMk r.r
+  retract := hom_ext _ r.retract
+
+section
+
+variable {C : Type*} [Category* C] (P : ObjectProperty C) {X : P.FullSubcategory} {Y : C}
+  (r : Retract Y X.obj) (hY : P Y)
+
+/-- The inclusion of the lifted retract has underlying morphism `r.i`. -/
+@[simp] theorem liftRetract_i_hom : (P.liftRetract r hY).i.hom = r.i := (rfl)
+
+/-- The retraction of the lifted retract has underlying morphism `r.r`. -/
+@[simp] theorem liftRetract_r_hom : (P.liftRetract r hY).r.hom = r.r := (rfl)
+
+end
+
 /-- **A full subcategory stable under retracts of an idempotent-complete category is idempotent
 complete**: an idempotent splits in the ambient category through a retract of its object, which
 lies in the subcategory again. -/
@@ -49,20 +73,15 @@ instance isIdempotentComplete_fullSubcategory {C : Type*} [Category* C] [IsIdemp
   idempotents_split X p hp := by
     obtain ⟨Y, i, e, h₁, h₂⟩ := IsIdempotentComplete.idempotents_split X.obj p.hom
       (by rw [← FullSubcategory.comp_hom, hp])
-    exact ⟨⟨Y, P.prop_of_retract ⟨i, e, h₁⟩ X.property⟩, homMk i, homMk e,
-      hom_ext _ h₁, hom_ext _ h₂⟩
+    let r : Retract Y X.obj := ⟨i, e, h₁⟩
+    let s := P.liftRetract r (P.prop_of_retract r X.property)
+    exact ⟨_, s.i, s.r, s.retract, hom_ext _ h₂⟩
 
 /-- A retract of a zero object is a zero object. -/
 instance {C : Type*} [Category* C] : IsStableUnderRetracts (Limits.IsZero (C := C)) where
   of_retract h hY :=
     let := hY.hasZeroMorphisms
     hY.of_mono h.i
-
-/-- The inverse image of a property stable under retracts is stable under retracts, since
-functors preserve retracts. -/
-instance {C D : Type*} [Category* C] [Category* D] (P : ObjectProperty D)
-    [P.IsStableUnderRetracts] (F : C ⥤ D) : (P.inverseImage F).IsStableUnderRetracts where
-  of_retract h hY := P.prop_of_retract (h.map F) hY
 
 /-- A property closed under subobjects is stable under retracts, since the inclusion of a retract
 is a monomorphism. -/

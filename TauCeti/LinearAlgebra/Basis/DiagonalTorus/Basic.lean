@@ -510,7 +510,8 @@ theorem basisDiagonal_intertwine_of_map_basis (b : Basis ι R M) (v w : ι → R
     (hvw : ∀ i, w (τ i) = v i) :
     θ * basisDiagonal b v = basisDiagonal b w * θ := by
   refine LinearEquiv.toLinearMap_injective (b.ext fun i => ?_)
-  simp only [LinearEquiv.coe_coe, _root_.mul_apply_eq_comp, basisDiagonal_basis, map_smul, hθ, hvw]
+  simp only [LinearEquiv.coe_toLinearMap, _root_.mul_apply_eq_comp, basisDiagonal_basis, map_smul,
+      hθ, hvw]
   rw [smul_smul, smul_smul, mul_comm]
 
 /-- Conjugating a diagonal automorphism by a compatible basis automorphism acting by scalar
@@ -531,7 +532,7 @@ theorem conj_basisDiagonal_of_map_basis (b : Basis ι R M) (v w : ι → Rˣ) (c
 theorem basisDiagonal_mul (b : Basis ι R M) (w v : ι → Rˣ) :
     basisDiagonal b (w * v) = basisDiagonal b w * basisDiagonal b v := by
   refine LinearEquiv.toLinearMap_injective (b.ext fun i => ?_)
-  simp only [LinearEquiv.coe_coe, basisDiagonal_basis, LinearEquiv.mul_eq_trans,
+  simp only [LinearEquiv.coe_toLinearMap, basisDiagonal_basis, LinearEquiv.mul_eq_trans,
     LinearEquiv.trans_apply, Pi.mul_apply, Units.val_mul, map_smul]
   rw [smul_smul, mul_comm]
 

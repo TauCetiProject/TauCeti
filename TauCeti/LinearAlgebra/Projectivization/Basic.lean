@@ -31,6 +31,14 @@ A linear map `G : V →ₗ[K] W` induces the map `Projectivization.linearProject
 not vanish (`Projectivization.linearProjection_mk`); for injective `G` it is the map
 `Projectivization.map G` (`Projectivization.linearProjection_eq_map`).
 
+For a linear form `f`, the representative `(f x.rep)⁻¹ • x.rep` of a point `x`
+(`Projectivization.normalizedRep f x`) is, where `f` does not vanish at `x`, the unique vector of
+the line `x` on which `f` takes the value `1` (`Projectivization.apply_normalizedRep`,
+`Projectivization.eq_normalizedRep_of_mem_submodule`); in homogeneous coordinates it is
+`(f v)⁻¹ • v` (`Projectivization.normalizedRep_mk`), and it vanishes exactly where `f` does
+(`Projectivization.normalizedRep_eq_zero_iff`). For `V = K^{n+1}` and `f` a coordinate form this
+is the representative of the standard affine chart whose coordinate is `1`.
+
 The projectivization of a vector space has at most one point exactly when the space has dimension
 at most one, as for `Projectivization K (Fin 1 → K)`
 (`TauCeti.projectivization_subsingleton_iff_rank_le_one`), and two nonzero vectors of a subspace of
@@ -39,14 +47,19 @@ So a nonzero singular `2 × 2` matrix has rank one: it kills exactly the vectors
 sends every other vector into a single line
 (`Projectivization.exists_mk_eq_and_mk_mulVec_eq_of_det_eq_zero`).
 
-The file also records `Projectivization.submodule_map`: the line of the image of a projective
-point under an injective semilinear map is the image of its line. A semilinear equivalence induces
-a bijection of projective spaces (`LinearEquiv.mapProjectivization`), and a vector lies on the line
-of a point exactly when it is zero or spans that point (`Projectivization.mem_submodule_iff`).
-Rescaling an injective semilinear map by a nonzero scalar does not change the map it induces on
-projective spaces (`Projectivization.map_smul_eq_map`), and a point lies in the projectivization
-of a submodule exactly when its representative lies in the submodule
-(`Submodule.mem_projectivization_iff_rep_mem`).
+The file also records `Projectivization.submodule_map`: the line of the image of a projective point
+under an injective semilinear map is the image of its line. So the image of the induced map consists
+of the points whose lines lie in the range (`Projectivization.mem_range_map_iff`), that is, it is
+the projectivization of the range (`Projectivization.range_map`), and two injective
+semilinear maps induce maps with the same image exactly when they have the same range
+(`Projectivization.range_map_eq_range_map_iff`). The line of a nonzero vector lies in a submodule
+exactly when the vector does (`Projectivization.submodule_mk_le_iff`). A semilinear equivalence
+induces a bijection of projective spaces (`LinearEquiv.mapProjectivization`), and a vector lies on
+the line of a point exactly when it is zero or spans that point
+(`Projectivization.mem_submodule_iff`). Rescaling an injective semilinear map by a nonzero scalar
+does not change the map it induces on projective spaces (`Projectivization.map_smul_eq_map`), and a
+point lies in the projectivization of a submodule exactly when its representative lies in the
+submodule (`Submodule.mem_projectivization_iff_rep_mem`).
 Over a field, `Projectivization.mk_eq_mk_iff_forall_mul_eq` characterizes equality of projective
 points by vanishing of all their `2 × 2` homogeneous minors; on the projective line this is the
 vanishing of a single determinant (`Projectivization.mk_eq_mk_iff_det_eq_zero`). In column
@@ -119,6 +132,12 @@ theorem mk_eq_mk_of_mem_of_rank_le_one {S : Submodule K V} (hS : Module.rank K S
   have h := Subsingleton.elim (mk K (⟨v, hv⟩ : S) (by simpa using hv0))
     (mk K (⟨w, hw⟩ : S) (by simpa using hw0))
   simpa [map_mk] using congrArg (map S.subtype S.injective_subtype) h
+
+variable {K} in
+/-- The line of a nonzero vector `v` lies in a submodule exactly when `v` does. -/
+theorem submodule_mk_le_iff {v : V} (hv : v ≠ 0) {S : Submodule K V} :
+    (mk K v hv).submodule ≤ S ↔ v ∈ S := by
+  rw [submodule_mk, Submodule.span_singleton_le_iff_mem]
 
 end DivisionRing
 
@@ -315,6 +334,48 @@ theorem submodule_map {D E V W : Type*} [DivisionRing D] [DivisionRing E] [AddCo
   induction x using ind with
   | h v hv => simp [map_mk, submodule_mk, Submodule.map_span]
 
+section RangeMap
+
+variable {D D' E V U W : Type*} [DivisionRing D] [DivisionRing D'] [DivisionRing E]
+  [AddCommGroup V] [Module D V] [AddCommGroup U] [Module D' U] [AddCommGroup W] [Module E W]
+  {σ : D →+* E} [RingHomSurjective σ] {τ : D' →+* E} [RingHomSurjective τ]
+
+/-- **The points of the image of an injective semilinear map** `f` are the lines contained in the
+range of `f`. -/
+theorem mem_range_map_iff {f : V →ₛₗ[σ] W} (hf : Function.Injective f) (p : Projectivization E W) :
+    p ∈ Set.range (map f hf) ↔ p.submodule ≤ LinearMap.range f := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨x, rfl⟩
+    rw [submodule_map]
+    exact LinearMap.map_le_range
+  induction p using ind with | h w hw =>
+  obtain ⟨v, rfl⟩ := (submodule_mk_le_iff hw).1 h
+  have hv : v ≠ 0 := by
+    rintro rfl
+    exact hw (map_zero f)
+  exact ⟨mk D v hv, map_mk f hf v hv⟩
+
+/-- **The image of an injective semilinear map** `f` on projective spaces is the projectivization
+of the range of `f`. -/
+theorem range_map {f : V →ₛₗ[σ] W} (hf : Function.Injective f) :
+    Set.range (map f hf) = (LinearMap.range f).projectivization := by
+  ext p
+  rw [mem_range_map_iff, SetLike.mem_coe, Submodule.mem_projectivization_iff_submodule_le]
+
+/-- Two injective semilinear maps induce maps of projective spaces with the same image exactly when
+they have the same range. -/
+theorem range_map_eq_range_map_iff {f : V →ₛₗ[σ] W} {g : U →ₛₗ[τ] W} (hf : Function.Injective f)
+    (hg : Function.Injective g) :
+    Set.range (map f hf) = Set.range (map g hg) ↔ LinearMap.range f = LinearMap.range g := by
+  refine ⟨fun h ↦ SetLike.ext fun w ↦ ?_, fun h ↦ Set.ext fun p ↦ ?_⟩
+  · rcases eq_or_ne w 0 with rfl | hw
+    · simp only [zero_mem]
+    rw [← submodule_mk_le_iff hw, ← submodule_mk_le_iff hw, ← mem_range_map_iff hf,
+      ← mem_range_map_iff hg, h]
+  · rw [mem_range_map_iff, mem_range_map_iff, h]
+
+end RangeMap
+
 end Projectivization
 
 namespace LinearEquiv
@@ -403,6 +464,13 @@ theorem mem_submodule_iff {x : Projectivization K V} {v : V} :
   · simp [hv]
   · simp [hv, submodule_mk, mk_eq_mk_iff_mem_span hv hw]
 
+/-- The chosen representative of a point lies on the line spanned by the chosen representative of
+another point exactly when the two points are equal. -/
+@[simp]
+theorem rep_mem_span_rep_iff {p q : Projectivization K V} : p.rep ∈ K ∙ q.rep ↔ p = q := by
+  rw [← submodule_eq, mem_submodule_iff]
+  exact ⟨fun h => p.mk_rep ▸ h p.rep_ne_zero, fun h _ => by rw [mk_rep, h]⟩
+
 /-- Rescaling an injective semilinear map by a nonzero scalar does not change the induced map of
 projective spaces. -/
 theorem map_smul_eq_map {K L V W : Type*} [DivisionRing K] [Field L] [AddCommGroup V]
@@ -413,6 +481,84 @@ theorem map_smul_eq_map {K L V W : Type*} [DivisionRing K] [Field L] [AddCommGro
   induction x using ind with | h v hv =>
   rw [map_mk, map_mk, mk_eq_mk_iff']
   exact ⟨c, by simp⟩
+
+/-! ### Representatives normalized by a linear form -/
+
+section NormalizedRep
+
+/-- The representative `(f x.rep)⁻¹ • x.rep` of a point `x` of `ℙ K V` normalized by a linear
+form `f`. Where `f` does not vanish at `x` it is the unique vector of the line `x` on which `f`
+takes the value `1` (`Projectivization.eq_normalizedRep_of_mem_submodule`); elsewhere it is `0`
+(`Projectivization.normalizedRep_eq_zero_iff`). -/
+noncomputable def normalizedRep (f : V →ₗ[K] K) (x : Projectivization K V) : V :=
+  (f x.rep)⁻¹ • x.rep
+
+theorem normalizedRep_def (f : V →ₗ[K] K) (x : Projectivization K V) :
+    normalizedRep f x = (f x.rep)⁻¹ • x.rep :=
+  (rfl)
+
+/-- In homogeneous coordinates the normalized representative of `[v]` is `(f v)⁻¹ • v`, whatever
+the representative `v`. -/
+@[simp]
+theorem normalizedRep_mk (f : V →ₗ[K] K) {v : V} (hv : v ≠ 0) :
+    normalizedRep f (mk K v hv) = (f v)⁻¹ • v := by
+  obtain ⟨a, ha⟩ := exists_smul_eq_mk_rep K v hv
+  rw [normalizedRep_def, ← ha]
+  simp [Units.smul_def, mul_smul]
+
+/-- The normalized representative vanishes exactly off the set where `f` does not vanish. -/
+@[simp]
+theorem normalizedRep_eq_zero_iff {f : V →ₗ[K] K} {x : Projectivization K V} :
+    normalizedRep f x = 0 ↔ x ∉ linearProjectionDomain f := by
+  simp [normalizedRep_def, mem_linearProjectionDomain_iff, x.rep_ne_zero]
+
+/-- Where `f` vanishes, the normalized representative is `0`. -/
+theorem normalizedRep_of_notMem {f : V →ₗ[K] K} {x : Projectivization K V}
+    (hx : x ∉ linearProjectionDomain f) : normalizedRep f x = 0 :=
+  normalizedRep_eq_zero_iff.2 hx
+
+/-- The normalized representative lies on the line of the point. -/
+theorem normalizedRep_mem_submodule (f : V →ₗ[K] K) (x : Projectivization K V) :
+    normalizedRep f x ∈ x.submodule := by
+  induction x using ind with | h v hv =>
+  rw [normalizedRep_mk, submodule_mk]
+  exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self v)
+
+/-- Where `f` does not vanish, it takes the value `1` on the normalized representative. -/
+theorem apply_normalizedRep {f : V →ₗ[K] K} {x : Projectivization K V}
+    (hx : x ∈ linearProjectionDomain f) : f (normalizedRep f x) = 1 := by
+  rw [mem_linearProjectionDomain_iff] at hx
+  rw [normalizedRep_def, map_smul, smul_eq_mul, inv_mul_cancel₀ hx]
+
+/-- Where `f` does not vanish, the normalized representative is nonzero. -/
+theorem normalizedRep_ne_zero {f : V →ₗ[K] K} {x : Projectivization K V}
+    (hx : x ∈ linearProjectionDomain f) : normalizedRep f x ≠ 0 :=
+  fun h ↦ normalizedRep_eq_zero_iff.1 h hx
+
+/-- Where `f` does not vanish, the normalized representative represents the point. -/
+@[simp]
+theorem mk_normalizedRep {f : V →ₗ[K] K} {x : Projectivization K V}
+    (hx : x ∈ linearProjectionDomain f) :
+    mk K (normalizedRep f x) (normalizedRep_ne_zero hx) = x :=
+  mem_submodule_iff.1 (normalizedRep_mem_submodule f x) _
+
+/-- Where `f` does not vanish, the normalized representative spans the line of the point. -/
+theorem span_singleton_normalizedRep {f : V →ₗ[K] K} {x : Projectivization K V}
+    (hx : x ∈ linearProjectionDomain f) : K ∙ normalizedRep f x = x.submodule := by
+  conv_rhs => rw [← mk_normalizedRep hx]
+  rw [submodule_mk]
+
+/-- **The normalized representative is unique**: a vector of the line `x` on which `f` takes the
+value `1` is the normalized representative of `x`. -/
+theorem eq_normalizedRep_of_mem_submodule {f : V →ₗ[K] K} {x : Projectivization K V} {v : V}
+    (hv : v ∈ x.submodule) (hfv : f v = 1) : v = normalizedRep f x := by
+  induction x using ind with | h w hw =>
+  rw [submodule_mk, Submodule.mem_span_singleton] at hv
+  obtain ⟨c, rfl⟩ := hv
+  rw [map_smul, smul_eq_mul] at hfv
+  rw [normalizedRep_mk, eq_inv_of_mul_eq_one_left hfv]
+
+end NormalizedRep
 
 end Projectivization
 

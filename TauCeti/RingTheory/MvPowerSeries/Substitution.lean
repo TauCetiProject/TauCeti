@@ -69,6 +69,8 @@ uniformities are shadowed, so the evaluation the statement is about is never re-
   `MvPowerSeries.hasSubst_of_constantCoeff_zero`.
 * `Matrix.hasSubst_toMvPolynomial`: matrix rows give a valid linear substitution when there
   are finitely many rows and columns, by `Matrix.toMvPolynomial_constantCoeff`.
+* `MvPowerSeries.map_subst_toMvPolynomial`: mapping coefficients in a matrix substitution maps
+  both the series and the matrix.
 * `MvPowerSeries.constantCoeff_subst_of_constantCoeff_zero` : substituting a family of series
   without constant term preserves the constant coefficient.
 * `MvPowerSeries.hasSubst_finTwo` : two substitutable series form a substitution family `![x, y]`
@@ -78,6 +80,8 @@ uniformities are shadowed, so the evaluation the statement is about is never re-
 * `MvPowerSeries.powerSeriesSubst_subst_finTwo_eq_add` : a series `g` with
   `g(G(X, Y)) = g(X) + g(Y)` satisfies `g(G(x, y)) = g(x) + g(y)` for substitutable `x, y`.
 * `MvPowerSeries.finTwo_X_eq_X` : the pair `![X 0, X 1]` is the family of variables `X`.
+* `MvPowerSeries.HasSubst.of_X_dvd` : a family with each `a i` divisible by `X i` is a
+  substitution.
 * `MvPowerSeries.hasSubst_update_X_zero` : setting `X i = 0` is a substitution.
 * `MvPowerSeries.coeff_subst_update_X_zero` : setting `X i = 0` keeps the coefficients at every
   exponent without `X i`.
@@ -171,6 +175,17 @@ theorem hasSubst_toMvPolynomial {σ τ R : Type*} [CommRing R] [Finite σ] [Fint
 end Matrix
 
 namespace MvPowerSeries
+
+/-- Mapping the coefficients of a matrix substitution maps both the series and the matrix. -/
+theorem map_subst_toMvPolynomial {σ η R S : Type*} [Finite σ] [Fintype η]
+    [CommRing R] [CommRing S] (f : R →+* S) (F : MvPowerSeries σ R) (A : Matrix σ η R) :
+    map f (F.subst (fun x ↦ (A.toMvPolynomial x : MvPowerSeries η R))) =
+      (map f F).subst (fun x ↦ ((A.map f).toMvPolynomial x : MvPowerSeries η S)) := by
+  rw [map_subst A.hasSubst_toMvPolynomial]
+  congr 1
+  funext x
+  ext n
+  simp only [Matrix.toMvPolynomial_map, coeff_map, MvPolynomial.coeff_coe, MvPolynomial.coeff_map]
 
 open WithPiTopology
 
@@ -619,8 +634,8 @@ theorem coeff_subst_mem_span {f : MvPowerSeries σ O} {a : σ → MvPowerSeries 
 
 /-- The coefficients of `H(a) - H(b)` are the sums of the coefficients of `H` times those of the
 differences `aᵈ - bᵈ` of monomials. -/
-theorem coeff_subst_sub_subst {H : MvPowerSeries σ O} {a b : σ → MvPowerSeries τ O}
-    (ha : HasSubst a) (hb : HasSubst b) (e : τ →₀ ℕ) :
+theorem coeff_subst_sub_subst {S : Type*} [CommRing S] [Algebra O S] {H : MvPowerSeries σ O}
+    {a b : σ → MvPowerSeries τ S} (ha : HasSubst a) (hb : HasSubst b) (e : τ →₀ ℕ) :
     coeff e (H.subst a - H.subst b) = ∑ᶠ d, coeff d H •
       coeff e ((d.prod fun i k ↦ a i ^ k) - d.prod fun i k ↦ b i ^ k) := by
   simp_rw [map_sub, smul_sub]
@@ -708,6 +723,12 @@ theorem eval₂_subst_finTwo {x y : MvPowerSeries σ O} (hx : PowerSeries.HasSub
   fin_cases s <;> rfl
 
 end EvalFinTwo
+
+/-- A family `a` with each `a i` divisible by the variable `X i` is substitutable. -/
+theorem HasSubst.of_X_dvd {R : Type*} [CommRing R] {a : σ → MvPowerSeries σ R}
+    (ha : ∀ i, X i ∣ a i) : HasSubst a := by
+  choose q hq using ha
+  exact funext hq ▸ HasSubst.X.mul_right q
 
 /-- Setting `X i = 0` scales the variables by the indicator of the other variables. -/
 private theorem update_X_zero_eq_smul_X {R : Type*} [CommRing R] [DecidableEq σ] (i : σ) :

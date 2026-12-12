@@ -29,6 +29,9 @@ coset of `inr a` modulo the normal factor `inl X`.
   coordinate in `C`. So `inr a * inl t₁` and `inr a * inl t₂` are conjugate in `X ⋊ S` exactly when
   `t₁` and `t₂` are conjugate in `C`, and the centralizer of `inr a * inl t` is the pointwise
   product of `inr S` with the image under `inl` of the centralizer of `t` in `C`.
+* Together, these say that each element of the coset is `inl z * (inr a * inl t) * (inl z)⁻¹` for
+  exactly `|C|` pairs `(z, t) ∈ X × C`. So the sum over the coset of a function invariant under
+  conjugation by `inl X` is `|X : C|` times its sum over the representatives `inr a * inl t`.
 
 ## Main results
 
@@ -41,6 +44,8 @@ coset of `inr a` modulo the normal factor `inl X`.
 * `TauCeti.mem_centralizer_singleton_inr_mul_inl_iff_of_coprime` and
   `TauCeti.coe_centralizer_singleton_inr_mul_inl_eq_of_coprime`: the centralizer of such a
   representative, as a set.
+* `TauCeti.natCard_nsmul_sum_inr_mul_inl_eq_of_coprime`: a function invariant under conjugation by
+  `inl X` has `|C| ∑_{g ∈ X} F (inr a * inl g) = |X| ∑_{t ∈ C} F (inr a * inl t)`.
 
 ## References
 
@@ -248,5 +253,120 @@ theorem coe_centralizer_singleton_inr_mul_inl_eq_of_coprime {t : FixedPoints.sub
     obtain ⟨x, hx, rfl⟩ := Subgroup.mem_map.mp hy
     have hx' := (FixedPoints.mem_subgroup S X _).mp x.property
     simpa [hx'] using And.intro x.property (mem_centralizer_singleton_iff.mp hx)
+
+/-- Elements of `C` have orders prime to that of `a` when `X` and `S` have coprime orders. -/
+private theorem coprime_orderOf_mul_orderOf_of_coprime
+    (hcop : Nat.Coprime (Nat.card X) (Nat.card S)) (t₁ t₂ : FixedPoints.subgroup S X) :
+    Nat.Coprime (orderOf t₁ * orderOf t₂) (orderOf a) := by
+  have hdvd (t : FixedPoints.subgroup S X) : orderOf t ∣ Nat.card X :=
+    (orderOf_dvd_natCard t).trans (card_subgroup_dvd_card _)
+  have ha := Nat.Coprime.coprime_dvd_right (orderOf_dvd_natCard a) hcop
+  exact Nat.coprime_mul_iff_left.2 ⟨ha.coprime_dvd_left (hdvd t₁), ha.coprime_dvd_left (hdvd t₂)⟩
+
+/-- If `inl z₀` conjugates `inr a * inl g` to `inr a * inl t₀` with `t₀ ∈ C`, then for every
+`c ∈ C`, `inl (z₀⁻¹ * c)` conjugates `inr a * inl (c⁻¹ * t₀ * c)` back to `inr a * inl g`. -/
+private theorem conj_inr_mul_inl_conj_eq {z₀ g : X} {t₀ : FixedPoints.subgroup S X}
+    (h₀ : inl z₀ * (inr a * inl g) * (inl z₀)⁻¹ =
+      (inr a * inl (t₀ : X) : X ⋊[MulDistribMulAction.toMulAut S X] S))
+    (c : FixedPoints.subgroup S X) :
+    inl (z₀⁻¹ * c) * (inr a * inl ((c⁻¹ * t₀ * c : FixedPoints.subgroup S X) : X)) *
+      (inl (z₀⁻¹ * c))⁻¹ = (inr a * inl g : X ⋊[MulDistribMulAction.toMulAut S X] S) := by
+  have hc := (commute_inr_inl_of_mem_fixedPoints a c.property).symm
+  have hg : (inr a * inl g : X ⋊[MulDistribMulAction.toMulAut S X] S) =
+      (inl z₀)⁻¹ * (inr a * inl (t₀ : X)) * inl z₀ := by
+    rw [← h₀]
+    group
+  simp only [map_mul, map_inv, Subgroup.coe_mul, Subgroup.coe_inv, hg, mul_assoc, hc.left_comm]
+  group
+
+/-- If `inl z` conjugates `inr a * inl t` to `inr a * inl g` and `inl z₀` conjugates the latter to
+`inr a * inl t₀`, with `t, t₀ ∈ C`, then `z₀ * z ∈ C` conjugates `t` to `t₀`. -/
+private theorem exists_mem_fixedPoints_conj_eq
+    (ha : zpowers a = ⊤) (hcop : Nat.Coprime (Nat.card X) (Nat.card S)) {z z₀ g : X}
+    {t t₀ : FixedPoints.subgroup S X}
+    (h : inl z * (inr a * inl (t : X)) * (inl z)⁻¹ =
+      (inr a * inl g : X ⋊[MulDistribMulAction.toMulAut S X] S))
+    (h₀ : inl z₀ * (inr a * inl g) * (inl z₀)⁻¹ =
+      (inr a * inl (t₀ : X) : X ⋊[MulDistribMulAction.toMulAut S X] S)) :
+    ∃ hc : z₀ * z ∈ FixedPoints.subgroup S X,
+      (⟨z₀ * z, hc⟩ : FixedPoints.subgroup S X)⁻¹ * t₀ * ⟨z₀ * z, hc⟩ = t := by
+  have hsc : SemiconjBy (inl (z₀ * z) : X ⋊[MulDistribMulAction.toMulAut S X] S)
+      (inr a * inl (t : X)) (inr a * inl (t₀ : X)) := by
+    rw [SemiconjBy, ← h₀, ← h, map_mul]
+    group
+  obtain ⟨hC, hct⟩ := (semiconjBy_inr_mul_inl_iff_of_coprime _ ha
+    (coprime_orderOf_mul_orderOf_of_coprime hcop t t₀)).1 hsc
+  refine ⟨by simpa using hC, Subtype.ext ?_⟩
+  simp only [left_inl] at hct
+  simp only [Subgroup.coe_mul, Subgroup.coe_inv]
+  rw [mul_assoc, ← hct.eq, inv_mul_cancel_left]
+
+/-- **Sums over the generator coset.** Let `a` generate `S`, with `X` and `S` finite of coprime
+orders, and let `F` be a function on `X ⋊ S` invariant under conjugation by `inl X`. Then
+`|C| ∑_{g ∈ X} F (inr a * inl g) = |X| ∑_{t ∈ C} F (inr a * inl t)`: each element of the coset is
+conjugate to some `inr a * inl t` with `t ∈ C`, and the conjugacy class of `inr a * inl t` under
+`inl X` has `|X : C|` times as many elements as the class of `t` in `C`. -/
+theorem natCard_nsmul_sum_inr_mul_inl_eq_of_coprime [Fintype X]
+    [Fintype (FixedPoints.subgroup S X)] {M : Type*} [AddCommMonoid M]
+    {F : X ⋊[MulDistribMulAction.toMulAut S X] S → M}
+    (hF : ∀ (z : X) (x : X ⋊[MulDistribMulAction.toMulAut S X] S), F (inl z * x * (inl z)⁻¹) = F x)
+    (ha : zpowers a = ⊤) (hcop : Nat.Coprime (Nat.card X) (Nat.card S)) :
+    Nat.card (FixedPoints.subgroup S X) • ∑ g : X, F (inr a * inl g) =
+      Nat.card X • ∑ t : FixedPoints.subgroup S X, F (inr a * inl (t : X)) := by
+  -- Conjugate each `inr a * inl g` to a representative `inr a * inl (t₀ g)` with `t₀ g ∈ C`.
+  choose z₀ t₀ h₀ using fun g : X =>
+    exists_conj_inr_mul_inl_fixed_of_coprime (inr a * inl g) (by simp) ha hcop
+  let Φ : X × FixedPoints.subgroup S X → X ⋊[MulDistribMulAction.toMulAut S X] S := fun p =>
+    inl p.1 * (inr a * inl (p.2 : X)) * (inl p.1)⁻¹
+  -- `Θ (c, g)` is a pair `(z, t)` with `Φ (z, t) = inr a * inl g`; every such pair arises once.
+  let Θ : FixedPoints.subgroup S X × X → X × FixedPoints.subgroup S X := fun q =>
+    ((z₀ q.2)⁻¹ * q.1, q.1⁻¹ * t₀ q.2 * q.1)
+  have hΘ (q : FixedPoints.subgroup S X × X) : Φ (Θ q) = inr a * inl q.2 :=
+    conj_inr_mul_inl_conj_eq (h₀ q.2) q.1
+  have hbij : Function.Bijective Θ := by
+    refine ⟨fun q q' h => ?_, fun p => ?_⟩
+    · have hg : q.2 = q'.2 := inl_injective (mul_left_cancel ((hΘ q).symm.trans (h ▸ hΘ q')))
+      obtain ⟨c, g⟩ := q
+      obtain ⟨c', g'⟩ := q'
+      obtain rfl : g = g' := hg
+      exact Prod.ext (Subtype.ext (mul_left_cancel (congrArg Prod.fst h))) rfl
+    · -- `Φ p` lies in the coset of `inr a`; read off its normal coordinate `y.left`.
+      obtain ⟨z, t⟩ := p
+      set y := (inr a)⁻¹ * Φ (z, t)
+      have hy : inl y.left = y := by
+        rw [← inl_left_mul_inr_right y]
+        simp [y, Φ]
+      have hΦ : Φ (z, t) = inr a * inl y.left := by
+        rw [hy, mul_inv_cancel_left]
+      obtain ⟨hC, hct⟩ := exists_mem_fixedPoints_conj_eq ha hcop hΦ (h₀ y.left)
+      exact ⟨(⟨z₀ y.left * z, hC⟩, y.left), Prod.ext (by simp [Θ]) hct⟩
+  -- Sum over `X × C` in two ways.
+  have hsum := Fintype.sum_bijective Θ hbij (fun q => F (Φ (Θ q))) (fun p => F (Φ p))
+    fun _ => rfl
+  simp only [hΘ, Fintype.sum_prod_type, Finset.sum_const, Finset.card_univ, Φ, hF] at hsum
+  rw [Fintype.card_eq_nat_card, Fintype.card_eq_nat_card] at hsum
+  exact hsum
+
+/-- The centralizer index of a generator of the acting group is the index of the fixed
+subgroup in the normal factor. No coprimality assumption is needed. -/
+theorem index_centralizer_inr [Finite X] [Finite S] (ha : zpowers a = ⊤) :
+    (centralizer ({inr a} : Set (X ⋊[MulDistribMulAction.toMulAut S X] S))).index =
+      (FixedPoints.subgroup S X).index := by
+  have hmem (g : X ⋊[MulDistribMulAction.toMulAut S X] S) :
+      g ∈ centralizer {inr a} ↔ g.left ∈ FixedPoints.subgroup S X := by
+    simpa using mem_centralizer_singleton_inr_mul_inl_iff_of_coprime
+      (t := (1 : FixedPoints.subgroup S X)) (g := g) ha (by simp)
+  have hcard := natCard_eq_natCard_mul_natCard_of_forall_mem_iff hmem
+  apply Nat.eq_of_mul_eq_mul_right (Nat.card_pos (α := S))
+  apply Nat.eq_of_mul_eq_mul_right (Nat.card_pos (α := FixedPoints.subgroup S X))
+  calc
+    _ = (centralizer ({inr a} : Set (X ⋊[MulDistribMulAction.toMulAut S X] S))).index *
+        Nat.card (centralizer ({inr a} : Set (X ⋊[MulDistribMulAction.toMulAut S X] S))) := by
+      rw [hcard]
+      ac_rfl
+    _ = Nat.card X * Nat.card S := by rw [index_mul_card, SemidirectProduct.card]
+    _ = ((FixedPoints.subgroup S X).index * Nat.card (FixedPoints.subgroup S X)) *
+        Nat.card S := by rw [(FixedPoints.subgroup S X).index_mul_card]
+    _ = _ := by ac_rfl
 
 end TauCeti

@@ -15,7 +15,7 @@ public import Mathlib.RingTheory.DualNumber
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 public import TauCeti.Algebra.DualNumber.Basic
-public import TauCeti.Algebra.Homology.Ext.ProjectiveResolution
+public import TauCeti.Algebra.Homology.Ext.Projective.Resolution
 
 /-!
 # `Extⁿ` over the dual numbers is free of rank one in every degree
@@ -227,11 +227,11 @@ variable (F : Type u) [Field F]
 @[simp]
 theorem ker_dualNumberProj :
     LinearMap.ker (dualNumberProj F).hom = IsLocalRing.maximalIdeal (DualNumber F) := by
-  have hmax : (RingHom.ker (fstHom F F F)).IsMaximal :=
+  have hmax : (RingHom.ker (fstHom F F F : DualNumber F →+* F)).IsMaximal :=
     RingHom.ker_isMaximal_of_surjective _ fun x ↦ ⟨inl x, fst_inl F x⟩
   rw [← IsLocalRing.eq_maximalIdeal hmax]
   ext x
-  rw [LinearMap.mem_ker, RingHom.mem_ker, dualNumberProj_apply, fstHom_apply]
+  rw [LinearMap.mem_ker, RingHom.mem_ker, dualNumberProj_apply, RingHom.coe_coe, fstHom_apply]
   -- the zero of `F[ε]/(ε)` is the zero of `F` only up to unfolding the restriction of scalars
   exact Iff.rfl
 
@@ -361,7 +361,7 @@ noncomputable def homDualNumberResidueEquiv :
         ((homDualNumberFreeEquiv k).injective h),
       fun c => ⟨c • 𝟙 (dualNumberResidue k), by
         simp only [LinearMap.comp_apply, Linear.leftComp_apply, Category.comp_id,
-          LinearEquiv.coe_coe, map_smul, homDualNumberFreeEquiv_dualNumberProj, smul_eq_mul,
+          LinearEquiv.coe_toLinearMap, map_smul, homDualNumberFreeEquiv_dualNumberProj, smul_eq_mul,
           mul_one]⟩⟩
 
 /-- `TauCeti.homDualNumberResidueEquiv` reads an endomorphism of `S` off its value on the class

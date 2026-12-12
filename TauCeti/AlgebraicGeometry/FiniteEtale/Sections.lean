@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.PuncturedSpectrum
 public import TauCeti.RingTheory.Depth.Basic
+public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.AlgebraicGeometry.Morphisms.Etale
 import Mathlib.AlgebraicGeometry.Morphisms.Finite
 import Mathlib.RingTheory.Flat.TorsionFree
@@ -40,6 +41,8 @@ normal algebra (Stacks, Lemma 58.20.3 (0BM9)).
 
 * `TauCeti.IsLocalRing.finite_etale_awayMap_puncturedSpectrum`: for `z` in the maximal ideal, the
   localization at `z` of the ring of sections is finite étale over `A_z`.
+* `TauCeti.IsLocalRing.formallyEtale_away_sections_puncturedSpectrum`: hence it is formally étale
+  over `A`.
 * `TauCeti.IsLocalRing.isTorsionFree_sections_puncturedSpectrum`: the ring of sections is a
   torsion-free `A`-module.
 * `TauCeti.IsLocalRing.finite_sections_puncturedSpectrum`: the ring of sections is a finite
@@ -98,6 +101,24 @@ theorem finite_etale_awayMap_puncturedSpectrum (hdepth : 2 ≤ depth (ModuleCat.
       inferInstance),
     (HasRingHomProperty.Spec_iff (P := @Etale)).mp
       ((MorphismProperty.arrow_mk_iso_iff @Etale iso).mpr inferInstance)⟩
+
+/-- For a finite étale scheme `V` over the punctured spectrum of a Noetherian local ring `A` of
+depth at least two and `z` in the maximal ideal, the localization at `z` of the `A`-algebra
+`Γ(V, 𝒪_V)` is formally étale over `A`. -/
+theorem formallyEtale_away_sections_puncturedSpectrum (hdepth : 2 ≤ depth (ModuleCat.of A A))
+    (V : FiniteEtaleScheme (puncturedSpectrum A).toScheme) {z : A} (hz : z ∈ maximalIdeal A) :
+    letI := (((Scheme.ΓSpecIso (.of A)).inv ≫
+      (V.obj.hom ≫ (puncturedSpectrum A).ι).appTop).hom).toAlgebra
+    Algebra.FormallyEtale A (Localization.Away (algebraMap A Γ(V.obj.left, ⊤) z)) := by
+  set φ := (Scheme.ΓSpecIso (.of A)).inv ≫ (V.obj.hom ≫ (puncturedSpectrum A).ι).appTop
+  let := φ.hom.toAlgebra
+  -- `A → A_z` is formally étale, and `A_z → Γ(V, 𝒪_V)_z` is étale.
+  have hcomp : (Localization.awayMap φ.hom z).comp (algebraMap A (Localization.Away z)) =
+      algebraMap A (Localization.Away (algebraMap A Γ(V.obj.left, ⊤) z)) :=
+    (IsLocalization.map_comp _).trans (IsScalarTower.algebraMap_eq A Γ(V.obj.left, ⊤) _).symm
+  rw [← RingHom.formallyEtale_algebraMap, ← hcomp]
+  exact .comp (RingHom.formallyEtale_algebraMap.mpr inferInstance)
+    (finite_etale_awayMap_puncturedSpectrum hdepth V hz).2.formallyEtale
 
 variable [IsDomain A]
 

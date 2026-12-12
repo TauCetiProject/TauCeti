@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.DirichletCharacter.Basic
+import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.Units
 import TauCeti.NumberTheory.MulChar.Basic
 
@@ -48,9 +49,11 @@ case the descent uses is `d = L N / p` with `p ∣ N` coprime to `L`, where the 
 * `DirichletCharacter.changeLevel_primitiveCharacter_toUnitHom_comp_unitsMap`,
   `DirichletCharacter.eq_changeLevel_primitiveCharacter_toUnitHom_of_comp_unitsMap_eq`,
   `DirichletCharacter.conductor_dvd_and_eq_changeLevel_primitiveCharacter_toUnitHom`:
-  a unit homomorphism modulo `M ∣ N` pulling back to `χ` modulo `N` is uniquely the raise of the
-  primitive character of `χ` to level `M`, together with the trivial-character specialisations
-  `DirichletCharacter.conductor_ofUnitHom_one` and
+  a unit homomorphism modulo `M ∣ N` pulling back to `χ` modulo `N`, when the conductor of
+  `MulChar.ofUnitHom χ` divides `M` (which follows automatically from the pullback when `N ≠ 0`),
+  is uniquely the raise of the primitive character of `χ` to level `M`, together with the
+  level-zero conductor helper `DirichletCharacter.eq_zero_of_conductor_dvd_of_level_eq_zero` and the
+  trivial-character specialisation
   `DirichletCharacter.changeLevel_primitiveCharacter_ofUnitHom_one_toUnitHom`.
 * `DirichletCharacter.factorsThroughEquiv`: the characters at level `N` factoring through
   `d ∣ N` correspond to the characters modulo `d`.
@@ -61,7 +64,8 @@ case the descent uses is `d = L N / p` with `p ∣ N` coprime to `L`, where the 
 * `DirichletCharacter.changeLevel_natCast_of_coprime`: changing the level preserves the values
   at naturals prime to the new level, and
   `DirichletCharacter.changeLevel_ringHomComp_intCast_apply`: the value of a lifted integer-valued
-  character at an integer prime to the new level.
+  character at an integer prime to the new level, and
+  `DirichletCharacter.changeLevel_ringHomComp_pow_intCast_apply`: the same for its powers.
 * `DirichletCharacter.changeLevel_natCast`: the raised character is `χ` at the naturals prime to
   the new level and `0` at the others, and
   `DirichletCharacter.changeLevel_natCast_eq_ite_coprime_div`: the same with the coprimality to
@@ -77,20 +81,25 @@ case the descent uses is `d = L N / p` with `p ∣ N` coprime to `L`, where the 
   prime to `N` and `0` at the others.
 * `DirichletCharacter.apply_eq_one_of_conductor_dvd`: a character is `1` at every integer prime
   to its level and congruent to `1` modulo a multiple of its conductor.
-* `DirichletCharacter.primitiveCharacter_pow_eq_one`: at a nonzero level, the primitive character
-  of a character of order dividing `n` has order dividing `n`.
+* `DirichletCharacter.changeLevel_conductor_dvd_level_injective`,
+  `DirichletCharacter.primitiveCharacter_pow_eq_one_iff`: lifting along `χ.conductor ∣ N` is
+  injective at every level `N` (including `0`), so the primitive character of `χ` has order
+  dividing `n` if and only if `χ` does.
 * `DirichletCharacter.conductor_dvd_iff_forall_odd`: conversely, the conductor divides `d`, which
   need not divide the level, as soon as the character is `1` at every *odd* natural number prime
   to the level and congruent to `1` modulo `d`. This is how a divisibility of the conductor is
   read off the values of the Kronecker symbol at odd arguments.
 * `DirichletCharacter.changeLevel_mul`: raising the levels of the factors raises their common-level
-  product; `DirichletCharacter.changeLevel_trans_mul_toUnitHom` reads raising a product through an
-  intermediate level on unit homomorphisms.
+  product; `DirichletCharacter.changeLevel_mul_eq_mul_changeLevel` expresses this at any common
+  multiple of the two levels. `DirichletCharacter.changeLevel_trans_mul_toUnitHom` reads raising
+  a product through an intermediate level on unit homomorphisms, and
+  `DirichletCharacter.coe_toUnitHom_changeLevel_mul_changeLevel` evaluates the raised product,
+  as a hom on units, at `p` prime to the level.
 * `DirichletCharacter.mul_apply_neg_one`: the common-level product multiplies the values at `-1`.
 * `DirichletCharacter.changeLevel_apply_neg_one`,
-  `DirichletCharacter.primitiveCharacter_apply_neg_one`, `DirichletCharacter.even_changeLevel_iff`,
-  `DirichletCharacter.conductor_ite_changeLevel`: changing the level and passing to the primitive
-  character preserve the value at `-1`, hence parity and the signed conductor.
+  `DirichletCharacter.primitiveCharacter_apply_neg_one`, `DirichletCharacter.even_changeLevel_iff`:
+  changing the level and passing to the primitive character preserve the value at `-1`, hence
+  parity.
 * `DirichletCharacter.conductor_eq_prime_pow_of_emod_eq_of_apply_ne_apply`: a primitivity
   criterion at a prime-power level, obtained by comparing values on congruent units, and its
   specialisations `DirichletCharacter.conductor_eq_four_of_apply_one_ne_apply_three` and
@@ -103,9 +112,6 @@ case the descent uses is `d = L N / p` with `p ∣ N` coprime to `L`, where the 
   and is its own inverse.
 * `DirichletCharacter.subsingleton_of_le_two`: at the levels `1` and `2` there is only one
   character.
-* `DirichletCharacter.sum_mul_eq_zero_of_forall_units`: coefficient extraction by orthogonality; a
-  combination of symmetrised character sums that vanishes on every pair of units has vanishing
-  coefficients against every pair of character multiplicities.
 * `DirichletCharacter.ne_one_of_mul_eq_one_right`: if `χ ≠ 1` and `χ.mul ψ = 1` for `ψ` of nonzero
   level, then `ψ ≠ 1`.
 * `DirichletCharacter.changeLevel_ofUnitHom_pow_eq_one_iff`: a power of the zero extension of a
@@ -151,23 +157,20 @@ theorem apply_eq_zero_of_even {R : Type*} [CommMonoidWithZero R] {N : ℕ}
   let f := ZMod.castHom (even_iff_two_dvd.mp hN) (ZMod 2)
   have hf : f a = 0 := by
     obtain ⟨b, rfl⟩ := ha
-    rw [map_add, ← two_mul, show (2 : ZMod 2) = 0 by decide, zero_mul]
+    have h2 : (2 : ZMod 2) = 0 := by decide
+    rw [map_add, ← two_mul, h2, zero_mul]
   exact χ.map_nonunit fun hu ↦ not_isUnit_zero (hf ▸ hu.map f)
 
-/-- A nonprincipal Dirichlet character sums to zero over a full period. -/
-theorem sum_range_eq_zero_of_ne_one {R : Type*} [CommRing R] [IsDomain R] {N : ℕ}
+/-- A nonprincipal Dirichlet character sums to zero over a full period. This weakens the target
+assumptions of Mathlib's `MulChar.sum_eq_zero_of_ne_one` to any commutative semiring in which
+nonzero factors cancel, via `MulChar.sum_eq_zero_of_ne_one_of_isCancelMulZero`. -/
+theorem sum_range_eq_zero_of_ne_one {R : Type*} [CommSemiring R] [IsCancelMulZero R] {N : ℕ}
     (χ : DirichletCharacter R N) (hχ : χ ≠ 1) :
     ∑ n ∈ Finset.range N, χ n = 0 := by
-  rcases N.eq_zero_or_pos with rfl | hN
+  obtain rfl | _ := eq_zero_or_neZero N
   · simp
-  have : NeZero N := ⟨hN.ne'⟩
-  calc
-    _ = ∑ a : ZMod N, χ a := by
-      exact Finset.sum_nbij' (Nat.cast : ℕ → ZMod N) ZMod.val
-        (by simp) (fun a _ ↦ Finset.mem_range.mpr a.val_lt)
-        (fun n hn ↦ ZMod.val_natCast_of_lt (Finset.mem_range.mp hn))
-        (fun a _ ↦ ZMod.natCast_zmod_val a) (by intros; rfl)
-    _ = 0 := χ.sum_eq_zero_of_ne_one hχ
+  rw [← ZMod.sum_val_eq_sum_range (fun n : ℕ ↦ χ n)]
+  simpa only [ZMod.natCast_zmod_val] using MulChar.sum_eq_zero_of_ne_one_of_isCancelMulZero hχ
 
 /-- A character which factors through `d` takes the same value on level-units congruent modulo
 `d`. -/
@@ -277,7 +280,7 @@ theorem exists_alt_unit_in_coset_with_char_separation {R : Type*} [CommMonoidWit
     ∃ u' : (ZMod N)ˣ,
       ZMod.unitsMap hd u' = ZMod.unitsMap hd u ∧ χ.toUnitHom u' ≠ χ.toUnitHom u := by
   rw [factorsThrough_iff_ker_unitsMap hd] at h_not_fac
-  obtain ⟨v, hv_ker, hv_chi⟩ := IsConcreteLE.not_le_iff_exists.mp h_not_fac
+  obtain ⟨v, hv_ker, hv_chi⟩ := not_le_iff_exists_mem_notMem.mp h_not_fac
   have hv_ker' : ZMod.unitsMap hd v = 1 := MonoidHom.mem_ker.mp hv_ker
   have hv_chi' : χ.toUnitHom v ≠ 1 := hv_chi ∘ MonoidHom.mem_ker.mpr
   exact ⟨u * v, by rw [map_mul, hv_ker', mul_one],
@@ -376,15 +379,26 @@ theorem changeLevel_primitiveCharacter_toUnitHom_comp_unitsMap {R : Type*}
   rw [← changeLevel_toUnitHom, ← changeLevel_trans, changeLevel_primitiveCharacter,
     MulChar.toUnitHom_eq, MulChar.ofUnitHom_eq, Equiv.apply_symm_apply]
 
-/-- At an intermediate divisor `M ∣ N` of a nonzero level `N`, a unit homomorphism `ψ` modulo `M`
-that pulls back to `χ` modulo `N` equals the raise of the primitive character of `χ` to level
-`M`. -/
+/-- If a Dirichlet character of level `0` has conductor dividing `M`, then `M = 0`, since its
+conductor is `0`. -/
+theorem eq_zero_of_conductor_dvd_of_level_eq_zero {R : Type*} [CommMonoidWithZero R] {N M : ℕ}
+    (χ : DirichletCharacter R N) (hN : N = 0) (h : χ.conductor ∣ M) : M = 0 :=
+  Nat.eq_zero_of_zero_dvd ((conductor_eq_zero_iff_level_eq_zero (χ := χ)).mpr hN ▸ h)
+
+/-- At an intermediate divisor `M ∣ N` divisible by the conductor of `MulChar.ofUnitHom χ`, a unit
+homomorphism `ψ` modulo `M` that pulls back to `χ` modulo `N` equals the raise of the primitive
+character of `χ` to level `M`. -/
 theorem eq_changeLevel_primitiveCharacter_toUnitHom_of_comp_unitsMap_eq {R : Type*}
-    [CommMonoidWithZero R] {N M : ℕ} [NeZero N] (hMN : M ∣ N) {χ : (ZMod N)ˣ →* Rˣ}
+    [CommMonoidWithZero R] {N M : ℕ} (hMN : M ∣ N) {χ : (ZMod N)ˣ →* Rˣ}
     {ψ : (ZMod M)ˣ →* Rˣ} (hψ : ψ.comp (ZMod.unitsMap hMN) = χ)
     (hc : conductor (MulChar.ofUnitHom χ) ∣ M) :
-    ψ = (changeLevel hc (primitiveCharacter (MulChar.ofUnitHom χ))).toUnitHom :=
-  (MonoidHom.cancel_right (ZMod.unitsMap_surjective hMN)).mp <| by
+    ψ = (changeLevel hc (primitiveCharacter (MulChar.ofUnitHom χ))).toUnitHom := by
+  have hsurj : Function.Surjective (ZMod.unitsMap hMN) := by
+    obtain rfl | _ := eq_zero_or_neZero N
+    · obtain rfl := eq_zero_of_conductor_dvd_of_level_eq_zero (MulChar.ofUnitHom χ) rfl hc
+      simpa only [ZMod.unitsMap_self, MonoidHom.coe_id] using Function.surjective_id
+    · exact ZMod.unitsMap_surjective hMN
+  exact (MonoidHom.cancel_right hsurj).mp <| by
     rw [hψ, changeLevel_primitiveCharacter_toUnitHom_comp_unitsMap hMN hc]
 
 /-- If a unit homomorphism `ψ` modulo `M ∣ N` (`N ≠ 0`) pulls back to `χ` modulo `N`, then the
@@ -402,23 +416,20 @@ theorem conductor_dvd_and_eq_changeLevel_primitiveCharacter_toUnitHom
         changeLevel_factorsThrough (MulChar.ofUnitHom ψ) hMN
   exact ⟨hc, eq_changeLevel_primitiveCharacter_toUnitHom_of_comp_unitsMap_eq hMN hψ hc⟩
 
-/-- The Dirichlet character attached to the trivial unit homomorphism `1` has conductor `1`. -/
-theorem conductor_ofUnitHom_one {R : Type*} [CommMonoidWithZero R] {N : ℕ} [NeZero N] :
-    conductor (MulChar.ofUnitHom (1 : (ZMod N)ˣ →* Rˣ)) = 1 := by
-  simp [conductor_one]
-
-/-- Raising the primitive character of the trivial unit homomorphism `1` to any level `M` gives
-the trivial unit homomorphism `1`. -/
+/-- Raising the primitive character of the trivial unit homomorphism `1` to any level `M`
+divisible by its conductor gives the trivial unit homomorphism `1`. -/
 theorem changeLevel_primitiveCharacter_ofUnitHom_one_toUnitHom {R : Type*}
-    [CommMonoidWithZero R] {N M : ℕ} [NeZero N]
+    [CommMonoidWithZero R] {N M : ℕ}
     (hdvd : conductor (MulChar.ofUnitHom (1 : (ZMod N)ˣ →* Rˣ)) ∣ M) :
     (changeLevel hdvd (primitiveCharacter (MulChar.ofUnitHom (1 : (ZMod N)ˣ →* Rˣ)))).toUnitHom =
       1 := by
   revert hdvd
   rw [MulChar.ofUnitHom_eq, MulChar.equivToUnitHom_symm_one]
   intro hdvd
-  rw [primitiveCharacter_one, changeLevel_one]
-  simp
+  obtain rfl | _ := eq_zero_or_neZero N
+  · obtain rfl := (1 : DirichletCharacter R 0).eq_zero_of_conductor_dvd_of_level_eq_zero rfl hdvd
+    rw [changeLevel_primitiveCharacter, MulChar.toUnitHom_one]
+  · rw [primitiveCharacter_one, changeLevel_one, MulChar.toUnitHom_one]
 
 /-- **Characters factoring through a divisor.** For `d ∣ N`, the Dirichlet characters at level
 `N` which factor through `d` are exactly the raises of the characters modulo `d`:
@@ -525,6 +536,14 @@ theorem changeLevel_ringHomComp_intCast_apply {R : Type*} [CommRing R] {d N : �
     changeLevel h (ψ.ringHomComp (Int.castRingHom R)) n = ψ n := by
   rw [changeLevel_eq_cast_of_dvd' _ h hn, MulChar.ringHomComp_apply, eq_intCast]
 
+/-- The powers of a lifted integer-valued character at an integer coprime to the level: the
+value of the `m`-th power is the `m`-th power of the original value. -/
+theorem changeLevel_ringHomComp_pow_intCast_apply {R : Type*} [CommRing R] {d N : ℕ}
+    (h : d ∣ N) (ψ : DirichletCharacter ℤ d) (m : ℕ) {n : ℤ} (hn : IsCoprime n N) :
+    (changeLevel h (ψ.ringHomComp (Int.castRingHom R)) ^ m) n = (ψ n : R) ^ m := by
+  rw [← ZMod.coe_unitOfIsCoprime _ hn, MulChar.pow_apply_coe, ZMod.coe_unitOfIsCoprime,
+    changeLevel_ringHomComp_intCast_apply h ψ hn]
+
 /-- Two Dirichlet characters of equal levels that agree at the integers prime to the level agree
 at every integer, since both vanish at the others. The levels are equal natural numbers, not
 necessarily the same expression, so characters indexed by different formulas for one level can be
@@ -598,12 +617,28 @@ theorem apply_eq_one_of_conductor_dvd {R : Type*} [CommMonoidWithZero R] {N d : 
     (ZMod.intCast_eq_intCast_iff _ _ _).mpr (had.of_dvd (Int.natCast_dvd_natCast.mpr hd)),
     Int.cast_one, map_one]
 
-/-- The primitive character of a character of order dividing `n` at a nonzero level has order
-dividing `n`. -/
-theorem primitiveCharacter_pow_eq_one {R : Type*} [CommMonoidWithZero R] {N : ℕ} [NeZero N]
-    {χ : DirichletCharacter R N} {n : ℕ} (hχ : χ ^ n = 1) : χ.primitiveCharacter ^ n = 1 := by
-  apply changeLevel_injective χ.conductor_dvd_level
-  rw [map_pow, changeLevel_primitiveCharacter, map_one, hχ]
+/-- Lifting along `χ.conductor ∣ N` is injective at every level `N`, including `N = 0` where
+`χ.conductor = 0` and `changeLevel` is the identity. -/
+theorem changeLevel_conductor_dvd_level_injective {R : Type*} [CommMonoidWithZero R] {N : ℕ}
+    (χ : DirichletCharacter R N) :
+    Function.Injective (changeLevel (R := R) χ.conductor_dvd_level) := by
+  obtain rfl | _ := eq_zero_or_neZero N
+  · exact fun ψ₁ ψ₂ h ↦ by
+      have aux {d : ℕ} (hd : d ∣ 0) (hd0 : d = 0) {φ₁ φ₂ : DirichletCharacter R d}
+          (hφ : changeLevel hd φ₁ = changeLevel hd φ₂) : φ₁ = φ₂ := by
+        subst hd0
+        simpa only [changeLevel_self] using hφ
+      exact aux χ.conductor_dvd_level (conductor_eq_zero_iff_level_eq_zero.mpr rfl) h
+  · exact changeLevel_injective χ.conductor_dvd_level
+
+/-- The primitive character of a Dirichlet character has order dividing `n` if and only if the
+character itself has order dividing `n`. -/
+@[simp]
+theorem primitiveCharacter_pow_eq_one_iff {R : Type*} [CommMonoidWithZero R] {N : ℕ}
+    (χ : DirichletCharacter R N) (n : ℕ) :
+    χ.primitiveCharacter ^ n = 1 ↔ χ ^ n = 1 := by
+  rw [← χ.changeLevel_conductor_dvd_level_injective.eq_iff, map_pow,
+    changeLevel_primitiveCharacter, map_one]
 
 /-- **The conductor, read on odd representatives.** The conductor of `χ` divides `d` exactly
 when `χ a = 1` for every odd natural number `a` prime to the level `N` with `a ≡ 1 (mod d)`.
@@ -637,6 +672,13 @@ theorem changeLevel_mul {R : Type*} [CommMonoidWithZero R] {m n m' n' : ℕ}
       (hn.trans (Nat.dvd_lcm_right m' n'))) = (χ.changeLevel hm).mul (ψ.changeLevel hn) := by
   simp only [DirichletCharacter.mul, MonoidHom.map_mul, ← changeLevel_trans]
 
+/-- At a common multiple of the two levels, raising the common-level product agrees with
+multiplying the two raised characters. -/
+theorem changeLevel_mul_eq_mul_changeLevel {R : Type*} [CommMonoidWithZero R] {m n k : ℕ}
+    (χ : DirichletCharacter R m) (ψ : DirichletCharacter R n) (hm : m ∣ k) (hn : n ∣ k) :
+    (χ.mul ψ).changeLevel (Nat.lcm_dvd hm hn) = χ.changeLevel hm * ψ.changeLevel hn := by
+  simp only [DirichletCharacter.mul, MonoidHom.map_mul, ← changeLevel_trans]
+
 /-- **Raising a product through an intermediate level.** If `a ∣ m`, `b ∣ m` and `m ∣ n`, the
 product of `χ₁` and `χ₂` raised directly to level `n` is, on units, their product raised to
 level `m` composed with the reduction `(ZMod n)ˣ → (ZMod m)ˣ`. -/
@@ -646,6 +688,16 @@ theorem changeLevel_trans_mul_toUnitHom {R : Type*} [CommMonoidWithZero R] {a b 
     (changeLevel (h₁.trans h) χ₁ * changeLevel (h₂.trans h) χ₂).toUnitHom =
       (changeLevel h₁ χ₁ * changeLevel h₂ χ₂).toUnitHom.comp (ZMod.unitsMap h) := by
   rw [changeLevel_trans χ₁ h₁ h, changeLevel_trans χ₂ h₂ h, ← map_mul, changeLevel_toUnitHom]
+
+/-- At `p` prime to a common multiple `N` of the levels, the product `ψ φ` of two Dirichlet
+characters raised to level `N`, as a hom on units, takes the value `ψ(p) φ(p)`. -/
+theorem coe_toUnitHom_changeLevel_mul_changeLevel {R : Type*} [CommMonoidWithZero R]
+    {u v N p : ℕ} (psi : DirichletCharacter R u) (phi : DirichletCharacter R v) (hu : u ∣ N)
+    (hv : v ∣ N) (hp : p.Coprime N) :
+    (((psi.changeLevel hu * phi.changeLevel hv).toUnitHom (ZMod.unitOfCoprime p hp) : Rˣ) : R) =
+      psi p * phi p := by
+  rw [MulChar.coe_toUnitHom, ZMod.coe_unitOfCoprime, MulChar.mul_apply,
+    changeLevel_natCast_of_coprime hu psi hp, changeLevel_natCast_of_coprime hv phi hp]
 
 /-- Raising the level of a Dirichlet character does not change its value at `-1`. -/
 @[simp]
@@ -674,74 +726,6 @@ value at `-1` of its lift to any multiple level. -/
 theorem even_changeLevel_iff {S : Type*} [CommRing S] {d n : ℕ} (h : d ∣ n)
     (χ : DirichletCharacter S d) : (changeLevel h χ).Even ↔ χ.Even := by
   rw [Even, Even, changeLevel_apply_neg_one]
-
-/-- Lifting a Dirichlet character to a nonzero multiple of its level preserves the signed
-conductor `if χ (-1) = 1 then χ.conductor else -χ.conductor`. -/
-theorem conductor_ite_changeLevel {S : Type*} [CommMonoidWithZero S]
-    {N M : ℕ} [NeZero M] (hNM : N ∣ M) (χ : DirichletCharacter S N)
-    [Decidable (changeLevel hNM χ (-1) = 1)] [Decidable (χ (-1) = 1)] :
-    (if changeLevel hNM χ (-1) = 1 then ((changeLevel hNM χ).conductor : ℤ)
-      else -((changeLevel hNM χ).conductor : ℤ)) =
-      if χ (-1) = 1 then (χ.conductor : ℤ) else -(χ.conductor : ℤ) := by
-  have : NeZero N := ⟨fun hN ↦ NeZero.ne M (Nat.eq_zero_of_zero_dvd (hN ▸ hNM))⟩
-  rw [conductor_changeLevel]
-  exact ite_congr (congrArg (· = 1) (changeLevel_apply_neg_one hNM χ))
-    (fun _ ↦ rfl) (fun _ ↦ rfl)
-
-/-- If a combination of the symmetrised character sums `psi i x + phi i x` vanishes against every
-pair of units, then the coefficients of the combination vanish against every pair of
-multiplicities `(if psi i = χ then 1 else 0) + if phi i = χ then 1 else 0`. This extracts the
-`χ ⊗ χ'`-coefficient by orthogonality of the Dirichlet characters. -/
-theorem sum_mul_eq_zero_of_forall_units {R : Type*} [CommRing R] [IsDomain R] [CharZero R]
-    {N : ℕ} [NeZero N] {ι : Type*} {s : Finset ι} [DecidableEq (DirichletCharacter R N)]
-    {psi phi : ι → DirichletCharacter R N} {g : ι → R}
-    (hunits : ∀ x y : (ZMod N)ˣ,
-      ∑ i ∈ s, g i * ((psi i x + phi i x) * (psi i y + phi i y)) = 0)
-    (χ χ' : DirichletCharacter R N) :
-    ∑ i ∈ s, g i * (((if psi i = χ then 1 else 0) + if phi i = χ then 1 else 0) *
-      ((if psi i = χ' then 1 else 0) + if phi i = χ' then 1 else 0)) = 0 := by
-  classical
-  -- The multiplicity `ε i χ` of `χ` in the pair `(psi i, phi i)`.
-  let ε (i : ι) (χ : DirichletCharacter R N) : R :=
-    (if psi i = χ then 1 else 0) + if phi i = χ then 1 else 0
-  -- Orthogonality of the characters: `∑ₓ χ⁻¹(x) ψ(x)` is `#(ZMod N)ˣ` if `ψ = χ` and `0` otherwise.
-  have horth (χ ψ : DirichletCharacter R N) :
-      ∑ x, χ⁻¹ x * ψ x = if ψ = χ then (Fintype.card (ZMod N)ˣ : R) else 0 := by
-    simp_rw [← MulChar.mul_apply]
-    split_ifs with hψ
-    · rw [hψ, inv_mul_cancel, MulChar.sum_one_eq_card_units]
-    · exact MulChar.sum_eq_zero_of_ne_one (inv_mul_eq_one.not.mpr (Ne.symm hψ))
-  have hc : (Fintype.card (ZMod N)ˣ : R) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-  have hε (i : ι) (χ : DirichletCharacter R N) :
-      ∑ x, χ⁻¹ x * (psi i x + phi i x) = Fintype.card (ZMod N)ˣ * ε i χ := by
-    simp only [mul_add, Finset.sum_add_distrib, horth, ε]
-    split_ifs <;> ring
-  -- Summing against `χ⁻¹ ⊗ χ'⁻¹` extracts the coefficient of `χ ⊗ χ'`.
-  have hcoeff (χ χ' : DirichletCharacter R N) : ∑ i ∈ s, g i * (ε i χ * ε i χ') = 0 := by
-    have hsum' : ∑ x, ∑ y, χ⁻¹ x * χ'⁻¹ y *
-        ∑ i ∈ s, g i * ((psi i x + phi i x) * (psi i y + phi i y)) = 0 := by
-      refine Finset.sum_eq_zero fun x _ ↦ Finset.sum_eq_zero fun y _ ↦ ?_
-      by_cases hx : IsUnit x
-      · by_cases hy : IsUnit y
-        · simpa using mul_eq_zero_of_right (χ⁻¹ x * χ'⁻¹ y) (hunits hx.unit hy.unit)
-        · simp [MulChar.map_nonunit χ'⁻¹ hy]
-      · simp [MulChar.map_nonunit χ⁻¹ hx]
-    have key : ∑ i ∈ s, g i * ((∑ x, χ⁻¹ x * (psi i x + phi i x)) *
-        ∑ y, χ'⁻¹ y * (psi i y + phi i y)) = 0 := by
-      rw [← hsum']
-      simp_rw [Finset.sum_mul_sum, Finset.mul_sum]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun x _ ↦ ?_
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun y _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
-      ring
-    have key' : (Fintype.card (ZMod N)ˣ : R) ^ 2 * ∑ i ∈ s, g i * (ε i χ * ε i χ') = 0 := by
-      rw [← key, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [hε, hε]
-      ring
-    exact (mul_eq_zero.mp key').resolve_left (pow_ne_zero 2 hc)
-  exact hcoeff χ χ'
 
 /-- If `χ` is nonprincipal and `χ.mul ψ = 1` for `ψ` of nonzero level `N`, then `ψ` is
 nonprincipal. -/

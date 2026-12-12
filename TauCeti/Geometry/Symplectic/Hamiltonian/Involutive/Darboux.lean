@@ -167,7 +167,7 @@ theorem exists_partialDiffeomorph_mvfderiv_hamiltonianVectorField_eq_of_isInteri
     have h := congrArg (fun f ↦ f ⟨u i, Submodule.subset_span (mem_range_self i)⟩) hg
     simp only [LinearMap.coe_comp, Submodule.coe_subtype, comp_apply] at h
     rw [LinearMap.coe_toContinuousLinearMap', h, hu.repr_eq_single i _ rfl]
-    simp [Finsupp.single_eq_pi_single]
+    simp [Finsupp.coe_single]
   -- By the inverse function theorem, `y ↦ (T(I(e y)), F y)` is a local diffeomorphism at `x`.
   have hes : ContMDiffOn I 𝓘(ℝ, E) ∞ (I ∘ e) e.source := by
     simpa only [OpenPartialHomeomorph.extend_coe] using e.contMDiffOn_extend he

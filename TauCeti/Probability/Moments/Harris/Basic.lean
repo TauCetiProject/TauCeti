@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.Probability.Moments.Variance
-import Mathlib.Order.Fin.Tuple
+import TauCeti.Probability.Moments.Covariance
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Integral.Bochner.Chebyshev
 import TauCeti.MeasureTheory.Integral.Prod.L2
@@ -44,8 +43,8 @@ private def IntegralCorrelated {α : Type*} [MeasurableSpace α] [Preorder α] (
   ∀ (f g : α → ℝ), Monotone f → Monotone g → MemLp f 2 μ → MemLp g 2 μ →
     (∫ x, f x ∂μ) * (∫ x, g x ∂μ) ≤ ∫ x, f x * g x ∂μ
 
-private theorem integralCorrelated_prod {α β : Type*} [LinearOrder α] [Preorder β]
-    [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
+private theorem integralCorrelated_prod {α β : Type*} [Preorder α] [@Std.Total α (· ≤ ·)]
+    [Preorder β] [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
     [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (hν : IntegralCorrelated ν) :
     IntegralCorrelated (μ.prod ν) := by
   intro f g hfm hgm hf hg
@@ -65,13 +64,13 @@ private theorem integralCorrelated_prod {α β : Type*} [LinearOrder α] [Preord
   have hc : ∀ᵐ x ∂μ, ∀ᵐ y ∂μ, 0 ≤ (F x - F y) * (G x - G y) := by
     filter_upwards [hf.ae_memLp_prod_right, hg.ae_memLp_prod_right] with x hfx hgx
     filter_upwards [hf.ae_memLp_prod_right, hg.ae_memLp_prod_right] with y hfy hgy
-    rcases le_total x y with h | h
+    rcases total_of (· ≤ ·) x y with h | h
     · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.mpr (hmon hfm hfx hfy h))
         (sub_nonpos.mpr (hmon hgm hgx hgy h))
     · exact mul_nonneg (sub_nonneg.mpr (hmon hfm hfy hfx h)) (sub_nonneg.mpr (hmon hgm hgy hgx h))
   rw [integral_prod f (hf.integrable (by norm_num)), integral_prod g (hg.integrable (by norm_num)),
     integral_prod (fun z ↦ f z * g z) (hf.integrable_mul hg)]
-  exact (integral_mul_integral_le_integral_mul_of_ae_ae (hF.integrable (by norm_num))
+  exact (Integrable.integral_mul_integral_le_integral_mul_of_ae_ae (hF.integrable (by norm_num))
     (hG.integrable (by norm_num)) (hF.integrable_mul hG) hc).trans
     (integral_mono_ae (hF.integrable_mul hG) (hf.integrable_mul hg).integral_prod_left hinner)
 
@@ -85,7 +84,7 @@ private theorem IntegralCorrelated.of_equiv {α β : Type*} [Preorder α] [Preor
     (hg.comp_measurePreserving he)
 
 private theorem integralCorrelated_fin {n : ℕ} {α : Fin n → Type*}
-    [∀ i, LinearOrder (α i)] [∀ i, MeasurableSpace (α i)]
+    [∀ i, Preorder (α i)] [∀ i, @Std.Total (α i) (· ≤ ·)] [∀ i, MeasurableSpace (α i)]
     (ν : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (ν i)] :
     IntegralCorrelated (Measure.pi ν) := by
   induction n with
@@ -100,11 +99,11 @@ private theorem integralCorrelated_fin {n : ℕ} {α : Fin n → Type*}
     exact hp.of_equiv he (Fin.insertNthOrderIso α 0).monotone
 
 /-- Harris's inequality for coordinatewise nondecreasing square-integrable observables on a
-finite product of independent linearly ordered coordinates. -/
-theorem covariance_nonneg_of_monotone {ι : Type*} {α : ι → Type*}
-    [∀ i, LinearOrder (α i)] [∀ i, MeasurableSpace (α i)]
-    [Fintype ι] (ν : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (ν i)]
-    {f g : (∀ i, α i) → ℝ} (hfm : Monotone f) (hgm : Monotone g)
+finite product of independent totally preordered coordinates. -/
+theorem _root_.Monotone.covariance_nonneg_of_monotone {ι : Type*} {α : ι → Type*}
+    [∀ i, Preorder (α i)] [∀ i, @Std.Total (α i) (· ≤ ·)] [∀ i, MeasurableSpace (α i)]
+    [Fintype ι] {f g : (∀ i, α i) → ℝ} (hfm : Monotone f)
+    (ν : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (ν i)] (hgm : Monotone g)
     (hf : MemLp f 2 (Measure.pi ν)) (hg : MemLp g 2 (Measure.pi ν)) :
     0 ≤ covariance f g (Measure.pi ν) := by
   classical
@@ -117,34 +116,30 @@ theorem covariance_nonneg_of_monotone {ι : Type*} {α : ι → Type*}
   rw [covariance_eq_sub hf hg, sub_nonneg]
   exact ((integralCorrelated_fin (fun i ↦ ν (e i))).of_equiv he hm) f g hfm hgm hf hg
 
-/-- Pairing a monotone observable with a measure-preserving antitone transformation gives
-nonpositive covariance. -/
-theorem covariance_comp_antitone_nonpos {ι : Type*} {α : ι → Type*}
-    [∀ i, LinearOrder (α i)] [∀ i, MeasurableSpace (α i)] [Fintype ι]
-    (ν : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (ν i)] {f : (∀ i, α i) → ℝ}
-    (hfm : Monotone f) (hf : MemLp f 2 (Measure.pi ν)) {T : (∀ i, α i) → (∀ i, α i)}
-    (hTm : Antitone T) (hT : MeasurePreserving T (Measure.pi ν) (Measure.pi ν)) :
-    covariance f (f ∘ T) (Measure.pi ν) ≤ 0 := by
-  have hc := covariance_nonneg_of_monotone ν (g := -(f ∘ T)) hfm (hfm.comp_antitone hTm).neg
-    hf (hf.comp_measurePreserving hT).neg
+/-- A square-integrable increasing observable has nonpositive covariance with every
+square-integrable decreasing observable under a finite product of independent coordinates. -/
+theorem _root_.Monotone.covariance_nonpos_of_antitone {ι : Type*} {α : ι → Type*}
+    [∀ i, Preorder (α i)] [∀ i, @Std.Total (α i) (· ≤ ·)] [∀ i, MeasurableSpace (α i)]
+    [Fintype ι] {f g : (∀ i, α i) → ℝ} (hfm : Monotone f)
+    (ν : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (ν i)] (hgm : Antitone g)
+    (hf : MemLp f 2 (Measure.pi ν)) (hg : MemLp g 2 (Measure.pi ν)) :
+    covariance f g (Measure.pi ν) ≤ 0 := by
+  have hc := hfm.covariance_nonneg_of_monotone ν hgm.neg hf hg.neg
+  change 0 ≤ covariance f (-g) (Measure.pi ν) at hc
   rwa [covariance_neg_right, neg_nonneg] at hc
 
 /-- The antithetic pair of Hammersley and Morton (1956) has at most half the original variance
 for a monotone observable on a product law and a measure-preserving antitone transformation. -/
-theorem variance_add_comp_antitone_div_two_le {ι : Type*} {α : ι → Type*}
-    [∀ i, LinearOrder (α i)] [∀ i, MeasurableSpace (α i)] [Fintype ι]
-    (ν : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (ν i)] {f : (∀ i, α i) → ℝ}
-    (hfm : Monotone f) (hf : MemLp f 2 (Measure.pi ν)) {T : (∀ i, α i) → (∀ i, α i)}
+theorem _root_.Monotone.variance_add_comp_antitone_div_two_le {ι : Type*} {α : ι → Type*}
+    [∀ i, Preorder (α i)] [∀ i, @Std.Total (α i) (· ≤ ·)] [∀ i, MeasurableSpace (α i)] [Fintype ι]
+    {f : (∀ i, α i) → ℝ} (hfm : Monotone f)
+    (ν : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (ν i)] (hf : MemLp f 2 (Measure.pi ν))
+    {T : (∀ i, α i) → (∀ i, α i)}
     (hTm : Antitone T) (hT : MeasurePreserving T (Measure.pi ν) (Measure.pi ν)) :
     variance (fun x ↦ (f x + f (T x)) / 2) (Measure.pi ν) ≤ variance f (Measure.pi ν) / 2 := by
-  have hcov := covariance_comp_antitone_nonpos ν hfm hf hTm hT
-  have hvar : variance (f ∘ T) (Measure.pi ν) = variance f (Measure.pi ν) :=
-    hT.variance_fun_comp hf.aemeasurable
-  have he (x) : (f x + f (T x)) / 2 = (1 / 2 : ℝ) * (f + f ∘ T) x := by
-    simp only [Pi.add_apply, Function.comp_apply]
-    ring
-  simp_rw [he]
-  rw [variance_const_mul, variance_add hf (hf.comp_measurePreserving hT), hvar]
+  rw [variance_add_comp_div_two hT hf]
+  have hc := hfm.covariance_nonpos_of_antitone ν (hfm.comp_antitone hTm) hf
+    (hf.comp_measurePreserving hT)
   linarith
 
 end TauCeti.Probability

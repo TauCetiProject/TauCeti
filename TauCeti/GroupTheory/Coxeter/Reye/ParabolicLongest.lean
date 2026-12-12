@@ -120,7 +120,7 @@ private theorem coe_reflectionRepresentation_simple (i : Fin 10) (x : Fin 10 →
       intReflection i x := by
   rw [reflectionRepresentation_simple_apply, Finsupp.linearCombination_apply,
     Finsupp.sum_fintype _ _ (by simp), intReflection, ← Fin.sum_univ_def, Finsupp.coe_sub,
-    Finsupp.coe_smul, Finsupp.single_eq_pi_single]
+    Finsupp.coe_smul, Finsupp.coe_single]
   simp only [smul_eq_mul, integralGramMatrix_reyeDiagram]
 
 /-- On a power of a word, the integral action is the iterate of the composite of the reflections
@@ -148,7 +148,7 @@ private theorem reyeReductionAction_apply_single (w : reyeDiagram.Group) (k : Fi
       fun l ↦ ((reyeDiagram.toCoxeterSystem.reflectionRepresentation
         (algebraMap ℤ ℝ).injective_int algebraMap_integralGramMatrix_reyeDiagram w
         (Finsupp.single k 1) l : ℤ) : ZMod 2) := by
-  rw [← reyeReductionAction_apply_intCast, Finsupp.single_eq_pi_single]
+  rw [← reyeReductionAction_apply_intCast, Finsupp.coe_single]
   congr 1
   funext l
   rcases eq_or_ne l k with rfl | hl <;> simp [*]
@@ -189,7 +189,7 @@ theorem reflectionRepresentation_reyeLongestE8_single {j : Fin 10}
       -Finsupp.single j 1 := by
   refine DFunLike.coe_injective ?_
   rw [reyeLongestE8, coe_reflectionRepresentation_wordProd_pow, Finsupp.coe_neg,
-    Finsupp.single_eq_pi_single]
+    Finsupp.coe_single]
   exact reyeLongestE8_aux j (by simpa using hj)
 
 /-- **`B` is the unique element of maximal length** of the parabolic subgroup of type E₈ on
@@ -213,7 +213,7 @@ theorem length_le_length_reyeLongestE8 {v : reyeDiagram.Group}
 theorem reyeReductionAction_reyeLongestE8 : reyeReductionAction reyeLongestE8 = 1 :=
   orthogonalGroup_ext_single fun k ↦ by
     rw [reyeReductionAction_apply_single, reyeLongestE8,
-      coe_reflectionRepresentation_wordProd_pow, Finsupp.single_eq_pi_single]
+      coe_reflectionRepresentation_wordProd_pow, Finsupp.coe_single]
     exact reyeLongestE8_mod_two_aux k
 
 /-! ### The longest element of type E₇ on `{0, 1, …, 6}` -/
@@ -244,7 +244,7 @@ theorem reflectionRepresentation_reyeLongestE7_single {j : Fin 10}
       -Finsupp.single j 1 := by
   refine DFunLike.coe_injective ?_
   rw [reyeLongestE7, coe_reflectionRepresentation_wordProd_pow, Finsupp.coe_neg,
-    Finsupp.single_eq_pi_single]
+    Finsupp.coe_single]
   exact reyeLongestE7_aux j (by simpa using hj)
 
 /-- **`K` is the unique element of maximal length** of the parabolic subgroup of type E₇ on
@@ -268,7 +268,7 @@ theorem length_le_length_reyeLongestE7 {v : reyeDiagram.Group}
 theorem reyeReductionAction_reyeLongestE7 : reyeReductionAction reyeLongestE7 = 1 :=
   orthogonalGroup_ext_single fun k ↦ by
     rw [reyeReductionAction_apply_single, reyeLongestE7,
-      coe_reflectionRepresentation_wordProd_pow, Finsupp.single_eq_pi_single]
+      coe_reflectionRepresentation_wordProd_pow, Finsupp.coe_single]
     exact reyeLongestE7_mod_two_aux k
 
 /-- **The normal closure of `B` and `K` acts trivially on `R / 2R`.** -/
@@ -308,7 +308,7 @@ theorem reflectionRepresentation_reyeLongestE7'_single {j : Fin 10}
       -Finsupp.single j 1 := by
   refine DFunLike.coe_injective ?_
   rw [reyeLongestE7', coe_reflectionRepresentation_wordProd_pow, Finsupp.coe_neg,
-    Finsupp.single_eq_pi_single]
+    Finsupp.coe_single]
   exact reyeLongestE7'_aux j (by simpa using hj)
 
 /-- **`K'` is the unique element of maximal length** of the parabolic subgroup of type E₇ on
@@ -337,7 +337,7 @@ theorem reyeReductionAction_reyeLongestE7'_mul_simple_apply (x : ReyeReduction) 
       Pi.single k 1 + (Pi.single k 1 : ReyeReduction) 8 • reyeRadicalU := by
     rw [reyeReductionAction_apply_single, ← CoxeterMatrix.toCoxeterSystem_simple, map_mul,
       mul_apply_eq_comp, reyeLongestE7', coe_reflectionRepresentation_wordProd_pow,
-      coe_reflectionRepresentation_simple, Finsupp.single_eq_pi_single]
+      coe_reflectionRepresentation_simple, Finsupp.coe_single]
     exact reyeLongestE7'_mul_simple_mod_two_aux k
   have hG : ((reyeReductionAction (reyeLongestE7' * reyeDiagram.simple 9) :
       ReyeReduction ≃ₗ[ZMod 2] ReyeReduction) : ReyeReduction →ₗ[ZMod 2] ReyeReduction) =

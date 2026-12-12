@@ -311,8 +311,8 @@ private theorem latticeProjFiberEquiv_monodromy_add {x y : B} (γ : Path x y) (a
           (hL.monodromy (.mk γ) ((latticeProjFiberEquiv F L x).symm c)) := by
   set ea := (latticeProjFiberEquiv F L x).symm a
   set ec := (latticeProjFiberEquiv F L x).symm c
-  set Γa := hL.liftPath γ ea (γ.source.trans ea.property.symm)
-  set Γc := hL.liftPath γ ec (γ.source.trans ec.property.symm)
+  set Γa := hL.liftPath γ.toContinuousMap ea (γ.source.trans ea.property.symm)
+  set Γc := hL.liftPath γ.toContinuousMap ec (γ.source.trans ec.property.symm)
   have hpa : latticeProj F L ∘ Γa = γ := hL.liftPath_lifts ..
   have hac (t) : (Γa t).val.proj = (Γc t).val.proj :=
     congrFun (hpa.trans (hL.liftPath_lifts ..).symm) t

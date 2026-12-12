@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Bott.Filtration
+public import TauCeti.Geometry.Manifold.Morse.Bott.Filtration.Restrict
 
 /-!
 # Bott complexes of sets of components graded by coordinates
 
 For Bott data whose chains on a component `C` are `Fin (d C + 1) → R`, graded by coordinates
 (`TauCeti.coordinateGrading`), this file specializes two results of
-`TauCeti.Geometry.Manifold.Morse.Bott.Filtration` on the Bott complex of a set of components.
+`TauCeti.Geometry.Manifold.Morse.Bott.Filtration.Restrict` on the Bott complex of a set of
+components.
 
 ## Main declarations
 

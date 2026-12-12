@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.RamifiedPrimes
 import Mathlib.NumberTheory.RamificationInertia.Galois
 import Mathlib.RingTheory.Ideal.Int
+import TauCeti.NumberTheory.NumberField.AutomorphismAction
+import TauCeti.NumberTheory.RamificationInertia.Tower
 
 /-!
 # A conjugation-stable prime over an unramified rational prime is inert
@@ -40,6 +42,8 @@ Euler to Eisenstein*, §2.2, for the classical genus theory in which this dichot
 
 ## Main results
 
+* `Ideal.isUnramifiedIn_of_inertiaDeg_eq_two`: a prime of residue degree two in a quadratic
+  field lies over an unramified prime of `ℤ`.
 * `NumberField.primesOver_eq_singleton_of_map_eq_self`: a prime fixed by the nontrivial
   automorphism is the unique prime above the rational prime it lies over.
 * `NumberField.map_span_eq_of_notMem_ramifiedPrimes`: if that rational prime is moreover
@@ -55,17 +59,6 @@ namespace NumberField
 
 variable {K : Type*} [Field K] [NumberField K] {p : ℕ}
 
-/-- The pointwise action of a `ℚ`-algebra automorphism of `K` on the ideals of `𝓞 K` is the
-pushforward along any ring automorphism of `𝓞 K` restricting it. -/
-private theorem smul_ideal_eq_map {f : K ≃ₐ[ℚ] K} {σ : 𝓞 K ≃+* 𝓞 K}
-    (hσ : ∀ x : 𝓞 K, (σ x : K) = f x) (I : Ideal (𝓞 K)) :
-    f • I = Ideal.map σ I := by
-  have hhom : MulSemiringAction.toRingHom (K ≃ₐ[ℚ] K) (𝓞 K) f = (σ : 𝓞 K →+* 𝓞 K) := by
-    refine RingHom.ext fun x ↦ RingOfIntegers.coe_injective ?_
-    rw [RingHom.coe_coe]
-    exact (hσ x).symm
-  rw [Ideal.pointwise_smul_def, hhom, Ideal.map_coe]
-
 /-- An ideal of `𝓞 K` fixed by the nontrivial automorphism of a quadratic number field is fixed by
 every automorphism: the stabilizer is a nontrivial subgroup of a group of prime order. -/
 private theorem smul_eq_self_of_map_eq_self (hK : finrank ℚ K = 2) {f : K ≃ₐ[ℚ] K} (hf : f ≠ 1)
@@ -76,8 +69,10 @@ private theorem smul_eq_self_of_map_eq_self (hK : finrank ℚ K = 2) {f : K ≃�
     rw [IsGalois.card_aut_eq_finrank, hK]
   have hsq : f ^ 2 = 1 := by rw [← hcard]; exact pow_card_eq_one'
   have hle : Subgroup.zpowers f ≤ MulAction.stabilizer (K ≃ₐ[ℚ] K) I := by
-    rw [Subgroup.zpowers_le]
-    exact (smul_ideal_eq_map hσ I).trans hfix
+    rw [Subgroup.zpowers_le, MulAction.mem_stabilizer_iff, smul_ideal_eq_map_mapRingEquiv,
+      show RingOfIntegers.mapRingEquiv (f : K ≃+* K) = σ from
+        RingEquiv.ext fun x ↦ RingOfIntegers.ext (by simp [hσ])]
+    exact hfix
   have htop : Subgroup.zpowers f = ⊤ :=
     Subgroup.eq_top_of_card_eq _ (by rw [Nat.card_zpowers, orderOf_eq_prime hsq hf, hcard])
   exact hle (htop ▸ Subgroup.mem_top τ)
@@ -116,3 +111,22 @@ theorem map_span_eq_of_notMem_ramifiedPrimes (hK : finrank ℚ K = 2) (hp : p.Pr
   simp [he]
 
 end NumberField
+
+/-- In a quadratic number field, a prime of residue degree two lies over an unramified ideal of
+`ℤ`: the residue degree already accounts for the extension degree. -/
+theorem Ideal.isUnramifiedIn_of_inertiaDeg_eq_two {K : Type*} [Field K] [CharZero K]
+    (P : Ideal (𝓞 K)) (hK : finrank ℚ K = 2) (hf : P.inertiaDeg ℤ = 2) :
+    Algebra.IsUnramifiedIn (𝓞 K) (P.under ℤ) := by
+  have : FiniteDimensional ℚ K := Module.finite_of_finrank_pos (by rw [hK]; decide)
+  have : NumberField K := ⟨⟩
+  have : Algebra.IsQuadraticExtension ℚ K := ⟨hK⟩
+  have : P.IsPrime := by
+    by_contra hP
+    exact (by decide : (2 : ℕ) ≠ 0) (hf.symm.trans (P.inertiaDeg_of_not_isPrime ℤ hP))
+  have hle := TauCeti.RamificationInertia.ramificationIdx_mul_inertiaDeg_le_finrank ℤ P
+  rw [hf, NumberField.RingOfIntegers.rank, hK] at hle
+  have hpos := P.ramificationIdx_pos ℤ
+  rw [Algebra.isUnramifiedIn_iff_forall_ramificationIdx_eq_one]
+  intro Q _ hQ
+  rw [ramificationIdx_eq_of_isGaloisGroup (P.under ℤ) Q P Gal(K/ℚ)]
+  omega

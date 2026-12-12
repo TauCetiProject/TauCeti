@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.PDE.EnergyForm.LowerOrder
 public import TauCeti.Analysis.PDE.Parabolic.Existence
+import TauCeti.Analysis.InnerProductSpace.Renorming
+import TauCeti.Analysis.PDE.EnergyForm.Garding
+import TauCeti.Analysis.PDE.EnergyForm.InverseCoercive
 import TauCeti.Analysis.PDE.Parabolic.EnergyEstimate.Basic
 import TauCeti.Analysis.PDE.Parabolic.Rothe
 import TauCeti.Analysis.PDE.Parabolic.TimeRegularity
@@ -104,6 +107,16 @@ may depend on time, jointly measurably in `(t, x)`; their contribution `⟪b(t),
 to the `L²` forcing is square integrable in time by Pettis' theorem
 (`MeasureTheory.MemLp.clm_apply_of_forall_aestronglyMeasurable`).
 
+The same argument is quantitative. The abstract theorem bounds `(λ/2) ‖u(t)‖²_{H¹}` and
+`∫ ‖∂ₜu‖²_{L²}` by `e^{2 L₊ (t₁ - t₀)/λ}`, with `L₊ = max L 0`, times the initial energy
+`A(t₀) u₀ u₀ ≤ (Λ + λ/2) ‖u₀‖²_{H¹}` plus the squared `L²` norm of the forcing. The lower-order
+part of the forcing has norm at most `(|β| + |γ| + λ/2) ‖u‖_{H¹}`, and `∫ ‖u‖²_{H¹}` is bounded
+by the energy estimate `TauCeti.HasWeakLineDerivOn.norm_sq_add_mul_integral_le_of_gelfandDual`
+for the full operator (`TauCeti.PDE.integral_norm_sq_le_of_ae_add_energyFormH1_eq`). This gives
+the estimate of Evans, §7.1.3, Theorem 5,
+`ess sup ‖u(t)‖²_{H¹₀} + ‖∂ₜu‖²_{L²(L²)} ≤ C (‖u₀‖²_{H¹₀} + ‖F‖²_{L²(L²)})`, with an explicit
+constant depending only on `λ, Λ, β, γ, L` and `t₁ - t₀`.
+
 ## Main declarations
 
 * `TauCeti.PDE.exists_memLp_forall_setIntegral_energyFormH1_eq_add_inner`: existence of a
@@ -113,12 +126,20 @@ to the `L²` forcing is square integrable in time by Pettis' theorem
   `TauCeti.PDE.ae_eq_of_hasWeakLineDerivOn_gelfandDual_energyFormH1`: uniqueness of weak
   solutions, for the continuous `L²(Ω)`-valued representative at every time and for the
   `H¹₀(Ω)`-valued solution almost everywhere.
+* `TauCeti.PDE.memLp_of_ae_add_energyFormH1_eq`: the forcing `f = u' + A u` of a weak solution
+  lies in `L²(t₀, t₁; H⁻¹(Ω))`.
 * `TauCeti.PDE.exists_memLp_hasWeakLineDerivOn_valueL_energyFormH1_of_isSymm`: time regularity,
   `∂ₜu ∈ L²(t₀, t₁; L²(Ω))` and `u ∈ C([t₀, t₁]; H¹₀(Ω))`, for time-independent coefficients with
   symmetric principal part.
 * `TauCeti.PDE.exists_memLp_hasWeakLineDerivOn_valueL_energyFormH1_of_isSymm_of_lipschitz`: time
   regularity, `∂ₜu ∈ L²(t₀, t₁; L²(Ω))` and `u ∈ L^∞(t₀, t₁; H¹₀(Ω))`, for a symmetric principal
   part Lipschitz in time.
+* `exists_hasWeakLineDerivOn_valueL_and_ae_mul_norm_sq_add_integral_le_of_isSymm_of_lipschitz` in
+  the `TauCeti.PDE` namespace: the time-regularity estimate, bounding `(λ/2) ‖u(t)‖²_{H¹}` plus
+  `∫ ‖∂ₜu‖²_{L²}` by `‖u₀‖²_{H¹}` and `∫ ‖F‖²_{L²}` with an explicit constant.
+* `TauCeti.PDE.integral_norm_sq_le_of_ae_add_energyFormH1_eq`: the energy estimate
+  `∫ ‖u‖²_{H¹} ≤ (λ/2)⁻¹ e^{2κ (t₁ - t₀)} (‖u₀‖²_{H¹} + (λ/2)⁻¹ ∫ ‖F‖²_{L²})` for a weak
+  solution with forcing `F ∈ L²(t₀, t₁; L²(Ω))`, where `κ = λ/2 + |γ| + β²/(2λ)`.
 * `TauCeti.PDE.norm_sq_add_two_mul_integral_energyFormH1_eq_of_hasWeakLineDerivOn_gelfandDual`:
   the energy identity `‖u(t)‖² + 2 ∫ₛᵗ a_r(u, u) = ‖u(s)‖² + 2 ∫ₛᵗ f(u)` for weak solutions, and
   its unforced case
@@ -170,7 +191,25 @@ private theorem exists_ae_apply_eq_energyFormH1 {ν : Measure ℝ} (hcoeff : ∀
   filter_upwards [hcoeff] with t h u v
   simp only [h, ↓reduceDIte, energyFormH1L0_apply]
 
+/-- If the operators `A(t)` represent the energy forms of `L(t)` for almost every `t`, then the
+weak form `u'(t)(v) + a_t(u(t), v) = f(t)(v)` of `∂ₜu + L(t) u = f` is the operator equation
+`u'(t) + A(t) u(t) = f(t)` for almost every `t`. -/
+theorem ae_add_apply_eq_of_energyFormH1 {ν : Measure ℝ}
+    {A : ℝ → W1p0 mu Omega 2 →L[ℝ] StrongDual ℝ (W1p0 mu Omega 2)}
+    {f u' : ℝ → StrongDual ℝ (W1p0 mu Omega 2)} {u : ℝ → W1p0 mu Omega 2}
+    (hA : ∀ᵐ t ∂ν, ∀ u v : W1p0 mu Omega 2,
+      A t u v = energyFormH1 (a t) (b t) (c t) (u : W1p mu Omega 2) (v : W1p mu Omega 2))
+    (heq : ∀ᵐ t ∂ν, ∀ v : W1p0 mu Omega 2,
+      u' t v + energyFormH1 (a t) (b t) (c t) (u t : W1p mu Omega 2) (v : W1p mu Omega 2) =
+        f t v) :
+    ∀ᵐ t ∂ν, u' t + A t (u t) = f t := by
+  filter_upwards [hA, heq] with t hAt heqt
+  ext v
+  rw [add_apply, hAt, heqt]
+
 section StandingHypotheses
+
+attribute [local instance] W1p0.instStrongDualNormedAddCommGroup W1p0.instStrongDualNormedSpace
 
 variable [DecidableEq ι] (ht : t₀ < t₁)
   (ha : AEStronglyMeasurable (Function.uncurry a)
@@ -188,12 +227,15 @@ variable [DecidableEq ι] (ht : t₀ < t₁)
 
 include ha hb hc hell hb_bound hc_bound
 
+omit ha in
 /-- Under the standing hypotheses on the coefficients, the energy densities of `L(t)` are
-essentially bounded for almost every `t`. -/
-private theorem ae_memLp_energyIntegrand :
+essentially bounded for almost every `t`. Of the principal coefficient only measurability in `x`
+for almost every `t` is used. -/
+theorem ae_memLp_energyIntegrand
+    (ha : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), AEStronglyMeasurable (a t) (mu.restrict Omega)) :
     ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
       MemLp (fun x => energyIntegrand (a t x) (b t x) (c t x)) ⊤ (mu.restrict Omega) := by
-  filter_upwards [ha.prodMk_left, hb.prodMk_left, hc.prodMk_left, hell, hb_bound, hc_bound]
+  filter_upwards [ha, hb.prodMk_left, hc.prodMk_left, hell, hb_bound, hc_bound]
     with t hat hbt hct hellt hbt' hct'
   exact memLp_energyIntegrand_of_bounds hellt.upper_nonneg hat hbt hct
     (fun _x hx eta xi => hellt.upper_bound hx eta xi) hbt' hct'
@@ -210,14 +252,16 @@ private theorem ae_norm_energyFormH1_le :
     (fun x hx => (hbt x hx).trans (le_abs_self _))
     (fun x hx => (hct x hx).trans (le_abs_self _)) (u : W1p mu Omega 2) (v : W1p mu Omega 2)
 
+omit ha in
 /-- Under the standing hypotheses on the coefficients, the energy forms of `L(t)` satisfy
 Gårding's inequality on `H¹₀(Ω)` with the constants `λ/2` and `λ/2 + |γ| + β²/(2λ)` for almost
-every `t`. -/
-theorem ae_garding_energyFormH1 :
+every `t`. Of the principal coefficient only measurability in `x` for almost every `t` is used. -/
+theorem ae_garding_energyFormH1
+    (ha : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), AEStronglyMeasurable (a t) (mu.restrict Omega)) :
     ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ v : W1p0 mu Omega 2,
       lam / 2 * ‖v‖ ^ 2 - (lam / 2 + |gamma| + beta ^ 2 / (2 * lam)) * ‖W1p0.valueL v‖ ^ 2 ≤
         energyFormH1 (a t) (b t) (c t) (v : W1p mu Omega 2) (v : W1p mu Omega 2) := by
-  filter_upwards [ha.prodMk_left, hb.prodMk_left, hc.prodMk_left, hell, hb_bound, hc_bound]
+  filter_upwards [ha, hb.prodMk_left, hc.prodMk_left, hell, hb_bound, hc_bound]
     with t hat hbt hct hellt hbt' hct' v
   rw [W1p0.valueL_apply]
   exact hellt.garding_energyFormH1_self_norm_of_norm_le hat hbt hct hbt'
@@ -234,7 +278,7 @@ theorem exists_ae_apply_eq_energyFormH1_of_lt :
   have : (ae (volume.restrict (Ioo t₀ t₁))).NeBot := ae_restrict_neBot.2 (by simpa using ht)
   refine ⟨hell.exists.elim fun _ h => h.pos, hell.exists.elim fun _ h => h.upper_nonneg, ?_⟩
   exact exists_ae_apply_eq_energyFormH1 (mu := mu) (Omega := Omega) (a := a) (b := b) (c := c)
-    (ae_memLp_energyIntegrand ha hb hc hell hb_bound hc_bound)
+    (ae_memLp_energyIntegrand hb hc hell hb_bound hc_bound ha.prodMk_left)
 
 include ht in
 /-- **Existence for the parabolic Dirichlet problem.** Let the coefficients `a, b, c` of
@@ -267,7 +311,8 @@ theorem exists_memLp_forall_setIntegral_energyFormH1_eq_add_inner
   exact exists_memLp_forall_setIntegral_eq_add_inner_of_ae_eq W1p0.valueL ht.le hA_apply
     (fun u v => aestronglyMeasurable_energyFormH1 ha hb hc _ _)
     (ae_norm_energyFormH1_le (mu := mu) hell hb_bound hc_bound)
-    (half_pos hlam) (by exact ae_garding_energyFormH1 ha hb hc hell hb_bound hc_bound) hf u₀
+    (half_pos hlam) (by exact ae_garding_energyFormH1 hb hc hell hb_bound hc_bound ha.prodMk_left)
+    hf u₀
 
 include ht in
 /-- **Weak solutions of the parabolic Dirichlet problem.** Under the hypotheses of
@@ -306,44 +351,74 @@ theorem exists_hasWeakLineDerivOn_gelfandDual_energyFormH1
     (fun u v => aestronglyMeasurable_energyFormH1 ha hb hc _ _)
     (ae_norm_energyFormH1_le (mu := mu) hell hb_bound hc_bound)
     (half_pos hlam)
-    (ae_garding_energyFormH1 ha hb hc hell hb_bound hc_bound) hf u₀
+    (ae_garding_energyFormH1 hb hc hell hb_bound hc_bound ha.prodMk_left) hf u₀
 
 include ht in
-/-- Two weak solutions of the parabolic Dirichlet problem, in the form of
-`TauCeti.PDE.exists_hasWeakLineDerivOn_gelfandDual_energyFormH1`, satisfy the hypotheses of the
-abstract uniqueness theorems `TauCeti.HasWeakLineDerivOn.eqOn_of_gelfandDual` and
-`TauCeti.HasWeakLineDerivOn.ae_eq_of_gelfandDual` for operators `A(t)` representing the energy
-forms, with the Gårding constants `λ/2 > 0` and `λ/2 + |γ| + β²/(2λ) ≥ 0`. -/
-private theorem exists_garding_and_eq_of_energyFormH1
-    {f : ℝ → StrongDual ℝ (W1p0 mu Omega 2)} {u₁ u₂ : ℝ → W1p0 mu Omega 2}
-    {u₁' u₂' : ℝ → StrongDual ℝ (W1p0 mu Omega 2)}
-    (heq₁ : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ v : W1p0 mu Omega 2,
-      u₁' t v + energyFormH1 (a t) (b t) (c t) (u₁ t : W1p mu Omega 2) (v : W1p mu Omega 2) =
-        f t v)
-    (heq₂ : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ v : W1p0 mu Omega 2,
-      u₂' t v + energyFormH1 (a t) (b t) (c t) (u₂ t : W1p mu Omega 2) (v : W1p mu Omega 2) =
-        f t v) :
+/-- Under the standing hypotheses on the coefficients on a nondegenerate interval, the energy
+forms of `L(t)` are represented by operators `A(t)` satisfying the hypotheses of the abstract
+theorems on `u' + A(t) u = f`, such as the uniqueness theorems
+`TauCeti.HasWeakLineDerivOn.eqOn_of_gelfandDual` and
+`TauCeti.HasWeakLineDerivOn.ae_eq_of_gelfandDual`: `t ↦ A(t) u v` is a.e. strongly measurable
+for all `u v`, and for almost every `t`,
+`‖A(t)‖ ≤ Λ + |β| + |γ|` and Gårding's inequality holds with the constants `λ/2 > 0` and
+`λ/2 + |γ| + β²/(2λ) ≥ 0`. A weak solution satisfies `u' + A(t) u = f` by
+`TauCeti.PDE.ae_add_apply_eq_of_energyFormH1`. -/
+theorem exists_garding_energyFormH1_of_lt :
     ∃ A : ℝ → W1p0 mu Omega 2 →L[ℝ] StrongDual ℝ (W1p0 mu Omega 2),
       0 < lam / 2 ∧ 0 ≤ lam / 2 + |gamma| + beta ^ 2 / (2 * lam) ∧
+      (∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ u v : W1p0 mu Omega 2,
+        A t u v = energyFormH1 (a t) (b t) (c t) (u : W1p mu Omega 2) (v : W1p mu Omega 2)) ∧
+      (∀ u v : W1p0 mu Omega 2,
+        AEStronglyMeasurable (fun t ↦ A t u v) (volume.restrict (Ioo t₀ t₁))) ∧
+      (∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ‖A t‖ ≤ Lam + |beta| + |gamma|) ∧
       (∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ v : W1p0 mu Omega 2,
         lam / 2 * ‖v‖ ^ 2 - (lam / 2 + |gamma| + beta ^ 2 / (2 * lam)) * ‖W1p0.valueL v‖ ^ 2 ≤
-          A t v v) ∧
-      (∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), u₁' t + A t (u₁ t) = f t) ∧
-      ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), u₂' t + A t (u₂ t) = f t := by
+          A t v v) := by
   -- `have` then `obtain`: destructuring the application directly times out in elaboration.
   have hA := exists_ae_apply_eq_energyFormH1_of_lt ht ha hb hc hell hb_bound hc_bound
-  obtain ⟨hlam, -, A, hA_apply⟩ := hA
-  refine ⟨A, half_pos hlam, by positivity, ?_, ?_, ?_⟩
-  · filter_upwards [hA_apply, ae_garding_energyFormH1 ha hb hc hell hb_bound hc_bound]
+  obtain ⟨hlam, hLam, A, hA_apply⟩ := hA
+  refine ⟨A, half_pos hlam, by positivity, hA_apply, fun u v ↦ ?_, ?_, ?_⟩
+  · exact (aestronglyMeasurable_energyFormH1 ha hb hc _ _).congr
+      (by filter_upwards [hA_apply] with t hAt using (hAt u v).symm)
+  · filter_upwards [hA_apply, ae_norm_energyFormH1_le (mu := mu) hell hb_bound hc_bound]
+      with t hAt hbd
+    refine (A t).opNorm_le_bound₂ (add_nonneg (add_nonneg hLam (abs_nonneg _)) (abs_nonneg _))
+      fun u v ↦ ?_
+    rw [hAt, mul_assoc]
+    exact hbd u v
+  · filter_upwards [hA_apply, ae_garding_energyFormH1 hb hc hell hb_bound hc_bound ha.prodMk_left]
       with t hAt hGt v
     rw [hAt]
     exact hGt v
-  · filter_upwards [hA_apply, heq₁] with t hAt heqt
-    ext v
-    rw [add_apply, hAt, heqt]
-  · filter_upwards [hA_apply, heq₂] with t hAt heqt
-    ext v
-    rw [add_apply, hAt, heqt]
+
+/-- **The forcing of a weak solution is square integrable.** Under the hypotheses on the
+coefficients of `TauCeti.PDE.exists_hasWeakLineDerivOn_gelfandDual_energyFormH1`, let
+`u ∈ L²(t₀, t₁; H¹₀(Ω))` and `u' ∈ L²(t₀, t₁; H⁻¹(Ω))` satisfy
+
+`u'(t)(v) + a_t(u(t), v) = f(t)(v)` for every `v ∈ H¹₀(Ω)`, for almost every `t`,
+
+where `a_t` is the energy form of `L(t)`. Then `f ∈ L²(t₀, t₁; H⁻¹(Ω))`: `f = u' + A u` with `A(t)`
+the operators of `TauCeti.PDE.exists_garding_energyFormH1_of_lt`, and `t ↦ A(t) u(t)` is strongly
+measurable because `H⁻¹(Ω)` is separable. -/
+theorem memLp_of_ae_add_energyFormH1_eq {f u' : ℝ → StrongDual ℝ (W1p0 mu Omega 2)}
+    {u : ℝ → W1p0 mu Omega 2} (hu : MemLp u 2 (volume.restrict (Ioo t₀ t₁)))
+    (hu' : MemLp u' 2 (volume.restrict (Ioo t₀ t₁)))
+    (heq : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ v : W1p0 mu Omega 2,
+      u' t v + energyFormH1 (a t) (b t) (c t) (u t : W1p mu Omega 2) (v : W1p mu Omega 2) =
+        f t v) :
+    MemLp f 2 (volume.restrict (Ioo t₀ t₁)) := by
+  rcases le_or_gt t₁ t₀ with h | ht
+  · simp [Ioo_eq_empty_of_le h]
+  -- `have` then `obtain`: destructuring the application directly times out in elaboration.
+  have hA := exists_garding_energyFormH1_of_lt ht ha hb hc hell hb_bound hc_bound
+  obtain ⟨A, hα, -, hA_apply, hmeas, hΛ, hG⟩ := hA
+  -- Gårding's inequality makes `H¹₀(Ω)` isomorphic to a Hilbert space, so its dual is separable.
+  have : Fact ((2 : ENNReal) ≠ ⊤) := ⟨ENNReal.ofNat_ne_top⟩
+  obtain ⟨B, hB⟩ := exists_isCoercive_of_ae_garding ht hα hG
+  have := IsCoercive.separableSpace_strongDual hB
+  have hAu : MemLp (fun t ↦ A t (u t)) 2 (volume.restrict (Ioo t₀ t₁)) :=
+    hu.clm_apply_of_forall_aestronglyMeasurable hmeas hΛ
+  exact (hu'.add hAu).ae_eq (ae_add_apply_eq_of_energyFormH1 hA_apply heq)
 
 /-- **Uniqueness for the parabolic Dirichlet problem, at every time.** Under the hypotheses on the
 coefficients of `TauCeti.PDE.exists_hasWeakLineDerivOn_gelfandDual_energyFormH1`, two weak
@@ -378,8 +453,10 @@ theorem eqOn_of_hasWeakLineDerivOn_gelfandDual_energyFormH1
   rcases le_or_gt t₁ t₀ with h | ht
   · intro t hst
     rw [le_antisymm (hst.2.trans h) hst.1, h₀]
-  obtain ⟨A, hα, hβ, hA, hA₁, hA₂⟩ :=
-    exists_garding_and_eq_of_energyFormH1 ht ha hb hc hell hb_bound hc_bound heq₁ heq₂
+  obtain ⟨A, hα, hβ, hA_apply, -, -, hA⟩ :=
+    exists_garding_energyFormH1_of_lt ht ha hb hc hell hb_bound hc_bound
+  have hA₁ := ae_add_apply_eq_of_energyFormH1 hA_apply heq₁
+  have hA₂ := ae_add_apply_eq_of_energyFormH1 hA_apply heq₂
   exact HasWeakLineDerivOn.eqOn_of_gelfandDual h₁ h₂ hu₁ hu₁' hu₂ hu₂' hα hβ hA hA₁ hA₂ hw₁ hae₁
     hw₂ hae₂ h₀
 
@@ -415,8 +492,10 @@ theorem ae_eq_of_hasWeakLineDerivOn_gelfandDual_energyFormH1
     u₁ =ᵐ[volume.restrict (Ioo t₀ t₁)] u₂ := by
   rcases le_or_gt t₁ t₀ with h | ht
   · simp [Ioo_eq_empty_of_le h, Filter.EventuallyEq]
-  obtain ⟨A, hα, hβ, hA, hA₁, hA₂⟩ :=
-    exists_garding_and_eq_of_energyFormH1 ht ha hb hc hell hb_bound hc_bound heq₁ heq₂
+  obtain ⟨A, hα, hβ, hA_apply, -, -, hA⟩ :=
+    exists_garding_energyFormH1_of_lt ht ha hb hc hell hb_bound hc_bound
+  have hA₁ := ae_add_apply_eq_of_energyFormH1 hA_apply heq₁
+  have hA₂ := ae_add_apply_eq_of_energyFormH1 hA_apply heq₂
   exact HasWeakLineDerivOn.ae_eq_of_gelfandDual h₁ h₂ hu₁ hu₁' hu₂ hu₂' hα hβ hA hA₁ hA₂ hw₁ hae₁
     hw₂ hae₂ h₀
 
@@ -599,8 +678,6 @@ theorem exists_memLp_hasWeakLineDerivOn_valueL_energyFormH1_of_isSymm [Decidable
   obtain ⟨A₀, hA₀, hsymm₀, hcoer⟩ := exists_principal_symm_coercive ha hell hsymm
   -- The lower-order terms, moved into the `L²` forcing `g = F - (⟪b, ∇u⟫ + c u) + (λ/2) u`.
   obtain ⟨M, hM⟩ := exists_energyFormH1_eq_principal_add_inner hcoeff hb hc hb_bound hc_bound
-  have hinj : Function.Injective (W1p0.valueL (mu := mu) (Omega := Omega) (p := 2)) :=
-    fun v w hvw => Subtype.ext (W1p.ext_value (by simpa only [W1p0.valueL_apply] using hvw))
   have : Fact ((2 : ENNReal) ≠ ⊤) := ⟨ENNReal.ofNat_ne_top⟩
   have hg : MemLp (fun t => F t - M (u t) + (lam / 2) • W1p0.valueL (u t)) 2
       (volume.restrict (Ioo t₀ t₁)) :=
@@ -616,8 +693,9 @@ theorem exists_memLp_hasWeakLineDerivOn_valueL_energyFormH1_of_isSymm [Decidable
       real_inner_smul_left, hA₀]
     linarith [ht v, hM (u t) v]
   obtain ⟨d, v, hd, hdd, hu'd, hv, huv, hv₀, -⟩ :=
-    HasWeakLineDerivOn.exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_symm
-      hinj hsymm₀ (half_pos hlam) hcoer hg h hu hu' heq₀ hw hae h₀
+    HasWeakLineDerivOn.exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_symm (β := 0)
+      (W1p0.valueL_injective (mu := mu) (Omega := Omega) (p := 2)) hsymm₀ (half_pos hlam)
+      (fun v ↦ by simpa using hcoer v) hg h hu hu' heq₀ hw hae h₀
   refine ⟨d, hd, hdd, ?_, v, hv, huv, hv₀⟩
   filter_upwards [hu'd] with t ht φ
   exact (DFunLike.congr_fun ht φ).trans (ContinuousLinearMap.gelfandDual_apply _ _ _)
@@ -634,8 +712,8 @@ attribute [local instance] W1p0.instStrongDualNormedAddCommGroup W1p0.instStrong
 
 /-- With drift and mass jointly measurable in `(t, x)` and bounded by `β` and `γ`, the lower-order
 parts of the energy forms of `L(t)` are, for almost every `t`, the `L²(Ω)` pairings with the value
-of a single family of bounded operators `M(t) : H¹₀(Ω) → L²(Ω)`, and `t ↦ M(t) u(t)` is square
-integrable whenever `u` is. -/
+of a single family of bounded operators `M(t) : H¹₀(Ω) → L²(Ω)` of norm at most `|β| + |γ|`, and
+`t ↦ M(t) u(t)` is square integrable whenever `u` is. -/
 private theorem exists_lowerOrder_memLp_apply {ν : Measure ℝ}
     (ha : ∀ᵐ t ∂ν, MemLp (fun x => energyIntegrand (a t x) 0 0) ⊤ (mu.restrict Omega))
     (hb : AEStronglyMeasurable (Function.uncurry b) (ν.prod (mu.restrict Omega)))
@@ -648,7 +726,7 @@ private theorem exists_lowerOrder_memLp_apply {ν : Measure ℝ}
         energyFormH1 (a t) (b t) (c t) (v : W1p mu Omega 2) (w : W1p mu Omega 2) =
           energyFormH1 (a t) 0 0 (v : W1p mu Omega 2) (w : W1p mu Omega 2) +
             ⟪M t v, W1p0.valueL w⟫_ℝ) ∧
-      MemLp (fun t => M t (u t)) 2 ν := by
+      (∀ᵐ t ∂ν, ‖M t‖ ≤ |beta| + |gamma|) ∧ MemLp (fun t => M t (u t)) 2 ν := by
   classical
   have hΩ := Omega.isOpen.measurableSet
   -- For almost every `t`, the drift and the mass are essentially bounded on `Ω`.
@@ -661,8 +739,7 @@ private theorem exists_lowerOrder_memLp_apply {ν : Measure ℝ}
       (lowerOrderL h.1 h.2).comp (w1p0Submodule mu Omega 2).toSubmodule.subtypeL
     else 0 with hM
   -- The operators are bounded uniformly in time.
-  set Λ := (|beta| + |gamma|) *
-    ‖(jetLpL : W1p mu Omega 2 →L[ℝ] Lp (ℝ × EuclideanSpace ℝ ι) 2 (mu.restrict Omega))‖
+  set Λ := |beta| + |gamma|
   have hMΛ : ∀ᵐ t ∂ν, ‖M t‖ ≤ Λ := by
     filter_upwards [hbc, hb_bound, hc_bound] with t h hbt hct
     simp only [hM, h]
@@ -670,7 +747,7 @@ private theorem exists_lowerOrder_memLp_apply {ν : Measure ℝ}
     refine (mul_le_of_le_one_right (norm_nonneg _) (Submodule.norm_subtypeL_le _)).trans ?_
     exact norm_lowerOrderL_le h.1 h.2 (ae_restrict_of_forall_mem hΩ hbt)
       (ae_restrict_of_forall_mem hΩ hct)
-  refine ⟨M, ?_, ?_⟩
+  refine ⟨M, ?_, hMΛ, ?_⟩
   · filter_upwards [ha, hbc] with t hat h v w
     simp only [hM, h]
     exact energyFormH1_eq_principal_add_inner_lowerOrderL hat h.1 h.2 _ w
@@ -699,8 +776,7 @@ private theorem exists_lowerOrder_memLp_apply {ν : Measure ℝ}
   refine hu.of_le_mul (c := Λ) ((aestronglyMeasurable_iff_forall_inner (𝕜 := ℝ)).2 fun y => ?_) ?_
   · refine (hB.aestronglyMeasurable.apply_continuousLinearMap y).congr (ae_of_all _ fun t => ?_)
     simp only [ContinuousLinearMap.comp_apply, innerSL_apply_apply, real_inner_comm]
-  · filter_upwards [hMΛ] with t ht
-    exact ((M t).le_opNorm (u t)).trans (by gcongr)
+  · exact hMΛ.mono fun t ht => ((M t).le_opNorm (u t)).trans (by gcongr)
 
 /-- For a principal coefficient that is, at every `t ∈ [t₀, t₁]`, measurable, uniformly elliptic
 and symmetric, and that is Lipschitz in time with constant `L`, the symmetric coercive parts
@@ -747,6 +823,237 @@ private theorem exists_principal_symm_coercive_lipschitz [DecidableEq ι] {L : �
   · filter_upwards [hLip s hs t ht] with x hx η ξ
     exact (hx η ξ).trans (by gcongr)
 
+/-- The energy of the shifted principal part, `∫ ⟨a ∇v, ∇v⟩ + (λ/2) ‖v‖²_{L²}`, is at most
+`(Λ + λ/2) ‖v‖²_{H¹}` on `H¹₀(Ω)`. -/
+private theorem energyFormH1_add_inner_le [DecidableEq ι] {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    (hell : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (v : W1p0 mu Omega 2) :
+    energyFormH1 a 0 0 (v : W1p mu Omega 2) (v : W1p mu Omega 2) +
+        lam / 2 * ⟪W1p0.valueL v, W1p0.valueL v⟫_ℝ ≤ (Lam + lam / 2) * ‖v‖ ^ 2 := by
+  have h1 := (Real.le_norm_self _).trans (hell.norm_energyFormH1_le (b := 0) (c := 0)
+    (beta := 0) (gamma := 0) (fun _ _ => by simp) (fun _ _ => by simp) (v : W1p mu Omega 2)
+    (v : W1p mu Omega 2))
+  have h2 := pow_le_pow_left₀ (norm_nonneg _) (W1p0.norm_valueL_apply_le v) 2
+  rw [real_inner_self_eq_norm_sq]
+  rw [Submodule.norm_coe, add_zero, add_zero] at h1
+  nlinarith [hell.pos]
+
+/-- The energy estimate for a weak solution `u` of the parabolic Dirichlet problem
+`∂ₜu + L(t) u = F`, `u(t₀) = u₀`, with forcing `F ∈ L²(t₀, t₁; L²(Ω))`:
+`∫ ‖u‖²_{H¹} ≤ (λ/2)⁻¹ e^{2κ (t₁ - t₀)} (‖u₀‖²_{H¹} + (λ/2)⁻¹ ∫ ‖F‖²_{L²})`, where
+`κ = λ/2 + |γ| + β²/(2λ)` is the shift in Gårding's inequality. The principal coefficient
+`a(t, ·)` need only be measurable and uniformly elliptic for almost every `t ∈ (t₀, t₁)`; no
+symmetry or regularity in time is required. -/
+theorem integral_norm_sq_le_of_ae_add_energyFormH1_eq [DecidableEq ι] (ht : t₀ ≤ t₁)
+    (hlam : 0 < lam)
+    (ha : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), AEStronglyMeasurable (a t) (mu.restrict Omega))
+    (hell : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
+      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) (a t) lam Lam)
+    (hb : AEStronglyMeasurable (Function.uncurry b)
+      ((volume.restrict (Ioo t₀ t₁)).prod (mu.restrict Omega)))
+    (hc : AEStronglyMeasurable (Function.uncurry c)
+      ((volume.restrict (Ioo t₀ t₁)).prod (mu.restrict Omega)))
+    (hb_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
+      ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b t x‖ ≤ beta)
+    (hc_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
+      ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c t x‖ ≤ gamma)
+    {F : ℝ → Lp ℝ 2 (mu.restrict Omega)} (hF : MemLp F 2 (volume.restrict (Ioo t₀ t₁)))
+    {u₀ : W1p0 mu Omega 2} {u : ℝ → W1p0 mu Omega 2} {u' : ℝ → StrongDual ℝ (W1p0 mu Omega 2)}
+    {w : ℝ → Lp ℝ 2 (mu.restrict Omega)}
+    (h : HasWeakLineDerivOn volume ⟨Ioo t₀ t₁, isOpen_Ioo⟩
+      (fun t => (W1p0.valueL (mu := mu) (Omega := Omega) (p := 2)).gelfandDual
+        (W1p0.valueL (u t))) u' 1)
+    (hu : MemLp u 2 (volume.restrict (Ioo t₀ t₁)))
+    (hu' : MemLp u' 2 (volume.restrict (Ioo t₀ t₁)))
+    (heq : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ v : W1p0 mu Omega 2,
+      u' t v + energyFormH1 (a t) (b t) (c t) (u t : W1p mu Omega 2) (v : W1p mu Omega 2) =
+        ⟪F t, W1p0.valueL v⟫_ℝ)
+    (hw : ContinuousOn w (Icc t₀ t₁))
+    (hae : (fun t => W1p0.valueL (u t)) =ᵐ[volume.restrict (Ioo t₀ t₁)] w)
+    (h₀ : w t₀ = W1p0.valueL u₀) :
+    ∫ t in Ioo t₀ t₁, ‖u t‖ ^ 2 ≤ (lam / 2)⁻¹ *
+      Real.exp (2 * (lam / 2 + |gamma| + beta ^ 2 / (2 * lam)) * (t₁ - t₀)) *
+        (‖u₀‖ ^ 2 + (lam / 2)⁻¹ * ∫ t in Ioo t₀ t₁, ‖F t‖ ^ 2) := by
+  -- The energy forms are the values of bounded operators `B(t)`, satisfying Gårding's inequality.
+  obtain ⟨B, hB⟩ := exists_ae_apply_eq_energyFormH1 (mu := mu) (Omega := Omega) (a := a) (b := b)
+    (c := c) (ae_memLp_energyIntegrand hb hc hell hb_bound hc_bound ha)
+  have hG : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ v : W1p0 mu Omega 2,
+      lam / 2 * ‖v‖ ^ 2 - (lam / 2 + |gamma| + beta ^ 2 / (2 * lam)) * ‖W1p0.valueL v‖ ^ 2 ≤
+        B t v v := by
+    filter_upwards [hB, ae_garding_energyFormH1 hb hc hell hb_bound hc_bound ha] with t hBt hGt v
+    rw [hBt]
+    exact hGt v
+  -- The weak form tested with `u` itself, for the forcing `ι* F ∈ L²(t₀, t₁; H⁻¹(Ω))`.
+  have hle : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), u' t (u t) + B t (u t) (u t) ≤
+      (W1p0.valueL (mu := mu) (Omega := Omega) (p := 2)).gelfandDual (F t) (u t) := by
+    filter_upwards [heq, hB] with t heqt hBt
+    rw [hBt, heqt, ContinuousLinearMap.gelfandDual_apply]
+  have hf := (W1p0.valueL (mu := mu) (Omega := Omega) (p := 2)).gelfandDual.comp_memLp' hF
+  have hE := h.norm_sq_add_mul_integral_le_of_gelfandDual hu hu' hf (half_pos hlam)
+    (by positivity) hG hle hw hae (right_mem_Icc.2 ht)
+  rw [intervalIntegral.integral_of_le ht, intervalIntegral.integral_of_le ht,
+    integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo] at hE
+  -- The value map has norm at most one, so `‖ι* F‖ ≤ ‖F‖` and `‖u(t₀)‖_{L²} ≤ ‖u₀‖_{H¹}`.
+  have hι : ∀ y, ‖(W1p0.valueL (mu := mu) (Omega := Omega) (p := 2)).gelfandDual y‖ ≤ ‖y‖ :=
+    fun y => ((ContinuousLinearMap.le_opNorm _ y).trans_eq (by
+      rw [ContinuousLinearMap.norm_gelfandDual])).trans
+        (mul_le_of_le_one_left (norm_nonneg y) W1p0.norm_valueL_le_one)
+  have hfF : ∫ t in Ioo t₀ t₁,
+      ‖(W1p0.valueL (mu := mu) (Omega := Omega) (p := 2)).gelfandDual (F t)‖ ^ 2 ≤
+        ∫ t in Ioo t₀ t₁, ‖F t‖ ^ 2 :=
+    integral_mono ((memLp_two_iff_integrable_sq_norm hf.aestronglyMeasurable).1 hf)
+      ((memLp_two_iff_integrable_sq_norm hF.aestronglyMeasurable).1 hF)
+      fun t => pow_le_pow_left₀ (norm_nonneg _) (hι _) 2
+  have hw₀ : ‖w t₀‖ ≤ ‖u₀‖ := h₀ ▸ W1p0.norm_valueL_apply_le u₀
+  rw [mul_assoc, le_inv_mul_iff₀ (half_pos hlam)]
+  calc lam / 2 * ∫ t in Ioo t₀ t₁, ‖u t‖ ^ 2
+      ≤ ‖w t₁‖ ^ 2 + lam / 2 * ∫ t in Ioo t₀ t₁, ‖u t‖ ^ 2 := le_add_of_nonneg_left (by positivity)
+    _ ≤ _ := hE
+    _ ≤ _ := by
+      gcongr _ * (?_ + _ * ?_)
+      exacts [pow_le_pow_left₀ (norm_nonneg _) hw₀ 2, hfF]
+
+/-- The `L²` forcing `F - M u + (λ/2) u` of the symmetric part of the equation, with operators
+`‖M(t)‖ ≤ |β| + |γ|`, satisfies
+`∫ ‖F - M u + (λ/2) u‖² ≤ 2 ∫ ‖F‖² + 2 (|β| + |γ| + λ/2)² ∫ ‖u‖²_{H¹}`. -/
+private theorem integral_norm_sub_add_smul_sq_le {ν : Measure ℝ} (hlam : 0 ≤ lam)
+    {M : ℝ → W1p0 mu Omega 2 →L[ℝ] Lp ℝ 2 (mu.restrict Omega)}
+    (hM : ∀ᵐ t ∂ν, ‖M t‖ ≤ |beta| + |gamma|) {F : ℝ → Lp ℝ 2 (mu.restrict Omega)}
+    (hF : MemLp F 2 ν) {u : ℝ → W1p0 mu Omega 2} (hu : MemLp u 2 ν)
+    (hg : MemLp (fun t => F t - M t (u t) + (lam / 2) • W1p0.valueL (u t)) 2 ν) :
+    ∫ t, ‖F t - M t (u t) + (lam / 2) • W1p0.valueL (u t)‖ ^ 2 ∂ν ≤
+      2 * ∫ t, ‖F t‖ ^ 2 ∂ν + 2 * (|beta| + |gamma| + lam / 2) ^ 2 * ∫ t, ‖u t‖ ^ 2 ∂ν := by
+  have hF2 := (memLp_two_iff_integrable_sq_norm hF.aestronglyMeasurable).1 hF
+  have hu2 := (memLp_two_iff_integrable_sq_norm hu.aestronglyMeasurable).1 hu
+  rw [← integral_const_mul, ← integral_const_mul, ← integral_add (hF2.const_mul _)
+    (hu2.const_mul _)]
+  refine integral_mono_ae ((memLp_two_iff_integrable_sq_norm hg.aestronglyMeasurable).1 hg)
+    ((hF2.const_mul _).add (hu2.const_mul _)) ?_
+  filter_upwards [hM] with t hMt
+  -- `‖F - M u + (λ/2) u‖ ≤ ‖F‖ + (|β| + |γ| + λ/2) ‖u‖`, then `(x + y)² ≤ 2 x² + 2 y²`.
+  have hv := W1p0.norm_valueL_apply_le (u t)
+  have hMu : ‖M t (u t)‖ ≤ (|beta| + |gamma|) * ‖u t‖ := (M t).le_of_opNorm_le hMt _
+  have hle : ‖F t - M t (u t) + (lam / 2) • W1p0.valueL (u t)‖ ≤
+      ‖F t‖ + (|beta| + |gamma| + lam / 2) * ‖u t‖ := by
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+    nlinarith [norm_sub_le (F t) (M t (u t)), norm_nonneg (u t)]
+  have hsq := pow_le_pow_left₀ (norm_nonneg _) hle 2
+  nlinarith [sq_nonneg (‖F t‖ - (|beta| + |gamma| + lam / 2) * ‖u t‖)]
+
+/-- **The time-regularity estimate for the parabolic Dirichlet problem with time-dependent
+coefficients** (Evans, §7.1.3, Theorem 5, there for time-independent coefficients). Let
+`L(t) u = -∂ᵢ(aⁱʲ(t, ·) ∂ⱼu) + bⁱ(t, ·) ∂ᵢu + c(t, ·) u` on `[t₀, t₁]`, `t₀ ≤ t₁`, where for every
+`t ∈ [t₀, t₁]` the principal coefficient `a(t, ·)` is measurable, uniformly elliptic on `Ω` with
+constants `λ, Λ` and symmetric almost everywhere, and `a` is Lipschitz in time with constant `L`:
+`|ηᵀ (a(t, x) - a(s, x)) ξ| ≤ L |t - s| ‖η‖ ‖ξ‖` for almost every `x ∈ Ω`. Let `b` and `c` be
+jointly measurable on `(t₀, t₁) × Ω`, with `‖b(t, ·)‖ ≤ β` and `|c(t, ·)| ≤ γ` on `Ω` for almost
+every `t`. Let `u` be a weak solution of `∂ₜu + L(t) u = F` in `(t₀, t₁) × Ω`, `u = 0` on
+`(t₀, t₁) × ∂Ω`, with forcing `F ∈ L²(t₀, t₁; L²(Ω))`, whose continuous `L²(Ω)`-valued
+representative starts at `u₀ ∈ H¹₀(Ω)`. Then the `L²(Ω)`-valued map `t ↦ u(t)` has a weak time
+derivative `d = ∂ₜu ∈ L²(t₀, t₁; L²(Ω))`, which represents `u'` through the `L²(Ω)` pairing, and
+for almost every `t ∈ (t₀, t₁)`
+
+`(λ/2) ‖u(t)‖²_{H¹} + ∫_{t₀}^{t₁} ‖∂ₜu‖²_{L²}`
+`  ≤ 2 e^{2 L₊ T / λ} ((Λ + λ/2) ‖u₀‖²_{H¹} + 2 ‖F‖² + 2 K² I)`,
+
+where `T = t₁ - t₀`, `L₊ = max L 0`, `‖F‖² = ∫_{t₀}^{t₁} ‖F‖²_{L²}`, `K = |β| + |γ| + λ/2`, and
+`I = (λ/2)⁻¹ e^{2κT} (‖u₀‖²_{H¹} + (λ/2)⁻¹ ‖F‖²)` with `κ = λ/2 + |γ| + β²/(2λ)` bounds
+`∫_{t₀}^{t₁} ‖u‖²_{H¹}` by the energy estimate. So the constant depends only on `λ, Λ, β, γ, L`
+and `T`. No regularity of `∂Ω`, no continuity of `a` in space, no boundedness of `Ω` and no sign
+condition on `c` is needed. -/
+theorem exists_hasWeakLineDerivOn_valueL_and_ae_mul_norm_sq_add_integral_le_of_isSymm_of_lipschitz
+    [DecidableEq ι] {L : ℝ} (ht : t₀ ≤ t₁)
+    (ha : ∀ t ∈ Icc t₀ t₁, AEStronglyMeasurable (a t) (mu.restrict Omega))
+    (hell : ∀ t ∈ Icc t₀ t₁, UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) (a t) lam Lam)
+    (hsymm : ∀ t ∈ Icc t₀ t₁, ∀ᵐ x ∂mu.restrict Omega, (a t x).IsSymm)
+    (hLip : ∀ s ∈ Icc t₀ t₁, ∀ t ∈ Icc t₀ t₁, ∀ᵐ x ∂mu.restrict Omega,
+      ∀ η ξ : EuclideanSpace ℝ ι, |η ⬝ᵥ ((a t x - a s x) *ᵥ ξ)| ≤ L * |t - s| * ‖η‖ * ‖ξ‖)
+    (hb : AEStronglyMeasurable (Function.uncurry b)
+      ((volume.restrict (Ioo t₀ t₁)).prod (mu.restrict Omega)))
+    (hc : AEStronglyMeasurable (Function.uncurry c)
+      ((volume.restrict (Ioo t₀ t₁)).prod (mu.restrict Omega)))
+    (hb_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
+      ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b t x‖ ≤ beta)
+    (hc_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
+      ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c t x‖ ≤ gamma)
+    {F : ℝ → Lp ℝ 2 (mu.restrict Omega)} (hF : MemLp F 2 (volume.restrict (Ioo t₀ t₁)))
+    {u₀ : W1p0 mu Omega 2} {u : ℝ → W1p0 mu Omega 2} {u' : ℝ → StrongDual ℝ (W1p0 mu Omega 2)}
+    {w : ℝ → Lp ℝ 2 (mu.restrict Omega)}
+    (h : HasWeakLineDerivOn volume ⟨Ioo t₀ t₁, isOpen_Ioo⟩
+      (fun t => (W1p0.valueL (mu := mu) (Omega := Omega) (p := 2)).gelfandDual
+        (W1p0.valueL (u t))) u' 1)
+    (hu : MemLp u 2 (volume.restrict (Ioo t₀ t₁)))
+    (hu' : MemLp u' 2 (volume.restrict (Ioo t₀ t₁)))
+    (heq : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ v : W1p0 mu Omega 2,
+      u' t v + energyFormH1 (a t) (b t) (c t) (u t : W1p mu Omega 2) (v : W1p mu Omega 2) =
+        ⟪F t, W1p0.valueL v⟫_ℝ)
+    (hw : ContinuousOn w (Icc t₀ t₁))
+    (hae : (fun t => W1p0.valueL (u t)) =ᵐ[volume.restrict (Ioo t₀ t₁)] w)
+    (h₀ : w t₀ = W1p0.valueL u₀) :
+    ∃ d : ℝ → Lp ℝ 2 (mu.restrict Omega), MemLp d 2 (volume.restrict (Ioo t₀ t₁)) ∧
+      HasWeakLineDerivOn volume ⟨Ioo t₀ t₁, isOpen_Ioo⟩ (fun t => W1p0.valueL (u t)) d 1 ∧
+      (∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ v : W1p0 mu Omega 2,
+        u' t v = ⟪d t, W1p0.valueL v⟫_ℝ) ∧
+      ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
+        lam / 2 * ‖u t‖ ^ 2 + (∫ s in Ioo t₀ t₁, ‖d s‖ ^ 2) ≤
+          2 * Real.exp (2 * max L 0 * (t₁ - t₀) / lam) *
+            ((Lam + lam / 2) * ‖u₀‖ ^ 2 + 2 * (∫ s in Ioo t₀ t₁, ‖F s‖ ^ 2) +
+              2 * (|beta| + |gamma| + lam / 2) ^ 2 * ((lam / 2)⁻¹ *
+                Real.exp (2 * (lam / 2 + |gamma| + beta ^ 2 / (2 * lam)) * (t₁ - t₀)) *
+                  (‖u₀‖ ^ 2 + (lam / 2)⁻¹ * ∫ s in Ioo t₀ t₁, ‖F s‖ ^ 2))) := by
+  have hI : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), t ∈ Icc t₀ t₁ :=
+    (ae_restrict_mem measurableSet_Ioo).mono fun _ ht => Ioo_subset_Icc_self ht
+  have ht₀ : t₀ ∈ Icc t₀ t₁ := left_mem_Icc.2 ht
+  have hlam : 0 < lam := (hell t₀ ht₀).pos
+  -- The symmetric coercive parts `A(t) = -div(a(t, ·) ∇ ·) + λ/2`; the rest goes into the forcing.
+  obtain ⟨A, hA, hsymm₀, hcoer, hLipA⟩ :=
+    exists_principal_symm_coercive_lipschitz (L := L) ha hell hsymm hLip
+  -- The lower-order terms and the mass shift, moved into the `L²` forcing.
+  obtain ⟨M, hMsplit, hMb, hMu⟩ := exists_lowerOrder_memLp_apply
+    (hI.mono fun t ht => (hell t ht).memLp_energyIntegrand_zero_zero (ha t ht)) hb hc hb_bound
+    hc_bound hu
+  have hg : MemLp (fun t => F t - M t (u t) + (lam / 2) • W1p0.valueL (u t)) 2
+      (volume.restrict (Ioo t₀ t₁)) :=
+    (hF.sub hMu).add
+      (((W1p0.valueL (mu := mu) (Omega := Omega) (p := 2)).comp_memLp' hu).const_smul (lam / 2))
+  have heq₀ : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), u' t + A t (u t) =
+      (W1p0.valueL (mu := mu) (Omega := Omega) (p := 2)).gelfandDual
+        (F t - M t (u t) + (lam / 2) • W1p0.valueL (u t)) := by
+    filter_upwards [heq, hMsplit, hI] with t ht hsplit htI
+    ext v
+    simp only [add_apply, ContinuousLinearMap.gelfandDual_apply, inner_add_left, inner_sub_left,
+      real_inner_smul_left, hA t htI]
+    linarith [ht v, hsplit (u t) v]
+  obtain ⟨d, hd, hdd, hu'd, hE, hdE⟩ :=
+    HasWeakLineDerivOn.exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_lipschitz
+      ht hsymm₀ (half_pos hlam) hcoer hLipA hg h hu hu' heq₀ hw hae h₀
+  refine ⟨d, hd, hdd, ?_, ?_⟩
+  · filter_upwards [hu'd] with t ht φ
+    exact (DFunLike.congr_fun ht φ).trans (ContinuousLinearMap.gelfandDual_apply _ _ _)
+  -- The initial energy: `A(t₀) u₀ u₀ ≤ (Λ + λ/2) ‖u₀‖²`.
+  have hA₀ : A t₀ u₀ u₀ ≤ (Lam + lam / 2) * ‖u₀‖ ^ 2 :=
+    (hA t₀ ht₀ u₀ u₀).trans_le (energyFormH1_add_inner_le (hell t₀ ht₀) u₀)
+  -- The forcing, whose `H¹` part is bounded by the energy estimate.
+  have hg2 := integral_norm_sub_add_smul_sq_le hlam.le hMb hF hu hg
+  have hu2 := integral_norm_sq_le_of_ae_add_energyFormH1_eq ht hlam
+    (hI.mono fun t ht => ha t ht) (hI.mono fun t ht => hell t ht) hb hc hb_bound hc_bound hF h hu
+    hu' heq hw hae h₀
+  have hexp : max L 0 * (t₁ - t₀) / (lam / 2) = 2 * max L 0 * (t₁ - t₀) / lam := by
+    field_simp
+  have hbound : Real.exp (max L 0 * (t₁ - t₀) / (lam / 2)) *
+      (A t₀ u₀ u₀ + ∫ t in Ioo t₀ t₁, ‖F t - M t (u t) + (lam / 2) • W1p0.valueL (u t)‖ ^ 2) ≤
+        Real.exp (2 * max L 0 * (t₁ - t₀) / lam) *
+          ((Lam + lam / 2) * ‖u₀‖ ^ 2 + 2 * (∫ s in Ioo t₀ t₁, ‖F s‖ ^ 2) +
+            2 * (|beta| + |gamma| + lam / 2) ^ 2 * ((lam / 2)⁻¹ *
+              Real.exp (2 * (lam / 2 + |gamma| + beta ^ 2 / (2 * lam)) * (t₁ - t₀)) *
+                (‖u₀‖ ^ 2 + (lam / 2)⁻¹ * ∫ s in Ioo t₀ t₁, ‖F s‖ ^ 2))) := by
+    rw [hexp, add_assoc]
+    gcongr
+    exact hg2.trans (by gcongr)
+  filter_upwards [hE, hI] with t hEt htI
+  linarith [hcoer t htI (u t)]
+
 /-- **Time regularity for the parabolic Dirichlet problem with time-dependent coefficients**
 (Evans, §7.1.3, Theorem 5, there for time-independent coefficients). Let
 `L(t) u = -∂ᵢ(aⁱʲ(t, ·) ∂ⱼu) + bⁱ(t, ·) ∂ᵢu + c(t, ·) u`, where for every `t ∈ [t₀, t₁]` the
@@ -760,6 +1067,10 @@ bounded by `L`. Let `b` and `c` be jointly measurable on `(t₀, t₁) × Ω`, w
 `L²(Ω)`-valued map `t ↦ u(t)` has a weak time derivative `d ∈ L²(t₀, t₁; L²(Ω))`, which represents
 `u'` through the `L²(Ω)` pairing; and `u ∈ L^∞(t₀, t₁; H¹₀(Ω))`. No regularity of `∂Ω`, no
 continuity of `a` in space, no boundedness of `Ω` and no sign condition on `c` is needed.
+The quantitative form, the time-regularity estimate
+`exists_hasWeakLineDerivOn_valueL_and_ae_mul_norm_sq_add_integral_le_of_isSymm_of_lipschitz` in
+the `TauCeti.PDE` namespace, bounds `(λ/2) ‖u(t)‖²_{H¹} + ∫ ‖∂ₜu‖²_{L²}` explicitly by
+`‖u₀‖²_{H¹}` and `∫ ‖F‖²_{L²}`.
 For coefficients independent of time,
 `TauCeti.PDE.exists_memLp_hasWeakLineDerivOn_valueL_energyFormH1_of_isSymm` moreover gives a
 representative continuous with values in `H¹₀(Ω)`. -/
@@ -804,41 +1115,20 @@ theorem exists_memLp_hasWeakLineDerivOn_valueL_energyFormH1_of_isSymm_of_lipschi
     refine ⟨0, MemLp.zero, hasWeakLineDerivOn_iff_locally.2 fun x hx => ?_, by simp [h0],
       by simp [h0]⟩
     exact absurd (hx.1.trans hx.2) ht.not_gt
-  have hI : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), t ∈ Icc t₀ t₁ :=
-    (ae_restrict_mem measurableSet_Ioo).mono fun _ ht => Ioo_subset_Icc_self ht
   have hlam : 0 < lam := (hell t₀ (left_mem_Icc.2 ht)).pos
-  -- The symmetric coercive parts `A(t) = -div(a(t, ·) ∇ ·) + λ/2`; the rest goes into the forcing.
-  obtain ⟨A, hA, hsymm₀, hcoer, hLipA⟩ :=
-    exists_principal_symm_coercive_lipschitz (L := L) ha hell hsymm hLip
-  -- The lower-order terms and the mass shift, moved into the `L²` forcing.
-  obtain ⟨M, hMsplit, hMu⟩ := exists_lowerOrder_memLp_apply
-    (hI.mono fun t ht => (hell t ht).memLp_energyIntegrand_zero_zero (ha t ht)) hb hc hb_bound
-    hc_bound hu
-  have hg : MemLp (fun t => F t - M t (u t) + (lam / 2) • W1p0.valueL (u t)) 2
-      (volume.restrict (Ioo t₀ t₁)) :=
-    (hF.sub hMu).add
-      (((W1p0.valueL (mu := mu) (Omega := Omega) (p := 2)).comp_memLp' hu).const_smul (lam / 2))
-  have heq₀ : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), u' t + A t (u t) =
-      (W1p0.valueL (mu := mu) (Omega := Omega) (p := 2)).gelfandDual
-        (F t - M t (u t) + (lam / 2) • W1p0.valueL (u t)) := by
-    filter_upwards [heq, hMsplit, hI] with t ht hsplit htI
-    ext v
-    simp only [add_apply, ContinuousLinearMap.gelfandDual_apply, inner_add_left, inner_sub_left,
-      real_inner_smul_left, hA t htI]
-    linarith [ht v, hsplit (u t) v]
-  obtain ⟨d, hd, hdd, hu'd, hE, -⟩ :=
-    HasWeakLineDerivOn.exists_memLp_hasWeakLineDerivOn_of_gelfandDual_of_lipschitz
-      ht hsymm₀ (half_pos hlam) hcoer hLipA hg h hu hu' heq₀ hw hae h₀
-  refine ⟨d, hd, hdd, ?_, ?_⟩
-  · filter_upwards [hu'd] with t ht φ
-    exact (DFunLike.congr_fun ht φ).trans (ContinuousLinearMap.gelfandDual_apply _ _ _)
-  -- The energy bound `λ/2 ‖u(t)‖² ≤ A(t) u(t) u(t) ≤ K` makes `u` essentially bounded.
-  obtain ⟨K, hK⟩ : ∃ K : ℝ, ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), A t (u t) (u t) ≤ K := ⟨_, hE⟩
+  obtain ⟨d, hd, hdd, hu'd, hE⟩ :=
+    exists_hasWeakLineDerivOn_valueL_and_ae_mul_norm_sq_add_integral_le_of_isSymm_of_lipschitz ht
+      ha hell hsymm hLip hb hc hb_bound hc_bound hF h hu hu' heq hw hae h₀
+  refine ⟨d, hd, hdd, hu'd, ?_⟩
+  -- The energy bound `λ/2 ‖u(t)‖² ≤ K` makes `u` essentially bounded.
+  obtain ⟨K, hK⟩ : ∃ K : ℝ, ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), lam / 2 * ‖u t‖ ^ 2 ≤ K :=
+    ⟨_, hE.mono fun t ht => (le_add_of_nonneg_right
+      (setIntegral_nonneg measurableSet_Ioo fun _ _ => by positivity)).trans ht⟩
   refine memLp_top_of_bound hu.aestronglyMeasurable (√(K / (lam / 2))) ?_
-  filter_upwards [hK, hI] with t hKt htI
+  filter_upwards [hK] with t hKt
   refine Real.le_sqrt_of_sq_le ?_
   rw [le_div_iff₀ (half_pos hlam), mul_comm]
-  exact (hcoer t htI (u t)).trans hKt
+  exact hKt
 
 end TimeDependent
 

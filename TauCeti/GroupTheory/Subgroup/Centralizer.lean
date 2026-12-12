@@ -19,7 +19,8 @@ isomorphism `e : G ≃* G'` maps `C_G(s)` onto `C_{G'}(e(s))`, so restricts to a
 `C_G(s) ≃* C_{G'}(e(s))`; for an inner automorphism this identifies the centralizers of conjugate
 elements, `C_G(g⁻¹ x g) = g⁻¹ C_G(x) g`. In pointwise form, an automorphism `e` of `G` gives
 `C_G(e • s) = e • C_G(s)`, so conjugate subsets have conjugate centralizers,
-`C_G(gsg⁻¹) = g C_G(s) g⁻¹`.
+`C_G(gsg⁻¹) = g C_G(s) g⁻¹`. The centralizer of a generating set of `G` is the centre of `G`.
+Consequently, conjugation on surjective homomorphisms into a centre-free group is free.
 
 ## Main definitions
 
@@ -32,9 +33,13 @@ elements, `C_G(g⁻¹ x g) = g⁻¹ C_G(x) g`. In pointwise form, an automorphis
 
 ## Main results
 
+* `Subgroup.centralizer_eq_center_of_closure_eq_top`: the centralizer of a generating set is the
+  centre.
 * `Subgroup.comap_centralizer_image_of_injective`: `f⁻¹(C_{G'}(f(s))) = C_G(s)` for injective `f`.
 * `Subgroup.map_center_subtype`: the centre of a subgroup `H ≤ G` embeds into `G` as
   `H ⊓ C_G(H)`.
+* `Subgroup.centralizer_subgroupOf_of_le`: for `K ≤ H`, the centralizer of `K` in `H` is
+  `C_G(K) ∩ H`.
 * `MulEquiv.map_centralizer`: a group isomorphism carries the centralizer of a set onto the
   centralizer of its image.
 * `MulEquiv.centralizer_image_eq_map`: a description `C_G(f(s)) = f(C_K(s))` of a centralizer is
@@ -49,6 +54,22 @@ open Subgroup
 namespace MonoidHom
 
 variable {G G' : Type*} [Group G] [Group G']
+
+/-- Conjugation by an element of a centre-free group fixes a surjective homomorphism only
+for the identity element. -/
+theorem conj_eq_self_iff_of_surjective {Γ : Type*} [MulOne Γ]
+    (φ : Γ →* G') (hφ : Function.Surjective φ) (hZ : center G' = ⊥) (a : G') :
+    (∀ γ, a * φ γ * a⁻¹ = φ γ) ↔ a = 1 := by
+  constructor
+  · intro h
+    have ha : a ∈ center G' := by
+      rw [mem_center_iff]
+      intro g
+      obtain ⟨γ, rfl⟩ := hφ g
+      exact (mul_inv_eq_iff_eq_mul.mp (h γ)).symm
+    simpa only [hZ, mem_bot] using ha
+  · rintro rfl
+    simp
 
 /-- The restriction of `f : G →* G'` to a homomorphism `C_G(s) →* C_{G'}(t)` of centralizers, for
 any subset `t` of the image `f(s)`. -/
@@ -75,6 +96,12 @@ namespace Subgroup
 
 variable {G G' : Type*} [Group G] [Group G']
 
+/-- The centralizer of a generating set is the centre. -/
+@[to_additive /-- The centralizer of a generating set is the centre. -/]
+theorem centralizer_eq_center_of_closure_eq_top {s : Set G} (hs : closure s = ⊤) :
+    centralizer s = center G := by
+  rw [← centralizer_closure, hs, coe_top, centralizer_univ]
+
 /-- An injective homomorphism `f : G →* G'` pulls the centralizer `C_{G'}(f(s))` back to
 `C_G(s)`. -/
 @[to_additive /-- An injective homomorphism `f : G →+ G'` pulls the centralizer `C_{G'}(f(s))`
@@ -94,6 +121,15 @@ theorem map_center_subtype (H : Subgroup G) :
     rw [Set.image_univ, ← MonoidHom.coe_range, range_subtype]
   rw [← centralizer_univ, ← comap_centralizer_image_of_injective H.subtype_injective Set.univ, him,
     map_comap_eq, range_subtype]
+
+/-- For `K ≤ H`, the centralizer of `K` inside `H` is the centralizer of `K` in `G`, viewed as a
+subgroup of `H`. -/
+@[to_additive /-- For `K ≤ H`, the centralizer of `K` inside `H` is the centralizer of `K` in `G`,
+viewed as an additive subgroup of `H`. -/]
+theorem centralizer_subgroupOf_of_le {K H : Subgroup G} (hK : K ≤ H) :
+    centralizer (K.subgroupOf H : Set H) = (centralizer (K : Set G)).subgroupOf H := by
+  rw [← comap_centralizer_image_of_injective H.subtype_injective, ← coe_map,
+    map_subgroupOf_eq_of_le hK, comap_subtype]
 
 /-- An isomorphism identifying a subgroup `S ≤ G` with `Subgroup.center H` when
 `(Subgroup.center H).map H.subtype = S`. -/

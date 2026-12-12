@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.Noetherian.Basic
 public import TauCeti.Algebra.Category.GradedModuleCat.Projective
 public import TauCeti.Algebra.Module.GradedModule.Generated
+import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
 
 /-!
 # Graded free modules and projective presentations
@@ -203,6 +204,23 @@ theorem hom_regularShiftHomEquiv_symm_apply (M : GradedModuleCat.{uA} 𝒜) (n :
     ((regularShiftHomEquiv M n).symm m).hom = LinearMap.toSpanSingleton A M m :=
   (rfl)
 
+/-- Graded morphisms agree if their composites with every shifted regular probe agree. -/
+theorem hom_ext_regularShift {M N : GradedModuleCat.{uA} 𝒜} {f g : M ⟶ N}
+    (h : ∀ (n : ℤ) (u : (regular (𝒜 := 𝒜)).shiftObj n ⟶ M),
+      u ≫ f = u ≫ g) : f = g := by
+  apply hom_ext
+  apply M.grading.linearMap_ext
+  intro n x hx
+  let u := (regularShiftHomEquiv M n).symm ⟨x, hx⟩
+  have hu : f.hom (u.hom 1) = g.hom (u.hom 1) := by
+    simpa only [hom_comp, LinearMap.comp_apply] using
+      congrArg (fun a : (regular (𝒜 := 𝒜)).shiftObj n ⟶ N => a.hom 1) (h n u)
+  have hx' : u.hom 1 = x := by
+    dsimp only [u]
+    rw [hom_regularShiftHomEquiv_symm_apply]
+    simp only [LinearMap.toSpanSingleton_apply, one_smul]
+  simpa only [hx'] using hu
+
 /-- The element `1` of the shifted regular module `A{n}` has degree `n`. -/
 theorem one_mem_regular_shiftObj_piece (n : ℤ) :
     (1 : A) ∈ ((regular (𝒜 := 𝒜)).shiftObj n).grading.piece n := by
@@ -248,7 +266,7 @@ theorem freeLift_surjective_iff {M : GradedModuleCat.{max uA uI} 𝒜}
       Finsupp.linearCombination A (fun i => (x i : M)) := by
     apply Finsupp.lhom_ext
     intro i a
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe,
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
       finsuppLequivDFinsupp_apply_apply, Function.comp_apply,
       Finsupp.toDFinsupp_single, Finsupp.linearCombination_single,
       DirectSum.single_eq_lof A]
@@ -267,7 +285,7 @@ instance enoughProjectives : EnoughProjectives (GradedModuleCat.{max uA v} 𝒜)
       ext y
       simp [I, d, x]
     have hspan : Submodule.span A (Set.range fun i : I => (x i : M)) = ⊤ := by
-      rw [hrange, M.grading.span_setOf_exists_mem_piece_eq_top A]
+      rw [hrange, TauCeti.GradedModule.span_setOf_exists_mem_piece_eq_top A M.grading.piece]
     have hepi : Epi (freeLift x) := (epi_iff_surjective _).mpr
       ((freeLift_surjective_iff x).mpr hspan)
     exact ⟨{ p := free 𝒜 d, f := freeLift x }⟩
@@ -278,14 +296,10 @@ minimal. -/
 theorem exists_finite_free_surjection (M : GradedModuleCat.{max uA v} 𝒜) [Module.Finite A M] :
     ∃ (I : Type (max uA v)) (_ : Finite I) (d : I → ℤ) (f : free 𝒜 d ⟶ M),
       Function.Surjective f.hom := by
-  obtain ⟨s, hs, hspan⟩ := M.grading.exists_finset_span_eq_top A
-  choose d hd using fun i : s => hs i i.property
-  let x : ∀ i : s, M.grading.piece (d i) := fun i => ⟨i, hd i⟩
-  refine ⟨s, inferInstance, d, freeLift x, (freeLift_surjective_iff x).mpr ?_⟩
-  have hrange : (Set.range fun i : s => (x i : M)) = (s : Set M) := by
-    ext y
-    simp [x]
-  rw [hrange, hspan]
+  obtain ⟨G, hG, hspan⟩ := TauCeti.GradedModule.exists_finset_homogeneous_span (B := A)
+    M.grading.piece
+  let x : ∀ p : G, M.grading.piece p.val.1 := fun p => ⟨p.val.2, hG p.val p.property⟩
+  exact ⟨G, inferInstance, fun p => p.val.1, freeLift x, (freeLift_surjective_iff x).mpr hspan⟩
 
 /-- Over a left Noetherian algebra, a finitely generated graded module admits a two-term
 presentation by finite graded free modules. Both maps preserve the internal grading. -/

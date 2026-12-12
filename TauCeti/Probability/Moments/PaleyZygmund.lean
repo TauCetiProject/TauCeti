@@ -7,7 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Probability.Moments.Variance
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # The Paley–Zygmund inequality and anti-concentration
@@ -31,6 +33,17 @@ for sums of independent random variables, and so of lower bounds for the least s
 random matrices. The radius must be below `1` for the bound to be informative: a variable equal to
 `±(1 - δ)` with probability close to `1` has `E X² ≥ 1` for a suitable small mass far away,
 yet puts almost all of its mass in the open interval of radius `1` around `0`.
+
+For a square-integrable real variable on a probability space and `t ≤ E X`, the variance form is
+
+`(E X - t)² ≤ P(X > t) · (Var X + (E X - t)²)`
+
+(`MeasureTheory.MemLp.sq_integral_sub_le_measureReal_lt_mul_variance_add_sq`). If `0 ≤ E X`
+and `θ ≤ 1`, the fractional-threshold form is
+
+`(1 - θ)² (E X)² ≤ P(X > θ E X) · (Var X + (1 - θ)² (E X)²)`
+
+(`MeasureTheory.MemLp.one_sub_sq_mul_sq_integral_le_measureReal_lt_mul_variance_add`).
 
 ## References
 
@@ -89,6 +102,67 @@ theorem one_sub_sq_mul_sq_integral_le_integral_sq_mul_measureReal_lt
     _ = _ := mul_comm _ _
 
 end TauCeti
+
+namespace MeasureTheory
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+
+/-- The variance form of the Paley–Zygmund inequality: for a square-integrable real random
+variable `X`, the probability of exceeding a threshold `t` at most the mean is bounded from
+below in terms of the squared gap `(E X - t)²` and `variance X μ`. -/
+theorem MemLp.sq_integral_sub_le_measureReal_lt_mul_variance_add_sq [IsProbabilityMeasure μ]
+    {X : Ω → ℝ} (hX : MemLp X 2 μ) {t : ℝ} (ht : t ≤ ∫ ω, X ω ∂μ) :
+    ((∫ ω, X ω ∂μ) - t) ^ 2 ≤
+      μ.real {ω | t < X ω} * (ProbabilityTheory.variance X μ + ((∫ ω, X ω ∂μ) - t) ^ 2) := by
+  let Y : Ω → ℝ := fun ω ↦ X ω - t
+  let Z : Ω → ℝ := fun ω ↦ max (Y ω) 0
+  have hY : MemLp Y 2 μ := hX.sub (memLp_const t)
+  have hZ : MemLp Z 2 μ := hY.pos_part
+  have hmean : ∫ ω, Y ω ∂μ = (∫ ω, X ω ∂μ) - t := by
+    simp only [Y, integral_sub (hX.integrable one_le_two) (integrable_const t), integral_const,
+      probReal_univ, one_smul]
+  have hmean_le : (∫ ω, Y ω ∂μ) ≤ ∫ ω, Z ω ∂μ :=
+    integral_mono (hY.integrable one_le_two) (hZ.integrable one_le_two) fun ω ↦ le_max_left _ _
+  have hsquare_le : (∫ ω, Z ω ^ 2 ∂μ) ≤ ∫ ω, Y ω ^ 2 ∂μ := by
+    refine integral_mono hZ.integrable_sq hY.integrable_sq fun ω ↦ ?_
+    apply sq_le_sq.mpr
+    rw [abs_of_nonneg (le_max_right (Y ω) 0)]
+    exact max_le (le_abs_self _) (abs_nonneg _)
+  have hsecond : ∫ ω, Y ω ^ 2 ∂μ =
+      ProbabilityTheory.variance X μ + ((∫ ω, X ω ∂μ) - t) ^ 2 :=
+    ProbabilityTheory.integral_sub_sq_eq_variance_add hX t
+  have hevent : {ω | 0 < Z ω} = {ω | t < X ω} := by
+    ext ω
+    simp only [Set.mem_ofPred_eq, Z, Y, lt_max_iff, lt_irrefl, or_false, sub_pos]
+  have hpz : (∫ ω, Z ω ∂μ) ^ 2 ≤ (∫ ω, Z ω ^ 2 ∂μ) * μ.real {ω | t < X ω} := by
+    have h := TauCeti.one_sub_sq_mul_sq_integral_le_integral_sq_mul_measureReal_lt (Z := Z)
+      (Filter.Eventually.of_forall fun ω ↦ le_max_right (Y ω) 0) hZ
+      (by simp : μ Set.univ ≤ 1) (le_refl (0 : ℝ)) zero_le_one
+    simpa only [sub_zero, one_pow, one_mul, zero_mul, hevent] using h
+  calc
+    _ ≤ (∫ ω, Z ω ∂μ) ^ 2 :=
+      pow_le_pow_left₀ (sub_nonneg.mpr ht) (hmean ▸ hmean_le) 2
+    _ ≤ (∫ ω, Z ω ^ 2 ∂μ) * μ.real {ω | t < X ω} := hpz
+    _ ≤ (∫ ω, Y ω ^ 2 ∂μ) * μ.real {ω | t < X ω} :=
+      mul_le_mul_of_nonneg_right hsquare_le measureReal_nonneg
+    _ = _ := by rw [hsecond, mul_comm]
+
+/-- The fractional-threshold variance form of the Paley–Zygmund inequality: if a square-integrable
+real random variable `X` has nonnegative mean and `θ ≤ 1`, the probability of exceeding `θ * E X`
+is bounded from below in terms of `(1 - θ)² (E X)²` and `variance X μ`. -/
+theorem MemLp.one_sub_sq_mul_sq_integral_le_measureReal_lt_mul_variance_add
+    [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ)
+    (hmean : 0 ≤ ∫ ω, X ω ∂μ) {θ : ℝ} (hθ : θ ≤ 1) :
+    (1 - θ) ^ 2 * (∫ ω, X ω ∂μ) ^ 2 ≤
+      μ.real {ω | θ * (∫ ω, X ω ∂μ) < X ω} *
+        (ProbabilityTheory.variance X μ + (1 - θ) ^ 2 * (∫ ω, X ω ∂μ) ^ 2) := by
+  have ht : θ * (∫ ω, X ω ∂μ) ≤ ∫ ω, X ω ∂μ := by
+    simpa only [one_mul] using mul_le_mul_of_nonneg_right hθ hmean
+  have hgap : ((∫ ω, X ω ∂μ) - θ * (∫ ω, X ω ∂μ)) ^ 2 =
+      (1 - θ) ^ 2 * (∫ ω, X ω ∂μ) ^ 2 := by ring
+  simpa only [hgap] using hX.sq_integral_sub_le_measureReal_lt_mul_variance_add_sq ht
+
+end MeasureTheory
 
 namespace MeasureTheory.MemLp
 

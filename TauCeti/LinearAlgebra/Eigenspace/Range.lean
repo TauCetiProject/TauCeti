@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.Algebra.Polynomial.RingDivision
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # Generalized eigenspaces for nonzero eigenvalues lie in the range
@@ -46,8 +47,7 @@ theorem surjOn_pow_genEigenspace_of_isUnit {R M : Type*} [CommRing R] [AddCommGr
   have hP : aeval f ((X - C μ) ^ l) = (f - μ • 1) ^ l := by
     simp [Algebra.algebraMap_eq_smul_one]
   refine ⟨aeval f b x, mem_genEigenspace.2 ⟨l, hl, ?_⟩, ?_⟩
-  · have hc := LinearMap.congr_fun ((Commute.all ((X - C μ) ^ l) b).map (aeval f)).eq x
-    simpa only [LinearMap.mem_ker, map_mul, mul_apply_eq_comp, hP, hx, map_zero] using hc
+  · exact SemiconjBy.apply_eq_zero (hP ▸ (Commute.all b ((X - C μ) ^ l)).map (aeval f)) hx
   · simpa [mul_comm b, mul_apply_eq_comp, hP, hx] using congr(aeval f $hab x)
 
 /-- For a unit `μ`, the generalized eigenvectors for `μ` of an endomorphism `f` lie in every

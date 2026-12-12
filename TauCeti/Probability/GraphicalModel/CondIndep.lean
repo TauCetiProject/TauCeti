@@ -34,6 +34,10 @@ zero. The sets need not be disjoint, and `S = ∅` gives independence, scaled by
 
 * `TauCeti.GraphicalModel.margin_empty`, `TauCeti.GraphicalModel.margin_univ`: the margin on no
   variable is the total mass, and the margin on all variables is the law itself.
+* `TauCeti.GraphicalModel.margin_univ_erase`: the margin on all variables but `i` sums the law over
+  the values of variable `i`.
+* `TauCeti.GraphicalModel.margin_update_of_notMem`: the margin on `A` does not see a change of a
+  variable outside `A`.
 * `TauCeti.GraphicalModel.margin_anti`: the margin does not increase when the set of variables
   grows.
 * `TauCeti.GraphicalModel.margin_eq_zero_of_subset`: a margin that vanishes on `A` vanishes on
@@ -44,6 +48,8 @@ zero. The sets need not be disjoint, and `S = ∅` gives independence, scaled by
 * `TauCeti.GraphicalModel.sum_margin_eq_margin_sdiff`: summing the margin on `T` over the values
   of the variables in `A ⊆ T` gives the margin on `T \ A`.
 * `TauCeti.GraphicalModel.condIndep_comm`: `A ⊥ B | S` if and only if `B ⊥ A | S`.
+* `TauCeti.GraphicalModel.condIndep_sdiff_iff`: `A ⊥ B | S` only depends on the variables of `A`
+  and `B` outside `S`.
 * `TauCeti.GraphicalModel.condIndep_of_subset`: if `A ⊆ S`, then `A ⊥ B | S` for every `B`.
 * `TauCeti.GraphicalModel.condIndep_of_subsingleton`: variables with at most one value are
   conditionally independent of all variables, given any set.
@@ -96,11 +102,34 @@ theorem margin_empty : margin p ∅ x = ∑ y, p y := by
 theorem margin_univ : margin p univ x = p x := by
   simp [margin_def, ← funext_iff, filter_eq']
 
+/-- The margin on all coordinates other than `i` is the sum over updates at `i`. -/
+theorem margin_univ_erase (π : (∀ i, X i) → ℝ≥0) (i : V) (x : ∀ i, X i) :
+    margin π (univ.erase i) x = ∑ y, π (Function.update x i y) := by
+  rw [margin_def]
+  symm
+  refine sum_bij (fun y _ ↦ Function.update x i y) ?_ ?_ ?_ (fun _ _ ↦ rfl)
+  · intro y _
+    simp only [mem_filter, mem_univ, true_and, mem_erase, and_imp]
+    intro j hji _
+    exact Function.update_of_ne hji _ _
+  · intro y _ z _ h
+    simpa using congrFun h i
+  · intro z hz
+    refine ⟨z i, mem_univ _, ?_⟩
+    apply Function.update_eq_iff.2
+    exact ⟨rfl, fun j hj ↦ ((mem_filter.1 hz).2 j (mem_erase.2 ⟨hj, mem_univ _⟩)).symm⟩
+
 /-- The margin on `A` depends only on the values of the configuration on `A`. -/
 theorem dependsOn_margin : DependsOn (margin p A) (A : Set V) := fun x x' h => by
   simp only [margin_def]
   congr 1
   exact filter_congr fun y _ => forall₂_congr fun v hv => by rw [h v hv]
+
+/-- Changing the value of a variable outside `A` does not change the margin on `A`. -/
+@[simp]
+theorem margin_update_of_notMem {i : V} (hi : i ∉ A) (y : X i) :
+    margin p A (Function.update x i y) = margin p A x :=
+  dependsOn_margin fun _ hj ↦ Function.update_of_ne (ne_of_mem_of_not_mem (mem_coe.1 hj) hi) _ _
 
 /-- The margin does not increase when the set of variables grows. -/
 theorem margin_anti (h : A ⊆ B) : margin p B x ≤ margin p A x :=
@@ -198,6 +227,15 @@ theorem condIndep_comm : CondIndep p A B S ↔ CondIndep p B A S :=
 /-- Variables in the conditioning set are conditionally independent of all variables. -/
 theorem condIndep_of_subset (h : A ⊆ S) : CondIndep p A B S := fun x => by
   rw [union_right_comm, union_eq_right.2 h, union_comm S B]
+
+/-- Conditional independence given `S` only depends on the variables of `A` and `B` outside `S`. -/
+@[simp]
+theorem condIndep_sdiff_iff : CondIndep p (A \ S) (B \ S) S ↔ CondIndep p A B S := by
+  have h : A \ S ∪ B \ S ∪ S = A ∪ B ∪ S := by
+    ext v
+    simp only [mem_union, mem_sdiff]
+    tauto
+  simp only [condIndep_iff, h, sdiff_union_self_eq_union]
 
 /-- The empty set of variables is conditionally independent of every set, given any set. -/
 @[simp]

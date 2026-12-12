@@ -10,6 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.ConjS
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 public import TauCeti.Analysis.Matrix.EuclideanLin
 
@@ -50,6 +51,8 @@ commutative ring in `TauCeti/LinearAlgebra/Matrix/InvSub.lean`.
 * `Matrix.PosSemidef.range_toEuclideanLin_sqrt` — its Euclidean linear map has the same range;
 * `Matrix.sqrt_diagonal_ofReal` — the square root of a diagonal matrix with nonnegative real
   entries is computed entry by entry, with the real form `Matrix.sqrt_diagonal`;
+* `Matrix.inv_sqrt_smul_one` — the inverse square root of a scalar matrix `c • 1` is
+  `(√c)⁻¹ • 1`;
 * `Matrix.inner_toEuclideanCLM_sqrt_toEuclideanLin` — the quadratic form of `Θ` at
   `CFC.sqrt S x` is the quadratic form of the sandwich at `x`;
 * `Matrix.PosSemidef.inv_sqrt_mul_inv_sqrt` — the inverse square root squares to the inverse;
@@ -68,6 +71,11 @@ commutative ring in `TauCeti/LinearAlgebra/Matrix/InvSub.lean`.
   `Matrix.PosSemidef.det_sqrt_mul_mul_sqrt` — for positive-semidefinite `S`, the traces of the
   sandwich and of its square are those of `Θ * S` and `Θ * S * Θ * S`, and its determinant is
   `det S * det Θ`;
+* `Matrix.PosSemidef.trace_inv_sqrt_mul_mul_inv_sqrt` and
+  `Matrix.PosSemidef.det_inv_sqrt_mul_mul_inv_sqrt` — the inverse-square-root sandwich has
+  trace `tr (M * S⁻¹)` and determinant `det M / det S`;
+* `Matrix.PosDef.inv_sqrt_mul_mul_inv_sqrt_eq_one_iff` — the sandwich is the identity exactly
+  when the sandwiched matrix is `S`;
 * `Matrix.PosDef.isUnit_det_sqrt` — the square root of a positive-definite matrix is invertible;
 * `Matrix.PosDef.inv_sqrt_mul_mul_conjTranspose_inv_sqrt` — the inverse square root whitens `S`:
   `(CFC.sqrt S)⁻¹ * S * ((CFC.sqrt S)⁻¹)ᴴ = 1`, with the mirror form
@@ -134,6 +142,26 @@ theorem sqrt_diagonal [DecidableEq ι] {d : ι → ℝ} (hd : 0 ≤ d) :
     CFC.sqrt (diagonal d) = diagonal fun i ↦ √(d i) := by
   simpa using sqrt_diagonal_ofReal (𝕜 := ℝ) hd
 
+/-- The inverse square root of a scalar matrix `c • 1` with real `c` is `(√c)⁻¹ • 1`. Here `⁻¹` is
+Lean's totalized matrix inverse; for `c ≤ 0` both sides are `0`. -/
+theorem inv_sqrt_smul_one [DecidableEq ι] (c : ℝ) :
+    (CFC.sqrt (c • (1 : Matrix ι ι 𝕜)))⁻¹ = (√c)⁻¹ • 1 := by
+  rcases le_or_gt c 0 with hc | hc
+  · rw [Real.sqrt_eq_zero'.2 hc, _root_.inv_zero, zero_smul]
+    rcases hc.eq_or_lt with rfl | hc
+    · simp
+    rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
+    · exact Subsingleton.elim _ _
+    have hnn : ¬0 ≤ c • (1 : Matrix ι ι 𝕜) := fun h ↦ by
+      have := (Matrix.nonneg_iff_posSemidef.1 h).diag_nonneg (i := i)
+      rw [Matrix.smul_apply, one_apply_eq, RCLike.real_smul_eq_coe_mul, mul_one,
+        RCLike.ofReal_nonneg] at this
+      exact hc.not_ge this
+    rw [CFC.sqrt_of_not_nonneg hnn, inv_zero]
+  · rw [CFC.sqrt_smul hc.le, CFC.sqrt_one]
+    refine inv_eq_left_inv ?_
+    rw [smul_mul_smul, Matrix.one_mul, inv_mul_cancel₀ (Real.sqrt_pos.2 hc).ne', one_smul]
+
 open scoped Classical in
 /-- The Euclidean linear maps of a positive-semidefinite matrix and its square root have the same
 range. -/
@@ -182,6 +210,22 @@ theorem inner_toEuclideanCLM_sqrt_toEuclideanLin [DecidableEq ι] (S Θ : Matrix
 theorem PosSemidef.inv_sqrt_mul_inv_sqrt [DecidableEq ι] {S : Matrix ι ι 𝕜} (hS : S.PosSemidef) :
     (CFC.sqrt S)⁻¹ * (CFC.sqrt S)⁻¹ = S⁻¹ := by
   rw [← Matrix.mul_inv_rev, CFC.sqrt_mul_sqrt_self S hS.nonneg]
+
+/-- For positive-semidefinite `S`, the trace of the inverse-square-root sandwich is the
+trace of `M * S⁻¹`. -/
+theorem PosSemidef.trace_inv_sqrt_mul_mul_inv_sqrt [DecidableEq ι] {S : Matrix ι ι 𝕜}
+    (hS : S.PosSemidef) (M : Matrix ι ι 𝕜) :
+    ((CFC.sqrt S)⁻¹ * M * (CFC.sqrt S)⁻¹).trace = (M * S⁻¹).trace := by
+  rw [trace_mul_cycle, hS.inv_sqrt_mul_inv_sqrt, trace_mul_comm]
+
+/-- For positive-semidefinite `S`, the determinant of the inverse-square-root sandwich is
+`det M / det S`, including singular `S` with the totalized inverse. -/
+theorem PosSemidef.det_inv_sqrt_mul_mul_inv_sqrt [DecidableEq ι] {S : Matrix ι ι 𝕜}
+    (hS : S.PosSemidef) (M : Matrix ι ι 𝕜) :
+    ((CFC.sqrt S)⁻¹ * M * (CFC.sqrt S)⁻¹).det = M.det / S.det := by
+  rw [det_mul_right_comm, hS.inv_sqrt_mul_inv_sqrt, det_mul, det_nonsing_inv,
+    Ring.inverse_eq_inv]
+  ring
 
 /-- The inverse square root `(CFC.sqrt S)⁻¹` is Hermitian. -/
 theorem isHermitian_inv_sqrt [DecidableEq ι] (S : Matrix ι ι 𝕜) : (CFC.sqrt S)⁻¹.IsHermitian :=
@@ -339,6 +383,20 @@ theorem PosDef.conjTranspose_inv_sqrt_mul_mul_inv_sqrt (hS : S.PosDef) :
   have hs : ((CFC.sqrt S)⁻¹)ᴴ = (CFC.sqrt S)⁻¹ :=
     (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg S)).isHermitian.inv.eq
   simpa only [hs] using hS.inv_sqrt_mul_mul_conjTranspose_inv_sqrt
+
+/-- For positive-definite `S`, its inverse-square-root sandwich of `M` is the identity
+exactly when `S = M`. -/
+theorem PosDef.inv_sqrt_mul_mul_inv_sqrt_eq_one_iff (hS : S.PosDef) (M : Matrix ι ι 𝕜) :
+    (CFC.sqrt S)⁻¹ * M * (CFC.sqrt S)⁻¹ = 1 ↔ S = M := by
+  have hunit : IsUnit (CFC.sqrt S)⁻¹ :=
+    isUnit_nonsing_inv_iff.2 ((isUnit_iff_isUnit_det _).2 hS.isUnit_det_sqrt)
+  have hone : (CFC.sqrt S)⁻¹ * S * (CFC.sqrt S)⁻¹ = 1 := by
+    simpa only [(isHermitian_inv_sqrt S).eq] using
+      hS.conjTranspose_inv_sqrt_mul_mul_inv_sqrt
+  refine ⟨fun he ↦ ?_, ?_⟩
+  · exact (hunit.mul_right_inj.1 (hunit.mul_left_inj.1 (he.trans hone.symm))).symm
+  · rintro rfl
+    exact hone
 
 /-- Over a field with trivial star, such as `ℝ`, the inverse square root whitens a
 positive-definite `S` with the transpose: `(CFC.sqrt S)⁻¹ * S * ((CFC.sqrt S)⁻¹)ᵀ = 1`. -/

@@ -11,8 +11,10 @@ public import TauCeti.Analysis.Complex.AppellHumbert.Translation
 public import Mathlib.GroupTheory.Index
 import Mathlib.Algebra.Central.End
 import Mathlib.Analysis.Complex.Liouville
+import Mathlib.GroupTheory.Schreier
 import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.Algebra.Module.ZLattice.BilinFormDual
+import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Translation
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.MulLeftRight
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
@@ -42,14 +44,19 @@ preserve `Θ` (`TauCeti.AppellHumbertData.twistedTranslateEnd`). This file prove
   of `L^⊥ / L` are linearly independent
   (`TauCeti.AppellHumbertData.IsPositive.span_range_twistedTranslateEnd_eq_top`,
   `TauCeti.AppellHumbertData.IsPositive.linearIndependent_twistedTranslateEnd_out`);
-* **Frobenius' dimension formula** `(dim Θ)² = [L^⊥ : L]`
-  (`TauCeti.AppellHumbertData.IsPositive.finrank_thetaSpace_sq`);
+* **Frobenius' dimension formula** `(dim Θ)² = [L^⊥ : L]`, that is `|L^⊥ / L| = (dim Θ)²`
+  (`TauCeti.AppellHumbertData.IsPositive.finrank_thetaSpace_sq`,
+  `TauCeti.AppellHumbertData.IsPositive.natCard_dualQuotient`); in particular, twisting by a
+  unitary character does not change `dim Θ`
+  (`TauCeti.AppellHumbertData.IsPositive.finrank_thetaSpace_add_ofAddChar`);
 * **irreducibility**: a space of functions that contains the translates `U_a f`, `a ∈ L^⊥`, of one
   nonzero theta function contains `Θ`, and an endomorphism of `Θ` that commutes with all `U_a` is a
   scalar (`TauCeti.AppellHumbertData.IsPositive.thetaSpace_le_of_twistedTranslate_mem`,
   `TauCeti.AppellHumbertData.IsPositive.exists_eq_smul_one_of_commute`);
 * some `N ≥ 1`, for example `[L^⊥ : L]`, has `N L^⊥ ⊆ L`, again for any nondegenerate Riemann form
-  (`TauCeti.AppellHumbertData.relIndex_ne_zero_and_nsmul_relIndex_mem`), and for any datum `D'` and
+  (`TauCeti.AppellHumbertData.relIndex_ne_zero_and_nsmul_relIndex_mem`), and for any such `N` the
+  order of `L^⊥ / L` is a unit of every commutative semiring in which `N` is one
+  (`TauCeti.AppellHumbertData.isUnit_natCard_dualQuotient_of_nsmul_mem`); for any datum `D'` and
   torsion point `t`, some torsion point `u` has `D.riemannForm u = D'.riemannForm t`
   (`TauCeti.AppellHumbertData.exists_torsionPoint_riemannForm_eq`);
 * for a positive datum whose semicharacter has order dividing `n ≠ 0`, `g ^ (4 * n)` lies in the
@@ -556,6 +563,21 @@ theorem IsPositive.finrank_thetaSpace_sq (hD : D.IsPositive) :
   have := hD.finiteDimensional_thetaSpace
   rw [hD.relIndex_eq_finrank_end, Module.finrank_linearMap, sq]
 
+/-- **Frobenius' dimension formula** as an order: for a positive datum, `L^⊥ / L` has
+`(dim Θ)²` elements. -/
+theorem IsPositive.natCard_dualQuotient (hD : D.IsPositive) :
+    Nat.card D.DualQuotient = finrank ℂ D.thetaSpace ^ 2 := by
+  rw [hD.finrank_thetaSpace_sq, Submodule.natCard_quotient_submoduleOf]
+
+/-- Twisting a positive datum by a unitary character does not change the dimension of its theta
+functions: the Riemann form, and with it Frobenius' formula, is unchanged. -/
+theorem IsPositive.finrank_thetaSpace_add_ofAddChar (hD : D.IsPositive) (ψ : AddChar L Circle) :
+    finrank ℂ (D + ofAddChar ψ).thetaSpace = finrank ℂ D.thetaSpace := by
+  apply Nat.pow_left_injective two_ne_zero
+  dsimp only
+  rw [(hD.add_ofAddChar ψ).finrank_thetaSpace_sq, hD.finrank_thetaSpace_sq, map_add,
+    riemannForm_ofAddChar, add_zero]
+
 /-- **Irreducibility.** For a positive datum, a complex space of functions that contains the
 twisted translates `U_a f`, `a ∈ L^⊥`, of one nonzero theta function `f` contains every theta
 function. -/
@@ -600,6 +622,20 @@ theorem relIndex_ne_zero_and_nsmul_relIndex_mem (hE : D.riemannForm.Nondegenerat
         L.toAddSubgroup.relIndex (D.riemannForm.dualSubmodule L).toAddSubgroup • a ∈ L :=
   ⟨D.riemannForm.relIndex_dualSubmodule_ne_zero hE L D.le_dualSubmodule,
     fun _ ha ↦ L.toAddSubgroup.nsmul_relIndex_mem ha⟩
+
+/-- For a nondegenerate Riemann form, if `N L^⊥ ⊆ L` and `N` is a unit of `O`, then so is the
+order of `L^⊥ / L`, which divides a power of `N`. -/
+theorem isUnit_natCard_dualQuotient_of_nsmul_mem (hE : D.riemannForm.Nondegenerate)
+    {O : Type*} [CommSemiring O] {N : ℕ} (hN : IsUnit (N : O))
+    (hNL : ∀ a ∈ D.riemannForm.dualSubmodule L, N • a ∈ L) :
+    IsUnit (Nat.card D.DualQuotient : O) := by
+  have := finite_dualQuotient hE
+  refine isUnit_of_dvd_unit (Nat.cast_dvd_cast (card_dvd_exponent_nsmul_rank' _ fun q ↦ ?_))
+    (by rw [Nat.cast_pow]; exact hN.pow _)
+  induction q using QuotientAddGroup.induction_on with
+  | H a =>
+    rw [← QuotientAddGroup.mk_nsmul, QuotientAddGroup.eq_zero_iff]
+    simpa [Submodule.submoduleOf] using hNL a a.property
 
 /-- For a datum `D` with nondegenerate Riemann form on a full lattice, any datum `D'` and a torsion
 point `t`, there is a torsion point `u` with `D.riemannForm u = D'.riemannForm t`. -/

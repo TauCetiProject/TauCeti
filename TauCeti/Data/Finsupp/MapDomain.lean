@@ -9,8 +9,6 @@ public import Mathlib.Data.Finsupp.Basic
 public import Mathlib.Data.Finsupp.Lex
 public import Mathlib.Data.Finsupp.Weight
 import Mathlib.LinearAlgebra.Finsupp.Supported
-public import Mathlib.Topology.Instances.ENNReal.Lemmas
-import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
 # Injective relabeling as extension by zero
@@ -25,8 +23,15 @@ of a subtype is a section of restricting to it (`Finsupp.subtypeDomain_mapDomain
 restricting to a predicate and pushing forward along the inclusion keeps the part of the function
 on the predicate (`Finsupp.mapDomain_subtypeDomain_eq_filter`); for the complement of a pair
 `{x, y}` this subtracts the components at `x` and `y`
-(`Finsupp.mapDomain_subtypeDomain_compl_pair`). The weight of the push-forward along `f` is the
-weight for the pulled-back weights (`Finsupp.weight_mapDomain`).
+(`Finsupp.mapDomain_subtypeDomain_compl_pair`); a function is the push-forward of its restriction
+to a set exactly when it is supported there (`Finsupp.mapDomain_subtypeDomain_eq_self_iff`). The
+weight of the push-forward along `f` is the weight for the pulled-back weights
+(`Finsupp.weight_mapDomain`), and pushing forward does not increase a sum with a subadditive
+summand (`Finsupp.sum_mapDomain_index_le`).
+
+A finitely supported function on pairs is the diagonal push-forward of `α` exactly when it is
+supported on the diagonal and its push-forward along `Prod.fst` is `α`
+(`Finsupp.eq_mapDomain_diag_iff`).
 
 Restricting `Finsupp.single a m` to a predicate gives `Finsupp.single ⟨a, ha⟩ m` when the predicate
 holds at `a` (`Finsupp.subtypeDomain_single_of_pos`), and `0` otherwise
@@ -39,9 +44,26 @@ and the order relabels the positions where they first differ.
 
 public section
 
-open scoped ENNReal
-
 namespace Finsupp
+
+/-- A finitely supported function on pairs is the diagonal push-forward of `α` exactly when
+it is supported on the diagonal and its push-forward along the first projection is `α`. -/
+theorem eq_mapDomain_diag_iff {ι M : Type*} [AddCommMonoid M]
+    (s : ι × ι →₀ M) (α : ι →₀ M) :
+    s = α.mapDomain (fun i ↦ (i, i)) ↔
+      (∀ ij ∈ s.support, ij.1 = ij.2) ∧ s.mapDomain Prod.fst = α := by
+  classical
+  constructor
+  · rintro rfl
+    refine ⟨fun ij hij ↦ ?_, ?_⟩
+    · obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support hij)
+      rfl
+    · rw [← Finsupp.mapDomain_comp]
+      exact Finsupp.mapDomain_id
+  · rintro ⟨hs, rfl⟩
+    rw [← Finsupp.mapDomain_comp]
+    conv_lhs => rw [← Finsupp.mapDomain_id (v := s)]
+    exact Finsupp.mapDomain_congr rfl fun ij hij ↦ Prod.ext rfl (hs ij hij).symm
 
 /-- Pushing a finitely supported function along an injection extends its values by zero
 outside the image. -/
@@ -87,14 +109,6 @@ theorem weight_mapDomain {σ τ M R : Type*} [Semiring R] [AddCommMonoid M] [Mod
     weight w (u.mapDomain f) = weight (w ∘ f) u := by
   simp [weight, linearCombination_mapDomain]
 
-/-- A finitely supported function supported on a set `s` is the push-forward along the inclusion
-of its restriction to `s`. -/
-theorem mapDomain_subtypeDomain_subtype {α M : Type*} [AddCommMonoid M] {s : Set α} {f : α →₀ M}
-    (hf : ↑f.support ⊆ s) : (f.subtypeDomain (· ∈ s)).mapDomain Subtype.val = f := by
-  classical
-  have h := extendDomain_subtypeDomain f (P := (· ∈ s)) fun _ ha ↦ hf ha
-  rwa [extendDomain_eq_embDomain_subtype, embDomain_eq_mapDomain] at h
-
 /-- Restricting to a predicate `p` the push-forward of a function on `Subtype p` along the
 inclusion recovers the function. -/
 @[simp]
@@ -112,6 +126,29 @@ theorem mapDomain_subtypeDomain_eq_filter {α M : Type*} [AddCommMonoid M] (p : 
   by_cases ha : p a
   · simpa [ha] using mapDomain_apply_of_injective Subtype.val_injective (f.subtypeDomain p) ⟨a, ha⟩
   · rw [filter_apply_neg _ _ ha, mapDomain_of_notMem_range _ _ (by simpa using ha)]
+
+/-- A finitely supported function is the push-forward along the inclusion of its restriction to a
+set `s` if and only if it is supported on `s`. -/
+theorem mapDomain_subtypeDomain_eq_self_iff {α M : Type*} [AddCommMonoid M] {s : Set α}
+    {f : α →₀ M} : (f.subtypeDomain (· ∈ s)).mapDomain Subtype.val = f ↔ ↑f.support ⊆ s := by
+  classical
+  rw [mapDomain_subtypeDomain_eq_filter, filter_eq_self_iff]
+  exact ⟨fun h _ ha ↦ h _ (mem_support_iff.1 ha), fun h _ ha ↦ h (mem_support_iff.2 ha)⟩
+
+/-- Restricting to a predicate containing the support and pushing forward along its inclusion
+recovers the original finitely supported function. -/
+theorem mapDomain_subtypeDomain_of_support_subset {α M : Type*} [AddCommMonoid M]
+    (f : α →₀ M) (p : α → Prop) (hp : ∀ a ∈ f.support, p a) :
+    (f.subtypeDomain p).mapDomain Subtype.val = f := by
+  simpa only [← Set.eq_mem_ofPred p] using
+    (mapDomain_subtypeDomain_eq_self_iff (s := {a | p a})).mpr hp
+
+/-- Restricting a finitely supported function to a predicate containing its support preserves
+its degree. -/
+theorem degree_subtypeDomain_of_support_subset {α M : Type*} [AddCommMonoid M]
+    (f : α →₀ M) (p : α → Prop) (hp : ∀ a ∈ f.support, p a) :
+    (f.subtypeDomain p).degree = f.degree := by
+  rw [← degree_mapDomain Subtype.val, mapDomain_subtypeDomain_of_support_subset f p hp]
 
 /-- Restricting to the complement of a pair `{x, y}` of distinct indices and pushing forward along
 the inclusion subtracts the components at `x` and `y`. -/
@@ -194,34 +231,26 @@ theorem toLex_mapDomain_le_toLex_mapDomain_iff {α β M : Type*} [LinearOrder α
   simp only [le_iff_lt_or_eq, toLex_mapDomain_lt_toLex_mapDomain_iff hf, toLex_inj,
     (mapDomain_injective hf.injective).eq_iff]
 
-/-- Combining integer coefficients over a map of index sets does not increase the weighted sum
-of their absolute values. -/
-theorem sum_natAbs_mul_mapDomain_le {A B : Type*}
-    (p : A → B) (c : A →₀ ℤ) (w : B → ℝ≥0∞) :
-    (c.mapDomain p).sum (fun b i ↦ (i.natAbs : ℝ≥0∞) * w b) ≤
-      c.sum (fun a i ↦ (i.natAbs : ℝ≥0∞) * w (p a)) := by
+/-- Pushing a finitely supported function forward along `f` does not increase a sum whose summand
+`h b` is subadditive and nonnegative at `0`: each pushed-forward coefficient is the sum of the
+original coefficients over its fiber. This is the subadditive counterpart of
+`Finsupp.sum_mapDomain_index`. -/
+theorem sum_mapDomain_index_le {α β M N : Type*} [AddCommMonoid M] [AddCommMonoid N] [Preorder N]
+    [IsOrderedAddMonoid N] {f : α → β} {h : β → M → N} (h_zero : ∀ b, 0 ≤ h b 0)
+    (h_add : ∀ b m₁ m₂, h b (m₁ + m₂) ≤ h b m₁ + h b m₂) (c : α →₀ M) :
+    (c.mapDomain f).sum h ≤ c.sum fun a m ↦ h (f a) m := by
   classical
-  let s := c.support
-  rw [Finsupp.sum_of_support_subset _ Finsupp.mapDomain_support _ (fun _ _ ↦ by simp)]
-  calc
-    _ ≤ ∑ b ∈ s.image p, ∑ a ∈ s.filter (fun a ↦ p a = b),
-          ((c a).natAbs : ℝ≥0∞) * w (p a) := by
-      refine Finset.sum_le_sum fun b _ ↦ ?_
-      have hs : c.mapDomain p b = ∑ a ∈ s.filter (fun a ↦ p a = b), c a := by
-        rw [Finsupp.mapDomain_apply, Finsupp.sum, Finset.sum_filter]
-        simp only [Finsupp.single_apply, s]
-      rw [hs]
-      have hw : ∀ a ∈ s.filter (fun a ↦ p a = b), w (p a) = w b :=
-        fun a ha ↦ congrArg w (Finset.mem_filter.1 ha).2
-      have hwSum : (∑ a ∈ s.filter (fun a ↦ p a = b), ((c a).natAbs : ℝ≥0∞) * w (p a)) =
-          (∑ a ∈ s.filter (fun a ↦ p a = b), ((c a).natAbs : ℝ≥0∞)) * w b := by
-        rw [Finset.sum_mul]
-        exact Finset.sum_congr rfl (fun a ha ↦ by rw [hw a ha])
-      rw [hwSum]
-      gcongr
-      exact_mod_cast Int.natAbs_sum_le (s.filter (fun a ↦ p a = b)) c
-    _ = _ := by
-      unfold Finsupp.sum
-      exact Finset.sum_fiberwise_of_maps_to (fun a ha ↦ Finset.mem_image_of_mem p ha) _
+  refine (Finset.sum_le_sum_of_subset_of_nonneg mapDomain_support fun b _ hb ↦ ?_).trans ?_
+  · rw [notMem_support_iff.1 hb]
+    exact h_zero b
+  rw [Finsupp.sum, ← Finset.sum_fiberwise_of_maps_to fun a ha ↦ Finset.mem_image_of_mem f ha]
+  refine Finset.sum_le_sum fun b hb ↦ ?_
+  obtain ⟨a₀, ha₀, rfl⟩ := Finset.mem_image.1 hb
+  calc h (f a₀) (c.mapDomain f (f a₀)) = h (f a₀) (∑ a ∈ c.support with f a = f a₀, c a) := by
+        rw [mapDomain_apply_eq_sum]
+    _ ≤ ∑ a ∈ c.support with f a = f a₀, h (f a₀) (c a) :=
+        Finset.le_sum_nonempty_of_subadditive (h (f a₀)) (h_add (f a₀)) ⟨a₀, by simp [ha₀]⟩ _
+    _ = ∑ a ∈ c.support with f a = f a₀, h (f a) (c a) :=
+        Finset.sum_congr rfl fun a ha ↦ by rw [(Finset.mem_filter.1 ha).2]
 
 end Finsupp

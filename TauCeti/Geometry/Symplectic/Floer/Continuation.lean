@@ -146,6 +146,18 @@ theorem linearHomotopy_of_eq_one {β : ℝ → ℝ} {z : ℝ × ℝ} (h : β z.1
     linearHomotopy β H₀ H₁ z x = H₁ z.2 x := by
   simp [linearHomotopy_def, h]
 
+/-- At a parameter `s` where the profile vanishes, the linear homotopy is the Hamiltonian `H₀`
+at every time `t`. -/
+theorem linearHomotopy_eq_left_of_eq_zero {β : ℝ → ℝ} {s : ℝ} (h : β s = 0) (t : ℝ) :
+    linearHomotopy β H₀ H₁ (s, t) = H₀ t :=
+  funext (linearHomotopy_of_eq_zero (z := (s, t)) h)
+
+/-- At a parameter `s` where the profile equals `1`, the linear homotopy is the Hamiltonian `H₁`
+at every time `t`. -/
+theorem linearHomotopy_eq_right_of_eq_one {β : ℝ → ℝ} {s : ℝ} (h : β s = 1) (t : ℝ) :
+    linearHomotopy β H₀ H₁ (s, t) = H₁ t :=
+  funext (linearHomotopy_of_eq_one (z := (s, t)) h)
+
 /-- The linear homotopy of two time-dependent Hamiltonians which are `Cⁿ` at `(t, x)`, with a
 profile which is `Cⁿ` at `s`, is `Cⁿ` at `((s, t), x)`. -/
 theorem contDiffAt_uncurry_linearHomotopy [NormedAddCommGroup V] [NormedSpace ℝ V] {n : ℕ∞}
@@ -223,6 +235,15 @@ theorem continuationHomotopy_self (H : ℝ → V → ℝ) :
   ext z x
   simp [continuationHomotopy_def]
 
+/-- The continuation homotopy from `(a / 2) ‖y‖²` to `(b / 2) ‖y‖²` is the quadratic Hamiltonian
+of the coefficient `a + β(s) (b - a)`. -/
+theorem continuationHomotopy_div_two_mul_norm_sq [Norm V] (a b : ℝ) :
+    continuationHomotopy (fun (_ : ℝ) (y : V) ↦ a / 2 * ‖y‖ ^ 2) (fun _ y ↦ b / 2 * ‖y‖ ^ 2) =
+      fun z y ↦ (a + smoothTransition z.1 * (b - a)) / 2 * ‖y‖ ^ 2 := by
+  funext z y
+  rw [continuationHomotopy_def]
+  ring
+
 /-- The continuation homotopy is `H₀` for `s ≤ 0`. -/
 @[simp]
 theorem continuationHomotopy_of_nonpos {z : ℝ × ℝ} (hz : z.1 ≤ 0) (x : V) :
@@ -244,6 +265,25 @@ theorem continuationHomotopy_eq_left_of_nonpos {s : ℝ} (hs : s ≤ 0) :
 theorem continuationHomotopy_eq_right_of_one_le {s : ℝ} (hs : 1 ≤ s) :
     (fun t ↦ continuationHomotopy H₀ H₁ (s, t)) = H₁ :=
   funext fun t ↦ funext (continuationHomotopy_of_one_le (z := (s, t)) hs)
+
+/-- At a parameter `s ≤ 0` the continuation homotopy is its value at `s = 0`. -/
+theorem continuationHomotopy_eq_of_nonpos {s : ℝ} (hs : s ≤ 0) (t : ℝ) :
+    continuationHomotopy H₀ H₁ (s, t) = continuationHomotopy H₀ H₁ (0, t) :=
+  funext fun x ↦ by
+    rw [continuationHomotopy_of_nonpos (z := (s, t)) hs,
+      continuationHomotopy_of_nonpos (z := (0, t)) le_rfl]
+
+/-- At a parameter `s ≥ 1` the continuation homotopy is its value at `s = 1`. -/
+theorem continuationHomotopy_eq_of_one_le {s : ℝ} (hs : 1 ≤ s) (t : ℝ) :
+    continuationHomotopy H₀ H₁ (s, t) = continuationHomotopy H₀ H₁ (1, t) :=
+  funext fun x ↦ by
+    rw [continuationHomotopy_of_one_le (z := (s, t)) hs,
+      continuationHomotopy_of_one_le (z := (1, t)) le_rfl]
+
+/-- The continuation homotopy of two Hamiltonians of period one in time has period one in `t`. -/
+theorem continuationHomotopy_add_one (hH₀ : Periodic H₀ 1) (hH₁ : Periodic H₁ 1) (s t : ℝ) :
+    continuationHomotopy H₀ H₁ (s, t + 1) = continuationHomotopy H₀ H₁ (s, t) :=
+  funext fun x ↦ by simp [continuationHomotopy_def, hH₀ t, hH₁ t]
 
 /-- The continuation homotopy is a convex combination of `H₀` and `H₁`, so a common bound
 `|H₀|, |H₁| ≤ B` bounds it. -/
@@ -563,9 +603,6 @@ theorem setLIntegral_univ_prod_Icc_floerEnergyDensity_continuationHomotopy_le
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁) u z) ≤
       ENNReal.ofReal (A₂ - A₁ + ∫ t in Icc 0 1, h t) := by
   -- The continuation homotopy, like `u`, has period one in `t`, hence so does the energy density.
-  have hKper (s t : ℝ) :
-      continuationHomotopy H₀ H₁ (s, t + 1) = continuationHomotopy H₀ H₁ (s, t) :=
-    funext fun x ↦ by simp [continuationHomotopy_def, hH₀p t, hH₁p t]
   have hcont := ω.continuousOn_floerEnergyDensity (Ks := fun _ _ ↦ 0)
     (Kt := continuationHomotopy H₀ H₁) isOpen_univ (hu.of_le one_le_two).contDiffOn
     contDiffOn_const (contDiff_uncurry_continuationHomotopy hH₀ hH₁).contDiffOn
@@ -575,7 +612,8 @@ theorem setLIntegral_univ_prod_Icc_floerEnergyDensity_continuationHomotopy_le
     (ENNReal.measurable_ofReal.comp (continuousOn_univ.1 hcont).measurable)
     (fun s t ↦ by
       have h := ω.periodic_floerEnergyDensity (Ks := fun _ _ ↦ 0) (v := ((0 : ℝ), (1 : ℝ)))
-        (fun _ ↦ rfl) (fun z ↦ by rw [Prod.add_def, add_zero]; exact hKper z.1 z.2)
+        (fun _ ↦ rfl) (fun z ↦ by
+          rw [Prod.add_def, add_zero]; exact continuationHomotopy_add_one hH₀p hH₁p z.1 z.2)
         (fun z ↦ by rw [Prod.add_def, add_zero]; exact hper z.1 z.2) (s, t)
       rw [Prod.mk_add_mk, add_zero] at h
       rw [h]) c]

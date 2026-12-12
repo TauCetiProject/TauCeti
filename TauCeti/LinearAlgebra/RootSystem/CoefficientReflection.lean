@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 public import TauCeti.LinearAlgebra.Matrix.Cartan.ColumnReflection
 public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Basic
 public import TauCeti.LinearAlgebra.RootSystem.SimpleReflections
+import TauCeti.LinearAlgebra.RootSystem.IsValuedIn
 
 /-!
 # Reflections on simple-root coefficients
@@ -34,6 +35,8 @@ the Weyl orbit of the simple root `α`, so reducedness cannot be dropped from th
 
 * `RootPairing.Base.coe_toWeightBasisInt_equivFun_symm_coefficientReflection`: evaluation in the
   root lattice intertwines the reflection on columns with the actual reflection.
+* `RootPairing.Base.sum_zsmul_root_injective`: an integer combination of the simple roots determines
+  its coefficients.
 * `RootPairing.Base.rootCoefficients_eq_iff`: the characterization of the column of a root.
 * `RootPairing.Base.rootCoefficients_apply_of_injective`: the column of a root, read from an
   expansion in a relabelling of some simple roots.
@@ -91,6 +94,22 @@ theorem coe_toWeightBasisInt_equivFun_symm (c : b.support → ℤ) :
     ((b.toWeightBasisInt.equivFun.symm c : P.rootSpan ℤ) : V) = ∑ k, c k • P.root k := by
   simp [Basis.equivFun_symm_apply]
 
+/-- An integer combination of the simple roots determines its coefficients. -/
+theorem sum_zsmul_root_injective : Injective fun c : b.support → ℤ ↦ ∑ k, c k • P.root k :=
+  fun c c' (h : ∑ k, c k • P.root k = ∑ k, c' k • P.root k) ↦
+    b.toWeightBasisInt.equivFun.symm.injective <| Subtype.ext <| by
+      rw [coe_toWeightBasisInt_equivFun_symm, coe_toWeightBasisInt_equivFun_symm, h]
+
+/-- Integer combinations of the simple roots, labelled along `r`, determine their coefficients. -/
+theorem sum_zsmul_root_comp_injective {κ : Type*} [Fintype κ] (r : κ ≃ b.support) :
+    Injective fun c : κ → ℤ ↦ ∑ k, c k • P.root (r k) := by
+  intro c c' (h : ∑ k, c k • P.root (r k) = ∑ k, c' k • P.root (r k))
+  rw [← r.symm.sum_comp, ← r.symm.sum_comp fun k ↦ c' k • P.root (r k)] at h
+  simp_rw [Equiv.apply_symm_apply] at h
+  have := b.sum_zsmul_root_injective h
+  funext k
+  simpa using congrFun this (r k)
+
 /-! ### The column of a root -/
 
 /-- The column of simple-root coefficients of the root with index `i`. -/
@@ -120,18 +139,15 @@ theorem rootCoefficients_apply_of_root_eq_sum {i : ι} {f : ι → ℤ}
 /-- Pairing a root with a coroot is the sum of its simple-root coefficients times the
 corresponding simple-root pairings. The coroot need not be simple. -/
 theorem pairingIn_eq_sum_rootCoefficients [P.IsCrystallographic] (i j : ι) :
-    P.pairingIn ℤ i j = ∑ k : b.support, b.rootCoefficients i k * P.pairingIn ℤ k j := by
-  obtain ⟨f, -, -, hf⟩ := b.exists_root_eq_sum_int i
-  rw [RootPairing.pairingIn_eq_sum_of_root_eq_sum hf,
-    ← Finset.sum_coe_sort b.support]
-  exact Finset.sum_congr rfl fun k _ ↦ by
-    rw [b.rootCoefficients_apply_of_root_eq_sum hf]
+    P.pairingIn ℤ i j = ∑ k : b.support, b.rootCoefficients i k * P.pairingIn ℤ k j :=
+  pairingIn_eq_sum_of_root_eq_sum (b.sum_rootCoefficients_smul_root i).symm j
 
-/-- The entries of the column of a root, from an expansion in coordinates indexed by a finite type
-`κ` whose map `e` to the root indices is an injection into the simple roots. -/
-theorem rootCoefficients_apply_of_injective {κ : Type*} [Fintype κ] {e : κ → ι} (he : Injective e)
-    (hmem : ∀ k, e k ∈ b.support) {i : ι} {c : κ → ℤ} (h : P.root i = ∑ k, c k • P.root (e k))
-    (k : κ) : b.rootCoefficients i ⟨e k, hmem k⟩ = c k := by
+/-- An expansion over an injectively indexed subset of the simple roots gives the full
+coefficient column by extending the coefficients by zero. -/
+theorem rootCoefficients_eq_extend_of_injective {κ : Type*} [Fintype κ] {e : κ → ι}
+    (he : Injective e) (hmem : ∀ k, e k ∈ b.support) {i : ι} {c : κ → ℤ}
+    (h : P.root i = ∑ k, c k • P.root (e k)) :
+    b.rootCoefficients i = fun k : b.support ↦ extend e c 0 k := by
   classical
   have hf : P.root i = ∑ j ∈ b.support, extend e c 0 j • P.root j := by
     rw [h, ← Finset.sum_subset (s₁ := Finset.univ.map ⟨e, he⟩), Finset.sum_map]
@@ -142,7 +158,15 @@ theorem rootCoefficients_apply_of_injective {κ : Type*} [Fintype κ] {e : κ �
     · intro j _ hj
       rw [extend_apply' (f := e) c 0 j fun ⟨k, hk⟩ ↦
         hj (Finset.mem_map.mpr ⟨k, Finset.mem_univ k, hk⟩), Pi.zero_apply, zero_smul]
-  rw [b.rootCoefficients_apply_of_root_eq_sum hf, he.extend_apply]
+  exact funext (b.rootCoefficients_apply_of_root_eq_sum hf)
+
+/-- The entries of the column of a root, from an expansion in coordinates indexed by a finite type
+`κ` whose map `e` to the root indices is an injection into the simple roots. -/
+theorem rootCoefficients_apply_of_injective {κ : Type*} [Fintype κ] {e : κ → ι} (he : Injective e)
+    (hmem : ∀ k, e k ∈ b.support) {i : ι} {c : κ → ℤ} (h : P.root i = ∑ k, c k • P.root (e k))
+    (k : κ) : b.rootCoefficients i ⟨e k, hmem k⟩ = c k := by
+  rw [b.rootCoefficients_eq_extend_of_injective he hmem h]
+  exact he.extend_apply c 0 k
 
 /-- Distinct roots have distinct columns. -/
 theorem rootCoefficients_injective : Injective b.rootCoefficients := fun i j hij ↦
@@ -298,6 +322,16 @@ theorem coefficientReflection_rootCoefficients (i : b.support) (j : ι) :
   (b.rootCoefficients_eq_iff.mpr <| by
     rw [sum_coefficientReflection_smul_root, sum_rootCoefficients_smul_root,
       root_reflectionPerm]).symm
+
+/-- The column of the reflection `sⱼ(αᵢ) = αᵢ - ⟨αᵢ, αⱼ^∨⟩ αⱼ` of a simple root in a simple root is
+`eᵢ - Cᵢⱼ eⱼ`, where `Cᵢⱼ = b.cartanMatrix i j`. -/
+theorem rootCoefficients_reflectionPerm_coe (i j : b.support) :
+    b.rootCoefficients (P.reflectionPerm j i) =
+      Pi.single i 1 - Pi.single j (b.cartanMatrix i j) := by
+  rw [← b.coefficientReflection_rootCoefficients, rootCoefficients_coe,
+    Matrix.columnReflection_apply, Fintype.sum_eq_single i fun k hk ↦ by
+      rw [Pi.single_eq_of_ne hk, mul_zero], Pi.single_eq_same, mul_one, ← Pi.single_smul',
+    smul_eq_mul, mul_one]
 
 /-- The reflections on columns are compatible with the transport of a base along an equivalence of
 root pairings, which relabels the coordinates by `RootPairing.Base.supportMapEquiv`. -/

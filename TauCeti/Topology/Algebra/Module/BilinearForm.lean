@@ -16,7 +16,7 @@ import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 -- Private: `TauCeti.ModuleTopology.t2Space` is used only inside a proof.
 import TauCeti.Topology.Algebra.Module.ModuleTopology
-import TauCeti.Topology.Algebra.Order.Field
+import TauCeti.Topology.Semicontinuity.Basic
 
 /-!
 # Nondegeneracy of the bilinear form of a continuous linear map into the dual
@@ -103,6 +103,14 @@ use.
   below on the diagonal by one positive multiple of the squared norm.
 * `IsCompact.eventually_forall_mul_norm_sq_le`: coercivity of such a family at a point persists,
   with any smaller constant, on a neighbourhood of the point, uniformly over a compact family.
+* `IsCompact.exists_pos_cthickening_subset_forall_mul_norm_sq_le`: over a proper metric space, a
+  family continuous on an open set and positive on nonzero diagonal vectors at the points of a
+  compact subset is bounded below by one positive multiple of the squared norm on a closed
+  thickening of that subset.
+* `TauCeti.exists_eventually_forall_pos_and_le_mul`: the same persistence for two families of
+  functions on `ι → ℝ` that are homogeneous of degree two and jointly continuous in the parameter:
+  if the first is positive away from `0` at `x₀`, then near `x₀` it stays positive and bounds the
+  second, nonnegative one, up to one constant factor.
 * `IsCompact.exists_pos_forall_mul_norm_sq_le_compRight`: the same for the forms `b(·, B ·)` with
   `B` in a compact set of endomorphisms, which gives uniform tameness constants.
 * `IsCompact.eventually_exists_pos_forall_mul_norm_sq_le_mul_add`: the case of Finsler's
@@ -138,6 +146,15 @@ theorem _root_.LinearMap.BilinForm.toBilinForm_toContinuousBilinearMap
     [ContinuousSMul 𝕜 V] [FiniteDimensional 𝕜 V] [T2Space V]
     (B : LinearMap.BilinForm 𝕜 V) : B.toContinuousBilinearMap.toBilinForm = B :=
   rfl
+
+/-- Forgetting continuity from the continuous bilinear map recovers the original form. -/
+@[simp]
+theorem _root_.LinearMap.BilinForm.toLinearMap₁₂_toContinuousBilinearMap
+    {𝕜 V : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+    [ContinuousSMul 𝕜 V] [FiniteDimensional 𝕜 V] [T2Space V]
+    (B : LinearMap.BilinForm 𝕜 V) : B.toContinuousBilinearMap.toLinearMap₁₂ = B :=
+  (rfl)
 
 section
 
@@ -491,6 +508,26 @@ theorem _root_.IsCompact.exists_pos_forall_mul_norm_sq_le
     fun p hp ↦ hpos p.1 hp.1 p.2 (ne_zero_of_mem_sphere one_ne_zero ⟨p.2, hp.2⟩)
   exact ⟨c, hc, fun x hx ↦ mul_norm_sq_le_of_forall_mem_sphere fun u hu ↦ hle (x, u) ⟨hx, hu⟩⟩
 
+/-- **Uniform coercivity on a thickening of a compact set.** On a finite-dimensional real normed
+space, let `b x` be a family of continuous bilinear forms, continuous on an open subset `U` of a
+proper metric space, such that `b x v v` is positive for every nonzero `v` at every point `x` of a
+compact set `K ⊆ U`. Then some closed thickening of `K` lies in `U`, and on it one positive constant
+`c` gives `c ‖v‖² ≤ b x v v`. -/
+theorem _root_.IsCompact.exists_pos_cthickening_subset_forall_mul_norm_sq_le
+    {X E : Type*} [PseudoMetricSpace X] [ProperSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] {K U : Set X} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U)
+    {b : X → E →L[ℝ] E →L[ℝ] ℝ} (hb : ContinuousOn b U)
+    (hpos : ∀ x ∈ K, ∀ v, v ≠ 0 → 0 < b x v v) :
+    ∃ δ > 0, Metric.cthickening δ K ⊆ U ∧
+      ∃ c > 0, ∀ x ∈ Metric.cthickening δ K, ∀ v, c * ‖v‖ ^ 2 ≤ b x v v := by
+  -- Positivity holds on an open neighbourhood of `K`, which contains a closed thickening of `K`.
+  obtain ⟨δ, hδ, hsub⟩ := hK.exists_cthickening_subset_open
+    (hb.isOpen_inter_preimage hU isOpen_setOf_forall_bilinear_apply_self_pos)
+    fun x hx ↦ ⟨hKU hx, hpos x hx⟩
+  obtain ⟨c, hc, hle⟩ := (hK.cthickening (r := δ)).exists_pos_forall_mul_norm_sq_le
+    (hb.mono fun x hx ↦ (hsub hx).1) fun x hx ↦ (hsub hx).2
+  exact ⟨δ, hδ, fun x hx ↦ (hsub hx).1, c, hc, hle⟩
+
 /-- **Coercivity persists near a point, uniformly over a compact family.** On a finite-dimensional
 real normed space, let `b (x, y)` be continuous bilinear forms, continuous on `D × L` for a compact
 set `D`, and let `y₀ ∈ L` with `c ‖v‖² ≤ b (x, y₀) v v` for every `x ∈ D`. Then for every `c' < c`,
@@ -515,6 +552,61 @@ theorem _root_.IsCompact.eventually_forall_mul_norm_sq_le
         (lt_mem_nhds (hc'.trans_le h₀)))).mono fun _ hp ↦ hp
   exact eventually_nhdsWithin_iff.2 (hunit.mono fun y hy hyL x hx ↦
     mul_norm_sq_le_of_forall_mem_sphere fun u hu ↦ (hy (x, u) ⟨hx, hu⟩ ⟨hyL, hx, hu⟩).le)
+
+/-- **Comparison of two quadratic forms with continuous coefficients.** Let `g x` and `h x` be
+homogeneous of degree two in `c`, jointly continuous in `(x, c)`, with `h ≥ 0` and `g x₀` positive
+away from `0`. Then near `x₀`, `g x` stays positive away from `0` and `h x ≤ C g x` for one
+constant `C`. -/
+theorem exists_eventually_forall_pos_and_le_mul {X ι : Type*} [TopologicalSpace X] [Finite ι]
+    {g h : X → (ι → ℝ) → ℝ} (hg : Continuous (Function.uncurry g))
+    (hh : Continuous (Function.uncurry h))
+    (hgs : ∀ x (r : ℝ) c, g x (r • c) = r ^ 2 * g x c)
+    (hhs : ∀ x (r : ℝ) c, h x (r • c) = r ^ 2 * h x c) (hh0 : ∀ x c, 0 ≤ h x c) {x₀ : X}
+    (hpos : ∀ c, c ≠ 0 → 0 < g x₀ c) :
+    ∃ C, ∀ᶠ x in nhds x₀, ∀ c, c ≠ 0 → 0 < g x c ∧ h x c ≤ C * g x c := by
+  have := Fintype.ofFinite ι
+  -- Bounds on the unit sphere of coefficients at `x₀`, which persist near `x₀` by compactness.
+  set S := Metric.sphere (0 : ι → ℝ) 1
+  have hS : IsCompact S := isCompact_sphere 0 1
+  obtain ⟨ε, hε, hεS⟩ : ∃ ε > 0, ∀ c ∈ S, ε < g x₀ c := by
+    rcases S.eq_empty_or_nonempty with hSe | hSn
+    · exact ⟨1, one_pos, by simp [hSe]⟩
+    obtain ⟨c₀, hc₀, hmin⟩ :=
+      hS.exists_isMinOn hSn (hg.comp (Continuous.prodMk_right x₀)).continuousOn
+    have hc₀0 : c₀ ≠ 0 := by rintro rfl; simp [S] at hc₀
+    refine ⟨g x₀ c₀ / 2, half_pos (hpos c₀ hc₀0), fun c hc ↦ ?_⟩
+    have h₁ : g x₀ c₀ ≤ g x₀ c := hmin hc
+    linarith [hpos c₀ hc₀0]
+  obtain ⟨B, hBS⟩ : ∃ B, ∀ c ∈ S, h x₀ c < B := by
+    obtain ⟨B, hB⟩ :=
+      hS.exists_bound_of_continuousOn (hh.comp (Continuous.prodMk_right x₀)).continuousOn
+    refine ⟨B + 1, fun c hc ↦ ?_⟩
+    have := (le_abs_self _).trans (Real.norm_eq_abs _ ▸ hB c hc)
+    simp only [Function.comp_apply, Function.uncurry_apply_pair] at this
+    linarith
+  have hev : ∀ᶠ x in nhds x₀, ∀ c ∈ S, ε < g x c ∧ h x c < B :=
+    hS.eventually_forall_of_forall_eventually fun c hc ↦ by
+      have h₁ : ∀ᶠ z in nhds (x₀, c), ε < Function.uncurry g z :=
+        hg.continuousAt.eventually (lt_mem_nhds (hεS c hc))
+      have hB' : Function.uncurry h (x₀, c) < B := hBS c hc
+      have h₂ : ∀ᶠ z in nhds (x₀, c), Function.uncurry h z < B :=
+        hh.continuousAt.eventually (gt_mem_nhds hB')
+      filter_upwards [h₁, h₂] with z hz₁ hz₂ using ⟨hz₁, hz₂⟩
+  refine ⟨B / ε, hev.mono fun x hx c hc ↦ ?_⟩
+  -- Rescale `c` to the unit sphere; both sides are homogeneous of degree two.
+  set r := ‖c‖
+  have hr : 0 < r := norm_pos_iff.2 hc
+  have hc' : r⁻¹ • c ∈ S := by simp [S, norm_smul, r, inv_mul_cancel₀ hr.ne']
+  have hcr : c = r • (r⁻¹ • c) := by rw [smul_smul, mul_inv_cancel₀ hr.ne', one_smul]
+  obtain ⟨hgε, hhB⟩ := hx _ hc'
+  rw [hcr, hgs, hhs]
+  have hB : 0 < B := (hh0 _ _).trans_lt hhB
+  refine ⟨mul_pos (pow_pos hr 2) (hε.trans hgε), ?_⟩
+  rw [mul_left_comm]
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  calc h x (r⁻¹ • c) ≤ B := hhB.le
+    _ = B / ε * ε := by field_simp
+    _ ≤ B / ε * g x (r⁻¹ • c) := mul_le_mul_of_nonneg_left hgε.le (by positivity)
 
 /-- A continuous bilinear form that is negative on the nonzero vectors of a finite-dimensional
 subspace is uniformly negative there: it is bounded by a negative multiple of the squared norm. -/
@@ -582,7 +674,8 @@ theorem _root_.IsCompact.eventually_exists_pos_forall_mul_norm_sq_le_mul_add
   -- `x ∈ K`; rescaling gives positivity at every nonzero vector, and the uniform coercivity of
   -- the compact family `t a + b` gives the constant.
   filter_upwards [(hK.prod (isCompact_sphere (0 : E) 1)).eventually_forall_mul_add_pos
-    (hdiag ha) (hdiag hb) (fun p hp ↦ ha₀ p.1 hp.1 p.2) fun p hp ↦
+    (hdiag ha).lowerSemicontinuousOn (hdiag hb).lowerSemicontinuousOn (fun p hp ↦ ha₀ p.1 hp.1 p.2)
+      fun p hp ↦
       hpos p.1 hp.1 p.2 (ne_zero_of_mem_sphere one_ne_zero ⟨p.2, hp.2⟩)] with t ht
   -- Instance search for `ContinuousAdd` on continuous bilinear maps exceeds its budget, so the
   -- instance is supplied from the topological additive group structure.

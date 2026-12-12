@@ -29,7 +29,8 @@ slice over the vertex `2` (`SSet.slice.isPullback_horn₂₂`); dually, the cosl
 `Λ[2, 0] ⟶ C` is the fibre product of the coslices under its two edges
 (`SSet.coslice.isPullback_horn₂₀`). Pullback and pushout squares in a quasicategory are limit cones
 over cospans and colimit cocones under spans, so this reduces them to cones over edges and cocones
-under edges.
+under edges. The span `Λ[2, 0]` itself is the pushout of two copies of `Δ[0] ⋆ Δ[0] ≅ Δ[1]`
+along their cone point (`SSet.join.isPushout_horn₂₀`).
 
 ## References
 
@@ -106,6 +107,15 @@ lemma isPushout_map_id_right (sq : IsPushout t l r b) :
     have h : slice.homEquiv.symm ⟨m, hm⟩ = sq.desc (F₁ s) (F₂ s) (hF s) :=
       sq.hom_ext (slice.hom_ext (by simp [F₁, hm₁])) (slice.hom_ext (by simp [F₂, hm₂]))
     rw [← h, Equiv.apply_symm_apply]
+
+/-- The span `Λ[2, 0]` is the pushout of two copies of `Δ[0] ⋆ Δ[0] ≅ Δ[1]` along their cone
+point. -/
+lemma isPushout_horn₂₀ :
+    IsPushout (inl (Δ[0] : SSet.{u}) Δ[0]) (inl Δ[0] Δ[0])
+      ((stdSimplexIso 0 0).hom ≫ horn₂₀.ι₀₁) ((stdSimplexIso 0 0).hom ≫ horn₂₀.ι₀₂) :=
+  horn₂₀.isPushout.of_iso (Iso.refl _) (stdSimplexIso 0 0).symm (stdSimplexIso 0 0).symm
+    (Iso.refl _) (by simp [δ_one_comp_stdSimplexIso_inv]) (by simp [δ_one_comp_stdSimplexIso_inv])
+    (by simp) (by simp)
 
 end join
 

@@ -146,7 +146,7 @@ private theorem shiftedVertexTrace_comp (c : V → k) (X Y : 𝒮) (i j : V)
   rw [hfg, hgf] at hcyc
   dsimp only [F, H] at hcyc
   simp only [shiftedVertexTrace, LinearMap.smul_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
   rw [diagonalHomEquiv_comp k G X Y i j hX hY f g (by omega),
     diagonalHomEquiv_comp k G Y X j i hY hX g f (by omega)]
   simp only [map_zsmul_unit]
@@ -229,7 +229,7 @@ theorem trace_apply (c : V → k) (X : ZigzagProjectiveTwistedClosure k G)
                   (DGTwistedObject.dgHomEquiv k X X 2 f) i i)))) : Z)) := by
   simp only [trace, LinearMap.comp_apply, matrixTrace, LinearMap.coe_mk, AddHom.coe_mk,
     shiftedVertexTrace, LinearMap.smul_apply, diagonalHomEquiv, entryHomEquiv,
-    LinearEquiv.trans_apply, Iso.toLinearEquiv_apply, LinearEquiv.coe_coe,
+    LinearEquiv.trans_apply, Iso.toLinearEquiv_apply, LinearEquiv.coe_toLinearMap,
     ← castDeg_def, vertexTrace_apply, homCongr]
 
 /-- Complementary-degree compositions of actual formal twisted objects satisfy graded cyclicity. -/
@@ -241,7 +241,7 @@ theorem trace_comp (c : V → k) (X Y : ZigzagProjectiveTwistedClosure k G)
     (p : ℤ) (f : DGHom k p X Y) (g : DGHom k (2 - p) Y X) :
     trace k G c X v hv (dgComp k f g (by omega)) =
       (p * (2 - p)).negOnePow • trace k G c Y w hw (dgComp k g f (by omega)) := by
-  simp only [trace, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [trace, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     DGTwistedObject.dgHomEquiv_dgComp]
   exact matrixTrace_comp k G c X.obj Y.obj v w hv hw hc p _ _
 
@@ -250,7 +250,7 @@ theorem trace_dgDifferential (c : V → k) (X : ZigzagProjectiveTwistedClosure k
     (v : X.obj.ι → V) (hv : ∀ i, (X.obj.X i).obj.obj = D (v i))
     (hc : ∀ i j, G.Adj (v i) (v j) → c (v j) = -c (v i)) (f : DGHom k 1 X X) :
     trace k G c X v hv (dgDifferential k 1 f) = 0 := by
-  simp only [trace, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [trace, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   erw [DGTwistedObject.dgHomEquiv_dgDifferential k 1 f]
   rw [matrix_dgDifferential_eq_zero k G X.obj v hv]
   simp only [zero_add, Int.negOnePow_one, Units.neg_smul, one_smul, map_sub, map_neg]

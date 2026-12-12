@@ -45,11 +45,8 @@ variable {L : ι → Type*} [∀ i, Ring (L i)] [∀ i, Algebra K (L i)]
 @[simp]
 theorem Algebra.norm_pi (x : ∀ i, L i) :
     Algebra.norm K x = ∏ i, Algebra.norm K (x i) := by
-  rw [Algebra.norm_apply]
-  have h : Algebra.lmul K (∀ i, L i) x = LinearMap.piMap fun i ↦ Algebra.lmul K (L i) (x i) := by
-    ext y i
-    simp [Algebra.lmul]
-  simp_rw [h, LinearMap.det_piMap, Algebra.norm_apply]
+  rw [Algebra.norm_apply, Algebra.lmul_pi]
+  simp_rw [LinearMap.det_piMap, Algebra.norm_apply]
 
 end Norm
 
@@ -95,11 +92,8 @@ variable {L : ι → Type*} [∀ i, CommRing (L i)] [∀ i, Algebra K (L i)]
 @[simp]
 theorem Algebra.trace_pi (x : ∀ i, L i) :
     Algebra.trace K (∀ i, L i) x = ∑ i, Algebra.trace K (L i) (x i) := by
-  rw [Algebra.trace_apply]
-  have h : Algebra.lmul K (∀ i, L i) x = LinearMap.piMap fun i ↦ Algebra.lmul K (L i) (x i) := by
-    ext y i
-    simp [Algebra.lmul]
-  simp_rw [h, LinearMap.trace_piMap, Algebra.trace_apply]
+  rw [Algebra.trace_apply, Algebra.lmul_pi]
+  simp_rw [LinearMap.trace_piMap, Algebra.trace_apply]
 
 end Trace
 

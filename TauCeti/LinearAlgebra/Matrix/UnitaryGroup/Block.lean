@@ -9,7 +9,9 @@ public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.Logic.Equiv.Fin.Basic
+public import TauCeti.Algebra.Star.PartialIsometry
 import TauCeti.Data.Fin.Basic
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Block-diagonal embeddings of unitary, special unitary and special orthogonal groups
@@ -36,6 +38,12 @@ unitary matrix `diag(c, B)` of size `m + 1`, with `c` in the corner indexed by `
 multiple of `e₀` (`Matrix.UnitaryGroup.mem_range_prodBlockSucc_iff`): the stabilizer of the line
 spanned by `e₀`.
 
+A partial isometry `v`, with `v v⋆ v = v`, dilates to the unitary block matrix
+`[[v, 1 - vv⋆], [1 - v⋆v, v⋆]]` (`TauCeti.IsPartialIsometry.fromBlocks_mem_unitary`), which
+conjugates `diag(1, 0)` to `diag(vv⋆, 1 - v⋆v)`
+(`TauCeti.IsPartialIsometry.fromBlocks_mul_fromBlocks_mul_star`). This computes the index map of
+`K`-theory on a unitary that lifts to a partial isometry.
+
 ## Main definitions
 
 * `Matrix.UnitaryGroup.fromBlocksOne`: the embedding `B ↦ diag(1_r, B)` of `U(m)` in `U(r + m)`.
@@ -52,12 +60,18 @@ spanned by `e₀`.
 * `Matrix.fromBlocks_zero_zero_mem_unitary_iff`,
   `Matrix.reindex_fromBlocks_zero_zero_mem_unitary_iff`: `diag(A, B)`, possibly reindexed,
   is unitary exactly when both `A` and `B` are.
+* `TauCeti.IsPartialIsometry.fromBlocks_mem_unitary`,
+  `TauCeti.IsPartialIsometry.fromBlocks_mul_fromBlocks_mul_star`: the unitary dilation
+  `[[v, 1 - vv⋆], [1 - v⋆v, v⋆]]` of a partial isometry `v` conjugates `diag(1, 0)` to
+  `diag(vv⋆, 1 - v⋆v)`.
 * `Matrix.UnitaryGroup.mem_range_fromBlocksOne_iff`,
   `Matrix.specialUnitaryGroup.mem_range_fromBlocksOne_iff`,
   `Matrix.SpecialOrthogonalGroup.mem_range_fromBlocksOne_iff`: the image of the embedding is the
   subgroup fixing the first `r` standard basis vectors.
 * `Matrix.UnitaryGroup.mem_range_prodBlockSucc_iff`: the image of `U(1) × U(m)` is the subgroup of
   unitary matrices whose column `0` vanishes below the corner.
+* `Matrix.UnitaryGroup.mem_range_sum_iff`: the image of the block-diagonal sum
+  `U(n) × U(m) → U(n + m)` is the subgroup of unitary matrices whose off-diagonal blocks vanish.
 -/
 
 public section
@@ -90,6 +104,49 @@ theorem reindex_fromBlocks_zero_zero_mem_unitary_iff {l n p : Type*} [Fintype l]
     reindex e e (fromBlocks A 0 0 B) ∈ unitary (Matrix p p α) ↔
       A ∈ unitary (Matrix l l α) ∧ B ∈ unitary (Matrix n n α) := by
   rw [reindex_apply, submatrix_equiv_mem_unitary, fromBlocks_zero_zero_mem_unitary_iff]
+
+section PartialIsometry
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- The star of `[[v, 1 - vv⋆], [1 - v⋆v, v⋆]]` is `[[v⋆, 1 - v⋆v], [1 - vv⋆, v]]`, since its
+off-diagonal blocks are self-adjoint. -/
+private theorem star_fromBlocks_one_sub (v : Matrix n n α) :
+    star (fromBlocks v (1 - v * star v) (1 - star v * v) (star v)) =
+      fromBlocks (star v) (1 - star v * v) (1 - v * star v) v := by
+  have h₁ : (1 - star v * v)ᴴ = 1 - star v * v :=
+    (IsSelfAdjoint.sub (.one _) (.star_mul_self v)).isHermitian.eq
+  have h₂ : (1 - v * star v)ᴴ = 1 - v * star v :=
+    (IsSelfAdjoint.sub (.one _) (.mul_star_self v)).isHermitian.eq
+  rw [star_fromBlocks, h₁, h₂, star_star]
+
+/-- **The unitary dilation of a partial isometry.** For a partial isometry `v`, the block matrix
+`[[v, 1 - vv⋆], [1 - v⋆v, v⋆]]` is unitary. -/
+theorem _root_.TauCeti.IsPartialIsometry.fromBlocks_mem_unitary {v : Matrix n n α}
+    (hv : TauCeti.IsPartialIsometry v) :
+    fromBlocks v (1 - v * star v) (1 - star v * v) (star v) ∈
+      unitary (Matrix (n ⊕ n) (n ⊕ n) α) := by
+  have h₁ : v * star v * v = v := hv.mul_star_mul_self
+  have h₂ : star v * v * star v = star v := by simpa using hv.star.mul_star_mul_self
+  rw [Unitary.mem_iff, star_fromBlocks_one_sub, fromBlocks_multiply, fromBlocks_multiply,
+    ← fromBlocks_one]
+  simp only [mul_sub, sub_mul, mul_one, one_mul, ← mul_assoc, h₁, h₂, fromBlocks_inj]
+  refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩ <;> abel
+
+/-- The unitary dilation `[[v, 1 - vv⋆], [1 - v⋆v, v⋆]]` of a partial isometry `v` conjugates
+`diag(1, 0)` to `diag(vv⋆, 1 - v⋆v)`. -/
+theorem _root_.TauCeti.IsPartialIsometry.fromBlocks_mul_fromBlocks_mul_star {v : Matrix n n α}
+    (hv : TauCeti.IsPartialIsometry v) :
+    fromBlocks v (1 - v * star v) (1 - star v * v) (star v) * fromBlocks 1 0 0 0 *
+        star (fromBlocks v (1 - v * star v) (1 - star v * v) (star v)) =
+      fromBlocks (v * star v) 0 0 (1 - star v * v) := by
+  have h₁ : v * star v * v = v := hv.mul_star_mul_self
+  have h₂ : star v * v * star v = star v := by simpa using hv.star.mul_star_mul_self
+  rw [star_fromBlocks_one_sub, fromBlocks_multiply, fromBlocks_multiply]
+  simp only [mul_sub, sub_mul, mul_one, one_mul, ← mul_assoc, h₁, h₂, Matrix.mul_zero,
+    Matrix.zero_mul, add_zero, sub_self, sub_zero]
+
+end PartialIsometry
 
 end Ring
 
@@ -340,6 +397,20 @@ theorem sum_injective : Function.Injective (sum : unitaryGroup n α × unitaryGr
   fun p q h ↦ by
     obtain ⟨h₁, -, -, h₂⟩ := fromBlocks_inj.1 (congrArg Subtype.val h)
     exact Prod.ext (Subtype.ext h₁) (Subtype.ext h₂)
+
+/-- The image of the block-diagonal sum `U(n) × U(m) → U(n + m)` consists of the unitary matrices
+whose two off-diagonal blocks vanish: the diagonal blocks of such a matrix are then unitary. -/
+theorem mem_range_sum_iff {U : unitaryGroup (n ⊕ m) α} :
+    U ∈ (sum : unitaryGroup n α × unitaryGroup m α →* _).range ↔
+      (U : Matrix (n ⊕ m) (n ⊕ m) α).toBlocks₁₂ = 0 ∧
+        (U : Matrix (n ⊕ m) (n ⊕ m) α).toBlocks₂₁ = 0 := by
+  refine ⟨fun ⟨p, hp⟩ ↦ by simp [← hp], fun ⟨h₁₂, h₂₁⟩ ↦ ?_⟩
+  have hU : (U : Matrix (n ⊕ m) (n ⊕ m) α) =
+      fromBlocks (U : Matrix (n ⊕ m) (n ⊕ m) α).toBlocks₁₁ 0 0
+        (U : Matrix (n ⊕ m) (n ⊕ m) α).toBlocks₂₂ := by
+    rw [← h₁₂, ← h₂₁, fromBlocks_toBlocks]
+  obtain ⟨h₁, h₂⟩ := fromBlocks_zero_zero_mem_unitary_iff.1 (hU ▸ U.property)
+  exact ⟨(⟨_, h₁⟩, ⟨_, h₂⟩), Subtype.ext hU.symm⟩
 
 end UnitaryGroup
 

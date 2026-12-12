@@ -45,6 +45,10 @@ whenever `‖q - q₀‖ ≥ δ > 0`.
 * `TauCeti.norm_sq_norm_smul_sub_inv_norm_smul`: the squared norm of the normalized reflection
   vector as a polynomial.
 * `TauCeti.norm_add_smul_sub_sq`: the squared distance along a line as a quadratic polynomial.
+* `TauCeti.norm_smul_add_smul_sq_real_inner`: the squared norm of `a • x + b • y` as a quadratic
+  polynomial in `a` and `b`.
+* `TauCeti.norm_add_smul_sub_sq_sub_sq_of_inner_eq_zero`: along a line tangent at `q` to the sphere
+  `‖x - c‖ = R`, the function `‖x - c‖² - R²` is `t² ‖v‖²`.
 * `TauCeti.norm_sub_mul_inner_div_smul_sq_le`: if `‖h‖ ≠ 0` and `γ ‖r‖ ‖h‖ ≤ |⟪r, h⟫|` with
   `γ ≥ 0`, then removing `ν ∈ [0, 2]` times the projection of `r` on `h` multiplies `‖r‖²` by
   at most `1 - ν (2 - ν) γ²`.
@@ -89,6 +93,14 @@ theorem norm_add_smul_sub_sq (x ξ y : F) (t : ℝ) :
     mul_pow, Real.norm_eq_abs, sq_abs]
   ring
 
+/-- **Tangent lines to a sphere.** If `‖q - c‖ = R` and `v ⊥ q - c`, then along the tangent line
+`q + t v` the function `‖x - c‖² - R²`, which defines the sphere, is `t² ‖v‖²`. -/
+theorem norm_add_smul_sub_sq_sub_sq_of_inner_eq_zero {c q v : F} {R : ℝ} (hq : ‖q - c‖ = R)
+    (hv : ⟪q - c, v⟫ = 0) (t : ℝ) :
+    ‖q + t • v - c‖ ^ 2 - R ^ 2 = t ^ 2 * ‖v‖ ^ 2 := by
+  rw [norm_add_smul_sub_sq, hq, real_inner_comm, hv]
+  ring
+
 /-- A shrunken projection step along a correlated direction contracts the squared norm. If
 `‖h‖ ≠ 0` and `γ ‖r‖ ‖h‖ ≤ |⟪r, h⟫|` with `γ ≥ 0`, then for `0 ≤ ν ≤ 2` the step
 `r - ν (⟪r, h⟫ / ‖h‖²) h`, which removes `ν` times the projection of `r` on `h`, has squared
@@ -114,6 +126,14 @@ theorem norm_sub_mul_inner_div_smul_sq_le {r h : F} {γ ν : ℝ} (hγ : 0 ≤ �
     linarith [mul_le_mul_of_nonneg_left hsq (mul_nonneg hν (sub_nonneg.2 hν2))]
   rw [hid]
   linarith
+
+/-- The squared norm of a linear combination `a • x + b • y` is a quadratic polynomial in the
+coefficients. -/
+theorem norm_smul_add_smul_sq_real_inner (a b : ℝ) (x y : F) :
+    ‖a • x + b • y‖ ^ 2 = a ^ 2 * ‖x‖ ^ 2 + 2 * (a * b) * ⟪x, y⟫ + b ^ 2 * ‖y‖ ^ 2 := by
+  simp only [norm_add_sq_real, real_inner_smul_left, real_inner_smul_right, norm_smul,
+    Real.norm_eq_abs, mul_pow, sq_abs]
+  ring
 
 /-- The squared norm along an affine line is a quadratic polynomial in its parameter. -/
 theorem norm_add_smul_sq_real_inner (x ξ : F) (t : ℝ) :
@@ -160,6 +180,22 @@ theorem norm_le_norm_add_smul_of_inner_nonneg {a u : F} (hout : 0 ≤ inner ℝ 
     (hs : 0 ≤ s) : ‖a‖ ≤ ‖a + s • u‖ := by
   simpa only [zero_smul, add_zero] using
     monotoneOn_norm_add_smul_of_inner_nonneg hout Set.self_mem_Ici hs hs
+
+/-- `-2 t ≤ a² / 2 + 2 t² / a²` for `t = ⟪g, ε⟫` and `a = ‖g‖`. -/
+theorem neg_two_mul_inner_le (g ε : F) :
+    -2 * ⟪g, ε⟫ ≤ ‖g‖ ^ 2 / 2 + 2 * (⟪g, ε⟫ ^ 2 / ‖g‖ ^ 2) := by
+  by_cases hg' : ‖g‖ = 0
+  · have hi : ⟪g, ε⟫ = 0 := by
+      have h := abs_real_inner_le_norm g ε
+      rw [hg', zero_mul] at h
+      exact abs_nonpos_iff.1 h
+    simp [hg', hi]
+  have h : 0 ≤ (‖g‖ ^ 2 + 2 * ⟪g, ε⟫) ^ 2 / (2 * ‖g‖ ^ 2) := by positivity
+  have he : (‖g‖ ^ 2 + 2 * ⟪g, ε⟫) ^ 2 / (2 * ‖g‖ ^ 2) =
+      ‖g‖ ^ 2 / 2 + 2 * ⟪g, ε⟫ + 2 * (⟪g, ε⟫ ^ 2 / ‖g‖ ^ 2) := by
+    field_simp [hg']
+    ring
+  linarith
 
 /-- **Completing the square** for a weighted sum of squared distances: if `a + b ≠ 0`, then
 `a ‖y‖² + b ‖x - y‖² = (a + b) ‖y - (b / (a + b)) • x‖² + (a b / (a + b)) ‖x‖²`. -/

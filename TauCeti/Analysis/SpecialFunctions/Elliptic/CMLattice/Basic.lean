@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
+public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Homothety
 public import TauCeti.NumberTheory.QuadraticOrder.ComplexEmbedding
 import TauCeti.Algebra.Squarefree
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Basic
 
 /-!
 # Normalised pointed lattices and CM lattices
@@ -22,7 +22,9 @@ scaled at that point, as used in the theory of the theta functions of CM ellipti
 
 * A *normalised pointed lattice* `(Λ, t, a₁)` (`PeriodPair.IsNormalizedPointed`) is a lattice `Λ`,
   a point `t` of order two (`t ∉ Λ`, `2 t ∈ Λ`) and `a₁ ∈ ℂ` with `g₂(Λ) = 12 ℘(t)² - 4` and
-  `a₁² = 12 ℘(t)`. Since `℘'' = 6 ℘² - g₂ / 2`, the first condition says `℘''(t) = 2`.
+  `a₁² = 12 ℘(t)`. Since `℘'' = 6 ℘² - g₂ / 2`, the first condition says `℘''(t) = 2`, in the
+  form `3 ℘(t)² - g₂ / 4 = 1`
+  (`PeriodPair.IsNormalizedPointed.three_mul_weierstrassP_sq_sub_g₂_div_four`).
 * A *CM point* `t` of `Λ` (`PeriodPair.IsCMPoint`) is a point of order two of a lattice stable
   under `ω` such that neither `ω t` nor `conj(ω) t` lies in `Λ`: for `d ≡ 7 mod 8` the prime `2`
   splits in `K`, and `t` is the point of order two that neither prime above `2` annihilates.
@@ -34,6 +36,9 @@ All three conditions depend only on the lattice of the period pair
 
 ## Main results
 
+* `TauCeti.one_lt_norm_cmOmega`: `|ω| > 1` for `d ≥ 7`.
+* `PeriodPair.IsCMPoint.exists_isIsogeny`: for `b = ω` or `b = conj(ω)`, multiplication by `b`
+  is an isogeny of degree `|b|²` from a lattice with a CM point to itself.
 * `PeriodPair.exists_isCMPoint`: every lattice stable under `ω` has a CM point.
 * `PeriodPair.IsCMPoint.sub_mem_lattice`: for `d ≡ 7 mod 8`, a CM point is unique modulo the
   lattice; CM points exist only for `d ≡ 3 mod 4`
@@ -111,6 +116,16 @@ theorem cmOmega_mul_conj : cmOmega d * (starRingEnd ℂ) (cmOmega d) = ((d : ℂ
 theorem cmOmega_sq : cmOmega d ^ 2 = cmOmega d - ((d : ℂ) + 1) / 4 := by
   rw [← cmOmega_mul_conj]
   linear_combination cmOmega d * (cmOmega_add_conj (d := d))
+
+/-- For `d ≥ 7`, `|ω| > 1`, as `|ω|² = (d + 1) / 4`. -/
+theorem one_lt_norm_cmOmega (hd : 7 ≤ d) : 1 < ‖cmOmega d‖ := by
+  have h : ‖cmOmega d‖ ^ 2 = ((d : ℝ) + 1) / 4 := by
+    apply Complex.ofReal_injective
+    rw [Complex.ofReal_pow, ← Complex.mul_conj', cmOmega_mul_conj]
+    push_cast
+    ring
+  have : (7 : ℝ) ≤ d := by exact_mod_cast hd
+  nlinarith [norm_nonneg (cmOmega d)]
 
 /-- `ω = (-d + √-d) / 2 + (d + 1) / 2`: up to an integer when `d` is odd, `ω` is the generator
 `TauCeti.QuadraticOrder.complexGenerator (-d)` of the embedded quadratic order. -/
@@ -192,6 +207,11 @@ theorem IsNormalizedPointed.of_lattice_eq {L' : PeriodPair} (h : L.IsNormalizedP
   g₂_eq := by rw [g₂, ← G_eq_of_lattice_eq hL, ← weierstrassP_eq_of_lattice_eq hL]; exact h.g₂_eq
   a₁_sq := by rw [← weierstrassP_eq_of_lattice_eq hL]; exact h.a₁_sq
 
+/-- For a normalised pointed lattice, `3 ℘ (t)² - g₂ / 4 = 1`, that is, `℘'' (t) = 2`. -/
+theorem IsNormalizedPointed.three_mul_weierstrassP_sq_sub_g₂_div_four
+    (h : L.IsNormalizedPointed t a₁) : 3 * ℘[L] t ^ 2 - L.g₂ / 4 = 1 := by
+  linear_combination (-1 / 4 : ℂ) * h.g₂_eq
+
 /-- Being a CM point depends only on the lattice of the period pair. -/
 theorem IsCMPoint.of_lattice_eq {L' : PeriodPair} (h : L.IsCMPoint d t)
     (hL : L.lattice = L'.lattice) : L'.IsCMPoint d t where
@@ -255,10 +275,61 @@ theorem conj_cmOmega_mul_mem {l : ℂ} (hl : l ∈ L.lattice) :
     (starRingEnd ℂ) (cmOmega d) * l ∈ L.lattice :=
   conj_cmOmega_mul_mem_of_forall (fun _ ↦ h.cmOmega_mul_mem) hl
 
+/-- A lattice with a CM point is stable under `b = ω` and `b = conj(ω)`. -/
+theorem mul_mem {b : ℂ} (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) {l : ℂ}
+    (hl : l ∈ L.lattice) : b * l ∈ L.lattice := by
+  rcases hb with rfl | rfl
+  exacts [h.cmOmega_mul_mem hl, h.conj_cmOmega_mul_mem hl]
+
+/-- If `t` is a CM point of `L` and `b` is `ω` or `conj(ω)`, multiplication by `b` is an isogeny
+from `L` to itself of degree `|b|²`. -/
+theorem exists_isIsogeny {b : ℂ}
+    (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) :
+    ∃ M : ℕ, ZLattice.IsIsogeny L.lattice L.lattice b M ∧ (M : ℝ) = Complex.normSq b := by
+  obtain ⟨M, hM⟩ := ZLattice.exists_isIsogeny L.lattice (a := b) fun x hx ↦ by
+    obtain ⟨l, hl, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
+    exact h.mul_mem hb hl
+  refine ⟨M, hM, ?_⟩
+  have := hM.norm_sq_mul_covolume
+  rw [Complex.sq_norm] at this
+  exact (mul_right_cancel₀ (ZLattice.covolume_pos _ _).ne' this).symm
+
+/-- `b t ∉ Λ` for `b = ω` and `b = conj(ω)`. -/
+theorem mul_notMem {b : ℂ} (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) :
+    b * t ∉ L.lattice := by
+  rcases hb with rfl | rfl
+  exacts [h.cmOmega_mul_notMem, h.conj_cmOmega_mul_notMem]
+
 /-- A CM point lies outside the lattice. -/
 theorem notMem : t ∉ L.lattice := fun ht ↦ h.cmOmega_mul_notMem (h.cmOmega_mul_mem ht)
 
 end IsCMPoint
+
+/-- If `b` is `ω` or `conj(ω)`, so is `1 - b`. -/
+theorem one_sub_eq_cmOmega_or_eq_conj {b : ℂ}
+    (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) :
+    1 - b = cmOmega d ∨ 1 - b = (starRingEnd ℂ) (cmOmega d) := by
+  have h := cmOmega_add_conj (d := d)
+  rcases hb with rfl | rfl
+  · exact .inr (by linear_combination -h)
+  · exact .inl (by linear_combination -h)
+
+/-- A ring endomorphism of `ℂ` maps `ω` and `conj(ω)`, the roots of `X² - X + (d + 1) / 4`, to
+`ω` or `conj(ω)`. -/
+theorem map_eq_cmOmega_or_eq_conj (σ : ℂ →+* ℂ) {b : ℂ}
+    (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) :
+    σ b = cmOmega d ∨ σ b = (starRingEnd ℂ) (cmOmega d) := by
+  have h₁ := cmOmega_add_conj (d := d)
+  have h₂ := cmOmega_mul_conj (d := d)
+  have hb' : (b - cmOmega d) * (b - (starRingEnd ℂ) (cmOmega d)) = 0 := by
+    rcases hb with rfl | rfl <;> ring
+  have hq := congrArg σ (show b ^ 2 - b + ((d : ℂ) + 1) / 4 = 0 by
+    linear_combination hb' + b * h₁ - h₂)
+  simp only [map_add, map_sub, map_pow, map_div₀, map_natCast, map_one, map_ofNat,
+    map_zero] at hq
+  rcases mul_eq_zero.1 (show (σ b - cmOmega d) * (σ b - (starRingEnd ℂ) (cmOmega d)) = 0 by
+    linear_combination hq - σ b * h₁ + h₂) with h | h
+  exacts [.inl (sub_eq_zero.1 h), .inr (sub_eq_zero.1 h)]
 
 /-- If `ω conj(ω) = (d + 1) / 4` is even, it kills every half-period of a lattice. -/
 private theorem cmOmega_mul_conj_mul_mem_of_even {n : ℕ}
@@ -281,6 +352,17 @@ theorem cmOmega_mul_conj_mul_mem (hd : d % 8 = 7) {z : ℂ} (hz : 2 * z ∈ L.la
   rw [cmOmega_mul_conj, hk']
   push_cast
   ring
+
+/-- For `d ≡ 7 mod 8` and `b = ω` or `conj(ω)`, `b (1 - b) = (d + 1) / 4` is even, so it kills
+every half-period. -/
+theorem mul_one_sub_mul_mem (hd : d % 8 = 7) {b : ℂ}
+    (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) {z : ℂ} (hz : 2 * z ∈ L.lattice) :
+    b * (1 - b) * z ∈ L.lattice := by
+  convert L.cmOmega_mul_conj_mul_mem hd hz using 1
+  have h := cmOmega_add_conj (d := d)
+  rcases hb with rfl | rfl
+  · linear_combination (-cmOmega d * z) * h
+  · linear_combination (-(starRingEnd ℂ) (cmOmega d) * z) * h
 
 /-- If a lattice is stable under `ω` and `ω conj(ω)` is even, then on a half-period `z` the
 endomorphism `ω` is idempotent: `ω (ω z) - ω z ∈ Λ`. -/

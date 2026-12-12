@@ -109,6 +109,9 @@ induced by complex conjugation, `IsDedekindDomain.HeightOneSpectrum.conjPlace`.
   `IsDedekindDomain.HeightOneSpectrum.placeSign_conjPlace_of_ne`: the two laws of the place signs,
   and `IsDedekindDomain.HeightOneSpectrum.prod_one_sub_placeSign_mul_rpow`: the Euler factor of a
   split pair.
+* `IsDedekindDomain.HeightOneSpectrum.prod_one_sub_placeSign_mul`: the split pair identity
+  `(1 − ε_w x)(1 − ε_{conj w} x) = 1 − x²` for a value `x` shared by `w` and `conj w`, in any
+  commutative ring.
 
 ## References
 
@@ -139,13 +142,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 /-! ### Complex conjugation on the places and on the finite adeles -/
 
 section Conjugation
-
-/-- The ideal of `conj w` is the image of that of `w` under conjugation of the integers. -/
-private theorem asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
-    (conjPlace w).asIdeal =
-      w.asIdeal.map (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv) := by
-  rw [← eq_conjPlace_iff.2 <| RingEquiv.valuation_equivOfRingEquiv (complexConj E).toRingEquiv w,
-    asIdeal_equivOfRingEquiv]
 
 /-- The conjugate of a finite adele supported at `w` vanishes at every place `u` with
 `conj u ≠ w`. -/
@@ -412,27 +408,9 @@ theorem ncard_neighborResidues_sq_le {ϖ : w.adicCompletion E} (hϖ : Valued.v �
 integer `y`: on a residue field with a prime number of elements every element is the class of
 an integer, so conjugation would act trivially on it. -/
 private theorem mem_higherDegreePrimes_of_conjPlace_eq (h : conjPlace w = w) {y : 𝓞 E}
-    (hy : y - ringOfIntegersComplexConj E y ∉ w.asIdeal) : w ∈ TauCeti.higherDegreePrimes E := by
-  rw [TauCeti.mem_higherDegreePrimes_iff_not_prime_absNorm]
-  intro hp
-  have : NeZero (Ideal.absNorm w.asIdeal) := ⟨hp.ne_zero⟩
-  have hconj {x : 𝓞 E} (hx : x ∈ w.asIdeal) : ringOfIntegersComplexConj E x ∈ w.asIdeal := by
-    have e : RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv x =
-        ringOfIntegersComplexConj E x := RingOfIntegers.ext (by simp)
-    have := Ideal.mem_map_of_mem (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv) hx
-    rwa [← asIdeal_conjPlace, h, e] at this
-  let := Fintype.ofFinite (𝓞 E ⧸ w.asIdeal)
-  have hcard : Fintype.card (𝓞 E ⧸ w.asIdeal) = Ideal.absNorm w.asIdeal := by
-    rw [Ideal.absNorm_apply, Submodule.cardQuot_apply, Nat.card_eq_fintype_card]
-  obtain ⟨z, hz⟩ := (ZMod.ringEquivOfPrime _ hp hcard).surjective (Ideal.Quotient.mk _ y)
-  obtain ⟨n, rfl⟩ := ZMod.natCast_zmod_surjective z
-  rw [map_natCast, ← map_natCast (Ideal.Quotient.mk w.asIdeal), Ideal.Quotient.eq] at hz
-  have hn := hconj (neg_mem hz)
-  rw [neg_sub, map_sub, map_natCast] at hn
-  have := neg_mem (add_mem hn hz)
-  rw [show -(ringOfIntegersComplexConj E y - n + (n - y)) = y - ringOfIntegersComplexConj E y by
-    ring] at this
-  exact hy this
+    (hy : y - ringOfIntegersComplexConj E y ∉ w.asIdeal) : w ∈ TauCeti.higherDegreePrimes E :=
+  TauCeti.mem_higherDegreePrimes_iff_not_prime_absNorm.2 fun hp ↦
+    hy (w.sub_ringOfIntegersComplexConj_mem_of_prime_absNorm hp h y)
 
 end Residues
 
@@ -559,11 +537,9 @@ theorem sum_stepWeight_pair_le [DecidableEq (HeightOneSpectrum (𝓞 E))] {M : �
         linarith [hq u]
       gcongr
       nlinarith [hq u]
-    have hw : conjPlace (conjPlace w) ≠ conjPlace w := by
-      rw [conjPlace_conjPlace]
-      exact Ne.symm h
     rw [Finset.sum_pair (Ne.symm h)]
-    linarith [hsplit w h (hϖ w (by simp)), hsplit _ hw (hϖ _ (by simp))]
+    linarith [hsplit w h (hϖ w (by simp)),
+      hsplit _ (conjPlace_conjPlace_ne h) (hϖ _ (by simp))]
 
 /-- The step weight at a place `u` with `y − conj y ∉ u`, for `2n < M` (`n = Nat.card ι`) and a
 uniformiser `ϖ`, is at most `2 q_u^{−3/2}`, plus `2 q_u^{−1}` if `u` has residue degree at least
@@ -613,11 +589,7 @@ theorem summable_stepWeight {M : ℕ} (hM : 2 * Nat.card ι < M)
     Summable fun u : HeightOneSpectrum (𝓞 E) ↦ u.stepWeight ι M (ϖ u) := by
   obtain ⟨y, hy⟩ := exists_ringOfIntegersComplexConj_ne (K := E)
   -- The nonzero integer `y − conj y` lies in only finitely many places.
-  have hfin : {u : HeightOneSpectrum (𝓞 E) |
-      y - ringOfIntegersComplexConj E y ∈ u.asIdeal}.Finite := by
-    have : Ideal.span {y - ringOfIntegersComplexConj E y} ≠ 0 := by
-      simpa [sub_eq_zero] using hy.symm
-    simpa only [← Ideal.dvd_span_singleton] using Ideal.finite_factors this
+  have hfin := TauCeti.NumberField.IsCMField.finite_setOf_sub_ringOfIntegersComplexConj_mem hy
   have h₁ : Summable fun u : HeightOneSpectrum (𝓞 E) ↦
       (Ideal.absNorm u.asIdeal : ℝ) ^ (-(3 / 2 : ℝ)) :=
     summable_of_sum_le (fun _ ↦ by positivity)
@@ -669,6 +641,18 @@ theorem placeSign_mul_self : w.placeSign * w.placeSign = 1 := by
   unfold placeSign
   split_ifs <;> rfl
 
+/-- **The split pair identity of the place signs.** At a split place `w`, for values `f u` in a
+commutative ring with `f (conj w) = f w`,
+`(1 − ε_w f(w)) (1 − ε_{conj w} f(conj w)) = 1 − f(w)²`. -/
+theorem prod_one_sub_placeSign_mul {R : Type*} [CommRing R]
+    [DecidableEq (HeightOneSpectrum (𝓞 E))] (h : conjPlace w ≠ w)
+    {f : HeightOneSpectrum (𝓞 E) → R} (hf : f (conjPlace w) = f w) :
+    ∏ u ∈ {w, conjPlace w}, (1 - u.placeSign * f u) = 1 - f w ^ 2 := by
+  rw [Finset.prod_pair (Ne.symm h), placeSign_conjPlace_of_ne h, hf]
+  have := congrArg (Int.cast : ℤ → R) (placeSign_mul_self (w := w))
+  push_cast at this ⊢
+  linear_combination -f w ^ 2 * this
+
 /-- **The Euler factor of a split pair.** At a split place, with `q_{conj w} = q_w`,
 `(1 − ε_w q_w^{−s}) (1 − ε_{conj w} q_{conj w}^{−s}) = 1 − q_w^{−2s}`. -/
 theorem prod_one_sub_placeSign_mul_rpow [DecidableEq (HeightOneSpectrum (𝓞 E))]
@@ -676,11 +660,8 @@ theorem prod_one_sub_placeSign_mul_rpow [DecidableEq (HeightOneSpectrum (𝓞 E)
     ∏ u ∈ {w, conjPlace w}, (1 - u.placeSign * (Ideal.absNorm u.asIdeal : ℝ) ^ (-s)) =
       1 - (Ideal.absNorm w.asIdeal : ℝ) ^ (-(2 * s)) := by
   have e : -(2 * s) = -s * 2 := by ring
-  rw [Finset.prod_pair (Ne.symm h), placeSign_conjPlace_of_ne h, asIdeal_conjPlace,
-    Ideal.absNorm_map_of_ringEquiv, e,
-    Real.rpow_mul (Nat.cast_nonneg _), Real.rpow_two]
-  have := congrArg (Int.cast : ℤ → ℝ) (placeSign_mul_self (w := w))
-  push_cast at this ⊢
-  linear_combination -((Ideal.absNorm w.asIdeal : ℝ) ^ (-s)) ^ 2 * this
+  rw [e, Real.rpow_mul (Nat.cast_nonneg _), Real.rpow_two]
+  exact prod_one_sub_placeSign_mul h (f := fun u ↦ (Ideal.absNorm u.asIdeal : ℝ) ^ (-s))
+    (by rw [absNorm_asIdeal_conjPlace])
 
 end IsDedekindDomain.HeightOneSpectrum

@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.Action
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CompactCore
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity.Manifold
 
 /-!
 # The energy identity on the pair of pants with core perturbations
@@ -121,16 +124,11 @@ private theorem IsNondegenerate.pairOfPantsPerturbation_add_aux
     simp [hKdef]
   refine ⟨hKs, hKt, fun w y ↦ ?_, fun q w y hw ↦ ?_, ?_, fun q ↦ ?_⟩
   · -- The datum is `C¹` on `S × M`.
-    have he : ContMDiff (𝓘(ℝ, ℂ).prod I) (𝓘(ℝ, ℝ × ℝ).prod I) 1
-        (fun p : ℂ × M ↦ (Complex.equivRealProdCLM p.1, p.2)) :=
-      (Complex.equivRealProdCLM.contDiff.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd
     subst hKdef
-    exact (contMDiffAt_pairOfPantsPerturbation hH hHs w y).add
-      (((hδs.comp he).contMDiffAt.smul contMDiffAt_const).add
-        ((hδt.comp he).contMDiffAt.smul contMDiffAt_const))
+    exact contMDiffAt_pairOfPantsPerturbation_add hH hHs hδs hδt w y
   · -- Beyond the height `2` on each end the core perturbation vanishes, so `K + δ` is `H_q dt`.
     rw [hKdef]
-    exact pairOfPantsPerturbation_add_eq_smul_endAngularForm (fun z hz ↦ hcore z (hDU hz)) hs ht
+    exact pairOfPantsPerturbation_add_eq_smul_endAngularForm (fun z hz ↦ hcore z (hDU hz) q) hs ht
       hw y
   · -- The curvature of `K + δ` is integrable.
     have hR := hω.integrableOn_hamiltonianCurvature_pairOfPantsPerturbation_add hH hHs hδs hδt hD
@@ -366,9 +364,11 @@ target.** Under the hypotheses of
 is a constant `C ≥ 0` such that, for every `p ∈ A`, every solution `u` of the Floer equation
 `(du - X_{K + δ_p})^{0,1} = 0` on `S` for almost complex structures tamed by the two-form, as in
 that theorem but with no integrability assumed of its energy density, has symplectic area plus
-Hamiltonian terms at its asymptotic orbits at least `-(B₀ + B₁ + B_∞ + C)`. Once the area is
-expressed through the actions of capped orbits and the class of `u`, this becomes a lower bound on
-the valuations of the output monomials, uniform over the family. -/
+Hamiltonian terms at its asymptotic orbits at least `-(B₀ + B₁ + B_∞ + C)`. Expressed through the
+asymptotic capped actions of the asymptotic orbits, this is the action bound of
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CompactCore.CappedOrbit`; once these are
+the actions of cap classes and the class of `u`, it becomes a lower bound on the valuations of the
+output monomials, uniform over the family. -/
 theorem IsNondegenerate.exists_neg_sum_add_le_integral_add_sum_of_pairOfPantsPerturbation_add
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
@@ -459,7 +459,7 @@ private theorem pairOfPantsPerturbation_add_aux (hH : ∀ q, Periodic (H q) 1)
       ((hδs.contDiffAt.mul contDiffAt_const).add (hδt.contDiffAt.mul contDiffAt_const))
   · -- Beyond the height `2` on each end the core perturbation vanishes, so `K + δ` is `H_q dt`.
     rw [hKdef]
-    exact pairOfPantsPerturbation_add_eq_smul_endAngularForm (fun z hz ↦ hcore z (hDU hz)) hs ht
+    exact pairOfPantsPerturbation_add_eq_smul_endAngularForm (fun z hz ↦ hcore z (hDU hz) q) hs ht
       hw x
 
 variable [FiniteDimensional ℝ V] {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]

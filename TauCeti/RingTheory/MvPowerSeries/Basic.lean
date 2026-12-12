@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.RingTheory.MvPowerSeries.Basic
 
+import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.MvPolynomial.Coeff
 
 /-!
@@ -16,7 +18,8 @@ import Mathlib.Algebra.MvPolynomial.Coeff
 through the coercion to multivariate power series. It lets coefficient computations for such
 products use the polynomial API, for example when substituting polynomials into power series.
 `MvPolynomial.constantCoeff_coe` identifies the constant coefficient before and after coercion
-using Mathlib's `MvPolynomial.coeff_coe`.
+using Mathlib's `MvPolynomial.coeff_coe`. `MvPolynomial.coe_sum_smul_X` writes a finite linear
+combination of polynomial variables as a sum of constant multiples of power-series variables.
 The coefficient semiring need only be commutative; no norm or topology is required.
 
 `MvPowerSeries.isScalarTower_right` records that coefficientwise left scalar multiplication on
@@ -31,6 +34,8 @@ any scalar semiring;
 `MvPowerSeries.constantCoeff_eq_zero_of_degree_ne_zero` detects a vanishing constant coefficient.
 `MvPowerSeries.coeff_map_mul_mem` shows that left
 multiplication by a scalar power series preserves membership of coefficients in a submodule.
+The instances `MvPowerSeries.instCharP` and `MvPowerSeries.instExpChar` give `R⟦X_σ⟧` the
+characteristic and the exponential characteristic of `R`, since the constants embed.
 -/
 
 public section
@@ -54,6 +59,13 @@ theorem coe_finsuppProd_pow (a : σ → MvPolynomial τ R) (d : σ →₀ ℕ) :
   simpa only [map_pow, coeToMvPowerSeries.ringHom_apply] using
     map_finsuppProd (coeToMvPowerSeries.ringHom (σ := τ) (R := R)) d (fun s n ↦ a s ^ n)
 
+/-- A finite linear combination of polynomial variables, viewed as a power series. -/
+theorem coe_sum_smul_X {ι : Type*} (s : Finset ι) (c : ι → R) (v : ι → σ) :
+    ((∑ i ∈ s, c i • X (v i) : MvPolynomial σ R) : MvPowerSeries σ R) =
+      ∑ i ∈ s, MvPowerSeries.C (c i) * MvPowerSeries.X (v i) := by
+  rw [← coeToMvPowerSeries.ringHom_apply, map_sum]
+  simp only [coeToMvPowerSeries.ringHom_apply, coe_smul, coe_X, MvPowerSeries.smul_eq_C_mul]
+
 end MvPolynomial
 
 namespace MvPowerSeries
@@ -68,6 +80,16 @@ instance isScalarTower_right {σ A : Type*} [Semiring A] [Module R A] [IsScalarT
     classical
     ext n
     simp [(coeff _).map_smul_of_tower r, coeff_mul, Finset.smul_sum, smul_mul_assoc]
+
+/-- Power series over a semiring of characteristic `p` have characteristic `p`, since the
+constants embed. -/
+instance instCharP {σ : Type*} (p : ℕ) [CharP R p] : CharP (MvPowerSeries σ R) p :=
+  charP_of_injective_ringHom C_injective p
+
+/-- Power series over a semiring of exponential characteristic `p` have exponential
+characteristic `p`, since the constants embed. -/
+instance instExpChar {σ : Type*} (p : ℕ) [ExpChar R p] : ExpChar (MvPowerSeries σ R) p :=
+  expChar_of_injective_ringHom C_injective p
 
 /-- Over a nontrivial semiring, every coordinate indeterminate `X s` is nonzero. -/
 @[simp]

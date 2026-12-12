@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.MeasureTheory.Function.Lp.Product
 public import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
 # Pointwise products of `L²` functions on a product measure
@@ -26,8 +27,9 @@ For σ-finite factors the products of two Hilbert bases form a Hilbert basis
 and its basis vectors are the concrete pointwise products of the factor vectors.
 
 `TauCeti.MeasureTheory.Function.Lp.Product` states the construction for every exponent `p` and
-values in any nonunital normed ring, together with its additive and scalar laws and the bounded
-bilinear map `MeasureTheory.Lp.prodMulL`. This file uses it with `p = 2` and values in `𝕜`.
+values in any nonunital normed ring, together with its additive and scalar laws, norm and
+vanishing criteria for tensors and product kernels, and the bounded bilinear map
+`MeasureTheory.Lp.prodMulL`. This file uses it with `p = 2` and values in `𝕜`.
 
 The tensor family has dense linear span in `L²(μ ⊗ ν)` for arbitrary factor index types. Thus
 expansions in the product Hilbert basis are available without countability assumptions on either
@@ -48,6 +50,7 @@ complex `L²` spaces.
 
 * `MeasureTheory.Lp.inner_prodMul` — the inner product of two tensors factors as a product of inner
   products.
+* `MeasureTheory.Lp.inner_prodKernel` — the inner product of two product kernels factors.
 * `Orthonormal.prodMul` — products of orthonormal families are orthonormal.
 * `HilbertBasis.orthogonal_span_range_prodMul_eq_bot` — the basis tensors have trivial orthogonal
   complement.
@@ -59,6 +62,11 @@ complex `L²` spaces.
   rectangles are total in `L²` of a finite measure on a product space.
 * `HilbertBasis.prod_apply` — the `(i, j)` basis vector is the tensor `b₁ i ⊗ b₂ j`;
   `HilbertBasis.coeFn_prod` gives its a.e. representative.
+
+## References
+
+* `MeasureTheory.Lp.inner_prodKernel` is adapted from the inner-product factorization in
+  TauCetiProject/TauCeti#50819 by sqrt-of-2.
 -/
 
 public section
@@ -92,6 +100,17 @@ theorem inner_prodMul [SFinite μ] [SFinite ν] (F₁ F₂ : Lp 𝕜 2 μ) (G₁
             (fun y => inner 𝕜 (G₁ y) (G₂ y))
     _ = inner 𝕜 F₁ F₂ * inner 𝕜 G₁ G₂ := by rw [← L2.inner_def, ← L2.inner_def]
 
+/-- The inner product of two product kernels factors as the product of the inner products of
+the kernels. -/
+@[simp]
+theorem inner_prodKernel {γ δ : Type*} {mγ : MeasurableSpace γ} {mδ : MeasurableSpace δ}
+    {ξ : Measure γ} {η : Measure δ} [SFinite μ] [SFinite ν] [SFinite ξ] [SFinite η]
+    (K₁ K₂ : Lp 𝕜 2 (μ.prod ν)) (L₁ L₂ : Lp 𝕜 2 (ξ.prod η)) :
+    inner 𝕜 (prodKernel K₁ L₁) (prodKernel K₂ L₂) = inner 𝕜 K₁ K₂ * inner 𝕜 L₁ L₂ := by
+  rw [prodKernel_eq_compMeasurePreserving, prodKernel_eq_compMeasurePreserving]
+  simpa only [compMeasurePreservingₗᵢ_apply] using ((compMeasurePreservingₗᵢ (E := 𝕜) (p := 2) 𝕜 _
+    (measurePreserving_prodProdProdComm μ ξ ν η)).inner_map_map _ _).trans (inner_prodMul _ _ _ _)
+
 end MeasureTheory.Lp
 
 /-- **Orthonormality of the tensor family.** If `b` and `c` are orthonormal families of `L²(μ)` and
@@ -106,18 +125,6 @@ theorem Orthonormal.prodMul [SFinite μ] [SFinite ν] {ι₁ ι₂ : Type*}
   rw [inner_prodMul, hb, hc]
   by_cases h1 : ij.1 = kl.1 <;> by_cases h2 : ij.2 = kl.2 <;>
     simp [h1, h2, Prod.ext_iff]
-
-namespace MeasureTheory.Lp
-
-/-- The tensor construction is norm-multiplicative. -/
-@[simp]
-theorem norm_prodMul [SFinite μ] [SFinite ν] (F : Lp 𝕜 2 μ) (G : Lp 𝕜 2 ν) :
-    ‖prodMul F G‖ = ‖F‖ * ‖G‖ := by
-  rw [← sq_eq_sq₀ (norm_nonneg _) (by positivity), mul_pow]
-  exact_mod_cast (by simpa only [inner_self_eq_norm_sq_to_K] using inner_prodMul F F G G :
-    ((‖prodMul F G‖ : ℝ) : 𝕜) ^ 2 = ((‖F‖ : ℝ) : 𝕜) ^ 2 * ((‖G‖ : ℝ) : 𝕜) ^ 2)
-
-end MeasureTheory.Lp
 
 namespace HilbertBasis
 
@@ -152,22 +159,8 @@ theorem setIntegral_prod_eq_zero_of_forall_inner {h : Lp 𝕜 2 (μ.prod ν)}
     {B : Set β} (hB : MeasurableSet B) (hνB : ν B ≠ ⊤) :
     ∫ p in A ×ˢ B, h p ∂(μ.prod ν) = 0 := by
   -- The product of the two indicator vectors is the indicator of the rectangle.
-  set F : Lp 𝕜 2 μ := indicatorConstLp 2 hA hμA (1 : 𝕜)
-  set G : Lp 𝕜 2 ν := indicatorConstLp 2 hB hνB (1 : 𝕜)
-  have hFc : ⇑F =ᵐ[μ] A.indicator fun _ => (1 : 𝕜) := indicatorConstLp_coeFn
-  have hGc : ⇑G =ᵐ[ν] B.indicator fun _ => (1 : 𝕜) := indicatorConstLp_coeFn
-  calc ∫ p in A ×ˢ B, h p ∂(μ.prod ν)
-      = ∫ p, (A ×ˢ B).indicator (fun q => h q) p ∂(μ.prod ν) :=
-        (integral_indicator (hA.prod hB)).symm
-    _ = ∫ p, inner 𝕜 ((prodMul F G) p) (h p) ∂(μ.prod ν) := by
-        refine integral_congr_ae ?_
-        filter_upwards [coeFn_prodMul F G, ae_of_ae_fst (β := β) (ν := ν) hFc,
-          ae_of_ae_snd (α := α) (μ := μ) hGc] with p hp hpF hpG
-        rw [hp, hpF, hpG]
-        by_cases h1 : p.1 ∈ A <;> by_cases h2 : p.2 ∈ B <;>
-          simp [Set.mem_prod, h1, h2]
-    _ = inner 𝕜 (prodMul F G) h := (L2.inner_def _ _).symm
-    _ = 0 := hz F G
+  have := hz (indicatorConstLp 2 hA hμA (1 : 𝕜)) (indicatorConstLp 2 hB hνB (1 : 𝕜))
+  rwa [prodMul_indicatorConstLp, mul_one, L2.inner_indicatorConstLp_one] at this
 
 /-- **Orthogonality kills the part of a measurable set inside a finite-measure box.** -/
 private theorem setIntegral_inter_prod_eq_zero [SFinite ν] {h : Lp 𝕜 2 (μ.prod ν)}
@@ -262,7 +255,7 @@ theorem orthogonal_span_range_prodMul_eq_bot [SigmaFinite μ] [SigmaFinite ν] {
     rw [inner_eq_zero_symm]
     exact hh _ (Submodule.subset_span ⟨(i, j), rfl⟩)
   -- Vanishing integrals over finite-measure sets force the representative to vanish a.e.
-  have hae := Lp.ae_eq_zero_of_forall_setIntegral_eq_zero h (by norm_num) (by norm_num)
+  have hae := Lp.ae_eq_zero_of_forall_setIntegral_eq_zero h (by norm_num)
     (fun s _ hs' => integrableOn_Lp_of_measure_ne_top h one_le_two hs'.ne)
     (fun s hs hs' => setIntegral_eq_zero_of_forall_inner hz s hs hs')
   rw [Lp.ext_iff]

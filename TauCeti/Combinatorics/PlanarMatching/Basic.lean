@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.ChordDiagram
 public import TauCeti.Combinatorics.NoncrossingPartition.PerfectMatching
+public import TauCeti.Combinatorics.NoncrossingPartition.Reverse
 public import TauCeti.Combinatorics.NoncrossingPartition.Rotate
 import TauCeti.Data.Fin.Basic
 
@@ -44,7 +45,9 @@ lemma: on at least one boundary point, some arc joins two consecutive points.
 
 ## Main results
 
-* `TauCeti.PlanarMatching.exists_val_apply_eq_val_add_one`: the innermost cup lemma.
+* `TauCeti.PlanarMatching.exists_le_val_apply_eq_val_add_one`: every arc encloses an innermost
+  arc; its corollary `TauCeti.PlanarMatching.exists_val_apply_eq_val_add_one` is the innermost cup
+  lemma.
 * `TauCeti.PlanarMatching.rotate_pow_self`: `rotate k ^ k = 1`.
 * `TauCeti.PlanarMatching.reflect_mul_self`: `reflect k * reflect k = 1`.
 * `TauCeti.PlanarMatching.reflect_mul_rotate_mul_reflect`: the dihedral relation
@@ -53,6 +56,9 @@ lemma: on at least one boundary point, some arc joins two consecutive points.
 * `TauCeti.PerfectMatching.noncrossingPairingEquiv_rotate`: the equivalence with noncrossing
   pair partitions intertwines `PlanarMatching.rotate` and `NoncrossingPartition.rotate`, which
   preserves the pair condition by `TauCeti.NoncrossingPartition.isPairing_rotate`.
+* `TauCeti.PerfectMatching.noncrossingPairingEquiv_reflect`: the same equivalence intertwines
+  `PlanarMatching.reflect` and `NoncrossingPartition.reverse`, using
+  `NoncrossingPartition.isPairing_reverse_iff` to stay in the pairing subtype.
 
 ## References
 
@@ -87,24 +93,67 @@ theorem isEmpty_of_not_even (hk : ¬ Even k) : IsEmpty (PlanarMatching k) :=
   have := isEmpty_perfectMatching_of_not_even (α := Fin k) (by simpa using hk)
   inferInstance
 
+/-- No point is matched with itself, stated for the underlying natural numbers. -/
+theorem coe_val_apply_ne (x : PlanarMatching k) (i : Fin k) : (x.val.val i : ℕ) ≠ i :=
+  fun h => x.val.apply_ne i (Fin.ext h)
+
+/-- There is at most one planar matching of at most two points: each point is matched with the
+other one. -/
+theorem subsingleton_of_le_two (hk : k ≤ 2) : Subsingleton (PlanarMatching k) :=
+  ⟨fun x y => ext fun a => Fin.ext <| by
+    have := x.coe_val_apply_ne a
+    have := y.coe_val_apply_ne a
+    have := (x.val.val a).isLt
+    have := (y.val.val a).isLt
+    have := a.isLt
+    omega⟩
+
 /-- **Arcs are nested.** If the point `b` lies strictly inside the arc `{a, x a}`, with `a < x a`,
 then so does its partner `x b`: an arc starting inside another arc ends inside it. -/
 theorem val_apply_mem_Ioo (x : PlanarMatching k) {a b : Fin k} (hab : a < b)
     (hb : b < x.val.val a) : x.val.val b ∈ Set.Ioo a (x.val.val a) :=
   x.property.apply_mem_Ioo x.val.property.involutive hab hb
 
+private theorem exists_le_val_apply_eq_val_add_one_aux (x : PlanarMatching k) (d : ℕ) :
+    ∀ a : Fin k, (x.val.val a : ℕ) ≤ a + d → (a : ℕ) < x.val.val a →
+      ∃ c : Fin k, a ≤ c ∧ (c : ℕ) + 1 ≤ x.val.val a ∧ (x.val.val c : ℕ) = c + 1 := by
+  induction d with
+  | zero => intro a h₁ h₂; omega
+  | succ d ih =>
+  intro a hd ha
+  by_cases h1 : (x.val.val a : ℕ) = a + 1
+  · exact ⟨a, le_rfl, by omega, h1⟩
+  -- The point `a + 1` lies inside the arc `{a, x a}`, so its own arc is a shorter one inside it.
+  have hb : (a : ℕ) + 1 < k := by have := (x.val.val a).isLt; omega
+  let b : Fin k := ⟨a + 1, hb⟩
+  have hmem := x.val_apply_mem_Ioo (a := a) (b := b) (Fin.lt_def.mpr (by simp [b]))
+    (Fin.lt_def.mpr (by simp [b]; omega))
+  have h₁ : (b : ℕ) < x.val.val b := by
+    have h₀ := Fin.lt_def.mp hmem.1
+    have hne := x.coe_val_apply_ne b
+    simp only [b] at h₀ hne ⊢
+    omega
+  have h₂ := Fin.lt_def.mp hmem.2
+  obtain ⟨c, hbc, hc, hcc⟩ := ih b (by simp only [b] at h₁ h₂ ⊢; omega) h₁
+  exact ⟨c, le_trans (Fin.le_def.mpr (by simp [b])) hbc, by omega, hcc⟩
+
+/-- **Every arc encloses an innermost arc.** If a planar matching joins `a` to a later point
+`x a`, then some point `c` with `a ≤ c` and `c + 1 ≤ x a` is joined to the next point `c + 1`.
+Applied to the arc at `0`, it gives the innermost cup lemma
+`TauCeti.PlanarMatching.exists_val_apply_eq_val_add_one`. -/
+theorem exists_le_val_apply_eq_val_add_one (x : PlanarMatching k) {a : Fin k}
+    (ha : a < x.val.val a) :
+    ∃ c : Fin k, a ≤ c ∧ (c : ℕ) + 1 ≤ x.val.val a ∧ (x.val.val c : ℕ) = c + 1 :=
+  exists_le_val_apply_eq_val_add_one_aux x k a (by omega) ha
+
 /-- **The innermost cup lemma.** A planar matching of at least one point joins some point `a` to
 the next point `a + 1`. Equivalently, its diagram has an arc enclosing no other boundary point. -/
 theorem exists_val_apply_eq_val_add_one (x : PlanarMatching k) (hk : k ≠ 0) :
     ∃ a : Fin k, (x.val.val a : ℕ) = a + 1 := by
-  have h1 : x.val.val ≠ 1 := fun h => x.val.apply_ne ⟨0, Nat.pos_of_ne_zero hk⟩ (by simp [h])
-  obtain ⟨a, ha, hin⟩ := x.property.exists_forall_apply_eq_self x.val.prop.involutive h1
-  refine ⟨a, le_antisymm ?_ (Fin.lt_def.mp ha)⟩
-  -- A point strictly inside the innermost arc would be a fixed point of the matching.
-  by_contra! h
-  have hlt : (a : ℕ) + 1 < k := h.trans (x.val.val a).isLt
-  exact x.val.apply_ne ⟨a + 1, hlt⟩ <| hin _ (Fin.lt_def.mpr (Nat.lt_succ_self _))
-    (Fin.lt_def.mpr h)
+  have h0 : (x.val.val ⟨0, Nat.pos_of_ne_zero hk⟩ : ℕ) ≠ 0 := x.coe_val_apply_ne _
+  obtain ⟨c, -, -, hc⟩ := x.exists_le_val_apply_eq_val_add_one
+    (a := ⟨0, Nat.pos_of_ne_zero hk⟩) (Fin.lt_def.mpr (Nat.pos_of_ne_zero h0))
+  exact ⟨c, hc⟩
 
 /-! ### Rotation -/
 
@@ -254,6 +303,12 @@ theorem cast_apply_val_apply (h : k = k') (x : PlanarMatching k) (a : Fin k) :
     (cast h x).val.val (Fin.cast h a) = Fin.cast h (x.val.val a) :=
   PerfectMatching.congr_val_apply_apply (finCongr h) x.val a
 
+/-- Transport along `k = k'` keeps the partner of each point, read as a natural number. -/
+theorem coe_cast_val_apply_mk (h : k = k') (x : PlanarMatching k) (i : ℕ) (hi : i < k') :
+    ((cast h x).val.val ⟨i, hi⟩ : ℕ) = x.val.val ⟨i, h ▸ hi⟩ := by
+  subst h
+  simp
+
 /-- Transport along an equality `k = k` is the identity. -/
 @[simp]
 theorem cast_refl (h : k = k) : cast h = Equiv.refl (PlanarMatching k) := by
@@ -356,17 +411,24 @@ theorem noncrossingPairingEquiv_rotate {k : ℕ} (D : PlanarMatching k) :
         NoncrossingPartition.isPairing_rotate (noncrossingPairingEquiv D).prop⟩ := by
   apply Subtype.ext
   apply Subtype.ext
-  apply Finpartition.ext_of_part
-  intro a _
-  apply Finset.ext
-  intro b
-  obtain ⟨i, rfl⟩ := (finRotate k).surjective a
-  obtain ⟨j, rfl⟩ := (finRotate k).surjective b
-  have h : (PlanarMatching.rotate k D).val.val (finRotate k i) = finRotate k (D.val.val i) :=
-    PlanarMatching.rotate_apply_val_apply D i
-  simp only [noncrossingPairingEquiv_apply_coe, NoncrossingPartition.mem_part_rotate,
-    Equiv.symm_apply_apply, part_toFinpartition, h, Finset.mem_insert, Finset.mem_singleton,
-    Equiv.apply_eq_iff_eq]
+  rw [noncrossingPairingEquiv_apply_coe, PlanarMatching.coe_rotate_apply, toFinpartition_congr]
+  apply Finpartition.ext
+  simp only [Finpartition.parts_comap_copy_equiv, NoncrossingPartition.parts_rotate,
+    noncrossingPairingEquiv_apply_coe, Equiv.symm_symm]
+
+/-- The equivalence `noncrossingPairingEquiv` takes reflection of a planar matching to
+`NoncrossingPartition.reverse` of its noncrossing pair partition. -/
+@[simp]
+theorem noncrossingPairingEquiv_reflect {k : ℕ} (D : PlanarMatching k) :
+    noncrossingPairingEquiv (PlanarMatching.reflect k D) =
+      ⟨NoncrossingPartition.reverse k (noncrossingPairingEquiv D).val,
+        NoncrossingPartition.isPairing_reverse_iff.mpr (noncrossingPairingEquiv D).prop⟩ := by
+  apply Subtype.ext
+  apply Subtype.ext
+  rw [noncrossingPairingEquiv_apply_coe, PlanarMatching.coe_reflect_apply, toFinpartition_congr]
+  apply Finpartition.ext
+  simp only [Finpartition.parts_comap_copy_equiv, NoncrossingPartition.parts_reverse,
+    noncrossingPairingEquiv_apply_coe, Equiv.symm_symm]
 
 end PerfectMatching
 

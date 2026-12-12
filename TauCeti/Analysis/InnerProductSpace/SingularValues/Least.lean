@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors, Codex
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
-public import TauCeti.Analysis.InnerProductSpace.NormDet
+public import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -53,6 +53,7 @@ unit vectors therefore assume `Nontrivial E`.
 * `LinearMap.minimalStretch_smul`, `LinearMap.minimalStretch_linearIsometry_comp`,
   `LinearMap.minimalStretch_comp_linearIsometryEquiv`: `ℓ(c A) = ‖c‖ ℓ(A)`, and `ℓ` is unchanged
   by linear isometries on the left and isometric isomorphisms on the right.
+* `LinearMap.minimalStretch_adjoint`: `ℓ(A†) = ℓ(A)` when `dim E = dim F`.
 * `LinearMap.lipschitzWith_minimalStretch`: `ℓ` is `1`-Lipschitz for the operator norm, by
   Weyl's perturbation bound `LinearMap.abs_singularValues_sub_singularValues_le`; hence it is
   continuous and Borel measurable.
@@ -191,7 +192,8 @@ theorem minimalStretch_mul_norm_symm [Nontrivial E] (A : E ≃ₗ[𝕜] F) :
   · -- A unit vector `v` with `‖A v‖ = ℓ` gives `1 = ‖A⁻¹ (A v)‖ ≤ ‖A⁻¹‖ ℓ`.
     obtain ⟨v, hv, hAv⟩ := (A : E →ₗ[𝕜] F).exists_mem_sphere_norm_apply_eq_minimalStretch
     have h := (toContinuousLinearMap (A.symm : F →ₗ[𝕜] E)).le_opNorm (A v)
-    simp only [coe_toContinuousLinearMap', LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply,
+    simp only [coe_toContinuousLinearMap', LinearEquiv.coe_toLinearMap,
+        LinearEquiv.symm_apply_apply,
       mem_sphere_zero_iff_norm.mp hv] at h hAv
     rwa [hAv, mul_comm] at h
 
@@ -284,6 +286,13 @@ theorem minimalStretch_linearIsometryEquiv_comp (U : F ≃ₗᵢ[𝕜] G) (A : E
 theorem minimalStretch_comp_linearIsometryEquiv (A : E →ₗ[𝕜] F) (U : G ≃ₗᵢ[𝕜] E) :
     (A ∘ₗ (U : G →ₗ[𝕜] E)).minimalStretch = A.minimalStretch := by
   simp [minimalStretch_def, U.toLinearEquiv.finrank_eq]
+
+/-- Between spaces of the same dimension, a map and its adjoint have the same minimal stretch;
+in particular a square matrix and its conjugate transpose have the same least singular value. -/
+@[simp]
+theorem minimalStretch_adjoint (A : E →ₗ[𝕜] F) (h : finrank 𝕜 E = finrank 𝕜 F) :
+    (adjoint A).minimalStretch = A.minimalStretch := by
+  rw [minimalStretch_def, minimalStretch_def, singularValues_adjoint, h]
 
 /-- **Perturbation bound.** The minimal stretch is a `1`-Lipschitz function of a continuous
 linear map: `|ℓ(A) - ℓ(B)| ≤ ‖A - B‖`. -/

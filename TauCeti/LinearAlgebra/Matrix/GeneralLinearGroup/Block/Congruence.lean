@@ -10,7 +10,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
 -- `TauCeti.BlockTriangularGroup.diagBlocks` reads off the diagonal blocks, and
 -- `TauCeti.sumIsRightLeviEquiv` splits them for two blocks.
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 
 /-!
 # Two-depth block congruence subgroups and their Levi quotients
@@ -50,6 +50,8 @@ diamond quotient `P(0, c) ⧸ P(b, c) ≃ GL_n(O ⧸ ϖ^b) × GL_n(O ⧸ ϖ^b)` 
 * `TauCeti.blockCongruenceSubgroup lev J K`: the subgroup `P_lev(J, K)` of `GL_m(R)`.
 * `TauCeti.mem_blockCongruenceSubgroup_iff`: membership through the entries.
 * `TauCeti.blockCongruenceSubgroup_mono`: the subgroups grow with both ideals.
+* `TauCeti.finiteIndex_blockCongruenceSubgroup`: `P_lev(J, K)` has finite index when
+  `R ⧸ (K ⊓ J)` is finite.
 * `TauCeti.blockCongruenceSubgroup_top_left_eq_parahoricSubgroup`: `P_lev(⊤, K)` is the parahoric
   congruence subgroup `TauCeti.parahoricSubgroup` of the dual ranking.
 * `TauCeti.blockCongruenceSubgroup_id_eq_inf`: the identity ranking gives the Iwahori levels.
@@ -155,6 +157,19 @@ theorem blockTriangularGroup_le_blockCongruenceSubgroup :
       rw [mem_blockTriangularGroup_iff.mp hg h]
       exact zero_mem K, fun _ _ _ ↦ Submodule.mem_top⟩
 
+/-- The block congruence subgroup `P_lev(J, K)` has finite index in `GL_m(R)` when `R ⧸ (K ⊓ J)` is
+finite: it contains the kernel of reduction modulo `K ⊓ J`. -/
+instance finiteIndex_blockCongruenceSubgroup [Finite (R ⧸ K ⊓ J)] :
+    (blockCongruenceSubgroup lev J K).FiniteIndex := by
+  refine Subgroup.finiteIndex_of_le (H := (GeneralLinearGroup.map (n := m)
+    (Ideal.Quotient.mk (K ⊓ J))).ker) fun g hg ↦ ?_
+  have hgij (i j : m) : (g : Matrix m m R) i j - (1 : Matrix m m R) i j ∈ K ⊓ J := by
+    rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero]
+    simpa [Matrix.one_apply, apply_ite] using congr($(MonoidHom.mem_ker.mp hg) i j)
+  rw [mem_blockCongruenceSubgroup_iff]
+  refine ⟨fun i j h ↦ ?_, fun i j _ ↦ (hgij i j).2⟩
+  simpa [Matrix.one_apply_ne (ne_of_apply_ne lev h.ne')] using hgij i j
+
 /-! ### The diagonal blocks modulo `J` -/
 
 namespace BlockCongruenceSubgroup
@@ -233,7 +248,7 @@ theorem diagBlocks_surjective [Finite α] (hKJ : K ≤ J) (hJ : J ≤ Ring.jacob
   rw [BlockTriangularGroup.diagBlocks_apply] at hxa
   rw [coe_diagBlocks_apply, ← hl a, ← hxa]
   ext i j
-  simp [toSquareBlock_def, x]
+  simp [x]
 
 /-- If `K ≤ J` and `J` lies in the Jacobson radical, the diagonal blocks modulo `J` identify the
 quotient of `P_lev(⊤, K)` by `P_lev(J, K)` with the Levi factor `∏ₐ GL {i // lev i = a} (R ⧸ J)`.

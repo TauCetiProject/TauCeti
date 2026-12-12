@@ -78,7 +78,7 @@ theorem exists_pointNorm_eq_norm (f : T) : ∃ x : MaximalSpectrum T, pointNorm 
   let ψ : T →ₐ[K] L :=
     { restrictedEval₂ (algebraMap K L) x (fun r ↦ (norm_algebraMap' L r).le) hx with
       commutes' := restrictedEval₂_algebraMap _ _ _ _ }
-  refine ⟨⟨RingHom.ker ψ, ψ.ker_isMaximal_of_isAlgebraic⟩, ?_⟩
+  refine ⟨⟨RingHom.ker (ψ : T →+* L), ψ.ker_isMaximal_of_isAlgebraic⟩, ?_⟩
   rw [pointNorm_eq_spectralNorm (ψ := ψ) le_rfl, ← NormedAlgebra.norm_eq_spectralNorm K]
   exact hfx
 
@@ -116,7 +116,7 @@ private theorem exists_supSeminorm_le_pointNorm_of_isDomain {B : Type*} [CommRin
     supSeminorm K ((minpoly T f).coeff i) ^ (1 / ((minpoly T f).natDegree - i : ℝ)))
   obtain ⟨x, hx⟩ := MvPowerSeries.exists_pointNorm_eq_norm ((minpoly T f).coeff i)
   obtain ⟨y, hy⟩ := hB.exists_pointNorm_coeff_le_pointNorm_pow (minpoly.monic hf) hpos
-    (fun _ ↦ TauCeti.minpoly.isIntegrallyClosed_dvd_of_isTorsionFree hf) x
+    (fun _ ↦ (TauCeti.minpoly.isIntegrallyClosed_dvd_iff_of_isTorsionFree hf).mpr) x
   refine ⟨y, ?_⟩
   rw [hB.supSeminorm_eq_iSup_minpoly_coeff_rpow (A := T) f, ← hi,
     MvPowerSeries.supSeminorm_eq_norm, ← hx]

@@ -12,7 +12,7 @@ import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 /-!
 # Basic cardinality and stabilizer properties of alternating groups
 
-This file records three general facts about `alternatingGroup α` for a finite type `α`:
+This file records five general facts about `alternatingGroup α` for a finite type `α`:
 
 * `TauCeti.alternatingGroup_eq_bot_iff`: `alternatingGroup α = ⊥` if and only if
   `Fintype.card α ≤ 2`.
@@ -22,6 +22,9 @@ This file records three general facts about `alternatingGroup α` for a finite t
   the unique fixed point of `MulAction.stabilizer (alternatingGroup α) a`, deduced from
   `(Nat.card α - 2)`-pretransitivity of `alternatingGroup α`
   (`alternatingGroup.isMultiplyPretransitive`).
+* `Equiv.Perm.sq_mem_alternatingGroup`: the square of every permutation of `α` is even.
+* `Equiv.Perm.sign_eq_one_iff_of_card_le_two`: when `Nat.card α ≤ 2`, a permutation of `α` has
+  sign `1` exactly when it is the identity.
 -/
 
 public section
@@ -65,3 +68,19 @@ theorem eq_of_forall_mem_stabilizer_alternatingGroup_smul_eq (hα : 4 ≤ Nat.ca
   exact hc.2 ((hb g (MulAction.mem_stabilizer_iff.mpr hga)).symm.trans hgb).symm
 
 end TauCeti
+
+namespace Equiv.Perm
+
+variable {α : Type*} [Fintype α] [DecidableEq α]
+
+/-- The square of every permutation is even. -/
+theorem sq_mem_alternatingGroup (g : Perm α) : g ^ 2 ∈ alternatingGroup α := by
+  simp [mem_alternatingGroup, Int.units_sq]
+
+/-- On a type with at most two elements the sign of a permutation is injective: a permutation has
+sign `1` exactly when it is the identity, since the alternating group is trivial. -/
+theorem sign_eq_one_iff_of_card_le_two (h2 : Nat.card α ≤ 2) {σ : Perm α} :
+    sign σ = 1 ↔ σ = 1 := by
+  rw [← mem_alternatingGroup, alternatingGroup.eq_bot_of_card_le_two h2, Subgroup.mem_bot]
+
+end Equiv.Perm

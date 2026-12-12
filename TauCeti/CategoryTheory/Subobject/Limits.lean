@@ -26,6 +26,12 @@ namespace CategoryTheory.Limits
 
 variable {C : Type u} [Category.{v} C]
 
+/-- Equal morphisms have equal images, whatever the `HasImage` instances. -/
+theorem imageSubobject_congr {X Y : C} {f g : X ⟶ Y} [HasImage f] [HasImage g] (h : f = g) :
+    imageSubobject f = imageSubobject g := by
+  subst h
+  rfl
+
 /-- The kernel subobject of `f` is `⊤` if and only if `f = 0`. -/
 @[simp]
 theorem kernelSubobject_eq_top_iff [HasZeroMorphisms C] {X Y : C} (f : X ⟶ Y) [HasKernel f] :
@@ -83,6 +89,12 @@ theorem factors_of_exists_le [HasImages C] {X Y : C} {f : X ⟶ Y}
     T.Factors (S.arrow ≫ f) :=
   factors_of_le _ h ((Subobject.imageFactorisation f S).F.fac ▸
     factors_comp_arrow (Subobject.imageFactorisation f S).F.e)
+
+/-- If `S.arrow ≫ f` factors through `T`, then `(Subobject.exists f).obj S ≤ T`. -/
+theorem exists_le_of_factors [HasImages C] {X Y : C} {f : X ⟶ Y}
+    {S : Subobject X} {T : Subobject Y} (h : T.Factors (S.arrow ≫ f)) :
+    (Subobject.exists f).obj S ≤ T :=
+  exists_le_of_comm f (T.factorThru _ h) (factorThru_arrow _ _ _)
 
 /-- When every `(S i).arrow` is a normal monomorphism having a cokernel, the kernel subobject of
 `A ⟶ ∏ᵢ cokernel (S i).arrow` is the greatest lower bound of `S : ι → Subobject A`. -/

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Geometry.Manifold.ConnectedSum.Smooth
+public import TauCeti.Geometry.Manifold.Instances.Sphere.Stereographic
 
 import TauCeti.Geometry.Euclidean.Inversion
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
@@ -54,8 +54,6 @@ a sphere is computed for either orientation of the sphere.
 * `TauCeti.IsComplementaryBall.connectedSumHomeomorph`: the homeomorphism from the connected sum
   with such a sphere to the other summand.
 * `TauCeti.IsComplementaryBall.connectedSumDiffeomorph`: the same map, as a `C^n` diffeomorphism.
-* `TauCeti.sphereBall v`: the ball of the unit sphere centred at `-v`, a rescaled inverse
-  stereographic projection.
 * `TauCeti.connectedSumSphereDiffeomorph`: the diffeomorphism `M # Sⁿ ≃ M`.
 
 ## Main results
@@ -254,7 +252,7 @@ variable {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {n : �
 punctured summand. -/
 theorem contMDiff_homeomorphPuncture_symm (ds' : IsLocalDiffeomorph 𝓘(ℝ, E) I n s') :
     ContMDiff I 𝓘(ℝ, E) n h.homeomorphPuncture.symm := by
-  refine ContMDiff.of_comp_isLocalDiffeomorph ds' h.homeomorphPuncture.symm.continuous ?_
+  refine (ds'.comp_contMDiff_iff h.homeomorphPuncture.symm.continuous).1 ?_
   convert contMDiff_subtypeVal (I := I) (n := n) (U := puncture s) using 1
   ext y
   obtain ⟨w, rfl⟩ := h.homeomorphPuncture.surjective y
@@ -264,8 +262,8 @@ theorem contMDiff_homeomorphPuncture_symm (ds' : IsLocalDiffeomorph 𝓘(ℝ, E)
 summand. -/
 theorem contMDiff_homeomorphPuncture (ds' : IsLocalDiffeomorph 𝓘(ℝ, E) I n s') :
     ContMDiff 𝓘(ℝ, E) I n h.homeomorphPuncture :=
-  ContMDiff.of_comp_isLocalDiffeomorph isLocalDiffeomorph_subtype_val
-    h.homeomorphPuncture.continuous (by convert ds'.contMDiff using 1; ext; simp)
+  (isLocalDiffeomorph_subtype_val.comp_contMDiff_iff h.homeomorphPuncture.continuous).1
+    (by convert ds'.contMDiff using 1; ext; simp)
 
 variable [IsManifold I n M] [IsManifold I n N]
   (he : IsOpenEmbedding e) (hs : IsOpenEmbedding s) (de : IsLocalDiffeomorph 𝓘(ℝ, E) I n e)
@@ -347,82 +345,12 @@ open Metric Module
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] {n : ℕ}
   [Fact (finrank ℝ F = n + 1)]
 
-/-- The **coordinate ball of the unit sphere centred at `-v`**: the inverse of the stereographic
-projection `stereographic' n v` from `v`, precomposed with the dilation by `2`. The dilation
-rescales Mathlib's projection so that the antipodal ball `w ↦ -sphereBall v (-w)` is this ball read
-through the inversion in the unit sphere, the gluing of the connected sum
-(`TauCeti.isComplementaryBall_sphereBall`). -/
-def sphereBall (v : sphere (0 : F) 1) (w : EuclideanSpace ℝ (Fin n)) : sphere (0 : F) 1 :=
-  (stereographic' n v).symm ((2 : ℝ) • w)
-
-/-- The coordinates of a point of the ball `sphereBall v`, in the ambient space. -/
-private theorem coe_sphereBall (v : sphere (0 : F) 1) (w : EuclideanSpace ℝ (Fin n)) :
-    (sphereBall v w : F) = (4 * ‖w‖ ^ 2 + 4)⁻¹ • ((8 : ℝ) •
-      ((OrthonormalBasis.fromOrthogonalSpanSingleton n (ne_zero_of_mem_unit_sphere v)).repr.symm w
-        : F) + (4 * ‖w‖ ^ 2 - 4) • (v : F)) := by
-  rw [sphereBall, stereographic'_symm_apply]
-  simp only [map_smul, Submodule.coe_smul, norm_smul, Submodule.norm_coe,
-    LinearIsometryEquiv.norm_map, Real.norm_ofNat, smul_add, smul_smul]
-  congr 2 <;> ring
-
-/-- The ball `sphereBall v` is centred at `-v`. -/
-@[simp]
-theorem sphereBall_zero (v : sphere (0 : F) 1) : sphereBall (n := n) v 0 = -v := by
-  ext
-  rw [coe_sphereBall]
-  simp only [norm_zero, map_zero, Submodule.coe_zero, smul_zero, zero_add, smul_smul,
-    coe_neg_sphere]
-  norm_num
-
-/-- Away from its centre, the ball `sphereBall v` read through the inversion in the unit sphere is
-the antipode of the ball `sphereBall v` read through `w ↦ -w`. -/
-theorem sphereBall_inversion (v : sphere (0 : F) 1) {w : EuclideanSpace ℝ (Fin n)} (hw : w ≠ 0) :
-    sphereBall v (inversion 0 1 w) = -sphereBall v (-w) := by
-  ext
-  have hw' : ‖w‖ ≠ 0 := norm_ne_zero_iff.2 hw
-  rw [coe_sphereBall, coe_neg_sphere, coe_sphereBall]
-  simp only [inversion, dist_zero_right, vsub_eq_sub, sub_zero, vadd_eq_add, add_zero, norm_smul,
-    norm_neg, map_smul, map_neg, Submodule.coe_smul, Submodule.coe_neg, smul_neg, smul_add,
-    smul_smul, neg_add, ← neg_smul, norm_pow, norm_div, norm_one, Real.norm_eq_abs, abs_norm]
-  congr 2
-  · field_simp; ring
-  · field_simp; ring
-
-/-- The ball `sphereBall v` covers the sphere except the point `v`. -/
-@[simp]
-theorem range_sphereBall (v : sphere (0 : F) 1) : range (sphereBall (n := n) v) = {v}ᶜ := by
-  have h2 : range (fun w : EuclideanSpace ℝ (Fin n) ↦ (2 : ℝ) • w) = univ :=
-    (Homeomorph.smulOfNeZero (2 : ℝ) two_ne_zero).surjective.range_eq
-  rw [← stereographic'_source (n := n) v, ← (stereographic' n v).symm_image_target_eq_source,
-    stereographic'_target, ← h2, ← range_comp]
-  rfl
-
-theorem isOpenEmbedding_sphereBall (v : sphere (0 : F) 1) :
-    IsOpenEmbedding (sphereBall (n := n) v) :=
-  ((stereographic' n v).symm.isOpenEmbedding (by simp)).comp
-    (Homeomorph.smulOfNeZero (2 : ℝ) two_ne_zero).isOpenEmbedding
-
-/-- The ball `sphereBall v` is a `C^m` local diffeomorphism, for every `m`. -/
-theorem isLocalDiffeomorph_sphereBall (v : sphere (0 : F) 1) (m : ℕ∞ω) :
-    IsLocalDiffeomorph (𝓡 n) (𝓡 n) m (sphereBall (n := n) v) := fun w ↦ by
-  have : IsManifold (𝓡 n) m (sphere (0 : F) 1) := .of_le le_top
-  have hchart : stereographic' n v ∈ IsManifold.maximalAtlas (𝓡 n) m (sphere (0 : F) 1) :=
-    IsManifold.subset_maximalAtlas ⟨v, rfl⟩
-  -- The dilation by `2`, as a diffeomorphism of the model space.
-  let δ : EuclideanSpace ℝ (Fin n) ≃ₘ^m⟮𝓡 n, 𝓡 n⟯ EuclideanSpace ℝ (Fin n) :=
-    { toEquiv := (Homeomorph.smulOfNeZero (2 : ℝ) two_ne_zero).toEquiv
-      contMDiff_toFun := (contDiff_const_smul (2 : ℝ)).contMDiff
-      contMDiff_invFun := (contDiff_const_smul (2⁻¹ : ℝ)).contMDiff }
-  exact (δ.isLocalDiffeomorph w).comp (hg :=
-    (stereographic' n v).isLocalDiffeomorphAt_symm_of_mem_maximalAtlas hchart (by simp))
-
 /-- **The antipodal ball is complementary.** The ball `w ↦ -sphereBall v (-w)`, centred at `v`, is
 complementary to the ball `sphereBall v` centred at `-v`: the two cover the sphere and are glued by
 the inversion in the unit sphere. -/
 theorem isComplementaryBall_sphereBall (v : sphere (0 : F) 1) :
     IsComplementaryBall (sphereBall (n := n) v) fun w ↦ -sphereBall v (-w) where
-  isOpenEmbedding := (Homeomorph.neg _).isOpenEmbedding.comp
-    ((isOpenEmbedding_sphereBall v).comp (Homeomorph.neg _).isOpenEmbedding)
+  isOpenEmbedding := isOpenEmbedding_neg_sphereBall_neg v
   range_eq := by
     ext x
     simp only [mem_range, sphereBall_zero, mem_compl_singleton_iff]
@@ -438,21 +366,6 @@ theorem isComplementaryBall_sphereBall (v : sphere (0 : F) 1) :
       obtain ⟨y, hy⟩ := this
       exact ⟨-y, by rw [neg_neg, hy, neg_neg]⟩
   apply_eq_inversion _ hw := (sphereBall_inversion v hw).symm
-
-/-- The antipodal ball `w ↦ -sphereBall v (-w)` is a `C^m` local diffeomorphism. -/
-theorem isLocalDiffeomorph_neg_sphereBall_neg (v : sphere (0 : F) 1) (m : ℕ∞ω) :
-    IsLocalDiffeomorph (𝓡 n) (𝓡 n) m fun w ↦ -sphereBall (n := n) v (-w) := fun w ↦ by
-  -- The antipodal maps of the model space and of the sphere, as diffeomorphisms.
-  let μ : EuclideanSpace ℝ (Fin n) ≃ₘ^m⟮𝓡 n, 𝓡 n⟯ EuclideanSpace ℝ (Fin n) :=
-    { toEquiv := Equiv.neg _
-      contMDiff_toFun := contDiff_neg.contMDiff
-      contMDiff_invFun := contDiff_neg.contMDiff }
-  let ν : sphere (0 : F) 1 ≃ₘ^m⟮𝓡 n, 𝓡 n⟯ sphere (0 : F) 1 :=
-    { toEquiv := Equiv.neg _
-      contMDiff_toFun := contMDiff_neg_sphere
-      contMDiff_invFun := contMDiff_neg_sphere }
-  exact (μ.isLocalDiffeomorph w).comp
-    (hg := (isLocalDiffeomorph_sphereBall v m (-w)).comp (hg := ν.isLocalDiffeomorph _))
 
 variable {M : Type*} [TopologicalSpace M] [T1Space M] [ChartedSpace (EuclideanSpace ℝ (Fin n)) M]
   {k : ℕ∞} [IsManifold (𝓡 n) k M] {e : EuclideanSpace ℝ (Fin n) → M}

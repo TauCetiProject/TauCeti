@@ -69,6 +69,8 @@ Its value at a nonzero `x` is `q ^ (-v_K(x))`, where `q` is the cardinality of t
   roots of unity of `K`.
 * `TauCeti.normalizedValuation_neg`: negation does not change the normalized valuation.
 * `TauCeti.even_toAdd_normalizedValuation_of_isSquare`: a square has even normalized valuation.
+* `TauCeti.valuation_eq_one_of_forall_exists_pow_eq`: a unit with `n`-th roots for arbitrarily
+  large `n` has valuation one.
 * `TauCeti.normalizedAbsoluteValue_apply_ne_zero`: the formula `|x|_K = q ^ (-v_K(x))`.
 * `TauCeti.isNonarchimedean_normalizedAbsoluteValue`: the normalized absolute value satisfies the
   strong triangle inequality.
@@ -140,7 +142,8 @@ def normalizedValuationWithZero : K →*₀ ℤᵐ⁰ :=
 of `valuation K` along `valueGroupWithZeroIsoInt K`. -/
 theorem discreteNormalization_valuation_eq_map :
     (valuation K).discreteNormalization =
-      (valuation K).map (valueGroupWithZeroIsoInt K : ValueGroupWithZero K →*₀o ℤᵐ⁰) := by
+      (valuation K).map
+        (.ofClass (valueGroupWithZeroIsoInt K) : ValueGroupWithZero K →*₀o ℤᵐ⁰) := by
   refine Valuation.eq_of_isEquiv_of_surjective (valuation K).discreteNormalization_surjective ?_ ?_
   · intro z
     obtain ⟨x, hx⟩ := ValuativeRel.valuation_surjective ((valueGroupWithZeroIsoInt K).symm z)
@@ -229,7 +232,7 @@ theorem toAdd_normalizedValuation_eq_ord (x : Kˣ) :
     (normalizedValuation K x).toAdd =
       Valuation.ord (valuation K).discreteNormalization (x : K) := by
   rw [toAdd_normalizedValuation_eq_neg_log, discreteNormalization_valuation_eq_map,
-    Valuation.ord_def, Valuation.map_apply, OrderMonoidWithZeroHom.coe_toOrderMonoidWithZeroHom]
+    Valuation.ord_def, Valuation.map_apply, OrderMonoidWithZeroHom.coe_ofClass]
 
 /-- On `Kˣ`, `(valuation K).intAddVal` agrees with `(normalizedValuation K x).toAdd`. -/
 @[simp]
@@ -278,6 +281,15 @@ theorem normalizedValuation_neg (x : Kˣ) :
 theorem even_toAdd_normalizedValuation_of_isSquare {a : Kˣ} (ha : IsSquare a) :
     Even (normalizedValuation K a).toAdd :=
   even_toAdd_iff.mpr (ha.map (normalizedValuation K))
+
+/-- A unit that has `n`-th roots for arbitrarily large `n` has valuation one. -/
+theorem valuation_eq_one_of_forall_exists_pow_eq {a : Kˣ}
+    (h : ∀ N : ℕ, ∃ n, N < n ∧ ∃ b : Kˣ, b ^ n = a) : valuation K (a : K) = 1 := by
+  -- The normalized valuation of `a` is an integer divisible by arbitrarily large integers.
+  rw [← normalizedValuation_eq_one_iff, ← toAdd_eq_zero]
+  obtain ⟨n, hn, b, rfl⟩ := h (normalizedValuation K a).toAdd.natAbs
+  rw [map_pow, toAdd_pow, nsmul_eq_mul] at hn ⊢
+  exact Int.eq_zero_of_dvd_of_natAbs_lt_natAbs (dvd_mul_right _ _) (by simpa using hn)
 
 /-- The normalized valuation reverses the order of Mathlib's valuation. -/
 theorem toAdd_normalizedValuation_le_iff_valuation_le (x y : Kˣ) :

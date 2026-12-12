@@ -241,6 +241,12 @@ noncomputable def toColimAlgHom (i : T.ι) : T.level i →ₐ[A] T.colim where
 theorem toColimAlgHom_apply (i : T.ι) (a : T.level i) : T.toColimAlgHom i a = T.toColim i a :=
   (rfl)
 
+/-- The `A`-algebra maps to the colimit are compatible with the transition maps. -/
+@[simp]
+theorem toColimAlgHom_comp_transition (h : i ≤ j) :
+    (T.toColimAlgHom j).comp (T.transition h) = T.toColimAlgHom i :=
+  AlgHom.ext (T.toColim_transition h)
+
 end Colimit
 
 section Transition

@@ -236,9 +236,9 @@ theorem IsAbundantWithTwoSpheres.homeomorph {Q' : Type} [TopologicalSpace Q'] {n
     (h : IsAbundantWithTwoSpheres Q n b) (e : Q ≃ₜ Q') : IsAbundantWithTwoSpheres Q' n (e b) := by
   obtain ⟨k, α, hα, hk⟩ := (isAbundantWithTwoSpheres_iff Q n b).1 h
   let H : C(C(Sphere2, Q), C(Sphere2, Q')) :=
-    ⟨fun f ↦ (e : C(Q, Q')).comp f, ContinuousMap.continuous_postcomp _⟩
+    ⟨fun f ↦ e.toContinuousMap.comp f, ContinuousMap.continuous_postcomp _⟩
   let H' : C(C(Sphere2, Q'), C(Sphere2, Q)) :=
-    ⟨fun f ↦ (e.symm : C(Q', Q)).comp f, ContinuousMap.continuous_postcomp _⟩
+    ⟨fun f ↦ e.symm.toContinuousMap.comp f, ContinuousMap.continuous_postcomp _⟩
   have hH : H'.comp H = ContinuousMap.id _ :=
     ContinuousMap.ext fun f ↦ ContinuousMap.ext fun s ↦ by simp [H, H']
   -- Composing with `e` lies over `e`, and the fibre of `e ∘ ev` over `e b` is that of `ev`

@@ -39,7 +39,7 @@ then back along the chosen path. -/
 theorem _root_.Homeomorph.homeomorphMulAutOfPath_apply (f : X ≃ₜ X) (δ : Path x (f x))
     (g : FundamentalGroup X x) :
     Homeomorph.homeomorphMulAutOfPath f δ g =
-      (fundamentalGroupMulEquivOfPath δ).symm (map (f : C(X, X)) x g) := by
+      (fundamentalGroupMulEquivOfPath δ).symm (map f.toContinuousMap x g) := by
   rw [Homeomorph.homeomorphMulAutOfPath, MulEquiv.trans_apply, homeomorphMulEquiv_apply,
     mapOfEq_rfl]
 
@@ -49,10 +49,11 @@ theorem _root_.Homeomorph.homeomorphMulAutOfPath_fromPath (f : X ≃ₜ X)
     (δ : Path x (f x)) (γ : Path x x) :
     Homeomorph.homeomorphMulAutOfPath f δ (fromPath (Path.Homotopic.Quotient.mk γ)) =
       fromPath (Path.Homotopic.Quotient.mk (δ.trans ((γ.map f.continuous).trans δ.symm))) := by
-  rw [Homeomorph.homeomorphMulAutOfPath_apply, TauCeti.FundamentalGroup.map_fromPath,
-    fundamentalGroupMulEquivOfPath_symm_apply,
-    Path.Homotopic.Quotient.mk_trans, Path.Homotopic.Quotient.mk_trans,
+  rw [Homeomorph.homeomorphMulAutOfPath_apply, TauCeti.FundamentalGroup.map_fromPath]
+  erw [fundamentalGroupMulEquivOfPath_symm_apply]
+  rw [Path.Homotopic.Quotient.mk_trans, Path.Homotopic.Quotient.mk_trans,
     Path.Homotopic.Quotient.mk_symm]
+  rfl
 
 /-- Transport back along a second path postcomposes the automorphism by conjugation with the
 loop traversing the first path and then reversing the second. -/
@@ -63,8 +64,9 @@ theorem _root_.Homeomorph.homeomorphMulAutOfPath_change (f : X ≃ₜ X) (δ δ'
   rw [← fundamentalGroupMulEquivOfPath_eq_conj, fundamentalGroupMulEquivOfPath_trans,
     fundamentalGroupMulEquivOfPath_symm]
   ext g : 1
-  simp only [MulAut.mul_apply, Homeomorph.homeomorphMulAutOfPath_apply, MulEquiv.trans_apply,
-    MulEquiv.apply_symm_apply]
+  simp only [MulAut.mul_apply, Homeomorph.homeomorphMulAutOfPath_apply, MulEquiv.trans_apply]
+  -- The basepoint `f x` appears as `f.toContinuousMap x`, which `simp` no longer unifies.
+  erw [MulEquiv.apply_symm_apply]
 
 /-- The path for a composite traverses the chosen path for the first homeomorphism followed
 by its image of the path for the second homeomorphism. -/
@@ -75,11 +77,12 @@ theorem _root_.Homeomorph.homeomorphMulAutOfPath_mul (f g : X ≃ₜ X)
   refine MulEquiv.ext fun a ↦ ?_
   calc
     _ = (fundamentalGroupMulEquivOfPath (δ.trans (ε.map f.continuous))).symm
-        (map ((f : C(X, X)).comp (g : C(X, X))) x a) :=
+        (map (f.toContinuousMap.comp g.toContinuousMap) x a) :=
       Homeomorph.homeomorphMulAutOfPath_apply (x := x) (f * g) (δ.trans (ε.map f.continuous)) a
     _ = (fundamentalGroupMulEquivOfPath δ).symm
-        (map (f : C(X, X)) x ((fundamentalGroupMulEquivOfPath ε).symm (map (g : C(X, X)) x a))) :=
-      ContinuousMap.map_comp_transport_symm (f : C(X, X)) (g : C(X, X)) δ ε a
+        (map f.toContinuousMap x
+            ((fundamentalGroupMulEquivOfPath ε).symm (map g.toContinuousMap x a))) :=
+      ContinuousMap.map_comp_transport_symm f.toContinuousMap g.toContinuousMap δ ε a
     _ = Homeomorph.homeomorphMulAutOfPath f δ (Homeomorph.homeomorphMulAutOfPath g ε a) := by
       rw [Homeomorph.homeomorphMulAutOfPath_apply g ε, Homeomorph.homeomorphMulAutOfPath_apply f δ]
     _ = _ := rfl
@@ -93,15 +96,16 @@ theorem _root_.Homeomorph.homeomorphMulAutOfPath_symm (f : X ≃ₜ X) (δ : Pat
   let β : Path (f.symm x) x := (δ.map f.symm.continuous).cast rfl (f.symm_apply_apply x).symm
   refine MulEquiv.ext fun a ↦ ?_
   calc
-    _ = (fundamentalGroupMulEquivOfPath β.symm).symm (map (f.symm : C(X, X)) x a) :=
+    _ = (fundamentalGroupMulEquivOfPath β.symm).symm (map f.symm.toContinuousMap x a) :=
       Homeomorph.homeomorphMulAutOfPath_apply f.symm β.symm a
-    _ = fundamentalGroupMulEquivOfPath β (map (f.symm : C(X, X)) x a) := by
+    _ = fundamentalGroupMulEquivOfPath β (map f.symm.toContinuousMap x a) := by
       rw [fundamentalGroupMulEquivOfPath_symm, MulEquiv.symm_symm]
     _ = (homeomorphMulEquiv f x).symm (fundamentalGroupMulEquivOfPath δ a) := by
       rw [homeomorphMulEquiv_symm_apply]
-      have h := mapOfEq_fundamentalGroupMulEquivOfPath (f.symm : C(X, X))
+      have h := mapOfEq_fundamentalGroupMulEquivOfPath f.symm.toContinuousMap
         (rfl : f.symm x = f.symm x) (f.symm_apply_apply x) δ a
-      simpa only [mapOfEq_rfl, β] using h.symm
+      erw [mapOfEq_rfl] at h
+      exact h.symm
     _ = _ := rfl
 
 /-- For the identity homeomorphism, a loop used for the path gives conjugation by its inverse.
@@ -134,25 +138,25 @@ theorem _root_.TauCeti.homeomorphMulAutOfPath_one (x : X) :
 /-- Appending the trace of a homotopy to the chosen path leaves the induced automorphism
 unchanged. -/
 theorem _root_.ContinuousMap.Homotopy.homeomorphMulAutOfPath_homotopy {f g : X ≃ₜ X}
-    (H : (f : C(X, X)).Homotopy (g : C(X, X))) (δ : Path x (f x)) :
+    (H : f.toContinuousMap.Homotopy g.toContinuousMap) (δ : Path x (f x)) :
     g.homeomorphMulAutOfPath (δ.trans (H.evalAt x)) = f.homeomorphMulAutOfPath δ := by
   ext a : 1
-  simp only [Homeomorph.homeomorphMulAutOfPath_apply, fundamentalGroupMulEquivOfPath_trans,
-    MulEquiv.symm_trans_apply]
-  rw [← H.fundamentalGroupMulEquivOfPath_evalAt_map x a, MulEquiv.symm_apply_apply]
+  simp only [Homeomorph.homeomorphMulAutOfPath_apply]
+  erw [fundamentalGroupMulEquivOfPath_trans, MulEquiv.symm_trans_apply,
+    ← H.fundamentalGroupMulEquivOfPath_evalAt_map x a, MulEquiv.symm_apply_apply]
 
 /-- The final homeomorphism of a homotopy from the identity induces the inner automorphism
 determined by the basepoint trace and the chosen return path. -/
 theorem _root_.ContinuousMap.Homotopy.homeomorphMulAutOfPath_eq_conj_of_homotopy {f : X ≃ₜ X}
-    (H : (ContinuousMap.id X).Homotopy (f : C(X, X))) (δ : Path x (f x)) :
+    (H : (ContinuousMap.id X).Homotopy f.toContinuousMap) (δ : Path x (f x)) :
     Homeomorph.homeomorphMulAutOfPath f δ =
       MulAut.conj (fromPath (Path.Homotopic.Quotient.mk ((H.evalAt x).trans δ.symm))) := by
   let η : Path x (f x) := H.evalAt x
   have h : Homeomorph.homeomorphMulAutOfPath f η = 1 := by
     ext a : 1
     have hm : fundamentalGroupMulEquivOfPath η (map (ContinuousMap.id X) x a) =
-        map (f : C(X, X)) x a := H.fundamentalGroupMulEquivOfPath_evalAt_map x a
-    have hm' : fundamentalGroupMulEquivOfPath η a = map (f : C(X, X)) x a :=
+        map f.toContinuousMap x a := H.fundamentalGroupMulEquivOfPath_evalAt_map x a
+    have hm' : fundamentalGroupMulEquivOfPath η a = map f.toContinuousMap x a :=
       (congrArg (fundamentalGroupMulEquivOfPath η) (DFunLike.congr_fun (map_id x) a)).symm.trans hm
     rw [Homeomorph.homeomorphMulAutOfPath_apply, ← hm', MulEquiv.symm_apply_apply, MulAut.one_apply]
   calc
@@ -170,7 +174,7 @@ theorem _root_.TauCeti.basedHomeomorphAction_eq_homeomorphMulAutOfPath (x : X)
   refine MulEquiv.ext fun a ↦ ?_
   have hf : f.val x = x := f.property
   exact (TauCeti.basedHomeomorphAction_apply x f a).trans
-    ((ContinuousMap.mapOfEq_eq_transport_const_symm (f.val : C(X, X)) hf a).symm.trans
+    ((ContinuousMap.mapOfEq_eq_transport_const_symm f.val.toContinuousMap hf a).symm.trans
       (Homeomorph.homeomorphMulAutOfPath_apply f.val ((Path.refl x).cast rfl hf) a).symm)
 
 end FundamentalGroup

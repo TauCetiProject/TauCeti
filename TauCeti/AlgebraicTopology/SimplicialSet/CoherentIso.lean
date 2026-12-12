@@ -8,7 +8,10 @@ module
 public import Mathlib.AlgebraicTopology.SimplicialSet.CoherentIso
 public import Mathlib.AlgebraicTopology.SimplicialSet.NerveCodiscrete
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
+public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Groupoid
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.NatTrans
+public import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration
+public import TauCeti.CategoryTheory.Codiscrete
 
 /-!
 # The standard edge in the coherent isomorphism
@@ -17,7 +20,9 @@ The inclusion of the forward edge into Mathlib's coherent isomorphism is a left 
 extension. Compatible contractions to the initial vertex give the lifting property by
 `SSet.exists_lift_cylinder_ι₀_of_mono`. This supplies extensions of edges into Kan
 complexes and supports the characterization of equivalence edges in quasicategories by
-extensions from the coherent isomorphism.
+extensions from the coherent isomorphism. The contraction also shows that the coherent
+isomorphism, a Kan complex as the nerve of a groupoid, maps to the point by a trivial
+fibration (`SSet.coherentIso.rlp_monomorphisms_of_isTerminal`).
 
 ## References
 
@@ -49,11 +54,8 @@ according to whether `s k` is `0` or `1`. -/
 lemma edgeInclusion_app_obj {n : ℕ} (s : (Δ[1] : SSet.{u}) _⦋n⦌) (k : Fin (n + 1)) :
     ((edgeInclusion.app _ s).obj k).as = ULift.up (decide (s k = 1)) := by
   rw [edgeInclusion, yonedaEquiv_symm_app]
-  -- Nerve reindexing is precomposition; no object-evaluation lemma is exposed for it.
-  have hobj : ((coherentIso.map (stdSimplex.objEquiv s).op hom.edge).obj k).as =
-      (hom.edge.obj (s k)).as := rfl
-  rw [hobj]
-  generalize hs : s k = a at *
+  refine (congrArg Codiscrete.as (nerve.map_obj (stdSimplex.objEquiv s) hom.edge k)).trans ?_
+  generalize s k = a
   fin_cases a <;> rfl
 
 instance : Mono edgeInclusion.{u} := by
@@ -86,15 +88,9 @@ lemma contraction_h_app_obj {n : ℕ}
     (p : coherentIso.{u} _⦋n⦌ × (Δ[1] : SSet.{u}) _⦋n⦌) (k : Fin (n + 1)) :
     dsimp% ((contraction.h.app _ p).obj k).as =
       if p.2 k = 0 then ULift.up false else (p.1.obj k).as := by
-  dsimp only [contraction, Homotopy.mk'_h]
-  -- The concrete-function wrapper of the cylinder component needs default transparency.
-  erw [NatTrans.nerveHomotopy_h_app]
-  -- Evaluate the uncurried functor on objects; the order-hom coercion and product
-  -- wrappers prevent rewriting this evaluation at implicit transparency.
-  change ((ComposableArrows.Mk₁.obj ((Functor.const WalkingIso).obj WalkingIso.zero)
-    (𝟭 WalkingIso) (p.2 k)).obj (p.1.obj k)).as = _
-  generalize hs : p.2 k = a
-  fin_cases a <;> rfl
+  simp only [contraction]
+  rw [Homotopy.mk'_h, NatTrans.nerveHomotopy_h_app_obj]
+  split_ifs <;> rfl
 
 /-- The contractions of the standard edge and coherent isomorphism agree on the edge. -/
 @[reassoc]
@@ -104,12 +100,8 @@ lemma edgeInclusion_contraction :
   ext ⟨⟨n⟩⟩ : 1
   apply ConcreteCategory.hom_ext
   rintro ⟨s, t⟩
-  -- Rewriting through Homotopy and the concrete-function wrappers needs default transparency.
-  erw [NatTrans.comp_app_apply, NatTrans.comp_app_apply, whiskerRight_app_apply]
-  apply Codiscrete.equivFun.injective
-  funext k
-  erw [Codiscrete.equivFun_apply, Codiscrete.equivFun_apply, contraction_h_app_obj,
-    edgeInclusion_app_obj, edgeInclusion_app_obj, stdSimplex.contraction_h_app_apply]
+  refine nerve.ext_of_isThin (funext fun k ↦ Codiscrete.ext ?_)
+  simp
   split_ifs <;> rfl
 
 /-- The standard edge is a left anodyne subcomplex of the coherent isomorphism. -/
@@ -138,5 +130,14 @@ theorem leftAnodyneExtensions_edgeInclusion : leftAnodyneExtensions edgeInclusio
 /-- The standard edge is an anodyne subcomplex of the coherent isomorphism. -/
 theorem anodyneExtensions_edgeInclusion : anodyneExtensions edgeInclusion.{u} :=
   leftAnodyneExtensions_le_anodyneExtensions _ leftAnodyneExtensions_edgeInclusion
+
+/-- The coherent isomorphism is a contractible Kan complex: its map to the point has the right
+lifting property with respect to all monomorphisms. -/
+theorem rlp_monomorphisms_of_isTerminal {T : SSet.{u}} (p : coherentIso.{u} ⟶ T)
+    (hT : IsTerminal T) : (MorphismProperty.monomorphisms SSet.{u}).rlp p := by
+  have : Fibration p := (isFibrant_iff_of_isTerminal p hT).1 inferInstance
+  exact (Shrinking.ofHomotopy (const x₀) (hT.hom_ext _ _)
+    (Homotopy.mk' contraction.h (by rw [comp_const, contraction.h₀])
+      contraction.h₁)).rlp_monomorphisms
 
 end SSet.coherentIso

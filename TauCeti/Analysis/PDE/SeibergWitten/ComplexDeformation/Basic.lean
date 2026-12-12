@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.ASDDeformation.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.AlmostComplex
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Metric
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.AlmostComplexType
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.AlmostKahler
 
 /-!
 # The complex-linear Seiberg–Witten deformation operator and principal-symbol homotopy
@@ -41,6 +43,8 @@ elliptic principal symbol as `δ₀`
 
 ## Main definitions
 
+* `TauCeti.SeibergWitten.deformationTargetEval`: the fibrewise evaluation of `Ω⁰(M) × Ω⁺(M)` at a
+  point, which determines an element (`TauCeti.SeibergWitten.ext_deformationTarget`).
 * `TauCeti.SeibergWitten.deformationTargetComplexStructure`: the global almost complex structure
   `J′` on `Ω⁰(M) × Ω⁺(M)`.
 * `TauCeti.SeibergWitten.complexDeformationOperator`: Taubes's complex-linear operator
@@ -63,6 +67,15 @@ elliptic principal symbol as `δ₀`
 * `TauCeti.SeibergWitten.deformationHomotopy_commutator_eq` and
   `TauCeti.SeibergWitten.deformationHomotopy_commutator_eq_deformationSymbol`: `[δ_t, · ∧ f] =
   [δ₀, · ∧ f]` evaluates fibrewise to `deformationSymbol` for all `t : ℝ`.
+* `TauCeti.SeibergWitten.`
+  `asdDeformationOperator_eq_zero_of_mextDeriv_eq_zero_of_mextDeriv_covectorComplexStructure` and
+  `TauCeti.SeibergWitten.`
+  `complexDeformationOperator_eq_zero_of_mextDeriv_eq_zero_of_mextDeriv_covectorComplexStructure`:
+  when the Kähler form is closed, a closed one-form `a` with `J₁ a` closed lies in the kernels of
+  `δ₀` and `δ_ω`.
+* `TauCeti.SeibergWitten.complexDeformationOperator_eq_zero_of_inner_eq_eval₂`: for a metric
+  `g(u, w) = σ(u, J w)` with `σ` closed, a closed one-form `a` with `J₁ a` closed lies in the
+  kernel of `δ_ω`.
 
 ## References
 
@@ -83,7 +96,7 @@ open scoped Manifold ContDiff RealInnerProductSpace Topology
 
 namespace TauCeti.SeibergWitten
 
-section PrivateHelpers
+section FibreEvaluation
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
@@ -124,7 +137,7 @@ variable [FiniteDimensional ℝ E]
 
 /-- Fibrewise evaluation `(g, η) ↦ (g(x), (alternatingFormEquiv (T_x M) 2).symm η_x)` on
 `Ω⁰(M) × Ω⁺(M)`, bundled as a linear map. -/
-private def deformationTargetEval (o : Manifold.Orientation I M (Fin (2 + 2))) (x : M) :
+def deformationTargetEval (o : Manifold.Orientation I M (Fin (2 + 2))) (x : M) :
     letI := o.fact_finrank_tangentSpace x
     haveI : FiniteDimensional ℝ (TangentSpace I x) :=
       VectorBundle.finiteDimensional ℝ E (TangentSpace I) x
@@ -136,7 +149,7 @@ private def deformationTargetEval (o : Manifold.Orientation I M (Fin (2 + 2))) (
   (zeroFormEval x).prodMap (twoFormBivectorEval x ∘ₗ (SmoothForm.selfDualForms o).subtype)
 
 @[simp]
-private theorem deformationTargetEval_apply (o : Manifold.Orientation I M (Fin (2 + 2))) (x : M)
+theorem deformationTargetEval_apply (o : Manifold.Orientation I M (Fin (2 + 2))) (x : M)
     (p : SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o) :
     (letI := o.fact_finrank_tangentSpace x
      haveI : FiniteDimensional ℝ (TangentSpace I x) :=
@@ -150,7 +163,7 @@ private theorem deformationTargetEval_apply (o : Manifold.Orientation I M (Fin (
   (rfl)
 
 /-- Fibrewise extensionality for elements of `Ω⁰(M) × Ω⁺(M)` read via `deformationTargetEval`. -/
-private theorem ext_deformationTarget (o : Manifold.Orientation I M (Fin (2 + 2)))
+theorem ext_deformationTarget (o : Manifold.Orientation I M (Fin (2 + 2)))
     {p q : SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o}
     (h : ∀ x : M, deformationTargetEval o x p = deformationTargetEval o x q) :
     p = q := by
@@ -167,7 +180,7 @@ end TargetEval
 
 end TwoFormBivectorEval
 
-end PrivateHelpers
+end FibreEvaluation
 
 /-! ### Target almost complex structure on `Ω⁰(M) × Ω⁺(M)` -/
 
@@ -393,7 +406,7 @@ theorem inner_deformationTargetComplexStructure_left (J : SmoothAlmostComplexStr
     (deformationTargetComplexStructure o J hJo q) x
   rw [AlmostComplexStructure.apply_apply] at h
   simp only [Prod.fst_neg, Prod.snd_neg, Submodule.coe_neg, Pi.neg_apply,
-    ContinuousAlternatingMap.neg_apply, LinearMap.map_neg, mul_neg] at h
+    neg_apply, LinearMap.map_neg, mul_neg] at h
   linarith
 
 /-- `deformationTargetComplexStructure o J hJo` commutes with right multiplication by smooth
@@ -602,6 +615,63 @@ theorem deformationHomotopy_commutator_eq_deformationSymbol
          (Riemannian.Tensor.rieszDual (I := I) x (SmoothForm.degreeOneEquiv a x))) := by
   rw [deformationHomotopy_commutator_eq]
   exact asdDeformationOperator_commutator_eq_deformationSymbol o a f x
+
+/-! ### Closed one-forms with closed `J`-rotation -/
+
+/-- **Closed one-forms with closed `J`-rotation lie in `ker δ₀`**: on an oriented Riemannian
+four-manifold with a compatible almost complex structure `J` whose Kähler form is closed, a closed
+smooth one-form `a` with `J₁ a` closed is also coclosed
+(`TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.`
+`codifferential_eq_zero_of_mextDeriv_covectorComplexStructure_eq_zero`), so `δ₀ a = 0`. -/
+theorem asdDeformationOperator_eq_zero_of_mextDeriv_eq_zero_of_mextDeriv_covectorComplexStructure
+    {o : Manifold.Orientation I M (Fin (2 + 2))} {J : SmoothAlmostComplexStructure I M}
+    (hJo : J.IsCompatibleOrientation o)
+    (hω : mextDerivₗ I 2 (J.kahlerTwoForm hJo.inner_apply_apply) = 0) {a : SmoothForm I M ℝ 1}
+    (ha : mextDerivₗ I 1 a = 0) (hJa : mextDerivₗ I 1 (J.covectorComplexStructure a) = 0) :
+    asdDeformationOperator o a = 0 := by
+  refine Prod.ext ?_ (Subtype.ext ?_)
+  · rw [asdDeformationOperator_apply_fst,
+      hJo.codifferential_eq_zero_of_mextDeriv_covectorComplexStructure_eq_zero hω hJa, neg_zero,
+      Prod.fst_zero]
+  · rw [coe_asdDeformationOperator_apply_snd, ha, _root_.map_zero, smul_zero, Prod.snd_zero,
+      ZeroMemClass.coe_zero]
+
+/-- **Closed one-forms with closed `J`-rotation lie in `ker δ_ω`**: on an oriented Riemannian
+four-manifold with a compatible almost complex structure `J` whose Kähler form is closed, a closed
+smooth one-form `a` with `J₁ a` closed satisfies `δ_ω a = 0`, since both `a` and `J₁ a` lie in
+`ker δ₀`. So `a` and `J₁ a` span a complex line in the kernel of Taubes's complex-linear
+operator. -/
+theorem
+    complexDeformationOperator_eq_zero_of_mextDeriv_eq_zero_of_mextDeriv_covectorComplexStructure
+    {o : Manifold.Orientation I M (Fin (2 + 2))} {J : SmoothAlmostComplexStructure I M}
+    (hJo : J.IsCompatibleOrientation o)
+    (hω : mextDerivₗ I 2 (J.kahlerTwoForm hJo.inner_apply_apply) = 0) {a : SmoothForm I M ℝ 1}
+    (ha : mextDerivₗ I 1 a = 0) (hJa : mextDerivₗ I 1 (J.covectorComplexStructure a) = 0) :
+    complexDeformationOperator o J hJo a = 0 := by
+  have hJJa : mextDerivₗ I 1 (J.covectorComplexStructure (J.covectorComplexStructure a)) = 0 := by
+    rw [AlmostComplexStructure.apply_apply, map_neg, ha, neg_zero]
+  rw [complexDeformationOperator_apply,
+    asdDeformationOperator_eq_zero_of_mextDeriv_eq_zero_of_mextDeriv_covectorComplexStructure
+      hJo hω ha hJa,
+    asdDeformationOperator_eq_zero_of_mextDeriv_eq_zero_of_mextDeriv_covectorComplexStructure
+      hJo hω hJa hJJa,
+    _root_.map_zero, sub_zero, smul_zero]
+
+/-- **Closed one-forms with closed `J`-rotation lie in `ker δ_ω` for the metric of a closed
+compatible form.** Let the metric of an oriented four-manifold be `g(u, w) = σ(u, J w)` for a
+closed two-form `σ`, with `J` compatible with the metric and the orientation. Then the Kähler form
+of `J` is `σ`, and a closed one-form `a` whose rotation `J₁ a` is closed satisfies `δ_ω a = 0`. -/
+theorem complexDeformationOperator_eq_zero_of_inner_eq_eval₂
+    {o : Manifold.Orientation I M (Fin (2 + 2))} {J : SmoothAlmostComplexStructure I M}
+    (hJo : J.IsCompatibleOrientation o) {σ : SmoothTwoForm I M} (hσ : σ.IsClosed)
+    (hg : ∀ x u w, ⟪u, w⟫ = σ.eval₂ x u (J x w)) {a : SmoothForm I M ℝ 1}
+    (ha : mextDerivₗ I 1 a = 0) (hJa : mextDerivₗ I 1 (J.covectorComplexStructure a) = 0) :
+    complexDeformationOperator o J hJo a = 0 := by
+  refine
+    complexDeformationOperator_eq_zero_of_mextDeriv_eq_zero_of_mextDeriv_covectorComplexStructure
+      hJo ?_ ha hJa
+  rw [SmoothAlmostComplexStructure.kahlerTwoForm_eq_of_inner_eq hg]
+  exact (SmoothForm.isClosed_iff_mextDerivₗ_eq_zero σ).1 hσ
 
 end ComplexOperator
 

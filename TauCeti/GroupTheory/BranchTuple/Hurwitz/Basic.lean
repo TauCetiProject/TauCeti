@@ -450,11 +450,11 @@ def hurwitzAction : BraidGroup r →* Equiv.Perm (NielsenClass A r) where
         BranchTuple.hurwitzAction_smul]
   map_one' := by
     ext q
-    induction q using Quotient.inductionOn'
+    induction q using Quotient.inductionOn
     simp
   map_mul' b b' := by
     ext q
-    induction q using Quotient.inductionOn'
+    induction q using Quotient.inductionOn
     simp
 
 /-- The Hurwitz action on Nielsen classes is computed on representatives. -/

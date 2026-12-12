@@ -16,7 +16,7 @@ natural-number multiplicities and by named finite-set constructors. A finite col
 gives the divisor `Σ nₓ[x]`.
 
 The API records the coefficient, support, degree, weighted degree, pushforward, and degree-zero
-normal forms.
+normal forms, and that `ofFinsupp` is injective with every effective divisor in its image.
 
 No external mathematics is vendored; the proofs use Tau Ceti's `WeilDivisor.ofPoint`, `degree`,
 `weightedDegree`, and `pushforward` API together with Mathlib's finite-sum lemmas.
@@ -66,6 +66,38 @@ those multiplicities. -/
 @[simp]
 lemma support_ofFinsupp (m : X →₀ ℕ) : (ofFinsupp m : WeilDivisor X).support = m.support :=
   Finsupp.support_mapRange_of_injective (by simp) m Nat.cast_injective
+
+/-- Finitely supported natural multiplicities are determined by their divisor. -/
+lemma ofFinsupp_injective : Function.Injective (ofFinsupp : (X →₀ ℕ) → WeilDivisor X) :=
+  Finsupp.mapRange_injective _ Nat.cast_zero Nat.cast_injective
+
+/-- An effective divisor is the divisor of its coefficients read as natural numbers. -/
+lemma ofFinsupp_mapRange_toNat_of_nonneg {D : WeilDivisor X} (hD : 0 ≤ D) :
+    ofFinsupp (Finsupp.mapRange Int.toNat Int.toNat_zero D) = D :=
+  ext fun x ↦ by
+    rw [coeff_ofFinsupp, Finsupp.mapRange_apply, ← coeff_eq_apply]
+    exact Int.toNat_of_nonneg (coeff_nonneg hD x)
+
+/-- Nonnegative Weil divisors are equivalent to finitely supported natural multiplicities. -/
+def nonnegEquivFinsupp : {D : WeilDivisor X // 0 ≤ D} ≃ (X →₀ ℕ) where
+  toFun D := D.val.mapRange Int.toNat Int.toNat_zero
+  invFun m := ⟨ofFinsupp m, ofFinsupp_nonneg m⟩
+  left_inv D := Subtype.ext (ofFinsupp_mapRange_toNat_of_nonneg D.property)
+  right_inv m := by
+    ext x
+    simp only [Finsupp.mapRange_apply, ← coeff_eq_apply, coeff_ofFinsupp, Int.toNat_natCast]
+
+/-- The natural multiplicity is the nonnegative integer coefficient. -/
+@[simp]
+lemma nonnegEquivFinsupp_apply (D : {D : WeilDivisor X // 0 ≤ D}) (x : X) :
+    nonnegEquivFinsupp D x = (coeff D.val x).toNat := by
+  simp only [nonnegEquivFinsupp, Equiv.coe_fn_mk, Finsupp.mapRange_apply, coeff_eq_apply]
+
+/-- The inverse constructs the divisor with the given multiplicities. -/
+@[simp]
+lemma nonnegEquivFinsupp_symm_apply (m : X →₀ ℕ) :
+    (nonnegEquivFinsupp.symm m).val = ofFinsupp m := by
+  rfl
 
 /-- A divisor from finitely supported multiplicities is the corresponding sum of point divisors
 over the support. -/

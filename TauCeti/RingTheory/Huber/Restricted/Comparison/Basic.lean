@@ -206,10 +206,9 @@ variable {I : Ideal R}
 private theorem map_gaussEquiv_symm_ideal_pow (I : Ideal R) (m : ℕ) :
     I.map (weightedC _ isWeightFamily_one_weight) ^ m =
       (I.map (algebraMap R (Tate k R)) ^ m).map
-        (restrictedMvPowerSeriesGaussEquiv (n := k) (R := R)).symm := by
-  rw [Ideal.map_pow,
-    ← Ideal.map_coe (f := (restrictedMvPowerSeriesGaussEquiv (n := k) (R := R)).symm),
-    Ideal.map_map]
+        ((restrictedMvPowerSeriesGaussEquiv (n := k) (R := R)).symm : Tate k R →+*
+          weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set R)) isWeightFamily_one_weight) := by
+  rw [Ideal.map_pow, Ideal.map_map]
   refine congrArg (· ^ m) (congrArg (Ideal.map · I) (RingHom.ext fun r ↦ ?_))
   apply (restrictedMvPowerSeriesGaussEquiv (n := k) (R := R)).injective
   simp
@@ -266,8 +265,8 @@ noncomputable def quotientPowIsRestrictedEquivMvPolynomialQuotient
     (Tate k R ⧸ I.map (algebraMap R (Tate k R)) ^ m) ≃ₐ[R] MvPolynomial (Fin k) (R ⧸ I ^ m) :=
   (Ideal.quotientEquivAlg _ _ (restrictedMvPowerSeriesGaussAlgEquiv (n := k) (R := R)).symm
       ((map_gaussEquiv_symm_ideal_pow I m).trans <| congrArg (Ideal.map · _) <|
-        congrArg RingEquiv.symm <| RingEquiv.ext fun x ↦
-          (congrFun coe_restrictedMvPowerSeriesGaussAlgEquiv x).symm)).trans
+        RingHom.ext fun x ↦
+          (congrFun coe_restrictedMvPowerSeriesGaussAlgEquiv_symm x).symm)).trans
     (quotientPowRestrictedEquivMvPolynomialQuotient hI hfg m)
 
 /-- `quotientPowIsRestrictedEquivMvPolynomialQuotient` computes reduction modulo `I ^ m`. -/
@@ -516,7 +515,7 @@ theorem ker_isRestrictedReduction_pow (hI : IsAdic I) (hfg : I.FG) (m : ℕ) :
   have hker : RingHom.ker ((I ^ m).isRestrictedReduction (σ := Fin k) (hI.isOpen_pow m)) =
       (RingHom.ker ((I ^ m).restrictedReduction (k := k) (hI.isOpen_pow m))).map e := by
     ext f
-    rw [Ideal.mem_map_iff_of_surjective e e.surjective]
+    rw [Ideal.mem_map_iff_of_surjective (RingHomClass.toRingHom e) e.surjective]
     refine ⟨fun hf ↦ ⟨e.symm f, ?_, e.apply_symm_apply f⟩, ?_⟩
     · rw [RingHom.mem_ker] at hf ⊢; simpa [e] using hf
     · rintro ⟨g, hg, rfl⟩; rw [RingHom.mem_ker] at hg ⊢; simpa [e] using hg
@@ -542,7 +541,7 @@ noncomputable def quotientIsRestrictedPowEquivMvPolynomialQuotient (hI : IsAdic 
   let e := (Ideal.quotEquivOfEq (ker_isRestrictedReduction_pow (k := k) hI hfg m).symm).trans
     (((I ^ m).isRestrictedReduction (hI.isOpen_pow m)).quotientKerEquivOfSurjective
       ((I ^ m).isRestrictedReduction_surjective (hI.isOpen_pow m)))
-  refine AlgEquiv.ofRingEquiv (f := e) fun r ↦ ?_
+  refine AlgEquiv.ofCommutes (e := e) fun r ↦ ?_
   have he : e (algebraMap R _ r) =
       (I ^ m).isRestrictedReduction (hI.isOpen_pow m) (algebraMap R _ r) := by
     rw [← Ideal.Quotient.mk_algebraMap]
@@ -589,7 +588,7 @@ theorem
       I.map (weightedC _ isWeightFamily_one_weight) ^ m) :
     quotientIsRestrictedPowEquivMvPolynomialQuotient hI hfg m
         (Ideal.quotientEquivAlg _ _ restrictedMvPowerSeriesGaussAlgEquiv
-          (by simp [Ideal.map_pow, Ideal.map_coe, ← algebraMap_weightedRestrictedSubring,
+          (by simp [Ideal.map_pow, ← algebraMap_weightedRestrictedSubring,
             Ideal.map_map_algebraMap]) q) =
       quotientRestrictedPowEquivMvPolynomialQuotient hI hfg m q := by
   obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective q; simp
@@ -604,7 +603,7 @@ theorem
       I.map (weightedC _ isWeightFamily_one_weight)) :
     quotientIsRestrictedEquivMvPolynomialQuotient hI hfg
         (Ideal.quotientEquivAlg _ _ restrictedMvPowerSeriesGaussAlgEquiv
-          (by simp [Ideal.map_coe, ← algebraMap_weightedRestrictedSubring,
+          (by simp [← algebraMap_weightedRestrictedSubring,
             Ideal.map_map_algebraMap]) q) =
       quotientRestrictedEquivMvPolynomialQuotient hI hfg q := by
   obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective q; simp
@@ -682,7 +681,7 @@ theorem
       I.map (algebraMap R (restrictedMvPowerSeriesCompletion k R)) ^ m) :
     quotientIsRestrictedPowEquivMvPolynomialQuotient hI hfg m
         (Ideal.quotientEquivAlg _ _ restrictedMvPowerSeriesCompletionGaussAlgEquiv
-          (by simp [Ideal.map_pow, Ideal.map_coe, Ideal.map_map_algebraMap]) q) =
+          (by simp [Ideal.map_pow, Ideal.map_map_algebraMap]) q) =
       quotientRestrictedCompletionPowEquivMvPolynomialQuotient hI hfg m q := by
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective q; simp
 
@@ -696,7 +695,7 @@ theorem
       I.map (algebraMap R (restrictedMvPowerSeriesCompletion k R))) :
     quotientIsRestrictedEquivMvPolynomialQuotient hI hfg
         (Ideal.quotientEquivAlg _ _ restrictedMvPowerSeriesCompletionGaussAlgEquiv
-          (by simp [Ideal.map_coe, Ideal.map_map_algebraMap]) q) =
+          (by simp [Ideal.map_map_algebraMap]) q) =
       quotientRestrictedCompletionEquivMvPolynomialQuotient hI hfg q := by
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective q; simp
 

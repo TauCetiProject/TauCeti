@@ -131,13 +131,14 @@ theorem coeff_restrict {Γ' : Subgroup SL(2, ℤ)} (h : Γ' ≤ Γ) (f : HalfInt
 `Im z = 1`: `a(n) = e^{2πn} c_n(x ↦ f(x + i))`. -/
 theorem coeff_eq_exp_mul_fourierCoeffOn (f : HalfIntegralForm k Γ) (n : ℤ) :
     coeff f n = Real.exp (2 * π * n) *
-      fourierCoeffOn one_pos (fun x : ℝ ↦ f ⟨x + (1 : ℝ) * UpperHalfPlane.I, by simp⟩) n := by
-  rw [coeff_def, fourierCoeffOn_eq_integral, sub_zero, div_one, one_smul,
+      AddCircle.fourierCoeffOn one_pos
+        (fun x : ℝ ↦ f ⟨x + (1 : ℝ) * I, by simp⟩) n := by
+  rw [coeff_def, AddCircle.fourierCoeffOn_eq_integral, sub_zero, div_one, one_smul,
     ← intervalIntegral.integral_const_mul]
   refine intervalIntegral.integral_congr fun x _ ↦ ?_
-  have hz : (⟨x + (1 : ℝ) * UpperHalfPlane.I, by simp⟩ : ℍ) = ⟨x + I, by simp⟩ :=
+  have hz : (⟨x + (1 : ℝ) * I, by simp⟩ : ℍ) = ⟨x + I, by simp⟩ :=
     UpperHalfPlane.ext (by simp)
-  simp only [hz, fourier_coe_apply, smul_eq_mul, ofReal_exp]
+  simp only [hz, AddCircle.fourier_coe_apply, smul_eq_mul, ofReal_exp]
   rw [mul_comm, ← mul_assoc, ← exp_add]
   congr 2
   push_cast
@@ -239,7 +240,7 @@ theorem coeff_thetaPow_zero (n : ℤ) :
     simpa [ZLattice.thetaSeries_span_one, hq, τ₂] using
       ZLattice.hasSum_thetaSeries_span_one_qParam τ₂
   rw [coeff_natCast_eq_qExpansion_coeff _ hT,
-    ← TauCeti.UpperHalfPlane.qExpansion_coeff_unique one_pos
+    ← UpperHalfPlane.qExpansion_coeff_unique one_pos
       (analyticAt_cuspFunction_zero one_pos ((thetaPow 0).periodic_comp_ofComplex hT)
         (thetaPow 0).holo (thetaPow 0).isBoundedAtImInfty) hsum m]
   simp [Int.isSquare_natCast_iff]

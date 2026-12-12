@@ -54,6 +54,13 @@ Linear isometries commute with the Gram-Schmidt process, normalized or not.
   a family of vectors depending continuously on a parameter, up to the index, is continuous at
   every parameter where the relevant initial segment of the family is linearly independent, with
   `ContinuousAt`, `ContinuousOn` and `Continuous` variants for the normalized process.
+* `TauCeti.inner_gramSchmidt_eq_inner_of_inner_eq_zero`, `TauCeti.norm_gramSchmidt_le_norm`,
+  `TauCeti.norm_gramSchmidt_mem_Icc_of_inner_eq_zero` — pairing with a vector orthogonal to the
+  earlier inputs is unchanged by Gram-Schmidt, giving a lower norm bound; the original input
+  always gives an upper norm bound.
+* `InnerProductSpace.exists_norm_gramSchmidt_le_norm_of_mem_span_int` — a nonzero integer
+  combination of a family is at least as long as one of its Gram–Schmidt residuals, so the
+  shortest residual of a lattice basis bounds the lattice's minimum from below.
 * `InnerProductSpace.inner_gramSchmidt_eq_norm_sq`,
   `InnerProductSpace.inner_gramSchmidtNormed_eq_norm`,
   `InnerProductSpace.inner_gramSchmidtOrthonormalBasis_eq_norm`,
@@ -89,6 +96,23 @@ theorem _root_.Module.Basis.repr_gramSchmidt_self_eq_one (b : Basis ι 𝕜 E) (
   rw [Finset.sum_eq_zero (fun j hj ↦ ?_), add_zero] at h
   · exact h.symm
   · rw [gramSchmidt_triangular (Finset.mem_Iio.mp hj) b, mul_zero]
+
+/-- Pairing with a vector orthogonal to the earlier inputs is unchanged by Gram–Schmidt. -/
+theorem inner_gramSchmidt_eq_inner_of_inner_eq_zero {f : ι → E} {i : ι} {u : E}
+    (hu : ∀ j < i, inner 𝕜 u (f j) = 0) :
+    inner 𝕜 u (gramSchmidt 𝕜 f i) = inner 𝕜 u (f i) := by
+  have hspan : (Submodule.span 𝕜 (f '' Set.Iio i)) ⟂ Submodule.span 𝕜 {u} := by
+    rw [Submodule.isOrtho_span]
+    rintro _ ⟨j, hj, rfl⟩ _ rfl
+    exact inner_eq_zero_symm.mp (hu j hj)
+  have h (j : ι) (hj : j ∈ Finset.Iio i) : inner 𝕜 u (gramSchmidt 𝕜 f j) = 0 := by
+    refine hspan ?_ u (Submodule.mem_span_singleton_self u)
+    rw [← span_gramSchmidt_Iio 𝕜 f i]
+    exact Submodule.subset_span ⟨j, Finset.mem_Iio.mp hj, rfl⟩
+  have he := congrArg (inner 𝕜 u) (gramSchmidt_def'' 𝕜 f i)
+  simp only [inner_add_right, inner_sum, inner_smul_right] at he
+  rw [Finset.sum_eq_zero (fun j hj ↦ by rw [h j hj, mul_zero]), add_zero] at he
+  exact he.symm
 
 end TauCeti
 
@@ -134,11 +158,60 @@ attribute [local instance] IsWellOrder.toHasWellFounded
 @[simp]
 theorem inner_gramSchmidt_eq_norm_sq (f : ι → E) (j : ι) :
     inner 𝕜 (gramSchmidt 𝕜 f j) (f j) = (‖gramSchmidt 𝕜 f j‖ : 𝕜) ^ 2 := by
-  have h := congrArg (fun w ↦ inner 𝕜 (gramSchmidt 𝕜 f j) w) (gramSchmidt_def'' 𝕜 f j)
-  simp only [inner_add_right, inner_sum, inner_smul_right] at h
-  rw [Finset.sum_eq_zero (fun i hi ↦ ?_), add_zero] at h
-  · simpa only [inner_self_eq_norm_sq_to_K] using h
-  · rw [gramSchmidt_orthogonal 𝕜 f (ne_of_gt (Finset.mem_Iio.mp hi)), mul_zero]
+  simpa only [inner_self_eq_norm_sq_to_K] using
+    (TauCeti.inner_gramSchmidt_eq_inner_of_inner_eq_zero
+      (u := gramSchmidt 𝕜 f j) (fun i hi ↦ gramSchmidt_inv_triangular 𝕜 f hi)).symm
+
+/-- The length of a Gram–Schmidt residual is at most the length of its original input. -/
+theorem _root_.TauCeti.norm_gramSchmidt_le_norm {f : ι → E} {i : ι} :
+    ‖gramSchmidt 𝕜 f i‖ ≤ ‖f i‖ := by
+  by_cases h : gramSchmidt 𝕜 f i = 0
+  · simp [h]
+  · have hb := norm_inner_le_norm (𝕜 := 𝕜) (gramSchmidt 𝕜 f i) (f i)
+    rw [inner_gramSchmidt_eq_norm_sq, norm_pow, RCLike.norm_of_nonneg (norm_nonneg _),
+      sq] at hb
+    exact le_of_mul_le_mul_left hb (norm_pos_iff.mpr h)
+
+/-- A triangular test pairing bounds a Gram–Schmidt residual from below, while the original
+input bounds it from above. The lower bound is zero for the zero test vector. -/
+theorem _root_.TauCeti.norm_gramSchmidt_mem_Icc_of_inner_eq_zero {f : ι → E} {i : ι} {u : E}
+    (hu : ∀ j < i, inner 𝕜 u (f j) = 0) :
+    ‖gramSchmidt 𝕜 f i‖ ∈ Set.Icc (‖inner 𝕜 u (f i)‖ / ‖u‖) ‖f i‖ := by
+  refine ⟨?_, TauCeti.norm_gramSchmidt_le_norm⟩
+  rw [← TauCeti.inner_gramSchmidt_eq_inner_of_inner_eq_zero hu]
+  exact div_le_of_le_mul₀ (norm_nonneg _) (norm_nonneg _) (by
+    simpa only [mul_comm] using norm_inner_le_norm (𝕜 := 𝕜) u (gramSchmidt 𝕜 f i))
+
+/-- A nonzero integer combination of a family is at least as long as one of the family's
+Gram–Schmidt residuals. In particular, when the residuals of a basis of a lattice all have length
+at least `r`, so does every nonzero lattice vector. The family need not be linearly independent. -/
+theorem exists_norm_gramSchmidt_le_norm_of_mem_span_int {f : ι → E} {x : E}
+    (hx : x ∈ Submodule.span ℤ (Set.range f)) (hx0 : x ≠ 0) :
+    ∃ k, ‖gramSchmidt 𝕜 f k‖ ≤ ‖x‖ := by
+  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hx
+  have hc : c.support.Nonempty := by
+    rw [Finsupp.support_nonempty_iff]
+    rintro rfl
+    simp at hx0
+  -- Pair `x` with the residual at the largest index `k` with a nonzero coefficient: the earlier
+  -- inputs are orthogonal to it, so only `c k • f k` contributes.
+  set k := c.support.max' hc
+  have hk : c k ≠ 0 := Finsupp.mem_support_iff.mp (c.support.max'_mem hc)
+  have hinner : inner 𝕜 (gramSchmidt 𝕜 f k) (c.sum fun i a ↦ a • f i) =
+      (c k : 𝕜) * (‖gramSchmidt 𝕜 f k‖ : 𝕜) ^ 2 := by
+    simp_rw [Finsupp.sum, inner_sum, ← Int.cast_smul_eq_zsmul 𝕜, inner_smul_right]
+    rw [Finset.sum_eq_single k (fun i hi hik ↦ ?_) (fun h ↦ absurd hk (by simpa using h)),
+      inner_gramSchmidt_eq_norm_sq]
+    rw [gramSchmidt_inv_triangular 𝕜 f (lt_of_le_of_ne (c.support.le_max' i hi) hik), mul_zero]
+  have hcs := norm_inner_le_norm (𝕜 := 𝕜) (gramSchmidt 𝕜 f k) (c.sum fun i a ↦ a • f i)
+  rw [hinner] at hcs
+  simp only [norm_mul, norm_pow, RCLike.norm_ofReal, abs_norm] at hcs
+  have h1 : (1 : ℝ) ≤ ‖(c k : 𝕜)‖ := by
+    rw [← RCLike.ofReal_intCast, RCLike.norm_ofReal]
+    exact_mod_cast Int.one_le_abs hk
+  refine ⟨k, le_of_not_gt fun hlt ↦ ?_⟩
+  have hpos : 0 < ‖gramSchmidt 𝕜 f k‖ := (norm_nonneg _).trans_lt hlt
+  nlinarith [mul_lt_mul_of_pos_left hlt hpos]
 
 /-- The normalized Gram–Schmidt vector paired with its original input has residual norm. -/
 @[simp]

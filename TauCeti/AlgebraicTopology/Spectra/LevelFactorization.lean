@@ -10,8 +10,8 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.PrismRealization
 public import TauCeti.AlgebraicTopology.Spectra.Colimits
 public import TauCeti.AlgebraicTopology.Spectra.Limits
 public import TauCeti.AlgebraicTopology.Spectra.Suspension
-public import TauCeti.CategoryTheory.LiftingProperties.Under
 public import TauCeti.CategoryTheory.MorphismProperty.LiftingProperty
+public import Mathlib.CategoryTheory.LiftingProperties.Over
 public import Mathlib.CategoryTheory.Presentable.Finite
 
 import Mathlib.AlgebraicTopology.SimplicialSet.Presentable

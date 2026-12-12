@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.SpectralObject.Abutment
 public import TauCeti.Algebra.Homology.SpectralObject.PageHomology
+public import TauCeti.Algebra.Homology.SpectralObject.Zero
 public import TauCeti.Algebra.Homology.SpectralSequence.Tower
 
 /-!
@@ -71,6 +72,8 @@ bounds `min m 1` and `1` in every cohomological degree `m`.
   filtration of the abutment is bounded by `a` and `b`.
 * `CategoryTheory.Abelian.SpectralObject.HasConvergenceBounds.isZero_abutment`: convergence bounds
   with `b ≤ a` force the abutment to vanish.
+* `CategoryTheory.Abelian.SpectralObject.hasConvergenceBounds_zero`: the zero spectral object has
+  convergence bounds `a, b` in every degree.
 * `CategoryTheory.Abelian.SpectralObject.HasConvergenceBounds.isIso_spectralSequencePageXToEInfty`,
   `CategoryTheory.Abelian.SpectralObject.HasConvergenceBounds.isIso_spectralSequencePageXToPageX`,
   `CategoryTheory.Abelian.SpectralObject.HasConvergenceBounds.page_d_eq_zero`: under convergence
@@ -173,6 +176,11 @@ theorem isZero_abutment (h : X.HasConvergenceBounds n a b) (hba : b ≤ a) :
     (h.isIso_abutmentFiltrationι le_rfl)
 
 end HasConvergenceBounds
+
+/-- The zero spectral object indexed by `EInt` has convergence bounds `a, b` in every degree. -/
+lemma hasConvergenceBounds_zero (n a b : ℤ) : (zero C EInt).HasConvergenceBounds n a b :=
+  .of_isZero (fun _ _ ↦ isZero_zero_H _ _) (fun _ _ ↦ isZero_zero_H _ _)
+    (fun _ _ ↦ isZero_zero_H _ _) (fun _ _ ↦ isZero_zero_H _ _)
 
 section Convergence
 

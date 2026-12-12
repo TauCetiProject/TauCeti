@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.Bases.Unconditional
-public import TauCeti.Analysis.SpecialFunctions.Pow.Burkholder
+public import TauCeti.Analysis.SpecialFunctions.Pow.Burkholder.Basic
 public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Basic
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Function.L2Space

@@ -34,8 +34,9 @@ reversal involutive.
 
 ## Main results
 
-* `TauCeti.Quiver.finite_of_finite_totalPath`: a quiver with finitely many indexed paths has
-  finitely many vertices.
+* `TauCeti.Quiver.finite_of_finite_totalPath` and `TauCeti.Quiver.finite_path_of_finite_totalPath`:
+  a quiver with finitely many indexed paths has finitely many vertices, and finitely many paths
+  between any two of them.
 * `TauCeti.Quiver.TotalPath.eq_nil_iff`: a path is trivial at a vertex exactly when it starts
   there and has length zero.
 * `TauCeti.Quiver.TotalPath.mul?_eq_none_iff`: concatenation is undefined exactly when the
@@ -75,6 +76,12 @@ instance Quiver.finite_of_finite_totalPath (Q : Type u) [Quiver.{v} Q]
     [Finite (Quiver.TotalPath Q)] : Finite Q :=
   Finite.of_injective (fun q : Q ↦ (⟨q, q, _root_.Quiver.Path.nil⟩ : Quiver.TotalPath Q))
     (fun _ _ h ↦ congrArg Sigma.fst h)
+
+/-- A quiver with finitely many total paths has finitely many paths between any two vertices. -/
+instance Quiver.finite_path_of_finite_totalPath {Q : Type u} [Quiver.{v} Q]
+    [Finite (Quiver.TotalPath Q)] (a b : Q) : Finite (_root_.Quiver.Path a b) :=
+  Finite.of_injective (fun p : _root_.Quiver.Path a b ↦ (⟨a, b, p⟩ : Quiver.TotalPath Q))
+    fun _ _ h ↦ by simpa using h
 
 namespace Quiver.TotalPath
 

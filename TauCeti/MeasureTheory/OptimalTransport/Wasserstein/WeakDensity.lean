@@ -52,9 +52,10 @@ theorem denseRange_toProbabilityMeasure :
       (.of_forall stronglyMeasurable_id.tendsto_approx)).tendsto
     have heq (n : ℕ) : toProbabilityMeasure (ν n) = μ.map (f n) := coe_mk _ _
     simp_rw [heq]
-    have hμ : (⟨(μ : Measure X), inferInstance⟩ : ProbabilityMeasure X) = μ :=
-      ProbabilityMeasure.toMeasure_injective (by simp)
-    simpa only [ProbabilityMeasure.map, Measure.map_id, hμ] using h
+    have hμ : (μ : Measure X).toProbabilityMeasure = μ :=
+      ProbabilityMeasure.toProbabilityMeasure_coe μ
+    simp only [Measure.map_id, hμ] at h
+    exact h
   exact mem_closure_of_tendsto hlim
     (.of_forall fun n ↦ mem_range_self (f := toProbabilityMeasure) (ν n))
 

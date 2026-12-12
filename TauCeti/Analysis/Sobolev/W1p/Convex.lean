@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
+public import TauCeti.Analysis.Holder.Normed
 import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.Analysis.Sobolev.Mollification.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
@@ -59,9 +60,14 @@ continuous up to the boundary (`TauCeti.W1p.exists_holderOnWith_closure_ae_eq_of
 
 For `p` above the dimension `n`, **Morrey's inequality holds up to the boundary of a bounded
 convex domain** `Ω`: the precise representative of `u ∈ W^{1,p}(Ω)` is Hölder continuous
-on all of `Ω` with exponent `1 - n / p` and constant `C ‖∇u‖_{Lᵖ(Ω)}`, where `C` depends on `n`,
-`p`, the Haar measure and `Ω`, and it extends to a Hölder function on `closure Ω`. For `p = ∞`
-the Lipschitz bound above has the sharp constant. The proof is Campanato's. A convex set
+on all of `Ω` with exponent `1 - n / p` and constant `C ‖∇u‖_{Lᵖ(Ω)}`, and it extends to a Hölder
+function on `closure Ω`. The constant `C = TauCeti.W1p.convexMorreyConst μ p (diam Ω / ρ)` is
+explicit: if `Ω` contains a ball of radius `ρ`, it depends only on `n`, `p`, the measure of the unit
+ball and the ratio `diam Ω / ρ`. Averaging the Hölder bound over `Ω` bounds the representative by
+`|Ω| ^ (-1 / p) ‖u‖_{Lᵖ(Ω)} + C (diam Ω) ^ (1 - n / p) ‖∇u‖_{Lᵖ(Ω)}`, so Morrey's embedding
+`W^{1,p}(Ω) → C^{0,1-n/p}(closure Ω)` is a bounded linear map with an explicit bound, obtained
+without an extension operator. For `p = ∞` the Lipschitz bound above has the sharp constant. The
+proof is Campanato's. A convex set
 containing a ball `B(z, ρ)` fills a fixed fraction of every ball `B(x, r)` centred in it with
 `r ≤ 2 diam Ω` (`Convex.ofReal_div_pow_mul_addHaar_closedBall_le_addHaar_closedBall_inter`), and
 `B(x, r) ∩ Ω` is convex, so the Poincaré–Wirtinger inequality
@@ -79,6 +85,8 @@ then gives the Hölder bound.
 * `TauCeti.W1p.lipschitzOnWith_preciseRepresentative_of_convex`: the Lipschitz bound for
   `W^{1,∞}` on convex subsets of the domain, with the essential supremum of the weak gradient as a
   uniform constant.
+* `TauCeti.W1p.dist_preciseRepresentative_le_of_segment_subset`: along a path of three segments
+  in the domain, the representative varies by at most `M` times the length of the path.
 * `TauCeti.W1p.locallyLipschitzOn_preciseRepresentative`,
   `TauCeti.W1p.lineDeriv_preciseRepresentative_ae_eq`: on any open domain the `W^{1,∞}`
   representative is locally Lipschitz, with classical directional derivatives a.e. equal to the
@@ -91,10 +99,14 @@ then gives the Hölder bound.
   domain, an essentially bounded gradient gives a representative Hölder up to the boundary.
 * `TauCeti.W1p.exists_holderOnWith_closure_ae_eq_of_gradient_ae_eq`: the same when the gradient
   agrees almost everywhere with a field continuous up to the boundary.
-* `TauCeti.W1p.exists_holderOnWith_preciseRepresentative_of_convex`: Morrey's inequality on a
-  bounded convex domain, for the precise representative.
+* `TauCeti.W1p.convexMorreyConst`: the constant of Morrey's inequality on a bounded convex domain.
+* `TauCeti.W1p.holderOnWith_preciseRepresentative_of_convex`: Morrey's inequality on a bounded
+  convex domain, for the precise representative.
 * `TauCeti.W1p.exists_holderOnWith_closure_ae_eq_of_convex`: a representative Hölder continuous
   on the closure of a bounded convex domain.
+* `TauCeti.W1p.abs_preciseRepresentative_le_of_convex`: the supremum bound.
+* `TauCeti.W1p.exists_morreyEmbeddingL_of_convex`: Morrey's embedding
+  `W^{1,p}(Ω) →L[ℝ] C^{0,1-n/p}(closure Ω)` with its norm bound.
 
 ## References
 
@@ -246,6 +258,25 @@ theorem W1p.lipschitzOnWith_preciseRepresentative_of_convex (u : W1p μ Ω ∞)
     LipschitzOnWith ‖W1p.gradient u‖₊ (preciseRepresentative μ (W1p.value u)) s :=
   W1p.lipschitzOnWith_preciseRepresentative_of_ae_norm_gradient_le u le_rfl hs hsΩ
     (Lp.ae_norm_le_norm_top _)
+
+/-- Along a path of three segments in `Ω`, the precise representative of a Sobolev function whose
+weak gradient is essentially bounded by `M` on `Ω` varies by at most `M` times the length of the
+path. -/
+theorem W1p.dist_preciseRepresentative_le_of_segment_subset {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (u : W1p μ Ω p) {M : ℝ≥0} (hM : ∀ᵐ x ∂μ.restrict Ω, ‖W1p.gradient u x‖ ≤ M) {x a b y : E}
+    (hxa : segment ℝ x a ⊆ Ω) (hab : segment ℝ a b ⊆ Ω) (hby : segment ℝ b y ⊆ Ω) :
+    dist (preciseRepresentative μ (W1p.value u) x) (preciseRepresentative μ (W1p.value u) y) ≤
+      M * (dist x a + dist a b + dist b y) := by
+  set ū := preciseRepresentative μ (W1p.value u)
+  have hseg {c d : E} (hcd : segment ℝ c d ⊆ Ω) : dist (ū c) (ū d) ≤ M * dist c d :=
+    (W1p.lipschitzOnWith_preciseRepresentative_of_ae_norm_gradient_le u le_rfl
+      (convex_segment c d) hcd hM).dist_le_mul c (left_mem_segment ℝ c d) d
+      (right_mem_segment ℝ c d)
+  calc dist (ū x) (ū y) ≤ dist (ū x) (ū a) + dist (ū a) (ū b) + dist (ū b) (ū y) :=
+        dist_triangle4 _ _ _ _
+    _ ≤ M * dist x a + M * dist a b + M * dist b y := by
+        gcongr <;> exact hseg ‹_›
+    _ = _ := by ring
 
 /-- On the whole space the precise representative of a `W^{1,∞}` class is globally
 Lipschitz with constant at most the essential supremum of its weak gradient. -/
@@ -477,12 +508,95 @@ private theorem W1p.setAverage_closedBall_norm_sub_le_of_convex
           mul_pow, hexp]
         ring
 
+omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] [Fact (1 ≤ p)] in
+variable (μ) in
+/-- **The constant of Morrey's inequality on a bounded convex domain.** Let `n` be the dimension,
+`n < p ≤ ∞`, `α = 1 - n / p` and `ω = μ(B(0, 1))`. For `D ≥ 0` the constant is
+`2 ^ (2 n + 2 + α) (2 D + 1) ^ (n (2 + 1 / p)) / ((1 - 2 ^ (-α)) ω ^ (1 / p))`, read with
+`1 / ∞ = 0`. If a convex domain `Ω` contains a ball of radius `ρ`, then with `D = diam Ω / ρ` it
+bounds the `α`-Hölder constant of `u ∈ W^{1,p}(Ω)` by `‖∇u‖_{Lᵖ(Ω)}`
+(`TauCeti.W1p.holderOnWith_preciseRepresentative_of_convex`). It depends on `Ω` only through the
+ratio `D`, which is invariant under dilations, as is the estimate itself. -/
+def W1p.convexMorreyConst (p : ℝ≥0∞) (D : ℝ) : ℝ :=
+  2 ^ (2 * Module.finrank ℝ E + 2 + (1 - Module.finrank ℝ E / p.toReal) : ℝ) *
+      (2 * D + 1) ^ (Module.finrank ℝ E * (2 + 1 / p.toReal) : ℝ) /
+    ((1 - 2 ^ (-(1 - Module.finrank ℝ E / p.toReal) : ℝ)) *
+      μ.real (ball (0 : E) 1) ^ (1 / p.toReal))
+
+omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] [Fact (1 ≤ p)] in
+variable (μ) in
+/-- The defining formula of `TauCeti.W1p.convexMorreyConst`. -/
+theorem W1p.convexMorreyConst_def (p : ℝ≥0∞) (D : ℝ) :
+    W1p.convexMorreyConst μ p D =
+      2 ^ (2 * Module.finrank ℝ E + 2 + (1 - Module.finrank ℝ E / p.toReal) : ℝ) *
+          (2 * D + 1) ^ (Module.finrank ℝ E * (2 + 1 / p.toReal) : ℝ) /
+        ((1 - 2 ^ (-(1 - Module.finrank ℝ E / p.toReal) : ℝ)) *
+          μ.real (ball (0 : E) 1) ^ (1 / p.toReal)) :=
+  (rfl)
+
+omit [BorelSpace E] [Fact (1 ≤ p)] in
+/-- The constant of Morrey's inequality on a bounded convex domain is positive. -/
+theorem W1p.convexMorreyConst_pos (hp : (Module.finrank ℝ E : ℝ≥0∞) < p) {D : ℝ} (hD : 0 ≤ D) :
+    0 < W1p.convexMorreyConst μ p D := by
+  have hα : 0 < 1 - Module.finrank ℝ E / p.toReal := by
+    simpa using ENNReal.one_sub_toReal_div_toReal_pos hp
+  have h2 : (2 : ℝ) ^ (-(1 - Module.finrank ℝ E / p.toReal)) < 1 :=
+    Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hα)
+  have hω : 0 < μ.real (ball (0 : E) 1) := Metric.measureReal_ball_pos μ 0 one_pos
+  rw [W1p.convexMorreyConst_def]
+  have : 0 < 1 - (2 : ℝ) ^ (-(1 - Module.finrank ℝ E / p.toReal)) := by linarith
+  positivity
+
+omit [BorelSpace E] [Fact (1 ≤ p)] in
+/-- The constant of Campanato's theorem for the density `(2 D + 1) ^ (-n)`, times the
+mean-oscillation constant of `TauCeti.W1p.setAverage_closedBall_norm_sub_le_of_convex` for that
+density, is `TauCeti.W1p.convexMorreyConst μ p D`. -/
+private theorem W1p.mul_eq_convexMorreyConst (hp : (Module.finrank ℝ E : ℝ≥0∞) < p) {D : ℝ}
+    (hD : 0 ≤ D) :
+    2 * 2 ^ (1 - Module.finrank ℝ E / p.toReal) *
+        (2 ^ Module.finrank ℝ E / (((2 * D + 1) ^ Module.finrank ℝ E)⁻¹ *
+          (1 - 2 ^ (-(1 - Module.finrank ℝ E / p.toReal))))) *
+      (2 ^ (Module.finrank ℝ E + 1) * μ.real (ball (0 : E) 1) *
+        (((2 * D + 1) ^ Module.finrank ℝ E)⁻¹ * μ.real (ball (0 : E) 1)) ^
+          (-(1 + 1 / p.toReal))) =
+      W1p.convexMorreyConst μ p D := by
+  set n := Module.finrank ℝ E
+  set α := 1 - n / p.toReal with hαd
+  set q := 1 / p.toReal with hqd
+  set ω := μ.real (ball (0 : E) 1) with hωd
+  set t := 2 * D + 1 with htd
+  have ht : 0 < t := by positivity
+  have hω : 0 < ω := Metric.measureReal_ball_pos μ 0 one_pos
+  have h1 : (t ^ n)⁻¹ ^ (-(1 + q)) = t ^ n * (t ^ n) ^ q := by
+    rw [Real.inv_rpow (by positivity), Real.rpow_neg (by positivity), inv_inv,
+      Real.rpow_add (by positivity), Real.rpow_one]
+  have h2 : ω ^ (-(1 + q)) = (ω * ω ^ q)⁻¹ := by
+    rw [Real.rpow_neg hω.le, Real.rpow_add hω, Real.rpow_one]
+  have h3 : (2 : ℝ) ^ ((2 * n + 2 + α : ℝ)) = 2 ^ (2 * n + 2) * 2 ^ α := by
+    rw [Real.rpow_add two_pos, ← Real.rpow_natCast]
+    push_cast
+    ring_nf
+  have h4 : t ^ ((n : ℝ) * (2 + q)) = t ^ (2 * n) * (t ^ n) ^ q := by
+    rw [mul_add, Real.rpow_add ht, Real.rpow_natCast_mul ht.le n q]
+    congr 1
+    rw [← Real.rpow_natCast]
+    push_cast
+    ring_nf
+  have h2α : 1 - (2 : ℝ) ^ (-α) ≠ 0 := by
+    have hα : 0 < α := by simpa [hαd] using ENNReal.one_sub_toReal_div_toReal_pos hp
+    linarith [Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hα)]
+  rw [W1p.convexMorreyConst_def, ← hαd, ← hqd, ← hωd, ← htd, h3, h4,
+    Real.mul_rpow (by positivity) hω.le, h1, h2]
+  field_simp
+  ring
+
 /-- **Morrey's inequality on a bounded convex domain.** Let `Ω` be a bounded convex open subset
-of a finite-dimensional real inner product space of dimension `n`, and let `n < p ≤ ∞`. There is
-a constant `C > 0`, depending on `n`, `p`, the Haar measure `μ` and `Ω`, such that the precise
-representative of every `u ∈ W^{1,p}(Ω)`, which agrees with `u` almost everywhere on `Ω`
-(`TauCeti.W1p.ae_eq_preciseRepresentative`), is Hölder continuous on all of `Ω` with exponent
-`1 - n / p` and constant `C ‖∇u‖_{Lᵖ(Ω)}`.
+of a finite-dimensional real inner product space of dimension `n`, containing the ball of radius
+`ρ > 0` about `z`, and let `n < p ≤ ∞`. The precise representative of every `u ∈ W^{1,p}(Ω)`,
+which agrees with `u` almost everywhere on `Ω` (`TauCeti.W1p.ae_eq_preciseRepresentative`), is
+Hölder continuous on all of `Ω` with exponent `1 - n / p` and constant `C ‖∇u‖_{Lᵖ(Ω)}`, where
+`C = TauCeti.W1p.convexMorreyConst μ p (diam Ω / ρ)` depends only on `n`, `p`, the measure of the
+unit ball and the ratio `diam Ω / ρ`.
 
 Unlike the interior estimate `TauCeti.W1p.exists_holderOnWith_preciseRepresentative`, the bound
 holds up to the boundary. The proof is Campanato's: convexity gives the measure density property
@@ -490,46 +604,48 @@ holds up to the boundary. The proof is Campanato's: convexity gives the measure 
 Poincaré–Wirtinger inequality on the convex sets `ball x r ∩ Ω` bounds the mean oscillation of
 `u` there by a multiple of `r ^ (1 - n / p)`. For `p = ∞` the exponent is `1`, and
 `TauCeti.W1p.lipschitzOnWith_preciseRepresentative_of_convex` gives the sharp constant. -/
-theorem W1p.exists_holderOnWith_preciseRepresentative_of_convex
+theorem W1p.holderOnWith_preciseRepresentative_of_convex
     (hp : (Module.finrank ℝ E : ℝ≥0∞) < p) (hconv : Convex ℝ (Ω : Set E))
-    (hb : Bornology.IsBounded (Ω : Set E)) :
-    ∃ C : ℝ, 0 < C ∧ ∀ u : W1p μ Ω p,
-      HolderOnWith (C * ‖W1p.gradient u‖).toNNReal
-        ((1 : ℝ≥0∞) - Module.finrank ℝ E / p).toNNReal
-        (preciseRepresentative μ (W1p.value u)) Ω := by
+    (hb : Bornology.IsBounded (Ω : Set E)) {z : E} {ρ : ℝ} (hρ : 0 < ρ)
+    (hball : ball z ρ ⊆ Ω) (u : W1p μ Ω p) :
+    HolderOnWith (W1p.convexMorreyConst μ p (diam (Ω : Set E) / ρ) * ‖W1p.gradient u‖).toNNReal
+      ((1 : ℝ≥0∞) - Module.finrank ℝ E / p).toNNReal
+      (preciseRepresentative μ (W1p.value u)) Ω := by
   set n := Module.finrank ℝ E
   set α : ℝ≥0 := ((1 : ℝ≥0∞) - n / p).toNNReal
   have hα : 0 < α := ENNReal.toNNReal_one_sub_div_pos hp
   have hαp : (α : ℝ) = 1 - n / p.toReal := by
-    rw [ENNReal.coe_toNNReal_eq_toReal, ENNReal.toReal_one_sub_div hp.le, ENNReal.toReal_natCast]
-  rcases (Ω : Set E).eq_empty_or_nonempty with hΩ | ⟨z, hz⟩
-  · exact ⟨1, one_pos, fun u x hx ↦ by rw [hΩ] at hx; exact hx.elim⟩
-  obtain ⟨ρ, hρ, hball⟩ := Metric.isOpen_iff.1 Ω.isOpen z hz
+    rw [ENNReal.coe_toNNReal_one_sub_div hp.le, ENNReal.toReal_natCast]
+  have hz : z ∈ (Ω : Set E) := hball (mem_ball_self hρ)
+  set d := diam (Ω : Set E)
+  set q := 1 / p.toReal
   set ω := μ.real (ball (0 : E) 1)
-  set R := 2 * diam (Ω : Set E) + ρ
-  set c : ℝ := (ρ / R) ^ n
+  set t := 2 * (d / ρ) + 1
+  set c : ℝ := (t ^ n)⁻¹
+  have hd : 0 ≤ d := diam_nonneg
   have hω : 0 < ω := Metric.measureReal_ball_pos μ 0 one_pos
   have hc : 0 < c := by positivity
   -- Convexity gives the measure density property, at every radius up to `2 diam Ω`.
   have hdens : ∀ x ∈ (Ω : Set E), ∀ r : ℝ, 0 < r → ENNReal.ofReal r ≤ 2 * ediam (Ω : Set E) →
       ENNReal.ofReal c * μ (closedBall x r) ≤ μ (closedBall x r ∩ Ω) := by
     intro x hx r hr hrd
-    have hrd' : r ≤ 2 * diam (Ω : Set E) := by
+    have hrd' : r ≤ 2 * d := by
       have h := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofNat_ne_top hb.ediam_ne_top) hrd
       rwa [ENNReal.toReal_ofReal hr.le, ENNReal.toReal_mul, ENNReal.toReal_ofNat] at h
+    have hcR : c = (ρ / (2 * d + ρ)) ^ n := by
+      rw [show ρ / (2 * d + ρ) = t⁻¹ by simp only [t]; field_simp, inv_pow]
+    rw [hcR]
     exact hconv.ofReal_div_pow_mul_addHaar_closedBall_le_addHaar_closedBall_inter hρ hball
       (subset_closure hx) hr (by linarith) (by linarith [dist_le_diam_of_mem hb hx hz])
   -- The mean oscillation is at most `K ‖∇u‖ r^α`.
-  set K := 2 ^ (n + 1) * ω * (c * ω) ^ (-(1 + 1 / p.toReal))
-  have hK : 0 < K := by positivity
+  set K := 2 ^ (n + 1) * ω * (c * ω) ^ (-(1 + q))
   set K₀ : ℝ := 2 * 2 ^ (α : ℝ) * (2 ^ n / (c.toNNReal * (1 - 2 ^ (-(α : ℝ)))))
-  have hK₀ : 0 < K₀ := by
-    have : (2 : ℝ) ^ (-(α : ℝ)) < 1 :=
-      Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 (NNReal.coe_pos.2 hα))
-    have : 0 < 1 - (2 : ℝ) ^ (-(α : ℝ)) := by linarith
-    have : (0 : ℝ) < c.toNNReal := by simpa using hc
-    positivity
-  refine ⟨K₀ * K, mul_pos hK₀ hK, fun u ↦ ?_⟩
+  -- The two constants multiply to the stated one.
+  have hKK : K₀ * K = W1p.convexMorreyConst μ p (d / ρ) := by
+    simp only [K₀, K, Real.coe_toNNReal _ hc.le, hαp, c, t]
+    exact W1p.mul_eq_convexMorreyConst hp (by positivity)
+  have hK₀ : 0 ≤ K₀ :=
+    mul_nonneg (by positivity) (two_pow_div_mul_one_sub_two_rpow_neg_nonneg (NNReal.coe_pos.2 hα))
   have hholder := holderOnWith_preciseRepresentative_restrict_of_setAverage_norm_sub_le
     (M := (K * ‖W1p.gradient u‖).toNNReal) hα (Real.toNNReal_pos.2 hc)
     ((Lp.memLp (W1p.value u)).locallyIntegrable Fact.out)
@@ -538,57 +654,202 @@ theorem W1p.exists_holderOnWith_preciseRepresentative_of_convex
       rw [Real.coe_toNNReal _ (by positivity), hαp]
       exact W1p.setAverage_closedBall_norm_sub_le_of_convex hconv u hr hc
         (hdens x hx r hr hrd)
-  have hC : (K₀ * K * ‖W1p.gradient u‖).toNNReal =
+  have hC : (W1p.convexMorreyConst μ p (d / ρ) * ‖W1p.gradient u‖).toNNReal =
       K₀.toNNReal * (K * ‖W1p.gradient u‖).toNNReal := by
-    rw [mul_assoc, Real.toNNReal_mul hK₀.le]
+    rw [← hKK, mul_assoc, Real.toNNReal_mul hK₀]
   intro x hx y hy
   rw [hC, ← preciseRepresentative_restrict_of_mem_nhds (Ω.isOpen.mem_nhds hx),
     ← preciseRepresentative_restrict_of_mem_nhds (Ω.isOpen.mem_nhds hy)]
   exact hholder x hx y hy
 
 /-- **Morrey's embedding on a bounded convex domain, up to the boundary.** Let `Ω` be a bounded
-convex open subset of a finite-dimensional real inner product space of dimension `n`, and let
-`n < p ≤ ∞`. There is a constant `C > 0`, depending on `n`, `p`, the Haar measure `μ` and `Ω`,
-such that every `u ∈ W^{1,p}(Ω)` agrees almost everywhere on `Ω` with a function which is Hölder
-continuous on `closure Ω` with exponent `1 - n / p` and constant `C ‖∇u‖_{Lᵖ(Ω)}`. -/
+convex open subset of a finite-dimensional real inner product space of dimension `n`, containing
+the ball of radius `ρ > 0` about `z`, and let `n < p ≤ ∞`. Every `u ∈ W^{1,p}(Ω)` agrees almost
+everywhere on `Ω` with a function which is Hölder continuous on `closure Ω` with exponent
+`1 - n / p` and constant `C ‖∇u‖_{Lᵖ(Ω)}`, where
+`C = TauCeti.W1p.convexMorreyConst μ p (diam Ω / ρ)`. -/
 theorem W1p.exists_holderOnWith_closure_ae_eq_of_convex
     (hp : (Module.finrank ℝ E : ℝ≥0∞) < p) (hconv : Convex ℝ (Ω : Set E))
-    (hb : Bornology.IsBounded (Ω : Set E)) :
-    ∃ C : ℝ, 0 < C ∧ ∀ u : W1p μ Ω p, ∃ g : E → ℝ,
-      HolderOnWith (C * ‖W1p.gradient u‖).toNNReal
+    (hb : Bornology.IsBounded (Ω : Set E)) {z : E} {ρ : ℝ} (hρ : 0 < ρ)
+    (hball : ball z ρ ⊆ Ω) (u : W1p μ Ω p) :
+    ∃ g : E → ℝ,
+      HolderOnWith (W1p.convexMorreyConst μ p (diam (Ω : Set E) / ρ) * ‖W1p.gradient u‖).toNNReal
         ((1 : ℝ≥0∞) - Module.finrank ℝ E / p).toNNReal g (closure Ω) ∧
       W1p.value u =ᵐ[μ.restrict Ω] g := by
-  classical
-  obtain ⟨C, hC, hhol⟩ :=
-    W1p.exists_holderOnWith_preciseRepresentative_of_convex (μ := μ) hp hconv hb
-  refine ⟨C, hC, fun u ↦ ?_⟩
+  obtain ⟨g, hfg, hg⟩ := (W1p.holderOnWith_preciseRepresentative_of_convex hp hconv hb hρ hball
+    u).exists_eqOn_holderOnWith_closure (ENNReal.toNNReal_one_sub_div_pos hp)
+  exact ⟨g, hg, (W1p.ae_eq_preciseRepresentative u).trans
+    (ae_restrict_of_forall_mem Ω.isOpen.measurableSet fun x hx ↦ (hfg hx).symm)⟩
+
+/-- **The supremum bound of Morrey's inequality on a bounded convex domain.** Let `Ω` be a bounded
+convex open subset of a finite-dimensional real inner product space of dimension `n`, containing
+the ball of radius `ρ > 0` about `z`, and let `n < p ≤ ∞`. At every point `x ∈ Ω` the precise
+representative `ū` of `u ∈ W^{1,p}(Ω)` satisfies
+`|ū(x)| ≤ |Ω| ^ (-1 / p) ‖u‖_{Lᵖ(Ω)} + C (diam Ω) ^ (1 - n / p) ‖∇u‖_{Lᵖ(Ω)}`,
+where `C = TauCeti.W1p.convexMorreyConst μ p (diam Ω / ρ)` and `1 / ∞ = 0`: the value at `x`
+differs from the values at the other points of `Ω` by at most the second term, and their average
+is at most the first. -/
+theorem W1p.abs_preciseRepresentative_le_of_convex
+    (hp : (Module.finrank ℝ E : ℝ≥0∞) < p) (hconv : Convex ℝ (Ω : Set E))
+    (hb : Bornology.IsBounded (Ω : Set E)) {z : E} {ρ : ℝ} (hρ : 0 < ρ)
+    (hball : ball z ρ ⊆ Ω) (u : W1p μ Ω p) {x : E} (hx : x ∈ Ω) :
+    |preciseRepresentative μ (W1p.value u) x| ≤
+      μ.real Ω ^ (-(1 / p.toReal)) * ‖W1p.value u‖ +
+        W1p.convexMorreyConst μ p (diam (Ω : Set E) / ρ) *
+          diam (Ω : Set E) ^ (1 - Module.finrank ℝ E / p.toReal) * ‖W1p.gradient u‖ := by
+  set n := Module.finrank ℝ E
   set f := preciseRepresentative μ (W1p.value u)
-  -- Extend `f` from the dense subset `Ω` of `closure Ω`.
-  have hdense : Dense (Subtype.val ⁻¹' (Ω : Set E) : Set (closure (Ω : Set E))) :=
-    Subtype.dense_iff.2 (by rw [Subtype.image_preimage_coe, inter_eq_right.2 subset_closure])
-  obtain ⟨g, hg, hfg⟩ := HolderOnWith.extend_of_dense
-    (f := fun x : closure (Ω : Set E) ↦ f x)
-    (fun x hx y hy ↦ by simpa only [Subtype.edist_eq] using hhol u x hx y hy) hdense
-  refine ⟨fun x ↦ if hx : x ∈ closure (Ω : Set E) then g ⟨x, hx⟩ else 0, fun x hx y hy ↦ ?_, ?_⟩
-  · simpa only [dite_eq_left hx, dite_eq_left hy, Subtype.edist_mk_mk] using hg ⟨x, hx⟩ ⟨y, hy⟩
-  · refine (W1p.ae_eq_preciseRepresentative u).trans ?_
-    filter_upwards [self_mem_ae_restrict Ω.isOpen.measurableSet] with x hx
-    rw [dite_eq_left (subset_closure hx)]
-    exact hfg (x := ⟨x, subset_closure hx⟩) hx
+  set C := W1p.convexMorreyConst μ p (diam (Ω : Set E) / ρ)
+  set β : ℝ := 1 - n / p.toReal
+  set A := C * diam (Ω : Set E) ^ β * ‖W1p.gradient u‖
+  set m := μ.real Ω
+  have hαp : (((1 : ℝ≥0∞) - n / p).toNNReal : ℝ) = β := by
+    rw [ENNReal.coe_toNNReal_one_sub_div hp.le, ENNReal.toReal_natCast]
+  have hβ : 0 ≤ β := hαp ▸ NNReal.coe_nonneg _
+  have hC : 0 ≤ C := (W1p.convexMorreyConst_pos hp (div_nonneg diam_nonneg hρ.le)).le
+  -- The value at `x` exceeds the value at any other point of `Ω` by at most `A`.
+  have hpt : ∀ y ∈ (Ω : Set E), |f x| ≤ |f y| + A := by
+    intro y hy
+    have h := (W1p.holderOnWith_preciseRepresentative_of_convex hp hconv hb hρ hball u).dist_le
+      hx hy
+    rw [Real.coe_toNNReal _ (by positivity), hαp] at h
+    have hd : dist x y ^ β ≤ diam (Ω : Set E) ^ β :=
+      Real.rpow_le_rpow dist_nonneg (dist_le_diam_of_mem hb hx hy) hβ
+    have hA : C * ‖W1p.gradient u‖ * dist x y ^ β ≤ A := by
+      rw [mul_right_comm]
+      exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hd hC) (norm_nonneg _)
+    have habs := abs_sub_abs_le_abs_sub (f x) (f y)
+    rw [← Real.dist_eq] at habs
+    linarith
+  -- Averaging over `Ω`: the average of `|u|` is at most `|Ω| ^ (-1 / p) ‖u‖_{Lᵖ(Ω)}`.
+  have : IsFiniteMeasure (μ.restrict Ω) := isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+  have hm : 0 < m := ENNReal.toReal_pos
+    (Ω.isOpen.measure_ne_zero μ ⟨z, hball (mem_ball_self hρ)⟩) hb.measure_lt_top.ne
+  have hint : Integrable (fun y ↦ ‖W1p.value u y‖) (μ.restrict Ω) :=
+    ((Lp.memLp (W1p.value u)).integrable Fact.out).norm
+  have hint' : Integrable (fun y ↦ ‖W1p.value u y‖ + A) (μ.restrict Ω) :=
+    hint.add (integrable_const A)
+  have h1 : m * |f x| ≤ ∫ y in Ω, ‖W1p.value u y‖ ∂μ + m * A := by
+    have h := integral_mono_ae (integrable_const |f x|) hint' (by
+      filter_upwards [W1p.ae_eq_preciseRepresentative u,
+        self_mem_ae_restrict Ω.isOpen.measurableSet] with y hy hyΩ
+      simpa only [Real.norm_eq_abs, hy] using hpt y hyΩ)
+    rwa [integral_add hint (integrable_const A), setIntegral_const, setIntegral_const,
+      smul_eq_mul, smul_eq_mul] at h
+  have h2 : ∫ y in Ω, ‖W1p.value u y‖ ∂μ ≤ m ^ (1 - 1 / p.toReal) * ‖W1p.value u‖ := by
+    have h := Lp.integral_norm_le_mul_norm (W1p.value u)
+    rwa [Measure.restrict_apply_univ, ← ENNReal.toReal_rpow] at h
+  have hmq : m * m ^ (-(1 / p.toReal)) = m ^ (1 - 1 / p.toReal) := by
+    rw [Real.rpow_sub hm, Real.rpow_one, Real.rpow_neg hm.le]
+    ring
+  refine le_of_mul_le_mul_left ?_ hm
+  rw [mul_add, ← mul_assoc, hmq]
+  linarith
 
 /-- On a bounded convex open set, a Sobolev function with exponent above the dimension has
-an essentially bounded value. This follows from its continuous Morrey representative on the
-compact closure. -/
+an essentially bounded value. This follows from the supremum bound of Morrey's inequality,
+`TauCeti.W1p.abs_preciseRepresentative_le_of_convex`. -/
 theorem W1p.memLp_value_top_of_convex {q : ℝ≥0∞} [Fact (1 ≤ q)]
     (w : W1p μ Ω q) (hc : Convex ℝ (Ω : Set E))
     (hb : Bornology.IsBounded (Ω : Set E))
     (hq : (Module.finrank ℝ E : ℝ≥0∞) < q) :
     MemLp (W1p.value w) ⊤ (μ.restrict (Ω : Set E)) := by
-  obtain ⟨C, -, hC⟩ := W1p.exists_holderOnWith_closure_ae_eq_of_convex (μ := μ) hq hc hb
-  obtain ⟨g, hg, hgv⟩ := hC w
-  have hα := ENNReal.toNNReal_one_sub_div_pos hq
-  exact ((hg.continuousOn hα).memLp_top_restrict_of_subset_isCompact
-    hb.isCompact_closure Ω.isOpen.measurableSet subset_closure).ae_eq hgv.symm
+  rcases (Ω : Set E).eq_empty_or_nonempty with hΩ | ⟨z, hz⟩
+  · refine memLp_top_of_bound (Lp.aestronglyMeasurable _) 0
+      (ae_restrict_of_forall_mem Ω.isOpen.measurableSet fun x hx ↦ ?_)
+    rw [hΩ] at hx
+    exact hx.elim
+  obtain ⟨ρ, hρ, hball⟩ := Metric.isOpen_iff.1 Ω.isOpen z hz
+  refine memLp_top_of_bound (Lp.aestronglyMeasurable _)
+    (μ.real Ω ^ (-(1 / q.toReal)) * ‖W1p.value w‖ +
+      W1p.convexMorreyConst μ q (diam (Ω : Set E) / ρ) *
+        diam (Ω : Set E) ^ (1 - Module.finrank ℝ E / q.toReal) * ‖W1p.gradient w‖) ?_
+  filter_upwards [W1p.ae_eq_preciseRepresentative w,
+    self_mem_ae_restrict Ω.isOpen.measurableSet] with x hx hxΩ
+  rw [hx, Real.norm_eq_abs]
+  exact W1p.abs_preciseRepresentative_le_of_convex hq hc hb hρ hball w hxΩ
+
+/-- The precise representative of `u ∈ W^{1,p}(Ω)` on a bounded convex domain `Ω` extends to an
+element of the Hölder space of `closure Ω`, with the norm bound of
+`TauCeti.W1p.exists_morreyEmbeddingL_of_convex`. -/
+private theorem W1p.exists_holderSpace_ae_eq_and_norm_le_of_convex
+    (hp : (Module.finrank ℝ E : ℝ≥0∞) < p) (hconv : Convex ℝ (Ω : Set E))
+    (hb : Bornology.IsBounded (Ω : Set E)) {z : E} {ρ : ℝ} (hρ : 0 < ρ)
+    (hball : ball z ρ ⊆ Ω) (u : W1p μ Ω p) :
+    ∃ g : HolderSpace ((1 : ℝ≥0∞) - Module.finrank ℝ E / p).toNNReal (closure (Ω : Set E)) ℝ,
+      (∀ᵐ x ∂μ, ∀ hx : x ∈ Ω, g ⟨x, subset_closure hx⟩ = W1p.value u x) ∧
+      ‖g‖ ≤ μ.real Ω ^ (-(1 / p.toReal)) * ‖W1p.value u‖ +
+        W1p.convexMorreyConst μ p (diam (Ω : Set E) / ρ) *
+          (diam (Ω : Set E) ^ (1 - Module.finrank ℝ E / p.toReal) + 1) * ‖W1p.gradient u‖ := by
+  have hC : 0 ≤ W1p.convexMorreyConst μ p (diam (Ω : Set E) / ρ) :=
+    (W1p.convexMorreyConst_pos hp (div_nonneg diam_nonneg hρ.le)).le
+  obtain ⟨g, hg, hgn⟩ := HolderSpace.exists_apply_eq_and_norm_le_of_holderOnWith
+    (M := μ.real Ω ^ (-(1 / p.toReal)) * ‖W1p.value u‖ +
+      W1p.convexMorreyConst μ p (diam (Ω : Set E) / ρ) *
+        diam (Ω : Set E) ^ (1 - Module.finrank ℝ E / p.toReal) * ‖W1p.gradient u‖)
+    (ENNReal.toNNReal_one_sub_div_pos hp) (by positivity) (fun x hx ↦ by
+      rw [Real.norm_eq_abs]
+      exact W1p.abs_preciseRepresentative_le_of_convex hp hconv hb hρ hball u hx)
+    (W1p.holderOnWith_preciseRepresentative_of_convex hp hconv hb hρ hball u)
+  refine ⟨g, ?_, hgn.trans_eq ?_⟩
+  · filter_upwards [ae_imp_of_ae_restrict (W1p.ae_eq_preciseRepresentative u)] with x hx hxΩ
+    rw [hg x hxΩ, hx hxΩ]
+  · rw [Real.coe_toNNReal _ (by positivity)]
+    ring
+
+/-- **Morrey's embedding of `W^{1,p}(Ω)` into `C^{0,1-n/p}(closure Ω)` on a bounded convex
+domain.** Let `Ω` be a bounded convex open subset of a finite-dimensional real inner product space
+of dimension `n`, containing the ball of radius `ρ > 0` about `z`, and let `n < p ≤ ∞`. There is
+a bounded linear map `T` from `W^{1,p}(Ω)` to the Hölder space of exponent `1 - n / p` on
+`closure Ω` such that `T u` agrees with `u` almost everywhere on `Ω` and
+`‖T u‖ ≤ |Ω| ^ (-1 / p) ‖u‖_{Lᵖ(Ω)} + C ((diam Ω) ^ (1 - n / p) + 1) ‖∇u‖_{Lᵖ(Ω)}`,
+where `C = TauCeti.W1p.convexMorreyConst μ p (diam Ω / ρ)`, `1 / ∞ = 0`, and the norm on the
+Hölder space is the sum of the supremum norm and the Hölder seminorm. The map is unique: a
+continuous function on `closure Ω` is determined by its values at almost every point of `Ω`
+(`IsOpen.ext_closure_of_ae_eq`). -/
+theorem W1p.exists_morreyEmbeddingL_of_convex
+    (hp : (Module.finrank ℝ E : ℝ≥0∞) < p) (hconv : Convex ℝ (Ω : Set E))
+    (hb : Bornology.IsBounded (Ω : Set E)) {z : E} {ρ : ℝ} (hρ : 0 < ρ)
+    (hball : ball z ρ ⊆ Ω) :
+    ∃ T : W1p μ Ω p →L[ℝ] HolderSpace ((1 : ℝ≥0∞) - Module.finrank ℝ E / p).toNNReal
+        (closure (Ω : Set E)) ℝ,
+      (∀ u, ∀ᵐ x ∂μ, ∀ hx : x ∈ Ω, T u ⟨x, subset_closure hx⟩ = W1p.value u x) ∧
+      ∀ u, ‖T u‖ ≤ μ.real Ω ^ (-(1 / p.toReal)) * ‖W1p.value u‖ +
+        W1p.convexMorreyConst μ p (diam (Ω : Set E) / ρ) *
+          (diam (Ω : Set E) ^ (1 - Module.finrank ℝ E / p.toReal) + 1) * ‖W1p.gradient u‖ := by
+  set α := ((1 : ℝ≥0∞) - Module.finrank ℝ E / p).toNNReal
+  set C := W1p.convexMorreyConst μ p (diam (Ω : Set E) / ρ)
+  set β : ℝ := 1 - Module.finrank ℝ E / p.toReal
+  set m := μ.real Ω
+  have hC : 0 ≤ C := (W1p.convexMorreyConst_pos hp (div_nonneg diam_nonneg hρ.le)).le
+  choose G hGae hGnorm using
+    W1p.exists_holderSpace_ae_eq_and_norm_le_of_convex hp hconv hb hρ hball (μ := μ)
+  -- Elements of the Hölder space of `closure Ω` agreeing almost everywhere on `Ω` are equal.
+  have huniq : ∀ g g' : HolderSpace α (closure (Ω : Set E)) ℝ,
+      (∀ᵐ x ∂μ, ∀ hx : x ∈ (Ω : Set E), g ⟨x, subset_closure hx⟩ = g' ⟨x, subset_closure hx⟩) →
+        g = g' := fun g g' h ↦
+    HolderSpace.ext (congrFun (Ω.isOpen.ext_closure_of_ae_eq g.continuous g'.continuous h))
+  let L : W1p μ Ω p →ₗ[ℝ] HolderSpace α (closure (Ω : Set E)) ℝ :=
+    { toFun := G
+      map_add' := fun u v ↦ huniq _ _ (by
+        filter_upwards [hGae (u + v), hGae u, hGae v,
+          ae_imp_of_ae_restrict (W1p.value_add_ae u v)] with x huv hu hv hval hxΩ
+        rw [huv hxΩ, HolderSpace.add_apply, hu hxΩ, hv hxΩ, hval hxΩ, Pi.add_apply])
+      map_smul' := fun c u ↦ huniq _ _ (by
+        filter_upwards [hGae (c • u), hGae u,
+          ae_imp_of_ae_restrict (W1p.value_smul_ae c u)] with x hcu hu hval hxΩ
+        rw [hcu hxΩ, RingHom.id_apply, HolderSpace.smul_apply, hu hxΩ, hval hxΩ,
+          Pi.smul_apply]) }
+  refine ⟨L.mkContinuous (m ^ (-(1 / p.toReal)) + C * (diam (Ω : Set E) ^ β + 1))
+    fun u ↦ (hGnorm u).trans ?_, fun u ↦ hGae u, fun u ↦ hGnorm u⟩
+  have : 0 ≤ diam (Ω : Set E) ^ β := Real.rpow_nonneg diam_nonneg β
+  calc m ^ (-(1 / p.toReal)) * ‖W1p.value u‖ + C * (diam (Ω : Set E) ^ β + 1) *
+        ‖W1p.gradient u‖
+      ≤ m ^ (-(1 / p.toReal)) * ‖u‖ + C * (diam (Ω : Set E) ^ β + 1) * ‖u‖ := by
+        gcongr
+        · exact W1p.norm_value_le u
+        · exact W1p.norm_gradient_le u
+    _ = _ := by ring
 
 end Morrey
 

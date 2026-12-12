@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.MeasureTheory.Measure.Map
+public import Mathlib.MeasureTheory.Measure.Module
 public import Mathlib.MeasureTheory.Measure.QuasiMeasurePreserving
 
 /-!
@@ -46,7 +47,7 @@ public section
 noncomputable section
 
 open Filter MeasureTheory Set
-open scoped unitInterval
+open scoped ENNReal unitInterval
 
 namespace TauCeti
 
@@ -97,6 +98,26 @@ theorem Mod0MeasureIso.ofMeasurePreserving_invFun {f : α → β} {g : β → α
     (hf : MeasurePreserving f μ ν) (hg : MeasurePreserving g ν μ) (hl : g ∘ f =ᵐ[μ] id)
     (hr : f ∘ g =ᵐ[ν] id) : (Mod0MeasureIso.ofMeasurePreserving hf hg hl hr).invFun = g :=
   (rfl)
+
+/-- Scaling both measures by the same constant preserves a mod-zero isomorphism. -/
+def Mod0MeasureIso.smul {R : Type*} [SMul R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞]
+    (e : Mod0MeasureIso α β μ ν) (c : R) :
+    Mod0MeasureIso α β (c • μ) (c • ν) :=
+  Mod0MeasureIso.ofMeasurePreserving (e.measurePreserving.smul_measure c)
+    (e.measurePreserving_invFun.smul_measure c)
+    (Measure.ae_smul_measure e.left_inv_ae c) (Measure.ae_smul_measure e.right_inv_ae c)
+
+@[simp]
+theorem Mod0MeasureIso.smul_toFun {R : Type*} [SMul R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞]
+    (e : Mod0MeasureIso α β μ ν) (c : R) :
+    (e.smul c).toFun = e.toFun := by
+  simp only [Mod0MeasureIso.smul, Mod0MeasureIso.ofMeasurePreserving]
+
+@[simp]
+theorem Mod0MeasureIso.smul_invFun {R : Type*} [SMul R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞]
+    (e : Mod0MeasureIso α β μ ν) (c : R) :
+    (e.smul c).invFun = e.invFun := by
+  simp only [Mod0MeasureIso.smul, Mod0MeasureIso.ofMeasurePreserving]
 
 /-- The inverse of a mod-zero isomorphism is a mod-zero isomorphism between the reversed spaces,
 with the two maps interchanged. -/

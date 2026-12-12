@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.RightMappingSpace
+public import TauCeti.AlgebraicTopology.Quasicategory.Slice
 import TauCeti.AlgebraicTopology.SimplicialSet.Vertex
 
 /-!
@@ -48,6 +49,10 @@ space.
   `2`-simplices of `X` exhibiting `s₁` as a composite of `s₀` and the identity of `y`.
 * `SSet.leftMappingSpace.π₀Equiv x y`: for a quasicategory `X`, the connected components of
   `Hom^L_X(x, y)` are the morphisms from `x` to `y` in the homotopy category of `X`.
+* `SSet.leftMappingSpace.toCosliceModel x y`: the inclusion of `Hom^L_X(x, y)` into the coslice
+  model `SSet.cosliceModel X x` of `TauCeti.AlgebraicTopology.SimplicialSet.Slice.Model`.
+* `SSet.leftMappingSpace.cosliceModelFiberIso x y`: `Hom^L_X(x, y)` is the fibre over `y` of
+  `SSet.cosliceModelπ X x`.
 * `SSet.leftMappingSpace.cosliceFiberIso x y`: `Hom^L_X(x, y)` is the fibre over `y` of the
   projection `X_{x/} ⟶ X` from the coslice under `x`.
 
@@ -261,15 +266,12 @@ private theorem mem_rightMappingSpace_op_iff {n : ℕ} (σ : X _⦋n + 1⦌) :
     X.opObjEquiv.symm σ ∈
         (X.op.rightMappingSpace (X.opObjEquiv.symm y) (X.opObjEquiv.symm x)).obj (op ⦋n⦌) ↔
       σ ∈ (X.leftMappingSpace x y).obj (op ⦋n⦌) := by
-  have h₁ : rev.map (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ (Fin.last _)) =
-      SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ 0 :=
-    Hom.ext_zero_left _ _ (by simp [rev_map_apply])
   have h₂ : rev.map (SimplexCategory.const ⦋n⦌ ⦋0⦌ 0) = SimplexCategory.const ⦋n⦌ ⦋0⦌ 0 :=
     eq_const_to_zero _
   refine (mem_rightMappingSpace_iff _).trans (Iff.trans ?_ (mem_leftMappingSpace_iff σ).symm)
   -- Reversal turns the last vertex and the face opposite to it into the initial ones.
-  simp only [op_δ, op_map, Quiver.Hom.unop_op, h₁, h₂, Fin.rev_last, Equiv.apply_symm_apply,
-    Equiv.apply_eq_iff_eq]
+  simp only [op_δ, op_map, Quiver.Hom.unop_op, rev_map_const, h₂, Fin.rev_last,
+    Equiv.apply_symm_apply, Equiv.apply_eq_iff_eq]
   exact and_comm
 
 /-- **The left mapping space is the opposite of a right mapping space of the opposite**:
@@ -332,10 +334,7 @@ def edgeEquiv (s₀ s₁ : (X.leftMappingSpace x y : SSet.{u}) _⦋0⦌) :
       exact ((mem_leftMappingSpace_iff (n := 1) _).1 e.edge.property).2)
     ((coe_δ 0 e.edge).symm.trans (congrArg Subtype.val e.tgt_eq))
   invFun h := Edge.mk ⟨h.simplex, (mem_leftMappingSpace_iff (n := 1) _).2
-      ⟨-- The initial vertex of `h.simplex` is the initial vertex of its face `s₀`.
-        (map_const_map (SimplexCategory.δ 2).op h.simplex 0).symm.trans (by
-          rw [← SimplicialObject.δ_def, h.d₂]
-          exact map_const_zero s₀),
+      ⟨h.map_const_zero_simplex,
         by
           rw [← Subsingleton.elim (SimplexCategory.σ 0) (SimplexCategory.const _ _ 0),
             ← SimplicialObject.σ, ← Edge.id_edge]
@@ -407,36 +406,76 @@ end π₀
 
 section cosliceFiber
 
+variable (x y) in
+private lemma leftMappingSpace_le_cosliceModel : X.leftMappingSpace x y ≤ cosliceModel X x := by
+  rintro ⟨⟨n⟩⟩ σ hσ
+  exact (mem_cosliceModel_obj_iff x σ).2 ((mem_leftMappingSpace_iff σ).1 hσ).1
+
+variable (x y) in
+/-- The inclusion of `Hom^L_X(x, y)` into `cosliceModel X x`. -/
+noncomputable def toCosliceModel :
+    (X.leftMappingSpace x y : SSet.{u}) ⟶ (cosliceModel X x : SSet.{u}) :=
+  Subcomplex.homOfLE (leftMappingSpace_le_cosliceModel x y)
+
+/-- Inclusion into the coslice model preserves the underlying simplex. -/
+@[simp]
+lemma toCosliceModel_app_val {m : SimplexCategoryᵒᵖ}
+    (s : (X.leftMappingSpace x y : SSet.{u}).obj m) :
+    dsimp% ((toCosliceModel x y).app m s).val = s.val :=
+  (rfl)
+
+/-- The inclusion of a mapping space into its coslice model is a monomorphism. -/
+instance mono_toCosliceModel : Mono (toCosliceModel x y) :=
+  inferInstanceAs (Mono (Subcomplex.homOfLE (leftMappingSpace_le_cosliceModel x y)))
+
+/-- The mapping space inclusion lies over its fixed endpoint. -/
+@[reassoc (attr := simp)]
+lemma toCosliceModel_cosliceModelπ : toCosliceModel x y ≫ cosliceModelπ X x = SSet.const y := by
+  ext ⟨⟨n⟩⟩ s
+  dsimp only [TypeCat.Fun.toFun_apply]
+  rw [NatTrans.comp_app_apply, cosliceModelπ_app]
+  exact ((mem_leftMappingSpace_iff (s.val : X _⦋n + 1⦌)).1 s.property).2
+
 variable (x y)
 
-/-- The `n`-simplices of the fibre over `y` of `X_{x/} ⟶ X` are those of `Hom^L_X(x, y)`, through
-`Δ[0] ⋆ Δ[n] ≅ Δ[n + 1]`. -/
-private noncomputable def cosliceFiberEquiv (n : ℕ) :
-    (fiber (coslice.π (yonedaEquiv.symm x)) y : SSet.{u}) _⦋n⦌ ≃
-      (X.leftMappingSpace x y : SSet.{u}) _⦋n⦌ where
-  toFun s := ⟨(yonedaEquiv ((join.coneIso n).inv ≫ (coslice.objEquiv s.val).val) : X _⦋n + 1⦌),
-    (mem_leftMappingSpace_iff _).2 ⟨by
-      rw [yonedaEquiv_naturality, join.const_zero_comp_coneIso_inv_assoc,
-        (coslice.objEquiv s.val).property, Equiv.apply_symm_apply], by
-      rw [← stdSimplex.yonedaEquiv_δ_comp, join.δ_zero_comp_coneIso_inv_assoc, ← coslice.π_app,
-        ← mem_fiber_iff]
-      exact s.property⟩⟩
-  invFun t := ⟨coslice.objEquiv.symm
-      ⟨(join.coneIso n).hom ≫ yonedaEquiv.symm (t.val : X _⦋n + 1⦌),
-        (join.inl_comp_coneIso_hom_assoc _).trans
-          ((yonedaEquiv_symm_naturality_left (X := X) (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ 0)
-            (t.val : X _⦋n + 1⦌)).trans
-            (congrArg yonedaEquiv.symm ((mem_leftMappingSpace_iff _).1 t.property).1))⟩, by
-    rw [mem_fiber_iff, coslice.π_app, Equiv.apply_symm_apply, join.inr_comp_coneIso_hom_assoc]
-    -- The simplex `t.val` lies in `X _⦋n + 1⦌` only up to unfolding `vertexJoin`, so the last
-    -- steps are composed with `Eq.trans` rather than rewritten.
-    exact (congrArg yonedaEquiv (stdSimplex.δ_comp_yonedaEquiv_symm (t.val : X _⦋n + 1⦌) 0)).trans
-      ((Equiv.apply_symm_apply _ _).trans ((mem_leftMappingSpace_iff _).1 t.property).2)⟩
-  left_inv s := Subtype.ext (coslice.objEquiv.injective (Subtype.ext (by
-    simp only [Equiv.apply_symm_apply, Equiv.symm_apply_apply, Iso.hom_inv_id_assoc])))
-  right_inv t := Subtype.ext (by
-    simp only [Equiv.apply_symm_apply, Iso.inv_hom_id_assoc]
-    exact yonedaEquiv.apply_symm_apply _)
+private lemma cosliceModelFiber_range :
+    Subcomplex.range ((fiber (cosliceModelπ X x) y).ι ≫ (cosliceModel X x).ι) =
+      Subcomplex.range (X.leftMappingSpace x y).ι := by
+  refine Eq.trans ?_ (Subfunctor.range_ι (X.leftMappingSpace x y)).symm
+  ext ⟨⟨n⟩⟩ σ
+  constructor
+  · rintro ⟨s, rfl⟩
+    have hs := (mem_fiber_iff _ _ _).1 s.property
+    rw [cosliceModelπ_app] at hs
+    exact (mem_leftMappingSpace_iff _).2 ⟨(mem_cosliceModel_obj_iff x _).1 s.val.property, hs⟩
+  · intro hσ
+    have hσ := (mem_leftMappingSpace_iff _).1 hσ
+    let s : (cosliceModel X x : SSet.{u}) _⦋n⦌ :=
+      ⟨σ, (mem_cosliceModel_obj_iff x σ).2 hσ.1⟩
+    refine ⟨⟨s, (mem_fiber_iff _ _ _).2 ?_⟩, rfl⟩
+    exact (cosliceModelπ_app x s).trans hσ.2
+
+/-- The fibre of the cone projection is the left mapping space. -/
+noncomputable def cosliceModelFiberIso :
+    (fiber (cosliceModelπ X x) y : SSet.{u}) ≅ (X.leftMappingSpace x y : SSet.{u}) :=
+  Subcomplex.isoOfRangeEq ((fiber (cosliceModelπ X x) y).ι ≫ (cosliceModel X x).ι)
+    (X.leftMappingSpace x y).ι (cosliceModelFiber_range x y)
+
+/-- The coslice model fibre isomorphism commutes with the inclusions into the coslice model. -/
+@[reassoc (attr := simp)]
+lemma cosliceModelFiberIso_hom_toCosliceModel :
+    (cosliceModelFiberIso x y).hom ≫ toCosliceModel x y = (fiber (cosliceModelπ X x) y).ι := by
+  rw [← cancel_mono (cosliceModel X x).ι, Category.assoc, toCosliceModel,
+    Subcomplex.homOfLE_ι]
+  exact Subcomplex.isoOfRangeEq_hom_comp _ _ _
+
+/-- The inverse coslice model fibre isomorphism commutes with the inclusions. -/
+@[reassoc (attr := simp)]
+lemma cosliceModelFiberIso_inv_ι :
+    (cosliceModelFiberIso x y).inv ≫ (fiber (cosliceModelπ X x) y).ι = toCosliceModel x y := by
+  rw [← cancel_mono (cosliceModel X x).ι, Category.assoc, toCosliceModel,
+    Subcomplex.homOfLE_ι]
+  exact Subcomplex.isoOfRangeEq_inv_comp _ _ _
 
 /-- **The left mapping space `Hom^L_X(x, y)` is the fibre over `y` of the projection
 `X_{x/} ⟶ X`** of the coslice under `x`. Through `Δ[0] ⋆ Δ[n] ≅ Δ[n + 1]`, an `n`-simplex
@@ -444,22 +483,8 @@ private noncomputable def cosliceFiberEquiv (n : ℕ) :
 over `y` exactly when its face opposite to the initial vertex is constant at `y`. -/
 noncomputable def cosliceFiberIso :
     (fiber (coslice.π (yonedaEquiv.symm x)) y : SSet.{u}) ≅ (X.leftMappingSpace x y : SSet.{u}) :=
-  NatIso.ofComponents (fun m ↦ (cosliceFiberEquiv x y m.unop.len).toIso) (fun {m m'} f ↦ by
-    obtain ⟨⟨a⟩⟩ := m
-    obtain ⟨⟨b⟩⟩ := m'
-    ext s : 3
-    refine Subtype.ext ?_
-    -- Both sides are, by definition, the `(n + 1)`-simplices below; they agree by the naturality
-    -- of `Δ[0] ⋆ Δ[n] ≅ Δ[n + 1]`.
-    have key : (yonedaEquiv ((join.coneIso b).inv ≫
-        (coslice.objEquiv ((coslice (yonedaEquiv.symm x)).map f s.val)).val) : X _⦋b + 1⦌) =
-        X.map (vertexJoin.map f.unop).op
-          (yonedaEquiv ((join.coneIso a).inv ≫ (coslice.objEquiv s.val).val)) := by
-      rw [coslice.objEquiv_map_coe, yonedaEquiv_naturality]
-      exact congrArg yonedaEquiv (join.vertexJoin_map_comp_coneIso_inv_assoc f.unop _).symm
-    -- `key` is the goal, with the maps of the fibre and of `Hom^L_X(x, y)` applied; the trailing
-    -- `rfl` unfolds the action of `f` on `Hom^L_X(x, y)` once the fibre side is matched.
-    exact key.trans rfl)
+  fiber.mapIso (cosliceModelIso x) (cosliceModelIso_hom_cosliceModelπ _) y ≪≫
+    cosliceModelFiberIso x y
 
 /-- The simplex of `Hom^L_X(x, y)` attached to a simplex `Δ[0] ⋆ Δ[n] ⟶ X` of the fibre of
 `X_{x/} ⟶ X` is its composite with `Δ[n + 1] ≅ Δ[0] ⋆ Δ[n]`. -/
@@ -468,7 +493,12 @@ theorem cosliceFiberIso_hom_app_coe {n : ℕ}
     (s : (fiber (coslice.π (yonedaEquiv.symm x)) y : SSet.{u}) _⦋n⦌) :
     dsimp% ((cosliceFiberIso x y).hom.app _ s).val =
       (yonedaEquiv ((join.coneIso n).inv ≫ (coslice.objEquiv s.val).val) : X _⦋n + 1⦌) :=
-  (rfl)
+by
+  have h : (cosliceFiberIso x y).hom ≫ toCosliceModel x y =
+      (fiber (coslice.π (yonedaEquiv.symm x)) y).ι ≫ (cosliceModelIso x).hom := by
+    simp only [cosliceFiberIso, Iso.trans_hom, Category.assoc,
+      cosliceModelFiberIso_hom_toCosliceModel, fiber.mapIso_hom, fiber.map_ι]
+  exact (congrArg (fun f ↦ (f.app _ s).val) h).trans (cosliceModelIso_hom_app_val x s.val)
 
 /-- The simplex `Δ[0] ⋆ Δ[n] ⟶ X` of the fibre of `X_{x/} ⟶ X` attached to a simplex of
 `Hom^L_X(x, y)` is its composite with `Δ[0] ⋆ Δ[n] ≅ Δ[n + 1]`. -/
@@ -476,7 +506,13 @@ theorem cosliceFiberIso_hom_app_coe {n : ℕ}
 theorem cosliceFiberIso_inv_app_coe {n : ℕ} (t : (X.leftMappingSpace x y : SSet.{u}) _⦋n⦌) :
     dsimp% (coslice.objEquiv ((cosliceFiberIso x y).inv.app _ t).val).val =
       (join.coneIso n).hom ≫ yonedaEquiv.symm (t.val : X _⦋n + 1⦌) :=
-  congrArg Subtype.val (coslice.objEquiv.apply_symm_apply _)
+by
+  have h : (cosliceFiberIso x y).inv ≫ (fiber (coslice.π (yonedaEquiv.symm x)) y).ι =
+      toCosliceModel x y ≫ (cosliceModelIso x).inv := by
+    simp only [cosliceFiberIso, Iso.trans_inv, Category.assoc,
+      fiber.mapIso_inv, fiber.map_ι, cosliceModelFiberIso_inv_ι_assoc]
+  exact (congrArg (fun f ↦ (coslice.objEquiv (f.app _ t)).val) h).trans
+    (cosliceModelIso_inv_app_val x ((toCosliceModel x y).app _ t))
 
 end cosliceFiber
 

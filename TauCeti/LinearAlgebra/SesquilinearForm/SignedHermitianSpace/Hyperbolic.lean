@@ -139,6 +139,13 @@ theorem hyperbolic_form_apply (ι : Type*) [Fintype ι] (x y : (ι → K) × (ι
     (hyperbolic K σ ε ι).form x y = ∑ i, (σ (x.1 i) * y.2 i + ε • (σ (x.2 i) * y.1 i)) :=
   (rfl)
 
+open Matrix in
+/-- The form of `H^ι` in terms of dot products: `h x y = σ (x.1) ⬝ y.2 + ε • (σ (x.2) ⬝ y.1)`. -/
+theorem hyperbolic_form_apply_eq_dotProduct (ι : Type*) [Fintype ι] (x y : (ι → K) × (ι → K)) :
+    (hyperbolic K σ ε ι).form x y = (σ ∘ x.1) ⬝ᵥ y.2 + ε • ((σ ∘ x.2) ⬝ᵥ y.1) := by
+  simp only [hyperbolic_form_apply, Finset.sum_add_distrib, dotProduct, Function.comp_apply,
+    Finset.smul_sum]
+
 /-- The hyperbolic space of a sum of index types is the orthogonal sum of the hyperbolic spaces:
 `H^(ι ⊕ κ) ≅ H^ι ⊥ H^κ`. -/
 def IsometryEquiv.hyperbolicSum (ι κ : Type*) [Fintype ι] [Fintype κ] :
@@ -433,12 +440,8 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {x y : ι → V}
 /-- The span of a hyperbolic frame is a nondegenerate subspace. -/
 theorem separatingLeft_domRestrict_range (hxy : H.IsHyperbolicFrame x y) :
     (H.form.domRestrict₁₂ (LinearMap.range (hyperbolicFrameMap K x y))
-      (LinearMap.range (hyperbolicFrameMap K x y))).SeparatingLeft := by
-  rintro ⟨_, u, rfl⟩ hu
-  have : u = 0 := (SignedHermitianSpace.hyperbolic K σ ε ι).separatingLeft u fun v ↦ by
-    have := hu ⟨_, v, rfl⟩
-    rwa [LinearMap.domRestrict₁₂_apply, hxy.form_hyperbolicFrameMap] at this
-  simp [this]
+      (LinearMap.range (hyperbolicFrameMap K x y))).SeparatingLeft :=
+  separatingLeft_domRestrict_range_of_form_apply_eq hxy.form_hyperbolicFrameMap
 
 /-- **Splitting off a hyperbolic frame.** If `x`, `y` is a hyperbolic frame of `(V, h)` and `P`
 its span, then `V ≅ H^ι ⊥ Pᗮ`. -/

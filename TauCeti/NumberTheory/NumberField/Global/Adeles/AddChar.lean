@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.AdeleRing
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.NumberTheory.NumberField.AddChar.Basic
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.AddChar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
@@ -65,6 +66,12 @@ complex embeddings above `w` identifies `K_w` with `ℂ`.
   pairing `(x, y) ↦ ψ_f (x y)` (`TauCeti.GlobalNumberFields.continuous_finiteAdeleAddChar_mul`).
 * `TauCeti.GlobalNumberFields.forall_finiteAdeleAddChar_mul_eq_one_iff`: the annihilator of `Ô`
   under `(z, u) ↦ ψ_f (z u)` is the finite adelic ideal of the inverse different.
+* `TauCeti.GlobalNumberFields.algebraMap_mul_mem_integralAdeles_of_mem_differentIdeal`:
+  the elements of the different multiply that annihilator into `Ô`.
+* `TauCeti.GlobalNumberFields.finiteAdeleAddChar_finiteAdeleExtension_mul_eq_one`,
+  `TauCeti.GlobalNumberFields.finiteAdeleAddChar_zhatUnitsMap_mul_eq_one_iff`: the kernel of `ψ_f`
+  is stable under multiplication by the integral finite adeles `Ô_ℚ` of `ℚ`, and units of `Ô_ℚ`
+  do not change it.
 * `TauCeti.GlobalNumberFields.infiniteAdeleTrace_algebraMap`: on `K` the trace of the infinite
   adeles is `Tr_{K/ℚ}`.
 * `TauCeti.GlobalNumberFields.adeleAddChar_algebraMap_mul`: on `ξ y` with `ξ ∈ K`, `ψ` is
@@ -83,7 +90,12 @@ complex embeddings above `w` identifies `K_w` with `ℂ`.
   `grh/src/Lib/Adelic/Adeles/StrongApproximation.lean`:
   `exists_finiteAdeleAddChar_eq_fourierChar` is adapted from `New.exists_ψf_eq_fourierChar`, and
   `adeleAddChar_algebraMap_mul` plays the role of `New.stdAddChar_eq_mul_ψf` there, for the
-  standard character of a totally complex field.
+  standard character of a totally complex field; file
+  `grh/src/Lib/Shimura/ThetaModuli/PELThetaTori.lean`:
+  `finiteAdeleAddChar_zhatUnitsMap_mul_eq_one_iff` follows `New.Variety.ψf_unit_mul_eq_one_iff`
+  and its density argument; file `grh/src/Lib/Shimura/IntegralModel/PELDataExistence.lean`:
+  `algebraMap_mul_mem_integralAdeles_of_mem_differentIdeal` is the direction of
+  `New.forall_ψf_mul_eq_one_iff` used there in `New.Variety.map_dualOfIntegral_le_torsionBySet`.
 -/
 
 public section
@@ -216,6 +228,51 @@ theorem forall_finiteAdeleAddChar_mul_eq_one_iff (z : FiniteAdeleRing (𝓞 K) K
       (isOpen_integralAdeles (𝓞 K) K).preimage (by fun_prop)
     obtain ⟨_, hy, x, hx, rfl⟩ := mem_closure_iff.mp hcl _ hU (by simp)
     exact ⟨x, hx, hy⟩
+
+/-- **The different times the annihilator of `Ô` is integral.** If `ψ_f (z u) = 1` for every
+integral finite adele `u`, then `m z` is an integral finite adele for every `m` in the different
+`𝔇` of `K`: `z` lies in `𝔇⁻¹ Ô` (`forall_finiteAdeleAddChar_mul_eq_one_iff`) and `𝔇 𝔇⁻¹ = 1`. -/
+theorem algebraMap_mul_mem_integralAdeles_of_mem_differentIdeal {z : FiniteAdeleRing (𝓞 K) K}
+    (hz : ∀ u ∈ integralAdeles (𝓞 K) K, finiteAdeleAddChar K (z * u) = 1) {m : 𝓞 K}
+    (hm : m ∈ differentIdeal ℤ (𝓞 K)) :
+    algebraMap (𝓞 K) (FiniteAdeleRing (𝓞 K) K) m * z ∈ integralAdeles (𝓞 K) K := by
+  set D := Units.mk0 (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K))
+    (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero)
+  have hm' : algebraMap K (FiniteAdeleRing (𝓞 K) K) (algebraMap (𝓞 K) K m) ∈
+      finiteAdelicIdeal D⁻¹ := by
+    rw [algebraMap_mem_finiteAdelicIdeal_iff, Units.val_inv_eq_inv_val, Units.val_mk0,
+      ← coeIdeal_differentIdeal ℤ ℚ]
+    exact FractionalIdeal.mem_coeIdeal_of_mem _ hm
+  have h := mul_mem_finiteAdelicIdeal hm' ((forall_finiteAdeleAddChar_mul_eq_one_iff z).mp hz)
+  rwa [inv_mul_cancel, mem_finiteAdelicIdeal_one, ← IsScalarTower.algebraMap_apply] at h
+
+/-- `ψ_f` is trivial at every multiple `c b` of a finite adele `b` at which it is trivial by an
+integral finite adele `c ∈ Ô_ℚ` of `ℚ`, read in `𝔸ᶠ[K]` along `ℚ ⊆ K`: this holds for integers
+`c`, as `ψ_f (c b) = ψ_f (b) ^ c`, and the integers are dense in `Ô_ℚ`. -/
+theorem finiteAdeleAddChar_finiteAdeleExtension_mul_eq_one {b : FiniteAdeleRing (𝓞 K) K}
+    (hb : finiteAdeleAddChar K b = 1) (c : integralAdeles ℤ ℚ) :
+    finiteAdeleAddChar K (finiteAdeleExtension ℤ ℚ (𝓞 K) K c * b) = 1 := by
+  refine (denseRange_algebraMap_integralAdeles ℤ ℚ).induction_on c
+    (isClosed_eq (by fun_prop) continuous_const) fun m ↦ ?_
+  rw [Subalgebra.coe_algebraMap, eq_intCast, map_intCast, ← zsmul_eq_mul,
+    AddChar.map_zsmul_eq_zpow, hb, one_zpow]
+
+/-- **Units of `Ô_ℚ` do not change the kernel of `ψ_f`**: for a unit `ε` of the integral finite
+adeles of `ℚ`, read in `𝔸ᶠ[K]` (`NumberField.zhatUnitsMap`), `ψ_f (ε b) = 1` exactly when
+`ψ_f (b) = 1`. -/
+theorem finiteAdeleAddChar_zhatUnitsMap_mul_eq_one_iff (ε : (integralAdeles ℤ ℚ)ˣ)
+    (b : FiniteAdeleRing (𝓞 K) K) :
+    finiteAdeleAddChar K (zhatUnitsMap K ε * b) = 1 ↔ finiteAdeleAddChar K b = 1 := by
+  constructor
+  · intro h
+    have hb : (zhatUnitsMap K ε⁻¹ : FiniteAdeleRing (𝓞 K) K) * (zhatUnitsMap K ε * b) = b := by
+      rw [← mul_assoc, ← Units.val_mul, ← map_mul]
+      simp
+    rw [← hb, coe_zhatUnitsMap]
+    exact finiteAdeleAddChar_finiteAdeleExtension_mul_eq_one h _
+  · intro h
+    rw [coe_zhatUnitsMap]
+    exact finiteAdeleAddChar_finiteAdeleExtension_mul_eq_one h _
 
 /-! ### The infinite part -/
 

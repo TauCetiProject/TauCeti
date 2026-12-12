@@ -11,17 +11,20 @@ public import Mathlib.MeasureTheory.Measure.Haar.DistribChar
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.Topology.Instances.Matrix
 import Mathlib.LinearAlgebra.Matrix.Transvection
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
+import TauCeti.MeasureTheory.Measure.Haar.DistribChar.FiniteProduct
 import Mathlib.MeasureTheory.Integral.Marginal
 
 /-!
 # The Haar character of the general linear group
 
-Let `A` be a commutative locally compact second countable topological ring. The group `GL ι A`
+Let `A` be a locally compact second countable topological ring. The group `GL ι A`
 acts on the column vectors `ι → A` by `Matrix.mulVec`, so it has a distributive Haar character
 `distribHaarChar (ι → A) : GL ι A →* ℝ≥0`, the factor by which `g` scales additive Haar measure
-on `ι → A`. This file computes it on transvections and diagonal matrices, and over a field `K`
-in general:
+on `ι → A`. This file computes it on diagonal matrices, on transvections over a commutative
+ring, on the matrices over a compact open subring, and on all invertible matrices over a field
+`K`:
 
 `distribHaarChar (ι → K) g = distribHaarChar K (det g)`,
 
@@ -33,9 +36,10 @@ number field, through the module of the determinant.
 
 The proof follows Mathlib's computation for Lebesgue measure on `ι → ℝ`
 (`Real.volume_preserving_transvectionStruct`, `Real.map_matrix_volume_pi_eq_smul_volume_pi`): a
-transvection preserves every product of copies of an additively invariant measure, by Fubini's
-theorem along the sheared coordinate; a diagonal matrix scales a box coordinatewise; and over a
-field every invertible matrix is a product of these
+transvection preserves every product of copies of an additively invariant measure, by applying
+Fubini's theorem along the sheared coordinate; a diagonal matrix acts coordinatewise, so its
+character is given by `MeasureTheory.distribHaarChar_pi`; and over a field every invertible matrix
+is a product of these
 (`Matrix.diagonal_transvection_induction_of_det_ne_zero`).
 
 ## Main results
@@ -43,6 +47,8 @@ field every invertible matrix is a product of these
 * `MeasureTheory.measurePreserving_transvection_mulVec`: a transvection preserves the product
   `Measure.pi fun _ ↦ μ` of copies of an additively invariant σ-finite measure `μ`.
 * `MeasureTheory.distribHaarChar_transvection`: a transvection has Haar character one.
+* `MeasureTheory.distribHaarChar_map_subtype`: a matrix in `GL_ι(R)`, for a compact open subring
+  `R`, has Haar character one.
 * `MeasureTheory.distribHaarChar_diagGL`: the diagonal matrix with unit entries `d i` scales Haar
   measure by `∏ i, distribHaarChar A (d i)`.
 * `MeasureTheory.distribHaarChar_eq_distribHaarChar_det`: over a locally compact second countable
@@ -66,13 +72,13 @@ open scoped NNReal ENNReal Pointwise
 
 namespace MeasureTheory
 
-variable {ι A : Type*} [Fintype ι] [DecidableEq ι] [CommRing A]
+variable {ι A : Type*} [Fintype ι] [DecidableEq ι]
 
 /-! ### Transvections preserve product measures -/
 
 section Transvection
 
-variable [MeasurableSpace A] [MeasurableAdd₂ A] [MeasurableMul A]
+variable [CommRing A] [MeasurableSpace A] [MeasurableAdd₂ A] [MeasurableMul A]
 
 /-- **Transvections preserve product measures.** For an additively invariant σ-finite measure
 `μ` on a commutative ring `A`, the transvection adding `c` times the `j`-th coordinate to the
@@ -107,9 +113,9 @@ end Transvection
 
 /-! ### The Haar character on transvections and diagonal matrices -/
 
-section Generators
+section TransvectionCharacter
 
-variable [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A]
+variable [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A]
   [SecondCountableTopology A]
 
 /-- **Transvections have Haar character one.** The transvection adding `c` times the `j`-th
@@ -134,35 +140,74 @@ theorem distribHaarChar_transvection {i j : ι} (hij : i ≠ j) (c : A) :
     TauCeti.transvectionUnit_inv, ENNReal.coe_one, one_mul]
   exact he.measure_preimage_equiv _
 
+end TransvectionCharacter
+
+/-! ### Matrices over a compact open subring -/
+
+section Subring
+
+variable [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A]
+
+/-- **Matrices over a compact open subring have Haar character one.** If `R` is a compact open
+subring of `A`, every `V ∈ GL_ι(R)` preserves additive Haar measure on `ι → A`: it maps the
+lattice `R^ι`, of positive finite measure, onto itself. -/
+@[simp]
+theorem distribHaarChar_map_subtype {R : Subring A} (hR : IsCompact (R : Set A))
+    (hRo : IsOpen (R : Set A)) (V : GL ι R) :
+    distribHaarChar (ι → A) (GeneralLinearGroup.map R.subtype V) = 1 := by
+  borelize (ι → A)
+  let K : Set (ι → A) := univ.pi fun _ ↦ (R : Set A)
+  have hK : GeneralLinearGroup.map R.subtype V • K = K := by
+    ext v
+    rw [mem_smul_set_iff_inv_smul_mem, ← map_inv, Units.smul_def, smul_eq_mulVec]
+    simpa [K] using GeneralLinearGroup.forall_map_subtype_mulVec_mem_iff V⁻¹ (v := v)
+  refine distribHaarChar_eq_of_measure_smul_eq_mul (μ := Measure.addHaar) (s := K)
+    ((isOpen_set_pi finite_univ fun _ _ ↦ hRo).measure_ne_zero _ ⟨0, by simp⟩)
+    (isCompact_univ_pi fun _ ↦ hR).measure_lt_top.ne ?_
+  rw [hK, ENNReal.coe_one, one_mul]
+
+end Subring
+
+section Diagonal
+
+variable [Ring A] [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A]
+  [SecondCountableTopology A]
+
 /-- **The Haar character of a diagonal matrix.** The diagonal matrix with unit entries `d i`
 scales additive Haar measure on `ι → A` by the product of the factors by which the `d i` scale
 additive Haar measure on `A`. -/
 @[simp]
 theorem distribHaarChar_diagGL (d : ι → Aˣ) :
     distribHaarChar (ι → A) (TauCeti.diagGL d) = ∏ i, distribHaarChar A (d i) := by
-  borelize A
-  let μ : Measure A := Measure.addHaar
-  obtain ⟨K⟩ : Nonempty (TopologicalSpace.PositiveCompacts A) := inferInstance
-  -- Compute with the box whose sides are a compact set `K` with nonempty interior.
-  have hK₀ : μ K ≠ 0 := (Measure.measure_pos_of_nonempty_interior μ K.interior_nonempty).ne'
-  have hK : μ K ≠ ∞ := K.isCompact.measure_lt_top.ne
-  refine distribHaarChar_eq_of_measure_smul_eq_mul (μ := Measure.pi fun _ : ι ↦ μ)
-    (s := univ.pi fun _ ↦ (K : Set A)) (by simp [Measure.pi_pi, hK₀])
-    (by simp [Measure.pi_pi, hK]) ?_
-  have hbox : TauCeti.diagGL d • univ.pi (fun _ ↦ (K : Set A)) =
-      univ.pi fun i ↦ d i • (K : Set A) := by
-    ext y
-    rw [Set.mem_smul_set_iff_inv_smul_mem, ← map_inv, Units.smul_def, TauCeti.diagGL_coe,
-      smul_eq_mulVec, mem_univ_pi, mem_univ_pi]
-    refine forall_congr' fun i ↦ ?_
-    rw [mulVec_diagonal, Set.mem_smul_set_iff_inv_smul_mem, Units.smul_def, smul_eq_mul,
-      Pi.inv_apply]
-  rw [hbox, Measure.pi_pi, Measure.pi_pi]
-  push_cast
-  rw [← Finset.prod_mul_distrib]
-  exact Finset.prod_congr rfl fun i _ ↦ (distribHaarChar_mul μ (d i) K).symm
+  let eval (i : ι) : (ι → Aˣ) →* Aˣ := Pi.evalMonoidHom (fun _ : ι ↦ Aˣ) i
+  let action (i : ι) : DistribMulAction (ι → Aˣ) A :=
+    DistribMulAction.compHom A (eval i)
+  have action_cont (i : ι) : let := action i; ContinuousConstSMul (ι → Aˣ) A := by
+    let := action i
+    exact ⟨fun g ↦ continuous_const_smul (eval i g)⟩
+  -- Lean cannot infer the coordinate-action family from the constant fiber type.
+  let : DistribMulAction (ι → Aˣ) (ι → A) := by
+    apply (config := { allowSynthFailures := true }) Pi.distribMulAction
+    exact action
+  let : ContinuousConstSMul (ι → Aˣ) (ι → A) :=
+    ⟨fun g ↦ continuous_pi fun i ↦ (continuous_apply i).const_smul (eval i g)⟩
+  let coordChar (i : ι) : ℝ≥0 :=
+    let := action i
+    let := action_cont i
+    distribHaarChar A d
+  calc
+    distribHaarChar (ι → A) (TauCeti.diagGL d) = distribHaarChar (ι → A) d := by
+      refine (ContinuousAddEquiv.refl (ι → A)).distribHaarChar_eq _ _ fun x ↦ ?_
+      funext i
+      simp only [ContinuousAddEquiv.refl_apply, Pi.smul_apply, MulAction.compHom_smul_def,
+        eval, Pi.evalMonoidHom_apply, Units.smul_def, TauCeti.diagGL_coe, smul_eq_mulVec,
+        Matrix.mulVec_diagonal, smul_eq_mul]
+    _ = ∏ i, coordChar i := by
+      apply (config := { allowSynthFailures := true }) distribHaarChar_pi
+    _ = ∏ i, distribHaarChar A (d i) :=
+      Finset.prod_congr rfl fun i _ ↦ distribHaarChar_compHom (A := A) (eval i) d
 
-end Generators
+end Diagonal
 
 /-! ### The Haar character over a field -/
 

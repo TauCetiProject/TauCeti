@@ -120,8 +120,7 @@ theorem coeff_restrictedReduction (J : Ideal A) (hJ : IsOpen (J : Set A))
     (restrictedReduction J hJ f).coeff ν =
       Ideal.Quotient.mk J (MvPowerSeries.coeff ν (f : MvPowerSeries (Fin k) A)) := by
   let : DiscreteTopology (A ⧸ J) := Submodule.Quotient.discreteTopology_of_isOpen J hJ
-  dsimp only [restrictedReduction, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom]
+  dsimp only [restrictedReduction, RingHom.comp_apply, RingEquiv.coe_toRingHom]
   rw [coeff_weightedPolynomialEquivOfDiscrete_symm]
   simp
 
@@ -361,7 +360,7 @@ private noncomputable def quotientEquivOfReduction {B : Type*} [CommRing B] [Alg
     { f with
       commutes' a :=
         (hcomm a).trans (by rw [IsScalarTower.algebraMap_apply A (A ⧸ J)]; rfl) }
-  have hker' : K = RingHom.ker fₐ := by rw [← hker]; ext x; rfl
+  have hker' : K = RingHom.ker (fₐ : B →+* MvPolynomial (Fin k) (A ⧸ J)) := hker.symm
   (Ideal.quotientEquivAlgOfEq A hker').trans
     (Ideal.quotientKerAlgEquivOfSurjective (f := fₐ) hsurj)
 
@@ -371,9 +370,6 @@ private theorem quotientEquivOfReduction_mk {B : Type*} [CommRing B] [Algebra A 
     (hcomm : ∀ a, f (algebraMap A B a) = MvPolynomial.C (Ideal.Quotient.mk J a))
     (hker : RingHom.ker f = K) (hsurj : Function.Surjective f) (x : B) :
     quotientEquivOfReduction f hcomm hker hsurj (Ideal.Quotient.mk K x) = f x := by
-  dsimp only [quotientEquivOfReduction]
-  rw [AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
-    Ideal.quotientKerAlgEquivOfSurjective_mk]
   rfl
 
 private noncomputable def quotientOneEquivOfPow {B : Type*} [CommRing B] [Algebra A B]
@@ -489,7 +485,7 @@ noncomputable def quotientRestrictedPowEquivMvPolynomialQuotient (hI : IsAdic I)
     (weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set A)) isWeightFamily_one_weight ⧸
       I.map (weightedC _ isWeightFamily_one_weight) ^ m) ≃ₐ[A]
       MvPolynomial (Fin k) (A ⧸ I ^ m) :=
-  AlgEquiv.ofRingEquiv (f := (Ideal.quotEquivOfEq
+  AlgEquiv.ofCommutes (e := (Ideal.quotEquivOfEq
     (ker_restrictedReduction_pow (k := k) hI hfg m).symm).trans
     ((restrictedReduction (I ^ m) (hI.isOpen_pow m)).quotientKerEquivOfSurjective
       (restrictedReduction_surjective (I ^ m) (hI.isOpen_pow m)))) fun a ↦ by
@@ -670,7 +666,7 @@ noncomputable def quotientRestrictedCompletionPowEquivMvPolynomialQuotient
     (restrictedMvPowerSeriesCompletion k A ⧸
       I.map (algebraMap A (restrictedMvPowerSeriesCompletion k A)) ^ m) ≃ₐ[A]
       MvPolynomial (Fin k) (A ⧸ I ^ m) :=
-  AlgEquiv.ofRingEquiv (f := (Ideal.quotEquivOfEq
+  AlgEquiv.ofCommutes (e := (Ideal.quotEquivOfEq
     (ker_restrictedCompletionReduction_pow (k := k) hI hfg m).symm).trans
     ((restrictedCompletionReduction (I ^ m) (hI.isOpen_pow m)).quotientKerEquivOfSurjective
       (Ideal.restrictedCompletionReduction_surjective (I ^ m) (hI.isOpen_pow m)))) fun a ↦ by
@@ -733,8 +729,8 @@ private theorem map_weightedPolynomialAlgHom_le (I : Ideal A) :
       (I.map (algebraMap A (WSub k A))).comap (weightedPolynomialAlgHom (k := k) (A := A)) :=
   Ideal.map_le_iff_le_comap.mpr fun a ha ↦ by
     rw [← MvPolynomial.algebraMap_eq]
-    simpa only [Ideal.mem_comap, AlgHom.coe_ofClass, AlgHom.commutes] using
-      Ideal.mem_map_of_mem _ ha
+    simpa only [Ideal.mem_comap, RingHom.coe_coe, AlgHom.commutes] using
+      Ideal.mem_map_of_mem (algebraMap A (WSub k A)) ha
 
 private theorem bijective_mapₐ_weightedPolynomialAlgHom (hI : IsAdic I) (hfg : I.FG) :
     Function.Bijective (AdicCompletion.mapₐ (weightedPolynomialAlgHom (k := k) (A := A))
@@ -759,7 +755,7 @@ noncomputable def restrictedMvPowerSeriesCompletionEquivAdicCompletion
     (hI : IsAdic I) (hfg : I.FG) :
     WComp k A ≃ₐ[A] AdicCompletion (I.map (MvPolynomial.C (σ := Fin k))) (MvPolynomial (Fin k) A) :=
   let hAdic := isAdic_map_algebraMap_weightedRestrictedSubring_one_weight k hI hfg
-  (AlgEquiv.ofRingEquiv (f := hAdic.completionEquivAdicCompletion (hfg.map _)) fun a ↦ by
+  (AlgEquiv.ofCommutes (e := hAdic.completionEquivAdicCompletion (hfg.map _)) fun a ↦ by
     rw [algebraMap_completion_weightedRestrictedSubring_apply,
       IsAdic.completionEquivAdicCompletion_coe, ← algebraMap_weightedRestrictedSubring,
       ← IsScalarTower.algebraMap_apply]).trans
@@ -776,7 +772,7 @@ noncomputable def restrictedMvPowerSeriesCompletionEquivAdicCompletion
     (AdicCompletion.mapₐ (weightedPolynomialAlgHom (k := k) (A := A))
       (map_weightedPolynomialAlgHom_le I)) (bijective_mapₐ_weightedPolynomialAlgHom hI hfg)
   apply ePoly.injective; dsimp only [restrictedMvPowerSeriesCompletionEquivAdicCompletion]
-  rw [AlgEquiv.trans_apply, ePoly.apply_symm_apply, AlgEquiv.ofRingEquiv_apply,
+  rw [AlgEquiv.trans_apply, ePoly.apply_symm_apply, AlgEquiv.ofCommutes_apply,
     IsAdic.completionEquivAdicCompletion_coe]
   simp [ePoly, AdicCompletion.algebraMap_apply, weightedPolynomialAlgHom]
 

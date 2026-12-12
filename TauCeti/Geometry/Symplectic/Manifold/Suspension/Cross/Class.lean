@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.Flow
 public import TauCeti.Geometry.Manifold.SmoothSingular.FundamentalClass
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.Period
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Orientation
+import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.Degree
 
 /-!
 # Pseudoholomorphic curves in the cross summand of a symplectic suspension
@@ -38,9 +40,14 @@ Now let `u` be pseudoholomorphic for an almost complex structure `j` on `C`, pos
 an almost complex structure `J` on `X_φ` of block form along the image of `u` (`J ∂_s = T`, `J`
 preserves the vertical subbundle `V`, and `ω_v` tames `J` on `V`). Since the vertical area
 vanishes, every tangent image of `u` is horizontal. If `u` is not constant, its image is exactly
-the orbit torus `(ℝ / ℤ) × γ` over one primitive closed orbit `γ` of the suspension flow. When `C`
-is modelled on the plane, `u` factors through the orbit torus by a map of positive degree `m`, and
-its `Ω`-area is `m d`, where `d` is the least period of `γ`. If `u` is an embedding, it is
+the orbit torus `(ℝ / ℤ) × γ` over one primitive closed orbit `γ` of the suspension flow, and the
+image determines `γ`, since a primitive closed orbit is determined by its image. When `C` is
+modelled on the plane, `u` factors through the orbit torus by a map of positive degree `m`, and
+its `Ω`-area is `m d`, where `d` is the least period of `γ`. Its integral class `u_* μ` is then
+`± m` times the class `[ℝ / ℤ] × [γ]` of the orbit torus, by the degree formula for fundamental
+classes (`TauCeti.SmoothMappingTorus.exists_singularHomologyMap_orbitTorus_comp_eq_smul`): the
+covering multiplicity of `u` is its integral multiplicity over that class. If `u` is an embedding,
+it is
 `τ ∘ Φ` for the orbit torus `τ` and an orientation-preserving diffeomorphism `Φ` of `C` onto the
 parameter torus `(ℝ / ℤ) × (ℝ / dℤ)`, and its `Ω`-area is `d`.
 
@@ -62,9 +69,11 @@ All declarations are in the namespace `TauCeti.SmoothMappingTorus`.
 * `range_eq_range_orbitTorus_of_singularHomologyMap_eq`: the image of a nonconstant
   pseudoholomorphic closed surface whose class lies in the cross summand is an orbit torus over a
   primitive closed orbit.
-* `exists_degree_pos_orbitTorus_comp_eq_of_singularHomologyMap_eq`: such a surface modelled on the
-  plane factors through the orbit torus by a map of positive degree `m`, and its `Ω`-area is
-  `m d`.
+* `existsUnique_isPrimitive_range_eq_univ_prod_support_of_singularHomologyMap_eq`: that image is
+  `(ℝ / ℤ) × γ` for exactly one primitive closed orbit `γ` of the suspension flow.
+* `exists_singularHomologyMap_eq_degree_smul_orbitTorusHomologyClass`: such a surface modelled on
+  the plane factors through the orbit torus by a map of positive degree `m`, its integral class is
+  `± m` times the orbit-torus class `[ℝ / ℤ] × [γ]`, and its `Ω`-area is `m d`.
 * `exists_diffeomorph_orbitTorus_comp_eq_of_singularHomologyMap_eq`: an embedded one is
   parametrized by the orbit torus through an orientation-preserving diffeomorphism.
 * `integralTopForm_mpullback_suspensionForm_of_singularHomologyMap_eq_of_injective`: an embedded
@@ -217,6 +226,38 @@ theorem range_eq_range_orbitTorus_of_singularHomologyMap_eq
     (integralTopForm_mpullback_mpullback_snd_fiberForm_eq_zero_of_singularHomologyMap_eq hσc hμ hu
       h hi hu₂) hne hc
 
+/-- **A nonconstant pseudoholomorphic closed surface in the cross summand fills the orbit torus of
+exactly one primitive closed orbit.** Under the hypotheses of
+`range_eq_range_orbitTorus_of_singularHomologyMap_eq`, there is exactly one primitive closed orbit
+`γ` of the suspension flow such that the image of `u` is `(ℝ / ℤ) × γ`. -/
+theorem existsUnique_isPrimitive_range_eq_univ_prod_support_of_singularHomologyMap_eq
+    (hσc : σ.IsClosed) (hμ : IsFundamentalClass (M := C) (N := ModuleCat.of ℤ ℤ) μ)
+    (hu : ContMDiff I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ∞ u) (h : i + k = 2) (hi : i ≠ 0)
+    (hu₂ : ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩ μ =
+      TopCat.singularHomologyCrossBilinear ℤ (TopCat.of UnitAddCircle)
+        (TopCat.of (SmoothMappingTorus φ)) i k 2 h α a)
+    (ho : ∀ c (b : Module.Basis (Fin 2) ℝ (TangentSpace I' c)), b 1 = j c (b 0) →
+      b.orientation = o.orientationAt c)
+    (hhol : ∀ c, IsPseudoholomorphicAt j J u c)
+    (hS : ∀ c, J (u c) ((Manifold.tangentSpaceProdEquiv (u c)).symm ((1 : ℝ), 0)) =
+      (Manifold.tangentSpaceProdEquiv (u c)).symm ((0 : ℝ), timeVectorField φ (u c).2))
+    (hV : ∀ c, ∀ v ∈ suspensionVerticalSubspace φ (u c),
+      J (u c) v ∈ suspensionVerticalSubspace φ (u c))
+    (htame : ∀ c, ∀ v ∈ suspensionVerticalSubspace φ (u c), v ≠ 0 →
+      0 < SmoothBundleForm.eval₂ (SmoothForm.mpullback Prod.snd contMDiff_snd
+        (fiberForm φ σ hσ)) (u c) v (J (u c) v))
+    {c₀ : C} (hne : mfderiv I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) u c₀ ≠ 0) :
+    ∃! γ : (flow φ).ClosedOrbit, γ.IsPrimitive ∧ range u = univ ×ˢ γ.support := by
+  obtain ⟨⟨t, x⟩, hz⟩ := uncurry_mk_surjective φ (u c₀).2
+  have hc : (u c₀).2 = mk φ t x := hz.symm
+  rw [range_eq_range_orbitTorus_of_singularHomologyMap_eq hσc hμ hu h hi hu₂ ho hhol hS hV htame
+    hne hc]
+  -- The vertical area vanishes, so `x` is a periodic point of `φ`.
+  exact existsUnique_isPrimitive_range_orbitTorus_eq_univ_prod_support _
+    (minimalPeriod_pos_of_integralTopForm_eq_zero_of_mfderiv_ne_zero hu ho hhol hS hV htame
+      (integralTopForm_mpullback_mpullback_snd_fiberForm_eq_zero_of_singularHomologyMap_eq hσc hμ
+        hu h hi hu₂) hne hc)
+
 /-- **The oriented parametrization of an embedded pseudoholomorphic closed surface in the cross
 summand.** Under the hypotheses of `range_eq_range_orbitTorus_of_singularHomologyMap_eq`, let `u`
 moreover be an embedding: injective, with injective differential. Let `(s, [t, x])` be a value of
@@ -296,14 +337,18 @@ variable [I.Boundaryless]
   {u : C → UnitAddCircle × SmoothMappingTorus φ} {j : SmoothAlmostComplexStructure I' C}
 
 /-- **A nonconstant pseudoholomorphic closed surface in the cross summand covers one orbit
-torus.** Under the hypotheses of `range_eq_range_orbitTorus_of_singularHomologyMap_eq`, with `C`
-modelled on the plane `ℝ × ℝ`, let `(s, [t, x])` be a value of `u`, where `x` has least period `d`.
-Then `u = τ ∘ v` for the orbit torus `τ` of `x` and a smooth map `v` of positive degree `m` from
-`C` to the parameter torus `(ℝ / ℤ) × (ℝ / dℤ)`, oriented as the product of the positive
-orientations of its circles, and the `Ω`-area of `u` is `m d`. By
+torus, and its class is a multiple of the orbit-torus class.** Under the hypotheses of
+`range_eq_range_orbitTorus_of_singularHomologyMap_eq`, with `C` modelled on the plane `ℝ × ℝ`, let
+`(s, [t, x])` be a value of `u`, where `x` has least period `d`. Then `u = τ ∘ v` for the orbit
+torus `τ` of `x` and a smooth map `v` of positive degree `m` from `C` to the parameter torus
+`(ℝ / ℤ) × (ℝ / dℤ)`, oriented as the product of the positive orientations of its circles, such
+that `u_* μ = ± m • [ℝ / ℤ] × [γ]`, for the integral class `[ℝ / ℤ] × [γ]` of the orbit torus of
+`x` (`orbitTorusHomologyClass`) and a sign comparing `μ` with `o`, and the `Ω`-area of `u` is
+`m d`. So the covering multiplicity of `u` is its integral multiplicity over the class of the
+orbit torus of the primitive orbit through `x`. By
 `exists_closedFormHomologyPeriod_wedgeTimeForm_eq_mul_integralTopForm`, `± m d` is also the period
 of `ds ∧ dt` on the class `α × a` of `u`. -/
-theorem exists_degree_pos_orbitTorus_comp_eq_of_singularHomologyMap_eq
+theorem exists_singularHomologyMap_eq_degree_smul_orbitTorusHomologyClass
     (hσc : σ.IsClosed) (hμ : IsFundamentalClass (M := C) (N := ModuleCat.of ℤ ℤ) μ)
     (hu : ContMDiff I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ∞ u) (h : i + k = 2) (hi : i ≠ 0)
     (hu₂ : ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩ μ =
@@ -325,14 +370,19 @@ theorem exists_degree_pos_orbitTorus_comp_eq_of_singularHomologyMap_eq
     ∃ v : C → UnitAddCircle × AddCircle (d : ℝ),
       ContMDiff I' (𝓘(ℝ).prod 𝓘(ℝ)) ∞ v ∧ orbitTorus φ hx ∘ v = u ∧
       0 < degree o ((AddCircle.orientation 1).prod (AddCircle.orientation (d : ℝ))) v ∧
+      (∃ s : ℤ, (s = 1 ∨ s = -1) ∧
+        ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩ μ =
+          (s * degree o ((AddCircle.orientation 1).prod (AddCircle.orientation (d : ℝ))) v) •
+            orbitTorusHomologyClass hx) ∧
       integralTopForm o (SmoothForm.mpullback u hu (suspensionForm φ σ hσ)).val =
         degree o ((AddCircle.orientation 1).prod (AddCircle.orientation (d : ℝ))) v * d := by
-  have hH := (integralTopForm_mpullback_mpullback_snd_fiberForm_eq_zero_iff hu ho hhol hS hV
-    htame).1 (integralTopForm_mpullback_mpullback_snd_fiberForm_eq_zero_of_singularHomologyMap_eq
-      hσc hμ hu h hi hu₂)
-  obtain ⟨v, hv, -, hτv, hdeg⟩ :=
-    exists_degree_pos_orbitTorus_comp_eq_of_isPseudoholomorphicAt hu ho hhol hS hH hne hc hx hd
-  exact ⟨v, hv, hτv, hdeg, integralTopForm_mpullback_suspensionForm_eq_degree_mul hu hv hx hτv⟩
+  obtain ⟨v, hv, rfl, hpos, harea⟩ :=
+    exists_degree_pos_orbitTorus_comp_eq_of_integralTopForm_eq_zero hu ho hhol hS hV htame
+      (integralTopForm_mpullback_mpullback_snd_fiberForm_eq_zero_of_singularHomologyMap_eq hσc hμ
+        hu h hi hu₂) hne hc hx hd
+  obtain ⟨s, hs, hcls⟩ := exists_singularHomologyMap_orbitTorus_comp_eq_smul (by simp) hx o hμ
+    (hv.of_le (by simp))
+  exact ⟨v, hv, rfl, hpos, ⟨s, hs, hcls⟩, harea⟩
 
 end Degree
 

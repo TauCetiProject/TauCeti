@@ -178,6 +178,16 @@ theorem isWeakCauchyRiemannOn_congr_ae {J' : ℂ → V → V →L[ℝ] V} {η' :
   · filter_upwards [hae, hJ, hη] with z hz hJz hηz
     rwa [hJz, hηz]
 
+/-- Reparametrizing the coefficients by a map equal to the identity on the source and
+a map equal to the identity along the values of the solution preserves the weak equation. -/
+theorem isWeakCauchyRiemannOn_comp_eqOn_id_iff
+    {c : ℂ → ℂ} {d : V → V} (hc : Set.EqOn c id U) (hd : ∀ z ∈ U, d (u z) = u z) :
+    IsWeakCauchyRiemannOn p U (fun z w ↦ J (c z) (d w)) (fun z w ↦ η (c z) (d w)) u ↔
+      IsWeakCauchyRiemannOn p U J η u := by
+  refine isWeakCauchyRiemannOn_congr_ae ?_ ?_ <;>
+    refine ae_restrict_of_forall_mem measurableSet_interior fun z hz ↦ ?_ <;>
+    rw [hc (interior_subset hz), id_eq, hd z (interior_subset hz)]
+
 /-- A weak solution is a continuous map in `W^{1,p}_loc` of `U` for which the equation holds with
 every weak derivative on the interior. -/
 theorem isWeakCauchyRiemannOn_iff_forall_hasWeakFDerivOn :

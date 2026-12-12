@@ -202,6 +202,19 @@ theorem _root_.ContMDiffAt.mpullback_form_apply
   (Trivial.contMDiffAt_mk_iff.mp
     ((hω.mpullback_form hf hmn).continuousAlternatingMap_bundle_apply hX)).2
 
+/-- Pointwise differentiability of a pulled-back form evaluated on tangent fields: if `ω` is `C¹`
+at `f x`, `f` is `C^n` at `x` with `1 + 1 ≤ n`, and the tangent fields `X i` are differentiable at
+`x`, then `y ↦ (f^* ω)_y (X · y)` is differentiable at `x`. -/
+theorem _root_.MDifferentiableAt.mpullback_form_apply
+    (hω : ContMDiffAt I' (I'.prod 𝓘(ℝ, E' [⋀^Fin k]→L[ℝ] F)) 1
+      (fun y ↦ TotalSpace.mk' (E' [⋀^Fin k]→L[ℝ] F) y (ω y)) (f x))
+    (hf : ContMDiffAt I I' n f x) (hn : 1 + 1 ≤ n) {X : Fin k → Π y : M, TangentSpace I y}
+    (hX : ∀ i, MDifferentiableAt I I.tangent (fun y ↦ TotalSpace.mk' E y (X i y)) x) :
+    MDifferentiableAt I 𝓘(ℝ, F) (fun y ↦ mpullback I I' f ω y fun i ↦ X i y) x :=
+  (Trivial.mdifferentiableAt_mk_iff.mp
+    (((hω.mpullback_form hf hn).mdifferentiableAt one_ne_zero)
+      |>.continuousAlternatingMap_bundle_apply hX)).2
+
 /-- Let `f` be `C^n` at `x`, `m + 1 ≤ n`, and let `s` be a `C^n` local section of `f` through `x`
 over an open neighbourhood `U` of `f x`. Then a form is a `C^m` section near `f x` exactly when its
 pullback along `f` is a `C^m` section near `x`: near `f x`, the form is the pullback of its
@@ -255,6 +268,23 @@ theorem IsSmoothForm.continuous_mpullback_apply {φ : RoughForm I M F k} (hφ : 
     Continuous fun z ↦ TauCeti.mpullback 𝓘(ℝ, E') I u φ z v := by
   have h := isSmoothForm_modelSpace_iff.mp (hφ.mpullback (by simpa using hu))
   exact (ContinuousAlternatingMap.apply ℝ E' F v).continuous.comp h.continuous
+
+/-- The pullback of a `C^m` form along a `C^(m+1)` map `u` from a normed space, evaluated on fixed
+vectors, is `C^m`. -/
+theorem IsSmoothForm.contDiff_mpullback_apply {φ : RoughForm I M F k} (hφ : IsSmoothForm I m φ)
+    {u : E' → M} (hu : ContMDiff 𝓘(ℝ, E') I (m + 1) u) (v : Fin k → E') :
+    ContDiff ℝ m fun z ↦ TauCeti.mpullback 𝓘(ℝ, E') I u φ z v :=
+  (ContinuousAlternatingMap.apply ℝ E' F v).contDiff.comp
+    (isSmoothForm_modelSpace_iff.mp (hφ.mpullback hu))
+
+/-- For a `C^m` one-form `φ` and a `C^(m+1)` map `u` from a normed space, the form evaluated on the
+derivative of `u` along a fixed vector, `z ↦ φ (u z) (du_z v)`, is `C^m`. These are the
+coefficients of the pullback `u^*φ`. -/
+theorem IsSmoothForm.contDiff_apply_mfderiv {φ : RoughForm I M F 1} (hφ : IsSmoothForm I m φ)
+    {u : E' → M} (hu : ContMDiff 𝓘(ℝ, E') I (m + 1) u) (v : E') :
+    ContDiff ℝ m fun z ↦ φ (u z) ![mfderiv 𝓘(ℝ, E') I u z v] := by
+  convert hφ.contDiff_mpullback_apply hu ![v] using 1
+  exact funext fun z ↦ (mpullback_apply_one u φ z v).symm
 
 /-- For a continuous two-form `φ` and a `C¹` map `u` from a normed space, the form evaluated on
 the derivatives of `u` along two fixed vectors, `z ↦ φ (u z) (du_z a, du_z b)`, is continuous. -/
@@ -314,7 +344,7 @@ def mpullback (f : M → M') (hf : ContMDiff I I' ∞ f) :
     SmoothForm I' M' F k →ₗ[ℝ] SmoothForm I M F k where
   toFun φ := ⟨TauCeti.mpullback (F := F) I I' f φ.val,
     mem_smoothBundleForms.mpr (φ.isSmoothBundleForm.mpullback hf (by simp))⟩
-  map_add' φ ψ := Subtype.ext (TauCeti.mpullback_add (F := F) f φ.val ψ.val)
+  map_add' φ ψ := Subtype.ext (map_add (TauCeti.mpullback (F := F) I I' f) φ.val ψ.val)
   map_smul' c φ := Subtype.ext (TauCeti.mpullback_smul (F := F) f c φ.val)
 
 /-- The underlying rough form of smooth pullback is rough pullback. -/
@@ -455,7 +485,7 @@ theorem mpullback_graph_mpullback_fst_sub_mpullback_snd (α : SmoothForm I M F k
     exact mfderiv_prodMk mdifferentiableAt_id hf
   rw [Submodule.coe_sub, coe_mpullback, coe_mpullback]
   ext v
-  simp only [TauCeti.mpullback_apply, Pi.sub_apply, ContinuousAlternatingMap.sub_apply, hd,
+  simp only [TauCeti.mpullback_apply, Pi.sub_apply, _root_.sub_apply, hd,
     mfderiv_fst, mfderiv_snd]
   -- The two projections of `(v, df v)` are `v` and `df v`.
   rfl
@@ -467,6 +497,12 @@ theorem mpullback_id :
   ext φ : 1
   apply Subtype.ext
   simp only [coe_mpullback, LinearMap.id_apply, TauCeti.mpullback_id]
+
+/-- Pullback by the identity diffeomorphism leaves every form unchanged. -/
+theorem mpullback_refl (φ : SmoothForm I M F k) :
+    mpullback (Diffeomorph.refl I M ∞) (Diffeomorph.refl I M ∞).contMDiff φ = φ :=
+  -- The identity diffeomorphism is the identity map, whose pullback is the identity.
+  LinearMap.congr_fun mpullback_id φ
 
 variable {E'' H'' M'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
   [TopologicalSpace H''] [TopologicalSpace M''] [ChartedSpace H'' M'']

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 public import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.ContMDiffMap.ExtChartAt
+import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
@@ -90,7 +91,7 @@ theorem eqOn_localFrame_trivializationAt_mpullbackWithin (b : Basis ι 𝕜 E) (
         (fun _ ↦ b i : Π z : E, TangentSpace 𝓘(𝕜, E) z) (extChartAt I x₀).source)
       (extChartAt I x₀).source := fun y hy ↦ by
   rw [← eqOn_symm_trivializationAt_mpullbackWithin x₀ (b i) hy,
-    ← symmL_basis_eq_localFrame b (by simpa using hy) i,
+    ← symmL_basis_eq_localFrame b i,
     Bundle.Trivialization.symmL_apply _ (by simpa using hy)]
 
 /-- **The chart reads the coordinate frame as the basis.**  At a point of the source of the chart
@@ -115,10 +116,22 @@ theorem _root_.Module.Basis.mvfderiv_localFrame_trivializationAt_eq_fderivWithin
   have hx' : x ∈ (extChartAt I x₀).source := by rwa [extChartAt_source]
   have hcomp := congrArg (fun L ↦ L (b i))
     (fderivWithin_comp_extChartAt_symm (I := I) (f := g) x₀ hx')
-  rw [← symmL_basis_eq_localFrame b (by simpa using hx) i,
+  rw [← symmL_basis_eq_localFrame b i,
     TangentBundle.symmL_trivializationAt_eq_core hx, tangentBundleCore_coordChange_achart,
     mvfderiv_apply_eq_mfderiv_apply]
   exact hcomp.symm
+
+/-- At a point in the chart target, the derivative in a basis direction within the model range
+equals the manifold derivative along the local frame at the corresponding source point. -/
+theorem _root_.Module.Basis.fderivWithin_comp_extChartAt_symm_apply (b : Basis ι 𝕜 E)
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] (x₀ : M)
+    {z : E} (hz : z ∈ (extChartAt I x₀).target) (g : M → F) (i : ι) :
+    fderivWithin 𝕜 (g ∘ (extChartAt I x₀).symm) (range I) z (b i) =
+      mvfderiv I g ((extChartAt I x₀).symm z)
+        ((trivializationAt E (TangentSpace I) x₀).localFrame b i ((extChartAt I x₀).symm z)) := by
+  have hx := extChartAt_symm_mem_chart_source hz
+  rw [b.mvfderiv_localFrame_trivializationAt_eq_fderivWithin x₀ hx g i,
+    (extChartAt I x₀).right_inv hz]
 
 end Frame
 
@@ -218,7 +231,7 @@ theorem exists_eventually_sum_smul_mvfderiv_eq (x : M) :
   obtain ⟨X, hXs, hXe⟩ := e.exists_contMDiff_eventuallyEq_localFrame (I := I) b le_rfl hx
   refine ⟨fun j ↦ ⟨fun y ↦ φ j (F y), (φ j).contMDiff.comp F.contMDiff⟩,
     fun j ↦ ⟨X j, hXs j⟩, ?_⟩
-  filter_upwards [hF.eventuallyEq_nhds, e.open_baseSet.mem_nhds hx, eventually_all.2 hXe]
+  filter_upwards [hF.eventuallyEq_nhds, e.open_baseSet.mem_nhds hx, hXe]
     with y hFy hy hXy ξ
   set B := e.basisAt b hy
   have hX (l : Fin (Module.finrank ℝ E)) : X l y = B l := by

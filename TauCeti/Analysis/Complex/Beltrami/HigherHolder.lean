@@ -8,8 +8,11 @@ module
 public import TauCeti.Analysis.Complex.Pompeiu.Holder.Beurling
 public import TauCeti.Analysis.Holder.Localization
 public import TauCeti.Analysis.Holder.Product
+public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.Complex.Pompeiu.Pointwise
 import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
@@ -38,6 +41,11 @@ chosen for this proof.
   such that `ψ = z + T h` is globally `C^{k+1}`, solves `\bar∂ψ = μ ∂ψ` on `ℂ`, has derivatives of
   `T h` through order `k + 1` bounded by `C ‖μ‖` on the disc, has `D^{k+1} ψ` `α`-Hölder with
   constant `C ‖μ‖` there, and has an invertible strict derivative at every point of the disc.
+* `TauCeti.exists_pos_lipschitzOnWith_ckHolder_beltrami_source`: on a fixed small ball of supported
+  coefficients `μ`, there are sources `h μ` with `‖h μ‖ ≤ 2 ‖μ‖` such that `ψ = z + T (h μ)` is
+  `C^{k+1}` and solves `\bar∂ψ = h μ` and the Beltrami equation `\bar∂ψ = μ ∂ψ` on `ℂ`. The
+  sources and the chart corrections `T (h μ)` depend Lipschitz continuously on `μ`, including the
+  derivative and top-order Hölder bounds for differences on the closed disc.
 
 ## References
 
@@ -209,24 +217,6 @@ private theorem cutoffBeurlingCkCLM_apply_of_mem
   rw [cutoffBeurlingCkCLM_apply', cutoffBeurling_apply, (bump c hr).one_of_mem_closedBall hz,
     one_smul]
 
-/-- On `ball c (r + 1)` every derivative of the cut-off Beurling operator is that of the
-Beurling transform. -/
-private theorem iteratedFDeriv_cutoffBeurlingCkCLM_of_mem
-    (h : supportedCkHolderSubmodule (E := ℂ) (F := ℂ) k α (closedBall c r)) {z : ℂ}
-    (hz : z ∈ ball c (r + 1)) (j : ℕ) :
-    iteratedFDeriv ℝ j (cutoffBeurlingCkCLM k hα hα1 hr h) z =
-      iteratedFDeriv ℝ j
-        (fun w ↦ wirtingerDeriv (cauchyTransform (h : CkHolderSpace k α ℂ ℂ)) w 1) z := by
-  rw [cutoffBeurlingCkCLM_apply']
-  exact CkHolderSpace.iteratedFDeriv_cutoff_eq _ _ _ _ _ _ _ _ _
-    ((bump c hr).eventuallyEq_one_of_mem_ball hz) j
-
-/-- The cut-off Beurling operator vanishes off `ball c (r + 2)`. -/
-private theorem cutoffBeurlingCkCLM_apply_eq_zero
-    (h : supportedCkHolderSubmodule (E := ℂ) (F := ℂ) k α (closedBall c r)) {z : ℂ}
-    (hz : r + 2 ≤ dist z c) : cutoffBeurlingCkCLM k hα hα1 hr h z = 0 := by
-  rw [cutoffBeurlingCkCLM_apply', cutoffBeurling_apply, (bump c hr).zero_of_le_dist hz, zero_smul]
-
 /-- **The linear part of the Beltrami fixed-point map on `C^{k,α}` data.** For a coefficient
 `μ` in the supported space, it is `h ↦ μ χ B h`, the product of `μ` with the cut-off Beurling
 operator `TauCeti.Beltrami.cutoffBeurlingCkCLM`. It stays in the space of data supported in
@@ -273,6 +263,19 @@ private theorem norm_beltramiCkOperator_le
       gcongr
     _ = _ := by ring
 
+/-- The operator depends real-linearly on the coefficient, in the subtraction form. -/
+private theorem beltramiCkOperator_sub
+    (μ ν : supportedCkHolderSubmodule (E := ℂ) (F := ℂ) k α (closedBall c r)) :
+    beltramiCkOperator k hα hα1 hr (μ - ν) =
+      beltramiCkOperator k hα hα1 hr μ - beltramiCkOperator k hα hα1 hr ν := by
+  apply ContinuousLinearMap.ext
+  intro h
+  apply Subtype.ext
+  apply CkHolderSpace.ext
+  intro z
+  simp only [sub_apply, Submodule.coe_sub, CkHolderSpace.coe_sub,
+    Pi.sub_apply, beltramiCkOperator_apply, sub_mul]
+
 end Beltrami
 
 variable {k : ℕ} {α : ℝ≥0} {c : ℂ} {r : ℝ}
@@ -283,11 +286,12 @@ private theorem exists_source (hα : 0 < α) (hα1 : α < 1) (hr : 0 ≤ r)
     (μ : supportedCkHolderSubmodule (E := ℂ) (F := ℂ) k α (closedBall c r))
     (hA : ‖Beltrami.beltramiCkOperator k hα hα1 hr μ‖ ≤ 4⁻¹) :
     ∃ h : supportedCkHolderSubmodule (E := ℂ) (F := ℂ) k α (closedBall c r), ‖h‖ ≤ 2 * ‖μ‖ ∧
+      μ + Beltrami.beltramiCkOperator k hα hα1 hr μ h = h ∧
       ∀ z, (h : CkHolderSpace k α ℂ ℂ) z = (μ : CkHolderSpace k α ℂ ℂ) z *
         (1 + wirtingerDeriv (cauchyTransform (h : CkHolderSpace k α ℂ ℂ)) z 1) := by
   obtain ⟨h, hfix, hh⟩ :=
     ContinuousLinearMap.exists_add_apply_eq_of_norm_lt_one μ (hA.trans_lt (by norm_num))
-  refine ⟨h, hh.trans ?_, fun z ↦ ?_⟩
+  refine ⟨h, hh.trans ?_, hfix, fun z ↦ ?_⟩
   · rw [div_le_iff₀ (by linarith)]
     nlinarith [norm_nonneg μ]
   have := congrArg (fun g : supportedCkHolderSubmodule (E := ℂ) (F := ℂ) k α (closedBall c r) ↦
@@ -296,6 +300,38 @@ private theorem exists_source (hα : 0 < α) (hα1 : α < 1) (hr : 0 ≤ r)
     Beltrami.beltramiCkOperator_apply hα hα1 hr] at this
   rw [← this]
   ring
+
+/-- Subtract the affine fixed-point equations and absorb the contraction term. -/
+private theorem norm_sub_beltrami_sources_le (hα : 0 < α) (hα1 : α < 1) (hr : 0 ≤ r)
+    {μ ν hμ hν : supportedCkHolderSubmodule (E := ℂ) (F := ℂ) k α (closedBall c r)}
+    (hM : ‖Beltrami.beltramiCkOperator k hα hα1 hr μ‖ ≤ 4⁻¹)
+    {K : ℝ} (hK : ∀ η, ‖Beltrami.beltramiCkOperator (c := c) k hα hα1 hr η‖ ≤ K * ‖η‖)
+    (hN : K * ‖ν‖ ≤ 4⁻¹)
+    (hνnorm : ‖hν‖ ≤ 2 * ‖ν‖)
+    (hμfix : μ + Beltrami.beltramiCkOperator k hα hα1 hr μ hμ = hμ)
+    (hνfix : ν + Beltrami.beltramiCkOperator k hα hα1 hr ν hν = hν) :
+    ‖hμ - hν‖ ≤ 2 * ‖μ - ν‖ := by
+  let A := Beltrami.beltramiCkOperator (c := c) k hα hα1 hr
+  have hsub : hμ - hν = (μ - ν) + A μ (hμ - hν) + A (μ - ν) hν := by
+    calc
+      _ = (μ + A μ hμ) - (ν + A ν hν) := (congrArg₂ (· - ·) hμfix hνfix).symm
+      _ = _ := by
+        rw [show A (μ - ν) = A μ - A ν from Beltrami.beltramiCkOperator_sub hα hα1 hr μ ν,
+          (A μ).map_sub, sub_apply]
+        abel
+  have hAμ : ‖A μ (hμ - hν)‖ ≤ 4⁻¹ * ‖hμ - hν‖ :=
+    ((A μ).le_opNorm _).trans (mul_le_mul_of_nonneg_right hM (norm_nonneg _))
+  have hAν : ‖A (μ - ν) hν‖ ≤ (1 / 2) * ‖μ - ν‖ := by
+    calc
+      _ ≤ ‖A (μ - ν)‖ * ‖hν‖ := (A (μ - ν)).le_opNorm _
+      _ ≤ (K * ‖μ - ν‖) * (2 * ‖ν‖) :=
+        mul_le_mul (hK (μ - ν)) hνnorm (norm_nonneg _) ((norm_nonneg (A (μ - ν))).trans (hK _))
+      _ = (2 * (K * ‖ν‖)) * ‖μ - ν‖ := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_right (by linarith only [hN]) (norm_nonneg _)
+  have h := (norm_add_le ((μ - ν) + A μ (hμ - hν)) (A (μ - ν) hν)).trans
+    (add_le_add (norm_add_le (μ - ν) (A μ (hμ - hν))) le_rfl)
+  rw [← hsub] at h
+  linarith
 
 /-- Regularity of `T h` for a supported `C^{k,α}` source: it is globally `C^{k+1}` with
 `\bar∂ T h = h`, and on the disc its derivatives through order `k + 1` and the Hölder constant of
@@ -328,6 +364,168 @@ private theorem cauchyTransform_regularity (hα : 0 < α) (hα1 : α < 1) (hr : 
     rw [← NNReal.coe_le_coe, coe_nnNorm, coe_nnNorm]
     exact norm_snd_le _
 
+/-- A source with small Cauchy differential gives an injective Beltrami solution on the fixed
+closed disc, with invertible strict derivative there. -/
+private theorem beltrami_chart_of_source (hα : 0 < α) (hα1 : α < 1) (hr : 0 ≤ r)
+    {μ h : supportedCkHolderSubmodule (E := ℂ) (F := ℂ) k α (closedBall c r)}
+    (hpt : ∀ z, (h : CkHolderSpace k α ℂ ℂ) z = (μ : CkHolderSpace k α ℂ ℂ) z *
+      (1 + wirtingerDeriv (cauchyTransform (h : CkHolderSpace k α ℂ ℂ)) z 1))
+    {C : ℝ≥0} (hbound : ‖cauchyTransformCkCLM (F := ℂ) (c := c) k hα hα1 hr hr h‖ ≤ C)
+    (hsmall : ‖cauchyTransformCkCLM (F := ℂ) (c := c) k hα hα1 hr hr h‖ ≤ 1 / 2) :
+    let ψ := fun z ↦ z + cauchyTransform (h : CkHolderSpace k α ℂ ℂ) z
+    ContDiff ℝ (k + 1 : ℕ) ψ ∧
+      (∀ z, conjWirtingerDeriv ψ z 1 = (h : CkHolderSpace k α ℂ ℂ) z) ∧
+      (∀ z, conjWirtingerDeriv ψ z 1 =
+        (μ : CkHolderSpace k α ℂ ℂ) z * wirtingerDeriv ψ z 1) ∧
+      (∀ i ≤ k + 1, ∀ z ∈ closedBall c r,
+        ‖iteratedFDeriv ℝ i (cauchyTransform (h : CkHolderSpace k α ℂ ℂ)) z‖ ≤ C) ∧
+      (∀ z ∈ closedBall c r, ‖fderiv ℝ ψ z - ContinuousLinearMap.id ℝ ℂ‖ ≤ C) ∧
+      HolderOnWith C α (iteratedFDeriv ℝ (k + 1) ψ) (closedBall c r) ∧
+      InjOn ψ (closedBall c r) ∧
+      ∀ z ∈ closedBall c r, ∃ L : ℂ ≃L[ℝ] ℂ, HasStrictFDerivAt ψ (L : ℂ →L[ℝ] ℂ) z := by
+  intro ψ
+  let T := cauchyTransform (h : CkHolderSpace k α ℂ ℂ)
+  obtain ⟨hT, hTbar, hTi, hTH⟩ := cauchyTransform_regularity hα hα1 hr h
+  have hTd (z : ℂ) : DifferentiableAt ℝ T z := (hT.differentiable (by simp)).differentiableAt
+  have hfd (z : ℂ) (hz : z ∈ closedBall c r) : ‖fderiv ℝ T z‖ ≤ 1 / 2 := by
+    simpa only [norm_iteratedFDeriv_one] using (hTi 1 (by omega) z hz).trans hsmall
+  have hψbar (z : ℂ) : conjWirtingerDeriv ψ z 1 = (h : CkHolderSpace k α ℂ ℂ) z := by
+    rw [conjWirtingerDeriv_id_add, hTbar z]
+  refine ⟨contDiff_id.add hT, hψbar, fun z ↦ ?_, fun i hi z hz ↦ (hTi i hi z hz).trans hbound,
+    fun z hz ↦ ?_, ?_, ?_, fun z hz ↦ ?_⟩
+  · rw [hψbar z, wirtingerDeriv_id_add (hTd z), add_apply, ContinuousLinearMap.id_apply]
+    exact hpt z
+  · rw [fderiv_fun_add differentiableAt_fun_id (hTd z), fderiv_fun_id, add_sub_cancel_left]
+    simpa only [norm_iteratedFDeriv_one] using (hTi 1 (by omega) z hz).trans hbound
+  · refine ((ContinuousLinearMap.id ℝ ℂ).holderOnWith_iteratedFDeriv_succ_add_left_iff
+      (fun _ _ ↦ Filter.Eventually.of_forall hTd)).2 hTH |>.mono_const ?_
+    exact NNReal.coe_le_coe.mp hbound
+  · refine ((convex_closedBall c r).injOn_and_injective_of_norm_hasFDerivWithin_sub_le
+      (A := .id ℝ ℂ) (P := .id ℝ ℂ) (fun _ ↦ rfl)
+      (fun z _ ↦ ((hasFDerivAt_id z).add (hTd z).hasFDerivAt).hasFDerivWithinAt)
+      fun z hz ↦ ?_).1
+    rw [ContinuousLinearMap.norm_id, one_mul, add_sub_cancel_left]
+    exact hfd z hz
+  · exact (hT.contDiffAt.hasStrictFDerivAt_fderiv (by simp)).exists_continuousLinearEquiv_id_add
+      ((hfd z hz).trans_lt (by norm_num))
+
+private theorem cauchyTransform_sub_regularity (hα : 0 < α) (hα1 : α < 1) (hr : 0 ≤ r)
+    (h g : supportedCkHolderSubmodule (E := ℂ) (F := ℂ) k α (closedBall c r)) :
+    let Δ := cauchyTransform (h : CkHolderSpace k α ℂ ℂ) -
+      cauchyTransform (g : CkHolderSpace k α ℂ ℂ)
+    let D := cauchyTransformCkCLM (F := ℂ) (c := c) k hα hα1 hr hr
+    (∀ i ≤ k + 1, ∀ z ∈ closedBall c r, ‖iteratedFDeriv ℝ i Δ z‖ ≤ ‖D (h - g)‖) ∧
+      HolderOnWith ‖D (h - g)‖₊ α (iteratedFDeriv ℝ (k + 1) Δ) (closedBall c r) := by
+  obtain ⟨-, -, hjet, hholder⟩ := cauchyTransform_regularity hα hα1 hr (h - g)
+  have hmem (v : supportedCkHolderSubmodule (E := ℂ) (F := ℂ) k α (closedBall c r)) :
+      MeasureTheory.MemLp (v : CkHolderSpace k α ℂ ℂ) ⊤ :=
+    (v : CkHolderSpace k α ℂ ℂ).contDiff.continuous.memLp_of_hasCompactSupport
+      (hasCompactSupport_of_mem_supportedCkHolderSubmodule (isCompact_closedBall _ _) v.property)
+  have hsupp (v : supportedCkHolderSubmodule (E := ℂ) (F := ℂ) k α (closedBall c r)) :
+      Function.support (v : CkHolderSpace k α ℂ ℂ) ⊆ closedBall c r :=
+    support_subset_of_mem_supportedCkHolderSubmodule v.property
+  simp only [Submodule.coe_sub, CkHolderSpace.coe_sub,
+    cauchyTransform_sub_of_memLp (p := ⊤) (q := 1) (by norm_num) (hmem h) (hsupp h) (hmem g)
+      (hsupp g)] at hjet hholder
+  exact ⟨hjet, hholder⟩
+
+/-- A ball of coefficients on which the Beltrami contraction has constant at most `1 / 4` and the
+Cauchy corrections of the sources are at most `1 / 2`. -/
+private theorem exists_pos_small_coefficient (hα : 0 < α) (hα1 : α < 1) (hr : 0 ≤ r) :
+    ∃ δ > 0, ∀ μ ∈ ball (0 : supportedCkHolderSubmodule (E := ℂ) (F := ℂ) k α (closedBall c r)) δ,
+      (k + 7) * 2 ^ k * ‖Beltrami.cutoffBeurlingCkCLM (c := c) k hα hα1 hr‖ * ‖μ‖ ≤ 4⁻¹ ∧
+        2 * ‖cauchyTransformCkCLM (F := ℂ) (c := c) k hα hα1 hr hr‖ * ‖μ‖ ≤ 1 / 2 := by
+  set K : ℝ := (k + 7) * 2 ^ k * ‖Beltrami.cutoffBeurlingCkCLM (c := c) k hα hα1 hr‖
+  set D := cauchyTransformCkCLM (F := ℂ) (c := c) k hα hα1 hr hr
+  have hK : 0 ≤ K := by positivity
+  refine ⟨(4 * (K + ‖D‖ + 1))⁻¹, by positivity, fun μ hμ ↦ ?_⟩
+  have hμδ : ‖μ‖ < (4 * (K + ‖D‖ + 1))⁻¹ := mem_ball_zero_iff.1 hμ
+  have hh : 4 * (K + ‖D‖ + 1) * ‖μ‖ < 1 := by
+    rwa [← lt_inv_mul_iff₀ (by positivity), mul_one]
+  have h1 := mul_nonneg hK (norm_nonneg μ)
+  have h2 := mul_nonneg D.opNorm_nonneg (norm_nonneg μ)
+  exact ⟨by nlinarith [norm_nonneg μ], by nlinarith [norm_nonneg μ]⟩
+
+/-- **Lipschitz dependence for the Beltrami contraction.** On a small ball of `C^{k,α}`
+coefficients `μ` supported in a fixed closed disc, there are sources `h μ`, supported in the disc
+with `‖h μ‖ ≤ 2 ‖μ‖`, such that `ψ = z + T (h μ)`, with `T` the Cauchy transform, is globally
+`C^{k+1}` and satisfies `\bar∂ψ = h μ` and the Beltrami equation `\bar∂ψ = μ ∂ψ` on `ℂ`.
+The map `μ ↦ h μ` has Lipschitz constant `2`. On the disc the corrections `T (h μ)` have uniform
+derivative and top-order Hölder bounds through order `k + 1`, both individually and for
+differences, and the solutions `ψ` are injective with invertible strict derivatives there. -/
+theorem exists_pos_lipschitzOnWith_ckHolder_beltrami_source
+    (k : ℕ) (hα : 0 < α) (hα1 : α < 1) (c : ℂ) (r : ℝ) :
+    let S := supportedCkHolderSubmodule (E := ℂ) (F := ℂ) k α (closedBall c r)
+    ∃ δ > 0, ∃ C : ℝ≥0, ∃ h : S → S, LipschitzOnWith 2 h (ball 0 δ) ∧
+      (∀ μ ∈ ball (0 : S) δ, ‖h μ‖ ≤ 2 * ‖μ‖ ∧
+        let ψ := fun z ↦ z + cauchyTransform (h μ : CkHolderSpace k α ℂ ℂ) z
+        ContDiff ℝ (k + 1 : ℕ) ψ ∧
+          (∀ z, conjWirtingerDeriv ψ z 1 = (h μ : CkHolderSpace k α ℂ ℂ) z) ∧
+          (∀ z, conjWirtingerDeriv ψ z 1 =
+            (μ : CkHolderSpace k α ℂ ℂ) z * wirtingerDeriv ψ z 1) ∧
+          (∀ i ≤ k + 1, ∀ z ∈ closedBall c r,
+            ‖iteratedFDeriv ℝ i (cauchyTransform (h μ : CkHolderSpace k α ℂ ℂ)) z‖ ≤
+              C * ‖μ‖) ∧
+          (∀ z ∈ closedBall c r, ‖fderiv ℝ ψ z - ContinuousLinearMap.id ℝ ℂ‖ ≤ C * ‖μ‖) ∧
+          HolderOnWith (C * ‖μ‖₊) α (iteratedFDeriv ℝ (k + 1) ψ) (closedBall c r) ∧
+          InjOn ψ (closedBall c r) ∧
+          ∀ z ∈ closedBall c r, ∃ L : ℂ ≃L[ℝ] ℂ, HasStrictFDerivAt ψ (L : ℂ →L[ℝ] ℂ) z) ∧
+      ∀ μ ∈ ball (0 : S) δ, ∀ ν ∈ ball (0 : S) δ,
+        let Δ := cauchyTransform (h μ : CkHolderSpace k α ℂ ℂ) -
+          cauchyTransform (h ν : CkHolderSpace k α ℂ ℂ)
+        (∀ i ≤ k + 1, ∀ z ∈ closedBall c r,
+          ‖iteratedFDeriv ℝ i Δ z‖ ≤ (C : ℝ) * ‖μ - ν‖) ∧
+        HolderOnWith (C * ‖μ - ν‖₊) α (iteratedFDeriv ℝ (k + 1) Δ) (closedBall c r) := by
+  wlog hr : 0 ≤ r
+  · intro S
+    have hdisc : closedBall c r = ∅ := closedBall_eq_empty.mpr (lt_of_not_ge hr)
+    have hψ : (fun z : ℂ ↦ z + cauchyTransform ((0 : S) : CkHolderSpace k α ℂ ℂ) z) = id :=
+      funext fun z ↦ by simp [CkHolderSpace.coe_zero, cauchyTransform_zero]
+    refine ⟨1, zero_lt_one, 0, fun _ ↦ 0, ?_, ?_, ?_⟩
+    · exact ((LipschitzWith.const (0 : S)).weaken (by norm_num)).lipschitzOnWith
+    · intro μ _
+      have hμ (z : ℂ) : (μ : CkHolderSpace k α ℂ ℂ) z = 0 :=
+        mem_supportedCkHolderSubmodule_iff.mp μ.property z (by simp [hdisc])
+      refine ⟨by simp, ?_⟩
+      dsimp only
+      rw [hψ]
+      exact ⟨contDiff_id, by simp [CkHolderSpace.coe_zero], by simp [hμ], by simp [hdisc],
+        by simp [hdisc], .of_dist_le (by simp [hdisc]), fun _ _ _ _ heq ↦ heq, by simp [hdisc]⟩
+    · intro μ _ ν _
+      exact ⟨by simp [hdisc], HolderOnWith.of_dist_le (by simp [hdisc])⟩
+  intro S
+  let D := cauchyTransformCkCLM (F := ℂ) (c := c) k hα hα1 hr hr
+  obtain ⟨δ, hδ, hsmall⟩ := exists_pos_small_coefficient (k := k) (c := c) hα hα1 hr
+  have hop (μ : S) (hμ : μ ∈ ball 0 δ) :
+      ‖Beltrami.beltramiCkOperator k hα hα1 hr μ‖ ≤ 4⁻¹ :=
+    (Beltrami.norm_beltramiCkOperator_le hα hα1 hr μ).trans (hsmall μ hμ).1
+  choose! h hh hfix hpt using fun μ (hμ : μ ∈ ball (0 : S) δ) ↦
+    exists_source hα hα1 hr μ (hop μ hμ)
+  have hdiff {μ ν : S} (hμ : μ ∈ ball 0 δ) (hν : ν ∈ ball 0 δ) :
+      ‖h μ - h ν‖ ≤ 2 * ‖μ - ν‖ :=
+    norm_sub_beltrami_sources_le hα hα1 hr (hop μ hμ)
+      (Beltrami.norm_beltramiCkOperator_le hα hα1 hr) (hsmall ν hν).1 (hh ν hν) (hfix μ hμ)
+      (hfix ν hν)
+  have hD {x : S} {t : ℝ} (hx : ‖x‖ ≤ 2 * t) : ‖D x‖ ≤ 2 * ‖D‖ * t :=
+    (D.le_opNorm x).trans ((mul_le_mul_of_nonneg_left hx D.opNorm_nonneg).trans_eq (by ring))
+  refine ⟨δ, hδ, 2 * ‖D‖₊, h, LipschitzOnWith.of_dist_le_mul ?_, ?_, ?_⟩
+  · intro μ hμ ν hν
+    simpa only [dist_eq_norm, NNReal.coe_ofNat] using hdiff hμ hν
+  · intro μ hμ
+    have hbound : ‖D (h μ)‖ ≤ 2 * ‖D‖ * ‖μ‖ := hD (hh μ hμ)
+    have hbound' : ‖D (h μ)‖ ≤ (2 * ‖D‖₊ * ‖μ‖₊ : ℝ≥0) := by exact_mod_cast hbound
+    exact ⟨hh μ hμ, beltrami_chart_of_source hα hα1 hr (hpt μ hμ)
+      hbound' (hbound.trans (hsmall μ hμ).2)⟩
+  · intro μ hμ ν hν Δ
+    obtain ⟨hjet, hholder⟩ := cauchyTransform_sub_regularity hα hα1 hr (h μ) (h ν)
+    have hbound : ‖D (h μ - h ν)‖ ≤ 2 * ‖D‖ * ‖μ - ν‖ := hD (hdiff hμ hν)
+    refine ⟨fun i hi z hz ↦ (hjet i hi z hz).trans ?_, hholder.mono_const ?_⟩
+    · push_cast
+      exact hbound
+    · rw [← NNReal.coe_le_coe]
+      push_cast
+      exact hbound
+
 /-- **The Beltrami equation with small `C^{k,α}` coefficient.** Let `k : ℕ` and `0 < α < 1`.
 There are `δ > 0` and `C` such that every bounded `C^{k,α}` function `μ` vanishing off
 `closedBall c r` with `‖μ‖ < δ` admits a source `h`, `C^{k,α}` and vanishing off the disc with
@@ -356,52 +554,12 @@ theorem exists_ckHolder_conjWirtingerDeriv_eq_mul_wirtingerDeriv (k : ℕ) (hα 
         (∀ z ∈ closedBall c r, ‖fderiv ℝ ψ z - ContinuousLinearMap.id ℝ ℂ‖ ≤ C * ‖μ‖) ∧
         HolderOnWith (C * ‖μ‖₊) α (iteratedFDeriv ℝ (k + 1) ψ) (closedBall c r) ∧
         ∀ z ∈ closedBall c r, ∃ L : ℂ ≃L[ℝ] ℂ, HasStrictFDerivAt ψ (L : ℂ →L[ℝ] ℂ) z := by
-  -- Work on the disc of radius `max r 0`; the source then vanishes wherever `μ` does.
-  set ρ := max r 0
-  have hρ : 0 ≤ ρ := le_max_right r 0
-  have hsub : closedBall c r ⊆ closedBall c ρ := closedBall_subset_closedBall (le_max_left r 0)
-  set D := cauchyTransformCkCLM (F := ℂ) (c := c) k hα hα1 hρ hρ
-  set K : ℝ := (k + 7) * 2 ^ k * ‖Beltrami.cutoffBeurlingCkCLM (c := c) k hα hα1 hρ‖
-  have hK : 0 ≤ K := by positivity
-  have hD : 0 ≤ ‖D‖ := D.opNorm_nonneg
-  refine ⟨(4 * (K + ‖D‖ + 1))⁻¹, by positivity, 2 * ‖D‖₊, fun μ hμ hμδ ↦ ?_⟩
-  have hδ : 4 * (K + ‖D‖ + 1) * ‖μ‖ < 1 := by
-    rwa [← lt_inv_mul_iff₀ (by positivity), mul_one]
-  set μ' : supportedCkHolderSubmodule (E := ℂ) (F := ℂ) k α (closedBall c ρ) :=
-    ⟨μ, mem_supportedCkHolderSubmodule_iff.mpr fun z hz ↦
-      mem_supportedCkHolderSubmodule_iff.mp hμ z fun h ↦ hz (hsub h)⟩
-  have hμ' : ‖μ'‖ = ‖μ‖ := (Submodule.norm_coe μ').symm
-  obtain ⟨h, hh, hpt⟩ := exists_source hα hα1 hρ μ' <| by
-    refine (Beltrami.norm_beltramiCkOperator_le hα hα1 hρ μ').trans ?_
-    rw [hμ']
-    nlinarith [norm_nonneg μ, mul_nonneg hD (norm_nonneg μ)]
-  rw [hμ'] at hh
-  obtain ⟨hT, hTbar, hTi, hTH⟩ := cauchyTransform_regularity hα hα1 hρ h
-  set T := cauchyTransform (h : CkHolderSpace k α ℂ ℂ)
-  have hTd : ∀ z, DifferentiableAt ℝ T z := fun z ↦
-    (hT.differentiable (by simp)).differentiableAt
-  have hDh : ‖D h‖ ≤ 2 * ‖D‖ * ‖μ‖ := (D.le_opNorm h).trans (by nlinarith)
-  have hfd : ∀ z ∈ closedBall c r, ‖fderiv ℝ T z‖ ≤ 2 * ‖D‖ * ‖μ‖ := fun z hz ↦ by
-    simpa only [norm_iteratedFDeriv_one] using (hTi 1 (by omega) z (hsub hz)).trans hDh
-  have hψbar : ∀ z, conjWirtingerDeriv (fun w ↦ w + T w) z 1 = (h : CkHolderSpace k α ℂ ℂ) z :=
-    fun z ↦ by rw [conjWirtingerDeriv_id_add, hTbar z]
-  refine ⟨h, mem_supportedCkHolderSubmodule_iff.mpr fun z hz ↦ by
-      rw [hpt z, mem_supportedCkHolderSubmodule_iff.mp hμ z hz, zero_mul],
-    hh, contDiff_id.add hT, hψbar, fun z ↦ ?_, fun i hi z hz ↦ ?_, fun z hz ↦ ?_, ?_,
-    fun z hz ↦ ?_⟩
-  · rw [hψbar z, wirtingerDeriv_id_add (hTd z), add_apply, ContinuousLinearMap.id_apply]
-    exact hpt z
-  · push_cast
-    exact (hTi i hi z (hsub hz)).trans hDh
-  · rw [fderiv_fun_add differentiableAt_fun_id (hTd z), fderiv_fun_id, add_sub_cancel_left]
-    push_cast
-    exact hfd z hz
-  · refine ((((ContinuousLinearMap.id ℝ ℂ).holderOnWith_iteratedFDeriv_succ_add_left_iff
-      fun _ _ ↦ Filter.Eventually.of_forall hTd).2 hTH).mono hsub).mono_const ?_
-    rw [← NNReal.coe_le_coe]
-    push_cast
-    exact hDh
-  · exact (hT.contDiffAt.hasStrictFDerivAt_fderiv (by simp)).exists_continuousLinearEquiv_id_add
-      ((hfd z hz).trans_lt (by nlinarith [norm_nonneg μ, mul_nonneg hK (norm_nonneg μ)]))
+  obtain ⟨δ, hδ, C, h, -, hsingle, -⟩ :=
+    exists_pos_lipschitzOnWith_ckHolder_beltrami_source k hα hα1 c r
+  refine ⟨δ, hδ, C, fun μ hμ hsmall ↦ ?_⟩
+  let ν : supportedCkHolderSubmodule (E := ℂ) (F := ℂ) k α (closedBall c r) := ⟨μ, hμ⟩
+  have hν : ν ∈ ball 0 δ := mem_ball_zero_iff.mpr hsmall
+  obtain ⟨hn, hs, hb, heq, hjet, hd, hH, -, hstrict⟩ := hsingle ν hν
+  refine ⟨h ν, (h ν).property, hn, hs, hb, heq, hjet, hd, hH, hstrict⟩
 
 end TauCeti

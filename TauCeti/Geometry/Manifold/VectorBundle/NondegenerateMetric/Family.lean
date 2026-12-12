@@ -34,6 +34,8 @@ varying, possibly indefinite, metric and for its first variation.
   family as a map into the tangent bilinear-form bundle of `M`.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetricFamily.ofContMDiff`: the converse construction.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetricFamily.metric`: the metric at a fixed parameter.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetricFamily.exists_metric_eq_toNondegenerateMetric`:
+  construction of a nondegenerate metric family from jointly smooth Riemannian coefficients.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetricFamily.const` and
   `TauCeti.Manifold.ContMDiffNondegenerateMetricFamily.comp`: constant families and restriction
   along a smooth parameter map.
@@ -169,6 +171,39 @@ def metric (p : P) : ContMDiffNondegenerateMetric (I := I) (M := M) where
 @[simp]
 theorem metric_apply (p : P) (x : M) : g.metric p x = g (p, x) :=
   (rfl)
+
+/-- If the metric at parameter `p` is induced by a Riemannian metric, the family evaluates
+at `p` as the inner product of that Riemannian metric. -/
+theorem apply_eq_inner_of_metric_eq {p : P}
+    {r : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)}
+    (hr : g.metric p = r.toNondegenerateMetric) :
+    let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨r.toRiemannianMetric⟩
+    ∀ x (u v : TangentSpace I x), g (p, x) u v = inner ℝ u v := by
+  intro installedMetric x u v
+  rw [← g.metric_apply, hr]
+  exact r.toNondegenerateMetric_apply x u v
+
+/-- A jointly smooth family of Riemannian metrics gives a smooth family of nondegenerate
+metrics with the same metric at each parameter. -/
+theorem exists_metric_eq_toNondegenerateMetric
+    (r : P → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
+    (hr : ContMDiff (IP.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞
+      (fun q : P × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)
+        q.2 ((r q.1).inner q.2))) :
+    ∃ G : ContMDiffNondegenerateMetricFamily I M IP P,
+      ∀ p, G.metric p = (r p).toNondegenerateMetric := by
+  have hpair (q : P × M) : (r q.1).toNondegenerateMetric q.2 = (r q.1).inner q.2 := by
+    ext u v
+    exact (r q.1).toNondegenerateMetric_apply q.2 u v
+  let G := ofContMDiff (fun q : P × M ↦ (r q.1).toNondegenerateMetric q.2)
+    (by simpa only [hpair] using hr)
+    (fun q ↦ (r q.1).toNondegenerateMetric.symm q.2)
+    (fun q ↦ (r q.1).toNondegenerateMetric.nondegenerate q.2)
+  refine ⟨G, fun p ↦ ?_⟩
+  ext x u v
+  rw [metric_apply]
+  simp only [G, ofContMDiff_apply]
 
 /-- A smooth nondegenerate metric family is determined by its metrics at fixed parameters. -/
 theorem metric_injective :

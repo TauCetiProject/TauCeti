@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus
+public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus.Basic
 public import TauCeti.RingTheory.Grassmannian.Map
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
@@ -328,9 +328,9 @@ theorem exists_comp_grassmannianStableMap_eq_iff (t : Module.End R M) (u : Modul
 Grassmannian base-change projections. -/
 @[reassoc]
 theorem grassmannianMap_baseChange_comp_baseChangeHom (R' : Type u) [CommRing R']
-    [Algebra R R'] (hi' : Function.Injective (i.baseChange R'))
-    (P' : G(d, R' ⊗[R] N; R')) (hP' : P'.toSubmodule = range (i.baseChange R')) :
-    (i.baseChange R').grassmannianMap hi' P' hP' r ≫
+    [Algebra R R'] (P' : G(d, R' ⊗[R] N; R')) (hP' : P'.toSubmodule = range (i.baseChange R')) :
+    (i.baseChange R').grassmannianMap (i.baseChange_injective_of_toSubmodule_eq_range hi P hP)
+        P' hP' r ≫
       Module.Grassmannian.baseChangeHom R R' N (r + d) =
       Module.Grassmannian.baseChangeHom R R' M r ≫ i.grassmannianMap hi P hP r := by
   apply scheme_hom_ext
@@ -339,22 +339,23 @@ theorem grassmannianMap_baseChange_comp_baseChangeHom (R' : Type u) [CommRing R'
   have : IsScalarTower R R' A := .of_algebraMap_eq' rfl
   simp only [toSchemeHom_comp_grassmannianMap_assoc, toSchemeHom_comp_baseChangeHom,
     toSchemeHom_comp_baseChangeHom_assoc, toSchemeHom_comp_grassmannianMap]
-  rw [baseChangeEquiv_mapOfInjectiveBaseChange S i hi P hP hi' P' hP']
+  rw [baseChangeEquiv_mapOfInjectiveBaseChange S i hi P hP P' hP']
 
 /-- Extending the ground ring gives the base change of the closed injection morphism. -/
 theorem isPullback_grassmannianMap_baseChange (R' : Type u) [CommRing R'] [Algebra R R']
-    (hi' : Function.Injective (i.baseChange R')) (P' : G(d, R' ⊗[R] N; R'))
-    (hP' : P'.toSubmodule = range (i.baseChange R')) :
-    IsPullback ((i.baseChange R').grassmannianMap hi' P' hP' r)
+    (P' : G(d, R' ⊗[R] N; R')) (hP' : P'.toSubmodule = range (i.baseChange R')) :
+    IsPullback ((i.baseChange R').grassmannianMap
+        (i.baseChange_injective_of_toSubmodule_eq_range hi P hP) P' hP' r)
       (Module.Grassmannian.baseChangeHom R R' M r)
       (Module.Grassmannian.baseChangeHom R R' N (r + d)) (i.grassmannianMap hi P hP r) := by
   have hs : IsPullback
-      ((i.baseChange R').grassmannianMap hi' P' hP' r ≫ toSpec R' (R' ⊗[R] N) (r + d))
+      ((i.baseChange R').grassmannianMap (i.baseChange_injective_of_toSubmodule_eq_range hi P hP)
+        P' hP' r ≫ toSpec R' (R' ⊗[R] N) (r + d))
       (Module.Grassmannian.baseChangeHom R R' M r)
       (Spec.map (CommRingCat.ofHom (algebraMap R R')))
       (i.grassmannianMap hi P hP r ≫ toSpec R N (r + d)) := by
     simpa only [grassmannianMap_toSpec] using (isPullback_baseChangeHom R R' M r).flip
-  exact hs.of_right (i.grassmannianMap_baseChange_comp_baseChangeHom hi P hP r R' hi' P' hP')
+  exact hs.of_right (i.grassmannianMap_baseChange_comp_baseChangeHom hi P hP r R' P' hP')
     (isPullback_baseChangeHom R R' N (r + d)).flip
 
 /-- Successive injection morphisms agree with the composite injection after identifying

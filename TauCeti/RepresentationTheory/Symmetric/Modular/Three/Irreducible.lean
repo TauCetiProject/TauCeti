@@ -115,11 +115,10 @@ theorem _root_.Representation.IsIrreducible.nonempty_equiv_trivial_or_sign_perm_
     apply hv
     have heq := DFunLike.congr_fun h 1
     simpa [f] using heq
-  have he := (IsIrreducible.bijective_or_eq_zero f).resolve_right hf
+  have he := IsIrreducible.nonempty_equiv_of_ne_zero f hf
   rcases hχ with rfl | rfl
   · left
-    simpa only [Representation.ofLinearCharacter_one] using
-      Nonempty.intro (f.ofBijective he).symm
-  · exact Or.inr ⟨(f.ofBijective he).symm⟩
+    simpa only [Representation.ofLinearCharacter_one] using he.map (·.symm)
+  · exact Or.inr (he.map (·.symm))
 
 end TauCeti

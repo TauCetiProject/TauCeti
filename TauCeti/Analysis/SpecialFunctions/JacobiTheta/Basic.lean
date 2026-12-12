@@ -95,6 +95,22 @@ theorem thetaMultiplier_ne_zero (z τ : ℂ) : thetaMultiplier z τ ≠ 0 := by
   rw [thetaMultiplier_def]
   exact exp_ne_zero _
 
+/-- The product of two multipliers: `M(z|τ) M(w|τ) = e^{i(z + w) + iπτ/2}`. -/
+theorem thetaMultiplier_mul_thetaMultiplier (z w τ : ℂ) :
+    thetaMultiplier z τ * thetaMultiplier w τ = cexp (I * (z + w) + π * I * τ / 2) := by
+  rw [thetaMultiplier_def, thetaMultiplier_def, ← exp_add]
+  congr 1
+  ring
+
+/-- The product of two multipliers depends only on the sum of their arguments: if
+`z + w = z′ + w′`, then `M(z|τ) M(w|τ) = M(z′|τ) M(w′|τ)`. -/
+theorem thetaMultiplier_mul_thetaMultiplier_eq_of_add_eq {z w z' w' : ℂ} (h : z + w = z' + w')
+    (τ : ℂ) :
+    thetaMultiplier z τ * thetaMultiplier w τ = thetaMultiplier z' τ * thetaMultiplier w' τ := by
+  simp only [thetaMultiplier_def, ← exp_add]
+  congr 1
+  linear_combination I * h
+
 /-- The defining formula of `θ₃` through `jacobiTheta₂`. -/
 theorem jacobiThetaThree_def (z τ : ℂ) :
     jacobiThetaThree z τ = jacobiTheta₂ (z / π) τ := (rfl)
@@ -132,7 +148,20 @@ theorem jacobiThetaThree_undef (z : ℂ) {τ : ℂ} (hτ : τ.im ≤ 0) : jacobi
 theorem jacobiThetaFour_undef (z : ℂ) {τ : ℂ} (hτ : τ.im ≤ 0) : jacobiThetaFour z τ = 0 :=
   jacobiTheta₂_undef _ hτ
 
+/-- A nonzero value of `θ₄(z|τ)` forces `τ` into the upper half-plane. -/
+theorem im_pos_of_jacobiThetaFour_ne_zero {z τ : ℂ} (h : jacobiThetaFour z τ ≠ 0) :
+    0 < τ.im :=
+  lt_of_not_ge fun hτ ↦ h (jacobiThetaFour_undef z hτ)
+
 /-! ### The bilateral Fourier series -/
+
+/-- The product of two theta series is the double series of the products of their terms. -/
+theorem hasSum_jacobiTheta₂_term_mul {u v τ : ℂ} (hτ : 0 < τ.im) :
+    HasSum (fun p : ℤ × ℤ => jacobiTheta₂_term p.1 u τ * jacobiTheta₂_term p.2 v τ)
+      (jacobiTheta₂ u τ * jacobiTheta₂ v τ) :=
+  (hasSum_jacobiTheta₂_term u hτ).mul (hasSum_jacobiTheta₂_term v hτ)
+    (summable_mul_of_summable_norm (summable_norm_iff.2 ((summable_jacobiTheta₂_term_iff u τ).2 hτ))
+      (summable_norm_iff.2 ((summable_jacobiTheta₂_term_iff v τ).2 hτ)))
 
 /-- The bilateral Fourier series `θ₁(z|τ) = -i ∑_{n∈ℤ} (-1)ⁿ q^{(n+½)²} e^{(2n+1)iz}`, stated for
 `i θ₁(z|τ)` (Whittaker–Watson §21.11; DLMF 20.2.1). -/

@@ -12,6 +12,8 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
+import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.Real.Sqrt
 
 /-!
@@ -19,13 +21,16 @@ import TauCeti.Analysis.Real.Sqrt
 
 For a σ-finite measure `μ`, embedding the real-valued Radon–Nikodym derivative
 `(μ.rnDeriv ν ·).toReal` back into `ℝ≥0∞` recovers `μ.rnDeriv ν` `ν`-almost everywhere
-(`MeasureTheory.Measure.ofReal_toReal_rnDeriv`).
+(`MeasureTheory.Measure.ofReal_toReal_rnDeriv`), and when `μ ≪ ν` the real derivative is positive
+`μ`-almost everywhere (`MeasureTheory.Measure.toReal_rnDeriv_pos`).
 
 The square root `√(dμ/dν)` of the density of a finite measure `μ` is square-integrable with
 respect to any reference measure `ν`
 (`MeasureTheory.Measure.memLp_two_sqrt_toReal_rnDeriv`), since its square integrates to at most
 the mass of `μ`. Square roots of densities are the objects compared in `L²(ν)` by the Hellinger
-distance.
+distance. For `ν ≪ κ`, multiplication by `√(dν/dκ)` is an isometry from `L²(ν)` into `L²(κ)`
+(`MeasureTheory.Measure.eLpNorm_sqrt_toReal_rnDeriv_mul`), which is how square-root densities
+are compared across reference measures.
 
 For finite `μ` and `ν` and any reference measure `κ`, the geometric mean `√(dμ/dκ · dν/dκ)` of
 the two densities is integrable, being dominated by their arithmetic mean, and so is the squared
@@ -42,12 +47,19 @@ A measure `μ` is absolutely continuous with respect to `ν` exactly when the re
 
 * `MeasureTheory.Measure.ofReal_toReal_rnDeriv`: `ENNReal.ofReal ∘ (μ.rnDeriv ν ·).toReal`
   agrees `ν`-almost everywhere with `μ.rnDeriv ν` for σ-finite `μ`.
+* `MeasureTheory.Measure.toReal_rnDeriv_pos`: `0 < (μ.rnDeriv ν ·).toReal` holds `μ`-almost
+  everywhere when `μ ≪ ν`.
 * `MeasureTheory.Measure.memLp_two_sqrt_toReal_rnDeriv`: `√(dμ/dν) ∈ L²(ν)` for finite `μ`.
+* `MeasureTheory.Measure.eLpNorm_sqrt_toReal_rnDeriv_mul`: `‖√(dν/dκ) f‖_{L²(κ)} = ‖f‖_{L²(ν)}`
+  for `ν ≪ κ`; `MeasureTheory.Measure.aestronglyMeasurable_sqrt_toReal_rnDeriv_mul_iff` is the
+  corresponding statement for measurability.
 * `MeasureTheory.Measure.integrable_sqrt_toReal_rnDeriv_mul`: `√(dμ/dκ · dν/dκ)` is
   `κ`-integrable for finite `μ` and `ν`.
 * `MeasureTheory.Measure.integrable_sq_sqrt_toReal_rnDeriv_sub`: `(√(dμ/dκ) - √(dν/dκ))²` is
   `κ`-integrable for finite `μ` and `ν`.
 * `MeasureTheory.Measure.rnDeriv_le_of_le_smul`: `dμ/dν ≤ c` almost everywhere if `μ ≤ c • ν`.
+* `MeasureTheory.Measure.rnDeriv_le_inv_of_smul_le`: `dμ/dν ≤ c⁻¹` almost everywhere if
+  `c • μ ≤ ν`.
 * `MeasureTheory.Measure.exists_eq_withDensity_of_le_smul`: `μ ≤ M • ν` is `f ν` for a measurable
   `f` with values in `[0, M]`.
 * `MeasureTheory.Measure.absolutelyContinuous_iff_ae_rnDeriv_pos`: `μ ≪ ν` if and only if
@@ -57,7 +69,7 @@ A measure `μ` is absolutely continuous with respect to `ν` exactly when the re
 public section
 
 open MeasureTheory
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
 
@@ -68,6 +80,13 @@ variable {α : Type*} [MeasurableSpace α]
 theorem ofReal_toReal_rnDeriv (μ ν : Measure α) [SigmaFinite μ] :
     (fun x ↦ ENNReal.ofReal (μ.rnDeriv ν x).toReal) =ᵐ[ν] μ.rnDeriv ν :=
   (μ.rnDeriv_lt_top ν).mono fun _ hx ↦ ENNReal.ofReal_toReal hx.ne
+
+/-- For `μ ≪ ν` with `μ` σ-finite, the real Radon–Nikodym derivative `(μ.rnDeriv ν ·).toReal`
+is positive `μ`-almost everywhere. -/
+theorem toReal_rnDeriv_pos {μ ν : Measure α} [HaveLebesgueDecomposition μ ν] [SigmaFinite μ]
+    (hμν : μ ≪ ν) : ∀ᵐ x ∂μ, 0 < (μ.rnDeriv ν x).toReal := by
+  filter_upwards [rnDeriv_pos hμν, hμν.ae_le (rnDeriv_lt_top μ ν)] with x h0 htop
+  exact ENNReal.toReal_pos h0.ne' htop.ne
 
 /-- The square root `√(dμ/dν)` of the density of a finite measure `μ` is square-integrable,
 whatever the reference measure `ν`: its square integrates to at most the mass of `μ`. -/
@@ -88,7 +107,7 @@ theorem integrable_sqrt_toReal_rnDeriv_mul (μ ν κ : Measure α) [IsFiniteMeas
   · exact ((μ.measurable_rnDeriv κ).ennreal_toReal.mul
       (ν.measurable_rnDeriv κ).ennreal_toReal).sqrt.aestronglyMeasurable
   · rw [Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.norm_of_nonneg (by positivity)]
-    exact Real.sqrt_mul_le_half_add ENNReal.toReal_nonneg ENNReal.toReal_nonneg
+    exact Real.sqrt_mul_le_half_add (by positivity)
 
 /-- The squared difference `(√(dμ/dκ) - √(dν/dκ))²` of the square roots of the densities of
 finite measures `μ` and `ν` is integrable, whatever the reference measure `κ`. -/
@@ -107,6 +126,17 @@ theorem rnDeriv_le_of_le_smul {μ ν : Measure α} [SigmaFinite ν] {c : ℝ≥0
   refine ae_le_of_forall_setLIntegral_le_of_sigmaFinite (μ.measurable_rnDeriv ν) fun s _ _ ↦ ?_
   rw [setLIntegral_const, ← smul_eq_mul, ← smul_apply]
   exact (setLIntegral_rnDeriv_le s).trans (h s)
+
+/-- If a σ-finite measure `ν` dominates `c • μ` for a finite nonnegative coefficient `c`,
+then `dμ/dν` is bounded by the extended reciprocal of `c` almost everywhere for `ν`. -/
+theorem rnDeriv_le_inv_of_smul_le {μ ν : Measure α} [SigmaFinite ν] {c : ℝ≥0}
+    (h : (c : ℝ≥0∞) • μ ≤ ν) : μ.rnDeriv ν ≤ᵐ[ν] fun _ ↦ (c : ℝ≥0∞)⁻¹ := by
+  by_cases hc : (c : ℝ≥0∞) = 0
+  · rw [hc, ENNReal.inv_zero]
+    exact ae_of_all _ fun _ ↦ le_top
+  apply rnDeriv_le_of_le_smul
+  simpa only [smul_smul, ENNReal.inv_mul_cancel hc ENNReal.coe_ne_top, one_smul] using
+    smul_le_smul_left (c : ℝ≥0∞)⁻¹ h
 
 /-- A measure with `μ ≤ M • ν`, for a σ-finite `ν` and `0 ≤ M`, is `f ν` for a measurable density
 `f` with `0 ≤ f ≤ M` everywhere. -/
@@ -134,5 +164,55 @@ theorem absolutelyContinuous_iff_ae_rnDeriv_pos {μ ν : Measure α} [HaveLebesg
   refine (withDensity_absolutelyContinuous' (ν.measurable_rnDeriv μ).aemeasurable ?_).trans
     (withDensity_rnDeriv_le ν μ).absolutelyContinuous
   filter_upwards [h] with x hx using hx.ne'
+
+/-- For `ν ≪ κ`, a function `f` is `ν`-almost everywhere strongly measurable exactly when
+`√(dν/dκ) f` is `κ`-almost everywhere strongly measurable. -/
+theorem aestronglyMeasurable_sqrt_toReal_rnDeriv_mul_iff {ν κ : Measure α} [SigmaFinite ν]
+    [SigmaFinite κ] (hνκ : ν ≪ κ) {f : α → ℝ} :
+    AEStronglyMeasurable (fun x ↦ √(ν.rnDeriv κ x).toReal * f x) κ ↔
+      AEStronglyMeasurable f ν := by
+  have hw := (ν.measurable_rnDeriv κ).ennreal_toReal.sqrt
+  constructor
+  · -- `ν`-almost everywhere the density is positive, so `f = (√(dν/dκ))⁻¹ (√(dν/dκ) f)`
+    refine fun hf ↦ ((hw.inv.aestronglyMeasurable.mul hf).mono_ac hνκ).congr ?_
+    filter_upwards [toReal_rnDeriv_pos hνκ] with x hx
+    exact inv_mul_cancel_left₀ (Real.sqrt_pos.mpr hx).ne' _
+  · -- `ν = (dν/dκ) κ`, so `(dν/dκ) f` is `κ`-measurable, and `√(dν/dκ) f = (√(dν/dκ))⁻¹ (dν/dκ) f`
+    intro hf
+    have hν : ν = κ.withDensity fun x ↦ ((ν.rnDeriv κ x).toNNReal : ℝ≥0∞) := by
+      conv_lhs => rw [← withDensity_rnDeriv_eq ν κ hνκ]
+      refine withDensity_congr_ae ?_
+      filter_upwards [ν.rnDeriv_lt_top κ] with x hx
+      exact (ENNReal.coe_toNNReal hx.ne).symm
+    rw [hν, aestronglyMeasurable_withDensity_iff (ν.measurable_rnDeriv κ).ennreal_toNNReal] at hf
+    refine (hw.inv.aestronglyMeasurable.mul hf).congr (ae_of_all _ fun x ↦ ?_)
+    simp only [ENNReal.coe_toNNReal_eq_toReal, smul_eq_mul, Pi.mul_apply, Pi.inv_apply]
+    rcases eq_or_lt_of_le (ENNReal.toReal_nonneg (a := ν.rnDeriv κ x)) with h0 | hpos
+    · simp [← h0]
+    · have hs := (Real.sqrt_pos.mpr hpos).ne'
+      field_simp
+      linear_combination -f x * Real.mul_self_sqrt (ENNReal.toReal_nonneg (a := ν.rnDeriv κ x))
+
+/-- **Change of reference measure in `L²`.** For `ν ≪ κ`, multiplication by the square-root density
+`√(dν/dκ)` is an isometry from `L²(ν)` into `L²(κ)`: `‖√(dν/dκ) f‖_{L²(κ)} = ‖f‖_{L²(ν)}` for every
+`f`, both sides being `∞` when `f` is not `ν`-almost everywhere strongly measurable. -/
+theorem eLpNorm_sqrt_toReal_rnDeriv_mul {ν κ : Measure α} [SigmaFinite ν] [SigmaFinite κ]
+    (hνκ : ν ≪ κ) (f : α → ℝ) :
+    eLpNorm (fun x ↦ √(ν.rnDeriv κ x).toReal * f x) 2 κ = eLpNorm f 2 ν := by
+  by_cases hf : AEStronglyMeasurable f ν
+  · have hf' := (aestronglyMeasurable_sqrt_toReal_rnDeriv_mul_iff hνκ).mpr hf
+    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hf',
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hf]
+    congr 1
+    conv_rhs => rw [← withDensity_rnDeriv_eq ν κ hνκ]
+    rw [lintegral_withDensity_eq_lintegral_mul_non_measurable _ (ν.measurable_rnDeriv κ)
+      (ν.rnDeriv_lt_top κ)]
+    refine lintegral_congr_ae ?_
+    filter_upwards [ofReal_toReal_rnDeriv ν κ] with x hx
+    simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two, Pi.mul_apply, eNorm_mul, mul_pow,
+      ← eNorm_pow, Real.sq_sqrt ENNReal.toReal_nonneg, Real.eNorm_eq_ofReal ENNReal.toReal_nonneg,
+      hx]
+  · rw [eLpNorm_of_not_aestronglyMeasurable hf, eLpNorm_of_not_aestronglyMeasurable
+      (mt (aestronglyMeasurable_sqrt_toReal_rnDeriv_mul_iff hνκ).mp hf)]
 
 end MeasureTheory.Measure

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Operator.Restrict
 public import TauCeti.Analysis.Normed.Operator.SNumbers.Basic
+public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Basic
 public import Mathlib.LinearAlgebra.Dimension.RankNullity
 import TauCeti.LinearAlgebra.Dimension.Submodule
 
@@ -47,6 +48,7 @@ admissible subspaces adds codimensions, and for a composite `S T` the subspace a
 * `ContinuousLinearMap.gelfandNumber_comp_add_le_mul`: multiplicativity,
   `c_{m+n}(S T) ≤ cₘ(S) cₙ(T)`.
 * `ContinuousLinearMap.gelfandNumber_id`: `cₙ(id_E) = 1` when `n` is below the rank of `E`.
+* `ContinuousLinearMap.gelfandNumber_le_singularValue`: `cₙ(T) ≤ aₙ(T)`.
 * `TauCeti.SNumbers.isStrictSNumberSequence_gelfand`: the Gelfand numbers form a strict
   s-number sequence.
 * `LinearIsometry.gelfandNumber_toContinuousLinearMap_comp`,
@@ -233,6 +235,12 @@ theorem gelfandNumber_id {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   have : Nontrivial M := Submodule.nontrivial_iff_ne_bot.mpr hne
   rw [id_comp, ← NNReal.coe_le_coe, coe_nnNorm, Submodule.norm_subtypeL]
   simp
+
+/-- Every Gelfand number is bounded above by the corresponding approximation number. -/
+theorem gelfandNumber_le_singularValue (T : E →L[𝕜] F) (n : ℕ) :
+    T.gelfandNumber n ≤ T.singularValue n := by
+  refine le_singularValue_iff.mpr fun R hR ↦ ?_
+  simpa [R.gelfandNumber_eq_zero_of_rank_le hR] using R.gelfandNumber_add_le (T - R) n
 
 end ContinuousLinearMap
 

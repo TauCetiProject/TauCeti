@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.LinearMap.Polynomial
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 public import TauCeti.Algebra.Polynomial.Homogenize.Basic
 
+import TauCeti.Algebra.Polynomial.Homogenize.Evaluation
 import TauCeti.RingTheory.Polynomial.Resultant.Basic
 
 /-!
@@ -37,6 +40,12 @@ with an absolute value, upper bounds for `|A(x)|` and `|B(x)|` turn the same ide
 bound for `max(|F(x)|, |G(x)|)` by a positive multiple of `max(|x₀|, |x₁|) ^ d`, the estimate
 behind canonical heights and escape rates of rational maps.
 
+Over a field `K` the converse holds as well, once common zeros over an algebraically closed field
+`L ⊇ K` are allowed: if `Res_{m,n}(F, G) = 0`, then either both forms vanish at `∞ = [1 : 0]`, or
+one of them, say `F`, has `deg F(X, 1) = m`. In the second case the resultant is a nonzero multiple
+of the resultant of `F(X, 1)` and `G(X, 1)` at their actual degrees, so these polynomials are not
+coprime and have a common root `a ∈ L`, and `[a : 1]` is a common zero of `F` and `G`.
+
 ## Main definitions
 
 * `MvPolynomial.binaryResultant F G m n`: the resultant `Res_{m,n}(F, G)` of two binary forms
@@ -57,6 +66,9 @@ behind canonical heights and escape rates of rational maps.
 * `MvPolynomial.binaryResultant_X_pow_X_pow`, `MvPolynomial.binaryResultant_C_mul_X_add_C_mul_X`,
   `Polynomial.binaryResultant_toTupleMvPolynomial`: the resultant of `(X₀ᵐ, X₁ⁿ)`, of two linear
   forms, and of the standard lift of a polynomial map.
+* `Matrix.binaryResultant_toMvPolynomial`: the resultant of the two linear forms
+  `Matrix.toMvPolynomial M 0, Matrix.toMvPolynomial M 1` given by the rows of a `2 × 2` matrix `M`
+  is `det M`.
 * `MvPolynomial.IsHomogeneous.exists_mul_add_mul_eq_C_binaryResultant_mul`: for forms of degrees
   `m, n` with `m + n ≥ 1` and a form `H` of degree `m + n - 1`, the certificate
   `A F + B G = Res_{m,n}(F, G) · H`.
@@ -65,6 +77,9 @@ behind canonical heights and escape rates of rational maps.
 * `MvPolynomial.IsHomogeneous.eq_zero_of_eval_eq_zero_of_binaryResultant_ne_zero`: over a ring
   without zero divisors, forms of degrees `m, n` with `m + n ≥ 1` and nonzero resultant have no
   common nonzero zero.
+* `MvPolynomial.IsHomogeneous.binaryResultant_eq_zero_iff`: over a field `K`, forms of degrees
+  `m, n` with `m + n ≥ 1` have resultant zero exactly when they have a common nonzero zero over an
+  algebraically closed field containing `K`.
 
 ## References
 
@@ -278,6 +293,66 @@ theorem eq_zero_of_eval_eq_zero_of_binaryResultant_ne_zero [NoZeroDivisors R]
   exact eq_zero_of_pow_eq_zero <| (mul_eq_zero.mp <|
     hF.binaryResultant_mul_pow_eq_zero_of_eval_eq_zero hG hmn hFx hGx k).resolve_left hres
 
+section Field
+
+variable {K : Type*} [Field K] (L : Type*) [Field L] [IsAlgClosed L] [Algebra K L]
+
+/-- Over a field `K`, binary forms `F` and `G` homogeneous of degrees `m` and `n` whose resultant
+`Res_{m,n}(F, G)` vanishes have a common nonzero zero in `L²` for every algebraically closed field
+`L` containing `K`. -/
+theorem exists_aeval_eq_zero_of_binaryResultant_eq_zero {F G : MvPolynomial (Fin 2) K}
+    {m n : ℕ} (hF : F.IsHomogeneous m) (hG : G.IsHomogeneous n)
+    (hres : F.binaryResultant G m n = 0) :
+    ∃ x : Fin 2 → L, x ≠ 0 ∧ MvPolynomial.aeval x F = 0 ∧ MvPolynomial.aeval x G = 0 := by
+  wlog hFm : (MvPolynomial.aeval ![Polynomial.X, 1] F : K[X]).coeff m ≠ 0 generalizing F G m n
+  · by_cases hGn : (MvPolynomial.aeval ![Polynomial.X, 1] G : K[X]).coeff n ≠ 0
+    · obtain ⟨x, hx, hGx, hFx⟩ :=
+        this hG hF (by rw [binaryResultant_comm, hres, mul_zero]) hGn
+      exact ⟨x, hx, hFx, hGx⟩
+    · -- Both forms vanish at `∞ = [1 : 0]`.
+      refine ⟨![1, 0], by simp [funext_iff], ?_, ?_⟩
+      · rw [← homogenize_eq_of_isHomogeneous hF rfl, aeval_homogenize_one_zero,
+          not_not.mp hFm, map_zero]
+      · rw [← homogenize_eq_of_isHomogeneous hG rfl, aeval_homogenize_one_zero,
+          not_not.mp hGn, map_zero]
+  -- Now `f = F(X, 1)` has degree exactly `m`, so the resultant of `F` and `G` is a nonzero
+  -- multiple of the resultant of `f` and `g = G(X, 1)` at their actual degrees.
+  rw [binaryResultant_def] at hres
+  set f : K[X] := MvPolynomial.aeval ![Polynomial.X, 1] F with hf_def
+  set g : K[X] := MvPolynomial.aeval ![Polynomial.X, 1] G with hg_def
+  have hf : f.natDegree = m := le_antisymm hF.natDegree_aeval_X_one_le (le_natDegree_of_ne_zero hFm)
+  have hg : g.natDegree ≤ n := hG.natDegree_aeval_X_one_le
+  have hfg : f.resultant g = 0 := by
+    rw [← Nat.add_sub_cancel' hg, resultant_add_right_deg (hg := le_rfl)] at hres
+    simpa [hf, hFm] using hres
+  -- A common root `a` of `f` and `g` in `L` gives the common zero `[a : 1]`.
+  obtain ⟨a, hfa, hga⟩ : ∃ a : L, Polynomial.aeval a f = 0 ∧ Polynomial.aeval a g = 0 := by
+    by_contra! hne
+    refine (resultant_eq_zero_iff.mp hfg).2 <|
+      (isCoprime_iff_aeval_ne_zero_of_isAlgClosed K L f g).mpr fun a ↦ ?_
+    exact or_iff_not_imp_left.mpr fun h ↦ hne a (not_not.mp h)
+  refine ⟨![a, 1], by simp [funext_iff], ?_, ?_⟩
+  · rw [← homogenize_eq_of_isHomogeneous hF hf_def.symm, aeval_homogenize hf.le _ (by simp)]
+    simp [hfa]
+  · rw [← homogenize_eq_of_isHomogeneous hG hg_def.symm, aeval_homogenize hg _ (by simp)]
+    simp [hga]
+
+/-- **The resultant vanishes exactly at a common zero.** Over a field `K`, binary forms `F` and
+`G` homogeneous of degrees `m` and `n` with `m + n ≥ 1` have resultant `Res_{m,n}(F, G) = 0` if
+and only if they have a common nonzero zero in `L²`, for any algebraically closed field `L`
+containing `K`; that is, a common zero in `ℙ¹(L)`. -/
+theorem binaryResultant_eq_zero_iff {F G : MvPolynomial (Fin 2) K} {m n : ℕ}
+    (hF : F.IsHomogeneous m) (hG : G.IsHomogeneous n) (hmn : m ≠ 0 ∨ n ≠ 0) :
+    F.binaryResultant G m n = 0 ↔
+      ∃ x : Fin 2 → L, x ≠ 0 ∧ MvPolynomial.aeval x F = 0 ∧ MvPolynomial.aeval x G = 0 := by
+  refine ⟨hF.exists_aeval_eq_zero_of_binaryResultant_eq_zero L hG,
+    fun ⟨x, hx, hFx, hGx⟩ ↦ by_contra fun hres ↦ hx ?_⟩
+  refine (hF.map (algebraMap K L)).eq_zero_of_eval_eq_zero_of_binaryResultant_ne_zero
+    (hG.map _) hmn ?_ (by rwa [eval_map, ← aeval_def]) (by rwa [eval_map, ← aeval_def])
+  rwa [binaryResultant_map, _root_.map_ne_zero]
+
+end Field
+
 end IsHomogeneous
 
 end MvPolynomial
@@ -308,3 +383,18 @@ theorem binaryResultant_toTupleMvPolynomial (p : R[X]) :
     aeval_homogenize_X_one _ le_rfl, h₁, resultant_one_right, coeff_natDegree]
 
 end Polynomial
+
+namespace Matrix
+
+variable {R : Type*} [CommRing R]
+
+/-- The resultant of the linear forms `(M₀₀ X₀ + M₀₁ X₁, M₁₀ X₀ + M₁₁ X₁)` given by the rows of a
+`2 × 2` matrix `M` is `det M`. -/
+theorem binaryResultant_toMvPolynomial (M : Matrix (Fin 2) (Fin 2) R) :
+    (M.toMvPolynomial 0).binaryResultant (M.toMvPolynomial 1) 1 1 = M.det := by
+  have h (i : Fin 2) : M.toMvPolynomial i =
+      .C (M i 0) * .X 0 + .C (M i 1) * .X 1 := by
+    simp [toMvPolynomial, Fin.sum_univ_two, MvPolynomial.C_mul_X_eq_monomial]
+  rw [h, h, MvPolynomial.binaryResultant_C_mul_X_add_C_mul_X, det_fin_two]
+
+end Matrix

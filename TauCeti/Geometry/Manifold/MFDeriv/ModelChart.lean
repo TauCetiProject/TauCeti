@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
@@ -35,6 +36,8 @@ open set.
 ## Main results
 
 * `TauCeti.mfderiv_eq_fderiv_comp_of_eqOn`: `df_y = dh_{e y} ∘ de_y` where `f = h ∘ e`.
+* `TauCeti.mvfderiv_apply_eq_fderiv_comp_symm`: the chain rule through a chart of the maximal
+  atlas, `dg_y v = d(g ∘ e⁻¹)_{e y} (de_y v)`.
 * `TauCeti.isInvertible_mfderiv_chart`: the derivative of a chart of the `C^1` maximal atlas is
   invertible, and so is the derivative of its inverse (`TauCeti.isInvertible_mfderiv_chart_symm`)
   and the derivative read in the model space (`TauCeti.isInvertible_mvfderiv_chart`).
@@ -72,6 +75,9 @@ open set.
   `TauCeti.innerSL_toDual_symm_comp_inverse_mvfderiv`: a covector `ξ ∈ T*ₓM` is `⟪η, ·⟫ ∘ de_x`
   for the frequency `η` dual to `ξ ∘ (de_x)⁻¹`, which is nonzero when `ξ` is
   (`TauCeti.toDual_symm_comp_inverse_mvfderiv_ne_zero`).
+* `TauCeti.exists_forall_norm_toDual_symm_comp_inverse_mvfderiv_rpow_le`: on a compact set in the
+  sources of two charts, every real power of the frequency in one chart of a covector with unit
+  frequency in the other is bounded.
 * `TauCeti.toDual_symm_mvfderiv_comp_inverse_eq_gradient`: the frequency dual to the differential
   `df_x` read in a chart `e` is the gradient of `f ∘ e⁻¹` at `e x`.
 * `TauCeti.adjoint_ringInverse_fderiv_comp_symm_eq_one`: the inverse adjoint of the derivative of
@@ -128,6 +134,19 @@ theorem mfderiv_eq_fderiv_comp_of_eqOn (he : e ∈ IsManifold.maximalAtlas 𝓘(
     exact (congrArg h (e.right_inv hw)).symm.trans (hfh (e.map_target hw)).symm
   rw [mfderiv_zero_of_not_mdifferentiableAt hf, fderiv_zero_of_not_differentiableAt hh]
   exact (ContinuousLinearMap.zero_comp _).symm
+
+/-- **The chain rule through a chart of the maximal atlas.** For a chart `e` of the `C^1` maximal
+atlas and `y` in its source, the derivative of `g` at `y` along a tangent vector `v` is the Fréchet
+derivative of `g ∘ e⁻¹` at `e y` along the image of `v` under the derivative of `e`. This is the
+maximal-atlas form of `TauCeti.mvfderiv_comp_chartAt_apply`. -/
+theorem mvfderiv_apply_eq_fderiv_comp_symm (he : e ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) 1 M)
+    {y : M} (hy : y ∈ e.source) (g : M → F) (v : TangentSpace 𝓘(𝕜, E) y) :
+    mvfderiv 𝓘(𝕜, E) g y v = fderiv 𝕜 (g ∘ e.symm) (e y) (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) e y v) := by
+  rw [mvfderiv, ContinuousLinearMap.comp_apply, mfderiv_eq_fderiv_comp_of_eqOn he
+    (fun w hw ↦ by simp [e.left_inv hw] : EqOn g ((g ∘ e.symm) ∘ e) e.source) hy]
+  -- `mvfderiv` is `mfderiv` followed by the identification of the tangent space of `F` at `g y`
+  -- with `F`, which is the identity.
+  rfl
 
 /-- `isInvertible_mfderiv_extend` for a chart of the `C^1` maximal atlas of a manifold modelled on
 its own model space, where the extended chart is the chart itself. -/
@@ -509,6 +528,17 @@ theorem innerSL_toDual_symm_comp_inverse_mvfderiv {e : OpenPartialHomeomorph M E
   ext v
   simp [InnerProductSpace.toDual_symm_apply, (isInvertible_mvfderiv_chart he hx).inverse_apply_self]
 
+/-- The frequency dual to `ξ ∘ (de_x)⁻¹` for the covector `ξ = ⟪η, ·⟫ ∘ de_x` is `η`: the converse
+of `TauCeti.innerSL_toDual_symm_comp_inverse_mvfderiv`, and the one-chart case of
+`TauCeti.toDual_symm_comp_inverse_mvfderiv`. -/
+theorem toDual_symm_innerSL_comp_mvfderiv_comp_inverse {e : OpenPartialHomeomorph M E}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M) {x : M} (hx : x ∈ e.source) (η : E) :
+    (InnerProductSpace.toDual ℝ E).symm
+      (((innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, E) e x)).comp (mvfderiv 𝓘(ℝ, E) e x).inverse) = η := by
+  rw [ContinuousLinearMap.comp_assoc, (isInvertible_mvfderiv_chart he hx).self_comp_inverse,
+    ContinuousLinearMap.comp_id]
+  exact (InnerProductSpace.toDual ℝ E).symm_apply_apply η
+
 /-- The frequency `η` dual to `ξ ∘ (de_x)⁻¹` of a nonzero covector `ξ ∈ T*ₓM` is nonzero. -/
 theorem toDual_symm_comp_inverse_mvfderiv_ne_zero {e : OpenPartialHomeomorph M E}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M) {x : M} (hx : x ∈ e.source)
@@ -518,6 +548,57 @@ theorem toDual_symm_comp_inverse_mvfderiv_ne_zero {e : OpenPartialHomeomorph M E
     rw [← innerSL_toDual_symm_comp_inverse_mvfderiv he hx ξ, h0]
     simp
 
+/-- **Frequencies in two charts are bounded on compact sets.** On a compact set `K` in the sources
+of two charts `e₁`, `e₂` of the `C^1` maximal atlas of a manifold modelled on a
+finite-dimensional real inner product space, the `m`-th power of the norm of the frequency in `e₂`
+of the covector `⟪u, ·⟫ ∘ de₁_x`, for unit vectors `u`, is bounded, for every real `m`. These
+frequencies are nonzero, so negative powers are bounded too. -/
+theorem exists_forall_norm_toDual_symm_comp_inverse_mvfderiv_rpow_le
+    [FiniteDimensional ℝ E] {e₁ e₂ : OpenPartialHomeomorph M E}
+    (he₁ : e₁ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M)
+    (he₂ : e₂ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M) {K : Set M} (hK : IsCompact K)
+    (hK₁ : K ⊆ e₁.source) (hK₂ : K ⊆ e₂.source) (m : ℝ) :
+    ∃ C, ∀ x ∈ K, ∀ u : E, ‖u‖ = 1 →
+      ‖(InnerProductSpace.toDual ℝ E).symm
+        (((innerSL ℝ u).comp (mvfderiv 𝓘(ℝ, E) e₁ x)).comp (mvfderiv 𝓘(ℝ, E) e₂ x).inverse)‖ ^ m ≤
+        C := by
+  set T := e₁.symm.trans e₂
+  have hKT : e₁ '' K ⊆ T.source := by
+    rintro _ ⟨x, hx, rfl⟩
+    simp [T, e₁.map_source (hK₁ hx), e₁.left_inv (hK₁ hx), hK₂ hx]
+  -- The inverse of the derivative of `T` is continuous on the source of `T`.
+  have hinv : ContinuousOn (fun y ↦ Ring.inverse (fderiv ℝ T y)) T.source := by
+    intro y hy
+    obtain ⟨A, hA⟩ := exists_hasFDerivAt_symm_trans one_ne_zero he₁ he₂ hy
+    have hAt : ContinuousAt Ring.inverse (fderiv ℝ T y) := by
+      rw [hA.fderiv]
+      exact NormedRing.inverse_continuousAt
+        ⟨(A : E →L[ℝ] E), A.symm, by ext; simp, by ext; simp⟩
+    exact hAt.comp_continuousWithinAt
+      ((contDiffOn_symm_trans_of_mem_maximalAtlas he₁ he₂).continuousOn_fderiv_of_isOpen
+        T.open_source le_rfl y hy)
+  -- By the transformation law of covectors, the frequency is the inverse adjoint derivative of
+  -- `T` applied to `u`, which is continuous and nonzero on the compact set `e₁ K × S`.
+  set Z := (e₁ '' K) ×ˢ Metric.sphere (0 : E) 1
+  have hne (z : E × E) (hz : z ∈ Z) :
+      ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ T z.1)) z.2 ≠ 0 := by
+    obtain ⟨⟨x, hx, hxz⟩, hu⟩ := hz
+    rw [← hxz, ← toDual_symm_comp_inverse_mvfderiv he₁ he₂ (hK₁ hx) (hK₂ hx)]
+    refine toDual_symm_comp_inverse_mvfderiv_ne_zero he₂ (hK₂ hx) ?_
+    rw [Ne, innerSL_comp_mvfderiv_eq_zero_iff he₁ (hK₁ hx)]
+    exact ne_zero_of_mem_unit_sphere ⟨_, hu⟩
+  have hg : ContinuousOn (fun z : E × E ↦
+      ‖ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ T z.1)) z.2‖ ^ m) Z := by
+    refine ContinuousOn.rpow_const ?_ fun z hz ↦ Or.inl (norm_ne_zero_iff.2 (hne z hz))
+    refine ContinuousOn.norm (ContinuousOn.clm_apply ?_ continuousOn_snd)
+    exact ContinuousLinearMap.adjoint.continuous.comp_continuousOn
+      (hinv.comp continuousOn_fst fun z hz ↦ hKT hz.1)
+  obtain ⟨C, hC⟩ := ((hK.image_of_continuousOn (e₁.continuousOn.mono hK₁)).prod
+    (isCompact_sphere (0 : E) 1)).exists_bound_of_continuousOn hg
+  refine ⟨C, fun x hx u hu ↦ ?_⟩
+  rw [toDual_symm_comp_inverse_mvfderiv he₁ he₂ (hK₁ hx) (hK₂ hx)]
+  exact (Real.le_norm_self _).trans (hC (e₁ x, u) ⟨mem_image_of_mem _ hx, by simpa using hu⟩)
+
 /-- **The differential of a function read in a chart is a gradient.** If `h` agrees with `f ∘ e⁻¹`
 near `e x`, the frequency dual to `df_x ∘ (de_x)⁻¹` is the gradient of `h` at `e x`. -/
 theorem toDual_symm_mvfderiv_comp_inverse_eq_gradient {e : OpenPartialHomeomorph M E}
@@ -526,12 +607,9 @@ theorem toDual_symm_mvfderiv_comp_inverse_eq_gradient {e : OpenPartialHomeomorph
     (InnerProductSpace.toDual ℝ E).symm
         ((mvfderiv 𝓘(ℝ, E) f x).comp (mvfderiv 𝓘(ℝ, E) e x).inverse) = gradient h (e x) := by
   have hD : mvfderiv 𝓘(ℝ, E) f x =
-      (fderiv ℝ (fun y ↦ f (e.symm y)) (e x)).comp (mvfderiv 𝓘(ℝ, E) e x) := by
-    -- `mvfderiv` is `mfderiv` followed by the identification of the tangent space of `ℝ` at
-    -- `f x` with `ℝ`, which is the identity.
-    simp only [mvfderiv, mfderiv_eq_fderiv_comp_of_eqOn he
-      (fun q hq ↦ by simp [e.left_inv hq] : EqOn f ((fun y ↦ f (e.symm y)) ∘ e) e.source) hx]
-    rfl
+      (fderiv ℝ (fun y ↦ f (e.symm y)) (e x)).comp (mvfderiv 𝓘(ℝ, E) e x) :=
+    -- The derivative of `e` read in the model space is its `mfderiv`.
+    ContinuousLinearMap.ext (mvfderiv_apply_eq_fderiv_comp_symm he hx f)
   rw [hD, ContinuousLinearMap.comp_assoc, (isInvertible_mvfderiv_chart he hx).self_comp_inverse,
     ContinuousLinearMap.comp_id, ← hh.fderiv_eq, gradient]
 

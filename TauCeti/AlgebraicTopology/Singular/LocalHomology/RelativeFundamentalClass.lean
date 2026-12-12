@@ -95,6 +95,8 @@ the connecting morphism.
 * `TauCeti.HomologicalOrientation.fundamentalClassRel_ne_zero`: it is nonzero when `M` is
   nonempty.
 * `TauCeti.HomologicalOrientation.fundamentalClassRel_neg`: reversing the orientation negates it.
+* `TauCeti.HomologicalOrientation.fundamentalClassRel_congr`: it does not depend on the collared map
+  presenting the boundary.
 * `TauCeti.HomologicalOrientation.localHomologyRestriction_uliftInt_fundamentalClassRel`: read with
   coefficients `ℤ`, it restricts at an interior point `ι x` to the image under `ι` of the local
   orientation at `x`.
@@ -349,6 +351,14 @@ theorem eq_fundamentalClassRel
   (o.existsUnique_fundamentalClassRel hn hι hιf hf).unique hγ
     (o.localHomologyRestriction_fundamentalClassRel hn hι hιf hf)
 
+/-- The relative fundamental class does not depend on the collared map `f` presenting the boundary
+`∂X = X ∖ ι(M)`, only on the boundary itself. -/
+theorem fundamentalClassRel_congr {N' : Type*} [TopologicalSpace N'] {f' : N' → X}
+    (hιf' : range ι = (range f')ᶜ) (hf' : IsCollared f') :
+    o.fundamentalClassRel hn hι hιf' hf' = o.fundamentalClassRel hn hι hιf hf :=
+  o.eq_fundamentalClassRel hn hι hιf hf
+    (o.localHomologyRestriction_fundamentalClassRel hn hι hιf' hf')
+
 /-- The fundamental class relative to the boundary determines the interior orientation. -/
 theorem fundamentalClassRel_injective :
     Function.Injective (fun o : HomologicalOrientation M E n =>
@@ -392,6 +402,18 @@ theorem fundamentalClassRel_ne_zero [Nonempty M] : o.fundamentalClassRel hn hι 
   have h₁ := o.localOrientationEquiv_symm_apply_self hn x
   rw [hz, map_zero] at h₁
   exact zero_ne_one h₁
+
+/-- The restriction of `d • [X, ∂X]` to an interior point `ι x` is nonzero exactly when `d ≠ 0`:
+it is `d` times the image of the local orientation at `x`, which has infinite order. -/
+theorem localHomologyRestriction_zsmul_fundamentalClassRel_eq_zero_iff (d : ℤ) (x : M) :
+    localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
+        (singleton_subset_iff.2 (mem_range_self x)) n
+        (d • o.fundamentalClassRel hn hι hιf hf) = 0 ↔ d = 0 := by
+  rw [map_zsmul, o.localHomologyRestriction_fundamentalClassRel hn hι hιf hf x, ← map_zsmul,
+    map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso
+      (localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) hι x n).hom).1]
+  exact ⟨fun h ↦ o.zsmul_left_injective hn x (h.trans (zero_smul ℤ _).symm),
+    fun h ↦ h ▸ zero_smul ℤ _⟩
 
 /-- Reversing the orientation negates the relative fundamental class. -/
 @[simp]

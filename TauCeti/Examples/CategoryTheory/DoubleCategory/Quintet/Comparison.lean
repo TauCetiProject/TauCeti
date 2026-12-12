@@ -22,10 +22,13 @@ grid. Its four boundaries have length two, so this calculation uses the recursiv
 representation comparisons rather than only singleton comparisons. Both orders
 of pasting agree, and the inverse comparison recovers the original expanded cell.
 
+The nullary comparisons retain distinct empty and singleton identity paths. Their cell
+formulas and boundary changes are checked alongside the binary comparison for `squaring`.
+
 ## References
 
 * A. D. Fairbanks and M. Shulman, *Doubly weak double categories*, Applied
-  Categorical Structures **34** (2026), article 26; Proposition 3.13 and
+  Categorical Structures **34** (2026), article 26; Definition 3.12, Proposition 3.13 and
   Corollary 3.14.
 -/
 
@@ -201,5 +204,160 @@ theorem reexpandedRows_component :
         (SingleObj.star ℕ) = (25200 : ℕ) := by
   rw [expandExtractIso_inv_map_reexpandedRows]
   exact expandedRows_component
+
+section QuintetChecks
+
+/-- Expansion evaluates the empty path at `natCategory` to `𝟙 natCategory`. -/
+theorem quintet_composePath_nil :
+    @composePath Cat _ natCategory natCategory
+      (@Quiver.Path.nil Cat (inferInstance : Category Cat).toQuiver natCategory) =
+      𝟙 natCategory :=
+  rfl
+
+/-- Expansion evaluates the length-two path `[squaring, squaring]` to `squaring ≫ squaring`. -/
+theorem quintet_composePath_two :
+    @composePath Cat _ natCategory natCategory
+      ((@Quiver.Hom.toPath Cat (inferInstance : Category Cat).toQuiver
+          natCategory natCategory squaring).comp
+        (@Quiver.Hom.toPath Cat (inferInstance : Category Cat).toQuiver
+          natCategory natCategory squaring)) =
+      squaring ≫ squaring := by
+  simp
+
+/-- In `(quintet Cat).expand`, the forward nullary comparison `[] ≅ [𝟙 natCategory]` is the
+vertical identity cell of `𝟙 natCategory` after evaluation transport. -/
+theorem quintet_unitIso_hom_cell :
+    ((quintet Cat).expandRepresentation.horizontal.unitIso natCategory).hom.cell =
+      Cell.cast (D := (quintet Cat).toDoubleCategoryStruct)
+        rfl (composePath_toPath (𝟙 natCategory)).symm rfl rfl
+        ((quintet Cat).vId (𝟙 natCategory)) :=
+  (quintet Cat).expandHorizontalRepresentation_unitIso_hom_cell natCategory
+
+/-- In `(quintet Cat).expand`, the inverse nullary comparison `[𝟙 natCategory] ≅ []` is the
+vertical identity cell of `𝟙 natCategory` after evaluation transport. -/
+theorem quintet_unitIso_inv_cell :
+    ((quintet Cat).expandRepresentation.horizontal.unitIso natCategory).inv.cell =
+      Cell.cast (D := (quintet Cat).toDoubleCategoryStruct)
+        (composePath_toPath (𝟙 natCategory)).symm rfl rfl rfl
+        ((quintet Cat).vId (𝟙 natCategory)) :=
+  (quintet Cat).expandHorizontalRepresentation_unitIso_inv_cell natCategory
+
+/-- In `(quintet Cat).expand`, the forward binary comparison `[squaring, squaring] ≅
+[squaring ≫ squaring]` is the vertical identity cell of `squaring ≫ squaring` after
+evaluation transport. -/
+theorem quintet_mulIso_hom_cell :
+    ((quintet Cat).expandRepresentation.horizontal.mulIso squaring squaring).hom.cell =
+      Cell.cast (D := (quintet Cat).toDoubleCategoryStruct)
+        (by simp) (composePath_toPath (squaring ≫ squaring)).symm rfl rfl
+        ((quintet Cat).vId (squaring ≫ squaring)) :=
+  (quintet Cat).expandHorizontalRepresentation_mulIso_hom_cell squaring squaring
+
+/-- In `(quintet Cat).expand`, the inverse binary comparison `[squaring ≫ squaring] ≅
+[squaring, squaring]` is the vertical identity cell of `squaring ≫ squaring` after
+evaluation transport. -/
+theorem quintet_mulIso_inv_cell :
+    ((quintet Cat).expandRepresentation.horizontal.mulIso squaring squaring).inv.cell =
+      Cell.cast (D := (quintet Cat).toDoubleCategoryStruct)
+        (composePath_toPath (squaring ≫ squaring)).symm (by simp) rfl rfl
+        ((quintet Cat).vId (squaring ≫ squaring)) :=
+  (quintet Cat).expandHorizontalRepresentation_mulIso_inv_cell squaring squaring
+
+/-- In `(quintet Cat).expand`, the empty horizontal path and the singleton path `[𝟙]`
+remain distinct. -/
+theorem quintet_hNil_ne_unit_toPath :
+    @Quiver.Path.nil Cat (inferInstance : Category Cat).toQuiver natCategory ≠
+      @Quiver.Hom.toPath Cat (inferInstance : Category Cat).toQuiver natCategory natCategory
+        ((quintet Cat).expandRepresentation.horizontal.unit natCategory) :=
+  Quiver.Path.nil_ne_cons _ _
+
+/-- In `(quintet Cat).expand`, the empty vertical path and the singleton path `[𝟙]`
+remain distinct. -/
+theorem quintet_vNil_ne_unit_toPath :
+    @Quiver.Path.nil Cat (inferInstance : Category Cat).toQuiver natCategory ≠
+      @Quiver.Hom.toPath Cat (inferInstance : Category Cat).toQuiver natCategory natCategory
+        ((quintet Cat).expandRepresentation.vertical.unit natCategory) :=
+  Quiver.Path.nil_ne_cons _ _
+
+/-- The recursive comparison for `[]` in `(quintet Cat).expand` is the chosen nullary
+comparison. -/
+theorem quintet_repIso_nil :
+    (quintet Cat).expandRepresentation.horizontal.repIso
+      (@Quiver.Path.nil Cat (inferInstance : Category Cat).toQuiver natCategory) =
+      (quintet Cat).expandRepresentation.horizontal.unitIso natCategory :=
+  StrictDoubleCategory.HorizontalRepresentation.repIso_nil _ natCategory
+
+/-- The recursive comparison for `[squaring]` in `(quintet Cat).expand` is the identity. -/
+theorem quintet_repIso_singleton :
+    (quintet Cat).expandRepresentation.horizontal.repIso
+      (@Quiver.Hom.toPath Cat (inferInstance : Category Cat).toQuiver
+        natCategory natCategory squaring) = Iso.refl _ :=
+  StrictDoubleCategory.HorizontalRepresentation.repIso_cons_nil _ squaring
+
+/-- Replacing the empty top boundary of `(quintet Cat).expand.hId squaring.toPath` by
+`[𝟙 natCategory]` via the horizontal nullary comparison and returning via its inverse
+recovers the original cell. -/
+theorem quintet_changeTop_symm_changeTop_hUnitIso :
+    (quintet Cat).expand.changeTop
+      ((quintet Cat).expandRepresentation.horizontal.unitIso natCategory).symm
+      ((quintet Cat).expand.changeTop
+        ((quintet Cat).expandRepresentation.horizontal.unitIso natCategory)
+        ((quintet Cat).expand.hId
+          (@Quiver.Hom.toPath Cat (inferInstance : Category Cat).toQuiver
+            natCategory natCategory squaring))) =
+      (quintet Cat).expand.hId
+        (@Quiver.Hom.toPath Cat (inferInstance : Category Cat).toQuiver
+          natCategory natCategory squaring) :=
+  (quintet Cat).expand.changeTop_symm_changeTop _ _
+
+/-- Starting from a cell with top boundary `[𝟙 natCategory]`, replacing it by `[]` via the
+inverse horizontal nullary comparison and returning via the forward comparison recovers
+the cell. -/
+theorem quintet_changeTop_changeTop_symm_hUnitIso
+    (α : (quintet Cat).expand.Cell
+      (@Quiver.Hom.toPath Cat (inferInstance : Category Cat).toQuiver natCategory natCategory
+        ((quintet Cat).expandRepresentation.horizontal.unit natCategory))
+      (@Quiver.Path.nil Cat (inferInstance : Category Cat).toQuiver natCategory)
+      (@Quiver.Hom.toPath Cat (inferInstance : Category Cat).toQuiver
+        natCategory natCategory squaring)
+      (@Quiver.Hom.toPath Cat (inferInstance : Category Cat).toQuiver
+        natCategory natCategory squaring)) :
+    (quintet Cat).expand.changeTop
+      ((quintet Cat).expandRepresentation.horizontal.unitIso natCategory)
+      ((quintet Cat).expand.changeTop
+        ((quintet Cat).expandRepresentation.horizontal.unitIso natCategory).symm α) = α :=
+  (quintet Cat).expand.changeTop_changeTop_symm _ _
+
+/-- Replacing the empty left boundary of `(quintet Cat).expand.vId squaring.toPath` by
+`[𝟙 natCategory]` via the vertical nullary comparison and returning via its inverse
+recovers the original cell. -/
+theorem quintet_changeLeft_symm_changeLeft_vUnitIso :
+    (quintet Cat).expand.changeLeft
+      ((quintet Cat).expandRepresentation.vertical.unitIso natCategory).symm
+      ((quintet Cat).expand.changeLeft
+        ((quintet Cat).expandRepresentation.vertical.unitIso natCategory)
+        ((quintet Cat).expand.vId
+          (@Quiver.Hom.toPath Cat (inferInstance : Category Cat).toQuiver
+            natCategory natCategory squaring))) =
+      (quintet Cat).expand.vId
+        (@Quiver.Hom.toPath Cat (inferInstance : Category Cat).toQuiver
+          natCategory natCategory squaring) :=
+  (quintet Cat).expand.changeLeft_symm_changeLeft _ _
+
+/-- Evaluating the cell obtained by changing the empty top boundary of `hId squaring.toPath`
+to `[𝟙 natCategory]` recovers `(quintet Cat).hId squaring` after evaluation transport. -/
+theorem quintet_expandEval_map_changeTop_unitIso_hId :
+    (quintet Cat).expandEval.map
+      ((quintet Cat).expand.changeTop
+        ((quintet Cat).expandRepresentation.horizontal.unitIso natCategory)
+        ((quintet Cat).expand.hId
+          (@Quiver.Hom.toPath Cat (inferInstance : Category Cat).toQuiver
+            natCategory natCategory squaring))) =
+      Cell.cast (D := (quintet Cat).toDoubleCategoryStruct)
+        (composePath_toPath (𝟙 natCategory)).symm rfl
+        (composePath_toPath squaring).symm (composePath_toPath squaring).symm
+        ((quintet Cat).hId squaring) :=
+  (quintet Cat).expandEval_map_changeTop_unitIso_hId squaring
+
+end QuintetChecks
 
 end TauCeti.Examples.Quintet

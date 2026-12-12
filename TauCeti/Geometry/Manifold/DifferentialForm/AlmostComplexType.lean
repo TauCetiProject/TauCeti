@@ -756,11 +756,11 @@ def covectorComplexStructure (J : SmoothAlmostComplexStructure I M) :
   square_neg := by
     ext a x w
     rw [LinearMap.comp_apply, LinearMap.neg_apply, LinearMap.neg_apply, Submodule.coe_neg,
-      Pi.neg_apply, ContinuousAlternatingMap.neg_apply,
+      Pi.neg_apply, _root_.neg_apply,
       ContMDiffSection.realAlternatingDerivation_apply, Fin.sum_univ_one]
     have hu1 : Function.update w 0 (J.toEndomorphism x (w 0)) = ![J x (w 0)] :=
       funext fun i ↦ by fin_cases i; rfl
-    rw [hu1, Submodule.coe_neg, Pi.neg_apply, ContinuousAlternatingMap.neg_apply, _root_.neg_neg,
+    rw [hu1, Submodule.coe_neg, Pi.neg_apply, _root_.neg_apply, _root_.neg_neg,
       ContMDiffSection.realAlternatingDerivation_apply, Fin.sum_univ_one]
     have hu2 : Function.update ![J x (w 0)] 0 (J.toEndomorphism x (![J x (w 0)] 0)) =
         Function.update w 0 ((-1 : ℝ) • w 0) :=
@@ -770,7 +770,7 @@ def covectorComplexStructure (J : SmoothAlmostComplexStructure I M) :
         exact J.apply_apply x (w 0)
     rw [hu2, (a.val x).map_update_smul, Function.update_eq_self, neg_one_smul,
       LinearMap.neg_apply, LinearMap.id_apply, Submodule.coe_neg, Pi.neg_apply,
-      ContinuousAlternatingMap.neg_apply]
+      _root_.neg_apply]
 
 theorem covectorComplexStructure_apply (J : SmoothAlmostComplexStructure I M)
     (a : SmoothForm I M ℝ 1) :
@@ -782,7 +782,7 @@ theorem covectorComplexStructure_apply_vec (J : SmoothAlmostComplexStructure I M
     (a : SmoothForm I M ℝ 1) (x : M) (v : TangentSpace I x) :
     (J.covectorComplexStructure a).val x ![v] = -a.val x ![J x v] := by
   rw [covectorComplexStructure_apply, Submodule.coe_neg, Pi.neg_apply,
-    ContinuousAlternatingMap.neg_apply, ContMDiffSection.realAlternatingDerivation_apply,
+    _root_.neg_apply, ContMDiffSection.realAlternatingDerivation_apply,
     Fin.sum_univ_one]
   congr 2
   exact funext fun i ↦ by fin_cases i; rfl

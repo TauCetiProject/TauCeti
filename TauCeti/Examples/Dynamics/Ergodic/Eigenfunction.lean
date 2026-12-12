@@ -32,9 +32,6 @@ one of the two hypotheses and the conclusion fails; the instance with `X` one po
   function for `a = 0`; both are almost everywhere constant, so the criterion's quantification
   over all measurable `f` is harmless. On the one-point probability space `f = 1` satisfies it for
   `a = 0` only.
-* **Nonzero eigenvalues.** If `f` satisfies the equation for some `a ≠ 0` and is not almost
-  everywhere zero, then `f` is not almost everywhere constant: at `t = 1/(2a)` the equation reads
-  `f(t +ᵥ x) = -f(x)`.
 * **The multiplier property needs `X` weakly mixing.** Take `X = Y = AddCircle 1` with the
   translation flow and the normalized Haar measure: `Y` is ergodic, but `X` is not weakly mixing,
   `e₁` being an eigenfunction of frequency `1`. The function `e₁(x) conj(e₁(y))` on `X × Y` is
@@ -75,24 +72,6 @@ example (a t : ℝ) : (fun x => (0 : X → ℂ) (t +ᵥ x)) =ᵐ[μ]
 example (c : ℂ) (t : ℝ) : (fun x => Function.const X c (t +ᵥ x)) =ᵐ[μ]
     fun x => Complex.exp (2 * π * (0 : ℝ) * t * I) * Function.const X c x := by
   simp
-
-/-- **A nonzero eigenvalue forces a nonconstant eigenfunction.** For an action preserving `μ`, if
-`f` satisfies the eigenfunction equation for some `a ≠ 0` and is not almost everywhere zero, then
-`f` is not almost everywhere constant. -/
-theorem not_exists_ae_eq_const_of_eigenfunction [MeasurableConstVAdd ℝ X]
-    [VAddInvariantMeasure ℝ X μ] {f : X → ℂ} {a : ℝ} (ha : a ≠ 0)
-    (heig : ∀ t : ℝ, (fun x => f (t +ᵥ x)) =ᵐ[μ]
-      fun x => Complex.exp (2 * π * a * t * I) * f x)
-    (hf : ¬ f =ᵐ[μ] 0) : ¬ ∃ c : ℂ, f =ᵐ[μ] Function.const X c := by
-  rintro ⟨c, hc⟩
-  have hc' : (fun x => f ((1 / (2 * a) : ℝ) +ᵥ x)) =ᵐ[μ] fun _ => c :=
-    (measurePreserving_vadd ((1 / (2 * a) : ℝ)) μ).quasiMeasurePreserving.ae_eq_comp hc
-  refine hf ?_
-  filter_upwards [hc, hc', heig (1 / (2 * a))] with x h₁ h₂ h₃
-  rw [exp_two_pi_mul_one_div_two_mul_mul_I_eq_neg_one ha, h₂, h₁, Function.const_apply,
-    neg_one_mul] at h₃
-  rw [h₁, Function.const_apply, Pi.zero_apply]
-  linear_combination h₃ / 2
 
 end General
 
@@ -148,7 +127,7 @@ theorem singlePoint_one_eigenfunction_iff (a : ℝ) :
 
 /-- The function `e₁(x) conj(e₁(y))` on `AddCircle 1 × AddCircle 1`. -/
 def diagonalMode (p : AddCircle (1 : ℝ) × AddCircle (1 : ℝ)) : ℂ :=
-  fourier 1 p.1 * conj (fourier 1 p.2)
+  AddCircle.fourier 1 p.1 * conj (AddCircle.fourier 1 p.2)
 
 /-- `e₁(x) conj(e₁(y))` is invariant under the diagonal translation flow:
 `exp(2πit) exp(-2πit) = 1`. -/
@@ -158,7 +137,7 @@ theorem diagonalMode_vadd (t : ℝ) (p : AddCircle (1 : ℝ) × AddCircle (1 : �
   have h : (AddCircle.toCircle (t : AddCircle (1 : ℝ)) : ℂ) *
       conj (AddCircle.toCircle (t : AddCircle (1 : ℝ)) : ℂ) = 1 := by
     rw [Complex.mul_conj, Circle.normSq_coe, ofReal_one]
-  simp only [diagonalMode, Prod.vadd_mk, AddCircle.vadd_eq_add, fourier_one,
+  simp only [diagonalMode, Prod.vadd_mk, AddCircle.vadd_eq_add, AddCircle.fourier_one,
     AddCircle.toCircle_add, Circle.coe_mul, map_mul]
   linear_combination ((AddCircle.toCircle x : ℂ) * conj (AddCircle.toCircle y : ℂ)) * h
 
@@ -171,7 +150,8 @@ theorem not_exists_ae_eq_const_diagonalMode :
   have hint : ∫ p, diagonalMode p ∂(AddCircle.haarAddCircle (T := 1)).prod
       (AddCircle.haarAddCircle (T := 1)) = 0 := by
     simp only [diagonalMode]
-    rw [integral_prod_mul (fun x => fourier 1 x) (fun y => conj (fourier 1 y)), integral_conj,
+    rw [integral_prod_mul (fun x => AddCircle.fourier 1 x) (fun y => conj (AddCircle.fourier 1 y)),
+        integral_conj,
       AddCircle.integral_fourier_haarAddCircle]
     simp
   rw [integral_congr_ae hc] at hint

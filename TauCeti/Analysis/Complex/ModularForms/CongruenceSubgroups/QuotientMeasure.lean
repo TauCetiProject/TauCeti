@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 
 /-!
 # The hyperbolic measure on the quotient `Γ \ ℍ`
@@ -34,6 +35,8 @@ domain (`Subgroup.lintegral_quotientVolume`, `Subgroup.integral_quotientVolume`)
 ## Main declarations
 
 * `Subgroup.quotientVolume`: the hyperbolic measure on `Γ \ ℍ`.
+* `Subgroup.quotientMk_smul`: the quotient map `ℍ → Γ \ ℍ` absorbs the action of the effective
+  image of `Γ`.
 * `Subgroup.quotientVolume_eq_map_restrict`: it is the push-forward of `volume` restricted to any
   fundamental domain of the effective image of `Γ`.
 * `Subgroup.quotientVolume_univ`: its total mass is the covolume of the effective image.
@@ -73,16 +76,21 @@ noncomputable def quotientVolume : Measure (orbitRel.Quotient Γ ℍ) :=
   (volume.restrict (exists_isFundamentalDomain (Γ.map sl2zToPSL2R)).choose).map
     (Quotient.mk (orbitRel Γ ℍ))
 
+/-- The quotient map `ℍ → Γ \ ℍ` is invariant under the effective image of `Γ`: the point `g • z`
+lies in the `Γ`-orbit of `z` for every `g ∈ Γ.map sl2zToPSL2R`. -/
+@[simp]
+theorem quotientMk_smul (g : Γ.map sl2zToPSL2R) (z : ℍ) :
+    Quotient.mk (orbitRel Γ ℍ) (g • z) = Quotient.mk (orbitRel Γ ℍ) z := by
+  obtain ⟨_, γ, hγ, rfl⟩ := g
+  exact Quotient.sound ⟨⟨γ, hγ⟩, (sl2zToPSL2R_smul γ z).symm⟩
+
 /-- The preimage in `ℍ` of a set of `Γ \ ℍ` is invariant under the effective image of `Γ`. -/
 private theorem preimage_smul_preimage_quotientMk (U : Set (orbitRel.Quotient Γ ℍ))
     (g : Γ.map sl2zToPSL2R) :
     (fun z : ℍ ↦ g • z) ⁻¹' (Quotient.mk (orbitRel Γ ℍ) ⁻¹' U) =
       Quotient.mk (orbitRel Γ ℍ) ⁻¹' U := by
-  obtain ⟨_, γ, hγ, rfl⟩ := g
   ext z
-  have : Quotient.mk (orbitRel Γ ℍ) (sl2zToPSL2R γ • z) = Quotient.mk (orbitRel Γ ℍ) z :=
-    Quotient.sound ⟨⟨γ, hγ⟩, (sl2zToPSL2R_smul γ z).symm⟩
-  simp only [mem_preimage, Subgroup.smul_def, this]
+  simp only [mem_preimage, Γ.quotientMk_smul]
 
 /-- **Independence of the fundamental domain.** The hyperbolic measure on `Γ \ ℍ` is the
 push-forward of `volume` restricted to any measurable fundamental domain of the effective image of
@@ -188,17 +196,8 @@ theorem quotientVolume_Gamma0_univ {N : ℕ} [NeZero N] :
 theorem quotientVolume_Gamma0_univ_eq_mul_prod {N : ℕ} [NeZero N] :
     (Gamma0 N).quotientVolume univ =
       ENNReal.ofReal (Real.pi / 3 * N * ∏ p ∈ N.primeFactors, (1 + (p : ℝ)⁻¹)) := by
-  have hp0 {p : ℕ} (hp : p ∈ N.primeFactors) : (p : ℝ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr (Nat.prime_of_mem_primeFactors hp).ne_zero
-  have hprod : (∏ p ∈ N.primeFactors, (p : ℝ)) ≠ 0 := Finset.prod_ne_zero_iff.mpr fun _ ↦ hp0
-  have hindex : ((Gamma0 N).index : ℝ) = N * ∏ p ∈ N.primeFactors, (1 + (p : ℝ)⁻¹) := by
-    have h := congrArg (Nat.cast (R := ℝ)) (Gamma0_index_mul_prod_primeFactors (N := N))
-    push_cast at h
-    rw [eq_div_of_mul_eq hprod h, mul_div_assoc, ← Finset.prod_div_distrib]
-    refine congrArg _ (Finset.prod_congr rfl fun p hp ↦ ?_)
-    field_simp [hp0 hp]
   rw [quotientVolume_Gamma0_univ, ← ENNReal.ofReal_natCast,
-    ← ENNReal.ofReal_mul (Nat.cast_nonneg _), hindex]
+    ← ENNReal.ofReal_mul (Nat.cast_nonneg _), Gamma0_index_eq_mul_prod_one_add_inv]
   ring_nf
 
 end CongruenceSubgroup

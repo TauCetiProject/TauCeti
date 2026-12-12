@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.AwayFromLevel
 
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.LinearAlgebra.End.Restrict
 import TauCeti.RepresentationTheory.AsAlgebraHom
 
@@ -69,13 +70,7 @@ theorem commute_heckeAlgebraAwayFromLevel_residue_asAlgebraHom
     LinearMap.ext fun v ↦ Subtype.ext (hτ g hg v).symm
   rw [← hact]
   refine ((ρ j).commute_restrict_sphericalAction hpres (fun d ↦ ?_) a).symm
-  apply Commute.map _ (ρ j)
-  refine ext_proj fun p ↦ ?_
-  simp only [map_mul]
-  -- At each place at least one of the two translations has identity component.
-  by_cases hp : p ∈ ⋃ i, {w i, (w i).conjPlace}
-  · simp [mem_supportedOn_iff.mp d.property p (Set.notMem_compl_iff.mpr hp)]
-  · simp [mem_supportedOn_iff.mp hg p hp]
+  exact (commute_of_mem_supportedOn_of_disjoint disjoint_compl_right hg d.property).map (ρ j)
 
 /-- The restriction of the simultaneous Hecke algebra to the image of a residue group algebra
 element on one of the level spaces. For a good-label idempotent, this acts on the good forms. -/
@@ -92,7 +87,7 @@ noncomputable def heckeAlgebraAwayFromLevelOnResidueImage
       obtain ⟨v, rfl⟩ := hx
       have h := commute_heckeAlgebraAwayFromLevel_residue_asAlgebraHom ρ τ hτ hw hconj T e
       simp only [AlgHom.comp_apply, Pi.evalAlgHom_apply, Subalgebra.val_apply]
-      rw [← mul_apply_eq_comp, h.eq, mul_apply_eq_comp]
+      rw [h.apply_apply]
       exact LinearMap.mem_range_self _ _
 
 /-- The Hecke action on the image agrees with the action on the ambient level space. -/

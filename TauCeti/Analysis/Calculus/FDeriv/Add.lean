@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Add
 public import Mathlib.Analysis.Calculus.FDeriv.Equiv
+public import Mathlib.Topology.Algebra.Module.Determinant
 
 /-!
 # Differentiability of sums and of linear families of functions
@@ -27,8 +28,18 @@ corresponding point of the segment between their derivatives
 The derivative of the composition `y ↦ f (c - y)` with a point reflection is `-f'(c - y)`
 (`TauCeti.fderiv_comp_const_sub`).
 
+Subtracting a constant does not change the derivative, as an equality of functions
+(`TauCeti.fderiv_sub_const_fun`).
+
+The determinant of `1 - Dg_y` is `(-1) ^ dim E` times the Jacobian determinant at `y` of the
+displacement `z ↦ g z - z`, whose zeros are the fixed points of `g`
+(`TauCeti.det_one_sub_fderiv_eq_neg_one_pow_mul`).
+
 If `f (x + a) = f x + b` for every `x`, then the derivative of `f` is invariant under the
 translation by `a` (`TauCeti.fderiv_add_eq_of_forall_add_eq_add`).
+
+The affine map `z ↦ w + A (z - c)` given by a continuous linear map `A` has derivative `A`
+everywhere (`ContinuousLinearMap.hasFDerivAt_const_add_comp_sub`).
 -/
 
 public section
@@ -81,6 +92,26 @@ theorem fderiv_comp_const_sub {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
   ext v
   simpa [Function.comp_def, sub_eq_add_neg, fderiv_comp_add_left] using congr($h v)
 
+/-- Subtracting a constant does not change the derivative: the function form of
+`fderiv_sub_const`, as `deriv_sub_const_fun` is for `deriv`. -/
+@[simp]
+theorem fderiv_sub_const_fun {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : E → F} (c : F) : fderiv 𝕜 (f · - c) = fderiv 𝕜 f :=
+  funext fun _ ↦ fderiv_sub_const c
+
+/-- The determinant of `1 - Dg_y` is `(-1) ^ dim E` times the Jacobian determinant at `y` of the
+displacement `z ↦ g z - z`. -/
+theorem det_one_sub_fderiv_eq_neg_one_pow_mul {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {g : E → E} {y : E} (hg : DifferentiableAt 𝕜 g y) :
+    (1 - fderiv 𝕜 g y).det =
+      (-1) ^ Module.finrank 𝕜 E * LinearMap.det (fderiv 𝕜 (fun z ↦ g z - z) y : E →ₗ[𝕜] E) := by
+  rw [fderiv_fun_sub hg differentiableAt_fun_id, fderiv_fun_id, ← LinearMap.det_smul,
+    ContinuousLinearMap.det]
+  congr 1
+  ext z
+  simp
+
 /-- If translating the argument of `f` by `a` translates its value by `b`, then the derivative of
 `f` is invariant under the translation by `a`; no differentiability hypothesis is needed. -/
 theorem fderiv_add_eq_of_forall_add_eq_add {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
@@ -91,6 +122,16 @@ theorem fderiv_add_eq_of_forall_add_eq_add {𝕜 E F : Type*} [NontriviallyNorme
   simpa only [fderiv_comp_add_right, fderiv_add_const] using h
 
 end TauCeti
+
+namespace ContinuousLinearMap
+
+/-- The affine map `z ↦ w + A (z - c)` has derivative `A` everywhere. -/
+theorem hasFDerivAt_const_add_comp_sub {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (A : E →L[𝕜] F) (w : F) (c x : E) : HasFDerivAt (fun z ↦ w + A (z - c)) A x :=
+  (hasFDerivAt_const_add_iff w).2 ((hasFDerivAt_comp_sub c).2 A.hasFDerivAt)
+
+end ContinuousLinearMap
 
 namespace LinearMap
 

@@ -226,11 +226,12 @@ theorem aeval_eq_zero_of_quotientBasisCoord
       ∑ l, v (m, l) * quotientBasisCoord v (map (algebraMap R A) (X i * w l)) k) :
     ∀ x ∈ quotientBasisRelations w, aeval v x = 0 := by
   intro x hx
-  refine (Ideal.span_le (I := RingHom.ker (aeval v))).2 ?_ hx
+  refine (Ideal.span_le (I := RingHom.ker (aeval (R := R) v : _ →+* A))).2 ?_ hx
   rintro _ (⟨⟨l, k⟩, rfl⟩ | ⟨⟨i, m, k⟩, rfl⟩)
-  · rw [SetLike.mem_coe, RingHom.mem_ker, map_sub, aeval_quotientBasisCoord, ha,
+  · rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, map_sub, aeval_quotientBasisCoord, ha,
       apply_ite (aeval v), map_one, map_zero, sub_self]
-  · rw [SetLike.mem_coe, RingHom.mem_ker, map_sub, map_sum, sub_eq_zero, aeval_X, hb]
+  · rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, map_sub, map_sum, sub_eq_zero,
+      aeval_X, hb]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
     rw [map_mul (aeval v), aeval_X, aeval_quotientBasisCoord]
 
@@ -464,12 +465,12 @@ theorem IsQuotientBasis.map {w : ι → MvPolynomial n R} {source target : Type*
       rw [Ideal.map_map]
       congr 1
       exact RingHom.ext fun p ↦ by simp))
-  let b := (basis.basis.baseChange target).map e.toLinearEquiv
+  let b := (basis.basis.baseChange target).map (LinearEquiv.ofClass e)
   have hb (i : ι) : b i =
       Ideal.Quotient.mk (ideal.map (_root_.MvPolynomial.map scalarMap.toRingHom))
         (_root_.MvPolynomial.map (algebraMap R target) (w i)) := by
     simp only [b, Module.Basis.map_apply, Module.Basis.baseChange_apply,
-      basis_apply, e, AlgEquiv.toLinearEquiv_apply, AlgEquiv.trans_apply,
+      basis_apply, e, LinearEquiv.coe_ofClass, AlgEquiv.trans_apply,
       Algebra.TensorProduct.tensorQuotientEquiv_apply_tmul, Ideal.quotientEquivAlg_mk,
       algebraTensorAlgEquiv_tmul, one_smul, map_map,
       RingHom.algebraMap_toAlgebra]

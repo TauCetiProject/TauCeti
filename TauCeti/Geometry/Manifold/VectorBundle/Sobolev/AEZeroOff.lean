@@ -71,9 +71,11 @@ sets `Z i ⊆ E`, one per chart, on which the chart data are to vanish
 * `TauCeti.SobolevSection.chartRestrictL_extendByZeroL`,
   `TauCeti.SobolevSection.extendByZeroL_chartRestrictL`: extension by zero and the chart
   components are inverse to each other.
-* `TauCeti.SobolevSection.exists_forall_norm_le_and_chartValueL_ae_eq`: under extension by zero,
-  a test function `ψ` supported in a closed subset of a chart image, times a vector `b` of the
-  model fibre, is the chart reading of an element of `W^{k,p}(V)` of norm `O(‖ψ‖_{W^{k,p}})`.
+* `TauCeti.SobolevSection.exists_forall_norm_le_and_chartValueL_ae_eq_value`: under extension by
+  zero, a Sobolev function `g` on a chart image vanishing off a closed subset of it, times a vector
+  `b` of the model fibre, is the chart reading of an element of `W^{k,p}(V)` of norm
+  `O(‖g‖_{W^{k,p}})`; `TauCeti.SobolevSection.exists_forall_norm_le_and_chartValueL_ae_eq` is the
+  case of a test function.
 
 ## References
 
@@ -506,9 +508,11 @@ theorem chartRestrictL_injective [IsManifold 𝓘(ℝ, E) 1 M] {i : Fin A.n} {L 
 variable (A μ p k) in
 /-- **Extension by zero at order `k`.** For every closed subset `L` of the domain of a chart `i`,
 every tuple of chart-`i` Sobolev functions vanishing almost everywhere off `L` consists of the
-chart-`i` components of an element of `W^{k,p}(V)` vanishing off `L`. Over surfaces this holds for
-`Cⁿ` bundles at orders `k ≤ n` with `k ≤ 1` or `p ≠ ∞` (`TauCeti.SobolevSection.hasExtensionByZero`
-in `TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density`). -/
+chart-`i` components of an element of `W^{k,p}(V)` vanishing off `L`. This holds for smooth
+bundles over Hausdorff smooth manifolds, with an additive Haar measure, at every order
+(`TauCeti.SobolevSection.hasExtensionByZero`), and over surfaces for `Cⁿ` bundles at orders
+`k ≤ n` (`TauCeti.SobolevSection.hasExtensionByZero_of_le`), both in
+`TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density`. -/
 def HasExtensionByZero : Prop :=
   ∀ ⦃i : Fin A.n⦄ ⦃L : Set M⦄, IsClosed L → L ⊆ A.dom i →
     Function.Surjective (chartRestrictL A μ p k i L)
@@ -517,6 +521,48 @@ theorem hasExtensionByZero_iff : HasExtensionByZero A μ p k ↔
     ∀ ⦃i : Fin A.n⦄ ⦃L : Set M⦄, IsClosed L → L ⊆ A.dom i →
       Function.Surjective (chartRestrictL A μ p k i L) :=
   Iff.rfl
+
+/-- **Extension by zero from sections.** `W^{k,p}(V)` admits extension by zero from one chart as
+soon as every section `s` vanishing off a closed subset `L` of the domain of a chart `i`, whose
+chart-`i` reading has components `u l ∈ W^{k,p}(A.image i)`, defines an element of `W^{k,p}(V)`
+whose chart data are the readings of `s`. -/
+theorem hasExtensionByZero_of_forall_exists_ae_eq_coord
+    (h : ∀ ⦃i : Fin A.n⦄ ⦃L : Set M⦄, IsClosed L → L ⊆ A.dom i → ∀ ⦃s : ∀ x, V x⦄,
+      (∀ x ∉ L, s x = 0) → ∀ u : Fin (finrank ℝ F) → Wkp μ (A.image i) p k,
+      (∀ l, (Wkp.value k (u l) : E → ℝ) =ᵐ[μ.restrict (A.image i)]
+        fun y ↦ (finBasis ℝ F).repr (A.coord i s y) l) →
+      ∃ w : SobolevSection A μ p k,
+        ∀ j, A.sectionChartData.chartValueL μ p k j w =ᵐ[μ.restrict (A.image j)] A.coord j s) :
+    HasExtensionByZero A μ p k := by
+  refine hasExtensionByZero_iff.2 fun i L hL hLi g ↦ ?_
+  classical
+  -- Apply `h` to the section equal on the chart to the function the components of `g` define,
+  -- and zero off it.
+  obtain ⟨G, hG⟩ : ∃ G : E → F, ∀ y, G y = if (A.chart i).symm y ∈ L then
+      ∑ j, Wkp.value k ((g : Fin (finrank ℝ F) → Wkp μ (A.image i) p k) j) y • finBasis ℝ F j
+      else 0 := ⟨_, fun _ ↦ rfl⟩
+  -- The components of `g` are the coordinates of `G` in the basis `finBasis ℝ F`.
+  have hGj (j : Fin (finrank ℝ F)) :
+      (Wkp.value k ((g : Fin (finrank ℝ F) → Wkp μ (A.image i) p k) j) : E → ℝ)
+        =ᵐ[μ.restrict (A.image i)] fun y ↦ (finBasis ℝ F).repr (G y) j := by
+    filter_upwards [mem_chartAeZeroOff.1 g.property j] with y hy
+    rw [hG]
+    split_ifs with hL'
+    · rw [(finBasis ℝ F).repr_sum_self]
+    · rw [hy hL', map_zero, Finsupp.coe_zero, Pi.zero_apply]
+  -- The section `A.chartSection i G` vanishes off `L`.
+  have ht : ∀ x ∉ L, A.chartSection i G x = 0 := fun x hx ↦ chartSection_eq_zero fun hxi ↦ by
+    rw [hG, ite_eq_right (by rwa [(A.chart i).left_inv (A.dom_subset_chart_source i hxi)])]
+  obtain ⟨w, hw⟩ := h hL hLi ht g fun j ↦ (hGj j).trans <| by
+    filter_upwards [ae_restrict_mem (A.image i).isOpen.measurableSet] with y hy
+    rw [coord_chartSection G hy]
+  refine ⟨⟨w, mem_aeZeroOff_of_ae_eq_coord hw ht⟩,
+    Subtype.ext <| funext fun j ↦ Wkp.ext k <| Lp.ext ?_⟩
+  rw [coe_chartRestrictL_apply]
+  filter_upwards [value_ae_eq_repr_coord (hw i) j, hGj j,
+    ae_restrict_mem (A.image i).isOpen.measurableSet] with y h1 h2 hy
+  refine h1.trans ?_
+  rw [coord_chartSection G hy, h2]
 
 section Extension
 
@@ -599,84 +645,105 @@ section ChartReading
 open scoped Distributions
 
 variable (μ p k) in
-/-- The chart-`i` tuple of the reading `y ↦ ψ y • b` of a test function `ψ` on the chart image
-times a vector `b` of the model fibre: its components are the test functions `bₘ ψ`, for the
+/-- The chart-`i` tuple of the reading `y ↦ g y • b` of a Sobolev function `g` on the chart image
+times a vector `b` of the model fibre: its components are the functions `bₘ g`, for the
 coordinates `bₘ` of `b` in the basis `Module.finBasis ℝ F`. -/
-private def chartTuple (i : Fin A.n) (b : F) (ψ : 𝓓(A.image i, ℝ)) :
+private def chartTuple (i : Fin A.n) (b : F) (g : Wkp μ (A.image i) p k) :
     Fin (finrank ℝ F) → Wkp μ (A.image i) p k :=
-  fun m ↦ Wkp.ofTestFunctionₗ k ((finBasis ℝ F).repr b m • ψ)
+  fun m ↦ (finBasis ℝ F).repr b m • g
 
 omit [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V] in
-/-- The `m`-th component of the tuple of `ψ • b` has value `bₘ ψ`. -/
-private theorem value_chartTuple_ae (i : Fin A.n) (b : F) (ψ : 𝓓(A.image i, ℝ))
+/-- The `m`-th component of the tuple of `g • b` has value `bₘ g`. -/
+private theorem value_chartTuple_ae (i : Fin A.n) (b : F) (g : Wkp μ (A.image i) p k)
     (m : Fin (finrank ℝ F)) :
-    Wkp.value k (chartTuple μ p k i b ψ m) =ᵐ[μ.restrict (A.image i)]
-      fun y ↦ (finBasis ℝ F).repr b m * ψ y := by
-  filter_upwards [Wkp.value_ofTestFunctionₗ_ae (mu := μ) (p := p) k
-    ((finBasis ℝ F).repr b m • ψ)] with y hy
-  simpa only [chartTuple, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] using hy
+    Wkp.value k (chartTuple μ p k i b g m) =ᵐ[μ.restrict (A.image i)]
+      fun y ↦ (finBasis ℝ F).repr b m * Wkp.value k g y := by
+  filter_upwards [Wkp.value_smul_ae k ((finBasis ℝ F).repr b m) g] with y hy
+  simpa only [chartTuple, Pi.smul_apply, smul_eq_mul] using hy
 
-/-- The tuple of `ψ • b` vanishes off the points read in a closed set `K ⊆ A.image i` containing
-the support of `ψ`. -/
+/-- The tuple of `g • b` vanishes off the points read in a closed set `K ⊆ A.image i` off which
+`g` vanishes. -/
 private theorem chartTuple_mem_chartAeZeroOff {i : Fin A.n} {K : Set E} (hKi : K ⊆ A.image i)
-    (b : F) {ψ : 𝓓(A.image i, ℝ)} (hψK : tsupport ψ ⊆ K) :
-    chartTuple μ p k i b ψ ∈ chartAeZeroOff A μ p k i (closure (A.dom i) ∩ A.chart i ⁻¹' K) :=
+    (b : F) {g : Wkp μ (A.image i) p k}
+    (hgK : ∀ᵐ y ∂μ.restrict (A.image i), y ∉ K → Wkp.value k g y = 0) :
+    chartTuple μ p k i b g ∈ chartAeZeroOff A μ p k i (closure (A.dom i) ∩ A.chart i ⁻¹' K) :=
   mem_chartAeZeroOff.2 fun m ↦ by
-    filter_upwards [value_chartTuple_ae (μ := μ) (p := p) (k := k) i b ψ m] with y hy hyL
-    rw [hy, image_eq_zero_of_notMem_tsupport fun hyψ ↦
-      hyL (A.symm_mem_closure_dom_inter_preimage hKi (hψK hyψ)), mul_zero]
+    filter_upwards [value_chartTuple_ae (μ := μ) (p := p) (k := k) i b g m, hgK] with y hy hgy hyL
+    rw [hy, hgy fun hyK ↦ hyL (A.symm_mem_closure_dom_inter_preimage hKi hyK), mul_zero]
 
 omit [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V] in
-/-- The tuple of `ψ • b` has norm at most `∑ₘ |bₘ| ‖ψ‖_{W^{k,p}}`. -/
-private theorem norm_chartTuple_le (i : Fin A.n) (b : F) (ψ : 𝓓(A.image i, ℝ)) :
-    ‖chartTuple μ p k i b ψ‖ ≤
-      (∑ m, ‖(finBasis ℝ F).repr b m‖) * ‖Wkp.ofTestFunctionₗ (mu := μ) (p := p) k ψ‖ := by
+/-- The tuple of `g • b` has norm at most `∑ₘ |bₘ| ‖g‖_{W^{k,p}}`. -/
+private theorem norm_chartTuple_le (i : Fin A.n) (b : F) (g : Wkp μ (A.image i) p k) :
+    ‖chartTuple μ p k i b g‖ ≤ (∑ m, ‖(finBasis ℝ F).repr b m‖) * ‖g‖ := by
   refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun m ↦ ?_
-  rw [chartTuple, map_smul, norm_smul]
+  rw [chartTuple, norm_smul]
   exact mul_le_mul_of_nonneg_right
     (Finset.single_le_sum (f := fun m ↦ ‖(finBasis ℝ F).repr b m‖) (fun _ _ ↦ norm_nonneg _)
       (Finset.mem_univ m)) (norm_nonneg _)
 
-/-- The chart data of an element whose chart-`i` components are the tuple of `ψ • b` are
-`y ↦ ψ y • b`. -/
-private theorem chartValueL_ae_eq_of_eq_chartTuple {i : Fin A.n} (b : F) (ψ : 𝓓(A.image i, ℝ))
-    {w : SobolevSection A μ p k}
-    (hw : (w : A.sectionChartData.SobolevData μ p k) i = chartTuple μ p k i b ψ) :
-    A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] fun y ↦ ψ y • b := by
+/-- The chart data of an element whose chart-`i` components are the tuple of `g • b` are
+`y ↦ g y • b`. -/
+private theorem chartValueL_ae_eq_of_eq_chartTuple {i : Fin A.n} (b : F)
+    (g : Wkp μ (A.image i) p k) {w : SobolevSection A μ p k}
+    (hw : (w : A.sectionChartData.SobolevData μ p k) i = chartTuple μ p k i b g) :
+    A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)]
+      fun y ↦ Wkp.value k g y • b := by
   filter_upwards [A.sectionChartData.chartValueL_apply_ae μ p k i w,
-    ae_all_iff.2 fun m ↦ value_chartTuple_ae (μ := μ) (p := p) (k := k) i b ψ m] with y hy hm
+    ae_all_iff.2 fun m ↦ value_chartTuple_ae (μ := μ) (p := p) (k := k) i b g m] with y hy hm
   -- The components of `w` live on `A.sectionChartData.image i`, which is `A.image i` only up to
   -- definitional unfolding, so `hm` is applied through `congrArg` rather than by rewriting.
   refine hy.trans ?_
-  calc _ = ∑ m, ((finBasis ℝ F).repr b m * ψ y) • finBasis ℝ F m :=
+  calc _ = ∑ m, ((finBasis ℝ F).repr b m * Wkp.value k g y) • finBasis ℝ F m :=
         Finset.sum_congr rfl fun m _ ↦ by
           rw [congrFun hw m]
           exact congrArg (· • finBasis ℝ F m) (hm m)
-    _ = ψ y • b := by
-        simp only [mul_comm _ (ψ y), mul_smul, ← Finset.smul_sum, (finBasis ℝ F).sum_repr]
+    _ = Wkp.value k g y • b := by
+        simp only [mul_comm _ (Wkp.value k g y), mul_smul, ← Finset.smul_sum,
+          (finBasis ℝ F).sum_repr]
 
 variable [IsManifold 𝓘(ℝ, E) 1 M]
 
 /-- **Extension by zero of a reading in one chart.** Under extension by zero at order `k`, for
 every closed set `K` inside the image of chart `i` and every vector `b` of the model fibre there is
-a constant `C ≥ 0` such that every test function `ψ` on the chart image supported in `K` is, times
-`b`, the chart-`i` reading of an element of `W^{k,p}(V)` of norm at most `C ‖ψ‖_{W^{k,p}}`. -/
+a constant `C ≥ 0` such that every Sobolev function `g ∈ W^{k,p}` of the chart image vanishing
+almost everywhere off `K` is, times `b`, the chart-`i` reading of an element of `W^{k,p}(V)` of
+norm at most `C ‖g‖_{W^{k,p}}`. -/
+theorem exists_forall_norm_le_and_chartValueL_ae_eq_value (h : HasExtensionByZero A μ p k)
+    {i : Fin A.n} {K : Set E} (hK : IsClosed K) (hKi : K ⊆ A.image i) (b : F) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ g : Wkp μ (A.image i) p k,
+      (∀ᵐ y ∂μ.restrict (A.image i), y ∉ K → Wkp.value k g y = 0) →
+      ∃ w : SobolevSection A μ p k, ‖w‖ ≤ C * ‖g‖ ∧
+        A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)]
+          fun y ↦ Wkp.value k g y • b := by
+  set T := extendByZeroL h (A.isClosed_closure_dom_inter_preimage i hK)
+    (A.closure_dom_inter_preimage_subset_dom hKi)
+  refine ⟨‖T‖ * ∑ m, ‖(finBasis ℝ F).repr b m‖, by positivity, fun g hgK ↦
+    ⟨T ⟨_, chartTuple_mem_chartAeZeroOff hKi b hgK⟩, ?_,
+      chartValueL_ae_eq_of_eq_chartTuple b g (extendByZeroL_apply_self _ _ _ _)⟩⟩
+  rw [mul_assoc]
+  exact (T.le_opNorm _).trans (mul_le_mul_of_nonneg_left (norm_chartTuple_le i b g)
+    (norm_nonneg T))
+
+/-- **Extension by zero of a test function read in one chart.** Under extension by zero at order
+`k`, for every closed set `K` inside the image of chart `i` and every vector `b` of the model fibre
+there is a constant `C ≥ 0` such that every test function `ψ` on the chart image supported in `K`
+is, times `b`, the chart-`i` reading of an element of `W^{k,p}(V)` of norm at most
+`C ‖ψ‖_{W^{k,p}}`. -/
 theorem exists_forall_norm_le_and_chartValueL_ae_eq (h : HasExtensionByZero A μ p k)
     {i : Fin A.n} {K : Set E} (hK : IsClosed K) (hKi : K ⊆ A.image i) (b : F) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ ψ : 𝓓(A.image i, ℝ), tsupport ψ ⊆ K →
       ∃ w : SobolevSection A μ p k,
         ‖w‖ ≤ C * ‖Wkp.ofTestFunctionₗ (mu := μ) (p := p) k ψ‖ ∧
         A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] fun y ↦ ψ y • b := by
-  set L := closure (A.dom i) ∩ A.chart i ⁻¹' K
-  set T := extendByZeroL h (A.isClosed_closure_dom_inter_preimage i hK)
-    (A.closure_dom_inter_preimage_subset_dom hKi)
-  refine ⟨‖T‖ * ∑ m, ‖(finBasis ℝ F).repr b m‖, by positivity, fun ψ hψK ↦
-    ⟨T ⟨_, chartTuple_mem_chartAeZeroOff (p := p) (k := k) hKi b hψK⟩, ?_,
-      chartValueL_ae_eq_of_eq_chartTuple b ψ (extendByZeroL_apply_self _ _ _ _)⟩⟩
-  rw [mul_assoc]
-  exact (T.le_opNorm _).trans (mul_le_mul_of_nonneg_left (norm_chartTuple_le i b ψ)
-    (norm_nonneg T))
-
+  obtain ⟨C, hC0, hC⟩ := exists_forall_norm_le_and_chartValueL_ae_eq_value h hK hKi b
+  refine ⟨C, hC0, fun ψ hψK ↦ ?_⟩
+  have hψ := Wkp.value_ofTestFunctionₗ_ae (mu := μ) (p := p) k ψ
+  obtain ⟨w, hw, hwψ⟩ := hC (Wkp.ofTestFunctionₗ k ψ) <| by
+    filter_upwards [hψ] with y hy hyK
+    rw [hy, image_eq_zero_of_notMem_tsupport fun h ↦ hyK (hψK h)]
+  refine ⟨w, hw, hwψ.trans ?_⟩
+  filter_upwards [hψ] with y hy
+  rw [hy]
 end ChartReading
 
 end SobolevSection

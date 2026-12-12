@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.ContinuousLinearMap
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SchurComplement
+import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
@@ -37,6 +38,11 @@ equivalent, with explicit constants depending only on `‖A⁻¹‖`, `‖B‖` 
   of the Schur complement of a family of block operators by the variation of its blocks, as long
   as the inverses of the upper left blocks stay bounded.
 
+* **Continuity.** For families of blocks continuous on a set of parameters, the block operators
+  (`ContinuousOn.clm_coprod_prod_coprod`) and, when the upper left blocks are invertible, the
+  Schur complements (`ContinuousOn.continuousLinearEquiv_schurComplement`) are continuous on that
+  set.
+
 In an adiabatic or Lyapunov–Schmidt reduction, where `A` is a uniformly invertible fast block and
 `S` the slow operator, these transfer uniform estimates for the slow operator to the full
 operator and back, with constants that stay bounded whenever `‖A⁻¹‖`, `‖B‖` and `‖C‖` do.
@@ -55,6 +61,22 @@ variable {𝕜 E₁ E₂ F₁ F₂ : Type*} [NontriviallyNormedField 𝕜]
 
 variable (A : E₁ ≃L[𝕜] F₁) (B : E₂ →L[𝕜] F₁) (C : E₁ →L[𝕜] F₂) (D : E₂ →L[𝕜] F₂)
 
+/-- The remaining right-hand side `y₂ - C A⁻¹ y₁` of the Schur complement equation `M x = y` is
+bounded by `(1 + ‖A⁻¹‖ ‖C‖) ‖y‖`. -/
+theorem norm_snd_sub_apply_symm_fst_le (y : F₁ × F₂) :
+    ‖y.2 - C (A.symm y.1)‖ ≤ (1 + ‖(A.symm : F₁ →L[𝕜] E₁)‖ * ‖C‖) * ‖y‖ := by
+  calc ‖y.2 - C (A.symm y.1)‖ ≤ ‖y‖ + ‖C‖ * (‖(A.symm : F₁ →L[𝕜] E₁)‖ * ‖y‖) :=
+        norm_sub_le_of_le (norm_snd_le y)
+          (C.le_opNorm_of_le ((A.symm : F₁ →L[𝕜] E₁).le_opNorm_of_le (norm_fst_le y)))
+    _ = (1 + ‖(A.symm : F₁ →L[𝕜] E₁)‖ * ‖C‖) * ‖y‖ := by ring
+
+omit [NormedSpace 𝕜 F₂] in
+/-- The fast component `A⁻¹ (y₁ - B v)` of a solution of `M x = y` with slow component `v` is
+bounded by `‖A⁻¹‖ (‖y‖ + ‖B‖ ‖v‖)`. -/
+theorem norm_symm_fst_sub_apply_le (y : F₁ × F₂) (v : E₂) :
+    ‖A.symm (y.1 - B v)‖ ≤ ‖(A.symm : F₁ →L[𝕜] E₁)‖ * (‖y‖ + ‖B‖ * ‖v‖) :=
+  (A.symm : F₁ →L[𝕜] E₁).le_opNorm_of_le (norm_sub_le_of_le (norm_fst_le y) (B.le_opNorm v))
+
 /-- The common estimate behind the a priori bound and the right inverse: if `x₁ = A⁻¹ (y₁ - B x₂)`
 and `‖x₂‖ ≤ s ‖y₂ - C A⁻¹ y₁‖`, then `‖x‖ ≤ (a + s) (1 + a b) (1 + a c) ‖y‖`. -/
 private theorem norm_le_of_eq_of_norm_snd_le {s : ℝ} (hs : 0 ≤ s) {x : E₁ × E₂} {y : F₁ × F₂}
@@ -62,23 +84,11 @@ private theorem norm_le_of_eq_of_norm_snd_le {s : ℝ} (hs : 0 ≤ s) {x : E₁ 
     ‖x‖ ≤ (‖(A.symm : F₁ →L[𝕜] E₁)‖ + s) * (1 + ‖(A.symm : F₁ →L[𝕜] E₁)‖ * ‖B‖) *
       (1 + ‖(A.symm : F₁ →L[𝕜] E₁)‖ * ‖C‖) * ‖y‖ := by
   set a := ‖(A.symm : F₁ →L[𝕜] E₁)‖
-  have ha : 0 ≤ a := norm_nonneg _
-  have hb : 0 ≤ ‖B‖ := norm_nonneg _
-  have hc : 0 ≤ ‖C‖ := norm_nonneg _
-  have hA (v : F₁) : ‖A.symm v‖ ≤ a * ‖v‖ := (A.symm : F₁ →L[𝕜] E₁).le_opNorm v
-  have hz : ‖y.2 - C (A.symm y.1)‖ ≤ (1 + a * ‖C‖) * ‖y‖ := by
-    calc ‖y.2 - C (A.symm y.1)‖ ≤ ‖y‖ + ‖C‖ * (a * ‖y‖) :=
-          norm_sub_le_of_le (norm_snd_le y) ((C.le_opNorm _).trans
-            (mul_le_mul_of_nonneg_left ((hA _).trans
-              (mul_le_mul_of_nonneg_left (norm_fst_le y) ha)) hc))
-      _ = (1 + a * ‖C‖) * ‖y‖ := by ring
   have hx₂ : ‖x.2‖ ≤ s * ((1 + a * ‖C‖) * ‖y‖) :=
-    h₂.trans (mul_le_mul_of_nonneg_left hz hs)
+    h₂.trans (mul_le_mul_of_nonneg_left (norm_snd_sub_apply_symm_fst_le A C y) hs)
   have hx₁ : ‖x.1‖ ≤ a * (‖y‖ + ‖B‖ * (s * ((1 + a * ‖C‖) * ‖y‖))) := by
     rw [h₁]
-    refine (hA _).trans (mul_le_mul_of_nonneg_left ?_ ha)
-    exact norm_sub_le_of_le (norm_fst_le y)
-      ((B.le_opNorm _).trans (mul_le_mul_of_nonneg_left hx₂ hb))
+    exact (norm_symm_fst_sub_apply_le A B y x.2).trans (by gcongr)
   refine norm_prod_le_iff.2 ⟨hx₁.trans ?_, hx₂.trans ?_⟩
   · have : 0 ≤ a * (a * ‖B‖ + a * ‖C‖ + a * ‖B‖ * (a * ‖C‖)) * ‖y‖ +
         s * (1 + a * ‖C‖) * ‖y‖ := by positivity
@@ -176,3 +186,31 @@ theorem norm_schurComplement_sub_schurComplement_le (A' : E₁ ≃L[𝕜] F₁) 
   exact (norm_sub_le _ _).trans (by gcongr)
 
 end ContinuousLinearEquiv
+
+section Continuity
+
+variable {𝕜 E₁ E₂ F₁ F₂ X : Type*} [NontriviallyNormedField 𝕜]
+  [SeminormedAddCommGroup E₁] [NormedSpace 𝕜 E₁] [SeminormedAddCommGroup E₂] [NormedSpace 𝕜 E₂]
+  [SeminormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [SeminormedAddCommGroup F₂] [NormedSpace 𝕜 F₂]
+  [TopologicalSpace X] {s : Set X} {B : X → E₂ →L[𝕜] F₁} {C : X → E₁ →L[𝕜] F₂}
+  {D : X → E₂ →L[𝕜] F₂}
+
+/-- The block operators `(A x B x; C x D x)` of families of blocks continuous on `s` form a family
+continuous on `s`. -/
+theorem ContinuousOn.clm_coprod_prod_coprod {A : X → E₁ →L[𝕜] F₁} (hA : ContinuousOn A s)
+    (hB : ContinuousOn B s) (hC : ContinuousOn C s) (hD : ContinuousOn D s) :
+    ContinuousOn (fun x ↦ ((A x).coprod (B x)).prod ((C x).coprod (D x))) s :=
+  (prodL 𝕜).continuous.comp_continuousOn
+    (((coprodEquivL 𝕜).continuous.comp_continuousOn (hA.prodMk hB)).prodMk
+      ((coprodEquivL 𝕜).continuous.comp_continuousOn (hC.prodMk hD)))
+
+/-- The Schur complements `D x - C x (A x)⁻¹ B x` of families of blocks continuous on `s`, with
+invertible upper left blocks `A x`, form a family continuous on `s`. -/
+theorem ContinuousOn.continuousLinearEquiv_schurComplement {A : X → E₁ ≃L[𝕜] F₁}
+    (hA : ContinuousOn (fun x ↦ (A x : E₁ →L[𝕜] F₁)) s) (hB : ContinuousOn B s)
+    (hC : ContinuousOn C s) (hD : ContinuousOn D s) :
+    ContinuousOn (fun x ↦ (A x).schurComplement (B x) (C x) (D x)) s := by
+  simp only [ContinuousLinearEquiv.schurComplement_def]
+  exact hD.sub (hC.clm_comp (hA.continuousLinearEquiv_symm.clm_comp hB))
+
+end Continuity

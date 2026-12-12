@@ -20,9 +20,17 @@ projection `T ×_S X ⟶ T` (`graphSection`). Graphs commute with base change al
 `T' ×_S X ⟶ T ×_S X` (`isPullback_graphSection`). A section `x₀` of `f` induces a section
 `baseChangeSection` on each base change `T ×_S X`: the graph of the `T`-point `T ⟶ S ⟶ X`
 (`basePoint`), so its projection formulas and naturality in `T` follow from those of graphs.
-For a base change `X' = S' ×_S X` along `g : S' ⟶ S`, the base-changed sections of `x₀` and of
+A morphism over `S` carrying one section to another carries their base-changed sections to each
+other (`baseChangeSection_comp_whiskerLeft_left`).
+For a base change `X' = S' ×_S X` along `g : S' ⟶ S`, points of `X'` over `S'` correspond to
+points of `X` over `S` on the same test scheme (`baseChangePointEquiv`). The forward map
+`baseChangePointToBase` commutes with precomposition, and corresponding graphs agree under
+the iterated pullback isomorphism (`graphSection_comp_pullbackRightPullbackFstIso_hom`).
+The base-changed sections of `x₀` and of
 its base change `x₀'` agree under `T ×_S X ≅ T ×_{S'} X'`
-(`baseChangeSection_comp_pullbackRightPullbackFstIso_inv`).
+(`baseChangeSection_comp_pullbackRightPullbackFstIso_inv`). A point `t : P ⟶ T` induces
+`fiberToBaseChange : P ×_S X ⟶ T ×_S X`, the inclusion of a fibre when `P` is the spectrum of a
+field, compatibly with morphisms of test schemes and with the iterated pullback isomorphism.
 
 Over an open `U` of `S`, a section `σ` of `g : Z ⟶ S` restricts functions on `g⁻¹ U` to `U`,
 giving a `Γ(S, U)`-algebra map `σ^* : Γ(Z, g⁻¹ U) → Γ(S, U)` (`sectionAlgHom`). More generally, a
@@ -61,6 +69,15 @@ lemma graphSection_fst {T : Over S} (x : T ⟶ Over.mk f) :
 lemma graphSection_snd {T : Over S} (x : T ⟶ Over.mk f) :
     graphSection x ≫ pullback.snd T.hom f = x.left :=
   pullback.lift_snd _ _ _
+
+/-- Every section of the first projection of a base change is the graph of a point over
+the base. -/
+theorem exists_graphSection_eq_of_comp_fst_eq_id {T : Over S}
+    (s : T.left ⟶ pullback T.hom f) (hs : s ≫ pullback.fst T.hom f = 𝟙 T.left) :
+    ∃ x : T ⟶ Over.mk f, graphSection x = s := by
+  refine ⟨Over.homMk (s ≫ pullback.snd T.hom f)
+    (by simp [← pullback.condition, reassoc_of% hs]), ?_⟩
+  apply pullback.hom_ext <;> simp [hs]
 
 /-- A graph followed by a change of parameter records the parameter map and the original point
 as the two components of the resulting morphism to the fibre product. -/
@@ -176,7 +193,129 @@ lemma isPullback_baseChangeSection {T' T : Over S} (φ : T' ⟶ T) :
     (by simpa only [baseChangeSection_fst] using IsPullback.id_horiz φ.left)
     (baseChangeSection_comp_pullback_map f x₀ hx₀ φ) (Over.isPullback_pullback_map_left f φ).flip
 
+/-- The morphism `P ×_S X ⟶ T ×_S X` induced by a `P`-valued point `t : P ⟶ T` of a scheme `T`
+over `S`. For `P = Spec Ω` it is the inclusion of the fibre of `X_T = T ×_S X` over `t`. -/
+abbrev fiberToBaseChange {T : Over S} {P : Scheme.{u}} (t : P ⟶ T.left) :
+    pullback (t ≫ T.hom) f ⟶ pullback T.hom f :=
+  pullback.map _ _ _ _ t (𝟙 X) (𝟙 S) (by simp) (by simp)
+
+/-- The fibre map `fiberToBaseChange f t` lies over `t` on the first factor. -/
+@[reassoc]
+lemma fiberToBaseChange_fst {T : Over S} {P : Scheme.{u}} (t : P ⟶ T.left) :
+    fiberToBaseChange f t ≫ pullback.fst T.hom f = pullback.fst (t ≫ T.hom) f ≫ t := by
+  simp [fiberToBaseChange]
+
+/-- The fibre map `fiberToBaseChange f t` is the identity on the factor `X`. -/
+@[reassoc]
+lemma fiberToBaseChange_snd {T : Over S} {P : Scheme.{u}} (t : P ⟶ T.left) :
+    fiberToBaseChange f t ≫ pullback.snd T.hom f = pullback.snd (t ≫ T.hom) f := by
+  simp [fiberToBaseChange]
+
+/-- The fibre map of `T` over its identity point is the identification of the fibre products
+along the equal morphisms `𝟙 ≫ T.hom = T.hom`. -/
+lemma fiberToBaseChange_id (T : Over S) :
+    fiberToBaseChange f (𝟙 T.left) = (pullback.congrHom (Category.id_comp T.hom) rfl).hom := by
+  apply pullback.hom_ext <;> simp
+
+/-- The fibre over `t` of `X_{T'}`, mapped to `X_T` along `φ : T' ⟶ T`, is the fibre over
+`t ≫ φ`, up to the identification of the fibre products along the two equal maps to `S`. -/
+@[reassoc]
+lemma fiberToBaseChange_comp_pullback_map {T' T : Over S} (φ : T' ⟶ T) {P : Scheme.{u}}
+    (t : P ⟶ T'.left) :
+    fiberToBaseChange f t ≫ ((Over.pullback f).map φ).left =
+      (pullback.congrHom (show t ≫ T'.hom = (t ≫ φ.left) ≫ T.hom by
+        rw [Category.assoc, Over.w φ]) rfl).hom ≫ fiberToBaseChange f (t ≫ φ.left) := by
+  apply pullback.hom_ext <;> simp [fiberToBaseChange]
+
+open MonoidalCategory in
+/-- A morphism `h : Y ⟶ Z` over `S` carrying a section `y₀` of `Y` to a section `z₀` of `Z`
+carries the base-changed section `y₀_T` to `z₀_T` under the induced morphism
+`T ×_S Y ⟶ T ×_S Z`. -/
+@[reassoc]
+lemma baseChangeSection_comp_whiskerLeft_left {Y Z : Over S} {y₀ : S ⟶ Y.left}
+    {z₀ : S ⟶ Z.left} (hy₀ : y₀ ≫ Y.hom = 𝟙 S) (hz₀ : z₀ ≫ Z.hom = 𝟙 S) (h : Y ⟶ Z)
+    (hyz : y₀ ≫ h.left = z₀) (T : Over S) :
+    baseChangeSection Y.hom y₀ hy₀ T ≫ (T ◁ h).left = baseChangeSection Z.hom z₀ hz₀ T := by
+  apply pullback.hom_ext <;> simp [hyz]
+
 variable {S' : Scheme.{u}} (g : S' ⟶ S)
+
+/-- A point of the base-changed scheme gives a point of the original scheme over the same
+test scheme by composing with the second pullback projection. -/
+def baseChangePointToBase {T : Over S'} (x : T ⟶ Over.mk (pullback.fst g f)) :
+    (Over.map g).obj T ⟶ Over.mk f :=
+  Over.homMk (x.left ≫ pullback.snd g f) (by
+    have hx : x.left ≫ pullback.fst g f = T.hom := x.w
+    simp only [Over.mk_hom, Over.map_obj_hom]
+    rw [Category.assoc, ← pullback.condition, ← Category.assoc, hx])
+
+/-- The underlying morphism to the original scheme is the point followed by the projection. -/
+@[simp]
+lemma baseChangePointToBase_left {T : Over S'} (x : T ⟶ Over.mk (pullback.fst g f)) :
+    (baseChangePointToBase f g x).left = x.left ≫ pullback.snd g f :=
+  (rfl)
+
+/-- Transporting a point to the original base commutes with precomposition in the test scheme. -/
+@[reassoc (attr := simp)]
+lemma comp_baseChangePointToBase {T' T : Over S'} (φ : T' ⟶ T)
+    (x : T ⟶ Over.mk (pullback.fst g f)) :
+    (Over.map g).map φ ≫ baseChangePointToBase f g x = baseChangePointToBase f g (φ ≫ x) := by
+  apply Over.OverMorphism.ext
+  simp
+
+/-- Transporting the base-changed base point recovers the original base point. -/
+@[simp]
+lemma baseChangePointToBase_basePoint (T : Over S') :
+    baseChangePointToBase f g
+      (basePoint (baseChangeSection_fst f x₀ hx₀ (Over.mk g)) T) =
+        basePoint hx₀ ((Over.map g).obj T) := by
+  have h := baseChangeSection_snd f x₀ hx₀ (Over.mk g)
+  simp only [Over.mk_hom] at h
+  apply Over.OverMorphism.ext
+  simp [h]
+
+/-- The pullback adjunction identifies points of the base-changed scheme with points of the
+original scheme on the same test scheme over the original base. -/
+def baseChangePointEquiv (T : Over S') :
+    (T ⟶ Over.mk (pullback.fst g f)) ≃ ((Over.map g).obj T ⟶ Over.mk f) :=
+  let e : Over.mk (pullback.fst g f) ≅ (Over.pullback g).obj (Over.mk f) :=
+    Over.isoMk (pullbackSymmetry g f) (pullbackSymmetry_hom_comp_snd g f)
+  e.homToEquiv.trans ((Over.mapPullbackAdj g).homEquiv T (Over.mk f)).symm
+
+/-- The forward point correspondence is the second pullback projection. -/
+@[simp]
+lemma baseChangePointEquiv_apply {T : Over S'} (x : T ⟶ Over.mk (pullback.fst g f)) :
+    baseChangePointEquiv f g T x = baseChangePointToBase f g x := by
+  apply Over.OverMorphism.ext
+  simp [baseChangePointEquiv, Iso.homToEquiv, Adjunction.homEquiv_counit,
+    Over.mapPullbackAdj_counit_app]
+
+/-- The first projection of the lifted point is the test scheme's structure morphism. -/
+@[reassoc (attr := simp)]
+lemma baseChangePointEquiv_symm_apply_fst {T : Over S'} (x : (Over.map g).obj T ⟶ Over.mk f) :
+    ((baseChangePointEquiv f g T).symm x).left ≫ pullback.fst g f = T.hom :=
+  Over.w _
+
+/-- The second projection of the lifted point is the original point. -/
+@[reassoc (attr := simp)]
+lemma baseChangePointEquiv_symm_apply_snd {T : Over S'} (x : (Over.map g).obj T ⟶ Over.mk f) :
+    ((baseChangePointEquiv f g T).symm x).left ≫ pullback.snd g f = x.left := by
+  have h := congrArg Over.Hom.left ((baseChangePointEquiv f g T).apply_symm_apply x)
+  simpa only [baseChangePointEquiv_apply, baseChangePointToBase_left] using h
+
+/-- The iterated pullback comparison sends the graph over the new base to the graph over the
+original base. -/
+@[reassoc]
+theorem graphSection_comp_pullbackRightPullbackFstIso_hom {T : Over S'}
+    (x : T ⟶ Over.mk (pullback.fst g f)) :
+    graphSection x ≫ (pullbackRightPullbackFstIso g f T.hom).hom =
+      graphSection (baseChangePointToBase f g x) := by
+  have h₁ := graphSection_fst (baseChangePointToBase f g x)
+  have h₂ := graphSection_snd (baseChangePointToBase f g x)
+  simp only [Over.map_obj_hom] at h₁ h₂
+  apply pullback.hom_ext
+  · simpa using h₁.symm
+  · simpa using h₂.symm
 
 /-- The base-changed sections are compatible with `T ×_S X ≅ T ×_{S'} (S' ×_S X)`. -/
 @[reassoc]
@@ -196,6 +335,21 @@ lemma baseChangeSection_comp_pullbackRightPullbackFstIso_inv (T : Over S') :
   · apply pullback.hom_ext
     · simp [reassoc_of% h₁, h₃]
     · simp [h₂, h₄]
+
+/-- The fibre over `t` of `X_T`, for `T` over `S'` regarded over `S`, corresponds under
+`T ×_S X ≅ T ×_{S'} (S' ×_S X)` to the fibre over `t` of `(S' ×_S X)_T`. -/
+@[reassoc]
+lemma fiberToBaseChange_comp_pullbackRightPullbackFstIso_inv {T : Over S'} {P : Scheme.{u}}
+    (t : P ⟶ T.left) :
+    fiberToBaseChange f (T := (Over.map g).obj T) t ≫
+        (pullbackRightPullbackFstIso g f T.hom).inv =
+      (pullback.congrHom (show t ≫ ((Over.map g).obj T).hom = (t ≫ T.hom) ≫ g from
+          (Category.assoc _ _ _).symm) rfl).hom ≫
+        (pullbackRightPullbackFstIso g f (t ≫ T.hom)).inv ≫
+          fiberToBaseChange (pullback.fst g f) t := by
+  apply pullback.hom_ext
+  · simp [fiberToBaseChange]
+  · apply pullback.hom_ext <;> simp [fiberToBaseChange]
 
 end
 
@@ -217,6 +371,11 @@ theorem app_comp_appLE_of_comp_eq_id (U : S.Opens) :
     simp only [Scheme.Hom.appLE, Scheme.Hom.id_app]
     exact S.presheaf.map_id _
   exact key _ hσ _
+
+/-- Restricting along a section `σ` of `g` recovers a function pulled back along `g`. -/
+theorem app_comp_appLE_of_comp_eq_id_apply (U : S.Opens) (b : Γ(S, U)) :
+    σ.appLE (g ⁻¹ᵁ U) U (preimage_preimage_of_comp_eq_id g hσ U).ge (g.app U b) = b :=
+  congr($(app_comp_appLE_of_comp_eq_id g hσ U).hom b)
 
 /-- The `Γ(S, U)`-algebra map `σ^* : Γ(Z, g⁻¹ U) → Γ(S, U)` of a section `σ` of `g`, over an open
 `U` of `S`. -/

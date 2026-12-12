@@ -10,6 +10,7 @@ public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.One
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.Basic
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.RealInterpolation
+import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!
@@ -32,22 +33,30 @@ basic examples.
   index `j + 1` (`TauCeti.BesovSpace.block_eq_ite_of_toDistr_eq_fourierInv_delta`), this says that
   `T_{e_ξ} e_ξ = 0` and that the resonant part carries the whole product
   `e_ξ · e_ξ = e_{2ξ}`, of twice the frequency
-  (`TauCeti.BesovSpace.hasSum_block_smul_sum_block_of_toDistr_eq_fourierInv_delta`).
+  (`TauCeti.BesovSpace.hasSum_block_smul_sum_block_of_toDistr_eq_fourierInv_delta`). A plane
+  wave of low frequency, `‖ξ‖ ≤ φ.rIn`, is instead its own block of index `0`
+  (`TauCeti.BesovSpace.block_eq_ite_of_toDistr_eq_fourierInv_delta_of_norm_le`).
 * **The constant `1`.** The constant function `1` is its own low-frequency block `Δ₀`
   (`TauCeti.BesovSpace.block_eq_ite_of_toDistr_eq_volume`), so `S_m 1 = 1` for `m ≥ 1` and
   `S_0 1 = 0`. Hence, for every `v`, `T_1 v = ∑_{j > N} Δⱼ v`, every term of `T_v 1` vanishes, and
   `R(1, v) = ∑_{k ≤ N} Δₖ v`; the three series add up to `v`
   (`TauCeti.BesovSpace.hasSum_paraproduct_add_paraproduct_add_resonant_of_toDistr_eq_volume`).
   For `N = 1` this is `T_1 v = ∑_{j ≥ 2} Δⱼ v` and `R(1, v) = Δ₀ v + Δ₁ v`. The check pins the
-  convention for the cut-offs: with `S'_j = ∑_{k ≤ j} Δₖ` in place of `S_j`, the paraproduct
-  would be `∑_{j ≥ 1} Δⱼ v` and the three terms would add up to `v + Δ₁ v`, counting the pairs of
-  adjacent indices twice.
+  convention for the cut-offs: with the inclusive cut-offs `S'_j = ∑_{k ≤ j} Δₖ` in place of
+  `S_j`, the paraproduct is `∑_{j ≥ 1} Δⱼ v` and the three terms add up to `v + Δ₁ v`, counting
+  the pair of adjacent indices `(0, 1)` both in the paraproduct and in the resonant part; for a
+  gap `N > 0` they add up to `v + Δ_N v`
+  (`TauCeti.BesovSpace.hasSum_lowPass_add_one_sub_paraproducts_add_resonant_of_toDistr_eq_volume`).
+  So Bony's decomposition with the inclusive cut-offs fails for every `v` with `Δ_N v ≠ 0`.
 
 Each example has a single block, which is a bounded function, so it lies in `B^s_{∞,q}` for every
 `s` and `q` (`TemperedDistribution.memBesov_of_littlewoodPaleyBlock_eq_ite`), in particular in
 every Hölder–Zygmund space `𝒞^s = B^s_{∞,∞}`
 (`TemperedDistribution.memBesov_toTemperedDistribution_volume`,
-`TemperedDistribution.memBesov_fourierInv_delta`).
+`TemperedDistribution.memBesov_fourierInv_delta`). The Besov norm of the plane wave `e_ξ` of
+block index `j + 1` is `2^{(j+1)s}` (`TauCeti.BesovSpace.norm_eq_of_toDistr_eq_fourierInv_delta`),
+whereas `1` has norm `1`: multiplying `1` by `e_ξ`, a function of modulus `1`, multiplies its norm
+by `2^{(j+1)s}`.
 
 ## References
 
@@ -139,6 +148,18 @@ theorem block_eq_ite_of_toDistr_eq_fourierInv_delta {u : BesovSpace ℂ φ s ∞
     · exact (TauCeti.toTemperedDistribution_toLp_fourierChar_inner ξ).symm
     · simp
 
+/-- **The blocks of a plane wave of low frequency.** If the tempered distribution of
+`u ∈ B^s_{∞,q}` is the plane wave `e_ξ = 𝓕⁻ δ_ξ` with `‖ξ‖ ≤ φ.rIn`, then `Δ₀ u` is the bounded
+function `x ↦ 𝐞 ⟪x, ξ⟫` and all other blocks of `u` vanish. -/
+theorem block_eq_ite_of_toDistr_eq_fourierInv_delta_of_norm_le {u : BesovSpace ℂ φ s ∞ q}
+    {ξ : E} (hu : u.toDistr = 𝓕⁻ (delta ξ)) (hξ : ‖ξ‖ ≤ φ.rIn) (k : ℕ) :
+    u.block k = if k = 0 then (memLp_top_fourierChar_inner ξ).toLp _ else 0 :=
+  Lp.toTemperedDistribution_injective <| by
+    simp only [coe_block, hu, littlewoodPaleyBlock_fourierInv_delta_of_norm_le φ hξ]
+    split_ifs
+    · exact (TauCeti.toTemperedDistribution_toLp_fourierChar_inner ξ).symm
+    · simp
+
 /-- **A plane wave of dyadic frequency lies in every Hölder–Zygmund space.** If
 `2^j φ.rOut ≤ ‖ξ‖ ≤ 2^{j+1} φ.rIn`, then the plane wave `e_ξ = 𝓕⁻ δ_ξ` lies in `B^s_{∞,q}` for
 every `s` and `q`. -/
@@ -149,6 +170,25 @@ theorem _root_.TemperedDistribution.memBesov_fourierInv_delta {ξ : E} {j : ℕ}
     (f := (memLp_top_fourierChar_inner ξ).toLp _) fun k ↦ by
       rw [littlewoodPaleyBlock_fourierInv_delta_of_le_norm_of_norm_le φ h₁ h₂,
         TauCeti.toTemperedDistribution_toLp_fourierChar_inner]
+
+/-- **The Besov norm of a plane wave of dyadic frequency.** If the tempered distribution of
+`u ∈ B^s_{∞,q}` is the plane wave `e_ξ = 𝓕⁻ δ_ξ` with `2^j φ.rOut ≤ ‖ξ‖ ≤ 2^{j+1} φ.rIn`, then
+`‖u‖ = 2^{(j+1)s}`: its only block is `Δ_{j+1} u = e_ξ`, of norm `1` in `L^∞`. -/
+theorem norm_eq_of_toDistr_eq_fourierInv_delta [Fact (1 ≤ q)] {u : BesovSpace ℂ φ s ∞ q} {ξ : E}
+    (hu : u.toDistr = 𝓕⁻ (delta ξ)) {j : ℕ} (h₁ : 2 ^ j * φ.rOut ≤ ‖ξ‖)
+    (h₂ : ‖ξ‖ ≤ 2 ^ (j + 1) * φ.rIn) : ‖u‖ = 2 ^ (s * (j + 1 : ℕ)) := by
+  have hq : 0 < q := zero_lt_one.trans_le Fact.out
+  have hc : (0 : ℝ) ≤ 2 ^ (s * (j + 1 : ℕ)) := by positivity
+  rw [← norm_weightedBlocks, ← Real.norm_of_nonneg hc,
+    ← lp.norm_single (E := fun _ : ℕ ↦ ℝ) hq (j + 1)]
+  refine lp.norm_eq_of_forall_norm_eq_comp_equiv (Equiv.refl ℕ) fun k ↦ ?_
+  rw [norm_weightedBlocks_apply, block_eq_ite_of_toDistr_eq_fourierInv_delta hu h₁ h₂,
+    Equiv.refl_apply, lp.single_apply]
+  by_cases hk : k = j + 1
+  · subst hk
+    simp only [↓reduceIte, Pi.single_eq_same, norm_toLp_fourierChar_inner, mul_one,
+      Real.norm_of_nonneg hc]
+  · simp only [hk, ↓reduceIte, ne_eq, not_false_eq_true, Pi.single_eq_of_ne, norm_zero, mul_zero]
 
 /-- **Two plane waves at the same frequency: the resonant term carries the product**
 (Bahouri–Chemin–Danchin, §2.6). Let `2^j φ.rOut ≤ ‖ξ‖ ≤ 2^{j+1} φ.rIn`, and let
@@ -256,6 +296,50 @@ theorem hasSum_paraproduct_add_paraproduct_add_resonant_of_toDistr_eq_volume :
   refine h.congr_fun fun j ↦ ?_
   rw [block_smul_lowPass_eq_zero_of_toDistr_eq_volume hu, Lp.toTemperedDistribution_add,
     Lp.toTemperedDistribution_add, Lp.toTemperedDistribution_zero]
+
+/-! ### The inclusive cut-offs `S'_m = ∑_{k ≤ m} Δₖ`
+
+The inclusive cut-off `S'_m = ∑_{k ≤ m} Δₖ` is `S_{m+1}`, so `S'_{j-N} = S_{j+1-N}`, which
+vanishes for `j < N` in natural-number subtraction. For `N > 0` this is `S_{j-(N-1)}`: the
+paraproducts with the inclusive cut-offs and gap `N` are those with the exclusive cut-offs and gap
+`N - 1`, while the resonant part keeps the gap `N`. -/
+
+/-- **Bony's decomposition of `1 · v` with the inclusive cut-offs counts `Δ_N v` twice**
+(Bahouri–Chemin–Danchin, §2.6). Replace the cut-offs `S_m = ∑_{k < m} Δₖ` of the paraproducts by
+`S'_m = ∑_{k ≤ m} Δₖ = S_{m+1}`, keeping the resonant part, and let `N > 0`. If `u` is the
+constant `1`, then the three series `T'_u v = ∑_{j ≥ N} Δⱼ v`, `T'_v u = 0` and
+`R(u, v) = ∑_{k ≤ N} Δₖ v` add up to `v + Δ_N v`: the pair of blocks `(0, N)` is counted both in
+the paraproduct and in the resonant part. Compare
+`TauCeti.BesovSpace.hasSum_paraproduct_add_paraproduct_add_resonant_of_toDistr_eq_volume`, where
+the three series add up to `v`. -/
+theorem hasSum_lowPass_add_one_sub_paraproducts_add_resonant_of_toDistr_eq_volume (hN : 0 < N) :
+    HasSum (fun j ↦ ((u.lowPass (j + 1 - N) • v.block j + u.block j • v.lowPass (j + 1 - N) +
+        u.block j • ∑ k ∈ Finset.Icc (j - N) (j + N), v.block k :
+          Lp F p (volume : Measure E)) : 𝓢'(E, F)))
+      (v.toDistr + littlewoodPaleyBlock F φ N v.toDistr) := by
+  -- Write `N = M + 1`: the paraproducts are those of gap `M`, the resonant part has gap `M + 1`.
+  obtain ⟨M, rfl⟩ : ∃ M, N = M + 1 := ⟨N - 1, by omega⟩
+  simp_rw [Nat.add_sub_add_right]
+  have h := ((hasSum_lowPass_smul_block_of_toDistr_eq_volume hu M v).add hasSum_zero).add
+    (hasSum_block_smul_sum_block_of_toDistr_eq_volume hu (M + 1) v)
+  rw [add_zero, Finset.sum_range_succ _ (M + 1), ← add_assoc, sub_add_cancel] at h
+  refine h.congr_fun fun j ↦ ?_
+  rw [block_smul_lowPass_eq_zero_of_toDistr_eq_volume hu M, Lp.toTemperedDistribution_add,
+    Lp.toTemperedDistribution_add, Lp.toTemperedDistribution_zero]
+
+/-- **The inclusive cut-offs break Bony's decomposition.** With the cut-offs
+`S'_m = ∑_{k ≤ m} Δₖ` in place of `S_m = ∑_{k < m} Δₖ` and a gap `N > 0`, the three series of
+Bony's decomposition of `1 · v` do not add up to `v` as soon as `Δ_N v ≠ 0`: their sum is
+`v + Δ_N v`
+(`TauCeti.BesovSpace.hasSum_lowPass_add_one_sub_paraproducts_add_resonant_of_toDistr_eq_volume`).
+This is why the paraproducts use the exclusive cut-offs `S_{j-N}`. -/
+theorem not_hasSum_lowPass_add_one_sub_paraproducts_add_resonant_of_toDistr_eq_volume
+    (hN : 0 < N) (hv : v.block N ≠ 0) :
+    ¬HasSum (fun j ↦ ((u.lowPass (j + 1 - N) • v.block j + u.block j • v.lowPass (j + 1 - N) +
+        u.block j • ∑ k ∈ Finset.Icc (j - N) (j + N), v.block k :
+          Lp F p (volume : Measure E)) : 𝓢'(E, F))) v.toDistr := fun h ↦
+  hv <| block_eq_zero_iff.2 <| add_eq_left.1 <|
+    (hasSum_lowPass_add_one_sub_paraproducts_add_resonant_of_toDistr_eq_volume hu N v hN).unique h
 
 end Constant
 

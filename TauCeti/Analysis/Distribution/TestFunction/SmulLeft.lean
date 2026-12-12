@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import TauCeti.Analysis.Distribution.TestFunction.ExtDeriv
+public import TauCeti.Analysis.Distribution.TestFunction.Divergence
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
@@ -39,7 +40,7 @@ the paired wedge `ContinuousAlternatingMap.pairedWedge` of the one-form `α` wit
 
 ## Main declarations
 
-* `TestFunction.smulLeftCLM`: multiplication `φ ↦ f φ` of test functions by a smooth function.
+* `TestFunction.smulLeftCLM'`: multiplication `φ ↦ f φ` of test functions by a smooth function.
 * `TestFunction.smulLeftCLMOfContDiffOn`: multiplication `φ ↦ g φ` of test functions on `Ω` by a
   function `C^n` on `Ω` only, which depends only on the values of the multiplier on `Ω`
   (`TestFunction.smulLeftCLMOfContDiffOn_congr`).
@@ -55,6 +56,8 @@ the paired wedge `ContinuousAlternatingMap.pairedWedge` of the one-form `α` wit
 * `TestFunction.exists_coe_eq_clm_apply_of_tsupport_inter_subset`: the pairing `x ↦ A x (φ x)`
   of a test function on `Ω'` with a smooth operator field is a test function on any open `Ω`
   containing `tsupport A ∩ Ω'`.
+* `TestFunction.exists_divergenceCLM_smul_eq`: the bounded test field for the divergence
+  product rule.
 * `TestFunction.oneFormWedgeCLM`: the wedge `ω ↦ α ∧ ω` of test forms with a smooth one-form.
 * `TestFunction.norm_oneFormWedgeCLM_apply_le`: the pointwise bound
   `‖(α ∧ ω) x‖ ≤ (k + 1) ‖α x‖ ‖ω x‖`, with its extended-norm form
@@ -88,40 +91,40 @@ variable {f g : E → ℝ}
 
 /-- Multiplication of test functions on `Ω` by a `C^n` real function `f`, as a continuous linear
 map `φ ↦ f φ`. -/
-noncomputable def smulLeftCLM (hf : ContDiff ℝ n f) : 𝓓^{n}(Ω, F) →L[ℝ] 𝓓^{n}(Ω, F) :=
+noncomputable def smulLeftCLM' (hf : ContDiff ℝ n f) : 𝓓^{n}(Ω, F) →L[ℝ] 𝓓^{n}(Ω, F) :=
   bilinLeftCLM (ContinuousLinearMap.lsmul ℝ ℝ).flip hf
 
 @[simp]
-theorem smulLeftCLM_apply (hf : ContDiff ℝ n f) (φ : 𝓓^{n}(Ω, F)) (x : E) :
-    smulLeftCLM hf φ x = f x • φ x := by
-  simp [smulLeftCLM]
+theorem smulLeftCLM'_apply (hf : ContDiff ℝ n f) (φ : 𝓓^{n}(Ω, F)) (x : E) :
+    smulLeftCLM' hf φ x = f x • φ x := by
+  simp [smulLeftCLM']
 
 /-- A smooth multiple of a test function, as a function, is the pointwise product. -/
 theorem coe_smulLeftCLM (hf : ContDiff ℝ n f) (φ : 𝓓^{n}(Ω, F)) :
-    (smulLeftCLM hf φ : E → F) = f • ⇑φ :=
-  funext (smulLeftCLM_apply hf φ)
+    (smulLeftCLM' hf φ : E → F) = f • ⇑φ :=
+  funext (smulLeftCLM'_apply hf φ)
 
 /-- Multiplying by a smooth function does not enlarge the support of a test function. -/
 theorem tsupport_smulLeftCLM_subset (hf : ContDiff ℝ n f) (φ : 𝓓^{n}(Ω, F)) :
-    tsupport (smulLeftCLM hf φ : E → F) ⊆ tsupport f ∩ tsupport φ :=
-  tsupport_subset_inter_of_apply_eq_smul (smulLeftCLM_apply hf φ)
+    tsupport (smulLeftCLM' hf φ : E → F) ⊆ tsupport f ∩ tsupport φ :=
+  tsupport_subset_inter_of_apply_eq_smul (smulLeftCLM'_apply hf φ)
 
 /-- Multiplying by a smooth function does not enlarge the support of a test function: the support
 of `f φ` lies in that of `φ`. -/
 theorem tsupport_smulLeftCLM_subset_right (hf : ContDiff ℝ n f) (φ : 𝓓^{n}(Ω, F)) :
-    tsupport (smulLeftCLM hf φ : E → F) ⊆ tsupport φ :=
+    tsupport (smulLeftCLM' hf φ : E → F) ⊆ tsupport φ :=
   (tsupport_smulLeftCLM_subset hf φ).trans Set.inter_subset_right
 
 /-- Multiplication by a smooth function is additive in the multiplier. -/
-theorem smulLeftCLM_add (hf : ContDiff ℝ n f) (hg : ContDiff ℝ n g) :
-    (smulLeftCLM (hf.add hg) : 𝓓^{n}(Ω, F) →L[ℝ] 𝓓^{n}(Ω, F)) =
-      smulLeftCLM hf + smulLeftCLM hg := by
+theorem smulLeftCLM'_add (hf : ContDiff ℝ n f) (hg : ContDiff ℝ n g) :
+    (smulLeftCLM' (hf.add hg) : 𝓓^{n}(Ω, F) →L[ℝ] 𝓓^{n}(Ω, F)) =
+      smulLeftCLM' hf + smulLeftCLM' hg := by
   ext φ x
   simp [add_smul]
 
 /-- Multiplication by a smooth function is homogeneous in the multiplier. -/
 theorem smulLeftCLM_smul (hf : ContDiff ℝ n f) (c : ℝ) :
-    (smulLeftCLM (hf.const_smul c) : 𝓓^{n}(Ω, F) →L[ℝ] 𝓓^{n}(Ω, F)) = c • smulLeftCLM hf := by
+    (smulLeftCLM' (hf.const_smul c) : 𝓓^{n}(Ω, F) →L[ℝ] 𝓓^{n}(Ω, F)) = c • smulLeftCLM' hf := by
   ext φ x
   simp [smul_smul]
 
@@ -129,7 +132,7 @@ theorem smulLeftCLM_smul (hf : ContDiff ℝ n f) (c : ℝ) :
 @[simp]
 theorem smulLeftCLM_smulLeftCLM (hf : ContDiff ℝ n f) (hg : ContDiff ℝ n g)
     (φ : 𝓓^{n}(Ω, F)) :
-    smulLeftCLM hf (smulLeftCLM hg φ) = smulLeftCLM (hf.mul hg) φ := by
+    smulLeftCLM' hf (smulLeftCLM' hg φ) = smulLeftCLM' (hf.mul hg) φ := by
   ext x
   simp [smul_smul]
 
@@ -137,7 +140,7 @@ theorem smulLeftCLM_smulLeftCLM (hf : ContDiff ℝ n f) (hg : ContDiff ℝ n g)
 `Ω`. -/
 @[simp]
 theorem smulLeftCLM_monoCLM (hf : ContDiff ℝ n f) (φ : 𝓓^{n}(Ω', F)) :
-    smulLeftCLM hf (monoCLM ℝ φ : 𝓓^{n}(Ω, F)) = monoCLM ℝ (smulLeftCLM hf φ) := by
+    smulLeftCLM' hf (monoCLM ℝ φ : 𝓓^{n}(Ω, F)) = monoCLM ℝ (smulLeftCLM' hf φ) := by
   ext x
   by_cases h : Ω' ≤ Ω <;> simp [monoCLM_apply, h]
 
@@ -252,9 +255,9 @@ theorem norm_iteratedFDeriv_smulLeftCLM_le {a : E → ℝ} (ha : ContDiff ℝ �
     (Ψ : 𝓓(Ω, ℂ)) {K : Set E} (hΨK : tsupport Ψ ⊆ K) {n : ℕ} {G B : ℝ} (hG0 : 0 ≤ G)
     (hG : ∀ l ≤ n, ∀ y ∈ K, ‖iteratedFDeriv ℝ l (fun z ↦ (a z : ℂ)) y‖ ≤ G)
     (hB : ∀ l ≤ n, ∀ y, ‖iteratedFDeriv ℝ l Ψ y‖ ≤ B) :
-    ∀ l ≤ n, ∀ y, ‖iteratedFDeriv ℝ l (smulLeftCLM ha Ψ) y‖ ≤ 2 ^ n * G * B := by
+    ∀ l ≤ n, ∀ y, ‖iteratedFDeriv ℝ l (smulLeftCLM' ha Ψ) y‖ ≤ 2 ^ n * G * B := by
   intro l hl y
-  have hcoe : ⇑(smulLeftCLM ha Ψ) = fun z ↦ (a z : ℂ) * Ψ z := by
+  have hcoe : ⇑(smulLeftCLM' ha Ψ) = fun z ↦ (a z : ℂ) * Ψ z := by
     ext z
     simp [Complex.real_smul]
   rw [hcoe]
@@ -291,16 +294,16 @@ private theorem extendOn_eventuallyEq (hg : ContDiffOn ℝ n g Ω) {K : Compacts
 
 /-- **Multiplication by a function `C^n` on `Ω`**, `φ ↦ g φ`, as a continuous linear map on the
 `C^n` test functions on `Ω`. Nothing is required of `g` off `Ω`; when `g` is `C^n` on all of `E`
-this is `TestFunction.smulLeftCLM` (`TestFunction.smulLeftCLMOfContDiffOn_eq_smulLeftCLM`). On the
+this is `TestFunction.smulLeftCLM'` (`TestFunction.smulLeftCLMOfContDiffOn_eq_smulLeftCLM`). On the
 tests supported in a compact `K ⊆ Ω` it is multiplication by a globally `C^n` function that agrees
 with `g` near `K`. -/
 noncomputable def smulLeftCLMOfContDiffOn (hg : ContDiffOn ℝ n g Ω) :
     𝓓^{n}(Ω, F) →L[ℝ] 𝓓^{n}(Ω, F) :=
   TestFunction.limitCLM ℝ (fun φ ↦ (exists_coe_eq_smul_of_contDiffOn hg φ).choose)
-    (fun K hK ↦ smulLeftCLM (contDiff_extendOn hg hK) ∘L ofSupportedInCLM ℝ hK)
+    (fun K hK ↦ smulLeftCLM' (contDiff_extendOn hg hK) ∘L ofSupportedInCLM ℝ hK)
     (fun K hK φ ↦ by
       ext x
-      rw [ContinuousLinearMap.comp_apply, smulLeftCLM_apply,
+      rw [ContinuousLinearMap.comp_apply, smulLeftCLM'_apply,
         (exists_coe_eq_smul_of_contDiffOn hg _).choose_spec, coe_ofSupportedInCLM]
       by_cases hx : x ∈ (K : Set E)
       · rw [(extendOn_eventuallyEq hg hK hx).eq_of_nhds, coe_ofSupportedIn]
@@ -322,9 +325,9 @@ theorem tsupport_smulLeftCLMOfContDiffOn_subset (hg : ContDiffOn ℝ n g Ω) (φ
     tsupport (smulLeftCLMOfContDiffOn hg φ : E → F) ⊆ tsupport g ∩ tsupport φ :=
   tsupport_subset_inter_of_apply_eq_smul (smulLeftCLMOfContDiffOn_apply hg φ)
 
-/-- For a function `C^n` on all of `E`, multiplication by it is `TestFunction.smulLeftCLM`. -/
+/-- For a function `C^n` on all of `E`, multiplication by it is `TestFunction.smulLeftCLM'`. -/
 theorem smulLeftCLMOfContDiffOn_eq_smulLeftCLM (hg : ContDiff ℝ n g) :
-    (smulLeftCLMOfContDiffOn hg.contDiffOn : 𝓓^{n}(Ω, F) →L[ℝ] 𝓓^{n}(Ω, F)) = smulLeftCLM hg := by
+    (smulLeftCLMOfContDiffOn hg.contDiffOn : 𝓓^{n}(Ω, F) →L[ℝ] 𝓓^{n}(Ω, F)) = smulLeftCLM' hg := by
   ext φ x
   simp
 
@@ -454,8 +457,8 @@ variable {f : E → ℝ}
 
 /-- **The Leibniz rule** for test forms: `d (f ω) = df ∧ ω + f dω` for a smooth function `f`. -/
 theorem extDerivCLM_smulLeftCLM (hf : ContDiff ℝ (⊤ : ℕ∞) f) (ω : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F)) :
-    extDerivCLM (smulLeftCLM hf ω) =
-      oneFormWedgeCLM (contDiff_infty_iff_fderiv.1 hf).2 ω + smulLeftCLM hf (extDerivCLM ω) := by
+    extDerivCLM (smulLeftCLM' hf ω) =
+      oneFormWedgeCLM (contDiff_infty_iff_fderiv.1 hf).2 ω + smulLeftCLM' hf (extDerivCLM ω) := by
   ext x : 1
   rw [extDerivCLM_apply, coe_smulLeftCLM,
     TauCeti.extDeriv_function_smul (hf.differentiable (by simp) x)
@@ -480,8 +483,8 @@ test `(k + 1)`-forms and a smooth function `f`, `∂(fT) = f ∂T - T ⌞ df`. H
 the boundary is `∂T = T ∘ d`, and `(T ⌞ df) ω = T (df ∧ ω)`. -/
 theorem comp_smulLeftCLM_comp_extDerivCLM
     (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] G) (hf : ContDiff ℝ (⊤ : ℕ∞) f) :
-    (T ∘L smulLeftCLM hf) ∘L extDerivCLM =
-      (T ∘L extDerivCLM) ∘L smulLeftCLM hf -
+    (T ∘L smulLeftCLM' hf) ∘L extDerivCLM =
+      (T ∘L extDerivCLM) ∘L smulLeftCLM' hf -
         T ∘L oneFormWedgeCLM (contDiff_infty_iff_fderiv.1 hf).2 := by
   ext ω
   simp [extDerivCLM_smulLeftCLM hf ω]
@@ -520,3 +523,38 @@ theorem seminorm_bilinLeftCLM_mul_le (χ : 𝓓_{K}(E, ℂ)) {g : E → ℂ} (hg
     _ ≤ _ := by gcongr; exact one_le_two
 
 end ContDiffMapSupportedIn
+
+namespace TestFunction
+
+open Function Set TopologicalSpace
+open scoped ContDiff Distributions
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- A smooth bounded multiplier sends a test vector field to the specified open region,
+with pointwise value `χ x • φ x`, a controlled norm and the divergence product rule. -/
+theorem exists_divergenceCLM_smul_eq {W U : Opens E} (φ : 𝓓(W, E))
+    (hφ : ∀ x, ‖φ x‖ ≤ 1) {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ)
+    {c : ℝ} (hχc : ∀ x, |χ x| ≤ c) (hU : tsupport χ ∩ W ⊆ U) :
+    ∃ (ψ : 𝓓(U, E)) (η : 𝓓(U, ℝ)), (∀ x, ψ x = χ x • φ x) ∧
+      (∀ x, ‖ψ x‖ ≤ c) ∧
+      (∀ x, η x = fderiv ℝ χ x (φ x)) ∧
+      ∀ x, divergenceCLM ψ x = χ x * divergenceCLM φ x + η x := by
+  obtain ⟨ψ, hψ⟩ := TestFunction.exists_coe_eq_clm_apply_of_tsupport_inter_subset
+    (A := fun x ↦ χ x • ContinuousLinearMap.id ℝ E) (hχ.smul contDiff_const)
+    ((inter_subset_inter_left _ (tsupport_smul_subset_left χ fun _ ↦ ContinuousLinearMap.id ℝ E)
+      ).trans hU) φ
+  obtain ⟨η, hη⟩ := TestFunction.exists_coe_eq_clm_apply_of_tsupport_inter_subset
+    (hχ.fderiv_right le_rfl) ((inter_subset_inter_left _ (tsupport_fderiv_subset ℝ)).trans hU) φ
+  have hψ' : (ψ : E → E) = fun x ↦ χ x • φ x := by
+    funext x
+    simp [hψ]
+  refine ⟨ψ, η, fun x ↦ congrFun hψ' x, ?_, fun x ↦ congrFun hη x, fun x ↦ ?_⟩
+  · intro x
+    rw [hψ', norm_smul, Real.norm_eq_abs]
+    exact (mul_le_of_le_one_right (abs_nonneg _) (hφ x)).trans (hχc x)
+  · rw [divergenceCLM_apply, divergenceCLM_apply, hψ', hη,
+      TauCeti.trace_fderiv_smul (hχ.differentiable (by simp) x)
+        (φ.contDiff.differentiable (by simp) x)]
+
+end TestFunction

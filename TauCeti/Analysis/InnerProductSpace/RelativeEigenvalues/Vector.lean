@@ -44,6 +44,8 @@ not of type (1,1) still has a meaning; the results take sesquilinear forms.
 * `TauCeti.IsRelEigenvalueVector.isSymm_left`, `TauCeti.IsRelEigenvalueVector.re_apply_self_pos`
   and `TauCeti.IsRelEigenvalueVector.isSymm_right`: conversely, in finite dimension, an eigenvalue
   vector forces `h` to be positive definite Hermitian and `a` to be Hermitian.
+* `TauCeti.IsRelEigenvalueVector.forall_pos_iff`: an eigenvalue vector has positive entries
+  exactly when `a` is positive definite.
 * `TauCeti.IsRelEigenvalueVector.exists_perm_eq` and
   `TauCeti.IsRelEigenvalueVector.isRelEigenvalueVector_iff_exists_perm`: any two eigenvalue vectors
   are reorderings of each other, and the eigenvalue vectors are exactly the reorderings of one of
@@ -176,6 +178,22 @@ theorem exists_isRelEigenvalueVector (hh : h.IsSymm) (hpos : ∀ v, v ≠ 0 → 
       Module.isEmpty_of_card_eq_finrank_of_not_finite (Fintype.card_fin _) hE
     exact ⟨isEmptyElim, fun i ↦ isEmptyElim i, isEmptyElim, fun i ↦ isEmptyElim i⟩
 
+/-- In finite dimension, the family of an eigenvalue vector is a basis: it is `h`-orthonormal,
+hence linearly independent, and has `dim E` members. -/
+private theorem IsRelEigenvalueVector.exists_basis [FiniteDimensional 𝕜 E]
+    {μ : Fin (finrank 𝕜 E) → ℝ} (hμ : IsRelEigenvalueVector (h · ·) (a · ·) μ) :
+    ∃ bs : Module.Basis (Fin (finrank 𝕜 E)) 𝕜 E, ∀ i j,
+      h (bs i) (bs j) = (if i = j then ((1 : ℝ) : 𝕜) else 0) ∧
+        a (bs i) (bs j) = (if i = j then (μ i : 𝕜) else 0) := by
+  obtain ⟨b, hb⟩ := hμ
+  simp only at hb
+  have hli : LinearIndependent 𝕜 b := by
+    rw [Fintype.linearIndependent_iff]
+    intro g hg i
+    simpa [map_sum, (hb i _).1] using congrArg (h (b i)) hg
+  exact ⟨basisOfLinearIndependentOfCardEqFinrank' b hli (Fintype.card_fin _),
+    fun i j ↦ by simpa using hb i j⟩
+
 open scoped ComplexOrder in
 /-- An eigenvalue vector forces `h` to be a positive definite Hermitian form and `a` to be
 Hermitian: in the basis `b` of the definition, the matrix of `h` is the identity and that of `a`
@@ -183,22 +201,33 @@ is real diagonal. -/
 private theorem IsRelEigenvalueVector.isSymm_pos [FiniteDimensional 𝕜 E]
     {μ : Fin (finrank 𝕜 E) → ℝ} (hμ : IsRelEigenvalueVector (h · ·) (a · ·) μ) :
     h.IsSymm ∧ (∀ v, v ≠ 0 → 0 < RCLike.re (h v v)) ∧ a.IsSymm := by
-  obtain ⟨b, hb⟩ := hμ
-  simp only at hb
-  have hli : LinearIndependent 𝕜 b := by
-    rw [Fintype.linearIndependent_iff]
-    intro g hg i
-    simpa [map_sum, (hb i _).1] using congrArg (h (b i)) hg
-  let bs := basisOfLinearIndependentOfCardEqFinrank' b hli (Fintype.card_fin _)
-  have hh (i j) : h (bs i) (bs j) = if i = j then ((1 : ℝ) : 𝕜) else 0 := by
-    simpa [bs] using (hb i j).1
+  obtain ⟨bs, hb⟩ := hμ.exists_basis
+  have hh (i j) : h (bs i) (bs j) = if i = j then ((1 : ℝ) : 𝕜) else 0 := (hb i j).1
   refine ⟨LinearMap.isSymm_of_basis_diag bs hh, fun v hv ↦ ?_,
-    LinearMap.isSymm_of_basis_diag bs (w := μ) fun i j ↦ by simpa [bs] using (hb i j).2⟩
+    LinearMap.isSymm_of_basis_diag bs (w := μ) fun i j ↦ (hb i j).2⟩
   have h1 : LinearMap.toMatrix₂ bs bs h = 1 := by
     ext i j
     rw [LinearMap.toMatrix₂_apply, hh, Matrix.one_apply, RCLike.ofReal_one]
   rw [apply_eq_star_dotProduct_toMatrix₂_mulVec bs, h1]
   exact Matrix.PosDef.one.re_dotProduct_pos (by simpa using hv)
+
+open scoped ComplexOrder in
+/-- **Positive eigenvalues are positive definiteness.** If `μ` is an eigenvalue vector of `a`
+relative to `h`, its entries are all positive exactly when `a` is positive definite: in the basis
+of the definition, the matrix of `a` is the diagonal matrix of `μ`. -/
+theorem IsRelEigenvalueVector.forall_pos_iff [FiniteDimensional 𝕜 E]
+    {μ : Fin (finrank 𝕜 E) → ℝ} (hμ : IsRelEigenvalueVector (h · ·) (a · ·) μ) :
+    (∀ i, 0 < μ i) ↔ ∀ v, v ≠ 0 → 0 < RCLike.re (a v v) := by
+  obtain ⟨bs, hb⟩ := hμ.exists_basis
+  refine ⟨fun hpos v hv ↦ ?_, fun hpos i ↦ ?_⟩
+  · have hdiag : LinearMap.toMatrix₂ bs bs a = Matrix.diagonal fun i ↦ (μ i : 𝕜) := by
+      ext i j
+      rw [LinearMap.toMatrix₂_apply, (hb i j).2, Matrix.diagonal_apply]
+    rw [apply_eq_star_dotProduct_toMatrix₂_mulVec bs, hdiag]
+    exact (Matrix.posDef_diagonal_iff.2 fun i ↦ RCLike.ofReal_pos.2 (hpos i)).re_dotProduct_pos
+      (by simpa using hv)
+  · have h0 : bs i ≠ 0 := bs.ne_zero i
+    simpa [(hb i i).2] using hpos (bs i) h0
 
 /-- **An eigenvalue vector forces a Hermitian reference form.** -/
 theorem IsRelEigenvalueVector.isSymm_left [FiniteDimensional 𝕜 E] {μ : Fin (finrank 𝕜 E) → ℝ}

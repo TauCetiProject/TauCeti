@@ -38,6 +38,11 @@ compares the quotients of `(N, e)` by homotopic injective chain maps `f₁, f₂
 (`LinearMap.homologyEquivOfHomotopicInjective`), sending `[π₁ b]` (for `f₁ a + e b = 0`) to
 `[π₂ (h a + b)]`.
 
+If every cycle of `d` lying in `N` is the image under `d` of an element of `N`, the quotient map
+`M → M ⧸ N` is a quasi-isomorphism (`LinearMap.toQuotientHomology_bijective`,
+`LinearMap.quotientHomologyEquivOfAcyclic`): quotienting by an acyclic subcomplex does not change
+the homology.
+
 The restriction of `d` to such a submodule `N` squares to zero as well
 (`LinearMap.restrict_comp_restrict_eq_zero`), so `N` is a subcomplex with quotient complex
 `M ⧸ N`. If `d` also preserves `N'`, its restriction to `N'` preserves the trace of `N` on `N'`
@@ -50,6 +55,8 @@ The restriction of `d` to such a submodule `N` squares to zero as well
 * `LinearMap.quotientHomologyEquivOfSurjective`: its identification with the homology of `d'`
   along a surjection with kernel `N`.
 * `LinearMap.quotientHomologyMapOfLE`: the map `H(M ⧸ N) → H(M ⧸ N')` induced by `N ≤ N'`.
+* `LinearMap.toQuotientHomology`: the map `H(M) → H(M ⧸ N)` induced by the quotient map.
+* `LinearMap.quotientHomologyEquivOfAcyclic`: the isomorphism it gives when `N` is acyclic.
 * `LinearMap.quotientHomologyProdEquiv`: `H(M ⧸ N) × H(M ⧸ N) ≃ H(M ⧸ (N ⊔ range v))`.
 * `LinearMap.mappingConeProjectionHomologyEquiv` and `LinearMap.homologyEquivOfHomotopicInjective`:
   the mapping-cone quotient projection equivalence and resulting homology comparison of quotients
@@ -157,6 +164,52 @@ theorem quotientHomologyClass_add (m m' : M) (hm : d m ∈ N) (hm' : d m' ∈ N)
     quotientHomologyClass hd hN m hm + quotientHomologyClass hd hN m' hm' =
       quotientHomologyClass hd hN (m + m') (by rw [map_add]; exact N.add_mem hm hm') :=
   (rfl)
+
+variable (hN) in
+/-- The map `H(M) → H(M ⧸ N)` induced by the quotient map `M → M ⧸ N`. -/
+noncomputable def toQuotientHomology : d.homology hd →ₗ[S] d.quotientHomology hd N hN :=
+  homologyMap N.mkQ hd (d.mapQ_comp_mapQ_eq_zero hd N hN) (Submodule.mapQ_mkQ N N d).symm
+
+/-- The quotient map sends the class of a cycle `m` to its class modulo `N`. -/
+@[simp]
+theorem toQuotientHomology_mk (z : ker d) :
+    toQuotientHomology hd hN (Submodule.Quotient.mk z) =
+      quotientHomologyClass hd hN z (by simp [mem_ker.mp z.property]) :=
+  homologyMap_mk _ _ _ _ z
+
+/-- **Quotienting by an acyclic subcomplex is a quasi-isomorphism.** If every cycle of `d` lying
+in the `d`-stable submodule `N` is the image under `d` of an element of `N`, the quotient map
+`M → M ⧸ N` induces a bijection on homology. -/
+theorem toQuotientHomology_bijective (hN₀ : ∀ x ∈ N, d x = 0 → ∃ y ∈ N, d y = x) :
+    Function.Bijective (toQuotientHomology hd hN) := by
+  refine ⟨(homologyMap_injective_iff _ _ _ _).mpr fun m hm hmN ↦ ?_,
+    (homologyMap_surjective_iff _ _ _ _).mpr fun c hc ↦ ?_⟩
+  · -- If `m - d w ∈ N`, then `m - d w = d y` for some `y ∈ N`, so `m = d (w + y)`.
+    obtain ⟨w, hw⟩ := (Submodule.mk_mem_range_mapQ_iff m).mp hmN
+    obtain ⟨y, -, hy⟩ := hN₀ _ hw (by simp [mem_ker.mp hm, (congr($hd w) : d (d w) = 0)])
+    exact ⟨w + y, by rw [map_add, hy, add_sub_cancel]⟩
+  · -- If `d m ∈ N`, then `d m = d y` for some `y ∈ N`, and `m - y` is a cycle lifting `m`.
+    obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective N c
+    have hm : d m ∈ N := (Submodule.mk_mem_ker_mapQ_iff m).mp hc
+    obtain ⟨y, hyN, hy⟩ := hN₀ _ hm (congr($hd m))
+    refine ⟨m - y, by rw [mem_ker, map_sub, hy, sub_self], 0, ?_⟩
+    simp [(Submodule.Quotient.mk_eq_zero N).mpr hyN]
+
+variable (hN) in
+/-- The isomorphism `H(M) ≃ H(M ⧸ N)` induced by the quotient map, for a submodule `N` on which
+every cycle is a boundary. -/
+noncomputable def quotientHomologyEquivOfAcyclic
+    (hN₀ : ∀ x ∈ N, d x = 0 → ∃ y ∈ N, d y = x) :
+    d.homology hd ≃ₗ[S] d.quotientHomology hd N hN :=
+  LinearEquiv.ofBijective _ (toQuotientHomology_bijective hd hN₀)
+
+/-- `quotientHomologyEquivOfAcyclic` sends the class of a cycle `m` to its class modulo `N`. -/
+@[simp]
+theorem quotientHomologyEquivOfAcyclic_mk (hN₀ : ∀ x ∈ N, d x = 0 → ∃ y ∈ N, d y = x)
+    (z : ker d) :
+    quotientHomologyEquivOfAcyclic hd hN hN₀ (Submodule.Quotient.mk z) =
+      quotientHomologyClass hd hN z (by simp [mem_ker.mp z.property]) :=
+  (LinearEquiv.ofBijective_apply _ _).trans (toQuotientHomology_mk hd z)
 
 end Quotient
 
@@ -496,7 +549,7 @@ include he hf₁ hinj₁ hhom hexact₂ hπ₂e in
 /-- If `f₁ a + e b = 0` and `e ∘ h + h ∘ d = f₁ - f₂`, then `π₂ (h a + b)` is a cycle of `q₂`. -/
 theorem map_add_mem_ker_of_homotopy {a : M} {b : N} (hab : f₁ a + e b = 0) :
     π₂ (h a + b) ∈ ker q₂ := by
-  simpa only [comp_apply, snd_apply, LinearEquiv.coe_coe, LinearEquiv.skewProd_apply,
+  simpa only [comp_apply, snd_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.skewProd_apply,
     LinearEquiv.refl_apply, add_comm b] using
     map_mem_ker_of_comp_eq _ (comp_snd_comp_mappingCone hexact₂ hπ₂e)
       (map_mem_ker_of_comp_eq _ (refl_skewProd_refl_comp_mappingCone hhom)

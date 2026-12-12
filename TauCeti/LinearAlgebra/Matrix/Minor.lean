@@ -60,6 +60,8 @@ determinant of its restriction to the rows and columns indexed by a finite set o
   chosen diagonal entries.
 * `Matrix.principalMinor_submatrix`: principal minors of a restriction along an embedding of
   index types, in particular their invariance under reindexing.
+* `Matrix.det_submatrix_eq_of_range_eq`: the minor along an injective map of index types depends
+  only on the range of the map, and is the principal minor on that range.
 * `Matrix.principalMinor_transpose`, `Matrix.principalMinor_map`, `Matrix.principalMinor_smul`,
   `Matrix.principalMinor_mul_column`: principal minors under transposition, ring morphisms,
   scaling, and scaling of each row.
@@ -189,6 +191,17 @@ theorem principalMinor_submatrix (A : Matrix κ κ R) (e : ι ↪ κ) (s : Finse
     submatrix_submatrix, submatrix_submatrix]
   rfl
 
+/-- The principal minor of a matrix along an injective map of index types depends only on the
+range of the map: it is the principal minor on that range. -/
+theorem det_submatrix_eq_of_range_eq [Fintype ι] {f : ι → κ} (hf : f.Injective) {s : Set κ}
+    [Fintype s] (hs : Set.range f = s) (M : Matrix κ κ R) :
+    (M.submatrix f f).det = (M.submatrix ((↑) : s → κ) (↑)).det := by
+  let e : ι ≃ s := (Equiv.ofInjective f hf).trans (Equiv.subtypeEquivRight fun _ ↦ by rw [hs])
+  have he : M.submatrix f f = (M.submatrix ((↑) : s → κ) (↑)).submatrix e e := by
+    ext i j
+    simp [e]
+  rw [he, det_submatrix_equiv_self]
+
 /-- Principal minors are unchanged by transposition. -/
 @[simp]
 theorem principalMinor_transpose (A : Matrix ι ι R) (s : Finset ι) :
@@ -264,6 +277,26 @@ theorem principalMinor_univ [Fintype ι] (A : Matrix ι ι R) :
     A.principalMinor Finset.univ = A.det := by
   rw [principalMinor_def]
   exact det_submatrix_equiv_self (Equiv.subtypeUnivEquiv Finset.mem_univ) A
+
+/-- The principal minor of a block matrix, reindexed along `j : p ⊕ q ≃ κ`, on the image of `p`
+is the determinant of the upper left block. -/
+theorem principalMinor_reindex_fromBlocks_inl {p q : Type*} [Fintype p] [DecidableEq p]
+    (j : p ⊕ q ≃ κ) (A : Matrix p p R) (B : Matrix p q R) (C : Matrix q p R) (D : Matrix q q R) :
+    (reindex j j (fromBlocks A B C D)).principalMinor
+      (Finset.univ.map (Function.Embedding.inl.trans j.toEmbedding)) = A.det := by
+  rw [← principalMinor_submatrix, principalMinor_univ]
+  congr 1 with i j
+  simp
+
+/-- The principal minor of a block matrix, reindexed along `j : p ⊕ q ≃ κ`, on the image of `q`
+is the determinant of the lower right block. -/
+theorem principalMinor_reindex_fromBlocks_inr {p q : Type*} [Fintype q] [DecidableEq q]
+    (j : p ⊕ q ≃ κ) (A : Matrix p p R) (B : Matrix p q R) (C : Matrix q p R) (D : Matrix q q R) :
+    (reindex j j (fromBlocks A B C D)).principalMinor
+      (Finset.univ.map (Function.Embedding.inr.trans j.toEmbedding)) = D.det := by
+  rw [← principalMinor_submatrix, principalMinor_univ]
+  congr 1 with i j
+  simp
 
 /-- If the right factor `B` has no entry from a column in `s` to a row outside `s`, the principal
 minor of `A * B` on `s` is the product of the principal minors of `A` and `B` on `s`. -/
