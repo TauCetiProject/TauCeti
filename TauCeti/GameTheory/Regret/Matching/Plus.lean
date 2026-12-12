@@ -92,8 +92,10 @@ rounds is at most `Δ √(n T)`, where `n` is the number of actions. -/
 theorem regret_regretMatchingStrategy_regretMatchingPlusState_le {Δ : ℝ} (u : ℕ → ι → ℝ)
     (hu : HasRange u Δ) (T : ℕ) (a : ι) :
     regret (fun t ↦ regretMatchingStrategy (regretMatchingPlusState u t)) u T a ≤
-      Δ * √(Fintype.card ι * T) :=
-  hu.regret_le_of_ranges fun δ hδ ↦
-    regret_regretMatchingStrategy_regretMatchingPlusState_le_of_ranges u δ hδ a
+      Δ * √(Fintype.card ι * T) := by
+  have : Nonempty ι := ⟨a⟩
+  exact regret_le_of_le_sqrt_mul_sum_const_sq hu.nonneg
+    (regret_regretMatchingStrategy_regretMatchingPlusState_le_of_ranges u (fun _ ↦ Δ)
+      (fun t _ ↦ hu.sub_le t) a)
 
 end TauCeti

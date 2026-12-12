@@ -194,18 +194,15 @@ theorem regret_le_sqrt_of_sum_sq_le {p u : ℕ → ι → ℝ} {Δ : ℕ → ℝ
   exact (single_le_sum (fun b _ ↦ sq_nonneg (S b)) (mem_univ a)).trans
     (hS.trans (sum_sum_sub_dotProduct_sq_le_of_ranges hp hu))
 
-/-- A regret bound in terms of the sum of squared per-round payoff ranges gives the bound
-`Δ √(n T)` for `n` actions when every round has range `Δ`. -/
-theorem HasRange.regret_le_of_ranges {p u : ℕ → ι → ℝ} {Δ : ℝ} {T : ℕ} {a : ι}
-    (hu : HasRange u Δ)
-    (h : ∀ δ : ℕ → ℝ, (∀ t < T, ∀ b c, u t b - u t c ≤ δ t) →
-      regret p u T a ≤ √(Fintype.card ι * ∑ t ∈ range T, δ t ^ 2)) :
+/-- For a constant nonnegative range `Δ`, the regret bound in terms of the sum of squared
+ranges simplifies to `Δ √(n T)` for `n` actions. -/
+theorem regret_le_of_le_sqrt_mul_sum_const_sq {p u : ℕ → ι → ℝ} {Δ : ℝ} {T : ℕ} {a : ι}
+    (hΔ : 0 ≤ Δ) (h : regret p u T a ≤ √(Fintype.card ι * ∑ _t ∈ range T, Δ ^ 2)) :
     regret p u T a ≤ Δ * √(Fintype.card ι * T) := by
-  have : Nonempty ι := ⟨a⟩
   calc
-    _ ≤ √(Fintype.card ι * ∑ _t ∈ range T, Δ ^ 2) := h (fun _ ↦ Δ) (fun t _ ↦ hu.sub_le t)
+    _ ≤ √(Fintype.card ι * ∑ _t ∈ range T, Δ ^ 2) := h
     _ = √(Fintype.card ι * T * Δ ^ 2) := by simp [mul_assoc]
-    _ = _ := by rw [Real.sqrt_mul' _ (sq_nonneg Δ), Real.sqrt_sq hu.nonneg, mul_comm]
+    _ = _ := by rw [Real.sqrt_mul' _ (sq_nonneg Δ), Real.sqrt_sq hΔ, mul_comm]
 
 /-- The regret against a mixed comparator `q` is the `q`-average of the regrets against the
 actions. Only the total weight of `q` matters, so `q` need not be nonnegative. -/
