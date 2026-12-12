@@ -41,24 +41,19 @@ variable {E : Type*} {L : Type u} [Field E] [Field L] [Algebra E L]
 variable (τ : fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[E] fixedField (Subgroup.zpowers (σ ^ r)))
   (hg : ∀ a, a ∈ Subgroup.zpowers τ) (ho : orderOf τ = r)
 
-include τ hg ho in
-private def exponentEquiv :
-    Fin r ≃ (fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[E]
-      fixedField (Subgroup.zpowers (σ ^ r))) := by
-  have ht : IsOfFinOrder τ := orderOf_pos_iff.mp (ho.symm ▸ NeZero.pos r)
-  exact (finCongr ho.symm).trans <| (finEquivZPowers ht).trans
-    (Equiv.subtypeUnivEquiv hg)
-
-private theorem exponentEquiv_apply (i : Fin r) : exponentEquiv τ hg ho i = τ ^ (i : ℕ) := rfl
+private abbrev comparisonFintype :
+    Fintype (fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[E]
+      fixedField (Subgroup.zpowers (σ ^ r))) :=
+  Fintype.ofEquiv (Fin r) (cyclicPowEquiv τ hg ho)
 
 include ho in
 private def comparisonLinearEquiv (b : Eˣ) (hσπ : σ π = π) :
     CrossedProduct (TwoCocycle.cyclic hg b) ≃ₗ[E]
       End (standardBlock σ hπ s r) := by
-  letI := Fintype.ofEquiv (Fin r) (exponentEquiv τ hg ho)
+  letI := comparisonFintype τ hg ho
   exact ((CrossedProduct.basis _).equivFun.restrictScalars E).trans <|
     (LinearEquiv.funCongrLeft E (fixedField (Subgroup.zpowers (σ ^ r)))
-      (exponentEquiv τ hg ho)).trans
+      (cyclicPowEquiv τ hg ho)).trans
       (standardBlockShiftPowEquiv hσπ)
 
 private theorem comparisonLinearEquiv_smul_basis (b : Eˣ) (hσπ : σ π = π)
@@ -67,12 +62,12 @@ private theorem comparisonLinearEquiv_smul_basis (b : Eˣ) (hσπ : σ π = π)
         (x • CrossedProduct.basis (TwoCocycle.cyclic hg b) (τ ^ (i : ℕ))) =
       standardBlockDiagonal hπ s r x * standardBlockShift hσπ ^ (i : ℕ) := by
   classical
-  let := Fintype.ofEquiv (Fin r) (exponentEquiv τ hg ho)
+  let := comparisonFintype τ hg ho
   have he (j : Fin r) : τ ^ (i : ℕ) = τ ^ (j : ℕ) ↔ i = j := by
-    simpa only [exponentEquiv_apply] using (exponentEquiv τ hg ho).injective.eq_iff
+    simpa only [cyclicPowEquiv_apply] using (cyclicPowEquiv τ hg ho).injective.eq_iff
       (a := i) (b := j)
   simp [comparisonLinearEquiv, LinearEquiv.funCongrLeft_apply, standardBlockShiftPowEquiv_apply,
-    Module.Basis.equivFun_apply, exponentEquiv_apply, Finsupp.single_apply, he, apply_ite]
+    Module.Basis.equivFun_apply, cyclicPowEquiv_apply, Finsupp.single_apply, he, apply_ite]
 
 variable (hτ : ∀ x : fixedField (Subgroup.zpowers (σ ^ r)), (τ x : L) = σ x)
 
@@ -112,35 +107,52 @@ private theorem shift_pow_carry (b : Eˣ) (hb : algebraMap E L (b : E) = π ^ (-
       ((IsScalarTower.algebraMap_apply E (fixedField (Subgroup.zpowers (σ ^ r))) L _).symm.trans hb)
   · simp [Nat.mod_eq_of_lt (by omega : (i : ℕ) + j < r)]
 
-include hτ in
-private theorem comparisonLinearEquiv_mul (b : Eˣ)
+include ho hτ in
+private def comparisonAlgHom (b : Eˣ)
+    (hb : algebraMap E L (b : E) = π ^ (-s)) (hσπ : σ π = π) :
+    CrossedProduct (TwoCocycle.cyclic hg b) →ₐ[E] End (standardBlock σ hπ s r) := by
+  let e := cyclicPowEquiv τ hg ho
+  refine CrossedProduct.lift ⟨(standardBlockDiagonal hπ s r,
+    fun α ↦ standardBlockShift hσπ ^ (e.symm α : ℕ)), ?_, ?_, ?_⟩
+  · intro α x
+    obtain ⟨i, rfl⟩ := e.surjective α
+    dsimp only
+    rw [Equiv.symm_apply_apply]
+    simpa only [e, cyclicPowEquiv_apply] using
+      shift_pow_mul_diagonal (hπ := hπ) (s := s) τ hτ hσπ (i : ℕ) x
+  · intro α β
+    obtain ⟨i, rfl⟩ := e.surjective α
+    obtain ⟨j, rfl⟩ := e.surjective β
+    have hp : e i * e j = e ⟨((i : ℕ) + j) % r, Nat.mod_lt _ (NeZero.pos r)⟩ := by
+      simp only [e, cyclicPowEquiv_apply, ← pow_add]
+      simpa only [ho] using (pow_mod_orderOf τ ((i : ℕ) + j)).symm
+    dsimp only
+    rw [hp, Equiv.symm_apply_apply, Equiv.symm_apply_apply, Equiv.symm_apply_apply, ← pow_add]
+    simpa only [e, cyclicPowEquiv_apply] using
+      shift_pow_carry (hπ := hπ) (s := s) τ hg ho b hb hσπ i j
+  · have he : (1 : fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[E]
+        fixedField (Subgroup.zpowers (σ ^ r))) = e ⟨0, NeZero.pos r⟩ := by
+      simp [e]
+    dsimp only
+    rw [he, Equiv.symm_apply_apply]
+    simpa only [e, cyclicPowEquiv_apply, Fin.val_mk, pow_zero, zero_add,
+      Nat.zero_mod, mul_one] using
+      shift_pow_carry (hπ := hπ) (s := s) τ hg ho b hb hσπ
+        ⟨0, NeZero.pos r⟩ ⟨0, NeZero.pos r⟩
+
+private theorem comparisonAlgHom_apply (b : Eˣ)
     (hb : algebraMap E L (b : E) = π ^ (-s)) (hσπ : σ π = π)
-    (a a' : CrossedProduct (TwoCocycle.cyclic hg b)) :
-    comparisonLinearEquiv (hπ := hπ) (s := s) τ hg ho b hσπ (a * a') =
-      comparisonLinearEquiv (hπ := hπ) (s := s) τ hg ho b hσπ a *
-        comparisonLinearEquiv (hπ := hπ) (s := s) τ hg ho b hσπ a' := by
+    (a : CrossedProduct (TwoCocycle.cyclic hg b)) :
+    comparisonAlgHom (hπ := hπ) (s := s) τ hg ho hτ b hb hσπ a =
+      comparisonLinearEquiv τ hg ho b hσπ a := by
   induction a using CrossedProduct.induction_on with
   | zero => simp
-  | add a a' ha ha' => simp only [add_mul, map_add, ha, ha']
+  | add a a' ha ha' => simp only [map_add, ha, ha']
   | smul_basis α x =>
-    induction a' using CrossedProduct.induction_on with
-    | zero => simp
-    | add a a' ha ha' => simp only [mul_add, map_add, ha, ha']
-    | smul_basis β y =>
-      obtain ⟨i, rfl⟩ := (exponentEquiv τ hg ho).surjective α
-      obtain ⟨j, rfl⟩ := (exponentEquiv τ hg ho).surjective β
-      simp only [exponentEquiv_apply]
-      have hp : τ ^ (i : ℕ) * τ ^ (j : ℕ) = τ ^ (((i : ℕ) + j) % r) := by
-        rw [← pow_add]
-        simpa only [ho] using (pow_mod_orderOf τ ((i : ℕ) + j)).symm
-      rw [CrossedProduct.smul_basis_mul_smul_basis, hp,
-        comparisonLinearEquiv_smul_basis τ hg ho b hσπ
-          ⟨((i : ℕ) + j) % r, Nat.mod_lt _ (NeZero.pos r)⟩,
-        comparisonLinearEquiv_smul_basis, comparisonLinearEquiv_smul_basis]
-      simp only [map_mul, mul_assoc]
-      rw [← mul_assoc (standardBlockShift hσπ ^ (i : ℕ)) (standardBlockDiagonal hπ s r y),
-        shift_pow_mul_diagonal τ hτ hσπ, mul_assoc, ← pow_add,
-        shift_pow_carry τ hg ho b hb hσπ i j]
+    obtain ⟨i, rfl⟩ := (cyclicPowEquiv τ hg ho).surjective α
+    rw [cyclicPowEquiv_apply, comparisonLinearEquiv_smul_basis]
+    rw [comparisonAlgHom, CrossedProduct.lift_smul_basis, ← cyclicPowEquiv_apply τ hg ho i]
+    simp only [Equiv.symm_apply_apply]
 
 include ho hτ in
 /-- The cyclic crossed product with parameter `π^(-s)` is the endomorphism algebra of
@@ -149,8 +161,12 @@ by `σ^r`, and has order `r`. -/
 def standardBlockCrossedProductEquiv
     (b : Eˣ) (hb : algebraMap E L (b : E) = π ^ (-s)) (hσπ : σ π = π) :
     CrossedProduct (TwoCocycle.cyclic hg b) ≃ₐ[E] End (standardBlock σ hπ s r) :=
-  AlgEquiv.ofLinearEquiv (comparisonLinearEquiv (hπ := hπ) (s := s) τ hg ho b hσπ)
-    (comparisonLinearEquiv_mul τ hg ho hτ b hb hσπ)
+  AlgEquiv.ofBijective (comparisonAlgHom τ hg ho hτ b hb hσπ) (by
+    have he : ⇑(comparisonAlgHom (hπ := hπ) (s := s) τ hg ho hτ b hb hσπ) =
+        ⇑(comparisonLinearEquiv τ hg ho b hσπ) :=
+      funext (comparisonAlgHom_apply τ hg ho hτ b hb hσπ)
+    rw [he]
+    exact (comparisonLinearEquiv τ hg ho b hσπ).bijective)
 
 /-- The comparison takes `x u_(τ^i)` to the product of the diagonal endomorphism of `x`
 and the `i`-th power of the inverse shift, for `0 ≤ i < r`. -/
@@ -160,8 +176,9 @@ theorem standardBlockCrossedProductEquiv_smul_basis_pow
     (i : ℕ) (hi : i < r) (x : fixedField (Subgroup.zpowers (σ ^ r))) :
     standardBlockCrossedProductEquiv τ hg ho hτ b hb hσπ
         (x • CrossedProduct.basis (TwoCocycle.cyclic hg b) (τ ^ i)) =
-      standardBlockDiagonal hπ s r x * standardBlockShift hσπ ^ i :=
-  comparisonLinearEquiv_smul_basis τ hg ho b hσπ ⟨i, hi⟩ x
+      standardBlockDiagonal hπ s r x * standardBlockShift hσπ ^ i := by
+  rw [standardBlockCrossedProductEquiv, AlgEquiv.ofBijective_apply,
+    comparisonAlgHom_apply, comparisonLinearEquiv_smul_basis τ hg ho b hσπ ⟨i, hi⟩]
 
 /-- The comparison sends the cyclic basis element indexed by `τ^i` to the `i`-th
 power of the inverse shift, for `0 ≤ i < r`. -/
@@ -182,12 +199,29 @@ theorem standardBlockCrossedProductEquiv_inc
     (x : fixedField (Subgroup.zpowers (σ ^ r))) :
     standardBlockCrossedProductEquiv τ hg ho hτ b hb hσπ
         (CrossedProduct.inc (TwoCocycle.cyclic hg b) x) = standardBlockDiagonal hπ s r x := by
-  have hc : (TwoCocycle.cyclic hg b).toFun 1 1 = 1 := by
-    simpa [ho, NeZero.ne r] using TwoCocycle.cyclic_toFun_pow hg b
-      (i := 0) (j := 0) (by simpa only [ho] using NeZero.pos r)
-      (by simpa only [ho] using NeZero.pos r)
-  rw [CrossedProduct.inc_apply, hc]
-  simpa using standardBlockCrossedProductEquiv_smul_basis_pow τ hg ho hτ b hb hσπ
-    0 (NeZero.pos r) x
+  rw [standardBlockCrossedProductEquiv, AlgEquiv.ofBijective_apply, comparisonAlgHom,
+    CrossedProduct.lift_inc]
+
+/-- The comparison sends a coefficient multiple of the cyclic generator to the
+corresponding diagonal endomorphism times the inverse shift, when `1 < r`. -/
+@[simp]
+theorem standardBlockCrossedProductEquiv_smul_basis_generator
+    (b : Eˣ) (hb : algebraMap E L (b : E) = π ^ (-s)) (hσπ : σ π = π)
+    (h1 : 1 < r) (x : fixedField (Subgroup.zpowers (σ ^ r))) :
+    standardBlockCrossedProductEquiv τ hg ho hτ b hb hσπ
+        (x • CrossedProduct.basis (TwoCocycle.cyclic hg b) τ) =
+      standardBlockDiagonal hπ s r x * standardBlockShift hσπ := by
+  simpa only [pow_one] using
+    standardBlockCrossedProductEquiv_smul_basis_pow τ hg ho hτ b hb hσπ 1 h1 x
+
+/-- The comparison sends the cyclic generator to the inverse shift when `1 < r`. -/
+@[simp]
+theorem standardBlockCrossedProductEquiv_basis_generator
+    (b : Eˣ) (hb : algebraMap E L (b : E) = π ^ (-s)) (hσπ : σ π = π) (h1 : 1 < r) :
+    standardBlockCrossedProductEquiv τ hg ho hτ b hb hσπ
+        (CrossedProduct.basis (TwoCocycle.cyclic hg b) τ) =
+      standardBlockShift (hπ := hπ) (s := s) hσπ := by
+  simpa only [pow_one] using
+    standardBlockCrossedProductEquiv_basis_pow τ hg ho hτ b hb hσπ 1 h1
 
 end TauCeti.FiniteIsocrystal
