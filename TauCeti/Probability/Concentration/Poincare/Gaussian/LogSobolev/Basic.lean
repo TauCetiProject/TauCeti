@@ -356,8 +356,10 @@ private theorem hasDerivAt_integral_gaussianInterp_mul_log_fisher
     (abs_log_gaussianInterp_add_one_le hg hε hlo hhi θ) hΦ_db hg hdg θ] at hraw
   have hK_int : Integrable (fun p : ℝ × ℝ ↦ deriv Φ p.1 * deriv g (cos θ * p.1 + sin θ * p.2))
       (Measure.prod γ γ) := by
-    exact integrable_rot_product_gaussianReal (by fun_prop) (by fun_prop)
-      hdg hΦ_db (cos θ) (sin θ)
+    have hΦdb0 : 0 ≤ L / ε := (abs_nonneg _).trans (hΦ_db 0)
+    refine Integrable.of_bound (by fun_prop) ((L / ε) * L) (ae_of_all _ fun p ↦ ?_)
+    rw [Real.norm_eq_abs, abs_mul]
+    exact mul_le_mul (hΦ_db _) (hdg _) (abs_nonneg _) hΦdb0
   refine hraw.congr_deriv ?_
   have h_ident (x : ℝ) :
       (∫ y, deriv Φ x * deriv g (cos θ * x + sin θ * y) ∂γ) =

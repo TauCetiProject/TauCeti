@@ -22,6 +22,8 @@ and the centered first moment are integrable; integrability of the function itse
 Real-valued and standard-normal forms are recorded as corollaries, as is a parametric form that
 integrates the identity against an s-finite measure in an auxiliary variable.
 It also records the identity for affine test functions.
+For bounded smooth functions, it also proves a Gaussian integration-by-parts identity under a
+trigonometric rotation.
 -/
 
 public section
@@ -192,18 +194,6 @@ private theorem integrable_rot_first_moment {Φ g : ℝ → ℝ} {A L : ℝ}
     _ ≤ A * L * (|q.1| + |q.2|) :=
       mul_le_mul_of_nonneg_left (le_add_of_nonneg_left (abs_nonneg _)) (mul_nonneg hA0 hL0)
 
-/-- A product of bounded continuous functions composed with an affine rotation is integrable
-under the product of two standard Gaussian measures. -/
-theorem integrable_rot_product_gaussianReal {f g : ℝ → ℝ} {B L : ℝ}
-    (hf : Continuous f) (hg : Continuous g) (hfb : ∀ x, |f x| ≤ B)
-    (hgb : ∀ x, |g x| ≤ L) (c s : ℝ) :
-    Integrable (fun q : ℝ × ℝ => g q.1 * f (c * q.1 + s * q.2))
-      (Measure.prod (gaussianReal 0 1) (gaussianReal 0 1)) := by
-  have hL0 : 0 ≤ L := (abs_nonneg _).trans (hgb 0)
-  refine Integrable.of_bound (by fun_prop) (L * B) (ae_of_all _ fun q => ?_)
-  rw [Real.norm_eq_abs, abs_mul]
-  exact mul_le_mul (hgb _) (hfb _) (abs_nonneg _) hL0
-
 /-- Gaussian integration by parts for two functions under a trigonometric rotation. -/
 theorem integral_mul_deriv_rot_gaussianReal {Φ g : ℝ → ℝ} {A B L : ℝ}
     (hΦ : ContDiff ℝ 1 Φ) (hΦb : ∀ x, |Φ x| ≤ A)
@@ -222,7 +212,10 @@ theorem integral_mul_deriv_rot_gaussianReal {Φ g : ℝ → ℝ} {A B L : ℝ}
     exact integrable_rot_first_moment hΦ.continuous (by fun_prop) hΦb hdg c s
   let K : ℝ × ℝ → ℝ := fun q => deriv g q.1 * deriv Φ (c * q.1 + s * q.2)
   have hKint : Integrable K (Measure.prod (gaussianReal 0 1) (gaussianReal 0 1)) := by
-    exact integrable_rot_product_gaussianReal (by fun_prop) (by fun_prop) hΦdb hdg c s
+    have hL0 : 0 ≤ L := (abs_nonneg _).trans (hdg 0)
+    refine Integrable.of_bound (by fun_prop) (L * B) (ae_of_all _ fun q => ?_)
+    rw [Real.norm_eq_abs, abs_mul]
+    exact mul_le_mul (hdg _) (hΦdb _) (abs_nonneg _) hL0
   -- Integrate by parts in the second coordinate, then apply Fubini to both integrands.
   have hinner : ∀ u : ℝ, ∫ v, H (u, v) ∂(gaussianReal 0 1) =
       -s * (deriv g u * ∫ v, deriv Φ (c * u + s * v) ∂(gaussianReal 0 1)) := by

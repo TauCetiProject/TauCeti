@@ -16,11 +16,19 @@ import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 
 Defines the entropy `Ent_μ(g) = ∫ g log g dμ - (∫ g dμ) log (∫ g dμ)`.
 Entropy is nonnegative for an a.e. nonnegative function under a probability measure, assuming
-integrability of the function and its `x log x` transform, and by strict convexity of `x log x`
-it vanishes exactly for functions that are a.e. constant. The file also gives formulas for
-constants, Dirac measures, and scaling the measure.
-Logarithmic Sobolev inequalities control the entropy of the square of a test function by its
-gradient energy.
+integrability of the function and its `x log x` transform. By strict convexity of `x log x`, it
+vanishes exactly when the function equals its mean almost everywhere. The file also gives formulas
+for constants, Dirac measures, and scaling the measure, and proves entropy invariance under
+measure-preserving maps.
+
+## Main results
+
+* `MeasureTheory.Measure.entropy_eq_zero_iff`: entropy vanishes exactly for functions equal
+  almost everywhere to their mean under a probability measure.
+* `MeasureTheory.MeasurePreserving.entropy_comp`: entropy is invariant under transport by a
+  measure-preserving map.
+* `MeasureTheory.Measure.exists_entropy_sq_neg_of_singletons`: an infinite atom can force
+  negative entropy under the totalized Bochner integral.
 -/
 
 public section
