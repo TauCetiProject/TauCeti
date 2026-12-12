@@ -42,15 +42,6 @@ noncomputable def levelFormsInnerProductCore : InnerProductSpace.Core 𝕜 (ρ.l
   exact @InnerProductSpace.toCore 𝕜 _ _ (NormedAddCommGroup.induced _ _ e.toLinearMap e.injective)
     (InnerProductSpace.induced e.toLinearMap)
 
-/-- The inner product on level forms is the unweighted sum of the coefficient inner products. -/
-@[simp] theorem inner_levelFormsInnerProductCore (f g : ρ.levelForms Γ) :
-    letI := (ρ.levelFormsInnerProductCore Γ c hc).toNormedAddCommGroup
-    letI := InnerProductSpace.ofCore (ρ.levelFormsInnerProductCore Γ c hc).toCore
-    ⟪f, g⟫_𝕜 = ∑ q, ⟪(f : G → M) (c q), (g : G → M) (c q)⟫_𝕜 := by
-  -- The core conversions preserve the pairing pulled back along `levelFormsEquivL2`.
-  unfold levelFormsInnerProductCore
-  exact ρ.inner_levelFormsEquivL2 Γ c hc f g
-
 /-- For the norm from `levelFormsInnerProductCore`, evaluation is a linear isometric
 equivalence onto the `ℓ²` product of the stabilizer-invariant coefficient spaces. -/
 noncomputable def levelFormsLinearIsometryEquivPiLp :
@@ -87,6 +78,17 @@ representative. -/
     letI := (ρ.levelFormsInnerProductCore Γ c hc).toNormedAddCommGroup
     ((ρ.levelFormsLinearIsometryEquivPiLp Γ c hc).symm z : G → M) (c q) = (z.ofLp q : M) := by
   simpa using ρ.levelFormsLinearIsometryEquivPiLp_symm_apply Γ c hc z q Γ.one_mem 1
+
+/-- The inner product on level forms is the unweighted sum of the coefficient inner products. -/
+@[simp] theorem inner_levelFormsInnerProductCore (f g : ρ.levelForms Γ) :
+    letI := (ρ.levelFormsInnerProductCore Γ c hc).toNormedAddCommGroup
+    letI := InnerProductSpace.ofCore (ρ.levelFormsInnerProductCore Γ c hc).toCore
+    ⟪f, g⟫_𝕜 = ∑ q, ⟪(f : G → M) (c q), (g : G → M) (c q)⟫_𝕜 := by
+  let := (ρ.levelFormsInnerProductCore Γ c hc).toNormedAddCommGroup
+  let := InnerProductSpace.ofCore (ρ.levelFormsInnerProductCore Γ c hc).toCore
+  rw [← (ρ.levelFormsLinearIsometryEquivPiLp Γ c hc).inner_map_map f g]
+  simp only [levelFormsLinearIsometryEquivPiLp, LinearEquiv.coe_isometryOfInner,
+    inner_levelFormsEquivL2]
 
 /-- At a free level with unitary coefficient action, the unweighted inner product is the
 representative-independent class sum of the pointwise inner products. -/
