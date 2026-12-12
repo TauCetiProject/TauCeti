@@ -144,6 +144,13 @@ lemma cochains_map_apply {m n : SimplexCategory} (α : m ⟶ n) (c : cochainsAt 
         ((cochains L).map α (eqToHom (cochains_obj L m).symm c)) σ =
       L.map (inv (vertexTransport α.op σ)) (c ((TopCat.toSSet.obj X).map α.op σ)) := (rfl)
 
+/-- A family of simplex coefficients, regarded as a cosimplicial cochain, takes its prescribed
+value on every simplex. -/
+@[simp]
+lemma cochainsEval_eqToHom_cochains_obj_symm {n : SimplexCategory} (c : cochainsAt L n)
+    (σ : (TopCat.toSSet.obj X).obj (Opposite.op n)) :
+    cochainsEval L σ (eqToHom (cochains_obj L n).symm c) = c σ := (rfl)
+
 /-- The singular cochain complex with values in the local coefficient system `L`. -/
 def cochainComplex : CochainComplex (ModuleCat.{max v w} R) ℕ :=
   (AlgebraicTopology.alternatingCofaceMapComplex _).obj (cochains L)
@@ -425,6 +432,14 @@ lemma cohomologyCoefficientMap_comp (η : L ⟶ K) (θ : K ⟶ N) (n : ℕ) :
       cohomologyCoefficientMap η n ≫ cohomologyCoefficientMap θ n := by
   simp [cohomologyCoefficientMap, cochainComplexCoefficientMap_comp,
     HomologicalComplex.homologyMap_comp]
+
+/-- An isomorphism of local coefficient systems induces an isomorphism on cohomology with values in
+them. -/
+instance isIso_cohomologyCoefficientMap (η : L ⟶ K) [IsIso η] (n : ℕ) :
+    IsIso (cohomologyCoefficientMap η n) := by
+  have : IsIso (cochainComplexCoefficientMap η) := (cochainComplexFunctor R X).map_isIso η
+  rw [cohomologyCoefficientMap_eq]
+  infer_instance
 
 /-- A monomorphism of local systems induces an injection on degree-zero cohomology. -/
 lemma mono_cohomologyCoefficientMap_zero (η : L ⟶ K) [Mono η] :

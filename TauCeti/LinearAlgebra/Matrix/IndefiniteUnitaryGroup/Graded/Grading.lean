@@ -1,0 +1,263 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
+
+/-!
+# Gradings of a Gram matrix
+
+Let `J` be a square matrix on an index set `ι` over a ring `R`, `X` a type, `m` a natural
+number, and `N`, `c` elements of `R` (in applications, units fixed by an involution; that is
+assumed only where it is used). A **grading** of `J`
+by `(X, m, N, c)` is an identification of `ι` with `X ⊕ Fin m`, the basis `X` and the *string*
+`e₀, …, e_{m-1}`, under which `J` is the graded Gram matrix `TauCeti.gradedGram X m N`: the
+identity on `X`, `X` orthogonal to the string, and `e_a` paired with `e_{m-1-a}` to `1`, except
+that the middle vector of a string of odd length has norm `-N`. The string length is called `m`,
+since gradings are used for hermitian spaces with an adelic frame of signs `s`. A grading of such a
+space `V` is a grading of its Gram matrix `V.gram`, and a grading over a number field passes to its
+completions and adeles by `Matrix.Grading.map`.
+
+The **grade** of `i ∈ ι` is that of its image, `0` on `X` and `m - 1 - 2a` on `e_a`, and `J` pairs
+only opposite grades. The **shift** `𝔢` is `TauCeti.gradedShift X m N c` read along the
+identification. It raises the grade by at least `-2`, and on `X ⊕ Fin m` the string powers are
+its orbit (`TauCeti.gradedShift_mulVec_stringPower`). Over a commutative star ring, with finite
+index sets, a self-adjoint unit `N` and a self-adjoint `c`, the shift of the longer string is
+`T†T` for the string map `T` (`TauCeti.formAdjoint_stringMap_mul_stringMap`). The string spans
+the complement `X^⊥`: the rows of `J` at `X` are those of the identity, the vectors with zero
+coordinates on `X` are the images of the string inclusion, and the rows of `J` on the string are
+those of `TauCeti.gradedStringGram m N`.
+
+## Main definitions
+
+* `Matrix.Grading J X m N c`: the gradings of `J` by `(X, m, N, c)`.
+* `Matrix.Grading.grade`, `Matrix.Grading.shift`: the grade of an index and the shift.
+* `Matrix.Grading.stringIncl`: the matrix of the string inclusion, with columns the `e_a`.
+* `Matrix.Grading.map`: the image of a grading under a ring homomorphism.
+
+## Main results
+
+* `Matrix.Grading.gram_apply_eq_zero_of_grade_add_ne_zero`: `J` pairs only opposite grades.
+* `Matrix.Grading.raisesDegree_shift`: the shift raises the grade by at least `-2`.
+* `Matrix.Grading.gram_mul_apply_symm_inl`: the rows of `J` at `X` are those of the identity.
+* `Matrix.Grading.transpose_stringIncl_mul`: multiplying by the transpose of the string inclusion
+  takes the rows on the string.
+* `Matrix.Grading.transpose_stringIncl_mul_gram`,
+  `Matrix.Grading.transpose_stringIncl_mul_gram_mul_stringIncl`: the rows of `J` on the string,
+  and the Gram matrix `TauCeti.gradedStringGram m N` of the string.
+* `Matrix.Grading.transpose_stringIncl_mul_stringIncl`,
+  `Matrix.Grading.exists_stringIncl_mulVec_eq_iff`: the transpose of the string inclusion is a
+  left inverse, and the vectors with zero coordinates on `X` are its images.
+
+## Attribution
+
+Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
+72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`grh/src/Lib/Weil/Periods/Grading.lean`, declarations `New.Grading`, `New.Grading.gradeOf`,
+`New.Grading.gradeOf_inl`, `New.Grading.gradeOf_inr`, `New.Grading.shift`. Here a grading is one
+of a matrix rather than of a hermitian space, the identification runs from `ι` to `X ⊕ Fin m`, and
+`N` and `c` are parameters.
+-/
+
+public section
+
+open TauCeti
+
+namespace Matrix
+
+variable {R : Type*} {ι : Type*}
+
+/-- A **grading** of a square matrix `J` by `(X, m, N, c)`: an identification of its index set
+with `X ⊕ Fin m`, the basis `X` and the string `e₀, …, e_{m-1}`, under which `J` is the graded
+Gram matrix `gradedGram X m N`. The constant `c` enters the shift and the string maps; the
+conditions that `N` and `c` be units fixed by an involution are hypotheses of the results that
+need them. -/
+@[ext]
+structure Grading [Zero R] [One R] [Neg R] (J : Matrix ι ι R) (X : Type*) [DecidableEq X] (m : ℕ)
+    (N c : R) where
+  /-- The identification of the index set with `X` and the string. -/
+  indexEquiv : ι ≃ X ⊕ Fin m
+  /-- Under the identification, `J` is the graded Gram matrix. -/
+  gram_eq : J = (gradedGram X m N).submatrix indexEquiv indexEquiv
+
+namespace Grading
+
+variable {X : Type*} [DecidableEq X] {m : ℕ}
+
+section Basic
+
+variable [Zero R] [One R] [Neg R] {J : Matrix ι ι R} {N c : R} (Y : J.Grading X m N c)
+
+/-! ### The Gram matrix and the grade -/
+
+/-- The entries of `J` are those of the graded Gram matrix at the images of the indices. -/
+theorem gram_apply (i j : ι) : J i j = gradedGram X m N (Y.indexEquiv i) (Y.indexEquiv j) :=
+  congrFun (congrFun Y.gram_eq i) j
+
+/-- Read along the identification, `J` is the graded Gram matrix. -/
+@[simp] theorem submatrix_gram :
+    J.submatrix Y.indexEquiv.symm Y.indexEquiv.symm = gradedGram X m N := by
+  ext a b
+  simp [Y.gram_apply]
+
+/-- The **grade** of an index: `0` on `X` and `m - 1 - 2a` on the string vector `e_a`. -/
+def grade : ι → ℤ :=
+  gradedGrade X m ∘ Y.indexEquiv
+
+/-- The grade is the grade of `X ⊕ Fin m` read along the identification. -/
+theorem grade_def : Y.grade = gradedGrade X m ∘ Y.indexEquiv := (rfl)
+
+/-- The vectors of `X` have grade `0`. -/
+@[simp] theorem grade_symm_inl (x : X) : Y.grade (Y.indexEquiv.symm (.inl x)) = 0 := by
+  simp [grade_def]
+
+/-- The string vector `e_a` has grade `m - 1 - 2a`. -/
+@[simp] theorem grade_symm_inr (a : Fin m) :
+    Y.grade (Y.indexEquiv.symm (.inr a)) = m - 1 - 2 * a := by
+  simp [grade_def]
+
+/-- **`J` pairs only opposite grades.** -/
+theorem gram_apply_eq_zero_of_grade_add_ne_zero {i j : ι} (h : Y.grade i + Y.grade j ≠ 0) :
+    J i j = 0 := by
+  rw [Y.gram_apply]
+  exact gradedGram_apply_eq_zero_of_add_ne_zero N h
+
+/-! ### The string and the complement of `X` -/
+
+/-- The matrix of the **string inclusion** `Fin m → ι`: its column `a` is the basis vector
+`e_a`. -/
+def stringIncl : Matrix ι (Fin m) R :=
+  (1 : Matrix (X ⊕ Fin m) (X ⊕ Fin m) R).submatrix Y.indexEquiv Sum.inr
+
+/-- The entry of the string inclusion at `(i, a)` is `1` if `i` is `e_a`, and `0` otherwise. -/
+@[simp] theorem stringIncl_apply (i : ι) (a : Fin m) :
+    Y.stringIncl i a = if Y.indexEquiv i = .inr a then 1 else 0 := by
+  rw [stringIncl, submatrix_apply, Matrix.one_apply]
+
+end Basic
+
+/-! ### The shift -/
+
+section Shift
+
+variable [Ring R] {J : Matrix ι ι R} {N c : R} (Y : J.Grading X m N c)
+
+/-- The **shift** `𝔢` of the grading: `gradedShift X m N c` read along the identification. It
+maps `e_a` to a multiple of `e_{a+1}` and kills `X` and `e_{m-1}`. -/
+def shift : Matrix ι ι R :=
+  (gradedShift X m N c).submatrix Y.indexEquiv Y.indexEquiv
+
+/-- The shift is `gradedShift X m N c` transported along the identification. -/
+theorem shift_def : Y.shift = (gradedShift X m N c).submatrix Y.indexEquiv Y.indexEquiv := (rfl)
+
+/-- Read along the identification, the shift is `gradedShift X m N c`. -/
+@[simp] theorem submatrix_shift :
+    Y.shift.submatrix Y.indexEquiv.symm Y.indexEquiv.symm = gradedShift X m N c := by
+  rw [shift_def, submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id]
+
+/-- **The shift raises the grade by at least `-2`**: it maps `e_a` to a multiple of `e_{a+1}`. -/
+theorem raisesDegree_shift : RaisesDegree Y.grade (-2) Y.shift :=
+  (raisesDegree_gradedShift N c).submatrix Y.indexEquiv
+
+end Shift
+
+section NonAssocRing
+
+variable [NonAssocRing R] {J : Matrix ι ι R} {N c : R} (Y : J.Grading X m N c)
+
+/-- The string inclusion places a vector on the string, with zero coordinates on `X`. -/
+theorem stringIncl_mulVec (t : Fin m → R) :
+    Y.stringIncl *ᵥ t = fun i ↦ Sum.elim (0 : X → R) t (Y.indexEquiv i) := by
+  ext i
+  rcases h : Y.indexEquiv i with x | a <;> simp [mulVec, dotProduct, h]
+
+/-- **The vectors with zero coordinates on `X` are the images of the string inclusion.** -/
+theorem exists_stringIncl_mulVec_eq_iff (v : ι → R) :
+    (∃ t, Y.stringIncl *ᵥ t = v) ↔ ∀ x, v (Y.indexEquiv.symm (.inl x)) = 0 := by
+  simp only [stringIncl_mulVec]
+  refine ⟨?_, fun h ↦ ⟨fun a ↦ v (Y.indexEquiv.symm (.inr a)), funext fun i ↦ ?_⟩⟩
+  · rintro ⟨t, rfl⟩ x
+    simp
+  · rcases hi : Y.indexEquiv i with x | a <;>
+      obtain rfl := Y.indexEquiv.symm_apply_eq.2 hi.symm
+    · simp [h]
+    · simp
+
+section Fintype
+
+variable [Fintype ι]
+
+/-- Multiplying by the transpose of the string inclusion takes the rows on the string. -/
+theorem transpose_stringIncl_mul {n : Type*} (M : Matrix ι n R) :
+    Y.stringInclᵀ * M = M.submatrix (Y.indexEquiv.symm ∘ Sum.inr) id := by
+  have := Finite.of_equiv ι Y.indexEquiv
+  rw [stringIncl, transpose_submatrix, transpose_one, one_submatrix_mul]
+
+/-- **The transpose of the string inclusion is a left inverse**: it reads the string
+coordinates. -/
+@[simp] theorem transpose_stringIncl_mul_stringIncl : Y.stringInclᵀ * Y.stringIncl = 1 := by
+  rw [transpose_stringIncl_mul]
+  ext a b
+  simp [Matrix.one_apply]
+
+/-- **The rows of `J` at `X` are those of the identity**: the pairing of `x ∈ X` with a vector
+is its coordinate at `x`. -/
+theorem gram_mul_apply_symm_inl {n : Type*} (M : Matrix ι n R) (x : X) (k : n) :
+    (J * M) (Y.indexEquiv.symm (.inl x)) k = M (Y.indexEquiv.symm (.inl x)) k := by
+  let : Fintype X := @Fintype.sumLeft X (Fin m) (Fintype.ofEquiv ι Y.indexEquiv)
+  have h := congrFun (congrFun (submatrix_mul_equiv (gradedGram X m N)
+    (M.submatrix Y.indexEquiv.symm id) Y.indexEquiv Y.indexEquiv id) (Y.indexEquiv.symm (.inl x))) k
+  rw [← Y.gram_eq] at h
+  simpa [gradedGram_mul_apply_inl] using h
+
+/-- **The rows of `J` on the string** are those of the string block `gradedStringGram m N`. -/
+theorem transpose_stringIncl_mul_gram :
+    Y.stringInclᵀ * J = gradedStringGram m N * Y.stringInclᵀ := by
+  rw [transpose_stringIncl_mul]
+  ext a j
+  rcases h : Y.indexEquiv j with x | b <;> simp [Matrix.mul_apply, Y.gram_apply, h]
+
+/-- **The Gram matrix of the string** is the string block `gradedStringGram m N`. -/
+theorem transpose_stringIncl_mul_gram_mul_stringIncl :
+    Y.stringInclᵀ * J * Y.stringIncl = gradedStringGram m N := by
+  have := Finite.of_equiv ι Y.indexEquiv
+  rw [transpose_stringIncl_mul, stringIncl, mul_submatrix_one, submatrix_submatrix]
+  ext a b
+  simp [Y.gram_apply]
+
+end Fintype
+
+/-! ### Change of rings -/
+
+variable {S : Type*} [NonAssocRing S] (f : R →+* S)
+
+/-- The image of a grading of `J` under a ring homomorphism `f`: a grading of `J.map f` by
+`(X, m, f N, f c)`, with the same identification. -/
+def map : (J.map f).Grading X m (f N) (f c) where
+  indexEquiv := Y.indexEquiv
+  gram_eq := by rw [← TauCeti.gradedGram_map, submatrix_map, ← Y.gram_eq]
+
+/-- The image of a grading has the same identification. -/
+@[simp] theorem map_indexEquiv : (Y.map f).indexEquiv = Y.indexEquiv := (rfl)
+
+/-- The image of a grading has the same grades. -/
+@[simp] theorem grade_map : (Y.map f).grade = Y.grade := (rfl)
+
+/-- The string inclusion of the image of a grading is the image of the string inclusion. -/
+@[simp] theorem stringIncl_map : (Y.map f).stringIncl = Y.stringIncl.map f := by
+  ext i a
+  simp [apply_ite f]
+
+end NonAssocRing
+
+/-- The shift of the image of a grading is the image of the shift. -/
+@[simp] theorem shift_map [Ring R] {S : Type*} [Ring S] {J : Matrix ι ι R} {N c : R}
+    (Y : J.Grading X m N c) (f : R →+* S) : (Y.map f).shift = Y.shift.map f := by
+  rw [shift_def, shift_def, map_indexEquiv, ← submatrix_map, gradedShift_map]
+
+end Grading
+
+end Matrix

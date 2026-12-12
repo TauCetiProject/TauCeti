@@ -340,8 +340,8 @@ theorem Smooth.exists_openPartialHomeomorph_points [Smooth K A] (x : A →ₐ[K]
   obtain ⟨s, hs, hst⟩ := Smooth.exists_span_eq_top_isStandardSmooth K A
   obtain ⟨g, hg, hxg⟩ : ∃ g ∈ s, x g ≠ 0 := by
     by_contra! h
-    have hle : Ideal.span s ≤ RingHom.ker x := Ideal.span_le.2 h
-    have h1 : (1 : A) ∈ RingHom.ker x := hle (hs ▸ Submodule.mem_top)
+    have hle : Ideal.span s ≤ RingHom.ker (x : A →+* K) := Ideal.span_le.2 h
+    have h1 : (1 : A) ∈ RingHom.ker (x : A →+* K) := hle (hs ▸ Submodule.mem_top)
     simp at h1
   have := hst g hg
   let j : (Localization.Away g →ₐ[K] K) → A →ₐ[K] K :=

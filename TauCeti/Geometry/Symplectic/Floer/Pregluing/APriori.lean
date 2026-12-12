@@ -294,7 +294,7 @@ theorem eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue_of_neck {ι : Type*
       (∀ z ∈ Icc (R k + T) b ×ˢ Icc 0 1, ‖w k z - xp z.2‖ ≤ δ) ∧
       ∫ z in Icc (R k + T) b ×ˢ Icc 0 1,
         ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) z ≤ δ)
-    (p : ℝ≥0∞) :
+    (p : ℝ≥0∞) (hp : p ≠ 0) :
     (∀ᶠ k in l, MemLp (jet (w k - preglue x u v (R k))) p stripMeasure) ∧
       Tendsto (fun k ↦ eLpNorm (jet (w k - preglue x u v (R k))) p stripMeasure) l (𝓝 0) := by
   obtain ⟨C, κ, hκ, ρ, hρ, hwx, hwm, hwp⟩ :=
@@ -311,7 +311,7 @@ theorem eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue_of_neck {ι : Type*
     simpa only [mul_neg, neg_neg] using hle (d := -d) hC₁ hκ₁ (neg_nonneg.2 hd)
   have hC : max C 0 ≤ C' := le_max_left _ _
   have hC₀ : max C₀ 0 ≤ C' := le_max_right _ _
-  exact Floer.eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue (xm := xm) (xp := xp) p
+  exact Floer.eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue (xm := xm) (xp := xp) p hp
     (lt_min hκ hκ₀) hR
     (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH.of_le (by norm_num)) hx) hu hv
     (fun k ↦ (hw k).of_le (by norm_num)) hwu hdwu hwv hdwv
@@ -401,7 +401,7 @@ theorem eventually_exists_ae_eq_jet_sub_preglue_and_norm_le_of_neck {ι : Type*}
   obtain ⟨hmem, htend⟩ := eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue_of_neck hH hHper
     hW hJ hJper hK hKW hJt hx (by simpa using hxper 0) hnd hxm hxm1 hndm hxp hxp1 hndp
     (hu.of_le one_le_two) (hv.of_le one_le_two) hκ₀ hux hum hvx hvxp hR hw hwper hwK hwF hwu hdwu
-    hwv hdwv hneck hendm hendp p
+    hwv hdwv hneck hendm hendp p (zero_lt_one.trans_le Fact.out).ne'
   -- `w_k - w_{R_k}` is `C²` and of period one in `t`.
   have hx2 : ContDiff ℝ 2 x :=
     ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1) (hH.of_le (by norm_num)) hx

@@ -118,8 +118,8 @@ theorem restrictMultiples_idem (μ : D(ℤ_[p], R)) :
   congr 2
   ext x
   by_cases hx : (p : ℤ_[p]) ∣ x
-  · rw [ContinuousMap.mul_apply, pMultiplesIndicator_eq_one hx, one_mul]
-  · rw [ContinuousMap.mul_apply, pMultiplesIndicator_eq_zero hx, zero_mul]
+  · rw [mul_apply, pMultiplesIndicator_eq_one hx, one_mul]
+  · rw [mul_apply, pMultiplesIndicator_eq_zero hx, zero_mul]
 
 /-- Restriction of a measure on `ℤ_p` to the units `ℤ_pˣ`, extended by zero on the ambient carrier:
 weighting by the characteristic function `1 - χ` of `ℤ_pˣ`. -/
@@ -208,7 +208,7 @@ theorem unitRestriction_idem (μ : D(ℤ_[p], R)) :
 /-- The unit restriction scales a Dirac measure by the characteristic function of `ℤ_pˣ`. -/
 theorem unitRestriction_dirac (x : ℤ_[p]) :
     unitRestriction (dirac R x) = (1 - pMultiplesIndicator p R x) • dirac R x := by
-  rw [unitRestriction_eq_weight, weight_dirac, ContinuousMap.sub_apply, ContinuousMap.one_apply]
+  rw [unitRestriction_eq_weight, weight_dirac, sub_apply, one_apply]
 
 /-- The unit restriction kills a Dirac measure at a multiple of `p`. -/
 @[simp]

@@ -92,8 +92,8 @@ private theorem completedDpow_mem {x : AdicCompletion J R}
   obtain ⟨a, ha, hax⟩ := AdicCompletion.exists_mem_mk_eq_evalₐ hx 1
   have heq := evalₐ_completedDpow γ hJ hx ha hax.symm n
   have hd : completedDpow γ hJ n x - algebraMap R _ (γ.dpow n a) ∈
-      RingHom.ker (evalₐ J 1) := by
-    rw [RingHom.mem_ker, map_sub, (evalₐ J 1).commutes,
+      RingHom.ker (evalₐ J 1 : AdicCompletion J R →+* R ⧸ J ^ 1) := by
+    rw [RingHom.mem_ker, RingHom.coe_coe, map_sub, (evalₐ J 1).commutes,
       Ideal.Quotient.algebraMap_eq, heq, sub_self]
   rw [ker_evalₐ_eq_map_pow hfg, pow_one] at hd
   simpa only [sub_add_cancel] using
@@ -175,7 +175,8 @@ theorem adicCompletion_dpow_sub_mem {x y : AdicCompletion J R}
     (hxy : x - y ∈ (J.map (algebraMap R (AdicCompletion J R))) ^ e) (n : ℕ) :
     (γ.adicCompletion hJ hfg).dpow n x - (γ.adicCompletion hJ hfg).dpow n y ∈
       (J.map (algebraMap R (AdicCompletion J R))) ^ e := by
-  rw [← Ideal.map_pow, ← ker_evalₐ_eq_map_pow hfg, RingHom.mem_ker, map_sub, sub_eq_zero] at hxy ⊢
+  rw [← Ideal.map_pow, ← ker_evalₐ_eq_map_pow hfg, RingHom.mem_ker, RingHom.coe_coe, map_sub,
+    sub_eq_zero] at hxy ⊢
   obtain ⟨a, ha, hax⟩ := AdicCompletion.exists_mem_mk_eq_evalₐ hx e
   rw [γ.evalₐ_adicCompletion_dpow hJ hfg hx ha hax.symm,
     γ.evalₐ_adicCompletion_dpow hJ hfg hy ha (hxy ▸ hax.symm)]
