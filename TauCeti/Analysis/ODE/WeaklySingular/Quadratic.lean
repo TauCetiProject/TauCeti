@@ -327,7 +327,7 @@ theorem exists_eq_add_integral_clm_apply_bilin
     (norm_rpow_smul_unweight_le κ w t ht).trans (hwM.trans (by gcongr)), fun t ht ↦ ?_⟩
   have ht' := Ioc_subset_Icc_self ht
   have h := DFunLike.congr_fun (congrArg inclₗᵢ hw) ⟨t, ht'⟩
-  rw [map_add, ContinuousMap.add_apply, inclₗᵢ_weight, hDt, ← smul_add,
+  rw [map_add, add_apply, inclₗᵢ_weight, hDt, ← smul_add,
     ← rpow_smul_unweight κ w] at h
   exact (smul_right_injective X (Real.rpow_pos_of_pos ht.1 κ).ne' h).symm
 

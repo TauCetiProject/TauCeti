@@ -112,7 +112,7 @@ theorem exists_continuousOn_eq_add_integral_clm_apply_bilin [CompleteSpace X]
   refine ⟨IccExtend hT w, (w.continuous.Icc_extend' (h := hT)).continuousOn, fun t _ ↦
     (ContinuousMap.norm_coe_le_norm _ _).trans (hwM.trans (by gcongr)), fun t ht ↦ ?_⟩
   have heq := DFunLike.congr_fun hw ⟨t, ht⟩
-  rw [ContinuousMap.add_apply, hDt] at heq
+  rw [add_apply, hDt] at heq
   simpa [IccExtend_of_mem hT _ ht, v] using heq.symm
 
 end TauCeti

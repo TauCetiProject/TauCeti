@@ -16,7 +16,6 @@ Distance to a span is the infimum of the errors of its finitely supported linear
 As the family and the point vary, this distance is upper semicontinuous, hence measurable.
 Continuity need not hold when the rank drops. For any finite linear combination, `‖c i‖` times
 the distance of `v i` from the span of the remaining vectors is bounded by `‖∑ j, c j • v j‖`.
-The distance from a point to any submodule is at most its norm (`Submodule.infDist_le_norm`).
 -/
 
 public section
@@ -57,12 +56,6 @@ theorem upperSemicontinuous_infDist_span_range [ContinuousConstSMul 𝕜 E]
   intro c
   exact (hx.sub (continuous_finsetSum c.support fun i _ ↦
     (hv i).const_smul (c i))).norm.upperSemicontinuous
-
-/-- The distance from a point to a submodule is at most the norm of the point, since the
-submodule contains `0`. -/
-theorem _root_.Submodule.infDist_le_norm (W : Submodule 𝕜 E) (x : E) :
-    infDist x (W : Set E) ≤ ‖x‖ := by
-  simpa using infDist_le_dist_of_mem (x := x) W.zero_mem
 
 end Semiring
 

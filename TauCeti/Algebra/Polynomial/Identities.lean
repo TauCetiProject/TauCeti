@@ -34,7 +34,7 @@ linearises the polynomial `f` from `x` to `x'` up to an error divisible by `d * 
 theorem mul_dvd_eval_sub_eval_sub_mul (f : R[X]) {d e t x x' : R} (hx : d ∣ x - t) (hde : d ∣ e)
     (hxx' : e ∣ x' - x) :
     d * e ∣ f.eval x' - f.eval x - f.derivative.eval t * (x' - x) := by
-  obtain ⟨c, hc⟩ := f.binomExpansion x (x' - x)
+  obtain ⟨c, hc⟩ := f.binom_expansion x (x' - x)
   rw [add_sub_cancel] at hc
   have h : f.eval x' - f.eval x - f.derivative.eval t * (x' - x) =
       (f.derivative.eval x - f.derivative.eval t) * (x' - x) + c * ((x' - x) * (x' - x)) := by

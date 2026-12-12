@@ -32,10 +32,11 @@ Where `cos t ≠ 0`, the first and second derivatives of `log (cos t)` are `-tan
 `-(1 / cos t ^ 2)` (`TauCeti.deriv_log_cos`, `TauCeti.iteratedDeriv_two_log_cos`).
 
 The derivative of `z ↦ sin (π z)` at an integer `n` is `π (−1)ⁿ`
-(`Complex.deriv_sin_pi_mul_intCast`).
+(`Complex.hasDerivAt_sin_pi_mul_intCast`, `Complex.deriv_sin_pi_mul_intCast`).
 
 The derivative of the complex cotangent is `-1 / sin z ^ 2` away from its poles
-(`Complex.hasDerivAt_cot`).
+(`Complex.hasDerivAt_cot`), so that of `z ↦ cot (π z)` is `-π / sin (π z) ^ 2`
+(`Complex.hasDerivAt_cot_pi_mul`).
 
 For every real exponent `p`, the map `(k, θ) ↦ (1 - k² sin² θ) ^ p` is smooth on the open set
 `{(k, θ) | k ^ 2 < 1}`, where its base is positive, and its partial derivative in `k` there is
@@ -63,11 +64,17 @@ namespace Complex
 
 open scoped Real
 
+/-- `z ↦ sin (π z)` has derivative `π (−1)ⁿ` at an integer `n`. -/
+theorem hasDerivAt_sin_pi_mul_intCast (n : ℤ) :
+    HasDerivAt (fun z : ℂ ↦ sin (π * z)) (π * (-1) ^ n) n :=
+  ((hasDerivAt_id' (n : ℂ)).const_mul (π : ℂ)).csin.congr_deriv <| by
+    rw [mul_comm (π : ℂ) n, cos_int_mul_pi]
+    ring
+
 /-- The derivative of `z ↦ sin (π z)` at an integer `n` is `π (−1)ⁿ`. -/
 theorem deriv_sin_pi_mul_intCast (n : ℤ) :
-    deriv (fun z : ℂ => sin (π * z)) n = π * (-1) ^ n := by
-  rw [deriv_csin (by fun_prop), deriv_const_mul_id,
-    mul_comm (π : ℂ) (n : ℂ), cos_int_mul_pi, mul_comm]
+    deriv (fun z : ℂ => sin (π * z)) n = π * (-1) ^ n :=
+  (hasDerivAt_sin_pi_mul_intCast n).deriv
 
 /-- The derivative of the complex cotangent at a point where the sine is nonzero. -/
 theorem hasDerivAt_cot {z : ℂ} (hz : sin z ≠ 0) : HasDerivAt cot (-1 / sin z ^ 2) z := by
@@ -76,6 +83,12 @@ theorem hasDerivAt_cot {z : ℂ} (hz : sin z ≠ 0) : HasDerivAt cot (-1 / sin z
   refine ((hasDerivAt_cos z).fun_div (hasDerivAt_sin z) hz).congr_deriv ?_
   congr 1
   linear_combination -(sin_sq_add_cos_sq z)
+
+/-- Where `sin (π z) ≠ 0`, the function `w ↦ cot (π w)` has derivative `-π / sin (π z) ^ 2` at
+`z`. -/
+theorem hasDerivAt_cot_pi_mul {z : ℂ} (hz : sin (π * z) ≠ 0) :
+    HasDerivAt (fun w ↦ cot (π * w)) (-π / sin (π * z) ^ 2) z :=
+  ((hasDerivAt_cot hz).comp z ((hasDerivAt_id' z).const_mul (π : ℂ))).congr_deriv (by ring)
 
 end Complex
 

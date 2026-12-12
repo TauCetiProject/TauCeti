@@ -250,9 +250,11 @@ instance : CompleteLattice (DeformationProblem Λ ρbar) where
 /-- If the kernel of `f : A ⟶ B` is contained in that of `g : A ⟶ C` and the pushforward of `ρ`
 along `f` satisfies `D`, then so does its pushforward along `g`. -/
 theorem map_mem_of_ker_le (f : A ⟶ B) (g : A ⟶ C)
-    (h : RingHom.ker f.hom.left.hom ≤ RingHom.ker g.hom.left.hom) {ρ : Lift ρbar A}
+    (h : RingHom.ker (f.hom.left.hom : A.obj.left →+* B.obj.left) ≤
+      RingHom.ker (g.hom.left.hom : A.obj.left →+* C.obj.left)) {ρ : Lift ρbar A}
     (hρ : Lift.map f ρ ∈ D.obj B) : Lift.map g ρ ∈ D.obj C := by
-  have hI : RingHom.ker f.hom.left.hom ≠ ⊤ := RingHom.ker_ne_top _
+  have hI : RingHom.ker (f.hom.left.hom : A.obj.left →+* B.obj.left) ≠ ⊤ :=
+    RingHom.ker_ne_top _
   -- `f` factors through `A ⧸ ker f` by an injective morphism, along which `ρ` descends.
   have hq : Lift.map (A.toQuotient _ hI) ρ ∈ D.obj _ := by
     refine D.mem_of_map_mem (quotientLift hI f le_rfl) ?_ ?_
@@ -265,7 +267,9 @@ theorem map_mem_of_ker_le (f : A ⟶ B) (g : A ⟶ C)
 quotient of `A` by the kernel of `f` does. -/
 theorem map_mem_iff_map_toQuotient_mem (f : A ⟶ B) {ρ : Lift ρbar A} :
     Lift.map f ρ ∈ D.obj B ↔
-      Lift.map (A.toQuotient _ (RingHom.ker_ne_top f.hom.left.hom)) ρ ∈ D.obj _ :=
+      Lift.map
+        (A.toQuotient _ (RingHom.ker_ne_top (f.hom.left.hom : A.obj.left →+* B.obj.left))) ρ ∈
+        D.obj _ :=
   ⟨D.map_mem_of_ker_le f _ (ker_toQuotient _ _ _).ge,
     D.map_mem_of_ker_le _ f (ker_toQuotient _ _ _).le⟩
 
@@ -273,12 +277,14 @@ theorem map_mem_iff_map_toQuotient_mem (f : A ⟶ B) {ρ : Lift ρbar A} :
 every `g` whose kernel contains `ker f₁ ⊓ ker f₂`. -/
 theorem map_mem_of_inf_ker_le {B₁ B₂ : ArtinLocalAlg Λ k} (f₁ : A ⟶ B₁) (f₂ : A ⟶ B₂)
     (g : A ⟶ C)
-    (h : RingHom.ker f₁.hom.left.hom ⊓ RingHom.ker f₂.hom.left.hom ≤ RingHom.ker g.hom.left.hom)
+    (h : RingHom.ker (f₁.hom.left.hom : A.obj.left →+* B₁.obj.left) ⊓
+        RingHom.ker (f₂.hom.left.hom : A.obj.left →+* B₂.obj.left) ≤
+      RingHom.ker (g.hom.left.hom : A.obj.left →+* C.obj.left))
     {ρ : Lift ρbar A} (h₁ : Lift.map f₁ ρ ∈ D.obj B₁) (h₂ : Lift.map f₂ ρ ∈ D.obj B₂) :
     Lift.map g ρ ∈ D.obj C := by
   -- Glue the quotients by the two kernels over the quotient by their sum.
-  set I := RingHom.ker f₁.hom.left.hom
-  set J := RingHom.ker f₂.hom.left.hom
+  set I := RingHom.ker (f₁.hom.left.hom : A.obj.left →+* B₁.obj.left)
+  set J := RingHom.ker (f₂.hom.left.hom : A.obj.left →+* B₂.obj.left)
   have hI : I ≠ ⊤ := RingHom.ker_ne_top _
   have hJ : J ≠ ⊤ := RingHom.ker_ne_top _
   have hIJ : I ⊔ J ≠ ⊤ :=
@@ -295,7 +301,8 @@ theorem map_mem_of_inf_ker_le {B₁ B₂ : ArtinLocalAlg Λ k} (f₁ : A ⟶ B�
     (by rw [toQuotient_comp_quotientLift, toQuotient_comp_quotientLift])
   have hφ₁ : φ ≫ pullbackFst q₁ q₂ hq₂ = A.toQuotient I hI := hsq.lift_fst _ _ _
   have hφ₂ : φ ≫ pullbackSnd q₁ q₂ hq₂ = A.toQuotient J hJ := hsq.lift_snd _ _ _
-  have hker : RingHom.ker φ.hom.left.hom ≤ I ⊓ J :=
+  have hker : RingHom.ker (φ.hom.left.hom : A.obj.left →+* (pullback q₁ q₂ hq₂).obj.left) ≤
+      I ⊓ J :=
     le_inf ((ker_le_ker_comp φ _).trans_eq (by rw [hφ₁, ker_toQuotient]))
       ((ker_le_ker_comp φ _).trans_eq (by rw [hφ₂, ker_toQuotient]))
   have hφ : Lift.map φ ρ ∈ D.obj _ := by
@@ -310,7 +317,8 @@ theorem map_mem_of_inf_ker_le {B₁ B₂ : ArtinLocalAlg Λ k} (f₁ : A ⟶ B�
 does its pushforward along every `g` whose kernel contains the intersection of their kernels. -/
 theorem map_mem_of_biInf_ker_le {ι : Type*} {B : ι → ArtinLocalAlg Λ k} (f : ∀ i, A ⟶ B i)
     (s : Finset ι) (g : A ⟶ C)
-    (h : ⨅ i ∈ s, RingHom.ker (f i).hom.left.hom ≤ RingHom.ker g.hom.left.hom)
+    (h : ⨅ i ∈ s, RingHom.ker ((f i).hom.left.hom : A.obj.left →+* (B i).obj.left) ≤
+      RingHom.ker (g.hom.left.hom : A.obj.left →+* C.obj.left))
     {ρ : Lift ρbar A} (hρ : ∀ i ∈ s, Lift.map (f i) ρ ∈ D.obj (B i)) :
     Lift.map g ρ ∈ D.obj C := by
   classical
@@ -320,7 +328,7 @@ theorem map_mem_of_biInf_ker_le {ι : Type*} {B : ι → ArtinLocalAlg Λ k} (f 
     exact absurd h (RingHom.ker_ne_top _)
   | insert i s _ ih =>
     rw [Finset.iInf_insert] at h
-    by_cases hJ : ⨅ j ∈ s, RingHom.ker (f j).hom.left.hom = ⊤
+    by_cases hJ : ⨅ j ∈ s, RingHom.ker ((f j).hom.left.hom : A.obj.left →+* (B j).obj.left) = ⊤
     · rw [hJ, inf_top_eq] at h
       exact D.map_mem_of_ker_le (f i) g h (hρ i (Finset.mem_insert_self i s))
     · refine D.map_mem_of_inf_ker_le (f i) (A.toQuotient _ hJ) g
@@ -330,20 +338,24 @@ theorem map_mem_of_biInf_ker_le {ι : Type*} {B : ι → ArtinLocalAlg Λ k} (f 
 /-- If the pushforwards of `ρ` along a family of morphisms `f i` satisfy `D`, then so does its
 pushforward along every `g` whose kernel contains the intersection of their kernels. -/
 theorem map_mem_of_iInf_ker_le {ι : Type*} {B : ι → ArtinLocalAlg Λ k} (f : ∀ i, A ⟶ B i)
-    (g : A ⟶ C) (h : ⨅ i, RingHom.ker (f i).hom.left.hom ≤ RingHom.ker g.hom.left.hom)
+    (g : A ⟶ C) (h : ⨅ i, RingHom.ker ((f i).hom.left.hom : A.obj.left →+* (B i).obj.left) ≤
+      RingHom.ker (g.hom.left.hom : A.obj.left →+* C.obj.left))
     {ρ : Lift ρbar A} (hρ : ∀ i, Lift.map (f i) ρ ∈ D.obj (B i)) : Lift.map g ρ ∈ D.obj C := by
   -- An intersection of ideals of the Artinian ring `A` is already a finite intersection.
-  have hc : IsCompactElement (OrderDual.toDual (RingHom.ker g.hom.left.hom)) :=
+  have hc : IsCompactElement
+      (OrderDual.toDual (RingHom.ker (g.hom.left.hom : A.obj.left →+* C.obj.left))) :=
     isSupFiniteCompact_iff_all_elements_compact.mp WellFoundedGT.isSupFiniteCompact _
   obtain ⟨s, hs⟩ := hc.exists_finset_of_le_iSup
-    (fun i ↦ OrderDual.toDual (RingHom.ker (f i).hom.left.hom)) h
+    (fun i ↦ OrderDual.toDual (RingHom.ker ((f i).hom.left.hom : A.obj.left →+* (B i).obj.left)))
+    h
   exact D.map_mem_of_biInf_ker_le f s g hs fun i _ ↦ hρ i
 
 /-- A lift satisfies a deformation problem exactly when its pushforwards along a family of
 morphisms whose kernels have zero intersection all do. None of the morphisms needs to be
 injective, and the family need not be finite. -/
 theorem mem_iff_forall_map_mem {ι : Type*} {B : ι → ArtinLocalAlg Λ k} (f : ∀ i, A ⟶ B i)
-    (hf : ⨅ i, RingHom.ker (f i).hom.left.hom = ⊥) {ρ : Lift ρbar A} :
+    (hf : ⨅ i, RingHom.ker ((f i).hom.left.hom : A.obj.left →+* (B i).obj.left) = ⊥)
+    {ρ : Lift ρbar A} :
     ρ ∈ D.obj A ↔ ∀ i, Lift.map (f i) ρ ∈ D.obj (B i) := by
   refine ⟨fun hρ i ↦ D.map_mem (f i) hρ, fun hρ ↦ ?_⟩
   simpa using D.map_mem_of_iInf_ker_le f (𝟙 A) (hf.trans_le bot_le) hρ
