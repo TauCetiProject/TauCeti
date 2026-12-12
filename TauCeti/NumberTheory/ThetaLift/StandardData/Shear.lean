@@ -64,12 +64,6 @@ variable {A C E b a p : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalR
   [NormedField C] [NormedSpace ℝ C] [CompleteSpace C] [AddCommGroup E] [Module ℝ E]
   [Fintype b] [Fintype a] [Fintype p] [DecidableEq b]
 
-omit [TopologicalSpace A] [IsTopologicalRing A] in
-/-- Taking values in `A` commutes with matrix multiplication over a subring `O`. -/
-theorem matrix_map_val_mul {m n l : Type*} [Fintype n] (O : Subring A) (x : Matrix m n O)
-    (y : Matrix n l O) : (x * y).map Subtype.val = x.map Subtype.val * y.map Subtype.val :=
-  Matrix.map_mul (f := O.subtype)
-
 /-- Let `O` be a compact subring of `A`, `s` an integral matrix, and `u`, `r` matrices with
 `s * u = 0` and `r * u = 0`. If an `ℝ`-linear map `Λ` is invariant under the shears
 `Ψ ↦ Ψ (· + u * z * s * ·)` of the members of a set `M` of locally constant, compactly supported
@@ -113,12 +107,14 @@ theorem map_shear_standardColDatum_eq (O : Subring A) (hO : IsCompact (O : Set A
     obtain ⟨ρ, hρ⟩ := hy
     obtain ⟨y₀, hy₀, hdet⟩ := (O.standardColDatum_ne_zero_iff χ s).1 hρ
     have hsy : s' * y = (s * y₀).map Subtype.val := by
-      rw [matrix_map_val_mul, hy₀, Matrix.mul_add, ← Matrix.mul_assoc, hsu, Matrix.zero_mul,
-        add_zero]
+      rw [show (s * y₀).map Subtype.val = s' * y₀.map Subtype.val from
+          Matrix.map_mul (f := O.subtype), hy₀, Matrix.mul_add, ← Matrix.mul_assoc, hsu,
+        Matrix.zero_mul, add_zero]
     let t₀ : S := y₀ * (s * y₀)⁻¹
     have ht₀ : t₀.map Subtype.val * (s' * y) = y + u * ρ := by
-      rw [hsy, ← matrix_map_val_mul, Matrix.mul_assoc, nonsing_inv_mul _ hdet, Matrix.mul_one,
-        hy₀]
+      rw [hsy, ← show (t₀ * (s * y₀)).map Subtype.val =
+          t₀.map Subtype.val * (s * y₀).map Subtype.val from Matrix.map_mul (f := O.subtype),
+        Matrix.mul_assoc, nonsing_inv_mul _ hdet, Matrix.mul_one, hy₀]
     have h_shift (t : S) : τ t y + u * (r * τ t y) = τ (t + t₀) y := by
       simp [τ, Matrix.map_add Subtype.val (fun (_ _ : O) ↦ rfl) t t₀, Matrix.add_mul,
         Matrix.mul_add, Matrix.mul_assoc, ht₀, ← Matrix.mul_assoc r u, hru, add_assoc]
