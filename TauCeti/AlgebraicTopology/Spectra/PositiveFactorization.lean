@@ -200,7 +200,7 @@ instance hasSmallObjectArgument_cellsFrom_J (d : ℕ) :
 
 /-- The levels of a free module generated above degree `m` are initial in degree `m`.
 In the shuffle coproduct every complementary block has size at most `m`. -/
-noncomputable def isInitial_moduleLevel_free (R : SymmetricSequence.{0}) [MonObj R]
+noncomputable def isInitialModuleLevelFree (R : SymmetricSequence.{0}) [MonObj R]
     (K : PointedSSet.{0}) {m n : ℕ} (h : m < n) :
     IsInitial ((moduleLevel R m).obj ((freeMod R).obj ((free n).obj K))) := by
   let G := (free n).obj K
@@ -242,8 +242,8 @@ theorem isIso_moduleLevel_of_llp_levelsFrom_isomorphisms
     rw [cellsFrom, iSup_iff] at hg
     obtain ⟨n, @⟨U, V, f, _⟩⟩ := hg
     have hn := lt_of_lt_of_le hm n.property
-    exact isIso_of_isInitial (isInitial_moduleLevel_free R (addBasepoint.obj U) hn)
-      (isInitial_moduleLevel_free R (addBasepoint.obj V) hn) _
+    exact isIso_of_isInitial (isInitialModuleLevelFree R (addBasepoint.obj U) hn)
+      (isInitialModuleLevelFree R (addBasepoint.obj V) hn) _
   rw [rlp_cellsFrom, rlp_simplexIsoTests] at h
   exact h i hi
 
