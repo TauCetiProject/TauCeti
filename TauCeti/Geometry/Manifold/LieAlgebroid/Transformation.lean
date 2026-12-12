@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.LieAlgebroid.LieAlgebraBundle.Basic
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Tangent
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 
 /-!
@@ -87,8 +86,7 @@ def transformationAnchor :
 `Bundle.Trivial M 𝔤`, linear over `C^∞⟮I, M; ℝ⟯`. -/
 def transformationAnchorField : Cₛ^∞⟮I; TrivialModel ℝ 𝔤, Bundle.Trivial M 𝔤⟯ →ₗ[C^∞⟮I, M; ℝ⟯]
     Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯ :=
-  have h := (contMDiff_hom_bundle_iff _).1 (transformationAnchor α₀).contMDiff
-  ContMDiffSection.mapFunctionLinearMap (fun x ↦ (transformationAnchor α₀ x).toLinearMap) h
+  (transformationAnchor α₀).clmApplyLinearMap
 
 @[simp] theorem transformationAnchorField_apply
     (a : Cₛ^∞⟮I; TrivialModel ℝ 𝔤, Bundle.Trivial M 𝔤⟯) (x : M) :

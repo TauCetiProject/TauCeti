@@ -11,8 +11,10 @@ public import Mathlib.Probability.Kernel.Posterior
 /-!
 # Posterior kernels at atoms and under invariance
 
-Bayes' formula determines the posterior mass of each parameter atom at every observation
-of positive marginal mass. Neither the parameter space nor the observation space needs to
+Bayes' formula determines the posterior at every observation of positive marginal mass: the
+posterior mass of a measurable set `s` of parameters at an atom `x` of the observations is
+`∫⁻ ω in s, κ ω {x} ∂μ / (κ ∘ₘ μ) {x}`, and in particular that of each parameter atom is the joint
+mass divided by the marginal mass. Neither the parameter space nor the observation space needs to
 be countable. In particular, the formula evaluates reverse transition probabilities of a
 Markov chain at atoms of its marginal law.
 
@@ -34,6 +36,21 @@ variable {Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X]
   [StandardBorelSpace Ω] [Nonempty Ω]
   {κ : Kernel Ω X} [IsFiniteKernel κ] {μ : Measure Ω} [IsFiniteMeasure μ]
 
+/-- **Bayes' formula at an atom of the observation space.** At an observation `x` with nonzero
+marginal mass, the posterior mass of a measurable set `s` of parameters is the joint mass of
+`s × {x}`, `∫⁻ ω in s, κ ω {x} ∂μ`, divided by the marginal mass of `x`. At a zero-mass
+observation the joint-law identity does not determine the posterior, so that case is excluded. -/
+theorem posterior_apply_eq_setLIntegral_div [MeasurableSingletonClass X] {x : X}
+    (hx : (κ ∘ₘ μ) {x} ≠ 0) {s : Set Ω} (hs : MeasurableSet s) :
+    (κ†μ) x s = (∫⁻ ω in s, κ ω {x} ∂μ) / (κ ∘ₘ μ) {x} := by
+  apply (ENNReal.eq_div_iff hx (measure_ne_top _ _)).2
+  have h := congrArg (fun ν : Measure (X × Ω) ↦ ν ({x} ×ˢ s))
+    (compProd_posterior_eq_map_swap (κ := κ) (μ := μ))
+  simpa only [Measure.map_apply measurable_swap ((measurableSet_singleton x).prod hs),
+    Set.preimage_swap_prod, Measure.compProd_apply_prod (measurableSet_singleton x) hs,
+    Measure.compProd_apply_prod hs (measurableSet_singleton x), lintegral_singleton,
+    mul_comm] using h
+
 /-- **Bayes' formula at atoms.** At an observation with nonzero marginal mass, the posterior
 mass of a parameter atom is its joint mass with the observation divided by the marginal mass.
 At a zero-mass observation the joint-law identity does not determine the posterior, so that
@@ -41,14 +58,8 @@ case is excluded. -/
 theorem posterior_apply_singleton_eq_div [MeasurableSingletonClass X] {x : X}
     (hx : (κ ∘ₘ μ) {x} ≠ 0) (ω : Ω) :
     (κ†μ) x {ω} = μ {ω} * κ ω {x} / (κ ∘ₘ μ) {x} := by
-  apply (ENNReal.eq_div_iff hx (measure_ne_top _ _)).2
-  have h := congrArg (fun ν : Measure (X × Ω) ↦ ν ({x} ×ˢ {ω}))
-    (compProd_posterior_eq_map_swap (κ := κ) (μ := μ))
-  simpa only [Measure.map_apply measurable_swap
-    ((measurableSet_singleton x).prod (measurableSet_singleton ω)), Set.preimage_swap_prod,
-    Measure.compProd_apply_prod (measurableSet_singleton x) (measurableSet_singleton ω),
-    Measure.compProd_apply_prod (measurableSet_singleton ω) (measurableSet_singleton x),
-    lintegral_singleton, mul_comm] using h
+  rw [posterior_apply_eq_setLIntegral_div hx (measurableSet_singleton ω), lintegral_singleton,
+    mul_comm]
 
 end ProbabilityTheory
 

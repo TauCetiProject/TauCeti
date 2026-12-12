@@ -21,6 +21,7 @@ import Mathlib.NumberTheory.Padics.RingHoms
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
+import TauCeti.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
@@ -163,9 +164,8 @@ of norm at most `1`. -/
 theorem integerRing_eq_subring : 𝒪[ℚ_[p]] = PadicInt.subring p := by
   ext x
   rw [Valuation.mem_integer_iff, PadicInt.mem_subring_iff]
-  rw [(ValuativeRel.isEquiv (ValuativeRel.valuation ℚ_[p]) Padic.mulValuation).le_one_iff_le_one]
-  simpa using (not_congr (Padic.norm_lt_norm_iff_mulValuation_lt
-    (x := (1 : ℚ_[p])) (y := x))).symm
+  rw [(ValuativeRel.isEquiv (ValuativeRel.valuation ℚ_[p]) Padic.mulValuation).le_one_iff_le_one,
+    Padic.mulValuation_le_one_iff]
 
 /-- The ring of integers of `ℚ_[p]` for its valuative relation is `ℤ_[p]`. -/
 noncomputable def integerRingEquiv : 𝒪[ℚ_[p]] ≃+* ℤ_[p] :=

@@ -73,7 +73,7 @@ exactly for the symmetric walk, zero for the deterministic walks, and `2 / 3` fo
 theorem integerWalk_markovChainLaw_dirac_setOf_hittingAfter_one_ne_top (p : unitInterval)
     (x : ℤ) :
     markovChainLaw (Measure.dirac x) (integerWalk p)
-        {ω | hittingAfter (fun n ω => ω n) {x} 1 ω ≠ ⊤} =
+        {ω | Function.hittingAfter ω {x} 1 ≠ ⊤} =
       ENNReal.ofReal (1 - |2 * (p : ℝ) - 1|) := by
   have h := (integerWalk p).tsum_pow_apply_singleton_self x
   rw [integerWalk_tsum_pow_apply_self_eq_inv, inv_inj] at h

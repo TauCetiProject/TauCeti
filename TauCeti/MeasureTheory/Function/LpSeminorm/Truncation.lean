@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.L2Space
+public import TauCeti.Data.Real.Truncation
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 
 /-!
-# Truncated second moments
+# Truncated moments and norm cutoffs
+
+The unit cutoff of an almost everywhere measurable real variable is in every `Lp` space of a
+finite measure (`AEMeasurable.memLp_truncOne_comp`).
 
 For a real square-integrable function `X` and a level `ε`, the truncated square
 `X ^ 2 𝟙{ε ≤ |X|}` is integrable (`MeasureTheory.MemLp.integrable_indicator_sq`), and on a
@@ -252,3 +256,13 @@ theorem MemLp.tendsto_mul_norm_integral_indicator_setOf_norm_le_nhds_zero
       _ = C * |w i / R i ^ k| := by rw [abs_div, abs_of_pos (pow_pos hR k)]; ring
 
 end MeasureTheory
+
+open MeasureTheory
+
+/-- The truncation `Real.truncOne ∘ X` of an almost everywhere measurable variable is in every
+`Lp` space of a finite measure; in particular it is integrable and square-integrable. -/
+theorem AEMeasurable.memLp_truncOne_comp {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsFiniteMeasure μ] {X : Ω → ℝ} (hX : AEMeasurable X μ) (p : ℝ≥0∞) :
+    MemLp (fun ω ↦ Real.truncOne (X ω)) p μ :=
+  MemLp.of_bound (Real.measurable_truncOne.comp_aemeasurable hX).aestronglyMeasurable 1
+    (ae_of_all _ fun ω ↦ by simpa only [Real.norm_eq_abs] using Real.abs_truncOne_le_one (X ω))

@@ -6,15 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.Flat.Simplex.Subdivision.AffineChain
-import TauCeti.Analysis.Distribution.Constancy.CompactSupport
+import TauCeti.Analysis.Distribution.TestFunction.Cone
 
 /-!
 # Subdivision preserves the oriented simplex current
 
 The difference between an oriented simplex current and the evaluation of its affine barycentric
-subdivision has zero boundary by induction. It also has compact support, so top-degree constancy
-implies equality on the entire model space. Affine naturality gives the same identity for every
-affine chain in a coordinate simplex.
+subdivision has zero boundary by induction. It also has compact support, so top-degree boundary
+uniqueness implies equality on the entire model space. Affine naturality gives the same identity
+for every affine chain in a coordinate simplex.
 
 ## References
 
@@ -56,8 +56,8 @@ private theorem coordinateCurrent_subdivision_simplex_succ {k : ℕ}
     dsimp only [T]
     rw [ContinuousLinearMap.sub_comp, coordinateCurrent_comp_extDerivCLM,
       coordinateCurrent_comp_extDerivCLM, hbd, ih, sub_self]
-  exact sub_eq_zero.1 (eq_zero_of_isCompact_dsupport_comp_extDerivCLM_eq_zero
-    (by simpa using isConnected_univ) finrank_euclideanSpace_fin hc (by simp) hd)
+  exact sub_eq_zero.1 (eq_of_comp_extDerivCLM_eq_of_isCompact_dsupport
+    (Q := T) (S := 0) (by simp) hc (subset_univ _) (by simp) (subset_univ _) (by simpa using hd))
 
 /-- Evaluation of an affine chain as a current is unchanged by barycentric subdivision. -/
 @[simp]

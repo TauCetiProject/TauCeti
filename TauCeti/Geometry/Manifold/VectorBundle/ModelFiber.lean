@@ -72,7 +72,7 @@ theorem mdifferentiableWithinAt_modelFiber_section_iff
     MDifferentiableWithinAt J (I.prod 𝓘(𝕜, G)) (fun z ↦ TotalSpace.mk' G (f z) (s z)) u y ↔
       MDifferentiableWithinAt J (I.prod 𝓘(𝕜, F)) (fun z ↦ TotalSpace.mk' F (f z) (s z)) u y := by
   let : FiberBundle G V := FiberBundle.ofModelFiberHomeomorph F L.toHomeomorph hi
-  rw [mdifferentiableWithinAt_totalSpace, mdifferentiableWithinAt_totalSpace]
+  rw [mdifferentiableWithinAt_totalSpace_iff, mdifferentiableWithinAt_totalSpace_iff]
   simp only [FiberBundle.trivializationAt_ofModelFiberHomeomorph_snd F L.toHomeomorph hi,
     ContinuousLinearEquiv.coe_toHomeomorph]
   refine and_congr_right fun _ ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩

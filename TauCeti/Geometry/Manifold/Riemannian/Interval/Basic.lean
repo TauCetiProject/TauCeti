@@ -51,6 +51,8 @@ reflection.
 * `TauCeti.eq_mvfderiv_subtypeVal_smul_one_Icc`: every tangent vector is a multiple of the unit
   tangent vector `1`; `TauCeti.norm_mvfderiv_Icc`: so the norm of the differential of a function is
   the absolute value of its value on `1`.
+* `ContinuousLinearMap.apply_eq_apply_add_smul_apply_one_Icc`: on a product `M × [a, b]`, a linear
+  map of tangent vectors is determined by its values on `(v, 0)` and on `(0, 1)`.
 * `TauCeti.IccZeroAddOne.inner_tangentSpace`, `TauCeti.IccZeroAddOne.norm_tangentSpace`,
   `TauCeti.IccZeroAddOne.norm_mvfderiv`: the same statements for the charts in the successor
   dimension `0 + 1`.
@@ -152,6 +154,27 @@ theorem eq_mvfderiv_subtypeVal_smul_one_Icc (x : Icc a b) (v : TangentSpace (�
     v = mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) x v • (1 : TangentSpace (𝓡∂ 1) x) := by
   apply injective_mvfderiv_subtypeVal_Icc x
   rw [map_smul, mvfderiv_subtypeVal_Icc_one, smul_eq_mul, mul_one]
+
+/-- A continuous linear map on the tangent space of a product `M × [a, b]` is determined by its
+values on the vectors `(v, 0)` and on the unit tangent vector `(0, 1)` of `[a, b]`: its value on
+`u` is its value on `(u.1, 0)` plus `ι'(u.2)` times its value on `(0, 1)`, where `ι'` is the
+differential of the inclusion of `[a, b]` into `ℝ`. -/
+theorem _root_.ContinuousLinearMap.apply_eq_apply_add_smul_apply_one_Icc {E H : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {J : ModelWithCorners ℝ E H}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {G : Type*} [AddCommGroup G] [Module ℝ G]
+    [TopologicalSpace G] {p : M × Icc a b} (L : TangentSpace (J.prod (𝓡∂ 1)) p →L[ℝ] G)
+    (u : TangentSpace (J.prod (𝓡∂ 1)) p) :
+    L u = L (u.1, (0 : EuclideanSpace ℝ (Fin 1))) +
+      mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) p.2 u.2 •
+        L ((0 : E), (1 : TangentSpace (𝓡∂ 1) p.2)) := by
+  let v₀ : TangentSpace (J.prod (𝓡∂ 1)) p := (u.1, (0 : EuclideanSpace ℝ (Fin 1)))
+  let e : TangentSpace (J.prod (𝓡∂ 1)) p := ((0 : E), (1 : TangentSpace (𝓡∂ 1) p.2))
+  set c := mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) p.2 u.2
+  -- The tangent space of the product is the product `E × ℝ¹`, with componentwise operations.
+  have hu : u = v₀ + c • e := Prod.ext (show u.1 = u.1 + c • (0 : E) by rw [smul_zero, add_zero])
+    ((eq_mvfderiv_subtypeVal_smul_one_Icc p.2 u.2).trans (zero_add _).symm)
+  calc L u = L (v₀ + c • e) := congrArg L hu
+    _ = L v₀ + c • L e := by rw [map_add, map_smul]
 
 /-- For the Euclidean metric of `[a, b]`, the differential of a function at `x` has norm the
 absolute value of its value on the unit tangent vector `1`. -/

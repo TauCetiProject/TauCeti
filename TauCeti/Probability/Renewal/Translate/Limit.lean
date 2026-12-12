@@ -138,8 +138,8 @@ theorem map_coe_conv_eq_self_of_tendsto_integral (hμ : μ {0} < 1) {ι : Type*}
   have hlim : Tendsto (fun i ↦ f (-t i)) l (𝓝 0) := by
     refine tendsto_const_nhds.congr' ?_
     filter_upwards [ht.eventually (eventually_gt_atTop (-a))] with i hi
-    exact (CompactlySupportedContinuousMap.eq_zero_of_enorm_le_indicator hf
-      fun h ↦ by linarith [h.1]).symm
+    have hnot : -t i ∉ Icc a b := fun h ↦ by linarith [h.1]
+    exact (by simpa [hnot] using hf (-t i) : f (-t i) = 0).symm
   have h1 : Tendsto (fun i ↦ ∫ z, ∫ x, f (x + z) ∂μ
       ∂μ.translatedRenewalMeasure (t i)) l (𝓝 (∫ x, f x ∂η)) := by
     have := (hη f).sub hlim

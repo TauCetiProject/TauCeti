@@ -7,14 +7,27 @@ module
 
 public import Mathlib.Basic.ENNReal.Real
 public import Mathlib.Order.Filter.AtTopBot.Basic
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Analysis.Normed.Group.Indicator
+import Mathlib.Analysis.Normed.Group.Real
+import Mathlib.Topology.Algebra.Indicator
 
 /-!
-# Truncating real numbers to `[-r, r]`
+# Truncating real numbers
 
 Truncating two reals to `[-r, r]` does not increase the positive part of their sum
 (`ENNReal.ofReal_max_neg_min_add_max_neg_min_le`), and a fixed real number is eventually unchanged
 by truncation to `[-n, n]` as `n → ∞` (`Real.eventually_max_neg_min_eq`).
+
+The closed-interval cutoff `Real.truncOne` is `x` on `[-1, 1]` and `0` outside. Its branch
+simp lemmas, absolute-value bounds, measurability and continuity away from `|x| = 1` support
+truncated moments and Lévy–Khintchine triplets.
+
+## References
+
+* O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Springer, 2021, Corollary 7.6,
+  p. 151, and Theorem 7.14, p. 157 (with `h = 1`).
 -/
 
 public section
@@ -38,3 +51,56 @@ theorem Real.eventually_max_neg_min_eq (a : ℝ) :
   filter_upwards [Filter.eventually_ge_atTop N] with n hn
   have hle : |a| ≤ n := hN.trans (Nat.cast_le.2 hn)
   simp only [min_eq_left (abs_le.1 hle).2, max_eq_right (abs_le.1 hle).1]
+
+noncomputable section
+
+open MeasureTheory Set
+
+namespace Real
+
+/-- The truncation `x 1{|x| ≤ 1}`: `x` on `[-1, 1]` and `0` outside. -/
+def truncOne (x : ℝ) : ℝ := (Icc (-1 : ℝ) 1).indicator id x
+
+/-- The defining formula of `truncOne`. -/
+theorem truncOne_def (x : ℝ) : truncOne x = (Icc (-1 : ℝ) 1).indicator id x := (rfl)
+
+/-- `truncOne x` is `x` if `|x| ≤ 1` and `0` otherwise. -/
+theorem truncOne_eq_ite (x : ℝ) : truncOne x = if |x| ≤ 1 then x else 0 := by
+  simp [truncOne_def, indicator_apply, abs_le]
+
+/-- `truncOne x = x` for `|x| ≤ 1`. -/
+@[simp]
+theorem truncOne_of_abs_le_one {x : ℝ} (hx : |x| ≤ 1) : truncOne x = x := by
+  simp [truncOne_eq_ite, hx]
+
+/-- `truncOne x = 0` for `1 < |x|`. -/
+@[simp]
+theorem truncOne_of_one_lt_abs {x : ℝ} (hx : 1 < |x|) : truncOne x = 0 := by
+  simp [truncOne_eq_ite, hx.not_ge]
+
+/-- The truncation is bounded by `1`: `|truncOne x| ≤ 1`. -/
+@[simp]
+theorem abs_truncOne_le_one (x : ℝ) : |truncOne x| ≤ 1 := by
+  rw [← norm_eq_abs, truncOne_def, norm_indicator_eq_indicator_norm]
+  exact indicator_apply_le' (fun hx ↦ by simpa [abs_le] using hx) fun _ ↦ zero_le_one
+
+/-- The truncation does not increase the absolute value: `|truncOne x| ≤ |x|`. -/
+theorem abs_truncOne_le_abs (x : ℝ) : |truncOne x| ≤ |x| := by
+  simpa only [norm_eq_abs, truncOne_def, id_eq] using
+    norm_indicator_le_norm_self (s := Icc (-1 : ℝ) 1) id x
+
+/-- The truncation is measurable. -/
+@[fun_prop]
+theorem measurable_truncOne : Measurable truncOne :=
+  measurable_id.indicator measurableSet_Icc
+
+/-- The truncation is continuous away from the boundary `|x| = 1`. -/
+@[fun_prop]
+theorem continuousAt_truncOne {x : ℝ} (hx : |x| ≠ 1) : ContinuousAt truncOne x := by
+  rw [funext truncOne_def]
+  apply continuous_id.continuousOn.continuousAt_indicator
+  rw [frontier_Icc (by norm_num : (-1 : ℝ) ≤ 1)]
+  simp only [mem_insert_iff, mem_singleton_iff, not_or]
+  constructor <;> rintro rfl <;> norm_num at hx
+
+end Real

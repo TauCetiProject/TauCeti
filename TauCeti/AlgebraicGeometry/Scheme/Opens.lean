@@ -19,8 +19,6 @@ This file records general-purpose facts about open subsets of schemes.
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.Scheme.instNonemptyTop` states that the whole space is a nonempty open
-  subset of any nonempty scheme.
 * `AlgebraicGeometry.Scheme.Opens.preirreducibleSpace` and
   `AlgebraicGeometry.Scheme.Opens.irreducibleSpace`: an open subscheme of a preirreducible scheme
   is preirreducible, and a nonempty open subscheme of an irreducible scheme is irreducible.
@@ -169,11 +167,9 @@ which are their intersections. -/
 lemma _root_.AlgebraicGeometry.Scheme.Hom.preimage_finite_product {Y : Scheme.{u}} (f : X ⟶ Y)
     {J : Type*} [Finite J] (U : J → Y.Opens) :
     f ⁻¹ᵁ ∏ᶜ U = ∏ᶜ fun j ↦ f ⁻¹ᵁ U j := by
-  classical
   have := Fintype.ofFinite J
-  exact (congrArg (f ⁻¹ᵁ ·) (CompleteLattice.finite_product_eq_finset_image_inf U id)).trans <|
-    (f.preimage_finset_inf _ U).trans
-      (CompleteLattice.finite_product_eq_finset_image_inf (fun j ↦ f ⁻¹ᵁ U j) id).symm
+  rw [CompleteLattice.finite_product_eq_finset_univ_inf, f.preimage_finset_inf,
+    CompleteLattice.finite_product_eq_finset_univ_inf]
 
 /-- Along an affine morphism, the inverse images of a family of opens whose nonempty finite
 intersections are affine again have affine nonempty finite intersections. -/
@@ -642,12 +638,6 @@ end
 
 namespace Scheme
 
-/-- The whole space is a nonempty open subset of a nonempty scheme. -/
-public instance instNonemptyTop {X : Scheme.{u}} [Nonempty X] :
-    Nonempty ((⊤ : X.Opens) : Type u) :=
-  let ⟨x⟩ := ‹Nonempty X›
-  ⟨⟨x, trivial⟩⟩
-
 /-- Let `𝒰` be an open cover of `X`. A subset `U` of `X` is dense if its preimage in every chart
 of `𝒰` contains a dense subset. -/
 public theorem _root_.AlgebraicGeometry.Scheme.OpenCover.dense_of_forall_dense_subset
@@ -846,7 +836,7 @@ theorem CommSq.rightSheafMap_app (h : CommSq i j f g) (U : Z.Opens) :
       j.appLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le := by
   -- Evaluate the underlying presheaf morphism through the sheaf wrapper.
   change ((TopCat.Presheaf.pushforward _ g.base).map j.c ≫ _ ≫ _ ≫ _).app _ = _
-  simp only [TopCat.Presheaf.comp_app, TopCat.Presheaf.Pushforward.comp_inv_app,
+  simp only [NatTrans.comp_app, TopCat.Presheaf.Pushforward.comp_inv_app,
     TopCat.Presheaf.pushforward_map_app']
   -- Use the native scheme section-ring presentation for the appLE composition law.
   change j.app (g ⁻¹ᵁ U) ≫ 𝟙 _ ≫ W.presheaf.map

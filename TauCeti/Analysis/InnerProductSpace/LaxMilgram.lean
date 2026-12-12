@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.LaxMilgram
+public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.Coercive
@@ -68,7 +69,8 @@ constructions.
   `RCLike` scalars, with norm bound `c⁻¹` under a lower norm bound `c * ‖u‖ ≤ ‖B♯ u‖`.
 * `InnerProductSpace.formSolutionMap` and `InnerProductSpace.formSolutionOperator`: canonical
   `𝕜`-linear `H`-forcing solution map and induced operator on `H`, with norm bounds, compactness
-  under compact `j`, Hermitian symmetry, nonnegativity of the real part of its quadratic form,
+  under compact `j`, Hermitian symmetry, nonnegativity of the real part of its quadratic form
+  (positivity for Hermitian forms),
   kernel characterization `(range j)ᗮ`, nonvanishing and injectivity on normed `H`, and
   self-adjointness, dense range, and invertibility of `1 + S` on a Hilbert space `H`.
 
@@ -657,6 +659,16 @@ theorem isSelfAdjoint_formSolutionOperator [CompleteSpace H] (B : V →L⋆[𝕜
     IsSelfAdjoint (formSolutionOperator B hB j) :=
   ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mpr
     (isSymmetric_formSolutionOperator B hB j hHermitian)
+
+/-- The solution operator of a Hermitian form with nonnegative diagonal real part,
+`0 ≤ re (B u u)`, is a positive operator: it is symmetric and `0 ≤ re ⟪S h, h⟫_𝕜`. -/
+theorem isPositive_formSolutionOperator (B : V →L⋆[𝕜] V →L[𝕜] 𝕜)
+    (hB : IsUnit (continuousLinearMapOfBilin B)) (j : V →L[𝕜] H)
+    (hHermitian : ∀ u v : V, B u v = star (B v u)) (hpos : ∀ u, 0 ≤ RCLike.re (B u u)) :
+    (formSolutionOperator B hB j).IsPositive :=
+  ⟨isSymmetric_formSolutionOperator B hB j hHermitian, fun h => by
+    rw [ContinuousLinearMap.reApplyInnerSelf_apply, inner_re_symm]
+    exact re_inner_formSolutionOperator_self_nonneg B hB hpos j h⟩
 
 /-- On a complete Hilbert space `H`, `1 + formSolutionOperator B hB j` is invertible whenever
 `0 ≤ re (B u u)` for all `u`. -/

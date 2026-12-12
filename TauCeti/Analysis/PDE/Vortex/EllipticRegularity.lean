@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.TestFunction
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.PDE.Vortex.EquationMap
 
 /-!
@@ -108,8 +109,8 @@ open scoped SchwartzMap LineDeriv RealInnerProductSpace ContDiff Topology
 
 private theorem abs_gaugeFixedZerothOrderMatrix_le (w : EuclideanSpace ℝ (Fin 4)) (i j : Fin 4) :
     |gaugeFixedZerothOrderMatrix w i j| ≤ ‖w‖ := by
-  have h (a : Fin 4) : |w a| ≤ ‖w‖ := by simpa using PiLp.norm_apply_le w a
-  fin_cases i <;> fin_cases j <;> simp [gaugeFixedZerothOrderMatrix, h]
+  fin_cases i <;> fin_cases j <;>
+    simp [gaugeFixedZerothOrderMatrix, EuclideanSpace.abs_apply_le_norm]
 
 private theorem continuous_gaugeFixedZerothOrderMatrix_apply (i j : Fin 4) :
     Continuous fun w : EuclideanSpace ℝ (Fin 4) ↦ gaugeFixedZerothOrderMatrix w i j := by
@@ -142,7 +143,7 @@ private theorem integral_inner_eq_sum {y : ℂ → EuclideanSpace ℝ (Fin 4)}
     ext z
     simp
   have hint (j : Fin 4) : Integrable (fun z ↦ η z j * u j z) volume :=
-    ((η.postcompCLM (EuclideanSpace.proj j)).memLp 2).integrable_mul (Lp.memLp (u j))
+    ((η.postcompCLM (EuclideanSpace.proj j)).memLp 2 two_ne_zero).integrable_mul (Lp.memLp (u j))
   simp_rw [hcpt, Lp.toTemperedDistribution_ofRealCLM_compLp_apply_postcompCLM, ← ofReal_sum]
   congr 1
   simp only [SchwartzMap.postcompCLM_apply, PiLp.proj_apply]
@@ -252,7 +253,7 @@ private theorem integral_inner_vacuumField_eq
   have hL : MemLp (K vacuumField η) 2 volume := by
     have hS : ⇑(hc.toSchwartzMap hη) = η := funext (HasCompactSupport.toSchwartzMap_toFun _ _)
     rw [show K vacuumField η = S (hc.toSchwartzMap hη) from funext fun z ↦ by rw [← hK, hS]]
-    exact (S _).memLp 2
+    exact (S _).memLp 2 two_ne_zero
   exact integral_inner_eq_integral_inner_sub_of_inner_eq_add (fun z ↦ hB x η z (y z))
     (hy.integrable_inner hL) (hf.integrable_inner hηL) (hzo.integrable_inner hηL) hweak
 

@@ -14,6 +14,7 @@ import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Basic
 import TauCeti.Analysis.Polynomial.MultipleRoots.ContDiff
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.Polynomial.Vieta.Indexed
+import TauCeti.Topology.Separation.Hausdorff
 
 /-!
 # Root branches of constant multiplicity of the Newton coefficient equation
@@ -213,18 +214,10 @@ theorem contDiffAt_and_eventually_conjWirtingerDeriv_add_add_eq_zero_of_eventual
       ∀ᶠ y in 𝓝 x, conjWirtingerDeriv (v w) y + v w y • ν y + conj (v w y) • μ y = 0 := by
   classical
   -- Near `x`, the branches through distinct roots of `P_x` stay distinct.
-  have hinj : ∀ᶠ y in 𝓝 x, Set.InjOn (fun w ↦ v w y) {w | w ∈ R x} := by
-    have h : ∀ᶠ y in 𝓝 x, ∀ w ∈ (R x).toFinset, ∀ w' ∈ (R x).toFinset,
-        w ≠ w' → v w y - v w' y ≠ 0 := by
-      refine (eventually_all_finset _).2 fun w hw ↦ (eventually_all_finset _).2 fun w' hw' ↦ ?_
-      rw [Multiset.mem_toFinset] at hw hw'
-      by_cases hww : w = w'
-      · exact Eventually.of_forall fun _ h ↦ (h hww).elim
-      · refine (((hvc w hw).sub (hvc w' hw')).eventually_ne ?_).mono fun _ h _ ↦ h
-        rwa [Pi.sub_apply, hvx w hw, hvx w' hw', sub_ne_zero]
-    filter_upwards [h] with y hy w hw w' hw' hvw
-    by_contra hww
-    exact hy w (Multiset.mem_toFinset.2 hw) w' (Multiset.mem_toFinset.2 hw') hww (sub_eq_zero.2 hvw)
+  have hinj : ∀ᶠ y in 𝓝 x, Set.InjOn (fun w ↦ v w y) {w | w ∈ R x} :=
+    (eventually_injOn_of_continuousAt (s := (R x).toFinset) fun w hw ↦
+      ⟨hvx w (Multiset.mem_toFinset.1 hw), hvc w (Multiset.mem_toFinset.1 hw)⟩).mono
+      fun _ hy ↦ by rwa [Multiset.coe_toFinset] at hy
   -- The branch through `w` is a root of `P_y` of the multiplicity of `w` in `R(x)`.
   have hmult : ∀ w ∈ R x, ∀ᶠ y in 𝓝 x,
       ((R y).map fun u ↦ X - C u).prod.rootMultiplicity (v w y) = (R x).count w := by

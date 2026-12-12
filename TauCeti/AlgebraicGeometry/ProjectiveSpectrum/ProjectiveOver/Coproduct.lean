@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
-public import TauCeti.AlgebraicGeometry.Limits.Coproduct
+public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Products.OverClass
 
 /-!

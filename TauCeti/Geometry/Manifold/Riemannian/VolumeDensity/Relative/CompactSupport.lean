@@ -60,14 +60,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {K : Set M}
 
 /-- Compactly supported integration against an evolving Riemannian volume is continuous
-when the integrand and the density relative to a fixed metric are jointly continuous. -/
+when the integrand weighted by the relative volume density is jointly continuous. -/
 theorem continuousOn_integral_riemannianVolume_of_isCompact
     (g₀ : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
     {P : Type*} [TopologicalSpace P]
     {g : P → ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x)}
     {u : P → M → ℝ} {s : Set P} (hK : IsCompact K)
-    (hρ : ContinuousOn (fun p : P × M ↦ relativeVolumeDensity g₀ (g p.1) p.2) (s ×ˢ univ))
-    (hu : ContinuousOn (uncurry u) (s ×ˢ univ))
+    (hweighted : ContinuousOn (fun p : P × M ↦
+      relativeVolumeDensity g₀ (g p.1) p.2 * u p.1 p.2) (s ×ˢ univ))
     (hzero : ∀ t ∈ s, ∀ x ∉ K, u t x = 0) :
     ContinuousOn (fun t ↦ ∫ x, u t x.ofWithMetric ∂riemannianVolume I (WithMetric (g t))) s := by
   let F (t : P) (x : WithMetric g₀) :=
@@ -77,7 +77,7 @@ theorem continuousOn_integral_riemannianVolume_of_isCompact
   have hp : Continuous (fun p : P × WithMetric g₀ ↦ (p.1, p.2.ofWithMetric)) :=
     continuous_fst.prodMk (WithMetric.continuous_ofWithMetric.comp continuous_snd)
   have hF : ContinuousOn (uncurry F) (s ×ˢ univ) :=
-    (hρ.mul hu).comp hp.continuousOn (fun _ hx ↦ ⟨hx.1, mem_univ _⟩)
+    hweighted.comp hp.continuousOn (fun _ hx ↦ ⟨hx.1, mem_univ _⟩)
   have hc := continuousOn_integral_of_compact_support
     (μ := riemannianVolume I (WithMetric g₀)) hK₀ hF
     (fun t x ht hx ↦ by simp only [F, hzero t ht x.ofWithMetric hx, mul_zero])

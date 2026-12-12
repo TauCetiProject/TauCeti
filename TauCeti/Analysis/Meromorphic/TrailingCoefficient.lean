@@ -21,7 +21,9 @@ Mathlib's `meromorphicTrailingCoeffAt_comp_add_const_eq_meromorphicTrailingCoeff
 trailing coefficient is invariant under translation of the variable. Scaling the variable by a
 nonzero constant `c` instead multiplies it by `c ^ n`, where `n` is the meromorphic order:
 `TauCeti.meromorphicTrailingCoeffAt_comp_mul_const`. Both are special cases of Mathlib's
-`MeromorphicAt.meromorphicTrailingCoeffAt_comp`.
+`MeromorphicAt.meromorphicTrailingCoeffAt_comp`. Taking `c = -1` shows that, when `2 ≠ 0` in
+`𝕜`, a meromorphic germ at zero invariant under negation has even finite order
+(`TauCeti.even_of_meromorphicOrderAt_eq_of_even`).
 
 At a real pole, real values bounded below to its right imply a positive real trailing
 coefficient: multiplication by the positive power cancelling the pole sends the lower bound to
@@ -149,5 +151,27 @@ theorem meromorphicTrailingCoeffAt_pos_of_eventually_real_bddBelow
   refine ⟨hRe.lt_of_ne ?_, hIm⟩
   intro he
   exact hF.meromorphicTrailingCoeffAt_ne_zero hfin (Complex.ext he.symm hIm)
+
+/-- Over a field of characteristic different from two, the finite order at zero of a germ
+invariant under negation is even. For a nonmeromorphic function the order is defined to be zero.
+Adapted from Tau Ceti PR #50388 by sqrt-of-2. -/
+theorem even_of_meromorphicOrderAt_eq_of_even [NeZero (2 : 𝕜)] {f : 𝕜 → E}
+    (he : ∀ᶠ z in 𝓝[≠] 0, f (-z) = f z) {k : ℤ} (hk : meromorphicOrderAt f 0 = k) : Even k := by
+  by_cases hf : MeromorphicAt f 0
+  case neg =>
+    rw [meromorphicOrderAt_of_not_meromorphicAt hf, ← WithTop.coe_zero, WithTop.coe_inj] at hk
+    simp [← hk]
+  have h := meromorphicTrailingCoeffAt_comp_mul_const (f := f) (x := 0) (c := -1)
+    (neg_ne_zero.mpr one_ne_zero)
+  have he' : f ∘ (· * (-1 : 𝕜)) =ᶠ[𝓝[≠] 0] f :=
+    he.mono fun z hz ↦ by simpa only [Function.comp_apply, mul_neg_one] using hz
+  rw [meromorphicTrailingCoeffAt_congr_nhdsNE he', zero_mul, hk, WithTop.untop₀_coe] at h
+  by_contra hn
+  rw [(Int.not_even_iff_odd.mp hn).neg_one_zpow, neg_smul, one_smul] at h
+  have hzero : (2 : 𝕜) • meromorphicTrailingCoeffAt f 0 = 0 := by
+    rw [two_smul]
+    exact eq_neg_iff_add_eq_zero.mp h
+  exact hf.meromorphicTrailingCoeffAt_ne_zero (hk.trans_ne WithTop.coe_ne_top)
+    ((smul_eq_zero.mp hzero).resolve_left (NeZero.ne _))
 
 end TauCeti

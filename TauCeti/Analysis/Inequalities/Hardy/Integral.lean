@@ -69,16 +69,8 @@ theorem hardy_deriv_le {p : ℝ} (hp : 1 < p) {F : ℝ → E}
     (hF0 : Tendsto F (𝓝[>] 0) (𝓝 0)) :
     ∫⁻ x in Ioi 0, (‖F x‖ₑ / ENNReal.ofReal x) ^ p ≤
       ENNReal.ofReal ((p / (p - 1)) ^ p) * ∫⁻ x in Ioi 0, ‖deriv F x‖ₑ ^ p := by
-  have hp0 : 0 < p := zero_lt_one.trans hp
-  have h := hardy_rpow_weight_le hp.le (ε := 0) (by linarith [inv_lt_one_of_one_lt₀ hp])
-    (f := fun t ↦ ‖deriv F t‖ₑ) (aestronglyMeasurable_deriv F _).eNorm
-  have hc : (1 - p⁻¹ - 0) ^ (-p) = (p / (p - 1)) ^ p := by
-    rw [sub_zero, (Real.HolderConjugate.conjExponent hp).one_sub_inv, Real.rpow_neg_eq_inv_rpow,
-      inv_inv, Real.conjExponent]
-  simp only [hc, zero_mul, Real.rpow_zero, ENNReal.ofReal_one, mul_one, zero_sub, mul_neg] at h
-  refine le_trans (setLIntegral_mono' measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_) h
-  rw [← ENNReal.ofReal_rpow_of_pos hx, ENNReal.rpow_neg, ENNReal.div_rpow_of_nonneg _ _ hp0.le,
-    div_eq_mul_inv]
+  refine le_trans (setLIntegral_mono' measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_)
+    (hardy_le hp (f := fun t ↦ ‖deriv F t‖ₑ) (aestronglyMeasurable_deriv F _).eNorm)
   gcongr
   exact eNorm_le_lintegral_Ioc_deriv_of_tendsto_nhdsGT hx (fun a ha ↦ hF a x ha.1 ha.2.le) hF0
 

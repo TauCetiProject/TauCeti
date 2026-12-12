@@ -25,11 +25,14 @@ Each of these Novikov fields is a topological field for its period topology
 unit, and its inverse is close to `a⁻¹`. On series, the embedding is the splitting followed by the
 reduction of the coefficients, and is continuous
 (`TauCeti.NovikovSeries.continuous_splitFractionReduction_comp_algebraMap`). So torsion is
-continuous in the period topology on each component where the limiting complex is acyclic, with a
-fixed nonvanishing square-minor chart: if the matrices of the differentials of a family of based
-complexes converge in the period topology, that is, agree below every period cutoff from some point
-on, then the components of their torsions converge to the components of the limiting torsion
-(`TauCeti.NovikovSeries.tendsto_splitFractionReduction_componentwiseReidemeisterTorsion`). This is
+continuous in the period topology on each component where the limiting complex is acyclic: if the
+matrices of the differentials of a family of based complexes converge in the period topology, that
+is, agree below every period cutoff from some point on, then the components of their torsions
+converge to the components of the limiting torsion on every component where the base change of the
+limiting complex is acyclic
+(`TauCeti.NovikovSeries.tendsto_splitFractionReduction_componentwiseReidemeisterTorsion`). No
+square-minor chart has to be supplied: an acyclic complex over a field has one after its bases
+are reordered (`HomologicalComplex.acyclic_iff_exists_det_torsionMinor_ne_zero`). This is
 the cutoff continuity of torsion of Hutchings: changes of the differentials of high period change
 the torsion only in high period. The same holds for the torsion of based two-periodic complexes,
 such as the Floer–Novikov complexes of symplectomorphisms
@@ -70,13 +73,12 @@ variable {R H F T : Type*} [CommRing R] [AddCommGroup H] [AddCommGroup F] [AddCo
 
 /-- **Cutoff continuity of torsion in a Novikov field component.** Let `C a` be bounded based
 complexes over `Nov(R, H, N)`, with fixed ranks, whose differential matrices converge in the period
-topology to those of `C₀`. If the base change of `C₀` to the Novikov field component at `𝔭` has a
-nonvanishing square-minor chart, then the components at `𝔭` of the torsions of the `C a`, read in
-the product of Novikov fields through `TauCeti.NovikovSeries.splitFractionReduction`, converge in
-the period topology to the component of the torsion of `C₀`. -/
+topology to those of `C₀`. If the base change of `C₀` to the Novikov field component at `𝔭` is
+acyclic, then the components at `𝔭` of the torsions of the `C a`, read in the product of Novikov
+fields through `TauCeti.NovikovSeries.splitFractionReduction`, converge in the period topology to
+the component of the torsion of `C₀`. -/
 theorem tendsto_splitFractionReduction_componentwiseReidemeisterTorsion
-    {n q p : ℤ → ℕ} {hn : ∀ i, n i = q i + p i} {hpq : ∀ j, p (j + 1) = q j}
-    {C : α → ChainComplex (ModuleCat (NovikovSeries R H N)) ℤ}
+    {n : ℤ → ℕ} {C : α → ChainComplex (ModuleCat (NovikovSeries R H N)) ℤ}
     {C₀ : ChainComplex (ModuleCat (NovikovSeries R H N)) ℤ}
     {c : ∀ a i, Basis (Fin (n i)) (NovikovSeries R H N) ((C a).X i)}
     {c₀ : ∀ i, Basis (Fin (n i)) (NovikovSeries R H N) (C₀.X i)}
@@ -86,9 +88,9 @@ theorem tendsto_splitFractionReduction_componentwiseReidemeisterTorsion
       l (𝓝 (LinearMap.toMatrix (c₀ (j + 1)) (c₀ j) (C₀.d (j + 1) j).hom r k)))
     (𝔭 : minimalPrimes (AddMonoidAlgebra R T))
     (hA : letI := (isField_fractionRing_quotient hinj 𝔭).toField
-      ∀ j, (torsionMinor (C₀.matrixBaseChangeBasis c₀
+      (C₀.matrixBaseChange c₀
         (((Pi.evalRingHom _ 𝔭).comp (splitFractionReduction hN hfin hinj Q)).comp
-          (algebraMap (NovikovSeries R H N) Q))) hn hpq j).det ≠ 0) :
+          (algebraMap (NovikovSeries R H N) Q))).Acyclic) :
     Tendsto (fun a ↦ splitFractionReduction hN hfin hinj Q
         ((C a).componentwiseReidemeisterTorsion (c a) (algebraMap _ Q)) 𝔭) l
       (𝓝 (splitFractionReduction hN hfin hinj Q
@@ -103,12 +105,12 @@ theorem tendsto_splitFractionReduction_componentwiseReidemeisterTorsion
 /-- **Cutoff continuity of the torsion of two-periodic complexes in a Novikov field component.**
 Let `C a` be based two-periodic complexes over `Nov(R, H, N)`, with fixed ranks, whose two
 differential matrices converge in the period topology to those of `C₀`. If the base change of `C₀`
-to the Novikov field component at `𝔭` has a nonvanishing square-minor chart, then the components at
-`𝔭` of the torsions of the `C a`, read in the product of Novikov fields through
+to the Novikov field component at `𝔭` is acyclic, then the components at `𝔭` of the torsions of
+the `C a`, read in the product of Novikov fields through
 `TauCeti.NovikovSeries.splitFractionReduction`, converge in the period topology to the component of
 the torsion of `C₀`. -/
 theorem tendsto_splitFractionReduction_componentwiseParityTorsion
-    {n q p : ZMod 2 → ℕ} {hn : ∀ i, n i = q i + p i} {hpq : ∀ i, p (i + 1) = q i}
+    {n : ZMod 2 → ℕ}
     {C : α → HomologicalComplex (ModuleCat (NovikovSeries R H N)) (ComplexShape.up (ZMod 2))}
     {C₀ : HomologicalComplex (ModuleCat (NovikovSeries R H N)) (ComplexShape.up (ZMod 2))}
     {c : ∀ a i, Basis (Fin (n i)) (NovikovSeries R H N) ((C a).X i)}
@@ -118,9 +120,9 @@ theorem tendsto_splitFractionReduction_componentwiseParityTorsion
       l (𝓝 (LinearMap.toMatrix (c₀ (i + 1)) (c₀ i) (C₀.d (i + 1) i).hom r k)))
     (𝔭 : minimalPrimes (AddMonoidAlgebra R T))
     (hA : letI := (isField_fractionRing_quotient hinj 𝔭).toField
-      ∀ i, (parityTorsionMinor (C₀.matrixBaseChangeBasis c₀
+      (C₀.matrixBaseChange c₀
         (((Pi.evalRingHom _ 𝔭).comp (splitFractionReduction hN hfin hinj Q)).comp
-          (algebraMap (NovikovSeries R H N) Q))) hn hpq i).det ≠ 0) :
+          (algebraMap (NovikovSeries R H N) Q))).Acyclic) :
     Tendsto (fun a ↦ splitFractionReduction hN hfin hinj Q
         ((C a).componentwiseParityTorsion (c a) (algebraMap _ Q)) 𝔭) l
       (𝓝 (splitFractionReduction hN hfin hinj Q

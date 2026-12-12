@@ -163,17 +163,17 @@ def lift {S : Type*} [CommRing S] [Algebra (MvPolynomial (Fin N) R) S]
     CircleAlgebra R N a →ₐ[MvPolynomial (Fin N) R] S :=
   Ideal.Quotient.liftₐ _ (aeval (Sum.elim x y)) (by
     intro p hp
-    apply RingHom.mem_ker.mp
-    apply ((circleIdeal_le_iff _).mpr ?_ :
-      circleIdeal R N a ≤ RingHom.ker (aeval (Sum.elim x y))) hp
-    intro r
-    apply RingHom.mem_ker.mpr
-    have hr := congrArg (fun p : Polynomial S ↦ p.coeff (r.val + 1)) h
-    simp only [chernPolynomial_coeff_succ] at hr
-    rw [circleRelation_def, map_sub, aeval_C, sub_eq_zero,
-      ← AlgHom.coe_toRingHom, RingHom.map_coeff_mul_chernPolynomial]
-    simpa only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, aeval_X,
-      Sum.elim_inl, Sum.elim_inr] using hr)
+    let f : CirclePolynomial R N a →+* S := aeval (R := MvPolynomial (Fin N) R) (Sum.elim x y)
+    have hle : circleIdeal R N a ≤ RingHom.ker f := by
+      refine (circleIdeal_le_iff _).mpr fun r ↦ ?_
+      apply RingHom.mem_ker.mpr
+      have hr := congrArg (fun p : Polynomial S ↦ p.coeff (r.val + 1)) h
+      simp only [chernPolynomial_coeff_succ] at hr
+      rw [show ⇑f = _ from RingHom.coe_coe _, circleRelation_def, map_sub, aeval_C, sub_eq_zero,
+        ← AlgHom.coe_toRingHom, RingHom.map_coeff_mul_chernPolynomial]
+      simpa only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, aeval_X,
+        Sum.elim_inl, Sum.elim_inr] using hr
+    exact (RingHom.mem_ker (f := f)).mp (hle hp))
 
 /-- Evaluation of a polynomial representative under the universal factorization map. -/
 @[simp] theorem lift_mk {S : Type*} [CommRing S] [Algebra (MvPolynomial (Fin N) R) S]

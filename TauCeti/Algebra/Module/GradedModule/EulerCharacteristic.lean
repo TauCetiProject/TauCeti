@@ -43,7 +43,8 @@ homology.
 
 * `TauCeti.InternalGrading.finrank_piece_eq_finrank_homology_piece_add`: in each degree, the rank
   of the piece is the rank of the homology plus the ranks of the boundaries in that degree and in
-  the degree `r` above.
+  the degree `r` above. This needs only the piece of that degree to be finitely generated, not
+  the whole module.
 * `TauCeti.InternalGrading.finsum_finrank_homology_piece_smul`: the weighted Euler–Poincaré
   identity.
 -/
@@ -79,15 +80,20 @@ private theorem map_subtype_ker_piece_inf_boundariesInKer (p : ι) :
   obtain ⟨y, rfl⟩ := hr
   exact LinearMap.congr_fun hd y
 
-variable [IsNoetherianRing K] [HasRankNullity.{v} K] [StrongRankCondition K] [Module.Finite K V]
+variable [IsNoetherianRing K] [HasRankNullity.{v} K] [StrongRankCondition K]
 
-/-- **The rank of a piece in terms of homology and boundaries.** In each degree `p`, the rank of
-the piece `V_p` is the rank of the homology `H_p` plus the ranks of the boundaries of degree `p`
-and of degree `p + r`. -/
-theorem finrank_piece_eq_finrank_homology_piece_add (p : ι) :
+/-- **The rank of a piece in terms of homology and boundaries.** In each degree `p` whose piece
+`V_p` is finitely generated, the rank of `V_p` is the rank of the homology `H_p` plus the ranks of
+the boundaries of degree `p` and of degree `p + r`. -/
+theorem finrank_piece_eq_finrank_homology_piece_add (p : ι) [Module.Finite K (G.piece p)] :
     finrank K (G.piece p) = finrank K ((G.homology hhom hd).piece p) +
       finrank K ↥(G.piece p ⊓ LinearMap.range d) +
       finrank K ↥(G.piece (p + r) ⊓ LinearMap.range d) := by
+  -- The cycles of degree `p` embed into `V_p`, so they are finitely generated too.
+  have : Module.Finite K ((G.ker hhom).piece p) :=
+    Module.Finite.of_injective (((LinearMap.ker d).subtype.domRestrict _).codRestrict (G.piece p)
+      fun z ↦ (G.mem_ker_piece hhom).1 z.property) fun z z' h ↦
+        Subtype.ext (Subtype.ext congr(($h : V)))
   -- Rank-nullity for `d` on `V_p`, whose image is `B_(p + r)` and whose kernel is `Z_p`.
   have hV := d.finrank_map_add_finrank_inf_ker (G.piece p)
   rw [hhom.map_piece_eq_inf_range] at hV

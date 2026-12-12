@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Homotopy.Lifting
 public import Mathlib.Topology.Instances.AddCircle.Real
 
 import Mathlib.Algebra.AddConstMap.Basic
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Topology.Algebra.Module.LocallyConvex
 import Mathlib.Topology.Covering.AddCircle
-import Mathlib.Topology.Homotopy.Lifting
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Order.IntermediateValue
 
@@ -40,8 +40,11 @@ the circle is either strictly monotone of degree one or strictly antitone of deg
 * `AddCircle.bijective_of_lift`: a circle map with a continuous strictly monotone lift is
   bijective, and `AddCircle.homeomorphOfLift` is the resulting homeomorphism.
 * `AddCircle.exists_continuous_lift`: every continuous circle map has a continuous lift.
-* `AddCircle.exists_forall_eq_add_of_lift`: two continuous lifts of the same circle map differ
-  by a constant.
+* `AddCircle.exists_continuousMap_lift`: every continuous map from a simply connected, locally
+  path connected space to the circle has a continuous lift.
+* `AddCircle.exists_forall_eq_add_of_lift`: two continuous lifts of the same map to the circle,
+  from a preconnected space, differ by a constant, and by an integer multiple of the period
+  (`AddCircle.exists_int_forall_eq_add_mul_of_lift`).
 * `AddCircle.exists_int_forall_add_period_eq_of_lift`: a continuous lift has an integer degree
   `d`, and then shifts integer multiples of the period by multiples of `d * T`
   (`AddCircle.lift_add_int_mul_of_degree`, stated for any real increment per period).
@@ -130,14 +133,42 @@ theorem exists_continuous_lift (hφ : Continuous φ) :
     ⟨fun x : ℝ ↦ φ x, hφ.comp continuous_quotient_mk'⟩ 0 y hy
   exact ⟨G, G.continuous, fun x ↦ (congr_fun hG x).symm⟩
 
-/-- Two continuous lifts of the same circle map differ by a constant: if `F₁ x` and `F₂ x` have
-the same image in `AddCircle T` for every `x`, then `F₁ = F₂ + c`. -/
-theorem exists_forall_eq_add_of_lift {F₁ F₂ : ℝ → ℝ} (h₁ : Continuous F₁) (h₂ : Continuous F₂)
-    (h : ∀ x, (F₁ x : AddCircle T) = F₂ x) : ∃ c : ℝ, ∀ x, F₁ x = F₂ x + c :=
-  ⟨F₁ 0 - F₂ 0, fun x ↦ by
-    have := (isCoveringMap_coe T).const_of_comp (g := fun x ↦ F₁ x - F₂ x) (by fun_prop)
-      (fun a a' ↦ by simp [h]) x 0
-    linarith⟩
+/-- **Lifting maps to the circle.** Every continuous map `f` from a simply connected, locally path
+connected space to the circle `AddCircle T` has a continuous lift `g` through the covering
+`ℝ → AddCircle T`. -/
+theorem exists_continuousMap_lift {X : Type*} [TopologicalSpace X] [SimplyConnectedSpace X]
+    [LocallyPathConnectedSpace X] (f : C(X, AddCircle T)) :
+    ∃ g : C(X, ℝ), ∀ x, (g x : AddCircle T) = f x := by
+  obtain ⟨x₀⟩ := (inferInstance : Nonempty X)
+  obtain ⟨y, hy⟩ := QuotientAddGroup.mk_surjective (f x₀)
+  obtain ⟨g, ⟨-, hg⟩, -⟩ := (isCoveringMap_coe T).existsUnique_continuousMap_lifts f x₀ y hy
+  exact ⟨g, fun x ↦ congr_fun hg x⟩
+
+/-- Two continuous lifts of the same map to the circle, from a preconnected space, differ by a
+constant: if `F₁ x` and `F₂ x` have the same image in `AddCircle T` for every `x`, then
+`F₁ = F₂ + c`. -/
+theorem exists_forall_eq_add_of_lift {X : Type*} [TopologicalSpace X] [PreconnectedSpace X]
+    {F₁ F₂ : X → ℝ} (h₁ : Continuous F₁) (h₂ : Continuous F₂)
+    (h : ∀ x, (F₁ x : AddCircle T) = F₂ x) : ∃ c : ℝ, ∀ x, F₁ x = F₂ x + c := by
+  rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
+  · exact ⟨0, isEmptyElim⟩
+  refine ⟨F₁ x₀ - F₂ x₀, fun x ↦ ?_⟩
+  have := (isCoveringMap_coe T).const_of_comp (g := fun x ↦ F₁ x - F₂ x) (by fun_prop)
+    (fun a a' ↦ by simp [h]) x x₀
+  linarith
+
+/-- Two continuous lifts of the same map to the circle, from a preconnected space, differ by an
+integer multiple of the period: `F₁ = F₂ + m * T` for some integer `m`. -/
+theorem exists_int_forall_eq_add_mul_of_lift {X : Type*} [TopologicalSpace X]
+    [PreconnectedSpace X] {F₁ F₂ : X → ℝ} (h₁ : Continuous F₁) (h₂ : Continuous F₂)
+    (h : ∀ x, (F₁ x : AddCircle T) = F₂ x) : ∃ m : ℤ, ∀ x, F₁ x = F₂ x + m * T := by
+  obtain ⟨c, hc⟩ := exists_forall_eq_add_of_lift h₁ h₂ h
+  rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
+  · exact ⟨0, isEmptyElim⟩
+  have hc0 : ((c : ℝ) : AddCircle T) = 0 := by
+    rw [show c = F₁ x₀ - F₂ x₀ by linarith [hc x₀], AddCircle.coe_sub, h, sub_self]
+  obtain ⟨m, hm⟩ := (AddCircle.coe_eq_zero_iff T).1 hc0
+  exact ⟨m, fun x ↦ by rw [hc, ← hm, zsmul_eq_mul]⟩
 
 /-- **The degree of a circle map.** A continuous lift `F` of a circle map changes by an integer
 multiple of the period over each period: `F (x + T) = F x + d * T` for some integer `d`. -/

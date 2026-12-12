@@ -43,6 +43,8 @@ as in Krebs's proof of Cobham's theorem.
   `j + b * y`.
 * `Nat.sum_digits_add_mul`: the digit sum of `j + b * y` is `j` plus the digit sum of `y`.
 * `Nat.sum_digits_of_lt`: a digit `j < b` is its own digit sum.
+* `Nat.length_digits_le_add_length_digits_div_pow`: dividing by `b ^ h` removes at most `h`
+  base-`b` digits.
 * `Nat.prod_map_digits_add_mul`: `∏ g(dᵢ)` over the digits of `j + b * y` is `g j` times the
   product over the digits of `y`, whenever `g 0 = 1`.
 * `Nat.Prime.not_dvd_prod_factorial_digits`: `p` does not divide the product of the factorials of
@@ -120,6 +122,15 @@ theorem sum_digits_add_mul {b j : ℕ} (hj : j < b) (y : ℕ) :
 /-- A digit `j < b` is its own base-`b` digit sum: the case `y = 0` of `Nat.sum_digits_add_mul`. -/
 theorem sum_digits_of_lt {b j : ℕ} (hj : j < b) : (digits b j).sum = j := by
   simpa using sum_digits_add_mul hj 0
+
+/-- Dividing by `b ^ h` removes at most `h` base-`b` digits:
+`(digits b n).length ≤ h + (digits b (n / b ^ h)).length`. -/
+theorem length_digits_le_add_length_digits_div_pow {b : ℕ} (hb : 1 < b) (n h : ℕ) :
+    (digits b n).length ≤ h + (digits b (n / b ^ h)).length := by
+  rw [digits_length_le_iff hb, pow_add]
+  calc n < b ^ h * (n / b ^ h + 1) := lt_mul_div_succ n (pow_pos (zero_lt_one.trans hb) h)
+    _ ≤ b ^ h * b ^ (digits b (n / b ^ h)).length :=
+      Nat.mul_le_mul_left _ (lt_base_pow_length_digits hb)
 
 /-- The product of `g` over the digits of `j + b * y`, for a digit `j < b` and `g 0 = 1`, is
 `g j` times the product of `g` over the digits of `y`. -/

@@ -76,11 +76,15 @@ instance tensor [hB : IsFiniteEtaleTorsor G A B] [hC : IsFiniteEtaleTorsor H A C
     rw [← top_le_iff]
     by_cases hg : k.1 = 1
     · have hh : k.2 ≠ 1 := fun hh ↦ hk (Prod.ext hg hh)
-      rw [← Ideal.map_top (Algebra.TensorProduct.includeRight : C →ₐ[A] B ⊗[A] C), ← hHC k.2 hh,
+      rw [← Ideal.map_top
+          ((Algebra.TensorProduct.includeRight : C →ₐ[A] B ⊗[A] C) : C →+* B ⊗[A] C),
+        ← hHC k.2 hh,
         Ideal.map_span, Ideal.span_le]
       rintro _ ⟨_, ⟨c, rfl⟩, rfl⟩
       exact Ideal.subset_span ⟨1 ⊗ₜ c, by simp [hg, tmul_sub]⟩
-    · rw [← Ideal.map_top (Algebra.TensorProduct.includeLeft : B →ₐ[A] B ⊗[A] C), ← hGB k.1 hg,
+    · rw [← Ideal.map_top
+          ((Algebra.TensorProduct.includeLeft : B →ₐ[A] B ⊗[A] C) : B →+* B ⊗[A] C),
+        ← hGB k.1 hg,
         Ideal.map_span, Ideal.span_le]
       rintro _ ⟨_, ⟨b, rfl⟩, rfl⟩
       exact Ideal.subset_span ⟨b ⊗ₜ 1, by simp [sub_tmul]⟩

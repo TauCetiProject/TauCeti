@@ -242,12 +242,6 @@ theorem traceExpectation_one : C.traceExpectation τ 1 = 1 :=
 theorem apply_traceExpectation (a : A) : τ (C.traceExpectation τ a) = τ a := by
   simpa using apply_traceExpectation_mul hC a C.one_mem
 
-/-- The expectation onto `C` is right `C`-linear. -/
-theorem traceExpectation_mul_of_mem_right (a : A) {y : A} (hy : y ∈ C) :
-    C.traceExpectation τ (a * y) = C.traceExpectation τ a * y :=
-  (traceExpectation_eq_iff hC (mul_mem (traceExpectation_mem a) hy)).mpr fun z hz ↦ by
-    rw [mul_assoc, apply_traceExpectation_mul hC a (mul_mem hy hz), mul_assoc]
-
 /-- For a tracial functional, the expectation onto `C` is left `C`-linear. -/
 theorem traceExpectation_mul_of_mem_left (hτ : ∀ a b, τ (a * b) = τ (b * a)) {x : A}
     (hx : x ∈ C) (a : A) : C.traceExpectation τ (x * a) = x * C.traceExpectation τ a :=
@@ -280,6 +274,16 @@ theorem traceExpectation_comp_traceExpectation_of_le [FiniteDimensional K C]
   LinearMap.ext <| traceExpectation_traceExpectation_of_le hC hD hCD
 
 end Nondegenerate
+
+/-- The expectation onto `C` is right `C`-linear. Outside the finite-dimensional, nondegenerate
+case both sides are `0`. -/
+theorem traceExpectation_mul_of_mem_right (a : A) {y : A} (hy : y ∈ C) :
+    C.traceExpectation τ (a * y) = C.traceExpectation τ a * y := by
+  by_cases h : FiniteDimensional K C ∧ ∀ x ∈ C, (∀ y ∈ C, τ (x * y) = 0) → x = 0
+  · have := h.1
+    refine (traceExpectation_eq_iff h.2 (mul_mem (traceExpectation_mem a) hy)).mpr fun z hz ↦ ?_
+    rw [mul_assoc, apply_traceExpectation_mul h.2 a (mul_mem hy hz), mul_assoc]
+  · simp [traceExpectation_of_not h]
 
 /-- A trace-preserving algebra isomorphism `e` carries the expectation onto `C` to the
 expectation onto the image of `C`. -/

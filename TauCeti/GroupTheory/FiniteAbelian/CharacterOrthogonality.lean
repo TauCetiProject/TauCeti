@@ -19,7 +19,7 @@ finite non-commutative group whenever the number of characters is nonzero in `M`
 characteristic zero. The underlying group-theoretic fact, that homomorphisms into a
 commutative monoid separate elements only in a commutative group, is
 `TauCeti.isMulCommutative_of_forall_exists_monoidHom_apply_ne_one` in
-`TauCeti.GroupTheory.Commutator`.
+`TauCeti.GroupTheory.Commutator.Basic`.
 
 ## Main results
 

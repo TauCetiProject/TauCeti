@@ -59,8 +59,9 @@ lifts an internal decomposition along a surjective algebra map via
 
 `DirectSum.IsInternal.iSup_inf_eq_of_component_mem` restricts an internal decomposition to any
 submodule that contains the canonical components of each of its elements,
-`DirectSum.mem_of_forall_ne_eq_bot` shows that when all pieces outside one degree vanish, every
-element lies in that piece, and over a ring `DirectSum.isInternal_submodule_comap_subtype` turns a
+`DirectSum.IsInternal.submodule_eq_top_of_forall_ne` and `DirectSum.mem_of_forall_ne_eq_bot` show
+that when all pieces outside one degree vanish, that piece is everything and every element lies in
+it, and over a ring `DirectSum.isInternal_submodule_comap_subtype` turns a
 supremum-independent family with supremum `S` into an internal direct sum of `S` via
 `(A i).comap S.subtype`. Over any additive commutative monoid, if two sums over the same `Finset`
 take their `i`-th terms from the `i`-th summand of an internal direct sum and are equal, then their
@@ -268,6 +269,15 @@ theorem coe_decompose_sum {ι ι' M σ : Type*} [DecidableEq ι] [AddCommMonoid 
     (decompose ℳ (∑ j ∈ s, f j) i : M) = ∑ j ∈ s, (decompose ℳ (f j) i : M) := by
   rw [decompose_sum, sum_apply, AddSubmonoidClass.coe_finsetSum]
 
+/-- Summing the homogeneous components over any finite set containing the support recovers
+the original element. -/
+theorem sum_decompose_of_support_subset {ι M σ : Type*} [DecidableEq ι] [AddCommMonoid M]
+    [SetLike σ M] [AddSubmonoidClass σ M] (ℳ : ι → σ) [Decomposition ℳ]
+    [∀ (i) (y : ℳ i), Decidable (y ≠ 0)] (x : M) {U : Finset ι}
+    (hU : (decompose ℳ x).support ⊆ U) : ∑ i ∈ U, (decompose ℳ x i : M) = x :=
+  (DFinsupp.sum_of_support_subset hU (fun _ _ ↦ rfl)).symm.trans
+    (sum_support_decompose ℳ x)
+
 open Classical in
 /-- Under a homogeneous additive map, a target component is the finite sum of the images
 of the source components whose degrees map to that target degree. -/
@@ -432,19 +442,26 @@ theorem DirectSum.isInternal_of_lof {R ι M : Type*} [Semiring R] [DecidableEq �
   rw [DirectSum.isInternal_iff_bijective_coeLinearMap, hcoe]
   exact F.bijective
 
+/-- When all summands of an internal direct sum of submodules outside index `i` vanish, the
+summand at `i` is everything. -/
+theorem _root_.DirectSum.IsInternal.submodule_eq_top_of_forall_ne {R M ι : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [DecidableEq ι] {A : ι → Submodule R M}
+    (hA : _root_.DirectSum.IsInternal A) {i : ι} (h : ∀ j, j ≠ i → A j = ⊥) : A i = ⊤ := by
+  refine top_unique ?_
+  rw [← hA.submodule_iSup_eq_top]
+  refine iSup_le fun j ↦ ?_
+  by_cases hj : j = i
+  · exact hj ▸ le_rfl
+  · rw [h j hj]
+    exact bot_le
+
 /-- When all pieces of a direct-sum decomposition of submodules outside degree `i` vanish, every
 element lies in the degree-`i` piece. -/
 theorem DirectSum.mem_of_forall_ne_eq_bot {R M ι : Type*} [Semiring R] [AddCommMonoid M]
     [Module R M] [DecidableEq ι] {ℳ : ι → Submodule R M} [_root_.DirectSum.Decomposition ℳ]
-    {i : ι} (h : ∀ j, j ≠ i → ℳ j = ⊥) (x : M) : x ∈ ℳ i := by
-  have htop : ⊤ ≤ ℳ i := by
-    rw [← (_root_.DirectSum.Decomposition.isInternal ℳ).submodule_iSup_eq_top]
-    refine iSup_le fun j ↦ ?_
-    by_cases hj : j = i
-    · exact hj ▸ le_rfl
-    · rw [h j hj]
-      exact bot_le
-  exact htop Submodule.mem_top
+    {i : ι} (h : ∀ j, j ≠ i → ℳ j = ⊥) (x : M) : x ∈ ℳ i :=
+  (_root_.DirectSum.Decomposition.isInternal ℳ).submodule_eq_top_of_forall_ne h ▸
+    Submodule.mem_top
 
 end TauCeti
 

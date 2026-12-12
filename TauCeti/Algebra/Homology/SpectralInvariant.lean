@@ -285,7 +285,7 @@ theorem mem_of_spectralInvariant_eq_coe (hI : Monotone I)
   obtain ⟨c, hrc, hc⟩ := hS r hrS
   have hσ : σ ∈ I r := hc (mem_of_spectralInvariant_lt hI (hr ▸ EReal.coe_lt_coe_iff.2 hrc))
   obtain ⟨⟨b, hb⟩, hσb⟩ := (Submodule.mem_iSup_of_directed _
-    (hI.comp (Subtype.mono_coe _)).directed_le).1 (hleft r hσ)
+    (hI.comp (Subtype.val_monotone _)).directed_le).1 (hleft r hσ)
   have := hr ▸ spectralInvariant_le_of_mem hσb
   exact (EReal.coe_le_coe_iff.1 this).not_gt hb
 

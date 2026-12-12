@@ -9,7 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.Order.SymmDiff
-import TauCeti.Combinatorics.SimpleGraph.Bipartite
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 
 /-!
 # The Seidel matrix and Seidel switching

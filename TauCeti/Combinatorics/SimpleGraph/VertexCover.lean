@@ -41,6 +41,8 @@ cover). This file also relates vertex covers to independent sets via Gallai’s 
 * `SimpleGraph.isMinimumVertexCover_iff_ncard_le`: a finite vertex cover is minimum if and only
   if its `Set.ncard` is at most that of every finite vertex cover (and at most that of every vertex
   cover on a finite vertex type via `SimpleGraph.isMinimumVertexCover_iff_ncard_le_of_finite`).
+* `SimpleGraph.isMinimumVertexCover_coe_iff_isMaximumIndepSet_compl`: on a finite vertex type, a
+  finset is a minimum vertex cover exactly when its complement is a maximum independent set.
 * `SimpleGraph.indepNum_add_vertexCoverNum_eq_enatCard`: for finite `V`,
   `(G.indepNum : ℕ∞) + G.vertexCoverNum = ENat.card V`.
 
@@ -182,6 +184,27 @@ theorem isMinimumVertexCover_iff_ncard_le_of_finite [Finite V] :
       G.IsVertexCover c ∧ ∀ ⦃c' : Set V⦄, G.IsVertexCover c' → c.ncard ≤ c'.ncard := by
   rw [isMinimumVertexCover_iff_ncard_le c.toFinite]
   exact and_congr_right fun _ ↦ ⟨fun h c' hc' ↦ h hc' c'.toFinite, fun h c' hc' _ ↦ h hc'⟩
+
+/-- On a finite vertex type, a finset of vertices is a minimum vertex cover exactly when its
+complement is a maximum independent set. -/
+theorem isMinimumVertexCover_coe_iff_isMaximumIndepSet_compl [Fintype V] [DecidableEq V]
+    {s : Finset V} : G.IsMinimumVertexCover (s : Set V) ↔ G.IsMaximumIndepSet sᶜ := by
+  rw [isMinimumVertexCover_iff_ncard_le_of_finite, isMaximumIndepSet_iff, Finset.coe_compl,
+    isIndepSet_compl_iff_isVertexCover]
+  refine and_congr_right fun _ ↦ ⟨fun h t ht ↦ ?_, fun h c hc ↦ ?_⟩
+  · have hle := h (c' := (t : Set V)ᶜ) (isVertexCover_compl.2 ht)
+    rw [← Finset.coe_compl, Set.ncard_coe_finset, Set.ncard_coe_finset,
+      Finset.card_compl] at hle
+    have := Finset.card_le_univ t
+    rw [Finset.card_compl]
+    omega
+  · obtain ⟨u, rfl⟩ : ∃ u : Finset V, (u : Set V) = c := ⟨c.toFinite.toFinset, by simp⟩
+    have hle := h uᶜ (by rwa [Finset.coe_compl, isIndepSet_compl_iff_isVertexCover])
+    rw [Finset.card_compl, Finset.card_compl] at hle
+    have := Finset.card_le_univ s
+    have := Finset.card_le_univ u
+    rw [Set.ncard_coe_finset, Set.ncard_coe_finset]
+    omega
 
 /-- The `ncard` of a finite minimum vertex cover is the least `ncard` among all finite vertex
 covers. -/

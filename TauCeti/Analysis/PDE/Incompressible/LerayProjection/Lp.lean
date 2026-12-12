@@ -205,7 +205,7 @@ private theorem lerayProjectionLp_of_mem_solenoidalLp (hp₁ : 1 < p) (hp : p �
     {u : Lp E p (volume : Measure E)} (hu : u ∈ solenoidalLp E p volume) :
     lerayProjectionLp hp₁ hp u = u := by
   rcases subsingleton_or_nontrivial E with hE | hE
-  · exact ((subsingleton_Lp_iff (zero_lt_one.trans hp₁).ne' hp).2 (.inl hE)).elim _ _
+  · exact ((subsingleton_Lp_iff hp).2 (.inl hE)).elim _ _
   refine Lp.ext (ae_eq_of_forall_inner (𝕜 := ℝ) fun v ↦ ?_)
   have h0 := (ae_eq_pressureOperator_rankOne_iff hp₁ hp v u one_le_two ENNReal.ofNat_ne_top
     (q := fun _ ↦ 0) MemLp.zero).2 fun φ ↦ by
@@ -220,7 +220,7 @@ theorem HasWeakFDerivOn.lerayProjectionLp_eq_zero (hp₁ : 1 < p) (hp : p ≠ �
     (hπ : HasWeakFDerivOn volume ⊤ π fun x ↦ innerSL ℝ (w x)) :
     lerayProjectionLp hp₁ hp w = 0 := by
   rcases subsingleton_or_nontrivial E with hE | hE
-  · exact ((subsingleton_Lp_iff (zero_lt_one.trans hp₁).ne' hp).2 (.inl hE)).elim _ _
+  · exact ((subsingleton_Lp_iff hp).2 (.inl hE)).elim _ _
   refine Lp.ext (ae_eq_of_forall_inner (𝕜 := ℝ) fun v ↦ ?_)
   have h0 := (ae_eq_pressureOperator_rankOne_iff hp₁ hp v w Fact.out hp
     (q := fun x ↦ -⟪v, w x⟫) ((Lp.memLp w).const_inner v).neg).2 fun φ ↦ by

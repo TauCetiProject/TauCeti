@@ -55,9 +55,12 @@ over a general nontrivially normed field, it is analyticity.
 * `ContDiffAt.differentiableAt_timeFDeriv`: the parameter-velocity field of a jointly `C²` map is
   differentiable, and `ContDiffAt.differentiableAt_deriv_snd` is the same statement for the
   partial derivative in a scalar second variable, differentiated in a normed first variable.
-* `TauCeti.hasFDerivAt_fderivWithin_slice`: mixed derivatives for a normed parameter space, with
-  spatial derivatives within a set accumulated by its interior, such as the range of a model with
-  corners.
+* `ContDiffAt.eventually_fderiv_comp`, `ContDiffAt.deriv_fderiv_comp`: for a family `g s`
+  composed with a fixed map `h`, the differentials `d(g s ∘ h)_x` near the parameter `t`, and their
+  parameter derivative at `t`, are those of `g s` at `h x`, composed with `Dh(x)`.
+* `TauCeti.hasFDerivWithinAt_fderivWithin_slice`: mixed derivatives within a product of sets
+  accumulated by their interiors, such as the ranges of models with corners.
+* `TauCeti.hasFDerivAt_fderivWithin_slice`: the special case with an unrestricted normed parameter.
 * `TauCeti.hasFDerivAt_spatialFDeriv`: mixed derivatives for a normed parameter space.
 * `hasDerivAt_spatialFDeriv`: the spatial Jacobian differentiates to the spatial derivative of the
   parameter velocity.
@@ -322,74 +325,90 @@ theorem hasFDerivAt_apply_snd_fst {G : Type*} [NormedAddCommGroup G] [NormedSpac
   rw [hsplit, map_add, map_smul, ← timeFDeriv_apply, ← spatialFDeriv_apply, hspatial]
   simp [mul_comm]
 
-/-- **Mixed derivatives within a set.** Let `F : P × E → F'`, with `P` a normed parameter space, be
-sufficiently smooth within `univ ×ˢ s` at `(p, x)`, where `s` has unique derivatives and `x ∈ s` is
-accumulated by the interior of `s`. Then differentiating in the parameter the spatial derivative
-within `s` of the slices `y ↦ F (q, y)` gives the spatial derivative within `s` of the parameter
-derivative at `p`.
+private theorem exists_hasFDerivWithinAt_fderivWithin_nhds
+    {F : E → F'} {s : Set E} {x : E} (hF : ContDiffWithinAt 𝕜 2 F s x) (hx : x ∈ s) :
+    ∃ u, IsOpen u ∧ x ∈ u ∧ ∀ y ∈ s ∩ u,
+      HasFDerivWithinAt F (fderivWithin 𝕜 F s y) s y := by
+  obtain ⟨u, hu, hxu, hFu⟩ := hF.contDiffOn' (m := 1 + 1) (by norm_num) (by simp)
+  rw [Set.insert_eq_of_mem hx] at hFu
+  refine ⟨u, hu, hxu, fun y hy ↦ ?_⟩
+  exact (((hFu.differentiableOn (by simp)) y hy).mono_of_mem_nhdsWithin
+    (inter_mem_nhdsWithin s (hu.mem_nhds hy.2))).hasFDerivWithinAt
 
-Over `ℝ` or `ℂ` the required smoothness is `C²`. The set `s` is typically the range of a model with
-corners, so that this computes mixed derivatives of maps read in charts of manifolds with
-boundary. -/
+/-- **Mixed derivatives within a product set.** If `F` is sufficiently smooth within
+`r ×ˢ s` at `(p, x)`, both sets have unique derivatives, and both points belong to their
+sets and to the closures of the interiors, the two orders of slice differentiation agree.
+
+Over `ℝ` or `ℂ` the required smoothness is `C²`. The ranges of models with corners satisfy
+the set hypotheses. -/
+theorem hasFDerivWithinAt_fderivWithin_slice {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
+    {F : P × E → F'} {r : Set P} {s : Set E} {p : P} {x : E}
+    (hF : ContDiffWithinAt 𝕜 (minSmoothness 𝕜 2) F (r ×ˢ s) (p, x))
+    (hr : UniqueDiffOn 𝕜 r) (hp : p ∈ closure (interior r)) (h'p : p ∈ r)
+    (hs : UniqueDiffOn 𝕜 s) (hx : x ∈ closure (interior s)) (h'x : x ∈ s) :
+    HasFDerivWithinAt (fun q ↦ fderivWithin 𝕜 (fun y ↦ F (q, y)) s x)
+      (fderivWithin 𝕜 (fun y ↦ fderivWithin 𝕜 (fun q ↦ F (q, y)) r p) s x).flip r p := by
+  set S : Set (P × E) := r ×ˢ s
+  have hS : UniqueDiffOn 𝕜 S := hr.prod hs
+  have hpx : (p, x) ∈ S := ⟨h'p, h'x⟩
+  have hpx' : (p, x) ∈ closure (interior S) := by
+    simp only [S, interior_prod_eq, closure_prod_eq]
+    exact ⟨hp, hx⟩
+  set D := fderivWithin 𝕜 F S
+  have h2 : (1 : WithTop ℕ∞) + 1 ≤ minSmoothness 𝕜 2 :=
+    le_trans (by norm_num) le_minSmoothness
+  obtain ⟨u, hu, hxu, hdiff⟩ := exists_hasFDerivWithinAt_fderivWithin_nhds
+    (hF.of_le le_minSmoothness) hpx
+  have hD : HasFDerivWithinAt D (fderivWithin 𝕜 D S (p, x)) S (p, x) :=
+    ((hF.fderivWithin_right (m := 1) hS h2 hpx).differentiableWithinAt
+      one_ne_zero).hasFDerivWithinAt
+  have hsymm := hF.isSymmSndFDerivWithinAt le_rfl hS hpx' hpx
+  -- Near `p`, the spatial derivative of the slice through `(q, x)` is read off from `D (q, x)`.
+  have hslice : (fun q ↦ fderivWithin 𝕜 (fun y ↦ F (q, y)) s x) =ᶠ[𝓝[r] p]
+      fun q ↦ (D (q, x)).comp (inr 𝕜 P E) := by
+    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
+      ((continuous_id.prodMk continuous_const).continuousAt.preimage_mem_nhds
+        (hu.mem_nhds hxu))] with q hqr hq
+    exact ((hdiff (q, x) ⟨⟨hqr, h'x⟩, hq⟩).comp x
+      (hasFDerivAt_prodMk_right q x).hasFDerivWithinAt
+      (fun y hy ↦ ⟨hqr, hy⟩)).fderivWithin (hs x h'x)
+  have hleft : HasFDerivWithinAt (fun q ↦ (D (q, x)).comp (inr 𝕜 P E))
+      (((compL 𝕜 E (P × E) F').flip (inr 𝕜 P E)).comp
+        ((fderivWithin 𝕜 D S (p, x)).comp (inl 𝕜 P E))) r p :=
+    ((compL 𝕜 E (P × E) F').flip (inr 𝕜 P E)).hasFDerivAt.comp_hasFDerivWithinAt p
+      (hD.comp p (hasFDerivAt_prodMk_left p x).hasFDerivWithinAt fun _ hq ↦
+        Set.mk_mem_prod hq h'x)
+  -- Near `x` in `s`, the parameter derivative at `p` is read off from `D (p, y)`.
+  have hvel : (fun y ↦ fderivWithin 𝕜 (fun q ↦ F (q, y)) r p) =ᶠ[𝓝[s] x]
+      fun y ↦ (D (p, y)).comp (inl 𝕜 P E) := by
+    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
+      ((continuous_const.prodMk continuous_id).continuousAt.preimage_mem_nhds
+        (hu.mem_nhds hxu))] with y hy hyu
+    exact ((hdiff (p, y) ⟨⟨h'p, hy⟩, hyu⟩).comp p
+      (hasFDerivAt_prodMk_left p y).hasFDerivWithinAt
+      (fun _ hq ↦ Set.mk_mem_prod hq hy)).fderivWithin (hr p h'p)
+  have hright : HasFDerivWithinAt (fun y ↦ (D (p, y)).comp (inl 𝕜 P E))
+      (((compL 𝕜 P (P × E) F').flip (inl 𝕜 P E)).comp
+        ((fderivWithin 𝕜 D S (p, x)).comp (inr 𝕜 P E))) s x :=
+    ((compL 𝕜 P (P × E) F').flip (inl 𝕜 P E)).hasFDerivAt.comp_hasFDerivWithinAt x
+      (hD.comp x (hasFDerivAt_prodMk_right p x).hasFDerivWithinAt fun _ hy ↦
+        Set.mk_mem_prod h'p hy)
+  rw [hvel.fderivWithin_eq (mem_of_mem_nhdsWithin h'x hvel), hright.fderivWithin (hs x h'x)]
+  refine (hleft.congr_of_eventuallyEq hslice
+    (mem_of_mem_nhdsWithin h'p hslice)).congr_fderiv ?_
+  ext h w
+  simpa using hsymm (h, 0) (0, w)
+
+/-- Differentiating a spatial slice in a normed-space parameter commutes with taking
+the spatial derivative within its domain. -/
 theorem hasFDerivAt_fderivWithin_slice {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
     {F : P × E → F'} {s : Set E} {p : P} {x : E}
     (hF : ContDiffWithinAt 𝕜 (minSmoothness 𝕜 2) F (Set.univ ×ˢ s) (p, x))
     (hs : UniqueDiffOn 𝕜 s) (hx : x ∈ closure (interior s)) (h'x : x ∈ s) :
     HasFDerivAt (fun q ↦ fderivWithin 𝕜 (fun y ↦ F (q, y)) s x)
       (fderivWithin 𝕜 (fun y ↦ fderiv 𝕜 (fun q ↦ F (q, y)) p) s x).flip p := by
-  set S : Set (P × E) := Set.univ ×ˢ s
-  have hS : UniqueDiffOn 𝕜 S := UniqueDiffOn.prod uniqueDiffOn_univ hs
-  have hpx : (p, x) ∈ S := ⟨Set.mem_univ p, h'x⟩
-  have hpx' : (p, x) ∈ closure (interior S) := by
-    simp only [S, interior_prod_eq, interior_univ, closure_prod_eq, closure_univ]
-    exact ⟨Set.mem_univ p, hx⟩
-  -- `D` is the derivative of `F` within `S`; it is differentiable within `S` at `(p, x)`, with
-  -- symmetric derivative.
-  set D := fderivWithin 𝕜 F S
-  have h2 : (1 : WithTop ℕ∞) + 1 ≤ minSmoothness 𝕜 2 :=
-    le_trans (by norm_num) le_minSmoothness
-  obtain ⟨u, hu, hxu, hFu⟩ := hF.contDiffOn' (m := 1 + 1) h2 (by simp)
-  rw [Set.insert_eq_of_mem hpx] at hFu
-  have hdiff : ∀ z ∈ S ∩ u, HasFDerivWithinAt F (D z) S z := fun z hz ↦
-    (((hFu.differentiableOn (by simp)) z hz).mono_of_mem_nhdsWithin
-      (inter_mem_nhdsWithin S (hu.mem_nhds hz.2))).hasFDerivWithinAt
-  have hD : HasFDerivWithinAt D (fderivWithin 𝕜 D S (p, x)) S (p, x) :=
-    ((hF.fderivWithin_right (m := 1) hS h2 hpx).differentiableWithinAt
-      one_ne_zero).hasFDerivWithinAt
-  have hsymm := hF.isSymmSndFDerivWithinAt le_rfl hS hpx' hpx
-  -- Near `p`, the spatial derivative of the slice through `(q, x)` is read off from `D (q, x)`.
-  have hslice : (fun q ↦ fderivWithin 𝕜 (fun y ↦ F (q, y)) s x) =ᶠ[𝓝 p]
-      fun q ↦ (D (q, x)).comp (inr 𝕜 P E) := by
-    filter_upwards [(continuous_id.prodMk continuous_const).continuousAt.preimage_mem_nhds
-      (hu.mem_nhds hxu)] with q hq
-    exact ((hdiff (q, x) ⟨⟨Set.mem_univ q, h'x⟩, hq⟩).comp x
-      (hasFDerivAt_prodMk_right q x).hasFDerivWithinAt
-      (fun y hy ↦ ⟨Set.mem_univ q, hy⟩)).fderivWithin (hs x h'x)
-  have hleft : HasFDerivAt (fun q ↦ (D (q, x)).comp (inr 𝕜 P E))
-      (((compL 𝕜 E (P × E) F').flip (inr 𝕜 P E)).comp
-        ((fderivWithin 𝕜 D S (p, x)).comp (inl 𝕜 P E))) p :=
-    ((compL 𝕜 E (P × E) F').flip (inr 𝕜 P E)).hasFDerivAt.comp p
-      (hasFDerivWithinAt_univ.mp (hD.comp p (hasFDerivAt_prodMk_left p x).hasFDerivWithinAt
-        (fun q _ ↦ Set.mk_mem_prod (Set.mem_univ q) h'x)))
-  -- Near `x` in `s`, the parameter derivative at `p` is read off from `D (p, y)`.
-  have hvel : (fun y ↦ fderiv 𝕜 (fun q ↦ F (q, y)) p) =ᶠ[𝓝[s] x]
-      fun y ↦ (D (p, y)).comp (inl 𝕜 P E) := by
-    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
-      ((continuous_const.prodMk continuous_id).continuousAt.preimage_mem_nhds
-        (hu.mem_nhds hxu))] with y hy hyu
-    exact (hasFDerivWithinAt_univ.mp ((hdiff (p, y) ⟨⟨Set.mem_univ p, hy⟩, hyu⟩).comp p
-      (hasFDerivAt_prodMk_left p y).hasFDerivWithinAt
-        (fun q _ ↦ Set.mk_mem_prod (Set.mem_univ q) hy))).fderiv
-  have hright : HasFDerivWithinAt (fun y ↦ (D (p, y)).comp (inl 𝕜 P E))
-      (((compL 𝕜 P (P × E) F').flip (inl 𝕜 P E)).comp
-        ((fderivWithin 𝕜 D S (p, x)).comp (inr 𝕜 P E))) s x :=
-    ((compL 𝕜 P (P × E) F').flip (inl 𝕜 P E)).hasFDerivAt.comp_hasFDerivWithinAt x
-      (hD.comp x (hasFDerivAt_prodMk_right p x).hasFDerivWithinAt fun _ hy ↦
-        ⟨Set.mem_univ p, hy⟩)
-  rw [hvel.fderivWithin_eq (mem_of_mem_nhdsWithin h'x hvel), hright.fderivWithin (hs x h'x)]
-  refine (hleft.congr_of_eventuallyEq hslice).congr_fderiv ?_
-  ext h w
-  simpa using hsymm (h, 0) (0, w)
+  simpa only [fderivWithin_univ, hasFDerivWithinAt_univ] using
+    hasFDerivWithinAt_fderivWithin_slice hF uniqueDiffOn_univ (by simp) (Set.mem_univ p) hs hx h'x
 
 /-- For a jointly sufficiently smooth map with a normed parameter space, differentiating the
 spatial derivative in the parameter is the spatial derivative of the parameter derivative.
@@ -509,6 +528,39 @@ theorem differentiableAt_deriv_snd {g : E × 𝕜 → F'} {t : E} {x : 𝕜}
   ((hg.contDiffAt_deriv_snd (m := 1) le_rfl).differentiableAt one_ne_zero).comp
     (f := fun s ↦ (s, x)) t
     (differentiableAt_id.prodMk (differentiableAt_const x))
+
+/-- **The chain rule for a family composed with a fixed map.** If `g` is jointly `C^n` at
+`(t, h x)` with `1 ≤ n` and `h` is differentiable at `x`, then for all parameters `s` near `t` the
+differential of `y ↦ g s (h y)` at `x` is that of `g s` at `h x`, composed with `Dh(x)`. -/
+theorem eventually_fderiv_comp {P G : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
+    [NormedAddCommGroup G] [NormedSpace 𝕜 G] {g : P → G → F'} {h : E → G} {t : P} {x : E}
+    {n : ℕ∞ω} (hg : ContDiffAt 𝕜 n (Function.uncurry g) (t, h x)) (hh : DifferentiableAt 𝕜 h x)
+    (hn : 1 ≤ n) :
+    ∀ᶠ s in 𝓝 t, fderiv 𝕜 (fun y ↦ g s (h y)) x = (fderiv 𝕜 (g s) (h x)).comp (fderiv 𝕜 h x) := by
+  have hev := (hg.of_le hn).eventually (by simp)
+  have hcont : ContinuousAt (fun s : P ↦ (s, h x)) t := by fun_prop
+  filter_upwards [hcont.eventually hev] with s hs
+  exact fderiv_comp x
+    ((hs.comp (h x) (contDiffAt_const.prodMk contDiffAt_id)).differentiableAt one_ne_zero) hh
+
+/-- **The parameter derivative of the differential of a family composed with a fixed map.** If `g`
+is jointly `C²` at `(t, h x)` and `h` is differentiable at `x`, then the parameter derivative of
+`s ↦ d(g s ∘ h)_x` at `t` is that of `s ↦ d(g s)_{h x}`, composed with `Dh(x)`. -/
+theorem deriv_fderiv_comp {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    {g : 𝕜 → G → F'} {h : E → G} {t : 𝕜} {x : E}
+    (hg : ContDiffAt 𝕜 2 (Function.uncurry g) (t, h x)) (hh : DifferentiableAt 𝕜 h x) :
+    _root_.deriv (fun s ↦ fderiv 𝕜 (fun y ↦ g s (h y)) x) t =
+      (_root_.deriv (fun s ↦ fderiv 𝕜 (g s) (h x)) t).comp (fderiv 𝕜 h x) := by
+  have hD : DifferentiableAt 𝕜 (fun s ↦ fderiv 𝕜 (g s) (h x)) t := by
+    have h1 := hg.fderiv_slice (m := 1) (by norm_num)
+    have h2 : ContDiffAt 𝕜 1 (fun s : 𝕜 ↦ fderiv 𝕜 (g s) (h x)) t :=
+      h1.comp (f := fun s : 𝕜 ↦ (s, h x)) t (by fun_prop)
+    exact h2.differentiableAt one_ne_zero
+  have hev : (fun s ↦ fderiv 𝕜 (fun y ↦ g s (h y)) x) =ᶠ[𝓝 t]
+      fun s ↦ (fderiv 𝕜 (g s) (h x)).comp (fderiv 𝕜 h x) :=
+    hg.eventually_fderiv_comp hh (by norm_num)
+  rw [hev.deriv_eq]
+  simpa using (hD.hasDerivAt.clm_comp (hasDerivAt_const t (fderiv 𝕜 h x))).deriv
 
 end ContDiffAt
 

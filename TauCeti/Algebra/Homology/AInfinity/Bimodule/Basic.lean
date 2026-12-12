@@ -133,6 +133,46 @@ theorem tmul_of_tprod_mem_barGrading (AA : AInfinityAlgebra R A) (BB : AInfinity
     (by simpa only [TensorWords.grading_piece] using
       TensorWords.mem_gradedPiece_of_tprod _ b e hb)
 
+/-- A linear map out of the bar bicomodule has degree `q` as soon as it raises the total suspended
+degree of every pure word of homogeneous letters around a homogeneous module element by `q`: these
+words span the pieces of `TauCeti.AInfinityBimodule.barGrading`. -/
+theorem isHomogeneous_of_tmul_of_tprod_mem (AA : AInfinityAlgebra R A)
+    (BB : AInfinityAlgebra R B) (G : InternalGrading R M ℤ) {N : Type*} [AddCommGroup N]
+    [Module R N] {H : ℤ → Submodule R N} {q : ℤ}
+    {F : (TensorWords R A ⊗[R] M) ⊗[R] TensorWords R B →ₗ[R] N}
+    (hF : ∀ (i j : ℕ) (a : Fin i → A) (d : Fin i → ℤ),
+      (∀ k, a k ∈ (AA.grading.shift 1).piece (d k)) → ∀ {x : M} {p : ℤ},
+        x ∈ (G.shift 1).piece p → ∀ (b : Fin j → B) (e : Fin j → ℤ),
+          (∀ k, b k ∈ (BB.grading.shift 1).piece (e k)) →
+            F ((TensorWords.of R A i (PiTensorProduct.tprod R a) ⊗ₜ x) ⊗ₜ
+              TensorWords.of R B j (PiTensorProduct.tprod R b)) ∈
+                H ((∑ k, d k) + p + (∑ k, e k) + q)) :
+    LinearMap.IsHomogeneous F (barGrading AA BB G).piece H q := by
+  refine LinearMap.isHomogeneous_def.2 fun n z hz ↦ ?_
+  rw [barGrading_def] at hz
+  -- Split off the right word, then the module element, and reduce both words to pure words.
+  refine (InternalGrading.tensorProduct_piece_le _ _ (C := (H (n + q)).comap F)
+    fun r y hy w hw ↦ ?_) hz
+  rw [TensorWords.grading_piece] at hw
+  refine TensorWords.gradedPiece_induction (motive := fun w ↦ F (y ⊗ₜ w) ∈ H (n + q)) hw
+    (fun j e b hb he ↦ ?_) (by simp) (fun u v _ _ hu hv ↦ by
+      rw [TensorProduct.tmul_add, map_add]; exact add_mem hu hv)
+    (fun c u _ hu ↦ by rw [TensorProduct.tmul_smul, map_smul]; exact Submodule.smul_mem _ c hu)
+  refine (InternalGrading.tensorProduct_piece_le _ _
+    (C := (H (n + q)).comap (F ∘ₗ (TensorProduct.mk R _ _).flip
+      (TensorWords.of R B j (PiTensorProduct.tprod R b))))
+    fun s u hu x hx ↦ ?_) hy
+  rw [TensorWords.grading_piece] at hu
+  refine TensorWords.gradedPiece_induction
+    (motive := fun u ↦ F ((u ⊗ₜ x) ⊗ₜ TensorWords.of R B j (PiTensorProduct.tprod R b)) ∈
+      H (n + q)) hu (fun i d a ha hd ↦ ?_) (by simp) (fun u v _ _ hu hv ↦ by
+      rw [TensorProduct.add_tmul, TensorProduct.add_tmul, map_add]; exact add_mem hu hv)
+    (fun c u _ hu ↦ by
+      rw [← TensorProduct.smul_tmul', ← TensorProduct.smul_tmul', map_smul]
+      exact Submodule.smul_mem _ c hu)
+  have h := hF i j a d ha hx b e hb
+  rwa [hd, he, show s + (r - s) + (n - r) + q = n + q by ring] at h
+
 /-- The left coaction on the bar bicomodule preserves total suspended degree. -/
 theorem isHomogeneous_leftCoact (AA : AInfinityAlgebra R A) (BB : AInfinityAlgebra R B)
     (G : InternalGrading R M ℤ) :

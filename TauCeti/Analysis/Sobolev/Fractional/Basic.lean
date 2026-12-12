@@ -59,7 +59,8 @@ compared with the `K`-method in the theory of Banach-valued function spaces.
   energy is `∫ ‖f(· + h) - f‖ₚᵖ / ‖h‖ ^ (d + s p) dh`.
 * `TauCeti.FractionalSobolev.mem_range_toLp_iff`: the image of the fractional Sobolev space in
   `Lᵖ(μ; X)` consists of the classes of finite energy.
-* `TauCeti.FractionalSobolev.norm_eq`: the norm is `‖f‖ₚ + [f]_{s,p}`.
+* `TauCeti.FractionalSobolev.norm_eq`: the norm is `‖f‖ₚ + [f]_{s,p}`, so the inclusion in `Lᵖ`
+  does not increase norms (`TauCeti.FractionalSobolev.norm_toLp_le`).
 * The instance `CompleteSpace (TauCeti.FractionalSobolev 𝕜 X μ s p)` for complete `X`.
 
 ## References
@@ -169,7 +170,7 @@ theorem slobodeckijEnergy_lt_top_iff_memLp (hp0 : p ≠ 0) (hp : p ≠ ∞)
     slobodeckijEnergy μ s p f < ∞ ↔
       MemLp (fun z : E × E => f z.1 - f z.2) p (slobodeckijMeasure μ s p) := by
   rw [slobodeckijEnergy_eq_eLpNorm_rpow hp0 hp hf,
-    ENNReal.rpow_lt_top_iff_of_pos (ENNReal.toReal_pos hp0 hp), memLp_iff]
+    ENNReal.rpow_lt_top_iff_of_pos (ENNReal.toReal_pos hp0 hp), memLp_iff_eLpNorm_of_ne_zero hp0]
 
 /-- The energy as an iterated integral `∫ (∫ ‖f x - f y‖ᵖ / ‖x - y‖ ^ (d + s p) dμ(y)) dμ(x)`. -/
 theorem slobodeckijEnergy_eq_lintegral_lintegral [SFinite μ] (hf : AEStronglyMeasurable f μ) :
@@ -303,6 +304,11 @@ def toLp : FractionalSobolev 𝕜 X μ s p →L[𝕜] Lp X p μ :=
 theorem toLp_apply (u : FractionalSobolev 𝕜 X μ s p) :
     toLp 𝕜 X μ s p u = (u : SlobodeckijGraphLp X μ s p).fst :=
   (rfl)
+
+/-- The inclusion in `Lᵖ(μ; X)` does not increase norms: `‖f‖ₚ ≤ ‖f‖ₚ + [f]_{s,p}`. -/
+theorem norm_toLp_le (u : FractionalSobolev 𝕜 X μ s p) : ‖toLp 𝕜 X μ s p u‖ ≤ ‖u‖ := by
+  rw [toLp_apply, ← Submodule.norm_coe]
+  exact WithLp.norm_fst_le _ _
 
 /-- The second component of an element is the difference field of its `Lᵖ` class. -/
 theorem snd_ae_eq (u : FractionalSobolev 𝕜 X μ s p) :

@@ -86,7 +86,7 @@ theorem tendsto_integral_abs_prod_blockAverage_indicator_sub_prod_directingMeasu
     fun i n => measurable_blockAverage (k i n) fun _ => hind i _
   have hF_le : ∀ i n ω, ‖F i n ω‖ ≤ 1 := fun i n ω => by
     rw [hF, Real.norm_of_nonneg (blockAverage_nonneg fun j => hind0 i (k i n j) ω)]
-    exact blockAverage_le_one fun j => hind1 i (k i n j) ω
+    exact blockAverage_le_of_nonneg zero_le_one fun j => hind1 i (k i n j) ω
   have hg_meas : ∀ i, Measurable (g i) := fun i =>
     (measurable_tailConditionalMeasure_coe (tailProcess_le_ambient 0 fun c _ => hX_meas c)
       (hB i)).ennreal_toReal

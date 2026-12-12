@@ -65,6 +65,14 @@ theorem adjDemazure_def (n : ℕ) (i : Fin (n - 1)) :
 
 variable {R}
 
+/-- Divided differences depend only on the two variables, so equal pairs of variables give the
+same operator. This transports divided differences between different descriptions of the same
+indices. -/
+theorem demazure_congr {i i' j j' : σ} (hi : i = i') (hj : j = j') (h : i ≠ j) (h' : i' ≠ j') :
+    demazure R h = demazure R h' := by
+  subst hi hj
+  rfl
+
 /-- The defining identity of the polynomial Demazure operator. -/
 theorem X_sub_X_mul_demazure (h : i ≠ j) (f : MvPolynomial σ R) :
     (X i - X j) * demazure R h f = f - rename (Equiv.swap i j) f := by

@@ -222,7 +222,7 @@ theorem mem_serreFibrations_fst {B F : TopCat.{u}} : serreFibrations (fst B F) :
 `g : B' ⟶ B` is a Serre fibration. -/
 theorem mem_serreFibrations_pullbackFst {B' : TopCat.{u}} {p : E ⟶ B} (hp : serreFibrations p)
     (g : B' ⟶ B) : serreFibrations (TopCat.pullbackFst g p) :=
-  serreFibrations.of_isPullback (IsPullback.of_isLimit (TopCat.pullbackConeIsLimit g p)).flip hp
+  serreFibrations.of_isPullback (TopCat.isPullback_pullbackSnd_pullbackFst g p) hp
 
 end TauCeti.TopCat
 

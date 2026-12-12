@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.Basic
-public import TauCeti.Geometry.Euclidean.StrictVoronoi
+public import TauCeti.Geometry.Euclidean.Voronoi.Strict
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.LinearCombination
 

@@ -22,8 +22,12 @@ inverse-function-theorem arguments on manifolds are run.
   `TauCeti.zero_mem_setOf_extChartAt_add_mem_target`: without boundary, the slice parameters
   landing in the chart target form an open neighbourhood of `0`.
 * `TauCeti.contMDiffOn_extChartAt_symm_add`: the slice is `C^n` on those parameters.
-* `TauCeti.hasMFDerivAt_extChartAt_symm_add`: without boundary, the slice has derivative `L` at
-  `0`.
+* `TauCeti.hasMFDerivAt_extChartAt_symm_add_of_hasFDerivAt`: without boundary, the curved slice
+  `v ↦ φ⁻¹(φ x + f v)`, for `f` vanishing at `0` with derivative `L` there, has derivative `L` at
+  `0`; `TauCeti.hasMFDerivAt_extChartAt_symm_add` is the linear case `f = L`.
+* `TauCeti.injOn_extChartAt_symm_add_add`: the slice `z ↦ φ⁻¹(φ x + (z + g z))` along a graph
+  over the range of a projection `Q`, with `g` valued in the kernel of `Q`, is injective where it
+  lands in the chart target.
 -/
 
 public section
@@ -59,13 +63,33 @@ theorem contMDiffOn_extChartAt_symm_add {n : WithTop ℕ∞} [IsManifold I n M] 
   (contMDiffOn_extChartAt_symm x).comp (contDiff_const.add L.contDiff).contMDiff.contMDiffOn
     fun _ hv ↦ hv
 
+/-- Without boundary, the map `v ↦ φ⁻¹(φ x + f v)` through `x`, in the preferred extended chart `φ`
+at `x`, has derivative `L` at `0` when `f` vanishes at `0` with derivative `L` there. -/
+theorem hasMFDerivAt_extChartAt_symm_add_of_hasFDerivAt [I.Boundaryless] (x : M) {f : E' → E}
+    {L : E' →L[𝕜] E} (hf0 : f 0 = 0) (hf : HasFDerivAt f L 0) :
+    HasMFDerivAt 𝓘(𝕜, E') I (fun v ↦ (extChartAt I x).symm (extChartAt I x x + f v)) 0 L := by
+  have hc := hasMFDerivAt_extChartAt_symm_self (I := I) x
+  rw [show extChartAt I x x = extChartAt I x x + f 0 by rw [hf0, add_zero]] at hc
+  exact (hc.comp 0 (hf.const_add _).hasMFDerivAt).congr_mfderiv (ContinuousLinearMap.id_comp L)
+
 /-- Without boundary, the slice `v ↦ φ⁻¹(φ x + L v)` through `x` in the direction of `L`, in the
 preferred extended chart `φ` at `x`, has derivative `L` at `0`. -/
 theorem hasMFDerivAt_extChartAt_symm_add [I.Boundaryless] (x : M) (L : E' →L[𝕜] E) :
-    HasMFDerivAt 𝓘(𝕜, E') I (fun v ↦ (extChartAt I x).symm (extChartAt I x x + L v)) 0 L := by
-  have hc := hasMFDerivAt_extChartAt_symm_self (I := I) x
-  rw [show extChartAt I x x = extChartAt I x x + L 0 by simp] at hc
-  exact (hc.comp 0 (L.hasFDerivAt.const_add _).hasMFDerivAt).congr_mfderiv
-    (ContinuousLinearMap.id_comp L)
+    HasMFDerivAt 𝓘(𝕜, E') I (fun v ↦ (extChartAt I x).symm (extChartAt I x x + L v)) 0 L :=
+  hasMFDerivAt_extChartAt_symm_add_of_hasFDerivAt x (map_zero L) L.hasFDerivAt
+
+/-- The slice `z ↦ φ⁻¹(φ x + (z + g z))` through `x`, in the preferred extended chart `φ` at `x`,
+along the graph of a map `g` valued in the kernel of a projection `Q`, is injective on a set `D` of
+points of the range of `Q` on which `φ x + (z + g z)` lies in the chart target. -/
+theorem injOn_extChartAt_symm_add_add {x : M} {Q : E →L[𝕜] E} (hQ : IsIdempotentElem Q)
+    {g : E → E} (hQg : ∀ z, Q (g z) = 0) {D : Set E} (hD : D ⊆ Set.range Q)
+    (hDt : ∀ z ∈ D, extChartAt I x x + (z + g z) ∈ (extChartAt I x).target) :
+    Set.InjOn (fun z ↦ (extChartAt I x).symm (extChartAt I x x + (z + g z))) D := by
+  intro z hz w hw hzw
+  have h := congrArg Q (add_left_cancel ((extChartAt I x).symm.injOn (hDt z hz) (hDt w hw) hzw))
+  obtain ⟨z', rfl⟩ := hD hz
+  obtain ⟨w', rfl⟩ := hD hw
+  have hQQ (z : E) : Q (Q z) = Q z := by rw [← mul_apply_eq_comp, hQ.eq]
+  simpa only [map_add, hQg, add_zero, hQQ] using h
 
 end TauCeti

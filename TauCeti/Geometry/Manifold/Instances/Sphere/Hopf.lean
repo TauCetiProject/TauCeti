@@ -45,7 +45,8 @@ from `h` by a reflection of `ℝ³`, which reverses the sign of the triple produ
 ## Main results
 
 * `TauCeti.contMDiff_hopfMap`, `TauCeti.hopfMap_surjective`: the Hopf map is smooth and onto.
-* `TauCeti.hopfMap_eq_hopfMap_iff`: its fibres are the circle orbits.
+* `TauCeti.hopfMap_eq_hopfMap_iff`, `TauCeti.hopfMap_eq_hopfMap_iff_exists_smul_eq`: its fibres
+  are the circle orbits.
 * `TauCeti.dotProduct_cross_mvfderiv_coe_mfderiv_hopfMap`: its differential multiplies oriented
   area by four.
 
@@ -289,6 +290,12 @@ unit complex number `u`. -/
 theorem hopfMap_eq_hopfMap_iff {z w : S³} :
     hopfMap z = hopfMap w ↔ ∃ u : Circle, (w : ℂ²) = (u : ℂ) • (z : ℂ²) :=
   ⟨exists_coe_eq_smul_of_hopfMap_eq, fun ⟨_, hu⟩ ↦ hopfMap_eq_of_coe_eq_smul hu⟩
+
+/-- **The fibres of the Hopf map are the orbits of the circle action** `u • z` on `S³`. -/
+theorem hopfMap_eq_hopfMap_iff_exists_smul_eq {z w : S³} :
+    hopfMap z = hopfMap w ↔ ∃ u : Circle, u • w = z := by
+  rw [eq_comm, hopfMap_eq_hopfMap_iff]
+  exact exists_congr fun u ↦ by rw [eq_comm, Subtype.ext_iff, Circle.coe_smul_sphere]
 
 /-- A point of `ℂ²` with `|z₀|² + |z₁|² = 1`, in real coordinates, lies on `S³`. -/
 private theorem mem_sphere_of_sq {z : ℂ²}

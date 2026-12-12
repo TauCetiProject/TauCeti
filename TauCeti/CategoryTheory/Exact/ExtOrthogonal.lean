@@ -167,6 +167,36 @@ theorem positiveExtRightOrthogonal_iff {Y : C} :
     P.positiveExtRightOrthogonal Y ↔ ∀ n : ℕ, P.extRightOrthogonal (n + 1) Y := by
   simp only [positiveExtRightOrthogonal, iInf_apply, iInf_Prop_eq]
 
+/-- Objects satisfying `P` are left orthogonal to its positive `Ext`-right-orthogonal in
+every positive degree. -/
+theorem le_extLeftOrthogonal_positiveExtRightOrthogonal (n : ℕ) :
+    P ≤ P.positiveExtRightOrthogonal.extLeftOrthogonal (n + 1) := by
+  intro X hX
+  refine extLeftOrthogonal_iff.2 ?_
+  intro Y hY x
+  exact extRightOrthogonal_iff.1 (positiveExtRightOrthogonal_iff.1 hY n) hX x
+
+/-- Objects satisfying `P` are right orthogonal to its positive `Ext`-left-orthogonal in
+every positive degree. -/
+theorem le_extRightOrthogonal_positiveExtLeftOrthogonal (n : ℕ) :
+    P ≤ P.positiveExtLeftOrthogonal.extRightOrthogonal (n + 1) := by
+  intro Y hY
+  refine extRightOrthogonal_iff.2 ?_
+  intro X hX x
+  exact extLeftOrthogonal_iff.1 (positiveExtLeftOrthogonal_iff.1 hX n) hY x
+
+/-- An object property is contained in the positive `Ext`-left-orthogonal of its positive
+`Ext`-right-orthogonal. -/
+theorem le_positiveExtLeftOrthogonal_positiveExtRightOrthogonal :
+    P ≤ P.positiveExtRightOrthogonal.positiveExtLeftOrthogonal :=
+  le_iInf P.le_extLeftOrthogonal_positiveExtRightOrthogonal
+
+/-- An object property is contained in the positive `Ext`-right-orthogonal of its positive
+`Ext`-left-orthogonal. -/
+theorem le_positiveExtRightOrthogonal_positiveExtLeftOrthogonal :
+    P ≤ P.positiveExtLeftOrthogonal.positiveExtRightOrthogonal :=
+  le_iInf P.le_extRightOrthogonal_positiveExtLeftOrthogonal
+
 /-- Degree-one right orthogonality implies vanishing in all positive degrees if every
 higher extension of an object satisfying `P` pulls back to zero along an epimorphism
 whose kernel satisfies `P`. -/

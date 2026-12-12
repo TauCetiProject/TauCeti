@@ -31,7 +31,12 @@ depend on the growth bound `(M, ω)` and not on the size of the linear part.
 The main analytic result here is
 `TauCeti.ExponentialIntegrators.IsEvolutionFamily.continuousOn_apply`: under a growth bound, the
 integrand `r ↦ U t r (g r)` of a variation-of-constants formula is continuous on `[s, t]` for
-every `g` continuous there, although `U` is only strongly continuous. The trivial family
+every `g` continuous there, although `U` is only strongly continuous. For the error analysis of
+one-step methods, `TauCeti.ExponentialIntegrators.IsEvolutionFamily.eq_apply_add_sum` is the
+discrete variation-of-constants formula, writing the `n`-th term of any sequence as its propagated
+initial term plus its propagated deviations from the family over each step, and
+`TauCeti.ExponentialIntegrators.HasGrowthBound.norm_integral_smul_apply_le` bounds a
+variation-of-constants integral by the growth bound. The trivial family
 `U t s = 1` is an evolution family, and for it, with `b = 1`, a mild solution on a Banach space is
 a solution of the integral equation `x t = x s + ∫ r in s..t, F r (x r)` with an interval
 integrable integrand
@@ -203,6 +208,65 @@ theorem IsEvolutionFamily.intervalIntegrable_smul_apply (hU : IsEvolutionFamily 
     (hbc : ContinuousOn b (Icc s t)) (hg : ContinuousOn g (Icc s t)) :
     IntervalIntegrable (fun r ↦ b r • U t r (g r)) volume s t :=
   (hU.continuousOn_smul_apply hb hbc hg).intervalIntegrable_of_Icc hst
+
+/-- The variation-of-constants integrand `r ↦ b r • U t r w` of a fixed vector `w` is interval
+integrable on `[s, t]` when the weight `b` is. -/
+theorem IsEvolutionFamily.intervalIntegrable_smul_apply_const (hU : IsEvolutionFamily U)
+    {b : ℝ → ℝ} {s t : ℝ} (hb : IntervalIntegrable b volume s t) (hst : s ≤ t) (w : E) :
+    IntervalIntegrable (fun r ↦ b r • U t r w) volume s t :=
+  hb.smul_continuousOn ((hU.continuousOn_right t w).mono
+    (by rw [uIcc_of_le hst]; exact Icc_subset_Iic_self))
+
+/-- **The discrete variation-of-constants formula.** For an evolution family `U`, times
+`t 0 ≤ t 1 ≤ ⋯ ≤ t n` and any vectors `e 0, …, e n`,
+`e n = U (t n) (t 0) (e 0) + ∑ k < n, U (t n) (t (k + 1)) (e (k + 1) - U (t (k + 1)) (t k) (e k))`:
+`e n` is the propagated initial vector plus the propagated local deviations of `e` from the
+family. -/
+theorem IsEvolutionFamily.eq_apply_add_sum (hU : IsEvolutionFamily U) {t : ℕ → ℝ} {n : ℕ}
+    (ht : MonotoneOn t (Iic n)) (e : ℕ → E) :
+    e n = U (t n) (t 0) (e 0) + ∑ k ∈ Finset.range n,
+      U (t n) (t (k + 1)) (e (k + 1) - U (t (k + 1)) (t k) (e k)) := by
+  have hle : ∀ {i}, i ≤ n → t i ≤ t n := fun hi ↦ ht (mem_Iic.2 hi) (mem_Iic.2 le_rfl) hi
+  have hk : ∀ k ∈ Finset.range n, U (t n) (t (k + 1)) (e (k + 1) - U (t (k + 1)) (t k) (e k)) =
+      U (t n) (t (k + 1)) (e (k + 1)) - U (t n) (t k) (e k) := fun k hk ↦ by
+    have hkn := Finset.mem_range.1 hk
+    rw [map_sub, hU.comp_apply (ht (mem_Iic.2 (by omega)) (mem_Iic.2 hkn) k.le_succ) (hle hkn)]
+  rw [Finset.sum_congr rfl hk, Finset.sum_range_sub (fun k ↦ U (t n) (t k) (e k)),
+    hU.apply_self_apply]
+  abel
+
+/-- An evolution family can be moved inside a variation-of-constants integral: for
+`s ≤ t ≤ T`, `U T t (∫ r in s..t, b r • U t r (f r)) = ∫ r in s..t, b r • U T r (f r)`. -/
+theorem IsEvolutionFamily.apply_integral_smul_apply [CompleteSpace E] (hU : IsEvolutionFamily U)
+    {b : ℝ → ℝ} {f : ℝ → E} {s t T : ℝ} (hst : s ≤ t) (htT : t ≤ T)
+    (hf : IntervalIntegrable (fun r ↦ b r • U t r (f r)) volume s t) :
+    U T t (∫ r in s..t, b r • U t r (f r)) = ∫ r in s..t, b r • U T r (f r) := by
+  rw [← ContinuousLinearMap.intervalIntegral_comp_comm _ hf]
+  refine intervalIntegral.integral_congr fun r hr ↦ ?_
+  rw [uIcc_of_le hst] at hr
+  simp only [map_smul, hU.comp_apply hr.2 htT]
+
+/-- **The norm of a variation-of-constants integral.** Under a growth bound `(M, ω)` with
+`ω ≥ 0`, if `|b| ≤ B` and `‖f‖ ≤ φ` on `[s, t]` with `φ` integrable, then for `t ≤ T`,
+`‖∫ r in s..t, b r • U T r (f r)‖ ≤ B M exp (ω (T - s)) ∫ r in s..t, φ r`. -/
+theorem HasGrowthBound.norm_integral_smul_apply_le (hgb : HasGrowthBound U M ω) (hω : 0 ≤ ω)
+    {b φ : ℝ → ℝ} {f : ℝ → E} {s t T B : ℝ} (hst : s ≤ t) (htT : t ≤ T)
+    (hB : ∀ r ∈ Icc s t, |b r| ≤ B) (hf : ∀ r ∈ Icc s t, ‖f r‖ ≤ φ r)
+    (hφ : IntervalIntegrable φ volume s t) :
+    ‖∫ r in s..t, b r • U T r (f r)‖ ≤ B * M * Real.exp (ω * (T - s)) * ∫ r in s..t, φ r := by
+  rw [← intervalIntegral.integral_const_mul]
+  refine intervalIntegral.norm_integral_le_of_norm_le hst
+    (Eventually.of_forall fun r hr ↦ ?_) (hφ.const_mul _)
+  have hr' : r ∈ Icc s t := Ioc_subset_Icc_self hr
+  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB r hr')
+  have hexp : Real.exp (ω * (T - r)) ≤ Real.exp (ω * (T - s)) :=
+    Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left (by linarith [hr'.1]) hω)
+  have hUr : ‖U T r (f r)‖ ≤ M * Real.exp (ω * (T - s)) * φ r :=
+    (hgb.norm_apply_le (hr'.2.trans htT) _).trans
+      (mul_le_mul (mul_le_mul_of_nonneg_left hexp hgb.nonneg) (hf r hr') (norm_nonneg _)
+        (mul_nonneg hgb.nonneg (Real.exp_pos _).le))
+  rw [norm_smul, Real.norm_eq_abs, mul_assoc B, mul_assoc B]
+  exact mul_le_mul (hB r hr') hUr (norm_nonneg _) hB0
 
 namespace IsMildSolutionOn
 

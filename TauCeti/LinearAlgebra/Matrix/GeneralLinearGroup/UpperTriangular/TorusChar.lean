@@ -27,10 +27,10 @@ sending `t` to `∏ i : m, θ i (t i) * ν (t i) ^ #{k | i < k}`. When `H` is a 
 the unnormalized principal-series torus character `ξ_θ(t) = ∏ i, θ_i(t_i) · |t_i|^{N - 1 - i}`
 for `GL_N`.
 
-Transporting `shiftedTorusChar ν θ` along `TauCeti.diagGL` yields `TauCeti.shiftedDiagChar` on the
-diagonal torus `(TauCeti.diagGL (k := R) (ι := m)).range` over any semiring `R`, and restricting
-along `v.dominantDiagSubmonoid m ≤ (TauCeti.diagGL (k := R) (ι := m)).range.toSubmonoid` yields
-`Valuation.shiftedDominantChar`.
+For a valuation `v` on a ring `R` and a preorder on `m`, `Valuation.dominantDiagChar` restricts any
+character `χ : (m → Rˣ) →* H` of the torus along `TauCeti.diagGL` to the dominant diagonal
+submonoid `v.dominantDiagSubmonoid m` of `GL_m(R)`; for instance `v.dominantDiagChar
+(shiftedTorusChar ν θ)` is the shifted torus character on dominant diagonal matrices.
 
 ## Main definitions and results
 
@@ -42,10 +42,8 @@ along `v.dominantDiagSubmonoid m ≤ (TauCeti.diagGL (k := R) (ι := m)).range.t
   `H` is a commutative group.
 * `TauCeti.shiftedTorusChar_comp_equiv`, `TauCeti.shiftedTorusChar_comp_swap`: permutation and
   adjacent-swap (`i ⋖ j`) transformation laws.
-* `TauCeti.shiftedDiagChar`, `TauCeti.shiftedDiagChar_diagGL`: induced character on the diagonal
-  torus `(TauCeti.diagGL (k := R) (ι := m)).range`.
-* `Valuation.shiftedDominantChar`, `Valuation.shiftedDominantChar_diagGL`: restriction to
-  `v.dominantDiagSubmonoid m`.
+* `Valuation.dominantDiagChar`, `Valuation.dominantDiagChar_diagGL`: the restriction of a torus
+  character to `v.dominantDiagSubmonoid m`.
 
 ## References
 
@@ -178,53 +176,29 @@ theorem shiftedTorusChar_comp_swap (ν : G →* H) (θ : m → G →* H) {i j : 
 
 end LinearOrder
 
-section DiagGL
-
-variable {R m H : Type*} [Semiring R] [Fintype m] [DecidableEq m] [LT m] [DecidableLT m]
-  [CommMonoid H]
-
-/-- The shifted torus character `shiftedTorusChar ν θ` transported along `diagGL` to the diagonal
-torus `(diagGL (k := R) (ι := m)).range` of `GL_m(R)`. -/
-noncomputable def shiftedDiagChar (ν : Rˣ →* H) (θ : m → Rˣ →* H) :
-    (diagGL (k := R) (ι := m)).range →* H :=
-  (shiftedTorusChar ν θ).comp (MonoidHom.ofInjective diagGL_injective).symm.toMonoidHom
-
-/-- Evaluating `shiftedDiagChar ν θ` at a diagonal matrix `diagGL t` recovers
-`shiftedTorusChar ν θ t`. -/
-@[simp]
-theorem shiftedDiagChar_diagGL (ν : Rˣ →* H) (θ : m → Rˣ →* H) (t : m → Rˣ) :
-    shiftedDiagChar ν θ ⟨diagGL t, MonoidHom.mem_range.mpr ⟨t, rfl⟩⟩ =
-      shiftedTorusChar ν θ t := by
-  rw [shiftedDiagChar, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
-  congr 1
-  exact (MonoidHom.ofInjective diagGL_injective).symm_apply_eq.mpr
-    (Subtype.ext (MonoidHom.ofInjective_apply diagGL_injective).symm)
-
-end DiagGL
-
 end TauCeti
 
 namespace Valuation
 
 variable {R Γ₀ m H : Type*} [Ring R] [LinearOrderedCommMonoidWithZero Γ₀]
-  [Fintype m] [DecidableEq m] [Preorder m] [DecidableLT m] [CommMonoid H]
+  [Fintype m] [DecidableEq m] [Preorder m] [MulOneClass H] (v : Valuation R Γ₀)
 
-/-- The shifted torus character `TauCeti.shiftedTorusChar ν θ` restricted to the dominant diagonal
-submonoid `v.dominantDiagSubmonoid m` of `GL_m(R)`. -/
-noncomputable def shiftedDominantChar (v : Valuation R Γ₀) (ν : Rˣ →* H) (θ : m → Rˣ →* H) :
-    v.dominantDiagSubmonoid m →* H :=
-  (TauCeti.shiftedDiagChar ν θ).comp
+/-- The restriction of a character `χ` of the torus `m → Rˣ` to the dominant diagonal submonoid
+`v.dominantDiagSubmonoid m` of `GL_m(R)`, along `TauCeti.diagGL`. -/
+noncomputable def dominantDiagChar (χ : (m → Rˣ) →* H) : v.dominantDiagSubmonoid m →* H :=
+  (χ.comp (MonoidHom.ofInjective TauCeti.diagGL_injective).symm.toMonoidHom).comp
     (Submonoid.inclusion (fun _ hg ↦
       let ⟨t, _, ht⟩ := v.mem_dominantDiagSubmonoid_iff.mp hg
       ⟨t, ht⟩))
 
-/-- Evaluating `v.shiftedDominantChar ν θ` at a dominant diagonal matrix `diagGL t` recovers
-`TauCeti.shiftedTorusChar ν θ t`. -/
+/-- On a dominant diagonal matrix `diagGL t`, `v.dominantDiagChar χ` takes the value `χ t`. -/
 @[simp]
-theorem shiftedDominantChar_diagGL (v : Valuation R Γ₀) (ν : Rˣ →* H) (θ : m → Rˣ →* H)
-    {t : m → Rˣ} (ht : TauCeti.diagGL t ∈ v.dominantDiagSubmonoid m) :
-    v.shiftedDominantChar ν θ ⟨TauCeti.diagGL t, ht⟩ = TauCeti.shiftedTorusChar ν θ t := by
-  rw [shiftedDominantChar, MonoidHom.comp_apply, ← TauCeti.shiftedDiagChar_diagGL ν θ t]
-  exact congrArg (TauCeti.shiftedDiagChar ν θ) (Subtype.ext (Submonoid.coe_inclusion _ _))
+theorem dominantDiagChar_diagGL (χ : (m → Rˣ) →* H) {t : m → Rˣ}
+    (ht : TauCeti.diagGL t ∈ v.dominantDiagSubmonoid m) :
+    v.dominantDiagChar χ ⟨TauCeti.diagGL t, ht⟩ = χ t := by
+  rw [dominantDiagChar, MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+  congr 1
+  exact (MonoidHom.ofInjective TauCeti.diagGL_injective).symm_apply_eq.mpr
+    (Subtype.ext (MonoidHom.ofInjective_apply TauCeti.diagGL_injective).symm)
 
 end Valuation

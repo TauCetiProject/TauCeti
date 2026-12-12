@@ -46,7 +46,7 @@ if and only if `f u` equals `sInf (f '' S)`. -/
 theorem isMinOn_iff_eq_csInf {X β : Type*} [ConditionallyCompleteLattice β] {f : X → β}
     {S : Set X} {u : X} (hu : u ∈ S) (hb : BddBelow (f '' S)) :
     IsMinOn f S u ↔ f u = sInf (f '' S) :=
-  ⟨fun h ↦ ((h.isGLB hu).csInf_eq ⟨f u, u, hu, rfl⟩).symm,
+  ⟨fun h ↦ (h.isGLB hu).sInf_eq.symm,
     fun h _ hx ↦ h ▸ csInf_le hb (mem_image_of_mem f hx)⟩
 
 /-- Adding a constant preserves `IsMinOn`. -/
@@ -97,4 +97,4 @@ theorem IsMinOn.minimizers_eq_sublevel {X β : Type*} [Preorder β] {f : X → �
 theorem IsMinOn.csInf_eq {X β : Type*} [ConditionallyCompleteLattice β] {f : X → β}
     {S : Set X} {u : X} (h : IsMinOn f S u) (hu : u ∈ S) :
     sInf (f '' S) = f u :=
-  (h.isGLB hu).csInf_eq ⟨f u, u, hu, rfl⟩
+  (h.isGLB hu).sInf_eq

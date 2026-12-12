@@ -156,8 +156,8 @@ private def bundlePullbackₗ :
       BundleWaveFrontSpace F ((ContinuousMap.ofClass f) *ᵖ V) (f.covectorPullback Γ) where
   toFun u := mk (u.toBundleDistribution.bundlePullback f fun p hp ↦
       hN p (u.waveFrontSet_toBundleDistribution_subset hp))
-    ((waveFrontSet_bundlePullback_subset f _).trans fun _ ⟨η, hη, hηp⟩ ↦
-      f.mem_covectorPullback.2 ⟨η, u.waveFrontSet_toBundleDistribution_subset hη, hηp⟩)
+    ((waveFrontSet_bundlePullback_subset f _).trans
+      (ContMDiffMap.covectorPullback_mono u.waveFrontSet_toBundleDistribution_subset))
   map_add' u v := ext (by
     simp only [toBundleDistribution_mk, map_add]
     exact bundlePullback_add f _ _)

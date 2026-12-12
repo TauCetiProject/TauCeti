@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Cluster.CoefficientSemifield.Hom
 public import TauCeti.Algebra.Group.FreeAbelianCharacter
 public import TauCeti.Algebra.Tropical.Basic
 public import Mathlib.Algebra.Order.Group.Int
+import Mathlib.Algebra.Tropical.BigOperators
 
 /-!
 # Tropical coefficient semifields
@@ -23,6 +24,7 @@ Group evaluation `Trop.eval` extends any family `J → Q` in a commutative group
 homomorphism `Trop J →* Q` using `TauCeti.freeAbelianCharEquiv`. Such evaluations
 need not preserve tropical addition, so they are deliberately not coefficient-semifield
 homomorphisms. In contrast, `InfTropical.reindex` preserves both operations.
+Evaluation at a single coordinate also preserves both operations.
 
 ## References
 
@@ -111,6 +113,12 @@ theorem eval_ofAdd {Q : Type*} [CommGroup Q] (q : J → Q) (a : J →₀ ℤ) :
     eval q (InfTropical.ofAdd a) = a.prod (fun j n ↦ q j ^ n) :=
   freeAbelianCharEquiv_symm_apply_ofAdd q a
 
+/-- On a finite index type, tropical evaluation is the product over all coordinates. -/
+theorem eval_eq_prod [Fintype J] {Q : Type*} [CommGroup Q] (q : J → Q) (a : Trop J) :
+    eval q a = ∏ j, q j ^ a.toAdd j := by
+  conv_lhs => rw [← InfTropical.ofAdd_toAdd a]
+  rw [eval_ofAdd, Finsupp.prod_fintype _ _ fun _ ↦ zpow_zero _]
+
 /-- Group evaluation sends each tropical generator to its chosen coordinate. -/
 @[simp]
 theorem eval_generator {Q : Type*} [CommGroup Q] (q : J → Q) (j : J) :
@@ -148,6 +156,38 @@ theorem comp_eval {Q R : Type*} [CommGroup Q] [CommGroup R] (f : Q →* R) (q : 
 theorem comp_eval_apply {Q R : Type*} [CommGroup Q] [CommGroup R] (f : Q →* R) (q : J → Q)
     (a : Trop J) : f (eval q a) = eval (f ∘ q) a :=
   DFunLike.congr_fun (comp_eval f q) a
+
+/-- Evaluating a tropical exponent vector in `MinTropical A` takes the `ℤ`-linear
+combination of the generator values weighted by the exponents. -/
+@[simp]
+theorem untrop_eval_trop {A : Type*} [AddCommGroup A] (g : J → A) (a : Trop J) :
+    MinTropical.untrop (eval (fun j ↦ MinTropical.trop (g j)) a) =
+      a.toAdd.sum fun j n ↦ n • g j := by
+  conv_lhs => rw [← InfTropical.ofAdd_toAdd a]
+  rw [eval_ofAdd, Finsupp.prod, MinTropical.untrop_prod]
+  simp [Finsupp.sum]
+
+/-- Evaluating a tropical exponent vector at the indicator of one coordinate reads that
+coordinate's exponent scaled by the chosen value. -/
+theorem untrop_eval_single {A : Type*} [AddCommGroup A] (f : J) (x : A) (a : Trop J) :
+    MinTropical.untrop (eval (fun j ↦ MinTropical.trop (Finsupp.single j x f)) a) =
+      a.toAdd f • x := by
+  rw [untrop_eval_trop, Finsupp.sum, Finset.sum_eq_single f]
+  · simp
+  · intro j _ hj
+    simp [Finsupp.single_eq_of_ne' hj]
+  · intro hf
+    simp [Finsupp.notMem_support_iff.mp hf]
+
+/-- Projection onto a single tropical coordinate preserves tropical addition. -/
+@[simp]
+theorem eval_single_add (f : J) (a b : Trop J) :
+    eval (fun j ↦ MinTropical.trop (Finsupp.single j (1 : ℤ) f)) (a + b) =
+      eval (fun j ↦ MinTropical.trop (Finsupp.single j (1 : ℤ) f)) a +
+        eval (fun j ↦ MinTropical.trop (Finsupp.single j (1 : ℤ) f)) b := by
+  apply MinTropical.untrop_injective
+  simp only [MinTropical.untrop_add, untrop_eval_single, Int.zsmul_eq_mul, mul_one,
+    InfTropical.toAdd_add, Finsupp.inf_apply]
 
 /-- Minimum of two distinct tropical generators is the multiplicative identity. -/
 @[simp]

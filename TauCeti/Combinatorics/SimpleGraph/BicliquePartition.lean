@@ -24,14 +24,18 @@ writes the adjacency matrix as `A = ∑ k, (a k b kᵀ + b k a kᵀ)`, so the qu
 `x ↦ 2 ∑ k, (∑ v ∈ X k, x v) (∑ v ∈ Y k, x v)`. This form vanishes on the subspace where every
 sum `∑ v ∈ X k, x v` vanishes, a subspace of codimension at most the number of bicliques. Hence
 the number of bicliques is at least the number of positive and at least the number of negative
-adjacency eigenvalues. Together with the fact that the complete graph `Kₙ` has `n - 1` negative
-eigenvalues, which is not formalised here, this implies the Graham–Pollak theorem that the edges
-of `Kₙ` cannot be partitioned into fewer than `n - 1` complete bipartite graphs.
+adjacency eigenvalues.
+
+For the complete graph `Kₙ` the quadratic form is `(∑ v, x v) ^ 2 - ∑ v, x v ^ 2`, and Tverberg's
+argument gives the Graham–Pollak theorem directly: the edges of `Kₙ` cannot be partitioned into
+fewer than `n - 1` complete bipartite graphs.
 
 ## Main definitions
 
 * `SimpleGraph.IsBicliquePartition`: a partition of the edges of a graph into complete bipartite
   subgraphs, indexed by a type `ι`.
+* `TauCeti.IsBicliqueDecomposition`: the same for the complete graph, stated without reference to
+  a graph and indexed by `Fin m`.
 
 ## Main results
 
@@ -40,7 +44,9 @@ of `Kₙ` cannot be partitioned into fewer than `n - 1` complete bipartite graph
 * `SimpleGraph.IsBicliquePartition.dotProduct_mulVec_adjMatrix_self`: the quadratic form of the
   adjacency matrix in terms of the sums over the sides of the bicliques;
 * `SimpleGraph.IsBicliquePartition.card_le`: the number of bicliques is at least the number of
-  positive and at least the number of negative adjacency eigenvalues.
+  positive and at least the number of negative adjacency eigenvalues;
+* `SimpleGraph.IsBicliquePartition.card_le_card_add_one_of_top` and
+  `TauCeti.card_le_of_isBicliqueDecomposition`: the Graham–Pollak theorem.
 
 ## References
 
@@ -48,6 +54,9 @@ of `Kₙ` cannot be partitioned into fewer than `n - 1` complete bipartite graph
   Proposition 1.5.1, p. 12.
 * R. L. Graham and H. O. Pollak, *On the addressing problem for loop switching*, Bell System
   Tech. J. 50 (1971), 2495–2519.
+* Jiří Matoušek, *Thirty-three Miniatures: Mathematical and Algorithmic Applications of Linear
+  Algebra*, Student Mathematical Library 53, American Mathematical Society, 2010, Miniature 8,
+  for Tverberg's proof.
 -/
 
 public section
@@ -158,6 +167,84 @@ theorem card_le [Fintype V] [DecidableEq V] [Fintype ι] [DecidableRel G.Adj]
   rw [hcard (0 < ·), hcard (· < 0)]
   omega
 
+/-- **The quadratic identity of a biclique partition of the complete graph.** Twice the sum over
+the bicliques of the product of the sums of `x` over the two sides, together with the sum of the
+squares `x v ^ 2`, is the square of the sum of `x`. -/
+theorem two_mul_sum_mul_sum_add_sum_sq_of_top [Fintype V] [Fintype ι]
+    (h : (⊤ : SimpleGraph V).IsBicliquePartition X Y) {R : Type*} [CommSemiring R] (x : V → R) :
+    2 * ∑ k, (∑ u ∈ X k, x u) * ∑ v ∈ Y k, x v + ∑ v, x v ^ 2 = (∑ v, x v) ^ 2 := by
+  classical
+  calc 2 * ∑ k, (∑ u ∈ X k, x u) * ∑ v ∈ Y k, x v + ∑ v, x v ^ 2
+    _ = x ⬝ᵥ x + x ⬝ᵥ (⊤ : SimpleGraph V).adjMatrix R *ᵥ x := by
+      rw [h.dotProduct_mulVec_adjMatrix_self, add_comm]
+      simp [dotProduct, pow_two]
+    _ = x ⬝ᵥ (1 + (⊤ : SimpleGraph V).adjMatrix R) *ᵥ x := by
+      rw [add_mulVec, one_mulVec, dotProduct_add]
+    -- The identity plus the adjacency matrix of the complete graph is the all-ones matrix.
+    _ = x ⬝ᵥ (of 1 : Matrix V V R) *ᵥ x := by
+      rw [← (⊤ : SimpleGraph V).one_add_adjMatrix_add_compl_adjMatrix_eq_of_one R,
+        compl_adjMatrix_completeGraph, add_zero]
+    _ = (∑ v, x v) ^ 2 := by
+      simp [dotProduct, mulVec, ← Finset.sum_mul, pow_two]
+
+/-- **The Graham–Pollak theorem.** A partition of the edges of the complete graph on `n` vertices
+into complete bipartite graphs has at least `n - 1` parts. -/
+theorem card_le_card_add_one_of_top [Fintype V] [Fintype ι]
+    (h : (⊤ : SimpleGraph V).IsBicliquePartition X Y) :
+    Fintype.card V ≤ Fintype.card ι + 1 := by
+  -- Tverberg's proof: with fewer parts, the linear conditions `∑ v ∈ Y k, x v = 0` and
+  -- `∑ v, x v = 0` have a nonzero real solution `x`, for which the quadratic identity gives
+  -- `∑ v, x v ^ 2 = 0`.
+  by_contra! hlt
+  -- The linear map recording the sums over the second sides and the total sum.
+  let L : (V → ℝ) →ₗ[ℝ] (ι → ℝ) × ℝ :=
+    (LinearMap.pi fun k ↦ ∑ v ∈ Y k, LinearMap.proj v).prod (∑ v, LinearMap.proj v)
+  -- It maps a space of dimension `n` to one of smaller dimension, so it has a kernel:
+  -- `simp` computes the two dimensions.
+  obtain ⟨x, hxL, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+    (LinearMap.ker_ne_bot_of_finrank_lt (f := L) (by simpa using hlt))
+  have hY (k : ι) : ∑ v ∈ Y k, x v = 0 := by
+    simpa [L] using congrFun (congrArg Prod.fst (LinearMap.mem_ker.mp hxL)) k
+  have hsum : ∑ v, x v = 0 := by simpa [L] using congrArg Prod.snd (LinearMap.mem_ker.mp hxL)
+  have hsq : ∑ v, x v ^ 2 = 0 := by
+    simpa [hY, hsum] using h.two_mul_sum_mul_sum_add_sum_sq_of_top x
+  exact hx0 (funext fun v ↦ (sum_sq_eq_zero_iff _ _).mp hsq v (mem_univ v))
+
 end IsBicliquePartition
 
 end SimpleGraph
+
+namespace TauCeti
+
+variable {V : Type*} {m : ℕ} {X Y : Fin m → Finset V}
+
+/-- The families `X` and `Y` are the sides of a decomposition of the complete graph on `V` into
+`m` complete bipartite graphs: `X k` and `Y k` are disjoint for every `k`, and any two distinct
+vertices are joined in exactly one of the bicliques, that is, there is exactly one `k` for which
+one of them lies in `X k` and the other in `Y k`. A side may be empty. This is a biclique
+partition of the complete graph (`isBicliqueDecomposition_def`); `isBicliqueDecomposition_iff`
+states it without reference to a graph. -/
+def IsBicliqueDecomposition (X Y : Fin m → Finset V) : Prop :=
+  (⊤ : SimpleGraph V).IsBicliquePartition X Y
+
+theorem isBicliqueDecomposition_def :
+    IsBicliqueDecomposition X Y ↔ (⊤ : SimpleGraph V).IsBicliquePartition X Y :=
+  Iff.rfl
+
+alias ⟨IsBicliqueDecomposition.isBicliquePartition, _⟩ := isBicliqueDecomposition_def
+
+theorem isBicliqueDecomposition_iff :
+    IsBicliqueDecomposition X Y ↔ (∀ k, Disjoint (X k) (Y k)) ∧
+      ∀ u v : V, u ≠ v → ∃! k, (u ∈ X k ∧ v ∈ Y k) ∨ (v ∈ X k ∧ u ∈ Y k) :=
+  ⟨fun h ↦ ⟨h.disjoint, fun _ _ huv ↦ h.existsUnique_of_adj ((SimpleGraph.top_adj _ _).mpr huv)⟩,
+  fun h ↦ ⟨fun hu hv ↦ (SimpleGraph.top_adj _ _).mpr fun huv ↦
+      Finset.disjoint_left.mp (h.1 _) hu (huv ▸ hv),
+    fun huv ↦ h.2 _ _ ((SimpleGraph.top_adj _ _).mp huv)⟩⟩
+
+/-- **The Graham–Pollak theorem.** A decomposition of the complete graph on `n` vertices into
+`m` complete bipartite graphs has `n ≤ m + 1`, that is, at least `n - 1` bicliques. -/
+theorem card_le_of_isBicliqueDecomposition [Fintype V] (h : IsBicliqueDecomposition X Y) :
+    Fintype.card V ≤ m + 1 := by
+  simpa using h.isBicliquePartition.card_le_card_add_one_of_top
+
+end TauCeti

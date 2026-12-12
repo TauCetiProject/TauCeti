@@ -48,9 +48,9 @@ def locallyConstant : PreLambdaStructure (LocallyConstant X R) where
     simp
   lambda_add n f g := by
     ext x
-    have h := map_sum (LocallyConstant.evalRingHom (Y := R) x)
+    have h := map_sum (FunLike.evalRingHom (LocallyConstant X R) x)
       (fun p => f.map (Λ.lambda p.1) * g.map (Λ.lambda p.2)) (Finset.antidiagonal n)
-    simp only [LocallyConstant.evalRingHom_apply] at h
+    simp only [FunLike.evalRingHom_apply] at h
     simp [h, Λ.lambda_add]
 
 @[simp]
@@ -60,7 +60,7 @@ theorem locallyConstant_lambda_apply (n : ℕ) (f : LocallyConstant X R) (x : X)
 
 /-- Evaluation at a point, as a morphism of pre-λ structures. -/
 def locallyConstantEval (x : X) : PreLambdaHom (Λ.locallyConstant X) Λ where
-  __ := LocallyConstant.evalRingHom x
+  __ := FunLike.evalRingHom (LocallyConstant X R) x
   map_lambda' _ _ := (rfl)
 
 @[simp]
@@ -89,7 +89,7 @@ theorem eq_locallyConstant {Λ' : PreLambdaStructure (LocallyConstant X R)}
 theorem isLine_locallyConstant_iff {f : LocallyConstant X R} :
     (Λ.locallyConstant X).IsLine f ↔ ∀ x, Λ.IsLine (f x) := by
   simp only [isLine_iff, LocallyConstant.ext_iff, locallyConstant_lambda_apply,
-    LocallyConstant.coe_zero, Pi.zero_apply]
+    FunLike.coe_zero, Pi.zero_apply]
   exact ⟨fun h x n hn => h n hn x, fun h n hn x => h x n hn⟩
 
 end PreLambdaStructure

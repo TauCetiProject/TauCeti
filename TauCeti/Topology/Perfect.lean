@@ -7,15 +7,18 @@ module
 
 public import Mathlib.Topology.Perfect
 public import Mathlib.Topology.Constructions
-public import Mathlib.Topology.DerivedSet
 import TauCeti.Topology.DiscreteSubset
 
 /-!
-# Perfect sets and spaces: homeomorphic images, products, and discrete subsets
+# Perfect sets and spaces: embeddings, homeomorphisms, products, and discrete subsets
 
-A homeomorphism carries perfect sets onto perfect sets (`Homeomorph.perfect_image`) and perfect
-spaces onto perfect spaces (`Homeomorph.perfectSpace`), so statements about perfect sets and spaces
-can be transported along homeomorphisms of the ambient spaces.
+An embedding carries a set onto a preperfect set if and only if the set is preperfect
+(`Topology.IsEmbedding.preperfect_image`), and its range is preperfect if and only if its domain
+is a perfect space (`Topology.IsEmbedding.preperfect_range`). A closed embedding likewise
+preserves and reflects perfect sets (`Topology.IsClosedEmbedding.perfect_image`) and perfect spaces
+as ranges (`Topology.IsClosedEmbedding.perfect_range`). In particular, homeomorphisms preserve
+preperfect sets, perfect sets, and perfect spaces (`Homeomorph.preperfect_image`,
+`Homeomorph.perfect_image`, `Homeomorph.perfectSpace_iff`, `Homeomorph.perfectSpace`).
 
 In any topological space, removing a subset `S` whose trace `U ∩ S` is discrete from a preperfect
 set `U` leaves `U \ S` dense in `U` (`Preperfect.subset_closure_sdiff_of_isDiscrete`, specialized to
@@ -24,69 +27,100 @@ a Hausdorff space are determined on `U` by their values on `U \ S`
 (`Preperfect.eqOn_of_continuousOn_of_eqOn_sdiff_of_isDiscrete`,
 `IsOpen.eqOn_of_continuousOn_of_eqOn_sdiff_of_isDiscrete`).
 
-A nonempty space without isolated points is nontrivial (`PerfectSpace.nontrivial`). A product of
-infinitely many nontrivial topological spaces has no isolated points: a
-neighbourhood of a point in the product topology constrains only finitely many coordinates, so
-changing a coordinate outside them moves the point without leaving the neighbourhood. No
-separation axiom is needed. In particular Cantor space `ℕ → Bool` and Baire space `ℕ → ℕ` are
-perfect.
+A nonempty preperfect set is nontrivial (`Preperfect.nontrivial`), and in particular a nonempty
+space without isolated points is nontrivial (`PerfectSpace.nontrivial`). A product `∀ i, π i` of
+topological spaces is perfect if and only if either infinitely many factors are nontrivial or some
+factor is itself a perfect space (`TauCeti.perfectSpace_pi_iff`), with no separation axiom needed.
+In particular, a product of infinitely many nontrivial spaces is perfect
+(`TauCeti.perfectSpace_pi`), covering Cantor space `ℕ → Bool` and Baire space `ℕ → ℕ`.
 
 ## Main results
 
-* `Homeomorph.perfect_image`, `Homeomorph.perfectSpace`: perfect sets and perfect spaces are
-  preserved by homeomorphisms.
+* `Topology.IsEmbedding.preperfect_image`, `Topology.IsEmbedding.preperfect_range`,
+  `Topology.IsClosedEmbedding.perfect_image`, `Topology.IsClosedEmbedding.perfect_range`:
+  preservation and reflection of preperfect sets, perfect sets, and perfect spaces along embeddings
+  and closed embeddings.
+* `Homeomorph.preperfect_image`, `Homeomorph.perfect_image`, `Homeomorph.perfectSpace_iff`,
+  `Homeomorph.perfectSpace`: preservation of preperfect sets, perfect sets, and perfect spaces
+  under homeomorphisms.
 * `Preperfect.subset_closure_sdiff_of_isDiscrete`,
   `IsOpen.subset_closure_sdiff_of_isDiscrete`,
   `Preperfect.eqOn_of_continuousOn_of_eqOn_sdiff_of_isDiscrete`,
   `IsOpen.eqOn_of_continuousOn_of_eqOn_sdiff_of_isDiscrete`: density and continuous-extension
   uniqueness across discrete subsets of preperfect sets and open sets in perfect spaces.
-* `PerfectSpace.nontrivial`: a nonempty perfect space has two distinct points.
-* `TauCeti.perfectSpace_pi`: a product of infinitely many nontrivial spaces is a perfect space.
+* `Preperfect.nontrivial`, `PerfectSpace.nontrivial`: nonempty preperfect sets and nonempty perfect
+  spaces have at least two distinct points.
+* `TauCeti.perfectSpace_pi_iff`, `TauCeti.perfectSpace_pi`: exact characterization of perfect
+  product spaces, and the instance for infinite products of nontrivial spaces.
 
 ## References
 
 * The argument for Cantor space follows `accPt_univ_natBool` in
   `cameronfreer/infinitary-logic` at commit `518a366cba97b1ae8c4dc64a297a396939bc3e0b`,
-  `InfinitaryLogic/Descriptive/PerfectAntichain.lean`; here it is stated for arbitrary infinite
-  products of nontrivial spaces.
+  `InfinitaryLogic/Descriptive/PerfectAntichain.lean`; here it is stated as an exact
+  characterization of arbitrary products of topological spaces.
 -/
 
 public section
 
 open Filter Set Topology
 
-universe u v
+section Embeddings
+
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
+/-- An embedding carries a set onto a preperfect set if and only if the set is preperfect. -/
+theorem Topology.IsEmbedding.preperfect_image {f : X → Y} (hf : IsEmbedding f) {C : Set X} :
+    Preperfect (f '' C) ↔ Preperfect C := by
+  simp only [Preperfect, forall_mem_image, accPt_principal_iff_clusterPt, ← hf.mapClusterPt_iff,
+    MapClusterPt, map_principal, image_sdiff hf.injective, image_singleton]
+
+/-- The range of an embedding is preperfect if and only if the domain is a perfect space. -/
+theorem Topology.IsEmbedding.preperfect_range {f : X → Y} (hf : IsEmbedding f) :
+    Preperfect (range f) ↔ PerfectSpace X := by
+  rw [← image_univ, hf.preperfect_image, perfectSpace_def]
+
+/-- A closed embedding carries a set onto a perfect set if and only if the set is perfect. -/
+theorem Topology.IsClosedEmbedding.perfect_image {f : X → Y} (hf : IsClosedEmbedding f)
+    {C : Set X} : Perfect (f '' C) ↔ Perfect C := by
+  simp only [perfect_def, hf.isClosed_iff_image_isClosed, hf.isEmbedding.preperfect_image]
+
+/-- The range of a closed embedding is perfect if and only if the domain is a perfect space. -/
+theorem Topology.IsClosedEmbedding.perfect_range {f : X → Y} (hf : IsClosedEmbedding f) :
+    Perfect (range f) ↔ PerfectSpace X := by
+  rw [← image_univ, hf.perfect_image, perfect_def, perfectSpace_def, and_iff_right isClosed_univ]
 
 namespace Homeomorph
 
-variable {X : Type u} {Y : Type v} [TopologicalSpace X] [TopologicalSpace Y]
-
-private theorem perfect_image_of_perfect (h : X ≃ₜ Y) {C : Set X} (hC : Perfect C) :
-    Perfect (h '' C) :=
-  ⟨h.isClosed_image.2 hC.isClosed, by
-    rintro _ ⟨x, hx, rfl⟩
-    simpa [Filter.map_principal] using
-      AccPt.map (hC.preperfect x hx) h.continuous.continuousAt h.injective⟩
+/-- The image of a set under a homeomorphism is preperfect exactly when the set is preperfect. -/
+@[simp]
+theorem preperfect_image (h : X ≃ₜ Y) {C : Set X} : Preperfect (h '' C) ↔ Preperfect C :=
+  h.isEmbedding.preperfect_image
 
 /-- The image of a set under a homeomorphism is perfect exactly when the set is perfect. -/
 @[simp]
-theorem perfect_image (h : X ≃ₜ Y) {C : Set X} : Perfect (h '' C) ↔ Perfect C := by
-  refine ⟨fun hC => ?_, perfect_image_of_perfect h⟩
-  simpa [Set.image_image] using perfect_image_of_perfect h.symm hC
+theorem perfect_image (h : X ≃ₜ Y) {C : Set X} : Perfect (h '' C) ↔ Perfect C :=
+  h.isClosedEmbedding.perfect_image
+
+/-- Two homeomorphic spaces are perfect together. -/
+theorem perfectSpace_iff (h : X ≃ₜ Y) : PerfectSpace X ↔ PerfectSpace Y := by
+  rw [← h.isEmbedding.preperfect_range, h.range_coe, perfectSpace_def]
 
 /-- A homeomorphic image of a perfect space is a perfect space. -/
-protected theorem perfectSpace [PerfectSpace X] (h : X ≃ₜ Y) : PerfectSpace Y := by
-  have hU : Perfect (h '' (univ : Set X)) :=
-    h.perfect_image.2 (PerfectSpace.univ_perfect (α := X))
-  rw [Set.image_univ, h.surjective.range_eq] at hU
-  exact ⟨hU.preperfect⟩
+protected theorem perfectSpace [PerfectSpace X] (h : X ≃ₜ Y) : PerfectSpace Y :=
+  h.perfectSpace_iff.1 ‹_›
 
 end Homeomorph
 
+end Embeddings
+
+section DiscreteSubset
+
+variable {X : Type*} [TopologicalSpace X]
+
 /-- Every preperfect set `U` is contained in the closure of `U \ S` whenever `U ∩ S` is discrete. -/
-theorem Preperfect.subset_closure_sdiff_of_isDiscrete {X : Type u} [TopologicalSpace X]
-    {U S : Set X} (hU : Preperfect U) (hS : IsDiscrete (U ∩ S)) :
-    U ⊆ closure (U \ S) := fun x hx ↦ by
+theorem Preperfect.subset_closure_sdiff_of_isDiscrete {U S : Set X} (hU : Preperfect U)
+    (hS : IsDiscrete (U ∩ S)) : U ⊆ closure (U \ S) := fun x hx ↦ by
   by_cases hxS : x ∈ S
   · rw [mem_closure_iff_nhdsWithin_neBot]
     exact (accPt_principal_iff_nhdsWithin.1 (hU x hx)).mono
@@ -95,52 +129,100 @@ theorem Preperfect.subset_closure_sdiff_of_isDiscrete {X : Type u} [TopologicalS
 
 /-- In a perfect space, every open set `U` is contained in the closure of `U \ S` whenever `U ∩ S`
 is discrete. -/
-theorem IsOpen.subset_closure_sdiff_of_isDiscrete {X : Type u} [TopologicalSpace X]
-    [PerfectSpace X] {U S : Set X} (hU : IsOpen U) (hS : IsDiscrete (U ∩ S)) :
-    U ⊆ closure (U \ S) :=
+theorem IsOpen.subset_closure_sdiff_of_isDiscrete [PerfectSpace X] {U S : Set X}
+    (hU : IsOpen U) (hS : IsDiscrete (U ∩ S)) : U ⊆ closure (U \ S) :=
   hU.preperfect.subset_closure_sdiff_of_isDiscrete hS
 
 /-- **Uniqueness of continuous extensions across a discrete set.** If `U` is preperfect and `U ∩ S`
 is discrete, any two maps into a `T₂` space that are continuous on `U` and agree on `U \ S` agree on
 all of `U`. -/
-theorem Preperfect.eqOn_of_continuousOn_of_eqOn_sdiff_of_isDiscrete {X : Type u} {Y : Type v}
-    [TopologicalSpace X] [TopologicalSpace Y] [T2Space Y] {g₁ g₂ : X → Y} {U S : Set X}
-    (hU : Preperfect U) (hS : IsDiscrete (U ∩ S)) (hg₁ : ContinuousOn g₁ U)
-    (hg₂ : ContinuousOn g₂ U) (heq : EqOn g₁ g₂ (U \ S)) : EqOn g₁ g₂ U :=
+theorem Preperfect.eqOn_of_continuousOn_of_eqOn_sdiff_of_isDiscrete {Y : Type*}
+    [TopologicalSpace Y] [T2Space Y] {g₁ g₂ : X → Y} {U S : Set X} (hU : Preperfect U)
+    (hS : IsDiscrete (U ∩ S)) (hg₁ : ContinuousOn g₁ U) (hg₂ : ContinuousOn g₂ U)
+    (heq : EqOn g₁ g₂ (U \ S)) : EqOn g₁ g₂ U :=
   heq.of_subset_closure hg₁ hg₂ sdiff_subset (hU.subset_closure_sdiff_of_isDiscrete hS)
 
 /-- **Uniqueness of continuous extensions across a discrete set in a perfect space.** If `U` is open
 in a perfect space and `U ∩ S` is discrete, any two maps into a `T₂` space that are continuous on
 `U` and agree on `U \ S` agree on all of `U`. -/
-theorem IsOpen.eqOn_of_continuousOn_of_eqOn_sdiff_of_isDiscrete {X : Type u} {Y : Type v}
-    [TopologicalSpace X] [PerfectSpace X] [TopologicalSpace Y] [T2Space Y] {g₁ g₂ : X → Y}
-    {U S : Set X} (hU : IsOpen U) (hS : IsDiscrete (U ∩ S)) (hg₁ : ContinuousOn g₁ U)
-    (hg₂ : ContinuousOn g₂ U) (heq : EqOn g₁ g₂ (U \ S)) : EqOn g₁ g₂ U :=
+theorem IsOpen.eqOn_of_continuousOn_of_eqOn_sdiff_of_isDiscrete [PerfectSpace X] {Y : Type*}
+    [TopologicalSpace Y] [T2Space Y] {g₁ g₂ : X → Y} {U S : Set X} (hU : IsOpen U)
+    (hS : IsDiscrete (U ∩ S)) (hg₁ : ContinuousOn g₁ U) (hg₂ : ContinuousOn g₂ U)
+    (heq : EqOn g₁ g₂ (U \ S)) : EqOn g₁ g₂ U :=
   hU.preperfect.eqOn_of_continuousOn_of_eqOn_sdiff_of_isDiscrete hS hg₁ hg₂ heq
+
+end DiscreteSubset
+
+/-- A nonempty preperfect set is nontrivial: every point is an accumulation point, so the set
+contains a second point. -/
+theorem Preperfect.nontrivial {X : Type*} [TopologicalSpace X] {U : Set X}
+    (hU : Preperfect U) (hne : U.Nonempty) : U.Nontrivial := by
+  obtain ⟨x, hx⟩ := hne
+  obtain ⟨y, hyU, hyx⟩ := preperfect_iff_nhds.1 hU x hx univ univ_mem
+  exact ⟨x, hx, y, hyU.2, hyx.symm⟩
 
 /-- A nonempty space without isolated points is nontrivial: the punctured neighbourhoods of any
 point contain a second point. -/
-theorem PerfectSpace.nontrivial (X : Type u) [TopologicalSpace X] [PerfectSpace X] [Nonempty X] :
-    Nontrivial X := by
-  obtain ⟨x⟩ := ‹Nonempty X›
-  obtain ⟨y, hy⟩ := (eventually_mem_nhdsWithin (a := x) (s := {x}ᶜ)).exists
-  exact nontrivial_of_ne y x hy
+theorem PerfectSpace.nontrivial (X : Type*) [TopologicalSpace X] [PerfectSpace X] [Nonempty X] :
+    Nontrivial X :=
+  nontrivial_univ_iff.1 (PerfectSpace.univ_preperfect.nontrivial univ_nonempty)
 
 namespace TauCeti
 
+/-- **Characterization of perfect product spaces.** A product `∀ i, π i` of topological spaces is
+perfect if and only if either infinitely many factors are nontrivial or some factor is itself a
+perfect space (which includes the case where some factor is empty). No separation assumption is
+needed on the factors. -/
+theorem perfectSpace_pi_iff {ι : Type*} {π : ι → Type*} [∀ i, TopologicalSpace (π i)] :
+    PerfectSpace (∀ i, π i) ↔ {i | Nontrivial (π i)}.Infinite ∨ ∃ i, PerfectSpace (π i) := by
+  classical
+  constructor
+  · intro h
+    by_contra! h'
+    obtain ⟨hfin, hnot⟩ := h'
+    have hiso : ∀ i, ∃ a : π i, IsOpen ({a} : Set (π i)) := fun i ↦ by
+      have hi := hnot i
+      rw [perfectSpace_iff_forall_not_isolated] at hi
+      push Not at hi
+      obtain ⟨a, ha⟩ := hi
+      exact ⟨a, (isOpen_singleton_iff_punctured_nhds a).2 ha⟩
+    choose x hx using hiso
+    have hopen : IsOpen ({x} : Set (∀ i, π i)) := by
+      have heq : ({x} : Set (∀ i, π i)) = Set.pi {i | Nontrivial (π i)} fun i ↦ {x i} := by
+        ext y
+        refine ⟨fun hy i _ ↦ by rw [mem_singleton_iff.1 hy]; rfl, fun hy ↦ funext fun i ↦ ?_⟩
+        by_cases hi : Nontrivial (π i)
+        · exact hy i hi
+        · exact (not_nontrivial_iff_subsingleton.1 hi).elim _ _
+      rw [heq]
+      exact isOpen_set_pi hfin fun i _ ↦ hx i
+    exact (PerfectSpace.not_isolated x).ne ((isOpen_singleton_iff_punctured_nhds x).1 hopen)
+  · intro h
+    refine ⟨preperfect_iff_nhds.2 fun x _ U hU ↦ ?_⟩
+    rw [nhds_pi, Filter.mem_pi] at hU
+    obtain ⟨I, hI, V, hV, hVU⟩ := hU
+    have hstep : ∃ n, ∃ z : π n, (n ∈ I → z ∈ V n) ∧ z ≠ x n := by
+      rcases h with hinf | ⟨n, hn⟩
+      · obtain ⟨n, hn, hnI⟩ := hinf.exists_notMem_finite hI
+        have : Nontrivial (π n) := hn
+        obtain ⟨z, hz⟩ := exists_ne (x n)
+        exact ⟨n, z, fun h ↦ absurd h hnI, hz⟩
+      · obtain ⟨z, hzV, hzx⟩ :=
+          preperfect_iff_nhds.1 hn.univ_preperfect (x n) trivial (V n) (hV n)
+        exact ⟨n, z, fun _ ↦ hzV.1, hzx⟩
+    obtain ⟨n, z, hzI, hzx⟩ := hstep
+    refine ⟨Function.update x n z, ⟨hVU fun i hi ↦ ?_, trivial⟩,
+      fun h ↦ hzx (by simpa using congrFun h n)⟩
+    by_cases hin : i = n
+    · subst hin
+      simpa using hzI hi
+    · rw [Function.update_of_ne hin]
+      exact mem_of_mem_nhds (hV i)
+
 /-- **A product of infinitely many nontrivial spaces is perfect**, with no separation assumption on
 the factors. In particular Cantor space `ℕ → Bool` and Baire space `ℕ → ℕ` are perfect. -/
-instance perfectSpace_pi {ι : Type u} {π : ι → Type v} [∀ i, TopologicalSpace (π i)]
-    [Infinite ι] [∀ i, Nontrivial (π i)] : PerfectSpace (∀ i, π i) := by
-  classical
-  refine ⟨preperfect_iff_nhds.2 fun x _ U hU => ?_⟩
-  rw [nhds_pi, Filter.mem_pi] at hU
-  obtain ⟨I, hI, V, hV, hVU⟩ := hU
-  obtain ⟨n, -, hn⟩ := infinite_univ.exists_notMem_finite hI
-  obtain ⟨z, hz⟩ := exists_ne (x n)
-  refine ⟨Function.update x n z, ⟨hVU fun i hi => ?_, trivial⟩, fun h => hz ?_⟩
-  · rw [Function.update_of_ne fun h : i = n => hn (h ▸ hi)]
-    exact mem_of_mem_nhds (hV i)
-  · simpa using congrFun h n
+instance perfectSpace_pi {ι : Type*} {π : ι → Type*} [∀ i, TopologicalSpace (π i)]
+    [Infinite ι] [∀ i, Nontrivial (π i)] : PerfectSpace (∀ i, π i) :=
+  perfectSpace_pi_iff.2 (Or.inl (infinite_univ.mono fun _ _ ↦ inferInstance))
 
 end TauCeti

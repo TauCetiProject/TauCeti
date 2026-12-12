@@ -76,6 +76,9 @@ transport of the later Fricke rungs is built from.
 * `TauCeti.frickeGL_smul_eq_S_smul`: on `ℍ`, `W` acts as `τ ↦ -1 / (N τ)`, the inversion `S`
   after the dilation by `N`.
 * `TauCeti.frickeGL_smul_frickeGL_smul`: on `ℍ`, `W` acts as an involution, as `W²` is scalar.
+* `TauCeti.coe_frickeGL_smul`: the action of `W` on `ℍ` in coordinates, `τ ↦ -1 / (N τ)`.
+* `TauCeti.frickeGL_smul_smul`: on `ℍ`, `W` carries the action of `σ ∈ Γ₀(N)` to that of
+  `W σ W⁻¹`.
 
 ## Provenance
 
@@ -108,7 +111,8 @@ the diamond label — the same substitution by which `Gamma0MapUnits_frickeConjS
 `Gamma0MapUnits` definition is needed to state it. AINTLIB evaluates `⟨d⟩` on a representative
 through its private `diamondOp_eq_diamondOpAux`; the public `coe_diamondOp` does that here, so
 no auxiliary is introduced. The cusp-form twin `frickeOperatorCusp_diamondOpCusp` and the
-action lemma `frickeGL_smul_eq_S_smul` have no counterpart in the source.
+action lemmas `frickeGL_smul_eq_S_smul`, `coe_frickeGL_smul` and `frickeGL_smul_smul` have no
+counterpart in the source.
 
 ## References
 
@@ -138,6 +142,18 @@ nonzero scalar `frickeScalar N k`, the Möbius action of `W` squares to the iden
 @[simp]
 public theorem frickeGL_smul_frickeGL_smul (τ : ℍ) : frickeGL ℝ N • frickeGL ℝ N • τ = τ := by
   rw [← mul_smul, ← sq, frickeGL_sq, glScalar_smul]
+
+/-- **The Fricke involution of `ℍ` in coordinates**: the Fricke matrix `!![0, -1; N, 0]` acts as
+`τ ↦ -1 / (N τ)`. -/
+public theorem coe_frickeGL_smul (τ : ℍ) : ((frickeGL ℝ N • τ : ℍ) : ℂ) = -1 / (N * τ) := by
+  rw [coe_smul_of_det_pos val_det_frickeGL_pos]
+  simp [num, denom, coe_frickeGL]
+
+/-- The Fricke matrix carries the action of `σ ∈ Γ₀(N)` on `ℍ` to that of `W σ W⁻¹`. -/
+public theorem frickeGL_smul_smul (σ : Gamma0 N) (τ : ℍ) :
+    frickeGL ℝ N • ((σ : SL(2, ℤ)) • τ) = frickeConjSL σ • frickeGL ℝ N • τ := by
+  rw [ModularGroup.sl_moeb, ModularGroup.sl_moeb, smul_smul, smul_smul]
+  exact congrArg (· • τ) (frickeGL_mul_mapGL ℝ σ)
 
 /-- **`W` normalizes `Γ₁(N)` in `GL (Fin 2) ℝ`**: conjugating the image of `Γ₁(N)` by the Fricke
 matrix returns that same subgroup. This is `frickeConjSL_mem_Gamma1` — that `W σ W⁻¹` stays in

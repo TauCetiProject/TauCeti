@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
+public import Mathlib.Order.KrullDimension
 public import TauCeti.MeasureTheory.OptimalTransport.Coupling
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 
 /-!
 # Total variation distance as the least probability of disagreement of a coupling
@@ -33,6 +35,22 @@ couplings of its powers.
 The factor two comes from Mathlib's normalization of `MeasureTheory.tvDist`, under which the
 distance between probability measures lies in `[0, 2]`.
 
+For a *monotone* coupling the inequality reverses up to a factor. If `α` is a countable partial
+order in which every element has height at most `ℓ` (`Order.height`, the number of strict steps in
+the longest chain below it), and the first coordinate of `γ` lies below the second almost surely,
+then
+
+```text
+γ {z | z.1 ≠ z.2} ≤ ℓ * (tvDist μ ν / 2).
+```
+
+Indeed, where the coordinates differ the second is strictly larger, so its height is larger by at
+least one: the probability of disagreement is at most the difference of the mean heights under `ν`
+and under `μ`, which total variation controls because the height takes values in `[0, ℓ]`. This
+is how a monotone grand coupling of a Markov chain on a finite partial order bounds its meeting
+time, and the probability that coupling from the past has not coalesced, by the distance between
+the rows of the kernel started at the least and the greatest state.
+
 ## Main statements
 
 * `TauCeti.IsCoupling.etvDist_le_two_mul_measure_ne` and
@@ -41,12 +59,18 @@ distance between probability measures lies in `[0, 2]`.
 * `TauCeti.exists_isCoupling_etvDist_eq_two_mul_measure_ne`: on a countable space, an optimal
   coupling attains the bound;
 * `TauCeti.isLeast_measureReal_ne_of_isCoupling`: on a countable space, `tvDist μ ν / 2` is the
-  least probability of disagreement over all couplings of `μ` and `ν`.
+  least probability of disagreement over all couplings of `μ` and `ν`;
+* `TauCeti.IsCoupling.measureReal_ne_le_mul_tvDist_div_two_of_ae_le`: on a countable partial order
+  of height at most `ℓ`, a monotone coupling disagrees with probability at most
+  `ℓ * (tvDist μ ν / 2)`.
 
 ## References
 
 * D. A. Levin and Y. Peres, with contributions by E. L. Wilmer, *Markov Chains and Mixing Times*,
-  second edition, American Mathematical Society, 2017, Proposition 4.7 and Remark 4.8.
+  second edition, American Mathematical Society, 2017, Proposition 4.7 and Remark 4.8; for
+  monotone couplings, the proof of Theorem 22.26 and Chapter 25 (by J. G. Propp and D. B. Wilson).
+* J. G. Propp and D. B. Wilson, Exact sampling with coupled Markov chains and applications to
+  statistical mechanics, *Random Structures and Algorithms* 9 (1996), 223–252.
 -/
 
 public section
@@ -93,6 +117,54 @@ theorem tvDist_le_two_mul_measureReal_ne (hγ : IsCoupling γ μ ν) :
 end IsCoupling
 
 variable [Countable α] [MeasurableSingletonClass α]
+
+/-- **Monotone couplings.** On a countable partial order with measurable singletons in which every
+element has height at most `ℓ`, a coupling `γ` of a finite measure `μ` and a measure `ν` whose first
+coordinate lies below its second `γ`-almost everywhere gives the event where the two coordinates
+differ mass at most `ℓ * (tvDist μ ν / 2)`. -/
+theorem IsCoupling.measureReal_ne_le_mul_tvDist_div_two_of_ae_le [PartialOrder α]
+    [IsFiniteMeasure μ] (hγ : IsCoupling γ μ ν) (hle : ∀ᵐ z ∂γ, z.1 ≤ z.2) {ℓ : ℕ}
+    (hℓ : ∀ x : α, Order.height x ≤ ℓ) :
+    γ.real {z | z.1 ≠ z.2} ≤ ℓ * (tvDist μ ν / 2) := by
+  have := hγ.isFiniteMeasure
+  have : IsFiniteMeasure ν := ⟨hγ.measure_univ_eq ▸ measure_lt_top μ univ⟩
+  -- The height, which is finite and at most `ℓ`, as a real-valued function.
+  set h : α → ℝ := fun x => ((Order.height x).toNat : ℝ) with h_def
+  have hfin (x : α) : Order.height x ≠ ⊤ := ((hℓ x).trans_lt (ENat.natCast_lt_top ℓ)).ne
+  have hh (x : α) : h x ∈ Icc 0 (ℓ : ℝ) :=
+    ⟨Nat.cast_nonneg _, Nat.cast_le.2 (ENat.toNat_le_of_le_natCast (hℓ x))⟩
+  have hint {ρ : Measure α} [IsFiniteMeasure ρ] : Integrable h ρ :=
+    .of_mem_Icc 0 ℓ (measurable_of_countable h).aemeasurable (ae_of_all _ hh)
+  -- Where the coordinates differ, the height increases by at least one.
+  have hstep (z : α × α) (hz : z.1 ≤ z.2) :
+      {z : α × α | z.1 ≠ z.2}.indicator 1 z ≤ h z.2 - h z.1 := by
+    by_cases heq : z.1 = z.2
+    · simp [heq]
+    · have hlt := Order.height_strictMono (hz.lt_of_ne heq) (hfin z.1).lt_top
+      rw [← ENat.natCast_toNat (hfin z.1), ← ENat.natCast_toNat (hfin z.2), Nat.cast_lt] at hlt
+      have : h z.1 + 1 ≤ h z.2 := by
+        simp only [h_def]
+        exact_mod_cast Nat.add_one_le_of_lt hlt
+      rw [indicator_of_mem heq, Pi.one_apply]
+      linarith
+  have hmeas : MeasurableSet {z : α × α | z.1 ≠ z.2} :=
+    (measurableSet_eq_fun measurable_fst measurable_snd).compl
+  calc γ.real {z | z.1 ≠ z.2} = ∫ z, {z : α × α | z.1 ≠ z.2}.indicator 1 z ∂γ :=
+        (integral_indicator_one hmeas).symm
+    _ ≤ ∫ z, (h z.2 - h z.1) ∂γ :=
+        integral_mono_ae ((integrable_const 1).indicator hmeas)
+          ((hγ.integrable_comp_snd hint).sub (hγ.integrable_comp_fst hint)) (hle.mono hstep)
+    _ = ∫ x, h x ∂ν - ∫ x, h x ∂μ := by
+        rw [integral_sub (hγ.integrable_comp_snd hint) (hγ.integrable_comp_fst hint),
+          hγ.integral_comp_snd hint.aestronglyMeasurable,
+          hγ.integral_comp_fst hint.aestronglyMeasurable]
+    _ ≤ |∫ x, h x ∂μ - ∫ x, h x ∂ν| := by
+        rw [abs_sub_comm]
+        exact le_abs_self _
+    _ ≤ (ℓ - 0) * (tvDist μ ν / 2) :=
+        abs_integral_sub_integral_le_mul_tvDist_div_two hγ.measure_univ_eq
+          hint.aestronglyMeasurable hint.aestronglyMeasurable (ae_of_all _ hh) (ae_of_all _ hh)
+    _ = ℓ * (tvDist μ ν / 2) := by rw [sub_zero]
 
 /-- **Optimal coupling.** On a countable space with measurable singletons, a finite measure `μ`
 and a measure `ν` of the same total mass have a coupling whose mass off the diagonal is exactly

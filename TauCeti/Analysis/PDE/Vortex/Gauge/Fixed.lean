@@ -271,6 +271,15 @@ theorem gaugeFixedAdjoint_zero (x : ℂ → EuclideanSpace ℝ (Fin 4)) :
   funext z
   simpa using gaugeFixedAdjoint_smul x 0 0 z
 
+/-- `L_x* η` at a point depends only on the germ of `η` there. -/
+theorem gaugeFixedAdjoint_congr_nhds (x : ℂ → EuclideanSpace ℝ (Fin 4))
+    {η ν : ℂ → EuclideanSpace ℝ (Fin 4)} {z : ℂ} (h : η =ᶠ[nhds z] ν) :
+    gaugeFixedAdjoint x η z = gaugeFixedAdjoint x ν z := by
+  have hi (i : Fin 4) : (fun w ↦ η w i) =ᶠ[nhds z] fun w ↦ ν w i :=
+    h.mono fun w hw ↦ by simp only [hw]
+  ext i
+  fin_cases i <;> simp [h.eq_of_nhds, (hi _).fderiv_eq]
+
 /-- The coefficient matrix of the zeroth-order part of the gauge-fixed operator at a field with
 value `w`. It is linear in `w`, and `L_x - L₀` is multiplication by the matrix at
 `x z - vacuumField z` (`gaugeFixedOperator_eq_add_gaugeFixedZerothOrder`). -/
@@ -666,6 +675,18 @@ theorem gaugeFixedKernelToLp_apply (y : gaugeFixedKernel x) :
 theorem coeFn_gaugeFixedKernelToLp (y : gaugeFixedKernel x) :
     gaugeFixedKernelToLp x y =ᵐ[volume] y :=
   (memLp_of_mem_gaugeFixedKernel y.property).coeFn_toLp
+
+/-- Postcomposition by an operator `T` of `ℝ⁴` sends the `L²` class of a kernel element `y` to that
+of a kernel element `y'` with `T ∘ y = y'`. -/
+theorem compLpL_gaugeFixedKernelToLp {x' : ℂ → EuclideanSpace ℝ (Fin 4)}
+    (T : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (y : gaugeFixedKernel x)
+    (y' : gaugeFixedKernel x')
+    (h : ∀ z, T ((y : ℂ → EuclideanSpace ℝ (Fin 4)) z) = (y' : ℂ → EuclideanSpace ℝ (Fin 4)) z) :
+    T.compLpL 2 (volume : Measure ℂ) (gaugeFixedKernelToLp x y) = gaugeFixedKernelToLp x' y' := by
+  refine Lp.ext ?_
+  filter_upwards [T.coeFn_compLpL (gaugeFixedKernelToLp x y), coeFn_gaugeFixedKernelToLp y,
+    coeFn_gaugeFixedKernelToLp y'] with z h₁ h₂ h₃
+  rw [h₁, h₃, h₂, h]
 
 /-- The `L²` norm of the class of a kernel element is the square root of the integral of its
 squared pointwise norm. -/

@@ -20,6 +20,7 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 
 /-!
@@ -42,6 +43,7 @@ Borel measurable structure on the scalar field.
 * `TauCeti.hasCompactSupport_of_eq_zero_of_notMem_coordinate_Icc`: a function on real Euclidean
   space vanishing wherever some coordinate leaves its interval, so outside a coordinate box, has
   compact support.
+* `EuclideanSpace.equiv_apply`: `EuclideanSpace.equiv` reads a vector as its coordinates.
 * `EuclideanSpace.dotProduct_ofLp_self`: the coordinate dot product of a real Euclidean vector
   with itself is its squared norm.
 * `EuclideanSpace.measurableSet_setOf_forall_pos`: the real positive orthant is measurable.
@@ -57,14 +59,21 @@ Borel measurable structure on the scalar field.
 * `EuclideanSpace.sqrt_card_pos`: the square root of the dimension is positive.
 * `EuclideanSpace.isBigO_apply_div_norm`: a real Euclidean coordinate divided by the norm,
   `x j / ‖x‖`, is `O(1)` along any filter.
+* `EuclideanSpace.abs_apply_le_norm`: a real Euclidean coordinate is bounded in absolute value by
+  the norm.
 * `EuclideanSpace.surjective_proj`: every coordinate projection is surjective.
 * `EuclideanSpace.toDual_symm_proj`: the Riesz representative of the coordinate projection
   `x ↦ xᵢ` is the basis vector `eᵢ`.
+* `EuclideanSpace.toDual_symm_apply`: the coordinates of the Riesz representative of a real linear
+  functional `φ` are its values `φ(eᵢ)` on the standard basis, so that `‖φ‖² = ∑ᵢ φ(eᵢ)²`
+  (`EuclideanSpace.norm_sq_eq_sum_apply_single_sq`) and the quadratic form of a matrix `A` at the
+  Riesz representative is `∑ᵢⱼ Aᵢⱼ φ(eᵢ) φ(eⱼ)` (`Matrix.toQuadraticForm'_toDual_symm`).
 * `EuclideanSpace.toLp_mem_sphere_zero_one_iff`: a real vector lies on the unit sphere exactly
   when its dot product with itself is `1`.
 * `EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere`: the coordinates of a point of the
   unit sphere have dot product `1` with themselves.
 * `EuclideanSpace.norm_fin_one`: the norm on `ℝ¹` is the absolute value of the coordinate.
+* `EuclideanSpace.dist_fin_one`: the distance on `ℝ¹` is the distance of the coordinates.
 * `EuclideanSpace.mem_sphere_fin_one`, `EuclideanSpace.mem_ball_fin_one`: spheres and open balls
   of `ℝ¹` in terms of the coordinate.
 * `EuclideanSpace.norm_sq_fin_two`: the squared norm on `ℝ²` is `x₀² + x₁²`.
@@ -121,6 +130,10 @@ Borel measurable structure on the scalar field.
   norm, as a linear isometric automorphism of `EuclideanSpace 𝕜 ι`.
 * `PiLp.inner_single_left`, `PiLp.inner_single_right`: the inner product against `PiLp.single 2 i v`
   extracts the `i`-th coordinate inner product.
+* `PiLp.adjoint_singleCLM`, `PiLp.adjoint_proj`: the coordinate inclusion into a Hilbert sum and
+  the coordinate projection are adjoint to each other.
+* `LinearIsometry.adjoint_piLpExtendByZero_apply`: the adjoint of the zero extension along an
+  embedding `f : ι ↪ κ` reads off the coordinates in the range of `f`.
 * `EuclideanSpace.basisFun_toBasis_constrL_apply`:
   `(EuclideanSpace.basisFun ι 𝕜).toBasis.constrL y g` expands as `∑ i, g i • y i`.
 * `EuclideanSpace.truncVec` and `EuclideanSpace.tailVec`: coordinatewise truncation to `[-t, t]`
@@ -150,6 +163,13 @@ theorem OrthonormalBasis.singleton_repr_symm {ι 𝕜 : Type*} [Unique ι] [RCLi
   rwa [(OrthonormalBasis.singleton ι 𝕜).repr.apply_symm_apply, eq_comm] at h
 
 namespace EuclideanSpace
+
+/-- `EuclideanSpace.equiv` reads a Euclidean vector as its vector of coordinates. It is a rewrite
+rule, not a simp lemma, so that the proofs which unfold the abbreviation with
+`PiLp.coe_continuousLinearEquiv` keep their simp normal form. -/
+theorem equiv_apply {𝕜 ι : Type*} [RCLike 𝕜] (x : EuclideanSpace 𝕜 ι) :
+    EuclideanSpace.equiv ι 𝕜 x = WithLp.ofLp x :=
+  rfl
 
 /-- The dot product of the coordinates of a real Euclidean vector with themselves is its squared
 norm. -/
@@ -235,6 +255,10 @@ theorem isBigO_apply_div_norm (l : Filter (EuclideanSpace ℝ ι)) (j : ι) :
     (Asymptotics.isBigO_const_const _ one_ne_zero _)).congr_left fun x ↦ by
       simp [div_eq_inv_mul]
 
+/-- A coordinate of a real Euclidean vector is bounded in absolute value by its norm. -/
+theorem abs_apply_le_norm (x : EuclideanSpace ℝ ι) (i : ι) : |x i| ≤ ‖x‖ := by
+  simpa using PiLp.norm_apply_le x i
+
 /-- A real vector lies on the unit sphere of Euclidean space exactly when the dot product of its
 coordinates with themselves is `1`. -/
 theorem toLp_mem_sphere_zero_one_iff {v : ι → ℝ} :
@@ -251,6 +275,10 @@ theorem dotProduct_ofLp_self_eq_one_of_mem_sphere {x : EuclideanSpace ℝ ι}
 /-- The Euclidean norm on `ℝ¹` is the absolute value of the coordinate. -/
 theorem norm_fin_one (x : EuclideanSpace ℝ (Fin 1)) : ‖x‖ = |x 0| := by
   rw [EuclideanSpace.norm_eq, Fin.sum_univ_one, Real.norm_eq_abs, Real.sqrt_sq_eq_abs, abs_abs]
+
+/-- The Euclidean distance on `ℝ¹` is the distance of the coordinates. -/
+theorem dist_fin_one (x y : EuclideanSpace ℝ (Fin 1)) : dist x y = dist (x 0) (y 0) := by
+  rw [dist_eq_norm, norm_fin_one, PiLp.sub_apply, Real.dist_eq]
 
 /-- A point of `ℝ¹` lies on the sphere of radius `r ≥ 0` about `y` exactly when its coordinate is
 one of the two endpoints `y 0 - r` and `y 0 + r`. -/
@@ -456,6 +484,30 @@ theorem toDual_symm_proj [DecidableEq ι] (i : ι) :
   rw [LinearIsometryEquiv.symm_apply_eq]
   ext y
   simp [EuclideanSpace.inner_single_left]
+
+/-- The coordinates of the Riesz representative of a linear functional `φ` on `ℝⁿ` are its values
+`φ(eᵢ)` on the standard basis. -/
+@[simp]
+theorem toDual_symm_apply [DecidableEq ι] (φ : StrongDual ℝ (EuclideanSpace ℝ ι)) (i : ι) :
+    (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι)).symm φ i = φ (EuclideanSpace.single i 1) := by
+  rw [← InnerProductSpace.toDual_symm_apply, EuclideanSpace.inner_single_right]
+  simp
+
+/-- The squared norm of a linear functional on `ℝⁿ` is the sum of the squares of its values on the
+standard basis: `‖φ‖² = ∑ᵢ φ(eᵢ)²`. -/
+theorem norm_sq_eq_sum_apply_single_sq [DecidableEq ι] (φ : StrongDual ℝ (EuclideanSpace ℝ ι)) :
+    ‖φ‖ ^ 2 = ∑ i, φ (EuclideanSpace.single i 1) ^ 2 := by
+  rw [← (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι)).symm.norm_map,
+    EuclideanSpace.real_norm_sq_eq]
+  simp only [toDual_symm_apply]
+
+/-- The quadratic form of a real matrix `A` at the Riesz representative of a linear functional `φ`
+on `ℝⁿ` is `∑ᵢⱼ Aᵢⱼ φ(eᵢ) φ(eⱼ)`. -/
+theorem _root_.Matrix.toQuadraticForm'_toDual_symm [DecidableEq ι] (A : Matrix ι ι ℝ)
+    (φ : StrongDual ℝ (EuclideanSpace ℝ ι)) :
+    A.toQuadraticForm' ((InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι)).symm φ) =
+      ∑ i, ∑ j, A i j * (φ (EuclideanSpace.single i 1) * φ (EuclideanSpace.single j 1)) := by
+  simp only [Matrix.toQuadraticForm'_apply_eq_sum_sum, toDual_symm_apply]
 
 variable (𝕜) in
 /-- Splitting off the first coordinate identifies `𝕜ⁿ⁺¹` with `𝕜 × 𝕜ⁿ`: the continuous linear
@@ -833,18 +885,6 @@ theorem finCastLEEquiv_symm_fst_sumComplEquivProd (hm : m ≤ n) (x : EuclideanS
   ext j
   simp
 
-/-- Taking the first `m` coordinates is the adjoint of the zero extension along `Fin.castLE`. -/
-@[simp]
-theorem adjoint_piLpExtendByZero_castLEEmb_apply (hm : m ≤ n) (x : EuclideanSpace 𝕜 (Fin n)) :
-    ContinuousLinearMap.adjoint
-        (LinearIsometry.piLpExtendByZero 2 𝕜 𝕜 (Fin.castLEEmb hm)).toContinuousLinearMap x =
-      take hm x := by
-  refine ext_inner_right 𝕜 fun w ↦ ?_
-  rw [ContinuousLinearMap.adjoint_inner_left, LinearIsometry.coe_toContinuousLinearMap,
-    ← finCastLEEquiv_symm_fst_sumComplEquivProd, LinearIsometryEquiv.inner_map_eq_flip,
-    LinearIsometryEquiv.symm_symm, inner_fst_sumComplEquivProd,
-    sumComplEquivProd_symm_finCastLEEquiv]
-
 variable (𝕜) in
 /-- The first factor of the splitting of `𝕜ⁿ` along `j < m`, for `m ≤ n`, has dimension `m`. -/
 theorem finrank_subtype_val_lt (hm : m ≤ n) :
@@ -1100,7 +1140,63 @@ variable {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜] {F : ι �
     ⟪w, PiLp.single 2 i v⟫_𝕜 = ⟪w i, v⟫_𝕜 := by
   rw [← inner_conj_symm, inner_single_left, inner_conj_symm]
 
+section Adjoint
+
+/-! These are stated for a constant family `fun _ ↦ H`: for a dependent family `F`, the coordinate
+`F i` is the first implicit argument of `ContinuousLinearMap.adjoint`, and `rw` and `simp` cannot
+solve `H =?= ?F ?i` to apply a dependent version to a constant family. -/
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+
+/-- The adjoint of a coordinate inclusion into a Hilbert sum is the coordinate projection. -/
+@[simp]
+theorem adjoint_singleCLM (i : ι) :
+    ContinuousLinearMap.adjoint (singleCLM 2 𝕜 (fun _ : ι ↦ H) i) = proj 2 (fun _ : ι ↦ H) i :=
+  ((ContinuousLinearMap.eq_adjoint_iff _ _).2 fun v h ↦ by simp).symm
+
+/-- The adjoint of a coordinate projection of a Hilbert sum is the coordinate inclusion. -/
+@[simp]
+theorem adjoint_proj (i : ι) :
+    ContinuousLinearMap.adjoint (proj 2 (fun _ : ι ↦ H) i : PiLp 2 (fun _ : ι ↦ H) →L[𝕜] H) =
+      singleCLM 2 𝕜 (fun _ : ι ↦ H) i := by
+  rw [← adjoint_singleCLM, ContinuousLinearMap.adjoint_adjoint]
+
+end Adjoint
+
 end PiLp
+
+namespace LinearIsometry
+
+variable {ι κ 𝕜 H : Type*} [Fintype ι] [Fintype κ] [RCLike 𝕜] [NormedAddCommGroup H]
+  [InnerProductSpace 𝕜 H] [CompleteSpace H]
+
+/-- The adjoint of the zero extension along an embedding `f : ι ↪ κ` restricts a vector of the
+Hilbert sum over `κ` to the coordinates in the range of `f`. -/
+@[simp]
+theorem adjoint_piLpExtendByZero_apply (f : ι ↪ κ) (v : PiLp 2 fun _ : κ ↦ H) (i : ι) :
+    ContinuousLinearMap.adjoint (piLpExtendByZero 2 𝕜 H f).toContinuousLinearMap v i =
+      v (f i) := by
+  classical
+  refine ext_inner_right 𝕜 fun h ↦ ?_
+  rw [← PiLp.inner_single_right, ContinuousLinearMap.adjoint_inner_left, coe_toContinuousLinearMap,
+    piLpExtendByZero_apply_single, PiLp.inner_single_right]
+
+end LinearIsometry
+
+namespace EuclideanSpace
+
+variable {𝕜 : Type*} [RCLike 𝕜] {m n : ℕ}
+
+/-- Taking the first `m` coordinates is the adjoint of the zero extension along `Fin.castLE`. -/
+@[simp]
+theorem adjoint_piLpExtendByZero_castLEEmb_apply (hm : m ≤ n) (x : EuclideanSpace 𝕜 (Fin n)) :
+    ContinuousLinearMap.adjoint
+        (LinearIsometry.piLpExtendByZero 2 𝕜 𝕜 (Fin.castLEEmb hm)).toContinuousLinearMap x =
+      take hm x := by
+  ext i
+  simp [take_apply]
+
+end EuclideanSpace
 
 namespace EuclideanSpace
 

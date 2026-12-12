@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
+public import Mathlib.Analysis.Analytic.IsolatedZeros
+public import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import Mathlib.Topology.ContinuousMap.Compact
 
 /-! # Circle integration on continuous boundary functions
@@ -42,11 +45,11 @@ noncomputable def circleIntegralCLM (c : ℂ) (R : ℝ) : C(sphere c |R|, E) →
     { toFun := fun f => ∫ θ in 0..2 * Real.pi, deriv (circleMap c R) θ •
         f ⟨circleMap c R θ, circleMap_mem_sphere' c R θ⟩
       map_add' := fun f g => by
-        simp only [ContinuousMap.add_apply, smul_add]
+        simp only [add_apply, smul_add]
         exact intervalIntegral.integral_add (intervalIntegrable_boundary c R f)
           (intervalIntegrable_boundary c R g)
       map_smul' := fun a f => by
-        simp only [ContinuousMap.smul_apply, RingHom.id_apply, smul_comm _ a]
+        simp only [smul_apply, RingHom.id_apply, smul_comm _ a]
         exact intervalIntegral.integral_smul a _ }
     (2 * Real.pi * |R|) fun f => by
       calc

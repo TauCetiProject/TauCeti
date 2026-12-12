@@ -73,6 +73,9 @@ real weight `βⱼ` on the Lie algebra `𝔥` of `G_x`, and `μ = μ(x) - ½ Σ�
   moment map is an orbit.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.apply_eq_apply_iff_exists_smul_eq`: two points have
   the same moment image exactly when they lie in the same orbit.
+* `TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_isOpen_preimage_subset_of_smul_mem`: since
+  the moment map is moreover closed, a `G`-invariant open set contains the full preimage of a
+  neighbourhood of the moment image of each of its points.
 
 ## References
 
@@ -531,9 +534,8 @@ theorem eventually_exists_smul_eq [PreconnectedSpace M] (h : σ.HamiltonianTorus
     hL ((MonoidHom.groupLieAlgebraMap_eq_zero_of_forall_weight_eq_zero _ hφ
       (fun k z ↦ Subgroup.smul_def k z) hgen ⟨x, hxc⟩ hη).trans L.map_zero.symm)
   refine h.toIsMomentMap.eventually_exists_smul_eq_of_weightChart h.apply_smul_eq hdim (F := F)
-    (ι := L) hL hrange hβ hxc hcx (fun g y hy ↦ (hequiv g y hy).2) (fun g g' ↦ by
-      rw [Subgroup.smul_def, smul_smul, mul_comm, mul_smul,
-        MulAction.mem_stabilizer_iff.1 g.property]) (hform x hxc) hμc hweight fun ξ η ↦ ?_
+    (ι := L) hL hrange hβ hxc hcx (fun g y hy ↦ (hequiv g y hy).2) (fun g g' ↦
+      MulAction.le_stabilizer_smul_right g' x g.property) (hform x hxc) hμc hweight fun ξ η ↦ ?_
   -- The orbit of `x` is isotropic: the cocycle of `μ` vanishes on a compact manifold.
   simpa [InfinitesimalAction.fundamental_apply, trivial_lie_zero] using
     momentCocycle_eq_zero_iff.1 (h.momentCocycle_eq_zero_of_isLieAbelian hσ.isClosed x) ξ η
@@ -576,6 +578,27 @@ theorem apply_eq_apply_iff_exists_smul_eq (h : σ.HamiltonianTorusData μ) (hσ 
     μ x = μ y ↔ ∃ g : G, g • x = y := by
   rw [eq_comm, ← mem_singleton_iff, ← mem_preimage, h.preimage_singleton_eq_orbit hσ hdim x,
     MulAction.mem_orbit_iff]
+
+/-- **Invariant open sets of a symplectic toric manifold contain full preimages.** Let a compact
+commutative Lie group `G` act smoothly and effectively on a compact connected symplectic manifold
+`(M, σ)` without boundary, preserving `σ`, with moment map `μ` and `dim M = 2 dim G`. If `S` is a
+`G`-invariant open set containing `x`, then `S` contains the full preimage `μ⁻¹(W)` of an open
+neighbourhood `W` of `μ(x)`. -/
+theorem exists_isOpen_preimage_subset_of_smul_mem (h : σ.HamiltonianTorusData μ)
+    (hσ : σ.IsSymplectic) (hdim : finrank ℝ E' = 2 * finrank ℝ E) {S : Set M} (hS : IsOpen S)
+    (hSg : ∀ g : G, ∀ x ∈ S, g • x ∈ S) {x : M} (hx : x ∈ S) :
+    ∃ W : Set (StrongDual ℝ E), IsOpen W ∧
+      (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ W ∧
+      (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹' W ⊆ S := by
+  set p : M → StrongDual ℝ E := fun y ↦ LinearMap.toContinuousLinearMap (μ y)
+  have hpc : Continuous p := h.toIsMomentMap.contMDiff_toContinuousLinearMap.continuous
+  -- `p` is a closed map, and its fibre through `x` is the orbit of `x`, contained in `S`.
+  obtain ⟨W, hWS, hW, hxW⟩ := eventually_nhds_iff.1 <|
+    hpc.isClosedMap.eventually_nhds_fiber (p x) fun z (hz : p z = p x) ↦ hS.mem_nhds <| by
+      obtain ⟨g, rfl⟩ := (h.apply_eq_apply_iff_exists_smul_eq hσ hdim x z).1
+        (LinearMap.toContinuousLinearMap.injective hz).symm
+      exact hSg g x hx
+  exact ⟨W, hW, hxW, fun z hz ↦ hWS _ hz z rfl⟩
 
 end SmoothTwoForm.HamiltonianTorusData
 

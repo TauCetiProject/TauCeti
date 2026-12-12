@@ -1,0 +1,164 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.QuantumGroups.HalfAlgebra.Basic
+
+import TauCeti.Algebra.Star.BigOperators
+import TauCeti.Algebra.Star.Free
+import TauCeti.Data.List.OfFn
+import TauCeti.LinearAlgebra.FreeAlgebra
+import TauCeti.QuantumGroups.HalfAlgebra.WordPairing
+
+/-!
+# Inverting the braiding on Lusztig's half
+
+For a matrix `χ` of units in the coefficient ring, reversing the second word in Lusztig's
+pairing and inverting `χ` changes the pairing by a unit depending only on the first word.
+In the word formula, reversing the target positions interchanges inversions and noninversions,
+so the factor relating the two forms is the product of `χ` over the increasing pairs of positions
+of the first word. For symmetric `χ`, the forms have the same radical. Thus the halves for the two
+braidings have a canonical algebra equivalence carrying each generator to itself. This allows
+both braidings to be used on the same quotient in the pairing of the positive and negative halves.
+
+The form is that of G. Lusztig, *Introduction to Quantum Groups*, §1.2. The comparison uses
+the permutation formula `TauCeti.freePairing_prod_ofFn_prod_ofFn`.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti
+
+open FreeAlgebra Finset
+
+section Semiring
+
+variable {R I : Type*} [CommSemiring R] [DecidableEq I] (χ : I → I → Rˣ)
+
+private theorem freePairing_prod_ofFn_inv_rev {n : ℕ} (i j : Fin n → I) :
+    freePairing (fun a b => (χ a b : R)) (List.ofFn fun a => ι R (i a)).prod
+        (List.ofFn fun b => ι R (j b)).prod =
+      (↑(∏ p ∈ (univ.filter fun p : Fin n × Fin n => p.1 < p.2), χ (i p.1) (i p.2)) : R) *
+        freePairing (fun a b => (↑((χ a b)⁻¹) : R)) (List.ofFn fun a => ι R (i a)).prod
+          (List.ofFn fun b => ι R (j b.rev)).prod := by
+  simp only [freePairing_prod_ofFn_prod_ofFn, sum_filter, mul_sum, mul_ite, mul_zero]
+  conv_rhs => rw [← Equiv.sum_comp (Equiv.mulLeft (Fin.revPerm : Equiv.Perm (Fin n)))]
+  apply sum_congr rfl
+  intro w _
+  simp only [Equiv.coe_mulLeft, Equiv.Perm.mul_apply, Fin.revPerm_apply, Fin.rev_rev]
+  congr 1
+  simp only [← Units.coe_prod, ← Units.val_mul]
+  apply congrArg ((↑) : Rˣ → R)
+  have hw : univ.inversions (Fin.revPerm * w : Equiv.Perm (Fin n)) =
+      (univ.filter fun p : Fin n × Fin n => p.1 < p.2) \ univ.inversions w := by
+    have hrev : ((Fin.revPerm * w : Equiv.Perm (Fin n)) : Fin n → Fin n) = Fin.rev ∘ w :=
+      funext fun a => by simp only [Equiv.Perm.mul_apply, Fin.revPerm_apply, Function.comp_apply]
+    rw [hrev, inversions_comp_strictAnti w.injective (fun _ _ h => Fin.rev_lt_rev.mpr h),
+      univ_product_univ]
+  have hsub : univ.inversions w ⊆ (univ.filter fun p : Fin n × Fin n => p.1 < p.2) := by
+    simpa only [univ_product_univ] using univ.inversions_subset_filter_lt (w : Fin n → Fin n)
+  rw [hw, prod_inv_distrib, ← div_eq_mul_inv, prod_sdiff_eq_div hsub, div_div_cancel]
+
+/-- Inverting the braiding and reversing the second argument relates the two forms by the
+product of the original braiding coefficients over the increasing pairs of positions of the
+first word. -/
+theorem freePairing_prod_ofFn_eq_mul_freePairing_inv_star {n : ℕ}
+    (i : Fin n → I) (z : FreeAlgebra R I) :
+    freePairing (fun a b => (χ a b : R)) (List.ofFn fun a => ι R (i a)).prod z =
+      (↑(∏ p ∈ (univ.filter fun p : Fin n × Fin n => p.1 < p.2), χ (i p.1) (i p.2)) : R) *
+        freePairing (fun a b => (↑((χ a b)⁻¹) : R)) (List.ofFn fun a => ι R (i a)).prod
+          (star z) := by
+  let word := (List.ofFn fun a => ι R (i a)).prod
+  let reversal := (MulOpposite.opLinearEquiv R).symm.toLinearMap ∘ₗ
+    (FreeAlgebra.starHom (R := R) (X := I)).toLinearMap
+  have reversal_apply (x : FreeAlgebra R I) : reversal x = star x := by simp [reversal]
+  let weight : R := ↑(∏ p ∈ (univ.filter fun p : Fin n × Fin n => p.1 < p.2), χ (i p.1) (i p.2))
+  suffices h : freePairing (fun a b => (χ a b : R)) word =
+      weight • (freePairing (fun a b => (↑((χ a b)⁻¹) : R)) word).comp reversal by
+    simpa only [word, weight, LinearMap.smul_apply, LinearMap.comp_apply, reversal_apply,
+      smul_eq_mul] using LinearMap.congr_fun h z
+  apply (FreeAlgebra.basisFreeMonoid R I).ext
+  intro w
+  simp only [basisFreeMonoid_apply, LinearMap.smul_apply, LinearMap.comp_apply, reversal_apply,
+    smul_eq_mul, word, weight]
+  rw [← List.ofFn_getElem_eq_map]
+  simp only [star_list_prod, List.map_ofFn, star_ι, List.reverse_ofFn, Function.comp_def]
+  let j : Fin w.toList.length → I := fun b => w.toList[(b : ℕ)]
+  by_cases hn : n = w.toList.length
+  · subst n
+    exact freePairing_prod_ofFn_inv_rev χ i j
+  · rw [freePairing_prod_ofFn_prod_ofFn_eq_zero_of_ne_length _ hn,
+      freePairing_prod_ofFn_prod_ofFn_eq_zero_of_ne_length _ hn, mul_zero]
+
+private theorem halfRadical_inv_le (hχ : ∀ i j, χ i j = χ j i) :
+    halfRadical (fun i j => (↑((χ i j)⁻¹) : R)) ≤ halfRadical (fun i j => (χ i j : R)) := by
+  have hχ' : ∀ i j, (↑((χ i j)⁻¹) : R) = ↑((χ j i)⁻¹) := fun i j => by rw [hχ i j]
+  intro x hx
+  have hx' := (star_mem_halfRadical_iff hχ').2 hx
+  rw [mem_halfRadical_iff_right hχ'] at hx'
+  rw [mem_halfRadical_iff_right fun i j => congrArg ((↑) : Rˣ → R) (hχ i j)]
+  suffices h : LinearMap.flip (freePairing (fun i j => (χ i j : R))) x = 0 by
+    intro z
+    exact LinearMap.congr_fun h z
+  apply (FreeAlgebra.basisFreeMonoid R I).ext
+  intro w
+  simp only [basisFreeMonoid_apply, LinearMap.flip_apply, LinearMap.zero_apply]
+  rw [← List.ofFn_getElem_eq_map, freePairing_prod_ofFn_eq_mul_freePairing_inv_star, hx', mul_zero]
+
+/-- Inverting a symmetric matrix of braiding units leaves the radical of Lusztig's form
+unchanged. -/
+theorem halfRadical_inv (hχ : ∀ i j, χ i j = χ j i) :
+    halfRadical (fun i j => (↑((χ i j)⁻¹) : R)) = halfRadical (fun i j => (χ i j : R)) := by
+  refine le_antisymm (halfRadical_inv_le χ hχ) ?_
+  simpa only [inv_inv] using halfRadical_inv_le (fun i j => (χ i j)⁻¹)
+    (fun i j => congrArg Inv.inv (hχ i j))
+
+end Semiring
+
+variable {K I : Type*} [CommRing K] [DecidableEq I] (χ : I → I → Kˣ)
+  (hχ : ∀ i j, χ i j = χ j i)
+
+/-- The canonical equivalence between the halves for inverse braidings, acting as the
+identity on free-algebra representatives. -/
+def halfEquivInv :
+    Half (fun i j => (χ i j : K)) (fun i j => congrArg ((↑) : Kˣ → K) (hχ i j)) ≃ₐ[K]
+      Half (fun i j => (↑((χ i j)⁻¹) : K))
+        (fun i j => congrArg (fun u : Kˣ => (↑u⁻¹ : K)) (hχ i j)) :=
+  Ideal.quotientEquivAlgOfEq K <| Ideal.ext fun x => by
+    simp only [mem_halfIdeal, halfRadical_inv χ hχ]
+
+/-- The equivalence carries the class of each free-algebra element to its class for the inverse
+braiding. -/
+@[simp]
+theorem halfEquivInv_halfMk (x : FreeAlgebra K I) :
+    halfEquivInv χ hχ (halfMk (fun i j => (χ i j : K)) _ x) =
+      halfMk (fun i j => (↑((χ i j)⁻¹) : K)) _ x := by
+  simp only [halfEquivInv, halfMk_def, Ideal.Quotient.mkₐ_eq_mk, Ideal.quotientEquivAlgOfEq_mk]
+
+/-- The comparison identifies the two sets of simple generators. -/
+@[simp]
+theorem halfEquivInv_generator (i : I) :
+    halfEquivInv χ hχ (halfGenerator (fun a b => (χ a b : K)) _ i) =
+      halfGenerator (fun a b => (↑((χ a b)⁻¹) : K)) _ i := by
+  simpa only [halfMk_ι] using halfEquivInv_halfMk χ hχ (ι K i)
+
+/-- The inverse comparison also carries each representative to its own class. -/
+@[simp]
+theorem halfEquivInv_symm_halfMk (x : FreeAlgebra K I) :
+    (halfEquivInv χ hχ).symm (halfMk (fun i j => (↑((χ i j)⁻¹) : K)) _ x) =
+      halfMk (fun i j => (χ i j : K)) _ x := by
+  rw [AlgEquiv.symm_apply_eq, halfEquivInv_halfMk]
+
+/-- The inverse comparison fixes the simple generators. -/
+@[simp]
+theorem halfEquivInv_symm_generator (i : I) :
+    (halfEquivInv χ hχ).symm (halfGenerator (fun a b => (↑((χ a b)⁻¹) : K)) _ i) =
+      halfGenerator (fun a b => (χ a b : K)) _ i := by
+  simpa only [halfMk_ι] using halfEquivInv_symm_halfMk χ hχ (ι K i)
+
+end TauCeti
