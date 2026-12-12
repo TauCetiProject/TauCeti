@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Reproducing
+public import Mathlib.Analysis.InnerProductSpace.Reproducing
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Bergman.Basic
 import Mathlib.Analysis.Complex.Liouville
 
