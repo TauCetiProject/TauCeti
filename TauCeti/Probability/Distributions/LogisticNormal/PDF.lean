@@ -396,18 +396,20 @@ logistic-normal law have a density. -/
 theorem hasPDF_coords_of_hasLaw_logisticNormalMeasure (hS : S.PosDef)
     (hX : HasLaw X (logisticNormalMeasure r m S) P) :
     HasPDF (fun ω (j : {i // i ≠ r}) ↦ X ω j) P :=
-  hasPDF_of_hasLaw_withDensity (measurable_logisticNormalChartPDF m S).aemeasurable
+  HasLaw.hasPDF
     (by simpa only [Function.comp_def, map_coords_logisticNormalMeasure_eq_withDensity m hS] using
       HasLaw.comp ⟨(by fun_prop : Measurable fun (x : EuclideanSpace ℝ ι)
         (j : {i // i ≠ r}) ↦ x j).aemeasurable, rfl⟩ hX)
+    (measurable_logisticNormalChartPDF m S).aemeasurable
 
 /-- The canonical density of those coordinates is the chart density. -/
 theorem pdf_coords_eq_logisticNormalChartPDF_of_hasLaw_logisticNormalMeasure (hS : S.PosDef)
     (hX : HasLaw X (logisticNormalMeasure r m S) P) :
     pdf (fun ω (j : {i // i ≠ r}) ↦ X ω j) P =ᵐ[volume] logisticNormalChartPDF r m S :=
-  pdf_eq_of_hasLaw_withDensity (measurable_logisticNormalChartPDF m S).aemeasurable
+  HasLaw.pdf_eq
     (by simpa only [Function.comp_def, map_coords_logisticNormalMeasure_eq_withDensity m hS] using
       HasLaw.comp ⟨(by fun_prop : Measurable fun (x : EuclideanSpace ℝ ι)
         (j : {i // i ≠ r}) ↦ x j).aemeasurable, rfl⟩ hX)
+    (measurable_logisticNormalChartPDF m S).aemeasurable
 
 end TauCeti.Probability
