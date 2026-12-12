@@ -139,7 +139,7 @@ theorem isIntegrallyClosed_adjoin_singleton {S : Type*} [CommRing S] [IsDomain S
   let e₁ : Algebra.adjoin k[X] {y} ≃ₐ[k[X]] k[X][X] ⧸ span {minpoly k[X] y} :=
     (Subalgebra.equivOfEq _ _ (Algebra.adjoin_singleton_eq_range_aeval k[X] y)).trans
       ((Ideal.quotientKerEquivRange (Polynomial.aeval y)).symm.trans
-        (Ideal.quotientEquivAlgOfEq k[X] (minpoly.ker_eval hy)))
+        (Ideal.quotientEquivAlgOfEq k[X] (by exact minpoly.ker_eval hy)))
   let e₂ : k[X][X] ⧸ span {minpoly k[X] y} ≃+* MvPolynomial (Fin 2) k ⧸ span {f} :=
     Ideal.quotientEquiv _ _ (Polynomial.Bivariate.equivMvPolynomial k).toRingEquiv <| by
       rw [Ideal.map_span, Set.image_singleton]

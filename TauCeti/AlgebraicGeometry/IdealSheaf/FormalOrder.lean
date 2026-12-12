@@ -48,7 +48,7 @@ theorem stalkOrder_eq_iInf_order_of_completion_equiv
       (f : MvPowerSeries σ k).order := by
   let := e.symm.isLocalRing
   rw [← Ideal.localOrder_eq_iInf_mvPowerSeries_order, ← Ideal.map_map,
-    RingEquiv.toRingHom_eq_coe, Ideal.map_coe, stalkOrder_def]
+    RingEquiv.toRingHom_eq_coe, stalkOrder_def]
   exact ((Ideal.localOrder_map_equiv _ e).trans
     (Ideal.localOrder_map_adicCompletion (I.stalkIdeal x))).symm
 
