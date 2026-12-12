@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.ClassNumber
+import TauCeti.RingTheory.Ideal.Quotient.DedekindDomain
 
 /-!
 # Moduli without archimedean conditions and their residue-unit quotients
@@ -28,6 +29,11 @@ Using the purely finite moduli `Modulus.ofIdeal` and `Modulus.spanNat` from
 `mem_unitsCongruenceSubgroup_iff_of_infinitePart_eq_empty`), and establishes the group isomorphism
 `residueUnitsQuotientEquivKerRayClassToClassGroup` between `(𝓞 K ⧸ 𝔪.finitePart)ˣ` modulo the image
 of `(𝓞 K)ˣ` and `(rayClassToClassGroup 𝔪).ker` via `residueRayClass`.
+
+For purely finite moduli `𝔮 i` with pairwise coprime finite parts dividing `𝔫`,
+`exists_mem_ker_rayClassToClassGroup_forall_classMap_eq` lifts a family of classes in the kernels
+of `Cl_{𝔮 i} → Cl` to one class in the kernel of `Cl_𝔫 → Cl`, by the Chinese remainder theorem for
+residue units.
 
 At a purely finite prime modulus, `card_ker_rayClassToClassGroup_dvd_absNorm_sub_one` shows
 that the order of the kernel of `rayClassToClassGroup` divides the absolute norm of the prime
@@ -112,6 +118,31 @@ theorem range_residueRayClass_of_infinitePart_eq_empty {𝔪 : Modulus K} (h : �
   refine ⟨fun ⟨u, hu⟩ ↦ ⟨(u, 1), ?_⟩, fun ⟨a, ha⟩ ↦ ⟨a.1, ?_⟩⟩
   · rwa [← residueRayClass_apply]
   · rw [residueRayClass_apply, ← eq_one_of_infinitePart_eq_empty h a.2, Prod.mk.eta, ha]
+
+/-- **Kernel classes at coprime purely finite moduli lift together.** Let the moduli `𝔮 i` have
+empty infinite parts and pairwise coprime finite parts, and let each divide `𝔫`. Then every family
+of classes in the kernels of `Cl_{𝔮 i} → Cl` is the image under `classMap` of one class in the
+kernel of `Cl_𝔫 → Cl`. -/
+theorem exists_mem_ker_rayClassToClassGroup_forall_classMap_eq {ι : Type*} [Finite ι]
+    {𝔫 : Modulus K} {𝔮 : ι → Modulus K} (h : ∀ i, 𝔮 i ∣ 𝔫)
+    (hinf : ∀ i, (𝔮 i).infinitePart = ∅)
+    (hcop : Pairwise fun i j ↦ IsCoprime (𝔮 i).finitePart (𝔮 j).finitePart)
+    (x : ∀ i, (rayClassToClassGroup (𝔮 i)).ker) :
+    ∃ y ∈ (rayClassToClassGroup 𝔫).ker, ∀ i, classMap (h i) y = x i := by
+  have hx (i : ι) : (x i : RayClassGroup (𝔮 i)) ∈ (residueRayClass (𝔮 i)).range := by
+    rw [range_residueRayClass_of_infinitePart_eq_empty (hinf i)]
+    exact (x i).property
+  choose u hu using hx
+  -- Lift the residue units simultaneously by the Chinese remainder theorem.
+  obtain ⟨v, hv⟩ := TauCeti.exists_units_map_quotient_factor_eq hcop
+    (fun i ↦ Ideal.le_of_dvd (Modulus.dvd_iff.mp (h i)).1) 𝔫.finitePart_ne_bot u
+  refine ⟨residueRayClass 𝔫 v, ?_, fun i ↦ ?_⟩
+  · rw [← range_residueSignRayClass]
+    exact ⟨(v, 1), (residueRayClass_apply 𝔫 v).symm⟩
+  · rw [← hu i, residueRayClass_apply, classMap_residueSignRayClass, residueRayClass_apply]
+    refine congrArg (residueSignRayClass (𝔮 i)) (Prod.ext (Units.ext ?_) rfl)
+    rw [coe_finiteUnitsMap, ← hv i, Units.coe_map, RingHom.toMonoidHom_eq_coe,
+      MonoidHom.coe_ofClass]
 
 /-- For a modulus with prime finite part and empty infinite part, the order of the kernel of
 `rayClassToClassGroup` divides the absolute norm of the prime minus one.
