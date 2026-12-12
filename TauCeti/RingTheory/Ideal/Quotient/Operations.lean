@@ -295,10 +295,10 @@ theorem spanFinrank_le_spanFinrank_map_add_spanFinrank {I J : Ideal R} (hIJ : I 
 surjective. -/
 theorem isMaximal_comap_of_surjective_quotient_mk_comp {A S F : Type*} [Ring A] [CommRing S]
     [FunLike F A S] [RingHomClass F A S] (f : F) {m : Ideal S} [m.IsMaximal]
-    (hf : Function.Surjective (Quotient.mk m ∘ f)) : (m.comap f).IsMaximal := by
+    (hf : Function.Surjective (Quotient.mk m ∘ f)) : (m.comap (f : A →+* S)).IsMaximal := by
   let := Quotient.field m
   have := RingHom.ker_isMaximal_of_surjective ((Quotient.mk m).comp (f : A →+* S)) hf
-  rwa [← RingHom.comap_ker, mk_ker, comap_coe] at this
+  rwa [← RingHom.comap_ker, mk_ker] at this
 
 /-- If every class modulo an ideal `M` of `S` is the image of an element under `g`, then the
 preimage under `g` of `M + J S` is `g⁻¹ M + J`, for every ideal `J` of the source. -/
@@ -392,7 +392,7 @@ theorem exact_mulLeft_mkₐ_span_singleton {R B : Type*} [CommSemiring R] [CommR
   rw [LinearMap.range_toSpanSingleton] at hexact
   convert hexact using 1 <;> ext b
   · simp [mul_comm]
-  · simp [Quotient.mkₐ_eq_mk, ← Quotient.mk_eq_mk]
+  · simp
 
 end Ideal
 

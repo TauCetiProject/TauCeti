@@ -248,7 +248,7 @@ theorem conj_diagGL_mulSingle_mem_map_parahoricSubgroup
             ((A.valuation_le_one_iff _).mpr ((k : Matrix m m A) b b).prop)
         · have h0 : ((k : Matrix m m A) b j : K) = 0 := by simpa using hrow j hj.symm
           simp [h0]
-        · simpa [hi.symm] using mul_le_one'
+        · simpa [hi.symm] using mul_le_one
             ((A.valuation_lt_one_iff _).mp (hk i b (by simp [hi.symm]))).le hϖ
         · simp [hi.symm, hj.symm])
       (fun i j hij ↦ by

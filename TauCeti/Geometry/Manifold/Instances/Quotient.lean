@@ -253,7 +253,7 @@ theorem exists_trans_eq_of_mem_atlas_quotient
       s.trans (chartAt H z) = e ∧ ∀ x ∈ s.source, Quotient.mk _ (s x) = x :=
   (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := G) (E := M)).isCoveringMap
     |>.isLocalHomeomorph |>.exists_trans_eq_of_mem_atlas_chartedSpaceOfRightInverse
-      Quotient.mk_surjective.hasRightInverse.choose_spec e he
+      Quotient.out_eq e he
 
 /-- The inverse of a chart of the orbit space of a free, properly discontinuous action is the
 inverse of a chart of `M` followed by the orbit projection. -/
@@ -282,7 +282,7 @@ instance instIsManifoldQuotient [IsManifold I n M] :
     IsManifold I n (MulAction.orbitRel.Quotient G M) :=
   (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := G) (E := M)).isCoveringMap
     |>.isLocalHomeomorph |>.isManifold_chartedSpaceOfRightInverse
-      Quotient.mk_surjective.hasRightInverse.choose_spec (quotientMk_deck (G := G) (M := M))
+      Quotient.out_eq (quotientMk_deck (G := G) (M := M))
 
 /-- The orbit projection of a free, properly discontinuous action by `C^n` maps on a `C^n` manifold
 is a `C^n` local diffeomorphism. -/
@@ -293,7 +293,7 @@ theorem isLocalDiffeomorph_quotientMk [IsManifold I n M] :
     IsLocalDiffeomorph I I n (Quotient.mk (MulAction.orbitRel G M)) :=
   (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := G) (E := M)).isCoveringMap
     |>.isLocalHomeomorph |>.isLocalDiffeomorph_chartedSpaceOfRightInverse
-      Quotient.mk_surjective.hasRightInverse.choose_spec (quotientMk_deck (G := G) (M := M))
+      Quotient.out_eq (quotientMk_deck (G := G) (M := M))
 
 end Quotient
 

@@ -152,7 +152,7 @@ theorem PoincareInequality.map_smul {μ : Measure E} {C : ℝ} (h : PoincareIneq
     have hae : f =ᵐ[μ Set.univ • Measure.dirac (0 : E)] fun _ ↦ f 0 :=
       ae_smul_measure (by simp) _
     refine (variance_congr hae).trans ?_
-    rcases (memLp_const_iff (μ := μ Set.univ • Measure.dirac (0 : E)) (c := f 0) two_ne_zero
+    rcases (memLp_const_iff (μ := μ Set.univ • Measure.dirac (0 : E)) (c := f 0) (p := 2)
       ENNReal.ofNat_ne_top).1 (hfL.ae_eq hae) with h0 | hfin
     · rw [h0]
       exact variance_zero _

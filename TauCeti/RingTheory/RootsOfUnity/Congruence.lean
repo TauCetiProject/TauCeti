@@ -5,13 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.GroupTheory.OrderOfElement
+public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 import Mathlib.Data.Nat.Choose.Dvd
+import Mathlib.Data.Nat.Prime.Int
+import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.Coprime.Lemmas
+import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 import Mathlib.RingTheory.Multiplicity
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.Data.Nat.Prime.Basic
 
 /-!
 # Elements of finite order congruent to `1` modulo `p ^ k`
@@ -27,10 +33,21 @@ identity. In the criterion of Néron, Ogg and Shafarevich, this lets one pass fr
 torsion `E[ℓ ^ k]` to an unramified Tate module once inertia is known to act through a finite
 quotient.
 
+The same conclusion holds for congruences modulo an integer `n` with `|n| ≥ 3`, as long as the
+quotient `(ζ - 1) / n` is integral over `ℤ` and the ring has no additive torsion. In a field of
+characteristic zero: a root of unity `ζ = 1 + n π` with `π` an algebraic integer and `n ≥ 3` is
+`1`. Integrality cannot be dropped, since `-1 = 1 + 3 · (-2/3)` in `ℚ`. This is the form used
+for eigenvalues of endomorphisms of abelian varieties congruent to `1` modulo `n`, in the proofs
+that polarized automorphisms acting trivially on `A[n]` are trivial and that geometric
+homomorphisms are defined over the `n`-torsion field.
+
 ## Main results
 
 * `TauCeti.eq_one_of_isOfFinOrder_of_pow_dvd_sub_one`: an element of finite order congruent to
   `1` modulo `p ^ k`, with `p ^ k ≥ 3`, is `1`.
+* `TauCeti.eq_one_of_isOfFinOrder_of_sub_one_eq_intCast_mul`: in a ring without additive
+  torsion, an element `ζ` of finite order with `ζ - 1 = n π`, where `3 ≤ |n|` and `π` is
+  integral over `ℤ`, is `1`.
 
 ## Implementation notes
 
@@ -48,6 +65,10 @@ central in `A`, which is all the noncommutative manipulations need.
   *Séminaire Henri Cartan* 13 (1960/61).
 * J.-P. Serre and J. Tate, *Good reduction of abelian varieties*, Ann. of Math. 88 (1968),
   492–517.
+* J. S. Milne, *Abelian Varieties* (2008), Lemma 14.5, for roots of unity `1 + n π` with `π` an
+  algebraic integer.
+* J. Tsimerman, *The André–Oort conjecture for `A_g`*, Ann. of Math. 187 (2018), proof of
+  Lemma 4.1.
 -/
 
 public section
@@ -144,5 +165,46 @@ theorem eq_one_of_isOfFinOrder_of_pow_dvd_sub_one {p : ℕ} (hp : p.Prime)
   have hb1 := eq_one_of_pow_prime_eq_one_of_pow_dvd_sub_one hp hreg hsep hk hr
     (hb ▸ pow_orderOf_eq_one _) (hdvd.trans (sub_one_dvd_pow_sub_one a _))
   exact hr.one_lt.ne' (by rw [← hb, hb1, orderOf_one])
+
+/-- **Roots of unity congruent to `1` modulo `n ≥ 3`.** Let `A` be a ring without additive
+torsion, `π ∈ A` integral over `ℤ`, and `n` an integer with `3 ≤ |n|`. An element `ζ` of finite
+order with `ζ - 1 = n π` is equal to `1`.
+
+In a field of characteristic zero this says that a root of unity of the form `1 + n π`, with `π`
+an algebraic integer and `n ≥ 3`, is `1`. The bound on `n` is sharp, since `-1 = 1 + 2 · (-1)`,
+and integrality of `π` is needed, since `-1 = 1 + 3 · (-2/3)` in `ℚ`. -/
+theorem eq_one_of_isOfFinOrder_of_sub_one_eq_intCast_mul [Module.IsTorsionFree ℤ A] {ζ π : A}
+    (hπ : IsIntegral ℤ π) {n : ℤ} (hn : 3 ≤ |n|) (hζ : IsOfFinOrder ζ) (h : ζ - 1 = n * π) :
+    ζ = 1 := by
+  rw [Int.abs_eq_natAbs] at hn
+  obtain ⟨p, k, hp, hk, hpn⟩ := Nat.exists_prime_pow_dvd_of_three_le (m := n.natAbs) (by omega)
+  obtain ⟨c, hc⟩ : ((p : ℤ) ^ k) ∣ n := by exact_mod_cast Int.natCast_dvd.mpr hpn
+  -- Apply Serre's lemma in `ℤ[π]`, a finitely generated torsion-free `ℤ`-module, hence
+  -- `p`-adically separated by Krull's intersection theorem.
+  let S := Algebra.adjoin ℤ {π}
+  have : Module.Finite ℤ S := Algebra.finite_adjoin_simple_of_isIntegral hπ
+  have : Module.IsTorsionFree ℤ S :=
+    Function.Injective.moduleIsTorsionFree _ Subtype.val_injective fun _ _ ↦ rfl
+  have hπS : π ∈ S := Algebra.subset_adjoin rfl
+  have hζS : ζ ∈ S := by
+    rw [← sub_add_cancel ζ 1, h]
+    exact add_mem (S.mul_mem (intCast_mem S n) hπS) S.one_mem
+  have hp0 : IsSMulRegular S (p : ℤ) :=
+    (isRegular_iff_ne_zero.mpr (Int.natCast_ne_zero.mpr hp.ne_zero)).isSMulRegular
+  have hreg : IsLeftRegular (p : S) := fun x y hxy ↦
+    hp0 (by simpa only [natCast_zsmul, nsmul_eq_mul] using hxy)
+  have hsep (x : S) (hx : ∀ j, (p : S) ^ j ∣ x) : x = 0 := by
+    have : IsHausdorff (Ideal.span {(p : ℤ)}) S := .of_isTorsionFree _ _
+      (Ideal.span_singleton_ne_top (Nat.prime_iff_prime_int.mp hp).not_isUnit)
+    refine this.haus x fun j ↦ SModEq.zero.mpr ?_
+    obtain ⟨y, rfl⟩ := hx j
+    rw [← Nat.cast_pow, ← nsmul_eq_mul, ← natCast_zsmul, Nat.cast_pow]
+    exact Submodule.smul_mem_smul (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self _) j)
+      Submodule.mem_top
+  have hfin : IsOfFinOrder (⟨ζ, hζS⟩ : S) :=
+    (Submonoid.isOfFinOrder_coe (H := S.toSubmonoid) (x := ⟨ζ, hζS⟩)).mp hζ
+  have hdvd : (p : S) ^ k ∣ ⟨ζ, hζS⟩ - 1 := ⟨c * ⟨π, hπS⟩, Subtype.ext <| by
+    simp [h, hc, mul_assoc]⟩
+  exact congrArg Subtype.val (eq_one_of_isOfFinOrder_of_pow_dvd_sub_one hp hreg hsep hk hfin hdvd)
 
 end TauCeti

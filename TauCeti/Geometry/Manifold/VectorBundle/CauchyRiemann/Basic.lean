@@ -130,10 +130,12 @@ def sectionComplexLinearPart (D : (Π x : M, V x) → Π x : M, TangentSpace I x
     (σ : Π x : M, V x) (x : M) : TangentSpace I x →L[ℝ] V x :=
   (2⁻¹ : ℝ) • (D σ x - Complex.I • D (Complex.I • σ) x)
 
+omit [∀ x, ContinuousSMul ℝ (V x)] in
 theorem sectionComplexLinearPart_apply (σ : Π x : M, V x) (x : M) :
     sectionComplexLinearPart D σ x = (2⁻¹ : ℝ) • (D σ x - Complex.I • D (Complex.I • σ) x) :=
   (rfl)
 
+omit [∀ x, ContinuousSMul ℝ (V x)] in
 /-- The complex linear part of a complex linear operator is the operator itself. -/
 theorem IsComplexLinearOperator.sectionComplexLinearPart_eq (hD : IsComplexLinearOperator F D)
     {σ : Π x : M, V x} {x : M} (hσ : MDiffAt (T% σ) x) :
@@ -142,6 +144,7 @@ theorem IsComplexLinearOperator.sectionComplexLinearPart_eq (hD : IsComplexLinea
   simp only [smul_smul Complex.I Complex.I, Complex.I_mul_I, neg_one_smul]
   module
 
+omit [∀ x, ContinuousSMul ℝ (V x)] in
 /-- Uniqueness of the complex linear part (McDuff–Salamon, Exercise C.1.7): if an operator is the
 sum of a complex linear operator and a complex antilinear zeroth-order term, then the complex
 linear operator is its complex linear part. -/
@@ -256,10 +259,12 @@ variable (j) in
 def zeroOnePart {x : M} (η : TangentSpace I x →L[ℝ] V x) : TangentSpace I x →L[ℝ] V x :=
   (2⁻¹ : ℝ) • (η + Complex.I • η.comp (j.toEndomorphism x))
 
+omit [∀ x, ContinuousSMul ℝ (V x)] in
 theorem zeroOnePart_apply {x : M} (η : TangentSpace I x →L[ℝ] V x) (v : TangentSpace I x) :
     j.zeroOnePart η v = (2⁻¹ : ℝ) • (η v + Complex.I • η (j x v)) :=
   (rfl)
 
+omit [∀ x, ContinuousSMul ℝ (V x)] in
 /-- The `(0,1)`-part of a one-form is its complex antilinear part
 `TauCeti.complexAntilinearPart` for `j` and multiplication by `i`. -/
 theorem toLinearMap_zeroOnePart {x : M} (η : TangentSpace I x →L[ℝ] V x) :
@@ -268,6 +273,7 @@ theorem toLinearMap_zeroOnePart {x : M} (η : TangentSpace I x →L[ℝ] V x) :
   ext v
   simp [zeroOnePart_apply, complexAntilinearPart_apply]
 
+omit [∀ x, ContinuousSMul ℝ (V x)] in
 /-- The `(0,1)`-part of a one-form is a `(0,1)`-form. -/
 theorem isZeroOneForm_zeroOnePart {x : M} (η : TangentSpace I x →L[ℝ] V x) :
     j.IsZeroOneForm (j.zeroOnePart η) := by
@@ -275,6 +281,7 @@ theorem isZeroOneForm_zeroOnePart {x : M} (η : TangentSpace I x →L[ℝ] V x) 
   exact isComplexAntilinear_complexAntilinearPart (toEndomorphism_comp_toEndomorphism x)
     Complex.toLinearMap_I_comp_toLinearMap_I _
 
+omit [∀ x, ContinuousSMul ℝ (V x)] in
 /-- A one-form is a `(0,1)`-form exactly when it is fixed by the `(0,1)`-projection. -/
 theorem zeroOnePart_eq_self_iff {x : M} {η : TangentSpace I x →L[ℝ] V x} :
     j.zeroOnePart η = η ↔ j.IsZeroOneForm η := by
@@ -283,18 +290,21 @@ theorem zeroOnePart_eq_self_iff {x : M} {η : TangentSpace I x →L[ℝ] V x} :
   exact ((isZeroOneForm_iff_isComplexAntilinear η).1 h).complexAntilinearPart_eq
     Complex.toLinearMap_I_comp_toLinearMap_I
 
+omit [∀ x, ContinuousSMul ℝ (V x)] in
 /-- The `(0,1)`-projection fixes `(0,1)`-forms. -/
 @[simp]
 theorem IsZeroOneForm.zeroOnePart_eq {x : M} {η : TangentSpace I x →L[ℝ] V x}
     (h : j.IsZeroOneForm η) : j.zeroOnePart η = η :=
   zeroOnePart_eq_self_iff.2 h
 
+omit [∀ x, ContinuousSMul ℝ (V x)] in
 /-- The `(0,1)`-projection is idempotent. -/
 @[simp]
 theorem zeroOnePart_zeroOnePart {x : M} (η : TangentSpace I x →L[ℝ] V x) :
     j.zeroOnePart (j.zeroOnePart η) = j.zeroOnePart η :=
   (isZeroOneForm_zeroOnePart η).zeroOnePart_eq
 
+omit [∀ x, ContinuousSMul ℝ (V x)] in
 /-- The `(0,1)`-projection is additive. -/
 theorem zeroOnePart_add {x : M} (η η' : TangentSpace I x →L[ℝ] V x) :
     j.zeroOnePart (η + η') = j.zeroOnePart η + j.zeroOnePart η' := by
@@ -302,12 +312,14 @@ theorem zeroOnePart_add {x : M} (η η' : TangentSpace I x →L[ℝ] V x) :
   simp only [zeroOnePart_apply, add_apply, smul_add]
   abel
 
+omit [∀ x, ContinuousSMul ℝ (V x)] in
 /-- The `(0,1)`-part of the zero one-form is zero. -/
 @[simp]
 theorem zeroOnePart_zero {x : M} : j.zeroOnePart (0 : TangentSpace I x →L[ℝ] V x) = 0 := by
   ext v
   simp [zeroOnePart_apply]
 
+omit [∀ x, ContinuousSMul ℝ (V x)] in
 /-- The `(0,1)`-projection commutes with finite sums. -/
 theorem zeroOnePart_sum {κ : Type*} (s : Finset κ) {x : M}
     (η : κ → TangentSpace I x →L[ℝ] V x) :
@@ -317,6 +329,7 @@ theorem zeroOnePart_sum {κ : Type*} (s : Finset κ) {x : M}
   | empty => simp
   | insert i s hi ih => rw [Finset.sum_insert hi, zeroOnePart_add, ih, Finset.sum_insert hi]
 
+omit [∀ x, ContinuousSMul ℝ (V x)] in
 /-- The `(0,1)`-projection commutes with real scalars. -/
 theorem zeroOnePart_smul (c : ℝ) {x : M} (η : TangentSpace I x →L[ℝ] V x) :
     j.zeroOnePart (c • η) = c • j.zeroOnePart η := by
@@ -324,6 +337,7 @@ theorem zeroOnePart_smul (c : ℝ) {x : M} (η : TangentSpace I x →L[ℝ] V x)
   simp only [zeroOnePart_apply, smul_apply, smul_add, smul_comm Complex.I c,
     smul_comm (2⁻¹ : ℝ) c]
 
+omit [∀ x, ContinuousSMul ℝ (V x)] in
 /-- The `(0,1)`-projection commutes with complex scalars. -/
 theorem zeroOnePart_complex_smul (c : ℂ) {x : M} (η : TangentSpace I x →L[ℝ] V x) :
     j.zeroOnePart (c • η) = c • j.zeroOnePart η := by
@@ -338,6 +352,7 @@ theorem zeroOnePart_smulRight (g : M → ℝ) (σ : Π x : M, V x) (x : M) :
   simp only [zeroOnePart_apply, dbarSMulRight_apply, ContinuousLinearMap.smulRight_apply,
     smul_comm Complex.I (_ : ℝ)]
 
+omit [∀ x, ContinuousSMul ℝ (V x)] in
 /-- For a nonzero vector `w`, the `(0,1)`-part of `η ⊗ w` vanishes exactly when the complex valued
 one-form `η` is complex linear for `j`. -/
 theorem zeroOnePart_smulRight_eq_zero_iff {x : M} (η : TangentSpace I x →L[ℝ] ℂ)
@@ -400,6 +415,7 @@ private theorem toEndomorphism_symmL_of_inTangentCoordinates_eq {x₀ x : M}
   rw [← h, Trivialization.symmL_continuousLinearMapAt]
   rwa [TangentBundle.trivializationAt_baseSet]
 
+omit [∀ x, ContinuousSMul ℝ (V x)] in
 /-- At a point `x` where `j` reads as multiplication by `i` in the tangent coordinates at `x₀`, the
 `(0,1)`-part of a one-form read in these coordinates and the trivialization of `V` at `y₀` is the
 complex antilinear part of its reading. -/

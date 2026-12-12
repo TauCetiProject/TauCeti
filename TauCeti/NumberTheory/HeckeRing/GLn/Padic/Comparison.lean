@@ -5,14 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
-public import TauCeti.NumberTheory.HeckeRing.GLn.Padic.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.Padic.Cartan
-public import TauCeti.NumberTheory.HeckeRing.GLn.PolynomialRing.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.PPrimary
 public import TauCeti.NumberTheory.HeckeRing.Map.Injective
 public import TauCeti.NumberTheory.HeckeRing.Map.SubgroupExtension
-public import TauCeti.NumberTheory.LocalField.Padic
 
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
@@ -67,8 +63,6 @@ every unit determinant.
   coset of `diag(p^{e₁}, …, p^{eₙ})`; with `HeckeRing.GLn.exists_monotone_eq_mk_diagGL`, every
   double coset of the integral local Hecke ring is the image of a Smith representative with
   respect to `SL_n(ℤ)`.
-* `HeckeRing.GLn.pLocalSubringPadicEquiv_heckeGen_rev_zero`: the generator `T(p, …, p)` inverted
-  by the Laurent presentation goes to the double coset of the central scalar `p I`.
 * `HeckeRing.GLn.deg_pPrimaryPadicRingEquiv`, `HeckeRing.GLn.deg_pLocalSubringPadicEquiv`: the
   comparison preserves degrees.
 
@@ -163,6 +157,14 @@ variable (n p : ℕ) [Fact p.Prime]
 section Integrality
 
 variable {n p}
+
+/-- A rational matrix with integer entries has entries in `ℤ_p`. -/
+theorem map_mem_padicIntEntries_of_hasIntEntries {g : GL (Fin n) ℚ} (hg : HasIntEntries n g) :
+    GeneralLinearGroup.map (algebraMap ℚ ℚ_[p]) g ∈ padicIntEntries (Fin n) p := by
+  obtain ⟨A, hA⟩ := (hasIntEntries_iff n).mp hg
+  refine mem_padicIntEntries_iff_norm_le_one.mpr fun i j ↦ ?_
+  rw [GeneralLinearGroup.map_apply, hA, Matrix.map_apply, map_intCast]
+  exact Padic.norm_int_le_one _
 
 /-- A `p`-primary matrix has entries in `ℤ_p`. -/
 theorem map_mem_padicIntEntries_of_mem_pPrimaryInt {γ : GL (Fin n) ℚ}
@@ -349,21 +351,6 @@ theorem pLocalSubringPadicEquiv_diagElem (e : Fin n → ℕ) :
   rw [h, pLocalSubringPadicEquiv_pPrimaryEquivPLocalSubring, pPrimaryPadicRingEquiv_single]
   exact congrArg (HeckeCosetModule.single ℤ · 1)
     (HeckeCoset.mk_congr_val (map_natDiagGL_primePowDiag n p e))
-
-/-- `pLocalSubringPadicEquiv` sends the last Shimura generator `T(p, …, p)`, the element that the
-Laurent presentation `laurentPolynomialRingEquiv` inverts, to the double coset of the central
-scalar `p I`, whose image in the rational local Hecke ring is the unit `padicScalarUnit`. -/
-theorem pLocalSubringPadicEquiv_heckeGen_rev_zero [NeZero n] :
-    pLocalSubringPadicEquiv n p ⟨heckeGen n p (Fin.rev 0), heckeGen_mem_pLocalSubring n p _⟩ =
-      HeckeCosetModule.single ℤ (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)
-        ⟨padicScalar n p, padicScalar_mem_padicIntEntries n p⟩) 1 := by
-  have hT : (⟨heckeGen n p (Fin.rev 0), heckeGen_mem_pLocalSubring n p _⟩ : pLocalSubring n p) =
-      ⟨diagElem (primePowDiag n p fun _ ↦ 1),
-        diagElem_primePowDiag_mem_pLocalSubring n p _⟩ :=
-    Subtype.ext ((heckeGen_rev_zero n p).trans (congrArg diagElem (primePowDiag_one n p).symm))
-  rw [hT, pLocalSubringPadicEquiv_diagElem]
-  exact congrArg (HeckeCosetModule.single ℤ · 1) (HeckeCoset.mk_congr_val (Units.ext (by
-    rw [diagGL_coe, coe_padicScalar, Matrix.scalar_apply, pow_one, coe_padicPrimeUnit])))
 
 /-- **`pLocalSubringPadicEquiv` preserves degrees**: an element of `R_p` and its image have the
 same degree. -/
