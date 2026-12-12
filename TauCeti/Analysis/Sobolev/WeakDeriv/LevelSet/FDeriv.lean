@@ -48,7 +48,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   {Ω : Opens E} {u : E → F} {Du : E → E →L[ℝ] F}
 
-private theorem HasWeakFDerivOn.ae_apply_eq_zero_on_level_of_integrableOn
+private theorem HasWeakFDerivOn.ae_apply_eq_zero_on_level_set_of_integrableOn
     (hu : HasWeakFDerivOn μ Ω u Du) (h₁ : IntegrableOn u Ω μ) (h₂ : IntegrableOn Du Ω μ)
     (c : F) (d : E) : ∀ᵐ x ∂μ.restrict Ω, u x = c → Du x d = 0 := by
   borelize F
@@ -68,7 +68,7 @@ private theorem HasWeakFDerivOn.ae_apply_eq_zero_on_level_of_integrableOn
   have hzero := hz (hx.trans (congrArg ℓ hxc))
   simpa only [hzero, inner_zero_left, Pi.zero_apply] using (hd d).symm
 
-private theorem HasWeakFDerivOn.ae_eq_zero_on_level_inner (hu : HasWeakFDerivOn μ Ω u Du)
+private theorem HasWeakFDerivOn.ae_eq_zero_on_level_set_inner (hu : HasWeakFDerivOn μ Ω u Du)
     (c : F) : ∀ᵐ x ∂μ.restrict Ω, u x = c → Du x = 0 := by
   obtain ⟨V, hVc, hVΩ, -, hV, -⟩ := Ω.exists_monotone_isCompact_closure_iUnion_eq
   rw [← hV, ae_restrict_iUnion_iff]
@@ -80,7 +80,7 @@ private theorem HasWeakFDerivOn.ae_eq_zero_on_level_inner (hu : HasWeakFDerivOn 
     subset_closure
   let b := Module.finBasis ℝ E
   filter_upwards [ae_all_iff.2 fun i ↦
-    (hu.mono hsub).ae_apply_eq_zero_on_level_of_integrableOn h₁ h₂ c (b i)] with x hx hxc
+    (hu.mono hsub).ae_apply_eq_zero_on_level_set_of_integrableOn h₁ h₂ c (b i)] with x hx hxc
   exact ContinuousLinearMap.coe_injective (b.ext fun i ↦ by simp [hx i hxc])
 
 end Inner
@@ -90,13 +90,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {Ω : Opens E} {u v : E → F} {Du Dv : E → E →L[ℝ] F}
 
 /-- A weak Fréchet derivative vanishes almost everywhere on each level set. -/
-theorem HasWeakFDerivOn.ae_eq_zero_on_level (hu : HasWeakFDerivOn μ Ω u Du) (c : F) :
+theorem HasWeakFDerivOn.ae_eq_zero_on_level_set (hu : HasWeakFDerivOn μ Ω u Du) (c : F) :
     ∀ᵐ x ∂μ.restrict Ω, u x = c → Du x = 0 := by
   let e := toEuclidean (E := E)
   let V := Ω.comap e.symm.toHomeomorph.toContinuousMap
   have : (μ.map e).IsAddHaarMeasure := e.isAddHaarMeasure_map μ
   have h := (hu.comp_continuousLinearEquiv_of_isAddHaarMeasure (μ := μ.map e) e.symm
-    (U := V) (mapsTo_preimage e.symm (Ω : Set E))).ae_eq_zero_on_level_inner c
+    (U := V) (mapsTo_preimage e.symm (Ω : Set E))).ae_eq_zero_on_level_set_inner c
   have he : MeasurableEmbedding e := e.toHomeomorph.toMeasurableEquiv.measurableEmbedding
   rw [Measure.restrict_map e.continuous.measurable V.isOpen.measurableSet, he.ae_map_iff] at h
   have hpre : e ⁻¹' (V : Set _) = Ω := by ext x; simp [V]
@@ -110,13 +110,13 @@ theorem HasWeakFDerivOn.ae_eq_zero_on_level (hu : HasWeakFDerivOn μ Ω u Du) (c
 on its preimage. The exceptional null set may depend on the chosen set. -/
 theorem HasWeakFDerivOn.ae_eq_zero_on_preimage (hu : HasWeakFDerivOn μ Ω u Du)
     {C : Set F} (hC : C.Countable) : ∀ᵐ x ∂μ.restrict Ω, u x ∈ C → Du x = 0 := by
-  filter_upwards [(ae_ball_iff hC).2 fun c _ ↦ hu.ae_eq_zero_on_level c] with x hx hxc
+  filter_upwards [(ae_ball_iff hC).2 fun c _ ↦ hu.ae_eq_zero_on_level_set c] with x hx hxc
   exact hx _ hxc rfl
 
 /-- Weak Fréchet derivatives agree almost everywhere where the original functions agree. -/
 theorem HasWeakFDerivOn.ae_eq_on_eq (hu : HasWeakFDerivOn μ Ω u Du)
     (hv : HasWeakFDerivOn μ Ω v Dv) : ∀ᵐ x ∂μ.restrict Ω, u x = v x → Du x = Dv x := by
-  filter_upwards [(hu.sub hv).ae_eq_zero_on_level 0] with x hx heq
+  filter_upwards [(hu.sub hv).ae_eq_zero_on_level_set 0] with x hx heq
   exact sub_eq_zero.mp (hx (sub_eq_zero.mpr heq))
 
 end TauCeti
