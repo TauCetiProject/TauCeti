@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
@@ -47,7 +48,11 @@ On a σ-finite measure space, for `1 ≤ p < ∞`, if `cₙ → c₀` weak-* in 
 `vₙ → v₀` in `Lᵖ`, then `cₙ vₙ → c₀ v₀` weakly in `Lᵖ`
 (`MeasureTheory.Lp.tendsto_toWeakSpace_of_ae_eq_mul`): a functional on `Lᵖ` is integration against
 some `ψ` in the conjugate space, and `vₙ ψ → v₀ ψ` in `L¹` by Hölder's inequality. This passes
-zero-order terms `cₙ uₙ` to the limit when a compact embedding makes `uₙ` converge in `Lᵖ`.
+zero-order terms `cₙ uₙ` to the limit when a compact embedding makes `uₙ` converge in `Lᵖ`. For
+fields `cₙ` with values in a real inner product space `E`, converging weak-* against `L¹(μ; E)`,
+and `vₙ → v₀` in `Lᵖ(μ; E)`, the same argument gives `⟪cₙ, vₙ⟫ → ⟪c₀, v₀⟫` weakly in `Lᵖ`
+(`MeasureTheory.Lp.tendsto_toWeakSpace_of_ae_eq_inner`), which passes first-order terms
+`⟪bₙ, ∇uₙ⟫` to the limit.
 -/
 
 public section
@@ -205,6 +210,53 @@ open scoped NNReal
 
 variable {α : Type*} {_ : MeasurableSpace α} {μ : Measure α} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
+open scoped InnerProductSpace in
+/-- **Weak-* convergence against strong convergence, for vector fields.** On a σ-finite measure
+space, let `1 ≤ p < ∞`, let `E` be a real inner product space, let `‖cₙ‖_∞ ≤ C` with
+`∫ ⟪cₙ, Ψ⟫ → ∫ ⟪c₀, Ψ⟫` for every `Ψ ∈ L¹(μ; E)`, and let `vₙ → v₀` in `Lᵖ(μ; E)`. Then
+`⟪cₙ, vₙ⟫ → ⟪c₀, v₀⟫` weakly in `Lᵖ`, for any `Lᵖ` classes `wₙ`, `w₀` of the inner products. The
+scalar case is `MeasureTheory.Lp.tendsto_toWeakSpace_of_ae_eq_mul`. -/
+theorem tendsto_toWeakSpace_of_ae_eq_inner [SigmaFinite μ] (hp_top : p ≠ ∞) {ι E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] {l : Filter ι} {c : ι → α → E} {C : ℝ≥0}
+    (hc : ∀ n, eLpNorm (c n) ∞ μ ≤ C) {c₀ : α → E}
+    (hlim : ∀ Ψ : Lp E 1 μ, Tendsto (fun n => ∫ x, ⟪c n x, Ψ x⟫_ℝ ∂μ) l
+      (𝓝 (∫ x, ⟪c₀ x, Ψ x⟫_ℝ ∂μ)))
+    {v : ι → Lp E p μ} {v₀ : Lp E p μ} (hv : Tendsto v l (𝓝 v₀)) {w : ι → Lp ℝ p μ}
+    (hw : ∀ n, w n =ᵐ[μ] fun x => ⟪c n x, v n x⟫_ℝ) {w₀ : Lp ℝ p μ}
+    (hw₀ : w₀ =ᵐ[μ] fun x => ⟪c₀ x, v₀ x⟫_ℝ) :
+    Tendsto (fun n => toWeakSpace ℝ (Lp ℝ p μ) (w n)) l (𝓝 (toWeakSpace ℝ (Lp ℝ p μ) w₀)) := by
+  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
+  rw [TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto]
+  intro ℓ
+  -- `ℓ` is integration against some `ψ` in the conjugate space, so `ℓ ⟪c', g⟫ = ∫ ⟪c', ψ g⟫`.
+  set ψ := (dualEquiv ℝ μ p.conjExponent p hp_top).symm ℓ
+  have hmul (g : Lp E p μ) : MemLp (fun x => ψ x • g x) 1 μ := (Lp.memLp ψ).smul (Lp.memLp g)
+  have hrep (g : Lp ℝ p μ) {c' : α → E} {g' : Lp E p μ}
+      (hg : g =ᵐ[μ] fun x => ⟪c' x, g' x⟫_ℝ) :
+      ℓ g = ∫ x, ⟪c' x, (hmul g').toLp _ x⟫_ℝ ∂μ := by
+    rw [← integral_dualEquiv_symm_mul (p := p.conjExponent) hp_top ℓ g]
+    refine integral_congr_ae ?_
+    filter_upwards [hg, (hmul g').coeFn_toLp] with x hx hx'
+    rw [hx, hx', real_inner_smul_right, mul_comm]
+  -- By Hölder's inequality, `ψ vₙ → ψ v₀` in `L¹(μ; E)`.
+  have hconv : Tendsto (fun n => (hmul (v n)).toLp _) l (𝓝 ((hmul v₀).toLp _)) := by
+    rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
+    have hbound (n : ι) : eLpNorm (⇑((hmul (v n)).toLp _) - ⇑((hmul v₀).toLp _)) 1 μ ≤
+        eLpNorm ψ p.conjExponent μ * eLpNorm (⇑(v n) - ⇑v₀) p μ := by
+      refine (le_of_eq (eLpNorm_congr_ae ?_)).trans
+        (eLpNorm_smul_le_mul_eLpNorm (p := p.conjExponent) (q := p) (r := 1)
+          (Lp.aestronglyMeasurable ψ)
+          ((Lp.aestronglyMeasurable (v n)).sub (Lp.aestronglyMeasurable v₀)))
+      filter_upwards [(hmul (v n)).coeFn_toLp, (hmul v₀).coeFn_toLp] with x h₁ h₂
+      simp [h₁, h₂, smul_sub]
+    have h0 := ENNReal.Tendsto.const_mul ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' v v₀).1 hv)
+      (Or.inr (Lp.eLpNorm_ne_top ψ))
+    rw [mul_zero] at h0
+    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h0 (fun _ => bot_le)
+      hbound
+  simpa only [hrep _ (hw _), hrep _ hw₀] using
+    Lp.tendsto_integral_inner_of_tendsto (p := ∞) (q := 1) hc hlim hconv
+
 /-- **Weak-* convergence against strong convergence, in `Lᵖ`.** On a σ-finite measure space, let
 `1 ≤ p < ∞`, let `‖cₙ‖_∞ ≤ C` with `∫ cₙ ψ → ∫ c₀ ψ` for every `ψ ∈ L¹`, and let `vₙ → v₀` in
 `Lᵖ`. Then `cₙ vₙ → c₀ v₀` weakly in `Lᵖ`, for any `Lᵖ` classes `wₙ`, `w₀` of the products. -/
@@ -214,32 +266,11 @@ theorem tendsto_toWeakSpace_of_ae_eq_mul [SigmaFinite μ] (hp_top : p ≠ ∞) {
       (𝓝 (∫ x, c₀ x * ψ x ∂μ)))
     {v : ι → Lp ℝ p μ} {v₀ : Lp ℝ p μ} (hv : Tendsto v l (𝓝 v₀)) {w : ι → Lp ℝ p μ}
     (hw : ∀ n, w n =ᵐ[μ] c n * v n) {w₀ : Lp ℝ p μ} (hw₀ : w₀ =ᵐ[μ] c₀ * v₀) :
-    Tendsto (fun n => toWeakSpace ℝ (Lp ℝ p μ) (w n)) l (𝓝 (toWeakSpace ℝ (Lp ℝ p μ) w₀)) := by
-  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
-  rw [TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto]
-  intro ℓ
-  -- `ℓ` is integration against some `ψ` in the conjugate space.
-  set ψ := (dualEquiv ℝ μ p.conjExponent p hp_top).symm ℓ
-  have hrep (g : Lp ℝ p μ) {h : α → ℝ} (hg : g =ᵐ[μ] h) : ℓ g = ∫ x, h x * ψ x ∂μ := by
-    rw [← integral_dualEquiv_symm_mul (p := p.conjExponent) hp_top ℓ g]
-    exact integral_congr_ae (hg.mono fun x hx => by simp only [hx, ψ, mul_comm])
-  have hmul (g : Lp ℝ p μ) : MemLp (fun x => g x * ψ x) 1 μ := (Lp.memLp g).fun_mul (Lp.memLp ψ)
-  -- By Hölder's inequality, `vₙ ψ → v₀ ψ` in `L¹`.
-  have hconv : Tendsto (fun n => eLpNorm ((fun x => v n x * ψ x) - fun x => v₀ x * ψ x) 1 μ) l
-      (𝓝 0) := by
-    have hbound (n : ι) : eLpNorm ((fun x => v n x * ψ x) - fun x => v₀ x * ψ x) 1 μ ≤
-        eLpNorm (⇑(v n) - ⇑v₀) p μ * eLpNorm ψ p.conjExponent μ := by
-      refine (le_of_eq (eLpNorm_congr_ae (ae_of_all _ fun x => ?_))).trans
-        (eLpNorm_smul_le_mul_eLpNorm (p := p) (q := p.conjExponent) (r := 1)
-          ((Lp.aestronglyMeasurable (v n)).sub (Lp.aestronglyMeasurable v₀))
-          (Lp.aestronglyMeasurable ψ))
-      simp [sub_mul]
-    have h0 := ENNReal.Tendsto.mul_const ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' v v₀).1 hv)
-      (Or.inr (Lp.eLpNorm_ne_top ψ))
-    rw [zero_mul] at h0
-    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h0 (fun _ => bot_le)
-      hbound
-  simp_rw [hrep _ (hw _), hrep _ hw₀, Pi.mul_apply, mul_assoc]
-  exact tendsto_integral_mul_of_tendsto_eLpNorm_sub hc hlim (fun n => hmul (v n)) (hmul v₀) hconv
+    Tendsto (fun n => toWeakSpace ℝ (Lp ℝ p μ) (w n)) l (𝓝 (toWeakSpace ℝ (Lp ℝ p μ) w₀)) :=
+  -- This is the case `E = ℝ` of the theorem for vector fields.
+  tendsto_toWeakSpace_of_ae_eq_inner (E := ℝ) hp_top hc
+    (fun Ψ => by simpa only [RCLike.inner_apply', conj_trivial] using hlim Ψ) hv
+    (fun n => (hw n).trans (.of_forall fun x => by simp [mul_comm]))
+    (hw₀.trans (.of_forall fun x => by simp [mul_comm]))
 
 end MeasureTheory.Lp
