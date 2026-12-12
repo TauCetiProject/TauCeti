@@ -57,6 +57,9 @@ the images of the generators of the Lazard ring in a polynomial ring.
   coefficient of `X^(deg f)`, then `f - q` has smaller degree than `f`.
 * `MvPolynomial.monomial_mem_iff_monomial_one_mem`: a set closed under scalar multiplication
   contains `c X^a` for a unit `c` if and only if it contains `X^a`.
+* `MvPolynomial.X_pow_ne_zero`, `MonomialOrder.degree_X_pow`, `MonomialOrder.leadingCoeff_X_pow`
+  and `MonomialOrder.monic_X_pow`: over a nontrivial semiring `X i ^ k` is nonzero with leading
+  monomial `single i k`, and it is monic for every monomial order.
 * `MonomialOrder.leadingTerm_mem_iff`: a set closed under scalar multiplication contains the
   leading term of a polynomial with unit leading coefficient if and only if it contains its
   leading monomial.
@@ -134,6 +137,12 @@ theorem MvPolynomial.monomial_mem_iff_monomial_one_mem {σ R S : Type*} [CommSem
   rw [h]
   refine ⟨fun hu => ?_, SMulMemClass.smul_mem _⟩
   simpa [smul_smul] using SMulMemClass.smul_mem ((u⁻¹ : Rˣ) : R) hu
+
+/-- Over a nontrivial semiring, the powers of a variable are nonzero. -/
+theorem MvPolynomial.X_pow_ne_zero {σ R : Type*} [CommSemiring R] [Nontrivial R] (i : σ) (k : ℕ) :
+    (X i ^ k : MvPolynomial σ R) ≠ 0 := by
+  rw [X_pow_eq_monomial, Ne, monomial_eq_zero]
+  exact one_ne_zero
 
 namespace MonomialOrder
 
@@ -265,6 +274,29 @@ theorem monomial_one_mul_sub_smul_eq_monomial_mul_sPolynomial [CommRing R] {a : 
   have hc : ((u₀⁻¹ : Rˣ) : R) * m.leadingCoeff b₀ = 1 := by rw [← hu₀, Units.inv_mul]
   simp only [sPolynomial_def, mul_sub, ← mul_assoc, monomial_mul_monomial, smul_eq_C_mul,
     C_mul_monomial, e₁, e₂, hc, mul_comm (m.leadingCoeff b)]
+
+section XPow
+
+variable [CommSemiring R]
+
+/-- Over a nontrivial semiring, the leading monomial of `X i ^ k` is `single i k`, for every
+monomial order. This is the power form of Mathlib's `MonomialOrder.degree_X`. -/
+theorem degree_X_pow [Nontrivial R] (i : σ) (k : ℕ) :
+    m.degree (X i ^ k : MvPolynomial σ R) = Finsupp.single i k := by
+  classical
+  rw [X_pow_eq_monomial, degree_monomial]
+  simp
+
+/-- The leading coefficient of `X i ^ k` is `1`, for every monomial order. -/
+theorem leadingCoeff_X_pow (i : σ) (k : ℕ) : m.leadingCoeff (X i ^ k : MvPolynomial σ R) = 1 := by
+  rw [X_pow_eq_monomial, leadingCoeff_monomial]
+
+/-- The powers of a variable are monic, for every monomial order. -/
+@[simp]
+theorem monic_X_pow (i : σ) (k : ℕ) : m.Monic (X i ^ k : MvPolynomial σ R) :=
+  m.leadingCoeff_X_pow i k
+
+end XPow
 
 section Map
 

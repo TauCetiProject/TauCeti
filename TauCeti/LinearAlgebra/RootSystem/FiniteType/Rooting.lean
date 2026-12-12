@@ -165,8 +165,8 @@ private theorem apply_eq_neg_one_of_isPath (h : IsFiniteType A) {d : B → ℚ} 
   obtain ⟨hij, hi0, hj0⟩ := diagramGraph_adj.mp hadj
   have hmem := h.apply_mul_apply_mem_of_ne hij
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hmem
-  have hi' : A i j ≤ -1 := by have := h.apply_le_zero_of_ne hij; omega
-  have hj' : A j i ≤ -1 := by have := h.apply_le_zero_of_ne hij.symm; omega
+  have hi' : A i j ≤ -1 := by have := h.isGeneralizedCartan.offDiag_nonpos _ _ hij; omega
+  have hj' : A j i ≤ -1 := by have := h.isGeneralizedCartan.offDiag_nonpos _ _ hij.symm; omega
   by_contra hne
   have hj2 : A j i ≤ -2 := by omega
   have hi1 : A i j = -1 := by rcases hmem with h0 | h1 | h2 | h3 <;> nlinarith

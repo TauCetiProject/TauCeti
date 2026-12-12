@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Prokhorov
 import Mathlib.MeasureTheory.Measure.Portmanteau
 import Mathlib.MeasureTheory.Measure.Dirac.Basic
-import TauCeti.Data.ENNReal.Weights
+public import TauCeti.MeasureTheory.Measure.DisjointUnion
 
 /-!
 # Extending masses on nested compact levels
@@ -34,14 +34,15 @@ open scoped ENNReal NNReal Topology
 
 namespace MeasureTheory
 
+open Classical in
 /-- An atomic probability measure on terminal representatives realizes all cylinder
 lower bounds through any prescribed finite level. -/
-private theorem exists_atomic_realization {E : Type*} [TopologicalSpace E] [MeasurableSpace E]
+private theorem exists_atomic_realization {E ι : Type*} [TopologicalSpace E] [MeasurableSpace E]
     [OpensMeasurableSpace E]
-    (K : Set E) (I : ℕ → Finset ℕ) (A : ℕ → ℕ → Set E) (w : ℕ → ℕ → ℝ≥0∞)
-    (p : ℕ → ℕ → ℕ) (hclosed : ∀ n, ∀ i ∈ I n, IsClosed (A n i))
+    (K : Set E) (I : ℕ → Finset ι) (A : ℕ → ι → Set E) (w : ℕ → ι → ℝ≥0∞)
+    (p : ℕ → ι → ι) (hclosed : ∀ n, ∀ i ∈ I n, IsClosed (A n i))
     (hne : ∀ n, ∀ i ∈ I n, w n i ≠ 0 → (A n i).Nonempty) (hK : ∀ n, ∀ i ∈ I n, A n i ⊆ K)
-    (hdisj : ∀ n, (↑(I n) : Set ℕ).PairwiseDisjoint (A n))
+    (hdisj : ∀ n, (↑(I n) : Set ι).PairwiseDisjoint (A n))
     (hsum : ∀ n, ∑ i ∈ I n, w n i = 1)
     (hparent : ∀ n, ∀ j ∈ I (n + 1), p n j ∈ I n ∧ A (n + 1) j ⊆ A n (p n j))
     (hchild : ∀ n, ∀ i ∈ I n, ∑ j ∈ (I (n + 1)).filter (fun j ↦ p n j = i),
@@ -51,7 +52,7 @@ private theorem exists_atomic_realization {E : Type*} [TopologicalSpace E] [Meas
   classical
   obtain ⟨i₀, hi₀, hpos⟩ := Finset.exists_ne_zero_of_sum_ne_zero
     (show ∑ i ∈ I N, w N i ≠ 0 by rw [hsum]; simp)
-  let x (i : ℕ) := if h : i ∈ I N ∧ w N i ≠ 0 then (hne N i h.1 h.2).choose
+  let x (i : ι) := if h : i ∈ I N ∧ w N i ≠ 0 then (hne N i h.1 h.2).choose
     else (hne N i₀ hi₀ hpos).choose
   have hx (i) (hi : i ∈ I N) (hn : w N i ≠ 0) : x i ∈ A N i := by
     simpa [x, hi, hn] using (hne N i hi hn).choose_spec
@@ -93,28 +94,16 @@ private theorem exists_atomic_realization {E : Type*} [TopologicalSpace E] [Meas
           obtain ⟨hj', heq⟩ := Finset.mem_filter.mp hj
           simpa only [heq] using (hparent n j hj').2
 
-/-- In a finite disjoint level whose prescribed masses sum to one, lower bounds on all cells
-are necessarily equalities for a probability measure. -/
-theorem measure_eq_of_le_of_sum_eq_one {E : Type*} [MeasurableSpace E] (μ : Measure E)
-    [IsProbabilityMeasure μ] {I : Finset ℕ} {A : ℕ → Set E} {w : ℕ → ℝ≥0∞}
-    (hm : ∀ i ∈ I, MeasurableSet (A i)) (hd : (I : Set ℕ).PairwiseDisjoint A)
-    (hw : ∑ i ∈ I, w i = 1) (hl : ∀ i ∈ I, w i ≤ μ (A i)) :
-    μ (⋃ i ∈ I, A i) = 1 ∧ ∀ i ∈ I, μ (A i) = w i := by
-  have he := measure_biUnion_finset (μ := μ) hd hm
-  have hub : ∑ i ∈ I, μ (A i) ≤ 1 := he ▸ prob_le_one
-  have hs : ∑ i ∈ I, μ (A i) = 1 := le_antisymm hub (hw ▸ Finset.sum_le_sum hl)
-  refine ⟨he.trans hs, fun i hi ↦ le_antisymm ?_ (hl i hi)⟩
-  exact TauCeti.le_of_sum_eq_of_forall_ne_le hi (hs.trans hw.symm)
-    (fun _ _ _ ↦ measure_ne_top μ _) (fun j hj _ ↦ hl j hj)
-
-/-- A compactly supported probability distribution realizing every prescribed finite prefix
-of closed disjoint levels extends to all levels. The intersection of the level unions is full. -/
-theorem exists_isProbabilityMeasure_of_finite_levels {E : Type*} [TopologicalSpace E]
+/-- Suppose that for each cutoff some probability measure concentrated on the compact
+set gives every cell up to that level at least its prescribed mass. If each level is
+normalized, one probability measure realizes all the prescribed masses and gives full
+measure to the intersection of the level unions. -/
+theorem exists_isProbabilityMeasure_of_finite_levels {E ι : Type*} [TopologicalSpace E]
     [T2Space E] [HasOuterApproxClosed E]
     [MeasurableSpace E] [BorelSpace E] {K : Set E} (hK : IsCompact K)
-    (I : ℕ → Finset ℕ) (A : ℕ → ℕ → Set E) (w : ℕ → ℕ → ℝ≥0∞)
+    (I : ℕ → Finset ι) (A : ℕ → ι → Set E) (w : ℕ → ι → ℝ≥0∞)
     (hc : ∀ n i, i ∈ I n → IsClosed (A n i))
-    (hd : ∀ n, (I n : Set ℕ).PairwiseDisjoint (A n))
+    (hd : ∀ n, (I n : Set ι).PairwiseDisjoint (A n))
     (hw : ∀ n, ∑ i ∈ I n, w n i = 1)
     (hreal : ∀ N : ℕ, ∃ μ : Measure E, IsProbabilityMeasure μ ∧ μ K = 1 ∧
       ∀ n ≤ N, ∀ i ∈ I n, w n i ≤ μ (A n i)) :
@@ -130,7 +119,7 @@ theorem exists_isProbabilityMeasure_of_finite_levels {E : Type*} [TopologicalSpa
       (prob_compl_eq_zero_iff hK.isClosed.measurableSet).mpr (hk n)
     exact fun _ ↦ ((ProbabilityMeasure.null_iff_toMeasure_null _ _).mpr hz).le
   obtain ⟨p, -, hcluster⟩ := hcomp.exists_mapClusterPt (u := P) (f := atTop)
-    (le_principal_iff.mpr (show ∀ᶠ n in atTop, _ from Eventually.of_forall hmem))
+    (tendsto_principal.mpr (Eventually.of_forall hmem))
   obtain ⟨U, hU, ht⟩ := mapClusterPt_iff_ultrafilter.mp hcluster
   have hl n i (hi : i ∈ I n) : w n i ≤ (p : Measure E) (A n i) := by
     have hb := ProbabilityMeasure.limsup_measure_closed_le_of_tendsto ht (hc n i hi)
@@ -146,16 +135,17 @@ theorem exists_isProbabilityMeasure_of_finite_levels {E : Type*} [TopologicalSpa
   apply (mem_ae_iff_prob_eq_one (MeasurableSet.iInter hm)).mp
   exact (countable_iInter_mem.mpr fun n ↦ (mem_ae_iff_prob_eq_one (hm n)).mpr (hlevel n).1)
 
+open Classical in
 /-- Consistent nonnegative masses on closed, disjoint levels extend to a Borel probability
 on their limit set. Only the initial level needs a normalization and a common compact container,
 and only positive-weight cells must be nonempty. -/
-theorem exists_isProbabilityMeasure_of_compact_levels {E : Type*} [TopologicalSpace E]
+theorem exists_isProbabilityMeasure_of_compact_levels {E ι : Type*} [TopologicalSpace E]
     [T2Space E] [HasOuterApproxClosed E] [MeasurableSpace E]
-    [BorelSpace E] {K : Set E} (hK : IsCompact K) (I : ℕ → Finset ℕ)
-    (A : ℕ → ℕ → Set E) (w : ℕ → ℕ → ℝ≥0∞) (p : ℕ → ℕ → ℕ)
+    [BorelSpace E] {K : Set E} (hK : IsCompact K) (I : ℕ → Finset ι)
+    (A : ℕ → ι → Set E) (w : ℕ → ι → ℝ≥0∞) (p : ℕ → ι → ι)
     (hc : ∀ n, ∀ i ∈ I n, IsClosed (A n i))
     (hne : ∀ n, ∀ i ∈ I n, w n i ≠ 0 → (A n i).Nonempty)
-    (hroot : ∀ i ∈ I 0, A 0 i ⊆ K) (hd : ∀ n, (I n : Set ℕ).PairwiseDisjoint (A n))
+    (hroot : ∀ i ∈ I 0, A 0 i ⊆ K) (hd : ∀ n, (I n : Set ι).PairwiseDisjoint (A n))
     (hw : ∑ i ∈ I 0, w 0 i = 1)
     (hp : ∀ n, ∀ j ∈ I (n + 1), p n j ∈ I n ∧ A (n + 1) j ⊆ A n (p n j))
     (hchild : ∀ n, ∀ i ∈ I n, ∑ j ∈ (I (n + 1)).filter (fun j ↦ p n j = i),

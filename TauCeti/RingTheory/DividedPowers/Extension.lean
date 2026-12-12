@@ -712,6 +712,17 @@ end FlatExtension
 
 section Localization
 
+/-- If the localization map preserves divided powers, the `n`th divided power of a fraction
+is the divided power of its numerator divided by the `n`th power of its denominator. -/
+theorem IsDPMorphism.dpow_mk' {A B : Type*} [CommSemiring A] [CommSemiring B]
+    [Algebra A B] {S : Submonoid A} [IsLocalization S B] {I : Ideal A} {J : Ideal B}
+    {hI : DividedPowers I} {hJ : DividedPowers J}
+    (h : IsDPMorphism hI hJ (algebraMap A B)) (n : ℕ) {x : A} (hx : x ∈ I) (s : S) :
+    hJ.dpow n (IsLocalization.mk' B x s) = IsLocalization.mk' B (hI.dpow n x) (s ^ n) := by
+  rw [IsLocalization.mk'_eq_mul_mk'_one,
+    hJ.dpow_mul_right (h.ideal_comp (Ideal.mem_map_of_mem _ hx)), h.dpow_comp x hx,
+    ← IsLocalization.mk'_pow, one_pow, ← IsLocalization.mk'_eq_mul_mk'_one]
+
 variable {A : Type*} [CommRing A] {I : Ideal A}
 
 /-- **Divided powers after localization** (Stacks 23.4.2, tag 07H1): for any submonoid `S` of `A`
@@ -769,24 +780,8 @@ theorem isDPMorphism_mapOfIsLocalization_iff {C : Type*} [CommSemiring C] {K : I
 theorem mapOfIsLocalization_dpow_mk' (hI : DividedPowers I) (S : Submonoid A) (B : Type*)
     [CommRing B] [Algebra A B] [IsLocalization S B] (n : ℕ) {x : A} (hx : x ∈ I) (s : S) :
     (hI.mapOfIsLocalization S B).dpow n (IsLocalization.mk' B x s) =
-      IsLocalization.mk' B (hI.dpow n x) (s ^ n) := by
-  have : Module.Flat A B := IsLocalization.flat B S
-  have hmk : IsLocalization.mk' B x s = IsLocalization.mk' B 1 s * algebraMap A B x := by
-    rw [IsLocalization.mk'_eq_mul_mk'_one]
-    ring
-  have hpow : (IsLocalization.mk' B 1 s) ^ n = IsLocalization.mk' B 1 (s ^ n) := by
-    rw [← IsLocalization.mk'_pow, one_pow]
-  calc (hI.mapOfIsLocalization S B).dpow n (IsLocalization.mk' B x s)
-      = (hI.mapOfFlat B).dpow n (IsLocalization.mk' B 1 s * algebraMap A B x) := by
-        rw [mapOfIsLocalization_eq_mapOfFlat, hmk]
-    _ = (IsLocalization.mk' B 1 s) ^ n * algebraMap A B (hI.dpow n x) :=
-        mapOfFlat_dpow_mul hI n _ hx
-    _ = IsLocalization.mk' B (hI.dpow n x) (s ^ n) := by
-        have hmul : IsLocalization.mk' B (hI.dpow n x) (s ^ n) =
-            algebraMap A B (hI.dpow n x) * IsLocalization.mk' B 1 (s ^ n) :=
-          IsLocalization.mk'_eq_mul_mk'_one (hI.dpow n x) (s ^ n)
-        rw [hpow, hmul]
-        ring
+      IsLocalization.mk' B (hI.dpow n x) (s ^ n) :=
+  (isDPMorphism_mapOfIsLocalization hI S B).dpow_mk' n hx s
 
 end Localization
 
