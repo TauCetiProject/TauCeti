@@ -87,9 +87,9 @@ theorem norm_Gamma_bounds {s : ℂ} (hσ : 0 ≤ s.re) (ht : s.im ≠ 0) :
     norm_pos_iff.mpr (Complex.Gamma_ne_zero_of_im_ne_zero ht)
   have hmain : Real.exp (Real.log (2 * π) / 2 + (s.re - 1 / 2) * Real.log ‖s‖) =
       Real.sqrt (2 * π) * ‖s‖ ^ (s.re - 1 / 2) := by
-    rw [Real.exp_add, Real.rpow_def_of_pos hn, Real.sqrt_eq_rpow,
-      Real.rpow_def_of_pos (by positivity : 0 < 2 * π)]
-    congr 1 <;> congr 1 <;> ring
+    have hπ : 0 < 2 * π := by positivity
+    rw [Real.exp_add, ← Real.log_sqrt hπ.le, Real.exp_log (Real.sqrt_pos.2 hπ),
+      Real.rpow_def_of_pos hn, mul_comm (s.re - 1 / 2)]
   obtain ⟨hl, hu⟩ := log_norm_Gamma_bounds hσ ht
   have hl' := Real.exp_lt_exp.mpr hl
   have hu' := Real.exp_le_exp.mpr hu.le

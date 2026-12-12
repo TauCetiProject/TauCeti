@@ -72,7 +72,7 @@ private theorem diffContOnCl_inverseStirlingFactor :
         exact (show Tendsto (fun w : ℂ ↦ w * Complex.log w) (𝓝 0)
           (𝓝 ((0 : ℂ) * Complex.log 0)) by simpa using Complex.tendsto_mul_log_nhds_zero)
       · exact continuousAt_id.mul (continuousAt_clog
-          ((mem_slitPlane_union_zero_iff.mpr (Or.inl hz)).resolve_right hz0))
+          (mem_slitPlane_of_re_nonneg_of_ne_zero hz hz0))
     exact ((continuousAt_const.mul continuousAt_id).mul
       ((continuousAt_const.mul ((hmul.sub continuousAt_id).sub
         (hG.comp (f := fun w : ℂ ↦ w + 1) (continuousAt_id.add_const 1)))).cexp)).continuousWithinAt
@@ -114,20 +114,25 @@ private theorem norm_inverseStirlingFactor_mul_I {t : ℝ} (ht : t ≠ 0) :
   have hexp : Real.exp (2 * Real.log ‖Complex.Gamma ((t : ℂ) * I + 1)‖) =
       ‖Complex.Gamma ((t : ℂ) * I + 1)‖ ^ 2 := by
     rw [two_mul, Real.exp_add, Real.exp_log hpos, sq]
-  rw [hnorm, Real.exp_sub, hexp, hs]
-  rw [Real.sinh_eq]
-  field_simp
-  rw [mul_sub, ← Real.exp_add, ← Real.exp_add]
-  have hneg : -(π * |t|) + -(π * |t|) = -(2 * π * |t|) := by ring
-  simp [hneg]
+  rw [hnorm, Real.exp_sub, hexp, hs, neg_mul]
+  calc
+    _ = 2 * (Real.exp (-(π * |t|)) * Real.sinh (π * |t|)) := by
+      have ha : π * |t| ≠ 0 := mul_ne_zero pi_ne_zero (abs_ne_zero.mpr ht)
+      field_simp [ha, Real.sinh_ne_zero.mpr ha]
+    _ = Real.exp (-(π * |t|)) * Real.exp (π * |t|) -
+        Real.exp (-(π * |t|)) * Real.exp (-(π * |t|)) := by
+      rw [Real.sinh_eq]
+      ring
+    _ = _ := by
+      have hneg : -(π * |t|) + -(π * |t|) = -2 * π * |t| := by ring
+      rw [← Real.exp_add, ← Real.exp_add, neg_add_cancel, Real.exp_zero, hneg]
 
 private theorem norm_inverseStirlingFactor_le_one {z : ℂ} (hz : 0 ≤ z.re) :
     ‖inverseStirlingFactor z‖ ≤ 1 := by
   have hbound {w : ℂ} (hw : 0 ≤ w.re) (hn : 1 ≤ ‖w‖) :
       ‖inverseStirlingFactor w‖ ≤ Real.exp 1 := by
     have hw0 : w ≠ 0 := norm_ne_zero_iff.mp (by linarith)
-    have hslit : w ∈ slitPlane :=
-      (mem_slitPlane_union_zero_iff.mpr (Or.inl hw)).resolve_right hw0
+    have hslit := mem_slitPlane_of_re_nonneg_of_ne_zero hw hw0
     rw [norm_inverseStirlingFactor hslit, Real.exp_le_exp]
     have hr := norm_stirlingRemainder_lt_of_re_nonneg hw hw0
     have h := (abs_re_le_norm (stirlingRemainder w)).trans hr.le
@@ -155,8 +160,7 @@ private theorem norm_inverseStirlingFactor_le_one {z : ℂ} (hz : 0 ≤ z.re) :
 right half-plane, away from the origin. -/
 theorem stirlingRemainder_re_pos {z : ℂ} (hz : 0 ≤ z.re) (hz0 : z ≠ 0) :
     0 < (stirlingRemainder z).re := by
-  have hslit : z ∈ slitPlane :=
-    (mem_slitPlane_union_zero_iff.mpr (Or.inl hz)).resolve_right hz0
+  have hslit := mem_slitPlane_of_re_nonneg_of_ne_zero hz hz0
   suffices h : ‖inverseStirlingFactor z‖ < 1 by
     rw [norm_inverseStirlingFactor hslit, Real.exp_lt_one_iff] at h
     linarith
