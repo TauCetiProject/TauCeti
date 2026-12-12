@@ -34,8 +34,9 @@ for every pseudoholomorphic embedding into a complex manifold
 (`TauCeti.SmoothEmbedding.isComplexLinearOperator_normalCauchyRiemannOperator_ofComplexManifold`).
 
 The proof is in the charts at `x` and at `f x`. The structure `J'` of `J` read in the chart at
-`f x` carries a lift `ξ` of `ν` to the lift `z ↦ J' (u z) (ξ z)` of `J_N ν`, and the linearization
-in this direction is `J (L ξ) + N_J (du v, ξ c)`
+`f x` carries the chart lift `ξ` of `ν` to a lift `z ↦ J' (u z) (ξ z)` of `J_N ν`
+(`TauCeti.SmoothEmbedding.eventually_normalClass_trivializationAt_symm_inChart_normalChartLift`),
+and the linearization in this direction is `J (L ξ) + N_J (du v, ξ c)`
 (`TauCeti.IsPseudoholomorphicAt.cauchyRiemannLinearization_writtenInExtChartAt_clm_apply`): the
 coordinate identity `TauCeti.cauchyRiemannLinearization_clm_apply` with the Nijenhuis tensor read
 in the chart (`TauCeti.SmoothAlmostComplexStructure.nijenhuis_apply_eq_fderivWithin_inChart`). The
@@ -144,6 +145,37 @@ variable [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
   [Fact (finrank ℝ P = 2 * finrank ℂ G)]
 
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ P] [I.Boundaryless] [I'.Boundaryless]
+  [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I' 1 V (fun y : X ↦ TangentSpace I' y)] in
+/-- **`J` carries the chart lift of `ν` to a lift of `J_N ν`.** Let `ξ` be the chart lift of a
+normal section `ν` at `x` and `J'` the structure `J` read in the chart at `f x`. Near the chart
+centre, the vector field `z ↦ J' (u z) (ξ z)` along the coordinate expression `u` of `f` lifts the
+normal section `y ↦ J_N (ν y)`. -/
+theorem eventually_normalClass_trivializationAt_symm_inChart_normalChartLift
+    (hJ : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x hn)
+      (f.isImmersion.tangentRange x hn))
+    (ν : Π x, f.isImmersion.NormalSpace x hn) (x : M) :
+    ∀ᶠ z in 𝓝 (extChartAt I x x), f.isImmersion.normalClass ((extChartAt I x).symm z) hn
+        ((trivializationAt V (TangentSpace I') (f x)).symm (f ((extChartAt I x).symm z))
+          (J.inChart (f x) (writtenInExtChartAt I I' x f z) (f.normalChartLift hn ν x z))) =
+      f.normalComplexStructureAt hn J _ (hJ _) (ν ((extChartAt I x).symm z)) := by
+  have hsrc : (f : M → X) ⁻¹' (chartAt H' (f x)).source ∈ 𝓝 x :=
+    f.contMDiff.continuous.continuousAt.preimage_mem_nhds (chart_source_mem_nhds H' (f x))
+  filter_upwards [extChartAt_preimage_mem_nhds hsrc] with z hzf
+  set y := (extChartAt I x).symm z
+  have hb : f y ∈ (trivializationAt V (TangentSpace I') (f x)).baseSet := by
+    rw [TangentBundle.trivializationAt_baseSet]
+    exact hzf
+  have hy : f y ∈ (extChartAt I' (f x)).source := by
+    rw [extChartAt_source]
+    exact hzf
+  -- The coordinate expression of `f` at `z` is the chart image of `f y`.
+  change f.isImmersion.normalClass y hn ((trivializationAt V (TangentSpace I') (f x)).symm (f y)
+    (J.inChart (f x) (extChartAt I' (f x) (f y)) (f.normalChartLift hn ν x z))) = _
+  rw [J.inChart_extChartAt_apply (f x) hy, Trivialization.symm_apply_apply_mk _ hb,
+    ← normalComplexStructureAt_normalClass (hJ y),
+    normalClass_trivializationAt_symm_normalChartLift ν hzf]
+
 include hn in
 /-- **The normal operator on `i • ν` and the Nijenhuis tensor.** Let `f` be a `C²` embedding,
 pseudoholomorphic near `x`, and `ν` a section of its complex normal bundle differentiable at `x`.
@@ -195,26 +227,14 @@ theorem fiberEquiv_normalCauchyRiemannOperator_I_smul_apply (h2 : 2 ≤ n)
   have hsec (y : M) : JN.fiberEquiv y ((Complex.I • ν) y) =
       f.normalComplexStructureAt hn J y (hJ y) (μ y) := by
     rw [Pi.smul_apply, JN.fiberEquiv_I_smul, normalComplexStructure_apply]
-  -- `J'` applied to the chart lift of `μ` lifts `J_N μ`.
+  -- `J'` applied to the chart lift of `μ` lifts `J_N μ`, the real section of `i • ν`.
   have hlift : ∀ᶠ z in 𝓝 c, f.isImmersion.normalClass ((extChartAt I x).symm z) hn
       ((trivializationAt V (TangentSpace I') (f x)).symm (f ((extChartAt I x).symm z))
         (J.inChart (f x) (u z) (ξ z))) =
       JN.fiberEquiv ((extChartAt I x).symm z) ((Complex.I • ν) ((extChartAt I x).symm z)) := by
-    have hsrc : (f : M → X) ⁻¹' (chartAt H' (f x)).source ∈ 𝓝 x :=
-      f.contMDiff.continuous.continuousAt.preimage_mem_nhds (chart_source_mem_nhds H' (f x))
-    filter_upwards [extChartAt_preimage_mem_nhds hsrc] with z hzf
-    set y := (extChartAt I x).symm z
-    have hb : f y ∈ (trivializationAt V (TangentSpace I') (f x)).baseSet := by
-      rw [TangentBundle.trivializationAt_baseSet]
-      exact hzf
-    have hy : f y ∈ (extChartAt I' (f x)).source := by
-      rw [extChartAt_source]
-      exact hzf
-    change f.isImmersion.normalClass y hn ((trivializationAt V (TangentSpace I') (f x)).symm (f y)
-      (J.inChart (f x) (extChartAt I' (f x) (f y)) (ξ z))) = _
-    rw [J.inChart_extChartAt_apply (f x) hy, Trivialization.symm_apply_apply_mk _ hb,
-      ← normalComplexStructureAt_normalClass (hJ y),
-      normalClass_trivializationAt_symm_normalChartLift μ hzf, hsec]
+    filter_upwards [eventually_normalClass_trivializationAt_symm_inChart_normalChartLift hn hJ μ x]
+      with z hz
+    rw [hz, hsec]
   have hξ' : DifferentiableAt ℝ (fun z ↦ J.inChart (f x) (u z) (ξ z)) c :=
     (hJ'.comp c hu).clm_apply hξ
   have hL := normalClass_cauchyRiemannLinearization_eq_of_lift h2 hdim hf hIμ hξ' hlift v
