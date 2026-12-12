@@ -14,12 +14,12 @@ import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 /-!
 # The Jacobian ideal of a point blowup
 
-The ramification ideal of the blowup of a closed point with a two-dimensional regular local
-ring is the exceptional ideal. The ideal of such a point is regular of codimension two
-(`Scheme.IdealSheafData.isLocallyRegular_vanishingIdeal_closure_singleton`), so this is a case of
-`Scheme.IdealSheafData.ramificationIdealSheaf_blowupToBase_of_isLocallyRegular`. This computes
-the ideal that contributes the exceptional term to the canonical bundle formula on smooth
-surfaces.
+The ramification ideal of the blowup of a closed point with a `d`-dimensional regular local ring
+is the `(d - 1)`-st power of the exceptional ideal. The ideal of such a point is regular of
+codimension `d` (`Scheme.IdealSheafData.isLocallyRegular_vanishingIdeal_closure_singleton`), so this
+is a case of `Scheme.IdealSheafData.ramificationIdealSheaf_blowupToBase_of_isLocallyRegular`. This
+computes the ideal that contributes the exceptional term `(d - 1) E` to the canonical bundle
+formula on smooth varieties.
 
 Adapted from [QPainleve (Apache-2.0)][QPainleve]. See also
 [P. Hacking, *583C Lecture notes*, Proposition 7.2][Hacking].
@@ -41,30 +41,30 @@ variable {X : Scheme.{u}} {p : X}
 
 local notation "Iₚ" => vanishingIdeal (Closeds.mk (closure (Set.singleton p)) isClosed_closure)
 
-/-- The ramification ideal of the blowup of a closed point with a two-dimensional regular
-local ring is the pullback of the ideal of the point. -/
+/-- The ramification ideal of the blowup of a closed point with a `d`-dimensional regular local
+ring is the `(d - 1)`-st power of the pullback of the ideal of the point. -/
 theorem ramificationIdealSheaf_blowupToBase_vanishingIdeal_closure_singleton
     (R : Type u) [CommRing R] [X.Over (Spec (.of R))] [IsLocallyNoetherian X]
     (hp : IsClosed ({p} : Set X)) [IsRegularLocalRing (X.presheaf.stalk p)]
-    (hdim : ringKrullDim (X.presheaf.stalk p) = 2)
+    {d : ℕ} (hdim : ringKrullDim (X.presheaf.stalk p) = d)
     [(Iₚ).blowup.Over (Spec (.of R))] [(Iₚ).blowupToBase.IsOver (Spec (.of R))] :
-    ramificationIdealSheaf R (Iₚ).blowupToBase = (Iₚ).comap (Iₚ).blowupToBase :=
+    ramificationIdealSheaf R (Iₚ).blowupToBase = (Iₚ).comap (Iₚ).blowupToBase ^ (d - 1) :=
   ramificationIdealSheaf_blowupToBase_of_isLocallyRegular R _
     (isLocallyRegular_vanishingIdeal_closure_singleton hp hdim)
 
-/-- The ramification ideal of the blowup of a closed point of a smooth surface over a
-field is the exceptional ideal. -/
+/-- The ramification ideal of the blowup of a closed point of a smooth scheme of relative
+dimension `d` over a field is the `(d - 1)`-st power of the exceptional ideal. -/
 theorem ramificationIdealSheaf_blowupToBase_of_smoothOfRelativeDimension
-    (k : Type u) [Field k] [X.Over (Spec (.of k))]
-    [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))] (hp : IsClosed ({p} : Set X))
+    (k : Type u) [Field k] [X.Over (Spec (.of k))] {d : ℕ}
+    [SmoothOfRelativeDimension d (X ↘ Spec (.of k))] (hp : IsClosed ({p} : Set X))
     [(Iₚ).blowup.Over (Spec (.of k))] [(Iₚ).blowupToBase.IsOver (Spec (.of k))] :
-    haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
+    haveI := SmoothOfRelativeDimension.smooth d (X ↘ Spec (.of k))
     haveI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-    ramificationIdealSheaf k (Iₚ).blowupToBase = (Iₚ).comap (Iₚ).blowupToBase := by
-  have := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
+    ramificationIdealSheaf k (Iₚ).blowupToBase = (Iₚ).comap (Iₚ).blowupToBase ^ (d - 1) := by
+  have := SmoothOfRelativeDimension.smooth d (X ↘ Spec (.of k))
   have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   have h := (smoothOfRelativeDimension_iff_ringKrullDim_stalk_eq
-    (X ↘ Spec (.of k)) 2).mp inferInstance
+    (X ↘ Spec (.of k)) d).mp inferInstance
   have := h.1
   have : IsRegular X := IsRegular.of_smooth (X ↘ Spec (.of k))
   exact ramificationIdealSheaf_blowupToBase_vanishingIdeal_closure_singleton k hp (h.2 p hp)
