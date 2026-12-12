@@ -292,7 +292,7 @@ open _root_.Polynomial in
 -- Over `ℚ[X]`, the automorphism `σ : X ↦ X + 1` carries `ℚ[X] ⧸ (X)` semilinearly onto
 -- `ℚ[X] ⧸ (X + 1)`, and the characteristic ideal is transported backwards: `(X) = σ⁻¹ (X + 1)`,
 -- whereas `σ⁻¹ (X) = (X - 1)`.
-example : (Ideal.span {X + C 1}).comap (taylorEquiv (1 : ℚ)) = Ideal.span {X} := by
+example : (Ideal.span {X + C 1}).comap (taylorEquiv (1 : ℚ) : ℚ[X] →+* ℚ[X]) = Ideal.span {X} := by
   let σ : ℚ[X] ≃+* ℚ[X] := (taylorEquiv (1 : ℚ)).toRingEquiv
   let _ := RingHomInvPair.of_ringEquiv σ
   let _ := RingHomInvPair.symm (σ : ℚ[X] →+* ℚ[X]) σ.symm
