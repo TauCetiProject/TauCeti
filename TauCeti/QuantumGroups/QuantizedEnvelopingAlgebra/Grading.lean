@@ -14,21 +14,22 @@ public import TauCeti.RingTheory.GradedAlgebra.Rescale
 
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.DirectSum.Supported
+import TauCeti.Algebra.FreeAlgebra
+import TauCeti.QuantumGroups.HalfAlgebra.Grading
+import TauCeti.RingTheory.GradedAlgebra.DirectSum
 
 /-!
 # Root-lattice grading on a quantized enveloping algebra
 
 Assigning `Eᵢ` degree `εᵢ := Finsupp.single i 1` (`εᵢ ∈ ι →₀ ℤ`), `Fᵢ` degree `-εᵢ`, and `K_y`
 degree `0` equips `QuantizedEnvelopingAlgebra D q` with homogeneous pieces `gradedPiece D q c`
-(`c : ι →₀ ℤ`) for arbitrary `q : K`, without finiteness assumptions on `ι`, decidable equality
-on `ι`, or freeness assumptions on `X` and `Y`. Neither `gradedPiece`, its `SetLike.GradedMonoid`
-instance, the divided-power and map-preservation lemmas, nor the toral conjugation formula
-(`k_mul_mul_k_neg_of_mem_gradedPiece`) requires `[DecidableEq ι]`.
+(`c : ι →₀ ℤ`) for arbitrary `q : K`, without finiteness assumptions on `ι` or freeness
+assumptions on `X` and `Y`.
 
-Under `[DecidableEq ι]`, the homogeneous pieces form an internal direct sum
-(`isInternal_gradedPiece`), yielding the `(ι →₀ ℤ)`-grading `instGradedAlgebra`, componentwise
-membership (`mem_gradedPiece_iff`), and compatibility of `DirectSum.decompose` with `map`,
-`rescale`, and `chevalleyInvolution`.
+The homogeneous pieces form an internal direct sum (`isInternal_gradedPiece`) because the radical of
+Lusztig's form is homogeneous (`TauCeti.map_eq_zero_of_mem_halfRadical`), yielding the
+`(ι →₀ ℤ)`-grading `instGradedAlgebra`, componentwise membership (`mem_gradedPiece_iff`), and
+compatibility of `DirectSum.decompose` with `map`, `rescale`, and `chevalleyInvolution`.
 
 ## Attribution
 
@@ -71,7 +72,7 @@ end Degree
 
 section Pieces
 
-variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
+variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
 
 /-- The homogeneous piece of `QuantizedEnvelopingAlgebra D q` of degree `c : ι →₀ ℤ`, spanned over
 `K` by products of presentation generators whose degrees sum to `c`. -/
@@ -276,9 +277,8 @@ end Pieces
 
 section GradedAlgebra
 
-variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
-
-variable [DecidableEq ι] {D : CartanDatum ι X Y} {q : K}
+variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
+  {D : CartanDatum ι X Y} {q : K}
 
 private theorem mul_mem_summand {a b c : ι →₀ ℤ} (h : a + b = c)
     {z₁ z₂ : ⨁ d, gradedPiece D q d}
@@ -305,6 +305,23 @@ private theorem decompose_conjugate (y : Y) {c : ι →₀ ℤ} (g : gradedPiece
       (DirectSum.of_mem_summand (R := K) _ _)) ?_
   simp [DirectSum.coeAlgHom_of, hg]
 
+/-- A relation of Lusztig's radical between homogeneous elements of `U` holds between the
+corresponding elements of the external direct sum, since the radical is homogeneous. -/
+private theorem decompose_lift_eq_zero {c : ι → ι →₀ ℤ} (a : ∀ i, gradedPiece D q (c i))
+    (ha : ∀ x ∈ halfRadical (cartanBraiding D q),
+      FreeAlgebra.lift K (fun i => (a i : QuantizedEnvelopingAlgebra D q)) x = 0)
+    {x : FreeAlgebra K ι} (hx : x ∈ halfRadical (cartanBraiding D q)) :
+    FreeAlgebra.lift K (fun i => of (fun d => gradedPiece D q d) (c i) (a i)) x = 0 := by
+  refine map_eq_zero_of_mem_halfRadical _ _ (fun ν x hν hx => ?_) hx
+  refine (DirectSum.eq_of_mem_summand_of_coeAlgHom_eq (gradedPiece D q)
+    (TauCeti.GradedAlgebra.map_mem_of_mem_wordSpan
+      (ℬ := DirectSum.summand K fun d => ↥(gradedPiece D q d)) (FreeAlgebra.lift K _)
+      (Finsupp.liftAddHom fun i => multiplesHom _ (c i)) (fun i => ?_) hν) (x := 0) ?_).trans
+    (map_zero _)
+  · simpa using DirectSum.of_mem_summand (R := K) _ _
+  · rw [FreeAlgebra.hom_map_lift, ZeroMemClass.coe_zero, ← ha x hx]
+    exact congrArg (FreeAlgebra.lift K · x) (funext fun i => DirectSum.coeAlgHom_of _ _ _)
+
 private noncomputable def decomposeAlgHom (D : CartanDatum ι X Y) (q : K) :
     QuantizedEnvelopingAlgebra D q →ₐ[K] ⨁ c, gradedPiece D q c :=
   lift
@@ -329,14 +346,10 @@ private noncomputable def decomposeAlgHom (D : CartanDatum ι X Y) (q : K) :
           (Decomposition.sub_mem (of_mul_mem_summand rfl _ _)
             (of_mul_mem_summand (add_comm _ _) _ _)) ?_
         simp [DirectSum.coeAlgHom_of, (commute_e_f D q hij).eq]
-      serre_e {i j} hij := by
-        rw [serreSum_of]
-        exact DirectSum.of_mk_eq_zero _ _ (serreE_eq_zero D q hij)
-      serre_f {i j} hij := by
-        rw [serreSum_of]
-        exact DirectSum.of_mk_eq_zero _ _ (serreF_eq_zero D q hij) }
+      radical_e x hx := decompose_lift_eq_zero _ (fun _ => lift_e_eq_zero) hx
+      radical_f x hx := decompose_lift_eq_zero _ (fun _ => lift_f_eq_zero) hx }
 
-/-- `gradedPiece D q` forms an internal direct sum for every `q : K` (given `[DecidableEq ι]`),
+/-- `gradedPiece D q` forms an internal direct sum for every `q : K`,
 giving unique finite homogeneous decompositions and a genuine `(ι →₀ ℤ)`-grading. -/
 theorem isInternal_gradedPiece (D : CartanDatum ι X Y) (q : K) : IsInternal (gradedPiece D q) := by
   have hcoe : (DirectSum.coeAlgHom (gradedPiece D q)).comp (decomposeAlgHom D q) =
@@ -495,24 +508,16 @@ theorem coe_decompose_chevalleyInvolution (x : QuantizedEnvelopingAlgebra D q) (
   rw [neg_neg] at h
   simpa only [AddMonoidHom.coe_ofClass] using h.symm
 
-end GradedAlgebra
-
-section HomogeneousRescale
-
-variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
-  {D : CartanDatum ι X Y} {q : K}
-
 /-- On any homogeneous element `x ∈ gradedPiece D q c`, diagonal rescaling `rescale D q s` acts
 by multiplication by `∏ i ∈ c.support, (s i : K) ^ c i`. -/
 theorem rescale_of_mem_gradedPiece (s : ι → Kˣ) {c : ι →₀ ℤ}
     {x : QuantizedEnvelopingAlgebra D q} (hx : x ∈ gradedPiece D q c) :
     rescale D q s x = (∏ i ∈ c.support, (s i : K) ^ c i) • x := by
-  classical
   simp only [← gradedAlgebraRescale_apply,
     TauCeti.GradedAlgebra.rescale_of_mem (gradedPiece D q)
       (TauCeti.GradedAlgebra.rescaleChar s) hx,
     TauCeti.GradedAlgebra.rescaleChar_apply, Units.val_zpow_eq_zpow_val]
 
-end HomogeneousRescale
+end GradedAlgebra
 
 end TauCeti.QuantizedEnvelopingAlgebra

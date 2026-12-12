@@ -21,9 +21,8 @@ the quotient `H = T / I_S` (`TauCeti.HalfSerre`), both in
 The ideal `I_S` is stable under the diagonal scalings, and, provided `[1 - aᵢⱼ]_(qᵢ)! ≠ 0` for
 all `i ≠ j`, under every left and right skew derivative. This file descends them to `H` (through
 `TauCeti.HalfQuotient`), where the left and right ones commute, and shows that the surjection
-`H → f` onto the half quantum algebra intertwines them. Under the parameter hypotheses of the
-Serre presentation theorem (no `qᵢ` a root of unity), `I_S = J`, so that the surjection `H → f`
-is an isomorphism; that theorem is not proved here.
+`H → f` onto the half quantum algebra intertwines them. When no `qᵢ` is a root of unity, `I_S = J`
+(`TauCeti.halfIdeal_eq_halfSerreIdeal`), so that the surjection `H → f` is an isomorphism.
 
 ## Main definitions
 

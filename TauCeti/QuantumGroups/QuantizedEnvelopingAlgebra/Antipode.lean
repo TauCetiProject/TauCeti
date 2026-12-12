@@ -8,14 +8,20 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Algebra.Basic
+import TauCeti.QuantumGroups.HalfAlgebra.Relations
 
 /-!
-# The antipode of the Drinfeld–Jimbo quantized enveloping algebra
+# The antipode of the quantized enveloping algebra
 
 This file constructs the antipode of `TauCeti.QuantizedEnvelopingAlgebra D q` unconditionally for
 every Cartan datum `D` and parameter `q` in a field `K`, identifies `S²` with a diagonal rescaling
 automorphism to prove bijectivity, computes `S⁻¹` on generators, and establishes the action of `S`
 on quantum divided powers and its naturality under `CartanDatum.Hom`.
+
+On an element `x` of the free algebra of multidegree `ν`, the antipode `S(x(E))` is a scalar
+multiple of `K_(-ν) x*(E)`, with `x*` the word reversal of `x`. The relations of Lusztig's radical
+are therefore preserved because the radical is homogeneous and stable under word reversal
+(`TauCeti.lift_op_eq_zero_of_mem_halfRadical`, `TauCeti.lift_mul_eq_zero_of_mem_halfRadical`).
 
 ## Main definitions and results
 
@@ -44,7 +50,7 @@ namespace QuantizedEnvelopingAlgebra
 
 section Antipode
 
-variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
+variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
   (D : CartanDatum ι X Y) (q : K)
 
 /-- `(-(Kᵢ⁻¹ Eᵢ))^(n) = ((-1)^n qᵢ^(n(n - 1))) • (Kᵢ^(-n) Eᵢ^(n))`. -/
@@ -121,87 +127,35 @@ private theorem antipode_commutator_ne {i j : ι} (hij : i ≠ j) :
     _ = simpleKInv D q i * e D q i * (f D q j * simpleK D q j) := by
         rw [← (commute_e_f D q hij).eq]; simp only [mul_assoc]
 
-private theorem serreNormalizedE_term {i j : ι} (hij : i ≠ j) (hq : q ≠ 0) {r : ℕ}
-    (hrm : r ≤ D.serreLength i j) :
-    quantumDividedPower (q ^ D.symmetrizer i) (normalizedE D q i) r * normalizedE D q j *
-        quantumDividedPower (q ^ D.symmetrizer i) (normalizedE D q i) (D.serreLength i j - r) =
-      simpleKInv D q j * simpleKInv D q i ^ D.serreLength i j *
-        (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) r * e D q j *
-          quantumDividedPower (q ^ D.symmetrizer i) (e D q i) (D.serreLength i j - r)) := by
-  set m := D.serreLength i j; set s := m - r; set qᵢ := q ^ D.symmetrizer i
-  have hqᵢ : qᵢ ≠ 0 := pow_ne_zero _ hq
-  have hnorm (n : ℕ) : quantumDividedPower qᵢ (normalizedE D q i) n =
-      qᵢ ^ ((n : ℤ) * ((n : ℤ) - 1)) •
-        (simpleKInv D q i ^ n * quantumDividedPower qᵢ (e D q i) n) := by
-    have hc : e D q i * simpleKInv D q i = qᵢ ^ 2 • (simpleKInv D q i * e D q i) := by
-      rw [e_mul_simpleKInv, D.cartan_apply_self, zpow_two, ← pow_two]
-    have hn : ((n * (n - 1) : ℕ) : ℤ) = (n : ℤ) * ((n : ℤ) - 1) := by rcases n with _ | n <;> simp
-    rw [normalizedE_def, quantumDividedPower_mul_of_mul_eq_sq_smul_mul qᵢ hc n,
-      ← zpow_natCast qᵢ, hn]
-  have hedp_kj : quantumDividedPower qᵢ (e D q i) r * simpleKInv D q j =
-      qᵢ ^ (D.cartan i j * (r : ℤ)) • (simpleKInv D q j * quantumDividedPower qᵢ (e D q i) r) := by
-    have h1 : e D q i * simpleKInv D q j = qᵢ ^ D.cartan i j • (simpleKInv D q j * e D q i) := by
-      rw [e_mul_simpleKInv, zpow_symmetrizer_cartan_comm]
-    rw [quantumDividedPower_mul_of_mul_eq_smul_mul qᵢ h1 r, ← zpow_natCast _ r, ← zpow_mul]
-  have hej_kis : e D q j * simpleKInv D q i ^ s =
-      qᵢ ^ (D.cartan i j * (s : ℤ)) • (simpleKInv D q i ^ s * e D q j) := by
-    rw [mul_pow_of_mul_eq_smul_mul (e_mul_simpleKInv D q i j) s, ← zpow_natCast _ s, ← zpow_mul]
-  have hedp_kis : quantumDividedPower qᵢ (e D q i) r * simpleKInv D q i ^ s =
-      qᵢ ^ (2 * (s : ℤ) * (r : ℤ)) •
-        (simpleKInv D q i ^ s * quantumDividedPower qᵢ (e D q i) r) := by
-    have h1 := mul_pow_of_mul_eq_smul_mul (e_mul_simpleKInv D q i i) s
-    rw [D.cartan_apply_self, ← zpow_natCast _ s, ← zpow_mul] at h1
-    rw [quantumDividedPower_mul_of_mul_eq_smul_mul qᵢ h1 r, ← zpow_natCast _ r, ← zpow_mul]
-  rw [hnorm r, hnorm s, normalizedE_def]
-  simp only [smul_mul_assoc, mul_smul_comm, mul_assoc]
-  rw [← mul_assoc (quantumDividedPower qᵢ (e D q i) r) (simpleKInv D q j), hedp_kj]
-  simp only [smul_mul_assoc, mul_smul_comm, mul_assoc]
-  rw [← mul_assoc (e D q j) (simpleKInv D q i ^ s), hej_kis]
-  simp only [smul_mul_assoc, mul_smul_comm, mul_assoc]
-  rw [← mul_assoc (quantumDividedPower qᵢ (e D q i) r) (simpleKInv D q i ^ s), hedp_kis]
-  simp only [smul_mul_assoc, mul_smul_comm, smul_smul, ← zpow_add₀ hqᵢ, ← mul_assoc]
-  rw [((commute_simpleKInv_simpleKInv D q i j).pow_left r).eq, mul_assoc (simpleKInv D q j),
-    ← pow_add, Nat.add_sub_of_le hrm]
-  have hcart : D.cartan i j = 1 - (m : ℤ) := by have := D.natCast_serreLength hij; omega
-  have hrs : (m : ℤ) = (r : ℤ) + (s : ℤ) := by omega
-  have hexp : (s : ℤ) * ((s : ℤ) - 1) + ((r : ℤ) * ((r : ℤ) - 1) + (D.cartan i j * (r : ℤ) +
-      (D.cartan i j * (s : ℤ) + 2 * (s : ℤ) * (r : ℤ)))) = 0 := by rw [hcart, hrs]; ring
-  rw [hexp, zpow_zero, one_smul]
+private theorem antipode_radical_e {x : FreeAlgebra K ι}
+    (hx : x ∈ halfRadical (cartanBraiding D q)) :
+    FreeAlgebra.lift K (fun i => MulOpposite.op (-(simpleKInv D q i * e D q i))) x = 0 := by
+  have h := lift_mul_eq_zero_of_mem_halfRadical (χ := cartanBraiding D q)
+    (κ := fun i => MulOpposite.op
+      (-((q ^ D.symmetrizer i) ^ (-D.cartan i i) • simpleKInv D q i)))
+    (c := fun i j => (cartanBraiding D q i j)⁻¹) (fun i j => by rw [cartanBraiding_symm])
+    (fun i j => (((commute_simpleKInv_simpleKInv D q i j).smul_left _).smul_right
+      _).neg_left.neg_right.op)
+    (fun i j => MulOpposite.unop_injective <| by
+      rw [cartanBraiding_symm]
+      simp [simpleKInv_mul_e, smul_smul, mul_comm])
+    (fun _ => lift_op_eq_zero_of_mem_halfRadical (cartanBraiding_symm D q) fun _ => lift_e_eq_zero)
+    hx
+  simpa [simpleKInv_mul_e] using h
 
-/-- The normalized raising operators `eᵢ = Kᵢ⁻¹ Eᵢ` satisfy the quantum Serre relations. -/
-theorem serreNormalizedE_eq_zero {i j : ι} (hij : i ≠ j) :
-    serreSum D q (normalizedE D q) i j = 0 := by
-  rcases eq_or_ne q 0 with rfl | hq
-  · simp [serreSum_def, normalizedE_def]
-  have hcongr : serreSum D q (normalizedE D q) i j =
-      simpleKInv D q j * simpleKInv D q i ^ D.serreLength i j * serreSum D q (e D q) i j := by
-    rw [serreSum_def, serreSum_def, mul_sum]
-    refine sum_congr rfl fun r hr => ?_
-    rw [serreNormalizedE_term D q hij hq (Nat.lt_succ_iff.mp (mem_range.mp hr)), mul_smul_comm]
-  rw [hcongr, serreE_eq_zero D q hij, mul_zero]
-
-private theorem antipode_serre_e {i j : ι} (hij : i ≠ j) :
-    serreSum D q (fun l => MulOpposite.op (-(simpleKInv D q l * e D q l))) i j = 0 := by
-  apply MulOpposite.unop_injective
-  have hneg : (fun l => -(simpleKInv D q l * e D q l)) =
-      fun l => (-1 : K) • normalizedE D q l := by ext l; simp [normalizedE_def]
-  rw [unop_serreSum, hneg, serreSum_smul, serreNormalizedE_eq_zero D q hij,
-    smul_zero, smul_zero, MulOpposite.unop_zero]
-
-private theorem antipode_serre_f {i j : ι} (hij : i ≠ j) :
-    serreSum D q (fun l => MulOpposite.op (-(f D q l * simpleK D q l))) i j = 0 := by
-  rcases eq_or_ne q 0 with rfl | hq
-  · simp [serreSum_def]
-  let ωop := AlgEquiv.op (chevalleyInvolution D q)
-  have hrel : (fun l => MulOpposite.op (-(f D q l * simpleK D q l))) =
-      fun l => (q ^ D.symmetrizer l) ^ (2 : ℤ) •
-        ωop (MulOpposite.op (-(simpleKInv D q l * e D q l))) := by
-    ext l; apply MulOpposite.unop_injective
-    simp only [ωop, AlgEquiv.op_apply_apply, MulOpposite.unop_smul, MulOpposite.unop_op, map_neg,
-      map_mul, simpleKInv_def, chevalleyInvolution_k, neg_neg, chevalleyInvolution_e, ← simpleK_def,
-      simpleK_mul_f, D.cartan_apply_self, smul_neg, smul_smul, ← zpow_add₀ (pow_ne_zero _ hq),
-      add_neg_cancel, zpow_zero, one_smul]
-  rw [hrel, serreSum_smul, ← map_serreSum ωop D q, antipode_serre_e D q hij, map_zero, smul_zero]
+private theorem antipode_radical_f {x : FreeAlgebra K ι}
+    (hx : x ∈ halfRadical (cartanBraiding D q)) :
+    FreeAlgebra.lift K (fun i => MulOpposite.op (-(f D q i * simpleK D q i))) x = 0 := by
+  have h := lift_mul_eq_zero_of_mem_halfRadical (χ := cartanBraiding D q)
+    (κ := fun i => MulOpposite.op (-simpleK D q i))
+    (c := fun i j => (cartanBraiding D q i j)⁻¹) (fun i j => by rw [cartanBraiding_symm])
+    (fun i j => (commute_simpleK_simpleK D q i j).neg_left.neg_right.op)
+    (fun i j => MulOpposite.unop_injective <| by
+      rw [cartanBraiding_symm]
+      simp [simpleK_mul_f])
+    (fun _ => lift_op_eq_zero_of_mem_halfRadical (cartanBraiding_symm D q) fun _ => lift_f_eq_zero)
+    hx
+  simpa using h
 
 private noncomputable def antipodeTuple :
     GeneratorTuple D q (QuantizedEnvelopingAlgebra D q)ᵐᵒᵖ where
@@ -223,8 +177,8 @@ private noncomputable def antipodeTuple :
       ← mul_assoc (k D q y), ← mul_assoc (k D q y), k_mul_f_mul_k_neg, smul_mul_assoc, smul_neg]
   commutator_self := antipode_commutator_self D q
   commutator_ne := antipode_commutator_ne D q
-  serre_e := antipode_serre_e D q
-  serre_f := antipode_serre_f D q
+  radical_e _ := antipode_radical_e D q
+  radical_f _ := antipode_radical_f D q
 
 /-- The antipode `S : U_q(D) →ₐ[K] U_q(D)ᵐᵒᵖ` as an algebra homomorphism into the opposite
 algebra, defined unconditionally for every parameter `q : K`. -/
@@ -383,7 +337,7 @@ end Antipode
 section Functoriality
 
 variable {ι X Y X' Y' K : Type*} [AddCommGroup X] [AddCommGroup Y]
-  [AddCommGroup X'] [AddCommGroup Y'] [Field K]
+  [AddCommGroup X'] [AddCommGroup Y'] [Field K] [DecidableEq ι]
   {D : CartanDatum ι X Y} {D' : CartanDatum ι X' Y'}
 
 /-- `map φ q` intertwines the antipode: `map φ q (S x) = S (map φ q x)`. -/

@@ -9,6 +9,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantumInteger.CommutatorString
 
 import TauCeti.Data.Nat.Choose.Basic
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre
 
 /-!
 # Raising and lowering strings in a quantized enveloping algebra
@@ -25,7 +26,8 @@ the braid images.
 
 ## Main results
 
-* `adStringE_serreLength_eq_zero`: `x_(1 - aᵢⱼ) = 0`, the quantum Serre relation.
+* `adStringE_serreLength_eq_zero`: `x_(1 - aᵢⱼ) = 0` for `i ≠ j` with `[1 - aᵢⱼ]_(qᵢ)! ≠ 0`, the
+  quantum Serre relation.
 * `adStringE_succ_mul_f_sub`: `xᵣ₊₁ Fᵢ - Fᵢ xᵣ₊₁ = -[-aᵢⱼ - r]ᵢ xᵣ Kᵢ⁻¹`.
 * `smul_adStringE_succ_mul_adStringF_succ_sub`: the recursion for `[xᵣ, yₛ]` in `s`.
 * `commute_adStringE_adStringF`: for distinct `j, l`, both different from `i`, `xᵣ` (index `j`) and
@@ -61,7 +63,7 @@ namespace QuantizedEnvelopingAlgebra
 
 section AdString
 
-variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
+variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
   (D : CartanDatum ι X Y) (q : K)
 
 /-- The raising string `xᵣ = ∑_{t ≤ r} (-1)^t qᵢ^(t(aᵢⱼ + r - 1)) Eᵢ^(r-t) Eⱼ Eᵢ^(t)`. -/
@@ -125,6 +127,7 @@ theorem k_mul_adStringF (y : Y) (i j : ι) (r : ℕ) :
   rw [k_mul_of_mem_gradedPiece y (adStringF_mem_gradedPiece i j r)]
   simp [map_add, Finsupp.linearCombination_single]
 
+omit [DecidableEq ι] in
 /-- The exponent of `Kᵢ` acting on `xᵣ`: `⟨αⱼ + r αᵢ, dᵢ hᵢ⟩ = dᵢ (aᵢⱼ + 2r)`. -/
 private theorem zpow_pairing_adString (i j : ι) (r : ℕ) :
     q ^ (D.pairing (D.root j) (D.simpleTorus i) + r * D.pairing (D.root i) (D.simpleTorus i)) =
@@ -219,10 +222,13 @@ theorem adStringE_succ_mul_f_sub {i j : ι} (hij : i ≠ j) (r : ℕ)
       convert h using 3
       all_goals push_cast; ring_nf
 
-/-- The string of length `1 - aᵢⱼ` is `±` the quantum Serre element, so it vanishes. -/
-theorem adStringE_serreLength_eq_zero {i j : ι} (hij : i ≠ j) :
+/-- For `i ≠ j`, the string of length `1 - aᵢⱼ` is `±` the quantum Serre element, so it vanishes
+when `[1 - aᵢⱼ]_(qᵢ)! ≠ 0`. -/
+theorem adStringE_serreLength_eq_zero {i j : ι} (hij : i ≠ j)
+    (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     adStringE D q i j (D.serreLength i j) = 0 := by
-  rw [adStringE_def, qCommString_serreLength D q (e D q) i j, serreE_eq_zero D q hij, smul_zero]
+  rw [adStringE_def, qCommString_serreLength D q (e D q) i j, serreE_eq_zero D q hij hfac,
+    smul_zero]
 
 theorem simpleKInv_mul_adStringF (i j : ι) (r : ℕ) :
     simpleKInv D q i * adStringF D q i j r =
@@ -310,6 +316,7 @@ theorem commute_adStringE_adStringF {i j l : ι} (hij : i ≠ j) (hil : i ≠ l)
 
 /-! ### The commutator of a raising and a lowering string with the same index -/
 
+omit [DecidableEq ι] in
 /-- `q^⟨αᵢ, dⱼhⱼ + s dᵢhᵢ⟩ = qᵢ^(aᵢⱼ + 2s)`. -/
 private theorem zpow_pairing_toral (i j : ι) (s : ℤ) :
     q ^ D.pairing (D.root i) (D.simpleTorus j + s • D.simpleTorus i) =
@@ -439,6 +446,7 @@ private theorem f_mul_k_toral_mul_sub (i j : ι) (s : ℤ) {m : ℕ}
     k_toral_mul_simpleK, k_toral_mul_simpleKInv]
   module
 
+omit [DecidableEq ι] in
 /-- The exponent bookkeeping of the lowering step. -/
 private theorem commValue_exponents (i j : ι) {r s : ℕ} (hsr : s ≤ r)
     (hq : q ^ D.symmetrizer i ≠ 0) :
