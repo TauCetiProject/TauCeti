@@ -53,6 +53,13 @@ theorem coeff_distinctPartGenFun {R : Type*} [Semiring R] (a : R) (n : ℕ) :
     coeff n (distinctPartGenFun a) = ∑ p ∈ distincts n, a ^ p.parts.card :=
   coeff_mk _ _
 
+/-- Changing the coefficient semiring maps the weight of every part. -/
+@[simp]
+theorem map_partCountGenFun {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S) (a : R) :
+    map f (partCountGenFun a) = partCountGenFun (f a) := by
+  ext n
+  simp
+
 /-- The empty partition contributes one to the unrestricted series. -/
 @[simp]
 theorem constantCoeff_partCountGenFun {R : Type*} [Semiring R] (a : R) :
