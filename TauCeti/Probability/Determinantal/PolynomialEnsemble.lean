@@ -17,7 +17,7 @@ An orthogonal polynomial ensemble is the finite determinantal ensemble of functi
 `φᵢ(x) = pᵢ(x) g(x)`, `i < n`, where `pᵢ` is a polynomial of degree at most `i` and `g` is the
 square root of a weight. Since the coefficient of `xʲ` in `pᵢ` vanishes for `j > i`, the evaluation
 determinant reduces to a Vandermonde determinant
-(`Matrix.det_of_eval_mul_eq_prod_coeff_mul_det_vandermonde`):
+(`Matrix.det_eval_mul_eq_prod_coeff_mul_prod_mul_det_vandermonde`):
 
 `det [pᵢ(xⱼ) g(xⱼ)] = ∏ᵢ cᵢ ∏ⱼ g(xⱼ) ∏_{i<j} (xⱼ - xᵢ)`,
 
@@ -65,7 +65,7 @@ theorem determinantalDensity_eval_mul {𝕜 : Type*} [RCLike 𝕜] (p : Fin n �
     (hp : ∀ i, (p i).natDegree ≤ i) (g : 𝕜 → 𝕜) (x : Fin n → 𝕜) :
     determinantalDensity (fun i y ↦ (p i).eval y * g y) x =
       ‖∏ i, (p i).coeff i‖ ^ 2 * (∏ j, ‖g (x j)‖ ^ 2) * ‖det (vandermonde x)‖ ^ 2 / n ! := by
-  rw [determinantalDensity_def, det_of_eval_mul_eq_prod_coeff_mul_det_vandermonde p hp,
+  rw [determinantalDensity_def, det_eval_mul_eq_prod_coeff_mul_prod_mul_det_vandermonde p hp,
     Fintype.card_fin, norm_mul, norm_mul, norm_prod _ fun j ↦ g (x j), mul_pow, mul_pow,
     Finset.prod_pow]
 

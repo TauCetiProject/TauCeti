@@ -189,7 +189,7 @@ The index type `α` may be infinite, and then the rank is `n`.
 * `Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde_mul_prod_coeff`: over any commutative
   ring, the determinant of the evaluation matrix of polynomials `p j` with `(p j).natDegree ≤ j`
   is `det (vandermonde v) * ∏ i, (p i).coeff i`.
-* `Matrix.det_of_eval_mul_eq_prod_coeff_mul_det_vandermonde`: the weighted form
+* `Matrix.det_eval_mul_eq_prod_coeff_mul_prod_mul_det_vandermonde`: the weighted form
   `det [pᵢ(vⱼ) g(vⱼ)] = ∏ᵢ (pᵢ).coeff i * ∏ⱼ g(vⱼ) * det (vandermonde v)`, the evaluation
   determinant of an orthogonal polynomial ensemble.
 * `TauCeti.det_eval_eq_zero_of_card_lt_of_forall_support_subset`: over any commutative ring, an
@@ -858,7 +858,7 @@ theorem _root_.Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde_mul_prod_c
 /-- **The weighted evaluation determinant**: for polynomials `p : Fin n → R[X]` over a commutative
 ring with `(p i).natDegree ≤ i` and any weight `g : R → R`, the determinant of
 `[(p i).eval (v j) * g (v j)]` is `∏ i, (p i).coeff i * ∏ j, g (v j) * det (vandermonde v)`. -/
-theorem _root_.Matrix.det_of_eval_mul_eq_prod_coeff_mul_det_vandermonde {R : Type*}
+theorem _root_.Matrix.det_eval_mul_eq_prod_coeff_mul_prod_mul_det_vandermonde {R : Type*}
     [CommRing R] {n : ℕ} (p : Fin n → Polynomial R) (hp : ∀ i, (p i).natDegree ≤ i) (g : R → R)
     (v : Fin n → R) :
     (Matrix.of fun i j : Fin n ↦ (p i).eval (v j) * g (v j)).det =
