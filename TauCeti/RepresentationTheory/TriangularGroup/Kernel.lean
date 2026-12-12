@@ -103,8 +103,7 @@ theorem triangularKernel_one_neg_one_of_nonneg (σ ω lam μ : ℂ) {g : Triangu
   refine triangularKernel_of_eq_empty σ ω lam μ (eq_empty_of_forall_notMem fun x hx ↦ ?_)
   have hpos : 0 < Real.exp g.τ * x := mul_pos (Real.exp_pos _) hx.1
   have h := hx.2
-  simp only [mem_ofPred_eq, Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one,
-    mul_one] at h
+  push_cast [mem_ofPred_eq] at h
   linarith
 
 /-- `K_{-+}(g) = 0` when `a ≤ 0`: no `x > 0` has `-e^τ x + a > 0`. -/
@@ -113,8 +112,7 @@ theorem triangularKernel_neg_one_one_of_nonpos (σ ω lam μ : ℂ) {g : Triangu
   refine triangularKernel_of_eq_empty σ ω lam μ (eq_empty_of_forall_notMem fun x hx ↦ ?_)
   have hpos : 0 < Real.exp g.τ * x := mul_pos (Real.exp_pos _) hx.1
   have h := hx.2
-  simp only [mem_ofPred_eq, Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one,
-    mul_neg, mul_one, one_mul] at h
+  push_cast [mem_ofPred_eq] at h
   linarith
 
 /-- On a translation `g₊(t)` the kernel is `1/(2πi)` times the integral of
@@ -153,8 +151,8 @@ private theorem triangularKernel_neg_one_one_translationElement (σ ω lam μ : 
       Gamma lam * Gamma (1 - μ) / (2 * π * I * Gamma (lam - μ + 1)) * (t : ℂ) ^ (lam - μ) := by
   have hset : Ioi (0 : ℝ) ∩ {x | 0 < ((1 : ℤˣ) : ℤ) * (((-1 : ℤˣ) : ℤ) * x + t)} = Ioo 0 t := by
     ext x
-    simp only [mem_inter_iff, mem_Ioi, mem_ofPred_eq, mem_Ioo, Units.val_one, Units.val_neg,
-      Int.cast_one, Int.cast_neg, one_mul, neg_one_mul]
+    simp only [mem_inter_iff, mem_Ioi, mem_ofPred_eq, mem_Ioo]
+    push_cast
     constructor <;> rintro ⟨h₁, h₂⟩ <;> exact ⟨h₁, by linarith⟩
   have hB := betaIntegral_scaled lam (1 - μ) ht
   rw [intervalIntegral.integral_of_le ht.le, integral_Ioc_eq_integral_Ioo,
@@ -163,8 +161,8 @@ private theorem triangularKernel_neg_one_one_translationElement (σ ω lam μ : 
     show lam + (1 - μ) = lam - μ + 1 by ring] at hB
   rw [triangularKernel_translationElement_eq, hset,
     setIntegral_congr_fun measurableSet_Ioo fun x hx ↦ by
-      rw [Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one, neg_one_mul,
-        neg_add_eq_sub, abs_of_pos (sub_pos.2 hx.2), ofReal_sub],
+      push_cast
+      rw [neg_one_mul, neg_add_eq_sub, abs_of_pos (sub_pos.2 hx.2), ofReal_sub],
     hB]
   ring
 
@@ -176,8 +174,8 @@ private theorem triangularKernel_neg_one_neg_one_translationElement (σ ω lam �
         (t : ℂ) ^ (lam - μ) := by
   have hset : Ioi (0 : ℝ) ∩ {x | 0 < ((-1 : ℤˣ) : ℤ) * (((-1 : ℤˣ) : ℤ) * x + t)} = Ioi t := by
     ext x
-    simp only [mem_inter_iff, mem_Ioi, mem_ofPred_eq, Units.val_neg, Units.val_one,
-      Int.cast_neg, Int.cast_one, neg_one_mul]
+    simp only [mem_inter_iff, mem_Ioi, mem_ofPred_eq]
+    push_cast
     constructor
     · rintro ⟨-, hx⟩
       linarith
@@ -191,9 +189,9 @@ private theorem triangularKernel_neg_one_neg_one_translationElement (σ ω lam �
   rw [preimage_add_const_Ioi, sub_self] at htr
   rw [triangularKernel_translationElement_eq, hset, ← htr,
     setIntegral_congr_fun measurableSet_Ioi fun y hy ↦ by
-      rw [Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one, neg_one_mul,
-        show -(y + t) + t = -y by ring, abs_neg, abs_of_pos (mem_Ioi.1 hy), mul_comm,
-        add_comm y t, show -μ = 1 - μ - 1 by ring,
+      push_cast [-ofReal_add]
+      rw [neg_one_mul, show -(y + t) + t = -y by ring, abs_neg, abs_of_pos (mem_Ioi.1 hy),
+        mul_comm (((y + t : ℝ) : ℂ) ^ (lam - 1)), add_comm y t, show -μ = 1 - μ - 1 by ring,
         show lam - 1 = -(1 - μ + (μ - lam)) by ring],
     integral_cpow_mul_add_cpow (by simpa using hμ) (by simpa using hlm) ht,
     show 1 - μ + (μ - lam) = 1 - lam by ring, neg_sub]
@@ -240,7 +238,8 @@ theorem triangularKernel_modulationElement (σ ω lam μ : ℂ) (t : ℝ) (hσt 
       have hx0 : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 (ne_of_gt hx)
       simp only [modulationElement_a, modulationElement_d, modulationElement_τ, Real.exp_zero,
         Units.val_one, Int.cast_one, one_mul, mul_one, add_zero, abs_of_pos (mem_Ioi.1 hx)]
-      rw [mul_right_comm, ← cpow_add _ _ hx0, show lam - 1 + -μ = lam - μ - 1 by ring,
+      rw [mul_right_comm ((x : ℂ) ^ (lam - 1)), ← cpow_add _ _ hx0,
+        show lam - 1 + -μ = lam - μ - 1 by ring,
         show σ * (t : ℂ) * x = -(-σ * t * x) by ring],
     integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos (by simpa using hlm)
       (by simpa [neg_mul] using hσt)]
