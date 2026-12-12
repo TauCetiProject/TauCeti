@@ -76,8 +76,9 @@ theorem range_minusculeDiagLift_mulVecLin (π : R) (hπ : Ideal.span {π} = maxi
   have hd : (minusculeDiagLift π k r).mulVecLin = LinearMap.piMap
       (fun i ↦ d i • (LinearMap.id : R →ₗ[R] R)) := by
     rw [minusculeDiagLift_def, Matrix.mulVecLin_diagonal]
-    ext v i
-    rfl
+    refine LinearMap.ext fun v ↦ funext fun i ↦ ?_
+    simp only [LinearMap.pi_apply, LinearMap.coe_piMap, Pi.map_apply, LinearMap.smul_apply,
+      LinearMap.proj_apply, LinearMap.id_apply, d]
   rw [hd, LinearMap.range_piMap]
   ext v
   simp only [Submodule.mem_pi, Set.mem_univ, true_implies, LinearMap.mem_range,
