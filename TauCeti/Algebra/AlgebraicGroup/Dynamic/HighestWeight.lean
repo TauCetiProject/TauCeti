@@ -96,7 +96,7 @@ theorem cyclic_inf_weightSpace_le_span {n : ℤ} {v : V} {χ : E} {d : D}
       (Multiplicative.ofAdd n))
     (hg : g.lTensor V (Comodule.coact v) = v ⊗ₜ[k] χ)
     (hf : (f ∘ₗ conjugationCoeff l 0).lTensor V (Comodule.coact v) = v ⊗ₜ[k] d) :
-    (Subcomodule.cyclic (k := k) (C := H) v).toSubmodule ⊓ weightSpace V
+    (Subcomodule.cyclic k H v).toSubmodule ⊓ weightSpace V
       ((AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp l).toCoalgHom
       (Multiplicative.ofAdd n) ≤ k ∙ v := by
   rintro w ⟨hw, hwn⟩
@@ -146,7 +146,7 @@ theorem cyclic_inf_weightSpace_le_span_of_cocharacter {x : X} {v : V} {χ : E} {
     (hv : v ∈ weightSpace V π.toCoalgHom x) (hg : g.lTensor V (Comodule.coact v) = v ⊗ₜ[k] χ)
     (hf : (f ∘ₗ conjugationCoeff (π.cocharacter ψ) 0).lTensor V (Comodule.coact v) =
       v ⊗ₜ[k] d) :
-    (Subcomodule.cyclic (k := k) (C := H) v).toSubmodule ⊓ weightSpace V π.toCoalgHom x ≤
+    (Subcomodule.cyclic k H v).toSubmodule ⊓ weightSpace V π.toCoalgHom x ≤
       k ∙ v := by
   -- A vector of weight `x` for `D(X)` has weight `⟨x, ψ⟩` for the cocharacter.
   have hle : weightSpace V π.toCoalgHom x ≤ weightSpace V

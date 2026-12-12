@@ -111,7 +111,7 @@ theorem map_cyclic_le_span_of_injective_map_comp_comul {f : C →ₗ[k] D} {g : 
     {e : M →ₗ[k] M'} {m : M} {n : M'} {χ : E} {d : D}
     (hg : g.lTensor M (Comodule.coact m) = m ⊗ₜ[k] χ)
     (hf : TensorProduct.map e f (Comodule.coact m) = n ⊗ₜ[k] d) :
-    (cyclic (k := k) (C := C) m).toSubmodule.map e ≤ k ∙ n := by
+    (cyclic k C m).toSubmodule.map e ≤ k ∙ n := by
   obtain ⟨c, hc⟩ := Comodule.exists_rTensor_coact_eq_tmul_of_injective_map_comp_comul hfg hg hf
   exact map_cyclic_le_span_of_rTensor_coact_eq hc
 
