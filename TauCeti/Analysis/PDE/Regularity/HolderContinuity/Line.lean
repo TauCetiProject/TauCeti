@@ -10,8 +10,8 @@ public import TauCeti.Analysis.PDE.Ellipticity.InverseCoercive
 public import TauCeti.Analysis.PDE.IntervalDomain
 public import TauCeti.Analysis.Sobolev.W1p.Interval.Representative
 public import TauCeti.MeasureTheory.Function.PreciseRepresentative
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.PDE.Regularity.Interval
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 
 /-!
 # De Giorgi's theorem on the line: weak solutions are Lipschitz
@@ -66,46 +66,6 @@ open scoped Distributions ENNReal NNReal
 namespace TauCeti
 
 namespace PDE
-
-/-- If a continuous function `w` has increments `|w z - w y| ≥ κ (z - y)` for `y ≤ z` in
-`[c - R, c + R]`, with `R > 0`, then `κ ≤ √(3 ∫_{c-R}^{c+R} w² / (2 R³))`. Indeed
-`w (c + s)² + w (c - s)² ≥ (w (c + s) - w (c - s))² / 2 ≥ 2 κ² s²`, and integrating over
-`0 ≤ s ≤ R` gives `∫_{c-R}^{c+R} w² ≥ 2 κ² R³ / 3`. -/
-private theorem le_sqrt_integral_sq_of_mul_le_abs_sub {w : ℝ → ℝ} (hw : Continuous w)
-    {c R κ : ℝ} (hR : 0 < R)
-    (h : ∀ y ∈ Icc (c - R) (c + R), ∀ z ∈ Icc (c - R) (c + R), y ≤ z →
-      κ * (z - y) ≤ |w z - w y|) :
-    κ ≤ √(3 * (∫ t in (c - R)..(c + R), w t ^ 2) / (2 * R ^ 3)) := by
-  rcases lt_or_ge κ 0 with hκ | hκ
-  · exact hκ.le.trans (Real.sqrt_nonneg _)
-  have hp : Continuous fun s => w (c + s) ^ 2 := by fun_prop
-  have hm : Continuous fun s => w (c - s) ^ 2 := by fun_prop
-  -- Fold the integral about the centre `c`.
-  have hfold : ∫ t in (c - R)..(c + R), w t ^ 2 =
-      ∫ s in (0 : ℝ)..R, (w (c + s) ^ 2 + w (c - s) ^ 2) := by
-    rw [intervalIntegral.integral_add (hp.intervalIntegrable _ _) (hm.intervalIntegrable _ _),
-      intervalIntegral.integral_comp_add_left (fun t => w t ^ 2),
-      intervalIntegral.integral_comp_sub_left (fun t => w t ^ 2), add_zero, sub_zero]
-    exact (intervalIntegral.integral_add_adjacent_intervals ((hw.pow 2).intervalIntegrable _ _)
-      ((hw.pow 2).intervalIntegrable _ _)).symm.trans (add_comm _ _)
-  have hint : 2 * κ ^ 2 * R ^ 3 / 3 ≤ ∫ t in (c - R)..(c + R), w t ^ 2 := by
-    rw [hfold]
-    calc 2 * κ ^ 2 * R ^ 3 / 3 = ∫ s in (0 : ℝ)..R, 2 * κ ^ 2 * s ^ 2 := by
-          simp [integral_pow]
-          ring
-      _ ≤ _ := by
-          refine intervalIntegral.integral_mono_on hR.le
-            ((by fun_prop : Continuous fun s : ℝ => 2 * κ ^ 2 * s ^ 2).intervalIntegrable _ _)
-            ((hp.add hm).intervalIntegrable _ _) fun s hs => ?_
-          have hs' := h (c - s) ⟨by linarith [hs.2], by linarith [hs.1]⟩ (c + s)
-            ⟨by linarith [hs.1], by linarith [hs.2]⟩ (by linarith [hs.1])
-          have h2 : (2 * κ * s) ^ 2 ≤ (w (c + s) - w (c - s)) ^ 2 := by
-            rw [← sq_abs (w (c + s) - w (c - s))]
-            exact pow_le_pow_left₀ (by have := hs.1; positivity) (by linarith) 2
-          nlinarith [sq_nonneg (w (c + s) + w (c - s))]
-  refine Real.le_sqrt_of_sq_le ?_
-  rw [le_div_iff₀ (by positivity)]
-  linarith
 
 /-- **The precise representative on an interval domain.** For `u ∈ W^{1,p}(Ω)` on an open set `Ω`
 of the Euclidean line containing the interval domain `(c₀, c₁)`, the precise representative of `u`
@@ -223,7 +183,7 @@ theorem lipschitzOnWith_preciseRepresentative_of_isUniformlyEllipticAE
   -- The slope bounds for the continuous representative `w` on `[x₀ 0 - R, x₀ 0 + R]`.
   obtain ⟨k, hw⟩ := exists_abs_intervalRepresentativeL_restrictL_sub_mem_Icc h ha hu hx hB
   -- The `L²` norm of `u` on the ball bounds the flux, hence the slope `|k| / λ` of `w`.
-  have hκ := le_sqrt_integral_sq_of_mul_le_abs_sub
+  have hκ := intervalIntegral.le_sqrt_integral_sq_of_mul_le_abs_sub
     (W1p.continuous_intervalRepresentativeL_projIcc hx _) hR0 fun y hy z hz hyz =>
       (hw y hy z hz hyz).1
   rw [← setIntegral_ball_value_sq_eq_intervalIntegral u hx hB] at hκ

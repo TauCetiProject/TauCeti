@@ -36,6 +36,11 @@ For a power integrable at infinity,
 over `[a, b]`, `0 < a ≤ b`, of a function with `‖f s‖ ≤ K * s ^ u`, `u < -1`, by
 `K * ∫_a^∞ s ^ u ds = K * (-a ^ (u + 1) / (u + 1))`, uniformly in `b`.
 
+In the other direction, `TauCeti.intervalIntegral.le_sqrt_integral_sq_of_mul_le_abs_sub`
+integrates a quadratic lower bound: a continuous function whose increments on `[c - R, c + R]`
+satisfy `|w z - w y| ≥ κ (z - y)` has `κ ≤ √(3 ∫_{c-R}^{c+R} w² / (2 R³))`. Folding the interval
+about `c` reduces this to `w (c + s)² + w (c - s)² ≥ 2 κ² s²` integrated over `0 ≤ s ≤ R`.
+
 `TauCeti.norm_intervalIntegral_sub_le_of_sub_le` compares two oriented interval integrals, with
 respect to any measure on `ℝ`, that start at a common endpoint, by splitting both at a common
 point. Each integrand must be interval integrable on its two pieces: from the starting endpoint to
@@ -122,6 +127,46 @@ theorem norm_integral_le_of_norm_le_mul_rpow_of_lt_neg_one {f : ℝ → E} {a b 
     (Filter.Eventually.of_forall Ioc_subset_Ioi_self)) hK
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with s (hs : a < s)
   exact Real.rpow_nonneg (ha.trans hs).le u
+
+/-- If a continuous function `w` has increments `|w z - w y| ≥ κ (z - y)` for `y ≤ z` in
+`[c - R, c + R]`, with `R > 0`, then `κ ≤ √(3 ∫_{c-R}^{c+R} w² / (2 R³))`. Indeed
+`w (c + s)² + w (c - s)² ≥ (w (c + s) - w (c - s))² / 2 ≥ 2 κ² s²`, and integrating over
+`0 ≤ s ≤ R` gives `∫_{c-R}^{c+R} w² ≥ 2 κ² R³ / 3`. -/
+theorem le_sqrt_integral_sq_of_mul_le_abs_sub {w : ℝ → ℝ} (hw : Continuous w)
+    {c R κ : ℝ} (hR : 0 < R)
+    (h : ∀ y ∈ Icc (c - R) (c + R), ∀ z ∈ Icc (c - R) (c + R), y ≤ z →
+      κ * (z - y) ≤ |w z - w y|) :
+    κ ≤ √(3 * (∫ t in (c - R)..(c + R), w t ^ 2) / (2 * R ^ 3)) := by
+  rcases lt_or_ge κ 0 with hκ | hκ
+  · exact hκ.le.trans (Real.sqrt_nonneg _)
+  have hp : Continuous fun s => w (c + s) ^ 2 := by fun_prop
+  have hm : Continuous fun s => w (c - s) ^ 2 := by fun_prop
+  -- Fold the integral about the centre `c`.
+  have hfold : ∫ t in (c - R)..(c + R), w t ^ 2 =
+      ∫ s in (0 : ℝ)..R, (w (c + s) ^ 2 + w (c - s) ^ 2) := by
+    rw [intervalIntegral.integral_add (hp.intervalIntegrable _ _) (hm.intervalIntegrable _ _),
+      intervalIntegral.integral_comp_add_left (fun t => w t ^ 2),
+      intervalIntegral.integral_comp_sub_left (fun t => w t ^ 2), add_zero, sub_zero]
+    exact (intervalIntegral.integral_add_adjacent_intervals ((hw.pow 2).intervalIntegrable _ _)
+      ((hw.pow 2).intervalIntegrable _ _)).symm.trans (add_comm _ _)
+  have hint : 2 * κ ^ 2 * R ^ 3 / 3 ≤ ∫ t in (c - R)..(c + R), w t ^ 2 := by
+    rw [hfold]
+    calc 2 * κ ^ 2 * R ^ 3 / 3 = ∫ s in (0 : ℝ)..R, 2 * κ ^ 2 * s ^ 2 := by
+          simp [integral_pow]
+          ring
+      _ ≤ _ := by
+          refine intervalIntegral.integral_mono_on hR.le
+            ((by fun_prop : Continuous fun s : ℝ => 2 * κ ^ 2 * s ^ 2).intervalIntegrable _ _)
+            ((hp.add hm).intervalIntegrable _ _) fun s hs => ?_
+          have hs' := h (c - s) ⟨by linarith [hs.2], by linarith [hs.1]⟩ (c + s)
+            ⟨by linarith [hs.1], by linarith [hs.2]⟩ (by linarith [hs.1])
+          have h2 : (2 * κ * s) ^ 2 ≤ (w (c + s) - w (c - s)) ^ 2 := by
+            rw [← sq_abs (w (c + s) - w (c - s))]
+            exact pow_le_pow_left₀ (by have := hs.1; positivity) (by linarith) 2
+          nlinarith [sq_nonneg (w (c + s) + w (c - s))]
+  refine Real.le_sqrt_of_sq_le ?_
+  rw [le_div_iff₀ (by positivity)]
+  linarith
 
 end intervalIntegral
 
