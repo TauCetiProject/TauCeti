@@ -436,8 +436,9 @@ theorem eLpNorm_iSup_mem_condLExp_le [SigmaFiniteFiltration μ ℱ] (s : Finset 
       ENNReal.ofReal (p / (p - 1)) * eLpNorm w (ENNReal.ofReal p) μ := by
   rcases s.eq_empty_or_nonempty with rfl | hs
   · simp
+  have hτ : Monotone ((↑) : s → ι) := fun _ _ h ↦ h
   refine le_of_eq_of_le (congrArg (eLpNorm · (ENNReal.ofReal p) μ) (funext fun ω ↦ ?_))
-    (eLpNorm_biSup_condLExp_le (μ := μ) (ℱ := ℱ.comp (Subtype.mono_coe (· ∈ s)))
+    (eLpNorm_biSup_condLExp_le (μ := μ) (ℱ := ℱ.comp hτ)
       (n := ⟨s.max' hs, s.max'_mem hs⟩) hw hp)
   simp only [Filtration.comp_apply]
   exact (iSup_le_max'_eq s hs fun i ↦ μ⁻[w | ℱ i] ω).symm
@@ -481,9 +482,10 @@ theorem lintegral_iSup_mem_condLExp_rpow_le [SigmaFiniteFiltration μ ℱ] (s : 
   rcases s.eq_empty_or_nonempty with rfl | hs
   · simp [ENNReal.zero_rpow_of_pos hrr.symm.pos,
       ENNReal.zero_rpow_of_pos (div_pos hrr.sub_one_pos hrr.pos)]
+  have hτ : Monotone ((↑) : s → ι) := fun _ _ h ↦ h
   refine le_of_eq_of_le (congrArg (· ^ ((r - 1) / r)) (lintegral_congr fun ω ↦
     congrArg (· ^ (r / (r - 1))) ?_)) (lintegral_biSup_condLExp_rpow_le (μ := μ)
-      (ℱ := ℱ.comp (Subtype.mono_coe (· ∈ s))) (n := ⟨s.max' hs, s.max'_mem hs⟩) hr hg)
+      (ℱ := ℱ.comp hτ) (n := ⟨s.max' hs, s.max'_mem hs⟩) hr hg)
   simp only [Filtration.comp_apply]
   exact (iSup_le_max'_eq s hs fun i ↦ μ⁻[fun ω ↦ g ω ^ (r - 1) | ℱ i] ω).symm
 
