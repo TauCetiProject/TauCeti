@@ -11,7 +11,7 @@ public import Mathlib.Analysis.Complex.Circle
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.Algebra.Module.ZLattice.AddChar
 import TauCeti.Algebra.Module.ZLattice.Basic
-import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Character
 
 /-!
 # Characters of a lattice quotient
@@ -34,13 +34,6 @@ namespace LinearMap.BilinForm
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V]
   (B : LinearMap.BilinForm ℝ V) {M L : Submodule ℤ V}
-
-/-- A vector is in the dual lattice exactly when its Fourier pairing is trivial on the lattice. -/
-private theorem mem_dualSubmodule_iff_forall_fourierChar_eq_one {x : V} :
-    x ∈ B.dualSubmodule M ↔ ∀ y ∈ M, Real.fourierChar (B x y) = 1 := by
-  simp only [mem_dualSubmodule, Real.fourierChar_eq_one_iff, Submodule.mem_one,
-    algebraMap_int_eq, Int.coe_castRingHom]
-  simp only [eq_comm]
 
 /-- The character of `L / (M ∩ L)` given by `y ↦ exp(2πi B(x,y))`, for `x` in the dual of `M`. -/
 private noncomputable def dualAddChar (x : B.dualSubmodule M) :
