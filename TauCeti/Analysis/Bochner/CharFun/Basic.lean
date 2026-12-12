@@ -30,7 +30,9 @@ after rotation by the phase `-t * v` (`TauCeti.integral_cos_mul_sub_eq_re_exp_mu
 These facts support integral manipulations in characteristic-function formulas and
 positive-definiteness proofs. Since the characteristic function of a nonzero finite measure on
 `ℝ` does not vanish near the origin, such a measure is not invariant under a nontrivial
-translation (`MeasureTheory.Measure.eq_of_map_add_const_eq`).
+translation (`MeasureTheory.Measure.eq_of_map_add_const_eq`). If a finite measure `P` dominates a
+measure `ν`, then `‖charFun P t‖ ≤ P(E) - ν(E) + ‖charFun ν t‖`
+(`MeasureTheory.Measure.norm_charFun_le_of_le`).
 -/
 
 public section
@@ -65,6 +67,40 @@ theorem charFun_smul_measure (c : ℝ≥0∞) (t : E) : charFun (c • μ) t = c
 theorem charFun_smul_nnreal_measure (c : ℝ≥0) (t : E) :
     charFun (c • μ) t = (c : ℝ) * charFun μ t := by
   simp [charFun_apply, NNReal.smul_def, Complex.real_smul]
+
+/-- If a finite measure `P` dominates a measure `ν`, then the characteristic function of `P` is
+bounded by the mass of `P - ν` plus the modulus of the characteristic function of `ν`:
+`‖charFun P t‖ ≤ P(E) - ν(E) + ‖charFun ν t‖`. -/
+theorem _root_.MeasureTheory.Measure.norm_charFun_le_of_le {P ν : Measure E} [IsFiniteMeasure P]
+    (hle : ν ≤ P) (t : E) :
+    ‖charFun P t‖ ≤ P.real Set.univ - ν.real Set.univ + ‖charFun ν t‖ := by
+  have : IsFiniteMeasure ν := isFiniteMeasure_of_le P hle
+  have hP : P - ν + ν = P := Measure.sub_add_cancel_of_le hle
+  -- If the kernel is not measurable for `P`, then `charFun P t` is the junk value `0`.
+  by_cases hk : AEStronglyMeasurable (fun x ↦ cexp (inner ℝ x t * I)) P
+  swap
+  · rw [charFun_apply, integral_undef fun h ↦ hk h.1, norm_zero]
+    have : ν.real Set.univ ≤ P.real Set.univ :=
+      ENNReal.toReal_mono (measure_ne_top P _) (hle Set.univ)
+    rw [← sub_nonneg] at this
+    positivity
+  have hint : Integrable (fun x ↦ cexp (inner ℝ x t * I)) P :=
+    .of_bound hk 1 (.of_forall fun x ↦ (norm_exp_ofReal_mul_I _).le)
+  have hadd : charFun P t = charFun (P - ν) t + charFun ν t := by
+    conv_lhs => rw [← hP]
+    simp only [charFun_apply]
+    exact integral_add_measure (hint.mono_measure Measure.sub_le) (hint.mono_measure hle)
+  have hsub : ‖charFun (P - ν) t‖ ≤ (P - ν).real Set.univ := by
+    rw [charFun_apply]
+    simpa using norm_integral_le_of_norm_le_const (μ := P - ν) (C := 1)
+      (.of_forall fun x ↦ (norm_exp_ofReal_mul_I _).le)
+  have hmass : P.real Set.univ = (P - ν).real Set.univ + ν.real Set.univ := by
+    conv_lhs => rw [← hP]
+    exact measureReal_add_apply
+  calc ‖charFun P t‖ ≤ (P - ν).real Set.univ + ‖charFun ν t‖ := by
+        rw [hadd]
+        exact (norm_add_le _ _).trans (by gcongr)
+    _ = P.real Set.univ - ν.real Set.univ + ‖charFun ν t‖ := by rw [hmass, add_sub_cancel_right]
 
 end Inner
 
