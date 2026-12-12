@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
+import Mathlib.Analysis.Normed.Field.ProperSpace
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Group.Cocompact
 
 /-!
@@ -35,6 +37,8 @@ additive fact underlying the compactness of the norm-one idele class group.
   at every infinite place and integral at every finite place; it is open
   (`TauCeti.GlobalNumberFields.isOpen_adeleBox`) and closed under subtraction with added radii
   (`TauCeti.GlobalNumberFields.sub_mem_adeleBox`).
+* `TauCeti.GlobalNumberFields.isCompact_closedAdeleBox`: the closed box of radius `r`, of adeles
+  of norm at most `r` at every infinite place and integral at every finite place, is compact.
 * `TauCeti.GlobalNumberFields.eq_zero_of_forall_norm_lt_one_of_mem_integralAdeles`:
   the only element of `K` whose adele has norm less than `1` at every infinite place and is
   integral at every finite place is `0`.
@@ -95,6 +99,40 @@ theorem sub_mem_adeleBox {r s : ℝ≥0} {a b : 𝔸[K]} (ha : a ∈ adeleBox K 
       (add_lt_add ((mem_adeleBox.mp ha).1 w) ((mem_adeleBox.mp hb).1 w))
   · rw [AdeleRing.snd_sub]
     exact sub_mem (mem_adeleBox.mp ha).2 (mem_adeleBox.mp hb).2
+
+/-- The *closed box of radius `r`* of adeles: absolute value at most `r` at every infinite place,
+and integral at every finite place. It contains the open box `adeleBox K r`. -/
+def closedAdeleBox (r : ℝ≥0) : Set 𝔸[K] :=
+  {a | (∀ w, ‖a.1 w‖ ≤ r) ∧ a.2 ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K}
+
+variable {K} in
+/-- An adele lies in the closed box of radius `r` exactly when its components at the infinite
+places have absolute value at most `r` and its finite part is integral. -/
+@[simp]
+theorem mem_closedAdeleBox {r : ℝ≥0} {a : 𝔸[K]} :
+    a ∈ closedAdeleBox K r ↔
+      (∀ w, ‖a.1 w‖ ≤ r) ∧ a.2 ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K :=
+  Iff.rfl
+
+variable {K} in
+/-- The open box of radius `r` lies in the closed box of radius `r`. -/
+theorem adeleBox_subset_closedAdeleBox (r : ℝ≥0) : adeleBox K r ⊆ closedAdeleBox K r :=
+  fun _ ha ↦ mem_closedAdeleBox.2 ⟨fun w ↦ ((mem_adeleBox.1 ha).1 w).le, (mem_adeleBox.1 ha).2⟩
+
+/-- The closed box of radius `r` of adeles is compact. -/
+theorem isCompact_closedAdeleBox (r : ℝ≥0) : IsCompact (closedAdeleBox K r) := by
+  have hball (w : InfinitePlace K) : IsCompact (Metric.closedBall (0 : w.Completion) r) :=
+    haveI := ProperSpace.of_nontriviallyNormedField_of_weaklyLocallyCompactSpace w.Completion
+    isCompact_closedBall 0 r
+  have hset : closedAdeleBox K r =
+      ((Set.univ.pi fun w : InfinitePlace K ↦ Metric.closedBall (0 : w.Completion) r :
+        Set (InfiniteAdeleRing K)) ×ˢ (FiniteAdeleRing.integralAdeles (𝓞 K) K : Set 𝔸ᶠ[K])) := by
+    -- membership in the product is membership of the two components
+    ext a
+    rw [mem_closedAdeleBox, Set.mem_prod, Set.mem_univ_pi, SetLike.mem_coe]
+    simp only [Metric.mem_closedBall, dist_zero_right]
+  rw [hset]
+  exact (isCompact_univ_pi hball).prod FiniteAdeleRing.isCompact_integralAdeles
 
 variable {K} in
 /-- The only element of a number field whose adele has norm less than `1` at every infinite place

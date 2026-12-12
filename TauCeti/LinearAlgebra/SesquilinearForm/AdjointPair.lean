@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Dimension.Submodule
 public import TauCeti.LinearAlgebra.Eigenspace.Anticommute
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Neg
 import Mathlib.Algebra.Polynomial.Inductions
+import Mathlib.LinearAlgebra.Eigenspace.Zero
 
 /-!
 # Generalized eigenspaces of adjoint and skew-adjoint endomorphisms
@@ -38,6 +39,13 @@ eigenspaces:
   sufficiently high power of `g - μ` gives a nondegenerate pairing between the maximal
   generalized `μ`-eigenspaces of `f` and of `g`
   (`LinearMap.IsAdjointPair.nondegenerate_domRestrict₁₂_maxGenEigenspace`);
+* over a field, for left-separating `B` on a finite-dimensional space and a simple eigenvalue `μ`
+  of `g` (a simple root of its characteristic polynomial), `B v w ≠ 0` for every nonzero `v` in
+  the maximal generalized `μ`-eigenspace of `f` and every nonzero `w` in that of `g`, since the
+  latter is the line through `w`
+  (`LinearMap.IsAdjointPair.apply_ne_zero_of_rootMultiplicity_eq_one`). For the dot product this
+  says that a left and a right eigenvector of a simple eigenvalue of a square matrix are not
+  orthogonal;
 * over a field, for nondegenerate `B` on a finite-dimensional space, `B` conjugates `g` to the
   transpose of `f` (`LinearMap.IsAdjointPair.conj_toDual_flip`). Hence `ker g` and `ker f` have
   the same dimension, so do all generalized eigenspaces of `f` and `g`
@@ -283,6 +291,28 @@ theorem nondegenerate_domRestrict₁₂_maxGenEigenspace (hB : B.Nondegenerate)
       fun v hv ↦ hw ⟨v, hv⟩
 
 end Fitting
+
+section Simple
+
+variable {K V M₂ : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+  [AddCommGroup M₂] [Module K M₂] {B : V →ₗ[K] V →ₗ[K] M₂} {f g : Module.End K V}
+
+/-- Let `f`, `g` be an adjoint pair for a left-separating `B` on a finite-dimensional space, and
+let `μ` be a simple eigenvalue of `g`, a root of multiplicity one of its characteristic
+polynomial. Then `B v w ≠ 0` for all nonzero `v` and `w` in the maximal generalized
+`μ`-eigenspaces of `f` and `g`. -/
+theorem apply_ne_zero_of_rootMultiplicity_eq_one (hB : B.SeparatingLeft)
+    (h : IsAdjointPair B B f g) {μ : K} (hμ : g.charpoly.rootMultiplicity μ = 1) {v w : V}
+    (hv : v ∈ f.maxGenEigenspace μ) (hv0 : v ≠ 0) (hw : w ∈ g.maxGenEigenspace μ)
+    (hw0 : w ≠ 0) : B v w ≠ 0 := by
+  intro hvw
+  refine hv0 (h.eq_zero_of_mem_maxGenEigenspace hB hv fun u hu ↦ ?_)
+  -- The maximal generalized `μ`-eigenspace of `g` is one-dimensional, the line through `w`.
+  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' (⟨w, hw⟩ : g.maxGenEigenspace μ)
+    (by simpa using hw0)).1 (by rw [finrank_maxGenEigenspace_eq, hμ]) ⟨u, hu⟩
+  rw [show u = c • w from congrArg Subtype.val hc.symm, map_smul, hvw, smul_zero]
+
+end Simple
 
 section Field
 

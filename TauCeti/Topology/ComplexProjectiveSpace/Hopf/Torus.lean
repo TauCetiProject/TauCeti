@@ -39,8 +39,9 @@ For the coordinate character `χ_i t = t_i`, the map `[x, z] ↦ z x_i` is then 
 identifies this line with the pullback of the tautological line of `CPⁿ` along the `i`-th
 projection, whose first Chern class is minus the hyperplane class. This is the convention
 `u_i = -h_i` for the generators of the cohomology of `BT`. The opposite action `x · t = t⁻¹ • x`
-would give instead the dual of the tautological line, of class `+h_i`. Neither identification is
-constructed here.
+would give instead the dual of the tautological line, of class `+h_i`. The first identification,
+at the level of first Chern classes, is made in
+`TauCeti.Topology.ComplexProjectiveSpace.Hopf.Tautological`.
 
 The charts are indexed by a choice `k : ι → Fin (n + 1)` of a homogeneous coordinate for every
 factor. Over the product `U_k = ∏ᵢ {X_{k i} ≠ 0}` of affine opens, the unit vectors whose

@@ -16,6 +16,7 @@ import TauCeti.Analysis.Distribution.TestFunction.Prod
 import TauCeti.Analysis.InnerProductSpace.L2.Product
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjointMaximal
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -412,7 +413,7 @@ theorem ker_subScalar_I_adjoint_cotangentHalfLineMomentum_eq_bot (hℏ : 0 < ℏ
       rw [hx, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
       exact le_mul_of_one_le_left (norm_nonneg v)
         (Real.one_le_exp (mul_nonneg (inv_nonneg.2 hℏ.le) (le_of_lt hx0)))
-    rw [memLp_const_iff two_ne_zero ENNReal.ofNat_ne_top] at hmem
+    rw [memLp_const_iff ENNReal.ofNat_ne_top] at hmem
     simp [hne, Real.volume_Ioi] at hmem
   refine (curryT).injective ?_
   rw [map_zero]
@@ -536,8 +537,8 @@ theorem not_finiteDimensional_ker_subScalar_neg_I_adjoint_cotangentHalfLineMomen
   have hT : Function.Injective T := (injective_iff_map_eq_zero T).2 fun v hv ↦
     (Lp.prodMul_eq_zero_iff.mp (by simpa [T] using congrArg Subtype.val hv)).resolve_left
       (halfLineMomentumDeficiencyVector_ne_zero hℏ)
-  refine L2.not_finiteDimensional_of_pairwise_disjoint (𝕜 := ℂ) (μ := (volume : Measure ℝ))
-    (A := fun k : ℕ ↦ Ioo (k : ℝ) (k + 1)) (fun _ ↦ measurableSet_Ioo)
+  refine TauCeti.not_finiteDimensional_Lp_of_pairwise_disjoint (𝕜 := ℂ) (E := ℂ) (p := 2)
+    (μ := (volume : Measure ℝ)) (s := fun k : ℕ ↦ Ioo (k : ℝ) (k + 1)) (fun _ ↦ measurableSet_Ioo)
     (fun _ ↦ by simp [Real.volume_Ioo]) (fun _ ↦ by simp [Real.volume_Ioo]) ?_
     (FiniteDimensional.of_injective T hT)
   intro j k hjk

@@ -8,6 +8,9 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 
+import TauCeti.Data.Rat.EqOneOrNegOnePair
+import TauCeti.GroupTheory.Commensurable
+
 /-!
 # Unitary similitudes with rational multipliers over the finite adeles of a CM field
 
@@ -32,6 +35,8 @@ transpose of a matrix `g` over `𝔸_f`. The units `Ô_ℚ^×` map to `𝔸_f^×
   congruence level `IsDedekindDomain.FiniteAdeleRing.principalLevel` of `GL_n(𝔸_f)`. Its trace on
   the unitary group is the principal level `TauCeti.principalUnitaryLevel` of `U(1_n)(𝔸_f)`.
 * A frame for `β` multiplied by `g ∈ GU` is a frame for a positive rational multiple of `β`.
+* Every element of `K(𝔑)` is a frame for `1`: if `c·g*g = ε·1` with `g` and `g⁻¹` integral, then
+  `c⁻¹` and `c` are both integers, so `c = 1`.
 
 ## Main definitions
 
@@ -44,15 +49,29 @@ transpose of a matrix `g` over `𝔸_f`. The units `Ô_ℚ^×` map to `𝔸_f^×
 * `TauCeti.finiteAdelicUnitaryGroup_le_unitarySimilitudes`: `U(1_n)(𝔸_f) ⊆ GU`.
 * `TauCeti.mem_similitudePrincipalLevel_iff_forall`: the entrywise description of `K(𝔑)`;
   `TauCeti.similitudePrincipalLevel_mono`, `TauCeti.similitudePrincipalLevel_bot`.
+* `TauCeti.inverseTranspose_map_proj_mem_range_of_mem_similitudePrincipalLevel`: `K(𝔑)` is
+  integral at every finite place.
+* `TauCeti.similitudePrincipalLevel_le_unitarySimilitudesPlus`: `K(𝔑) ⊆ GU⁺`.
+* `TauCeti.unitarySimilitudes_le_commensurator_similitudePrincipalLevel`: `GU` commensurates
+  `K(𝔑)`; `TauCeti.commensurator_subgroupOf_similitudePrincipalLevel_eq_top`: `GU` commensurates
+  the trace of `K(𝔑)` on `GU`.
 * `TauCeti.principalUnitaryLevel_eq_subgroupOf`: the unitary principal level is the trace of
   `K(𝔑)` on `U(1_n)(𝔸_f)`.
 * `TauCeti.IsFrameFor.exists_pos_isFrameFor_mul`: frames under `GU`.
+* `TauCeti.smul_star_mul_self_inv_eq`: if `c·g*g = ε·1`, then `c⁻¹·(g⁻¹)*g⁻¹ = ε⁻¹·1`.
+* `TauCeti.inv_mem_range_of_smul_star_mul_self_eq`: for nonempty `n`, if `G` is integral and
+  `c·G*G = ε·1`, then `c⁻¹` is an integer.
+* `TauCeti.isFrameFor_one_of_mem_similitudePrincipalLevel`: elements of `K(𝔑)` are frames for `1`.
 
 ## References
 
 * the folder `grh` of https://github.com/lsernau/grh-lean at commit
   72fead102f663d5c7a407964a13dc0cf9d977207 (`New.Variety.GU`, `New.Variety.GUPlus`,
   `New.Variety.levelGU`).
+* https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, file
+  `src/Lib/Shimura/HeckeTower/HeckeData.lean` (the proof of `New.Variety.eventually_isNeat`, for
+  the frames for `1`, and `New.Variety.mem_GUPlus_of_mem_levelGU`, for `K(𝔑) ⊆ GU⁺`); Apache 2.0,
+  descended from https://github.com/lsernau/grh-lean.
 -/
 
 public section
@@ -71,6 +90,40 @@ private theorem star_mul_self_eq (g : Matrix n n 𝔸ᶠ[E]) :
     star g * g = (g.map (finiteAdeleConj E : 𝔸ᶠ[E] →+* 𝔸ᶠ[E]))ᵀ * 1 * g := by
   rw [Matrix.mul_one, star_eq_transpose_map_finiteAdeleConj]
 
+/-- **Similitudes under inversion**: if `c·g*g = ε·1` for a rational `c` and `ε ∈ Ô_ℚ^×`, then
+`c⁻¹·(g⁻¹)*g⁻¹ = ε⁻¹·1`. -/
+theorem smul_star_mul_self_inv_eq {g : GL n 𝔸ᶠ[E]} {c : ℚ} {ε : (integralAdeles ℤ ℚ)ˣ}
+    (hg : algebraMap E 𝔸ᶠ[E] c • (star (g : Matrix n n 𝔸ᶠ[E]) * g) =
+      (zhatUnitsMap E ε : 𝔸ᶠ[E]) • 1) :
+    algebraMap E 𝔸ᶠ[E] (c⁻¹ : ℚ) •
+        (star (↑g⁻¹ : Matrix n n 𝔸ᶠ[E]) * (↑g⁻¹ : Matrix n n 𝔸ᶠ[E])) =
+      (zhatUnitsMap E ε⁻¹ : 𝔸ᶠ[E]) • 1 := by
+  -- for `c = 0` the hypothesis says `0 = ε·1`, which only holds for empty `n`
+  rcases eq_or_ne c 0 with rfl | hc
+  · rcases isEmpty_or_nonempty n with hn | ⟨⟨i⟩⟩
+    · exact Subsingleton.elim _ _
+    · have h0 : (0 : 𝔸ᶠ[E]) = zhatUnitsMap E ε := by
+        simpa [-coe_zhatUnitsMap] using congr_fun₂ hg i i
+      have : Nontrivial 𝔸ᶠ[E] :=
+        (FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E)).nontrivial
+      exact absurd h0.symm (zhatUnitsMap E ε).ne_zero
+  set g' : Matrix n n 𝔸ᶠ[E] := ↑g⁻¹
+  -- conjugating `c·g*g = ε·1` by `g' = g⁻¹` gives `ε·g'*g' = c·1`
+  have h : (zhatUnitsMap E ε : 𝔸ᶠ[E]) • (star g' * g') = algebraMap E 𝔸ᶠ[E] c • 1 := by
+    rw [star_mul_self_eq] at hg ⊢
+    exact smul_transpose_map_mul_mul_eq_of_mul_eq_one _ g.mul_inv hg
+  -- the scalars `c⁻¹ c` and `ε⁻¹ ε` are both `1`
+  have hca : algebraMap E 𝔸ᶠ[E] (c⁻¹ : ℚ) * algebraMap E 𝔸ᶠ[E] c = 1 := by
+    simp [← map_mul, hc]
+  have hε : (zhatUnitsMap E ε⁻¹ : 𝔸ᶠ[E]) * zhatUnitsMap E ε = 1 := by
+    rw [map_inv, Units.inv_mul]
+  calc algebraMap E 𝔸ᶠ[E] (c⁻¹ : ℚ) • (star g' * g')
+      = (algebraMap E 𝔸ᶠ[E] (c⁻¹ : ℚ) * zhatUnitsMap E ε⁻¹) •
+          ((zhatUnitsMap E ε : 𝔸ᶠ[E]) • (star g' * g')) := by
+        simp only [smul_smul, mul_assoc, hε, mul_one]
+    _ = (zhatUnitsMap E ε⁻¹ : 𝔸ᶠ[E]) • 1 := by
+        simp only [h, smul_smul, mul_right_comm _ _ (algebraMap E 𝔸ᶠ[E] c), hca, one_mul]
+
 variable (E n) in
 /-- The **unitary similitudes with rational multipliers** `GU ⊆ GL_n(𝔸_f)`: the `g` with
 `c·g*g = ε·1` for some rational `c > 0` and some `ε ∈ Ô_ℚ^×`. This is the subgroup of the unitary
@@ -88,18 +141,7 @@ def unitarySimilitudes : Subgroup (GL n 𝔸ᶠ[E]) where
       smul_transpose_map_mul_mul_mul_eq _ hg hh
   inv_mem' := by
     rintro g ⟨c, hc, ε, hg⟩
-    refine ⟨c⁻¹, inv_pos.mpr hc, ε⁻¹, ?_⟩
-    set g' : Matrix n n 𝔸ᶠ[E] := ↑g⁻¹
-    have h : (zhatUnitsMap E ε : 𝔸ᶠ[E]) • (star g' * g') = algebraMap E 𝔸ᶠ[E] c • 1 := by
-      rw [star_mul_self_eq] at hg ⊢
-      exact smul_transpose_map_mul_mul_eq_of_mul_eq_one _ g.mul_inv hg
-    have hca : algebraMap E 𝔸ᶠ[E] (c⁻¹ : ℚ) * algebraMap E 𝔸ᶠ[E] c = 1 := by
-      simp [← map_mul, hc.ne']
-    calc algebraMap E 𝔸ᶠ[E] (c⁻¹ : ℚ) • (star g' * g')
-        = (algebraMap E 𝔸ᶠ[E] (c⁻¹ : ℚ) * ↑(zhatUnitsMap E ε)⁻¹) •
-            ((zhatUnitsMap E ε : 𝔸ᶠ[E]) • (star g' * g')) := by
-          rw [smul_smul, mul_assoc, Units.inv_mul, mul_one]
-      _ = _ := by rw [h, smul_smul, mul_right_comm, hca, one_mul, map_inv]
+    exact ⟨c⁻¹, inv_pos.mpr hc, ε⁻¹, smul_star_mul_self_inv_eq hg⟩
 
 theorem mem_unitarySimilitudes_iff {g : GL n 𝔸ᶠ[E]} :
     g ∈ unitarySimilitudes E n ↔ ∃ c : ℚ, 0 < c ∧ ∃ ε : (integralAdeles ℤ ℚ)ˣ,
@@ -153,6 +195,12 @@ the intersection of `GU` with the principal congruence level `principalLevel E n
 def similitudePrincipalLevel (𝔑 : Ideal (𝓞 E)) : Subgroup (GL n 𝔸ᶠ[E]) :=
   unitarySimilitudes E n ⊓ principalLevel E n 𝔑
 
+variable (E n) in
+/-- The principal level `K(𝔑)` is, by definition, `GU ⊓ principalLevel E n 𝔑`. -/
+theorem similitudePrincipalLevel_def (𝔑 : Ideal (𝓞 E)) :
+    similitudePrincipalLevel E n 𝔑 = unitarySimilitudes E n ⊓ principalLevel E n 𝔑 :=
+  (rfl)
+
 theorem mem_similitudePrincipalLevel_iff {𝔑 : Ideal (𝓞 E)} {g : GL n 𝔸ᶠ[E]} :
     g ∈ similitudePrincipalLevel E n 𝔑 ↔
       g ∈ unitarySimilitudes E n ∧ g ∈ principalLevel E n 𝔑 :=
@@ -168,9 +216,31 @@ theorem mem_similitudePrincipalLevel_iff_forall {𝔑 : Ideal (𝓞 E)} {g : GL 
             integralAdeles (𝓞 E) E) ∈ completedIdeal E 𝔑 := by
   rw [mem_similitudePrincipalLevel_iff, mem_principalLevel_iff]
 
+/-- **`K(𝔑)` is integral at every finite place**: for `κ ∈ K(𝔑)` and a finite place `w` of `E`,
+the inverse transpose `(κ_wᵀ)⁻¹` of the component of `κ` at `w` lies in `GL_n(𝒪_w)`, the image of
+`GL_n(𝒪_w) → GL_n(E_w)`. -/
+theorem inverseTranspose_map_proj_mem_range_of_mem_similitudePrincipalLevel {𝔑 : Ideal (𝓞 E)}
+    {κ : GL n 𝔸ᶠ[E]} (hκ : κ ∈ similitudePrincipalLevel E n 𝔑) {w : HeightOneSpectrum (𝓞 E)} :
+    GeneralLinearGroup.inverseTranspose
+        (GeneralLinearGroup.map (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E) κ) ∈
+      (GeneralLinearGroup.map (n := n)
+        (algebraMap (w.adicCompletionIntegers E) (w.adicCompletion E))).range := by
+  have hκ₀ : κ ∈ (FiniteAdeleRing.integralGL E n (R := 𝓞 E)).range := by
+    rw [← principalLevel_top]
+    exact principalLevel_mono E _ le_top (mem_similitudePrincipalLevel_iff.1 hκ).2
+  exact (GeneralLinearGroup.inverseTranspose_mem_range_map_subtype_iff
+    (w.adicCompletionIntegers E).toSubring).2 (mem_range_integralGL_iff_forall_place.1 hκ₀ w)
+
 theorem similitudePrincipalLevel_le (𝔑 : Ideal (𝓞 E)) :
     similitudePrincipalLevel E n 𝔑 ≤ unitarySimilitudes E n :=
   inf_le_left
+
+/-- The principal level lies in `GU⁺`: an element of `K(𝔑)` has integral inverse. -/
+theorem similitudePrincipalLevel_le_unitarySimilitudesPlus (𝔑 : Ideal (𝓞 E)) :
+    (similitudePrincipalLevel E n 𝔑).toSubmonoid ≤ unitarySimilitudesPlus E n := fun _ hg ↦
+  let ⟨hGU, _, hinv, _⟩ :=
+    mem_similitudePrincipalLevel_iff_forall.mp ((Subgroup.mem_toSubmonoid _ _).mp hg)
+  mem_unitarySimilitudesPlus_iff.mpr ⟨hGU, hinv⟩
 
 variable (E n) in
 /-- `K(𝔐) ≤ K(𝔑)` whenever `𝔐 ⊆ 𝔑`. -/
@@ -183,6 +253,30 @@ variable (E n) in
 theorem similitudePrincipalLevel_bot : similitudePrincipalLevel E n ⊥ = ⊥ := by
   rw [similitudePrincipalLevel, principalLevel_bot, inf_bot_eq]
 
+open Subgroup.Commensurable in
+/-- **Unitary similitudes commensurate the principal level**: every `g ∈ GU` commensurates
+`K(𝔑)`. The whole of `GL_n(𝔸_f)` commensurates `principalLevel E n 𝔑`
+(`IsDedekindDomain.FiniteAdeleRing.commensurator_principalLevel_eq_top`), and an element of `GU`
+commensurates `GU` itself, hence the intersection. -/
+theorem unitarySimilitudes_le_commensurator_similitudePrincipalLevel (𝔑 : Ideal (𝓞 E)) :
+    unitarySimilitudes E n ≤ commensurator (similitudePrincipalLevel E n 𝔑) := by
+  rw [similitudePrincipalLevel_def]
+  refine (le_inf (Subgroup.le_commensurator _) ?_).trans
+    (Subgroup.commensurator_inf_commensurator_le_commensurator_inf _ _)
+  rw [commensurator_principalLevel_eq_top]
+  exact le_top
+
+open Subgroup.Commensurable in
+/-- **`GU` commensurates the principal level inside `GU`**: every element of `GU` commensurates the
+trace `K(𝔑) ∩ GU` of `K(𝔑)` on `GU`, as a subgroup of `GU`. -/
+@[simp]
+theorem commensurator_subgroupOf_similitudePrincipalLevel_eq_top (𝔑 : Ideal (𝓞 E)) :
+    commensurator ((similitudePrincipalLevel E n 𝔑).subgroupOf (unitarySimilitudes E n)) = ⊤ := by
+  rw [← comap_commensurator_map (unitarySimilitudes E n).subtype_injective,
+    Subgroup.subgroupOf_map_subtype, inf_of_le_left (similitudePrincipalLevel_le 𝔑), eq_top_iff]
+  exact fun g _ ↦ Subgroup.mem_comap.mpr
+    (unitarySimilitudes_le_commensurator_similitudePrincipalLevel 𝔑 g.property)
+
 variable (E n) in
 /-- The principal level `principalUnitaryLevel E n 𝔑` of the finite adelic unitary group is the
 trace of `similitudePrincipalLevel E n 𝔑` on `U(1_n)(𝔸_f) ⊆ GU`. -/
@@ -193,5 +287,50 @@ theorem principalUnitaryLevel_eq_subgroupOf (𝔑 : Ideal (𝓞 E)) :
   rw [principalUnitaryLevel_def, Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf,
     similitudePrincipalLevel, Subgroup.mem_inf, principalLevel_eq_map_ker,
     and_iff_right (finiteAdelicUnitaryGroup_le_unitarySimilitudes g.property)]
+
+/-- For nonempty `n`, if `G` has integral entries and `c G* G = ε·1` with `c ∈ ℚ` and
+`ε ∈ Ô_ℚ^×`, then `c⁻¹` is an integer. -/
+theorem inv_mem_range_of_smul_star_mul_self_eq [Nonempty n] {G : Matrix n n 𝔸ᶠ[E]}
+    (hG : ∀ i j, G i j ∈ integralAdeles (𝓞 E) E) {c : ℚ} {ε : (integralAdeles ℤ ℚ)ˣ}
+    (h : algebraMap E 𝔸ᶠ[E] c • (star G * G) = (zhatUnitsMap E ε : 𝔸ᶠ[E]) • 1) :
+    c⁻¹ ∈ (algebraMap ℤ ℚ).range := by
+  -- for `c = 0` the conclusion holds as `0⁻¹ = 0`
+  rcases eq_or_ne c 0 with rfl | hc
+  · exact ⟨0, by simp⟩
+  let i := Classical.arbitrary n
+  have hd : algebraMap E 𝔸ᶠ[E] c * (star G * G) i i = zhatUnitsMap E ε := by
+    simpa using congr_fun₂ h i i
+  have hii : (star G * G) i i ∈ integralAdeles (𝓞 E) E := by
+    rw [Matrix.mul_apply]
+    exact sum_mem fun k _ ↦
+      mul_mem (by rw [star_apply]; exact star_mem_integralAdeles_iff.2 (hG k i)) (hG k i)
+  -- `c⁻¹ = (G* G)ᵢᵢ ε⁻¹` is integral
+  have hc' : algebraMap E 𝔸ᶠ[E] ((c⁻¹ : ℚ) : E) = (star G * G) i i * zhatUnitsMap E ε⁻¹ := by
+    rw [map_inv, Units.eq_mul_inv_iff_mul_eq, ← hd]
+    simp [← mul_assoc, ← map_mul, hc]
+  obtain ⟨z, hz⟩ := (algebraMap_mem_integralAdeles_iff _).1
+    (by rw [hc']; exact mul_mem hii (zhatUnitsMap_mem_integralAdeles _))
+  have hint : IsIntegral ℤ ((c⁻¹ : ℚ) : E) := by
+    rw [← hz]
+    exact RingOfIntegers.isIntegral_coe z
+  exact IsIntegrallyClosed.isIntegral_iff.1 (isIntegral_ratCast_iff.1 hint)
+
+/-- **Elements of the principal level are frames for `1`**: every `g ∈ K(𝔑)` satisfies
+`g*g = ε·1` for some `ε ∈ Ô_ℚ^×`. -/
+theorem isFrameFor_one_of_mem_similitudePrincipalLevel {𝔑 : Ideal (𝓞 E)} {g : GL n 𝔸ᶠ[E]}
+    (hg : g ∈ similitudePrincipalLevel E n 𝔑) : IsFrameFor E 1 g := by
+  rw [isFrameFor_iff, Matrix.map_one _ (map_zero _) (map_one _), Matrix.mul_one]
+  rcases isEmpty_or_nonempty n with hn | hn
+  · exact ⟨1, Subsingleton.elim _ _⟩
+  obtain ⟨hGU, hG, hG', -⟩ := mem_similitudePrincipalLevel_iff_forall.1 hg
+  obtain ⟨c, hc, ε, h⟩ := mem_unitarySimilitudes_iff.1 hGU
+  -- as `g` and `g⁻¹` are integral, `c⁻¹` and `c = (c⁻¹)⁻¹` are integers, and `c > 0` gives `c = 1`
+  obtain ⟨k, hk⟩ := inv_mem_range_of_smul_star_mul_self_eq hG h
+  obtain ⟨m, hm⟩ := inv_mem_range_of_smul_star_mul_self_eq hG' (smul_star_mul_self_inv_eq h)
+  have hc1 : c⁻¹ = 1 := by
+    rcases Rat.eq_one_or_neg_one_pair_of_mul_eq_one ⟨k, by simpa using hk⟩ ⟨m, by simpa using hm⟩
+      (mul_inv_cancel₀ (inv_ne_zero hc.ne')) with h1 | h1 <;> linarith [inv_pos.2 hc, h1.1]
+  refine ⟨ε, ?_⟩
+  rwa [inv_eq_one.1 hc1, Rat.cast_one, map_one, one_smul] at h
 
 end TauCeti

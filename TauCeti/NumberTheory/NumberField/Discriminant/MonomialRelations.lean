@@ -171,8 +171,8 @@ theorem span_intPoints_monomialRelations_eq_ker :
     rw [SetLike.mem_coe, LinearMap.mem_ker]
     funext τ
     -- The coefficients of `φ z` are the entries of `z`.
-    have hcoeff (s : {s : σ →₀ ℕ // s.degree ≤ d}) : (φ z : MvPolynomial σ ℂ).coeff s = z s := by
-      rw [← basisRestrictTotalDegree_repr_apply, ← Module.Basis.equivFun_apply, e.apply_symm_apply]
+    have hcoeff (s : {s : σ →₀ ℕ // s.degree ≤ d}) : (φ z : MvPolynomial σ ℂ).coeff s = z s :=
+      coeff_basisRestrictTotalDegree_equivFun_symm d _ s
     rw [firstJetValueMap_apply, Pi.zero_apply, ← aeval_eq_eval,
       aeval_eq_sum_coeff_smul_prod_of_mem_restrictTotalDegree _ (φ z).property]
     simpa [hcoeff, map_sum, map_finsuppProd, Rat.smul_def] using congrArg τ hz

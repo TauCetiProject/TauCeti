@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Monoid.Unbundled.Defs
 public import Mathlib.Algebra.Order.ZeroLEOne
 public import Mathlib.Data.Nat.Choose.Cast
+public import Mathlib.Data.Nat.Choose.Central
 import Mathlib.Data.Nat.Cast.Commute
 import Mathlib.Data.Rat.Cast.CharZero
 import Mathlib.Tactic.Linarith
@@ -28,7 +29,8 @@ strict log-concavity of consecutive binomial coefficients.
 
 In a characteristic-zero division semiring, `Nat.cast_choose_add_one_div_cast_choose` and
 `Nat.cast_choose_add_two_div_cast_choose` give the ratios of binomial coefficients obtained by
-raising both indices by one or by two.
+raising both indices by one or by two. `Nat.cast_centralBinom_succ` gives the ratio of
+successive central binomial coefficients.
 -/
 
 public section
@@ -114,5 +116,17 @@ theorem cast_choose_add_two_div_cast_choose {n k : ℕ} (hk : k ≤ n) :
   simpa using congrArg (NNRat.cast : ℚ≥0 → K) h
 
 end DivisionSemiring
+
+/-- The ratio of successive central binomial coefficients, cast to a division semiring of
+characteristic zero: `C(2n + 2, n + 1) = 2 (2n + 1) / (n + 1) · C(2n, n)`. -/
+theorem cast_centralBinom_succ {K : Type*} [DivisionSemiring K] [CharZero K] (n : ℕ) :
+    ((n + 1).centralBinom : K) = 2 * (2 * n + 1) / (n + 1) * n.centralBinom := by
+  have h : ((n + 1).centralBinom : K) * (n + 1) = 2 * (2 * n + 1) * n.centralBinom := by
+    exact_mod_cast (mul_comm _ _).trans (succ_mul_centralBinom_succ n)
+  -- `(n + 1)⁻¹` commutes with the cast of `C(2n, n)`, so the inverse moves to the right.
+  have hc : Commute ((n + 1 : K)⁻¹) n.centralBinom := by
+    exact_mod_cast (Nat.cast_commute (α := K) (n + 1) n.centralBinom).inv_left₀
+  rw [div_eq_mul_inv, mul_assoc, hc.eq, ← mul_assoc, ← h,
+    mul_inv_cancel_right₀ (Nat.cast_add_one_ne_zero n)]
 
 end Nat

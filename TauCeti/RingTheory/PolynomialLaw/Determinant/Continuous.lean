@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.Comap
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.Mul
 public import Mathlib.Topology.Algebra.Ring.Basic
+public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Topology.Instances.Matrix
 import TauCeti.RingTheory.PolynomialLaw.Determinant.Reconstruction
 import TauCeti.Topology.Instances.Matrix
@@ -19,7 +20,7 @@ Let `G` be a monoid and `A` a commutative ring, each with a topology. A determin
 monoid algebra `A[G]` is *continuous* if every coefficient of its characteristic polynomial
 `g ↦ χ_D(g, X)` is a continuous function on `G`. When negation on `A` is continuous, for
 instance over a topological ring, this is continuity of every characteristic coefficient
-`g ↦ Λᵢ(g)`.
+`g ↦ Λᵢ(g)`. When `A` is discrete, it is local constancy of `g ↦ χ_D(g, X)`.
 
 Every determinant on a discrete monoid is continuous, and so is `det ∘ ρ` for a matrix
 representation `ρ` continuous on `G`. Continuity is preserved by restriction along a continuous
@@ -37,7 +38,8 @@ determine a continuous determinant on that Galois group.
 ## Main declarations
 
 * `TauCeti.Determinant.IsContinuous`: continuity of a determinant on `A[G]`, with
-  `isContinuous_iff` and, over a topological ring, `isContinuous_iff_continuous_charCoeff`.
+  `isContinuous_iff`, over a topological ring `isContinuous_iff_continuous_charCoeff`, and over a
+  discrete ring `isContinuous_iff_isLocallyConstant_charpoly`.
 * `TauCeti.Determinant.isContinuous_of_discreteTopology`,
   `TauCeti.Determinant.isContinuous_algHomDet`, `TauCeti.Determinant.IsContinuous.comap`,
   `TauCeti.Determinant.IsContinuous.mul`, `TauCeti.Determinant.IsContinuous.twist`: examples and
@@ -117,6 +119,25 @@ theorem isContinuous_iff_continuous_charCoeff [ContinuousNeg A]
     split_ifs
     · exact hsign (h _) _
     · exact continuous_const
+
+/-- Over a discrete ring, a determinant on `A[G]` is continuous if and only if its characteristic
+polynomial `g ↦ χ_D(g, X)` is locally constant. -/
+theorem isContinuous_iff_isLocallyConstant_charpoly [DiscreteTopology A]
+    {D : Determinant A (MonoidAlgebra A G) d} :
+    D.IsContinuous ↔ IsLocallyConstant fun g : G ↦ D.charpoly (MonoidAlgebra.of A G g) := by
+  refine ⟨fun hD ↦ (IsLocallyConstant.iff_eventually_eq _).2 fun g ↦ ?_, fun hD ↦
+    isContinuous_iff.2 fun i ↦ (hD.comp fun p : A[X] ↦ p.coeff i).continuous⟩
+  -- The coefficients of degree at most `d` are locally constant, and the others vanish.
+  have hcoeff (i : ℕ) : ∀ᶠ g' in nhds g, (D.charpoly (MonoidAlgebra.of A G g')).coeff i =
+      (D.charpoly (MonoidAlgebra.of A G g)).coeff i :=
+    ((IsLocallyConstant.iff_continuous _).2 (isContinuous_iff.1 hD i)).eventually_eq g
+  filter_upwards [(Finset.eventually_all (Finset.range (d + 1))).2 fun i _ ↦ hcoeff i]
+    with g' hg'
+  ext i
+  rcases le_or_gt i d with hi | hi
+  · exact hg' i (Finset.mem_range.2 (Nat.lt_succ_of_le hi))
+  · rw [coeff_eq_zero_of_natDegree_lt ((D.charpoly_natDegree_le _).trans_lt hi),
+      coeff_eq_zero_of_natDegree_lt ((D.charpoly_natDegree_le _).trans_lt hi)]
 
 /-- The determinant `det ∘ ρ` of a matrix representation `ρ` of `A[G]` is continuous when
 `g ↦ ρ g` is continuous for the entrywise topology on matrices. -/

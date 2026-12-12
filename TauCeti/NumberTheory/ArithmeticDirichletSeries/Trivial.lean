@@ -182,7 +182,7 @@ private theorem rat_normFiber_subsingleton (n : ℕ) :
 
 private theorem rat_normFiber_nonempty (n : ℕ) :
     Nonempty {I : Ideal (𝓞 ℚ) // Ideal.absNorm I = n} := by
-  refine ⟨⟨(Ideal.span {(n : ℤ)}).map Rat.ringOfIntegersEquiv.symm, ?_⟩⟩
+  refine ⟨⟨(Ideal.span {(n : ℤ)}).map (Rat.ringOfIntegersEquiv.symm : ℤ →+* 𝓞 ℚ), ?_⟩⟩
   rw [Ideal.absNorm_map_of_ringEquiv, Ideal.absNorm_span_singleton]
   simp
 

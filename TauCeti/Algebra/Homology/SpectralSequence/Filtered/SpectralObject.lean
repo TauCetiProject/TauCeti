@@ -471,6 +471,15 @@ lemma coe_le_coe_of_eq_add_one {i₁ i₂ q : ℤ} (hi₁ : i₁ = q) (hi₂ : i
 abbrev _root_.TauCeti.eIntHomOfLE {a b : ℤ} (h : a ≤ b) : (a : EInt) ⟶ (b : EInt) :=
   homOfLE (WithBotTop.coe_le_coe.mpr h)
 
+/-- A functor out of `EInt` sends the composite of `TauCeti.eIntHomOfLE hab` and
+`TauCeti.eIntHomOfLE hbc` to the image of `TauCeti.eIntHomOfLE (hab.trans hbc)`. -/
+@[reassoc]
+lemma _root_.CategoryTheory.Functor.map_eIntHomOfLE_comp {D : Type*} [Category* D]
+    (G : EInt ⥤ D) {a b c : ℤ} (hab : a ≤ b) (hbc : b ≤ c) :
+    G.map (TauCeti.eIntHomOfLE hab) ≫ G.map (TauCeti.eIntHomOfLE hbc) =
+      G.map (TauCeti.eIntHomOfLE (hab.trans hbc)) := by
+  rw [← G.map_comp, homOfLE_comp]
+
 variable (F : EInt ⥤ CochainComplex C ℤ)
 
 /-- The spectral sequence of a functor `F : EInt ⥤ CochainComplex C ℤ`, starting on page `2`

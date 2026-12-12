@@ -43,16 +43,21 @@ appears, with return map `Q = D₂ D₁` the derivative of `φ₁²` at `q`. The
   `ι`, as soon as `0 ≤ det (1 + Q)` (`TauCeti.torusWeight_coverTwistSign_ker_orbitTorusTwistSign`).
   The untwisted sign of that double cover is `sgn det (1 - P₀²)`, and its twist index is `0`,
   because the sign characters of the double cover that are restrictions are nontrivial on `S¹`.
-  The condition on `det (1 + Q)` is not implied by the index; it holds close to the bifurcation,
-  since `Q` is then close to `P²` for a return map `P` with eigenvalue `-1`, and
+  The condition on `det (1 + Q)` is not implied by the index of the second iterates. It is
+  implied by the index of the fourth iterates, which counts the four-fold covers of the torus of
+  `p₀`, when the fixed points of `φ_τ⁴` in `U` form a compact set and, at `τ = 0` and `τ = 1`, no
+  orbit of period four passes through `U`; for instance when no orbit of period four passes
+  through `U` along the homotopy (`ContinuousMap.Homotopy.IsPeriodDoubling.det_one_add_comp_pos`).
+  For area-preserving maps it is also expected close to the bifurcation for another reason, since
+  `Q` should be close to `P²` for a return map `P` with eigenvalue `-1` (not formalized here), and
   `det (1 + P²) = 4` (`TauCeti.eventually_det_one_add_pos_of_det_one_add_eq_zero`).
 
 Together, the weighted count is unchanged when the torus of `p₀` is replaced by the tori of `p₁` and
-of `{q, φ₁ q}`, all with the labels that their return maps prescribe
-(`TauCeti.configurationCount_insert_eq_insert_insert_of_isPeriodDoubling`). For instance an
-elliptic fixed point, of local series `1 / (1 - t)`, becomes negative hyperbolic, of series
-`1 + t`, and sheds an elliptic orbit of period two, of series `1 / (1 - t²)`. Read backwards, the
-same statement covers an orbit of period two dying into a fixed point.
+of `{q, φ₁ q}`, all with the labels that their return maps prescribe, under these conditions on
+the fourth iterates (`TauCeti.configurationCount_insert_eq_insert_insert_of_isPeriodDoubling`).
+For instance an elliptic fixed point, of local series `1 / (1 - t)`, becomes negative hyperbolic,
+of series `1 + t`, and sheds an elliptic orbit of period two, of series `1 / (1 - t²)`. Read
+backwards, the same statement covers an orbit of period two dying into a fixed point.
 
 As in `TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Weight`, the labels here are those that
 the signs of `det (1 ∓ P)` prescribe; that these are the determinant signs of the twisted normal
@@ -97,16 +102,9 @@ theorem orbitTorusTwistSign_eq_update_neg [DecidableEq (ℤ × ℤ →+ ZMod 2)]
     orbitTorusTwistSign P₁ = Function.update (orbitTorusTwistSign P₀)
       (prodIntAddMonoidHomEquiv (ZMod 2) (0, 1))
       (-orbitTorusTwistSign P₀ (prodIntAddMonoidHomEquiv (ZMod 2) (0, 1))) := by
-  funext χ
-  obtain ⟨⟨a, b⟩, rfl⟩ := (prodIntAddMonoidHomEquiv (ZMod 2)).surjective χ
-  rw [Function.update_apply]
-  simp only [EmbeddingLike.apply_eq_iff_eq, Prod.mk.injEq, orbitTorusTwistSign_def,
-    prodIntAddMonoidHomEquiv_apply, one_smul, zero_smul, add_zero, zero_add, h₁, h₂]
-  -- A case check over the values of the character and the two signs.
-  generalize SignType.sign (1 - P₀).det = x
-  generalize SignType.sign (1 + P₀).det = y
-  revert a b x y
-  decide
+  rw [orbitTorusTwistSign_eq_update_update P₀, h₁, h₂,
+    orbitTorusTwistSign_prodIntAddMonoidHomEquiv_zero_one, ← orbitTorusTwistSign_zero,
+    Function.update_eq_self]
 
 /-- **The weight of the double cover of an orbit torus along the orbit.** Let `ι` be the sign
 character of `S¹ × γ` nontrivial on the orbit `γ` only. If `sgn det (1 - Q) = sgn det (1 - P²)`
@@ -129,10 +127,9 @@ theorem torusWeight_coverTwistSign_ker_orbitTorusTwistSign [IsStrictOrderedRing 
   have hχι : χ ≠ ι := fun h ↦ by simpa [χ, ι] using DFunLike.congr_fun h (1, 0)
   congr 1
   · -- The untwisted sign of the double cover is `sgn det (1 - P) * sgn det (1 + P)`.
-    have hsι : orbitTorusTwistSign P ι = SignType.sign (1 + P).det := by
-      simp [orbitTorusTwistSign_def, ι]
-    rw [coverTwistSign_ker_zero hι, hsι, ← orbitTorusTwistSign_sq_zero,
-      orbitTorusTwistSign_zero (P ^ 2), orbitTorusTwistSign_zero Q, hQ]
+    rw [coverTwistSign_ker_zero hι, orbitTorusTwistSign_prodIntAddMonoidHomEquiv_zero_one,
+      ← orbitTorusTwistSign_sq_zero, orbitTorusTwistSign_zero (P ^ 2), orbitTorusTwistSign_zero Q,
+      hQ]
   · -- The twist indices vanish: `χ` and `χ + ι` are nontrivial on the circle.
     refine Fin.ext ?_
     rw [val_twistLabel, val_twistLabel, twistIndex_coverTwistSign_ker (by simp) hι hχ₀ hχι,
@@ -163,19 +160,27 @@ variable {ι G : Type*} [AddCommGroup G] {r : ι → ι → Prop} {cls : ι → 
 maps of the plane undergoing a period doubling on `U` (`ContinuousMap.Homotopy.IsPeriodDoubling`),
 from the fixed point `p₀` of `φ₀`, with derivative `P₀`, to the fixed point `p₁` of `φ₁`, with
 derivative `P₁`, and the orbit `{q, φ₁ q}` of period two of `φ₁`, with derivatives `D₁` at `q`
-and `D₂` at `φ₁ q`, all nondegenerate as fixed points of the second iterates, and suppose
-`0 ≤ det (1 + D₂ D₁)`, as holds close to the bifurcation. Let `c`, `c'` and `d` be tori outside `s`
-weighted by the labels that the return maps `P₀`, `P₁` and `D₂ D₁` prescribe: `c'` of the class of
-`c` and `d` of twice that class, compatible with each other and with the same compatibility with
-the candidates of `s` as `c`. If the candidates have positive area `ω`, with finitely many of area
-at most `ω A`, then replacing `c` by `c'` and `d` does not change the count in class `A`. -/
+and `D₂` at `φ₁ q`, all nondegenerate as fixed points of the fourth iterates, and suppose that the
+points `(τ, z)` of `[0, 1] × U` with `φ_τ⁴ z = z` form a compact set, every point of `U` fixed by
+`φ₀⁴` is fixed by `φ₀²`, and every point of `U` fixed by `φ₁⁴` is fixed by `φ₁²`, as holds for
+instance when no orbit of period four passes through `U` along the homotopy. Let `c`, `c'` and
+`d` be tori outside `s` weighted by the labels that the return maps `P₀`, `P₁` and `D₂ D₁`
+prescribe: `c'` of the class of `c` and `d` of twice that class, compatible with each other and with
+the same compatibility with the candidates of `s` as `c`. If the candidates have positive area `ω`,
+with finitely many of area at most `ω A`, then replacing `c` by `c'` and `d` does not change the
+count in class `A`. -/
 theorem configurationCount_insert_eq_insert_insert_of_isPeriodDoubling
     {φ₀ φ₁ : C(Fin 2 → ℝ, Fin 2 → ℝ)} {Φ : φ₀.Homotopy φ₁} {U : Opens (Fin 2 → ℝ)}
     {p₀ p₁ q : Fin 2 → ℝ} (hΦ : Φ.IsPeriodDoubling U p₀ p₁ q)
+    (hK : IsCompact {x : unitInterval × U |
+      Φ (x.1, Φ (x.1, Φ (x.1, Φ (x.1, (x.2 : Fin 2 → ℝ))))) = x.2})
+    (h₀ : ∀ z ∈ U, φ₀ (φ₀ (φ₀ (φ₀ z))) = z → φ₀ (φ₀ z) = z)
+    (h₁ : ∀ z ∈ U, φ₁ (φ₁ (φ₁ (φ₁ z))) = z → φ₁ (φ₁ z) = z)
     {P₀ P₁ D₁ D₂ : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ} (hP₀ : HasFDerivAt φ₀ P₀ p₀)
     (hP₁ : HasFDerivAt φ₁ P₁ p₁) (hD₁ : HasFDerivAt φ₁ D₁ q) (hD₂ : HasFDerivAt φ₁ D₂ (φ₁ q))
-    (hP₀' : (1 - P₀ ∘L P₀).det ≠ 0) (hP₁' : (1 - P₁ ∘L P₁).det ≠ 0)
-    (hD : (1 - D₂ ∘L D₁).det ≠ 0) (hD' : 0 ≤ (1 + D₂ ∘L D₁).det)
+    (hP₀' : (1 - (P₀ ∘L P₀) ∘L (P₀ ∘L P₀)).det ≠ 0)
+    (hP₁' : (1 - (P₁ ∘L P₁) ∘L (P₁ ∘L P₁)).det ≠ 0)
+    (hD : (1 - (D₂ ∘L D₁) ∘L (D₂ ∘L D₁)).det ≠ 0)
     {c c' d : ι} (hc : c ∉ s) (hc' : c' ∉ s) (hd : d ∉ s)
     (hr : r c' d ∧ r d c') (hcls' : cls c' = cls c) (hclsd : cls d = 2 • cls c)
     (hcomp' : ∀ e ∈ s, r c' e ∧ r e c' ↔ r c e ∧ r e c)
@@ -200,19 +205,26 @@ theorem configurationCount_insert_eq_insert_insert_of_isPeriodDoubling
   classical
   set ι₀ := prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)
   have hι₀ : ι₀ ≠ 0 := fun h ↦ by simpa [ι₀] using DFunLike.congr_fun h (0, 1)
+  -- `det (1 + D₂ D₁) ≥ 0`, from the fixed-point index of the fourth iterates.
+  have hD' := (hΦ.det_one_add_comp_pos hK h₀ h₁ hP₀ hP₁ hD₁ hD₂ hP₀' hP₁' hD).le
+  -- The points are nondegenerate fixed points of the second iterates.
+  replace hP₀' := ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₀'
+  replace hP₁' := ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₁'
+  replace hD := ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hD
   -- The signs of the return maps, from the fixed-point index.
   have h₂ := hΦ.sign_det_one_add_eq_neg hP₀ hP₁ hD₁ hD₂ hP₀' hP₁' hD
   have h₃ := hΦ.sign_det_one_sub_comp_eq hP₀ hP₁ hD₁ hD₂ hP₀' hP₁' hD
-  rw [ContinuousLinearMap.det_one_sub_comp_self] at hP₀' hP₁'
-  have h₁ := hΦ.sign_det_one_sub_eq hP₀ hP₁ (left_ne_zero_of_mul hP₀') (left_ne_zero_of_mul hP₁')
+  -- The torus of `p₀` is nondegenerate, since `det (1 - P₀) ≠ 0` and `det (1 + P₀) ≠ 0`.
+  have hsub := ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₀'
+  have hadd := ContinuousLinearMap.det_one_add_ne_zero_of_comp_self hP₀'
+  have h₁ := hΦ.sign_det_one_sub_eq hP₀ hP₁ hsub
+    (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₁')
   -- Read the determinants and the weights through the matrices of the maps.
-  simp only [← LinearMap.det_toMatrix', ContinuousLinearMap.toLinearMap_sub,
-    ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_one,
-    ContinuousLinearMap.toLinearMap_comp, map_sub, map_add, LinearMap.toMatrix'_one,
-    LinearMap.toMatrix'_comp] at h₁ h₂ h₃ hD' hP₀' hwd
+  simp only [ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix',
+    ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix', ContinuousLinearMap.toLinearMap_comp,
+    LinearMap.toMatrix'_comp] at h₁ h₂ h₃ hD' hsub hadd hwd
   rw [← sq] at h₃
-  -- The torus of `p₀` is nondegenerate, since `det (1 - P₀) det (1 + P₀) ≠ 0`.
-  have ht := (forall_orbitTorusTwistSign_ne_zero_iff _).2 (mul_ne_zero_iff.1 hP₀')
+  have ht := (forall_orbitTorusTwistSign_ne_zero_iff _).2 ⟨hsub, hadd⟩
   refine configurationCount_insert_eq_insert_insert_of_eq_torusWeight_coverTwistSign (by simp)
     hc hc' hd hr hcls' hclsd hcomp' hcompd ht hι₀ hwc ?_ ?_ hpos hfin
   · rw [hwc', orbitTorusTwistSign_eq_update_neg h₁ h₂]

@@ -15,7 +15,8 @@ Let `B` be a localization of a commutative `k`-algebra `A` at a submonoid `M`. R
 element of `M` to a unit: it is injective by `IsLocalization.algHom_ext`, and this file computes
 its image. For a localization away from `f`, the image consists of the homomorphisms sending `f`
 to a unit. In the language of points, the `R`-points of the basic open `Spec A_f` of `Spec A` are
-the `R`-points of `Spec A` at which `f` takes a unit value.
+the `R`-points of `Spec A` at which `f` takes a unit value. It also records the tower-composition
+law for `IsLocalization.liftAlgHom`.
 
 ## Main results
 
@@ -23,6 +24,8 @@ the `R`-points of `Spec A` at which `f` takes a unit value.
   at `M` is `{x | ∀ m ∈ M, IsUnit (x m)}`.
 * `IsLocalization.Away.range_comp_toAlgHom`: for a localization away from `f`, the image is
   `{x | IsUnit (x f)}`.
+* `IsLocalization.liftAlgHom_liftAlgHom`: lifting a homomorphism through a tower of localizations
+  `A → B → C` agrees with lifting directly from `A` to `C`.
 * `AlgHom.extendScalarsOfIsLocalizationEquiv`: scalar extension and restriction give a bijection
   `(A →ₐ[R] B) ≃ (A →ₐ[S] B)` whenever `S` is a localization of `R` at a submonoid `M`.
 -/
@@ -56,6 +59,25 @@ theorem IsLocalization.Away.range_comp_toAlgHom (f : A) [IsLocalization.Away f B
   refine ⟨fun hx ↦ hx f (Submonoid.mem_powers f), ?_⟩
   rintro hx _ ⟨n, rfl⟩
   simpa only [map_pow] using hx.pow n
+
+/-- Lifting a `k`-algebra homomorphism through a tower of localizations `A → B → C` agrees
+with lifting directly from `A` to `C`. -/
+theorem IsLocalization.liftAlgHom_liftAlgHom {C : Type*} [CommSemiring C] [Algebra k C]
+    [Algebra B C] [IsScalarTower k B C] [Algebra A C] [IsScalarTower k A C]
+    [IsScalarTower A B C] {M : Submonoid A} {N : Submonoid B} {P : Submonoid A}
+    [IsLocalization M B] [IsLocalization N C] [IsLocalization P C]
+    {f : A →ₐ[k] R}
+    (hfM : ∀ m : M, IsUnit (f m))
+    (hfN : ∀ n : N, IsUnit (IsLocalization.liftAlgHom (S := B) hfM n))
+    (hfP : ∀ p : P, IsUnit (f p)) :
+    IsLocalization.liftAlgHom (S := C) hfN = IsLocalization.liftAlgHom (S := C) hfP := by
+  apply AlgHom.toRingHom_injective
+  apply IsLocalization.ringHom_ext P
+  ext x
+  have hL : IsLocalization.liftAlgHom (S := C) hfN (algebraMap A C x) = f x := by
+    rw [IsScalarTower.algebraMap_apply A B C]
+    simp [IsLocalization.lift_eq]
+  simpa [IsLocalization.lift_eq] using hL
 
 section ExtendScalars
 

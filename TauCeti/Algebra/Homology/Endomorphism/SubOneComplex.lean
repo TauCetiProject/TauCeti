@@ -210,6 +210,15 @@ theorem isZero_subOneComplex_homology₁_iff :
   rw [(T.subOneComplexHomologyIso₁ hi₀₁).isZero_iff, ModuleCat.isZero_of_iff_subsingleton,
     Submodule.Quotient.subsingleton_iff, LinearMap.range_eq_top]
 
+/-- If `T - 1` is bijective, the cohomology of its two-term complex vanishes in every degree. -/
+theorem isZero_subOneComplex_homology_of_sub_one_bijective (n : ℤ)
+    (h : Function.Bijective ⇑(T - 1)) : IsZero ((T.subOneComplex hi₀₁).homology n) := by
+  rcases eq_or_ne n i₀ with rfl | h₀
+  · exact (T.isZero_subOneComplex_homology₀_iff hi₀₁).mpr h.injective
+  rcases eq_or_ne n i₁ with rfl | h₁
+  · exact (T.isZero_subOneComplex_homology₁_iff hi₀₁).mpr h.surjective
+  exact T.isZero_subOneComplex_homology hi₀₁ n h₀ h₁
+
 variable {T} {N : Type v} [AddCommGroup N] [Module C N] {T' : Module.End C N}
 
 /-- The identification of `H^{i₀}` with `ker (T - 1)` is natural: the map induced by `f` on

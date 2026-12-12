@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+public import TauCeti.Algebra.Module.LinearMap.Basic
 public import TauCeti.LinearAlgebra.TotallyReal.Basic
 
 /-!
@@ -34,6 +35,8 @@ which is automatic when `J² = -1`.
   `TauCeti.IsMaximalTotallyReal.even_finrank`.
 * `TauCeti.IsTotallyReal.isMaximalTotallyReal_iff_two_mul_finrank_eq`: a totally real subspace is
   maximal totally real exactly when it has half the ambient dimension.
+* `TauCeti.isMaximalTotallyReal_span_singleton`: if `J² = -1`, every line of a two-dimensional
+  space over an ordered field is maximal totally real.
 -/
 
 public section
@@ -126,5 +129,36 @@ theorem IsTotallyReal.isMaximalTotallyReal_iff_two_mul_finrank_eq (hL : IsTotall
   ⟨fun h => h.two_mul_finrank_eq hJ, fun h => hL.isMaximalTotallyReal hJ h⟩
 
 end DivisionRing
+
+section OrderedField
+
+variable [Field R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup E] [Module R E]
+  {J : E →ₗ[R] E}
+
+/-- Over an ordered field, if `J² = -1`, every line is totally real for `J`: no multiple of a
+nonzero vector `v` is `J v`, since `J` has no eigenvalue. -/
+theorem isTotallyReal_span_singleton (hJ : J.comp J = -LinearMap.id) (v : E) :
+    IsTotallyReal J (R ∙ v) := by
+  rw [isTotallyReal_iff, Submodule.map_span, Set.image_singleton,
+    Submodule.disjoint_span_singleton]
+  intro h
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 h
+  have hJJ : J (J v) = -v := congrArg (fun f : E →ₗ[R] E ↦ f v) hJ
+  have hv : (c * c + 1) • v = 0 := by
+    rw [add_smul, one_smul, mul_smul, hc, ← map_smul, hc, hJJ, neg_add_cancel]
+  have hv' : v = 0 := (smul_eq_zero.1 hv).resolve_left (by nlinarith [sq_nonneg c])
+  rw [← hc, hv', smul_zero]
+
+/-- Over an ordered field, in a two-dimensional space every line is maximal totally real for `J`
+with `J² = -1`. -/
+theorem isMaximalTotallyReal_span_singleton (hJ : J.comp J = -LinearMap.id)
+    (hE : finrank R E = 2) {v : E} (hv : v ≠ 0) :
+    IsMaximalTotallyReal J (R ∙ v) := by
+  have := Module.finite_of_finrank_pos (by omega : 0 < finrank R E)
+  refine (isTotallyReal_span_singleton hJ v).isMaximalTotallyReal
+    ((LinearMap.injective_of_comp_eq_neg_id hJ).comp Subtype.val_injective) ?_
+  rw [finrank_span_singleton hv, hE]
+
+end OrderedField
 
 end TauCeti

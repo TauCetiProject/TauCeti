@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Integral.IntervalAverage
 public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.Analysis.Fourier.AbsolutelyContinuous
+import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Fourier.SpectralGap
@@ -74,12 +77,19 @@ punctures of holomorphic curves with totally real boundary conditions.
   sum of those of the squared coordinates of `F` in an orthonormal basis.
 * `TauCeti.exists_mem_integral_norm_sub_sq_le`: Wirtinger's inequality for arcs with endpoints in
   a subspace.
+* `TauCeti.integral_sq_le_of_eq_zero_of_hasDerivAt`, `TauCeti.integral_sq_le_of_eq_zero`:
+  the zero-endpoint inequality with constant `(b - a) / π`.
+* `TauCeti.integral_sq_le_of_hasDerivWithinAt_of_eq_zero`: the corresponding estimate
+  of the first derivative by the second derivative for zero-endpoint functions.
 * `ContinuousLinearMap.norm_integral_apply_apply_le`: the bound on the integral of a bilinear form
   along a loop.
 * `ContinuousLinearMap.norm_integral_apply_apply_le_of_mem`: the same along an arc with endpoints
   in a subspace on which the form vanishes.
 
 ## References
+
+* M. T. Nakao, M. Plum and Y. Watanabe, *Numerical Verification Methods and Computer-Assisted
+  Proofs for Partial Differential Equations*, Springer, 2019, Theorem 1.5, pp. 15–16.
 
 * G. H. Hardy, J. E. Littlewood and G. Pólya, *Inequalities*, Cambridge University Press, 1934,
   Theorem 258 (Wirtinger's inequality).
@@ -542,6 +552,92 @@ theorem exists_mem_integral_norm_sub_sq_le (K : Submodule ℝ V) (hab : a < b) {
   linarith
 
 end Vector
+
+/-- **Wirtinger's inequality with zero end values.** A continuous real function on `[a, b]` that
+vanishes at `a` and `b` and has a square-integrable derivative `e'` on `(a, b)` satisfies
+`∫ e² ≤ ((b - a) / π)² ∫ e'²`. -/
+theorem integral_sq_le_of_eq_zero_of_hasDerivAt (hab : a ≤ b) {e e' : ℝ → ℝ}
+    (he : ContinuousOn e (Icc a b)) (hee' : ∀ t ∈ Ioo a b, HasDerivAt e (e' t) t)
+    (he' : MemLp e' 2 (volume.restrict (Ioc a b))) (ha : e a = 0) (hb : e b = 0) :
+    ∫ x in a..b, e x ^ 2 ≤ ((b - a) / π) ^ 2 * ∫ x in a..b, e' x ^ 2 := by
+  rcases hab.eq_or_lt with rfl | hab
+  · simp
+  obtain ⟨m, hm, h⟩ := exists_mem_integral_norm_sub_sq_le (⊥ : Submodule ℝ ℝ) hab he hee' he'
+    (by simp [ha]) (by simp [hb])
+  rw [(Submodule.mem_bot ℝ).1 hm] at h
+  simpa only [sub_zero, Real.norm_eq_abs, sq_abs] using h
+
+/-- **Wirtinger's inequality with the sharp constant.** A `C¹` function vanishing at both ends of
+`[a, b]` has `∫ e² ≤ ((b - a) / π)² ∫ e'²`. -/
+theorem integral_sq_le_of_eq_zero (hab : a ≤ b) {e : ℝ → ℝ}
+    (he : ContDiffOn ℝ 1 e (Icc a b)) (ha : e a = 0) (hb : e b = 0) :
+    ∫ x in a..b, e x ^ 2 ≤ ((b - a) / π) ^ 2 * ∫ x in a..b, deriv e x ^ 2 := by
+  rcases hab.eq_or_lt with rfl | hab
+  · simp
+  have hd : ∀ t ∈ Ioo a b, HasDerivAt e (deriv e t) t := fun t ht ↦
+    ((he.differentiableOn one_ne_zero t (Ioo_subset_Icc_self ht)).differentiableAt
+      (Icc_mem_nhds ht.1 ht.2)).hasDerivAt
+  have hc : ContinuousOn (derivWithin e (Icc a b)) (Icc a b) :=
+    he.continuousOn_derivWithin (uniqueDiffOn_Icc hab) le_rfl
+  have heq : EqOn (derivWithin e (Icc a b)) (deriv e) (Ioo a b) := fun t ht ↦
+    derivWithin_of_mem_nhds (Icc_mem_nhds ht.1 ht.2)
+  have h := integral_sq_le_of_eq_zero_of_hasDerivAt hab.le he.continuousOn
+    (fun t ht ↦ by simpa only [heq ht] using hd t ht)
+    (hc.memLp_restrict_of_subset_isCompact isCompact_Icc measurableSet_Ioc Ioc_subset_Icc_self 2)
+    ha hb
+  rwa [integral_congr_Ioo_of_le hab.le (f := fun x ↦ derivWithin e (Icc a b) x ^ 2)
+    (g := fun x ↦ deriv e x ^ 2) (fun t ht ↦ by simp only [heq ht])] at h
+
+/-- **The derivative of a function with zero end values is bounded by its second derivative.** Let
+`e` have derivative `e'` and `e'` derivative `e''` on `[c, d]`, with `e''` square integrable and
+`e c = e d = 0`. Then `∫ e'² ≤ ((d - c) / π)² ∫ e''²`. -/
+theorem integral_sq_le_of_hasDerivWithinAt_of_eq_zero {c d : ℝ} (hcd : c ≤ d) {e e' e'' : ℝ → ℝ}
+    (hd : ∀ x ∈ Icc c d, HasDerivWithinAt e (e' x) (Icc c d) x)
+    (hd' : ∀ x ∈ Icc c d, HasDerivWithinAt e' (e'' x) (Icc c d) x)
+    (he'' : MemLp e'' 2 (volume.restrict (Ioc c d))) (hc : e c = 0) (hd0 : e d = 0) :
+    ∫ x in c..d, e' x ^ 2 ≤ ((d - c) / π) ^ 2 * ∫ x in c..d, e'' x ^ 2 := by
+  rcases hcd.eq_or_lt with rfl | hcd
+  · simp
+  have he : ContinuousOn e (Icc c d) := fun x hx ↦ (hd x hx).continuousWithinAt
+  have he' : ContinuousOn e' (Icc c d) := fun x hx ↦ (hd' x hx).continuousWithinAt
+  have hdi : ∀ x ∈ Ioo c d, HasDerivAt e (e' x) x := fun x hx ↦
+    (hd x (Ioo_subset_Icc_self hx)).hasDerivAt (Icc_mem_nhds hx.1 hx.2)
+  have hdi' : ∀ x ∈ Ioo c d, HasDerivAt e' (e'' x) x := fun x hx ↦
+    (hd' x (Ioo_subset_Icc_self hx)).hasDerivAt (Icc_mem_nhds hx.1 hx.2)
+  set κ := (d - c) / π
+  have hκ : 0 < κ := div_pos (sub_pos.2 hcd) Real.pi_pos
+  have hI'' : IntervalIntegrable e'' volume c d :=
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le hcd.le).2 (he''.integrable one_le_two)
+  have hIsq'' : IntervalIntegrable (fun x ↦ e'' x ^ 2) volume c d :=
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le hcd.le).2 he''.integrable_sq
+  have hIesq : IntervalIntegrable (fun x ↦ e x ^ 2) volume c d :=
+    (he.pow 2).intervalIntegrable_of_Icc hcd.le
+  -- Integration by parts: `∫ e'² = -∫ e'' e`.
+  have hparts : ∫ x in c..d, e' x ^ 2 = -∫ x in c..d, e'' x * e x := by
+    have h := integral_mul_deriv_eq_deriv_mul_of_hasDerivAt (u := e') (v := e) (u' := e'')
+      (v' := e') (a := c) (b := d) (by rwa [uIcc_of_le hcd.le]) (by rwa [uIcc_of_le hcd.le])
+      (by rwa [min_eq_left hcd.le, max_eq_right hcd.le])
+      (by rwa [min_eq_left hcd.le, max_eq_right hcd.le]) hI''
+      (he'.intervalIntegrable_of_Icc hcd.le)
+    rw [hc, hd0, mul_zero, mul_zero, sub_zero, zero_sub] at h
+    simpa only [sq] using h
+  -- Wirtinger's inequality for `e`.
+  have hW : ∫ x in c..d, e x ^ 2 ≤ κ ^ 2 * ∫ x in c..d, e' x ^ 2 :=
+    integral_sq_le_of_eq_zero_of_hasDerivAt hcd.le he hdi
+      (he'.memLp_restrict_of_subset_isCompact isCompact_Icc measurableSet_Ioc
+        Ioc_subset_Icc_self 2) hc hd0
+  -- Young's inequality `-2 κ² e'' e ≤ e² + κ⁴ e''²`, integrated.
+  have hY : ∫ x in c..d, -(2 * κ ^ 2) * (e'' x * e x) ≤
+      ∫ x in c..d, (e x ^ 2 + κ ^ 4 * e'' x ^ 2) := by
+    refine integral_mono_on hcd.le
+      ((hI''.mul_continuousOn (by rwa [uIcc_of_le hcd.le])).const_mul _)
+      (hIesq.add (hIsq''.const_mul _)) fun x _ ↦ ?_
+    nlinarith [sq_nonneg (e x + κ ^ 2 * e'' x)]
+  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_add hIesq (hIsq''.const_mul _),
+    intervalIntegral.integral_const_mul] at hY
+  rw [hparts] at hW ⊢
+  refine le_of_mul_le_mul_left ?_ (pow_pos hκ 2)
+  linarith
 
 end TauCeti
 

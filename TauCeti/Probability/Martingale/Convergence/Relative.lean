@@ -1,0 +1,148 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Probability.Process.Filtration
+public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.UniformIntegrable
+import TauCeti.Probability.Martingale.Convergence
+
+/-!
+# Lévy's upward theorem for relative conditional expectations
+
+Let `ℱ` be a filtration indexed by `ℕ` on a measure space whose measure is σ-finite on every level
+(`MeasureTheory.SigmaFiniteFiltration`); the measure itself may be infinite. For a function `u`
+with values in a real Banach space, let `f n` be a relative conditional expectation of `u` with
+respect to `ℱ n` and `g` one with respect to `⨆ n, ℱ n` (`TauCeti.IsRelativeCondExp`). These exist
+whenever `u` is σ-integrable with respect to `ℱ 0`, for instance whenever `u ∈ Lᵖ`, `1 ≤ p ≤ ∞`,
+and `u` need not be integrable.
+
+* `TauCeti.SigmaIntegrable.tendsto_ae_of_isRelativeCondExp`: if `u` is σ-integrable with respect to
+  some level `ℱ k`, then `f n` converges to `g` almost everywhere.
+* `MeasureTheory.MemLp.tendsto_eLpNorm_of_isRelativeCondExp`: if `u ∈ Lᵖ` with `1 ≤ p < ∞`, then
+  `f n` converges to `g` in `Lᵖ`.
+* `MeasureTheory.MemLp.tendsto_eLpNorm_condExp_of_sigmaFiniteFiltration`: in particular, for
+  `u ∈ Lᵖ` with `1 ≤ p < ∞`, Mathlib's conditional expectations `μ[u | ℱ n]` converge to
+  `μ[u | ⨆ n, ℱ n]` in `Lᵖ`.
+* `MeasureTheory.MemLp.exists_stronglyMeasurable_filtration_eLpNorm_sub_lt`: consequently, the
+  functions in `Lᵖ` that are strongly measurable for a single level `ℱ n` are dense among the
+  functions in `Lᵖ` that are almost everywhere strongly measurable for `⨆ n, ℱ n`.
+
+On each `ℱ k`-measurable set `A` on which `u` is integrable, the restrictions to `A` of the
+relative conditional expectations at the levels `n ≥ k` are Mathlib's conditional expectations of
+the integrable function `A.indicator u`, to which the Banach-valued Lévy upward theorem
+`MeasureTheory.tendsto_ae_condExp_iSup` applies. The `Lᵖ` convergence then follows from Vitali's
+convergence theorem `MeasureTheory.tendsto_Lp_of_tendsto_ae`, since relative conditional
+expectations of one function in `Lᵖ` are uniformly integrable and uniformly tight
+(`TauCeti.uniformIntegrable_of_isRelativeCondExp`, `TauCeti.unifTight_of_isRelativeCondExp`).
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
+  Springer, 2016, Theorem 3.3.2 and Corollary 3.3.3 (pp. 200–202).
+-/
+
+public section
+
+open MeasureTheory Filter Set
+open scoped ENNReal Topology
+
+variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {ℱ : Filtration ℕ mΩ} {u g : Ω → E} {f : ℕ → Ω → E}
+
+namespace TauCeti
+
+/-- **Lévy's upward theorem for relative conditional expectations, almost everywhere.** Let the
+measure be σ-finite on every level of the filtration `ℱ`, and let `u` be σ-integrable with respect
+to the level `ℱ k`. If `f n` is a relative conditional expectation of `u` with respect to `ℱ n` for
+every `n ≥ k`, and `g` is one with respect to `⨆ n, ℱ n`, then `f n` converges to `g` almost
+everywhere. Neither the measure nor `u` need be finite or integrable. -/
+theorem SigmaIntegrable.tendsto_ae_of_isRelativeCondExp [SigmaFiniteFiltration μ ℱ] {k : ℕ}
+    (hu : SigmaIntegrable (ℱ k) u μ) (hf : ∀ n, k ≤ n → IsRelativeCondExp (ℱ.le n) μ u (f n))
+    (hg : IsRelativeCondExp (iSup_le ℱ.le) μ u g) :
+    ∀ᵐ ω ∂μ, Tendsto (fun n => f n ω) atTop (𝓝 (g ω)) := by
+  have : SigmaFinite (μ.trim (iSup_le ℱ.le)) := sigmaFiniteTrim_mono _ (le_iSup ℱ 0)
+  obtain ⟨A, hA, hAU, huA⟩ := sigmaIntegrable_def.1 hu
+  suffices h : ∀ᵐ ω ∂μ.restrict (⋃ j, A j), Tendsto (fun n => f n ω) atTop (𝓝 (g ω)) by
+    rwa [hAU, Measure.restrict_univ] at h
+  refine (ae_restrict_iUnion_iff _ _).2 fun j => ?_
+  -- From level `k` on, the restrictions to `A j` are Mathlib's conditional expectations of the
+  -- integrable function `(A j).indicator u`.
+  have hfA : ∀ᵐ ω ∂μ, ∀ n, k ≤ n →
+      (A j).indicator (f n) ω = μ[(A j).indicator u | ℱ n] ω := ae_all_iff.2 fun n => by
+    by_cases hn : k ≤ n
+    · filter_upwards [(hf n hn).indicator_ae_eq_condExp (ℱ.mono hn _ (hA j)) (huA j)]
+        with ω hω _ using hω
+    · exact ae_of_all _ fun _ h => absurd h hn
+  filter_upwards [ae_restrict_mem (ℱ.le k _ (hA j)),
+    ae_restrict_of_ae (tendsto_ae_condExp_iSup (μ := μ) (ℱ := ℱ) ((A j).indicator u)),
+    ae_restrict_of_ae hfA,
+    ae_restrict_of_ae (hg.indicator_ae_eq_condExp (le_iSup ℱ k _ (hA j)) (huA j))]
+    with ω hωA hlim hfω hgω
+  rw [← hgω, indicator_of_mem hωA] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [eventually_ge_atTop k] with n hn
+  rw [← hfω n hn, indicator_of_mem hωA]
+
+end TauCeti
+
+namespace MeasureTheory.MemLp
+
+open TauCeti
+
+/-- **Lévy's upward theorem for relative conditional expectations in `Lᵖ`.** Let the measure be
+σ-finite on every level of the filtration `ℱ`, let `1 ≤ p < ∞` and let `u ∈ Lᵖ`. If `f n` is a
+relative conditional expectation of `u` with respect to `ℱ n` for every `n` and `g` is one with
+respect to `⨆ n, ℱ n`, then `f n` converges to `g` in `Lᵖ`. Neither the measure nor `u` need be
+finite or integrable. -/
+theorem tendsto_eLpNorm_of_isRelativeCondExp [SigmaFiniteFiltration μ ℱ] {p : ℝ≥0∞}
+    (hu : MemLp u p μ) (hp : 1 ≤ p) (hp_top : p ≠ ∞)
+    (hf : ∀ n, IsRelativeCondExp (ℱ.le n) μ u (f n))
+    (hg : IsRelativeCondExp (iSup_le ℱ.le) μ u g) :
+    Tendsto (fun n => eLpNorm (f n - g) p μ) atTop (𝓝 0) := by
+  have : SigmaFinite (μ.trim (iSup_le ℱ.le)) := sigmaFiniteTrim_mono _ (le_iSup ℱ 0)
+  exact tendsto_Lp_of_tendsto_ae hp hp_top (fun n => (hf n).aestronglyMeasurable.mono (ℱ.le n))
+    (hg.memLp hp hu) (uniformIntegrable_of_isRelativeCondExp ℱ.le hf hu hp hp_top).unifIntegrable
+    (unifTight_of_isRelativeCondExp (ℱ.le 0) ℱ.le (fun n => ℱ.mono (Nat.zero_le n)) hf hu hp hp_top)
+    ((hu.sigmaIntegrable (ℱ.le 0) hp).tendsto_ae_of_isRelativeCondExp (fun n _ => hf n) hg)
+
+/-- **Lévy's upward theorem in `Lᵖ` for σ-finite filtrations.** Let the measure be σ-finite on
+every level of the filtration `ℱ`, let `1 ≤ p < ∞` and let `u ∈ Lᵖ`. Then the conditional
+expectations `μ[u | ℱ n]` converge in `Lᵖ` to `μ[u | ⨆ n, ℱ n]`. The measure need not be finite.
+-/
+theorem tendsto_eLpNorm_condExp_of_sigmaFiniteFiltration [SigmaFiniteFiltration μ ℱ]
+    {p : ℝ≥0∞} (hu : MemLp u p μ) (hp : 1 ≤ p) (hp_top : p ≠ ∞) :
+    Tendsto (fun n => eLpNorm (μ[u | ℱ n] - μ[u | ⨆ n, ℱ n]) p μ) atTop (𝓝 0) := by
+  have : SigmaFinite (μ.trim (iSup_le ℱ.le)) := sigmaFiniteTrim_mono _ (le_iSup ℱ 0)
+  by_cases hui : Integrable u μ
+  · exact hu.tendsto_eLpNorm_of_isRelativeCondExp hp hp_top
+      (fun _ => hui.isRelativeCondExp_condExp) hui.isRelativeCondExp_condExp
+  · simp only [condExp_of_not_integrable hui, sub_self, eLpNorm_zero, tendsto_const_nhds]
+
+/-- **Density of the levels of a filtration in `Lᵖ`.** Let the measure be σ-finite on every level
+of the filtration `ℱ` and let `1 ≤ p < ∞`. Every function in `Lᵖ` that is almost everywhere
+strongly measurable for `⨆ n, ℱ n` is the `Lᵖ` limit of functions in `Lᵖ` that are strongly
+measurable for a single level `ℱ n`. -/
+theorem exists_stronglyMeasurable_filtration_eLpNorm_sub_lt [SigmaFiniteFiltration μ ℱ]
+    {p : ℝ≥0∞} (hu : MemLp u p μ) (hp : 1 ≤ p) (hp_top : p ≠ ∞)
+    (hum : AEStronglyMeasurable[⨆ n, ℱ n] u μ) {ε : ℝ≥0∞} (hε : 0 < ε) :
+    ∃ n, ∃ v : Ω → E, StronglyMeasurable[ℱ n] v ∧ MemLp v p μ ∧ eLpNorm (u - v) p μ < ε := by
+  have hf (n : ℕ) : ∃ v : Ω → E,
+      StronglyMeasurable[ℱ n] v ∧ IsRelativeCondExp (ℱ.le n) μ u v := by
+    obtain ⟨v, hv⟩ := (hu.sigmaIntegrable (ℱ.le n) hp).exists_isRelativeCondExp (ℱ.le n)
+    exact ⟨_, hv.aestronglyMeasurable.stronglyMeasurable_mk,
+      hv.congr_right hv.aestronglyMeasurable.ae_eq_mk⟩
+  choose v hvm hv using hf
+  have hle : ⨆ n, ℱ n ≤ mΩ := iSup_le ℱ.le
+  have : SigmaFinite (μ.trim hle) := sigmaFiniteTrim_mono _ (le_iSup ℱ 0)
+  -- `u` is its own relative conditional expectation with respect to `⨆ n, ℱ n`.
+  have hu' : IsRelativeCondExp hle μ u u := (hu.sigmaIntegrable hle hp).isRelativeCondExp_self hum
+  obtain ⟨n, hn⟩ :=
+    ((hu.tendsto_eLpNorm_of_isRelativeCondExp hp hp_top hv hu').eventually (gt_mem_nhds hε)).exists
+  exact ⟨n, v n, hvm n, (hv n).memLp hp hu, by rwa [eLpNorm_sub_comm]⟩
+
+end MeasureTheory.MemLp

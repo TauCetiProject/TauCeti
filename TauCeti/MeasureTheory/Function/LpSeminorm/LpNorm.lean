@@ -52,6 +52,9 @@ Additional helpers convert `eLpNorm` estimates into bounds for the Bochner `L¹`
   `eLpNorm f 1 μ ≤ eLpNorm g 1 μ` to `∫ x, ‖f x‖ ∂μ ≤ ∫ x, ‖g x‖ ∂μ` when `g` is integrable.
 * `MeasureTheory.integral_norm_lt_of_eLpNorm_one_lt_ofReal` — transfers
   `eLpNorm f 1 μ < ENNReal.ofReal η` to `∫ x, ‖f x‖ ∂μ < η` with no extra hypotheses.
+
+An almost everywhere bound `‖g x‖ ≤ β` bounds the real `L^∞` norm,
+`(eLpNorm g ⊤ μ).toReal ≤ max β 0` (`MeasureTheory.toReal_eLpNorm_top_le_max_of_ae_bound`).
 -/
 
 public section
@@ -122,6 +125,14 @@ theorem integral_norm_lt_of_eLpNorm_one_lt_ofReal {f : α → F} {η : ℝ}
     aestronglyMeasurable_of_eLpNorm_ne_top (ne_top_of_lt h)
   rw [← lpNorm_one_eq_integral_norm hf, ← toReal_eLpNorm]
   exact ENNReal.toReal_lt_of_lt_ofReal h
+
+/-- An almost everywhere bound `‖g x‖ ≤ β` bounds the real `L^∞` norm of `g` by `max β 0`. The
+`max` is needed because `β` may be negative, which forces `μ = 0`. -/
+theorem toReal_eLpNorm_top_le_max_of_ae_bound {g : α → F} (hg : AEStronglyMeasurable g μ)
+    {β : ℝ} (hgβ : ∀ᵐ x ∂μ, ‖g x‖ ≤ β) : (eLpNorm g ⊤ μ).toReal ≤ max β 0 := by
+  rw [eLpNorm_exponent_top hg]
+  exact ENNReal.toReal_le_of_le_ofReal (le_max_right _ _)
+    ((eLpNormEssSup_le_of_ae_bound hgβ).trans (ENNReal.ofReal_le_ofReal (le_max_left _ _)))
 
 /-- Scaling by a nonnegative real `c` multiplies `lpNorm` by `c`: the form of Mathlib's
 `MeasureTheory.lpNorm_const_smul` without the norm of the scalar. -/

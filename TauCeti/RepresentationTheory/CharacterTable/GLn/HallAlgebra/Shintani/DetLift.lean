@@ -16,6 +16,7 @@ public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.RingTheory.Norm.Transitivity
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.GroupTheory.SemidirectProduct.NormHom
 
 /-!
@@ -125,15 +126,8 @@ theorem liftsTo_detChar_liftNorm {k k' : Type*} [Field k] [Field k'] [Algebra k 
       (TauCeti.HallAlgebra.detCharExtend (n := Fin m) hinv)).character,
     Submodule.subset_span ⟨_, rfl⟩, TauCeti.HallAlgebra.descendsTo_iff_forall.mpr ?_, ?_⟩
   · intro σ hfix s γ hs hpow
-    have hfixed : IntermediateField.fixedField (Subgroup.zpowers σ) = ⊥ := by
-      refine le_antisymm (fun x hx ↦ ?_) bot_le
-      have hxσ : σ x = x := hx ⟨σ, Subgroup.mem_zpowers σ⟩
-      exact IntermediateField.mem_bot.mpr (hfix.ge hxσ)
-    have hσ : Subgroup.zpowers σ = ⊤ := by
-      rw [← IntermediateField.fixingSubgroup_fixedField (Subgroup.zpowers σ), hfixed,
-        IntermediateField.fixingSubgroup_bot]
     exact TauCeti.HallAlgebra.character_ofLinearCharacter_detCharExtend_eq_detChar_of_pow_eq_inl
-      χ hσ hs hpow
+      χ (TauCeti.zpowers_eq_top_of_range_eq_fixedPoints hfix) hs hpow
   · exact TauCeti.HallAlgebra.descendsTo_self_iff.mpr <| funext fun g ↦
       TauCeti.HallAlgebra.character_ofLinearCharacter_detCharExtend_inl hinv g
 

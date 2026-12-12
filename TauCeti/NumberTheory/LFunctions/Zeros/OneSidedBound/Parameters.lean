@@ -31,8 +31,9 @@ exponent `s : ℕ` then determines the numbers
 This file proves the elementary facts about them: `d ≡ 7 (mod 8)` and `d > 64`; the bounds
 `27 s < l₀ s ≤ 81 s`; every prime `p` of `q₁ s` divides `q₀`, divides `(d + 1) / 4` and has
 `(p / d) = 1` (by reciprocity for the Jacobi symbol, since `d ≡ -1 (mod 4p)`), so a prime with
-`(p / d) ≠ 1` is at least `11`; `q₁ s` is prime to `d` and `q₁ s · d ∣ q₂ s`; and no power of
-`d` is `-1` modulo `q₀`, since `d ^ 2 ≡ 1` but `d ≢ -1`.
+`(p / d) ≠ 1` is at least `11`; `q₁ s` is prime to `d` and `q₁ s · d ∣ q₂ s`;
+`2 ^ (s + 6) ≤ q₂ s`, so `8 · 2 ^ e < q₂ s` for `e ≤ s + 2`; and no power of `d` is `-1`
+modulo `q₀`, since `d ^ 2 ≡ 1` but `d ≢ -1`.
 
 ## Main definitions
 
@@ -54,7 +55,9 @@ This file proves the elementary facts about them: `d ≡ 7 (mod 8)` and `d > 64`
   `Parameters.primeFactors_towerDeg_subset`, `Parameters.four_mul_dvd_d_add_one`,
   `Parameters.dvd_d_add_one_div_four`, `Parameters.q₁_dvd_norm_pow`,
   `Parameters.legendreSym_eq_one_of_dvd_q₁`, `Parameters.eleven_le_of_legendreSym_ne_one`.
-* `Parameters.coprime_q₁_d`, `Parameters.q₁_mul_d_dvd_q₂`.
+* `Parameters.coprime_q₁_d`, `Parameters.q₁_mul_d_dvd_q₂`, `Parameters.q₂_pos`.
+* `Parameters.two_pow_add_six_le_q₂`, `Parameters.eight_mul_two_pow_lt_q₂`: `2 ^ (s + 6) ≤ q₂ s`,
+  so `8 · 2 ^ e < q₂ s` for `e ≤ s + 2`.
 * `Parameters.d_pow_ne_neg_one`.
 
 ## References
@@ -172,6 +175,13 @@ instance neZero_q₀ : NeZero P.q₀ := ⟨P.q₀_ne_zero⟩
 
 /-- `1680 ≤ q₀`. -/
 theorem le_q₀ : 1680 ≤ P.q₀ := Nat.le_of_dvd P.q₀_pos P.dvd_q₀
+
+/-- The negative unit is distinct from the identity at the base level. -/
+theorem units_q₀_neg_one_ne_one : (-1 : (ZMod P.q₀)ˣ) ≠ 1 := by
+  let : Fact (2 < P.q₀) := ⟨(by decide : 2 < 1680).trans_le P.le_q₀⟩
+  intro h
+  apply ZMod.neg_one_ne_one (n := P.q₀)
+  simpa only [Units.val_neg, Units.val_one] using congrArg Units.val h
 
 /-- `2 ∣ q₀`. -/
 theorem two_dvd_q₀ : 2 ∣ P.q₀ := (by norm_num : 2 ∣ 1680).trans P.dvd_q₀
@@ -351,6 +361,24 @@ theorem q₁_mul_d_dvd_q₂ (s : ℕ) : P.q₁ s * P.d ∣ P.q₂ s := by
   -- regroup `q₂ s` as `q₀ · q₀ ^ (s + 5) · d ^ (s + 6)`, matching `q₀ · towerDeg s · d` factorwise
   rw [q₁_def, q₂_def, show (P.q₀ * P.d) ^ (s + 6) = P.q₀ * P.q₀ ^ (s + 5) * P.d ^ (s + 6) by ring]
   exact mul_dvd_mul (mul_dvd_mul_left _ hT) (dvd_pow_self _ (by omega))
+
+/-- `2 ^ (s + 6) ≤ q₂ s`, since `q₀ d ≥ 2`. -/
+theorem two_pow_add_six_le_q₂ (s : ℕ) : 2 ^ (s + 6) ≤ P.q₂ s := by
+  have hbase : 2 ≤ P.q₀ * P.d :=
+    ((by decide : 2 ≤ 1680).trans P.le_q₀).trans (Nat.le_mul_of_pos_right _ P.prime_d.pos)
+  rw [q₂_def]
+  exact Nat.pow_le_pow_left hbase _
+
+/-- The progression modulus `q₂ s` is positive. -/
+theorem q₂_pos (s : ℕ) : 0 < P.q₂ s :=
+  (pow_pos (by decide : 0 < (2 : ℕ)) _).trans_le (P.two_pow_add_six_le_q₂ s)
+
+/-- `8 · 2 ^ e < q₂ s` whenever `e ≤ s + 2`. -/
+theorem eight_mul_two_pow_lt_q₂ {e s : ℕ} (h : e ≤ s + 2) : 8 * 2 ^ e < P.q₂ s :=
+  calc
+    8 * 2 ^ e = 2 ^ (e + 3) := by rw [pow_add]; norm_num [mul_comm]
+    _ < 2 ^ (s + 6) := Nat.pow_lt_pow_right (by norm_num) (by omega)
+    _ ≤ P.q₂ s := P.two_pow_add_six_le_q₂ s
 
 /-- No power of `d` is `-1` modulo `q₀`: `d ^ 2 = 1` in `ZMod q₀`, so every power of `d` is `1`
 or `d`, and neither is `-1` since `q₀ ∤ 2` and `q₀ ∤ d + 1`. -/

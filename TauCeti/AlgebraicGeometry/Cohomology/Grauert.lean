@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.Grauert
 public import TauCeti.AlgebraicGeometry.Cohomology.Cech.FiniteProjective
+public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 
 /-!
 # Grauert's theorem
@@ -41,11 +42,18 @@ The proof applies the algebraic Grauert theorem for complexes
 complex `P` of finite projective `R`-modules computing the cohomology of every base change of `M`
 (`TauCeti.AlgebraicGeometry.exists_finite_projective_complex_cohomology_pullback_of_compactSpace`).
 
-The base change isomorphisms are stated as the existence of `R'`-linear equivalences, as in
+The base change isomorphisms above are stated as the existence of `R'`-linear equivalences, as in
 `TauCeti.AlgebraicGeometry.exists_finite_projective_complex_cohomology_pullback`. The fibres in the
 statements over all of `Spec R` are the concrete pullbacks
 `pullback (X ↘ Spec R) (Spec κ(p) ⟶ Spec R)`; the base change statements accept any pullback
-square.
+square. In degree zero, if `p ↦ dim_{κ(p)} H⁰(X_p, M_p)` is locally constant, the canonical map
+`TauCeti.AlgebraicGeometry.cohomologyBaseChange H M 0 : R' ⊗_R H⁰(X, M) ⟶ H⁰(Y, g^* M)` is
+bijective for every scalar extension `R → R'`
+(`TauCeti.AlgebraicGeometry.bijective_cohomologyBaseChange_zero_of_isLocallyConstant`). Its proof
+shows that extension of scalars preserves the kernel of the Čech differential from degree zero
+to degree one, and applies
+`TauCeti.AlgebraicGeometry.isIso_sectionsPullbackExtend_app_top_of_isIso_kernelComparison` and
+`TauCeti.AlgebraicGeometry.bijective_cohomologyBaseChange_zero_of_isIso_sectionsPullbackExtend`.
 
 ## References
 
@@ -57,12 +65,16 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits AlgebraicGeometry Module TensorProduct
+open CategoryTheory Limits AlgebraicGeometry Module TensorProduct ComplexShape Opposite
+open TopologicalSpace
+open TauCeti.CategoryTheory
 open AlgebraicGeometry.Scheme.Modules TauCeti.AlgebraicGeometry.Scheme.Modules
 
 universe u
 
 namespace TauCeti.AlgebraicGeometry
+
+section Grauert
 
 variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
   (M : X.Modules) [M.IsQuasicoherent]
@@ -240,5 +252,58 @@ theorem rankAtStalk_cohomology_zero_eq_finrank_cohomology_fiber
     (IsPullback.of_hasPullback _ _)
   rw [rankAtStalk_eq]
   exact e.finrank_eq
+
+end Grauert
+
+private lemma isIso_kernelComparison_cech_of_isLocallyConstant
+    {R R' : Type u} [CommRing R] [CommRing R'] [Algebra R R'] [IsNoetherianRing R]
+    [IsReduced R] {X : Scheme.{u}} [X.Over (Spec (.of R))] (M : X.Modules) [M.IsQuasicoherent]
+    (hM : ∀ x : X, Module.Flat R (M.presheaf.stalk x))
+    (hfin : ∀ n, Module.Finite R (Cohomology M n))
+    {ι : Type u} [Finite ι] [LinearOrder ι] (U : ι → X.Opens)
+    (hU : ∀ s : Finset ι, s.Nonempty → IsAffineOpen (s.inf U)) (hcover : ⨆ i, U i = ⊤)
+    (h : IsLocallyConstant fun p : PrimeSpectrum R ↦ finrank p.asIdeal.ResidueField
+      (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
+        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) 0)) :
+    IsIso (kernelComparison (((cechComplexFunctor U).obj
+      ((sectionsBasePresheafFunctor R).obj M)).d 0 1)
+      (ModuleCat.extendScalars (algebraMap R R'))) := by
+  obtain ⟨K, ψ, hK, -, hP, hψ, hψ', hPY⟩ :=
+    exists_finite_projective_complex_cohomology_pullback U M hU hcover hM hfin
+  have hP₀ := isLocallyConstant_finrank_homology_extendScalars M K hPY h
+  have := (hP 0).1
+  have := (hP 1).1
+  have := (hP 1).2
+  have := HomologicalComplex.isIso_kernelComparison_d_zero_one_of_isLocallyConstant (S := R') K hP₀
+  have := hψ' R' (algebraMap R R')
+  exact isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered U M K ψ
+
+/-- **Grauert's theorem in degree zero, with the canonical map.** Let `X` be quasi-compact
+with affine diagonal over a reduced Noetherian ring `R`. For a quasi-coherent sheaf with
+`R`-flat stalks and finite cohomology, locally constant dimension of fibrewise global
+sections implies that the canonical map `R' ⊗_R H⁰(X, M) ⟶ H⁰(Y, g^* M)` is bijective for every
+scalar extension `R → R'`, where `Y = X ×_R R'`. -/
+theorem bijective_cohomologyBaseChange_zero_of_isLocallyConstant
+    {R : Type u} [CommRing R] [IsNoetherianRing R] [IsReduced R] {X : Scheme.{u}}
+    [X.Over (Spec (.of R))] [CompactSpace X] [IsAffineHom (pullback.diagonal (terminal.from X))]
+    (M : X.Modules) [M.IsQuasicoherent] (hM : ∀ x : X, Module.Flat R (M.presheaf.stalk x))
+    (hfin : ∀ n, Module.Finite R (Cohomology M n))
+    (h : IsLocallyConstant fun p : PrimeSpectrum R ↦ finrank p.asIdeal.ResidueField
+      (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
+        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) 0))
+    {R' : Type u} [CommRing R'] [Algebra R R'] {Y : Scheme.{u}} [Y.Over (Spec (.of R'))]
+    {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R R')))) :
+    Function.Bijective (cohomologyBaseChange H M 0) := by
+  let 𝒰 := X.affineCover.finiteSubcover
+  let U : 𝒰.I₀ → X.Opens := fun i ↦ (𝒰.f i).opensRange
+  let : LinearOrder 𝒰.I₀ := LinearOrder.lift' _ (Finite.equivFin 𝒰.I₀).injective
+  have hU (s : Finset 𝒰.I₀) (hs : s.Nonempty) : IsAffineOpen (s.inf U) :=
+    IsAffineOpen.finset_inf s hs fun i _ ↦ isAffineOpen_opensRange (𝒰.f i)
+  have := isIso_kernelComparison_cech_of_isLocallyConstant (R' := R') M hM hfin U hU
+    𝒰.iSup_opensRange h
+  have := isIso_sectionsPullbackExtend_app_top_of_isIso_kernelComparison H U M hU
+    𝒰.iSup_opensRange
+  exact bijective_cohomologyBaseChange_zero_of_isIso_sectionsPullbackExtend H M
 
 end TauCeti.AlgebraicGeometry

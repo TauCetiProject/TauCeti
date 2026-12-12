@@ -63,8 +63,8 @@ instances of `TauCeti.HeegaardRegionSystem.comp_self_eq_zero_iff_of_apply_mapRan
 `TauCeti.HeegaardRegionSystem.comp_self_eq_zero_of_mapRange_constantCoeff_apply`.
 
 The maps of the sequences are also given as (semi)linear maps, the form consumed by the
-connecting maps of `TauCeti.Algebra.Homology.SquareZero.Bockstein`, together with their exactness
-and the fact that they are chain maps.
+connecting maps of `TauCeti.Algebra.Homology.SquareZero.Bockstein.Basic`, together with their
+exactness and the fact that they are chain maps.
 
 ## Main definitions
 
@@ -463,8 +463,8 @@ theorem isShortExactDifferential_hatToPlus_X_smul
   comm_right c := (map_smul dp _ c).symm
 
 /-! The maps of the sequences as chain maps, in the (semi)linear form consumed by
-`TauCeti.Algebra.Homology.SquareZero.Bockstein`, and the transfers of `∂ ∘ ∂ = 0` to `CF^∞` and
-`CF⁺` regarded over smaller rings. -/
+`TauCeti.Algebra.Homology.SquareZero.Bockstein.Basic`, and the transfers of `∂ ∘ ∂ = 0` to
+`CF^∞` and `CF⁺` regarded over smaller rings. -/
 
 /-- The inclusion `CF⁻ → CF^∞` intertwines a linear map `dm` of `CF⁻` with a linear map `di` of
 `CF^∞` agreeing with it on `CF⁻`, as a composition of `R[X]`-linear maps. -/

@@ -32,6 +32,8 @@ recorded once here rather than reconstructed at each use site.
 ## Main results
 
 * `NumberField.algebraMap_smul_eq_apply`: `algebraMap (𝓞 K) K (σ • z) = σ (algebraMap (𝓞 K) K z)`.
+* `NumberField.smul_ideal_eq_map_mapRingEquiv`: `σ • I` is the image of the ideal `I` of `𝓞 K`
+  under the restriction `RingOfIntegers.mapRingEquiv σ`.
 * `NumberField.algebraMap_restrictNormal_smul`: mapping the action of a restricted automorphism
   into the top ring of integers gives the action of the original automorphism.
 * `NumberField.RingOfIntegers.unitsMulDistribMulAction`: `Gal(F/K)` acts on the units
@@ -66,6 +68,14 @@ Not named `algebraMap_smul`: that is Mathlib's unrelated `algebraMap R A r • m
   -- `RingOfIntegers.val` is an `abbrev` for `algebraMap`, and `AlgEquiv.smul_def` is `rfl`.
   haveI : SMulCommClass (K ≃ₐ[R] K) ℤ K := ⟨fun σ n x ↦ map_zsmul σ n x⟩
   integralClosure.coe_smul σ z
+
+/-- **An automorphism acts on the ideals of `𝓞 K` by extension along its restriction.** The
+pointwise action `σ • I` of `σ` on an ideal `I` of `𝓞 K` is the image of `I` under the restriction
+`RingOfIntegers.mapRingEquiv σ` of `σ` to `𝓞 K`. -/
+theorem smul_ideal_eq_map_mapRingEquiv (σ : K ≃ₐ[R] K) (I : Ideal (𝓞 K)) :
+    σ • I = I.map (RingOfIntegers.mapRingEquiv (σ : K ≃+* K)) := by
+  rw [Ideal.pointwise_smul_def]
+  exact congrArg (Ideal.map · I) (RingHom.ext fun x ↦ RingOfIntegers.ext (by simp))
 
 variable {M L : Type*} [Field M] [Field L] [Algebra K M] [Algebra M L] [Algebra K L]
   [IsScalarTower K M L] [Normal K M]

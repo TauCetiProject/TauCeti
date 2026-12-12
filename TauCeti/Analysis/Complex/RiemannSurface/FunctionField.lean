@@ -514,6 +514,12 @@ theorem coe_algebraMap (c : ℂ) :
     ⇑(algebraMap ℂ (MeromorphicFunction X) c) = fun _ ↦ (c : OnePoint ℂ) :=
   sphereMap_const c
 
+/-- A meromorphic function whose difference with the constant `c` is zero takes the value `c`
+everywhere. -/
+theorem apply_eq_of_sub_algebraMap_eq_zero {c : ℂ} (h : f - algebraMap ℂ _ c = 0) (x : X) :
+    f x = c := by
+  rw [sub_eq_zero.mp h, coe_algebraMap]
+
 /-- A meromorphic function outside the range of the constant functions takes two distinct
 values on the Riemann sphere. -/
 theorem exists_apply_ne_of_notMem_range_algebraMap
@@ -619,6 +625,12 @@ theorem sub_apply (hf : f x ≠ ∞) (hg : g x ≠ ∞) :
     (f - g) x = ↑(f.finitePart x - g.finitePart x) :=
   sub_apply_of_eq_coe (coe_finitePart hf).symm (coe_finitePart hg).symm
 
+/-- A meromorphic function taking the finite value `c` at `x` minus the constant `c` vanishes
+at `x`. -/
+theorem sub_algebraMap_apply_eq_zero {c : ℂ} (hc : f x = c) :
+    (f - algebraMap ℂ _ c) x = ((0 : ℂ) : OnePoint ℂ) := by
+  rw [sub_apply_of_eq_coe hc (by rw [coe_algebraMap]), sub_self]
+
 /-- At a point where `f` is finite and nonzero, `f⁻¹` takes the inverse of its value. -/
 theorem inv_apply (hf : f x ≠ ∞) (hf0 : f x ≠ ((0 : ℂ) : OnePoint ℂ)) :
     f⁻¹ x = ↑(f.finitePart x)⁻¹ := by
@@ -628,6 +640,12 @@ theorem inv_apply (hf : f x ≠ ∞) (hf0 : f x ≠ ((0 : ℂ) : OnePoint ℂ)) 
 /-- If `f` takes a nonzero value `a` at `x`, then `f⁻¹` takes the value `a⁻¹`. -/
 theorem inv_apply_of_eq_coe {a : ℂ} (hf : f x = a) (ha : a ≠ 0) : f⁻¹ x = ↑a⁻¹ := by
   rw [inv_apply (by simp [hf]) (by simpa [hf] using ha), finitePart_of_eq_coe hf]
+
+/-- If `f` and `g` take the values `a` and `b ≠ 0` at `x`, then `f / g` takes the value
+`a / b`. -/
+theorem div_apply_of_eq_coe {a b : ℂ} (hf : f x = a) (hg : g x = b) (hb : b ≠ 0) :
+    (f / g) x = ↑(a / b) := by
+  rw [div_eq_mul_inv, mul_apply_of_eq_coe hf (inv_apply_of_eq_coe hg hb), div_eq_mul_inv]
 
 /-- If `f` takes the value `a` at `x`, then `f ^ n` takes the value `a ^ n`. -/
 theorem pow_apply_of_eq_coe {a : ℂ} (hf : f x = a) (n : ℕ) : (f ^ n) x = ↑(a ^ n) := by
@@ -725,6 +743,26 @@ theorem inv_apply_of_eq_infty (hf : f x = ∞) : f⁻¹ x = ((0 : ℂ) : OnePoin
   refine apply_eq_of_tendsto (hcont.mono_left nhdsWithin_le_nhds) ?_
   filter_upwards [f.eventually_ne_infty x, nhdsWithin_le_nhds hne0] with y hy hy0
   rw [inv_apply hy hy0, finitePart_def, ← inv_invChart, inv_inv]
+
+/-- At a point where `f` is finite and `g` does not vanish, `f / g` takes the quotient of their
+finite parts. This includes the poles of `g`, where both sides vanish, the right-hand side by the
+convention `a / 0 = 0`. -/
+theorem div_apply (hf : f x ≠ ∞) (hg : g x ≠ ((0 : ℂ) : OnePoint ℂ)) :
+    (f / g) x = ↑(f.finitePart x / g.finitePart x) := by
+  by_cases hg' : g x = ∞
+  · rw [div_eq_mul_inv, mul_apply_of_eq_coe (coe_finitePart hf).symm (inv_apply_of_eq_infty hg'),
+      finitePart_of_eq_infty hg', div_zero, mul_zero]
+  · exact div_apply_of_eq_coe (coe_finitePart hf).symm (coe_finitePart hg').symm
+      fun h ↦ hg (by rw [← coe_finitePart hg', h])
+
+/-- **The inverse has a pole exactly at the zeros.** For a nonzero meromorphic function `f`, the
+function `f⁻¹` has a pole at `x` exactly when `f` vanishes at `x`. -/
+theorem inv_apply_eq_infty_iff (hf : f ≠ 0) : f⁻¹ x = ∞ ↔ f x = ((0 : ℂ) : OnePoint ℂ) := by
+  refine ⟨fun h ↦ by simpa using inv_apply_of_eq_infty h, fun h ↦ by_contra fun hinf ↦ ?_⟩
+  obtain ⟨a, ha⟩ := OnePoint.ne_infty_iff_exists.mp hinf
+  have h1 := mul_apply_of_eq_coe h ha.symm
+  rw [mul_inv_cancel₀ hf, coe_one] at h1
+  simp at h1
 
 /-! ### Finiteness of zeros, and constancy -/
 

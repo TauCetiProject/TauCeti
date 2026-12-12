@@ -45,6 +45,13 @@ This file also records how membership in a double coset `HaK` interacts with mul
 * `DoubleCoset.doubleCoset_mul_subset_mul_doubleCoset`: the double coset `H (r w) K` of a product
   lies in the product `(H r L) (L w K)` of double cosets, for arbitrary sets `H`, `K` and any set
   `L` containing `1`, in any monoid.
+* `Submonoid.mem_of_mem_doubleCoset`: the double coset `H₁gH₂` of `g ∈ Δ` lies in the submonoid
+  `Δ` when `H₁` and `H₂` do.
+* `TauCeti.exists_mk_mul_eq_of_doubleCosetMk_eq`: if `HxK = HgK`, then `gK = (h * x) K` for some
+  `h ∈ H`.
+* `TauCeti.doubleCosetMk_eq_of_mk_inv_eq_mk_mul_inv`: if `x⁻¹ H = (k * y⁻¹) H` with `k ∈ K`, then
+  `HxK = HyK`; so the `K`-orbits of the cosets `x⁻¹ H` and `y⁻¹ H` for representatives of
+  distinct double cosets are disjoint.
 
 The left-coset decomposition `DoubleCoset.doubleCoset_eq_iUnion_leftCosets` is vendored from
 mathlib4 PR [#41253](https://github.com/leanprover-community/mathlib4/pull/41253)
@@ -262,4 +269,33 @@ theorem doubleCoset_mul_subset_mul_doubleCoset {M : Type*} [Monoid M] (B C D : S
   · exact mem_doubleCoset.mpr ⟨1, hC, b₂, hb₂, by simp⟩
   · simp only [mul_assoc]
 
+/-- Every member of the double coset `H₁gH₂` of an element `g ∈ Δ` lies in `Δ` when `H₁` and `H₂`
+lie in `Δ`. -/
+theorem _root_.Submonoid.mem_of_mem_doubleCoset {Δ : Submonoid G} {H₁ H₂ : Subgroup G}
+    (h₁ : H₁.toSubmonoid ≤ Δ) (h₂ : H₂.toSubmonoid ≤ Δ) {g x : G} (hg : g ∈ Δ)
+    (hx : x ∈ doubleCoset g (H₁ : Set G) H₂) : x ∈ Δ := by
+  obtain ⟨a, ha, b, hb, rfl⟩ := mem_doubleCoset.mp hx
+  exact Δ.mul_mem (Δ.mul_mem (h₁ ha) hg) (h₂ hb)
+
 end DoubleCoset
+
+namespace TauCeti
+
+/-- **A point lies in a left coset `h * x * K` of its double coset.** If `x` and `g` have the same
+double coset in `H \ G / K`, then `g K = (h * x) K` for some `h ∈ H`. -/
+theorem exists_mk_mul_eq_of_doubleCosetMk_eq {H K : Subgroup G} {x g : G}
+    (e : DoubleCoset.mk H K x = DoubleCoset.mk H K g) : ∃ h : H, ((h * x : G) : G ⧸ K) = g := by
+  obtain ⟨h, hh, k, hk, rfl⟩ := DoubleCoset.eq.1 e
+  exact ⟨⟨h, hh⟩, QuotientGroup.eq.2 (by simpa [mul_assoc] using hk)⟩
+
+/-- **Distinct double cosets have disjoint `K`-orbits of inverse cosets.** If
+`x⁻¹ H = (k * y⁻¹) H` in `G ⧸ H` with `k ∈ K`, then `x` and `y` have the same double coset in
+`H \ G / K`. -/
+theorem doubleCosetMk_eq_of_mk_inv_eq_mk_mul_inv {H K : Subgroup G} {x y k : G} (hk : k ∈ K)
+    (e : ((x⁻¹ : G) : G ⧸ H) = ((k * y⁻¹ : G) : G ⧸ H)) :
+    DoubleCoset.mk H K x = DoubleCoset.mk H K y := by
+  rw [DoubleCoset.eq]
+  have hh := QuotientGroup.eq.1 e
+  exact ⟨_, H.inv_mem hh, k, hk, by simp [mul_assoc]⟩
+
+end TauCeti

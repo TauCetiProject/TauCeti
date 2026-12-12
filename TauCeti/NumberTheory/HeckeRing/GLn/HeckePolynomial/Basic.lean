@@ -151,6 +151,21 @@ theorem coeff_reflect_glnHeckePolynomial_of_lt (q : A) (T : Fin (n + 1) → A) {
     ((glnHeckePolynomial n q T).reflect n).coeff k = 0 := by
   rw [coeff_reflect, revAt_eq_self_of_lt hk, coeff_glnHeckePolynomial_of_lt q T hk]
 
+/-- The reciprocal Hecke polynomial `(glnHeckePolynomial n q T).reflect n` is
+`∑ i, (-1)^i q^{i(i-1)/2} Tᵢ X^i`, even when its leading coefficient vanishes. -/
+theorem reflect_glnHeckePolynomial (q : A) (T : Fin (n + 1) → A) :
+    (glnHeckePolynomial n q T).reflect n =
+      ∑ i : Fin (n + 1), C ((-1) ^ (i : ℕ) * q ^ (i : ℕ).choose 2 * T i) * X ^ (i : ℕ) := by
+  ext k
+  simp only [finsetSum_coeff, coeff_C_mul_X_pow]
+  rcases lt_or_ge n k with hk | hk
+  · rw [coeff_reflect_glnHeckePolynomial_of_lt q T hk, Finset.sum_eq_zero]
+    intro i _
+    exact ite_eq_right (by omega)
+  · rw [Finset.sum_eq_single ⟨k, Nat.lt_succ_of_le hk⟩ (fun i _ hi ↦ ite_eq_right fun h ↦
+        hi (Fin.ext h.symm)) (by simp), ite_eq_left rfl]
+    exact coeff_reflect_glnHeckePolynomial q T ⟨k, Nat.lt_succ_of_le hk⟩
+
 /-- The coefficient of `X^i` in the Hecke polynomial, read from the other end: it is
 `(-1)^{n-i} q^{(n-i)(n-i-1)/2} T_{n-i}`. -/
 theorem coeff_glnHeckePolynomial_val (q : A) (T : Fin (n + 1) → A) (i : Fin (n + 1)) :

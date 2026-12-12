@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Semisimple.AlgebraicallyClosed
+public import TauCeti.Algebra.AlgebraicGroup.Semisimple.PerfectField
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.AffineQuotient
 public import TauCeti.RingTheory.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
@@ -14,18 +14,31 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Exactness
 /-!
 # The quotient by the solvable radical is semisimple
 
-For a smooth connected affine group over an algebraically closed field, the affine quotient
-by its solvable radical is semisimple. The quotient is the actual Hopf algebra of normal
-coinvariants, with the original radical as its scheme-theoretic kernel.
+For a smooth connected affine group `G` over a perfect field, the affine quotient `G ⧸ R(G)` by
+its solvable radical is semisimple. The quotient is represented by the Hopf algebra of normal
+coinvariants of the coordinate Hopf algebra of `G`, and the quotient morphism `G ⟶ G ⧸ R(G)` has
+scheme-theoretic kernel `R(G)`.
 
 The proof combines the trivial-radical theorem from
-`TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.AffineQuotient` with the algebraically
-closed semisimplicity criterion. Smoothness and geometric connectedness descend along
-the injective coordinate morphism. No characteristic assumption is needed.
+`TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.AffineQuotient` with the perfect-field
+semisimplicity criterion, which rests on the separable base change of the solvable radical.
+Smoothness and geometric connectedness descend along the injective coordinate morphism. No
+characteristic assumption is needed. Over an arbitrary field the quotient still has trivial
+solvable radical over the ground field
+(`TauCeti.FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal_coinvariants_eq_augmentation`);
+perfectness is what turns this into triviality of the geometric radical.
+
+## Main declarations
+
+* `TauCeti.semisimpleCommHopfAlgProperty_of_kernel_eq_solvableRadical`: over a perfect field, a
+  faithfully flat quotient of a smooth geometrically connected group with kernel the solvable
+  radical is semisimple.
+* `TauCeti.FiniteTypeCommHopfAlgCat.semisimple_coinvariants_solvableRadical`: over a perfect
+  field, the affine quotient by the solvable radical is semisimple.
 
 ## References
 
-* J. S. Milne, *Algebraic Groups* (2017), Chapters 19 and 21.
+* J. S. Milne, *Algebraic Groups* (2017), Propositions 19.1 and 19.2 and Chapter 21.
 * A. Borel, *Linear Algebraic Groups*, §11.21.
 -/
 
@@ -37,11 +50,11 @@ universe u
 
 open CategoryTheory
 
-variable {k : Type u} [Field k] [IsAlgClosed k]
+variable {k : Type u} [Field k] [PerfectField k]
 
 open FiniteTypeCommHopfAlgCat in
-/-- Over an algebraically closed field, a faithfully flat quotient of a smooth geometrically
-connected affine group whose kernel is the solvable radical is semisimple. -/
+/-- Over a perfect field, a faithfully flat quotient of a smooth geometrically connected affine
+group whose kernel is the solvable radical is semisimple. -/
 theorem semisimpleCommHopfAlgProperty_of_kernel_eq_solvableRadical
     {Q G : FiniteTypeCommHopfAlgCat.{u, u} k}
     (p : Q.obj ⟶ G.obj) (hp : p.hom.toAlgHom.toRingHom.FaithfullyFlat)
@@ -64,8 +77,9 @@ theorem semisimpleCommHopfAlgProperty_of_kernel_eq_solvableRadical
 
 namespace FiniteTypeCommHopfAlgCat
 
-/-- The affine quotient of a smooth geometrically connected group by its solvable radical
-is semisimple over an algebraically closed field, in every characteristic. -/
+/-- **The quotient by the solvable radical is semisimple.** Over a perfect field, the affine
+quotient of a smooth geometrically connected group by its solvable radical is semisimple, in every
+characteristic. -/
 theorem semisimple_coinvariants_solvableRadical
     (G : FiniteTypeCommHopfAlgCat.{u, u} k) [Algebra.Smooth k G]
     (hconnected : geometricallyConnectedCommHopfAlgProperty k G.obj) :

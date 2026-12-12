@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Jet
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.CompTime
-import TauCeti.Analysis.Calculus.ContDiff.BilinearJet
+import TauCeti.Analysis.Calculus.ContDiff.Bilinear.Jet
 import TauCeti.Geometry.Manifold.ExtChartAt
 
 /-!

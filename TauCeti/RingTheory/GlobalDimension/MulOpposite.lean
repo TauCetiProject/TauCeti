@@ -38,6 +38,8 @@ have projective dimension at most two.
   global dimensions agree.
 * `TauCeti.globalDimension_mulOpposite_of_moduleFinite`: the same for an algebra that is a finite
   module over a commutative Noetherian ring, for instance an Artin algebra.
+* `TauCeti.hasProjectiveDimensionLE_mulOpposite_of_moduleFinite`: over such an algebra, a uniform
+  bound on the projective dimension of left modules also bounds right modules.
 
 ## Implementation notes
 
@@ -173,5 +175,17 @@ theorem globalDimension_mulOpposite_of_moduleFinite (R : Type*) [CommRing R] [Is
   have : Module.Finite R Aᵐᵒᵖ := Module.Finite.equiv (MulOpposite.opLinearEquiv R)
   have : IsNoetherianRing Aᵐᵒᵖ := isNoetherian_of_tower R inferInstance
   globalDimension_mulOpposite A
+
+/-- Over an algebra that is a finite module over a commutative Noetherian ring, for instance an
+Artin algebra, if every left module has projective dimension at most `n`, then so does every right
+module. -/
+theorem hasProjectiveDimensionLE_mulOpposite_of_moduleFinite (R : Type*) [CommRing R]
+    [IsNoetherianRing R] {A : Type u} [Ring A] [Algebra R A] [Module.Finite R A] [Small.{v} A]
+    {n : ℕ} (h : ∀ N : ModuleCat.{v} A, HasProjectiveDimensionLE N n)
+    (N : ModuleCat.{v} Aᵐᵒᵖ) : HasProjectiveDimensionLE N n := by
+  have hA : globalDimension.{v} Aᵐᵒᵖ ≤ n := by
+    rw [globalDimension_mulOpposite_of_moduleFinite.{v} R A]
+    exact (Abelian.globalDimension_le_iff_hasProjectiveDimensionLE _ n).2 h
+  exact (Abelian.globalDimension_le_iff_hasProjectiveDimensionLE _ n).1 hA N
 
 end TauCeti

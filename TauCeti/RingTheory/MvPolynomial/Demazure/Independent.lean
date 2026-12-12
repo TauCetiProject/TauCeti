@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.MvPolynomial.Demazure.Perm
 public import TauCeti.RingTheory.MvPolynomial.IndependentRenaming
 
 import TauCeti.Algebra.MvPolynomial.Rename
-import Mathlib.Data.Finset.Max
+import TauCeti.LinearAlgebra.Matrix.Triangular
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
@@ -197,28 +197,16 @@ theorem linearIndependent_demazurePerm :
   choose D a hD ha hzero hlead using
     (fun w : Equiv.Perm (Fin n) => exists_demazurePerm_expansion (R := R) w)
   rw [Fintype.linearIndependent_iff]
-  intro p hp w
-  by_contra hw
-  let s : Finset (Equiv.Perm (Fin n)) := univ.filter fun v => p v ≠ 0
-  have hwmem : w ∈ s := by simpa [s] using hw
-  -- At a maximal-length nonzero coefficient, every off-diagonal contribution vanishes.
-  obtain ⟨v, hv, hmax⟩ := s.exists_max_image (permCoxeterSystem n).length ⟨w, hwmem⟩
-  have hpf (f) : ∑ u, p u * demazurePerm R u f = 0 := by
-    simpa using congrFun hp f
-  have hc := expansion_relation_coefficients D a ha p hpf v
-  have hsingle : (∑ u, p u * (∏ t ∈ univ.erase u, D t) * a u v) =
-      p v * (∏ t ∈ univ.erase v, D t) * a v v := by
-    apply sum_eq_single v
-    · intro u _ huv
-      by_cases hu : p u = 0
-      · simp [hu]
-      · have humem : u ∈ s := by simpa [s] using hu
-        rw [hzero u v (hmax u humem) huv.symm, mul_zero]
-    · simp
-  rw [hsingle, mul_assoc] at hc
-  have hreg : IsRegular ((∏ t ∈ univ.erase v, D t) * a v v) :=
-    (IsRegular.prod fun t _ => hD t).mul (hlead v)
-  have hpv : p v = 0 := hreg.right (hc.trans (zero_mul _).symm)
-  exact (mem_filter.mp hv).2 hpv
+  intro p hp
+  apply Matrix.forall_eq_zero_of_sum_mul_eq_zero
+    (fun u v => (∏ t ∈ univ.erase u, D t) * a u v) (permCoxeterSystem n).length
+  · intro v
+    exact ((IsRegular.prod fun t _ => hD t).mul (hlead v)).right
+  · intro u v huv hne
+    rw [hzero u v huv hne, mul_zero]
+  · have hpf (f) : ∑ u, p u * demazurePerm R u f = 0 := by
+      simpa using congrFun hp f
+    intro v
+    simpa only [mul_assoc] using expansion_relation_coefficients D a ha p hpf v
 
 end TauCeti

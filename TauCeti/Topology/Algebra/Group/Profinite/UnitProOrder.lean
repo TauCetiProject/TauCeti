@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Data.Nat.Cast.Prime
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
+import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Subgroup
 
 /-!
@@ -676,16 +677,9 @@ theorem HasCofinalUnitProOrder.prod {H : Type w} [Group H] [TopologicalSpace H]
   obtain ⟨s₁, hs₁, s₂, hs₂, hsub⟩ := hs
   obtain ⟨K₁, hK₁c, hK₁u, hK₁s⟩ := hG s₁ hs₁
   obtain ⟨K₂, hK₂c, hK₂u, hK₂s⟩ := hH s₂ hs₂
-  have hequiv : (K₁ × K₂) ≃ₜ* K₁.prod K₂ :=
-    { toMulEquiv := (Subgroup.prodEquiv K₁.toSubgroup K₂.toSubgroup).symm
-      continuous_toFun :=
-        ((continuous_subtypeVal.comp continuous_fst).prodMk
-          (continuous_subtypeVal.comp continuous_snd)).subtype_mk fun x ↦ ⟨x.1.property,
-              x.2.property⟩
-      continuous_invFun :=
-        ((continuous_fst.comp continuous_subtypeVal).subtype_mk fun x ↦ x.property.1).prodMk
-          ((continuous_snd.comp continuous_subtypeVal).subtype_mk fun x ↦ x.property.2) }
-  refine ⟨K₁.prod K₂, ?_, (hK₁u.prod hK₂u).of_equiv hequiv, ?_⟩
+  refine ⟨K₁.prod K₂, ?_,
+    (hK₁u.prod hK₂u).of_equiv (Subgroup.prodContinuousMulEquiv K₁.toSubgroup K₂.toSubgroup).symm,
+    ?_⟩
   · rw [OpenSubgroup.coe_prod]
     exact hK₁c.prod hK₂c
   · rw [OpenSubgroup.coe_prod]

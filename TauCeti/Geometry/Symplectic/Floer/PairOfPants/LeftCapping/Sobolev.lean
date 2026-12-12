@@ -111,6 +111,13 @@ theorem cappedCylindricalWeight_nonneg (z : ℝ × ℝ) : 0 ≤ cappedCylindrica
   add_nonneg (inv_nonneg.2 ((Complex.normSq_nonneg _).trans (le_max_left _ _)))
     (inv_nonneg.2 (Complex.normSq_nonneg _))
 
+/-- The cylindrical weight of the capped surface is measurable on all of `ℝ × ℝ`, including the
+puncture `1`, where it takes the junk value of the inverse at `0`. -/
+@[fun_prop]
+theorem measurable_cappedCylindricalWeight : Measurable cappedCylindricalWeight := by
+  rw [funext cappedCylindricalWeight_apply]
+  fun_prop
+
 /-- The cylindrical weight of the capped surface is a conformal weight on `ℂ ∖ {1}`: it is
 continuous and positive there. -/
 theorem isWeight_cappedCylindricalWeight :
@@ -752,6 +759,28 @@ theorem finiteDimensional_ker_floerConformalSobolevOperator_cappedExchangePertur
     ω.exists_forall_norm_le_mul_norm_floerConformalSobolevOperator_cappedExchangePerturbation_add
       hH hHs hL hc₀ hc₁ hX hx hnd hJe hJex hJeq hJeq_inf hJ hu hc hF hF_inf hux hux_inf hδ hδ_inf
   exact finiteDimensional_ker_of_estimate isWeight_cappedCylindricalWeight hK hKU _ hest
+
+omit [FiniteDimensional ℝ V] in
+/-- **The end structures of the capped surface are compatible when `J` is.** If the structures
+`J` are compatible with `ω` on the capped surface `ℂ ∖ {1}` and are `J_e,1(t)` beyond the height
+`R₁` of the input end at `1` and `J_e,∞(t)` beyond the height `R₁` of the output end recentred at
+`c ∈ [0, 1]`, then the end structures `J_e,q(t)` of both ends are compatible with `ω`: they are
+values of `J` on the capped surface. -/
+theorem compatible_of_forall_compatible_cappedDomain (ω : SymplecticForm V) {c : ℝ} (hc₀ : 0 ≤ c)
+    (hc₁ : c ≤ 1) {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Je : Puncture → ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
+    (hJc : ∀ z ∈ cappedDomain, ∀ y, ω.Compatible (J z y))
+    (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart one ζ) = Je one ζ.2)
+    (hJeq_inf : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ + (c, 0)) = Je inf ζ.2)
+    (q : Puncture) (hq : q ≠ zero) (t : ℝ) (y : V) : ω.Compatible (Je q t y) := by
+  refine Puncture.forall_ne_zero_of_one_of_inf (P := fun q _ ↦ ω.Compatible (Je q t y)) ?_ ?_ q hq
+  · have h := hJc _ (thricePuncturedSphereReal_subset_cappedDomain
+      (positiveEndChart_mem_thricePuncturedSphereReal (q := one) (z := (max R₁ 1, t))
+        (zero_lt_one.trans_le (le_max_right R₁ 1)))) y
+    rwa [hJeq (max R₁ 1, t) (le_max_left _ _)] at h
+  · have h := hJc _ (mem_cappedDomain.2 (equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one
+      (ζ := (max R₁ 1, t)) hc₀ hc₁ (zero_lt_one.trans_le (le_max_right R₁ 1)))) y
+    rwa [hJeq_inf (max R₁ 1, t) (le_max_left _ _)] at h
 
 /-- **The linearized operator along the input-exchange family capped at `0` has closed range on
 `W^{1,2}`.** Under the hypotheses of the semi-Fredholm estimate

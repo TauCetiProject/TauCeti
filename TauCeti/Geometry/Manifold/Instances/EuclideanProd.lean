@@ -18,12 +18,16 @@ single Euclidean space: `TauCeti.prodEuclideanChartedSpace` charts `M × N` on
 `EuclideanSpace 𝕜 (Fin m)`, by following the product charts with
 `EuclideanSpace.finAddEquivProd.symm` through `Homeomorph.chartedSpaceComp`.
 `TauCeti.prodEuclideanChartedSpace_chartAt` and `TauCeti.prodEuclideanChartedSpace_extChartAt`
-describe its charts and extended charts.
+describe its charts and extended charts, and `TauCeti.nonempty_chartedSpace_prod` charts `M × N` on
+`EuclideanSpace 𝕜 (Fin d)` for any `d = n + m`.
 
 When `M` and `N` are `C^r` manifolds, these composite charts make `M × N` a `C^r` manifold
 modelled on `EuclideanSpace 𝕜 (Fin (n + m))` (`TauCeti.isManifold_prodEuclideanChartedSpace`), and
 the identity map is a `C^r` diffeomorphism between `TauCeti.prodEuclideanChartedSpace` and the
-native product charted space (`TauCeti.prodEuclideanDiffeomorph`).
+native product charted space (`TauCeti.prodEuclideanDiffeomorph`). The charts are the change of
+model (`Homeomorph.chartedSpaceComp`) along the diffeomorphism of models
+`TauCeti.finAddEquivProdSymmDiffeomorph` (`TauCeti.prodEuclideanChartedSpace_eq_chartedSpaceComp`),
+so the general results on changes of model along diffeomorphisms apply to them.
 
 `TauCeti.prodEuclideanChartedSpace` is a definition rather than an instance, so that the Euclidean
 model can be chosen explicitly alongside Mathlib's product model.
@@ -69,9 +73,17 @@ theorem prodEuclideanChartedSpace_extChartAt (x : M × N) :
   refine PartialEquiv.ext (fun _ ↦ rfl) (fun _ ↦ rfl) ?_
   simp
 
+/-- A product of spaces charted on `𝕜ⁿ` and `𝕜ᵐ` is charted on `𝕜ᵈ` whenever `n + m = d`, through
+`TauCeti.prodEuclideanChartedSpace`. -/
+theorem nonempty_chartedSpace_prod {d : ℕ} (h : n + m = d) :
+    Nonempty (ChartedSpace (EuclideanSpace 𝕜 (Fin d)) (M × N)) := by
+  subst h
+  exact ⟨prodEuclideanChartedSpace⟩
+
 /-- The identification `EuclideanSpace.finAddEquivProd.symm` of the product model `𝕜ⁿ × 𝕜ᵐ` with
-`𝕜ⁿ⁺ᵐ`, as a `C^r` diffeomorphism of models. -/
-private noncomputable def finAddEquivProdSymmDiffeomorph (r : ℕ∞ω) :
+`𝕜ⁿ⁺ᵐ`, as a `C^r` diffeomorphism of models. Following the product charts of `M × N` with it gives
+`TauCeti.prodEuclideanChartedSpace`. -/
+noncomputable def finAddEquivProdSymmDiffeomorph (r : ℕ∞ω) :
     ModelProd (EuclideanSpace 𝕜 (Fin n)) (EuclideanSpace 𝕜 (Fin m))
       ≃ₘ^r⟮𝓘(𝕜, EuclideanSpace 𝕜 (Fin n)).prod 𝓘(𝕜, EuclideanSpace 𝕜 (Fin m)),
         𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m)))⟯
@@ -83,6 +95,28 @@ private noncomputable def finAddEquivProdSymmDiffeomorph (r : ℕ∞ω) :
   contMDiff_invFun := by
     rw [← modelWithCornersSelf_prod]
     exact (EuclideanSpace.finAddEquivProd (𝕜 := 𝕜)).contDiff.contMDiff
+
+/-- `TauCeti.finAddEquivProdSymmDiffeomorph r` is `EuclideanSpace.finAddEquivProd.symm`. -/
+@[simp]
+theorem coe_finAddEquivProdSymmDiffeomorph (r : ℕ∞ω) :
+    ⇑(finAddEquivProdSymmDiffeomorph (𝕜 := 𝕜) (n := n) (m := m) r) =
+      (EuclideanSpace.finAddEquivProd (𝕜 := 𝕜)).symm :=
+  (rfl)
+
+/-- The inverse of `TauCeti.finAddEquivProdSymmDiffeomorph r` is
+`EuclideanSpace.finAddEquivProd`. -/
+@[simp]
+theorem coe_finAddEquivProdSymmDiffeomorph_symm (r : ℕ∞ω) :
+    ⇑(finAddEquivProdSymmDiffeomorph (𝕜 := 𝕜) (n := n) (m := m) r).symm =
+      EuclideanSpace.finAddEquivProd (𝕜 := 𝕜) :=
+  (rfl)
+
+/-- The charts `TauCeti.prodEuclideanChartedSpace` are the product charts followed by the
+diffeomorphism of models `TauCeti.finAddEquivProdSymmDiffeomorph r`, for every `r`. -/
+theorem prodEuclideanChartedSpace_eq_chartedSpaceComp (r : ℕ∞ω) :
+    prodEuclideanChartedSpace (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N) =
+      (finAddEquivProdSymmDiffeomorph r).toHomeomorph.chartedSpaceComp (M × N) :=
+  (rfl)
 
 /-- When `M` and `N` are `C^r` manifolds modelled on `𝕜ⁿ` and `𝕜ᵐ`,
 `TauCeti.prodEuclideanChartedSpace` makes `M × N` a `C^r` manifold modelled on `𝕜ⁿ⁺ᵐ`. -/

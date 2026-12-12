@@ -24,7 +24,8 @@ the first Chern class
 
 of the line of the Hopf bundle (`TauCeti.ComplexProjectiveSpace.hopfLineFirstChernClass`), on which
 `U(1)` acts on the right by scalar multiplication, `v · u = u • v`. This line is the tautological
-line `O(-1)`, by `[v, w] ↦ w v`; that identification is not formalized here. Write
+line `O(-1)`, by `[v, w] ↦ w v`; that identification is made in
+`TauCeti.Topology.ComplexProjectiveSpace.Hopf.Tautological`. Write
 `pᵢ : (CPⁿ)^ι → CPⁿ` for the projections and `χᵢ(t) = tᵢ` for the coordinate characters
 (`TauCeti.ComplexProjectiveSpace.torusCoordinate`).
 
