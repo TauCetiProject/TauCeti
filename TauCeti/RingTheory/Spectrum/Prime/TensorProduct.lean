@@ -77,24 +77,25 @@ one point. -/
 theorem asIdeal_eq_ker_tensorProduct_of_comap_eq_ker
     {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] (ε : A →ₐ[R] R)
     (L : Type*) [Field L] [Algebra R L] {y : PrimeSpectrum (A ⊗[R] L)}
-    (hy : (comap (algebraMap A (A ⊗[R] L)) y).asIdeal = RingHom.ker ε) :
+    (hy : (comap (algebraMap A (A ⊗[R] L)) y).asIdeal = RingHom.ker (ε : A →+* R)) :
     y.asIdeal = RingHom.ker ((Algebra.TensorProduct.lid R L).toAlgHom.comp
-      (Algebra.TensorProduct.map ε (AlgHom.id R L))) := by
+      (Algebra.TensorProduct.map ε (AlgHom.id R L)) : A ⊗[R] L →+* L) := by
   let φ : A ⊗[R] L →ₐ[R] L := (Algebra.TensorProduct.lid R L).toAlgHom.comp
     (Algebra.TensorProduct.map ε (AlgHom.id R L))
   have hsurj : Function.Surjective φ := fun l ↦ ⟨1 ⊗ₜ l, by simp [φ]⟩
-  have hmax : (RingHom.ker φ).IsMaximal := RingHom.ker_isMaximal_of_surjective φ hsurj
+  have hmax : (RingHom.ker (φ : A ⊗[R] L →+* L)).IsMaximal :=
+    RingHom.ker_isMaximal_of_surjective (φ : A ⊗[R] L →+* L) hsurj
   have hε : Function.Surjective ε := fun c ↦ ⟨algebraMap R A c, ε.commutes c⟩
   -- The kernel of `φ` is that of `ε ⊗ id`, which the kernel of `ε` generates.
-  have hker : RingHom.ker φ = (RingHom.ker ε).map
-      (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] L) := by
-    rw [← Algebra.TensorProduct.rTensor_ker ε hε]
+  have hker : RingHom.ker (φ : A ⊗[R] L →+* L) = (RingHom.ker (ε : A →+* R)).map
+      (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[R] L) := by
+    refine Eq.trans ?_ (Algebra.TensorProduct.rTensor_ker ε hε)
     ext z
     simp [φ, RingHom.mem_ker]
   refine (hmax.eq_of_le y.isPrime.ne_top ?_).symm
   rw [hker, Ideal.map_le_iff_le_comap, ← hy]
   intro a ha
-  -- Both `algebraMap A (A ⊗[R] L)` and `includeLeft` send `a` to `a ⊗ₜ 1`.
+  -- Both `algebraMap A (A ⊗[R] L)` and `includeLeftRingHom` send `a` to `a ⊗ₜ 1`.
   simpa [Ideal.mem_comap] using ha
 
 end PrimeSpectrum

@@ -107,13 +107,14 @@ private theorem connectedSpace_primeSpectrum_tensorProduct_of_algHom_of_isAlgebr
     isClosedMap_comap_of_isIntegral _ (algebraMap_isIntegral_iff.mpr inferInstance)
   let φ : A ⊗[k] L →ₐ[k] L := (Algebra.TensorProduct.lid k L).toAlgHom.comp
     (Algebra.TensorProduct.map ε (AlgHom.id k L))
-  let x₀ : PrimeSpectrum A := ⟨RingHom.ker ε, RingHom.ker_isPrime ε⟩
+  let x₀ : PrimeSpectrum A := ⟨RingHom.ker (ε : A →+* k), RingHom.ker_isPrime _⟩
   -- The fibre over the rational point is the single point cut out by the kernel of `φ`.
   have hfib : (f ⁻¹' {x₀}).Subsingleton := fun y hy y' hy' ↦
     PrimeSpectrum.ext
       ((asIdeal_eq_ker_tensorProduct_of_comap_eq_ker ε L (congrArg asIdeal hy)).trans
         (asIdeal_eq_ker_tensorProduct_of_comap_eq_ker ε L (congrArg asIdeal hy')).symm)
-  have : Nonempty (PrimeSpectrum (A ⊗[k] L)) := ⟨⟨RingHom.ker φ, RingHom.ker_isPrime φ⟩⟩
+  have : Nonempty (PrimeSpectrum (A ⊗[k] L)) :=
+    ⟨⟨RingHom.ker (φ : A ⊗[k] L →+* L), RingHom.ker_isPrime _⟩⟩
   have : Subsingleton (ConnectedComponents (PrimeSpectrum (A ⊗[k] L))) :=
     (ENat.card_le_one_iff_subsingleton _).mp
       ((hopen.enatCard_connectedComponents_le_encard_preimage_singleton hclosed x₀).trans
