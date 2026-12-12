@@ -340,6 +340,19 @@ theorem prodInr_apply (n : N) :
     prodInr (R := R) (C := C) (M := M) (N := N) n = (0, n) :=
   rfl
 
+/-- If two vectors `m` and `n` satisfy `∑ m₀ ⊗ g(m₁) = m ⊗ χ` and `∑ n₀ ⊗ g(n₁) = n ⊗ χ` for
+the same `χ`, then so does the pair `(m, n)` in the product comodule: when `m` and `n` span lines
+on which a subgroup acts through the same character, so does `(m, n)`. -/
+theorem lTensor_coact_prodMk_eq_tmul {E : Type*} [AddCommMonoid E] [Module R E] {g : C →ₗ[R] E}
+    {m : M} {n : N} {χ : E} (hm : g.lTensor M (coact m) = m ⊗ₜ[R] χ)
+    (hn : g.lTensor N (coact n) = n ⊗ₜ[R] χ) :
+    g.lTensor (M × N) (coact (m, n)) = (m, n) ⊗ₜ[R] χ := by
+  have h : (m, n) =
+      prodInl (R := R) (C := C) (N := N) m + prodInr (R := R) (C := C) (M := M) n := by
+    rw [prodInl_apply, prodInr_apply, Prod.mk_add_mk, add_zero, zero_add]
+  rw [h, map_add, map_add, Hom.lTensor_coact_apply_eq_tmul _ hm,
+    Hom.lTensor_coact_apply_eq_tmul _ hn, TensorProduct.add_tmul]
+
 omit [Coalgebra R C] [Comodule R C M] [Comodule R C N] in
 private theorem prodLeft_map_prod {P : Type*} [AddCommMonoid P] [Module R P]
     (f : P →ₗ[R] M) (g : P →ₗ[R] N) (t : P ⊗[R] C) :

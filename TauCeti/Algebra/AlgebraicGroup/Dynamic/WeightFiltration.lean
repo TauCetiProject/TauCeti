@@ -20,7 +20,7 @@ weight spaces `V_n`, on which `l(t)` acts by `tⁿ`; write `pₙ` for the projec
 For a point `g` of `G` and a vector `v` of weight `n`, the conjugate `l(t) g l(t)⁻¹` sends `v` to
 `∑ₘ t^(m - n) pₘ(g v)`. Reading off the coefficient of `tʲ` for the universal point gives the
 identity `∑ v₀ ⊗ cⱼ(v₁) = ∑ p₍ₙ₊ⱼ₎(v₀) ⊗ v₁`, where `cⱼ(h)` is the `j`-th coefficient of the
-universal conjugation `H → H[T, T⁻¹]`
+universal conjugation `H → H[T, T⁻¹]`, the linear map `TauCeti.Cocharacter.conjugationCoeff`
 (`BialgHom.lTensor_conjugationCoeff_coact_of_mem_weightSpace`).
 
 The dynamic parabolic `P(l)` is cut out by the coefficients `cⱼ` with `j < 0`, and the dynamic
@@ -45,11 +45,6 @@ functional pulled back along `l`.
 
 There is no hypothesis on the base ring, on `G` or on `V`.
 
-## Main definitions
-
-* `TauCeti.Cocharacter.conjugationCoeff`: the `j`-th coefficient of universal conjugation by a
-  cocharacter, as a linear map.
-
 ## References
 
 * B. Conrad, O. Gabber, G. Prasad, *Pseudo-reductive Groups*, §2.1.
@@ -60,25 +55,6 @@ public section
 
 open WithConv TauCeti TauCeti.Cocharacter TauCeti.DiagonalizableGroup
 open scoped TensorProduct LaurentPolynomial
-
-namespace TauCeti.Cocharacter
-
-variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
-
-/-- The `j`-th coefficient of universal conjugation by a cocharacter, as a linear map: the
-function `g ↦ cⱼ(h)(g)` on the group is the coefficient of `tʲ` in `h(l(t) g l(t)⁻¹)`. -/
-noncomputable def conjugationCoeff (l : H →ₐc[R] LaurentPolynomial R) (j : ℤ) : H →ₗ[R] H :=
-  Finsupp.lapply j ∘ₗ (AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap ∘ₗ
-    (conjugationAlgHom l).toLinearMap
-
-/-- The linear map `conjugationCoeff l j` takes the `j`-th coefficient of universal
-conjugation. -/
-@[simp]
-theorem conjugationCoeff_apply (l : H →ₐc[R] LaurentPolynomial R) (j : ℤ) (h : H) :
-    conjugationCoeff l j h = (conjugationAlgHom l h).coeff j :=
-  (rfl)
-
-end TauCeti.Cocharacter
 
 namespace BialgHom
 
@@ -185,17 +161,13 @@ theorem lTensor_conjugationCoeff_coact_of_mem_weightSpace (l : H →ₐc[R] Laur
   -- The universal point `g`; its image among the points over `H[T, T⁻¹]` is `h ↦ C h`.
   set g : WithConv (H →ₐ[R] H) := toConv (AlgHom.id R H) with hg
   have hk (h : H) : (constPoint H g).ofConv h = LaurentPolynomial.C h := by
-    rw [hg, constPoint_apply, ofConv_toConv, ofConv_toConv, AlgHom.comp_apply, AlgHom.id_apply,
-      IsScalarTower.toAlgHom_apply, LaurentPolynomial.C_eq_algebraMap]
+    simp [hg, constPoint_apply, ← LaurentPolynomial.C_eq_algebraMap]
   -- The coefficient of `Tʲ` in the action of the universal conjugate.
   have hl (s : V ⊗[R] H) : c.rTensor V (TensorProduct.comm R V (LaurentPolynomial H)
       ((conjugate H l g).ofConv.toLinearMap.lTensor V s)) =
         TensorProduct.comm R V H ((conjugationCoeff l j).lTensor V s) := by
     induction s with
-    | tmul w h =>
-      rw [LinearMap.lTensor_tmul, LinearMap.lTensor_tmul, TensorProduct.comm_tmul,
-        TensorProduct.comm_tmul, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply,
-        conjugationCoeff_apply, hc, coeff_conjugate, ofConv_toConv, AlgHom.id_apply]
+    | tmul w h => simp [hc, coeff_conjugate, hg, -conjugate_apply]
     | add x y hx hy => simp only [map_add, hx, hy]
   -- The coefficient of `Tʲ` in the action of `l(T)` after `T⁻ⁿ` times the universal point.
   have hr (s : V ⊗[R] H) : c.rTensor V (Comodule.endOfPoint V (genericPoint H l).ofConv
@@ -212,9 +184,8 @@ theorem lTensor_conjugationCoeff_coact_of_mem_weightSpace (l : H →ₐc[R] Laur
           ((constPoint H g).ofConv h ⊗ₜ[R] w) =
             (LaurentPolynomial.C h * LaurentPolynomial.T (-n)) ⊗ₜ[R] w := by
         rw [TensorProduct.smul_tmul', smul_eq_mul, mul_comm, hk]
-      rw [LinearMap.lTensor_tmul, TensorProduct.comm_tmul, AlgHom.toLinearMap_apply, hT,
-        rTensor_coeff_endOfPoint_genericPoint_tmul, LinearMap.rTensor_tmul,
-        TensorProduct.comm_tmul, sub_neg_eq_add, add_comm j n]
+      simp [hT, rTensor_coeff_endOfPoint_genericPoint_tmul, c, add_comm,
+        -Comodule.endOfPoint_tmul]
     | add x y hx hy => simp only [map_add, smul_add, hx, hy]
   have h := endOfPoint_conjugate_one_tmul_of_mem_weightSpace l g hv
   rw [Comodule.endOfPoint_tmul V (conjugate H l g).ofConv, one_smul,
@@ -256,8 +227,8 @@ theorem map_convolutionAction_coact_eq_zero_of_lt (l : H →ₐc[R] LaurentPolyn
         (((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp
           l).toCoalgHom.convPrecomp (toConv (Comodule.monoidCoeff R (Multiplicative ℤ)
             (Multiplicative.ofAdd m))))) q (Comodule.coact v) = 0 := by
-  have hq' : q ∘ₗ conjugationCoeff l (m - n) = 0 := LinearMap.ext fun h ↦
-    hq _ (coeff_conjugationAlgHom_mem_parabolicDefiningHopfIdeal l h (sub_neg.mpr hmn))
+  have hq' : q ∘ₗ conjugationCoeff l (m - n) = 0 := LinearMap.ext fun h ↦ by
+    simpa using hq _ (coeff_conjugationAlgHom_mem_parabolicDefiningHopfIdeal l h (sub_neg.mpr hmn))
   have h := map_convolutionAction_coact_of_mem_weightSpace l q hv (m - n)
   rwa [add_sub_cancel, hq', LinearMap.lTensor_zero, LinearMap.zero_apply] at h
 
@@ -270,12 +241,13 @@ theorem lTensor_comp_conjugationCoeff_zero_coact (l : H →ₐc[R] LaurentPolyno
     {q : H →ₗ[R] N} (hq : ∀ h ∈ l.unipotentDefiningHopfIdeal, q h = 0) (v : V) :
     (q ∘ₗ conjugationCoeff l 0).lTensor V (Comodule.coact v) = v ⊗ₜ[R] q 1 := by
   have hq' : q ∘ₗ conjugationCoeff l 0 = q ∘ₗ Algebra.linearMap R H ∘ₗ Coalgebra.counit := by
-    refine LinearMap.ext fun h ↦ ?_
-    have h₀ := hq _ (coeff_conjugationAlgHom_sub_counit_mem_unipotentDefiningHopfIdeal l h)
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, conjugationCoeff_apply,
-      Algebra.linearMap_apply,
-      ← sub_add_cancel ((conjugationAlgHom l h).coeff 0) (algebraMap R H (Coalgebra.counit h)),
-      map_add, h₀, zero_add]
+    ext h
+    -- The difference `c₀(h) - ε(h)` lies in the defining ideal of `U(l)`, where `q` vanishes.
+    have h₀ : q ((conjugationAlgHom l h).coeff 0 - algebraMap R H (Coalgebra.counit h) +
+        algebraMap R H (Coalgebra.counit h)) = q (algebraMap R H (Coalgebra.counit h)) := by
+      rw [map_add, hq _ (coeff_conjugationAlgHom_sub_counit_mem_unipotentDefiningHopfIdeal l h),
+        zero_add]
+    simpa using h₀
   rw [hq', LinearMap.lTensor_comp_apply, LinearMap.lTensor_comp_apply,
     Comodule.lTensor_counit_coact, LinearMap.lTensor_tmul, LinearMap.lTensor_tmul,
     Algebra.linearMap_apply, map_one]
