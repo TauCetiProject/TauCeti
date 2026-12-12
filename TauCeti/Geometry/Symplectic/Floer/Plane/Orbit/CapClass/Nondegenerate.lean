@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Plane.ExponentialDecay.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.CapClass
 import TauCeti.Analysis.Calculus.FDeriv.Prod
-import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.Manifold
 
 /-!
 # The energy of a Floer PSS plane with a nondegenerate end at cap classes of its orbit
@@ -30,10 +30,11 @@ Hamiltonian `F` whose `1`-periodic orbits in `φ_M(B)` are nondegenerate, and th
 complex structure is cylindrical there and read in the chart as a `C²` family. By the exponential
 decay of the end (`exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_pssPlanePerturbation`)
 the end loops, read in the chart, converge in `C¹`, exponentially fast, to the stationary cylinder
-over a `1`-periodic orbit `ξ` of `F`. This orbit is smooth, since `F` is
-(`TauCeti.SymplecticForm.contDiff_of_hasDerivAt_hamiltonianVectorField`), and stays in the target
+over a `1`-periodic orbit `ξ` of `F`. This orbit is smooth, since `F` is, and stays in the target
 of `φ_M`, as a limit of points of the compact set `φ_M(B)`
-(`exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endLoopMap`). The decay is
+(`TauCeti.SymplecticForm.contDiff_and_forall_eventually_norm_sub_add_norm_sub_le_of_le_exp`, the
+step shared with the pairs of pants;
+`exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endLoopMap`). The decay is
 stated in the end coordinates `(ε s, t)`, and the end loops `TauCeti.Floer.PSSPlane.endLoopMap`
 read them at the height `s`: on the negative plane this is the reflection `(s, t) ↦ (-s, t)`, which
 does not change the distance of the derivative to that of a stationary cylinder
@@ -167,29 +168,13 @@ theorem exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endLoo
     refine huB _ ?_
     rw [ContinuousLinearEquiv.symm_apply_apply, norm_cylindricalEndLift]
     simpa [← mul_assoc] using hs
-  -- The bound `C exp (-κ s)` tends to `0`.
-  have hexp := Real.tendsto_const_mul_exp_neg_mul_atTop C hκ
-  have hconv : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖φ (p.endLoopMap u (s, t)) - y t‖ +
-      ‖fderiv ℝ (φ ∘ p.endLoopMap u) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv y t)‖ ≤ ε := fun ε hε ↦ by
-    filter_upwards [hdecay, (tendsto_order.1 hexp).2 ε hε] with s hs hsε t
-    rw [(hy t).deriv, norm_fderiv_comp_endLoopMap_sub_snd_smulRight, endLoopMap_apply]
-    exact (hs t).trans hsε.le
-  -- The orbit lies in the compact, hence closed, image `φ(B)`, inside the target of `φ`.
-  have hclosed : IsClosed (φ '' B) :=
-    (hB.image_of_continuousOn (φ.contMDiffOn.continuousOn.mono hBφ)).isClosed
-  have hyB : ∀ t, y t ∈ φ '' B := fun t ↦ by
-    refine hclosed.mem_of_tendsto (b := atTop) (f := fun s ↦ φ (p.endLoopMap u (s, t))) ?_
-      (hmemB.mono fun s hs ↦ mem_image_of_mem φ (hs t))
-    refine Metric.tendsto_nhds.2 fun ε hε ↦ (hconv (ε / 2) (half_pos hε)).mono fun s hs ↦ ?_
-    rw [dist_eq_norm]
-    linarith [hs t, norm_nonneg (fderiv ℝ (φ ∘ p.endLoopMap u) (s, t) -
-      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv y t))]
-  have hyC : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) y := by
-    simpa using ω₀.contDiff_of_hasDerivAt_hamiltonianVectorField (n := ⊤) (by simpa using hH') hy
-  refine ⟨y, hyC, hyper, hy, hyB, fun t ↦ ?_, hmemB.mono fun s hs t ↦ hBφ (hs t), hconv⟩
-  obtain ⟨x, hx, hxy⟩ := hyB t
-  exact hxy ▸ φ.map_source (hBφ hx)
+  obtain ⟨hyC, hyB, hyφ, hsrc, hconv⟩ :=
+    ω₀.contDiff_and_forall_eventually_norm_sub_add_norm_sub_le_of_le_exp φ hB hBφ hH' hy
+      (f := p.endLoopMap u) hmemB (D := fderiv ℝ (φ ∘ p.endLoopMap u)) hκ
+      (hdecay.mono fun s hs t ↦ by
+        rw [norm_fderiv_comp_endLoopMap_sub_snd_smulRight, endLoopMap_apply]
+        exact hs t)
+  exact ⟨y, hyC, hyper, hy, hyB, hyφ, hsrc, hconv⟩
 
 end End
 
