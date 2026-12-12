@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Module
 import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Algebra.MonoidAlgebra.ScalarExtension
 
 /-!
 # The Garnir relations
@@ -58,8 +59,10 @@ The **unscaled shuffle relation** counts each left coset `gH` just once, where `
 group restricted to permutations supported in `X`. The signed term is independent of the
 representative: for `h ∈ H`, the sign of `h` in `sgn(gh)` cancels its sign on `e_t`.
 The full sum is therefore `|H|` times the shuffle sum. Over `ℤ`, the tabloid module is free
-and `|H|` is positive, so the shuffle sum vanishes. The identity coset contributes exactly `e_t`:
-at a Garnir set this writes `e_t` as the negative sum over the other shuffles, with no division.
+and `|H|` is positive, so the shuffle sum vanishes. Mapping the integer tabloid coefficients
+into any commutative ring preserves this unscaled relation, even when `|H|` becomes zero.
+The identity coset contributes exactly `e_t`: at a Garnir set this writes `e_t` as the negative
+sum over the other shuffles, with no division.
 
 ## Main definitions
 
@@ -370,10 +373,11 @@ theorem garnirShuffleTerm_mk (t : YoungTableau μ) (X : Finset (Fin μ.card))
       ((Equiv.Perm.sign g.val : ℤ) : R) • polytabloid (R := R) (relabel g.val t) := by
   obtain ⟨h, hout⟩ := QuotientGroup.mk_out_eq_mul ((colSubgroup t).subgroupOf _) g
   have hcol : h.val.val ∈ colSubgroup t := h.property
-  rw [garnirShuffleTerm, hout, Subgroup.coe_mul, ← relabel_relabel,
-    polytabloid_relabel g.val (relabel h.val.val t), polytabloid_relabel_of_mem_colSubgroup hcol,
-    map_smul, polytabloid_relabel g.val t, map_mul, Units.val_mul, Int.cast_mul, smul_smul,
-    mul_assoc, ← Int.cast_mul, Int.units_coe_mul_self, Int.cast_one, mul_one]
+  rw [garnirShuffleTerm, hout, Subgroup.coe_mul, ← relabel_relabel]
+  simp only [map_mul, Units.val_mul, Int.cast_mul, mul_smul]
+  rw [polytabloid_relabel g.val (relabel h.val.val t),
+    ← map_smul ((permutationModule (R := R) (shapePartition μ)).ρ g.val),
+    sign_smul_polytabloid_relabel_of_mem_colSubgroup hcol, polytabloid_relabel]
 
 /-- Over any commutative ring the full antisymmetrizer counts each shuffle once for every
 internal permutation. The multiplicity acts as a natural scalar and need not be invertible. -/
@@ -389,6 +393,7 @@ theorem asAlgebraHom_antisymmetrizerOn_polytabloid_eq_card_nsmul_sum_garnirShuff
   calc
     _ = ∑ g : G, garnirShuffleTerm (R := R) t X (QuotientGroup.mk g) := by
       rw [antisymmetrizerOn_def, asAlgebraHom_subgroupCharSum_apply]
+      -- The character sum can use a different enumeration of the same supported permutations.
       refine Finset.sum_congr (by ext; simp) fun g _ => ?_
       simp only [garnirShuffleTerm_mk, MonoidHom.coe_comp, Function.comp_apply,
         Units.coeHom_apply, coe_signLinearCharacter_apply, polytabloid_relabel]
@@ -398,30 +403,34 @@ theorem asAlgebraHom_antisymmetrizerOn_polytabloid_eq_card_nsmul_sum_garnirShuff
         rw [QuotientGroup.mk_mul_of_mem _ h.property, QuotientGroup.out_eq']
       simp only [hmk, Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card,
         Finset.sum_nsmul]
-      apply congrArg (fun v : (permutationModule (R := R) (shapePartition μ)).V => Nat.card H • v)
+      -- The coset decomposition's `univ` and the caller's `univ` contain the same shuffles.
+      congr 1
       exact Finset.sum_congr (by ext; simp) fun _ _ => rfl
 
-/-- **The unscaled integral Garnir relation.** If `X` has more labels than the rows available to
-them, the sum of the signed polytabloids over the shuffles vanishes. Cancellation takes place
-in the torsion-free integral tabloid module, not after reduction to another ring. -/
+/-- **The unscaled Garnir relation.** If `X` has more labels than the rows available to them,
+the signed sum over the shuffles vanishes over any commutative ring. The subgroup order is
+cancelled only in the integral tabloid module, before mapping its coefficients into `R`. -/
 theorem sum_garnirShuffleTerm_eq_zero (t : YoungTableau μ) {X : Finset (Fin μ.card)} {r : ℕ}
     (hX : ∀ k ∈ X, μ.colLen (colIndex t k) ≤ r) (hcard : r < X.card)
     [Fintype (GarnirShuffle t X)] :
-    ∑ q, garnirShuffleTerm (R := ℤ) t X q = 0 := by
+    ∑ q, garnirShuffleTerm (R := R) t X q = 0 := by
   let G := fixingSubgroup (Equiv.Perm (Fin μ.card)) (X : Set (Fin μ.card))ᶜ
   have h := asAlgebraHom_antisymmetrizerOn_polytabloid_eq_zero (R := ℤ) t hX hcard
   rw [asAlgebraHom_antisymmetrizerOn_polytabloid_eq_card_nsmul_sum_garnirShuffleTerm] at h
-  exact (nsmul_eq_zero_iff_right (Nat.card_pos (α := (colSubgroup t).subgroupOf G)).ne').mp h
+  have hℤ := (nsmul_eq_zero_iff_right (Nat.card_pos (α := (colSubgroup t).subgroupOf G)).ne').mp h
+  simpa only [garnirShuffleTerm, polytabloid_eq_sum, Int.cast_smul_eq_zsmul, map_sum, map_zsmul,
+    monoidAlgebraScalarMap_single, map_one, map_zero] using
+    congrArg (monoidAlgebraScalarMap ℤ R _) hℤ
 
 /-- At a Garnir set the identity coset has coefficient one, so the polytabloid is the negative
 sum of the remaining shuffles, with integral coefficients. -/
 theorem polytabloid_eq_neg_sum_garnirShuffleTerm (t : YoungTableau μ) {i j : ℕ}
     (h : (i, j + 1) ∈ μ) [Fintype (GarnirShuffle t (garnirSet t i j))]
     [DecidableEq (GarnirShuffle t (garnirSet t i j))] :
-    polytabloid (R := ℤ) t =
+    polytabloid (R := R) t =
       -∑ q ∈ Finset.univ.erase (QuotientGroup.mk 1 : GarnirShuffle t (garnirSet t i j)),
-        garnirShuffleTerm (R := ℤ) t (garnirSet t i j) q := by
-  have hsum := sum_garnirShuffleTerm_eq_zero t (X := garnirSet t i j)
+        garnirShuffleTerm (R := R) t (garnirSet t i j) q := by
+  have hsum := sum_garnirShuffleTerm_eq_zero (R := R) t (X := garnirSet t i j)
     (fun _ hk => colLen_colIndex_le_colLen_of_mem_garnirSet hk)
     (by rw [card_garnirSet t h]; exact Nat.lt_succ_self _)
   rw [← Finset.add_sum_erase _ _

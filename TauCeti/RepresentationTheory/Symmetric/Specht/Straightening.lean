@@ -132,9 +132,8 @@ theorem card_nsmul_polytabloid_add_sum_sign_smul_polytabloid_relabel_eq_zero
     Finset.filter_filter, Finset.filter_filter]
   congr 1
   rw [← Finset.sum_const]
-  refine Finset.sum_congr rfl fun σ hσ => ?_
-  rw [polytabloid_relabel_of_mem_colSubgroup (Finset.mem_filter.mp hσ).2.2, smul_smul,
-    ← Int.cast_mul, Int.units_coe_mul_self, Int.cast_one, one_smul]
+  exact Finset.sum_congr rfl fun _ hσ =>
+    (sign_smul_polytabloid_relabel_of_mem_colSubgroup (Finset.mem_filter.mp hσ).2.2).symm
 
 /-- **The straightening step, in the abstract.**  Under the hypotheses of the Garnir relation, the
 polytabloid of `t` lies in the rational span of the polytabloids of the relabelings `σt` for the
