@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Grassmannian.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.GradedAlgebra
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 public import TauCeti.Combinatorics.Young.Rect.Partitions
+public import TauCeti.LinearAlgebra.DirectSum.Basis
 
 /-!
 # The grading of the Grassmannian Schur quotient
@@ -110,13 +111,8 @@ theorem grassmannianGrading_eq_span (d : M) :
     grassmannianGrading n m R c d = Submodule.span R
       (grassmannianSchurBasis n m R '' {μ | μ.val.card • c = d}) := by
   classical
-  let := ((grassmannianSchurBasis n m R).isInternal_span_image_fiber
-    fun μ => μ.val.card • c).chooseDecomposition
-  refine (congrFun (DirectSum.Decomposition.eq_of_subset
-    (fun d => Submodule.span R (grassmannianSchurBasis n m R '' {μ | μ.val.card • c = d}))
-    (grassmannianGrading n m R c) fun d => Submodule.span_le.2 ?_) d).symm
-  rintro _ ⟨μ, rfl, rfl⟩
-  exact grassmannianSchurBasis_mem n m R c μ
+  exact (grassmannianSchurBasis n m R).eq_span_image_fiber_of_mem
+    (grassmannianSchurBasis_mem n m R c) d
 
 /-- A homogeneous class has no Schur coordinates in other degrees, and this condition
 also suffices for homogeneity. -/
@@ -151,33 +147,9 @@ theorem grassmannianDegreeBasis_repr_decompose [DecidableEq M] (d : M)
     (grassmannianDegreeBasis n m R c d).repr
         (DirectSum.decompose (grassmannianGrading n m R c) x d) μ =
       (grassmannianSchurBasis n m R).repr x μ.val := by
-  classical
-  let π := Finsupp.lapply μ ∘ₗ (grassmannianDegreeBasis n m R c d).repr.toLinearMap ∘ₗ
-    DirectSum.component R M (fun d => grassmannianGrading n m R c d) d ∘ₗ
-      (DirectSum.decomposeLinearEquiv (grassmannianGrading n m R c)).toLinearMap
-  refine LinearMap.congr_fun ((grassmannianSchurBasis n m R).ext
-    (f₁ := π) (f₂ := Finsupp.lapply μ.val ∘ₗ (grassmannianSchurBasis n m R).repr.toLinearMap)
-    fun ν => ?_) x
-  simp only [π, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
-    DirectSum.decomposeLinearEquiv_apply, decompose_grassmannianSchurBasis,
-    ← DirectSum.apply_eq_component, Finsupp.lapply_apply, Module.Basis.repr_self]
-  by_cases h : ν.val.card • c = d
-  · subst h
-    have : (⟨grassmannianSchurBasis n m R ν, grassmannianSchurBasis_mem n m R c ν⟩ :
-        grassmannianGrading n m R c (ν.val.card • c)) =
-          grassmannianDegreeBasis n m R c _ ⟨ν, rfl⟩ :=
-      Subtype.ext (grassmannianDegreeBasis_apply n m R c _ ⟨ν, rfl⟩).symm
-    rw [DirectSum.of_eq_same, this, Module.Basis.repr_self]
-    by_cases hν : ν = μ.val
-    · rw [show (⟨ν, rfl⟩ : {μ' : Set.Iic (YoungDiagram.rect n m) //
-        μ'.val.card • c = ν.val.card • c}) = μ from Subtype.ext hν,
-        Finsupp.single_eq_same, ← hν, Finsupp.single_eq_same]
-    · rw [Finsupp.single_eq_of_ne' fun e => hν (congrArg Subtype.val e),
-        Finsupp.single_eq_of_ne' hν]
-  · rw [DirectSum.of_eq_of_ne _ _ _ (Ne.symm h), LinearEquiv.map_zero, Finsupp.coe_zero,
-      Pi.zero_apply, Finsupp.single_eq_of_ne']
-    rintro rfl
-    exact h μ.property
+  simp [grassmannianDegreeBasis,
+    (grassmannianSchurBasis n m R).repr_decompose_apply (grassmannianSchurBasis_mem n m R c),
+    μ.property]
 
 /-- Every degree piece of the Grassmannian quotient is free over the coefficients. -/
 instance (d : M) : Module.Free R (grassmannianGrading n m R c d) :=
