@@ -13,7 +13,9 @@ public import TauCeti.MeasureTheory.OptimalTransport.GromovWasserstein.Barycente
 
 The marginal constraints force every feasible singleton plan to have its only entry equal to one.
 On feasible plans the objective reduces to the
-weighted scalar distance powers, independently of the entropy coefficient. For two equally weighted
+weighted scalar distance powers, independently of the entropy coefficient.
+At exponent one the minimizers are weighted medians.
+For two equally weighted
 inputs the minimizers are the interval between the inputs at exponent one and its midpoint at
 exponent two.
 -/
@@ -68,6 +70,22 @@ theorem isMinOn_finiteGromovWassersteinBarycenterObjective_unique_iff (p ε : �
       _ ≤ _ := h (y.1 default)
       _ = _ := (finiteGromovWassersteinBarycenterObjective_unique p ε w μ ν A y.1 hy).symm
 
+/-- For singleton inputs and exponent one, a feasible joint solution minimizes the regularized
+GW objective exactly when its kernel value is a weighted median of the input values. -/
+theorem isMinOn_finiteGromovWassersteinBarycenterObjective_unique_one_iff
+    (ε : ℝ)
+    (w : PMF J) (μ : PMF ι) (ν : ∀ j, PMF (η j)) (A : ∀ j, η j × η j → ℝ)
+    (x : (ι × ι → ℝ) × (∀ j, ι × η j → ℝ)) (hx : ∀ j, x.2 j ∈ RealPlans μ (ν j)) :
+    IsMinOn (finiteGromovWassersteinBarycenterObjective 1 ε w μ ν A)
+      {y | ∀ j, y.2 j ∈ RealPlans μ (ν j)} x ↔
+      (∑ j, if A j default < x.1 default then (w j).toReal else 0) ≤ 1 / 2 ∧
+      (∑ j, if x.1 default < A j default then (w j).toReal else 0) ≤ 1 / 2 := by
+  rw [isMinOn_finiteGromovWassersteinBarycenterObjective_unique_iff _ _ _ _ _ _ _ hx]
+  simp only [Real.rpow_one]
+  rw [isMinOn_sum_weighted_abs_iff (fun j ↦ (w j).toReal) (fun j ↦ A j default)
+    (fun _ ↦ ENNReal.toReal_nonneg), w.sum_toReal_eq_one]
+  constructor <;> rintro ⟨hl, hr⟩ <;> constructor <;> linarith
+
 /-- The scalar distortion objective for two equally weighted singleton inputs. -/
 noncomputable def singletonPairObjective (p a b z : ℝ) : ℝ :=
   (|z - a| ^ p + |z - b| ^ p) / 2
@@ -110,22 +128,6 @@ theorem isMinOn_finiteGromovWassersteinBarycenterObjective_unique_pair_iff (p ε
       IsMinOn (singletonPairObjective p (A false default) (A true default)) univ (x.1 default) := by
   rw [isMinOn_finiteGromovWassersteinBarycenterObjective_unique_iff _ _ _ _ _ _ _ hx]
   simp_rw [sum_bool_eq_singletonPairObjective p _ _ w hw]
-
-/-- Any law on two inputs gives the corresponding weighted two-term scalar objective. -/
-theorem finiteGromovWassersteinBarycenterObjective_unit_pair (p ε a b z : ℝ) (w : PMF Bool) :
-    finiteGromovWassersteinBarycenterObjective p ε w (PMF.pure ()) (fun _ ↦ PMF.pure ())
-      (fun j _ ↦ if j then b else a) (fun _ ↦ z, fun _ _ ↦ 1) =
-        (w false).toReal * |z - a| ^ p + (w true).toReal * |z - b| ^ p := by
-  exact finiteGromovWassersteinBarycenterObjective_unique_pair p ε w _ _ _ _
-    (fun j ↦ (mem_realPlans_unique_iff _ _ _).2 rfl)
-
-/-- An equal-mass pair of singleton inputs has the scalar pair objective. -/
-theorem finiteGromovWassersteinBarycenterObjective_unit_pair_eq (p ε a b z : ℝ) (w : PMF Bool)
-    (hw : ∀ j, (w j).toReal = 1 / 2) :
-    finiteGromovWassersteinBarycenterObjective p ε w (PMF.pure ()) (fun _ ↦ PMF.pure ())
-      (fun j _ ↦ if j then b else a) (fun _ ↦ z, fun _ _ ↦ 1) = singletonPairObjective p a b z := by
-  exact finiteGromovWassersteinBarycenterObjective_unique_pair_eq p ε w hw _ _ _ _
-    (fun j ↦ (mem_realPlans_unique_iff _ _ _).2 rfl)
 
 /-- On the unordered interval the exponent-one objective equals half the distance of its inputs. -/
 theorem singletonPairObjective_one_of_mem_uIcc {a b z : ℝ} (hz : z ∈ uIcc a b) :
