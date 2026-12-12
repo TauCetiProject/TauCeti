@@ -843,13 +843,19 @@ theorem torusTwistSign_const_mul_phase_eq_orbitTorusTwistSign (k : ℤ) {a b : �
   have hSc : S = rotatingLoop k a b d :=
     funext fun t ↦ ContinuousLinearMap.ext fun w ↦
       (hS t w).trans (rotatingLoop_apply k a b d t w).symm
-  refine torusTwistSign_eq_orbitTorusTwistSign_of_rotate A (ν := fun _ ↦ (a : ℂ))
-    (μ := fun _ ↦ (b : ℂ)) contMDiff_const contMDiff_const hp hp_top hd.ne' e he₁ he₂ k
-    contMDiff_const hμ (fun _ ↦ by push_cast; ring) hμb (S := fun _ ↦ constLoop a b)
+  -- The orbit torus is its own cover with `q = n = 1` and `a = 0`.
+  have h := torusTwistSign_eq_orbitTorusTwistSign_of_rotate A (ν := fun _ ↦ (a : ℂ))
+    (μ := fun _ ↦ (b : ℂ)) contMDiff_const contMDiff_const hp hp_top hd.ne' (q := 1) (n := 1) 0
+    e (by rw [he₁, Nat.cast_one, one_mul]) (by rw [he₂]; push_cast; ring) k
+    (ν' := fun _ ↦ ((a + k * Real.pi / (2 * d) : ℝ) : ℂ)) contMDiff_const hμ
+    (fun _ ↦ by push_cast; ring) hμb (S := fun _ ↦ constLoop a b) (S' := S) (χ := χ)
     continuous_const (hSc ▸ continuous_rotatingLoop k a b d)
     (fun _ w ↦ constLoop_apply a b w) (fun z w ↦ by rw [hS, hμb, mul_assoc])
-    (torusTwistSign_const_eq_orbitTorusTwistSign A ha hab hp hp_top hℓ hd had he₁ he₂
-      (fun _ w ↦ constLoop_apply a b w) _)
+    (by
+      rw [pow_one]
+      exact torusTwistSign_const_eq_orbitTorusTwistSign A ha hab hp hp_top hℓ hd had he₁ he₂
+        (fun _ w ↦ constLoop_apply a b w) _)
+  rwa [pow_one] at h
 
 /-- **The determinant sign of a negative hyperbolic orbit torus twisted along the orbit is `-1`.**
 Let `ℂ ⧸ Λ` be the orbit torus with periods `ℓ > 0` and `d i`, `d > 0`, given by a basis `e` of
@@ -871,16 +877,17 @@ theorem torusTwistSign_const_mul_phase_eq_neg_one {k : ℤ} (hk : Odd k) {a b : 
   have hχ₂' : χ (e (0, 1)) = 1 := by
     have key : ∀ x : ZMod 2, x ≠ 0 → x = 1 := by decide
     exact key _ hχ₂
-  obtain ⟨j, rfl⟩ := hk
-  -- In the rotating frame the twist along the orbit is undone.
-  have h0 : χ + (2 * j + 1 : ℤ) •
-      (prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)).comp e.symm.toAddMonoidHom = 0 :=
-    AddMonoidHom.ext_of_addEquiv_prod_int e
+  -- In the rotating frame the twist along the orbit is undone: only the parity of `k` matters.
+  have h0 : χ + (k * (1 : ℕ) : ℤ) •
+      (prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)).comp e.symm.toAddMonoidHom = 0 := by
+    rw [Nat.cast_one, mul_one, ← Int.cast_smul_eq_zsmul (ZMod 2),
+      ZMod.intCast_eq_one_iff_odd.2 hk, one_smul]
+    exact AddMonoidHom.ext_of_addEquiv_prod_int e
       (by simp [hχ₁, prodIntAddMonoidHomEquiv_apply])
-      (by simp [hχ₂', prodIntAddMonoidHomEquiv_apply, add_smul, mul_smul, two_zsmul,
-        CharTwo.add_self_eq_zero])
+      (by simp [hχ₂', prodIntAddMonoidHomEquiv_apply, CharTwo.add_self_eq_zero])
   rw [torusTwistSign_eq_torusTwistSign_add_zsmul A (ν := fun _ ↦ (a : ℂ))
-      (μ := fun _ ↦ (b : ℂ)) contMDiff_const contMDiff_const hp hp_top hd.ne' e he₁ he₂ _
+      (μ := fun _ ↦ (b : ℂ)) contMDiff_const contMDiff_const hp hp_top hd.ne' (q := 1) (n := 1)
+      0 e (by rw [he₁, Nat.cast_one, one_mul]) (by rw [he₂]; push_cast; ring) _
       contMDiff_const hμ (fun _ ↦ by push_cast; ring) hμb, h0,
     torusTwistSign_zero_const_eq_neg_one A ha hab hp hp_top hℓ hd had he₁ he₂]
 
