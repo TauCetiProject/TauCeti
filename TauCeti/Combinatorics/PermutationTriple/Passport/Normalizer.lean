@@ -275,8 +275,8 @@ noncomputable def generatingTripleOrbitsEquivClasses :
       fun _ _ h ↦ Subtype.ext ((GeneratingTriple.toClass_eq_toClass_iff hn hG).mpr h))
     ⟨by
       intro x y hxy
-      induction x using Quotient.inductionOn' with | _ g =>
-      induction y using Quotient.inductionOn' with | _ g' =>
+      induction x using Quotient.inductionOn with | _ g =>
+      induction y using Quotient.inductionOn with | _ g' =>
       exact Quotient.sound'
         ((GeneratingTriple.toClass_eq_toClass_iff hn hG).mp (congrArg Subtype.val hxy)),
      by

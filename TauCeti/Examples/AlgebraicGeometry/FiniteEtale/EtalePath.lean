@@ -76,7 +76,7 @@ fields, so étale paths are not isomorphisms of the fields of the geometric poin
 example : IsEmpty (AlgebraicClosure (ZMod p) ≃+* AlgebraicClosure (RatFunc (ZMod p))) := by
   refine ⟨fun e ↦ ?_⟩
   let f : AlgebraicClosure (ZMod p) ≃ₐ[ZMod p] AlgebraicClosure (RatFunc (ZMod p)) :=
-    AlgEquiv.ofRingEquiv (f := e) fun a ↦
+    AlgEquiv.ofCommutes (e := e) fun a ↦
       DFunLike.congr_fun (RingHom.ext_zmod (e.toRingHom.comp (algebraMap _ _)) (algebraMap _ _)) a
   have ht : Transcendental (ZMod p)
       (algebraMap (RatFunc (ZMod p)) (AlgebraicClosure (RatFunc (ZMod p))) RatFunc.X) :=

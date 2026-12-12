@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Integral.CalderonZygmund.Decomposition
 public import TauCeti.MeasureTheory.Integral.MaximalFunction
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 import TauCeti.MeasureTheory.Integral.Marcinkiewicz.General
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 
@@ -59,6 +60,12 @@ to `E`, at the cost of the factor `(‖e‖ ‖e⁻¹‖)ⁿ` comparing the ball
   for the `ℓʳ`-valued maximal function.
 * `TauCeti.lintegral_rpow_tsum_maximalFunction_rpow_le_of_lt_exponent`: its `Lᵖ(ℓʳ)` bound for
   `1 < p < r`, below the exponent `r` of the sum.
+* `TauCeti.lintegral_rpow_maximalFunction_le_of_forall_lintegral_rpow_tsum_le`: a constant of the
+  vector-valued inequality is a constant of the scalar one, by the family with a single nonzero
+  member.
+* `TauCeti.lintegral_rpow_maximalFunction_indicator_le_of_forall_lintegral_rpow_tsum_le`: on the
+  pieces of a function on pairwise disjoint sets it bounds the maximal function of each piece by
+  the function on their union.
 
 ## References
 
@@ -734,5 +741,76 @@ theorem lintegral_rpow_tsum_maximalFunction_rpow_le_of_lt_exponent (μ : Measure
         ring
 
 end Transfer
+
+/-! ### Two families that test the inequality
+
+A family with a single nonzero member reduces the vector-valued inequality to the scalar one, so
+its constant is at least that of the scalar inequality. The pieces of one function on pairwise
+disjoint sets have `ℓʳ` norm the norm of the function on their union, and the `ℓʳ` norm of their
+maximal functions is at least the maximal function of each piece. -/
+
+section Families
+
+open Function
+
+variable {X G : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [TopologicalSpace G]
+  [ESeminormedAddMonoid G] {μ : Measure X} {r : ℝ}
+
+/-- **The constant of the vector-valued inequality is at least the scalar one.** If `C` bounds the
+`Lᵖ(ℓʳ)` norm of the `ℓʳ`-valued maximal function for every family indexed by a nonempty type, in
+the form of `TauCeti.lintegral_rpow_tsum_maximalFunction_rpow_le_of_lt_exponent` and
+`TauCeti.lintegral_rpow_tsum_maximalFunction_rpow_le_of_exponent_lt`, then `C` bounds the scalar
+strong type `(p, p)` inequality. For the family whose only nonzero member is `f`, the `ℓʳ` norm of
+the maximal functions is `M f` and that of the family is `‖f‖ₑ`, so the two inequalities agree. -/
+theorem lintegral_rpow_maximalFunction_le_of_forall_lintegral_rpow_tsum_le [Nonempty κ]
+    {C : ℝ≥0∞} {p : ℝ} (hr : 0 < r)
+    (h : ∀ f : κ → X → G, (∀ i, AEMeasurable (fun x => ‖f i x‖ₑ) μ) →
+      ∫⁻ x, (∑' i, maximalFunction μ (f i) x ^ r) ^ (p / r) ∂μ ≤
+        C * ∫⁻ x, (∑' i, ‖f i x‖ₑ ^ r) ^ (p / r) ∂μ)
+    {f : X → G} (hf : AEMeasurable (fun x => ‖f x‖ₑ) μ) :
+    ∫⁻ x, maximalFunction μ f x ^ p ∂μ ≤ C * ∫⁻ x, ‖f x‖ₑ ^ p ∂μ := by
+  classical
+  set i₀ : κ := Classical.arbitrary κ
+  set F : κ → X → G := Pi.single i₀ f
+  -- The family `F` has the single nonzero member `F i₀ = f`.
+  have hsingle : ∀ (a : κ → ℝ≥0∞), (∀ i ≠ i₀, a i = 0) → (∑' i, a i ^ r) ^ (p / r) = a i₀ ^ p :=
+    fun a ha => by
+      rw [tsum_eq_single i₀ fun i hi => by rw [ha i hi, ENNReal.zero_rpow_of_pos hr],
+        ENNReal.rpow_rpow_div_cancel _ p hr.ne']
+  have hF := h F fun i => by
+    rcases eq_or_ne i i₀ with rfl | hi
+    · simpa [F] using hf
+    · simp [F, Pi.single_eq_of_ne hi, aemeasurable_const]
+  have hFi : F i₀ = f := by simp [F]
+  rwa [lintegral_congr fun x => hsingle (fun i => maximalFunction μ (F i) x) fun i hi => by
+      simp [F, Pi.single_eq_of_ne hi],
+    lintegral_congr fun x => hsingle (fun i => ‖F i x‖ₑ) fun i hi => by
+      simp [F, Pi.single_eq_of_ne hi], hFi] at hF
+
+/-- **The vector-valued inequality on the pieces of a function on disjoint sets.** If `C` bounds
+the vector-valued inequality as in
+`TauCeti.lintegral_rpow_maximalFunction_le_of_forall_lintegral_rpow_tsum_le`, and the measurable
+sets `s i` are pairwise disjoint, then for the pieces `1_{s i} f` the right side is the integral of
+`‖f‖ₑ ^ p` over the union of the `s i`, since the pointwise `ℓʳ` norm of the pieces is `‖f‖ₑ` there
+and `0` elsewhere, while the left side is at least the integral of `(M (1_{s j} f)) ^ p` for each
+`j`. So `C` bounds the maximal function of every piece by `f` on the union. -/
+theorem lintegral_rpow_maximalFunction_indicator_le_of_forall_lintegral_rpow_tsum_le
+    [Countable κ] {C : ℝ≥0∞} {p : ℝ} (hp : 0 < p) (hr : 0 < r)
+    (h : ∀ f : κ → X → G, (∀ i, AEMeasurable (fun x => ‖f i x‖ₑ) μ) →
+      ∫⁻ x, (∑' i, maximalFunction μ (f i) x ^ r) ^ (p / r) ∂μ ≤
+        C * ∫⁻ x, (∑' i, ‖f i x‖ₑ ^ r) ^ (p / r) ∂μ)
+    {s : κ → Set X} (hs : Pairwise (Disjoint on s)) (hsm : ∀ i, MeasurableSet (s i)) {f : X → G}
+    (hf : AEMeasurable (fun x => ‖f x‖ₑ) μ) (j : κ) :
+    ∫⁻ x, maximalFunction μ ((s j).indicator f) x ^ p ∂μ ≤
+      C * ∫⁻ x in ⋃ i, s i, ‖f x‖ₑ ^ p ∂μ := by
+  have hF := h (fun i => (s i).indicator f) fun i => by
+    simpa only [eNorm_indicator_eq_indicator_eNorm] using hf.indicator (hsm i)
+  -- The right side is the integral of `‖f‖ₑ ^ p` over the union, and each piece is dominated
+  -- by the `ℓʳ` sum of the maximal functions.
+  rw [lintegral_rpow_tsum_eNorm_indicator_rpow μ hs hsm f hr hp] at hF
+  exact (lintegral_mono fun x => ENNReal.rpow_le_rpow_tsum_rpow_div
+    (fun i => maximalFunction μ ((s i).indicator f) x) j hr hp.le).trans hF
+
+end Families
 
 end TauCeti

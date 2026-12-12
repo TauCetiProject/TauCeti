@@ -148,13 +148,9 @@ theorem isSolvableRadicalCandidate_centerDefiningIdeal
     (DiagonalizableGroup.geometricallyConnected_coordinateRing k G)
   have hr := (geometricallyReducedCommHopfAlgProperty k).prop_of_iso e.symm
     (DiagonalizableGroup.geometricallyReduced_coordinateRing k G)
-  let _ : Coalgebra.IsCocomm k (FiniteTypeCommHopfAlgCat.quotient H I) :=
-    (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isCocomm_quotient
-  exact HopfIdeal.IsSolvableRadicalCandidate.mk
-    (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal hc
+  exact (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isSolvableRadicalCandidate hc
     ((smoothCommHopfAlgProperty_iff _).mp
       (smoothCommHopfAlgProperty_of_geometricallyReduced k _ hr))
-    (geometricallySolvablePointsCommHopfAlgProperty_of_isCocomm k _)
 
 /-- Every connected normal smooth geometrically solvable closed subgroup of `GLₙ` is
 contained in the scalar center. This holds over arbitrary, possibly imperfect, fields. -/
@@ -180,12 +176,8 @@ theorem centerDefiningIdeal_le_of_isSolvableRadicalCandidate
   let _ : IsReduced (CommHopfAlgCat.quotient G.obj J) := isReduced_of_smooth K _
   let _ : ConnectedSpace (PrimeSpectrum (CommHopfAlgCat.quotient G.obj J)) :=
     geometricallyConnectedCommHopfAlgProperty.connectedSpace hJ.geometricallyConnected
-  let _ : Group.IsSolvable
-      (WithConv (CommHopfAlgCat.quotient G.obj J →ₐ[K] AlgebraicClosure K)) :=
-    (geometricallySolvablePointsCommHopfAlgProperty_iff K _).mp hJ.geometricallySolvable
-  let χ : K →ₐ[K] AlgebraicClosure K := Algebra.ofId K (AlgebraicClosure K)
   let _ : Group.IsSolvable (WithConv (CommHopfAlgCat.quotient G.obj J →ₐ[K] K)) :=
-    Group.isSolvable_of_isSolvable_injective (AlgHom.mapValue_injective χ.injective)
+    hJ.geometricallySolvable.isSolvable
   have hle := centerDefiningIdeal_le_of_isNormal_of_isSolvable n J hJ.isNormal
   apply (CommHopfAlgCat.baseChangeHopfIdeal_le_iff (K := K) (algebraMap k K).injective).mp
   rw [CommHopfAlgCat.baseChangeHopfIdeal_centerDefiningIdeal]

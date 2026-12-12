@@ -50,6 +50,15 @@ the spectrality and continuity of a spectral invariant along the family `s F` pi
 to a single critical value of `F`, in Irie's proof that a homological spectral invariant bounds
 the `π₁`-sensitive Hofer–Zehnder capacity.
 
+If moreover `F` is bounded above, `S = (0, τ]` and the selection is at most `-s₀ sup F` at a single
+time `s₀ ∈ S`, then `x` is a maximum of `F` and `ρ(s) = -s sup F` on `S`
+(`TauCeti.SmoothTwoForm.IsNondegenerate.eq_neg_mul_iSup_of_mem_contractibleActionSpectrum`). Read
+the other way, `ρ(τ) > -τ sup F` forces a closed characteristic contractible in `M` of period at
+most `τ` on some level of `F`
+(`IsNondegenerate.exists_hasContractibleClosedCharacteristicOfPeriodLE_of_neg_mul_iSup_lt`): this
+is the fast-orbit lemma behind the spectral bounds on Hofer–Zehnder capacities
+(`TauCeti.Geometry.Symplectic.Capacity.SpectralBound`).
+
 ## Main definitions
 
 * `TauCeti.SmoothTwoForm.contractibleActionSpectrum σ H`: the contractible action spectrum.
@@ -70,12 +79,16 @@ the `π₁`-sensitive Hofer–Zehnder capacity.
   `s F` for an autonomous `F` without fast contractible orbits.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.exists_mem_criticalPoints_forall_eq_neg_mul`: a
   continuous selection of the spectra of `s F` is `s ↦ -s F(x)` for one critical point `x`.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.eq_neg_mul_iSup_of_mem_contractibleActionSpectrum`: a
+  continuous selection of the spectra of `s F` on `(0, τ]`, at most `-s₀ sup F` at one time, is
+  `-s sup F`.
+* `IsNondegenerate.exists_hasContractibleClosedCharacteristicOfPeriodLE_of_neg_mul_iSup_lt`: the
+  fast-orbit criterion.
 
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
-  Applications to cotangent bundles*, arXiv:2404.07953, §5.1 (Proposition 5.8 and Step 2 of the
-  proof of Lemma 5.7).
+  Applications to cotangent bundles*, arXiv:2404.07953, §5.1 (Proposition 5.8 and Lemma 5.7).
 * K. Irie, *Hofer–Zehnder capacity of unit disk cotangent bundles and the loop product*, J. Eur.
   Math. Soc. 16 (2014), 2477–2497.
 * H. Hofer, E. Zehnder, *Symplectic Invariants and Hamiltonian Dynamics*, Birkhäuser, 1994,
@@ -191,9 +204,7 @@ theorem contractiblePeriodicSolutions_hamiltonianVectorField_smul_eq_image_criti
     rw [hγc] at hint
     exact ⟨γ 0, (h.isMIntegralCurve_const_hamiltonianVectorField_smul_iff hs).1 hint, hγc.symm⟩
   · rintro ⟨x, hx, rfl⟩
-    exact mem_contractiblePeriodicSolutions.2 ⟨mem_periodicSolutions_const_iff.2
-      ⟨(h.isMIntegralCurve_const_hamiltonianVectorField_smul_iff hs).2 hx, fun _ ↦ rfl⟩,
-      ContinuousMap.const _ x, ⟨x, ContinuousMap.Homotopic.refl _⟩, fun _ ↦ rfl⟩
+    exact h.const_mem_contractiblePeriodicSolutions_hamiltonianVectorField_smul hs hx
 
 /-- **The spectrum of an autonomous Hamiltonian without fast orbits.** Let `σ` be a nondegenerate
 weakly exact two-form on a manifold modelled on a finite-dimensional space, `F` a differentiable
@@ -264,6 +275,59 @@ theorem exists_mem_criticalPoints_forall_eq_neg_mul [I.Boundaryless] [LindelofSp
   simp only [hρx, neg_div, neg_neg, mul_div_cancel_left₀ _ (hS0 s₀ hs₀)] at heq
   rw [← heq]
   field_simp
+
+section FastOrbit
+
+variable [I.Boundaryless] [LindelofSpace M] {τ : ℝ} {ρ : ℝ → ℝ}
+
+/-- **A spectral selection along `s F` normalised at one time is `-s max F`.** Let `σ` be a
+nondegenerate weakly exact two-form on a boundaryless Lindelöf manifold modelled on a space of
+finite dimension `m`, and `F` a `C^n` function, `n ≥ max m 1`, bounded above, such that no level
+of `F` carries a closed characteristic contractible in `M` of period at most `τ`. Let `ρ` be
+continuous on `(0, τ]`, with `ρ(s)` in the contractible action spectrum of `s F` for every
+`s ∈ (0, τ]`, and `ρ(s₀) ≤ -s₀ sup F` for some `s₀ ∈ (0, τ]`. Then `ρ(s) = -s sup F` for every
+`s ∈ (0, τ]`. -/
+theorem eq_neg_mul_iSup_of_mem_contractibleActionSpectrum (h : σ.IsNondegenerate)
+    (hω : IsWeaklyExact σ.val) {n : ℕ} (hF : ContMDiff I 𝓘(ℝ) n F)
+    (hn : max (Module.finrank ℝ E) 1 ≤ n) (hbdd : BddAbove (range F))
+    (hno : ∀ c, ¬σ.HasContractibleClosedCharacteristicOfPeriodLE univ F c τ)
+    (hρ : ContinuousOn ρ (Ioc 0 τ))
+    (hρS : ∀ s ∈ Ioc 0 τ, ρ s ∈ σ.contractibleActionSpectrum fun _ ↦ s • F)
+    {s₀ : ℝ} (hs₀ : s₀ ∈ Ioc 0 τ) (hρs₀ : ρ s₀ ≤ -(s₀ * ⨆ x, F x)) :
+    ∀ s ∈ Ioc 0 τ, ρ s = -(s * ⨆ x, F x) := by
+  -- A fast orbit of period at most `|s| = s ≤ τ` would be one of period at most `τ`.
+  have hno' (s : ℝ) (hs : s ∈ Ioc 0 τ) (c : ℝ) :
+      ¬σ.HasContractibleClosedCharacteristicOfPeriodLE univ F c |s| := fun hc ↦
+    hno c (hc.mono subset_rfl ((abs_of_pos hs.1).trans_le hs.2))
+  obtain ⟨x, -, hρx⟩ := h.exists_mem_criticalPoints_forall_eq_neg_mul hω hF hn isPreconnected_Ioc
+    ⟨s₀, hs₀⟩ (fun s hs ↦ hs.1.ne') hno' hρ hρS
+  -- The normalisation at `s₀` forces `F x ≥ sup F`, so `x` is a maximum.
+  have hFx : F x = ⨆ x, F x := by
+    refine le_antisymm (le_ciSup hbdd x) ?_
+    have := hρx s₀ hs₀ ▸ hρs₀
+    exact le_of_mul_le_mul_left (neg_le_neg_iff.1 this) hs₀.1
+  exact fun s hs ↦ hFx ▸ hρx s hs
+
+/-- **Fast-orbit criterion.** Let `σ` be a nondegenerate weakly exact two-form on a boundaryless
+Lindelöf manifold modelled on a space of finite dimension `m`, and `F` a `C^n` function,
+`n ≥ max m 1`, bounded above. Let `ρ` be continuous on `(0, τ]`, with `ρ(s)` in the contractible
+action spectrum of `s F` for every `s ∈ (0, τ]`, and `ρ(s₀) ≤ -s₀ sup F` for some `s₀ ∈ (0, τ]`. If
+`ρ(τ) > -τ sup F`, then some level of `F` carries a closed characteristic contractible in `M` of
+period at most `τ`. -/
+theorem exists_hasContractibleClosedCharacteristicOfPeriodLE_of_neg_mul_iSup_lt
+    (h : σ.IsNondegenerate) (hω : IsWeaklyExact σ.val) {n : ℕ} (hF : ContMDiff I 𝓘(ℝ) n F)
+    (hn : max (Module.finrank ℝ E) 1 ≤ n) (hbdd : BddAbove (range F))
+    (hρ : ContinuousOn ρ (Ioc 0 τ))
+    (hρS : ∀ s ∈ Ioc 0 τ, ρ s ∈ σ.contractibleActionSpectrum fun _ ↦ s • F)
+    {s₀ : ℝ} (hs₀ : s₀ ∈ Ioc 0 τ) (hρs₀ : ρ s₀ ≤ -(s₀ * ⨆ x, F x))
+    (hlt : -(τ * ⨆ x, F x) < ρ τ) :
+    ∃ c, σ.HasContractibleClosedCharacteristicOfPeriodLE univ F c τ := by
+  by_contra! hno
+  have hτ : τ ∈ Ioc 0 τ := ⟨hs₀.1.trans_le hs₀.2, le_rfl⟩
+  exact hlt.ne' ((h.eq_neg_mul_iSup_of_mem_contractibleActionSpectrum hω hF hn hbdd hno hρ hρS
+    hs₀ hρs₀) τ hτ)
+
+end FastOrbit
 
 end IsNondegenerate
 

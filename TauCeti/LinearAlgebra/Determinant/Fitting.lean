@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Determinant.Endomorphism
-public import TauCeti.LinearAlgebra.End.Fitting
+public import TauCeti.LinearAlgebra.End.Fitting.Basic
 public import TauCeti.LinearAlgebra.End.InvariantCompl
 import TauCeti.Data.Fin.Tuple.Basic
 
@@ -35,7 +35,7 @@ normalized orientations correspond exactly when `det T₁ > 0`
 
 The canonical instance is the Fitting decomposition `V = V₀ ⊕ V₁` into the generalized kernel
 `V₀ = ⨆ n, ker (T ^ n)`, on which `T` is nilpotent, and the stable range `V₁ = ⨅ n, range (T ^ n)`,
-on which `T` is invertible (`TauCeti.LinearAlgebra.End.Fitting`). It involves no choice of
+on which `T` is invertible (`TauCeti.LinearAlgebra.End.Fitting.Basic`). It involves no choice of
 complement, so the determinant line of `T` is that of its restriction to the whole generalized
 kernel `V₀`, with the factor `det (T|V₁)`
 (`LinearMap.detLineRestrictEquiv_iSup_ker_pow_detLineEndGenerator`). For `T = 1 - P`
@@ -230,7 +230,7 @@ private theorem detLineEndEquiv_detLineRestrictEquiv_mul
   set z := p.subtype ∘ z₀ ∘ Fin.cast hc
   set ξ := ξ₀ ∘ₗ (LinearEquiv.detLineCongr (cokerRestrictEquiv hpq hp hq hT.2)).symm.toLinearMap
   have hξ : ξ (exteriorPower.ιMulti K _ ((range T).mkQ ∘ z)) = 1 := by
-    simp only [ξ, LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [ξ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     rw [detLineCongr_cokerRestrictEquiv_symm_ιMulti, hξ₀]
   have hV := T.finrank_range_add_finrank_ker
   have hV' := (range T).finrank_quotient_add_finrank
@@ -286,7 +286,7 @@ private theorem exists_ne_zero_detLineEndEquiv_detLineRestrictEquiv :
   have hDκ := detLineEndEquiv_detLineRestrictEquiv_mul hpq hp hq hT v₀ z₀ hβ₀ hγ₀ hξ₀
     fun h ↦ hβ₀ne (by rw [hβγ₀, h, smul_zero])
   refine ⟨exteriorPower.ιMulti K _ u₀ ⊗ₜ ξ₀, fun h ↦ hβ₀ne ?_, ?_⟩
-  · rw [hβγ₀, h, map_zero, zero_smul]
+  · rw [hβγ₀, h, LinearEquiv.map_zero, zero_smul]
   have hdet := det_restrict_ne_zero hq hT.1
   have hck : finrank K (p ⧸ range T₀) = finrank K (ker T) := by
     have := T₀.finrank_range_add_finrank_ker

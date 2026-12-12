@@ -28,6 +28,14 @@ Taking `F = 𝒪_X` gives the dual bundle: points `T ⟶ 𝕍(E^∨)` over `X` a
 functional on `q^* E^∨` of a point `e` of `𝕍(E)` is applying the linear functional of `e'` to the
 section of `e` (`totalSpaceHomEquiv_dual_comp_functional`).
 
+Through the biduality `E ≅ E^∨∨` (`FiniteLocallyFreeSheaf.evalIso`), the two descriptions of the
+points of `𝕍(E^∨)` and of `𝕍(E)` by linear functionals correspond. The linear functional on
+`q^* E` of a point `e'` of `𝕍(E^∨) = Spec_X (Sym E^∨∨)` is its linear functional on `q^* E^∨∨`
+precomposed with `q^*` of biduality
+(`totalSpaceDualHomEquiv_eq_pullback_map_evalIso_hom_comp`). Dually, the image of a point `e` of
+`𝕍(E)` in `𝕍(E^∨∨)` has as linear functional on `q^* E^∨` the linear functional of `e`
+(`totalSpaceDualHomEquiv_comp_map_evalIso_hom`).
+
 The bijections combine the section-valued universal property `totalSpaceHomEquiv` of the total
 space with the base change `q^* 𝓗om(E, F) ≅ 𝓗om(q^* E, q^* F)` for finite locally free `E`
 (`FiniteLocallyFreeSheaf.pullbackIhomIso`) and Mathlib's identification
@@ -170,6 +178,18 @@ theorem totalSpaceDualHomEquiv_apply (E : FiniteLocallyFreeSheaf X) (T : Over X)
   Category.id_comp (totalSpaceIhomHomEquiv E (𝟙_ _) T t ≫
     (Scheme.Modules.pullbackObjUnitIso T.hom).hom)
 
+/-- The linear functional of a point `t : T ⟶ 𝕍(E^∨)` is the uncurried form of the section of
+`q^* E^∨` given by `t`, carried to `𝓗om(q^* E, q^* 𝒪_X)` by the base-change comparison and read
+through the identification `q^* 𝒪_X ≅ 𝒪_T`. -/
+theorem totalSpaceDualHomEquiv_eq_uncurry' (E : FiniteLocallyFreeSheaf X) (T : Over X)
+    (t : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj (dual E))) :
+    totalSpaceDualHomEquiv E T t =
+      uncurry' (totalSpaceHomEquiv (dual E) T t ≫
+          ((Scheme.Modules.pullback T.hom).ihomComparison E.obj).app (𝟙_ X.Modules)) ≫
+        (Scheme.Modules.pullbackObjUnitIso T.hom).hom :=
+  (totalSpaceDualHomEquiv_apply E T t).trans
+    (congrArg (· ≫ _) (totalSpaceIhomHomEquiv_apply E (𝟙_ _) T t))
+
 /-- The point of `𝕍(E^∨)` of a linear functional `φ : q^* E ⟶ 𝒪_T` is the point of the
 internal-Hom bundle of the morphism `q^* E ⟶ q^* 𝒪_X` obtained from `φ`. -/
 theorem totalSpaceDualHomEquiv_symm_apply (E : FiniteLocallyFreeSheaf X) (T : Over X)
@@ -209,16 +229,58 @@ theorem totalSpaceHomEquiv_dual_comp_functional (E : FiniteLocallyFreeSheaf X) {
     totalSpaceHomEquiv (dual E) T e' ≫
         relativeSpecSymmetricAlgebraPullbackHomEquiv ((toQuasicoherent X).obj (dual E)) T e =
       totalSpaceHomEquiv E T e ≫ totalSpaceDualHomEquiv E T e' := by
-  have hφ : totalSpaceDualHomEquiv E T e' =
-      uncurry' (totalSpaceHomEquiv (dual E) T e' ≫
-          ((Scheme.Modules.pullback T.hom).ihomComparison E.obj).app (𝟙_ X.Modules)) ≫
-        (Scheme.Modules.pullbackObjUnitIso T.hom).hom :=
-    (totalSpaceDualHomEquiv_apply E T e').trans
-      (congrArg (· ≫ _) (totalSpaceIhomHomEquiv_apply E (𝟙_ _) T e'))
-  rw [hφ, totalSpaceHomEquiv_apply E T e]
+  rw [totalSpaceDualHomEquiv_eq_uncurry', totalSpaceHomEquiv_apply E T e]
   rw [← uncurry'_natural_right, Scheme.Modules.comp_uncurry'_eq_comp_dualHomUnitEquiv_symm,
     Equiv.symm_apply_apply]
   simp only [Category.assoc, IsIso.hom_inv_id_assoc]
+
+/-- **Points of the dual bundle through biduality.** The linear functional on `q^* E` of a point
+`e'` of `𝕍(E^∨) = Spec_X (Sym E^∨∨)` is its linear functional on `q^* E^∨∨`, as a point of the
+relative spectrum, precomposed with `q^*` of the biduality `E ≅ E^∨∨`. -/
+theorem totalSpaceDualHomEquiv_eq_pullback_map_evalIso_hom_comp (E : FiniteLocallyFreeSheaf X)
+    {T : Over X}
+    (e' : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj (dual E))) :
+    totalSpaceDualHomEquiv E T e' =
+      (Scheme.Modules.pullback T.hom).map (evalIso E).hom.hom ≫
+        relativeSpecSymmetricAlgebraPullbackHomEquiv ((toQuasicoherent X).obj (dual (dual E)))
+          T e' := by
+  -- the functional on `q^* E^∨∨` of `e'` is evaluation at the section `s` of `q^* E^∨` of `e'`
+  have hR : relativeSpecSymmetricAlgebraPullbackHomEquiv ((toQuasicoherent X).obj (dual (dual E)))
+      T e' = (((Scheme.Modules.pullback T.hom).ihomComparison (dual E).obj).app (𝟙_ X.Modules) ≫
+        (ihom ((Scheme.Modules.pullback T.hom).obj (dual E).obj)).map
+          (Scheme.Modules.pullbackObjUnitIso T.hom).hom) ≫
+        (Scheme.Modules.dualHomUnitEquiv ((Scheme.Modules.pullback T.hom).obj (dual E).obj)).symm
+          (totalSpaceHomEquiv (dual E) T e') := by
+    rw [totalSpaceHomEquiv_apply, Equiv.symm_apply_apply, IsIso.hom_inv_id_assoc]
+  -- pulled-back biduality followed by evaluation at `s` is the uncurried form of `s`
+  rw [totalSpaceDualHomEquiv_eq_uncurry', hR, evalIso_hom_hom,
+    Scheme.Modules.dualHomUnitEquiv_symm_apply]
+  simp only [Category.assoc, ← Scheme.Modules.pullback_η]
+  rw [Functor.map_doubleDualMap_comp_ihomComparison_app_assoc, leftUnitor_inv_naturality_assoc,
+    whisker_exchange_assoc, id_tensor_pre_app_comp_ev, ← comp_whiskerRight_assoc,
+    doubleDualMap_comp_whiskerRight_comp_ev, ← Category.assoc, uncurry'_natural_right]
+
+/-- **Points of the total space through biduality.** For a point `e` of `𝕍(E)`, the linear
+functional on `q^* E^∨` of its image in `𝕍(E^∨∨)` under the biduality `E ≅ E^∨∨` is the linear
+functional of `e`, as a point of `𝕍(E) = Spec_X (Sym E^∨)`. -/
+theorem totalSpaceDualHomEquiv_comp_map_evalIso_hom (E : FiniteLocallyFreeSheaf X) {T : Over X}
+    (e : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E)) :
+    totalSpaceDualHomEquiv (dual E) T
+        (e ≫ (MorphismProperty.Over.forget _ _ X).map ((totalSpaceScheme X).map (evalIso E).hom)) =
+      relativeSpecSymmetricAlgebraPullbackHomEquiv ((toQuasicoherent X).obj (dual E)) T e := by
+  have key := relativeSpecSymmetricAlgebraPullbackHomEquiv_comp_relativeSpec_map
+    ((toQuasicoherent X).map
+      (dualFunctor.map (X := .op (dual (dual E))) (Y := .op E) (evalIso E).hom.op)) T e
+  have htri : (evalIso (dual E)).hom.hom ≫
+      (dualFunctor.map (X := .op (dual (dual E))) (Y := .op E) (evalIso E).hom.op).hom = 𝟙 _ :=
+    congrArg (fun f ↦ f.hom) (evalIso_hom_dual_comp_dualFunctor_map E)
+  -- `rw` cannot rewrite these composites: their objects mix the `X.Modules` and underlying sheaf
+  -- category instances, so the steps are applied as terms.
+  refine (totalSpaceDualHomEquiv_eq_pullback_map_evalIso_hom_comp (dual E) _).trans
+    ((congrArg (_ ≫ ·) key).trans ?_)
+  exact (Functor.map_comp_assoc _ _ _ _).symm.trans
+    ((congrArg (fun g ↦ (Scheme.Modules.pullback T.hom).map g ≫ _) htri).trans
+      ((congrArg (· ≫ _) ((Scheme.Modules.pullback T.hom).map_id _)).trans (Category.id_comp _)))
 
 end
 

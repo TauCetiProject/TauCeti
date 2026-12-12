@@ -24,6 +24,9 @@ In a domain of dimension at most one, a nonunit has finite multiplicity in every
 This Krull intersection statement needs no Noetherian hypothesis; for valuation rings of rank at
 most one it is the archimedean property of the value group.
 
+The primes strictly containing a prime `q` correspond to the nonzero primes of `R ⧸ q`, so they are
+all maximal when `R ⧸ q` has dimension at most one.
+
 ## Main results
 
 * `FiniteRingKrullDim.of_ringKrullDim_eq_natCast`: a semiring of Krull dimension `n : ℕ` has
@@ -32,6 +35,8 @@ most one it is the archimedean property of the value group.
   Krull dimension is injective if and only if its target has at least the same dimension.
 * `FiniteMultiplicity.of_not_isUnit_of_krullDimLE_one`: in a domain of dimension at most one, a
   nonunit has finite multiplicity in every nonzero element.
+* `Ideal.isMaximal_of_lt_of_krullDimLE_one`: if `R ⧸ q` has dimension at most one, every prime
+  strictly containing the prime `q` is maximal.
 -/
 
 public section
@@ -85,3 +90,15 @@ theorem FiniteMultiplicity.of_not_isUnit_of_krullDimLE_one {R : Type*} [CommRing
   have ht0 : t ^ k ≠ 0 := pow_ne_zero k fun ht0 => ha (zero_dvd_iff.mp (by simpa [ht0] using h 1))
   have hs' : s = t * (d * c) := mul_right_cancel₀ ht0 (by rw [← hc, hd]; ring)
   exact hs (hs' ▸ m.mul_mem_right _ htm)
+
+/-- If `R ⧸ q` has dimension at most one, every prime strictly containing the prime `q` is
+maximal. -/
+theorem Ideal.isMaximal_of_lt_of_krullDimLE_one {R : Type*} [CommRing R] {q Q : Ideal R}
+    [q.IsPrime] [Ring.KrullDimLE 1 (R ⧸ q)] [Q.IsPrime] (h : q < Q) : Q.IsMaximal := by
+  have := Ideal.map_isPrime_of_surjective Ideal.Quotient.mk_surjective
+    (Ideal.mk_ker.trans_le h.le)
+  have := (Q.map (Ideal.Quotient.mk q)).isMaximal_of_isPrime_of_ne_bot
+    (by simpa [Ideal.map_eq_bot_iff_le_ker] using h.not_ge)
+  simpa [Ideal.comap_map_of_surjective' _ Ideal.Quotient.mk_surjective, h.le] using
+    Ideal.comap_isMaximal_of_surjective _ Ideal.Quotient.mk_surjective
+      (K := Q.map (Ideal.Quotient.mk q))

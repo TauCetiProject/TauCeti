@@ -96,12 +96,14 @@ with no DVR assumption on the base ring. -/
 theorem ramificationIdx_eq_of_map_maximalIdeal_eq_pow {exponent : ℕ}
     (hexponent : (maximalIdeal S).map (algebraMap S T) = maximalIdeal T ^ exponent) :
     (maximalIdeal T).ramificationIdx S = exponent := by
-  have hlt := Ideal.pow_succ_lt_pow (not_a_field T) exponent
-  -- The length-based ramification index agrees with the exponent-based one over the Dedekind
-  -- domain `T` (`Ideal.ramificationIdx'_eq_ramificationIdx'`), and the latter is `exponent`.
-  rw [← Ideal.ramificationIdx'_eq_ramificationIdx' (maximalIdeal S) (maximalIdeal T)
-    (hexponent ▸ (bot_le.trans_lt hlt).ne')]
-  exact Ideal.ramificationIdx'_spec hexponent.le (hexponent ▸ hlt.not_ge)
+  -- Localizing `T` at its maximal ideal gives a discrete valuation ring in which the maximal
+  -- ideal of `S` generates the `exponent`-th power of the maximal ideal.
+  have : IsDiscreteValuationRing (Localization.AtPrime (maximalIdeal T)) :=
+    IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain T
+      (IsDiscreteValuationRing.not_a_field T) _
+  refine Ideal.IsDedekindDomain.ramificationIdx_eq_of_map_eq_pow (maximalIdeal S) _ exponent ?_
+  rw [IsScalarTower.algebraMap_eq S T, ← Ideal.map_map, hexponent, Ideal.map_pow,
+    IsLocalization.AtPrime.map_eq_maximalIdeal]
 
 /-- For a local homomorphism from a local ring `S` to a discrete valuation ring `T` under which
 the maximal ideal of `S` does not vanish, `𝔪_S T = 𝔪_T ^ e` with `e` the ramification index of the

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Normalizer
 public import TauCeti.AlgebraicTopology.UniversalCover.Deck.SubgroupFiberOrbit.Basic
 
 /-!

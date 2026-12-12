@@ -56,6 +56,8 @@ products, so does the induced map of grading groups: it is an isomorphism onto t
   grading group.
 * `TauCeti.StrandGradingGroup.rev`: the anti-automorphism `G(n) ≃ G(n)ᵐᵒᵖ` of the grading group
   of the strands algebra on `{1, …, n}`.
+* `TauCeti.StrandGradingGroup.revChain`: the anti-automorphism `R(j, β) = (j, r_*(β))` induced by
+  the identity map `r : Z → -Z`, keeping the boundary of a class as a `0`-chain.
 
 ## Main results
 
@@ -440,13 +442,8 @@ variable {α β : Type*} [LinearOrder α] [Fintype α] [LinearOrder β] [Fintype
 algebras, sending the basis element of `φ` to that of `φ.map e`. -/
 def mapAlgEquiv (e : α ≃o β) : StrandsAlgebra R α ≃ₐ[R] StrandsAlgebra R β :=
   AlgEquiv.ofLinearEquiv ((basis R α).equiv (basis R β) (StrandDiagram.mapEquiv e))
-    (by
-      rw [← sum_idem, ← sum_idem, map_sum]
-      simp only [idem_def, ← basis_apply, Module.Basis.equiv_apply, StrandDiagram.mapEquiv_apply,
-        StrandDiagram.map_idOn, ← Equiv.finsetCongr_apply]
-      exact Equiv.sum_comp (e.toEquiv.finsetCongr) fun t ↦ basis R β (StrandDiagram.idOn t))
     (map_mul_of_basis _ fun φ ψ ↦ by
-      simp only [LinearEquiv.coe_coe, ← basis_apply, Module.Basis.equiv_apply,
+      simp only [LinearEquiv.coe_toLinearMap, ← basis_apply, Module.Basis.equiv_apply,
         StrandDiagram.mapEquiv_apply]
       simp only [basis_apply, of_mul_of, StrandDiagram.composable_map_iff,
         ← StrandDiagram.map_trans]
@@ -495,14 +492,8 @@ order `αᵒᵈ`, sending the basis element of `φ` to that of `φ.reverse`. -/
 def reverseAlgEquiv : StrandsAlgebra R α ≃ₐ[R] (StrandsAlgebra R αᵒᵈ)ᵐᵒᵖ :=
   AlgEquiv.ofLinearEquiv
     (((basis R α).equiv (basis R αᵒᵈ) StrandDiagram.reverseEquiv).trans (opLinearEquiv R))
-    (by
-      rw [← sum_idem, map_sum, ← op_one, ← sum_idem, op_sum]
-      simp only [idem_def, LinearEquiv.trans_apply, ← basis_apply, Module.Basis.equiv_apply,
-        StrandDiagram.reverseEquiv_apply, StrandDiagram.reverse_idOn, coe_opLinearEquiv,
-        ← Equiv.finsetCongr_apply]
-      exact Equiv.sum_comp (toDual.finsetCongr) fun t ↦ op (basis R αᵒᵈ (StrandDiagram.idOn t)))
     (map_mul_of_basis _ fun φ ψ ↦ by
-      simp only [LinearEquiv.coe_coe, LinearEquiv.trans_apply, ← basis_apply,
+      simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, ← basis_apply,
         Module.Basis.equiv_apply, StrandDiagram.reverseEquiv_apply, coe_opLinearEquiv, ← op_mul]
       simp only [basis_apply, of_mul_of, StrandDiagram.composable_reverse_iff,
         ← StrandDiagram.reverse_trans]
@@ -831,6 +822,51 @@ theorem unop_rev_mem_gPrime_iff {g : StrandGradingGroup (Fin n)} :
     (rev n g).unop ∈ gPrime ↔ g ∈ gPrime := by
   simp [rev, MulEquiv.op]
 
+variable (n) in
+/-- **The reversal keeping classes as chains.** The anti-automorphism `R(j, β) = (j, r_*(β))` of
+the grading group induced by the identity map `r : Z → -Z` (Lipshitz, Ozsváth and Thurston,
+(10.19)): reading the points of `{1, …, n}` in the reversed order (`Fin.rev`), it keeps the Maslov
+component and the boundary of a class as a `0`-chain. It differs from
+`TauCeti.StrandGradingGroup.rev`, which follows the rotation of strand diagrams and negates the
+boundary, by `TauCeti.StrandGradingGroup.negBoundary`. The gradings of domains of a bordered
+Heegaard diagram enter the grading of its type `D` structure over `A(-Z)` through this map. -/
+def revChain : StrandGradingGroup (Fin n) ≃* (StrandGradingGroup (Fin n))ᵐᵒᵖ :=
+  (rev n).trans (MulEquiv.op negBoundary)
+
+theorem unop_revChain_apply (g : StrandGradingGroup (Fin n)) :
+    (revChain n g).unop = negBoundary (rev n g).unop :=
+  (rfl)
+
+@[simp]
+theorem revChain_maslov (g : StrandGradingGroup (Fin n)) :
+    (revChain n g).unop.maslov = g.maslov := by
+  simp [unop_revChain_apply]
+
+@[simp]
+theorem revChain_boundary (g : StrandGradingGroup (Fin n)) (i : Fin n) :
+    (revChain n g).unop.boundary i = g.boundary i.rev := by
+  simp [unop_revChain_apply]
+
+@[simp]
+theorem revChain_symm_maslov (g : (StrandGradingGroup (Fin n))ᵐᵒᵖ) :
+    ((revChain n).symm g).maslov = g.unop.maslov := by
+  simp [revChain, MulEquiv.op]
+
+@[simp]
+theorem revChain_symm_boundary (g : (StrandGradingGroup (Fin n))ᵐᵒᵖ) (i : Fin n) :
+    ((revChain n).symm g).boundary i = g.unop.boundary i.rev := by
+  simp [revChain, MulEquiv.op]
+
+@[simp]
+theorem revChain_lambda : revChain n lambda = op lambda :=
+  unop_injective <| by ext <;> simp
+
+/-- The reversal keeping classes as chains preserves `G'(n)`. -/
+@[simp]
+theorem unop_revChain_mem_gPrime_iff {g : StrandGradingGroup (Fin n)} :
+    (revChain n g).unop ∈ gPrime ↔ g ∈ gPrime := by
+  rw [unop_revChain_apply, negBoundary_mem_gPrime_iff, unop_rev_mem_gPrime_iff]
+
 end StrandGradingGroup
 
 namespace StrandDiagram
@@ -911,7 +947,8 @@ theorem unop_reverseAlgEquiv_mem_gradedPart_iff {g : StrandGradingGroup α}
     (reverseAlgEquiv x).unop ∈ gradedPart R (StrandGradingGroup.reverse g).unop ↔
       x ∈ gradedPart R g := by
   rw [gradedPart_eq_gradedPartBy, gradedPart_eq_gradedPartBy]
-  exact mem_gradedPartBy_iff_of_basis (reverseAlgEquiv.toLinearEquiv.trans (opLinearEquiv R).symm)
+  exact mem_gradedPartBy_iff_of_basis
+    ((reverseAlgEquiv (R := R) (α := α)).toLinearEquiv.trans (opLinearEquiv R).symm)
     reverseEquiv (unop_injective.comp StrandGradingGroup.reverse.injective)
     (fun φ ↦ by simp) grading_reverse
 

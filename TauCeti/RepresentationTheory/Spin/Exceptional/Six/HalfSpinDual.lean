@@ -127,7 +127,7 @@ private def endProdMulOppositeEquiv :
   right_inv x := by rcases x with ⟨x, y⟩; cases x; cases y; rfl
   map_mul' x y := by ext <;> simp
   map_add' x y := by ext <;> simp
-  commutes' r := by ext <;> rfl
+  map_smul' r x := by ext <;> rfl
 
 private noncomputable def reverseEvenToSecondAlgHom
     (e : even Q ≃ₐ[K] Module.End K M × Module.End K N) :
@@ -293,7 +293,7 @@ theorem exists_spinMinusSubrep_equiv_dual_spinPlusSubrep_of_finrank_eq_six
       rw [reverseEven_spinGroupToEven, inv_inv, LinearEquiv.apply_symm_apply] at h
       -- Both restricted actions act through `spinGroupToEven Q`, and the dual one at `g⁻¹`.
       simp only [MonoidHom.comp_apply, AlgHom.coe_toMonoidHom, LinearMap.comp_apply,
-        LinearEquiv.coe_coe, Representation.dual_apply, ← LinearMap.dualMap_def]
+        LinearEquiv.coe_toLinearMap, Representation.dual_apply, ← LinearMap.dualMap_def]
       exact T.symm_apply_eq.2 h.symm
   exact ⟨(spinMinusSubrepEquiv P hline).symm.trans (E.trans (spinPlusSubrepEquiv P hline).dual)⟩
 

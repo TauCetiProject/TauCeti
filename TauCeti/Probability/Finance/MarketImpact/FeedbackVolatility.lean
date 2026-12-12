@@ -101,6 +101,22 @@ theorem linearFeedbackVolatility_mul (a σ x h k : ℝ) :
   simp only [linearFeedbackVolatility_def]
   ring
 
+/-- The first variation of the feedback volatility at zero demand: if the demand level `h` and
+slope `k` depend differentiably on a parameter and both vanish at `ρ`, then the feedback volatility
+`σ x (1 - h) / (1 - h - x k)` has derivative `σ x² k'` at `ρ`; the derivative of the demand level
+cancels. For a single claim hedged at feedback scale `ρ` near `0`, where `k = ρ Γ`, this is the
+first-order expansion `σ_fb = σ x (1 + ρ x Γ) + O(ρ²)`. -/
+theorem hasDerivAt_linearFeedbackVolatility_of_eq_zero {h k : ℝ → ℝ} {h' k' ρ : ℝ}
+    (hh : HasDerivAt h h' ρ) (hk : HasDerivAt k k' ρ) (hh₀ : h ρ = 0) (hk₀ : k ρ = 0) :
+    HasDerivAt (fun q ↦ linearFeedbackVolatility σ x (h q) (k q)) (σ * x ^ 2 * k') ρ := by
+  have hden : 1 - h ρ - x * k ρ ≠ 0 := by simp [hh₀, hk₀]
+  convert (((hasDerivAt_const ρ 1).sub hh).const_mul (σ * x)).div
+    (((hasDerivAt_const ρ 1).sub hh).sub (hk.const_mul x)) hden using 1
+  · ext q
+    simp [linearFeedbackVolatility_def]
+  · simp only [Pi.sub_apply, hh₀, hk₀]
+    ring
+
 /-- With positive clearing factor `1 - h` and clearing derivative `1 - h - x k`, the feedback
 volatility of a positive price with positive no-feedback volatility `σ` is positive. -/
 theorem linearFeedbackVolatility_pos (hσ : 0 < σ) (hx : 0 < x) (h₁ : 0 < 1 - h)

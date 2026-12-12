@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.ContDiff.Pi
+public import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.Reciprocal
 public import TauCeti.Geometry.Manifold.Instances.CircleFamily.Pullback
+public import TauCeti.Geometry.Manifold.Instances.CircleFamily.Torus
 
 /-!
-# Uniform derivative estimates for the normalized lift of a family of circles
+# Uniform derivative estimates for the normalized lifts of families of circles and tori
 
 Let `p : E → ℝ_{>0}` be a positive period function on a real normed space `E`, and let
 `TauCeti.CircleFamily.Pullback p` be the family of the circles `AddCircle (p b)` over `E`. Its real
@@ -29,6 +32,50 @@ of the `i`-th iterated derivative of `b ↦ (p b : ℝ)`.
 * If `|θ| ≤ Θ` and `‖D^i p b‖ ≤ C` for `i ≤ k` (so that `p b ≤ C`) with `1 ≤ C`, then
   `‖D^k T⁻¹ (b, θ)‖ ≤ (Θ + k) C`
   (`TauCeti.CircleFamily.Pullback.norm_iteratedFDeriv_realNormalization_symm_le`).
+
+The same bounds hold for a family of tori `TauCeti.TorusFamily p` with finitely many periods
+`p i : E → ℝ_{>0}`, whose real normalization
+(`TauCeti.TorusFamily.realNormalization`) divides each time coordinate by its own period,
+`T (b, t) = (b, (t i / p i b)ᵢ)`. When each period satisfies the hypotheses above, with the same
+constants `ε` and `C`, and `‖t‖ ≤ R` for the supremum norm, that is `|t i| ≤ R` for every `i`, the
+bounds are the same as for one period
+(`TauCeti.TorusFamily.norm_iteratedFDeriv_realNormalization_le`,
+`TauCeti.TorusFamily.norm_iteratedFDeriv_realNormalization_symm_le`). They do not depend on the
+number of periods: for the supremum norm, a common bound on the iterated derivatives of the
+components of a map into a finite product bounds the iterated derivative of the map
+(`TauCeti.norm_iteratedFDeriv_pi_le`).
+In both cases `T` and `T⁻¹` are the fibrewise multiplications `(b, t) ↦ (b, t * g b)` in the
+normed algebra `ℝ` or `ι → ℝ` for `g b = (p i b)⁻¹ᵢ` and `g b = (p i b)ᵢ` respectively, and a
+single Leibniz estimate
+(`TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le`) serves both, through its
+consequences
+`TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le_of_factorial_sq_mul_pow_div_pow` and
+`TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le_of_le`.
+
+A single normalized time `(b, t) ↦ t i / p i b` needs only the hypotheses on its own coordinate
+and period: `|t i| ≤ R` and the bounds on `p i` give the same bound
+`(k!)^2 C^k (R + 1) / ε^(k+1)` (`TauCeti.TorusFamily.norm_iteratedFDeriv_snd_apply_div_period_le`),
+since it is the time coordinate of the real normalization of the family of circles of `p i`,
+read through the projection `(b, t) ↦ (b, t i)` of norm at most one.
+
+Two real representatives of a point of the family of tori differ by a deck translation
+`(b, t) ↦ (b, t + (m j * p j b)ⱼ)` with `m : ι → ℤ`
+(`TauCeti.TorusFamily.representative_eq_representative_iff`), so these translations are the
+transition maps between real lifts. If `‖D^k p_j b‖ ≤ C` for every `j`, their `k`-th iterated
+derivatives, `k ≥ 1`, are bounded by `1 + ‖m‖ C` for the supremum norm of `m`
+(`TauCeti.TorusFamily.norm_iteratedFDeriv_add_intCast_mul_le`). This is uniform over any bounded
+set of deck indices, as for the transitions within a finite cover by bounded windows, but there is
+no bound uniform over all integer deck indices.
+
+The estimates are carried through base change. For a `C^n` map `f : E' → E` with
+`‖D^i f b'‖ ≤ D^i` for `1 ≤ i ≤ k`, `1 ≤ D`, and periods with `‖D^i p_j (f b')‖ ≤ C` for `i ≤ k`,
+Faà di Bruno's bound (Mathlib's `norm_iteratedFDeriv_comp_le`) bounds the derivatives of the
+pulled-back periods `p_j ∘ f` by `k! C D^k`. With this constant in place of `C`, both bounds hold
+for the real normalization of the pulled-back family
+(`TauCeti.TorusFamily.norm_iteratedFDeriv_realNormalization_comp_le`,
+`TauCeti.TorusFamily.norm_iteratedFDeriv_realNormalization_comp_symm_le`). Here the upper bound
+`p_j (f b') ≤ C`, the case `i = 0`, is assumed even for `T`, because Mathlib's
+`norm_iteratedFDeriv_comp_le` asks for its derivative bound at every order `i ≤ k`.
 
 The lower bound `ε` on the period is essential: a positive period alone bounds neither `t / p` nor
 its derivatives, and the derivative bounds of `p` are retained as hypotheses, since a positive
@@ -50,45 +97,18 @@ public section
 
 open scoped Nat Manifold ContDiff
 
-namespace TauCeti.CircleFamily.Pullback
+namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (p : E → PositivePeriod)
-  {n : ℕ∞ω}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {n : ℕ∞ω}
 
 /-- A `C^n` positive period function is `C^n` as a real-valued function. -/
-private theorem contDiff_coe_period (hp : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) n p) :
+private theorem contDiff_coe_period {p : E → PositivePeriod} (hp : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) n p) :
     ContDiff ℝ n (fun x ↦ (p x : ℝ)) :=
   contMDiff_iff_contDiff.mp (contMDiff_subtypeVal.comp hp)
 
-/-- The bound `(k!)^2 C^k / ε^(k+1)` of `TauCeti.norm_iteratedFDeriv_inv_comp_le` is at least one
-when `0 < ε ≤ 1` and `1 ≤ C`. -/
-private theorem one_le_factorial_sq_mul_pow_div_pow (k : ℕ) {ε C : ℝ} (hε : 0 < ε) (hε₁ : ε ≤ 1)
-    (hC : 1 ≤ C) : 1 ≤ (k ! : ℝ) ^ 2 * C ^ k / ε ^ (k + 1) := by
-  rw [one_le_div (by positivity)]
-  calc ε ^ (k + 1) ≤ 1 := pow_le_one₀ hε.le hε₁
-    _ ≤ (k ! : ℝ) ^ 2 * C ^ k :=
-      one_le_mul_of_one_le_of_one_le (one_le_pow₀ (by exact_mod_cast k.factorial_pos))
-        (one_le_pow₀ hC)
+namespace CircleFamily.Pullback
 
-/-- For `0 < ε ≤ 1` and `1 ≤ C`, `k + 1` times the bound `(k!)^2 C^k / ε^(k+1)` of
-`TauCeti.norm_iteratedFDeriv_inv_comp_le` is at most the bound of order `k + 1`. -/
-private theorem succ_mul_factorial_sq_mul_pow_div_pow_le (k : ℕ) {ε C : ℝ} (hε : 0 < ε)
-    (hε₁ : ε ≤ 1) (hC : 1 ≤ C) :
-    ((k + 1 : ℕ) : ℝ) * ((k ! : ℝ) ^ 2 * C ^ k / ε ^ (k + 1)) ≤
-      ((k + 1) ! : ℝ) ^ 2 * C ^ (k + 1) / ε ^ (k + 1 + 1) := by
-  have hk : (1 : ℝ) ≤ (k + 1 : ℕ) := by exact_mod_cast Nat.le_add_left 1 k
-  calc ((k + 1 : ℕ) : ℝ) * ((k ! : ℝ) ^ 2 * C ^ k / ε ^ (k + 1))
-      ≤ ((k + 1 : ℕ) : ℝ) * ((k ! : ℝ) ^ 2 * C ^ (k + 1) / ε ^ (k + 1 + 1)) := by
-        gcongr _ * (_ * ?_ / ?_)
-        · exact pow_le_pow_right₀ hC k.le_succ
-        · exact pow_le_pow_of_le_one hε.le hε₁ (k + 1).le_succ
-    _ ≤ ((k + 1 : ℕ) : ℝ) * ((k + 1 : ℕ) * ((k ! : ℝ) ^ 2 * C ^ (k + 1) / ε ^ (k + 1 + 1))) := by
-        gcongr
-        exact le_mul_of_one_le_left (by positivity) hk
-    _ = ((k + 1) ! : ℝ) ^ 2 * C ^ (k + 1) / ε ^ (k + 1 + 1) := by
-        rw [Nat.factorial_succ]
-        push_cast
-        ring
+variable (p : E → PositivePeriod)
 
 /-- **Uniform derivative bounds for the real normalization.** Let `p` be a `C^n` positive period
 function and `1 ≤ k ≤ n`. At a point `(b, t)` with `|t| ≤ R`, `ε ≤ p b` for some `0 < ε ≤ 1`, and
@@ -100,38 +120,16 @@ theorem norm_iteratedFDeriv_realNormalization_le (hp : ContMDiff 𝓘(ℝ, E) �
     (hD : ∀ i, 1 ≤ i → i ≤ k → ‖iteratedFDeriv ℝ i (fun x ↦ (p x : ℝ)) z.1‖ ≤ C) :
     ‖iteratedFDeriv ℝ k (realNormalization p 𝓘(ℝ, E) hp) z‖ ≤
       (k ! : ℝ) ^ 2 * C ^ k * (R + 1) / ε ^ (k + 1) := by
-  have hq : ContDiff ℝ k (fun x ↦ (p x : ℝ)) := (contDiff_coe_period p hp).of_le hkn
-  have hpos : ∀ x, 0 < (p x : ℝ) := fun x ↦ (p x).property
-  have hinv : ContDiff ℝ k (fun x ↦ (p x : ℝ)⁻¹) := hq.inv fun x ↦ (hpos x).ne'
-  have hR : 0 ≤ R := (abs_nonneg _).trans hz
+  have hq : ContDiff ℝ k (fun x ↦ (p x : ℝ)) := (contDiff_coe_period hp).of_le hkn
   have hcoe : ⇑(realNormalization p 𝓘(ℝ, E) hp) =
       fun w : E × ℝ ↦ (w.1, w.2 * (p w.1 : ℝ)⁻¹) := by
     funext w
     rw [realNormalization_apply, div_eq_mul_inv]
   rw [hcoe]
-  refine (norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le hinv hk z).trans ?_
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk
-  -- The bound `X` on the last derivative of `p⁻¹`, which dominates the previous one.
-  set X : ℝ := ((m + 1) ! : ℝ) ^ 2 * C ^ (m + 1) / ε ^ (m + 1 + 1) with hX
-  have hX₁ : 1 ≤ X := one_le_factorial_sq_mul_pow_div_pow (m + 1) hε hε₁ hC
-  have hlast : ‖iteratedFDeriv ℝ (m + 1) (fun x ↦ (p x : ℝ)⁻¹) z.1‖ ≤ X :=
-    norm_iteratedFDeriv_inv_comp_le hq hε hε₁ (hpz.trans (Real.le_norm_self _)) hC hD
-  have hprev : ((m + 1 : ℕ) : ℝ) * ‖iteratedFDeriv ℝ m (fun x ↦ (p x : ℝ)⁻¹) z.1‖ ≤ X := by
-    have h := norm_iteratedFDeriv_inv_comp_le (hq.of_le (by exact_mod_cast Nat.le_succ m))
-      hε hε₁ (hpz.trans (Real.le_norm_self _)) hC fun i hi₁ hi ↦
-        hD i hi₁ (hi.trans (Nat.le_succ m))
-    calc ((m + 1 : ℕ) : ℝ) * ‖iteratedFDeriv ℝ m (fun x ↦ (p x : ℝ)⁻¹) z.1‖
-        ≤ ((m + 1 : ℕ) : ℝ) * ((m ! : ℝ) ^ 2 * C ^ m / ε ^ (m + 1)) := by gcongr
-      _ ≤ X := succ_mul_factorial_sq_mul_pow_div_pow_le m hε hε₁ hC
-  refine max_le ?_ ?_
-  · calc (1 : ℝ) ≤ X := hX₁
-      _ ≤ X * (R + 1) := le_mul_of_one_le_right (by positivity) (by linarith)
-      _ = _ := by rw [hX]; ring
-  · rw [Nat.add_sub_cancel, Real.norm_eq_abs]
-    calc |z.2| * ‖iteratedFDeriv ℝ (m + 1) (fun x ↦ (p x : ℝ)⁻¹) z.1‖ +
-          ((m + 1 : ℕ) : ℝ) * ‖iteratedFDeriv ℝ m (fun x ↦ (p x : ℝ)⁻¹) z.1‖
-        ≤ R * X + X := by gcongr
-      _ = _ := by rw [hX]; ring
+  refine norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le_of_factorial_sq_mul_pow_div_pow
+    (hq.inv fun x ↦ (p x).property.ne') hk (by rwa [Real.norm_eq_abs]) hε hε₁ hC fun j hj ↦ ?_
+  exact norm_iteratedFDeriv_inv_comp_le (hq.of_le (by exact_mod_cast hj)) hε hε₁
+    (hpz.trans (Real.le_norm_self _)) hC fun i hi₁ hi ↦ hD i hi₁ (hi.trans hj)
 
 /-- **Uniform derivative bounds for the inverse real normalization.** Let `p` be a `C^n` positive
 period function and `1 ≤ k ≤ n`. At a point `(b, θ)` with `|θ| ≤ Θ` and `‖D^i p b‖ ≤ C` for all
@@ -141,24 +139,229 @@ theorem norm_iteratedFDeriv_realNormalization_symm_le (hp : ContMDiff 𝓘(ℝ, 
     {k : ℕ} (hk : 1 ≤ k) (hkn : k ≤ n) {z : E × ℝ} {Θ C : ℝ} (hz : |z.2| ≤ Θ) (hC : 1 ≤ C)
     (hD : ∀ i, i ≤ k → ‖iteratedFDeriv ℝ i (fun x ↦ (p x : ℝ)) z.1‖ ≤ C) :
     ‖iteratedFDeriv ℝ k (realNormalization p 𝓘(ℝ, E) hp).symm z‖ ≤ (Θ + k) * C := by
-  have hq : ContDiff ℝ k (fun x ↦ (p x : ℝ)) := (contDiff_coe_period p hp).of_le hkn
-  have hΘ : 0 ≤ Θ := (abs_nonneg _).trans hz
   have hcoe : ⇑(realNormalization p 𝓘(ℝ, E) hp).symm =
       fun w : E × ℝ ↦ (w.1, w.2 * (p w.1 : ℝ)) := by
     funext w
     rw [realNormalization_symm_apply]
   rw [hcoe]
-  refine (norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le hq hk z).trans ?_
-  have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  refine max_le ?_ ?_
-  · nlinarith
-  · rw [Real.norm_eq_abs]
-    calc |z.2| * ‖iteratedFDeriv ℝ k (fun x ↦ (p x : ℝ)) z.1‖ +
-          (k : ℝ) * ‖iteratedFDeriv ℝ (k - 1) (fun x ↦ (p x : ℝ)) z.1‖
-        ≤ Θ * C + k * C := by
-          gcongr
-          · exact hD k le_rfl
-          · exact hD (k - 1) (Nat.sub_le k 1)
-      _ = (Θ + k) * C := by ring
+  exact norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le_of_le
+    ((contDiff_coe_period hp).of_le hkn) hk (by rwa [Real.norm_eq_abs]) hC hD
 
-end TauCeti.CircleFamily.Pullback
+end CircleFamily.Pullback
+
+namespace TorusFamily
+
+variable {ι : Type*} [Fintype ι] (p : ι → E → PositivePeriod)
+
+/-- **Uniform derivative bounds for the real normalization of a family of tori.** Let the periods
+`p i` be `C^n` and `1 ≤ k ≤ n`. At a point `(b, t)` with `|t i| ≤ R` for every `i`, `ε ≤ p i b`
+for some `0 < ε ≤ 1`, and `‖D^j (p i) b‖ ≤ C` for `1 ≤ j ≤ k` with `1 ≤ C`, the `k`-th iterated
+derivative of `(b, t) ↦ (b, (t i / p i b)ᵢ)` has norm at most `(k!)^2 C^k (R + 1) / ε^(k+1)`,
+independently of the number of periods. -/
+theorem norm_iteratedFDeriv_realNormalization_le (hp : ∀ i, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) n (p i))
+    {k : ℕ} (hk : 1 ≤ k) (hkn : k ≤ n) {z : E × (ι → ℝ)} {R ε C : ℝ} (hz : ‖z.2‖ ≤ R)
+    (hε : 0 < ε) (hε₁ : ε ≤ 1) (hpz : ∀ i, ε ≤ p i z.1) (hC : 1 ≤ C)
+    (hD : ∀ i j, 1 ≤ j → j ≤ k → ‖iteratedFDeriv ℝ j (fun x ↦ (p i x : ℝ)) z.1‖ ≤ C) :
+    ‖iteratedFDeriv ℝ k (realNormalization p 𝓘(ℝ, E) hp) z‖ ≤
+      (k ! : ℝ) ^ 2 * C ^ k * (R + 1) / ε ^ (k + 1) := by
+  have hq (i : ι) : ContDiff ℝ k (fun x ↦ (p i x : ℝ)) := (contDiff_coe_period (hp i)).of_le hkn
+  have hg : ContDiff ℝ k (fun x i ↦ (p i x : ℝ)⁻¹) :=
+    contDiff_pi.2 fun i ↦ (hq i).inv fun x ↦ (p i x).property.ne'
+  have hcoe : ⇑(realNormalization p 𝓘(ℝ, E) hp) =
+      fun w : E × (ι → ℝ) ↦ (w.1, w.2 * fun i ↦ (p i w.1 : ℝ)⁻¹) := by
+    funext w
+    rw [realNormalization_apply]
+    ext i
+    · rfl
+    · simp [div_eq_mul_inv]
+  rw [hcoe]
+  refine norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le_of_factorial_sq_mul_pow_div_pow
+    hg hk hz hε hε₁ hC fun j hj ↦ ?_
+  exact norm_iteratedFDeriv_pi_le
+    (div_nonneg (mul_nonneg (by positivity) (pow_nonneg (zero_le_one.trans hC) _))
+      (pow_pos hε _).le)
+    (fun i ↦ ((hq i).inv fun x ↦ (p i x).property.ne').contDiffAt.of_le (by exact_mod_cast hj))
+    fun i ↦ norm_iteratedFDeriv_inv_comp_le ((hq i).of_le (by exact_mod_cast hj)) hε hε₁
+      ((hpz i).trans (Real.le_norm_self _)) hC fun l hl₁ hl ↦ hD i l hl₁ (hl.trans hj)
+
+/-- **Uniform derivative bounds for the inverse real normalization of a family of tori.** Let the
+periods `p i` be `C^n` and `1 ≤ k ≤ n`. At a point `(b, θ)` with `|θ i| ≤ Θ` for every `i` and
+`‖D^j (p i) b‖ ≤ C` for all `j ≤ k` with `1 ≤ C`, the `k`-th iterated derivative of
+`(b, θ) ↦ (b, (θ i * p i b)ᵢ)` has norm at most `(Θ + k) C`, independently of the number of
+periods. The case `j = 0` of the hypothesis is the upper bound `p i b ≤ C` on the periods. -/
+theorem norm_iteratedFDeriv_realNormalization_symm_le
+    (hp : ∀ i, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) n (p i)) {k : ℕ} (hk : 1 ≤ k) (hkn : k ≤ n)
+    {z : E × (ι → ℝ)} {Θ C : ℝ} (hz : ‖z.2‖ ≤ Θ) (hC : 1 ≤ C)
+    (hD : ∀ i j, j ≤ k → ‖iteratedFDeriv ℝ j (fun x ↦ (p i x : ℝ)) z.1‖ ≤ C) :
+    ‖iteratedFDeriv ℝ k (realNormalization p 𝓘(ℝ, E) hp).symm z‖ ≤ (Θ + k) * C := by
+  have hg : ContDiff ℝ k (fun x i ↦ (p i x : ℝ)) :=
+    contDiff_pi.2 fun i ↦ (contDiff_coe_period (hp i)).of_le hkn
+  have hcoe : ⇑(realNormalization p 𝓘(ℝ, E) hp).symm =
+      fun w : E × (ι → ℝ) ↦ (w.1, w.2 * fun i ↦ (p i w.1 : ℝ)) := by
+    funext w
+    rw [realNormalization_symm_apply, Pi.mul_def]
+  rw [hcoe]
+  refine norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le_of_le hg hk hz hC fun j hj ↦ ?_
+  exact norm_iteratedFDeriv_pi_le (zero_le_one.trans hC)
+    (fun i ↦ ((contDiff_coe_period (hp i)).of_le hkn).contDiffAt.of_le (by exact_mod_cast hj))
+    fun i ↦ hD i j hj
+
+/-- **Uniform derivative bounds for one normalized time.** Let the period `p i` be `C^n` and
+`k ≤ n`. At a point `(b, t)` with `|t i| ≤ R`, `ε ≤ p i b` for some `0 < ε ≤ 1`, and
+`‖D^j (p i) b‖ ≤ C` for `1 ≤ j ≤ k` with `1 ≤ C`, the `k`-th iterated derivative of the `i`-th
+normalized time `(b, t) ↦ t i / p i b` has norm at most `(k!)^2 C^k (R + 1) / ε^(k+1)`; for
+`k = 0` this bounds the value `|t i| / p i b` by `(R + 1) / ε`. Only the `i`-th time coordinate
+and the `i`-th period enter. -/
+theorem norm_iteratedFDeriv_snd_apply_div_period_le {i : ι}
+    (hp : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) n (p i)) {k : ℕ} (hkn : k ≤ n)
+    {z : E × (ι → ℝ)} {R ε C : ℝ} (hz : |z.2 i| ≤ R) (hε : 0 < ε) (hε₁ : ε ≤ 1)
+    (hpz : ε ≤ p i z.1) (hC : 1 ≤ C)
+    (hD : ∀ j, 1 ≤ j → j ≤ k → ‖iteratedFDeriv ℝ j (fun x ↦ (p i x : ℝ)) z.1‖ ≤ C) :
+    ‖iteratedFDeriv ℝ k (fun w : E × (ι → ℝ) ↦ w.2 i / (p i w.1 : ℝ)) z‖ ≤
+      (k ! : ℝ) ^ 2 * C ^ k * (R + 1) / ε ^ (k + 1) := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · -- At order zero the bound reads `|t i| / p i b ≤ (R + 1) / ε`.
+    simp only [norm_iteratedFDeriv_zero, Real.norm_eq_abs, abs_div, abs_of_pos (hε.trans_le hpz),
+      Nat.factorial_zero, Nat.cast_one, one_pow, pow_zero, one_mul, zero_add, pow_one]
+    exact div_le_div₀ (by linarith [(abs_nonneg _).trans hz]) (hz.trans (by linarith)) hε hpz
+  -- The normalized time is the time coordinate of the real normalization `T` of the family of
+  -- circles of `p i`, read through the projection `L (b, t) = (b, t i)`, of norm at most one.
+  let L : E × (ι → ℝ) →L[ℝ] E × ℝ := (ContinuousLinearMap.fst ℝ E (ι → ℝ)).prod
+    ((ContinuousLinearMap.proj i).comp (ContinuousLinearMap.snd ℝ E (ι → ℝ)))
+  have hL : ‖L‖ ≤ 1 := ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun w ↦ by
+    rw [one_mul]
+    exact norm_prod_le_iff.2 ⟨norm_fst_le w, (norm_le_pi_norm w.2 i).trans (norm_snd_le w)⟩
+  have hTcoe : ⇑(CircleFamily.Pullback.realNormalization (p i) 𝓘(ℝ, E) hp) =
+      fun w : E × ℝ ↦ (w.1, w.2 / (p i w.1 : ℝ)) := by
+    funext w
+    rw [CircleFamily.Pullback.realNormalization_apply]
+  have hT : ContDiff ℝ n ⇑(CircleFamily.Pullback.realNormalization (p i) 𝓘(ℝ, E) hp) := by
+    rw [hTcoe]
+    exact contDiff_fst.prodMk (contDiff_snd.div ((contDiff_coe_period hp).comp contDiff_fst)
+      fun w ↦ (p i w.1).property.ne')
+  have hcomp : (fun w : E × (ι → ℝ) ↦ w.2 i / (p i w.1 : ℝ)) = ContinuousLinearMap.snd ℝ E ℝ ∘
+      (⇑(CircleFamily.Pullback.realNormalization (p i) 𝓘(ℝ, E) hp) ∘ L) := by
+    rw [hTcoe]
+    funext w
+    simp [L]
+  rw [hcomp]
+  calc _ ≤ ‖ContinuousLinearMap.snd ℝ E ℝ‖ * ‖iteratedFDeriv ℝ k
+        (⇑(CircleFamily.Pullback.realNormalization (p i) 𝓘(ℝ, E) hp) ∘ L) z‖ :=
+        ContinuousLinearMap.norm_iteratedFDeriv_comp_left _ (hT.comp L.contDiff).contDiffAt hkn
+    _ ≤ 1 * (‖iteratedFDeriv ℝ k
+          (CircleFamily.Pullback.realNormalization (p i) 𝓘(ℝ, E) hp) (L z)‖ * 1) := by
+        gcongr
+        · exact ContinuousLinearMap.norm_snd_le ℝ E ℝ
+        · exact (L.norm_iteratedFDeriv_comp_right_le hT z hkn).trans
+            (mul_le_mul_of_nonneg_left (pow_le_one₀ (norm_nonneg _) hL) (norm_nonneg _))
+    _ ≤ _ := by
+        rw [one_mul, mul_one]
+        exact CircleFamily.Pullback.norm_iteratedFDeriv_realNormalization_le (p i) hp
+          (Nat.one_le_iff_ne_zero.2 hk) hkn hz hε hε₁ hpz hC hD
+
+/-- **Uniform derivative bounds for the deck translations.** Two real representatives of a point
+of the family of tori differ by a deck translation `(b, t) ↦ (b, t + (m j * p j b)ⱼ)` with
+`m : ι → ℤ` (`TauCeti.TorusFamily.representative_eq_representative_iff`). Let the periods be `C^n`
+and `1 ≤ k ≤ n`. If `‖D^k (p j) b‖ ≤ C` for every `j`, then the `k`-th iterated derivative of this
+translation at `(b, t)` has norm at most `1 + ‖m‖ C`, for the supremum norm of `m`. -/
+theorem norm_iteratedFDeriv_add_intCast_mul_le (hp : ∀ i, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) n (p i))
+    (m : ι → ℤ) {k : ℕ} (hk : 1 ≤ k) (hkn : k ≤ n) (z : E × (ι → ℝ)) {C : ℝ}
+    (hD : ∀ j, ‖iteratedFDeriv ℝ k (fun x ↦ (p j x : ℝ)) z.1‖ ≤ C) :
+    ‖iteratedFDeriv ℝ k (fun w : E × (ι → ℝ) ↦ (w.1, w.2 + fun j ↦ (m j : ℝ) * p j w.1)) z‖ ≤
+      1 + ‖fun j ↦ (m j : ℝ)‖ * C := by
+  -- The translation is `(b, t) ↦ (b, t + G b)` for the smooth shift `G b = (m j * p j b)ⱼ`.
+  set G : E → ι → ℝ := fun x j ↦ (m j : ℝ) * p j x
+  have hpj (j : ι) : ContDiff ℝ k (fun x ↦ (p j x : ℝ)) := (contDiff_coe_period (hp j)).of_le hkn
+  have hG : ContDiff ℝ k G := contDiff_pi.2 fun j ↦ contDiff_const.mul (hpj j)
+  have hshift : ContDiff ℝ k (Prod.snd + G ∘ Prod.fst : E × (ι → ℝ) → ι → ℝ) :=
+    contDiff_snd.add (hG.comp contDiff_fst)
+  -- The bound `‖m‖ C` is nonnegative: `C ≥ 0` if there is a period, and `m = 0` otherwise.
+  have hmC : 0 ≤ ‖fun j ↦ (m j : ℝ)‖ * C := by
+    rcases isEmpty_or_nonempty ι with hι | ⟨⟨j⟩⟩
+    · rw [norm_eq_zero.2 (Subsingleton.elim _ 0), zero_mul]
+    · exact mul_nonneg (norm_nonneg _) ((norm_nonneg _).trans (hD j))
+  have hGb : ‖iteratedFDeriv ℝ k G z.1‖ ≤ ‖fun j ↦ (m j : ℝ)‖ * C :=
+    norm_iteratedFDeriv_pi_le hmC (fun j ↦ (contDiff_const.mul (hpj j)).contDiffAt)
+      fun j ↦ by
+        have hsmul : (fun x ↦ (m j : ℝ) * p j x) = (m j : ℝ) • fun x ↦ (p j x : ℝ) := by
+          funext x
+          rw [Pi.smul_apply, smul_eq_mul]
+        rw [hsmul, iteratedFDeriv_const_smul_apply (hpj j).contDiffAt, norm_smul]
+        gcongr
+        · exact norm_le_pi_norm (fun j ↦ (m j : ℝ)) j
+        · exact hD j
+  have hfun : (fun w : E × (ι → ℝ) ↦ (w.1, w.2 + fun j ↦ (m j : ℝ) * p j w.1)) =
+      fun w ↦ (w.1, (Prod.snd + G ∘ Prod.fst : E × (ι → ℝ) → ι → ℝ) w) := by
+    funext w
+    simp [G]
+  rw [hfun, iteratedFDeriv_prodMk (f := Prod.fst) contDiff_fst.contDiffAt hshift.contDiffAt le_rfl,
+    ContinuousMultilinearMap.opNorm_prod]
+  refine max_le ((norm_iteratedFDeriv_fst_le_one hk z).trans (le_add_of_nonneg_right hmC)) ?_
+  rw [iteratedFDeriv_add_apply contDiff_snd.contDiffAt (hG.comp contDiff_fst).contDiffAt]
+  refine (norm_add_le _ _).trans (add_le_add (norm_iteratedFDeriv_snd_le_one hk z) ?_)
+  rw [Prod.norm_iteratedFDeriv_comp_fst]
+  exact hGb
+
+section BaseChange
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {f : E' → E}
+
+/-- Faà di Bruno's bound for a pulled-back period: if `‖D^i q (f x)‖ ≤ C` for `i ≤ k` and
+`‖D^i f x‖ ≤ D^i` for `1 ≤ i ≤ k`, with `0 ≤ C` and `1 ≤ D`, then every derivative of `q ∘ f` of
+order at most `k` is bounded by `k! C D^k` at `x`. -/
+private theorem norm_iteratedFDeriv_coe_period_comp_le {q : E → PositivePeriod}
+    (hq : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) n q) (hf : ContDiff ℝ n f) {k : ℕ} (hkn : k ≤ n) {x : E'}
+    {C D : ℝ} (hC : 0 ≤ C) (hD : 1 ≤ D)
+    (hqC : ∀ i, i ≤ k → ‖iteratedFDeriv ℝ i (fun y ↦ (q y : ℝ)) (f x)‖ ≤ C)
+    (hfD : ∀ i, 1 ≤ i → i ≤ k → ‖iteratedFDeriv ℝ i f x‖ ≤ D ^ i) {j : ℕ} (hj : j ≤ k) :
+    ‖iteratedFDeriv ℝ j (fun y ↦ (q (f y) : ℝ)) x‖ ≤ k ! * C * D ^ k := by
+  have hjn : (j : ℕ∞ω) ≤ n := (Nat.cast_le.2 hj).trans hkn
+  calc ‖iteratedFDeriv ℝ j (fun y ↦ (q (f y) : ℝ)) x‖ ≤ j ! * C * D ^ j :=
+        norm_iteratedFDeriv_comp_le (g := fun y ↦ (q y : ℝ)) (contDiff_coe_period hq) hf hjn x
+          (fun i hi ↦ hqC i (hi.trans hj)) fun i hi₁ hi ↦ hfD i hi₁ (hi.trans hj)
+    _ ≤ k ! * C * D ^ k := by gcongr
+
+/-- **Uniform derivative bounds under base change.** Let the periods `p i` and the map
+`f : E' → E` be `C^n`, and `1 ≤ k ≤ n`. At a point `(b', t)` with `|t i| ≤ R` for every `i`,
+`ε ≤ p i (f b')` for some `0 < ε ≤ 1`, `‖D^j (p i) (f b')‖ ≤ C` for `j ≤ k` with `1 ≤ C`, and
+`‖D^j f b'‖ ≤ D^j` for `1 ≤ j ≤ k` with `1 ≤ D`, the `k`-th iterated derivative of the real
+normalization of the pulled-back family, `(b', t) ↦ (b', (t i / p i (f b'))ᵢ)`, has norm at most
+`(k!)^2 C'^k (R + 1) / ε^(k+1)` for `C' = k! C D^k`. -/
+theorem norm_iteratedFDeriv_realNormalization_comp_le
+    (hp : ∀ i, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) n (p i)) (hf : ContDiff ℝ n f) {k : ℕ} (hk : 1 ≤ k)
+    (hkn : k ≤ n) {z : E' × (ι → ℝ)} {R ε C D : ℝ} (hz : ‖z.2‖ ≤ R) (hε : 0 < ε) (hε₁ : ε ≤ 1)
+    (hpz : ∀ i, ε ≤ p i (f z.1)) (hC : 1 ≤ C) (hD : 1 ≤ D)
+    (hpC : ∀ i j, j ≤ k → ‖iteratedFDeriv ℝ j (fun x ↦ (p i x : ℝ)) (f z.1)‖ ≤ C)
+    (hfD : ∀ j, 1 ≤ j → j ≤ k → ‖iteratedFDeriv ℝ j f z.1‖ ≤ D ^ j) :
+    ‖iteratedFDeriv ℝ k (realNormalization (fun i ↦ p i ∘ f) 𝓘(ℝ, E')
+        fun i ↦ (hp i).comp hf.contMDiff) z‖ ≤
+      (k ! : ℝ) ^ 2 * (k ! * C * D ^ k) ^ k * (R + 1) / ε ^ (k + 1) := by
+  have hC' : 1 ≤ (k ! : ℝ) * C * D ^ k :=
+    one_le_mul_of_one_le_of_one_le
+      (one_le_mul_of_one_le_of_one_le (by exact_mod_cast k.factorial_pos) hC) (one_le_pow₀ hD)
+  exact norm_iteratedFDeriv_realNormalization_le _ _ hk hkn hz hε hε₁ hpz hC' fun i j _ hj ↦
+    norm_iteratedFDeriv_coe_period_comp_le (hp i) hf hkn (zero_le_one.trans hC) hD (hpC i) hfD hj
+
+/-- **Uniform derivative bounds for the inverse under base change.** Let the periods `p i` and the
+map `f : E' → E` be `C^n`, and `1 ≤ k ≤ n`. At a point `(b', θ)` with `|θ i| ≤ Θ` for every `i`,
+`‖D^j (p i) (f b')‖ ≤ C` for `j ≤ k` with `1 ≤ C`, and `‖D^j f b'‖ ≤ D^j` for `1 ≤ j ≤ k` with
+`1 ≤ D`, the `k`-th iterated derivative of the inverse real normalization of the pulled-back
+family, `(b', θ) ↦ (b', (θ i * p i (f b'))ᵢ)`, has norm at most `(Θ + k) k! C D^k`. -/
+theorem norm_iteratedFDeriv_realNormalization_comp_symm_le
+    (hp : ∀ i, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) n (p i)) (hf : ContDiff ℝ n f) {k : ℕ} (hk : 1 ≤ k)
+    (hkn : k ≤ n) {z : E' × (ι → ℝ)} {Θ C D : ℝ} (hz : ‖z.2‖ ≤ Θ) (hC : 1 ≤ C) (hD : 1 ≤ D)
+    (hpC : ∀ i j, j ≤ k → ‖iteratedFDeriv ℝ j (fun x ↦ (p i x : ℝ)) (f z.1)‖ ≤ C)
+    (hfD : ∀ j, 1 ≤ j → j ≤ k → ‖iteratedFDeriv ℝ j f z.1‖ ≤ D ^ j) :
+    ‖iteratedFDeriv ℝ k (realNormalization (fun i ↦ p i ∘ f) 𝓘(ℝ, E')
+        fun i ↦ (hp i).comp hf.contMDiff).symm z‖ ≤ (Θ + k) * (k ! * C * D ^ k) := by
+  have hC' : 1 ≤ (k ! : ℝ) * C * D ^ k :=
+    one_le_mul_of_one_le_of_one_le
+      (one_le_mul_of_one_le_of_one_le (by exact_mod_cast k.factorial_pos) hC) (one_le_pow₀ hD)
+  exact norm_iteratedFDeriv_realNormalization_symm_le _ _ hk hkn hz hC' fun i j hj ↦
+    norm_iteratedFDeriv_coe_period_comp_le (hp i) hf hkn (zero_le_one.trans hC) hD (hpC i) hfD hj
+
+end BaseChange
+
+end TorusFamily
+
+end TauCeti

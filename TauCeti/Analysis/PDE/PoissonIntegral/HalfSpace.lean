@@ -11,9 +11,11 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.IteratedFDeriv
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Converse
+import TauCeti.Analysis.InnerProductSpace.Harmonic.Reflection
 import TauCeti.Analysis.InnerProductSpace.HyperplaneReflection
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
@@ -47,8 +49,13 @@ function, so mass one makes `K` an approximate identity: `P[g](x) → g ξ` as `
 is bounded, almost everywhere strongly measurable, and continuous at `ξ`. Together these solve the
 Dirichlet problem on the half-space for bounded continuous data.
 
-Uniqueness is not addressed here. Without a growth condition it fails: `x ↦ ⟪v, x⟫` is harmonic
-in the half-space, continuous up to `H` and zero there.
+The solution is unique among bounded ones: a function bounded and harmonic in the half-space and
+continuous up to `H` is the Poisson integral of its values on `H`. The difference of two such
+solutions with the same data is bounded, harmonic, and zero on `H`, so its odd reflection across
+`H` is a bounded harmonic function on `ℝⁿ`, which is zero by Liouville's theorem
+(`TauCeti.eqOn_zero_of_harmonicOnNhd_halfSpace_of_isBounded_of_eq_zero`). Without a growth
+condition uniqueness fails: `x ↦ ⟪v, x⟫` is harmonic in the half-space, continuous up to `H` and
+zero there.
 
 For `α`-Hölder data, `0 < α < 1`, the Poisson integral is `α`-Hölder up to the hyperplane at its
 points: `|P[g](x) - g(p)| ≤ K (A ⟪v, x⟫^α + ‖x - p‖^α)` for `p ∈ H`, because the Hölder moment
@@ -72,6 +79,8 @@ harmonic functions apply.
   data is harmonic in the open half-space.
 * `TauCeti.exists_harmonicOnNhd_continuousOn_halfSpace_eq`: existence of a solution of the
   Dirichlet problem on the half-space for bounded continuous data.
+* `TauCeti.eqOn_halfSpacePoissonIntegral_of_harmonicOnNhd`: a bounded harmonic function on the
+  half-space, continuous up to the hyperplane, is the Poisson integral of its boundary values.
 * `TauCeti.exists_abs_halfSpacePoissonIntegral_sub_le`: the Poisson integral of Hölder data is
   Hölder up to the hyperplane at its points.
 * `TauCeti.exists_norm_iteratedFDeriv_halfSpacePoissonIntegral_le`: the derivatives of the Poisson
@@ -83,6 +92,8 @@ The operator API and the boundary argument are adapted from the ball case in
 `TauCeti/Analysis/PDE/PoissonIntegral/Ball.lean`.
 
 * L. C. Evans, *Partial Differential Equations*, Section 2.2.4, Theorem 14.
+* S. Axler, P. Bourdon, W. Ramey, *Harmonic Function Theory*, 2nd ed., Springer GTM 137,
+  Chapter 7 (bounded harmonic functions on a half-space are Poisson integrals).
 * D. Gilbarg, N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
   Theorem 2.10 (interior derivative estimates for harmonic functions).
 -/
@@ -478,7 +489,8 @@ in the open half-space, extended by `g` on the hyperplane. -/
 theorem exists_harmonicOnNhd_continuousOn_halfSpace_eq (v : U) {g : (ℝ ∙ (v : E))ᗮ → ℝ}
     {C : ℝ} (hg : Continuous g) (hC : ∀ y, |g y| ≤ C) :
     ∃ u : E → ℝ, HarmonicOnNhd u {x | 0 < ⟪(v : E), x⟫} ∧
-      ContinuousOn u {x | 0 ≤ ⟪(v : E), x⟫} ∧ ∀ y : (ℝ ∙ (v : E))ᗮ, u y = g y := by
+      ContinuousOn u {x | 0 ≤ ⟪(v : E), x⟫} ∧ (∀ y : (ℝ ∙ (v : E))ᗮ, u y = g y) ∧
+      EqOn u (halfSpacePoissonIntegral v g) {x | 0 < ⟪(v : E), x⟫} := by
   classical
   set S : Set E := (ℝ ∙ (v : E))ᗮ
   let u : E → ℝ := fun x ↦ if hx : x ∈ S then g ⟨x, hx⟩ else halfSpacePoissonIntegral v g x
@@ -491,7 +503,7 @@ theorem exists_harmonicOnNhd_continuousOn_halfSpace_eq (v : U) {g : (ℝ ∙ (v 
   have huP : ∀ x ∈ {x : E | 0 < ⟪(v : E), x⟫}, u =ᶠ[𝓝 x] halfSpacePoissonIntegral v g :=
     fun x hx ↦ eventually_of_mem (hΩ.mem_nhds hx) hu
   refine ⟨u, fun x hx ↦ (harmonicAt_congr_nhds (huP x hx)).2 (hP x hx), ?_,
-    fun y ↦ dite_eq_left y.property⟩
+    fun y ↦ dite_eq_left y.property, hu⟩
   have hunion : {x : E | 0 ≤ ⟪(v : E), x⟫} = {x | 0 < ⟪(v : E), x⟫} ∪ S := by
     ext x
     simp only [mem_ofPred_eq, mem_union, S, SetLike.mem_coe,
@@ -507,6 +519,58 @@ theorem exists_harmonicOnNhd_continuousOn_halfSpace_eq (v : U) {g : (ℝ ∙ (v 
         hg.continuousAt).congr' (eventually_of_mem self_mem_nhdsWithin fun y hy ↦ (hu hy).symm)
     · have hres : S.domRestrict u = g := funext fun y ↦ dite_eq_left y.property
       exact (continuousOn_iff_continuous_domRestrict.2 (hres ▸ hg)) x hx
+
+/-- **Bounded harmonic functions on a half-space are Poisson integrals.** A function harmonic and
+bounded on the open half-space `0 < ⟪v, ·⟫` and continuous on the closed half-space
+`0 ≤ ⟪v, ·⟫` is, in the open half-space, the Poisson integral of its values on the hyperplane
+`⟪v, ·⟫ = 0`. In particular the solution of the Dirichlet problem of
+`TauCeti.exists_harmonicOnNhd_continuousOn_halfSpace_eq` is unique among bounded solutions. -/
+theorem eqOn_halfSpacePoissonIntegral_of_harmonicOnNhd (v : U) {u : E → ℝ} {C : ℝ}
+    (hu : HarmonicOnNhd u {x | 0 < ⟪(v : E), x⟫}) (huc : ContinuousOn u {x | 0 ≤ ⟪(v : E), x⟫})
+    (hC : ∀ x, 0 < ⟪(v : E), x⟫ → |u x| ≤ C) :
+    EqOn u (halfSpacePoissonIntegral v fun y ↦ u y) {x | 0 < ⟪(v : E), x⟫} := by
+  have hv : (v : E) ≠ 0 := unit_ne_zero v
+  have hlt : {x : E | 0 < ⟪x, (v : E)⟫} = {x | 0 < ⟪(v : E), x⟫} := by
+    ext x
+    simp only [mem_ofPred_eq, real_inner_comm (v : E) x]
+  have hle : {x : E | 0 ≤ ⟪x, (v : E)⟫} = {x | 0 ≤ ⟪(v : E), x⟫} := by
+    ext x
+    simp only [mem_ofPred_eq, real_inner_comm (v : E) x]
+  have hyv (y : (ℝ ∙ (v : E))ᗮ) : ⟪(v : E), (y : E)⟫ = 0 :=
+    Submodule.mem_orthogonal_singleton_iff_inner_right.1 y.property
+  -- The boundary values of `u` are continuous, and bounded by `C` since every point of the
+  -- hyperplane is a limit of points of the open half-space.
+  set g : (ℝ ∙ (v : E))ᗮ → ℝ := fun y ↦ u y
+  have hg : Continuous g :=
+    huc.comp_continuous continuous_subtypeVal fun y ↦ (hyv y).symm.le
+  have hgC (y : (ℝ ∙ (v : E))ᗮ) : |g y| ≤ C := by
+    have hy : (y : E) ∈ closure {x : E | 0 < ⟪(v : E), x⟫} := by
+      simpa [← hlt] using mem_closure_setOf_lt_inner_inter hv (c := 0)
+        (by rw [real_inner_comm, hyv y]) isOpen_univ (mem_univ (y : E))
+    have huy : ContinuousWithinAt u {x : E | 0 < ⟪(v : E), x⟫} y :=
+      (huc y (hyv y).symm.le).mono fun x (hx : 0 < ⟪(v : E), x⟫) ↦ hx.le
+    exact huy.abs.closure_le hy continuousWithinAt_const hC
+  -- Compare `u` with the solution `w` given by the Poisson integral of `g`: their difference is
+  -- bounded, harmonic, continuous up to the hyperplane and zero on it, so it vanishes.
+  obtain ⟨w, hw, hwc, hwg, hwP⟩ := exists_harmonicOnNhd_continuousOn_halfSpace_eq v hg hgC
+  have hd : EqOn (u - w) 0 {x | 0 ≤ ⟪x, (v : E)⟫} := by
+    refine eqOn_zero_of_harmonicOnNhd_halfSpace_of_isBounded_of_eq_zero hv
+      (by rw [hlt]; exact hu.sub hw) (by rw [hle]; exact huc.sub hwc) ?_ fun x hx ↦ ?_
+    · refine isBounded_iff_forall_norm_le.2 ⟨C + C, ?_⟩
+      rintro _ ⟨x, hx, rfl⟩
+      rw [hlt] at hx
+      rw [Pi.sub_apply, Real.norm_eq_abs, hwP hx]
+      exact (abs_sub _ _).trans (add_le_add (hC x hx)
+        (abs_halfSpacePoissonIntegral_le v hg.aestronglyMeasurable hgC hx))
+    · have hxS : x ∈ (ℝ ∙ (v : E))ᗮ :=
+        Submodule.mem_orthogonal_singleton_iff_inner_right.2 (by rwa [real_inner_comm])
+      simpa [g, sub_eq_zero] using (hwg ⟨x, hxS⟩).symm
+  intro x (hx : 0 < ⟪(v : E), x⟫)
+  have hx' : 0 ≤ ⟪x, (v : E)⟫ := by
+    rw [real_inner_comm]
+    exact hx.le
+  rw [← hwP hx]
+  simpa [sub_eq_zero] using hd hx'
 
 /-! ### Hölder continuous boundary data -/
 
@@ -537,8 +601,7 @@ private theorem exists_integral_halfSpacePoissonKernel_mul_rpow (v : U) {α : �
     intro z
     have hpos : 0 < 1 + ‖z‖ ^ 2 := by positivity
     have h1 : ‖z‖ ^ α ≤ (1 + ‖z‖ ^ 2) ^ (α / 2) := by
-      rw [← Real.sq_rpow_div_two (norm_nonneg z)]
-      exact Real.rpow_le_rpow (by positivity) (by linarith) (by linarith)
+      simpa only [abs_norm] using Real.abs_rpow_le_one_add_sq_rpow ‖z‖ hα0
     calc φ z ≤ (1 + ‖z‖ ^ 2) ^ (-(n : ℝ) / 2) * (1 + ‖z‖ ^ 2) ^ (α / 2) := by
           simp only [φ]
           gcongr

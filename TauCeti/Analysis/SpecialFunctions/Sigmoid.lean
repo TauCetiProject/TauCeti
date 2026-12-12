@@ -39,6 +39,8 @@ coefficients, as for option prices of linear growth in the spot `exp x`.
 * `Real.sigmoid_log_div_one_sub` — `sigmoid (log (u / (1 - u))) = u` for `0 < u < 1`;
 * `Real.log_sigmoid_div_one_sub` — `log (sigmoid x / (1 - sigmoid x)) = x`;
 * `Real.log_div_one_sub_le_iff` — `log (u / (1 - u)) ≤ y ↔ u ≤ sigmoid y` for `0 < u < 1`;
+* `Real.strictMonoOn_log_div_one_sub` — the logit is strictly increasing on the open unit
+  interval;
 * `Real.measurable_logit_affine` — affine transformations of the logit are measurable;
 * `Real.continuousOn_log_div_one_sub`, `Real.tendsto_log_div_one_sub_nhdsGT_zero`,
   `Real.tendsto_log_div_one_sub_nhdsLT_one` — the logit is continuous on the open unit interval
@@ -48,11 +50,17 @@ coefficients, as for option prices of linear growth in the spot `exp x`.
   `sigmoid y * (1 - sigmoid y) = exp (-y) / (1 + exp (-y)) ^ 2`;
 * `Real.exists_iteratedDeriv_sigmoid_eq_eval` — every derivative of the sigmoid is a polynomial
   in the sigmoid;
+* `TauCeti.lipschitzWith_sigmoid` — `sigmoid` is Lipschitz with constant `1 / 4`;
 * `Real.holderWith_sigmoid`, `Real.exists_abs_iteratedDeriv_sigmoid_le`,
   `Real.memHolder_iteratedDeriv_sigmoid` — `sigmoid` is `1`-Hölder of every exponent `α ≤ 1`, and
   every derivative of the sigmoid is bounded and Hölder continuous of every exponent `α ≤ 1`;
 * `Real.hasDerivAt_log_one_add_exp`, `Real.iteratedDeriv_succ_log_one_add_exp` — the derivatives
   of `x ↦ log (1 + exp x)` of positive order are those of the sigmoid.
+* `unitInterval.coe_sigmoid` — the sigmoid into the unit interval is the real sigmoid.
+* `unitInterval.eq_zero_or_eq_one_or_exists_sigmoid_eq` — every point of the unit interval is an
+  end of it or a value of the sigmoid.
+* `unitInterval.eq_zero_or_eq_one_or_exists_eq_symm_sigmoid` — every point of the unit interval
+  other than its end points is the reflection `1 - sigmoid s` of a value of the sigmoid.
 -/
 
 public section
@@ -84,6 +92,14 @@ sigmoid of `y`. -/
 theorem log_div_one_sub_le_iff {u y : ℝ} (h0 : 0 < u) (h1 : u < 1) :
     log (u / (1 - u)) ≤ y ↔ u ≤ sigmoid y := by
   rw [← sigmoid_le_iff, sigmoid_log_div_one_sub h0 h1]
+
+/-- The logit `u ↦ log (u / (1 - u))` is strictly increasing on the open unit interval, being the
+inverse of the sigmoid there. -/
+theorem strictMonoOn_log_div_one_sub :
+    StrictMonoOn (fun u : ℝ ↦ log (u / (1 - u))) (Set.Ioo 0 1) := fun u hu v hv huv ↦ by
+  refine log_lt_log (div_pos hu.1 (sub_pos.2 hu.2)) ?_
+  rw [div_lt_div_iff₀ (sub_pos.2 hu.2) (sub_pos.2 hv.2)]
+  linarith
 
 /-- An affine transformation of the logit is measurable. -/
 @[fun_prop]
@@ -131,13 +147,29 @@ theorem sigmoid_mul_one_sub_sigmoid (y : ℝ) :
   rw [← sigmoid_neg, ← sigmoid_mul_rexp_neg, sigmoid_def]
   field
 
+end Real
+
+namespace TauCeti
+
+open Real
+
+/-- The sigmoid is Lipschitz with constant `1 / 4`, the maximum of its derivative
+`sigmoid (1 - sigmoid)`, attained at `0`. -/
+theorem lipschitzWith_sigmoid : LipschitzWith 4⁻¹ sigmoid := by
+  refine lipschitzWith_of_nnNorm_deriv_le differentiable_sigmoid fun x => ?_
+  have hnonneg := mul_nonneg (sigmoid_nonneg x) (sub_nonneg.2 (sigmoid_le_one x))
+  simp only [← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs, deriv_sigmoid,
+    abs_of_nonneg hnonneg, NNReal.coe_inv, NNReal.coe_ofNat]
+  nlinarith [sq_nonneg (2 * sigmoid x - 1)]
+
+end TauCeti
+
+namespace Real
+
 /-- The sigmoid is `α`-Hölder with constant `1` for every exponent `α ≤ 1`. -/
 theorem holderWith_sigmoid {α : NNReal} (hα : α ≤ 1) : HolderWith 1 α sigmoid := by
-  have hL : LipschitzWith 1 sigmoid := by
-    refine lipschitzWith_of_nnNorm_deriv_le differentiable_sigmoid fun x => ?_
-    rw [← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs, deriv_sigmoid, NNReal.coe_one,
-      abs_of_nonneg (mul_nonneg (sigmoid_nonneg x) (sub_nonneg.2 (sigmoid_le_one x)))]
-    nlinarith [sigmoid_nonneg x, sigmoid_le_one x]
+  have hL : LipschitzWith 1 sigmoid :=
+    TauCeti.lipschitzWith_sigmoid.weaken (inv_le_one_of_one_le₀ (by norm_num))
   have h₀ : HolderWith 1 0 sigmoid :=
     holderOnWith_univ.1 <| HolderOnWith.of_dist_le fun x _ y _ ↦ by
       rw [NNReal.coe_zero, rpow_zero, NNReal.coe_one, one_mul, Real.dist_eq, abs_le]
@@ -202,3 +234,33 @@ theorem iteratedDeriv_succ_log_one_add_exp (n : ℕ) :
   rw [iteratedDeriv_succ', deriv_log_one_add_exp]
 
 end Real
+
+namespace unitInterval
+
+/-- The sigmoid into the unit interval is the real sigmoid. -/
+@[simp]
+theorem coe_sigmoid (x : ℝ) : (sigmoid x : ℝ) = Real.sigmoid x :=
+  rfl
+
+/-- Every point of the unit interval is one of its two ends or a value of the sigmoid. -/
+theorem eq_zero_or_eq_one_or_exists_sigmoid_eq (s : unitInterval) :
+    s = 0 ∨ s = 1 ∨ ∃ t, sigmoid t = s := by
+  rw [← Set.mem_range, range_sigmoid]
+  exact Set.eq_endpoints_or_mem_Ioo_of_mem_Icc ⟨nonneg', le_one'⟩
+
+/-- A point of the unit interval is an end point or the reflection `1 - sigmoid s` of the value of
+the sigmoid at some real `s`. -/
+theorem eq_zero_or_eq_one_or_exists_eq_symm_sigmoid (τ : I) :
+    τ = 0 ∨ τ = 1 ∨ ∃ s, τ = σ (sigmoid s) := by
+  rcases eq_or_ne τ 0 with rfl | h₀
+  · exact .inl rfl
+  rcases eq_or_ne τ 1 with rfl | h₁
+  · exact .inr (.inl rfl)
+  have hmem : σ τ ∈ Set.range sigmoid := by
+    rw [range_sigmoid]
+    exact ⟨unitInterval.pos_iff_ne_zero.2 (mt symm_eq_zero.1 h₁),
+      unitInterval.lt_one_iff_ne_one.2 (mt symm_eq_one.1 h₀)⟩
+  obtain ⟨s, hs⟩ := hmem
+  exact .inr (.inr ⟨s, by rw [hs, symm_symm]⟩)
+
+end unitInterval

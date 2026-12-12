@@ -169,7 +169,7 @@ private lemma pushFun_mem_skeletonDiffCenter (t : I) {x : X} (hx : x ∈ skeleto
     have hz := norm_puncturedBallPush_lt_one t (mem_ball_zero_iff.1 hy)
     rw [pushFun_of_mem j hxo]
     refine ⟨map_mem_skeletonLT_succ j hz.le, fun h ↦ puncturedBallPush_ne_zero 2⁻¹ t hy0 ?_⟩
-    exact ((map_eq_map_iff hz (by simp)).1 h).2
+    exact ((map_eq_map_iff hz.le (by simp)).1 h).2
   · rwa [pushFun_of_notMem j hxo]
 
 private lemma continuous_pushFun :
@@ -295,7 +295,7 @@ lemma skeletonDiffCenterEndpoint_mem (x : skeletonDiffCenter j) :
     rw [pushFun_of_mem j hxo]
     rintro ⟨y, hy, h⟩
     rw [mem_ball_zero_iff] at hy
-    obtain rfl := ((map_eq_map_iff (hy.trans (by norm_num)) hz).1 h).2
+    obtain rfl := ((map_eq_map_iff (hy.le.trans (by norm_num)) hz).1 h).2
     exact (le_norm_puncturedBallPush_one 2⁻¹ hy0).not_gt hy
   · rw [pushFun_of_notMem j hxo]
     rintro ⟨y, hy, hyx⟩

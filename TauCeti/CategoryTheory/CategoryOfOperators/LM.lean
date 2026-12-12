@@ -159,6 +159,13 @@ lemma ext {X Y : LM.{u}} (hlen : X.len = Y.len)
   obtain rfl : n = n' := hlen
   exact congrArg (LM.mk n) (funext hcolor)
 
+/-- The objects of `LM^⊗` of length one are the words of one color. -/
+lemma len_eq_one_iff {X : LM.{u}} : X.len = 1 ↔ ∃ c : Color, X = ⟨1, fun _ ↦ c⟩ := by
+  refine ⟨fun h ↦ ?_, fun ⟨_, h⟩ ↦ h ▸ rfl⟩
+  obtain ⟨n, color⟩ := X
+  obtain rfl : n = 1 := h
+  exact ⟨color 0, LM.ext rfl fun i ↦ congrArg color (Subsingleton.elim i 0)⟩
+
 /-- The underlying object of `Assoc^⊗`, forgetting the colors. -/
 abbrev toAssocObj (X : LM.{u}) : Assoc.{u} := Assoc.mk X.len
 

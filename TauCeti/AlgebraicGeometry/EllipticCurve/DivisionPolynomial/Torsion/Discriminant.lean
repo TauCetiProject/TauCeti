@@ -163,8 +163,7 @@ theorem sq_evalEval_ψ₂_dvd_four_mul_eval_Ψ₃ {x y : K}
     rw [← hx, WeierstrassCurve.baseChange, _root_.WeierstrassCurve.map_Ψ₃, eval_map,
       eval₂_at_apply]
   have hΨ₂Sq : ((W.baseChange K).Ψ₂Sq).eval x = algebraMap R K (W.ψ₂.evalEval x₀ y₀) ^ 2 := by
-    rw [← hx, WeierstrassCurve.baseChange, _root_.WeierstrassCurve.map_Ψ₂Sq, eval_map,
-      eval₂_at_apply, ← evalEval_ψ₂_sq W hEq, map_pow]
+    rw [← hx, eval_baseChange_Ψ₂Sq, ← evalEval_ψ₂_sq W hEq, map_pow]
   rw [hΨ₃, hΨ₂Sq] at hΨ₃K
   -- Nagell–Lutz at `2 • P`. Both disjuncts hand back the same datum — some `c : R` with
   -- `c = 4x'` — so the divisibility is extracted once rather than twice: the integral case

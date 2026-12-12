@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 public import TauCeti.LinearAlgebra.Matrix.Stochastic
 public import TauCeti.Probability.MDP.Basic
 import TauCeti.Algebra.Ring.Invertible
+import TauCeti.Analysis.Matrix.Stochastic
 import TauCeti.Probability.ProbabilityMassFunction.Finite
 
 /-!
@@ -35,7 +37,8 @@ This gives the identities used to study policy gradients.
 
 ## Main results
 
-* `MDP.policyValue_eq_meanReward_add`: the evaluation equation `V^π = r^π + γ P^π V^π`, and
+* `MDP.policyValue_eq_meanReward_add`: the evaluation equation `V^π = r^π + γ P^π V^π`,
+  `MDP.hasSum_policyValue`: its Neumann series `V^π = ∑ₖ γ ^ k (P^π) ^ k r^π`, and
   `MDP.sum_mul_advantage_eq_zero`: the advantage has `π`-mean zero at every state.
 * `MDP.visitation_nonneg`, `MDP.sum_visitation`, `MDP.smul_le_visitation`: for `μ ≥ 0` the
   visitation vector is nonnegative, has total mass `∑ s, μ s` (for every `μ`), and dominates
@@ -75,6 +78,18 @@ structure IsPolicy [Fintype A] (π : S → A → ℝ) : Prop where
 theorem isPolicy_toReal [Fintype A] (p : S → PMF A) : IsPolicy fun s a ↦ (p s a).toReal where
   nonneg _ _ := ENNReal.toReal_nonneg
   sum_eq_one s := (p s).sum_toReal_eq_one
+
+/-- The `π s`-mean of a function of the actions bounded above by `c` is at most `c`. -/
+theorem IsPolicy.sum_mul_le [Fintype A] {π : S → A → ℝ} (hπ : IsPolicy π) (s : S) {f : A → ℝ}
+    {c : ℝ} (hf : ∀ a, f a ≤ c) : ∑ a, π s a * f a ≤ c :=
+  calc ∑ a, π s a * f a ≤ ∑ a, π s a * c :=
+        Finset.sum_le_sum fun a _ ↦ mul_le_mul_of_nonneg_left (hf a) (hπ.nonneg s a)
+    _ = c := by rw [← Finset.sum_mul, hπ.sum_eq_one, one_mul]
+
+/-- Each row of a policy is a point of the probability simplex. -/
+theorem IsPolicy.mem_simplex [Fintype A] {π : S → A → ℝ} (hπ : IsPolicy π) (s : S) :
+    π s ∈ simplex A :=
+  mem_simplex_iff.2 ⟨hπ.nonneg s, hπ.sum_eq_one s⟩
 
 variable [Fintype A] (M : MDP S A)
 
@@ -137,6 +152,16 @@ theorem visitation_def (γ : ℝ≥0) (μ : S → ℝ) (π : S → A → ℝ) :
     M.visitation γ μ π = (1 - (γ : ℝ)) • (μ ᵥ* Ring.inverse (1 - (γ : ℝ) • M.transMatrix π)) :=
   (rfl)
 
+/-- The visitation vector is additive in the weight vector. -/
+theorem visitation_add (γ : ℝ≥0) (μ ν : S → ℝ) (π : S → A → ℝ) :
+    M.visitation γ (μ + ν) π = M.visitation γ μ π + M.visitation γ ν π := by
+  rw [visitation_def, visitation_def, visitation_def, add_vecMul, smul_add]
+
+/-- The visitation vector commutes with scaling the weight vector. -/
+theorem visitation_smul (γ : ℝ≥0) (c : ℝ) (μ : S → ℝ) (π : S → A → ℝ) :
+    M.visitation γ (c • μ) π = c • M.visitation γ μ π := by
+  rw [visitation_def, visitation_def, smul_vecMul, smul_comm]
+
 /-- The value `V^π(μ) = ∑ s, μ s * V^π s` of a weight table averaged over a weight vector `μ`. -/
 def objective (γ : ℝ≥0) (μ : S → ℝ) (π : S → A → ℝ) : ℝ :=
   ∑ s, μ s * M.policyValue γ π s
@@ -192,6 +217,24 @@ theorem policyValue_eq_meanReward_add (hγ : γ < 1) (hπ : IsPolicy π) :
   conv_lhs =>
     rw [policyValue_def, Ring.inverse_one_sub_eq (isUnit_one_sub_smul_transMatrix hγ hπ)]
   rw [add_mulVec, one_mulVec, smul_mul_assoc, smul_mulVec, ← mulVec_mulVec, ← policyValue_def]
+
+/-- At a policy and for `γ < 1`, the value is the sum of the discounted mean rewards after `k`
+steps, the Neumann series `V^π = ∑ₖ γ ^ k (P^π) ^ k r^π`. -/
+theorem hasSum_policyValue (hγ : γ < 1) (hπ : IsPolicy π) :
+    HasSum (fun k ↦ (γ : ℝ) ^ k • (M.transMatrix π ^ k *ᵥ M.meanReward π))
+      (M.policyValue γ π) := by
+  have hγ' : |(γ : ℝ)| < 1 := by
+    rw [abs_of_nonneg γ.coe_nonneg]
+    exact_mod_cast hγ
+  have h := (hasSum_pow_smul_of_mem_rowStochastic
+    (transMatrix_mem_rowStochastic (M := M) hπ) hγ').map (mulVec.addMonoidHomLeft (M.meanReward π))
+    (continuous_id.matrix_mulVec continuous_const)
+  rw [policyValue_def]
+  convert h using 1
+  · ext k s
+    simp only [Function.comp_apply, mulVec.addMonoidHomLeft_apply, smul_pow, smul_mulVec]
+  · ext s
+    simp only [mulVec.addMonoidHomLeft_apply]
 
 /-- At a policy and for `γ < 1`, the `π`-mean of the Q-function is the value. -/
 theorem sum_mul_policyQ_eq_policyValue (hγ : γ < 1) (hπ : IsPolicy π) (s : S) :

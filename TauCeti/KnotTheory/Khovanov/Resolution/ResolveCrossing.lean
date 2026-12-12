@@ -381,7 +381,7 @@ private theorem resolveCrossingCubeLinearEquiv_naturality {S T : Finset (Fin n)}
       haS)) x
   simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply] at e₀
   simp only [LinearEquiv.toModuleIso_hom, ModuleCat.hom_comp, ModuleCat.hom_ofHom,
-    LinearMap.comp_apply, LinearEquiv.coe_coe]
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [resolutionCubeι_resolveCrossingCubeLinearEquiv,
     resolutionCubeι_resolveCrossingCubeLinearEquiv, e₀]
   exact D.reindex_cast_resolutionEdgeMap c t (cubeState_resolveCrossingVertex c t S).symm

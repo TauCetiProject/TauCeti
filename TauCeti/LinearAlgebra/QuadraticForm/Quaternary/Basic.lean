@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Discriminant
+public import TauCeti.LinearAlgebra.QuadraticForm.Witt.TotallyIsotropic
 
 /-!
 # Quaternary quadratic forms
@@ -17,6 +18,8 @@ is invertible.
 
 * `QuadraticMap.Nondegenerate.equivalent_hyperbolicPlane_prod_self`: a regular isotropic
   quaternary form with square discriminant is the orthogonal sum of two hyperbolic planes.
+* `QuadraticMap.Nondegenerate.exists_isTotallyIsotropic_finrank_eq_two_iff_wittIndex_eq_two`: a
+  regular quaternary form has a totally isotropic plane exactly when its Witt index is two.
 
 ## References
 
@@ -68,5 +71,15 @@ theorem equivalent_hyperbolicPlane_prod_self
   have hwHyperbolic :=
     equivalent_presentedForm_hyperbolicPlane_of_squareClass_prod_eq_neg_one w hwDiscr
   exact hp.trans (QuadraticMap.Equivalent.prod (QuadraticMap.Equivalent.refl _) hwHyperbolic)
+
+/-- A regular quaternary form has a totally isotropic plane exactly when its Witt index is two. -/
+theorem exists_isTotallyIsotropic_finrank_eq_two_iff_wittIndex_eq_two
+    {Q : QuadraticForm K V} (hQ : Q.Nondegenerate) (hV : Module.finrank K V = 4) :
+    (∃ U : Submodule K V, Q.IsTotallyIsotropic U ∧ Module.finrank K U = 2) ↔
+      (formClass Q hQ).wittIndex = 2 := by
+  have hle := (formClass Q hQ).two_mul_wittIndex_le_rank
+  rw [rank_formClass, hV] at hle
+  rw [hQ.exists_isTotallyIsotropic_finrank_eq_iff_le_wittIndex]
+  omega
 
 end QuadraticMap.Nondegenerate

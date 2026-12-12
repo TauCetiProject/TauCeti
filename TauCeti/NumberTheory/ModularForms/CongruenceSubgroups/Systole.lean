@@ -70,6 +70,7 @@ order-`N` rotations.
 public section
 
 open UpperHalfPlane ModularGroup
+open _root_.UpperHalfPlane (I)
 open scoped MatrixGroups
 
 namespace CongruenceSubgroup

@@ -23,7 +23,9 @@ operators are such complexes, and the evaluation and coevaluation are the pairin
 map by which count functionals on tensor products of these lines are composed.
 
 * **Evaluation** `TauCeti.linearHomComplexEvaluation R A : A∨ ⊗ A ⟶ R[0]` sends `φ ⊗ a` to `φ(a)`,
-  with no sign (`TauCeti.linearHomComplexEvaluation_ιTensorObj_tmul`). It is composition of
+  with no sign (`TauCeti.linearHomComplexEvaluation_ιTensorObj_tmul`, and
+  `TauCeti.singleObjXSelf_hom_linearHomComplexEvaluation_f_apply` for the value in `R` of a form
+  on the dual complex `linearDual R A`). It is composition of
   cochains `Hom(A, R[0]) ⊗ Hom(R[0], A) ⟶ Hom(R[0], R[0])` after identifying `A` with
   `Hom(R[0], A)` and `Hom(R[0], R[0])` with `R[0]` by evaluation at `1`, so it is a morphism of
   complexes for every `A`.
@@ -31,7 +33,8 @@ map by which count functionals on tensor products of these lines are composed.
   cochain of `A` read back through the inverse of the dual-tensor comparison: it is the unique
   morphism whose image under the comparison is the identity
   (`TauCeti.linearHomComplexCoevaluation_comp_linearHomComplexDualTensor`). On a basis `(eᵢ)` of
-  `A` with dual basis `(eᵢ*)` it is `1 ↦ ∑ᵢ eᵢ ⊗ eᵢ*`.
+  `A` with dual basis `(eᵢ*)` it is `1 ↦ ∑ᵢ eᵢ ⊗ eᵢ*`
+  (`TauCeti.linearHomComplexCoevaluation_f_zero_apply`).
 * **Snake identities.** Both zigzags are identities, so `A` and `A∨` form an exact pairing and
   `A∨` is a right dual of `A`; the identities are Mathlib's `ExactPairing.evaluation_coevaluation`
   and `ExactPairing.coevaluation_evaluation` for this instance. The proof is formal: applying the
@@ -120,6 +123,23 @@ lemma linearHomComplexEvaluation_ιTensorObj_tmul (A : CochainComplex (ModuleCat
   rw [singleObjXSelf_hom_singleObjXSelf_inv_apply, ModuleCat.hom_ofHom,
     LinearMap.toSpanSingleton_apply, one_smul]
 
+/-- **The value of the evaluation.** On `φ ⊗ a`, for `a` in `Aᵖ` and a form `φ` on `Aᵖ`, of
+degree `-p`, the evaluation `A∨ ⊗ A ⟶ R[0]` is `φ(a)`, with no sign. -/
+@[simp]
+theorem singleObjXSelf_hom_linearHomComplexEvaluation_f_apply
+    (A : CochainComplex (ModuleCat.{v} R) ℤ) {p : ℤ} (φ : (linearDual R A).X (-p)) (a : A.X p) :
+    (dsimp% only [linearHomComplex_X]
+      (HomologicalComplex.singleObjXSelf (.up ℤ) 0 (𝟙_ (ModuleCat.{v} R))).hom.hom
+        (((linearHomComplexEvaluation R A).f 0).hom
+          ((HomologicalComplex.ιTensorObj (linearDual R A) A (-p) p 0 (neg_add_cancel p)).hom
+            (φ ⊗ₜ a)))) = linearDualXEquiv A (add_neg_cancel p) φ a :=
+  -- The dual complex `linearDual R A` is `Hom(A, R[0])` with the tensor unit presented as
+  -- `ModuleCat.of R R`, so the evaluation lemma applies only up to this presentation.
+  (congrArg (HomologicalComplex.singleObjXSelf (.up ℤ) 0 (𝟙_ (ModuleCat.{v} R))).hom.hom
+    (linearHomComplexEvaluation_ιTensorObj_tmul A (neg_add_cancel p) φ a)).trans (by
+      rw [cochainToTensorUnitLinearEquiv_apply, linearDualXEquiv_apply]
+      exact Iso.inv_hom_id_apply _ _)
+
 /-- **Applying the dual-tensor comparison is evaluation.** The cochain that the dual-tensor
 comparison assigns to `b ⊗ φ`, applied to `a ∈ A ≅ Hom(R[0], A)`, is `b ⊗ φ(a) ≅ b • φ(a)` in
 `B ≅ Hom(R[0], B)`. -/
@@ -157,7 +177,8 @@ variable (R) in
 /-- The **coevaluation** `R[0] ⟶ A ⊗ A∨` of a cochain complex of `R`-modules whose dual-tensor
 comparison `A ⊗ A∨ ⟶ Hom(A, A)` is an isomorphism, such as a finite complex of finitely generated
 projective modules: the identity cochain of `A`, read back through the inverse of the comparison.
-On a basis `(eᵢ)` of `A` with dual basis `(eᵢ*)` it is `1 ↦ ∑ᵢ eᵢ ⊗ eᵢ*`. -/
+On a basis `(eᵢ)` of `A` with dual basis `(eᵢ*)` it is `1 ↦ ∑ᵢ eᵢ ⊗ eᵢ*`
+(`TauCeti.linearHomComplexCoevaluation_f_zero_apply`). -/
 noncomputable def linearHomComplexCoevaluation :
     𝟙_ (CochainComplex (ModuleCat.{v} R) ℤ) ⟶
       A ⊗ linearHomComplex R A (𝟙_ (CochainComplex (ModuleCat.{v} R) ℤ)) :=
@@ -170,6 +191,51 @@ lemma linearHomComplexCoevaluation_comp_linearHomComplexDualTensor :
     linearHomComplexCoevaluation R A ≫ linearHomComplexDualTensor R A A =
       linearHomComplexUnit R A := by
   rw [linearHomComplexCoevaluation, Category.assoc, IsIso.inv_hom_id, Category.comp_id]
+
+variable {A} in
+/-- **The coevaluation on bases.** Let `A` have a finite basis `b p` of each term `Aᵖ`, and vanish
+outside the finite set of degrees `S`. Then the coevaluation sends `1` to `∑ₚ ∑ᵢ b p i ⊗ (b p i)*`,
+summed over `p ∈ S`, where `(b p i)*` is the dual basis vector `(b p).coord i`, a form on `Aᵖ` of
+degree `-p` of the dual complex. There is no sign, the coevaluation being the identity cochain read
+back through the dual-tensor comparison, which has no sign either. -/
+theorem linearHomComplexCoevaluation_f_zero_apply {ι : ℤ → Type*} [∀ p, Fintype (ι p)]
+    (b : ∀ p, Module.Basis (ι p) R (A.X p)) (S : Finset ℤ) (hS : ∀ p ∉ S, IsZero (A.X p)) :
+    ((linearHomComplexCoevaluation R A).f 0).hom
+        ((HomologicalComplex.singleObjXSelf (.up ℤ) 0 (𝟙_ (ModuleCat.{v} R))).inv (1 : R)) =
+      ∑ p ∈ S, ∑ i, (HomologicalComplex.ιTensorObj A (linearDual R A) p (-p) 0
+        (add_neg_cancel p)).hom
+          (b p i ⊗ₜ (linearDualXEquiv A (add_neg_cancel p)).symm ((b p).coord i)) := by
+  apply (ConcreteCategory.bijective_of_isIso ((linearHomComplexDualTensor R A A).f 0)).1
+  -- The comparison sends the coevaluation to the identity cochain.
+  have h := congrArg (fun f => ModuleCat.Hom.hom (HomologicalComplex.Hom.f f 0)
+      ((HomologicalComplex.singleObjXSelf (.up ℤ) 0 (𝟙_ (ModuleCat.{v} R))).inv (1 : R)))
+    (linearHomComplexCoevaluation_comp_linearHomComplexDualTensor A)
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply] at h
+  refine h.trans ?_
+  rw [linearHomComplexUnit_f_zero_apply, map_sum]
+  refine Cochain.ext _ _ fun i j hij => ModuleCat.hom_ext ?_
+  obtain rfl : j = i := by omega
+  rw [one_smul, Cochain.ofHom_v, HomologicalComplex.id_f, ← Cochain.vLinearMap_apply]
+  simp only [map_sum]
+  rw [Finset.sum_eq_single j]
+  · simp only [Cochain.vLinearMap_apply]
+    refine Eq.symm <| (Finset.sum_congr rfl fun i _ => congrArg ModuleCat.Hom.hom
+      (linearHomComplexDualTensor_ιTensorObj_tmul_v A A (add_neg_cancel j) (b j i)
+        ((linearDualXEquiv A (add_neg_cancel j)).symm ((b j).coord i)) (add_neg_cancel j))).trans
+      ?_
+    ext x
+    simp only [linearDualXEquiv_symm_apply, Cochain.toSingleEquiv_toSingleMk,
+      ModuleCat.hom_comp, ConcreteCategory.hom_ofHom, LinearMap.coe_sum, LinearMap.coe_comp,
+      Finset.sum_apply, Function.comp_apply, Module.Basis.coord_apply, ModuleCat.hom_id,
+      LinearMap.id_coe, id_eq]
+    exact (b j).sum_repr x
+  · intro p _ hp
+    refine Finset.sum_eq_zero fun i _ => ?_
+    rw [Cochain.vLinearMap_apply]
+    exact congrArg ModuleCat.Hom.hom
+      (linearHomComplexDualTensor_ιTensorObj_tmul_v_eq_zero A A _ _ _ _ (by omega))
+  · intro hj
+    exact Finset.sum_eq_zero fun i _ => Cochain.vLinearMap_eq_zero_of_isZero _ (hS j hj) _
 
 /-- A cochain complex of modules whose dual-tensor comparison with itself is an isomorphism forms
 an exact pairing with its dual complex `A∨ = Hom(A, R[0])`, through the evaluation and the

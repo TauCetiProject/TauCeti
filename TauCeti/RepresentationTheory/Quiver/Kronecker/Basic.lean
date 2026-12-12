@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Quiver.TotalPath
 public import TauCeti.RepresentationTheory.Quiver.Acyclic.Basic
 public import TauCeti.RepresentationTheory.Quiver.Reflection.Basic
 public import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Basic.Finite.Sum
 
 /-!
 # The generalized Kronecker quiver
@@ -137,10 +138,10 @@ theorem eq_zero_iff {M : Type w} [Zero M] {f : Kronecker A → M} :
 /-- The two vertices as indices in `Fin 2`, **the target first**: `tgt` is `0` and `src` is `1`.
 
 The order is the one that makes the path algebra upper triangular rather than lower triangular. In
-`TauCeti.RepresentationTheory.Quiver.Kronecker.UpperTriangular` a path is sent to the matrix unit
-in the row of its target and the column of its source, because an arrow acts on a left module from
-its source to its target; so the arrows, all of which run from `src` to `tgt`, occupy entries above
-the diagonal exactly when `tgt` comes first. -/
+`TauCeti.RepresentationTheory.Quiver.Kronecker.UpperTriangular.Basic` a path is sent to the matrix
+unit in the row of its target and the column of its source, because an arrow acts on a left module
+from its source to its target; so the arrows, all of which run from `src` to `tgt`, occupy entries
+above the diagonal exactly when `tgt` comes first. -/
 def vertexEquiv : Kronecker A ≃ Fin 2 where
   toFun
     | .src => 1
@@ -381,6 +382,10 @@ theorem totalPath_eq_or (x : Quiver.TotalPath (Kronecker A)) :
       cases b
       · exact Or.inl (totalPathEquivArrowSumBool.injective (by simpa using h))
       · exact Or.inr (Or.inr (totalPathEquivArrowSumBool.injective (by simpa using h)))
+
+/-- A generalized Kronecker quiver with finitely many arrows has finitely many paths. -/
+instance instFiniteTotalPath [Finite A] : Finite (Quiver.TotalPath (Kronecker A)) :=
+  Finite.of_equiv (A ⊕ Bool) totalPathEquivArrowSumBool.symm
 
 noncomputable instance instFintypePath [Fintype A] : ∀ a b : Kronecker A, Fintype (Path a b)
   | .src, .src => Unique.fintype

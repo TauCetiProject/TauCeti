@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.GeneratedClosedSubgroups
-public import TauCeti.NumberTheory.Padics.PadicIntegers
+public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 public import TauCeti.NumberTheory.Padics.PrincipalUnits
 public import TauCeti.Topology.Algebra.Group.LowerCentralSeries
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic

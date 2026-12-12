@@ -199,7 +199,7 @@ theorem nontrivial_homotopyGroup_oneFrame {k : ℕ} {M : Type*} [Finite M] (hM :
 theorem pathConnectedSpace (h : r < N) : PathConnectedSpace (finiteOrthonormalFrame 𝕜 r N) := by
   obtain ⟨f⟩ := (nonempty_iff_le (𝕜 := 𝕜)).2 h.le
   have hd : 0 < finrank ℝ 𝕜 := finrank_pos
-  refine (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero f).2
+  refine (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (N := Fin 0) f).2
     (subsingleton_homotopyGroup ?_ f)
   simp only [Nat.card_eq_fintype_card, Fintype.card_fin]
   nlinarith
@@ -210,7 +210,7 @@ unlike the real case, where `V_N(ℝ^N) ≅ O(N)` has two components. -/
 theorem pathConnectedSpace_complex (h : r ≤ N) :
     PathConnectedSpace (finiteOrthonormalFrame ℂ r N) := by
   obtain ⟨f⟩ := (nonempty_iff_le (𝕜 := ℂ)).2 h
-  exact (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero f).2
+  exact (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (N := Fin 0) f).2
     (subsingleton_homotopyGroup_complex (by simp) f)
 
 end TauCeti.finiteOrthonormalFrame

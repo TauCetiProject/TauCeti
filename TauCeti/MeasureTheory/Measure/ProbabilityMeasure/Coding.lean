@@ -102,6 +102,13 @@ theorem measurableSpace_probabilityMeasure_eq_comap_probabilityMeasureCode :
     hmeasure.subtype_mk
   simpa only [MeasurableSpace.comap_id] using hid.comap_le
 
+/-- The Giry space of probability measures on a countably generated space is countably
+generated. -/
+instance countablyGenerated_probabilityMeasure : CountablyGenerated (ProbabilityMeasure α) := by
+  have h := measurableSpace_probabilityMeasure_eq_comap_probabilityMeasureCode (α := α)
+  exact Eq.mp (congrArg (@CountablyGenerated (ProbabilityMeasure α)) h.symm)
+    (CountablyGenerated.comap (probabilityMeasureCode (α := α)))
+
 /-- A measurable function of a probability measure into a nonempty standard Borel space factors
 measurably through its canonical code. The extension away from codes of actual probability
 measures is not specified. -/

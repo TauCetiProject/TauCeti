@@ -53,11 +53,22 @@ relative boundary bounding it gives the next choice
 
 Applied to two semi-free resolutions `ε : K_{mP} → N` and `ε' : K_{mQ} → N` of the same module,
 the lifting properties give continuation cocycles in both directions
-(`TauCeti.exists_rowFiniteContinuationCocycle_homotopy`), with homotopies joining both composites
+(`TauCeti.exists_rowFiniteContinuationCocycle_homotopy`). Such lifts are unique: two continuation
+cocycles out of a semi-free `mP` whose composites with `ε'` are homotopic are joined by a
+parametrized cocycle
+(`TauCeti.RowFiniteContinuationCocycle.nonempty_rowFiniteParametrizedCocycle_of_homotopy`), and
+homotopies compose along continuation cocycles
+(`TauCeti.RowFiniteContinuationCocycle.differential_add_rowFiniteSignedMap_comp`). Composing the
+lifts in both directions gives homotopies joining both composites
 to the identity: the cocycles are homologous, compatibly with `ε` and `ε'`
-(`TauCeti.exists_rowFiniteHomologous_homotopy`).
-So for every DG right module `M` the twisted complexes `M ⊗_A K_{mP}` and `M ⊗_A K_{mQ}` are
-homotopy equivalent (`TauCeti.RowFiniteHomologous.homotopyEquiv`), which is the independence of
+(`TauCeti.exists_rowFiniteHomologous_homotopy`). In fact every continuation cocycle `ν` from `mP`
+to `mQ` with `ε' ∘ ν` homotopic to `ε` is part of such a homology
+(`TauCeti.RowFiniteContinuationCocycle.exists_rowFiniteHomologous_ν_eq_of_homotopy`), however it
+was obtained.
+So when the generators of the two resolutions share a universe (both can be relabelled along
+`Equiv.ulift.symm` into `Type (max uP uQ)` with `TauCeti.RowFiniteHomologous.reindex`), for
+every DG right module `M` the twisted complexes `M ⊗_A K_{mP}` and `M ⊗_A K_{mQ}` are homotopy
+equivalent (`TauCeti.RowFiniteHomologous.homotopyEquiv`), which is the independence of
 the derived tensor product `M ⊗^L_A N` from the semi-free resolution used to compute it. In
 particular a continuation cocycle which is a quasi-isomorphism is itself a homotopy equivalence
 (`TauCeti.RowFiniteContinuationCocycle.exists_rowFiniteHomologous_ν_eq`).
@@ -360,6 +371,64 @@ theorem exists_rowFiniteContinuationCocycle_homotopy
     rw [RowFiniteContinuationCocycle.ofTotalGrading_ν]
     exact (hkd x).symm⟩
 
+/-- **Lifts out of a semi-free module are unique up to homotopy.** Let `mP` be semi-free, with
+well-founded row relation, and let `ε' : K_{mQ} → N` be a chain map to a DG left module whose
+relative cycles are relative boundaries. Two continuation cocycles `ν₀` and `ν₁` from `mP` to `mQ`
+whose composites with `ε'` are homotopic, through a homotopy `k` of degree `-1` given on the
+generators, are joined by a parametrized cocycle. In particular two lifts of the same chain map
+`K_{mP} → N` along `ε'`, as produced by `TauCeti.exists_rowFiniteContinuationCocycle_homotopy`,
+are. -/
+theorem RowFiniteContinuationCocycle.nonempty_rowFiniteParametrizedCocycle_of_homotopy
+    (hmP : WellFounded fun y x ↦ y ∈ (mP.m x).support)
+    (hN : IsDGLeftModule hA 𝒩 dN) {ε' : Q → N} (hε' : ∀ y, ε' y ∈ 𝒩 (-indQ y))
+    (hε'rel : ∀ c w, rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) mQ.m c = 0 →
+      linearCombination A ε' c = dN w →
+        ∃ u v, rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) mQ.m u = c ∧
+          linearCombination A ε' u + dN v = w)
+    (ν₀ ν₁ : RowFiniteContinuationCocycle mP mQ) {k : P → N} (hk : ∀ x, k x ∈ 𝒩 (-indP x - 1))
+    (hkd : ∀ x, dN (k x) + rowFiniteSignedMap (𝒜 := 𝒜) k (mP.m x) =
+      linearCombination A ε' (ν₁.ν x) - linearCombination A ε' (ν₀.ν x)) :
+    Nonempty (RowFiniteParametrizedCocycle ν₀ ν₁) := by
+  obtain ⟨h, hh, hhd⟩ := mP.exists_homotopy_of_homotopy_comp hmP
+    (mQ.isDGLeftModule_rowFiniteTwistedDifferential hA) hN
+    (isHomogeneous_linearCombination hε') hε'rel ν₀.ν_mem_rowFiniteTotalGrading
+    ν₁.ν_mem_rowFiniteTotalGrading (fun x ↦ (ν₀.continuation x).symm)
+    (fun x ↦ (ν₁.continuation x).symm) hk hkd
+  exact ⟨.ofTotalGrading h hh hhd⟩
+
+/-- **Homotopies compose along continuation cocycles.** Let `εP`, `εQ` and `εS` send the
+generators of three free modules to a DG left module, let `ν` be a continuation cocycle from `mP` to
+`mQ` and `μ` one from `mQ` to `mS`, and let `k` be a homotopy from `εQ ∘ ν` to `εP` and `l` one
+from `εS ∘ μ` to `εQ`, both of degree `-1` and given on the generators. Then `k` plus the signed
+extension of `l` along the rows of `ν`, `x ↦ k x + ∑_y ± ν_{x,y} l y`, is a homotopy from
+`εS ∘ (μ ∘ ν)` to `εP`. -/
+theorem RowFiniteContinuationCocycle.differential_add_rowFiniteSignedMap_comp
+    {S : Type*} {indS : S → ℤ} {mS : RowFiniteTwistingCocycle 𝒜 d S indS}
+    (hN : IsDGLeftModule hA 𝒩 dN) {εP : P → N} {εQ : Q → N} {εS : S → N}
+    (ν : RowFiniteContinuationCocycle mP mQ) (μ : RowFiniteContinuationCocycle mQ mS)
+    {k : P → N} {l : Q → N}
+    (hkd : ∀ x, dN (k x) + rowFiniteSignedMap (𝒜 := 𝒜) k (mP.m x) =
+      εP x - linearCombination A εQ (ν.ν x))
+    (hld : ∀ y, dN (l y) + rowFiniteSignedMap (𝒜 := 𝒜) l (mQ.m y) =
+      εQ y - linearCombination A εS (μ.ν y)) (x : P) :
+    dN (k x + rowFiniteSignedMap (𝒜 := 𝒜) l (ν.ν x)) +
+        rowFiniteSignedMap (𝒜 := 𝒜) (fun x ↦ k x + rowFiniteSignedMap (𝒜 := 𝒜) l (ν.ν x))
+          (mP.m x) =
+      εP x - linearCombination A εS ((ν.comp μ hA).ν x) := by
+  -- The homotopy `l`, extended to the row of `ν` at `x`, through the continuation equation of `ν`.
+  have hl := linearCombination_eq_add_rowFiniteSignedMap hN mQ.m
+    (e := fun y ↦ εQ y - linearCombination A εS (μ.ν y)) (fun y ↦ (hld y).symm) (ν.ν x)
+  rw [ν.continuation x, ← rowFiniteSignedMap_linearCombination] at hl
+  have hsub : linearCombination A (fun y ↦ εQ y - linearCombination A εS (μ.ν y)) (ν.ν x) =
+      linearCombination A εQ (ν.ν x) - linearCombination A εS ((ν.comp μ hA).ν x) := by
+    rw [comp_ν, linearCombination_linearCombination]
+    simp [linearCombination_apply, smul_sub, sum_sub]
+  have hadd := rowFiniteSignedMap_add (𝒜 := 𝒜) k fun x ↦ rowFiniteSignedMap (𝒜 := 𝒜) l (ν.ν x)
+  simp only [Pi.add_def] at hadd
+  rw [map_add, hadd, LinearMap.add_apply, ← sub_add_sub_cancel (εP x)
+    (linearCombination A εQ (ν.ν x)), ← hsub, hl, ← hkd x]
+  abel
+
 /-- Two lifts between semi-free resolutions `ε` and `ε'`, in opposite directions, compose to a
 continuation cocycle homotopic to the identity of the target of the second. -/
 private theorem nonempty_rowFiniteParametrizedCocycle_refl_comp
@@ -378,60 +447,66 @@ private theorem nonempty_rowFiniteParametrizedCocycle_refl_comp
       ε' y - linearCombination A ε (ν'.ν y)) :
     Nonempty (RowFiniteParametrizedCocycle (RowFiniteContinuationCocycle.refl mQ hA)
       (ν'.comp ν hA)) := by
-  have hNQ := mQ.isDGLeftModule_rowFiniteTwistedDifferential hA
-  -- The homotopy `k` on generators extends to the whole free module.
-  have hkv (w : P →₀ A) : linearCombination A ε w - linearCombination A ε'
-      (linearCombination A ν.ν w) = dN (rowFiniteSignedMap (𝒜 := 𝒜) k w) +
-        rowFiniteSignedMap (𝒜 := 𝒜) k (rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) mP.m w) := by
-    rw [← linearCombination_eq_add_rowFiniteSignedMap hN mP.m
-      (e := fun x ↦ ε x - linearCombination A ε' (ν.ν x)) (fun x ↦ (hkd x).symm) w]
-    simp [linearCombination_apply, smul_sub, sum_sub, map_finsuppSum]
-  obtain ⟨h, hh, hhd⟩ := mQ.exists_homotopy_of_homotopy_comp hmQ hNQ hN
-    (isHomogeneous_linearCombination hε') hε'rel
-    (g₀ := (RowFiniteContinuationCocycle.refl mQ hA).ν) (g₁ := (ν'.comp ν hA).ν)
-    (fun y ↦ (RowFiniteContinuationCocycle.refl mQ hA).ν_mem_rowFiniteTotalGrading y)
-    (fun y ↦ (ν'.comp ν hA).ν_mem_rowFiniteTotalGrading y)
-    (fun y ↦ ((RowFiniteContinuationCocycle.refl mQ hA).continuation y).symm)
-    (fun y ↦ ((ν'.comp ν hA).continuation y).symm)
-    (k := -(k' + fun y ↦ rowFiniteSignedMap (𝒜 := 𝒜) k (ν'.ν y)))
+  -- `k' + k ∘ ν'` is a homotopy from `ε' ∘ (ν ∘ ν')` to `ε'`, and `ε' ∘ refl` is `ε'`.
+  refine RowFiniteContinuationCocycle.nonempty_rowFiniteParametrizedCocycle_of_homotopy hmQ hN hε'
+    hε'rel _ _ (k := -fun y ↦ k' y + rowFiniteSignedMap (𝒜 := 𝒜) k (ν'.ν y))
     (fun y ↦ neg_mem (add_mem (hk' y) (by
       convert rowFiniteSignedMap_mem_of_forall_mem_support (j := -1)
         (ν'.ν_mem_rowFiniteTotalGrading y) fun x _ ↦ by
           convert hk x using 2
           ring
-      ring)))
-    (fun y ↦ by
-      have hv := hkv (ν'.ν y)
-      rw [ν'.continuation y] at hv
-      have h₁ : linearCombination A ε' (linearCombination A ν.ν (ν'.ν y)) =
-          linearCombination A ε (ν'.ν y) -
-            (dN (rowFiniteSignedMap (𝒜 := 𝒜) k (ν'.ν y)) +
-              rowFiniteSignedMap (𝒜 := 𝒜) k (linearCombination A ν'.ν (mQ.m y))) := by
-        rw [← hv]
-        abel
-      have h₂ : linearCombination A ε (ν'.ν y) =
-          ε' y - (dN (k' y) + rowFiniteSignedMap (𝒜 := 𝒜) k' (mQ.m y)) := by
-        rw [hk'd y]
-        abel
-      rw [rowFiniteSignedMap_neg, rowFiniteSignedMap_add, LinearMap.neg_apply, LinearMap.add_apply,
-        rowFiniteSignedMap_linearCombination,
-        RowFiniteContinuationCocycle.comp_ν, RowFiniteContinuationCocycle.refl_ν,
-        linearCombination_single, one_smul, h₁, h₂]
-      simp only [Pi.neg_apply, Pi.add_apply, map_neg, map_add]
-      abel)
-  exact ⟨.ofTotalGrading h hh hhd⟩
+      ring))) fun y ↦ ?_
+  rw [Pi.neg_apply, map_neg, rowFiniteSignedMap_neg, LinearMap.neg_apply, ← neg_add,
+    ν'.differential_add_rowFiniteSignedMap_comp hN ν hk'd hkd y,
+    RowFiniteContinuationCocycle.refl_ν, linearCombination_single, one_smul, neg_sub]
 
 end Continuation
 
-variable {Q : Type uP} {indQ : Q → ℤ} {mQ : RowFiniteTwistingCocycle 𝒜 d Q indQ}
+variable {Q : Type uQ} {indQ : Q → ℤ} {mQ : RowFiniteTwistingCocycle 𝒜 d Q indQ}
+
+/-- **A continuation cocycle compatible with two semi-free resolutions is a homotopy
+equivalence.** Let `ε : K_{mP} → N` and `ε' : K_{mQ} → N` be chain maps from two semi-free
+row-finite twisted modules, with well-founded row relations, to the same DG left module, whose
+relative cycles are relative boundaries. Then every continuation cocycle `ν` from `mP` to `mQ` such
+that `ε' ∘ ν` is homotopic to `ε`, through a homotopy `k` of degree `-1` given on the generators,
+is part of a homology between `mP` and `mQ`: there is a continuation cocycle back with both
+composites homotopic to the identity. -/
+theorem RowFiniteContinuationCocycle.exists_rowFiniteHomologous_ν_eq_of_homotopy
+    (hmP : WellFounded fun y x ↦ y ∈ (mP.m x).support)
+    (hmQ : WellFounded fun y x ↦ y ∈ (mQ.m x).support)
+    (hN : IsDGLeftModule hA 𝒩 dN) {ε : P → N} {ε' : Q → N}
+    (hε : ∀ x, ε x ∈ 𝒩 (-indP x)) (hε' : ∀ y, ε' y ∈ 𝒩 (-indQ y))
+    (hε'd : ∀ y, linearCombination A ε' (mQ.m y) = dN (ε' y))
+    (hεrel : ∀ c w, rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) mP.m c = 0 →
+      linearCombination A ε c = dN w →
+        ∃ u v, rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) mP.m u = c ∧
+          linearCombination A ε u + dN v = w)
+    (hε'rel : ∀ c w, rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) mQ.m c = 0 →
+      linearCombination A ε' c = dN w →
+        ∃ u v, rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) mQ.m u = c ∧
+          linearCombination A ε' u + dN v = w)
+    (ν : RowFiniteContinuationCocycle mP mQ) {k : P → N} (hk : ∀ x, k x ∈ 𝒩 (-indP x - 1))
+    (hkd : ∀ x, dN (k x) + rowFiniteSignedMap (𝒜 := 𝒜) k (mP.m x) =
+      ε x - linearCombination A ε' (ν.ν x)) :
+    ∃ H : RowFiniteHomologous hA mP mQ, H.ν = ν := by
+  obtain ⟨ν', k', hk', hk'd⟩ :=
+    exists_rowFiniteContinuationCocycle_homotopy hmQ hN hε' hε hε'd hεrel
+  obtain ⟨homQ⟩ :=
+    nonempty_rowFiniteParametrizedCocycle_refl_comp hmQ hN hε' hε'rel ν ν' hk hkd hk' hk'd
+  obtain ⟨homP⟩ :=
+    nonempty_rowFiniteParametrizedCocycle_refl_comp hmP hN hε hεrel ν' ν hk' hk'd hk hkd
+  exact ⟨⟨ν, ν', homP, homQ⟩, rfl⟩
 
 /-- **Semi-free resolutions are unique up to homotopy.** Let `ε : K_{mP} → N` and
 `ε' : K_{mQ} → N` be chain maps from two semi-free row-finite twisted modules, with well-founded
 row relations, to the same DG left module, whose relative cycles are relative
-boundaries. Then `mP` and `mQ` are homologous, so their twisted complexes with coefficients in
-any DG right module are homotopy equivalent (`TauCeti.RowFiniteHomologous.homotopyEquiv`).
-The equivalence is compatible with the resolutions: a homotopy `k`, of degree `-1` and given on
-the generators, joins `ε' ∘ ν` to `ε`, where `ν` is the continuation cocycle from `mP` to `mQ`. -/
+boundaries. Then `mP` and `mQ` are homologous. When `P` and `Q` lie in one universe (otherwise
+first relabel both along `Equiv.ulift.symm` into `Type (max uP uQ)` with
+`TauCeti.RowFiniteHomologous.reindex`), their twisted complexes
+with coefficients in any DG right module are therefore homotopy equivalent
+(`TauCeti.RowFiniteHomologous.homotopyEquiv`). The homology is compatible with the resolutions: a
+homotopy `k`, of degree `-1` and given on the generators, joins `ε' ∘ ν` to `ε`, where `ν` is
+the continuation cocycle from `mP` to `mQ`. -/
 theorem exists_rowFiniteHomologous_homotopy
     (hmP : WellFounded fun y x ↦ y ∈ (mP.m x).support)
     (hmQ : WellFounded fun y x ↦ y ∈ (mQ.m x).support)
@@ -450,15 +525,11 @@ theorem exists_rowFiniteHomologous_homotopy
     ∃ (H : RowFiniteHomologous hA mP mQ) (k : P → N), (∀ x, k x ∈ 𝒩 (-indP x - 1)) ∧
       ∀ x, dN (k x) + rowFiniteSignedMap (𝒜 := 𝒜) k (mP.m x) =
         ε x - linearCombination A ε' (H.ν.ν x) := by
-  obtain ⟨c, k, hk, hkd⟩ :=
+  obtain ⟨ν, k, hk, hkd⟩ :=
     exists_rowFiniteContinuationCocycle_homotopy hmP hN hε hε' hεd hε'rel
-  obtain ⟨c', k', hk', hk'd⟩ :=
-    exists_rowFiniteContinuationCocycle_homotopy hmQ hN hε' hε hε'd hεrel
-  obtain ⟨homQ⟩ := nonempty_rowFiniteParametrizedCocycle_refl_comp hmQ hN hε' hε'rel c c'
-    hk hkd hk' hk'd
-  obtain ⟨homP⟩ := nonempty_rowFiniteParametrizedCocycle_refl_comp hmP hN hε hεrel c' c
-    hk' hk'd hk hkd
-  exact ⟨⟨c, c', homP, homQ⟩, k, hk, hkd⟩
+  obtain ⟨H, rfl⟩ := ν.exists_rowFiniteHomologous_ν_eq_of_homotopy hmP hmQ hN hε hε' hε'd hεrel
+    hε'rel hk hkd
+  exact ⟨H, k, hk, hkd⟩
 
 /-- **A quasi-isomorphism of semi-free twisted modules is a homotopy equivalence.** Let `mP` and
 `mQ` be semi-free, with well-founded row relations, and let `ν` be a continuation cocycle

@@ -38,11 +38,9 @@ local instance instIsArtinianRingSymmetricThreeCharTwo : IsArtinianRing k[Equiv.
 omit [CharP k 2] in
 private theorem trivial_standard_not_equiv :
     IsEmpty ((Representation.trivial k (Equiv.Perm (Fin 3)) k).asModule
-      ≃ₗ[k[Equiv.Perm (Fin 3)]] (standardRepresentation k (Fin 3)).asModule) := by
-  refine ⟨fun e ↦ ?_⟩
-  have h := (Representation.equivOfAsModuleLinearEquiv e).toLinearEquiv.finrank_eq
-  rw [Module.finrank_self, finrank_augmentationSubrepresentation, Fintype.card_fin] at h
-  norm_num at h
+      ≃ₗ[k[Equiv.Perm (Fin 3)]] (standardRepresentation k (Fin 3)).asModule) :=
+  ⟨fun e ↦ not_nonempty_equiv_trivial_standardRepresentation (by simp)
+    ⟨Representation.equivOfAsModuleLinearEquiv e⟩⟩
 
 local instance : Module.Finite k[Equiv.Perm (Fin 3)]
     (standardRepresentation k (Fin 3)).asModule :=

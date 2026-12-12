@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.Algebra.Lie.Graded.Quotient
 public import TauCeti.Algebra.Lie.Graded.Supported
 public import TauCeti.Algebra.Lie.Quotient
-public import TauCeti.Algebra.PositiveDegrees.Grading
+public import TauCeti.Algebra.PositiveDegrees.Scale.Grading
 public import Mathlib.Algebra.Lie.Nilpotent
+import TauCeti.Algebra.DirectSum.Internal
 
 /-!
 # Degree ideals and nilpotent truncations
@@ -24,6 +26,9 @@ also commute with selecting an additive set of supported degrees.
 The transition from order `k + 1` to order `k` has central kernel, equal to the sum of the
 surviving pieces of degree exactly `k + 1`. Each stage of the tower of truncations is therefore a
 central extension of the previous one.
+
+Scaling the degree by a positive integer `c` identifies the order-`k` truncation for the
+scaled degree with the order-`⌊k / c⌋` truncation for the original degree.
 
 No freeness, finite rank, or assumption on the coefficient ring beyond commutativity is needed.
 
@@ -52,6 +57,9 @@ The supported-degree image results are adapted from
 `a79c57178cc83666fc244ca6e6eeaa722e9b8bc7` (Apache 2.0).
 Original notice: Copyright (c) 2026 Mei contributors. All rights reserved.
 Authors: Codex.
+The scaling comparison is adapted from `Mei/Algebra/Lie/BCH/ChangeDegree.lean` in the same
+repository, commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+Original notice: Copyright (c) 2026 Mei contributors. All rights reserved. Authors: Codex, Claude.
 -/
 
 public section
@@ -91,6 +99,14 @@ def degreeIdeal (k : ℕ) : LieIdeal R L where
 @[simp]
 theorem degreeIdeal_toSubmodule (k : ℕ) :
     (d.degreeIdeal ℒ k).toSubmodule = d.degreeSubmodule ℒ k := (rfl)
+
+variable (c : ℕ) [NeZero c] in
+/-- The order-`k` degree ideal for the scaled degree function is the order-`⌊k / c⌋`
+degree ideal for the original one. -/
+@[simp]
+theorem degreeIdeal_scale (k : ℕ) :
+    (d.scale c).degreeIdeal ℒ k = d.degreeIdeal ℒ (k / c) :=
+  LieSubmodule.toSubmodule_injective (by simp only [degreeIdeal_toSubmodule, degreeSubmodule_scale])
 
 /-- Every homogeneous piece above the cutoff lies in the degree ideal. -/
 theorem le_degreeIdeal {n : N} {k : ℕ} (hn : (k : ℤ) < d.degree n) :
@@ -133,6 +149,32 @@ theorem lowerCentralSeries_le_degreeIdeal (k : ℕ) :
 
 /-- The order-`k` Lie truncation, retaining the homogeneous degrees at most `k`. -/
 abbrev truncatedLie (k : ℕ) := L ⧸ d.degreeIdeal ℒ k
+
+section Scale
+
+variable (c : ℕ) [NeZero c]
+
+/-- The identity on representatives identifies an original truncation with the corresponding
+scaled truncation. -/
+def truncatedScaleEquiv (k : ℕ) : d.truncatedLie ℒ (k / c) ≃ₗ⁅R⁆
+    (d.scale c).truncatedLie ℒ k :=
+  (d.degreeIdeal ℒ (k / c)).quotEquivOfEq _ (d.degreeIdeal_scale ℒ c k).symm
+
+/-- The truncation equivalence sends a class to the class of the same Lie element. -/
+@[simp]
+theorem truncatedScaleEquiv_mk (k : ℕ) (x : L) :
+    d.truncatedScaleEquiv ℒ c k (LieSubmodule.Quotient.mk x) =
+      LieSubmodule.Quotient.mk x :=
+  LieIdeal.quotEquivOfEq_mk _ _ _ _
+
+/-- The inverse truncation equivalence also preserves representatives. -/
+@[simp]
+theorem truncatedScaleEquiv_symm_mk (k : ℕ) (x : L) :
+    (d.truncatedScaleEquiv ℒ c k).symm (LieSubmodule.Quotient.mk x) =
+      LieSubmodule.Quotient.mk x :=
+  LieIdeal.quotEquivOfEq_symm_mk _ _ _ _
+
+end Scale
 
 /-- The `k`-th lower central term of the order-`k` truncation vanishes. -/
 theorem lowerCentralSeries_truncatedLie_eq_bot (k : ℕ) :
@@ -210,6 +252,40 @@ theorem truncatedGrading_eq_bot {k : ℕ} {n : N} (hn : (k : ℤ) < d.degree n) 
   rintro _ ⟨y, hy, rfl⟩
   exact (d.degreeIdeal ℒ k).mkQ_eq_zero.mpr (d.le_degreeIdeal ℒ hn hy)
 
+/-- Every nonzero truncated piece has nonzero positive degree at or below the cutoff. -/
+theorem mem_cutoff_sdiff_zero_of_truncatedGrading_ne_bot {k : ℕ} {n : N}
+    (hn : d.truncatedGrading ℒ k n ≠ ⊥) : n ∈ d.cutoff k \ {0} := by
+  have hp : n ∈ d.monoid ∧ n ≠ 0 :=
+    ⟨by
+      by_contra h
+      exact hn (IsPositiveGrading.eq_bot (d := d) (ℒ := d.truncatedGrading ℒ k) n (.inl h)),
+      fun h => hn (IsPositiveGrading.eq_bot (d := d) (ℒ := d.truncatedGrading ℒ k) n (.inr h))⟩
+  exact ⟨d.mem_cutoff.mpr ⟨hp.1, le_of_not_gt fun h => hn (d.truncatedGrading_eq_bot ℒ h)⟩,
+    hp.2⟩
+
+/-- Summing the homogeneous components in the cutoff recovers a truncated element. -/
+theorem sum_homogeneousComponent_cutoff (k : ℕ) (z : d.truncatedLie ℒ k) :
+    (∑ n : d.cutoff k, homogeneousComponent (d.truncatedGrading ℒ k) n.val z) = z := by
+  classical
+  let G := d.truncatedGrading ℒ k
+  let s := (d.finite_cutoff k).toFinset
+  rw [← Finset.sum_subtype s (fun n => (d.finite_cutoff k).mem_toFinset)
+    (fun n => homogeneousComponent G n z)]
+  simp only [homogeneousComponent_apply]
+  have hs : (DirectSum.decompose G z).support ⊆ s := by
+    intro n hn
+    rw [Set.Finite.mem_toFinset]
+    have hn' := (DirectSum.mem_support_decompose_iff G).mp hn
+    refine (d.mem_cutoff_sdiff_zero_of_truncatedGrading_ne_bot ℒ ?_).1
+    intro he
+    have hm := homogeneousComponent_mem G n z
+    have he' : G n = ⊥ := he
+    rw [he', Submodule.mem_bot, homogeneousComponent_apply] at hm
+    exact hn' hm
+  exact (DFinsupp.sum_of_support_subset (f := DirectSum.decompose G z)
+    (g := fun n (a : G n) => a.val) hs
+    (fun n _ => ZeroMemClass.coe_zero (G n))).symm.trans (DirectSum.sum_support_decompose G z)
+
 /-- The surjective transition from the truncation of order `l` to the truncation of order
 `k ≤ l`. -/
 def truncationMap {k l : ℕ} (h : k ≤ l) : d.truncatedLie ℒ l →ₗ⁅R⁆ d.truncatedLie ℒ k :=
@@ -264,6 +340,18 @@ theorem ker_truncationMap_eq_iSup {k l : ℕ} (h : k ≤ l) :
       exact bot_le
   · exact iSup_le fun n => le_iSup_of_le ⟨n, n.property.1⟩ le_rfl
 
+/-- A nonzero component of a kernel element has degree strictly above the target
+cutoff and at most the source cutoff. -/
+theorem degree_bounds_of_homogeneousComponent_ne_zero_of_mem_ker_truncationMap
+    {k l : ℕ} (h : k ≤ l) {z : d.truncatedLie ℒ l} (hz : z ∈ (d.truncationMap ℒ h).ker)
+    {n : N} (hn : homogeneousComponent (d.truncatedGrading ℒ l) n z ≠ 0) :
+    (k : ℤ) < d.degree n ∧ d.degree n ≤ l := by
+  rw [← LieSubmodule.mem_toSubmodule, d.ker_truncationMap_eq_iSup ℒ h] at hz
+  by_contra hne
+  rw [homogeneousComponent_apply] at hn
+  exact hn ((TauCeti.DirectSum.mem_iSup_iff_decompose_eq_zero (d.truncatedGrading ℒ l)
+    {m | (k : ℤ) < d.degree m ∧ d.degree m ≤ l}).mp hz n hne)
+
 /-- A truncation transition maps each homogeneous piece onto the corresponding piece. -/
 theorem map_truncationMap_truncatedGrading {k l : ℕ} (h : k ≤ l) (n : N) :
     (d.truncatedGrading ℒ l n).map (d.truncationMap ℒ h).toLinearMap =
@@ -311,6 +399,21 @@ theorem ker_truncationMap_succ_le_center (k : ℕ) :
     (d.truncationMap ℒ (Nat.le_succ k)).ker ≤ LieAlgebra.center R (d.truncatedLie ℒ (k + 1)) := by
   rw [truncationMap, LieIdeal.ker_factor_le_center_iff]
   simpa only [degreeIdeal_zero, zero_add] using d.lie_degreeIdeal_le ℒ 0 k
+
+/-- In the truncation of order `m ≤ k + l + 1`, the kernels of the transitions to orders `k` and
+`l` have zero bracket. -/
+theorem lie_ker_truncationMap_eq_bot {k l m : ℕ} (hk : k ≤ m) (hl : l ≤ m) (hm : m ≤ k + l + 1) :
+    ⁅(d.truncationMap ℒ hk).ker, (d.truncationMap ℒ hl).ker⁆ = ⊥ := by
+  rw [eq_bot_iff, LieSubmodule.lie_le_iff]
+  intro x hx y hy
+  obtain ⟨x, rfl⟩ := LieSubmodule.Quotient.surjective_mk' (d.degreeIdeal ℒ m) x
+  obtain ⟨y, rfl⟩ := LieSubmodule.Quotient.surjective_mk' (d.degreeIdeal ℒ m) y
+  rw [LieHom.mem_ker, LieSubmodule.Quotient.mk'_apply, truncationMap_mk,
+    LieSubmodule.Quotient.mk_eq_zero'] at hx hy
+  rw [LieSubmodule.mem_bot, LieSubmodule.Quotient.mk'_apply,
+    LieSubmodule.Quotient.mk'_apply, ← LieSubmodule.Quotient.mk_bracket,
+    LieSubmodule.Quotient.mk_eq_zero']
+  exact d.degreeIdeal_antitone ℒ hm (d.lie_degreeIdeal_le ℒ k l (LieSubmodule.lie_mem_lie hx hy))
 
 /-- The kernel of the transition from order `k + 1` to order `k` is abelian. -/
 instance isLieAbelian_ker_truncationMap_succ (k : ℕ) :

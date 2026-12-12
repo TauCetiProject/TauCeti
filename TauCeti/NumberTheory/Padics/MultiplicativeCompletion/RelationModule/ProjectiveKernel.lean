@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.Cohomology
 public import TauCeti.NumberTheory.Padics.GroupAlgebra.RelationModule
 import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.Rational
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Projective.Kernel
 import TauCeti.RepresentationTheory.Homological.TateCohomology.RelationModule

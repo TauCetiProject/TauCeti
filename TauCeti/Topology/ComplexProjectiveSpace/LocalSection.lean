@@ -11,7 +11,7 @@ public import TauCeti.Topology.ComplexProjectiveSpace.Homogeneous
 public import TauCeti.Topology.Homotopy.HurewiczFibration.LocallyTrivial
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Householder
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Householder.Basic
 
 /-!
 # Local sections of the unitary group over complex projective space

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.Equiv
 public import Mathlib.Algebra.Ring.Pi
 public import Mathlib.Algebra.Ring.Prod
+import Mathlib.Algebra.Ring.Commute
 
 /-!
 # Factors of a product of rings
@@ -32,6 +33,14 @@ zero factors, itself a zero ring (`RingEquiv.prodZeroRing`).
 * `NonUnitalRingHom.single R i : R i →ₙ+* Π j, R j`: the inclusion of the factor `i`.
 * `RingEquiv.piNontrivial A : (∀ i, A i) ≃+* ∀ j : {i // Nontrivial (A i)}, A j`: restriction to
   the nonzero factors; its inverse fills the zero factors with `0`.
+* `RingEquiv.sumPiEquivProdPi R : (∀ i, R i) ≃+* (∀ i, R (.inl i)) × (∀ i', R (.inr i'))`: a
+  product indexed by a sum `ι ⊕ ι'` as a product of two products.
+
+## Main results
+
+* `Pi.exists_mul_self_eq_one_and_eq_mul_iff`: in a product of rings without zero divisors, `u`
+  is `ε * v` for a square root `ε` of `1` exactly when `u i = ± v i` in each factor, the sign
+  possibly depending on the factor.
 -/
 
 public section
@@ -90,4 +99,48 @@ theorem piNontrivial_symm_apply_coe (y : ∀ j : {i // Nontrivial (A i)}, A j)
   classical
   rw [piNontrivial_symm_apply, dite_eq_left_of_eq_true (eq_true j.property)]
 
+/-- A product of rings indexed by a sum `ι ⊕ ι'` is the product of the subproducts indexed by `ι`
+and by `ι'`. This is `Equiv.sumPiEquivProdPi` as a `RingEquiv`. -/
+def sumPiEquivProdPi {ι ι' : Type*} (R : ι ⊕ ι' → Type*) [∀ i, NonUnitalNonAssocSemiring (R i)] :
+    (∀ i, R i) ≃+* (∀ i, R (.inl i)) × (∀ i', R (.inr i')) where
+  toEquiv := Equiv.sumPiEquivProdPi R
+  map_mul' _ _ := (rfl)
+  map_add' _ _ := (rfl)
+
+@[simp]
+theorem sumPiEquivProdPi_apply {ι ι' : Type*} (R : ι ⊕ ι' → Type*)
+    [∀ i, NonUnitalNonAssocSemiring (R i)] (x : ∀ i, R i) :
+    sumPiEquivProdPi R x = (fun i ↦ x (.inl i), fun i' ↦ x (.inr i')) :=
+  (rfl)
+
+@[simp]
+theorem sumPiEquivProdPi_symm_apply {ι ι' : Type*} (R : ι ⊕ ι' → Type*)
+    [∀ i, NonUnitalNonAssocSemiring (R i)] (y : (∀ i, R (.inl i)) × (∀ i', R (.inr i'))) :
+    (sumPiEquivProdPi R).symm y = Sum.rec y.1 y.2 :=
+  (rfl)
+
 end RingEquiv
+
+namespace Pi
+
+/-- **Agreement up to a square root of `1` in a product of domains.** In a product of rings without
+zero divisors, a square root of `1` is a sign in each factor, so `u = ε * v` for some `ε` with
+`ε * ε = 1` exactly when `u i = v i` or `u i = -v i` in each factor `i`. -/
+theorem exists_mul_self_eq_one_and_eq_mul_iff {ι : Type*} {R : ι → Type*}
+    [∀ i, NonAssocRing (R i)] [∀ i, NoZeroDivisors (R i)] {u v : ∀ i, R i} :
+    (∃ ε : ∀ i, R i, ε * ε = 1 ∧ u = ε * v) ↔ ∀ i, u i = v i ∨ u i = -v i := by
+  classical
+  constructor
+  · rintro ⟨ε, hε, rfl⟩ i
+    have hεi : ε i * ε i = 1 := by simpa only [Pi.mul_apply, Pi.one_apply] using congr_fun hε i
+    rcases mul_self_eq_one_iff.1 hεi with h | h <;> simp [h]
+  · intro h
+    refine ⟨fun i ↦ if u i = v i then 1 else -1, funext fun i ↦ ?_, funext fun i ↦ ?_⟩
+    · simp only [Pi.mul_apply, Pi.one_apply]
+      split_ifs <;> simp
+    · simp only [Pi.mul_apply]
+      split_ifs with hi
+      · simp [hi]
+      · simp [(h i).resolve_left hi]
+
+end Pi

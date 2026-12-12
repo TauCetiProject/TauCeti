@@ -8,10 +8,12 @@ module
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 
 /-!
-# Compact operators with finite product targets
+# Compact operators and finite products
 
 A map into a finite product is compact when each component is compact. No linearity is needed:
-the finitely many neighbourhoods witnessing compactness have a common intersection.
+the finitely many neighbourhoods witnessing compactness have a common intersection. Likewise the
+product map `(x, y) ↦ (f x, g y)` of two compact operators is compact, and so is the difference
+of the product maps of two pairs of continuous linear maps with compact differences.
 -/
 
 public section
@@ -27,3 +29,28 @@ theorem IsCompactOperator.pi {E : Type*} [Zero E] [TopologicalSpace E]
   choose K hK hfK using hf
   exact ⟨Set.pi Set.univ K, isCompact_univ_pi hK,
     (Filter.eventually_all.2 hfK).mono fun _ hx ↦ fun i _ ↦ hx i⟩
+
+/-- The product map `(x, y) ↦ (f x, g y)` of two compact operators is a compact operator. -/
+theorem IsCompactOperator.prodMap {E E' F F' : Type*} [Zero E] [TopologicalSpace E] [Zero E']
+    [TopologicalSpace E'] [TopologicalSpace F] [TopologicalSpace F'] {f : E → F} {g : E' → F'}
+    (hf : IsCompactOperator f) (hg : IsCompactOperator g) :
+    IsCompactOperator (Prod.map f g) := by
+  obtain ⟨K, hK, hfK⟩ := hf
+  obtain ⟨L, hL, hgL⟩ := hg
+  refine ⟨K ×ˢ L, hK.prod hL, ?_⟩
+  rw [Set.preimage_prod_map_prod, ← Prod.mk_zero_zero]
+  exact prod_mem_nhds hfK hgL
+
+/-- If `B - A` and `B' - A'` are compact operators, then so is the difference
+`B.prodMap B' - A.prodMap A'` of their product maps. -/
+theorem IsCompactOperator.prodMap_sub_prodMap {R M M' N N' : Type*} [Ring R]
+    [TopologicalSpace M] [AddCommGroup M] [Module R M] [TopologicalSpace M'] [AddCommGroup M']
+    [Module R M'] [TopologicalSpace N] [AddCommGroup N] [Module R N] [IsTopologicalAddGroup N]
+    [TopologicalSpace N'] [AddCommGroup N'] [Module R N'] [IsTopologicalAddGroup N']
+    {A B : M →L[R] N} {A' B' : M' →L[R] N'} (h : IsCompactOperator ⇑(B - A))
+    (h' : IsCompactOperator ⇑(B' - A')) :
+    IsCompactOperator ⇑(B.prodMap B' - A.prodMap A') := by
+  have e : ⇑(B.prodMap B' - A.prodMap A') = Prod.map ⇑(B - A) ⇑(B' - A') := by
+    ext <;> simp
+  rw [e]
+  exact h.prodMap h'

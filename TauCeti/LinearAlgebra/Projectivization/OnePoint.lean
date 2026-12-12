@@ -23,6 +23,9 @@ exactly when the matrix with rows `v` and `w` has determinant zero.
 
 ## Main declarations
 
+* `OnePoint.equivProjectivization_apply_zero`, `OnePoint.equivProjectivization_apply_one`,
+  `OnePoint.equivProjectivization_apply_infinity_eq_mk_single`: the points `0`, `1`, `∞` are
+  `[0 : 1]`, `[1 : 1]` and `[1 : 0]`, written with the standard basis vectors.
 * `OnePoint.equivProjectivization_mem_affineOpen_one_iff`
 * `OnePoint.equivProjectivization_mem_affineOpen_zero_iff`
 * `OnePoint.equivProjectivization_symm_eq_infty_iff`
@@ -60,6 +63,32 @@ theorem equivProjectivization_symm_eq_infty_iff (x : ℙ K (Fin 2 → K)) :
     (equivProjectivization K).symm x = (∞ : OnePoint K) ↔ x ∉ Projectivization.affineOpen 1 := by
   rw [← (equivProjectivization K).apply_symm_apply x, equivProjectivization_mem_affineOpen_one_iff,
     Equiv.symm_apply_apply, not_not]
+
+/-- The point `0` of the projective line is `[0 : 1]`, the class of the second basis vector. -/
+theorem equivProjectivization_apply_zero :
+    equivProjectivization K ((0 : K) : OnePoint K) =
+      Projectivization.mk K (Pi.single 1 1) (by simp) := by
+  rw [equivProjectivization_apply_coe]
+  congr 1
+  ext i
+  fin_cases i <;> simp
+
+/-- The point `1` of the projective line is `[1 : 1]`. -/
+theorem equivProjectivization_apply_one :
+    equivProjectivization K ((1 : K) : OnePoint K) = Projectivization.mk K 1 one_ne_zero := by
+  rw [equivProjectivization_apply_coe]
+  congr 1
+  ext i
+  fin_cases i <;> simp
+
+/-- The point `∞` of the projective line is `[1 : 0]`, the class of the first basis vector. -/
+theorem equivProjectivization_apply_infinity_eq_mk_single :
+    equivProjectivization K (∞ : OnePoint K) =
+      Projectivization.mk K (Pi.single 0 1) (by simp) := by
+  rw [equivProjectivization_apply_infinity]
+  congr 1
+  ext i
+  fin_cases i <;> simp
 
 end DivisionRing
 

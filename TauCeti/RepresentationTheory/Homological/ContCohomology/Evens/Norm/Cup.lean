@@ -93,8 +93,7 @@ theorem tensorNormCocycleClass_cupCochain (t : U.toSubgroup.LeftTransversal) {m 
   · congr 1
     exact (P.gradedResolutionCupPairing_cochainToGradedResolution m n a b).symm
   -- Move coefficient normalization past the degree transport, then use cup naturality.
-  rw [← ConcreteCategory.comp_apply, ← ContinuousCohomology.degreeCast_naturality
-    (ContinuousCohomology.coeffMap e), ConcreteCategory.comp_apply,
+  rw [ContinuousCohomology.degreeCast_naturality_apply (ContinuousCohomology.coeffMap e),
     (P.smoothTensorInduced U.toSubgroup U.isOpen' t).cup_coeffMap
       (trivialF2TopPairing G) e e e hpair]
   rw [tensorNormCocycleClass_def, tensorNormCocycleClass_def]

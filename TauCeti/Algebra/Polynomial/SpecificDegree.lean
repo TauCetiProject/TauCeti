@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Polynomial.SpecificDegree
 public import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
 public import TauCeti.Algebra.Polynomial.QuadraticDiscriminant
 public import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
-import TauCeti.Algebra.Squarefree
+import TauCeti.Algebra.Group.Even
 
 /-!
 # Polynomials of small degree
@@ -23,8 +23,8 @@ coefficients.
   Normalization by the leading coefficient reduces the statement to the monic case.
 * A cubic with two distinct roots in its coefficient field splits there, and conversely a
   separable split polynomial of degree at least two has two distinct roots.
-* An irreducible polynomial is separable as soon as its degree is nonzero in the coefficient
-  field, which for a quartic is exactly what characteristic `≠ 2` gives.
+* An irreducible quartic is separable away from characteristic `2`, by Mathlib's
+  `Irreducible.separable_of_natCast_natDegree_ne_zero`: its degree `4` is then nonzero.
 * A monic quadratic `X² + aX + b` divides a depressed quartic `X⁴ + pX² + qX + r` exactly when
   the two coefficients of the remainder of the division vanish. Over `ℤ` this reduces the search
   for a quadratic factor of an explicit quartic to two Diophantine equations, which a reduction
@@ -38,8 +38,7 @@ field" into the classical resolvent conditions — irreducible, splits completel
 
 ## Main results
 
-* `Polynomial.Irreducible.separable_of_natDegree_cast_ne_zero` and
-  `Polynomial.separable_of_irreducible_of_natDegree_eq_four`
+* `Polynomial.separable_of_irreducible_of_natDegree_eq_four`
 * `Polynomial.exists_natDegree_eq_two_of_natDegree_eq_three_of_isRoot`
 * `Polynomial.splits_iff_isSquare_discr_of_natDegree_eq_two` and
   `Polynomial.splits_iff_isSquare_discr_of_natDegree_eq_three_of_isRoot`
@@ -85,24 +84,10 @@ section Field
 
 variable {F : Type*} [Field F]
 
-/-- An irreducible polynomial whose degree is nonzero in the coefficient field is separable: the
-derivative then has the nonzero leading coefficient `natDegree • leadingCoeff`. -/
-theorem Irreducible.separable_of_natDegree_cast_ne_zero {f : F[X]} (hirr : Irreducible f)
-    (hdeg : (f.natDegree : F) ≠ 0) : f.Separable := by
-  have hpos : 0 < f.natDegree := Nat.pos_of_ne_zero fun h0 => hdeg (by rw [h0]; simp)
-  have hsucc : f.natDegree - 1 + 1 = f.natDegree := Nat.succ_pred_eq_of_pos hpos
-  have hcast : ((f.natDegree - 1 : ℕ) : F) + 1 = (f.natDegree : F) := by
-    exact_mod_cast congrArg (Nat.cast : ℕ → F) hsucc
-  rw [separable_iff_derivative_ne_zero hirr]
-  intro hder
-  have hcoeff := congrArg (fun p : F[X] => p.coeff (f.natDegree - 1)) hder
-  rw [coeff_derivative, coeff_zero, hcast, hsucc, coeff_natDegree] at hcoeff
-  exact mul_ne_zero (leadingCoeff_ne_zero.mpr hirr.ne_zero) hdeg hcoeff
-
 /-- An irreducible quartic is separable away from characteristic two. -/
 theorem separable_of_irreducible_of_natDegree_eq_four {f : F[X]} (hchar : ringChar F ≠ 2)
     (hirr : Irreducible f) (hdeg : f.natDegree = 4) : f.Separable := by
-  refine hirr.separable_of_natDegree_cast_ne_zero ?_
+  refine hirr.separable_of_natCast_natDegree_ne_zero ?_
   have htwo : (2 : F) ≠ 0 := Ring.two_ne_zero hchar
   have hfour : ((4 : ℕ) : F) = 2 * 2 := by norm_num
   rw [hdeg, hfour]
@@ -156,7 +141,7 @@ private theorem Monic.splits_iff_isSquare_discr_of_natDegree_eq_three_of_isRoot 
   refine ⟨fun h => (hquad.1 h).mul (Even.isSquare_pow even_two _), fun h => ?_⟩
   by_cases hr : q.eval a = 0
   · exact Splits.of_natDegree_eq_two hqdeg hr
-  · exact hquad.2 ((isSquare_mul_sq_iff hr).mp h)
+  · exact hquad.2 ((Ne.isUnit hr).isSquare_mul_sq_iff.mp h)
 
 /-- **Away from characteristic two, a cubic with a root in its coefficient field splits there
 exactly when its discriminant is a square.** Multiplication by the inverse leading coefficient
@@ -193,8 +178,7 @@ theorem splits_iff_isSquare_discr_of_natDegree_eq_three_of_isRoot {g : F[X]}
     norm_num
     ring
   rw [hsplits, hcriterion, hdiscr]
-  exact ⟨(isSquare_mul_sq_iff (pow_ne_zero 2 (inv_ne_zero hlc))).mp,
-    fun h => h.mul (Even.isSquare_pow even_two _)⟩
+  exact (pow_ne_zero 2 (inv_ne_zero hlc)).isUnit.isSquare_mul_sq_iff
 
 /-- A cubic with two distinct roots in its coefficient field splits there. -/
 theorem Splits.of_natDegree_eq_three_of_isRoot_of_isRoot_of_ne {g : F[X]} (hdeg : g.natDegree = 3)

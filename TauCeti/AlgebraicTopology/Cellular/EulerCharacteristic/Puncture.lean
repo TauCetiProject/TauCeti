@@ -12,7 +12,7 @@ public import Mathlib.Geometry.Manifold.ChartedSpace
 import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Geometry.Manifold.CoordinateBall
 import TauCeti.Geometry.Manifold.ModelTransport.Finrank
-import TauCeti.Topology.Homotopy.PuncturedStarConvex
+import TauCeti.Topology.Homotopy.Punctured.StarConvex
 
 /-!
 # The Euler characteristic of a space with finitely many points removed

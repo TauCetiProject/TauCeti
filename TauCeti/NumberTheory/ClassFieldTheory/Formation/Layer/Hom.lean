@@ -218,7 +218,7 @@ submodule of the top level. -/
 theorem groundMap_apply_coe (a : F.level L.ground) :
     (dsimp% only ((E.groundMap a : F'.level L'.ground) : F'.toRep.V)) =
       E.coeffMap (Submodule.inclusion (L.level_ground_le_level_top F) a) := by
-  simp only [groundMap, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [groundMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     NormalLayer.groundLevelEquiv_apply_coe]
   rw [TateCohomology.mapInvariants_apply_coe]
   exact congrArg (fun y ↦ ((E.coeffMap y : F'.level L'.top) : F'.toRep.V))

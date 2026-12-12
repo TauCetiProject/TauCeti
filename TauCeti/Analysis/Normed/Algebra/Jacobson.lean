@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 public import Mathlib.Analysis.Normed.Algebra.UnitizationL1
-public import TauCeti.Analysis.Normed.Ring.Units
 public import TauCeti.RingTheory.Jacobson.NonUnital
 
 import TauCeti.Analysis.Normed.Algebra.Spectrum
 import TauCeti.RingTheory.Jacobson.Spectrum
+import TauCeti.Topology.Algebra.Ring.MaximalIdeals
 
 /-!
 # Closedness and quasinilpotence of Jacobson radicals
@@ -20,8 +20,8 @@ We compare membership in the nonunital Jacobson radical with membership in the
 Jacobson radical of the external unitization with its ℓ¹ norm; in particular one is
 semisimple exactly when the other is, so automatic-continuity theorems for unital semisimple
 targets transfer to nonunital ones. Pulling back
-`TauCeti.Ring.isClosed_jacobson` from `TauCeti.Analysis.Normed.Ring.Units` then proves
-closedness of the nonunital radical and its underlying scalar submodule.
+`Ring.isClosed_jacobson_of_isOpen_isUnit` from `TauCeti.Topology.Algebra.Ring.MaximalIdeals` then
+proves closedness of the nonunital radical and its underlying scalar submodule.
 
 The statements use summability of geometric series instead of completeness wherever
 possible. No normalization of the norm of the identity is assumed.
@@ -84,7 +84,8 @@ theorem isClosed_nonUnitalJacobson : IsClosed (nonUnitalJacobson 𝕜 A : Set A)
     ext a
     exact mem_nonUnitalJacobson_iff_toLp_mem_jacobson 𝕜 A
   rw [hset]
-  exact (Ring.isClosed_jacobson _).preimage WithLp.unitization_isometry_inr.continuous
+  exact (Ring.isClosed_jacobson_of_isOpen_isUnit Units.isOpen).preimage
+    WithLp.unitization_isometry_inr.continuous
 
 /-- The scalar submodule underlying the nonunital radical is closed. -/
 theorem isClosed_nonUnitalJacobsonSubmodule :

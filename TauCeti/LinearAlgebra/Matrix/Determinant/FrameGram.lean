@@ -100,14 +100,8 @@ theorem det_conjTranspose_fromCols_mul_mul_fromCols_of_frame (hA : A.IsHermitian
       (-1) ^ (n + 1) * ((Fᴴ * A * F').det * star (Fᴴ * A * F').det - T * T' *
         (((Fᴴ * A * F').submatrix castSucc castSucc).det *
           star ((Fᴴ * A * F').submatrix castSucc castSucc).det)) := by
-  have h_adj : F'ᴴ * A * F = (Fᴴ * A * F')ᴴ := by
-    simp only [conjTranspose_mul, conjTranspose_conjTranspose, hA.eq, Matrix.mul_assoc]
-  have h_gram : (fromCols F F')ᴴ * A * fromCols F F' =
-      fromBlocks (single (last n) (last n) (-T)) (Fᴴ * A * F') (Fᴴ * A * F')ᴴ
-        (single (last n) (last n) (-T')) := by
-    rw [conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul, fromRows_mul_fromCols, hF,
-      hF', h_adj]
-  rw [h_gram, det_fromBlocks_single₁₁_single₂₂, det_conjTranspose, ← conjTranspose_submatrix,
+  rw [hA.conjTranspose_fromCols_mul_mul_fromCols F F', hF, hF',
+    det_fromBlocks_single₁₁_single₂₂, det_conjTranspose, ← conjTranspose_submatrix,
     det_conjTranspose, neg_mul_neg]
 
 /-- **The Gram determinant of a frame and the image of a frame.** For an isometry `x` of the
@@ -161,12 +155,10 @@ theorem det_submatrix_castLE_frame_mul_mul {ι : Type*} [Fintype ι] [DecidableE
     (hy : y * F' = F' * U') (x : Matrix ι ι R) (h : l ≤ n) :
     ((Fᴴ * A * ((s : Matrix ι ι R) * x * y * F')).submatrix (castLE h) (castLE h)).det =
       ((Fᴴ * A * (x * F')).submatrix (castLE h) (castLE h)).det := by
-  -- `A s = (s⁻¹)ᴴ A`, since `s` preserves `A`.
+  -- `A s = (s⁻¹)ᴴ A`, since `s⁻¹` preserves `A`.
   have h_form : A * s = (↑s⁻¹ : Matrix ι ι R)ᴴ * A := by
-    have hs' := mem_unitaryGroupOf_iff.1 (inv_mem hs)
-    calc A * s = star (↑s⁻¹ : Matrix ι ι R) * A * (↑(s⁻¹ * s) : Matrix ι ι R) := by
-          rw [Units.val_mul, ← Matrix.mul_assoc, hs']
-      _ = _ := by rw [inv_mul_cancel, Units.val_one, Matrix.mul_one, star_eq_conjTranspose]
+    rw [← star_eq_conjTranspose, ← mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf (inv_mem hs),
+      inv_inv]
   have h_eq : Fᴴ * A * ((s : Matrix ι ι R) * x * y * F') = (F * U)ᴴ * (A * x) * (F' * U') := by
     calc _ = Fᴴ * (A * (s : Matrix ι ι R)) * x * (y * F') := by
           simp only [Matrix.mul_assoc]

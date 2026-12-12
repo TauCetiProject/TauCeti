@@ -121,7 +121,7 @@ private theorem descendedComul_coassoc :
   apply LinearMap.ext
   intro x
   apply tripleInclusion_injective rho
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, AlgHom.toLinearMap_apply,
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, AlgHom.toLinearMap_apply,
     hleft, hright, tensorInclusion_descendedComul]
     using Coalgebra.coassoc_apply (R := L) (x : A)
 
@@ -207,7 +207,7 @@ instance groupAlgebraInvariantsIsCocomm : Coalgebra.IsCocomm k B := by
   intro x
   apply (groupAlgebraInvariantsTensorEquiv rho).injective
   apply Subtype.val_injective
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hswap,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hswap,
     groupAlgebraInvariantsTensorEquiv_comul, groupAlgebraInvariantsComul_apply,
     Coalgebra.comm_comul]
 

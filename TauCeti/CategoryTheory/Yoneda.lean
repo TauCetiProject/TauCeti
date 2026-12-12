@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Yoneda
+public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
 
 /-!
 # Consequences of the Yoneda lemma
@@ -44,6 +45,8 @@ standard corepresentable functors `coyoneda.obj (op A)` and their universe lifts
   along an isomorphism `e` of presheaves applies `e` to its classifying elements.
 * `CategoryTheory.Functor.RepresentableBy.homEquiv_uniqueUpToIso_hom`: the isomorphism between two
   representing objects classifies the universal element of the first.
+* `CategoryTheory.Functor.RepresentableBy.homEquiv_comp_uniqueUpToIso_inv`: postcomposition
+  with the inverse comparison identifies the two representations on every point.
 * `CategoryTheory.Functor.RepresentableBy.homEquiv_homEquiv_symm_comp_naturality`: postcomposition
   with a morphism between representing objects, read through the two representations, commutes
   with the maps of the presheaves.
@@ -104,6 +107,14 @@ end TauCeti.CategoryTheory
 
 namespace CategoryTheory.Functor.RepresentableBy
 
+/-- A presheaf with exactly one element at each object is represented by a terminal object. -/
+noncomputable def ofIsTerminal {C : Type u} [Category.{v} C] (F : Cᵒᵖ ⥤ Type w)
+    {Y : C} (hY : Limits.IsTerminal Y) [∀ T, Unique (F.obj T)] :
+    F.RepresentableBy Y where
+  homEquiv := Equiv.ofBijective (fun _ ↦ default)
+    ⟨fun _ _ _ ↦ hY.hom_ext _ _, fun x ↦ ⟨hY.from _, Subsingleton.elim _ x⟩⟩
+  homEquiv_comp _ _ := Subsingleton.elim _ _
+
 open Opposite
 
 variable {C : Type u} [Category.{v} C] {F : Cᵒᵖ ⥤ Type w} {Y : C} (R : F.RepresentableBy Y)
@@ -125,6 +136,16 @@ theorem homEquiv_uniqueUpToIso_hom {Y' : C} (R' : F.RepresentableBy Y') :
   rw [uniqueUpToIso_hom, Yoneda.fullyFaithful_preimage]
   -- the preimage under Yoneda is the image of `𝟙 Y` under `R'.homEquiv.symm ∘ R.homEquiv`
   exact R'.homEquiv.apply_symm_apply _
+
+/-- The comparison `uniqueUpToIso` of two representing objects carries the representation `e'` to
+the representation `e`. -/
+lemma homEquiv_comp_uniqueUpToIso_inv
+    {C : Type*} [Category C] {F : Cᵒᵖ ⥤ Type*} {Y Y' : C} (e : F.RepresentableBy Y)
+    (e' : F.RepresentableBy Y') {T : C} (x : T ⟶ Y') :
+    e.homEquiv (x ≫ (e.uniqueUpToIso e').inv) = e'.homEquiv x := by
+  have h : e.homEquiv (e.uniqueUpToIso e').inv = e'.homEquiv (𝟙 Y') :=
+    e.homEquiv.apply_symm_apply _
+  rw [e.homEquiv_comp, h, ← e'.homEquiv_comp, Category.comp_id]
 
 /-- Postcomposition with a morphism `s : Y ⟶ Y'` between representing objects, read through the
 representations `R` of `F` and `R'` of `G`, commutes with the maps of `F` and `G`. -/
@@ -167,5 +188,23 @@ morphism `A ⟶ c`, to the image of `g` under that morphism. -/
 lemma natTransEquiv_symm_apply_app (G : C ⥤ Type w) (g : G.obj A) {c : C} (y : Y.obj c) :
     ((e.natTransEquiv G).symm g).app c y = G.map (e.homEquiv.symm y) g :=
   (rfl)
+
+/-- Compatibility of `coyoneda.map φ.op` with the canonical corepresentations of `coyoneda`. -/
+theorem coyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C} (φ : B ⟶ X)
+    (g : X ⟶ A) :
+    (coyoneda.map φ.op).app A ((Functor.CorepresentableBy.coyoneda (Opposite.op X)).homEquiv g) =
+      (Functor.CorepresentableBy.coyoneda (Opposite.op B)).homEquiv (φ ≫ g) := by
+  simp [Functor.CorepresentableBy.coyoneda_homEquiv]
+
+/-- Compatibility of `uliftCoyoneda.map φ.op` with the canonical corepresentations of
+`uliftCoyoneda`. -/
+theorem uliftCoyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C} (φ : B ⟶ X)
+    (g : X ⟶ A) :
+    (uliftCoyoneda.{w}.map φ.op).app A
+        ((Functor.corepresentableByUliftFunctorEquiv.{w}.symm
+          (Functor.CorepresentableBy.coyoneda (Opposite.op X))).homEquiv g) =
+      (Functor.corepresentableByUliftFunctorEquiv.{w}.symm
+        (Functor.CorepresentableBy.coyoneda (Opposite.op B))).homEquiv (φ ≫ g) := by
+  simp [Functor.CorepresentableBy.coyoneda_homEquiv]
 
 end CategoryTheory.Functor.CorepresentableBy

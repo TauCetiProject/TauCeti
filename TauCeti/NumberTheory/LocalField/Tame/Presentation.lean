@@ -440,12 +440,15 @@ sending the classes of `σ` and `τ` to the marked generators is `tameQuotientEq
 theorem eq_tameQuotientEquiv (e : tameQuotient K ≃ₜ* IwasawaGroup K)
     (he₀ : e (toTameQuotient K σ) = iwasawaSigma K) (he₁ : e (toTameQuotient K τ) = iwasawaTau K) :
     e = tameQuotientEquiv hσ τ hτ := by
-  have h : (e.symm : IwasawaGroup K →ₜ* tameQuotient K) = (tameQuotientEquiv hσ τ hτ).symm :=
-    IwasawaGroup.hom_ext (by simp [e.symm_apply_eq.2 he₀.symm])
-      (by simp [e.symm_apply_eq.2 he₁.symm])
+  have h : e.symm.toContinuousMonoidHom =
+      (tameQuotientEquiv hσ τ hτ).symm.toContinuousMonoidHom :=
+    IwasawaGroup.hom_ext (by simp [ContinuousMulEquiv.coe_toContinuousMonoidHom,
+        e.symm_apply_eq.2 he₀.symm])
+      (by simp [ContinuousMulEquiv.coe_toContinuousMonoidHom, e.symm_apply_eq.2 he₁.symm])
   ext x
   have hx := DFunLike.congr_fun h (e x)
-  simp only [ContinuousMonoidHom.coe_coe, ContinuousMulEquiv.symm_apply_apply] at hx
+  simp only [ContinuousMulEquiv.coe_toContinuousMonoidHom, ContinuousMulEquiv.symm_apply_apply]
+      at hx
   exact (ContinuousMulEquiv.symm_apply_eq _).1 hx.symm
 
 /-- **The coordinate is the unramified coordinate**: through the marked isomorphism, the coordinate

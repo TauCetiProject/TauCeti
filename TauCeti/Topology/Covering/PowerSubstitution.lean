@@ -81,6 +81,12 @@ theorem mapsTo_pow_ball_zero_diff_singleton (hn : n ≠ 0) (hR : R' ^ n ≤ R) :
     MapsTo (fun t : ℂ => t ^ n) (ball 0 R' \ {0}) (ball 0 R \ {0}) :=
   fun _ ht => ⟨mapsTo_pow_ball_zero hn hR ht.1, pow_ne_zero n ht.2⟩
 
+/-- The substitution `t ↦ c + t ^ n` maps the ball of radius `R'` about `0` into the ball of
+radius `R` about `c` when `n ≠ 0` and `R' ^ n ≤ R`. -/
+theorem mapsTo_add_pow_ball {c : ℂ} (hn : n ≠ 0) (hR : R' ^ n ≤ R) :
+    MapsTo (fun t : ℂ => c + t ^ n) (ball 0 R') (ball c R) := fun _ ht => by
+  simpa [mem_ball_iff_norm] using mapsTo_pow_ball_zero hn hR ht
+
 /-- A power-times-factor form `G b = b.2 ^ m * w b` for `G` off the hyperplane `t = 0`, on
 `V × (ball 0 R \ {0})`, pulls back along `(w, t) ↦ (w, t ^ n)` to the form
 `G (b.1, b.2 ^ n) = b.2 ^ (n * m) * w (b.1, b.2 ^ n)`, with the factor `w` pulled back along the

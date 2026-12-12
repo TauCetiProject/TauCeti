@@ -37,12 +37,16 @@ those of `R[G]`.
 
 * `TauCeti.classSum_mk_eq_conjOrbitSum`: class sums are the orbit sums of conjugation by `G`.
 * `TauCeti.centerMapRingHom_classSumCenter`: the map on centres sends class sums to class sums.
+* `TauCeti.exists_centerMapRingHom_mul_classSumCenter`: if every class sum acts on a central
+  element by a scalar, the same holds for its image.
 * `TauCeti.centerMapRingHom_surjective`: the map on centres is surjective when `f` is.
 * `TauCeti.ker_centerMapRingHom`: for finite `G`, its kernel is
   `(ker f).map (algebraMap R Z(R[G]))`.
 * `TauCeti.existsUnique_algHom_centerMapRingHom`: for finite `G`, an `R`-algebra homomorphism
   `Z(R[G]) → R` extends uniquely along the map on centres to an `S`-algebra homomorphism
   `Z(S[G]) → S`.
+* `TauCeti.span_range_centerMapRingHom`: for finite `G`, the images of `Z(R[G])` span `Z(S[G])`
+  over `S`.
 -/
 
 public section
@@ -82,6 +86,24 @@ theorem centerMapRingHom_classSumCenter (f : R →+* S) (C : ConjClasses G) :
   obtain ⟨g, rfl⟩ := ConjClasses.exists_rep C
   ext1
   simp [classSum_mk_eq_conjOrbitSum]
+
+/-- If the class sum of `C` acts on a central element `b` of `R[G]` by a scalar `c`, then it acts
+on the image of `b` in `S[G]` by `f c`. -/
+theorem centerMapRingHom_mul_classSumCenter (f : R →+* S)
+    {b : Subalgebra.center R (MonoidAlgebra R G)} {C : ConjClasses G} {c : R}
+    (hc : b * classSumCenter C = c • b) :
+    centerMapRingHom G f b * classSumCenter C = f c • centerMapRingHom G f b := by
+  rw [← centerMapRingHom_classSumCenter f C, ← map_mul, hc, centerMapRingHom_smul]
+
+/-- **Class sums acting by scalars survive scalar extension.** If every class sum acts on a central
+element `b` of `R[G]` by a scalar, the same holds for the image of `b` in `S[G]` along any ring
+homomorphism `f : R →+* S`: the image of `b K_C = c b` is `f(b) K_C = f(c) f(b)`. -/
+theorem exists_centerMapRingHom_mul_classSumCenter (f : R →+* S)
+    {b : Subalgebra.center R (MonoidAlgebra R G)}
+    (h : ∀ C : ConjClasses G, ∃ c : R, b * classSumCenter C = c • b) (C : ConjClasses G) :
+    ∃ c : S, centerMapRingHom G f b * classSumCenter C = c • centerMapRingHom G f b :=
+  let ⟨c, hc⟩ := h C
+  ⟨f c, centerMapRingHom_mul_classSumCenter f hc⟩
 
 end Fintype
 
@@ -130,5 +152,16 @@ theorem existsUnique_algHom_centerMapRingHom (f : R →+* S)
   exact existsUnique_algHom_comp_eq_of_basis f (centerMapRingHom G f)
     (centerMapRingHom_algebraMap G f) classSumBasis classSumBasis (fun C => by
       rw [classSumBasis_apply, classSumBasis_apply, centerMapRingHom_classSumCenter]) φ
+
+/-- The images of the central elements of `R[G]` span the centre of `S[G]` over `S`: they contain
+the class sums. -/
+theorem span_range_centerMapRingHom (f : R →+* S) :
+    Submodule.span S (Set.range (centerMapRingHom G f)) = ⊤ := by
+  classical
+  have := Fintype.ofFinite G
+  rw [eq_top_iff, ← (classSumBasis (k := S) (G := G)).span_eq, Submodule.span_le]
+  rintro _ ⟨C, rfl⟩
+  exact Submodule.subset_span
+    ⟨classSumCenter C, by rw [classSumBasis_apply, centerMapRingHom_classSumCenter]⟩
 
 end TauCeti

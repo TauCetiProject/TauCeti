@@ -223,7 +223,7 @@ theorem exists_convexSection_subset_convexSection :
   -- Subtract the plane: `v p = u p - u x - ℓ (p - x) - 2h` vanishes on the frontier of `G`.
   set c := ℓ x - u x - 2 * h
   have hfr : ∀ p ∈ frontier G, u p + (-ℓ) p + c = 0 := fun p hp => by
-    have := eq_of_mem_frontier_convexSection hΩ huc hℓ hSΩ hp
+    have := eq_of_mem_frontier_convexSection hΩ huc hℓ (hSΩ (frontier_subset_closure hp)) hp
     simp only [LinearMap.neg_apply, map_sub, c] at this ⊢
     linarith
   have hlow : ∀ p ∈ G, -(2 * h) ≤ u p + (-ℓ) p + c := fun p hp => by

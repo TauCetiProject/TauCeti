@@ -20,7 +20,8 @@ the chi law with degrees of freedom equal to the dimension. Multiplying that nor
 scale gives the corresponding scaled chi law. Dimension zero is included and gives a point mass
 at zero.
 
-The squared radius has the corresponding chi-squared law, also in dimension zero.
+The squared radius has the corresponding chi-squared law, also in dimension zero, so the second
+moment of a standard Gaussian vector is the dimension.
 
 For independent centered real Gaussians with common positive variance, the Euclidean norm has
 scale equal to the square root of that variance. Dimensions one, two, and three give the
@@ -91,6 +92,14 @@ theorem stdGaussian_map_norm_sq (E : Type*) [NormedAddCommGroup E] [InnerProduct
   have h := congrArg (fun μ : Measure ℝ ↦ μ.map (fun x ↦ x ^ 2)) (stdGaussian_map_norm E)
   rw [Measure.map_map (by fun_prop) (by fun_prop), chiMeasure_map_sq zero_lt_one] at h
   simpa only [one_pow, one_mul, Measure.map_id', Function.comp_def] using h
+
+/-- The second moment of a standard Gaussian vector is the dimension. -/
+@[simp]
+theorem integral_norm_sq_stdGaussian (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
+    ∫ x, ‖x‖ ^ 2 ∂stdGaussian E = Module.finrank ℝ E := by
+  rw [← integral_id_chiSquaredMeasure (Nat.cast_nonneg _), ← stdGaussian_map_norm_sq,
+    integral_map (by fun_prop) (f := fun x ↦ x) aestronglyMeasurable_id]
 
 variable {ι : Type*} [Fintype ι] {v : ℝ≥0}
 

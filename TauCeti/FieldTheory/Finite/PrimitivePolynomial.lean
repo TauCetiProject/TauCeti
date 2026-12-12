@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.FieldTheory.Finite.Irreducible
-public import TauCeti.FieldTheory.Finite.MinpolyOrbit
+public import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 public import TauCeti.RingTheory.Polynomial.Monic.Irreducible
 
+import TauCeti.Data.Nat.Totient.LowerBound
 import TauCeti.FieldTheory.Finite.RootsOfUnity
+import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
 # Primitive polynomials over a finite field
@@ -25,7 +28,9 @@ and `Polynomial.isPrimitivePolynomial_iff_orderOf_eq` to pass to a root in any o
 
 The roots of the primitive polynomials of degree `r` in an extension `L` of degree `r` are the
 generators of the cyclic group `Lˣ`, of which there are `φ (q ^ r - 1)`, and each such polynomial
-has exactly `r` of them, so `φ (q ^ r - 1) = r · #{primitive polynomials of degree r}`.
+has exactly `r` of them, so `φ (q ^ r - 1) = r · #{primitive polynomials of degree r}`. With the
+elementary lower bound `m ≤ φ(m) (2 log m + 1)` for the totient this shows that at most a share
+`exp(-1 / (2r (2r log q + 1)))` of the monic polynomials of degree `r` are not primitive.
 
 This is not Mathlib's `Polynomial.IsPrimitive`, which asks that the coefficients have no common
 non-unit divisor.
@@ -48,12 +53,17 @@ non-unit divisor.
   `φ (q ^ r - 1) = r · #{primitive polynomials of degree r}`.
 * `Polynomial.totient_le_mul_ncard_isPrimitivePolynomial`: the lower bound
   `φ (q ^ r - 1) ≤ r · #{primitive polynomials of degree r}`.
+* `Polynomial.ncard_monic_not_isPrimitivePolynomial_div_le_exp`: the monic polynomials of degree
+  `r` that are not primitive make up at most a share `exp(-1 / (2r (2r log q + 1)))` of all
+  `q ^ r` of them.
 
 ## References
 
 * R. Lidl and H. Niederreiter, *Finite Fields*, Encyclopedia of Mathematics and its Applications
   20, Addison-Wesley (1983), ch. 3 (primitive polynomials and their number).
-* The lower bound is `New.totient_le_mul_card_isPrimitivePolynomial` of the folder `grh` of
+* The lower bound and the share of non-primitive polynomials follow
+  `New.totient_le_mul_card_isPrimitivePolynomial` and `New.card_not_primitive_mul_le` in
+  `New/Spanning/MainTerm/BadTypes.lean` of the folder `grh` of
   https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207.
 -/
 
@@ -134,43 +144,14 @@ theorem finite_setOf_isPrimitivePolynomial (r : ℕ) :
   (finite_monicIrreduciblesOfDegree K r).subset fun _ ⟨hp, hr⟩ ↦
     hr ▸ hp.mem_monicIrreduciblesOfDegree
 
-/-- An element of order `q ^ [L : K] - 1` in a finite extension `L` of `K` has a minimal
-polynomial of degree at least `[L : K]`: the element is fixed by `y ↦ y ^ (q ^ d)` with `d` that
-degree, so its order divides `q ^ d - 1`. -/
-private theorem finrank_le_natDegree_minpoly {L : Type*} [Field L] [Algebra K L]
-    [FiniteDimensional K L] {x : L} (hx : orderOf x = Nat.card K ^ Module.finrank K L - 1) :
-    Module.finrank K L ≤ (minpoly K x).natDegree := by
-  have hint : IsIntegral K x := .of_finite K x
-  set d := (minpoly K x).natDegree
-  have hq : 1 < Nat.card K := Finite.one_lt_card
-  have hd : 0 < d := minpoly.natDegree_pos hint
-  have hr : 1 < Nat.card K ^ Module.finrank K L := Nat.one_lt_pow Module.finrank_pos.ne' hq
-  have hx0 : x ≠ 0 := by
-    rintro rfl
-    rw [orderOf_zero] at hx
-    omega
-  have hfix : x ^ Nat.card K ^ d = x := by
-    have := Fintype.ofFinite K
-    rw [Nat.card_eq_fintype_card]
-    exact TauCeti.FiniteField.pow_card_pow_natDegree_minpoly K hint
-  have hpos : 0 < Nat.card K ^ d - 1 := by
-    have := Nat.one_lt_pow hd.ne' hq
-    omega
-  have hone : x ^ (Nat.card K ^ d - 1) = 1 := by
-    refine mul_right_cancel₀ hx0 ?_
-    rw [pow_sub_one_mul (pow_pos (by omega) d).ne', hfix, one_mul]
-  have hle := Nat.le_of_dvd hpos (hx ▸ orderOf_dvd_of_pow_eq_one hone)
-  exact (Nat.pow_le_pow_iff_right hq).mp (by omega)
-
 /-- Over a finite extension `L` of a finite field `K` with `q` elements, the minimal polynomial of
 an element of multiplicative order `q ^ [L : K] - 1` (a generator of `Lˣ`) is primitive, of
 degree `[L : K]`. -/
 theorem isPrimitivePolynomial_minpoly {L : Type*} [Field L] [Algebra K L] [FiniteDimensional K L]
     {x : L} (hx : orderOf x = Nat.card K ^ Module.finrank K L - 1) :
     (minpoly K x).IsPrimitivePolynomial ∧ (minpoly K x).natDegree = Module.finrank K L := by
-  have hint : IsIntegral K x := .of_finite K x
-  have hdeg : (minpoly K x).natDegree = Module.finrank K L :=
-    le_antisymm (minpoly.natDegree_le x) (finrank_le_natDegree_minpoly hx)
+  obtain ⟨hint, hdeg⟩ :=
+    TauCeti.FiniteField.isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq Module.finrank_pos hx
   exact ⟨(isPrimitivePolynomial_iff_orderOf_eq (minpoly.aeval K x)).mpr
     ⟨minpoly.monic hint, minpoly.irreducible hint, by rw [hdeg, hx]⟩, hdeg⟩
 
@@ -258,5 +239,42 @@ elements, `φ (q ^ r - 1) ≤ r · #{primitive polynomials of degree r}`; equali
 theorem totient_le_mul_ncard_isPrimitivePolynomial (r : ℕ) :
     φ (Nat.card K ^ r - 1) ≤ r * {p : K[X] | p.IsPrimitivePolynomial ∧ p.natDegree = r}.ncard :=
   (totient_eq_mul_ncard_isPrimitivePolynomial r).le
+
+/-- **Few monic polynomials are not primitive.** Over a finite field with `q` elements, the monic
+polynomials of degree `r` that are not primitive make up at most a share
+`exp(-1 / (2r (2r log q + 1)))` of all `q ^ r` monic polynomials of degree `r`. This combines
+`φ (q ^ r - 1) ≤ r · #{primitive polynomials of degree r}` with
+`TauCeti.Nat.one_sub_totient_pow_sub_one_div_le_exp`. For `r = 0` both sides are `1`. -/
+theorem ncard_monic_not_isPrimitivePolynomial_div_le_exp (r : ℕ) :
+    ({p : K[X] | p.Monic ∧ p.natDegree = r ∧ ¬p.IsPrimitivePolynomial}.ncard : ℝ) /
+        (Nat.card K : ℝ) ^ r ≤
+      Real.exp (-(1 / (2 * r * (2 * r * Real.log (Nat.card K) + 1)))) := by
+  set P := {p : K[X] | p.IsPrimitivePolynomial ∧ p.natDegree = r}.ncard
+  set N := {p : K[X] | p.Monic ∧ p.natDegree = r ∧ ¬p.IsPrimitivePolynomial}.ncard
+  have hPN : (P : ℝ) + N = (Nat.card K : ℝ) ^ r := by
+    have := ncard_monic_pred_add_ncard_monic_not_pred K r IsPrimitivePolynomial
+      (fun _ hp ↦ hp.monic)
+    have hset : {p : K[X] | p.natDegree = r ∧ p.IsPrimitivePolynomial} =
+        {p : K[X] | p.IsPrimitivePolynomial ∧ p.natDegree = r} := by
+      ext p
+      exact and_comm
+    rw [hset] at this
+    exact_mod_cast this
+  have hφ : (φ (Nat.card K ^ r - 1) : ℝ) ≤ r * P := by
+    exact_mod_cast totient_le_mul_ncard_isPrimitivePolynomial r
+  have hqr : (0 : ℝ) < (Nat.card K : ℝ) ^ r := pow_pos (Nat.cast_pos.mpr Nat.card_pos) r
+  have hN : (N : ℝ) / (Nat.card K : ℝ) ^ r = 1 - P / (Nat.card K : ℝ) ^ r := by
+    rw [eq_sub_iff_add_eq, ← add_div, add_comm, hPN, div_self hqr.ne']
+  have hP : (φ (Nat.card K ^ r - 1) : ℝ) / (r * (Nat.card K : ℝ) ^ r) ≤
+      P / (Nat.card K : ℝ) ^ r := by
+    rcases Nat.eq_zero_or_pos r with rfl | hr
+    · simp
+    rw [← div_div]
+    gcongr
+    rw [div_le_iff₀ (Nat.cast_pos.mpr hr)]
+    linarith
+  rw [hN]
+  exact (sub_le_sub_left hP 1).trans
+    (TauCeti.Nat.one_sub_totient_pow_sub_one_div_le_exp Finite.one_lt_card r)
 
 end Polynomial

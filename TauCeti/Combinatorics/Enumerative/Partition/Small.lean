@@ -8,9 +8,9 @@ module
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 
 /-!
-# The partitions of four and five
+# The partitions of two, four and five
 
-The decreasingly sorted parts of a partition of four or five belong to the explicit lists
+The decreasingly sorted parts of a partition of two, four or five belong to the explicit lists
 below. These exhaustive classifications label the small symmetric-group representations by
 their Young diagrams.
 -/
@@ -18,6 +18,18 @@ their Young diagrams.
 public section
 
 namespace Nat.Partition
+
+/-- The two partitions of two, written with decreasing parts. -/
+theorem sort_parts_two (μ : Nat.Partition 2) :
+    μ.parts.sort (· ≥ ·) = [2] ∨ μ.parts.sort (· ≥ ·) = [1, 1] := by
+  have hs := Multiset.pairwise_sort μ.parts (· ≥ ·)
+  have hp : ∀ x ∈ μ.parts.sort (· ≥ ·), 0 < x := fun _ hx => μ.parts_pos (by simpa using hx)
+  have hsum : (μ.parts.sort (· ≥ ·)).sum = 2 := by
+    rw [← Multiset.sum_coe, Multiset.sort_eq, μ.parts_sum]
+  generalize μ.parts.sort (· ≥ ·) = w at hs hp hsum ⊢
+  rcases w with _ | ⟨a, _ | ⟨b, _ | ⟨c, t⟩⟩⟩
+  all_goals simp_all
+  all_goals omega
 
 /-- The five partitions of four, written with decreasing parts. -/
 theorem sort_parts_four (μ : Nat.Partition 4) :

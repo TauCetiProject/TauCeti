@@ -57,9 +57,9 @@ theorem tendsto_lintegral_eNorm_mul_eNorm_comp_add_sub {w : E → 𝕜} (hw : In
     {f : E → F} (hf : AEStronglyMeasurable f μ) {C : ℝ} (hC : ∀ᵐ x ∂μ, ‖f x‖ ≤ C) :
     Tendsto (fun h : E ↦ ∫⁻ x, ‖w x‖ₑ * ‖f (x + h) - f x‖ₑ ∂μ) (𝓝 0) (𝓝 0) := by
   have hwf : Integrable (w • f) μ := hw.smul_bdd C hf hC
-  have h₁ := MemLp.tendsto_eLpNorm_comp_add_sub (memLp_one_iff_integrable.2 hw) le_rfl
+  have h₁ := MemLp.tendsto_eLpNorm_comp_add_sub (memLp_one_iff_integrable.2 hw)
     ENNReal.one_ne_top
-  have h₂ := MemLp.tendsto_eLpNorm_comp_add_sub (memLp_one_iff_integrable.2 hwf) le_rfl
+  have h₂ := MemLp.tendsto_eLpNorm_comp_add_sub (memLp_one_iff_integrable.2 hwf)
     ENNReal.one_ne_top
   have hlim : Tendsto (fun h : E ↦ ENNReal.ofReal C * eLpNorm (fun x ↦ w (x + h) - w x) 1 μ +
       eLpNorm (fun x ↦ (w • f) (x + h) - (w • f) x) 1 μ) (𝓝 0) (𝓝 0) := by

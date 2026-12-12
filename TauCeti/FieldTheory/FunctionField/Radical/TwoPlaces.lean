@@ -16,6 +16,7 @@ import TauCeti.FieldTheory.FunctionField.Divisor.Conorm
 import TauCeti.FieldTheory.FunctionField.Divisor.RatFunc
 import TauCeti.FieldTheory.FunctionField.Place.ConstantField
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.DegreeZero
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.RatFunc
 

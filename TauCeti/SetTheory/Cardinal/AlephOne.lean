@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.SetTheory.Cardinal.HasCardinalLT
 public import Mathlib.SetTheory.Cardinal.Regular
 
 /-!
@@ -25,6 +26,9 @@ any universe, independent of the universe of `X`.
 
 ## Main results
 
+* `TauCeti.fact_isRegular_aleph_one`: `ℵ₁` is regular as a `Fact`.
+* `TauCeti.hasCardinalLT_aleph_one_iff`: a type has cardinality `< ℵ₁` iff it is countable.
+* `TauCeti.aleph_one_le_mk_iff`: a set has at least `ℵ₁` elements iff it is uncountable.
 * `TauCeti.mk_le_aleph_one_mul_of_mk_preimage_le`: fibres of size at most `c` give `#X ≤ ℵ₁ * c`.
 * `TauCeti.mk_le_aleph_one_of_countable_preimage`: countable fibres give `#X ≤ ℵ₁`.
 * `TauCeti.mk_eq_aleph_one_of_countable_preimage`: if moreover `X` is uncountable, `#X = ℵ₁`.
@@ -36,6 +40,8 @@ any universe, independent of the universe of `X`.
   iff the rank is bounded below `ω₁` on it.
 * `TauCeti.countable_toType_add_one_of_lt_omega_one`: the successor of a countable ordinal has a
   countable canonical well-order.
+* `TauCeti.nonempty_toType_equiv_of_omega0_le_of_lt_omega_one`: the canonical well-order of an
+  infinite countable ordinal is in bijection with any countably infinite type.
 * `TauCeti.not_countable_Ico_omega_one`: above any countable ordinal there are uncountably many
   countable ordinals.
 * `TauCeti.exists_surjective_Iio_omega_one`: an uncountable type maps onto the countable ordinals,
@@ -68,6 +74,22 @@ theorem Set.Countable.exists_lt_omega_one_forall_lt {s : Set X} (hs : s.Countabl
     (Ordinal.le_iSup (fun x : s ↦ Order.succ (r x)) ⟨x, hx⟩)
 
 namespace TauCeti
+
+/-- `ℵ₁` is regular as a `Fact`, for use with `IsCardinalPresentable` and cardinal-filtered
+categories. -/
+theorem fact_isRegular_aleph_one : Fact (Cardinal.aleph.{u} 1).IsRegular :=
+  ⟨Cardinal.isRegular_aleph_one⟩
+
+/-- A type has cardinality strictly less than `ℵ₁` if and only if it is countable. -/
+@[simp]
+theorem hasCardinalLT_aleph_one_iff (α : Type*) :
+    HasCardinalLT α (Cardinal.aleph.{u} 1) ↔ Countable α := by
+  rw [HasCardinalLT, ← Cardinal.succ_aleph0]
+  simp [Cardinal.mk_le_aleph0_iff]
+
+/-- A set has at least `ℵ₁` elements if and only if it is uncountable. -/
+theorem aleph_one_le_mk_iff {s : Set X} : ℵ₁ ≤ #s ↔ ¬s.Countable := by
+  rw [aleph_one_le_iff, ← not_le, le_aleph0_iff_set_countable]
 
 /-- **Bounding a set by a rank below `ω₁`.** If `r` takes values below `ω₁` and every fibre of
 `r` over a countable ordinal has at most `c` elements, then `X` has at most `ℵ₁ * c` elements. -/
@@ -122,6 +144,16 @@ type. -/
 theorem countable_toType_add_one_of_lt_omega_one {α : Ordinal.{w}} (hα : α < ω₁) :
     Countable (α + 1).ToType :=
   countable_toType_of_lt_omega_one ((isSuccLimit_omega 1).add_one_lt hα)
+
+/-- **Infinite countable ordinals live on any countably infinite type.** For `ω ≤ α < ω₁`, the
+canonical well-order of `α` is in bijection with any countably infinite type `V`, in any universe;
+this is how such an order type is coded on `V`. -/
+theorem nonempty_toType_equiv_of_omega0_le_of_lt_omega_one {V : Type*} [Countable V]
+    [Infinite V] {α : Ordinal.{w}} (hωα : ω ≤ α) (hα : α < ω₁) : Nonempty (α.ToType ≃ V) := by
+  have := countable_toType_of_lt_omega_one hα
+  have : Infinite α.ToType := infinite_iff.2 <| by
+    simpa [mk_toType] using Ordinal.card_le_card hωα
+  exact nonempty_equiv_of_countable
 
 /-- For a countable ordinal `a`, the interval `[a, ω₁)` of countable ordinals is uncountable. -/
 theorem not_countable_Ico_omega_one {a : Ordinal.{w}} (ha : a < ω₁) :

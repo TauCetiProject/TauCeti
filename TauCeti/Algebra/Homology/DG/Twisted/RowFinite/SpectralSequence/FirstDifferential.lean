@@ -106,7 +106,8 @@ theorem rowFiniteIndexGradedPieceComplexXEquiv_indexGradedPieceD1X_apply (q p n 
         {y // ind y = q} →₀ M) y =
       m.coefficientDifferential hM ((rowFiniteIndexGradedPieceComplexXEquiv hM p n f :
         {x // ind x = p} →₀ M).mapDomain Subtype.val) y := by
-  simp only [indexGradedPieceD1X, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [indexGradedPieceD1X, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+      Function.comp_apply,
     LinearEquiv.apply_symm_apply]
   -- The remaining equation holds by unfolding the corestriction of the codomain.
   rfl
@@ -212,7 +213,7 @@ theorem indexGradedPieceD1X_single {b : ℤ} (x : {x // ind x = b + 1}) (n : ℤ
   · intro z _ hz
     simp [Finsupp.single_eq_of_ne' hz]
   · intro hy
-    simp [not_not.1 (m.mem_indexRowSupport_iff.not.1 hy)]
+    simp [m.m_eq_zero_of_notMem_indexRowSupport hy]
 
 /-! ### The first differential of the index spectral sequence -/
 

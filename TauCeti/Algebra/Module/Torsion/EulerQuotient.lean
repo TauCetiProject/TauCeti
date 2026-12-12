@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Prod
 import TauCeti.GroupTheory.Index.Exact
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.LinearMap.Cardinality
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # Orders of the kernel and cokernel of multiplication by a scalar
@@ -55,6 +56,9 @@ need not agree.
 * `TauCeti.natCard_quotSMulTop_mul_natCard_torsionBy_of_exact_of_finite_left` and
   `TauCeti.natCard_quotSMulTop_mul_natCard_torsionBy_of_exact_of_finite_right`: a finite outer
   term of a short exact sequence may be discarded.
+* `TauCeti.natCard_torsionBy_eq_pow_finrank_of_exact`: for a short exact sequence
+  `0 → M₁ → M₂ → M₃ → 0` with `M₁` finite free and multiplication by `r` bijective on `M₂`,
+  `#M₃[r] = #(R ⧸ (r)) ^ rank M₁`.
 * `TauCeti.finite_torsionBy_iff_of_finite_ker_of_finite_coker`,
   `TauCeti.finite_quotSMulTop_iff_of_finite_ker_of_finite_coker` and
   `TauCeti.natCard_quotSMulTop_div_natCard_torsionBy_eq_of_finite_ker_of_finite_coker`: a linear
@@ -222,6 +226,15 @@ theorem natCard_quotSMulTop_mul_natCard_torsionBy_of_exact_of_finite_right [Fini
   have h := natCard_torsionBy_mul_natCard_quotSMulTop_of_exact r hfg hf hg
   rw [← natCard_quotSMulTop_eq_natCard_torsionBy r (M := M₃)] at h
   exact Nat.eq_of_mul_eq_mul_left (Nat.card_pos (α := QuotSMulTop r M₃)) (by linarith)
+
+/-- **The `r`-torsion of the cokernel of a finite free submodule.** For a short exact sequence
+`0 → M₁ → M₂ → M₃ → 0` with `M₁` finite free and multiplication by `r` bijective on `M₂`, the
+connecting isomorphism `M₃[r] ≃ M₁ ⧸ rM₁` gives `#M₃[r] = #(R ⧸ (r)) ^ rank M₁`. -/
+theorem natCard_torsionBy_eq_pow_finrank_of_exact [Module.Free R M₁] [Module.Finite R M₁]
+    (hfg : Exact f g) (hf : Injective f) (hg : Surjective g)
+    (hr : Bijective fun x : M₂ ↦ r • x) :
+    Nat.card (torsionBy R M₃ r) = Nat.card (R ⧸ Ideal.span {r}) ^ Module.finrank R M₁ := by
+  rw [Nat.card_congr (torsionByδEquiv r hfg hf hg hr).toEquiv, QuotSMulTop.natCard_eq_pow_finrank]
 
 end Exact
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 
 /-!
 # The functor of points of the general linear group
@@ -40,6 +41,7 @@ uniformizer `ϖ` does not, although its entries are integral and its determinant
   `TauCeti.GeneralLinear.map_genericMatrix_eq_coe_pointToGeneralLinear` identifying it with the
   transported generic matrix.
 * `TauCeti.GeneralLinear.generalLinearToPoint`: the point obtained by matrix evaluation;
+  `TauCeti.GeneralLinear.map_genericMatrix_generalLinearToPoint` recovers the matrix from it, and
   `TauCeti.GeneralLinear.generalLinearToPoint_one` identifies the identity point.
 * `TauCeti.GeneralLinear.pointsMulEquiv`: the group equivalence between convolution points and
   invertible matrices.
@@ -48,6 +50,8 @@ uniformizer `ϖ` does not, although its entries are integral and its determinant
   equivalence are natural in the value algebra.
 * `TauCeti.GeneralLinear.coe_inv_pointsMulEquiv_apply`: the entries of the inverse matrix of a
   point are its values on the antipodes of the generic entries.
+* `TauCeti.GeneralLinear.generalLinearToPoint_apply_mem`: a point of `GLₙ` whose matrix and
+  inverse determinant lie in a subalgebra takes values in that subalgebra.
 * `TauCeti.GeneralLinear.range_coe_pointsMulEquiv_mapValue`: the matrices coming from points with
   values in `A` are the images of the matrices over `A` with unit determinant.
 * `TauCeti.GeneralLinear.diagonal_mem_range_coe_pointsMulEquiv_mapValue_iff`: along an injective
@@ -185,14 +189,22 @@ theorem pointToGeneralLinear_generalLinearToPoint
   intro i j
   rw [pointToGeneralLinear_apply, generalLinearToPoint_apply]
 
+/-- The generic matrix transported along the point attached to an invertible matrix is that
+matrix. -/
+@[simp]
+theorem map_genericMatrix_generalLinearToPoint (g : Matrix.GeneralLinearGroup (Fin n) A) :
+    (genericMatrix R n).map (generalLinearToPoint (R := R) n g).ofConv =
+      (g : Matrix (Fin n) (Fin n) A) := by
+  rw [map_genericMatrix_eq_coe_pointToGeneralLinear, toConv_ofConv,
+    pointToGeneralLinear_generalLinearToPoint]
+
 /-- The point attached to an invertible matrix takes the generic determinant to the determinant
 of that matrix. -/
 @[simp]
 theorem generalLinearToPoint_det (g : Matrix.GeneralLinearGroup (Fin n) A) :
     (generalLinearToPoint (R := R) n g).ofConv (genericMatrix R n).det =
       (g : Matrix (Fin n) (Fin n) A).det := by
-  rw [AlgHom.map_det, AlgHom.mapMatrix_apply, map_genericMatrix_eq_coe_pointToGeneralLinear,
-    toConv_ofConv, pointToGeneralLinear_generalLinearToPoint]
+  rw [AlgHom.map_det, AlgHom.mapMatrix_apply, map_genericMatrix_generalLinearToPoint]
 
 /-- Forming a point from the invertible matrix read from a point recovers the original point. -/
 @[simp]
@@ -336,6 +348,20 @@ theorem toConv_comp_generalLinearToPoint_ofConv (phi : A →ₐ[R] B)
         (Matrix.GeneralLinearGroup.map (phi : A →+* B) g) := by
   simpa only [AlgHom.mapValue_apply, pointsMulEquiv_symm_apply] using
     mapValue_pointsMulEquiv_symm_apply n phi g
+
+/-- **A point of `GLₙ` defined over a subalgebra takes its values there.** If the entries of an
+invertible matrix `g` and the inverse of its determinant lie in a subalgebra `S`, then the point
+of `GLₙ` attached to `g` sends every coordinate function into `S`: the matrix comes from an
+invertible matrix over `S`, and its point is the point of that matrix followed by the inclusion
+of `S`. -/
+theorem generalLinearToPoint_apply_mem (S : Subalgebra R A)
+    {g : Matrix.GeneralLinearGroup (Fin n) A} (hg : ∀ i j, g.val i j ∈ S)
+    (hdet : (↑(Matrix.GeneralLinearGroup.det g)⁻¹ : A) ∈ S) (f : coordinateHopfAlgebra R n) :
+    (generalLinearToPoint (R := R) n g).ofConv f ∈ S := by
+  obtain ⟨h, rfl⟩ :=
+    (Matrix.GeneralLinearGroup.mem_range_map_val_iff_inv_det_mem S g).mpr ⟨hg, hdet⟩
+  rw [← toConv_comp_generalLinearToPoint_ofConv]
+  exact ((generalLinearToPoint (R := R) n h).ofConv f).property
 
 /-- The matrices over `B` that come from points of `GL_n` with values in `A`, along a map
 `phi : A → B`, are the images of the matrices over `A` whose determinant is a unit of `A`. For the

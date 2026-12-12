@@ -14,6 +14,7 @@ public import TauCeti.Topology.MetricSpace.Holder
 
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Normed.Affine.AddTorsor
 import Mathlib.Analysis.Normed.Affine.Convex
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
@@ -32,6 +33,9 @@ functions are the constants, which is why Hölder exponents are taken in `(0, 1]
 
 A Hölder bound on the derivative along a line gives a first-order Taylor estimate along that line:
 the remainder `φ (x + h • e) - φ x - h • φ' x` is `O(|h| ^ (1 + r))`.
+
+On a convex set, Hölder bounds on the two sides of a level set of a continuous function glue,
+with the sum of the constants: the segment between points on opposite sides crosses the level set.
 
 ## Main declarations
 
@@ -67,6 +71,9 @@ the remainder `φ (x + h • e) - φ x - h • φ' x` is `O(|h| ^ (1 + r))`.
 * `ContDiffOn.exists_holderOnWith`: a function `C¹` on a compact convex set is Hölder there.
 * `HolderWith.norm_sub_sub_smul_le_of_hasLineDerivAt`: the first-order Taylor estimate along a line
   for a function whose line derivative is Hölder.
+* `HolderOnWith.of_inter_le_of_inter_ge`: Hölder bounds on the parts `{ℓ ≤ 0}` and `{0 ≤ ℓ}` of a
+  convex set, `ℓ` continuous, glue to a Hölder bound on the whole set with the sum of the
+  constants.
 * `ContDiffOn.exists_holderOnWith_comp`: a map `C¹` on a compact convex set, after a Hölder map
   with values in that set, is Hölder with the same exponent.
 
@@ -160,6 +167,44 @@ theorem HolderWith.norm_sub_sub_smul_le_of_hasLineDerivAt {E F : Type*} [NormedA
   have := (convex_uIcc (0 : ℝ) h).norm_image_sub_le_of_norm_hasDerivWithin_le
     (fun s _ ↦ (hψ s).hasDerivWithinAt) hbound Set.left_mem_uIcc Set.right_mem_uIcc
   simpa [sub_right_comm, Real.norm_eq_abs] using this
+
+/-- **Hölder bounds glue across a level set.** Let `s` be convex and `ℓ` continuous. If `f` is
+`r`-Hölder with constant `C₁` on the part of `s` where `ℓ ≤ 0` and with constant `C₂` on the part
+where `0 ≤ ℓ`, then `f` is `r`-Hölder on `s` with constant `C₁ + C₂`. -/
+theorem HolderOnWith.of_inter_le_of_inter_ge {E Y : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] [PseudoMetricSpace Y] {s : Set E} {ℓ : E → ℝ} {f : E → Y} {C₁ C₂ r : ℝ≥0}
+    (hs : Convex ℝ s) (hℓ : Continuous ℓ) (h₁ : HolderOnWith C₁ r f (s ∩ {x | ℓ x ≤ 0}))
+    (h₂ : HolderOnWith C₂ r f (s ∩ {x | 0 ≤ ℓ x})) : HolderOnWith (C₁ + C₂) r f s := by
+  -- Points `x` and `y` with `ℓ x ≤ 0 ≤ ℓ y` are compared through a point of `[x, y]` on `ℓ = 0`,
+  -- whose distances to `x` and to `y` are at most `dist x y`.
+  have key : ∀ x ∈ s, ∀ y ∈ s, ℓ x ≤ 0 → 0 ≤ ℓ y →
+      dist (f x) (f y) ≤ (C₁ + C₂ : ℝ≥0) * dist x y ^ (r : ℝ) := by
+    intro x hx y hy hxl hyl
+    obtain ⟨t, ht, hzt⟩ : ∃ t ∈ Icc (0 : ℝ) 1, ℓ (AffineMap.lineMap x y t) = 0 :=
+      intermediate_value_Icc zero_le_one (hℓ.comp AffineMap.lineMap_continuous).continuousOn
+        ⟨by simpa using hxl, by simpa using hyl⟩
+    have hz : AffineMap.lineMap x y t ∈ s := hs.lineMap_mem hx hy ht
+    have hxz : dist x (AffineMap.lineMap x y t) ≤ dist x y := by
+      rw [dist_left_lineMap, Real.norm_eq_abs, abs_of_nonneg ht.1]
+      exact mul_le_of_le_one_left dist_nonneg ht.2
+    have hzy : dist (AffineMap.lineMap x y t) y ≤ dist x y := by
+      rw [dist_lineMap_right, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.2 ht.2)]
+      exact mul_le_of_le_one_left dist_nonneg (by linarith [ht.1])
+    calc dist (f x) (f y)
+        ≤ dist (f x) (f (AffineMap.lineMap x y t)) + dist (f (AffineMap.lineMap x y t)) (f y) :=
+          dist_triangle _ _ _
+      _ ≤ C₁ * dist x y ^ (r : ℝ) + C₂ * dist x y ^ (r : ℝ) := by
+          gcongr
+          · exact (h₁.dist_le ⟨hx, hxl⟩ ⟨hz, hzt.le⟩).trans (by gcongr)
+          · exact (h₂.dist_le ⟨hz, hzt.ge⟩ ⟨hy, hyl⟩).trans (by gcongr)
+      _ = (C₁ + C₂ : ℝ≥0) * dist x y ^ (r : ℝ) := by push_cast; ring
+  refine HolderOnWith.of_dist_le fun x hx y hy => ?_
+  rcases le_total (ℓ x) 0 with hxl | hxl <;> rcases le_total (ℓ y) 0 with hyl | hyl
+  · exact (h₁.dist_le ⟨hx, hxl⟩ ⟨hy, hyl⟩).trans (by gcongr; exact le_self_add)
+  · exact key x hx y hy hxl hyl
+  · rw [dist_comm, dist_comm x]
+    exact key y hy x hx hyl hxl
+  · exact (h₂.dist_le ⟨hx, hxl⟩ ⟨hy, hyl⟩).trans (by gcongr; exact le_add_self)
 
 namespace TauCeti
 

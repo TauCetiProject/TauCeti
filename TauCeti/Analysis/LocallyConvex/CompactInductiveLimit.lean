@@ -201,7 +201,7 @@ private theorem continuous_symm_precomp [SeparatingDual 𝕜 L] (hT : ∀ n, (T 
     (div_pos hε hR))] with f hf x hx
   obtain ⟨z, hz, rfl⟩ := hSR hx
   rw [Set.mem_preimage, mem_ball_zero_iff, coord_apply, lt_div_iff₀ hR] at hf
-  simp only [LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_coe, mem_ball_zero_iff, he]
+  simp only [LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap, mem_ball_zero_iff, he]
   calc ‖(f : ∀ n, StrongDual 𝕜 (B n)) j z‖ ≤ ‖(f : ∀ n, StrongDual 𝕜 (B n)) j‖ * (|R| + 1) :=
         (le_opNorm _ z).trans (mul_le_mul_of_nonneg_left
           ((mem_closedBall_zero_iff.1 hz).trans ((le_abs_self R).trans (le_add_of_nonneg_right

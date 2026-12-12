@@ -50,12 +50,15 @@ subspace (`TauCeti.contractibleSpace_diskBoundary_compl_singleton`), and a point
 `S⁰` of the `1`-disk, like a point of the `1`-disk itself, is determined by its coordinate
 (`TauCeti.diskBoundary_one_ext`, `TauCeti.disk_one_ext`), so `S⁰`
 (`TopCat.sphere 0`) is a finite discrete two-point space (`TauCeti.TopCat.finite_sphere_zero`,
-`TauCeti.TopCat.discreteTopology_sphere_zero`) consisting of the poles `e₀` and `-e₀`
+`TauCeti.TopCat.discreteTopology_sphere_zero`, `TauCeti.TopCat.natCard_diskBoundary_one`)
+consisting of the poles `e₀` and `-e₀`
 (`TauCeti.spherePlus`, `TauCeti.sphereMinus`, `TauCeti.eq_sphereMinus_or_eq_spherePlus` on
 `TopCat.diskBoundary 1`, and `TauCeti.sphereZeroPlus`, `TauCeti.sphereZeroMinus`,
 `TauCeti.eq_sphereZeroMinus_or_eq_sphereZeroPlus` typed on `TopCat.sphere 0`), joined in the
-`1`-disk by the straight path `TauCeti.diskSegment`.  The antipodal map of
-the boundary sphere is `TauCeti.diskBoundaryNeg`.  More generally, a linear isometry `e` of
+`1`-disk by the straight path `TauCeti.diskSegment`. The coordinate identifies the `1`-disk with
+the interval `[-1, 1]` (`TauCeti.diskOneHomeomorphIcc`), carrying `S⁰` onto the endpoints `±1`
+(`TauCeti.abs_diskOneHomeomorphIcc_eq_one_iff`). The antipodal map of the boundary sphere is
+`TauCeti.diskBoundaryNeg`.  More generally, a linear isometry `e` of
 `EuclideanSpace ℝ (Fin n)` induces homeomorphisms of the disk and of its boundary sphere,
 compatible with the boundary
 inclusion (`LinearIsometryEquiv.diskIso`, `LinearIsometryEquiv.diskBoundaryIso`); these are the
@@ -65,7 +68,8 @@ orthogonal reparametrizations of attached cells. Likewise a linear isometry of a
 `EuclideanSpace ℝ ι` for a finite index type `ι` of cardinality `n`.
 
 The disk is also homeomorphic to the closed unit ball of the sup norm on `Fin n → ℝ`, with its
-boundary going to the unit sphere (`TauCeti.diskHomeomorphClosedBall`); this is how the disk is
+boundary going to the unit sphere (`TauCeti.diskHomeomorphClosedBall`), and its interior
+`TauCeti.diskInterior` to the open unit ball; this is how the disk is
 compared with the domains of characteristic maps of CW complexes and with the cube. In dimension one
 it is the identity on coordinates (`TauCeti.coe_diskHomeomorphClosedBall_one_apply`). Composing it
 with the affine homeomorphism `TauCeti.cubeHomeomorphClosedBall` of the cube onto the same ball
@@ -280,6 +284,14 @@ lemma coe_diskCenter_down (n : ℕ) :
         EuclideanSpace ℝ (Fin n)) = 0 :=
   (rfl)
 
+/-- The centre of the disk is sent to the centre `0` of the closed unit ball of the sup norm. -/
+lemma coe_diskHomeomorphClosedBall_diskCenter (n : ℕ) :
+    (diskHomeomorphClosedBall n (diskCenter.{u} n) : Fin n → ℝ) = 0 := by
+  rw [coe_diskHomeomorphClosedBall_apply]
+  -- The centre of `TopCat.disk n` is `0` only after unfolding its `ULift`, so `erw` is used.
+  erw [coe_diskCenter_down, ContinuousLinearEquiv.unitBallHomeomorph_apply, map_zero,
+    gaugeRescale_zero]
+
 /-- The centre of the disk does not lie on its boundary sphere. -/
 lemma diskCenter_notMem_range_diskBoundaryInclusion (n : ℕ) :
     diskCenter.{u} n ∉ Set.range (TopCat.diskBoundaryInclusion.{u} n) := by
@@ -333,6 +345,28 @@ lemma diskHomeomorphClosedBall_mem_ball_iff {n : ℕ} (z : TopCat.disk.{u} n) :
     ← norm_diskHomeomorphClosedBall_eq_one_iff]
   exact (lt_iff_le_and_ne).trans
     (and_iff_right (mem_closedBall_zero_iff.1 (diskHomeomorphClosedBall n z).property))
+
+/-- The interior of the disk `Dⁿ`, in sup-norm coordinates: the points which
+`TauCeti.diskHomeomorphClosedBall` sends into the open unit ball, that is the points off the
+boundary sphere (`TauCeti.diskHomeomorphClosedBall_mem_ball_iff`). -/
+def diskInterior (n : ℕ) : Set (TopCat.disk.{u} n) :=
+  {z | ‖(diskHomeomorphClosedBall n z : Fin n → ℝ)‖ < 1}
+
+/-- A point lies in the interior of the disk exactly when its sup-norm coordinates have norm less
+than `1`. -/
+lemma mem_diskInterior_iff {n : ℕ} {z : TopCat.disk.{u} n} :
+    z ∈ diskInterior n ↔ ‖(diskHomeomorphClosedBall n z : Fin n → ℝ)‖ < 1 :=
+  Iff.rfl
+
+/-- The interior of the disk is open. -/
+lemma isOpen_diskInterior {n : ℕ} : IsOpen (diskInterior.{u} n) :=
+  isOpen_lt (continuous_norm.comp (continuous_subtypeVal.comp
+    (diskHomeomorphClosedBall n).continuous)) continuous_const
+
+/-- The centre of the disk lies in its interior. -/
+lemma diskCenter_mem_diskInterior (n : ℕ) : diskCenter.{u} n ∈ diskInterior.{u} n := by
+  rw [mem_diskInterior_iff, coe_diskHomeomorphClosedBall_diskCenter, norm_zero]
+  exact zero_lt_one
 
 /-- The dimension of the Euclidean space `EuclideanSpace ℝ (ULift (Fin n))`. -/
 lemma finrank_euclideanSpace_ulift_fin (n : ℕ) :
@@ -503,12 +537,28 @@ lemma diskSegment_coord (t : unitInterval) :
         EuclideanSpace ℝ (Fin 1)) 0 = 2 * (t : ℝ) - 1 :=
   (rfl)
 
+/-- At time `t`, the straight path `TauCeti.diskSegment` has norm `|2 * t - 1|`. -/
+lemma norm_diskSegment (t : unitInterval) :
+    ‖((diskSegment.{u} t : ULift.{u} (Metric.closedBall (0 : EuclideanSpace ℝ (Fin 1)) 1)).down :
+        EuclideanSpace ℝ (Fin 1))‖ = |2 * (t : ℝ) - 1| := by
+  rw [EuclideanSpace.norm_fin_one, diskSegment_coord]
+
 /-- **`S⁰` consists of the two points `-e₀` and `e₀`.** -/
 lemma eq_sphereMinus_or_eq_spherePlus (p : TopCat.diskBoundary.{u} 1) :
     p = sphereMinus ∨ p = spherePlus := by
   rcases sq_eq_one_iff.1 (sq_diskBoundary_one_eq_one p) with h | h
   · exact Or.inr (diskBoundary_one_ext (h.trans spherePlus_down_apply_zero.{u}.symm))
   · exact Or.inl (diskBoundary_one_ext (h.trans sphereMinus_down_apply_zero.{u}.symm))
+
+/-- A point `s` of `S⁰` whose coordinate has the sign of the coordinate of a point `w ≠ 0` of the
+`1`-disk is the direction `‖w‖⁻¹ • w` of `w`. -/
+lemma diskBoundary_one_eq_inv_norm_smul {w : TopCat.disk.{u} 1} {s : TopCat.diskBoundary.{u} 1}
+    (hw : w.down.val 0 ≠ 0) (hs : s.down.val 0 * |w.down.val 0| = w.down.val 0) :
+    s.down.val = ‖w.down.val‖⁻¹ • w.down.val := by
+  refine PiLp.ext fun j ↦ ?_
+  rw [Subsingleton.elim j 0, PiLp.smul_apply, smul_eq_mul, EuclideanSpace.norm_fin_one,
+    eq_inv_mul_iff_mul_eq₀ (abs_ne_zero.2 hw), mul_comm]
+  exact hs
 
 /-- The two points `-e₀` and `e₀` of `S⁰` are distinct. -/
 lemma sphereMinus_ne_spherePlus : (sphereMinus : TopCat.diskBoundary.{u} 1) ≠ spherePlus := by
@@ -543,6 +593,42 @@ instance TopCat.finite_diskBoundary_one : Finite (TopCat.diskBoundary.{u} 1) :=
 /-- The zero-sphere `TopCat.sphere 0` is finite. -/
 instance TopCat.finite_sphere_zero : Finite (TopCat.sphere.{u} 0) :=
   TopCat.finite_diskBoundary_one
+
+/-- The boundary `S⁰` of the `1`-disk has exactly two points, the poles `-e₀` and `e₀`. -/
+theorem TopCat.natCard_diskBoundary_one : Nat.card (TopCat.diskBoundary.{u} 1) = 2 :=
+  Nat.card_eq_two_iff.2 ⟨sphereMinus, spherePlus, sphereMinus_ne_spherePlus,
+    Set.eq_univ_of_forall eq_sphereMinus_or_eq_spherePlus⟩
+
+/-- The `1`-disk is the interval `[-1, 1]`, by the coordinate of its points. Its boundary `S⁰` goes
+onto the two endpoints `±1` (`TauCeti.abs_diskOneHomeomorphIcc_eq_one_iff`). -/
+def diskOneHomeomorphIcc : TopCat.disk.{u} 1 ≃ₜ Set.Icc (-1 : ℝ) 1 where
+  toFun z := ⟨z.down.val 0, abs_le.1 <| by
+    rw [← EuclideanSpace.norm_fin_one]
+    exact mem_closedBall_zero_iff.1 z.down.property⟩
+  invFun t := ULift.up ⟨(EuclideanSpace.equiv (Fin 1) ℝ).symm fun _ ↦ (t : ℝ), by
+    rw [mem_closedBall_zero_iff, EuclideanSpace.norm_fin_one]
+    exact abs_le.2 t.property⟩
+  left_inv z := disk_one_ext (by simp)
+  right_inv t := Subtype.ext (by simp)
+  continuous_toFun := by fun_prop
+  continuous_invFun := by fun_prop
+
+@[simp]
+lemma coe_diskOneHomeomorphIcc_apply (z : TopCat.disk.{u} 1) :
+    (diskOneHomeomorphIcc z : ℝ) = z.down.val 0 :=
+  (rfl)
+
+/-- The point of the `1`-disk with coordinate `t ∈ [-1, 1]`. -/
+@[simp]
+lemma diskOneHomeomorphIcc_symm_apply_down_apply (t : Set.Icc (-1 : ℝ) 1) :
+    (diskOneHomeomorphIcc.{u}.symm t).down.val 0 = t :=
+  (rfl)
+
+/-- A point of the `1`-disk lies on its boundary `S⁰` exactly when its coordinate is `±1`. -/
+theorem abs_diskOneHomeomorphIcc_eq_one_iff (z : TopCat.disk.{u} 1) :
+    |(diskOneHomeomorphIcc z : ℝ)| = 1 ↔ z ∈ Set.range (TopCat.diskBoundaryInclusion.{u} 1) := by
+  rw [mem_range_diskBoundaryInclusion_iff, EuclideanSpace.norm_fin_one,
+    coe_diskOneHomeomorphIcc_apply]
 
 /-- The boundary `S⁰` of the `1`-disk has the discrete topology. -/
 instance TopCat.discreteTopology_diskBoundary_one :

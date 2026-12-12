@@ -10,7 +10,11 @@ public import Mathlib.Algebra.Order.Star.Basic
 public import Mathlib.Algebra.Star.MonoidHom
 public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.Algebra.Star.Unitary
+public import Mathlib.Logic.Small.Basic
+public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.Tactic.NoncommRing
+import Mathlib.RingTheory.Finiteness.Basic
+import Mathlib.RingTheory.Finiteness.Prod
 
 /-!
 # Functoriality of the forced unitization
@@ -39,6 +43,8 @@ unitization are Murray–von Neumann equivalent in `A`, through the partial isom
 * `Unitization.mul_inr`, `Unitization.inr_mul_eq_inr`: `A` is a two-sided ideal of
   `Unitization R A`.
 * `Unitization.inr_snd_of_fst_eq_zero`: an element with scalar part `0` lies in `A`.
+* `Unitization.instSmall`: the unitization of `w`-small types is `w`-small.
+* `Unitization.instModuleFinite`: the unitization of finite modules is a finite module.
 * `Unitization.instModuleMulOpposite`: `A` is a right `Unitization R A`-module, by
   `a • x = x.fst • a + a * x.snd` (`Unitization.inr_op_smul`).
 * `Unitization.conjStar`: the element `u * x * star u` of `A`, for `u` in the unitization and
@@ -66,16 +72,27 @@ unitization are Murray–von Neumann equivalent in `A`, through the partial isom
   identity and the augmentation (`Unitization.fst_comp_prodAlgEquiv`,
   `Unitization.snd_comp_prodAlgEquiv`).
 * `Unitization.starLift_comp_inr`: the lift of a star homomorphism restricts to it on `A`.
+* `Unitization.mem_range_starMap_iff`: the image of `Unitization.starMap φ` consists of the
+  elements whose component in the nonunital algebra lies in the image of `φ`.
+* `Unitization.starMap_zero_apply`: the zero star homomorphism induces the scalar part
+  `(r, a) ↦ (r, 0)` on unitizations.
 * `Unitization.prodStarAlgEquiv`: for a unital star algebra `A`, the splitting
   `Unitization R A ≃⋆ₐ[R] A × R`, `(r, a) ↦ (r • 1 + a, r)`.
+* `Unitization.starMap_comp_starMap_of_comp_eq`: `Unitization.starMap` sends commutative squares
+  of star homomorphisms to commutative squares.
 * `Unitization.oneAddInrSubOne`: for unital `B`, the star monoid homomorphism
   `x ↦ 1 + (x - 1_B)` from `B` to its unitization.
+* `IsStarProjection.exists_star_mul_self_eq_of_star_mul_self_eq_unitization`: a projection `p` and
+  an idempotent `q` of a non-unital star algebra with `u⋆u = p` and `uu⋆ = q` for some `u` in its
+  unitization are Murray–von Neumann equivalent.
 * `IsStarProjection.exists_star_mul_self_eq_of_mem_unitary_unitization`: projections of a
   non-unital star algebra that are conjugate by a unitary of its unitization are Murray–von
   Neumann equivalent.
 -/
 
 public section
+
+universe w
 
 namespace Unitization
 
@@ -97,6 +114,16 @@ theorem inr_mul_eq_inr {R A : Type*} [MulZeroClass R] [NonUnitalNonAssocSemiring
 theorem inr_snd_of_fst_eq_zero {R A : Type*} [Zero R] {w : Unitization R A} (h : w.fst = 0) :
     (inr w.snd : Unitization R A) = w :=
   Unitization.ext (by simp [h]) rfl
+
+/-- The unitization `R ⊕ A` is `w`-small when `R` and `A` are. -/
+instance instSmall {R A : Type*} [Small.{w} R] [Small.{w} A] : Small.{w} (Unitization R A) :=
+  small_of_injective toProd_injective
+
+/-- The unitization `R ⊕ A` is a finite `S`-module when `R` and `A` are. -/
+instance instModuleFinite {S R A : Type*} [Semiring S] [AddCommMonoid R] [AddCommMonoid A]
+    [Module S R] [Module S A] [Module.Finite S R] [Module.Finite S A] :
+    Module.Finite S (Unitization R A) :=
+  .equiv (linearEquiv S R A).symm
 
 section RightModule
 
@@ -454,7 +481,7 @@ def prodAlgEquiv : Unitization R A ≃ₐ[R] A × R where
   right_inv y := by ext <;> simp
   map_mul' x y := Prod.ext (map_mul (lift (NonUnitalAlgHom.id R A)) x y) (fst_mul x y)
   map_add' x y := Prod.ext (map_add (lift (NonUnitalAlgHom.id R A)) x y) (fst_add x y)
-  commutes' r := Prod.ext (by simp) (by simp)
+  map_smul' r x := Prod.ext (by simp) (by simp)
 
 variable {R A}
 
@@ -522,6 +549,47 @@ end Unitization
 
 namespace Unitization
 
+variable {R A B : Type*} [CommSemiring R] [StarRing R]
+  [NonUnitalSemiring A] [StarRing A] [Module R A] [IsScalarTower R A A] [SMulCommClass R A A]
+  [NonUnitalSemiring B] [StarRing B] [Module R B] [IsScalarTower R B B] [SMulCommClass R B B]
+  [StarModule R B]
+
+/-- An element of `Unitization R B` lies in the image of `Unitization.starMap φ` exactly when its
+component in `B` lies in the image of `φ`. -/
+theorem mem_range_starMap_iff {φ : A →⋆ₙₐ[R] B} {x : Unitization R B} :
+    x ∈ Set.range (starMap φ) ↔ x.snd ∈ Set.range φ := by
+  refine ⟨fun ⟨y, hy⟩ ↦ ⟨y.snd, by rw [← hy, snd_starMap]⟩, fun ⟨a, ha⟩ ↦ ?_⟩
+  exact ⟨inl x.fst + (a : Unitization R A), Unitization.ext (by simp) (by simp [ha])⟩
+
+/-- The map of unitizations induced by the zero star homomorphism keeps only the scalar part:
+it sends `(r, a)` to `(r, 0)`. -/
+theorem starMap_zero_apply (x : Unitization R A) : starMap (0 : A →⋆ₙₐ[R] B) x = inl x.fst := by
+  ext <;> simp
+
+end Unitization
+
+namespace Unitization
+
+variable {R A B C D : Type*} [CommSemiring R] [StarRing R]
+  [NonUnitalSemiring A] [StarRing A] [Module R A] [IsScalarTower R A A] [SMulCommClass R A A]
+  [NonUnitalSemiring B] [StarRing B] [Module R B] [IsScalarTower R B B] [SMulCommClass R B B]
+  [StarModule R B]
+  [NonUnitalSemiring C] [StarRing C] [Module R C] [IsScalarTower R C C] [SMulCommClass R C C]
+  [StarModule R C]
+  [NonUnitalSemiring D] [StarRing D] [Module R D] [IsScalarTower R D D] [SMulCommClass R D D]
+  [StarModule R D]
+
+/-- **Commutative squares of unitizations.** If star homomorphisms satisfy `ψ ∘ φ = ψ' ∘ φ'`, then
+so do the induced homomorphisms of the unitizations: `ψ⁺ ∘ φ⁺ = ψ'⁺ ∘ φ'⁺`. -/
+theorem starMap_comp_starMap_of_comp_eq {φ : A →⋆ₙₐ[R] B} {ψ : B →⋆ₙₐ[R] D}
+    {φ' : A →⋆ₙₐ[R] C} {ψ' : C →⋆ₙₐ[R] D} (h : ψ.comp φ = ψ'.comp φ') :
+    ⇑(starMap ψ) ∘ ⇑(starMap φ) = ⇑(starMap ψ') ∘ ⇑(starMap φ') := by
+  rw [← StarAlgHom.coe_comp, ← StarAlgHom.coe_comp, ← starMap_comp, ← starMap_comp, h]
+
+end Unitization
+
+namespace Unitization
+
 variable {R B : Type*} [CommRing R] [StarRing R] [Ring B] [StarRing B] [Module R B]
   [IsScalarTower R B B] [SMulCommClass R B B] [StarModule R B]
 
@@ -559,6 +627,29 @@ end Unitization
 
 namespace IsStarProjection
 
+/-- Let `p` be a star projection and `q` an idempotent of a non-unital star algebra `A`. If an
+element `u` of its unitization has `star u * u = p` and `u * star u = q`, then `p` and `q` are
+Murray–von Neumann equivalent in `A`: `v = u * p` lies in `A`, with `star v * v = p` and
+`v * star v = q`. -/
+theorem exists_star_mul_self_eq_of_star_mul_self_eq_unitization {R A : Type*} [CommSemiring R]
+    [StarRing R] [NonUnitalSemiring A] [StarRing A] [Module R A] [IsScalarTower R A A]
+    [SMulCommClass R A A] [StarModule R A] {p q : A} (hp : IsStarProjection p)
+    (hq : IsIdempotentElem q) {u : Unitization R A} (hu₁ : star u * u = p)
+    (hu₂ : u * star u = q) : ∃ v : A, star v * v = p ∧ v * star v = q := by
+  have hv := (Unitization.mul_inr u p).symm
+  have hps : star (p : Unitization R A) = p := by
+    rw [← Unitization.inr_star, hp.isSelfAdjoint.star_eq]
+  have hpp : (p : Unitization R A) * p = p := by
+    rw [← Unitization.inr_mul, hp.isIdempotentElem.eq]
+  refine ⟨u.fst • p + u.snd * p, Unitization.inr_injective (R := R) ?_,
+    Unitization.inr_injective (R := R) ?_⟩
+  · rw [Unitization.inr_mul, Unitization.inr_star, hv, star_mul, hps, mul_assoc,
+      ← mul_assoc (star u), hu₁, hpp, hpp]
+  · rw [Unitization.inr_mul, Unitization.inr_star, hv, star_mul, hps, mul_assoc,
+      ← mul_assoc _ _ (star u), hpp, ← hu₁]
+    simp only [← mul_assoc]
+    rw [hu₂, mul_assoc, hu₂, ← Unitization.inr_mul, hq.eq]
+
 /-- Star projections `p` and `q` of a non-unital star algebra `A` that are conjugate by a unitary
 of its unitization are Murray–von Neumann equivalent in `A`: `v = u * p` lies in `A`, with
 `star v * v = p` and `v * star v = q`. -/
@@ -568,15 +659,19 @@ theorem exists_star_mul_self_eq_of_mem_unitary_unitization {R A : Type*} [CommSe
     {u : Unitization R A} (hu : u ∈ unitary (Unitization R A))
     (hupq : u * (p : Unitization R A) * star u = q) :
     ∃ v : A, star v * v = p ∧ v * star v = q := by
-  have hv := (Unitization.mul_inr u p).symm
-  refine ⟨u.fst • p + u.snd * p, Unitization.inr_injective (R := R) ?_,
-    Unitization.inr_injective (R := R) ?_⟩
-  · rw [Unitization.inr_mul, Unitization.inr_star, hv, star_mul, mul_assoc, ← mul_assoc (star u),
-      Unitary.star_mul_self_of_mem hu, one_mul, ← Unitization.inr_star, ← Unitization.inr_mul,
-      hp.isSelfAdjoint.star_eq, hp.isIdempotentElem.eq]
-  · rw [Unitization.inr_mul, Unitization.inr_star, hv, star_mul, mul_assoc, ← mul_assoc _ (star _),
-      ← Unitization.inr_star, ← Unitization.inr_mul, hp.isSelfAdjoint.star_eq,
-      hp.isIdempotentElem.eq, ← mul_assoc, hupq]
+  have hps : star (p : Unitization R A) = p := by
+    rw [← Unitization.inr_star, hp.isSelfAdjoint.star_eq]
+  have hpp : (p : Unitization R A) * p = p := by
+    rw [← Unitization.inr_mul, hp.isIdempotentElem.eq]
+  refine hp.exists_star_mul_self_eq_of_star_mul_self_eq_unitization (u := u * (p : Unitization R A))
+    (Unitization.inr_injective (R := R) ?_) ?_ ?_
+  · rw [Unitization.inr_mul, ← hupq]
+    simp only [mul_assoc]
+    rw [← mul_assoc (star u) u, Unitary.star_mul_self_of_mem hu, one_mul,
+      ← mul_assoc (p : Unitization R A), hpp]
+  · rw [star_mul, hps, mul_assoc, ← mul_assoc (star u), Unitary.star_mul_self_of_mem hu, one_mul,
+      hpp]
+  · rw [star_mul, hps, mul_assoc, ← mul_assoc (p : Unitization R A), hpp, ← mul_assoc, hupq]
 
 end IsStarProjection
 

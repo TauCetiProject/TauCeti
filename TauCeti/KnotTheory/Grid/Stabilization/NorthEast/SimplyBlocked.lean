@@ -11,6 +11,7 @@ public import TauCeti.KnotTheory.Grid.Homology.Series.SimplyBlocked
 import Mathlib.LinearAlgebra.Dimension.Finrank
 
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
+import TauCeti.Data.Fin.Basic
 
 /-!
 # North-east stabilization of one-variable-specialization homology

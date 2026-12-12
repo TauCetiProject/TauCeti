@@ -270,7 +270,7 @@ private theorem shuffle_of_tprod (n : ℕ) (a : ℕ → A) (b : ℕ → B) (dA d
       negOnePowCast R (AInfinity.shuffleExp n dA dB) •
         (TensorWords.of R A n (PiTensorProduct.tprod R fun j : Fin n ↦ a j) ⊗ₜ
           (List.ofFn fun j : Fin n ↦ b j).prod) := by
-  simp only [shuffle, LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearEquiv.coe_coe,
+  simp only [shuffle, LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearEquiv.coe_toLinearMap,
     TensorWords.of_def, DirectSum.lof_eq_of, TensorAlgebra.ofDirectSum_of_tprod]
   rw [lift_shuffleLetter_tprod 𝒜 ℬ n a b dA dB ha hb, map_smul, map_smul]
   simp only [GradedTensorProduct.tmul, GradedTensorProduct.of_symm_of, TensorProduct.map_tmul,

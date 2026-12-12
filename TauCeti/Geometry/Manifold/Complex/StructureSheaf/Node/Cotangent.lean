@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Node.LocalRing
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Cotangent
+public import TauCeti.RingTheory.Ideal.Cotangent.LocalRing
 import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 import Mathlib.RingTheory.Finiteness.Prod
@@ -26,7 +27,7 @@ the two cotangent directions used in the local deformation theory of an ordinary
 without choosing a hypersurface presentation.
 
 The branch comparisons reuse `OpenPartialHomeomorph.holomorphicCotangentEquiv`, composed
-with Mathlib's `Ideal.mapCotangent` on the branch restrictions. The squared-ideal criterion
+with `IsLocalRing.cotangentSpaceMap` on the branch restrictions. The squared-ideal criterion
 from `Node.LocalRing` gives injectivity of their product.
 
 ## References
@@ -63,18 +64,17 @@ variable {e : OpenPartialHomeomorph X E} {e' : OpenPartialHomeomorph Y F}
 /-- Restriction to the branches followed by their existing cotangent comparisons. -/
 private def cotangentMap : CotangentSpace N →+ (StrongDual ℂ E × StrongDual ℂ F) :=
   ((e.holomorphicCotangentEquiv p hp he).toAddMonoidHom.comp
-    (Ideal.mapCotangent (maximalIdeal N) (maximalIdeal A) (π₁).toIntAlgHom
-      (maximalIdeal_comap π₁).ge).toAddMonoidHom).prod
+    (cotangentSpaceMap π₁).toAddMonoidHom).prod
     ((e'.holomorphicCotangentEquiv q hq he').toAddMonoidHom.comp
-      (Ideal.mapCotangent (maximalIdeal N) (maximalIdeal B) (π₂).toIntAlgHom
-        (maximalIdeal_comap π₂).ge).toAddMonoidHom)
+      (cotangentSpaceMap π₂).toAddMonoidHom)
 
 private theorem cotangentMap_toBranchCotangent (s : maximalIdeal N) :
     cotangentMap hp hq he he' (Ideal.toCotangent _ s) =
       (e.holomorphicCotangentEquiv p hp he
         (Ideal.toCotangent _ ⟨π₁ s, (maximalIdeal_comap π₁).ge s.property⟩),
       e'.holomorphicCotangentEquiv q hq he'
-        (Ideal.toCotangent _ ⟨π₂ s, (maximalIdeal_comap π₂).ge s.property⟩)) := (rfl)
+        (Ideal.toCotangent _ ⟨π₂ s, (maximalIdeal_comap π₂).ge s.property⟩)) := by
+  simp [cotangentMap]
 
 @[simp]
 private theorem cotangentMap_toCotangent (s : maximalIdeal N) :
@@ -83,36 +83,28 @@ private theorem cotangentMap_toCotangent (s : maximalIdeal N) :
         e'.holomorphicStalkFDeriv q hq (π₂ s)) := by
   simp [cotangentMap_toBranchCotangent]
 
+private theorem cotangentMap_fst (v : CotangentSpace N) :
+    (cotangentMap hp hq he he' v).1 =
+      e.holomorphicCotangentEquiv p hp he (cotangentSpaceMap π₁ v) := by
+  simp [cotangentMap]
+
+private theorem cotangentMap_snd (v : CotangentSpace N) :
+    (cotangentMap hp hq he he' v).2 =
+      e'.holomorphicCotangentEquiv q hq he' (cotangentSpaceMap π₂ v) := by
+  simp [cotangentMap]
+
 private theorem cotangentMap_smul (c : ResidueField N) (v : CotangentSpace N) :
     cotangentMap hp hq he he' (c • v) =
       (RingHomClass.toRingHom (residueFieldEquiv 𝓘(ℂ, E) 𝓘(ℂ, F) p q)) c •
         cotangentMap hp hq he he' v := by
   obtain ⟨a, rfl⟩ := residue_surjective c
-  rw [RingHom.coe_coe, residueFieldEquiv_residue, ← IsLocalRing.ResidueField.algebraMap_eq,
-    IsScalarTower.algebraMap_smul]
-  obtain ⟨s, rfl⟩ := Ideal.toCotangent_surjective _ v
-  rw [← map_smul, cotangentMap_toBranchCotangent, cotangentMap_toBranchCotangent]
-  have h₁ : (⟨π₁ ((a • s : maximalIdeal N) : N),
-      (maximalIdeal_comap π₁).ge (a • s).property⟩ : maximalIdeal A) =
-      π₁ a • ⟨π₁ s, (maximalIdeal_comap π₁).ge s.property⟩ := by
-    ext
-    simp only [Submodule.coe_smul, smul_eq_mul, map_mul]
-  have h₂ : (⟨π₂ ((a • s : maximalIdeal N) : N),
-      (maximalIdeal_comap π₂).ge (a • s).property⟩ : maximalIdeal B) =
-      π₂ a • ⟨π₂ s, (maximalIdeal_comap π₂).ge s.property⟩ := by
-    ext
-    simp only [Submodule.coe_smul, smul_eq_mul, map_mul]
-  rw [h₁, h₂, (Ideal.toCotangent (maximalIdeal A)).map_smul,
-    (Ideal.toCotangent (maximalIdeal B)).map_smul]
   apply Prod.ext
-  · rw [← IsScalarTower.algebraMap_smul (ResidueField A) (π₁ a)
-      (Ideal.toCotangent _ ⟨π₁ s, (maximalIdeal_comap π₁).ge s.property⟩),
-      LinearEquiv.map_smulₛₗ]
-    simp [IsLocalRing.ResidueField.algebraMap_eq]
-  · rw [← IsScalarTower.algebraMap_smul (ResidueField B) (π₂ a)
-      (Ideal.toCotangent _ ⟨π₂ s, (maximalIdeal_comap π₂).ge s.property⟩),
-      LinearEquiv.map_smulₛₗ]
-    simp [IsLocalRing.ResidueField.algebraMap_eq]
+  · rw [cotangentMap_fst, Prod.smul_fst, cotangentMap_fst, (cotangentSpaceMap π₁).map_smulₛₗ,
+      (e.holomorphicCotangentEquiv p hp he).map_smulₛₗ]
+    simp [ResidueField.map_residue, eval_fst]
+  · rw [cotangentMap_snd, Prod.smul_snd, cotangentMap_snd, (cotangentSpaceMap π₂).map_smulₛₗ,
+      (e'.holomorphicCotangentEquiv q hq he').map_smulₛₗ]
+    simp [ResidueField.map_residue, eval_snd]
 
 /-- Differentiation identifies the cotangent space of the node ring with the two branch
 cotangent model spaces, semilinearly along evaluation on the residue field. -/
@@ -148,12 +140,8 @@ def cotangentEquiv :
 /-- The cotangent comparison factors through the two branch cotangent maps. -/
 theorem cotangentEquiv_apply (v : CotangentSpace N) :
     cotangentEquiv hp hq he he' v =
-      (e.holomorphicCotangentEquiv p hp he
-        (Ideal.mapCotangent (maximalIdeal N) (maximalIdeal A) (π₁).toIntAlgHom
-          (maximalIdeal_comap π₁).ge v),
-      e'.holomorphicCotangentEquiv q hq he'
-        (Ideal.mapCotangent (maximalIdeal N) (maximalIdeal B) (π₂).toIntAlgHom
-          (maximalIdeal_comap π₂).ge v)) := (rfl)
+      (e.holomorphicCotangentEquiv p hp he (cotangentSpaceMap π₁ v),
+        e'.holomorphicCotangentEquiv q hq he' (cotangentSpaceMap π₂ v)) := (rfl)
 
 /-- On a vanishing germ the cotangent comparison is differentiation of its branch germs. -/
 @[simp]

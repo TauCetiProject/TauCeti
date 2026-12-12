@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fredholm.Adjoint
 public import TauCeti.Analysis.Fredholm.CompactPerturbation
 public import TauCeti.Analysis.InnerProductSpace.Dual
 public import TauCeti.Analysis.InnerProductSpace.Variational.Fredholm
+import TauCeti.Analysis.InnerProductSpace.GelfandTriple
 
 /-!
 # The compatibility condition for Gårding forms
@@ -34,7 +35,8 @@ inclusion, and this is the Fredholm alternative with its compatibility condition
 
 ## The argument
 
-By Gårding's inequality the shifted form `B_β = B + β ⟪J ·, J ·⟫` is coercive. Let `T` be the
+By Gårding's inequality the shifted form `B_β = B + β ⟪J ·, J ·⟫` is coercive
+(`ContinuousLinearMap.isCoercive_add_smul_gelfandDual_comp`). Let `T` be the
 operator representing `B` by the Fréchet–Riesz theorem, `⟪T u, v⟫ = B(u, v)`
 (`InnerProductSpace.continuousLinearMapOfBilin`), and let `E` be the Lax–Milgram equivalence of
 `B_β`. Then `T = E ∘ (1 - β K)`, where `K` is the compact operator representing
@@ -47,8 +49,6 @@ which gives the compatibility condition. The adjoint of `T` represents the trans
 
 ## Main declarations
 
-* `TauCeti.isCoercive_add_smul_toSesqForm_comp_of_garding`: the shift of a Gårding form by
-  `β ⟪J ·, J ·⟫` is coercive.
 * `IsCompactOperator.isFredholm_continuousLinearMapOfBilin_of_garding` and
   `IsCompactOperator.index_continuousLinearMapOfBilin_eq_zero_of_garding`: the operator of a
   Gårding form is Fredholm of index zero.
@@ -77,37 +77,18 @@ variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [SeminormedAddCommGroup H] [InnerProductSpace ℝ H]
   {B : V →L[ℝ] V →L[ℝ] ℝ} {J : V →L[ℝ] H} {C₀ β : ℝ}
 
-namespace TauCeti
-
-/-- Gårding's inequality says exactly that the shift of `B` by `β ⟪J ·, J ·⟫` is coercive. Over
-`ℝ` the conjugate-linear first slot of `ContinuousLinearMap.toSesqForm` is linear, which is what
-the type ascription records. -/
-theorem isCoercive_add_smul_toSesqForm_comp_of_garding (hC₀ : 0 < C₀)
-    (hB : ∀ w, C₀ * ‖w‖ ^ 2 ≤ B w w + β * ‖J w‖ ^ 2) :
-    IsCoercive (B + β • ((ContinuousLinearMap.toSesqForm J).comp J : V →L[ℝ] V →L[ℝ] ℝ)) := by
-  refine ⟨C₀, hC₀, fun w => ?_⟩
-  simp only [add_apply, smul_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSesqForm_apply_coe,
-    innerSL_apply_apply, smul_eq_mul, real_inner_self_eq_norm_sq]
-  nlinarith [hB w]
-
-end TauCeti
-
 namespace IsCompactOperator
 
-open InnerProductSpace TauCeti
+open InnerProductSpace
 
 variable [CompleteSpace V]
 
-/-- The Fréchet–Riesz operator of a Gårding form factors as the Lax–Milgram equivalence of the
-shifted coercive form after a compact perturbation of the identity. -/
-private theorem continuousLinearMapOfBilin_eq_comp_of_garding (hC₀ : 0 < C₀)
-    (hB : ∀ w, C₀ * ‖w‖ ^ 2 ≤ B w w + β * ‖J w‖ ^ 2) :
-    continuousLinearMapOfBilin B =
-      ((isCoercive_add_smul_toSesqForm_comp_of_garding hC₀ hB).continuousLinearEquivOfBilin :
-          V →L[ℝ] V).comp
-        (1 - β •
-          (isCoercive_add_smul_toSesqForm_comp_of_garding hC₀ hB).formPerturbationOperator J) := by
+/-- If the shift of `B` by `β ⟪J ·, J ·⟫` is coercive, then the Fréchet–Riesz operator of `B`
+factors as the Lax–Milgram equivalence of the shifted form after a perturbation of the identity. -/
+private theorem continuousLinearMapOfBilin_eq_comp_of_isCoercive
+    (h : IsCoercive (B + β • J.gelfandDual.comp J)) :
+    continuousLinearMapOfBilin B = (h.continuousLinearEquivOfBilin : V →L[ℝ] V).comp
+      (1 - β • h.formPerturbationOperator J) := by
   ext1 u
   apply ext_inner_right ℝ
   intro v
@@ -117,7 +98,7 @@ private theorem continuousLinearMapOfBilin_eq_comp_of_garding (hC₀ : 0 < C₀)
   simp only [sub_apply, one_apply_eq_self, smul_apply, map_sub, map_smul,
     IsCoercive.apply_formPerturbationOperator]
   simp only [add_apply, smul_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.toSesqForm_apply_coe, innerSL_apply_apply, smul_eq_mul]
+    ContinuousLinearMap.gelfandDual_apply, smul_eq_mul]
   ring
 
 /-- **The operator of a Gårding form is Fredholm.** If `B` satisfies Gårding's inequality
@@ -126,20 +107,19 @@ of `B` is Fredholm. -/
 theorem isFredholm_continuousLinearMapOfBilin_of_garding (hJ : IsCompactOperator J)
     (hC₀ : 0 < C₀) (hB : ∀ w, C₀ * ‖w‖ ^ 2 ≤ B w w + β * ‖J w‖ ^ 2) :
     (continuousLinearMapOfBilin B).IsFredholm := by
-  rw [continuousLinearMapOfBilin_eq_comp_of_garding hC₀ hB]
+  have h := J.isCoercive_add_smul_gelfandDual_comp hC₀ fun w => sub_le_iff_le_add.2 (hB w)
+  rw [continuousLinearMapOfBilin_eq_comp_of_isCoercive h]
   exact ContinuousLinearMap.isFredholm_equiv_comp.mpr <| TauCeti.isFredholm_one_sub <|
-    (isCoercive_add_smul_toSesqForm_comp_of_garding hC₀ hB
-      |>.isCompactOperator_formPerturbationOperator hJ).smul β
+    (h.isCompactOperator_formPerturbationOperator hJ).smul β
 
 /-- **The operator of a Gårding form has index zero.** -/
 theorem index_continuousLinearMapOfBilin_eq_zero_of_garding (hJ : IsCompactOperator J)
     (hC₀ : 0 < C₀) (hB : ∀ w, C₀ * ‖w‖ ^ 2 ≤ B w w + β * ‖J w‖ ^ 2) :
     (continuousLinearMapOfBilin B).index = 0 := by
-  rw [continuousLinearMapOfBilin_eq_comp_of_garding hC₀ hB,
-    ContinuousLinearMap.index_equiv_comp]
+  have h := J.isCoercive_add_smul_gelfandDual_comp hC₀ fun w => sub_le_iff_le_add.2 (hB w)
+  rw [continuousLinearMapOfBilin_eq_comp_of_isCoercive h, ContinuousLinearMap.index_equiv_comp]
   exact ContinuousLinearMap.index_one_sub_eq_zero <|
-    (isCoercive_add_smul_toSesqForm_comp_of_garding hC₀ hB
-      |>.isCompactOperator_formPerturbationOperator hJ).smul β
+    (h.isCompactOperator_formPerturbationOperator hJ).smul β
 
 /-- **The compatibility condition for a Gårding form.** If `B` satisfies Gårding's inequality
 `C₀ ‖w‖² ≤ B(w, w) + β ‖J w‖²` with `C₀ > 0` and `J` compact, then for a continuous linear

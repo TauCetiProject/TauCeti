@@ -78,16 +78,15 @@ theorem exists_eventually_norm_linearCombination_sub_le_edgewiseSubdivision
   obtain ⟨N, hN⟩ := exists_nat_gt δ⁻¹
   filter_upwards [eventually_ge_atTop N] with k hk K ρ hρ p hp
   have hkδ : δ⁻¹ < k := hN.trans_le (Nat.cast_le.mpr hk)
-  have hmem (a : ρ) :
-      (fun i : σ => (p a).val i) ∈ range fun x : Convexity.StdSimplex ℝ σ => ⇑x.weights :=
-    Finset.range_standardSimplex_coordinates σ ▸ mem_range_self (p a)
   have hentries : ∀ u ∈ ρ, ∀ l, u.val l ∈ σ := by
     intro u hu l
     have hsupp := StandardSimplex.support_subset (p ⟨u, hu⟩)
     rw [hp, support_edgewisePoint] at hsupp
     exact hsupp (mem_image_of_mem _ (mem_univ l))
   simpa only [Fintype.linearCombination_apply] using
-    happrox (fun a i => (p a).val i) k⁻¹ hmem (inv_lt_of_inv_lt₀ hδ hkδ)
+    happrox (fun a i => (p a).val i) k⁻¹
+      (fun a => Finset.standardSimplex_coordinates_mem_range_weights (p a))
+      (inv_lt_of_inv_lt₀ hδ hkδ)
       (fun a b => by simpa only [hp] using
         norm_edgewisePoint_sub_edgewisePoint_le hρ a.property b.property σ)
       (fun v hv => by simpa only [Fintype.linearCombination_apply, hp] using

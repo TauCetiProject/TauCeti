@@ -158,8 +158,9 @@ noncomputable def gradingZeroEquiv : R ≃ₐ[R] W'.grading 0 :=
   AlgEquiv.ofBijective (Algebra.ofId R _) W'.bijective_algebraMap_grading_zero
 
 @[simp]
-theorem gradingZeroEquiv_apply (r : R) : W'.gradingZeroEquiv r = algebraMap R (W'.grading 0) r :=
-  W'.gradingZeroEquiv.commutes r
+theorem gradingZeroEquiv_apply (r : R) : W'.gradingZeroEquiv r = algebraMap R (W'.grading 0) r := by
+  unfold gradingZeroEquiv
+  exact AlgEquiv.ofBijective_apply _ _ r
 
 /-- The class of the homogeneous coordinate `Xᵢ` in the homogeneous coordinate ring. -/
 noncomputable abbrev coord (i : Fin 3) : W'.CoordinateRing :=

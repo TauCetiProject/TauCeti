@@ -18,6 +18,11 @@ counit of `adj₂` (the bicategorical counterparts of `CategoryTheory.unit_mateE
 `CategoryTheory.mateEquiv_counit`), and the induced equivalence on `2`-isomorphisms when `l₁ ⊣ r₁`
 and `l₂ ⊣ r₂` come from adjoint equivalences `e₁` and `e₂`.
 
+For identity adjunctions, mates preserve the underlying horizontal globular `2`-cell.
+`mateEquiv_adjunction_id` and `mateEquiv_symm_adjunction_id` give both directions with the
+unitors identifying the square boundaries. These are the bicategorical counterparts of
+`CategoryTheory.mateEquiv_adjunction_id` in `TauCeti.CategoryTheory.Adjunction.Mates`.
+
 For general adjunctions a mate of an isomorphism need not be invertible, because `mateEquiv`
 whiskers by the unit of `adj₂` and the counit of `adj₁`. When `e₁ : a ≌ b` and `e₂ : c ≌ d` are
 adjoint equivalences, the inverse equivalences `e₁.symm` and `e₂.symm` supply the inverse
@@ -26,6 +31,8 @@ inverse unit and inverse counit, giving `Equivalence.mateIsoEquiv`.
 
 ## Main definitions and results
 
+* `CategoryTheory.Bicategory.mateEquiv_adjunction_id` and
+  `CategoryTheory.Bicategory.mateEquiv_symm_adjunction_id`: mates on horizontal globular cells;
 * `CategoryTheory.Bicategory.Adjunction.mateEquiv_whiskerRight_comp`,
   `CategoryTheory.Bicategory.Adjunction.mateEquiv_comp_whiskerLeft`,
   `CategoryTheory.Bicategory.Adjunction.mateEquiv_symm_whiskerLeft_comp`,
@@ -38,13 +45,17 @@ inverse unit and inverse counit, giving `Equivalence.mateIsoEquiv`.
   `CategoryTheory.Bicategory.Adjunction.mateEquiv_counit_symm`: the unit and counit pasting
   identities characterizing `mateEquiv` and its inverse;
 * `CategoryTheory.Bicategory.Equivalence.mateIsoEquiv`: for adjoint equivalences `e₁ : a ≌ b` and
-  `e₂ : c ≌ d`, the bijection `(g ≫ e₂.hom ≅ e₁.hom ≫ h) ≃ (e₁.inv ≫ g ≅ h ≫ e₂.inv)`.
+  `e₂ : c ≌ d`, the bijection `(g ≫ e₂.hom ≅ e₁.hom ≫ h) ≃ (e₁.inv ≫ g ≅ h ≫ e₂.inv)`,
+  together with its evaluation on identity equivalences
+  (`Equivalence.mateIsoEquiv_id_rightUnitor_trans_iso_trans_leftUnitor_symm`).
 
 ## References
 
 * Niles Johnson and Donald Yau, *2-Dimensional Categories*, Oxford University Press (2021),
   [arXiv:2002.06055](https://arxiv.org/abs/2002.06055): mates and adjoint equivalences in
   bicategories.
+* A. D. Fairbanks and M. Shulman, *Doubly weak double categories*, Applied Categorical
+  Structures **34** (2026), article 26; Example 3.10: mates as a map of double categories.
 -/
 
 public section
@@ -55,7 +66,39 @@ universe w v u
 
 variable {B : Type u} [Bicategory.{w, v} B]
 
+/-- Taking mates under identity adjunctions preserves the underlying horizontal globular
+2-cell, changing only the unitors identifying its square boundaries. -/
+@[simp]
+theorem mateEquiv_adjunction_id {a b : B} {S T : a ⟶ b} (σ : S ⟶ T) :
+    mateEquiv (Adjunction.id a) (Adjunction.id b)
+        ((ρ_ S).hom ≫ σ ≫ (λ_ T).inv) =
+      (λ_ S).hom ≫ σ ≫ (ρ_ T).inv := by
+  simp only [mateEquiv_apply, Adjunction.homEquiv₁_apply, Adjunction.homEquiv₂_apply,
+    Adjunction.id]
+  bicategory
+
+/-- The inverse mate correspondence under identity adjunctions recovers the same
+horizontal globular 2-cell with the opposite boundary-unit identifications. -/
+@[simp]
+theorem mateEquiv_symm_adjunction_id {a b : B} {S T : a ⟶ b} (σ : S ⟶ T) :
+    (mateEquiv (Adjunction.id a) (Adjunction.id b)).symm
+        ((λ_ S).hom ≫ σ ≫ (ρ_ T).inv) =
+      (ρ_ S).hom ≫ σ ≫ (λ_ T).inv := by
+  apply (mateEquiv (Adjunction.id a) (Adjunction.id b)).injective
+  simp only [Equiv.apply_symm_apply, mateEquiv_adjunction_id]
+
 namespace Adjunction
+
+/-- Two 2-cells are conjugate exactly when they intertwine the specified units. -/
+theorem conjugateEquiv_eq_iff {a b : B} {l₁ l₂ : a ⟶ b} {r₁ r₂ : b ⟶ a}
+    (adj₁ : l₁ ⊣ r₁) (adj₂ : l₂ ⊣ r₂) (α : l₂ ⟶ l₁) (β : r₁ ⟶ r₂) :
+    conjugateEquiv adj₁ adj₂ α = β ↔
+      adj₂.unit ≫ α ▷ r₂ = adj₁.unit ≫ l₁ ◁ β := by
+  simp only [conjugateEquiv_apply, ← cancel_epi (ρ_ r₁).hom, Iso.hom_inv_id_assoc,
+    ← cancel_mono (λ_ r₂).inv, Category.assoc, Iso.hom_inv_id, Category.comp_id,
+    mateEquiv_eq_iff, homEquiv₁_symm_apply, homEquiv₂_apply]
+  simp
+  simp only [← Category.assoc, cancel_mono, eq_comm]
 
 section Naturality
 
@@ -274,6 +317,18 @@ lemma mateIsoEquiv_leftUnitor_trans_rightUnitor_symm (e : a ≌ b) :
     e.mateIsoEquiv e (λ_ e.hom ≪≫ (ρ_ e.hom).symm) = ρ_ e.inv ≪≫ (λ_ e.inv).symm := by
   ext
   simp
+
+/-- Taking mates of `ρ_ S ≪≫ σ ≪≫ (λ_ T).symm` along identity equivalences reverses the flanking
+unitors, giving `λ_ S ≪≫ σ ≪≫ (ρ_ T).symm`. -/
+@[simp]
+theorem mateIsoEquiv_id_rightUnitor_trans_iso_trans_leftUnitor_symm
+    {a b : B} {S T : a ⟶ b} (σ : S ≅ T) :
+    (Equivalence.id a).mateIsoEquiv (Equivalence.id b) (ρ_ S ≪≫ σ ≪≫ (λ_ T).symm) =
+      λ_ S ≪≫ σ ≪≫ (ρ_ T).symm := by
+  apply Iso.ext
+  simp only [mateIsoEquiv_apply_hom, Iso.trans_hom, Iso.symm_hom, Equivalence.id_adj]
+  -- `Equivalence.id` reduces to `𝟙` at default transparency.
+  exact mateEquiv_adjunction_id σ.hom
 
 /-- Pasting `(e₁.mateIsoEquiv e₂ α).inv` with `α.hom` and `e₂.unit.hom` recovers `e₁.unit.hom`. -/
 lemma unit_mateIsoEquiv_inv (α : g ≫ e₂.hom ≅ e₁.hom ≫ h) :

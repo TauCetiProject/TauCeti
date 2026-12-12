@@ -96,17 +96,13 @@ theorem primeCountStieltjes_apply (S : Set (HeightOneSpectrum (𝓞 K))) (x : �
     primeCountStieltjes K S x = primeCount K S x := by
   rw [primeCountStieltjes, summatoryStieltjes_apply, primeCount_apply, summatory_apply]
 
-/-- Every prime has absolute norm greater than `1`, so integrals from `1` see every prime. -/
-private theorem one_lt_absNorm_asIdeal (v : HeightOneSpectrum (𝓞 K)) :
-    (1 : ℝ) < Ideal.absNorm v.asIdeal :=
-  one_lt_two.trans_le (two_le_absNorm_asIdeal_real v)
-
 /-- **`π_S` from `ϑ_S` as a Stieltjes integral:** `π_S(x) = ∫_{(1, x]} dϑ_S(t) / log t` for every
 real cutoff `x`. -/
 theorem primeCount_eq_integral_primeThetaStieltjes (S : Set (HeightOneSpectrum (𝓞 K))) (x : ℝ) :
     primeCount K S x = ∫ t in Ioc 1 x, (Real.log t)⁻¹ ∂(primeThetaStieltjes K S).measure := by
   rw [← primeCountStieltjes_apply, primeCountStieltjes, summatoryStieltjes_apply,
-    primeThetaStieltjes, setIntegral_Ioc_summatoryStieltjes_of_lt _ _ _ one_lt_absNorm_asIdeal]
+    primeThetaStieltjes,
+    setIntegral_Ioc_summatoryStieltjes_of_lt _ _ _ (fun v ↦ by exact_mod_cast v.one_lt_absNorm)]
   refine congrArg (summatory _ · x) (funext fun v ↦ ?_)
   by_cases hv : v ∈ S
   · rw [indicator_of_mem hv, indicator_of_mem hv, Pi.one_apply, smul_eq_mul,
@@ -118,7 +114,8 @@ real cutoff `x`. -/
 theorem primeTheta_eq_integral_primeCountStieltjes (S : Set (HeightOneSpectrum (𝓞 K))) (x : ℝ) :
     primeTheta K S x = ∫ t in Ioc 1 x, Real.log t ∂(primeCountStieltjes K S).measure := by
   rw [← primeThetaStieltjes_apply, primeThetaStieltjes, summatoryStieltjes_apply,
-    primeCountStieltjes, setIntegral_Ioc_summatoryStieltjes_of_lt _ _ _ one_lt_absNorm_asIdeal]
+    primeCountStieltjes,
+    setIntegral_Ioc_summatoryStieltjes_of_lt _ _ _ (fun v ↦ by exact_mod_cast v.one_lt_absNorm)]
   refine congrArg (summatory _ · x) (funext fun v ↦ ?_)
   by_cases hv : v ∈ S
   · rw [indicator_of_mem hv, indicator_of_mem hv, Pi.one_apply, one_smul]

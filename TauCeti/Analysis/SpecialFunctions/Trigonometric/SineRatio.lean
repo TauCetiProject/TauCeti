@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 
 /-!
 # Ratios of sines and of hyperbolic sines at proportional arguments
@@ -28,6 +29,8 @@ monotonicity statements say that these comparisons grow with the curvature.
 
 * `Real.strictConvexOn_sinh_Ici`: `sinh` is strictly convex on `[0, ∞)`.
 * `Real.mul_sin_le_sin_mul`: `t * sin a ≤ sin (t * a)` for `t ∈ [0, 1]` and `a ∈ [0, π]`.
+* `Real.sqrt_two_div_two_mul_abs_mul_abs_sin_le`: an absolute sine comparison for
+  `|a * x| ≤ π / 4`, using Mathlib's `Real.cos_le_sinc`.
 * `Real.sinh_mul_le_mul_sinh`: `sinh (t * b) ≤ t * sinh b` for `t ∈ [0, 1]` and `b ≥ 0`.
 * `Real.monotoneOn_sin_mul_div_sin`: `a ↦ sin (t * a) / sin a` is monotone on `(0, π)`.
 * `Real.antitoneOn_sinh_mul_div_sinh`: `b ↦ sinh (t * b) / sinh b` is antitone on `(0, ∞)`.
@@ -50,6 +53,25 @@ theorem mul_sin_le_sin_mul {t a : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t ≤ 1) (ha�
     t * sin a ≤ sin (t * a) := by
   simpa using strictConcaveOn_sin_Icc.concaveOn.2 ⟨ha₀, ha⟩ ⟨le_rfl, pi_pos.le⟩ ht₀
     (sub_nonneg.2 ht₁) (add_sub_cancel t 1)
+
+/-- If `|a * x| ≤ π / 4`, then `|sin (a * x)|` is at least `√2 / 2 * |a| * |sin x|`. -/
+theorem sqrt_two_div_two_mul_abs_mul_abs_sin_le {a x : ℝ} (h : |a * x| ≤ π / 4) :
+    √2 / 2 * |a| * |sin x| ≤ |sin (a * x)| := by
+  rcases eq_or_ne (a * x) 0 with hz | hz
+  · rcases mul_eq_zero.mp hz with rfl | rfl <;> simp
+  have hpos : 0 < |a * x| := abs_pos.mpr hz
+  have hcos : √2 / 2 ≤ cos |a * x| := by
+    rw [← cos_pi_div_four]
+    exact cos_le_cos_of_nonneg_of_le_pi hpos.le (by linarith [pi_pos]) h
+  have hsinc := hcos.trans (cos_le_sinc (x := |a * x|) (by
+    rw [abs_abs]
+    linarith [pi_pos]))
+  rw [sinc_of_ne_zero hpos.ne', le_div_iff₀ hpos] at hsinc
+  calc
+    _ ≤ √2 / 2 * |a| * |x| := mul_le_mul_of_nonneg_left abs_sin_le_abs (by positivity)
+    _ = √2 / 2 * |a * x| := by rw [abs_mul, mul_assoc]
+    _ ≤ |sin (a * x)| := by
+      rwa [abs_sin_eq_sin_abs_of_abs_le_pi (by linarith [pi_pos])]
 
 /-- For `t ∈ [0, 1]` and `b ≥ 0`, `sinh (t * b) ≤ t * sinh b`. -/
 theorem sinh_mul_le_mul_sinh {t b : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t ≤ 1) (hb : 0 ≤ b) :

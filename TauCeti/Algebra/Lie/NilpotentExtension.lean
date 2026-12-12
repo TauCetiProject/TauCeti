@@ -107,7 +107,7 @@ theorem smul_add_mem_lieSpan_insert (H : LieSubalgebra R L) {y : L}
 No normalizing hypothesis is needed. -/
 theorem lt_lieSpan_insert (H : LieSubalgebra R L) {y : L} (hy : y ∉ H) :
     H < lieSpan R L (insert y (H : Set L)) :=
-  IsConcreteLE.lt_iff_le_and_exists.mpr
+  lt_iff_le_and_exists_mem_notMem.mpr
     ⟨fun _ hh => subset_lieSpan (Set.mem_insert_of_mem _ hh),
       y, subset_lieSpan (Set.mem_insert _ _), hy⟩
 

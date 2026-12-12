@@ -8,6 +8,8 @@ module
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Sum
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Reindex
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # The topology of the matrix symplectic group
@@ -30,6 +32,7 @@ matrices.
 * `Matrix.isClosed_symplecticGroup`: the matrix symplectic group is closed over any `T₁`
   topological commutative ring.
 * `TauCeti.isClosed_GLSymplectic`: the symplectic subgroup of the general linear group is closed.
+* `TauCeti.isClosed_GLSymplecticFin`: so is its `Fin (n + n)` version.
 * `TauCeti.GLSymplectic.symplecticGroupContinuousMulEquiv`: the canonical equivalence for
   the matrix and unit subspace topologies.
 * `Continuous.matrix_symplecticSum` and `TauCeti.GLSymplectic.continuous_sum`: the symplectic
@@ -72,6 +75,13 @@ theorem isClosed_GLSymplectic :
     Set.ext fun _ => GLSymplectic.mem_iff_mem_symplecticGroup
   rw [hpre]
   exact (Matrix.isClosed_symplecticGroup l R).preimage Units.continuous_val
+
+/-- The `Fin (n + n)` symplectic subgroup `TauCeti.GLSymplecticFin` is closed: it is the image of
+the closed `TauCeti.GLSymplectic` under the reindexing homeomorphism. -/
+theorem isClosed_GLSymplecticFin (n : ℕ) :
+    IsClosed (GLSymplecticFin n R : Set (GL (Fin (n + n)) R)) := by
+  rw [GLSymplecticFin_eq_map_reindexGL]
+  exact Equiv.isClosed_map_reindexGL (isClosed_GLSymplectic (Fin n) R)
 
 end TauCeti
 
@@ -158,5 +168,17 @@ theorem coe_symplecticGroupContinuousMulEquiv_symm (A : GLSymplectic l R) :
     ((symplecticGroupContinuousMulEquiv l R).symm A : Matrix (l ⊕ l) (l ⊕ l) R) =
       ((A : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) :=
   coe_mulEquivSymplecticGroup l R A
+
+/-- The underlying matrix map of the symplectic subgroup is a closed embedding into the matrices:
+its topology is the entrywise one and its image, the matrix symplectic group, is closed. -/
+theorem isClosedEmbedding_coe [T1Space R] :
+    Topology.IsClosedEmbedding fun A : GLSymplectic l R ↦
+      ((A : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) := by
+  have h : (fun A : GLSymplectic l R ↦ ((A : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R)) =
+      Subtype.val ∘ (symplecticGroupContinuousMulEquiv l R).symm :=
+    funext fun A ↦ (coe_symplecticGroupContinuousMulEquiv_symm l R A).symm
+  rw [h]
+  exact (Matrix.isClosed_symplecticGroup l R).isClosedEmbedding_subtypeVal.comp
+    (symplecticGroupContinuousMulEquiv l R).symm.toHomeomorph.isClosedEmbedding
 
 end TauCeti.GLSymplectic

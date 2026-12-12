@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Gluing.Basic
 
 import TauCeti.Geometry.Manifold.Distribution.IntegralManifold.Overlap
 import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # The intrinsic topology of integral plaques
@@ -204,7 +205,7 @@ theorem isIntegralManifold_ofTopology [Nonempty M] (hcover : ∀ x, ∃ i y, f i
       ((hcomp i).symm ▸ (hf i).isImmersion.isImmersionAt y)
   · intro x
     obtain ⟨i, y, rfl⟩ := hcov x
-    have hder := (hlocal i y).range_mfderiv_comp (K := I)
+    have hder := (hlocal i y).range_mfderiv_comp (I' := I)
       (g := WithTopology.ofTopology (t := t))
       (by exact_mod_cast (ne_of_gt (zero_lt_one.trans_le hm)))
     rw [hcomp i] at hder

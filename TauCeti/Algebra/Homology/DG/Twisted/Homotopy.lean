@@ -32,12 +32,21 @@ one of `TauCeti.Algebra.Homology.DG.Twisted.Complex`.
 * `TauCeti.homotopyMap h ℳ`: the map `(P → M) →ₗ[R] (Q → M)` of a matrix `h`.
 * `TauCeti.ParametrizedCocycle ν₀ ν₁`: parametrized cocycles between continuation cocycles, and
   `TauCeti.ParametrizedCocycle.ofEq`: the zero parametrized cocycle between equal ones.
+* `TauCeti.ParametrizedCocycle.symm`, `TauCeti.ParametrizedCocycle.trans`: parametrized cocycles
+  reverse and compose, so being joined by one is an equivalence relation.
+* `TauCeti.ParametrizedCocycle.compRight`, `TauCeti.ParametrizedCocycle.compLeft`: parametrized
+  cocycles compose with continuation cocycles on either side.
 
 ## Main results
 
 * `TauCeti.homotopyMap_mem_twistedTotalGrading`: the homotopy map lowers the total degree by one.
+* `TauCeti.parametrized_iff_map`: the parametrized equation in matrix form,
+  `d h = ν₁ - ν₀ + τ(mP) h + τ(h) mQ` with the sign twist `τ`.
 * `TauCeti.homotopyMap_twistedDifferential`: the chain homotopy identity
   `Ψ¹ - Ψ⁰ = D⁻ ∘ 𝔥 + 𝔥 ∘ D⁺` for a differential graded right module.
+* `TauCeti.homotopyMap_mem_twistedIndexFiltration`,
+  `TauCeti.ParametrizedCocycle.h_eq_zero_of_add_one_lt_of_nonpos`: over an algebra concentrated in
+  degrees `≤ 0`, the homotopy map raises the index filtration by at most one.
 
 ## References
 
@@ -53,7 +62,7 @@ open DirectSum MulOpposite
 
 namespace TauCeti
 
-universe uR uA uM uP uQ
+universe uR uA uM uP uQ uS uT
 
 section Map
 
@@ -151,6 +160,27 @@ theorem homotopyMap_mem_twistedTotalGrading (hh : ∀ x y, h x y ∈ 𝒜 (indQ 
 
 end Homogeneity
 
+section Filtration
+
+variable [CommRing R] [Semiring A] [AddCommMonoid M] [Module R M] [Module Aᵐᵒᵖ M]
+  [SMulCommClass R Aᵐᵒᵖ M] {ℳ : ℤ → Submodule R M} [DirectSum.Decomposition ℳ]
+
+/-- The homotopy map of a matrix with no entries raising the index by more than `s` raises the
+index filtration by at most `s`: it sends families supported in indices `≤ p` to families
+supported in indices `≤ p + s`. -/
+theorem homotopyMap_mem_twistedIndexFiltration {s : ℤ} (hh : ∀ x y, ind x + s < indQ y → h x y = 0)
+    {p : ℤ} {f : P → M} (hf : f ∈ twistedIndexFiltration (R := R) ind p) :
+    homotopyMap h ℳ f ∈ twistedIndexFiltration (R := R) indQ (p + s) := by
+  rw [mem_twistedIndexFiltration_iff] at hf ⊢
+  intro y hy
+  rw [homotopyMap_apply]
+  refine Finset.sum_eq_zero fun x _ ↦ ?_
+  rcases le_or_gt (ind x) p with hx | hx
+  · rw [hh x y (by omega), MulOpposite.op_zero, zero_smul]
+  · rw [hf x hx, map_zero, smul_zero]
+
+end Filtration
+
 variable [CommRing R] [Ring A] [Algebra R A]
   [AddCommGroup M] [Module R M] [Fintype Q]
   [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M] [SMulCommClass R Aᵐᵒᵖ M]
@@ -234,6 +264,32 @@ theorem homotopyMap_twistedDifferential (hh : ∀ x y, h x y ∈ 𝒜 (indQ y - 
 
 end Properties
 
+/-! ### The matrix form of the parametrized equation -/
+
+section MatrixForm
+
+variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
+  {P : Type uP} {Q : Type uQ} {ind : P → ℤ} {indQ : Q → ℤ} [Fintype P] [Fintype Q]
+  {d : A →ₗ[R] A}
+
+/-- The parametrized equation, in matrix form: `d h = ν₁ - ν₀ + τ(mP) h + τ(h) mQ`, where `τ` is
+the sign twist `Matrix.signTwist`. -/
+theorem parametrized_iff_map (h ν₀ ν₁ : Matrix P Q A) (mP : Matrix P P A) (mQ : Matrix Q Q A) :
+    (∀ x y, d (h x y) = ν₁ x y - ν₀ x y +
+      ∑ z, (ind x - ind z).negOnePow • (mP x z * h z y) +
+      ∑ z, (ind x - indQ z).negOnePow • (h x z * mQ z y)) ↔
+      h.map d = ν₁ - ν₀ + mP.signTwist ind ind * h + h.signTwist ind indQ * mQ := by
+  rw [← Matrix.ext_iff]
+  refine forall_congr' fun x ↦ forall_congr' fun y ↦ ?_
+  have hsign : ∀ z, (ind x - ind z).negOnePow = (ind z - ind x).negOnePow := fun z ↦ by
+    rw [← neg_sub, Int.negOnePow_neg]
+  have hsign' : ∀ z, (ind x - indQ z).negOnePow = (indQ z - ind x).negOnePow := fun z ↦ by
+    rw [← neg_sub, Int.negOnePow_neg]
+  simp only [Matrix.map_apply, Matrix.add_apply, Matrix.sub_apply, Matrix.mul_apply,
+    Matrix.signTwist_apply, smul_mul_assoc, hsign, hsign']
+
+end MatrixForm
+
 /-! ### Parametrized cocycles -/
 
 section Cocycle
@@ -282,6 +338,14 @@ def ofEq (hν : ν₀ = ν₁) : ParametrizedCocycle ν₀ ν₁ where
 theorem ofEq_h (hν : ν₀ = ν₁) : (ofEq hν).h = 0 :=
   (rfl)
 
+/-- Over an algebra concentrated in cohomological degrees `≤ 0`, a parametrized cocycle has no
+entries raising the index by more than one: `h x y` has degree `indQ y - ind x - 1`. -/
+theorem h_eq_zero_of_add_one_lt_of_nonpos (η : ParametrizedCocycle ν₀ ν₁)
+    (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥) {x : P} {y : Q} (hxy : ind x + 1 < indQ y) : η.h x y = 0 := by
+  have hη := η.mem_graded x y
+  rw [h𝒜 _ (by omega)] at hη
+  exact (Submodule.mem_bot R).1 hη
+
 variable [GradedAlgebra 𝒜]
 
 section Homogeneity
@@ -317,5 +381,125 @@ theorem homotopyMap_twistedDifferential (η : ParametrizedCocycle ν₀ ν₁)
 end ParametrizedCocycle
 
 end Cocycle
+
+/-! ### Reversing, composing and whiskering parametrized cocycles -/
+
+section Operations
+
+variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
+  {P : Type uP} {Q : Type uQ} {S : Type uS} {T : Type uT}
+  {ind : P → ℤ} {indQ : Q → ℤ} {indS : S → ℤ} {indT : T → ℤ}
+  [Fintype P] [Fintype Q] [Fintype S] [Fintype T] {𝒜 : ℤ → Submodule R A} {d : A →ₗ[R] A}
+  {mP : TwistingCocycle 𝒜 d P ind} {mQ : TwistingCocycle 𝒜 d Q indQ}
+  {mS : TwistingCocycle 𝒜 d S indS} {mT : TwistingCocycle 𝒜 d T indT}
+
+namespace ParametrizedCocycle
+
+variable {ν₀ ν₁ ν₂ : ContinuationCocycle mP mQ}
+
+/-- The parametrized equation of a parametrized cocycle, in matrix form. -/
+theorem map_eq (η : ParametrizedCocycle ν₀ ν₁) :
+    (Matrix.of η.h).map d = Matrix.of ν₁.ν - Matrix.of ν₀.ν +
+      (Matrix.of mP.m).signTwist ind ind * Matrix.of η.h +
+        (Matrix.of η.h).signTwist ind indQ * Matrix.of mQ.m :=
+  (parametrized_iff_map _ _ _ _ _).1 η.parametrized
+
+/-- **Parametrized cocycles reverse**: the negative of a parametrized cocycle from `ν₀` to `ν₁` is
+a parametrized cocycle from `ν₁` to `ν₀`. -/
+def symm (η : ParametrizedCocycle ν₀ ν₁) : ParametrizedCocycle ν₁ ν₀ where
+  h := -η.h
+  mem_graded x y := neg_mem (η.mem_graded x y)
+  parametrized x y := by
+    simp only [Pi.neg_apply, map_neg, η.parametrized x y, mul_neg, neg_mul, smul_neg,
+      Finset.sum_neg_distrib]
+    abel
+
+@[simp]
+theorem symm_h (η : ParametrizedCocycle ν₀ ν₁) : η.symm.h = -η.h :=
+  (rfl)
+
+/-- **Parametrized cocycles compose**: the sum of parametrized cocycles from `ν₀` to `ν₁` and from
+`ν₁` to `ν₂` is a parametrized cocycle from `ν₀` to `ν₂`. -/
+def trans (η₁ : ParametrizedCocycle ν₀ ν₁) (η₂ : ParametrizedCocycle ν₁ ν₂) :
+    ParametrizedCocycle ν₀ ν₂ where
+  h := η₁.h + η₂.h
+  mem_graded x y := add_mem (η₁.mem_graded x y) (η₂.mem_graded x y)
+  parametrized x y := by
+    simp only [Pi.add_apply, map_add, η₁.parametrized x y, η₂.parametrized x y, mul_add, add_mul,
+      smul_add, Finset.sum_add_distrib]
+    abel
+
+@[simp]
+theorem trans_h (η₁ : ParametrizedCocycle ν₀ ν₁) (η₂ : ParametrizedCocycle ν₁ ν₂) :
+    (η₁.trans η₂).h = η₁.h + η₂.h :=
+  (rfl)
+
+variable [GradedAlgebra 𝒜] (hA : IsDGAlgebra 𝒜 d)
+
+/-- **Composing on the right with a continuation cocycle**: a parametrized cocycle `η` from `ν₀`
+to `ν₁` gives the parametrized cocycle `η μ` from `ν₀ μ` to `ν₁ μ`. -/
+def compRight (η : ParametrizedCocycle ν₀ ν₁) (μ : ContinuationCocycle mQ mS) :
+    ParametrizedCocycle (ν₀.comp hA μ) (ν₁.comp hA μ) where
+  h := Matrix.of η.h * Matrix.of μ.ν
+  mem_graded x y := by
+    rw [sub_sub]
+    exact matMul_mem_graded (ind := fun x ↦ ind x + 1) η.h μ.ν
+      (fun x y ↦ by rw [← sub_sub]; exact η.mem_graded x y) μ.mem_graded x y
+  parametrized := by
+    refine (parametrized_iff_map (d := d) (ind := ind) (indQ := indS)
+      (Matrix.of η.h * Matrix.of μ.ν) (ν₀.comp hA μ).ν (ν₁.comp hA μ).ν
+      (Matrix.of mP.m) (Matrix.of mS.m)).2 ?_
+    have hshift : (Matrix.of η.h).signTwist (fun x ↦ ind x + 1) indQ =
+        -(Matrix.of η.h).signTwist ind indQ := by
+      ext x y
+      rw [Matrix.signTwist_apply, Matrix.neg_apply, Matrix.signTwist_apply,
+        Int.negOnePow_eq_neg_of_odd_sub (b := indQ y - ind x) ⟨-1, by ring⟩, Units.neg_smul]
+    rw [hA.map_mul_matrix_of_mem (f := fun x ↦ ind x + 1) (g := indQ)
+        (fun x y ↦ by rw [← sub_sub]; exact η.mem_graded x y), η.map_eq,
+      (continuation_iff_map (Matrix.of μ.ν) (Matrix.of mQ.m) (Matrix.of mS.m)).1 μ.continuation,
+      hshift, ContinuationCocycle.comp_ν, ContinuationCocycle.comp_ν,
+      Matrix.signTwist_mul _ _ ind indQ indS]
+    simp only [Matrix.add_mul, Matrix.sub_mul, Matrix.mul_sub, Matrix.neg_mul, Matrix.mul_assoc]
+    abel
+
+@[simp]
+theorem compRight_h (η : ParametrizedCocycle ν₀ ν₁) (μ : ContinuationCocycle mQ mS) :
+    (η.compRight hA μ).h = Matrix.of η.h * Matrix.of μ.ν :=
+  (rfl)
+
+/-- **Composing on the left with a continuation cocycle**: a parametrized cocycle `η` from `ν₀` to
+`ν₁` gives the parametrized cocycle `τ(μ) η` from `μ ν₀` to `μ ν₁`, where `τ` is the sign twist. -/
+def compLeft (η : ParametrizedCocycle ν₀ ν₁) (μ : ContinuationCocycle mT mP) :
+    ParametrizedCocycle (μ.comp hA ν₀) (μ.comp hA ν₁) where
+  h := (Matrix.of μ.ν).signTwist indT ind * Matrix.of η.h
+  mem_graded x y := by
+    rw [sub_right_comm]
+    exact matMul_mem_graded (indS := fun y ↦ indQ y - 1) _ η.h
+      (Matrix.signTwist_apply_mem (F := Matrix.of μ.ν) μ.mem_graded)
+      (fun w y ↦ by rw [sub_right_comm]; exact η.mem_graded w y) x y
+  parametrized := by
+    refine (parametrized_iff_map (d := d) (ind := indT) (indQ := indQ)
+      ((Matrix.of μ.ν).signTwist indT ind * Matrix.of η.h) (μ.comp hA ν₀).ν (μ.comp hA ν₁).ν
+      (Matrix.of mT.m) (Matrix.of mQ.m)).2 ?_
+    rw [hA.map_mul_matrix_of_mem (f := indT) (g := ind)
+        (Matrix.signTwist_apply_mem (F := Matrix.of μ.ν) μ.mem_graded),
+      Matrix.signTwist_signTwist, Matrix.map_signTwist,
+      (continuation_iff_map (Matrix.of μ.ν) (Matrix.of mT.m) (Matrix.of mP.m)).1 μ.continuation,
+      Matrix.signTwist_sub, Matrix.signTwist_mul (Matrix.of mT.m) (Matrix.of μ.ν) indT indT ind,
+      Matrix.signTwist_mul ((Matrix.of μ.ν).signTwist indT ind) (Matrix.of mP.m) indT ind ind,
+      Matrix.signTwist_signTwist, η.map_eq, ContinuationCocycle.comp_ν, ContinuationCocycle.comp_ν,
+      Matrix.signTwist_mul ((Matrix.of μ.ν).signTwist indT ind) (Matrix.of η.h) indT ind indQ,
+      Matrix.signTwist_signTwist]
+    simp only [Matrix.sub_mul, Matrix.mul_add, Matrix.mul_sub, Matrix.mul_assoc]
+    abel
+
+@[simp]
+theorem compLeft_h (η : ParametrizedCocycle ν₀ ν₁) (μ : ContinuationCocycle mT mP) :
+    (η.compLeft hA μ).h = (Matrix.of μ.ν).signTwist indT ind * Matrix.of η.h :=
+  (rfl)
+
+end ParametrizedCocycle
+
+end Operations
 
 end TauCeti

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.CellChainSystem
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ContinuationChainSystem
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.Basic
 
@@ -29,41 +30,49 @@ continuation trajectories of a homotopy of Morse functions, of dimension `ind x 
 the spaces of trajectories of a one-parameter family of such homotopies, of dimension
 `ind x - indQ y + 1`. Their push-forwards are the continuation cocycles relating the
 Barraud–Cornea cocycles of two choices of data, and the parametrized cocycles showing that the
-resulting continuation maps do not depend on the homotopy, up to chain homotopy.
+resulting continuation maps do not depend on the homotopy, up to chain homotopy. Finally, cell
+chain systems (`TauCeti.CellChainSystem.IsRepresenting`) represent classes of the compactified
+unstable manifolds `U x` of the critical points, of dimension `ind x`, relative to their
+boundaries; their push-forwards into the Moore paths of the base solve the cocycle equation of the
+Barraud–Cornea cocycle, which is how the DG Morse complex with coefficients in the chains on a
+fibre is compared with the chains on the total space.
 
-All three are constructed by the same induction on the dimension
+All four are constructed by the same induction on the dimension
 (`TauCeti.exists_forall_cubicalChainDifferential_eq_and_isRepresentingChain`): the boundary of
 each chain is prescribed by a sum `F s x y` of products of chains of smaller dimension. Once the
 chains of the pairs of smaller dimension are chosen, suppose that `F s x y` is a cycle of
 `A x y` whose class there is the image of `μ x y` under the connecting morphism
 `H_{m+1}(M x y, A x y) → H_m(A x y)`. Then the relative class lifts to a chain whose boundary is
 exactly `F s x y` (`TopPair.exists_boundary_eq_of_cubicalHomologyδ_eq`). When the composition
-maps are associative, the twisting, continuation and parametrized sums are cycles of the ambient
-space (`TauCeti.cubicalChainDifferential_twistingChainSum`,
+maps are associative, the twisting, continuation, parametrized and cell sums are cycles of the
+ambient space (`TauCeti.cubicalChainDifferential_twistingChainSum`,
 `TauCeti.cubicalChainDifferential_continuationChainSum`,
-`TauCeti.cubicalChainDifferential_parametrizedChainSum`), so what has to be checked is that they
+`TauCeti.cubicalChainDifferential_parametrizedChainSum`,
+`TauCeti.cubicalChainDifferential_cellChainSum`), so what has to be checked is that they
 are supported in the boundary and have the right class there. This **gluing condition** is the
 only input: for fundamental classes of manifolds with corners whose boundary is glued from the
 products of the lower-dimensional spaces, it says that the signed sum of the products of
 fundamental chains of the faces is a fundamental cycle of the boundary, since the connecting
 morphism sends the fundamental class rel boundary to the fundamental class of the boundary. In
 dimension zero there is no condition: every class of `H₀` is represented by a `0`-chain, and the
-prescribed boundary vanishes for degree reasons.
+prescribed boundary vanishes for degree reasons. A cell chain system is a family indexed by the
+cells alone, which the induction treats as the pairs `(x, ())`.
 
 ## Main definitions
 
 * `TauCeti.TwistingChainSystem.IsRepresenting`,
   `TauCeti.ContinuationChainSystem.IsRepresenting`,
-  `TauCeti.ParametrizedChainSystem.IsRepresenting`: a twisting, continuation or parametrized
-  chain system whose chains represent prescribed relative classes, in the sense of
-  `TauCeti.IsRepresentingChain`.
+  `TauCeti.ParametrizedChainSystem.IsRepresenting`, `TauCeti.CellChainSystem.IsRepresenting`: a
+  twisting, continuation, parametrized or cell chain system whose chains represent prescribed
+  relative classes, in the sense of `TauCeti.IsRepresentingChain`.
 
 ## Main results
 
 * `TauCeti.TwistingChainSystem.exists_isRepresenting`,
   `TauCeti.ContinuationChainSystem.exists_isRepresenting`,
-  `TauCeti.ParametrizedChainSystem.exists_isRepresenting`: under the gluing condition, a
-  twisting, continuation or parametrized chain system representing the classes `μ` exists.
+  `TauCeti.ParametrizedChainSystem.exists_isRepresenting`,
+  `TauCeti.CellChainSystem.exists_isRepresenting`: under the gluing condition, a twisting,
+  continuation, parametrized or cell chain system representing the prescribed classes exists.
 * `TauCeti.TwistingChainSystem.exists_isRepresenting_of_sub_le_one`: when all index differences
   are at most one, every family of classes is represented.
 * `TauCeti.TwistingChainSystem.IsRepresenting.map`: the push-forward of a representing chain
@@ -74,7 +83,7 @@ prescribed boundary vanishes for degree reasons.
 * J.-F. Barraud, O. Cornea, *Lagrangian intersections and the Serre spectral sequence*, Ann. of
   Math. 166 (2007), 657–722, Section 2 and Appendix A.
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
-  coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapters 5 and 6.
+  coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapters 5–7.
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
   Applications to cotangent bundles*, arXiv:2404.07953, §1.4, Definitions 1.10 and 1.11.
 -/
@@ -184,12 +193,8 @@ theorem TwistingChainSystem.IsRepresenting.map {M' : P → P → TopCat.{u}}
       (TopPair.cubicalChainComplexMap k (TopPair.ofSubsetMap (TopCat.ofHom (g x y)) (hgA x y)))
         (ind x - ind y - 1).toNat).hom (μ x y) := by
   intro x y hxy
-  obtain ⟨c, hc, hrep⟩ := (isRepresentingChain_iff _ _).1 (hS x y hxy)
-  refine (isRepresentingChain_iff _ _).2 ⟨_, ?_,
-    hrep.map (TopPair.ofSubsetMap (TopCat.ofHom (g x y)) (hgA x y))⟩
-  rw [map_chain, ← hc, cubicalChainSumMap_lof, TopPair.ofSubsetMap_fst]
-  -- The map of ambient spaces is `g x y`, read as a morphism of `TopCat` between `TopCat.of`s.
-  rfl
+  rw [map_chain]
+  exact (hS x y hxy).map (TopCat.ofHom (g x y)) (hgA x y)
 
 end Twisting
 
@@ -360,5 +365,71 @@ theorem ParametrizedChainSystem.exists_isRepresenting
   exact ⟨⟨h, hh, fun x y ↦ (hd x y).1⟩, fun x y hxy ↦ (hd x y).2 (by omega)⟩
 
 end Parametrized
+
+/-! ### Representing cell chain systems -/
+
+section Cell
+
+variable {P : Type*} [Fintype P] {ind : P → ℤ} {M : P → P → Type*}
+  [∀ x y, TopologicalSpace (M x y)] {ι : ∀ x y z, C(M x y × M y z, M x z)} {U : P → TopCat.{u}}
+  {κ : ∀ x y, C(M x y × U y, U x)} {k : Type u} [CommRing k] {S : TwistingChainSystem ind ι k}
+  {B : ∀ x, Set (U x)}
+
+namespace CellChainSystem
+
+variable (B) in
+/-- A cell chain system **represents** the classes `ν x` of the relative cubical homology
+`H_{ind x}(U x, B x)` when the chain of every cell `x` with `0 ≤ ind x` represents `ν x`. When
+`U x` is the compactified unstable manifold of a critical point `x` of a Morse function, `B x` its
+boundary and `ν x` its fundamental class rel boundary, the push-forwards of these chains to the
+Moore paths of the manifold solve the cocycle equation of the Barraud–Cornea cocycle. -/
+def IsRepresenting (C : CellChainSystem κ S)
+    (ν : ∀ x, ((TopPair.ofSubset (B x)).cubicalChainComplex k).homology (ind x).toNat) : Prop :=
+  ∀ x, 0 ≤ ind x → IsRepresentingChain (C.chain x) (ν x)
+
+theorem isRepresenting_iff (C : CellChainSystem κ S)
+    (ν : ∀ x, ((TopPair.ofSubset (B x)).cubicalChainComplex k).homology (ind x).toNat) :
+    C.IsRepresenting B ν ↔ ∀ x, 0 ≤ ind x → IsRepresentingChain (C.chain x) (ν x) :=
+  Iff.rfl
+
+end CellChainSystem
+
+variable {ν : ∀ x, ((TopPair.ofSubset (B x)).cubicalChainComplex k).homology (ind x).toNat}
+
+variable (κ S) in
+/-- **Existence of representing cell chain systems.** Let `S` be a twisting chain system and let
+`ν x` be classes of the relative cubical homology `H_{ind x}(U x, B x)` satisfying the **gluing
+condition**: whenever a family of chains `σ` of the cohomological degrees `-ind x` satisfies the
+equation `∂ σ y = Σ_z κ_* (s y z × σ z)` of a cell chain system and represents the classes `ν` at
+the cells `y` of smaller index than `x`, where `ind x = m + 1`, its cell sum at `x` is the image of
+an `m`-cycle of `B x` whose class is the image of `ν x` under the connecting morphism
+`H_{m+1}(U x, B x) → H_m(B x)`. Then some cell chain system over `S` represents the classes `ν`.
+
+In index zero no condition is needed. For associative composition maps the cell sum is a cycle of
+`U x` (`TauCeti.cubicalChainDifferential_cellChainSum`), and for fundamental classes rel boundary
+of manifolds with corners, the gluing condition says that the sum of the products of the chains of
+the boundary faces `M x y × U y` is a fundamental cycle of the boundary `B x`. -/
+theorem CellChainSystem.exists_isRepresenting
+    (hglue : ∀ (σ : ∀ x, normalizedCubicalChainAlgebra (U x) k) (x : P) (m : ℕ)
+      (hm : ind x = m + 1),
+      (∀ x, σ x ∈ cubicalChainGrading (U x) k (-ind x)) →
+      (∀ x', ind x' < ind x →
+        cubicalChainDifferential (U x') k (σ x') = cellChainSum κ k S.chain σ x' ∧
+          (0 ≤ ind x' → IsRepresentingChain (σ x') (ν x'))) →
+      IsRepresentingCycle (cellChainSum κ k S.chain σ x)
+        (((TopPair.ofSubset (B x)).cubicalHomologyδ k (ind x).toNat m).hom (ν x))) :
+    ∃ C : CellChainSystem κ S, C.IsRepresenting B ν := by
+  -- The cells are the pairs `(x, ())` of the induction over pairs, in degree `-ind x`.
+  obtain ⟨σ, hσ, h⟩ := exists_forall_cubicalChainDifferential_eq_and_isRepresentingChain
+    (N := fun x (_ : Unit) ↦ U x) (A := fun x _ ↦ B x) (deg := fun x _ ↦ -ind x)
+    (n := fun x _ ↦ (ind x).toNat) (F := fun σ x _ ↦ cellChainSum κ k S.chain (σ · ()) x)
+    (μ := fun x _ ↦ ν x) (fun x _ h ↦ by omega)
+    (fun σ σ' x _ _ _ h ↦ cellChainSum_congr S.mem_graded fun y hy ↦ h y () (by omega))
+    (fun σ x _ hσ h ↦ cellChainSum_eq_zero_of_nonpos S.mem_graded (hσ · ()) (by omega))
+    (fun σ x _ m hm _ hσ hd ↦ hglue (σ · ()) x m (by omega) (hσ · ()) fun x' h ↦
+      ⟨(hd x' () (by omega)).1, fun h' ↦ (hd x' () (by omega)).2 (by omega)⟩)
+  exact ⟨⟨(σ · ()), (hσ · ()), fun x ↦ (h x ()).1⟩, fun x hx ↦ (h x ()).2 (by omega)⟩
+
+end Cell
 
 end TauCeti

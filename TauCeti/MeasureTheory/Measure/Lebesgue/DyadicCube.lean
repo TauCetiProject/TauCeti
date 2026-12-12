@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Covering.DensityTheorem
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import Mathlib.MeasureTheory.Function.Floor
 
 /-!
 # Dyadic cubes in `ι → ℝ`
@@ -38,6 +39,8 @@ Mathlib's differentiation theorem along closed balls with moving centres.
 * `TauCeti.dyadicIndex_add_one`, `TauCeti.dyadicCube_subset_dyadicCube`,
   `TauCeti.dyadicCube_subset_or_disjoint`, `TauCeti.disjoint_dyadicCube`: the nesting of the
   dyadic levels.
+* `TauCeti.isPiSystem_dyadicCube`: the dyadic cubes form a π-system. They generate the Borel
+  σ-algebra (`TauCeti.generateFrom_shiftedDyadicCube` with the zero shift).
 * `TauCeti.closure_dyadicCube`: the closure of a dyadic cube is a closed sup-norm ball.
 * `TauCeti.ball_subset_dyadicCube`: a dyadic cube contains the open sup-norm ball of half its side
   length around its centre.
@@ -47,6 +50,9 @@ Mathlib's differentiation theorem along closed balls with moving centres.
   times the side of `Q` that meets `Q` contains `Q` once its radius is doubled.
 * `TauCeti.volume_dyadicCube`, `TauCeti.volume_dyadicCube_add_one`: a cube of level `k` has
   volume `(2ᵏ)ⁿ`, so its parent is `2ⁿ` times larger.
+* `TauCeti.map_volume_floor_div`: more generally, the cells `∏ᵢ [mᵢ r, (mᵢ + 1) r)` of side `r`
+  all have volume `rⁿ`: the map `x ↦ (⌊xᵢ / r⌋)ᵢ` carries Lebesgue measure to `rⁿ` times counting
+  measure.
 * `TauCeti.volume_closedBall_dyadicCube_le`, `TauCeti.volume_ball_dyadicCube_le`: the concentric
   cube of `c` times the side, a sup-norm ball, has at most `cⁿ` times the volume.
 * `TauCeti.exists_forall_lt_of_mul_volume_dyadicCube_lt`: in positive dimension, the dyadic cubes
@@ -164,6 +170,18 @@ theorem dyadicCube_subset_or_disjoint (hjk : j ≤ k) (m m' : ι → ℤ) :
   rintro ⟨x, hxj, hxk⟩
   rw [← mem_dyadicCube.1 hxk]
   exact dyadicCube_subset_dyadicCube hjk hxj
+
+/-- The dyadic cubes of all levels form a π-system: two dyadic cubes that meet are nested, so
+their intersection is one of them. -/
+theorem isPiSystem_dyadicCube : IsPiSystem {s : Set (ι → ℝ) | ∃ k m, dyadicCube k m = s} := by
+  rintro _ ⟨j, m, rfl⟩ _ ⟨k, m', rfl⟩ hne
+  rcases le_total j k with hjk | hkj
+  · rcases dyadicCube_subset_or_disjoint hjk m m' with h | h
+    · exact ⟨j, m, (inter_eq_left.2 h).symm⟩
+    · exact absurd h.inter_eq hne.ne_empty
+  · rcases dyadicCube_subset_or_disjoint hkj m' m with h | h
+    · exact ⟨k, m', (inter_eq_right.2 h).symm⟩
+    · exact absurd (inter_comm _ _ ▸ h.inter_eq) hne.ne_empty
 
 /-- **Maximal dyadic cubes.** In a family `T` of dyadic cubes, recorded by level and position, whose
 levels are bounded above, the cubes maximal for inclusion form a pairwise disjoint subfamily `T'`,
@@ -285,6 +303,25 @@ theorem volume_dyadicCube_ne_top (k : ℤ) (m : ι → ℤ) : volume (dyadicCube
 theorem volume_dyadicCube_add_one (k : ℤ) (m m' : ι → ℤ) :
     volume (dyadicCube (k + 1) m') = 2 ^ Fintype.card ι * volume (dyadicCube k m) := by
   simp [volume_dyadicCube, zpow_add_one₀, mul_pow, ENNReal.ofReal_mul, mul_comm]
+
+/-- **The cells of side `r` all have volume `rⁿ`.** For `r > 0`, the map `x ↦ (⌊xᵢ / r⌋)ᵢ`,
+sending a point to the position of the cell `∏ᵢ [mᵢ r, (mᵢ + 1) r)` containing it, carries
+Lebesgue measure on `ι → ℝ` to `rⁿ` times counting measure on `ι → ℤ`. For `r = 2ᵏ` the map is
+`TauCeti.dyadicIndex k`. -/
+theorem map_volume_floor_div {r : ℝ} (hr : 0 < r) :
+    (volume : Measure (ι → ℝ)).map (fun x i ↦ ⌊x i / r⌋) =
+      ENNReal.ofReal (r ^ Fintype.card ι) • Measure.count := by
+  have hmeas : Measurable fun (x : ι → ℝ) (i : ι) ↦ ⌊x i / r⌋ :=
+    .of_eval fun i ↦ Int.measurable_floor.comp (by fun_prop)
+  refine Measure.ext_of_singleton fun m ↦ ?_
+  have hpre : (fun (x : ι → ℝ) (i : ι) ↦ ⌊x i / r⌋) ⁻¹' {m} =
+      univ.pi fun i ↦ Ico ((m i : ℝ) * r) ((m i + 1) * r) := by
+    ext x
+    simp only [mem_preimage, mem_singleton_iff, funext_iff, mem_univ_pi, mem_Ico,
+      Int.floor_eq_iff, le_div_iff₀ hr, div_lt_iff₀ hr]
+  rw [Measure.map_apply hmeas (measurableSet_singleton m), smul_apply, Measure.count_singleton,
+    smul_eq_mul, mul_one, hpre, Real.volume_pi_Ico]
+  simp [add_one_mul, ENNReal.ofReal_pow hr.le]
 
 /-- The closed sup-norm ball about the centre of a dyadic cube of level `k` whose radius is `c`
 times half the side of the cube, the concentric cube of `c` times its side, has at most `cⁿ` times

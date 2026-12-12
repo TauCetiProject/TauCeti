@@ -8,9 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.RepresentationTheory.InvariantForm
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
-public import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
-import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 
 /-!
 # Orthogonal subrepresentations
@@ -40,13 +38,10 @@ with its induced comodule structure. -/
 noncomputable def orthogonal (N : Subcomodule k H M) (B : LinearMap.BilinForm k M)
     (hB : Representation.IsInvariantForm (Comodule.basePointsRepresentation (H := H) M) B) :
     Subcomodule k H M :=
-  ofEndOfPointStable (K := k) (B.orthogonal N.toSubmodule) fun g m hm ↦ by
-    rw [Comodule.endOfPoint_tmul, one_smul,
-      Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation]
-    apply Submodule.tmul_mem_baseChange_of_mem
+  ofBasePointsStable (B.orthogonal N.toSubmodule) fun g m hm ↦ by
     rw [LinearMap.BilinForm.mem_orthogonal_iff] at hm ⊢
     intro n hn
-    simpa only [inv_inv] using (hB.apply_left (WithConv.toConv g)⁻¹ n m).symm.trans
+    simpa only [inv_inv] using (hB.apply_left g⁻¹ n m).symm.trans
       (hm _ (Comodule.basePointsRepresentation_mem N _ hn))
 
 /-- The orthogonal subcomodule has the usual orthogonal complement as underlying subspace. -/
@@ -54,7 +49,7 @@ noncomputable def orthogonal (N : Subcomodule k H M) (B : LinearMap.BilinForm k 
 theorem orthogonal_toSubmodule (N : Subcomodule k H M) (B : LinearMap.BilinForm k M)
     (hB : Representation.IsInvariantForm (Comodule.basePointsRepresentation (H := H) M) B) :
     (N.orthogonal B hB).toSubmodule = B.orthogonal N.toSubmodule := by
-  rw [orthogonal, ofEndOfPointStable_toSubmodule]
+  rw [orthogonal, ofBasePointsStable_toSubmodule]
 
 /-- Membership in the orthogonal subrepresentation is vanishing of all pairings with it. -/
 @[simp]
@@ -63,16 +58,5 @@ theorem mem_orthogonal (N : Subcomodule k H M) (B : LinearMap.BilinForm k M)
     (m : M) : m ∈ N.orthogonal B hB ↔ ∀ n ∈ N, B n m = 0 := by
   rw [← mem_toSubmodule, orthogonal_toSubmodule, LinearMap.BilinForm.mem_orthogonal_iff]
   rfl
-
-/-- If a subrepresentation `N` is isotropic but not equal to its orthogonal complement, then
-the pullback of `N` to the orthogonal subrepresentation `Nᗮ` is a proper subspace. -/
-theorem comap_orthogonal_subtype_toSubmodule_ne_top {B : LinearMap.BilinForm k M}
-    (hB : Representation.IsInvariantForm (Comodule.basePointsRepresentation (H := H) M) B)
-    (N : Subcomodule k H M) (hN : N.toSubmodule ≤ B.orthogonal N.toSubmodule)
-    (heq : N.toSubmodule ≠ B.orthogonal N.toSubmodule) :
-    (N.comap (N.orthogonal B hB).subtype).toSubmodule ≠ ⊤ := by
-  rw [comap_toSubmodule, subtype_toLinearMap]
-  exact fun h ↦ heq <| le_antisymm hN <|
-    orthogonal_toSubmodule N B hB ▸ Submodule.comap_subtype_eq_top.1 h
 
 end TauCeti.Subcomodule

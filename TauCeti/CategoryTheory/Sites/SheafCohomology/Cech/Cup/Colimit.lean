@@ -7,8 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Filtered.Connected
 public import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Colimit
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Cup.Homology
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Cofinal
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Cup.Commutativity
 
 /-!
 # The cup product on Čech cohomology over a directed system of families
@@ -28,10 +28,14 @@ colimit over the directed order `J`. This file defines the resulting **cup produ
 (`TauCeti.CategoryTheory.cechCohomologyCup`), and the **unit class** in `H⁰(E, F)`
 (`TauCeti.CategoryTheory.cechCohomologyOne`), and proves that the product is associative and
 unital and natural in the presheaf of algebras. So `⊕ₚ Hᵖ(E, F)` is an associative unital graded
-`R`-algebra. When `F` satisfies the sheaf condition for every family of the system, the
-identification of `H⁰(E, F)` with the sections of `F` over the terminal object
-(`TauCeti.CategoryTheory.cechCohomologyZeroIso`) is multiplicative and unital, so in degree `0` the
-cup product is the product of sections.
+`R`-algebra. For a presheaf of commutative algebras on a thin category, such as the opens of a
+topological space, it is graded commutative, `y ⌣ x = (-1) ^ (p q) x ⌣ y`, since it is on the
+cohomology of each family (`TauCeti.CategoryTheory.cechCupHomology_comm`). For a family `U` refined
+by a member of the system, the map `toCechCohomology` from the Čech cohomology of `U` is
+multiplicative and unital. When `F` satisfies the sheaf condition for every family of the system,
+the identification of `H⁰(E, F)` with the sections of `F` over the terminal object
+(`TauCeti.CategoryTheory.cechCohomologyZeroIso`) is multiplicative and unital, so in degree `0`
+the cup product is the product of sections.
 
 ## Main definitions
 
@@ -45,9 +49,15 @@ cup product is the product of sections.
   computes it on classes of two families through any common refinement.
 * `TauCeti.CategoryTheory.cechCohomologyι_app_cechOneHomology`: the unit class is the image of the
   unit class of every family.
+* `TauCeti.CategoryTheory.toCechCohomology_app_cechCupHomology`,
+  `TauCeti.CategoryTheory.toCechCohomology_app_cechOneHomology`: the map from the Čech cohomology
+  of a family refined by the system preserves the cup product and the unit class.
 * `TauCeti.CategoryTheory.cechCohomologyCup_assoc`,
   `TauCeti.CategoryTheory.cechCohomologyOne_cechCohomologyCup`,
   `TauCeti.CategoryTheory.cechCohomologyCup_cechCohomologyOne`: associativity and the unit laws.
+* `TauCeti.CategoryTheory.cechCohomologyCup_comm`: graded commutativity on a thin category, and
+  `TauCeti.CategoryTheory.cechCohomologyCup_self_eq_zero_of_odd`: when `2` is invertible, odd
+  classes square to zero.
 * `TauCeti.CategoryTheory.cechCohomology_map_cechCohomologyCup`,
   `TauCeti.CategoryTheory.cechCohomology_map_cechCohomologyOne`: the maps induced by morphisms of
   presheaves of algebras preserve the cup product and the unit class.
@@ -58,7 +68,8 @@ cup product is the product of sections.
 ## References
 
 * The Stacks Project, Cohomology of Sheaves, Section 20.25 (tag 01FP), for the cup product on
-  Čech cohomology, and Section 20.15 (tag 09UY) for the colimit over refinements.
+  Čech cohomology and its graded commutativity, and Section 20.15 (tag 09UY) for the colimit
+  over refinements.
 -/
 
 public section
@@ -135,6 +146,24 @@ theorem cechCohomologyCup_ι_ι {p q n : ℕ} (h : p + q = n) {i j k : J} (hik :
   rw [← cechCohomologyι_app_homologyMap E hE _ hik φ a,
     ← cechCohomologyι_app_homologyMap E hE _ hjk ψ b, cechCohomologyCup_ι]
 
+/-- **The cup product on classes of a refined family.** For a family `U` refined by a member of the
+system, the map `toCechCohomology` from the Čech cohomology of `U` to the Čech cohomology for the
+system carries the cup product of `U` to the cup product for the system. -/
+theorem toCechCohomology_app_cechCupHomology {p q n : ℕ} (h : p + q = n)
+    (U : FormalCoproduct.{w} C) (hU : ∃ j, Nonempty (E j ⟶ U))
+    (a : (cechAlgebraComplex U.obj F).homology p) (b : (cechAlgebraComplex U.obj F).homology q) :
+    ((toCechCohomology (ModuleCat.{w} R) E hE n U hU).app
+        (F ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R))).hom (cechCupHomology U.obj F p q n h a b) =
+      cechCohomologyCup E hE F p q n h
+        (((toCechCohomology (ModuleCat.{w} R) E hE p U hU).app
+          (F ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R))).hom a)
+        (((toCechCohomology (ModuleCat.{w} R) E hE q U hU).app
+          (F ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R))).hom b) := by
+  obtain ⟨j, ⟨φ⟩⟩ := hU
+  rw [toCechCohomology_app_hom_apply E hE n U j φ, toCechCohomology_app_hom_apply E hE p U j φ,
+    toCechCohomology_app_hom_apply E hE q U j φ, homologyMap_cechComplexMap_cechCupHomology,
+    cechCohomologyCup_ι]
+
 section Nonempty
 
 variable [Nonempty J]
@@ -198,6 +227,56 @@ theorem cechCohomologyCup_assoc {p q r m l n : ℕ} (h₁ : p + q = m) (h₂ : m
     ← cechCohomologyι_app_homologyMap E hE _ (hjs.trans hst) (hE (hjs.trans hst)).some b,
     ← cechCohomologyι_app_homologyMap E hE _ hkt (hE hkt).some c]
   simp only [cechCohomologyCup_ι, cechCupHomology_assoc h₁ h₂ h₃ h₄]
+
+/-- For a family `U` refined by a member of the system, the map `toCechCohomology` from the Čech
+cohomology of `U` to the Čech cohomology for the system carries the unit class of `U` to the unit
+class for the system. -/
+theorem toCechCohomology_app_cechOneHomology (U : FormalCoproduct.{w} C)
+    (hU : ∃ j, Nonempty (E j ⟶ U)) :
+    ((toCechCohomology (ModuleCat.{w} R) E hE 0 U hU).app
+        (F ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R))).hom (cechOneHomology U.obj F) =
+      cechCohomologyOne E hE F := by
+  obtain ⟨j, ⟨φ⟩⟩ := hU
+  rw [toCechCohomology_app_hom_apply E hE 0 U j φ, homologyMap_cechComplexMap_cechOneHomology,
+    cechCohomologyι_app_cechOneHomology]
+
+section Commutativity
+
+variable [Quiver.IsThin C]
+
+/-- **Graded commutativity** of the cup product on Čech cohomology for the system: for a presheaf
+of commutative algebras on a thin category, such as the opens of a topological space,
+`y ⌣ x = (-1) ^ (p q) x ⌣ y` for classes `x` of degree `p` and `y` of degree `q`. -/
+theorem cechCohomologyCup_comm (hF : ∀ X (x y : F.obj X), x * y = y * x) {p q n : ℕ}
+    (h : p + q = n) (h' : q + p = n)
+    (x : (cechCohomology (ModuleCat.{w} R) E hE p).obj
+      (F ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R)))
+    (y : (cechCohomology (ModuleCat.{w} R) E hE q).obj
+      (F ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R))) :
+    cechCohomologyCup E hE F q p n h' y x =
+      (-1 : ℤ) ^ (p * q) • cechCohomologyCup E hE F p q n h x y := by
+  obtain ⟨i, a, rfl⟩ := exists_cechCohomologyι_app_eq E hE x
+  obtain ⟨j, b, rfl⟩ := exists_cechCohomologyι_app_eq E hE y
+  -- move the two classes to a common refinement
+  obtain ⟨k, hik, hjk⟩ := exists_ge_ge i j
+  rw [← cechCohomologyι_app_homologyMap E hE _ hik (hE hik).some a,
+    ← cechCohomologyι_app_homologyMap E hE _ hjk (hE hjk).some b, cechCohomologyCup_ι,
+    cechCohomologyCup_ι, cechCupHomology_comm hF h h']
+  exact map_zsmul _ _ _
+
+/-- **Odd classes square to zero** when `2` is invertible: for a presheaf of commutative algebras on
+a thin category, a class `x` of odd degree of the Čech cohomology for the system satisfies
+`x ⌣ x = 0`. -/
+theorem cechCohomologyCup_self_eq_zero_of_odd (hF : ∀ X (x y : F.obj X), x * y = y * x)
+    (h2 : IsUnit (2 : R)) {p n : ℕ} (hp : Odd p) (h : p + p = n)
+    (x : (cechCohomology (ModuleCat.{w} R) E hE p).obj
+      (F ⋙ forget₂ (AlgCat.{w} R) (ModuleCat.{w} R))) :
+    cechCohomologyCup E hE F p p n h x x = 0 := by
+  obtain ⟨j, a, rfl⟩ := exists_cechCohomologyι_app_eq E hE x
+  rw [cechCohomologyCup_ι, cechCupHomology_self_eq_zero_of_odd hF h2 hp h]
+  exact map_zero _
+
+end Commutativity
 
 section Naturality
 

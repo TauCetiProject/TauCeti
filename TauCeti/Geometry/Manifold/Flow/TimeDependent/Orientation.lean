@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
 public import TauCeti.Geometry.Manifold.Orientation.Family
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 
 /-!
 # Time-dependent flows preserve orientations

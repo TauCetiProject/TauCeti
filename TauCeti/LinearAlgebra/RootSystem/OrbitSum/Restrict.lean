@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Basic
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Hom
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Basic
 
@@ -13,13 +14,16 @@ public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Basic
 
 This file shows that root orbits, root-orbit sums, and the set of folded root-orbit sums under a
 restricted automorphism `σ.restrictScalars' K` in `P.restrictScalars' K` coincide with those of
-`σ` in `P`.
+`σ` in `P`. Over a field, the projection of a root-orbit sum to the root span is the corresponding
+root-orbit sum of the restriction of `P` to its root span.
 
 ## Main results
 
 * `RootPairing.orbitIndices_restrictScalars'`, `RootPairing.coe_orbitSum_restrictScalars'`, and
   `RootPairing.image_subtype_foldedIndices_restrictScalars'`: root orbits, root-orbit sums, and
   folded root-orbit sums under a restricted automorphism agree with those in the ambient pairing.
+* `RootPairing.rootSpanProj_orbitSum`: the root-span projection of a root-orbit sum is the
+  root-orbit sum of the restricted automorphism in the restriction of `P` to its root span.
 
 ## References
 
@@ -64,5 +68,14 @@ theorem image_subtype_foldedIndices_restrictScalars' :
   refine ⟨?_, fun ⟨i, hi⟩ ↦ ⟨_, ⟨i, rfl⟩, (P.coe_orbitSum_restrictScalars' K σ i).trans hi⟩⟩
   rintro ⟨_, ⟨i, rfl⟩, rfl⟩
   exact ⟨i, (P.coe_orbitSum_restrictScalars' K σ i).symm⟩
+
+/-- The projection of a root-orbit sum to the root span along the central kernel is the
+corresponding root-orbit sum in the restriction of `P` to its root span. -/
+@[simp]
+theorem rootSpanProj_orbitSum (i : ι) :
+    P.rootSpanProj (P.orbitSum σ i) = (P.restrictScalars' L).orbitSum (σ.restrictScalars' L) i := by
+  rw [P.rootSpanProj_apply_of_mem
+    (orbitSum_mem fun j ↦ Submodule.subset_span (Set.mem_range_self j))]
+  exact Subtype.ext (P.coe_orbitSum_restrictScalars' L σ i).symm
 
 end RootPairing

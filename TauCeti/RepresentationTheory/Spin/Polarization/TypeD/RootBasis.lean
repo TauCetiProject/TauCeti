@@ -39,11 +39,6 @@ universe u
 variable {V : Type u} [AddCommGroup V] [Module ℚ V] {Q : QuadraticForm ℚ V}
   (P : SpinPolarizationData Q) {n : ℕ} (b : Module.Basis (Fin n) ℚ P.W) (hn : 4 ≤ n)
 
-private theorem negOnePow_mul_self (m : ℕ) :
-    ((-1 : ℤˣ) ^ m) * ((-1 : ℤˣ) ^ m) = 1 := by
-  rw [← pow_two, ← pow_mul]
-  simp
-
 private theorem chainRaisingShuffleSign (i : Fin n) (s : Finset (Fin n))
     (hi : (i : ℕ) + 1 < n) (his : i ∉ s)
     (hjs : (⟨(i : ℕ) + 1, hi⟩ : Fin n) ∈ s) :
@@ -72,7 +67,7 @@ private theorem chainRaisingShuffleSign (i : Fin n) (s : Finset (Fin n))
       · refine ⟨hxs, lt_trans hxi ?_⟩
         simp [j, Fin.lt_def]
   rw [hfilter]
-  exact negOnePow_mul_self _
+  exact Int.units_mul_self _
 
 private theorem chainLoweringShuffleSign (i : Fin n) (s : Finset (Fin n))
     (hi : (i : ℕ) + 1 < n) :
@@ -100,7 +95,7 @@ private theorem chainLoweringShuffleSign (i : Fin n) (s : Finset (Fin n))
         dsimp [j] at hxj
         omega
   rw [hfilter]
-  exact negOnePow_mul_self _
+  exact Int.units_mul_self _
 
 private theorem forkRaisingShuffleSign (s : Finset (Fin n))
     (hp : (⟨n - 2, by omega⟩ : Fin n) ∉ s) :
@@ -137,7 +132,7 @@ private theorem forkRaisingShuffleSign (s : Finset (Fin n))
       · exact (not_lt_of_ge hpq.le hxp).elim
       · exact ⟨Or.inr hxs, lt_trans hxp hpq⟩
   rw [hfilter]
-  exact negOnePow_mul_self _
+  exact Int.units_mul_self _
 
 private theorem forkLoweringShuffleSign (s : Finset (Fin n)) :
     TauCeti.ExteriorAlgebra.basisEraseSign ⟨n - 2, by omega⟩ s *
@@ -164,7 +159,7 @@ private theorem forkLoweringShuffleSign (s : Finset (Fin n)) :
       dsimp [p, q] at hxq hxpval ⊢
       omega
   rw [hfilter]
-  exact negOnePow_mul_self _
+  exact Int.units_mul_self _
 
 /-- A positive simple-root operator carries a spin basis vector of simple-coroot weight `-1`
 to its simple reflection with coefficient exactly `1`. -/
@@ -174,19 +169,23 @@ theorem typeDSpinRep_serreE_exteriorBasis (i : Fin n) (s : Finset (Fin n))
         (_root_.UniversalEnvelopingAlgebra.ι ℚ (TauCeti.serreE ℚ (CartanMatrix.D n) i))
         (b.ExteriorAlgebra s) = b.ExteriorAlgebra (typeDSpinReflection i s) := by
   classical
+  obtain ⟨i, rfl⟩ := Fin.rev_surjective i
+  rw [typeDSpinWeight_rev] at hs
+  rw [typeDSpinReflection_rev]
   by_cases hi : (i : ℕ) + 1 < n
   · let q : Fin n := ⟨(i : ℕ) + 1, hi⟩
     have hmem : i ∉ s ∧ q ∈ s := by
-      rw [typeDSpinWeight_apply, dite_eq_left hi] at hs
+      rw [typeDBourbakiSpinWeight_apply, dite_eq_left hi] at hs
       split_ifs at hs <;> simp_all [q]
-    have hrefl : typeDSpinReflection i s = insert i (s.erase q) := by
+    have hrefl : typeDBourbakiSpinReflection i s = insert i (s.erase q) := by
       ext x
-      rw [mem_typeDSpinReflection_of_add_one_lt hi]
+      rw [mem_typeDBourbakiSpinReflection_of_add_one_lt hi]
       simp only [Finset.mem_insert, Finset.mem_erase]
       by_cases hxi : x = i <;> by_cases hxq : x = q <;>
         simp_all [Equiv.swap_apply_def, q]
     rw [P.typeDSpinRep_serreE_eq_spinAction b hn, hrefl]
-    simp only [P.typeDSimpleRootBivector_def b, dite_eq_left hi, map_mul, mul_apply_eq_comp,
+    simp only [P.typeDSimpleRootBivector_rev b, P.typeDBourbakiRootBivector_def b,
+      dite_eq_left hi, map_mul, mul_apply_eq_comp,
       TauCeti.spinAction_ι_wedge, TauCeti.spinAction_ι_contract, P.pairingEquiv_dualVector]
     rw [TauCeti.ExteriorAlgebra.ι_mul_contractLeft_coord_basis_of_not_mem_of_mem
       b i q s hmem.1 hmem.2, chainRaisingShuffleSign i s hi hmem.1 hmem.2, one_smul]
@@ -197,16 +196,17 @@ theorem typeDSpinRep_serreE_exteriorBasis (i : Fin n) (s : Finset (Fin n))
       Fin.ext (by have := i.isLt; dsimp [p]; omega)
     have hpq : p ≠ q := by intro h; have := congrArg Fin.val h; dsimp [p, q] at this; omega
     have hmem : p ∉ s ∧ q ∉ s := by
-      rw [typeDSpinWeight_apply, dite_eq_right hi, hip, hiq] at hs
+      rw [typeDBourbakiSpinWeight_apply, dite_eq_right hi, hip, hiq] at hs
       split_ifs at hs <;> simp_all
-    have hrefl : typeDSpinReflection i s = insert p (insert q s) := by
+    have hrefl : typeDBourbakiSpinReflection i s = insert p (insert q s) := by
       ext x
-      rw [mem_typeDSpinReflection_of_not_add_one_lt hi, hip, hiq]
+      rw [mem_typeDBourbakiSpinReflection_of_not_add_one_lt hi, hip, hiq]
       simp only [Finset.mem_insert]
       by_cases hxp : x = p <;> by_cases hxq : x = q <;>
         simp_all [Equiv.swap_apply_def]
     rw [P.typeDSpinRep_serreE_eq_spinAction b hn, hrefl]
-    simp only [P.typeDSimpleRootBivector_def b, dite_eq_right hi, map_mul, mul_apply_eq_comp,
+    simp only [P.typeDSimpleRootBivector_rev b, P.typeDBourbakiRootBivector_def b,
+      dite_eq_right hi, map_mul, mul_apply_eq_comp,
       TauCeti.spinAction_ι_wedge]
     -- Unfolding the Fock action exposes the two exterior multiplications at the fork node.
     change ExteriorAlgebra.ι ℚ (b p) *
@@ -226,19 +226,23 @@ theorem typeDSpinRep_serreF_exteriorBasis (i : Fin n) (s : Finset (Fin n))
         (_root_.UniversalEnvelopingAlgebra.ι ℚ (TauCeti.serreF ℚ (CartanMatrix.D n) i))
         (b.ExteriorAlgebra s) = b.ExteriorAlgebra (typeDSpinReflection i s) := by
   classical
+  obtain ⟨i, rfl⟩ := Fin.rev_surjective i
+  rw [typeDSpinWeight_rev] at hs
+  rw [typeDSpinReflection_rev]
   by_cases hi : (i : ℕ) + 1 < n
   · let q : Fin n := ⟨(i : ℕ) + 1, hi⟩
     have hmem : i ∈ s ∧ q ∉ s := by
-      rw [typeDSpinWeight_apply, dite_eq_left hi] at hs
+      rw [typeDBourbakiSpinWeight_apply, dite_eq_left hi] at hs
       split_ifs at hs <;> simp_all [q]
-    have hrefl : typeDSpinReflection i s = insert q (s.erase i) := by
+    have hrefl : typeDBourbakiSpinReflection i s = insert q (s.erase i) := by
       ext x
-      rw [mem_typeDSpinReflection_of_add_one_lt hi]
+      rw [mem_typeDBourbakiSpinReflection_of_add_one_lt hi]
       simp only [Finset.mem_insert, Finset.mem_erase]
       by_cases hxi : x = i <;> by_cases hxq : x = q <;>
         simp_all [Equiv.swap_apply_def, q]
     rw [P.typeDSpinRep_serreF_eq_spinAction b hn, hrefl]
-    simp only [P.typeDSimpleNegativeRootBivector_def b, dite_eq_left hi, map_mul,
+    simp only [P.typeDSimpleNegativeRootBivector_rev b,
+      P.typeDBourbakiNegativeRootBivector_def b, dite_eq_left hi, map_mul,
       mul_apply_eq_comp, TauCeti.spinAction_ι_wedge, TauCeti.spinAction_ι_contract,
       P.pairingEquiv_dualVector]
     rw [TauCeti.ExteriorAlgebra.ι_mul_contractLeft_coord_basis_of_not_mem_of_mem
@@ -250,16 +254,17 @@ theorem typeDSpinRep_serreF_exteriorBasis (i : Fin n) (s : Finset (Fin n))
       Fin.ext (by have := i.isLt; dsimp [p]; omega)
     have hpq : p ≠ q := by intro h; have := congrArg Fin.val h; dsimp [p, q] at this; omega
     have hmem : p ∈ s ∧ q ∈ s := by
-      rw [typeDSpinWeight_apply, dite_eq_right hi, hip, hiq] at hs
+      rw [typeDBourbakiSpinWeight_apply, dite_eq_right hi, hip, hiq] at hs
       split_ifs at hs <;> simp_all
-    have hrefl : typeDSpinReflection i s = (s.erase p).erase q := by
+    have hrefl : typeDBourbakiSpinReflection i s = (s.erase p).erase q := by
       ext x
-      rw [mem_typeDSpinReflection_of_not_add_one_lt hi, hip, hiq]
+      rw [mem_typeDBourbakiSpinReflection_of_not_add_one_lt hi, hip, hiq]
       simp only [Finset.mem_erase]
       by_cases hxp : x = p <;> by_cases hxq : x = q <;>
         simp_all [Equiv.swap_apply_def]
     rw [P.typeDSpinRep_serreF_eq_spinAction b hn, hrefl]
-    simp only [P.typeDSimpleNegativeRootBivector_def b, dite_eq_right hi, map_mul,
+    simp only [P.typeDSimpleNegativeRootBivector_rev b,
+      P.typeDBourbakiNegativeRootBivector_def b, dite_eq_right hi, map_mul,
       mul_apply_eq_comp, TauCeti.spinAction_ι_contract, P.pairingEquiv_dualVector]
     -- Unfolding the Fock action exposes the two successive contractions at the fork node.
     change contractLeft (Q := (0 : QuadraticForm ℚ P.W)) (b.coord q)
@@ -284,13 +289,16 @@ theorem typeDSpinRep_serreE_exteriorBasis_eq_zero (i : Fin n) (s : Finset (Fin n
         (_root_.UniversalEnvelopingAlgebra.ι ℚ (TauCeti.serreE ℚ (CartanMatrix.D n) i))
         (b.ExteriorAlgebra s) = 0 := by
   classical
+  obtain ⟨i, rfl⟩ := Fin.rev_surjective i
+  rw [typeDSpinWeight_rev] at hs
   by_cases hi : (i : ℕ) + 1 < n
   · let q : Fin n := ⟨(i : ℕ) + 1, hi⟩
     have hnot : i ∈ s ∨ q ∉ s := by
-      rw [typeDSpinWeight_apply, dite_eq_left hi] at hs
+      rw [typeDBourbakiSpinWeight_apply, dite_eq_left hi] at hs
       by_cases his : i ∈ s <;> by_cases hqs : q ∈ s <;> simp_all [q]
     rw [P.typeDSpinRep_serreE_eq_spinAction b hn]
-    simp only [P.typeDSimpleRootBivector_def b, dite_eq_left hi, map_mul,
+    simp only [P.typeDSimpleRootBivector_rev b, P.typeDBourbakiRootBivector_def b,
+      dite_eq_left hi, map_mul,
       mul_apply_eq_comp, TauCeti.spinAction_ι_wedge, TauCeti.spinAction_ι_contract,
       P.pairingEquiv_dualVector]
     -- Unfolding the Fock action exposes creation after coordinate contraction at a chain node.
@@ -313,10 +321,11 @@ theorem typeDSpinRep_serreE_exteriorBasis_eq_zero (i : Fin n) (s : Finset (Fin n
     have hip : (⟨(i : ℕ) - 1, by have := i.isLt; omega⟩ : Fin n) = p :=
       Fin.ext (by have := i.isLt; dsimp [p]; omega)
     have hnot : p ∈ s ∨ q ∈ s := by
-      rw [typeDSpinWeight_apply, dite_eq_right hi, hip, hiq] at hs
+      rw [typeDBourbakiSpinWeight_apply, dite_eq_right hi, hip, hiq] at hs
       by_cases hp : p ∈ s <;> by_cases hq : q ∈ s <;> simp_all
     rw [P.typeDSpinRep_serreE_eq_spinAction b hn]
-    simp only [P.typeDSimpleRootBivector_def b, dite_eq_right hi, map_mul,
+    simp only [P.typeDSimpleRootBivector_rev b, P.typeDBourbakiRootBivector_def b,
+      dite_eq_right hi, map_mul,
       mul_apply_eq_comp, TauCeti.spinAction_ι_wedge]
     -- Unfolding the Fock action exposes the two exterior multiplications at the fork node.
     change ExteriorAlgebra.ι ℚ (b p) *
@@ -335,13 +344,16 @@ theorem typeDSpinRep_serreF_exteriorBasis_eq_zero (i : Fin n) (s : Finset (Fin n
         (_root_.UniversalEnvelopingAlgebra.ι ℚ (TauCeti.serreF ℚ (CartanMatrix.D n) i))
         (b.ExteriorAlgebra s) = 0 := by
   classical
+  obtain ⟨i, rfl⟩ := Fin.rev_surjective i
+  rw [typeDSpinWeight_rev] at hs
   by_cases hi : (i : ℕ) + 1 < n
   · let q : Fin n := ⟨(i : ℕ) + 1, hi⟩
     have hnot : i ∉ s ∨ q ∈ s := by
-      rw [typeDSpinWeight_apply, dite_eq_left hi] at hs
+      rw [typeDBourbakiSpinWeight_apply, dite_eq_left hi] at hs
       by_cases his : i ∈ s <;> by_cases hqs : q ∈ s <;> simp_all [q]
     rw [P.typeDSpinRep_serreF_eq_spinAction b hn]
-    simp only [P.typeDSimpleNegativeRootBivector_def b, dite_eq_left hi, map_mul,
+    simp only [P.typeDSimpleNegativeRootBivector_rev b,
+      P.typeDBourbakiNegativeRootBivector_def b, dite_eq_left hi, map_mul,
       mul_apply_eq_comp, TauCeti.spinAction_ι_wedge, TauCeti.spinAction_ι_contract,
       P.pairingEquiv_dualVector]
     -- Unfolding the Fock action exposes creation after coordinate contraction at a chain node.
@@ -364,10 +376,11 @@ theorem typeDSpinRep_serreF_exteriorBasis_eq_zero (i : Fin n) (s : Finset (Fin n
     have hip : (⟨(i : ℕ) - 1, by have := i.isLt; omega⟩ : Fin n) = p :=
       Fin.ext (by have := i.isLt; dsimp [p]; omega)
     have hnot : p ∉ s ∨ q ∉ s := by
-      rw [typeDSpinWeight_apply, dite_eq_right hi, hip, hiq] at hs
+      rw [typeDBourbakiSpinWeight_apply, dite_eq_right hi, hip, hiq] at hs
       by_cases hp : p ∈ s <;> by_cases hq : q ∈ s <;> simp_all
     rw [P.typeDSpinRep_serreF_eq_spinAction b hn]
-    simp only [P.typeDSimpleNegativeRootBivector_def b, dite_eq_right hi, map_mul,
+    simp only [P.typeDSimpleNegativeRootBivector_rev b,
+      P.typeDBourbakiNegativeRootBivector_def b, dite_eq_right hi, map_mul,
       mul_apply_eq_comp, TauCeti.spinAction_ι_contract, P.pairingEquiv_dualVector]
     rcases hnot with hp | hq
     · simp [p, hp]

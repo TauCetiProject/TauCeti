@@ -182,11 +182,8 @@ theorem memLp_logVariation_of_mem_realSobolevFunctions {x : ℂ → EuclideanSpa
     (him : (fun z ↦ (η z).im) ∈ realSobolevFunctions ℂ 2 2) :
     MemLp (logVariation x η) 2 volume := by
   have hd (f : ℂ → ℝ) (hf : ContDiff ℝ 1 f) (hf2 : f ∈ realSobolevFunctions ℂ 2 2) (v : ℂ) :
-      MemLp (fun z ↦ fderiv ℝ f z v) 2 volume := by
-    refine memLp_of_mem_realSobolevFunctions (s := 1)
-      (fderiv_apply_mem_realSobolevFunctions (by norm_num) (by simp) zero_le_one hf ?_ v)
-    norm_num
-    exact hf2
+      MemLp (fun z ↦ fderiv ℝ f z v) 2 volume :=
+    memLp_fderiv_apply_of_mem_realSobolevFunctions (by norm_num) (by simp) one_le_two hf hf2 v
   have hu : ContDiff ℝ 1 (fun z ↦ (η z).re) := reCLM.contDiff.comp hη
   have hv : ContDiff ℝ 1 (fun z ↦ (η z).im) := imCLM.contDiff.comp hη
   have hu2 := memLp_of_mem_realSobolevFunctions hre

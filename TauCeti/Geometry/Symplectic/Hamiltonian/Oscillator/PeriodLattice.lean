@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Arnold
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Oscillator.ActionAngle
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Standard
 public import TauCeti.LinearAlgebra.Matrix.TransposeLattice
+import Mathlib.Topology.Maps.Proper.CompactlyGenerated
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # The period lattice of uncoupled harmonic oscillators
@@ -52,6 +54,18 @@ fixes the actions and translates the angles by `νᵢ vᵢ`
 (`TauCeti.oscillatorRotation_apply_of_eq_oscillatorActionAngle`), so the energies act on each
 invariant torus by translations of the angle torus `(ℝ / 2πℤ)^ι`.
 
+The transpose in `2π (D_I f)^(-T) ℤ^ι` matters as soon as the integrals are not diagonal in the
+actions. For two oscillators of unit mass and frequency, whose actions are their energies
+`E = (E₀, E₁)`, take the recombination `G = (2E₀ + E₁, E₁) = A E`. The vector `w` acts through `G`
+as `w A = (2w₀, w₀ + w₁)` acts through `E`, so the period lattice of `G` is
+`{π (a, 2b - a) | a, b ∈ ℤ}`
+(`TauCeti.mem_hamiltonianFlowStabilizer_iff_of_eq_mulVec_oscillatorEnergies`), which is
+`2π Bᵀ ℤ²` for `B = A⁻¹ = (D_I G)⁻¹`
+(`TauCeti.hamiltonianFlowStabilizer_eq_transposeLattice_of_eq_mulVec_oscillatorEnergies`). The
+vector `π (1, 0) = 2π B (1, 0)` is not a period
+(`TauCeti.notMem_hamiltonianFlowStabilizer_of_eq_mulVec_oscillatorEnergies`), so `2π B ℤ²`, the
+lattice without the transpose, is not the period lattice.
+
 ## Main definitions
 
 * `TauCeti.oscillatorEnergies m ν`: the energies of uncoupled oscillators on `V × V`.
@@ -59,6 +73,8 @@ invariant torus by translations of the angle torus `(ℝ / 2πℤ)^ι`.
 
 ## Main results
 
+* `TauCeti.isProperMap_oscillatorEnergies`: for positive masses and nonzero frequencies the
+  energies are a proper map.
 * `TauCeti.isRegularPoint_oscillatorEnergies_iff`,
   `TauCeti.isIntegrableSystem_oscillatorEnergies`: the energies form an integrable system, regular
   exactly where no phase plane coordinate pair vanishes.
@@ -69,6 +85,11 @@ invariant torus by translations of the angle torus `(ℝ / 2πℤ)^ι`.
 * `TauCeti.hamiltonianFlowStabilizer_oscillatorEnergies`,
   `TauCeti.hamiltonianFlowStabilizer_oscillatorEnergies_eq_transposeLattice`: the period lattice
   is `⊕ᵢ (2π / νᵢ) ℤ = 2π (D_I f)^(-T) ℤ^ι`.
+* `TauCeti.mem_hamiltonianFlowStabilizer_iff_of_eq_mulVec_oscillatorEnergies`,
+  `TauCeti.hamiltonianFlowStabilizer_eq_transposeLattice_of_eq_mulVec_oscillatorEnergies` and
+  `TauCeti.notMem_hamiltonianFlowStabilizer_of_eq_mulVec_oscillatorEnergies`: the period lattice
+  of the recombination `(2E₀ + E₁, E₁)` of two oscillators is `2π (D_I G)^(-T) ℤ²`, and not
+  `2π (D_I G)^(-1) ℤ²`.
 * `TauCeti.oscillatorRotation_apply_of_eq_oscillatorActionAngle`: in action–angle coordinates the
   action of `v` translates the angles by `νᵢ vᵢ`.
 
@@ -83,7 +104,7 @@ public section
 noncomputable section
 
 open Set Real
-open scoped Manifold ContDiff InnerProductSpace
+open scoped Manifold ContDiff InnerProductSpace Matrix
 
 namespace TauCeti
 
@@ -122,12 +143,14 @@ private theorem coordSnd_apply (i : ι) (x : 𝕍 × 𝕍) : coordSnd i x = x.2 
 
 /-- The energies of uncoupled oscillators are smooth. -/
 theorem contDiff_oscillatorEnergies (m ν : ι → ℝ) : ContDiff ℝ ∞ (oscillatorEnergies m ν) := by
-  refine contDiff_pi.2 fun i ↦ ?_
-  have hq := (coordFst (ι := ι) i).contDiff (n := ∞)
-  have hp := (coordSnd (ι := ι) i).contDiff (n := ∞)
-  simp only [funext (coordFst_apply i), funext (coordSnd_apply i)] at hq hp
-  simp only [oscillatorEnergies_apply, oscillatorHamiltonian_apply]
-  exact ((hp.pow 2).div_const _).add ((contDiff_const.mul (hq.pow 2)).div_const _)
+  -- `Eᵢ` is the oscillator energy composed with the projection to the `i`-th phase plane.
+  have hE : oscillatorEnergies m ν =
+      fun x i ↦ oscillatorHamiltonian (m i) (ν i) (coordFst i x, coordSnd i x) := by
+    funext x i
+    rw [oscillatorEnergies_apply, coordFst_apply, coordSnd_apply]
+  rw [hE]
+  exact contDiff_pi.2 fun i ↦ (contDiff_oscillatorHamiltonian (m i) (ν i)).comp
+    ((coordFst i).contDiff.prodMk (coordSnd i).contDiff)
 
 /-- **The partial gradients of the energies.** The energy `Eᵢ` has partial gradients
 `∇_q Eᵢ = mᵢ νᵢ² qᵢ eᵢ` and `∇_p Eᵢ = (pᵢ / mᵢ) eᵢ`. -/
@@ -178,6 +201,52 @@ theorem oscillatorEnergies_pos_iff {i : ι} (hm : 0 < m i) (hν : ν i ≠ 0) {x
     by_contra! h0
     simp [h0.1, h0.2] at h
   · rintro (hq | hp) <;> positivity
+
+omit [Fintype ι] in
+/-- A coordinate of a state is bounded by its energy: `mᵢ νᵢ² qᵢ² / 2 ≤ Eᵢ` and
+`pᵢ² / (2 mᵢ) ≤ Eᵢ`, so `qᵢ² ≤ 2 Eᵢ / (mᵢ νᵢ²)` and `pᵢ² ≤ 2 mᵢ Eᵢ`. -/
+private theorem sq_le_of_oscillatorEnergies_le {i : ι} (hm : 0 < m i) (hν : ν i ≠ 0)
+    {x : 𝕍 × 𝕍} {R : ℝ} (hR : oscillatorEnergies m ν x i ≤ R) :
+    x.1 i ^ 2 ≤ 2 * R / (m i * ν i ^ 2) ∧ x.2 i ^ 2 ≤ 2 * m i * R := by
+  rw [oscillatorEnergies_apply, oscillatorHamiltonian_apply] at hR
+  have hq : 0 ≤ m i * ν i ^ 2 * x.1 i ^ 2 / 2 := by positivity
+  have hp : 0 ≤ x.2 i ^ 2 / (2 * m i) := by positivity
+  have hmν : 0 < m i * ν i ^ 2 := by positivity
+  refine ⟨(le_div_iff₀ hmν).2 ?_, ?_⟩
+  · linarith
+  · have h : x.2 i ^ 2 / (2 * m i) ≤ R := by linarith
+    rw [div_le_iff₀ (by positivity)] at h
+    linarith
+
+omit [Fintype ι] in
+/-- **The energies of uncoupled oscillators are proper.** For positive masses and nonzero
+frequencies, the states whose energies lie in a compact set form a compact set: bounded energies
+bound every position and every momentum. -/
+theorem isProperMap_oscillatorEnergies [Finite ι] (hm : ∀ i, 0 < m i) (hν : ∀ i, ν i ≠ 0) :
+    IsProperMap (oscillatorEnergies m ν) := by
+  have := Fintype.ofFinite ι
+  have hc : Continuous (oscillatorEnergies m ν) := (contDiff_oscillatorEnergies m ν).continuous
+  refine isProperMap_iff_isCompact_preimage.2 ⟨hc, fun K hK ↦ ?_⟩
+  obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall 0
+  refine Metric.isCompact_of_isClosed_isBounded (hK.isClosed.preimage hc)
+    ((Metric.isBounded_closedBall (x := 0) (r := √(∑ i, 2 * R / (m i * ν i ^ 2)) +
+      √(∑ i, 2 * m i * R))).subset fun x hx ↦ ?_)
+  -- Every energy of `x` is at most `R`, so each coordinate is bounded.
+  have hE (i : ι) : oscillatorEnergies m ν x i ≤ R :=
+    (le_abs_self _).trans ((norm_le_pi_norm (oscillatorEnergies m ν x) i).trans
+      (mem_closedBall_zero_iff.1 (hR hx)))
+  have hb (i : ι) := sq_le_of_oscillatorEnergies_le (hm i) (hν i) (hE i)
+  have h₁ : ‖x.1‖ ≤ √(∑ i, 2 * R / (m i * ν i ^ 2)) :=
+    (le_abs_self _).trans (Real.abs_le_sqrt (by
+      rw [EuclideanSpace.norm_sq_eq]
+      exact Finset.sum_le_sum fun i _ ↦ by simpa using (hb i).1))
+  have h₂ : ‖x.2‖ ≤ √(∑ i, 2 * m i * R) :=
+    (le_abs_self _).trans (Real.abs_le_sqrt (by
+      rw [EuclideanSpace.norm_sq_eq]
+      exact Finset.sum_le_sum fun i _ ↦ by simpa using (hb i).2))
+  rw [mem_closedBall_zero_iff, norm_prod_le_iff]
+  exact ⟨h₁.trans (le_add_of_nonneg_right (Real.sqrt_nonneg _)),
+    h₂.trans (le_add_of_nonneg_left (Real.sqrt_nonneg _))⟩
 
 /-! ### Regular points and integrability -/
 
@@ -521,5 +590,113 @@ theorem oscillatorRotation_apply_of_eq_oscillatorActionAngle {i : ι} (hmν : 0 
   · field_simp
   · field_simp
     ring
+
+
+/-! ### A recombination of the energies of two oscillators -/
+
+section Recombination
+
+local notation "𝕍₂" => EuclideanSpace ℝ (Fin 2)
+
+variable {G : 𝕍₂ × 𝕍₂ → Fin 2 → ℝ} (hG : ContMDiff 𝓘(ℝ, 𝕍₂ × 𝕍₂) 𝓘(ℝ, Fin 2 → ℝ) ∞ G)
+  (hcommG : ∀ i j x,
+    (stdSymplecticForm (V := 𝕍₂)).constSmooth.poissonBracket (G · i) (G · j) x = 0)
+  (hcG : ∀ i, IsCompleteVectorField
+    ((stdSymplecticForm (V := 𝕍₂)).constSmooth.hamiltonianVectorField (G · i)))
+  (hGE : ∀ x, G x = !![2, 1; 0, 1] *ᵥ oscillatorEnergies 1 1 x)
+include hGE
+
+/-- **The period lattice of a recombination of two oscillators as a preimage.** For the
+recombination `G = A E = (2E₀ + E₁, E₁)` of the energies `E` of two oscillators of unit mass and
+frequency, the stabilizer of `x` for `G` is the preimage of the stabilizer of `x` for `E` under
+`w ↦ w A`. -/
+theorem hamiltonianFlowStabilizer_eq_comap_of_eq_mulVec_oscillatorEnergies (x : 𝕍₂ × 𝕍₂) :
+    (SymplecticForm.isSymplectic_constSmooth stdSymplecticForm).hamiltonianFlowStabilizer
+        hG hcommG hcG x =
+      ((SymplecticForm.isSymplectic_constSmooth stdSymplecticForm).hamiltonianFlowStabilizer
+        (contDiff_oscillatorEnergies 1 1).contMDiff (poissonBracket_oscillatorEnergies_eq_zero 1 1)
+        (fun _ ↦ isCompleteVectorField_hamiltonianVectorField_oscillatorEnergies (m := 1) (ν := 1)
+          one_ne_zero one_ne_zero) x).comap !![2, 1; 0, 1].vecMulLinear.toAddMonoidHom :=
+  SmoothTwoForm.IsSymplectic.hamiltonianFlowStabilizer_eq_comap_of_eq_mulVec _ _ _ _ hG hcommG hcG
+    _ hGE x
+
+/-- **The period lattice of a recombination of two oscillators.** Let `G = (2E₀ + E₁, E₁)` be the
+recombination of the energies `E = (E₀, E₁)` of two oscillators of unit mass and frequency, whose
+actions are the energies themselves; its components Poisson-commute and have complete Hamiltonian
+vector fields (`TauCeti.SmoothTwoForm.poissonBracket_dotProduct_eq_zero`,
+`TauCeti.SmoothTwoForm.IsSymplectic.isCompleteVectorField_hamiltonianVectorField_dotProduct`). At a
+point at which neither phase plane coordinate pair vanishes, the vector `w` acts through `G` by
+turning the two phase planes through the angles `2w₀` and `w₀ + w₁`, so the period lattice of `G`
+is `{π (a, 2b - a) | a, b ∈ ℤ}`, spanned by `π (1, -1)` and `2π (0, 1)`. -/
+theorem mem_hamiltonianFlowStabilizer_iff_of_eq_mulVec_oscillatorEnergies {x : 𝕍₂ × 𝕍₂}
+    (hx : ∀ i, (x.1 i, x.2 i) ≠ 0) {w : Fin 2 → ℝ} :
+    w ∈ (SymplecticForm.isSymplectic_constSmooth stdSymplecticForm).hamiltonianFlowStabilizer
+        hG hcommG hcG x ↔
+      ∃ a b : ℤ, w = ![π * a, π * (2 * b - a)] := by
+  have hwA : w ᵥ* !![2, 1; 0, 1] = ![2 * w 0, w 0 + w 1] := by
+    ext i
+    fin_cases i <;> simp [Matrix.vecMul, dotProduct, Fin.sum_univ_two, mul_comm]
+  rw [hamiltonianFlowStabilizer_eq_comap_of_eq_mulVec_oscillatorEnergies hG hcommG hcG hGE,
+    hamiltonianFlowStabilizer_oscillatorEnergies (m := 1) (ν := 1) (fun _ ↦ one_ne_zero)
+      (fun _ ↦ one_ne_zero) hx, AddSubgroup.mem_comap, LinearMap.toAddMonoidHom_coe,
+    Matrix.vecMulLinear_apply, hwA]
+  simp only [AddSubgroup.mem_pi, mem_univ, true_imp_iff, Fin.forall_fin_two,
+    AddSubgroup.mem_zmultiples_iff, zsmul_eq_mul, Pi.one_apply, div_one, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val_fin_one]
+  constructor
+  · rintro ⟨⟨a, ha⟩, ⟨b, hb⟩⟩
+    refine ⟨a, b, funext fun i ↦ ?_⟩
+    fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val_fin_one] <;> linarith
+  · rintro ⟨a, b, rfl⟩
+    exact ⟨⟨a, by simp only [Matrix.cons_val_zero]; ring⟩,
+      ⟨b, by simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]; ring⟩⟩
+
+/-- **The period lattice of a recombination of two oscillators in action normalization.** For the
+recombination `G = (2E₀ + E₁, E₁)` of the energies of two oscillators of unit mass and frequency,
+the actions are `I = B G` with `B` the inverse of the matrix with rows `(2, 1)` and `(0, 1)`. At
+a point at which neither phase plane coordinate pair vanishes, the period lattice of `G` is the
+transpose lattice `2π Bᵀ ℤ² = 2π (D_I G)^(-T) ℤ²`. -/
+theorem hamiltonianFlowStabilizer_eq_transposeLattice_of_eq_mulVec_oscillatorEnergies
+    {x : 𝕍₂ × 𝕍₂} (hx : ∀ i, (x.1 i, x.2 i) ≠ 0) :
+    (SymplecticForm.isSymplectic_constSmooth stdSymplecticForm).hamiltonianFlowStabilizer
+        hG hcommG hcG x =
+      ((2 * π) •
+        (Matrix.toLin' !![1 / 2, -1 / 2; 0, 1]).toContinuousLinearMap).transposeLattice := by
+  rw [hamiltonianFlowStabilizer_eq_comap_of_eq_mulVec_oscillatorEnergies hG hcommG hcG hGE,
+    hamiltonianFlowStabilizer_oscillatorEnergies_eq_transposeLattice (m := 1) (ν := 1)
+      (fun _ ↦ one_ne_zero) (fun _ ↦ one_ne_zero) hx]
+  -- The actions of the energies are the energies themselves.
+  have hd : fderiv ℝ (fun c : Fin 2 → ℝ ↦ fun i ↦ c i / (1 : Fin 2 → ℝ) i)
+      (oscillatorEnergies 1 1 x) = ContinuousLinearMap.id ℝ (Fin 2 → ℝ) := by
+    simp only [Pi.one_apply, div_one]
+    exact fderiv_fun_id
+  have hAB : !![(2 : ℝ), 1; 0, 1] * !![1 / 2, -1 / 2; 0, 1] = 1 := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> norm_num [Matrix.mul_apply, Fin.sum_univ_two]
+  rw [hd, ← ContinuousLinearMap.transposeLattice_comp_toLin' _ hAB,
+    ContinuousLinearMap.smul_comp, ContinuousLinearMap.id_comp]
+
+/-- **The transpose is needed.** For the recombination `G = (2E₀ + E₁, E₁)` of the energies of two
+oscillators of unit mass and frequency, the vector `π (1, 0)` is not a period of `G`: it turns the
+two phase planes through the angles `2π` and `π`. Since `π (1, 0) = 2π B (1, 0)` for
+`B = (D_I G)⁻¹`, the lattice `2π B ℤ²`, formed without the transpose, is not the period lattice. -/
+theorem notMem_hamiltonianFlowStabilizer_of_eq_mulVec_oscillatorEnergies {x : 𝕍₂ × 𝕍₂}
+    (hx : ∀ i, (x.1 i, x.2 i) ≠ 0) :
+    ![π, 0] ∉ (SymplecticForm.isSymplectic_constSmooth stdSymplecticForm).hamiltonianFlowStabilizer
+        hG hcommG hcG x := by
+  rw [mem_hamiltonianFlowStabilizer_iff_of_eq_mulVec_oscillatorEnergies hG hcommG hcG hGE hx]
+  rintro ⟨a, b, h⟩
+  have h₀ := congrFun h 0
+  have h₁ := congrFun h 1
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one] at h₀ h₁
+  -- `π = π a` forces `a = 1`, and then `0 = π (2b - 1)` forces `2b = 1`.
+  have ha : (a : ℝ) = 1 := mul_left_cancel₀ pi_ne_zero (by linarith)
+  have hb : (2 * b - a : ℝ) = 0 := (mul_eq_zero.1 h₁.symm).resolve_left pi_ne_zero
+  have ha' : a = 1 := by exact_mod_cast ha
+  have hb' : 2 * b - a = 0 := by exact_mod_cast hb
+  omega
+
+end Recombination
 
 end TauCeti

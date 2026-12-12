@@ -62,8 +62,9 @@ theorem poincareInequality_iff_forall_hasCompactSupport :
       · exact hdf.congr_norm
           (hf.continuous_iteratedFDeriv (by simp)).aestronglyMeasurable
           (.of_forall fun x ↦ by simp only [norm_norm, norm_iteratedFDeriv_one])
-    obtain ⟨g, hg, hgL, hlim⟩ := TauCeti.exists_contDiff_hasCompactSupport_approximation
-      (μ := μ) ENNReal.ofNat_ne_top (m := ⊤) hf 1 le_top hmem
+    obtain ⟨g, hg, -, hgL, hlim⟩ :=
+      TauCeti.exists_contDiff_hasCompactSupport_approximation_norm_le (μ := μ)
+        ENNReal.ofNat_ne_top (m := ⊤) hf 1 le_top hmem
     have hvalue : Tendsto (fun n ↦ eLpNorm (g n - f) 2 μ) atTop (𝓝 0) :=
       (hlim 0 zero_le_one).congr fun n ↦ eLpNorm_congr_norm_ae
         (((hg n).1.continuous_iteratedFDeriv (by simp)).sub

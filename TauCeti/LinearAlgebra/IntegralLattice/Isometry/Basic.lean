@@ -31,6 +31,8 @@ composition) follows Mathlib's `LinearMap.BilinForm.IsometryEquiv` API in
 * `TauCeti.IntegralLattice.Isometry.ambientEquiv`: the ambient equivalence of an isometry, read
   over `ℤ`.
 * `TauCeti.IntegralLattice.Isometry.carrierEquiv`: restriction of an isometry to the carriers.
+* `TauCeti.IntegralLattice.Isometry.toIntegralFormIsometryEquiv`: the carrier equivalence, as an
+  isometric equivalence of the integral forms.
 * `TauCeti.IntegralLattice.Isometry.carrierBasisEquiv`: transport of carrier bases along an
   isometry.
 * `TauCeti.IntegralLattice.Isometry.ofCarrierEquiv`: rational extension of a form-preserving
@@ -275,6 +277,19 @@ theorem ambientEquiv_symm_apply (e : Isometry L M) (y : W) : e.ambientEquiv.symm
   rw [coe_symm]
   rfl
 
+/-- The rational linear equivalence underlying the identity isometry is the identity. -/
+@[simp]
+theorem toLinearEquiv_refl (L : IntegralLattice V) :
+    ((refl L : Isometry L L) : V ≃ₗ[ℚ] V) = LinearEquiv.refl ℚ V :=
+  (rfl)
+
+/-- The rational linear equivalence underlying a composed isometry is the composition of the
+underlying equivalences. -/
+@[simp]
+theorem toLinearEquiv_trans (e : Isometry L M) (f : Isometry M N) :
+    ((e.trans f : Isometry L N) : V ≃ₗ[ℚ] U) = (e : V ≃ₗ[ℚ] W).trans (f : W ≃ₗ[ℚ] U) :=
+  (rfl)
+
 @[simp]
 theorem ambientEquiv_refl (L : IntegralLattice V) :
     (refl L).ambientEquiv = LinearEquiv.refl ℤ V := by
@@ -348,6 +363,24 @@ theorem carrierEquiv_map_integralForm (e : Isometry L M) (x y : L) :
     M.integralForm (e.carrierEquiv x) (e.carrierEquiv y) = L.integralForm x y := by
   apply Int.cast_injective (α := ℚ)
   simp
+
+/-- The carrier equivalence of an isometry, as an isometric equivalence of the integral forms. -/
+def toIntegralFormIsometryEquiv (e : Isometry L M) :
+    L.integralForm.IsometryEquiv M.integralForm :=
+  { e.carrierEquiv with map_app' := e.carrierEquiv_map_integralForm }
+
+/-- The integral-form isometric equivalence of an isometry acts as its carrier equivalence. -/
+@[simp]
+theorem coe_toIntegralFormIsometryEquiv (e : Isometry L M) :
+    ⇑e.toIntegralFormIsometryEquiv = e.carrierEquiv :=
+  (rfl)
+
+/-- The linear equivalence underlying the integral-form isometric equivalence of an isometry is its
+carrier equivalence. -/
+@[simp]
+theorem toLinearEquiv_toIntegralFormIsometryEquiv (e : Isometry L M) :
+    e.toIntegralFormIsometryEquiv.toLinearEquiv = e.carrierEquiv :=
+  (rfl)
 
 /-- Isometric integral lattices have carriers of the same rank. -/
 theorem finrank_carrier_eq (e : Isometry L M) :
@@ -429,7 +462,7 @@ noncomputable def transport (L : IntegralLattice V) (e : V ≃ₗ[ℚ] W) : Inte
     rw [LinearMap.BilinForm.comp_apply]
     have hex : e.symm (e.restrictScalars ℤ x) = x := e.symm_apply_apply x
     have hey : e.symm (e.restrictScalars ℤ y) = y := e.symm_apply_apply y
-    simpa only [LinearEquiv.coe_coe, hex, hey] using L.le_dual hx y hy
+    simpa only [LinearEquiv.coe_toLinearMap, hex, hey] using L.le_dual hx y hy
 
 @[simp]
 theorem transport_carrier (L : IntegralLattice V) (e : V ≃ₗ[ℚ] W) :
@@ -474,7 +507,7 @@ theorem transport_refl (L : IntegralLattice V) : L.transport (LinearEquiv.refl �
 theorem Isometry.transport_eq {L : IntegralLattice V} {M : IntegralLattice W} (e : Isometry L M) :
     L.transport (e : V ≃ₗ[ℚ] W) = M := by
   refine IntegralLattice.ext e.map_carrier (LinearMap.ext fun x ↦ LinearMap.ext fun y ↦ ?_)
-  rw [transport_form, LinearMap.BilinForm.comp_apply, LinearEquiv.coe_coe, ← e.coe_symm,
+  rw [transport_form, LinearMap.BilinForm.comp_apply, LinearEquiv.coe_toLinearMap, ← e.coe_symm,
     ← e.map_app, e.apply_symm_apply, e.apply_symm_apply]
 
 /-- Transporting the target of an isometry back along its ambient equivalence gives its source. -/

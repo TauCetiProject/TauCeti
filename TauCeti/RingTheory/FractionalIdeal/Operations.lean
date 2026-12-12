@@ -13,7 +13,7 @@ import TauCeti.RingTheory.PicardGroup.Submodule
 /-!
 # Operations on fractional ideals
 
-Two facts about Mathlib's `FractionalIdeal.ringEquivOfRingEquiv`, the transport of fractional
+Facts about Mathlib's `FractionalIdeal.ringEquivOfRingEquiv`, the transport of fractional
 ideals along a ring equivalence `f : R ≃+* R'` extended to fraction rings, and facts about
 fractional ideals: a fractional ideal and its integral numerator are invertible together, a
 fractional ideal whose underlying `A`-submodule has an `A`-submodule inverse for multiplication is
@@ -30,6 +30,10 @@ at pin `66889eada51a`, Apache 2.0, by Michael Stoll).
   fractional ideals of two fraction rings of `R` is transport along the identity.
 * `FractionalIdeal.ringEquivOfRingEquiv_coeIdeal`: transport sends the fractional ideal of an ideal
   `I` to that of `Ideal.map f I`.
+* `FractionalIdeal.ringEquivOfRingEquiv_le_ringEquivOfRingEquiv_iff`: transport preserves and
+  reflects inclusions.
+* `FractionalIdeal.mem_ringEquivOfRingEquiv_iff`: `x` lies in the transport of `I` exactly when
+  its preimage under the induced isomorphism of fraction rings lies in `I`.
 * `FractionalIdeal.toPrincipalIdeal_eq_one_iff`: the principal-map kernel consists of base units.
 * `FractionalIdeal.toPrincipalIdeal_neg`: negating a generator preserves its principal ideal.
 * `FractionalIdeal.isUnit_num_iff`: a fractional ideal and its integral numerator are invertible
@@ -42,6 +46,8 @@ at pin `66889eada51a`, Apache 2.0, by Michael Stoll).
 * `FractionalIdeal.spanSingleton_smul_eq` and `FractionalIdeal.spanSingleton_units_smul`: scaling
   the generator of a principal fractional ideal by a unit of the base ring leaves the ideal
   unchanged.
+* `FractionalIdeal.mem_spanSingleton_sup_spanSingleton_iff`: the elements of `R x + R y` are the
+  combinations `a • x + b • y`.
 * `FractionalIdeal.coe_unitsMulEquivSubmodule`: the invertible submodule of an invertible
   fractional ideal is its underlying submodule.
 * `FractionalIdeal.tensorEquivMul` and `FractionalIdeal.coe_tensorEquivMul_tmul`: the isomorphism
@@ -121,6 +127,27 @@ theorem ringEquivOfRingEquiv_coeIdeal (K L : Type*)
     exact ⟨algebraMap R K r, ⟨r, hr, rfl⟩, by
       erw [IsFractionRing.semilinearEquivOfRingEquiv_algebraMap]; rfl⟩
 
+/-- Transport of fractional ideals along a ring equivalence preserves and reflects inclusions. -/
+@[simp]
+theorem ringEquivOfRingEquiv_le_ringEquivOfRingEquiv_iff {K L : Type*} [CommRing K]
+    [CommRing L] [Algebra R K] [Algebra R' L] [IsFractionRing R K] [IsFractionRing R' L]
+    {f : R ≃+* R'} {I J : FractionalIdeal R⁰ K} :
+    ringEquivOfRingEquiv K L f I ≤ ringEquivOfRingEquiv K L f J ↔ I ≤ J := by
+  -- `I ≤ J` means `I + J = J`, which an injective additive map preserves and reflects.
+  rw [← sup_eq_right, ← sup_eq_right (a := I), sup_eq_add, sup_eq_add, ← map_add,
+    (ringEquivOfRingEquiv K L f).injective.eq_iff]
+
+/-- An element lies in the transport of a fractional ideal `I` along `f` if and only if its
+preimage under the induced isomorphism of fraction rings lies in `I`. -/
+@[simp]
+theorem mem_ringEquivOfRingEquiv_iff {K L : Type*} [CommRing K] [CommRing L] [Algebra R K]
+    [Algebra R' L] [IsFractionRing R K] [IsFractionRing R' L] {f : R ≃+* R'}
+    {I : FractionalIdeal R⁰ K} {x : L} :
+    x ∈ ringEquivOfRingEquiv K L f I ↔ (IsFractionRing.ringEquivOfRingEquiv f).symm x ∈ I := by
+  rw [← spanSingleton_le_iff_mem, ← spanSingleton_le_iff_mem,
+    ← ringEquivOfRingEquiv_le_ringEquivOfRingEquiv_iff (L := L) (f := f),
+    ringEquivOfRingEquiv_spanSingleton, RingEquiv.apply_symm_apply]
+
 end RingEquiv
 
 section Localization
@@ -180,6 +207,14 @@ unchanged. -/
 theorem spanSingleton_units_smul (u : Rˣ) (x : P) :
     spanSingleton S (u • x) = spanSingleton S x :=
   spanSingleton_smul_eq u.isUnit x
+
+/-- The elements of the fractional ideal `R x + R y` are the combinations `a • x + b • y` with
+`a, b ∈ R`. -/
+theorem mem_spanSingleton_sup_spanSingleton_iff {x y z : P} :
+    z ∈ spanSingleton S x ⊔ spanSingleton S y ↔ ∃ a b : R, a • x + b • y = z := by
+  rw [← mem_coeToSubmodule, coeToSubmodule_sup, coeToSubmodule_spanSingleton,
+    coeToSubmodule_spanSingleton, ← Submodule.span_union, Set.singleton_union,
+    Submodule.mem_span_pair]
 
 /-- **Criterion for invertibility of a fractional ideal.** A fractional ideal whose
 `A`-submodule has an `A`-submodule inverse for multiplication, with product the image of `R`,

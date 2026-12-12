@@ -251,7 +251,8 @@ on `U` has a primitive on `U`. -/
 theorem isExactOn_of_filledHull_subset {f : ℂ → ℂ} (hU : IsOpen U) (hUf : filledHull U ⊆ U)
     (hf : DifferentiableOn ℂ f U) : Complex.IsExactOn f U :=
   isExactOn_of_forall_isNullHomologous hU hf fun _ _ _ hγ hγU hclosed =>
-    hγ.absolutelyContinuousOnInterval.isNullHomologous_of_filledHull_subset hclosed hγU hUf
+    hγ.absolutelyContinuousOnInterval.isNullHomologous_of_filledHull_subset hclosed
+      ((filledHull_mono (image_subset_iff.2 fun _ ht ↦ hγU ht)).trans hUf)
 
 /-- **Holomorphic functions have primitives on a star-shaped set.** If `U` is open and
 star-shaped about some point, then every function holomorphic on `U` has a primitive on `U`. -/

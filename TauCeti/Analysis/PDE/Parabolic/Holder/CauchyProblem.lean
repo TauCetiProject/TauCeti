@@ -8,9 +8,10 @@ module
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Backward
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Schauder
 import Mathlib.Analysis.Normed.Operator.Prod
+import TauCeti.Analysis.Convex.Segment
 import TauCeti.Analysis.Matrix.QuadraticBounds
 import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
-import TauCeti.Analysis.PDE.Ellipticity.Basic
+import TauCeti.Analysis.PDE.Ellipticity.BilinearForm
 
 /-!
 # The parabolic Cauchy problem with variable coefficients
@@ -33,7 +34,7 @@ Its inverse, the solution operator `(f, g) ↦ u`, is bounded uniformly over coe
 ellipticity and norm bounds and over horizons `T ≤ T₀`, and it depends continuously on the
 coefficients in operator norm. No symmetry of `a` and no sign condition on `c` is needed. By time
 reversal, the terminal-value problem `∂ₜu + aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu + c u = f`, `u(·, T) = g` is well
-posed as well.
+posed as well, and its solution operator also depends continuously on the coefficients.
 
 ## The argument
 
@@ -62,6 +63,8 @@ All declarations are in the `TauCeti.ParabolicC2HolderSpace` namespace.
   solution operator in the coefficients.
 * `isInvertible_euclideanBackwardParabolicOperatorL_prod_spatialTraceL` and
   `bijective_euclideanBackwardParabolicOperatorL_prod_spatialTraceL`: the terminal-value problem.
+* `continuousAt_inverse_euclideanBackwardParabolicOperatorL_prod_spatialTraceL`: continuity of the
+  terminal-value solution operator in the coefficients.
 
 ## References
 
@@ -139,8 +142,7 @@ private theorem exists_norm_le_lineMap (hα₀ : 0 < α) (hα₁ : α < 1) {lam 
   -- The closed ball of radius `1 + K` is convex, so it contains the segments of coefficients.
   have hball {x y : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
       (hx : ‖x‖ ≤ 1 + K) (hy : ‖y‖ ≤ 1 + K) : ‖AffineMap.lineMap x y s‖ ≤ 1 + K :=
-    mem_closedBall_zero_iff.1 ((convex_closedBall 0 _).lineMap_mem
-      (mem_closedBall_zero_iff.2 hx) (mem_closedBall_zero_iff.2 hy) hs)
+    norm_lineMap_le_of_norm_le hx hy hs
   have hK : (K : ℝ) ≤ 1 + K := le_add_of_nonneg_left zero_le_one
   -- Along the segment from the identity the ellipticity bounds are `min 1 lam` and `max 1 Lam`.
   have h := hC T hT hTT₀
@@ -162,12 +164,11 @@ private theorem exists_norm_le_lineMap (hα₀ : 0 < α) (hα₁ : α < 1) {lam 
     (by
       push_cast
       exact hball (by simpa using K.property.trans hK) (hck.trans hK)) u
-  rw [lineMap_prod_spatialTraceL, ContinuousLinearMap.prod_apply, Prod.norm_mk,
-    spatialTraceL_apply]
+  rw [lineMap_prod_spatialTraceL, ContinuousLinearMap.prod_apply, Prod.norm_mk]
   set P := ‖euclideanParabolicOperatorL hα₁.le
     (AffineMap.lineMap (fun i j ↦ HolderSpace.const ((1 : Matrix ι ι ℝ) i j)) a s)
     (AffineMap.lineMap 0 b s) (AffineMap.lineMap 0 c s) u‖
-  set G := ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖
+  set G := ‖spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u‖
   refine h.trans ?_
   rw [mul_assoc, mul_left_comm]
   exact mul_le_mul_of_nonneg_left (by linarith [le_max_left P G, le_max_right P G]) hC₀
@@ -323,6 +324,34 @@ theorem bijective_euclideanBackwardParabolicOperatorL_prod_spatialTraceL (hα₀
       (spatialTraceL (F := ℝ) (hab := hT) ⟨T, right_mem_Icc.2 hT.le⟩)) :=
   (isInvertible_euclideanBackwardParabolicOperatorL_prod_spatialTraceL hα₀ hα₁ hT b c hlam
     ha).bijective
+
+/-- **The solution operator of the terminal-value problem depends continuously on the
+coefficients.** Under the hypotheses of
+`isInvertible_euclideanBackwardParabolicOperatorL_prod_spatialTraceL`, the solution operator
+`(f, g) ↦ u` of `∂ₜu + a'ⁱʲ ∂ᵢ∂ⱼu + b'ⁱ ∂ᵢu + c' u = f`, `u(·, T) = g` is continuous in operator
+norm as a function of the coefficients `(a', b', c')` at `(a, b, c)`. -/
+theorem continuousAt_inverse_euclideanBackwardParabolicOperatorL_prod_spatialTraceL
+    (hα₀ : 0 < α) (hα₁ : α < 1) (hT : (0 : ℝ) < T)
+    {a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ}
+    (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
+    (c : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ) {lam : ℝ} (hlam : 0 < lam)
+    (ha : ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ) :
+    ContinuousAt (fun abc : (ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ) ×
+        (ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ) ×
+        HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ ↦
+      ((euclideanBackwardParabolicOperatorL hα₁.le abc.1 abc.2.1 abc.2.2).prod
+        (spatialTraceL (F := ℝ) (hab := hT) ⟨T, right_mem_Icc.2 hT.le⟩)).inverse) (a, b, c) := by
+  have hL : Continuous fun abc : (ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ) ×
+      (ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ) ×
+      HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ ↦
+      (euclideanBackwardParabolicOperatorL hα₁.le abc.1 abc.2.1 abc.2.2).prod
+        (spatialTraceL (F := ℝ) (hab := hT) ⟨T, right_mem_Icc.2 hT.le⟩) :=
+    (ContinuousLinearMap.prodₗᵢ ℝ).continuous.comp
+      ((continuous_euclideanBackwardParabolicOperatorL hα₁.le).prodMk continuous_const)
+  exact ContinuousAt.comp (g := ContinuousLinearMap.inverse)
+    ((isInvertible_euclideanBackwardParabolicOperatorL_prod_spatialTraceL hα₀ hα₁ hT b c hlam
+      ha).contDiffAt_map_inverse (n := 0)).continuousAt hL.continuousAt
 
 end Backward
 

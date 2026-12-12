@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Product
+public import TauCeti.AlgebraicGeometry.Morphisms.Separated
 
 /-!
 # Sections cut out by ideal sheaves
@@ -23,8 +23,6 @@ of a unique section.
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.Hom.isClosedImmersion_of_comp_eq_id`: a section of a separated
-  morphism is a closed immersion;
 * `AlgebraicGeometry.Scheme.Hom.ker_le_ker_iff_of_comp_eq_id`: a section of `f` which is a closed
   immersion is determined by its ideal sheaf;
 * `AlgebraicGeometry.Scheme.Hom.ker_eq_ker_iff_of_comp_eq_id`: two sections of a separated
@@ -53,12 +51,6 @@ namespace AlgebraicGeometry
 variable {X S : Scheme.{u}}
 
 namespace Scheme.Hom
-
-/-- **A section of a separated morphism is a closed immersion.** -/
-theorem isClosedImmersion_of_comp_eq_id (s : S ⟶ X) {f : X ⟶ S} [IsSeparated f] (hs : s ≫ f = 𝟙 S) :
-    IsClosedImmersion s :=
-  have : IsClosedImmersion (s ≫ f) := hs ▸ inferInstance
-  .of_comp s f
 
 /-- **A closed-immersion section is determined by its ideal sheaf.** If `s` and `t` are sections
 of `f : X ⟶ S` and `s` is a closed immersion, then the ideal sheaf of `s` is contained in that of

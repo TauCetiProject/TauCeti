@@ -9,14 +9,16 @@ public import TauCeti.Analysis.Complex.Wirtinger.Compactness
 public import TauCeti.Analysis.Complex.Wirtinger.Weak
 public import TauCeti.Analysis.Polynomial.SymmetricPower
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+import TauCeti.Analysis.Complex.Wirtinger.NewtonIdentities
 import TauCeti.Analysis.Complex.Wirtinger.Precompact
 import TauCeti.Analysis.Polynomial.Monic.RootBound
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.UniformConvergence
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Compactness of coefficients solving the equation of elementary symmetric functions, and limits
@@ -67,14 +69,23 @@ are Hölder of exponent `(1 - 2 / p) / m` on compact sets, that the limits have 
 `TauCeti.exists_strictMono_contDiffOn_of_esymm`, in
 `TauCeti.Analysis.Complex.Wirtinger.Regularity.CoefficientEquation`. The zeroth-order term
 `∑_{V ∈ R} \bar V e_{j-1}(R ∖ V)` is a continuous function of the unordered tuple `R ∈ Sym ℂ m`
-(`TauCeti.continuous_sum_map_conj_mul_esymm_erase`), hence of the coefficients, through the
-elementary symmetric chart `Sym.coeffHomeomorph`; so it converges
-locally uniformly with them (`TauCeti.tendstoLocallyUniformlyOn_sum_map_conj_mul_esymm_erase`).
+(`TauCeti.continuous_sum_map_conj_mul_esymm_erase`). Every such function is a continuous function
+of the coefficients, since the roots depend continuously on them (`Sym.continuous_ofEsymm`), and so
+it converges locally uniformly with them (`Sym.tendstoLocallyUniformlyOn_comp_of_esymm`).
 The classical derivatives `\bar∂ b_j` then converge in `L¹` on compact sets to the zeroth-order
 term of the limit, and the weak equation passes to the limit
 (`TauCeti.hasWeakConjWirtingerDerivOn_of_tendsto_setLIntegral_enorm_sub`). Together with the
 compactness above, a subsequence of the coefficients converges to Hölder continuous solutions of
 the limiting equation (`TauCeti.exists_strictMono_hasWeakConjWirtingerDerivOn_of_esymm`).
+
+**Change of frame.** The `Lᵖ(K)` norms of the remainders in two frames of the normal line are
+comparable. Under a change of frame `W ↦ g W` with `c ≤ |g| ≤ G` on a measurable set `K`, the
+remainders in the two frames, related by the factor `gʲ`
+(`TauCeti.conjWirtingerDeriv_pow_mul_add_add_esymm_erase_eq_pow_smul`), have `Lᵖ(K)` norms within
+the factors `Gʲ` and `c⁻ʲ` of each other
+(`TauCeti.eLpNorm_conjWirtingerDeriv_pow_mul_add_add_esymm_erase_le`,
+`TauCeti.eLpNorm_conjWirtingerDeriv_add_add_esymm_erase_le`). For a frame continuous and
+nonvanishing on a neighbourhood of a compact set such bounds hold on it.
 
 ## Main results
 
@@ -88,11 +99,15 @@ the limiting equation (`TauCeti.exists_strictMono_hasWeakConjWirtingerDerivOn_of
   continuous on `Sym ℂ m`.
 * `TauCeti.continuousOn_sum_map_conj_mul_esymm_erase`,
   `TauCeti.tendstoLocallyUniformlyOn_sum_map_conj_mul_esymm_erase`: it is continuous in, and
-  converges locally uniformly with, the elementary symmetric functions.
+  converges locally uniformly with, the elementary symmetric functions
+  (`Sym.continuousOn_comp_of_esymm`, `Sym.tendstoLocallyUniformlyOn_comp_of_esymm`).
 * `TauCeti.exists_hasWeakConjWirtingerDerivOn_of_tendstoLocallyUniformlyOn_esymm`: locally
   uniform limits of the coefficients solve the limiting equation weakly.
 * `TauCeti.exists_strictMono_hasWeakConjWirtingerDerivOn_of_esymm`: a subsequence converges to
   Hölder continuous weak solutions of the limiting equation.
+* `TauCeti.eLpNorm_conjWirtingerDeriv_pow_mul_add_add_esymm_erase_le`,
+  `TauCeti.eLpNorm_conjWirtingerDeriv_add_add_esymm_erase_le`: the `Lᵖ` norms of the remainders
+  in two frames are comparable.
 
 ## References
 
@@ -269,35 +284,15 @@ theorem continuous_sum_map_conj_mul_esymm_erase (m k : ℕ) :
   simp only [Function.comp_def, key]
   fun_prop
 
-/-- **The zeroth-order term through the elementary symmetric chart.** There is a continuous function
-`Φ` of `m` coefficients such that, for every `m`-element multiset `s`, the term
-`∑_{w ∈ s} \bar w e_k(s ∖ w)` is `Φ` of the signed coefficients `(-1)^(m-i) e_{m-i}(s)` of `s`. -/
-private theorem exists_continuous_sum_map_conj_mul_esymm_erase_eq (m k : ℕ) :
-    ∃ Φ : (Fin m → ℂ) → ℂ, Continuous Φ ∧ ∀ s : Multiset ℂ, Multiset.card s = m →
-      (s.map fun w ↦ conj w * (s.erase w).esymm k).sum =
-        Φ fun i ↦ (-1) ^ (m - (i : ℕ)) * s.esymm (m - i) :=
-  ⟨fun v ↦ (((Sym.coeffHomeomorph ℂ m).symm v : Multiset ℂ).map
-      fun w ↦ conj w * (((Sym.coeffHomeomorph ℂ m).symm v : Multiset ℂ).erase w).esymm k).sum,
-    (continuous_sum_map_conj_mul_esymm_erase m k).comp (Sym.coeffHomeomorph ℂ m).symm.continuous,
-    fun s hs ↦ by
-      simp only [Sym.coeffHomeomorph_symm_apply, Sym.coeffEquiv_symm_esymm hs, Sym.coe_mk]⟩
-
-/-- The signed coefficient tuple `z ↦ ((-1)^(m-i) e_{m-i}(R₀ z))ᵢ` is continuous on `U` when the
-elementary symmetric functions `e_j(R₀ z)`, `1 ≤ j ≤ m`, are. -/
-private theorem continuousOn_signed_esymm {m : ℕ} {U : Set ℂ} {R₀ : ℂ → Multiset ℂ}
-    (hR₀ : ∀ j ∈ Finset.Icc 1 m, ContinuousOn (fun z ↦ (R₀ z).esymm j) U) :
-    ContinuousOn (fun z (i : Fin m) ↦ (-1) ^ (m - (i : ℕ)) * (R₀ z).esymm (m - i)) U :=
-  continuousOn_pi.2 fun i ↦ continuousOn_const.mul (hR₀ _ (Finset.mem_Icc.2 ⟨by omega, by omega⟩))
-
 /-- **The zeroth-order term depends continuously on the coefficients.** If `R₀ z` has `m` elements
 for `z ∈ U` and its elementary symmetric functions `e_j(R₀ z)`, `1 ≤ j ≤ m`, are continuous on
 `U`, then so is `z ↦ ∑_{w ∈ R₀ z} \bar w e_k(R₀ z ∖ w)`. -/
 theorem continuousOn_sum_map_conj_mul_esymm_erase {m k : ℕ} {U : Set ℂ} {R₀ : ℂ → Multiset ℂ}
     (hcard : ∀ z ∈ U, Multiset.card (R₀ z) = m)
     (hR₀ : ∀ j ∈ Finset.Icc 1 m, ContinuousOn (fun z ↦ (R₀ z).esymm j) U) :
-    ContinuousOn (fun z ↦ ((R₀ z).map fun w ↦ conj w * ((R₀ z).erase w).esymm k).sum) U := by
-  obtain ⟨Φ, hΦ, hΦR⟩ := exists_continuous_sum_map_conj_mul_esymm_erase_eq m k
-  exact (hΦ.comp_continuousOn (continuousOn_signed_esymm hR₀)).congr fun z hz ↦ hΦR _ (hcard z hz)
+    ContinuousOn (fun z ↦ ((R₀ z).map fun w ↦ conj w * ((R₀ z).erase w).esymm k).sum) U :=
+  Sym.continuousOn_comp_of_esymm (Φ := fun s ↦ (s.map fun w ↦ conj w * (s.erase w).esymm k).sum)
+    (continuous_sum_map_conj_mul_esymm_erase m k) hcard hR₀
 
 /-- **The zeroth-order term converges with the coefficients.** Let `R n z` and `R₀ z` have `m`
 elements for `z ∈ U`, an open set. If the elementary symmetric functions `e_j(R n z)` converge
@@ -313,25 +308,10 @@ theorem tendstoLocallyUniformlyOn_sum_map_conj_mul_esymm_erase {ι : Type*} {l :
     (hR₀ : ∀ j ∈ Finset.Icc 1 m, ContinuousOn (fun z ↦ (R₀ z).esymm j) U) :
     TendstoLocallyUniformlyOn
       (fun n z ↦ ((R n z).map fun w ↦ conj w * ((R n z).erase w).esymm k).sum)
-      (fun z ↦ ((R₀ z).map fun w ↦ conj w * ((R₀ z).erase w).esymm k).sum) l U := by
-  have hmem (i : Fin m) : m - (i : ℕ) ∈ Finset.Icc 1 m := Finset.mem_Icc.2 ⟨by omega, by omega⟩
-  -- Read both sides through the coefficient tuples of the elementary symmetric chart.
-  obtain ⟨Φ, hΦ, hΦR⟩ := exists_continuous_sum_map_conj_mul_esymm_erase_eq m k
-  set β : ι → ℂ → Fin m → ℂ := fun n z i ↦ (-1) ^ (m - (i : ℕ)) * (R n z).esymm (m - i)
-  set γ : ℂ → Fin m → ℂ := fun z i ↦ (-1) ^ (m - (i : ℕ)) * (R₀ z).esymm (m - i)
-  refine (tendstoLocallyUniformlyOn_iff_forall_isCompact hU).2 fun K hKU hK ↦ ?_
-  have hβ : TendstoUniformlyOn β γ l K := by
-    rw [Metric.tendstoUniformlyOn_iff]
-    intro ε hε
-    filter_upwards [Filter.eventually_all.2 fun i : Fin m ↦ Metric.tendstoUniformlyOn_iff.1
-      ((tendstoLocallyUniformlyOn_iff_forall_isCompact hU).1 (hR _ (hmem i)) K hKU hK) ε hε]
-      with n hn z hz
-    refine (dist_pi_lt_iff hε).2 fun i ↦ ?_
-    simpa [β, γ, dist_eq_norm, ← mul_sub, norm_mul, norm_pow] using hn i z hz
-  have hγ : ContinuousOn γ K := (continuousOn_signed_esymm hR₀).mono hKU
-  exact ((hK.image_of_continuousOn hγ).comp_tendstoUniformlyOn (fun _ _ ↦ hΦ.continuousAt)
-    hβ).congr (.of_forall fun n z hz ↦ (hΦR _ (hcard n z (hKU hz))).symm) |>.congr_right
-      fun z hz ↦ (hΦR _ (hcard₀ z (hKU hz))).symm
+      (fun z ↦ ((R₀ z).map fun w ↦ conj w * ((R₀ z).erase w).esymm k).sum) l U :=
+  Sym.tendstoLocallyUniformlyOn_comp_of_esymm
+    (Φ := fun s ↦ (s.map fun w ↦ conj w * (s.erase w).esymm k).sum)
+    (continuous_sum_map_conj_mul_esymm_erase m k) hU hcard hcard₀ hR hR₀
 
 /-- **The equation of elementary symmetric functions passes to locally uniform limits.** Let
 `U ⊆ ℂ` be open. Along a filter `l`, let `R n z` be a multiset of exactly `m` complex numbers, for
@@ -458,5 +438,73 @@ theorem exists_strictMono_hasWeakConjWirtingerDerivOn_of_esymm {m : ℕ} {p : �
     (hμ.comp_tendsto hφ.tendsto_atTop) hμ₀ (fun j hj ↦ (hc j hj).1)
     fun K hKU hK j hj ↦ (hr₀ K hKU hK j hj).comp hφ.tendsto_atTop
   exact ⟨φ, hφ, c, R₀, hc, hR₀, hweak⟩
+
+
+/-! ### Comparison of the remainder bounds in two frames -/
+
+section Frame
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [MeasurableSpace V]
+  [OpensMeasurableSpace V] {j : ℕ} {g b : V → ℂ} {ν μ : V → V →L⋆[ℂ] ℂ} {R : V → Multiset ℂ}
+  {K : Set V}
+
+/-- **Comparison of the remainders in two frames, from above.** Under a change of frame
+`W ↦ g W` of the normal line over a measurable set `K` of the base, as in
+`TauCeti.conjWirtingerDeriv_pow_mul_add_add_esymm_erase_eq_pow_smul`, the remainder
+
+`r_j = \bar∂ b_j + j ν b_j + μ ∑_{V ∈ R} \bar V e_{j-1}(R ∖ V)`
+
+of the equation of the elementary symmetric functions in the new frame has `Lᵖ(K)` norm at most
+`Gʲ` times that of `r_j` in the old frame, where `|g| ≤ G` on `K`. -/
+theorem eLpNorm_conjWirtingerDeriv_pow_mul_add_add_esymm_erase_le (hK : MeasurableSet K)
+    (hg : ∀ x ∈ K, DifferentiableAt ℝ g x) (hgK : ∀ x ∈ K, g x ≠ 0)
+    (hb : ∀ x ∈ K, DifferentiableAt ℝ b x) (hj : 0 < j) {G : ℝ} (hG : ∀ x ∈ K, ‖g x‖ ≤ G)
+    (p : ℝ≥0∞) (ρ : Measure V) :
+    eLpNorm (fun x ↦ conjWirtingerDeriv (fun y ↦ g y ^ j * b y) x +
+        (j * (g x ^ j * b x)) • (ν x - (g x)⁻¹ • conjWirtingerDeriv g x) +
+        (((R x).map (g x * ·)).map fun w ↦
+          conj w * (((R x).map (g x * ·)).erase w).esymm (j - 1)).sum •
+          ((g x / conj (g x)) • μ x)) p (ρ.restrict K) ≤
+      ENNReal.ofReal (G ^ j) * eLpNorm (fun x ↦ conjWirtingerDeriv b x + (j * b x) • ν x +
+        ((R x).map fun w ↦ conj w * ((R x).erase w).esymm (j - 1)).sum • μ x) p (ρ.restrict K) := by
+  rw [eLpNorm_congr_ae ((ae_restrict_mem hK).mono fun x hx ↦
+    conjWirtingerDeriv_pow_mul_add_add_esymm_erase_eq_pow_smul (hg x hx) (hgK x hx) (hb x hx) hj
+      (ν x) (μ x) (R x))]
+  exact ContinuousOn.eLpNorm_smul_restrict_le_of_norm_le
+    (fun x hx ↦ ((hg x hx).continuousAt.pow j).continuousWithinAt) hK
+    (fun x hx ↦ (norm_pow (g x) j).trans_le (pow_le_pow_left₀ (norm_nonneg _) (hG x hx) j)) _ p ρ
+
+/-- **Comparison of the remainders in two frames, from below.** Under a change of frame
+`W ↦ g W` over a measurable set `K` of the base with `c ≤ |g|` on `K`, `0 < c`, the remainder
+
+`r_j = \bar∂ b_j + j ν b_j + μ ∑_{V ∈ R} \bar V e_{j-1}(R ∖ V)`
+
+of the equation of the elementary symmetric functions in the old frame has `Lᵖ(K)` norm at most
+`c⁻ʲ` times that of the remainder in the new frame. Together with
+`TauCeti.eLpNorm_conjWirtingerDeriv_pow_mul_add_add_esymm_erase_le`, the `Lᵖ` norms of the
+remainders in two frames are equivalent on every compact set of the base on which `g` and `b`
+are real-differentiable and `g` does not vanish. -/
+theorem eLpNorm_conjWirtingerDeriv_add_add_esymm_erase_le (hK : MeasurableSet K)
+    (hg : ∀ x ∈ K, DifferentiableAt ℝ g x) (hb : ∀ x ∈ K, DifferentiableAt ℝ b x) (hj : 0 < j)
+    {c : ℝ} (hc : 0 < c) (hcK : ∀ x ∈ K, c ≤ ‖g x‖) (p : ℝ≥0∞) (ρ : Measure V) :
+    eLpNorm (fun x ↦ conjWirtingerDeriv b x + (j * b x) • ν x +
+        ((R x).map fun w ↦ conj w * ((R x).erase w).esymm (j - 1)).sum • μ x) p (ρ.restrict K) ≤
+      ENNReal.ofReal (c ^ j)⁻¹ * eLpNorm (fun x ↦ conjWirtingerDeriv (fun y ↦ g y ^ j * b y) x +
+        (j * (g x ^ j * b x)) • (ν x - (g x)⁻¹ • conjWirtingerDeriv g x) +
+        (((R x).map (g x * ·)).map fun w ↦
+          conj w * (((R x).map (g x * ·)).erase w).esymm (j - 1)).sum •
+          ((g x / conj (g x)) • μ x)) p (ρ.restrict K) := by
+  have hgK (x : V) (hx : x ∈ K) : g x ≠ 0 := norm_pos_iff.1 (hc.trans_le (hcK x hx))
+  rw [eLpNorm_congr_ae ((ae_restrict_mem hK).mono fun x hx ↦
+    (eq_inv_smul_iff₀ (pow_ne_zero j (hgK x hx))).2
+      (conjWirtingerDeriv_pow_mul_add_add_esymm_erase_eq_pow_smul (hg x hx) (hgK x hx) (hb x hx)
+        hj (ν x) (μ x) (R x)).symm)]
+  refine ContinuousOn.eLpNorm_smul_restrict_le_of_norm_le (φ := fun x ↦ (g x ^ j)⁻¹)
+    (ContinuousOn.inv₀ (fun x hx ↦ ((hg x hx).continuousAt.pow j).continuousWithinAt)
+      fun x hx ↦ pow_ne_zero j (hgK x hx)) hK (fun x hx ↦ ?_) _ p ρ
+  rw [norm_inv, norm_pow]
+  exact inv_anti₀ (pow_pos hc j) (pow_le_pow_left₀ hc.le (hcK x hx) j)
+
+end Frame
 
 end TauCeti

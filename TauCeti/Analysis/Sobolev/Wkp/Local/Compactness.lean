@@ -54,17 +54,16 @@ theorem isCompactOperator_restrictL_lowerOrderL
   induction k with
   | zero =>
       have heq : (restrictL (mu := mu) (p := p) hV 0).comp (lowerOrderL 0) =
-          (W1p.valueL (mu := mu) (Omega := V) (p := p)).comp (W1p.restrictL hV) := by
+          (W1p.value (mu := mu) (Omega := V) (p := p)).comp (W1p.restrictL hV) := by
         apply ContinuousLinearMap.ext
         intro u
         have hright := ContinuousLinearMap.comp_apply
-          (W1p.valueL (mu := mu) (Omega := V) (p := p)) (W1p.restrictL hV) u
-        rw [W1p.valueL_apply (W1p.restrictL hV u)] at hright
+          (W1p.value (mu := mu) (Omega := V) (p := p)) (W1p.restrictL hV) u
         refine Eq.trans ?_ ((W1p.value_restrictL hV u).symm.trans hright.symm)
         rw [ContinuousLinearMap.comp_apply, lowerOrderL_apply 0 u, lowerOrder_zero u,
           restrictL_zero]
       rw [heq]
-      exact W1p.isCompactOperator_valueL_restrictL hVc hVO
+      exact W1p.isCompactOperator_value_restrictL hVc hVO
   | succ k ih =>
       let T := (restrictL (mu := mu) (p := p) hV (k + 1)).comp (lowerOrderL (k + 1))
       apply isCompactOperator_of_isCompactOperator_lowerOrderL_iteratedGradientL k T

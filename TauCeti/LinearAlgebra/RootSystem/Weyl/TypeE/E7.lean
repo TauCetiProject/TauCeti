@@ -74,10 +74,10 @@ local notation "b₇" => E7.rationalBase valid_E7
 (`TauCeti.DynkinType.highestRoot_e7SimplyConnectedBase`). -/
 private def e7Theta : Fin E7.numRoots := ⟨62, by decide⟩
 
-/-- The Bourbaki-numbered simple roots `α₇, α₆, α₅, α₄, α₃, α₂` of `E₇`, the walls through the
-highest root, listed along the Bourbaki numbering of `D₆`. -/
+/-- The Bourbaki-numbered simple roots `α₂, α₃, α₄, α₅, α₆, α₇` of `E₇`, the walls through the
+highest root, listed along the numbering of `D₆` in `CartanMatrix.D`. -/
 private def e7WallNode (m : Fin (D 6).rank) : Fin E7.rank :=
-  Fin.cast rank_E7.symm (![6, 5, 4, 3, 2, 1] (Fin.cast (rank_D 6) m))
+  Fin.cast rank_E7.symm (![1, 2, 3, 4, 5, 6] (Fin.cast (rank_D 6) m))
 
 /-- The walls through the highest root, as simple roots of the pinned rational base. -/
 private noncomputable def e7Wall (m : Fin (D 6).rank) : (b₇).support :=

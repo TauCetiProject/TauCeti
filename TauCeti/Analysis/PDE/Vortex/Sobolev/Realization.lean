@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Vortex.Garding
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 public import Mathlib.MeasureTheory.Function.Holder
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Density
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 import TauCeti.Analysis.Sobolev.W1p.LocalCompactness
@@ -19,6 +20,8 @@ import TauCeti.Topology.Algebra.Support
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 public import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Fredholm.Criteria
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.Analysis.Fredholm.OrthogonalSplitting
 
 /-!
@@ -56,7 +59,7 @@ the realization depends Lipschitz continuously on `a` in operator norm
 realization `TauCeti.Vortex.sobolevFirstOrderOperator F Z a` of any operator
 `y ↦ F(∇y₀, ∇y₁, ∇y₂, ∇y₃) + Z(x, y)` of this shape, of which `L_x` is the case
 `F = gaugeFixedFirstOrder`, `Z = gaugeFixedZerothOrder`; the formal adjoint `L_x*` is realized
-the same way in `TauCeti.Analysis.PDE.Vortex.Sobolev.Adjoint`.
+the same way in `TauCeti.Analysis.PDE.Vortex.Sobolev.Adjoint.Basic`.
 
 At a `C¹` vortex `x` with `|α| → 1` and `∇₁ α → 0` at infinity and with an `L∞` class `a`, so
 that its coordinates are bounded by `‖a‖`, the Gårding inequality
@@ -69,7 +72,7 @@ disc. The covariant gradient controls the flat gradient up to the norm of the fi
 
 `‖y‖²_{H¹} ≤ C (‖L_x y‖²_{L²} + ‖y‖²_{L²(B_R)})`  for every `y ∈ H¹(ℂ)⁴`.
 
-The restriction `H¹(ℂ) → L²(B_R)` is compact (`TauCeti.W1p.isCompactOperator_valueL_restrictL`),
+The restriction `H¹(ℂ) → L²(B_R)` is compact (`TauCeti.W1p.isCompactOperator_value_restrictL`),
 so by Peetre's lemma (`ContinuousLinearMap.finiteDimensional_ker_of_compact_estimate`,
 `ContinuousLinearMap.isClosed_range_of_compact_estimate`) the realization has a
 finite-dimensional kernel and a closed range:
@@ -116,7 +119,9 @@ in a direction `v` is the zeroth-order operator whose coefficient is the derivat
 direction (`TauCeti.Vortex.fderiv_sobolevGaugeFixedOperator_comp_apply`). Along a family `C²` at
 a point, the second derivative of `L_a` is likewise the zeroth-order operator whose coefficient is
 the second derivative of `a`
-(`TauCeti.Vortex.fderiv_fun_fderiv_sobolevGaugeFixedOperator_comp_apply`).
+(`TauCeti.Vortex.fderiv_fun_fderiv_sobolevGaugeFixedOperator_comp_apply`), and along a curve `C^j`
+at a point its `j`-th derivative, `j ≠ 0`, is the zeroth-order operator whose coefficient is the
+`j`-th derivative of `a` (`TauCeti.Vortex.iteratedDeriv_sobolevGaugeFixedOperator_comp_apply`).
 
 ## References
 
@@ -143,14 +148,14 @@ def sobolevFieldValues :
     (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) →L[ℝ] Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤ :=
   ∑ j : Fin 4, ((ContinuousLinearMap.toSpanSingleton ℝ
     (EuclideanSpace.single j (1 : ℝ))).compLpL 2 μ⊤).comp
-      ((W1p.valueL).comp (ContinuousLinearMap.proj j))
+      ((W1p.value).comp (ContinuousLinearMap.proj j))
 
 /-- Almost everywhere, the `L²` values of a variation have the values of its four coordinates as
 coordinates. -/
 theorem sobolevFieldValues_ae_eq (y : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) :
     sobolevFieldValues y =ᵐ[μ⊤] fun z ↦ WithLp.toLp 2 fun j ↦ W1p.value (y j) z := by
   simp only [sobolevFieldValues, FunLike.coe_sum, Finset.sum_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply, W1p.valueL_apply]
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply]
   have hv : ∀ᵐ z ∂μ⊤, ∀ j : Fin 4,
       (ContinuousLinearMap.compLpL 2 μ⊤ (ContinuousLinearMap.toSpanSingleton ℝ
         (EuclideanSpace.single j (1 : ℝ))) (W1p.value (y j))) z =
@@ -169,7 +174,7 @@ theorem sobolevFieldValues_ae_eq (y : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2
 theorem sobolevFieldValues_injective : Function.Injective sobolevFieldValues := by
   refine (injective_iff_map_eq_zero _).2 fun y hy ↦ funext fun j ↦ ?_
   refine W1p.ext_value ?_
-  rw [Pi.zero_apply, W1p.value_zero]
+  rw [Pi.zero_apply, map_zero]
   have h := sobolevFieldValues_ae_eq y
   rw [hy] at h
   refine Lp.ext_iff.2 ?_
@@ -191,7 +196,7 @@ gauge-fixed vortex operator `L_x` and its formal adjoint `L_x*` are realized thi
 def sobolevFirstOrderOperator (a : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤) :
     (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) →L[ℝ] Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤ :=
   ∑ j : Fin 4, ((F.comp (ContinuousLinearMap.single ℝ (fun _ : Fin 4 ↦ ℂ) j)).compLpL 2 μ⊤).comp
-      ((W1p.gradientL).comp (ContinuousLinearMap.proj j)) +
+      ((W1p.gradient).comp (ContinuousLinearMap.proj j)) +
     (Z.holderL μ⊤ ∞ 2 2 a).comp sobolevFieldValues
 
 /-- Almost everywhere, the realization is given by the formula of the operator with the weak
@@ -202,8 +207,7 @@ theorem sobolevFirstOrderOperator_apply_ae (a : Lp (EuclideanSpace ℝ (Fin 4)) 
       F (fun j ↦ W1p.gradient (y j) z) + Z (a z) (WithLp.toLp 2 fun j ↦ W1p.value (y j) z) := by
   simp only [sobolevFirstOrderOperator, add_apply,
     FunLike.coe_sum, Finset.sum_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.holderL_apply_apply, ContinuousLinearMap.proj_apply,
-    W1p.gradientL_apply]
+    ContinuousLinearMap.holderL_apply_apply, ContinuousLinearMap.proj_apply]
   have hg : ∀ᵐ z ∂μ⊤, ∀ j : Fin 4,
       (ContinuousLinearMap.compLpL 2 μ⊤
         (F.comp (ContinuousLinearMap.single ℝ (fun _ : Fin 4 ↦ ℂ) j))
@@ -387,6 +391,28 @@ theorem fderiv_fun_fderiv_sobolevGaugeFixedOperator_comp_apply {X : Type*}
     (H.flip (sobolevFieldValues y)).hasFDerivAt.comp p₀ hd.hasFDerivAt
   rw [h1.fderiv_eq, h2.fderiv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply]
 
+/-- **The derivatives of the realization along a curve of coefficients.** The realization is
+affine in the `L∞` class of the coefficient, so along a curve `a` of coefficients `C^j` at `t₀`, its
+`j`-th derivative for `j ≠ 0` is the zeroth-order operator `y ↦ Z(aⱼ, y)` whose coefficient is the
+`j`-th derivative `aⱼ` of `a` at `t₀`. -/
+theorem iteratedDeriv_sobolevGaugeFixedOperator_comp_apply
+    {a : ℝ → Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤} {t₀ : ℝ} {j : ℕ} (ha : ContDiffAt ℝ j a t₀)
+    (hj : j ≠ 0) (y : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) :
+    iteratedDeriv j (fun t ↦ sobolevGaugeFixedOperator (a t)) t₀ y =
+      gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2 (iteratedDeriv j a t₀) (sobolevFieldValues y) := by
+  set H := gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2
+  have hL : ContDiffAt ℝ j (fun t ↦ sobolevGaugeFixedOperator (a t)) t₀ :=
+    contDiff_sobolevGaugeFixedOperator.contDiffAt.comp t₀ ha
+  set A := ContinuousLinearMap.apply ℝ (Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) y
+  -- Evaluated at `y`, the family is the constant `L₀ y` plus the linear map `b ↦ Z(b, y)` of `a`.
+  have hfun : (A ∘ fun t ↦ sobolevGaugeFixedOperator (a t)) =
+      fun t ↦ sobolevGaugeFixedOperator 0 y + (H.flip (sobolevFieldValues y) ∘ a) t :=
+    funext fun t ↦ by simp [sobolevGaugeFixedOperator_eq_add (a t), A, H]
+  have h := A.iteratedDeriv_comp_left hL le_rfl
+  rw [hfun, iteratedDeriv_const_add (Nat.pos_of_ne_zero hj),
+    (H.flip (sobolevFieldValues y)).iteratedDeriv_comp_left ha le_rfl] at h
+  simpa [A, H] using h.symm
+
 /-- On a variation `y` whose coordinates have the coordinates of a `C¹` field `Y` as
 representatives, the realization at the `L∞` class of a field `x` is the classical gauge-fixed
 operator `L_x Y`. -/
@@ -406,14 +432,14 @@ private def discValues (R : ℝ) :
     (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) →L[ℝ]
       (Fin 4 → Lp ℝ 2 ((volume : Measure ℂ).restrict (ball (0 : ℂ) R))) :=
   ContinuousLinearMap.pi fun j ↦
-    (W1p.valueL (mu := volume) (Omega := ⟨ball (0 : ℂ) R, isOpen_ball⟩) (p := 2)).comp
+    (W1p.value (mu := volume) (Omega := ⟨ball (0 : ℂ) R, isOpen_ball⟩) (p := 2)).comp
       ((W1p.restrictL le_top).comp (ContinuousLinearMap.proj j))
 
 private theorem isCompactOperator_discValues (R : ℝ) : IsCompactOperator (discValues R) := by
   have hVc : IsCompact (closure (ball (0 : ℂ) R)) :=
     (isCompact_closedBall 0 R).of_isClosed_subset isClosed_closure closure_ball_subset_closedBall
   refine IsCompactOperator.pi fun j ↦ ?_
-  convert (W1p.isCompactOperator_valueL_restrictL (mu := volume) (Omega := ⊤) (p := 2)
+  convert (W1p.isCompactOperator_value_restrictL (mu := volume) (Omega := ⊤) (p := 2)
       (V := ⟨ball (0 : ℂ) R, isOpen_ball⟩) hVc (Set.subset_univ _)).comp_clm
         (ContinuousLinearMap.proj (R := ℝ)
           (φ := fun _ : Fin 4 ↦ W1p (volume : Measure ℂ) ⊤ 2) j) using 1
@@ -428,7 +454,7 @@ private theorem norm_discValues_apply_sq (R : ℝ) (y : Fin 4 → W1p (volume : 
   filter_upwards [W1p.value_restrictL_ae (mu := volume) (p := 2)
     (U := ⟨ball (0 : ℂ) R, isOpen_ball⟩) le_top (y j)] with z hz
   simp only [discValues, ContinuousLinearMap.pi_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.proj_apply, W1p.valueL_apply, Real.norm_eq_abs, sq_abs]
+    ContinuousLinearMap.proj_apply, Real.norm_eq_abs, sq_abs]
   exact congrArg (· ^ 2) hz
 
 section TestField
@@ -455,6 +481,12 @@ theorem hasCompactSupport_testField : HasCompactSupport (testField φ) :=
 coordinates. -/
 theorem norm_testField_sq (z : ℂ) : ‖testField φ z‖ ^ 2 = ∑ j, φ j z ^ 2 := by
   simp [EuclideanSpace.real_norm_sq_eq]
+
+/-- The coordinates of the element of `H¹(ℂ)⁴` given by a quadruple of test functions are the
+coordinates of their field. -/
+theorem value_ofTestFunctionₗ_ae_eq_testField (j : Fin 4) :
+    W1p.value (W1p.ofTestFunctionₗ volume ⊤ 2 (φ j)) =ᵐ[μ⊤] fun z ↦ testField φ z j :=
+  (W1p.value_ofTestFunctionₗ_ae (p := 2) (φ j)).mono fun z hz ↦ by simp [hz]
 
 /-- The values of the element of `H¹(ℂ)⁴` given by a quadruple of test functions are the field of
 those test functions. -/

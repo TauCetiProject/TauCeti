@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Defs
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PushforwardContinuous
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 
 /-!
 # Module structures on restrictions to slice sites
@@ -83,6 +84,17 @@ theorem _root_.SheafOfModules.overSectionsEquiv_symm_apply_eval (s : M.val.obj (
   (rfl)
 
 end Sections
+
+/-- The map from the unit associated to a section acts by multiplying its restriction by
+the input scalar. -/
+theorem unitHomEquiv_symm_overSectionsEquiv_symm_val_app {R : Sheaf J RingCat.{u}}
+    {M : _root_.SheafOfModules.{u} R} {X : C} (s : M.val.obj (op X))
+    (Y : Over X) (r : R.obj.obj (op Y.left)) :
+    ((M.over X).unitHomEquiv.symm ((M.overSectionsEquiv X).symm s)).val.app (op Y) r =
+      r • M.val.map Y.hom.op s := by
+  -- The evaluation lemmas write the slice coefficient action through its underlying sheaf.
+  erw [unitHomEquiv_symm_val_app, _root_.SheafOfModules.overSectionsEquiv_symm_apply_eval]
+  rfl
 
 end SheafOfModules
 

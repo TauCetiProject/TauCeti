@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.IsManifold.Basic
 public import TauCeti.Geometry.Symplectic.Lagrangian.Constructions
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # Isotropic, coisotropic and Lagrangian maps into a symplectic manifold
@@ -237,7 +238,8 @@ variable {E'' H'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [Topol
 /-- Precomposing with a diffeomorphism of the source does not change isotropy. -/
 theorem isIsotropicMap_comp_diffeomorph_iff (φ : P ≃ₘ^n⟮K, J⟯ N) (hn : n ≠ 0) :
     hσ.IsIsotropicMap K (f ∘ φ) ↔ hσ.IsIsotropicMap J f := by
-  simp only [IsIsotropicMap, φ.range_mfderiv_comp_diffeomorph hn, Function.comp_apply]
+  simp only [IsIsotropicMap,
+    fun x ↦ (φ.isLocalDiffeomorph x).range_mfderiv_comp (I' := I) (g := f) hn, Function.comp_apply]
   refine ⟨fun h y ↦ ?_, fun h x ↦ h (φ x)⟩
   obtain ⟨x, rfl⟩ := φ.surjective y
   exact h x
@@ -245,7 +247,8 @@ theorem isIsotropicMap_comp_diffeomorph_iff (φ : P ≃ₘ^n⟮K, J⟯ N) (hn : 
 /-- Precomposing with a diffeomorphism of the source does not change coisotropy. -/
 theorem isCoisotropicMap_comp_diffeomorph_iff (φ : P ≃ₘ^n⟮K, J⟯ N) (hn : n ≠ 0) :
     hσ.IsCoisotropicMap K (f ∘ φ) ↔ hσ.IsCoisotropicMap J f := by
-  simp only [IsCoisotropicMap, φ.range_mfderiv_comp_diffeomorph hn, Function.comp_apply]
+  simp only [IsCoisotropicMap,
+    fun x ↦ (φ.isLocalDiffeomorph x).range_mfderiv_comp (I' := I) (g := f) hn, Function.comp_apply]
   refine ⟨fun h y ↦ ?_, fun h x ↦ h (φ x)⟩
   obtain ⟨x, rfl⟩ := φ.surjective y
   exact h x
@@ -254,7 +257,8 @@ theorem isCoisotropicMap_comp_diffeomorph_iff (φ : P ≃ₘ^n⟮K, J⟯ N) (hn 
 does not change whether a map is Lagrangian. -/
 theorem isLagrangianMap_comp_diffeomorph_iff (φ : P ≃ₘ^n⟮K, J⟯ N) (hn : n ≠ 0) :
     hσ.IsLagrangianMap K (f ∘ φ) ↔ hσ.IsLagrangianMap J f := by
-  simp only [IsLagrangianMap, φ.range_mfderiv_comp_diffeomorph hn, Function.comp_apply]
+  simp only [IsLagrangianMap,
+    fun x ↦ (φ.isLocalDiffeomorph x).range_mfderiv_comp (I' := I) (g := f) hn, Function.comp_apply]
   refine ⟨fun h y ↦ ?_, fun h x ↦ h (φ x)⟩
   obtain ⟨x, rfl⟩ := φ.surjective y
   exact h x

@@ -77,7 +77,7 @@ private noncomputable def resolutionPullback : (n : ℕ) →
     (resolutionX (TopRep.res (U.subtype : U →* G) X) n).V →L[k] (resolutionX X n).V
   | 0 => ContinuousLinearMap.id k X.V
   | n + 1 =>
-    { toFun F := (resolutionPullback n : C(_, _)).comp ((F : C(U, _)).comp w)
+    { toFun F := (ContinuousMap.ofClass (resolutionPullback n)).comp ((F : C(U, _)).comp w)
       map_add' F F' := by ext x; simp
       map_smul' c F := by ext x; simp
       cont := (ContinuousMap.continuous_postcomp _).comp (ContinuousMap.continuous_precomp _) }
@@ -159,7 +159,7 @@ private theorem resolutionHomotopy_succ_step (n : ℕ) (F : (resolutionX X (n + 
         (F x - F (w x)) := by
   rw [hom_d_succ_apply_apply, resolutionHomotopy_succ_apply,
     resolutionHomotopy_succ_apply, hom_d_succ_apply_apply,
-    ContinuousMap.sub_apply, hom_d_succ_apply_apply, map_sub, map_sub]
+    sub_apply, hom_d_succ_apply_apply, map_sub, map_sub]
   abel
 
 /-- Pointwise expansion of the degree-zero homotopy step. -/
@@ -173,7 +173,7 @@ private theorem resolutionHomotopy_zero_step (F : (resolutionX X (0 + 1)).V) :
   rw [resolutionHomotopy_zero, zero_apply, map_zero, zero_add,
     resolutionHomotopy_succ_apply, hom_d_succ_apply_apply,
     resolutionHomotopy_zero, zero_apply, sub_zero,
-    ContinuousMap.sub_apply, ContinuousMap.sub_apply, resolutionPullback_succ_apply,
+    sub_apply, sub_apply, resolutionPullback_succ_apply,
     resolutionMap_subgroupSubtype_succ_apply, resolutionPullback_zero_apply]
   simp [d_zero]
   rfl
@@ -189,7 +189,7 @@ private theorem d_resolutionHomotopy_add (n : ℕ) (F : (resolutionX X (n + 1)).
     exact resolutionHomotopy_zero_step X w F
   | succ n ih =>
     refine ContinuousMap.ext fun x ↦ ?_
-    rw [ContinuousMap.add_apply, ContinuousMap.sub_apply,
+    rw [add_apply, sub_apply,
       resolutionPullback_succ_apply, resolutionMap_subgroupSubtype_succ_apply]
     rw [resolutionHomotopy_succ_step]
     rw [ih]
@@ -271,10 +271,9 @@ private theorem sum_out_mem_invariants_and_d_eq [Fintype (G ⧸ U)] (n : ℕ)
     -- of representatives
     rw [map_sum]
     refine Fintype.sum_bijective (g • ·) (MulAction.bijective g) _ _ fun q ↦ ?_
-    obtain ⟨u, hu⟩ : ∃ u : U, g * q.out * u = (g • q).out :=
-      ⟨⟨(g * q.out)⁻¹ * (g • q).out, QuotientGroup.eq.mp (QuotientGroup.mk_out_smul g q).symm⟩,
-        by simp [mul_assoc]⟩
-    rw [← hu, map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, hWinv u]
+    rw [QuotientGroup.apply_out_smul (f := fun y ↦ (resolutionX X (n + 1)).ρ y W)
+      (fun y u hu ↦ by rw [map_mul, mul_apply_eq_comp, hWinv ⟨u, hu⟩]) g q, map_mul,
+      mul_apply_eq_comp]
   · rw [map_sum, Finset.sum_congr rfl fun q _ ↦ by rw [TopRep.hom_comm_apply, hW, hFinv q.out],
       Finset.sum_const, Finset.card_univ, Subgroup.index, Nat.card_eq_fintype_card]
 

@@ -134,8 +134,10 @@ theorem mfderiv_generatingSource_comp_inr (hS : ContMDiff (I.prod J) 𝓘(ℝ) �
     (by simp)).hasMFDerivAt.comp Q hslice
   -- The mixed Hessian is `mvfderiv J D Q`, the derivative of `D` read in its model space.
   have hH : mfderiv J 𝓘(ℝ, E →L[ℝ] ℝ) D Q = mixedHessian I J S (q, Q) :=
-    ContinuousLinearMap.ext fun w ↦ (mvfderiv_apply_eq_mfderiv_apply D Q w).symm.trans
-      (DFunLike.congr_fun (mixedHessian_def S (q, Q)) w).symm
+    ContinuousLinearMap.ext fun w ↦
+      ((mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply D Q w).trans
+        (NormedSpace.fromTangentSpace_symm_apply _ _)).trans
+          (DFunLike.congr_fun (mixedHessian_def S (q, Q)) w).symm
   rw [← hH]
   exact (HasMFDerivAt.mfderiv h₂).symm.trans h₁.mfderiv
 
@@ -241,7 +243,7 @@ theorem mpullback_generatingTarget_comp_symplecticForm (hS : ContMDiff (I.prod J
     hsrc.mono fun z' h ↦ by rw [Function.comp_apply, generatingCorrespondence_apply, h]; rfl
   rw [hgraph.mpullback_eq, SmoothTwoForm.twistedProd_def,
     SmoothForm.mpullback_graph_mpullback_fst_sub_mpullback_snd _ _ htgt, ZeroMemClass.coe_zero,
-    mpullback_zero, Pi.zero_apply, sub_eq_zero] at key
+    map_zero, Pi.zero_apply, sub_eq_zero] at key
   exact key.symm
 
 end Branch

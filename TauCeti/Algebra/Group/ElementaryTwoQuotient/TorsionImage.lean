@@ -284,10 +284,10 @@ theorem torsionImageFiltration_map_le (f : G →* H) (t : ℕ) :
   refine le_antisymm ?_ ?_
   · rintro _ ⟨_, ⟨a, ha, rfl⟩, rfl⟩
     exact ⟨e a, by rw [← map_pow, ha, map_one],
-      by rw [LinearEquiv.coe_coe, elementaryTwoQuotientCongr_mk]⟩
+      by rw [LinearEquiv.coe_toLinearMap, elementaryTwoQuotientCongr_mk]⟩
   · rintro _ ⟨a, ha, rfl⟩
     refine ⟨_, ⟨e.symm a, by rw [← map_pow, ha, map_one], rfl⟩, ?_⟩
-    rw [LinearEquiv.coe_coe, elementaryTwoQuotientCongr_mk, MulEquiv.apply_symm_apply]
+    rw [LinearEquiv.coe_toLinearMap, elementaryTwoQuotientCongr_mk, MulEquiv.apply_symm_apply]
 
 /-- In a torsion group, a homomorphism does not increase the obstruction threshold. -/
 theorem obstructionThreshold_map_le (hG : IsMulTorsion G) (f : G →* H) (b : G) :

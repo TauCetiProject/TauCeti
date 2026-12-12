@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fintype.Prod
-public import TauCeti.GroupTheory.FreeGroup.GenEq.Basic
+public import TauCeti.GroupTheory.FreeGroup.GenEq.Solution
 
 /-!
 # Sections of a generalised equation

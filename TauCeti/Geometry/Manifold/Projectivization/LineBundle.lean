@@ -15,7 +15,7 @@ public import TauCeti.RingTheory.MvPolynomial.Dehomogenization
 
 import Mathlib.Analysis.Analytic.Polynomial
 import TauCeti.Analysis.Calculus.ContDiffZPow
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # The line bundles `𝒪(k)` on projective space
@@ -100,9 +100,7 @@ theorem twistTransition_def (k : ℤ) (i j : ι) (x : ℙ 𝕜 (ι → 𝕜)) :
 @[simp]
 theorem twistTransition_mk (k : ℤ) (i j : ι) (v : ι → 𝕜) (hv : v ≠ 0) :
     twistTransition k i j (mk 𝕜 v hv) = (v i / v j) ^ k := by
-  obtain ⟨a, ha⟩ := exists_smul_eq_mk_rep 𝕜 v hv
-  simp only [twistTransition, ← ha, Pi.smul_apply, Units.smul_def, smul_eq_mul]
-  rw [mul_div_mul_left _ _ a.ne_zero]
+  simp only [twistTransition, rep_div_rep_mk]
 
 /-- On the chart `i`, the transition from a chart to itself is the identity. -/
 @[simp]
@@ -120,6 +118,12 @@ theorem twistTransition_zero (i j : ι) (x : ℙ 𝕜 (ι → 𝕜)) :
 theorem twistTransition_neg (k : ℤ) (i j : ι) (x : ℙ 𝕜 (ι → 𝕜)) :
     twistTransition (-k) i j x = (twistTransition k i j x)⁻¹ := by
   simp [twistTransition, zpow_neg]
+
+/-- The transition of `𝒪(-k)` from the chart `i` to the chart `j` is the transition of `𝒪(k)` from
+the chart `j` to the chart `i`. -/
+theorem twistTransition_neg_swap (k : ℤ) (i j : ι) (x : ℙ 𝕜 (ι → 𝕜)) :
+    twistTransition (-k) i j x = twistTransition k j i x := by
+  simp only [twistTransition_def, zpow_neg, ← inv_zpow, inv_div]
 
 /-- The transition of `𝒪(k + l)` is the product of the transitions of `𝒪(k)` and `𝒪(l)` on the
 overlap of the two charts. -/
@@ -203,6 +207,20 @@ theorem twistCore_baseSet (k : ℤ) (i : Fin (n + 1)) :
 @[simp]
 theorem twistCore_localTriv_baseSet (k : ℤ) (i : Fin (n + 1)) :
     ((twistCore (𝕜 := 𝕜) k).localTriv i).baseSet = affineOpen i :=
+  (rfl)
+
+/-- The trivialization of `𝒪(k)` at `x₀` is defined over the standard affine open of the preferred
+chart at `x₀`. -/
+@[simp]
+theorem twistCore_trivializationAt_baseSet (k : ℤ) (x₀ : ℙ 𝕜 (Fin (n + 1) → 𝕜)) :
+    (trivializationAt 𝕜 (twistCore k).Fiber x₀).baseSet = affineOpen ((twistCore k).indexAt x₀) :=
+  (rfl)
+
+/-- The trivializations of `𝒪(k)` and `𝒪(l)` at `x₀` are defined over the same set, since the
+preferred chart at `x₀` does not depend on the twist. -/
+theorem twistCore_trivializationAt_baseSet_eq (k l : ℤ) (x₀ : ℙ 𝕜 (Fin (n + 1) → 𝕜)) :
+    (trivializationAt 𝕜 (twistCore k).Fiber x₀).baseSet =
+      (trivializationAt 𝕜 (twistCore l).Fiber x₀).baseSet :=
   (rfl)
 
 /-- The preferred chart of `𝒪(k)` at `x` is the affine open chosen by `exists_mem_affineOpen x`. -/

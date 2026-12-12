@@ -94,7 +94,7 @@ namespace TauCeti.FierceBiquadratic
 variable {R : Type*} [CommRing R]
 
 /-- The polynomial `X ^ 2 + t X - s`. In a ring of characteristic two without zero divisors, two
-distinct roots differ by `t`, by `TauCeti.eq_or_eq_add_of_sq_add_mul_eq_of_charTwo`. -/
+distinct roots differ by `t`, by `TauCeti.sq_add_mul_eq_iff_of_charTwo`. -/
 noncomputable def quadratic (t s : R) : R[X] := X ^ 2 + C t * X - C s
 
 /-- `X ^ 2 + t X - s` is monic. -/
@@ -494,7 +494,7 @@ private theorem algEquiv_apply_eq_or_eq_add (σ : RingYZ t s u ≃ₐ[A] RingYZ 
     σ x = x ∨ σ x = x + algebraMap A _ t := by
   have := isDomain_ringYZ ht hs hu
   have := CharP.of_ringHom_of_ne_zero (algebraMap A (RingYZ t s u)) 2 two_ne_zero
-  exact TauCeti.eq_or_eq_add_of_sq_add_mul_eq_of_charTwo hx (by simpa using congr(σ $hx))
+  exact (TauCeti.sq_add_mul_eq_iff_of_charTwo hx).mp (by simpa using congr(σ $hx))
 
 /-- Every `A`-algebra automorphism of `B` moves `y` by `0` or by `t`: these are the two roots of
 `Y ^ 2 + t Y - s` in the domain `B`. -/

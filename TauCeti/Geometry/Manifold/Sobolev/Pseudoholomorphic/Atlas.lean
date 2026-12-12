@@ -209,9 +209,9 @@ private theorem contMDiffOn_extendTrans_refl {ψ : OpenPartialHomeomorph M H}
         (ψ.extendTrans I (Homeomorph.refl E)).source ∧
       ContMDiffOn 𝓘(ℝ, E) I 1 (ψ.extendTrans I (Homeomorph.refl E)).symm
         (ψ.extendTrans I (Homeomorph.refl E)).target :=
-  ⟨(ψ.contMDiffOn_extendTrans hψ (Ψ := Homeomorph.refl E) contDiff_id).of_le
+  ⟨(ψ.contMDiffOn_extendTrans hψ (Ψ := Homeomorph.refl E) contDiff_id.contDiffOn).of_le
       (by exact_mod_cast le_top),
-    (ψ.contMDiffOn_extendTrans_symm hψ (Ψ := Homeomorph.refl E) contDiff_id).of_le
+    (ψ.contMDiffOn_extendTrans_symm hψ (Ψ := Homeomorph.refl E) contDiff_id.contDiffOn).of_le
       (by exact_mod_cast le_top)⟩
 
 /-- **Testing holomorphic charts near each point.** A map continuous on `s` is weakly

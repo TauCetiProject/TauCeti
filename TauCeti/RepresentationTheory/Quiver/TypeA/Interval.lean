@@ -22,7 +22,9 @@ dimension and indecomposability statements are over a field.
 
 These are the explicit indecomposable objects used to describe the triangular
 Auslander–Reiten mesh of a linearly oriented type-A quiver. This file constructs the objects
-and proves the brick and distinctness properties; it does not assert their exhaustiveness.
+and proves the brick and distinctness properties. Every finite-dimensional indecomposable is
+isomorphic to a nonempty interval representation by `TauCeti.LineQuiver.exists_iso_intervalRep`
+in `TauCeti.RepresentationTheory.Quiver.TypeA.Classification`.
 
 ## References
 
@@ -124,6 +126,7 @@ theorem intervalRepCoord_injective (i : LineQuiver n) :
 /-- The interval generator has coordinate one on the support and zero off the support. -/
 @[simp]
 theorem intervalRepCoord_intervalRepGenerator (i : LineQuiver n) :
+    dsimp% only [Paths.of_obj]
     intervalRepCoord k a b i (intervalRepGenerator k a b i) =
       if a ≤ i ∧ i ≤ b then 1 else 0 := (rfl)
 
@@ -151,6 +154,7 @@ including in the zero spaces outside the interval. -/
 @[simp]
 theorem intervalRepCoord_smul_intervalRepGenerator (i : LineQuiver n)
     (x : (intervalRep k a b).obj ((Paths.of (LineQuiver n)).obj i)) :
+    dsimp% only [Paths.of_obj]
     intervalRepCoord k a b i x • intervalRepGenerator k a b i = x := by
   by_cases hi : a ≤ i ∧ i ≤ b
   · apply Subtype.ext
@@ -186,6 +190,7 @@ right endpoint. Coordinates outside the support are already zero. -/
 @[simp]
 theorem intervalRepCoord_map {i j : LineQuiver n} (p : Quiver.Path i j)
     (x : (intervalRep k a b).obj ((Paths.of (LineQuiver n)).obj i)) :
+    dsimp% only [Paths.of_obj]
     intervalRepCoord k a b j ((intervalRep k a b).map p x) =
       if j ≤ b then intervalRepCoord k a b i x else 0 := by
   have hij := OrientedQuiver.le_of_path_ofLinearOrder (SimpleGraph.pathGraph n) p
@@ -269,7 +274,7 @@ instance finiteDimensional_intervalRep_obj (i : LineQuiver n) :
 /-- The vertex dimension of an interval representation is the indicator of its support. -/
 @[simp]
 theorem finrank_intervalRep_obj (i : LineQuiver n) :
-    Module.finrank k ((intervalRep k a b).obj ((Paths.of (LineQuiver n)).obj i)) =
+    Module.finrank k ((intervalRep k a b).obj i) =
       if a ≤ i ∧ i ≤ b then 1 else 0 := by
   split_ifs with hi
   · exact (finrank_eq_one_iff_of_ne_zero' (intervalRepGenerator k a b i)
@@ -278,6 +283,12 @@ theorem finrank_intervalRep_obj (i : LineQuiver n) :
   · let := ModuleCat.subsingleton_of_isZero (isZero_intervalRep_obj k a b hi)
     exact Module.finrank_zero_of_subsingleton (R := k)
       (M := (intervalRep k a b).obj ((Paths.of (LineQuiver n)).obj i))
+
+/-- The integral dimension vector of an interval representation is its support indicator. -/
+theorem intCast_dimVector_intervalRep :
+    ((↑) ∘ dimVector (intervalRep k a b) : LineQuiver n → ℤ) = (Set.Icc a b).indicator 1 := by
+  funext i
+  simp [Set.indicator_apply]
 
 variable {k a b}
 

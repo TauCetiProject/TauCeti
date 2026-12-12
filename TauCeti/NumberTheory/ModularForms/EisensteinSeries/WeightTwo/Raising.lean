@@ -106,9 +106,7 @@ theorem raisedWeight_intCast (x : Fin 2 → ℤ) :
   simp only [raisedWeight, Function.comp_apply]
   have h1 : (((x 1 : ZMod (t * M)).val : ℕ) : ZMod M) = (x 1 : ZMod M) := by
     rw [ZMod.natCast_val, ZMod.cast_intCast hM]
-  have hdvd : t ∣ (x 0 : ZMod (t * M)).val ↔ (t : ℤ) ∣ x 0 := by
-    rw [← ZMod.natCast_eq_zero_iff, ZMod.natCast_val, ZMod.cast_intCast (dvd_mul_right t M),
-      ZMod.intCast_zmod_eq_zero_iff_dvd]
+  have hdvd := ZMod.dvd_val_intCast_iff (dvd_mul_right t M) (x 0)
   simp only [hdvd]
   split_ifs with h
   · rw [h1, ZMod.natCast_val_div_eq_intCast_div (mul_comm M t).dvd _]

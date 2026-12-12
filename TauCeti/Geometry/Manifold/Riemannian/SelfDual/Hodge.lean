@@ -16,7 +16,7 @@ part gives half its codifferential. These identities give the Hodge factorizatio
 normalized operator `(-d*, √2 d⁺)` on four-manifolds.
 
 The conventions for `d*` and the Hodge Laplacian are those of
-`TauCeti.Geometry.Manifold.Riemannian.Codifferential`, following Warner,
+`TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic`, following Warner,
 *Foundations of Differentiable Manifolds and Lie Groups*, §6.1–6.2.
 -/
 

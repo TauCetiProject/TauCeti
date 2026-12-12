@@ -26,9 +26,10 @@ bump covering `(ρ_i)` of `K`, with `φ_i` the extended chart at the centre of `
 `x ↦ (ρ_i x • φ_i x, ρ_i x)_i` has these properties. If the manifold is boundaryless, `K` lies in
 the interior of a compact set `L`, and the map built for `L` embeds the interior of `L`: so `K` has
 an open neighbourhood with compact closure that embeds smoothly into some Euclidean space
-(`IsCompact.exists_opens_nonempty_smoothEmbedding_euclidean`). The map of a bump covering
-is Mathlib's `SmoothBumpCovering.embeddingPiTangent`; Mathlib does not export it, so it is
-repeated here as a private auxiliary. This reduces statements about maps with relatively compact
+(`IsCompact.exists_opens_nonempty_smoothEmbedding_euclidean`), by the restriction of a smooth map
+on the whole manifold (`IsCompact.exists_opens_smoothEmbedding_euclidean_eq`). The map of a bump
+covering is Mathlib's `SmoothBumpCovering.embeddingPiTangent`; Mathlib does not export it, so it
+is repeated here as a private auxiliary. This reduces statements about maps with relatively compact
 image into an arbitrary boundaryless manifold, such as Whitney approximation, to the case of an
 embedded target.
 -/
@@ -125,15 +126,17 @@ theorem IsCompact.exists_contMDiff_injOn_injective_mfderiv_euclidean [T2Space M]
     ((contMDiff_whitneyMap f).mdifferentiableAt (by simp)), eV.mfderiv_eq]
   exact eV.injective.comp (injective_mfderiv_whitneyMap f hx)
 
-/-- **A Euclidean embedding near a compact set.** A compact subset `K` of a Hausdorff
-boundaryless manifold modelled on a finite-dimensional space has an open neighbourhood `W` with
-compact closure which, as an open submanifold, has a smooth embedding into some Euclidean
-space. -/
-theorem IsCompact.exists_opens_nonempty_smoothEmbedding_euclidean [I.Boundaryless] [T2Space M]
+/-- **A Euclidean embedding near a compact set, restricted from a smooth map.** A compact subset
+`K` of a Hausdorff boundaryless manifold modelled on a finite-dimensional space has an open
+neighbourhood `W` with compact closure which, as an open submanifold, has a smooth embedding into
+some Euclidean space. The embedding is the restriction to `W` of a smooth map `F` defined on the
+whole manifold. -/
+theorem IsCompact.exists_opens_smoothEmbedding_euclidean_eq [I.Boundaryless] [T2Space M]
     {K : Set M} (hK : IsCompact K) :
-    ∃ W : Opens M, K ⊆ W ∧ IsCompact (closure (W : Set M)) ∧ ∃ n : ℕ,
-      Nonempty (TauCeti.SmoothEmbedding I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) ∞ W
-        (EuclideanSpace ℝ (Fin n))) := by
+    ∃ W : Opens M, K ⊆ W ∧ IsCompact (closure (W : Set M)) ∧ ∃ (n : ℕ)
+      (F : M → EuclideanSpace ℝ (Fin n)), ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) ∞ F ∧
+      ∃ e : TauCeti.SmoothEmbedding I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) ∞ W
+        (EuclideanSpace ℝ (Fin n)), ∀ y, e y = F y := by
   have : LocallyCompactSpace H := I.locallyCompactSpace
   have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
   obtain ⟨L, hL, hKL⟩ := exists_compact_superset hK
@@ -144,8 +147,20 @@ theorem IsCompact.exists_opens_nonempty_smoothEmbedding_euclidean [I.Boundaryles
     have : CompactSpace L := isCompact_iff_compactSpace.1 hL
     exact ((hF.continuous.comp continuous_subtypeVal).isClosedEmbedding
       hFi.injective).isEmbedding.comp (IsEmbedding.inclusion interior_subset)
-  refine ⟨W, hKL, hL.closure_of_subset interior_subset, n, ⟨.ofIsSmoothEmbedding _
+  refine ⟨W, hKL, hL.closure_of_subset interior_subset, n, F, hF, .ofIsSmoothEmbedding _
     ⟨(hF.comp contMDiff_subtypeVal).isImmersion_of_injective_mfderiv (by simp) fun x v w hvw ↦
-      hFd _ (interior_subset x.property) ?_, hemb⟩⟩⟩
+      hFd _ (interior_subset x.property) ?_, hemb⟩, fun y ↦ by simp⟩
   rwa [← TauCeti.Manifold.mfderiv_comp_subtype_val_apply,
     ← TauCeti.Manifold.mfderiv_comp_subtype_val_apply]
+
+/-- **A Euclidean embedding near a compact set.** A compact subset `K` of a Hausdorff
+boundaryless manifold modelled on a finite-dimensional space has an open neighbourhood `W` with
+compact closure which, as an open submanifold, has a smooth embedding into some Euclidean
+space. -/
+theorem IsCompact.exists_opens_nonempty_smoothEmbedding_euclidean [I.Boundaryless] [T2Space M]
+    {K : Set M} (hK : IsCompact K) :
+    ∃ W : Opens M, K ⊆ W ∧ IsCompact (closure (W : Set M)) ∧ ∃ n : ℕ,
+      Nonempty (TauCeti.SmoothEmbedding I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) ∞ W
+        (EuclideanSpace ℝ (Fin n))) := by
+  obtain ⟨W, hKW, hW, n, -, -, e, -⟩ := hK.exists_opens_smoothEmbedding_euclidean_eq (I := I)
+  exact ⟨W, hKW, hW, n, ⟨e⟩⟩

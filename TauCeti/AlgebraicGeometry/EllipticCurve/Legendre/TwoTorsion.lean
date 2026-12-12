@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.Equation
 import Mathlib.Data.Set.Card
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TwoTorsion
 import TauCeti.AlgebraicGeometry.EllipticCurve.NormalForms
 
 /-!
@@ -25,7 +26,8 @@ affine points, never the origin.
 Since `a₁ = a₃ = 0`, negation is `(x, y) ↦ (x, -y)`, so each of the three points is its own
 negative and is killed by `2`; the line `y = 0` through two of them meets the curve again at the
 third, so their sum is `0`. These facts hold in every characteristic. When moreover `2 ≠ 0`, an
-affine point killed by `2` has `y = 0` (`WeierstrassCurve.y_eq_zero_of_order_two`), so its first
+affine point killed by `2` has `y = 0`
+(`WeierstrassCurve.Affine.Point.two_nsmul_some_eq_zero_iff`), so its first
 coordinate is a root of the cubic: the points killed by `2` are exactly the origin and the three
 labelled points, and there are four of them. The general count
 `WeierstrassCurve.Affine.card_ker_nsmul_two` gives only this number; here the points themselves
@@ -46,11 +48,13 @@ are named, in the order of the roots, as the explicit `2`-descent of a curve wit
 * `TauCeti.two_nsmul_eq_zero_iff_scaledLegendre`: over a field with `2 ≠ 0`, a point is killed
   by `2` exactly when it is `0` or one of the three points;
   `TauCeti.card_ker_nsmul_two_scaledLegendre`: there are four such points.
+* `TauCeti.two_nsmul_some_eq_scaledLegendreRootPoint_zero_iff`: an affine point `(x, y)` doubles
+  to `(0, 0)` exactly when `x² = d² l`.
 
 ## References
 
 * [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.2, for negation on a
-  Weierstrass equation and the points of order two.
+  Weierstrass equation and the points of order two, and III.2.3(d) for the duplication formula.
 * M. A. Bennett and S. Siksek, *A conjecture of Erdős, supersingular primes and short character
   sums*, Ann. of Math. 191 (2020), 355–392, §6, the proofs of Lemmas 6.5 and 6.6, for the three
   points of order two of a scaled Legendre equation.
@@ -145,7 +149,7 @@ theorem two_nsmul_eq_zero_iff_scaledLegendre (h2 : (2 : K) ≠ 0)
   refine ⟨fun hP ↦ ?_, ?_⟩
   · rcases P with _ | ⟨x, y, h⟩
     · exact Or.inl rfl
-    obtain rfl := y_eq_zero_of_order_two h2 h hP
+    obtain rfl := (Point.two_nsmul_some_eq_zero_iff h2 h).mp hP
     have hx := (equation_scaledLegendre_iff d l x 0).mp h.1
     simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_eq_mul, mul_eq_zero,
       sub_eq_zero] at hx
@@ -174,5 +178,49 @@ theorem card_ker_nsmul_two_scaledLegendre (h2 : (2 : K) ≠ 0) :
       (scaledLegendreRootPoint_injective hd hl₀ hl₁), Nat.card_eq_fintype_card, Fintype.card_fin]
   rintro ⟨j, hj⟩
   exact scaledLegendreRootPoint_ne_zero hd hl₀ hl₁ j hj
+
+/-- **The halves of `(0, 0)`.** An affine point `(x, y)` of the scaled Legendre equation
+satisfies `2 • (x, y) = (0, 0)` exactly when `x² = d² l`, the coefficient `a₄`: when `2 y ≠ 0`,
+the duplication formula gives the first coordinate of `2 • (x, y)` as `(x² - d² l)² / (4 y²)`.
+No hypothesis on the characteristic is needed. -/
+theorem two_nsmul_some_eq_scaledLegendreRootPoint_zero_iff {x y : K}
+    (h : (scaledLegendre d l).toAffine.Nonsingular x y) :
+    2 • Point.some x y h = scaledLegendreRootPoint hd hl₀ hl₁ 0 ↔ x ^ 2 = d ^ 2 * l := by
+  have e := (equation_scaledLegendre_iff d l x y).mp h.1
+  rw [two_nsmul, scaledLegendreRootPoint_eq_some]
+  by_cases hψ : (scaledLegendre d l).toAffine.polynomialY.evalEval x y = 0
+  · -- Here `(x, y)` has order two, and `x² = a₄` would make it singular: with
+    -- `N = 3 x² + 2 a₂ x + a₄`, the equation gives `N² - (2 y)² (a₂ + 2 x) = (x² - a₄)²`.
+    rw [(Point.some_add_self_eq_zero_iff h).mpr hψ]
+    simp only [reduceCtorEq, false_iff]
+    intro hx
+    have hy2 : 2 * y = 0 := by simpa [evalEval_polynomialY] using hψ
+    have hN : (3 * x ^ 2 - 2 * (d * (1 + l)) * x + d ^ 2 * l) ^ 2 = 0 := by
+      linear_combination (-4 * (2 * x - d * (1 + l))) * e + (x ^ 2 - d ^ 2 * l) * hx +
+        (2 * x - d * (1 + l)) * (2 * y) * hy2
+    refine ((nonsingular_iff' _ _).mp h).2.elim (fun hX ↦ hX ?_) (fun hY ↦ hY ?_)
+    · simp only [a₁_of_isCharNeTwoNF, scaledLegendre_a₂, scaledLegendre_a₄, zero_mul]
+      linear_combination -(pow_eq_zero_iff two_ne_zero |>.mp hN)
+    · simpa using hy2
+  -- Otherwise the double is affine, and `x(2 • (x, y)) (2 y)² = (x² - a₄)²`.
+  have key := Point.xCoord_add_self_sub_mul_sq
+    (nonsingular_scaledLegendre_root hd hl₀ hl₁ 0).1 (by simp [evalEval_polynomialY]) h hψ
+  rw [Point.add_self_of_Y_ne (mt evalEval_polynomialY_eq_zero_iff.2 hψ)] at key ⊢
+  simp only [Matrix.cons_val_zero, Point.xCoord_some, evalEval_polynomialX, a₁_of_isCharNeTwoNF,
+    scaledLegendre_a₄, sub_zero, mul_zero, zero_add, ne_eq, OfNat.ofNat_ne_zero,
+    not_false_eq_true, zero_pow] at key ⊢
+  rw [Point.some.injEq]
+  constructor
+  · rintro ⟨hx0, -⟩
+    rw [hx0, zero_mul] at key
+    linear_combination (pow_eq_zero_iff two_ne_zero |>.mp key.symm)
+  · intro hx
+    have hx0 := (mul_eq_zero.mp (key.trans (by rw [hx]; ring))).resolve_right (pow_ne_zero 2 hψ)
+    -- The double is an affine point with first coordinate `0`, so its second coordinate is `0`.
+    refine ⟨hx0, ?_⟩
+    have eY := (equation_scaledLegendre_iff d l _ _).mp
+      (nonsingular_add h h fun hxy ↦ mt evalEval_polynomialY_eq_zero_iff.2 hψ hxy.2).1
+    rw [hx0, zero_mul, zero_mul] at eY
+    simpa using eY
 
 end TauCeti

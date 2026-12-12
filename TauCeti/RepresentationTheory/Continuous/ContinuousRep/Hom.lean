@@ -807,15 +807,28 @@ variable (B : Type*) [Ring B] [TopologicalSpace B] [IsTopologicalSemiring B] [Al
   [TopologicalSpace (B ⊗[A] N)] [IsModuleTopology B (B ⊗[A] N)]
   {ρ : ContinuousRep Γ A M} {σ : ContinuousRep Γ A N} {τ : ContinuousRep Γ A P}
 
+/-- Regard an intertwiner between algebraic base changes as one between the underlying
+representations of the continuous base changes, without changing its linear map. -/
+def intertwiningMapOfBaseChange
+    (f : (ρ.toRepresentation.baseChange B).IntertwiningMap (σ.toRepresentation.baseChange B)) :
+    (ρ.baseChange B).toRepresentation.IntertwiningMap (σ.baseChange B).toRepresentation where
+  toLinearMap := f.toLinearMap
+  isIntertwining' g := by
+    rw [toRepresentation_baseChange, toRepresentation_baseChange]
+    exact f.isIntertwining' g
+
+/-- `intertwiningMapOfBaseChange` preserves the underlying linear map. -/
+@[simp]
+theorem intertwiningMapOfBaseChange_toLinearMap
+    (f : (ρ.toRepresentation.baseChange B).IntertwiningMap (σ.toRepresentation.baseChange B)) :
+    (intertwiningMapOfBaseChange B f).toLinearMap = f.toLinearMap :=
+  (rfl)
+
 /-- Extension of scalars of a morphism of continuous representations along a continuous coefficient
 map `A → B`. -/
 noncomputable def Hom.baseChange (f : Hom ρ σ) : Hom (ρ.baseChange B) (σ.baseChange B) :=
   haveI := IsModuleTopology.toContinuousAdd B (B ⊗[A] N)
-  .ofIntertwiningMap
-    { toLinearMap := (f.toIntertwiningMap.baseChange B).toLinearMap
-      isIntertwining' g := by
-        rw [toRepresentation_baseChange, toRepresentation_baseChange]
-        exact (f.toIntertwiningMap.baseChange B).isIntertwining' g }
+  .ofIntertwiningMap (intertwiningMapOfBaseChange B (f.toIntertwiningMap.baseChange B))
 
 /-- The linear map underlying `f.baseChange B` is the base change of `f.toLinearMap`. -/
 @[simp]

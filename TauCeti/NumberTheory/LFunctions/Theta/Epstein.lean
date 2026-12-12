@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LFunctions.Theta.Gaussian
 import Mathlib.Algebra.Module.ZLattice.Summable
 import Mathlib.NumberTheory.LSeries.MellinEqDirichlet
+import Mathlib.LinearAlgebra.Countable
 
 /-!
 # The radial Mellin transform and Epstein zeta

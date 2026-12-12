@@ -28,6 +28,8 @@ the DG categories of modules and their later derived functors.
 * `TauCeti.DGRightModule.RestrictScalars`: the carrier of a module restricted along a DG algebra
   morphism.
 * `TauCeti.IsDGRightModule.restrictScalars`: the restricted right DG module structure.
+* `TauCeti.IsDGRightModule.restrictScalarsGradingEquiv`: the restricted grading has the same
+  pieces.
 * `TauCeti.DGRightModuleHom.restrictScalars`: restriction of a right DG module morphism.
 
 ## References
@@ -175,6 +177,22 @@ theorem mem_restrictScalarsGrading_iff {q : ℤ} {x : DGRightModule.RestrictScal
       (InternalGrading.ofDecomposition ℳ).mem_map_piece_iff
         (DGRightModule.RestrictScalars.linearEquiv f M).symm q x
 
+/-- A homogeneous piece of the restricted grading is the corresponding piece of the original
+grading, through the identity of underlying elements. -/
+noncomputable def restrictScalarsGradingEquiv (q : ℤ) :
+    restrictScalarsGrading (ℳ := ℳ) f q ≃ₗ[R] ℳ q :=
+  (DGRightModule.RestrictScalars.linearEquiv f M).ofSubmodules _ _ (by ext; simp)
+
+@[simp]
+theorem coe_restrictScalarsGradingEquiv_apply {q : ℤ} (x : restrictScalarsGrading (ℳ := ℳ) f q) :
+    (restrictScalarsGradingEquiv f q x : M) = (x : DGRightModule.RestrictScalars f M).val :=
+  (rfl)
+
+@[simp]
+theorem val_coe_restrictScalarsGradingEquiv_symm_apply {q : ℤ} (x : ℳ q) :
+    ((restrictScalarsGradingEquiv f q).symm x : DGRightModule.RestrictScalars f M).val = x :=
+  (rfl)
+
 /- The grading is by definition the transported grading `InternalGrading.map`, which already
 carries a decomposition; we read the instance off that definition. -/
 /-- The transported grading of a restricted module remains a direct-sum decomposition. -/
@@ -198,6 +216,12 @@ def restrictScalarsDifferential :
 @[simp]
 theorem val_restrictScalarsDifferential (x : DGRightModule.RestrictScalars f M) :
     (restrictScalarsDifferential (dM := dM) f x).val = dM x.val := (rfl)
+
+/-- The restriction of a module with zero differential has zero differential. -/
+@[simp]
+theorem restrictScalarsDifferential_zero :
+    restrictScalarsDifferential (dM := (0 : M →ₗ[R] M)) f = 0 :=
+  LinearMap.ext fun _ ↦ DGRightModule.RestrictScalars.ext rfl
 
 end Differential
 
@@ -344,7 +368,7 @@ theorem val_koszulTwist_restrictScalars (q : ℤ) (x : DGRightModule.RestrictSca
   have h := ((InternalGrading.ofDecomposition ℳ).isHomogeneous_map_symm
     (DGRightModule.RestrictScalars.linearEquiv f M).symm).koszulTwist_apply q x
   simp only [mul_zero, Int.negOnePow_zero, Units.val_one, Int.cast_one, one_smul,
-    LinearEquiv.coe_coe, LinearEquiv.symm_symm,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_symm,
     DGRightModule.RestrictScalars.linearEquiv_apply] at h
   rw [hG]
   exact h.symm

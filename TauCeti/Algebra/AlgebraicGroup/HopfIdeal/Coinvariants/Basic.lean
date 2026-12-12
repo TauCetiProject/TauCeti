@@ -135,7 +135,7 @@ theorem mk_eq_algebraMap_counit_of_mem_coinvariants (hh : h ∈ I.coinvariants) 
       ext a b
       simp [e, Algebra.smul_def]
     have := LinearMap.congr_fun hcomm (Coalgebra.comul (R := R) h)
-    simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearEquiv.coe_toLinearMap,
       Coalgebra.rTensor_counit_comul, TensorProduct.lid_tmul, one_smul] at this
     rw [this, Ideal.Quotient.mkₐ_eq_mk]
   have hrhs : e (h ⊗ₜ[R] (1 : H ⧸ I.toIdeal)) =
@@ -237,7 +237,7 @@ theorem comul_mem_range_lTensor_of_mem_coinvariants [Module.Flat R H] (hh : h �
       (Coalgebra.comul (R := R) h)
     have hassoc := LinearMap.congr_fun (LinearMap.lTensor_tensor (M := H) (N := H) π)
       ((Coalgebra.comul (R := R) (A := H)).rTensor H (Coalgebra.comul (R := R) h))
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hswap hassoc
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hswap hassoc
     rw [LinearMap.lTensor_comp_apply, ← Coalgebra.coassoc_apply,
       ← LinearEquiv.apply_symm_apply (TensorProduct.assoc R H H Q)
         (π.lTensor H |>.lTensor H _), ← hassoc, hswap, ← hmap, mem_coinvariants_iff.mp hh,
@@ -262,7 +262,8 @@ coinvariant exactly when `(id ⊗ f) (Δ h) = h ⊗ 1`.
 Geometrically, invariance under right translation by the scheme-theoretic image of the
 homomorphism represented by `f` may be tested on `f` itself. -/
 theorem mem_coinvariants_ker_iff [Module.Flat R H] {K : Type w} [Ring K] [HopfAlgebra R K]
-    [Module.Flat R K] (f : H →ₐc[R] K) [Module.Flat R (H ⧸ RingHom.ker f.toAlgHom)] :
+    [Module.Flat R K] (f : H →ₐc[R] K)
+    [Module.Flat R (H ⧸ RingHom.ker (f.toAlgHom : H →+* K))] :
     h ∈ (ker f).coinvariants ↔
       Algebra.TensorProduct.map (AlgHom.id R H) (f : H →ₐ[R] K) (Coalgebra.comul (R := R) h) =
         h ⊗ₜ[R] (1 : K) := by
@@ -372,10 +373,11 @@ theorem inv_mul_mem_quotientPointsSubgroup_iff_comp_val_eq [Module.Flat R H]
     exact this.symm
   · rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
     intro x hx
-    have hle : I.toIdeal ≤ RingHom.ker (g₁⁻¹ * g₂).ofConv := by
+    have hle : I.toIdeal ≤ RingHom.ker ((g₁⁻¹ * g₂).ofConv : ↥H →+* ↥A) := by
       rw [hI, Ideal.span_le]
       rintro y ⟨hy, hε⟩
-      rw [SetLike.mem_coe, RingHom.mem_ker, ofConv_mul_apply_eq_of_comp_val_eq hy _ hg.symm,
+      rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe,
+        ofConv_mul_apply_eq_of_comp_val_eq hy _ hg.symm,
         inv_mul_cancel, AlgHom.convOne_apply, hε, map_zero]
     exact hle (mem_toIdeal.mpr hx)
 
@@ -420,7 +422,7 @@ theorem IsNormal.comul_mem_range_rTensor_of_mem_coinvariants [Module.Flat R H] (
     simp [SB, S]
   refine ⟨TensorProduct.map SB S (TensorProduct.comm R H B y), ?_⟩
   have := LinearMap.congr_fun hcomm y
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at this
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at this
   rw [← this, hy, ← TauCeti.HopfAlgebra.antipode_comul_antidistrib_apply,
     TauCeti.HopfAlgebra.antipode_antipode]
 

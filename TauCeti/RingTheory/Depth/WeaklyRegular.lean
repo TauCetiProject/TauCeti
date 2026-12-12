@@ -10,8 +10,10 @@ public import Mathlib.RingTheory.Ideal.Height
 import Mathlib.RingTheory.KrullDimension.Regular
 import Mathlib.RingTheory.Regular.Flat
 import TauCeti.Algebra.Category.ModuleCat.Ext.Basic
-import TauCeti.RingTheory.Finiteness.Nakayama
+import TauCeti.RingTheory.Depth.Basic
+import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 import TauCeti.RingTheory.KrullDimension.Regular
+import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
@@ -45,6 +47,9 @@ maximal ideal, and that it is infinite exactly when `M = 0`.
   the supremum of the lengths of weakly `M`-regular sequences in the maximal ideal.
 * `IsLocalRing.exists_isWeaklyRegular_of_le_depth`: over a Noetherian local ring, a module of
   depth at least `n` has a weakly regular sequence of length `n` in the maximal ideal.
+* `IsLocalRing.exists_isWeaklyRegular_cons_of_le_depth`: over a Noetherian local ring, a regular
+  element of the maximal ideal on a module of depth at least `n + 1` extends to a weakly regular
+  sequence of length `n + 1` in the maximal ideal.
 
 ## References
 
@@ -127,8 +132,8 @@ theorem depth_eq_sSup_length_isWeaklyRegular (I : Ideal R) (M : ModuleCat.{v} R)
       Module.Finite.fg_top hI.ge
     have hreg : IsSMulRegular M r := fun x y hxy ↦ by
       simpa only [hr x trivial, hr y trivial] using hxy
-    have : Subsingleton (QuotSMulTop r M) := Submodule.Quotient.subsingleton_iff.2 <|
-      eq_top_iff.2 fun m _ ↦ hr m trivial ▸ Submodule.smul_mem_pointwise_smul m r ⊤ trivial
+    have : Subsingleton (QuotSMulTop r M) :=
+      QuotSMulTop.subsingleton_iff_smul_right_surjective.2 fun m ↦ ⟨m, hr m trivial⟩
     rw [depth_eq_top_of_smul_top_eq_top I M hI, eq_comm, ENat.eq_top_iff_forall_ge]
     intro n
     refine le_trans (by simp) (le_sSup ⟨List.replicate (n + 1) r, ?_,
@@ -192,5 +197,20 @@ theorem exists_isWeaklyRegular_of_le_depth (M : ModuleCat.{v} R) [Module.Finite 
     (h : (n : ℕ∞) ≤ depth M) :
     ∃ rs : List R, rs.length = n ∧ (∀ r ∈ rs, r ∈ maximalIdeal R) ∧ IsWeaklyRegular M rs :=
   (maximalIdeal R).exists_isWeaklyRegular_of_le_depth M h
+
+/-- Over a Noetherian local ring, an `M`-regular element `f` of the maximal ideal of a finite
+module `M` of depth at least `n + 1` extends to a weakly `M`-regular sequence `f :: rs` with `rs`
+of length `n` in the maximal ideal. -/
+theorem exists_isWeaklyRegular_cons_of_le_depth {M : Type v} [AddCommGroup M] [Module R M]
+    [Module.Finite R M] {f : R} (hf : IsSMulRegular M f) (hfm : f ∈ maximalIdeal R) {n : ℕ}
+    (h : ((n + 1 : ℕ) : ℕ∞) ≤ depth (ModuleCat.of R M)) :
+    ∃ rs : List R, rs.length = n ∧ (∀ r ∈ rs, r ∈ maximalIdeal R) ∧
+      IsWeaklyRegular M (f :: rs) := by
+  have hn : (n : ℕ∞) ≤ depth (ModuleCat.of R (QuotSMulTop f M)) := by
+    rw [← depth_quotSMulTop_succ_eq_depth hf hfm, Nat.cast_succ] at h
+    exact (ENat.add_le_add_iff_right ENat.one_ne_top).mp h
+  obtain ⟨rs, hlen, hmem, hrs⟩ :=
+    exists_isWeaklyRegular_of_le_depth (ModuleCat.of R (QuotSMulTop f M)) hn
+  exact ⟨rs, hlen, hmem, (isWeaklyRegular_cons_iff M f rs).mpr ⟨hf, hrs⟩⟩
 
 end IsLocalRing

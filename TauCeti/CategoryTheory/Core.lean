@@ -65,6 +65,13 @@ lemma functorToCoreOfIsIso_comp_inclusion_self (G : D ⥤ Core C) :
     functorToCoreOfIsIso (G ⋙ inclusion C) (fun _ _ f ↦ (G.map f).iso.isIso_hom) = G :=
   Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ heq_of_eq (Core.hom_ext rfl)
 
+/-- The isomorphism of `C` underlying a morphism `eqToHom h` of the core is `eqToIso`. -/
+@[simp]
+lemma eqToHom_iso {X Y : Core C} (h : X = Y) :
+    (eqToHom h).iso = eqToIso (congrArg Core.of h) := by
+  subst h
+  rfl
+
 /-- The inclusion of the core is essentially surjective. -/
 instance : (inclusion C).EssSurj where
   mem_essImage X := ⟨⟨X⟩, ⟨Iso.refl _⟩⟩

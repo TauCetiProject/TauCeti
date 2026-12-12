@@ -131,7 +131,7 @@ private theorem augmentationToLogSpace_apply (v : augmentationLattice K L)
     (w : {w : InfinitePlace L // w ≠ w₀}) :
     augmentationToLogSpace K L v w = (v : MonoidAlgebra ℤ (InfinitePlace L)).coeff w.val := by
   classical
-  simp only [augmentationToLogSpace, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [augmentationToLogSpace, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Fintype.linearCombination_apply, Finset.sum_apply]
   simpa [Pi.single_apply] using augmentationCoordEquiv_apply v w
 

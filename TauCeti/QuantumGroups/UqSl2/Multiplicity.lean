@@ -112,7 +112,7 @@ noncomputable def endAlgEquivPiEndLadderModule (hq : IsGenericQuantumParameter q
     [IsLocallyFiniteModule ℂ (UqSl2 q) V] :
     Module.End (UqSl2 q) V ≃ₐ[ℂ]
       Π p : ℕ × ℤˣ, Module.End ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) :=
-  .ofLinearEquiv (linearMapEquivPiLinearMapLadderModule (V := V) (W := V) hq) (by ext; simp)
+  .ofLinearEquiv (linearMapEquivPiLinearMapLadderModule (V := V) (W := V) hq)
     fun _ _ => by ext; simp
 
 /-- `endAlgEquivPiEndLadderModule` sends an endomorphism `g` to postcomposition by `g` on every

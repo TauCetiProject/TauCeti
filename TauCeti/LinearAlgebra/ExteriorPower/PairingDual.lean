@@ -32,6 +32,11 @@ In top degree `n = r` for a module of constant rank `r` this is the identificati
 * `exteriorPower.bijective_pairingDual_of_projective`: the pairing is bijective for finite
   projective modules.
 * `exteriorPower.pairingDualEquiv`: the resulting isomorphism `⋀ⁿ (M^*) ≃ₗ[R] (⋀ⁿ M)^*`.
+* `exteriorPower.pairingDual_zero`, `exteriorPower.pairingDual_one`: the pairing in degrees zero
+  and one.
+* `exteriorPower.subsingleton_linearMap_of_span_eq_top_of_card_lt`: linear maps out of, and in
+  particular the dual of, an exterior power of degree above the size of a finite spanning family
+  vanish.
 
 ## References
 
@@ -96,5 +101,31 @@ theorem pairingDualEquiv_ιMulti_ιMulti [Module.Finite R M] [Module.Projective 
     (φ : Fin n → Dual R M) (v : Fin n → M) :
     pairingDualEquiv R M n (ιMulti R n φ) (ιMulti R n v) = (Matrix.of fun i j ↦ φ j (v i)).det := by
   rw [coe_pairingDualEquiv, pairingDual_ιMulti_ιMulti]
+
+/-- In degree one, the exterior power pairing is evaluation under `exteriorPower.oneEquiv`. -/
+@[simp]
+theorem pairingDual_one (φ : ⋀[R]^1 (Dual R M)) (v : ⋀[R]^1 M) :
+    pairingDual R M 1 φ v = oneEquiv R (Dual R M) φ (oneEquiv R M v) := by
+  obtain ⟨φ, rfl⟩ := (oneEquiv R (Dual R M)).symm.surjective φ
+  obtain ⟨v, rfl⟩ := (oneEquiv R M).symm.surjective v
+  simp [oneEquiv_symm_apply, pairingDual_ιMulti_ιMulti]
+
+/-- In degree zero, the exterior power pairing is multiplication under `exteriorPower.zeroEquiv`. -/
+@[simp]
+theorem pairingDual_zero (φ : ⋀[R]^0 (Dual R M)) (v : ⋀[R]^0 M) :
+    pairingDual R M 0 φ v = zeroEquiv R (Dual R M) φ * zeroEquiv R M v := by
+  obtain ⟨a, rfl⟩ := (zeroEquiv R (Dual R M)).symm.surjective φ
+  obtain ⟨b, rfl⟩ := (zeroEquiv R M).symm.surjective v
+  simp [zeroEquiv_symm_apply, pairingDual_ιMulti_ιMulti, mul_comm]
+
+/-- **Linear maps out of a high exterior power vanish.** If `M` is spanned by a finite family `g`,
+then every linear map `⋀ⁿ M →ₗ[R] P` is zero once `n` exceeds the size of `g`; taking `P = R`, so
+is the dual of `⋀ⁿ M`. -/
+theorem subsingleton_linearMap_of_span_eq_top_of_card_lt {P : Type*} [AddCommMonoid P]
+    [Module R P] {ι : Type*} [Finite ι] (g : ι → M) (hg : Submodule.span R (Set.range g) = ⊤)
+    {n : ℕ} (hn : Nat.card ι < n) :
+    Subsingleton (⋀[R]^n M →ₗ[R] P) :=
+  have := subsingleton_of_span_eq_top_of_card_lt g hg n hn
+  inferInstance
 
 end exteriorPower

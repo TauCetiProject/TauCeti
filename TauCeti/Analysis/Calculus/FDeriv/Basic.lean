@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Add
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Analysis.Calculus.FDeriv.Congr
 
 /-!
 # Differentiability criteria
@@ -23,6 +24,8 @@ scalar functions recover both functions as differentiable.
   derivative does not vanish.
 * `TauCeti.differentiableAt_of_fderiv_surjective`: a function is differentiable wherever its
   derivative is surjective.
+* `ContinuousLinearMap.surjective_fderiv_of_surjective`: a surjective continuous linear map has
+  surjective derivative at every point, so it is a submersion.
 * `TauCeti.differentiableAt_and_of_differentiableAt_comb`: if two combinations `a F + b G` and
   `c F + d G` with `a d - b c ≠ 0` are differentiable at a point, so are `F` and `G`.
 * `Asymptotics.IsBigO.hasFDerivWithinAt_zero`, `Asymptotics.IsBigO.hasFDerivAt_zero`: a function
@@ -32,6 +35,8 @@ scalar functions recover both functions as differentiable.
   most `C`, restating Mathlib's `norm_fderiv_le_of_lipschitz` for the extended norm.
 * `TauCeti.norm_fderiv_le_of_forall_norm_sub_le`: a bound `‖f (x + h) - f x‖ ≤ ‖h‖ K` for all
   small `h` bounds the derivative of `f` at `x` by `K`.
+* `TauCeti.fderiv_eq_of_eqOn`: two functions differentiable at a point of a set with unique
+  derivatives there, and agreeing on that set, have the same derivative at that point.
 -/
 
 public section
@@ -98,6 +103,14 @@ theorem norm_fderiv_le_of_forall_norm_sub_le {G : Type*} [NormedAddCommGroup G] 
   rw [add_sub_cancel] at this
   linarith
 
+/-- Two functions differentiable at a point `x ∈ s`, where `s` has unique derivatives, and agreeing
+on `s` have the same derivative at `x`. Unlike `Filter.EventuallyEq.fderiv_eq`, the functions need
+only agree on `s`, not on a neighbourhood of `x`. -/
+theorem fderiv_eq_of_eqOn {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] {f g : E → G}
+    {s : Set E} (hs : UniqueDiffWithinAt 𝕜 s x) (hx : x ∈ s) (hf : DifferentiableAt 𝕜 f x)
+    (hg : DifferentiableAt 𝕜 g x) (hfg : Set.EqOn f g s) : fderiv 𝕜 f x = fderiv 𝕜 g x := by
+  rw [← hf.fderivWithin hs, fderivWithin_congr' hfg hx, hg.fderivWithin hs]
+
 end TauCeti
 
 section Domination
@@ -129,6 +142,14 @@ theorem Asymptotics.IsBigO.hasFDerivAt_zero (h : f =O[𝓝 x] g)
   exact (nhdsWithin_univ x ▸ h).hasFDerivWithinAt_zero hg hgx (Set.mem_univ x)
 
 end Domination
+
+/-- **A surjective linear map is a submersion**: its derivative, the map itself, is surjective at
+every point. -/
+theorem ContinuousLinearMap.surjective_fderiv_of_surjective {𝕜 E F : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {A : E →L[𝕜] F} (hA : Function.Surjective A) (x : E) :
+    Function.Surjective (fderiv 𝕜 A x) := by
+  rwa [A.fderiv]
 
 /-- A `C`-Lipschitz function has derivative of extended norm at most `C` everywhere. -/
 theorem LipschitzWith.eNorm_fderiv_le (𝕜 : Type*) [NontriviallyNormedField 𝕜] {G H : Type*}

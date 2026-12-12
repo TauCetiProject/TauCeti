@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Category
 public import Mathlib.CategoryTheory.Adjunction.Limits
+public import Mathlib.CategoryTheory.ObjectProperty.FunctorCategory.ExactColimits
 
 /-!
 # Limits and colimits under tensoring
@@ -67,6 +68,20 @@ theorem hom_ext_whiskerRight (hc : IsLimit c) {U Z : C} [PreservesLimit F (tenso
 end IsLimit
 
 namespace IsColimit
+
+/-- A colimit of flat objects is flat if colimits of its shape are exact and commute with
+tensoring on the right. -/
+theorem preservesFiniteLimits_tensorLeft {c : Cocone F} (hc : IsColimit c)
+    [HasColimitsOfShape J C] [HasExactColimitsOfShape J C]
+    [∀ X : C, PreservesColimitsOfShape J (tensorRight X)]
+    (hF : ∀ j, PreservesFiniteLimits (tensorLeft (F.obj j))) :
+    PreservesFiniteLimits (tensorLeft c.pt) := by
+  let Q : ObjectProperty C :=
+    ObjectProperty.preservesFiniteLimits.inverseImage (curriedTensor C)
+  have : PreservesColimitsOfShape J (curriedTensor C) :=
+    preservesColimitsOfShape_of_evaluation _ _ fun X ↦
+      inferInstanceAs (PreservesColimitsOfShape J (tensorRight X))
+  exact Q.prop_of_isColimit hc hF
 
 variable {c : Cocone F}
 

@@ -11,7 +11,6 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.KrullTopology
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteQuotient.Colimit
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Basic
-import TauCeti.Algebra.GroupAction.Equiv
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
 import TauCeti.RepresentationTheory.Homological.ContCohomology.TraceHomotopy
 
@@ -99,8 +98,8 @@ theorem isCoboundary₁_of_isCocycle₁_of_aut (f : Gal(L/K) → L) (hf : IsCocy
     simp_rw [smul_mul', smul_inv'', AlgEquiv.smul_def, hσc, ← Finset.mul_sum]
     exact inv_mul_cancel₀ hz
   have : SMulDistribClass Gal(L/K) L L := ⟨fun g r m ↦ smul_mul' g r m⟩
-  exact ⟨traceHomotopy (c⁻¹ * z) f, fun σ ↦ by
-    rw [← d0_apply, d0_traceHomotopy_of_isCocycle₁ hα hf]⟩
+  exact ⟨traceHomotopy (c⁻¹ * z) f, fun σ ↦
+    (d0_apply _ σ).symm.trans (congrFun (d0_traceHomotopy_of_isCocycle₁ hα hf) σ)⟩
 
 variable (K L : Type) [Field K] [Field L] [Algebra K L] [FiniteDimensional K L]
 
@@ -141,13 +140,17 @@ theorem isCoboundary₁_of_isCocycle₁_of_quotient_to_fixedPoints_forcedDiscret
     rw [InfiniteGalois.normalAutEquivQuotient_apply]
     exact AlgEquiv.restrictNormal_commutes σ F x
   -- An element of `L` fixed by `U` lies in `F`.
+  let ψ := ForcedDiscrete.addEquivSymmHom (G := Gal(L/K)) L
   have hmem (m : FixedPoints.addSubgroup U.toSubgroup (ForcedDiscrete L)) :
-      (ForcedDiscrete.addEquiv L).symm m ∈ F :=
-    (IntermediateField.mem_fixedField_iff _ _).2 fun σ hσ => m.property ⟨σ, hσ⟩
+      ψ m ∈ F := by
+    rw [← ψ.coe_fixedPointsMap U.toSubgroup m]
+    refine (IntermediateField.mem_fixedField_iff _ _).2 fun σ hσ ↦ ?_
+    simpa only [Subgroup.smul_def, AlgEquiv.smul_def] using
+      (ψ.fixedPointsMap U.toSubgroup m).property ⟨σ, hσ⟩
   -- The cocycle `f`, transported to `Gal(F/K) → F`.
   let g : Gal(F/K) → F := fun τ => ⟨_, hmem (f (e.symm τ))⟩
   have hg_apply (q : Gal(L/K) ⧸ U.toSubgroup) :
-      ((g (e q) : F) : L) = (ForcedDiscrete.addEquiv L).symm (f q) := by
+      ((g (e q) : F) : L) = ψ (f q) := by
     simp [g]
   have hg : IsCocycle₁ g := by
     intro τ₁ τ₂
@@ -156,8 +159,7 @@ theorem isCoboundary₁_of_isCocycle₁_of_quotient_to_fixedPoints_forcedDiscret
     obtain ⟨σ₁, rfl⟩ := QuotientGroup.mk_surjective q₁
     refine Subtype.ext ?_
     rw [← map_mul, hg_apply, hf]
-    simp [AlgEquiv.smul_def, hg_apply, he, AddEquiv.symm_map_smul_of_map_smul
-      (ForcedDiscrete.addEquiv L) (fun g x => (ForcedDiscrete.smul_addEquiv g x).symm)]
+    simp [AlgEquiv.smul_def, hg_apply, he, map_smul]
   -- The finite additive Hilbert 90 for `F/K` gives `β`, which read in `L` is the `U`-invariant.
   obtain ⟨β, hβ⟩ := isCoboundary₁_of_isCocycle₁_of_aut g hg
   refine ⟨⟨ForcedDiscrete.addEquiv L (β : L), fun σ => ?_⟩, fun q => ?_⟩
@@ -165,7 +167,9 @@ theorem isCoboundary₁_of_isCocycle₁_of_quotient_to_fixedPoints_forcedDiscret
       (IntermediateField.mem_fixedField_iff _ _).1 β.property σ σ.property
   · obtain ⟨σ, rfl⟩ := QuotientGroup.mk_surjective q
     refine Subtype.ext ?_
-    rw [← (ForcedDiscrete.addEquiv L).apply_symm_apply (f _), ← hg_apply, ← hβ]
+    have hψ : ψ (f (QuotientGroup.mk σ)) = (ForcedDiscrete.addEquiv L).symm (f _) :=
+      ForcedDiscrete.addEquivSymmHom_apply L _
+    rw [← (ForcedDiscrete.addEquiv L).apply_symm_apply (f _), ← hψ, ← hg_apply, ← hβ]
     simp [AlgEquiv.smul_def, he]
 
 /-- **The additive Hilbert 90 for a Galois extension** `L/K`, finite or not: the continuous

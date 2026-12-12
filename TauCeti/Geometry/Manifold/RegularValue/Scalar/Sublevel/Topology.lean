@@ -29,6 +29,8 @@ submanifold with boundary.
 
 ## Main results
 
+* `TauCeti.mem_criticalPoints_of_mem_interior_setOf_le`: an interior point of the manifold in the
+  interior of the sublevel through it is critical.
 * `TauCeti.IsRegularValue.interior_setOfPred_le`, `TauCeti.IsRegularValue.closure_setOfPred_lt` and
   `TauCeti.IsRegularValue.frontier_setOfPred_le`: the interior, closure and frontier of the
   sublevels at a regular value.
@@ -48,6 +50,12 @@ namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+
+/-- An interior point of the manifold lying in the interior of the sublevel `{y | f y ≤ f x}`
+through it is a critical point of `f`: it is a local maximum. -/
+theorem mem_criticalPoints_of_mem_interior_setOf_le {f : M → ℝ} {x : M}
+    (hx : x ∈ interior {y | f y ≤ f x}) (hxI : I.IsInteriorPoint x) : x ∈ criticalPoints I f :=
+  IsLocalMax.mem_criticalPoints (mem_interior_iff_mem_nhds.1 hx) hxI
 
 section Topology
 

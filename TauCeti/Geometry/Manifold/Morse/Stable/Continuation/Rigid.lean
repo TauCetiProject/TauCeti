@@ -1,0 +1,220 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Manifold
+
+/-!
+# The rigid continuation spaces along a Morse–Smale map
+
+Let `f₀` and `f₁` be Morse functions on compact boundaryless manifolds `M` and `M'`, with
+Morse–Smale pseudo-gradients `X₀` and `X₁` adapted to them, and let `φ : M → M'` be a map which is
+Morse–Smale for the pair `(X₀, X₁)` (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`): at every
+continuation trajectory along `φ`, the derivative of `φ` carries the unstable manifold of `X₀`
+transversally to the stable manifold of `X₁`. For a critical point `p` of `f₀` and a critical point
+`r` of `f₁`, the continuation space `N(p, r)` along `φ`
+(`TauCeti.IsAdaptedPseudoGradient.morseContinuationSpace`) consists of the pairs of a broken
+half-trajectory of `X₀` leaving `p` and a broken half-trajectory of `X₁` arriving at `r`, the
+first ending at a point `y` which `φ` sends to the start of the second. Its unbroken part is
+`W^u_{X₀}(p) ∩ φ⁻¹ W^s_{X₁}(r)`, of dimension `ind p - ind r`.
+
+This file describes `N(p, r)` when that dimension is at most zero. The end `y` of a configuration
+lies in `W^u_{X₀}(a) ∩ φ⁻¹ W^s_{X₁}(b)`, where `a` is the last critical point of its
+half-trajectory of `X₀` and `b` that of its half-trajectory of `X₁`. Each break lowers the index
+of `a` below that of `p`, or raises the index of `b` above that of `r`, and since `φ` is
+Morse–Smale the index does not increase along it, `ind b ≤ ind a`
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap.exists_mem_unstableSet_inter_preimage_stableSet`).
+Hence:
+
+* if `ind p < ind r`, the continuation space is empty
+  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap.isEmpty_morseContinuationSpace`);
+* if `ind p ≤ ind r`, its boundary is empty
+  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap.morseContinuationSpaceBoundary_eq_empty`):
+  the rigid continuation trajectories never break.
+
+So in dimension zero every configuration is unbroken, and `N(p, r)` is a copy of the
+zero-dimensional manifold `W^u_{X₀}(p) ∩ φ⁻¹ W^s_{X₁}(r)` when `φ` is of class `C¹`. It is then
+discrete
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap.discreteTopology_morseContinuationSpace`).
+Recorded on the empty family of levels, which needs no hypothesis on the levels, it is also
+compact, hence finite. So there are finitely many continuation trajectories along `φ` from `p` to
+`r` (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap.finite_unstableSet_inter_preimage_stableSet`),
+and on any levels the continuation space from `p` to `r` is finite
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap.finite_morseContinuationSpace`). Counted with
+signs, these trajectories are the coefficients of the direct map `φ_*` of Morse homology; the
+spaces `N(p, r)` of dimension zero are the spaces of lowest dimension of a continuation chain
+system along `φ` (`TauCeti.ContinuationChainSystem`), whose push-forward is the continuation map
+of DG Morse complexes along `φ` (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexContinuationHom`).
+
+For `M' = M` and `φ` the identity, a Morse–Smale map is a Morse–Smale pair
+(`TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_id_iff`), and these are the continuation spaces
+comparing two choices of Morse data on `M`.
+
+## Main results
+
+In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
+
+* `exists_mem_unstableSet_inter_preimage_stableSet`: the critical points at the end of a
+  configuration, with their indices.
+* `isEmpty_morseContinuationSpace`: the continuation spaces of negative dimension are empty.
+* `morseContinuationSpaceBoundary_eq_empty`: the continuation spaces of dimension at most zero have
+  empty boundary.
+* `discreteTopology_morseContinuationSpace`, `finite_morseContinuationSpace`: the continuation
+  spaces of dimension at most zero are discrete and finite.
+* `finite_unstableSet_inter_preimage_stableSet`: there are finitely many rigid continuation
+  trajectories along `φ`.
+
+## References
+
+* J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
+  coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapter 6 (the spaces of
+  continuation trajectories along a map, and the direct maps).
+* M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
+  pseudoholomorphic curves)*, 2002, §4.1 (the zero-dimensional moduli spaces of continuation
+  trajectories are finite, and their signed counts are the continuation maps).
+-/
+
+public section
+
+open Function Set Topology
+open scoped ContDiff Manifold
+
+namespace TauCeti
+
+namespace IsAdaptedPseudoGradient
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  [CompactSpace M] [T2Space M]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {M' : Type*} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℝ, E') ∞ M']
+  [CompactSpace M'] [T2Space M']
+  {f₀ : M → ℝ} {f₁ : M' → ℝ} {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+  {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x} {ι : Type*}
+  {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
+  {hf₁ : IsMorse 𝓘(ℝ, E') f₁} {φ : C(M, M')} {c₀ c₁ : ι → ℝ}
+  {p : criticalPoints 𝓘(ℝ, E) f₀} {r : criticalPoints 𝓘(ℝ, E') f₁}
+
+namespace IsMorseSmaleMap
+
+variable (h : IsMorseSmaleMap hX₀ hX₁ φ) (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale)
+  (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+
+include h h₀ h₁ hf₀
+
+/-- **The indices along a configuration.** The end of a configuration from `p` to `r` along a
+Morse–Smale map `φ` lies in `W^u_{X₀}(a) ∩ φ⁻¹ W^s_{X₁}(b)` for critical points `a` of `f₀` and
+`b` of `f₁` with `ind r ≤ ind b ≤ ind a ≤ ind p`, where the first inequality is strict if the
+half-trajectory of `X₁` breaks, and the last one if the half-trajectory of `X₀` breaks. -/
+theorem exists_mem_unstableSet_inter_preimage_stableSet
+    (uv : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) :
+    ∃ a ∈ criticalPoints 𝓘(ℝ, E) f₀, ∃ b ∈ criticalPoints 𝓘(ℝ, E') f₁,
+      (uv.val.1.val.1 : M) ∈ hX₀.flow.unstableSet a ∩ φ ⁻¹' hX₁.flow.stableSet b ∧
+      manifoldMorseIndex 𝓘(ℝ, E') f₁ r ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ b ∧
+      manifoldMorseIndex 𝓘(ℝ, E') f₁ b ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ a ∧
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ a ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ p ∧
+      ((uv.val.1.val : M × (c₀ ⁻¹' Iio (f₀ p) → M)) ∉
+          hX₀.morseUnstableRecords p ((c₀ ⁻¹' Iio (f₀ p)).domRestrict c₀) →
+        manifoldMorseIndex 𝓘(ℝ, E) f₀ a < manifoldMorseIndex 𝓘(ℝ, E) f₀ p) ∧
+      ((uv.val.2.val : M' × ((-c₁) ⁻¹' Iio ((-f₁) r) → M')) ∉
+          (hX₁.neg hf₁).morseUnstableRecords r (((-c₁) ⁻¹' Iio ((-f₁) r)).domRestrict (-c₁)) →
+        manifoldMorseIndex 𝓘(ℝ, E') f₁ r < manifoldMorseIndex 𝓘(ℝ, E') f₁ b) := by
+  obtain ⟨a, ha, hya, hap, hap'⟩ := h₀.exists_mem_unstableSet_of_mem_morseBrokenUnstableRecords hf₀
+    (fun i ↦ i.property) (mem_morseLatourCell.1 uv.val.1.property)
+  obtain ⟨b, hb, hyb, hbr, hbr'⟩ :=
+    (h₁.neg hf₁).exists_mem_unstableSet_of_mem_morseBrokenUnstableRecords hf₁.neg
+      (fun i ↦ i.property) (mem_morseLatourCell.1 uv.val.2.property)
+  rw [criticalPoints_neg] at hb
+  -- The half-trajectory of `-X₁` starts at the image under `φ` of the end of the one of `X₀`.
+  have hyb' : (uv.val.1.val.1 : M) ∈ φ ⁻¹' hX₁.flow.stableSet b := by
+    rw [mem_preimage, hX₁.stableSet_eq_unstableSet_neg hf₁,
+      mem_morseContinuationSpace.1 uv.property]
+    exact hyb
+  have hn := (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+    hb).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq
+    (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints r.property)
+  have hba := h.manifoldMorseIndex_le hf₀ ⟨_, hya, hyb'⟩
+  exact ⟨a, ha, b, hb, ⟨hya, hyb'⟩, by omega, hba, hap, hap', fun hv ↦ by have := hbr' hv; omega⟩
+
+/-- **The continuation spaces of negative dimension are empty.** For a Morse–Smale map `φ` and
+Morse–Smale pseudo-gradients adapted to Morse functions, if `ind p < ind r` there is no
+configuration from `p` to `r` along `φ`. -/
+theorem isEmpty_morseContinuationSpace
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p < manifoldMorseIndex 𝓘(ℝ, E') f₁ r) :
+    IsEmpty (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) := by
+  refine ⟨fun uv ↦ ?_⟩
+  obtain ⟨a, -, b, -, -, hrb, hba, hap, -⟩ :=
+    h.exists_mem_unstableSet_inter_preimage_stableSet h₀ h₁ hf₀ uv
+  omega
+
+/-- **The rigid continuation spaces have empty boundary.** For a Morse–Smale map `φ` and
+Morse–Smale pseudo-gradients adapted to Morse functions, if `ind p ≤ ind r` no configuration from
+`p` to `r` along `φ` is broken: a break would lower the index at the source or raise it at the
+target. -/
+theorem morseContinuationSpaceBoundary_eq_empty
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ r) :
+    hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ p r = ∅ := by
+  refine eq_empty_of_forall_notMem fun uv huv ↦ ?_
+  obtain ⟨a, -, b, -, -, hrb, hba, hap, hu, hv⟩ :=
+    h.exists_mem_unstableSet_inter_preimage_stableSet h₀ h₁ hf₀ uv
+  rcases mem_morseContinuationSpaceBoundary.1 huv with hu' | hv'
+  · have := hu (mem_morseLatourCellBoundary.1 hu')
+    omega
+  · have := hv (mem_morseLatourCellBoundary.1 hv')
+    omega
+
+/-- **The rigid continuation spaces are discrete.** For a Morse–Smale map `φ` of class `C¹` and
+Morse–Smale pseudo-gradients adapted to Morse functions, if `ind p ≤ ind r` the continuation space
+from `p` to `r` along `φ` is discrete: it has no boundary, and its interior is a manifold of
+dimension `0`. -/
+theorem discreteTopology_morseContinuationSpace (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 φ)
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ r) :
+    DiscreteTopology (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) := by
+  obtain ⟨C⟩ := h.nonempty_chartedSpace_compl_morseContinuationSpaceBoundary hf₀ hφ hf₁ c₀ c₁
+    (p := ↑p) (r := ↑r) (d := 0) fun _ ↦ by omega
+  have hd := ChartedSpace.discreteTopology (EuclideanSpace ℝ (Fin 0))
+    ↥(hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ p r)ᶜ
+  rw [h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ hind, compl_empty] at hd
+  exact (Homeomorph.Set.univ _).discreteTopology
+
+/-- **There are finitely many rigid continuation trajectories along a Morse–Smale map.** For a
+Morse–Smale map `φ` of class `C¹` and Morse–Smale pseudo-gradients adapted to Morse functions,
+`W^u_{X₀}(p) ∩ φ⁻¹ W^s_{X₁}(r)` is finite when `ind p ≤ ind r`: it is a copy of the continuation
+space from `p` to `r` on the empty family of levels, which is compact and discrete. -/
+theorem finite_unstableSet_inter_preimage_stableSet (hf₁ : IsMorse 𝓘(ℝ, E') f₁)
+    (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 φ)
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ r) :
+    (hX₀.flow.unstableSet p ∩ φ ⁻¹' hX₁.flow.stableSet r).Finite := by
+  -- Read on no level at all, the continuation space is compact without any hypothesis on levels.
+  have := h₀.compactSpace_morseContinuationSpace φ h₁ hf₀ hf₁ (c₀ := (Empty.elim : Empty → ℝ))
+    (c₁ := Empty.elim) (fun i ↦ i.elim) (fun i ↦ i.elim) p r
+  have := h.discreteTopology_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁)
+    (c₀ := (Empty.elim : Empty → ℝ)) (c₁ := Empty.elim) hφ hind
+  have := finite_of_compact_of_discrete (X := hX₀.morseContinuationSpace φ hX₁ hf₁
+    (Empty.elim : Empty → ℝ) Empty.elim p r)
+  obtain ⟨Φ, -⟩ := exists_homeomorph_compl_morseContinuationSpaceBoundary (hX₀ := hX₀) (φ := φ)
+    (hX₁ := hX₁) (hf₁ := hf₁) (c₀ := (Empty.elim : Empty → ℝ)) (c₁ := Empty.elim) p r
+  exact Set.finite_coe_iff.1 (Finite.of_equiv _ Φ.toEquiv)
+
+/-- **The rigid continuation spaces are finite.** For a Morse–Smale map `φ` of class `C¹` and
+Morse–Smale pseudo-gradients adapted to Morse functions, if `ind p ≤ ind r` the continuation space
+from `p` to `r` along `φ`, on any levels, is finite: it has no boundary, so it is a copy of the
+finite set `W^u_{X₀}(p) ∩ φ⁻¹ W^s_{X₁}(r)`. -/
+theorem finite_morseContinuationSpace (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 φ)
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ r) :
+    Finite (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) := by
+  obtain ⟨Φ, -⟩ := exists_homeomorph_compl_morseContinuationSpaceBoundary (hX₀ := hX₀) (φ := φ)
+    (hX₁ := hX₁) (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) p r
+  have := (h.finite_unstableSet_inter_preimage_stableSet h₀ h₁ hf₀ hf₁ hφ hind).to_subtype
+  have hfin := Set.finite_coe_iff.1 (Finite.of_equiv _ Φ.symm.toEquiv)
+  rw [h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ hind, compl_empty] at hfin
+  exact Set.finite_univ_iff.1 hfin
+
+end IsMorseSmaleMap
+
+end IsAdaptedPseudoGradient
+
+end TauCeti

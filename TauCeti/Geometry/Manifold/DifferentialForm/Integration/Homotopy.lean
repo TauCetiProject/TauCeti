@@ -18,6 +18,8 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Geometry.Manifold.Instances.Icc
+import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.LinearAlgebra.Determinant.Prod
 
 /-!
 # Integrals of two-forms over rectangles and their homotopy invariance
@@ -56,8 +58,8 @@ not depend on the choice of cylinder or cap within a homotopy class.
 This is the two-dimensional analogue of the line integral `TauCeti.pathIntegral`: it integrates
 along an arbitrary map of the plane, without the integrability conditions of the integral of a top
 form over the rectangle manifold. Like the line integral, it is additive over adjacent rectangles
-(`TauCeti.rectangleIntegral_add_adjacent`), invariant under `C¹` reparametrization
-(`TauCeti.rectangleIntegral_comp_prodMap`, in the first coordinate, and
+(`TauCeti.rectangleIntegral_add_adjacent_fst`, in `Integration.Cylinder`), invariant under `C¹`
+reparametrization (`TauCeti.rectangleIntegral_comp_prodMap`, in the first coordinate, and
 `TauCeti.rectangleIntegral_comp_prodMap_of_contDiff` for a `C¹` function) and under translation
 of the plane together with the rectangle (`TauCeti.rectangleIntegral_comp_add_right`), and the two
 are
@@ -91,7 +93,14 @@ contracts with `∂ₜ` first.
 * `TauCeti.rectangleIntegral_comp_fst`, `TauCeti.rectangleIntegral_comp_snd`: the integral over a
   map depending on only one coordinate vanishes.
 * `TauCeti.rectangleIntegral_const`: the integral over a constant map vanishes.
-* `TauCeti.rectangleIntegral_add_adjacent`: additivity over adjacent rectangles.
+* `TauCeti.rectangleIntegral_comp_real`: the integral over a map factoring through a
+  differentiable real function vanishes.
+* `TauCeti.mpullback_comp_apply_eq_det_smul`: the integrand along `u ∘ v`, for a map `v` of the
+  plane, is the integrand along `u` scaled by the Jacobian determinant of `v`.
+* `TauCeti.rectangleIntegral_comp_eq_zero_of_det_eq_zero`: the integral over `u ∘ v` vanishes
+  when the Jacobian determinant of `v` does, and
+  `TauCeti.rectangleIntegral_comp_eq_zero_of_sq_add_sq_eq` when `v` factors through a circle of
+  the plane.
 * `TauCeti.rectangleIntegral_comp_prodMap`: reparametrization invariance in the first coordinate,
   and `TauCeti.rectangleIntegral_comp_prodMap_of_contDiff` for a `C¹` change of parameter.
 * `TauCeti.rectangleIntegral_mextDeriv`: Stokes' formula for the integral of an exact form, in
@@ -154,6 +163,25 @@ theorem rectangleIntegral_eq (φ : RoughForm I M F 2) (u : ℝ × ℝ → M) (a 
   funext i
   fin_cases i <;> rfl
 
+/-- The integrand `φ_{f(z)}(∂_s f, ∂_t f)` of the integral over `f` at `z` only depends on the
+germ of `f` at `z`. -/
+theorem apply_mfderiv_congr_of_eventuallyEq (φ : RoughForm I M F 2) {f g : ℝ × ℝ → M}
+    {z : ℝ × ℝ} (h : f =ᶠ[𝓝 z] g) :
+    φ (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I f z (0, 1)] =
+      φ (g z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I g z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I g z (0, 1)] :=
+  (mpullback_apply_pair (I := 𝓘(ℝ, ℝ × ℝ)) f φ z (1, 0) (0, 1)).symm.trans
+    ((congrArg (fun η ↦ η ![(1, 0), (0, 1)]) (h.mpullback_eq (I := 𝓘(ℝ, ℝ × ℝ)) φ)).trans
+      (mpullback_apply_pair (I := 𝓘(ℝ, ℝ × ℝ)) g φ z (1, 0) (0, 1)))
+
+/-- The integrand `φ_{f(z)}(∂_s f, ∂_t f)` of the integral over `f` only depends on the germ of
+`f`: on a measurable set near each point of which `f` and `g` agree, the integrands of `f` and `g`
+have the same integral. -/
+theorem setIntegral_apply_mfderiv_congr (φ : RoughForm I M F 2) {f g : ℝ × ℝ → M}
+    {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) (h : ∀ z ∈ s, f =ᶠ[𝓝 z] g) :
+    ∫ z in s, φ (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I f z (0, 1)] =
+      ∫ z in s, φ (g z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I g z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I g z (0, 1)] :=
+  setIntegral_congr_fun hs fun z hz ↦ apply_mfderiv_congr_of_eventuallyEq φ (h z hz)
+
 /-- For a continuous form `φ` and a `C¹` map `u`, the integral over `u` on a rectangle is, by
 Fubini, the integral of `φ_{u(z)}(∂_s u, ∂_t u)` over the rectangle. -/
 theorem IsSmoothForm.setIntegral_eq_rectangleIntegral [IsManifold I 1 M] {φ : RoughForm I M F 2}
@@ -199,6 +227,34 @@ theorem rectangleIntegral_congr {φ : RoughForm I M F 2} {u v : ℝ × ℝ → M
   exact congrFun (congrArg DFunLike.coe ((Filter.eventuallyEq_of_mem hmem
     (h.mono (prod_mono Ioo_subset_Icc_self Ioo_subset_Icc_self))).mpullback_eq φ)) _
 
+/-- For a continuous form `φ` and a map `u` which agrees on a closed rectangle with a `C¹` map of
+the plane, the integral over `u` on the rectangle is the integral of `φ_{u(z)}(∂_s u, ∂_t u)` over
+the rectangle. The map `u` itself need only be differentiable in the interior of the rectangle, as
+for a map read through a chart that is only defined up to the boundary. -/
+theorem IsSmoothForm.setIntegral_eq_rectangleIntegral_of_eqOn [IsManifold I 1 M]
+    {φ : RoughForm I M F 2} (hφ : IsSmoothForm I 0 φ) {u v : ℝ × ℝ → M}
+    (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v) {a b : ℝ × ℝ} (hab : a ≤ b) (h : EqOn u v (Icc a b)) :
+    ∫ z in Icc a b, φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0),
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] = rectangleIntegral φ u a b := by
+  -- The maps agree near every point of the open rectangle, which has full measure in the closed
+  -- one.
+  have hsub : Ioo a.1 b.1 ×ˢ Ioo a.2 b.2 ⊆ Icc a b :=
+    fun w hw ↦ ⟨⟨hw.1.1.le, hw.2.1.le⟩, ⟨hw.1.2.le, hw.2.2.le⟩⟩
+  have hae : Ioo a.1 b.1 ×ˢ Ioo a.2 b.2 =ᵐ[volume] Icc a b := by
+    rw [Icc_prod_eq, Measure.volume_eq_prod]
+    exact Measure.set_prod_ae_eq Ioo_ae_eq_Icc Ioo_ae_eq_Icc
+  calc _ = ∫ z in Ioo a.1 b.1 ×ˢ Ioo a.2 b.2, φ (v z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (1, 0),
+          mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (0, 1)] := by
+        rw [setIntegral_congr_set hae.symm]
+        exact setIntegral_apply_mfderiv_congr φ (measurableSet_Ioo.prod measurableSet_Ioo)
+          fun z hz ↦ Filter.eventuallyEq_of_mem ((isOpen_Ioo.prod isOpen_Ioo).mem_nhds hz)
+            (h.mono hsub)
+    _ = rectangleIntegral φ v a b := by
+        rw [setIntegral_congr_set hae, hφ.setIntegral_eq_rectangleIntegral hv hab]
+    _ = rectangleIntegral φ u a b := rectangleIntegral_congr fun z hz ↦ (h (by
+        rw [uIcc_of_le hab.1, uIcc_of_le hab.2] at hz
+        exact ⟨⟨hz.1.1, hz.2.1⟩, ⟨hz.1.2, hz.2.2⟩⟩)).symm
+
 /-- The integral of the zero form vanishes. -/
 @[simp]
 theorem rectangleIntegral_zero (u : ℝ × ℝ → M) (a b : ℝ × ℝ) :
@@ -231,8 +287,8 @@ theorem rectangleIntegral_add {φ ψ : RoughForm I M F 2} {u : ℝ × ℝ → M}
     (hψ' : IntervalIntegrable (fun s ↦ ∫ t in a.2..b.2,
       mpullback 𝓘(ℝ, ℝ × ℝ) I u ψ (s, t) ![(1, 0), (0, 1)]) volume a.1 b.1) :
     rectangleIntegral (φ + ψ) u a b = rectangleIntegral φ u a b + rectangleIntegral ψ u a b := by
-  simp only [rectangleIntegral_def, mpullback_add, Pi.add_apply,
-    ContinuousAlternatingMap.add_apply]
+  simp only [rectangleIntegral_def, map_add, Pi.add_apply,
+    _root_.add_apply]
   rw [← intervalIntegral.integral_add hφ' hψ']
   exact intervalIntegral.integral_congr fun s hs ↦ intervalIntegral.integral_add (hφ s hs) (hψ s hs)
 
@@ -302,6 +358,88 @@ theorem rectangleIntegral_const (φ : RoughForm I M F 2) (x : M) (a b : ℝ × �
     rectangleIntegral φ (fun _ ↦ x) a b = 0 :=
   rectangleIntegral_comp_fst φ (fun _ ↦ x) a b
 
+/-- The integral of a two-form over a map `γ ∘ Θ` that factors through a differentiable function
+`Θ : ℝ × ℝ → ℝ` and a differentiable curve `γ` vanishes: both partial derivatives of `γ ∘ Θ` are
+multiples of the velocity of `γ`. For instance a homotopy of loops running inside a circle has
+zero area. -/
+theorem rectangleIntegral_comp_real (φ : RoughForm I M F 2) {γ : ℝ → M} {Θ : ℝ × ℝ → ℝ}
+    (hγ : MDifferentiable 𝓘(ℝ) I γ) (hΘ : Differentiable ℝ Θ) (a b : ℝ × ℝ) :
+    rectangleIntegral φ (γ ∘ Θ) a b = 0 := by
+  -- The pullback factors through `fderiv ℝ Θ z`, and a two-form on the line `ℝ` vanishes.
+  have h (z : ℝ × ℝ) : mpullback 𝓘(ℝ, ℝ × ℝ) I (γ ∘ Θ) φ z ![(1, 0), (0, 1)] = 0 := by
+    rw [mpullback_comp_apply_of_hasFDerivAt (hΘ z).hasFDerivAt (hγ _),
+      ContinuousAlternatingMap.eq_zero_of_finrank_lt (mpullback 𝓘(ℝ) I γ φ (Θ z)) (by simp)]
+    -- The tangent spaces of `ℝ` are `ℝ` itself, so the zero form pulled back is zero.
+    rfl
+  simp [rectangleIntegral_def, h]
+
+/-- **The Jacobian of a map of the plane.** The integrand of `TauCeti.rectangleIntegral` along
+`u ∘ v`, for a map `v` of the plane with derivative `A` at `z`, is the integrand along `u` at
+`v z`, scaled by the Jacobian determinant `det A`. -/
+theorem mpullback_comp_apply_eq_det_smul (φ : RoughForm I M F 2) {u : ℝ × ℝ → M}
+    {v : ℝ × ℝ → ℝ × ℝ} {A : ℝ × ℝ →L[ℝ] ℝ × ℝ} {z : ℝ × ℝ} (hv : HasFDerivAt v A z)
+    (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (v z)) :
+    mpullback 𝓘(ℝ, ℝ × ℝ) I (u ∘ v) φ z ![(1, 0), (0, 1)] =
+      A.det • mpullback 𝓘(ℝ, ℝ × ℝ) I u φ (v z) ![(1, 0), (0, 1)] := by
+  rw [mpullback_comp_apply_of_hasFDerivAt hv hu]
+  -- Read the pullback along `u` as a form on the plane: the tangent space of the plane at `v z`
+  -- is `ℝ × ℝ` by definition.
+  let ψ : (ℝ × ℝ) [⋀^Fin 2]→L[ℝ] F := mpullback 𝓘(ℝ, ℝ × ℝ) I u φ (v z)
+  change ψ.compContinuousLinearMap A ![(1, 0), (0, 1)] = A.det • ψ ![(1, 0), (0, 1)]
+  rw [ContinuousAlternatingMap.compContinuousLinearMap_apply, ContinuousLinearMap.det]
+  have h := congr($(ψ.toAlternatingMap.compLinearMap_eq_det_smul (Module.Basis.finTwoProd ℝ)
+    (A : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ)) ![(1, 0), (0, 1)])
+  rwa [AlternatingMap.compLinearMap_apply, smul_apply] at h
+
+/-- The integral of a two-form over `u ∘ v` vanishes when the Jacobian determinant of the map `v`
+of the plane vanishes everywhere, and `u` is differentiable along it. -/
+theorem rectangleIntegral_comp_eq_zero_of_det_eq_zero (φ : RoughForm I M F 2) {u : ℝ × ℝ → M}
+    {v : ℝ × ℝ → ℝ × ℝ} (hv : Differentiable ℝ v) (hdet : ∀ z, (fderiv ℝ v z).det = 0)
+    (hu : ∀ z, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (v z)) (a b : ℝ × ℝ) :
+    rectangleIntegral φ (u ∘ v) a b = 0 := by
+  have h (z : ℝ × ℝ) : mpullback 𝓘(ℝ, ℝ × ℝ) I (u ∘ v) φ z ![(1, 0), (0, 1)] = 0 := by
+    rw [mpullback_comp_apply_eq_det_smul φ (hv z).hasFDerivAt (hu z), hdet z, zero_smul]
+  simp [rectangleIntegral_def, h]
+
+/-- The integral of a two-form over `u ∘ v` vanishes when `v` maps the plane into a circle
+`x² + y² = r` about the origin of `ℝ × ℝ`, and `u` is differentiable along it: both partial
+derivatives of `v` are then tangent to the circle, hence parallel, so the Jacobian determinant of
+`v` vanishes. -/
+theorem rectangleIntegral_comp_eq_zero_of_sq_add_sq_eq (φ : RoughForm I M F 2) {u : ℝ × ℝ → M}
+    {v : ℝ × ℝ → ℝ × ℝ} {r : ℝ} (hv : Differentiable ℝ v)
+    (hr : ∀ z, (v z).1 ^ 2 + (v z).2 ^ 2 = r)
+    (hu : ∀ z, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (v z)) (a b : ℝ × ℝ) :
+    rectangleIntegral φ (u ∘ v) a b = 0 := by
+  refine rectangleIntegral_comp_eq_zero_of_det_eq_zero φ hv (fun z ↦ ?_) hu a b
+  have hA := (hv z).hasFDerivAt
+  set A := fderiv ℝ v z
+  rw [ContinuousLinearMap.det, LinearMap.det_finTwoProd, ContinuousLinearMap.coe_coe]
+  -- Every derivative of `v` is tangent to the circle: `⟨v z, A w⟩ = 0`.
+  have htan (w : ℝ × ℝ) : (v z).1 * (A w).1 + (v z).2 * (A w).2 = 0 := by
+    have h₁ := (hasFDerivAt_fst (p := v z)).comp z hA
+    have h₂ := (hasFDerivAt_snd (p := v z)).comp z hA
+    have hc : HasFDerivAt (fun y ↦ (v y).1 * (v y).1 + (v y).2 * (v y).2)
+        (0 : ℝ × ℝ →L[ℝ] ℝ) z := by
+      simpa only [← sq, hr] using hasFDerivAt_const r z
+    have := congrArg (· w) (((h₁.mul h₁).add (h₂.mul h₂)).unique hc)
+    simp only [add_apply, smul_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', smul_eq_mul, zero_apply,
+      Function.comp_apply] at this
+    linear_combination this / 2
+  -- Hence the two partial derivatives are parallel: their determinant vanishes.
+  rcases eq_or_ne r 0 with h0 | h0
+  · -- On the circle of radius `0`, `v` is constant, so its derivative vanishes.
+    have hv0 : v = fun _ ↦ 0 := funext fun y ↦ by
+      have h₁ : (v y).1 ^ 2 = 0 := by nlinarith [hr y, sq_nonneg (v y).1, sq_nonneg (v y).2]
+      have h₂ : (v y).2 ^ 2 = 0 := by nlinarith [hr y, sq_nonneg (v y).1, sq_nonneg (v y).2]
+      exact Prod.ext (pow_eq_zero_iff two_ne_zero |>.1 h₁) (pow_eq_zero_iff two_ne_zero |>.1 h₂)
+    have : A = 0 := by simp only [A, hv0, fderiv_const_apply]
+    simp [this]
+  · refine (mul_eq_zero.1 ?_).resolve_right h0
+    rw [← hr z]
+    linear_combination ((v z).1 * (A (0, 1)).2 - (v z).2 * (A (0, 1)).1) * htan (1, 0) -
+      ((v z).1 * (A (1, 0)).2 - (v z).2 * (A (1, 0)).1) * htan (0, 1)
+
 /-- The integrand of `TauCeti.rectangleIntegral` along `u ∘ Prod.map σ τ` is the integrand along
 `u` at the image point, scaled by the product of the derivatives of `σ` and `τ`. -/
 theorem mpullback_comp_prodMap_apply (φ : RoughForm I M F 2) {u : ℝ × ℝ → M} {σ τ : ℝ → ℝ}
@@ -314,16 +452,9 @@ theorem mpullback_comp_prodMap_apply (φ : RoughForm I M F 2) {u : ℝ × ℝ �
     (ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) σ').prodMap
       (ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) τ')
   have hL : HasFDerivAt (Prod.map σ τ) A (s, t) := hσ.hasFDerivAt.prodMap (s, t) hτ.hasFDerivAt
-  have hv : (A ∘ ![(1, 0), (0, 1)]) = fun i ↦ ![σ', τ'] i • ![((1 : ℝ), (0 : ℝ)), (0, 1)] i := by
-    funext i
-    fin_cases i <;> simp [A]
-  rw [mpullback_comp_apply_of_hasFDerivAt hL hu]
-  -- Read the pullback as a flat form on the plane, whose tangent spaces are `ℝ × ℝ` itself.
-  let ψ : ℝ × ℝ → (ℝ × ℝ) [⋀^Fin 2]→L[ℝ] F := mpullback 𝓘(ℝ, ℝ × ℝ) I u φ
-  refine (((ContinuousAlternatingMap.compContinuousLinearMap_apply _ _ _).trans
-    (congrArg _ hv)).trans ((ψ (σ s, τ t)).map_smul_univ _ _)).trans ?_
-  simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
-  rfl
+  rw [mpullback_comp_apply_eq_det_smul φ hL hu, ContinuousLinearMap.det, LinearMap.det_finTwoProd,
+    ContinuousLinearMap.coe_coe]
+  simp [A]
 
 /-- **Translation invariance.** For a differentiable map `u` of the plane, the integral over the
 translate `z ↦ u (z + c)` on the rectangle with corners `a` and `b` is the integral over `u` on the
@@ -349,23 +480,12 @@ variable [IsManifold I 1 M]
 
 /-- For a continuous form and a `C¹` map of the plane, the inner integral defining
 `TauCeti.rectangleIntegral` is a continuous function of the first coordinate. -/
-private theorem continuous_integral_mpullback_apply {φ : RoughForm I M F 2}
+theorem continuous_integral_mpullback {φ : RoughForm I M F 2}
     (hφ : IsSmoothForm I 0 φ) {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (c d : ℝ) :
-    Continuous fun s ↦ ∫ t in c..d, mpullback 𝓘(ℝ, ℝ × ℝ) I u φ (s, t) ![(1, 0), (0, 1)] := by
-  have h := isSmoothForm_modelSpace_iff.mp (hφ.mpullback (by simpa using hu))
-  have hG : Continuous fun z ↦ mpullback 𝓘(ℝ, ℝ × ℝ) I u φ z ![(1, 0), (0, 1)] :=
-    (ContinuousAlternatingMap.apply ℝ (ℝ × ℝ) F ![(1, 0), (0, 1)]).continuous.comp h.continuous
-  exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' (by exact hG) c d
-
-/-- Integrals over adjacent rectangles `[a.1, b] × [a.2, c.2]` and `[b, c.1] × [a.2, c.2]` add
-up, for a continuous form and a `C¹` map of the plane. -/
-theorem rectangleIntegral_add_adjacent {φ : RoughForm I M F 2} (hφ : IsSmoothForm I 0 φ)
-    {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (a : ℝ × ℝ) (b : ℝ) (c : ℝ × ℝ) :
-    rectangleIntegral φ u a (b, c.2) + rectangleIntegral φ u (b, a.2) c =
-      rectangleIntegral φ u a c := by
-  have h := continuous_integral_mpullback_apply hφ hu a.2 c.2
-  exact intervalIntegral.integral_add_adjacent_intervals (h.intervalIntegrable _ _)
-    (h.intervalIntegrable _ _)
+    Continuous fun s ↦ ∫ t in c..d, mpullback 𝓘(ℝ, ℝ × ℝ) I u φ (s, t) ![(1, 0), (0, 1)] :=
+  -- `congr` only uncurries the integrand `z ↦ … z` to `s ↦ … (s, t)`.
+  intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' (μ := volume)
+    ((hφ.continuous_mpullback_apply hu ![(1, 0), (0, 1)]).congr fun _ ↦ rfl) c d
 
 /-- **Reparametrization invariance in the first coordinate.** For a continuous form `φ`, a `C¹`
 map `u` of the plane and a `C¹` change of parameter `σ`, the integral over
@@ -378,7 +498,7 @@ theorem rectangleIntegral_comp_prodMap {φ : RoughForm I M F 2} (hφ : IsSmoothF
       rectangleIntegral φ u (σ a.1, a.2) (σ b.1, b.2) := by
   rw [rectangleIntegral_def, rectangleIntegral_def,
     ← intervalIntegral.integral_deriv_smul_comp hσ hσ'
-      (continuous_integral_mpullback_apply hφ hu a.2 b.2)]
+      (continuous_integral_mpullback hφ hu a.2 b.2)]
   refine intervalIntegral.integral_congr fun s hs ↦ ?_
   rw [Function.comp_apply, ← intervalIntegral.integral_smul]
   refine intervalIntegral.integral_congr fun t _ ↦ ?_
@@ -497,7 +617,7 @@ theorem rectangleIntegral_sub_rectangleIntegral_eq_sides {φ : RoughForm I M F 2
     funext x
     rw [← mextDeriv_eq_extDeriv,
       ← mpullback_mextDeriv hΦ ((isSmoothBundleForm_def _ _).mpr hφ.contMDiff), hdφ,
-      mpullback_zero]
+      map_zero]
     -- Both sides are the zero form at `x`, as a manifold form and as a flat form.
     rfl
   -- Every face is a composite `Φ ∘ L` with `L` affine, and its integral is the iterated integral

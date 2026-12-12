@@ -55,7 +55,7 @@ namespace TauCeti.NewtonPolygonProductExample
 /-- The heights `0` on `[0, k]` and `⊤` beyond form a convex sequence. -/
 private theorem isConvexSeq_ite_le (k : ℕ) :
     IsConvexSeq fun n : ℕ => if n ≤ k then (0 : WithTop ℝ) else ⊤ := by
-  simpa using isConvexSeq_affine_ite (s := Set.Iic k) Set.ordConnected_Iic 0 0
+  simpa using (isConvexSeq_affine_ite_iff (s := Set.Iic k) 0 0).2 Set.ordConnected_Iic
 
 /-- For `σ ≤ 0`, the line of slope `σ` through the origin supports the zero heights. -/
 private theorem isSupportingLine_zero {σ : ℝ} (hσ : σ ≤ 0) :

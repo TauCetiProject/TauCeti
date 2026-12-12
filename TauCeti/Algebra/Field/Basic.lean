@@ -7,8 +7,12 @@ module
 
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Algebra.Field.Basic
+public import Mathlib.Basic.Finite.Defs
+import Mathlib.Data.Fintype.EquivFin
 import Mathlib.RingTheory.SimpleRing.Field
 import Mathlib.Tactic.Abel
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Ring
 
 /-!
 # Rational identities under inversion
@@ -16,24 +20,56 @@ import Mathlib.Tactic.Abel
 The rational identities in `x` hold in any division ring, since `x` commutes with `1 - x` and
 with the inverses of both. They use the total inverse, so they hold also at zero and one. In a
 division ring, a nonzero `a` is separated from its inverse unless it is a square root of `1`:
-`a - a⁻¹` vanishes exactly when `a ^ 2 = 1` (`TauCeti.sub_inv_eq_zero_iff`). Two square roots
+`a - a⁻¹` vanishes exactly when `a ^ 2 = 1` (`TauCeti.sub_inv_eq_zero_iff`). In a field, two
+nonzero elements have the same value of `t ↦ t + t⁻¹` exactly when they are equal or inverse to
+each other (`TauCeti.add_inv_eq_add_inv_iff`). Two square roots
 `x`, `u` of `-1` in a division ring are conjugate by the unit `1 - u * x` unless `u = -x`, that is
 unless `u * x = 1` (`TauCeti.exists_unit_conj_of_mul_ne_one`). The rational functions
 `x / (1 - x)²`, `x² / (1 - x)³` and `x / (1 - x)³` of the Tate coordinates satisfy the linear
 relation `TauCeti.div_one_sub_sq_add_sq_div_one_sub_cube`. A square root in a field extension of a
 non-square of the base field does not lie in the base field
-(`TauCeti.notMem_range_algebraMap_of_sq_eq_of_not_isSquare`).
+(`TauCeti.notMem_range_algebraMap_of_sq_eq_of_not_isSquare`). For `c ≠ 0` and `d ≠ 0` in a field,
+cancelling `c` in `1 - c * (x / (c * d))` yields `(d - x) / d` (`TauCeti.one_sub_mul_div_mul`) and
+the nonvanishing equivalence `1 - c * (x / (c * d)) ≠ 0 ↔ x ≠ d`
+(`TauCeti.one_sub_mul_div_mul_ne_zero_iff`). Away from `0` and `1`, the elements `1 - 1 / x` and
+`x / (x - 1)` of a division ring are mutually inverse (`TauCeti.one_sub_one_div_mul_div_sub_one`).
+The identity clearing the denominator in `a * x + b / x` holds over any semifield for nonzero `x`.
+For `z ≠ 0` and `j ≤ n`, `z ^ n * (-z) ^ (-j) = (-1) ^ j * z ^ (n - j)`
+(`TauCeti.pow_mul_neg_zpow_neg`). An infinite division ring contains an element `l` with
+`l ^ 3 - l` a unit (`TauCeti.exists_isUnit_pow_three_sub_self`).
 -/
 
 public section
 
 namespace TauCeti
 
+/-- Multiplication by a nonzero denominator clears the inverse in a two-term Laurent sum. -/
+theorem mul_add_mul_inv_cancel {K : Type*} [Semifield K] (a b : K) {x : K} (hx : x ≠ 0) :
+    x * (a * x + b * x⁻¹) = a * x ^ 2 + b := by
+  rw [mul_add, mul_left_comm _ b, mul_inv_cancel₀ hx, mul_one, sq, mul_left_comm x a x]
+
 /-- **A nonzero element is separated from its inverse unless it squares to `1`**: in a division
 ring, `a - a⁻¹` vanishes at a nonzero `a` exactly when `a ^ 2 = 1`. -/
 theorem sub_inv_eq_zero_iff {K : Type*} [DivisionRing K] {a : K} (ha : a ≠ 0) :
     a - a⁻¹ = 0 ↔ a ^ 2 = 1 := by
   rw [sub_eq_zero, ← mul_eq_one_iff_eq_inv₀ ha, sq]
+
+/-- **`t ↦ t + t⁻¹` identifies exactly `t` and `t⁻¹`.** Two nonzero elements `x`, `y` of a field
+satisfy `y + y⁻¹ = x + x⁻¹` exactly when `y = x` or `y = x⁻¹`, since
+`(y - x) (y x - 1) = y x ((y + y⁻¹) - (x + x⁻¹))`. -/
+theorem add_inv_eq_add_inv_iff {K : Type*} [Field K] {x y : K} (hx : x ≠ 0) (hy : y ≠ 0) :
+    y + y⁻¹ = x + x⁻¹ ↔ y = x ∨ y = x⁻¹ := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have hprod : (y - x) * (y * x - 1) = y * x * ((y + y⁻¹) - (x + x⁻¹)) := by
+      field_simp
+      ring
+    rw [h, sub_self, mul_zero] at hprod
+    rcases mul_eq_zero.1 hprod with h | h
+    · exact .inl (sub_eq_zero.1 h)
+    · exact .inr (eq_inv_of_mul_eq_one_left (sub_eq_zero.1 h))
+  · rintro (rfl | rfl)
+    · rfl
+    · rw [inv_inv, add_comm]
 
 /-- **Two square roots of `-1` in a division ring that are not negatives of one another are
 conjugate.** The conjugating element is `1 - u * x`: it satisfies
@@ -55,7 +91,50 @@ theorem notMem_range_algebraMap_of_sq_eq_of_not_isSquare {K L : Type*} [Field K]
   rw [← map_pow, (algebraMap K L).injective.eq_iff] at hx2
   exact hsq ⟨y, by simpa only [sq] using hx2.symm⟩
 
+/-- Cancelling a nonzero factor `c` in `1 - c * (x / (c * d))` gives `(d - x) / d` when
+`d ≠ 0`. -/
+theorem one_sub_mul_div_mul {K : Type*} [Field K] {c d : K} (hc : c ≠ 0) (hd : d ≠ 0)
+    (x : K) :
+    1 - c * (x / (c * d)) = (d - x) / d := by
+  rw [mul_div_assoc', mul_div_mul_left _ _ hc, one_sub_div hd]
+
+/-- For nonzero `c` and `d` in a field, `1 - c * (x / (c * d))` is nonzero if and only if
+`x ≠ d`. -/
+theorem one_sub_mul_div_mul_ne_zero_iff {K : Type*} [Field K] {c d : K} (hc : c ≠ 0)
+    (hd : d ≠ 0) (x : K) :
+    1 - c * (x / (c * d)) ≠ 0 ↔ x ≠ d := by
+  rw [one_sub_mul_div_mul hc hd, div_ne_zero_iff, sub_ne_zero, ne_comm]
+  exact and_iff_left hd
+
 variable {K : Type*} [DivisionRing K]
+
+variable (K) in
+/-- An infinite division ring contains an element `l` with `l ^ 3 - l` a unit, namely any element
+other than `0`, `1` and `-1`. -/
+theorem exists_isUnit_pow_three_sub_self [Infinite K] : ∃ l : K, IsUnit (l ^ 3 - l) := by
+  classical
+  obtain ⟨l, hl⟩ := Infinite.exists_notMem_finset ({0, 1, -1} : Finset K)
+  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hl
+  have hfactor : l ^ 3 - l = l * (l - 1) * (l + 1) := by
+    simp only [pow_succ, pow_zero, one_mul, mul_sub, mul_add, sub_mul, mul_one]
+    abel
+  refine ⟨l, Ne.isUnit ?_⟩
+  rw [hfactor]
+  exact mul_ne_zero (mul_ne_zero hl.1 (sub_ne_zero.mpr hl.2.1))
+    (by rw [ne_eq, add_eq_zero_iff_eq_neg]; exact hl.2.2)
+
+/-- Away from `0` and `1`, `1 - 1 / x` and `x / (x - 1)` are mutually inverse. -/
+theorem one_sub_one_div_mul_div_sub_one {x : K} (h0 : x ≠ 0) (h1 : x ≠ 1) :
+    (1 - 1 / x) * (x / (x - 1)) = 1 := by
+  rw [← mul_div_assoc, sub_mul, one_mul, one_div, inv_mul_cancel₀ h0,
+    div_self (sub_ne_zero.2 h1)]
+
+/-- For `z ≠ 0` and `j ≤ n`, `z ^ n * (-z) ^ (-j) = (-1) ^ j * z ^ (n - j)`. -/
+theorem pow_mul_neg_zpow_neg {n j : ℕ} (hj : j ≤ n) {z : K} (hz : z ≠ 0) :
+    z ^ n * (-z) ^ (-(j : ℤ)) = (-1) ^ j * z ^ (n - j) := by
+  rw [zpow_neg, zpow_natCast, neg_pow, mul_inv_rev, ← inv_pow (-1 : K), inv_neg_one, ← mul_assoc,
+    ← pow_sub₀ z hz hj]
+  exact ((Commute.neg_one_left _).pow_left j).eq.symm
 
 /-- Inversion preserves the rational function `x / (1 - x)²`, including at zero and one. -/
 theorem inv_div_one_sub_inv_sq (x : K) :

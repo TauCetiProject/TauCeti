@@ -68,8 +68,7 @@ theorem diracHermiteBiehler_zero_potential_mul_conj_sub_mul_conj (t : ℝ) (z : 
 example {t : ℝ} (ht : 0 ≤ t) (z : ℂ) :
     diracHermiteBiehler 0 t z * conj (diracHermiteBiehlerDirichlet 0 t (conj z)) -
       diracHermiteBiehlerDirichlet 0 t z * conj (diracHermiteBiehler 0 t (conj z)) = 2 * I :=
-  diracHermiteBiehler_mul_conj_sub_mul_conj
-    (continuousOn_const.locallyIntegrableOn measurableSet_Ici) ht z
+  diracHermiteBiehler_mul_conj_sub_mul_conj integrableOn_zero ht z
 
 /-! ### A real constant potential at `z = 0` -/
 

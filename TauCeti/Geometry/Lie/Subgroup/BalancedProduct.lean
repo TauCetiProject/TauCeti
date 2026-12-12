@@ -85,7 +85,8 @@ compared with reduction at zero of the shifted moment map on the product with th
   `K.RightTranslation × Z` with `G × Z` is smooth with identity differential.
 * `Subgroup.RightTranslation.fundamentalVectorField_eq_mulInvariantVectorField_neg`: the
   fundamental vector field of `ξ ∈ 𝔨` for right translation `h • g = g h⁻¹` is the left-invariant
-  vector field of `-ξ`.
+  vector field of `-ξ`; `Subgroup.RightTranslation.fundamentalVectorField_prod_apply` is the same
+  for the action `h • (g, z) = (g h⁻¹, h • z)` on `K.RightTranslation × Z`.
 * `TauCeti.BalancedProduct.contMDiff_iff_rightTranslation`: a map out of `G ×_K Z` is smooth
   exactly when its composite with the projection is.
 * `TauCeti.BalancedProduct.contMDiff_orbitProj_rightTranslation`: the projection onto `Z ⧸ K` is
@@ -99,7 +100,8 @@ compared with reduction at zero of the shifted moment map on the product with th
   the action of `G` on `G ×_K Z`.
 * `TauCeti.BalancedProduct.contMDiff_proj_rightTranslation`,
   `TauCeti.BalancedProduct.contMDiff_liftRightTranslation`: the maps to `G ⧸ K` and to a
-  `G`-manifold are smooth.
+  `G`-manifold are smooth; `TauCeti.BalancedProduct.contMDiffOn_liftRightTranslation`: the latter
+  is smooth on `G ×_K W` when `ι` is smooth on the open set `W`.
 * `TauCeti.BalancedProduct.contMDiff_zeroSectionRightTranslation`,
   `TauCeti.BalancedProduct.isSmoothEmbedding_zeroSectionRightTranslation`: the zero section
   `G ⧸ K → G ×_K Z` at a `K`-fixed point is a smooth embedding.
@@ -186,7 +188,7 @@ instance [LieGroup I n G] [ContMDiffSMul IK I n K G] :
     ContMDiffSMul IK I n K K.RightTranslation where
   contMDiff_smul := (contMDiff_toRightTranslation n).comp
     (((contMDiff_toRightTranslation_symm n).comp contMDiff_snd).mul
-      ((K.contMDiff_subtypeVal_of_contMDiffSMul (I' := IK)).comp contMDiff_fst).inv)
+      ((SetLike.contMDiff_subtypeVal_of_contMDiffSMul (I' := IK) K).comp contMDiff_fst).inv)
 
 /-- **The fundamental vector field of right translation.** For the action `h • g = g h⁻¹` of a
 subgroup `K` on `G`, the fundamental vector field of `ξ ∈ 𝔨` at `g` is the value at `g` of the
@@ -198,7 +200,7 @@ theorem fundamentalVectorField_eq_mulInvariantVectorField_neg [LieGroup I 1 G]
         (K.toRightTranslation.symm x) := by
   set g := K.toRightTranslation.symm x
   have hι : MDifferentiableAt IK I (K.subtype : K → G) 1 :=
-    (K.contMDiff_subtypeVal_of_contMDiffSMul (I' := IK) (n := 1)).mdifferentiableAt
+    (SetLike.contMDiff_subtypeVal_of_contMDiffSMul (I' := IK) (n := 1) K).mdifferentiableAt
       one_ne_zero
   have hL : MDifferentiableAt I I (fun h : G ↦ g * h) 1 :=
     (contMDiff_mul_left (n := 1)).mdifferentiableAt one_ne_zero
@@ -220,6 +222,20 @@ theorem fundamentalVectorField_eq_mulInvariantVectorField_neg [LieGroup I 1 G]
   erw [GroupLieAlgebra.mfderiv_inv_one_apply] at h
   rw [GroupLieAlgebra.mulInvariantVectorField_apply]
   exact h
+
+/-- **The fundamental vector field of the balanced action.** For the action
+`h • (g, z) = (g h⁻¹, h • z)` of a subgroup `K` on `K.RightTranslation × Z`, the fundamental vector
+field of `ξ ∈ 𝔨` at `(g, z)` is `((-ι ξ)^L(g), ξ_Z(z))`, where `ι ξ` is the image of `ξ` in `𝔤`. -/
+theorem fundamentalVectorField_prod_apply [LieGroup I 1 G] [ContMDiffSMul IK I 1 K G]
+    {EZ HZ Z : Type*} [NormedAddCommGroup EZ] [NormedSpace 𝕜 EZ] [TopologicalSpace HZ]
+    {IZ : ModelWithCorners 𝕜 EZ HZ} [TopologicalSpace Z] [ChartedSpace HZ Z] [MulAction K Z]
+    [ContMDiffSMul IK IZ 1 K Z] (ξ : GroupLieAlgebra IK K) (x : K.RightTranslation × Z) :
+    (fundamentalVectorField (I.prod IZ) ξ x : TangentSpace I x.1 × TangentSpace IZ x.2) =
+      (mulInvariantVectorField (-K.subtype.groupLieAlgebraMap IK I ξ)
+        (K.toRightTranslation.symm x.1), fundamentalVectorField IZ ξ x.2) := by
+  rw [fundamentalVectorField_prod]
+  exact Prod.ext (by rw [Manifold.prodVectorField_fst,
+    fundamentalVectorField_eq_mulInvariantVectorField_neg]) (Manifold.prodVectorField_snd _ _ _)
 
 end Subgroup.RightTranslation
 
@@ -446,6 +462,26 @@ theorem contMDiff_liftRightTranslation {EM HM : Type*} [NormedAddCommGroup EM] [
   rw [liftRightTranslation_comp_quotientMk]
   exact ((Subgroup.RightTranslation.contMDiff_toRightTranslation_symm (I := I) ∞).comp
     (contMDiff_fst (J := IZ) (N := Z))).smul (hι.comp contMDiff_snd)
+
+/-- **The action map to a `G`-manifold is smooth on `G ×_K W`**, the open set of the classes
+`[g, z]` with `z ∈ W`, when the `K`-equivariant map `ι` is smooth on the open set `W`: the map
+`(g, z) ↦ g • ι z` is smooth on `G × W`, and `G × Z → G ×_K Z` is a submersion. -/
+theorem contMDiffOn_liftRightTranslation {EM HM : Type*} [NormedAddCommGroup EM]
+    [NormedSpace ℝ EM] [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM} {M : Type*}
+    [TopologicalSpace M] [ChartedSpace HM M] [MulAction G M] [ContMDiffSMul I IM ∞ G M]
+    {ι : Z →ₑ[((↑) : K → G)] M} {W : Set Z} (hW : IsOpen W) (hι : ContMDiffOn IZ IM ∞ ι W) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    ContMDiffOn 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IM ∞ (liftRightTranslation ι)
+      {y | ∃ g, ∃ z ∈ W, y = mk K (K.toRightTranslation g) z} := by
+  let _ := rightTranslationChartedSpace K Z I IZ F
+  rintro _ ⟨g, z, hz, rfl⟩
+  refine ContMDiffAt.contMDiffWithinAt
+    ((((isSubmersion_quotientMk_rightTranslation (K := K) (Z := Z) (I := I) (IZ := IZ)
+      (F := F)).isSubmersionAt (K.toRightTranslation g, z)).contMDiffAt_comp_iff le_rfl).1 ?_)
+  rw [liftRightTranslation_comp_quotientMk]
+  exact ((Subgroup.RightTranslation.contMDiff_toRightTranslation_symm (I := I) ∞).comp
+    (contMDiff_fst (J := IZ) (N := Z))).contMDiffAt.smul
+    ((hι.contMDiffAt (hW.mem_nhds hz)).comp _ contMDiffAt_snd)
 
 /-- **The zero section is smooth**: for a point `z₀` of `Z` fixed by `K`, the map
 `g K ↦ [g, z₀]` from the homogeneous space `G ⧸ K`, with the charts

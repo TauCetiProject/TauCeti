@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.BigOperators
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc
+import Mathlib.Data.Finset.NatDivisors
+import TauCeti.NumberTheory.Divisors
 
 /-!
-# Weighted hyperbola sums of Dirichlet convolutions
+# Dirichlet convolutions: weighted hyperbola sums, prime powers and restricted divisor sums
 
 Mathlib's `ArithmeticFunction.sum_Ioc_mul_eq_sum_sum` rewrites `∑_{0<n≤N} (f * g)(n)` as a sum
 over the hyperbola `mℓ ≤ N`. This file adds the weighted form, where each term carries a weight
@@ -18,15 +21,44 @@ multiplicative (for instance `w(n) = e(nα)`). The proof follows the plan of Mat
 `ArithmeticFunction.sum_Ioc_mul_eq_sum_sum`, through
 `Nat.divisorsAntidiagonal_eq_prod_filter_of_le`.
 
-The file also records the elementary bound `2 ^ Ω n ≤ n`, for `n ≠ 0`, on the number `Ω n` of
-prime factors of `n` counted with multiplicity.
+The file also evaluates a Dirichlet convolution at a prime power `p ^ k` as a sum over the pairs
+of exponents with sum `k`, so at a prime `p` as `f(1) g(p) + f(p) g(1)`, and records the
+elementary bound `z ^ Ω n ≤ n`, for `n ≠ 0` all of whose prime factors are at least `z`, on the
+number `Ω n` of prime factors of `n` counted with multiplicity; in particular `2 ^ Ω n ≤ n`.
+
+For multiplicative `f` and fixed `k`, the sum `∑ f(d)` over the divisors `d` of `n` with
+`dᵏ ∣ n` is again multiplicative in `n`, because for coprime `m` and `n` these divisors of `m * n`
+split uniquely as products of the corresponding divisors of `m` and of `n`
+(`Nat.Coprime.divisors_filter_pow_dvd_mul`).
+
+At a prime `p`, the product `∏ᵖ q ∣ p, f q` over the prime factors of `p` is just `f p`
+(`ArithmeticFunction.prodPrimeFactors_apply_prime`).
+
+Splitting the hyperbola `kℓ ≤ N` at `ℓ = N / (K + 1)` leaves a tail in which only `k ≤ K`
+occurs; exchanging its two sums (`TauCeti.sum_Ioc_mul_sum_Icc_div_comm`) is the step behind the
+hyperbola decompositions of summatory functions of Dirichlet convolutions.
+
+Finally, for `n ≠ 0` the divisor count is `d(n) = ∏_{p ∈ n.primeFactors} (v_p(n) + 1)`, so
+`log d(n) = ∑_{p ∈ n.primeFactors} log (v_p(n) + 1)`. This logarithmic identity also holds at
+`n = 0`, where `d(0) = 0`, the set `Nat.primeFactors 0` is empty, and both sides are zero
+(`Nat.log_card_divisors`). It is the form used to bound the maximal order of `d(n)`.
 
 ## Main results
 
 * `ArithmeticFunction.sum_Ioc_mul_smul_eq_sum_sum`:
   `∑_{0<n≤N} (f * g)(n) • w(n) = ∑_{0<m≤N} f(m) • ∑_{0<ℓ≤N/m} g(ℓ) • w(mℓ)`.
-* `ArithmeticFunction.two_pow_cardFactors_le`: `2 ^ Ω n ≤ n` for `n ≠ 0`, since each of the
-  `Ω n` prime factors of `n`, counted with multiplicity, is at least `2`.
+* `ArithmeticFunction.mul_apply_prime_pow`:
+  `(f * g)(p ^ k) = ∑_{i + j = k} f(p ^ i) g(p ^ j)` for a prime `p`.
+* `ArithmeticFunction.mul_apply_prime`: `(f * g)(p) = f(1) g(p) + f(p) g(1)` for a prime `p`.
+* `ArithmeticFunction.pow_cardFactors_le`: `z ^ Ω n ≤ n` for `n ≠ 0` all of whose prime factors
+  are at least `z`, since `n` is the product of its `Ω n` prime factors, counted with multiplicity.
+* `ArithmeticFunction.two_pow_cardFactors_le`: `2 ^ Ω n ≤ n` for `n ≠ 0`, the case `z = 2`.
+* `ArithmeticFunction.IsMultiplicative.sum_divisors_filter_pow_dvd_mul`: for multiplicative `f`,
+  `n ↦ ∑_{dᵏ ∣ n} f(d)` is multiplicative.
+* `TauCeti.sum_Ioc_mul_sum_Icc_div_comm`: the part `N / (K + 1) < ℓ ≤ N` of the hyperbola sum
+  `∑_{ℓ ≤ N} a(ℓ) ∑_{k ≤ N / ℓ} b(k)` is `∑_{k ≤ K} (∑_{N / (K + 1) < ℓ ≤ N / k} a(ℓ)) b(k)`.
+* `Nat.log_card_divisors`: the logarithm of the number of divisors of `n` is
+  `∑_{p ∈ n.primeFactors} log (v_p(n) + 1)`, for every `n`.
 -/
 
 public section
@@ -74,12 +106,96 @@ theorem sum_Ioc_mul_smul_eq_sum_sum (f g : ArithmeticFunction R) (w : ℕ → A)
         rw [this]
         exact sum_congr rfl fun ℓ _ ↦ (smul_smul _ _ _).symm
 
+/-- At a prime power, a Dirichlet convolution is the sum over the pairs of exponents with sum `k`:
+`(f * g)(p ^ k) = ∑_{i + j = k} f(p ^ i) g(p ^ j)`. -/
+theorem mul_apply_prime_pow (f g : ArithmeticFunction R) {p : ℕ} (hp : p.Prime) (k : ℕ) :
+    (f * g) (p ^ k) = ∑ ij ∈ antidiagonal k, f (p ^ ij.1) * g (p ^ ij.2) := by
+  rw [ArithmeticFunction.mul_apply, Nat.sum_divisorsAntidiagonal (fun a b ↦ f a * g b),
+    Nat.sum_divisors_prime_pow hp,
+    Nat.sum_antidiagonal_eq_sum_range_succ (fun i j ↦ f (p ^ i) * g (p ^ j))]
+  exact sum_congr rfl fun i hi ↦ by
+    rw [Nat.pow_div (Nat.lt_succ_iff.1 (mem_range.1 hi)) hp.pos]
+
+/-- At a prime `p`, a Dirichlet convolution has the two terms at `(1, p)` and `(p, 1)`:
+`(f * g)(p) = f(1) g(p) + f(p) g(1)`. -/
+theorem mul_apply_prime (f g : ArithmeticFunction R) {p : ℕ} (hp : p.Prime) :
+    (f * g) p = f 1 * g p + f p * g 1 := by
+  simpa [Finset.Nat.antidiagonal_succ, add_comm] using mul_apply_prime_pow f g hp 1
+
+open scoped ArithmeticFunction.Omega in
+/-- If every prime factor of `n ≠ 0` is at least `z`, then `z ^ Ω n ≤ n`: the number `n` is the
+product of its `Ω n` prime factors, counted with multiplicity. -/
+theorem pow_cardFactors_le {z n : ℕ} (hn : n ≠ 0) (h : ∀ p ∈ n.primeFactors, z ≤ p) :
+    z ^ Ω n ≤ n := by
+  conv_rhs => rw [← Nat.prod_primeFactorsList hn]
+  rw [cardFactors_apply]
+  exact List.pow_length_le_prod _ _ fun p hp ↦ h p (by simpa using hp)
+
 open scoped ArithmeticFunction.Omega in
 /-- A nonzero natural number `n` is at least `2 ^ Ω n`, since each of its `Ω n` prime factors
 (counted with multiplicity) is at least `2`. -/
-theorem two_pow_cardFactors_le {n : ℕ} (hn : n ≠ 0) : 2 ^ Ω n ≤ n := by
-  conv_rhs => rw [← Nat.prod_primeFactorsList hn]
-  rw [cardFactors_apply]
-  exact List.pow_length_le_prod _ _ fun p hp ↦ (Nat.prime_of_mem_primeFactorsList hp).two_le
+theorem two_pow_cardFactors_le {n : ℕ} (hn : n ≠ 0) : 2 ^ Ω n ≤ n :=
+  pow_cardFactors_le hn fun _ hp ↦ (Nat.prime_of_mem_primeFactors hp).two_le
+
+/-- For multiplicative `f`, the sum of `f` over the divisors `d` of `n` with `d ^ k ∣ n` is
+multiplicative in `n`. -/
+theorem IsMultiplicative.sum_divisors_filter_pow_dvd_mul {f : ArithmeticFunction R}
+    (hf : f.IsMultiplicative) (k : ℕ) {m n : ℕ} (hmn : m.Coprime n) :
+    ∑ d ∈ (m * n).divisors with d ^ k ∣ m * n, f d =
+      (∑ d ∈ m.divisors with d ^ k ∣ m, f d) * ∑ d ∈ n.divisors with d ^ k ∣ n, f d := by
+  rw [hmn.divisors_filter_pow_dvd_mul, sum_image, sum_mul_sum, sum_product]
+  · refine sum_congr rfl fun a ha ↦ sum_congr rfl fun b hb ↦ hf.map_mul_of_coprime ?_
+    exact (hmn.coprime_dvd_left (Nat.dvd_of_mem_divisors (mem_filter.1 ha).1)).coprime_dvd_right
+      (Nat.dvd_of_mem_divisors (mem_filter.1 hb).1)
+  · exact hmn.mul_injOn_divisors.mono <| coe_subset.2 <|
+      product_subset_product (filter_subset _ _) (filter_subset _ _)
+
+/-- At a prime `p`, the product of `f` over the prime factors of `p` is `f p`. -/
+theorem prodPrimeFactors_apply_prime {M : Type*} [CommMonoidWithZero M] (f : ℕ → M) {p : ℕ}
+    (hp : p.Prime) : prodPrimeFactors f p = f p := by
+  rw [prodPrimeFactors_apply hp.ne_zero, hp.primeFactors, prod_singleton]
 
 end ArithmeticFunction
+
+namespace TauCeti
+
+/-- **The tail of a Dirichlet hyperbola**: in `∑_{ℓ ≤ N} a(ℓ) ∑_{k ≤ N / ℓ} b(k)`, the terms with
+`N / (K + 1) < ℓ` only involve `k ≤ K`, and exchanging the two sums writes them as a sum over
+`k ≤ K` of `b(k)` against the sum of `a` over `N / (K + 1) < ℓ ≤ N / k`. -/
+theorem sum_Ioc_mul_sum_Icc_div_comm {R : Type*} [NonUnitalNonAssocSemiring R] (a b : ℕ → R)
+    (N K : ℕ) :
+    ∑ ℓ ∈ Ioc (N / (K + 1)) N, a ℓ * ∑ k ∈ Icc 1 (N / ℓ), b k =
+      ∑ k ∈ Icc 1 K, (∑ ℓ ∈ Ioc (N / (K + 1)) (N / k), a ℓ) * b k := by
+  simp_rw [mul_sum, sum_mul]
+  refine sum_comm' fun ℓ k ↦ ?_
+  simp only [mem_Ioc, mem_Icc]
+  constructor
+  · rintro ⟨⟨hℓ, -⟩, hk1, hk⟩
+    have hℓ0 : 0 < ℓ := (Nat.zero_le _).trans_lt hℓ
+    have hNℓ := (Nat.div_lt_iff_lt_mul K.succ_pos).1 hℓ
+    rw [Nat.le_div_iff_mul_le hℓ0] at hk
+    refine ⟨⟨hℓ, (Nat.le_div_iff_mul_le hk1).2 (by linarith)⟩, hk1, ?_⟩
+    by_contra! h
+    nlinarith
+  · rintro ⟨⟨hℓ, hℓk⟩, hk1, hkK⟩
+    have hℓ0 : 0 < ℓ := (Nat.zero_le _).trans_lt hℓ
+    rw [Nat.le_div_iff_mul_le hk1] at hℓk
+    exact ⟨⟨hℓ, by nlinarith⟩, hk1, (Nat.le_div_iff_mul_le hℓ0).2 (by linarith)⟩
+
+end TauCeti
+
+namespace Nat
+
+/-- The logarithm of the number of divisors of `n` is the sum of `log (v_p(n) + 1)` over
+`p ∈ n.primeFactors`. For `n ≠ 0` this is the logarithm of `d(n) = ∏ (v_p(n) + 1)`; at `n = 0`
+the set `Nat.primeFactors 0` is empty and both sides are zero. -/
+theorem log_card_divisors (n : ℕ) :
+    Real.log (#n.divisors) = ∑ p ∈ n.primeFactors, Real.log (n.factorization p + 1) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · rw [Nat.card_divisors hn, Nat.cast_prod, Real.log_prod]
+    · simp only [Nat.cast_add, Nat.cast_one]
+    · intro p _
+      positivity
+
+end Nat

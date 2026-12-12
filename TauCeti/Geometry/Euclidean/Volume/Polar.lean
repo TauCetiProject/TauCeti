@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Geometry.Euclidean.Volume.Sphere
 public import TauCeti.MeasureTheory.Constructions.HaarToSphere
+public import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
+import Mathlib.MeasureTheory.Function.JacobianOneDim
+import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.MeasureTheory.Function.Coarea.Eilenberg
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -34,6 +37,10 @@ differentiation theorem on the line
 
 `m'(r) = μHE[n - 1] (s ∩ sphere c r)` for almost every `r`.
 
+The mean of a function over `sphere c r` is its integral divided by the area `n ω_n rⁿ⁻¹` of the
+sphere, where `ω_n` is the volume of the unit ball. Locally integrable functions on `E` have locally
+integrable spherical means on `(0, ∞)`.
+
 More generally, the integral of a locally integrable function over `ball c r` has derivative its
 integral over `sphere c r` at almost every radius. This identifies the growth rate of the volume in
 balls appearing in density estimates for sets of finite perimeter with a boundary measure.
@@ -59,9 +66,20 @@ from Mathlib's Lebesgue differentiation theorem on the line,
   over the whole space and over balls.
 * `TauCeti.ae_integrableOn_sphere`, `TauCeti.integrableOn_Ioi_setIntegral_sphere`: integrability on
   almost every sphere and of the sphere integrals.
+* `TauCeti.setAverage_sphere_eq`: the mean over `sphere c r` is the integral divided by the area
+  of the sphere.
+* `TauCeti.locallyIntegrableOn_Ioi_setAverage_sphere`: local integrability in the radius of the
+  spherical means of a locally integrable function.
 * `TauCeti.integral_eq_integral_Ioi_setIntegral_sphere`,
   `TauCeti.setIntegral_ball_eq_integral_Ioo_setIntegral_sphere`: Bochner polar integration over
   the whole space and over balls.
+* `TauCeti.integral_fun_norm_eq_roundSphereVolume_smul`: Mathlib's polar coordinates for radial
+  integrands on an `n`-dimensional inner product space, with the explicit constant
+  `|Sⁿ⁻¹| = TauCeti.roundSphereVolume (n - 1)`: `∫ f(‖x‖) dx = |Sⁿ⁻¹| ∫₀^∞ y^{n-1} f(y) dy`.
+* `TauCeti.integral_fun_sum_sq`: the same formula on `Fin n → ℝ` for integrands in the sum of
+  squares of the coordinates: `∫ G(∑ vᵢ²) dv = |Sⁿ⁻¹| ∫₀^∞ r^{n-1} G(r²) dr`.
+* `TauCeti.integral_Ioi_pow_smul_comp_add_sq`: the substitution `u = c + r² k / 2` in such a
+  radial integral.
 
 ## References
 
@@ -351,5 +369,112 @@ theorem ae_hasDerivAt_measureReal_inter_ball (c : E) {s : Set E}
   rw [hm, measureReal_def, hr', ← measureReal_def, ← measureReal_restrict_apply ht,
     ← integral_indicator_one ht]
   exact hr
+
+/-! ### Spherical means -/
+
+/-- The mean over `sphere c r` against `(n - 1)`-dimensional Hausdorff measure is the integral
+divided by the area `n ω_n rⁿ⁻¹` of the sphere, where `ω_n` is the volume of the unit ball. -/
+theorem setAverage_sphere_eq (c : E) (f : E → F) {r : ℝ} (hr : 0 < r) :
+    ⨍ y in sphere c r, f y ∂μHE[finrank ℝ E - 1] =
+      (finrank ℝ E * volume.real (ball (0 : E) 1) * r ^ (finrank ℝ E - 1))⁻¹ •
+        ∫ y in sphere c r, f y ∂μHE[finrank ℝ E - 1] := by
+  simp [setAverage_eq, measureReal_def, euclideanHausdorffMeasure_sphere c hr, hr.le]
+
+/-- For a locally integrable function, the means against `(n - 1)`-dimensional Hausdorff measure
+over the spheres `sphere c r` are locally integrable in the radius `r ∈ (0, ∞)`. -/
+theorem locallyIntegrableOn_Ioi_setAverage_sphere [Nontrivial E] (c : E) {f : E → F}
+    (hf : LocallyIntegrable f volume) :
+    LocallyIntegrableOn (fun r ↦ ⨍ y in sphere c r, f y ∂μHE[finrank ℝ E - 1]) (Ioi 0) := by
+  refine (locallyIntegrableOn_iff isOpen_Ioi.isLocallyClosed).2 fun K hK hKc ↦ ?_
+  obtain ⟨b, hb⟩ := hKc.bddAbove
+  -- Cut `f` off outside `closedBall c b`, which contains every sphere meeting `K`, to apply polar
+  -- integration to an integrable function.
+  have hf' : Integrable ((closedBall c b).indicator f) :=
+    (hf.integrableOn_isCompact (isCompact_closedBall c b)).integrable_indicator
+      measurableSet_closedBall
+  have hT : IntegrableOn (fun r ↦ ∫ y in sphere c r, f y ∂μHE[finrank ℝ E - 1]) K := by
+    refine ((integrableOn_Ioi_setIntegral_sphere c hf').mono_set hK).congr_fun
+      (fun r hr ↦ setIntegral_congr_fun isClosed_sphere.measurableSet fun y hy ↦ ?_)
+      hKc.measurableSet
+    rw [indicator_of_mem (by rw [mem_closedBall, mem_sphere.1 hy]; exact hb hr)]
+  refine (hT.continuousOn_smul ((continuousOn_const.mul (continuousOn_id.pow _)).inv₀
+    fun r hr ↦ ?_) hKc).congr_fun (fun r hr ↦ (setAverage_sphere_eq c f (hK hr)).symm)
+    hKc.measurableSet
+  exact mul_ne_zero (mul_ne_zero (Nat.cast_ne_zero.2 finrank_pos.ne')
+    (Metric.measureReal_ball_pos volume 0 one_pos).ne') (pow_ne_zero _ (hK hr).ne')
+
+/-! ### Radial integrands on `ℝⁿ` -/
+
+/-- **Polar coordinates** for a radial integrand on a finite-dimensional real inner product space
+`E` of dimension `n ≥ 1`, with the explicit area `|Sⁿ⁻¹|` of the unit sphere:
+`∫ f(‖x‖) dx = |Sⁿ⁻¹| ∫₀^∞ y^{n-1} f(y) dy`. -/
+theorem integral_fun_norm_eq_roundSphereVolume_smul [Nontrivial E] (f : ℝ → F) :
+    ∫ x : E, f ‖x‖ =
+      roundSphereVolume (finrank ℝ E - 1) • ∫ y in Ioi (0 : ℝ), y ^ (finrank ℝ E - 1) • f y := by
+  rw [integral_fun_norm_addHaar volume f, ← finrank_mul_volume_real_ball_eq_roundSphereVolume,
+    mul_smul, Nat.cast_smul_eq_nsmul]
+
+/-- **Polar coordinates** on `Fin n → ℝ` for an integrand depending on the squared Euclidean norm
+`∑ vᵢ²`: `∫ G(∑ vᵢ²) dv = |Sⁿ⁻¹| ∫₀^∞ r^{n-1} G(r²) dr`. -/
+theorem integral_fun_sum_sq {n : ℕ} (hn : n ≠ 0) (G : ℝ → F) :
+    ∫ v : Fin n → ℝ, G (∑ i, v i ^ 2) =
+      roundSphereVolume (n - 1) • ∫ r in Ioi (0 : ℝ), r ^ (n - 1) • G (r ^ 2) := by
+  have : Nonempty (Fin n) := ⟨⟨0, Nat.pos_of_ne_zero hn⟩⟩
+  have h := integral_fun_norm_eq_roundSphereVolume_smul (E := EuclideanSpace ℝ (Fin n))
+    (fun r ↦ G (r ^ 2))
+  rw [finrank_euclideanSpace_fin] at h
+  rw [← (EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin n)).integral_comp', ← h]
+  simp [EuclideanSpace.real_norm_sq_eq]
+
+/-- The substitution `u = c + r² k / 2` in a radial integral of degree `m - 1`: for `m ≥ 1` and
+`k > 0`, `∫₀^∞ r^{m-1} g(c + r² k / 2) dr = ((k / 2)^{m/2-1} k)⁻¹ ∫_c^∞ (u - c)^{m/2-1} g(u) du`.
+Combined with `TauCeti.integral_fun_sum_sq`, it turns the integral over `ℝᵐ` of a function of
+`c + |v|² k / 2` into a one-dimensional integral over `(c, ∞)`. -/
+theorem integral_Ioi_pow_smul_comp_add_sq {m : ℕ} (hm : m ≠ 0) {k : ℝ} (hk : 0 < k)
+    (c : ℝ) (g : ℝ → F) :
+    ∫ r in Ioi (0 : ℝ), r ^ (m - 1) • g (c + r ^ 2 * k / 2) =
+      ((k / 2) ^ ((m : ℝ) / 2 - 1) * k)⁻¹ •
+        ∫ u in Ioi c, (u - c) ^ ((m : ℝ) / 2 - 1) • g u := by
+  set a : ℝ := (m : ℝ) / 2 - 1
+  set φ : ℝ → ℝ := fun r ↦ c + r ^ 2 * k / 2
+  have hderiv : ∀ r ∈ Ioi (0 : ℝ), HasDerivWithinAt φ (r * k) (Ioi 0) r := fun r _ ↦ by
+    have := (((hasDerivAt_pow 2 r).mul_const k).div_const 2).const_add c
+    convert this.hasDerivWithinAt using 1
+    ring
+  have hinj : InjOn φ (Ioi 0) := fun r hr r' hr' h ↦ by
+    have : r ^ 2 = r' ^ 2 := by
+      have := congrArg (fun u ↦ (u - c) * 2 / k) h
+      simpa [φ, hk.ne'] using this
+    exact (pow_left_inj₀ (le_of_lt hr) (le_of_lt hr') two_ne_zero).1 this
+  have himage : φ '' Ioi 0 = Ioi c := by
+    ext u
+    refine ⟨?_, fun hu ↦ ?_⟩
+    · rintro ⟨r, hr, rfl⟩
+      have : 0 < r ^ 2 * k / 2 := by have := hr.out; positivity
+      exact lt_add_of_pos_right c this
+    · have hu' : 0 < 2 * (u - c) / k := by have := sub_pos.2 hu.out; positivity
+      refine ⟨√(2 * (u - c) / k), Real.sqrt_pos.2 hu', ?_⟩
+      simp only [φ, Real.sq_sqrt hu'.le]
+      field_simp
+      ring
+  have hpt : ∀ r ∈ Ioi (0 : ℝ), |r * k| • ((φ r - c) ^ a • g (φ r)) =
+      ((k / 2) ^ a * k) • (r ^ (m - 1) • g (φ r)) := fun r hr ↦ by
+    have hr : 0 < r := hr
+    -- The one real step: `(r²)^a r = r^{2a+1} = r^{m-1}`.
+    have hpow : (r ^ 2) ^ a * r = r ^ (m - 1) := by
+      rw [← Real.rpow_natCast r 2, ← Real.rpow_mul hr.le, ← Real.rpow_add_one hr.ne',
+        ← Real.rpow_natCast, Nat.cast_sub (Nat.one_le_iff_ne_zero.2 hm)]
+      congr 1
+      simp only [a]
+      push_cast
+      ring
+    have hφ : φ r - c = r ^ 2 * (k / 2) := by simp only [φ]; ring
+    rw [hφ, abs_of_pos (by positivity), Real.mul_rpow (by positivity) (by positivity), ← hpow]
+    simp only [smul_smul]
+    congr 1
+    ring
+  rw [← himage, integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi hderiv hinj,
+    setIntegral_congr_fun measurableSet_Ioi hpt, integral_smul, inv_smul_smul₀]
+  positivity
 
 end TauCeti

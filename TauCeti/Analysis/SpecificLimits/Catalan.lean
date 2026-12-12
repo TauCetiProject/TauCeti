@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Ring.InfiniteSum
-public import TauCeti.Combinatorics.Enumerative.Catalan
+public import TauCeti.Combinatorics.Enumerative.Catalan.Basic
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Analysis.SpecificLimits.Basic
 

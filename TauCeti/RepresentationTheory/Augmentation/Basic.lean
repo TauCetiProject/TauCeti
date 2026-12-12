@@ -121,6 +121,14 @@ theorem mem_augmentationSubrepresentation_iff {v : MonoidAlgebra k X} :
     v ∈ augmentationSubrepresentation k G X ↔ (MonoidAlgebra.basis X k).sumCoords v = 0 :=
   Iff.rfl
 
+/-- For finite `X`, the coordinates of a vector of the augmentation subrepresentation sum to
+zero. -/
+theorem sum_coeff_eq_zero_of_mem_augmentationSubrepresentation [Fintype X]
+    {v : MonoidAlgebra k X} (hv : v ∈ augmentationSubrepresentation k G X) :
+    ∑ x, v.coeff x = 0 := by
+  simpa [Module.Basis.coe_sumCoords, Finsupp.sum_fintype] using
+    mem_augmentationSubrepresentation_iff.mp hv
+
 end Subrep
 
 section AugmentationMap

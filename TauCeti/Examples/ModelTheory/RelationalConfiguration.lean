@@ -11,8 +11,6 @@ import TauCeti.ModelTheory.RelationalConfiguration.ModelsOf
 import TauCeti.ModelTheory.Infinitary.Infinite
 import Mathlib.ModelTheory.Order
 import Mathlib.ModelTheory.Graph
-import TauCeti.MeasureTheory.Constructions.Cylinder.FullShift
-import TauCeti.Dynamics.SymbolicDynamics.Basic
 
 /-!
 # Spaces of structures on finite, infinite and empty carriers
@@ -70,13 +68,12 @@ example : Cardinal.mk (RelationalConfiguration Language.graph ℕ) = Cardinal.co
 
 -- Finite cylinders of configurations are measurable.
 example {L : Language} {V : Type*} (s : Finset (Atom L V)) (f : Atom L V → Bool) :
-    MeasurableSet
-      (SymbolicDynamics.FullShift.cylinder s f : Set (RelationalConfiguration L V)) :=
-  SymbolicDynamics.FullShift.measurableSet_cylinder s f
+    MeasurableSet {c : RelationalConfiguration L V | ∀ a ∈ s, c.eval a = f a} :=
+  measurableSet_setOf_forall_eval s f
 
 -- The finite cylinders form a basis of the topology of the coding space.
 example {L : Language} {V : Type*} :
     TopologicalSpace.IsTopologicalBasis
       (Set.range fun p : Finset (Atom L V) × (Atom L V → Bool) =>
-        (SymbolicDynamics.FullShift.cylinder p.1 p.2 : Set (RelationalConfiguration L V))) :=
-  SymbolicDynamics.FullShift.isTopologicalBasis_cylinders
+        {c : RelationalConfiguration L V | ∀ a ∈ p.1, c.eval a = p.2 a}) :=
+  isTopologicalBasis_setOf_forall_eval

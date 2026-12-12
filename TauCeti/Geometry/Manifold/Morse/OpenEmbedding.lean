@@ -115,7 +115,7 @@ theorem IsMorse.exists_relCWComplex_sublevel_deformation_of_isOpenEmbedding
     (fun x hx ↦ (hA x hx.2).trans_le (by linarith))
     (fun _ hx ↦ ⟨hx.1,
       .inl (inter_subset_right.trans (ofPred_subset_ofPred.2 fun _ hx ↦ hx.le) hx)⟩) r G
-  refine ⟨ε, hε, hεδ, C, inferInstance, hfin, hC, hcell, r', hr', ?_⟩
+  refine ⟨ε, hε, hεδ, C, inferInstance, hfin, hC, fun m ↦ ⟨(hcell m).choose⟩, r', hr', ?_⟩
   -- Points of `{F ≤ c + ε}` lie in the target exactly when they lie in its second factor.
   convert H' using 3
   exact funext fun x ↦ propext (and_iff_right x.property).symm

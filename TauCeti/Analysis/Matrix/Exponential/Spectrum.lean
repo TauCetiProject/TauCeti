@@ -14,6 +14,7 @@ import TauCeti.Analysis.Matrix.Exponential.EuclideanCLM
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Normed.Algebra.Exponential
+import TauCeti.Analysis.Normed.Algebra.Exponential.Spectrum
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.EqOne
 import TauCeti.LinearAlgebra.Matrix.OfReal
 
@@ -21,8 +22,8 @@ import TauCeti.LinearAlgebra.Matrix.OfReal
 # The spectrum of the exponential of a matrix
 
 For a complex square matrix `Y`, the eigenvalues of `exp Y` are the exponentials of the eigenvalues
-of `Y` (`Matrix.spectrum_exp`): this is the spectral mapping theorem for the exponential of an
-operator on a finite-dimensional complex space, `ContinuousLinearMap.spectrum_exp`, read through
+of `Y` (`Matrix.spectrum_exp`): this is the spectral mapping theorem for the exponential in a
+complex Banach algebra, `spectrum.map_exp`, for the operators on Euclidean space, read through
 the star algebra equivalence `Matrix.toEuclideanCLM`, which commutes with the exponential
 (`Matrix.toEuclideanCLM_exp`).
 
@@ -61,7 +62,7 @@ variable {m : Type*} [Fintype m] [DecidableEq m]
 square matrix is the image under the exponential of its spectrum. -/
 theorem spectrum_exp (Y : Matrix m m ℂ) : spectrum ℂ (exp Y) = exp '' spectrum ℂ Y := by
   let e := (toEuclideanCLM (n := m) (𝕜 := ℂ)).toAlgEquiv
-  rw [← AlgEquiv.spectrum_eq e, ← AlgEquiv.spectrum_eq e Y, ← ContinuousLinearMap.spectrum_exp]
+  rw [← AlgEquiv.spectrum_eq e, ← AlgEquiv.spectrum_eq e Y, ← spectrum.map_exp]
   exact congrArg (spectrum ℂ) (toEuclideanCLM_exp Y)
 
 /-- Taking the exponential of a real matrix commutes with viewing it as a complex matrix. -/

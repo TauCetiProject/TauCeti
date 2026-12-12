@@ -8,6 +8,7 @@ module
 public import TauCeti.KnotTheory.Grid.CrossingChange.Homotopy.Annulus
 import TauCeti.KnotTheory.Grid.Commutation.Homotopy.Annulus
 import TauCeti.KnotTheory.Grid.Commutation.Homotopy.Pentagon.Pair
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 
 /-!
 # The diagonal of the crossing change homotopy equation

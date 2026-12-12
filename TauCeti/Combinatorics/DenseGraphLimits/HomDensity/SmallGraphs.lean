@@ -85,7 +85,7 @@ theorem homDensity_fin_three (F : SimpleGraph (Fin 3)) [DecidableRel F.Adj] (W :
           ∂(μ.prod (μ.prod μ)) := by
   rw [homDensity_def]
   simpa only [finThreeArrow_symm_apply] using
-    ((measurePreserving_finThreeArrow μ).symm.integral_comp'
+    ((measurePreserving_finThreeArrow fun _ => μ).symm.integral_comp'
       (fun x : Fin 3 → Ω => ∏ e ∈ F.edgeFinset, edgeFactor W x e)).symm
 
 /-- For any graph on `Fin 2`, its edge-factor product is integrable on `Ω × Ω`. -/
@@ -103,7 +103,7 @@ theorem integrable_prod_edgeFactor_fin_three (F : SimpleGraph (Fin 3)) [Decidabl
     Integrable (fun p : Ω × Ω × Ω => ∏ e ∈ F.edgeFinset, edgeFactor W ![p.1, p.2.1, p.2.2] e)
       (μ.prod (μ.prod μ)) := by
   simpa only [Function.comp_def, finThreeArrow_symm_apply] using
-    (measurePreserving_finThreeArrow μ).symm.integrable_comp_of_integrable
+    (measurePreserving_finThreeArrow fun _ => μ).symm.integrable_comp_of_integrable
       (integrable_homDensity_integrand F W)
 
 /-- **The four-vertex transport.**  For any graph on `Fin 4`, the homomorphism density is an
@@ -116,7 +116,7 @@ theorem homDensity_fin_four (F : SimpleGraph (Fin 4)) [DecidableRel F.Adj] (W : 
           ∂((μ.prod μ).prod (μ.prod μ)) := by
   rw [homDensity_def]
   simpa only [finFourArrowPairPair_symm_apply] using
-    ((measurePreserving_finFourArrowPairPair μ).symm.integral_comp'
+    ((measurePreserving_finFourArrowPairPair fun _ => μ).symm.integral_comp'
       (fun x : Fin 4 → Ω => ∏ e ∈ F.edgeFinset, edgeFactor W x e)).symm
 
 /-- **Transported integrability, four vertices.**  For any graph on `Fin 4`, the transported
@@ -127,7 +127,7 @@ theorem integrable_prod_edgeFactor_fin_four (F : SimpleGraph (Fin 4)) [Decidable
       ∏ e ∈ F.edgeFinset, edgeFactor W ![p.1.1, p.2.1, p.1.2, p.2.2] e)
       ((μ.prod μ).prod (μ.prod μ)) := by
   simpa only [Function.comp_def, finFourArrowPairPair_symm_apply] using
-    (measurePreserving_finFourArrowPairPair μ).symm.integrable_comp_of_integrable
+    (measurePreserving_finFourArrowPairPair fun _ => μ).symm.integrable_comp_of_integrable
       (integrable_homDensity_integrand F W)
 
 private theorem prod_edgeFactor_cycleGraph_four (W : Graphon Ω μ)

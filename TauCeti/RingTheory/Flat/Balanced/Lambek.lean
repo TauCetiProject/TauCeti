@@ -1,0 +1,156 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Category.ModuleCat.CharacterModule
+public import TauCeti.Algebra.Module.CharacterModule.MulOpposite
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Dual
+public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
+public import TauCeti.RingTheory.Flat.Balanced.Basic
+
+import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Lambek
+import TauCeti.RingTheory.Flat.Balanced.SingleObj
+
+/-!
+# Lambek's criterion for flat modules over a ring
+
+A left module `M` over a ring `A` is flat (`TauCeti.Module.BalancedFlat A M`) if and only if its
+character module `M⁺ = Hom_ℤ(M, ℚ ⧸ ℤ)`, a right `A`-module by `(χ · a) m = χ (a m)`
+(`CharacterModule.instModuleMulOpposite`), is injective
+(`TauCeti.Module.balancedFlat_iff_injective_characterModule`).
+
+This is deduced from Lambek's criterion for modules over a preadditive category,
+`TauCeti.ModCat.flat_iff_injective_dual`, applied to the one-object category `SingleObj Aᵐᵒᵖ`.
+Under the equivalences `moduleCatEquivModCat` and `moduleCatMulOppositeEquivModCatOp`, the dual of
+the module corresponding to `M` with respect to the rational circle `ℚ ⧸ ℤ`, an injective
+cogenerator of abelian groups, is the right module corresponding to `M⁺`
+(`ModuleCat.dualSingleObjIso`).
+
+## References
+
+* J. Lambek, *A module is flat if and only if its character module is injective*, Canad. Math. Bull.
+  7 (1964), 237–243, Theorem, p. 239.
+* T. Y. Lam, *Lectures on modules and rings*, Graduate Texts in Mathematics 189, Springer, 1999,
+  (4.9), p. 125.
+-/
+
+public section
+
+open CategoryTheory Opposite CharacterModule TauCeti
+
+universe v u
+
+namespace TauCeti
+
+variable {A : Type u} [Ring A]
+
+/-- The `ℤ`-linear lift of the module corresponding to a left `A`-module `M` makes a morphism `f`
+of `(SingleObj Aᵐᵒᵖ)ᵒᵖ`, that is a scalar `a : Aᵐᵒᵖ`, act on `M` as `a.unop • -`. -/
+theorem moduleCatEquivModCat_liftToModuleCat_map_apply (M : ModuleCat.{v} A)
+    {X Y : (SingleObj Aᵐᵒᵖ)ᵒᵖ} (f : X ⟶ Y) (m : M) :
+    (((moduleCatEquivModCat A).functor.obj M).liftToModuleCat ℤ).map f m =
+      MulOpposite.unop f.unop • m :=
+  ConcreteCategory.congr_hom (moduleCatEquivModCat_functor_obj_obj_map A M f) m
+
+end TauCeti
+
+namespace ModuleCat
+
+variable {A : Type u} [Ring A]
+
+/-- At each object of `(SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ`, the value of the dual of the module corresponding to
+a left `A`-module `M` with respect to the rational circle `ℚ ⧸ ℤ` is the character module `M⁺`. -/
+noncomputable def dualSingleObjAddEquiv (M : ModuleCat.{v} A) (X : (SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ) :
+    ((ModCat.dual ℤ (ModuleCat.of ℤ (ULift.{v} (AddCircle (1 : ℚ))))).obj
+        (op ((moduleCatEquivModCat A).functor.obj M))).obj.obj X ≃+ CharacterModule M :=
+  (ModCat.dualValueIso ℤ _ _ X).addCommGroupIsoToAddEquiv.trans (homULiftAddCircleAddEquiv _)
+
+/-- The character attached to an element `g` of the dual sends `m` to the value at `m` of the
+linear map corresponding to `g`. -/
+@[simp]
+theorem dualSingleObjAddEquiv_apply (M : ModuleCat.{v} A) (X : (SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ)
+    (g : ((ModCat.dual ℤ (ModuleCat.of ℤ (ULift.{v} (AddCircle (1 : ℚ))))).obj
+      (op ((moduleCatEquivModCat A).functor.obj M))).obj.obj X) (m : M) :
+    dualSingleObjAddEquiv M X g m = ((ModCat.dualValueIso ℤ _ _ X).hom g m).down :=
+  homULiftAddCircleAddEquiv_apply _ ((ModCat.dualValueIso ℤ _ _ X).hom g) m
+
+/-- The element of the dual attached to a character `χ` corresponds to the linear map whose value
+at `m` is `χ m`. -/
+@[simp]
+theorem dualSingleObjAddEquiv_symm_apply (M : ModuleCat.{v} A) (X : (SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ)
+    (χ : CharacterModule M) (m : M) :
+    ((ModCat.dualValueIso ℤ _ _ X).hom ((dualSingleObjAddEquiv M X).symm χ) m).down = χ m :=
+  (dualSingleObjAddEquiv_apply M X _ m).symm.trans
+    (DFunLike.congr_fun ((dualSingleObjAddEquiv M X).apply_symm_apply χ) m)
+
+/-- A morphism `f` of `(SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ`, that is a scalar `a : Aᵐᵒᵖ`, acts on the dual by
+precomposing the corresponding characters with `a.unop • -`. -/
+theorem dualSingleObjAddEquiv_map (M : ModuleCat.{v} A) {X Y : (SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ} (f : X ⟶ Y)
+    (g : ((ModCat.dual ℤ (ModuleCat.of ℤ (ULift.{v} (AddCircle (1 : ℚ))))).obj
+      (op ((moduleCatEquivModCat A).functor.obj M))).obj.obj X) (m : M) :
+    dualSingleObjAddEquiv M Y (((ModCat.dual ℤ _).obj (op _)).obj.map f g) m =
+      dualSingleObjAddEquiv M X g (MulOpposite.unop f.unop.unop • m) := by
+  rw [dualSingleObjAddEquiv_apply, dualSingleObjAddEquiv_apply]
+  -- `ModCat.dual_obj_map_apply` composes `liftToModuleCat` maps with morphisms out of
+  -- `AdditiveFunctor.moduleObj`, and `m` is read in `M`; these carriers agree only up to unfolding
+  -- `liftToModuleCat`, so `rw`/`simp` cannot match `ConcreteCategory.comp_apply` here and the three
+  -- steps are chained by unification instead.
+  exact congrArg ULift.down <|
+    (ConcreteCategory.congr_hom (ModCat.dual_obj_map_apply ℤ _ _ f g) m).trans <|
+      (ConcreteCategory.comp_apply _ _ _).trans <|
+        congrArg _ (moduleCatEquivModCat_liftToModuleCat_map_apply M f.unop m)
+
+/-- Over the one-object category `SingleObj Aᵐᵒᵖ`, the dual of the module corresponding to a left
+`A`-module `M` with respect to the rational circle `ℚ ⧸ ℤ` is the right module corresponding to the
+character module `M⁺`. -/
+noncomputable def dualSingleObjIso (M : ModuleCat.{v} A) :
+    (ModCat.dual ℤ (ModuleCat.of ℤ (ULift.{v} (AddCircle (1 : ℚ))))).obj
+        (op ((moduleCatEquivModCat A).functor.obj M)) ≅
+      (moduleCatMulOppositeEquivModCatOp A).functor.obj (ModuleCat.of Aᵐᵒᵖ (CharacterModule M)) :=
+  ObjectProperty.isoMk _ (NatIso.ofComponents (fun X ↦ (dualSingleObjAddEquiv M X).toAddCommGrpIso)
+    fun f ↦ by
+      ext g
+      refine CharacterModule.ext (A := M) fun m ↦ ?_
+      rw [moduleCatMulOppositeEquivModCatOp_functor_obj_obj_map]
+      refine (dualSingleObjAddEquiv_map M f g m).trans ?_
+      -- The right side is `(f.unop.unop • χ) m` for `χ = dualSingleObjAddEquiv M _ g`, read in the
+      -- module corresponding to `M⁺`, whose values are `M⁺` only up to unfolding the equivalence;
+      -- so the action lemma is applied by unification rather than rewriting.
+      exact (mulOpposite_smul_apply _ _ m).symm)
+
+/-- The component of `dualSingleObjIso M` at `X` is `dualSingleObjAddEquiv M X`. -/
+@[simp]
+theorem dualSingleObjIso_hom_hom_app_apply (M : ModuleCat.{v} A) (X : (SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ)
+    (g : ((ModCat.dual ℤ (ModuleCat.of ℤ (ULift.{v} (AddCircle (1 : ℚ))))).obj
+      (op ((moduleCatEquivModCat A).functor.obj M))).obj.obj X) :
+    (dualSingleObjIso M).hom.hom.app X g = dualSingleObjAddEquiv M X g :=
+  (rfl)
+
+/-- The component of the inverse of `dualSingleObjIso M` at `X` is the inverse of
+`dualSingleObjAddEquiv M X`. -/
+@[simp]
+theorem dualSingleObjIso_inv_hom_app_apply (M : ModuleCat.{v} A) (X : (SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ)
+    (χ : CharacterModule M) :
+    (dualSingleObjIso M).inv.hom.app X χ = (dualSingleObjAddEquiv M X).symm χ :=
+  (rfl)
+
+end ModuleCat
+
+namespace TauCeti.Module
+
+variable {A : Type u} [Ring A] (M : Type u) [AddCommGroup M] [Module A M]
+
+/-- **Lambek's criterion.** A left module over a ring is flat if and only if its character module
+`Hom_ℤ(M, ℚ ⧸ ℤ)` is an injective right module. -/
+theorem balancedFlat_iff_injective_characterModule :
+    BalancedFlat A M ↔ Module.Injective Aᵐᵒᵖ (CharacterModule M) := by
+  rw [balancedFlat_iff_flat_singleObj, ModCat.flat_iff_injective_dual ℤ _
+    ModuleCat.isCoseparator_uliftAddCircle, Module.injective_iff_injective_object,
+    ← (moduleCatMulOppositeEquivModCatOp A).map_injective_iff]
+  exact ⟨fun _ ↦ Injective.of_iso (ModuleCat.dualSingleObjIso (.of A M)) inferInstance,
+    fun _ ↦ Injective.of_iso (ModuleCat.dualSingleObjIso (.of A M)).symm inferInstance⟩
+
+end TauCeti.Module

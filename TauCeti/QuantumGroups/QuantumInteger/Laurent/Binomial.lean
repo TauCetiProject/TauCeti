@@ -338,4 +338,12 @@ example : signedLaurentQuantumBinomial (-2) 1 = -(T 1 + T (-1)) := by
   simpa only [signedLaurentQuantumBinomial_one_right, laurentQuantumInteger_neg,
     neg_add_rev] using h
 
+/-- The image of the Laurent Gaussian `[n choose r]` in a `ℤ[v, v⁻¹]`-algebra field `K` is the
+Gaussian binomial in `v = laurentParameter K`. -/
+theorem algebraMap_laurentQuantumBinomial {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K] (n r : ℕ) :
+    algebraMap ℤ[T;T⁻¹] K (laurentQuantumBinomial n r) =
+      quantumBinomial (laurentParameter K) n r := by
+  rw [algebraMap_eq_laurentEval_laurentParameter, laurentEval_laurentQuantumBinomial,
+    Units.val_mk0]
+
 end TauCeti

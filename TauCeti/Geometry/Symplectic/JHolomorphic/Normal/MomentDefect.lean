@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Calculus.DifferentialForm.SliceMoment
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Rescaling
+public import TauCeti.RingTheory.Polynomial.PrescribedPowerSums
+import TauCeti.Analysis.Complex.Wirtinger.NewtonIdentities
 
 /-!
 # The normal Cauchy–Riemann operator of a complex normal line and its moment defects
@@ -43,6 +45,21 @@ anti-invariant under `J_N`
 `ν` and `μ` are absorbed exactly, and the defects measure only the failure of `T` to have type
 `(1,1)` for `J_N`.
 
+**A change of normal frame.** In the normal frame `W' = g W`, for `g` real differentiable and
+nonvanishing near the base point, the form `T` reads as
+`TauCeti.normalFramePullback (fun y ↦ (g y)⁻¹) T`, and the frame laws below take as the new
+coefficients of `D_C` the values `ν - g⁻¹ \bar∂g` and `(g / \bar g) μ`. For a one-dimensional base
+`V = ℂ` and scalar coefficients, this coefficient law is
+`TauCeti.isJHolomorphicOn_prodMk_fst_mul_normalModelStructure`.
+The moments then become `gᵏ M_k` (`TauCeti.sliceMoment_normalFramePullback_inv_pow`), so the
+Newton coefficients become `gʲ b_j` (`TauCeti.newtonCoeff_sliceMoment_normalFramePullback_inv`),
+the defects become `gᵏ E_k`
+(`TauCeti.conjWirtingerDeriv_sliceMoment_normalFramePullback_inv_pow_add_add_eq_pow_smul`), and
+their Newton combinations `A_j = ∑_{k=1}^{j} (-1)^(k-1) b_{j-k} E_k / k` become `gʲ A_j`
+(`TauCeti.sum_smul_conjWirtingerDeriv_sliceMoment_normalFramePullback_inv_pow_add_add_eq_pow_smul`).
+The equation of the Newton coefficients of the moments is therefore the same in every normal
+frame, up to the factor `gʲ`.
+
 ## Main results
 
 * `TauCeti.exists_normalLinearization_apply_eq`: the normal linearization in the coordinates of
@@ -52,6 +69,11 @@ anti-invariant under `J_N`
   graphs are the solutions of `\bar∂ s + s ν + \bar s μ = 0`.
 * `TauCeti.conjWirtingerDeriv_sliceMoment_pow_add_add_apply_normalLinearization`: the moment
   defects `E_k` as fibre integrals of the part of `T` anti-invariant under `J_N`.
+* `TauCeti.newtonCoeff_sliceMoment_normalFramePullback_inv`,
+  `TauCeti.conjWirtingerDeriv_sliceMoment_normalFramePullback_inv_pow_add_add_eq_pow_smul`,
+  `TauCeti.sum_smul_conjWirtingerDeriv_sliceMoment_normalFramePullback_inv_pow_add_add_eq_pow_smul`:
+  the frame laws of the Newton coefficients of the moments, of the moment defects and of their
+  Newton combinations.
 
 ## References
 
@@ -65,7 +87,7 @@ public section
 
 noncomputable section
 
-open Complex Filter Topology
+open Complex Filter Finset Topology
 open scoped ComplexConjugate
 
 namespace TauCeti
@@ -203,5 +225,86 @@ theorem conjWirtingerDeriv_sliceMoment_pow_add_add_apply_normalLinearization {K 
             normalLinearization J (z, w) (0, I)]) / 2 : ℝ)) :=
   conjWirtingerDeriv_sliceMoment_pow_add_add_apply hK hTc hT hdT ν μ hνμ
     (fun w n ↦ by rw [normalLinearization_apply_zero_mk, hJ₁]) k v
+
+/-! ### A change of normal frame -/
+
+section Frame
+
+variable {T : V × ℂ → (V × ℂ) [⋀^Fin 2]→L[ℝ] ℝ} {g : V → ℂ} {x : V}
+
+/-- **Newton coefficients in a new normal frame.** In the normal frame `W' = g W`, with `g` real
+differentiable at `x` and `g x ≠ 0`, a two-form `T` on `V × ℂ` reads as
+`TauCeti.normalFramePullback (fun y ↦ (g y)⁻¹) T`, and the Newton coefficients `b_j` of its
+moments over `x` become `(g x)ʲ b_j`: the polynomial `P_x` they define has its roots multiplied by
+`g x`. -/
+theorem newtonCoeff_sliceMoment_normalFramePullback_inv (hg : DifferentiableAt ℝ g x)
+    (hgx : g x ≠ 0) (j : ℕ) :
+    newtonCoeff (fun k ↦ sliceMoment (normalFramePullback (fun y ↦ (g y)⁻¹) T) (· ^ k) x) j =
+      g x ^ j * newtonCoeff (fun k ↦ sliceMoment T (· ^ k) x) j := by
+  simp only [sliceMoment_normalFramePullback_inv_pow T hg hgx]
+  exact newtonCoeff_pow_mul _ _ j
+
+/-- **The frame law of the moment defects of a two-form.** Let `g` be real differentiable and
+nonzero near `x`, and read a two-form `T` on `V × ℂ` in the normal frame `W' = g W`, as
+`T' = TauCeti.normalFramePullback (fun y ↦ (g y)⁻¹) T`. In the new frame the normal operator
+`D_C = \bar∂ + ν W + μ \bar W` is taken with the coefficients `ν - g⁻¹ \bar∂g` and
+`(g / \bar g) μ`; for a one-dimensional base `V = ℂ` and scalar coefficients, this is the
+coefficient law of `TauCeti.isJHolomorphicOn_prodMk_fst_mul_normalModelStructure`. The defect
+`E_k = \bar∂ M_k + k M_k ν + k Q_{k-1} μ` of the moment equation of order `k`, computed from the
+moments of `T'` with the new coefficients, is `(g x)ᵏ` times the defect computed from the moments
+of `T` with the old ones. -/
+theorem conjWirtingerDeriv_sliceMoment_normalFramePullback_inv_pow_add_add_eq_pow_smul
+    (hg : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ g y ∧ g y ≠ 0) {k : ℕ}
+    (hM : DifferentiableAt ℝ (sliceMoment T (· ^ k)) x) (ν μ : V →L⋆[ℂ] ℂ) :
+    conjWirtingerDeriv (sliceMoment (normalFramePullback (fun y ↦ (g y)⁻¹) T) (· ^ k)) x +
+        (k * sliceMoment (normalFramePullback (fun y ↦ (g y)⁻¹) T) (· ^ k) x) •
+          (ν - (g x)⁻¹ • conjWirtingerDeriv g x) +
+        (k * sliceMoment (normalFramePullback (fun y ↦ (g y)⁻¹) T)
+          (fun w ↦ w ^ (k - 1) * conj w) x) • ((g x / conj (g x)) • μ) =
+      g x ^ k • (conjWirtingerDeriv (sliceMoment T (· ^ k)) x +
+        (k * sliceMoment T (· ^ k) x) • ν +
+        (k * sliceMoment T (fun w ↦ w ^ (k - 1) * conj w) x) • μ) := by
+  obtain ⟨hgx, hgx₀⟩ := hg.self_of_nhds
+  have hM' : sliceMoment (normalFramePullback (fun y ↦ (g y)⁻¹) T) (· ^ k) =ᶠ[𝓝 x]
+      fun y ↦ g y ^ k * sliceMoment T (· ^ k) y :=
+    hg.mono fun y hy ↦ sliceMoment_normalFramePullback_inv_pow T hy.1 hy.2 k
+  rw [hM'.conjWirtingerDeriv_eq, hM'.eq_of_nhds,
+    sliceMoment_normalFramePullback_inv_pow_mul_conj T hgx hgx₀]
+  exact conjWirtingerDeriv_pow_mul_add_add_eq_pow_smul hgx hgx₀ hM k ν μ _
+
+/-- **The frame law of the Newton combination of the moment defects.** In the normal frame
+`W' = g W`, as in
+`TauCeti.conjWirtingerDeriv_sliceMoment_normalFramePullback_inv_pow_add_add_eq_pow_smul`, the
+combination `A_j = ∑_{k=1}^{j} (-1)^(k-1) b_{j-k} E_k / k` of the moment defects of a two-form,
+with `b_i` the Newton coefficients of its moments, is multiplied by `(g x)ʲ`. So the remainder of
+the equation `\bar∂ b_j + j ν b_j + μ ∑_{k=1}^{j} (-1)^(k-1) b_{j-k} Q_{k-1} = A_j` of
+`TauCeti.conjWirtingerDeriv_add_eq_sum_of_newton` transforms like `b_j`, and its pointwise norm
+is multiplied by `‖g x‖ʲ`. -/
+theorem sum_smul_conjWirtingerDeriv_sliceMoment_normalFramePullback_inv_pow_add_add_eq_pow_smul
+    (hg : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ g y ∧ g y ≠ 0) {j : ℕ}
+    (hM : ∀ k ∈ Icc 1 j, DifferentiableAt ℝ (sliceMoment T (· ^ k)) x) (ν μ : V →L⋆[ℂ] ℂ) :
+    ∑ k ∈ Icc 1 j, ((-1) ^ (k - 1) * newtonCoeff
+          (fun i ↦ sliceMoment (normalFramePullback (fun y ↦ (g y)⁻¹) T) (· ^ i) x) (j - k) / k) •
+        (conjWirtingerDeriv (sliceMoment (normalFramePullback (fun y ↦ (g y)⁻¹) T) (· ^ k)) x +
+          (k * sliceMoment (normalFramePullback (fun y ↦ (g y)⁻¹) T) (· ^ k) x) •
+            (ν - (g x)⁻¹ • conjWirtingerDeriv g x) +
+          (k * sliceMoment (normalFramePullback (fun y ↦ (g y)⁻¹) T)
+            (fun w ↦ w ^ (k - 1) * conj w) x) • ((g x / conj (g x)) • μ)) =
+      g x ^ j • ∑ k ∈ Icc 1 j, ((-1) ^ (k - 1) *
+          newtonCoeff (fun i ↦ sliceMoment T (· ^ i) x) (j - k) / k) •
+        (conjWirtingerDeriv (sliceMoment T (· ^ k)) x + (k * sliceMoment T (· ^ k) x) • ν +
+          (k * sliceMoment T (fun w ↦ w ^ (k - 1) * conj w) x) • μ) := by
+  obtain ⟨hgx, hgx₀⟩ := hg.self_of_nhds
+  refine (sum_congr rfl fun k _ ↦ ?_).trans
+    (sum_smul_conjWirtingerDeriv_pow_mul_add_add_eq_pow_smul
+      (b := fun i y ↦ newtonCoeff (fun k ↦ sliceMoment T (· ^ k) y) i) hgx hgx₀ hM ν μ
+      (fun ℓ ↦ sliceMoment T (fun w ↦ w ^ ℓ * conj w) x))
+  have hM' : sliceMoment (normalFramePullback (fun y ↦ (g y)⁻¹) T) (· ^ k) =ᶠ[𝓝 x]
+      fun y ↦ g y ^ k * sliceMoment T (· ^ k) y :=
+    hg.mono fun y hy ↦ sliceMoment_normalFramePullback_inv_pow T hy.1 hy.2 k
+  rw [newtonCoeff_sliceMoment_normalFramePullback_inv hgx hgx₀, hM'.conjWirtingerDeriv_eq,
+    hM'.eq_of_nhds, sliceMoment_normalFramePullback_inv_pow_mul_conj T hgx hgx₀]
+
+end Frame
 
 end TauCeti

@@ -73,7 +73,7 @@ theorem generatedCorootCocharacter_def (i : Fin 4) :
   (rfl)
 
 /-- The coordinate cocharacter is the named simple coroot of the simply connected D₄ datum,
-with its existing Bourbaki numbering. -/
+with the node numbering of `CartanMatrix.D 4`. -/
 theorem generatedCorootCocharacter_eq_cocharacter_coroot_simpleIndex
     (ht : (D 4).Valid) (i : Fin 4) :
     generatedCorootCocharacter R i =

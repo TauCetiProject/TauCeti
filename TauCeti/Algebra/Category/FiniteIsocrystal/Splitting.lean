@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Abelian
 import TauCeti.GroupTheory.FixedSubgroup.Lang
 import TauCeti.LinearAlgebra.Exact
@@ -14,7 +15,8 @@ import TauCeti.LinearAlgebra.Exact
 
 If every scalar difference polynomial with a nonzero coefficient acts surjectively, the
 identity on the target of an epimorphism has a lift fixed by Frobenius conjugation.
-This lift is a Frobenius-equivariant section.
+This lift is a Frobenius-equivariant section, so every short exact sequence of finite
+isocrystals splits under the same hypothesis.
 -/
 
 public section
@@ -79,5 +81,16 @@ theorem isSplitEpi_of_surjective_sum_mul_iterate
   · simpa only [action, LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap] using hfix
   · simpa only [post, hom_comp, hom_ofHom, hom_id, LinearMap.toAddMonoidHom_coe,
       LinearMap.compRight_apply] using hsection
+
+/-- A short exact sequence of finite isocrystals splits if every scalar difference polynomial in
+`σ` with at least one nonzero coefficient acts surjectively on the coefficient field. -/
+noncomputable def splittingOfShortExactOfSurjectiveSumMulIterate
+    (hσ : ∀ (s : Finset ℕ) (a : ℕ → L), (∃ i ∈ s, a i ≠ 0) →
+      Surjective (fun x : L => ∑ i ∈ s, a i * σ.toRingEquiv^[i] x))
+    (S : ShortComplex (FiniteIsocrystal.{u} σ)) (hS : S.ShortExact) : S.Splitting := by
+  letI := hS.epi_g
+  letI := isSplitEpi_of_surjective_sum_mul_iterate hσ S.g
+  exact ShortComplex.Splitting.ofExactOfSection S hS.exact (section_ S.g)
+    (IsSplitEpi.id _) hS.mono_f
 
 end TauCeti.FiniteIsocrystal

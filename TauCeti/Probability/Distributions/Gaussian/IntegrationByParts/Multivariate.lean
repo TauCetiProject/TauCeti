@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
 public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
+import TauCeti.Analysis.Calculus.LineDeriv.Basic
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Distributions.Gaussian.Independence
 
 /-!
@@ -29,6 +32,8 @@ The covariance may be singular. In the functional form the only integrability hy
 those of the two sides. The coordinate forms for a general covariance assume integrability of the
 centered side and of every partial derivative `∂ₗ f X`; the isotropic forms for `N(θ, v I)`
 assume integrability of the centered side and of the `i`-th partial derivative only.
+For independent Gaussian coordinates with possibly different variances, differentiability
+along the selected coordinate suffices, with the same two integrability conditions.
 
 ## Main results
 
@@ -41,6 +46,10 @@ assume integrability of the centered side and of the `i`-th partial derivative o
   the coordinate form for a jointly Gaussian finite family of real random variables.
 * `TauCeti.Probability.integral_sub_smul_eq_sum_smul_integral_fderiv_multivariateGaussian`:
   the coordinate form for `multivariateGaussian m S`.
+* `TauCeti.Probability.integral_apply_sub_smul_eq_smul_integral_lineDeriv_pi_gaussianReal`:
+  integration by parts for `Measure.pi fun j ↦ gaussianReal (m j) (v j)`, assuming
+  `LineDifferentiableAt` everywhere along `Pi.single i 1` and integrability of the
+  centered product and that directional derivative.
 * `TauCeti.Probability.integral_sub_mul_eq_mul_integral_fderiv_multivariateGaussian`: Stein's
   identity `E[(Xᵢ - θᵢ) f(X)] = v E[∂ᵢ f(X)]` for `X ~ N(θ, v I)`, `v ≥ 0`, and a differentiable
   real `f` such that `(xᵢ - θᵢ) f` and the partial derivative `∂ᵢ f` are integrable.
@@ -242,6 +251,40 @@ theorem integral_sub_smul_eq_sum_covariance_smul_integral_fderiv {ι : Type*} [F
 end ProbabilityTheory.HasGaussianLaw
 
 namespace TauCeti.Probability
+
+/-- Gaussian integration by parts in one coordinate of a product of real Gaussian laws.
+The test function only needs to be differentiable along that coordinate, with integrable
+partial derivative and integrable centered product. -/
+theorem integral_apply_sub_smul_eq_smul_integral_lineDeriv_pi_gaussianReal {ι E : Type*}
+    [Fintype ι] [DecidableEq ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (m : ι → ℝ) (v : ι → ℝ≥0) {f : (ι → ℝ) → E} (i : ι)
+    (hf : ∀ x, LineDifferentiableAt ℝ f x (Pi.single i 1))
+    (hxf : Integrable (fun x ↦ (x i - m i) • f x) (Measure.pi fun j ↦ gaussianReal (m j) (v j)))
+    (hdf : Integrable (fun x ↦ lineDeriv ℝ f x (Pi.single i 1))
+      (Measure.pi fun j ↦ gaussianReal (m j) (v j))) :
+    (∫ x, (x i - m i) • f x ∂(Measure.pi fun j ↦ gaussianReal (m j) (v j))) =
+      (v i : ℝ) • ∫ x, lineDeriv ℝ f x (Pi.single i 1)
+        ∂(Measure.pi fun j ↦ gaussianReal (m j) (v j)) := by
+  by_cases hE : CompleteSpace E; swap
+  · simp [integral_of_not_completeSpace hE]
+  let μ j := gaussianReal (m j) (v j)
+  let update (p : (ι → ℝ) × ℝ) := Function.update p.1 i p.2
+  have hmp : MeasurePreserving update ((Measure.pi μ).prod (μ i)) (Measure.pi μ) :=
+    measurePreserving_update_prod_pi μ i
+  have hd (x : ι → ℝ) (t : ℝ) :
+      HasDerivAt (fun y ↦ f (Function.update x i y))
+        (lineDeriv ℝ f (Function.update x i t) (Pi.single i 1)) t := by
+    simpa only [Function.update_self, Function.update_idem] using
+      (hf (Function.update x i t)).hasLineDerivAt.hasDerivAt_update
+  have hh := integral_prod_gaussianReal_sub_smul_eq_smul_integral_deriv
+    (ν := Measure.pi μ) (m i) (v i) (fun x t ↦ f (Function.update x i t))
+    (fun x t ↦ (hd x t).differentiableAt)
+    (by simpa [update, Function.comp_def] using hmp.integrable_comp_of_integrable hxf)
+    (by simpa only [(hd _ _).deriv, update, Function.comp_def] using
+      hmp.integrable_comp_of_integrable hdf)
+  rw [← hmp.hasLaw.integral_comp hxf.aestronglyMeasurable,
+    ← hmp.hasLaw.integral_comp hdf.aestronglyMeasurable]
+  simpa [update, Function.comp_def, (hd _ _).deriv] using hh
 
 /-- **Gaussian integration by parts for a multivariate Gaussian.** For a positive-semidefinite
 covariance matrix `S` and a differentiable test function `f` such that `(x i - m i) • f x` and

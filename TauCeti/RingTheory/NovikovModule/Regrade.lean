@@ -231,7 +231,7 @@ theorem regradeProductFunctional_kernelReadout {ε : ℤ} {t : S₁ × S₂ → 
   -- The two exponents differ by `n * n - n` modulo `2`, which is even since `n * n ≡ n`.
   rw [ht q p₀ h]
   simp only [Int.even_sub, Int.even_add, Int.even_mul]
-  tauto
+  grind
 
 /-- **The exchange signs of the two gradings.** For a functional `ψ'` on `C₂ ⊗ C₁ ⊗ C₀^∨`, the
 regrading of the exchanged functional `(-1)^(n + μ₁ p₁ μ₂ p₂) ψ'((p₂, p₁), p₀)` is the regrading of

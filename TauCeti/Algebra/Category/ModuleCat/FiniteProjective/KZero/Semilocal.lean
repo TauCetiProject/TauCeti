@@ -49,8 +49,8 @@ the kernel of the rank consists of the classes whose images in `K₀(Rₚ)` vani
 * `TauCeti.FiniteProjectiveModules.rank_injective`: over a semilocal ring the rank is injective.
 * `TauCeti.FiniteProjectiveModules.rankRingEquiv_symm_apply`: the inverse of the rank isomorphism
   is the rank section.
-* `TauCeti.FiniteProjectiveModules.rank_eq_zero_iff_forall_map_eq_zero`: over any commutative ring
-  a class has rank zero if and only if its image in `K₀(Rₚ)` vanishes for every prime `p`.
+* `TauCeti.FiniteProjectiveModules.rank_eq_zero_iff_forall_extend_eq_zero`: over any commutative
+  ring a class has rank zero if and only if its image in `K₀(Rₚ)` vanishes for every prime `p`.
 
 ## References
 
@@ -143,21 +143,20 @@ ring `R`, a class `x ∈ K₀(R)` lies in the kernel of the rank if and only if 
 under extension of scalars is zero for every prime `p`. The kernel of the rank need not be zero:
 over `ℤ[√-5]` the class `[(2, 1 + √-5)] - [ℤ[√-5]]` is nonzero and vanishes at every
 localization. -/
-theorem rank_eq_zero_iff_forall_map_eq_zero {R : Type u} [CommRing R]
+theorem rank_eq_zero_iff_forall_extend_eq_zero {R : Type u} [CommRing R]
     (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) :
     rank R x = 0 ↔ ∀ p : PrimeSpectrum R,
-      SplitK0.map.{u, u}
-        (algebraMap R (Localization.AtPrime p.asIdeal)).finiteProjectiveModulesExtendScalars x =
+      (algebraMap R (Localization.AtPrime p.asIdeal)).finiteProjectiveModulesSplitK0Extend x =
         0 := by
   refine ⟨fun hx p ↦ rank_injective (Localization.AtPrime p.asIdeal) ?_, fun hx ↦ ?_⟩
   · ext q
-    simp [rank_map, hx]
+    simp [rank_extend, hx]
   · ext p
     -- The closed point of `Spec Rₚ` lies over `p`.
     have hp : PrimeSpectrum.comap (algebraMap R (Localization.AtPrime p.asIdeal))
         (IsLocalRing.closedPoint (Localization.AtPrime p.asIdeal)) = p :=
       PrimeSpectrum.ext Localization.AtPrime.under_maximalIdeal
-    have h := congr($(rank_map (algebraMap R (Localization.AtPrime p.asIdeal)) x)
+    have h := congr($(rank_extend (algebraMap R (Localization.AtPrime p.asIdeal)) x)
       (IsLocalRing.closedPoint (Localization.AtPrime p.asIdeal)))
     rw [hx p, map_zero] at h
     simpa [hp] using h.symm

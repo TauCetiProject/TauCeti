@@ -55,6 +55,9 @@ ranges of operators built from `f ⊗ 1` and `1 ⊗ g` closed.
   kernels of `f ⊗ 1` and `1 ⊗ g`, also as the fixed points of `Π ⊗ 1` and `1 ⊗ Π`
   (`ContinuousLinearMap.rTensorCompletion_apply_eq_zero_iff_eq`,
   `ContinuousLinearMap.lTensorCompletion_apply_eq_zero_iff_eq`).
+* `ContinuousLinearMap.rTensorCompletion_injective`,
+  `ContinuousLinearMap.lTensorCompletion_injective`: amplifications of injective operators are
+  injective.
 * `ContinuousLinearMap.rTensorCompletion_apply_eq_zero_and_lTensorCompletion_apply_eq_zero_iff`:
   the common kernel of `f ⊗ 1` and `1 ⊗ g` is the range of the tensor product of the kernel
   projections.
@@ -142,6 +145,17 @@ theorem rTensorCompletion_apply_eq_zero_iff_eq (f : E →L[𝕜] E') (w : Comple
   rw [rTensorCompletion_apply_eq_zero_iff]
   exact ⟨fun h ↦ by simpa [h] using hsum, fun h ↦ by simpa [h] using hsum⟩
 
+/-- **Amplifications of injective operators are injective.** If `f` is injective, so is `f ⊗ 1` on
+the completed tensor product: its kernel is the range of `Π ⊗ 1` for the projection `Π` onto
+`ker f = 0`. -/
+theorem rTensorCompletion_injective {f : E →L[𝕜] E'} (hf : Function.Injective f) :
+    Function.Injective (f.rTensorCompletion F) := by
+  refine (injective_iff_map_eq_zero _).2 fun w hw ↦ ?_
+  rw [rTensorCompletion_apply_eq_zero_iff_eq] at hw
+  simp only [LinearMap.ker_eq_bot_of_injective hf, Submodule.starProjection_bot,
+    rTensorCompletion_zero, zero_apply] at hw
+  exact hw.symm
+
 end rTensor
 
 section lTensor
@@ -171,6 +185,16 @@ theorem lTensorCompletion_apply_eq_zero_iff_eq (g : F →L[𝕜] F') (w : Comple
       (E := E) g.ker) w
   rw [lTensorCompletion_apply_eq_zero_iff]
   exact ⟨fun h ↦ by simpa [h] using hsum, fun h ↦ by simpa [h] using hsum⟩
+
+/-- **Amplifications of injective operators are injective.** If `g` is injective, so is `1 ⊗ g` on
+the completed tensor product. -/
+theorem lTensorCompletion_injective {g : F →L[𝕜] F'} (hg : Function.Injective g) :
+    Function.Injective (g.lTensorCompletion E) := by
+  refine (injective_iff_map_eq_zero _).2 fun w hw ↦ ?_
+  rw [lTensorCompletion_apply_eq_zero_iff_eq] at hw
+  simp only [LinearMap.ker_eq_bot_of_injective hg, Submodule.starProjection_bot,
+    lTensorCompletion_zero, zero_apply] at hw
+  exact hw.symm
 
 end lTensor
 

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.Spectrum.Sequence
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 import TauCeti.Analysis.PDE.WeakLaplacian
 import TauCeti.MeasureTheory.Function.Lp.Integral.Basic
+import TauCeti.Analysis.PDE.DirichletProblem.Poincare
 
 /-!
 # The Dirichlet realization of a divergence-form operator

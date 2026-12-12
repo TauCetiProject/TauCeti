@@ -13,7 +13,9 @@ import Mathlib.Tactic.Ring
 
 We describe adjoining one element to a preordering and its least-extension property.
 Nonempty directed suprema preserve preorderings. Over a field, a preordering that
-contains one sign of every element is an ordering.
+contains one sign of every element is an ordering, an ordering is maximal among pointed
+subsemirings, and membership at an ordering is compatible with inverses, negation and
+products of nonzero elements.
 
 The one-element construction is part of the classical preordering extension
 argument; see Salma Kuhlmann,
@@ -92,4 +94,44 @@ theorem isOrdering_of_isSpanning {K : Type*} [Field K] {P : Subsemiring K}
   rw [hbot]
   infer_instance
 
+/-- Over a field, a preordering contains the inverse of an element exactly when it contains the
+element. -/
+@[simp] theorem inv_mem_iff {K : Type*} [Field K] {P : Subsemiring K} (hP : P.IsPreordering)
+    {a : K} : a⁻¹ ∈ P ↔ a ∈ P :=
+  ⟨fun h ↦ inv_inv a ▸ hP.inv_mem h, hP.inv_mem⟩
+
 end Subsemiring.IsPreordering
+
+namespace Subsemiring.IsOrdering
+
+variable {K : Type*} [Field K] {P : Subsemiring K} {a b : K}
+
+/-- A nonzero element of a field is negative at an ordering exactly when it is not
+nonnegative. -/
+theorem neg_mem_iff_notMem (hP : P.IsOrdering) (ha : a ≠ 0) : -a ∈ P ↔ a ∉ P :=
+  ⟨fun h h' ↦ ha (hP.isPreordering.isPointed.eq_zero_of_mem_of_neg_mem h' h),
+    (isSpanning_def.mp hP.isSpanning a).resolve_left⟩
+
+/-- A product of nonzero elements of a field is nonnegative at an ordering exactly when its
+factors have the same sign. -/
+theorem mul_mem_iff (hP : P.IsOrdering) (ha : a ≠ 0) (hb : b ≠ 0) :
+    a * b ∈ P ↔ (a ∈ P ↔ b ∈ P) := by
+  have hab : a * b ≠ 0 := mul_ne_zero ha hb
+  have hs := isSpanning_def.mp hP.isSpanning
+  rcases hs a with ha' | ha' <;> rcases hs b with hb' | hb'
+  · simp [ha', hb', P.mul_mem ha' hb']
+  · have : -(a * b) ∈ P := by simpa using P.mul_mem ha' hb'
+    simp [ha', (hP.neg_mem_iff_notMem hb).mp hb', (hP.neg_mem_iff_notMem hab).mp this]
+  · have : -(a * b) ∈ P := by simpa using P.mul_mem ha' hb'
+    simp [hb', (hP.neg_mem_iff_notMem ha).mp ha', (hP.neg_mem_iff_notMem hab).mp this]
+  · have : a * b ∈ P := by simpa using P.mul_mem ha' hb'
+    simp [this, (hP.neg_mem_iff_notMem ha).mp ha', (hP.neg_mem_iff_notMem hb).mp hb']
+
+/-- An ordering of a field is maximal among pointed subsemirings: any pointed subsemiring
+containing it is equal to it. -/
+theorem eq_of_le (hP : P.IsOrdering) {Q : Subsemiring K} (hQ : Q.IsPointed) (h : P ≤ Q) :
+    P = Q :=
+  le_antisymm h <| (AddSubmonoid.IsSpanning.maximal_isPointed hP.isPreordering.isPointed
+    hP.isSpanning).2 hQ h
+
+end Subsemiring.IsOrdering

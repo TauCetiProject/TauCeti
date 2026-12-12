@@ -10,6 +10,8 @@ public import TauCeti.Analysis.Complex.Basic
 public import TauCeti.FieldTheory.SplittingField.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
 
+import TauCeti.Algebra.Ring.Hom
+
 /-!
 # Radical extensions of CM fields and discriminant descent
 
@@ -88,13 +90,10 @@ theorem of_isSplittingField_X_pow_sub_C [CharZero L] (hu : u * complexConj K u =
       RingHom.comp_apply, starRingEnd_apply]
     exacts [⟨_, (star_algebraMap φ₀ k).symm⟩, ⟨_, (star_eq_inv_of_mem_rootSet hu φ₀ hβ).symm⟩]
   -- Hence `ψ = φ₀ ∘ σ` for a field endomorphism `σ` of `L`, which is an automorphism.
-  let σ₀ : L →+* L := (φ₀.rangeRestrictFieldEquiv.symm : φ₀.fieldRange →+* L).comp
-    ((Subfield.inclusion hrange).comp ψ.rangeRestrictField)
-  have hσ₀ (x : L) : φ₀ (σ₀ x) = star (φ₀ x) := by
-    -- `Subfield.inclusion` does not change the underlying complex number, by definition.
-    have h : φ₀ (σ₀ x) = ψ x :=
-      (φ₀.rangeRestrictFieldEquiv_apply_symm_apply _).trans (ψ.coe_rangeRestrictField x)
-    rw [h, RingHom.comp_apply, starRingEnd_apply]
+  have hrange' (x : L) : ∃ y, φ₀ y = ψ x := RingHom.mem_fieldRange.1 (hrange ⟨x, rfl⟩)
+  let σ₀ : L →+* L := ψ.codRestrictOfInjective φ₀ φ₀.injective hrange'
+  have hσ₀ (x : L) : φ₀ (σ₀ x) = star (φ₀ x) :=
+    ψ.codRestrictOfInjective_comp_apply φ₀ φ₀.injective hrange' x
   let σ : Gal(L/ℚ) := AlgEquiv.ofBijective σ₀.toRatAlgHom
     (Algebra.IsAlgebraic.algHom_bijective _)
   have hσK (k : K) : σ (algebraMap K L k) = algebraMap K L (complexConj K k) :=

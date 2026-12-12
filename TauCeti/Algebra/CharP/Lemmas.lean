@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Lemmas
+public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.Algebra.CharP.Basic
+import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Data.Nat.Choose.Dvd
 
 /-!
@@ -18,19 +20,26 @@ In an additive monoid with one of exponential characteristic `p`, the natural-nu
 one in which `1 ≠ 0` some prime, `2` or `3`, has a nonzero cast; this is how one picks a prime `ℓ`
 different from the characteristic of a field. In a nontrivial ring only the characteristic can
 vanish among the primes, so there are arbitrarily large primes with nonzero cast. A natural number
-prime to the characteristic of a nontrivial ring is nonzero; conversely, when the characteristic
-is prime, a natural number with nonzero cast is prime to it. A ring map from a ring of prime
+prime to the characteristic of a nontrivial ring is nonzero, and so is `4` when the ring has no
+zero divisors and characteristic other than `2`; conversely, when the characteristic
+is prime, a natural number with nonzero cast is prime to it. In a nontrivial ring without zero
+divisors the characteristic `p` is prime or zero, so `p ^ k ∣ n` exactly when
+`k ≤ n.factorization p` for `n ≠ 0`. A ring map from a ring of prime
 characteristic `p` to a nontrivial ring shows that the target has characteristic `p` as well. In
 characteristic a prime `p`, the binomial coefficient `(p - 1).choose k` is `(-1) ^ k` for
 `k ≤ p - 1`. In characteristic `p`, the natural-number representative of the inverse of `m` modulo
-`p` inverts the cast of `m` when `m` is prime to `p`, so in a semiring of characteristic a prime
-`p` every natural number prime to `p` is a unit; Mathlib's `CharP.isUnit_natCast_iff` states this
-for rings.
+`p` inverts the cast of `m` when `m` is prime to `p`, so in a semiring of characteristic `p` every
+natural number prime to `p` (and `m!` for `m < p` when `p` is prime) is a unit; Mathlib's
+`CharP.isUnit_natCast_iff` states this for rings.
 
 In a ring of exponential characteristic `p`, raising to the power `q = p ^ n` commutes with
 negation. Mathlib records the special case `(-1) ^ q = -1` (`neg_one_pow_expChar_pow`) and the
 additive laws `add_pow_expChar_pow` and `sub_pow_expChar_pow`; this file adds the general negation
 law.
+
+Without any characteristic assumption, the `p`-th power map for a prime `p` is still additive
+along `p`-torsion: if `p w = 0`, then `(y + w) ^ p = y ^ p + w ^ p` and
+`(y - w) ^ p = y ^ p - w ^ p`.
 
 ## Main results
 
@@ -42,17 +51,28 @@ law.
   nonzero cast.
 * `TauCeti.ne_zero_of_coprime_ringChar`: a natural number prime to the characteristic of a
   nontrivial ring is nonzero.
+* `TauCeti.four_ne_zero_of_ringChar_ne_two`: `4 ≠ 0` in a nontrivial ring without zero divisors
+  whose characteristic is not `2`.
 * `TauCeti.coprime_ringChar_of_natCast_ne_zero`: when the characteristic is prime, a natural
   number with nonzero cast is prime to it.
+* `TauCeti.ringChar_pow_dvd_iff_le_factorization`: in a nontrivial ring without zero divisors,
+  `ringChar R ^ k ∣ n ↔ k ≤ n.factorization (ringChar R)` for `n ≠ 0`.
 * `TauCeti.charP_of_ringHom_of_prime`: a nontrivial ring receiving a ring map from a ring of prime
   characteristic `p` has characteristic `p`.
 * `TauCeti.natCast_choose_sub_one_eq_neg_one_pow`: `(p - 1).choose k = (-1) ^ k` in
   characteristic `p`.
 * `TauCeti.natCast_mul_natCast_val_inv_eq_one`: `m * (m⁻¹ : ZMod p).val = 1` in characteristic
   `p` when `m` is prime to `p`.
+* `TauCeti.isUnit_natCast_of_coprime`: `(m : R)` is a unit in characteristic `p` when `m` is
+  prime to `p`.
 * `TauCeti.isUnit_natCast_of_not_dvd`: in a semiring of characteristic a prime `p`, a natural
   number prime to `p` is a unit.
+* `TauCeti.isUnit_natCast_factorial_of_lt`: `(m ! : R)` is a unit in prime characteristic `p`
+  for `m < p`.
 * `TauCeti.neg_pow_expChar_pow`: `(-x) ^ p ^ n = -x ^ p ^ n`.
+* `TauCeti.add_pow_eq_pow_add_pow_of_natCast_mul_eq_zero`,
+  `TauCeti.sub_pow_eq_pow_sub_pow_of_natCast_mul_eq_zero`: `(y ± w) ^ p = y ^ p ± w ^ p` for a
+  prime `p` with `p w = 0`.
 -/
 
 public section
@@ -88,11 +108,29 @@ theorem ne_zero_of_coprime_ringChar {R : Type*} [NonAssocSemiring R] [Nontrivial
   rintro rfl
   exact CharP.ringChar_ne_one (Nat.coprime_zero_left _ |>.1 hm)
 
+/-- In a nontrivial ring without zero divisors whose characteristic is not `2`, `4` is nonzero. -/
+theorem four_ne_zero_of_ringChar_ne_two {R : Type*} [NonAssocSemiring R] [Nontrivial R]
+    [NoZeroDivisors R] (hR : ringChar R ≠ 2) : (4 : R) ≠ 0 := by
+  rw [← two_add_two_eq_four, ← mul_two]
+  exact mul_ne_zero (Ring.two_ne_zero hR) (Ring.two_ne_zero hR)
+
 /-- When the characteristic of a semiring is prime, a natural number with nonzero cast is prime to
 it. -/
 theorem coprime_ringChar_of_natCast_ne_zero {R : Type*} [NonAssocSemiring R]
     (hp : (ringChar R).Prime) {m : ℕ} (hm : (m : R) ≠ 0) : m.Coprime (ringChar R) :=
   (hp.coprime_iff_not_dvd.2 fun h ↦ hm ((ringChar.spec R m).2 h)).symm
+
+/-- In a nontrivial ring without zero divisors, whose characteristic `p` is prime or zero,
+`p ^ k ∣ n` exactly when `k ≤ n.factorization p`, for `n ≠ 0`. -/
+theorem ringChar_pow_dvd_iff_le_factorization (R : Type*) [NonAssocSemiring R] [NoZeroDivisors R]
+    [Nontrivial R] {k n : ℕ} (hn : n ≠ 0) :
+    ringChar R ^ k ∣ n ↔ k ≤ n.factorization (ringChar R) := by
+  rcases CharP.char_is_prime_or_zero R (ringChar R) with hp | hp
+  · exact hp.pow_dvd_iff_le_factorization hn
+  · rw [hp, Nat.factorization_zero_right, Nat.le_zero]
+    rcases eq_or_ne k 0 with rfl | hk
+    · simp
+    · simp [zero_pow hk, hn, hk]
 
 /-- A nontrivial ring receiving a ring map from a ring of prime characteristic `p` has
 characteristic `p`: the image of `p` vanishes, and only the characteristic can vanish among the
@@ -134,18 +172,44 @@ theorem natCast_mul_natCast_val_inv_eq_one {R : Type*} [NonAssocSemiring R] (p :
   exact CharP.natCast_eq_natCast' R p
     ((ZMod.natCast_eq_natCast_iff _ _ _).1 (by push_cast; exact ZMod.mul_val_inv hm))
 
+/-- In characteristic `p`, any natural number coprime to `p` casts to a unit in a semiring. -/
+theorem isUnit_natCast_of_coprime {R : Type*} [Semiring R] (p : ℕ) [CharP R p] {m : ℕ}
+    (hm : m.Coprime p) : IsUnit (m : R) :=
+  ((Nat.cast_commute (α := R) m ((m⁻¹ : ZMod p).val)).isUnit_mul_iff.mp
+    (by rw [natCast_mul_natCast_val_inv_eq_one p hm]; exact isUnit_one)).1
+
 /-- In a semiring of characteristic a prime `p`, a natural number prime to `p` is a unit. This is
 the semiring version of one direction of Mathlib's `CharP.isUnit_natCast_iff`, which needs a
 ring. -/
 theorem isUnit_natCast_of_not_dvd {R : Type*} [Semiring R] {p : ℕ} [CharP R p] (hp : p.Prime)
-    {n : ℕ} (hn : ¬p ∣ n) : IsUnit (n : R) := by
-  have h := natCast_mul_natCast_val_inv_eq_one (R := R) p ((hp.coprime_iff_not_dvd.2 hn).symm)
-  exact ⟨⟨n, _, h, (Nat.cast_commute _ _).eq.symm.trans h⟩, rfl⟩
+    {n : ℕ} (hn : ¬p ∣ n) : IsUnit (n : R) :=
+  isUnit_natCast_of_coprime p (hp.coprime_iff_not_dvd.2 hn).symm
+
+open scoped Nat in
+/-- In prime characteristic `p`, `(m ! : R)` is a unit in any semiring `R` for every `m < p`. -/
+theorem isUnit_natCast_factorial_of_lt {R : Type*} [Semiring R] (p : ℕ) [hp : Fact p.Prime]
+    [CharP R p] {m : ℕ} (hmp : m < p) : IsUnit (m ! : R) :=
+  isUnit_natCast_of_coprime p <| by
+    rw [Nat.coprime_comm, hp.out.coprime_iff_not_dvd, hp.out.dvd_factorial]
+    omega
 
 variable {R : Type*} [Ring R] (p n : ℕ) [ExpChar R p]
 
 /-- Raising to the power `q = p ^ n` commutes with negation in exponential characteristic `p`. -/
 theorem neg_pow_expChar_pow (x : R) : (-x) ^ p ^ n = -x ^ p ^ n := by
   rw [neg_pow, neg_one_pow_expChar_pow, neg_one_mul]
+
+/-- The `p`-th power map is additive along `p`-torsion: if `p w = 0` for a prime `p`, then
+`(y + w) ^ p = y ^ p + w ^ p`. -/
+theorem add_pow_eq_pow_add_pow_of_natCast_mul_eq_zero {R : Type*} [CommSemiring R] {p : ℕ}
+    (hp : p.Prime) {y w : R} (hw : (p : R) * w = 0) : (y + w) ^ p = y ^ p + w ^ p := by
+  obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp y w
+  rw [hr, mul_right_comm (p : R) y w, hw, zero_mul, zero_mul, add_zero]
+
+/-- The `p`-th power map is additive along `p`-torsion: if `p w = 0` for a prime `p`, then
+`(y - w) ^ p = y ^ p - w ^ p`. -/
+theorem sub_pow_eq_pow_sub_pow_of_natCast_mul_eq_zero {R : Type*} [CommRing R] {p : ℕ}
+    (hp : p.Prime) {y w : R} (hw : (p : R) * w = 0) : (y - w) ^ p = y ^ p - w ^ p := by
+  rw [eq_sub_iff_add_eq, ← add_pow_eq_pow_add_pow_of_natCast_mul_eq_zero hp hw, sub_add_cancel]
 
 end TauCeti

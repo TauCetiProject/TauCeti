@@ -145,7 +145,7 @@ theorem coeff_fourierInv [Fintype ι] (T : Π i, Module.End k (V i)) (g : G) :
     (fourierInv ρ T).coeff g =
       (Nat.card G : k)⁻¹ *
         ∑ i, (finrank k (V i) : k) * LinearMap.trace k (V i) (ρ i g⁻¹ * T i) := by
-  simp only [fourierInv, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [fourierInv, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     MonoidAlgebra.coeffLinearEquiv_symm_apply, Finsupp.linearEquivFunOnFinite_symm_apply,
     LinearMap.pi_apply, LinearMap.smul_apply, LinearMap.coe_sum, LinearMap.coe_smul,
     LinearMap.coe_proj, Finset.sum_apply, Pi.smul_apply, Function.eval, LinearMap.mulLeft_apply,

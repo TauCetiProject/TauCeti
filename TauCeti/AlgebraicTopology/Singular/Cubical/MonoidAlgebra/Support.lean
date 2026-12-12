@@ -62,13 +62,17 @@ built one cell at a time.
   preserves support.
 * `TauCeti.isHomogeneous_cubicalChainModuleSupportedIn`: the supported chains form a homogeneous
   submodule.
+* `TauCeti.exists_cubicalChainModuleLof_sub_differential_mem_cubicalChainModuleSupportedIn_iff`:
+  a chain of dimension `n` is a boundary modulo the chains supported in `S` in the graded module
+  exactly when it is one in dimension `n`.
 * `TauCeti.cubicalChainModuleLinearMap_mem_cubicalChainModuleSupportedIn`: push-forward along a map
   sending `S` into `S'` preserves support.
 * `TauCeti.cubicalChainModuleLinearMap_injective`,
   `TauCeti.range_cubicalChainModuleLinearMap`: push-forward along an inducing injective map is
   injective, with image the chains supported in its range.
-* `TauCeti.iSup_cubicalChainModuleSupportedIn_eq_top`: subsets absorbing every compact set support
-  all chains.
+* `TauCeti.cubicalChainModuleSupportedIn_le_iSup`,
+  `TauCeti.iSup_cubicalChainModuleSupportedIn_eq_top`: subsets absorbing every compact subset of
+  `T` support the chains supported in `T`, and all chains when `T` is the whole space.
 * `TauCeti.NormalizedCubicalChain.leftAct_mem_supportedIn`,
   `TauCeti.smul_mem_cubicalChainModuleSupportedIn`: the chains supported in an invariant subset are
   stable under the left action of the chains of `G`.
@@ -215,6 +219,27 @@ theorem isHomogeneous_cubicalChainModuleSupportedIn (S : Set Y) :
     · rw [DirectSum.decompose_of_mem_ne _ (cubicalChainModuleLof_mem _) (Ne.symm hi)]
       exact zero_mem _
 
+/-- **Relative boundaries in one dimension.** A chain `c` of dimension `n` differs from the
+differential of some element of the graded module by a chain supported in `S` exactly when it
+differs from the boundary of some chain of dimension `n + 1` by a chain supported in `S`. -/
+theorem exists_cubicalChainModuleLof_sub_differential_mem_cubicalChainModuleSupportedIn_iff
+    {S : Set Y} {n : ℕ} {c : NormalizedCubicalChain Y R n} :
+    (∃ w, cubicalChainModuleLof Y H R n c - cubicalChainModuleDifferential Y H R w ∈
+        cubicalChainModuleSupportedIn H R S) ↔
+      ∃ v : NormalizedCubicalChain Y R (n + 1),
+        c - NormalizedCubicalChain.boundary Y R n v ∈ NormalizedCubicalChain.supportedIn R S n := by
+  refine ⟨fun ⟨w, hw⟩ ↦ ?_, fun ⟨v, hv⟩ ↦ ⟨cubicalChainModuleLof Y H R (n + 1) v,
+    cubicalChainModuleLof_sub_differential_mem_cubicalChainModuleSupportedIn_iff.2 hv⟩⟩
+  -- The component of degree `-n` of a supported chain is supported.
+  have h := isHomogeneous_cubicalChainModuleSupportedIn (H := H) (R := R) S (-(n : ℤ)) hw
+  obtain ⟨v, hv⟩ := exists_cubicalChainModuleLof_eq
+    (SetLike.coe_mem (DirectSum.decompose (cubicalChainModuleGrading Y H R) w (-(n : ℤ) - 1)))
+    (n + 1) (by push_cast; ring)
+  rw [DirectSum.decompose_sub, DirectSum.sub_apply, Submodule.coe_sub,
+    DirectSum.decompose_of_mem_same _ (cubicalChainModuleLof_mem c),
+    decompose_cubicalChainModuleDifferential, ← hv] at h
+  exact ⟨v, cubicalChainModuleLof_sub_differential_mem_cubicalChainModuleSupportedIn_iff.1 h⟩
+
 /-- **Chains supported in two subsets are supported in their intersection.** -/
 theorem cubicalChainModuleSupportedIn_inter (S S' : Set Y) :
     cubicalChainModuleSupportedIn H R (S ∩ S') =
@@ -298,12 +323,22 @@ theorem range_cubicalChainModuleLinearMap {G : Type*} {f : C(Y, Y')}
     obtain ⟨y, hy⟩ := NormalizedCubicalChain.ofCube_mem_range_map R hf hσ
     exact ⟨cubicalChainModuleLof _ _ R n y, by rw [cubicalChainModuleLinearMap_lof, hy]⟩
 
-/-- **Subsets absorbing compact sets support every chain**: if every compact subset of `Y` lies in
-some `S i`, then every chain of `Y` is a sum of chains supported in the `S i`. This holds since
-the image of a cube is compact. -/
-theorem iSup_cubicalChainModuleSupportedIn_eq_top {ι : Sort*} {S : ι → Set Y}
-    (hS : ∀ K : Set Y, IsCompact K → ∃ i, K ⊆ S i) :
-    ⨆ i, cubicalChainModuleSupportedIn H R (S i) = ⊤ := by
+/-- **Subsets absorbing compact subsets of `T` support the chains supported in `T`**: if every
+compact subset of `T` lies in some `S i`, then every chain supported in `T` is a sum of chains
+supported in the `S i`. This holds since the image of a cube is compact. -/
+theorem cubicalChainModuleSupportedIn_le_iSup {ι : Sort*} {T : Set Y} {S : ι → Set Y}
+    (hS : ∀ K : Set Y, IsCompact K → K ⊆ T → ∃ i, K ⊆ S i) :
+    cubicalChainModuleSupportedIn H R T ≤ ⨆ i, cubicalChainModuleSupportedIn H R (S i) := by
+  rw [cubicalChainModuleSupportedIn_eq_span, Submodule.span_le]
+  rintro _ ⟨n, c, hc, rfl⟩
+  obtain ⟨i, hi⟩ := hS _ (isCompact_range c.continuous) hc
+  exact Submodule.mem_iSup_of_mem i
+    (cubicalChainModuleLof_ofCube_mem_cubicalChainModuleSupportedIn hi)
+
+/-- Every chain is supported in the whole space. -/
+@[simp]
+theorem cubicalChainModuleSupportedIn_univ :
+    cubicalChainModuleSupportedIn H R (Set.univ : Set Y) = ⊤ := by
   refine Submodule.eq_top_iff'.2 fun x ↦ ?_
   induction x using cubicalChainModule.induction_on with
   | add x x' hx hx' => exact add_mem hx hx'
@@ -313,16 +348,16 @@ theorem iSup_cubicalChainModuleSupportedIn_eq_top {ι : Sort*} {S : ι → Set Y
     | add a b ha hb => rw [map_add]; exact add_mem ha hb
     | smul r a ha => rw [map_smul]; exact Submodule.smul_mem _ r ha
     | ofCube c =>
-      obtain ⟨i, hi⟩ := hS _ (isCompact_range c.continuous)
-      exact Submodule.mem_iSup_of_mem i
-        (cubicalChainModuleLof_ofCube_mem_cubicalChainModuleSupportedIn hi)
+      exact cubicalChainModuleLof_ofCube_mem_cubicalChainModuleSupportedIn (Set.subset_univ _)
 
-/-- Every chain is supported in the whole space. -/
-@[simp]
-theorem cubicalChainModuleSupportedIn_univ :
-    cubicalChainModuleSupportedIn H R (Set.univ : Set Y) = ⊤ := by
-  simpa using iSup_cubicalChainModuleSupportedIn_eq_top (H := H) (R := R)
-    (S := fun _ : Unit ↦ (Set.univ : Set Y)) fun _ _ ↦ ⟨(), Set.subset_univ _⟩
+/-- **Subsets absorbing compact sets support every chain**: if every compact subset of `Y` lies in
+some `S i`, then every chain of `Y` is a sum of chains supported in the `S i`. This is the case
+`T = univ` of `TauCeti.cubicalChainModuleSupportedIn_le_iSup`. -/
+theorem iSup_cubicalChainModuleSupportedIn_eq_top {ι : Sort*} {S : ι → Set Y}
+    (hS : ∀ K : Set Y, IsCompact K → ∃ i, K ⊆ S i) :
+    ⨆ i, cubicalChainModuleSupportedIn H R (S i) = ⊤ :=
+  top_le_iff.1 <| (cubicalChainModuleSupportedIn_univ (Y := Y) (H := H) (R := R)).ge.trans <|
+    cubicalChainModuleSupportedIn_le_iSup fun K hK _ ↦ hS K hK
 
 end Support
 

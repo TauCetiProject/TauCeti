@@ -1,0 +1,307 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import Mathlib.Combinatorics.SimpleGraph.Metric
+
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
+
+/-!
+# Neighbours and distances along shortest walks
+
+The penultimate vertex of a shortest walk is one step closer to its start, so a vertex at positive
+distance from `x` has a neighbour one step closer to `x`. On a finite vertex type, the neighbours
+of `y` split by their distance from `x` into those one step closer, at the same distance and one
+step further away.
+
+Removing a leaf preserves distances between the remaining vertices, and distances from the leaf
+are one more than distances from its neighbour. These facts support leaf-removal arguments.
+
+If every vertex has finitely many neighbours, then every ball of finite radius is finite: a vertex
+of the ball of radius `n + 1` is the centre or a neighbour of a vertex of the ball of radius `n`.
+The same holds in every subgraph of such a graph.
+
+If the connected component of `x` is infinite and the ball of radius `n` around `x` is finite, then
+a shortest path from `x` to a vertex outside this ball has length at least `n`, and its first `n`
+steps form a path of length `n`.
+
+## Main results
+
+* `SimpleGraph.exists_adj_dist_add_one_eq`, `SimpleGraph.exists_adj_dist_eq`: a vertex at
+  positive distance from another has a neighbour one step closer to it.
+* `SimpleGraph.card_adj_dist_add_card_add_card_eq_degree`: the degree of `y` is the number of its
+  neighbours `z` with `dist x z + 1 = dist x y` (one step closer to `x`), `dist x z = dist x y`
+  and `dist x z = dist x y + 1` (one step further away).
+* `SimpleGraph.Preconnected.card_dist_eq_zero_eq_one`: in a preconnected graph `x` is the only
+  vertex at distance `0` from `x`.
+* `SimpleGraph.card_dist_eq_one_eq_degree`, `SimpleGraph.card_adj_dist_eq_one_eq_degree`: the
+  neighbours of `y` are the vertices at distance `1`, so there are `degree y` of them.
+* `SimpleGraph.card_adj_dist_add_one_eq_card_sub_one`: if `y` is reachable from `x`, the
+  neighbours of `y` one step closer to `x` are those at distance `dist x y - 1` from `x`.
+* `SimpleGraph.card_adj_dist_eq_one_eq_card_commonNeighbors`: the neighbours of `y` at distance
+  `1` from `x` are the common neighbours of `x` and `y`.
+* `SimpleGraph.card_adj_dist_eq_zero_eq_ite`: if `y` is reachable from `x`, it has one neighbour
+  at distance `0` from `x` when `x` and `y` are adjacent, and none otherwise.
+* `SimpleGraph.sum_card_adj_dist_eq_add_one_eq_sum`: the edges between the vertices at distance
+  `i` and at distance `i + 1` from `x`, counted from both ends.
+* `SimpleGraph.one_le_card_adj_dist_add_one_eq`: a vertex at positive distance from `x` has at
+  least one neighbour one step closer to `x`.
+* `SimpleGraph.card_adj_eq_of_mul_card_le`: if each vertex at distance `i` from `x` has at most
+  `m` neighbours one step further, and the vertices at distance `i + 1` are at least `m` times as
+  many, then these counts are exact and each vertex at distance `i + 1` has one neighbour at
+  distance `i`.
+* `SimpleGraph.Reachable.dist_eq_dist_add_one_of_forall_adj_eq`: distances from a leaf are one
+  more than distances from its neighbour.
+* `SimpleGraph.Preconnected.dist_induce_compl_singleton_of_degree_eq_one`: deleting a leaf
+  preserves distances between the remaining vertices.
+* `SimpleGraph.finite_ball`: if every vertex has finitely many neighbours, then every ball of
+  finite radius is finite.
+* `SimpleGraph.finite_ball_of_le`: in a subgraph of a graph whose vertices have finitely many
+  neighbours, every ball of finite radius is finite.
+* `SimpleGraph.exists_isPath_length_eq_of_infinite_supp`: if the connected component of `x` is
+  infinite and the ball of radius `n` around `x` is finite, then some path of length `n` starts
+  at `x`.
+
+The leaf-distance lemmas are adapted from the file
+`ASGT/SpanningTreesAndResistance/TreeDistance.lean`, and the distance-`0` and distance-`1`
+counts from the file `ASGT/AssociationSchemesAndDistanceRegularGraphs/DistanceRegular.lean`, of
+the project lean-ASGT
+(https://github.com/bjbraams/lean-ASGT).
+-/
+
+public section
+
+namespace SimpleGraph
+
+variable {V : Type*} {G : SimpleGraph V}
+
+/-- A vertex at positive distance from `x` has a neighbour one step closer to `x`. -/
+theorem exists_adj_dist_add_one_eq {x v : V} (h : G.dist x v ≠ 0) :
+    ∃ u, G.Adj u v ∧ G.dist x u + 1 = G.dist x v := by
+  obtain ⟨p, hp⟩ := (Reachable.of_dist_ne_zero h).exists_walk_length_eq_dist
+  have hnil : ¬p.Nil := fun hn ↦ h (by rw [← hp, hn.length_eq_zero])
+  have hadj := p.adj_penultimate hnil
+  refine ⟨p.penultimate, hadj, ?_⟩
+  have h1 := G.dist_le p.dropLast
+  have h2 := hadj.reachable.dist_triangle_right x
+  rw [Walk.length_dropLast] at h1
+  rw [dist_eq_one_iff_adj.mpr hadj] at h2
+  omega
+
+/-- For `x`, `y` at distance `i + 1`, `x` has a neighbour `u` at distance `i` from `y`. -/
+theorem exists_adj_dist_eq {x y : V} {i : ℕ} (h : G.dist x y = i + 1) :
+    ∃ u, G.Adj x u ∧ G.dist u y = i := by
+  obtain ⟨u, hu, hyu⟩ := exists_adj_dist_add_one_eq (G := G) (x := y) (v := x)
+    (by rw [dist_comm]; omega)
+  have h1 := dist_comm (G := G) (u := y) (v := x)
+  have h2 := dist_comm (G := G) (u := y) (v := u)
+  exact ⟨u, hu.symm, by omega⟩
+
+/-- If `y` is the only neighbour of `x`, then every vertex `b ≠ x` reachable from `x` is one step
+farther from `x` than from `y`. -/
+theorem Reachable.dist_eq_dist_add_one_of_forall_adj_eq {V : Type*} {G : SimpleGraph V}
+    {x y b : V} (h : G.Reachable x b) (hx : ∀ z, G.Adj x z → z = y) (hb : b ≠ x) :
+    G.dist x b = G.dist y b + 1 := by
+  obtain ⟨p, hp⟩ := h.exists_walk_length_eq_dist
+  cases p with
+  | nil => exact absurd rfl hb
+  | cons hxz q =>
+    obtain rfl := hx _ hxz
+    obtain ⟨r, hr⟩ := q.reachable.exists_walk_length_eq_dist
+    have h₁ := G.dist_le q
+    have h₂ := G.dist_le (Walk.cons hxz r)
+    rw [Walk.length_cons] at hp h₂
+    omega
+
+/-- Deleting a vertex of degree one from a preconnected graph preserves distances between the
+remaining vertices. -/
+theorem Preconnected.dist_induce_compl_singleton_of_degree_eq_one (hG : G.Preconnected)
+    {x : V} [Fintype (G.neighborSet x)] (hx : G.degree x = 1)
+    (a b : ({x}ᶜ : Set V)) : (G.induce ({x}ᶜ : Set V)).dist a b = G.dist a.val b.val := by
+  obtain ⟨_, _, hx'⟩ := degree_eq_one_iff_existsUnique_adj.1 hx
+  obtain ⟨p, hp, hlen⟩ := (hG a.val b.val).exists_path_of_dist
+  have hsub : ∀ w ∈ p.support, w ∈ ({x}ᶜ : Set V) := fun w hw hwx ↦
+    hp.isTrail.notMem_support_of_subsingleton_neighborSet (fun h ↦ a.property h.symm)
+      (fun h ↦ b.property h.symm) (fun z hz w hw ↦ (hx' z hz).trans (hx' w hw).symm)
+      (Set.mem_singleton_iff.1 hwx ▸ hw)
+  obtain ⟨r, hr⟩ := (p.induce ({x}ᶜ : Set V) hsub).reachable.exists_walk_length_eq_dist
+  refine le_antisymm ?_ ?_
+  · exact ((G.induce ({x}ᶜ : Set V)).dist_le (p.induce _ hsub)).trans_eq
+      ((Walk.length_induce hsub).trans hlen)
+  · exact (G.dist_le (r.map (Embedding.induce _).toHom)).trans_eq ((r.length_map _).trans hr)
+
+/-- If every vertex has finitely many neighbours, then every ball of finite radius is finite. -/
+theorem finite_ball (hfin : ∀ v, (G.neighborSet v).Finite) (x : V) (n : ℕ) :
+    (G.ball x n).Finite := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    refine ((ih.biUnion fun u _ => hfin u).insert x).subset fun v hv => ?_
+    obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.mp (mem_ball.mp hv).ne_top
+    obtain ⟨p, hp⟩ := exists_walk_of_edist_eq_coe hk.symm
+    cases p with
+    | nil => exact Set.mem_insert _ _
+    | cons h q =>
+      refine Set.mem_insert_of_mem _ (Set.mem_biUnion (mem_ball.mpr ?_) h.symm)
+      have hv' := mem_ball.mp hv
+      rw [← hk, ← hp, Walk.length_cons] at hv'
+      have hlt : q.length < n := by simpa using hv'
+      exact (edist_le q).trans_lt (by exact_mod_cast hlt)
+
+/-- If every vertex of `H` has finitely many neighbours, then in every subgraph `G ≤ H` every
+ball of finite radius is finite. -/
+theorem finite_ball_of_le {H : SimpleGraph V} (hfin : ∀ v, (H.neighborSet v).Finite)
+    (hle : G ≤ H) (x : V) (n : ℕ) : (G.ball x n).Finite :=
+  finite_ball (fun v => (hfin v).subset (neighborSet_mono hle v)) x n
+
+/-- If the connected component of `x` is infinite and the ball of radius `n` around `x` is
+finite, then some path of length `n` starts at `x`. -/
+theorem exists_isPath_length_eq_of_infinite_supp {x : V} {n : ℕ}
+    (hball : (G.ball x n).Finite) (h : (G.connectedComponentMk x).supp.Infinite) :
+    ∃ q : Σ y, G.Walk x y, q.2.IsPath ∧ q.2.length = n := by
+  obtain ⟨v, hv, hvb⟩ := (h.sdiff hball).nonempty
+  have hr : G.Reachable x v := by
+    simpa [ConnectedComponent.mem_supp_iff, ConnectedComponent.eq, reachable_comm] using hv
+  obtain ⟨p, hp, hlen⟩ := hr.exists_path_of_dist
+  rw [mem_ball, not_lt, edist_comm, ← hr.coe_dist_eq_edist] at hvb
+  have hn : n ≤ G.dist x v := by exact_mod_cast hvb
+  exact ⟨⟨_, p.take n⟩, hp.take n, by simp only [Walk.take_length]; omega⟩
+
+section Count
+
+open Finset
+
+variable [Fintype V] [DecidableRel G.Adj]
+
+/-- The neighbours of `y` split by their distance from `x` into those one step closer, those at
+the same distance and those one step further away. -/
+theorem card_adj_dist_add_card_add_card_eq_degree (x y : V) :
+    #{z | G.Adj y z ∧ G.dist x z + 1 = G.dist x y} + #{z | G.Adj y z ∧ G.dist x z = G.dist x y} +
+      #{z | G.Adj y z ∧ G.dist x z = G.dist x y + 1} = G.degree y := by
+  classical
+  rw [← card_union_of_disjoint, ← card_union_of_disjoint, ← card_neighborFinset_eq_degree,
+    neighborFinset_eq_filter, ← filter_or, ← filter_or]
+  · congr 1
+    exact filter_congr fun z _ ↦ ⟨by tauto, fun h ↦ by
+      rcases h.diff_dist_adj (u := x) with h' | h' | h' <;> simp only [h, true_and] <;> omega⟩
+  · rw [← filter_or, disjoint_filter]
+    rintro z - (⟨-, h⟩ | ⟨-, h⟩) ⟨-, h'⟩ <;> omega
+  · rw [disjoint_filter]
+    rintro z - ⟨-, h⟩ ⟨-, h'⟩
+    omega
+
+omit [DecidableRel G.Adj] in
+/-- In a preconnected graph `x` is the only vertex at distance `0` from `x`. -/
+theorem Preconnected.card_dist_eq_zero_eq_one (hG : G.Preconnected) (x : V) :
+    #{y | G.dist x y = 0} = 1 :=
+  card_eq_one.2 ⟨x, by ext y; simp [(hG x y).dist_eq_zero_iff, eq_comm (a := y)]⟩
+
+/-- There are `degree y` vertices at distance `1` from `y`: they are the neighbours of `y`. -/
+theorem card_dist_eq_one_eq_degree (y : V) : #{z | G.dist y z = 1} = G.degree y := by
+  rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
+  exact congrArg card (filter_congr fun z _ ↦ dist_eq_one_iff_adj)
+
+/-- The neighbours of `y` are exactly the vertices at distance `1` from `y`. -/
+theorem card_adj_dist_eq_one_eq_degree (y : V) :
+    #{z | G.Adj y z ∧ G.dist y z = 1} = G.degree y := by
+  rw [← card_dist_eq_one_eq_degree]
+  exact congrArg card (filter_congr fun z _ ↦ and_iff_right_of_imp dist_eq_one_iff_adj.1)
+
+/-- If `y` is reachable from `x`, the neighbours of `y` one step closer to `x` are those at
+distance `dist x y - 1` from `x`; for `x = y` both sets are empty. -/
+theorem card_adj_dist_add_one_eq_card_sub_one {x y : V} (hxy : G.Reachable x y) :
+    #{z | G.Adj y z ∧ G.dist x z + 1 = G.dist x y} =
+      #{z | G.Adj y z ∧ G.dist x z = G.dist x y - 1} := by
+  refine congrArg card (filter_congr fun z _ ↦ and_congr_right fun hyz ↦ ⟨by omega, fun h ↦ ?_⟩)
+  obtain hd | hd := eq_or_ne (G.dist x y) 0
+  · rw [hd, Nat.zero_sub, (hxy.trans hyz.reachable).dist_eq_zero_iff] at h
+    rw [hxy.dist_eq_zero_iff] at hd
+    exact absurd (hd ▸ h) hyz.ne
+  · omega
+
+/-- The neighbours of `y` at distance `1` from `x` are the common neighbours of `x` and `y`. -/
+theorem card_adj_dist_eq_one_eq_card_commonNeighbors (x y : V) :
+    #{z | G.Adj y z ∧ G.dist x z = 1} = Fintype.card (G.commonNeighbors x y) := by
+  rw [← Fintype.card_subtype]
+  refine Fintype.card_congr (Equiv.subtypeEquiv (Equiv.refl V) fun z ↦ ?_)
+  simp only [Equiv.refl_apply, mem_commonNeighbors, dist_eq_one_iff_adj, and_comm]
+
+/-- If `y` is reachable from `x`, its only possible neighbour at distance `0` from `x` is `x`
+itself: there is one such neighbour when `x` and `y` are adjacent, and none otherwise. -/
+theorem card_adj_dist_eq_zero_eq_ite {x y : V} (hxy : G.Reachable x y) :
+    #{z | G.Adj y z ∧ G.dist x z = 0} = if G.Adj x y then 1 else 0 := by
+  split_ifs with ha
+  · refine card_eq_one.2 ⟨x, ?_⟩
+    ext z
+    simp only [mem_filter, mem_univ, true_and, mem_singleton]
+    constructor
+    · intro hz
+      exact ((hxy.trans hz.1.reachable).dist_eq_zero_iff.1 hz.2).symm
+    · rintro rfl
+      exact ⟨ha.symm, by simp⟩
+  · refine card_eq_zero.2 (filter_eq_empty_iff.2 fun z _ hz ↦ ha ?_)
+    exact ((hxy.trans hz.1.reachable).dist_eq_zero_iff.1 hz.2) ▸ hz.1.symm
+
+/-- The edges from the vertices at distance `i` from `x` to the vertices at distance `i + 1`,
+counted at both ends: the number of neighbours one step further from `x`, summed over the
+vertices at distance `i`, equals the number of neighbours one step closer to `x`, summed over the
+vertices at distance `i + 1`. -/
+theorem sum_card_adj_dist_eq_add_one_eq_sum (x : V) (i : ℕ) :
+    ∑ v ∈ ({v | G.dist x v = i} : Finset V), #{z | G.Adj v z ∧ G.dist x z = G.dist x v + 1} =
+      ∑ w ∈ ({w | G.dist x w = i + 1} : Finset V),
+        #{z | G.Adj w z ∧ G.dist x z + 1 = G.dist x w} := by
+  classical
+  convert sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (r := G.Adj)
+    (s := ({v | G.dist x v = i} : Finset V)) (t := ({w | G.dist x w = i + 1} : Finset V))
+    using 1
+  · refine sum_congr rfl fun v hv ↦ congrArg card ?_
+    simp only [mem_filter, mem_univ, true_and] at hv
+    ext z
+    simp [bipartiteAbove, hv, and_comm]
+  · refine sum_congr rfl fun w hw ↦ congrArg card ?_
+    simp only [mem_filter, mem_univ, true_and] at hw
+    ext z
+    simp only [bipartiteBelow, mem_filter, mem_univ, true_and, hw]
+    constructor
+    · rintro ⟨h, h'⟩; exact ⟨by omega, h.symm⟩
+    · rintro ⟨h, h'⟩; exact ⟨h'.symm, by omega⟩
+
+/-- A vertex `w` that is not at distance `0` from `x` has a neighbour one step closer to `x`. -/
+theorem one_le_card_adj_dist_add_one_eq {x w : V} (hw : G.dist x w ≠ 0) :
+    1 ≤ #{z | G.Adj w z ∧ G.dist x z + 1 = G.dist x w} := by
+  obtain ⟨u, hu, hdu⟩ := exists_adj_dist_add_one_eq hw
+  exact one_le_card.mpr ⟨u, by simp [hu.symm, hdu]⟩
+
+/-- Suppose that each vertex at distance `i` from `x` has at most `m` neighbours at distance
+`i + 1`, and that there are at least `m` times as many vertices at distance `i + 1` as at
+distance `i`. Then each vertex at distance `i` has exactly `m` neighbours at distance `i + 1`,
+and each vertex at distance `i + 1` has exactly one neighbour at distance `i`. -/
+theorem card_adj_eq_of_mul_card_le {x : V} {i m : ℕ}
+    (hle : ∀ v, G.dist x v = i → #{z | G.Adj v z ∧ G.dist x z = G.dist x v + 1} ≤ m)
+    (hcard : m * #({v | G.dist x v = i} : Finset V) ≤ #({w | G.dist x w = i + 1} : Finset V)) :
+    (∀ v, G.dist x v = i → #{z | G.Adj v z ∧ G.dist x z = G.dist x v + 1} = m) ∧
+      ∀ w, G.dist x w = i + 1 → #{z | G.Adj w z ∧ G.dist x z + 1 = G.dist x w} = 1 := by
+  have hpar (w : V) (hw : w ∈ ({w | G.dist x w = i + 1} : Finset V)) :
+      1 ≤ #{z | G.Adj w z ∧ G.dist x z + 1 = G.dist x w} :=
+    one_le_card_adj_dist_add_one_eq (by rw [(mem_filter.mp hw).2]; omega)
+  have hle' (v : V) (hv : v ∈ ({v | G.dist x v = i} : Finset V)) :
+      #{z | G.Adj v z ∧ G.dist x z = G.dist x v + 1} ≤ m := hle v (by simpa using hv)
+  have h1 := sum_le_sum hpar
+  have h2 := sum_le_sum hle'
+  have h3 := sum_card_adj_dist_eq_add_one_eq_sum (G := G) x i
+  simp only [sum_const, smul_eq_mul, mul_one] at h1 h2
+  rw [mul_comm] at hcard
+  refine ⟨fun v hv ↦ ?_, fun w hw ↦ ?_⟩
+  · exact (sum_eq_sum_iff_of_le hle').mp (by rw [sum_const, smul_eq_mul]; omega) v
+      (by simpa using hv)
+  · exact ((sum_eq_sum_iff_of_le hpar).mp (by rw [sum_const, smul_eq_mul, mul_one]; omega) w
+      (by simpa using hw)).symm
+
+end Count
+
+end SimpleGraph

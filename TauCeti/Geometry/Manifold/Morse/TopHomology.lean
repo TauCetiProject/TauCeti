@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Colimits
 public import TauCeti.AlgebraicTopology.Cellular.Dimension
 public import TauCeti.AlgebraicTopology.Singular.Triple.Free
 public import TauCeti.Geometry.Manifold.Morse.Cell.Band
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 
 /-!
 # Homology in the degree of the largest Morse index, and cohomology above it
@@ -187,9 +188,9 @@ theorem IsMorse.projective_singularHomology_of_compactSpace_of_manifoldMorseInde
     [∀ V : A, HasProjectiveDimensionLE V 1] (R : A) [Projective R] :
     Projective (((singularHomologyFunctor A d).obj R).obj (TopCat.of M)) := by
   obtain ⟨a, b, hab, hcompact, ha, hb, hf'⟩ :=
-    exists_isRegularValue_forall_mem_Ioc (I := I) hf.contMDiff.continuous
+    exists_isRegularValue_forall_mem_Ioo (I := I) hf.contMDiff.continuous
   exact Projective.of_iso
-    (singularHomologyIsoSublevelPair hab (fun x ↦ (hf' x).1) (fun x ↦ (hf' x).2) R d).symm
+    (singularHomologyIsoSublevelPair hab (fun x ↦ (hf' x).1) (fun x ↦ (hf' x).2.le) R d).symm
     (hf.projective_singularHomology_sublevelPair_of_manifoldMorseIndex_le hab hcompact ha hb
       (fun x hx ↦ hd x hx.1) R)
 
@@ -271,11 +272,11 @@ theorem IsMorse.free_singularHomology_of_compactSpace_of_manifoldMorseIndex_le [
     Module.Free k (((singularHomologyFunctor (ModuleCat.{u} k) d).obj V).obj
       (TopCat.of M)) := by
   obtain ⟨a, b, hab, hcompact, ha, hb, hf'⟩ :=
-    exists_isRegularValue_forall_mem_Ioc (I := I) hf.contMDiff.continuous
+    exists_isRegularValue_forall_mem_Ioo (I := I) hf.contMDiff.continuous
   have := hf.free_singularHomology_sublevelPair_of_manifoldMorseIndex_le hab hcompact ha hb
     (fun x hx ↦ hd x hx.1) V
   exact .of_equiv (singularHomologyIsoSublevelPair hab (fun x ↦ (hf' x).1)
-    (fun x ↦ (hf' x).2) V d).symm.toLinearEquiv
+    (fun x ↦ (hf' x).2.le) V d).symm.toLinearEquiv
 
 /-- **Homology of a manifold with a proper Morse function is free in the degree of the largest
 index.** Let `f` be a proper Morse function, bounded below, all of whose critical points have index

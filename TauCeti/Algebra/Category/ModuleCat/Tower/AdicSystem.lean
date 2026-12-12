@@ -397,7 +397,8 @@ private theorem ofLimHomApp_coe (n : ℕ) (x : F.lim) :
   have hx : (hF.limQuotientEquiv n).symm (F.limπ n x) = Submodule.Quotient.mk x := by
     rw [LinearEquiv.symm_apply_eq, limQuotientEquiv_mk]
   rw [← limπ_apply, ← limπ_apply]
-  simp only [ofLimHomApp, LinearMap.comp_apply, LinearEquiv.coe_coe, hx, Submodule.liftQ_apply]
+  simp only [ofLimHomApp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hx,
+      Submodule.liftQ_apply]
 
 /-- The morphism of `I`-adic systems induced by a linear map `φ : lim Mₙ → lim Nₙ` of their limits,
 over an `I`-adically precomplete ring with `M₀` finite (EGA I, Ch. 0, 7.2.10). It is the inverse of

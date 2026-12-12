@@ -61,6 +61,8 @@ path through the cluster. For complex polynomials the straight path `f + t (g - 
   `L ‖a - b‖` when one element `a` is replaced by `b` changes by at most `n L d` between multisets
   of `n` elements matched within `d`. With Ostrowski's theorem it turns Hölder coefficients into
   Hölder symmetric functions of the roots.
+* `Multiset.Rel.norm_sum_map_sub_sum_map_le`: the sums of a `K`-Lipschitz function over two
+  multisets matched within `d` differ by at most `card s * (K * d)`.
 
 ## References
 
@@ -422,5 +424,23 @@ theorem Rel.norm_sub_le_of_norm_sub_le_cons {α E : Type*} [SeminormedAddCommGro
           norm_sub_le_norm_sub_add_norm_sub _ _ _
       _ ≤ L * d + card as * (L * d) := add_le_add h₁ h₂
       _ = card (a ::ₘ as) * (L * d) := by rw [card_cons]; push_cast; ring
+
+/-- **Sums over matched multisets.** If two multisets `s` and `t` match within `d` and `F` is
+`K`-Lipschitz, the sums of `F` over `s` and over `t` differ by at most `card s * (K * d)`. -/
+theorem Rel.norm_sum_map_sub_sum_map_le {α E : Type*} [PseudoMetricSpace α]
+    [SeminormedAddCommGroup E] {F : α → E} {K : NNReal} (hF : LipschitzWith K F) {d : ℝ}
+    {s t : Multiset α} (h : s.Rel (fun a b ↦ dist a b ≤ d) t) :
+    ‖(s.map F).sum - (t.map F).sum‖ ≤ card s * (K * d) := by
+  induction h with
+  | zero => simp
+  | @cons a b as bs hab _ ih =>
+    have hab' : ‖F a - F b‖ ≤ K * d := by
+      rw [← dist_eq_norm]
+      exact (hF.dist_le_mul a b).trans (mul_le_mul_of_nonneg_left hab K.coe_nonneg)
+    calc ‖((a ::ₘ as).map F).sum - ((b ::ₘ bs).map F).sum‖
+        = ‖(F a - F b) + ((as.map F).sum - (bs.map F).sum)‖ := by
+          rw [map_cons, map_cons, sum_cons, sum_cons, add_sub_add_comm]
+      _ ≤ K * d + card as * (K * d) := (norm_add_le _ _).trans (add_le_add hab' ih)
+      _ = card (a ::ₘ as) * (K * d) := by rw [card_cons]; push_cast; ring
 
 end Multiset

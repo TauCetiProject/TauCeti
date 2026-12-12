@@ -32,8 +32,9 @@ linear action on `V*` and `x` a basis of `V*`, these are homogeneous invariants 
 `|G|`; an arbitrary algebra automorphism of `Sym(V*)` need not preserve the grading. This bounds the
 degrees of *some* generating set; it is not the list of degrees of a system of basic invariants,
 which need not exist, and the bound says nothing about how many generators are needed. Here `R`
-need not be Noetherian. The bound also holds when only `|G|` is invertible in a field
-(Fleischmann, Fogarty), which is not proved here.
+need not be Noetherian. For linear actions on a symmetric algebra the homogeneous form of the
+bound holds whenever `|G|` is invertible (Fleischmann, Fogarty); this is
+`Representation.symmetricAlgebraInvariants_eq_adjoin_homogeneous`.
 
 The proof of the degree bound is Noether's. Only the finitely many `xᵢ` occurring in `d` enter the
 orbit sum of `x^d`, so we may take the family finite. In the polynomial ring `A[u₁, …, uₙ]` put

@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Localization.Away.AdjoinRoot
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.Bialgebra
 public import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
 # The general linear coordinate Hopf algebra
@@ -696,8 +697,9 @@ theorem adjoin_coordinateHopfAlgebra_X_union_antipode_X :
             antipode R n (coordinateRingMap R n (MvPolynomial.X ij)))) := by
     simp only [Set.image_union, ← Set.range_comp, Function.comp_def, AlgEquiv.coe_toAlgHom,
       coordinateHopfAlgebra_antipode_apply]
-  rw [himage, Algebra.adjoin_image, adjoin_X_union_antipode_X, Algebra.map_top]
-  exact (AlgHom.range_eq_top _).mpr (coordinateHopfAlgebraAlgEquiv R n).surjective
+  rw [himage, Algebra.adjoin_image_eq_range _ (adjoin_X_union_antipode_X R n),
+    AlgHom.range_eq_top]
+  exact (coordinateHopfAlgebraAlgEquiv R n).surjective
 
 /-- Under a surjective algebra morphism `q` out of `O(GLₙ)`, the images of the generic entries
 generate the target as soon as the entries of the inverse of the image matrix lie in the
@@ -710,9 +712,10 @@ theorem adjoin_range_map_genericMatrix {T : Type*} [CommRing T] [Algebra R T]
       ⊤ := by
   -- The images of the generators of `O(GLₙ)` are the entries of the image matrix and of its
   -- inverse.
-  have himage := congrArg (Subalgebra.map q) (adjoin_coordinateHopfAlgebra_X_union_antipode_X R n)
-  rw [Algebra.map_top, (AlgHom.range_eq_top q).mpr hq, ← Algebra.adjoin_image, Set.image_union,
-    ← Set.range_comp, ← Set.range_comp] at himage
+  have himage :=
+    Algebra.adjoin_image_eq_range q (adjoin_coordinateHopfAlgebra_X_union_antipode_X R n)
+  rw [(AlgHom.range_eq_top q).mpr hq, Set.image_union, ← Set.range_comp, ← Set.range_comp]
+    at himage
   rw [eq_top_iff, ← himage, Algebra.adjoin_le_iff]
   rintro _ (⟨⟨i, j⟩, rfl⟩ | ⟨⟨i, j⟩, rfl⟩)
   · exact Algebra.subset_adjoin ⟨(i, j), by

@@ -26,17 +26,22 @@ biadditive (`CategoryTheory.Abelian.Ext.add_externalProduct`,
 `CategoryTheory.Abelian.Ext.externalProduct_add` and the `zero`, `neg` and `sub` variants; bundled
 as `CategoryTheory.Abelian.Ext.externalProductAddHom`), natural
 in both arguments (`CategoryTheory.Abelian.Ext.mk₀_comp_externalProduct`) and in the coefficients
-(`CategoryTheory.Abelian.Ext.externalProduct_comp_mk₀_left_right`), commutes with
+(`CategoryTheory.Abelian.Ext.externalProduct_comp_mk₀_left_right`,
+`CategoryTheory.Abelian.Ext.externalProduct_comp_mk₀_eq_of_balanced`), commutes with
 restriction along a functor, and comparison maps (`CategoryTheory.Functor.extComparison`) carry
 external products to external products when they carry the pairing to the pairing
-(`CategoryTheory.Functor.extComparison_externalProduct`).
+(`CategoryTheory.Functor.extComparison_externalProduct`), including the whiskered form along a
+natural transformation `η : Θ' ⟶ φ ⋙ Θ`
+(`CategoryTheory.Functor.extComparison_externalProduct_whiskerRight`).
 
 ## References
 
-* [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean, file
-  `src/Lib/Cohomology/Hodge/CupProduct.lean` (declarations `New.Variety.cup`,
-  `New.Variety.cup_map`, `New.Variety.Comparison.pull_cup`); Apache 2.0, Copyright 2026
-  Anthropic, PBC. The definitions and results are adapted from these declarations.
+* [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean (commit
+  `e4a38e1fd292c45690e455458c58cca52d646a87`, Apache 2.0, Copyright 2026 Anthropic, PBC), files
+  `src/Lib/Cohomology/Hodge/CupProduct.lean` (`New.Variety.cup`, `New.Variety.cup_map`,
+  `New.Variety.Comparison.pull_cup`) and `src/Lib/Cohomology/Hodge/Kunneth.lean`
+  (`New.Variety.cross_comp_eq_comp_cross`). The definitions and results are adapted from these
+  declarations.
 * C. A. Weibel, *An Introduction to Homological Algebra*, Cambridge Studies in Advanced
   Mathematics 38, Cambridge University Press, 1994, Section 3.4 (Yoneda Ext and its products).
 -/
@@ -68,6 +73,14 @@ noncomputable def externalProduct [M.HasFlatValues] [G.HasFlatValues]
     Ext.{t} (((T).obj M).obj N) K n :=
   ((y.mapExactFunctor ((T).obj M)).comp (x.mapExactFunctor ((T).flip.obj G))
     (by lia)).comp (mk₀ μ) (add_zero n)
+
+/-- Unfolding lemma for `externalProduct`. -/
+lemma externalProduct_def [M.HasFlatValues] [G.HasFlatValues]
+    (μ : ((T).obj F).obj G ⟶ K) (x : Ext.{t} M F a) (y : Ext.{t} N G b) (h : a + b = n) :
+    externalProduct μ x y h =
+      ((y.mapExactFunctor ((T).obj M)).comp (x.mapExactFunctor ((T).flip.obj G))
+        (by lia)).comp (mk₀ μ) (add_zero n) := by
+  rfl
 
 /-- The external product is additive in the first argument. -/
 lemma add_externalProduct [M.HasFlatValues] [G.HasFlatValues] (μ : ((T).obj F).obj G ⟶ K)
@@ -159,6 +172,21 @@ lemma externalProduct_comp_mk₀_left_right [M.HasFlatValues] [G.HasFlatValues]
   congr 4
   exact (objectwiseTensor.map_app_comp_map β₁ β₂).symm
 
+/-- **Balanced coefficient pushforward on `Ext.externalProduct`.** If `β : F ⟶ F'` and `γ : G ⟶ G'`
+satisfy `(β ⊗ G) ≫ μ = (F ⊗ γ) ≫ μ'`, then pushing the first factor forward along `β` and pairing
+by `μ` agrees with pushing the second factor forward along `γ` and pairing by `μ'`. -/
+lemma externalProduct_comp_mk₀_eq_of_balanced [M.HasFlatValues] [G.HasFlatValues]
+    {F' G' : C ⥤ AddCommGrpCat.{w}} [G'.HasFlatValues] (β : F ⟶ F') (γ : G ⟶ G')
+    (μ : ((T).obj F').obj G ⟶ K) (μ' : ((T).obj F).obj G' ⟶ K)
+    (hbal : ((T).map β).app G ≫ μ = ((T).obj F).map γ ≫ μ')
+    (x : Ext.{t} M F a) (y : Ext.{t} N G b) (h : a + b = n) :
+    externalProduct μ (x.comp (mk₀ β) (add_zero a)) y h =
+      externalProduct μ' x (y.comp (mk₀ γ) (add_zero b)) h := by
+  have hl := externalProduct_comp_mk₀_left_right β (𝟙 G) μ x y h
+  have hr := externalProduct_comp_mk₀_left_right (𝟙 F) γ μ' x y h
+  rw [comp_mk₀_id] at hl hr
+  simp only [hl, hr, Functor.map_id, NatTrans.id_app, Category.id_comp, hbal]
+
 /-- **Naturality of the external product in both arguments.** For `α : M' ⟶ M`, `β : N' ⟶ N`
 and `γ : L ⟶ M ⊗ N` equal to `γ' : L ⟶ M' ⊗ N'` followed by `α ⊗ β`, pulling back the external
 product of `x` and `y` along `γ` is pulling back the external product of `α* x` and `β* y` along
@@ -245,5 +273,39 @@ theorem Functor.extComparison_externalProduct {C' : Type u'} [Category.{v'} C']
   -- The pull-back map `α₁ ⊗ α₂` has target `φ ⋙ (M ⊗ M')` only up to unfolding
   -- `objectwiseTensor`, so `h₂` and `h₄` are applied under it by `congrArg` rather than `rw`.
   exact (congrArg (fun z ↦ (mk₀ _).comp z (zero_add n)) (h₂.trans h₄)).trans h₃
+
+open Abelian.Ext in
+/-- **Comparison maps respect external products along right-whiskered natural transformations.**
+For `η : Θ' ⟶ φ ⋙ Θ` and `N, N' : A ⥤ AddCommGrpCat` with `N` of flat values, pulling back
+`Ext.externalProduct μ x y h` along `(φ, βK)` and
+`whiskerRight η (((objectwiseTensor A).obj N).obj N')` equals the `μ'`-product of the pull-backs
+along `whiskerRight η N` and `whiskerRight η N'`. -/
+theorem Functor.extComparison_externalProduct_whiskerRight {C' : Type u'} [Category.{v'} C']
+    {A : Type*} [Category* A] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
+    [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})]
+    {F G K : C ⥤ AddCommGrpCat.{w}} {F' G' K' : C' ⥤ AddCommGrpCat.{w}}
+    [G.HasFlatValues] [G'.HasFlatValues] {N N' : A ⥤ AddCommGrpCat.{w}} [N.HasFlatValues]
+    (φ : C' ⥤ C) (βF : φ ⋙ F ⟶ F') (βG : φ ⋙ G ⟶ G') (βK : φ ⋙ K ⟶ K')
+    {μ : ((objectwiseTensor C).obj F).obj G ⟶ K}
+    {μ' : ((objectwiseTensor C').obj F').obj G' ⟶ K'}
+    (hμ : ((objectwiseTensor C').map βF).app (φ ⋙ G) ≫ ((objectwiseTensor C').obj F').map βG ≫
+      μ' = φ.whiskerLeft μ ≫ βK)
+    {Θ : C ⥤ A} {Θ' : C' ⥤ A} (η : Θ' ⟶ φ ⋙ Θ) {a b n : ℕ}
+    (x : Ext.{t} (Θ ⋙ N) F a) (y : Ext.{t} (Θ ⋙ N') G b) (h : a + b = n) :
+    extComparison φ βK (whiskerRight η (((objectwiseTensor A).obj N).obj N')) n
+        (externalProduct μ x y h) =
+      externalProduct μ' (extComparison φ βF (whiskerRight η N) a x)
+        (extComparison φ βG (whiskerRight η N') b y) h := by
+  -- The codomain retyping of `objectwiseTensor.whiskerRight_obj_obj` to
+  -- `φ ⋙ ((objectwiseTensor C).obj (Θ ⋙ N)).obj (Θ ⋙ N')` holds by
+  -- `objectwiseTensor.comp_obj_obj` (`rfl`).
+  have hη : whiskerRight η (((objectwiseTensor A).obj N).obj N') =
+      (((objectwiseTensor C').map (whiskerRight η N)).app (Θ' ⋙ N') ≫
+        ((objectwiseTensor C').obj (φ ⋙ Θ ⋙ N)).map (whiskerRight η N') :
+          _ ⟶ φ ⋙ ((objectwiseTensor C).obj (Θ ⋙ N)).obj (Θ ⋙ N')) :=
+    objectwiseTensor.whiskerRight_obj_obj η N N'
+  rw [hη]
+  exact extComparison_externalProduct φ βF βG βK hμ x y
+    (whiskerRight η N) (whiskerRight η N') h
 
 end CategoryTheory

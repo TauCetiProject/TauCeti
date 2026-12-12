@@ -32,6 +32,9 @@ constant keeps the null space (`StarPositiveFunctional.nullSubmodule_smulOfNonne
 (`TauCeti.map_star_mul_mul_self_eq_zero`), and
 `StarPositiveFunctional.algebraicPositiveLinearMap` realizes a unital positive functional as the
 positive vector functional at `cyclicVector` on `Module.End ℂ φ.GNS`.
+A positive functional on a unital star algebra vanishes if its value at `1` is zero
+(`StarPositiveFunctional.apply_eq_zero_of_apply_one_eq_zero`), in particular when `-1` is a
+star-square (`StarPositiveFunctional.apply_eq_zero_of_star_mul_self_eq_neg_one`).
 
 The seminormed construction uses Mathlib's `PreInnerProductSpace.Core`, as in
 `PositiveLinearMap.PreGNS`, followed by `SeparationQuotient` and its inner-product instance.
@@ -145,15 +148,18 @@ theorem smulOfNonneg_apply (φ : StarPositiveFunctional A) {c : ℂ} (hc : 0 ≤
 
 variable (φ : StarPositiveFunctional A)
 
+/-- A positive functional takes real values on squares `star x * x`. -/
+theorem im_apply_star_mul_self (x : A) : (φ (star x * x)).im = 0 :=
+  (Complex.nonneg_iff.mp (φ.square_nonneg x)).2.symm
+
 variable [StarModule ℂ A] [IsScalarTower ℂ A A]
 
 /-- Positivity implies conjugate symmetry of the associated sesquilinear form. -/
 theorem star_apply_star_mul (a b : A) : star (φ (star a * b)) = φ (star b * a) := by
-  have him (x : A) : (φ (star x * x)).im = 0 := (φ.square_nonneg x).2.symm
-  have hsum := him (a + b)
-  have hI := him (a + Complex.I • b)
-  simp [add_mul, mul_add, him] at hsum
-  simp [add_mul, mul_add, smul_mul_assoc, mul_smul_comm_of_starModule, him] at hI
+  have hsum := φ.im_apply_star_mul_self (a + b)
+  have hI := φ.im_apply_star_mul_self (a + Complex.I • b)
+  simp [add_mul, mul_add, im_apply_star_mul_self] at hsum
+  simp [add_mul, mul_add, smul_mul_assoc, mul_smul_comm_of_starModule, im_apply_star_mul_self] at hI
   rw [Complex.ext_iff]
   simp only [Complex.star_def, Complex.conj_re, Complex.conj_im]
   constructor <;> linarith
@@ -227,7 +233,7 @@ def nullSubmodule : Submodule ℂ A :=
 theorem mem_nullSubmodule_iff_norm_eq_zero (a : A) :
     a ∈ φ.nullSubmodule ↔ ‖φ.toPreGNS a‖ = 0 := by
   rw [nullSubmodule, Submodule.mem_comap, _root_.mem_nullSubmodule_iff,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
 
 /-- The null space is precisely the zero set of the quadratic form. -/
 @[simp]
@@ -413,6 +419,24 @@ namespace StarPositiveFunctional
 
 variable {A : Type*} [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A]
   (φ : StarPositiveFunctional A)
+
+/-- A positive functional on a unital star algebra vanishes at every element if it vanishes at
+`1`. -/
+theorem apply_eq_zero_of_apply_one_eq_zero (hφ : φ 1 = 0) (x : A) : φ x = 0 := by
+  have hsq : φ (star (1 : A) * 1) = 0 := by
+    simpa only [star_one, mul_one] using hφ
+  have hx : φ (star (star x) * 1) = 0 :=
+    (φ.apply_star_mul_self_eq_zero_iff 1).mp hsq (star x)
+  simpa only [star_star, mul_one] using hx
+
+/-- A positive functional vanishes at every element if `-1` is a star-square. -/
+theorem apply_eq_zero_of_star_mul_self_eq_neg_one {a : A} (ha : star a * a = -1) (x : A) :
+    φ x = 0 := by
+  have hnonneg : 0 ≤ φ 1 := by
+    simpa only [star_one, mul_one, toLinearMap_apply] using φ.square_nonneg 1
+  have hneg : 0 ≤ -φ 1 := by
+    simpa only [ha, map_neg, toLinearMap_apply] using φ.square_nonneg a
+  exact φ.apply_eq_zero_of_apply_one_eq_zero (le_antisymm (nonpos_of_neg_nonneg hneg) hnonneg) x
 
 /-- A positive functional preserves the involution. -/
 @[simp]

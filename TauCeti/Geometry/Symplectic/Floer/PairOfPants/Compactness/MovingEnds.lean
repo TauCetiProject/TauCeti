@@ -180,8 +180,7 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_pu
   have hHs₁ (i : ι) : ContDiff ℝ 1 (uncurry (H i)) := (hHs i).of_le (by norm_num)
   have hHouts₁ : ContDiff ℝ 1 (uncurry Hout) := hHouts.of_le (by norm_num)
   have hint (k : ℕ) := ω.integrableOn_floerEnergyDensity_puncturedSpherePerturbation_truncation
-    hH hHs₁ hHout hHouts₁ (ha₀ _ (hpC k)) (hsep _ (hpC k)) (hout _ (hpC k)) (hUo k) (hTU k)
-    ((hu k).of_le (by norm_num))
+    hH hHs₁ hHout hHouts₁ (hUo k) (hTU k) ((hu k).of_le (by norm_num))
   refine hconv hΩ hΩD hpC (fun k ↦ (hu k).mono ((hΩT k).trans (hTU k)))
     (fun k z hz ↦ hfl k z (hΩT k hz)) huK (fun k ↦ (hint k).mono_set (hΩT k)) fun k ↦ ?_
   refine (ω.setIntegral_floerEnergyDensity_puncturedSpherePerturbation_le hH hHs₁ hHout hHouts₁

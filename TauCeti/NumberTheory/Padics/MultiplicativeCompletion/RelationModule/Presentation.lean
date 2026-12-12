@@ -100,10 +100,10 @@ private theorem exists_surjective_continuousMonoidHom (hsurj : Function.Surjecti
     abelianizationProPMap_surjective p φ.toMonoidHom φ.continuous hRV hVR
   let a := padicCompletionUnitsEquivAbelianizationProP p K L j
   let ψ : abelianizationProP p (freeProfiniteGroup ι) R →ₜ* ↑(padicCompletionUnits p L) :=
-    (a.symm : _ →ₜ* _).comp κ
+    a.symm.toContinuousMonoidHom.comp κ
   refine ⟨ψ, a.symm.surjective.comp hκ, fun x ↦ ?_⟩
   simp only [ψ, ContinuousMonoidHom.coe_comp, Function.comp_apply,
-    ContinuousMonoidHom.coe_coe]
+    ContinuousMulEquiv.coe_toContinuousMonoidHom]
   exact a.apply_symm_apply (κ x)
 
 include hφ in

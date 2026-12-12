@@ -5,20 +5,28 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.FieldTheory.Galois.Infinite
+public import Mathlib.FieldTheory.Galois.IsGaloisGroup
+public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
-import TauCeti.Algebra.TensorProduct.BaseChange
+import Mathlib.Topology.Algebra.OpenSubgroup
+public import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
-# Galois invariants of a scalar extension
+# Invariants of a scalar extension under the automorphisms of the extension field
 
-For a Galois extension `L/k`, the elements of `L ⊗[k] A` fixed by the scalar-factor
-action are precisely the tensors `1 ⊗ a`. This identifies the original vector space inside its
-scalar extension, in arbitrary characteristic.
+Let `L / k` be a field extension whose automorphism group `Gal(L/k)` has fixed field `k`, that
+is, `Algebra.IsInvariant k L Gal(L/k)`. Galois extensions, finite or infinite, satisfy this
+(`IsGaloisGroup.of_isGalois`), and so do some transcendental extensions, for instance an
+algebraically closed field over a perfect subfield (`TauCeti.IsAlgClosed.isGaloisGroup`). The
+extension is not assumed algebraic.
+
+For such an extension, the elements of `L ⊗[k] A` fixed by the scalar-factor action are precisely
+the tensors `1 ⊗ a`. This identifies the original vector space inside its scalar extension, in
+arbitrary characteristic.
 
 More generally, a subspace of `L ⊗[k] V` stable under the scalar-factor action is the scalar
 extension of a unique subspace of `V`, namely of the vectors `v` with `1 ⊗ v` in it. The proof
@@ -28,17 +36,20 @@ normalized to be fixed. No finiteness of `L / k` or of `V` is required. Closed s
 affine group over `k` are recovered from their scalar extensions in this way.
 
 An algebra morphism between scalar extensions
-therefore descends uniquely if and only if it commutes with the scalar-factor Galois action.
+therefore descends uniquely if and only if it commutes with the scalar-factor action.
 This supplies the underlying algebra map for descent of coordinate bialgebra morphisms.
+
+For integral extensions, each tensor also has an open stabilizer in the Krull topology.
 
 ## Main declarations
 
+* `TauCeti.ScalarAut.stabilizer_isOpen_of_isIntegral`: tensors have open stabilizers.
 * `TauCeti.GaloisDescent.tensorProduct_forall_map_eq_self_iff_exists_one_tmul_eq`: the fixed
   tensors are exactly those coming from the original vector space.
-* `Submodule.baseChange_comap_eq_of_forall_map_mem`: a Galois-stable subspace of a scalar
+* `Submodule.baseChange_comap_eq_of_forall_map_mem`: a stable subspace of a scalar
   extension is the scalar extension of its intersection with the original space.
 * `Submodule.existsUnique_baseChange_eq_iff_forall_map_mem`: the subspaces arising by scalar
-  extension are exactly the Galois-stable ones, and each arises from a unique subspace.
+  extension are exactly the stable ones, and each arises from a unique subspace.
 * `AlgHom.galoisDescend`: descent of an equivariant algebra morphism.
 * `AlgHom.existsUnique_map_eq_iff`: equivariance characterizes unique descent.
 
@@ -52,13 +63,37 @@ public section
 
 open scoped TensorProduct
 
+namespace TauCeti.ScalarAut
+
+/-- For an integral field extension, every tensor has an open stabilizer for the scalar-factor
+action of the Galois group. -/
+theorem stabilizer_isOpen_of_isIntegral {k K A : Type*} [Field k] [Field K] [Algebra k K]
+    [Algebra.IsIntegral k K] [AddCommMonoid A] [Module k A] (x : K ⊗[k] A) :
+    IsOpen (MulAction.stabilizer Gal(K/k) x : Set Gal(K/k)) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a x =>
+      refine Subgroup.isOpen_mono (H₁ := MulAction.stabilizer Gal(K/k) a)
+        ?_ (_root_.stabilizer_isOpen_of_isIntegral a)
+      intro σ hσ
+      rw [MulAction.mem_stabilizer_iff, AlgEquiv.smul_def] at hσ
+      rw [MulAction.mem_stabilizer_iff, smul_tmul, hσ]
+  | add x y hx hy =>
+      refine Subgroup.isOpen_mono
+        (H₁ := MulAction.stabilizer Gal(K/k) x ⊓ MulAction.stabilizer Gal(K/k) y)
+        ?_ (hx.inter hy)
+      intro σ hσ
+      rw [Subgroup.mem_inf, MulAction.mem_stabilizer_iff, MulAction.mem_stabilizer_iff] at hσ
+      rw [MulAction.mem_stabilizer_iff, smul_add_tensor, hσ.1, hσ.2]
+
+end TauCeti.ScalarAut
+
 namespace TauCeti.GaloisDescent
 
 variable {k L A : Type*} [Field k] [Field L] [Algebra k L]
-variable [AddCommGroup A] [Module k A] [IsGalois k L]
+variable [AddCommGroup A] [Module k A] [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 
-/-- The fixed elements of a scalar extension along a Galois extension are exactly
-the image of the original vector space. -/
+/-- Along a field extension `L / k` whose automorphism group has fixed field `k`, the fixed
+elements of a scalar extension are exactly the image of the original vector space. -/
 theorem tensorProduct_forall_map_eq_self_iff_exists_one_tmul_eq (x : L ⊗[k] A) :
     (∀ σ : L ≃ₐ[k] L, TensorProduct.map σ.toLinearMap LinearMap.id x = x) ↔
       ∃ a : A, 1 ⊗ₜ[k] a = x := by
@@ -67,8 +102,8 @@ theorem tensorProduct_forall_map_eq_self_iff_exists_one_tmul_eq (x : L ⊗[k] A)
   constructor
   · intro hx
     have hc (i) : ∃ c : k, algebraMap k L c = (b.baseChange L).repr x i := by
-      apply (InfiniteGalois.mem_range_algebraMap_iff_fixed _).mpr
-      intro σ
+      refine (Algebra.isInvariant_iff k L (L ≃ₐ[k] L)).mp inferInstance _ fun σ ↦ ?_
+      rw [AlgEquiv.smul_def]
       exact (b.map_baseChange_repr σ.toLinearMap x i).trans
         (congrArg (fun y ↦ (b.baseChange L).repr y i) (hx σ))
     choose c hc using hc
@@ -90,9 +125,10 @@ namespace Submodule
 open TauCeti.GaloisDescent
 
 variable {k L V : Type*} [Field k] [Field L] [Algebra k L]
-variable [AddCommGroup V] [Module k V] [IsGalois k L]
+variable [AddCommGroup V] [Module k V] [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 
-/-- A Galois-stable subspace of a scalar extension containing no nonzero tensor `1 ⊗ v` is zero. -/
+/-- A subspace of a scalar extension that is stable under the automorphisms of the extension field
+and contains no nonzero tensor `1 ⊗ v` is zero. -/
 private theorem eq_bot_of_forall_map_mem (W : Submodule L (L ⊗[k] V))
     (hW : ∀ σ : L ≃ₐ[k] L, ∀ x ∈ W, TensorProduct.map σ.toLinearMap LinearMap.id x ∈ W)
     (h : ∀ v : V, 1 ⊗ₜ[k] v ∈ W → v = 0) : W = ⊥ := by
@@ -115,7 +151,7 @@ private theorem eq_bot_of_forall_map_mem (W : Submodule L (L ⊗[k] V))
   have hsupp : (c.repr u).support = (c.repr w).support := by
     simp only [u, map_smul]
     exact Finsupp.support_smul_eq (inv_ne_zero hwi)
-  -- A Galois translate of `u` differs from `u` by an element of `W` of smaller support, so it
+  -- A translate of `u` differs from `u` by an element of `W` of smaller support, so it
   -- agrees with `u`.
   have hfix (σ : L ≃ₐ[k] L) : TensorProduct.map σ.toLinearMap LinearMap.id u = u := by
     by_contra hne'
@@ -138,9 +174,10 @@ private theorem eq_bot_of_forall_map_mem (W : Submodule L (L ⊗[k] V))
   rw [h v (hv ▸ hu), TensorProduct.tmul_zero] at hv
   simp [← hv] at hui
 
-/-- **Galois descent of subspaces.** Along a Galois extension `L / k`, a subspace of `L ⊗[k] V`
-stable under the scalar-factor Galois action is the scalar extension of the subspace of `V`
-consisting of the vectors `v` with `1 ⊗ v` in it. -/
+/-- **Descent of subspaces.** Along a field extension `L / k` whose automorphism group has fixed
+field `k`, for instance a Galois extension, a subspace of `L ⊗[k] V` stable under the scalar-factor
+action of the automorphisms is the scalar extension of the subspace of `V` consisting of the
+vectors `v` with `1 ⊗ v` in it. -/
 theorem baseChange_comap_eq_of_forall_map_mem (W : Submodule L (L ⊗[k] V))
     (hW : ∀ σ : L ≃ₐ[k] L, ∀ x ∈ W, TensorProduct.map σ.toLinearMap LinearMap.id x ∈ W) :
     ((W.restrictScalars k).comap (TensorProduct.mk k L V 1)).baseChange L = W := by
@@ -175,15 +212,15 @@ theorem baseChange_comap_eq_of_forall_map_mem (W : Submodule L (L ⊗[k] V))
   rw [hbot, Submodule.mem_bot] at hfx
   exact hker hfx
 
-/-- Along a Galois extension `L / k`, a subspace of `L ⊗[k] V` is the scalar extension of a
-subspace of `V` exactly when it is stable under the scalar-factor Galois action, and that subspace
-of `V` is then unique. -/
+/-- Along a field extension `L / k` whose automorphism group has fixed field `k`, a subspace of
+`L ⊗[k] V` is the scalar extension of a subspace of `V` exactly when it is stable under the
+scalar-factor action of the automorphisms, and that subspace of `V` is then unique. -/
 theorem existsUnique_baseChange_eq_iff_forall_map_mem (W : Submodule L (L ⊗[k] V)) :
     (∃! p : Submodule k V, p.baseChange L = W) ↔
       ∀ σ : L ≃ₐ[k] L, ∀ x ∈ W, TensorProduct.map σ.toLinearMap LinearMap.id x ∈ W := by
   constructor
   · rintro ⟨p, rfl, -⟩ σ x hx
-    exact p.map_mem_baseChange σ.toLinearMap hx
+    simpa only [Submodule.map_id] using p.map_mem_baseChange σ.toLinearMap LinearMap.id hx
   · intro hW
     exact ⟨_, W.baseChange_comap_eq_of_forall_map_mem hW, fun p hp ↦
       baseChange_injective (hp.trans (W.baseChange_comap_eq_of_forall_map_mem hW).symm)⟩
@@ -194,7 +231,7 @@ namespace AlgHom
 
 variable {k L A B : Type*} [Field k] [Field L] [Algebra k L]
 variable [Semiring A] [Semiring B] [Algebra k A] [Algebra k B]
-variable [IsGalois k L]
+variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 
 variable (F : L ⊗[k] A →ₐ[L] L ⊗[k] B)
 variable (hF : ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A),
@@ -211,7 +248,8 @@ private theorem galoisDescend_mem_range (a : A) :
   intro σ
   simpa using (hF σ (1 ⊗ₜ[k] a)).symm
 
-/-- Descent of an algebra morphism commuting with the scalar-factor Galois action.
+/-- Descent of an algebra morphism commuting with the scalar-factor action of the automorphisms
+of `L`, along a field extension `L / k` whose automorphism group has fixed field `k`.
 Its scalar extension is the original morphism. -/
 noncomputable def galoisDescend : A →ₐ[k] B := by
   letI := Module.addCommMonoidToAddCommGroup k (M := B)
@@ -244,8 +282,9 @@ theorem map_galoisDescend :
     TensorProduct.tmul_eq_smul_one_tmul l a, map_smul,
     ← one_tmul_galoisDescend F hF, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
 
-/-- An algebra morphism over a Galois extension descends uniquely exactly when it
-commutes with the scalar-factor Galois action. -/
+/-- Along a field extension `L / k` whose automorphism group has fixed field `k`, an algebra
+morphism between scalar extensions descends uniquely exactly when it commutes with the
+scalar-factor action of the automorphisms. -/
 theorem existsUnique_map_eq_iff :
     (∃! f : A →ₐ[k] B, Algebra.TensorProduct.map (AlgHom.id L L) f = F) ↔
       ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A),

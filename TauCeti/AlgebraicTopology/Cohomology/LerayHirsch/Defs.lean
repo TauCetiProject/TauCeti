@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Module
-public import TauCeti.AlgebraicTopology.Cohomology.Cup.Basic
+public import TauCeti.AlgebraicTopology.Cohomology.DegreeZero
 
 /-!
 # The Leray–Hirsch map
@@ -25,6 +25,8 @@ fibre.
 
 * `TopCat.lerayHirsch`: the Leray–Hirsch map, characterized on summands by
   `TopCat.lerayHirsch_lof`.
+* `TopCat.injective_singularCohomologyMap_of_injective_lerayHirsch`: if the Leray–Hirsch map is
+  injective and one of the classes of degree `0` is the unit, then `p^*` is injective.
 * `TopCat.lerayHirsch_lof_naturality`, `TopCat.lerayHirsch_comp_lmap`, `TopCat.lerayHirsch_lmap`,
   `TopCat.singularCohomologyMap_lerayHirsch`: naturality for maps of total spaces covering a map
   of the bases.
@@ -80,6 +82,24 @@ lemma lerayHirsch_lof (d q : ℕ) (h : d + q = n) (i : ι d)
       E.singularCup k (λ_ _).inv (λ_ _).hom q d n (by omega)
         (TopCat.singularCohomologyMap p q a) (e d i) := by
   simp [lerayHirsch]
+
+/-- **Pullback is injective when the Leray–Hirsch map is.** If the Leray–Hirsch map of `p` is
+injective in degree `n` and one of the classes `e 0 i` of degree `0` is the unit class `1`, then the
+pullback `p^* : Hⁿ(B; k) → Hⁿ(E; k)` is injective: it is the Leray–Hirsch map on the summand of
+`e 0 i`, since `p^* a ⌣ 1 = p^* a`. -/
+lemma injective_singularCohomologyMap_of_injective_lerayHirsch (i : ι 0)
+    (he : e 0 i = E.singularCohomologyZeroOne) (h : Function.Injective (lerayHirsch p n e)) :
+    Function.Injective (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{w} k)) (k := k)
+      (M := 𝟙_ (ModuleCat.{w} k)) p n) := by
+  have hp : ⇑(TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{w} k)) (k := k)
+      (M := 𝟙_ (ModuleCat.{w} k)) p n) = lerayHirsch p n e ∘ DirectSum.lof k _
+        (fun j : Σ pq : {pq : ℕ × ℕ // pq.1 + pq.2 = n}, ι pq.val.1 ↦
+          B.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) j.1.val.2)
+        ⟨⟨(0, n), zero_add n⟩, i⟩ := by
+    ext a
+    rw [Function.comp_apply, lerayHirsch_lof, he, singularCup_singularCohomologyZeroOne_right]
+  rw [hp]
+  exact h.comp (DirectSum.of_injective _)
 
 end Defs
 

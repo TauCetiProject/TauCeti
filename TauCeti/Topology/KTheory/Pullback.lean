@@ -67,6 +67,11 @@ sending the class of a bundle `E` over `Y` to the class of its pullback `f* E` o
 noncomputable def pullback (f : C(X, Y)) : TopologicalKZero 𝕜 Y →+ TopologicalKZero 𝕜 X :=
   SplitK0.map (pullbackFunctor 𝕜 f)
 
+variable (𝕜) in
+/-- The pullback homomorphism is the homomorphism of split Grothendieck groups induced by the
+pullback functor. -/
+theorem pullback_def (f : C(X, Y)) : pullback 𝕜 f = SplitK0.map (pullbackFunctor 𝕜 f) := (rfl)
+
 /-- The pullback homomorphism sends the class of a bundle to the class of its pullback. -/
 @[simp]
 theorem pullback_of (f : C(X, Y)) (A : FiniteRankAtlas 𝕜 Y) :

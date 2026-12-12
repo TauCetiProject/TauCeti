@@ -61,7 +61,9 @@ function by the `Lᵖ` norms of its derivatives up to order `m` whenever `1 ≤ 
 finite and `1 / q ≥ 1 / p - m / n`; this is the embedding `W^{m,p} ⊆ L^q` for test functions. The
 exponents between two steps of the iteration are reached by logarithmic convexity of the `Lᵖ`
 norms. It is stated for the derivative `Dʲ u` in terms of `D^{j + l} u`, `l ≤ m`
-(`TauCeti.exists_eLpNorm_iteratedFDeriv_le_sum_of_lt_finrank`).
+(`TauCeti.exists_eLpNorm_iteratedFDeriv_le_sum_of_lt_finrank`). At the exact exponent
+`1 / q = 1 / p - m / n` the highest derivative alone suffices,
+`‖Dʲ u‖_q ≤ C ‖D^{j + m} u‖_p` (`TauCeti.exists_eLpNorm_iteratedFDeriv_le_mul_of_inv_eq`).
 
 ## Main results
 
@@ -77,6 +79,13 @@ norms. It is stated for the derivative `Dʲ u` in terms of `D^{j + l} u`, `l ≤
   `‖u‖_∞ ≤ C ‖Dⁿu‖_{L¹}` for an additive Haar measure.
 * `TauCeti.exists_eLpNorm_iteratedFDeriv_le_sum_of_lt_finrank`: for `1 ≤ p < n` and
   `1 / q ≥ 1 / p - m / n`, `‖Dʲ u‖_q ≤ C ∑_{l ≤ m} ‖D^{j + l} u‖_p` for compactly supported `u`.
+* `TauCeti.exists_eLpNorm_iteratedFDeriv_le_mul_of_inv_eq`: for `1 ≤ p` and
+  `1 / q = 1 / p - m / n`, `‖Dʲ u‖_q ≤ C ‖D^{j + m} u‖_p` for compactly supported `u`.
+* `TauCeti.sobolevConst`: the constant `C(n, p)` of the Gagliardo–Nirenberg–Sobolev inequality
+  `‖u‖_{p⋆} ≤ C(n, p) ‖Du‖_p`, depending on the dimension and the exponent alone.
+* `TauCeti.eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv`: that inequality for compactly supported
+  `C¹` maps on any `n`-dimensional real inner product space, with `‖Du‖_p` the `Lᵖ` norm of the
+  pointwise operator norm of the derivative (so also with its larger Hilbert–Schmidt norm).
 
 ## References
 
@@ -355,6 +364,59 @@ theorem exists_eLpNorm_iteratedFDeriv_le_sum_of_lt_finrank {p : ℝ≥0} (hp : 1
           refine le_trans (le_of_eq (Finset.sum_congr rfl fun l _ ↦ ?_)) le_self_add
           rw [add_assoc, add_comm 1 l]
 
+/-- **The homogeneous Sobolev inequality of order `m` for compactly supported functions.** Let
+`E` have dimension `n > 0`, let `1 ≤ p` and let `1 / q = 1 / p - m / n`. For every order `j`
+there is a constant `C` such that every compactly supported `C^{j + m}` function `u` with values in
+a finite-dimensional space satisfies
+
+`‖D^j u‖_{L^q} ≤ C ‖D^{j + m} u‖_{L^p}`.
+
+Only the highest derivative appears on the right: the exponents are related exactly as scaling
+`x ↦ u (λ x)` requires, so no lower-order term is needed. This is the embedding
+`W^{m,p}_0 ⊆ L^q` for test functions. When `m p = n` the relation gives `q = 0` in `ℝ≥0`, and the
+inequality is trivial. -/
+theorem exists_eLpNorm_iteratedFDeriv_le_mul_of_inv_eq {p : ℝ≥0} (hp : 1 ≤ p)
+    (hn : 0 < finrank ℝ E) (j m : ℕ) {q : ℝ≥0}
+    (hq : (q : ℝ)⁻¹ = (p : ℝ)⁻¹ - m / finrank ℝ E) :
+    ∃ C : ℝ≥0, ∀ u : E → F, ContDiff ℝ (j + m) u → HasCompactSupport u →
+      eLpNorm (iteratedFDeriv ℝ j u) q μ ≤ C * eLpNorm (iteratedFDeriv ℝ (j + m) u) p μ := by
+  induction m generalizing j q with
+  | zero =>
+    -- The exponent relation forces `q = p`.
+    rw [Nat.cast_zero, zero_div, sub_zero, inv_inj, NNReal.coe_inj] at hq
+    exact ⟨1, fun u _ _ ↦ by simp [hq]⟩
+  | succ m ih =>
+    -- The intermediate exponent `r`, with `1 / r = 1 / q + 1 / n = 1 / p - m / n`.
+    have hn' : (0 : ℝ) < finrank ℝ E := by exact_mod_cast hn
+    have hr0 : 0 < (q : ℝ)⁻¹ + (finrank ℝ E : ℝ)⁻¹ :=
+      add_pos_of_nonneg_of_pos (inv_nonneg.2 q.coe_nonneg) (inv_pos.2 hn')
+    set r : ℝ≥0 := ((q : ℝ)⁻¹ + (finrank ℝ E : ℝ)⁻¹)⁻¹.toNNReal
+    have hr : (r : ℝ)⁻¹ = (q : ℝ)⁻¹ + (finrank ℝ E : ℝ)⁻¹ := by
+      rw [Real.coe_toNNReal _ (inv_pos.2 hr0).le, inv_inv]
+    have hrm : (r : ℝ)⁻¹ = (p : ℝ)⁻¹ - m / finrank ℝ E := by
+      rw [hr, hq]
+      push_cast
+      field_simp
+      ring
+    have hr1 : 1 ≤ r := by
+      have hpinv : (p : ℝ)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by exact_mod_cast hp)
+      have hmn : (0 : ℝ) ≤ m / finrank ℝ E := by positivity
+      have hrpos : (0 : ℝ) < r := by rw [← inv_pos, hr]; exact hr0
+      exact_mod_cast (inv_le_one₀ hrpos).1 (by rw [hrm]; linarith)
+    obtain ⟨C₀, hC₀⟩ := exists_eLpNorm_iteratedFDeriv_le_of_inv_eq μ (F := F) j hr1 hn
+      (s := q) (by rw [hr]; ring)
+    obtain ⟨C₁, hC₁⟩ := ih (j + 1) hrm
+    refine ⟨C₀ * C₁, fun u hu hc ↦ ?_⟩
+    have hjm : j + 1 + m = j + (m + 1) := by omega
+    calc eLpNorm (iteratedFDeriv ℝ j u) q μ
+        ≤ C₀ * eLpNorm (iteratedFDeriv ℝ (j + 1) u) r μ :=
+          hC₀ u (hu.of_le (by exact_mod_cast (by omega : j + 1 ≤ j + (m + 1)))) hc
+      _ ≤ C₀ * (C₁ * eLpNorm (iteratedFDeriv ℝ (j + 1 + m) u) p μ) := by
+          gcongr
+          exact hC₁ u (hu.of_le (by exact_mod_cast hjm.le)) hc
+      _ = (C₀ * C₁ : ℝ≥0) * eLpNorm (iteratedFDeriv ℝ (j + (m + 1)) u) p μ := by
+          rw [hjm, ENNReal.coe_mul, mul_assoc]
+
 omit [FiniteDimensional ℝ F] in
 /-- **The Sobolev inequality in the critical case `W^{n,1} ⊆ L^∞`, for an additive Haar
 measure.** On a finite-dimensional real normed space `E` of dimension `n` with an additive Haar
@@ -398,5 +460,73 @@ theorem exists_eLpNorm_top_le_mul_eLpNorm_iteratedFDeriv_finrank :
           smul_eq_mul]
         push_cast [← eNorm_eq_nnNorm]
         ring
+
+end TauCeti
+
+/-! ### The Gagliardo–Nirenberg–Sobolev inequality with a dimensional constant -/
+
+namespace TauCeti
+
+open MeasureTheory Module
+open scoped ENNReal NNReal
+
+/-- The constant `C(d, p)` of the **Gagliardo–Nirenberg–Sobolev inequality**
+`‖u‖_{p⋆} ≤ C(d, p) ‖Du‖_p`, `1 / p⋆ = 1 / p - 1 / d`, `1 ≤ p < d`, on a `d`-dimensional real
+inner product space with its Lebesgue measure
+(`TauCeti.eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv`). It depends on the dimension `d` and the
+exponent `p` alone; it is Mathlib's constant `MeasureTheory.eLpNormLESNormFDerivOfEqInnerConst`
+for `EuclideanSpace ℝ (Fin d)`. -/
+noncomputable def sobolevConst (d : ℕ) (p : ℝ) : ℝ≥0 :=
+  eLpNormLESNormFDerivOfEqInnerConst (volume : Measure (EuclideanSpace ℝ (Fin d))) p
+
+/-- `TauCeti.sobolevConst d p` is Mathlib's Gagliardo–Nirenberg–Sobolev constant for the
+`d`-dimensional Euclidean space. -/
+theorem sobolevConst_def (d : ℕ) (p : ℝ) :
+    sobolevConst d p =
+      eLpNormLESNormFDerivOfEqInnerConst (volume : Measure (EuclideanSpace ℝ (Fin d))) p :=
+  (rfl)
+
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+
+/-- **The Gagliardo–Nirenberg–Sobolev inequality with a dimensional constant.** Let `E` be a real
+inner product space of dimension `d > 0` with its Lebesgue measure, `1 ≤ p` and
+`1 / p⋆ = 1 / p - 1 / d`. A compactly supported `C¹` map `u` from `E` to a real inner product space
+satisfies `‖u‖_{p⋆} ≤ C(d, p) ‖Du‖_p`, where `C(d, p) = TauCeti.sobolevConst d p` depends on `d`
+and `p` alone. Here `‖Du‖_p` is the `Lᵖ` norm of the pointwise operator norm of the derivative
+`Du(x) : E →L[ℝ] F`; since the operator norm is at most the Hilbert–Schmidt norm, the same bound
+holds with the Hilbert–Schmidt norm of `Du` on the right. Since `1 / p⋆ ≥ 0`, the exponent relation
+forces `p ≤ d`; the genuine range is the subcritical one `p < d`, and at `p = d` it forces
+`p⋆ = 0`, where the inequality is trivial. The exponent and regularity hypotheses are those of
+Mathlib's `MeasureTheory.eLpNorm_le_eLpNorm_fderiv_of_eq_inner`, which is stated for any
+finite-dimensional normed space with an additive Haar measure and a constant depending on both;
+this version is restricted to real inner product spaces with their canonical measure `volume`. -/
+theorem eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv {u : E → F} (hu : ContDiff ℝ 1 u)
+    (h2u : HasCompactSupport u) {p p' : ℝ≥0} (hp : 1 ≤ p) (hn : 0 < finrank ℝ E)
+    (hp' : (p' : ℝ)⁻¹ = p⁻¹ - (finrank ℝ E : ℝ)⁻¹) :
+    eLpNorm u p' volume ≤ sobolevConst (finrank ℝ E) p * eLpNorm (fderiv ℝ u) p volume := by
+  -- Transport Mathlib's inequality on `ℝᵈ` along a linear isometry `ℝᵈ ≃ E`.
+  let e := (stdOrthonormalBasis ℝ E).repr.symm
+  have he : MeasurePreserving e := e.measurePreserving
+  have hv : ContDiff ℝ 1 (u ∘ e) := hu.comp e.contDiff
+  have h2v : HasCompactSupport (u ∘ e) := by
+    simpa only [LinearIsometryEquiv.coe_toHomeomorph] using
+      h2u.comp_isClosedEmbedding e.toHomeomorph.isClosedEmbedding
+  have key := eLpNorm_le_eLpNorm_fderiv_of_eq_inner volume hv h2v hp
+    (by rwa [finrank_euclideanSpace_fin]) (by rwa [finrank_euclideanSpace_fin])
+  have hvalue : eLpNorm (u ∘ e) p' volume = eLpNorm u p' volume :=
+    eLpNorm_comp_measurePreserving hu.continuous.aestronglyMeasurable he
+  have hderiv : eLpNorm (fderiv ℝ (u ∘ e)) p volume = eLpNorm (fderiv ℝ u) p volume := by
+    have hcomp : ∀ y, ‖fderiv ℝ (u ∘ e) y‖ = ‖(fderiv ℝ u ∘ e) y‖ := fun y ↦ by
+      rw [fderiv_comp y (hu.differentiable one_ne_zero (e y)) e.differentiableAt, e.fderiv,
+        Function.comp_apply]
+      exact ContinuousLinearMap.opNorm_comp_linearIsometryEquiv _ e
+    rw [← eLpNorm_comp_measurePreserving
+      (hu.continuous_fderiv one_ne_zero).aestronglyMeasurable he]
+    exact eLpNorm_congr_norm_ae (hv.continuous_fderiv one_ne_zero).aestronglyMeasurable
+      ((hu.continuous_fderiv one_ne_zero).comp e.continuous).aestronglyMeasurable
+      (.of_forall hcomp)
+  rw [hvalue, hderiv] at key
+  simpa only [sobolevConst_def] using key
 
 end TauCeti

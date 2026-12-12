@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Irreducible
+public import Mathlib.RepresentationTheory.Semisimple
 public import Mathlib.RepresentationTheory.Stabilizer
 
 /-!
@@ -17,7 +18,7 @@ Let `σ` be a ring automorphism of a semiring `A` (for instance `σ ∈ Aut(ℂ)
 `a ⊗ v ↦ σ⁻¹(a) • v`. A representation `ρ` of `G` on `V` gives the `σ`-twisted representation `ρ^σ`
 on it, with the same operators: they are additive and commute with every `σ⁻¹(a)`. The twist keeps
 the stabilizer of every vector, the invariants and the subrepresentations, so over a field it
-preserves irreducibility.
+preserves irreducibility and semisimplicity.
 
 ## Main definitions
 
@@ -36,6 +37,8 @@ preserves irreducibility.
 * `Representation.stabilizer_coeffTwist`: twisting keeps stabilizers.
 * `Representation.isIrreducible_coeffTwist_iff`: over a field, `ρ^σ` is irreducible exactly when
   `ρ` is.
+* `Representation.isSemisimpleRepresentation_coeffTwist_iff`: over a field, `ρ^σ` is semisimple
+  exactly when `ρ` is.
 
 ## References
 
@@ -176,6 +179,12 @@ theorem mem_subrepresentationCoeffTwistOrderIso_symm (W : Subrepresentation (ρ.
 theorem isIrreducible_coeffTwist_iff {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
     {σ : k ≃+* k} {ρ : Representation k G V} : IsIrreducible (ρ.coeffTwist σ) ↔ IsIrreducible ρ :=
   (subrepresentationCoeffTwistOrderIso σ ρ).isSimpleOrder_iff.symm
+
+/-- **Twisting preserves semisimplicity**, in both directions, over a field. -/
+theorem isSemisimpleRepresentation_coeffTwist_iff {k V : Type*} [Field k] [AddCommGroup V]
+    [Module k V] {σ : k ≃+* k} {ρ : Representation k G V} :
+    IsSemisimpleRepresentation (ρ.coeffTwist σ) ↔ IsSemisimpleRepresentation ρ :=
+  (subrepresentationCoeffTwistOrderIso σ ρ).complementedLattice_iff.symm
 
 variable (σ) in
 /-- The intertwining map `ρ^σ → ρ'^σ` with the same underlying function as `f : ρ → ρ'`. -/

@@ -9,8 +9,14 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StrongType
+public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import Mathlib.MeasureTheory.Group.Integral
+import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.ChangeOfVariables
+import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
+import TauCeti.MeasureTheory.Integral.CalderonZygmund.Commutator
 
 /-!
 # Calderón–Zygmund operators on a finite-dimensional inner product space
@@ -59,6 +65,23 @@ type `(p, p)` bounds (`TauCeti.exists_mul_volume_lt_enorm_le_of_hormander`,
 `TauCeti.exists_eLpNorm_le_of_hormander`) have constants depending only on `n`, `p`,
 `B` and a bound for `‖T‖`, so they hold uniformly over families of operators.
 
+The same change of coordinates carries the **Coifman–Rochberg–Weiss theorem**
+(`TauCeti.exists_eLpNorm_smul_sub_le_of_norm_sub_le_mul_rpow`) to `V`. Let `T` be given by a kernel
+`K` on every ball on which its argument vanishes, let `K` satisfy the size estimate and the
+smoothness estimate in its first variable, and let `T` be bounded in the `Lˢ` and `Lᵖ` norms for
+some `1 ≤ s < p`. For `b : V → ℝ` with `‖b‖_{BMO} ≤ M`, the BMO seminorm being taken over Euclidean
+balls, the commutator `[b, T] f = b T f - T (b f)` then satisfies `‖[b, T] f‖_p ≤ C M ‖f‖_p`
+(`TauCeti.exists_eLpNorm_smul_sub_le_of_norm_le_mul_rpow`), extends to a bounded operator on `Lᵖ` of
+norm at most `C M` (`TauCeti.exists_continuousLinearMap_apply_ae_eq_smul_sub_of_norm_le_mul_rpow`),
+and on a ball `B(x₀, r)` it is controlled by the VMO modulus of `b` at the scale `16 √n r`
+(`TauCeti.exists_eLpNorm_restrict_ball_smul_sub_le_of_norm_le_mul_rpow_of_vmoModulus_le`). The
+constant `C` depends only on `n`, `s`, `p`, `δ` and the constants of the hypotheses, so these bounds
+hold uniformly over families of operators. In coordinates the multiplier becomes `b ∘ e`, whose BMO
+seminorm and VMO modulus over cubes are at most `2 √nⁿ` times those of `b` over Euclidean balls of
+`√n` times the radius (`LipschitzWith.bmoSeminorm_comp_le_of_map_le`), and a cube of `V` on which
+the argument of `T` vanishes is a countable union of Euclidean balls, on each of which `K`
+represents `T`.
+
 ## Main declarations
 
 * `ContinuousLinearMap.exists_mul_volume_lt_enorm_le_of_norm_sub_le_mul_rpow`: an operator on
@@ -72,6 +95,12 @@ type `(p, p)` bounds (`TauCeti.exists_mul_volume_lt_enorm_le_of_hormander`,
   for `1 < p < ∞`, uniformly.
 * `TauCeti.setLIntegral_enorm_sub_le_of_norm_sub_le`: a kernel dominated by the differences of a
   translation-invariant kernel `K (x - y)` inherits Hörmander's condition from `K`.
+* `TauCeti.exists_eLpNorm_smul_sub_le_of_norm_le_mul_rpow`: the
+  Coifman–Rochberg–Weiss theorem `‖[b, T] f‖_p ≤ C ‖b‖_{BMO} ‖f‖_p` on `V`, uniformly.
+* `TauCeti.exists_continuousLinearMap_apply_ae_eq_smul_sub_of_norm_le_mul_rpow`:
+  `[b, T]` extends uniquely to a bounded operator on `Lᵖ(V)` of norm `O(‖b‖_{BMO})`.
+* `TauCeti.exists_eLpNorm_restrict_ball_smul_sub_le_of_norm_le_mul_rpow_of_vmoModulus_le`: the
+  small-radius commutator estimate on `V`.
 
 ## References
 
@@ -79,6 +108,8 @@ type `(p, p)` bounds (`TauCeti.exists_mul_volume_lt_enorm_le_of_hormander`,
 * L. Grafakos, *Classical Fourier Analysis*, Sections 5.3 and 5.4.
 * L. Hörmander, *Estimates for translation invariant operators in Lᵖ spaces*, Acta Math. **104**
   (1960), 93–140.
+* R. R. Coifman, R. Rochberg, G. Weiss, *Factorization theorems for Hardy spaces in several
+  variables*, Ann. of Math. **103** (1976), 611–635.
 -/
 
 public section
@@ -117,6 +148,10 @@ private theorem dist_coord_le (x x' : ι → ℝ) :
   rw [ENNReal.toReal_div, ENNReal.toReal_one, ENNReal.toReal_ofNat] at h
   rwa [NNReal.sqrt_eq_rpow]
 
+/-- The square root `√n` of the dimension of a nonzero coordinate space is at least `1`. -/
+private theorem one_le_sqrt_card [Nonempty ι] : 1 ≤ NNReal.sqrt (Fintype.card ι) :=
+  NNReal.one_le_sqrt.2 (by exact_mod_cast Fintype.card_pos)
+
 /-- **A standard kernel in coordinates.** If `k` satisfies the size and smoothness estimates on
 `V`, then `k` in coordinates satisfies the smoothness estimate for the sup distance on `ι → ℝ`,
 with the constant `C √n ^ δ + 2 C₀ (2 √n) ^ (n + δ)`. -/
@@ -133,7 +168,7 @@ private theorem norm_coord_sub_le [Nonempty ι] {G : Type*} [SeminormedAddGroup 
   set e := coord b
   set n : ℝ := (Fintype.card ι : ℝ)
   set L := NNReal.sqrt (Fintype.card ι)
-  have hL : 1 ≤ L := NNReal.one_le_sqrt.2 (by exact_mod_cast Fintype.card_pos)
+  have hL : 1 ≤ L := one_le_sqrt_card
   -- Euclidean distances dominate sup distances, so the size estimate holds in coordinates.
   have hsize' : ∀ x y, 0 < dist x y → ‖k (e x) (e y)‖ ≤ C₀ * dist x y ^ (-n) := fun x y hxy => by
     have h := dist_le_dist_coord b x y
@@ -162,6 +197,36 @@ private theorem norm_coord_sub_le [Nonempty ι] {G : Type*} [SeminormedAddGroup 
   exact norm_sub_le_mul_rpow_of_norm_le_mul_rpow (K := fun x y => k (e x) (e y))
     (by positivity) (by positivity) (le_mul_of_one_le_right zero_le_two hL) hsize' hsmooth h
 
+/-- **The smoothness estimate in the first variable, in coordinates.** If `k` satisfies the size
+estimate and the smoothness estimate in its first variable on `V`, then `k` in coordinates
+satisfies the smoothness estimate in its first variable for the sup distance on `ι → ℝ`, with the
+constant of `norm_coord_sub_le`. -/
+private theorem norm_coord_sub_coord_le [Nonempty ι] {G : Type*} [SeminormedAddGroup G]
+    {k : V → V → G} {C₀ C : ℝ≥0} {δ : ℝ} (hδ : 0 ≤ δ)
+    (hsize : ∀ x y, x ≠ y → ‖k x y‖ ≤ C₀ * dist x y ^ (-(Fintype.card ι : ℝ)))
+    (hk : ∀ x x' y, 2 * dist x x' < dist y x' →
+      ‖k x y - k x' y‖ ≤ C * (dist x x' ^ δ * dist y x' ^ (-(Fintype.card ι + δ))))
+    {x x' y : ι → ℝ} (h : 2 * dist x x' < dist y x') :
+    ‖k (coord b x) (coord b y) - k (coord b x') (coord b y)‖ ≤
+      (C * NNReal.sqrt (Fintype.card ι) ^ δ +
+          2 * C₀ * (2 * NNReal.sqrt (Fintype.card ι)) ^ (Fintype.card ι + δ) : ℝ≥0) *
+        (dist x x' ^ δ * dist y x' ^ (-(Fintype.card ι + δ))) :=
+  norm_coord_sub_le b (k := fun x y => k y x) hδ
+    (fun x y hxy => by simpa only [dist_comm] using hsize y x hxy.symm)
+    (fun x y y' h => hk y y' x h) h
+
+private theorem lipschitzWith_coord :
+    LipschitzWith (NNReal.sqrt (Fintype.card ι)) (coord b) :=
+  LipschitzWith.of_dist_le_mul (dist_coord_le b)
+
+/-- The coordinate map carries the sup-distance ball `B(e⁻¹ x₀, r)` onto a set containing the
+Euclidean ball `B(x₀, r)`. -/
+private theorem preimage_ball_subset_ball_coord_symm (x₀ : V) (r : ℝ) :
+    coord b ⁻¹' ball x₀ r ⊆ ball ((coord b).symm x₀) r := fun z hz => by
+  have h := dist_le_dist_coord b z ((coord b).symm x₀)
+  rw [MeasurableEquiv.apply_symm_apply] at h
+  exact mem_ball.2 (h.trans_lt hz)
+
 variable [FiniteDimensional ℝ V]
 
 private theorem measurePreserving_coord : MeasurePreserving (coord b) :=
@@ -187,6 +252,45 @@ private theorem eLpNorm_lpCoord {E : Type*} [NormedAddCommGroup E] [NormedSpace 
     eLpNorm (lpCoord b E f) p volume = eLpNorm f p volume :=
   (eLpNorm_congr_ae (coeFn_lpCoord b f)).trans
     (eLpNorm_comp_measurePreserving (Lp.aestronglyMeasurable f) (measurePreserving_coord b))
+
+/-- The Euclidean ball `B(e c, √n s)` has measure at most `√nⁿ` times that of the sup-distance
+ball `B(c, s)`, since its preimage under the coordinate map lies in the sup-distance ball
+`B(c, √n s)`. -/
+private theorem volume_ball_coord_le [Nonempty ι] (c : ι → ℝ) (s : ℝ) :
+    volume (ball (coord b c) (NNReal.sqrt (Fintype.card ι) * s)) ≤
+      ((NNReal.sqrt (Fintype.card ι) ^ Fintype.card ι : ℝ≥0) : ℝ≥0∞) * volume (ball c s) := by
+  have hL : 0 < (NNReal.sqrt (Fintype.card ι) : ℝ) :=
+    NNReal.coe_pos.2 (zero_lt_one.trans_le one_le_sqrt_card)
+  rw [← (measurePreserving_coord b).measure_preimage measurableSet_ball.nullMeasurableSet]
+  calc volume (coord b ⁻¹' ball (coord b c) (NNReal.sqrt (Fintype.card ι) * s))
+      ≤ volume (ball c (NNReal.sqrt (Fintype.card ι) * s)) :=
+        measure_mono fun z hz => (dist_le_dist_coord b z c).trans_lt hz
+    _ = _ := by
+        rw [Measure.addHaar_ball_mul_of_pos _ _ hL, Measure.addHaar_ball_center volume c,
+          Module.finrank_fintype_fun_eq_card, ENNReal.ofReal_pow NNReal.zero_le_coe,
+          ENNReal.ofReal_coe_nnreal, ENNReal.coe_pow]
+
+/-- Mean oscillation in coordinates: `η_{f ∘ e}(r) ≤ 2 √nⁿ η_f(√n r)`. -/
+private theorem vmoModulus_comp_coord_le [Nonempty ι] {f : V → ℝ}
+    (hf : AEStronglyMeasurable f volume) (r : ℝ) :
+    vmoModulus (f ∘ coord b) volume r ≤
+      2 * ((NNReal.sqrt (Fintype.card ι) ^ Fintype.card ι : ℝ≥0) : ℝ≥0∞) *
+        vmoModulus f volume (NNReal.sqrt (Fintype.card ι) * r) := by
+  have hL : NNReal.sqrt (Fintype.card ι) ≠ 0 := (zero_lt_one.trans_le one_le_sqrt_card).ne'
+  simpa using (lipschitzWith_coord b).vmoModulus_comp_le_of_map_le (K := 1) hL
+    (by rw [(measurePreserving_coord b).map_eq, one_smul])
+    (fun c s _ => volume_ball_coord_le b c s) hf r
+
+/-- The BMO seminorm in coordinates: `‖f ∘ e‖_{BMO} ≤ 2 √nⁿ ‖f‖_{BMO}`. -/
+private theorem bmoSeminorm_comp_coord_le [Nonempty ι] {f : V → ℝ}
+    (hf : AEStronglyMeasurable f volume) :
+    bmoSeminorm (f ∘ coord b) volume ≤
+      2 * ((NNReal.sqrt (Fintype.card ι) ^ Fintype.card ι : ℝ≥0) : ℝ≥0∞) *
+        bmoSeminorm f volume := by
+  have hL : NNReal.sqrt (Fintype.card ι) ≠ 0 := (zero_lt_one.trans_le one_le_sqrt_card).ne'
+  simpa using (lipschitzWith_coord b).bmoSeminorm_comp_le_of_map_le (K := 1) hL
+    (by rw [(measurePreserving_coord b).map_eq, one_smul])
+    (fun c s _ => volume_ball_coord_le b c s) hf
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F]
@@ -216,6 +320,25 @@ private theorem adjoint_coordConj {H K : Type*} [NormedAddCommGroup H] [InnerPro
   simp only [coordConj, adjoint_comp, LinearIsometryEquiv.adjoint_eq_symm,
     LinearIsometryEquiv.symm_symm, comp_assoc]
 
+/-- **The kernel representation on a set in coordinates.** If `T` is given by the kernel `k`
+almost everywhere on `W` for the argument `f ∘ e⁻¹`, then `T` in coordinates is given by `k` in
+coordinates almost everywhere on `e⁻¹ W`. -/
+private theorem coordConj_ae_eq_integral_of_mem
+    (T : Lp E 2 (volume : Measure V) →L[ℝ] Lp F 2 (volume : Measure V)) {k : V → V → E →L[ℝ] F}
+    (f : Lp E 2 (volume : Measure (ι → ℝ))) {W : Set V}
+    (hW : ∀ᵐ v, v ∈ W → T ((lpCoord b E).symm f) v = ∫ z, k v z ((lpCoord b E).symm f z)) :
+    ∀ᵐ x, coord b x ∈ W → coordConj b T f x = ∫ z, k (coord b x) (coord b z) (f z) := by
+  set e := coord b
+  have he := measurePreserving_coord b
+  set g := (lpCoord b E).symm f
+  have hge : g ∘ e =ᵐ[volume] f := by
+    filter_upwards [he.quasiMeasurePreserving.ae_eq_comp (coeFn_lpCoord_symm b f)] with x hx
+    simpa using hx
+  filter_upwards [coeFn_lpCoord b (T g), he.quasiMeasurePreserving.ae hW] with x hx hrepx hxW
+  rw [coordConj_apply, hx, Function.comp_apply, hrepx hxW,
+    ← he.integral_comp' (fun z => k (e x) z (g z))]
+  exact integral_congr_ae (hge.mono fun z hz => congrArg (k (e x) (e z)) hz)
+
 /-- **The kernel representation in coordinates.** If `T` is given by the kernel `k` off compact
 sets, then `T` in coordinates is given by `k` in coordinates off sup-distance balls. -/
 private theorem coordConj_ae_eq_integral
@@ -228,23 +351,16 @@ private theorem coordConj_ae_eq_integral
   set e := coord b
   have he := measurePreserving_coord b
   set g := (lpCoord b E).symm f
-  have hg := coeFn_lpCoord_symm b f
   -- `g = f ∘ e⁻¹` vanishes off the compact image of the ball.
   have hs : IsCompact (e '' closedBall y r) :=
     (isCompact_closedBall y r).image (continuous_coord b)
   have hgs : ∀ᵐ v, v ∉ e '' closedBall y r → g v = 0 := by
-    filter_upwards [hg, he.symm.quasiMeasurePreserving.ae hf] with v hv hv' hvs
+    filter_upwards [coeFn_lpCoord_symm b f, he.symm.quasiMeasurePreserving.ae hf] with v hv hv' hvs
     rw [hv]
     exact hv' fun hmem => hvs ⟨e.symm v, hmem, e.apply_symm_apply v⟩
-  have hge : g ∘ e =ᵐ[volume] f := by
-    filter_upwards [he.quasiMeasurePreserving.ae_eq_comp hg] with x hx
-    simpa using hx
-  filter_upwards [coeFn_lpCoord b (T g), he.quasiMeasurePreserving.ae (hrep g _ hs hgs)]
-    with x hx hrepx hxr
-  rw [coordConj_apply, hx, Function.comp_apply,
-    hrepx fun ⟨z, hz, hzx⟩ => hxr (e.injective hzx ▸ hz),
-    ← he.integral_comp' (fun z => k (e x) z (g z))]
-  exact integral_congr_ae (hge.mono fun z hz => congrArg (k (e x) (e z)) hz)
+  filter_upwards [coordConj_ae_eq_integral_of_mem b T f (W := (e '' closedBall y r)ᶜ)
+    (hrep g _ hs hgs)] with x hx hxr
+  exact hx fun ⟨z, hz, hzx⟩ => hxr (e.injective hzx ▸ hz)
 
 /-- Conjugating by the coordinate map preserves the operator norm. -/
 private theorem enorm_coordConj
@@ -276,6 +392,135 @@ private theorem mul_volume_lt_enorm_le_of_coordConj
     rw [← eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable _),
       ← eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable _), eLpNorm_lpCoord]
   rwa [hlevel, hnorm] at h
+
+/-- **The kernel representation on balls in coordinates.** If `T` is given by the kernel `k` on
+every ball on which its argument vanishes, then `T` in coordinates is given by `k` in coordinates
+on every sup-distance ball on which its argument vanishes. The image `U` of such a ball is the
+union of the Euclidean balls contained in it. -/
+private theorem coordConj_ae_eq_integral_of_ball
+    (T : Lp E 2 (volume : Measure V) →L[ℝ] Lp F 2 (volume : Measure V)) {k : V → V → E →L[ℝ] F}
+    (hrep : ∀ (f : Lp E 2 (volume : Measure V)) (y : V) (ρ : ℝ),
+      (∀ᵐ z, z ∈ ball y ρ → f z = 0) → ∀ᵐ x, x ∈ ball y ρ → T f x = ∫ z, k x z (f z))
+    (f : Lp E 2 (volume : Measure (ι → ℝ))) (y : ι → ℝ) (ρ : ℝ)
+    (hf : ∀ᵐ z, z ∈ ball y ρ → f z = 0) :
+    ∀ᵐ x, x ∈ ball y ρ → coordConj b T f x = ∫ z, k (coord b x) (coord b z) (f z) := by
+  set e := coord b
+  have he := measurePreserving_coord b
+  set g := (lpCoord b E).symm f
+  set U : Set V := e.symm ⁻¹' ball y ρ
+  -- Every point of `U` is the centre of a Euclidean ball contained in `U`.
+  have hball : ∀ v ∈ U, ∃ r, 0 < r ∧ ball v r ⊆ U := fun v hv => by
+    refine ⟨ρ - dist (e.symm v) y, sub_pos.2 (mem_ball.1 (mem_preimage.1 hv)), fun w hw => ?_⟩
+    have h₁ := dist_le_dist_coord b (e.symm w) (e.symm v)
+    simp only [e, MeasurableEquiv.apply_symm_apply] at h₁
+    refine mem_preimage.2 (mem_ball.2 ?_)
+    linarith [dist_triangle (e.symm w) (e.symm v) y, mem_ball.1 hw]
+  -- `g = f ∘ e⁻¹` vanishes on `U`, so `T g` is given by `k` on each of these balls, and hence on
+  -- their union `U`.
+  have hgU : ∀ᵐ v, v ∈ U → g v = 0 := by
+    filter_upwards [coeFn_lpCoord_symm b f, he.symm.quasiMeasurePreserving.ae hf] with v hv hv' hvU
+    rw [hv]
+    exact hv' hvU
+  have hTU : ∀ᵐ v, v ∈ U → T g v = ∫ z, k v z (g z) := by
+    rw [← ae_restrict_iff' (e.symm.measurable measurableSet_ball)]
+    refine ae_restrict_of_subset_iUnion_isOpen
+      (t := fun c : {c : V × ℝ // ball c.1 c.2 ⊆ U} => ball c.val.1 c.val.2)
+      (fun _ => isOpen_ball) (fun v hv => ?_) fun c => (ae_restrict_iff' measurableSet_ball).2
+        (hrep g c.val.1 c.val.2 (hgU.mono fun v hv hvc => hv (c.property hvc)))
+    obtain ⟨r, hr, hrU⟩ := hball v hv
+    exact mem_iUnion.2 ⟨⟨(v, r), hrU⟩, mem_ball_self hr⟩
+  filter_upwards [coordConj_ae_eq_integral_of_mem b T f hTU] with x hx hxr
+  exact hx (mem_preimage.2 (by simpa only [e, MeasurableEquiv.symm_apply_apply] using hxr))
+
+/-- A bound `‖T h‖_q ≤ B ‖h‖_q` for `T` on `L²(V)` holds for `T` in coordinates, with the same
+constant. -/
+private theorem eLpNorm_coordConj_le
+    (T : Lp E 2 (volume : Measure V) →L[ℝ] Lp F 2 (volume : Measure V)) {q B : ℝ≥0∞}
+    (hT : ∀ h : Lp E 2 (volume : Measure V), eLpNorm (T h) q volume ≤ B * eLpNorm h q volume)
+    (h : Lp E 2 (volume : Measure (ι → ℝ))) :
+    eLpNorm (coordConj b T h) q volume ≤ B * eLpNorm h q volume := by
+  have := hT ((lpCoord b E).symm h)
+  rwa [← eLpNorm_lpCoord b (T _), ← eLpNorm_lpCoord b ((lpCoord b E).symm h),
+    LinearIsometryEquiv.apply_symm_apply] at this
+
+/-- **The hypotheses of the commutator theorems in coordinates.** Let `T` be given on balls by a
+kernel `k` with the size estimate and the smoothness estimate in its first variable, and bounded in
+the `Lˢ` and `Lᵖ` norms. Then `T` in coordinates is given on sup-distance balls by `k` in
+coordinates, which is measurable in its second variable and satisfies the smoothness estimate in its
+first variable for the sup distance, and `T` in coordinates has the same `Lˢ` and `Lᵖ` bounds. -/
+private theorem coordConj_commutator_hyps [Nonempty ι]
+    (T : Lp E 2 (volume : Measure V) →L[ℝ] Lp F 2 (volume : Measure V)) {k : V → V → E →L[ℝ] F}
+    (hkm : ∀ x, AEStronglyMeasurable (k x) volume) {C₀ C : ℝ≥0} {δ : ℝ} (hδ : 0 ≤ δ)
+    (hsize : ∀ x y, x ≠ y → ‖k x y‖ ≤ C₀ * dist x y ^ (-(Module.finrank ℝ V : ℝ)))
+    (hk : ∀ x x' y, 2 * dist x x' < dist y x' →
+      ‖k x y - k x' y‖ ≤ C * (dist x x' ^ δ * dist y x' ^ (-(Module.finrank ℝ V + δ))))
+    (hrep : ∀ (h : Lp E 2 (volume : Measure V)) (y : V) (ρ : ℝ),
+      (∀ᵐ z, z ∈ ball y ρ → h z = 0) → ∀ᵐ x, x ∈ ball y ρ → T h x = ∫ z, k x z (h z))
+    {s p : ℝ≥0∞} {A Aₚ : ℝ≥0}
+    (hTs : ∀ h : Lp E 2 (volume : Measure V), eLpNorm (T h) s volume ≤ A * eLpNorm h s volume)
+    (hTp : ∀ h : Lp E 2 (volume : Measure V), eLpNorm (T h) p volume ≤ Aₚ * eLpNorm h p volume) :
+    (∀ x, AEStronglyMeasurable (fun y => k (coord b x) (coord b y)) volume) ∧
+    (∀ x x' y, 2 * dist x x' < dist y x' →
+      ‖k (coord b x) (coord b y) - k (coord b x') (coord b y)‖ ≤
+        (C * NNReal.sqrt (Fintype.card ι) ^ δ +
+            2 * C₀ * (2 * NNReal.sqrt (Fintype.card ι)) ^ (Fintype.card ι + δ) : ℝ≥0) *
+          (dist x x' ^ δ * dist y x' ^ (-(Fintype.card ι + δ)))) ∧
+    (∀ (h : Lp E 2 (volume : Measure (ι → ℝ))) (y : ι → ℝ) (ρ : ℝ),
+      (∀ᵐ z, z ∈ ball y ρ → h z = 0) →
+        ∀ᵐ x, x ∈ ball y ρ → coordConj b T h x = ∫ z, k (coord b x) (coord b z) (h z)) ∧
+    (∀ h, eLpNorm (coordConj b T h) s volume ≤ A * eLpNorm h s volume) ∧
+    (∀ h, eLpNorm (coordConj b T h) p volume ≤ Aₚ * eLpNorm h p volume) := by
+  rw [Module.finrank_eq_card_basis b.toBasis] at hsize hk
+  exact ⟨fun x => (hkm (coord b x)).comp_measurePreserving (measurePreserving_coord b),
+    fun x x' y hxy => norm_coord_sub_coord_le b hδ hsize hk hxy,
+    coordConj_ae_eq_integral_of_ball b T hrep, eLpNorm_coordConj_le b T hTs,
+    eLpNorm_coordConj_le b T hTp⟩
+
+/-- If `g = β f` on `V`, then `g = (β ∘ e) f` in coordinates. -/
+private theorem coeFn_lpCoord_ae_eq_smul {β : V → ℝ} {f g : Lp E 2 (volume : Measure V)}
+    (hg : g =ᵐ[volume] fun y => β y • f y) :
+    lpCoord b E g =ᵐ[volume] fun y => (β ∘ coord b) y • lpCoord b E f y := by
+  filter_upwards [coeFn_lpCoord b g, coeFn_lpCoord b f,
+    (measurePreserving_coord b).quasiMeasurePreserving.ae hg] with y h₁ h₂ h₃
+  rw [h₁, h₂]
+  exact h₃
+
+/-- The commutator `[β, T]` in coordinates is the commutator on `V` read in coordinates. -/
+private theorem smul_coordConj_sub_ae_eq
+    (T : Lp E 2 (volume : Measure V) →L[ℝ] Lp F 2 (volume : Measure V)) (β : V → ℝ)
+    (f g : Lp E 2 (volume : Measure V)) :
+    (fun y => (β ∘ coord b) y • coordConj b T (lpCoord b E f) y -
+        coordConj b T (lpCoord b E g) y) =ᵐ[volume]
+      (fun v => β v • T f v - T g v) ∘ coord b := by
+  filter_upwards [coeFn_lpCoord b (T f), coeFn_lpCoord b (T g)] with y h₁ h₂
+  simp only [coordConj_lpCoord, h₁, h₂, Function.comp_apply]
+
+/-- A function vanishing off the ball `B(x₀, r)` vanishes in coordinates off the sup-distance ball
+`B(e⁻¹ x₀, r)`. -/
+private theorem lpCoord_ae_eq_zero_of_ball {f : Lp E 2 (volume : Measure V)} {x₀ : V} {r : ℝ}
+    (hf : ∀ᵐ y, y ∉ ball x₀ r → f y = 0) :
+    ∀ᵐ y, y ∉ ball ((coord b).symm x₀) r → lpCoord b E f y = 0 := by
+  filter_upwards [coeFn_lpCoord b f, (measurePreserving_coord b).quasiMeasurePreserving.ae hf]
+    with y h₁ h₂ hy
+  rw [h₁]
+  exact h₂ fun hmem => hy (preimage_ball_subset_ball_coord_symm b x₀ r hmem)
+
+/-- The `Lᵖ` norm of the commutator `[β, T] f` on the ball `B(x₀, r)` is at most that of the
+commutator in coordinates on the sup-distance ball `B(e⁻¹ x₀, r)`. -/
+private theorem eLpNorm_restrict_ball_smul_sub_le_coordConj
+    (T : Lp E 2 (volume : Measure V) →L[ℝ] Lp F 2 (volume : Measure V)) {β : V → ℝ}
+    (hβ : AEStronglyMeasurable β volume) (f g : Lp E 2 (volume : Measure V)) (x₀ : V) (r : ℝ)
+    (q : ℝ≥0∞) :
+    eLpNorm (fun y => β y • T f y - T g y) q (volume.restrict (ball x₀ r)) ≤
+      eLpNorm (fun y => (β ∘ coord b) y • coordConj b T (lpCoord b E f) y -
+        coordConj b T (lpCoord b E g) y) q (volume.restrict (ball ((coord b).symm x₀) r)) := by
+  have he := measurePreserving_coord b
+  have hm : AEStronglyMeasurable (fun y => β y • T f y - T g y) volume :=
+    (hβ.smul (Lp.aestronglyMeasurable _)).sub (Lp.aestronglyMeasurable _)
+  rw [eLpNorm_congr_ae ((smul_coordConj_sub_ae_eq b T β f g).filter_mono ae_restrict_le),
+    ← eLpNorm_comp_measurePreserving hm.restrict (he.restrict_preimage measurableSet_ball)]
+  exact eLpNorm_mono_measure _
+    (Measure.restrict_mono (preimage_ball_subset_ball_coord_symm b x₀ r) le_rfl)
 
 variable [CompleteSpace E] [CompleteSpace F]
 
@@ -564,3 +809,214 @@ theorem _root_.TauCeti.setLIntegral_enorm_sub_le_of_norm_sub_le {G G' : Type*}
     _ ≤ ENNReal.ofReal B := ENNReal.ofReal_le_ofReal (hB h)
 
 end ContinuousLinearMap
+
+/-! ### The Coifman–Rochberg–Weiss theorem on an inner product space
+
+The commutator theorem `TauCeti.exists_eLpNorm_smul_sub_le_of_norm_sub_le_mul_rpow` is stated on
+`ι → ℝ` with the sup distance, where the sharp maximal function and the John–Nirenberg inequality
+run on cubes. In coordinates, the size estimate of the kernel extends its smoothness estimate in the
+first variable to the region the sup distance needs, the image of a cube is a countable union of
+Euclidean balls on which the kernel represents `T`, and the BMO seminorm and the VMO modulus over
+cubes are controlled by those over Euclidean balls. As on cubes, the constants depend only on the
+dimension, the exponents and the constants of the hypotheses, not on the operator. -/
+
+namespace TauCeti
+
+open ContinuousLinearMap MeasureTheory Metric Set
+open scoped ENNReal NNReal
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MeasurableSpace V]
+  [BorelSpace V] [FiniteDimensional ℝ V] {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- On a space of dimension zero, the commutator of `T` with any multiplier vanishes. -/
+private theorem smul_sub_ae_eq_zero_of_subsingleton [Subsingleton V]
+    (T : Lp E 2 (volume : Measure V) →L[ℝ] Lp F 2 (volume : Measure V)) {b : V → ℝ}
+    {f g : Lp E 2 (volume : Measure V)} (hg : g =ᵐ[volume] fun y => b y • f y) :
+    (fun y => b y • T f y - T g y) =ᵐ[volume] 0 := by
+  have hb : ∀ y, b y = b 0 := fun y => congrArg b (Subsingleton.elim y 0)
+  have hgf : g = b 0 • f := Lp.ext <| by
+    filter_upwards [hg, Lp.coeFn_smul (b 0) f] with y h₁ h₂
+    rw [h₁, h₂, Pi.smul_apply, hb y]
+  filter_upwards [Lp.coeFn_smul (b 0) (T f)] with y h
+  rw [hgf, map_smul, h, Pi.smul_apply, hb y, sub_self, Pi.zero_apply]
+
+variable [CompleteSpace F]
+
+/-- **The Coifman–Rochberg–Weiss theorem on an inner product space.** Let `V` be a
+finite-dimensional real inner product space of dimension `n`, let `1 ≤ s < p`, `δ > 0`, and let
+`A`, `Aₚ`, `C₀`, `C` be constants. There is a constant `C'`, depending only on these and `n`, with
+the following property.
+
+Let `T` be a bounded linear operator on `L²(V)` such that `T h x = ∫ k x z (h z) dz` for almost
+every `x` in any ball on which `h` vanishes, where the kernel `k` satisfies the size estimate and
+the smoothness estimate in its first variable,
+
+`‖k x y‖ ≤ C₀ ‖x - y‖ ^ (-n)` for `x ≠ y`, and
+`‖k x y - k x' y‖ ≤ C ‖x - x'‖ ^ δ ‖y - x'‖ ^ (-(n + δ))` whenever `‖y - x'‖ > 2 ‖x - x'‖`,
+
+and such that `‖T h‖_s ≤ A ‖h‖_s` and `‖T h‖_p ≤ Aₚ ‖h‖_p` for `h ∈ L²`. Let `b : V → ℝ` be almost
+everywhere strongly measurable with `‖b‖_{BMO} ≤ M`, the BMO seminorm being taken over Euclidean
+balls, and let `f, g ∈ L²` with `g = b f`. Then the commutator `[b, T] f = b T f - T g` satisfies
+
+`‖[b, T] f‖_p ≤ C' M ‖f‖_p`. -/
+theorem exists_eLpNorm_smul_sub_le_of_norm_le_mul_rpow {s p : ℝ}
+    (hs : 1 ≤ s) (hsp : s < p) (A Aₚ C₀ C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ C' : ℝ≥0, ∀ (T : Lp E 2 (volume : Measure V) →L[ℝ] Lp F 2 (volume : Measure V))
+      {k : V → V → E →L[ℝ] F}, (∀ x, AEStronglyMeasurable (k x) volume) →
+      (∀ x y, x ≠ y → ‖k x y‖ ≤ C₀ * dist x y ^ (-(Module.finrank ℝ V : ℝ))) →
+      (∀ x x' y, 2 * dist x x' < dist y x' →
+        ‖k x y - k x' y‖ ≤ C * (dist x x' ^ δ * dist y x' ^ (-(Module.finrank ℝ V + δ)))) →
+      (∀ (h : Lp E 2 (volume : Measure V)) (y : V) (ρ : ℝ),
+        (∀ᵐ z, z ∈ ball y ρ → h z = 0) → ∀ᵐ x, x ∈ ball y ρ → T h x = ∫ z, k x z (h z)) →
+      (∀ h : Lp E 2 (volume : Measure V),
+        eLpNorm (T h) (ENNReal.ofReal s) volume ≤ A * eLpNorm h (ENNReal.ofReal s) volume) →
+      (∀ h : Lp E 2 (volume : Measure V),
+        eLpNorm (T h) (ENNReal.ofReal p) volume ≤ Aₚ * eLpNorm h (ENNReal.ofReal p) volume) →
+      ∀ {b : V → ℝ} {M : ℝ≥0}, AEStronglyMeasurable b volume → bmoSeminorm b volume ≤ M →
+      ∀ f g : Lp E 2 (volume : Measure V), g =ᵐ[volume] (fun y => b y • f y) →
+        eLpNorm (fun y => b y • T f y - T g y) (ENNReal.ofReal p) volume ≤
+          C' * M * eLpNorm f (ENNReal.ofReal p) volume := by
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · refine ⟨0, fun T K _ _ _ _ _ _ b M _ _ f g hg => ?_⟩
+    rw [eLpNorm_congr_ae (smul_sub_ae_eq_zero_of_subsingleton T hg)]
+    simp
+  set ob := stdOrthonormalBasis ℝ V
+  set n := Module.finrank ℝ V
+  have : Nonempty (Fin n) := ⟨⟨0, Module.finrank_pos⟩⟩
+  set L := NNReal.sqrt (Fintype.card (Fin n))
+  obtain ⟨C₂, hC₂⟩ := exists_eLpNorm_smul_sub_le_of_norm_sub_le_mul_rpow
+    (ι := Fin n) (E := E) (F := F) hs hsp A Aₚ
+    (C * L ^ δ + 2 * C₀ * (2 * L) ^ (Fintype.card (Fin n) + δ)) hδ
+  refine ⟨C₂ * (2 * L ^ Fintype.card (Fin n)),
+    fun T k hkm hsize hk hrep hTs hTp b M hb hM f g hg => ?_⟩
+  obtain ⟨h₁, h₂, h₃, h₄, h₅⟩ := coordConj_commutator_hyps ob T hkm hδ.le hsize hk hrep hTs hTp
+  have he := measurePreserving_coord ob
+  -- In coordinates the multiplier is `b ∘ e`, with `‖b ∘ e‖_{BMO} ≤ 2 √nⁿ M`.
+  have hbe : bmoSeminorm (b ∘ coord ob) volume ≤
+      ((2 * L ^ Fintype.card (Fin n) * M : ℝ≥0) : ℝ≥0∞) := by
+    refine (bmoSeminorm_comp_coord_le ob hb).trans ?_
+    push_cast
+    gcongr
+  have h := hC₂ (coordConj ob T) (K := fun x y => k (coord ob x) (coord ob y)) h₁ h₂ h₃ h₄ h₅
+    (hb.comp_measurePreserving he) hbe (lpCoord ob E f) (lpCoord ob E g)
+    (coeFn_lpCoord_ae_eq_smul ob hg)
+  have hm : AEStronglyMeasurable (fun y => b y • T f y - T g y) volume :=
+    (hb.smul (Lp.aestronglyMeasurable _)).sub (Lp.aestronglyMeasurable _)
+  rw [eLpNorm_congr_ae (smul_coordConj_sub_ae_eq ob T b f g),
+    eLpNorm_comp_measurePreserving hm he, eLpNorm_lpCoord] at h
+  refine h.trans_eq ?_
+  push_cast
+  ring
+
+/-- **The small-radius commutator estimate on an inner product space.** Let `V` be a
+finite-dimensional real inner product space of dimension `n`, let `1 ≤ s < p`, `δ > 0`, and let `A`,
+`Aₚ`, `C₀`, `C` be constants. There is a constant `C'`, depending only on these and `n`, with the
+following property. Let `T` be an operator as in
+`TauCeti.exists_eLpNorm_smul_sub_le_of_norm_le_mul_rpow` with these constants. Then for every
+locally integrable `b : V → ℝ`, every ball `B = B(x₀, r)` and all `f, g ∈ L²` with `f` vanishing off
+`B` and `g = b f`,
+
+`‖[b, T] f‖_{Lᵖ(B)} = ‖b T f - T g‖_{Lᵖ(B)} ≤ C' η_b(16 √n r) ‖f‖_p`,
+
+where `η_b` is the VMO modulus of `b` over Euclidean balls, bounded here by `M`. For `b` of
+vanishing mean oscillation the commutator is therefore small on small balls, uniformly in their
+centre. -/
+theorem exists_eLpNorm_restrict_ball_smul_sub_le_of_norm_le_mul_rpow_of_vmoModulus_le {s p : ℝ}
+    (hs : 1 ≤ s) (hsp : s < p) (A Aₚ C₀ C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ C' : ℝ≥0, ∀ (T : Lp E 2 (volume : Measure V) →L[ℝ] Lp F 2 (volume : Measure V))
+      {k : V → V → E →L[ℝ] F}, (∀ x, AEStronglyMeasurable (k x) volume) →
+      (∀ x y, x ≠ y → ‖k x y‖ ≤ C₀ * dist x y ^ (-(Module.finrank ℝ V : ℝ))) →
+      (∀ x x' y, 2 * dist x x' < dist y x' →
+        ‖k x y - k x' y‖ ≤ C * (dist x x' ^ δ * dist y x' ^ (-(Module.finrank ℝ V + δ)))) →
+      (∀ (h : Lp E 2 (volume : Measure V)) (y : V) (ρ : ℝ),
+        (∀ᵐ z, z ∈ ball y ρ → h z = 0) → ∀ᵐ x, x ∈ ball y ρ → T h x = ∫ z, k x z (h z)) →
+      (∀ h : Lp E 2 (volume : Measure V),
+        eLpNorm (T h) (ENNReal.ofReal s) volume ≤ A * eLpNorm h (ENNReal.ofReal s) volume) →
+      (∀ h : Lp E 2 (volume : Measure V),
+        eLpNorm (T h) (ENNReal.ofReal p) volume ≤ Aₚ * eLpNorm h (ENNReal.ofReal p) volume) →
+      ∀ {b : V → ℝ} {M : ℝ≥0}, LocallyIntegrable b volume → ∀ (x₀ : V) (r : ℝ),
+      vmoModulus b volume (16 * √(Module.finrank ℝ V : ℝ) * r) ≤ M →
+      ∀ f g : Lp E 2 (volume : Measure V), (∀ᵐ y, y ∉ ball x₀ r → f y = 0) →
+      g =ᵐ[volume] (fun y => b y • f y) →
+      eLpNorm (fun y => b y • T f y - T g y) (ENNReal.ofReal p) (volume.restrict (ball x₀ r)) ≤
+        C' * M * eLpNorm f (ENNReal.ofReal p) volume := by
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · refine ⟨0, fun T K _ _ _ _ _ _ b M _ _ _ _ f g _ hg => ?_⟩
+    rw [eLpNorm_congr_ae (ae_restrict_of_ae (smul_sub_ae_eq_zero_of_subsingleton T hg))]
+    simp
+  set ob := stdOrthonormalBasis ℝ V
+  set n := Module.finrank ℝ V
+  have : Nonempty (Fin n) := ⟨⟨0, Module.finrank_pos⟩⟩
+  set L := NNReal.sqrt (Fintype.card (Fin n))
+  obtain ⟨C₂, hC₂⟩ := exists_eLpNorm_restrict_ball_smul_sub_le_of_vmoModulus_le
+    (ι := Fin n) (E := E) (F := F) hs hsp A Aₚ
+    (C * L ^ δ + 2 * C₀ * (2 * L) ^ (Fintype.card (Fin n) + δ)) hδ
+  refine ⟨C₂ * (2 * L ^ Fintype.card (Fin n)),
+    fun T k hkm hsize hk hrep hTs hTp b M hb x₀ r hM f g hf hg => ?_⟩
+  obtain ⟨h₁, h₂, h₃, h₄, h₅⟩ := coordConj_commutator_hyps ob T hkm hδ.le hsize hk hrep hTs hTp
+  have he := measurePreserving_coord ob
+  -- In coordinates the multiplier is `b ∘ e`, with `η_{b ∘ e}(16 r) ≤ 2 √nⁿ η_b(16 √n r)`.
+  have hbe : vmoModulus (b ∘ coord ob) volume (16 * r) ≤
+      ((2 * L ^ Fintype.card (Fin n) * M : ℝ≥0) : ℝ≥0∞) := by
+    refine (vmoModulus_comp_coord_le ob hb.aestronglyMeasurable (16 * r)).trans ?_
+    have hr : (L : ℝ) * (16 * r) = 16 * √(n : ℝ) * r := by
+      simp only [L, Real.coe_sqrt, Fintype.card_fin, NNReal.coe_natCast]
+      ring
+    rw [hr]
+    push_cast
+    gcongr
+  refine (eLpNorm_restrict_ball_smul_sub_le_coordConj ob T hb.aestronglyMeasurable f g x₀ r
+    _).trans ((hC₂ (coordConj ob T) (K := fun x y => k (coord ob x) (coord ob y)) h₁ h₂ h₃ h₄ h₅
+    (hb.comp_of_map_le (continuous_coord ob) (by rw [he.map_eq, one_smul]) ENNReal.one_ne_top)
+    _ r hbe (lpCoord ob E f) (lpCoord ob E g) (lpCoord_ae_eq_zero_of_ball ob hf)
+    (coeFn_lpCoord_ae_eq_smul ob hg)).trans_eq ?_)
+  rw [eLpNorm_lpCoord]
+  push_cast
+  ring
+
+/-- **The Coifman–Rochberg–Weiss theorem on `Lᵖ` of an inner product space.** Let `V` be a
+finite-dimensional real inner product space of dimension `n`, let `1 ≤ s`, let `1 ≤ p < ∞` with
+`s < p`, and let `δ > 0` and `A`, `Aₚ`, `C₀`, `C` be constants. There is a constant `C'`, depending
+only on these and `n`, with the following property. Let `T` be an operator as in
+`TauCeti.exists_eLpNorm_smul_sub_le_of_norm_le_mul_rpow` with these constants, with
+`‖T h‖_s ≤ A ‖h‖_s` and `‖T h‖_p ≤ Aₚ ‖h‖_p` for `h ∈ L²`. Let `b : V → ℝ` be almost everywhere
+strongly measurable with `‖b‖_{BMO} ≤ M`. Then the commutator `[b, T] f = b T f - T (b f)` extends
+to a bounded operator `S` on `Lᵖ` with
+
+`‖S‖ ≤ C' M`,
+
+in the sense that `S f = b T f - T g` for all `f, g ∈ L²` with `f ∈ Lᵖ` and `g = b f`. These `f`
+are dense in `Lᵖ`, so `S` is the only bounded operator on `Lᵖ` with this property. -/
+theorem exists_continuousLinearMap_apply_ae_eq_smul_sub_of_norm_le_mul_rpow {s : ℝ} (hs : 1 ≤ s)
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) (hsp : ENNReal.ofReal s < p)
+    (A Aₚ C₀ C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ C' : ℝ≥0, ∀ (T : Lp E 2 (volume : Measure V) →L[ℝ] Lp F 2 (volume : Measure V))
+      {k : V → V → E →L[ℝ] F}, (∀ x, AEStronglyMeasurable (k x) volume) →
+      (∀ x y, x ≠ y → ‖k x y‖ ≤ C₀ * dist x y ^ (-(Module.finrank ℝ V : ℝ))) →
+      (∀ x x' y, 2 * dist x x' < dist y x' →
+        ‖k x y - k x' y‖ ≤ C * (dist x x' ^ δ * dist y x' ^ (-(Module.finrank ℝ V + δ)))) →
+      (∀ (h : Lp E 2 (volume : Measure V)) (y : V) (ρ : ℝ),
+        (∀ᵐ z, z ∈ ball y ρ → h z = 0) → ∀ᵐ x, x ∈ ball y ρ → T h x = ∫ z, k x z (h z)) →
+      (∀ h : Lp E 2 (volume : Measure V),
+        eLpNorm (T h) (ENNReal.ofReal s) volume ≤ A * eLpNorm h (ENNReal.ofReal s) volume) →
+      (∀ h : Lp E 2 (volume : Measure V), eLpNorm (T h) p volume ≤ Aₚ * eLpNorm h p volume) →
+      ∀ {b : V → ℝ} {M : ℝ≥0}, AEStronglyMeasurable b volume → bmoSeminorm b volume ≤ M →
+      ∃ S : Lp E p (volume : Measure V) →L[ℝ] Lp F p volume, ‖S‖ ≤ C' * M ∧
+        (∀ (f g : Lp E 2 (volume : Measure V)) (hf : MemLp f p volume),
+          g =ᵐ[volume] (fun y => b y • f y) →
+            S (hf.toLp f) =ᵐ[volume] fun y => b y • T f y - T g y) ∧
+        ∀ S' : Lp E p (volume : Measure V) →L[ℝ] Lp F p volume,
+          (∀ (f g : Lp E 2 (volume : Measure V)) (hf : MemLp f p volume),
+            g =ᵐ[volume] (fun y => b y • f y) →
+              S' (hf.toLp f) =ᵐ[volume] fun y => b y • T f y - T g y) → S' = S := by
+  have hp' : ENNReal.ofReal p.toReal = p := ENNReal.ofReal_toReal hp
+  obtain ⟨C', hC'⟩ := exists_eLpNorm_smul_sub_le_of_norm_le_mul_rpow
+    (V := V) (E := E) (F := F) hs ((ENNReal.ofReal_lt_iff_lt_toReal (by linarith) hp).1 hsp)
+    A Aₚ C₀ C hδ
+  refine ⟨C', fun T k hkm hsize hk hrep hTs hTp b M hb hM => ?_⟩
+  refine T.exists_continuousLinearMap_apply_ae_eq_smul_sub hb hp (B := C' * M) fun f g _ hg => ?_
+  have := hC' T hkm hsize hk hrep hTs (by rwa [hp']) hb hM f g hg
+  rwa [hp', ← ENNReal.coe_mul] at this
+
+end TauCeti

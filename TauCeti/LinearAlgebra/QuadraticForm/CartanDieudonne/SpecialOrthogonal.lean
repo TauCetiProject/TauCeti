@@ -40,9 +40,9 @@ open TauCeti.QuadraticMap
 universe u v
 
 variable {K : Type u} {V : Type v} [Field K] [AddCommGroup V] [Module K V]
-  [FiniteDimensional K V]
 
-/-- The product of two reflections, as an element of the special orthogonal group. -/
+/-- The product of two reflections, as an element of the special orthogonal group. The space need
+not be finite-dimensional: on a module that is not finite, Mathlib's determinant is `1`. -/
 noncomputable def reflectionPairSpecialOrthogonal
     (Q : QuadraticForm K V) (u v : V) [Invertible (Q u)] [Invertible (Q v)] :
     specialOrthogonalGroup Q :=
@@ -51,7 +51,10 @@ noncomputable def reflectionPairSpecialOrthogonal
     constructor
     · exact (orthogonalGroup Q).mul_mem (reflectionOrthogonal Q u).property
         (reflectionOrthogonal Q v).property
-    · simp⟩
+    · by_cases hV : Module.Finite K V
+      · simp
+      · exact Units.ext <| (LinearEquiv.coe_det _).trans
+          (LinearMap.det_eq_one_of_not_module_finite hV _)⟩
 
 /-- The underlying orthogonal isometry of a pair of reflections. -/
 @[simp] theorem reflectionPairSpecialOrthogonal_toOrthogonal

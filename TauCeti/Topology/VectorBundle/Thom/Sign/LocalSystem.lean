@@ -78,6 +78,20 @@ theorem thomPairSignLocalSystem_def :
         ⟨π F E, FiberBundle.continuous_proj F E⟩).obj (signLocalSystem F E R hι) :=
   (rfl)
 
+/-- Transport along `TauCeti.thomPairSignLocalSystem_def`, pulled back along any map into the total
+space, does not change an element of a fibre. It is private because its statement identifies the
+fibres of `thomPairSignLocalSystem` with those of the pull-back by unfolding the definition, which
+is not exposed; files that use it import this one with `import all`. -/
+private theorem pullback_map_eqToHom_thomPairSignLocalSystem_app_apply {Y : TopCat.{w}}
+    (f : C(Y, TopCat.of (TotalSpace F E))) (v : FundamentalGroupoid Y)
+    (z : ((LocalCoefficientSystem.pullback f).obj (thomPairSignLocalSystem F E R hι)).obj v) :
+    ((LocalCoefficientSystem.pullback f).map (eqToHom (thomPairSignLocalSystem_def hι))).app v z =
+      z := by
+  rw [LocalCoefficientSystem.pullback_map_app, eqToHom_app]
+  -- The two sides of the transport are the same fibre once `thomPairSignLocalSystem` is unfolded.
+  erw [eqToHom_refl]
+  rfl
+
 /-- The fibres of the pulled-back orientation system are fibres of `o(E)`, so they are projective.
 -/
 instance projective_thomPairSignLocalSystem_obj (v : FundamentalGroupoid (thomPair F E).fst) :
@@ -126,7 +140,6 @@ def fiberThomPairSignLocalSystemIso (b : B) (o : Orientation ℝ (E b) ι) :
 /-- Evaluating `TauCeti.fiberThomPairSignLocalSystemIso` at a point `v` of the fibre pair evaluates
 the fibre of `o(E)` at the orientation `o` (after rewriting along
 `TauCeti.thomPairSignLocalSystem_def`). -/
-@[simp]
 theorem fiberThomPairSignLocalSystemIso_hom_app_apply (b : B) (o : Orientation ℝ (E b) ι)
     (v : FundamentalGroupoid
       (TopPair.ofSubset (X := TopCat.of (E b)) ({0}ᶜ : Set (E b))).fst)

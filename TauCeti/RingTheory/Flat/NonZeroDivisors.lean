@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.Flat.TorsionFree
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.RingHom.Flat
 
+import TauCeti.RingTheory.Flat.TorsionFree
+
 /-!
 # Nonzerodivisors in flat algebras
 
@@ -63,8 +65,8 @@ torsion-free modules are flat. -/
 theorem of_algebraMap_injective_of_isBezout [IsBezout R] [IsDomain A]
     (h : Function.Injective (algebraMap R A)) : Flat R A := by
   have : IsDomain R := h.isDomain (algebraMap R A)
-  rwa [flat_iff_torsion_eq_bot_of_isBezout, ← Submodule.isTorsionFree_iff_torsion_eq_bot,
-    isTorsionFree_iff_algebraMap_injective]
+  have : Module.IsTorsionFree R A := isTorsionFree_iff_algebraMap_injective.mpr h
+  infer_instance
 
 /-- The quotient `R ⧸ I` by a proper ideal `I` containing a nonzerodivisor `r` is not flat over
 `R`: the nonzerodivisor `r` would map to a nonzerodivisor of `R ⧸ I`, but it maps to zero in this

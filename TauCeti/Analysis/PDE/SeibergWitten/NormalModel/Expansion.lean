@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.FlatWeitzenbock
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Basic
 import TauCeti.Analysis.Calculus.Deriv.Mul
+import TauCeti.Analysis.PDE.SeibergWitten.Rescaling
 
 /-!
 # The exact quadratic expansion of the flat limiting Seiberg–Witten equations
@@ -66,6 +67,9 @@ Taubes's gluing construction.
 
 * `TauCeti.SeibergWitten.flatCurvature`: the curvature side `F + ⋆F + q(ψ) / 2` of the flat
   limiting curvature equation.
+* `TauCeti.SeibergWitten.cliffordMulL`: Clifford multiplication `(β, φ) ↦ i c(β) φ`, the flat
+  Dirac operator of constant fields, as a continuous real-bilinear map
+  (`TauCeti.SeibergWitten.flatDirac_const_eq_cliffordMulL`).
 
 ## Main results
 
@@ -74,6 +78,8 @@ Taubes's gluing construction.
 * `TauCeti.SeibergWitten.hasDerivAt_flatDirac_add_smul`,
   `TauCeti.SeibergWitten.hasDerivAt_flatCurvature_add_smul`: the deformation rows of the normal
   model are the first variations of the flat limiting equations.
+* `TauCeti.SeibergWitten.flatCurvature_comp_add_smul`: the curvature side of the flat limiting
+  equations under affine dilations.
 * `TauCeti.SeibergWitten.norm_flatDirac_sub_flatDeformationDirac_sub_le`,
   `TauCeti.SeibergWitten.norm_flatCurvature_sub_flatDeformationCurvature_sub_le`: the pointwise
   quadratic estimates on the nonlinear parts of the two rows.
@@ -233,6 +239,44 @@ theorem norm_flatDirac_sub_flatDeformationDirac_sub_le [FiniteDimensional ℂ W]
   rw [h, ← Submodule.norm_coe (ζ₁ x), ← Submodule.norm_coe (ζ₁ x - ζ₂ x), Submodule.coe_sub]
   exact norm_flatDirac_const_sub_flatDirac_const_le ρ hQ hρ b₁ b₂ _ _
 
+section CliffordMul
+
+variable [FiniteDimensional ℂ W]
+
+variable (o ρ) in
+/-- Clifford multiplication `(β, φ) ↦ i c(β) φ` of a positive spinor by a covector, as a
+continuous real-bilinear map: the flat Dirac operator of the constant fields `β` and `φ`. -/
+def cliffordMulL :
+    (V [⋀^Fin 1]→L[ℝ] ℝ) →L[ℝ] positiveHalfSpinors o ρ →L[ℝ] W :=
+  LinearMap.toContinuousBilinearMap <| LinearMap.mk₂ ℝ
+    (fun β (φ : positiveHalfSpinors o ρ) ↦ flatDirac ρ (fun _ ↦ β) (fun _ ↦ (φ : W)) 0)
+    (fun β₁ β₂ φ ↦ flatDirac_add_connection ρ (fun _ ↦ β₁) (fun _ ↦ β₂) _ 0)
+    (fun c β φ ↦ flatDirac_smul_connection_const (b := fun _ ↦ β) ρ c _)
+    (fun β φ₁ φ₂ ↦ by
+      simp only [Submodule.coe_add]
+      exact flatDirac_add ρ (differentiableAt_const _) (differentiableAt_const _))
+    (fun c β φ ↦ by
+      simp only [Submodule.coe_smul_of_tower, ← Complex.coe_smul]
+      exact flatDirac_smul ρ (c : ℂ))
+
+/-- `cliffordMulL` is the Clifford multiplication `i c(β) φ`, with the covector `β` read as a
+vector through the inner product. -/
+theorem cliffordMulL_apply (β : V [⋀^Fin 1]→L[ℝ] ℝ) (φ : positiveHalfSpinors o ρ) :
+    cliffordMulL o ρ β φ = I • ρ (ι Q ((InnerProductSpace.toDual ℝ V).symm
+      ((ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := V) (F := ℝ)
+        (0 : Fin 1)).symm β))) (φ : W) := by
+  rw [cliffordMulL, LinearMap.toContinuousBilinearMap_apply, LinearMap.mk₂_apply,
+    flatDirac_const_eq_smul_ι]
+
+/-- The flat Dirac operator of a constant field `φ` for the connection `b` at `x` is the Clifford
+multiplication `i c(b x) φ`. -/
+theorem flatDirac_const_eq_cliffordMulL (b : V → V [⋀^Fin 1]→L[ℝ] ℝ)
+    (φ : positiveHalfSpinors o ρ) (x : V) :
+    flatDirac ρ b (fun _ ↦ (φ : W)) x = cliffordMulL o ρ (b x) φ := by
+  rw [cliffordMulL_apply, flatDirac_const_eq_smul_ι]
+
+end CliffordMul
+
 end Dirac
 
 /-! ### The curvature row -/
@@ -267,6 +311,21 @@ theorem flatCurvature_eq_iff (ω : ⋀[ℝ]^2 V) :
           o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b x)) =
         (8⁻¹ : ℝ) • ω - (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ψ x) : ⋀[ℝ]^2 V) := by
   rw [flatCurvature_def, eq_sub_iff_add_eq]
+
+variable (o ρ) in
+/-- **The curvature side of the flat limiting equations under an affine dilation.** Pulling a pair
+`(b, ψ)` back along `z ↦ x₀ + c • z` multiplies the curvature `F = -db` by `c²` and leaves the
+quadratic term alone: the curvature side `F + ⋆F + q(ψ) / 2` at `y` becomes
+`c² (F + ⋆F) + q(ψ) / 2` evaluated at `x₀ + c • y`. For `c = h` and `r = 1 / (2 h²)` this is the
+curvature side of the large-parameter equation at parameter `r`, multiplied by `h²`. -/
+theorem flatCurvature_comp_add_smul (x₀ : V) (c : ℝ) (b : V → V [⋀^Fin 1]→L[ℝ] ℝ)
+    (ψ : V → positiveHalfSpinors o ρ) (y : V) :
+    flatCurvature o ρ hkl (fun z ↦ c • b (x₀ + c • z)) (fun z ↦ ψ (x₀ + c • z)) y =
+      c ^ 2 • ((alternatingFormEquiv V 2).symm (-extDeriv b (x₀ + c • y)) +
+          o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b (x₀ + c • y)))) +
+        (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ψ (x₀ + c • y)) : ⋀[ℝ]^2 V) := by
+  rw [flatCurvature_def, alternatingFormEquiv_symm_neg_extDeriv_comp_add_smul, map_smul,
+    smul_add]
 
 /-- The curvature side of the flat limiting curvature equation is self-dual. -/
 @[simp]

@@ -184,8 +184,7 @@ theorem _root_.ContDiffOn.verticalIntegrable_inv_smul_mellin {f : ℝ → E}
   refine ((integrable_inv_one_add_sq.const_mul K).mono' ?_ (Filter.Eventually.of_forall
     fun t ↦ ?_))
   · exact (((by fun_prop : Continuous fun t : ℝ ↦ (σ : ℂ) + t * Complex.I).inv₀ hs0).smul
-      (((hf.continuousOn.locallyIntegrableOn
-        measurableSet_Ioi).differentiable_mellin_of_isCompact_tsupport_inter_Ioi hc).continuous.comp
+      (hc.differentiable_mellin_of_tsupport_inter_Ioi.continuous.comp
       (by fun_prop))).aestronglyMeasurable
   · set s : ℂ := (σ : ℂ) + t * Complex.I
     have hm : (1 + |t|) * ‖mellin f s‖ ≤ C := by simpa [s] using hC s (by simp [s])

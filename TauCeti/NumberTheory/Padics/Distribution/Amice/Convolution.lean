@@ -211,7 +211,6 @@ ultrametric normed `ℚ_p`-algebra, the Amice transform is a `K`-algebra isomorp
 noncomputable def amiceTransformAlgEquiv :
     LocallyAnalyticDistribution p K ≃ₐ[K] PowerSeries.OnOpenDisc.subring K 1 :=
   AlgEquiv.ofLinearEquiv amiceTransformEquiv
-    (Subtype.ext <| by simp)
     fun _ _ ↦ Subtype.ext <| by simp
 
 /-- The underlying power series of `amiceTransformAlgEquiv μ` is `amiceTransform μ`. -/

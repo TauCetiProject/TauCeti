@@ -7,9 +7,14 @@ module
 
 public import Mathlib.Algebra.CharZero.Infinite
 public import Mathlib.NumberTheory.NumberField.Basic
+public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
+public import Mathlib.RingTheory.Frobenius
 public import Mathlib.RingTheory.Ideal.Int
 public import TauCeti.NumberTheory.RamificationInertia.Galois
 public import TauCeti.NumberTheory.RamificationInertia.Splitting
+import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.NumberField.Ideal.AdicCompletion
 
 /-!
 # Complete splitting in number fields
@@ -30,8 +35,15 @@ when `K = ℚ`, the rational integers. This is the count form of the fundamental
 Equivalently, the decomposition group of a prime above the base ideal is trivial. These
 criteria connect complete splitting with the residue conditions used in prime-splitting laws.
 
+Complete splitting at any ideal of `ℤ` is preserved by ℚ-algebra equivalences, including
+the equivalence between a number field and its image under an embedding.
+
 ## Main results
 
+* `AlgEquiv.ncard_primesOver_eq_finrank_iff`: complete splitting is invariant under a
+  ℚ-algebra equivalence.
+* `Ideal.mk_algebraMap_pow_eq_of_ncard_primesOver_eq_finrank`: if a rational prime splits
+  completely, Frobenius fixes the images of base integers in every residue ring above it.
 * `NumberField.ncard_primesOver_eq_finrank_iff_of_isGalois`: the relative criterion over an
   arbitrary Dedekind base.
 * `NumberField.ncard_primesOver_eq_finrank_iff`: the rational-prime specialization.
@@ -39,10 +51,24 @@ criteria connect complete splitting with the residue conditions used in prime-sp
   unramifiedness in any extension of number fields.
 * `Ideal.bijective_algebraMap_int_quotient_of_ncard_primesOver_eq_finrank`:
   complete splitting makes each residue field the prime field.
+* `Ideal.zmodEquivQuotientOfNcardPrimesOverEqFinrank`: the corresponding ring equivalence
+  from `ZMod p`.
+* `Ideal.ramificationIdx_eq_one_of_ncard_primesOver_int_eq_finrank`: the ramification index
+  in the rational-base case, stated using the absolute degree of the number field.
 * `Ideal.absNorm_eq_of_ncard_primesOver_eq_finrank`: a prime above a completely split
   rational prime has that prime as its absolute norm.
+* `IsDedekindDomain.HeightOneSpectrum.valued_natCast_eq_exp_neg_one_of_ncard_primesOver_eq_finrank`:
+  a completely split rational prime is a uniformizer in each completion above it.
+* `TauCeti.exists_isPrime_and_absNorm_eq_of_ncard_primesOver_eq_finrank`: existence of such
+  a prime ideal.
 * `NumberField.ncard_primesOver_eq_finrank_iff_stabilizer_eq_bot`: the relative
   orbit–stabilizer form of the splitting criterion.
+* `IsArithFrobAt.eq_one_of_ncard_primesOver_eq_finrank`: above a completely split ideal of `ℤ`
+  in a Galois field, the Frobenius is trivial.
+* `Ideal.smul_eq_smul_iff_of_ncard_primesOver_eq_finrank`: above a completely split ideal of
+  `ℤ` in a Galois field, distinct automorphisms send a prime to distinct primes.
+* `TauCeti.ne_zero_of_ncard_primesOver_eq_finrank`: an ideal of `ℤ` splitting completely in a
+  field other than `ℚ` is nonzero.
 * `NumberField.ncard_primesOver_ringOfIntegers_rat`: every rational prime splits completely in
   `ℚ`.
 
@@ -145,6 +171,54 @@ theorem bijective_algebraMap_int_quotient_of_ncard_primesOver_eq_finrank {K : Ty
   bijective_algebraMap_quotient_of_ncard_primesOver_eq_finrank (span {(p : ℤ)}) Q
     (by rwa [NumberField.RingOfIntegers.rank])
 
+/-- For a completely split prime, integer reduction identifies `ZMod p` with the quotient at
+any prime above `(p)`. For `p = 0`, the count assumption forces degree one. -/
+noncomputable def zmodEquivQuotientOfNcardPrimesOverEqFinrank {K : Type*} [Field K] [NumberField K]
+    {p : ℕ} (Q : Ideal (𝓞 K)) [Q.IsPrime] [Q.LiesOver (span {(p : ℤ)})]
+    (hsplit : (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard = finrank ℚ K) :
+    ZMod p ≃+* (𝓞 K ⧸ Q) := by
+  by_cases hp : p = 0
+  · subst p
+    have hprimes : (span {((0 : ℕ) : ℤ)}).primesOver (𝓞 K) = {⊥} := by
+      simpa only [Nat.cast_zero, span_singleton_zero] using Ideal.primesOver_bot ℤ (𝓞 K)
+    have hmem : Q ∈ (span {((0 : ℕ) : ℤ)}).primesOver (𝓞 K) := ⟨inferInstance, inferInstance⟩
+    rw [hprimes] at hmem
+    have hQ := Set.mem_singleton_iff.mp hmem
+    have hK : finrank ℚ K = 1 := by simpa only [hprimes, Set.ncard_singleton] using hsplit.symm
+    -- `ZMod 0` is defined to be `ℤ`, so here integer reduction is the degree-one equivalence.
+    exact (RingOfIntegers.intRingEquivOfFinrankEqOne hK).trans
+      ((RingEquiv.quotientBot _).symm.trans (Ideal.quotEquivOfEq hQ.symm))
+  · have hP := Ideal.isPrime_of_liesOver Q (span {(p : ℤ)})
+    have : Fact p.Prime := ⟨Nat.prime_iff_prime_int.mpr
+      ((Ideal.span_singleton_prime (Int.ofNat_ne_zero.mpr hp)).mp hP)⟩
+    exact (Int.quotientSpanNatEquivZMod p).symm.trans
+      (RingEquiv.ofBijective _ (bijective_algebraMap_int_quotient_of_ncard_primesOver_eq_finrank
+        Q hsplit))
+
+/-- At a prime splitting completely in `K`, Frobenius on any residue ring upstairs fixes
+the images of the integers of `K`. -/
+theorem mk_algebraMap_pow_eq_of_ncard_primesOver_eq_finrank {K M : Type*} [Field K]
+    [NumberField K] [Field M] [Algebra K M] {p : ℕ} [Fact p.Prime] (P : Ideal (𝓞 M))
+    [P.IsPrime] [P.LiesOver (span {(p : ℤ)})]
+    (hK : ((span {(p : ℤ)}).primesOver (𝓞 K)).ncard = finrank ℚ K) (t : 𝓞 K) :
+    Ideal.Quotient.mk P (algebraMap (𝓞 K) (𝓞 M) t) ^ p =
+      Ideal.Quotient.mk P (algebraMap (𝓞 K) (𝓞 M) t) := by
+  let Q := P.under (𝓞 K)
+  let e := Q.zmodEquivQuotientOfNcardPrimesOverEqFinrank hK
+  obtain ⟨a, ha⟩ := e.surjective (Ideal.Quotient.mk Q t)
+  have hf : Ideal.Quotient.mk Q t ^ p = Ideal.Quotient.mk Q t := by
+    rw [← ha, ← map_pow, ZMod.pow_card]
+  simpa only [map_pow, quotientMap_mk] using
+    congrArg (quotientMap P (algebraMap (𝓞 K) (𝓞 M)) (I := Q) le_rfl) hf
+
+/-- A full complement of primes above an ideal of `ℤ` forces ramification index one
+at every prime above it. -/
+theorem ramificationIdx_eq_one_of_ncard_primesOver_int_eq_finrank {K : Type*} [Field K]
+    [NumberField K] (Q : Ideal (𝓞 K)) (P : Ideal ℤ) [Q.IsPrime] [Q.LiesOver P]
+    (hsplit : (primesOver P (𝓞 K)).ncard = finrank ℚ K) : Q.ramificationIdx ℤ = 1 :=
+  (ramificationIdx_eq_one_and_inertiaDeg_eq_one_of_ncard_primesOver_eq_finrank P Q
+    (by rwa [NumberField.RingOfIntegers.rank])).1
+
 /-- **The absolute norm of a prime above a completely split rational prime is that prime.** If
 `p` splits completely in `K` then the inertia degree at each prime `𝔭` above `p` is `1`, so the
 residue field at `𝔭` is `ℤ/p` and `N(𝔭) = p`. No Galois hypothesis is needed. -/
@@ -158,3 +232,81 @@ theorem absNorm_eq_of_ncard_primesOver_eq_finrank {K : Type*} [Field K] [NumberF
   rw [← Ideal.pow_inertiaDeg p 𝔭, hinertia, pow_one]
 
 end Ideal
+
+section Galois
+
+variable {E : Type*} [Field E] [NumberField E] [IsGalois ℚ E]
+
+/-- An arithmetic Frobenius at an ideal (not necessarily prime) above an ideal of `ℤ` that
+splits completely in a Galois number field is the identity. -/
+theorem IsArithFrobAt.eq_one_of_ncard_primesOver_eq_finrank {p : Ideal ℤ} (Q : Ideal (𝓞 E))
+    [Q.LiesOver p] (hsplit : (p.primesOver (𝓞 E)).ncard = finrank ℚ E)
+    {σ : Gal(E/ℚ)} (hσ : IsArithFrobAt ℤ σ Q) : σ = 1 := by
+  -- `p` is prime, being the contraction of a prime above it; pass to a prime `M ⊇ Q` over `p`.
+  obtain ⟨P, hP, hPp⟩ := Set.nonempty_of_ncard_ne_zero (hsplit ▸ finrank_pos.ne')
+  have := hP
+  have := P.isPrime_of_liesOver p
+  obtain ⟨M, hQM, hM, hMp⟩ := exists_ideal_over_prime_of_isIntegral p Q (Q.over_def p).ge
+  have : M.LiesOver p := ⟨hMp.symm⟩
+  simpa [(ncard_primesOver_eq_finrank_iff_stabilizer_eq_bot ℚ E p M).1 hsplit] using
+    IsArithFrobAt.mem_stabilizer (G := Gal(E/ℚ))
+      (fun x ↦ by simpa [hMp, ← Q.over_def p] using hQM (hσ x) : IsArithFrobAt ℤ σ M)
+
+-- Cancel the translates before simp rewrites either action.
+/-- Above an ideal of `ℤ` that splits completely in a Galois number field, distinct
+automorphisms move a prime to distinct primes. -/
+@[simp↓]
+theorem Ideal.smul_eq_smul_iff_of_ncard_primesOver_eq_finrank (p : Ideal ℤ)
+    (Q : p.primesOver (𝓞 E)) (hsplit : (p.primesOver (𝓞 E)).ncard = finrank ℚ E)
+    {g h : Gal(E/ℚ)} : g • Q = h • Q ↔ g = h := by
+  simpa [TauCeti.smul_primesOver_galRestrict_eq] using (p.galEquivPrimesOver Q
+    (hsplit.trans (IsGaloisGroup.card_eq_finrank Gal(E/ℚ) ℚ E).symm)).injective.eq_iff
+      (a := g) (b := h)
+
+end Galois
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+/-- A completely split rational prime is a uniformizer in each completion above it. -/
+theorem valued_natCast_eq_exp_neg_one_of_ncard_primesOver_eq_finrank {K : Type*} [Field K]
+    [NumberField K] {p : ℕ} (w : HeightOneSpectrum (𝓞 K))
+    [w.asIdeal.LiesOver (span {(p : ℤ)})]
+    (hsplit : (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard = finrank ℚ K) :
+    Valued.v (p : w.adicCompletion K) = WithZero.exp (-1) := by
+  have he := (ramificationIdx_eq_one_and_inertiaDeg_eq_one_of_ncard_primesOver_eq_finrank
+    (span {(p : ℤ)}) w.asIdeal (by rwa [NumberField.RingOfIntegers.rank])).1
+  simpa only [he, Nat.cast_one] using w.valued_natCast_eq_exp_neg_ramificationIdx (p := p)
+
+end IsDedekindDomain.HeightOneSpectrum
+
+namespace TauCeti
+
+/-- If `p` splits completely in a number field `K`, some prime ideal of `𝓞 K` above `(p)`
+has absolute norm `p`. -/
+theorem exists_isPrime_and_absNorm_eq_of_ncard_primesOver_eq_finrank
+    {K : Type*} [Field K] [NumberField K] {p : ℕ}
+    (hsplit : (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard = finrank ℚ K) :
+    ∃ I : Ideal (𝓞 K), I.IsPrime ∧ I.LiesOver (span {(p : ℤ)}) ∧ absNorm I = p := by
+  obtain ⟨I, hI, hover⟩ := Set.nonempty_of_ncard_ne_zero (hsplit.trans_ne finrank_pos.ne')
+  have := hI
+  have := hover
+  exact ⟨I, hI, hover, absNorm_eq_of_ncard_primesOver_eq_finrank I hsplit⟩
+
+/-- An ideal `(r)` of `ℤ` that splits completely in a number field other than `ℚ` is nonzero. -/
+theorem ne_zero_of_ncard_primesOver_eq_finrank {K : Type*} [Field K] [NumberField K] {r : ℤ}
+    (hK : 1 < finrank ℚ K) (hsplit : ((span {r}).primesOver (𝓞 K)).ncard = finrank ℚ K) :
+    r ≠ 0 := by
+  rintro rfl
+  simp only [span_singleton_zero, Ideal.primesOver_bot ℤ (𝓞 K), Set.ncard_singleton] at hsplit
+  omega
+
+end TauCeti
+
+/-- The complete splitting condition for an ideal of `ℤ` is invariant under a ℚ-algebra
+equivalence of number fields. -/
+theorem AlgEquiv.ncard_primesOver_eq_finrank_iff {L M : Type*} [Field L] [Field M]
+    [CharZero L] [CharZero M] (e : L ≃ₐ[ℚ] M) (q : Ideal ℤ) :
+    (q.primesOver (𝓞 M)).ncard = finrank ℚ M ↔
+      (q.primesOver (𝓞 L)).ncard = finrank ℚ L := by
+  rw [Ideal.ncard_primesOver_congr (RingOfIntegers.mapRingEquiv e.toRingEquiv).toIntAlgEquiv,
+    ← e.toLinearEquiv.finrank_eq]

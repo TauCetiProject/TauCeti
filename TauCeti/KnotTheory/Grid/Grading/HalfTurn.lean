@@ -9,6 +9,7 @@ public import TauCeti.KnotTheory.Grid.JFunction.Diagonal
 public import TauCeti.KnotTheory.Grid.Grading.MarkingCount
 public import TauCeti.KnotTheory.Grid.Grading.Parity
 public import TauCeti.KnotTheory.Grid.Rectangle.Relabeling
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Gradings under the half-turn

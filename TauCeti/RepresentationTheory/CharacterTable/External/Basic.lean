@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Group.Conj.Prod
 public import TauCeti.RepresentationTheory.Tensor.External
 public import TauCeti.RepresentationTheory.CharacterTable.External.Product
 public import TauCeti.RepresentationTheory.CharacterTable.Table
+public import TauCeti.RepresentationTheory.CharacterTable.VirtualCharacter
 import TauCeti.RepresentationTheory.Irreducible.ExternalTensor
 import TauCeti.SetTheory.Cardinal.Finite
 
@@ -56,6 +57,9 @@ external tensor product.
   of `G × H` is the row of the pair of trivial rows.
 * `TauCeti.submatrix_characterTable_prod` and `TauCeti.reindex_characterTable_prod`: the
   character table of `G × H` is the Kronecker product of the tables of `G` and `H`.
+* `TauCeti.inv_natCard_mul_sum_mul_apply_mem_virtualCharacters`: pairing a virtual character of
+  `G × H` in the first variable with an irreducible character of `G` leaves a virtual character
+  of `H`.
 
 ## References
 
@@ -369,5 +373,55 @@ theorem reindex_characterTable_prod :
   simp
 
 end ProductTable
+
+/-! ### Pairing in one variable -/
+
+section PartialPairing
+
+variable {k G H : Type*} [Field k] [IsAlgClosed k] [CharZero k] [Group G] [Group H] [Fintype G]
+  [Finite H]
+
+/-- **Pairing in the first variable preserves virtual characters.** For a virtual character `Φ` of
+`G × H` and an irreducible character `β` of `G`, the function
+`h ↦ |G|⁻¹ ∑ g, β g Φ (g⁻¹, h)`, the character pairing of `β` with `Φ (·, h)`, is a virtual
+character of `H`. When `Φ` is a character, it is the character of the `β`-multiplicity space of
+`Φ` as a representation of `H`. -/
+theorem inv_natCard_mul_sum_mul_apply_mem_virtualCharacters {Φ : G × H → k}
+    (hΦ : Φ ∈ virtualCharacters k (G × H)) {β : G → k} (hβ : β ∈ irreducibleCharacters k G) :
+    (fun h => (Nat.card G : k)⁻¹ * ∑ g, β g * Φ (g⁻¹, h)) ∈ virtualCharacters k H := by
+  classical
+  have hG : (Nat.card G : k) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
+  let _ : Invertible (Nat.card G : k) := invertibleOfNonzero hG
+  let _ : Invertible (Nat.card H : k) := invertibleOfNonzero (Nat.cast_ne_zero.2 Nat.card_pos.ne')
+  let _ : Invertible (Nat.card (G × H) : k) :=
+    invertibleOfNonzero (Nat.cast_ne_zero.2 Nat.card_pos.ne')
+  -- The pairing with `β` in the first variable is additive in `Φ`.
+  let L : (G × H → k) →+ (H → k) :=
+    { toFun := fun Φ h => (Nat.card G : k)⁻¹ * ∑ g, β g * Φ (g⁻¹, h)
+      map_zero' := funext fun h => by simp
+      map_add' := fun Φ Ψ => funext fun h => by
+        simp [mul_add, Finset.sum_add_distrib] }
+  suffices hle : virtualCharacters k (G × H) ≤ (virtualCharacters k H).comap L from
+    AddSubgroup.mem_comap.1 (hle hΦ)
+  rw [virtualCharacters_eq_closure_irreducibleCharacters, AddSubgroup.closure_le]
+  intro _ hΨ
+  obtain ⟨p, rfl⟩ := exists_irreducibleCharacter_eq k hΨ
+  obtain ⟨i, rfl⟩ := exists_irreducibleCharacter_eq k hβ
+  -- On the product character `χ × μ`, the pairing is `μ` when `χ = β` and `0` otherwise.
+  set q := irreducibleIndexProdEquiv k G H p
+  have hL : L (irreducibleCharacter k p) = if irreducibleCharacter k i = irreducibleCharacter k q.1
+      then irreducibleCharacter k q.2 else 0 := by
+    funext h
+    have hsum := sum_mul_inv_of_mem_irreducibleCharacters (irreducibleCharacter_mem k i)
+      (irreducibleCharacter_mem k q.1)
+    simp only [L, AddMonoidHom.coe_mk, ZeroHom.coe_mk, irreducibleCharacter_prod_apply, q] at hsum ⊢
+    rw [Finset.sum_congr rfl fun g _ => (mul_assoc _ _ _).symm, ← Finset.sum_mul, hsum]
+    split_ifs <;> simp
+  rw [SetLike.mem_coe, AddSubgroup.mem_comap, hL]
+  split_ifs
+  · exact irreducibleCharacter_mem_virtualCharacters q.2
+  · exact zero_mem _
+
+end PartialPairing
 
 end TauCeti

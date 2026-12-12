@@ -25,6 +25,8 @@ This file proves the basic theory of the scalar equation
 on `I`, for solutions that are `C²` on `I`, with the equation written with `iteratedDeriv 2`:
 * a solution `(w, v)` of the first-order system `w' = v`, `v' = q w` on an open set is such a
   solution (`TauCeti.contDiffOn_two_of_hasDerivAt`);
+* the reflection `t ↦ w(-t)` of a solution is a solution of `w'' = q(-t) w` on `-I`
+  (`TauCeti.contDiffOn_iteratedDeriv_eq_mul_comp_neg`);
 * for every `t₀ ∈ I` and all `w₀, w₁ : 𝕜` there is a solution with `w(t₀) = w₀` and
   `w'(t₀) = w₁` (`TauCeti.exists_contDiffOn_iteratedDeriv_eq_mul`);
 * two solutions with the same value and derivative at one point of `I` agree on `I`
@@ -92,6 +94,15 @@ theorem contDiffOn_two_of_hasDerivAt {v : ℝ → 𝕜} (hI : IsOpen I) (hq : Co
   rw [contDiffOn_zero]
   exact (hq.mul fun x hx ↦ (hw x hx).continuousAt.continuousWithinAt).congr
     fun x hx ↦ (hdw x hx).deriv
+
+/-- **Reflection of solutions of `w'' = q w`.** If `w` is a solution of `w'' = q w`, `C²` on `I`,
+then its reflection `t ↦ w(-t)` is a solution of `w'' = q(-t) w`, `C²` on `-I`. -/
+theorem contDiffOn_iteratedDeriv_eq_mul_comp_neg (hw : ContDiffOn ℝ 2 w I)
+    (hwq : ∀ x ∈ I, iteratedDeriv 2 w x = q x * w x) :
+    ContDiffOn ℝ 2 (fun t ↦ w (-t)) (Neg.neg ⁻¹' I) ∧
+      ∀ t ∈ Neg.neg ⁻¹' I, iteratedDeriv 2 (fun t ↦ w (-t)) t = q (-t) * w (-t) :=
+  ⟨hw.comp contDiff_neg.contDiffOn fun _ ht ↦ ht, fun t ht ↦ by
+    rw [iteratedDeriv_comp_neg, neg_one_sq, one_smul, hwq _ ht]⟩
 
 variable (hI : IsOpen I) (hIc : I.OrdConnected) (hq : ContinuousOn q I)
 include hI hIc hq

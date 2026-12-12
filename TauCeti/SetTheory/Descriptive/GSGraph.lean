@@ -434,9 +434,9 @@ theorem exists_continuous_coloring_gSGraph (hS : (List.length '' S).Finite) :
   have hedge {a b : ℕ → Bool} (h : (a, b) ∈ orientedGS S) : ∑ n ∈ L, a n ≠ ∑ n ∈ L, b n := by
     obtain ⟨s, hs, -, rfl⟩ := mem_orientedGS_iff_exists_flipAt.1 h
     have hm : s.length ∈ L := hS.mem_toFinset.2 (mem_image_of_mem _ hs)
-    rw [← Finset.add_sum_erase _ _ hm, ← Finset.add_sum_erase _ _ hm,
-      Finset.sum_congr rfl fun n hn ↦ flipAt_apply_of_ne (Finset.ne_of_mem_erase hn) a]
-    simp [flipAt_apply_self]
+    rw [← Finset.add_sum_erase _ _ hm, ← Finset.add_sum_erase _ _ hm, coe_flipAt,
+      Finset.sum_congr rfl fun n hn ↦ TauCeti.bitFlip_apply_of_ne (Finset.ne_of_mem_erase hn) a]
+    simp
   refine ⟨SimpleGraph.Coloring.mk (fun x ↦ ∑ n ∈ L, x n) fun hab ↦ ?_,
     continuous_finsetSum _ fun n _ ↦ continuous_apply n⟩
   exact (gSGraph_adj_iff.1 hab).elim hedge fun h ↦ (hedge h).symm

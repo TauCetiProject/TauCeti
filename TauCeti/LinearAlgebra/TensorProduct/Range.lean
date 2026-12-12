@@ -22,7 +22,7 @@ equation acquires a solution after passing to a larger field.
 Membership in a submodule is the case of a cyclic submodule in `Submodule.baseChange_le_iff` from
 `Mathlib/RingTheory/Flat/FaithfullyFlat/Basic.lean`: faithfully flat extension of scalars reflects
 inclusions of submodules.  The statement for ranges follows because extension of scalars commutes
-with ranges, `LinearMap.baseChange_range`.
+with ranges, `LinearMap.range_baseChange`.
 
 Without any flatness, extension of scalars still behaves well on a submodule `p` with a
 complement: the projection onto `p` along the complement is a left inverse of the inclusion, so the
@@ -129,7 +129,7 @@ and only if its canonical image belongs to the range after extension of scalars.
 theorem one_tmul_mem_range_baseChange_iff [Module.FaithfullyFlat R A]
     (f : M →ₗ[R] N) (y : N) :
     (1 : A) ⊗ₜ[R] y ∈ range (f.baseChange A) ↔ y ∈ range f := by
-  rw [← baseChange_range, Submodule.one_tmul_mem_baseChange_iff]
+  rw [range_baseChange, Submodule.one_tmul_mem_baseChange_iff]
 
 end Descent
 
@@ -154,7 +154,7 @@ same rank as `f` over every nontrivial commutative `R`-algebra `A`. -/
 theorem finrank_range_baseChange_of_isComplemented (f : M →ₗ[R] N) [Module.Free R (range f)]
     (hf : IsComplemented (range f)) (A : Type*) [CommSemiring A] [Nontrivial A] [Algebra R A] :
     Module.finrank A (range (f.baseChange A)) = Module.finrank R (range f) := by
-  rw [← baseChange_range, (range f).finrank_baseChange_of_isComplemented hf]
+  rw [range_baseChange, (range f).finrank_baseChange_of_isComplemented hf]
 
 /-- **Injectivity of a map with free split range is invariant under extension of scalars.** A
 linear map `f` from a finite free module, whose range is a free direct summand of its target, is

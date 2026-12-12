@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.Block.Homogenize
 public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Fixed-degree homogenization of bounded-degree polynomials
@@ -35,6 +37,9 @@ into products of forms, `H_{d+e}(f g) = H_d(f) H_e(g)`.
   original polynomial, at the exponents of degree `d`.
 * `MvPolynomial.coe_homogenizeEquiv_symm_apply`: the inverse sets `X₀ = 1`.
 * `MvPolynomial.homogenizeEquiv_mul`: homogenization is multiplicative, adding the degrees.
+* `MvPolynomial.aeval_aeval_option_elim_one_X`, `MvPolynomial.pderiv_aeval_option_elim_one_X`:
+  setting `X₀ = 1` and then evaluating at `w` is evaluating at `(1, w)`, and it commutes with the
+  partial derivatives in the affine variables.
 
 ## References
 
@@ -227,5 +232,66 @@ theorem homogenizeEquiv_mul {d e : ℕ} (f : restrictTotalDegree σ R d)
   rw [← homogenizeEquiv_aeval_one_X hFG]
   congr 2
   simp
+
+/-- Evaluating at `w` after setting `X₀ = 1` is evaluating at the point `(1, w)`. -/
+@[simp]
+theorem aeval_aeval_option_elim_one_X {A : Type*} [CommSemiring A] [Algebra R A] (w : σ → A)
+    (F : MvPolynomial (Option σ) R) :
+    aeval w (aeval (Option.elim' 1 (X : σ → MvPolynomial σ R)) F) = aeval (Option.elim' 1 w) F := by
+  rw [comp_aeval_apply]
+  congr 1
+  ext (_ | j) <;> simp
+
+/-- Evaluating at `x` after setting `X₀ = 1` is evaluating at the point `(1, x)`. -/
+theorem eval_aeval_option_elim_one_X (x : σ → R) (F : MvPolynomial (Option σ) R) :
+    eval x (aeval (Option.elim' 1 (X : σ → MvPolynomial σ R)) F) = eval (Option.elim' 1 x) F := by
+  simpa only [aeval_eq_eval] using aeval_aeval_option_elim_one_X x F
+
+/-- Differentiating in an affine variable `Xⱼ` commutes with setting `X₀ = 1`. -/
+@[simp]
+theorem pderiv_aeval_option_elim_one_X (j : σ) (F : MvPolynomial (Option σ) R) :
+    pderiv j (aeval (Option.elim' 1 X) F) =
+      aeval (Option.elim' 1 (X : σ → MvPolynomial σ R)) (pderiv (some j) F) := by
+  classical
+  induction F using MvPolynomial.induction_on with
+  | C a => simp
+  | add p q hp hq => simp [hp, hq]
+  | mul_X p v h =>
+    cases v with
+    | none => simp [h]
+    | some k => simp [h, Pi.single_apply, apply_ite]
+
+section Chart
+
+variable (k : Type*) {ι A : Type*} [CommSemiring k] [CommSemiring A] [Algebra k A]
+
+/-- The `k`-algebra evaluation at `(g i)⁻¹ • g` on the affine chart `X i = 1`. -/
+noncomputable def coneChartEval (g : ι → A) {i : ι} (hg : IsUnit (g i)) :
+    MvPolynomial ι k →ₐ[k] A :=
+  aeval ((↑(hg.unit⁻¹) : A) • g)
+
+/-- Defining equation of `coneChartEval`. -/
+theorem coneChartEval_def (g : ι → A) {i : ι} (hg : IsUnit (g i)) :
+    coneChartEval k g hg = aeval ((↑(hg.unit⁻¹) : A) • g) :=
+  (rfl)
+
+variable {k}
+
+@[simp]
+theorem coneChartEval_X (g : ι → A) {i : ι} (hg : IsUnit (g i)) (l : ι) :
+    coneChartEval k g hg (X l) = (↑(hg.unit⁻¹) : A) * g l := by simp [coneChartEval]
+
+/-- Evaluating the homogenization `P.homogenizeWith (X i) P.totalDegree` at `w` (with `w i` a
+unit) is associated to evaluating `P` at `(w i)⁻¹ • w`. -/
+theorem associated_aeval_homogenizeWith_X {w : ι → A} {i : ι} (hwi : IsUnit (w i))
+    (P : MvPolynomial ι k) :
+    Associated (aeval w (P.homogenizeWith (X i) P.totalDegree)) (coneChartEval k w hwi P) := by
+  refine ⟨hwi.unit⁻¹ ^ P.totalDegree, ?_⟩
+  rw [coneChartEval_def, ← apply_homogenizeWith_eq_of_map_eq_one
+    (aeval ((↑(hwi.unit⁻¹) : A) • w)) (L := X i) (by simp [hwi.val_inv_mul]) le_rfl,
+    (isHomogeneous_homogenizeWith (isHomogeneous_X k i)).aeval_smul_of_algebra,
+    smul_eq_mul, mul_comm, Units.val_pow_eq_pow_val]
+
+end Chart
 
 end MvPolynomial

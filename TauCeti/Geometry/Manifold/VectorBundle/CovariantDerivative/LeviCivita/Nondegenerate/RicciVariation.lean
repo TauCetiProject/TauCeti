@@ -102,7 +102,8 @@ theorem hasDerivAt_ricciTensor_of_isLeviCivitaConnection
           ((cov t).hom ((cov t).hom (cov t))
             (fun y ↦ deriv (fun s ↦ (cov s).difference (cov t) y) t) x u v)) t :=
   hasDerivAt_ricciTensor_of_hasDerivAt_difference
-    (Eventually.of_forall (g.hasDerivAt_difference_of_isLeviCivitaConnection hc hcov))
+    (Eventually.of_forall (g.hasDerivAt_difference_of_isLeviCivitaConnection
+      (hc.mdifferentiableAt (by norm_num)) (Eventually.of_forall hcov)))
     (congrFun (hcov t).torsion x)
     (fun _ _ hX hZ ↦ g.contMDiffAt_covariantDerivative_apply_of_isLeviCivitaConnection hc hcov
       ((hX x).of_le (by simp)) ((hZ x).of_le (by simp)))
@@ -144,9 +145,11 @@ theorem hasDerivAt_ricciTensor_zero_of_derivBilinearTensor_eq_zero
   have hD : (cov t).hom ((cov t).hom (cov t))
       (fun y ↦ deriv (fun s ↦ (cov s).difference (cov t) y) t) x = 0 := by
     rw [((cov t).hom ((cov t).hom (cov t))).isCovariantDerivativeOnUniv.congr_of_eventuallyEq
-      ((g.contMDiff_deriv_difference_of_isLeviCivitaConnection hc hcov x).mdifferentiableAt
+      ((g.contMDiff_deriv_difference_of_isLeviCivitaConnection
+        (hc.mdifferentiableAt (by norm_num)) (Eventually.of_forall hcov) x).mdifferentiableAt
         (by simp)) (mdifferentiableAt_zeroSection ℝ _) Filter.univ_mem
-      (hh.mono fun y hy ↦ g.deriv_difference_eq_zero_of_derivBilinearTensor_eq_zero hc hcov hy)]
+      (hh.mono fun _ hy ↦ g.deriv_difference_eq_zero_of_derivBilinearTensor_eq_zero
+        (hc.mdifferentiableAt (by norm_num)) (Eventually.of_forall hcov) hy)]
     exact congrFun (CovariantDerivative.zero _) x
   have h := hasDerivAt_ricciTensor_of_hasDerivAt_curvatureTensor (D := 0) fun w ↦ by
     simpa [hD] using g.hasDerivAt_curvatureTensor_of_isLeviCivitaConnection hc hcov x w u v

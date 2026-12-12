@@ -6,18 +6,20 @@ Authors: Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finsupp.Order
-public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Riesz.Mellin
-public import TauCeti.NumberTheory.DirichletCharacter.Primitive.Bundle
+public import TauCeti.NumberTheory.DirichletCharacter.Primitive.Riesz
 import TauCeti.Analysis.Contour.Residue.Germ
 import TauCeti.Analysis.Contour.Residue.Noncancellation
+import TauCeti.Analysis.MellinTransform.WeightedReal
+import TauCeti.Analysis.Meromorphic.Basic
 import TauCeti.Analysis.Meromorphic.Order
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Conjugate
 
 /-!
-# Poles of weighted Dirichlet Riesz remainder Mellin expressions
+# Transforms and poles of weighted Dirichlet Riesz remainders
 
 Take the weighted sum of the Mellin expressions for primitive Dirichlet characters, pairing
-each character with its inverse to match the real part of its Riesz remainder. For nonnegative
+each character with its inverse to match the real part of its Riesz remainder. This gives the
+Laplace transform of the real weighted remainder in logarithmic coordinates. For nonnegative
 weights, the residues away from `0` do not cancel: they share a common Riesz factor.
 Thus at a point other than `0` there is a pole exactly when a positively weighted member's
 `L`-function vanishes there or at the conjugate point, and poles on the positive real axis
@@ -77,6 +79,19 @@ of the expressions for it and its inverse. -/
   rw [Pi.smul_apply, Complex.real_smul, dirichletFamilyRieszRemainderMellin_apply,
     dirichletFamilyRieszRemainderMellin_apply, Finsupp.sum_smul_index (by simp), Finsupp.mul_sum]
   exact Finset.sum_congr rfl fun χ _ ↦ by simp only [ofReal_mul, mul_div_assoc, mul_assoc]
+
+/-- The real-weighted sum of real remainders, in logarithmic coordinates, has the
+inverse-averaged Laplace transform even for signed weights. -/
+theorem hasLaplace_dirichletFamilyRieszRemainder_comp_exp
+    (w : PrimitiveDirichletCharacter →₀ ℝ) {s : ℂ} (hs : 1 < s.re) :
+    HasLaplace (fun u ↦ ((w.sum fun χ c ↦ c * (χ.rieszRemainder (Real.exp u)).re : ℝ) : ℂ)) s
+      (dirichletFamilyRieszRemainderMellin w s) := by
+  have h := hasLaplace_comp_exp_finsupp_sum_re w (j := Inv.inv) (s := s)
+    (fun χ _ y _ ↦ χ.rieszRemainder_inv y)
+    (fun χ _ ↦ by simpa only [mul_comm, neg_add'] using χ.integrableOn_rieszRemainder_mul_cpow hs)
+    (fun χ _ ↦ by simpa only [mul_comm, neg_add'] using χ.integral_rieszRemainder_mul_cpow hs)
+  rw [dirichletFamilyRieszRemainderMellin_apply]
+  simpa only [mul_div_assoc, div_mul_eq_mul_div] using h
 
 private theorem meromorphic_rieszPair (χ : PrimitiveDirichletCharacter) :
     Meromorphic (rieszRemainderMellin χ.character.LFunction +
@@ -186,8 +201,10 @@ private theorem residue_rieszPair (χ : PrimitiveDirichletCharacter) {ρ : ℂ} 
       (((analyticOrderNatAt χ.character.LFunction ρ : ℝ) +
         analyticOrderNatAt χ⁻¹.character.LFunction ρ) / 2) • (ρ * (1 - ρ))⁻¹ := by
   rw [Contour.residue_const_smul, Contour.residue_add
-      (meromorphicNFOn_rieszRemainderMellin _ (Set.mem_univ ρ)).meromorphicAt
-      (meromorphicNFOn_rieszRemainderMellin _ (Set.mem_univ ρ)).meromorphicAt,
+      ((meromorphicNFOn_rieszRemainderMellin _ (Set.mem_univ ρ)).meromorphicAt
+        |>.eventually_differentiableAt)
+      ((meromorphicNFOn_rieszRemainderMellin _ (Set.mem_univ ρ)).meromorphicAt
+        |>.eventually_differentiableAt),
     χ.character.residue_rieszRemainderMellin_LFunction h₀,
     χ⁻¹.character.residue_rieszRemainderMellin_LFunction h₀, Complex.real_smul, smul_eq_mul]
   push_cast
@@ -205,8 +222,8 @@ theorem residue_dirichletFamilyRieszRemainderMellin (w : PrimitiveDirichletChara
     {ρ : ℂ} (h₀ : ρ ≠ 0) :
     Contour.residue (dirichletFamilyRieszRemainderMellin w) ρ =
       (dirichletFamilyZeroMultiplicity w ρ : ℂ) / (ρ * (1 - ρ)) := by
-  rw [dirichletFamilyRieszRemainderMellin_eq_sum, Contour.residue_sum _
-      fun χ _ ↦ ((meromorphic_rieszPair χ ρ).const_smul _).const_smul _,
+  rw [dirichletFamilyRieszRemainderMellin_eq_sum, Contour.residue_sum _ fun χ _ ↦
+      (((meromorphic_rieszPair χ ρ).const_smul _).const_smul _).eventually_differentiableAt,
     dirichletFamilyZeroMultiplicity, Finsupp.sum, ofReal_sum, Finset.sum_div]
   refine Finset.sum_congr rfl fun χ _ ↦ ?_
   rw [Contour.residue_const_smul, residue_rieszPair χ h₀, Complex.real_smul, smul_eq_mul]

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.Fin
+public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
 # Invertible matrices of linear automorphisms in a basis
@@ -26,6 +28,13 @@ the composite, which sends a linear automorphism to its invertible matrix in the
 * `Module.Basis.toLin'_toGL`: reading the matrix back through `toLin'` recovers the automorphism.
 * `Module.Basis.coe_toGL`: the matrix of `f` is `LinearMap.toMatrix b b f`, so its `(i, j)` entry
   is the `i`-th coordinate of `f (b j)`.
+* `Module.Basis.det_toGL` and `Module.Basis.toGL_smul_repr`: the matrix preserves the
+  determinant and acts in basis coordinates, using `LinearMap.det_toMatrix` and
+  `LinearMap.toMatrix_mulVec_repr`.
+* `Module.Basis.val_toGL_basisFun_mulVec`: in the standard basis of `ι → k`, the matrix of `e`
+  sends the column vector `x` to `e x`.
+* `Module.Basis.toGL_map`: mapping the basis by a linear automorphism conjugates the matrix,
+  using `LinearMap.toMatrix_map_left` and `LinearMap.toMatrix_map_right`.
 * `Module.Basis.toGL_smulOfUnit`: multiplication by a unit has the scalar matrix of that unit.
 * `Module.Basis.finTwoProd_toGL_symm_apply`: in the standard basis of `R × R`, an invertible
   `2 × 2` matrix acts by multiplication of column vectors.
@@ -36,6 +45,16 @@ the composite, which sends a linear automorphism to its invertible matrix in the
 public section
 
 open scoped MatrixGroups
+
+namespace Matrix
+
+/-- An invertible matrix acts on coordinate vectors as the identity exactly when it is `1`. -/
+theorem toLin'_coe_eq_one_iff {R n : Type*} [CommSemiring R] [Fintype n] [DecidableEq n]
+    {g : GL n R} : toLin' (g : Matrix n n R) = 1 ↔ g = 1 :=
+  ⟨fun h ↦ Units.ext (toLin'.injective (h.trans mulVecLin_one.symm)),
+    fun h ↦ by subst h; simp; rfl⟩
+
+end Matrix
 
 namespace Module.Basis
 
@@ -68,6 +87,39 @@ theorem coe_toGL (b : Module.Basis ι k V) (f : V ≃ₗ[k] V) :
   have h := Matrix.GeneralLinearGroup.toLin'_apply b (b.toGL f) v
   rw [toLin'_toGL, hf] at h
   simpa [Matrix.toLin_apply, Fintype.linearCombination_apply] using h.symm
+
+/-- The determinant of the invertible matrix of an automorphism in a finite basis is the
+determinant of the automorphism. -/
+@[simp]
+theorem det_toGL (b : Module.Basis ι k V) (f : V ≃ₗ[k] V) : (b.toGL f).det = f.det := by
+  apply Units.ext
+  rw [Matrix.GeneralLinearGroup.val_det_apply, coe_toGL, LinearMap.det_toMatrix,
+    LinearEquiv.coe_det]
+
+/-- The invertible matrix of an automorphism acts on the coordinate vector of `x` by sending it
+to the coordinate vector of the image of `x`. -/
+@[simp]
+theorem toGL_smul_repr (b : Module.Basis ι k V) (f : V ≃ₗ[k] V) (x : V) :
+    b.toGL f • (b.repr x : ι → k) = (b.repr (f x) : ι → k) := by
+  simpa only [Units.smul_def, Matrix.smul_eq_mulVec, coe_toGL, LinearEquiv.coe_toLinearMap]
+    using LinearMap.toMatrix_mulVec_repr b b f.toLinearMap x
+
+open Matrix in
+/-- In the standard basis of `ι → k`, the invertible matrix of a linear automorphism `e` acts on
+column vectors as `e`: it sends `x` to `e x`. -/
+theorem val_toGL_basisFun_mulVec (e : (ι → k) ≃ₗ[k] (ι → k)) (x : ι → k) :
+    (((Pi.basisFun k ι).toGL e : GL ι k) : Matrix ι ι k) *ᵥ x = e x := by
+  simpa only [← Module.Basis.equivFun_apply, Pi.basisFun_equivFun, LinearEquiv.refl_apply,
+    Units.smul_def, Matrix.smul_eq_mulVec] using (Pi.basisFun k ι).toGL_smul_repr e x
+
+/-- In the basis obtained by applying `e` to `b`, the matrix of `f` is conjugated by the inverse
+of the matrix of `e` in `b`. -/
+theorem toGL_map (b : Module.Basis ι k V) (e f : V ≃ₗ[k] V) :
+    (b.map e).toGL f = MulAut.conj (b.toGL e)⁻¹ (b.toGL f) := by
+  rw [MulAut.conj_apply, inv_inv, ← map_inv, ← map_mul, ← map_mul]
+  apply Units.ext
+  simp only [coe_toGL, LinearMap.toMatrix_map_left, LinearMap.toMatrix_map_right,
+    LinearEquiv.symm_eq_inv, LinearEquiv.coe_toLinearMap_mul, Module.End.mul_eq_comp]
 
 /-- Multiplication by a unit `a` has matrix the scalar matrix `a` in every basis. -/
 @[simp]
@@ -108,7 +160,7 @@ theorem fin_two_basis_generators
   let e := (Matrix.GeneralLinearGroup.toLin' b γ).toLinearEquiv
   let c := b.map e
   have hc (i : Fin 2) : c i = γ 0 i • b 0 + γ 1 i • b 1 := by
-    simp [c, e, Matrix.GeneralLinearGroup.toLin'_apply, Finsupp.single_eq_pi_single,
+    simp [c, e, Matrix.GeneralLinearGroup.toLin'_apply, Finsupp.coe_single,
       Fintype.linearCombination_apply, Fin.sum_univ_two]
   constructor
   · simpa only [hc] using c.ne_zero 0

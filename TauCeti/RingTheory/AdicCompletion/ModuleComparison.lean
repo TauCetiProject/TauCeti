@@ -56,7 +56,7 @@ noncomputable def completionModuleEquivAdicCompletion (hI : IsAdic I) :
     rw [TauCeti.Huber.PairOfDefinition.adic_ringOfDefinition]
     exact isNoetherianRing_of_ringEquiv R Subring.topEquiv.symm
   let e : Completion R ≃ₐ[R] AdicCompletion I R :=
-    AlgEquiv.ofRingEquiv (f := hI.completionEquivAdicCompletion hfg)
+    AlgEquiv.ofCommutes (e := hI.completionEquivAdicCompletion hfg)
       fun r ↦ hI.completionEquivAdicCompletion_coe _ r
   P.ofTensorProductEquiv.symm ≪≫ₗ
     TensorProduct.congr e.toLinearEquiv (LinearEquiv.refl R M) ≪≫ₗ

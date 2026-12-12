@@ -175,7 +175,7 @@ theorem exists_continuousLinearEquiv_topologicalClosure_span_iff
     · intro a
       have hmap : T (Finsupp.linearCombination 𝕜 v' a) =
           Finsupp.linearCombination 𝕜 w' a := by
-        simpa only [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
+        simpa only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
           Function.comp_def, hTw] using
           Finsupp.apply_linearCombination 𝕜 T.toLinearEquiv.toLinearMap v' a
       have h := T.toContinuousLinearMap.le_opNorm (Finsupp.linearCombination 𝕜 v' a)
@@ -184,7 +184,7 @@ theorem exists_continuousLinearEquiv_topologicalClosure_span_iff
     · intro a
       have hmap : T.symm (Finsupp.linearCombination 𝕜 w' a) =
           Finsupp.linearCombination 𝕜 v' a := by
-        simpa only [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
+        simpa only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
           Function.comp_def, hTv] using
           Finsupp.apply_linearCombination 𝕜 T.symm.toLinearEquiv.toLinearMap w' a
       have h := T.symm.toContinuousLinearMap.le_opNorm (Finsupp.linearCombination 𝕜 w' a)

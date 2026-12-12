@@ -41,6 +41,13 @@ When `E` is a hermitian vector bundle, `F` is finitely generated projective, and
 * `TauCeti.HermitianMetric.quotient`: the quotient metric on `E ⧸ F`.
 * `TauCeti.HermitianBundle.ofSubmodule`, `TauCeti.HermitianBundle.quotient`: the hermitian vector
   bundles on a submodule, and on the quotient by a saturated submodule.
+* `TauCeti.HermitianBundle.quotientSection`: a section of the quotient map `Ē → Ē ⧸ F` for a
+  saturated submodule `F`.
+
+## Main results
+
+* `TauCeti.HermitianBundle.rank_ofSubmodule_add_rank_quotient`: ranks add along a saturated
+  sub-bundle.
 
 ## References
 
@@ -216,6 +223,14 @@ theorem quotientLift_eq {σ : K →+* ℂ} {v : Codomain σ ⊗[𝓞 K] E}
   h.eq_of_isOrthogonalFiber F' (h.isOrthogonalFiber_quotientLift F' σ _) hv
     (h.baseChange_mkQ_quotientLift F' σ _)
 
+/-- Every vector of `E_σ` is its orthogonal lift through `(E ⧸ F)_σ` plus a vector of `F_σ`. -/
+theorem exists_eq_quotientLift_add (σ : K →+* ℂ) (v : Codomain σ ⊗[𝓞 K] E) :
+    ∃ w, v = h.quotientLift F' σ (F'.mkQ.baseChange (Codomain σ) v) +
+      F'.subtype.baseChange (Codomain σ) w := by
+  obtain ⟨w, hw⟩ := (exact_baseChange F' σ (v - h.quotientLift F' σ
+    (F'.mkQ.baseChange (Codomain σ) v))).1 (by rw [map_sub, baseChange_mkQ_quotientLift, sub_self])
+  exact ⟨w, by rw [hw, add_sub_cancel]⟩
+
 omit [Module.Finite (𝓞 K) E] in
 /-- Complex conjugation of fibres maps vectors orthogonal to `F_σ` to vectors orthogonal to
 `F_{conj σ}`. -/
@@ -313,6 +328,11 @@ theorem ofSubmodule_metric :
     (Ē.ofSubmodule F).metric = Ē.metric.comap F.subtype F.injective_subtype :=
   (rfl)
 
+/-- A submodule of a hermitian vector bundle is projective, being the carrier of the sub-bundle
+`Ē.ofSubmodule F`. -/
+instance instProjectiveSubmodule : Module.Projective (𝓞 K) F :=
+  (Ē.ofSubmodule F).isProjective
+
 /-- The **quotient bundle** `Ē ⧸ F` of a hermitian vector bundle by a saturated submodule `F`
 (`Ē ⧸ F` torsion-free), with the quotient metric. Saturation makes `Ē ⧸ F` projective. -/
 @[expose] def quotient [Module.IsTorsionFree (𝓞 K) (Ē ⧸ F)] : HermitianBundle K where
@@ -325,6 +345,32 @@ theorem ofSubmodule_metric :
 theorem quotient_metric [Module.IsTorsionFree (𝓞 K) (Ē ⧸ F)] :
     (Ē.quotient F).metric = Ē.metric.quotient F :=
   (rfl)
+
+variable [Module.IsTorsionFree (𝓞 K) (Ē ⧸ F)]
+
+/-- The quotient of a hermitian vector bundle by a saturated submodule is projective, being the
+carrier of the quotient bundle `Ē.quotient F`. -/
+instance instProjectiveQuotient : Module.Projective (𝓞 K) (Ē ⧸ F) :=
+  (Ē.quotient F).isProjective
+
+/-- **Ranks add along a saturated sub-bundle**: `rank F + rank (Ē ⧸ F) = rank Ē`. -/
+theorem rank_ofSubmodule_add_rank_quotient :
+    (Ē.ofSubmodule F).rank + (Ē.quotient F).rank = Ē.rank := by
+  rw [rank_def, rank_def, rank_def, add_comm]
+  exact Submodule.finrank_quotient_add_finrank F
+
+/-- A section of the quotient map `Ē → Ē ⧸ F` of a saturated submodule, which exists because
+`Ē ⧸ F` is projective. -/
+def quotientSection : (Ē ⧸ F) →ₗ[𝓞 K] Ē :=
+  (Module.projective_lifting_property F.mkQ LinearMap.id (Submodule.mkQ_surjective F)).choose
+
+theorem mkQ_comp_quotientSection : F.mkQ ∘ₗ Ē.quotientSection F = LinearMap.id :=
+  (Module.projective_lifting_property F.mkQ LinearMap.id (Submodule.mkQ_surjective F)).choose_spec
+
+@[simp]
+theorem mk_quotientSection (y : Ē ⧸ F) :
+    (Submodule.Quotient.mk (Ē.quotientSection F y) : Ē ⧸ F) = y :=
+  LinearMap.congr_fun (Ē.mkQ_comp_quotientSection F) y
 
 end HermitianBundle
 

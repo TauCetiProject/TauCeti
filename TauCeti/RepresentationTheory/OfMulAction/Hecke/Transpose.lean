@@ -129,7 +129,7 @@ isomorphism of `Fun_G(S × S, A)` with its opposite algebra. -/
 def transposeAlgEquiv [Finite (orbitRel.Quotient G S)] :
     permutationHeckeModule G S A ≃ₐ[A] (permutationHeckeModule G S A)ᵐᵒᵖ :=
   AlgEquiv.ofLinearEquiv ((transpose G S A).trans (MulOpposite.opLinearEquiv A))
-    (by simp) fun h₁ h₂ ↦ by simp
+    fun h₁ h₂ ↦ by simp
 
 @[simp]
 theorem transposeAlgEquiv_apply [Finite (orbitRel.Quotient G S)]

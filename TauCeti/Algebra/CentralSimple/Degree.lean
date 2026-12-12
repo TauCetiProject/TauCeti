@@ -20,6 +20,7 @@ public import TauCeti.Algebra.CentralSimple.SeparablyClosed
 -- (`TauCeti.Algebra.Central.Quaternion` re-exports `Mathlib.Algebra.Quaternion`, hence the `ℍ[·]`
 -- notation there).
 import Mathlib.Data.Nat.Sqrt
+import Mathlib.RingTheory.TensorProduct.Finite
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional

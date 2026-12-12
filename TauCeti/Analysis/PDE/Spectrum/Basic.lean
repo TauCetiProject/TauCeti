@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.Rayleigh
 public import TauCeti.Analysis.PDE.FredholmAlternative
+import TauCeti.Analysis.PDE.EnergyForm.Poincare
+import TauCeti.Analysis.PDE.EnergyForm.Garding
+import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
 # The Dirichlet spectrum of a divergence-form elliptic operator
@@ -77,7 +80,8 @@ map.
   `TauCeti.PDE.dirichletSolutionOperator_apply` identifying it as the value of the weak
   solution, and `TauCeti.PDE.isCompactOperator_dirichletSolutionOperator`,
   `TauCeti.PDE.isSymmetric_dirichletSolutionOperator` and
-  `TauCeti.PDE.inner_dirichletSolutionOperator_self_nonneg`.
+  `TauCeti.PDE.inner_dirichletSolutionOperator_self_nonneg`; on the empty domain it is zero
+  (`TauCeti.PDE.dirichletSolutionOperator_eq_zero_of_eq_empty`).
 * `TauCeti.PDE.IsDirichletEigenvalue`: the Dirichlet eigenvalue problem, with
   `TauCeti.PDE.isDirichletEigenvalue_iff_setIntegral` writing it as an integral identity and
   `TauCeti.PDE.isDirichletEigenvalue_iff_exists_isWeakSolutionDirichlet_sub_const` matching it
@@ -86,7 +90,8 @@ map.
   eigenfunctions of distinct eigenvalues are orthogonal in `L²(Ω)`, with
   `TauCeti.PDE.W1p.inner_value_eq_zero_of_energyFormH1_eq_of_ne` for any test space.
 * `TauCeti.PDE.firstDirichletEigenvalue` and `TauCeti.PDE.isDirichletEigenvalue_first`: the least
-  Dirichlet eigenvalue and its attainment on a nonempty bounded domain.
+  Dirichlet eigenvalue and its attainment on a nonempty bounded domain; on the empty domain it is
+  `0` (`TauCeti.PDE.firstDirichletEigenvalue_eq_zero_of_eq_empty`).
 * `TauCeti.PDE.pos_of_isDirichletEigenvalue` and `TauCeti.PDE.le_of_isDirichletEigenvalue`:
   every Dirichlet eigenvalue is positive, and at least the coercivity constant.
 * `TauCeti.PDE.isLeast_rayleighQuotient_firstDirichletEigenvalue`: the Rayleigh principle, that
@@ -216,6 +221,16 @@ theorem dirichletSolutionOperator_injective
     Function.Injective (dirichletSolutionOperator hcoeff hcoercive) := by
   rw [dirichletSolutionOperator_def]
   exact hcoercive.formSolutionOperator_injective W1p0.denseRange_valueL_two
+
+/-- **On the empty domain the solution operator is zero**, since `L²(∅)` is the zero space. -/
+theorem dirichletSolutionOperator_eq_zero_of_eq_empty
+    (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
+    (hcoercive : IsCoercive (energyFormH1L0 hcoeff))
+    (hOmega : (Omega : Set (EuclideanSpace ℝ ι)) = ∅) :
+    dirichletSolutionOperator hcoeff hcoercive = 0 := by
+  have := subsingleton_Lp_restrict_of_measure_eq_zero (E := ℝ) (p := 2) (μ := mu)
+    (s := Omega) (by simp [hOmega])
+  exact Subsingleton.elim _ _
 
 /-! ### Dirichlet eigenvalues -/
 
@@ -370,6 +385,19 @@ theorem firstDirichletEigenvalue_def
     (hcoercive : IsCoercive (energyFormH1L0 hcoeff)) :
     firstDirichletEigenvalue hcoeff hcoercive =
       ‖dirichletSolutionOperator hcoeff hcoercive‖⁻¹ := (rfl)
+
+/-- On the empty domain the first Dirichlet eigenvalue is `0`, the reciprocal of the norm of the
+zero solution operator, and it is not a Dirichlet eigenvalue
+(`TauCeti.PDE.nonempty_of_isDirichletEigenvalue`). So the positivity and attainment of the first
+eigenvalue (`TauCeti.PDE.firstDirichletEigenvalue_pos`,
+`TauCeti.PDE.isDirichletEigenvalue_first`) need a nonempty domain. -/
+theorem firstDirichletEigenvalue_eq_zero_of_eq_empty
+    (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
+    (hcoercive : IsCoercive (energyFormH1L0 hcoeff))
+    (hOmega : (Omega : Set (EuclideanSpace ℝ ι)) = ∅) :
+    firstDirichletEigenvalue hcoeff hcoercive = 0 := by
+  rw [firstDirichletEigenvalue_def,
+    dirichletSolutionOperator_eq_zero_of_eq_empty hcoeff hcoercive hOmega, norm_zero, inv_zero]
 
 /-- **Existence of a Dirichlet eigenvalue.**  On a nonempty bounded domain with a symmetric energy
 form, the Dirichlet eigenvalue problem has a nonzero weak solution. -/

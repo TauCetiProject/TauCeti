@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Rat
 
 /-!
-# Rational modules: restriction to `ℚ≥0` and division by natural numbers
+# Rational scalar actions
 
 Every module over `ℚ` is a module over `ℚ≥0` by restriction of scalars along
 `algebraMap ℚ≥0 ℚ`. This is deliberately not a global instance: Mathlib already builds

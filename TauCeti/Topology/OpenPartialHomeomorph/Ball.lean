@@ -19,9 +19,11 @@ of `b` when `b ∈ e.source` and `0 < ε`. When `V` is a seminormed group and th
 target of `e`, the map `x ↦ e x - e b` is a homeomorphism of this set with the ball of radius `ε`
 about `0` (`OpenPartialHomeomorph.chartBallHomeomorph`). When moreover `V` is a real normed
 space and `b ∈ e.source`, straight lines to `e b` contract every map into this set onto the
-constant map at `b` (`OpenPartialHomeomorph.chartBallHomotopy`), and scaling `e x - e b` down to
-`0` contracts the chart ball itself onto `b` (`OpenPartialHomeomorph.chartBallContraction`), so
-that, for instance, a local coefficient system on the chart ball is constant.
+constant map at `b` (`OpenPartialHomeomorph.chartBallHomotopy`, an instance of
+`OpenPartialHomeomorph.starConvexHomotopy` for any star-convex subset of the target), and
+scaling `e x - e b` down to `0` contracts the chart ball itself onto `b`
+(`OpenPartialHomeomorph.chartBallContraction`), so that, for instance, a local coefficient system
+on the chart ball is constant.
 -/
 
 public section
@@ -102,12 +104,13 @@ variable {X M V : Type*} [TopologicalSpace X] [TopologicalSpace M] [SeminormedAd
   [NormedSpace ℝ V] (e : OpenPartialHomeomorph M V) {b : M} (hb : b ∈ e.source) {ε : ℝ}
   (hε : ball (e b) ε ⊆ e.target) (hε₀ : 0 < ε)
 
-include hb hε in
-/-- **Maps into a chart ball are nullhomotopic.** A continuous map `g` into the chart ball
-`chartBall e b ε`, for a ball about `e b` inside the target of `e`, is homotopic to the constant
-map at `b`, through `(t, x) ↦ e.symm (e b + (1 - t) • (e (g x) - e b))`: straight lines to `e b`
-in the chart. -/
-def chartBallHomotopy {g : C(X, M)} (hg : ∀ x, g x ∈ chartBall e b ε) :
+include hb in
+/-- **Maps into a star-convex set of a chart are nullhomotopic.** Let `s ⊆ e.target` be
+star-convex about `e b`. A continuous map `g` into the part of the source of `e` lying over `s` is
+homotopic to the constant map at `b`, through `(t, x) ↦ e.symm (e b + (1 - t) • (e (g x) - e b))`:
+straight lines to `e b` in the chart. -/
+def starConvexHomotopy {s : Set V} (hs : StarConvex ℝ (e b) s) (hse : s ⊆ e.target)
+    {g : C(X, M)} (hg : ∀ x, g x ∈ e.source ∧ e (g x) ∈ s) :
     g.Homotopy (ContinuousMap.const X b) where
   toFun z := e.symm (e b + (1 - (z.1 : ℝ)) • (e (g z.2) - e b))
   continuous_toFun := by
@@ -115,11 +118,30 @@ def chartBallHomotopy {g : C(X, M)} (hg : ∀ x, g x ∈ chartBall e b ε) :
       e.continuousOn.comp_continuous g.continuous fun x ↦ (hg x).1
     refine e.continuousOn_symm.comp_continuous (continuous_const.add
       ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul
-        ((heg.comp continuous_snd).sub continuous_const))) fun z ↦ hε ?_
-    exact (convex_ball (e b) ε).add_smul_sub_mem (mem_ball_self (pos_of_mem_ball (hg z.2).2))
-      (hg z.2).2 ⟨unitInterval.one_sub_nonneg z.1, unitInterval.one_sub_le_one z.1⟩
+        ((heg.comp continuous_snd).sub continuous_const))) fun z ↦ hse ?_
+    exact hs.add_smul_sub_mem (hg z.2).2 (unitInterval.one_sub_nonneg z.1)
+      (unitInterval.one_sub_le_one z.1)
   map_zero_left x := by simp [e.left_inv (hg x).1]
   map_one_left x := by simp [e.left_inv hb]
+
+@[simp]
+lemma starConvexHomotopy_apply {s : Set V} (hs : StarConvex ℝ (e b) s) (hse : s ⊆ e.target)
+    {g : C(X, M)} (hg : ∀ x, g x ∈ e.source ∧ e (g x) ∈ s) (z : unitInterval × X) :
+    starConvexHomotopy e hb hs hse hg z = e.symm (e b + (1 - (z.1 : ℝ)) • (e (g z.2) - e b)) :=
+  (rfl)
+
+include hb hε in
+/-- **Maps into a chart ball are nullhomotopic.** A continuous map `g` into the chart ball
+`chartBall e b ε`, for a ball about `e b` inside the target of `e`, is homotopic to the constant
+map at `b`, through `(t, x) ↦ e.symm (e b + (1 - t) • (e (g x) - e b))`: straight lines to `e b`
+in the chart. This is `OpenPartialHomeomorph.starConvexHomotopy` for the ball. -/
+def chartBallHomotopy {g : C(X, M)} (hg : ∀ x, g x ∈ chartBall e b ε) :
+    g.Homotopy (ContinuousMap.const X b) :=
+  starConvexHomotopy e hb (s := ball (e b) ε) (by
+    rcases lt_or_ge 0 ε with hε₀ | hε₀
+    · exact (convex_ball _ _).starConvex (mem_ball_self hε₀)
+    · rw [ball_eq_empty.2 hε₀]
+      exact starConvex_empty _) hε hg
 
 @[simp]
 lemma chartBallHomotopy_apply {g : C(X, M)} (hg : ∀ x, g x ∈ chartBall e b ε)

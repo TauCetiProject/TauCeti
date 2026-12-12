@@ -52,9 +52,12 @@ converges absolutely in `L²` (`TauCeti.memLp_one_add_norm_sq_rpow_smul_of_hasSu
 * `Distribution.IsMicrolocallySobolevAt.exists_nhds_cone`: at a point where `T` is microlocally
   `H^s` there are a neighbourhood `U` of `x` and an open cone `Γ` around `ξ` such that every
   cutoff supported in `U` has weighted localized Fourier transform square integrable on `Γ`.
-* `Distribution.IsMicrolocallySobolevAt.add`, `Distribution.sobolevWaveFrontSet_add_subset`,
-  `Distribution.sobolevWaveFrontSet_sub_subset`, `Distribution.sobolevWaveFrontSet_sum_subset`:
-  the `H^s` wave front set of a sum lies in the union of the `H^s` wave front sets.
+* `Distribution.IsMicrolocallySobolevAt.add`, `Distribution.IsMicrolocallySobolevAt.sum`,
+  `Distribution.sobolevWaveFrontSet_add_subset`, `Distribution.sobolevWaveFrontSet_sub_subset`,
+  `Distribution.sobolevWaveFrontSet_sum_subset`: the `H^s` wave front set of a sum lies in the
+  union of the `H^s` wave front sets.
+* `Distribution.IsMicrolocallySobolevAt.re`: the real part of `T` is microlocally `H^s` at
+  `(x, ξ)` when `T` is at `(x, ±ξ)`.
 * `Distribution.IsMicrolocallySobolevAt.smulLeftCLM`,
   `Distribution.isMicrolocallySobolevAt_smulLeftCLM_iff`,
   `Distribution.sobolevWaveFrontSet_smulLeftCLM_subset`,
@@ -227,7 +230,8 @@ private theorem memLp_one_add_norm_sq_rpow_smul_of_hasSum_of_countable {ι : Typ
     · gcongr
       exact (eLpNorm_mono_measure _ Measure.restrict_le_self).trans hKle
   have hgL (i : ι) : MemLp (g i) 2 (volume.restrict Γ') :=
-    (hgle i).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hM.lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <|
+      (hgle i).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hM.lt_top)
   -- The series of weighted translates converges absolutely in `L²(Γ')`, to `⟨η⟩ ^ s G η`.
   set f : ι → Lp ℂ 2 (volume.restrict Γ') := fun i ↦ (hgL i).toLp (g i)
   have hsum : ∑' i, ‖f i‖ₑ ≠ ⊤ := by
@@ -330,6 +334,23 @@ theorem IsMicrolocallySobolevAt.add {s : ℝ} {S T : 𝓓'(Ω, ℂ)} {x ξ : E}
   ext η
   simp [smul_add]
 
+/-- A finite sum of distributions microlocally `H^s` at `(x, ξ)`, for `x ∈ Ω`, is microlocally
+`H^s` there. -/
+theorem IsMicrolocallySobolevAt.sum {s : ℝ} {ι : Type*} (t : Finset ι) {T : ι → 𝓓'(Ω, ℂ)}
+    {x ξ : E} (hx : x ∈ Ω) (h : ∀ i ∈ t, (T i).IsMicrolocallySobolevAt s x ξ) :
+    (∑ i ∈ t, T i).IsMicrolocallySobolevAt s x ξ :=
+  Finset.sum_induction _ (fun S : 𝓓'(Ω, ℂ) ↦ S.IsMicrolocallySobolevAt s x ξ) (fun _ _ ↦ .add)
+    ((isMicrolocallySmoothAt_zero hx ξ).isMicrolocallySobolevAt s) h
+
+/-- The real part of a distribution `T` is microlocally `H^s` at `(x, ξ)` if `T` is microlocally
+`H^s` at `(x, ξ)` and at `(x, -ξ)`: it is the average of `T` and its complex conjugate, and
+conjugation reflects the frequency. -/
+theorem IsMicrolocallySobolevAt.re {s : ℝ} {T : 𝓓'(Ω, ℂ)} {x ξ : E}
+    (h : T.IsMicrolocallySobolevAt s x ξ) (h' : T.IsMicrolocallySobolevAt s x (-ξ)) :
+    (mapCLM (ofRealCLM ∘L reCLM) T).IsMicrolocallySobolevAt s x ξ := by
+  rw [mapCLM_ofRealCLM_comp_reCLM]
+  exact (h.add (isMicrolocallySobolevAt_conj_iff.2 h')).smul _
+
 /-- The `H^s` wave front set of a sum lies in the union of the `H^s` wave front sets. -/
 theorem sobolevWaveFrontSet_add_subset (s : ℝ) (S T : 𝓓'(Ω, ℂ)) :
     (S + T).sobolevWaveFrontSet s ⊆ S.sobolevWaveFrontSet s ∪ T.sobolevWaveFrontSet s := by
@@ -382,7 +403,7 @@ theorem isMicrolocallySobolevAt_smulLeftCLM_iff {s : ℝ} {T : 𝓓'(Ω, ℂ)} {
   -- A cutoff `φ` for `g T` gives the cutoff `g φ` for `T`, which does not vanish at `x`.
   obtain ⟨φ, hφx, Γ, hΓ, hξ, hcone, hL⟩ := isMicrolocallySobolevAt_iff.1 h
   refine isMicrolocallySobolevAt_iff.2
-    ⟨TestFunction.smulLeftCLM hg φ, by simp [hx, hφx], Γ, hΓ, hξ, hcone, ?_⟩
+    ⟨TestFunction.smulLeftCLM' hg φ, by simp [hx, hφx], Γ, hΓ, hξ, hcone, ?_⟩
   simpa using hL
 
 /-- **Smooth multiplication.** The `H^s` wave front set of a smooth multiple `g T` lies in the

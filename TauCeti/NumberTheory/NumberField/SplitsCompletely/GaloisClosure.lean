@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Normal.Closure
 public import Mathlib.RingTheory.Unramified.Locus
 public import TauCeti.NumberTheory.NumberField.Frobenius.FixedField.Inertia
 import Mathlib.NumberTheory.RamificationInertia.Unramified
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.RamificationInertia.Splitting
 import TauCeti.RingTheory.Ideal.PrimesOver
@@ -51,6 +52,9 @@ criterion rests likewise on `e(Q ∩ E / 𝔭) = [I(Q) : I(Q) ∩ Gal(M/E)]`.
   iff every decomposition group above `𝔭` lies in `Gal(M/E)`.
 * `Ideal.ncard_primesOver_eq_finrank_iff_forall_stabilizer_eq_bot`: `𝔭` splits completely in `M`
   iff every decomposition group above `𝔭` is trivial.
+* `Ideal.ncard_primesOver_eq_finrank_iff_forall_stabilizer_le_range_restrictScalarsHom`: for a
+  field `F` in a tower `K ⊆ F ⊆ M`, `𝔭` splits completely in `F` iff every decomposition group
+  above `𝔭` comes from `Gal(M/F)`.
 * `Ideal.ncard_primesOver_sup_eq_finrank_iff`, `Ideal.ncard_primesOver_iSup_eq_finrank_iff`:
   complete splitting in a compositum.
 * `Ideal.ncard_primesOver_map_eq_finrank_iff`: complete splitting in a conjugate field.
@@ -191,6 +195,23 @@ theorem ncard_primesOver_eq_finrank_iff_of_normalClosure_eq_top (p : Ideal (𝓞
     ncard_primesOver_eq_finrank_iff_forall_stabilizer_le, hE, fixingSubgroup_top,
     ncard_primesOver_eq_finrank_iff_forall_stabilizer_eq_bot]
   simp only [le_bot_iff]
+
+/-- **Complete splitting through decomposition groups, for a field in a tower.** Let `M / K` be
+Galois and `F` a field between them. A prime `p` of `𝓞 K` has `[F : K]` primes above it in
+`𝓞 F` exactly when the decomposition group in `Gal(M/K)` of every prime of `𝓞 M` above `p` comes
+from `Gal(M/F)`. This is `Ideal.ncard_primesOver_eq_finrank_iff_forall_stabilizer_le` for the
+image of `F` in `M`. -/
+theorem ncard_primesOver_eq_finrank_iff_forall_stabilizer_le_range_restrictScalarsHom
+    {F : Type*} [Field F] [Algebra K F] [Algebra F M] [IsScalarTower K F M]
+    (p : Ideal (𝓞 K)) [p.IsPrime] :
+    (p.primesOver (𝓞 F)).ncard = finrank K F ↔
+      ∀ Q ∈ p.primesOver (𝓞 M), MulAction.stabilizer (M ≃ₐ[K] M) Q ≤
+        (AlgEquiv.restrictScalarsHom K : (M ≃ₐ[F] M) →* (M ≃ₐ[K] M)).range := by
+  set f := IsScalarTower.toAlgHom K F M
+  rw [TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup, TauCeti.embeddingSubgroup_def,
+    ← ncard_primesOver_eq_finrank_iff_forall_stabilizer_le,
+    f.equivFieldRange.toLinearEquiv.finrank_eq,
+    ← ncard_primesOver_congr (NumberField.RingOfIntegers.mapAlgEquiv f.equivFieldRange)]
 
 /-- **Complete splitting of a rational prime in a subfield of a Galois extension of `ℚ`.** Let
 `N / ℚ` be a finite Galois extension and `F` a number field with an embedding `F → N`. A rational

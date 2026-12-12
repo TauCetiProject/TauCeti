@@ -11,6 +11,8 @@ public import TauCeti.Algebra.Order.Field.Basic
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.MaximumPrinciple
 public import Mathlib.Analysis.Complex.ReImTopology
+import TauCeti.Analysis.InnerProductSpace.Laplacian.LocalExtr
+import TauCeti.Topology.Frontier.SuperlevelSet
 
 /-!
 # The weak maximum principle for subharmonic functions
@@ -114,37 +116,11 @@ theorem le_of_laplacian_nonneg_of_lt_le_frontier {K : Set E} (hK : IsCompact K) 
     (hcd : ∀ ⦃x⦄, x ∈ interior K → m < f x → ContDiffAt ℝ 2 f x)
     (hlap : ∀ ⦃x⦄, x ∈ interior K → m < f x → 0 ≤ Δ f x)
     (hbdry : ∀ ⦃x⦄, x ∈ frontier K → f x ≤ m) :
-    ∀ ⦃x⦄, x ∈ K → f x ≤ m := by
-  -- Apply the weak maximum principle to the compact superlevel set `K' = {f ≥ m + ε}`, on whose
-  -- interior `f > m`, and on whose frontier `f ≤ m + ε`.
-  intro x hx
-  refine le_of_forall_pos_le_add fun ε hε => ?_
-  set K' := K ∩ f ⁻¹' Set.Ici (m + ε) with hK'
-  have hK'c : IsClosed K' := hcont.preimage_isClosed_of_isClosed hK.isClosed isClosed_Ici
-  by_cases hxK' : x ∈ K'
-  swap
-  · simp only [hK', Set.mem_inter_iff, hx, Set.mem_preimage, Set.mem_Ici, true_and,
-      not_le] at hxK'
-    exact hxK'.le
-  -- Interior points of `K'` are interior points of `K` where `f > m`.
-  have hint : ∀ ⦃y⦄, y ∈ interior K' → y ∈ interior K ∧ m < f y := fun y hy => by
-    have h : m + ε ≤ f y := (interior_subset hy).2
-    exact ⟨interior_mono Set.inter_subset_left hy, by linarith⟩
-  refine le_of_laplacian_nonneg_le_frontier (hK.of_isClosed_subset hK'c Set.inter_subset_left)
-    (hcont.mono Set.inter_subset_left) (fun y hy => hcd (hint hy).1 (hint hy).2)
-    (fun y hy => hlap (hint hy).1 (hint hy).2) (fun y hy => ?_) hxK'
-  have hyK' : y ∈ K' := hK'c.frontier_subset hy
-  by_contra hlt
-  rw [not_le] at hlt
-  by_cases hyK : y ∈ frontier K
-  · linarith [hbdry hyK]
-  -- Otherwise `y` is an interior point of `K` with `f y > m + ε`, hence interior to `K'`.
-  have hyint : y ∈ interior K := by
-    by_contra hy'
-    exact hyK (hK.isClosed.frontier_eq ▸ ⟨hyK'.1, hy'⟩)
-  have hKy : K ∈ 𝓝 y := mem_interior_iff_mem_nhds.mp hyint
-  exact hy.2 (mem_interior_iff_mem_nhds.mpr (Filter.inter_mem hKy
-    ((hcont.continuousAt hKy).preimage_mem_nhds (Ici_mem_nhds hlt))))
+    ∀ ⦃x⦄, x ∈ K → f x ≤ m :=
+  le_of_le_frontier_of_forall_inter_preimage_Ici hK.isClosed hcont hbdry fun _ _ hc hint hfr =>
+    le_of_laplacian_nonneg_le_frontier (hK.of_isClosed_subset hc Set.inter_subset_left)
+      (hcont.mono Set.inter_subset_left) (fun _ hy => hcd (hint hy).1 (hint hy).2)
+      (fun _ hy => hlap (hint hy).1 (hint hy).2) hfr
 
 /-- **Weak minimum principle for superharmonic functions.**
 

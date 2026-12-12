@@ -25,7 +25,8 @@ flow is an invertible system: Mathlib's `MeasurableEquiv.vadd t` has inverse
 Conversely, an action in which every element acts as the identity is not ergodic as soon as some
 null-measurable set and its complement both have positive measure
 (`not_ergodicSMul_of_forall_smul_eq`), while an invariant point mass is always ergodic
-(`TauCeti.ergodicSMul_dirac`).
+(`TauCeti.ergodicSMul_dirac`); a point mass at a point fixed by every element is invariant
+(`TauCeti.smulInvariantMeasure_dirac_of_forall_smul_eq`).
 
 ## Main results
 
@@ -33,6 +34,9 @@ null-measurable set and its complement both have positive measure
   element of the acting monoid acts ergodically is ergodic for the action.
 * `not_ergodicSMul_of_forall_smul_eq`, `not_ergodicVAdd_of_forall_vadd_eq`: the trivial action on a
   space that is not almost a point is not ergodic.
+* `TauCeti.smulInvariantMeasure_dirac_of_forall_smul_eq`,
+  `TauCeti.vaddInvariantMeasure_dirac_of_forall_vadd_eq`: a point mass at a fixed point is
+  invariant.
 * `TauCeti.ergodicSMul_dirac`, `TauCeti.ergodicVAdd_dirac`: an invariant point mass is ergodic.
 -/
 
@@ -69,6 +73,18 @@ theorem not_ergodicSMul_of_forall_smul_eq (h : ∀ (m : M) (x : X), m • x = x)
   · exact hsc (ae_eq_univ.mp h₁)
 
 namespace TauCeti
+
+/-- **Point masses at fixed points are invariant.** If every `m : M` fixes `x`, the point mass
+`δ_x` is invariant under the action of `M`. -/
+@[to_additive /-- **Point masses at fixed points are invariant.** If every `m : M` fixes `x`, the
+point mass `δ_x` is invariant under the action of `M`. -/]
+theorem smulInvariantMeasure_dirac_of_forall_smul_eq [MeasurableConstSMul M X] {x : X}
+    (h : ∀ m : M, m • x = x) : SMulInvariantMeasure M X (Measure.dirac x) :=
+  ⟨fun m s hs => by
+    rw [Measure.dirac_apply' _ (hs.preimage (measurable_const_smul m)), Measure.dirac_apply' _ hs]
+    by_cases hx : x ∈ s
+    · rw [indicator_of_mem hx, indicator_of_mem (by rwa [mem_preimage, h m])]
+    · rw [indicator_of_notMem hx, indicator_of_notMem (by rwa [mem_preimage, h m])]⟩
 
 /-- **Invariant point masses are ergodic.** Under the point mass `δ_x`, every measurable set has
 measure `0` or `1`, so it is almost empty or almost everything. -/

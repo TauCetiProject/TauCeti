@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Perm.FinThree.Basic
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Data.SetLike.Fintype
 
 /-!

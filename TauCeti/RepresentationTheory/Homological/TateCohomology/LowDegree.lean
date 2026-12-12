@@ -41,6 +41,8 @@ homology, `groupHomology.H1AddEquivOfIsTrivial`, and the tensor-product right un
   is `R ⧸ |G|R`.
 * `TauCeti.TateCohomology.H0LinearEquivTrivialIntZModCard`: for the trivial integral
   representation, degree zero is `ZMod |G|`.
+* `TauCeti.TateCohomology.trivialOne`: the class of `1` in `Ĥ⁰(G, R)` for a `k`-algebra `R` with
+  the trivial action.
 
 ## Main results
 
@@ -558,6 +560,22 @@ theorem HNegTwoAddEquivAbelianization_symm_of (g : G) :
 
 end Abelianization
 
+section TrivialOne
+
+variable {k G : Type u} [CommRing k] [Group G] [Fintype G] (R : Type u) [Ring R] [Algebra k R]
+
+/-- The class of `1` in degree-zero Tate cohomology `Ĥ⁰(G, R)` of a `k`-algebra `R` with the
+trivial action. -/
+def trivialOne : tateCohomology (Rep.trivial k G R) 0 :=
+  H0π _ ⟨1, fun _ ↦ rfl⟩
+
+/-- `trivialOne` is the degree-zero class of the invariant `1`. -/
+theorem trivialOne_def :
+    trivialOne (k := k) (G := G) R = H0π (Rep.trivial k G R) ⟨1, fun _ ↦ rfl⟩ :=
+  (rfl)
+
+end TrivialOne
+
 section TrivialInt
 
 -- Mathlib's Tate cohomology takes its coefficient ring and its group in a single universe, so
@@ -578,22 +596,12 @@ theorem H0LinearEquivTrivialIntZModCard_H0π (x : (Rep.trivial ℤ H ℤ).ρ.inv
   rw [H0LinearEquivTrivialIntZModCard, LinearEquiv.trans_apply, H0LinearEquivTrivial_H0π]
   rfl
 
-/-- The class of `1 ∈ ℤ` in degree-zero Tate cohomology with trivial integral coefficients. -/
-def trivialTateHZeroOne : tateCohomology (Rep.trivial ℤ H ℤ) 0 :=
-  H0π (Rep.trivial ℤ H ℤ) ⟨1, by simp [Representation.invariants]⟩
-
-/-- The class of `1` is the degree-zero projection of the invariant `1`. -/
-theorem trivialTateHZeroOne_def :
-    trivialTateHZeroOne H = H0π (Rep.trivial ℤ H ℤ) ⟨1, by simp [Representation.invariants]⟩ :=
-  (rfl)
-
-/-- The canonical degree-zero class corresponds to `1` modulo the order of the group. -/
+/-- The class of `1` corresponds to `1` modulo the order of the group. -/
 @[simp]
-theorem H0LinearEquivTrivialIntZModCard_trivialTateHZeroOne :
-    H0LinearEquivTrivialIntZModCard H (trivialTateHZeroOne H) = 1 := by
-  simpa only [trivialTateHZeroOne, Subtype.coe_mk, Int.cast_one] using
-    (H0LinearEquivTrivialIntZModCard_H0π H
-      ⟨1, by simp [Representation.invariants]⟩)
+theorem H0LinearEquivTrivialIntZModCard_trivialOne :
+    H0LinearEquivTrivialIntZModCard H (trivialOne (k := ℤ) (G := H) ℤ) = 1 := by
+  simpa only [trivialOne_def, Subtype.coe_mk, Int.cast_one] using
+    (H0LinearEquivTrivialIntZModCard_H0π H ⟨1, fun _ ↦ rfl⟩)
 
 /-- The order of degree-zero Tate cohomology with trivial integral coefficients is the order of
 the group. -/

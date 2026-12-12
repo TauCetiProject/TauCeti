@@ -23,6 +23,8 @@ its source as a central extension of the compact group `G ⧸ f.ker` by a discre
 ## Main results
 
 * `MonoidHom.isDiscrete_ker_of_isLocalHomeomorph`: the kernel of a local homeomorphism is discrete.
+* `MonoidHom.discreteTopology_ker_of_isLocalHomeomorph`: the same, as a `DiscreteTopology`
+  instance on the kernel.
 * `MonoidHom.ker_le_center_of_isLocalHomeomorph`: it is central when the source is preconnected.
 * `MonoidHom.isCoveringMap_of_isLocalHomeomorph_of_surjective`: a surjective homomorphism
   which is a local homeomorphism is a covering map, with its additive counterpart
@@ -52,6 +54,13 @@ theorem isDiscrete_ker_of_isLocalHomeomorph (f : G →* K) (hf : IsLocalHomeomor
   rw [← Subgroup.coe_map, Subgroup.map_ker_self, Subgroup.coe_bot]
   exact (subsingleton_singleton : ({1} : Set K).Subsingleton).isDiscrete
 
+/-- The kernel of a homomorphism that is a local homeomorphism is a discrete subspace. -/
+@[to_additive /-- The kernel of an additive homomorphism that is a local homeomorphism is a
+discrete subspace. -/]
+theorem discreteTopology_ker_of_isLocalHomeomorph (f : G →* K) (hf : IsLocalHomeomorph f) :
+    DiscreteTopology f.ker :=
+  (f.isDiscrete_ker_of_isLocalHomeomorph hf).to_subtype
+
 variable [IsTopologicalGroup G]
 
 /-- A surjective local-homeomorphism homomorphism is a covering map. -/
@@ -68,7 +77,7 @@ preconnected. -/
 when the source is preconnected. -/]
 theorem ker_le_center_of_isLocalHomeomorph [PreconnectedSpace G] (f : G →* K)
     (hf : IsLocalHomeomorph f) : f.ker ≤ Subgroup.center G :=
-  have := SetLike.isDiscrete_iff_discreteTopology.mp (f.isDiscrete_ker_of_isLocalHomeomorph hf)
+  have := f.discreteTopology_ker_of_isLocalHomeomorph hf
   f.ker.le_center_of_discreteTopology
 
 end MonoidHom

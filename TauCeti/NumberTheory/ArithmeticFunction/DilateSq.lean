@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc
+import TauCeti.Data.Nat.Interval
 
 /-!
 # Dilating an arithmetic function by squares
@@ -25,9 +27,15 @@ summatory functions of the Liouville and Möbius functions.
 * `ArithmeticFunction.dilateSq`: the dilation `f_□` of `f` by squares.
 * `ArithmeticFunction.dilateSq_mul`, `ArithmeticFunction.dilateSq_one`: dilation respects the
   Dirichlet product and fixes `1`.
+* `ArithmeticFunction.support_dilateSq_subset`: dilation keeps the support in a set of indices
+  closed under squaring.
 * `ArithmeticFunction.mul_dilateSq_apply`: `(f * g_□)(n) = ∑_{d² ∣ n} f(n / d²) g(d)`.
 * `ArithmeticFunction.sum_Ioc_dilateSq_mul`:
   `∑_{0 < n ≤ N} (g_□ * f)(n) = ∑_{0 < d ≤ √N} g(d) ∑_{0 < k ≤ N / d²} f(k)`.
+* `ArithmeticFunction.sum_Ioc_dilateSq`: `∑_{0 < m ≤ N} g_□(m) = ∑_{0 < d ≤ √N} g(d)`.
+* `ArithmeticFunction.sum_Icc_natFloor_mul_dilateSq`: the same grouping up to a bound `x` in a
+  linearly ordered division ring with a floor,
+  `∑_{n ≤ x} (f * g_□)(n) = ∑_{w ≤ √x} g(w) ∑_{k ≤ x / w²} f(k)`.
 -/
 
 public section
@@ -54,6 +62,11 @@ theorem dilateSq_apply (n : ℕ) : f.dilateSq n = if IsSquare n then f n.sqrt el
 theorem dilateSq_apply_sq (m : ℕ) : f.dilateSq (m ^ 2) = f m := by
   simp [dilateSq_apply, sq, Nat.sqrt_eq]
 
+/-- The dilation keeps the value at `1 = 1²`. -/
+@[simp]
+theorem dilateSq_apply_one : f.dilateSq 1 = f 1 := by
+  simpa only [one_pow] using f.dilateSq_apply_sq 1
+
 theorem dilateSq_apply_of_not_isSquare {n : ℕ} (hn : ¬IsSquare n) : f.dilateSq n = 0 := by
   simp [dilateSq_apply, hn]
 
@@ -65,7 +78,25 @@ theorem exists_eq_sq_of_dilateSq_apply_ne_zero {n : ℕ} (hn : f.dilateSq n ≠ 
   rintro ⟨m, rfl⟩
   exact h ⟨m, (sq m).symm⟩
 
+variable {f} in
+/-- **Dilation by squares keeps supports closed under squaring.** The dilation `f_□` vanishes off
+the squares `m²` of the indices `m` with `f(m) ≠ 0`. -/
+theorem support_dilateSq_subset {T : Set ℕ} (hT : ∀ m ∈ T, m ^ 2 ∈ T)
+    (hf : Function.support f ⊆ T) : Function.support f.dilateSq ⊆ T := fun n hn ↦ by
+  obtain ⟨m, rfl⟩ := f.exists_eq_sq_of_dilateSq_apply_ne_zero hn
+  rw [Function.mem_support, dilateSq_apply_sq] at hn
+  exact hT m (hf hn)
+
 end Zero
+
+/-- The summatory function of a dilated function is a sum over `d ≤ √N`:
+`∑_{0 < m ≤ N} g_□(m) = ∑_{0 < d ≤ √N} g(d)`. -/
+theorem sum_Ioc_dilateSq [AddCommMonoid R] (g : ArithmeticFunction R) (N : ℕ) :
+    ∑ m ∈ Ioc 0 N, g.dilateSq m = ∑ d ∈ Ioc 0 N.sqrt, g d := by
+  simp only [← Icc_add_one_left_eq_Ioc, zero_add]
+  rw [← sum_filter_of_ne fun n _ hn ↦ by_contra fun h ↦ hn (g.dilateSq_apply_of_not_isSquare h),
+    Nat.sum_Icc_filter_isSquare_eq]
+  exact sum_congr rfl fun d _ ↦ g.dilateSq_apply_sq d
 
 section Semiring
 
@@ -169,5 +200,27 @@ theorem sum_Ioc_dilateSq_mul (f g : ArithmeticFunction R) (N : ℕ) :
     rw [dilateSq_apply_sq]
 
 end Semiring
+
+/-- Summing `f * g_□` over `n ≤ x` and grouping by the square divisor `w²`:
+`∑_{n ≤ x} (f * g_□)(n) = ∑_{w ≤ √x} g(w) ∑_{k ≤ x / w²} f(k)`, for integer-valued `f` and `g`
+and `x` in a linearly ordered division ring with a floor. -/
+theorem sum_Icc_natFloor_mul_dilateSq {K : Type*} [DivisionRing K] [LinearOrder K]
+    [IsStrictOrderedRing K] [FloorSemiring K] (f g : ArithmeticFunction ℤ) (x : K) :
+    ∑ n ∈ Icc 1 ⌊x⌋₊, ((f * g.dilateSq) n : K) =
+      ∑ w ∈ Icc 1 (Nat.sqrt ⌊x⌋₊), (g w : K) * ∑ k ∈ Icc 1 ⌊x / w ^ 2⌋₊, (f k : K) := by
+  have h := congrArg (Int.cast : ℤ → K) (sum_Ioc_dilateSq_mul f g ⌊x⌋₊)
+  rw [mul_comm g.dilateSq f] at h
+  push_cast at h
+  simp only [← Icc_add_one_left_eq_Ioc, zero_add] at h
+  rw [h]
+  refine sum_congr rfl fun w hw ↦ ?_
+  have hw2 : 0 < w ^ 2 := pow_pos (mem_Icc.1 hw).1 2
+  have hfloor : ⌊x / (w : K) ^ 2⌋₊ = ⌊x⌋₊ / w ^ 2 := by
+    refine eq_of_forall_le_iff fun n ↦ ?_
+    rcases n.eq_zero_or_pos with rfl | hn
+    · simp
+    rw [Nat.le_div_iff_mul_le hw2, Nat.le_floor_iff' hn.ne', Nat.le_floor_iff' (by positivity),
+      ← Nat.cast_pow, le_div_iff₀ (by exact_mod_cast hw2), Nat.cast_mul]
+  rw [hfloor]
 
 end ArithmeticFunction

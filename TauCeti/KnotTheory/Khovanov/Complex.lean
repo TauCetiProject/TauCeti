@@ -19,7 +19,8 @@ sign `(-1)^(#{b ∈ S | b < a})` on the saddle adding `a`.
 
 `khovanovComplexXIso` identifies its terms with the finite biproduct of these quantum pieces.
 The inclusions and projections characterize the terms, and `ι_khovanovComplex_d` gives the
-signed saddle differential. The complex is supported in `[-n₋, n₊]`.
+signed saddle differential. The complex is supported in `[-n₋, n₊]` in cochain degree and in
+quantum degrees congruent to `D.componentCount` modulo two.
 
 `khovanovComplexShiftIso` compares this explicit state convention to the native cochain shift
 of the bracket. Its degree-`i` component is `(-1)^(i * n₋)`, since native shifts change the
@@ -51,14 +52,14 @@ variable (hD : D.toPDCode.IsPlanar) (R : Type u) [CommRing R]
 bracket degree `j - n₊ + 2n₋`, and cochain degree `i` uses cube height `i + n₋`.
 Restriction translates indices while preserving the original signed saddle differential. -/
 def khovanovComplex : GradedObject ℤ (CochainComplex (ModuleCat.{u} R) ℤ) :=
-  fun j ↦ ((ComplexShape.embeddingUp'Add (1 : ℤ) D.negativeCrossingCount).restrictionFunctor
+  fun j ↦ ((ComplexShape.embeddingUpAdd (D.negativeCrossingCount : ℤ)).restrictionFunctor
     (ModuleCat.{u} R)).obj ((D.toPDCode.resolutionCube hD R
       (j - D.positiveCrossingCount + 2 * D.negativeCrossingCount)).cubeComplex)
 
 /-- The definition of the normalized complex as an index translation of the bracket. -/
 theorem khovanovComplex_apply (j : ℤ) :
     D.khovanovComplex hD R j =
-      ((ComplexShape.embeddingUp'Add (1 : ℤ) D.negativeCrossingCount).restrictionFunctor
+      ((ComplexShape.embeddingUpAdd (D.negativeCrossingCount : ℤ)).restrictionFunctor
         (ModuleCat.{u} R)).obj ((D.toPDCode.resolutionCube hD R
           (j - D.positiveCrossingCount + 2 * D.negativeCrossingCount)).cubeComplex) := (rfl)
 
@@ -69,7 +70,8 @@ theorem khovanovComplex_X (i : ℤ) :
     (D.khovanovComplex hD R j).X i =
       (D.toPDCode.resolutionCube hD R
         (j - D.positiveCrossingCount + 2 * D.negativeCrossingCount)).cubeComplex.X
-          (i + D.negativeCrossingCount) := (rfl)
+          (i + D.negativeCrossingCount) := by
+  simp [khovanovComplex]
 
 /-- Normalization translates the differential without changing its cube signs. -/
 theorem khovanovComplex_d (i l : ℤ) :
@@ -78,10 +80,9 @@ theorem khovanovComplex_d (i l : ℤ) :
         (D.toPDCode.resolutionCube hD R
           (j - D.positiveCrossingCount + 2 * D.negativeCrossingCount)).cubeComplex.d
             (i + D.negativeCrossingCount) (l + D.negativeCrossingCount) ≫
-              eqToHom (D.khovanovComplex_X hD R j l).symm := by
-  exact restriction_d_eq (c := ComplexShape.up' (1 : ℤ))
-    (c' := ComplexShape.up' (1 : ℤ)) _
-    (ComplexShape.embeddingUp'Add (1 : ℤ) (D.negativeCrossingCount : ℤ)) rfl rfl
+              eqToHom (D.khovanovComplex_X hD R j l).symm :=
+  restriction_d_eq _ (ComplexShape.embeddingUpAdd (D.negativeCrossingCount : ℤ))
+    (ComplexShape.embeddingUpAdd_f _ i) (ComplexShape.embeddingUpAdd_f _ l)
 
 /-- Comparison with the native cochain shift of the quantum-shifted bracket. The comparison
 multiplies cochain degree `i` by `(-1)^(i * n₋)`. -/
@@ -104,14 +105,10 @@ theorem khovanovComplexShiftIso_hom_f (i : ℤ) :
         eqToHom (by
           rw [CochainComplex.shiftFunctor_obj_X', PDCode.khovanovBracket_apply,
             khovanovComplex_X]) := by
-  -- The restriction functor uses `up' 1`; `erw` identifies it with the cochain shape `up ℤ`.
-  dsimp only [khovanovComplexShiftIso, Iso.trans, Iso.app]
-  erw [HomologicalComplex.comp_f, CochainComplex.restrictionAddIsoShift_hom_app_f]
-  rw [Units.smul_def]
-  erw [Preadditive.zsmul_comp, Category.id_comp]
-  simp only [Functor.mapIso_hom, eqToIso.hom]
-  erw [CochainComplex.shiftFunctor_map_f', HomologicalComplex.eqToHom_f]
-  -- Both equality transports have the same endpoints; proof irrelevance identifies them.
+  simp only [khovanovComplexShiftIso, khovanovComplex, Iso.trans_hom, HomologicalComplex.comp_f,
+    Iso.app_hom, CochainComplex.restrictionAddIsoShift_hom_app_f, Functor.mapIso_hom, eqToIso.hom,
+    CochainComplex.shiftFunctor_map_f', HomologicalComplex.eqToHom_f, restrictionXIso,
+    Linear.units_smul_comp, eqToHom_trans]
   rfl
 
 /-- The inverse shift comparison carries the same degreewise sign. -/
@@ -383,6 +380,25 @@ theorem isZero_khovanovComplex_X_of_quantum_notMem_Icc {j : ℤ}
   intro h
   rcases h with ⟨hl, hu⟩
   exact hj ⟨by omega, by omega⟩
+
+/-- Every chain group of the normalized Khovanov complex vanishes in quantum degrees whose parity
+differs from `D.componentCount`, over any commutative coefficient ring. -/
+theorem isZero_khovanovComplex_X_of_mod_two_ne {j : ℤ}
+    (hj : j % 2 ≠ (D.componentCount : ℤ) % 2) (i : ℤ) :
+    IsZero ((D.khovanovComplex hD R j).X i) := by
+  rw [khovanovComplex_X, Functor.isZero_cubeComplex_X_iff]
+  intro S
+  rw [D.resolutionCube_obj_normalized hD R j S.val, ModuleCat.isZero_of_iff_subsingleton,
+    Submodule.subsingleton_iff_eq_bot]
+  exact D.circleQuantumGrading_piece_eq_bot_of_mod_two_ne hD R (PDCode.cubeState S.val) hj
+
+/-- The entire quantum-component Khovanov complex vanishes when `j % 2 ≠ D.componentCount % 2`. -/
+theorem isZero_khovanovComplex_of_mod_two_ne {j : ℤ}
+    (hj : j % 2 ≠ (D.componentCount : ℤ) % 2) :
+    IsZero (D.khovanovComplex hD R j) := by
+  rw [IsZero.iff_id_eq_zero]
+  ext i : 1
+  exact (D.isZero_khovanovComplex_X_of_mod_two_ne hD R hj i).eq_of_src _ _
 
 /-- The normalized chain groups are supported in a finite rectangle in the two gradings
 jointly. -/

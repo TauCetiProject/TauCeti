@@ -16,8 +16,9 @@ form `σ`, with linearized return map `P = dφ^d_x` on the tangent plane `V`, an
 complex structures along the orbit, with the seam identity `P K(t + d) = K(t) P`. A *unitary frame*
 is a `C¹` path of isomorphisms `Φ(t) : W → V`, complex linear for `J₀` on the model space `W` and
 `K(t)` on `V`, pulling `σ` back to `⟪J₀ ·, ·⟫`, and compatible with the seam,
-`P Φ(t + d) = Φ(t)`. Unitary frames exist with `W = ℂ` and `J₀` multiplication by `i`
-(`TauCeti.exists_unitary_frame_of_finrank_eq_two`). In such a frame the normal operator
+`P Φ(t + d) = Φ(t)`. Unitary frames exist for every model space `W` with an orthogonal complex
+structure `J₀` of the dimension of `V`, such as `W = ℂ` with `J₀` multiplication by `i`
+(`TauCeti.exists_unitary_frame`). In such a frame the normal operator
 `∂s + K(t) ∂t` of the orbit torus is conjugate to `∂s + J₀ ∂t + S(t)`
 (`TauCeti.orbitTorusVerticalOperator_frame_apply`), with `S` the connection of the frame
 (`TauCeti.frameConnection`). Written as `∂s + J₀ (∂t - M(t))`, the form of
@@ -93,10 +94,6 @@ variable (d : ℝ) [Fact (0 < d)] {F : Type*} [NormedAddCommGroup F] [InnerProdu
   {J₀ : F →L[ℝ] F} {Φ : ℝ → F →L[ℝ] V} {P : V →L[ℝ] V} {M : ℝ → C(AddCircle d, F →L[ℝ] F)}
   {a b : ℝ}
 
-/-- A finite-dimensional complex space is complete, as the Sobolev spaces below need. -/
-local instance instCompleteSpaceFrameOrientation : CompleteSpace F :=
-  FiniteDimensional.completeSpace ℂ F
-
 /-- The `L²` space of mode sequences, the target of `TauCeti.torusModeOperator`. -/
 local notation "𝕐[" F "]" => ℓ²(ℕ, WithLp 2 (CircleSobolev 0 F × CircleSobolev 0 F))
 
@@ -113,13 +110,13 @@ theorem sign_detLineEquivOfBijective_periodicTorusOperator_eq_sign_det_of_frame 
     (hMs : ∀ τ ∈ uIcc a b, ∀ t v w, (inner ℂ (M τ t v) w).im + (inner ℂ v (M τ t w)).im = 0)
     (hMa : ∀ t v, M a t (I • v) = I • M a t v)
     (hMb : ∀ t : ℝ, M b t = J₀ ∘L frameConnection J₀ Φ t)
-    {f : CircleSobolev 1 F × torusModeSobolev F (fun k : ℕ ↦ 2 * (k + 1) * π / ℓ) →ₗ[ℂ]
+    {f : CircleSobolev 1 F × torusModeSobolev F (periodicModeFrequency ℓ) →ₗ[ℂ]
       CircleSobolev 0 F × 𝕐[F]}
     (hf : f.restrictScalars ℝ = periodicTorusOperator d ℓ (M a))
     {z : (f.restrictScalars ℝ).detLine} (hz : f.IsComplexPositiveDetLine z)
     (hb : Function.Bijective (periodicTorusOperator d ℓ (M b)))
     {x : (periodicTorusOperator d ℓ (M b) :
-      CircleSobolev 1 F × torusModeSobolev F (fun k : ℕ ↦ 2 * (k + 1) * π / ℓ) →ₗ[ℝ]
+      CircleSobolev 1 F × torusModeSobolev F (periodicModeFrequency ℓ) →ₗ[ℝ]
         CircleSobolev 0 F × 𝕐[F]).detLine} (hx : x ≠ 0)
     (hxz : rayOfNeZero ℝ x hx =
       detLineOrientationTransport (T := fun τ ↦ periodicTorusOperator d ℓ (M τ)) a b
@@ -129,7 +126,7 @@ theorem sign_detLineEquivOfBijective_periodicTorusOperator_eq_sign_det_of_frame 
           (hz.detLineCongrOfEq_ne_zero_of_isFredholm hf
             (isFredholm_periodicTorusOperator d hℓ (M a) (hMs a left_mem_uIcc))))) :
     SignType.sign ((periodicTorusOperator d ℓ (M b) :
-        CircleSobolev 1 F × torusModeSobolev F (fun k : ℕ ↦ 2 * (k + 1) * π / ℓ) →ₗ[ℝ]
+        CircleSobolev 1 F × torusModeSobolev F (periodicModeFrequency ℓ) →ₗ[ℝ]
           CircleSobolev 0 F × 𝕐[F]).detLineEquivOfBijective hb x) =
       SignType.sign (LinearMap.det (1 - (P : V →ₗ[ℝ] V))) := by
   rw [sign_detLineEquivOfBijective_periodicTorusOperator_eq_sign_det d hℓ hM hMs hMa hf hz hb hx
@@ -154,13 +151,13 @@ theorem
     (hMs : ∀ τ ∈ uIcc a b, ∀ t v w, (inner ℂ (M τ t v) w).im + (inner ℂ v (M τ t w)).im = 0)
     (hMa : ∀ t v, M a t (I • v) = I • M a t v)
     (hMb : ∀ t : ℝ, M b t = J₀ ∘L frameConnection J₀ Φ t)
-    {f : CircleSobolev 1 F × torusModeSobolev F (fun k : ℕ ↦ 2 * (k + 1) * π / ℓ) →ₗ[ℂ]
+    {f : CircleSobolev 1 F × torusModeSobolev F (periodicModeFrequency ℓ) →ₗ[ℂ]
       CircleSobolev 0 F × 𝕐[F]}
     (hf : f.restrictScalars ℝ = periodicTorusOperator d ℓ (antiperiodicGaugeLoop d (M a)))
     {z : (f.restrictScalars ℝ).detLine} (hz : f.IsComplexPositiveDetLine z)
     (hb : Function.Bijective (periodicTorusOperator d ℓ (antiperiodicGaugeLoop d (M b))))
     {x : (periodicTorusOperator d ℓ (antiperiodicGaugeLoop d (M b)) :
-      CircleSobolev 1 F × torusModeSobolev F (fun k : ℕ ↦ 2 * (k + 1) * π / ℓ) →ₗ[ℝ]
+      CircleSobolev 1 F × torusModeSobolev F (periodicModeFrequency ℓ) →ₗ[ℝ]
         CircleSobolev 0 F × 𝕐[F]).detLine} (hx : x ≠ 0)
     (hxz : rayOfNeZero ℝ x hx =
       detLineOrientationTransport
@@ -175,7 +172,7 @@ theorem
               (CircleSobolev.im_inner_antiperiodicGaugeLoop_add_eq_zero d
                 (hMs a left_mem_uIcc)))))) :
     SignType.sign ((periodicTorusOperator d ℓ (antiperiodicGaugeLoop d (M b)) :
-        CircleSobolev 1 F × torusModeSobolev F (fun k : ℕ ↦ 2 * (k + 1) * π / ℓ) →ₗ[ℝ]
+        CircleSobolev 1 F × torusModeSobolev F (periodicModeFrequency ℓ) →ₗ[ℝ]
           CircleSobolev 0 F × 𝕐[F]).detLineEquivOfBijective hb x) =
       SignType.sign (LinearMap.det (1 + (P : V →ₗ[ℝ] V))) := by
   rw [sign_detLineEquivOfBijective_periodicTorusOperator_antiperiodicGaugeLoop_eq_sign_det d hℓ

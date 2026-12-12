@@ -30,6 +30,9 @@ properties of its completed function.
   `log_norm_gammaFactor` record nonvanishing off those lattices and the additive log-norm
   decomposition.
 * `invGammaFactor_eq_zero_iff_meromorphicOrderAt_pos` characterizes zeros by positive order.
+* `analyticAt_dual_gammaFactor_one_sub_div`, `differentiableOn_dual_gammaFactor_one_sub_div`: the
+  dual gamma quotient `γ^∨(1 - w) / γ(w)` is analytic wherever `γ^∨` is regular at `1 - w`, in
+  particular on a left half-plane free of reflected poles.
 * `meromorphicOrderAt_invGammaFactor` negates orders, and `invGammaFactor_dual` describes
   compatibility with duality.
 
@@ -158,6 +161,40 @@ theorem gammaFactor_ne_zero_of_forall_re_add_pos {s : ℂ}
     linarith [hR μ hμ, (Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
   · have hre : s.re + ν.re = -(n : ℝ) := by simpa using congrArg re hn
     linarith [hC ν hν, (Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+
+/-- The dual gamma factor is nonzero at the reflected point `1 - s` whenever every reflected
+shifted real part `1 - s.re + μ.re` and `1 - s.re + ν.re` is strictly positive: conjugating a
+shift leaves its real part unchanged. -/
+theorem dual_gammaFactor_one_sub_ne_zero {s : ℂ}
+    (hR : ∀ μ ∈ d.gammaR, 0 < 1 - s.re + μ.re) (hC : ∀ ν ∈ d.gammaC, 0 < 1 - s.re + ν.re) :
+    d.dual.gammaFactor (1 - s) ≠ 0 := by
+  refine d.dual.gammaFactor_ne_zero_of_forall_re_add_pos (fun μ hμ ↦ ?_) (fun ν hν ↦ ?_)
+  · rw [dual_gammaR] at hμ
+    obtain ⟨μ₀, hμ₀, rfl⟩ := Multiset.mem_map.mp hμ
+    simpa using hR μ₀ hμ₀
+  · rw [dual_gammaC] at hν
+    obtain ⟨ν₀, hν₀, rfl⟩ := Multiset.mem_map.mp hν
+    simpa using hC ν₀ hν₀
+
+/-- The dual gamma quotient `z ↦ γ^∨(1 - z) / γ(z)` of the functional equation is analytic at
+every `s` at which the dual gamma factor is regular at `1 - s`: the reciprocal `1 / γ` is
+entire. -/
+theorem analyticAt_dual_gammaFactor_one_sub_div {s : ℂ} (hγ : d.dual.gammaFactor (1 - s) ≠ 0) :
+    AnalyticAt ℂ (fun z ↦ d.dual.gammaFactor (1 - z) / d.gammaFactor z) s := by
+  have h : AnalyticAt ℂ (fun z ↦ d.dual.gammaFactor (1 - z) * d.invGammaFactor z) s :=
+    ((d.dual.analyticAt_gammaFactor hγ).comp (by fun_prop)).mul (d.analyticAt_invGammaFactor s)
+  simpa only [invGammaFactor_def, ← div_eq_mul_inv] using h
+
+/-- The dual gamma quotient `w ↦ γ^∨(1 - w) / γ(w)` of the functional equation is holomorphic on
+the half-plane `Re w < κ` whenever `κ ≤ 1 + Re μ` and `κ ≤ 1 + Re ν` for all shifts: there the
+dual factor at `1 - w` has no poles. -/
+theorem differentiableOn_dual_gammaFactor_one_sub_div {κ : ℝ}
+    (hR : ∀ μ ∈ d.gammaR, κ ≤ 1 + μ.re) (hC : ∀ ν ∈ d.gammaC, κ ≤ 1 + ν.re) :
+    DifferentiableOn ℂ (fun w ↦ d.dual.gammaFactor (1 - w) / d.gammaFactor w)
+      {w | w.re < κ} := fun w (hw : w.re < κ) ↦
+  (d.analyticAt_dual_gammaFactor_one_sub_div (d.dual_gammaFactor_one_sub_ne_zero
+    (fun μ hμ ↦ by linarith [hR μ hμ]) (fun ν hν ↦ by linarith [hC ν hν]))).differentiableAt
+    |>.differentiableWithinAt
 
 /-- Away from the poles of `d.gammaFactor`, `log ‖d.gammaFactor s‖` is the sum of the logarithms of
 the norms of its shifted `Gammaℝ` and `Gammaℂ` factors. -/

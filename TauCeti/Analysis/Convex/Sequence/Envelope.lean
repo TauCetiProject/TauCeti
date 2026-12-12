@@ -289,7 +289,7 @@ private theorem lowerConvexEnvelope_eq_top_of_notMem {s : Set ℕ} (hs : s.OrdCo
   by_cases ha : IsAdmissible a
   · obtain ⟨c, m, hcm⟩ := isAdmissible_iff.mp ha
     classical
-    have hg := le_lowerConvexEnvelope (a := a) (isConvexSeq_affine_ite hs c m) fun k => ?_
+    have hg := le_lowerConvexEnvelope (a := a) ((isConvexSeq_affine_ite_iff c m).2 hs) fun k => ?_
     · simpa [hn] using hg n
     by_cases hk : k ∈ s
     · simpa [hk] using hcm k
@@ -338,7 +338,7 @@ private theorem lowerConvexEnvelope_eq_of_affine_le {s : Set ℕ} (hs : s.OrdCon
     by_cases hn : n ∈ s
     · simpa [hn] using hline n hn
     · simp [hn, hoff n hn]
-  have hcv := isConvexSeq_affine_ite hs c m
+  have hcv := (isConvexSeq_affine_ite_iff c m).2 hs
   refine le_antisymm (lowerConvexEnvelope_le (hcv.isAdmissible.mono hga) p) ?_
   simpa [hps, hp] using le_lowerConvexEnvelope hcv hga p
 
@@ -491,7 +491,7 @@ indices, shifts their lower convex envelope in the same way. -/
 theorem IsLowerConvexEnvelope.shift (hh : IsLowerConvexEnvelope a h) (k : ℕ) :
     IsLowerConvexEnvelope (fun n => if k ≤ n then a (n - k) else ⊤)
       (fun n => if k ≤ n then h (n - k) else ⊤) := by
-  refine ⟨hh.isConvexSeq.shift k, fun n => ?_, fun g hg hga n => ?_⟩
+  refine ⟨(isConvexSeq_shift_iff k).2 hh.isConvexSeq, fun n => ?_, fun g hg hga n => ?_⟩
   · dsimp only
     split_ifs
     exacts [hh.le _, le_rfl]

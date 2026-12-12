@@ -42,6 +42,9 @@ stacks in groupoids (`StackInGroupoids.Hom`) are a special case.
 * `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.baseChange`: representability by
   algebraic spaces is stable under base change.
 
+* `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.ofScheme`: morphisms of schemes are
+  representable by algebraic spaces, with scheme pullbacks computing their 2-fibre products.
+
 ## References
 
 * [Stacks Project, Definition 94.9.1](https://stacks.math.columbia.edu/tag/02ZW)
@@ -158,5 +161,31 @@ lemma baseChange {X Y Y' : SchPseudofunctor.{u}} {f : X ⟶ Y}
     (twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} g f y)).2 (hf (y ≫ g))
 
 end IsRepresentableBySpaces
+
+section Schemes
+
+open Opposite Limits StackInGroupoids
+
+/-- A morphism of schemes induces a morphism representable by algebraic spaces. Over a
+scheme mapping to the target, the representing space is the usual scheme pullback. -/
+theorem IsRepresentableBySpaces.ofScheme {X Y : Scheme.{u}}
+    (f : (ofScheme X).toSchPseudofunctor ⟶ (ofScheme Y).toSchPseudofunctor) :
+    IsRepresentableBySpaces f := by
+  obtain ⟨f, rfl⟩ := exists_ofSheafMap_yoneda_map_eq f
+  intro T y
+  obtain ⟨t, rfl⟩ := exists_ofSheafMap_yoneda_map_eq y
+  have hp := IsPullback.of_hasPullback t f
+  have w : Scheme.fppfTopology.yoneda.map (pullback.fst t f) ≫
+      Scheme.fppfTopology.yoneda.map t = Scheme.fppfTopology.yoneda.map (pullback.snd t f) ≫
+        Scheme.fppfTopology.yoneda.map f := by
+    rw [← CategoryTheory.Functor.map_comp, ← CategoryTheory.Functor.map_comp, hp.w]
+  let e := ofSheafMapCompIsoOfEq w
+  let l := twoFiberProduct.lift.{u + 1, u} _ _ _ _ e
+  have hl (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (l.app S).toFunctor.IsEquivalence :=
+    isEquivalence_lift_ofSheafMap_yoneda_map_app hp e S.as.unop
+  exact @IsRepresentableBySpace.of_isEquivalence _ _ l hl
+    (isRepresentableBySpace_ofScheme (pullback t f))
+
+end Schemes
 
 end TauCeti.AlgebraicGeometry

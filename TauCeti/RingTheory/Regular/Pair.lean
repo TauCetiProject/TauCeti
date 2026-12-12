@@ -8,6 +8,11 @@ module
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.Ideal.Operations
 
+import TauCeti.RingTheory.Ideal.Span.Pair
+
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
+
 /-!
 # Powers of weakly regular pairs
 
@@ -16,7 +21,23 @@ For a weakly regular pair `(a, b)` on a module `M`, powers `bʲ` remain regular 
 regular on `M`. Their powered scalar images intersect in `(aʳ bˢ)M`, without a flatness
 assumption. For `M = R`, this gives the corresponding powered principal-ideal intersection.
 These results supply torsion-freeness of principal-adic completions, patching over
-`D(a) ∪ D(b)`, and powered principal intersections.
+`D(a) ∪ D(b)`, and powered principal intersections. In ideal form for `M = R`,
+`TauCeti.mem_span_singleton_of_mul_mem_swap` says that `a` is a nonzerodivisor modulo `(b)`.
+Over a Noetherian local ring, a pair `a, b` extending `f` to a weakly regular sequence `f, a, b`
+stays weakly regular modulo every power of `f`
+(`RingTheory.Sequence.IsWeaklyRegular.isWeaklyRegular_quotSMulTop_pow`).
+
+This file also records `TauCeti.eq_zero_or_isSMulRegular_quotSMulTop_pow` (extending regularity
+of `p` on `M ⧸ zⁿ M` to include the degenerate case `p = 0`) and
+`LinearMap.comap_span_pow_pair_smul_top_le` (lifting `comap β ((a, t) • ⊤) ≤ (a, t) • ⊤` to
+`comap β ((tⁿ, a) • ⊤) ≤ (tⁿ, a) • ⊤` under regularity of `t` on `M ⧸ a M`), which supply
+`TauCeti.exists_adicBasis` in `TauCeti/RingTheory/AdicCompletion/TopologicalBasis.lean`.
+
+## Provenance
+
+`LinearMap.comap_span_pow_pair_smul_top_le` is adapted from `New.comap_span_pow_smul_le` in
+`src/Lib/General/Algebra/AdicCompletion.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 ## References
 
@@ -90,6 +111,21 @@ theorem RingTheory.Sequence.IsWeaklyRegular.isSMulRegular_quotient_pow_smul_top 
   rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul]
   simpa only [pow_one] using h.isSMulRegular_quotSMulTop_pow_swap n 1
 
+/-- If `a` is regular in `R` and `b` is a nonzerodivisor modulo `a`, then `a` is a nonzerodivisor
+modulo `b`: `a z ∈ (b)` forces `z ∈ (b)`. This is the swap of the weakly regular pair `(a, b)`
+in ideal form; `b` need not be regular in `R`. -/
+theorem TauCeti.mem_span_singleton_of_mul_mem_swap {a b : R} (ha : IsLeftRegular a)
+    (hb : ∀ z, b * z ∈ Ideal.span {a} → z ∈ Ideal.span {a}) {z : R}
+    (hz : a * z ∈ Ideal.span {b}) : z ∈ Ideal.span {b} := by
+  have h : IsWeaklyRegular R [a, b] := by
+    rw [isWeaklyRegular_cons_iff, isWeaklyRegular_singleton_iff]
+    refine ⟨ha.isSMulRegular, (isSMulRegular_quotient_iff_mem_of_smul_mem _ b).mpr fun y hy ↦ ?_⟩
+    rw [← Submodule.ideal_span_singleton_smul, Ideal.smul_eq_mul, Ideal.mul_top] at hy ⊢
+    exact hb y hy
+  have := h.isSMulRegular_quotient_pow_smul_top 1
+  rw [pow_one, Ideal.smul_eq_mul, Ideal.mul_top, isSMulRegular_quotient_iff_mem_of_smul_mem] at this
+  exact this z hz
+
 namespace RingTheory.Sequence.IsWeaklyRegular
 
 /-- On a module with weakly regular pair `(a, b)`, the images of powers of `a` and `b`
@@ -115,6 +151,76 @@ theorem span_singleton_pow_inf_span_singleton_pow_eq_span_singleton_mul
     Ideal.span_singleton_mul_span_singleton] using
       h.pow_smul_top_inf_pow_smul_top_eq_mul_smul_top r s
 
+/-- Over a Noetherian local ring, if `f, a, b` in the maximal ideal is a weakly regular sequence
+on a Noetherian module `M`, then `a, b` stays weakly regular on every `M ⧸ fⁿ⁺¹ M`. -/
+theorem isWeaklyRegular_quotSMulTop_pow [IsLocalRing R] [IsNoetherian R M] {f a b : R}
+    (h : IsWeaklyRegular M [f, a, b]) (hf : f ∈ IsLocalRing.maximalIdeal R)
+    (ha : a ∈ IsLocalRing.maximalIdeal R) (hb : b ∈ IsLocalRing.maximalIdeal R) (n : ℕ) :
+    IsWeaklyRegular (QuotSMulTop (f ^ (n + 1)) M) [a, b] := by
+  have hmem {g : R} (hg : g ∈ IsLocalRing.maximalIdeal R) :
+      ∀ r ∈ [g, a, b], r ∈ IsLocalRing.maximalIdeal R := by
+    intro r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl <;> assumption
+  -- In a local ring weakly regular sequences may be permuted: move `f` to the end, where it may
+  -- be replaced by its power, and move the power back to the front.
+  have h' := IsLocalRing.isWeaklyRegular_of_perm_of_subset_maximalIdeal h
+    (List.perm_append_singleton f [a, b]).symm (hmem hf)
+  rw [isWeaklyRegular_append_iff, isWeaklyRegular_singleton_iff] at h'
+  have h'' : IsWeaklyRegular M ([a, b] ++ [f ^ (n + 1)]) := by
+    rw [isWeaklyRegular_append_iff, isWeaklyRegular_singleton_iff]
+    exact ⟨h'.1, h'.2.pow _⟩
+  exact ((isWeaklyRegular_cons_iff M _ _).mp
+    (IsLocalRing.isWeaklyRegular_of_perm_of_subset_maximalIdeal h''
+      (List.perm_append_singleton _ _) fun r hr ↦ hmem (Ideal.pow_mem_of_mem _ hf _ n.succ_pos) r
+        ((List.perm_append_singleton _ _).subset hr))).2
+
 end RingTheory.Sequence.IsWeaklyRegular
+
+/-- If `p` is zero or regular on `M` and `z` is regular on `M ⧸ p M`, then `p` is zero or regular
+on `M ⧸ z ^ n M`. -/
+theorem TauCeti.eq_zero_or_isSMulRegular_quotSMulTop_pow {p z : R}
+    (hp : p = 0 ∨ IsSMulRegular M p) (hz : IsSMulRegular (QuotSMulTop p M) z) (n : ℕ) :
+    p = 0 ∨ IsSMulRegular (QuotSMulTop (z ^ n) M) p := by
+  refine hp.imp_right fun hp_reg ↦ ?_
+  have hreg : IsWeaklyRegular M [p, z] :=
+    (isWeaklyRegular_cons_iff M p [z]).2 ⟨hp_reg, (isWeaklyRegular_singleton_iff _ z).2 hz⟩
+  simpa only [pow_one] using hreg.isSMulRegular_quotSMulTop_pow_swap n 1
+
+/-- If `β : F →ₗ[R] M` satisfies `comap β ((a, t) • ⊤) ≤ (a, t) • ⊤` and `t` is either zero or
+regular on `M ⧸ a M`, then `comap β ((t ^ n, a) • ⊤) ≤ (t ^ n, a) • ⊤` for all `n`. -/
+theorem LinearMap.comap_span_pow_pair_smul_top_le {F : Type*} [AddCommGroup F] [Module R F]
+    (β : F →ₗ[R] M) {a : R} (t : R)
+    (hone : Submodule.comap β (Ideal.span {a, t} • ⊤) ≤ Ideal.span {a, t} • ⊤)
+    (hreg : t = 0 ∨ IsSMulRegular (QuotSMulTop a M) t) (n : ℕ) :
+    Submodule.comap β (Ideal.span {t ^ n, a} • ⊤) ≤ Ideal.span {t ^ n, a} • ⊤ := by
+  induction n with
+  | zero =>
+    intro x _
+    rw [Ideal.mem_span_pair_smul_top_iff]
+    exact ⟨x, 0, by simp⟩
+  | succ n ih =>
+    intro x hx
+    rw [Submodule.mem_comap, Ideal.mem_span_pair_smul_top_iff] at hx
+    obtain ⟨v, u, hx⟩ := hx
+    have hx₁ : β x ∈ Ideal.span {a, t} • (⊤ : Submodule R M) := by
+      rw [Ideal.mem_span_pair_smul_top_iff]
+      exact ⟨u, t ^ n • v, by rw [← hx, pow_succ']; module⟩
+    obtain ⟨u', c, rfl⟩ := Ideal.mem_span_pair_smul_top_iff.1 (hone hx₁)
+    have hrel : a • (u - β u') = t • (β c - t ^ n • v) := by
+      have hx' : t ^ (n + 1) • v + a • u = a • β u' + t • β c := by
+        simpa only [map_add, map_smul] using hx
+      rw [pow_succ'] at hx'
+      linear_combination (norm := module) hx'
+    rw [Ideal.mem_span_pair_smul_top_iff]
+    rcases hreg with rfl | ht_reg
+    · exact ⟨0, u', by simp⟩
+    · obtain ⟨w, -, hw⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 <|
+        TauCeti.isSMulRegular_quotSMulTop_iff.1 ht_reg _ _ hrel
+      have hc : β c ∈ Ideal.span {t ^ n, a} • (⊤ : Submodule R M) := by
+        rw [Ideal.mem_span_pair_smul_top_iff]
+        exact ⟨v, w, by rw [hw, add_sub_cancel]⟩
+      obtain ⟨m, m', rfl⟩ := Ideal.mem_span_pair_smul_top_iff.1 (ih hc)
+      exact ⟨m, u' + t • m', by module⟩
 
 end Pow

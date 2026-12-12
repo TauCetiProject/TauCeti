@@ -34,6 +34,8 @@ group is unchanged, while both its bilinear and quadratic forms are negated.
   preserves the product discriminant pairing.
 * `TauCeti.IntegralLattice.discriminantQuadraticIsometryOrthogonalSum`: the corresponding
   isometry of half-norm discriminant quadratic modules.
+* `TauCeti.IntegralLattice.discriminantGroupOrthogonalSumEquiv_orthogonalSum`: the
+  orthogonal-sum discriminant-group equivalence is natural in its two arguments.
 * `TauCeti.IntegralLattice.discriminantQuadraticIsometryOrthogonalSum_orthogonalSum`: the
   orthogonal-sum discriminant isometry is natural in its two arguments, with the inverse form
   `TauCeti.IntegralLattice.discriminantQuadraticIsometryOrthogonalSum_symm_apply`.
@@ -158,7 +160,7 @@ theorem discriminantGroupOrthogonalSumEquiv_mk (L : IntegralLattice V) (M : Inte
         Submodule.Quotient.mk (L.orthogonalSumDualCarrierEquiv M x).2) := by
   rw [discriminantGroupOrthogonalSumEquiv, LinearEquiv.trans_apply]
   rw [Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
-    Submodule.quotientProdEquiv_apply_mk, LinearEquiv.coe_coe]
+    Submodule.quotientProdEquiv_apply_mk, LinearEquiv.coe_toLinearMap]
 
 /-- The product equivalence of discriminant groups is an isometry from the discriminant pairing
 of an orthogonal sum to the orthogonal product of the two discriminant pairings. -/
@@ -326,6 +328,22 @@ theorem orthogonalSumDualCarrierEquiv_orthogonalSum
   apply Prod.ext <;> apply Subtype.ext <;>
     simp only [orthogonalSumDualCarrierEquiv_apply, Isometry.coe_dualCarrierEquiv_apply,
       Isometry.orthogonalSum_apply]
+
+/-- **The orthogonal-sum discriminant-group equivalence is natural in its two arguments.**
+Transporting a discriminant class of the orthogonal sum `L ⊥ M` along the orthogonal sum of two
+isometries is the same as transporting its two component classes along the two isometries. No
+nondegeneracy or evenness is needed at the level of discriminant groups. -/
+theorem discriminantGroupOrthogonalSumEquiv_orthogonalSum
+    {L : IntegralLattice V} {M : IntegralLattice W}
+    {L' : IntegralLattice X} {M' : IntegralLattice Y}
+    (f : Isometry L L') (g : Isometry M M') (c : (L.orthogonalSum M).DiscriminantGroup) :
+    L'.discriminantGroupOrthogonalSumEquiv M' ((f.orthogonalSum g).discriminantGroupEquiv c) =
+      (f.discriminantGroupEquiv (L.discriminantGroupOrthogonalSumEquiv M c).1,
+        g.discriminantGroupEquiv (L.discriminantGroupOrthogonalSumEquiv M c).2) := by
+  induction c using Submodule.Quotient.induction_on with
+  | _ z =>
+    simp only [Isometry.discriminantGroupEquiv_mk, discriminantGroupOrthogonalSumEquiv_mk,
+      orthogonalSumDualCarrierEquiv_orthogonalSum]
 
 /-- **The orthogonal-sum discriminant isometry is natural in its two arguments.**  Transporting a
 discriminant class of the orthogonal sum `L ⊥ M` along the orthogonal sum of two isometries is the

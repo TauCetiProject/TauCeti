@@ -256,8 +256,8 @@ private theorem exists_eLpNorm_fourierMultiplierCLM_divergenceSymbol_le [Nonempt
   have hX : 0 ≤ X :=
     mul_nonneg (mul_nonneg (div_nonneg (by positivity) hA.pos.le) (norm_nonneg _)) (norm_nonneg _)
   obtain ⟨hcd, hbd⟩ := hA₀ hA v w
-  refine (hC hcd (A := A₀ * X.toNNReal) (fun k hk ξ hξ => (hbd k hk ξ hξ).trans_eq ?_) m hm
-    f).trans_eq ?_
+  refine (hC (hcd.of_le (by exact_mod_cast le_top)) (A := A₀ * X.toNNReal)
+    (fun k hk ξ hξ => (hbd k hk ξ hξ).trans_eq ?_) m hm f).trans_eq ?_
   · rw [NNReal.coe_mul, Real.coe_toNNReal _ hX]
   · rw [ENNReal.ofReal, ENNReal.coe_mul, ENNReal.coe_mul]
     ring

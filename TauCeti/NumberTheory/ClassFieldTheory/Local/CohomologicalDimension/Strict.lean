@@ -152,6 +152,10 @@ private theorem exists_pow_nsmul_H2_eq_zero (hℓ : IsUnit (ℓ : K))
   let _ := algebraicExtensionValuativeRel K E
   let _ := algebraicExtensionNormedFieldTopology K E
   have := finiteExtension_isNonarchimedeanLocalField K E
+  -- Instance search for these two times out here, first trying the `IntermediateField` instance
+  -- `Algebra E X` from `Algebra (SeparableClosure K) X`, so provide the canonical ones directly.
+  let : Algebra E (SeparableClosure E) := (separableClosure E (AlgebraicClosure E)).algebra'
+  let : Module E (SeparableClosure E) := Algebra.toModule
   have hℓE : IsUnit (ℓ : E) := map_natCast (algebraMap K E) ℓ ▸ hℓ.map (algebraMap K E)
   have hfin := finite_pPowerRootsOfUnity (p := ℓ) hℓE.ne_zero
   obtain ⟨m, hm⟩ := localRootOfUnityOrder_isPow ℓ E hfin
@@ -225,7 +229,7 @@ theorem strictCohomologicalDimensionAt_absoluteGaloisGroup_eq_two_of_isUnit {ℓ
     [Fact ℓ.Prime] (hℓ : IsUnit (ℓ : K)) :
     strictCohomologicalDimensionAt.{0} ℓ (Field.absoluteGaloisGroup K) = 2 := by
   have hcd := cohomologicalDimensionAt_absoluteGaloisGroup_eq_two_of_isUnit hℓ
-  refine le_antisymm ((strictCohomologicalDimensionAt_le_iff_forall_openSubgroup Fact.out 2).2
+  refine le_antisymm ((strictCohomologicalDimensionAt_le_iff_forall_openSubgroup 2).2
     ⟨hcd.le, fun U ↦ primaryComponent_h3_int_eq_bot_of_isOpen hℓ U U.isOpen⟩) ?_
   rw [← hcd]
   exact cohomologicalDimensionAt_le_strictCohomologicalDimensionAt _ _

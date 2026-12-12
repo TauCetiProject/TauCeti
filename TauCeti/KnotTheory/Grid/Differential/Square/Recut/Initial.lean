@@ -8,6 +8,7 @@ module
 public import TauCeti.KnotTheory.Grid.Differential.Square.OverlapOrder
 public import TauCeti.KnotTheory.Grid.Differential.Square.Repartition
 public import TauCeti.KnotTheory.Grid.Rectangle.Juxtaposition
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 
 /-!
 # Recutting a two-step grid rectangle decomposition sharing its initial side column

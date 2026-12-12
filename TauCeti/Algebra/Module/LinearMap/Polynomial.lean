@@ -38,6 +38,9 @@ characteristic polynomial `LinearMap.polyCharpoly φ b`, and characterized by th
 * `LinearMap.aeval_detPoly`: in any commutative `R`-algebra `A`, `detPoly φ b` evaluates at
   `c : ι → A` to the determinant of `∑ i, c i • φ (b i)` on `A ⊗[R] M`;
   `LinearMap.detPoly_eq_det_sum_X_smul` is the case of the generic point over `MvPolynomial ι R`.
+* `LinearMap.aeval_detPoly_eq_charpoly`: when some `u : L` acts as the identity, `detPoly φ b`
+  determines the characteristic polynomial of every `φ x`, as its value at the coordinates of
+  `X • u - x`.
 * `LinearMap.detPoly_baseChange`: the determinant polynomial commutes with base change.
 * `LinearMap.aeval_toMvPolynomial_detPoly`: a change of basis of `L` substitutes the coordinates
   of the new generic element, as for `LinearMap.polyCharpoly` (`LinearMap.polyCharpoly_map_aeval`).
@@ -168,6 +171,31 @@ theorem detPoly_eq_det_sum_X_smul :
     detPoly φ b =
       (∑ i, (X i : MvPolynomial ι R) • (φ (b i)).baseChange (MvPolynomial ι R)).det := by
   rw [← aeval_detPoly, aeval_X_left_apply]
+
+/-- **The characteristic polynomial from the determinant polynomial.** If `u : L` acts as the
+identity, then the characteristic polynomial of `φ x` is the determinant polynomial evaluated in
+`R[X]` at the coordinates of `X • u - x`: both are `det (X - φ x)`. -/
+theorem aeval_detPoly_eq_charpoly {u : L} (hu : φ u = 1) (x : L) :
+    aeval (fun i ↦ Polynomial.X * Polynomial.C (b.repr u i) - Polynomial.C (b.repr x i))
+      (detPoly φ b) = (φ x).charpoly := by
+  classical
+  -- Compare the matrices of both sides in the base change of a basis of `M` to `R[X]`.
+  let bₘ := Free.chooseBasis R M
+  have hT (y : L) : toMatrix bₘ bₘ (φ y) = ∑ i, b.repr y i • toMatrix bₘ bₘ (φ (b i)) := by
+    conv_lhs => rw [← b.sum_repr y]
+    simp only [map_sum, map_smul]
+  rw [aeval_detPoly, ← det_toMatrix (Algebra.TensorProduct.basis (Polynomial R) bₘ),
+    ← charpoly_toMatrix (φ x) bₘ, Matrix.charpoly]
+  congr 1
+  refine Matrix.ext fun j k ↦ ?_
+  have hdiag : Matrix.diagonal (fun _ ↦ (Polynomial.X : Polynomial R)) j k =
+      Polynomial.X * Polynomial.C (toMatrix bₘ bₘ (φ u) j k) := by
+    rw [hu, toMatrix_one, Matrix.diagonal_apply, Matrix.one_apply]
+    split_ifs <;> simp
+  rw [Matrix.charmatrix_apply, hdiag, hT u, hT x]
+  simp only [map_sum, Matrix.sum_apply, LinearEquiv.map_smul, toMatrix_baseChange,
+    Matrix.smul_apply, Matrix.map_apply, smul_eq_mul, map_mul, Polynomial.algebraMap_eq, sub_mul,
+    Finset.sum_sub_distrib, Finset.mul_sum, mul_assoc]
 
 /-- The determinant polynomial of a family of endomorphisms of a subsingleton module is `1`. -/
 theorem detPoly_of_subsingleton [Subsingleton M] : detPoly φ b = 1 := by

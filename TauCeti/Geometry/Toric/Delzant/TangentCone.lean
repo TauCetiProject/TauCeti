@@ -29,7 +29,9 @@ formed by the active normals.
 
 A Delzant polytope has finitely many vertices, all smooth, so some `x ∈ V` lies on no edge
 hyperplane: no edge vector at any vertex vanishes on `x`
-(`TauCeti.Toric.IsDelzant.exists_forall_edgeBasis_apply_ne_zero`).
+(`TauCeti.Toric.IsDelzant.exists_forall_edgeBasis_apply_ne_zero`). For such a direction, a
+vertex at which every edge increases it is its unique minimum on the polyhedron
+(`TauCeti.Toric.IsSmoothVertex.eq_or_apply_lt_apply`).
 
 ## References
 
@@ -61,6 +63,19 @@ def edgeBasis (hx : IsSmoothVertex i u c x) (hi : IsIntegralLattice i) :
 theorem edgeBasis_eq_dualBasis (hx : IsSmoothVertex i u c x) (hi : IsIntegralLattice i) :
     hx.edgeBasis hi = hi.dualBasis hx.basis := by
   rw [edgeBasis]
+
+omit [Finite ι] in
+/-- A point on every facet through a smooth vertex `x` of a presentation in an integral lattice is
+`x`: the normals of these facets form a basis. -/
+theorem eq_of_forall_apply_eq (hx : IsSmoothVertex i u c x) (hi : IsIntegralLattice i)
+    {y : StrongDual ℝ V} (h : ∀ j ∈ activeSet (facetPairing i u) c x, y (i (u j)) = c j) :
+    y = x := by
+  refine ContinuousLinearMap.coe_injective ((hi.isBaseChange.basis hx.basis).ext fun j ↦ ?_)
+  have hB : hi.isBaseChange.basis hx.basis j = i (u j) := by
+    simpa [hx.basis_apply] using hi.isBaseChange.basis_apply hx.basis j
+  have hj := j.property
+  rw [mem_activeSet, facetPairing_apply] at hj
+  simp only [ContinuousLinearMap.coe_coe, hB, h j j.property, hj]
 
 /-- The edge coordinates of a covector are its values on the active normals. -/
 @[simp]
@@ -128,6 +143,39 @@ theorem eventually_mem_facetPolyhedron_iff (hx : IsSmoothVertex i u c x)
   filter_upwards [h] with y hy
   simp only [facetPairing_apply] at hy
   exact hy.trans (hx.mem_hull_range_edgeBasis_iff hi (y - x)).symm
+
+/-- **Comparing a point with a smooth vertex along a generic direction.** Let `z` be a direction on
+which no edge vector at the smooth vertex `x` vanishes. If a point `y` of the polyhedron lies on
+every facet `j` through `x` whose edge `ε_j` descends, `ε_j(z) < 0`, then `y = x` or
+`⟨x, z⟩ < ⟨y, z⟩`. In particular a vertex at which every edge ascends is the unique minimum of
+`⟨·, z⟩` on the polyhedron. -/
+theorem eq_or_apply_lt_apply {y : StrongDual ℝ V} (hx : IsSmoothVertex i u c x)
+    (hi : IsIntegralLattice i) {z : V} (hz : ∀ j, hx.edgeBasis hi j z ≠ 0)
+    (hy : y ∈ facetPolyhedron i u c)
+    (hdesc : ∀ j, hx.edgeBasis hi j z < 0 → (j : ι) ∈ activeSet (facetPairing i u) c y) :
+    y = x ∨ x z < y z := by
+  classical
+  have := Fintype.ofFinite (activeSet (facetPairing i u) c x)
+  set b := hx.edgeBasis hi
+  -- The coordinates of `y - x` in the edge basis are `⟨y, u j⟩ - c j ≥ 0`, and vanish on the
+  -- descending edges, so every term of `⟨y - x, z⟩ = ∑ j, (⟨y, u j⟩ - c j) ε_j(z)` is `≥ 0`.
+  have hrepr (j) : b.repr (y - x) j = y (i (u j)) - c j := by
+    rw [hx.edgeBasis_repr, sub_apply, mem_activeSet_facetPairing.1 j.property]
+  have hsum : (y - x) z = ∑ j, b.repr (y - x) j * b j z := by
+    conv_lhs => rw [← b.sum_repr (y - x)]
+    simp only [sum_apply, smul_apply, smul_eq_mul]
+  have hterm (j) : 0 ≤ b.repr (y - x) j * b j z := by
+    rcases (hz j).lt_or_gt with hj | hj
+    · rw [hrepr, mem_activeSet_facetPairing.1 (hdesc j hj), sub_self, zero_mul]
+    · exact mul_nonneg (by rw [hrepr]; exact sub_nonneg.2 (mem_facetPolyhedron.1 hy j)) hj.le
+  rcases (Finset.sum_nonneg fun j _ ↦ hterm j).lt_or_eq with hlt | heq
+  · rw [← hsum, sub_apply, sub_pos] at hlt
+    exact Or.inr hlt
+  · -- If the sum vanishes, so does every coordinate of `y - x`.
+    have hzero := (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ hterm j).1 heq.symm
+    refine Or.inl (sub_eq_zero.1 (b.repr.injective (Finsupp.ext fun j ↦ ?_)))
+    rw [map_zero, Finsupp.zero_apply]
+    exact (mul_eq_zero.1 (hzero j (Finset.mem_univ _))).resolve_right (hz j)
 
 end IsSmoothVertex
 

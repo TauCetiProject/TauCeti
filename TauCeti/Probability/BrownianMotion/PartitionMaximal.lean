@@ -154,7 +154,7 @@ theorem integral_quadraticSumSubTime (hB : IsPreBrownianReal B P) (n : ℕ)
     exact hB.integral_sq_sub_sub_eq_zero
       (hτ (by simp; omega) (by simp; omega) (Nat.le_succ i))
   · intro i _
-    exact hB.memLp_sq_sub_sub.integrable one_le_two
+    exact (hB.memLp_sq_sub_sub (p := 2) ENNReal.ofNat_ne_top).integrable one_le_two
 
 /-- The second moment of a Brownian time-centered quadratic sum is twice the sum of
 squared cell lengths. -/
@@ -190,7 +190,7 @@ theorem martingale_quadraticSumSubTime (hB : IsFilteredPreBrownianReal ℱ B P)
       simp [quadraticSumSubTime_succ]
     rw [heq, Filtration.comp_apply]
     have hsub := MeasureTheory.condExp_sub (m := ℱ (τ n))
-      ((hB.toIsPreBrownianReal.memLp_sq_sub (τ (n + 1)) (τ n)).integrable one_le_two)
+      (hB.toIsPreBrownianReal.integrable_pow_sub (τ n) (τ (n + 1)) 2)
       (integrable_const ((τ (n + 1) : ℝ) - τ n))
     simp only [Pi.sub_def] at hsub
     filter_upwards [hsub, hB.condExp_sub_sq (hτ (Nat.le_succ n))] with ω hω hsq

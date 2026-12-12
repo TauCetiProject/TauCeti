@@ -28,6 +28,10 @@ of `ℂ` of finite degree over `ℚ` is the restriction of an automorphism of `�
   algebraic intermediate field of `Ω / F` extends to an `F`-automorphism of `Ω`.
 * `IntermediateField.exists_ringEquiv_apply_eq_of_isAlgebraic`: the same for ring
   homomorphisms of algebraic subfields of a field of characteristic zero, over `ℚ`.
+* `AlgHom.exists_algEquiv_comp_eq_of_isAlgebraic`: any two `F`-embeddings into `Ω` of an algebraic
+  extension of `F` differ by an `F`-automorphism of `Ω`, and
+  `RingHom.exists_ringEquiv_comp_eq_of_isAlgebraic` is the same over `ℚ` for ring homomorphisms. For
+  `Ω = ℂ`, `Aut(ℂ)` acts transitively on the complex embeddings of a number field.
 -/
 
 public section
@@ -67,3 +71,35 @@ theorem exists_ringEquiv_apply_eq_of_isAlgebraic [CharZero Ω] (K : Intermediate
   exact ⟨τ.toRingEquiv, hτ⟩
 
 end IntermediateField
+
+namespace AlgHom
+
+variable {F Ω : Type*} [Field F] [Field Ω] [IsAlgClosed Ω] [Algebra F Ω]
+
+/-- **Embeddings of an algebraic extension are conjugate.** Two `F`-embeddings of an algebraic
+extension `K` of `F` into an algebraically closed field `Ω` differ by an `F`-automorphism of
+`Ω`. -/
+theorem exists_algEquiv_comp_eq_of_isAlgebraic {K : Type*} [Field K] [Algebra F K]
+    [Algebra.IsAlgebraic F K] (φ ψ : K →ₐ[F] Ω) :
+    ∃ τ : Ω ≃ₐ[F] Ω, (τ : Ω →ₐ[F] Ω).comp φ = ψ := by
+  have : Algebra.IsAlgebraic F φ.fieldRange := φ.equivFieldRange.isAlgebraic
+  obtain ⟨τ, hτ⟩ := IntermediateField.exists_algEquiv_apply_eq_of_isAlgebraic φ.fieldRange
+    (ψ.comp φ.equivFieldRange.symm.toAlgHom)
+  exact ⟨τ, AlgHom.ext fun x ↦ by simpa using hτ (φ.equivFieldRange x)⟩
+
+end AlgHom
+
+namespace RingHom
+
+variable {Ω : Type*} [Field Ω] [IsAlgClosed Ω] [CharZero Ω]
+
+/-- **Ring embeddings of an algebraic extension of `ℚ` are conjugate.** Two ring homomorphisms
+from a field algebraic over `ℚ` to an algebraically closed field `Ω` of characteristic zero differ
+by a ring automorphism of `Ω`. For `Ω = ℂ`, the automorphisms of `ℂ` act transitively on the
+complex embeddings of a number field. -/
+theorem exists_ringEquiv_comp_eq_of_isAlgebraic {K : Type*} [Field K] [CharZero K]
+    [Algebra.IsAlgebraic ℚ K] (φ ψ : K →+* Ω) : ∃ τ : Ω ≃+* Ω, (τ : Ω →+* Ω).comp φ = ψ := by
+  obtain ⟨τ, hτ⟩ := φ.toRatAlgHom.exists_algEquiv_comp_eq_of_isAlgebraic ψ.toRatAlgHom
+  exact ⟨τ.toRingEquiv, RingHom.ext fun x ↦ AlgHom.congr_fun hτ x⟩
+
+end RingHom

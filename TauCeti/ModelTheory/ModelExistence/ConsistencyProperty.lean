@@ -59,6 +59,8 @@ the clauses add.
   theories modelled by the structure.
 * `FirstOrder.Language.ConsistencyProperty.onTheoryω_mem_ofSatisfiable`: a satisfiable theory of
   sentences of the fragment is a member of `ofSatisfiable`.
+* `FirstOrder.Language.ConsistencyProperty.ofSatisfiable_sets_nonempty_iff`: `ofSatisfiable` has
+  a member exactly when the theory is satisfiable.
 * `FirstOrder.Language.ConsistencyProperty.exists_model_of_mem_ofSatisfiable` and
   `FirstOrder.Language.ConsistencyProperty.insert_mem_ofSatisfiable`: a member of `ofSatisfiable`
   has a model expanding an `L`-structure by an interpretation of the Henkin constants, and adding
@@ -409,6 +411,19 @@ theorem exists_model_of_mem_ofSatisfiable {hA : A.FormationClosed} {hT} {s : L[[
         χ.instConstants d = φ ∧ ∀ i, d i ∈ F) ∧
       (letI := constantsOn.structure e; s.Model M) :=
   exists_model_of_mem hs
+
+/-- `ofSatisfiable T A hA hT` has a member exactly when `T` is satisfiable: every member contains
+the image of `T`, and its model has an `L`-reduct modelling `T`. In particular the family is empty
+when `T` is unsatisfiable. -/
+@[simp]
+theorem ofSatisfiable_sets_nonempty_iff {hA : A.FormationClosed} {hT} :
+    (ofSatisfiable T A hA hT).sets.Nonempty ↔ T.IsSatisfiable := by
+  refine ⟨fun ⟨s, hs⟩ => ?_, fun h => ⟨_, onTheoryω_mem_ofSatisfiable h⟩⟩
+  obtain ⟨M, _, hne, e, -, -, -, hM⟩ := exists_model_of_mem_ofSatisfiable hs
+  obtain ⟨⟨σ, -, -, rfl⟩, -⟩ := mem_ofSatisfiable_iff.1 hs
+  let := constantsOn.structure e
+  exact Theoryω.isSatisfiable_iff.2
+    ⟨M, inferInstance, hne, (LHom.onTheoryω_model _ T).1 (hM.mono Set.subset_union_left)⟩
 
 /-- Adding an instance to a member of `ofSatisfiable` gives a member, provided the enlarged
 theory is satisfiable. -/

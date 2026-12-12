@@ -84,7 +84,7 @@ theorem stabilizeXHomologyMap_mem_bigradedUnblockedHomologyPiece_iff (g : ℤ ×
     intro p z hz
     rw [bigradedUnblockedHomologyGrading_piece] at hz
     simpa only [add_zero, bigradedUnblockedHomologyGrading_piece,
-      LinearEquiv.coe_coe, GridDiagram.stabilizeXHomologyEquiv_apply] using
+      LinearEquiv.coe_toLinearMap, GridDiagram.stabilizeXHomologyEquiv_apply] using
       G.stabilizeXHomologyMap_mem_bigradedUnblockedHomologyPiece s R hz
   constructor
   · intro hy
@@ -92,7 +92,7 @@ theorem stabilizeXHomologyMap_mem_bigradedUnblockedHomologyPiece_iff (g : ℤ ×
       ← GridDiagram.stabilizeXHomologyEquiv_apply] at hy
     have h := he.linearEquiv_symm.map_mem hy
     simpa only [add_zero, bigradedUnblockedHomologyGrading_piece,
-      LinearEquiv.coe_coe, ← GridDiagram.stabilizeXHomologyEquiv_apply,
+      LinearEquiv.coe_toLinearMap, ← GridDiagram.stabilizeXHomologyEquiv_apply,
       LinearEquiv.symm_apply_apply] using h
   · exact G.stabilizeXHomologyMap_mem_bigradedUnblockedHomologyPiece s R
 

@@ -148,11 +148,10 @@ private theorem exists_ball_and_fderiv_extChartAt_comp_stdComplexLineImag_sub
       Ω ×ˢ (extChartAt I (u z₀)).target ∈ 𝓝 (z, (extChartAt I (u z₀) ∘ u) z) :=
     hT.mem_nhds ⟨hBΩ hz, (extChartAt I (u z₀)).map_source (huB hz)⟩
   refine ⟨r, hr, hBΩ, huB, hvB, fun z hz ↦ (hJ _).contDiffAt (hmem hz),
-    fun z hz ↦ ContinuousLinearMap.ext fun w ↦ ?_,
+    fun z hz ↦
+      Floer.almostComplexInChartAt_comp_self ((extChartAt I (u z₀)).map_source (huB hz)) z,
     fun z hz ↦ (contDiffOn_hamiltonianOneFormInChartAt (hXs _) (hXt _)).contDiffAt (hmem hz),
     hu', hv', hFu', hFv'⟩
-  simpa using Floer.almostComplexInChartAt_apply_apply (J := J)
-    ((extChartAt I (u z₀)).map_source (huB hz)) z w
 
 variable [T2Space M]
 
@@ -283,9 +282,8 @@ theorem periodic_of_isComplexLinearMap_perturbedMFDeriv_of_eqOn
     rw [hz] at hF'
     exact ω.isComplexLinearMap_perturbedMFDeriv_comp_add_right rfl (by simp) hF'
   have hXs (α : M) : ContDiffOn ℝ 1 (ω.hamiltonianVectorFieldInChartAt α
-      fun (_ : ℝ × ℝ) (_ : M) ↦ (0 : ℝ)) (univ ×ˢ (extChartAt I α).target) := by
-    rw [hamiltonianVectorFieldInChartAt_zero]
-    exact contDiff_zero_fun.contDiffOn
+      fun (_ : ℝ × ℝ) (_ : M) ↦ (0 : ℝ)) (univ ×ˢ (extChartAt I α).target) :=
+    contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α
   intro z
   exact (eqOn_of_isComplexLinearMap_perturbedMFDeriv_of_eqOn isOpen_univ isPreconnected_univ hJ
     hXs hH hu.contMDiffOn (hu.comp (contDiff_id.add contDiff_const).contMDiff).contMDiffOn

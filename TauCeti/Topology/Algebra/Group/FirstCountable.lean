@@ -43,6 +43,9 @@ the class. That route is a theorem rather than an instance and needs a `UniformS
 
 * `ContinuousConstSMul.toFirstCountableTopology`, with its additive form
   `ContinuousConstVAdd.toFirstCountableTopology`.
+* `Subgroup.instFirstCountableTopology`, with its additive form
+  `AddSubgroup.instFirstCountableTopology`: a subgroup of a first-countable group is first
+  countable.
 -/
 
 namespace TauCeti
@@ -71,3 +74,18 @@ instance (priority := 100) ContinuousConstSMul.toFirstCountableTopology {G : Typ
 end
 
 end TauCeti
+
+public section
+
+/-- **A subgroup of a first-countable group is first countable** in the subspace topology,
+since first countability passes to subspaces. Mathlib's `Subtype.firstCountableTopology` is
+stated for coercions of sets and is not found by instance search for the coercion of a
+subgroup, so this records the subgroup form. -/
+@[to_additive
+  /-- An additive subgroup of a first-countable additive group is first countable in the subspace
+  topology. -/]
+instance Subgroup.instFirstCountableTopology {G : Type*} [Group G] [TopologicalSpace G]
+    [FirstCountableTopology G] (H : Subgroup G) : FirstCountableTopology H :=
+  Topology.IsInducing.subtypeVal.firstCountableTopology
+
+end

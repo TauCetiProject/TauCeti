@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finsupp.Basic
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Data.Finsupp.Order
+public import Mathlib.Data.Finsupp.SMul
 
 /-!
 # Order decompositions and vanishing criteria for finitely supported functions
@@ -13,7 +16,9 @@ public import Mathlib.Data.Finsupp.Order
 A nonnegative finitely supported function into an ordered additive monoid has total sum zero
 exactly when it vanishes (`Finsupp.sum_eq_zero_iff_of_nonneg`). If the monoid is moreover
 cancellative, its total sum equals its value at a single index exactly when all off-index values
-vanish (`Finsupp.sum_eq_apply_iff_of_nonneg`).
+vanish (`Finsupp.sum_eq_apply_iff_of_nonneg`). A sum of single-coordinate functions at distinct
+indices is bounded by a nonnegative finitely supported function exactly when each summand fits
+at its own coordinate (`Finsupp.sum_single_le_iff_of_injective`).
 
 On a linearly ordered index type, a finitely supported function splits into its coordinates below a
 chosen index, its value at that index, and its coordinates above it. A natural-valued finitely
@@ -22,9 +27,11 @@ and every index in the support of `g` is at least `i`. This decomposition suppor
 ordered monomials by removing one occurrence of their least variable.
 
 It also contains the residual step of the staircase argument: two nonnegative finitely supported
-functions of equal mass lose their smaller matched weight, leaving smaller supports; and the
+functions of equal mass lose their smaller matched weight, leaving smaller supports; the
 support characterization `Finsupp.single_one_add_single_one_le_iff` of division by a squarefree
-quadratic monomial `single u 1 + single v 1` (`u ≠ v`).
+quadratic monomial `single u 1 + single v 1` (`u ≠ v`); and subadditive/scaling `Finsupp.sum`
+estimates (`Finsupp.sum_add_index_le`, `Finsupp.sum_finset_sum_index_le`,
+`Finsupp.sum_smul_index_le`).
 -/
 
 public section
@@ -44,6 +51,27 @@ theorem single_one_add_single_one_le_iff {σ : Type*} {f : σ →₀ ℕ} {u v :
   classical
   rw [le_iff, support_single_add_single huv one_ne_zero one_ne_zero]
   simp [huv, huv.symm, Nat.one_le_iff_ne_zero]
+
+/-- A finite sum of single-coordinate functions at distinct indices is bounded by a
+nonnegative finitely supported function exactly when each coordinate is bounded there. -/
+theorem sum_single_le_iff_of_injective {ι σ M : Type*} [Fintype ι] [AddCommMonoid M] [LE M]
+    {e : ι → σ} (he : Function.Injective e) (a : ι → M) {l : σ →₀ M} (hl : 0 ≤ l) :
+    (∑ i, single (e i) (a i)) ≤ l ↔ ∀ i, a i ≤ l (e i) := by
+  classical
+  have hAt (i : ι) : (∑ j, single (e j) (a j)) (e i) = a i := by
+    rw [Finset.sum_apply', Finset.sum_eq_single_of_mem i (Finset.mem_univ i)]
+    · exact single_eq_same
+    · exact fun j _ hji ↦ single_eq_of_ne (fun h ↦ hji (he h.symm))
+  constructor
+  · intro h i
+    simpa only [hAt] using h (e i)
+  · intro h x
+    by_cases hx : x ∈ Set.range e
+    · obtain ⟨i, rfl⟩ := hx
+      simpa only [hAt] using h i
+    · rw [Finset.sum_apply', Finset.sum_eq_zero]
+      · exact hl x
+      · exact fun i _ ↦ single_eq_of_ne (fun h ↦ hx ⟨i, h.symm⟩)
 
 /-- Mapping values along a strictly monotone zero-preserving map reflects and preserves the
 pointwise `≤` order on finitely supported functions. -/
@@ -78,6 +106,41 @@ theorem sum_eq_apply_iff_of_nonneg {ι M : Type*} [AddCommMonoid M] [IsLeftCance
     Finsupp.ext_iff]
   refine forall_congr' fun b ↦ ?_
   by_cases hb : b = a <;> simp [hb]
+
+/-- Subadditivity of `Finsupp.sum` under `f + g` for an index-dependent map `h : α → M → N`
+vanishing at `0` and subadditive in its second argument. -/
+theorem sum_add_index_le {α M N : Type*} [AddCommMonoid M] [AddCommMonoid N] [Preorder N]
+    [IsOrderedAddMonoid N] {f g : α →₀ M} {h : α → M → N} (h_zero : ∀ a, h a 0 = 0)
+    (h_add : ∀ a x y, h a (x + y) ≤ h a x + h a y) :
+    (f + g).sum h ≤ f.sum h + g.sum h := by
+  classical
+  rw [Finsupp.sum_of_support_subset (f + g) Finsupp.support_add _ fun a _ ↦ h_zero a,
+    Finsupp.sum_of_support_subset f Finset.subset_union_left _ fun a _ ↦ h_zero a,
+    Finsupp.sum_of_support_subset g Finset.subset_union_right _ fun a _ ↦ h_zero a,
+    ← Finset.sum_add_distrib]
+  refine Finset.sum_le_sum fun a _ ↦ ?_
+  rw [Finsupp.add_apply]
+  exact h_add a (f a) (g a)
+
+/-- Subadditivity of `Finsupp.sum` under a finite sum `∑ j ∈ s, f j` for an index-dependent map
+`h : α → M → N` vanishing at `0` and subadditive in its second argument. -/
+theorem sum_finset_sum_index_le {α β M N : Type*} [AddCommMonoid M] [AddCommMonoid N]
+    [Preorder N] [IsOrderedAddMonoid N] {s : Finset β} {f : β → α →₀ M} {h : α → M → N}
+    (h_zero : ∀ a, h a 0 = 0) (h_add : ∀ a x y, h a (x + y) ≤ h a x + h a y) :
+    (∑ j ∈ s, f j).sum h ≤ ∑ j ∈ s, (f j).sum h :=
+  Finset.le_sum_of_subadditive (fun g : α →₀ M ↦ g.sum h) (by simp)
+    (fun _ _ ↦ Finsupp.sum_add_index_le h_zero h_add) s f
+
+/-- Scaling estimate for `Finsupp.sum` under `c • f`: if `h a 0 = 0` and
+`h a (c • x) ≤ d * h a x`, then `(c • f).sum h ≤ d * f.sum h`. -/
+theorem sum_smul_index_le {α R M N : Type*} [AddCommMonoid M] [SMulZeroClass R M]
+    [NonUnitalNonAssocSemiring N] [Preorder N] [IsOrderedAddMonoid N]
+    {c : R} {f : α →₀ M} {h : α → M → N} {d : N}
+    (h_zero : ∀ a, h a 0 = 0) (h_smul : ∀ a x, h a (c • x) ≤ d * h a x) :
+    (c • f).sum h ≤ d * f.sum h := by
+  rw [Finsupp.sum_smul_index' h_zero]
+  simp only [Finsupp.sum, Finset.mul_sum]
+  exact Finset.sum_le_sum fun a _ ↦ h_smul a (f a)
 
 variable {ι : Type*} [LinearOrder ι]
 

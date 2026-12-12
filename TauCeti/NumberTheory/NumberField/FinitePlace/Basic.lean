@@ -136,6 +136,12 @@ namespace NumberField.FinitePlace
 
 variable {K : Type*} [Field K] [NumberField K]
 
+/-- The product of powers of the prime norms over a finite set of finite places is positive. -/
+theorem prod_absNorm_pow_pos (S : Finset (FinitePlace K)) (n : ℕ) :
+    0 < ∏ v ∈ S, (v.maximalIdeal.asIdeal.absNorm : ℝ) ^ n :=
+  Finset.prod_pos fun v _ ↦ pow_pos (by
+    exact_mod_cast (HeightOneSpectrum.one_lt_absNorm v.maximalIdeal).pos) _
+
 /-- Every nonzero finite-place value is an integer power of the norm of its prime. -/
 theorem apply_eq_absNorm_zpow (v : FinitePlace K) {x : K} (hx : x ≠ 0) :
     v x = (v.maximalIdeal.asIdeal.absNorm : ℝ) ^
@@ -191,6 +197,11 @@ place `v`. -/
 theorem norm_algebraMap_adicCompletion (v : HeightOneSpectrum (𝓞 K)) (x : K) :
     ‖algebraMap K (v.adicCompletion K) x‖ = mk v x := by
   simp [mk_apply, embedding_apply, HeightOneSpectrum.algebraMap_adicCompletion]
+
+/-- The norm on the adic completion `K_v` of an element of `K` is its `v`-adic absolute value. -/
+theorem norm_algebraMap_adicCompletion_eq_adicAbv (v : HeightOneSpectrum (𝓞 K)) (x : K) :
+    ‖algebraMap K (v.adicCompletion K) x‖ = NumberField.HeightOneSpectrum.adicAbv K v x := by
+  rw [norm_algebraMap_adicCompletion, mk_apply, norm_embedding]
 
 /-- An algebraic integer has absolute value `1` at a prime iff it lies outside that prime. -/
 theorem mk_apply_coe_eq_one_iff (v : HeightOneSpectrum (𝓞 K)) (x : 𝓞 K) :

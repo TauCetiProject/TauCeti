@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.Perm.Fin
 import Mathlib.NumberTheory.Padics.PadicNumbers
 public import Mathlib.NumberTheory.Padics.ProperSpace
 import Mathlib.Topology.Algebra.Group.Quotient
-public import TauCeti.NumberTheory.Padics.PadicIntegers
+public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.QuotientTower
 import TauCeti.RepresentationTheory.Quotient
 public import TauCeti.RepresentationTheory.Smooth.Basic

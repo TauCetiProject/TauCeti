@@ -74,7 +74,7 @@ def Corestrict (f : C →ₗc[R] D) : Comodule R D M where
   coact := corestrictCoact (R := R) (C := C) (D := D) (M := M) f
   coassoc := by
     ext m
-    simp only [corestrictCoact_eq_lTensor, LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [corestrictCoact_eq_lTensor, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     rw [LinearMap.assoc_rTensor_lTensor_comp, coassoc_apply]
     rw [← LinearMap.lTensor_def, ← LinearMap.lTensor_comp_apply,
       f.map_comp_comul, LinearMap.lTensor_comp_apply]

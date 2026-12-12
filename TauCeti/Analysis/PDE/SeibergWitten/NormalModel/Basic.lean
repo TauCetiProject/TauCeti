@@ -317,7 +317,7 @@ theorem normalModelConnection_apply (ξ η : ℂ → EuclideanSpace ℝ (Fin 4))
     normalModelConnection e ξ η y (fun _ ↦ v) =
       η (normalCoord e y) 0 * ⟪e 0, v⟫ - η (normalCoord e y) 1 * ⟪e 1, v⟫ +
         ξ (normalCoord e y) 0 * ⟪e 2, v⟫ + ξ (normalCoord e y) 1 * ⟪e 3, v⟫ := by
-  simp only [normalModelConnection, ContinuousAlternatingMap.add_apply, normalConnection_apply,
+  simp only [normalModelConnection, add_apply, normalConnection_apply,
     pairedConnection_apply, normalCoord_re, normalCoord_im]
   ring
 
@@ -457,6 +457,23 @@ private theorem familyNormalModelConnection_eq_ofSubsingletonLIE
   rw [show v = fun _ ↦ v 0 from funext fun i ↦ by rw [Subsingleton.elim i 0]]
   simp
 
+/-- The connection of the normal model of a family is additive in the family. -/
+theorem familyNormalModelConnection_add (Ξ₁ Ξ₂ Η₁ Η₂ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) :
+    familyNormalModelConnection e (Ξ₁ + Ξ₂) (Η₁ + Η₂) =
+      familyNormalModelConnection e Ξ₁ Η₁ + familyNormalModelConnection e Ξ₂ Η₂ := by
+  funext y
+  simp only [familyNormalModelConnection_eq_ofSubsingletonLIE, Pi.add_apply, ← map_add,
+    PiLp.add_apply, add_smul]
+  congr 1
+  abel
+
+/-- The connection of the normal model of a family is homogeneous in the family. -/
+theorem familyNormalModelConnection_smul (c : ℝ) (Ξ Η : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) :
+    familyNormalModelConnection e (c • Ξ) (c • Η) = c • familyNormalModelConnection e Ξ Η := by
+  funext y
+  simp only [familyNormalModelConnection_eq_ofSubsingletonLIE, Pi.smul_apply, ← map_smul,
+    PiLp.smul_apply, smul_sub, smul_add, smul_smul, smul_eq_mul]
+
 variable {Ξ Η : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)} {y : V}
 
 /-- The connection of the normal model of a family is differentiable where the family is. -/
@@ -553,6 +570,26 @@ theorem coe_familyNormalModelSpinor (u₀ : positiveHalfSpinors o ρ)
         Vortex.sectionValue (fun z ↦ Η (baseCoord e y, z)) (normalCoord e y) •
           (pairedSpinor e u₀ : W) :=
   (rfl)
+
+/-- The spinor of the normal model of a family is additive in the family. -/
+theorem familyNormalModelSpinor_add (u₀ : positiveHalfSpinors o ρ)
+    (Ξ₁ Ξ₂ Η₁ Η₂ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) :
+    familyNormalModelSpinor e u₀ (Ξ₁ + Ξ₂) (Η₁ + Η₂) =
+      familyNormalModelSpinor e u₀ Ξ₁ Η₁ + familyNormalModelSpinor e u₀ Ξ₂ Η₂ := by
+  funext y
+  simp only [familyNormalModelSpinor_apply, Vortex.sectionValue_apply, Pi.add_apply,
+    PiLp.add_apply, ofReal_add]
+  module
+
+/-- A paired family whose section vanishes everywhere does not change the spinor of the normal
+model of a family: the spinor is `α_Ξ u₀ + α_Η β₀`, and `α_Η = 0`. -/
+theorem familyNormalModelSpinor_eq_of_sectionValue_eq_zero (u₀ : positiveHalfSpinors o ρ)
+    (Ξ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) {Η : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hΗ : ∀ p : ℂ × ℂ, Vortex.sectionValue (fun z ↦ Η (p.1, z)) p.2 = 0) :
+    familyNormalModelSpinor e u₀ Ξ Η = familyNormalModelSpinor e u₀ Ξ 0 := by
+  funext y
+  simp only [familyNormalModelSpinor_apply, Pi.zero_apply]
+  rw [hΗ (baseCoord e y, normalCoord e y), ← Pi.zero_def, Vortex.sectionValue_zero]
 
 omit [Fact (finrank ℝ V = 4)] in
 /-- The section `α_Ξ (w, z) = 2 (Ξ₂ + i Ξ₃)` of a family, as a function of `(w, z)`, is
@@ -1084,17 +1121,9 @@ theorem flatDeformation_familyNormalModel_eq_zero_iff (x : ℂ → EuclideanSpac
       hu₀ ![A, 0, B, 0]
     simpa [Fin.sum_univ_four, hu₀'] using h
   have hC (a b : ℝ) : (2 * ((a : ℂ) + b * I) = 0) ↔ a = 0 ∧ b = 0 := by
-    constructor
-    · intro h
-      have hre : 2 * a = 0 := by simpa using congrArg Complex.re h
-      have him : 2 * b = 0 := by simpa using congrArg Complex.im h
-      exact ⟨by linarith, by linarith⟩
-    · rintro ⟨rfl, rfl⟩
-      simp
+    simp [Complex.ext_iff]
   have hvec (v : EuclideanSpace ℝ (Fin 4)) : v = 0 ↔ v 0 = 0 ∧ v 1 = 0 ∧ v 2 = 0 ∧ v 3 = 0 := by
-    refine ⟨fun h ↦ by simp [h], fun ⟨h0, h1, h2, h3⟩ ↦ ?_⟩
-    ext i
-    fin_cases i <;> simp [h0, h1, h2, h3]
+    simp [PiLp.ext_iff, Fin.forall_fin_succ]
   rw [flatDeformationGauge_familyNormalModel hQ h₀ h₂ hρ hu₀ x hu₀₁ hΞ hΗ,
     o.eq_zero_iff_of_hodgeStar_eq_self hkl he (hodgeStar_flatDeformationCurvature hkl _ _ _ _),
     inner_flatDeformationCurvature_familyNormalModel_zero_one hQ hkl he h₀ h₂ hρ hu₀ x hu₀₁ hΞ hΗ,

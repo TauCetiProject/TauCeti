@@ -27,7 +27,10 @@ file describes the momenta of configurations on such a line `y = c`.
   gives the output momentum `c`
   (`TauCeti.IsStripGenerating.stripGeneratingTarget_snd_eq`). If moreover `F` is injective and
   maps the line onto itself, the converse holds: `y = c` exactly when `Y = c`
-  (`TauCeti.IsStripGenerating.stripGeneratingSource_snd_eq_iff`).
+  (`TauCeti.IsStripGenerating.stripGeneratingSource_snd_eq_iff`). When `F` is injective in the
+  momentum on a strip `ℝ × J`, a pair of positions has its input momentum in a set `C ⊆ J`
+  exactly when it lies on the curves `{(x, X(x, c)) | c ∈ C}`
+  (`TauCeti.IsStripGenerating.mem_image_stripTwistCoord_iff`).
 * **Full runs are boundary orbits.** If every momentum of a configuration is `c`, then `q` is the
   orbit of `(q_0, c)` along the line, `F_i(q_i, c) = (q_(i+1), c)`
   (`TauCeti.apply_mk_eq_of_forall_stripGeneratingSource_snd_eq`), and `q` is a critical point of
@@ -45,18 +48,20 @@ file describes the momenta of configurations on such a line `y = c`.
   no critical point of the action lies on the boundary of the block
   (`TauCeti.stripGeneratingSource_snd_mem_Ioo_of_fderiv_cyclicAction_eq_zero`).
 * **The velocity of a momentum on a face.** The momentum `y_k` of a configuration has derivative
-  `v ↦ -∂²S_k((v_k, v_(k+1)), (1, 0))` (`TauCeti.hasFDerivAt_stripGeneratingSource_snd`). Along
-  the negative gradient `v_i = y_i - Y_(i-1)` of the cyclic action
+  `v ↦ -∂²S_k((v_k, v_(k+1)), (1, 0))` (`TauCeti.hasFDerivAt_stripGeneratingSource_snd`), and the
+  input and output momenta are `Cⁿ` where `S_k` is `Cⁿ⁺¹`
+  (`TauCeti.contDiffAt_stripGeneratingSource_snd`, `TauCeti.contDiffAt_stripGeneratingTarget_snd`).
+  Along the negative gradient `v_i = y_i - Y_(i-1)` of the cyclic action
   (`TauCeti.fderiv_cyclicAction_apply`), for the band generating function `S_k` of a twist factor
-  and a momentum `y_k = c` on a line the factor preserves, this is
-  `(B_k'(q_k) (Y_(k-1) - c) + (y_(k+1) - c)) / ∂_y X_k(q_k, c)`, where `B_k(x) = X_k(x, c)`
+  and a momentum `y_k = c` on a line the factor preserves, this is `(B_k'(q_k) (Y_(k-1) - c) +
+  (y_(k+1) - c)) / ∂_y X_k(q_k, c)`, where `B_k(x) = X_k(x, c)`
   (`TauCeti.fderiv_stripGeneratingSource_snd_apply_neg_gradient_of_snd_eq`). When the neighbouring
   momenta lie on one side of `c`, the boundary graph is increasing and the preceding factor
   preserves the line bijectively, it vanishes exactly when both neighbouring **input** momenta are
   `c`, `y_(k-1) = c` and `y_(k+1) = c`
   (`TauCeti.fderiv_stripGeneratingSource_snd_apply_neg_gradient_eq_zero_iff`). So at the end of a
-  maximal cyclic run of momenta equal to `c`, the momentum leaves the face with nonzero velocity,
-  in the direction given by the sign of the twist
+  maximal cyclic run of momenta equal to `c`, the momentum leaves the face with nonzero velocity, in
+  the direction given by the sign of the twist
   (`TauCeti.mul_neg_fderiv_fderiv_stripBandGeneratingFunction_apply_face_nonneg`,
   `TauCeti.mul_neg_fderiv_fderiv_stripBandGeneratingFunction_apply_face_nonpos`).
 
@@ -101,6 +106,22 @@ theorem stripGeneratingSource_snd_eq_iff (h : IsStripGenerating S F D W) (hx : x
     rw [h.apply_stripGeneratingSource hx]
     exact Prod.ext (by rw [stripGeneratingTarget_fst, hsX]) (by rw [hY, hc])
   rw [hinj (h.stripGeneratingSource_mem hx) hs hF]
+
+/-- **The momentum of a pair of positions.** Let `S` generate `G` on the strip `ℝ × J` over `W`,
+in the convention `y = -∂₁ S(x, X)`, and let `y ↦ X(x, y)` be injective on `J`. Then a pair of
+positions `z ∈ W` lies on the curves `{(x, X(x, c)) | c ∈ C}` for a set `C ⊆ J` of momenta exactly
+when its momentum `-∂₁ S(z)` lies in `C`. -/
+theorem mem_image_stripTwistCoord_iff {G : ℝ × ℝ → ℝ × ℝ} {J : Set ℝ}
+    (h : IsStripGenerating S G (Prod.snd ⁻¹' J) W)
+    (hinj : ∀ x, InjOn (fun t ↦ (G (x, t)).1) J) {z : ℝ × ℝ} (hz : z ∈ W) {C : Set ℝ}
+    (hC : C ⊆ J) :
+    z ∈ stripTwistCoord G '' (Prod.snd ⁻¹' C) ↔ (stripGeneratingSource S z).2 ∈ C := by
+  obtain ⟨⟨x, t⟩, ht, rfl⟩ := h.surjOn hz
+  rw [stripGeneratingSource_eq_of_hasFDerivAt (h.hasFDerivAt _ ht)]
+  refine ⟨fun ⟨⟨a, c⟩, hc, hac⟩ ↦ ?_, fun htC ↦ ⟨(x, t), htC, stripTwistCoord_apply _⟩⟩
+  simp only [stripTwistCoord_apply, Prod.mk.injEq] at hac
+  obtain ⟨rfl, hac⟩ := hac
+  rwa [← hinj a (hC hc) ht hac]
 
 end IsStripGenerating
 
@@ -243,6 +264,26 @@ theorem fderiv_stripGeneratingSource_snd_apply {S : ℝ × ℝ → ℝ} {k : ZMo
   rw [(hasFDerivAt_stripGeneratingSource_snd hS).fderiv]
   simp
 
+/-- The input momentum `q ↦ -∂₁ S(q_k, q_(k+1))` of configurations is `Cⁿ` at `q` when `S` is
+`Cⁿ⁺¹` at the edge `(q_k, q_(k+1))`. -/
+theorem contDiffAt_stripGeneratingSource_snd {S : ℝ × ℝ → ℝ} {k : ZMod N} {n : WithTop ℕ∞}
+    (hS : ContDiffAt ℝ (n + 1) S (q k, q (k + 1))) :
+    ContDiffAt ℝ n (fun q' : ZMod N → ℝ ↦ (stripGeneratingSource S (q' k, q' (k + 1))).2) q := by
+  have hL : ContDiffAt ℝ n (fun q' : ZMod N → ℝ ↦ (q' k, q' (k + 1))) q := by
+    fun_prop
+  simpa only [stripGeneratingSource_snd, Function.comp_apply] using
+    (((hS.fderiv_right le_rfl).comp q hL).clm_apply contDiffAt_const).neg
+
+/-- The output momentum `q ↦ ∂₂ S(q_k, q_(k+1))` of configurations is `Cⁿ` at `q` when `S` is
+`Cⁿ⁺¹` at the edge `(q_k, q_(k+1))`. -/
+theorem contDiffAt_stripGeneratingTarget_snd {S : ℝ × ℝ → ℝ} {k : ZMod N} {n : WithTop ℕ∞}
+    (hS : ContDiffAt ℝ (n + 1) S (q k, q (k + 1))) :
+    ContDiffAt ℝ n (fun q' : ZMod N → ℝ ↦ (stripGeneratingTarget S (q' k, q' (k + 1))).2) q := by
+  have hL : ContDiffAt ℝ n (fun q' : ZMod N → ℝ ↦ (q' k, q' (k + 1))) q := by
+    fun_prop
+  simpa only [stripGeneratingTarget_snd, Function.comp_apply] using
+    ((hS.fderiv_right le_rfl).comp q hL).clm_apply contDiffAt_const
+
 variable {J : Set ℝ} {k : ZMod N}
 
 /-- Along the negative gradient of the cyclic action, the derivative of a momentum `y_k = c` on a
@@ -274,7 +315,8 @@ private theorem fderiv_stripGeneratingSource_snd_apply_neg_gradient_eq (hJ : IsO
   have hYk := hgen.stripGeneratingTarget_snd_eq hqk hface hk
   have hdiff : DifferentiableAt ℝ (fderiv ℝ (S k)) (q k, q (k + 1)) := by
     rw [hSk, hedge]
-    exact differentiableAt_fderiv_stripBandGeneratingFunction hJ hJc h0 hF hY hdet htwist hcJ
+    exact differentiableAt_fderiv_stripBandGeneratingFunction hJ hJc subset_rfl hJc h0 hF hY hdet
+      htwist (hJ.interior_eq.symm ▸ hcJ)
   rw [fderiv_stripGeneratingSource_snd_apply hdiff, add_sub_cancel_right, hk, hYk, hSk, hedge]
 
 /-- **The velocity of a momentum on a face.** Let `F_k = (X_k, Y_k)` be `C²` on a strip `ℝ × J`

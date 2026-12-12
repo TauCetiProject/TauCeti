@@ -163,8 +163,8 @@ theorem isPseudoUniformizer_root (n : ℕ) : IsPseudoUniformizer (ϖ.root n) := 
   have hn : p ^ n ≠ 0 := pow_ne_zero n hp
   have h := ϖ.isPseudoUniformizer_root_zero
   rw [← ϖ.root_pow n] at h
-  exact isPseudoUniformizer_iff.mpr
-    ⟨(isUnit_pow_iff hn).mp h.isUnit, h.isTopologicallyNilpotent.of_pow hn⟩
+  exact isPseudoUniformizer_iff.mpr ⟨(isUnit_pow_iff hn).mp h.isUnit,
+    (isTopologicallyNilpotent_pow_iff hn).mp h.isTopologicallyNilpotent⟩
 
 /-- The root `ϖ ^ (1 / p ^ n)` as an element of the power-bounded subring `R°`. -/
 def rootPB (n : ℕ) : powerBoundedSubring R :=

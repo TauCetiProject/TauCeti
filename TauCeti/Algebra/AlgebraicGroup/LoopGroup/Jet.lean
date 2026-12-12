@@ -69,6 +69,7 @@ this is the presentation of `L⁺G` as a proalgebraic group.
   subgroup `K_N(R)` of level `(X ^ N)`.
 * `TauCeti.HopfAlgebra.positiveLoopJetLimitMulEquiv_naturality`: the isomorphism with the inverse
   limit is natural in `R`.
+* `TauCeti.HopfAlgebra.positiveLoopEvalZero_naturality`: evaluation at `X = 0` is natural in `R`.
 * `TauCeti.HopfAlgebra.ker_positiveLoopEvalZero`: the kernel of evaluation at `X = 0` is `K_1(R)`.
 * `TauCeti.HopfAlgebra.jetProjection_positiveLoopPointsMulEquiv` and
   `TauCeti.HopfAlgebra.positiveLoopPointsMulEquiv_naturality`: the points of
@@ -269,10 +270,12 @@ theorem mapDomain_jetTruncation_jetProjection {N : ℕ} (g : WithConv (H →ₐ[
 `(X ^ N)`: a loop has trivial `N`-jet exactly when it is the identity modulo `X ^ N`. -/
 theorem ker_jetProjection (N : ℕ) :
     (jetProjection k H R N).ker = congruenceSubgroup k H (Ideal.span {PowerSeries.X ^ N}) := by
-  have hker : RingHom.ker ((PowerSeries.jet R N).restrictScalars k) = RingHom.ker
-      (PowerSeries.jet R N) := by
+  have hker : RingHom.ker
+      ((PowerSeries.jet R N).restrictScalars k : R⟦X⟧ →+* AdjoinRoot (Polynomial.X ^ N : R[X])) =
+      RingHom.ker (PowerSeries.jet R N : R⟦X⟧ →+* AdjoinRoot (Polynomial.X ^ N : R[X])) := by
     ext f
-    rw [RingHom.mem_ker, RingHom.mem_ker, AlgHom.restrictScalars_apply]
+    rw [RingHom.mem_ker, RingHom.mem_ker, RingHom.coe_coe, RingHom.coe_coe,
+      AlgHom.restrictScalars_apply]
   rw [← PowerSeries.ker_jet, ← hker, ← ker_mapValue_eq_congruenceSubgroup]
   ext g
   rw [MonoidHom.mem_ker, MonoidHom.mem_ker, jetProjection, MonoidHom.comp_apply,
@@ -411,7 +414,16 @@ theorem ker_positiveLoopEvalZero :
   rw [positiveLoopEvalZero, ker_mapValue_eq_congruenceSubgroup, ← PowerSeries.ker_constantCoeff]
   congr 1
   ext f
-  rw [RingHom.mem_ker, RingHom.mem_ker, PowerSeries.constantCoeffAlgHom_apply]
+  rw [RingHom.mem_ker, RingHom.mem_ker, RingHom.coe_coe, PowerSeries.constantCoeffAlgHom_apply]
+
+/-- **Naturality of reduction modulo `t`.** For `φ : R →ₐ[k] S`, reducing the coefficientwise
+image of a positive loop under `φ` is mapping its reduction along `φ`. -/
+theorem positiveLoopEvalZero_naturality {S : Type*} [CommRing S] [Algebra k S]
+    (φ : R →ₐ[k] S) (g : WithConv (H →ₐ[k] R⟦X⟧)) :
+    positiveLoopEvalZero k H S (AlgHom.mapValue (PowerSeries.mapAlgHom φ) g) =
+      AlgHom.mapValue φ (positiveLoopEvalZero k H R g) :=
+  WithConv.ofConv_injective <| AlgHom.ext fun h ↦ by
+    simp [AlgHom.mapValue_apply, PowerSeries.mapAlgHom_apply]
 
 end EvalZero
 

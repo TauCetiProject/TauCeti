@@ -11,9 +11,12 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 # Generators of a quadratic extension
 
 Mathlib's `Algebra.IsQuadraticExtension K L` records that `L/K` has degree two but says nothing
-about the elements realising that degree. This file first supplies a non-scalar element, then
-shows how to *choose* and *change* a generator when the base is a field:
+about the elements realising that degree. This file first builds a quadratic extension from a
+two-element basis and supplies a non-scalar element, then shows how to *choose* and *change* a
+generator when the base is a field:
 
+`Algebra.IsQuadraticExtension.of_basis`: an algebra with a basis of two elements is a quadratic
+extension.
 `Algebra.IsQuadraticExtension.exists_notMem_range_algebraMap`: an element outside the image of
 the base exists. Over a field base, the coordinate theorem below makes any such element a
 generator.
@@ -27,6 +30,8 @@ generator the `θ`-coefficient is nonzero, so any two generators differ by `θ' 
 characterises the elements `θ` making `1, θ` linearly independent as exactly the non-scalar ones.
 `TauCeti.quadraticExtensionBasis` makes `(1, x)` a basis for any non-scalar `x` in a
 degree-two algebra over a field, with evaluation lemmas for its two basis vectors.
+`Algebra.IsQuadraticExtension.finrank_eq_two_mul_finrank`: a vector space over a quadratic field
+extension `L/K` has twice its `L`-dimension over `K`.
 
 None asks for a field on `L`: each theorem needs only a semiring, with the ring structure required
 by linear independence obtained locally through `Algebra.semiringToRing`. Non-scalar existence is
@@ -39,18 +44,29 @@ algebras such as `K × K` and `K[X]/(X²)`.
 These are used by the extension quadratic twist in
 `TauCeti/AlgebraicGeometry/EllipticCurve/QuadraticTwist/Basic.lean` and by the quadratic field-norm
 computation in `TauCeti/NumberTheory/NumberField/Quadratic/Norm.lean`. The shared basis also
-supplies explicit coordinates for quadratic-extension trace transfer.
+supplies explicit coordinates for quadratic-extension trace transfer. The basis constructor
+`Algebra.IsQuadraticExtension.of_basis` serves the rank-two discriminant formula in
+`TauCeti/FieldTheory/Trace.lean` and the trace dual of a rank-two order in
+`TauCeti/RingTheory/IntegralOrder/Different.lean`.
 
 Adapted from the FLT project (`ImperialCollegeLondon/FLT`,
 `FLT/Mathlib/LinearAlgebra/Dimension/IsQuadraticExtension.lean` at commit
 `bc2fe8ff7396`, FLT PR #1088, Apache 2.0). That file's own header reads
 `Authors: Kevin Buzzard, Claude`; following this repository's convention for adapted material,
-the upstream authorship is credited here rather than in the copyright header. Only the results
-the twist consumes are ported; the rest of the source file — which restates
+the upstream authorship is credited here rather than in the copyright header. Apart from
+`Algebra.IsQuadraticExtension.of_basis`, which is not from FLT, only the results the twist
+consumes are ported; the rest of the source file — which restates
 `Algebra.IsQuadraticExtension` itself, already in Mathlib — is not needed.
 -/
 
 public section
+
+/-- An algebra with a basis indexed by `Fin 2` is a quadratic extension. -/
+theorem Algebra.IsQuadraticExtension.of_basis {K L : Type*} [CommSemiring K]
+    [StrongRankCondition K] [Semiring L] [Algebra K L] (b : Module.Basis (Fin 2) K L) :
+    Algebra.IsQuadraticExtension K L where
+  toFree := .of_basis b
+  finrank_eq_two' := by rw [Module.finrank_eq_card_basis b, Fintype.card_fin]
 
 section GeneratorExistence
 
@@ -132,5 +148,12 @@ theorem Algebra.IsQuadraticExtension.exists_ne_zero_eq_algebraMap_add_algebraMap
   refine ⟨a, b, ?_, hab⟩
   rintro rfl
   exact hθ' ⟨b, by simp [hab]⟩
+
+/-- A vector space over a quadratic field extension `L/K` has twice its `L`-dimension over `K`.
+For instance, an `n`-dimensional Hermitian space over `L` is a `2n`-dimensional `K`-space. -/
+theorem Algebra.IsQuadraticExtension.finrank_eq_two_mul_finrank (V : Type*) [Field L] [Algebra K L]
+    [Algebra.IsQuadraticExtension K L] [AddCommGroup V] [Module L V] [Module K V]
+    [IsScalarTower K L V] : Module.finrank K V = 2 * Module.finrank L V := by
+  rw [← Module.finrank_mul_finrank K L V, Algebra.IsQuadraticExtension.finrank_eq_two K L]
 
 end

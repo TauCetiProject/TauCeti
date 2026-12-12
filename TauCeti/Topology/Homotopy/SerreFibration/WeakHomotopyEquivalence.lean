@@ -413,19 +413,25 @@ theorem isWeakHomotopyEquivalence_iff_forall_fiberMap (hp : serreFibrations p)
   ⟨fun hf b ↦ isWeakHomotopyEquivalence_fiberMap hp hp' sq hf hg b,
     isWeakHomotopyEquivalence_of_commSq hp hp' sq hg⟩
 
+/-- The map on fibres over `b'` induced by the pullback square of the base change of `p` along
+`g : B' ⟶ B` is a weak homotopy equivalence: it is the homeomorphism
+`TopCat.Hom.fiberPullbackFstIso` of the fibre over `b'` with the fibre of `p` over `g b'`. -/
+theorem isWeakHomotopyEquivalence_fiberMap_pullbackSnd {B' : TopCat.{u}} (g : B' ⟶ B) (p : E ⟶ B)
+    (b' : B') :
+    ((TopCat.isPullback_pullbackSnd_pullbackFst g p).toCommSq.fiberMap
+      b').hom.IsWeakHomotopyEquivalence := by
+  rw [CommSq.fiberMap_pullbackSnd]
+  exact (mem_weakEquivalences_iff _).1 (weakEquivalences.of_isIso _)
+
 /-- **Base change of a Serre fibration along a weak homotopy equivalence.** If `p : E → B` is a
 Serre fibration and `g : B' → B` a weak homotopy equivalence, the projection
 `B' ×_B E → E` of the base change of `p` along `g` is a weak homotopy equivalence. -/
 theorem isWeakHomotopyEquivalence_pullbackSnd (hp : serreFibrations p) {B' : TopCat.{u}}
     {g : B' ⟶ B} (hg : g.hom.IsWeakHomotopyEquivalence) :
-    (TopCat.pullbackSnd g p).hom.IsWeakHomotopyEquivalence := by
-  let sq : CommSq (TopCat.pullbackSnd g p) (TopCat.pullbackFst g p) p g :=
-    (IsPullback.of_isLimit (TopCat.pullbackConeIsLimit g p)).flip.toCommSq
-  refine isWeakHomotopyEquivalence_of_commSq (mem_serreFibrations_pullbackFst hp g) hp sq hg
-    fun b' ↦ ?_
-  -- The base change has the same fibres as `p`, by the homeomorphism `fiberPullbackFstIso`.
-  rw [sq.fiberMap_pullbackSnd b']
-  exact (mem_weakEquivalences_iff _).1 (weakEquivalences.of_isIso _)
+    (TopCat.pullbackSnd g p).hom.IsWeakHomotopyEquivalence :=
+  isWeakHomotopyEquivalence_of_commSq (mem_serreFibrations_pullbackFst hp g) hp
+    (TopCat.isPullback_pullbackSnd_pullbackFst g p).toCommSq hg
+    (isWeakHomotopyEquivalence_fiberMap_pullbackSnd g p)
 
 /-- **Restriction of a Serre fibration over a weakly equivalent subspace.** If `p : E ⟶ B` is a
 Serre fibration and `S ⊆ T` are subspaces of `B` whose inclusion is a weak homotopy equivalence,

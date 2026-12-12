@@ -162,7 +162,7 @@ noncomputable def taylorExp : L ≃ₗ⁅R⁆ L :=
         rcases le_or_gt N i with h | h
         · rw [TauCeti.iterate_map_eq_zero_of_le D hx' h, zero_lie, smul_zero]
         · rw [TauCeti.iterate_map_eq_zero_of_le D hy' (by omega), lie_zero, smul_zero]
-      simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_coe,
+      simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
         locallyNilpotentExp_toLinearMap_apply_eq_sum D hD hxy,
         locallyNilpotentExp_toLinearMap_apply_eq_sum D hD hx',
         locallyNilpotentExp_toLinearMap_apply_eq_sum D hD hy', sum_lie, lie_sum,

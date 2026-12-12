@@ -341,12 +341,12 @@ theorem bijective_deRhamHom_of_sup_eq_top (U V : Opens M) (hUV : U ⊔ V = ⊤)
   -- The de Rham homomorphism commutes with restrictions and with the connecting maps.
   · exact singularCohomologyMayerVietorisFromProd_comp_prodMap_deRhamHom I U V n
   · refine LinearMap.ext fun c ↦ ?_
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, e,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, e,
       deRhamCohomology.equivOfDiffeomorph_apply]
     exact (deRhamHom_map_mayerVietorisδ I U V hUV n c).symm
   · refine LinearMap.ext fun x ↦ ?_
     rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.prodMap_apply,
-      TopCat.singularCohomologyMayerVietorisToProd_apply, LinearEquiv.coe_coe,
+      TopCat.singularCohomologyMayerVietorisToProd_apply, LinearEquiv.coe_toLinearMap,
       deRhamCohomology.mayerVietorisToProd_apply,
       deRhamHom_map_inclusion_equivOfDiffeomorph_symm I U V U hUV le_sup_left,
       deRhamHom_map_inclusion_equivOfDiffeomorph_symm I U V V hUV le_sup_right]

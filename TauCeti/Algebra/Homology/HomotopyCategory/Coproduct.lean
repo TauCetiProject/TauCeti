@@ -19,6 +19,10 @@ complexes to the homotopy category preserves coproducts, and the homotopy catego
 coproducts that `C` has (`HomotopyCategory.quotient` preserves colimits of every discrete shape
 `Discrete J` for which `C` has colimits).
 
+A finite biproduct of contractible complexes is contractible
+(`HomologicalComplex.nonempty_homotopy_id_zero_biproduct`), since its image in the homotopy
+category is a biproduct of zero objects.
+
 Together with K-injective resolutions, this gives coproducts in unbounded derived categories,
 see `TauCeti.Algebra.Homology.DerivedCategory.Coproduct`.
 -/
@@ -76,3 +80,18 @@ instance : HasColimitsOfShape (Discrete J) (HomotopyCategory C c) where
     exact hasColimit_of_iso (Discrete.natIso fun j ↦ Iso.refl _ : G ≅ K ⋙ quotient C c)
 
 end HomotopyCategory
+
+namespace HomologicalComplex
+
+/-- **A finite biproduct of contractible complexes is contractible.** -/
+theorem nonempty_homotopy_id_zero_biproduct {J : Type*} [Finite J]
+    (F : J → HomologicalComplex C c) [HasBiproduct F]
+    (h : ∀ j, Nonempty (Homotopy (𝟙 (F j)) 0)) : Nonempty (Homotopy (𝟙 (⨁ F)) 0) := by
+  have := Fintype.ofFinite J
+  rw [← HomotopyCategory.isZero_quotient_obj_iff, IsZero.iff_id_eq_zero,
+    ← (HomotopyCategory.quotient C c).map_id, ← biproduct.total, Functor.map_sum]
+  refine Finset.sum_eq_zero fun j _ => ?_
+  rw [Functor.map_comp, ((HomotopyCategory.isZero_quotient_obj_iff _).2 (h j)).eq_of_tgt
+    ((HomotopyCategory.quotient C c).map (biproduct.π F j)) 0, zero_comp]
+
+end HomologicalComplex

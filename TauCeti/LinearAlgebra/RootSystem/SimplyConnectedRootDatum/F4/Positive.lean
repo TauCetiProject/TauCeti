@@ -46,8 +46,7 @@ namespace TauCeti.DynkinType
     exact (by decide +kernel : ∀ j : Fin 4,
       11 * f4Root (Fin.castAdd 44 j) 0 + 21 * f4Root (Fin.castAdd 44 j) 1 +
         15 * f4Root (Fin.castAdd 44 j) 2 + 8 * f4Root (Fin.castAdd 44 j) 3 = 1) j
-  have h := TauCeti.apply_root_eq_height_zsmul f4SimplyConnectedRootDatum
-    f4SimplyConnectedBase f hsimple i
+  have h := f4SimplyConnectedBase.apply_root_eq_height_zsmul f hsimple i
   simpa [f, AddMonoidHom.add_apply, AddMonoidHom.nsmul_apply,
     f4SimplyConnectedRootDatum_root] using h.symm
 

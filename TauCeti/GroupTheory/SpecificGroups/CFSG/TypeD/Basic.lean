@@ -112,6 +112,8 @@ or simple.
   `TauCeti.TypeTwistedDLieIndex.steinberg_simpleRootSubgroup`: the Steinberg endomorphism
   `γ₂ ∘ Frob_q` of `²Dₙ(q)`, its two factorizations, and its pinned equation
   `F (x_i(u)) = x_{σ i}(u ^ q)`.
+* `TauCeti.TypeTwistedDLieIndex.steinberg_comp_self`: the square of the graph-twisted
+  endomorphism is the `q²`-power Frobenius.
 * `TauCeti.TypeTwistedDLieIndex.FixedPoints` and `TauCeti.TypeTwistedDLieIndex.Group`: the fixed
   subgroup of that Steinberg map, and the candidate group of `²Dₙ(q)`.
 
@@ -487,6 +489,21 @@ commuting. -/
 theorem steinberg_eq_frobenius_comp_graphAut :
     d.steinberg = d.toTypeDDiagramLieIndex.frobenius.comp d.graphAut.toMonoidHom := by
   rw [steinberg_def, graphAut_comp_frobenius]
+
+/-- The square of the graph-twisted Steinberg map is the `q²`-power Frobenius. -/
+theorem steinberg_comp_self :
+    d.steinberg.comp d.steinberg = TypeDSpinCarrier.frobenius d.val.rank
+      d.toTypeDDiagramLieIndex.four_le_rank d.val.characteristic (d.val.fieldExponent * 2)
+      d.val.Closure := by
+  rw [mul_two, TypeDSpinCarrier.frobenius_add,
+    ← d.toTypeDDiagramLieIndex.frobenius_def]
+  refine MonoidHom.ext fun g => ?_
+  have h (x : d.toTypeDDiagramLieIndex.AmbientGroup) :
+      d.graphAut (d.toTypeDDiagramLieIndex.frobenius x) =
+        d.toTypeDDiagramLieIndex.frobenius (d.graphAut x) :=
+    DFunLike.congr_fun d.graphAut_comp_frobenius x
+  simp only [steinberg_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, h,
+    graphAut_graphAut]
 
 /-- **The Steinberg map has the pinned action on every simple-root subgroup.** It sends `x_i(u)`
 to `x_{σ i}(u ^ q)`, where `σ` is the diagram permutation the index carries, the fork exchange, and

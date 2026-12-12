@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Extend
 public import TauCeti.Analysis.Sobolev.Cylinder.Morrey
+public import TauCeti.Analysis.Sobolev.Strip.W1p
 import TauCeti.Algebra.Order.Floor.Ring
 
 /-!
@@ -20,8 +21,11 @@ Let `V` be a real normed space. Sections of the trivial bundle with fibre `V` ov
 `(ξ, ∂s ξ, ∂t ξ)` (`TauCeti.CylinderSobolev.W1p`, the construction
 `TauCeti.StripSobolev.jetClosure`); for `p = 2` it is `TauCeti.CylinderSobolev.H1`. This file
 packages the jets of test sections as elements of `W^{1,p}`
-(`TauCeti.CylinderSobolev.toW1p`), which are dense. The jet of a sum, difference or multiple is
-almost everywhere the sum, difference or multiple of the jets
+(`TauCeti.CylinderSobolev.toW1p`), which are dense. A test section of the cylinder is a test
+section of the strip with no boundary condition, so `W^{1,p}` of the cylinder is a closed subspace
+of the strip space `TauCeti.StripSobolev.W1p ⊤ ⊤ p`, with the same norm
+(`TauCeti.CylinderSobolev.W1p_le_stripW1p`, `TauCeti.CylinderSobolev.toStripW1p`). The jet of a
+sum, difference or multiple is almost everywhere the sum, difference or multiple of the jets
 (`TauCeti.CylinderSobolev.coeFn_W1p_add`, `TauCeti.CylinderSobolev.coeFn_W1p_sub`,
 `TauCeti.CylinderSobolev.coeFn_W1p_smul`). The norm is computed on the strip
 `ℝ × [0, 1]`, a fundamental domain of the cylinder, and does not single out a compact piece of
@@ -44,7 +48,8 @@ the value of every element: the value `ξ` of an `Lᵖ` jet `(ξ, ξ_s, ξ_t) �
 `continuousValue p` of it (`TauCeti.CylinderSobolev.valueL_ae_eq_continuousValue`;
 `TauCeti.CylinderSobolev.fst_ae_eq_continuousValue` for the first component of the jet). Two
 continuous representatives are uniformly within the norm of the embedding times the `W^{1,p}`
-distance (`TauCeti.CylinderSobolev.norm_continuousValue_sub_le`). The
+distance (`ContinuousLinearMap.norm_apply_sub_apply_le`, in
+`TauCeti.Topology.ContinuousMap.Bounded.Normed`). The
 continuous representative is a section of the cylinder, of period one in `t`
 (`TauCeti.CylinderSobolev.continuousValue_add_one`), it commutes with translation
 (`TauCeti.CylinderSobolev.continuousValue_translate`), and it tends to zero along both ends,
@@ -65,6 +70,8 @@ norms of test sections in `W^{1,p}`
 ## Main definitions
 
 * `TauCeti.CylinderSobolev.toW1p p`: the jet of a test section, as an element of `W1p V p`.
+* `TauCeti.CylinderSobolev.toStripW1p V p`: `W^{1,p}` of the cylinder inside the strip space with
+  free boundary values.
 * `TauCeti.CylinderSobolev.testSectionToBCF`: a test section as a bounded continuous function.
 * `TauCeti.CylinderSobolev.continuousValue p`: the Sobolev embedding `W^{1,p} ⊂ C⁰_b`, `p > 2`.
 
@@ -138,6 +145,27 @@ theorem coeFn_W1p_smul (c : ℝ) (x : W1p V p) :
       c • (x : Lp (V × V × V) p stripMeasure) z := by
   filter_upwards [Lp.coeFn_smul c (x : Lp (V × V × V) p stripMeasure)] with z hz
   rw [Submodule.coe_smul, hz, Pi.smul_apply]
+
+variable (V p) in
+/-- **`W^{1,p}` of the cylinder lies in `W^{1,p}` of the strip with free boundary values**: both
+are closures of jets in `Lᵖ(ℝ × [0, 1], V × V × V)`, of fewer test sections for the cylinder
+(`TauCeti.CylinderSobolev.testSection_le_strip`). For `p = 2` this is
+`TauCeti.CylinderSobolev.H1_le_strip`. -/
+theorem W1p_le_stripW1p : W1p V p ≤ StripSobolev.W1p (⊤ : Submodule ℝ V) ⊤ p :=
+  StripSobolev.jetClosure_mono testSection_le_strip
+
+variable (V p) in
+/-- The inclusion of `W^{1,p}` of the cylinder into `W^{1,p}` of the strip with free boundary
+values (`TauCeti.CylinderSobolev.W1p_le_stripW1p`), as a linear isometry. -/
+def toStripW1p : W1p V p →ₗᵢ[ℝ] StripSobolev.W1p (⊤ : Submodule ℝ V) ⊤ p where
+  toLinearMap := Submodule.inclusion (W1p_le_stripW1p V p)
+  norm_map' _ := rfl
+
+/-- The inclusion into the strip space does not change the `Lᵖ` jet. -/
+@[simp]
+theorem coe_toStripW1p (x : W1p V p) :
+    (toStripW1p V p x : Lp (V × V × V) p stripMeasure) = x :=
+  (rfl)
 
 end W1p
 
@@ -223,7 +251,7 @@ theorem coe_continuousValue_toW1p (hp : 2 < p) (hpt : p ≠ ∞) (ξ : testSecti
   rw [continuousValue_toW1p hp hpt, coe_testSectionToBCF]
 
 /-- Evaluating the image under the Sobolev embedding at a point is continuous on `W1p V p`. -/
-private theorem continuous_eval_const_continuousValue (z : ℝ × ℝ) :
+theorem continuous_eval_const_continuousValue (z : ℝ × ℝ) :
     Continuous fun x : W1p V p ↦ continuousValue p x z :=
   (BoundedContinuousFunction.evalCLM ℝ z).continuous.comp (continuousValue p).continuous
 
@@ -243,20 +271,6 @@ theorem fst_ae_eq_continuousValue (hp : 2 < p) (hpt : p ≠ ∞) (x : W1p V p) :
     ∀ᵐ z ∂stripMeasure, ((x : Lp (V × V × V) p stripMeasure) z).1 = continuousValue p x z := by
   filter_upwards [coeFn_valueL x, valueL_ae_eq_continuousValue hp hpt x] with z h₁ h₂
   rw [← h₁, h₂]
-
-/-- The continuous representative of a difference is the difference of the continuous
-representatives. -/
-theorem continuousValue_sub_apply (x y : W1p V p) (z : ℝ × ℝ) :
-    continuousValue p (x - y) z = continuousValue p x z - continuousValue p y z := by
-  rw [map_sub, sub_apply]
-
-/-- The continuous representatives of two elements of `W1p V p` are uniformly within the norm of
-the Sobolev embedding times their distance. -/
-theorem norm_continuousValue_sub_le (x y : W1p V p) (z : ℝ × ℝ) :
-    ‖continuousValue p x z - continuousValue p y z‖ ≤ ‖continuousValue (V := V) p‖ * ‖x - y‖ := by
-  rw [← continuousValue_sub_apply]
-  exact (BoundedContinuousFunction.norm_coe_le_norm _ _).trans
-    ((continuousValue (V := V) p).le_opNorm (x - y))
 
 /-- **The continuous representative is a section of the cylinder**: it has period one in `t`. -/
 theorem continuousValue_add_one (hp : 2 < p) (hpt : p ≠ ∞) (x : W1p V p) (s t : ℝ) :

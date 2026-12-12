@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+import TauCeti.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Analysis.InnerProductSpace.Calculus
 
 /-!
 # Defining functions of regular domains: regular and critical values
@@ -33,6 +35,12 @@ where it reads: at every zero of `ρ` the derivative of `ρ` is nonzero.
   although `{ρ ≥ 0}` is the closed unit ball (`TauCeti.setOf_nonneg_one_sub_norm_sq_pow_three`).
 * **A cone.** On `ℝ × ℝ`, `ρ(x₀, x₁) = x₀² - x₁²` has a critical point at the origin, which lies
   in `{ρ = 0}` (`TauCeti.not_isRegularValue_sq_sub_sq`).
+* **A ball of radius zero.** For `c ∈ E`, `ρ(x) = -‖x - c‖²` (the defining function
+  `R² - ‖x - c‖²` of the closed ball about `c` with `R = 0`) has `{ρ ≥ 0} = {c}`
+  (`TauCeti.setOf_nonneg_neg_norm_sub_sq`), and `dρ = -2 ⟪x - c, ·⟫` vanishes at `c`
+  (`TauCeti.hasFDerivAt_neg_norm_sub_sq_self`), so `0` is a critical value
+  (`TauCeti.not_isRegularValue_neg_norm_sub_sq_zero`): for `R > 0` it is `|dρ| = 2R > 0` on the
+  sphere that makes `0` regular.
 -/
 
 public section
@@ -43,11 +51,6 @@ open scoped Manifold RealInnerProductSpace
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- The derivative of `x ↦ 1 - ‖x‖²` is `v ↦ -2 ⟪x, v⟫`. -/
-private theorem hasFDerivAt_one_sub_norm_sq (x : E) :
-    HasFDerivAt (fun y : E ↦ 1 - ‖y‖ ^ 2) (-(2 • innerSL ℝ x)) x :=
-  (hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_sub 1
 
 /-! ### A positive multiplier -/
 
@@ -170,5 +173,27 @@ theorem not_isRegularValue_sq_sub_sq :
     exact ((h1.pow 2).sub (h2.pow 2)).congr_fderiv (by simp)
   rw [isRegularValue_iff_notMem_image_criticalPoints, not_not]
   exact ⟨0, mem_criticalPoints_iff_fderiv_eq_zero.2 hD.fderiv, by simp⟩
+
+/-! ### A ball of radius zero -/
+
+omit [InnerProductSpace ℝ E] in
+/-- **A ball of radius zero is a point.** For `c ∈ E`, `{x | -‖x - c‖² ≥ 0} = {c}`. -/
+theorem setOf_nonneg_neg_norm_sub_sq (c : E) : {x : E | 0 ≤ -‖x - c‖ ^ 2} = {c} := by
+  ext x
+  simp [sub_eq_zero]
+
+/-- The derivative of `-‖· - c‖²` vanishes at `c`. -/
+theorem hasFDerivAt_neg_norm_sub_sq_self (c : E) :
+    HasFDerivAt (fun x : E ↦ -‖x - c‖ ^ 2) (0 : E →L[ℝ] ℝ) c :=
+  (hasFDerivAt_norm_sq_sub c c).neg.congr_fderiv (by simp)
+
+/-- **`0` is a critical value of `-‖· - c‖²`**: the derivative vanishes at `c`, where the function
+vanishes. So the closed ball about `c` of radius `R = 0`, the point `{c}`, is not presented as a
+regular domain by its defining function `R² - ‖x - c‖²`. -/
+theorem not_isRegularValue_neg_norm_sub_sq_zero (c : E) :
+    ¬ IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) (fun x : E ↦ -‖x - c‖ ^ 2) 0 := by
+  rw [isRegularValue_iff_notMem_image_criticalPoints, not_not]
+  exact ⟨c, mem_criticalPoints_iff_fderiv_eq_zero.2 (hasFDerivAt_neg_norm_sub_sq_self c).fderiv,
+    by simp⟩
 
 end TauCeti

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Invariants.CuspidalLocus
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Hartogs
+import TauCeti.RingTheory.Regular.PrimePair
 
 /-!
 # Sections on the smooth-or-nodal Weierstrass atlas
@@ -46,16 +47,10 @@ theorem mem_compactifiedOpen (p : PrimeSpectrum (MvPolynomial Coeff ℤ)) :
 
 /-- The two invariants defining the removed cusp form a weakly regular sequence over `ℤ`. -/
 theorem isWeaklyRegular_c₄_Δ :
-    IsWeaklyRegular (MvPolynomial Coeff ℤ) [curve.c₄, curve.Δ] := by
-  rw [isWeaklyRegular_cons_iff, isWeaklyRegular_singleton_iff]
-  refine ⟨IsSMulRegular.of_ne_zero irreducible_c₄.ne_zero, ?_⟩
-  rw [isSMulRegular_quotient_iff_mem_of_smul_mem]
-  intro x hx
-  -- Membership in `c₄ • ⊤` is divisibility by `c₄`; coprimality cancels `Δ`.
-  obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hx
-  have hdiv : curve.c₄ ∣ curve.Δ * x := ⟨y, hy.symm⟩
-  obtain ⟨z, hz⟩ := isRelPrime_c₄_Δ.dvd_of_dvd_mul_left hdiv
-  exact (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr ⟨z, trivial, hz.symm⟩
+    IsWeaklyRegular (MvPolynomial Coeff ℤ) [curve.c₄, curve.Δ] :=
+  -- Coprimality of `c₄` and `Δ` cancels `Δ` from `c₄ ∣ Δ x`.
+  isWeaklyRegular_pair_of_dvd_mul_left (IsSMulRegular.of_ne_zero irreducible_c₄.ne_zero) fun _ ↦
+    isRelPrime_c₄_Δ.dvd_of_dvd_mul_left
 
 /-- **Hartogs extension on the cubic atlas.** Restricting coefficient polynomials to
 `D(c₄) ∪ D(Δ)` is bijective, so every regular function there is a unique polynomial. -/

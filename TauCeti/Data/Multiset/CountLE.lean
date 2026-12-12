@@ -8,8 +8,10 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.Multiset
 public import Mathlib.Data.Multiset.Count
+import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.Data.Finset.Range
 
 /-!
 # Multisets of natural numbers compared through their initial counts
@@ -28,7 +30,11 @@ elements of size at most `n` as `s` does. Then `t` is pointwise smaller than `s`
 This is the combinatorial step in comparing the degrees of homogeneous generators of two graded
 polynomial algebras `A ⊆ B` of the same dimension: algebraic independence bounds the number of
 generators of `A` of degree at most `n` by the corresponding number for `B`, and an independent
-computation of the sums of the degrees then shows that the two multisets of degrees coincide.
+computation of the sums of the degrees then shows that the two multisets of degrees coincide
+(`Multiset.eq_of_forall_countP_le_le_of_sum_le`). The same initial-count comparison also shows that
+any multiset `s : Multiset ℕ` with `s.sum ≤ s.card * (s.card - 1) / 2` and
+`s ≠ Multiset.range s.card` has strictly more than `k` elements below some `k`
+(`Multiset.exists_lt_countP_lt_of_sum_le_of_ne_range`).
 -/
 
 public section
@@ -103,5 +109,28 @@ theorem eq_of_forall_countP_le_le_of_sum_le {s t : Multiset ℕ} (hcard : card s
     omega
   · rw [countP_eq_card.2 fun x hx ↦ (hsB x hx).trans hk,
       countP_eq_card.2 fun x hx ↦ (htB x hx).trans hk, hcard]
+
+/-- If a multiset `s : Multiset ℕ` has sum at most `s.card * (s.card - 1) / 2` and is not
+`Multiset.range s.card`, then some `k : ℕ` has strictly more than `k` elements of `s` below
+`k`. -/
+theorem exists_lt_countP_lt_of_sum_le_of_ne_range {s : Multiset ℕ}
+    (hsum : s.sum ≤ s.card * (s.card - 1) / 2) (hne : s ≠ Multiset.range s.card) :
+    ∃ k : ℕ, k < s.countP (· < k) := by
+  by_contra! hle
+  refine hne (eq_of_forall_countP_le_le_of_sum_le (card_range s.card).symm (fun m ↦ ?_) ?_)
+  · have hrc : (range s.card).countP (· ≤ m) = min s.card (m + 1) := by
+      rw [← Finset.range_val, countP_eq_card_filter, ← Finset.filter_val, ← Finset.card_def]
+      have hf : (Finset.range s.card).filter (· ≤ m) = Finset.range (min s.card (m + 1)) := by
+        simpa [one_mul, Nat.div_one] using
+          Finset.filter_range_mul_le (h := s.card) (c := 1) (m := m) one_pos
+      rw [hf, Finset.card_range]
+    have hslt : s.countP (· ≤ m) = s.countP (· < m + 1) :=
+      countP_congr rfl fun _ _ ↦ propext Nat.lt_add_one_iff.symm
+    rw [hrc, hslt]
+    exact le_min (countP_le_card _ s) (hle (m + 1))
+  · have hsr : (range s.card).sum = ∑ i ∈ Finset.range s.card, i := by
+      simp [Finset.sum_eq_multiset_sum, Finset.range_val]
+    rw [hsr, Finset.sum_range_id]
+    exact hsum
 
 end Multiset

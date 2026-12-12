@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Azumaya.Defs
 public import TauCeti.Algebra.Algebra.Bilinear
 public import TauCeti.Algebra.Star.TensorProductLift
 public import TauCeti.Analysis.CStarAlgebra.GNS.RightRepresentation
@@ -31,6 +32,11 @@ For unital `A`, the product representation is unital, `PositiveLinearMap.gnsProd
 and `μ_f` is its vector functional at the GNS vector `Ω = [1]`,
 `μ_f(t) = ⟪Ω, (π_f × π_fᵒᵖ)(t) Ω⟫` (`PositiveLinearMap.gnsTensorFunctional_eq_inner`). Hence
 `μ_f(1) = f 1` and `μ_f(t⋆ t) = ‖(π_f × π_fᵒᵖ)(t) Ω‖ ^ 2`.
+
+On classes, `(π_f × π_fᵒᵖ)(t)[c] = [AlgHom.mulLeftRight ℂ A t c]`
+(`PositiveLinearMap.gnsProductNonUnitalStarAlgHom_apply_toGNS`). Hence, for a faithful trace on a
+finite-dimensional `A`, the product representation is bijective when `AlgHom.mulLeftRight ℂ A` is
+(`PositiveLinearMap.gnsProductNonUnitalStarAlgHom_bijective`).
 
 ## References
 
@@ -170,6 +176,39 @@ theorem gnsTensorFunctional_star_mul_self (hf : ∀ a b, f (a * b) = f (b * a))
       (‖f.gnsProductNonUnitalStarAlgHom hf t f.gnsVector‖ ^ 2 : ℝ) := by
   simp [f.gnsTensorFunctional_eq_inner hf, map_star, ContinuousLinearMap.star_eq_adjoint,
     ContinuousLinearMap.adjoint_inner_right, inner_self_eq_norm_sq_to_K]
+
+/-- On GNS classes, the product representation acts as `AlgHom.mulLeftRight`:
+`(π_f × π_fᵒᵖ)(t)[c] = [t • c]`, where `a ⊗ bᵒᵖ` acts by `c ↦ a c b`. -/
+theorem gnsProductNonUnitalStarAlgHom_apply_toGNS (hf : ∀ a b, f (a * b) = f (b * a))
+    (t : A ⊗[ℂ] Aᵐᵒᵖ) (c : A) :
+    f.gnsProductNonUnitalStarAlgHom hf t (f.toGNS c) =
+      f.toGNS (AlgHom.mulLeftRight ℂ A t c) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul a b =>
+    rw [← op_unop b, gnsProductNonUnitalStarAlgHom_tmul_apply_toGNS, AlgHom.mulLeftRight_apply,
+      unop_op]
+  | add t t' ht ht' =>
+    rw [map_add, add_apply, ht, ht', map_add, LinearMap.add_apply, map_add]
+
+/-- The product representation of a faithful trace on a finite-dimensional C⋆-algebra `A` is
+bijective when `AlgHom.mulLeftRight ℂ A : A ⊗ Aᵐᵒᵖ → End(A)` is bijective (for instance, when `A`
+is Azumaya over `ℂ`). -/
+theorem gnsProductNonUnitalStarAlgHom_bijective [FiniteDimensional ℂ A]
+    (hf : ∀ a b, f (a * b) = f (b * a)) (hfaith : ∀ a, f (star a * a) = 0 → a = 0)
+    (hA : Function.Bijective (AlgHom.mulLeftRight ℂ A)) :
+    Function.Bijective (f.gnsProductNonUnitalStarAlgHom hf) := by
+  -- Through the GNS class map, the product representation is `AlgHom.mulLeftRight ℂ A`.
+  have hT := f.toGNS_bijective_of_finiteDimensional hfaith
+  set e := LinearEquiv.ofBijective f.toGNS.toLinearMap hT
+  refine ⟨(injective_iff_map_eq_zero _).2 fun t ht ↦ ?_, fun S ↦ ?_⟩
+  · refine hA.1 ((map_zero (AlgHom.mulLeftRight ℂ A)).symm ▸ LinearMap.ext fun c ↦ hT.1 ?_)
+    rw [← f.gnsProductNonUnitalStarAlgHom_apply_toGNS hf, ht]
+    simp
+  · obtain ⟨t, ht⟩ := hA.2 (e.symm.toLinearMap ∘ₗ (S : f.GNS →ₗ[ℂ] f.GNS) ∘ₗ e.toLinearMap)
+    refine ⟨t, ContinuousLinearMap.ext fun x ↦ ?_⟩
+    obtain ⟨c, rfl⟩ := hT.2 x
+    rw [f.gnsProductNonUnitalStarAlgHom_apply_toGNS hf, ht]
+    exact e.apply_symm_apply _
 
 end Unital
 

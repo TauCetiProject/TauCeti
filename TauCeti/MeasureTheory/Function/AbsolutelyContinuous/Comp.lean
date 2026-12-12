@@ -20,10 +20,11 @@ Locally Lipschitz maps preserve the absolute continuity of metric-valued curves 
 and isometries moreover reflect it.
 In particular, a map that is continuously differentiable near every point of the compact trace of
 an absolutely continuous curve preserves absolute continuity: this gives the principal logarithm
-of a curve in the slit plane and the quotient of two curves with nonvanishing denominator. The
-star of a curve in a normed star group is absolutely continuous because `star` is an isometry, and
-the product of two curves in a seminormed ring is absolutely continuous because the norm is
-submultiplicative.
+of a curve in the slit plane, the quotient of two curves with nonvanishing denominator, and the
+application `t ↦ Φ t (v t)` of an absolutely continuous path of operators to an absolutely
+continuous curve (`AbsolutelyContinuousOnInterval.clm_apply`). The star of a curve in a normed
+star group is absolutely continuous because `star` is an isometry, and the product of two curves in
+a seminormed ring is absolutely continuous because the norm is submultiplicative.
 -/
 
 public section
@@ -63,6 +64,16 @@ theorem comp_of_contDiffAt {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ
     obtain ⟨K, U, hU, hLip⟩ := (hφ x hx).exists_lipschitzOnWith
     exact ⟨K, U, mem_nhdsWithin_of_mem_nhds hU, hLip⟩
   exact hloc.comp_absolutelyContinuousOnInterval (mapsTo_image _ _) hγ
+
+/-- Applying an absolutely continuous path of operators to an absolutely continuous curve gives
+an absolutely continuous curve. -/
+theorem clm_apply {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [NormedAddCommGroup G] [NormedSpace ℝ G] {Φ : ℝ → F →L[ℝ] G} {v : ℝ → F} {a b : ℝ}
+    (hΦ : AbsolutelyContinuousOnInterval Φ a b)
+    (hv : AbsolutelyContinuousOnInterval v a b) :
+    AbsolutelyContinuousOnInterval (fun t ↦ Φ t (v t)) a b :=
+  (hΦ.prodMk hv).comp_of_contDiffAt (φ := fun q : (F →L[ℝ] G) × F ↦ q.1 q.2)
+    fun _ _ ↦ (contDiff_fst.clm_apply contDiff_snd).contDiffAt
 
 /-- The logarithm of an absolutely continuous real function that does not vanish on the interval
 is absolutely continuous. -/

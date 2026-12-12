@@ -58,7 +58,7 @@ theorem basePointsRepresentation_corestrict_power (n : ℕ) (t : Rˣ) (v : Fin 2
       pointsMulEquiv_symm_apply]
     congr 1
     convert laurentEval_comp_mapDomainAlgHom_mulRight (R := R) t (n : ℤ) using 1
-    ext x
+    ext
     rfl
   rw [hpoint, basePointsRepresentation_pointsMulEquiv_symm]
   simp

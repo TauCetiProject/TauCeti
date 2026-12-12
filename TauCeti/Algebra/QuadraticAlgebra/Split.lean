@@ -41,7 +41,7 @@ def algEquivProdOfIdempotent : QuadraticAlgebra R 0 1 ≃ₐ[R] R × R where
   map_add' z w := by
     ext <;> simp
     ring
-  commutes' r := by ext <;> simp
+  map_smul' r z := by ext <;> simp [mul_add]
 
 /-- Evaluation of the idempotent-generator algebra at the roots `1` and `0`. -/
 @[simp]

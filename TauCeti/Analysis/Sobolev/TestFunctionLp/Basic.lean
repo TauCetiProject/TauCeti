@@ -27,9 +27,10 @@ This file provides the generic bridge from compactly supported test functions on
 `Lp` classes. A test function belongs to every `Lᵖ` space for any measure finite on compact sets.
 The construction is used by the closed-graph presentations of weak Sobolev spaces.
 
-The bridge is linear: `TauCeti.testFunctionLp_add` and `TauCeti.testFunctionLp_smul` record that
-passing to the `Lᵖ` class commutes with the vector space structure of the test functions, and
-`TauCeti.testFunctionLpₗ` bundles it as a linear map. For an inner product space,
+The bridge is linear: `TauCeti.testFunctionLp_add`, `TauCeti.testFunctionLp_sub` and
+`TauCeti.testFunctionLp_smul` record that passing to the `Lᵖ` class commutes with the vector
+space structure of the test functions, and `TauCeti.testFunctionLpₗ` bundles it as a linear map.
+For an inner product space,
 `TauCeti.gradientTestFunctionLp` and `TauCeti.gradientTestFunctionLpₗ` provide the parallel
 construction for the gradient. These facts make the image of `C_c^∞(Ω)` in an `Lᵖ`-based function
 space a subspace. On the whole space, passing a test function or its gradient to `Lᵖ`
@@ -113,6 +114,25 @@ def testFunctionLpₗ (q : ENNReal) : 𝓓(Omega, ℝ) →ₗ[ℝ] Lp ℝ q (mu.
 theorem testFunctionLpₗ_apply (q : ENNReal) (phi : 𝓓(Omega, ℝ)) :
     testFunctionLpₗ mu Omega q phi = testFunctionLp q phi :=
   (rfl)
+
+@[simp]
+theorem testFunctionLp_sub (q : ENNReal) (phi psi : 𝓓(Omega, ℝ)) :
+    testFunctionLp (mu := mu) q (phi - psi) =
+      testFunctionLp (mu := mu) q phi - testFunctionLp (mu := mu) q psi :=
+  (testFunctionLpₗ mu Omega q).map_sub phi psi
+
+/-- If at every point one of two test functions vanishes, the `L^q` distance of their classes is
+at least the `L^q` norm of the first. -/
+theorem toReal_eLpNorm_le_norm_testFunctionLp_sub {q : ENNReal} {phi psi : 𝓓(Omega, ℝ)}
+    (h : ∀ y, phi y = 0 ∨ psi y = 0) :
+    (eLpNorm (phi : E → ℝ) q mu).toReal ≤
+      ‖testFunctionLp (mu := mu) q phi - testFunctionLp (mu := mu) q psi‖ := by
+  rw [← testFunctionLp_sub, Lp.norm_def, ← Lp.eNorm_def, enorm_testFunctionLp_eq_eLpNorm]
+  refine ENNReal.toReal_mono ((phi - psi).continuous.memLp_of_hasCompactSupport
+    (phi - psi).hasCompactSupport).eLpNorm_ne_top
+    (eLpNorm_mono phi.continuous.aestronglyMeasurable fun y => ?_)
+  rw [FunLike.coe_sub, Pi.sub_apply]
+  rcases h y with h | h <;> simp [h]
 
 section Injectivity
 

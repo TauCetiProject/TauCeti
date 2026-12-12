@@ -51,6 +51,7 @@ algebra; a genuine `IsSl2Triple` supplies them through its bracket fields.
   shifted so that no truncated subtraction appears.
 * `TauCeti.Sl2.h_mul_f_pow` and `TauCeti.Sl2.h_mul_e_pow`: moving a Cartan element past a power
   translates it by `∓2n`.
+* `TauCeti.Sl2.neg_swap_sl2_relations`: the triple `(-H, F, E)` again satisfies the relations.
 * `TauCeti.Sl2.e_mul_dividedPower_succ_f` and `TauCeti.Sl2.f_mul_dividedPower_succ_e`: their
   divided-power forms, in which the structure constants are units `±1`.
 * `TauCeti.Sl2.h_mul_dividedPower_f` and `TauCeti.Sl2.h_mul_dividedPower_e`: moving a Cartan
@@ -142,6 +143,17 @@ theorem f_mul_e_pow_succ (hef : E * F - F * E = H)
   have hhe' : -H * E - E * -H = -(2 • E) := by
     rw [neg_mul, mul_neg, sub_neg_eq_add, ← hhe]; abel
   rw [e_mul_f_pow_succ hef' hhe' n, ← neg_add', mul_neg, smul_neg, ← sub_eq_add_neg]
+
+/-- The triple `(-H, F, E)` satisfies the `sl₂` relations whenever `(H, E, F)` does: the
+associative counterpart of Mathlib's `IsSl2Triple.symm`. It turns statements about the raising
+element into the mirror statements about the lowering element. -/
+theorem neg_swap_sl2_relations (hhe : H * E - E * H = 2 • E)
+    (hhf : H * F - F * H = -(2 • F)) (hef : E * F - F * E = H) :
+    -H * F - F * -H = 2 • F ∧ -H * E - E * -H = -(2 • E) ∧ F * E - E * F = -H := by
+  refine ⟨?_, ?_, ?_⟩
+  · rw [← neg_neg (2 • F), ← hhf]; noncomm_ring
+  · rw [← hhe]; noncomm_ring
+  · rw [← hef]; noncomm_ring
 
 end CommutingPowers
 

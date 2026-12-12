@@ -393,8 +393,8 @@ induced by `e`. -/
 @[simp]
 theorem singularHomologyMap_symm_apply_apply (e : Y ≃ₜ Z)
     (x : ((singularChains k).obj (TopCat.of Y)).homology n) :
-    ContinuousMap.singularHomologyMap k n (e.symm : C(Z, Y))
-      (ContinuousMap.singularHomologyMap k n (e : C(Y, Z)) x) = x := by
+    ContinuousMap.singularHomologyMap k n e.symm.toContinuousMap
+      (ContinuousMap.singularHomologyMap k n e.toContinuousMap x) = x := by
   rw [← ContinuousMap.singularHomologyMap_comp, symm_comp_toContinuousMap,
     ContinuousMap.singularHomologyMap_id]
 
@@ -403,8 +403,8 @@ inverse. -/
 @[simp]
 theorem singularHomologyMap_apply_symm_apply (e : Y ≃ₜ Z)
     (z : ((singularChains k).obj (TopCat.of Z)).homology n) :
-    ContinuousMap.singularHomologyMap k n (e : C(Y, Z))
-      (ContinuousMap.singularHomologyMap k n (e.symm : C(Z, Y)) z) = z := by
+    ContinuousMap.singularHomologyMap k n e.toContinuousMap
+      (ContinuousMap.singularHomologyMap k n e.symm.toContinuousMap z) = z := by
   rw [← ContinuousMap.singularHomologyMap_comp, toContinuousMap_comp_symm,
     ContinuousMap.singularHomologyMap_id]
 
@@ -412,10 +412,10 @@ theorem singularHomologyMap_apply_symm_apply (e : Y ≃ₜ Z)
 does. -/
 theorem isOfFinAddOrder_singularHomologyMap_iff (e : Y ≃ₜ Z)
     {x : ((singularChains k).obj (TopCat.of Y)).homology n} :
-    IsOfFinAddOrder (ContinuousMap.singularHomologyMap k n (e : C(Y, Z)) x) ↔
+    IsOfFinAddOrder (ContinuousMap.singularHomologyMap k n e.toContinuousMap x) ↔
       IsOfFinAddOrder x :=
   Function.Injective.isOfFinAddOrder_iff
-    (f := (ContinuousMap.singularHomologyMap k n (e : C(Y, Z))).toAddMonoidHom)
+    (f := (ContinuousMap.singularHomologyMap k n e.toContinuousMap).toAddMonoidHom)
     (Function.LeftInverse.injective e.singularHomologyMap_symm_apply_apply)
 
 end Homeomorph

@@ -17,7 +17,10 @@ When the image of a natural number `n` in a nonarchimedean local field `K` is no
 `n`-th powers in `Kˣ` contain an open deep-unit subgroup. This applies to every nonzero `n` in
 mixed characteristic and to exponents prime to the characteristic in equal characteristic.
 The resulting openness and closedness, and the criterion for a subgroup of finite exponent,
-are used when passing from finite quotients of `Kˣ` to continuous characters.
+are used when passing from finite quotients of `Kˣ` to continuous characters. The same deep-unit
+identity shows that the `n`-th power map is open at `1` (`TauCeti.nhds_one_le_map_pow`): the
+`n`-th powers of the units in any neighbourhood of `1` form a neighbourhood of `1`, so units close
+to `1` have `n`-th roots close to `1`.
 
 The deep-unit power identity used here is `unitFiltration_le_range_powMonoidHom`; its proof
 uses the binomial expansion and completeness of `K`.
@@ -30,7 +33,7 @@ uses the binomial expansion and completeness of `K`.
 
 public section
 
-open IsNonarchimedeanLocalField
+open IsNonarchimedeanLocalField Topology
 
 namespace TauCeti
 
@@ -47,6 +50,23 @@ theorem isOpen_range_powMonoidHom {n : ℕ} (hn : (n : K) ≠ 0) :
       natCastValuation_lt_sub_one_mul_of_lt_of_dvd hn
         (Nat.lt_succ_self _) hp hpK hpn
   exact Subgroup.isOpen_mono hle (isOpen_unitFiltration _)
+
+/-- **Units near `1` have `n`-th roots near `1`** whenever `(n : K) ≠ 0`: the `n`-th power map of
+`Kˣ` sends every neighbourhood of `1` to a neighbourhood of `1`. -/
+theorem nhds_one_le_map_pow {n : ℕ} (hn : (n : K) ≠ 0) :
+    𝓝 (1 : Kˣ) ≤ (𝓝 1).map (· ^ n) := by
+  intro s hs
+  obtain ⟨i, -, hi⟩ := hasBasis_nhds_one_unitFiltration.mem_iff.1 (Filter.mem_map.1 hs)
+  -- At a depth `j ≥ i` beyond `v_K(n)`, the `n`-th powers of `U(K, j)` fill `U(K, j + v_K(n))`.
+  set j := max i (natCastValuation K n hn + 1)
+  have hj := map_powMonoidHom_unitFiltration hn (i := j) fun p hp hpK hpn ↦
+    natCastValuation_lt_sub_one_mul_of_lt_of_dvd hn
+      ((Nat.lt_succ_self _).trans_le (le_max_right _ _)) hp hpK hpn
+  refine Filter.mem_of_superset (unitFiltration_mem_nhds_one (j + natCastValuation K n hn)) ?_
+  rw [← hj]
+  rintro _ ⟨x, hx, rfl⟩
+  simpa only [powMonoidHom_apply, Set.mem_preimage] using
+    hi (unitFiltration_antitone (le_max_left _ _) hx)
 
 /-- The subgroup of `n`-th powers is closed whenever `(n : K) ≠ 0`. -/
 theorem isClosed_range_powMonoidHom {n : ℕ} (hn : (n : K) ≠ 0) :

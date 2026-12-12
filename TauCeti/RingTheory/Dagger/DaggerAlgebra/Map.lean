@@ -62,6 +62,9 @@ identifies the completion of `W_σ` with `T_σ`
   `TauCeti.Dagger.IsDaggerAlgebra.supSeminorm_eq_zero_iff`,
   `TauCeti.Dagger.IsDaggerAlgebra.isReduced_iff_supSeminorm_eq_zero`: the completion map preserves
   `supSeminorm`, morphisms of dagger algebras contract it, and its kernel is the nilradical.
+* `TauCeti.Dagger.IsDaggerAlgebra.supSeminorm_mul_le`,
+  `TauCeti.Dagger.IsDaggerAlgebra.supSeminorm_add_le`: on a dagger algebra `supSeminorm` is a
+  submultiplicative nonarchimedean seminorm, as it is on the affinoid completion.
 
 ## References
 
@@ -100,8 +103,10 @@ a dagger algebra into an affinoid algebra extends across `toCompletion K A : A �
 to a `K`-algebra homomorphism `completion K A →ₐ[K] S`. -/
 noncomputable def completionLift (hS : IsAffinoidAlgebra K S) (φ : A →ₐ[K] S) :
     completion K A →ₐ[K] S :=
-  washnitzerAlgebra.liftToTateQuotient hS (RingHom.ker (presentation K A))
-    (φ.comp (presentation K A)) fun _ hf ↦ by simp [RingHom.mem_ker.mp hf]
+  (washnitzerAlgebra.liftToTateQuotient hS (RingHom.ker (presentation K A : _ →+* A))
+    (φ.comp (presentation K A)) fun _ hf ↦ by
+      rw [RingHom.mem_ker, RingHom.coe_coe] at hf
+      simp [hf] :)
 
 /-- `completionLift` extends `φ` on every element of `A`. -/
 @[simp]
@@ -342,7 +347,8 @@ local notation "T " α:max => IsRestricted.subring (R := K) (fun _ : α ↦ (1 :
 presentation `π : W_σ ↠ A`. -/
 private noncomputable def toPresentationCompletion (π : washnitzerAlgebra σ K →ₐ[K] A)
     (hπ : Function.Surjective π) :
-    A →ₐ[K] T σ ⧸ (RingHom.ker π).map (washnitzerAlgebra.toTate σ K) :=
+    A →ₐ[K] T σ ⧸ (RingHom.ker (π : _ →+* A)).map
+      (washnitzerAlgebra.toTate σ K : washnitzerAlgebra σ K →+* T σ) :=
   (Ideal.quotientMapₐ _ (washnitzerAlgebra.toTate σ K) Ideal.le_comap_map).comp
     (Ideal.quotientKerAlgEquivOfSurjective hπ).symm.toAlgHom
 
@@ -357,15 +363,19 @@ private theorem toPresentationCompletion_apply (π : washnitzerAlgebra σ K →�
 /-- The forward map `completion K A →ₐ[K] T_σ ⧸ (ker π) T_σ` induced by `completionLift`. -/
 private noncomputable def presentationCompletionFwd
     (π : washnitzerAlgebra σ K →ₐ[K] A) (hπ : Function.Surjective π) :
-    completion K A →ₐ[K] T σ ⧸ (RingHom.ker π).map (washnitzerAlgebra.toTate σ K) :=
+    completion K A →ₐ[K] T σ ⧸ (RingHom.ker (π : _ →+* A)).map
+      (washnitzerAlgebra.toTate σ K : washnitzerAlgebra σ K →+* T σ) :=
   completionLift (isAffinoidAlgebra_tate.quotient _) (toPresentationCompletion π hπ)
 
 /-- The backward map `(T_σ ⧸ (ker π) T_σ) →ₐ[K] completion K A` induced by `liftToTateQuotient`. -/
 private noncomputable def presentationCompletionBwd
     (π : washnitzerAlgebra σ K →ₐ[K] A) :
-    (T σ ⧸ (RingHom.ker π).map (washnitzerAlgebra.toTate σ K)) →ₐ[K] completion K A :=
-  washnitzerAlgebra.liftToTateQuotient isAffinoidAlgebra_completion (RingHom.ker π)
-    ((toCompletion K A).comp π) fun _ hf ↦ by simp [RingHom.mem_ker.mp hf]
+    (T σ ⧸ (RingHom.ker (π : _ →+* A)).map
+      (washnitzerAlgebra.toTate σ K : washnitzerAlgebra σ K →+* T σ)) →ₐ[K] completion K A :=
+  (washnitzerAlgebra.liftToTateQuotient isAffinoidAlgebra_completion (RingHom.ker (π : _ →+* A))
+    ((toCompletion K A).comp π) fun _ hf ↦ by
+      rw [RingHom.mem_ker, RingHom.coe_coe] at hf
+      simp [hf] :)
 
 private theorem presentationCompletionBwd_comp_fwd
     (π : washnitzerAlgebra σ K →ₐ[K] A) (hπ : Function.Surjective π) :
@@ -382,15 +392,22 @@ private theorem presentationCompletionFwd_comp_bwd
     (isAffinoidAlgebra_tate.quotient _) fun f ↦ by
       simp [presentationCompletionFwd, presentationCompletionBwd]
 
+/-- Upgrade a `K`-algebra isomorphism `completion K A ≃ₐ[K] T_σ ⧸ I` to a topological one. Stated
+for an arbitrary ideal `I`, so that elaboration does not unfold a concrete ideal when matching the
+quotient topology against the quotient norm topology. -/
+private noncomputable def quotientToContinuousAlgEquiv (I : Ideal (T σ))
+    (e : completion K A ≃ₐ[K] T σ ⧸ I) : completion K A ≃A[K] T σ ⧸ I :=
+  IsAffinoidAlgebra.toContinuousAlgEquiv (K := K) (A := completion K A) (B := T σ ⧸ I)
+    (isAffinoidAlgebra_tate.quotient I) e
+
 /-- **Presentation independence of the completion.** For any surjective presentation
 `π : W_σ →ₐ[K] A` of a dagger algebra, `completion K A` is canonically topologically isomorphic as
 a `K`-algebra to `T_σ ⧸ (ker π) T_σ` under `A`. -/
 noncomputable def daggerPresentationCompletionContinuousAlgEquiv
     (π : washnitzerAlgebra σ K →ₐ[K] A) (hπ : Function.Surjective π) :
-    completion K A ≃A[K] T σ ⧸ (RingHom.ker π).map (washnitzerAlgebra.toTate σ K) :=
-  IsAffinoidAlgebra.toContinuousAlgEquiv (K := K) (A := completion K A)
-    (B := T σ ⧸ (RingHom.ker π).map (washnitzerAlgebra.toTate σ K))
-    (isAffinoidAlgebra_tate.quotient _)
+    completion K A ≃A[K] T σ ⧸ (RingHom.ker (π : _ →+* A)).map
+      (washnitzerAlgebra.toTate σ K : washnitzerAlgebra σ K →+* T σ) :=
+  quotientToContinuousAlgEquiv _
     (AlgEquiv.ofAlgHom (presentationCompletionFwd π hπ) (presentationCompletionBwd π)
       (presentationCompletionFwd_comp_bwd π hπ) (presentationCompletionBwd_comp_fwd π hπ))
 
@@ -402,8 +419,8 @@ theorem daggerPresentationCompletionContinuousAlgEquiv_toCompletion
     (f : washnitzerAlgebra σ K) :
     π.daggerPresentationCompletionContinuousAlgEquiv hπ (toCompletion K A (π f)) =
       Ideal.Quotient.mk _ (washnitzerAlgebra.toTate σ K f) := by
-  rw [daggerPresentationCompletionContinuousAlgEquiv, IsAffinoidAlgebra.coe_toContinuousAlgEquiv,
-    AlgEquiv.ofAlgHom_apply]
+  rw [daggerPresentationCompletionContinuousAlgEquiv, quotientToContinuousAlgEquiv,
+    IsAffinoidAlgebra.coe_toContinuousAlgEquiv, AlgEquiv.ofAlgHom_apply]
   exact (completionLift_toCompletion _ _ (π f)).trans (toPresentationCompletion_apply π hπ f)
 
 /-- The inverse of `π.daggerPresentationCompletionContinuousAlgEquiv hπ` sends the class of
@@ -433,13 +450,22 @@ variable {σ K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K]
 local notation "T" => IsRestricted.subring (R := K) (fun _ : σ ↦ (1 : ℝ))
 
 private theorem ker_id_map_toTate_eq_bot :
-    (RingHom.ker (AlgHom.id K (washnitzerAlgebra σ K))).map (toTate σ K) = ⊥ := by
+    (RingHom.ker (AlgHom.id K (washnitzerAlgebra σ K) : _ →+* washnitzerAlgebra σ K)).map
+      (toTate σ K : washnitzerAlgebra σ K →+* T) = ⊥ := by
   rw [eq_bot_iff, Ideal.map_le_iff_le_comap]
   intro f hf
-  rw [RingHom.mem_ker, AlgHom.id_apply] at hf
+  rw [RingHom.mem_ker, RingHom.coe_coe, AlgHom.id_apply] at hf
   simp [hf]
 
 variable [CompleteSpace K] [Finite σ]
+
+/-- The topological `K`-algebra isomorphism `T_σ ⧸ I ≃A[K] T_σ` for an ideal `I = ⊥`. Stated for an
+arbitrary ideal `I`, so that elaboration does not unfold a concrete ideal when matching the
+quotient topology against the quotient norm topology. -/
+private noncomputable def quotientEqBotContinuousAlgEquiv {I : Ideal (T)} (hI : I = ⊥) :
+    (T ⧸ I) ≃A[K] T :=
+  IsAffinoidAlgebra.toContinuousAlgEquiv (K := K) (A := T ⧸ I) (B := T) isAffinoidAlgebra_tate <|
+    (Ideal.quotientEquivAlgOfEq K hI).trans (AlgEquiv.quotientBot K T)
 
 variable (σ K) in
 /-- **The completion of the Monsky–Washnitzer algebra is the Tate algebra.** The completion
@@ -448,11 +474,8 @@ variable (σ K) in
 noncomputable def completionContinuousAlgEquiv :
     completion K (washnitzerAlgebra σ K) ≃A[K] T :=
   ((AlgHom.id K (washnitzerAlgebra σ K)).daggerPresentationCompletionContinuousAlgEquiv
-    Function.surjective_id).trans <|
-    IsAffinoidAlgebra.toContinuousAlgEquiv (K := K)
-      (A := T ⧸ (RingHom.ker (AlgHom.id K (washnitzerAlgebra σ K))).map (toTate σ K))
-      (B := T) isAffinoidAlgebra_tate <|
-      (Ideal.quotientEquivAlgOfEq K ker_id_map_toTate_eq_bot).trans (AlgEquiv.quotientBot K T)
+    Function.surjective_id).trans
+      (quotientEqBotContinuousAlgEquiv (ker_id_map_toTate_eq_bot (σ := σ) (K := K)))
 
 /-- The completion comparison on `W_σ` intertwines `toCompletion` with `toTate`. -/
 @[simp]
@@ -463,8 +486,8 @@ theorem completionContinuousAlgEquiv_toCompletion (f : washnitzerAlgebra σ K) :
     (AlgHom.id K (washnitzerAlgebra σ K)) Function.surjective_id f
   rw [AlgHom.id_apply] at hf
   rw [completionContinuousAlgEquiv, ContinuousAlgEquiv.trans_apply, hf,
-    IsAffinoidAlgebra.coe_toContinuousAlgEquiv, AlgEquiv.trans_apply,
-    Ideal.quotientEquivAlgOfEq_mk, AlgEquiv.quotientBot_mk]
+    quotientEqBotContinuousAlgEquiv, IsAffinoidAlgebra.coe_toContinuousAlgEquiv,
+    AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk, AlgEquiv.quotientBot_mk]
 
 /-- The inverse completion comparison on `W_σ` sends `toTate σ K f` to `toCompletion K W_σ f`. -/
 @[simp]
@@ -513,6 +536,22 @@ characteristic. -/
 theorem isReduced_iff_supSeminorm_eq_zero :
     IsReduced A ↔ ∀ a : A, supSeminorm K a = 0 → a = 0 := by
   simp_rw [supSeminorm_eq_zero_iff, isReduced_iff]
+
+/-- **The supremum seminorm of a dagger algebra is submultiplicative**:
+`|a * b|sup ≤ |a|sup * |b|sup`. -/
+theorem supSeminorm_mul_le (a b : A) :
+    supSeminorm K (a * b) ≤ supSeminorm K a * supSeminorm K b := by
+  simpa only [← map_mul, supSeminorm_toCompletion] using
+    (isAffinoidAlgebra_completion (K := K) (A := A)).supSeminorm_mul_le
+      (toCompletion K A a) (toCompletion K A b)
+
+/-- **The supremum seminorm of a dagger algebra is nonarchimedean**:
+`|a + b|sup ≤ max |a|sup |b|sup`. -/
+theorem supSeminorm_add_le (a b : A) :
+    supSeminorm K (a + b) ≤ max (supSeminorm K a) (supSeminorm K b) := by
+  simpa only [← map_add, supSeminorm_toCompletion] using
+    (isAffinoidAlgebra_completion (K := K) (A := A)).supSeminorm_add_le
+      (toCompletion K A a) (toCompletion K A b)
 
 end IsDaggerAlgebra
 

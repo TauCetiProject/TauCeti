@@ -183,9 +183,7 @@ theorem finrank_punctureAt_eq (i : ι)
   classical
   refine finrank_punctureAt_of_single_notMem C fun h ↦ ?_
   have hle := hammingMinDist_le_hammingNorm C.zero_mem h (by simp)
-  have hone : hammingNorm (Pi.single i 1 : ι → F) = 1 := by
-    rw [hammingNorm, Finset.card_eq_one]
-    exact ⟨i, by ext; simp [Pi.single_apply]⟩
+  have hone := TauCeti.hammingNorm_single_le_one i (1 : F)
   omega
 
 /-- Shortening at one coordinate cannot decrease minimum distance if the result is nonzero. -/

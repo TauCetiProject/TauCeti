@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import TauCeti.Algebra.Homology.HomologySequenceLemmas
-public import TauCeti.CategoryTheory.Abelian.Injective.Resolution
+public import TauCeti.CategoryTheory.Abelian.Injective.Resolution.Basic
 
 /-!
 # The horseshoe lemma for injective resolutions

@@ -163,7 +163,7 @@ theorem isPoleNumber_iff_dim_lt (hF : IsFunctionField k F) (P : Place k F) {n : 
         hxP]
       omega
     have hlt : riemannRochSpace E < riemannRochSpace D :=
-      IsConcreteLE.lt_iff_le_and_exists.mpr ⟨riemannRochSpace_mono hED, x, hxD, hxE⟩
+      lt_iff_le_and_exists_mem_notMem.mpr ⟨riemannRochSpace_mono hED, x, hxD, hxE⟩
     let _ := finiteDimensional_riemannRochSpace hF D
     simpa only [E, D, Divisor.dim_def] using Submodule.finrank_lt_finrank_of_lt hlt
   · intro hdim
@@ -394,7 +394,7 @@ theorem isGap_iff_exists_mem_riemannRochSpace_ord_eq (hF : IsFunctionField k F)
   constructor
   · intro hlt
     obtain ⟨f, hfE, hfnot⟩ :=
-      IsConcreteLE.exists_of_lt (Submodule.lt_of_le_of_finrank_lt_finrank hle hlt)
+      exists_mem_notMem_of_lt (Submodule.lt_of_le_of_finrank_lt_finrank hle hlt)
     refine ⟨f, riemannRochSpace_mono (sub_le_self _ (zsmul_nonneg hP0 (by omega))) hfE, ?_, ?_⟩
     · rintro rfl
       exact hfnot (Submodule.zero_mem _)
@@ -414,7 +414,7 @@ theorem isGap_iff_exists_mem_riemannRochSpace_ord_eq (hF : IsFunctionField k F)
       rw [WeilDivisor.coeff_sub, WeilDivisor.coeff_ofPoint_self, hEP, hford] at hPord
       omega
     exact Submodule.finrank_lt_finrank_of_lt
-      (IsConcreteLE.lt_iff_le_and_exists.mpr ⟨hle, f, hfE, hfnot⟩)
+      (lt_iff_le_and_exists_mem_notMem.mpr ⟨hle, f, hfE, hfnot⟩)
 
 /-! ### Gaps below a gap -/
 

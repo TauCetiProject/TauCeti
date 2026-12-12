@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
+public import TauCeti.Geometry.Manifold.Orientation.Basic
 
 /-!
 # The de Rham complex and its cohomology
@@ -17,7 +19,8 @@ closed forms, `HomologicalComplex.moduleCatHomologyClass` of their inclusion. Th
 surjective and its kernel consists exactly of exact forms; exact forms in degree zero are zero,
 and exact one-forms are differentials of smooth real functions.
 On a manifold modelled on a finite-dimensional space every alternating form of degree above the
-dimension is zero, so de Rham cohomology vanishes there.
+dimension is zero, so de Rham cohomology vanishes there, and every top form on an oriented
+manifold is closed (`TauCeti.mem_closedForms_top`).
 
 The construction applies to manifolds of class `C²` with corners and does not require finite
 dimensionality, separation, or completeness of the model space.
@@ -85,6 +88,18 @@ theorem mem_closedForms {k : ℕ} (φ : SmoothForm I M ℝ k) :
   simp only [closedForms, LinearMap.mem_ker, ← Subtype.val_inj, mextDerivₗ_apply,
     Submodule.coe_zero]
 
+variable {I} in
+/-- A smooth form lies in the submodule of closed forms precisely when it is closed. -/
+theorem SmoothForm.mem_closedForms_iff_isClosed {k : ℕ} {φ : SmoothForm I M ℝ k} :
+    φ ∈ closedForms I M k ↔ φ.IsClosed :=
+  (TauCeti.mem_closedForms I φ).trans (SmoothForm.isClosed_def φ).symm
+
+variable {I} in
+/-- A closed smooth form lies in the submodule of closed forms. -/
+theorem SmoothForm.IsClosed.mem_closedForms {k : ℕ} {φ : SmoothForm I M ℝ k} (hφ : φ.IsClosed) :
+    φ ∈ closedForms I M k :=
+  SmoothForm.mem_closedForms_iff_isClosed.2 hφ
+
 /-- A smooth form is closed precisely when its exterior derivative, as a smooth form, vanishes. -/
 theorem mem_closedForms_iff_mextDerivₗ_eq_zero {k : ℕ} (φ : SmoothForm I M ℝ k) :
     φ ∈ closedForms I M k ↔ mextDerivₗ I (F := ℝ) k φ = 0 :=
@@ -137,6 +152,14 @@ theorem mextDerivₗ_mem_closedForms (k : ℕ) (φ : SmoothForm I M ℝ k) :
 theorem mem_closedForms_of_finrank_le [FiniteDimensional ℝ E] {k : ℕ}
     (h : Module.finrank ℝ E ≤ k) (φ : SmoothForm I M ℝ k) : φ ∈ closedForms I M k :=
   (mem_closedForms I φ).mpr (mextDeriv_eq_zero_of_finrank_le h _)
+
+variable {I} in
+/-- **Every top form is closed**: on a manifold with an orientation of dimension `m`, every smooth
+form of degree `k ≥ m` is closed. -/
+theorem mem_closedForms_top [FiniteDimensional ℝ E] {m k : ℕ}
+    (o : Manifold.Orientation I M (Fin m)) (hk : m ≤ k) (φ : SmoothForm I M ℝ k) :
+    φ ∈ closedForms I M k :=
+  mem_closedForms_of_finrank_le I (o.card_eq.symm.trans_le (by rwa [Fintype.card_fin])) φ
 
 variable (M) in
 /-- De Rham cohomology is the categorical homology of the de Rham complex. -/
@@ -211,6 +234,11 @@ theorem ker_mk (k : ℕ) :
       (exactForms I M k).comap (closedForms I M k).subtype := by
   ext φ
   exact mk_eq_zero_iff I k φ
+
+/-- Two closed forms have the same class precisely when they differ by an exact form. -/
+theorem mk_eq_mk_iff (k : ℕ) (φ ψ : closedForms I M k) :
+    mk I k φ = mk I k ψ ↔ φ.val - ψ.val ∈ exactForms I M k := by
+  rw [← sub_eq_zero, ← map_sub, mk_eq_zero_iff, Submodule.coe_sub]
 
 end deRhamCohomology
 

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
+public import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
 import Mathlib.Geometry.Manifold.Algebra.Structures
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Geometry.Manifold.ExtChartAt
 
 /-!
 # Density-weighted chart fluxes of a vector field
@@ -31,11 +33,20 @@ manifolds with or without boundary.
   the chart image of `tsupport X`.
 * `Module.Basis.contDiffOn_chartFlux`: `C^k` regularity of `chartFlux` on `range I` when the chart
   image of `tsupport X` is compact and contained in the chart target.
+* `Module.Basis.sum_chartFlux_mul_fderivWithin_eq_mul_mvfderiv`: the weighted differential
+  pairing in coordinates.
+
+## References
+
+* [PoincareConjecture](https://github.com/frenzymath/PoincareConjecture), for the
+  gradient-flux pairing in the weak Green identity.
+* [lean-eval-submissions](https://github.com/frenzymath/lean-eval-submissions), for the
+  associated Poincaré formalization.
 -/
 
 public section
 
-open Bundle Set
+open Bundle Function Set
 open scoped ContDiff Manifold Topology
 
 namespace Module.Basis
@@ -65,6 +76,40 @@ theorem chartFlux_apply_of_mem (b : Module.Basis ι 𝕜 E) (ρ : M → 𝕜) (i
       (trivializationAt E (TangentSpace I) α).localFrameCoeff I b i
         ((extChartAt I α).symm z) (X ((extChartAt I α).symm z)) := by
   exact indicator_of_mem hz _
+
+/-- The coordinate derivative of a weighted flux in its basis direction equals the
+manifold derivative of the weighted coefficient along the corresponding chart frame. -/
+theorem fderivWithin_chartFlux_apply_eq_mvfderiv (b : Module.Basis ι 𝕜 E) (ρ : M → 𝕜)
+    (i : ι) {z : E} (hz : z ∈ (extChartAt I α).target) :
+    fderivWithin 𝕜 (b.chartFlux ρ α X i) (range I) z (b i) =
+      mvfderiv I (fun y ↦ ρ y * (trivializationAt E (TangentSpace I) α).localFrameCoeff I
+        b i y (X y)) ((extChartAt I α).symm z)
+        ((trivializationAt E (TangentSpace I) α).localFrame b i ((extChartAt I α).symm z)) := by
+  rw [← b.fderivWithin_comp_extChartAt_symm_apply α hz _ i]
+  have h : b.chartFlux ρ α X i =ᶠ[𝓝[range I] z] _ :=
+    Filter.eventually_of_mem (extChartAt_target_mem_nhdsWithin_of_mem hz) fun _ hz' ↦
+      b.chartFlux_apply_of_mem ρ i hz'
+  rw [h.fderivWithin_eq_of_mem (extChartAt_target_subset_range α hz), Function.comp_def]
+
+/-- Pairing the weighted chart fluxes with the coordinate derivatives in a finite basis recovers
+the density times the manifold differential of the function applied to the vector field. -/
+theorem sum_chartFlux_mul_fderivWithin_eq_mul_mvfderiv [Fintype ι] (b : Module.Basis ι 𝕜 E)
+    (ρ f : M → 𝕜) {z : E} (hz : z ∈ (extChartAt I α).target) :
+    ∑ k, b.chartFlux ρ α X k z * fderivWithin 𝕜 (f ∘ (extChartAt I α).symm) (range I) z (b k) =
+      ρ ((extChartAt I α).symm z) *
+        mvfderiv I f ((extChartAt I α).symm z) (X ((extChartAt I α).symm z)) := by
+  let e := trivializationAt E (TangentSpace I) α
+  let y := (extChartAt I α).symm z
+  have hy : y ∈ e.baseSet := by
+    simpa only [e, y, TangentBundle.trivializationAt_baseSet] using
+      TauCeti.extChartAt_symm_mem_chart_source hz
+  have hsum := congrArg (mvfderiv I f y)
+    (e.eq_sum_localFrameCoeff_smul (I := I) (b := b) (s := X) hy)
+  simp only [map_sum, map_smul, smul_eq_mul] at hsum
+  rw [hsum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [b.chartFlux_apply_of_mem ρ k hz, b.fderivWithin_comp_extChartAt_symm_apply α hz f k]
+  exact mul_assoc _ _ _
 
 /-- Outside the extended chart target at `α`, `chartFlux` vanishes.
 
@@ -133,5 +178,23 @@ theorem contDiffOn_chartFlux [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E] {k 
         chartFlux_apply_of_mem b ρ i h) (chartFlux_apply_of_mem b ρ i hz)
   · exact (contDiffAt_const.congr_of_eventuallyEq
       (chartFlux_eventuallyEq_zero b ρ hKc i fun h ↦ hz (himage h))).contDiffWithinAt
+
+/-- A `C^k` field compactly supported in the chart, with a `C^k` weight on the chart source,
+has `C^k` weighted fluxes on the model range. Each flux has compact support contained in
+the image of the field's topological support. -/
+theorem contDiffOn_hasCompactSupport_chartFlux [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E]
+    {k : ℕ∞ω} [IsManifold I (k + 1) M] (b : Module.Basis ι 𝕜 E) {ρ : M → 𝕜}
+    (hρ : ContMDiffOn I 𝓘(𝕜) k ρ (chartAt H α).source)
+    (hX : ContMDiffOn I I.tangent k (T% X) (chartAt H α).source)
+    (hK : HasCompactSupport (β := E) X)
+    (hKs : tsupport (α := E) X ⊆ (chartAt H α).source) (i : ι) :
+    ContDiffOn 𝕜 k (b.chartFlux ρ α X i) (range I) ∧
+      HasCompactSupport (b.chartFlux ρ α X i) ∧
+      tsupport (b.chartFlux ρ α X i) ⊆ extChartAt I α '' tsupport (α := E) X := by
+  have hs : tsupport (α := E) X ⊆ (extChartAt I α).source := by
+    rwa [extChartAt_source]
+  have hc := hK.image_of_continuousOn ((continuousOn_extChartAt α).mono hs)
+  exact ⟨b.contDiffOn_chartFlux hρ hX hc ((extChartAt I α).mapsTo.mono_left hs).image_subset i,
+    b.hasCompactSupport_chartFlux ρ hc i, b.tsupport_chartFlux_subset ρ hc.isClosed i⟩
 
 end Module.Basis

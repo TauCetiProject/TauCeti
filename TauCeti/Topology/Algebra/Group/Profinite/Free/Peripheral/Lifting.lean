@@ -184,9 +184,8 @@ private theorem mk_defect_mul_correction (hF : IsProP p F) (x : Fin r → F) (u 
         ((List.ofFn w).prod : F ⧸ N) * ((List.ofFn fun i ↦ (b' i : F)).prod : F ⧸ N) := by
     simp only [← QuotientGroup.mk'_apply, map_list_prod, List.ofFn_eq_map, List.map_map,
       Function.comp_def, map_mul]
-    exact List.prod_map_mul_of_mem_center (List.finRange r)
-      (fun i ↦ QuotientGroup.mk' N (w i)) (fun i ↦ QuotientGroup.mk' N (b' i))
-      (fun i _ ↦ hcen i)
+    exact List.prod_map_mul_of_pairwise_commute
+      (List.pairwise_of_forall fun i j ↦ (Submonoid.mem_center_iff.mp (hcen i) _).symm)
   have hbprod : (List.ofFn fun i ↦ (b' i : F)).prod ∈ pLowerCentralSeries 0 F (0 + m + 1) := by
     apply Subgroup.list_prod_mem
     intro t ht

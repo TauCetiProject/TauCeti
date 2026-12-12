@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Grid.Commutation.Overlap.PentagonTerminal.Sum
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 
 /-!
 # The mixed partners of pentagon--rectangle terminal self-pairs

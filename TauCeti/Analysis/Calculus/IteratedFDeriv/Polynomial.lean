@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.ContDiff.CPolynomial
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 
 /-!
 # Derivatives of homogeneous polynomials above their degree
@@ -18,9 +19,13 @@ identically (`ContinuousMultilinearMap.iteratedFDeriv_comp_diagonal_eq_zero`). T
 the product `x ↦ ∏ⱼ ℓⱼ x` of `k` continuous linear maps with values in a normed commutative
 algebra (`TauCeti.iteratedFDeriv_prod_eq_zero`), such as the symbol `∏ⱼ i ⟪ξ, vⱼ⟫` of the
 directional derivative `∂_{v₁} ⋯ ∂_{vₖ}`, which is a polynomial of degree `k` in the frequency `ξ`.
+At its degree, the `k`-th derivative of the power `x ↦ (L x) ^ k` of a continuous linear form `L`
+takes the value `k! ∏ᵢ L mᵢ` on `(m₁, …, mₖ)` (`TauCeti.iteratedFDeriv_pow_apply`).
 -/
 
 public section
+
+open scoped ContDiff
 
 variable {𝕜 E F A : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
@@ -56,5 +61,17 @@ theorem iteratedFDeriv_prod_eq_zero {k N : ℕ} (ℓ : Fin k → E →L[𝕜] A)
   have h := ((ContinuousMultilinearMap.mkPiAlgebra 𝕜 (Fin k) A).compContinuousLinearMap
     ℓ).iteratedFDeriv_comp_diagonal_eq_zero hN
   simpa using h
+
+/-- **The top derivative of a power of a linear form.** The `k`-th derivative of
+`x ↦ (L x) ^ k`, for a continuous linear form `L`, takes the value `k! ∏ᵢ L mᵢ` on
+`(m₁, …, mₖ)`, at every point. -/
+theorem iteratedFDeriv_pow_apply (L : E →L[𝕜] 𝕜) (k : ℕ) (x : E) (m : Fin k → E) :
+    iteratedFDeriv 𝕜 k (fun x ↦ L x ^ k) x m = k.factorial * ∏ i, L (m i) := by
+  have h := L.iteratedFDeriv_comp_right (f := fun t : 𝕜 ↦ t ^ k) (n := ∞) (by fun_prop) x
+    (i := k) (by exact_mod_cast le_top)
+  simp only [Function.comp_def] at h
+  rw [h, ContinuousMultilinearMap.compContinuousLinearMap_apply,
+    iteratedFDeriv_apply_eq_iteratedDeriv_mul_prod, iteratedDeriv_pow]
+  simp [Nat.descFactorial_self, mul_comm]
 
 end TauCeti

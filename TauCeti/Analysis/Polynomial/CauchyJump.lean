@@ -97,7 +97,9 @@ variable {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] {p q : R[
 /-- The sign of the quotient of the cofactors at `a` is the right-hand sign of `p * q`. -/
 private theorem sign_cofactorDiv (p q : R[X]) (a : R) :
     sign (cofactorDiv p q a a) = (p * q).derivSignRight a := by
-  rw [cofactorDiv, TauCeti.sign_div, derivSignRight_mul, derivSignRight_eq_sign_eval_divByMonic,
+  have hmul : (p * q).derivSignRight a = p.derivSignRight a * q.derivSignRight a := by
+    simp [signRight_mul]
+  rw [cofactorDiv, TauCeti.sign_div, hmul, derivSignRight_eq_sign_eval_divByMonic,
     derivSignRight_eq_sign_eval_divByMonic, mul_comm]
 
 /-- At a pole, the left-hand sign of `p * q` is `(-1) ^ (m - n)` times its right-hand sign. -/
@@ -143,7 +145,7 @@ private theorem tendsto_div_nhdsGT (hpole : q.rootMultiplicity a < p.rootMultipl
       ((p * q).derivSignRight a = -1 →
         Tendsto (fun x ↦ q.eval x / p.eval x) (𝓝[>] a) atBot) := by
   have hp : p ≠ 0 := (rootMultiplicity_pos'.1 (Nat.zero_lt_of_lt hpole)).1
-  have hh := TauCeti.tendsto_inv_pow_sub_nhdsGT (a := a) (Nat.sub_ne_zero_of_lt hpole)
+  have hh := (TauCeti.tendsto_inv_pow_sub_nhdsGT_iff (a := a)).2 (Nat.sub_ne_zero_of_lt hpole)
   have hg := (tendsto_cofactorDiv hp q a).mono_left (nhdsWithin_le_nhds (s := Ioi a))
   have hf : (fun x ↦ ((x - a) ^ (p.rootMultiplicity a - q.rootMultiplicity a))⁻¹ *
       cofactorDiv p q a x) =ᶠ[𝓝[>] a] fun x ↦ q.eval x / p.eval x := by
@@ -164,7 +166,7 @@ private theorem tendsto_div_nhdsLT (hpole : q.rootMultiplicity a < p.rootMultipl
       (p * q).derivSignLeft a := by
     rw [sign_mul, sign_pow, sign_neg (neg_one_lt_zero), sign_cofactorDiv,
       derivSignLeft_mul_eq hpole hq]
-  have hh := TauCeti.tendsto_inv_pow_sub_nhdsLT (a := a) (Nat.sub_ne_zero_of_lt hpole)
+  have hh := (TauCeti.tendsto_inv_pow_sub_nhdsLT_iff (a := a)).2 (Nat.sub_ne_zero_of_lt hpole)
   have hg := tendsto_const_nhds (x := ((-1 : R) ^ (p.rootMultiplicity a - q.rootMultiplicity a)))
     |>.mul ((tendsto_cofactorDiv hp q a).mono_left (nhdsWithin_le_nhds (s := Iio a)))
   have hf : (fun x ↦ ((a - x) ^ (p.rootMultiplicity a - q.rootMultiplicity a))⁻¹ *
@@ -232,7 +234,7 @@ theorem cauchyJump_eq_one_iff_tendsto :
     · rfl
     · exact absurd hl ((tendsto_div_nhdsLT_atTop hpole hs).not_tendsto disjoint_atBot_atTop.symm)
   · rcases hs : (p * q).derivSignRight a with _ | _ | _
-    · exact absurd ((derivSignRight_eq_zero_iff _ _).1 hs) hpq
+    · exact absurd (by simpa using hs) hpq
     · exact absurd hr ((tendsto_div_nhdsGT_atBot hpole hs).not_tendsto disjoint_atBot_atTop)
     · rfl
 

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.Along
 public import TauCeti.Analysis.GradientFlow.RelaxedSlope
 public import TauCeti.Data.EReal.Operations
 public import TauCeti.Topology.MetricSpace.CATZero
+public import TauCeti.Topology.MetricSpace.Length.GeodesicallyConvex
 
 import TauCeti.Analysis.Convex.Function.Along
 
@@ -65,6 +66,8 @@ effective domain of a sum is the intersection of the effective domains.
 
 * `TauCeti.ConvexAlongGeodesics.geodesicallyConvex`: in a geodesic space, convexity along every
   geodesic implies geodesic convexity.
+* `TauCeti.isGeodesicallyConvexSet_iff_convexAlongGeodesics`: a set is geodesically convex if and
+  only if the energy equal to `0` on it and `⊤` off it is `0`-convex along geodesics.
 * `TauCeti.ConvexAlongGeodesics.add`, `TauCeti.ConvexAlongGeodesics.const_mul`,
   `TauCeti.ConvexAlongGeodesics.iSup` and `TauCeti.ConvexAlongGeodesics.of_tendsto`: convexity
   along geodesics is stable under sums, nonnegative multiples, suprema and pointwise limits.
@@ -156,6 +159,23 @@ theorem convexAlongGeodesics_dist_sq [IsCATZeroSpace X] (z : X) :
       (1 - t) * dist x z ^ 2 + t * dist y z ^ 2 - 2 / 2 * t * (1 - t) * dist x y ^ 2 := by
     linarith
   exact_mod_cast this
+
+/-- A set `C` is geodesically convex if and only if the energy equal to `0` on `C` and `⊤` off
+`C`, whose effective domain is `C`, is `0`-convex along geodesics. -/
+theorem isGeodesicallyConvexSet_iff_convexAlongGeodesics (C : Set X) :
+    IsGeodesicallyConvexSet C ↔ ConvexAlongGeodesics 0 (Cᶜ.indicator fun _ ↦ (⊤ : EReal)) := by
+  have hdom (z : X) : Cᶜ.indicator (fun _ ↦ (⊤ : EReal)) z ≠ ⊤ ↔ z ∈ C := by
+    by_cases hz : z ∈ C <;> simp [hz]
+  -- Between two points of `C` the convexity inequality reads `φ (γ t) ≤ 0`, that is `γ t ∈ C`.
+  have hconv {x y : X} {γ : ℝ → X} (hx : x ∈ C) (hy : y ∈ C) (hγ : IsGeodesicSegment γ x y) :
+      ConvexAlong 0 (Cᶜ.indicator fun _ ↦ (⊤ : EReal)) γ ↔ ∀ t ∈ Icc (0 : ℝ) 1, γ t ∈ C := by
+    rw [hγ.convexAlong_iff]
+    refine forall₂_congr fun t _ ↦ ?_
+    by_cases ht : γ t ∈ C <;> simp [hx, hy, ht]
+  rw [isGeodesicallyConvexSet_def]
+  refine ⟨fun h x y hx hy γ hγ ↦ ?_, fun h x hx y hy γ hγ ↦ ?_⟩
+  · exact (hconv ((hdom x).1 hx) ((hdom y).1 hy) hγ).2 (h ((hdom x).1 hx) ((hdom y).1 hy) hγ)
+  · exact (hconv hx hy hγ).1 (h ((hdom x).2 hx) ((hdom y).2 hy) hγ)
 
 /-! ### Endpoints, restriction and stability -/
 

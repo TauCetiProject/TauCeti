@@ -26,6 +26,8 @@ contracting `U ⊗ X ⊗ V` against the unit does not depend on which way `X` is
 * `CategoryTheory.HalfBraiding.inv_whiskerRight_comp_whiskerLeft`: for `g : U ⊗ V ⟶ 𝟙_ C`,
   contracting `U ⊗ X ⊗ V` with `g` after moving `X` to the left of `U` agrees with doing so after
   moving `X` to the right of `V`;
+* `CategoryTheory.Center.mkIso`: an isomorphism in the centre from an isomorphism of underlying
+  objects commuting with the half-braidings;
 * `CategoryTheory.Center.braiding_hom_f'` and `CategoryTheory.Center.braiding_inv_f'`: the
   braiding of the centre is computed by the half-braiding of its first factor.
 
@@ -101,6 +103,18 @@ theorem inv_whiskerRight_comp_whiskerLeft {U V : C} (g : U ⊗ V ⟶ 𝟙_ C) :
 end HalfBraiding
 
 namespace Center
+
+/-- Construct an isomorphism in the Drinfeld centre from an isomorphism of underlying objects
+commuting with the half-braidings. Unlike `CategoryTheory.Center.isoMk`, whose inverse has
+underlying morphism `inv f.f`, the inverse here has underlying morphism `e.inv`. -/
+@[expose, simps]
+def mkIso {X Y : Center C} (e : X.1 ≅ Y.1)
+    (comm : ∀ U, e.hom ▷ U ≫ (Y.2.β U).hom = (X.2.β U).hom ≫ U ◁ e.hom) : X ≅ Y where
+  hom := ⟨e.hom, comm⟩
+  inv := ⟨e.inv, fun U ↦ (CommSq.horiz_inv (f := whiskerRightIso e U) (i := whiskerLeftIso U e)
+    ⟨comm U⟩).w⟩
+  hom_inv_id := by ext; exact e.hom_inv_id
+  inv_hom_id := by ext; exact e.inv_hom_id
 
 /-- The braiding of the centre has underlying morphism the half-braiding of its first factor.
 Mathlib's `CategoryTheory.Center.braiding_hom_f` states this for the auxiliary definition

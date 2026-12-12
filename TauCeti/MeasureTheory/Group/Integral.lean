@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.LIntegral
+import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Integral.OddSymmetric
@@ -37,12 +38,22 @@ finite measure `ν` on `G`, the translates `(x, g) ↦ F (g • x)` of an integr
 for `μ.prod ν`, and `∫ (∫ F (g • x) dν(g)) dμ(x) = ν(G) • ∫ F dμ` by Fubini's theorem and
 invariance.
 
+For a left-invariant `s`-finite measure `ν` on a group and integrable `A`, `B`, the substitution
+`v = u t` in `∫∫ A(u) B(v) dν(u) dν(v)` gives `(∫ A dν) (∫ B dν) = ∫_t ∫_u A(u) B(u t) dν(u) dν(t)`;
+this is the first step of Tate's proof of the local functional equation. The same shear gives
+Fubini for a convolution of integrable weights tested against an essentially bounded function.
+The autocorrelation `t ↦ ∫ g, x g * conj (x (t * g))` of a function against a left-invariant
+measure is hermitian.
+
 For a translation-invariant measure, the row and column integrals of a convolution kernel
 `k (ξ - ζ)` with integrable `k ≥ 0` all equal `∫ k`; these are the bounds that Schur's test asks
 of the kernel.
 
 For a measure invariant under a group action, an integrand invariant under `g` has the same
 integral, and the same integrability, on `g • V` as on `V`.
+
+For a left-invariant measure, a function whose left translate by some `g` is `c • f` with `c ≠ 1`
+has integral `0`: the integral of a character over a subgroup on which it is nontrivial vanishes.
 
 The integral of the difference `w (· + a) - w` of an integrable function against an
 a.e. strongly measurable, essentially bounded function `φ` (that is, `φ ∈ L^∞`) equals the
@@ -67,11 +78,22 @@ need to be measurable.
 * `TauCeti.integrable_smul_prod`, `TauCeti.integral_integral_smul_eq` and their additive versions
   `TauCeti.integrable_vadd_prod`, `TauCeti.integral_integral_vadd_eq`: Fubini's theorem for the
   translates of an integrable function under a measure-preserving action.
+* `TauCeti.integral_mul_integral_eq_integral_integral_mul`: the product of two integrals against
+  a left-invariant measure as an iterated correlation integral.
+* `TauCeti.integral_integral_mul_comp_inv_mul_swap`: Fubini for a convolution of integrable
+  weights tested against an essentially bounded function.
+* `TauCeti.integral_mul_conj_inv_mul`: the autocorrelation `t ↦ ∫ g, x g * conj (x (t * g))` is
+  hermitian for a left-invariant measure.
 * `TauCeti.lintegral_ofReal_sub_left_eq_ofReal_integral`,
   `TauCeti.lintegral_ofReal_sub_right_eq_ofReal_integral`: the row and column integrals of a
   convolution kernel.
 * `TauCeti.setIntegral_smul_set`, `TauCeti.integrableOn_smul_set_iff`: integrals and
   integrability of an invariant integrand over a translated set.
+* `TauCeti.setLIntegral_Ioc_comp_sub_le`: translating by `s ∈ [c, d]` bounds
+  `∫⁻ t in Ioc a b, g (t - s) ∂μ` by `∫⁻ u in Icc (a - d) (b - c), g u ∂μ`.
+* `TauCeti.integral_eq_zero_of_mul_left_eq_smul`, `TauCeti.integral_eq_zero_of_add_left_eq_smul`:
+  a function whose left translate by some `g` is `c • f` with `c ≠ 1` has integral `0` against a
+  left-invariant measure.
 -/
 
 public section
@@ -235,6 +257,49 @@ theorem integral_integral_smul_eq [NormedSpace ℝ E] (hF : Integrable F μ) :
 
 end ActionFubini
 
+section Correlation
+
+/-- **Correlation formula.** For a left-invariant s-finite measure `ν` on a group and integrable
+`A`, `B`, `(∫ A) (∫ B) = ∫_t ∫_u A(u) B(u t)`: substitute `v = u t` in the double integral. -/
+theorem integral_mul_integral_eq_integral_integral_mul {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul₂ G] [MeasurableInv G] (ν : Measure G) [SFinite ν] [ν.IsMulLeftInvariant]
+    {L : Type*} [RCLike L] {A B : G → L} (hA : Integrable A ν) (hB : Integrable B ν) :
+    (∫ u, A u ∂ν) * (∫ v, B v ∂ν) = ∫ t, ∫ u, A u * B (u * t) ∂ν ∂ν := by
+  have hmp := measurePreserving_prod_mul ν ν
+  have he := (MeasurableEquiv.shearMulRight G).measurableEmbedding
+  have hint : Integrable (fun z : G × G ↦ A z.1 * B z.2) (ν.prod ν) := hA.mul_prod hB
+  rw [← integral_prod_mul, ← hmp.integral_comp he]
+  exact integral_prod_symm _ ((hmp.integrable_comp_emb he).2 hint)
+
+open scoped ComplexConjugate in
+/-- **The autocorrelation is hermitian.** For a left-invariant measure on a group, the
+autocorrelation `K t = ∫ g, x g * conj (x (t * g))` of any function `x` satisfies
+`K t⁻¹ = conj (K t)`: substitute `g ↦ t * g`. No integrability is needed. -/
+theorem integral_mul_conj_inv_mul {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul G]
+    {μ : Measure G} [μ.IsMulLeftInvariant] {L : Type*} [RCLike L] (x : G → L) (t : G) :
+    ∫ g, x g * conj (x (t⁻¹ * g)) ∂μ = conj (∫ g, x g * conj (x (t * g)) ∂μ) := by
+  rw [← integral_conj, ← integral_mul_left_eq_self (fun g => x g * conj (x (t⁻¹ * g))) t]
+  simp [mul_comm]
+
+/-- Fubini for the convolution of two integrable weights, tested against an a.e. strongly
+measurable, essentially bounded function. Only the inner measure must be left invariant. -/
+theorem integral_integral_mul_comp_inv_mul_swap {G 𝕜 : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul₂ G] [MeasurableInv G] [RCLike 𝕜]
+    {μ ν : Measure G} [SFinite μ] [SFinite ν] [ν.IsMulLeftInvariant]
+    {f k F : G → 𝕜} (hf : Integrable f μ) (hk : Integrable k ν) (hF : AEStronglyMeasurable F ν)
+    {C : ℝ} (hbound : ∀ᵐ z ∂ν, ‖F z‖ ≤ C) :
+    (∫ x, ∫ z, (f x * k (x⁻¹ * z)) * F z ∂ν ∂μ) =
+      ∫ z, (∫ x, f x * k (x⁻¹ * z) ∂μ) * F z ∂ν := by
+  have hmp := measurePreserving_prod_inv_mul (μ := μ) (ν := ν)
+  have hint : Integrable (fun p : G × G ↦ (f p.1 * k (p.1⁻¹ * p.2)) * F p.2) (μ.prod ν) :=
+    (hmp.integrable_comp_of_integrable (hf.mul_prod hk)).mul_bdd
+      (hF.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_snd)
+      (Measure.quasiMeasurePreserving_snd.ae hbound)
+  rw [integral_integral_swap hint]
+  simp_rw [integral_mul_const]
+
+end Correlation
+
 section ConvolutionKernel
 
 variable {G : Type*} [AddGroup G] [MeasurableSpace G] [MeasurableAdd G] {μ : Measure G}
@@ -317,5 +382,43 @@ theorem integral_comp_add_sub_mul_eq {w φ : G → 𝕜} (hw : Integrable w μ) 
         ring
 
 end Translation
+
+/-- Translating by `s ∈ [c, d]` bounds the set Lebesgue integral of `t ↦ g (t - s)` over
+`(a, b]` by the integral of `g` over `[a - d, b - c]`, for any right-invariant measure on an
+ordered additive commutative group. -/
+theorem setLIntegral_Ioc_comp_sub_le {G : Type*} [AddCommGroup G] [PartialOrder G]
+    [IsOrderedAddMonoid G] [MeasurableSpace G] [MeasurableAdd G] {μ : Measure G}
+    [μ.IsAddRightInvariant] (g : G → ℝ≥0∞) {a b c d s : G} (hs : s ∈ Set.Icc c d) :
+    ∫⁻ t in Set.Ioc a b, g (t - s) ∂μ ≤ ∫⁻ u in Set.Icc (a - d) (b - c), g u ∂μ := by
+  have hsub : Set.Ioc a b ⊆ (fun t : G ↦ t - s) ⁻¹' Set.Icc (a - d) (b - c) := by
+    intro t ht
+    exact ⟨sub_le_sub ht.1.le hs.2, sub_le_sub ht.2 hs.1⟩
+  refine (lintegral_mono_set hsub).trans_eq ?_
+  simpa [sub_eq_add_neg] using (measurePreserving_sub_right μ s).setLIntegral_comp_preimage_emb
+    (MeasurableEquiv.subRight s).measurableEmbedding g (Set.Icc (a - d) (b - c))
+
+section TranslationScaling
+
+variable {G 𝕜 E : Type*} [Group G] [MeasurableSpace G] [MeasurableMul G] {μ : Measure G}
+  [μ.IsMulLeftInvariant] [NormedDivisionRing 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [Module 𝕜 E] [NormSMulClass 𝕜 E] [SMulCommClass ℝ 𝕜 E]
+
+/-- If a left translate `x ↦ f (g * x)` of a function is a scalar multiple `c • f` with `c ≠ 1`,
+then the integral of `f` against a left-invariant measure is `0`. For `c = -1` this is
+`MeasureTheory.integral_eq_zero_of_mul_left_eq_neg`; the typical use is the integral of a
+character over a subgroup on which it is nontrivial. -/
+@[to_additive (dont_translate := 𝕜) integral_eq_zero_of_add_left_eq_smul
+  /-- If a left translate `x ↦ f (g + x)` of a function is a scalar multiple `c • f` with
+  `c ≠ 1`, then the integral of `f` against a left-invariant measure is `0`. For `c = -1` this is
+  `MeasureTheory.integral_eq_zero_of_add_left_eq_neg`; the typical use is the integral of a
+  character over a subgroup on which it is nontrivial. -/]
+theorem integral_eq_zero_of_mul_left_eq_smul {f : G → E} {g : G} {c : 𝕜} (hc : c ≠ 1)
+    (hf : ∀ x, f (g * x) = c • f x) : ∫ x, f x ∂μ = 0 := by
+  have h : c • ∫ x, f x ∂μ = ∫ x, f x ∂μ := by
+    simp_rw [← integral_smul, ← hf, integral_mul_left_eq_self]
+  have h' : (1 - c) • ∫ x, f x ∂μ = 0 := by rw [sub_smul, one_smul, h, sub_self]
+  exact (smul_eq_zero.mp h').resolve_left (sub_ne_zero.mpr hc.symm)
+
+end TranslationScaling
 
 end TauCeti

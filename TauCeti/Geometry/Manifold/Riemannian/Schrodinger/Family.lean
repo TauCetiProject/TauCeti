@@ -63,9 +63,7 @@ theorem continuous_scalarSchrodingerForm
   have hS : Continuous S := (continuous_relativeVolumeDensity_family r g hg).mul
     (hD.add (hP.mul ((hφ.continuous.comp continuous_snd).pow 2)))
   let K := (WithMetric.ofWithMetric : WithMetric r → M) ⁻¹' tsupport φ
-  have hK : IsCompact K := by
-    simpa only [K, ← WithMetric.coe_homeomorph] using
-      (WithMetric.homeomorph r).isCompact_preimage.mpr hc
+  have hK : IsCompact K := (WithMetric.isCompact_preimage_ofWithMetric r).2 hc
   have hzero (a : A) (x : WithMetric r) (hx : x ∉ K) : S (a, x.ofWithMetric) = 0 := by
     let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(g a).toRiemannianMetric⟩
     have hφx : φ x.ofWithMetric = 0 := image_eq_zero_of_notMem_tsupport hx

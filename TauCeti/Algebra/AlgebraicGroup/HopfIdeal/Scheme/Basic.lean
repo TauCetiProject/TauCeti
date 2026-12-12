@@ -97,6 +97,16 @@ lemma quotientSpecι_def (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) :
       (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map (mkQuotient H I).op :=
   (rfl)
 
+/-- The morphism over the base underlying the subgroup inclusion is the spectrum of the
+coordinate quotient map. -/
+lemma _root_.CommHopfAlgCat.quotientSpecι_hom_hom
+    (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) :
+    (quotientSpecι H I).hom.hom =
+      (Spec.map (CommRingCat.ofHom (mkQuotient H I).hom.toAlgHom.toRingHom)).asOver
+        (Spec (CommRingCat.of R)) := by
+  rw [quotientSpecι_def]
+  rfl
+
 /-- A morphism into a quotient Hopf spectrum, followed by its inclusion, is represented by
 precomposing the coordinate morphism with the quotient map. -/
 lemma hopfSpec_map_comp_quotientSpecι {H K : _root_.CommHopfAlgCat.{u} R}
@@ -121,6 +131,12 @@ instance isClosedImmersion_quotientSpecι (H : _root_.CommHopfAlgCat.{u} R)
   intro q
   obtain ⟨h, rfl⟩ := Ideal.Quotient.mkₐ_surjective R I.toIdeal q
   exact ⟨h, mkQuotient_apply H I h⟩
+
+/-- The closed-subgroup inclusion is a monomorphism in schemes over the ground ring. -/
+instance _root_.CommHopfAlgCat.quotientSpecι_hom_mono
+    (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) :
+    Mono (quotientSpecι H I).hom.hom :=
+  Over.mono_of_mono_left (quotientSpecι H I).hom.hom
 
 /-- If `I ≤ J`, the quotient coordinate map `H ⧸ I ⟶ H ⧸ J` induces the group-object morphism
 `Spec(H ⧸ J) ⟶ Spec(H ⧸ I)`. -/

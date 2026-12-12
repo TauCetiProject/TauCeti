@@ -9,9 +9,9 @@ public import Mathlib.Algebra.Order.Module.PositiveLinearMap
 public import TauCeti.Analysis.Normed.Order.PositiveLinearMap
 public import TauCeti.Topology.ContinuousMap.Bounded.Normed
 import Mathlib.Algebra.Order.BigOperators.Expect
-import Mathlib.Analysis.Convex.Cone.Extension
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Basic.Real.Pointwise
+import TauCeti.Analysis.Convex.Cone.Extension
 
 /-!
 # Dilation-invariant generalized limits
@@ -304,33 +304,14 @@ private theorem dilationUpperBound_sub_dilate_nonpos (f : ℕ →ᵇ ℝ) {k : �
   exact csInf_le (bddBelow_dilationUpperBounds _)
     (two_mul_norm_div_mem_dilationUpperBounds f k N hk hN)
 
-private theorem dilationUpperBound_zero_nonneg : 0 ≤ dilationUpperBound 0 :=
-  le_csInf (nonempty_dilationUpperBounds 0) fun _ hc ↦ by
-    simpa using neg_norm_le_of_mem_dilationUpperBounds hc
-
-private theorem dilationUpperBound_zero : dilationUpperBound 0 = 0 :=
-  le_antisymm (dilationUpperBound_le_of_eventually_le (Eventually.of_forall fun _ ↦ le_rfl))
-    dilationUpperBound_zero_nonneg
-
 private theorem exists_isDilationInvariant_apply_eq_dilationUpperBound (g : ℕ →ᵇ ℝ) :
     ∃ ω : GeneralizedLimit, ω.IsDilationInvariant ∧ ω g = dilationUpperBound g := by
-  have hg₀ : ∀ r : ℝ, r • g = 0 → r • dilationUpperBound g = 0 := by
-    intro r hr
-    rcases smul_eq_zero.1 hr with rfl | rfl <;> simp [dilationUpperBound_zero]
-  let f₀ : (ℕ →ᵇ ℝ) →ₗ.[ℝ] ℝ := LinearPMap.mkSpanSingleton' g (dilationUpperBound g) hg₀
-  have h₀ (x : f₀.domain) : f₀ x ≤ dilationUpperBound x := by
-    obtain ⟨x, hx⟩ := x
-    obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.1 hx
-    rw [LinearPMap.mkSpanSingleton'_apply, RingHom.id_apply, smul_eq_mul]
-    rcases lt_trichotomy r 0 with hr | rfl | hr
-    · have hadd := dilationUpperBound_add_le ((-r) • g) (r • g)
-      rw [← add_smul, neg_add_cancel, zero_smul, dilationUpperBound_zero,
-        dilationUpperBound_smul (neg_pos.2 hr)] at hadd
-      linarith
-    · simp [dilationUpperBound_zero]
-    · exact (dilationUpperBound_smul hr g).symm.le
-  obtain ⟨φ, hφ₀, hφ⟩ := exists_extension_of_le_sublinear f₀ dilationUpperBound
-    (fun r hr f ↦ dilationUpperBound_smul hr f) dilationUpperBound_add_le h₀
+  -- The expected type fixes the module structure before `dilationUpperBound_smul` is checked;
+  -- without it, elaboration times out.
+  obtain ⟨φ, hφ, hφg⟩ : ∃ φ : (ℕ →ᵇ ℝ) →ₗ[ℝ] ℝ, (∀ f, φ f ≤ dilationUpperBound f) ∧
+      φ g = dilationUpperBound g :=
+    exists_linearMap_le_sublinear_apply_eq _ (fun r hr f ↦ dilationUpperBound_smul hr f)
+      dilationUpperBound_add_le g
   have hle {f : ℕ →ᵇ ℝ} {c : ℝ} (h : ∀ᶠ n in atTop, f n ≤ c) : φ f ≤ c :=
     (hφ f).trans (dilationUpperBound_le_of_eventually_le h)
   have hge {f : ℕ →ᵇ ℝ} {c : ℝ} (h : ∀ᶠ n in atTop, c ≤ f n) : c ≤ φ f := by
@@ -349,8 +330,7 @@ private theorem exists_isDilationInvariant_apply_eq_dilationUpperBound (g : ℕ 
     simp only [map_sub, map_neg, BoundedContinuousFunction.neg_dilate] at h₁ h₂
     simp only [mk₀_apply]
     linarith
-  · rw [mk₀_apply, (hφ₀ ⟨g, Submodule.mem_span_singleton_self g⟩)]
-    exact LinearPMap.mkSpanSingleton'_apply_self _ _ _ _
+  · rw [mk₀_apply, hφg]
 
 /-- **Existence of dilation-invariant generalized limits.** -/
 theorem exists_isDilationInvariant : ∃ ω : GeneralizedLimit, ω.IsDilationInvariant :=

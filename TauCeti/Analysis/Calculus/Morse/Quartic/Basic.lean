@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.Morse.IntervalBase
+public import TauCeti.Analysis.Calculus.Morse.IntervalBase.Basic
 public import TauCeti.Analysis.Calculus.Morse.Pi
+public import TauCeti.Data.SignType.Basic
 import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
@@ -18,7 +19,7 @@ whose linearization is `1` at `0` and `-2` at `±1`, so trajectories leave `0` a
 approach `±1` at rate `2`. Its flow `TauCeti.intervalBaseFlow 1`, trajectory
 `TauCeti.intervalBaseOrbit 1` from `0` to `1` and time coordinate
 `TauCeti.intervalBaseTimeCoordinate` on `(0, 1)` are developed in
-`TauCeti.Analysis.Calculus.Morse.IntervalBase`, for the base of a continuation, together with
+`TauCeti.Analysis.Calculus.Morse.IntervalBase.Basic`, for the base of a continuation, together with
 the facts about the whole interval `[-1, 1]` used here. For
 every `C`, the flow keeps `(-1, 1)` invariant and its lines are the only negative gradient
 trajectories staying in `[-1, 1]` (`TauCeti.eq_intervalBaseFlow_of_isIntegralCurve`), since the
@@ -54,8 +55,9 @@ trajectory from `p` to `q` exactly when, coordinatewise, either `p i = 0`, `y i 
 
 ## Main results
 
-* `TauCeti.isNondegenerateCriticalPoint_quarticWellSum_iff`, `TauCeti.morseIndex_quarticWellSum`:
-  the critical points of the separated sum and their indices.
+* `TauCeti.isNondegenerateCriticalPoint_quarticWellSum_iff`, `TauCeti.morseIndex_quarticWellSum`,
+  `TauCeti.morseIndex_quarticWellSum_signType`: the critical points of the separated sum and their
+  indices.
 * `TauCeti.hasDerivAt_quarticWellSumFlow`, `TauCeti.fderiv_quarticWellSum_apply`: the coordinatewise
   flow integrates the negative Euclidean gradient.
 * `TauCeti.tendsto_quarticWellSumFlow_atTop`, `TauCeti.tendsto_quarticWellSumFlow_atBot`,
@@ -212,6 +214,18 @@ theorem morseIndex_quarticWellSum {y : ι → ℝ} (hy : ∀ i, y i = -1 ∨ y i
   ext i
   rw [mem_ofPred_eq, mem_ofPred_eq, h]
   rcases hy i with h | h | h <;> rw [h] <;> norm_num
+
+open Finset in
+/-- The Morse index of the critical point `fun i ↦ (s i : ℝ)` of the Euclidean quartic is the
+number of zero coordinates of `s`. -/
+theorem morseIndex_quarticWellSum_signType (s : ι → SignType) :
+    morseIndex quarticWellSum (fun i ↦ (s i : ℝ)) = #{i | s i = 0} := by
+  rw [morseIndex_quarticWellSum fun i ↦ SignType.coe_eq_neg_one_or_eq_zero_or_eq_one (s i),
+    ← ncard_coe_finset]
+  congr 1
+  ext i
+  simp only [mem_ofPred_eq, coe_filter]
+  cases s i <;> simp
 
 /-- The coordinatewise flow through a point of the cube `[-1, 1]^ι` is an integral curve of the
 negative Euclidean gradient field `(-∇ (TauCeti.intervalBasePotential 1) (zᵢ))ᵢ` of the quartic,

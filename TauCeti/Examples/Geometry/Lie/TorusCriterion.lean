@@ -131,11 +131,10 @@ example : (B.cartanThreeForm hB).compLinearMap
       (lieMap (ContMDiffMonoidMorphism.inl (I := 𝓘(ℝ, SU2.lieAlgebra.toSubmodule))
         (I' := 𝓘(ℝ, SU2.lieAlgebra.toSubmodule)) (n := ∞) (G := GLSpecialUnitary (Fin 2) ℂ)
         (G' := GLSpecialUnitary (Fin 2) ℂ))).toLinearMap ≠ 0 ∧
-    ¬((ContMDiffMonoidMorphism.inl (I := 𝓘(ℝ, SU2.lieAlgebra.toSubmodule))
+    ¬(ContinuousMap.ofClass (ContMDiffMonoidMorphism.inl
+      (I := 𝓘(ℝ, SU2.lieAlgebra.toSubmodule))
       (I' := 𝓘(ℝ, SU2.lieAlgebra.toSubmodule)) (n := ∞) (G := GLSpecialUnitary (Fin 2) ℂ)
-      (G' := GLSpecialUnitary (Fin 2) ℂ) :
-        C(GLSpecialUnitary (Fin 2) ℂ, GLSpecialUnitary (Fin 2) ℂ × GLSpecialUnitary (Fin 2) ℂ)
-        ).Nullhomotopic) := by
+      (G' := GLSpecialUnitary (Fin 2) ℂ))).Nullhomotopic := by
   -- The projection to the factor undoes the inclusion on Lie algebras, so its differential is
   -- injective.
   have hinj : Function.Injective (lieMap (ContMDiffMonoidMorphism.inl
@@ -153,11 +152,10 @@ example : (B.cartanThreeForm hB).compLinearMap
       (lieMap (ContMDiffMonoidMorphism.inr (I := 𝓘(ℝ, SU2.lieAlgebra.toSubmodule))
         (I' := 𝓘(ℝ, SU2.lieAlgebra.toSubmodule)) (n := ∞) (G := GLSpecialUnitary (Fin 2) ℂ)
         (G' := GLSpecialUnitary (Fin 2) ℂ))).toLinearMap ≠ 0 ∧
-    ¬((ContMDiffMonoidMorphism.inr (I := 𝓘(ℝ, SU2.lieAlgebra.toSubmodule))
+    ¬(ContinuousMap.ofClass (ContMDiffMonoidMorphism.inr
+      (I := 𝓘(ℝ, SU2.lieAlgebra.toSubmodule))
       (I' := 𝓘(ℝ, SU2.lieAlgebra.toSubmodule)) (n := ∞) (G := GLSpecialUnitary (Fin 2) ℂ)
-      (G' := GLSpecialUnitary (Fin 2) ℂ) :
-        C(GLSpecialUnitary (Fin 2) ℂ, GLSpecialUnitary (Fin 2) ℂ × GLSpecialUnitary (Fin 2) ℂ)
-        ).Nullhomotopic) := by
+      (G' := GLSpecialUnitary (Fin 2) ℂ))).Nullhomotopic := by
   -- The projection to the factor undoes the inclusion on Lie algebras, so its differential is
   -- injective.
   have hinj : Function.Injective (lieMap (ContMDiffMonoidMorphism.inr

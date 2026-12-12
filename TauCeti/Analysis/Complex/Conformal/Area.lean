@@ -10,6 +10,9 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import TauCeti.Analysis.Calculus.FDeriv.Inv
+import TauCeti.Analysis.Calculus.TangentCone.Basic
+import TauCeti.Analysis.Complex.EvenReflection
+import TauCeti.Analysis.Complex.UpperHalfPlane.Holomorphic
 import TauCeti.Analysis.Complex.Determinant
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Field.Inversion
@@ -100,6 +103,11 @@ because that is what Mathlib's versions of them ask for.
 * `TauCeti.integrableOn_norm_fderiv_comp_inv_apply_one_sq` — for a solution of the
   Cauchy--Riemann equation `∂ₜu = J(u) ∂ₛu` with `‖J‖` bounded along it, integrability of
   `‖∂ₛu‖ ^ 2` outside a disc gives integrability of the same density for `w ↦ u w⁻¹` near `0`.
+* `TauCeti.integrableOn_norm_fderivWithin_comp_neg_inv_apply_one_sq` — the same on the closed upper
+  half-plane, with derivatives within it, in the coordinate `w = -z⁻¹`: the map `w ↦ -w⁻¹`
+  preserves the closed upper half-plane (`TauCeti.im_neg_inv_nonneg`), and integrability of
+  `‖∂ₛu‖ ^ 2` on the half-plane outside a disc gives integrability of the same density for
+  `w ↦ u (-w⁻¹)` on a half-disc about `0`.
 
 ## References
 
@@ -402,5 +410,63 @@ theorem integrableOn_norm_fderiv_comp_inv_apply_one_sq [CompleteSpace E] {u : �
     exact pow_le_pow_left₀ (norm_nonneg _)
       (by simpa using (fderiv ℝ (fun w ↦ u w⁻¹) w).le_opNorm (1 : ℂ)) 2
   exact hD1.congr_set_ae (sdiff_null_ae_eq_self (measure_singleton 0)).symm
+
+/-! ### The coordinate `-z⁻¹` on the closed upper half-plane -/
+
+/-- **The energy near the end of a half-plane is the energy of the map read in the coordinate
+`w = -z⁻¹` near zero**, up to a constant. For a `C¹` solution of
+`∂ₜu = J(u) ∂ₛu` on `{0 ≤ im z} ∩ {‖z‖ > R}`, with derivatives within the closed upper half-plane
+and `‖J‖ ≤ M` along it, the map `w ↦ u (-w⁻¹)` has integrable energy density on the half-disc
+`{0 ≤ im w} ∩ B(0, R⁻¹)` whenever `u` has integrable energy density on `{0 ≤ im z} ∩ {‖z‖ > R}`. -/
+theorem integrableOn_norm_fderivWithin_comp_neg_inv_apply_one_sq {u : ℂ → E}
+    {J : E → E →L[ℝ] E} {R M : ℝ}
+    (hu : ContDiffOn ℝ 1 u ({z | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ))
+    (hCR : ∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ,
+      fderivWithin ℝ u {z | 0 ≤ z.im} z I = J (u z) (fderivWithin ℝ u {z | 0 ≤ z.im} z 1))
+    (hM : ∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ, ‖J (u z)‖ ≤ M)
+    (henergy : IntegrableOn (fun z ↦ ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2)
+      ({z | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ)) :
+    IntegrableOn (fun w ↦ ‖fderivWithin ℝ (fun w ↦ u (-w⁻¹)) {z | 0 ≤ z.im} w 1‖ ^ 2)
+      ({z | 0 ≤ z.im} ∩ ball 0 R⁻¹) := by
+  set H : Set ℂ := {z | 0 ≤ z.im}
+  set S : Set ℂ := H ∩ (closedBall 0 R)ᶜ
+  set D : Set ℂ := H ∩ (ball 0 R⁻¹ \ {0})
+  have hHm : MeasurableSet H := (isClosed_le continuous_const continuous_im).measurableSet
+  have hSm : MeasurableSet S := hHm.inter isClosed_closedBall.isOpen_compl.measurableSet
+  have hDm : MeasurableSet D := hHm.inter (measurableSet_ball.diff (measurableSet_singleton 0))
+  have hDS := mapsTo_neg_inv_inter_ball_diff_singleton R
+  -- By the Cauchy–Riemann equation, `‖du‖ ≤ (1 + M) ‖∂ₛu‖` on `S`.
+  have hfull : IntegrableOn (fun z ↦ ‖fderivWithin ℝ u H z‖ ^ 2) S := by
+    refine (henergy.const_mul ((1 + M) ^ 2)).mono'
+      (((continuousOn_fderivWithin_setOfPred_le_im_inter isClosed_closedBall.isOpen_compl hu
+        (by norm_num)).norm.pow 2).aestronglyMeasurable hSm)
+      (ae_restrict_of_forall_mem hSm fun z hz ↦ ?_)
+    rw [norm_pow, norm_norm, ← mul_pow]
+    exact pow_le_pow_left₀ (norm_nonneg _)
+      ((fderivWithin ℝ u H z).norm_le_of_apply_I_eq (hCR z hz) (hM z hz) le_rfl) 2
+  -- The change of variables `z = -w⁻¹`, whose derivative is `(w ^ 2)⁻¹`.
+  have himage : IntegrableOn
+      (fun w ↦ ‖deriv (fun w : ℂ ↦ -w⁻¹) w‖ ^ 2 • ‖fderivWithin ℝ u H (-w⁻¹)‖ ^ 2) D :=
+    (integrableOn_image_iff_integrableOn_norm_deriv_sq_smul
+      (fun w (hw : w ∈ D) ↦ (hasDerivAt_neg_inv hw.2.2).differentiableAt) hDm
+      (fun a _ b _ h ↦ inv_injective (neg_injective h)) _).1 (hfull.mono_set hDS.image_subset)
+  -- The derivative of the inverted map is that of `u` precomposed with multiplication by
+  -- `(w ^ 2)⁻¹`.
+  have hv : ContDiffOn ℝ 1 (fun w ↦ u (-w⁻¹)) D := hu.comp_neg_inv_inter_ball_diff_singleton
+  have hD1 : IntegrableOn (fun w ↦ ‖fderivWithin ℝ (fun w ↦ u (-w⁻¹)) H w 1‖ ^ 2) D := by
+    refine himage.mono' ((((continuousOn_fderivWithin_setOfPred_le_im_inter
+      (isOpen_ball.sdiff isClosed_singleton) hv (by norm_num)).clm_apply
+        continuousOn_const).norm.pow 2).aestronglyMeasurable hDm)
+      (ae_restrict_of_forall_mem hDm fun w hw ↦ ?_)
+    rw [norm_pow, norm_norm, fderivWithin_comp_neg_inv_apply hw.2.2
+      ((hu.differentiableOn (by norm_num)).differentiableWithinAt_setOf_im_nonneg_neg_inv hw)
+      (fun _ hz ↦ im_neg_inv_nonneg.2 hz) (uniqueDiffOn_setOfPred_le_im 0 w hw.1), mul_one,
+      (hasDerivAt_neg_inv hw.2.2).deriv, smul_eq_mul, ← mul_pow]
+    refine pow_le_pow_left₀ (norm_nonneg _) ?_ 2
+    exact ((fderivWithin ℝ u H (-w⁻¹)).le_opNorm _).trans_eq (mul_comm _ _)
+  -- The puncture is a null set.
+  refine hD1.congr_set_ae ?_
+  rw [show D = (H ∩ ball 0 R⁻¹) \ {0} from (inter_sdiff_assoc _ _ _).symm]
+  exact (sdiff_null_ae_eq_self (measure_singleton 0)).symm
 
 end TauCeti

@@ -159,14 +159,15 @@ private theorem HasDetectedCupProduct.le_lsCupLength [Nontrivial R] {m : ℕ}
 private theorem HasDetectedCupProduct.of_homeomorph {Y : Type u} [TopologicalSpace Y]
     (e : X ≃ₜ Y) {m : ℕ} (h : HasDetectedCupProduct Y R m) : HasDetectedCupProduct X R m := by
   obtain ⟨d, c, y, hc, hy⟩ := h
-  refine ⟨d, TopCat.singularCohomologyMap (TopCat.ofHom (e : C(X, Y))) d c,
+  refine ⟨d, TopCat.singularCohomologyMap (TopCat.ofHom e.toContinuousMap) d c,
     ((singularHomologyFunctor (ModuleCat.{u} R) d).obj (𝟙_ (ModuleCat.{u} R))).map
-      (TopCat.ofHom (e.symm : C(Y, X))) y, hc.map (e : C(X, Y)), ?_⟩
-  have hid : TopCat.ofHom (e.symm : C(Y, X)) ≫ TopCat.ofHom (e : C(X, Y)) = 𝟙 (TopCat.of Y) := by
+      (TopCat.ofHom e.symm.toContinuousMap) y, hc.map e.toContinuousMap, ?_⟩
+  have hid :
+      TopCat.ofHom e.symm.toContinuousMap ≫ TopCat.ofHom e.toContinuousMap = 𝟙 (TopCat.of Y) := by
     ext; simp
   have key : ((singularHomologyFunctor (ModuleCat.{u} R) d).obj (𝟙_ (ModuleCat.{u} R))).map
-      (TopCat.ofHom (e.symm : C(Y, X))) ≫ (TopCat.of X).singularKronecker R d
-        (TopCat.singularCohomologyMap (TopCat.ofHom (e : C(X, Y))) d c) =
+      (TopCat.ofHom e.symm.toContinuousMap) ≫ (TopCat.of X).singularKronecker R d
+        (TopCat.singularCohomologyMap (TopCat.ofHom e.toContinuousMap) d c) =
       (TopCat.of Y).singularKronecker R d c := by
     rw [TopCat.singularKronecker_naturality, ← Category.assoc, ← Functor.map_comp, hid,
       CategoryTheory.Functor.map_id, Category.id_comp]

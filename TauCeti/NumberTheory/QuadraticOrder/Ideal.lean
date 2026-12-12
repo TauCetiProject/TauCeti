@@ -22,6 +22,9 @@ a positive rational element and an element with positive imaginary coordinate. T
 generators support normalization of proper fractional ideals to the ideals of primitive binary
 quadratic forms. The multiplier criterion below identifies the order of such a two-generator
 ideal from a primitive quadratic relation, supplying the order calculation in that normalization.
+Its arithmetic core is `QuadraticAlgebra.exists_int_eq_add_mul_of_mul_eq_add_mul`: if `τ` has
+nonzero imaginary part and satisfies a primitive relation `a τ² = b τ + e`, an element
+`x = m + n τ` with `x τ ∈ ℤ + ℤ τ` lies in `ℤ + ℤ (a τ)`.
 -/
 
 public section
@@ -164,7 +167,6 @@ theorem forall_mul_mem_iff_exists_int_coefficients (D : ℤ) [Fact (¬ IsSquare 
         n • ((a : QuadraticAlgebra ℚ (D : ℚ) 0) * τ) := by
   constructor
   · intro hx
-    obtain ⟨u, v, w, huvw⟩ := hprim
     have hqK : (q : QuadraticAlgebra ℚ (D : ℚ) 0) ≠ 0 := by exact_mod_cast hq
     -- Read the integral coordinates of the multiplier on the two lattice generators.
     have hqI : (q : QuadraticAlgebra ℚ (D : ℚ) 0) ∈ I := (hgen _).mpr ⟨1, 0, by simp⟩
@@ -180,34 +182,7 @@ theorem forall_mul_mem_iff_exists_int_coefficients (D : ℤ) [Fact (¬ IsSquare 
         (s : QuadraticAlgebra ℚ (D : ℚ) 0) * τ := by
       apply mul_right_cancel₀ hqK
       linear_combination -hs
-    have hmain : ((m * a + n * b - s * a : ℤ) : QuadraticAlgebra ℚ (D : ℚ) 0) * τ +
-        ((n * e - r * a : ℤ) : QuadraticAlgebra ℚ (D : ℚ) 0) = 0 := by
-      push_cast
-      linear_combination (a : QuadraticAlgebra ℚ (D : ℚ) 0) * hx₂ -
-        (a : QuadraticAlgebra ℚ (D : ℚ) 0) * τ * hx₁ -
-        (n : QuadraticAlgebra ℚ (D : ℚ) 0) * hrel
-    -- Comparing imaginary and rational coordinates gives the two integral relations.
-    have him := congrArg QuadraticAlgebra.im hmain
-    have h₁ : m * a + n * b - s * a = 0 := by
-      apply Int.cast_injective (α := ℚ)
-      exact (mul_eq_zero.mp (by simpa using him)).resolve_right hτim
-    have hre := congrArg QuadraticAlgebra.re hmain
-    have h₂ : n * e - r * a = 0 := by
-      apply Int.cast_injective (α := ℚ)
-      simpa [h₁] using hre
-    have hnb : n * b = (s - m) * a := by linear_combination h₁
-    have hne : n * e = r * a := by linear_combination h₂
-    -- Primitivity forces the second multiplier coordinate to be divisible by a.
-    have hn : n = (u * n + v * (s - m) + w * r) * a := by
-      linear_combination -n * huvw + v * hnb + w * hne
-    refine ⟨m, u * n + v * (s - m) + w * r, ?_⟩
-    rw [hx₁]
-    simp only [zsmul_eq_mul, mul_one]
-    have hnK : (n : QuadraticAlgebra ℚ (D : ℚ) 0) =
-        ((u * n + v * (s - m) + w * r : ℤ) : QuadraticAlgebra ℚ (D : ℚ) 0) * a := by
-      exact_mod_cast hn
-    push_cast at hnK ⊢
-    linear_combination τ * hnK
+    exact ⟨m, exists_int_eq_add_mul_of_mul_eq_add_mul hτim hrel hprim hx₁ hx₂⟩
   · rintro ⟨m, n, rfl⟩ z hz
     -- The primitive quadratic relation proves stability for every integral combination.
     obtain ⟨r, s, rfl⟩ := (hgen z).mp hz

@@ -26,7 +26,7 @@ This file deduces Katz–Mazur 2.5.1 from the relative rigidity lemma
 `E.structureMap : E.carrier ⟶ S` is smooth (hence flat), proper, and geometrically integral
 (`EllipticCurveGeom.geometricallyIntegral_structureMap`), and satisfies
 `E.structureMap_* 𝒪_E = 𝒪_S` (`EllipticCurveGeom.isIso_structureMap_app`). The result holds more
-generally for any morphism from `E` to a separated, locally of finite type group scheme over `S`
+generally for any morphism from `E` to a separated group scheme over `S`
 (`EllipticCurveGeom.isMonHom_of_zero_comp`).
 
 Applying the same rigidity theorem to the identity of `E` shows that the group law
@@ -49,7 +49,7 @@ independent of the Bosma–Lenstra Weierstrass charts used to construct them.
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isMonHom_of_zero_comp`: any morphism from `E` to a
-  separated locally finite type group scheme `B` over `S` preserving the identity section satisfies
+  separated group scheme `B` over `S` preserving the identity section satisfies
   `IsMonHom`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isMonHom_homMk_of_mapsZero`,
   `TauCeti.AlgebraicGeometry.EllipticCurveGeom.existsUnique_hom_of_mapsZero`: **Katz–Mazur 2.5.1**
@@ -95,11 +95,11 @@ private instance (E : EllipticCurveGeom S) :
 /-! ### Katz–Mazur 2.5.1: pointed morphisms are homomorphisms -/
 
 /-- **Pointed morphisms from an elliptic curve to a group scheme are homomorphisms.** Let `E` be an
-elliptic curve over `S` and `B` a separated, locally of finite type group scheme over `S`. Any
+elliptic curve over `S` and `B` a separated group scheme over `S`. Any
 morphism `f : Over.mk E.structureMap ⟶ B` over `S` sending `E.zero` to the identity section of `B`
 is a homomorphism of group schemes. -/
 theorem isMonHom_of_zero_comp {B : Over S} [GrpObj B]
-    [IsSeparated B.hom] [LocallyOfFiniteType B.hom]
+    [IsSeparated B.hom]
     (f : Over.mk E.structureMap ⟶ B) (h0 : E.zero ≫ f.left = η[B].left) :
     IsMonHom f :=
   isMonHom_of_one_hom_of_flat (fun V ↦ E.isIso_structureMap_app V.val) f

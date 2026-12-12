@@ -97,9 +97,7 @@ variable (A S T) in
 /-- Exchanging the two factors of a completed tensor product of Huber pairs is a quotient mapping
 of Huber pairs. -/
 theorem isQuotientMapping_commHom :
-    (commHom A S T).IsQuotientMapping := by
-  refine Hom.isQuotientMapping_of_comp_eq_id (g := commHom A T S) ?_ (commHom_comp_commHom A T S)
-  rw [toRingHom_commHom, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
-  exact (CompletedTensor.isHomeomorph_comm A B C).isOpenQuotientMap
+    (commHom A S T).IsQuotientMapping :=
+  Hom.isQuotientMapping_of_comp_eq_id (commHom_comp_commHom A T S)
 
 end TauCeti.Huber.Pair.completedTensor

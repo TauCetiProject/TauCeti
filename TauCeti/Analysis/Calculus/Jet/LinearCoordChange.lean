@@ -10,7 +10,10 @@ public import TauCeti.Analysis.Calculus.ContDiff.ContinuousMultilinearMap
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.Parametric
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.SymmetricFinite
 public import TauCeti.Analysis.Calculus.Jet.Equivalence
+public import TauCeti.Analysis.Calculus.Jet.HigherOrder
 public import TauCeti.Analysis.Calculus.Jet.Realization
+
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
 # Coordinate changes of finite jets of vector bundle sections
@@ -51,6 +54,10 @@ otherwise.
   jets.
 * `TauCeti.linearJetCoordChange_truncate`: coordinate changes commute with truncation.
 * `TauCeti.linearJetCoordChange_congr`: they depend only on the germs of `h` and `g`.
+* `TauCeti.linearJetCoordChange_eq_jetCoordChange`: on symmetric jets, the coordinate change is
+  the higher-order chain rule `TauCeti.jetCoordChange` along the fibre map `(z, v) ↦ g z v`.
+* `TauCeti.linearJetCoordChange_single_last`: jets with only a top component transform
+  tensorially, `A ↦ g x ∘ A ∘ (Dh(x) × ⋯ × Dh(x))`.
 * `ContDiffAt.linearJetCoordChange`, `ContDiffOn.linearJetCoordChange`: they are smooth in the
   base point, as continuous linear maps.
 
@@ -262,6 +269,73 @@ theorem linearJetCoordChange_truncate {r r' : ℕ} (hr : r' ≤ r) {h : E' → E
     rw [Fin.val_castLE]
     exact natCast_val_le i
   exact linearJetCoordChange_apply _ (hh.of_le hi) (hg.of_le hi) A
+
+/-! ### Linear and nonlinear coordinate changes of jets -/
+
+/-- **Linear coordinate changes are the higher-order chain rule.** On a symmetric tuple, the
+coordinate change of jets along `h` and a linear change of fibre coordinates `g`
+(`TauCeti.linearJetCoordChange`) is the coordinate change `TauCeti.jetCoordChange` along `h` and
+the fibre map `(z, v) ↦ g z v`, as soon as `h` and `g` are `C^r` at `x`. -/
+theorem linearJetCoordChange_eq_jetCoordChange [CharZero 𝕜] {r : ℕ} {h : E' → E}
+    {g : E' → F →L[𝕜] G} {x : E'} (hh : ContDiffAt 𝕜 r h x) (hg : ContDiffAt 𝕜 r g x)
+    {A : (i : Fin (r + 1)) → E [×i.val]→L[𝕜] F} (hA : A ∈ symmetricJets 𝕜 E F r) :
+    linearJetCoordChange r h g x A = jetCoordChange r h (fun p : E' × F ↦ g p.1 p.2) x A := by
+  -- Both sides are the jet at `x` of `z ↦ g z (P (h z))` for the Taylor polynomial `P` of `A`,
+  -- whose jet at `h x` is `A` itself since `A` is symmetric.
+  have hP := contDiff_finiteJetPolynomial (n := ω) r A (h x)
+  have hA' : (fun i : Fin (r + 1) ↦ iteratedFDeriv 𝕜 i.val (finiteJetPolynomial r A (h x)) (h x)) =
+      A :=
+    funext fun i ↦ iteratedFDeriv_finiteJetPolynomial_self r A (h x) i (mem_symmetricJets.1 hA i)
+  have hg' : ContDiffAt 𝕜 r (fun p : E' × F ↦ g p.1 p.2)
+      (x, finiteJetPolynomial r A (h x) (h x)) :=
+    (hg.comp _ contDiffAt_fst).clm_apply contDiffAt_snd
+  have hL := linearJetCoordChange_iteratedFDeriv hP.contDiffAt le_top hh hg
+  have hN := jetCoordChange_iteratedFDeriv hh (hP.contDiffAt.of_le le_top) hg'
+  rw [hA'] at hL hN
+  exact hL.trans hN.symm
+
+/-- **Coordinate changes of top-order jets are tensorial.** If `h` and `g` are `C^r` at `x`, the
+coordinate change of jets takes the tuple whose only component is a symmetric map `A` of top
+order `r` to the tuple whose only component is `g x ∘ A ∘ (Dh(x) × ⋯ × Dh(x))`: no lower-order
+terms appear, and the top component transforms by the derivatives at `x` alone. -/
+theorem linearJetCoordChange_single_last [CharZero 𝕜] {r : ℕ} {h : E' → E}
+    {g : E' → F →L[𝕜] G} {x : E'} (hh : ContDiffAt 𝕜 r h x) (hg : ContDiffAt 𝕜 r g x)
+    {A : E [×r]→L[𝕜] F} (hA : ∀ (v : Fin r → E) (σ : Perm (Fin r)), A (v ∘ σ) = A v) :
+    linearJetCoordChange r h g x
+        (Pi.single (M := fun i : Fin (r + 1) ↦ E [×i.val]→L[𝕜] F) (Fin.last r) A) =
+      Pi.single (M := fun i : Fin (r + 1) ↦ E' [×i.val]→L[𝕜] G) (Fin.last r)
+        ((g x).compContinuousMultilinearMap (A.compContinuousLinearMap fun _ ↦ fderiv 𝕜 h x)) := by
+  set T := Pi.single (M := fun i : Fin (r + 1) ↦ E [×i.val]→L[𝕜] F) (Fin.last r) A
+  have hT : T ∈ symmetricJets 𝕜 E F r := (single_mem_symmetricJets_iff (Fin.last r)).2 hA
+  funext i
+  rcases Nat.eq_zero_or_pos r with rfl | hr
+  · -- For `r = 0` the only order is the top order, where both sides are `g x (A 0)`.
+    obtain rfl : i = 0 := Fin.ext (by omega)
+    ext v
+    exact (linearJetCoordChange_apply_zero 0 h g x T v).trans
+      (congrArg (fun w ↦ g x (A w)) (Subsingleton.elim _ _))
+  have h0 : (0 : Fin (r + 1)) ≠ Fin.last r := Fin.ne_of_val_ne (by simp; omega)
+  rcases Nat.eq_zero_or_pos i.val with hi | hi
+  · -- In order zero only the value `g x (T 0 0) = 0` remains.
+    obtain rfl : i = 0 := Fin.ext hi
+    ext v
+    refine (linearJetCoordChange_apply_zero r h g x T v).trans ?_
+    simp only [T, Pi.single_eq_of_ne h0]
+    exact (g x).map_zero
+  · -- In positive order the nonlinear terms of the chain rule cancel against the zero jet.
+    have hsub := jetCoordChange_sub_of_eq_lt h (fun p : E' × F ↦ g p.1 p.2) x (j₁ := T)
+      (j₂ := 0) hi fun k hk ↦ Pi.single_eq_of_ne (Fin.ne_of_lt (hk.trans_le i.is_le)) _
+    rw [jetCoordChange_clm_apply_zero hh hg, Pi.zero_apply, Pi.zero_apply, sub_zero, sub_zero,
+      fderiv_clm_apply_comp_inr (hg.differentiableAt (by exact_mod_cast hr.ne'))] at hsub
+    rw [linearJetCoordChange_eq_jetCoordChange hh hg hT, hsub]
+    by_cases hil : i = Fin.last r
+    · subst hil
+      simp only [T, Pi.single_eq_same]
+      -- The two sides only differ in the index type `Fin (Fin.last r).val`, which is `Fin r`.
+      rfl
+    · simp only [T, Pi.single_eq_of_ne hil]
+      ext v
+      simp
 
 end TauCeti
 

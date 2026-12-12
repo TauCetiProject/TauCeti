@@ -148,9 +148,10 @@ private theorem coeff_sub_expansionPartialSumAlong_pow_eq_zero (hF : F.IsPTypica
         · exact hle (he.le.trans (Nat.pow_le_pow_right hp.pos hj))
         · exact (not_le_of_gt hk)
             ((Nat.pow_le_pow_right hp.pos (Nat.succ_le_of_lt hj)).trans he.ge)
-      exact IsPTypical.coeff_eq_zero_of_forall_lt
-        (hγ.sub (isPTypical_expansionPartialSumAlong_pow hF hp γ (n + 1))) hunit hpower
-        fun i hi ↦ ihk i hi (hi.trans hk)
+      exact IsPTypical.coeff_eq_zero_of_forall_lt ((F.mem_pTypicalCurveSubgroup p _).mp <|
+        sub_mem (by simpa using hγ)
+          (by simpa using isPTypical_expansionPartialSumAlong_pow hF hp γ (n + 1)))
+        hunit hpower fun i hi ↦ ihk i hi (hi.trans hk)
 
 /-- **`p`-typical curves are sums of `p`-power monomials.** On a `p`-typical law over a ring in
 which every prime `q ≠ p` is invertible, a `p`-typical curve `γ` agrees below degree `p ^ n` with
@@ -197,16 +198,17 @@ terms outside the degrees `p ^ i` vanish. -/
 private theorem isPTypical_sum_monomialCurve (hF : F.IsPTypical p) (hp : p.Prime) (c : ℕ → R)
     (N : ℕ) (hc : ∀ j < N, (∀ k, j + 1 ≠ p ^ k) → c (j + 1) = 0) :
     (∑ j ∈ range N, F.monomialCurve (j + 1) j.succ_ne_zero (c (j + 1))).IsPTypical p := by
-  refine IsPTypical.sum _ fun j hj ↦ ?_
+  rw [← mem_pTypicalCurveSubgroup]
+  refine sum_mem fun j hj ↦ ?_
   by_cases hpow : ∃ k, j + 1 = p ^ k
   · obtain ⟨k, hk⟩ := hpow
     have h : F.monomialCurve (j + 1) j.succ_ne_zero (c (j + 1)) =
         F.monomialCurve (p ^ k) (pow_ne_zero k hp.ne_zero) (c (j + 1)) :=
       Curve.ext (by simp [hk])
-    rw [h]
+    rw [h, mem_pTypicalCurveSubgroup]
     exact hF.monomialCurve_pow hp k _
   · rw [hc j (mem_range.mp hj) fun k hk ↦ hpow ⟨k, hk⟩, monomialCurve_zero]
-    exact IsPTypical.zero p
+    exact zero_mem _
 
 /-- Below degree `p ^ N`, a finite formal-group sum of monomial curves whose terms outside the
 degrees `p ^ i` vanish is the formal-group sum of its terms in the degrees `p ^ i`, `i < N`. -/
@@ -256,7 +258,8 @@ theorem IsPTypical.expansionCoeff_eq_zero (hF : F.IsPTypical p) (hp : p.Prime)
     have hs := isPTypical_sum_monomialCurve hF hp γ.expansionCoeff n
       fun j hj hpow ↦ ih (j + 1) (by omega) hpow
     rw [expansionCoeff_add_one_eq_coeff_sub_sum]
-    refine (hγ.sub hs).coeff_eq_zero_of_forall_lt hunit hn fun i hi ↦ ?_
+    refine ((F.mem_pTypicalCurveSubgroup p _).mp <| sub_mem (by simpa using hγ)
+      (by simpa using hs)).coeff_eq_zero_of_forall_lt hunit hn fun i hi ↦ ?_
     rw [coeff_sub_congr (fun j hj ↦
         (γ.coeff_sum_expansionCoeff (hj.trans (Nat.lt_succ_iff.mp hi))).symm) (fun _ _ ↦ rfl),
       sub_self, toPowerSeries_zero, map_zero]

@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Reproducing
 import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.InnerProductSpace.LinearCombination
+import TauCeti.Analysis.InnerProductSpace.OrthonormalSplitting
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
 # Kolmogorov decomposition of a positive-definite kernel
@@ -23,6 +25,8 @@ kernel whose `(a, b)` entry is multiplication by `K a b` on the one-dimensional 
 The span of the kernel vectors is dense, so this is the minimal Kolmogorov decomposition rather
 than an arbitrary realization.  Its universal property gives a unique linear isometry into any
 other realization, and a linear isometric equivalence when that realization is also minimal.
+Projection onto the closed span of kernel sections preserves the values at their centres and
+is the unique element of least norm among those with the same centre values.
 
 The completion and reproducing-kernel construction are Mathlib's `RKHS.OfKernel`; this file
 supplies the scalar-kernel bridge and its characteristic API.
@@ -35,12 +39,17 @@ supplies the scalar-kernel bridge and its characteristic API.
 * `Matrix.PosSemidef.KolmogorovSpace`: the canonical Hilbert space.
 * `Matrix.PosSemidef.kolmogorovFeature`: its canonical feature map.
 * `Matrix.PosSemidef.inner_kolmogorovFeature`: the Kolmogorov identity.
+* `Matrix.PosSemidef.inner_kolmogorovFeature_left`: the reproducing property.
 * `Matrix.PosSemidef.continuous_kolmogorovFeature`: the feature map of a jointly continuous
   kernel is continuous.
 * `Matrix.PosSemidef.kolmogorovFeature_dense`: minimality of the decomposition.
 * `Matrix.PosSemidef.kolmogorovIsometry`: the universal comparison isometry.
 * `Matrix.PosSemidef.kolmogorovEquiv`: equivalence with any other minimal
   realization.
+* `Matrix.PosSemidef.starProjection_apply_center`: projection preserves centre values.
+* `Matrix.PosSemidef.norm_starProjection_le_of_forall_apply_eq` and
+  `Matrix.PosSemidef.eq_starProjection_of_forall_apply_eq_of_norm_le`: the unique minimum-norm
+  property of projection onto the kernel sections.
 
 ## References
 
@@ -139,7 +148,6 @@ noncomputable def kolmogorovFeature (hK : Matrix.PosSemidef K) (a : α) :
 
 /-- **Kolmogorov identity.** Inner products of the canonical feature vectors recover the
 original kernel. -/
-@[simp]
 theorem inner_kolmogorovFeature (hK : Matrix.PosSemidef K) (a b : α) :
     ⟪kolmogorovFeature hK a, kolmogorovFeature hK b⟫_𝕜 = K a b := by
   have hsymm (x y : α) : conj (K x y) = K y x := by
@@ -151,12 +159,34 @@ theorem inner_kolmogorovFeature (hK : Matrix.PosSemidef K) (a b : α) :
     RKHS.OfKernel.kernel_ofKernel]
   simp [hsymm]
 
+/-- **Reproducing property.** Pairing a canonical feature vector with a vector `f` of the
+Kolmogorov space evaluates `f`, regarded as a function, at the corresponding point. -/
+@[simp]
+theorem inner_kolmogorovFeature_left (hK : Matrix.PosSemidef K) (a : α)
+    (f : KolmogorovSpace hK) : ⟪kolmogorovFeature hK a, f⟫_𝕜 = f a := by
+  let : Fact (positiveDefiniteKernelOperator K).PosSemidef :=
+    ⟨posSemidef_positiveDefiniteKernelOperator hK⟩
+  rw [kolmogorovFeature, RKHS.kerFun_inner]
+  simp
+
+/-- As a function, the canonical feature vector at `a` is the kernel section `b ↦ K b a`. -/
+@[simp]
+theorem kolmogorovFeature_apply (hK : Matrix.PosSemidef K) (a b : α) :
+    kolmogorovFeature hK a b = K b a := by
+  rw [← inner_kolmogorovFeature_left, inner_kolmogorovFeature]
+
 /-- The squared norm of a canonical feature vector is the real part of the corresponding
 diagonal kernel value. -/
 @[simp]
 theorem norm_kolmogorovFeature_sq (hK : Matrix.PosSemidef K) (a : α) :
     ‖kolmogorovFeature hK a‖ ^ 2 = RCLike.re (K a a) := by
   rw [← inner_self_eq_norm_sq (𝕜 := 𝕜), inner_kolmogorovFeature hK]
+
+/-- The norm of a canonical feature vector is the square root of the real part of the
+corresponding diagonal kernel value. -/
+theorem norm_kolmogorovFeature (hK : Matrix.PosSemidef K) (a : α) :
+    ‖kolmogorovFeature hK a‖ = √(RCLike.re (K a a)) := by
+  rw [← norm_kolmogorovFeature_sq hK, Real.sqrt_sq (norm_nonneg _)]
 
 /-- The squared distance between two canonical feature vectors, expressed entirely in terms of
 the original kernel. -/
@@ -314,6 +344,70 @@ theorem kolmogorovEquiv_apply {E : Type w} [NormedAddCommGroup E]
     kolmogorovEquiv hK φ hφ hφdense (kolmogorovFeature hK a) = φ a := by
   rw [kolmogorovEquiv, LinearIsometryEquiv.coe_ofSurjective]
   exact kolmogorovIsometry_apply hK φ hφ a
+
+/-! ### Projection onto the kernel sections has the least norm -/
+
+section MinimalNorm
+
+variable {ι : Type*}
+
+open Set
+open scoped InnerProductSpace
+
+/-- Projection onto the closed span of the kernel sections preserves every centre value,
+for arbitrary centre indices and without a Gram-matrix hypothesis. -/
+@[simp]
+theorem starProjection_apply_center (hK : Matrix.PosSemidef K)
+    (x : ι → α) (f : hK.KolmogorovSpace) (i : ι) :
+    ((Submodule.span 𝕜 (range fun j ↦
+      hK.kolmogorovFeature (x j))).topologicalClosure.starProjection f : hK.KolmogorovSpace)
+        (x i) = f (x i) := by
+  have hi : hK.kolmogorovFeature (x i) ∈
+      (Submodule.span 𝕜 (range fun j ↦ hK.kolmogorovFeature (x j))).topologicalClosure :=
+    Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨i, rfl⟩)
+  rw [← hK.inner_kolmogorovFeature_left, ← Submodule.inner_starProjection_left_eq_right,
+    Submodule.starProjection_eq_self_iff.2 hi, hK.inner_kolmogorovFeature_left]
+
+/-- Two elements of the native space that agree at the centres have the same orthogonal
+projection onto the closed span of the kernel sections at the centres. -/
+theorem starProjection_eq_of_forall_apply_eq
+    (hK : Matrix.PosSemidef K) (x : ι → α)
+    {f g : hK.KolmogorovSpace} (h : ∀ j, g (x j) = f (x j)) :
+    (Submodule.span 𝕜 (range fun j ↦
+        hK.kolmogorovFeature (x j))).topologicalClosure.starProjection g =
+      (Submodule.span 𝕜 (range fun j ↦
+        hK.kolmogorovFeature (x j))).topologicalClosure.starProjection f := by
+  rw [← sub_eq_zero, ← map_sub, Submodule.starProjection_apply_eq_zero_iff,
+    Submodule.orthogonal_closure, Submodule.mem_orthogonal_span_range_iff]
+  intro j
+  rw [inner_sub_right, hK.inner_kolmogorovFeature_left, hK.inner_kolmogorovFeature_left, h j,
+    sub_self]
+
+/-- **The projection has the least norm.** Among the elements `g` of the native space that
+agree with `f` at the centres, the orthogonal projection of `f` onto the closed span of the
+kernel sections at the centres has the least norm. -/
+theorem norm_starProjection_le_of_forall_apply_eq
+    (hK : Matrix.PosSemidef K) (x : ι → α)
+    {f g : hK.KolmogorovSpace} (h : ∀ j, g (x j) = f (x j)) :
+    ‖(Submodule.span 𝕜 (range fun j ↦
+      hK.kolmogorovFeature (x j))).topologicalClosure.starProjection f‖ ≤ ‖g‖ := by
+  rw [← hK.starProjection_eq_of_forall_apply_eq x h]
+  exact Submodule.norm_starProjection_apply_le _ g
+
+/-- **The minimum-norm projection is unique.** An element `g` of the native space that agrees
+with `f` at the centres and whose norm is at most that of the orthogonal projection of `f` onto
+the closed span of the kernel sections at the centres is that projection. -/
+theorem eq_starProjection_of_forall_apply_eq_of_norm_le
+    (hK : Matrix.PosSemidef K) (x : ι → α)
+    {f g : hK.KolmogorovSpace} (h : ∀ j, g (x j) = f (x j))
+    (hn : ‖g‖ ≤ ‖(Submodule.span 𝕜 (range fun j ↦
+      hK.kolmogorovFeature (x j))).topologicalClosure.starProjection f‖) :
+    g = (Submodule.span 𝕜 (range fun j ↦
+      hK.kolmogorovFeature (x j))).topologicalClosure.starProjection f := by
+  rw [← hK.starProjection_eq_of_forall_apply_eq x h] at hn ⊢
+  exact Submodule.eq_starProjection_of_norm_le _ hn
+
+end MinimalNorm
 
 end Matrix.PosSemidef
 

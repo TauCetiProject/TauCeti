@@ -348,7 +348,7 @@ theorem framedVortexModuliEquiv_translateFramedVortexModuli (a : ℂ)
     (q : MulAction.orbitRel.Quotient framedGaugeGroup (framedVortexSubMulAction 1 m)) :
     framedVortexModuliEquiv one_pos m (translateFramedVortexModuli a q) =
       (framedVortexModuliEquiv one_pos m q).map (· - a) :=
-  Quotient.inductionOn' q fun x ↦ by
+  Quotient.inductionOn q fun x ↦ by
     rw [translateFramedVortexModuli_mk, framedVortexModuliEquiv_mk, framedVortexModuliEquiv_mk,
       framedVortexDivisor_translateFramedVortex]
 
@@ -359,7 +359,7 @@ theorem framedVortexModuliEquiv_rotateFramedVortexModuli (u : Circle)
     (q : MulAction.orbitRel.Quotient framedGaugeGroup (framedVortexSubMulAction 1 m)) :
     framedVortexModuliEquiv one_pos m (rotateFramedVortexModuli u q) =
       (framedVortexModuliEquiv one_pos m q).map ((u : ℂ)⁻¹ * ·) :=
-  Quotient.inductionOn' q fun x ↦ by
+  Quotient.inductionOn q fun x ↦ by
     rw [rotateFramedVortexModuli_mk, framedVortexModuliEquiv_mk, framedVortexModuliEquiv_mk,
       framedVortexDivisor_rotateFramedVortex]
 
@@ -383,27 +383,27 @@ theorem rotateFramedVortexModuli_framedVortexModuliEquiv_symm (u : Circle) (D : 
 theorem translateFramedVortexModuli_zero
     (q : MulAction.orbitRel.Quotient framedGaugeGroup (framedVortexSubMulAction 1 m)) :
     translateFramedVortexModuli 0 q = q :=
-  Quotient.inductionOn' q fun x ↦ by simp
+  Quotient.inductionOn q fun x ↦ by simp
 
 @[simp]
 theorem translateFramedVortexModuli_translateFramedVortexModuli (a b : ℂ)
     (q : MulAction.orbitRel.Quotient framedGaugeGroup (framedVortexSubMulAction 1 m)) :
     translateFramedVortexModuli a (translateFramedVortexModuli b q) =
       translateFramedVortexModuli (a + b) q :=
-  Quotient.inductionOn' q fun x ↦ by simp
+  Quotient.inductionOn q fun x ↦ by simp
 
 @[simp]
 theorem rotateFramedVortexModuli_one
     (q : MulAction.orbitRel.Quotient framedGaugeGroup (framedVortexSubMulAction 1 m)) :
     rotateFramedVortexModuli 1 q = q :=
-  Quotient.inductionOn' q fun x ↦ by simp
+  Quotient.inductionOn q fun x ↦ by simp
 
 @[simp]
 theorem rotateFramedVortexModuli_rotateFramedVortexModuli (u v : Circle)
     (q : MulAction.orbitRel.Quotient framedGaugeGroup (framedVortexSubMulAction 1 m)) :
     rotateFramedVortexModuli u (rotateFramedVortexModuli v q) =
       rotateFramedVortexModuli (u * v) q :=
-  Quotient.inductionOn' q fun x ↦ by simp
+  Quotient.inductionOn q fun x ↦ by simp
 
 /-- The semidirect product law on the moduli space: rotating by `u` after translating by `a` is
 translating by `u⁻¹ a` after rotating by `u`. -/
@@ -411,7 +411,7 @@ theorem rotateFramedVortexModuli_translateFramedVortexModuli (u : Circle) (a : �
     (q : MulAction.orbitRel.Quotient framedGaugeGroup (framedVortexSubMulAction 1 m)) :
     rotateFramedVortexModuli u (translateFramedVortexModuli a q) =
       translateFramedVortexModuli ((u : ℂ)⁻¹ * a) (rotateFramedVortexModuli u q) :=
-  Quotient.inductionOn' q fun x ↦ by
+  Quotient.inductionOn q fun x ↦ by
     simp only [translateFramedVortexModuli_mk, rotateFramedVortexModuli_mk,
       rotateFramedVortex_translateFramedVortex]
 
@@ -420,7 +420,7 @@ translation by `a` fixes a point of the moduli space only for `a = 0`. -/
 theorem translateFramedVortexModuli_eq_self_iff (hm : 0 < m) (a : ℂ)
     (q : MulAction.orbitRel.Quotient framedGaugeGroup (framedVortexSubMulAction 1 m)) :
     translateFramedVortexModuli a q = q ↔ a = 0 :=
-  Quotient.inductionOn' q fun x ↦ by
+  Quotient.inductionOn q fun x ↦ by
     rw [translateFramedVortexModuli_mk, ← exists_framedGaugeGroup_smul_eq_translateFramedVortex_iff
       hm a x]
     exact Quotient.eq''.trans (MulAction.orbitRel_apply.trans MulAction.mem_orbit_iff)

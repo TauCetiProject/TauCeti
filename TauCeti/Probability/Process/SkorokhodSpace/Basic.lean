@@ -1,0 +1,197 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.Bornology.Real
+public import Mathlib.Topology.Metrizable.Basic
+public import Mathlib.Topology.Order.Cadlag
+import Mathlib.Topology.Algebra.Module.Cardinality
+import Mathlib.Topology.Metrizable.Uniformity
+import TauCeti.Topology.Order.Cadlag.Jumps
+
+/-!
+# Càdlàg paths on the half-line
+
+We bundle paths on `ℝ≥0` satisfying `IsCadlag` as `TauCeti.Cadlag` and define their
+jump size using `Function.leftLim`. The rules `TauCeti.Cadlag.const_apply` and
+`TauCeti.Cadlag.jumpSize_const` compute the values and jump sizes of constant paths.
+
+`TauCeti.Cadlag.ofFun` turns an arbitrary function into a path, returning the function itself when
+it is càdlàg and the constant path at its initial value otherwise.
+
+Before a fixed time, a càdlàg path has only finitely many jumps larger than any `ε > 0`, and its
+values have compact closure (`TauCeti.Cadlag.finite_setOf_jumpSize_gt`); it has countably many
+jump times (`TauCeti.Cadlag.countable_setOf_jumpSize_pos`), so its continuity times are dense
+(`TauCeti.Cadlag.dense_setOf_continuousAt`). The underlying partition and compactness
+statements hold for every càdlàg function and are in `TauCeti.Topology.Order.Cadlag.Jumps`.
+
+## References
+
+* P. Billingsley, *Convergence of Probability Measures*, second edition, Wiley, 1999, §12, p. 122.
+* S. N. Ethier and T. G. Kurtz, *Markov Processes: Characterization and Convergence*, Wiley,
+  1986, Chapter 3, Lemma 5.1.
+-/
+
+public section
+
+open Filter
+open scoped NNReal Topology
+
+namespace TauCeti
+
+/-- A path on `ℝ≥0` with values in `E` that is right-continuous and has left limits. -/
+structure Cadlag (E : Type*) [TopologicalSpace E] where
+  /-- The underlying function on the half-line. -/
+  toFun : ℝ≥0 → E
+  /-- The underlying function is right-continuous and has left limits. -/
+  isCadlag' : IsCadlag toFun
+
+namespace Cadlag
+
+variable {E : Type*}
+
+/-- View a càdlàg path as a function on `ℝ≥0`. -/
+instance [TopologicalSpace E] : FunLike (Cadlag E) ℝ≥0 E where
+  coe := Cadlag.toFun
+  coe_injective x y h := by
+    cases x
+    cases y
+    congr
+
+/-- A path built with `Cadlag.mk` coerces to the function supplied to the constructor. -/
+@[simp] theorem coe_mk [TopologicalSpace E] (f : ℝ≥0 → E) (hf : IsCadlag f) :
+    ⇑(Cadlag.mk f hf) = f := rfl
+
+/-- The `toFun` projection agrees with the function coercion. -/
+@[simp] theorem toFun_eq_coe [TopologicalSpace E] (x : Cadlag E) : x.toFun = ⇑x := rfl
+
+/-- The function underlying a bundled càdlàg path satisfies `IsCadlag`. -/
+protected theorem isCadlag [TopologicalSpace E] (x : Cadlag E) : IsCadlag ⇑x :=
+  x.isCadlag'
+
+/-- Two càdlàg paths are equal when they agree at every time. -/
+@[ext] theorem ext [TopologicalSpace E] {x y : Cadlag E} (h : ∀ t, x t = y t) : x = y :=
+  DFunLike.ext x y h
+
+/-- The constant càdlàg path with value `e`. -/
+def const [TopologicalSpace E] (e : E) : Cadlag E :=
+  ⟨fun _ ↦ e, IsCadlag.const⟩
+
+/-- The constant path at `e` takes the value `e` at each time. -/
+@[simp] theorem const_apply [TopologicalSpace E] (e : E) (t : ℝ≥0) : const e t = e := by
+  rfl
+
+section OfFun
+
+variable [TopologicalSpace E] {f : ℝ≥0 → E}
+
+open Classical in
+/-- Make a function on `ℝ≥0` into a càdlàg path: the function itself when it is càdlàg, and the
+constant path at its value at `0` otherwise (a junk value). -/
+noncomputable def ofFun (f : ℝ≥0 → E) : Cadlag E :=
+  if h : IsCadlag f then ⟨f, h⟩ else const (f 0)
+
+/-- `ofFun` returns a càdlàg function unchanged. -/
+theorem coe_ofFun (hf : IsCadlag f) : ⇑(ofFun f) = f := by
+  simp [ofFun, hf]
+
+/-- `ofFun` sends a function that is not càdlàg to the constant path at its value at `0`. -/
+theorem ofFun_of_not_isCadlag (hf : ¬IsCadlag f) : ofFun f = const (f 0) := by
+  simp [ofFun, hf]
+
+/-- Turning a path into a function and back gives the same path. -/
+@[simp] theorem ofFun_coe (x : Cadlag E) : ofFun ⇑x = x := by
+  ext t
+  rw [coe_ofFun x.isCadlag]
+
+/-- `ofFun f` starts at `f 0`, whether or not `f` is càdlàg. -/
+@[simp] theorem ofFun_apply_zero (f : ℝ≥0 → E) : ofFun f 0 = f 0 := by
+  by_cases hf : IsCadlag f
+  · rw [coe_ofFun hf]
+  · rw [ofFun_of_not_isCadlag hf, const_apply]
+
+end OfFun
+
+/-- The jump size at `t` is the distance from the left limit to the path's value at `t`. -/
+noncomputable def jumpSize [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) : ℝ :=
+  dist (Function.leftLim x t) (x t)
+
+/-- Express `jumpSize` as the distance between the left limit and the path value. -/
+theorem jumpSize_eq_dist [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) :
+    x.jumpSize t = dist (Function.leftLim x t) (x t) := by
+  rfl
+
+/-- The jump size of a càdlàg path is nonnegative. -/
+@[simp] theorem jumpSize_nonneg [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) :
+    0 ≤ x.jumpSize t := by
+  rw [jumpSize_eq_dist]
+  exact dist_nonneg
+
+/-- A càdlàg path on the half-line has zero jump size at its initial time. -/
+@[simp] theorem jumpSize_zero [PseudoMetricSpace E] (x : Cadlag E) : x.jumpSize 0 = 0 := by
+  rw [jumpSize_eq_dist, leftLim_eq_of_isBot isBot_zero, dist_self]
+
+/-- A càdlàg path continuous from the left at `t` has zero jump size there. -/
+theorem jumpSize_eq_zero_of_continuousWithinAt [PseudoMetricSpace E] {x : Cadlag E} {t : ℝ≥0}
+    (hx : ContinuousWithinAt x (Set.Iic t) t) : x.jumpSize t = 0 := by
+  rw [jumpSize_eq_dist]
+  rcases eq_or_neBot (𝓝[<] t) with ht | ht
+  · rw [leftLim_eq_of_eq_bot _ ht, dist_self]
+  · have hleft : Tendsto x (𝓝[<] t) (𝓝 (x t)) :=
+      hx.tendsto.mono_left (nhdsWithin_mono _ Set.Iio_subset_Iic_self)
+    exact Metric.inseparable_iff.mp
+      (tendsto_nhds_unique_inseparable (x.isCadlag.tendsto_nhdsLT_leftLim t) hleft)
+
+/-- A càdlàg path has zero jump size at `t` if and only if it is continuous there. -/
+@[simp low] theorem jumpSize_eq_zero_iff [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) :
+    x.jumpSize t = 0 ↔ ContinuousAt x t := by
+  refine ⟨fun h ↦ ?_, fun h ↦ jumpSize_eq_zero_of_continuousWithinAt h.continuousWithinAt⟩
+  have hnhds : 𝓝 (Function.leftLim x t) = 𝓝 (x t) :=
+    Metric.inseparable_iff.mpr ((x.jumpSize_eq_dist t).symm.trans h)
+  have hleft : Tendsto x (𝓝[<] t) (𝓝 (x t)) := by
+    rw [← hnhds]
+    exact x.isCadlag.tendsto_nhdsLT_leftLim t
+  exact continuousAt_iff_continuous_left'_right'.mpr ⟨hleft, x.isCadlag.isRightContinuous t⟩
+
+/-- The `jumpSize` of a constant càdlàg path is zero at every time. -/
+@[simp] theorem jumpSize_const [PseudoMetricSpace E] (e : E) (t : ℝ≥0) : (const e).jumpSize t = 0 :=
+  jumpSize_eq_zero_of_continuousWithinAt continuousWithinAt_const
+
+/-- Before any time `T`, a càdlàg path has only finitely many jumps larger than `ε > 0`, and its
+values on `[0, T]` have compact closure. -/
+theorem finite_setOf_jumpSize_gt [PseudoMetricSpace E] (x : Cadlag E) (T : ℝ≥0) {ε : ℝ}
+    (hε : 0 < ε) :
+    {t | t ≤ T ∧ ε < x.jumpSize t}.Finite ∧ IsCompact (closure (x '' Set.Iic T)) := by
+  simp only [jumpSize_eq_dist]
+  exact ⟨x.isCadlag.finite_setOf_dist_leftLim_gt hε T,
+    x.isCadlag.isCompact_closure_image (Set.Icc_bot (a := T) ▸ isCompact_Icc)⟩
+
+/-- A càdlàg path has at most countably many jump times. -/
+theorem countable_setOf_jumpSize_pos [PseudoMetricSpace E] (x : Cadlag E) :
+    {t | 0 < x.jumpSize t}.Countable := by
+  simp only [jumpSize_eq_dist]
+  exact x.isCadlag.countable_setOf_dist_leftLim_pos
+
+/-- The continuity times of a càdlàg path valued in a pseudo-metrizable space are dense in the
+half-line. -/
+theorem dense_setOf_continuousAt [TopologicalSpace E] [TopologicalSpace.PseudoMetrizableSpace E]
+    (x : Cadlag E) : Dense {t | ContinuousAt x t} := by
+  let := TopologicalSpace.pseudoMetrizableSpacePseudoMetric E
+  have hD : Dense ((((↑) : ℝ≥0 → ℝ) '' {t | 0 < x.jumpSize t})ᶜ) :=
+    (x.countable_setOf_jumpSize_pos.image _).dense_compl ℝ
+  refine dense_iff_inter_open.2 fun U hU ⟨a, ha⟩ ↦ ?_
+  obtain ⟨b, hab, hbU⟩ := exists_Ico_subset_of_mem_nhds (hU.mem_nhds ha) ⟨a + 1, lt_add_one a⟩
+  obtain ⟨r, hr, hrab⟩ := hD.exists_between (NNReal.coe_lt_coe.2 hab)
+  have hr0 : 0 ≤ r := a.coe_nonneg.trans hrab.1.le
+  refine ⟨r.toNNReal, hbU ⟨?_, ?_⟩, ?_⟩
+  · exact (Real.le_toNNReal_iff_coe_le hr0).2 hrab.1.le
+  · exact (Real.toNNReal_lt_iff_lt_coe hr0).2 hrab.2
+  · rw [Set.mem_ofPred_eq, ← jumpSize_eq_zero_iff]
+    refine (x.jumpSize_nonneg _).antisymm' (not_lt.1 fun hpos ↦ hr ⟨_, hpos, ?_⟩)
+    exact Real.coe_toNNReal r hr0
+
+end Cadlag
+end TauCeti

@@ -91,7 +91,7 @@ of the mapping torus of the identity of the circle `ℝ / ℤ`. It is `1` or `-1
 def torusWangSign : ℤ :=
   AddCircle.firstHomologyAddEquiv 1
     ((wangδ (Homeomorph.refl UnitAddCircle) (ModuleCat.of ℤ ℤ) 1).hom
-      (ContinuousMap.singularHomologyMap ℤ 2 (paramTorus : C(_, _))
+      (ContinuousMap.singularHomologyMap ℤ 2 paramTorus.toContinuousMap
         (addCircleProdFundamentalClass 1 1)))
 
 /-- **The Wang boundary of the parameter torus.** In the mapping torus of the identity of the
@@ -99,7 +99,7 @@ circle, the Wang boundary of the class of the parameter torus `(t, s) ↦ [s, t]
 `torusWangSign` times the circuit class of the fibre. -/
 private theorem wangδ_paramTorus :
     (wangδ (Homeomorph.refl UnitAddCircle) (ModuleCat.of ℤ ℤ) 1).hom
-        (ContinuousMap.singularHomologyMap ℤ 2 (paramTorus : C(_, _))
+        (ContinuousMap.singularHomologyMap ℤ 2 paramTorus.toContinuousMap
           (addCircleProdFundamentalClass 1 1)) =
       torusWangSign • AddCircle.fundamentalClass 1 :=
   AddCircle.eq_firstHomologyAddEquiv_zsmul_fundamentalClass 1 _
@@ -122,24 +122,24 @@ theorem torusWangSign_eq_one_or_eq_neg_one : torusWangSign = 1 ∨ torusWangSign
   -- Read through `e`, the winding number of the Wang boundary is an additive map `Φ : ℤ → ℤ`.
   let Φ : ℤ →+ ℤ := (AddCircle.firstHomologyAddEquiv 1).toAddMonoidHom.comp
     ((wangδ (Homeomorph.refl UnitAddCircle) (ModuleCat.of ℤ ℤ) 1).hom.toAddMonoidHom.comp
-      ((ContinuousMap.singularHomologyMap ℤ 2 (paramTorus : C(_, _))).toAddMonoidHom.comp
+      ((ContinuousMap.singularHomologyMap ℤ 2 paramTorus.toContinuousMap).toAddMonoidHom.comp
         e.symm.toLinearMap.toAddMonoidHom))
   have hΦ (n : ℤ) : Φ n = n * Φ 1 := by rw [AddMonoidHom.apply_int, smul_eq_mul]
   have hΦapp (z : ℤ) : Φ z = AddCircle.firstHomologyAddEquiv 1
       ((wangδ (Homeomorph.refl UnitAddCircle) (ModuleCat.of ℤ ℤ) 1).hom
-        (ContinuousMap.singularHomologyMap ℤ 2 (paramTorus : C(_, _)) (e.symm z))) :=
+        (ContinuousMap.singularHomologyMap ℤ 2 paramTorus.toContinuousMap (e.symm z))) :=
     (rfl)
   -- `Φ` is onto: the Wang boundary of the mapping torus of the identity is onto.
   have hΦ1 : IsUnit (Φ 1) := by
     obtain ⟨x, hx⟩ := (ModuleCat.epi_iff_surjective
       (wangδ (Homeomorph.refl UnitAddCircle) (ModuleCat.of ℤ ℤ) 1)).1 inferInstance
       ((AddCircle.firstHomologyAddEquiv 1).symm 1)
-    have hid : (paramTorus : C(UnitAddCircle × UnitAddCircle, _)).comp
-        (paramTorus.symm : C(MappingTorus (Homeomorph.refl UnitAddCircle), _)) =
+    have hid : paramTorus.toContinuousMap.comp
+        paramTorus.symm.toContinuousMap =
           ContinuousMap.id _ :=
       ContinuousMap.ext fun y ↦ paramTorus.apply_symm_apply y
     have hn :
-        Φ (e (ContinuousMap.singularHomologyMap ℤ 2 (paramTorus.symm : C(_, _)) x)) = 1 := by
+        Φ (e (ContinuousMap.singularHomologyMap ℤ 2 paramTorus.symm.toContinuousMap x)) = 1 := by
       rw [hΦapp, e.symm_apply_apply, ← ContinuousMap.singularHomologyMap_comp, hid,
         ContinuousMap.singularHomologyMap_id]
       exact (congrArg (AddCircle.firstHomologyAddEquiv 1) hx).trans
@@ -174,13 +174,12 @@ theorem wangδ_singularHomologyMap_comp_prodSwap_of_section
       torusWangSign • ContinuousMap.singularHomologyMap ℤ 1 g (AddCircle.fundamentalClass 1) := by
   -- The swept torus factors through the parameter torus of the mapping torus of the identity.
   have hfac : S.comp ContinuousMap.prodSwap =
-      (S.comp (reflHomeomorph (F := UnitAddCircle) :
-        C(MappingTorus (Homeomorph.refl UnitAddCircle), UnitAddCircle × UnitAddCircle))).comp
-        (paramTorus : C(_, _)) :=
+      (S.comp (reflHomeomorph (F := UnitAddCircle)).toContinuousMap).comp
+        paramTorus.toContinuousMap :=
     ContinuousMap.ext fun p ↦ by simp [paramTorus, Prod.swap]
   have h := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
     (singularHomologyMap_comp_wangδ_of_section φ (ModuleCat.of ℤ ℤ) S hS g hg 1))
-    (ContinuousMap.singularHomologyMap ℤ 2 (paramTorus : C(_, _))
+    (ContinuousMap.singularHomologyMap ℤ 2 paramTorus.toContinuousMap
       (addCircleProdFundamentalClass 1 1))
   -- The two sides of `h` are the two sides of the claim, written through the induced maps.
   have h' : (wangδ φ (ModuleCat.of ℤ ℤ) 1).hom
@@ -188,7 +187,7 @@ theorem wangδ_singularHomologyMap_comp_prodSwap_of_section
         (addCircleProdFundamentalClass 1 1)) =
       ContinuousMap.singularHomologyMap ℤ 1 g
         ((wangδ (Homeomorph.refl UnitAddCircle) (ModuleCat.of ℤ ℤ) 1).hom
-          (ContinuousMap.singularHomologyMap ℤ 2 (paramTorus : C(_, _))
+          (ContinuousMap.singularHomologyMap ℤ 2 paramTorus.toContinuousMap
             (addCircleProdFundamentalClass 1 1))) := by
     rw [hfac, ContinuousMap.singularHomologyMap_comp]
     exact h

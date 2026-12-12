@@ -20,7 +20,8 @@ spaces. These give the subsequence and separation arguments used in Riesz theory
 perturbations of the identity. It also shows that the compact operators form a two-sided ideal of
 the algebra of bounded operators, that a compact operator descends to a compact operator on the
 quotient by a submodule of its kernel, and characterizes compact operators into complete spaces by
-total boundedness of the image of a closed ball.
+total boundedness of the image of a closed ball; in particular the range of a compact operator is
+separable.
 
 The ideal property also controls perturbations that are compact only relative to an operator `T`:
 if `K T` is compact, then replacing `F` by `F + K` keeps `(F² - 1) T` compact, provided `[F, T]`
@@ -43,16 +44,23 @@ the compact perturbations of Fredholm modules.
   submodule of its kernel is compact.
 * `IsCompactOperator.totallyBounded_image_closedBall`: a compact operator maps closed balls to
   totally bounded sets.
+* `IsCompactOperator.isSeparable_range`: the range of a compact operator is separable.
 * `ContinuousLinearMap.norm_mkQL_span_comp_le_of_isCover`: quotienting the target by the span of
   the centres of an `ε`-cover of the image of the unit ball leaves an operator of norm at most
   `‖c‖ ε`, for any scalar `c` with `1 < ‖c‖`.
 * `ContinuousLinearMap.exists_finiteDimensional_quotient_norm_le`: a compact operator becomes
   arbitrarily small after quotienting its target by a finite-dimensional subspace.
+* `IsCompactOperator.finiteDimensional_of_norm_le_mul_norm`: a compact additive map bounded below
+  has finite-dimensional domain over a complete nontrivially normed field.
 * `isCompactOperator_iff_totallyBounded_image_closedBall`: a linear map into a complete space is
   compact exactly when it maps a closed ball of positive radius to a totally bounded set.
 * `isCompactOperator_of_denseRange_of_forall_exists_dist_le`: an operator into a complete space
   is compact when, for every `ε > 0`, its values on the points of norm less than `1` of a dense
   family lie within `ε` of a totally bounded set.
+
+## References
+
+* R. Kress, *Linear Integral Equations*, Theorem 2.26.
 -/
 
 public section
@@ -192,7 +200,39 @@ theorem isCompactOperator_iff_totallyBounded_image_closedBall [CompleteSpace M�
     (isCompactOperator_iff_image_closedBall_subset_compact f hr).mpr
       ⟨_, hf.closure.isCompact_of_isClosed isClosed_closure, subset_closure⟩⟩
 
+/-- The range of a compact operator into a space with countably generated uniformity is separable:
+it is the union of the images of the closed balls of integer radii, which are totally bounded. -/
+theorem IsCompactOperator.isSeparable_range [(uniformity M₂).IsCountablyGenerated]
+    (hf : IsCompactOperator f) : TopologicalSpace.IsSeparable (Set.range f) := by
+  rw [← Set.image_univ, ← Metric.iUnion_closedBall_nat 0, Set.image_iUnion]
+  exact .iUnion fun n ↦ (hf.totallyBounded_image_closedBall n).isSeparable
+
 end TotallyBounded
+
+/-- A compact additive map on a normed additive group with continuous scalar multiplication over
+a complete nontrivially normed field has finite-dimensional domain if it is bounded below by
+`‖x‖ ≤ C * ‖K x‖` (Kress, Theorem 2.26). -/
+theorem IsCompactOperator.finiteDimensional_of_norm_le_mul_norm
+    {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [NormedAddCommGroup E] [Module 𝕜 E] [ContinuousSMul 𝕜 E] [SeminormedAddCommGroup F]
+    [FunLike G E F] [AddMonoidHomClass G E F] {K : G} {C : ℝ}
+    (hK : IsCompactOperator (K : E → F)) (hbound : ∀ x : E, ‖x‖ ≤ C * ‖K x‖) :
+    FiniteDimensional 𝕜 E := by
+  have ha : AntilipschitzWith (Real.toNNReal C) (K : E → F) :=
+    AddMonoidHomClass.antilipschitz_of_bound K fun x ↦ (hbound x).trans <|
+      mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal C) (norm_nonneg _)
+  let e : E ≃ Set.range (K : E → F) := Equiv.ofInjective _ ha.injective
+  have he : LipschitzWith (Real.toNNReal C) e.symm :=
+    (ha.codRestrict fun x ↦ Set.mem_range_self x).to_rightInverse e.apply_symm_apply
+  obtain ⟨s, hs, hnhds⟩ := hK
+  have htb : TotallyBounded ((Subtype.val : Set.range (K : E → F) → F) ⁻¹' s) :=
+    totallyBounded_preimage isUniformEmbedding_subtypeVal.isUniformInducing hs.totallyBounded
+  apply FiniteDimensional.of_totallyBounded_nhds_zero 𝕜 hnhds
+  refine (htb.image he.uniformContinuous).subset ?_
+  intro x hx
+  have hxe : e x ∈ (Subtype.val : Set.range (K : E → F) → F) ⁻¹' s := by
+    simpa only [Set.mem_preimage, e, Equiv.ofInjective_apply] using hx
+  exact ⟨e x, hxe, e.symm_apply_apply x⟩
 
 namespace ContinuousLinearMap
 

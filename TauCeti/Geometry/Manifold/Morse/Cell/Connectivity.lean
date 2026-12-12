@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Homotopy.Relative.CellDimension
 public import TauCeti.Geometry.Manifold.Morse.Cell.Band
 public import TauCeti.Geometry.Manifold.Morse.OpenEmbedding
 
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 import TauCeti.Topology.Homotopy.DeformationRetract
 import TauCeti.Topology.Homotopy.HomotopyGroup.Sublevel
 

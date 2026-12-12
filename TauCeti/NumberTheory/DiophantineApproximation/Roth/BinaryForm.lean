@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Polynomial.Homogenize
+public import TauCeti.Algebra.Polynomial.Homogenize.Basic
 public import TauCeti.Analysis.Normed.Ring.LinearForms
 public import TauCeti.NumberTheory.DiophantineApproximation.Roth.Theorem
 

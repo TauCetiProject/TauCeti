@@ -196,7 +196,7 @@ theorem coactComponent_coactComponent (phi psi : C →ₗ[R] R) (m : M) :
   have hpair := congr($(_root_.LinearMap.tensorComponent_comp_tensorComponent
     (R := R) (M := M) phi psi)
       ((coact (R := R) (C := C) (M := M)).rTensor C (coact m)))
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hpair
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hpair
   rw [coactComponent_apply, coactComponent_apply, hcoact, hpair, coassoc_apply,
     coactComponent_apply]
   simpa only [LinearMap.id_apply, LinearMap.lTensor_def, LinearMap.comp_assoc] using
@@ -291,6 +291,13 @@ theorem map_coact_apply (f : Hom R C M N) (m : M) :
     TensorProduct.map f.toLinearMap LinearMap.id (coact (R := R) (C := C) (M := M) m) =
       coact (R := R) (C := C) (M := N) (f m) :=
   LinearMap.congr_fun (map_coact_eq f) m
+
+/-- A comodule morphism commutes with taking a coaction component. -/
+@[simp]
+theorem map_coactComponent (f : Hom R C M N) (φ : C →ₗ[R] R) (m : M) :
+    f (coactComponent φ m) = coactComponent φ (f m) := by
+  rw [coactComponent_apply, coactComponent_apply, ← f.map_coact_apply]
+  simp only [LinearMap.tensorComponent_map, LinearMap.comp_id, coe_toLinearMap]
 
 variable (R C M) in
 /-- The identity morphism of a right comodule. -/

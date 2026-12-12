@@ -61,6 +61,9 @@ values:
   the orbit hull have certificates of mass one, so
   `TauCeti.UnitarilyInvariantSeminorm.map_le_of_mem_twoSidedUnitaryOrbitHull`: `N X ≤ N C` on the
   hull.
+* `TauCeti.UnitarilyInvariantSeminorm.map_le_of_eigenvalues_mem_convexHull`: eigenvalue
+  majorization between self-adjoint operators gives the inequality in every unitarily invariant
+  seminorm.
 * `TauCeti.UnitarilyInvariantSeminorm.arrowCongr`: transport along isometric isomorphisms of the
   source and the target.
 * `TauCeti.UnitarilyInvariantSeminorm.compAdjoint`: the seminorm `B ↦ N B†` on the adjoint maps.
@@ -573,6 +576,38 @@ theorem UnitarilyInvariantSeminorm.map_le_of_mem_twoSidedUnitaryOrbitHull
     (N : UnitarilyInvariantSeminorm 𝕜 E F) {C X : E →ₗ[𝕜] F}
     (h : X ∈ C.twoSidedUnitaryOrbitHull) : N X ≤ N C := by
   obtain ⟨n, c, hc⟩ := UnitaryOrbitCertificate.exists_mass_eq_one_of_mem_twoSidedUnitaryOrbitHull h
+  simpa [hc] using c.apply_le_mass_mul N
+
+/-- **Eigenvalue majorization gives the norm inequality.** If `P` and `H` are self-adjoint and
+the eigenvalues of `P` lie in the convex hull of the rearrangements of the eigenvalues of `H`,
+then `N P ≤ N H` for every unitarily invariant seminorm `N`. -/
+theorem UnitarilyInvariantSeminorm.map_le_of_eigenvalues_mem_convexHull
+    [FiniteDimensional 𝕜 E] (N : UnitarilyInvariantSeminorm 𝕜 E E)
+    {P H : E →ₗ[𝕜] E} (hP : P.IsSymmetric) (hH : H.IsSymmetric) {n : ℕ} (hn : finrank 𝕜 E = n)
+    (h : hP.eigenvalues hn ∈
+      convexHull ℝ (Set.range fun σ : Equiv.Perm (Fin n) ↦ hH.eigenvalues hn ∘ σ)) :
+    N P ≤ N H := by
+  obtain ⟨κ, _, w, z, hw₀, hw₁, hz, hsum⟩ := mem_convexHull_iff_exists_fintype.1 h
+  choose τ hτ using hz
+  -- `U k` maps the eigenvector of `H` for `λ (τ k j)` to the eigenvector of `P` for `μ j`.
+  let U : κ → E ≃ₗᵢ[𝕜] E := fun k ↦
+    (hH.eigenvectorBasis hn).equiv (hP.eigenvectorBasis hn) (τ k).symm
+  have hU (k : κ) (j : Fin n) :
+      ((U k : E →ₗ[𝕜] E) ∘ₗ H ∘ₗ ((U k).symm : E →ₗ[𝕜] E)) (hP.eigenvectorBasis hn j) =
+        (hH.eigenvalues hn (τ k j) : 𝕜) • hP.eigenvectorBasis hn j := by
+    simp [U, hH.apply_eigenvectorBasis]
+  have hμ (j : Fin n) : ∑ k, w k * hH.eigenvalues hn (τ k j) = hP.eigenvalues hn j := by
+    simpa [← hτ] using congrFun hsum j
+  let c : UnitaryOrbitCertificate κ H P :=
+    { coeff := fun k ↦ (w k : 𝕜)
+      left := U
+      right := fun k ↦ (U k).symm
+      sum_smul_comp_comp_eq := (hP.eigenvectorBasis hn).toBasis.ext fun j ↦ by
+        rw [OrthonormalBasis.coe_toBasis, LinearMap.sum_apply, hP.apply_eigenvectorBasis, ← hμ]
+        simp only [LinearMap.smul_apply, hU, smul_smul, ← Finset.sum_smul]
+        simp only [RCLike.ofReal_sum, RCLike.ofReal_mul] }
+  have hc : c.mass = 1 := by
+    simp [c, UnitaryOrbitCertificate.mass_def, abs_of_nonneg (hw₀ _), hw₁]
   simpa [hc] using c.apply_le_mass_mul N
 
 end TauCeti

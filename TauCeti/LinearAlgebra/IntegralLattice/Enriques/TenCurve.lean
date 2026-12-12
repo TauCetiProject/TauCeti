@@ -148,10 +148,10 @@ theorem secondGram_isSymm : secondGram.IsSymm := by
   decide
 
 /-- `N₂` is the orthogonal sum of the negated Cartan matrix of type `D₈` and the hyperbolic
-plane. -/
+plane. The components `C₁, …, C₈` are numbered in the reverse of the order of `CartanMatrix.D`. -/
 private theorem secondGram_eq_reindex_fromBlocks :
     secondGram = reindex finSumFinEquiv finSumFinEquiv
-      (fromBlocks (-CartanMatrix.D 8) 0 0 !![0, 1; 1, 0]) := by
+      (fromBlocks (-(CartanMatrix.D 8).submatrix Fin.rev Fin.rev) 0 0 !![0, 1; 1, 0]) := by
   decide
 
 /-- `N₁` is congruent to `N₂`: replacing `C₄` by `C₄ + F` and `F'` by `F' - F` in a basis with
@@ -164,7 +164,9 @@ private theorem firstGram_eq_transpose_mul_secondGram_mul :
 /-- The determinant of `N₂ = D₈(-1) ⊕ U` is `-4`. -/
 theorem det_secondGram : secondGram.det = -4 := by
   rw [secondGram_eq_reindex_fromBlocks, det_reindex_self, det_fromBlocks_zero₂₁, det_neg,
-    CartanMatrix.D_det (by norm_num), det_fin_two_of]
+    show (CartanMatrix.D 8).submatrix Fin.rev Fin.rev =
+      (CartanMatrix.D 8).submatrix Fin.revPerm Fin.revPerm from rfl,
+    det_submatrix_equiv_self, CartanMatrix.D_det (by norm_num), det_fin_two_of]
   norm_num
 
 /-- The determinant of `N₁` is `-4`. -/

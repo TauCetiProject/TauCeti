@@ -25,7 +25,7 @@ is not an eigenvector, and `v, M *ᵥ v` is then a basis in which `M` becomes th
 `!![0, -det M; 1, trace M]` of its characteristic polynomial `X² - (trace M) X + det M`. That is
 the rational canonical form in size two, proved here at the level of matrices; the conjugacy
 classification of `GL₂(F)` it yields is in
-`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ConjugacyClasses`.
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Classes`.
 
 Being scalar is spelled `M ∈ Set.range (Matrix.scalar (Fin 2))`, as in
 `TauCeti.LinearAlgebra.Matrix.Commute`, and unfolded by

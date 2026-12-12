@@ -18,7 +18,7 @@ public import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations.SimplyLaced
 # The type-D Serre presentation of the split orthogonal Lie algebra
 
 The explicit split orthogonal matrices `TauCeti.TypeDStd.rootGenerator` and
-`TauCeti.TypeDStd.cartanGenerator` satisfy Serre's relations for the Bourbaki-numbered Cartan
+`TauCeti.TypeDStd.cartanGenerator` satisfy Serre's relations for the Cartan
 matrix `CartanMatrix.D n`, which gives the homomorphism `TauCeti.TypeDStd.serreRepresentation`
 out of the presented Lie algebra. Over a field of characteristic zero this homomorphism is an
 isomorphism (`TauCeti.TypeDStd.serreEquiv`): it is the Serre presentation

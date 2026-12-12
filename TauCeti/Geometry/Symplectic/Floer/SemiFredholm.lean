@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.CauchyRiemann
 import TauCeti.Topology.Constructions.SumProd
 
@@ -184,6 +185,58 @@ theorem IsCylindricalNearEnds.mono (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp H
       hz ⟨by linarith [h.1], by linarith [h.2]⟩
     hamiltonianT_eq_of_le_neg := fun z hz ↦ hcyl.hamiltonianT_eq_of_le_neg z (by linarith)
     hamiltonianT_eq_of_le := fun z hz ↦ hcyl.hamiltonianT_eq_of_le z (hR.trans hz) }
+
+/-- Beyond `R`, Floer data cylindrical near the ends agree near every point with the data
+`(J₊_t, 0, H₊_t)` of the positive end. -/
+theorem IsCylindricalNearEnds.eventually_atTop
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u) :
+    ∀ᶠ s in atTop, ∀ t, ∀ᶠ w in 𝓝 (s, t), J w = Jp w.2 ∧ Ks w = 0 ∧ Kt w = Hp w.2 := by
+  filter_upwards [eventually_gt_atTop R] with s hs t
+  filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds
+    (show R < (s, t).1 from hs)] with w hw
+  exact ⟨hcyl.almostComplex_eq_of_le w hw.le,
+    hcyl.hamiltonianS_eq_zero w fun h ↦ h.2.not_ge hw.le, hcyl.hamiltonianT_eq_of_le w hw.le⟩
+
+/-- Below `-R`, Floer data cylindrical near the ends agree near every point with the data
+`(J₋_t, 0, H₋_t)` of the negative end. -/
+theorem IsCylindricalNearEnds.eventually_atBot
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u) :
+    ∀ᶠ s in atBot, ∀ t, ∀ᶠ w in 𝓝 (s, t), J w = Jm w.2 ∧ Ks w = 0 ∧ Kt w = Hm w.2 := by
+  filter_upwards [eventually_lt_atBot (-R)] with s hs t
+  filter_upwards [(isOpen_lt continuous_fst continuous_const).mem_nhds
+    (show (s, t).1 < -R from hs)] with w hw
+  exact ⟨hcyl.almostComplex_eq_of_le_neg w hw.le,
+    hcyl.hamiltonianS_eq_zero w fun h ↦ h.1.not_ge hw.le, hcyl.hamiltonianT_eq_of_le_neg w hw.le⟩
+
+/-- The data `(J₋, H₋)` of the negative end of Floer data cylindrical near the ends are the slices
+of `(J, K_t)` at `s = -R`; so they are `Cⁿ` (with `Cᵐ` Hamiltonian) when `J` is `Cⁿ` and `K_t` is
+`Cᵐ` on the whole cylinder. -/
+theorem IsCylindricalNearEnds.contDiff_endData_neg {n m : WithTop ℕ∞}
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+    (hJ : ContDiff ℝ n fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKt : ContDiff ℝ m (uncurry Kt)) :
+    (ContDiff ℝ n fun p : ℝ × V ↦ (Jm p.1 p.2).toLinearMap.toContinuousLinearMap) ∧
+      ContDiff ℝ m (uncurry Hm) := by
+  obtain rfl : Jm = fun t ↦ J (-R, t) :=
+    funext fun t ↦ (hcyl.almostComplex_eq_of_le_neg (-R, t) le_rfl).symm
+  obtain rfl : Hm = fun t ↦ Kt (-R, t) :=
+    funext fun t ↦ (hcyl.hamiltonianT_eq_of_le_neg (-R, t) le_rfl).symm
+  exact ⟨contDiff_comp_prodMap_prodMk_right hJ (-R), contDiff_comp_prodMap_prodMk_right hKt (-R)⟩
+
+/-- The data `(J₊, H₊)` of the positive end of Floer data cylindrical near the ends are the slices
+of `(J, K_t)` at `s = R`; so they are `Cⁿ` (with `Cᵐ` Hamiltonian) when `J` is `Cⁿ` and `K_t` is
+`Cᵐ` on the whole cylinder. -/
+theorem IsCylindricalNearEnds.contDiff_endData_pos {n m : WithTop ℕ∞}
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+    (hJ : ContDiff ℝ n fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKt : ContDiff ℝ m (uncurry Kt)) :
+    (ContDiff ℝ n fun p : ℝ × V ↦ (Jp p.1 p.2).toLinearMap.toContinuousLinearMap) ∧
+      ContDiff ℝ m (uncurry Hp) := by
+  obtain rfl : Jp = fun t ↦ J (R, t) :=
+    funext fun t ↦ (hcyl.almostComplex_eq_of_le (R, t) le_rfl).symm
+  obtain rfl : Hp = fun t ↦ Kt (R, t) :=
+    funext fun t ↦ (hcyl.hamiltonianT_eq_of_le (R, t) le_rfl).symm
+  exact ⟨contDiff_comp_prodMap_prodMk_right hJ R, contDiff_comp_prodMap_prodMk_right hKt R⟩
 
 end TauCeti.Floer
 

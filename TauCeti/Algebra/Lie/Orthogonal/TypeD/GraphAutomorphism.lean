@@ -180,12 +180,17 @@ private theorem typeDGraphReindex_raising (i : Fin n) :
     Matrix.reindexAlgEquiv A A (typeDGraphIndex (forkRight n hn))
         (raisingMatrix n hn i) =
       raisingMatrix n hn (graphPermD n (by omega) i) := by
+  obtain ⟨i, rfl⟩ := Fin.rev_surjective i
+  have hperm : graphPermD n (by omega) i.rev =
+      (DynkinType.typeDBourbakiForkSwap n (by omega) i).rev := by
+    rw [← Fin.rev_rev i, DynkinType.typeDBourbakiForkSwap_apply_rev, Fin.rev_rev, Fin.rev_rev]
+  rw [hperm]
   have hac := forkLeft_ne_forkRight n hn
   have hchain : (forkLeft n hn : ℕ) + 1 < n := by simp; omega
   have hfr_not : ¬(forkRight n hn : ℕ) + 1 < n := by simp; omega
   by_cases hi : i = forkLeft n hn ∨ i = forkRight n hn
   · rcases hi with rfl | rfl <;>
-      simp only [graphPermD_forkLeft, graphPermD_forkRight] <;>
+      simp only [typeDBourbakiForkSwap_forkLeft, typeDBourbakiForkSwap_forkRight] <;>
       rw [raisingMatrix_eq_single_sub_single_of_chain n hn hchain,
         raisingMatrix_eq_single_sub_single_of_fork n hn (i := forkRight n hn) hfr_not] <;>
       rw [map_sub, typeDGraphReindex_single, typeDGraphReindex_single] <;>
@@ -199,7 +204,7 @@ private theorem typeDGraphReindex_raising (i : Fin n) :
     have := congrArg Fin.val h
     simp only [chainNext_val, forkRight_val] at this
     omega
-  rw [graphPermD_apply_of_ne_of_ne n (by omega) i hiv hiv',
+  rw [DynkinType.typeDBourbakiForkSwap_apply_of_ne_of_ne n (by omega) i hiv hiv',
     raisingMatrix_eq_single_sub_single_of_chain n hn hic]
   rw [map_sub, typeDGraphReindex_single, typeDGraphReindex_single]
   simp [hi', hinc]

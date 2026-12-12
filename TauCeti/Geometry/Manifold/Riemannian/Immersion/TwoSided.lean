@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Immersion.NormalBundle
+public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Normal.Bundle
 public import TauCeti.Topology.VectorBundle.SphereBundle.Orientation
+public import TauCeti.Topology.VectorBundle.SphereBundle.OddSections
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Analysis.Normed.Module.Orientation
 import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -115,6 +116,19 @@ theorem IsTwoSidedHypersurface.of_le {k l : ℕ∞ω} {f : M → N}
     (h : IsTwoSidedHypersurface I J k f) (hlk : l ≤ k) : IsTwoSidedHypersurface I J l f :=
   let ⟨ν, hν, hν'⟩ := h
   ⟨ν, hν.of_le hlk, hν'⟩
+
+/-- Every map from a zero-dimensional manifold into a positive-dimensional Riemannian manifold
+has a unit normal field of any regularity. In particular, hypersurfaces in one-dimensional
+manifolds are two-sided. -/
+theorem isTwoSidedHypersurface_of_subsingleton [Subsingleton E] [Nontrivial V]
+    {k : ℕ∞ω} (f : M → N) : IsTwoSidedHypersurface I J k f := by
+  have : Subsingleton H := I.injective.subsingleton
+  have : DiscreteTopology M := ChartedSpace.discreteTopology H M
+  have : ∀ y : N, Nontrivial (TangentSpace J y) := fun _ ↦ inferInstanceAs (Nontrivial V)
+  choose ν hν using fun x : M ↦ exists_norm_eq (TangentSpace J (f x)) zero_le_one
+  refine ⟨ν, contMDiff_of_discreteTopology, fun x ↦ ⟨hν x, ?_⟩⟩
+  exact mem_orthogonalNormalSpace_iff.2 fun u ↦ by
+    rw [show u = 0 from Subsingleton.elim (α := E) u 0, map_zero, inner_zero_left]
 
 end Definition
 
@@ -439,6 +453,62 @@ theorem not_isTwoSidedHypersurface_iff_connectedSpace_sphereBundle [ConnectedSpa
     not_not]
   exact nonempty_vectorBundleOrientation_iff_not_connectedSpace_sphereBundle
     (continuous_norm_orthogonalNormalSpace_of_contMDiff (m := m) _ f) (Module.finrank_fin_fun ℝ)
+
+/-- Continuous normal fields along an immersed hypersurface correspond linearly to continuous
+functions on the unit normal double cover that change sign under the deck involution. -/
+def normalSectionsOddSphereFunctionsLinearEquiv {f : K}
+    (hf : ContMDiff I J n f) (hinj : ∀ x, Function.Injective (mfderiv I J f x))
+    (hm : m + 1 ≤ n) (hr : finrank ℝ V = finrank ℝ E + 1) :
+    letI := orthogonalNormalFiberBundle hf hinj hm hr
+    letI := orthogonalNormalVectorBundle hf hinj hm hr
+    VectorBundle.continuousSectionsSubmodule ℝ (Fin 1 → ℝ)
+      (fun x ↦ orthogonalNormalSpace I J f x) ≃ₗ[ℝ]
+      VectorBundle.oddSphereFunctions (Fin 1 → ℝ) (fun x ↦ orthogonalNormalSpace I J f x) := by
+  let := orthogonalNormalFiberBundle hf hinj hm hr
+  let := orthogonalNormalVectorBundle hf hinj hm hr
+  have : ContinuousFiberNorm (Fin 1 → ℝ) (fun x ↦ orthogonalNormalSpace I J f x) :=
+    ⟨continuous_norm_orthogonalNormalSpace_of_contMDiff (m := m) _ f⟩
+  exact VectorBundle.continuousSectionsOddSphereFunctionsLinearEquiv _ _
+    (Module.finrank_fin_fun ℝ)
+
+/-- The odd function corresponding to a normal field is its coefficient in the unit normal. -/
+@[simp]
+theorem normalSectionsOddSphereFunctionsLinearEquiv_apply {f : K}
+    (hf : ContMDiff I J n f) (hinj : ∀ x, Function.Injective (mfderiv I J f x))
+    (hm : m + 1 ≤ n) (hr : finrank ℝ V = finrank ℝ E + 1) :
+    letI := orthogonalNormalFiberBundle hf hinj hm hr
+    letI := orthogonalNormalVectorBundle hf hinj hm hr
+    ∀ (s : VectorBundle.continuousSectionsSubmodule ℝ (Fin 1 → ℝ)
+          (fun x ↦ orthogonalNormalSpace I J f x))
+        (v : sphereBundle (Fin 1 → ℝ) (fun x ↦ orthogonalNormalSpace I J f x)),
+      ((normalSectionsOddSphereFunctionsLinearEquiv hf hinj hm hr) s).val v =
+        inner ℝ (s.val v.val.proj) v.val.snd := by
+  let := orthogonalNormalFiberBundle hf hinj hm hr
+  let := orthogonalNormalVectorBundle hf hinj hm hr
+  have : ContinuousFiberNorm (Fin 1 → ℝ) (fun x ↦ orthogonalNormalSpace I J f x) :=
+    ⟨continuous_norm_orthogonalNormalSpace_of_contMDiff (m := m) _ f⟩
+  intro s v
+  exact VectorBundle.continuousSectionsOddSphereFunctionsLinearEquiv_apply _ _
+    (Module.finrank_fin_fun ℝ) s v
+
+/-- The normal field corresponding to an odd function is its value times the unit normal. -/
+@[simp]
+theorem normalSectionsOddSphereFunctionsLinearEquiv_symm_apply {f : K}
+    (hf : ContMDiff I J n f) (hinj : ∀ x, Function.Injective (mfderiv I J f x))
+    (hm : m + 1 ≤ n) (hr : finrank ℝ V = finrank ℝ E + 1) :
+    letI := orthogonalNormalFiberBundle hf hinj hm hr
+    letI := orthogonalNormalVectorBundle hf hinj hm hr
+    ∀ (g : VectorBundle.oddSphereFunctions (Fin 1 → ℝ) (fun x ↦ orthogonalNormalSpace I J f x))
+        (v : sphereBundle (Fin 1 → ℝ) (fun x ↦ orthogonalNormalSpace I J f x)),
+      ((normalSectionsOddSphereFunctionsLinearEquiv hf hinj hm hr).symm g).val v.val.proj =
+        g.val v • v.val.snd := by
+  let := orthogonalNormalFiberBundle hf hinj hm hr
+  let := orthogonalNormalVectorBundle hf hinj hm hr
+  have : ContinuousFiberNorm (Fin 1 → ℝ) (fun x ↦ orthogonalNormalSpace I J f x) :=
+    ⟨continuous_norm_orthogonalNormalSpace_of_contMDiff (m := m) _ f⟩
+  intro g v
+  exact VectorBundle.continuousSectionsOddSphereFunctionsLinearEquiv_symm_apply _ _
+    (Module.finrank_fin_fun ℝ) g v
 
 end SphereBundle
 

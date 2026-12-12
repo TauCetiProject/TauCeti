@@ -28,16 +28,17 @@ theorem character_quotientToInvariants_mk {k G V : Type*} [Field k] [Group G]
       (Nat.card N : k)⁻¹ * ∑ n : N, ρ.character (g * n) := by
   let σ : Representation k N V := ρ.comp N.subtype
   let I := σ.invariants
-  let π : V →ₗ[k] I := σ.averageMap.codRestrict I σ.averageMap_invariant
+  let π : V →ₗ[k] I := σ.isProj_averageMap.codRestrict
   let f : Module.End k I := ρ.quotientToInvariants N (QuotientGroup.mk' N g)
   have hcomp : (I.subtype ∘ₗ f) ∘ₗ π = ρ g ∘ₗ σ.averageMap := by
+    rw [← σ.isProj_averageMap.subtype_comp_codRestrict]
     apply LinearMap.ext
     intro v
     exact IntertwiningMap.isIntertwining _ _ (ρ.quotientToInvariants_lift N) g (π v)
   have hπ : π ∘ₗ (I.subtype ∘ₗ f) = f := by
     apply LinearMap.ext
     intro v
-    exact Subtype.ext (σ.averageMap_id _ (f v).property)
+    exact σ.isProj_averageMap.codRestrict_apply_cod (f v)
   calc
     _ = LinearMap.trace k I f := by rw [character]
     _ = LinearMap.trace k V (ρ g ∘ₗ σ.averageMap) := by

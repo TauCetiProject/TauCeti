@@ -22,7 +22,9 @@ group structures, with the weight-space, coweight-space and index-set data of an
 with the actions of the automorphism groups on weight vectors and on root indices.
 
 The statements are about two or three root pairings with unrelated index sets, weight spaces and
-coweight spaces; nothing here needs any finiteness, reducedness or crystallographic hypothesis.
+coweight spaces; nothing here needs any finiteness, reducedness or crystallographic hypothesis,
+except the evaluation lemmas for Mathlib's constructor `RootPairing.Equiv.mk'`, whose own definition
+needs them.
 Laws about a single pairing are already available from the `Group (RootPairing.Equiv P P)`
 instance, so they are not restated here; only their translation into the weight maps and index
 permutations of products and powers of automorphisms is recorded.
@@ -61,6 +63,12 @@ permutations of products and powers of automorphisms is recorded.
   `RootPairing.Equiv.weightEquiv_comp_weightMap_of_indexEquiv`, and
   `RootPairing.Equiv.indexEquiv_apply_of_weightEquiv_comp_weightMap`: intertwining of weight-space
   endomorphisms and root-index permutations.
+* `RootPairing.Equiv.indexEquiv_comm_of_commute` and
+  `RootPairing.Equiv.weightEquiv_comp_weightMap_of_commute`: an automorphism commuting with `σ`
+  intertwines `σ` with itself on root indices and on weights.
+* `RootPairing.Equiv.weightMap_mk'_apply` and `RootPairing.Equiv.indexEquiv_mk'`: the
+  equivalence built by `RootPairing.Equiv.mk'` from a root-preserving linear equivalence has that
+  linear equivalence as its weight-space map and the given bijection as its index map.
 
 ## References
 
@@ -246,6 +254,18 @@ theorem indexEquiv_apply_of_weightEquiv_comp_weightMap (e : P.Equiv Q) {σ : Aut
   e.toHom.indexEquiv_apply_of_weightMap_comp
     ((LinearMap.ext e.weightEquiv_apply : e.weightEquiv.toLinearMap = e.toHom.weightMap) ▸ hw) j
 
+/-- An automorphism commuting with `σ` commutes with it on root indices. -/
+theorem indexEquiv_comm_of_commute {g σ : Aut P} (h : Commute g σ) (j : ι) :
+    g.indexEquiv (σ.indexEquiv j) = σ.indexEquiv (g.indexEquiv j) :=
+  congrArg (fun k : Aut P ↦ k.indexEquiv j) h.eq
+
+/-- An automorphism commuting with `σ` intertwines the weight-space endomorphism of `σ` with
+itself. -/
+theorem weightEquiv_comp_weightMap_of_commute {g σ : Aut P} (h : Commute g σ) :
+    g.weightEquiv.toLinearMap ∘ₗ σ.weightMap = σ.weightMap ∘ₗ g.weightEquiv.toLinearMap :=
+  LinearMap.ext fun x ↦ by
+    simpa using congrArg (fun k : Aut P ↦ k.weightEquiv x) h.eq
+
 end Intertwine
 
 section Pow
@@ -270,6 +290,25 @@ theorem weightMap_pow (σ : Aut P) (n : ℕ) : (σ ^ n).toHom.weightMap = σ.toH
   | succ n ih => ext x; rw [pow_succ, weightMap_mul_apply, ih, pow_succ, mul_apply_eq_comp]
 
 end Pow
+
+section Mk'
+
+variable [IsDomain R] [CharZero R] [Finite ι₂] [P.IsRootSystem] [Q.IsRootSystem]
+  (f : M ≃ₗ[R] M₂) (e : ι ≃ ι₂) (hf : ∀ i, f (P.root i) = Q.root (e i))
+
+/-- The equivalence built by `RootPairing.Equiv.mk'` acts on weights by the given linear
+equivalence. -/
+@[simp]
+theorem weightMap_mk'_apply (x : M) : (mk' P Q f e hf).weightMap x = f x :=
+  rfl
+
+/-- The equivalence built by `RootPairing.Equiv.mk'` acts on root indices by the given
+bijection. -/
+@[simp]
+theorem indexEquiv_mk' : (mk' P Q f e hf).indexEquiv = e :=
+  rfl
+
+end Mk'
 
 end RootPairing.Equiv
 

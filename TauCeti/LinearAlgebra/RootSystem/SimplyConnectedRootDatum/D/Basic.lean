@@ -121,17 +121,18 @@ private lemma typeDWeight_apply (hn : 4 ≤ n) (x : Fin n → ℤ) (j : Fin n) :
   exact dotProduct_comm _ _
 
 /-- **The pinned pairing is the classical dot product.** Pairing the weight coordinates of a vector
-against the coefficients of a root evaluates the vector on that root, because the coefficients
-reconstruct the root. -/
-private lemma typeDWeight_dotProduct_coordinates (hn : 4 ≤ n) (x : Fin n → ℤ) (y : TypeDRoot n) :
-    typeDWeight n hn x ⬝ᵥ typeDSimpleRootCoordinates n (by omega) y = x ⬝ᵥ y.val := by
+against the coefficients of an integral vector of even coordinate sum, such as a root, evaluates
+the first vector on the second, because the coefficients reconstruct it. -/
+private lemma typeDWeight_dotProduct_coordinates (hn : 4 ≤ n) (x : Fin n → ℤ) {y : Fin n → ℤ}
+    (hy : Even (∑ a, y a)) :
+    typeDWeight n hn x ⬝ᵥ typeDSimpleRootCoordinates n (by omega) y = x ⬝ᵥ y := by
   have hleft : typeDWeight n hn x ⬝ᵥ typeDSimpleRootCoordinates n (by omega) y =
       ∑ j : Fin n,
         typeDSimpleRootCoordinates n (by omega) y j • (x ⬝ᵥ typeDSimpleRoot n (by omega) j) := by
     simp only [dotProduct, typeDWeight_apply, smul_eq_mul]
     exact Finset.sum_congr rfl fun j _ => mul_comm _ _
   rw [hleft]
-  conv_rhs => rw [← sum_smul_typeDSimpleRootCoordinates (by omega) (even_sum_typeDRoot y)]
+  conv_rhs => rw [← sum_smul_typeDSimpleRootCoordinates (by omega) hy]
   rw [dotProduct_sum]
   exact Finset.sum_congr rfl fun j _ => (dotProduct_smul _ _ _).symm
 
@@ -186,7 +187,7 @@ private lemma typeDReflectionPerm_root (hn : 4 ≤ n) (k l : Fin (2 * n * (n - 1
           typeDWeight n hn (typeDRootEquiv n hn k).val =
       typeDWeight n hn (typeDRootEquiv n hn (typeDReflectionPerm n hn k l)).val := by
   rw [typeDRootEquiv_typeDReflectionPerm, typeDWeight_typeDRootReflection,
-    typeDWeight_dotProduct_coordinates]
+    typeDWeight_dotProduct_coordinates hn _ (even_sum_typeDRoot _)]
 
 private lemma typeDReflectionPerm_coroot (hn : 4 ≤ n) (k l : Fin (2 * n * (n - 1))) :
     typeDSimpleRootCoordinates n (by omega) (typeDRootEquiv n hn l) -
@@ -196,7 +197,7 @@ private lemma typeDReflectionPerm_coroot (hn : 4 ≤ n) (k l : Fin (2 * n * (n -
       typeDSimpleRootCoordinates n (by omega)
         (typeDRootEquiv n hn (typeDReflectionPerm n hn k l)) := by
   rw [typeDRootEquiv_typeDReflectionPerm, typeDSimpleRootCoordinates_typeDRootReflection,
-    typeDWeight_dotProduct_coordinates,
+    typeDWeight_dotProduct_coordinates hn _ (even_sum_typeDRoot _),
     dotProduct_comm (typeDRootEquiv n hn k).val (typeDRootEquiv n hn l).val]
 
 /-! ## The pinned root datum -/
@@ -215,7 +216,7 @@ noncomputable def typeDSimplyConnectedRootDatum (n : ℕ) (hn : 4 ≤ n) :
   coroot := ⟨fun k => typeDSimpleRootCoordinates n (by omega) (typeDRootEquiv n hn k),
     (typeDSimpleRootCoordinates_injective hn).comp (typeDRootEquiv n hn).injective⟩
   root_coroot_two k :=
-    (typeDWeight_dotProduct_coordinates hn _ (typeDRootEquiv n hn k)).trans
+    (typeDWeight_dotProduct_coordinates hn _ (even_sum_typeDRoot (typeDRootEquiv n hn k))).trans
       (typeDRootEquiv n hn k).property
   reflectionPerm := typeDReflectionPerm n hn
   reflectionPerm_root := typeDReflectionPerm_root hn
@@ -266,6 +267,15 @@ theorem coroot_typeDSimplyConnectedRootDatum (hn : 4 ≤ n) (k : Fin (2 * n * (n
       typeDSimpleRootCoordinates n (by omega) (typeDRootEquiv n hn k) :=
   coroot_eq_typeDSimpleRootCoordinates hn k
 
+/-- Pairing the `k`-th root of the pinned datum with the simple-root coordinates of an integral
+vector `y` of even coordinate sum gives the classical pairing of the `k`-th classical root with
+`y`. For `y` a root this is the pinned root--coroot pairing. -/
+theorem root_dotProduct_typeDSimpleRootCoordinates (hn : 4 ≤ n) (k : Fin (2 * n * (n - 1)))
+    {y : Fin n → ℤ} (hy : Even (∑ a, y a)) :
+    (typeDSimplyConnectedRootDatum n hn).root k ⬝ᵥ typeDSimpleRootCoordinates n (by omega) y =
+      (typeDRootEquiv n hn k).val ⬝ᵥ y := by
+  rw [root_eq_typeDWeight, typeDWeight_dotProduct_coordinates hn _ hy]
+
 /-- The reflection of the pinned datum in the `k`-th root permutes the root indices as the
 classical reflection `TauCeti.DynkinType.typeDRootReflection` in the `k`-th classical root permutes
 the classical roots. -/
@@ -288,8 +298,9 @@ theorem pairing_typeDSimplyConnectedRootDatum_comm (hn : 4 ≤ n)
       (typeDSimplyConnectedRootDatum n hn).pairing l k := by
   rw [pairing_typeDSimplyConnectedRootDatum, pairing_typeDSimplyConnectedRootDatum,
     root_eq_typeDWeight, root_eq_typeDWeight, coroot_eq_typeDSimpleRootCoordinates,
-    coroot_eq_typeDSimpleRootCoordinates, typeDWeight_dotProduct_coordinates,
-    typeDWeight_dotProduct_coordinates, dotProduct_comm]
+    coroot_eq_typeDSimpleRootCoordinates, typeDWeight_dotProduct_coordinates hn _
+      (even_sum_typeDRoot _), typeDWeight_dotProduct_coordinates hn _ (even_sum_typeDRoot _),
+    dotProduct_comm]
 
 /-- **The simple roots are the rows of the Cartan matrix.** In the fundamental-weight basis the
 `i`-th simple root of the pinned type `Dₙ` datum is the `i`-th row of `CartanMatrix.D n`, which is

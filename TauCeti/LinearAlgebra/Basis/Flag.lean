@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Basis.Flag
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PrefixCount
 import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
@@ -160,7 +160,7 @@ theorem mem_flag_castSucc_iff_of_mem_flag_succ {i : Fin n} {x : M} (hx : x ∈ b
 `i`-th one. -/
 theorem mem_flagPivots {i : Fin n} :
     i ∈ b.flagPivots W ↔ ∃ x ∈ W, x ∈ b.flag i.succ ∧ b.repr x i ≠ 0 := by
-  rw [mem_flagPivots_iff_not_le, IsConcreteLE.not_le_iff_exists]
+  rw [mem_flagPivots_iff_not_le, not_le_iff_exists_mem_notMem]
   constructor
   · rintro ⟨x, ⟨hxW, hxF⟩, hx⟩
     exact ⟨x, hxW, hxF, fun h ↦ hx ((mem_flag_castSucc_iff_of_mem_flag_succ hxF).mpr h)⟩

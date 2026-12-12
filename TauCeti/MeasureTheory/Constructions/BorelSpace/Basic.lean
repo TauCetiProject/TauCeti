@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.IsLocalHomeomorph
 public import Mathlib.Topology.Maps.Proper.Basic
+import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.Topology.Algebra.IsOpenUnits
 
 /-!
@@ -96,13 +97,8 @@ theorem Units.measurableEmbedding_val₀ {G₀ : Type*} [GroupWithZero G₀] [Me
   measurable := Measurable.of_comap_le le_rfl
   measurableSet_image' := by
     rintro _ ⟨t, ht, rfl⟩
-    rw [Set.image_preimage_eq_inter_range]
-    refine ht.inter ?_
-    have : Set.range (Units.val : G₀ˣ → G₀) = {0}ᶜ := by
-      ext x
-      exact ⟨by rintro ⟨u, rfl⟩; exact u.ne_zero, fun hx ↦ ⟨Units.mk0 x hx, rfl⟩⟩
-    rw [this]
-    exact (measurableSet_singleton 0).compl
+    rw [Set.image_preimage_eq_inter_range, Units.range_val_eq_compl_zero]
+    exact ht.inter (measurableSet_singleton 0).compl
 
 /-- A local homeomorphism out of a Lindelöf space maps measurable sets to measurable sets. -/
 theorem IsLocalHomeomorph.measurableSet_image {α β : Type*} [TopologicalSpace α]
@@ -181,6 +177,16 @@ theorem IsOpenUnits.measurable_ringInverse {R : Type*} [MonoidWithZero R]
     IsOpenUnits.isOpenEmbedding_unitsVal.isOpen_range.measurableSet
 
 namespace MeasureTheory.Measure
+
+/-- Finiteness on compact sets of a continuous almost everywhere measurable pushforward
+implies finiteness on compact sets of the original measure. -/
+theorem isFiniteMeasureOnCompacts_of_map {X Y : Type*}
+    [TopologicalSpace X] [MeasurableSpace X] [TopologicalSpace Y] [MeasurableSpace Y]
+    (μ : Measure X) {f : X → Y} (hf : Continuous f) (hfm : AEMeasurable f μ)
+    [IsFiniteMeasureOnCompacts (μ.map f)] : IsFiniteMeasureOnCompacts μ where
+  lt_top_of_isCompact K hK :=
+    (measure_mono (Set.subset_preimage_image _ K)).trans_lt
+      ((le_map_apply hfm _).trans_lt (hK.image hf).measure_lt_top)
 
 /-- A proper continuous pushforward preserves finiteness on compact sets. -/
 theorem isFiniteMeasureOnCompacts_map_of_isProperMap {X Y : Type*}

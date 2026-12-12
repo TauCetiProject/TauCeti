@@ -56,7 +56,7 @@ instance isKilling_typeB [CharZero K] :
       rw [Orthogonal.typeB]
       apply hasTrivialRadical_skewAdjointMatricesLieSubalgebra (J := Orthogonal.JB ι K)
       · exact Orthogonal.isSymm_JB
-      · exact Orthogonal.isUnit_JB (isUnit_iff_ne_zero.mpr two_ne_zero)
+      · exact Orthogonal.isUnit_JB_iff.mpr (isUnit_iff_ne_zero.mpr two_ne_zero)
       · simp only [Fintype.card_sum, Fintype.card_unit]
         have := Fintype.card_pos_iff.mpr h
         omega

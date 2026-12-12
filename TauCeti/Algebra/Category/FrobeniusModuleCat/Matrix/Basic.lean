@@ -1,0 +1,244 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.Basis
+import TauCeti.LinearAlgebra.TensorProduct.Basis
+
+/-!
+# Matrix presentations of linearized Frobenius modules
+
+For a finite free module with linearization `L : σ*M ≅ M`, use a basis of `M` and its
+scalar extension as a basis of `σ*M`. The system matrix `A` represents `L⁻¹`, so that
+the Frobenius acts on column vectors by `v ↦ A⁻¹ σ(v)`. A rectangular matrix `H`
+represents a horizontal map to a system `A′` precisely when `σ(H) A = A′ H`.
+The system matrix is determined by the Frobenius of the basis vectors, and changing the basis by
+the change-of-basis matrix `G` replaces `A` by `σ(G) A G⁻¹`, with the determinant rule
+`det A′ * det G = σ (det G) * det A`.
+
+We follow the matrix convention of J. Sauloy, *Galois theory of fuchsian q-difference
+equations*, §1.1.2. The coordinate computations use `Module.Basis.baseChange` and
+`LinearMap.toMatrix`.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Module Matrix
+
+universe u
+
+namespace TauCeti.FrobeniusModuleCat
+
+variable {R : Type u} [CommRing R] {σ : R →+* R}
+  {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  (M : FrobeniusModuleCat σ) (b : Basis ι R M.carrier)
+
+/-- The invertible system matrix in a finite basis. Its inverse represents the linearization
+from the scalar-extended basis to the original basis. -/
+def systemMatrix : GL ι R := by
+  letI := σ.toAlgebra
+  let c : Basis ι R ((ModuleCat.extendScalars σ).obj M.carrier) := b.baseChange R
+  exact
+    { val := LinearMap.toMatrix b c M.linearization.inv.hom
+      inv := LinearMap.toMatrix c b M.linearization.hom.hom
+      val_inv := by
+        rw [← LinearMap.toMatrix_comp c b c, ← ModuleCat.hom_comp]
+        simp
+      inv_val := by
+        rw [← LinearMap.toMatrix_comp b c b, ← ModuleCat.hom_comp]
+        simp }
+
+theorem coe_systemMatrix :
+    letI := σ.toAlgebra
+    let bσ : Basis ι R ((ModuleCat.extendScalars σ).obj M.carrier) := b.baseChange R
+    (M.systemMatrix b : Matrix ι ι R) =
+      LinearMap.toMatrix b bσ M.linearization.inv.hom := (rfl)
+
+theorem coe_systemMatrix_inv :
+    letI := σ.toAlgebra
+    let bσ : Basis ι R ((ModuleCat.extendScalars σ).obj M.carrier) := b.baseChange R
+    ((M.systemMatrix b)⁻¹).val =
+      LinearMap.toMatrix bσ b M.linearization.hom.hom := (rfl)
+
+/-- The coordinates of the semilinear Frobenius are obtained by applying the coefficient
+endomorphism entrywise and then multiplying by the inverse system matrix. -/
+theorem repr_frobenius (x : M.carrier) :
+    (b.repr (M.frobenius x) : ι → R) =
+      ((M.systemMatrix b)⁻¹).val *ᵥ (σ ∘ b.repr x) := by
+  let := σ.toAlgebra
+  let bσ : Basis ι R ((ModuleCat.extendScalars σ).obj M.carrier) := b.baseChange R
+  -- The adjunction unit is the canonical vector 1 ⊗ x in the scalar extension along σ.
+  let t : (ModuleCat.extendScalars σ).obj M.carrier :=
+    (ModuleCat.extendRestrictScalarsAdj σ).unit.app M.carrier x
+  have hc : (bσ.repr t : ι → R) = σ ∘ b.repr x := by
+    funext i
+    exact (b.baseChange_repr_tmul R 1 x i).trans (mul_one _)
+  rw [coe_systemMatrix_inv, ← hc, frobenius_apply]
+  exact (LinearMap.toMatrix_mulVec_repr bσ b M.linearization.hom.hom t).symm
+
+/-- The Frobenius of a basis vector is the corresponding column of the inverse system matrix. -/
+theorem frobenius_basis (i : ι) :
+    M.frobenius (b i) = ∑ j, ((M.systemMatrix b)⁻¹).val j i • b j := by
+  have hσ : σ ∘ (b.repr (b i) : ι → R) = Pi.single i 1 := by
+    funext j
+    by_cases h : j = i <;> simp [b.repr_self, h]
+  have hcoord : (b.repr (M.frobenius (b i)) : ι → R) = fun j ↦ ((M.systemMatrix b)⁻¹).val j i := by
+    rw [repr_frobenius, hσ, Matrix.mulVec_single_one]
+    ext j
+    exact Matrix.transpose_apply _ _ _
+  rw [← b.equivFun_symm_apply, ← hcoord, ← b.equivFun_apply, LinearEquiv.symm_apply_apply]
+
+/-- The system matrix in a basis is characterized by the Frobenius of the basis vectors: it is
+`A` exactly when the Frobenius of each basis vector is the corresponding column of `A⁻¹`. -/
+theorem systemMatrix_eq_iff (A : GL ι R) :
+    M.systemMatrix b = A ↔ ∀ i, M.frobenius (b i) = ∑ j, (A⁻¹).val j i • b j := by
+  refine ⟨fun h ↦ h ▸ M.frobenius_basis b, fun h ↦ ?_⟩
+  rw [← _root_.inv_inj]
+  ext j i
+  have hi := (M.frobenius_basis b i).symm.trans (h i)
+  rw [← b.equivFun_symm_apply, ← b.equivFun_symm_apply] at hi
+  exact congrFun (b.equivFun.symm.injective hi) j
+
+section OfSystemMatrix
+
+variable (σ) {P : ModuleCat.{u} R} (d : Basis ι R P) (A : GL ι R)
+
+/-- Realize a matrix system on a module with a prescribed basis. The carrier is exposed
+so that the same basis can be used to take its system matrix. -/
+@[expose] def ofSystemMatrix : FrobeniusModuleCat σ where
+  carrier := P
+  linearization := by
+    letI := σ.toAlgebra
+    let dσ : Basis ι R ((ModuleCat.extendScalars σ).obj P) := d.baseChange R
+    exact (Matrix.toLinOfInv dσ d A.inv_val A.val_inv).toModuleIso
+
+@[simp] theorem ofSystemMatrix_carrier : (ofSystemMatrix σ d A).carrier = P := (rfl)
+
+/-- The linearization of a matrix system is the linear map of its inverse matrix. -/
+@[simp] theorem ofSystemMatrix_linearization_hom_hom :
+    letI := σ.toAlgebra
+    let dσ : Basis ι R ((ModuleCat.extendScalars σ).obj P) := d.baseChange R
+    (ofSystemMatrix σ d A).linearization.hom.hom = ((A⁻¹).val).toLin dσ d := by
+  let := σ.toAlgebra
+  let dσ : Basis ι R ((ModuleCat.extendScalars σ).obj P) := d.baseChange R
+  -- The carrier is P; the module isomorphism wraps the matrix equivalence's forward map.
+  apply LinearMap.ext
+  exact Matrix.toLinOfInv_apply dσ d A.inv_val A.val_inv
+
+/-- The inverse linearization of a matrix system is the linear map of its system matrix. -/
+@[simp] theorem ofSystemMatrix_linearization_inv_hom :
+    letI := σ.toAlgebra
+    let dσ : Basis ι R ((ModuleCat.extendScalars σ).obj P) := d.baseChange R
+    (ofSystemMatrix σ d A).linearization.inv.hom = A.val.toLin d dσ := by
+  let := σ.toAlgebra
+  let dσ : Basis ι R ((ModuleCat.extendScalars σ).obj P) := d.baseChange R
+  -- The carrier is P; the inverse module isomorphism wraps the inverse matrix equivalence.
+  apply LinearMap.ext
+  exact Matrix.toLinOfInv_symm_apply dσ d A.inv_val A.val_inv
+
+/-- Reading the system constructed from a matrix in its prescribed basis recovers the matrix. -/
+@[simp] theorem systemMatrix_ofSystemMatrix : (ofSystemMatrix σ d A).systemMatrix d = A := by
+  let := σ.toAlgebra
+  let dσ : Basis ι R ((ModuleCat.extendScalars σ).obj P) := d.baseChange R
+  apply Units.ext
+  rw [coe_systemMatrix (ofSystemMatrix σ d A) d,
+    ofSystemMatrix_linearization_inv_hom σ d A]
+  exact LinearMap.toMatrix_toLin d dσ A.val
+
+end OfSystemMatrix
+
+/-- Reconstructing from coordinates recovers the original linearization on the same carrier. -/
+@[simp] theorem ofSystemMatrix_systemMatrix : ofSystemMatrix σ b (M.systemMatrix b) = M := by
+  let := σ.toAlgebra
+  let bσ : Basis ι R ((ModuleCat.extendScalars σ).obj M.carrier) := b.baseChange R
+  suffices (ofSystemMatrix σ b (M.systemMatrix b)).linearization = M.linearization by
+    exact congrArg (FrobeniusModuleCat.mk M.carrier) this
+  apply Iso.ext
+  apply ModuleCat.hom_injective
+  rw [ofSystemMatrix_linearization_hom_hom σ b (M.systemMatrix b),
+    coe_systemMatrix_inv]
+  exact Matrix.toLin_toMatrix bσ b M.linearization.hom.hom
+
+variable {M} {N : FrobeniusModuleCat σ} (c : Basis κ R N.carrier)
+
+/-- A module map is horizontal exactly when its matrix satisfies the rectangular gauge
+equation between the source and target system matrices. -/
+theorem map_comp_linearization_hom_iff_toMatrix (f : M.carrier ⟶ N.carrier) :
+    (ModuleCat.extendScalars σ).map f ≫ N.linearization.hom = M.linearization.hom ≫ f ↔
+      (LinearMap.toMatrix b c f.hom).map σ * (M.systemMatrix b : Matrix ι ι R) =
+        (N.systemMatrix c : Matrix κ κ R) * LinearMap.toMatrix b c f.hom := by
+  let := σ.toAlgebra
+  let bσ : Basis ι R ((ModuleCat.extendScalars σ).obj M.carrier) := b.baseChange R
+  let cσ : Basis κ R ((ModuleCat.extendScalars σ).obj N.carrier) := c.baseChange R
+  have hmap : LinearMap.toMatrix bσ cσ
+      ((ModuleCat.extendScalars σ).map f).hom = (LinearMap.toMatrix b c f.hom).map σ :=
+    b.toMatrix_baseChange_baseChange c f.hom
+  calc
+    _ ↔ M.linearization.inv ≫ (ModuleCat.extendScalars σ).map f = f ≫ N.linearization.inv := by
+      rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
+    _ ↔ _ := by
+      rw [← ModuleCat.hom_injective.eq_iff, ← (LinearMap.toMatrix b cσ).injective.eq_iff]
+      simp only [ModuleCat.hom_comp, LinearMap.toMatrix_comp b bσ cσ,
+        LinearMap.toMatrix_comp b c cσ, hmap, coe_systemMatrix, bσ, cσ]
+
+/-- Changing the basis from `b` to `b'` gauges the system matrix by the change-of-basis matrix
+`G = b'.toMatrix b`: the new system matrix is `σ(G) A G⁻¹`. -/
+theorem basis_toMatrix_map_mul_systemMatrix_mul_basis_toMatrix {ι' : Type*} [Fintype ι']
+    [DecidableEq ι'] (b' : Basis ι' R M.carrier) :
+    (b'.toMatrix b).map σ * (M.systemMatrix b : Matrix ι ι R) * b.toMatrix b' =
+      M.systemMatrix b' := by
+  have h := (map_comp_linearization_hom_iff_toMatrix b b' (𝟙 M.carrier)).mp (by simp)
+  rw [ModuleCat.hom_id, LinearMap.toMatrix_id_eq_basis_toMatrix] at h
+  rw [h, Matrix.mul_assoc, b'.toMatrix_mul_toMatrix_flip b, Matrix.mul_one]
+
+/-- The determinant rule for a change of basis `G = b'.toMatrix b` over the same index type:
+`det A' * det G = σ (det G) * det A`. -/
+theorem det_systemMatrix_mul_det_basis_toMatrix (b' : Basis ι R M.carrier) :
+    (M.systemMatrix b' : Matrix ι ι R).det * (b'.toMatrix b).det =
+      σ (b'.toMatrix b).det * (M.systemMatrix b : Matrix ι ι R).det := by
+  have h := congrArg det (basis_toMatrix_map_mul_systemMatrix_mul_basis_toMatrix b b')
+  have hG := congrArg det (b.toMatrix_mul_toMatrix_flip b')
+  simp only [det_mul, det_one, ← RingHom.mapMatrix_apply, ← RingHom.map_det] at h hG
+  rw [← h, mul_assoc, hG, mul_one]
+
+/-- Coordinates identify all horizontal morphisms with rectangular matrices satisfying
+the horizontal equation. The source and target bases can have different cardinalities. -/
+def homEquivMatrix : (M ⟶ N) ≃
+    {H : Matrix κ ι R // H.map σ * (M.systemMatrix b : Matrix ι ι R) =
+      (N.systemMatrix c : Matrix κ κ R) * H} where
+  toFun f := ⟨LinearMap.toMatrix b c f.hom.f.hom,
+    (map_comp_linearization_hom_iff_toMatrix b c f.hom.f).mp f.hom.h⟩
+  invFun H := homMk (ModuleCat.ofHom (H.val.toLin b c))
+    ((map_comp_linearization_hom_iff_toMatrix b c _).mpr (by simpa using H.property))
+  left_inv f := by
+    apply hom_ext
+    simp
+  right_inv H := by
+    apply Subtype.ext
+    simp
+
+@[simp] theorem homEquivMatrix_apply (f : M ⟶ N) :
+    (homEquivMatrix b c f).val = LinearMap.toMatrix b c f.hom.f.hom := (rfl)
+
+@[simp] theorem homEquivMatrix_symm_apply_hom_f_hom (H) :
+    ((homEquivMatrix b c).symm H).hom.f.hom = H.val.toLin b c := by simp [homEquivMatrix]
+
+/-- The identity morphism has identity matrix in any finite basis. -/
+theorem homEquivMatrix_id : (homEquivMatrix b b (𝟙 M)).val = 1 := by simp
+
+/-- Composition of horizontal maps corresponds to multiplication in column-vector order. -/
+theorem homEquivMatrix_comp {P : FrobeniusModuleCat σ} {μ : Type*}
+    [Fintype μ] [DecidableEq μ] (d : Basis μ R P.carrier) (f : M ⟶ N) (g : N ⟶ P) :
+    (homEquivMatrix b d (f ≫ g)).val =
+      (homEquivMatrix c d g).val * (homEquivMatrix b c f).val := by
+  simp [LinearMap.toMatrix_comp b c d]
+
+end TauCeti.FrobeniusModuleCat

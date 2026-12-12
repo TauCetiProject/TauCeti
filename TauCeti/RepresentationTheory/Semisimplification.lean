@@ -10,6 +10,8 @@ public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RepresentationTheory.Charpoly
 public import TauCeti.RepresentationTheory.OfModule
 public import TauCeti.RingTheory.CompositionSeries.Semisimplification.Charpoly
+import Mathlib.LinearAlgebra.Eigenspace.Zero
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
@@ -29,10 +31,20 @@ and determinant on `V^ss` as on `V`.
 * `Representation.isSemisimpleRepresentation_semisimplification`: `V^ss` is semisimple.
 * `Representation.nonempty_equiv_semisimplification_iff`: `V^ss ≅ V` exactly when `ρ` is
   semisimple.
+* `Representation.finrank_semisimplification`: `V^ss` has the dimension of `V`.
+* `Representation.isNilpotent_semisimplification_apply_sub_one_iff`: `g` acts unipotently on
+  `V^ss` exactly when it does on `V`.
 * `Representation.charpoly_semisimplification_apply`,
   `Representation.trace_semisimplification_apply`, `Representation.char_semisimplification`,
   `Representation.det_semisimplification_apply`: `V^ss` and `V` have the same characteristic
   polynomials, traces, characters and determinants.
+* `Representation.nonempty_equiv_semisimplification_semisimplification`: `(V^ss)^ss ≅ V^ss`.
+* `Representation.nonempty_equiv_semisimplification_of_equiv`: equivalent representations have
+  equivalent semisimplifications.
+* `Representation.nonempty_equiv_semisimplification_prod_of_exact`: for a short exact sequence
+  `0 → U → V → X → 0` of representations, `V^ss ≅ U^ss ⊕ X^ss`.
+* `Subrepresentation.nonempty_equiv_semisimplification_prod_quotient`: for a subrepresentation
+  `W` of `V`, `V^ss ≅ W^ss ⊕ (V/W)^ss`.
 -/
 
 public section
@@ -115,6 +127,13 @@ theorem charpoly_semisimplification_apply (g : G) :
   rw [semisimplification_apply_eq_lsmul, ← charpoly_lsmul_asModule_of ρ g,
     TauCeti.charpoly_lsmul_semisimplification]
 
+/-- Semisimplification preserves the dimension of the representation space. -/
+@[simp]
+theorem finrank_semisimplification :
+    Module.finrank k (TauCeti.semisimplification k[G] ρ.asModule) = Module.finrank k V := by
+  simpa only [LinearMap.charpoly_natDegree] using
+    congrArg Polynomial.natDegree (ρ.charpoly_semisimplification_apply 1)
+
 /-- The semisimplification has the traces of `ρ`. -/
 @[simp]
 theorem trace_semisimplification_apply (g : G) :
@@ -132,4 +151,77 @@ theorem det_semisimplification_apply (g : G) :
     LinearMap.det (ρ.semisimplification g) = LinearMap.det (ρ g) :=
   LinearMap.det_eq_of_charpoly_eq (ρ.charpoly_semisimplification_apply g)
 
+/-- **Unipotence is read off the semisimplification**: `g` acts unipotently on `V^ss` exactly when
+it acts unipotently on `V`, since the two actions have the same characteristic polynomial. -/
+@[simp]
+theorem isNilpotent_semisimplification_apply_sub_one_iff (g : G) :
+    IsNilpotent (ρ.semisimplification g - 1) ↔ IsNilpotent (ρ g - 1) := by
+  -- `f - 1` has characteristic polynomial `charpoly f (X + 1)`.
+  have h₁ := (ρ.semisimplification g).charpoly_sub_smul 1
+  have h₂ := (ρ g).charpoly_sub_smul 1
+  rw [one_smul, charpoly_semisimplification_apply] at h₁
+  rw [one_smul] at h₂
+  rw [LinearMap.isNilpotent_iff_charpoly, LinearMap.isNilpotent_iff_charpoly, h₁, h₂,
+    finrank_semisimplification]
+
+/-- **The semisimplification is idempotent**: `(V^ss)^ss ≅ V^ss`. -/
+theorem nonempty_equiv_semisimplification_semisimplification :
+    Nonempty (ρ.semisimplification.semisimplification.Equiv ρ.semisimplification) :=
+  ρ.semisimplification.nonempty_equiv_semisimplification_iff.mpr inferInstance
+
+variable {ρ}
+
+/-- An irreducible representation is equivalent to its semisimplification. -/
+theorem nonempty_equiv_semisimplification_of_isIrreducible [ρ.IsIrreducible] :
+    Nonempty (ρ.semisimplification.Equiv ρ) :=
+  ρ.nonempty_equiv_semisimplification_iff.mpr inferInstance
+
+section Exact
+
+variable {U X : Type*} [AddCommGroup U] [Module k U] [FiniteDimensional k U]
+  [AddCommGroup X] [Module k X] [FiniteDimensional k X]
+  {σ : Representation k G U} {τ : Representation k G X}
+
+/-- **Equivalent representations have equivalent semisimplifications.** -/
+theorem nonempty_equiv_semisimplification_of_equiv (e : ρ.Equiv σ) :
+    Nonempty (ρ.semisimplification.Equiv σ.semisimplification) :=
+  let ⟨f⟩ := TauCeti.nonempty_linearEquiv_semisimplification_of_linearEquiv
+    (TauCeti.Representation.asModuleLinearEquivOfEquiv e)
+  ⟨TauCeti.Representation.equivOfAsModuleLinearEquiv
+    (ρ.semisimplificationAsModuleEquiv ≪≫ₗ f ≪≫ₗ σ.semisimplificationAsModuleEquiv.symm)⟩
+
+/-- **Semisimplification is additive in short exact sequences of representations**: for
+intertwining maps `f : U → V` injective and `g : V → X` surjective with `range f = ker g`,
+`V^ss ≅ U^ss ⊕ X^ss`. -/
+theorem nonempty_equiv_semisimplification_prod_of_exact (f : IntertwiningMap σ ρ)
+    (g : IntertwiningMap ρ τ) (hf : Function.Injective f) (hg : Function.Surjective g)
+    (hfg : Function.Exact f g) :
+    Nonempty (ρ.semisimplification.Equiv (σ.semisimplification.prod τ.semisimplification)) :=
+  let ⟨e⟩ := TauCeti.nonempty_linearEquiv_semisimplification_prod_of_exact
+    (IntertwiningMap.equivLinearMapAsModule σ ρ f) (IntertwiningMap.equivLinearMapAsModule ρ τ g)
+    hf hg hfg
+  ⟨TauCeti.Representation.equivOfAsModuleLinearEquiv
+    (ρ.semisimplificationAsModuleEquiv ≪≫ₗ e ≪≫ₗ
+      (LinearEquiv.prodCongr σ.semisimplificationAsModuleEquiv.symm
+        τ.semisimplificationAsModuleEquiv.symm ≪≫ₗ
+        (σ.semisimplification.prodAsModuleEquiv τ.semisimplification).symm))⟩
+
+end Exact
+
 end Representation
+
+namespace Subrepresentation
+
+open Representation
+
+variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V] [FiniteDimensional k V]
+  {ρ : Representation k G V}
+
+/-- **`V^ss ≅ W^ss ⊕ (V/W)^ss`** for a subrepresentation `W` of `V`. -/
+theorem nonempty_equiv_semisimplification_prod_quotient (W : Subrepresentation ρ) :
+    Nonempty (ρ.semisimplification.Equiv
+      (W.toRepresentation.semisimplification.prod W.quotient.semisimplification)) :=
+  nonempty_equiv_semisimplification_prod_of_exact W.subtype W.mkQ W.subtype_injective
+    W.mkQ_surjective W.exact_subtype_mkQ
+
+end Subrepresentation

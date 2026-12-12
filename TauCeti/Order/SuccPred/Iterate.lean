@@ -13,11 +13,12 @@ public import Mathlib.Order.Iterate
 
 In a successor order, `succ^[n] a` is the element `n` steps above `a`. This file compares such
 iterates and characterizes membership in the iterated successor orbit
-`Set.range (fun n => succ^[n] a)`. Without a maximal element, applying the same number of further
+`Set.range (fun n => succ^[n] a)`. Away from maximal elements, applying the same number of further
 steps preserves and reflects the order, and an element at least `n` steps above `a` lies strictly
 above every iterate `succ^[m] a` with `m < n`. An element `b ≥ a` that is none of
 `a, succ a, …, succ^[n - 1] a` lies at least `n` steps above `a`; consequently the iterated
 successor orbit of `a` is downward closed above `a` and closed under taking predecessors above `a`.
+The orbit has a greatest element exactly when one of the iterates is maximal.
 
 These comparisons measure how far apart two elements of a discrete order are, up to a bound, as in
 the Ehrenfeucht–Fraïssé analysis of discrete linear orders.
@@ -29,26 +30,29 @@ namespace Order
 
 variable {α : Type*}
 
-section NoMax
+/-- If `b` lies at least `n` successor steps above `a`, then every iterate `succ^[m] a` with `m < n`
+that is not maximal lies strictly below any number of steps above `b`. -/
+theorem succ_iterate_lt_succ_iterate_of_succ_iterate_le [Preorder α] [SuccOrder α] {a b : α}
+    {n m : ℕ} (h : succ^[n] a ≤ b) (hm : m < n) (ha : ¬IsMax (succ^[m] a)) (k : ℕ) :
+    succ^[m] a < succ^[k] b :=
+  calc succ^[m] a < succ^[m + 1] a := by
+        rw [Function.iterate_succ_apply']
+        exact lt_succ_of_not_isMax ha
+    _ ≤ succ^[n] a := succ_mono.monotone_iterate_of_le_map (le_succ a) hm
+    _ ≤ succ^[k] b := h.trans (le_succ_iterate k b)
 
-variable [Preorder α] [SuccOrder α] [NoMaxOrder α]
-
-/-- If `b` lies at least `n` successor steps above `a`, then fewer than `n` steps above `a` lies
-strictly below any number of steps above `b`. -/
-theorem succ_iterate_lt_succ_iterate_of_succ_iterate_le {a b : α} {n m : ℕ}
-    (h : succ^[n] a ≤ b) (hm : m < n) (k : ℕ) : succ^[m] a < succ^[k] b :=
-  ((succ_strictMono.strictMono_iterate_of_lt_map (lt_succ a) hm).trans_le h).trans_le
-    (le_succ_iterate k b)
-
-end NoMax
-
-/-- In a linear order without a maximal element, taking `k` further successor steps on both sides
-preserves and reflects the order. -/
-theorem succ_iterate_add_le_succ_iterate_add_iff [LinearOrder α] [SuccOrder α] [NoMaxOrder α]
-    {a b : α} (m n k : ℕ) :
+/-- In a linear order, taking `k` further successor steps on both sides preserves and reflects the
+order, provided each of the `k` steps on the left-hand side starts at a non-maximal element, that
+is, none of `succ^[m] a, …, succ^[m + k - 1] a` is maximal. -/
+theorem succ_iterate_add_le_succ_iterate_add_iff [LinearOrder α] [SuccOrder α] {a b : α}
+    (m n k : ℕ) (ha : ∀ j < k, ¬IsMax (succ^[m + j] a)) :
     succ^[m + k] a ≤ succ^[n + k] b ↔ succ^[m] a ≤ succ^[n] b := by
-  rw [Nat.add_comm m k, Nat.add_comm n k, Function.iterate_add_apply, Function.iterate_add_apply]
-  exact (succ_strictMono.iterate k).le_iff_le
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [← Nat.add_assoc, ← Nat.add_assoc, Function.iterate_succ_apply',
+      Function.iterate_succ_apply', succ_le_succ_iff_of_not_isMax (ha k k.lt_succ_self),
+      ih fun j hj => ha j (hj.trans k.lt_succ_self)]
 
 /-- An element `b ≥ a` that is none of `a, succ a, …, succ^[n - 1] a` lies at least `n` successor
 steps above `a`. -/
@@ -85,15 +89,20 @@ theorem succ_mem_range_succ_iterate_iff {α : Type*} [PartialOrder α] [SuccOrde
   ⟨mem_range_succ_iterate_of_le_of_mem hab (le_succ b),
     fun ⟨n, hn⟩ => ⟨n + 1, hn ▸ Function.iterate_succ_apply' _ _ _⟩⟩
 
-/-- If no iterate `succ^[n] a` is maximal, then the iterated successor range of `a` has no
-greatest element. -/
-theorem not_exists_isGreatest_range_succ_iterate {α : Type*} [Preorder α] [SuccOrder α] {a : α}
-    (h : ∀ n : ℕ, ¬ IsMax (succ^[n] a)) :
-    ¬ ∃ b, IsGreatest (Set.range (fun n : ℕ => succ^[n] a)) b := by
-  rintro ⟨b, ⟨n, rfl⟩, hmax⟩
-  have hlt : succ^[n] a < succ^[n + 1] a := by
-    rw [Function.iterate_succ_apply']
-    exact lt_succ_of_not_isMax (h n)
-  exact hlt.not_ge (hmax ⟨n + 1, rfl⟩)
+/-- The iterated successor range of `a` has a greatest element if and only if some iterate
+`succ^[n] a` is maximal. -/
+theorem exists_isGreatest_range_succ_iterate_iff {α : Type*} [Preorder α] [SuccOrder α]
+    {a : α} :
+    (∃ b, IsGreatest (Set.range (fun n : ℕ => succ^[n] a)) b) ↔ ∃ n : ℕ, IsMax (succ^[n] a) := by
+  refine ⟨?_, fun ⟨n, hn⟩ => ⟨_, ⟨n, rfl⟩, ?_⟩⟩
+  · rintro ⟨b, ⟨n, rfl⟩, hmax⟩
+    refine ⟨n, max_of_succ_le ?_⟩
+    rw [← Function.iterate_succ_apply' succ]
+    exact hmax ⟨n + 1, rfl⟩
+  · rintro _ ⟨m, rfl⟩
+    have hmono := succ_mono.monotone_iterate_of_le_map (le_succ a)
+    rcases le_total m n with hmn | hnm
+    · exact hmono hmn
+    · exact hn (hmono hnm)
 
 end TauCeti.Order

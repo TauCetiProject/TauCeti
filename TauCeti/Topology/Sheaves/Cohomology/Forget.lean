@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import TauCeti.Algebra.Homology.Single.Kernel
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.AcyclicResolution
-public import TauCeti.Topology.Sheaves.Cohomology.Godement
+public import TauCeti.Topology.Sheaves.Cohomology.Godement.Basic
 public import TauCeti.Topology.Sheaves.Flasque.Basic
 public import TauCeti.Topology.Sheaves.Cohomology.Restriction
 import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
@@ -237,7 +237,8 @@ theorem equiv₀_moduleCohomologyForgetComparison_hom_app_toRightDerivedZero
     (ComplexShape.up ℕ)).obj K
   let c : ΓK.cycles 0 := ΓK.liftCycles ((Sheaf.Γ (Opens.grothendieckTopology X)
     (ModuleCat.{u} R)).map (K.fromSingle₀Equiv F ((toGodementResolution (ModuleCat.{u} R) X).app
-      F)).val) 1 (by simp) (Functor.map_fromSingle₀Equiv_val_comp_d _ _) s
+      F)).val) 1 (by simp)
+      (CochainComplex.map_augmentation_comp_d _ (K.fromSingle₀Equiv F _).property) s
   have hA := ConcreteCategory.congr_hom
     (toRightDerivedZero_app_comp_rightDerivedΓIsoGodement_hom_app F) s
   rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at hA

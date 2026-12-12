@@ -58,7 +58,7 @@ Theorem 4(b)): for `n > 0`, every `x ∈ ℳₙ` is `g · diag(d₀, d₁) · γ
 `γ ∈ PSL(2, ℤ)` and `d₀ d₁ = n` with `0 < d₀` and `d₀ ∣ d₁`. -/
 theorem exists_eq_smul_op_smul_mk_diagonal (hn : 0 < n) (x : TraceFormulaMatrixModule n) :
     ∃ (d₀ d₁ : ℤ) (h : d₀ * d₁ = n), 0 < d₀ ∧ d₀ ∣ d₁ ∧
-      ∃ (g : SL(2, ℤ)) (γ : PSL(2, ℤ)), x = g • mk (TraceFormulaMatrix.diagonal d₀ d₁ h) <• γ := by
+      ∃ (g : SL(2, ℤ)) (γ : PSL(2, ℤ)), x = g • mk (FixedDetMatrix.diagonal d₀ d₁ h) <• γ := by
   induction x using TraceFormulaMatrixModule.induction with | h A => ?_
   -- the Smith normal form `L A R = diag(d₀, d₁)` gives `A = L⁻¹ diag(d₀, d₁) R⁻¹`
   obtain ⟨L, R, d, hd, hdvd, hLR⟩ := A.val.exists_smith_normal_form_of_det_pos
@@ -77,9 +77,9 @@ theorem exists_eq_smul_op_smul_mk_diagonal (hn : 0 < n) (x : TraceFormulaMatrixM
 @[simp high]
 theorem mk_mem_orbit_op_mk_diagonal_iff {d₀ d₁ : ℤ} (h : d₀ * d₁ = n) (hn : n ≠ 0)
     {A : TraceFormulaMatrix n} :
-    mk A ∈ MulAction.orbit PSL(2, ℤ)ᵐᵒᵖ (mk (TraceFormulaMatrix.diagonal d₀ d₁ h)) ↔
+    mk A ∈ MulAction.orbit PSL(2, ℤ)ᵐᵒᵖ (mk (FixedDetMatrix.diagonal d₀ d₁ h)) ↔
       d₀ ∣ A.val 0 0 ∧ d₀ ∣ A.val 0 1 ∧ d₁ ∣ A.val 1 0 ∧ d₁ ∣ A.val 1 1 := by
-  rw [mk_mem_orbit_op_mk_iff, TraceFormulaMatrix.val_diagonal, ← Matrix.diagonal_vec2,
+  rw [mk_mem_orbit_op_mk_iff, FixedDetMatrix.val_diagonal, ← Matrix.diagonal_vec2,
     Matrix.exists_eq_diagonal_mul_iff (by simp [A.property, h]) (A.property ▸ IsRegular.of_ne_zero
         hn).left]
   simp [Fin.forall_fin_two, and_assoc]
@@ -90,11 +90,11 @@ theorem mk_mem_orbit_op_mk_diagonal_iff {d₀ d₁ : ℤ} (h : d₀ * d₁ = n) 
 @[simp]
 theorem mk_mem_orbit_zpowers_T_mk_diagonal_iff {d₀ d₁ : ℤ} (h : d₀ * d₁ = n)
     {A : TraceFormulaMatrix n} :
-    mk A ∈ MulAction.orbit (Subgroup.zpowers T) (mk (TraceFormulaMatrix.diagonal d₀ d₁ h)) ↔
+    mk A ∈ MulAction.orbit (Subgroup.zpowers T) (mk (FixedDetMatrix.diagonal d₀ d₁ h)) ↔
       ∃ j : ℤ, A.val = !![d₀, j * d₁; 0, d₁] ∨ A.val = -!![d₀, j * d₁; 0, d₁] := by
   rw [MulAction.mem_orbit_iff, Subgroup.exists_zpowers]
   refine exists_congr fun j ↦ ?_
-  have hT : (T ^ j • TraceFormulaMatrix.diagonal d₀ d₁ h).val = !![d₀, j * d₁; 0, d₁] := by
+  have hT : (T ^ j • FixedDetMatrix.diagonal d₀ d₁ h).val = !![d₀, j * d₁; 0, d₁] := by
     simp [FixedDetMatrices.smul_coe, coe_T_zpow]
   rw [Subgroup.smul_def, smul_mk, mk_eq_iff]
   grind [FixedDetMatrices.ext', TraceFormulaMatrix.val_neg]

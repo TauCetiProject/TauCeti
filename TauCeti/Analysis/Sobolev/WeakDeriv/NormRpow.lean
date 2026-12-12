@@ -136,7 +136,7 @@ private lemma continuous_regPowDeriv (s : ℝ) (v : E) {t : ℝ} (ht : 0 < t) :
 
 private lemma tendsto_regMulInner (s : ℝ) (v : E) {x : E} (hx : x ≠ 0) :
     Tendsto (fun t ↦ regMulInner s v t x) (𝓝[>] 0) (𝓝 (regMulInner s v 0 x)) :=
-  (tendsto_sq_add_rpow (norm_ne_zero_iff.mpr hx) _).mul_const _
+  (tendsto_sq_add_rpow (.inl (norm_ne_zero_iff.mpr hx))).mul_const _
 
 private lemma tendsto_regPowDeriv (s : ℝ) (v : E) {x : E} (hx : x ≠ 0) :
     Tendsto (fun t ↦ regPowDeriv s v t x) (𝓝[>] 0) (𝓝 (regPowDeriv s v 0 x)) :=
@@ -166,7 +166,7 @@ private lemma abs_regPow_le (hs : s ≤ 0) {t : ℝ} (ht : 0 ≤ t) {x : E} (hx 
     |regPow s t x| ≤ |regPow s 0 x| := by
   rw [regPow_zero, regPow, abs_of_nonneg (Real.rpow_nonneg (add_nonneg (sq_nonneg ‖x‖) ht) _),
     abs_of_nonneg (Real.rpow_nonneg (norm_nonneg x) _)]
-  exact norm_sq_add_rpow_div_two_le ht hx hs
+  exact norm_sq_add_rpow_div_two_le ht (norm_ne_zero_iff.2 hx) hs
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- For `s ≤ 0`, the regularizations of `‖x‖ ^ s ⟪x, v⟫` are dominated by the regularization at
@@ -232,7 +232,7 @@ theorem integral_norm_rpow_mul_fderiv_eq_neg (hs0 : s ≤ 0)
     (eventually_mem_nhdsWithin.mono fun t ht ↦ (continuous_regPow s ht).aestronglyMeasurable)
     (by simpa [regPow_zero] using hloc.integrable_smul_right_of_hasCompactSupport hg' hcg')
     (eventually_mem_nhdsWithin.mono fun t ht x hx ↦ abs_regPow_le hs0 (le_of_lt ht) hx)
-    (fun x hx ↦ tendsto_sq_add_rpow (norm_ne_zero_iff.mpr hx) _)
+    (fun x hx ↦ tendsto_sq_add_rpow (.inl (norm_ne_zero_iff.mpr hx)))
   have hR := tendsto_integral_mul_of_dominated_away ((measure_singleton (0 : E)))
     (μ := μ) (l := 𝓝[>] (0 : ℝ)) (K := regPowDeriv s v) (K₀ := regPowDeriv s v 0)
     (eventually_mem_nhdsWithin.mono fun t ht ↦
@@ -339,8 +339,8 @@ private lemma continuous_regMulInnerDeriv (s : ℝ) (v : E) {t : ℝ} (ht : 0 < 
 
 private lemma tendsto_regMulInnerDeriv (s : ℝ) (v : E) {x : E} (hx : x ≠ 0) :
     Tendsto (fun t ↦ regMulInnerDeriv s v t x) (𝓝[>] 0) (𝓝 (regMulInnerDeriv s v 0 x)) :=
-  ((((continuousAt_sq_add_rpow (norm_ne_zero_iff.2 hx) _).smul continuousAt_const).add
-    (((continuousAt_const.mul (continuousAt_sq_add_rpow (norm_ne_zero_iff.2 hx) _)).mul
+  ((((continuousAt_sq_add_rpow (.inl (norm_ne_zero_iff.2 hx))).smul continuousAt_const).add
+    (((continuousAt_const.mul (continuousAt_sq_add_rpow (.inl (norm_ne_zero_iff.2 hx)))).mul
       continuousAt_const).smul continuousAt_const)).tendsto).mono_left nhdsWithin_le_nhds
 
 /-- The product `‖x‖ ^ s ⟪x, v⟫` is bounded by `‖v‖ ‖x‖ ^ (s + 1)`. -/
@@ -379,7 +379,8 @@ theorem norm_norm_rpow_smul_innerSL_add_le (s : ℝ) (v x : E) :
 private lemma norm_regMulInnerDeriv_le {s : ℝ} (hs : s ≤ 0) (v : E) {t : ℝ} (ht : 0 ≤ t)
     {x : E} (hx : x ≠ 0) : ‖regMulInnerDeriv s v t x‖ ≤ (1 + |s|) * ‖v‖ * ‖x‖ ^ s := by
   have hpos : 0 < ‖x‖ ^ 2 + t := by have := norm_pos_iff.2 hx; positivity
-  have h1 : (‖x‖ ^ 2 + t) ^ (s / 2) ≤ ‖x‖ ^ s := norm_sq_add_rpow_div_two_le ht hx hs
+  have h1 : (‖x‖ ^ 2 + t) ^ (s / 2) ≤ ‖x‖ ^ s :=
+    norm_sq_add_rpow_div_two_le ht (norm_ne_zero_iff.2 hx) hs
   have h3 : (‖x‖ ^ 2 + t) ^ (s / 2 - 1) * ‖x‖ ^ 2 ≤ (‖x‖ ^ 2 + t) ^ (s / 2) := by
     calc _ ≤ (‖x‖ ^ 2 + t) ^ (s / 2 - 1) * (‖x‖ ^ 2 + t) := by gcongr; linarith
       _ = _ := by rw [← Real.rpow_add_one hpos.ne']; norm_num

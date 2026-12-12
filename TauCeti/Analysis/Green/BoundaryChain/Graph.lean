@@ -113,9 +113,8 @@ theorem GraphArc.trans_left {d : Coordinate} {g : ℝ → ℝ} {a b : ℝ} {p q 
   have hscale (x : ℝ) : 2 * (x / 2) = x := by ring
   have hhalf (t : unitInterval) : (t : ℝ) / 2 ∈ Icc 0 1 :=
     ⟨by linarith [t.property.1], by linarith [t.property.2]⟩
-  have he (t : unitInterval) : (γ.trans δ).extend ((t : ℝ) / 2) = γ t := by
-    rw [γ.extend_trans_of_le_half δ (by linarith [t.property.2]), hscale,
-      γ.extend_apply t.property]
+  have he (t : unitInterval) : (γ.trans δ).extend ((t : ℝ) / 2) = γ t :=
+    γ.extend_trans_div_two δ t
   refine ⟨h.continuous_graph, h.differentiable_graph, ?_, ?_, ?_⟩
   · intro t
     have hh := h.on_graph ⟨(t : ℝ) / 2, hhalf t⟩

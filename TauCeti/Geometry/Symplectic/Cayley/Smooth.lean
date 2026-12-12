@@ -79,6 +79,30 @@ theorem map_cayleyPathFormula {S F : Type*} [Ring S] [Algebra ℝ S] [EquivLike 
   simp only [cayleyPathFormula_def, map_mul, map_add, map_one, map_smul, map_sub, map_ringInverse,
     map_cayleyFormula]
 
+omit [Algebra ℝ R] in
+/-- The first denominator `1 - A B` of the Cayley path expression is invertible after applying a
+ring isomorphism exactly when it is invertible before. -/
+theorem isUnit_one_sub_map_mul_map_iff {S F : Type*} [Ring S] [EquivLike F R S]
+    [RingEquivClass F R S] (f : F) {A B : R} : IsUnit (1 - f A * f B) ↔ IsUnit (1 - A * B) := by
+  rw [← map_mul, ← map_one f, ← map_sub, isUnit_map_iff]
+
+/-- The second denominator `1 - b C` of the Cayley path expression, for the Cayley coordinate `C`
+of `B` relative to `A`, is invertible after applying an algebra isomorphism exactly when it is
+invertible before. -/
+theorem isUnit_one_sub_smul_cayleyFormula_map_iff {S F : Type*} [Ring S] [Algebra ℝ S]
+    [EquivLike F R S] [AlgEquivClass F ℝ R S] (f : F) {b : ℝ} {A B : R} :
+    IsUnit (1 - b • cayleyFormula (f A) (f B)) ↔ IsUnit (1 - b • cayleyFormula A B) := by
+  rw [← map_cayleyFormula, ← map_smul, ← map_one f, ← map_sub, isUnit_map_iff]
+
+/-- The Cayley coordinate expression `-(1 + A B)(1 - A B)⁻¹` is smooth in both arguments at any
+point where its denominator `1 - A B` is invertible. -/
+theorem contDiffAt_cayleyFormula {R : Type*} [NormedRing R] [NormedAlgebra ℝ R]
+    [CompleteSpace R] {n : WithTop ℕ∞} {A B : R} (h : IsUnit (1 - A * B)) :
+    ContDiffAt ℝ n (fun q : R × R ↦ cayleyFormula q.1 q.2) (A, B) := by
+  have hAB : ContDiffAt ℝ n (fun q : R × R ↦ q.1 * q.2) (A, B) := contDiffAt_fst.mul contDiffAt_snd
+  simp only [cayleyFormula_def]
+  exact ((contDiffAt_const.add hAB).mul ((contDiffAt_const.sub hAB).inverse h)).neg
+
 /-- The Cayley path expression is smooth in its parameter and both endpoints at any point where
 its two denominators are invertible. -/
 theorem contDiffAt_cayleyPathFormula {R : Type*} [NormedRing R] [NormedAlgebra ℝ R]
@@ -87,12 +111,8 @@ theorem contDiffAt_cayleyPathFormula {R : Type*} [NormedRing R] [NormedAlgebra �
     ContDiffAt ℝ n (fun q : ℝ × R × R ↦ cayleyPathFormula q.1 q.2.1 q.2.2) (b, A, B) := by
   have hA : ContDiffAt ℝ n (fun q : ℝ × R × R ↦ q.2.1) (b, A, B) :=
     contDiffAt_fst.comp _ contDiffAt_snd
-  have hB : ContDiffAt ℝ n (fun q : ℝ × R × R ↦ q.2.2) (b, A, B) :=
-    contDiffAt_snd.comp _ contDiffAt_snd
-  have hAB := hA.mul hB
-  have hC : ContDiffAt ℝ n (fun q : ℝ × R × R ↦ cayleyFormula q.2.1 q.2.2) (b, A, B) := by
-    simp only [cayleyFormula_def]
-    exact ((contDiffAt_const.add hAB).mul ((contDiffAt_const.sub hAB).inverse h₁)).neg
+  have hC : ContDiffAt ℝ n (fun q : ℝ × R × R ↦ cayleyFormula q.2.1 q.2.2) (b, A, B) :=
+    (contDiffAt_cayleyFormula h₁).comp (b, A, B) contDiffAt_snd
   have hbC := contDiffAt_fst.smul hC
   exact (hA.mul (contDiffAt_const.add hbC)).mul ((contDiffAt_const.sub hbC).inverse h₂)
 

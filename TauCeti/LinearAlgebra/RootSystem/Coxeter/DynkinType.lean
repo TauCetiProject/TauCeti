@@ -27,13 +27,15 @@ matrices, share the single Coxeter matrix `CoxeterMatrix.B n`. That collapse is 
 information the Coxeter matrix drops — it records the diagram and its edge multiplicities, but not
 the direction of a multiple edge.
 
-Type `Dₙ` is matched to `CoxeterMatrix.D n` for `4 ≤ n`; for smaller `n` the Bourbaki numbering
-of `Dₙ` degenerates, and `TauCeti.DynkinType.coxeterMatrix_D_apply` describes the entries directly.
+Type `Dₙ` is matched to `CoxeterMatrix.D n` for `4 ≤ n`, reindexed by `Fin.revPerm` since
+`CartanMatrix.D` numbers the nodes in the reverse of Bourbaki's order; for smaller `n` the
+numbering of `Dₙ` degenerates, and `TauCeti.DynkinType.coxeterMatrix_D_apply` describes the
+entries directly.
 
 ## Main definitions
 
 * `TauCeti.DynkinType.coxeterMatrix`: the standard Coxeter matrix of a Dynkin type, in the same
-  Bourbaki node numbering as `TauCeti.DynkinType.cartanMatrix`.
+  node numbering as `TauCeti.DynkinType.cartanMatrix`.
 
 ## Main results
 
@@ -102,7 +104,7 @@ lemma cartanMatrix_mul_cartanMatrix_mem_of_ne (t : DynkinType) {i j : Fin t.rank
 
 /-! ## The Coxeter matrix of a type -/
 
-/-- **The standard Coxeter matrix of a Dynkin type**, indexed by `Fin t.rank` in the Bourbaki node
+/-- **The standard Coxeter matrix of a Dynkin type**, indexed by `Fin t.rank` in the node
 numbering of `TauCeti.DynkinType.cartanMatrix`: it is
 `TauCeti.coxeterMatrixOfGeneralizedCartanMatrix` applied to the standard Cartan matrix, so the
 entry at a pair of nodes is `TauCeti.coxeterOrder` of their Cartan product.
@@ -204,23 +206,52 @@ theorem coxeterMatrix_D_apply (n : ℕ) {i j : Fin (D n).rank} (hij : i ≠ j) :
   rw [coxeterMatrix_apply_of_isSimplyLaced (by simpa using CartanMatrix.isSimplyLaced_D n) hij,
     cartanMatrix_D]
 
-/-- The entries of `CoxeterMatrix.D n`, for `4 ≤ n`, are the ones the Cartan matrix of type `Dₙ`
-prescribes for a simply-laced diagram. -/
-private lemma coxeterMatrixD_eq_ite {n : ℕ} (hn : 4 ≤ n) (i j : Fin n) :
-    (if i = j then 1 else if CartanMatrix.D n i j = 0 then 2 else 3) = CoxeterMatrix.D n i j := by
-  have hi := i.isLt
-  have hj := j.isLt
-  simp only [CoxeterMatrix.D, CartanMatrix.D, Matrix.of_apply, Fin.ext_iff]
+/-- The entries of Mathlib's Bourbaki-numbered `CoxeterMatrix.D n`, for `4 ≤ n`, with the edge
+condition written as a single disjunction on the underlying natural numbers. -/
+private lemma coxeterMatrixD_apply_eq_ite {n : ℕ} (hn : 4 ≤ n) (a b : Fin n) :
+    CoxeterMatrix.D n a b = if a = b then 1 else
+      if ((a : ℕ) + 1 = b ∧ (b : ℕ) + 2 < n) ∨ ((b : ℕ) + 1 = a ∧ (a : ℕ) + 2 < n) ∨
+        ((a : ℕ) + 3 = n ∧ ((b : ℕ) + 2 = n ∨ (b : ℕ) + 1 = n)) ∨
+        ((b : ℕ) + 3 = n ∧ ((a : ℕ) + 2 = n ∨ (a : ℕ) + 1 = n)) then 3 else 2 := by
+  have ha := a.isLt
+  have hb := b.isLt
+  simp only [CoxeterMatrix.D, Matrix.of_apply, Fin.ext_iff]
   split_ifs <;> first | rfl | (exfalso; omega)
 
-/-- **Type `Dₙ` has Coxeter matrix `CoxeterMatrix.D n`** for `4 ≤ n`: the chain
-`0 - 1 - ⋯ - (n - 3)` with the two fork nodes `n - 2` and `n - 1` each joined to the branch node
-`n - 3` and not to each other. -/
+/-- The entries of `CartanMatrix.D n`, with the edge condition written as a single disjunction. -/
+private lemma cartanMatrixD_apply_eq_ite (n : ℕ) (i j : Fin n) :
+    CartanMatrix.D n i j = if i = j then 2 else
+      if ¬ n ≤ 2 ∧ ((i.val = 2 ∧ j.val < 2) ∨ (j.val = 2 ∧ i.val < 2) ∨
+        (i.val + 1 = j.val ∧ 2 ≤ i.val) ∨ (j.val + 1 = i.val ∧ 2 ≤ j.val)) then -1 else 0 := by
+  simp only [CartanMatrix.D, Matrix.of_apply]
+  split_ifs <;> omega
+
+/-- The entries of `CoxeterMatrix.D n`, for `4 ≤ n`, read with their indices reversed, are the
+ones the Cartan matrix of type `Dₙ` prescribes for a simply-laced diagram: Mathlib numbers
+`CoxeterMatrix.D n` in Bourbaki's order and `CartanMatrix.D n` in the reverse order. -/
+private lemma coxeterMatrixD_eq_ite {n : ℕ} (hn : 4 ≤ n) (i j : Fin n) :
+    (if i = j then 1 else if CartanMatrix.D n i j = 0 then 2 else 3) =
+      CoxeterMatrix.D n i.rev j.rev := by
+  have hi := i.isLt
+  have hj := j.isLt
+  have hir : (i.rev : ℕ) = n - 1 - i := by rw [Fin.val_rev]; omega
+  have hjr : (j.rev : ℕ) = n - 1 - j := by rw [Fin.val_rev]; omega
+  rw [coxeterMatrixD_apply_eq_ite hn, cartanMatrixD_apply_eq_ite]
+  simp only [Fin.ext_iff]
+  generalize (i.rev : ℕ) = a at hir ⊢
+  generalize (j.rev : ℕ) = b at hjr ⊢
+  split_ifs <;> first | rfl | (exfalso; omega)
+
+/-- **Type `Dₙ` has Coxeter matrix `CoxeterMatrix.D n`, read in the reverse order,** for `4 ≤ n`:
+Mathlib's `CoxeterMatrix.D n` is the chain `0 - 1 - ⋯ - (n - 3)` with the two fork nodes `n - 2`
+and `n - 1` each joined to the branch node `n - 3`, while `CartanMatrix.D n` numbers the fork
+nodes `0` and `1`, the branch node `2` and the chain `2 - ⋯ - (n - 1)`. -/
 @[simp] theorem coxeterMatrix_D {n : ℕ} (hn : 4 ≤ n) :
-    (D n).coxeterMatrix = CoxeterMatrix.D n := by
+    (D n).coxeterMatrix = (CoxeterMatrix.D n).reindex Fin.revPerm := by
   refine coxeterMatrix_eq_of_isSimplyLaced (by simpa using CartanMatrix.isSimplyLaced_D n) ?_
-  simp only [cartanMatrix_D]
-  exact coxeterMatrixD_eq_ite hn
+  intro i j
+  rw [cartanMatrix_D]
+  exact coxeterMatrixD_eq_ite hn i j
 
 /-- **Type `E₆` has Coxeter matrix `CoxeterMatrix.E₆`.** -/
 @[simp] theorem coxeterMatrix_E6 : E6.coxeterMatrix = CoxeterMatrix.E₆ := by

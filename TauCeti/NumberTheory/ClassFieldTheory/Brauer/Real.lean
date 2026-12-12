@@ -149,7 +149,7 @@ theorem realInv_apply (x : Br ℝ) :
       exact hx (realInvEquiv.injective (h.trans (map_zero _).symm))
     have h : ∀ y : ZMod 2, y = 0 ∨ y = 1 := by decide
     rw [(h _).resolve_left hne]
-    simpa using ZMod.toRatAddCircle_natCast 2 1
+    simp
 
 /-- Positive real cyclic classes have invariant zero, and negative ones have invariant `1/2`. -/
 @[simp] theorem realInv_realClass (a : ℝˣ) :
@@ -167,8 +167,6 @@ to one. -/
   -- Unbundle `realInv` to use its normalization after applying the injective embedding.
   change realInv (realClass (Additive.ofMul a)) = _
   rw [realInv_realClass]
-  split_ifs
-  · simp
-  · simpa using (ZMod.toRatAddCircle_natCast 2 1).symm
+  split_ifs <;> simp
 
 end TauCeti.ClassFieldTheory

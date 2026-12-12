@@ -274,10 +274,10 @@ theorem distribBaseChange_comp_mapValue (f : A →ₐ[R] B)
   refine TensorProduct.ext' fun m n ↦ ?_
   have hmn := LinearMap.congr_fun h
     (((1 : A) ⊗ₜ[R] m) ⊗ₜ[A] ((1 : A) ⊗ₜ[R] n))
-  simp only [LinearMap.comp_apply, TensorProduct.map_tmul, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap,
     TensorProduct.AlgebraTensorModule.distribBaseChange_symm_tmul, one_mul] at hmn
   simp only [LinearMap.liftBaseChangeEquiv_symm_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, TensorProduct.AlgebraTensorModule.distribBaseChange_tmul,
+    LinearEquiv.coe_toLinearMap, TensorProduct.AlgebraTensorModule.distribBaseChange_tmul,
     TensorProduct.map_tmul, mapValue_tmul, one_smul,
     TensorProduct.AlgebraTensorModule.distribBaseChange_symm_tmul, one_mul]
   rw [AlgHom.distribBaseChange_symm_rTensor_tmul, hmn]

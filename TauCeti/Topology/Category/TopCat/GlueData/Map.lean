@@ -283,14 +283,14 @@ variable {D' : TopCat.GlueData.{u}} {σ : D.J → D'.J} (φ : ∀ i, D.U i ≃�
 homeomorphisms of the pieces which preserve and reflect identifications, induces a homeomorphism
 of the glued spaces. -/
 noncomputable def gluedHomeomorph : D.toGlueData.glued ≃ₜ D'.toGlueData.glued :=
-  ((isOpenEmbedding_gluedMap_iff (φ := fun i ↦ (φ i : C(D.U i, D'.U (σ i))))
+  ((isOpenEmbedding_gluedMap_iff (φ := fun i ↦ (φ i).toContinuousMap)
     (hφ := fun i j x ↦ (hφ _ _ _ _).2 (D.glue_condition_apply i j x).symm)).2
     ⟨fun i ↦ (φ i).isOpenMap, fun i j x y ↦ (hφ i j x y).1⟩).isEmbedding.toHomeomorphOfSurjective
     (gluedMap_surjective_iff.2 (by simpa using hcover))
 
 /-- The homeomorphism induced by an isomorphism of gluing data is the glued map. -/
 theorem coe_gluedHomeomorph :
-    ⇑(gluedHomeomorph φ hφ hcover) = gluedMap σ (fun i ↦ (φ i : C(D.U i, D'.U (σ i))))
+    ⇑(gluedHomeomorph φ hφ hcover) = gluedMap σ (fun i ↦ (φ i).toContinuousMap)
       (fun i j x ↦ (hφ _ _ _ _).2 (D.glue_condition_apply i j x).symm) :=
   funext fun x ↦ IsEmbedding.toHomeomorphOfSurjective_apply _ _ x
 
@@ -299,7 +299,8 @@ piece. -/
 @[simp]
 theorem gluedHomeomorph_ι (i : D.J) (x : D.U i) :
     gluedHomeomorph φ hφ hcover (D.toGlueData.ι i x) = D'.toGlueData.ι (σ i) (φ i x) := by
-  simp [coe_gluedHomeomorph]
+  rw [coe_gluedHomeomorph]
+  exact gluedMap_ι i x
 
 /-- The inverse of the homeomorphism induced by an isomorphism of gluing data is the inverse of
 the given homeomorphism on each piece. -/

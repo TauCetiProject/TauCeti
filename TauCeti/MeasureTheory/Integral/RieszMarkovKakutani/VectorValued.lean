@@ -126,14 +126,15 @@ include hL
 /-- The restriction of `L` to test vector fields has locally finite mass. -/
 private lemma hasLocallyFiniteMass_restrictTest : HasLocallyFiniteMass (restrictTest ⊤ L) := by
   refine hasLocallyFiniteMass_def.2 fun K hK hKΩ => ?_
-  obtain ⟨C, hC0, hC⟩ := CompactlySupportedContinuousMap.exists_abs_le_mul_of_forall_le (hL _
-    (Ω.isOpen.isOpenEmbedding_subtypeVal.isInducing.isCompact_preimage' hK (by simpa using hKΩ)))
-  refine ⟨C, hC0, fun φ hφK => ?_⟩
+  obtain ⟨C, hC⟩ := hL _
+    (Ω.isOpen.isOpenEmbedding_subtypeVal.isInducing.isCompact_preimage' hK (by simpa using hKΩ))
+  refine ⟨C, by simpa using hC 0 (by simp) (by simp), fun φ hφK => ?_⟩
   rw [Real.norm_eq_abs]
-  exact hC _ ((TestFunction.tsupport_toCompactlySupportedContinuousMap_subset φ).trans
-    (preimage_mono hφK)) _ (norm_nonneg _) fun x => by
+  exact CompactlySupportedContinuousMap.abs_le_mul_of_forall_le hC
+    ((TestFunction.tsupport_toCompactlySupportedContinuousMap_subset φ).trans (preimage_mono hφK))
+    (norm_nonneg _) fun x => by
       rw [TestFunction.toCompactlySupportedContinuousMap_apply]
-      exact (φ : E →ᵇ F).norm_coe_le_norm x
+      exact φ.toBoundedContinuousFunction.norm_coe_le_norm x
 
 /-- The restriction of `L` to test vector fields, a distribution of order zero. -/
 private def testCLM : 𝓓(Ω, F) →L[ℝ] ℝ :=
@@ -162,7 +163,7 @@ private lemma apply_eq_integral_testCLM (f : C_c(Ω, F)) :
     f.exists_isCompact_forall_exists_testFunction_dist_le
   have hK₁ : IsCompact (((↑) : Ω → E) ⁻¹' K) :=
     Ω.isOpen.isOpenEmbedding_subtypeVal.isInducing.isCompact_preimage' hK (by simpa using hKΩ)
-  obtain ⟨C, -, hC⟩ := CompactlySupportedContinuousMap.exists_abs_le_mul_of_forall_le (hL _ hK₁)
+  obtain ⟨C, hC⟩ := hL _ hK₁
   set M := (massMeasure (testCLM hL)).real (((↑) : Ω → E) ⁻¹' K)
   -- Approximating `f` within `ε` by a test field supported in `K` gives an error `(C + M) ε`.
   have key (ε : ℝ) (hε : ε ∈ Ioi 0) :
@@ -192,7 +193,8 @@ private lemma apply_eq_integral_testCLM (f : C_c(Ω, F)) :
       rw [hint, map_sub, hφ']
       ring
     rw [hsplit, add_mul]
-    refine (abs_sub _ _).trans (add_le_add (hC g hgK ε (le_of_lt hε) hg) ?_)
+    refine (abs_sub _ _).trans
+      (add_le_add (CompactlySupportedContinuousMap.abs_le_mul_of_forall_le hC hgK hε.le hg) ?_)
     rw [mul_comm]
     exact abs_integral_apply_le_mul_measureReal hτ hK₁.measurableSet hK₁.measure_lt_top.ne
       ((subset_tsupport g).trans hgK) hg

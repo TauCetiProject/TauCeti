@@ -70,12 +70,7 @@ theorem exists_gradedFiniteProjectiveResolution_of_hasProjectiveDimensionLE
       inferInstanceAs (Module.Finite A (LinearMap.ker π.hom))
     let S := ShortComplex.mk (GradedModuleCat.kernelι π) π
       (GradedModuleCat.kernelι_comp π)
-    have hS : S.ShortExact :=
-      { exact := GradedModuleCat.exact_iff.2 (by
-          simpa [S, GradedModuleCat.hom_kernelι] using LinearMap.exact_subtype_ker_map π.hom)
-        mono_f := (GradedModuleCat.mono_iff_injective _).2 (by
-          simp [S, GradedModuleCat.hom_kernelι])
-        epi_g := (GradedModuleCat.epi_iff_surjective _).2 hπ }
+    have hS : S.ShortExact := GradedModuleCat.shortExact_kernelι π hπ
     have : Module.Projective A (GradedModuleCat.free 𝒜 d) :=
       inferInstanceAs (Module.Projective A (⨁ _ : I, A))
     -- Retype the underlying free module at the mapped short-complex term for instance search.

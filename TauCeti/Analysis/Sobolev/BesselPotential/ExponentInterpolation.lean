@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.ToLp
 public import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 
 /-!
 # Complex interpolation of Bessel-potential spaces of one order
@@ -19,10 +20,10 @@ Bessel-potential spaces. For one order `s` and two exponents `1 ≤ p₀, p₁ �
 `0 < θ < 1` its complex interpolation space is again a Bessel-potential space of order `s`,
 isometrically:
 
-`[H^{s,p₀}, H^{s,p₁}]_θ = H^{s,p}`, `1 / p = (1 - θ) / p₀ + θ / p₁`, `p < ∞`
+`[H^{s,p₀}, H^{s,p₁}]_θ = H^{s,p}`, `1 / p = (1 - θ) / p₀ + θ / p₁`
 
 (`TauCeti.CompatibleCouple.besselPotentialSpaceOfOrderComplexMethodEquiv`), for values in a complex
-Hilbert space.
+Banach space.
 
 The proof transports Calderón's identity `[L^{p₀}, L^{p₁}]_θ = Lᵖ`
 (`TauCeti.CompatibleCouple.lebesgueComplexMethodEquiv`) along the Bessel potential `J^s`. For each
@@ -169,47 +170,45 @@ end Couple
 
 /-! ### The identification `[H^{s,p₀}, H^{s,p₁}]_θ = H^{s,p}` -/
 
-section Hilbert
+section ComplexMethod
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-  {s : ℝ} {p₀ p₁ p : ℝ≥0∞} [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)] [Fact (1 ≤ p)] {θ : ℝ}
+variable {s : ℝ} {p₀ p₁ p : ℝ≥0∞} [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)] [Fact (1 ≤ p)] {θ : ℝ}
   (hθ : θ ∈ Ioo (0 : ℝ) 1)
-  (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞)
+  (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
 
-variable (E H s p₀ p₁) in
+variable (E F s p₀ p₁) in
 /-- **Complex interpolation of Bessel-potential spaces of one order** (Bergh–Löfström,
 Theorem 5.1.2 through the Bessel potential). For `1 ≤ p₀, p₁ ≤ ∞`, `0 < θ < 1` and the
-interpolated exponent `1 / p = (1 - θ) / p₀ + θ / p₁` with `p < ∞`, Calderón's complex
-interpolation space `[H^{s,p₀}, H^{s,p₁}]_θ` of the couple `(H^{s,p₀}(E, H), H^{s,p₁}(E, H))` is the
-Bessel-potential space `H^{s,p}(E, H)`, with equal norms. The isometry keeps the underlying
+interpolated exponent `1 / p = (1 - θ) / p₀ + θ / p₁`, Calderón's complex
+interpolation space `[H^{s,p₀}, H^{s,p₁}]_θ` of the couple `(H^{s,p₀}(E, F), H^{s,p₁}(E, F))` is the
+Bessel-potential space `H^{s,p}(E, F)`, with equal norms. The isometry keeps the underlying
 tempered distribution
 (`TauCeti.CompatibleCouple.toDistr_besselPotentialSpaceOfOrderComplexMethodEquiv_apply`). -/
 def besselPotentialSpaceOfOrderComplexMethodEquiv :
-    (besselPotentialSpace E H s p₀ s p₁).ComplexMethodSpace θ ≃ₗᵢ[ℂ] H^{s, p}(E, H) :=
-  (besselPotentialSpaceOfOrderLebesgueEquiv E H s θ).trans
-    ((lebesgueComplexMethodEquiv hθ hp hp_top).trans (toLpₗᵢ E H s p).symm)
+    (besselPotentialSpace E F s p₀ s p₁).ComplexMethodSpace θ ≃ₗᵢ[ℂ] H^{s, p}(E, F) :=
+  (besselPotentialSpaceOfOrderLebesgueEquiv E F s θ).trans
+    ((lebesgueComplexMethodEquiv hθ hp).trans (toLpₗᵢ E F s p).symm)
 
 /-- The inverse of `besselPotentialSpaceOfOrderComplexMethodEquiv` sends `u ∈ H^{s,p}` to the
 element of `[H^{s,p₀}, H^{s,p₁}]_θ` with the same tempered distribution. -/
 @[simp]
 theorem sumSpaceEmbed_toSum_besselPotentialSpaceOfOrderComplexMethodEquiv_symm_apply
-    (u : H^{s, p}(E, H)) :
-    (besselPotentialSpace E H s p₀ s p₁).sumSpaceEmbed (ComplexMethodSpace.toSum
-        ((besselPotentialSpaceOfOrderComplexMethodEquiv E H s p₀ p₁ hθ hp hp_top).symm u)) =
+    (u : H^{s, p}(E, F)) :
+    (besselPotentialSpace E F s p₀ s p₁).sumSpaceEmbed (ComplexMethodSpace.toSum
+        ((besselPotentialSpaceOfOrderComplexMethodEquiv E F s p₀ p₁ hθ hp).symm u)) =
       u.toDistr := by
-  set v := lpToLebesgueComplexMethod (Ioo_subset_Icc_self hθ) hp hp_top u.toLp
+  set v := (lebesgueComplexMethodEquiv hθ hp).symm u.toLp
   -- Decompose the element `v` of `[L^{p₀}, L^{p₁}]_θ` representing `J^s u` as `f₀ + f₁`.
   obtain ⟨f₀, f₁, hf⟩ :=
-    (lebesgue ℂ H (volume : Measure E) p₀ p₁).exists_fstToSum_add_sndToSum_eq
+    (lebesgue ℂ F (volume : Measure E) p₀ p₁).exists_fstToSum_add_sndToSum_eq
       (ComplexMethodSpace.toSum v)
   have hsum : ⇑f₀ + ⇑f₁ =ᵐ[volume] u.toLp :=
     lebesgue_sumSpaceEmbed_fstToSum_add_sndToSum_eq_ofLp_iff.1 <| by
-      rw [hf, sumSpaceEmbed_toSum_lpToLebesgueComplexMethod]
-  have hsymm : (besselPotentialSpaceOfOrderComplexMethodEquiv E H s p₀ p₁ hθ hp hp_top).symm u =
-      (besselPotentialSpaceOfOrderLebesgueEquiv E H s θ).symm v := by
+      rw [hf, sumSpaceEmbed_toSum_lebesgueComplexMethodEquiv_symm_apply]
+  have hsymm : (besselPotentialSpaceOfOrderComplexMethodEquiv E F s p₀ p₁ hθ hp).symm u =
+      (besselPotentialSpaceOfOrderLebesgueEquiv E F s θ).symm v := by
     simp only [besselPotentialSpaceOfOrderComplexMethodEquiv, LinearIsometryEquiv.symm_trans,
-      LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.symm_symm, toLpₗᵢ_apply,
-      lebesgueComplexMethodEquiv_symm_apply, v]
+      LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.symm_symm, toLpₗᵢ_apply, v]
   rw [hsymm, toSum_besselPotentialSpaceOfOrderLebesgueEquiv_symm_apply, ← hf, map_add,
     sumLift_fstToSum, sumLift_sndToSum, map_add]
   simp only [ContinuousLinearMap.comp_apply, sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum,
@@ -224,33 +223,33 @@ an element of `[H^{s,p₀}, H^{s,p₁}]_θ` is sent to the element of `H^{s,p}` 
 distribution. -/
 @[simp]
 theorem toDistr_besselPotentialSpaceOfOrderComplexMethodEquiv_apply
-    (u : (besselPotentialSpace E H s p₀ s p₁).ComplexMethodSpace θ) :
-    (besselPotentialSpaceOfOrderComplexMethodEquiv E H s p₀ p₁ hθ hp hp_top u).toDistr =
-      (besselPotentialSpace E H s p₀ s p₁).sumSpaceEmbed (ComplexMethodSpace.toSum u) := by
+    (u : (besselPotentialSpace E F s p₀ s p₁).ComplexMethodSpace θ) :
+    (besselPotentialSpaceOfOrderComplexMethodEquiv E F s p₀ p₁ hθ hp u).toDistr =
+      (besselPotentialSpace E F s p₀ s p₁).sumSpaceEmbed (ComplexMethodSpace.toSum u) := by
   conv_rhs =>
-    rw [← (besselPotentialSpaceOfOrderComplexMethodEquiv E H s p₀ p₁ hθ hp hp_top).symm_apply_apply
+    rw [← (besselPotentialSpaceOfOrderComplexMethodEquiv E F s p₀ p₁ hθ hp).symm_apply_apply
       u]
   rw [sumSpaceEmbed_toSum_besselPotentialSpaceOfOrderComplexMethodEquiv_symm_apply]
 
 /-- **Complex interpolation of Bessel-potential spaces of one order**, membership form: for
-`0 < θ < 1` and `1 / p = (1 - θ) / p₀ + θ / p₁` with `p < ∞`, an element `w` of
+`0 < θ < 1` and `1 / p = (1 - θ) / p₀ + θ / p₁`, an element `w` of
 `H^{s,p₀} + H^{s,p₁}` lies in `[H^{s,p₀}, H^{s,p₁}]_θ` exactly when its tempered distribution
 lies in `H^{s,p}`. -/
 theorem exists_complexMethodSpace_toSum_eq_iff_memSobolev_of_inv_eq (hθ : θ ∈ Ioo (0 : ℝ) 1)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞)
-    {w : (besselPotentialSpace E H s p₀ s p₁).SumSpace} :
-    (∃ v : (besselPotentialSpace E H s p₀ s p₁).ComplexMethodSpace θ,
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
+    {w : (besselPotentialSpace E F s p₀ s p₁).SumSpace} :
+    (∃ v : (besselPotentialSpace E F s p₀ s p₁).ComplexMethodSpace θ,
         ComplexMethodSpace.toSum v = w) ↔
-      ((besselPotentialSpace E H s p₀ s p₁).sumSpaceEmbed w).MemSobolev s p := by
-  refine ⟨?_, fun hw ↦ ⟨(besselPotentialSpaceOfOrderComplexMethodEquiv E H s p₀ p₁ hθ hp
-    hp_top).symm hw.toBesselPotentialSpace, (besselPotentialSpace E H s p₀ s p₁).sumSpace_ext ?_⟩⟩
+      ((besselPotentialSpace E F s p₀ s p₁).sumSpaceEmbed w).MemSobolev s p := by
+  refine ⟨?_, fun hw ↦ ⟨(besselPotentialSpaceOfOrderComplexMethodEquiv E F s p₀ p₁ hθ
+    hp).symm hw.toBesselPotentialSpace, (besselPotentialSpace E F s p₀ s p₁).sumSpace_ext ?_⟩⟩
   · rintro ⟨v, rfl⟩
-    rw [← toDistr_besselPotentialSpaceOfOrderComplexMethodEquiv_apply hθ hp hp_top v]
+    rw [← toDistr_besselPotentialSpaceOfOrderComplexMethodEquiv_apply hθ hp v]
     exact memSobolev_toDistr _
   · rw [sumSpaceEmbed_toSum_besselPotentialSpaceOfOrderComplexMethodEquiv_symm_apply,
       TemperedDistribution.MemSobolev.toBesselPotentialSpace_toDistr]
 
-end Hilbert
+end ComplexMethod
 
 end CompatibleCouple
 

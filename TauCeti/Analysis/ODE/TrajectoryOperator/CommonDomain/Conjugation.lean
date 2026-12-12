@@ -38,8 +38,9 @@ direct sum law `TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_withL
 splits the operator along a decomposition of `D` and `H` that `A` preserves, once `D` and `H` are
 identified with direct sums.
 
-The change of trivialization here does not depend on `s`. For the trajectory operator on a
-finite-dimensional space, changes of trivialization along a `C¹` path of operators are treated in
+The change of trivialization here does not depend on `s`. Changes of trivialization along a `C¹`
+path of operators are treated in `TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.Gauge`, and,
+for the trajectory operator on a finite-dimensional space, in
 `TauCeti.Analysis.ODE.TrajectoryOperator.Gauge`.
 
 ## References

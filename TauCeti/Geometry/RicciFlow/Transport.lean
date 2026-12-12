@@ -91,7 +91,7 @@ theorem continuousOn_ricciEndomorphism_of_ricciFlow
   rw [hcoeff]
   intro t ht
   have heq : (g t).toNondegenerateMetric x = G t := by ext v w; simp [G]
-  have hinv := (g t).toNondegenerateMetric.isInvertible x
+  have hinv := (g t).toNondegenerateMetric.isStrong.isInvertible x
   rw [heq] at hinv
   have hi : ContinuousAt (ContinuousLinearMap.inverse :
       (TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) →
@@ -138,7 +138,7 @@ theorem exists_ricciTransport_Icc (ht₀ : t₀ ∈ Icc a b)
     simp only [heq, hi, one_apply_eq_self]
   have hderiv : ∀ t ∈ Icc a b, HasDerivWithinAt G ((-2 : ℝ) • R t) (Icc a b) t := by
     intro t ht
-    apply (hasDerivWithinAt_clm_apply₂ (uniqueDiffOn_Icc hab t ht)).mpr
+    apply hasDerivWithinAt_clm_apply₂.mpr
     intro v w
     simpa only [G, R, smul_apply, smul_eq_mul, LinearMap.toContinuousBilinearMap_apply]
       using hflow t ht v w

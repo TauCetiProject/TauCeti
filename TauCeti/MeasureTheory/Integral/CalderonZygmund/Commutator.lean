@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.JohnNirenberg.HigherOscillation
 public import TauCeti.MeasureTheory.Integral.MaximalFunction
 public import TauCeti.MeasureTheory.Integral.SharpMaximalFunction
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.DistRpow
 import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Cutoff
@@ -45,7 +45,11 @@ The operator `T` is bounded on `L²`, given away from the support of its argumen
 with the standard smoothness estimate in its first variable, and bounded in some `Lˢ` norm with
 `1 ≤ s < q`; the commutator theorem also uses a bound in the `Lᵖ` norm. Calderón–Zygmund
 operators satisfy the `Lˢ` bound for every `1 < s < q`; the case `s = 1` requires an additional
-strong `L¹` bound. Balls are taken in the sup distance, so that they are cubes.
+strong `L¹` bound. Balls are taken in the sup distance, so that they are cubes. The theorems
+are carried to the Euclidean balls of a finite-dimensional inner product space, for operators whose
+kernel also satisfies the size estimate, in
+`TauCeti.MeasureTheory.Integral.CalderonZygmund.InnerProductSpace`
+(`TauCeti.exists_eLpNorm_smul_sub_le_of_norm_le_mul_rpow`).
 
 ## The pointwise estimate
 
@@ -664,6 +668,7 @@ private theorem eLpNorm_smul_sub_le_of_sharpMaximalFunction_le {F : Type*} [Norm
           eLpNorm f (ENNReal.ofReal p) volume := by
   have hTmem (u : Lp E 2 (volume : Measure (ι → ℝ))) (hu : MemLp u (ENNReal.ofReal p) volume) :
       MemLp (T u) (ENNReal.ofReal p) volume :=
+    (memLp_iff_eLpNorm_of_ne_zero (ENNReal.ofReal_pos.2 (zero_lt_one.trans hp)).ne').2 <|
     (hTp u).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hu.eLpNorm_lt_top)
   calc eLpNorm (fun y => b y • T f y - T g y) (ENNReal.ofReal p) volume
       ≤ feffermanSteinConst (Fintype.card ι) p * c *

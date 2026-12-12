@@ -1,0 +1,66 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
+public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+import Mathlib.AlgebraicGeometry.FunctionField
+import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
+
+/-!
+# Generic points of closed subschemes
+
+The image in `X` of the generic point of an irreducible closed subscheme `V(I)` is a generic point
+of its support. When `V(I)` is integral, the ideal sheaf `I` is the vanishing ideal of the closure
+of this point, and its stalk at the point is the maximal ideal of the local ring of `X` there:
+the local ring of `V(I)` at its generic point is the function field of `V(I)`.
+
+These identify an integral closed subscheme with the point of `X` it determines, as used to
+compare the class of an integral effective Cartier divisor with the class of a prime divisor.
+
+## References
+
+* The generic-point lemmas are adapted from
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
+  `QPainleve/AlgebraicGeometry/IdealSheaf/Integral.lean`.
+-/
+
+public section
+
+open TopologicalSpace
+
+namespace AlgebraicGeometry.Scheme.IdealSheafData
+
+variable {X : Scheme} (I : X.IdealSheafData)
+
+/-- An irreducible closed subscheme has support the closure of the image of its generic point. -/
+theorem support_eq_closure_subschemeι_genericPoint [IrreducibleSpace I.subscheme] :
+    (I.support : Set X) = closure {I.subschemeι (genericPoint I.subscheme)} := by
+  have h := (genericPoint_spec I.subscheme).image I.subschemeι.continuous
+  rw [Set.image_univ, I.range_subschemeι, I.support.isClosed.closure_eq] at h
+  exact h.def.symm
+
+/-- The vanishing ideal of the closure of the generic point of an integral closed subscheme is its
+ideal sheaf. -/
+theorem vanishingIdeal_closure_subschemeι_genericPoint [IsIntegral I.subscheme] :
+    vanishingIdeal ⟨closure {I.subschemeι (genericPoint I.subscheme)}, isClosed_closure⟩ = I := by
+  have h : (⟨closure {I.subschemeι (genericPoint I.subscheme)}, isClosed_closure⟩ :
+      Closeds X) = I.support :=
+    SetLike.coe_injective I.support_eq_closure_subschemeι_genericPoint.symm
+  rw [h, vanishingIdeal_support]
+  exact I.isReduced_subscheme_iff_radical_eq.mp inferInstance
+
+/-- The stalk of the ideal sheaf of an integral closed subscheme at the image of its generic point
+is the maximal ideal of the local ring of `X` there. -/
+@[simp]
+theorem stalkIdeal_subschemeι_genericPoint [IsIntegral I.subscheme] :
+    I.stalkIdeal (I.subschemeι (genericPoint I.subscheme)) =
+      IsLocalRing.maximalIdeal (X.presheaf.stalk (I.subschemeι (genericPoint I.subscheme))) := by
+  simpa only [I.subschemeι.ker_stalkMap_of_isClosedImmersion, I.ker_subschemeι] using
+    IsLocalRing.ker_eq_maximalIdeal (K := I.subscheme.functionField) _
+      (I.subschemeι.stalkMap_surjective (genericPoint I.subscheme))
+
+end AlgebraicGeometry.Scheme.IdealSheafData

@@ -29,11 +29,19 @@ surjective because `v` acts by zero on homology.
 
 A surjection `π : N → P` with kernel `range f` for an injective chain map `f : M → N` makes
 `(a, b) ↦ π b` a quasi-isomorphism from `LinearMap.mappingCone d e f` to `P`
-(`LinearMap.mappingConeProjectionHomologyEquiv`). Composing it with the mapping-cone shearing
+(`LinearMap.mappingConeProjectionHomologyEquiv`). The underlying bijection on homology
+(`LinearMap.homologyMap_comp_snd_bijective`) allows `π` to be semilinear along a ring homomorphism
+`σ : S →+* T`, as for the reduction of coefficients modulo a nonzerodivisor `u` of `S` acting on
+free modules, where `f` is multiplication by `u`. Composing it with the mapping-cone shearing
 isomorphism `LinearMap.mappingConeHomologyEquivOfHomotopy` for a homotopy `e ∘ h + h ∘ d = f₁ - f₂`
 compares the quotients of `(N, e)` by homotopic injective chain maps `f₁, f₂ : M → N`
 (`LinearMap.homologyEquivOfHomotopicInjective`), sending `[π₁ b]` (for `f₁ a + e b = 0`) to
 `[π₂ (h a + b)]`.
+
+If every cycle of `d` lying in `N` is the image under `d` of an element of `N`, the quotient map
+`M → M ⧸ N` is a quasi-isomorphism (`LinearMap.toQuotientHomology_bijective`,
+`LinearMap.quotientHomologyEquivOfAcyclic`): quotienting by an acyclic subcomplex does not change
+the homology.
 
 The restriction of `d` to such a submodule `N` squares to zero as well
 (`LinearMap.restrict_comp_restrict_eq_zero`), so `N` is a subcomplex with quotient complex
@@ -47,6 +55,8 @@ The restriction of `d` to such a submodule `N` squares to zero as well
 * `LinearMap.quotientHomologyEquivOfSurjective`: its identification with the homology of `d'`
   along a surjection with kernel `N`.
 * `LinearMap.quotientHomologyMapOfLE`: the map `H(M ⧸ N) → H(M ⧸ N')` induced by `N ≤ N'`.
+* `LinearMap.toQuotientHomology`: the map `H(M) → H(M ⧸ N)` induced by the quotient map.
+* `LinearMap.quotientHomologyEquivOfAcyclic`: the isomorphism it gives when `N` is acyclic.
 * `LinearMap.quotientHomologyProdEquiv`: `H(M ⧸ N) × H(M ⧸ N) ≃ H(M ⧸ (N ⊔ range v))`.
 * `LinearMap.mappingConeProjectionHomologyEquiv` and `LinearMap.homologyEquivOfHomotopicInjective`:
   the mapping-cone quotient projection equivalence and resulting homology comparison of quotients
@@ -154,6 +164,52 @@ theorem quotientHomologyClass_add (m m' : M) (hm : d m ∈ N) (hm' : d m' ∈ N)
     quotientHomologyClass hd hN m hm + quotientHomologyClass hd hN m' hm' =
       quotientHomologyClass hd hN (m + m') (by rw [map_add]; exact N.add_mem hm hm') :=
   (rfl)
+
+variable (hN) in
+/-- The map `H(M) → H(M ⧸ N)` induced by the quotient map `M → M ⧸ N`. -/
+noncomputable def toQuotientHomology : d.homology hd →ₗ[S] d.quotientHomology hd N hN :=
+  homologyMap N.mkQ hd (d.mapQ_comp_mapQ_eq_zero hd N hN) (Submodule.mapQ_mkQ N N d).symm
+
+/-- The quotient map sends the class of a cycle `m` to its class modulo `N`. -/
+@[simp]
+theorem toQuotientHomology_mk (z : ker d) :
+    toQuotientHomology hd hN (Submodule.Quotient.mk z) =
+      quotientHomologyClass hd hN z (by simp [mem_ker.mp z.property]) :=
+  homologyMap_mk _ _ _ _ z
+
+/-- **Quotienting by an acyclic subcomplex is a quasi-isomorphism.** If every cycle of `d` lying
+in the `d`-stable submodule `N` is the image under `d` of an element of `N`, the quotient map
+`M → M ⧸ N` induces a bijection on homology. -/
+theorem toQuotientHomology_bijective (hN₀ : ∀ x ∈ N, d x = 0 → ∃ y ∈ N, d y = x) :
+    Function.Bijective (toQuotientHomology hd hN) := by
+  refine ⟨(homologyMap_injective_iff _ _ _ _).mpr fun m hm hmN ↦ ?_,
+    (homologyMap_surjective_iff _ _ _ _).mpr fun c hc ↦ ?_⟩
+  · -- If `m - d w ∈ N`, then `m - d w = d y` for some `y ∈ N`, so `m = d (w + y)`.
+    obtain ⟨w, hw⟩ := (Submodule.mk_mem_range_mapQ_iff m).mp hmN
+    obtain ⟨y, -, hy⟩ := hN₀ _ hw (by simp [mem_ker.mp hm, (congr($hd w) : d (d w) = 0)])
+    exact ⟨w + y, by rw [map_add, hy, add_sub_cancel]⟩
+  · -- If `d m ∈ N`, then `d m = d y` for some `y ∈ N`, and `m - y` is a cycle lifting `m`.
+    obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective N c
+    have hm : d m ∈ N := (Submodule.mk_mem_ker_mapQ_iff m).mp hc
+    obtain ⟨y, hyN, hy⟩ := hN₀ _ hm (congr($hd m))
+    refine ⟨m - y, by rw [mem_ker, map_sub, hy, sub_self], 0, ?_⟩
+    simp [(Submodule.Quotient.mk_eq_zero N).mpr hyN]
+
+variable (hN) in
+/-- The isomorphism `H(M) ≃ H(M ⧸ N)` induced by the quotient map, for a submodule `N` on which
+every cycle is a boundary. -/
+noncomputable def quotientHomologyEquivOfAcyclic
+    (hN₀ : ∀ x ∈ N, d x = 0 → ∃ y ∈ N, d y = x) :
+    d.homology hd ≃ₗ[S] d.quotientHomology hd N hN :=
+  LinearEquiv.ofBijective _ (toQuotientHomology_bijective hd hN₀)
+
+/-- `quotientHomologyEquivOfAcyclic` sends the class of a cycle `m` to its class modulo `N`. -/
+@[simp]
+theorem quotientHomologyEquivOfAcyclic_mk (hN₀ : ∀ x ∈ N, d x = 0 → ∃ y ∈ N, d y = x)
+    (z : ker d) :
+    quotientHomologyEquivOfAcyclic hd hN hN₀ (Submodule.Quotient.mk z) =
+      quotientHomologyClass hd hN z (by simp [mem_ker.mp z.property]) :=
+  (LinearEquiv.ofBijective_apply _ _).trans (toQuotientHomology_mk hd z)
 
 end Quotient
 
@@ -380,12 +436,12 @@ end Splitting
 
 section MappingConeProjection
 
-variable {N P : Type*} [AddCommGroup N] [Module S N] [AddCommGroup P] [Module S P]
-  {d : M →ₗ[S] M} {e : N →ₗ[S] N} {q : P →ₗ[S] P}
+variable {N T P : Type*} [AddCommGroup N] [Module S N] [Ring T] [AddCommGroup P] [Module T P]
+  {σ : S →+* T} {d : M →ₗ[S] M} {e : N →ₗ[S] N} {q : P →ₗ[T] P}
   (hd : d ∘ₗ d = 0) (he : e ∘ₗ e = 0) (hq : q ∘ₗ q = 0)
   {f : M →ₗ[S] N} (hf : f ∘ₗ d = e ∘ₗ f) (hinj : Function.Injective f)
-  {π : N →ₗ[S] P} (hπ : Function.Surjective π) (hexact : Function.Exact f π)
-  (hπe : π ∘ₗ e = q ∘ₗ π)
+  {π : N →ₛₗ[σ] P} (hπ : Function.Surjective π) (hexact : Function.Exact f π)
+  (hπe : π ∘ₛₗ e = q ∘ₛₗ π)
 
 include he hf hinj in
 /-- If `f` is injective with `f ∘ d = e ∘ f` and `e ∘ e = 0`, any `(a, b)` with `f a + e b = 0`
@@ -398,15 +454,20 @@ theorem mem_ker_mappingCone_of_add_eq_zero {a : M} {b : N} (hab : f a + e b = 0)
   simp [mem_ker, hda, hab]
 
 include hexact hπe in
-/-- `(a, b) ↦ π b` intertwines `mappingCone d e f` with `q` when `Exact f π` and `π ∘ e = q ∘ π`. -/
+/-- `(a, b) ↦ π b` intertwines `mappingCone d e f` with `q` when `Exact f π` and `π ∘ e = q ∘ π`.
+The map `π` may be semilinear, for instance a change of coefficients along a ring homomorphism. -/
 theorem comp_snd_comp_mappingCone :
-    (π ∘ₗ snd S M N) ∘ₗ mappingCone d e f = q ∘ₗ (π ∘ₗ snd S M N) :=
+    (π ∘ₛₗ snd S M N) ∘ₛₗ mappingCone d e f = q ∘ₛₗ (π ∘ₛₗ snd S M N) :=
   LinearMap.ext fun ⟨a, b⟩ => by
     simp [comp_apply, (hexact (f a)).mpr ⟨a, rfl⟩, (congr($hπe b) : π (e b) = q (π b))]
 
 include hinj hπ in
-private theorem bijective_homologyMap_comp_snd :
-    Function.Bijective (homologyMap (π ∘ₗ snd S M N)
+/-- **The mapping cone of an injective chain map computes the homology of its cokernel.** When
+`0 → M --f--> N --π--> P → 0` is short exact on chains, with `π` possibly semilinear,
+`(a, b) ↦ π b` induces a bijection from the homology of `mappingCone d e f` onto the homology of
+`q`. -/
+theorem homologyMap_comp_snd_bijective :
+    Function.Bijective (homologyMap (π ∘ₛₗ snd S M N)
       (mappingCone_comp_self f hd he hf) hq (comp_snd_comp_mappingCone hexact hπe)) := by
   refine ⟨(homologyMap_injective_iff _ _ _ _).mpr fun ⟨a, b⟩ hab ⟨c', hc'⟩ => ?_,
     (homologyMap_surjective_iff _ _ _ _).mpr fun z hz => ?_⟩
@@ -424,11 +485,22 @@ private theorem bijective_homologyMap_comp_snd :
     exact ⟨(-a', b), mem_ker_mappingCone_of_add_eq_zero he hf hinj
       (by rw [map_neg, ha', neg_add_cancel]), 0, by simp⟩
 
+end MappingConeProjection
+
+section MappingConeProjectionEquiv
+
+variable {N P : Type*} [AddCommGroup N] [Module S N] [AddCommGroup P] [Module S P]
+  {d : M →ₗ[S] M} {e : N →ₗ[S] N} {q : P →ₗ[S] P}
+  (hd : d ∘ₗ d = 0) (he : e ∘ₗ e = 0) (hq : q ∘ₗ q = 0)
+  {f : M →ₗ[S] N} (hf : f ∘ₗ d = e ∘ₗ f) (hinj : Function.Injective f)
+  {π : N →ₗ[S] P} (hπ : Function.Surjective π) (hexact : Function.Exact f π)
+  (hπe : π ∘ₗ e = q ∘ₗ π)
+
 /-- When `0 → M --f--> N --π--> P → 0` is short exact on chains, `(a, b) ↦ π b` induces an
 isomorphism from the homology of `mappingCone d e f` onto the homology of `q`. -/
 noncomputable def mappingConeProjectionHomologyEquiv :
     (mappingCone d e f).homology (mappingCone_comp_self f hd he hf) ≃ₗ[S] q.homology hq :=
-  LinearEquiv.ofBijective _ (bijective_homologyMap_comp_snd hd he hq hf hinj hπ hexact hπe)
+  LinearEquiv.ofBijective _ (homologyMap_comp_snd_bijective hd he hq hf hinj hπ hexact hπe)
 
 /-- `mappingConeProjectionHomologyEquiv` sends the class of `(a, b)` to the class of `π b`. -/
 @[simp]
@@ -449,7 +521,7 @@ theorem mappingConeProjectionHomologyEquiv_symm_mk {a : M} {b : N} (hab : f a + 
   (mappingConeProjectionHomologyEquiv hd he hq hf hinj hπ hexact hπe).injective <| by
     rw [LinearEquiv.apply_symm_apply, mappingConeProjectionHomologyEquiv_mk]
 
-end MappingConeProjection
+end MappingConeProjectionEquiv
 
 section HomotopicInjective
 
@@ -477,7 +549,7 @@ include he hf₁ hinj₁ hhom hexact₂ hπ₂e in
 /-- If `f₁ a + e b = 0` and `e ∘ h + h ∘ d = f₁ - f₂`, then `π₂ (h a + b)` is a cycle of `q₂`. -/
 theorem map_add_mem_ker_of_homotopy {a : M} {b : N} (hab : f₁ a + e b = 0) :
     π₂ (h a + b) ∈ ker q₂ := by
-  simpa only [comp_apply, snd_apply, LinearEquiv.coe_coe, LinearEquiv.skewProd_apply,
+  simpa only [comp_apply, snd_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.skewProd_apply,
     LinearEquiv.refl_apply, add_comm b] using
     map_mem_ker_of_comp_eq _ (comp_snd_comp_mappingCone hexact₂ hπ₂e)
       (map_mem_ker_of_comp_eq _ (refl_skewProd_refl_comp_mappingCone hhom)

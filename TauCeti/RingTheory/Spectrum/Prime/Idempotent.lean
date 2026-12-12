@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
+import Mathlib.Tactic.Ring
 
 /-!
 # Idempotents along maps of prime spectra
@@ -19,7 +20,10 @@ Consequently, topological properties of the spectral map control how `f` acts on
 
 * if `Spec S → Spec R` is surjective, then `f` is injective on idempotents;
 * if `Spec S → Spec R` is a homeomorphism, then `f` is a bijection between the idempotents of
-  `R` and those of `S`.
+  `R` and those of `S`;
+* every clopen subset of `Spec S` is the preimage under `Spec f` of a clopen subset of `Spec R`
+  if and only if `f` maps the idempotents of `R` onto those of `S`
+  (`PrimeSpectrum.exists_isClopen_preimage_comap_iff`).
 
 The second statement is the mechanism by which universal homeomorphisms preserve idempotent
 lifting, and hence henselian pairs.
@@ -51,6 +55,36 @@ theorem isIdempotentElemEquivClopens_symm_preimage {R S : Type*} [CommRing R] [C
   rw [coe_isIdempotentElemEquivClopens_apply, ← comap_basicOpen,
     basicOpen_isIdempotentElemEquivClopens_symm]
   simp
+
+/-- Every clopen subset of `PrimeSpectrum S` is the preimage under `PrimeSpectrum.comap f` of a
+clopen subset of `PrimeSpectrum R` if and only if `f` maps the idempotents of `R` onto the
+idempotents of `S`. -/
+theorem exists_isClopen_preimage_comap_iff {R S : Type*} [CommRing R] [CommSemiring S]
+    (f : R →+* S) :
+    (∀ U : Set (PrimeSpectrum S), IsClopen U →
+        ∃ V : Set (PrimeSpectrum R), IsClopen V ∧ comap f ⁻¹' V = U) ↔
+      Set.SurjOn f {e | IsIdempotentElem e} {e | IsIdempotentElem e} := by
+  refine ⟨fun h y hy ↦ ?_, fun hf U hU ↦ ?_⟩
+  · have hneg : (1 : S) + f (-1) = 0 := by
+      rw [← map_one f, ← map_add, add_neg_cancel, map_zero]
+    have hy_clopen : IsClopen (basicOpen y : Set (PrimeSpectrum S)) :=
+      isClopen_basicOpen_of_mul_add y (1 + f (-1) * y)
+        (calc y * (1 + f (-1) * y) = y + f (-1) * (y * y) := by ring
+          _ = (1 + f (-1)) * y := by rw [hy.eq]; ring
+          _ = 0 := by rw [hneg, zero_mul])
+        (calc y + (1 + f (-1) * y) = 1 + (1 + f (-1)) * y := by ring
+          _ = 1 := by rw [hneg, zero_mul, add_zero])
+    obtain ⟨V, hV, hVU⟩ := h (basicOpen y) hy_clopen
+    obtain ⟨e, he, rfl⟩ := isClopen_iff.mp hV
+    refine ⟨e, he, basicOpen_injOn_isIdempotentElem (he.map f) hy (Opens.ext ?_)⟩
+    rw [← comap_basicOpen f e, Opens.coe_comap]
+    exact hVU
+  · obtain ⟨y, z, hyz, hyz1, rfl⟩ := isClopen_iff_mul_add.mp hU
+    have hy := (IsIdempotentElem.of_mul_add hyz hyz1).1
+    obtain ⟨e, he, hfe⟩ := hf hy
+    refine ⟨basicOpen e, isClopen_iff.mpr ⟨e, he, rfl⟩, ?_⟩
+    rw [← hfe, ← comap_basicOpen f e, Opens.coe_comap]
+    rfl
 
 end PrimeSpectrum
 

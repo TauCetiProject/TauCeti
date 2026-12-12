@@ -25,6 +25,8 @@ of `y ↦ T y (u x)`.
 
 * `HasDerivWithinAt.clm_apply_of_tendsto`: the product rule for a locally bounded, strongly
   continuous operator family.
+* `TauCeti.differentiable_clm_apply_of_locallyBounded`: differentiability for a strongly
+  differentiable, locally norm-bounded operator family applied to a differentiable curve.
 -/
 
 public section
@@ -56,3 +58,20 @@ theorem HasDerivWithinAt.clm_apply_of_tendsto (hT : HasDerivWithinAt (fun y ↦ 
   refine ((h₁.add h₂).add hT).congr_left fun y ↦ ?_
   simp only [map_sub, map_smul, smul_sub, smul_add]
   abel
+
+namespace TauCeti
+
+/-- A strongly differentiable, locally norm-bounded operator family composed with a differentiable
+curve is differentiable. -/
+theorem differentiable_clm_apply_of_locallyBounded {c : 𝕜 → E →L[𝕜] F} {u : 𝕜 → E}
+    (hc : ∀ v, Differentiable 𝕜 fun s ↦ c s v) (hu : Differentiable 𝕜 u)
+    (hb : ∀ t₀, ∃ r > 0, ∃ M, ∀ t ∈ Metric.ball t₀ r, ‖c t‖ ≤ M) :
+    Differentiable 𝕜 fun s ↦ c s (u s) := fun t₀ ↦ by
+  let ⟨r, hr, _, hM⟩ := hb t₀
+  have h := ((hc (u t₀) t₀).hasDerivAt.hasDerivWithinAt (s := Set.univ)).clm_apply_of_tendsto
+    (hu t₀).hasDerivAt.hasDerivWithinAt
+    (by simpa only [nhdsWithin_univ] using (hc _ t₀).continuousAt.tendsto)
+    (by simpa only [nhdsWithin_univ] using Metric.eventually_nhds_iff.mpr ⟨r, hr, hM⟩)
+  exact (hasDerivWithinAt_univ.mp h).differentiableAt
+
+end TauCeti

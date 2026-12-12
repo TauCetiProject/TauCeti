@@ -85,7 +85,9 @@ so this follows from the exponential decay of the energy. With the equation
 `∂ₜu - X_{H_t}(u) = J_t(u) ∂ₛu`, the Lipschitz bound of `X_{H_t}` near the orbit and the
 exponential convergence of the loops, the full derivative of `u` then converges exponentially to
 the derivative `(σ, τ) ↦ τ X_{H_t}(x(t))` of the stationary cylinder over `x`
-(`TauCeti.SymplecticForm.exists_pos_eventually_norm_fderiv_sub_smulRight_le_exp`).
+(`TauCeti.SymplecticForm.exists_pos_eventually_norm_fderiv_sub_smulRight_le_exp`): at each point the
+equation bounds the distance between the two derivatives by `‖∂ₛu‖` and `‖u - x‖`
+(`TauCeti.SymplecticForm.norm_fderiv_sub_smulRight_le_of_isComplexLinearMap`).
 
 **Convergence at isolated nondegenerate orbits.** Each of these results assumes that the loops
 converge. The assumption can be dropped: if the derivative of `u` is bounded and the `1`-periodic
@@ -697,6 +699,41 @@ theorem exists_pos_eventually_norm_sub_le_exp {L : ℝ}
         rw [Real.sqrt_mul (le_max_right _ _), Real.sqrt_sq hh.le]
         ring
 
+/-- **The Floer equation bounds the distance of `du` from a stationary cylinder.** Let `u` solve
+the Floer equation `∂ₛu + j (∂ₜu - X_{H_t}(u)) = 0` at `z = (s, t)` for an almost complex
+structure `j` with `‖j v‖ ≤ m ‖v‖`, and let `X_{H_t}` be `L`-Lipschitz on a set containing `u(z)`
+and a point `y`. Then the derivative of `u` at `z` is within
+`(1 + m) ‖∂ₛu(z)‖ + L ‖u(z) - y‖` of the derivative `(σ, τ) ↦ τ X_{H_t}(y)` of the stationary
+cylinder through `y`. -/
+theorem norm_fderiv_sub_smulRight_le_of_isComplexLinearMap {u : ℝ × ℝ → V} {z : ℝ × ℝ}
+    {j : AlmostComplexStructure V} {m : ℝ} {L : NNReal} {A : Set V} {y : V}
+    (hfloer : IsComplexLinearMap (AlmostComplexStructure.product ℝ) j
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
+    (hj : ∀ v, ‖j v‖ ≤ m * ‖v‖) (hL : LipschitzOnWith L (ω.hamiltonianVectorField (H z.2)) A)
+    (huA : u z ∈ A) (hyA : y ∈ A) :
+    ‖fderiv ℝ u z -
+      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H z.2) y)‖ ≤
+        (1 + m) * ‖fderiv ℝ u z (1, 0)‖ + L * ‖u z - y‖ := by
+  set D := fderiv ℝ u z -
+    (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H z.2) y)
+  -- The Floer equation: `∂ₜu - X_{H_t}(u) = j ∂ₛu`.
+  have hdef : fderiv ℝ u z (0, 1) - ω.hamiltonianVectorField (H z.2) (u z) =
+      j (fderiv ℝ u z (1, 0)) := by
+    have h := hfloer.apply_stdComplexLineImag
+    simp only [ContinuousLinearMap.coe_coe, perturbedFDeriv_apply_stdComplexLineImag,
+      perturbedFDeriv_apply_stdComplexLineReal] at h
+    simpa [stdComplexLineReal_eq, stdComplexLineImag_eq, hamiltonianVectorField_const] using h
+  have hD₁ : D (1, 0) = fderiv ℝ u z (1, 0) := by simp [D]
+  have hD₂ : D (0, 1) = j (fderiv ℝ u z (1, 0)) +
+      (ω.hamiltonianVectorField (H z.2) (u z) - ω.hamiltonianVectorField (H z.2) y) := by
+    rw [← hdef]
+    simp [D]
+  calc ‖D‖ ≤ ‖D (1, 0)‖ + ‖D (0, 1)‖ := D.opNorm_le_norm_apply_one_zero_add_norm_apply_zero_one
+    _ ≤ ‖fderiv ℝ u z (1, 0)‖ + (m * ‖fderiv ℝ u z (1, 0)‖ + L * ‖u z - y‖) := by
+        rw [hD₁, hD₂]
+        exact add_le_add le_rfl (norm_add_le_of_le (hj _) (hL.norm_sub_le huA hyA))
+    _ = (1 + m) * ‖fderiv ℝ u z (1, 0)‖ + L * ‖u z - y‖ := by ring
+
 end TauCeti.SymplecticForm
 
 namespace TauCeti.SymplecticForm
@@ -823,27 +860,11 @@ theorem exists_pos_eventually_norm_fderiv_sub_smulRight_le_exp (hH : ContDiff �
     (h₁.and (h₂.and (eventually_ge_atTop (max (a + 1) 0)))).mono fun s ⟨hs₁, hs₂, hs⟩ t ↦ ?_⟩
   have hsa : a < s := by linarith [le_max_left (a + 1) 0]
   have hs0 : 0 ≤ s := (le_max_right _ _).trans hs
-  set D := fderiv ℝ u (s, t) -
-    (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))
-  -- The Floer equation: `∂ₜu - X_{H_t}(u) = J_t(u) ∂ₛu`.
-  have hdef : fderiv ℝ u (s, t) (0, 1) - ω.hamiltonianVectorField (H t) (u (s, t)) =
-      J t (u (s, t)) (fderiv ℝ u (s, t) (1, 0)) := by
-    have h := (isComplexLinearMap_perturbedFDeriv_of_periodic hHper hJper isOpen_Ioi hper hfloer
-      (z := (s, t)) ⟨hsa, mem_univ _⟩).apply_stdComplexLineImag
-    simp only [ContinuousLinearMap.coe_coe, perturbedFDeriv_apply_stdComplexLineImag,
-      perturbedFDeriv_apply_stdComplexLineReal] at h
-    simpa [stdComplexLineReal_eq, stdComplexLineImag_eq, hamiltonianVectorField_const] using h
-  have hD₁ : D (1, 0) = fderiv ℝ u (s, t) (1, 0) := by simp [D]
-  have hD₂ : ‖D (0, 1)‖ ≤ M' * ‖fderiv ℝ u (s, t) (1, 0)‖ + Lx * ‖u (s, t) - x t‖ := by
-    have h : D (0, 1) = J t (u (s, t)) (fderiv ℝ u (s, t) (1, 0)) +
-        (ω.hamiltonianVectorField (H t) (u (s, t)) - ω.hamiltonianVectorField (H t) (x t)) := by
-      rw [← hdef]
-      simp [D]
-    rw [h]
-    refine norm_add_le_of_le (((hcM t _ (huK s hsa t) _).2).trans ?_)
-      ((hLx t).norm_sub_le (Or.inl (huK s hsa t)) (Or.inr (mem_range_self t)))
-    gcongr
-    exact le_max_left _ _
+  -- The Floer equation bounds `du - dt ⊗ X_{H_t}(x(t))` by `∂ₛu` and `u - x`.
+  have hD := norm_fderiv_sub_smulRight_le_of_isComplexLinearMap (z := (s, t))
+    (isComplexLinearMap_perturbedFDeriv_of_periodic hHper hJper isOpen_Ioi hper hfloer
+      ⟨hsa, mem_univ _⟩) (fun v ↦ (hcM t _ (huK s hsa t) v).2) (hLx t)
+    (Or.inl (huK s hsa t)) (Or.inr (mem_range_self t))
   have he₁ : Real.exp (-(κ₁ * s)) ≤ Real.exp (-(min κ₁ κ₂ * s)) :=
     Real.exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right (min_le_left _ _) hs0))
   have he₂ : Real.exp (-(κ₂ * s)) ≤ Real.exp (-(min κ₁ κ₂ * s)) :=
@@ -856,12 +877,10 @@ theorem exists_pos_eventually_norm_fderiv_sub_smulRight_le_exp (hH : ContDiff �
       (mul_le_mul_of_nonneg_left he₂ (le_max_right _ _)))
   have : 0 ≤ M' := le_max_right _ _
   have : (0 : ℝ) ≤ Lx := Lx.coe_nonneg
-  calc ‖D‖ ≤ ‖fderiv ℝ u (s, t) (1, 0)‖ +
-        (M' * ‖fderiv ℝ u (s, t) (1, 0)‖ + Lx * ‖u (s, t) - x t‖) := by
-        refine D.opNorm_le_norm_apply_one_zero_add_norm_apply_zero_one.trans ?_
-        rw [hD₁]
-        exact add_le_add le_rfl hD₂
-    _ = (1 + M') * ‖fderiv ℝ u (s, t) (1, 0)‖ + Lx * ‖u (s, t) - x t‖ := by ring
+  calc _ ≤ (1 + M) * ‖fderiv ℝ u (s, t) (1, 0)‖ + Lx * ‖u (s, t) - x t‖ := hD
+    _ ≤ (1 + M') * ‖fderiv ℝ u (s, t) (1, 0)‖ + Lx * ‖u (s, t) - x t‖ := by
+        gcongr
+        exact le_max_left _ _
     _ ≤ (1 + M') * (max C₁ 0 * Real.exp (-(min κ₁ κ₂ * s))) +
         Lx * (max C₂ 0 * Real.exp (-(min κ₁ κ₂ * s))) := by gcongr
     _ = _ := by ring

@@ -175,7 +175,7 @@ theorem bcfPairing_single [DecidableEq α] (x : α) (c : 𝕜) (f : α →ᵇ E)
 
 @[simp]
 theorem bcfPairing_finsupp_toLp (w : α →₀ 𝕜) (f : α →ᵇ E) :
-    bcfPairing 𝕜 α E (w.toLp 1) f = w.sum fun x c ↦ c • f x := by
+    bcfPairing 𝕜 α E (Finsupp.toLp 1 w) f = w.sum fun x c ↦ c • f x := by
   rw [bcfPairing_apply, Finsupp.sum]
   simp_rw [Finsupp.coeFn_toLp]
   exact tsum_eq_sum fun x hx ↦ by simp [Finsupp.notMem_support_iff.mp hx]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching
+import TauCeti.Order.MinMax
 
 /-!
 # Based oriented Gauss codes
@@ -210,17 +211,7 @@ private theorem pairLabel_eq_pairLabel_iff (p : PerfectMatching α)
     (hα : Fintype.card α = 2 * m) (a b : α) :
     pairLabel p hα a = pairLabel p hα b ↔ b = a ∨ b = p.val a := by
   rw [pairLabel, pairLabel, (leadingVisitsOrderIso p hα).symm.injective.eq_iff, Subtype.mk.injEq]
-  constructor
-  · intro h
-    rcases min_choice a (p.val a) with ha | ha <;> rcases min_choice b (p.val b) with hb | hb <;>
-      rw [ha, hb] at h
-    · exact .inl h.symm
-    · exact .inr (by rw [h, p.apply_apply])
-    · exact .inr h.symm
-    · exact .inl (p.val.injective h).symm
-  · rintro (rfl | rfl)
-    · rfl
-    · rw [p.apply_apply, min_comm]
+  rw [p.prop.involutive.min_eq_min_iff, eq_comm (a := a), eq_comm (a := p.val a)]
 
 /-- The based oriented Gauss code of a traversal whose visits are the elements of a finite linear
 order `α` of cardinality `2 * m`, met in increasing order. The two visits of each crossing are

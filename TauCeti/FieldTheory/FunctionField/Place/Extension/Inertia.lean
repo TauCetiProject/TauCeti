@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Invariant.Galois
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Decomposition
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Eisenstein
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 
 /-!
 # The inertia group and inertia field of a place, and the residue action
@@ -279,7 +280,7 @@ theorem residueAut_surjective : Function.Surjective (residueAut F P) := by
     (decompositionSubgroup_decompositionField_eq_top F P)
   let τ₀ : P.ResidueField ≃ₐ[(P.restrict k (decompositionField F P)).ResidueField]
       P.ResidueField :=
-    AlgEquiv.ofRingEquiv (f := (τ : P.ResidueField ≃+* P.ResidueField)) fun y ↦ by
+    AlgEquiv.ofCommutes (e := (τ : P.ResidueField ≃+* P.ResidueField)) fun y ↦ by
       obtain ⟨x, hx⟩ : algebraMap (P.restrict k (decompositionField F P)).ResidueField
           P.ResidueField y ∈
           (algebraMap (P.restrict k F).ResidueField P.ResidueField).range := by

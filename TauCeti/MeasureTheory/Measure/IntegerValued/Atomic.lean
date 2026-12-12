@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Floor.Extended
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Basic
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Atomic decomposition of integer-valued measures
@@ -23,6 +25,14 @@ with its positive-mass singletons. Finite restrictions then show that a σ-finit
 integer-valued measure has no diffuse remainder. We use the existing atomic/diffuse
 measure decomposition and expand each finite natural singleton mass into occurrences.
 No topology or local finiteness is required in the standard Borel reconstruction theorem.
+On a nonempty space the occurrences can be numbered by an initial segment `{n | n < κ}` of `ℕ`,
+for some `κ : ℕ∞` (`MeasureTheory.Measure.IsIntegerValued.exists_eq_sum_ite_dirac`).
+They can also be indexed by the naturals below the total mass
+(`MeasureTheory.Measure.IsIntegerValued.exists_eq_sum_dirac_lt_floor`).
+An integer-valued measure has finitely many atoms in a set of finite mass
+(`MeasureTheory.Measure.IsIntegerValued.finite_inter_positiveSingletons`). On a standard Borel
+space a σ-finite one has finite mass in every set with finitely many atoms
+(`MeasureTheory.Measure.IsIntegerValued.finite_inter_positiveSingletons_iff`).
 
 ## References
 
@@ -128,6 +138,38 @@ theorem IsIntegerValued.eq_sum_dirac [StandardBorelSpace X] [SigmaFinite μ]
         measure_singleton_lt_top
       simp [hn, smul_apply, smul_eq_mul]
 
+/-- Number the individual occurrences of a σ-finite integer-valued measure injectively by
+natural numbers: the measure is the sum over `ℕ` of the Dirac occurrences, extended by zero at
+indices that number no occurrence. -/
+private theorem IsIntegerValued.eq_sum_extend_dirac [StandardBorelSpace X] [SigmaFinite μ]
+    (hμ : μ.IsIntegerValued)
+    {j : (Σ x : μ.positiveSingletons, Fin ⌊(μ {(x : X)}).toNNReal⌋₊) → ℕ}
+    (hj : Function.Injective j) :
+    μ = Measure.sum (Function.extend j (fun p ↦ dirac (p.1 : X)) 0) :=
+  hμ.eq_sum_dirac.trans (Measure.sum_extend_zero hj _).symm
+
+/-- Reconstruct a σ-finite integer-valued measure by Dirac occurrences indexed by the
+naturals strictly below its total mass. Zero mass gives an empty index type, and infinite
+mass gives an occurrence for every natural number. -/
+theorem IsIntegerValued.exists_eq_sum_dirac_lt_floor [StandardBorelSpace X] [SigmaFinite μ]
+    (hμ : μ.IsIntegerValued) :
+    ∃ x : {n : ℕ // (n : ℕ∞) < ENat.floor (μ univ)} → X,
+      μ = Measure.sum fun i ↦ dirac (x i) := by
+  have := μ.countable_positiveSingletons.to_subtype
+  let ι := Σ x : μ.positiveSingletons, Fin ⌊(μ {(x : X)}).toNNReal⌋₊
+  let f : ι → X := fun p ↦ (p.1 : X)
+  have hsum : μ = Measure.sum (fun i ↦ dirac (f i)) := hμ.eq_sum_dirac
+  have hmass : μ univ = ENat.card ι := calc
+    μ univ = ∑' _ : ι, (1 : ℝ≥0∞) := by
+      conv_lhs => rw [hsum]
+      simp [Measure.sum_apply _ MeasurableSet.univ]
+    _ = ENat.card ι := ENNReal.tsum_one
+  have hcard : ENat.floor (μ univ) = ENat.card ι := by
+    rw [hmass, ENat.floor_natCast]
+  obtain ⟨e⟩ := TauCeti.nonempty_equiv_of_enatCard_eq
+    ((ENat.card_subtype_natCast_lt _).trans hcard)
+  exact ⟨f ∘ e, hsum.trans (Measure.sum_comp_equiv e _).symm⟩
+
 /-- A σ-finite integer-valued measure on a standard Borel space is a sum of a sequence
 of Dirac occurrences. Missing indices contribute zero and repeated locations retain
 multiplicities. This is an existence result, not a measurable choice of the sequence. -/
@@ -139,20 +181,49 @@ theorem IsIntegerValued.exists_eq_sum_dirac [StandardBorelSpace X] [SigmaFinite 
   let ι := Σ x : μ.positiveSingletons, Fin ⌊(μ {(x : X)}).toNNReal⌋₊
   let f : ι → X := fun p ↦ (p.1 : X)
   let := Encodable.ofCountable ι
-  refine ⟨fun n ↦ (Encodable.decode₂ ι n).map f, ?_⟩
-  calc
-    μ = Measure.sum (fun i ↦ dirac (f i)) := hμ.eq_sum_dirac
-    _ = Measure.sum (Function.extend Encodable.encode (fun i ↦ dirac (f i)) 0) :=
-      (Measure.sum_extend_zero Encodable.encode_injective _).symm
-    _ = _ := by
-      congr 1
-      funext n
-      by_cases hn : n ∈ range (Encodable.encode : ι → ℕ)
-      · obtain ⟨i, rfl⟩ := hn
-        simp [Encodable.encode_injective.extend_apply]
-      · have hnone : Encodable.decode₂ ι n = none := by
-          simpa using not_congr Encodable.decode₂_ne_none_iff |>.mpr hn
-        simp [Function.extend_apply' _ _ _ hn, hnone]
+  refine ⟨fun n ↦ (Encodable.decode₂ ι n).map f,
+    (hμ.eq_sum_extend_dirac Encodable.encode_injective).trans ?_⟩
+  congr 1
+  funext n
+  by_cases hn : n ∈ range (Encodable.encode : ι → ℕ)
+  · obtain ⟨i, rfl⟩ := hn
+    simp [Encodable.encode_injective.extend_apply, f]
+  · have hnone : Encodable.decode₂ ι n = none := by
+      simpa using not_congr Encodable.decode₂_ne_none_iff |>.mpr hn
+    simp [Function.extend_apply' _ _ _ hn, hnone]
+
+/-- A σ-finite integer-valued measure on a nonempty standard Borel space is the sum of the
+Dirac measures at the first `κ` terms of a sequence, for some `κ : ℕ∞`; terms with index at least
+`κ` are ignored. Repeated locations retain multiplicities. This is an existence result, not a
+measurable choice of the sequence. -/
+theorem IsIntegerValued.exists_eq_sum_ite_dirac [StandardBorelSpace X] [SigmaFinite μ]
+    [Nonempty X] (hμ : μ.IsIntegerValued) :
+    ∃ (κ : ℕ∞) (x : ℕ → X),
+      μ = Measure.sum fun n : ℕ ↦ if (n : ℕ∞) < κ then dirac (x n) else 0 := by
+  classical
+  have := μ.countable_positiveSingletons.to_subtype
+  let ι := Σ x : μ.positiveSingletons, Fin ⌊(μ {(x : X)}).toNNReal⌋₊
+  let f : ι → X := fun p ↦ (p.1 : X)
+  -- Number the occurrences by an initial segment `{n | n < κ}` of `ℕ`.
+  obtain ⟨κ, j, hj, hrange⟩ : ∃ (κ : ℕ∞) (j : ι → ℕ), Function.Injective j ∧
+      ∀ n : ℕ, n ∈ range j ↔ (n : ℕ∞) < κ := by
+    rcases finite_or_infinite ι with hι | hι
+    · obtain ⟨k, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
+      refine ⟨k, fun i ↦ e i, Fin.val_injective.comp e.injective, fun n ↦ ?_⟩
+      rw [Nat.cast_lt]
+      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).isLt, fun hn ↦ ⟨e.symm ⟨n, hn⟩, by simp⟩⟩
+    · let := Encodable.ofCountable ι
+      let := Denumerable.ofEncodableOfInfinite ι
+      exact ⟨⊤, Denumerable.eqv ι, (Denumerable.eqv ι).injective, fun n ↦
+        ⟨fun _ ↦ ENat.natCast_lt_top n, fun _ ↦ (Denumerable.eqv ι).surjective n⟩⟩
+  refine ⟨κ, Function.extend j f fun _ ↦ Classical.arbitrary X,
+    (hμ.eq_sum_extend_dirac hj).trans ?_⟩
+  congr 1
+  funext n
+  by_cases hn : n ∈ range j
+  · obtain ⟨i, rfl⟩ := hn
+    simp [hj.extend_apply, (hrange _).1 ⟨i, rfl⟩, f]
+  · simp [Function.extend_apply' _ _ _ hn, (not_congr (hrange n)).1 hn]
 
 /-- On standard Borel spaces, a σ-finite measure is integer-valued exactly when it is
 a countable sum of Dirac occurrences, with optional missing indices. -/
@@ -163,5 +234,37 @@ theorem isIntegerValued_iff_exists_eq_sum_dirac [StandardBorelSpace X] [SigmaFin
   apply IsIntegerValued.sum
   intro n
   cases x n <;> simp
+
+/-- For measurable singletons, an integer-valued measure has finitely many atoms in a set of
+finite mass. -/
+theorem IsIntegerValued.finite_inter_positiveSingletons [MeasurableSingletonClass X]
+    (hμ : μ.IsIntegerValued) {Δ : Set X} (hΔ : μ Δ ≠ ∞) : (Δ ∩ μ.positiveSingletons).Finite := by
+  refine Set.not_infinite.1 fun h ↦ hΔ (top_unique ?_)
+  -- Each atom carries mass at least one.
+  calc ∞ = μ (Δ ∩ μ.positiveSingletons) :=
+        (h.meas_eq_top ⟨1, one_ne_zero, fun a ha ↦
+          hμ.one_le_apply ((mem_positiveSingletons_iff _ _).1 ha.2)⟩).symm
+    _ ≤ μ Δ := measure_mono inter_subset_left
+
+/-- On a standard Borel space, a σ-finite integer-valued measure has finitely many atoms in a set
+exactly when it has finite mass there. -/
+theorem IsIntegerValued.finite_inter_positiveSingletons_iff [StandardBorelSpace X] [SigmaFinite μ]
+    (hμ : μ.IsIntegerValued) {Δ : Set X} :
+    (Δ ∩ μ.positiveSingletons).Finite ↔ μ Δ ≠ ∞ := by
+  refine ⟨fun h ↦ ?_, hμ.finite_inter_positiveSingletons⟩
+  -- The mass of `μ` is carried by its atoms, which are finitely many in `Δ`.
+  have hdiff : μ (Δ ∩ μ.positiveSingletonsᶜ) = 0 := by
+    refine measure_mono_null (inter_subset_inter_left _ (subset_univ Δ)) ?_
+    rw [← diffusePart_apply _ _ MeasurableSet.univ, hμ.diffusePart_eq_zero]
+    simp
+  rw [← measure_inter_add_sdiff₀ Δ (measurableSet_positiveSingletons μ).nullMeasurableSet,
+    Set.sdiff_eq, hdiff, add_zero]
+  exact h.measure_lt_top_of_sigmaFinite.ne
+
+/-- For measurable singletons, the local configuration of an integer-valued measure in a set of
+finite mass consists of the points of the set of positive mass. -/
+theorem IsIntegerValued.mem_localConfig [MeasurableSingletonClass X] (hμ : μ.IsIntegerValued)
+    {Δ : Set X} (hΔ : μ Δ ≠ ∞) {a : X} : a ∈ μ.localConfig Δ ↔ a ∈ Δ ∧ μ {a} ≠ 0 :=
+  Measure.mem_localConfig (hμ.finite_inter_positiveSingletons hΔ)
 
 end MeasureTheory.Measure

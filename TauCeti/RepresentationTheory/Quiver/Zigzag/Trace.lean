@@ -275,7 +275,7 @@ instance zigzagTracePairing_isPerfPair : (zigzagTracePairing k G hns).IsPerfPair
       = ((zigzagBasis k G hns).equiv (zigzagBasis k G hns).dualBasis
           (zigzagDualIndex_involutive G).toPerm).toLinearMap := by
     refine (zigzagBasis k G hns).ext fun b => (zigzagBasis k G hns).ext fun c => ?_
-    rw [LinearEquiv.coe_coe, Module.Basis.equiv_apply, Function.Involutive.coe_toPerm,
+    rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply, Function.Involutive.coe_toPerm,
       Module.Basis.dualBasis_apply_self, zigzagBasis_apply, zigzagBasis_apply,
       zigzagTracePairing_zigzagBasisFun]
   have hbij : Function.Bijective ⇑(zigzagTracePairing k G hns) := by

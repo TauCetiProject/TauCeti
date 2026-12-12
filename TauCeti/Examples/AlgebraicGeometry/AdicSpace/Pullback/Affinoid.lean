@@ -185,9 +185,8 @@ example {A B : Type u}
     IsPullback (comapOfPair hT hT (Pair.Hom.id T)) (comapOfPair hS hT f)
       (comapOfPair hS hT f) (comapOfPair hS hS (Pair.Hom.id S)) :=
   isPullback_ofPair_of_isCompletedPushout hS hT hS hT
-    { condition := by simp
-      existsUnique_desc := fun _ _ _ _ _ _ _ _ _ a _ hab ↦
-        ⟨a, ⟨by simp, by simpa using hab⟩, fun _ ⟨hχ, _⟩ ↦ by simpa using hχ⟩ }
+    (.of_existsUnique_desc (by simp) fun _ _ _ _ _ _ _ _ _ a _ hab ↦
+      ⟨a, ⟨by simp, by simpa using hab⟩, fun _ ⟨hχ, _⟩ ↦ by simpa using hχ⟩)
 
 /-- **Empty factor**: pulling back along a morphism into a complete Hausdorff subsingleton Huber
 pair yields a pullback square in `AdicSpace` with empty underlying space. -/
@@ -207,11 +206,11 @@ example {A B C : Type u}
       (comapOfPair hS hT f) (comapOfPair hS hU g) ∧
     IsEmpty (ofPair U hU).obj := by
   refine ⟨isPullback_ofPair_of_isCompletedPushout hS hT hU hU
-    { condition := by ext; exact Subsingleton.elim _ _
-      existsUnique_desc := fun _ _ _ _ _ _ _ _ _ _ b _ ↦ by
+    (.of_existsUnique_desc (by ext; exact Subsingleton.elim _ _)
+      fun _ _ _ _ _ _ _ _ _ _ b _ ↦ by
         have := b.toRingHom.codomain_trivial
         exact ⟨b, ⟨by ext; exact Subsingleton.elim _ _, by simp⟩,
-          fun _ ⟨_, hχ⟩ ↦ by simpa using hχ⟩ }, ⟨fun z ↦ ?_⟩⟩
+          fun _ ⟨_, hχ⟩ ↦ by simpa using hχ⟩), ⟨fun z ↦ ?_⟩⟩
   have hz : spa U.plus = ∅ :=
     (spa_eq_empty_iff_subsingleton U.plus U.isRingOfIntegralElements).mpr inferInstance
   obtain ⟨v, hm⟩ := ofPairHomeomorph U hU z

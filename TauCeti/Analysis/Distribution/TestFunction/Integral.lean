@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import TauCeti.Topology.ContinuousMap.CompactlySupported
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import Mathlib.MeasureTheory.Integral.CompactlySupported
 import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.MeasureTheory.Function.Holder
@@ -35,7 +36,8 @@ function that is locally integrable for a measure on `Ω`.
 Every nonempty open subset of the domain also contains a nonnegative integral-one test, for any
 locally finite measure positive on nonempty open sets. The construction normalizes Mathlib's
 `exists_contDiff_tsupport_subset` by its positive integral. These tests recover the coefficient
-of a constant distribution, including on arbitrarily small overlap neighborhoods.
+of a constant distribution, including on arbitrarily small overlap neighborhoods. For such a
+measure, finite on compact sets, a nonzero real test function has positive square integral.
 
 Against an additive Haar measure, the directional derivative of a test function has integral
 zero, by Mathlib's integration by parts against the constant function `1`.
@@ -59,9 +61,16 @@ by these integrals.
 * `TestFunction.exists_nonneg_integral_eq_one`: a nonnegative integral-one test supported in any
   nonempty open subset of the domain.
 
+* `TestFunction.exists_integral_eq`: every vector of a Banach space is the integral of such a
+  test function.
+
+* `TestFunction.setIntegral_sq_pos`: `0 < ∫_Ω φ²` for a nonzero real test function `φ`.
+
 * `TestFunction.norm_integral_le_measureReal_mul_norm`: `‖∫ φ dν‖ ≤ ν(K) ‖φ‖_∞` for a test
   function `φ` supported in a compact `K ⊆ Ω`.
 
+* `TestFunction.integrable_subtype`: a test function on `Ω` is integrable against every measure
+  on `Ω` that is finite on compact sets.
 * `TestFunction.integrable_bilin_subtype`: `x ↦ B (φ x) (g x)` is integrable for `g` locally
   integrable for a measure on `Ω`.
 
@@ -69,6 +78,12 @@ by these integrals.
   right-hand side `-(f + ∑ᵢⱼ Gᵢⱼ)` of a weak derivative equation.
 
 * `TestFunction.integral_smul_congr_of_eqOn`: `∫ φ • g₁ ∂μ = ∫ φ • g₂ ∂μ` whenever `g₁ = g₂` on `Ω`.
+
+* `TestFunction.integralAgainstBilinCLM_congr_ae`: Mathlib's pairing
+  `TestFunction.integralAgainstBilinCLM B μ g` only depends on `g` almost everywhere on `Ω`.
+
+* `TestFunction.integrable_smul_of_continuousOn`: `x ↦ φ x • f x` is integrable for `f` continuous
+  on a set containing the support of `φ`.
 
 * `TestFunction.integrable_inner_subtype`: the pairing `⟪φ x, v x⟫` of a test vector field with a
   locally integrable field is integrable.
@@ -153,14 +168,21 @@ variable [MeasurableSpace E]
 is finite on compact sets is at most the measure of `K` times the sup norm. -/
 theorem norm_integral_le_measureReal_mul_norm (φ : 𝓓(Ω, F)) {K : Set E} (hK : IsCompact K)
     (hKΩ : K ⊆ Ω) (hφ : tsupport φ ⊆ K) (ν : Measure Ω) [IsFiniteMeasureOnCompacts ν] :
-    ‖∫ x, φ x ∂ν‖ ≤ ν.real (((↑) : Ω → E) ⁻¹' K) * ‖(φ : E →ᵇ F)‖ := by
+    ‖∫ x, φ x ∂ν‖ ≤ ν.real (((↑) : Ω → E) ⁻¹' K) * ‖φ.toBoundedContinuousFunction‖ := by
   have hK' : IsCompact (((↑) : Ω → E) ⁻¹' K) :=
     Ω.isOpen.isOpenEmbedding_subtypeVal.isInducing.isCompact_preimage' hK (by simpa using hKΩ)
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := ((↑) : Ω → E) ⁻¹' K)
     (f := fun x : Ω => φ x) fun x hx => image_eq_zero_of_notMem_tsupport fun h => hx (hφ h),
     mul_comm]
   exact norm_setIntegral_le_of_norm_le_const hK'.measure_lt_top fun x _ => by
-    simpa using (φ : E →ᵇ F).norm_coe_le_norm x
+    simpa [TestFunction.coe_toBoundedContinuousFunction] using
+      φ.toBoundedContinuousFunction.norm_coe_le_norm x
+
+/-- A test function on `Ω` is integrable against every measure on the subspace `Ω` that is finite
+on compact sets. -/
+theorem integrable_subtype [OpensMeasurableSpace E] (φ : 𝓓^{n}(Ω, F)) {ν : Measure Ω}
+    [IsFiniteMeasureOnCompacts ν] : Integrable (fun x : Ω => φ x) ν :=
+  φ.toCompactlySupportedContinuousMap.integrable
 
 /-- A test function on `Ω` pairs integrably, through a continuous bilinear map `B`, with every
 function `g` that is locally integrable for a measure on the subspace `Ω`. -/
@@ -207,6 +229,40 @@ theorem integral_smul_congr_of_eqOn (φ : 𝓓^{n}(Ω, ℝ)) {μ : Measure E} {g
   by_cases hx : x ∈ (Ω : Set E)
   · simp only [h hx]
   · simp [φ.zero_on_compl hx]
+
+section CongrAE
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [Algebra ℝ 𝕜] [NormedSpace 𝕜 F]
+  [IsScalarTower ℝ 𝕜 F] {F₂ F₃ : Type*} [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂]
+  [NormedAddCommGroup F₃] [NormedSpace 𝕜 F₃] [NormedSpace ℝ F₃] [IsScalarTower ℝ 𝕜 F₃]
+
+/-- Integration against a function `g` through a continuous bilinear map `B` only depends on `g`
+almost everywhere on `Ω`. This is Mathlib's `Distribution.ofFun_congr_ae` for the general pairing
+`TestFunction.integralAgainstBilinCLM`. -/
+theorem integralAgainstBilinCLM_congr_ae [OpensMeasurableSpace E] (B : F →L[𝕜] F₂ →L[𝕜] F₃)
+    {μ : Measure E} {g₁ g₂ : E → F₂} (h : g₁ =ᵐ[μ.restrict Ω] g₂) :
+    (integralAgainstBilinCLM B μ g₁ : 𝓓^{n}(Ω, F) →L[𝕜] F₃) = integralAgainstBilinCLM B μ g₂ := by
+  by_cases hg : LocallyIntegrableOn g₁ Ω μ
+  · ext φ
+    rw [integralAgainstBilinCLM_eq_integral hg, integralAgainstBilinCLM_eq_integral (hg.congr h)]
+    refine integral_congr_ae ?_
+    filter_upwards [(ae_restrict_iff' Ω.isOpen.measurableSet).1 h] with x hx
+    by_cases hxΩ : x ∈ (Ω : Set E)
+    · rw [hx hxΩ]
+    · simp [φ.zero_on_compl hxΩ]
+  · rw [integralAgainstBilinCLM_eq_zero hg,
+      integralAgainstBilinCLM_eq_zero fun h' ↦ hg (h'.congr h.symm)]
+
+end CongrAE
+
+/-- A real test function times a function continuous on a set containing its support is integrable
+for a measure finite on compact sets. -/
+theorem integrable_smul_of_continuousOn [OpensMeasurableSpace E] (φ : 𝓓^{n}(Ω, ℝ))
+    {μ : Measure E} [IsFiniteMeasureOnCompacts μ] {f : E → F} {U : Set E} (hf : ContinuousOn f U)
+    (hφ : tsupport φ ⊆ U) : Integrable (fun x => φ x • f x) μ :=
+  ((φ.continuous.continuousOn.smul (hf.mono hφ)).integrableOn_compact
+    φ.hasCompactSupport.isCompact).integrable_of_forall_notMem_eq_zero
+    fun x hx => by simp [image_eq_zero_of_notMem_tsupport hx]
 
 section InnerPairing
 
@@ -266,7 +322,34 @@ theorem exists_nonneg_integral_eq_one {U : Set E} (hU : IsOpen U) (hne : U.Nonem
   · simp only [_root_.smul_apply, smul_eq_mul, φ, coe_mk, integral_const_mul]
     exact inv_mul_cancel₀ hpos.ne'
 
+/-- Every vector of a Banach space is the integral of a test function supported in any nonempty
+open subset of the domain: a nonnegative test function of integral one times the vector. -/
+theorem exists_integral_eq [CompleteSpace F] {U : Set E} (hU : IsOpen U) (hne : U.Nonempty)
+    (hUΩ : U ⊆ Ω) (a : F) : ∃ φ : 𝓓^{n}(Ω, F), tsupport φ ⊆ U ∧ ∫ x, φ x ∂μ = a := by
+  obtain ⟨χ, hχU, -, hχ⟩ := exists_nonneg_integral_eq_one (n := n) (μ := μ) hU hne hUΩ
+  refine ⟨postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ a) χ, ?_, ?_⟩
+  · simpa only [postcompCLM_apply] using (tsupport_comp_subset (map_zero _) χ).trans hχU
+  · simp only [postcompCLM_apply, Function.comp_apply, ContinuousLinearMap.toSpanSingleton_apply]
+    rw [integral_smul_const, hχ, one_smul]
+
 end IntegralOne
+
+section Positivity
+
+variable [OpensMeasurableSpace E] {μ : Measure E} [IsFiniteMeasureOnCompacts μ]
+  [μ.IsOpenPosMeasure]
+
+/-- A nonzero real test function has positive square integral over its domain, for a measure
+finite on compact sets and positive on nonempty open sets. -/
+theorem setIntegral_sq_pos {φ : 𝓓^{n}(Ω, ℝ)} (hφ : φ ≠ 0) : 0 < ∫ x in Ω, φ x ^ 2 ∂μ := by
+  obtain ⟨x, hx⟩ := DFunLike.ne_iff.1 hφ
+  rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ by
+    rw [image_eq_zero_of_notMem_tsupport fun h ↦ hy (φ.tsupport_subset h), sq, mul_zero]]
+  exact (φ.continuous.pow 2).integral_pos_of_hasCompactSupport_nonneg_ne_zero
+    (by simpa only [sq] using φ.hasCompactSupport.mul_right (f' := φ)) (fun y ↦ sq_nonneg _)
+    (pow_ne_zero 2 (by simpa using hx))
+
+end Positivity
 
 section LineDeriv
 

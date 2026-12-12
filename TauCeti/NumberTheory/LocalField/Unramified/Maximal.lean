@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Existence
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.Algebra.Group.Pow
+import TauCeti.Data.Nat.GCD
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Kummer.Extension
 import TauCeti.GroupTheory.OrderOfElement.Basic
@@ -55,6 +57,8 @@ Frobenius corresponding to `1`.
 * `TauCeti.mem_maximalUnramifiedExtension_of_pow_eq`: for `p ∤ m`, the `m`-th roots of a unit of
   `𝒪[K]` are unramified.
 * `TauCeti.isGalois_maximalUnramifiedExtension`: `K^{ur}` is Galois over `K`.
+* `TauCeti.not_finiteDimensional_maximalUnramifiedExtension`: for `Ω` separably closed, `K^{ur}` is
+  infinite over `K`.
 * `AlgHom.map_maximalUnramifiedExtension_le`: for an extension `L/K` of local fields, a
   `K`-algebra map from an extension of `K` to an extension of `L` sends `K^{ur}` into `L^{ur}`.
 * `IntermediateField.le_maximalUnramifiedExtension_iff`: for `Ω` separably closed, a finite
@@ -186,6 +190,20 @@ theorem mem_maximalUnramifiedExtension_of_pow_eq_one {n : ℕ} (hn : ¬ ringChar
     pow_pow_totient_eq_self hq hζ⟩
 
 variable {K Ω} in
+/-- Every `(Nat.card 𝓀[K] ^ m - 1)`-th root of unity (`m ≠ 0`) in `Ω` lies in
+`maximalUnramifiedExtension K Ω`. -/
+theorem mem_maximalUnramifiedExtension_of_pow_natCard_pow_sub_one_eq_one
+    {m : ℕ} (hm : m ≠ 0) {ζ : Ω} (hζ : ζ ^ (Nat.card 𝓀[K] ^ m - 1) = 1) :
+    ζ ∈ maximalUnramifiedExtension K Ω := by
+  let : Fintype 𝓀[K] := Fintype.ofFinite 𝓀[K]
+  obtain ⟨n, hp, hn⟩ := FiniteField.card 𝓀[K] (ringChar 𝓀[K])
+  have hdiv : ¬ringChar 𝓀[K] ∣ Nat.card 𝓀[K] ^ m - 1 := by
+    rw [Nat.card_eq_fintype_card, hn, ← pow_mul]
+    exact hp.coprime_iff_not_dvd.mp
+      (Nat.coprime_pow_sub_one hp.ne_zero (mul_ne_zero n.ne_zero hm))
+  exact mem_maximalUnramifiedExtension_of_pow_eq_one (K := K) hdiv hζ
+
+variable {K Ω} in
 /-- **Square roots of `-3` are unramified** when the residue characteristic of `K` is not `3`: such
 a square root `w` is `2 ζ + 1` for the cube root of unity `ζ = (w - 1) / 2`, and it is `1` when
 `2 = 0` in `Ω`. -/
@@ -291,6 +309,18 @@ section IsSepClosed
 variable [IsSepClosed Ω]
 
 variable {K Ω} in
+/-- **The maximal unramified extension is infinite.** For `Ω` separably closed, `K^{ur}` contains
+the unramified extension `K_f` of degree `f` for every `f`, so it is not finite-dimensional over
+`K`. -/
+theorem not_finiteDimensional_maximalUnramifiedExtension :
+    ¬ FiniteDimensional K (maximalUnramifiedExtension K Ω) := fun _ ↦ by
+  have h := IntermediateField.finrank_le_of_le_right
+    (unramifiedExtension_le_maximalUnramifiedExtension K Ω
+      (Module.finrank K (maximalUnramifiedExtension K Ω) + 1))
+  rw [finrank_unramifiedExtension (Nat.succ_ne_zero _)] at h
+  omega
+
+variable {K Ω} in
 /-- **The finite subextensions of the maximal unramified extension are its unramified
 subextensions.** For `Ω` separably closed, an intermediate field `E` of `Ω / K` carrying a structure
 of nonarchimedean local field compatible with `K` lies in `K^{ur}` exactly when it is unramified
@@ -387,6 +417,26 @@ theorem maximalUnramifiedFrobenius_apply_of_pow_natCard_pow_eq_self
   refine Subtype.ext ?_
   rw [SubmonoidClass.coe_pow, ← maximalUnramifiedFrobeniusAux_apply K Ω hg hx]
   exact AlgHom.restrictNormal_commutes (maximalUnramifiedFrobeniusAux K Ω) _ x
+
+variable {K Ω} in
+/-- A lift of `maximalUnramifiedFrobenius K Ω` to `Gal(Ω / K)` raises every
+`(Nat.card 𝓀[K] ^ m - 1)`-th root of unity (`m ≠ 0`) in `Ω` to the `Nat.card 𝓀[K]`-th power. -/
+theorem liftNormal_maximalUnramifiedFrobenius_smul_of_pow_eq_one [Normal K Ω]
+    {m : ℕ} (hm : m ≠ 0) {ζ : Ω} (hζ : ζ ^ (Nat.card 𝓀[K] ^ m - 1) = 1) :
+    ((maximalUnramifiedFrobenius K Ω).liftNormal Ω) • ζ = ζ ^ Nat.card 𝓀[K] := by
+  have hζ_mem : ζ ∈ maximalUnramifiedExtension K Ω :=
+    mem_maximalUnramifiedExtension_of_pow_natCard_pow_sub_one_eq_one hm hζ
+  have hζ_pow : (⟨ζ, hζ_mem⟩ : maximalUnramifiedExtension K Ω) ^ Nat.card 𝓀[K] ^ m =
+      ⟨ζ, hζ_mem⟩ := Subtype.ext <| by
+    rw [IntermediateField.coe_pow]
+    exact TauCeti.pow_eq_self_of_pow_sub_one_eq_one (pow_ne_zero m Nat.card_pos.ne') hζ
+  have hlift_eq :
+      ((maximalUnramifiedFrobenius K Ω).liftNormal Ω) ζ =
+        ((maximalUnramifiedFrobenius K Ω) ⟨ζ, hζ_mem⟩ : Ω) :=
+    AlgEquiv.liftNormal_commutes (maximalUnramifiedFrobenius K Ω) Ω ⟨ζ, hζ_mem⟩
+  rw [AlgEquiv.smul_def, hlift_eq]
+  exact congrArg Subtype.val
+    (maximalUnramifiedFrobenius_apply_of_pow_natCard_pow_eq_self (K := K) (Ω := Ω) hm hζ_pow)
 
 variable {K Ω} in
 /-- **The equation of the powers of Frobenius on `K^{ur}`.** The `n`-th power of arithmetic

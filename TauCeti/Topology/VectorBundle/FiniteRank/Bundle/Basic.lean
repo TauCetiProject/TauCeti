@@ -17,6 +17,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Topology.VectorBundle.Constructions
 public import Mathlib.Topology.VectorBundle.FiniteDimensional
 
+import TauCeti.CategoryTheory.EqToHom
 import TauCeti.Topology.FiberBundle.Pullback
 import TauCeti.Topology.FiberBundle.Sigma
 import TauCeti.Topology.LocallyConstant.Fiber
@@ -411,10 +412,8 @@ def totalSpaceFunctor : FiniteRankBundle.{w} 𝕜 X ⥤ TopCat.{max u w} where
 /-- `totalSpaceFunctor` is faithful because bundle morphisms act injectively via total spaces. -/
 instance : (totalSpaceFunctor.{w} (𝕜 := 𝕜) (X := X)).Faithful where
   map_injective {E F} f g h := by
-    rw [totalSpaceFunctor_map, totalSpaceFunctor_map] at h
-    exact totalSpaceMap_injective <| congrArg TopCat.Hom.hom <|
-      (cancel_mono (eqToHom (totalSpaceFunctor_obj F).symm)).1 <|
-        (cancel_epi (eqToHom (totalSpaceFunctor_obj E))).1 h
+    rw [totalSpaceFunctor_map, totalSpaceFunctor_map, eqToHom_conjugate_inj] at h
+    exact totalSpaceMap_injective (congrArg TopCat.Hom.hom h)
 
 /-- Additive evaluation functor sending a genuine variable-rank bundle to its fibre at `x`. -/
 def fiberFunctor (x : X) : FiniteRankBundle.{w} 𝕜 X ⥤ ModuleCat.{w} 𝕜 where

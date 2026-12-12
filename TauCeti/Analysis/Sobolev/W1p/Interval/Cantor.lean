@@ -71,7 +71,7 @@ theorem W1p.value_not_ae_eq_cantorFunction {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (u : W1p volume ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ p) :
     ¬ value u =ᵐ[volume.restrict (Ioo (0 : ℝ) 1)] cantorFunction := by
   intro hu
-  have h := ((hasWeakFDerivOn u).hasWeakLineDerivOn (1 : ℝ)).congr_ae hu
+  have h := (hasWeakLineDerivOn_one u).congr_ae hu
   exact not_hasWeakLineDerivOn_cantorFunction _ h
 
 end TauCeti

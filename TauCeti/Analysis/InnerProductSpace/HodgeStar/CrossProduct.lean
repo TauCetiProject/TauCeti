@@ -89,7 +89,7 @@ theorem adjoint_hodgeStar_comp_wedgeLeft (u : V) {k : ℕ} (hk : k + 1 + k = fin
     · rw [h.neg_one_pow, (h.mul_right k).neg_one_pow]
     · rw [h.neg_one_pow, (h.mul h).neg_one_pow]
   refine ((LinearMap.eq_adjoint_iff _ _).2 fun x y ↦ ?_).symm
-  simp only [LinearMap.smul_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.smul_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     real_inner_smul_left, o.inner_hodgeStar_wedgeLeft u hk hk, hsign, ← mul_assoc, ← pow_add,
     Even.neg_one_pow ⟨k, rfl⟩, one_mul]
 

@@ -6,7 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
-import TauCeti.Topology.Instances.NNReal
+import TauCeti.Topology.Algebra.Order.Field
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Distortion
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
@@ -153,7 +153,8 @@ theorem exists_pos_eventually_riemannianVolume_eball_lower_bound (p : M)
     apply NNReal.coe_lt_coe.1
     push_cast
     linarith
-  obtain ⟨C, hC, hCa⟩ := NNReal.exists_one_lt_mul_pow_lt c hmargin (Module.finrank ℝ E)
+  obtain ⟨C, hC, hCa⟩ := TauCeti.exists_one_lt_pow_mul_lt hmargin (Module.finrank ℝ E)
+  rw [mul_comm] at hCa
   have hCa' : (c : ℝ≥0∞) * (C : ℝ≥0∞) ^ Module.finrank ℝ E ≤ ENNReal.ofReal a := by
     have hreal : (c : ℝ) * (C : ℝ) ^ Module.finrank ℝ E ≤ a := by
       exact_mod_cast hCa.le

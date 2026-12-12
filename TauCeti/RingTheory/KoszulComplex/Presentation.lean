@@ -65,7 +65,7 @@ theorem koszulRelations_eq_span_of_span_eq_top (φ : Module.Dual R M)
     obtain ⟨i, hi⟩ := hw (Set.mem_range_self (0 : Fin 2))
     obtain ⟨j, hj⟩ := hw (Set.mem_range_self (1 : Fin 2))
     exact Submodule.subset_span ⟨i, j, by
-      simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+      simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
         oneEquiv_koszulDifferential_one]
       rw [hi, hj]⟩
   · rw [Submodule.span_le]

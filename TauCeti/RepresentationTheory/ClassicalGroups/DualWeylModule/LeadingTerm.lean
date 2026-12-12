@@ -404,11 +404,11 @@ theorem degree_lastRowEquiv_add_le (hf : f ∈ dualWeylModule R (N + 1) d) (hf0 
   have h := eval₂_columnOperation_lastRowEquiv j i z f
   have hv : (fun l => MvPolynomial.map Polynomial.C (z l) +
       if l = i then C Polynomial.X * MvPolynomial.map Polynomial.C (z j) else 0) =
-      fun l => if l = i then C Polynomial.X * X j else X l := by
+      fun l => if l = i then monomial (Finsupp.single j 1) Polynomial.X else X l := by
     funext l
-    by_cases hl : l = i <;> simp [z, hl, hij'.ne']
+    by_cases hl : l = i <;> simp [z, hl, hij'.ne', C_mul_X_eq_monomial]
   rw [hv, eval₂_eq'] at h
-  simp only [prod_pow_ite_C_mul_X j] at h
+  simp only [prod_pow_ite_monomial, Finsupp.smul_single_one] at h
   -- Compare the coefficients of `y ^ δ * T ^ γ i`, where `δ` moves `γ i` from `y_i` to `y_j`.
   set δ : Fin n →₀ ℕ := γ.erase i + Finsupp.single j (γ i)
   have h_coeff := congrArg (fun p => (p.coeff δ).coeff (γ i)) h
@@ -433,6 +433,24 @@ theorem degree_lastRowEquiv_add_le (hf : f ∈ dualWeylModule R (N + 1) d) (hf0 
     · subst hk
       simp [hP]
     · rfl
+
+/-- The column degrees of a nonzero dual Weyl polynomial are weakly decreasing. -/
+theorem antitone_of_mem_dualWeylModule {f : MvPolynomial (Fin N × Fin n) R}
+    (hf : f ∈ dualWeylModule R N d) (hf0 : f ≠ 0) : Antitone d := by
+  cases N with
+  | zero =>
+    obtain ⟨m, hm⟩ := Finset.ne_empty_iff_nonempty.mp (support_eq_empty.not.mpr hf0)
+    have hzero (i : Fin n) : d i = 0 := by
+      simpa using (sum_apply_eq_of_mem_support hf hm i).symm
+    simp only [Antitone, hzero, le_refl, implies_true]
+  | succ N =>
+    cases n with
+    | zero => exact fun i => Fin.elim0 i
+    | succ n =>
+      apply Fin.antitone_iff_succ_le.mpr
+      intro i
+      have h := degree_lastRowEquiv_add_le hf hf0 (i := i.castSucc) (j := i.succ) (by simp)
+      omega
 
 end CommRing
 

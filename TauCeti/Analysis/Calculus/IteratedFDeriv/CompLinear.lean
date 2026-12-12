@@ -5,15 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Analysis.Normed.Module.Alternating.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 
 /-!
-# Iterated derivatives of a composition with a linear map
+# Iterated derivatives of compositions with linear and affine maps
+
+If `f` is `C^k` at `g x` for a continuous affine map `g`, then
+`ContinuousAffineMap.iteratedFDeriv_comp_right` computes the `k`-th derivative of
+`f ∘ g` at `x` from that of `f` at `g x` by applying `g.contLinear` to each argument.
+This transports higher-derivative bounds, such as self-concordance, under affine substitution.
 
 Precomposing a function with a continuous linear map `g` multiplies the norm of its `i`-th
 iterated derivative by at most `‖g‖ ^ i`. This is the norm form of Mathlib's
@@ -45,6 +52,12 @@ projections of a product have iterated derivatives of positive order of norm at 
 The `k`-th derivative of a finite sum `x ↦ ∑ l ∈ u, A l (g l x)` of postcompositions with
 continuous linear maps is bounded pointwise by `∑ l ∈ u, ‖A l‖ ‖Dᵏ g l x‖`
 (`TauCeti.norm_iteratedFDeriv_sum_comp_left_le`).
+
+A covector field `L : E → E →L[𝕜] F`, read on a product `E × G` as the field of one-forms
+`w ↦ L w.1 ∘ pr₁`, is `Cⁿ` when `L` is (`TauCeti.contDiff_ofSubsingleton_comp_fst`), and its
+iterated derivatives have norm at most those of `L`
+(`TauCeti.norm_iteratedFDeriv_ofSubsingleton_comp_fst_le`), since precomposition with `pr₁` has
+norm at most one.
 -/
 
 public section
@@ -162,6 +175,29 @@ theorem norm_iteratedFDeriv_le_norm (g : E →L[𝕜] F) {k : ℕ} (hk : 1 ≤ k
 
 end ContinuousLinearMap
 
+section
+
+open Set
+
+variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-- At a point where `f` is `C^n`, the derivative of its affine precomposition of order `k ≤ n`
+is the derivative of `f` pulled back in each argument by the linear part. -/
+theorem ContinuousAffineMap.iteratedFDeriv_comp_right (g : E →ᴬ[𝕜] F) {f : F → G}
+    {x : E} {n : WithTop ℕ∞} (hf : ContDiffAt 𝕜 n f (g x)) {k : ℕ} (hk : k ≤ n) :
+    iteratedFDeriv 𝕜 k (f ∘ g) x =
+      (iteratedFDeriv 𝕜 k f (g x)).compContinuousLinearMap (fun _ ↦ g.contLinear) := by
+  obtain ⟨u, hu, hfu⟩ := hf.contDiffOn hk (by simp)
+  obtain ⟨s, hsu, hs, hx⟩ := mem_nhds_iff.mp hu
+  have hopen : IsOpen (g ⁻¹' s) := hs.preimage g.continuous
+  have h := ((hfu.mono hsu).ftaylorSeriesWithin hs.uniqueDiffOn).comp_continuousAffineMap g
+  rw [← iteratedFDerivWithin_of_isOpen k hopen hx, ← iteratedFDerivWithin_of_isOpen k hs hx]
+  exact (h.eq_iteratedFDerivWithin_of_uniqueDiffOn le_rfl hopen.uniqueDiffOn hx).symm
+
+end
+
 namespace Prod
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
@@ -225,5 +261,41 @@ theorem norm_iteratedFDeriv_sum_comp_left_le {ι : Type*} (u : Finset ι) (A : �
   rw [iteratedFDeriv_fun_sum_apply hc]
   exact (norm_sum_le _ _).trans
     (Finset.sum_le_sum fun l hl ↦ (A l).norm_iteratedFDeriv_comp_left (hg l hl) le_rfl)
+
+/-- A `Cⁿ` covector field `L` on `E`, read on `E × G` as the field of one-forms
+`w ↦ L w.1 ∘ pr₁`, is `Cⁿ`. -/
+theorem contDiff_ofSubsingleton_comp_fst {ι : Type*} [Fintype ι] [Subsingleton ι] (i : ι)
+    {L : E → E →L[𝕜] F} (hL : ContDiff 𝕜 n L) :
+    ContDiff 𝕜 n (fun w : E × G ↦ ContinuousAlternatingMap.ofSubsingleton 𝕜 (E × G) F i
+      ((L w.1).comp (ContinuousLinearMap.fst 𝕜 E G))) :=
+  (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := 𝕜) (E := E × G) (F := F) i).contDiff.comp
+    (((ContinuousLinearMap.compL 𝕜 (E × G) E F).flip
+      (ContinuousLinearMap.fst 𝕜 E G)).contDiff.comp (hL.comp contDiff_fst))
+
+/-- A covector field `L` on `E` that is `Cᵐ` at `z.1`, read on `E × G` as the field of one-forms
+`w ↦ L w.1 ∘ pr₁`, has `m`-th iterated derivative at `z` of norm at most that of `L` at `z.1`. -/
+theorem norm_iteratedFDeriv_ofSubsingleton_comp_fst_le {ι : Type*} [Fintype ι] [Subsingleton ι]
+    (i : ι) {L : E → E →L[𝕜] F} {z : E × G} {m : ℕ} (hL : ContDiffAt 𝕜 m L z.1) :
+    ‖iteratedFDeriv 𝕜 m (fun w : E × G ↦ ContinuousAlternatingMap.ofSubsingleton 𝕜 (E × G) F i
+        ((L w.1).comp (ContinuousLinearMap.fst 𝕜 E G))) z‖ ≤
+      ‖iteratedFDeriv 𝕜 m L z.1‖ := by
+  -- The field is `ofSubsingletonLIE i ∘ Φ ∘ L ∘ pr₁` for the isometry `ofSubsingletonLIE i` and
+  -- the precomposition `Φ K = K ∘ pr₁`, of norm at most one.
+  let Φ : (E →L[𝕜] F) →L[𝕜] E × G →L[𝕜] F :=
+    (ContinuousLinearMap.compL 𝕜 (E × G) E F).flip (ContinuousLinearMap.fst 𝕜 E G)
+  have hΦ : ‖Φ‖ ≤ 1 := ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun K ↦ by
+    rw [one_mul]
+    exact (K.opNorm_comp_le _).trans
+      (mul_le_of_le_one_right (norm_nonneg _) (ContinuousLinearMap.norm_fst_le 𝕜 E G))
+  have hfun : (fun w : E × G ↦ ContinuousAlternatingMap.ofSubsingleton 𝕜 (E × G) F i
+      ((L w.1).comp (ContinuousLinearMap.fst 𝕜 E G))) =
+      ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := 𝕜) i ∘ (Φ ∘ (L ∘ Prod.fst)) := by
+    funext w
+    simp [Φ]
+  rw [hfun, LinearIsometryEquiv.norm_iteratedFDeriv_comp_left]
+  calc _ ≤ ‖Φ‖ * ‖iteratedFDeriv 𝕜 m (L ∘ Prod.fst) z‖ :=
+        Φ.norm_iteratedFDeriv_comp_left (hL.comp z contDiffAt_fst) le_rfl
+    _ ≤ 1 * ‖iteratedFDeriv 𝕜 m (L ∘ Prod.fst) z‖ := by gcongr
+    _ = _ := by rw [one_mul, Prod.norm_iteratedFDeriv_comp_fst]
 
 end TauCeti

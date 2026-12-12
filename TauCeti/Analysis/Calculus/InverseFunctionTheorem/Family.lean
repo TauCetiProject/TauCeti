@@ -35,11 +35,15 @@ alone, and the inverses then converge in `C^n`
 
 ## Main declarations
 
+* `TauCeti.TendstoContDiffAt.tendsto_fderiv_symm`: if partial homeomorphisms converge in `C^n`
+  with `1 ≤ n` and their inverses converge continuously, the derivatives of the inverses converge.
 * `TauCeti.TendstoContDiffAt.symm`: if partial homeomorphisms converge in `C^n` and their
   inverses converge continuously, the inverses converge in `C^n`.
 * `TauCeti.tendsto_symm_of_approximatesLinearOn`: partial homeomorphisms approximating one linear
   equivalence with one constant have continuously converging inverses when they converge
   continuously.
+* `Continuous.symm_of_forall_approximatesLinearOn`: a jointly continuous family of homeomorphisms
+  approximating one linear equivalence with one constant has jointly continuous inverses.
 * `TauCeti.exists_openPartialHomeomorph_tendstoContDiffAt_symm`: the inverse function theorem
   with a common domain and `C^n` convergence of the local inverses.
 * `TauCeti.TendstoContDiffAt.symm_of_approximatesLinearOn`: `C^n` convergence (for `n : ℕ∞`) of
@@ -57,6 +61,32 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   {ι : Type*} {l : Filter ι} {n : ℕ∞}
+
+/-- **Convergence of the derivatives of inverses.** Let `e i` be partial homeomorphisms converging
+in `C^n`, with `1 ≤ n`, to `e₀` at `e₀⁻¹ (y₀)`, whose inverses converge continuously at `y₀`. If
+`e i` and its inverse are differentiable at the relevant points near `y₀`, and so are `e₀` and its
+inverse, then the derivatives of the inverses converge continuously to that of `e₀⁻¹` at `y₀`:
+they are the inverses of the converging derivatives of the `e i`. -/
+theorem TendstoContDiffAt.tendsto_fderiv_symm [CompleteSpace E] {e : ι → OpenPartialHomeomorph E F}
+    {e₀ : OpenPartialHomeomorph E F} {y₀ : F}
+    (he : TendstoContDiffAt 𝕜 n (fun i ↦ ⇑(e i)) e₀ l (e₀.symm y₀)) (hy₀ : y₀ ∈ e₀.target)
+    (hsymm : Tendsto (fun p : ι × F ↦ (e p.1).symm p.2) (l ×ˢ 𝓝 y₀) (𝓝 (e₀.symm y₀)))
+    (hd : ∀ᶠ p in l ×ˢ 𝓝 y₀, p.2 ∈ (e p.1).target ∧
+      DifferentiableAt 𝕜 (e p.1) ((e p.1).symm p.2) ∧ DifferentiableAt 𝕜 (e p.1).symm p.2)
+    (hd₀ : DifferentiableAt 𝕜 e₀ (e₀.symm y₀)) (hds₀ : DifferentiableAt 𝕜 e₀.symm y₀)
+    (hn : 1 ≤ n) :
+    Tendsto (fun p : ι × F ↦ fderiv 𝕜 (e p.1).symm p.2) (l ×ˢ 𝓝 y₀)
+      (𝓝 (fderiv 𝕜 e₀.symm y₀)) := by
+  have h₁ := e₀.fderiv_comp_fderiv_symm hy₀ hd₀ hds₀
+  have h₂ := e₀.fderiv_symm_comp_fderiv hy₀ hd₀ hds₀
+  have hcont : ContinuousAt ContinuousLinearMap.inverse (fderiv 𝕜 e₀ (e₀.symm y₀)) := by
+    simpa using (contDiffAt_map_inverse (n := 0)
+      (ContinuousLinearEquiv.ofContinuousLinearMap _ _ h₁ h₂)).continuousAt
+  rw [← ContinuousLinearMap.inverse_eq h₁ h₂]
+  refine (hcont.tendsto.comp ((he.tendsto_fderiv hn).comp (tendsto_fst.prodMk hsymm))).congr' ?_
+  filter_upwards [hd] with p hp
+  exact ContinuousLinearMap.inverse_eq ((e p.1).fderiv_comp_fderiv_symm hp.1 hp.2.1 hp.2.2)
+    ((e p.1).fderiv_symm_comp_fderiv hp.1 hp.2.1 hp.2.2)
 
 /-- **`C^n` convergence of inverses.** Let `e i` be partial homeomorphisms converging in `C^n`
 to `e₀` at `e₀⁻¹ (y₀)`, with `e i` and its inverse `C^n` near the relevant points. If the
@@ -83,25 +113,6 @@ theorem TendstoContDiffAt.symm [CompleteSpace E] {e : ι → OpenPartialHomeomor
       le_rfl).tendsto _).comp hsymm).congr' ?_
     filter_upwards [hd] with p hp
     exact ((e p.1).taylorComp_ftaylorSeries_symm hp.1 (hp.2.1.of_le hk') (hp.2.2.of_le hk')).symm
-  -- The derivatives of the inverses are the inverses of the derivatives.
-  have hA (hn : 1 ≤ n) : Tendsto (fun p : ι × F ↦ fderiv 𝕜 (e p.1).symm p.2) (l ×ˢ 𝓝 y₀)
-      (𝓝 (fderiv 𝕜 e₀.symm y₀)) := by
-    have hn' : (n : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (zero_lt_one.trans_le hn).ne'
-    have h₁ := e₀.fderiv_comp_fderiv_symm hy₀ (hd₀.differentiableAt hn')
-      (hds₀.differentiableAt hn')
-    have h₂ := e₀.fderiv_symm_comp_fderiv hy₀ (hd₀.differentiableAt hn')
-      (hds₀.differentiableAt hn')
-    have hcont : ContinuousAt ContinuousLinearMap.inverse (fderiv 𝕜 e₀ (e₀.symm y₀)) := by
-      simpa using (contDiffAt_map_inverse (n := 0)
-        (ContinuousLinearEquiv.ofContinuousLinearMap _ _ h₁ h₂)).continuousAt
-    rw [← ContinuousLinearMap.inverse_eq h₁ h₂]
-    refine (hcont.tendsto.comp ((he.tendsto_fderiv hn).comp hlim)).congr' ?_
-    filter_upwards [hd] with p hp
-    exact ContinuousLinearMap.inverse_eq
-      ((e p.1).fderiv_comp_fderiv_symm hp.1 (hp.2.1.differentiableAt hn')
-        (hp.2.2.differentiableAt hn'))
-      ((e p.1).fderiv_symm_comp_fderiv hp.1 (hp.2.1.differentiableAt hn')
-        (hp.2.2.differentiableAt hn'))
   refine tendstoContDiffAt_iff.2 fun k hk ↦ ?_
   induction k using Nat.strong_induction_on with
   | ind k ih =>
@@ -117,7 +128,9 @@ theorem TendstoContDiffAt.symm [CompleteSpace E] {e : ι → OpenPartialHomeomor
       (A := fun p : ι × F ↦ fderiv 𝕜 (e p.1).symm p.2) (A₀ := fderiv 𝕜 e₀.symm y₀) hk0
       (fun j _ hj ↦ ih j hj ((Nat.cast_le.2 hj.le).trans hk))
       (fun j _ hj ↦ (he.tendsto_iteratedFDeriv ((Nat.cast_le.2 hj).trans hk)).comp hlim)
-      (hcomp k hk) (hA hn) ?_ ?_
+      (hcomp k hk) (he.tendsto_fderiv_symm hy₀ hsymm (hd.mono fun p hp ↦
+        ⟨hp.1, hp.2.1.differentiableAt hn', hp.2.2.differentiableAt hn'⟩)
+        (hd₀.differentiableAt hn') (hds₀.differentiableAt hn') hn) ?_ ?_
     · filter_upwards [hd] with p hp
       simpa only [ftaylorSeries, continuousMultilinearCurryFin1_iteratedFDeriv_one] using
         (e p.1).fderiv_comp_fderiv_symm hp.1 (hp.2.1.differentiableAt hn')
@@ -160,6 +173,28 @@ theorem tendsto_symm_of_approximatesLinearOn {e : ι → OpenPartialHomeomorph E
       ≤ dist ((e p.1).symm p.2) (e₀.symm p.2) + dist (e₀.symm p.2) (e₀.symm y₀) :=
         dist_triangle _ _ _
     _ ≤ _ := by gcongr
+
+/-- **Inverses of a family of maps approximating one linear equivalence.** If the maps `g p` of a
+family of homeomorphisms, jointly continuous in the point and the parameter, all approximate the
+linear equivalence `A` on the whole space with a constant `c < ‖A⁻¹‖₊⁻¹`, then their inverses are
+jointly continuous too. Indeed the `g p` are uniformly antilipschitz, so their inverses converge
+continuously (`TauCeti.tendsto_symm_of_approximatesLinearOn`). -/
+theorem _root_.Continuous.symm_of_forall_approximatesLinearOn {P : Type*} [TopologicalSpace P]
+    {g : P → E ≃ₜ F} (hg : Continuous fun q : E × P ↦ g q.2 q.1) {A : E ≃L[𝕜] F} {c : ℝ≥0}
+    (hgA : ∀ p, ApproximatesLinearOn (g p) (A : E →L[𝕜] F) univ c)
+    (hc : c < ‖(A.symm : F →L[𝕜] E)‖₊⁻¹) :
+    Continuous fun q : F × P ↦ (g q.2).symm q.1 := by
+  refine continuous_iff_continuousAt.2 fun ⟨z₀, p₁⟩ ↦ ?_
+  have hconv : Tendsto (fun q : P × E ↦ g q.1 q.2) (𝓝 p₁ ×ˢ 𝓝 ((g p₁).symm z₀)) (𝓝 z₀) := by
+    simpa only [nhds_prod_eq, Homeomorph.apply_symm_apply] using
+      (show Continuous fun q : P × E ↦ g q.1 q.2 from hg.comp continuous_swap).tendsto
+        (p₁, (g p₁).symm z₀)
+  have h := TauCeti.tendsto_symm_of_approximatesLinearOn (l := 𝓝 p₁)
+    (e := fun p ↦ (g p).toOpenPartialHomeomorph) (e₀ := (g p₁).toOpenPartialHomeomorph)
+    (s := univ) (.inr hc) (.of_forall fun p ↦ ⟨hgA p, subset_univ _⟩) (subset_univ _)
+    (mem_univ _) (.of_forall fun _ ↦ mem_univ _) hconv
+  rw [← nhds_prod_eq] at h
+  exact h.comp (continuous_swap.tendsto (z₀, p₁))
 
 section Existence
 
@@ -282,8 +317,8 @@ theorem exists_openPartialHomeomorph_tendstoContDiffAt_symm {Φ : ι → E → F
   obtain ⟨ρ, hρ, hρT⟩ := exists_ball_subset_toOpenPartialHomeomorph_target hr hc (Φ₀ x₀)
   have hgood : ∀ᶠ i in l, ContDiffOn 𝕜 n (Φ i) s ∧
       ApproximatesLinearOn (Φ i) (L : E →L[𝕜] F) (ball x₀ r) c ∧ dist (Φ i x₀) (Φ₀ x₀) < ρ := by
-    filter_upwards [hΦ, hΦa, ((hconv x₀ hx₀).tendsto.comp
-      (tendsto_id.prodMk tendsto_const_nhds)).eventually (ball_mem_nhds _ hρ)] with i h1 h2 h3
+    filter_upwards [hΦ, hΦa, (hconv x₀ hx₀).tendsto_apply.eventually (ball_mem_nhds _ hρ)]
+      with i h1 h2 h3
     exact ⟨h1, h2, h3⟩
   -- The good members of the family restrict to the wanted partial homeomorphisms.
   have hgood' : ∀ᶠ i in l, ContDiffOn 𝕜 n (Φ i) s ∧

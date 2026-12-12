@@ -1,0 +1,117 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
+public import TauCeti.Geometry.Symplectic.Floer.Continuation
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Fredholm
+import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
+import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.Parametrix
+
+/-!
+# The linearized Floer operator of the model data along the interpolating cylinder
+
+Let `F` be a finite-dimensional complex inner product space whose symplectic form `ω` is
+`Im ⟪·, ·⟫`. The Fredholm property and the index of the realization
+`D_u : W^{1,2}(ℝ × S¹, F) → L²(ℝ × S¹, F)` of the linearized Floer operator depend on the Floer
+data only through the end Hamiltonians
+(`TauCeti.SymplecticForm.index_floerSobolevOperator_eq_of_cylindrical_data`), and on the map `u`
+only through its asymptotic orbits
+(`TauCeti.SymplecticForm.index_floerSobolevOperator_eq_of_cylindrical`). This file fixes one
+representative of each class.
+
+* `TauCeti.SymplecticForm.index_floerSobolevOperator_eq_loopInterpolation`: the operator of any
+  Floer data cylindrical near the ends, with compatible almost complex structures, along a map
+  between nondegenerate orbits `x₋` and `x₊`, has the index of the operator of the model data
+  `(i, 0, H_{(s, t)})`, with the complex structure `i` and the continuation homotopy
+  `TauCeti.Floer.continuationHomotopy` from `H₋` to `H₊`, along the interpolating cylinder
+  `TauCeti.loopInterpolation x₋ x₊`, `x₋(t) + β(s) (x₊(t) - x₋(t))` with `β` the smooth transition
+  `Real.smoothTransition` from `0` on `s ≤ 0` to `1` on `s ≥ 1`. Its asymptotic orbits are `x₋`
+  and `x₊` (`TauCeti.tendstoUniformlyOn_loopInterpolation`).
+
+## References
+
+* D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
+  Math. Ser. 7 (1999), Lecture 2, on the Fredholm theory of the operators `∂s + J ∂t + S` on the
+  cylinder.
+-/
+
+public section
+
+open Filter Function Set Topology Real
+open scoped NNReal Manifold
+
+namespace TauCeti
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
+
+namespace SymplecticForm
+
+variable (ω : SymplecticForm F)
+
+/-- **Reduction to the model data.** The operator of any Floer data cylindrical near the ends, with
+compatible almost complex structures, along a map from `x` to `x'` has the index of the operator of
+the data `(i, 0, H_{(s, t)})` of the continuation homotopy along the interpolating cylinder from
+`x` to `x'`. -/
+theorem index_floerSobolevOperator_eq_loopInterpolation
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im) {Hm Hp : ℝ → F → ℝ} {Km Kp : ℝ≥0}
+    (hXm : LipschitzWith Km (ω.timeDependentHamiltonianSuspension Hm))
+    (hHm : ContDiff ℝ 3 (uncurry Hm)) (hHmper : Periodic Hm 1)
+    (hXp : LipschitzWith Kp (ω.timeDependentHamiltonianSuspension Hp))
+    (hHp : ContDiff ℝ 3 (uncurry Hp)) (hHpper : Periodic Hp 1) {xm xp : ℝ → F}
+    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t) (hxmper : Periodic xm 1)
+    (hndm : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hXm 0 1) (xm 0))
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t) (hxpper : Periodic xp 1)
+    (hndp : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hXp 0 1) (xp 0))
+    {J : ℝ × ℝ → F → AlmostComplexStructure F} {Ks Kt : ℝ × ℝ → F → ℝ}
+    {Jm Jp : ℝ → F → AlmostComplexStructure F} {R : ℝ} {u : ℝ × ℝ → F}
+    (hcyl : Floer.IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+    (hJ : ContDiff ℝ 1 fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKs : ContDiff ℝ 2 (uncurry Ks)) (hKt : ContDiff ℝ 2 (uncurry Kt))
+    (hJc : ∀ z y, ω.Compatible (J z y)) (hu : ContDiff ℝ 1 u)
+    (huxm : TendstoUniformlyOn (fun s t ↦ u (s, t)) xm atBot (Icc 0 1))
+    (hδm : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hm t)) u (s, t)) 0 atBot
+        (Icc 0 1))
+    (huxp : TendstoUniformlyOn (fun s t ↦ u (s, t)) xp atTop (Icc 0 1))
+    (hδp : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hp t)) u (s, t)) 0 atTop
+        (Icc 0 1)) :
+    (ω.floerSobolevOperator 2 (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt
+        u).index =
+      (ω.floerSobolevOperator 2
+        (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) (Floer.continuationHomotopy Hm Hp) (loopInterpolation xm xp)).index := by
+  let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
+  have hA : ∀ (_ : ℝ × ℝ) (_ : F), ω.Compatible (AlmostComplexStructure.ofComplexModule F) :=
+    fun _ _ ↦ ω.compatible_ofComplexModule_of_forall_eq_im_inner hω
+  have hJ₀ : ContDiff ℝ 1 fun _ : (ℝ × ℝ) × F ↦
+      (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap :=
+    contDiff_const
+  have hHm₂ : ContDiff ℝ 2 (uncurry Hm) := hHm.of_le (by norm_num)
+  have hHp₂ : ContDiff ℝ 2 (uncurry Hp) := hHp.of_le (by norm_num)
+  have hcylC (v : ℝ × ℝ → F) :=
+    Floer.isCylindricalNearEnds_continuationHomotopy_ofComplexModule hHm₂ hHp₂ v
+  have hKC := Floer.contDiff_uncurry_continuationHomotopy hHm₂ hHp₂
+  obtain ⟨⟨hvxm, hvδm⟩, ⟨hvxp, hvδp⟩⟩ := tendstoUniformlyOn_loopInterpolation hxm hxp
+  -- Along `u`, the model data give a Fredholm operator, with the index of the given data.
+  have hF := ω.isFredholm_floerSobolevOperator_of_cylindrical hω (hcylC u) hu.continuous hXm hHm
+    hHmper hxm hxmper hndm huxm hXp hHp hHpper hxp hxpper hndp huxp le_rfl ENNReal.ofNat_ne_top
+  have hdata := index_floerSobolevOperator_eq_of_cylindrical_data ω (hcylC u) hcyl hJ₀
+    contDiff_const hKC hJ hKs hKt hA hJc hu hXm hxm hndm huxm hδm hXp hxp hndp huxp hδp hF
+  -- The model operator along `u` has the index of the model operator along the interpolating
+  -- cylinder.
+  have hmap := index_floerSobolevOperator_eq_of_cylindrical ω (hcylC u) hJ₀ contDiff_const hKC hA
+    hu (contDiff_loopInterpolation
+      (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHm₂.of_le one_le_two) hxm)
+      (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHp₂.of_le one_le_two) hxp))
+    hXm hxm hndm huxm hδm hvxm hvδm hXp hxp hndp huxp hδp hvxp hvδp hF
+  exact hdata.trans hmap.symm
+
+end SymplecticForm
+
+end TauCeti

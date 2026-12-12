@@ -92,11 +92,11 @@ theorem hasLaw_normalizedBrownianIncrements (hB : IsPreBrownianReal B P) (ht : S
   apply hind.hasLaw_pi
   intro i
   have hlt : (t i.castSucc : ℝ) < t i.succ := ht Fin.castSucc_lt_succ
-  have hvar : nndist (t i.succ : ℝ) (t i.castSucc : ℝ) /
+  have hvar : nnDist (t i.succ : ℝ) (t i.castSucc : ℝ) /
       NNReal.mk (Real.sqrt ((t i.succ : ℝ) - t i.castSucc) ^ 2) (sq_nonneg _) =
         (1 : ℝ≥0) := by
     apply NNReal.coe_injective
-    simp only [NNReal.coe_div, NNReal.coe_mk, NNReal.coe_one, coe_nndist, Real.dist_eq,
+    simp only [NNReal.coe_div, NNReal.coe_mk, NNReal.coe_one, coe_nnDist, Real.dist_eq,
       abs_of_pos (sub_pos.mpr hlt), Real.sq_sqrt (sub_nonneg.mpr hlt.le),
       div_self (sub_ne_zero.mpr hlt.ne')]
   -- Gaussian scaling currently uses the underlying subtype constructor for its variance.

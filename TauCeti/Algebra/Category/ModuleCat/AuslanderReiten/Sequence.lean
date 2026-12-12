@@ -12,6 +12,7 @@ import TauCeti.Algebra.Category.ModuleCat.Ext.FiniteLength
 import TauCeti.Algebra.Category.ModuleCat.ULift
 import TauCeti.CategoryTheory.AlmostSplit.Equivalence
 import TauCeti.CategoryTheory.AlmostSplit.Minimal
+import TauCeti.CategoryTheory.AlmostSplit.Uniqueness
 
 /-!
 # Existence of almost-split sequences over an Artin algebra
@@ -118,10 +119,10 @@ variable {R} {E : Type w} [AddCommGroup E] [Module R E] [Module.Injective R E] [
 sequence `0 → τ_P M → Y → M → 0` of `A`-modules with `Y` finitely generated whose first map is
 left almost split. The module `M` need not be indecomposable. -/
 theorem _root_.TauCeti.FiniteProjectivePresentation.exists_isLeftAlmostSplit_matlisDualTranspose
-    {M : ModuleCat.{max u v w} A} (P : FiniteProjectivePresentation M)
+    {M : ModuleCat.{max v w} A} (P : FiniteProjectivePresentation M)
     (hE : ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Module.length R (R ⧸ 𝔪 →ₗ[R] E) = 1)
     [IsLocalRing (End (matlisDualTranspose R E P))] (hT : ¬ Injective (matlisDualTranspose R E P)) :
-    ∃ (Y : ModuleCat.{max u v w} A) (i : matlisDualTranspose R E P ⟶ Y) (p : Y ⟶ M)
+    ∃ (Y : ModuleCat.{max v w} A) (i : matlisDualTranspose R E P ⟶ Y) (p : Y ⟶ M)
       (h : i ≫ p = 0),
       Module.Finite A Y ∧ (ShortComplex.mk i p h).ShortExact ∧ IsLeftAlmostSplit i := by
   have : IsArtinianRing A := IsArtinianRing.of_finite R A
@@ -192,6 +193,15 @@ theorem exists_isAlmostSplit_arTranslate (M : ModuleCat.{max u v w} A) [Module.F
   obtain ⟨Y, i, p, h, hY, hS, hi⟩ := exists_isLeftAlmostSplit_arTranslate R E hE M
     fun h ↦ hpM ((injective_arTranslate_iff hE M).mp h)
   exact ⟨Y, i, p, h, hY, hS.isAlmostSplit_iff_isLeftAlmostSplit.mpr hi⟩
+
+/-- The initial term of an almost-split sequence is the Auslander–Reiten translate of its
+finitely generated final term, up to isomorphism. -/
+theorem _root_.CategoryTheory.ShortComplex.IsAlmostSplit.nonempty_iso_X₁_arTranslate
+    {S : ShortComplex (ModuleCat.{max u v w} A)} (hS : S.IsAlmostSplit) [Module.Finite A S.X₃] :
+    Nonempty (S.X₁ ≅ ModuleCat.arTranslate R E S.X₃) := by
+  obtain ⟨_, _, _, _, _, h⟩ := exists_isAlmostSplit_arTranslate R E hE S.X₃
+    hS.isRightAlmostSplit_g.indecomposable hS.not_projective_X₃
+  exact hS.nonempty_iso_X₁ h (Iso.refl _)
 
 end Translate
 

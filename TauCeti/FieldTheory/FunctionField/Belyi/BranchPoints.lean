@@ -30,8 +30,8 @@ The six linear fractional transformations
 are the Möbius transformations permuting `0, 1, ∞`, defined over the prime field. Numbering
 `0, 1, ∞` as `0, 1, 2 : Fin 3`, the transformation `m` attached to `ρ` sends the point numbered
 `ρ i` to the point numbered `i`. Its substitution `t ↦ m(t)` is the automorphism
-`RatFunc.branchPointAut ρ` of `k(t)`, and `ρ ↦ RatFunc.branchPointAut ρ` is a group
-homomorphism from the symmetric group on the three branch points; it is constructed with the
+`TauCeti.RatFunc.branchPointAut ρ` of `k(t)`, and `ρ ↦ TauCeti.RatFunc.branchPointAut ρ` is a
+group homomorphism from the symmetric group on the three branch points; it is constructed with the
 other linear fractional transformations in `TauCeti.FieldTheory.RatFunc.Mobius`.
 
 Postcomposing a Belyi map `β` with `m` gives the Belyi map `m ∘ β` on the same curve. Its fibre
@@ -48,8 +48,8 @@ itself with the new algebra structure, or any other model of it.
 
 ## Main results
 
-* `TauCeti.Place.map_branchPointAut_markedPlace`: `RatFunc.branchPointAut ρ` carries the marked
-  place numbered `i` to the marked place numbered `ρ i`.
+* `TauCeti.Place.map_branchPointAut_markedPlace`: `TauCeti.RatFunc.branchPointAut ρ` carries the
+  marked place numbered `i` to the marked place numbered `ρ i`.
 * `TauCeti.IsAlgebraicBelyiPair.of_branchPointAut`: reordering the branch points of an algebraic
   Belyi pair gives an algebraic Belyi pair.
 * `TauCeti.finrank_eq_of_branchPointAut`: of the same degree.
@@ -74,7 +74,7 @@ public section
 
 open Equiv
 
-open RatFunc
+open RatFunc TauCeti.RatFunc
 
 namespace TauCeti
 
@@ -139,8 +139,9 @@ private theorem map_branchPointAut_markedPlace_of_mem {ρ : Perm (Fin 3)}
   · exact h2 (by rw [ord_map_branchPointAut_markedPlace (swap_inv _ _) _ one_ne_zero h12X]; simp)
   · exact h1 (by rw [ord_map_branchPointAut_markedPlace (swap_inv _ _) _ one_ne_zero h12X1]; simp)
 
-/-- **The branch-point substitutions permute the marked places**: `RatFunc.branchPointAut ρ`
-carries the marked place numbered `i` to the marked place numbered `ρ i`. -/
+/-- **The branch-point substitutions permute the marked places**:
+`TauCeti.RatFunc.branchPointAut ρ` carries the marked place numbered `i` to the marked place
+numbered `ρ i`. -/
 @[simp]
 theorem map_branchPointAut_markedPlace (ρ : Perm (Fin 3)) (i : Fin 3) :
     (markedPlace k i).map (branchPointAut k ρ) = markedPlace k (ρ i) := by
@@ -241,7 +242,8 @@ theorem finrank_eq_of_branchPointAut :
 
 /-- **Reordering the branch points of an algebraic Belyi pair**: if `F` is an algebraic Belyi
 pair with Belyi function `t`, and `e : F ≃ₐ[k] F'` sends `m(t)` to the Belyi function of `F'`,
-where `m` is the substitution `RatFunc.branchPointAut ρ`, then `F'` is an algebraic Belyi pair.
+where `m` is the substitution `TauCeti.RatFunc.branchPointAut ρ`, then `F'` is an algebraic Belyi
+pair.
 
 Taking `F' = F` with the algebra structure `φ ∘ m`, this is the postcomposition `m ∘ β` of the
 Belyi map `β`. Its fibres over the marked places are those of `β` reordered along `ρ`

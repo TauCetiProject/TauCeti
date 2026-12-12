@@ -107,7 +107,7 @@ theorem endSobolevSeminorm_eq_norm (f : M →ₗ[𝕜] F) (D : Fin m → Module.
     endSobolevSeminorm f D k x =
       ‖WithLp.toLp 2 fun α : SobolevIndex m k ↦ f (((monomialWord α.exponent).map D).prod x)‖ := by
   simp only [endSobolevSeminorm, Seminorm.comp_apply, coe_normSeminorm, coe_comp,
-    LinearEquiv.coe_coe, Function.comp_apply, WithLp.linearEquiv_symm_apply]
+    LinearEquiv.coe_toLinearMap, Function.comp_apply, WithLp.linearEquiv_symm_apply]
   exact congrArg (‖WithLp.toLp 2 ·‖) (funext fun α ↦ pi_apply _ x α)
 
 /-- The Sobolev seminorm along a family of operators as an explicit square root of a sum of

@@ -45,6 +45,11 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace ClosedUpperHalfPlane M]
 theorem halfImage_hom (i : Fin A.n) : (A.hom (𝕜 := ℝ) h).halfImage i = A.halfImage i :=
   A.halfImage_ofBaseSet i
 
+/-- The chart images of `A`, as an atlas of `V₂`, lie in those of the hom atlas. -/
+theorem halfImage_ofBaseSet_subset_halfImage_hom (i : Fin A.n) :
+    ((A.ofBaseSet h).halfImage i : Set ℂ) ⊆ (A.hom (𝕜 := ℝ) h).halfImage i :=
+  SetLike.coe_subset_coe.2 ((A.halfImage_ofBaseSet i).trans (A.halfImage_hom h i).symm).le
+
 /-- **Hom sections act chartwise.** At the points of the image of chart `i`, applying the reading
 of a section `φ` of the hom bundle to the reading of a section `s` of `V₁` gives the reading of the
 section `x ↦ φ x (s x)` of `V₂`. -/

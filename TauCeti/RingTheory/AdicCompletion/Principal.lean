@@ -99,6 +99,19 @@ instance IsAdicComplete.span_singleton_zero : IsAdicComplete (Ideal.span {(0 : R
 Jacobson radical. -/
 theorem IsAdicComplete.not_isUnit_of_mem [Nontrivial R] [IsAdicComplete I R] {x : R}
     (hx : x ∈ I) : ¬IsUnit x := fun h ↦
-  bot_ne_top <| Ideal.jacobson_eq_top_iff.mp <|
-    Ideal.eq_top_of_isUnit_mem _ (by
-      simpa only [Ideal.jacobson_bot] using IsAdicComplete.le_jacobson I hx) h
+  (Ring.jacobson_lt_top R).ne (Ideal.eq_top_of_isUnit_mem _ (IsAdicComplete.le_jacobson I hx) h)
+
+/-- In an `I`-adically complete ring, if `x` agrees with `δ` times the `n`-th partial sum of a
+series `∑ r^k * c k` (with `r ∈ I`) up to a multiple of `r^n` for every `n`, then `δ ∣ x`. -/
+theorem IsAdicComplete.dvd_of_forall_eq_mul_add_pow_mul [IsAdicComplete I R] {r : R} (hr : r ∈ I)
+    {δ x : R} (c y : ℕ → R)
+    (h : ∀ n, x = δ * (∑ k ∈ range n, r ^ k * c k) + r ^ n * y n) : δ ∣ x := by
+  obtain ⟨L, hL⟩ := IsAdicComplete.exists_smodEq_sum_range hr c
+  refine ⟨L, (IsHausdorff.eq_iff_smodEq (I := I)).mpr fun n ↦ ?_⟩
+  rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top, h n, add_sub_right_comm, ← mul_sub]
+  have hle : Ideal.span {r} ^ n ≤ I ^ n := by
+    rw [Ideal.span_singleton_pow, Ideal.span_singleton_le_iff_mem]
+    exact Ideal.pow_mem_pow hr n
+  exact add_mem (Ideal.mul_mem_left _ _ <| hle <| by
+    simpa [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top] using hL n)
+    (Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow hr n))

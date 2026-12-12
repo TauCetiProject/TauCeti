@@ -1,0 +1,85 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LowDimTopology.Heegaard.Flavor.Summand
+public import TauCeti.LowDimTopology.Heegaard.LensSpace.Grading
+public import TauCeti.LowDimTopology.Heegaard.LensSpace.Summand
+
+/-!
+# The bottom of the tower for the genus-one diagrams of lens spaces
+
+On the genus-one diagram `TauCeti.HeegaardRegionSystem.lensSpace p q r` of `L(p, q)` a domain
+joins only a generator to itself, and is then a multiple of the whole surface. So every function
+of the generators is a Maslov grading (`TauCeti.HeegaardRegionSystem.isMaslovGrading_lensSpace`,
+in `TauCeti.LowDimTopology.Heegaard.LensSpace.Grading`).
+The minus differential of this diagram vanishes, so the bottom of the image of `HF^∞` in `HF⁺`
+(`TauCeti.HeegaardRegionSystem.IsMaslovGrading.towerBottom`) is `gr(x₀) + 2` for a generator `x₀`
+of least grading (`TauCeti.HeegaardRegionSystem.towerBottom_lensSpace`). For the diagram of
+`S³ = L(1, 1)` with its single generator this is `gr(x₀) + 2`
+(`TauCeti.HeegaardRegionSystem.towerBottom_lensSpace_one`), the degree `0` of Ozsváth and Szabó
+when `x₀` has degree `0`; see `TauCeti.LowDimTopology.Heegaard.Flavor.Tower` for the conventions.
+
+Each `ε`-class of this diagram consists of a single generator
+(`TauCeti.HeegaardRegionSystem.epsilonClass_lensSpace_injective`), so the bottom of the tower in
+the summand `HF⁺(c)` of a class `c` (`IsMaslovGrading.epsilonTowerBottom`, in
+`TauCeti.LowDimTopology.Heegaard.Flavor.Summand`) is `gr(x) + 2` for the generator `x` of `c`
+(`TauCeti.HeegaardRegionSystem.epsilonTowerBottom_lensSpace`). These are the bottoms of the `p`
+towers of `L(p, q)`, one for each `ε`-class, relative to the grading `gr`; the absolute grading
+that turns them into the correction terms is not part of this file.
+
+## Main results
+
+* `TauCeti.HeegaardRegionSystem.towerBottom_lensSpace`: the bottom of the tower for this diagram.
+* `TauCeti.HeegaardRegionSystem.towerBottom_lensSpace_one`: the bottom of the tower for `S³`.
+* `TauCeti.HeegaardRegionSystem.epsilonTowerBottom_lensSpace`: the bottom of the tower of each
+  `ε`-class for this diagram.
+-/
+
+public section
+
+namespace TauCeti
+
+namespace HeegaardRegionSystem
+
+variable {p : ℕ} [NeZero p] {q : (ZMod p)ˣ} {r : ZMod p}
+
+/-- **The bottom of the tower for the genus-one diagram of a lens space** is `gr(x₀) + 2` for a
+generator `x₀` of least grading: the minus differential of this diagram vanishes. -/
+theorem towerBottom_lensSpace {gr : (lensSpace p q r).Generator → ℚ}
+    {hd : (lensSpace p q r).minusDifferential 1 ∘ₗ (lensSpace p q r).minusDifferential 1 = 0}
+    {x₀ : (lensSpace p q r).Generator} (hx₀ : ∀ x, gr x₀ ≤ gr x) :
+    (isMaslovGrading_lensSpace gr).towerBottom hd = gr x₀ + 2 :=
+  (isMaslovGrading_lensSpace gr).towerBottom_eq_of_minusDifferential_eq_zero
+    minusDifferential_lensSpace hx₀
+
+/-- **The bottom of the tower for the genus-one diagram of `S³ = L(1, 1)`** is `gr(x₀) + 2` for its
+single generator `x₀`. With `x₀` in degree `0`, the normalization of `HF̂(S³)`, this is `2`, the
+degree `0` of Ozsváth and Szabó, and shifting the grading by `c` moves it to `2 + c`
+(`IsMaslovGrading.towerBottom_add_const`). -/
+theorem towerBottom_lensSpace_one {q : (ZMod 1)ˣ} {r : ZMod 1}
+    (gr : (lensSpace 1 q r).Generator → ℚ)
+    {hd : (lensSpace 1 q r).minusDifferential 1 ∘ₗ (lensSpace 1 q r).minusDifferential 1 = 0} :
+    (isMaslovGrading_lensSpace gr).towerBottom hd = gr (lensSpaceGenerator 1 q r 0) + 2 := by
+  refine towerBottom_lensSpace fun x => ?_
+  obtain ⟨a, rfl⟩ := lensSpaceGenerator_bijective.2 x
+  rw [Subsingleton.elim a 0]
+
+/-- **The bottom of the tower of each `ε`-class for the genus-one diagram of a lens space** is
+`gr(x) + 2` for the generator `x` of the class: the class consists of `x` alone, and the minus
+differential of this diagram vanishes. -/
+theorem epsilonTowerBottom_lensSpace [DecidableEq (lensSpace p q r).EpsilonClass]
+    {gr : (lensSpace p q r).Generator → ℚ}
+    {hd : (lensSpace p q r).minusDifferential 1 ∘ₗ (lensSpace p q r).minusDifferential 1 = 0}
+    (x : (lensSpace p q r).Generator) :
+    (isMaslovGrading_lensSpace gr).epsilonTowerBottom hd ((lensSpace p q r).epsilonClass x) =
+      gr x + 2 :=
+  (isMaslovGrading_lensSpace gr).epsilonTowerBottom_eq_of_minusDifferential_eq_zero
+    minusDifferential_lensSpace fun _ hy => (epsilonClass_lensSpace_injective hy) ▸ le_rfl
+
+end HeegaardRegionSystem
+
+end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Basic
+public import TauCeti.Topology.Algebra.ContinuousMulEquiv
 -- Unfold the non-exposed `NonabelianH1` and `mk` locally: `equivOfTrivial` applies
 -- `Quotient.congr` to the underlying quotient so that its `mk` lemmas hold by `rfl`.
 import all TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Basic
@@ -16,7 +17,9 @@ import all TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Ba
 When `G` acts trivially on `A`, a continuous cocycle `f : G → A` satisfies
 `f (g * h) = f g * f h`, so cocycles are continuous homomorphisms, and the cohomology relation
 `f' g = a⁻¹ * f g * a` is conjugacy by `A`. Hence `H¹(G, A)` is the set of continuous
-homomorphisms `G → A` modulo conjugation by `A`.
+homomorphisms `G → A` modulo conjugation by `A`, and for commutative `A` the set of continuous
+homomorphisms `G → A`. A topological isomorphism `A ≃ₜ* B` identifies the conjugacy classes of
+continuous homomorphisms into `A` and into `B`.
 
 ## Main definitions
 
@@ -25,6 +28,10 @@ homomorphisms `G → A` modulo conjugation by `A`.
 * `TauCeti.NonabelianH1.conjSetoid`: conjugacy of continuous homomorphisms `G → A`.
 * `TauCeti.NonabelianH1.equivOfTrivial`: for the trivial action, `H¹(G, A)` is the set of
   continuous homomorphisms modulo conjugacy.
+* `TauCeti.NonabelianH1.quotientConjSetoidEquiv`: for commutative `A`, conjugacy is equality, so
+  this quotient is the set of continuous homomorphisms.
+* `TauCeti.NonabelianH1.quotientConjSetoidCongr`: conjugacy classes of continuous homomorphisms
+  `G → A` and `G → B` correspond under a topological isomorphism `A ≃ₜ* B`.
 
 ## References
 
@@ -98,6 +105,62 @@ theorem equivOfTrivial_mk (h : ∀ (g : G) (a : A), g • a = a) (f : Cocycle G 
 theorem equivOfTrivial_symm_mk (h : ∀ (g : G) (a : A), g • a = a) (φ : G →ₜ* A) :
     (equivOfTrivial h).symm (Quotient.mk _ φ) = mk ((Cocycle.equivOfTrivial h).symm φ) :=
   (rfl)
+
+section Comm
+
+variable {G A : Type*} [Group G] [TopologicalSpace G] [CommGroup A] [TopologicalSpace A]
+
+/-- For a commutative coefficient group, conjugate homomorphisms are equal, so the quotient by
+conjugacy is the set of continuous homomorphisms itself. -/
+def quotientConjSetoidEquiv : Quotient (conjSetoid G A) ≃ (G →ₜ* A) where
+  toFun := Quotient.lift id fun φ φ' ⟨a, ha⟩ ↦ ContinuousMonoidHom.ext fun g ↦ by
+    rw [id, id, ha, mul_comm a⁻¹, inv_mul_cancel_right]
+  invFun := Quotient.mk _
+  left_inv := Quotient.ind fun _ ↦ rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem quotientConjSetoidEquiv_mk (φ : G →ₜ* A) :
+    quotientConjSetoidEquiv (Quotient.mk _ φ) = φ :=
+  (rfl)
+
+@[simp]
+theorem quotientConjSetoidEquiv_symm_apply (φ : G →ₜ* A) :
+    quotientConjSetoidEquiv.symm φ = Quotient.mk _ φ :=
+  (rfl)
+
+end Comm
+
+section Congr
+
+variable {G A B : Type*} [Group G] [TopologicalSpace G] [Group A] [TopologicalSpace A] [Group B]
+  [TopologicalSpace B]
+
+/-- A topological isomorphism `e : A ≃ₜ* B` identifies conjugacy classes of continuous
+homomorphisms `G → A` with conjugacy classes of continuous homomorphisms `G → B`, by
+postcomposition with `e`. -/
+def quotientConjSetoidCongr (e : A ≃ₜ* B) :
+    Quotient (conjSetoid G A) ≃ Quotient (conjSetoid G B) :=
+  Quotient.congr e.continuousMonoidHomCongrRightEquiv fun φ φ' ↦ by
+    simp only [conjSetoid_apply, ContinuousMulEquiv.continuousMonoidHomCongrRightEquiv_apply_apply]
+    refine ⟨fun ⟨a, ha⟩ ↦ ⟨e a, fun g ↦ ?_⟩, fun ⟨b, hb⟩ ↦ ⟨e.symm b, fun g ↦ ?_⟩⟩
+    · rw [ha, map_mul, map_mul, map_inv]
+    · apply e.injective
+      rw [hb, map_mul, map_mul, map_inv, e.apply_symm_apply]
+
+@[simp]
+theorem quotientConjSetoidCongr_mk (e : A ≃ₜ* B) (φ : G →ₜ* A) :
+    quotientConjSetoidCongr e (Quotient.mk _ φ) =
+      Quotient.mk _ (e.continuousMonoidHomCongrRightEquiv φ) :=
+  (rfl)
+
+@[simp]
+theorem quotientConjSetoidCongr_symm (e : A ≃ₜ* B) :
+    (quotientConjSetoidCongr (G := G) e).symm = quotientConjSetoidCongr e.symm :=
+  Equiv.ext <| Quotient.ind fun φ ↦ congrArg (Quotient.mk _)
+    (DFunLike.congr_fun e.continuousMonoidHomCongrRightEquiv_symm φ)
+
+end Congr
 
 end NonabelianH1
 

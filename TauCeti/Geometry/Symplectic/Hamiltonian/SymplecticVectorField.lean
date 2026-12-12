@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.LieDeriv
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
+import TauCeti.Geometry.Manifold.DeRham.DegreeZero
 
 /-!
 # Symplectic vector fields and their de Rham classes
@@ -38,7 +39,12 @@ Here the first term is the space `closedForms I M 0` of locally constant smooth 
 `TauCeti.deRhamCohomology.mk` identifies with `H⁰_dR(M)`.
 
 * At `C^∞(M)`: `-X_f = 0` exactly when `df = 0`, so the kernel of `f ↦ -X_f` is the space of
-  closed `0`-forms (`TauCeti.SmoothTwoForm.IsNondegenerate.ker_negHamiltonianₗ`).
+  closed `0`-forms (`TauCeti.SmoothTwoForm.IsNondegenerate.ker_negHamiltonianₗ`). These are the
+  functions constant on each connected component, so the kernel has dimension the number of
+  connected components of `M`
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.finrank_ker_negHamiltonianₗ`). On `M = M₁ ⊔ M₂` with
+  `M₁` and `M₂` connected it is two-dimensional, larger than the line of globally constant
+  functions.
 * At the symplectic vector fields: `[ι_X σ] = 0` exactly when `ι_X σ = df` for a smooth `f`, that
   is when `X` is the Hamiltonian vector field of `f`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.exact_negHamiltonianₗ_interiorClass` and
@@ -65,6 +71,8 @@ which is not treated here.
 * `TauCeti.SmoothTwoForm.interiorClass_eq_zero_iff`: the class vanishes exactly for Hamiltonian
   vector fields.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.negHamiltonianₗ`: the map `f ↦ -X_f`.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.finrank_ker_negHamiltonianₗ`: its kernel has dimension
+  the number of connected components.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.exact_subtype_negHamiltonianₗ`,
   `TauCeti.SmoothTwoForm.IsNondegenerate.exact_negHamiltonianₗ_interiorClass`,
   `TauCeti.SmoothTwoForm.IsNondegenerate.interiorClass_surjective`: exactness of the sequence.
@@ -225,6 +233,16 @@ theorem ker_negHamiltonianₗ : LinearMap.ker h.negHamiltonianₗ = closedForms 
     (x := (h.negHamiltonianₗ φ : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯))
   rw [interiorEquiv_apply, interiorₗ_negHamiltonianₗ, neg_eq_zero, ZeroMemClass.coe_eq_zero] at key
   rw [LinearMap.mem_ker, mem_closedForms_iff_mextDerivₗ_eq_zero, key]
+
+/-- **The kernel of `f ↦ -X_f` counts connected components.** Its kernel, the locally constant
+functions, is `H⁰_dR(M)`, of dimension the number of connected components of `M`. For instance, on
+`M = M₁ ⊔ M₂` with `M₁` and `M₂` connected the kernel is two-dimensional, not the line of globally
+constant functions. When `M` has infinitely many components both sides are `0` by convention. -/
+theorem finrank_ker_negHamiltonianₗ :
+    Module.finrank ℝ (LinearMap.ker h.negHamiltonianₗ) = Nat.card (ConnectedComponents M) := by
+  rw [← finrank_deRhamCohomology_zero_eq_natCard_connectedComponents I M,
+    ← (LinearEquiv.ofEq _ _ h.ker_negHamiltonianₗ ≪≫ₗ closedFormsZeroEquiv I M ≪≫ₗ
+      (deRhamCohomologyZeroEquiv I M).symm).finrank_eq]
 
 /-- **Exactness at the smooth functions**, as exactness of the inclusion of closed `0`-forms
 followed by `f ↦ -X_f`. -/

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.IntegralLattice.Localization.Basic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Localizing a sublattice of index prime to `p`
@@ -84,7 +84,7 @@ noncomputable def localInclusionIsometryEquiv (hform : L.form = M.form)
       (by rw [LinearMap.comp_smul, hij, smul_smul, Units.inv_mul, one_smul])
       (by rw [LinearMap.smul_comp, hji, smul_smul, Units.inv_mul, one_smul])
     map_app' := fun x y ↦ by
-      simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_coe,
+      simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
         LinearEquiv.coe_ofLinearMap]
       induction x using TensorProduct.inductionOn with
       | add x₁ x₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]

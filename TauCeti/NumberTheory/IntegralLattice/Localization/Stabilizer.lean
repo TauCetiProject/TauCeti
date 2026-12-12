@@ -249,7 +249,7 @@ theorem forall_orthogonalGroupBaseChange_mem_localStabilizer_iff (g : orthogonal
         Set.MapsTo ((g⁻¹ : orthogonalGroup L.norm) : V ≃ₗ[ℚ] V).toLinearMap L.carrier
           L.carrier := by
     simpa only [LinearEquiv.coe_toEquiv, LinearEquiv.coe_toEquiv_symm, EquivLike.coe_coe,
-      LinearEquiv.coe_coe, SetLike.mem_coe, Subgroup.coe_inv, LinearEquiv.coe_inv] using
+      LinearEquiv.coe_toLinearMap, SetLike.mem_coe, Subgroup.coe_inv, LinearEquiv.coe_inv] using
       Equiv.forall_apply_mem_iff_iff_mapsTo (g : V ≃ₗ[ℚ] V).toEquiv L.carrier L.carrier
   rw [hglob, hint, hint]
   -- A rational number is an integer exactly when it is a `p`-adic integer at every prime.

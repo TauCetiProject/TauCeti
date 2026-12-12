@@ -7,8 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Integral.MaximalFunction
 -- `TauCeti.MeasureTheory.Integral.Average` is imported privately: it supplies
--- `TauCeti.setLAverage_le_div_mul_setLAverage_of_subset` and
--- `TauCeti.ofReal_setAverage_norm_rpow`, used only in proofs.
+-- `TauCeti.setLAverage_le_div_mul_setLAverage_of_subset`, `TauCeti.ofReal_setAverage_norm_rpow`
+-- and `TauCeti.laverage_enorm_add_le`, used only in proofs.
 import TauCeti.MeasureTheory.Integral.Average
 
 /-!
@@ -34,13 +34,33 @@ the value `1 / x`.
 
 * `TauCeti.uncenteredMaximalFunction`: the uncentred maximal function, with
   `TauCeti.setLAverage_le_uncenteredMaximalFunction`, `TauCeti.uncenteredMaximalFunction_le` and
-  `TauCeti.lt_uncenteredMaximalFunction_iff` as its interface.
+  `TauCeti.lt_uncenteredMaximalFunction_iff` as its interface, and
+  `TauCeti.setLIntegral_ball_le_measure_mul_uncenteredMaximalFunction` for integrals over balls.
+* `TauCeti.setLIntegral_closedBall_le_measure_mul_uncenteredMaximalFunction`,
+  `TauCeti.setLAverage_closedBall_le_uncenteredMaximalFunction`: closed balls containing `x` give
+  the same bounds, by approximation from outside with open balls.
 * `TauCeti.lowerSemicontinuous_uncenteredMaximalFunction`,
   `TauCeti.measurable_uncenteredMaximalFunction`: the superlevel sets of `M_u f` are open, so it is
   Borel measurable.
 * `TauCeti.maximalFunction_le_uncenteredMaximalFunction`: `M f ≤ M_u f`.
+* `TauCeti.uncenteredMaximalFunction_le_eLpNormEssSup`: the `L^∞` bound `M_u f ≤ ‖f‖_∞`.
+* `TauCeti.uncenteredMaximalFunction_const_le`, `TauCeti.uncenteredMaximalFunction_const`:
+  `M_u c ≤ ‖c‖ₑ` for a constant `c`, with equality for an open positive, locally finite measure.
+* `TauCeti.uncenteredMaximalFunction_mono_ae`: `M_u f ≤ M_u g` when `‖f‖ₑ ≤ ‖g‖ₑ` almost everywhere.
+* `TauCeti.uncenteredMaximalFunction_congr_ae`, `TauCeti.uncenteredMaximalFunction_enorm`: `M_u f`
+  depends only on `‖f‖ₑ` up to null sets.
+* `TauCeti.uncenteredMaximalFunction_add_le`: subadditivity, `M_u (g + h) ≤ M_u g + M_u h`.
+* `TauCeti.abs_toReal_uncenteredMaximalFunction_sub_le`: its consequence
+  `|M_u f - M_u g| ≤ M_u (f - g)` where `M_u f` and `M_u (f - g)` are finite.
+* `TauCeti.lintegral_enorm_eq_zero_of_uncenteredMaximalFunction_eq_zero`: if `M_u f` vanishes at
+  one point, then `‖f‖ₑ` has integral zero, for a measure on a proper space that is finite on
+  compact sets.
 * `TauCeti.uncenteredMaximalFunction_le_two_pow_mul_maximalFunction`: `M_u f ≤ 2ⁿ M f` for an
   additive Haar measure.
+* `TauCeti.ae_uncenteredMaximalFunction_lt_top_of_eLpNorm_ne_top`: `M_u f` is finite almost
+  everywhere for `f ∈ Lᵖ`, `1 ≤ p ≤ ∞`.
+* `TauCeti.uncenteredMaximalFunction_lt_top_of_tendsto_setAverage_norm_sub`: `M_u g` is finite at
+  every Lebesgue point of a function `g ∈ Lᵖ`, `1 ≤ p ≤ ∞`.
 * `TauCeti.ofReal_setAverage_norm_rpow_le_two_pow_mul_maximalFunction`: the consequence
   `⨍_B ‖h‖ ^ k ≤ 2ⁿ M(‖h‖ ^ k)(x)` for every ball `B ∋ x`.
 
@@ -54,8 +74,8 @@ public section
 
 namespace TauCeti
 
-open MeasureTheory Metric Module Set
-open scoped ENNReal
+open Filter MeasureTheory Metric Module Set
+open scoped ENNReal Topology
 
 section PseudoMetricSpace
 
@@ -76,6 +96,53 @@ theorem uncenteredMaximalFunction_def (μ : Measure X) (f : X → F) (x : X) :
 theorem setLAverage_le_uncenteredMaximalFunction (μ : Measure X) (f : X → F) (hx : x ∈ ball y r) :
     ⨍⁻ z in ball y r, ‖f z‖ₑ ∂μ ≤ uncenteredMaximalFunction μ f x :=
   le_iSup₂_of_le y r (le_iSup (fun _ : x ∈ ball y r => ⨍⁻ z in ball y r, ‖f z‖ₑ ∂μ) hx)
+
+/-- The integral of `‖f‖ₑ` over a ball of finite measure containing `x` is at most the measure of
+the ball times the uncentred maximal function at `x`. -/
+theorem setLIntegral_ball_le_measure_mul_uncenteredMaximalFunction (hμ : μ (ball y r) ≠ ∞)
+    (hx : x ∈ ball y r) :
+    ∫⁻ z in ball y r, ‖f z‖ₑ ∂μ ≤ μ (ball y r) * uncenteredMaximalFunction μ f x := by
+  rw [← measure_mul_setLAverage _ hμ]
+  gcongr
+  exact setLAverage_le_uncenteredMaximalFunction μ f hx
+
+/-- The integral of `‖f‖ₑ` over a closed ball containing `x` is at most the measure of the closed
+ball times the uncentred maximal function at `x`, provided some open ball of larger radius about
+the same centre has finite measure. The closed ball is the intersection of the open balls of
+larger radius, all of which contain `x`. -/
+theorem setLIntegral_closedBall_le_measure_mul_uncenteredMaximalFunction [OpensMeasurableSpace X]
+    (hμ : ∃ ρ > r, μ (ball y ρ) ≠ ∞) (hx : x ∈ closedBall y r) :
+    ∫⁻ z in closedBall y r, ‖f z‖ₑ ∂μ ≤
+      μ (closedBall y r) * uncenteredMaximalFunction μ f x := by
+  obtain ⟨ρ₀, hρ₀, hfin⟩ := hμ
+  rcases eq_or_ne (μ (closedBall y r)) 0 with h0 | h0
+  · simp [setLIntegral_measure_zero _ _ h0]
+  have hlim : Tendsto (fun ρ => μ (ball y ρ) * uncenteredMaximalFunction μ f x) (𝓝[>] r)
+      (𝓝 (μ (closedBall y r) * uncenteredMaximalFunction μ f x)) := by
+    refine ENNReal.Tendsto.mul_const ?_ (Or.inl h0)
+    rw [← biInter_gt_ball]
+    exact tendsto_measure_biInter_gt (s := fun ρ => ball y ρ)
+      (fun _ _ => measurableSet_ball.nullMeasurableSet) (fun _ _ _ hij => ball_subset_ball hij)
+      ⟨ρ₀, hρ₀, hfin⟩
+  refine ge_of_tendsto hlim ?_
+  filter_upwards [Ioo_mem_nhdsGT hρ₀] with ρ hρ
+  calc ∫⁻ z in closedBall y r, ‖f z‖ₑ ∂μ ≤ ∫⁻ z in ball y ρ, ‖f z‖ₑ ∂μ :=
+        lintegral_mono_set (closedBall_subset_ball hρ.1)
+    _ ≤ μ (ball y ρ) * uncenteredMaximalFunction μ f x :=
+        setLIntegral_ball_le_measure_mul_uncenteredMaximalFunction
+          (ne_top_of_le_ne_top hfin (measure_mono (ball_subset_ball hρ.2.le)))
+          (mem_ball.2 ((mem_closedBall.1 hx).trans_lt hρ.1))
+
+/-- The average over a closed ball containing `x` is at most the uncentred maximal function at
+`x`, provided some open ball of larger radius about the same centre has finite measure. So, for a
+measure that is finite on balls, replacing the open balls by closed balls in the definition of
+`M_u f` does not increase it. -/
+theorem setLAverage_closedBall_le_uncenteredMaximalFunction [OpensMeasurableSpace X]
+    (hμ : ∃ ρ > r, μ (ball y ρ) ≠ ∞) (hx : x ∈ closedBall y r) :
+    ⨍⁻ z in closedBall y r, ‖f z‖ₑ ∂μ ≤ uncenteredMaximalFunction μ f x := by
+  rw [setLAverage_eq]
+  exact ENNReal.div_le_of_le_mul' (setLIntegral_closedBall_le_measure_mul_uncenteredMaximalFunction
+    hμ hx)
 
 /-- A bound for the averages over all balls containing `x` bounds the uncentred maximal function
 at `x`. -/
@@ -110,6 +177,99 @@ theorem measurable_uncenteredMaximalFunction [OpensMeasurableSpace X] (μ : Meas
 theorem maximalFunction_le_uncenteredMaximalFunction (μ : Measure X) (f : X → F) (x : X) :
     maximalFunction μ f x ≤ uncenteredMaximalFunction μ f x :=
   maximalFunction_le fun _ hr => setLAverage_le_uncenteredMaximalFunction μ f (mem_ball_self hr)
+
+/-- The `L^∞` endpoint of the uncentred maximal function: it is bounded by the essential supremum
+of `‖f‖`, with constant `1`. -/
+theorem uncenteredMaximalFunction_le_eLpNormEssSup (μ : Measure X) (f : X → F) (x : X) :
+    uncenteredMaximalFunction μ f x ≤ eLpNormEssSup f μ := by
+  rw [eLpNormEssSup_eq_essSup_eNorm]
+  exact uncenteredMaximalFunction_le fun _ _ _ => setLAverage_le_essSup _ _
+
+/-- The uncentred maximal function of a constant is at most its extended norm. No hypothesis on `μ`
+is needed. -/
+theorem uncenteredMaximalFunction_const_le (μ : Measure X) (c : F) (x : X) :
+    uncenteredMaximalFunction μ (fun _ => c) x ≤ ‖c‖ₑ :=
+  (uncenteredMaximalFunction_le_eLpNormEssSup μ _ x).trans
+    (eLpNormEssSup_le_of_ae_eNorm_bound (.of_forall fun _ => le_rfl))
+
+/-- The uncentred maximal function of a constant is its extended norm for any open positive,
+locally finite measure, as for the centred maximal function (`TauCeti.maximalFunction_const`). -/
+@[simp]
+theorem uncenteredMaximalFunction_const (μ : Measure X) [μ.IsOpenPosMeasure]
+    [IsLocallyFiniteMeasure μ] (c : F) (x : X) :
+    uncenteredMaximalFunction μ (fun _ => c) x = ‖c‖ₑ :=
+  le_antisymm (uncenteredMaximalFunction_const_le μ c x)
+    ((maximalFunction_const μ c x).symm.le.trans
+      (maximalFunction_le_uncenteredMaximalFunction μ _ x))
+
+/-- If `‖f‖ₑ ≤ ‖g‖ₑ` almost everywhere, then `M_u f ≤ M_u g`. -/
+theorem uncenteredMaximalFunction_mono_ae {G : Type*} [ENorm G] {g : X → G}
+    (h : ∀ᵐ y ∂μ, ‖f y‖ₑ ≤ ‖g y‖ₑ) :
+    uncenteredMaximalFunction μ f x ≤ uncenteredMaximalFunction μ g x :=
+  uncenteredMaximalFunction_le fun _ _ hx =>
+    (setLAverage_mono_ae _ h).trans (setLAverage_le_uncenteredMaximalFunction μ g hx)
+
+/-- The uncentred maximal function depends only on the extended norm of `f` up to `μ`-null sets. -/
+theorem uncenteredMaximalFunction_congr_ae {G : Type*} [ENorm G] {g : X → G}
+    (h : ∀ᵐ y ∂μ, ‖f y‖ₑ = ‖g y‖ₑ) :
+    uncenteredMaximalFunction μ f x = uncenteredMaximalFunction μ g x := by
+  simp only [uncenteredMaximalFunction_def]
+  exact iSup_congr fun _ => iSup_congr fun _ => iSup_congr fun _ =>
+    laverage_congr (ae_restrict_of_ae h)
+
+/-- Replacing a function by its extended norm leaves its uncentred maximal function unchanged. -/
+@[simp]
+theorem uncenteredMaximalFunction_enorm (μ : Measure X) (f : X → F) :
+    uncenteredMaximalFunction μ (fun x => ‖f x‖ₑ) = uncenteredMaximalFunction μ f :=
+  funext fun _ => uncenteredMaximalFunction_congr_ae (.of_forall fun _ => by simp)
+
+/-- If the uncentred maximal function of `f` vanishes at a single point, then `‖f‖ₑ` has integral
+zero: the balls about that point exhaust the space, each has finite measure and the average of
+`‖f‖ₑ` over each of them vanishes. No measurability of `f` is needed. -/
+theorem lintegral_enorm_eq_zero_of_uncenteredMaximalFunction_eq_zero [ProperSpace X]
+    [IsFiniteMeasureOnCompacts μ] {f : X → F} {x₀ : X}
+    (hx₀ : uncenteredMaximalFunction μ f x₀ = 0) :
+    ∫⁻ x, ‖f x‖ₑ ∂μ = 0 := by
+  refine le_antisymm ?_ zero_le
+  rw [← setLIntegral_univ, ← iUnion_ball_nat_succ x₀]
+  refine (lintegral_iUnion_le _ _).trans (tsum_eq_zero_iff.2 fun n => ?_).le
+  have hav : ⨍⁻ y in ball x₀ (n + 1), ‖f y‖ₑ ∂μ = 0 :=
+    le_antisymm (hx₀ ▸ setLAverage_le_uncenteredMaximalFunction μ f
+      (mem_ball_self (by positivity))) zero_le
+  rw [setLAverage_eq, ENNReal.div_eq_zero_iff] at hav
+  exact hav.resolve_right measure_ball_lt_top.ne
+
+/-- The uncentred maximal function is subadditive. Only the norm of the first summand need be
+measurable. -/
+theorem uncenteredMaximalFunction_add_le {G : Type*} [TopologicalSpace G] [ESeminormedAddMonoid G]
+    {g h : X → G} (hg : AEMeasurable (fun z => ‖g z‖ₑ) μ) (x : X) :
+    uncenteredMaximalFunction μ (g + h) x ≤
+      uncenteredMaximalFunction μ g x + uncenteredMaximalFunction μ h x :=
+  uncenteredMaximalFunction_le fun _ _ hx => (laverage_enorm_add_le hg.restrict).trans <|
+    add_le_add (setLAverage_le_uncenteredMaximalFunction μ g hx)
+      (setLAverage_le_uncenteredMaximalFunction μ h hx)
+
+/-- At a point where `M_u f` and `M_u (f - g)` are finite, the real values of `M_u f` and `M_u g`
+differ by at most the real value of `M_u (f - g)`. -/
+theorem abs_toReal_uncenteredMaximalFunction_sub_le {G : Type*} [SeminormedAddCommGroup G]
+    {f g : X → G} (hf : AEMeasurable (fun z => ‖f z‖ₑ) μ) (hg : AEMeasurable (fun z => ‖g z‖ₑ) μ)
+    (hfx : uncenteredMaximalFunction μ f x ≠ ∞)
+    (hfgx : uncenteredMaximalFunction μ (f - g) x ≠ ∞) :
+    |(uncenteredMaximalFunction μ f x).toReal - (uncenteredMaximalFunction μ g x).toReal| ≤
+      (uncenteredMaximalFunction μ (f - g) x).toReal := by
+  have hgf : uncenteredMaximalFunction μ (g - f) x = uncenteredMaximalFunction μ (f - g) x :=
+    uncenteredMaximalFunction_congr_ae (.of_forall fun z => by
+      simp only [Pi.sub_apply, eNorm_sub_rev])
+  have h₁ : uncenteredMaximalFunction μ f x ≤
+      uncenteredMaximalFunction μ g x + uncenteredMaximalFunction μ (f - g) x := by
+    simpa only [add_sub_cancel] using uncenteredMaximalFunction_add_le (h := f - g) hg x
+  have h₂ : uncenteredMaximalFunction μ g x ≤
+      uncenteredMaximalFunction μ f x + uncenteredMaximalFunction μ (f - g) x := by
+    simpa only [add_sub_cancel, hgf] using uncenteredMaximalFunction_add_le (h := g - f) hf x
+  have hgx := ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hfx, hfgx⟩) h₂
+  rw [abs_sub_le_iff]
+  exact ⟨by linarith [ENNReal.toReal_le_add h₁ hgx hfgx],
+    by linarith [ENNReal.toReal_le_add h₂ hfx hfgx]⟩
 
 end PseudoMetricSpace
 
@@ -158,6 +318,29 @@ theorem ofReal_setAverage_norm_rpow_le_two_pow_mul_maximalFunction (μ : Measure
         (uncenteredMaximalFunction_le_two_pow_mul_maximalFunction μ (fun z => ‖h z‖ₑ ^ k) x)
   · rw [setAverage_eq, integral_undef hi, smul_zero, ENNReal.ofReal_zero]
     exact zero_le
+
+/-- The uncentred maximal function of a function with finite `Lᵖ` seminorm, `1 ≤ p ≤ ∞`, is finite
+almost everywhere, for an additive Haar measure. This is the uncentred form of
+`TauCeti.ae_maximalFunction_lt_top_of_eLpNorm_ne_top`. -/
+theorem ae_uncenteredMaximalFunction_lt_top_of_eLpNorm_ne_top [TopologicalSpace F] (μ : Measure E)
+    [μ.IsAddHaarMeasure] (f : E → F) {p : ℝ≥0∞} (hf_top : eLpNorm f p μ ≠ ∞) (hp : 1 ≤ p) :
+    ∀ᵐ x ∂μ, uncenteredMaximalFunction μ f x < ∞ := by
+  filter_upwards [ae_maximalFunction_lt_top_of_eLpNorm_ne_top μ f hf_top hp] with x hx
+  exact (uncenteredMaximalFunction_le_two_pow_mul_maximalFunction μ f x).trans_lt
+    (ENNReal.mul_lt_top (by finiteness) hx)
+
+/-- **The uncentred maximal function is finite at Lebesgue points of `Lᵖ` functions**, for
+`1 ≤ p ≤ ∞`: if `g ∈ Lᵖ` and the averages of `‖g - v‖` over the balls `B(x, r)` tend to `0` as
+`r → 0⁺`, then `M_u g x < ∞`. This is the uncentred form of
+`TauCeti.maximalFunction_lt_top_of_tendsto_setAverage_norm_sub`. -/
+theorem uncenteredMaximalFunction_lt_top_of_tendsto_setAverage_norm_sub (μ : Measure E)
+    [μ.IsAddHaarMeasure] {G : Type*} [NormedAddCommGroup G] {g : E → G} {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (hg : MemLp g p μ) {x : E} {v : G}
+    (hx : Tendsto (fun r => ⨍ y in ball x r, ‖g y - v‖ ∂μ) (𝓝[>] 0) (𝓝 0)) :
+    uncenteredMaximalFunction μ g x < ∞ :=
+  (uncenteredMaximalFunction_le_two_pow_mul_maximalFunction μ g x).trans_lt
+    (ENNReal.mul_lt_top (by finiteness) (maximalFunction_lt_top_of_tendsto_setAverage_norm_sub
+      μ hp hg hx))
 
 end Haar
 

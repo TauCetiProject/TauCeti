@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Analysis.Distribution.TestFunction
 public import Mathlib.Analysis.Normed.Lp.ProdLp
-import Mathlib.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
+import TauCeti.Analysis.Distribution.TestFunction.Convergence
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Topology.Algebra.Support
 
@@ -50,8 +51,10 @@ kernels are tested. On an open subset `W` of the `L^p` product `WithLp p (E × D
 * `TestFunction.lineDerivOp_prodSMulCLM`: the product rule for its directional derivatives.
 * `TestFunction.sliceRight`: the slice `y ↦ φ (x, y)` of a test function on a product, with its
   support `TestFunction.tsupport_sliceRight_subset`, derivative bound
-  `TestFunction.norm_iteratedFDeriv_sliceRight_le` and derivatives
-  `TestFunction.sliceRight_lineDerivOp_zero_prod`.
+  `TestFunction.norm_iteratedFDeriv_sliceRight_le`, derivatives
+  `TestFunction.sliceRight_lineDerivOp_zero_prod`, Laplacian
+  `TestFunction.laplacianCLM_sliceRight` and continuity in `x`
+  (`TestFunction.continuous_sliceRight`).
 * `TestFunction.tensor`: the tensor product `(x, y) ↦ φ x * ψ y` of complex test functions on
   `Ω` and `O`, with `TestFunction.tensor_apply`, its support `TestFunction.tsupport_tensor_subset`
   and its bilinearity. `TestFunction.postcompCLM_ofRealCLM_prodSMulCLM`: on real test functions it
@@ -101,25 +104,13 @@ private def prodSMulSupportedInCLM (ψ : 𝓓(O, ℝ)) (K : Compacts E) :
       refine ⟨Finset.range (i + 1), ∑ j ∈ Finset.range (i + 1), (i.choose j : ℝ) * |M j|,
         fun φ ↦ ((P φ).seminorm_le_iff ℝ (mul_nonneg (Finset.sum_nonneg fun _ _ ↦ by positivity)
           (apply_nonneg _ _)) i).2 fun _ p _ ↦ ?_⟩
-      refine (norm_iteratedFDeriv_smul_le (ψ.contDiff.comp contDiff_snd)
-        (φ.contDiff.comp contDiff_fst) p (mod_cast le_top)).trans ?_
-      rw [Finset.sum_mul]
-      refine Finset.sum_le_sum fun j hj ↦ ?_
-      have hj : j ≤ i := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
-      have hψj : ‖iteratedFDeriv ℝ j (ψ ∘ Prod.snd) p‖ ≤ |M j| :=
-        p.norm_iteratedFDeriv_comp_snd.le.trans
-          ((hM j ⟨p.2, rfl⟩).trans (le_abs_self _))
-      have hφj : ‖iteratedFDeriv ℝ (i - j) (φ ∘ Prod.fst) p‖ ≤
-          (Finset.range (i + 1)).sup (ContDiffMapSupportedIn.seminorm ℝ E F ⊤ K) φ :=
-        p.norm_iteratedFDeriv_comp_fst.le.trans
-          ((ContDiffMapSupportedIn.norm_iteratedFDeriv_apply_le_seminorm_top ℝ).trans
-            (Seminorm.le_finset_sup_apply (Finset.mem_range.2 (by omega))))
-      calc (i.choose j : ℝ) * ‖iteratedFDeriv ℝ j (fun p : E × D ↦ ψ p.2) p‖ *
-            ‖iteratedFDeriv ℝ (i - j) (fun p : E × D ↦ φ p.1) p‖
-          ≤ (i.choose j : ℝ) * |M j| *
-              (Finset.range (i + 1)).sup (ContDiffMapSupportedIn.seminorm ℝ E F ⊤ K) φ := by
-            gcongr
-            exacts [hψj, hφj] }
+      refine norm_iteratedFDeriv_smul_le_of_forall_le (ψ.contDiff.comp contDiff_snd)
+        (φ.contDiff.comp contDiff_fst) p (mod_cast le_top) (fun j _ ↦
+          p.norm_iteratedFDeriv_comp_snd.le.trans ((hM j ⟨p.2, rfl⟩).trans (le_abs_self _)))
+        fun j hj ↦ ?_
+      exact p.norm_iteratedFDeriv_comp_fst.le.trans
+        ((ContDiffMapSupportedIn.norm_iteratedFDeriv_apply_le_seminorm_top ℝ).trans
+          (Seminorm.le_finset_sup_apply (Finset.mem_range.2 (by omega)))) }
 
 /-- The **tensor product with a fixed test function** `ψ` on `O ⊆ D`: the continuous linear map
 sending a test function `φ` on `Ω` to the test function `(x, t) ↦ ψ t • φ x` on any open
@@ -236,6 +227,13 @@ theorem norm_iteratedFDeriv_sliceRight_le (φ : 𝓓(V, F)) (i : ℕ) (x : E) (y
     ‖iteratedFDeriv ℝ i (sliceRight hO φ x) y‖ ≤ ‖iteratedFDeriv ℝ i φ (x, y)‖ :=
   φ.contDiff.contDiffAt.norm_iteratedFDeriv_prod_right_le i (mod_cast le_top)
 
+/-- The slices of a test function on a product depend continuously on the slicing point, for the
+LF topology of the test functions on `O`. -/
+theorem continuous_sliceRight (φ : 𝓓(V, F)) : Continuous (sliceRight hO φ) :=
+  continuous_of_contDiff_uncurry (φ.hasCompactSupport.isCompact.image continuous_snd)
+    (fun _ ⟨_, hp, hpy⟩ ↦ hpy ▸ hO (φ.tsupport_subset hp))
+    (tsupport_sliceRight_subset_image_snd φ) (by simpa only [sliceRight_apply] using φ.contDiff)
+
 /-- Differentiating in the second variable commutes with taking slices:
 `∂_{(0, w)} φ (x, ·) = ∂_{w} (φ (x, ·))`. -/
 theorem sliceRight_lineDerivOp_zero_prod (φ : 𝓓(V, F)) (w : D) (x : E) :
@@ -341,6 +339,24 @@ theorem postcompCLM_ofRealCLM_prodSMulCLM (ψ : 𝓓(O, ℝ)) (φ : 𝓓(Ω, ℝ
   simp [mul_comm]
 
 end Tensor
+
+end TestFunction
+
+namespace TestFunction
+
+variable {E D F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup D]
+  [InnerProductSpace ℝ D] [FiniteDimensional ℝ D] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {O : Opens D} {V : Opens (E × D)} {hO : MapsTo Prod.snd (V : Set (E × D)) O}
+
+/-- The Laplacian of a slice is the slice of the Laplacian in the second variable: for an
+orthonormal basis `b` of `D`, `Δ (φ (x, ·)) = (∑ᵢ ∂_{(0, b i)} ∂_{(0, b i)} φ) (x, ·)`. -/
+theorem laplacianCLM_sliceRight {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ D)
+    (φ : 𝓓(V, F)) (x : E) :
+    laplacianCLM ℝ D 𝓓(O, F) (sliceRight hO φ x) =
+      sliceRight hO (∑ i, ∂_{((0 : E), b i)} (∂_{((0 : E), b i)} φ)) x := by
+  ext y
+  simp only [laplacianCLM_eq_sum b, ← sliceRight_lineDerivOp_zero_prod, sliceRight_apply,
+    sum_apply]
 
 end TestFunction
 

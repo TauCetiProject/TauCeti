@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
-public import TauCeti.Geometry.Manifold.VectorBundle.Hom
+public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import TauCeti.Topology.VectorBundle.Complexification
 import TauCeti.Topology.VectorBundle.RestrictScalars
@@ -29,6 +29,9 @@ For any real `C^n` vector bundle `E : B → Type*` with model fibre `F` whose co
 The real sections identify with the existing native fixed-point submodule through
 `ContMDiffSection.realPointsConjEquiv`; real/imaginary pairs compute multiplication by `I` and
 conjugation without any extra smooth-bundle assumptions.
+A complex space of sections cut out by a condition on real and imaginary parts, `K = ℂ ⊗ S`, has
+complex dimension the real dimension of `S`
+(`ContMDiffSection.finrank_eq_finrank_of_forall_mem_iff`).
 The canonical complex-linear extension of any smooth real bundle map is smooth on the actual
 complexification total space (`TauCeti.contMDiff_liftBaseChangeComplex_totalSpace`), with no
 injectivity, maximality or finite-rank assumption.
@@ -592,19 +595,8 @@ vanishes. This uses no manifold-regularity assumptions beyond those needed to de
 theorem conjEquiv_eq_self_iff
     (σ : Cₛ^n⟮IB; Complexification F, fun x ↦ ℂ ⊗[ℝ] E x⟯) :
     conjEquiv IB F n E σ = σ ↔ imaginaryPartLinearMap IB F n E σ = 0 := by
-  constructor
-  · intro h
-    have ht : -imaginaryPartLinearMap IB F n E σ = imaginaryPartLinearMap IB F n E σ := by
-      simpa only [imaginaryPartLinearMap_conjEquiv] using
-        congrArg (imaginaryPartLinearMap IB F n E) h
-    have htwo : (2 : ℝ) • imaginaryPartLinearMap IB F n E σ = 0 := by
-      rw [two_smul]
-      exact add_eq_zero_iff_eq_neg.mpr ht.symm
-    exact (smul_eq_zero.mp htwo).resolve_left two_ne_zero
-  · intro h
-    apply (complexificationEquivProd IB F n E).injective
-    simp only [complexificationEquivProd_apply, realPartLinearMap_conjEquiv,
-      imaginaryPartLinearMap_conjEquiv, h, neg_zero]
+  simp only [ContMDiffSection.ext_iff, conjEquiv_apply, imaginaryPartLinearMap_apply,
+    tmulConj_eq_self_iff_imaginaryPart_eq_zero, coe_zero, Pi.zero_apply]
 
 variable (IB F n E) in
 /-- Real sections are exactly the existing `realPoints` submodule of native conjugation on
@@ -612,7 +604,7 @@ complexified sections. Its inverse is the already defined real-part map. -/
 def realPointsConjEquiv : Cₛ^n⟮IB; F, E⟯ ≃ₗ[ℝ]
     realPoints (conjEquiv IB F n E).toLinearMap where
   toFun s := ⟨oneTmulLinearMap IB F n E s, by
-    simpa only [mem_realPoints, LinearEquiv.coe_coe] using conjEquiv_oneTmulLinearMap s⟩
+    simpa only [mem_realPoints, LinearEquiv.coe_toLinearMap] using conjEquiv_oneTmulLinearMap s⟩
   invFun σ := realPartLinearMap IB F n E σ.val
   map_add' s t := Subtype.ext ((oneTmulLinearMap IB F n E).map_add s t)
   map_smul' r s := by
@@ -625,9 +617,7 @@ def realPointsConjEquiv : Cₛ^n⟮IB; F, E⟯ ≃ₗ[ℝ]
   left_inv s := realPartLinearMap_oneTmulLinearMap s
   right_inv σ := by
     apply Subtype.ext
-    have hfix : conjEquiv IB F n E σ.val = σ.val := by
-      simpa only [LinearEquiv.coe_coe] using (mem_realPoints.mp σ.property)
-    have him := (conjEquiv_eq_self_iff σ.val).mp hfix
+    have him := (conjEquiv_eq_self_iff σ.val).mp (map_coe_realPoints σ)
     simpa only [him, map_zero, add_zero] using
       oneTmulLinearMap_realPartLinearMap_add_ITmulLinearMap_imaginaryPartLinearMap σ.val
 
@@ -644,6 +634,32 @@ theorem realPointsConjEquiv_symm_apply
     (σ : realPoints (conjEquiv IB F n E).toLinearMap) :
     (realPointsConjEquiv IB F n E).symm σ = realPartLinearMap IB F n E σ := by
   rfl
+
+/-- **The dimension of a complexified space of sections.** If a complex subspace `K` of the
+sections of `ℂ ⊗ E` consists exactly of the sections whose real and imaginary parts lie in a real
+subspace `S` of the sections of `E`, that is, `K = ℂ ⊗ S`, then the complex dimension of `K` is
+the real dimension of `S`. -/
+theorem finrank_eq_finrank_of_forall_mem_iff
+    {K : Submodule ℂ Cₛ^n⟮IB; Complexification F, fun x ↦ ℂ ⊗[ℝ] E x⟯}
+    {S : Submodule ℝ Cₛ^n⟮IB; F, E⟯}
+    (h : ∀ σ, σ ∈ K ↔ realPartLinearMap IB F n E σ ∈ S ∧ imaginaryPartLinearMap IB F n E σ ∈ S) :
+    Module.finrank ℂ K = Module.finrank ℝ S := by
+  -- `complexificationEquivProd` identifies `K`, as a real vector space, with `S × S`.
+  let e : K.restrictScalars ℝ ≃ₗ[ℝ] S × S :=
+    ((complexificationEquivProd IB F n E).ofSubmodules (K.restrictScalars ℝ) (S.prod S) (by
+      ext p
+      simp [Submodule.map_equiv_eq_comap_symm, h])).trans (S.prodEquiv S)
+  have hK : Module.finrank ℝ (K.restrictScalars ℝ) = 2 * Module.finrank ℂ K := by
+    rw [((K.restrictScalarsEquiv ℝ).restrictScalars ℝ).finrank_eq,
+      ← Module.finrank_mul_finrank ℝ ℂ K, Complex.finrank_real_complex]
+  have hS : Module.finrank ℝ (S × S) = 2 * Module.finrank ℝ S := by
+    by_cases hS : Module.Finite ℝ S
+    · rw [Module.finrank_prod, two_mul]
+    · have : ¬ Module.Finite ℝ (S × S) := fun h ↦
+        hS (Module.Finite.of_surjective (LinearMap.fst ℝ S S) LinearMap.fst_surjective)
+      rw [Module.finrank_of_not_finite hS, Module.finrank_of_not_finite this]
+  have := e.finrank_eq
+  omega
 
 end ComplexificationSections
 

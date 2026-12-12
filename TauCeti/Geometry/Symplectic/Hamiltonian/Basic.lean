@@ -42,7 +42,10 @@ A compactly supported `C²` Hamiltonian has a globally Lipschitz Hamiltonian vec
 (`TauCeti.SymplecticForm.exists_lipschitzWith_hamiltonianVectorField`), so its flow is defined
 for all times. For a compactly supported `C³` Hamiltonian the first two derivatives of the
 Hamiltonian vector field are bounded
-(`TauCeti.SymplecticForm.exists_forall_norm_fderiv_hamiltonianVectorField_le`).
+(`TauCeti.SymplecticForm.exists_forall_norm_fderiv_hamiltonianVectorField_le`). Since
+`X_{ε H} = ε X_H`, such bounds `a` and `c` become `|ε| a` and `|ε| c` for `ε H`
+(`TauCeti.SymplecticForm.norm_fderiv_hamiltonianVectorField_const_mul_le`,
+`TauCeti.SymplecticForm.norm_fderiv_fderiv_hamiltonianVectorField_const_mul_le`).
 
 For an almost complex structure `J` preserving `ω`, the field `J X_H` is the gradient of `H` for
 the bilinear form `g = ω(·, J ·)`
@@ -53,8 +56,12 @@ form `ω(·, -J ·)`, the gradient of `H` is `-J X_H`, with no invariance needed
 (`TauCeti.SymplecticForm.associatedBilinForm_neg_apply_neg_hamiltonianVectorField`). The
 Hamiltonian vector field of `(c / 2) ‖y‖²` is the linear field `-c J`
 (`TauCeti.SymplecticForm.hamiltonianVectorField_div_two_mul_norm_sq`), whose derivative has norm
-at most `c ≥ 0`
-(`TauCeti.SymplecticForm.norm_fderiv_hamiltonianVectorField_div_two_mul_norm_sq_le`).
+at most `|c|`
+(`TauCeti.SymplecticForm.norm_fderiv_hamiltonianVectorField_div_two_mul_norm_sq_le`). Adding it to
+a Hamiltonian `H` therefore subtracts `c J` from the derivative of `X_H`
+(`TauCeti.SymplecticForm.fderiv_hamiltonianVectorField_add_div_two_mul_norm_sq`), so it shifts
+`-J dX_H` by `-c`
+(`TauCeti.SymplecticForm.neg_comp_fderiv_hamiltonianVectorField_add_div_two_mul_norm_sq`).
 
 Along a family of Hamiltonians whose derivatives vary continuously, for instance a jointly `C¹`
 family evaluated along a continuous map, the Hamiltonian vector fields vary continuously.
@@ -62,7 +69,9 @@ family evaluated along a continuous map, the Hamiltonian vector fields vary cont
 The Poisson bracket `{F, G} = ω(X_F, X_G)` of two Hamiltonians is the symplectic pairing of their
 Hamiltonian vector fields. With the contraction convention it is `dF(X_G) = -dG(X_F)`; it is
 antisymmetric, vanishes when either argument is constant, and is linear in each argument on
-Hamiltonians differentiable at the point.
+Hamiltonians differentiable at the point. Since `‖X_G‖ ≤ ‖ω♭⁻¹‖ ‖dG‖`
+(`TauCeti.SymplecticForm.norm_hamiltonianVectorField_le`), it is bounded by
+`‖ω♭⁻¹‖ ‖dF‖ ‖dG‖` (`TauCeti.SymplecticForm.abs_poissonBracket_le`).
 
 See McDuff--Salamon, *Introduction to Symplectic Topology*, the discussion of Hamiltonian
 vector fields and their flows. The construction uses `SymplecticForm` contraction duality.
@@ -97,6 +106,13 @@ theorem apply_hamiltonianVectorField (ω : SymplecticForm V) (H : V → ℝ) (x 
     ω (ω.hamiltonianVectorField H x) v = fderiv ℝ H x v := by
   exact congrArg (fun L : V →L[ℝ] ℝ ↦ L v)
     (ω.isInvertible_toContinuousBilinearMap.self_apply_inverse (fderiv ℝ H x))
+
+/-- The Hamiltonian vector field is bounded by the derivative of the Hamiltonian:
+`‖X_H(x)‖ ≤ ‖ω♭⁻¹‖ ‖dH(x)‖`, where `ω♭⁻¹` is the inverse of the contraction `v ↦ ω(v, ·)`. -/
+theorem norm_hamiltonianVectorField_le (ω : SymplecticForm V) (H : V → ℝ) (x : V) :
+    ‖ω.hamiltonianVectorField H x‖ ≤
+      ‖ω.toBilinForm.toContinuousBilinearMap.inverse‖ * ‖fderiv ℝ H x‖ :=
+  ContinuousLinearMap.le_opNorm _ _
 
 /-- The contraction equation uniquely characterizes the Hamiltonian vector field. -/
 theorem eq_hamiltonianVectorField_iff (ω : SymplecticForm V) (H : V → ℝ) (x u : V) :
@@ -147,6 +163,26 @@ theorem hamiltonianVectorField_const_mul' (ω : SymplecticForm V) (c : ℝ) (H :
     ω.hamiltonianVectorField (fun y ↦ c * H y) = c • ω.hamiltonianVectorField H :=
   funext fun x ↦ ω.hamiltonianVectorField_const_mul c H x
 
+/-- The Hamiltonian vector field of `ε H` is `ε X_H`, so a bound `a` on `‖dX_H‖` gives the bound
+`|ε| a` on `‖dX_{ε H}‖`. -/
+theorem norm_fderiv_hamiltonianVectorField_const_mul_le {ω : SymplecticForm V} {H : V → ℝ}
+    {a : ℝ} (ha : ∀ x, ‖fderiv ℝ (ω.hamiltonianVectorField H) x‖ ≤ a) (ε : ℝ) (x : V) :
+    ‖fderiv ℝ (ω.hamiltonianVectorField fun y ↦ ε * H y) x‖ ≤ |ε| * a := by
+  rw [hamiltonianVectorField_const_mul', fderiv_const_smul_field, Pi.smul_apply, norm_smul,
+    Real.norm_eq_abs]
+  exact mul_le_mul_of_nonneg_left (ha x) (abs_nonneg ε)
+
+/-- The Hamiltonian vector field of `ε H` is `ε X_H`, so a bound `c` on `‖d²X_H‖` gives the bound
+`|ε| c` on `‖d²X_{ε H}‖`. -/
+theorem norm_fderiv_fderiv_hamiltonianVectorField_const_mul_le {ω : SymplecticForm V} {H : V → ℝ}
+    {c : ℝ} (hc : ∀ x, ‖fderiv ℝ (fderiv ℝ (ω.hamiltonianVectorField H)) x‖ ≤ c) (ε : ℝ) (x : V) :
+    ‖fderiv ℝ (fderiv ℝ (ω.hamiltonianVectorField fun y ↦ ε * H y)) x‖ ≤ |ε| * c := by
+  rw [hamiltonianVectorField_const_mul', fderiv_const_smul_field, fderiv_const_smul_field,
+    Pi.smul_apply]
+  refine (ContinuousLinearMap.opNorm_smul_le ε _).trans ?_
+  rw [Real.norm_eq_abs]
+  exact mul_le_mul_of_nonneg_left (hc x) (abs_nonneg ε)
+
 /-- The Hamiltonian has zero derivative in its own Hamiltonian direction. -/
 @[simp]
 theorem fderiv_apply_hamiltonianVectorField (ω : SymplecticForm V) (H : V → ℝ) (x : V) :
@@ -166,6 +202,31 @@ theorem contDiff_hamiltonianVectorField (ω : SymplecticForm V) {H : V → ℝ}
     ContDiff ℝ n (ω.hamiltonianVectorField H) :=
   ω.toBilinForm.toContinuousBilinearMap.inverse.contDiff.comp
     (hH.fderiv_right le_rfl)
+
+/-- A Hamiltonian that is `C^(n+1)` near `x` has a Hamiltonian vector field that is `C^n` at `x`. -/
+theorem contDiffAt_hamiltonianVectorField (ω : SymplecticForm V) {H : V → ℝ} {x : V}
+    {n : WithTop ℕ∞} (hH : ContDiffAt ℝ (n + 1) H x) :
+    ContDiffAt ℝ n (ω.hamiltonianVectorField H) x :=
+  ω.toBilinForm.toContinuousBilinearMap.inverse.contDiff.contDiffAt.comp x
+    (hH.fderiv_right le_rfl)
+
+/-- The derivative of a Hamiltonian is the contraction of `ω` with its Hamiltonian vector field:
+`dH = ω♭ ∘ X_H`, where `ω♭ v = ω(v, ·)`. -/
+theorem fderiv_eq_toContinuousBilinearMap_comp_hamiltonianVectorField (ω : SymplecticForm V)
+    (H : V → ℝ) :
+    fderiv ℝ H = ω.toBilinForm.toContinuousBilinearMap ∘ ω.hamiltonianVectorField H :=
+  funext fun x ↦ ContinuousLinearMap.ext fun w ↦ by
+    rw [Function.comp_apply, LinearMap.toContinuousBilinearMap_apply]
+    exact (ω.apply_hamiltonianVectorField H x w).symm
+
+/-- The Hamiltonian vector field is differentiable at `x` exactly when the derivative of the
+Hamiltonian is. -/
+theorem differentiableAt_hamiltonianVectorField_iff (ω : SymplecticForm V) {H : V → ℝ} {x : V} :
+    DifferentiableAt ℝ (ω.hamiltonianVectorField H) x ↔ DifferentiableAt ℝ (fderiv ℝ H) x := by
+  refine ⟨fun h ↦ ?_,
+    fun h ↦ ω.toBilinForm.toContinuousBilinearMap.inverse.differentiableAt.comp x h⟩
+  rw [ω.fderiv_eq_toContinuousBilinearMap_comp_hamiltonianVectorField]
+  exact ω.toBilinForm.toContinuousBilinearMap.differentiableAt.comp x h
 
 /-- A Hamiltonian with compact support has a Hamiltonian vector field with compact support. -/
 theorem hasCompactSupport_hamiltonianVectorField (ω : SymplecticForm V) {H : V → ℝ}
@@ -465,6 +526,20 @@ theorem poissonBracket_eq_neg_fderiv (ω : SymplecticForm V) (F G : V → ℝ) (
     ω.poissonBracket F G x = -fderiv ℝ G x (ω.hamiltonianVectorField F x) := by
   rw [poissonBracket_def, ← ω.neg_eq, apply_hamiltonianVectorField]
 
+/-- **The Poisson bracket is bounded by the derivatives**:
+`|{F, G}(x)| ≤ ‖ω♭⁻¹‖ ‖dF(x)‖ ‖dG(x)‖`, where `ω♭⁻¹` is the inverse of the contraction
+`v ↦ ω(v, ·)`. -/
+theorem abs_poissonBracket_le (ω : SymplecticForm V) (F G : V → ℝ) (x : V) :
+    |ω.poissonBracket F G x| ≤
+      ‖ω.toBilinForm.toContinuousBilinearMap.inverse‖ * ‖fderiv ℝ F x‖ * ‖fderiv ℝ G x‖ := by
+  rw [poissonBracket_eq_fderiv, ← Real.norm_eq_abs]
+  calc ‖fderiv ℝ F x (ω.hamiltonianVectorField G x)‖
+      ≤ ‖fderiv ℝ F x‖ * ‖ω.hamiltonianVectorField G x‖ := (fderiv ℝ F x).le_opNorm _
+    _ ≤ ‖fderiv ℝ F x‖ * (‖ω.toBilinForm.toContinuousBilinearMap.inverse‖ * ‖fderiv ℝ G x‖) := by
+        gcongr
+        exact ω.norm_hamiltonianVectorField_le G x
+    _ = _ := by ring
+
 /-- The Poisson bracket is antisymmetric. -/
 theorem neg_poissonBracket (ω : SymplecticForm V) (F G : V → ℝ) (x : V) :
     -ω.poissonBracket G F x = ω.poissonBracket F G x := by
@@ -658,16 +733,75 @@ theorem hamiltonianVectorField_div_two_mul_norm_sq {ω : SymplecticForm E}
   simp [hJ]
   ring
 
+/-- If the inner product of `E` is the metric `ω(·, J ·)`, the almost complex structure `J`, an
+isometry, has operator norm at most one. -/
+theorem norm_toContinuousLinearMap_le_one_of_apply_apply_eq_inner {ω : SymplecticForm E}
+    {J : AlmostComplexStructure E} (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) :
+    ‖J.toLinearMap.toContinuousLinearMap‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ by
+    rw [one_mul, LinearMap.coe_toContinuousLinearMap']
+    exact (ω.norm_apply_eq_norm_of_apply_apply_self_eq_inner (fun v ↦ hg v v) v).le
+
 /-- If the inner product of `E` is the metric `ω(·, J ·)`, the derivative `-c J` of the Hamiltonian
-vector field of `Q(y) = (c / 2) ‖y‖²` has norm at most `c ≥ 0`, since `J` is an isometry. -/
+vector field of `Q(y) = (c / 2) ‖y‖²` has norm at most `|c|`, since `J` is an isometry. -/
 theorem norm_fderiv_hamiltonianVectorField_div_two_mul_norm_sq_le {ω : SymplecticForm E}
-    {J : AlmostComplexStructure E} (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) {c : ℝ} (hc : 0 ≤ c) (y : E) :
-    ‖fderiv ℝ (ω.hamiltonianVectorField fun y ↦ c / 2 * ‖y‖ ^ 2) y‖ ≤ c := by
+    {J : AlmostComplexStructure E} (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (c : ℝ) (y : E) :
+    ‖fderiv ℝ (ω.hamiltonianVectorField fun y ↦ c / 2 * ‖y‖ ^ 2) y‖ ≤ |c| := by
   rw [hamiltonianVectorField_div_two_mul_norm_sq hg c, ContinuousLinearMap.fderiv, norm_smul,
-    norm_neg, Real.norm_eq_abs, abs_of_nonneg hc]
-  refine mul_le_of_le_one_right hc (ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ ?_)
-  rw [one_mul, LinearMap.coe_toContinuousLinearMap']
-  exact (ω.norm_apply_eq_norm_of_apply_apply_self_eq_inner (fun v ↦ hg v v) v).le
+    norm_neg, Real.norm_eq_abs]
+  exact mul_le_of_le_one_right (abs_nonneg c)
+    (norm_toContinuousLinearMap_le_one_of_apply_apply_eq_inner hg)
+
+/-- If the inner product of `E` is the metric `ω(·, J ·)`, adding `(δ / 2) ‖y‖²` to a Hamiltonian
+whose vector field is differentiable at `y` subtracts `δ J` from the derivative of the Hamiltonian
+vector field at `y`. -/
+theorem fderiv_hamiltonianVectorField_add_div_two_mul_norm_sq {ω : SymplecticForm E}
+    {J : AlmostComplexStructure E} {H : E → ℝ} (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
+    (hH : Differentiable ℝ H) {y : E}
+    (hX : DifferentiableAt ℝ (ω.hamiltonianVectorField H) y) (δ : ℝ) :
+    fderiv ℝ (ω.hamiltonianVectorField fun x ↦ H x + δ / 2 * ‖x‖ ^ 2) y =
+      fderiv ℝ (ω.hamiltonianVectorField H) y - δ • J.toLinearMap.toContinuousLinearMap := by
+  have hQ : Differentiable ℝ fun x : E ↦ δ / 2 * ‖x‖ ^ 2 :=
+    (differentiable_const _).mul ((contDiff_norm_sq ℝ (n := 1)).differentiable one_ne_zero)
+  have hXQ : ω.hamiltonianVectorField (fun x ↦ H x + δ / 2 * ‖x‖ ^ 2) =
+      ω.hamiltonianVectorField H + ⇑(-δ • J.toLinearMap.toContinuousLinearMap) := by
+    funext x
+    rw [Pi.add_apply, ← hamiltonianVectorField_div_two_mul_norm_sq hg δ]
+    exact ω.hamiltonianVectorField_add (hH x) (hQ x)
+  rw [hXQ, fderiv_add hX (ContinuousLinearMap.differentiableAt _), ContinuousLinearMap.fderiv,
+    neg_smul, sub_eq_add_neg]
+
+/-- If the inner product of `E` is the metric `ω(·, J ·)`, adding `(δ / 2) ‖y‖²` to the Hamiltonian
+shifts `-J dX_H(y)` by `-δ`: the asymptotic operator of the shifted Hamiltonian at `y` is that of
+`H` minus `δ`. -/
+theorem neg_comp_fderiv_hamiltonianVectorField_add_div_two_mul_norm_sq {ω : SymplecticForm E}
+    {J : AlmostComplexStructure E} {H : E → ℝ} (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
+    (hH : Differentiable ℝ H) {y : E}
+    (hX : DifferentiableAt ℝ (ω.hamiltonianVectorField H) y) (δ : ℝ) :
+    -(J.toLinearMap.toContinuousLinearMap.comp
+        (fderiv ℝ (ω.hamiltonianVectorField fun x ↦ H x + δ / 2 * ‖x‖ ^ 2) y)) =
+      -(J.toLinearMap.toContinuousLinearMap.comp (fderiv ℝ (ω.hamiltonianVectorField H) y)) -
+        δ • ContinuousLinearMap.id ℝ E := by
+  have hJJ : J.toLinearMap.toContinuousLinearMap.comp J.toLinearMap.toContinuousLinearMap =
+      -ContinuousLinearMap.id ℝ E :=
+    ContinuousLinearMap.ext J.apply_apply
+  rw [fderiv_hamiltonianVectorField_add_div_two_mul_norm_sq hg hH hX, ContinuousLinearMap.comp_sub,
+    ContinuousLinearMap.comp_smul, hJJ, smul_neg]
+  abel
+
+/-- If the inner product of `E` is the metric `ω(·, J ·)`, adding `(δ / 2) ‖y‖²` to the Hamiltonian
+increases the norm of the derivative of the Hamiltonian vector field at `y` by at most `|δ|`. -/
+theorem norm_fderiv_hamiltonianVectorField_add_div_two_mul_norm_sq_le {ω : SymplecticForm E}
+    {J : AlmostComplexStructure E} {H : E → ℝ} (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
+    (hH : Differentiable ℝ H) {y : E}
+    (hX : DifferentiableAt ℝ (ω.hamiltonianVectorField H) y) (δ : ℝ) :
+    ‖fderiv ℝ (ω.hamiltonianVectorField fun x ↦ H x + δ / 2 * ‖x‖ ^ 2) y‖ ≤
+      ‖fderiv ℝ (ω.hamiltonianVectorField H) y‖ + |δ| := by
+  rw [fderiv_hamiltonianVectorField_add_div_two_mul_norm_sq hg hH hX]
+  refine (norm_sub_le _ _).trans (add_le_add le_rfl ?_)
+  rw [norm_smul, Real.norm_eq_abs]
+  exact mul_le_of_le_one_right (abs_nonneg δ)
+    (norm_toContinuousLinearMap_le_one_of_apply_apply_eq_inner hg)
 
 end Gradient
 

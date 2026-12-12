@@ -75,4 +75,11 @@ theorem intertwines_iff_comp_resolvent_eq
     LinearPMap.intertwines_of_comp_eq_of_isResolventAt
       (LinearPMap.isResolventAt_resolvent hA) (LinearPMap.isResolventAt_resolvent hB)⟩
 
+/-- At one actual resolvent point, a continuous endomorphism intertwines a partial
+operator with itself exactly when it commutes with that resolvent. -/
+theorem intertwines_self_iff_commute_resolvent {X : E →L[𝕜] E}
+    (hz : z ∈ A.resolventSet) : A.Intertwines A X ↔ Commute X (A.resolvent z) := by
+  simpa only [Commute, SemiconjBy, ContinuousLinearMap.mul_def] using
+    (intertwines_iff_comp_resolvent_eq (X := X) hz hz)
+
 end LinearPMap

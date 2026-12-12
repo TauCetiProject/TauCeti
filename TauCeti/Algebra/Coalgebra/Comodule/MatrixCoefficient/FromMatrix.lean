@@ -172,7 +172,7 @@ noncomputable def matrixComodule : TauCeti.Comodule R S (ι → R) where
     simp only [LinearMap.coe_comp, Function.comp_apply]
     rw [matrixCoact_apply_basisFun]
     simp only [map_sum, LinearMap.rTensor_tmul, matrixCoact_apply_basisFun,
-      TensorProduct.sum_tmul, LinearEquiv.coe_coe, TensorProduct.assoc_tmul,
+      TensorProduct.sum_tmul, LinearEquiv.coe_toLinearMap, TensorProduct.assoc_tmul,
       LinearMap.lTensor_tmul, (map_comul_iff R Y).mp hcomul,
       TensorProduct.tmul_sum]
     rw [Finset.sum_comm]

@@ -112,11 +112,6 @@ private lemma staircaseSimplex_prism_last {n : ℕ} (r : Fin (n + 1)) (π : Perm
   rw [staircaseSimplex_coe_apply]
   exact DFunLike.congr_fun h w
 
-private def prismIndexEquiv (n : ℕ) :
-    Fin (n + 1) × Perm (Fin n) ≃ Perm (Fin (n + 1)) :=
-  (Equiv.prodCongr (Equiv.refl _) (Equiv.inv _)).trans
-    ((snocFinEquiv n).trans (Equiv.inv _))
-
 /-- Summing the prism insertion signs is exactly the signed sum over all larger orderings. -/
 private lemma sum_prismPermutation {A : Type*} [AddCommGroup A] (n : ℕ)
     (F : Perm (Fin (n + 1)) → A) :
@@ -128,8 +123,8 @@ private lemma sum_prismPermutation {A : Type*} [AddCommGroup A] (n : ℕ)
     simp [sign_snocFin, add_comm, mul_comm]
   simp only [Finset.smul_sum, smul_smul, hc]
   rw [Finset.sum_comm]
-  conv_rhs => rw [← Equiv.sum_comp (prismIndexEquiv n)]
-  simp [Fintype.sum_prod_type, prismIndexEquiv, Perm.inv_def]
+  conv_rhs => rw [← Equiv.sum_comp (insertLastEquiv n)]
+  simp [Fintype.sum_prod_type, insertLastEquiv_apply, Perm.inv_def]
 
 /-- Append the interval factor as the last coordinate of the original coordinate cube. -/
 def snocMap (n : ℕ) :

@@ -26,13 +26,19 @@ This file develops the power series, full-period circle integrals and polar plan
 * Power series: `Complex.hasSum_besselJ` expresses `J_ν(z)` as its alternating power series
   `∑ⱼ (-1)^j (z / 2)^(2 j + ν) / (j! Γ(j + ν + 1))` at every `(ν, z)` without restriction,
   specializing to natural orders (`Complex.hasSum_besselJ_natCast`) and to order zero
-  (`Complex.hasSum_besselJ_zero_left`).
+  (`Complex.hasSum_besselJ_zero_left`). Splitting off the power `zᵛ` leaves the entire function
+  `E_ν(y) = 2⁻ᵛ ₀𝐅₁(; ν + 1; -y/4)` (`Complex.besselJEntire`, with its power series
+  `Complex.hasSum_besselJEntire` and `Complex.differentiable_besselJEntire`), with derivative
+  `E_ν' = -E_{ν+1}/2` (`Complex.hasDerivAt_besselJEntire`) and the recurrence
+  `E_ν(y) = 2 (ν + 1) E_{ν+1}(y) - y E_{ν+2}(y)` (`Complex.besselJEntire_eq_mul_sub_mul`), and
+  `J_ν(z) = zᵛ E_ν(z²)` (`Complex.besselJ_eq_cpow_mul_besselJEntire`).
 * Circle integrals: the full-period Hansen–Bessel representation
   `∫_{-π}^{π} e^{i z cos θ} e^{i n θ} dθ = 2 π i^n J_n(z)` for every `z ∈ ℂ` and `n ∈ ℤ`
   (`Complex.integral_exp_I_mul_cos_mul_exp`) and its `[0, 2π]` form
   (`Complex.integral_zero_two_pi_exp_I_mul_cos_mul_exp`), proved via the shared Fourier-series
-  evaluation `Complex.hasSum_pow_div_factorial_integral_exp_mul_cos_mul_cexp`. At order zero these
-  give Bessel's integral for `J₀`: `∫_{-π}^{π} e^{i a cos θ} dθ = 2 π J_0(a)`
+  evaluation `Complex.hasSum_pow_div_factorial_integral_exp_mul_cos_mul_cexp`, and the phase form
+  `∫₀^{2π} e^{i(nθ − z sin θ)} dθ = 2π J_n(z)` (`Complex.integral_exp_mul_sub_mul_sin_mul_I`).
+  At order zero these give Bessel's integral for `J₀`: `∫_{-π}^{π} e^{i a cos θ} dθ = 2 π J_0(a)`
   (`Complex.integral_exp_mul_cos_mul_I`) and `J_0(a) = (2π)⁻¹ ∫_0^{2π} e^{i a cos θ} dθ`
   (`Complex.besselJ_zero_left_eq_integral`), DLMF 10.9.1 at `n = 0`. The right side is the
   average of the plane wave `e^{i a cos φ}` over all directions.
@@ -46,7 +52,11 @@ This file develops the power series, full-period circle integrals and polar plan
 ## Main results
 
 * `Complex.hasSum_besselJ`, `Complex.hasSum_besselJ_natCast`, `Complex.hasSum_besselJ_zero_left`
-* `Complex.integral_exp_I_mul_cos_mul_exp`, `Complex.integral_zero_two_pi_exp_I_mul_cos_mul_exp`
+* `Complex.besselJEntire`, `Complex.hasSum_besselJEntire`, `Complex.differentiable_besselJEntire`,
+  `Complex.hasDerivAt_besselJEntire`, `Complex.besselJEntire_eq_mul_sub_mul`,
+  `Complex.besselJ_eq_cpow_mul_besselJEntire`
+* `Complex.integral_exp_I_mul_cos_mul_exp`, `Complex.integral_zero_two_pi_exp_I_mul_cos_mul_exp`,
+  `Complex.integral_exp_mul_sub_mul_sin_mul_I`
 * `Complex.integral_exp_mul_cos_mul_I`, `Complex.besselJ_zero_left_eq_integral`
 * `Complex.integral_exp_re_mul_mul_I_mul_eq_integral_besselJ`
 
@@ -74,41 +84,8 @@ including `z = 0` and the nonpositive integer poles of `Γ(j + ν + 1)` (DLMF 10
 theorem hasSum_besselJ (ν z : ℂ) :
     HasSum (fun j : ℕ => (-1) ^ j * (z / 2) ^ (2 * j + ν) / (j ! * Gamma (j + ν + 1)))
       (besselJ ν z) := by
-  rcases eq_or_ne z 0 with rfl | hz
-  · rw [besselJ_zero]
-    split_ifs with hν
-    · subst hν
-      convert hasSum_ite_eq 0 (1 : ℂ) using 1
-      ext j
-      rcases Nat.eq_zero_or_pos j with rfl | hj
-      · simp
-      · have hj0 : 2 * (j : ℂ) ≠ 0 := mul_ne_zero two_ne_zero (Nat.cast_ne_zero.mpr hj.ne')
-        simp [hj.ne', zero_cpow hj0]
-    · convert hasSum_zero with j
-      rw [zero_div]
-      by_cases h : 2 * (j : ℂ) + ν = 0
-      · have hj0 : j ≠ 0 := by
-          rintro rfl
-          exact hν (by simpa using h)
-        have hj : (j : ℂ) + ν + 1 = -((j - 1 : ℕ) : ℂ) := by
-          have h1 : 1 ≤ j := Nat.one_le_iff_ne_zero.mpr hj0
-          have h2 : ((j - 1 : ℕ) : ℂ) = (j : ℂ) - 1 := by simp [Nat.cast_sub h1]
-          rw [h2]
-          linear_combination h
-        simp [hj, Gamma_neg_nat_eq_zero]
-      · simp [zero_cpow h]
-  · have hz2 : z / 2 ≠ 0 := div_ne_zero hz two_ne_zero
-    have hcast (j : ℕ) : 2 * (j : ℂ) + ν = ν + ((2 * j : ℕ) : ℂ) := by
-      push_cast
-      ring
-    have hadd (j : ℕ) : (j : ℂ) + ν + 1 = ν + 1 + j := by ring
-    rw [besselJ_def]
-    convert (hasSum_regularizedHGFun (a := 0) (b := {ν + 1}) (by simp) (-(z / 2) ^ 2)).mul_left
-      ((z / 2) ^ ν) using 2 with j
-    have hneg : (-(z / 2) ^ 2) ^ j = (-1) ^ j * (z / 2) ^ (2 * j) := by
-      rw [neg_eq_neg_one_mul, mul_pow, ← pow_mul]
-    rw [regularizedHGFunCoeff_zero_singleton, hcast, cpow_add _ _ hz2, cpow_natCast, hneg, hadd]
-    ring
+  simpa [besselJ_def, neg_one_mul] using
+    hasSum_cpow_mul_regularizedHGFun_zero_singleton (-1) ν (z / 2)
 
 /-- For a natural order `n`, `J_n(z)` is the sum of its power series
 `∑ⱼ (-1)^j (z / 2)^(2 j + n) / (j! (j + n)!)` at every `z ∈ ℂ`. -/
@@ -123,6 +100,65 @@ theorem hasSum_besselJ_zero_left (z : ℂ) :
     HasSum (fun j : ℕ => (-1) ^ j * (z / 2) ^ (2 * j) / (j ! : ℂ) ^ 2)
       (besselJ 0 z) := by
   simpa only [Nat.cast_zero, add_zero, sq] using hasSum_besselJ_natCast 0 z
+
+/-- The entire function `E_m(y) = ∑ₖ (-y/4)ᵏ / (2ᵐ k! Γ(m + k + 1))`, that is
+`2⁻ᵐ ₀𝐅₁(; m + 1; -y/4)`, with `J_m(u) = uᵐ E_m(u²)` (`Complex.besselJ_eq_cpow_mul_besselJEntire`).
+Unlike `J_m`, it is entire in its argument for every complex order `m`. -/
+def besselJEntire (m y : ℂ) : ℂ :=
+  regularizedHGFun 0 {m + 1} (-y / 4) / 2 ^ m
+
+/-- `E_m(y)` is `2⁻ᵐ ₀𝐅₁(; m + 1; -y/4)`. -/
+theorem besselJEntire_def (m y : ℂ) :
+    besselJEntire m y = regularizedHGFun 0 {m + 1} (-y / 4) / 2 ^ m :=
+  (rfl)
+
+/-- The power series `E_m(y) = ∑ₖ (-y/4)ᵏ / (2ᵐ k! Γ(m + k + 1))`, which converges at every `y`,
+including at the poles of `Γ(m + k + 1)`, where the term vanishes. -/
+theorem hasSum_besselJEntire (m y : ℂ) :
+    HasSum (fun k : ℕ => (-y / 4) ^ k / (2 ^ m * k ! * Gamma (m + k + 1)))
+      (besselJEntire m y) := by
+  refine ((hasSum_regularizedHGFun (a := 0) (b := {m + 1}) (by simp) (-y / 4)).div_const
+    (2 ^ m)).congr_fun fun k => ?_
+  rw [regularizedHGFunCoeff_zero_singleton, add_right_comm]
+  ring
+
+/-- `E_m` is an entire function of its argument. -/
+theorem differentiable_besselJEntire (m : ℂ) : Differentiable ℂ (besselJEntire m) :=
+  ((differentiable_regularizedHGFun_of_card_le (by simp)).comp
+    (differentiable_id.neg.div_const 4)).div_const _
+
+/-- The derivative of `E_m` is `-E_{m+1}/2`. -/
+theorem hasDerivAt_besselJEntire (m y : ℂ) :
+    HasDerivAt (besselJEntire m) (-besselJEntire (m + 1) y / 2) y := by
+  have hfun : besselJEntire m = fun y => regularizedHGFun 0 {m + 1} (-y / 4) / 2 ^ m :=
+    funext (besselJEntire_def m)
+  have h2 : (2 : ℂ) ^ m ≠ 0 := by simp [cpow_eq_zero_iff]
+  rw [hfun]
+  refine (((hasDerivAt_regularizedHGFun_zero_singleton (m + 1) (-y / 4)).comp y
+    ((hasDerivAt_id y).neg.div_const 4)).div_const (2 ^ m)).congr_deriv ?_
+  rw [besselJEntire_def, cpow_add _ _ two_ne_zero, cpow_one]
+  field_simp
+  ring
+
+/-- The three-term recurrence of the entire Bessel function:
+`E_ν(y) = 2 (ν + 1) E_{ν+1}(y) - y E_{ν+2}(y)`. -/
+theorem besselJEntire_eq_mul_sub_mul (ν y : ℂ) :
+    besselJEntire ν y = 2 * (ν + 1) * besselJEntire (ν + 1) y - y * besselJEntire (ν + 2) y := by
+  have h2 : (2 : ℂ) ^ ν ≠ 0 := by simp [cpow_eq_zero_iff]
+  rw [besselJEntire_def, besselJEntire_def, besselJEntire_def, cpow_add _ _ two_ne_zero,
+    cpow_add _ _ two_ne_zero, cpow_one, cpow_ofNat, show ν + 2 + 1 = ν + 1 + 2 by ring,
+    regularizedHGFun_zero_singleton_eq_mul_add_mul (ν + 1) (-y / 4)]
+  field_simp
+  ring
+
+/-- `J_m(u) = uᵐ E_m(u²)` for every complex order `m` and every complex `u`. -/
+theorem besselJ_eq_cpow_mul_besselJEntire (m u : ℂ) :
+    besselJ m u = u ^ m * besselJEntire m (u ^ 2) := by
+  have h2 : (2 : ℂ) ^ m ≠ 0 := by simp [cpow_eq_zero_iff]
+  have hu : u ^ m = 2 ^ m * (u / 2) ^ m := by
+    rw [← ofNat_mul_cpow, mul_div_cancel₀ _ two_ne_zero]
+  rw [besselJ_def, besselJEntire_def, hu, show -u ^ 2 / 4 = -(u / 2) ^ 2 by ring]
+  field_simp
 
 /-! ### Circle-integral representations -/
 
@@ -164,6 +200,43 @@ theorem integral_zero_two_pi_exp_I_mul_cos_mul_exp (z : ℂ) (n : ℤ) :
   have hshift := hper.intervalIntegral_add_eq 0 (-π)
   rw [zero_add, hpi, integral_exp_I_mul_cos_mul_exp] at hshift
   exact hshift
+
+/-- **Bessel's integral in phase form.** For every integer order `n` and complex argument `z`,
+`∫₀^{2π} e^{i(nθ − z sin θ)} dθ = 2π J_n(z)`. It follows from
+`∫_{−π}^{π} e^{iz cos θ} e^{inθ} dθ = 2π iⁿ J_n(z)` by the shift `θ ↦ θ + π/2`. -/
+theorem integral_exp_mul_sub_mul_sin_mul_I (n : ℤ) (z : ℂ) :
+    ∫ θ in (0 : ℝ)..2 * π, exp ((n * θ - z * Real.sin θ) * I) = 2 * π * besselJ n z := by
+  have hper : Function.Periodic (fun θ : ℝ => exp ((n * θ - z * Real.sin θ) * I)) (2 * π) :=
+    fun θ => by
+      have h : ((n : ℂ) * ((θ + 2 * π : ℝ) : ℂ) - z * Real.sin (θ + 2 * π)) * I =
+          (n * θ - z * Real.sin θ) * I + n * (2 * π * I) := by
+        rw [Real.sin_add_two_pi]
+        push_cast
+        ring
+      simp only [h, exp_add, exp_int_mul_two_pi_mul_I, mul_one]
+  -- At `θ + π/2` the Hansen–Bessel integrand is `iⁿ` times the phase integrand at `θ`.
+  have hshift (θ : ℝ) : exp (I * z * Real.cos (θ + π / 2)) * exp (n * ((θ + π / 2 : ℝ)) * I) =
+      I ^ n * exp ((n * θ - z * Real.sin θ) * I) := by
+    have hI : exp (n * ((π / 2 : ℝ) : ℂ) * I) = I ^ n := by
+      rw [mul_assoc, exp_intCast_mul, ofReal_div, ofReal_ofNat, exp_pi_div_two_mul_I]
+    rw [Real.cos_add_pi_div_two, ← hI, ← exp_add, ← exp_add]
+    congr 1
+    push_cast
+    ring
+  -- The shift by `π/2` maps `[−3π/2, π/2]` onto `[−π, π]`.
+  have hlo : -(3 * π / 2) + π / 2 = -π := by ring
+  have hhi : π / 2 + π / 2 = π := by ring
+  have h := intervalIntegral.integral_comp_add_right
+    (fun θ : ℝ => exp (I * z * Real.cos θ) * exp (n * θ * I)) (π / 2) (a := -(3 * π / 2))
+    (b := π / 2)
+  rw [hlo, hhi, integral_exp_I_mul_cos_mul_exp] at h
+  simp only [hshift, intervalIntegral.integral_const_mul] at h
+  -- By periodicity, the integral over `[0, 2π]` equals the one over `[−3π/2, π/2]`.
+  have hend : -(3 * π / 2) + 2 * π = π / 2 := by ring
+  have hp := hper.intervalIntegral_add_eq 0 (-(3 * π / 2))
+  rw [zero_add, hend] at hp
+  rw [hp]
+  exact mul_left_cancel₀ (zpow_ne_zero n I_ne_zero) (by rw [h]; ring)
 
 /-- **Bessel's integral for `J₀`, symmetric form.** For every complex `a`,
 `∫_{-π}^{π} e^{i a cos θ} dθ = 2π J₀(a)`. -/

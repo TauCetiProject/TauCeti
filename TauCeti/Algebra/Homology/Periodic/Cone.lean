@@ -53,17 +53,17 @@ noncomputable def coneProjection (f : X ⟶ Y) : homotopyCofiber f ⟶ X⟦(1 : 
     (fun i => by
       -- Rebuild the hom-group operations at the unfolded cone and shift components: the
       -- automatically inserted group instances otherwise retain the dependent complex wrappers.
-      change homotopyCofiber.fstX f i (i + ((1 : ℤ) : ZMod n)) (by simp) ≫
+      change homotopyCofiber.d f i (i + 1) ≫
+          homotopyCofiber.fstX f (i + 1) (i + 1 + ((1 : ℤ) : ZMod n)) (by simp) =
+        homotopyCofiber.fstX f i (i + ((1 : ℤ) : ZMod n)) (by simp) ≫
           ((1 : ℤ).negOnePow • X.d (i + ((1 : ℤ) : ZMod n))
-            (i + 1 + ((1 : ℤ) : ZMod n))) =
-        homotopyCofiber.d f i (i + 1) ≫
-          homotopyCofiber.fstX f (i + 1) (i + 1 + ((1 : ℤ) : ZMod n)) (by simp)
+            (i + 1 + ((1 : ℤ) : ZMod n)))
       generalize_proofs
       generalize hOne : ((1 : ℤ) : ZMod n) = a at *
       have ha : a = 1 := hOne.symm.trans Int.cast_one
       clear hOne
       subst a
-      simpa using (homotopyCofiber.d_fstX f i (i + 1) (i + 1 + 1) rfl rfl).symm)
+      simpa using homotopyCofiber.d_fstX f i (i + 1) (i + 1 + 1) rfl rfl)
 
 /-- The projection in degree `i` is Mathlib's first cone projection. -/
 @[simp]

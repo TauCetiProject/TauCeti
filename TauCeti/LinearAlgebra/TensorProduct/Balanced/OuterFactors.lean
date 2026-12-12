@@ -53,7 +53,7 @@ private def extractOuterFactors :
       induction y using TensorProduct.inductionOn with
       | tmul n p =>
         simp only [TensorProduct.curry_apply, TensorProduct.smul_tmul',
-          LinearMap.comp_apply, LinearEquiv.coe_coe,
+          LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           TensorProduct.tensorTensorTensorComm_tmul, TensorProduct.map_tmul,
           mkQ_tmul, LinearMap.id_apply, balance]
       | add y y' hy hy' => simp_all only [smul_add, map_add]
@@ -68,7 +68,7 @@ private def insertOuterFactors :
     intro a m n
     apply TensorProduct.ext'
     intro l p
-    simp only [TensorProduct.curry_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [TensorProduct.curry_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       TensorProduct.tensorTensorTensorComm_tmul, mkQ_tmul]
     simpa only [TensorProduct.smul_tmul'] using
       balance k A a (m ⊗ₜ[k] l) (n ⊗ₜ[k] p))

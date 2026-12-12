@@ -185,7 +185,8 @@ theorem tangentSpaceCastModel_lie (v w : GroupLieAlgebra 𝓘(ℝ, R3) Nil) :
     simp [L, u]
     ring
   rw [hfun, mvfderiv_comp_apply_of_differentiableAt (by fun_prop)
-      (contMDiff_toProd.mdifferentiableAt one_ne_zero), mvfderiv_apply_eq_mfderiv_apply,
+      (contMDiff_toProd.mdifferentiableAt one_ne_zero),
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
     mfderiv_toProd_apply, fderiv_const_add, L.fderiv]
   simp [L, u']
   ring
@@ -337,7 +338,7 @@ theorem coadjointRepresentation_comp_lieAlgebraEquiv (p : Nil) (ν : Dual ℝ (h
   refine LinearMap.ext fun v ↦ ?_
   simp only [Lie.coadjointRepresentation_apply, LinearMap.comp_apply,
     HeisenbergGroup.coadjointRepresentation_apply_apply, ← map_inv]
-  rw [← Lie.adjointRepresentation_apply, LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv,
+  rw [← Lie.adjointRepresentation_apply, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
     lieAlgebraEquiv_adjointRepresentation]
 
 /-! ### Coadjoint orbits -/

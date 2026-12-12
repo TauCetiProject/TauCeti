@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Over
 import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 
 /-!
 # The ideal sheaf of an effective Cartier divisor is invertible
@@ -209,6 +210,37 @@ theorem bijective_smul_map_sectionMk {U : X.affineOpens} {a : Γ(X, U)}
   simp only [hmap]
   exact I.bijective_smul_sectionMk_of_forall_ideal_eq_span h.1 h.2
 
+/-- If the ideal sheaf `I` is generated on an affine open `U` by a nonzerodivisor `a`, then
+multiplication by `a` is a bijection from `Γ(X, U)` onto the sections of `I` over `U`. -/
+theorem bijective_smul_sectionMk {U : X.affineOpens} {a : Γ(X, U)}
+    (ha : IsSMulRegular Γ(X, U) a) (hIa : I.ideal U = Ideal.span {a}) :
+    Function.Bijective fun r : Γ(X, U) ↦
+      r • I.sectionMk a (I.mem_sections_of_ideal_eq_span hIa) := by
+  have hi : homOfLE (le_rfl : U.val ≤ U.val) = 𝟙 U.val := homOfLE_refl le_rfl
+  have hmap : I.sheaf.presheaf.map (homOfLE (le_rfl : U.val ≤ U.val)).op
+      (I.sectionMk a (I.mem_sections_of_ideal_eq_span hIa)) =
+      I.sectionMk a (I.mem_sections_of_ideal_eq_span hIa) := by
+    rw [hi, op_id]
+    exact ConcreteCategory.congr_hom (I.sheaf.presheaf.map_id (op U.val)) _
+  have h := I.bijective_smul_map_sectionMk ha hIa (V := U.val) le_rfl
+  simpa only [hmap] using h
+
+/-- Under an isomorphism `e : I.sheaf ≅ L`, a nonzerodivisor `a` generating `I` on an affine
+open `U` maps to a frame of `L` over `U`. -/
+theorem bijective_smul_hom_app_sectionMk {L : X.Modules} (e : I.sheaf ≅ L)
+    (U : X.affineOpens) {a : Γ(X, U)} (ha : IsSMulRegular Γ(X, U) a)
+    (hIa : I.ideal U = Ideal.span {a}) :
+    Function.Bijective fun r : Γ(X, U) ↦
+      r • e.hom.app U.val (I.sectionMk a (I.mem_sections_of_ideal_eq_span hIa)) := by
+  have hc : (fun r : Γ(X, U) ↦
+        r • e.hom.app U.val (I.sectionMk a (I.mem_sections_of_ideal_eq_span hIa))) =
+      e.hom.app U.val ∘ (fun r : Γ(X, U) ↦
+        r • I.sectionMk a (I.mem_sections_of_ideal_eq_span hIa)) :=
+    funext fun r ↦ (Scheme.Modules.Hom.app_smul e.hom r _).symm
+  rw [hc]
+  exact (ConcreteCategory.bijective_of_isIso (e.hom.app U.val)).comp
+    (I.bijective_smul_sectionMk ha hIa)
+
 /-- If the ideal sheaf `I` is generated on an affine open `U` by a nonzerodivisor `a`, then `a` is a
 global basis of `I` over `U`: multiplication by `a` is an isomorphism `𝒪_U ≅ I|_U`. -/
 def unitOverIsoOfIdealEqSpan {U : X.affineOpens} {a : Γ(X, U)}
@@ -239,9 +271,8 @@ lemma sheafι_app_unitOverIsoOfIdealEqSpan_hom {U : X.affineOpens} {a : Γ(X, U)
       X.presheaf.map (homOfLE hVU).op a * r := by
   unfold unitOverIsoOfIdealEqSpan
   rw [asIso_hom]
-  -- As in `unitOverIsoOfIdealEqSpan`, the slice's instances differ syntactically from `rw`'s.
-  erw [TauCeti.SheafOfModules.unitHomEquiv_symm_val_app,
-    SheafOfModules.overSectionsEquiv_symm_apply_eval]
+  -- The slice's coefficient sheaf is elaborated through `TopCat.Sheaf`.
+  erw [TauCeti.SheafOfModules.unitHomEquiv_symm_overSectionsEquiv_symm_val_app]
   refine (Scheme.Modules.Hom.app_smul I.sheafι r _).trans ?_
   erw [sheafι_app_map, sheafι_app_sectionMk]
   exact mul_comm r _

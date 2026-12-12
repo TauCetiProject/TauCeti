@@ -161,12 +161,10 @@ noncomputable def liftEquiv (e : C ≌ C) (σ : AddAut G) :
       {f : SplitK0 C →+ G // ∀ x, f (mapEquiv e x) = σ (f x)} where
   toFun a := ⟨a.lift, a.lift_mapEquiv⟩
   invFun f :=
-    { toAdditiveInvariant := SplitK0.liftEquiv.symm f.val
+    { toAdditiveInvariant := SplitK0.lift.symm f.val
       map_shift := fun X => by simpa using f.property (of X) }
   left_inv a := by ext X; simp
-  right_inv f :=
-    Subtype.ext
-      (SplitK0.lift_unique _ f.val fun X => (SplitK0.liftEquiv_symm_apply_obj f.val X).symm).symm
+  right_inv f := Subtype.ext (SplitK0.lift.apply_symm_apply f.val)
 
 @[simp]
 lemma liftEquiv_apply (a : ShiftInvariant C e σ) :
@@ -177,7 +175,7 @@ lemma liftEquiv_apply (a : ShiftInvariant C e σ) :
 lemma liftEquiv_symm_apply_obj
     (f : {f : SplitK0 C →+ G // ∀ x, f (mapEquiv e x) = σ (f x)}) (X : C) :
     ((liftEquiv e σ).symm f).obj X = f.val (of X) :=
-  SplitK0.liftEquiv_symm_apply_obj f.val X
+  SplitK0.lift_symm_apply_obj f.val X
 
 end ShiftInvariant
 
@@ -260,13 +258,10 @@ noncomputable def liftEquiv (e : A ≌ A) [e.functor.Additive] (σ : AddAut G) :
       {f : AbelianK0 A →+ G // ∀ x, f (mapEquiv e x) = σ (f x)} where
   toFun a := ⟨a.lift, a.lift_mapEquiv⟩
   invFun f :=
-    { toAdditiveInvariant := AbelianK0.liftEquiv.symm f.val
+    { toAdditiveInvariant := AbelianK0.lift.symm f.val
       map_shift := fun X => by simpa using f.property (of X) }
   left_inv a := by ext X; simp
-  right_inv f :=
-    Subtype.ext
-      (AbelianK0.lift_unique _ f.val fun X =>
-        (AbelianK0.liftEquiv_symm_apply_obj f.val X).symm).symm
+  right_inv f := Subtype.ext (AbelianK0.lift.apply_symm_apply f.val)
 
 @[simp]
 lemma liftEquiv_apply (a : ShiftInvariant A e σ) :
@@ -277,7 +272,7 @@ lemma liftEquiv_apply (a : ShiftInvariant A e σ) :
 lemma liftEquiv_symm_apply_obj
     (f : {f : AbelianK0 A →+ G // ∀ x, f (mapEquiv e x) = σ (f x)}) (X : A) :
     ((liftEquiv e σ).symm f).obj X = f.val (of X) :=
-  AbelianK0.liftEquiv_symm_apply_obj f.val X
+  AbelianK0.lift_symm_apply_obj f.val X
 
 end ShiftInvariant
 
@@ -404,12 +399,10 @@ noncomputable def liftEquiv (σ : AddAut G) :
       {f : ExactK0 E.toExactStructure →+ G // ∀ x, f (E.shiftEquiv x) = σ (f x)} where
   toFun a := ⟨a.lift, a.lift_shiftEquiv⟩
   invFun f :=
-    { toAdditiveInvariant := ExactK0.liftEquiv.symm f.val
+    { toAdditiveInvariant := ExactK0.lift.symm f.val
       map_shift := fun X => by simpa using f.property (ExactK0.of X) }
   left_inv a := by ext X; simp
-  right_inv f :=
-    Subtype.ext
-      (ExactK0.lift_unique _ f.val fun X => (ExactK0.liftEquiv_symm_apply_obj f.val X).symm).symm
+  right_inv f := Subtype.ext (ExactK0.lift.apply_symm_apply f.val)
 
 @[simp]
 lemma liftEquiv_apply (a : ShiftInvariant E σ) :
@@ -421,7 +414,7 @@ lemma liftEquiv_symm_apply_obj
     (f : {f : ExactK0 E.toExactStructure →+ G //
       ∀ x, f (E.shiftEquiv x) = σ (f x)}) (X : C) :
     ((liftEquiv σ).symm f).obj X = f.val (ExactK0.of X) :=
-  ExactK0.liftEquiv_symm_apply_obj f.val X
+  ExactK0.lift_symm_apply_obj f.val X
 
 end ShiftInvariant
 
@@ -696,13 +689,10 @@ noncomputable def liftEquiv (e : C ≌ C) [e.functor.CommShift ℤ] [e.functor.I
       {f : TriangulatedK0 C →+ G // ∀ x, f (mapEquiv e x) = σ (f x)} where
   toFun a := ⟨a.lift, a.lift_mapEquiv⟩
   invFun f :=
-    { toAdditiveInvariant := TriangulatedK0.liftEquiv.symm f.val
+    { toAdditiveInvariant := TriangulatedK0.lift.symm f.val
       map_shift := fun X => by simpa using f.property (of X) }
   left_inv a := by ext X; simp
-  right_inv f :=
-    Subtype.ext
-      (TriangulatedK0.lift_unique _ f.val fun X =>
-        (TriangulatedK0.liftEquiv_symm_apply_obj f.val X).symm).symm
+  right_inv f := Subtype.ext (TriangulatedK0.lift.apply_symm_apply f.val)
 
 @[simp]
 lemma liftEquiv_apply (a : ShiftInvariant C e σ) :
@@ -713,7 +703,7 @@ lemma liftEquiv_apply (a : ShiftInvariant C e σ) :
 lemma liftEquiv_symm_apply_obj
     (f : {f : TriangulatedK0 C →+ G // ∀ x, f (mapEquiv e x) = σ (f x)}) (X : C) :
     ((liftEquiv e σ).symm f).obj X = f.val (of X) :=
-  TriangulatedK0.liftEquiv_symm_apply_obj f.val X
+  TriangulatedK0.lift_symm_apply_obj f.val X
 
 end ShiftInvariant
 

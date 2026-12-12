@@ -63,6 +63,7 @@ noncomputable def tensorLinearYonedaObjIso :
 /-- On pure tensors, the Hom-complex comparison is evaluation followed by tensoring. -/
 @[simp]
 theorem tensorLinearYonedaObjIso_hom_f_tmul (i : α) (t : T) (f : C.X i ⟶ N) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, CategoryTheory.linearYoneda_obj_obj_carrier]
     ModuleCat.Hom.hom (A := T ⊗ (C.linearYonedaObj R N).X i)
         ((C.tensorLinearYonedaObjIso T N).hom.f i) (t ⊗ₜ[R] f) =
       f ≫ ModuleCat.ofHom (TensorProduct.mk R T N t) := by
@@ -94,7 +95,8 @@ theorem tensorLinearYonedaObjIso_naturality {N' : ModuleCat.{u} R} (g : N ⟶ N'
     (C.linearYonedaObjMap R (T ◁ g)).f i
       ((C.tensorLinearYonedaObjIso T N).hom.f i (t ⊗ₜ[R] f))
   simp only [Functor.mapHomologicalComplex_obj_X, curriedTensor_obj_obj,
-    linearYonedaObjMap_f_hom_apply, tensorLinearYonedaObjIso_hom_f_tmul]
+    linearYonedaObjMap_f_hom_apply]
+  simp only [linearYonedaObj_X, linearYoneda_obj_obj_carrier, tensorLinearYonedaObjIso_hom_f_tmul]
   apply ModuleCat.hom_ext (M := C.X i) (N := T ⊗ N')
   ext x
   rfl

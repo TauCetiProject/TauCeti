@@ -5,22 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Determinant.DirectSum
+public import TauCeti.LinearAlgebra.Determinant.DirectSum.LinearMap
 public import TauCeti.LinearAlgebra.Determinant.Dual
 public import TauCeti.LinearAlgebra.Determinant.Pi.Basic
 public import TauCeti.LinearAlgebra.Pi.Map
 public import TauCeti.LinearAlgebra.Pi.Prod
 
 /-!
-# Determinant lines of finite families of maps of even index
+# Determinant lines of finite families of maps
 
 The determinant line of a linear map `f : M → N` with finite-dimensional kernel and cokernel is
 `det f = det (ker f) ⊗ (det (coker f))^*`. For two maps the direct sum isomorphism
 `det (f ⊕ g) ≃ det f ⊗ det g` (`LinearMap.detLineProdMapEquiv`) carries a Koszul sign, and
 exchanging `f` and `g` costs `(-1) ^ (ind f * ind g)`
-(`LinearMap.detLineProdMapEquiv_detLineCongr_prodComm`). So when every index is even the
-determinant line of a finite family of maps should not depend on an ordering of the family. This
-file constructs that order-free isomorphism.
+(`LinearMap.detLineProdMapEquiv_detLineCongr_prodComm`). This file constructs the isomorphism
+`det (piMap f) ≃ ⨂ᵢ det (f i)` for a finite family of maps, ordered by an enumeration of the
+family, and computes how it depends on that enumeration; when every index is even it does not.
 
 Through the pairing `det (V^*) ≃ (det V)^*` (`TauCeti.detLineDualEquiv`) and the product
 isomorphism `det U ⊗ det W ≃ det (U × W)` (`TauCeti.detLineProdEquiv`), the determinant line of
@@ -36,26 +36,34 @@ product of the duals, so
 
 `ker (piMap f) × (coker (piMap f))^* ≃ ∀ i, ker (f i) × (coker (f i))^*`
 
-(`LinearMap.piKerProdDualEquiv`). When every `f i` has even index, every factor on the right is
-even-dimensional, and the determinant line of the product is the tensor product of the
-determinant lines of its factors over the unordered index set (`TauCeti.detLinePiEquiv`). This
-gives the **determinant line of a coordinatewise map of even index**
+(`LinearMap.piKerProdDualEquiv`). For an enumeration `e` of the index set, the ordered determinant
+isomorphism of this product (`TauCeti.detLinePiOrderedEquiv`) gives the **ordered determinant line
+of a coordinatewise map**
 
-`det (piMap f) ≃ ⨂ᵢ det (f i)` (`LinearMap.detLinePiMapEquiv`),
+`det (piMap f) ≃ ⨂ᵢ det (f i)` (`LinearMap.detLinePiMapOrderedEquiv`),
 
-with the unordered tensor product `PiTensorProduct`. It is the permutation law of determinant
-lines for maps of even index: on pure tensors, after `det (piMap f) ≃ det (ker × coker^*)`, its
-inverse is the exterior product of the images of the factors, taken in the order of any
-enumeration of the index set (`LinearMap.coe_detLineEquivProdDual_detLinePiMapEquiv_symm_tprod`).
-For bijective maps it sends the canonical generator `1` of `det (piMap f)` to the tensor product
-of the canonical generators of the `det (f i)`
-(`LinearMap.detLinePiMapEquiv_detLineEquivOfBijective_symm_one`), so orientations of invertible
-operators multiply.
+with the unordered tensor product `PiTensorProduct`. On pure tensors, after
+`det (piMap f) ≃ det (ker × coker^*)`, its inverse is the exterior product of the images of the
+factors in the order of `e`
+(`LinearMap.coe_detLineEquivProdDual_detLinePiMapOrderedEquiv_symm_tprod`). Listing the maps in
+another order multiplies it by the Koszul sign of the parities of their indices
+(`LinearMap.detLinePiMapOrderedEquiv_perm_trans`). For bijective maps it sends the canonical
+generator `1` of `det (piMap f)` to the tensor product of the canonical generators of the
+`det (f i)` (`LinearMap.detLinePiMapOrderedEquiv_detLineEquivOfBijective_symm_one`), so
+orientations of invertible operators multiply.
+
+When every `f i` has even index, every factor `ker (f i) × (coker (f i))^*` is even-dimensional,
+and the determinant line of the product is the tensor product of the determinant lines of its
+factors over the unordered index set (`TauCeti.detLinePiEquiv`). This gives the **determinant line
+of a coordinatewise map of even index** `LinearMap.detLinePiMapEquiv`, which is the ordered
+isomorphism of every enumeration (`LinearMap.detLinePiMapEquiv_eq_detLinePiMapOrderedEquiv`).
 
 In Taubes's count of pseudoholomorphic curves with point constraints, each component `C` of a
 configuration carries a normal operator together with evaluation at the constraint points on
 `C`; these operators have even index, and the configuration is an unordered set of components.
 This isomorphism orients the product of their determinant lines without ordering the components.
+For operators of arbitrary index, such as those on the pieces of a broken trajectory, the ordered
+isomorphism orients the product once the pieces are ordered.
 
 ## Main declarations
 
@@ -63,11 +71,18 @@ This isomorphism orients the product of their determinant lines without ordering
   `LinearMap.coe_detLineEquivProdDual_tmul`.
 * `LinearMap.piKerProdDualEquiv`: `∀ i, ker (f i) × (coker (f i))^* ≃
   ker (piMap f) × (coker (piMap f))^*`.
-* `LinearMap.detLinePiMapEquiv`: for maps of even index, `det (piMap f) ≃ ⨂ᵢ det (f i)`.
-* `LinearMap.coe_detLineEquivProdDual_detLinePiMapEquiv_symm_tprod`: the permutation law, its
-  inverse on pure tensors as an exterior product in the order of any enumeration.
-* `LinearMap.detLinePiMapEquiv_detLineEquivOfBijective_symm_one`: compatibility with the canonical
-  generators of bijective maps.
+* `LinearMap.detLinePiMapOrderedEquiv`: for an enumeration `e` of the index set,
+  `det (piMap f) ≃ ⨂ᵢ det (f i)`.
+* `LinearMap.detLinePiMapOrderedEquiv_perm_trans`: reordering the maps by `σ` multiplies it by the
+  Koszul sign of `σ` on the parities of the indices.
+* `LinearMap.detLinePiMapOrderedEquiv_detLineEquivOfBijective_symm_one`: compatibility with the
+  canonical generators of bijective maps.
+* `LinearMap.detLinePiMapEquiv`: for maps of even index, the order-free isomorphism
+  `det (piMap f) ≃ ⨂ᵢ det (f i)`, equal to the ordered one of every enumeration
+  (`LinearMap.detLinePiMapEquiv_eq_detLinePiMapOrderedEquiv`).
+* `LinearMap.coe_detLineEquivProdDual_detLinePiMapEquiv_symm_tprod`: the permutation law for maps
+  of even index, its inverse on pure tensors as an exterior product in the order of any
+  enumeration.
 
 ## References
 
@@ -176,6 +191,76 @@ variable {K : Type*} [Field K] {ι : Type*} [Fintype ι] [DecidableEq ι] {M N :
   (f : ∀ i, M i →ₗ[K] N i)
 
 variable [∀ i, FiniteDimensional K (ker (f i))] [∀ i, FiniteDimensional K (N i ⧸ range (f i))]
+  {n : ℕ}
+
+/-- **The ordered determinant line of a coordinatewise map.** Let `f i : M i → N i` be a finite
+family of maps with finite-dimensional kernels and cokernels, and `e : Fin n ≃ ι` an enumeration of
+the index set. Then the determinant line of `piMap f` is the tensor product of the determinant
+lines of the `f i`: `det (piMap f) ≃ ⨂ᵢ det (f i)`. It is assembled from
+`det (f i) ≃ det (ker × coker^*)` (`LinearMap.detLineEquivProdDual`), the ordered determinant
+isomorphism of products (`TauCeti.detLinePiOrderedEquiv`) and the splitting
+`LinearMap.piKerProdDualEquiv`. Its inverse on pure tensors is
+`LinearMap.coe_detLineEquivProdDual_detLinePiMapOrderedEquiv_symm_tprod`; changing the enumeration
+changes it by a Koszul sign (`LinearMap.detLinePiMapOrderedEquiv_perm_trans`). -/
+def detLinePiMapOrderedEquiv (e : Fin n ≃ ι) : (piMap f).detLine ≃ₗ[K] ⨂[K] i, (f i).detLine :=
+  ((PiTensorProduct.congr fun i ↦ (f i).detLineEquivProdDual) ≪≫ₗ
+    TauCeti.detLinePiOrderedEquiv K _ e ≪≫ₗ
+    (piKerProdDualEquiv f).detLineCongr ≪≫ₗ (piMap f).detLineEquivProdDual.symm).symm
+
+/-- The inverse of `LinearMap.detLinePiMapOrderedEquiv` on a pure tensor `⨂ᵢ xᵢ`, after
+`det (piMap f) ≃ det (ker × coker^*)`: the image under `LinearMap.piKerProdDualEquiv` of the
+`TauCeti.detLinePiOrderedEquiv` image of the family of the `det (ker (f i) × coker (f i)^*)` images
+of the `xᵢ`. -/
+theorem detLineEquivProdDual_detLinePiMapOrderedEquiv_symm_tprod (e : Fin n ≃ ι)
+    (x : (i : ι) → (f i).detLine) :
+    (piMap f).detLineEquivProdDual ((detLinePiMapOrderedEquiv f e).symm (⨂ₜ[K] i, x i)) =
+      (piKerProdDualEquiv f).detLineCongr (TauCeti.detLinePiOrderedEquiv K _ e
+        (⨂ₜ[K] i, (f i).detLineEquivProdDual (x i))) := by
+  simp [detLinePiMapOrderedEquiv]
+
+/-- The inverse of `LinearMap.detLinePiMapOrderedEquiv` sends `⨂ᵢ xᵢ` to the element of
+`det (piMap f) ≃ det (ker × coker^*)` which, in the exterior algebra of
+`ker (piMap f) × (coker (piMap f))^*`, is the image under `LinearMap.piKerProdDualEquiv` of the
+exterior product of the images of the `det (ker (f i) × coker (f i)^*)` images of the `xᵢ` under
+the inclusions of the factors, taken in the order of `e`. -/
+theorem coe_detLineEquivProdDual_detLinePiMapOrderedEquiv_symm_tprod (e : Fin n ≃ ι)
+    (x : (i : ι) → (f i).detLine) :
+    ((piMap f).detLineEquivProdDual ((detLinePiMapOrderedEquiv f e).symm (⨂ₜ[K] i, x i)) :
+        ExteriorAlgebra K (ker (piMap f) × Dual K (((i : ι) → N i) ⧸ range (piMap f)))) =
+      ExteriorAlgebra.map (piKerProdDualEquiv f).toLinearMap
+        (List.ofFn fun k ↦ ExteriorAlgebra.map
+          (LinearMap.single K (fun i ↦ ker (f i) × Dual K (N i ⧸ range (f i))) (e k))
+          ((f (e k)).detLineEquivProdDual (x (e k)) : ExteriorAlgebra K _)).prod := by
+  rw [detLineEquivProdDual_detLinePiMapOrderedEquiv_symm_tprod, LinearEquiv.coe_detLineCongr,
+    TauCeti.coe_detLinePiOrderedEquiv_tprod]
+
+/-- **The permutation law of ordered determinant lines of maps.** Listing the maps in the order
+`e (σ 0), …, e (σ (n - 1))` instead of `e 0, …, e (n - 1)` multiplies the ordered determinant
+isomorphism by the Koszul sign `σ.koszulSign` of the numbers `dim ker (f i) + dim coker (f i)`,
+whose parities are those of the indices: the product of the signs `(-1) ^ (ind (f i) * ind (f j))`
+over the pairs of maps whose order `σ` reverses. -/
+theorem detLinePiMapOrderedEquiv_perm_trans (σ : Equiv.Perm (Fin n)) (e : Fin n ≃ ι)
+    (x : (piMap f).detLine) :
+    detLinePiMapOrderedEquiv f (σ.trans e) x =
+      ((σ.koszulSign fun k ↦
+          finrank K (ker (f (e k))) + finrank K (N (e k) ⧸ range (f (e k))) : ℤ) : K) •
+        detLinePiMapOrderedEquiv f e x := by
+  simp only [detLinePiMapOrderedEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
+    TauCeti.detLinePiOrderedEquiv_symm_perm_trans, finrank_ker_prod_dual, map_smul]
+
+/-- **Orientations of invertible maps multiply.** For bijective maps, the ordered isomorphism
+`LinearMap.detLinePiMapOrderedEquiv` sends the canonical generator of `det (piMap f)` to the tensor
+product of the canonical generators of the `det (f i)` (`LinearMap.detLineEquivOfBijective`),
+whatever the enumeration. -/
+theorem detLinePiMapOrderedEquiv_detLineEquivOfBijective_symm_one
+    (hf : ∀ i, Function.Bijective (f i)) (e : Fin n ≃ ι) :
+    detLinePiMapOrderedEquiv f e ((detLineEquivOfBijective (Function.Bijective.piMap hf)).symm 1) =
+      ⨂ₜ[K] i, (detLineEquivOfBijective (hf i)).symm 1 := by
+  rw [← LinearEquiv.eq_symm_apply]
+  refine (piMap f).detLineEquivProdDual.injective (Subtype.ext ?_)
+  rw [coe_detLineEquivProdDual_detLinePiMapOrderedEquiv_symm_tprod f e,
+    coe_detLineEquivProdDual_detLineEquivOfBijective_symm_one (piMap f) (.piMap hf)]
+  simp [coe_detLineEquivProdDual_detLineEquivOfBijective_symm_one]
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- If `dim ker (f i) + dim coker (f i)` is even, so is the dimension of the space
@@ -193,27 +278,23 @@ product of the determinant lines of the `f i` over the unordered index set:
 `det (piMap f) ≃ ⨂ᵢ det (f i)`. It is assembled from `det (f i) ≃ det (ker × coker^*)`
 (`LinearMap.detLineEquivProdDual`), the order-free isomorphism of determinant lines of products of
 even-dimensional spaces (`TauCeti.detLinePiEquiv`), and the splitting
-`LinearMap.piKerProdDualEquiv`. Its inverse on pure tensors is
-`LinearMap.coe_detLineEquivProdDual_detLinePiMapEquiv_symm_tprod`. -/
+`LinearMap.piKerProdDualEquiv`. It is the ordered isomorphism of every enumeration of the index set
+(`LinearMap.detLinePiMapEquiv_eq_detLinePiMapOrderedEquiv`). -/
 def detLinePiMapEquiv (h : ∀ i, Even (finrank K (ker (f i)) + finrank K (N i ⧸ range (f i)))) :
     (piMap f).detLine ≃ₗ[K] ⨂[K] i, (f i).detLine :=
   ((PiTensorProduct.congr fun i ↦ (f i).detLineEquivProdDual) ≪≫ₗ
     TauCeti.detLinePiEquiv K _ (even_finrank_ker_prod_dual f h) ≪≫ₗ
     (piKerProdDualEquiv f).detLineCongr ≪≫ₗ (piMap f).detLineEquivProdDual.symm).symm
 
-/-- The inverse of `LinearMap.detLinePiMapEquiv` on a pure tensor `⨂ᵢ xᵢ`, after
-`det (piMap f) ≃ det (ker × coker^*)`: the image under `LinearMap.piKerProdDualEquiv` of the
-`TauCeti.detLinePiEquiv` image of the family of the `det (ker (f i) × coker (f i)^*)` images of the
-`xᵢ`. -/
-theorem detLineEquivProdDual_detLinePiMapEquiv_symm_tprod
-    (h : ∀ i, Even (finrank K (ker (f i)) + finrank K (N i ⧸ range (f i))))
-    (x : (i : ι) → (f i).detLine) :
-    (piMap f).detLineEquivProdDual ((detLinePiMapEquiv f h).symm (⨂ₜ[K] i, x i)) =
-      (piKerProdDualEquiv f).detLineCongr (TauCeti.detLinePiEquiv K _
-        (even_finrank_ker_prod_dual f h) (⨂ₜ[K] i, (f i).detLineEquivProdDual (x i))) := by
-  simp [detLinePiMapEquiv]
+/-- For maps of even index, the order-free isomorphism `LinearMap.detLinePiMapEquiv` is the ordered
+determinant isomorphism of every enumeration of the index set. -/
+theorem detLinePiMapEquiv_eq_detLinePiMapOrderedEquiv
+    (h : ∀ i, Even (finrank K (ker (f i)) + finrank K (N i ⧸ range (f i)))) (e : Fin n ≃ ι) :
+    detLinePiMapEquiv f h = detLinePiMapOrderedEquiv f e := by
+  rw [detLinePiMapEquiv, detLinePiMapOrderedEquiv,
+    TauCeti.detLinePiEquiv_eq_detLinePiOrderedEquiv K _ _ e]
 
-/-- **The permutation law.** For maps of even index, the inverse of `LinearMap.detLinePiMapEquiv`
+/-- **The permutation law for maps of even index.** The inverse of `LinearMap.detLinePiMapEquiv`
 sends `⨂ᵢ xᵢ` to the element of `det (piMap f) ≃ det (ker × coker^*)` which, in the exterior
 algebra of `ker (piMap f) × (coker (piMap f))^*`, is the image under
 `LinearMap.piKerProdDualEquiv` of the exterior product of the images of the
@@ -222,15 +303,15 @@ the order of any enumeration `e` of the index set. In particular this product do
 `e`. -/
 theorem coe_detLineEquivProdDual_detLinePiMapEquiv_symm_tprod
     (h : ∀ i, Even (finrank K (ker (f i)) + finrank K (N i ⧸ range (f i))))
-    (x : (i : ι) → (f i).detLine) (e : Fin (Fintype.card ι) ≃ ι) :
+    (x : (i : ι) → (f i).detLine) (e : Fin n ≃ ι) :
     ((piMap f).detLineEquivProdDual ((detLinePiMapEquiv f h).symm (⨂ₜ[K] i, x i)) :
         ExteriorAlgebra K (ker (piMap f) × Dual K (((i : ι) → N i) ⧸ range (piMap f)))) =
       ExteriorAlgebra.map (piKerProdDualEquiv f).toLinearMap
         (List.ofFn fun k ↦ ExteriorAlgebra.map
           (LinearMap.single K (fun i ↦ ker (f i) × Dual K (N i ⧸ range (f i))) (e k))
           ((f (e k)).detLineEquivProdDual (x (e k)) : ExteriorAlgebra K _)).prod := by
-  rw [detLineEquivProdDual_detLinePiMapEquiv_symm_tprod, LinearEquiv.coe_detLineCongr,
-    TauCeti.coe_detLinePiEquiv_tprod _ _ _ _ e]
+  rw [detLinePiMapEquiv_eq_detLinePiMapOrderedEquiv f h e,
+    coe_detLineEquivProdDual_detLinePiMapOrderedEquiv_symm_tprod]
 
 /-- **Orientations of invertible maps multiply.** For bijective maps of even index (index zero),
 `LinearMap.detLinePiMapEquiv` sends the canonical generator of `det (piMap f)` to the tensor
@@ -240,11 +321,8 @@ theorem detLinePiMapEquiv_detLineEquivOfBijective_symm_one
     (hf : ∀ i, Function.Bijective (f i)) :
     detLinePiMapEquiv f h ((detLineEquivOfBijective (Function.Bijective.piMap hf)).symm 1) =
       ⨂ₜ[K] i, (detLineEquivOfBijective (hf i)).symm 1 := by
-  rw [← LinearEquiv.eq_symm_apply]
-  refine (piMap f).detLineEquivProdDual.injective (Subtype.ext ?_)
-  rw [coe_detLineEquivProdDual_detLinePiMapEquiv_symm_tprod f h _ (Fintype.equivFin ι).symm,
-    coe_detLineEquivProdDual_detLineEquivOfBijective_symm_one (piMap f) (.piMap hf)]
-  simp [coe_detLineEquivProdDual_detLineEquivOfBijective_symm_one]
+  rw [detLinePiMapEquiv_eq_detLinePiMapOrderedEquiv f h (Fintype.equivFin ι).symm]
+  exact detLinePiMapOrderedEquiv_detLineEquivOfBijective_symm_one f hf _
 
 end Pi
 

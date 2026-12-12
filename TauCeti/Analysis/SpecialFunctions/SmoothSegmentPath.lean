@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Analysis.Convex.Segment
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 
@@ -20,19 +21,28 @@ with prescribed limits at `±∞`.
 ## Main declarations
 
 * `TauCeti.smoothSegmentPath`: the path `s ↦ x + ψ(s) (y - x)`.
-* `TauCeti.contDiff_smoothSegmentPath`: it is smooth.
+* `TauCeti.contDiff_smoothSegmentPath` and `TauCeti.continuous_smoothSegmentPath`: it is smooth,
+  hence continuous.
 * `TauCeti.smoothSegmentPath_mem_segment`: it stays on the segment from `x` to `y`.
 * `TauCeti.smoothSegmentPath_of_nonpos` and `TauCeti.smoothSegmentPath_of_one_le`: it equals `x`
   for `s ≤ 0` and `y` for `s ≥ 1`.
+* `TauCeti.smoothSegmentPath_self`: it is constant when `x = y`.
 * `TauCeti.eventuallyEq_smoothSegmentPath_atBot` and
-  `TauCeti.eventuallyEq_smoothSegmentPath_atTop`: it is eventually constant at `±∞`.
+  `TauCeti.eventuallyEq_smoothSegmentPath_atTop`: it is eventually constant at `±∞`, so it tends
+  to `x` at `-∞` and to `y` at `+∞` (`TauCeti.tendsto_smoothSegmentPath_atBot` and
+  `TauCeti.tendsto_smoothSegmentPath_atTop`).
+* `TauCeti.loopInterpolation x x'`: the cylinder `x(t) + ψ(s) (x'(t) - x(t))` from the loop `x` to
+  the loop `x'`, which is `Cⁿ` when the loops are (`TauCeti.contDiff_loopInterpolation`), of the
+  same period as the loops (`TauCeti.periodic_loopInterpolation`), equal to `x` for `s ≤ 0` and to
+  `x'` for `s ≥ 1` (`TauCeti.loopInterpolation_of_nonpos` and
+  `TauCeti.loopInterpolation_of_one_le`), hence near `s < 0` and near `s > 1`.
 -/
 
 public section
 
 noncomputable section
 
-open Filter Set
+open Filter Set Topology
 
 namespace TauCeti
 
@@ -47,6 +57,11 @@ def smoothSegmentPath (s : ℝ) : E :=
 theorem smoothSegmentPath_def (s : ℝ) :
     smoothSegmentPath x y s = x + Real.smoothTransition s • (y - x) :=
   (rfl)
+
+/-- The smooth path along a degenerate segment is constant. -/
+@[simp]
+theorem smoothSegmentPath_self (s : ℝ) : smoothSegmentPath x x s = x := by
+  simp [smoothSegmentPath_def]
 
 /-- The smooth path along a segment is smooth. -/
 theorem contDiff_smoothSegmentPath {n : ℕ∞} : ContDiff ℝ n (smoothSegmentPath x y) :=
@@ -72,5 +87,68 @@ theorem eventuallyEq_smoothSegmentPath_atBot : smoothSegmentPath x y =ᶠ[atBot]
 /-- The smooth path along a segment is eventually its end point at `+∞`. -/
 theorem eventuallyEq_smoothSegmentPath_atTop : smoothSegmentPath x y =ᶠ[atTop] fun _ ↦ y :=
   eventually_ge_atTop 1 |>.mono fun _ hs ↦ smoothSegmentPath_of_one_le x y hs
+
+/-- The smooth path along a segment is continuous. -/
+theorem continuous_smoothSegmentPath : Continuous (smoothSegmentPath x y) :=
+  (contDiff_smoothSegmentPath (n := 0) x y).continuous
+
+/-- The smooth path along a segment tends to its starting point at `-∞`. -/
+theorem tendsto_smoothSegmentPath_atBot : Tendsto (smoothSegmentPath x y) atBot (𝓝 x) :=
+  tendsto_const_nhds.congr' (eventuallyEq_smoothSegmentPath_atBot x y).symm
+
+/-- The smooth path along a segment tends to its end point at `+∞`. -/
+theorem tendsto_smoothSegmentPath_atTop : Tendsto (smoothSegmentPath x y) atTop (𝓝 y) :=
+  tendsto_const_nhds.congr' (eventuallyEq_smoothSegmentPath_atTop x y).symm
+
+/-- The cylinder `x(t) + ψ(s) (x'(t) - x(t))` from the loop `x` to the loop `x'`, the smooth path
+`TauCeti.smoothSegmentPath` from `x(t)` to `x'(t)` in each loop. -/
+def loopInterpolation (x x' : ℝ → E) (z : ℝ × ℝ) : E :=
+  smoothSegmentPath (x z.2) (x' z.2) z.1
+
+/-- The interpolating cylinder at `(s, t)` is the smooth path from `x(t)` to `x'(t)` at `s`. -/
+@[simp]
+theorem loopInterpolation_apply (x x' : ℝ → E) (s t : ℝ) :
+    loopInterpolation x x' (s, t) = smoothSegmentPath (x t) (x' t) s :=
+  (rfl)
+
+/-- The interpolating cylinder between `Cⁿ` loops is `Cⁿ`. -/
+theorem contDiff_loopInterpolation {n : ℕ∞} {x x' : ℝ → E} (hx : ContDiff ℝ n x)
+    (hx' : ContDiff ℝ n x') : ContDiff ℝ n (loopInterpolation x x') := by
+  have h : loopInterpolation x x' =
+      fun z ↦ x z.2 + Real.smoothTransition z.1 • (x' z.2 - x z.2) :=
+    funext fun z ↦ smoothSegmentPath_def _ _ z.1
+  rw [h]
+  exact (hx.comp contDiff_snd).add ((Real.smoothTransition.contDiff.comp contDiff_fst).smul
+    ((hx'.comp contDiff_snd).sub (hx.comp contDiff_snd)))
+
+/-- The interpolating cylinder between loops of period `c` has period `c` in `t`. -/
+theorem periodic_loopInterpolation {x x' : ℝ → E} {c : ℝ} (hx : Function.Periodic x c)
+    (hx' : Function.Periodic x' c) (s : ℝ) :
+    Function.Periodic (fun t ↦ loopInterpolation x x' (s, t)) c := fun t ↦ by
+  simp only [loopInterpolation_apply, hx t, hx' t]
+
+/-- The interpolating cylinder from `x` to `x'` equals `x(t)` at `(s, t)` for `s ≤ 0`. -/
+theorem loopInterpolation_of_nonpos (x x' : ℝ → E) {s : ℝ} (hs : s ≤ 0) (t : ℝ) :
+    loopInterpolation x x' (s, t) = x t :=
+  smoothSegmentPath_of_nonpos _ _ hs
+
+/-- The interpolating cylinder from `x` to `x'` equals `x'(t)` at `(s, t)` for `s ≥ 1`. -/
+theorem loopInterpolation_of_one_le (x x' : ℝ → E) {s : ℝ} (hs : 1 ≤ s) (t : ℝ) :
+    loopInterpolation x x' (s, t) = x' t :=
+  smoothSegmentPath_of_one_le _ _ hs
+
+/-- Near every point with `s < 0`, the interpolating cylinder from `x` to `x'` is the cylinder
+`(s, t) ↦ x(t)`. -/
+theorem eventuallyEq_loopInterpolation_of_fst_neg (x x' : ℝ → E) {z : ℝ × ℝ} (hz : z.1 < 0) :
+    loopInterpolation x x' =ᶠ[𝓝 z] fun w ↦ x w.2 :=
+  eventually_of_mem ((isOpen_lt continuous_fst continuous_const).mem_nhds hz) fun w hw ↦
+    loopInterpolation_of_nonpos x x' (s := w.1) (le_of_lt hw) w.2
+
+/-- Near every point with `s > 1`, the interpolating cylinder from `x` to `x'` is the cylinder
+`(s, t) ↦ x'(t)`. -/
+theorem eventuallyEq_loopInterpolation_of_one_lt_fst (x x' : ℝ → E) {z : ℝ × ℝ}
+    (hz : 1 < z.1) : loopInterpolation x x' =ᶠ[𝓝 z] fun w ↦ x' w.2 :=
+  eventually_of_mem ((isOpen_lt continuous_const continuous_fst).mem_nhds hz) fun w hw ↦
+    loopInterpolation_of_one_le x x' (s := w.1) (le_of_lt hw) w.2
 
 end TauCeti

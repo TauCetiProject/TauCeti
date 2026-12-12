@@ -52,6 +52,8 @@ order at least `r ≥ d` from `x`, with `v(F'(x)) ≥ d`, forces `v(F(x)) ≥ r 
   contains exactly one root if and only if `r + v(F'(y₀)) ≤ v(F(y₀))`.
 * `Polynomial.addVal_derivative_eval_le_of_lt`: if `U F + V F' = β`, the order of `F'` is at most
   `v(β)` wherever `F` has order larger than `v(β)`.
+* `Polynomial.exists_isRoot_addVal_lt_of_eq_add_C_mul`: a root `y` of `F` lifts to a nearby root
+  of a perturbation `F + δ k`, when the order of `δ` exceeds twice that of `F'(y)`.
 * `Polynomial.card_roots_le_of_eq_add_C_mul`: a perturbation `F + δ k` of `F`, with `δ` of order
   larger than twice that of `F'` at each root of `F`, has at least as many roots as `F`.
 * `Polynomial.card_roots_eq_of_addVal_lt_coeff_sub`: a polynomial whose coefficients are close to
@@ -244,6 +246,24 @@ theorem existsUnique_isRoot_le_addVal_iff [HenselianLocalRing A] (F : A[X]) (x :
     exact ⟨z, ⟨hz, hball⟩, fun z' ⟨hz', h'⟩ ↦
       (huniq z' ⟨hz', hdr.trans_le h'⟩).trans hzw.symm⟩
 
+/-- **Roots survive a small perturbation.** Let `G = F + δ k` and let `y` be a root of `F` at which
+the order of `δ` exceeds twice that of `F'(y)`. Then `G` has a root `z` with `z - y` of order
+greater than that of `F'(y)`. This is Hensel's lemma for `G` at `y`, where `G(y) = δ k(y)`. -/
+theorem exists_isRoot_addVal_lt_of_eq_add_C_mul [HenselianLocalRing A] {F G k : A[X]} {δ : A}
+    (hG : G = F + C δ * k) {y : A} (hy : F.IsRoot y)
+    (hδ : addVal A (F.derivative.eval y) + addVal A (F.derivative.eval y) < addVal A δ) :
+    ∃ z, G.IsRoot z ∧ addVal A (F.derivative.eval y) < addVal A (z - y) := by
+  have hder : addVal A (G.derivative.eval y) = addVal A (F.derivative.eval y) := by
+    rw [hG, derivative_add, derivative_C_mul, eval_add, eval_mul, eval_C]
+    refine (addVal A).map_add_eq_of_lt_left ?_
+    rw [addVal_mul]
+    exact (le_self_add.trans_lt hδ).trans_le le_self_add
+  have h := G.existsUnique_isRoot_addVal_lt y <| by
+    rw [hder, hG, eval_add, hy.eq_zero, zero_add, eval_mul, eval_C, addVal_mul]
+    exact hδ.trans_le le_self_add
+  rw [hder] at h
+  exact h.exists
+
 /-- **A small perturbation has at least as many roots.** Let `G = F + δ k`, where at
 every root `y` of `F` the order of `δ` exceeds twice that of `F'(y)`. Then `G` has at least as
 many roots as `F`, counted with multiplicity. -/
@@ -269,17 +289,8 @@ theorem card_roots_le_of_eq_add_C_mul [HenselianLocalRing A] {F G k : A[X]} {δ 
     simp [hroots]
   -- Hensel's lemma for `G` at a root `y` of `F`, where `G(y) = δ k(y)`.
   have hlift (y : A) (hy : F.IsRoot y) :
-      ∃ z, G.IsRoot z ∧ addVal A (F.derivative.eval y) < addVal A (z - y) := by
-    have hder : addVal A (G.derivative.eval y) = addVal A (F.derivative.eval y) := by
-      rw [hG, derivative_add, derivative_C_mul, eval_add, eval_mul, eval_C]
-      refine (addVal A).map_add_eq_of_lt_left ?_
-      rw [addVal_mul]
-      exact (le_self_add.trans_lt (hδ y hy)).trans_le le_self_add
-    have h := G.existsUnique_isRoot_addVal_lt y <| by
-      rw [hder, hG, eval_add, hy.eq_zero, zero_add, eval_mul, eval_C, addVal_mul]
-      exact (hδ y hy).trans_le le_self_add
-    rw [hder] at h
-    exact h.exists
+      ∃ z, G.IsRoot z ∧ addVal A (F.derivative.eval y) < addVal A (z - y) :=
+    exists_isRoot_addVal_lt_of_eq_add_C_mul hG hy (hδ y hy)
   choose! φ hφ hφlt using hlift
   -- The roots of `F` are simple, since `F'` vanishes at none of them.
   have hnodup : F.roots.Nodup := by

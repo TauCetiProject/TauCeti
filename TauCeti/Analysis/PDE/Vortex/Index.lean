@@ -114,7 +114,7 @@ private theorem coeFn_valuesLp (y : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) 
       fun z ↦ (WithLp.toLp 2 fun j ↦ W1p.value (y j) z : EuclideanSpace ℝ (Fin 4)) := by
   filter_upwards [ae_mono (Measure.restrict_coe_opens_top (volume : Measure ℂ)).ge
     (sobolevFieldValues_ae_eq y)] with z hz
-  simpa only [valuesLp, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simpa only [valuesLp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearIsometryEquiv.coe_toLinearEquiv, ContinuousLinearMap.coe_coe, coeFn_castLpₗᵢ] using hz
 
 /-- An element of `H¹(ℂ)⁴` is determined by its values. -/

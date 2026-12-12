@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Symplectic.Floer.Compactness.Basic
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Geometry.Symplectic.Floer.DerivativeConvergence
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Limits of Floer solutions solve the Floer equation almost everywhere

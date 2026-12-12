@@ -72,6 +72,8 @@ decomposition `K A N`.
   subgroup meets the upper triangular matrices with nonnegative real diagonal only in the identity.
 * `Matrix.GeneralLinearGroup.inf_posUpperTriangularGroup_eq_bot_of_isCompact`: a compact subgroup
   `K` of `GL n ℂ` satisfies `K ⊓ A N = ⊥`.
+* `Matrix.GeneralLinearGroup.maximal_isCompact_unitarySubgroup`: the unitary subgroup is a
+  maximal compact subgroup.
 * `Matrix.GeneralLinearGroup.maximal_isCompact_iff`: the maximal compact subgroups are exactly the
   conjugates of the unitary subgroup.
 * `Matrix.GeneralLinearGroup.eq_inf_unitarySubgroup_of_isCompact_of_le_of_polarUnitary_mem` and
@@ -219,14 +221,20 @@ theorem inf_posUpperTriangularGroup_eq_bot_of_isCompact {n : Type*} [Fintype n] 
   exact htri.eq_one_of_mem_isCompact_subgroup_of_diag_nonneg hK hg.1 fun i ↦ (hpos i).le
 
 
+/-- **The unitary subgroup is a maximal compact subgroup of `GL ι 𝕜`**, in the form of Mathlib's
+`Maximal`. -/
+theorem maximal_isCompact_unitarySubgroup :
+    Maximal (fun H : Subgroup (GL ι 𝕜) ↦ IsCompact (H : Set (GL ι 𝕜)))
+      (unitarySubgroup (GL ι 𝕜)) :=
+  ⟨isCompact_unitarySubgroup, fun _ hL hle ↦ (eq_unitarySubgroup_of_isCompact_of_le hL hle).le⟩
+
 /-- **The maximal compact subgroups of `GL ι 𝕜` are the conjugates of the unitary subgroup.** Over
 `ℝ` these are the conjugates of the orthogonal group `O(n)`, and over `ℂ` of the unitary group
 `U(n)`. -/
 theorem maximal_isCompact_iff {K : Subgroup (GL ι 𝕜)} :
     Maximal (fun H : Subgroup (GL ι 𝕜) ↦ IsCompact (H : Set (GL ι 𝕜))) K ↔
       ∃ g : GL ι 𝕜, K = MulAut.conj g • unitarySubgroup (GL ι 𝕜) :=
-  Subgroup.maximal_isCompact_iff_exists_eq_conj_smul
-    ⟨isCompact_unitarySubgroup, fun _ hL hle ↦ (eq_unitarySubgroup_of_isCompact_of_le hL hle).le⟩
+  Subgroup.maximal_isCompact_iff_exists_eq_conj_smul maximal_isCompact_unitarySubgroup
     fun _ ↦ exists_conj_smul_le_unitarySubgroup
 
 /-! ### Subgroups stable under the polar decomposition -/

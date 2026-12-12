@@ -43,8 +43,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [NormedAddCommGroup F] [InnerProductSpace ℝ F] {n k : ℕ}
   [Fact (finrank ℝ E = n + 1)] [Fact (finrank ℝ F = k + 1)]
 
-local instance : ProperSpace E := FiniteDimensional.proper ℝ E
-
 namespace LinearIsometryEquiv
 
 /-- Restriction of ambient linear isometries to round spheres is continuous for the operator

@@ -41,6 +41,8 @@ one point (`TauCeti.eq_zero_of_norm_deriv_le_mul_norm_self_of_mem_Icc`).
   `(‖J‖² + ‖DJ‖²)' = 2⟨DJ, J⟩ - 2⟨R(J, γ')γ', DJ⟩`.
 * `TauCeti.Manifold.IsJacobiFieldOn.eq_zero_of_eq_zero_of_alongCurveWithin_eq_zero`: a Jacobi
   field with vanishing initial data vanishes on a preconnected parameter set.
+* `TauCeti.Manifold.IsJacobiFieldOn.eq_zero_of_forall_mem_Icc_eq_zero`: a Jacobi field vanishing on
+  a nondegenerate closed interval vanishes on a preconnected parameter set.
 * `TauCeti.Manifold.IsJacobiFieldOn.eq_of_eq_of_alongCurveWithin_eq`: Jacobi fields with the same
   initial data agree on a preconnected parameter set.
 * `TauCeti.Manifold.IsJacobiFieldOn.eq_of_eq_of_alongCurveWithin_eq_inter`: Jacobi fields on two
@@ -224,6 +226,27 @@ theorem IsJacobiFieldOn.eq_zero_of_eq_zero_of_alongCurveWithin_eq_zero
       ⟨min_le_right t₀ t, le_max_right t₀ t⟩
   exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm
     (by linarith [sq_nonneg ‖D t‖]) (sq_nonneg _)))
+
+/-- A Jacobi field vanishing on a nondegenerate closed interval of a preconnected parameter set
+vanishes on that set. -/
+theorem IsJacobiFieldOn.eq_zero_of_forall_mem_Icc_eq_zero {a b : ℝ}
+    (h : IsJacobiFieldOn I γ V s) (hs : IsPreconnected s) (hab : a < b) (hsub : Icc a b ⊆ s)
+    (hV : ∀ r ∈ Icc a b, V r = 0) (ht : t ∈ s) : V t = 0 := by
+  have ha : a ∈ s := hsub (left_mem_Icc.2 hab.le)
+  -- Vanishing on the interval forces the covariant derivative to vanish at its left end.
+  have hd := (h.hasDerivWithinAt_inner_alongCurveWithin_self ha).mono hsub
+  have hd₀ : HasDerivWithinAt
+      (fun r ↦ ⟪alongCurveWithin (leviCivitaConnection I M) γ V s r, V r⟫_ℝ)
+      0 (Icc a b) a :=
+    (hasDerivWithinAt_const a (Icc a b) (0 : ℝ)).congr_of_mem
+      (fun r hr ↦ by simp [hV r hr]) (left_mem_Icc.2 hab.le)
+  have heq := (uniqueDiffOn_Icc hab a (left_mem_Icc.2 hab.le)).eq_deriv _ hd hd₀
+  simp only [hV a (left_mem_Icc.2 hab.le), map_zero, LinearMap.zero_apply, inner_zero_right,
+    sub_zero] at heq
+  have hDV : alongCurveWithin (leviCivitaConnection I M) γ V s a = 0 :=
+    norm_eq_zero.1 ((pow_eq_zero_iff two_ne_zero).1 heq)
+  exact h.eq_zero_of_eq_zero_of_alongCurveWithin_eq_zero hs ha (hV a (left_mem_Icc.2 hab.le))
+    hDV ht
 
 /-- **Uniqueness of Jacobi fields.** Two Jacobi fields along the same geodesic with the same value
 and covariant derivative at one parameter of a preconnected parameter set agree on that set. -/

@@ -8,15 +8,18 @@ module
 public import Mathlib.Topology.Covering.Basic
 import Mathlib.Topology.Covering.Quotient
 
+public import TauCeti.GroupTheory.GroupExtension.Of.Surjective
 public import TauCeti.LinearAlgebra.Matrix.Pauli
 public import TauCeti.RepresentationTheory.SU2.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
+import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.LinearAlgebra.Matrix.CrossProduct
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.Real.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.Real.Three
 import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.WeightedSumSquares
 import Mathlib.Algebra.Star.UnitaryStarAlgAut
+import Mathlib.Algebra.Order.Star.Real
 
 /-!
 # The double cover `SU(2) → SO(3)`
@@ -60,6 +63,8 @@ The Pauli map is a covering map (`TauCeti.SU2.isCoveringMap_toSO3`).
   map.
 * `TauCeti.pauliRotationHom`: the homomorphism `U(2) →* SO(3)`.
 * `TauCeti.SU2.toSO3`: its restriction `SU(2) →* SO(3)`, the double cover.
+* `TauCeti.SU2.toSO3Extension`: the double cover as a central extension of `SO(3)` by the center
+  `{1, -1}` of `SU(2)`.
 * `TauCeti.SU2.quotientKerToSO3`: the induced isomorphism `SU(2) ⧸ {±1} ≃ₜ* SO(3)`.
 
 ## Main results
@@ -73,13 +78,22 @@ The Pauli map is a covering map (`TauCeti.SU2.isCoveringMap_toSO3`).
 * `TauCeti.pauliRotation_eq_one_iff`: the kernel of `U(2) → SO(3)` is the scalar matrices.
 * `TauCeti.SU2.toSO3_eq_one_iff`: the kernel of `SU(2) → SO(3)` is `{1, -1}`.
 * `TauCeti.SU2.ker_toSO3`: the kernel of `SU(2) → SO(3)` is the center of `SU(2)`.
+* `TauCeti.SU2.toSO3_eq_toSO3_iff`: two elements of `SU(2)` have the same rotation exactly when
+  they differ by a central factor.
+* `TauCeti.SU2.commutatorElement_mem_center_iff`: the commutator of two elements of `SU(2)` is
+  central exactly when their rotations commute.
 * `TauCeti.SU2.mem_center_iff`: the center of `SU(2)` is `{1, -1}`.
+* `TauCeti.SU2.coe_center`: the center of `SU(2)` as a set is `{1, torusHom (-1)}`.
+* `TauCeti.SU2.natCard_center`: the center of `SU(2)` has two elements.
+* `TauCeti.SU2.sq_eq_one_iff_mem_center`: the elements of `SU(2)` squaring to `1` are `1` and `-1`.
 * `TauCeti.SU2.center_ne_top`: `SU(2)` is not commutative.
 * `TauCeti.SU2.coe_toSO3_torusHom`: the maximal torus `diag (z, z⁻¹)` maps to the rotations about
   the axis `(0, 0, 1)`.
 * `TauCeti.SU2.toSO3_mulVec_single_two_eq_self_iff`: the rotation `toSO3 g` fixes the north pole
   `(0, 0, 1)` exactly when `g` lies in the maximal torus.
 * `TauCeti.SU2.toSO3_surjective`: `SU(2) → SO(3)` is surjective.
+* `TauCeti.SU2.exists_toSO3_mulVec_eq_smul_single_two`: every nonzero vector is carried to a
+  positive multiple of `e₃` by the rotation of some element of `SU(2)`.
 * `TauCeti.SU2.isCoveringMap_toSO3`: the Pauli map is a covering map.
 
 ## References
@@ -96,7 +110,7 @@ The Pauli map is a covering map (`TauCeti.SU2.isCoveringMap_toSO3`).
 public section
 
 open Matrix Complex
-open scoped ComplexConjugate Quaternion
+open scoped ComplexConjugate Quaternion commutatorElement
 
 namespace TauCeti
 
@@ -346,11 +360,51 @@ theorem ker_toSO3 : toSO3.ker = Subgroup.center SU2 := by
       exact (smul_right_injective _ I_ne_zero h).symm
     exact ⟨_, eq_smul_one_of_commute_pauli (hcomm 2) (hcomm 0)⟩
 
+/-- Two elements of `SU(2)` have the same rotation exactly when they differ by a central factor,
+that is, by `±1`. -/
+theorem toSO3_eq_toSO3_iff {a b : SU2} : toSO3 a = toSO3 b ↔ b * a⁻¹ ∈ Subgroup.center SU2 := by
+  rw [← ker_toSO3, MonoidHom.mem_ker, map_mul, map_inv, mul_inv_eq_one, eq_comm]
+
+/-- The commutator of two elements of `SU(2)` is central, that is `±1`, exactly when their
+rotations commute. -/
+theorem commutatorElement_mem_center_iff {a b : SU2} :
+    ⁅a, b⁆ ∈ Subgroup.center SU2 ↔ Commute (toSO3 a) (toSO3 b) := by
+  rw [← ker_toSO3, MonoidHom.commutatorElement_mem_ker_iff]
+
 /-- **The center of `SU(2)` is `{1, -1}`.** -/
 theorem mem_center_iff {g : SU2} :
     g ∈ Subgroup.center SU2 ↔
       (g : Matrix (Fin 2) (Fin 2) ℂ) = 1 ∨ (g : Matrix (Fin 2) (Fin 2) ℂ) = -1 := by
   rw [← ker_toSO3, MonoidHom.mem_ker, toSO3_eq_one_iff]
+
+/-- The center of `SU(2)` as a set is `{1, -1}`, where `-1 = torusHom (-1)` is the
+diagonal matrix `diag (-1, -1)` (`TauCeti.SU2.coe_torusHom_neg_one`). -/
+theorem coe_center : (Subgroup.center SU2 : Set SU2) = {1, torusHom (-1)} := by
+  ext z
+  rw [SetLike.mem_coe, mem_center_iff, ← coe_torusHom_neg_one, Subtype.val_inj]
+  simp
+
+/-- **The center `{1, -1}` of `SU(2)` has two elements**, so the double cover `SU(2) → SO(3)`
+is two-to-one (`TauCeti.SU2.ker_toSO3`). -/
+theorem natCard_center : Nat.card (Subgroup.center SU2) = 2 := by
+  have hne : (1 : SU2) ≠ torusHom (-1) := fun h ↦ by
+    simpa [← h] using orderOf_torusHom_neg_one
+  rw [← SetLike.coe_sort_coe, coe_center, Nat.card_coe_set_eq, Set.ncard_pair hne]
+
+/-- An element of `SU(2)` squares to `1` exactly when it is central, that is, `1` or `-1`
+(`TauCeti.SU2.mem_center_iff`). -/
+theorem sq_eq_one_iff_mem_center {g : SU2} : g ^ 2 = 1 ↔ g ∈ Subgroup.center SU2 := by
+  refine ⟨fun hg ↦ ?_, fun hg ↦ ?_⟩
+  · have hstar : star (g : Matrix (Fin 2) (Fin 2) ℂ) = g := by
+      rw [← specialUnitaryGroup.coe_star, star_eq_inv, inv_eq_of_mul_eq_one_right (by rwa [← sq])]
+    -- So `g = (tr g / 2) • 1` is a scalar matrix, and commutes with everything.
+    have hscalar : (g : Matrix (Fin 2) (Fin 2) ℂ) =
+        ((2 : ℂ)⁻¹ * trace (g : Matrix (Fin 2) (Fin 2) ℂ)) • 1 := by
+      rw [mul_smul, ← coe_add_star, hstar]
+      module
+    refine Subgroup.mem_center_iff.mpr fun h ↦ Subtype.ext ?_
+    rw [Submonoid.coe_mul, Submonoid.coe_mul, hscalar, mul_smul_one, smul_one_mul]
+  · rcases mem_center_iff.mp hg with h | h <;> exact Subtype.ext (by simp [sq, h])
 
 /-- Conjugation by the torus element `diag (z, z⁻¹)` acts on `ℝ³` by the rotation about the axis
 `(0, 0, 1)` by the angle `-2 arg z`. -/
@@ -420,19 +474,22 @@ theorem toSO3_torusExp_eq_one_iff {θ : ℝ} : toSO3 (torusExp θ) = 1 ↔ ∃ n
   rw [h, Circle.exp_eq_one]
   exact exists_congr fun n ↦ ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩
 
-/-- `SU(2)` is not commutative: its centre is not the whole group. The torus element
-`diag (i, -i)` is not central, since its image in `SO(3)`, the rotation by `π`, is not the
-identity. -/
-theorem center_ne_top : Subgroup.center SU2 ≠ ⊤ := by
-  intro h
-  have hmem : torusExp (Real.pi / 2) ∈ toSO3.ker := ker_toSO3 ▸ h ▸ Subgroup.mem_top _
-  obtain ⟨n, hn⟩ := toSO3_torusExp_eq_one_iff.mp (MonoidHom.mem_ker.mp hmem)
+/-- The torus element `diag (i, -i) = torusExp (π / 2)` is not central, since its image in
+`SO(3)`, the rotation by `π`, is not the identity. -/
+theorem torusExp_pi_div_two_notMem_center : torusExp (Real.pi / 2) ∉ Subgroup.center SU2 := by
+  intro hmem
+  obtain ⟨n, hn⟩ := toSO3_torusExp_eq_one_iff.mp (MonoidHom.mem_ker.mp (ker_toSO3 ▸ hmem))
   -- `π / 2 = n π` forces `2 n = 1`, impossible in `ℤ`.
   have h2 : ((2 * n : ℤ) : ℝ) = 1 := by
     push_cast
     nlinarith [Real.pi_pos]
   have : 2 * n = 1 := by exact_mod_cast h2
   omega
+
+/-- `SU(2)` is not commutative: its centre is not the whole group, since the torus element
+`diag (i, -i)` is not central. -/
+theorem center_ne_top : Subgroup.center SU2 ≠ ⊤ := fun h ↦
+  torusExp_pi_div_two_notMem_center (h ▸ Subgroup.mem_top _)
 
 /-- The fixed rotation of coordinates `x ↦ (x₁, -x₂, -x₀)` carrying the Pauli coordinates to the
 coordinates of `TauCeti.realCliffordThreeZeroPureQuaternionEquiv`. -/
@@ -481,12 +538,52 @@ theorem toSO3_surjective : Function.Surjective toSO3 := by
     -- By definition `⟨_, hT⟩` coerces to `T`, and the matrix of the `let`-bound `F` is
     -- `pauliQuaternionFrame`.
     change (T : (Fin 3 → ℝ) ≃ₗ[ℝ] (Fin 3 → ℝ)) ((F : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ x) = _
-    rw [QuadraticMap.matrixSpecialOrthogonalEquivWeightedSumSquaresOne_apply, toLin'_apply,
+    rw [QuadraticMap.matrixSpecialOrthogonalEquivWeightedSumSquaresOne_apply, toLin'_apply',
+      mulVecLin_apply,
       mulVec_mulVec, ← Submonoid.coe_mul, inv_mul_cancel_right, Submonoid.coe_mul, ← mulVec_mulVec]
   refine ⟨realSpinThreeEquivSpecialUnitary s,
     Subtype.ext ((pauliRotation_eq_iff _).mpr fun x => ?_)⟩
   rw [Submonoid.coe_inclusion, pauli_eq_smul_toComplexMatrix, pauli_eq_smul_toComplexMatrix,
     ← hsx, realSpinThreeEquivSpecialUnitary_action, mul_smul_comm, smul_mul_assoc]
+
+/-- The double cover `SU(2) → SO(3)` as a group extension of `SO(3)` by the center `{1, -1}` of
+`SU(2)`: its kernel is the center (`TauCeti.SU2.ker_toSO3`), so the extension is central
+(`TauCeti.SU2.range_toSO3Extension_inl`). -/
+noncomputable def toSO3Extension :
+    GroupExtension (Subgroup.center SU2) SU2 (specialOrthogonalGroup (Fin 3) ℝ) :=
+  GroupExtension.ofMulEquivKer toSO3_surjective (MulEquiv.subgroupCongr ker_toSO3.symm)
+
+/-- The inclusion of the extension `SU(2) → SO(3)` is the inclusion of the center of `SU(2)`. -/
+@[simp]
+theorem toSO3Extension_inl_apply (c : Subgroup.center SU2) : toSO3Extension.inl c = c := by
+  simp [toSO3Extension]
+
+/-- The projection of the extension `SU(2) → SO(3)` is the double cover `toSO3`. -/
+@[simp]
+theorem toSO3Extension_rightHom : toSO3Extension.rightHom = toSO3 := by
+  simp [toSO3Extension]
+
+/-- The extension `SU(2) → SO(3)` is central: its kernel is the center of `SU(2)`. -/
+theorem range_toSO3Extension_inl : toSO3Extension.inl.range = Subgroup.center SU2 := by
+  ext g
+  refine ⟨?_, fun hg => ⟨⟨g, hg⟩, toSO3Extension_inl_apply _⟩⟩
+  rintro ⟨c, rfl⟩
+  rw [toSO3Extension_inl_apply]
+  exact c.property
+
+/-- **`SU(2)` moves every axis to the axis `e₃`**: for a nonzero vector `v` of `ℝ³` there is
+`u ∈ SU(2)` whose rotation sends `v` to a positive multiple of `e₃`. -/
+theorem exists_toSO3_mulVec_eq_smul_single_two {v : Fin 3 → ℝ} (hv : v ≠ 0) :
+    ∃ u : SU2, ∃ c : ℝ, 0 < c ∧
+      (toSO3 u : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ v = c • Pi.single 2 1 := by
+  have hpos : 0 < v ⬝ᵥ v := by simpa using dotProduct_star_self_pos_iff.mpr hv
+  set c := Real.sqrt (v ⬝ᵥ v)
+  -- A rotation of `ℝ³` carries `v` to the vector `c e₃` of the same length; lift it to `SU(2)`.
+  obtain ⟨B, hB, hBv⟩ := Matrix.exists_mem_specialOrthogonalGroup_mulVec_eq
+    (by simp : 2 ≤ Fintype.card (Fin 3)) (x := v) (y := c • Pi.single 2 1)
+    (by simp [c, Real.mul_self_sqrt hpos.le])
+  obtain ⟨u, hu⟩ := toSO3_surjective ⟨B, hB⟩
+  exact ⟨u, c, Real.sqrt_pos.mpr hpos, by rw [hu]; exact hBv⟩
 
 /-- The double cover `SU(2) → SO(3)` is continuous. -/
 theorem continuous_toSO3 : Continuous toSO3 := by

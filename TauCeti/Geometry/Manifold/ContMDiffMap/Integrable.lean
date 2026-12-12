@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Geometry.Manifold.ContMDiffMap
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
+public import Mathlib.Analysis.InnerProductSpace.Basic
+import Mathlib.Analysis.InnerProductSpace.Continuous
 
 /-!
 # Integrability of products of `C^n` functions
@@ -14,7 +16,8 @@ public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 The product of two `C^n` functions on a manifold with values in a normed ring, one of which has
 compact support, is integrable with respect to every measure that is finite on compact sets. The
 same holds after applying to either factor an operator that does not enlarge supports, such as a
-differential operator.
+differential operator, and for the pointwise inner product of two `C^n` functions with values in
+`ℝ` or `ℂ`.
 
 ## Main results
 
@@ -23,12 +26,14 @@ differential operator.
 * `ContMDiffMap.integrable_apply_mul_of_tsupport_subset`,
   `ContMDiffMap.integrable_mul_apply_of_tsupport_subset`: the same after applying an operator that
   does not enlarge supports to the first or second factor.
+* `ContMDiffMap.integrable_inner`: the pointwise inner product `x ↦ ⟪f x, g x⟫` of two `C^n`
+  functions with values in `ℝ` or `ℂ`, one of which has compact support, is integrable.
 -/
 
 public section
 
 open MeasureTheory
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold InnerProductSpace
 
 namespace ContMDiffMap
 
@@ -61,5 +66,16 @@ theorem integrable_mul_apply_of_tsupport_subset (hD : ∀ f, tsupport (D f) ⊆ 
     Integrable (fun x ↦ f x * D g x) μ :=
   integrable_mul_of_hasCompactSupport
     (hfg.imp _root_.id (·.mono' ((subset_tsupport _).trans (hD g))))
+
+/-- The pointwise pairing `x ↦ ⟪f x, g x⟫` of two `C^n` functions on a manifold with values in
+`ℝ` or `ℂ`, one of which has compact support, is integrable. -/
+theorem integrable_inner {𝕜' : Type*} [RCLike 𝕜'] [NormedSpace 𝕜 𝕜']
+    {f g : C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯} (hfg : HasCompactSupport f ∨ HasCompactSupport g) :
+    Integrable (fun x ↦ ⟪f x, g x⟫_𝕜') μ := by
+  refine (f.contMDiff.continuous.inner g.contMDiff.continuous).integrable_of_hasCompactSupport ?_
+  simp only [RCLike.inner_apply]
+  rcases hfg with hf | hg
+  · exact (hf.comp_left (map_zero (starRingEnd 𝕜'))).mul_left
+  · exact hg.mul_right
 
 end ContMDiffMap

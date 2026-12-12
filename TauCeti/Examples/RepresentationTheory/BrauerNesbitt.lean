@@ -12,6 +12,7 @@ public import Mathlib.RepresentationTheory.Maschke
 public import TauCeti.Algebra.MonoidAlgebra.CyclicTwo
 public import TauCeti.RepresentationTheory.Charpoly
 public import TauCeti.RepresentationTheory.FDRep.Basic
+public import TauCeti.RepresentationTheory.BrauerNesbitt.TraceForm
 
 /-!
 # Checks for the hypotheses of the Brauer–Nesbitt theorem
@@ -27,9 +28,10 @@ polynomials. These examples show what fails when the hypotheses or the invariant
   `sgn^{⊕p}` and `1^{⊕p}` of `ℤ/2` over `𝔽_p` are semisimple (Maschke, since `2 ≠ 0` in `𝔽_p`),
   have equal characters (the traces `±p` vanish), and are not equivalent (the generator acts by
   `-1` on one and by `1` on the other). For `p = 3` this shows the bound `p > d` in the trace form
-  of Brauer–Nesbitt is sharp, and `p = 7` gives the same failure in dimension `7`. The lemmas are
-  stated for `sgn^{⊕n}` and `1^{⊕n}` over any field `k`, under the conditions on `n` and `k` that
-  each argument uses.
+  of Brauer–Nesbitt (`Representation.nonempty_equiv_of_character_eq_of_finrank_lt`) is sharp, and
+  `p = 7` gives the same failure in dimension `7`. Over `𝔽₃` in dimension `2` the trace form
+  applies. The lemmas are stated for `sgn^{⊕n}` and `1^{⊕n}` over any field `k`, under the
+  conditions on `n` and `k` that each argument uses.
 -/
 
 public section
@@ -51,12 +53,13 @@ multiplicatively, on `k²`. -/
 def unipotent : Representation k (Multiplicative k) (Fin 2 → k) where
   toFun a := Matrix.toLin' !![1, a.toAdd; 0, 1]
   map_one' := by
-    rw [toAdd_one, Module.End.one_eq_id, ← Matrix.toLin'_one]
+    rw [toAdd_one, Module.End.one_eq_id, ← Matrix.mulVecLin_one, ← Matrix.toLin'_apply']
     congr 1
     ext i j
     fin_cases i <;> fin_cases j <;> simp
   map_mul' a b := by
-    rw [Module.End.mul_eq_comp, ← Matrix.toLin'_mul, toAdd_mul]
+    rw [Module.End.mul_eq_comp, Matrix.toLin'_apply', Matrix.toLin'_apply', Matrix.toLin'_apply',
+      ← Matrix.mulVecLin_mul, toAdd_mul]
     congr 1
     ext i j
     fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, add_comm]
@@ -71,7 +74,7 @@ theorem unipotent_apply (a : Multiplicative k) :
 theorem charpoly_unipotent_apply (a : Multiplicative k) :
     (unipotent k a).charpoly = (X - 1) ^ 2 := by
   nontriviality k
-  rw [unipotent_apply, Matrix.charpoly_toLin', Matrix.charpoly_fin_two]
+  rw [unipotent_apply, Matrix.toLin'_apply', Matrix.charpoly_mulVecLin, Matrix.charpoly_fin_two]
   simp [Matrix.trace_fin_two, Matrix.det_fin_two]
   ring
 
@@ -90,7 +93,7 @@ theorem isEmpty_equiv_unipotent_trivial [Nontrivial k] :
     (Pi.single 1 1)
   rw [trivial_apply, Equiv.coe_toIntertwiningMap] at h
   have := congrArg (· 0) (φ.toLinearEquiv.injective h)
-  simp [unipotent_apply, Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two] at this
+  simp [unipotent_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two] at this
 
 /-- **Semisimplicity is needed in Brauer–Nesbitt.** Over `𝔽₂ = ℤ/2`, the trivial action of `ℤ/2`
 on `𝔽₂²` and the action through `(1 1; 0 1)` have the same characteristic polynomials at every
@@ -165,6 +168,18 @@ example : ((sign (ZMod 3) 3).IsSemisimpleRepresentation ∧
   ⟨isSemisimpleRepresentation_sign_and_trivial (by decide),
     character_sign_eq_trivial (ZMod.natCast_self 3),
     isEmpty_equiv_sign_trivial (by decide) (by decide)⟩
+
+/-- **Below the bound, traces suffice.** Over `𝔽₃`, semisimple representations of a monoid of
+dimension `2 < 3` with equal characters are equivalent; `sgn^{⊕3}` and `1^{⊕3}` above satisfy
+every hypothesis except `d < p`. -/
+example {G V W : Type*} [Monoid G] [AddCommGroup V] [Module (ZMod 3) V]
+    [FiniteDimensional (ZMod 3) V] [AddCommGroup W] [Module (ZMod 3) W]
+    [FiniteDimensional (ZMod 3) W] (ρ : Representation (ZMod 3) G V)
+    (σ : Representation (ZMod 3) G W) [ρ.IsSemisimpleRepresentation]
+    [σ.IsSemisimpleRepresentation] (hV : Module.finrank (ZMod 3) V = 2)
+    (hW : Module.finrank (ZMod 3) W = 2) (h : ∀ g, ρ.character g = σ.character g) :
+    Nonempty (ρ.Equiv σ) :=
+  nonempty_equiv_of_character_eq_of_finrank_lt 3 ρ σ (hV.trans hW.symm) (by omega) h
 
 /-- `7` is prime. -/
 local instance fact_prime_seven : Fact (Nat.Prime 7) := ⟨by decide⟩
