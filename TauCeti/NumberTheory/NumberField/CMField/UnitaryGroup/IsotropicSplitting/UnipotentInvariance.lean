@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.CutLevi
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Cocompact
-import TauCeti.NumberTheory.NumberField.Global.Adeles.StrongApproximation.Prod
+import TauCeti.NumberTheory.NumberField.Global.Adeles.StrongApproximation
 
 /-!
 # Invariance under adelic unipotent radicals from right invariance at a set of places
