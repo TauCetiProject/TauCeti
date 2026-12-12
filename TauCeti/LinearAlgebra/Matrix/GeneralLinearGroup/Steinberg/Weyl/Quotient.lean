@@ -47,7 +47,7 @@ permutation of the coordinates, so it preserves the `ℓ¹` norm `∑ₖ |vₖ|`
 
 ## Main results
 
-* `TauCeti.WeylSteinbergGroup.mk_w_mul_x_mul_inv`: the Weyl relation holds.
+* `TauCeti.WeylSteinbergGroup.mk_w_mul_x_mul_inv_ji`: the Weyl relation holds.
 * `TauCeti.IndexedSteinbergGroup.weylNormalClosure_eq_bot`, `TauCeti.WeylSteinbergGroup.mkEquiv`:
   with a third index the Weyl relators are trivial, and `St_ι(R) ≃* S_ι(R)`.
 * `TauCeti.WeylSteinbergGroup.range_toGL`: the image of `S_ι(R)` in `GL ι R` is the elementary
@@ -113,8 +113,7 @@ theorem weylNormalClosure_eq_bot (hι : 3 ≤ ENat.card ι) : weylNormalClosure 
 theorem weylNormalClosure_le_comap_mapIndex {κ : Type*} (e : ι ↪ κ) :
     weylNormalClosure ι R ≤ (weylNormalClosure κ R).comap (mapIndex e) := by
   refine weylNormalClosure_le_iff.2 fun i j hij u a ↦ ?_
-  rw [Subgroup.mem_comap, map_mul, map_inv, map_mul, map_mul, map_inv, mapIndex_w, mapIndex_x,
-    mapIndex_x]
+  simp only [Subgroup.mem_comap, map_mul, map_inv, mapIndex_w, mapIndex_x]
   exact Subgroup.subset_normalClosure ⟨e i, e j, e.injective.ne hij, u, a, rfl⟩
 
 /-- Along an embedding into an index type with a third index, `mapIndex` kills the Weyl
@@ -124,11 +123,11 @@ theorem weylNormalClosure_le_ker_mapIndex {κ : Type*} (e : ι ↪ κ) (hκ : 3 
   simpa only [weylNormalClosure_eq_bot hκ, MonoidHom.comap_bot] using
     weylNormalClosure_le_comap_mapIndex (R := R) e
 
-/-- The Weyl relators hold for matrices: they lie in the kernel of `toGL`. The proof embeds `ι`
-into `ι ⊕ Fin 3`, where the relators are trivial, and uses that extending a matrix by the
-identity is injective. -/
+/-- The Weyl relators hold for matrices: they lie in the kernel of `toGL`. -/
 theorem weylNormalClosure_le_ker_toGL [Fintype ι] [DecidableEq ι] :
     weylNormalClosure ι R ≤ (toGL (ι := ι) (R := R)).ker := by
+  -- Embed `ι` into `ι ⊕ Fin 3`, where the relators are trivial; extending a matrix by the
+  -- identity is injective.
   intro g hg
   let e : ι ↪ ι ⊕ Fin 3 := Function.Embedding.inl
   have h3 : 3 ≤ ENat.card (ι ⊕ Fin 3) := by
@@ -157,25 +156,20 @@ open IndexedSteinbergGroup (w x weylNormalClosure weylNormalClosure_le_iff)
 variable {ι R}
 
 /-- **The Weyl relation** `w_{ij}(u) x_{ji}(a) w_{ij}(u)⁻¹ = x_{ij}(-(u a u))` holds in the Weyl
-quotient. -/
-theorem mk_w_mul_x_mul_inv {i j : ι} (hij : i ≠ j) (u : Rˣ) (a : R) :
+quotient, as main's `TauCeti.IndexedSteinbergGroup.w_mul_x_mul_inv_ji` does in `St_ι(R)` with a
+third index. -/
+theorem mk_w_mul_x_mul_inv_ji {i j : ι} (hij : i ≠ j) (u : Rˣ) (a : R) :
     (w hij u : WeylSteinbergGroup ι R) * (x hij.symm a : WeylSteinbergGroup ι R) *
         (w hij u : WeylSteinbergGroup ι R)⁻¹ =
       (x hij (-((u : R) * a * u)) : WeylSteinbergGroup ι R) := by
-  rw [← mul_inv_eq_one, ← QuotientGroup.mk_inv, ← QuotientGroup.mk_mul, ← QuotientGroup.mk_inv,
-    ← QuotientGroup.mk_mul, ← QuotientGroup.mk_mul, QuotientGroup.eq_one_iff]
+  rw [← mul_inv_eq_one]
+  simp only [← QuotientGroup.mk_mul, ← QuotientGroup.mk_inv, QuotientGroup.eq_one_iff]
   exact Subgroup.subset_normalClosure ⟨i, j, hij, u, a, rfl⟩
 
-/-- With at most one index there are no roots, so the Weyl quotient is trivial. -/
-instance [Subsingleton ι] : Subsingleton (WeylSteinbergGroup ι R) := by
-  refine ⟨fun y₁ y₂ ↦ ?_⟩
-  have key (y : WeylSteinbergGroup ι R) : y = 1 := by
-    induction y using QuotientGroup.induction_on with | H z =>
-    induction z using IndexedSteinbergGroup.induction_on with
-    | one => rfl
-    | x hij _ => exact (hij (Subsingleton.elim _ _)).elim
-    | mul a b ha hb => rw [QuotientGroup.mk_mul, ha, hb, mul_one]
-  rw [key y₁, key y₂]
+/-- The Weyl quotient of a trivial Steinberg group is trivial, as for at most one index or the
+zero ring. -/
+instance [Subsingleton (IndexedSteinbergGroup ι R)] : Subsingleton (WeylSteinbergGroup ι R) :=
+  (QuotientGroup.mk'_surjective _).subsingleton
 
 /-- With a third index the quotient map `St_ι(R) →* S_ι(R)` is bijective. -/
 theorem mk'_bijective (hι : 3 ≤ ENat.card ι) :
@@ -210,7 +204,7 @@ def lift {G : Type*} [Group G] (φ : IndexedSteinbergGroup ι R →* G)
       φ (w hij u) * φ (x hij.symm a) * (φ (w hij u))⁻¹ = φ (x hij (-((u : R) * a * u)))) :
     WeylSteinbergGroup ι R →* G :=
   QuotientGroup.lift _ φ <| weylNormalClosure_le_iff.2 fun i j hij u a ↦ by
-    rw [MonoidHom.mem_ker, map_mul, map_inv, map_mul, map_mul, map_inv, hφ, mul_inv_cancel]
+    simp only [MonoidHom.mem_ker, map_mul, map_inv, hφ, mul_inv_cancel]
 
 @[simp]
 theorem lift_mk {G : Type*} [Group G] (φ : IndexedSteinbergGroup ι R →* G)
@@ -236,6 +230,7 @@ theorem mapIndex_mk (e : ι ↪ κ) (z : IndexedSteinbergGroup ι R) :
       (IndexedSteinbergGroup.mapIndex e z : WeylSteinbergGroup κ R) :=
   QuotientGroup.map_mk _ _ _ _ z
 
+@[simp]
 theorem mapIndex_refl : mapIndex (R := R) (Function.Embedding.refl ι) = MonoidHom.id _ :=
   hom_ext fun i j hij a ↦ by simp
 
@@ -286,19 +281,13 @@ end FiniteIndex
 
 section Stable
 
-/-- `SteinbergGroup.ofFin` is `mapIndex` along `Fin.valEmbedding`. -/
-private theorem steinbergGroup_ofFin_eq_mapIndex (n : ℕ) :
-    SteinbergGroup.ofFin R n = IndexedSteinbergGroup.mapIndex Fin.valEmbedding :=
-  IndexedSteinbergGroup.hom_ext fun i j hij a ↦ by
-    simp [IndexedSteinbergGroup.mapIndex_x]
-
 variable (R) in
 /-- The map `S_n(R) →* St(R)` into the stable Steinberg group, induced by
 `TauCeti.SteinbergGroup.ofFin`: `ℕ` has a third index for every pair, so the Weyl relators of
 `Fin n` die in `St(R)`. -/
 def ofFin (n : ℕ) : WeylSteinbergGroup (Fin n) R →* SteinbergGroup R :=
   QuotientGroup.lift _ (SteinbergGroup.ofFin R n) <| by
-    rw [steinbergGroup_ofFin_eq_mapIndex]
+    rw [SteinbergGroup.ofFin_eq_mapIndex]
     exact IndexedSteinbergGroup.weylNormalClosure_le_ker_mapIndex _
       (by rw [ENat.card_eq_top_of_infinite]; exact le_top)
 
@@ -358,39 +347,14 @@ end Monomial
 
 section SignedRoots
 
-open IndexedSteinbergGroup in
-/-- Every element of `St_ι(ℤ)` is a product of signed unit roots `x_{ij}(±1)`. -/
-private theorem exists_list_prod_eq_aux (z : IndexedSteinbergGroup ι ℤ) :
-    ∃ l : List ({p : ι × ι // p.1 ≠ p.2} × ℤˣ),
-      (l.map fun q ↦ x q.1.property (q.2 : ℤ)).prod = z := by
-  induction z using IndexedSteinbergGroup.induction_on with
-  | one => exact ⟨[], rfl⟩
-  | @x i j hij a =>
-    have hpow (m : ℕ) (b : ℤ) : x hij b ^ m = x hij (m * b) := by
-      induction m with
-      | zero => rw [pow_zero, Nat.cast_zero, zero_mul, x_zero]
-      | succ m ih => rw [pow_succ, ih, Nat.cast_succ, add_mul, one_mul, x_add]
-    have hlist (m : ℕ) (ε : ℤˣ) :
-        ((List.replicate m ((⟨(i, j), hij⟩ : {p : ι × ι // p.1 ≠ p.2}), ε)).map
-          fun q ↦ x q.1.property (q.2 : ℤ)).prod = x hij ((m : ℤ) * (ε : ℤ)) := by
-      rw [List.map_replicate, List.prod_replicate]
-      exact hpow m ε
-    obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg a
-    · exact ⟨_, (hlist m 1).trans (by rw [Units.val_one, mul_one])⟩
-    · exact ⟨_, (hlist m (-1)).trans (by rw [Units.val_neg, Units.val_one, mul_neg_one])⟩
-  | mul a b ha hb =>
-    obtain ⟨l₁, rfl⟩ := ha
-    obtain ⟨l₂, rfl⟩ := hb
-    exact ⟨l₁ ++ l₂, by rw [List.map_append, List.prod_append]⟩
-
-/-- **Every element of `S_ι(ℤ)` is a product of signed unit roots** `x_{ij}(ε)`, `ε = ±1`: write
-each root `x_{ij}(a)` as `x_{ij}(±1)^|a|` by additivity. This is the representation by signed
-unit generators followed by an element of `W_ι(ℤ)`, with the trivial element. -/
+/-- **Every element of `S_ι(ℤ)` is a product of signed unit roots** `x_{ij}(ε)`, `ε = ±1`. This is
+the representation by signed unit generators followed by an element of `W_ι(ℤ)`, with the trivial
+element. -/
 theorem exists_list_prod_eq (y : WeylSteinbergGroup ι ℤ) :
     ∃ l : List ({p : ι × ι // p.1 ≠ p.2} × ℤˣ),
       (l.map fun q ↦ (x q.1.property (q.2 : ℤ) : WeylSteinbergGroup ι ℤ)).prod = y := by
   induction y using QuotientGroup.induction_on with | H z =>
-  obtain ⟨l, rfl⟩ := exists_list_prod_eq_aux z
+  obtain ⟨l, rfl⟩ := IndexedSteinbergGroup.exists_list_prod_eq z
   refine ⟨l, ?_⟩
   have h := map_list_prod (QuotientGroup.mk' (weylNormalClosure ι ℤ))
     (l.map fun q ↦ x q.1.property (q.2 : ℤ))

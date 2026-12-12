@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.WeylQuotient
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Weyl.Quotient
 
 /-!
 # Checks for the Steinberg group with the Weyl relations
@@ -66,7 +66,7 @@ example (a : ℤ) :
         (x (one_ne_zero : (1 : Fin 2) ≠ 0) a : WeylSteinbergGroup (Fin 2) ℤ) *
         (w (zero_ne_one : (0 : Fin 2) ≠ 1) (1 : ℤˣ) : WeylSteinbergGroup (Fin 2) ℤ)⁻¹ =
       (x (zero_ne_one : (0 : Fin 2) ≠ 1) (-a) : WeylSteinbergGroup (Fin 2) ℤ) := by
-  simpa using WeylSteinbergGroup.mk_w_mul_x_mul_inv (zero_ne_one : (0 : Fin 2) ≠ 1) 1 a
+  simpa using WeylSteinbergGroup.mk_w_mul_x_mul_inv_ji (zero_ne_one : (0 : Fin 2) ≠ 1) 1 a
 
 /-- The Weyl relation fails in the two-index Steinberg group `St_{Fin 2}(ℤ)`. The homomorphism
 to `Multiplicative ℤ` that keeps the coefficient of `x₀₁` and kills `x₁₀` sends the left side to

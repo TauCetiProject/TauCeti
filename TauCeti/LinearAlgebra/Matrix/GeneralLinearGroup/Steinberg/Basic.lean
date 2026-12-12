@@ -66,11 +66,14 @@ the finite-rank groups `Stₙ(R)` along the index inclusions `Fin m ↪ Fin n`.
 
 * `TauCeti.mem_steinbergIndexedRels_iff`: membership characterization of `steinbergIndexedRels`.
 * `TauCeti.IndexedSteinbergGroup.x_add`, `TauCeti.IndexedSteinbergGroup.x_zero`,
-  `TauCeti.IndexedSteinbergGroup.x_inv`, `TauCeti.IndexedSteinbergGroup.commute_x`,
+  `TauCeti.IndexedSteinbergGroup.x_inv`, `TauCeti.IndexedSteinbergGroup.x_pow`,
+  `TauCeti.IndexedSteinbergGroup.x_zpow`, `TauCeti.IndexedSteinbergGroup.commute_x`,
   `TauCeti.IndexedSteinbergGroup.commutatorElement_x`,
   `TauCeti.IndexedSteinbergGroup.commutatorElement_x_reverse`: the Steinberg relations and their
   consequences.
 * `TauCeti.IndexedSteinbergGroup.induction_on`: generator induction on `St_ι(R)`.
+* `TauCeti.IndexedSteinbergGroup.exists_list_prod_eq`: every element of `St_ι(ℤ)` is a product of
+  signed unit roots `x_{ij}(±1)`.
 * `TauCeti.IndexedSteinbergGroup.mem_center_iff_forall_commute_x`: an element is central exactly
   when it commutes with every generator `x_{ij}(a)`.
 * `TauCeti.IndexedSteinbergGroup.isPerfect_of_three_le_card`,
@@ -213,6 +216,16 @@ theorem xHom_apply {i j : ι} (hij : i ≠ j) (a : Multiplicative R) :
     xHom hij a = x hij a.toAdd :=
   (rfl)
 
+/-- Powers of a Steinberg generator: `x_{ij}(a)^m = x_{ij}(m • a)`. -/
+@[simp]
+theorem x_pow {i j : ι} (hij : i ≠ j) (a : R) (m : ℕ) : x hij a ^ m = x hij (m • a) := by
+  simpa using (map_pow (xHom hij) (Multiplicative.ofAdd a) m).symm
+
+/-- Integer powers of a Steinberg generator: `x_{ij}(a)^m = x_{ij}(m • a)`. -/
+@[simp]
+theorem x_zpow {i j : ι} (hij : i ≠ j) (a : R) (m : ℤ) : x hij a ^ m = x hij (m • a) := by
+  simpa using (map_zpow (xHom hij) (Multiplicative.ofAdd a) m).symm
+
 /-- Steinberg generators at non-chaining index pairs (`j ≠ k` and `l ≠ i`) commute. -/
 theorem commute_x {i j k l : ι} (hij : i ≠ j) (hkl : k ≠ l) (hjk : j ≠ k) (hli : l ≠ i)
     (a b : R) : Commute (x hij a) (x hkl b) := by
@@ -283,6 +296,24 @@ theorem hom_ext {G : Type*} [MulOneClass G] {φ ψ : IndexedSteinbergGroup ι R 
   | one => rw [map_one, map_one]
   | x hij a => exact h hij a
   | mul a b ha hb => rw [map_mul, map_mul, ha, hb]
+
+/-- **Every element of `St_ι(ℤ)` is a product of signed unit roots** `x_{ij}(ε)`, `ε = ±1`. -/
+theorem exists_list_prod_eq (z : IndexedSteinbergGroup ι ℤ) :
+    ∃ l : List ({p : ι × ι // p.1 ≠ p.2} × ℤˣ),
+      (l.map fun q ↦ x q.1.property (q.2 : ℤ)).prod = z := by
+  induction z using IndexedSteinbergGroup.induction_on with
+  | one => exact ⟨[], rfl⟩
+  | @x i j hij a =>
+    -- `x_{ij}(±m)` is the `m`-th power of `x_{ij}(±1)`.
+    obtain ⟨m, ε, rfl⟩ : ∃ (m : ℕ) (ε : ℤˣ), a = m • (ε : ℤ) := by
+      obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg a
+      · exact ⟨m, 1, by simp⟩
+      · exact ⟨m, -1, by simp⟩
+    exact ⟨List.replicate m (⟨(i, j), hij⟩, ε), by simp⟩
+  | mul a b ha hb =>
+    obtain ⟨l₁, rfl⟩ := ha
+    obtain ⟨l₂, rfl⟩ := hb
+    exact ⟨l₁ ++ l₂, by rw [List.map_append, List.prod_append]⟩
 
 /-- A subgroup of `IndexedSteinbergGroup ι R` is the whole group if and only if it contains every
 Steinberg generator `x hij a`. -/
@@ -819,6 +850,11 @@ theorem ofFin_x {n : ℕ} {i j : Fin n} (hij : i ≠ j) (a : R) :
     ofFin R n (IndexedSteinbergGroup.x hij a) =
       IndexedSteinbergGroup.x (Fin.val_ne_of_ne hij) a :=
   IndexedSteinbergGroup.mapIndex_x Fin.valEmbedding hij a
+
+/-- `TauCeti.SteinbergGroup.ofFin` is reindexing along `Fin.valEmbedding`. -/
+theorem ofFin_eq_mapIndex (n : ℕ) :
+    ofFin R n = IndexedSteinbergGroup.mapIndex Fin.valEmbedding :=
+  (rfl)
 
 @[simp]
 theorem ofFin_stabilize {m n : ℕ} (h : m ≤ n) (u : IndexedSteinbergGroup (Fin m) R) :
