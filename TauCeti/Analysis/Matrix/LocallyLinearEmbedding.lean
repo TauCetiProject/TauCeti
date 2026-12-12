@@ -20,8 +20,9 @@ is required.
 
 `Matrix.isLeast_locallyLinearEmbedding` gives both the lower bound and an attaining family,
 including when the reconstruction matrix has a kernel of dimension greater than one.
-It specializes `Matrix.PosSemidef.isLeast_sum_dotProduct_mulVec_of_mulVec_one_eq_zero` to
-`(1 - R)ᴴ * (1 - R)`, using `Matrix.dotProduct_conjTranspose_one_sub_mul_mulVec` to identify
+It specializes `Matrix.PosSemidef.isLeast_sum_dotProduct_mulVec_of_mulVec_eq_zero` to
+`(1 - R)ᴴ * (1 - R)` and the all-ones kernel vector, using
+`Matrix.dotProduct_conjTranspose_one_sub_mul_mulVec` to identify
 the reconstruction error. The matrix lemma rests on Ky Fan's minimum principle orthogonal
 to a bottom eigenvector, `LinearMap.IsSymmetric.isLeast_sum_re_inner_apply_self_of_apply_eq`.
 
@@ -63,6 +64,7 @@ theorem isLeast_locallyLinearEmbedding (R : Matrix V V ℝ) (hR : ∀ i, ∑ j, 
         t = ∑ a, ∑ i, (x a i - ∑ j, R i j * x a j) ^ 2}
       (∑ a : Fin p, (isHermitian_conjTranspose_mul_self (1 - R)).eigenvalues₀
         ⟨Fintype.card V - 2 - a.val, by omega⟩) := by
+  have : Nonempty V := Fintype.card_pos_iff.1 (by omega)
   have hR1 : (1 - R) *ᵥ (1 : V → ℝ) = 0 := by
     rw [sub_mulVec, one_mulVec, sub_eq_zero]
     ext i
@@ -70,7 +72,7 @@ theorem isLeast_locallyLinearEmbedding (R : Matrix V V ℝ) (hR : ∀ i, ∑ j, 
   have hM1 : ((1 - R)ᴴ * (1 - R)) *ᵥ (1 : V → ℝ) = 0 := by
     rw [← mulVec_mulVec, hR1, mulVec_zero]
   simpa only [dotProduct_one, dotProduct_conjTranspose_one_sub_mul_mulVec] using
-    (posSemidef_conjTranspose_mul_self (1 - R)).isLeast_sum_dotProduct_mulVec_of_mulVec_one_eq_zero
-      hM1 hp
+    (posSemidef_conjTranspose_mul_self (1 - R)).isLeast_sum_dotProduct_mulVec_of_mulVec_eq_zero
+      (one_ne_zero : (1 : V → ℝ) ≠ 0) hM1 hp
 
 end Matrix

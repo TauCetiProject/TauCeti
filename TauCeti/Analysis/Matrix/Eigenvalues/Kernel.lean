@@ -10,12 +10,13 @@ import TauCeti.Analysis.InnerProductSpace.Spectral.KyFan.Kernel
 import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
-# Minimum energy orthogonal to the constant vector
+# Minimum energy orthogonal to a kernel vector
 
-For a real positive semidefinite matrix annihilating the all-ones vector, the least sum of
-quadratic forms over an orthonormal, mean-zero family is the sum of the smallest eigenvalues
-after removing one zero eigenvalue. This matrix form of Ky Fan's minimum principle applies
-both to graph Laplacians and to reconstruction energies in locally linear embedding.
+For a real positive semidefinite matrix annihilating a nonzero vector, the least sum of
+quadratic forms over an orthonormal family orthogonal to that vector is the sum of the smallest
+eigenvalues after removing one zero eigenvalue. This matrix form of Ky Fan's minimum
+principle applies both to graph Laplacians and to reconstruction energies in locally linear
+embedding.
 -/
 
 public section
@@ -27,21 +28,20 @@ namespace Matrix
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {M : Matrix V V ℝ}
 
-/-- For a positive semidefinite matrix with the constant vector in its kernel, the least
-total quadratic form of `k` orthonormal vectors orthogonal to the constant vector is the sum
+/-- For a positive semidefinite matrix with a nonzero vector `v` in its kernel, the least
+total quadratic form of `k` orthonormal vectors orthogonal to `v` is the sum
 of its `k` smallest eigenvalues after removing one zero eigenvalue. -/
-theorem PosSemidef.isLeast_sum_dotProduct_mulVec_of_mulVec_one_eq_zero (hM : M.PosSemidef)
-    (hM1 : M *ᵥ 1 = 0) {k : ℕ} (hk : k + 1 ≤ Fintype.card V) :
+theorem PosSemidef.isLeast_sum_dotProduct_mulVec_of_mulVec_eq_zero (hM : M.PosSemidef)
+    {v : V → ℝ} (hv : v ≠ 0) (hMv : M *ᵥ v = 0) {k : ℕ} (hk : k + 1 ≤ Fintype.card V) :
     IsLeast {t | ∃ x : Fin k → V → ℝ, (∀ i j, x i ⬝ᵥ x j = if i = j then 1 else 0) ∧
-        (∀ i, x i ⬝ᵥ 1 = 0) ∧ t = ∑ i, x i ⬝ᵥ (M *ᵥ x i)}
+        (∀ i, x i ⬝ᵥ v = 0) ∧ t = ∑ i, x i ⬝ᵥ (M *ᵥ x i)}
       (∑ i : Fin k, hM.1.eigenvalues₀ ⟨Fintype.card V - 2 - i.val, by omega⟩) := by
   have hT : M.toEuclideanLin.IsPositive := isPositive_toEuclideanLin_iff.2 hM
-  have hne : Nonempty V := Fintype.card_pos_iff.1 (by omega)
-  let e : EuclideanSpace ℝ V := WithLp.toLp 2 (1 : V → ℝ)
+  let e : EuclideanSpace ℝ V := WithLp.toLp 2 v
   have he : e ≠ 0 := fun h ↦ by
-    simpa [e] using congrFun (congrArg WithLp.ofLp h) hne.some
+    exact hv (by simpa [e] using congrArg WithLp.ofLp h)
   have hTe : M.toEuclideanLin e = 0 := by
-    simp [e, hM1]
+    simp [e, hMv]
   have h := hT.isSymmetric.isLeast_sum_re_inner_apply_self_of_apply_eq finrank_euclideanSpace he
     (hT.nonneg_eigenvalues _) (by rw [hTe, RCLike.ofReal_zero, zero_smul]) hk
   rw [IsHermitian.eigenvalues₀_eq_eigenvalues]
