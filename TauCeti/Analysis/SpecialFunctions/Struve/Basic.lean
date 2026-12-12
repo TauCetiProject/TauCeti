@@ -11,6 +11,7 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.OnePair
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Shift
 
 /-!
@@ -61,7 +62,9 @@ This file defines `Complex.struveH`, `Complex.struveL` and `Complex.lommelKernel
 * Struve's equation and the modified Struve equation (DLMF §11.2(ii)) on the slit plane
   (`Complex.struveH_ode`, `Complex.struveL_ode`).
 * the Lommel kernel `(z/2)^{a+b} 𝐅₁₂(a + 1, b + 1; σ (z/2)²)` shared with the Lommel functions:
-  its holomorphy, derivatives and inhomogeneous Bessel equation (`Complex.lommelKernel_ode`).
+  its holomorphy, also jointly in its parameters and argument
+  (`Complex.analyticAt_uncurry_lommelKernel`), derivatives and inhomogeneous Bessel equation
+  (`Complex.lommelKernel_ode`).
 
 The derivative formulas come from the Lommel kernel
 `L_{a,b}(z) = (z/2)^{a+b} 𝐅₁₂(a + 1, b + 1; σ (z/2)²)` (`Complex.lommelKernel`), which is `𝐇_ν`
@@ -73,7 +76,7 @@ splits off the forcing term (`Complex.lommelKernel_sub_one_sub_one`), by the shi
 parameters (`Complex.regularizedHGFun_one_left_eq_inv_prod_add_mul`). Together they give the
 inhomogeneous Bessel equation of the kernel (`Complex.lommelKernel_ode`), as Bessel's equation
 follows from DLMF 10.6.2; the same kernel at general `a`, `b` gives the Lommel functions of
-`TauCeti.Analysis.SpecialFunctions.Struve.Lommel`.
+`TauCeti.Analysis.SpecialFunctions.Struve.Lommel.Basic`.
 
 ## References
 
@@ -149,6 +152,19 @@ theorem analyticAt_lommelKernel (σ a b : ℂ) {z : ℂ} (hz : z ∈ slitPlane) 
   have hp : AnalyticAt ℂ (fun w : ℂ => (w / 2) ^ (a + b)) z := by
     fun_prop (disch := exact TauCeti.div_ofReal_mem_slitPlane hz two_pos)
   exact hp.mul hF
+
+/-- The Lommel kernel `L_{a,b}(z)` is jointly analytic in its parameters `a`, `b` and its
+argument `z`, for `z` in the slit plane. -/
+theorem analyticAt_uncurry_lommelKernel (σ : ℂ) {p : ℂ × ℂ × ℂ} (hp : p.2.2 ∈ slitPlane) :
+    AnalyticAt ℂ (fun q : ℂ × ℂ × ℂ => lommelKernel σ q.1 q.2.1 q.2.2) p := by
+  have h2 : p.2.2 / 2 ∈ slitPlane := by simpa using TauCeti.div_ofReal_mem_slitPlane hp two_pos
+  have ha : AnalyticAt ℂ (fun q : ℂ × ℂ × ℂ => q.1) p := analyticAt_fst
+  have hb : AnalyticAt ℂ (fun q : ℂ × ℂ × ℂ => q.2.1) p := analyticAt_fst.comp analyticAt_snd
+  have hz : AnalyticAt ℂ (fun q : ℂ × ℂ × ℂ => q.2.2) p := analyticAt_snd.comp analyticAt_snd
+  simp only [lommelKernel_def]
+  exact (hz.div_const.cpow (ha.add hb) h2).mul
+    ((ha.add analyticAt_const).regularizedHGFun_one_pair (hb.add analyticAt_const)
+      (analyticAt_const.mul (hz.div_const.pow 2)))
 
 /-- The derivative of the Lommel kernel lowers `a`: on the slit plane,
 `L_{a,b}′(z) = ((b − a)/z) L_{a,b}(z) + L_{a−1,b}(z)`. -/
@@ -228,6 +244,26 @@ theorem lommelKernel_ode (σ a b : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
   rw [Function.iterate_succ_apply', Function.iterate_one, hd.deriv_eq, h2.deriv,
     (hasDerivAt_lommelKernel σ a b hz).deriv, lommelKernel_sub_one_sub_one σ a b hz0]
   field_simp
+  ring
+
+/-- The inhomogeneous Bessel operator `w ↦ w′′ + w′/z + (σ − ν²/z²) w` is linear
+on functions analytic at `z`. This applies to both the ordinary and modified Bessel equations. -/
+theorem lommelOperator_add {σ ν z c : ℂ} {f g : ℂ → ℂ} (hf : AnalyticAt ℂ f z)
+    (hg : AnalyticAt ℂ g z) :
+    deriv^[2] (fun w => f w + c * g w) z + deriv (fun w => f w + c * g w) z / z +
+        (σ - ν ^ 2 / z ^ 2) * (f z + c * g z) =
+      (deriv^[2] f z + deriv f z / z + (σ - ν ^ 2 / z ^ 2) * f z) +
+        c * (deriv^[2] g z + deriv g z / z + (σ - ν ^ 2 / z ^ 2) * g z) := by
+  have hd : deriv (fun w => f w + c * g w) =ᶠ[𝓝 z] fun w => deriv f w + c * deriv g w := by
+    filter_upwards [hf.eventually_analyticAt, hg.eventually_analyticAt] with w hfw hgw
+    exact (hfw.differentiableAt.hasDerivAt.add
+      (hgw.differentiableAt.hasDerivAt.const_mul c)).deriv
+  have hd₂ : deriv (fun w => deriv f w + c * deriv g w) z =
+      deriv (deriv f) z + c * deriv (deriv g) z :=
+    (hf.deriv.differentiableAt.hasDerivAt.add
+      (hg.deriv.differentiableAt.hasDerivAt.const_mul c)).deriv
+  simp only [Function.iterate_succ_apply', Function.iterate_zero_apply]
+  rw [hd.deriv_eq, hd.self_of_nhds, hd₂]
   ring
 
 /-! ### The series `𝐅₁₂(3/2, ν + 3/2; x)` -/
