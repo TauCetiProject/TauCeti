@@ -7,8 +7,13 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LineHyperplane.Transfer
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.CongruenceLevel
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LineCongruence
 public import Mathlib.GroupTheory.Index
-public import Mathlib.Data.Nat.Totient
+-- Non-public, used only in the proofs: `ZMod.card_units`, the evaluation of the first isomorphism
+-- theorem on a class, and the local ring homomorphism `PadicInt.toZMod`.
+import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
+import TauCeti.NumberTheory.Padics.RingHoms
 -- Non-public, used only in the proofs: the Levi embedding of the diagonal matrices used to lift
 -- a unit of `K` to an element of the Klingen level.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Levi
@@ -64,6 +69,10 @@ subgroup `Γ(f)`, and `Π⁺(f)` contains the Siegel-type `Γ₁(f)`.
 
 * `TauCeti.GSp.mem_klingenLevel_iff`, `TauCeti.GSp.mem_klingenLevelPlus_iff`: the congruence
   conditions; `TauCeti.GSp.mem_klingenLevel_iff_map_mem` restates the first through the reduction.
+* `TauCeti.GSp.klingenLevel_eq_comap_lineCongruenceSubgroup`,
+  `TauCeti.GSp.klingenLevel.character_eq_lineChar`: `Π(f)` and its Klingen character are the
+  traces on `GSp` of the line congruence subgroup of `GL(l ⊕ l, R)` modulo `ker f` and of its line
+  character.
 * `TauCeti.GSp.klingenLevel.ker_character`: the kernel of the Klingen character on `Π(f)` is
   `Π⁺(f)`, which is therefore normal in `Π(f)`.
 * `TauCeti.GSp.klingenLevel.character_surjective`: the Klingen character is surjective when `f`
@@ -160,6 +169,16 @@ theorem mem_klingenLevel_iff {f : R →+* K} {i : l} {M : GSp l R} :
   rw [mem_klingenLevel_iff_map_mem, mem_klingenParabolic_iff]
   simp
 
+/-- `Π(f)` is the trace on `GSp(l ⊕ l, R)` of the line congruence subgroup
+`TauCeti.lineCongruenceSubgroup (inl i) (ker f)` of `GL(l ⊕ l, R)`. -/
+theorem klingenLevel_eq_comap_lineCongruenceSubgroup (f : R →+* K) (i : l) :
+    klingenLevel l f i =
+      (lineCongruenceSubgroup (Sum.inl i) (RingHom.ker f)).comap (GSp l R).subtype := by
+  ext M
+  rw [mem_klingenLevel_iff, Subgroup.mem_comap, Subgroup.coe_subtype,
+    mem_lineCongruenceSubgroup_iff]
+  simp_rw [RingHom.mem_ker]
+
 namespace klingenLevel
 
 variable (l) in
@@ -177,6 +196,18 @@ theorem coe_character (f : R →+* K) (i : l) (M : klingenLevel l f i) :
     (character l f i M : K) =
       f ((((M : GSp l R) : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) (Sum.inl i) (Sum.inl i)) := by
   rw [character, MonoidHom.comp_apply, coe_klingenCharacter, MonoidHom.codRestrict_apply]
+  simp
+
+/-- The Klingen character of the reduction is the line character
+`TauCeti.LineCongruenceSubgroup.lineChar` of the line congruence subgroup modulo `ker f`, pushed
+to `Kˣ` along `R ⧸ ker f → K`. -/
+theorem character_eq_lineChar (f : R →+* K) (i : l) (M : klingenLevel l f i) :
+    character l f i M =
+      Units.map (RingHom.kerLift f : R ⧸ RingHom.ker f →* K)
+        (LineCongruenceSubgroup.lineChar (Sum.inl i) (RingHom.ker f)
+          ⟨((M : GSp l R) : GL (l ⊕ l) R),
+            (klingenLevel_eq_comap_lineCongruenceSubgroup f i).le M.property⟩) := by
+  ext
   simp
 
 end klingenLevel
@@ -262,8 +293,8 @@ theorem quotientKlingenLevelPlusEquivUnits_mk {f : R →+* K} [IsLocalHom f]
     (hf : Function.Surjective f) (i : l) (M : klingenLevel l f i) :
     quotientKlingenLevelPlusEquivUnits l hf i (QuotientGroup.mk M) = character l f i M := by
   rw [quotientKlingenLevelPlusEquivUnits, MulEquiv.trans_apply,
-    QuotientGroup.quotientMulEquivOfEq_mk, QuotientGroup.quotientKerEquivOfSurjective,
-    QuotientGroup.quotientKerEquivOfRightInverse_apply, QuotientGroup.kerLift_mk]
+    QuotientGroup.quotientMulEquivOfEq_mk,
+    TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk]
 
 end klingenLevel
 
@@ -310,10 +341,8 @@ theorem relIndex_klingenLevelPlus_toZMod (i : l) :
     (klingenLevelPlus l (PadicInt.toZMod (p := p)) i).relIndex
         (klingenLevel l (PadicInt.toZMod (p := p)) i) =
       p - 1 := by
-  -- Reduction `ℤ_p → ℤ/pℤ` is surjective onto a field, so it reflects units.
-  have : IsLocalHom (PadicInt.toZMod (p := p)) := .of_surjective _ (ZMod.ringHom_surjective _)
   rw [relIndex_klingenLevelPlus (ZMod.ringHom_surjective _), Nat.card_eq_fintype_card,
-    ZMod.card_units_eq_totient, Nat.totient_prime Fact.out]
+    ZMod.card_units]
 
 end Padic
 
