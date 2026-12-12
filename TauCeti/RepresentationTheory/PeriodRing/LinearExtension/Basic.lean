@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Eval.Defs
-public import TauCeti.RepresentationTheory.PeriodRing.Admissible
+public import TauCeti.RepresentationTheory.PeriodRing.Filter.Basic
 public import TauCeti.RepresentationTheory.PeriodRing.Restrict
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.TensorProduct.Tower
@@ -232,6 +232,19 @@ def periodInvariantsEnd (φ : B →ₐ[F] B) (f : Module.End F V)
     (ρ.periodInvariantsEnd B E φ f hφE hmem x : B ⊗[F] V) =
       TensorProduct.map φ.toLinearMap f x :=
   LinearMap.coe_restrict_apply hmem x
+
+/-- On any `x ∈ ρ.periodInvariantsFilter B E ⊤`, the `B`-linear extension of
+`ρ.periodInvariantsEnd B E φ f hφE hmem` agrees with `(φ ⊗ f) x`. -/
+theorem periodLinearExt_periodInvariantsEnd_apply_of_mem_top
+    (hbij : Function.Bijective (ρ.periodComparison B E)) (φ : B →ₐ[F] B) (f : Module.End F V)
+    (hφE : ∀ e : E, φ (algebraMap E B e) = algebraMap E B e)
+    (hmem : ∀ x ∈ ρ.periodInvariants B E,
+      TensorProduct.map φ.toLinearMap f x ∈ ρ.periodInvariants B E)
+    {x : B ⊗[F] V} (hx : x ∈ ρ.periodInvariantsFilter B E ⊤) :
+    ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E φ f hφE hmem) x =
+      TensorProduct.map φ.toLinearMap f x := by
+  rw [periodInvariantsFilter_top] at hx
+  rw [ρ.periodLinearExt_apply_coe hbij _ ⟨x, hx⟩, periodInvariantsEnd_apply_coe]
 
 /-- When `φ = AlgHom.id F B` and `f : Module.End F V` preserves `D_B(V)`, the `B`-linear extension
 of `ρ.periodInvariantsEnd B E (AlgHom.id F B) f` is `f.baseChange B`. -/

@@ -16,6 +16,7 @@ public import TauCeti.RepresentationTheory.PeriodRing.Regular
 public import TauCeti.RepresentationTheory.RestrictScalars
 import Mathlib.RingTheory.Flat.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.TensorProduct.Range
 import TauCeti.RingTheory.TensorProduct.Free
 
 /-!
@@ -378,11 +379,7 @@ variable {B E} in
 theorem periodComparison_surjective_of_one_tmul_mem_range
     (h : ∀ v : V, (1 : B) ⊗ₜ[F] v ∈ LinearMap.range (ρ.periodComparison B E)) :
     Function.Surjective (ρ.periodComparison B E) :=
-  fun z ↦ TensorProduct.inductionOn (motive := fun z ↦
-    z ∈ LinearMap.range (ρ.periodComparison B E)) z
-    (fun b v ↦ by
-      simpa only [smul_tmul', smul_eq_mul, mul_one] using Submodule.smul_mem _ b (h v))
-    (fun _ _ ha hb ↦ add_mem ha hb)
+  LinearMap.surjective_of_one_tmul_mem_range _ h
 
 /-- The trivial representation has surjective period comparison map `periodComparison B E`. -/
 theorem periodComparison_surjective_trivial :

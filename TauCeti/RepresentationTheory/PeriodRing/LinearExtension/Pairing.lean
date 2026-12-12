@@ -101,10 +101,16 @@ theorem liftBaseChange_periodLinearExt_adjoint (x : B ⊗[F] V₁) (y : B ⊗[F]
   have hfix : (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B (u : B ⊗[F] V₁) x₂ =
       TensorProduct.map φ.toLinearMap f₃
         ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B (u : B ⊗[F] V₁) x₂) := by
-    have h3 := congrArg (fun M ↦ M ((periodInvariants.bilinearMap B E Φ hΦ u x₂ :
-      ρ₃.periodInvariants B E) : B ⊗[F] V₃)) hβ₃
-    simp only [periodLinearExt_apply_coe, periodInvariantsEnd_apply_coe, one_apply_eq_self] at h3
-    simpa only [periodInvariants.coe_bilinearMap] using h3.symm
+    have hmem : (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B (u : B ⊗[F] V₁) x₂ ∈
+        ρ₃.periodInvariantsFilter B E ⊤ :=
+      liftBaseChange_mem_periodInvariantsFilter B E ⊤ Φ hΦ
+        (by rw [periodInvariantsFilter_top]; exact u.property)
+        (by rw [periodInvariantsFilter_top]; exact x₂.property)
+    have h3 := congrArg (fun M ↦ M ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B
+      (u : B ⊗[F] V₁) x₂)) hβ₃
+    rw [ρ₃.periodLinearExt_periodInvariantsEnd_apply_of_mem_top hbij₃ φ f₃ hφE hmem₃ hmem,
+      one_apply_eq_self] at h3
+    exact h3.symm
   have hinv : TensorProduct.map φ.toLinearMap f₁ (u : B ⊗[F] V₁) = x₁ := by
     dsimp only [u]
     rw [periodInvariantsEnd_apply_coe, ← LinearMap.comp_apply, ← TensorProduct.map_comp,

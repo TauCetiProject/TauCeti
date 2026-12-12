@@ -55,6 +55,8 @@ of the same rank, hence bijective.
 * `LinearMap.baseChange_injective_iff_of_isComplemented`: a linear map from a finite free module
   whose range is a free direct summand is injective after extension of scalars to a nontrivial
   commutative coefficient algebra if and only if it is injective.
+* `LinearMap.surjective_of_one_tmul_mem_range`: a `B`-linear map into `B ⊗[F] V` whose range
+  contains every pure tensor `1 ⊗ v` is surjective.
 -/
 
 public section
@@ -173,5 +175,16 @@ theorem baseChange_injective_iff_of_isComplemented [Module.Finite R M] [Module.F
     f.rangeRestrict f.surjective_rangeRestrict hrank.ge).1
 
 end Complemented
+
+/-- A `B`-linear map into `B ⊗[F] V` whose range contains every pure tensor `1 ⊗ v` is
+surjective. -/
+theorem surjective_of_one_tmul_mem_range {F B V M : Type*} [CommSemiring F]
+    [CommSemiring B] [Algebra F B] [AddCommMonoid V] [Module F V] [AddCommMonoid M] [Module B M]
+    (f : M →ₗ[B] B ⊗[F] V) (h : ∀ v : V, (1 : B) ⊗ₜ[F] v ∈ LinearMap.range f) :
+    Function.Surjective f :=
+  fun z ↦ TensorProduct.inductionOn (motive := fun z ↦ z ∈ LinearMap.range f) z
+    (fun b v ↦ by
+      simpa only [smul_tmul', smul_eq_mul, mul_one] using Submodule.smul_mem _ b (h v))
+    (fun _ _ ha hb ↦ add_mem ha hb)
 
 end LinearMap
