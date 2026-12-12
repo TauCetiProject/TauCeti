@@ -292,6 +292,20 @@ def evalIso (e : ∀ a, f a ≅ g a) : (X : RigidObject α) → eval f X ≅ eva
   | rightDual X ih => ext; simp [ih]
   | leftDual X ih => ext; simp [ih]
 
+/-- Extending pointwise equality isomorphisms gives the equality of evaluated objects. -/
+@[simp] theorem evalIso_eqToIso (h : ∀ a, f a = g a) (X : RigidObject α) :
+    evalIso (fun a ↦ eqToIso (h a)) X =
+      eqToIso (congrArg (fun k : α → C ↦ eval k X) (funext h)) := by
+  have hfg : f = g := funext h
+  subst g
+  have he : (fun a ↦ eqToIso (h a)) = (fun a ↦ Iso.refl (f a)) := by
+    funext a
+    have hp : h a = rfl := Subsingleton.elim _ _
+    rw [hp]
+    rfl
+  rw [he, evalIso_refl]
+  rfl
+
 /-- The extension of composite isomorphisms is the composite of the extensions. -/
 @[simp] theorem evalIso_trans (e : ∀ a, f a ≅ g a) (e' : ∀ a, g a ≅ h a) (X : RigidObject α) :
     evalIso (fun a ↦ e a ≪≫ e' a) X = evalIso e X ≪≫ evalIso e' X := by
