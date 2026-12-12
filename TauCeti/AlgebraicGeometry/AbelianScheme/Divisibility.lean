@@ -26,7 +26,8 @@ field `κ(s)` or the fibre of `A` over `s` has dimension zero
   `x ^ n = 1` to the unit.
 * **No torsion.** For morphisms `h, h' : A ⟶ B` over `S` preserving the group laws,
   `h ^ n = h' ^ n` implies `h = h'` in the pointwise group law. In particular a homomorphism
-  killed by `n` is the zero homomorphism `1`. This needs no commutativity of `A`.
+  killed by `n` is the zero homomorphism `1`. This needs no commutativity of `A`, and only that
+  multiplication by `n` on `A` is an epimorphism.
 
 Both rest on the same two facts. Every homomorphism commutes with multiplication by `n`, so
 `h ≫ [n]` is `[n] ≫ h`, and `[n]` on `A` is faithfully flat, hence an epimorphism, through which
@@ -73,29 +74,26 @@ namespace TauCeti.AlgebraicGeometry.AbelianScheme
 
 variable {S : Scheme.{u}} {A B : AbelianScheme S} {n : ℤ}
 
-/-! ### Homomorphisms have no torsion of flat surjective order -/
+/-! ### Homomorphisms have no torsion of epimorphic order -/
 
 section NoTorsion
 
-variable [Flat (A.mulBy n).left] [Surjective (A.mulBy n).left]
+variable [Epi (A.mulBy n)]
 
-/-- **Homomorphisms have no torsion of flat surjective order.** If multiplication by `n` on `A` is
-flat and surjective, then two morphisms `h, h' : A ⟶ B` over `S` preserving the group laws are
-equal when `h ^ n = h' ^ n` in the pointwise group law. -/
+/-- **Homomorphisms have no torsion of epimorphic order.** If multiplication by `n` on `A` is an
+epimorphism, for instance when it is flat and surjective
+(`TauCeti.AlgebraicGeometry.AbelianScheme.epi_mulBy`), then two morphisms `h, h' : A ⟶ B` over `S`
+preserving the group laws are equal when `h ^ n = h' ^ n` in the pointwise group law. -/
 theorem zpow_left_inj {h h' : A.toOver ⟶ B.toOver} [IsMonHom h] [IsMonHom h'] :
     h ^ n = h' ^ n ↔ h = h' := by
   refine ⟨fun e ↦ ?_, fun e ↦ e ▸ rfl⟩
-  have : Epi (A.mulBy n).left := Flat.epi_of_flat_of_surjective _
-  have : Epi (A.mulBy n) := Over.epi_of_epi_left _
-  -- `h ^ n` is multiplication by `n` on `A` followed by `h`; cancel the faithfully flat factor.
+  -- `h ^ n` is multiplication by `n` on `A` followed by `h`; cancel the epimorphic factor.
   rw [← cancel_epi (A.mulBy n), mulBy_comp, mulBy_comp, comp_mulBy, comp_mulBy, e]
 
-/-- **Homomorphisms have no torsion of flat surjective order.** If multiplication by `n` on `A` is
-flat and surjective and a morphism `h : A ⟶ B` over `S` preserving the group laws satisfies
-`h ^ n = 1` in the pointwise group law, then `h` is the zero homomorphism `1`. -/
+/-- **Homomorphisms have no torsion of epimorphic order.** If multiplication by `n` on `A` is an
+epimorphism and a morphism `h : A ⟶ B` over `S` preserving the group laws satisfies `h ^ n = 1` in
+the pointwise group law, then `h` is the zero homomorphism `1`. -/
 theorem eq_one_of_zpow_eq_one {h : A.toOver ⟶ B.toOver} [IsMonHom h] (e : h ^ n = 1) : h = 1 := by
-  have : Epi (A.mulBy n).left := Flat.epi_of_flat_of_surjective _
-  have : Epi (A.mulBy n) := Over.epi_of_epi_left _
   rw [← cancel_epi (A.mulBy n), mulBy_comp, comp_mulBy, e, comp_one]
 
 end NoTorsion
@@ -144,23 +142,12 @@ end Divisibility
 
 section IsUnit
 
-variable (A) in
-/-- An integer invertible on `S` is nonzero in every residue field of `S`, so multiplication by
-it on an abelian scheme over `S` is flat and surjective. -/
-private theorem flat_and_surjective_mulBy_left_of_isUnit (hn : IsUnit (n : Γ(S, ⊤))) :
-    Flat (A.mulBy n).left ∧ Surjective (A.mulBy n).left := by
-  have hn' (s : S) : (n : S.residueField s) ≠ 0 ∨ A.relativeDimension s = 0 := by
-    have := hn.map (S.Γevaluation s).hom
-    rw [map_intCast] at this
-    exact .inl this.ne_zero
-  exact ⟨flat_mulBy_left hn', surjective_mulBy_left hn'⟩
-
 /-- **Homomorphisms have no torsion invertible on the base.** If `n` is invertible on `S`, two
 morphisms `h, h' : A ⟶ B` over `S` preserving the group laws are equal when `h ^ n = h' ^ n`. -/
 theorem zpow_left_inj_of_isUnit (hn : IsUnit (n : Γ(S, ⊤))) {h h' : A.toOver ⟶ B.toOver}
     [IsMonHom h] [IsMonHom h'] : h ^ n = h' ^ n ↔ h = h' :=
-  have := (flat_and_surjective_mulBy_left_of_isUnit A hn).1
-  have := (flat_and_surjective_mulBy_left_of_isUnit A hn).2
+  have := flat_mulBy_left_of_isUnit (A := A) hn
+  have := surjective_mulBy_left_of_isUnit (A := A) hn
   zpow_left_inj
 
 /-- **Homomorphisms have no torsion invertible on the base.** If `n` is invertible on `S` and a
@@ -168,8 +155,8 @@ morphism `h : A ⟶ B` over `S` preserving the group laws satisfies `h ^ n = 1`,
 zero homomorphism `1`. -/
 theorem eq_one_of_zpow_eq_one_of_isUnit (hn : IsUnit (n : Γ(S, ⊤))) {h : A.toOver ⟶ B.toOver}
     [IsMonHom h] (e : h ^ n = 1) : h = 1 :=
-  have := (flat_and_surjective_mulBy_left_of_isUnit A hn).1
-  have := (flat_and_surjective_mulBy_left_of_isUnit A hn).2
+  have := flat_mulBy_left_of_isUnit (A := A) hn
+  have := surjective_mulBy_left_of_isUnit (A := A) hn
   eq_one_of_zpow_eq_one e
 
 variable [IsCommMonObj A.toOver]
@@ -181,8 +168,8 @@ times a unique homomorphism `h`, that is `f = h ≫ [n]`, if and only if for eve
 theorem existsUnique_comp_mulBy_eq_iff_of_isUnit (hn : IsUnit (n : Γ(S, ⊤))) (f : A ⟶ B) :
     (∃! h : A ⟶ B, toOverHom h ≫ B.mulBy n = toOverHom f) ↔
       ∀ (T : Over S) (x : T ⟶ A.toOver), x ^ n = 1 → x ≫ toOverHom f = 1 :=
-  have := (flat_and_surjective_mulBy_left_of_isUnit A hn).1
-  have := (flat_and_surjective_mulBy_left_of_isUnit A hn).2
+  have := flat_mulBy_left_of_isUnit (A := A) hn
+  have := surjective_mulBy_left_of_isUnit (A := A) hn
   existsUnique_comp_mulBy_eq_iff f
 
 /-- **Torsion detects divisibility by an integer invertible on the base.** Let the group law of
@@ -193,8 +180,8 @@ theorem existsUnique_comp_mulBy_eq_iff_torsionι_comp_eq_one_of_isUnit
     (hn : IsUnit (n : Γ(S, ⊤))) (f : A ⟶ B) :
     (∃! h : A ⟶ B, toOverHom h ≫ B.mulBy n = toOverHom f) ↔
       GroupScheme.torsionι (CommGrp.mk A.toOver) n ≫ toOverHom f = 1 :=
-  have := (flat_and_surjective_mulBy_left_of_isUnit A hn).1
-  have := (flat_and_surjective_mulBy_left_of_isUnit A hn).2
+  have := flat_mulBy_left_of_isUnit (A := A) hn
+  have := surjective_mulBy_left_of_isUnit (A := A) hn
   existsUnique_comp_mulBy_eq_iff_torsionι_comp_eq_one f
 
 end IsUnit

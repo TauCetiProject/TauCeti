@@ -53,6 +53,10 @@ fibre, is not covered: over a field its finiteness goes through the theorem of t
   `TauCeti.AlgebraicGeometry.AbelianScheme.flat_mulBy_left` and
   `TauCeti.AlgebraicGeometry.AbelianScheme.surjective_mulBy_left`: `[n]` is finite, flat and
   surjective away from the residue characteristics dividing `n`.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.flat_mulBy_left_of_isUnit` and
+  `TauCeti.AlgebraicGeometry.AbelianScheme.surjective_mulBy_left_of_isUnit`: the case of `n`
+  invertible on `S`.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.epi_mulBy`: a flat surjective `[n]` is an epimorphism.
 
 ## References
 
@@ -225,6 +229,27 @@ theorem flat_mulBy_left (hn : ∀ s : S, (n : S.residueField s) ≠ 0 ∨ A.rela
   (A.mulBy n).flat_left_iff_forall_pullback_fromSpecResidueField.mpr fun s ↦ by
     rw [pullback_map_mulBy]
     exact (A.isFinite_and_flat_and_surjective_baseChange_mulBy_left s (hn s)).2.1
+
+/-- An integer invertible on `S` is nonzero in every residue field of `S`. -/
+private lemma intCast_residueField_ne_zero_of_isUnit (hn : IsUnit (n : Γ(S, ⊤))) (s : S) :
+    (n : S.residueField s) ≠ 0 := by
+  have := hn.map (S.Γevaluation s).hom
+  rw [map_intCast] at this
+  exact this.ne_zero
+
+/-- **Multiplication by an integer invertible on the base is surjective.** -/
+theorem surjective_mulBy_left_of_isUnit (hn : IsUnit (n : Γ(S, ⊤))) :
+    Surjective (A.mulBy n).left :=
+  surjective_mulBy_left fun s ↦ .inl (intCast_residueField_ne_zero_of_isUnit hn s)
+
+/-- **Multiplication by an integer invertible on the base is flat.** -/
+theorem flat_mulBy_left_of_isUnit (hn : IsUnit (n : Γ(S, ⊤))) : Flat (A.mulBy n).left :=
+  flat_mulBy_left fun s ↦ .inl (intCast_residueField_ne_zero_of_isUnit hn s)
+
+/-- **Flat surjective multiplication by `n` is an epimorphism**, being faithfully flat. -/
+instance epi_mulBy [Flat (A.mulBy n).left] [Surjective (A.mulBy n).left] : Epi (A.mulBy n) :=
+  have : Epi (A.mulBy n).left := Flat.epi_of_flat_of_surjective _
+  Over.epi_of_epi_left _
 
 end
 
