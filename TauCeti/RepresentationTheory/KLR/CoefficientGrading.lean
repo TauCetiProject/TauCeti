@@ -19,10 +19,11 @@ and the coefficient `sᵢⱼ^(pq)` of `u^p v^q` in `Qᵢⱼ` has degree `2(dᵢ(
 Then every defining relation is homogeneous for the total degree: a dot on a strand of colour
 `i` has degree `2dᵢ`, a crossing of colours `i`, `j` has degree `-(αᵢ, αⱼ)`, and a scalar of
 `𝓑 a` has degree `a`. When `B` sits in degree `0`, the condition says that the parameters are
-homogeneous (`TauCeti.KLR.Parameters.IsHomogeneous`), the situation of
-`TauCeti.KLR.QuiverHeckeAlgebra.gradedPiece`. A graded base allows lower terms of `Qᵢⱼ` of
-smaller weight, as for the universal ring of filtered parameters graded by the missing degrees
-of its lower coefficients (Kang–Kashiwara (3.1)).
+homogeneous (`TauCeti.KLR.Parameters.isHomogeneousOver_iff_isHomogeneous`), and the pieces are
+those of `TauCeti.KLR.QuiverHeckeAlgebra.gradedPiece`
+(`TauCeti.KLR.QuiverHeckeAlgebra.toAddSubgroup_gradedPiece`). A graded base allows lower terms
+of `Qᵢⱼ` of smaller weight, as for the universal ring of filtered parameters graded by the
+missing degrees of its lower coefficients (Kang–Kashiwara (3.1)).
 
 The piece `totalGradedPiece P 𝓑 n d` is the additive span of the elements `b • w` with `b`
 homogeneous in `B` and `w` a word in coloured generators, of total degree `d`. Over homogeneous
@@ -61,20 +62,6 @@ variable {I : Type*} {A : SymmetrizableDatum I} {B σ : Type*} [CommRing B] [Set
 
 namespace Parameters
 
-variable (P : Parameters A B) (𝓑 : ℤ → σ)
-
-/-- Parameters over a `ℤ`-graded coefficient ring are *homogeneous over* the grading `𝓑` when
-every leading unit `tᵢⱼ` has degree `0` and the coefficient `sᵢⱼ^(pq)` of `u^p v^q` has the
-missing degree `2(dᵢ(-aᵢⱼ) - p dᵢ - q dⱼ)`. Then every quadratic relation polynomial `Qᵢⱼ` is
-homogeneous of degree `2dᵢ(-aᵢⱼ)` when the variables have degrees `2dᵢ` and `2dⱼ`. -/
-structure IsHomogeneousOver : Prop where
-  /-- Leading units have degree zero. -/
-  t_mem (i j : I) (h : i ≠ j) : (P.t i j h : B) ∈ 𝓑 0
-  /-- Lower coefficients have their missing degree. -/
-  s_mem (i j : I) (h : i ≠ j) (p : Fin (edgeDegree A i j)) (q : Fin (edgeDegree A j i)) :
-    P.s i j h p q ∈ 𝓑 (2 * ((A.symmetrizer i * edgeDegree A i j : ℕ) -
-      (A.symmetrizer i * p + A.symmetrizer j * q : ℕ) : ℤ))
-
 variable (A B) in
 /-- The dot scales `T^(2dᵢ)` of the degree coaction. -/
 def degreeDotScale (i : I) : (B[T;T⁻¹])ˣ :=
@@ -99,7 +86,7 @@ theorem val_degreeCrossingScale (i j : I) (h : i ≠ j) :
     (degreeCrossingScale A B i j h : B[T;T⁻¹]) = T (A.symmetrizer i * edgeDegree A i j : ℕ) :=
   (rfl)
 
-variable {P 𝓑} [AddSubmonoidClass σ B] [GradedRing 𝓑]
+variable {P : Parameters A B} {𝓑 : ℤ → σ} [AddSubmonoidClass σ B] [GradedRing 𝓑]
 
 /-- **The degree coaction rescales the parameters.** Applying the homogeneous coaction
 `b ↦ ∑ₐ bₐ Tᵃ` of `B` to parameters homogeneous over `𝓑` gives the rescaling of the constant
@@ -122,15 +109,14 @@ theorem IsHomogeneousOver.rescale_map_algebraMap_eq_map (hP : P.IsHomogeneousOve
     (funext fun i => funext fun j => funext fun h => funext fun p => funext fun q => ?_)
   · simp only [rescale_t, map_t, Units.val_mul, Units.val_pow_eq_pow_val, val_inv_degreeDotScale,
       val_degreeCrossingScale, Units.coe_map, RingHom.coe_toMonoidHom]
-    rw [algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply, coe_decomposeLaurentRingHom,
+    rw [← C_eq_algebraMap, coe_decomposeLaurentRingHom,
       decomposeLaurent_of_mem 𝓑 (hP.t_mem i j h), T_pow, hT, hd i j]
     congr 2
     push_cast
     ring
   · simp only [rescale_s, map_s, val_inv_degreeDotScale, val_degreeCrossingScale]
-    rw [algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply, coe_decomposeLaurentRingHom,
-      decomposeLaurent_of_mem 𝓑 (hP.s_mem i j h p q), T_pow, T_pow,
-      hT', hd i j]
+    rw [← C_eq_algebraMap, coe_decomposeLaurentRingHom,
+      decomposeLaurent_of_mem 𝓑 (hP.s_mem i j h p q), T_pow, T_pow, hT', hd i j]
     congr 2
     push_cast
     ring
@@ -205,6 +191,37 @@ theorem algebraMap_mem_totalGradedPiece {a : ℤ} {b : B} (hb : b ∈ 𝓑 a) :
     algebraMap B (QuiverHeckeAlgebra P n) b ∈ totalGradedPiece P 𝓑 n a := by
   simpa [Algebra.algebraMap_eq_smul_one] using
     smul_prod_mem_totalGradedPiece (P := P) (n := n) hb (l := []) (by simp)
+
+variable (P 𝓑 n) in
+/-- Over a coefficient ring concentrated in degree `0`, the total-degree pieces are the
+homogeneous pieces `TauCeti.KLR.QuiverHeckeAlgebra.gradedPiece`. -/
+theorem toAddSubgroup_gradedPiece (h𝓑 : ∀ a (b : B), b ∈ 𝓑 a ↔ a = 0 ∨ b = 0) (d : ℤ) :
+    (gradedPiece P n d).toAddSubgroup = totalGradedPiece P 𝓑 n d := by
+  refine le_antisymm (fun x hx => ?_) ((AddSubgroup.closure_le _).mpr ?_)
+  · rw [Submodule.mem_toAddSubgroup, gradedPiece_def, TauCeti.GradedAlgebra.wordSpan_def] at hx
+    induction hx using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨l, hl, rfl⟩ := hx
+      simpa using smul_prod_mem_totalGradedPiece (P := P) ((h𝓑 0 1).mpr (.inl rfl))
+        (by rw [hl, zero_add])
+    | zero => exact zero_mem _
+    | add x y _ _ hx hy => exact add_mem hx hy
+    | smul c x hxs hx =>
+      clear hxs
+      induction hx using AddSubgroup.closure_induction with
+      | mem x hx =>
+        obtain ⟨a, b, hb, l, hl, rfl⟩ := hx
+        rw [smul_smul]
+        refine smul_prod_mem_totalGradedPiece ((h𝓑 a _).mpr ?_) hl
+        exact ((h𝓑 a b).mp hb).imp id fun h => by rw [h, mul_zero]
+      | zero => simp
+      | add x y _ _ hx hy => simpa only [smul_add] using add_mem hx hy
+      | neg x _ hx => simpa only [smul_neg] using neg_mem hx
+  · rintro _ ⟨a, b, hb, l, hl, rfl⟩
+    rcases (h𝓑 a b).mp hb with rfl | rfl
+    · exact Submodule.smul_mem _ b (word_mem_gradedPiece P (by rw [← hl, zero_add]))
+    · rw [zero_smul]
+      exact zero_mem _
 
 variable [SetLike.GradedOne 𝓑]
 
@@ -296,8 +313,8 @@ theorem degreeCoaction_smul_prod {a : ℤ} {b : B} (hb : b ∈ 𝓑 a)
       simp only [List.map_cons, List.prod_cons, List.sum_cons, map_mul, ih,
         degreeCoaction_coloredGenerator, smul_mul_smul_comm, T_add]
   rw [map_smul, Algebra.smul_def b, map_mul, hl, degreeCoaction_algebraMap,
-    decomposeLaurent_of_mem 𝓑 hb, ← Algebra.smul_def, smul_smul, smul_smul, algebraMap_apply,
-    Algebra.algebraMap_self, RingHom.id_apply, T_add]
+    decomposeLaurent_of_mem 𝓑 hb, ← Algebra.smul_def, smul_smul, smul_smul, ← C_eq_algebraMap,
+    T_add]
   congr 1
   ring
 
@@ -357,31 +374,42 @@ private theorem coeRingHom_totalGradedPiece_surjective :
   | add x y _ _ hx hy => exact add_mem hx hy
   | mul x y _ _ hx hy => exact mul_mem hx hy
 
+/-- The degree coaction determines the homogeneous components: if it maps the sum of a family of
+homogeneous elements to `∑_d Tᵈ G_d` after coefficient extension, then each component is
+`G_d`. -/
+private theorem coe_apply_eq_of_degreeCoaction_eq (hP : P.IsHomogeneousOver 𝓑)
+    (f : DirectSum ℤ fun d => totalGradedPiece P 𝓑 n d) (G : ℤ →₀ QuiverHeckeAlgebra P n)
+    (hG : degreeCoaction n hP (DirectSum.coeAddMonoidHom _ f) =
+      G.sum fun d x => (T d : B[T;T⁻¹]) • map (algebraMap B B[T;T⁻¹]) rfl x) (c : ℤ) :
+    (f c : QuiverHeckeAlgebra P n) = G c := by
+  classical
+  let F : ℤ →₀ QuiverHeckeAlgebra P n :=
+    Finsupp.onFinset f.support (fun d => (f d : QuiverHeckeAlgebra P n)) fun d hd => by
+      simpa using hd
+  have hF : (F.sum fun d x => (T d : B[T;T⁻¹]) • map (algebraMap B B[T;T⁻¹]) rfl x) =
+      degreeCoaction n hP (DirectSum.coeAddMonoidHom _ f) := by
+    rw [Finsupp.sum_of_support_subset F Finsupp.support_onFinset_subset _ (by simp),
+      DirectSum.coeAddMonoidHom_eq_dfinsuppSum, DFinsupp.sum, map_sum]
+    exact Finset.sum_congr rfl fun d _ => by
+      rw [Finsupp.onFinset_apply, degreeCoaction_of_mem hP (f d).property]
+  have h0 : F - G = 0 := by
+    refine eq_zero_of_sum_T_smul_eq_zero _ ?_
+    rw [Finsupp.sum_sub_index (by simp [smul_sub]), hF, hG, sub_self]
+  simpa [F] using congrArg (· c) (sub_eq_zero.mp h0)
+
 variable (P 𝓑 n) in
 /-- **Quiver Hecke algebras over a graded coefficient ring are graded.** For parameters
 homogeneous over the grading `𝓑` of `B`, the total-degree pieces form an internal direct sum. -/
 theorem isInternal_totalGradedPiece (hP : P.IsHomogeneousOver 𝓑) :
     DirectSum.IsInternal (totalGradedPiece P 𝓑 n) := by
-  classical
   have hcoe : (DirectSum.coeRingHom (totalGradedPiece P 𝓑 n) : _ →+ _) =
       DirectSum.coeAddMonoidHom (totalGradedPiece P 𝓑 n) :=
     DirectSum.addHom_ext fun d x => by simp
   refine ⟨(injective_iff_map_eq_zero _).mpr fun f hf => ?_, ?_⟩
   · -- Apply the degree coaction and compare coefficients of the powers of `T`.
-    let F : ℤ →₀ QuiverHeckeAlgebra P n :=
-      Finsupp.onFinset f.support (fun d => (f d : QuiverHeckeAlgebra P n)) fun d hd => by
-        simpa using hd
-    have hF : (F.sum fun d x => (T d : B[T;T⁻¹]) • map (algebraMap B B[T;T⁻¹]) rfl x) = 0 := by
-      rw [Finsupp.sum_of_support_subset F (Finsupp.support_onFinset_subset) _ (by simp)]
-      rw [DirectSum.coeAddMonoidHom_eq_dfinsuppSum, DFinsupp.sum] at hf
-      have h := congrArg (degreeCoaction n hP) hf
-      rw [map_sum, map_zero] at h
-      rw [← h]
-      exact Finset.sum_congr rfl fun d _ => by
-        rw [Finsupp.onFinset_apply, degreeCoaction_of_mem hP (f d).property]
-    have h0 := eq_zero_of_sum_T_smul_eq_zero F hF
     ext d
-    simpa [F] using congrArg (· d) h0
+    simpa using coe_apply_eq_of_degreeCoaction_eq hP f 0
+      (by rw [hf, map_zero, Finsupp.sum_zero_index]) d
   · rw [← hcoe]
     exact coeRingHom_totalGradedPiece_surjective
 
@@ -400,24 +428,11 @@ theorem mem_totalGradedPiece_iff (hP : P.IsHomogeneousOver 𝓑) {d : ℤ}
   classical
   refine ⟨degreeCoaction_of_mem hP, fun hx => ?_⟩
   have : Fact (P.IsHomogeneousOver 𝓑) := ⟨hP⟩
-  -- The homogeneous components of `x`, as a finitely supported family.
-  let D : ℤ →₀ QuiverHeckeAlgebra P n :=
-    Finsupp.onFinset (DirectSum.decompose (totalGradedPiece P 𝓑 n) x).support
-      (fun c => (DirectSum.decompose (totalGradedPiece P 𝓑 n) x c : QuiverHeckeAlgebra P n))
-      fun c hc => by simpa using hc
-  have hD : (D.sum fun c z => (T c : B[T;T⁻¹]) • map (algebraMap B B[T;T⁻¹]) rfl z) =
-      degreeCoaction n hP x := by
-    rw [Finsupp.sum_of_support_subset D Finsupp.support_onFinset_subset _ (by simp)]
-    conv_rhs => rw [← DirectSum.sum_support_decompose (totalGradedPiece P 𝓑 n) x, map_sum]
-    exact Finset.sum_congr rfl fun c _ => by
-      rw [Finsupp.onFinset_apply, degreeCoaction_of_mem hP
-        (DirectSum.decompose (totalGradedPiece P 𝓑 n) x c).property]
-  have h0 : D - Finsupp.single d x = 0 := by
-    refine eq_zero_of_sum_T_smul_eq_zero _ ?_
-    rw [Finsupp.sum_sub_index (by simp [smul_sub]), hD, Finsupp.sum_single_index (by simp), hx,
-      sub_self]
-  have hd := congrArg (· d) (sub_eq_zero.mp h0)
-  simp only [Finsupp.onFinset_apply, Finsupp.single_eq_same, D] at hd
+  have hd := coe_apply_eq_of_degreeCoaction_eq hP (DirectSum.decompose (totalGradedPiece P 𝓑 n) x)
+    (Finsupp.single d x) (by
+      rw [DirectSum.coeAddMonoidHom_eq_dfinsuppSum, DFinsupp.sum, DirectSum.sum_support_decompose,
+        hx, Finsupp.sum_single_index (by simp)]) d
+  rw [Finsupp.single_eq_same] at hd
   exact hd ▸ (DirectSum.decompose (totalGradedPiece P 𝓑 n) x d).property
 
 end Decomposition
