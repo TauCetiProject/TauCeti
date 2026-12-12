@@ -14,7 +14,6 @@ public import TauCeti.Topology.Algebra.UnitaryGroup
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Highest.Coefficient
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurOrthogonality
 import TauCeti.RepresentationTheory.ClassicalGroups.GelfandTsetlin.Dimension
-import TauCeti.RepresentationTheory.ClassicalGroups.GelfandTsetlin.Shift
 
 /-!
 # The Weyl dimension formula as an `L²` norm on unitary groups
@@ -39,7 +38,7 @@ Schur orthogonality for that form
 (`TauCeti.DualWeylModule.integral_kroneckerPiSchurRep_mul_gram`) integrates
 `m_w(u) · m_w(u⁻¹)` to the inverse of the dimension, which is the number of semistandard tableaux,
 that is `weylDimension λ` by the Gelfand–Tsetlin count. Finally `m_w(u⁻¹)` is the complex
-conjugate of `m_w(u)` because `u⁻¹ = uᴴ` (`Matrix.principalMinorProd_conjTranspose`).
+conjugate of `m_w(u)` because `u⁻¹ = uᴴ` (`Matrix.UnitaryGroup.principalMinorProd_inv`).
 
 ## Main results
 
@@ -72,29 +71,6 @@ namespace TauCeti
 open DualWeylModule
 
 variable {Φ : Type*} [Fintype Φ] {N : Φ → ℕ}
-
-/-- On a unitary group the product of principal minors of the inverse is the complex conjugate:
-`m_w(u⁻¹) = conj (m_w(u))`, since `u⁻¹ = uᴴ`. -/
-private theorem principalMinorProd_coe_inv {n : ℕ} (u : unitaryGroup (Fin n) ℂ) (w : Fin n → ℤ) :
-    ((u⁻¹ : unitaryGroup (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ).principalMinorProd w =
-      star ((u : Matrix (Fin n) (Fin n) ℂ).principalMinorProd w) := by
-  rw [← Unitary.star_eq_inv, Unitary.coe_star, star_eq_conjTranspose,
-    principalMinorProd_conjTranspose]
-
-/-- The number of `N`-bounded semistandard tableaux of the shape of a dominant weight `λ` twisted
-to have last entry `0` is the Weyl dimension of `λ`. -/
-private theorem card_boundedSSYT_detShiftShape {n : ℕ} (l : DominantWeight n) :
-    Fintype.card (BoundedSSYT n l.detShiftShape) = weylDimension l := by
-  rw [← Nat.card_eq_fintype_card, ← GTPattern.card_topWeight_eq_card_boundedSSYT_detShiftShape,
-    GTPattern.card_topWeight_eq_weylDimension]
-
-/-- Every weight is the twist by `detShift` of the row lengths of `detShiftShape` of its dominant
-representative, read through the inverse of the sorting permutation. -/
-private theorem detShift_add_rowLen_detShiftShape {n : ℕ} (w : Fin n → ℤ) (a : Fin n) :
-    (dominantWeightOf w).detShift +
-        ((dominantWeightOf w).detShiftShape.rowLen ((dominantSort w)⁻¹ a) : ℤ) = w a := by
-  rw [add_comm, DominantWeight.natCast_rowLen_detShiftShape_add_detShift, coe_dominantWeightOf,
-    Function.comp_apply, ← Equiv.Perm.mul_apply, mul_inv_cancel, Equiv.Perm.one_apply]
 
 /-- **The Weyl dimension formula as an `L²` norm on a product of unitary groups.** For weights
 `w τ : Fin (N τ) → ℤ`, the square norm of the product `∏_τ m_{w τ}(u τ)` of principal minor
@@ -133,7 +109,7 @@ theorem integral_norm_prod_principalMinorProd_sq
     rw [map_one, one_apply_eq_self] at h
     simp [h, m]
   have hm_inv (u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ) : m u⁻¹ = star (m u) := by
-    simp only [m, Pi.inv_apply, principalMinorProd_coe_inv, star_prod]
+    simp only [m, Pi.inv_apply, UnitaryGroup.principalMinorProd_inv, star_prod]
   have h := integral_kroneckerPiSchurRep_mul_gram e ℓ (star v) v v
   have hG (x : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) :
       v ⬝ᵥ prodGramMatrix ℂ N μ *ᵥ x = ℓ x :=
@@ -142,17 +118,13 @@ theorem integral_norm_prod_principalMinorProd_sq
   have hcard : Fintype.card (∀ τ, BoundedSSYT (N τ) (μ τ)) =
       ∏ τ, weylDimension (dominantWeightOf (w τ)) := by
     rw [Fintype.card_pi]
-    exact Finset.prod_congr rfl fun τ _ ↦ card_boundedSSYT_detShiftShape _
+    exact Finset.prod_congr rfl fun τ _ ↦ DominantWeight.card_boundedSSYT_detShiftShape _
   have hnorm (u) : m u * star (m u) = ((‖m u‖ ^ 2 : ℝ) : ℂ) := by
-    rw [Complex.star_def, RCLike.mul_conj]
-    push_cast
-    rfl
-  simp only [hnorm, integral_complex_ofReal, hcard] at h
-  change ∫ u, ‖m u‖ ^ 2 ∂haarProb _ = _
+    rw [Complex.star_def, Complex.mul_conj', Complex.ofReal_pow]
+  simp only [hnorm, integral_complex_ofReal, hcard, m] at h
   refine Complex.ofReal_injective ?_
-  rw [h]
-  push_cast
-  rfl
+  rw [h, Complex.ofReal_inv, Complex.ofReal_prod, Nat.cast_prod]
+  simp only [Complex.ofReal_natCast]
 
 /-- **The Weyl dimension formula as an `L²` norm on `U(n)`.** For a weight `w : Fin n → ℤ`, the
 square norm of the product of principal minors `m_w` in `L²(U(n))`, for the normalized Haar
@@ -170,6 +142,6 @@ theorem integral_norm_principalMinorProd_sq {n : ℕ}
   rw [← h, ← integral_haarProb_comp_of_bijective
     (Pi.evalMonoidHom (fun _ : Unit ↦ unitaryGroup (Fin n) ℂ) ()) (continuous_apply ())
     ⟨fun _ _ h ↦ funext fun _ ↦ h, fun u ↦ ⟨fun _ ↦ u, rfl⟩⟩]
-  rfl
+  simp only [Pi.evalMonoidHom_apply]
 
 end TauCeti

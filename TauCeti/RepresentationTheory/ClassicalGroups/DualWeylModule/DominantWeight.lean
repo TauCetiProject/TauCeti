@@ -92,9 +92,8 @@ theorem coe_standardBasis (T : BoundedSSYT N l.detShiftShape) :
 tableaux of shape `λ⁰` with entries smaller than `N`, which is `dim V_λ`. -/
 theorem finrank_eq_weylDimension [StrongRankCondition R] :
     Module.finrank R (dualWeylLattice R l) = weylDimension l := by
-  rw [Module.finrank_eq_card_basis (standardBasis R l), ← Nat.card_eq_fintype_card,
-    ← GTPattern.card_topWeight_eq_card_boundedSSYT_detShiftShape,
-    GTPattern.card_topWeight_eq_weylDimension]
+  rw [Module.finrank_eq_card_basis (standardBasis R l),
+    DominantWeight.card_boundedSSYT_detShiftShape]
 
 end dualWeylLattice
 

@@ -9,9 +9,8 @@ public import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DominantWeight
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylDimension.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 import TauCeti.LinearAlgebra.Vandermonde
+import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Order
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Highest.NormSq
 
 /-!
@@ -21,7 +20,8 @@ For the sign vector `ε = 1` with all signs `+1`, the maximal compact subgroup `
 the unitary group `U(n)`. This file identifies the square norm
 `TauCeti.Fock.kTypeNormSq 1 w = ‖m_w‖²_K` of the product of principal minors of a weight `w`
 with the inverse of the Weyl dimension of the dominant representative of `w`, by transporting
-`TauCeti.integral_norm_principalMinorProd_sq` along the isomorphism `U(n) ≅ K_1`.
+`TauCeti.integral_norm_principalMinorProd_sq` along the isomorphism `U(n) ≅ K_1`
+(`TauCeti.Fock.maxCompactOneEquiv`).
 
 For a parameter `l : Fin n → ℤ` (injective, every entry of the parity of `n - 1`), write
 `λ = l / 2` and `ρ` for the half sum of the positive roots for the order of `l`. With all signs
@@ -104,23 +104,6 @@ private theorem two_mul_lowestKType_one_apply {σ : Equiv.Perm (Fin n)} (hσ : S
   rw [h]
   ring
 
-/-- For all signs `+1` and `l` injective with the parity of `n - 1`, the lowest `K`-type read in
-the decreasing order of `l` is dominant: consecutive entries of `l` differ by at least `2`. -/
-private theorem antitone_lowestKType_one_comp {σ : Equiv.Perm (Fin n)} (hσ : StrictAnti (l ∘ σ))
-    (hl : Function.Injective l) (hpar : ∀ a, Even (l a + n - 1)) :
-    Antitone (lowestKType (1 : Fin n → ℤˣ) l ∘ σ) := by
-  rcases n with _ | m
-  · exact fun i ↦ i.elim0
-  refine Fin.antitone_iff_succ_le.2 fun i ↦ ?_
-  have h₁ := two_mul_lowestKType_one_apply hσ hl hpar i.succ
-  have h₂ := two_mul_lowestKType_one_apply hσ hl hpar i.castSucc
-  have hlt : l (σ i.succ) < l (σ i.castSucc) := hσ i.castSucc_lt_succ
-  obtain ⟨a, ha⟩ := hpar (σ i.succ)
-  obtain ⟨b, hb⟩ := hpar (σ i.castSucc)
-  simp only [Fin.val_succ, Fin.val_castSucc, Nat.cast_add, Nat.cast_one] at h₁ h₂
-  simp only [Function.comp_apply]
-  omega
-
 /-- **The Weyl dimension of the lowest `K`-type for the compact form.** For all signs `+1` and
 `l : Fin n → ℤ` injective with every entry of the parity of `n - 1`, write `λ = l / 2`. The
 lowest `K`-type is `λ - ρ` up to order, and its Weyl dimension is
@@ -133,9 +116,18 @@ theorem weylDimension_dominantWeightOf_lowestKType_one (hl : Function.Injective 
   set σ := dominantSort l
   have hσ : StrictAnti (l ∘ σ) :=
     (antitone_comp_dominantSort l).strictAnti_of_injective (hl.comp σ.injective)
+  -- read in the decreasing order of `l`, the lowest `K`-type is dominant
+  have hdom := isKDominant_lowestKType (1 : Fin n → ℤˣ) hl fun a b ↦ by
+    convert (hpar a).sub (hpar b) using 1
+    ring
+  have hanti : Antitone (lowestKType (1 : Fin n → ℤˣ) l ∘ σ) := by
+    intro i j hij
+    rcases hij.eq_or_lt with rfl | hij
+    · exact le_rfl
+    exact isKDominant_iff.1 hdom _ _ rfl (neg_lt_neg (hσ hij))
   have hd : (dominantWeightOf (lowestKType (1 : Fin n → ℤˣ) l) : Fin n → ℤ) =
       lowestKType (1 : Fin n → ℤˣ) l ∘ σ :=
-    coe_dominantWeightOf_eq_of_antitone (antitone_lowestKType_one_comp hσ hl hpar)
+    coe_dominantWeightOf_eq_of_antitone hanti
   have hfactor (i j : Fin n) :
       ((lowestKType (1 : Fin n → ℤˣ) l (σ i) : ℚ) - lowestKType (1 : Fin n → ℤˣ) l (σ j) +
         ((j : ℚ) - i)) = ((l (σ i) : ℚ) - l (σ j)) / 2 := by
@@ -149,7 +141,7 @@ theorem weylDimension_dominantWeightOf_lowestKType_one (hl : Function.Injective 
     rw [← Equiv.prod_comp σ]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
     rw [filter_lt_eq_map_Ioi hσ, prod_map]
-    rfl
+    simp only [Equiv.coe_toEmbedding]
   rw [weylDimension_eq_prod_prod_div, hd, hnum, ← prod_Ioi_sub_eq_superFactorial ℚ n,
     ← prod_div_distrib]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
@@ -161,31 +153,6 @@ end LowestKType
 
 namespace Fock
 
-/-- For the sign vector with all signs `+1`, the maximal compact subgroup `K_ε` is the unitary
-group `U(n)`: the inclusion `U(n) → GL_n(ℂ)` corestricted to `K_ε`. -/
-private noncomputable def unitaryGroupToMaxCompactOne :
-    Matrix.unitaryGroup (Fin n) ℂ →* maxCompact (1 : Fin n → ℤˣ) :=
-  Unitary.toUnits.codRestrict _ fun u ↦ by
-    have hone : signMatrix (1 : Fin n → ℤˣ) = 1 := by
-      simp [signMatrix_eq_diagonal]
-    have hu : Unitary.toUnits u ∈ unitarySubgroup (GL (Fin n) ℂ) := by
-      rw [mem_unitarySubgroup_GL_iff_mem_unitaryGroup, Unitary.val_toUnits_apply]
-      exact u.property
-    refine (mem_maxCompact_iff _).2 ⟨?_, hu⟩
-    rw [unitaryGroup, hone, Matrix.unitaryGroupOf_one]
-    exact hu
-
-private theorem continuous_unitaryGroupToMaxCompactOne :
-    Continuous (unitaryGroupToMaxCompactOne (n := n)) :=
-  Unitary.continuous_toUnits.subtype_mk _
-
-private theorem bijective_unitaryGroupToMaxCompactOne :
-    Function.Bijective (unitaryGroupToMaxCompactOne (n := n)) := by
-  refine ⟨fun u v h ↦ Unitary.toUnits_injective (congrArg Subtype.val h), fun k ↦ ?_⟩
-  have hk : ((k : GL (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ) ∈ Matrix.unitaryGroup (Fin n) ℂ :=
-    mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 ((mem_maxCompact_iff _).1 k.property).2
-  exact ⟨⟨_, hk⟩, Subtype.ext (Units.ext rfl)⟩
-
 /-- **The `K`-type norm for the compact form is the inverse Weyl dimension.** For the sign vector
 with all signs `+1`, `K_ε = U(n)`, and the square norm `‖m_w‖²_K` of the product of principal
 minors of a weight `w` is the inverse of the Weyl dimension of the dominant representative
@@ -195,9 +162,10 @@ theorem kTypeNormSq_one (w : Fin n → ℤ) :
   let : MeasurableSpace (Matrix.unitaryGroup (Fin n) ℂ) := borel _
   have : BorelSpace (Matrix.unitaryGroup (Fin n) ℂ) := ⟨rfl⟩
   rw [kTypeNormSq_def, ← integral_norm_principalMinorProd_sq w,
-    ← integral_haarProb_comp_of_bijective unitaryGroupToMaxCompactOne
-      continuous_unitaryGroupToMaxCompactOne bijective_unitaryGroupToMaxCompactOne]
-  rfl
+    ← integral_haarProb_comp_of_bijective maxCompactOneEquiv.toMulEquiv.toMonoidHom
+      maxCompactOneEquiv.continuous maxCompactOneEquiv.bijective]
+  simp only [MulEquiv.coe_toMonoidHom, ContinuousMulEquiv.toMulEquiv_eq_coe,
+    MulEquiv.coe_toMulEquiv, maxCompactOneEquiv_val]
 
 end Fock
 

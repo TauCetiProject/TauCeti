@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Int.Interval
+public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import TauCeti.Algebra.BigOperators.ZPow
@@ -70,6 +71,7 @@ ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
   weights (`m_k(g) = det(g)^k`), constant shifts (`m_{k + w}(g) = det(g)^k * m_w(g)`), nonnegative
   integer weights, scalar multiples, transposition, field homomorphisms and conjugate
   transposition.
+* `Matrix.UnitaryGroup.principalMinorProd_inv`: on a unitary group, `m_w(u⁻¹) = star (m_w(u))`.
 * `Matrix.principalMinorProd_eq_one_of_eq_one_of_ne_zero`,
   `Matrix.principalMinorProd_mul_of_eq_one_of_ne_zero`: an invertible matrix equal to the
   identity on all nonzero-weight rows has `m_w(x) = 1`, and if it is also block triangular for `w`,
@@ -187,9 +189,17 @@ is the conjugate of the product of principal minors: `m_w(gᴴ) = star (m_w(g))`
 @[simp]
 theorem principalMinorProd_conjTranspose [StarRing K] (g : Matrix ι ι K) (w : ι → ℤ) :
     gᴴ.principalMinorProd w = star (g.principalMinorProd w) := by
-  rw [conjTranspose, ← principalMinorProd_transpose g w, ← starRingEnd_apply,
-    ← principalMinorProd_map (starRingEnd K)]
-  rfl
+  have hg : gᴴ = gᵀ.map (starRingEnd K) := by
+    ext
+    simp [starRingEnd_apply]
+  rw [hg, principalMinorProd_map, principalMinorProd_transpose, starRingEnd_apply]
+
+/-- On a unitary group the product of principal minors of the inverse is the conjugate:
+`m_w(u⁻¹) = star (m_w(u))`, since `u⁻¹ = uᴴ`. -/
+theorem UnitaryGroup.principalMinorProd_inv [StarRing K] (u : unitaryGroup ι K) (w : ι → ℤ) :
+    ((u⁻¹ : unitaryGroup ι K) : Matrix ι ι K).principalMinorProd w =
+      star ((u : Matrix ι ι K).principalMinorProd w) := by
+  rw [UnitaryGroup.inv_val, star_eq_conjTranspose, principalMinorProd_conjTranspose]
 
 /-- The product of principal minors of weight `w` is multiplicative on a pair of matrices whose
 principal minors on the superlevel sets `{a | t ≤ w a}` are multiplicative. -/

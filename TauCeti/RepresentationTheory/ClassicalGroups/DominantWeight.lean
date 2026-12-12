@@ -79,6 +79,8 @@ for a nonempty weight (`TauCeti.DominantWeight.detShift_shift`).
 * `TauCeti.DominantWeight.antitone_add_iff_of_zero_le_le_one`: adding a `0`/`1` vector to a
   dominant weight gives a dominant weight exactly when the vector decreases weakly along each
   block of equal coordinates.
+* `TauCeti.detShift_add_rowLen_detShiftShape`: every weight `w` is recovered from the
+  determinant twist of its dominant representative, read through the sorting permutation.
 * `TauCeti.existsUnique_dominantWeight`: each orbit of the symmetric group permuting the
   coordinates of `ℤⁿ` contains exactly one dominant weight.
 
@@ -649,6 +651,14 @@ theorem dominantWeightOf_comp (l : Fin n → ℤ) (σ : Equiv.Perm (Fin n)) :
     dominantWeightOf (l ∘ ⇑σ) = dominantWeightOf l :=
   Subtype.ext <| Tuple.comp_perm_comp_sort_eq_comp_sort (f := fun i => OrderDual.toDual (l i))
     (σ := σ)
+
+/-- Every weight is the twist by `detShift` of the row lengths of `detShiftShape` of its dominant
+representative, read through the inverse of the sorting permutation. -/
+theorem detShift_add_rowLen_detShiftShape (w : Fin n → ℤ) (a : Fin n) :
+    (dominantWeightOf w).detShift +
+        ((dominantWeightOf w).detShiftShape.rowLen ((dominantSort w)⁻¹ a) : ℤ) = w a := by
+  rw [add_comm, DominantWeight.natCast_rowLen_detShiftShape_add_detShift, coe_dominantWeightOf,
+    Function.comp_apply, ← Equiv.Perm.mul_apply, mul_inv_cancel, Equiv.Perm.one_apply]
 
 /-- **Each `Sₙ`-orbit of weights contains exactly one dominant weight**, so the dominant weights
 are a set of representatives for the action of the Weyl group on the weight lattice. -/
