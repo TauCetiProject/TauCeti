@@ -38,6 +38,10 @@ indices that occur are finite.
 * **Restriction along a subgroup inclusion.** If `H ≤ M` with `H` normal in `G`, restriction of a
   finite-dimensional semisimple representation of `M` along `Subgroup.inclusion` to `H` is
   semisimple (`Representation.isSemisimpleRepresentation_comp_inclusion`).
+* **Pullback along a homomorphism with normal range.** If `ι : H →* G` has normal range, pulling
+  back `ρ` along `ι` preserves semisimplicity in any characteristic
+  (`Representation.isSemisimpleRepresentation_comp_of_normal_range`): factor `ι` through its
+  normal range and combine `isSemisimpleRepresentation_comp_subtype` with surjective pullback.
 
 ## References
 
@@ -125,5 +129,17 @@ theorem isSemisimpleRepresentation_iff_comp_subtype_of_sup_eq_top (ρ : Represen
     MonoidHom.isSemisimpleRepresentation_comp_surjective_iff _ (QuotientGroup.mk'_surjective K),
     MonoidHom.isSemisimpleRepresentation_comp_surjective_iff _
       (TauCeti.QuotientGroup.mk'_comp_subtype_surjective_of_sup_eq_top h_sup)]
+
+/-- **Pullback along a homomorphism with normal range preserves semisimplicity.** Pulling back a
+finite-dimensional semisimple representation along a group homomorphism `ι : H →* G` whose range is
+normal preserves semisimplicity, in any characteristic. -/
+theorem isSemisimpleRepresentation_comp_of_normal_range (ρ : Representation k G V)
+    [FiniteDimensional k V] [ρ.IsSemisimpleRepresentation] {H : Type*} [Group H]
+    (ι : H →* G) [ι.range.Normal] :
+    IsSemisimpleRepresentation (ρ.comp ι) := by
+  have hsub := isSemisimpleRepresentation_comp_subtype ρ ι.range
+  rw [← ι.subtype_comp_rangeRestrict, ← MonoidHom.comp_assoc]
+  exact (ι.rangeRestrict.isSemisimpleRepresentation_comp_surjective_iff
+    ι.rangeRestrict_surjective _).mpr hsub
 
 end Representation
