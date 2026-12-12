@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteExistence
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
+import TauCeti.GroupTheory.Divisible.Basic
 import TauCeti.GroupTheory.Divisible.Extension
 
 /-!
@@ -74,11 +75,6 @@ theorem exists_eqOn_comp_finiteIdeleArtinMap_of_pow_eq_one {p : ℕ}
       IsOpen (μ.ker : Set (Field.absoluteGaloisGroupAbelianization K)) ∧
         (∀ g, μ g ^ p = 1) ∧ Set.EqOn (μ ∘ finiteIdeleArtinMap K) ψ U := by
   let : DivisibleBy A ℕ := AddGroup.divisibleByNatOfDivisibleByInt A
-  -- `Multiplicative A` is `ℕ`-rootable: the `n`-th root of `ofAdd a` is `ofAdd (a / n)`.
-  let : RootableBy (Multiplicative A) ℕ :=
-    { root a n := .ofAdd (DivisibleBy.div a.toAdd n)
-      root_zero a := by rw [DivisibleBy.div_zero, ofAdd_zero]
-      root_cancel a hn := by rw [← ofAdd_nsmul, DivisibleBy.div_cancel _ hn, ofAdd_toAdd] }
   -- Extend `ψ|_U` to a homomorphism `θ` trivial on `K^×`.
   obtain ⟨θ, hθR, hθU⟩ := ψ.exists_le_ker_and_eqOn_of_inf_le_ker
     (R := (FiniteAdeleRing.unitEmbedding (𝓞 K) K).range) (U := U) fun a ha ↦ by
