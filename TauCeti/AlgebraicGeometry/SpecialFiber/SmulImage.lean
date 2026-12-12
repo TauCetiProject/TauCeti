@@ -94,11 +94,10 @@ theorem torsionBy_le_ker_specialFiberι_ideal_smul_top (M : X.Modules) [M.IsQuas
     change ((X.baseRingToStructurePresheaf R).app (.op U.val)).hom a • s = _
     rw [baseRingToStructurePresheaf_app]
     rfl
-  -- Elements of `R` killing `r` are not units, so they lie in the maximal ideal.
-  have hann : (Ideal.span {r}).annihilator ≤ maximalIdeal R := fun a ha ↦ by
-    by_contra h
-    have har : a * r = 0 := (Submodule.mem_annihilator_span_singleton _ _).mp ha
-    exact hr (((IsLocalRing.notMem_maximalIdeal.mp h).mul_right_eq_zero).mp har)
+  -- The annihilator of `r ≠ 0` is a proper ideal, so it lies in the maximal ideal.
+  have hann : (Ideal.span {r}).annihilator ≤ maximalIdeal R :=
+    IsLocalRing.le_maximalIdeal (by
+      rwa [Ne, Submodule.annihilator_eq_top_iff, Ideal.span_singleton_eq_bot])
   intro s hs
   have hs' : s ∈ Submodule.torsionBy R Γ(M, U) r :=
     (Submodule.mem_torsionBy_iff _ _).mpr
