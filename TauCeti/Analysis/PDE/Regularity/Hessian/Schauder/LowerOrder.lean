@@ -45,8 +45,10 @@ No sign condition on `c` is needed for the estimates.
 The file also records bounds for the operator itself on a set: the pointwise bound
 (`TauCeti.PDE.abs_sum_smul_fderiv_fderiv_add_fderiv_add_mul_le`) and the Hölder constant
 (`TauCeti.PDE.holderOnWith_sum_smul_fderiv_fderiv_add_fderiv_add_mul`) of `L φ`, in terms of those
-of the coefficients and of `φ`, `Dφ` and `D²φ`, and the subtraction rule `L (u - φ) = L u - L φ`
-(`TauCeti.PDE.sum_smul_fderiv_fderiv_add_fderiv_add_mul_sub`). The docstrings of these lemmas
+of the coefficients and of `φ`, `Dφ` and `D²φ`, the subtraction rule `L (u - φ) = L u - L φ`
+(`TauCeti.PDE.sum_smul_fderiv_fderiv_add_fderiv_add_mul_sub`), and the homogeneity of `L` in its
+coefficients (`TauCeti.PDE.sum_smul_fderiv_fderiv_add_fderiv_add_mul_smul_coefficients`), which
+lets the estimates be normalized by the ellipticity constant. The docstrings of these lemmas
 write the operator as `𝓛`, since `L` there names the Hölder constant of `a`.
 
 ## The argument
@@ -192,6 +194,19 @@ theorem sum_smul_fderiv_fderiv_add_fderiv_add_mul_sub
   simp only [fderiv_fderiv_sub hu hφ, h1, sub_apply, Pi.sub_apply, smul_sub,
     Finset.sum_sub_distrib]
   ring
+
+/-- **Homogeneity of the operator in its coefficients.** Multiplying all coefficients `a`, `b`,
+`c` of `𝓛 u = ∑ᵢⱼ aᵢⱼ ∂ᵢⱼu + b · ∇u + c u` by a scalar `t` multiplies `𝓛 u` by `t`. Dividing the
+coefficients by the ellipticity constant `λ` in this way normalizes it to `1`. -/
+theorem sum_smul_fderiv_fderiv_add_fderiv_add_mul_smul_coefficients (t : ℝ)
+    (a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (b : E → E) (c u : E → ℝ) :
+    (fun z => ∑ i, ∑ j, (t • a) z i j • fderiv ℝ (fderiv ℝ u) z (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) + fderiv ℝ u z ((t • b) z) + (t • c) z * u z) =
+      t • fun z => ∑ i, ∑ j, a z i j • fderiv ℝ (fderiv ℝ u) z (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) + fderiv ℝ u z (b z) + c z * u z := by
+  ext z
+  simp only [Pi.smul_apply, Matrix.smul_apply, map_smul, smul_eq_mul, mul_add, Finset.mul_sum,
+    mul_assoc]
 
 /-- **The interior Schauder estimate with lower-order terms.** Let `0 < α < 1`, let
 `Ω ⊆ ℝ^{n+1}` be open and `K ⊆ Ω` compact. Let `a` be a matrix-valued coefficient, `b` a
