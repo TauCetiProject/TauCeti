@@ -11,6 +11,8 @@ public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.NumberTheory.ThetaLift.StandardData.Basic
 import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.Topology.Algebra.Support.Extend
+import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.Instances.Matrix.LocallyConstant
 import TauCeti.Topology.LocallyConstant.Basic
 
@@ -59,9 +61,9 @@ theorem isLocallyConstant_standardRowDatum [IsTopologicalRing A] (hO : IsOpen (O
     (hχ : IsLocallyConstant χ) : IsLocallyConstant (O.standardRowDatum χ s) := by
   rw [standardRowDatum_def]
   -- An open additive subgroup is closed, so the integral matrices are open and closed.
-  have hcl : IsClosed (O : Set A) := O.toAddSubgroup.isClosed_of_isOpen hO
-  refine ((hχ.comp_continuous ?_).comp (·⁻¹)).extend_zero hO.isOpenEmbedding_subtypeVal.matrix_map
-    hcl.isClosedEmbedding_subtypeVal.matrix_map.isClosed_range
+  refine TauCeti.isLocallyConstant_extend_matrix_map hO.isOpenEmbedding_subtypeVal
+    (O.toAddSubgroup.isClosed_of_isOpen hO).isClosedEmbedding_subtypeVal.isClosed_range
+    ((hχ.comp_continuous ?_).comp (·⁻¹))
   refine (continuous_matrix fun i j ↦ ?_).matrix_det
   cases i <;> simp only [fromRows_apply_inl, fromRows_apply_inr] <;> fun_prop
 
@@ -71,9 +73,9 @@ constant. -/
 theorem isLocallyConstant_standardColDatum [IsTopologicalRing A] (hO : IsOpen (O : Set A))
     (hχ : IsLocallyConstant χ) : IsLocallyConstant (O.standardColDatum χ s) := by
   rw [standardColDatum_def]
-  have hcl : IsClosed (O : Set A) := O.toAddSubgroup.isClosed_of_isOpen hO
-  refine ((hχ.comp_continuous ?_).comp (·⁻¹)).extend_zero hO.isOpenEmbedding_subtypeVal.matrix_map
-    hcl.isClosedEmbedding_subtypeVal.matrix_map.isClosed_range
+  refine TauCeti.isLocallyConstant_extend_matrix_map hO.isOpenEmbedding_subtypeVal
+    (O.toAddSubgroup.isClosed_of_isOpen hO).isClosedEmbedding_subtypeVal.isClosed_range
+    ((hχ.comp_continuous ?_).comp (·⁻¹))
   exact (continuous_const.matrix_mul continuous_id).matrix_det
 
 /-- Over a compact subring, the standard row datum has compact support. -/
@@ -81,7 +83,7 @@ theorem hasCompactSupport_standardRowDatum [R1Space A] (hO : IsCompact (O : Set 
     HasCompactSupport (O.standardRowDatum χ s) := by
   have : CompactSpace O := isCompact_iff_compactSpace.mp hO
   rw [standardRowDatum_def]
-  exact TauCeti.hasCompactSupport_extend_matrix_map continuous_subtypeVal _
+  exact .extend_zero_of_compactSpace (continuous_id.matrix_map continuous_subtypeVal) _
 
 omit [DecidableEq a] in
 /-- Over a compact subring, the standard column datum has compact support. -/
@@ -89,6 +91,6 @@ theorem hasCompactSupport_standardColDatum [R1Space A] (hO : IsCompact (O : Set 
     HasCompactSupport (O.standardColDatum χ s) := by
   have : CompactSpace O := isCompact_iff_compactSpace.mp hO
   rw [standardColDatum_def]
-  exact TauCeti.hasCompactSupport_extend_matrix_map continuous_subtypeVal _
+  exact .extend_zero_of_compactSpace (continuous_id.matrix_map continuous_subtypeVal) _
 
 end Subring
