@@ -47,7 +47,8 @@ multiplier orders, see `TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Homot
 
 ## Main results
 
-* `UpperHalfPlane.mem_zpowers_iff_mem_lattice_periodPair`: for `q = e^(2π i z)`, the map
+* `UpperHalfPlane.mem_zpowers_iff_mem_lattice_periodPair`,
+  `UpperHalfPlane.exists_cexp_eq_zpow_iff_mem_lattice_periodPair`: for `q = e^(2π i z)`, the map
   `x ↦ e^(2π i x)` carries exactly the lattice `ℤ z + ℤ` into `q^ℤ`.
 * `UpperHalfPlane.intCast_mul_smul_add_intCast`: the lattice points of `γ z` in terms of those
   of `z`.
@@ -137,6 +138,15 @@ theorem mem_zpowers_iff_mem_lattice_periodPair (z : ℍ) {x : ℂ} {q t : ℂˣ}
       show 2 * π * Complex.I * (m * (z : ℂ) + n * 1) =
         m * (2 * π * Complex.I * z) + n * (2 * π * Complex.I) by ring, Complex.exp_add,
       Complex.exp_int_mul_two_pi_mul_I, mul_one]
+
+/-- `e^(2π i x)` is an integer power of `q = e^(2π i z)` exactly when `x ∈ ℤ z + ℤ`: the form of
+`UpperHalfPlane.mem_zpowers_iff_mem_lattice_periodPair` for complex numbers. -/
+theorem exists_cexp_eq_zpow_iff_mem_lattice_periodPair (z : ℍ) (x : ℂ) :
+    (∃ k : ℤ, cexp (2 * π * I * x) = cexp (2 * π * I * z) ^ k) ↔ x ∈ z.periodPair.lattice := by
+  rw [← mem_zpowers_iff_mem_lattice_periodPair z (q := Units.mk0 _ (exp_ne_zero (2 * π * I * z)))
+    (t := Units.mk0 _ (exp_ne_zero (2 * π * I * x))) rfl rfl, Subgroup.mem_zpowers_iff]
+  exact exists_congr fun k ↦ ⟨fun h ↦ Units.ext (by simp [h]),
+    fun h ↦ by simpa using (congrArg Units.val h).symm⟩
 
 /-- Two logarithmic parameters for the same multiplicative shift give the same normalized
 period lattice. -/

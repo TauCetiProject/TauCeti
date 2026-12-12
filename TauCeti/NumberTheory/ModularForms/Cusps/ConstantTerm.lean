@@ -66,6 +66,8 @@ Eisenstein series through their constant terms.
   the cusp, the expansion of `f ∣ γ` is `ModularForm.qExpansionAt γ f` in the variable `q ^ m`,
   where `m` is `N` divided by the width of the cusp. On a group containing `Γ(N)` this compares
   the expansions at all cusps at the one common period `N`.
+* `ModularForm.hasSum_qExpansion_translate`: on a group containing `Γ(N)`, `f ∣ γ` is the sum of
+  its `q`-expansion of period `N`, a power series in `q^{1/N}`, for every `γ ∈ SL₂(ℤ)`.
 * `ModularForm.tendsto_translate_constantTermAt`: `f ∣ γ` tends to the constant term at `i∞`.
 * `ModularForm.constantTermAt_mul_left`, `ModularForm.constantTermAt_mul_T_zpow`,
   `ModularForm.constantTermAt_neg`, `ModularForm.constantTermAt_mul_of_c_eq_zero`: the
@@ -276,6 +278,24 @@ theorem exists_qExpansion_translate_eq_expand_qExpansionAt {N : ℕ} (hN : 0 < N
   exact TauCeti.qExpansion_nat_mul hw.ne' (Nat.mul_pos ha0 hm0)
     (SlashInvariantFormClass.periodic_comp_ofComplex _ Γγ.strictWidthInfty_mem_strictPeriods)
     (ModularFormClass.analyticAt_cuspFunction_zero _ hw Γγ.strictWidthInfty_mem_strictPeriods)
+
+omit [Γ.HasDetOne] [Γ.IsArithmetic] in
+/-- **The expansion of `f ∣ γ` in `q^{1/N}`.** If `Γ` contains `Γ(N)`, then for every
+`γ ∈ SL₂(ℤ)` the translate `f ∣ γ` is the sum of its `q`-expansion of period `N`, a power series
+in `𝕢 N τ = e^(2π i τ / N)`, as `N` is a strict period of `γ⁻¹ Γ γ`
+(`TauCeti.natCast_mem_strictPeriods_conjAct_of_Gamma_le`). -/
+theorem hasSum_qExpansion_translate {N : ℕ} [NeZero N]
+    (hΓ : (CongruenceSubgroup.Gamma N : Subgroup (GL (Fin 2) ℝ)) ≤ Γ) (γ : SL(2, ℤ))
+    (f : ModularForm Γ k) (τ : ℍ) :
+    HasSum (fun m ↦ (qExpansion N (translate f (mapGL ℝ γ))).coeff m *
+      Function.Periodic.qParam N τ ^ m) ((⇑f ∣[k] γ) τ) := by
+  have hN := natCast_mem_strictPeriods_conjAct_of_Gamma_le hΓ γ
+  have hpos : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
+  have : Fact (IsCusp OnePoint.infty _) := ⟨Subgroup.isCusp_of_mem_strictPeriods hpos hN⟩
+  have h := ModularForm.hasSum_qExpansion (translate f (mapGL ℝ γ)) hpos hN τ
+  rw [ModularForm.coe_translate] at h
+  rw [ModularForm.SL_slash]
+  exact h
 
 /-- The constant term of `f` at the cusp represented by `γ ∈ SL₂(ℤ)`, as a linear functional.
 

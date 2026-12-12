@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.ContinuousMap.Weierstrass
 import Mathlib.Topology.Order.LiminfLimsup
+import TauCeti.NumericalAnalysis.Quadrature.Steklov
 import TauCeti.Topology.ContinuousMap.Bounded.EvalCLM
 
 /-!
@@ -25,7 +26,8 @@ The two directions use different hypotheses, and each has its own statement.
 
 * Sufficiency needs the nodes in `[a, b]`, but not distinct nodes. Weierstrass' theorem gives a
   polynomial `p` with `|f - p| < ε` on `[a, b]`; the errors on `f` and on `p` then differ by at
-  most `(C + (b - a)) ε`, where `C` bounds `∑ i, |w n i|`.
+  most `(C + (b - a)) ε`, where `C` bounds `∑ i, |w n i|`. This is the general step
+  `TauCeti.tendsto_sum_smul_of_forall_exists_approx` for Lebesgue measure restricted to `(a, b]`.
 * Necessity needs distinct nodes, but not nodes in `[a, b]`. The rules are continuous linear
   functionals on the bounded continuous functions `ℝ →ᵇ ℝ`, and they converge at each of them, so
   the Banach–Steinhaus theorem bounds their norms. The norm of the `n`-th functional is
@@ -48,40 +50,11 @@ The two directions use different hypotheses, and each has its own statement.
 
 public section
 
-open Filter Set Topology Polynomial
+open MeasureTheory Filter Set Topology Polynomial
 
 namespace TauCeti
 
 variable {a b : ℝ}
-
-/-- For `a ≤ b`, nodes in `[a, b]` and `|g - f| ≤ ε` on `[a, b]`, the error of a rule on `f` is
-at most `(∑ i, |w i| + (b - a)) * ε` plus the absolute value of its error on `g`. -/
-private lemma abs_sum_mul_sub_integral_le {ι : Type*} [Fintype ι] {w x : ι → ℝ} (hab : a ≤ b)
-    (hx : ∀ i, x i ∈ Icc a b) {f g : ℝ → ℝ} (hf : ContinuousOn f (Icc a b))
-    (hg : ContinuousOn g (Icc a b)) {ε : ℝ} (hfg : ∀ y ∈ Icc a b, |g y - f y| ≤ ε) :
-    |∑ i, w i * f (x i) - ∫ y in a..b, f y| ≤
-      (∑ i, |w i| + (b - a)) * ε + |∑ i, w i * g (x i) - ∫ y in a..b, g y| := by
-  have hsum : |∑ i, w i * f (x i) - ∑ i, w i * g (x i)| ≤ (∑ i, |w i|) * ε := by
-    rw [← Finset.sum_sub_distrib, Finset.sum_mul]
-    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-    rw [← mul_sub, abs_mul, abs_sub_comm]
-    exact mul_le_mul_of_nonneg_left (hfg _ (hx i)) (abs_nonneg _)
-  have hint : ‖∫ y in a..b, f y - g y‖ ≤ ε * |b - a| := by
-    refine intervalIntegral.norm_integral_le_of_norm_le_const fun y hy ↦ ?_
-    rw [Real.norm_eq_abs, abs_sub_comm]
-    exact hfg y (Ioc_subset_Icc_self (uIoc_of_le hab ▸ hy))
-  rw [Real.norm_eq_abs, intervalIntegral.integral_sub (hf.intervalIntegrable_of_Icc hab)
-    (hg.intervalIntegrable_of_Icc hab), abs_of_nonneg (sub_nonneg.2 hab)] at hint
-  have htri := abs_sub (∑ i, w i * f (x i) - ∑ i, w i * g (x i))
-    ((∫ y in a..b, f y) - ∫ y in a..b, g y)
-  have habs := abs_sub_abs_le_abs_sub (∑ i, w i * f (x i) - ∫ y in a..b, f y)
-    (∑ i, w i * g (x i) - ∫ y in a..b, g y)
-  have heq : ∑ i, w i * f (x i) - (∫ y in a..b, f y) - (∑ i, w i * g (x i) - ∫ y in a..b, g y) =
-      (∑ i, w i * f (x i) - ∑ i, w i * g (x i)) - ((∫ y in a..b, f y) - ∫ y in a..b, g y) := by
-    ring
-  have hmul : (∑ i, |w i| + (b - a)) * ε = (∑ i, |w i|) * ε + ε * (b - a) := by ring
-  rw [heq] at habs
-  linarith
 
 variable {ι : ℕ → Type*} [∀ n, Fintype (ι n)] {w x : (n : ℕ) → ι n → ℝ}
 
@@ -101,23 +74,20 @@ theorem tendsto_sum_mul_integral_of_tendsto_polynomial (hx : ∀ n i, x n i ∈ 
     simp only [eval_one, mul_one, Finset.univ_eq_empty, Finset.sum_empty,
       intervalIntegral.integral_const, smul_eq_mul] at h1
     linarith [tendsto_nhds_unique tendsto_const_nhds h1]
-  have hC0 : 0 ≤ C := (Finset.sum_nonneg fun i _ ↦ abs_nonneg (w 0 i)).trans (hC 0)
-  set D := C + (b - a) + 1
-  have hDpos : 0 < D := by linarith
-  rw [Metric.tendsto_atTop]
-  intro ε hε
-  obtain ⟨p, hpf⟩ := exists_polynomial_near_of_continuousOn a b f hf (ε / (2 * D)) (by positivity)
-  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 (hp p) (ε / 2) (half_pos hε)
-  refine ⟨N, fun n hn ↦ ?_⟩
-  have h1 := abs_sum_mul_sub_integral_le (w := w n) hab (hx n) hf p.continuousOn
-    (fun y hy ↦ (hpf y hy).le)
-  have h2 := hN n hn
-  have h3 : (∑ i, |w n i| + (b - a)) * (ε / (2 * D)) ≤ ε / 2 := by
-    calc (∑ i, |w n i| + (b - a)) * (ε / (2 * D)) ≤ D * (ε / (2 * D)) :=
-          mul_le_mul_of_nonneg_right (by linarith [hC n]) (by positivity)
-      _ = ε / 2 := by field_simp
-  rw [Real.dist_eq] at h2 ⊢
-  linarith
+  -- the general step for the restriction of Lebesgue measure to `(a, b]`
+  have hI (u : ℝ → ℝ) : ∫ y in a..b, u y = ∫ y, u y ∂(volume.restrict (Ioc a b)) :=
+    intervalIntegral.integral_of_le hab
+  simp only [hI] at hp ⊢
+  have := tendsto_sum_smul_of_forall_exists_approx (μ := volume.restrict (Ioc a b))
+    (K := Icc a b) (l := atTop) (w := w) (x := x) (f := f)
+    ((ae_restrict_mem measurableSet_Ioc).mono fun _ h ↦ Ioc_subset_Icc_self h)
+    (Eventually.of_forall hx) (isBoundedUnder_of ⟨C, hC⟩) fun ε hε ↦ ?_
+  · simpa only [smul_eq_mul] using this
+  obtain ⟨p, hpf⟩ := exists_polynomial_near_of_continuousOn a b f hf ε hε
+  refine ⟨fun y ↦ p.eval y, p.continuous.integrableOn_Icc.mono_set Ioc_subset_Icc_self,
+    fun y hy ↦ ?_, by simpa only [smul_eq_mul] using hp p⟩
+  rw [Real.norm_eq_abs, abs_sub_comm]
+  exact (hpf y hy).le
 
 /-- **The Pólya–Steklov criterion.** A sequence of rules on `[a, b]`, each with distinct nodes in
 `[a, b]`, converges to `∫_a^b f` for every `f` continuous on `[a, b]` if and only if it converges
