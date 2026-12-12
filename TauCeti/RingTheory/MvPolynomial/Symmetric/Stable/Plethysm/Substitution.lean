@@ -18,7 +18,9 @@ function `f` over a commutative ring `A` lies in `A[N]`
 the standard substitutions that consist of monomials.
 
 * **Variables.** The polynomial ring `A[σ]` is the monoid algebra of the monomials, through
-  `AddMonoidAlgebra.toMultiplicativeAlgEquiv`, and `xᵢ` is the letter `[xᵢ]`. For
+  `AddMonoidAlgebra.toMultiplicativeAlgEquiv`, and `xᵢ` is the letter `[xᵢ]`
+  (`MvPolynomial.toMultiplicativeAlgEquiv_X`, and `Polynomial.toMultiplicativeAlgEquiv_X` for
+  one variable). For
   `g : Fin d → σ`, the value of `f` at the variables `x_(g 0), …, x_(g (d-1))` is
   `f[x_(g 0) + ⋯ + x_(g (d-1))]`; in particular the specialization of `f` to `d` variables is
   `f[x₀ + ⋯ + x_(d-1)]`.
@@ -58,6 +60,33 @@ the standard substitutions that consist of monomials.
 
 public section
 
+namespace MvPolynomial
+
+variable {R A σ : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+
+/-- Read in the monoid algebra of the monomials, the variable `xᵢ` is the letter `[xᵢ]`. -/
+theorem toMultiplicativeAlgEquiv_X (i : σ) :
+    AddMonoidAlgebra.toMultiplicativeAlgEquiv R A (σ →₀ ℕ) (X i) =
+      MonoidAlgebra.of A (Multiplicative (σ →₀ ℕ)) (.ofAdd (Finsupp.single i 1)) := by
+  rw [X, ← single_eq_monomial, AddMonoidAlgebra.toMultiplicativeAlgEquiv_single,
+    MonoidAlgebra.of_apply]
+
+end MvPolynomial
+
+namespace Polynomial
+
+variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+
+/-- Read in the monoid algebra of the powers of one letter, the variable `X` is the letter
+`[X]`. -/
+theorem toMultiplicativeAlgEquiv_X :
+    AddMonoidAlgebra.toMultiplicativeAlgEquiv R A ℕ (X : A[X]) =
+      MonoidAlgebra.of A (Multiplicative ℕ) (.ofAdd 1) := by
+  rw [X, ← single_eq_monomial, AddMonoidAlgebra.toMultiplicativeAlgEquiv_single,
+    MonoidAlgebra.of_apply]
+
+end Polynomial
+
 open Finset MonoidAlgebra MvPolynomial
 
 namespace TauCeti
@@ -76,9 +105,7 @@ theorem toMultiplicativeAlgEquiv_rename_specialization {σ : Type*} {d : ℕ} (g
         (AddMonoidAlgebra.toMultiplicativeAlgEquiv ℤ ℤ (σ →₀ ℕ) (∑ i, X (g i))) f := by
   rw [← aeval_X_left_apply (rename g _), aeval_rename, ← AlgEquiv.coe_toAlgHom, comp_aeval_apply,
     map_sum]
-  -- on both sides, the variable `xᵢ` becomes the letter `[xᵢ]` of the monoid of monomials
-  simp only [Function.comp_apply, AlgEquiv.coe_toAlgHom, X, ← single_eq_monomial,
-    AddMonoidAlgebra.toMultiplicativeAlgEquiv_single, ← of_apply]
+  simp only [Function.comp_apply, AlgEquiv.coe_toAlgHom, toMultiplicativeAlgEquiv_X]
   rw [plethysmMonoidAlgebra_sum_of, eval_apply]
 
 /-- **The specialization to `d` variables is plethysm**: the specialization of `f` to `d`
@@ -126,11 +153,7 @@ theorem coeff_plethysmMonoidAlgebra_geom_sum (f : SymmetricFunction A) {j k : �
         (.ofAdd j) =
       PowerSeries.coeff j (stablePrincipalSpecialization A f) := by
   rw [coeff_stablePrincipalSpecialization f h, plethysmMonoidAlgebra_geom_sum, eval_apply]
-  have hq (i : ℕ) : of A (Multiplicative ℕ) (.ofAdd 1) ^ i =
-      AddMonoidAlgebra.toMultiplicativeAlgEquiv A A ℕ (Polynomial.X ^ i) := by
-    rw [map_pow, Polynomial.X, ← Polynomial.single_eq_monomial,
-      AddMonoidAlgebra.toMultiplicativeAlgEquiv_single, of_apply]
-  simp_rw [hq]
+  simp_rw [← Polynomial.toMultiplicativeAlgEquiv_X (R := A), ← map_pow]
   rw [← AlgEquiv.coe_toAlgHom, ← comp_aeval_apply]
   simp only [AlgEquiv.coe_toAlgHom, AddMonoidAlgebra.coeff_toMultiplicativeAlgEquiv_apply,
     Finsupp.mapDomain_equiv_apply, Multiplicative.ofAdd_symm_eq, toAdd_ofAdd]
