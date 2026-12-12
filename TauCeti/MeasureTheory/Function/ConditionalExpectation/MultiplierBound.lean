@@ -178,7 +178,8 @@ theorem ae_restrict_compl_eNorm_le_of_eLpNorm_smul_le (hmm' : m ≤ m') (hm' : m
       _ ≤ eLpNorm (fun ω ↦ d ω • w ω) p μ :=
           eLpNorm_mono_eNorm_ae (hdm.const_smul _) (Eventually.of_forall hdw)
       _ ≤ K * eLpNorm d p μ := htest d hd hd1 hdi hdc
-  exact (ENNReal.mul_le_mul_iff_left (by rwa [Ne, eLpNorm_eq_zero_iff hp]) (hdp p).ne).1 hle
+  exact (ENNReal.mul_le_mul_iff_left (by rwa [Ne, eLpNorm_eq_zero_iff hp])
+    (hdp p).eLpNorm_ne_top).1 hle
 
 /-- **Weak-type tests bound a multiplier off the nonsplitting part.** Let `m ≤ m' ≤ m₀` with `μ`
 σ-finite on `m`, let `N` be an `m`-measurable set containing every `m`-measurable nonsplitting set
