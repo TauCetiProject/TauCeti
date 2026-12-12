@@ -18,7 +18,8 @@ packaging pointwise almost-everywhere measurability together with weak convergen
 `MeasureTheory.ProbabilityMeasure`. This file supplies basic filter operations for
 `TendstoInDistribution`: precomposition along a `Filter.Tendsto` map of indices, monotonicity in the
 index filter, congruence under eventual equality of pushforward laws (allowing different sample
-spaces), eventual almost-everywhere congruence along the filter, and the sequential
+spaces), eventual almost-everywhere congruence along the filter, transfer along asymptotically
+equal expectations of bounded Lipschitz test functions, and the sequential
 characterization for countably generated index filters. It also records that random variables
 converging in distribution are bounded in probability, the portmanteau theorem for sets whose
 frontier the limit avoids, and the mapping theorem: convergence in
@@ -33,6 +34,9 @@ distribution is preserved by maps continuous at almost every point of the limit 
   spaces).
 * `MeasureTheory.TendstoInDistribution.congr'` — replace random variables eventually almost
   everywhere along the index filter.
+* `MeasureTheory.TendstoInDistribution.congr_dist_integral` — transfer convergence in distribution
+  to random variables, possibly on other probability spaces, whose expectations of bounded
+  Lipschitz test functions are asymptotically those of the original ones.
 * `MeasureTheory.tendstoInDistribution_iff_forall_seq_tendsto` — along a countably generated filter,
   convergence in distribution is equivalent to convergence in distribution along every sequence
   tending to the filter.
@@ -112,6 +116,28 @@ protected theorem TendstoInDistribution.congr' {l : Filter ι}
     TendstoInDistribution Y l T μ μ' :=
   h.congr_map hY (h.aemeasurable_limit.congr hZT)
     (hXY.mono fun _ hi ↦ Measure.map_congr hi) (Measure.map_congr hZT)
+
+/-- **Transfer by asymptotically equal Lipschitz expectations.** Along a countably generated
+filter, if `X i` converges in distribution to `Z` and, for every bounded Lipschitz test function
+`f`, the expectations of `f` under the laws of `X i` and `Y i` become close, then `Y i` converges
+in distribution to `Z`. The `Y i` may live on other probability spaces than the `X i`. -/
+protected theorem TendstoInDistribution.congr_dist_integral {S : Type*} {mS : MeasurableSpace S}
+    [PseudoEMetricSpace S] [OpensMeasurableSpace S] {l : Filter ι} [l.IsCountablyGenerated]
+    {Ω₂ : ι → Type*} {m₂ : ∀ i, MeasurableSpace (Ω₂ i)}
+    {μ₂ : (i : ι) → Measure (Ω₂ i)} [∀ i, IsProbabilityMeasure (μ₂ i)]
+    {X : (i : ι) → Ω i → S} {Y : (i : ι) → Ω₂ i → S} {Z : Ω' → S}
+    (h : TendstoInDistribution X l Z μ μ') (hY : ∀ i, AEMeasurable (Y i) (μ₂ i))
+    (hXY : ∀ f : S → ℝ, (∃ C, ∀ x y, dist (f x) (f y) ≤ C) → (∃ L, LipschitzWith L f) →
+      Tendsto (fun i ↦ dist (∫ x, f x ∂(μ i).map (X i)) (∫ x, f x ∂(μ₂ i).map (Y i))) l (𝓝 0)) :
+    TendstoInDistribution Y l Z μ₂ μ' where
+  forall_aemeasurable := hY
+  aemeasurable_limit := h.aemeasurable_limit
+  tendsto := by
+    have hX := h.tendsto
+    rw [tendsto_iff_forall_lipschitz_integral_tendsto] at hX ⊢
+    intro f hfb hf
+    simp only [Measure.coe_toProbabilityMeasure] at hX ⊢
+    exact (hX f hfb hf).congr_dist (hXY f hfb hf)
 
 /-- Along a countably generated filter, convergence in distribution is equivalent to convergence in
 distribution along every sequence tending to that filter. -/

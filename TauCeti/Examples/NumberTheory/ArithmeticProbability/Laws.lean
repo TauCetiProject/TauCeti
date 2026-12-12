@@ -38,9 +38,7 @@ example (m : ℕ) :
     charFun ((empiricalMeasure (· + 1) m : Measure ℕ).map fun _ => (1 : ℝ)) (Real.pi / 2) =
       Complex.I := by
   rw [charFun_empiricalMeasure_add_one_map]
-  push_cast
-  rw [mul_one, Complex.exp_pi_div_two_mul_I, sum_const, card_range, nsmul_eq_mul]
-  push_cast
+  simp [Complex.exp_pi_div_two_mul_I]
   field_simp
 
 example {γ : Type*} [MeasurableSpace γ] {ν : Measure γ} [IsProbabilityMeasure ν] {Z : γ → ℝ}

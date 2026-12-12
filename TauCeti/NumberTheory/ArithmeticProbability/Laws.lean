@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.CDF
 public import TauCeti.NumberTheory.ArithmeticProbability.RepeatedFactors
+import TauCeti.MeasureTheory.Function.TendstoInDistribution
 
 /-!
 # Laws of arithmetic observations and the passage from `ω` to `Ω`
@@ -19,7 +20,9 @@ probability measure on `ℝ`. Its masses, its cumulative distribution function a
 characteristic function are finite averages over the sample `1, ..., N`, counted with
 multiplicity: the mass of a measurable set `B` is `#{k < N | f (k + 1) ∈ B} / N`, the cumulative
 distribution function at `x` is `#{k < N | f (k + 1) ≤ x} / N`, and the characteristic function at
-`t` is `(1 / N) ∑_{k < N} exp (i t f (k + 1))`. Limit laws of probabilistic number theory, such as
+`t` is `(1 / N) ∑_{k < N} exp (i t f (k + 1))`. These are the sample `f (1), ..., f (N)` cases of
+the formulas for empirical measures of arbitrary sequences in
+`TauCeti.Probability.Process.EmpiricalMeasure`. Limit laws of probabilistic number theory, such as
 the Erdős–Kac theorem, are statements about the weak convergence of these laws.
 
 The second half compares the number of distinct prime factors `ω` with the number `Ω` of prime
@@ -78,12 +81,8 @@ theorem empiricalMeasure_add_one_map_real_apply {β : Type*} [MeasurableSpace β
     (f : ℕ → β) {B : Set β} [DecidablePred (· ∈ B)] (hB : MeasurableSet B) :
     ((empiricalMeasure (· + 1) m : Measure ℕ).map f).real B =
       #{k ∈ range (m + 1) | f (k + 1) ∈ B} / (m + 1 : ℝ) := by
-  rw [map_measureReal_apply (measurable_of_countable f) hB, measureReal_def,
-    empiricalMeasure_apply_toReal (.of_discrete), inv_mul_eq_div, Nat.cast_add_one]
-  congr 1
-  rw [← sum_boole]
-  refine sum_congr rfl fun k _ => ?_
-  by_cases h : f (k + 1) ∈ B <;> simp [h]
+  rw [← ProbabilityMeasure.toMeasure_map, map_empiricalMeasure (measurable_of_countable f)]
+  exact empiricalMeasure_real_apply_eq_card_filter hB
 
 /-- The cumulative distribution function of the law of an arithmetic observation `f` on the
 uniform sample `{1, ..., N}` at `x` is the proportion `#{k < N | f (k + 1) ≤ x} / N`. -/
@@ -98,10 +97,8 @@ theorem cdf_empiricalMeasure_add_one_map (m : ℕ) (f : ℕ → ℝ) (x : ℝ) :
 theorem charFun_empiricalMeasure_add_one_map (m : ℕ) (f : ℕ → ℝ) (t : ℝ) :
     charFun ((empiricalMeasure (· + 1) m : Measure ℕ).map f) t =
       (∑ k ∈ range (m + 1), cexp (t * f (k + 1) * I)) / (m + 1 : ℂ) := by
-  rw [charFun_apply_real, integral_map (measurable_of_countable f).aemeasurable
-    (by fun_prop : Continuous fun x : ℝ => cexp (t * x * I)).aestronglyMeasurable,
-    integral_empiricalMeasure_add_one, real_smul, div_eq_inv_mul, ofReal_inv, ofReal_add,
-    ofReal_natCast, ofReal_one]
+  rw [← ProbabilityMeasure.toMeasure_map, map_empiricalMeasure (measurable_of_countable f)]
+  exact charFun_empiricalMeasure _ m t
 
 /-! ### From `ω` to `Ω` -/
 
@@ -193,23 +190,13 @@ theorem tendstoInDistribution_cardDistinctFactors_sub_div_iff {γ : Type*} [Meas
         (fun m => (empiricalMeasure (· + 1) m : Measure ℕ)) ν ↔
       TendstoInDistribution (fun m n => ((Ω n : ℝ) - b m) / s m) atTop Z
         (fun m => (empiricalMeasure (· + 1) m : Measure ℕ)) ν := by
-  -- test weak convergence against bounded Lipschitz functions, whose expectations under the two
-  -- laws become close
-  have key {X Y : ℕ → ℕ → ℝ}
-      (hXY : ∀ (F : ℝ → ℝ) (L : ℝ≥0), LipschitzWith L F → Tendsto (fun m =>
-        dist (∫ x, F x ∂(empiricalMeasure (· + 1) m : Measure ℕ).map (X m))
-          (∫ x, F x ∂(empiricalMeasure (· + 1) m : Measure ℕ).map (Y m))) atTop (𝓝 0))
-      (h : TendstoInDistribution X atTop Z (fun m => (empiricalMeasure (· + 1) m : Measure ℕ)) ν) :
-      TendstoInDistribution Y atTop Z (fun m => (empiricalMeasure (· + 1) m : Measure ℕ)) ν := by
-    refine ⟨fun _ => (measurable_of_countable _).aemeasurable, h.aemeasurable_limit, ?_⟩
-    have hX := h.tendsto
-    rw [tendsto_iff_forall_lipschitz_integral_tendsto] at hX ⊢
-    rintro F hFb ⟨L, hF⟩
-    simp only [Measure.coe_toProbabilityMeasure] at hX ⊢
-    exact (hX F hFb ⟨L, hF⟩).congr_dist (hXY F L hF)
-  exact ⟨key fun _ _ hF => tendsto_dist_integral_map_cardDistinctFactors_cardFactors hs hF,
-    key fun _ _ hF => by
-      simpa only [dist_comm] using tendsto_dist_integral_map_cardDistinctFactors_cardFactors hs hF⟩
+  -- the expectations of bounded Lipschitz test functions under the two laws become close
+  exact ⟨fun h => h.congr_dist_integral (fun _ => (measurable_of_countable _).aemeasurable)
+      fun _ _ ⟨_, hF⟩ => tendsto_dist_integral_map_cardDistinctFactors_cardFactors hs hF,
+    fun h => h.congr_dist_integral (fun _ => (measurable_of_countable _).aemeasurable)
+      fun _ _ ⟨_, hF⟩ => by
+        simpa only [dist_comm] using
+          tendsto_dist_integral_map_cardDistinctFactors_cardFactors hs hF⟩
 
 end Probability
 
