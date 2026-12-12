@@ -21,8 +21,8 @@ open MeasureTheory ProbabilityTheory Real TauCeti.Probability
 
 namespace TauCeti.Examples
 
-/-- Completing the square gives the penalty for each coefficient in the uniform-control
-example of roadmap §3.1. Centering the control adds only a constant to the response. -/
+/-- For `X` uniform on `[0, 1]`, the variance of `exp X - b * X` equals the minimum variance
+plus the penalty `(b - 6 * (3 - exp 1)) ^ 2 / 12`. -/
 theorem uniform_exp_control_variance {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {X : Ω → ℝ} (hX : HasLaw X (uniformMeasure 0 1) P) (b : ℝ) :
     variance (fun ω ↦ exp (X ω) - b * X ω) P =
@@ -30,6 +30,7 @@ theorem uniform_exp_control_variance {Ω : Type*} [MeasurableSpace Ω] {P : Meas
         (b - 6 * (3 - exp 1)) ^ 2 / 12 := by
   let f := fun x : ℝ ↦ exp x - b * x
   have hf : Continuous f := continuous_exp.sub (continuous_const.mul continuous_id)
+  -- Express the response as a composition to apply the variance formula for the pushforward.
   change variance (f ∘ X) P = _
   rw [← variance_map hf.aemeasurable hX.aemeasurable]
   rw [hX.map_eq, variance_eq_integral hf.aemeasurable]
@@ -54,10 +55,12 @@ theorem uniform_exp_control_variance {Ω : Type*} [MeasurableSpace Ω] {P : Meas
       (((((hasDerivAt_id x).sub_const 1).const_mul b).add_const m).const_mul 2 |>.mul
         (hasDerivAt_exp x))).add (((hasDerivAt_pow 3 x).const_mul (b ^ 2)).div_const 3)).add
         ((hasDerivAt_pow 2 x).const_mul (b * m))).add ((hasDerivAt_id x).const_mul (m ^ 2))
-    convert h using 1 <;> try rfl
+    convert h using 1
+    · rfl
     dsimp [f]
     rw [two_mul x, exp_add]
     ring
+  -- Fold the computed mean back into the integrand before applying the fundamental theorem.
   change (∫ x in (0 : ℝ)..1, (f x - m) ^ 2) = _
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ ↦ hd x)
     (((hf.sub continuous_const).pow 2).intervalIntegrable _ _)]

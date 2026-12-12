@@ -87,8 +87,15 @@ private theorem covariance_linControl [IsFiniteMeasure P] (hY : MemLp Y 2 P)
   rw [linControl, covariance_sum_right (fun i ↦ (hZ i).const_mul (b i)) hY]
   simp only [covariance_const_mul_right, dotProduct]
 
-/-- The covariance normal equations admit a solution even for dependent controls.
-Project the centered response onto the finite-dimensional span of the centered controls. -/
+private theorem covariance_sub_linControl [IsFiniteMeasure P] (hY : MemLp Y 2 P)
+    (hZ : ∀ i, MemLp (Z i) 2 P) (b : ι → ℝ) (i : ι) :
+    covariance (Y - linControl Z b) (Z i) P =
+      covariance Y (Z i) P - (controlCovMatrix P Z *ᵥ b) i := by
+  rw [covariance_sub_left hY (linControl_memLp hZ b) (hZ i)]
+  rw [covariance_comm (linControl Z b), covariance_linControl (hZ i) hZ]
+  simp [Matrix.mulVec, dotProduct, mul_comm]
+
+/-- The covariance normal equations admit a solution even for dependent controls. -/
 theorem exists_mulVec_controlCovMatrix_eq_covariance [IsFiniteMeasure P]
     (hY : MemLp Y 2 P) (hZ : ∀ i, MemLp (Z i) 2 P) :
     ∃ b : ι → ℝ, controlCovMatrix P Z *ᵥ b = fun i ↦ covariance Y (Z i) P := by
@@ -96,14 +103,8 @@ theorem exists_mulVec_controlCovMatrix_eq_covariance [IsFiniteMeasure P]
   let centered (g : Ω → ℝ) (hg : MemLp g 2 P) : Lp ℝ 2 P :=
     (hg.sub (memLp_const (∫ x, g x ∂P))).toLp _
   have inner_centered (g k : Ω → ℝ) (hg : MemLp g 2 P) (hk : MemLp k 2 P) :
-      ⟪centered g hg, centered k hk⟫ = covariance g k P := by
-    rw [MeasureTheory.L2.inner_def, covariance]
-    apply integral_congr_ae
-    filter_upwards [(hg.sub (memLp_const (∫ x, g x ∂P))).coeFn_toLp,
-      (hk.sub (memLp_const (∫ x, k x ∂P))).coeFn_toLp] with x hx hy
-    change (centered k hk x) * (centered g hg x) = _
-    rw [show centered g hg x = _ from hx, show centered k hk x = _ from hy]
-    exact mul_comm _ _
+      ⟪centered g hg, centered k hk⟫ = covariance g k P :=
+    TauCeti.inner_toLp_sub_integral hg hk
   let z := fun i ↦ centered (Z i) (hZ i)
   let V := Submodule.span ℝ (Set.range z)
   have : FiniteDimensional ℝ V := FiniteDimensional.span_of_finite ℝ (Set.finite_range z)
@@ -116,7 +117,8 @@ theorem exists_mulVec_controlCovMatrix_eq_covariance [IsFiniteMeasure P]
     rw [hb]
     exact hproj
   rw [sum_inner] at he
-  simpa only [real_inner_smul_left, z, inner_centered, Matrix.mulVec, dotProduct,
+  simpa only [real_inner_smul_left, z, inner_centered,
+    Matrix.mulVec, dotProduct,
     controlCovMatrix_apply, covariance_comm (Z i), mul_comm] using he
 
 /-- Every solution of the covariance normal equations minimizes residual variance, including for
@@ -132,10 +134,7 @@ theorem isLeast_variance_sub_controls_of_mulVec [IsFiniteMeasure P] (hY : MemLp 
   set R := Y - linControl Z b with hR
   have hm : MemLp R 2 P := hY.sub (linControl_memLp hZ b)
   have hc (i) : covariance R (Z i) P = 0 := by
-    rw [hR, covariance_sub_left hY (linControl_memLp hZ b) (hZ i)]
-    rw [covariance_comm (linControl Z b), covariance_linControl (hZ i) hZ]
-    rw [← congrFun hb i]
-    simp [Matrix.mulVec, dotProduct, mul_comm]
+    rw [hR, covariance_sub_linControl hY hZ, hb, sub_self]
   have hcov (a : ι → ℝ) : covariance R (linControl Z a) P = 0 := by
     rw [covariance_linControl hm hZ, show (fun i ↦ covariance R (Z i) P) = 0 from funext hc]
     simp
@@ -181,7 +180,7 @@ theorem isLeast_variance_sub_controls_iff [IsFiniteMeasure P] (hY : MemLp Y 2 P)
   classical
   constructor
   · intro h
-    let R := Y - linControl Z b
+    set R := Y - linControl Z b with hR
     have hm : MemLp R 2 P := hY.sub (linControl_memLp hZ b)
     funext j
     have aux (t : ℝ) : variance R P ≤ variance (R - fun ω ↦ t * Z j ω) P := by
@@ -200,9 +199,8 @@ theorem isLeast_variance_sub_controls_iff [IsFiniteMeasure P] (hY : MemLp Y 2 P)
       (b := -2 * covariance R (Z j) P) (c := 0) quad
     simp only [discrim, mul_zero, sub_zero] at hv
     have hc : covariance R (Z j) P = 0 := by nlinarith
-    rw [show R = Y - linControl Z b from rfl, covariance_sub_left hY (linControl_memLp hZ b) (hZ j),
-      covariance_comm (linControl Z b), covariance_linControl (hZ j) hZ] at hc
-    simpa [Matrix.mulVec, dotProduct, mul_comm] using (sub_eq_zero.mp hc).symm
+    rw [hR, covariance_sub_linControl hY hZ] at hc
+    exact (sub_eq_zero.mp hc).symm
   · intro hb
     obtain ⟨h, e⟩ := isLeast_variance_sub_controls_of_mulVec hY hZ hb
     exact e.symm ▸ h
