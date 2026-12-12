@@ -1,0 +1,96 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
+
+/-!
+# The `ε`-subdifferential
+
+Let `E` and `F` be real vector spaces paired by `B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ` and let `f : E → EReal`.
+For `ε ≥ 0`, a point `y : F` is an *`ε`-subgradient* of `f` at `x` when `f x` is finite and
+`f x + B (x' - x) y - ε ≤ f x'` for every `x'`; these form the *`ε`-subdifferential*
+`epsSubdifferential B ε f x`. At `ε = 0` it is the subdifferential, it grows with `ε`, and it is
+empty wherever `f` is infinite.
+
+## Main definitions
+
+* `TauCeti.epsSubdifferential B ε f x`: the `ε`-subdifferential of `f` at `x`.
+
+## Main results
+
+* `TauCeti.epsSubdifferential_zero`: the `0`-subdifferential is the subdifferential.
+* `TauCeti.epsSubdifferential_mono`: the `ε`-subdifferential grows with `ε`.
+* `TauCeti.epsSubdifferential_eq_empty_of_eq_bot`, `TauCeti.epsSubdifferential_eq_empty_of_eq_top`:
+  it is empty where `f` takes the value `⊥` or `⊤`.
+
+## References
+
+* J.-B. Hiriart-Urruty and C. Lemaréchal, *Convex Analysis and Minimization Algorithms II*,
+  Grundlehren der mathematischen Wissenschaften 306, Springer, 1993, Chapter XI, Definition 1.1.1,
+  p. 92.
+-/
+
+public section
+
+namespace TauCeti
+
+variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommMonoid F] [Module ℝ F]
+
+/-- The `ε`-subdifferential of `f : E → EReal` at `x` with respect to the pairing `B`: the set
+of `y : F` such that `f x` is finite and `f x + B (x' - x) y - ε ≤ f x'` for every `x'`. -/
+def epsSubdifferential (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (ε : ℝ) (f : E → EReal) (x : E) : Set F :=
+  {y | f x ≠ ⊥ ∧ f x ≠ ⊤ ∧ ∀ x', f x + ((B (x' - x) y - ε : ℝ) : EReal) ≤ f x'}
+
+variable (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) {ε ε' : ℝ} {f : E → EReal} {x : E} {y : F}
+
+/-- The defining condition for an `ε`-subgradient. -/
+@[simp]
+theorem mem_epsSubdifferential_iff :
+    y ∈ epsSubdifferential B ε f x ↔
+      f x ≠ ⊥ ∧ f x ≠ ⊤ ∧ ∀ x', f x + ((B (x' - x) y - ε : ℝ) : EReal) ≤ f x' :=
+  Iff.rfl
+
+/-- A function has an `ε`-subgradient at `x` only if it does not take the value `⊥` there. -/
+theorem ne_bot_of_mem_epsSubdifferential (h : y ∈ epsSubdifferential B ε f x) : f x ≠ ⊥ :=
+  h.1
+
+/-- A function has an `ε`-subgradient at `x` only if it does not take the value `⊤` there. -/
+theorem ne_top_of_mem_epsSubdifferential (h : y ∈ epsSubdifferential B ε f x) : f x ≠ ⊤ :=
+  h.2.1
+
+/-- The `ε`-subgradient inequality. -/
+theorem add_le_of_mem_epsSubdifferential (h : y ∈ epsSubdifferential B ε f x) (x' : E) :
+    f x + ((B (x' - x) y - ε : ℝ) : EReal) ≤ f x' :=
+  h.2.2 x'
+
+/-- The `ε`-subdifferential is empty where the function takes the value `⊥`. -/
+theorem epsSubdifferential_eq_empty_of_eq_bot (h : f x = ⊥) : epsSubdifferential B ε f x = ∅ :=
+  Set.eq_empty_of_forall_notMem fun _ hy ↦ ne_bot_of_mem_epsSubdifferential B hy h
+
+/-- The `ε`-subdifferential is empty where the function takes the value `⊤`. -/
+theorem epsSubdifferential_eq_empty_of_eq_top (h : f x = ⊤) : epsSubdifferential B ε f x = ∅ :=
+  Set.eq_empty_of_forall_notMem fun _ hy ↦ ne_top_of_mem_epsSubdifferential B hy h
+
+/-- The `0`-subdifferential is the subdifferential. -/
+@[simp]
+theorem epsSubdifferential_zero : epsSubdifferential B 0 f x = subdifferential B f x := by
+  ext y
+  simp
+
+/-- The `ε`-subdifferential grows with `ε`. -/
+@[gcongr]
+theorem epsSubdifferential_mono (h : ε ≤ ε') :
+    epsSubdifferential B ε f x ⊆ epsSubdifferential B ε' f x := fun _ hy ↦
+  ⟨hy.1, hy.2.1, fun x' ↦ (add_le_add_right (EReal.coe_le_coe_iff.2 (by linarith)) _).trans
+    (hy.2.2 x')⟩
+
+/-- For `ε ≥ 0`, every subgradient is an `ε`-subgradient. -/
+theorem subdifferential_subset_epsSubdifferential (h : 0 ≤ ε) :
+    subdifferential B f x ⊆ epsSubdifferential B ε f x :=
+  epsSubdifferential_zero B (f := f) (x := x) ▸ epsSubdifferential_mono B h
+
+end TauCeti

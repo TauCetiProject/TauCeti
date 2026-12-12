@@ -99,13 +99,30 @@ theorem exists_add_mul_dist_le_and_lt_add_mul_dist (hφ : LowerSemicontinuous φ
   exact hzy (tendsto_nhds_unique hz_lim hy)
 
 /-- **Ekeland's variational principle for extended-real functions.** Let `φ` be a lower
-semicontinuous function to `EReal`, never `⊥`, on a complete metric space, and let `x₀` be an
-`ε`-minimizer of `φ` with `φ x₀ ≠ ⊤`. For every `r > 0` there is a point `z` with
+semicontinuous function to `EReal` on a complete metric space, and let `x₀` be an
+`ε`-minimizer of `φ`: `φ x₀ ≤ φ x + ε` for every `x`. For every `r > 0` there is a point `z` with
 `dist z x₀ ≤ r` and `φ z ≤ φ x₀` which is a global minimum of `w ↦ φ w + (ε / r) * dist w z`. -/
 theorem exists_dist_le_and_le_add_mul_dist {φ : X → EReal} (hφ : LowerSemicontinuous φ)
-    (hbot : ∀ x, φ x ≠ ⊥) {x₀ : X} (hx₀ : φ x₀ ≠ ⊤) {ε r : ℝ} (hε : 0 < ε) (hr : 0 < r)
-    (hmin : ∀ x, φ x₀ ≤ φ x + ε) :
+    {x₀ : X} {ε r : ℝ} (hr : 0 < r) (hmin : ∀ x, φ x₀ ≤ φ x + ε) :
     ∃ z, dist z x₀ ≤ r ∧ φ z ≤ φ x₀ ∧ ∀ w, φ z ≤ φ w + ((ε / r * dist w z : ℝ) : EReal) := by
+  -- If `φ x₀` is infinite or `ε ≤ 0`, then `x₀` is a global minimum of `φ`.
+  have hx₀r : dist x₀ x₀ ≤ r := by rw [dist_self]; exact hr.le
+  rcases eq_or_ne (φ x₀) ⊥ with hx₀bot | hx₀bot
+  · exact ⟨x₀, hx₀r, le_rfl, fun w ↦ by simp [hx₀bot]⟩
+  rcases eq_or_ne (φ x₀) ⊤ with hx₀ | hx₀
+  · refine ⟨x₀, hx₀r, le_rfl, fun w ↦ ?_⟩
+    have hw : φ w = ⊤ := by
+      by_contra hw
+      exact (EReal.add_lt_top hw (EReal.coe_ne_top ε)).ne (top_le_iff.1 (hx₀ ▸ hmin w))
+    exact le_top.trans_eq (by rw [hw, EReal.top_add_coe])
+  rcases le_or_gt ε 0 with hε | hε
+  · obtain rfl : ε = 0 := by
+      have h := hmin x₀
+      rw [← EReal.coe_toReal hx₀ hx₀bot, ← EReal.coe_add, EReal.coe_le_coe_iff] at h
+      linarith
+    exact ⟨x₀, hx₀r, le_rfl, fun w ↦ by simpa using hmin w⟩
+  -- `φ` is never `⊥`, since `φ x₀ ≤ φ x + ε`.
+  have hbot (x : X) : φ x ≠ ⊥ := fun h ↦ hx₀bot (by simpa [h] using hmin x)
   -- Apply the real principle to `φ` on the closed, hence complete, sublevel set `S`.
   set S := {x | φ x ≤ φ x₀}
   have hS : IsClosed S := hφ.isClosed_preimage (φ x₀)
