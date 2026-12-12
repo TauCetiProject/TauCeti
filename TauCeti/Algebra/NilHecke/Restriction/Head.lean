@@ -13,9 +13,9 @@ public import TauCeti.Algebra.NilHecke.Restriction.Basic
 Setting the last variable to zero identifies the quotient of the coinvariants on `n + 1`
 strands by the last dot with the coinvariants on `n` strands. This identification intertwines
 the first `n` strands, and the last strand acts through the constant coefficient of its
-polynomial. Thus the quotient is the outer tensor product of the two smaller coinvariant
-modules, with the second factor of rank one. All these identifications hold over arbitrary
-commutative rings.
+polynomial. The pure-tensor action formula shows that the first factor acts on the smaller
+coinvariants by its coinvariant representation, while the one-strand factor acts through the
+constant coefficient. These formulas hold over arbitrary commutative rings.
 
 Over a field, this is the simple head of the restriction to `NHₙ ⊗ NH₁`. The identification is
 ungraded; the shift needed for the normalized graded coinvariant modules is not computed here.
@@ -38,7 +38,7 @@ open scoped TensorProduct
 variable {R : Type*} [CommRing R] {n : ℕ}
 
 /-- Deleting the last variable intertwines the nilHecke action on the first strands. -/
-theorem eraseLast_coinvariantRepresentation_blockMap (a : NilHeckeAlgebra R n)
+theorem eraseLast_coinvariantRepresentation_blockMap_zero (a : NilHeckeAlgebra R n)
     (q : PolynomialCoinvariant R (Fin (n + 1))) :
     eraseLast R n (coinvariantRepresentation R (n + 1)
       (blockMap 0 n (n + 1) (by omega) a) q) =
@@ -48,7 +48,7 @@ theorem eraseLast_coinvariantRepresentation_blockMap (a : NilHeckeAlgebra R n)
     eraseLast_mk_rename, coinvariantRepresentation_mk]
 
 /-- On deletion, the final one-strand algebra acts by its constant coefficient. -/
-theorem eraseLast_coinvariantRepresentation_lastBlock (b : NilHeckeAlgebra R 1)
+theorem eraseLast_coinvariantRepresentation_blockMap_last (b : NilHeckeAlgebra R 1)
     (q : PolynomialCoinvariant R (Fin (n + 1))) :
     eraseLast R n (coinvariantRepresentation R (n + 1)
       (blockMap n 1 (n + 1) (by omega) b) q) =
@@ -83,8 +83,8 @@ theorem quotientLastAlgEquiv_concat_tmul_smul (a : NilHeckeAlgebra R n)
       (oneStrandAlgEquiv R b).constantCoeff •
         coinvariantRepresentation R n a
           (quotientLastAlgEquiv (Ideal.Quotient.mk _ q)) := by
-  rw [quotientLastAlgEquiv_mk, quotientLastAlgEquiv_mk, smul_eq_coinvariantRepresentation,
-    concat_tmul, map_mul, mul_apply_eq_comp, eraseLast_coinvariantRepresentation_blockMap,
-    eraseLast_coinvariantRepresentation_lastBlock, map_smul]
+  simp only [quotientLastAlgEquiv_mk, smul_eq_coinvariantRepresentation,
+    concat_tmul, map_mul, mul_apply_eq_comp, eraseLast_coinvariantRepresentation_blockMap_zero,
+    eraseLast_coinvariantRepresentation_blockMap_last, map_smul]
 
 end TauCeti.NilHeckeAlgebra

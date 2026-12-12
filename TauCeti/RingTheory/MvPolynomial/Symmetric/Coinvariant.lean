@@ -616,6 +616,13 @@ theorem mk_rename_castSucc_surjective :
     obtain ⟨b, hb⟩ := hX i
     exact ⟨a * b, by simp only [map_mul, ha, hb]⟩
 
+private theorem aeval_snoc_rename_castSucc (p : MvPolynomial (Fin n) R) :
+    aeval (Fin.snoc (fun i : Fin n => mk R (Fin n) (X i)) 0)
+      (rename Fin.castSucc p) = mk R (Fin n) p := by
+  simp only [aeval_rename, Function.comp_def, Fin.snoc_castSucc]
+  simpa only [Function.comp_def] using
+    AlgHom.congr_fun (aeval_unique (mk R (Fin n))).symm p
+
 /-- Setting the last variable to zero sends a positive elementary symmetric polynomial
 to zero in the smaller coinvariant algebra. -/
 private theorem aeval_snoc_mk_X_zero_esymm (r : ℕ) :
@@ -624,17 +631,12 @@ private theorem aeval_snoc_mk_X_zero_esymm (r : ℕ) :
   have h := congrArg (fun p =>
     aeval (Fin.snoc (fun i : Fin n => mk R (Fin n) (X i)) 0)
       (rename finSuccEquivLast.symm p)) (esymm_option_succ R (Fin n) r)
-  have he (p : MvPolynomial (Fin n) R) :
-      aeval (Fin.snoc (fun i : Fin n => mk R (Fin n) (X i)) 0)
-        (rename Fin.castSucc p) = mk R (Fin n) p := by
-    simp only [aeval_rename, Function.comp_def, Fin.snoc_castSucc]
-    simpa only [Function.comp_def] using
-      AlgHom.congr_fun (aeval_unique (mk R (Fin n))).symm p
-  simpa only [rename_esymm, map_add, map_mul, rename_rename, rename_X,
-    Function.comp_def, finSuccEquivLast_symm_some, finSuccEquivLast_symm_none,
-    aeval_X, Fin.snoc_last, zero_mul, zero_add, he,
+  simp only [rename_esymm, map_add, map_mul, rename_rename, rename_X,
+    Function.comp_def, finSuccEquivLast_symm_some, finSuccEquivLast_symm_none] at h
+  rw [h]
+  simp only [aeval_X, Fin.snoc_last, zero_mul, zero_add, aeval_snoc_rename_castSucc,
     mk_of_isSymmetric (esymm_isSymmetric _ _ _), constantCoeff_esymm,
-    Nat.add_one_ne_zero, ite_false, map_zero] using h
+    Nat.add_one_ne_zero, ite_false, map_zero]
 
 variable (R n) in
 /-- Delete the last variable in the coinvariant algebra by setting it to zero. -/
@@ -657,9 +659,8 @@ theorem eraseLast_mk (p : MvPolynomial (Fin (n + 1)) R) :
 @[simp 1100]
 theorem eraseLast_mk_rename (p : MvPolynomial (Fin n) R) :
     eraseLast R n (mk R (Fin (n + 1)) (rename Fin.castSucc p)) = mk R (Fin n) p := by
-  simp only [eraseLast_mk, aeval_rename, Function.comp_def, Fin.snoc_castSucc]
-  simpa only [Function.comp_def] using
-    AlgHom.congr_fun (aeval_unique (mk R (Fin n))).symm p
+  rw [eraseLast_mk]
+  exact aeval_snoc_rename_castSucc p
 
 /-- Deleting the last variable is surjective. -/
 theorem eraseLast_surjective : Function.Surjective (eraseLast R n) := by
@@ -669,10 +670,10 @@ theorem eraseLast_surjective : Function.Surjective (eraseLast R n) := by
 
 private def includeFirstQuotient : PolynomialCoinvariant R (Fin n) →ₐ[R]
     PolynomialCoinvariant R (Fin (n + 1)) ⧸
-      Ideal.span {mk R (Fin (n + 1)) (X (Fin.last n))} := by
+      Ideal.span {mk R (Fin (n + 1)) (X (Fin.last n))} :=
   let π := Ideal.Quotient.mkₐ R (Ideal.span {mk R (Fin (n + 1)) (X (Fin.last n))})
   let f := π.comp ((mk R (Fin (n + 1))).comp (rename Fin.castSucc))
-  exact Ideal.Quotient.liftₐ _ f fun p hp =>
+  Ideal.Quotient.liftₐ _ f fun p hp =>
     (symmetricAugmentationIdeal_le_ker_iff
       (S := PolynomialCoinvariant R (Fin (n + 1)) ⧸
         Ideal.span {mk R (Fin (n + 1)) (X (Fin.last n))}) (f := f)).mpr
@@ -692,31 +693,29 @@ coefficient ring. -/
 def quotientLastAlgEquiv :
     (PolynomialCoinvariant R (Fin (n + 1)) ⧸
       Ideal.span {mk R (Fin (n + 1)) (X (Fin.last n))}) ≃ₐ[R]
-      PolynomialCoinvariant R (Fin n) := by
-  have hker : Ideal.span {mk R (Fin (n + 1)) (X (Fin.last n))} ≤
+      PolynomialCoinvariant R (Fin n) :=
+  let hker : Ideal.span {mk R (Fin (n + 1)) (X (Fin.last n))} ≤
       RingHom.ker (eraseLast R n : PolynomialCoinvariant R (Fin (n + 1)) →+*
         PolynomialCoinvariant R (Fin n)) := by
     apply Ideal.span_le.mpr
     rintro _ rfl
     simp
-  have hann (p : PolynomialCoinvariant R (Fin (n + 1)))
+  let hann (p : PolynomialCoinvariant R (Fin (n + 1)))
       (hp : p ∈ Ideal.span {mk R (Fin (n + 1)) (X (Fin.last n))}) :
-      eraseLast R n p = 0 :=
-    (congrFun (AlgHom.coe_toRingHom (eraseLast R n)) p).symm.trans
-      (RingHom.mem_ker.mp (hker hp))
+      eraseLast R n p = 0 := by simpa using hker hp
   let f := Ideal.Quotient.liftₐ _ (eraseLast R n) hann
-  have hf (q : PolynomialCoinvariant R (Fin (n + 1))) :
+  let hf (q : PolynomialCoinvariant R (Fin (n + 1))) :
       f (Ideal.Quotient.mk _ q) = eraseLast R n q :=
     AlgHom.congr_fun (Ideal.Quotient.liftₐ_comp _ (eraseLast R n) hann) q
-  apply AlgEquiv.ofAlgHom f includeFirstQuotient
-  · ext q
+  AlgEquiv.ofAlgHom f includeFirstQuotient (by
+    ext q
     obtain ⟨p, rfl⟩ := mk_surjective q
-    exact eraseLast_mk_rename p
-  · ext q
+    exact eraseLast_mk_rename p) (by
+    ext q
     obtain ⟨q, rfl⟩ := Ideal.Quotient.mk_surjective q
     obtain ⟨p, rfl⟩ := mk_rename_castSucc_surjective (R := R) (n := n) q
     simp only [AlgHom.comp_apply, AlgHom.id_apply]
-    rw [hf, eraseLast_mk_rename, includeFirstQuotient_mk]
+    rw [hf, eraseLast_mk_rename, includeFirstQuotient_mk])
 
 /-- The last-variable quotient equivalence acts by deletion on representatives. -/
 @[simp]
