@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.Localization.Module
 public import Mathlib.Topology.Algebra.Valued.LocallyCompact
 public import Mathlib.Topology.Algebra.LinearTopology
@@ -12,6 +13,8 @@ public import Mathlib.Algebra.Ring.Action.Invariant
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 
 import Mathlib.Analysis.Normed.Operator.NNNorm
+import TauCeti.LinearAlgebra.Submodule.Prod.Basic
+import TauCeti.RingTheory.Length.Finiteness
 import TauCeti.Topology.Algebra.Valued.NormedValued
 import TauCeti.Topology.MetricSpace.IsometricSMul
 
@@ -68,6 +71,15 @@ same way an action of a monoid on `K` by isometric ring endomorphisms, such as t
   `𝒪[K]` is open.
 * `TauCeti.not_fg_maximalIdeal_integer`: for a densely normed field the maximal ideal of `𝒪[K]`
   is not finitely generated.
+* `Ideal.not_fg_prod_maximalIdeal_integer`: over a densely normed ultrametric field,
+  `I × 𝓂[K]` is not finitely generated for any ideal `I` of `𝒪[K]`.
+* `Ideal.FG.length_quotient_eq_top_of_le_maximalIdeal`: a finitely generated proper ideal of
+  the integers of a densely normed ultrametric field has infinite colength.
+* `Ideal.FG.length_quotient_prod_eq_top_of_le_maximalIdeal`: if `I` is a finitely generated
+  proper ideal of these integers, the quotient by `I × Q` has infinite length for any submodule
+  `Q` of a second module.
+* `Submodule.length_quotient_prod_span_singleton_eq_top`: for `I = (a)`, membership of `a` in
+  the maximal ideal suffices to simplify the product length.
 -/
 
 public section
@@ -354,5 +366,35 @@ theorem not_fg_maximalIdeal_integer : ¬ (maximalIdeal (Valued.integer K)).FG :=
     Valued.integer.coe_span_singleton_eq_closedBall π ▸ SetLike.mem_coe.2 hym
   rw [mem_closedBall_zero_iff, hy] at hyπ
   exact hyπ.not_gt hπx
+
+open Submodule
+
+/-- For any ideal `I` of the valuation ring of a densely normed ultrametric field, the product
+submodule `I × 𝓂[K]` is not finitely generated. Its second projection is the maximal ideal. -/
+@[simp high] theorem _root_.Ideal.not_fg_prod_maximalIdeal_integer (I : Ideal 𝒪[K]) :
+    ¬ (Submodule.prod I 𝓂[K]).FG := fun h ↦ not_fg_maximalIdeal_integer (fg_prod_iff.mp h).2
+
+/-- In a densely normed ultrametric field, the quotient of the valuation ring by a finitely
+generated ideal contained in the maximal ideal has infinite length. -/
+@[simp] theorem _root_.Ideal.FG.length_quotient_eq_top_of_le_maximalIdeal {I : Ideal 𝒪[K]}
+    (hI : I.FG) (hle : I ≤ 𝓂[K]) :
+    Module.length 𝒪[K] (𝒪[K] ⧸ I) = ⊤ :=
+  Submodule.FG.length_quotient_eq_top_of_le_of_not_fg hI hle not_fg_maximalIdeal_integer
+
+/-- If `I` is a finitely generated ideal of the valued integers contained in the maximal ideal,
+the quotient by `I × Q` has infinite length for every submodule `Q` of a second module. -/
+@[simp] theorem _root_.Ideal.FG.length_quotient_prod_eq_top_of_le_maximalIdeal {I : Ideal 𝒪[K]}
+    (hI : I.FG) (hle : I ≤ 𝓂[K]) {M : Type*} [AddCommGroup M] [Module 𝒪[K] M]
+    (Q : Submodule 𝒪[K] M) : Module.length 𝒪[K] ((𝒪[K] × M) ⧸ Submodule.prod I Q) = ⊤ :=
+  Submodule.length_quotient_prod_eq_top_of_left I Q
+    (hI.length_quotient_eq_top_of_le_maximalIdeal hle)
+
+/-- A principal ideal generated in the maximal ideal gives infinite product colength for every
+right factor. This form simplifies directly from membership of the generator. -/
+@[simp] theorem _root_.Submodule.length_quotient_prod_span_singleton_eq_top {M : Type*}
+    [AddCommGroup M] [Module 𝒪[K] M] (Q : Submodule 𝒪[K] M) {a : 𝒪[K]} (ha : a ∈ 𝓂[K]) :
+    Module.length 𝒪[K] ((𝒪[K] × M) ⧸ Submodule.prod (Ideal.span {a}) Q) = ⊤ :=
+  Ideal.FG.length_quotient_prod_eq_top_of_le_maximalIdeal (fg_span_singleton a)
+    ((Ideal.span_singleton_le_iff_mem _).mpr ha) Q
 
 end TauCeti
