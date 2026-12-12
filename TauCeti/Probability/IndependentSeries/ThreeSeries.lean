@@ -166,7 +166,7 @@ theorem summable_variance_of_ae_exists_tendsto_partialSum (X : ℕ → Ω → �
       rw [mul_sum, ← sum_neg_distrib, Real.exp_sum]
       refine prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦ ?_
       refine (norm_charFun_le_exp_neg_sq_mul_variance_div_six (hX i) (hK i) htK).trans_eq ?_
-      ring_nf
+      rw [mul_div_right_comm]
     have hexp : Tendsto (fun n ↦ Real.exp (-(t ^ 2 / 6 * ∑ i ∈ range n, variance (X i) μ)))
         atTop (𝓝 0) :=
       Real.tendsto_exp_atBot.comp <| tendsto_neg_atTop_atBot.comp <|
@@ -282,8 +282,9 @@ theorem ae_exists_tendsto_partialSum_iff_threeSeries (X : ℕ → Ω → ℝ) (h
   have hae : ∀ᵐ ω ∂μ, ∀ i, X i ω = X' i ω := ae_all_iff.2 fun i ↦ hXX' i (Set.mem_univ i)
   have hconv : (∀ᵐ ω ∂μ, ∃ l, Tendsto (fun n ↦ partialSum X n ω) atTop (𝓝 l)) ↔
       ∀ᵐ ω ∂μ, ∃ l, Tendsto (fun n ↦ partialSum X' n ω) atTop (𝓝 l) := by
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩ <;> filter_upwards [h, hae] with ω hω hω' <;>
-      simpa [partialSum_apply, hω'] using hω
+    refine eventually_congr ?_
+    filter_upwards [hae] with ω hω
+    exact exists_tendsto_partialSum_iff_of_eventually_eq (.of_forall hω)
   rw [hconv, threeSeries_congr fun i ↦ hXX' i (Set.mem_univ i)]
   exact ⟨threeSeries_of_ae_exists_tendsto_partialSum X' hind' hX'm hc,
     ae_exists_tendsto_partialSum_of_threeSeries X' hind' hX'm⟩

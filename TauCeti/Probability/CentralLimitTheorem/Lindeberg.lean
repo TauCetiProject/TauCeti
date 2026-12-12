@@ -225,15 +225,12 @@ theorem norm_charFun_le_exp_neg_sq_mul_variance_div_six (hX : AEMeasurable X P) 
     simp [Z, integral_sub hXint (integrable_const m), m]
   -- `X` and its centred version `Z` have characteristic functions of the same modulus.
   have hφ : ‖charFun (P.map X) t‖ = ‖charFun (P.map Z) t‖ := by
-    rw [charFun_apply_real, charFun_apply_real, integral_map hX (by fun_prop),
-      integral_map hZm (by fun_prop)]
-    have h (ω : Ω) : Complex.exp (t * X ω * Complex.I) =
-        Complex.exp (↑(t * m) * Complex.I) * Complex.exp (t * Z ω * Complex.I) := by
-      rw [← Complex.exp_add]
+    have hmap : P.map X = (P.map Z).map (· + m) := by
+      rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hZm]
       congr 1
-      simp only [Z, Complex.ofReal_mul, Complex.ofReal_sub]
-      ring
-    simp_rw [h, integral_const_mul, norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
+      ext ω
+      simp [Z]
+    rw [hmap, charFun_map_add_const, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one]
   rw [hφ, variance_eq_integral hX]
   refine (norm_charFun_le_one_sub_of_abs_le hZm h0 hK ht).trans ?_
   linarith [Real.add_one_le_exp (-(t ^ 2 * (∫ ω, Z ω ^ 2 ∂P) / 6))]
