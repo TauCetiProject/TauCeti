@@ -101,6 +101,7 @@ theorem ofIntMatrix_mul {A B : Matrix (Fin n) (Fin n) ℤ} (hA : A.det ≠ 0) (h
 
 /-- The integral diagonal matrix with entries `a i` is sent to `natDiagGL n a`. No positivity is
 needed: when some `a i` vanishes, both sides are `1`. -/
+@[simp]
 theorem ofIntMatrix_diagonal_natCast (a : Fin n → ℕ) :
     ofIntMatrix n (diagonal fun i ↦ (a i : ℤ)) = natDiagGL n a := by
   by_cases ha : ∀ i, 0 < a i
