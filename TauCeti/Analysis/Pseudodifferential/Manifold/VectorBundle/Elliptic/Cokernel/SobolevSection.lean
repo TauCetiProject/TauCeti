@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Cokernel
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Wkp
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Hermitian
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density
 
 /-!
@@ -52,7 +54,9 @@ For the converse, two facts combine.
   `TauCeti.IsSectionClassicalElliptic`), so `P_k` is antilipschitz on this closed subspace, whose
   image is therefore closed. It is the whole range of `P_k`, since the projection onto the smooth
   kernel along this subspace takes values in the kernel of `P_k`
-  (`TauCeti.IsSectionClassicalElliptic.ker_sectionWkpExtension`).
+  (`TauCeti.IsSectionClassicalElliptic.ker_sectionWkpExtension`). This needs no formal adjoint,
+  measure or metric (`isClosed_range_sectionWkpExtension`, in the namespace
+  `TauCeti.IsSectionClassicalElliptic`).
 * **The orthogonal part of a smooth section is in the range.** Let `π` be the projection of
   `W^{l,p}(F)` onto the smooth kernel of `Q` along its `L²`-orthogonal complement
   (`TauCeti.IsSectionClassicalElliptic.isTopCompl_map_ker_ofContMDiffSection_comp_ofLE`, applied to
@@ -68,9 +72,10 @@ orthogonal to `ker Q`, so `π f = 0` and `f` lies in the range.
 
 ## Main results
 
-* `integralInnerL_sectionWkpExtension_eq_zero_of_isFormalAdjoint`, in the namespace
-  `TauCeti.IsSectionClassicalElliptic`: the range of `P_k` is orthogonal to the smooth kernel of
-  the formal adjoint.
+* `isClosed_range_sectionWkpExtension`, in the namespace `TauCeti.IsSectionClassicalElliptic`: the
+  range of `P_k` is closed, for every elliptic `P`, with no measure or metric assumed.
+* `integralInnerL_sectionWkpExtension_eq_zero_of_isFormalAdjoint`, in the same namespace: the
+  range of `P_k` is orthogonal to the smooth kernel of the formal adjoint.
 * `mem_range_sectionWkpExtension_iff_of_isFormalAdjoint`, in the same namespace: solvability of
   `P_k u = f` on `W^{k,p}`.
 * `isTopCompl_range_sectionWkpExtension_of_isFormalAdjoint`, in the same namespace: the range of
@@ -93,6 +98,10 @@ open scoped ContDiff Manifold ENNReal RealInnerProductSpace
 
 namespace TauCeti.IsSectionClassicalElliptic
 
+/-! ### The closed range -/
+
+section Metric
+
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ]
@@ -103,53 +112,23 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
   [IsContinuousRiemannianBundle V E] [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E]
   {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
-  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
-  [∀ x, InnerProductSpace ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
-  [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
+  [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
+  [∀ x, TopologicalSpace (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
-  [IsContinuousRiemannianBundle W F] [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F]
   (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
   (B : FiniteBundleAtlas (CoordinateSpace n) M W F)
-  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-  {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {m : ℝ}
+  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {m : ℝ}
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
   (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+  (hE : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
 
-omit [IsContinuousRiemannianBundle V E]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F] in
-/-- **The range of `P_k` is orthogonal to the kernel of the formal adjoint.** On a compact manifold
-with a finite measure `μ` having a smooth positive density, let `P : Γ(E) → Γ(F)` be a classical
-pseudodifferential operator of order `m` with a formal adjoint `Q` for `μ`, and let `1 < p < ∞`.
-For natural numbers `k`, `l` with `l + m ≤ k` and every smooth solution `v` of `Q v = 0`, the `L²`
-pairing of `v` with `P_k u` vanishes for every `u ∈ W^{k,p}(E)`, where
-`P_k : W^{k,p}(E) → W^{l,p}(F)` is the extension of `P` (`TauCeti.sectionWkpExtension`). -/
-theorem integralInnerL_sectionWkpExtension_eq_zero_of_isFormalAdjoint
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ)
-    (hp : 1 < p) (hp_top : p ≠ ⊤) {k l : ℕ} (hkl : l + m ≤ k)
-    {v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} (hv : Q v = 0) (u : SobolevSection A volume p k) :
-    SobolevSection.integralInnerL B volume p l hμ.isPositiveDensityMeasure v
-      (sectionWkpExtension A B P k l u) = 0 := by
-  have := A.compactSpace
-  refine (SobolevSection.denseRange_ofContMDiffSection_comp_ofLE A volume p k hp_top).induction_on
-    u (isClosed_eq (by fun_prop) continuous_const) fun u ↦ ?_
-  -- On a smooth section `u`, `⟨v, P u⟩ = ⟨Q v, u⟩ = 0`.
-  have h := hPQ.integral_inner_eq (s := u) (t := v) (.inl u.isClosed_tsupport.isCompact)
-  simp only [LinearMap.coe_restrictScalars, hv, ContMDiffSection.coe_zero, Pi.zero_apply,
-    inner_zero_right, integral_zero] at h
-  rw [LinearMap.comp_apply, sectionWkpExtension_ofContMDiffSection A B hP hp hp_top hkl,
-    SobolevSection.integralInnerL_ofContMDiffSection, ContMDiffSection.coe_ofLE]
-  simpa [real_inner_comm] using h
+include hμ hE
 
-include hμ
-
-omit [IsContinuousRiemannianBundle W F]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F] in
-/-- The range of `P_k` is closed: it is the image of the elements orthogonal to the smooth kernel
-of `P`, on which the elliptic estimate holds without lower-order term. -/
-private theorem isClosed_range_sectionWkpExtension
-    (hE : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+/-- The range of `P_k` is closed, given a measure and a fibre metric on `E`: it is the image of
+the elements orthogonal to the smooth kernel of `P`, on which the elliptic estimate holds without
+lower-order term. -/
+private theorem isClosed_range_sectionWkpExtension_of_metric
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     (hp : 1 < p) (hp_top : p ≠ ⊤) {k l : ℕ} (hkl : l + m = k) :
     IsClosed ((sectionWkpExtension (p := p) A B P k l).range :
@@ -192,6 +171,124 @@ private theorem isClosed_range_sectionWkpExtension
   exact hL.isClosed_range
     ((sectionWkpExtension A B P k l).uniformContinuous.comp uniformContinuous_subtypeVal)
 
+end Metric
+
+section NoMetric
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
+  [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
+  [∀ x, TopologicalSpace (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
+  [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
+  [∀ x, TopologicalSpace (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
+  (B : FiniteBundleAtlas (CoordinateSpace n) M W F)
+  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {m : ℝ}
+  {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- **The range of `P_k` is closed.** On a compact manifold, let `P : Γ(E) → Γ(F)` be an elliptic
+classical pseudodifferential operator of order `m`, and let `1 < p < ∞`. For natural numbers `k`,
+`l` with `l + m = k`, the range of the extension `P_k : W^{k,p}(E) → W^{l,p}(F)` of `P`
+(`TauCeti.sectionWkpExtension`) is closed: it is the image of the elements orthogonal to the smooth
+kernel of `P`, on which the elliptic estimate holds without lower-order term. No measure on `M` or
+metric on `E` is assumed: the proof chooses a finite measure with a smooth positive density and a
+smooth Hermitian metric on `E`. -/
+theorem isClosed_range_sectionWkpExtension
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hp : 1 < p) (hp_top : p ≠ ⊤) {k l : ℕ} (hkl : l + m = k) :
+    IsClosed ((sectionWkpExtension (p := p) A B P k l).range :
+      Set (SobolevSection B volume p l)) := by
+  have := A.compactSpace
+  -- A finite measure with a smooth positive density.
+  let : MeasurableSpace M := borel M
+  have : BorelSpace M := ⟨rfl⟩
+  obtain ⟨μ, hμ, _⟩ := exists_hasSmoothPositiveDensity (E := CoordinateSpace n) (M := M)
+  -- A smooth real fibre metric on `E` invariant under multiplication by `i`, the real part of a
+  -- smooth Hermitian metric.
+  let : ∀ x, IsTopologicalAddGroup (E x) := VectorBundle.isTopologicalAddGroup ℝ V E
+  let : ∀ x, ContinuousSMul ℝ (E x) := VectorBundle.continuousSMul ℝ V E
+  let : ∀ x, ContinuousSMul ℂ (E x) := VectorBundle.continuousSMul ℂ V E
+  obtain ⟨g, hE⟩ := exists_contMDiffRiemannianMetric_inner_smul_I
+    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := V) (V := E)
+  let : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
+  let : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E :=
+    Bundle.instIsContMDiffRiemannianBundle g
+  have : IsContinuousRiemannianBundle V E :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
+      (n := ∞)
+  exact isClosed_range_sectionWkpExtension_of_metric A B hμ hE hP hPe hp hp_top hkl
+
+end NoMetric
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
+  [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
+  [∀ x, InnerProductSpace ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
+  [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  [IsContinuousRiemannianBundle W F] [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F]
+  (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
+  (B : FiniteBundleAtlas (CoordinateSpace n) M W F)
+  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+  {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {m : ℝ}
+  {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+
+omit [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F] in
+/-- **The range of `P_k` is orthogonal to the kernel of the formal adjoint.** On a compact manifold
+with a finite measure `μ` having a smooth positive density, let `P : Γ(E) → Γ(F)` be a classical
+pseudodifferential operator of order `m` with a formal adjoint `Q` for `μ`, and let `1 < p < ∞`.
+For natural numbers `k`, `l` with `l + m ≤ k` and every smooth solution `v` of `Q v = 0`, the `L²`
+pairing of `v` with `P_k u` vanishes for every `u ∈ W^{k,p}(E)`, where
+`P_k : W^{k,p}(E) → W^{l,p}(F)` is the extension of `P` (`TauCeti.sectionWkpExtension`). -/
+theorem integralInnerL_sectionWkpExtension_eq_zero_of_isFormalAdjoint
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ)
+    (hp : 1 < p) (hp_top : p ≠ ⊤) {k l : ℕ} (hkl : l + m ≤ k)
+    {v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} (hv : Q v = 0) (u : SobolevSection A volume p k) :
+    SobolevSection.integralInnerL B volume p l hμ.isPositiveDensityMeasure v
+      (sectionWkpExtension A B P k l u) = 0 := by
+  have := A.compactSpace
+  refine (SobolevSection.denseRange_ofContMDiffSection_comp_ofLE A volume p k hp_top).induction_on
+    u (isClosed_eq (by fun_prop) continuous_const) fun u ↦ ?_
+  -- On a smooth section `u`, `⟨v, P u⟩ = ⟨Q v, u⟩ = 0`.
+  have h := hPQ.integral_inner_eq (s := u) (t := v) (.inl u.isClosed_tsupport.isCompact)
+  simp only [LinearMap.coe_restrictScalars, hv, ContMDiffSection.coe_zero, Pi.zero_apply,
+    inner_zero_right, integral_zero] at h
+  rw [LinearMap.comp_apply, sectionWkpExtension_ofContMDiffSection A B hP hp hp_top hkl,
+    SobolevSection.integralInnerL_ofContMDiffSection, ContMDiffSection.coe_ofLE]
+  simpa [real_inner_comm] using h
+
+include hμ
+
+omit [IsContinuousRiemannianBundle W F] in
+/-- The formal adjoint `Q` of an elliptic classical pseudodifferential operator `P` of order `m` is
+an elliptic classical pseudodifferential operator of order `m`. -/
+private theorem mem_and_isSectionClassicalElliptic_of_isFormalAdjoint [CompactSpace M]
+    (hE : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hF : ∀ x (v w : F x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ) :
+    Q ∈ sectionClassicalPseudodifferentialOperators m ∧ IsSectionClassicalElliptic m Q :=
+  ⟨mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ hE hF hP
+    (.of_compactSpace Q) hPQ,
+    (isSectionClassicalElliptic_iff_of_isFormalAdjoint hμ hE hF hP (.of_compactSpace Q) hPQ).2 hPe⟩
+
 /-- **Solvability on `W^{k,p}`.** On a compact manifold with a finite measure `μ` having a smooth
 positive density, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of
 order `m` with a formal adjoint `Q` for `μ` and fibre inner products invariant under multiplication
@@ -212,11 +309,7 @@ theorem mem_range_sectionWkpExtension_iff_of_isFormalAdjoint
     integralInnerL_sectionWkpExtension_eq_zero_of_isFormalAdjoint A B hμ hP hPQ hp hp_top hkl.le hv
       u, fun hf ↦ ?_⟩
   have := A.compactSpace
-  have hQ : Q ∈ sectionClassicalPseudodifferentialOperators m :=
-    mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ hE hF hP
-      (.of_compactSpace Q) hPQ
-  have hQe : IsSectionClassicalElliptic m Q :=
-    (isSectionClassicalElliptic_iff_of_isFormalAdjoint hμ hE hF hP (.of_compactSpace Q) hPQ).2 hPe
+  obtain ⟨hQ, hQe⟩ := mem_and_isSectionClassicalElliptic_of_isFormalAdjoint hμ hE hF hP hPe hPQ
   -- The projection `π` of `W^{l,p}(F)` onto the smooth kernel of `Q` along its orthogonal
   -- complement.
   have hT := isTopCompl_map_ker_ofContMDiffSection_comp_ofLE (A := B) (μ := volume) (p := p)
@@ -227,7 +320,7 @@ theorem mem_range_sectionWkpExtension_iff_of_isFormalAdjoint
   have hsub (g : SobolevSection B volume p l) :
       g - Submodule.projectionL _ _ hT g ∈ (sectionWkpExtension A B P k l).range := by
     refine (SobolevSection.denseRange_ofContMDiffSection_comp_ofLE B volume p l hp_top).induction_on
-      g ((isClosed_range_sectionWkpExtension A B hμ hE hP hPe hp hp_top hkl).preimage
+      g ((isClosed_range_sectionWkpExtension A B hP hPe hp hp_top hkl).preimage
         (by fun_prop)) fun g ↦ ?_
     obtain ⟨w, -, horth, hproj⟩ :=
       exists_projectionL_ofContMDiffSection_ofLE_eq hμ.isPositiveDensityMeasure hQ hQe hF g
@@ -265,11 +358,7 @@ theorem isTopCompl_range_sectionWkpExtension_of_isFormalAdjoint
         ((SobolevSection.ofContMDiffSection B volume p l).comp
           (ContMDiffSection.ofLE ENat.LEInfty.out))) := by
   have := A.compactSpace
-  have hQ : Q ∈ sectionClassicalPseudodifferentialOperators m :=
-    mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ hE hF hP
-      (.of_compactSpace Q) hPQ
-  have hQe : IsSectionClassicalElliptic m Q :=
-    (isSectionClassicalElliptic_iff_of_isFormalAdjoint hμ hE hF hP (.of_compactSpace Q) hPQ).2 hPe
+  obtain ⟨hQ, hQe⟩ := mem_and_isSectionClassicalElliptic_of_isFormalAdjoint hμ hE hF hP hPe hPQ
   -- The range is the `L²`-orthogonal complement of `ker Q`.
   have hrange : (sectionWkpExtension A B P k l).range =
       ⨅ v : (LinearMap.ker Q).restrictScalars ℝ,
