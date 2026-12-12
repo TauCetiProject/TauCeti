@@ -23,10 +23,16 @@ to it verbatim.
 This file compares the unitization relation with the target-unitary one. For a unital target
 the two relations agree: a unitary `w` of `B⁺` maps to a unitary of `B` under the unital map
 `B⁺ → B` extending the identity, and a unitary `u` of `B` gives the unitary
-`u + (1 - 1_B)` of `B⁺`, which acts on `B` by the same conjugation. The unital extensions are
-equivalent exactly when the original maps are equivalent (`unitization_iff_starMap`). Unlike the
-target-unitary relation, the unitization relation is preserved by postcomposition with every star
+`u + (1 - 1_B)` of `B⁺`, which acts on `B` by the same conjugation. Unlike the target-unitary
+relation, the unitization relation is preserved by postcomposition with every star
 homomorphism, since star homomorphisms extend unitally to unitizations.
+
+Passing to the minimal unitization `A⁺` of the source does not change either relation, since
+conjugation fixes scalars. For a unital target `B`, the maps are approximately unitarily
+equivalent using unitaries in `B` exactly when their unital extensions `A⁺ → B` are, using
+unitaries in the same `B` (`starLift_iff`). For a possibly nonunital target `B`, the maps are
+approximately unitarily equivalent using unitaries in `B⁺` exactly when their unital extensions
+`A⁺ → B⁺` are, using unitaries in the same `B⁺` (`starMap_iff_unitization`).
 
 The unitization relation is the one in which approximate unitary equivalence of
 *-homomorphisms between AF algebras is characterized by K-theory.
@@ -77,6 +83,31 @@ theorem unitization_iff {φ ψ : A →⋆ₙₐ[ℂ] B} :
     simpa only [NonUnitalStarAlgHom.comp_apply, Unitization.inrNonUnitalStarAlgHom_apply, hconj,
       ← Unitization.inr_sub, Unitization.norm_inr] using hu a ha
 
+/-- For a unital target, the unital extensions of two star homomorphisms to the minimal
+unitization of the source are approximately unitarily equivalent exactly when the original
+homomorphisms are, with implementing unitaries in the target in both relations. -/
+@[simp]
+theorem starLift_iff {φ ψ : A →⋆ₙₐ[ℂ] B} :
+    ApproximatelyUnitarilyEquivalent (Unitization.starLift φ).toNonUnitalStarAlgHom
+        (Unitization.starLift ψ).toNonUnitalStarAlgHom ↔
+      ApproximatelyUnitarilyEquivalent φ ψ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · simpa only [Unitization.starLift_comp_inr] using
+      h.precomp (Unitization.inrNonUnitalStarAlgHom ℂ A)
+  classical
+  rw [approximatelyUnitarilyEquivalent_def] at h ⊢
+  intro F ε hε
+  obtain ⟨u, hu⟩ := h (F.image fun x : Unitization ℂ A ↦ x.snd) ε hε
+  refine ⟨u, fun x hx ↦ ?_⟩
+  -- Conjugation fixes the common scalar part `algebraMap ℂ B x.fst` of both extensions.
+  have hconj : Unitary.conjStarAlgAut ℂ B u (Unitization.starLift φ x) -
+      Unitization.starLift ψ x = Unitary.conjStarAlgAut ℂ B u (φ x.snd) - ψ x.snd := by
+    rw [Unitization.starLift_apply_apply, Unitization.starLift_apply_apply, map_add,
+      AlgHomClass.commutes, add_sub_add_left_eq_sub]
+  rw [Unitary.conjStarAlgAut_apply, Unitary.conjStarAlgAut_apply] at hconj
+  simpa only [StarAlgHom.coe_toNonUnitalStarAlgHom, hconj] using
+    hu x.snd (Finset.mem_image_of_mem _ hx)
+
 end Unital
 
 variable [NonUnitalCStarAlgebra B] [NonUnitalCStarAlgebra C] {φ ψ : A →⋆ₙₐ[ℂ] B}
@@ -93,39 +124,15 @@ theorem unitization_postcomp
     h.postcomp_of_comp_eq (κ := (Unitization.inrNonUnitalStarAlgHom ℂ C).comp ρ)
       (Unitization.starMap ρ).toNonUnitalStarAlgHom (NonUnitalStarAlgHom.ext fun _ ↦ by simp)
 
-/-- Approximate unitary equivalence with unitization unitaries is equivalent to approximate
-unitary equivalence of the unital extensions, with unitaries in the same unitization. -/
-theorem unitization_iff_starMap :
-    ApproximatelyUnitarilyEquivalent ((Unitization.inrNonUnitalStarAlgHom ℂ B).comp φ)
-        ((Unitization.inrNonUnitalStarAlgHom ℂ B).comp ψ) ↔
-      ApproximatelyUnitarilyEquivalent (Unitization.starMap φ).toNonUnitalStarAlgHom
-        (Unitization.starMap ψ).toNonUnitalStarAlgHom := by
-  constructor
-  · intro h
-    classical
-    rw [approximatelyUnitarilyEquivalent_def] at h ⊢
-    intro F ε hε
-    obtain ⟨u, hu⟩ := h (F.image (fun x : Unitization ℂ A ↦ x.snd)) ε hε
-    refine ⟨u, fun x hx ↦ ?_⟩
-    let e := Unitary.conjStarAlgAut ℂ (Unitization ℂ B) u
-    have he (θ : A →⋆ₙₐ[ℂ] B) :
-        e (Unitization.starMap θ x) =
-          Unitization.inl x.fst + e (θ x.snd : Unitization ℂ B) := by
-      conv_lhs => rw [← Unitization.inl_fst_add_inr_snd_eq x]
-      simp only [map_add, Unitization.starMap_inr,
-        ← Unitization.algebraMap_eq_inl, AlgHomClass.commutes]
-    have hdiff : e (Unitization.starMap φ x) - Unitization.starMap ψ x =
-        e (φ x.snd : Unitization ℂ B) - (ψ x.snd : Unitization ℂ B) := by
-      rw [he]
-      conv_lhs => arg 2; rw [← Unitization.inl_fst_add_inr_snd_eq x]
-      simp [Unitization.algebraMap_eq_inl]
-    have hn : ‖e (Unitization.starMap φ x) - Unitization.starMap ψ x‖ < ε := by
-      rw [hdiff]
-      simpa only [e, Unitary.conjStarAlgAut_apply, NonUnitalStarAlgHom.comp_apply,
-        Unitization.inrNonUnitalStarAlgHom_apply] using
-        hu x.snd (Finset.mem_image_of_mem _ hx)
-    simpa only [e, Unitary.conjStarAlgAut_apply, StarAlgHom.coe_toNonUnitalStarAlgHom] using hn
-  · intro h
-    convert h.precomp (Unitization.inrNonUnitalStarAlgHom ℂ A) using 1 <;> ext a <;> simp
+/-- Approximate unitary equivalence of the unital extensions to the minimal unitization of the
+source is approximate unitary equivalence of the original maps into a possibly nonunital
+target `B`, with implementing unitaries in the same `B⁺` in both relations. -/
+@[simp]
+theorem starMap_iff_unitization :
+    ApproximatelyUnitarilyEquivalent (Unitization.starMap φ).toNonUnitalStarAlgHom
+        (Unitization.starMap ψ).toNonUnitalStarAlgHom ↔
+      ApproximatelyUnitarilyEquivalent ((Unitization.inrNonUnitalStarAlgHom ℂ B).comp φ)
+        ((Unitization.inrNonUnitalStarAlgHom ℂ B).comp ψ) :=
+  starLift_iff
 
 end TauCeti.ApproximatelyUnitarilyEquivalent

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.ApproximateUnitaryEquivalence.Unitization
-import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.Analysis.Matrix.Normed
+import TauCeti.Analysis.CStarAlgebra.ApproximateUnitaryEquivalence.Matrix
+import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.StableComponent.Countable
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Basic
 
@@ -20,9 +20,15 @@ groups of unital C⋆-algebras. Applying this to their unital extensions proves 
 target or its minimal unitization. No separability hypothesis is needed: for each invertible
 matrix only its finitely many entries need to be approximated.
 
-The argument uses local constancy of the class of an invertible matrix and the fact that
-conjugation acts trivially on the abelian stable component group. In particular, the
-implementing unitaries need not lie in the identity component.
+The argument transports an invertible matrix to the invertible C⋆-matrices
+(`Matrix.GeneralLinearGroup.toCStarMatrixUnits`), whose topology is induced by the matrices
+themselves (`Units.isOpenEmbedding_val`). There the class of an invertible matrix is locally
+constant (`TauCeti.StableComponentGroup.isLocallyConstant_mk`), and matrix amplification of the
+equivalence (`TauCeti.ApproximatelyUnitarilyEquivalent.matrix_map`) conjugates the image of one
+homomorphism into any such neighbourhood of the other. Conjugation acts trivially on the abelian
+stable component group, so the implementing unitaries need not lie in the identity component.
+The unital extensions are compared through
+`TauCeti.ApproximatelyUnitarilyEquivalent.starMap_iff_unitization`.
 
 ## References
 
@@ -45,38 +51,6 @@ section Unital
 variable {A B : Type*} [CStarAlgebra A] [CStarAlgebra B]
   {φ ψ : A →⋆ₐ[ℂ] B}
 
-open scoped Matrix.Norms.Operator in
-private theorem exists_tendsto_conj_map
-    (h : ApproximatelyUnitarilyEquivalent φ.toNonUnitalStarAlgHom ψ.toNonUnitalStarAlgHom)
-    {n : ℕ} (g : GL (Fin n) A) :
-    ∃ d : ℕ → GL (Fin n) B,
-      Tendsto (fun k ↦ d k * Units.map (φ : A →+* B).mapMatrix.toMonoidHom g *
-        (d k)⁻¹) atTop
-        (𝓝 (Units.map (ψ : A →+* B).mapMatrix.toMonoidHom g)) := by
-  classical
-  let F : Finset A := Finset.univ.image fun ij : Fin n × Fin n ↦ g.val ij.1 ij.2
-  have hc (k : ℕ) := (approximatelyUnitarilyEquivalent_def _ _).mp h
-    F (1 / ((k : ℝ) + 1)) (by positivity)
-  choose u hu using hc
-  let d (k : ℕ) : GL (Fin n) B := GeneralLinearGroup.diagonal fun _ ↦ Unitary.toUnits (u k)
-  refine ⟨d, ?_⟩
-  -- The topology on units of a Banach algebra is induced by the underlying elements.
-  have hd (k : ℕ) (i j : Fin n) :
-      (d k * Units.map (φ : A →+* B).mapMatrix.toMonoidHom g * (d k)⁻¹).val i j =
-        (u k : B) * φ (g.val i j) * star (u k : B) := by
-    simp [d, ← map_inv, ← Unitary.star_eq_inv]
-  apply (Units.isOpenEmbedding_val (R := Matrix (Fin n) (Fin n) B)).isEmbedding.tendsto_nhds_iff.mpr
-  refine tendsto_pi_nhds.mpr fun i ↦ tendsto_pi_nhds.mpr fun j ↦ ?_
-  apply Metric.tendsto_nhds.mpr
-  intro ε hε
-  filter_upwards [(tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually
-    (gt_mem_nhds hε)] with k hk
-  rw [Function.comp_apply, hd]
-  simpa only [Units.coe_map, RingHom.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass, RingHom.mapMatrix_apply, Matrix.map_apply, RingHom.coe_coe,
-    StarAlgHom.coe_toNonUnitalStarAlgHom, dist_eq_norm] using
-    (hu k (g.val i j) (Finset.mem_image_of_mem _ (Finset.mem_univ (i, j)))).trans hk
-
 /-- Approximately unitarily equivalent unital homomorphisms induce the same map on the stable
 component group. The source need not be separable. -/
 theorem stableComponentGroup_map_eq
@@ -85,16 +59,48 @@ theorem stableComponentGroup_map_eq
         (by simpa only [RingHom.coe_coe] using map_continuous φ) =
       StableComponentGroup.map (ψ : A →+* B)
         (by simpa only [RingHom.coe_coe] using map_continuous ψ) := by
-  apply StableComponentGroup.hom_ext
-  intro n
-  apply MonoidHom.ext
-  intro g
-  obtain ⟨d, hd⟩ := exists_tendsto_conj_map h g
-  obtain ⟨k, hk⟩ := (hd.eventually ((IsLocallyConstant.iff_eventually_eq _).mp
-    (StableComponentGroup.isLocallyConstant_mk (R := B) n) _)).exists
+  -- Mathlib's C⋆-algebra structure on `CStarMatrix n n A` is stated for an ordered `A`.
+  let : PartialOrder A := CStarAlgebra.spectralOrder A
+  let : StarOrderedRing A := CStarAlgebra.spectralOrderedRing A
+  let : PartialOrder B := CStarAlgebra.spectralOrder B
+  let : StarOrderedRing B := CStarAlgebra.spectralOrderedRing B
+  refine StableComponentGroup.hom_ext fun n ↦ MonoidHom.ext fun g ↦ ?_
+  let e := Matrix.GeneralLinearGroup.toCStarMatrixUnits (n := Fin n) (A := B)
+  let M := CStarMatrix.ofMatrix (g : Matrix (Fin n) (Fin n) A)
+  -- Under `e`, the images of `g` are the entrywise amplifications of `M`.
+  have hmap (θ : A →⋆ₐ[ℂ] B) : (e (Units.map (θ : A →+* B).mapMatrix.toMonoidHom g) :
+      CStarMatrix (Fin n) (Fin n) B) = CStarMatrix.mapₙₐ θ.toNonUnitalStarAlgHom M := by
+    rw [GeneralLinearGroup.coe_toCStarMatrixUnits]
+    rfl
+  -- Invertible C⋆-matrices close to the image of `g` under `ψ` have the same stable class.
+  let gψ := Units.map (ψ : A →+* B).mapMatrix.toMonoidHom g
+  have hloc : ∀ᶠ x in 𝓝 (e gψ), StableComponentGroup.mk B n (e.symm x) =
+      StableComponentGroup.mk B n gψ := by
+    have he := (map_continuous e.symm).tendsto (e gψ)
+    rw [ContinuousMulEquiv.symm_apply_apply] at he
+    exact he.eventually ((IsLocallyConstant.iff_eventually_eq _).mp
+      (StableComponentGroup.isLocallyConstant_mk (R := B) n) gψ)
+  rw [Units.isOpenEmbedding_val.isInducing.nhds_eq_comap, eventually_comap,
+    Metric.eventually_nhds_iff] at hloc
+  obtain ⟨ε, hε, hball⟩ := hloc
+  -- The amplified equivalence supplies a unitary conjugating `M` within this tolerance.
+  obtain ⟨w, hw⟩ := (approximatelyUnitarilyEquivalent_def _ _).mp (h.matrix_map (Fin n))
+    {M} ε hε
+  let d := e.symm (Unitary.toUnits w)
+  let gφ := Units.map (φ : A →+* B).mapMatrix.toMonoidHom g
+  have hconj : (e (d * gφ * d⁻¹) : CStarMatrix (Fin n) (Fin n) B) =
+      w * CStarMatrix.mapₙₐ φ.toNonUnitalStarAlgHom M *
+        star (w : CStarMatrix (Fin n) (Fin n) B) := by
+    simp only [map_mul, map_inv, d, ContinuousMulEquiv.apply_symm_apply, Units.val_mul]
+    rw [← hmap φ]
+    rfl
+  have hd := hball (by
+    rw [dist_eq_norm, hconj, hmap ψ]
+    exact hw M (Finset.mem_singleton_self M)) (e (d * gφ * d⁻¹)) rfl
+  rw [ContinuousMulEquiv.symm_apply_apply] at hd
   rw [MonoidHom.comp_apply, MonoidHom.comp_apply, StableComponentGroup.map_mk,
     StableComponentGroup.map_mk]
-  simpa only [map_mul, map_inv, mul_inv_cancel_comm] using hk
+  simpa only [map_mul, map_inv, mul_inv_cancel_comm] using hd
 
 end Unital
 
@@ -107,7 +113,7 @@ theorem unitizationKOne_map_eq_of_unitization
     (h : ApproximatelyUnitarilyEquivalent ((Unitization.inrNonUnitalStarAlgHom ℂ B).comp φ)
       ((Unitization.inrNonUnitalStarAlgHom ℂ B).comp ψ)) :
     UnitizationKOne.map φ = UnitizationKOne.map ψ := by
-  have heq := (unitization_iff_starMap.mp h).stableComponentGroup_map_eq
+  have heq := (starMap_iff_unitization.mpr h).stableComponentGroup_map_eq
   apply MonoidHom.ext
   intro x
   apply Subtype.ext
