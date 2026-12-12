@@ -15,8 +15,8 @@ import TauCeti.Algebra.DirectSum.Component
 Fix a reduced expression `ω w` for each permutation `w`. The straightening elements
 `ψ_(ω w) y^a e(i)` are homogeneous: the crossing word on the sequence `i` has the inversion degree
 `SymmetrizableDatum.permutationDegree w i`, and the dot monomial `y^a` adds `2 a_r d_(i_r)` for
-each strand `r`. For homogeneous parameters they span the quiver Hecke algebra, so the piece of
-degree `d` is spanned by the straightening elements of degree `d`
+each strand `r`. They span the quiver Hecke algebra. When the word spans form a direct-sum
+decomposition, the piece of degree `d` is spanned by the straightening elements of degree `d`
 (`QuiverHeckeAlgebra.gradedPiece_eq_span`). Only finitely many have a given degree, because the
 dot degrees `2dᵢ` are positive. Hence:
 
@@ -27,7 +27,8 @@ dot degrees `2dᵢ` are positive. Hence:
 
 These are the finiteness properties needed to define graded dimensions as Laurent series and to
 apply graded Nakayama arguments. Everything holds over every commutative
-ring and for all homogeneous parameters; freeness of the pieces needs the basis theorem.
+ring whenever the word spans form a decomposition, in particular for homogeneous parameters;
+freeness of the pieces needs the basis theorem.
 
 ## References
 
@@ -73,11 +74,11 @@ variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
 
 /-! ### Spanning and finiteness of the pieces -/
 
-variable [Fact P.IsHomogeneous]
+variable [DirectSum.Decomposition (gradedPiece P n)]
 
-/-- **Homogeneous straightening.** For homogeneous parameters and any choice of reduced
-expressions `ω w`, the piece of degree `d` is spanned by the elements `ψ_(ω w) y^a e(i)` of
-degree `d`. -/
+/-- **Homogeneous straightening.** When the word spans form a decomposition, for any choice
+of reduced expressions `ω w`, the piece of degree `d` is spanned by the elements
+`ψ_(ω w) y^a e(i)` of degree `d`. -/
 theorem gradedPiece_eq_span (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
     (hω : ∀ w, (permCoxeterSystem n).IsReduced (ω w))
     (hprod : ∀ w, (permCoxeterSystem n).wordProd (ω w) = w) (d : ℤ) :
@@ -98,8 +99,8 @@ theorem gradedPiece_eq_span (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
   ext z
   simp only [Set.mem_image, Set.mem_ofPred_eq, Prod.exists]
 
-/-- For homogeneous parameters, every homogeneous piece of the quiver Hecke algebra is a finitely
-generated module over the coefficient ring. -/
+/-- When the word spans form a decomposition, every homogeneous piece of the quiver Hecke algebra
+is a finitely generated module over the coefficient ring. -/
 instance instFiniteGradedPiece (d : ℤ) : Module.Finite k (gradedPiece P n d) := by
   choose ω hω using (permCoxeterSystem n).exists_isReduced
   rw [Module.Finite.iff_fg, gradedPiece_eq_span P ω (fun w => (hω w).1)
@@ -110,8 +111,8 @@ instance instFiniteGradedPiece (d : ℤ) : Module.Finite k (gradedPiece P n d) :
   rintro _ ⟨w, a, i, hd, rfl⟩
   exact ⟨(w, a, i), hd, rfl⟩
 
-/-- For homogeneous parameters, the homogeneous pieces of the quiver Hecke algebra vanish in
-sufficiently negative degree. -/
+/-- When the word spans form a decomposition, the homogeneous pieces of the quiver Hecke algebra
+vanish in sufficiently negative degree. -/
 theorem exists_forall_lt_gradedPiece_eq_bot :
     ∃ N : ℤ, ∀ d < N, gradedPiece P n d = ⊥ := by
   obtain ⟨N, hN⟩ := (Set.finite_range fun wi : Equiv.Perm (Fin n) × (Fin n → I) =>

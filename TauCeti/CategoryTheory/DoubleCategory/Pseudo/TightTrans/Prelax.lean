@@ -526,6 +526,19 @@ theorem mapLooseArrowFunctor_map {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) 
     (mapLooseArrowFunctor D E).map τ = τ.toLooseArrowNatTrans :=
   (rfl)
 
+/-- The loose-arrow projection is faithful: evaluation at the loose identity on an object
+recovers its tight component, and evaluation at each loose arrow recovers the cell on that
+arrow. -/
+instance mapLooseArrowFunctor_faithful : (mapLooseArrowFunctor D E).Faithful where
+  map_injective {F G} τ σ h := by
+    have hc (X : LooseArrow D) := congrArg (fun α ↦ α.app X) h
+    simp only [mapLooseArrowFunctor_map, toLooseArrowNatTrans_app] at hc
+    apply ext'
+    · intro a
+      exact congrArg LooseArrow.Hom.left (hc ⟨a, a, looseId a⟩)
+    · intro a b m
+      exact congr_arg_heq (fun φ ↦ φ.cell) (hc ⟨a, b, m⟩)
+
 instance isIso_toNatTrans {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ] :
     @IsIso (D ⥤ E) _ F.toFunctor G.toFunctor τ.toNatTrans :=
   (toFunctorFunctor D E).map_isIso τ

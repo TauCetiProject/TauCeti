@@ -36,7 +36,9 @@ For functions `f k : V → ℂ`, the **product along the tuple** is `z ↦ ∏ k
 * The twisted translation of the product is the product of the twisted translations: for data
   `D k` with forms `B k` and `D'` with form `B'`,
   `T'_u (z ↦ ∏ k, f k (A k z + c k)) = (z ↦ ∏ k, (T_(A k u) (f k)) (A k z + c k))`
-  (`TauCeti.IsRiemannTuple.twistedTranslate_prod`).
+  (`TauCeti.IsRiemannTuple.twistedTranslate_prod`). The corresponding normalized translations
+  also distribute over the product when the linear maps intertwine the normalizing
+  endomorphisms at `u` (`TauCeti.IsRiemannTuple.normalizedTranslate_prod`).
 * If each `A k` maps the lattice `L` of `D'` into the lattice of `D k`, the semicharacter of `D'`
   is `l ↦ ∏ k, χ_k (A k l)`, and each `f k` is a theta function of `D k`, then the product is a
   theta function of `D'` (`TauCeti.IsRiemannTuple.prod_mem_thetaSpace`). When all
@@ -74,8 +76,9 @@ formula; this specialisation is not formalized here.
   with adjoints.
 * `TauCeti.IsRiemannTuple.sum_apply_add_apply_div_two`: the exponents of the factors of
   automorphy add up along a Riemann tuple.
-* `TauCeti.IsRiemannTuple.twistedTranslate_prod`: twisted translation of a product along a
-  Riemann tuple.
+* `TauCeti.IsRiemannTuple.twistedTranslate_prod` and
+  `TauCeti.IsRiemannTuple.normalizedTranslate_prod`: translation of a product along a Riemann
+  tuple.
 * `TauCeti.IsRiemannTuple.prod_mem_thetaSpace`: a product of theta functions along a Riemann
   tuple is a theta function.
 * `TauCeti.AppellHumbertData.IsPositive.finrank_mul_sum_prod_twistedTranslate_mul_prod`:
@@ -91,7 +94,9 @@ formula; this specialisation is not formalized here.
   the relation between products of theta coordinates of a theta torus; this file is about
   products of arbitrary functions along linear maps between forms.
 * `TauCeti.IsRiemannTuple.prod_mem_thetaSpace_of_semichar_eq_circleExp` is adapted from the
-  canonical-semicharacter variant in TauCetiProject/TauCeti#50680 by sqrt-of-2.
+  canonical-semicharacter variant in TauCetiProject/TauCeti#50680 by sqrt-of-2. That PR's
+  normalized translation identity follows `New.Parameters.normalizedShift_prod_comp_of_mem_lattice`
+  (`New/Derivatives/Vacuum/TightFrames.lean` in grh-lean at the same commit).
 * C.-L. Chai, *Riemann's theta formula* (2014), Theorem 1.2.
 * A. Nagano, *On Riemann type relations for theta functions on bounded symmetric domains of
   type I*, arXiv 2301.09243 (2023), Theorem 1.1.
@@ -175,6 +180,23 @@ theorem twistedTranslate_prod (h : IsRiemannTuple (fun k ↦ (D k).form) D'.form
     Finset.sum_neg_distrib]
   rw [h.sum_apply_add_apply_div_two u z]
   simp only [map_add, add_right_comm]
+
+/-- Normalized translation distributes over a product along a Riemann tuple when the linear
+maps intertwine the normalizing endomorphisms at the translation vector `u`. Neither `u` nor
+its images need to be periods, and the functions can be arbitrary. -/
+theorem normalizedTranslate_prod (h : IsRiemannTuple (fun k ↦ (D k).form) D'.form A c)
+    (b : W →L[ℂ] W) (b' : K → V →L[ℂ] V) (u : W) (f : K → V → ℂ)
+    (hb : ∀ k, A k (b u) = b' k (A k u)) :
+    D'.normalizedTranslate b u (fun z ↦ ∏ k, f k (A k z + c k)) =
+      fun z ↦ ∏ k, (D k).normalizedTranslate (b' k) (A k u) (f k) (A k z + c k) := by
+  have hphase : (π * D'.riemannForm u (b u) : ℝ) =
+      ∑ k, π * (D k).riemannForm (A k u) (b' k (A k u)) := by
+    simp only [AppellHumbertData.riemannForm_eq_form_riemannForm, h.riemannForm_eq_sum, hb,
+      Finset.mul_sum]
+  funext z
+  simp only [AppellHumbertData.normalizedTranslate_apply, h.twistedTranslate_prod, Pi.smul_apply,
+    smul_eq_mul, hphase, Circle.coe_exp, Complex.ofReal_sum, Finset.sum_mul, Complex.exp_sum,
+    Finset.prod_inv_distrib, Finset.prod_mul_distrib]
 
 /-- **A product of theta functions along a Riemann tuple is a theta function.** Let `(A, c)` be a
 Riemann tuple from the forms of the data `D k` to the form of `D'`, such that each `A k` maps the
