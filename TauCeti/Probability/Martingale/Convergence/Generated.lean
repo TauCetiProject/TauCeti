@@ -60,7 +60,8 @@ theorem sigmaIntegrable_of_eLpNorm_sub_lt_top [Preorder ι] {ℱ : Filtration ι
     (hf : MartingaleOnCover f ℱ μ) {i N : ι} [SigmaFinite (μ.trim (ℱ.le i))] (hiN : i ≤ N)
     (hp : 1 ≤ p) (hN : eLpNorm (f N - u) p μ < ∞) : SigmaIntegrable (ℱ i) u μ := by
   simpa only [sub_sub_cancel] using
-    (hf.sigmaIntegrable hiN).sub ((memLp_iff.2 hN).sigmaIntegrable (ℱ.le i) hp)
+    (hf.sigmaIntegrable hiN).sub
+      (((memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).2 hN).sigmaIntegrable (ℱ.le i) hp)
 
 variable [CompleteSpace E]
 
