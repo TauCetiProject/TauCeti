@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 
 /-!
 # The determinant-one subgroup scheme of an orthogonal group scheme
@@ -33,6 +34,10 @@ and `SO(q)` is instead the kernel of the Dickson invariant.
   `TauCeti.QuadraticOrthogonal.hopfIdealPointsSubgroup_detKernelHopfIdeal` and
   `TauCeti.QuadraticOrthogonal.detKernelPointsMulEquiv`: its points are the determinant-one
   matrices preserving `q_A`.
+* `TauCeti.QuadraticOrthogonal.coe_detKernelPointsMulEquiv_mapValue`: the points identification
+  is natural in the value algebra.
+* `TauCeti.QuadraticOrthogonal.detKernelPointsSubgroup_fin_one_eq_bot`: in rank one the group is
+  trivial.
 
 ## References
 
@@ -104,6 +109,23 @@ theorem mem_detKernelPointsSubgroup_iff (g : GL (Fin n) A) :
   rw [detKernelPointsSubgroup, Subgroup.mem_inf, MonoidHom.mem_ker, Units.ext_iff,
     Matrix.GeneralLinearGroup.val_det_apply, Units.val_one]
 
+variable {R n q A} in
+/-- Membership in the points of `ker(det) ⊆ O(q)`, in terms of the determinant character of
+`GLₙ(A)`: `g` preserves `q_A` and lies in its kernel. -/
+theorem mem_detKernelPointsSubgroup_iff_det_eq_one (g : GL (Fin n) A) :
+    g ∈ detKernelPointsSubgroup R n q A ↔
+      g ∈ pointsSubgroup R n q A ∧ Matrix.GeneralLinearGroup.det g = 1 := by
+  rw [detKernelPointsSubgroup, Subgroup.mem_inf, MonoidHom.mem_ker]
+
+/-- **In rank one, `ker(det) ⊆ O(q)` is trivial**: a `1 × 1` matrix of determinant one is the
+identity. -/
+theorem detKernelPointsSubgroup_fin_one_eq_bot (q : QuadraticForm R (Fin 1 → R)) :
+    detKernelPointsSubgroup R 1 q A = ⊥ := by
+  rw [eq_bot_iff]
+  intro g hg
+  rw [Subgroup.mem_bot, Matrix.GeneralLinearGroup.eq_scalar_det g,
+    ((mem_detKernelPointsSubgroup_iff_det_eq_one g).mp hg).2, map_one]
+
 /-- **The ambient membership criterion**: the subgroup of `GLₙ(A)` cut out by the Hopf ideal of
 `ker(det) ⊆ O(q)` is `detKernelPointsSubgroup R n q A`. -/
 theorem hopfIdealPointsSubgroup_detKernelHopfIdeal :
@@ -134,6 +156,20 @@ theorem detKernelPointsMulEquiv_coe
       (detKernelPointsMulEquiv R n q A f : GL (Fin n) A) := by
   rw [detKernelPointsMulEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
     GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply]
+
+/-- **Naturality of the points identification**: changing the value algebra of a point of
+`ker(det) ⊆ O(q)` along an algebra map `φ : A →ₐ[R] B`, with `B` in any universe, applies `φ` to
+the entries of its matrix. -/
+theorem coe_detKernelPointsMulEquiv_mapValue {B : Type*} [CommRing B] [Algebra R B]
+    (φ : A →ₐ[R] B)
+    (p : HopfAlgebra.points (R := R) (H := detKernelCoordinateHopfAlgebra R n q)
+      (CommAlgCat.of R A)) :
+    (detKernelPointsMulEquiv R n q B
+        (AlgHom.mapValue (H := detKernelCoordinateHopfAlgebra R n q) φ p) : GL (Fin n) B) =
+      Matrix.GeneralLinearGroup.map (φ : A →+* B)
+        (detKernelPointsMulEquiv R n q A p : GL (Fin n) A) := by
+  rw [← detKernelPointsMulEquiv_coe, ← detKernelPointsMulEquiv_coe,
+    ← GeneralLinear.pointsMulEquiv_mapValue, CommHopfAlgCat.mapValue_quotientPointsHom]
 
 end Points
 
