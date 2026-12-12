@@ -155,12 +155,13 @@ variable {Ω ι 𝕜 E Y : Type*} {a m : MeasurableSpace Ω} {μ : Measure Ω} {
   [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup Y]
   [NormedSpace ℝ Y] [NormedSpace 𝕜 Y] [SMulCommClass ℝ 𝕜 Y] [CompleteSpace Y]
 
-/-- **Cell averages of an operator field.** Let the disjoint cells `D i` of a sub-σ-algebra `a`
-generate `a` up to `μ`-null sets, for a finite measure `μ`. Let `v` be an operator field whose
-orbits `ω ↦ v ω x` are almost everywhere strongly `a`-measurable and bounded by `C ‖x‖`, with an
-exceptional set that may depend on `x`. Then the field `w` equal on each cell to the operator
-`x ↦ ⨍ y in D i, v y x ∂μ` and to `0` off the cells is strongly `a`-measurable as a map into the
-operators, is bounded by `C` everywhere, and has the same orbits as `v` almost everywhere.
+/-- **Cell averages of an operator field.** Let finitely many disjoint cells `D i` of a
+sub-σ-algebra `a` generate `a` up to `μ`-null sets, for a finite measure `μ`. Let `v` be an
+operator field whose orbits `ω ↦ v ω x` are almost everywhere strongly `a`-measurable and bounded
+by `C ‖x‖`, with an exceptional set that may depend on `x`. Then there is a field `w` that equals
+the operator `x ↦ ⨍ y in D i, v y x ∂μ` on each cell `D i`, is strongly `a`-measurable as a map
+into the operators, is bounded by `C` everywhere, and has the same orbits as `v` almost
+everywhere.
 
 Strong measurability of `w` itself, rather than of its orbits, makes every continuous image of
 `w` strongly `a`-measurable too (`Continuous.comp_stronglyMeasurable`). An example is the field of
@@ -180,8 +181,11 @@ theorem exists_stronglyMeasurable_clm_ae_apply_eq [Finite ι] [IsFiniteMeasure �
     (MemLp.of_bound ((hv x).mono ha) _ (hC x)).integrable le_top
   -- On each cell, the averages of the orbits are the values of one operator of norm at most `C`.
   have hcell (i : ι) : ∃ A : E →L[𝕜] Y, (∀ x, A x = ⨍ y in D i, v y x ∂μ) ∧ ‖A‖ ≤ C := by
-    obtain ⟨B, hB, hBC⟩ := ContinuousLinearMap.exists_apply_eq_integral_and_norm_le
-      (μ := μ.restrict (D i)) (fun x ↦ (hint x).integrableOn) fun x ↦ ae_restrict_of_ae (hC x)
+    let B := ContinuousLinearMap.pointwiseIntegral (μ.restrict (D i)) v
+    have hB := ContinuousLinearMap.pointwiseIntegral_apply_of_bound (μ := μ.restrict (D i))
+      (fun x ↦ (hint x).integrableOn) fun x ↦ ae_restrict_of_ae (hC x)
+    have hBC := ContinuousLinearMap.norm_pointwiseIntegral_le (μ := μ.restrict (D i))
+      (fun x ↦ (hint x).integrableOn) fun x ↦ ae_restrict_of_ae (hC x)
     -- Real multiples of `𝕜`-linear operators need the scalar actions to commute this way round.
     have : SMulCommClass 𝕜 ℝ Y := .symm _ _ _
     refine ⟨(μ.real (D i))⁻¹ • B, fun x ↦ by rw [FunLike.coe_smul, Pi.smul_apply, hB,
