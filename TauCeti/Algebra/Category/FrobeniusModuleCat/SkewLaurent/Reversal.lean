@@ -83,7 +83,7 @@ private theorem reverseSkewLaurentAddEquiv_smul (M : FrobeniusModuleCat (σ : R 
     rw [map_add, hr, hs, add_smul]
   | single j a =>
     apply M.skewLaurentObjAddEquiv.symm.injective
-    simp only [he, RingEquiv.coe_toRingHom, invReverse_single,
+    simp only [he, RingHom.coe_coe, invReverse_single,
       skewLaurentObjAddEquiv_symm_single_smul]
     have hΦ : ((@frobeniusEquiv R _ reverseσ (revM M)).toAddEquiv : AddAut M.carrier) =
         -M.frobeniusEquiv.toAddEquiv := by

@@ -441,7 +441,7 @@ at most the mean of `‖g‖²`. If `μ s` is `0` or `∞`, both averages are `0
 theorem sq_setAverage_norm_le_setAverage_norm_sq {E : Type*} [NormedAddCommGroup E]
     {s : Set X} {g : X → E} (hg2 : IntegrableOn (fun x ↦ ‖g x‖ ^ 2) s μ) :
     (⨍ x in s, ‖g x‖ ∂μ) ^ 2 ≤ ⨍ x in s, ‖g x‖ ^ 2 ∂μ := by
-  have h1 := pow_le_pow_left' (enorm_setAverage_le_setLAverage μ (fun x ↦ ‖g x‖) s) 2
+  have h1 := pow_le_pow_left (enorm_setAverage_le_setLAverage μ (fun x ↦ ‖g x‖) s) 2
   simp only [eNorm_norm] at h1
   have h := h1.trans (sq_setLAverage_enorm_le_ofReal_setAverage_norm_sq hg2)
   have ha : 0 ≤ ⨍ x in s, ‖g x‖ ∂μ := average_nonneg fun _ ↦ norm_nonneg _
