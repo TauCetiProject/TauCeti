@@ -47,8 +47,7 @@ public section
 
 namespace Matrix
 
-/-- For `a ≠ b` the matrix `!![b, a; 1, 1]` of the transform has nonzero determinant `b - a`, so
-the transform is injective on polynomials of bounded degree. -/
+/-- For `a ≠ b` the matrix `!![b, a; 1, 1]` of the transform has nonzero determinant `b - a`. -/
 theorem det_fin_two_of_one_one_ne_zero {R : Type*} [CommRing R] {a b : R} (hab : a ≠ b) :
     (!![b, a; 1, 1] : Matrix (Fin 2) (Fin 2) R).det ≠ 0 := by
   simpa [Matrix.det_fin_two_of] using sub_ne_zero.mpr hab.symm
