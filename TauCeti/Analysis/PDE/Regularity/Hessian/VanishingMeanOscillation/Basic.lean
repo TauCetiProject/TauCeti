@@ -453,7 +453,9 @@ private theorem exists_lpNorm_iteratedGradient_ball_le_of_lt_of_sum_mul_inner_ad
   refine ⟨C, δ, hδ, cA, hcA, fun {a b c x₀ R β γ} hloc hell hη hb hbβ hc hcγ {Omega} hR u f heq
     {s t} hs hst htR => ?_⟩
   have hR0 : 0 < R := hs.trans (hst.trans_le htR)
-  obtain ⟨hβ, hγ⟩ := nonneg_and_nonneg_of_ae_norm_le_of_ae_abs_le hR0 hbβ hcγ
+  have hpos := (measure_ball_pos volume x₀ hR0).ne'
+  have hβ := nonneg_of_ae_restrict_norm_le hpos ((ae_restrict_iff' measurableSet_ball).2 hbβ)
+  have hγ := nonneg_of_ae_restrict_abs_le hpos ((ae_restrict_iff' measurableSet_ball).2 hcγ)
   -- Moving the lower-order terms `L = ⟪b, ∇u⟫ + c u` to the right side gives
   -- `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f - L`, with `‖f - L‖_{B_t} ≤ ‖f‖_{B_R} + β ‖∇u‖_{B_t} + γ ‖u‖_{B_R}`.
   obtain ⟨heq', hgm, hgt⟩ :=
@@ -541,7 +543,9 @@ theorem
     exact mul_nonneg (add_nonneg (by positivity) (mul_nonneg hC₂ (sq_nonneg _)))
       (add_nonneg (mul_nonneg (sq_nonneg R) hF0) (mul_nonneg (sq_nonneg _) hz0))
   have hR0 : 0 < R := hr.trans hrR
-  obtain ⟨hβ, hγ⟩ := nonneg_and_nonneg_of_ae_norm_le_of_ae_abs_le hR0 hbβ hcγ
+  have hpos := (measure_ball_pos volume x₀ hR0).ne'
+  have hβ := nonneg_of_ae_restrict_norm_le hpos ((ae_restrict_iff' measurableSet_ball).2 hbβ)
+  have hγ := nonneg_of_ae_restrict_abs_le hpos ((ae_restrict_iff' measurableSet_ball).2 hcγ)
   have hw : 0 ≤ β * R + γ * R ^ 2 := by positivity
   -- Absorption: the weighted interior seminorms of `D²u`, `∇u` and `u`
   -- (`TauCeti.sq_mul_le_of_forall_le`) bound `(R - r)² ‖D²u‖_{B_r}`.
