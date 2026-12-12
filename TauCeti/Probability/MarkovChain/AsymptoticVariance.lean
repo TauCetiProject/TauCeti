@@ -528,16 +528,12 @@ matrix `P`, the `π`-mean of the variances of `g` under the rows of the kernel i
 theorem Invariant.integral_variance_eq_sum_measureReal_mul_sub_sq {π : Measure S}
     [IsFiniteMeasure π] (hπ : κ.Invariant π) (g : S → ℝ) :
     ∫ x, Var[g; κ x] ∂π = ∑ x, π.real {x} * (g x ^ 2 - (κ.transitionMatrix *ᵥ g) x ^ 2) := by
-  have hvar (x : S) : Var[g; κ x] =
-      (κ.transitionMatrix *ᵥ fun y => g y ^ 2) x - (κ.transitionMatrix *ᵥ g) x ^ 2 := by
-    simp only [variance_eq_sub (MemLp.of_discrete (μ := κ x) (f := g)), transitionMatrix_mulVec,
-      Pi.pow_apply]
   have hsum : ∑ x, π.real {x} * (κ.transitionMatrix *ᵥ fun y => g y ^ 2) x =
       ∑ x, π.real {x} * g x ^ 2 := by
     simpa only [integral_fintype Integrable.of_finite, smul_eq_mul] using
       hπ.integral_transitionMatrix_mulVec fun y => g y ^ 2
-  simp only [integral_fintype Integrable.of_finite, smul_eq_mul, hvar, mul_sub,
-    Finset.sum_sub_distrib, hsum]
+  simp only [integral_fintype Integrable.of_finite, smul_eq_mul,
+    variance_eq_transitionMatrix_mulVec_sub_sq, mul_sub, Finset.sum_sub_distrib, hsum]
 
 end RowVariance
 

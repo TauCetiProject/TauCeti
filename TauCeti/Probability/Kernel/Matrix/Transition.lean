@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Kernel.Matrix.Invariance
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+public import Mathlib.Probability.Moments.Variance
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
@@ -38,7 +39,10 @@ the fundamental matrix of a finite chain.
   `le_transitionMatrix_mulVec_apply_of_forall_le`); for any kernel it is monotone
   (`transitionMatrix_mulVec_mono`). For a Markov kernel it also does not increase squares on
   average (`transitionMatrix_mulVec_apply_sq_le`), with equality at `x` exactly when `g` is
-  constant on the states charged from `x` (`transitionMatrix_mulVec_apply_sq_eq_iff`).
+  constant on the states charged from `x` (`transitionMatrix_mulVec_apply_sq_eq_iff`). The gap
+  `P (g ^ 2) x - (P g x) ^ 2` is the variance of `g` under the row `κ x`
+  (`variance_eq_transitionMatrix_mulVec_sub_sq`), at most `c ^ 2 / 4` when `g` oscillates by at
+  most `c` (`transitionMatrix_mulVec_sq_sub_sq_le_of_abs_sub_le`, Popoviciu's inequality).
 * `ProbabilityTheory.Kernel.nonpos_of_forall_le_sum_measureReal_mul`: the maximum principle. A
   function that is nonpositive on a set `A` reachable from every state and subharmonic off `A` is
   nonpositive.
@@ -193,6 +197,27 @@ theorem apply_eq_of_transitionMatrix_mulVec_apply_eq_of_forall_le {κ : Kernel S
     rw [transitionMatrix_apply, measureReal_def]
     exact ENNReal.toReal_pos hy.ne' (measure_ne_top _ _)
   linarith [(mul_eq_zero.mp hzero).resolve_left hpos.ne']
+
+/-- The variance of `g` under the row `κ x` of a Markov kernel on a finite state space with
+transition matrix `P` is `P (g ^ 2) x - (P g x) ^ 2`. -/
+theorem variance_eq_transitionMatrix_mulVec_sub_sq {κ : Kernel S S} [IsMarkovKernel κ]
+    (g : S → ℝ) (x : S) :
+    Var[g; κ x] = (κ.transitionMatrix *ᵥ fun y => g y ^ 2) x - (κ.transitionMatrix *ᵥ g) x ^ 2 := by
+  simp only [variance_eq_sub (MemLp.of_discrete (μ := κ x) (f := g)), transitionMatrix_mulVec,
+    Pi.pow_apply]
+
+/-- If `g` oscillates by at most `c`, then the variance `P (g ^ 2) x - (P g x) ^ 2` of `g` under
+every row of a Markov kernel is at most `c ^ 2 / 4` (Popoviciu's inequality). -/
+theorem transitionMatrix_mulVec_sq_sub_sq_le_of_abs_sub_le {κ : Kernel S S} [IsMarkovKernel κ]
+    {g : S → ℝ} {c : ℝ} (hg : ∀ x y, |g x - g y| ≤ c) (x : S) :
+    (κ.transitionMatrix *ᵥ fun y => g y ^ 2) x - (κ.transitionMatrix *ᵥ g) x ^ 2 ≤ c ^ 2 / 4 := by
+  have : Nonempty S := ⟨x⟩
+  obtain ⟨y₀, hy₀⟩ := Finite.exists_min g
+  rw [← variance_eq_transitionMatrix_mulVec_sub_sq]
+  calc Var[g; κ x] ≤ ((g y₀ + c - g y₀) / 2) ^ 2 :=
+        variance_le_sq_of_bounded (ae_of_all _ fun y =>
+          ⟨hy₀ y, by linarith [(abs_le.1 (hg y y₀)).2]⟩) (measurable_of_finite g).aemeasurable
+    _ = c ^ 2 / 4 := by ring
 
 omit [Fintype S] in
 /-- The identity kernel has the identity transition matrix. -/
