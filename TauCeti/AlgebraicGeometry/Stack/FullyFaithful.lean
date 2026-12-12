@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Stack.PointSet
 public import TauCeti.AlgebraicGeometry.Stack.TwoFiberProduct
 public import TauCeti.AlgebraicGeometry.Stack.Yoneda
-public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.DiagonalSquare
+public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.Diagonal.Square
 public import TauCeti.CategoryTheory.Sites.EpiMono
 
 /-!
@@ -220,7 +220,7 @@ theorem IsFiberwiseFullyFaithful.isFiberwiseEquiv_diagonalSquareLift {X' : Stack
     IsFiberwiseEquiv
       (Y := twoFiberProduct (X := X') (Y := twoFiberProduct (f ≫ g) (f ≫ g))
         (Z := twoFiberProduct g g) (Stack.twoFiberProduct.diagonal.{u + 1, u} g)
-        (Stack.twoFiberProduct.selfMap.{u + 1, u} f g))
+        (Stack.twoFiberProduct.mapBoth.{u + 1, u} f g))
       (Stack.twoFiberProduct.diagonalSquareLift.{u + 1, u} f g) :=
   (isFiberwiseEquiv_iff _).2 fun T ↦
     have := (hf T).1

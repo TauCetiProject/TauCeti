@@ -148,7 +148,7 @@ theorem IsMonomorphism.isFiberwiseEquiv_diagonalSquareLift {X' : StackInGroupoid
     IsFiberwiseEquiv
       (Y := twoFiberProduct (X := X') (Y := twoFiberProduct (f ≫ g) (f ≫ g))
         (Z := twoFiberProduct g g) (Stack.twoFiberProduct.diagonal.{u + 1, u} g)
-        (Stack.twoFiberProduct.selfMap.{u + 1, u} f g))
+        (Stack.twoFiberProduct.mapBoth.{u + 1, u} f g))
       (Stack.twoFiberProduct.diagonalSquareLift.{u + 1, u} f g) :=
   hf.isFiberwiseFullyFaithful.isFiberwiseEquiv_diagonalSquareLift g
 
