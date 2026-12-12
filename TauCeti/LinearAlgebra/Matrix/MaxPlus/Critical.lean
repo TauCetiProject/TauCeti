@@ -234,6 +234,27 @@ theorem IsCriticalCycle.exists_isGreatest_cycleMeans {k : ℕ} {c : Fin (k + 1) 
     simpa [nsmul_eq_mul] using (nsmul_le_nsmul_iff_right (Nat.succ_ne_zero k')).mp hle
   · rw [← hv, nsmul_eq_mul, Nat.cast_succ, mul_div_cancel₀ _ hk.ne']
 
+/-- Every spectral-projector entry of a matrix with irreducible finite-entry pattern is finite. -/
+theorem spectralProjector_apply_ne_bot_of_isIrreducible [Fintype n] [DecidableEq n]
+    (A : Matrix n n (WithBot R)) (hA : A.mpPattern.IsIrreducible) (i j : n) :
+    A.spectralProjector i j ≠ ⊥ := by
+  classical
+  have : Nonempty n := ⟨i⟩
+  obtain ⟨μ, hμ, k, c, -, -, hc⟩ := A.exists_isGreatest_cycleMeans
+    (cycleMeans_nonempty_of_isIrreducible hA)
+  have hcrit : A.IsCriticalNode (c 0) := by
+    refine isCriticalNode_iff_exists_isCriticalCycle.mpr
+      ⟨k, c, ⟨hc.trans_ne WithBot.coe_ne_bot, ?_⟩, 0, rfl⟩
+    intro l d
+    rw [hc, WithBot.coe_nsmul, smul_comm (l + 1) (k + 1)]
+    exact nsmul_le_nsmul_right ((A.mem_upperBounds_cycleMeans_iff μ).mp hμ.2 l d) _
+  rw [spectralProjector_apply]
+  exact ne_bot_of_le_ne_bot (WithBot.add_ne_bot.mpr
+    ⟨A.kleenePlus_apply_ne_bot_of_isIrreducible hA i (c 0),
+      A.kleenePlus_apply_ne_bot_of_isIrreducible hA (c 0) j⟩)
+    (le_sup (f := fun s ↦ A.kleenePlus i s + A.kleenePlus s j)
+      (mem_filter.mpr ⟨mem_univ _, hcrit⟩))
+
 section Normalized
 
 /-- If the maximum cycle mean is `0`, a closed walk is critical if and only if its weight

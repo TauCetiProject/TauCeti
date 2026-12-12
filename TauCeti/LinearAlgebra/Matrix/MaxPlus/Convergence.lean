@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+public import Mathlib.Algebra.Order.Archimedean.Defs
 public import TauCeti.LinearAlgebra.Matrix.MaxPlus.Cyclicity
 import Mathlib.Order.Filter.AtTopBot.Archimedean
 import TauCeti.Combinatorics.Quiver.Path.Weight
@@ -57,13 +57,8 @@ exponents. -/
 theorem eventually_kleenePlus_add_kleenePlus_le_mpPow_of_eventually_apply_self_nonneg
     {s : n} (hs : ∀ᶠ k in atTop, 0 ≤ A.mpPow k s s) (i j : n) :
     ∀ᶠ k in atTop, A.kleenePlus i s + A.kleenePlus s j ≤ A.mpPow k i j := by
-  have hattain (x y : n) : ∃ k, A.kleenePlus x y ≤ A.mpPow k x y := by
-    obtain ⟨k, -, -, w, hw₀, hw₁, hw⟩ := A.exists_walkWeight_eq_kleenePlus x y
-    refine ⟨k, ?_⟩
-    rw [← hw, mpPow_apply]
-    exact le_sup (by simp [hw₀, hw₁])
-  obtain ⟨a, ha⟩ := hattain i s
-  obtain ⟨b, hb⟩ := hattain s j
+  obtain ⟨a, -, -, ha⟩ := A.exists_mpPow_eq_kleenePlus i s
+  obtain ⟨b, -, -, hb⟩ := A.exists_mpPow_eq_kleenePlus s j
   obtain ⟨N, hN⟩ := eventually_atTop.mp hs
   filter_upwards [eventually_ge_atTop (a + N + b)] with k hk
   let m := k - (a + b)
@@ -77,9 +72,9 @@ theorem eventually_kleenePlus_add_kleenePlus_le_mpPow_of_eventually_apply_self_n
     le_add_of_nonneg_right (hN m hm)
   have hprefix : A.kleenePlus i s ≤ A.mpPow (a + m) i s := by
     rw [mpPow_add, mpMul_apply]
-    exact ha.trans (le_sup_of_le (mem_univ s) hloop)
+    exact ha.symm.le.trans (le_sup_of_le (mem_univ s) hloop)
   rw [hlen, mpPow_add, mpMul_apply]
-  exact le_sup_of_le (mem_univ s) (add_le_add hprefix hb)
+  exact le_sup_of_le (mem_univ s) (add_le_add hprefix hb.symm.le)
 
 end LowerBound
 
@@ -178,9 +173,10 @@ private theorem mpPow_apply_le_sup_spectralProjector_eraseCriticalRows
     exact (eraseCriticalRows A).addWeight_le_mpPow p
 
 private theorem eventually_mpPow_apply_le_spectralProjector [Archimedean R]
-    (h0 : IsGreatest A.cycleMeans 0) {i j : n} (hfin : A.spectralProjector i j ≠ ⊥) :
+    (h0 : IsGreatest A.cycleMeans 0) (hA : A.mpPattern.IsIrreducible) (i j : n) :
     ∀ᶠ k in atTop, A.mpPow k i j ≤ A.spectralProjector i j := by
-  obtain ⟨b, hb⟩ := WithBot.ne_bot_iff_exists.mp hfin
+  obtain ⟨b, hb⟩ := WithBot.ne_bot_iff_exists.mp (A.spectralProjector_apply_ne_bot_of_isIrreducible
+    hA i j)
   filter_upwards [eventually_mpPow_apply_le_of_forall_cycleMeans_neg
     (cycleMeans_eraseCriticalRows_neg h0.2) i j b] with k hk
   have hk' : (eraseCriticalRows A).mpPow k i j ≤ A.spectralProjector i j := hb ▸ hk
@@ -200,19 +196,6 @@ theorem eventually_eq_spectralProjector_iff [Archimedean R]
     filter_upwards [h, (tendsto_add_atTop_nat 1).eventually h] with k hk hsucc
     simpa using hsucc.trans hk.symm
   · intro hσ
-    have hfin (i j : n) : A.spectralProjector i j ≠ ⊥ := by
-      obtain ⟨k, c, hc⟩ := (A.mem_cycleMeans_iff 0).mp h0.1
-      have hcrit : A.IsCriticalNode (c 0) := isCriticalNode_iff_exists_isCriticalCycle.mpr
-        ⟨k, c, (isCriticalCycle_iff_cycleWeight_eq_zero h0 c).mpr (by simpa using hc), 0, rfl⟩
-      have hkleene (x y : n) : A.kleenePlus x y ≠ ⊥ := by
-        obtain ⟨k, hk, hxy⟩ := (isIrreducible_mpPattern_iff A).mp hA x y
-        exact ne_bot_of_le_ne_bot hxy
-          (A.mpPow_le_kleenePlus (mpPow_succ_apply_self_nonpos h0.2) hk x y)
-      have hle : A.kleenePlus i (c 0) + A.kleenePlus (c 0) j ≤ A.spectralProjector i j := by
-        rw [spectralProjector_apply]
-        exact le_sup (f := fun s ↦ A.kleenePlus i s + A.kleenePlus s j)
-          (mem_filter.mpr ⟨mem_univ (c 0), hcrit⟩)
-      exact ne_bot_of_le_ne_bot (WithBot.add_ne_bot.mpr ⟨hkleene _ _, hkleene _ _⟩) hle
     have hpoint (i j : n) : ∀ᶠ k in atTop, A.mpPow k i j = A.spectralProjector i j := by
       have hlower : ∀ᶠ k in atTop, ∀ s : {s // A.IsCriticalNode s},
           A.kleenePlus i s + A.kleenePlus s j ≤ A.mpPow k i j :=
@@ -223,7 +206,7 @@ theorem eventually_eq_spectralProjector_iff [Archimedean R]
           simp only [hperiod, one_mul] at hdiag
           exact eventually_kleenePlus_add_kleenePlus_le_mpPow_of_eventually_apply_self_nonneg
             (hdiag.mono fun _ hk ↦ hk.ge) i j
-      filter_upwards [eventually_mpPow_apply_le_spectralProjector h0 (hfin i j), hlower]
+      filter_upwards [eventually_mpPow_apply_le_spectralProjector h0 hA i j, hlower]
         with k hu hl
       refine le_antisymm hu ?_
       rw [spectralProjector_apply]

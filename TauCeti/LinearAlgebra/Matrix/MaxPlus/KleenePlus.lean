@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.LinearAlgebra.Matrix.MaxPlus.Walk
 public import TauCeti.Combinatorics.Quiver.Path.LoopErasure
+import TauCeti.Combinatorics.Quiver.Path.Weight
 
 /-!
 # The max-plus Kleene plus
@@ -53,6 +54,25 @@ theorem mpPow_le_kleenePlus_of_le_card (A : Matrix n n (WithBot R))
     mpPow A k i j ≤ kleenePlus A i j := by
   rw [kleenePlus_apply]
   exact le_sup (f := fun k ↦ mpPow A k i j) (mem_Icc.mpr ⟨hk, hkn⟩)
+
+/-- Each Kleene-plus entry is attained by a positive power with exponent at most `card n`. -/
+theorem exists_mpPow_eq_kleenePlus (A : Matrix n n (WithBot R)) (i j : n) :
+    ∃ k, 0 < k ∧ k ≤ Fintype.card n ∧ A.mpPow k i j = A.kleenePlus i j := by
+  have : Nonempty n := ⟨i⟩
+  have hn : (Icc 1 (Fintype.card n)).Nonempty := ⟨1, mem_Icc.mpr ⟨le_rfl, Fintype.card_pos⟩⟩
+  obtain ⟨k, hk, heq⟩ := (Icc 1 (Fintype.card n)).exists_mem_eq_sup hn (fun k ↦ A.mpPow k i j)
+  exact ⟨k, (mem_Icc.mp hk).1, (mem_Icc.mp hk).2, heq.symm⟩
+
+/-- Every Kleene-plus entry of a matrix with irreducible finite-entry pattern is finite. -/
+theorem kleenePlus_apply_ne_bot_of_isIrreducible (A : Matrix n n (WithBot R))
+    (hA : A.mpPattern.IsIrreducible) (i j : n) : A.kleenePlus i j ≠ ⊥ := by
+  let := toQuiver A.mpPattern
+  obtain ⟨p, hp⟩ := hA.connected i j
+  obtain ⟨q, hq, hqn, -⟩ := p.exists_pos_length_le_card_addWeight_ge (R := ℕ) (fun _ ↦ 0)
+    (fun _ c ↦ by rw [Quiver.Path.addWeight_const, smul_zero]) hp
+  have hpos := (pow_apply_pos_iff_nonempty_path hA.nonneg q.length i j).mpr ⟨⟨q, rfl⟩⟩
+  exact ne_bot_of_le_ne_bot ((A.mpPow_ne_bot_iff_pow_mpPattern_pos q.length i j).mpr hpos)
+    (A.mpPow_le_kleenePlus_of_le_card hq hqn i j)
 
 /-- Diagonal entries of the Kleene plus are nonpositive if every closed walk has nonpositive
 weight. Together with attainment, these are the greatest weights of nonempty closed walks. -/
@@ -123,17 +143,14 @@ theorem exists_walkWeight_eq_kleenePlus (A : Matrix n n (WithBot R))
     (i j : n) :
     ∃ k, 0 < k ∧ k ≤ Fintype.card n ∧ ∃ w : Fin (k + 1) → n,
       w 0 = i ∧ w (Fin.last k) = j ∧ A.walkWeight w = kleenePlus A i j := by
-  have : Nonempty n := ⟨i⟩
-  have hn : (Icc 1 (Fintype.card n)).Nonempty := ⟨1, mem_Icc.mpr ⟨le_rfl, Fintype.card_pos⟩⟩
-  obtain ⟨k, hk, heq⟩ := (Icc 1 (Fintype.card n)).exists_mem_eq_sup hn
-    (fun k ↦ mpPow A k i j)
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt (mem_Icc.mp hk).1)
+  obtain ⟨k, hk, hkn, heq⟩ := A.exists_mpPow_eq_kleenePlus i j
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
   let s := univ.filter fun w : Fin (k + 2) → n ↦ w 0 = i ∧ w (Fin.last (k + 1)) = j
   have hs : s.Nonempty := ⟨Fin.cons i (fun _ ↦ j), by simp [s]⟩
   obtain ⟨w, hw, hweight⟩ := s.exists_mem_eq_sup hs A.walkWeight
-  exact ⟨k + 1, (mem_Icc.mp hk).1, (mem_Icc.mp hk).2, w, (mem_filter.mp hw).2.1,
+  exact ⟨k + 1, hk, hkn, w, (mem_filter.mp hw).2.1,
     (mem_filter.mp hw).2.2, by
-      rw [kleenePlus_apply, heq, mpPow_apply]
+      rw [← heq, mpPow_apply]
       exact hweight.symm⟩
 
 /-- The Kleene-plus entry is the greatest weight of all positive-length walks between its
