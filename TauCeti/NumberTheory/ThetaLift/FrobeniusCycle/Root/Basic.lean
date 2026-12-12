@@ -56,9 +56,6 @@ namespace FrobeniusCycle
 
 variable {W : Type*} [CommRing W] [IsLocalRing W] {R : Type*} [CommRing R] {N k : ℕ}
 
-private theorem cast_q_pos (T : FrobeniusCycle W R N) : (0 : ℝ) < T.q :=
-  Nat.cast_pos.2 (zero_lt_one.trans T.one_lt_q)
-
 /-! ### A root and a letter -/
 
 /-- A root `(a, a')` of `GL_k` and a letter `i`, the data at which a defect is measured. -/
@@ -218,12 +215,11 @@ theorem defectWeight_eq (z : Fin k × ZMod N) :
     T.defectWeight D.fst D.snd D.letter z =
       (D.zeroOrder z - D.poleOrder z / T.q) / (T.q - 1) := by
   have := T.neZero
-  have h_q' : (T.q : ℝ) = (T.P : ℝ) ^ N := by exact_mod_cast T.q_def
   have h_q0 : (T.q : ℝ) ≠ 0 := T.cast_q_pos.ne'
   rcases D.var_cases z with rfl | rfl | ⟨s, hs, rfl | rfl⟩ | hz
   · rw [zeroOrder_varY, poleOrder_varY, varY_def, T.defectWeight_posIndex, sub_right_comm,
       ZMod.one_add_val_sub_one]
-    simp [h_q']
+    simp [T.natCast_q]
   · rw [zeroOrder_varX, poleOrder_varX, varX_def, T.defectWeight_negIndex D.ne]
     simp [frobPower_def, neg_div, h_q0]
   · rw [zeroOrder_varY, poleOrder_varY, varY_def, T.defectWeight_posIndex, sub_right_comm,
@@ -371,7 +367,7 @@ theorem HasBoundedIncrements.sub_mem_Icc (hc : D.HasBoundedIncrements c) (s : ZM
   hc s
 
 theorem q_mul_slope : T.q * D.slope c = c (D.varY D.letter) - c (D.varX D.letter) := by
-  rw [slope_def, mul_div_cancel₀ _ T.cast_q_pos.ne']
+  rw [slope_def, mul_div_cancel₀ _ (T.cast_q_pos (S := ℝ)).ne']
 
 theorem HasBoundedIncrements.slope_pos (hc : D.HasBoundedIncrements c) : 0 < D.slope c := by
   rw [slope_def]

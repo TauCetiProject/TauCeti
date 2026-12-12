@@ -20,6 +20,7 @@ import TauCeti.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.LinearAlgebra.Matrix.Triangular.VanishesBelow
 import TauCeti.Logic.Equiv.Basic
 import TauCeti.Order.Preorder.Finite
 
@@ -442,25 +443,12 @@ theorem pow_apply_eq_zero_of_isUpperTriangular_of_diag_eq_zero
     {M : Matrix (Fin n) (Fin n) S} (htri : M.IsUpperTriangular)
     (hdiag : ∀ i, M i i = 0) (k : ℕ) (i j : Fin n)
     (hji : j.val < i.val + k) : (M ^ k) i j = 0 := by
-  have hstrict : ∀ a b : Fin n, b ≤ a → M a b = 0 := by
-    intro a b hba
-    obtain hba | rfl := hba.lt_or_eq
-    · exact htri hba
-    · exact hdiag b
-  induction k generalizing i j with
-  | zero =>
-      simp only [pow_zero]
-      rw [one_apply_ne]
-      intro hij
-      subst j
-      omega
-  | succ k ih =>
-      rw [pow_succ, Matrix.mul_apply]
-      apply Finset.sum_eq_zero
-      intro l _
-      by_cases hil : i.val + k ≤ l.val
-      · rw [hstrict l j (by omega), mul_zero]
-      · rw [ih (i := i) (j := l) (by omega), zero_mul]
+  have hM : VanishesBelow 1 M := vanishesBelow_iff.2 fun a b hba ↦ by
+    obtain hba | hba := Nat.lt_succ_iff_lt_or_eq.1 hba
+    · exact htri (Fin.lt_def.2 hba)
+    · rw [Fin.ext hba]
+      exact hdiag a
+  exact (hM.pow k).apply_eq_zero (by omega)
 
 /-- Let `M` be strictly block triangular for a ranking `b` of its indices: `M i j = 0` unless
 `b i < b j`. An entry `(M ^ k) i j` is a sum over chains `i = z₀, …, z_k = j` with strictly

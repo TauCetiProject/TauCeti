@@ -18,7 +18,8 @@ import Mathlib.Algebra.MvPolynomial.Coeff
 through the coercion to multivariate power series. It lets coefficient computations for such
 products use the polynomial API, for example when substituting polynomials into power series.
 `MvPolynomial.constantCoeff_coe` identifies the constant coefficient before and after coercion
-using Mathlib's `MvPolynomial.coeff_coe`.
+using Mathlib's `MvPolynomial.coeff_coe`. `MvPolynomial.coe_sum_smul_X` writes a finite linear
+combination of polynomial variables as a sum of constant multiples of power-series variables.
 The coefficient semiring need only be commutative; no norm or topology is required.
 
 `MvPowerSeries.isScalarTower_right` records that coefficientwise left scalar multiplication on
@@ -57,6 +58,13 @@ theorem coe_finsuppProd_pow (a : σ → MvPolynomial τ R) (d : σ →₀ ℕ) :
       d.prod fun s n ↦ (a s : MvPowerSeries τ R) ^ n := by
   simpa only [map_pow, coeToMvPowerSeries.ringHom_apply] using
     map_finsuppProd (coeToMvPowerSeries.ringHom (σ := τ) (R := R)) d (fun s n ↦ a s ^ n)
+
+/-- A finite linear combination of polynomial variables, viewed as a power series. -/
+theorem coe_sum_smul_X {ι : Type*} (s : Finset ι) (c : ι → R) (v : ι → σ) :
+    ((∑ i ∈ s, c i • X (v i) : MvPolynomial σ R) : MvPowerSeries σ R) =
+      ∑ i ∈ s, MvPowerSeries.C (c i) * MvPowerSeries.X (v i) := by
+  rw [← coeToMvPowerSeries.ringHom_apply, map_sum]
+  simp only [coeToMvPowerSeries.ringHom_apply, coe_smul, coe_X, MvPowerSeries.smul_eq_C_mul]
 
 end MvPolynomial
 

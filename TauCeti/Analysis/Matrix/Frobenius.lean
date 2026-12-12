@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 
 /-!
@@ -688,6 +689,34 @@ theorem frobenius_norm_le_of_norm_le [SeminormedAddCommGroup E] {A B : Matrix m 
     frobenius_norm_sq_eq_sum_norm_sq]
   gcongr
   exact h _ _
+
+/-- A matrix bounded entrywise by `c |A| |B|` has Frobenius norm at most `c ‖A‖ ‖B‖`.
+The constant need not be nonnegative when the matrix has no entries. -/
+theorem frobenius_norm_le_of_abs_le_mul_map_abs {m n p : Type*}
+    [Fintype m] [Fintype n] [Fintype p]
+    {M : Matrix m p ℝ} {A : Matrix m n ℝ} {B : Matrix n p ℝ} {c : ℝ}
+    (hc : Nonempty m → Nonempty p → 0 ≤ c)
+    (h : ∀ i j, |M i j| ≤ c * (A.map abs * B.map abs) i j) : ‖M‖ ≤ c * ‖A‖ * ‖B‖ := by
+  rcases isEmpty_or_nonempty m with hm | hm
+  · rw [Subsingleton.elim M 0, Subsingleton.elim A 0, norm_zero, norm_zero, mul_zero, zero_mul]
+  rcases isEmpty_or_nonempty p with hp | hp
+  · rw [Subsingleton.elim M 0, Subsingleton.elim B 0, norm_zero, norm_zero, mul_zero]
+  have hc := hc hm hp
+  have hprod := Matrix.mul_apply_nonneg (A := A.map abs) (B := B.map abs)
+    (fun _ _ ↦ abs_nonneg _) (fun _ _ ↦ abs_nonneg _)
+  calc ‖M‖ ≤ ‖c • (A.map abs * B.map abs)‖ :=
+        frobenius_norm_le_of_norm_le fun i j ↦ by
+          rw [Matrix.smul_apply, smul_eq_mul, Real.norm_eq_abs, Real.norm_of_nonneg
+            (mul_nonneg hc (hprod i j))]
+          exact h i j
+    _ = c * ‖A.map abs * B.map abs‖ := by
+        rw [norm_smul, Real.norm_of_nonneg hc]
+    _ ≤ c * (‖A.map abs‖ * ‖B.map abs‖) :=
+        mul_le_mul_of_nonneg_left (frobenius_norm_mul _ _) hc
+    _ = c * ‖A‖ * ‖B‖ := by
+        rw [frobenius_norm_map_eq A _ norm_abs_eq_norm,
+          frobenius_norm_map_eq B _ norm_abs_eq_norm,
+          mul_assoc]
 
 /-- The squared Frobenius norm is the sum of the squared Euclidean norms of the columns. -/
 theorem frobenius_norm_sq_eq_sum_norm_col_sq [SeminormedAddCommGroup E] (A : Matrix m n E) :

@@ -262,8 +262,6 @@ private theorem frameCovariantDerivative_apply_eq {s : ∀ y, P y} {u : B → F}
       (trivializationAt F (AssociatedBundle G P F) x).symmL ℝ x
         (mvfderiv IB (fun y ↦ (trivializationAt G P x ⟨y, s y⟩).2 • u y) x v) := by
   let := contMDiffVectorBundle (𝕜 := ℝ) (n := 1) (G := G) (F := F) (P := P) (IB := IB) IG
-  have hxV : x ∈ (trivializationAt F (AssociatedBundle G P F) x).baseSet :=
-    FiberBundle.mem_baseSet_trivializationAt' x
   have hact : MDifferentiableAt (IG.prod 𝓘(ℝ, F)) 𝓘(ℝ, F) (fun p : G × F ↦ p.1 • p.2)
       ((trivializationAt G P x ⟨x, s x⟩).2, u x) :=
     (ContMDiffSMul.contMDiff_smul (I := IG) (I' := 𝓘(ℝ, F)) (n := 1)).mdifferentiableAt
@@ -283,7 +281,7 @@ private theorem frameCovariantDerivative_apply_eq {s : ∀ y, P y} {u : B → F}
     rw [Trivialization.localFrameCoeff_eq_coeff _ (by rwa [baseSet_trivializationAt]),
       Module.Basis.coord_apply]
     simp only [hfy]
-  rw [Manifold.frameCovariantDerivative_eq_symmL_comp _ hgu.hasMFDerivAt hcoeff hxV]
+  rw [Manifold.frameCovariantDerivative_eq_symmL_comp _ hgu.hasMFDerivAt hcoeff]
   simp only [Function.comp_def, mvfderiv_apply_eq_mfderiv_apply]
   exact ContinuousLinearMap.comp_apply _ _ v
 
@@ -364,7 +362,7 @@ private theorem covariantDerivative_apply_eq_symmL
       with y hyσ hy
     rw [Trivialization.localFrameCoeff_eq_coeff _ hy, Module.Basis.coord_apply, hyσ]
   rw [covariantDerivative_apply, add_apply,
-    Manifold.frameCovariantDerivative_eq_symmL_comp _ hu.hasMFDerivAt hcoeff hxV,
+    Manifold.frameCovariantDerivative_eq_symmL_comp _ hu.hasMFDerivAt hcoeff,
     connectionTerm_apply_apply, Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hxV,
     hσ.self_of_nhds, map_add, mvfderiv_apply_eq_mfderiv_apply]
   -- The first term is the composite of the chart inverse with the derivative, evaluated at `v`.

@@ -69,6 +69,9 @@ The natural floor of a square root is the integer square root of the natural flo
 natural numbers to real arguments. In particular `√2` has integer part `1` and fractional part
 `√2 - 1`.
 
+The positive square root of a positive real is a unit, `Real.sqrtUnit`, whose square is the
+original number; this builds unit parameters from positive reals.
+
 ## Main results
 
 * `Real.image_sub_sq_Icc`, `Real.mapsTo_sub_sq_Icc`: for `0 ≤ b`, the map `s ↦ T - s²`
@@ -159,6 +162,8 @@ natural numbers to real arguments. In particular `√2` has integer part `1` and
   `⌊x⌋₊` satisfies `Nat.sqrt ⌊x⌋₊ ≤ √x < Nat.sqrt ⌊x⌋₊ + 1`, so `⌊√x⌋₊ = Nat.sqrt ⌊x⌋₊`.
 * `Real.floor_sqrt_two`, `Real.fract_sqrt_two`: the integer part `1` and the fractional part
   `√2 - 1` of `√2`.
+* `Real.sqrtUnit`, `Real.sq_sqrtUnit`, `Real.sqrtUnit_sq`: the positive square root of a positive
+  real as a unit of `ℝ`, with `(sqrtUnit hQ) ^ 2 = Q` and `sqrtUnit _ = q` for a positive unit `q`.
 * `TauCeti.le_sqrt_two_mul_iff_forall_mul_le`: for `0 ≤ D` and `0 ≤ v`, `d ≤ √(2 * v * D)` holds
   iff `t * d ≤ D + v * t ^ 2 / 2` for all `t ≥ 0`.
 * `TauCeti.tendsto_sqrt_natCast_add_one_atTop`: `√(n + 1) → ∞` along the natural numbers, the
@@ -1039,6 +1044,28 @@ theorem floor_sqrt_two : ⌊√2⌋ = 1 := by
 @[simp]
 theorem fract_sqrt_two : Int.fract √2 = √2 - 1 := by
   rw [← Int.self_sub_floor, floor_sqrt_two, Int.cast_one]
+
+/-- The positive square root of a positive real number, as a unit. -/
+noncomputable def sqrtUnit {Q : ℝ} (hQ : 0 < Q) : ℝˣ :=
+  Units.mk0 (Real.sqrt Q) (Real.sqrt_pos.mpr hQ).ne'
+
+/-- The underlying real number of the square-root unit. -/
+@[simp]
+theorem val_sqrtUnit {Q : ℝ} (hQ : 0 < Q) : (sqrtUnit hQ : ℝ) = Real.sqrt Q := by simp [sqrtUnit]
+
+/-- The square-root unit has positive underlying real value. -/
+theorem sqrtUnit_pos {Q : ℝ} (hQ : 0 < Q) : 0 < (sqrtUnit hQ : ℝ) :=
+  Real.sqrt_pos.mpr hQ
+
+/-- Squaring the square-root unit recovers the original real number. -/
+theorem sq_sqrtUnit {Q : ℝ} (hQ : 0 < Q) : (sqrtUnit hQ : ℝ) ^ 2 = Q :=
+  Real.sq_sqrt hQ.le
+
+/-- The positive square root of the square of a positive real unit is that unit. -/
+@[simp]
+theorem sqrtUnit_sq {q : ℝˣ} (hq : 0 < (q : ℝ)) :
+    sqrtUnit (sq_pos_of_pos hq) = q :=
+  Units.ext ((val_sqrtUnit _).trans (Real.sqrt_sq hq.le))
 
 end Real
 

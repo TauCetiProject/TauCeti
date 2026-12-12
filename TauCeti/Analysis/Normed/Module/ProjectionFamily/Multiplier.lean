@@ -43,6 +43,35 @@ open scoped ENNReal NNReal lp
 
 namespace TauCeti.ProjectionFamily
 
+section General
+
+variable {ι 𝕜 E : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E]
+  [NormedSpace 𝕜 E] (D : ProjectionFamily ι 𝕜 E)
+
+/-- A closed-unit-ball coefficient bound controls finite integer-unit sign transforms with
+exactly the same constant. -/
+theorem norm_sum_units_smul_component_le_of_coefficient_bound {C : ℝ≥0}
+    (hC : ∀ (s : Finset ι) (x : E) (a : ι → 𝕜), (∀ i, ‖a i‖ ≤ 1) →
+      ‖∑ i ∈ s, a i • D.component i x‖ ≤ C * ‖D.partialSum s x‖)
+    (s : Finset ι) (x : E) (ε : s → ℤˣ) :
+    ‖∑ i : s, ε i • D.component i x‖ ≤ C * ‖D.partialSum s x‖ := by
+  classical
+  let a : ι → 𝕜 := fun i ↦ if hi : i ∈ s then ((ε ⟨i, hi⟩ : ℤ) : 𝕜) else 1
+  have ha (i : ι) : ‖a i‖ ≤ 1 := by
+    dsimp only [a]
+    split_ifs with hi
+    · rcases Int.units_eq_one_or (ε ⟨i, hi⟩) with h | h <;> simp [h]
+    · simp
+  have heq : ∑ i : s, ε i • D.component i x = ∑ i ∈ s, a i • D.component i x := by
+    rw [← s.sum_coe_sort]
+    apply Finset.sum_congr rfl
+    intro i _
+    simp [a, i.property, Units.smul_def, Int.cast_smul_eq_zsmul]
+  rw [heq]
+  exact hC s x a ha
+
+end General
+
 variable {ι 𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   (D : ProjectionFamily ι 𝕜 E)
 
