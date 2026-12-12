@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Module
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 
 /-!
 # Cyclic modules over the universal enveloping algebra
@@ -89,6 +90,26 @@ noncomputable instance : Module R (CyclicModule J) :=
 
 instance : IsScalarTower R U (CyclicModule J) :=
   inferInstanceAs (IsScalarTower R U (U ⧸ J))
+
+/-- Restrict the cyclic module action along the inclusion of a Lie subalgebra. -/
+noncomputable instance (A : LieSubalgebra R L) :
+    Module (_root_.UniversalEnvelopingAlgebra R A) (CyclicModule J) :=
+  Module.compHom (CyclicModule J) (map R A.incl).toRingHom
+
+instance (A : LieSubalgebra R L) :
+    IsScalarTower R (_root_.UniversalEnvelopingAlgebra R A) (CyclicModule J) where
+  smul_assoc r a m := by
+    change map R A.incl (r • a) • m =
+      r • (map R A.incl a • m)
+    rw [map_smul, smul_assoc]
+
+variable {J} in
+/-- The restricted action is the action of the inclusion-induced enveloping algebra map. -/
+@[simp]
+theorem _root_.LieSubalgebra.smul_cyclicModule (A : LieSubalgebra R L)
+    (a : _root_.UniversalEnvelopingAlgebra R A) (m : CyclicModule J) :
+    a • m = map R A.incl a • m :=
+  (rfl)
 
 noncomputable instance : LieRingModule L (CyclicModule J) :=
   asLieRingModule R L (CyclicModule J)

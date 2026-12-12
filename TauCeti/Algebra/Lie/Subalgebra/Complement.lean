@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Subalgebra
+public import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Complementary subalgebras inside a sum
@@ -31,5 +32,16 @@ theorem isCompl_ofLe (hA : A ≤ C) (hB : B ≤ C)
   simp only [Submodule.coe_mapIic_apply, LieSubalgebra.coe_ofLe,
     Submodule.map_subtype_range_inclusion]
   exact ⟨hd, hs⟩
+
+/-- If an abelian subalgebra `A` normalizes `B`, brackets of elements of their vector-space
+sum lie in `B`. -/
+theorem lie_mem_of_mem_sup_of_mem_sup (B A : LieSubalgebra R L) [IsLieAbelian A]
+    (hAB : ∀ x ∈ A, ∀ y ∈ B, ⁅x, y⁆ ∈ B) {x y : L}
+    (hx : x ∈ A.toSubmodule ⊔ B.toSubmodule)
+    (hy : y ∈ A.toSubmodule ⊔ B.toSubmodule) : ⁅x, y⁆ ∈ B := by
+  obtain ⟨h, hh, p, hp, rfl⟩ := Submodule.mem_sup.1 hx
+  obtain ⟨k, hk, q, hq, rfl⟩ := Submodule.mem_sup.1 hy
+  rw [add_lie, lie_add, lie_add, lie_eq_zero_of_mem hh hk, zero_add, ← lie_skew p k]
+  exact add_mem (hAB h hh q hq) (add_mem (neg_mem (hAB k hk p hp)) (B.lie_mem hp hq))
 
 end LieSubalgebra
