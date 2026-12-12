@@ -109,11 +109,6 @@ theorem mem_boundedElements {Q : Set A} {a : A} :
     a ∈ boundedElements Q ↔ ∃ c : ℝ, algebraMap ℝ A c - a ∈ Q ∧ algebraMap ℝ A c + a ∈ Q :=
   Iff.rfl
 
-/-- `algebraMap ℝ A r⁻¹` is a left inverse of `algebraMap ℝ A r` for `r ≠ 0`. -/
-private theorem algebraMap_inv_mul_cancel {r : ℝ} (hr : r ≠ 0) :
-    algebraMap ℝ A r⁻¹ * algebraMap ℝ A r = 1 := by
-  rw [← map_mul, inv_mul_cancel₀ hr, map_one]
-
 section Cone
 
 variable {Q : Set A} (h₀ : ∀ c : ℝ, 0 ≤ c → algebraMap ℝ A c ∈ Q)
@@ -203,8 +198,8 @@ theorem mem_boundedElements_iff {a : A} :
     have h₁' := hr h₁
     have h₂' : algebraMap ℝ A l - -a ∈ Q := hr (by rwa [sub_neg_eq_add])
     have e : algebraMap ℝ A (2 * l)⁻¹ * (2 * algebraMap ℝ A l) = 1 := by
-      simpa only [map_mul, map_ofNat] using algebraMap_inv_mul_cancel (A := A)
-        (mul_pos two_pos hl).ne'
+      simpa only [map_mul, map_ofNat] using
+        map_mul_eq_one (algebraMap ℝ A) (inv_mul_cancel₀ (mul_pos two_pos hl).ne')
     refine ⟨l ^ 2, ?_⟩
     convert hQ.smul_mem (inv_nonneg.2 (mul_pos two_pos hl).le)
       (hQ.add_mem (hQ.mul_self_mul_mem (algebraMap ℝ A l + a) h₁')
@@ -214,7 +209,8 @@ theorem mem_boundedElements_iff {a : A} :
   · rintro ⟨c, h⟩
     -- `2 ((|c| + 1) - b) = (c - b²) + (b - 1)² + (2 (|c| + 1) - c - 1)` for `b = ±a`.
     have e : algebraMap ℝ A 2⁻¹ * 2 = 1 := by
-      simpa only [map_ofNat] using algebraMap_inv_mul_cancel (A := A) two_ne_zero
+      simpa only [map_ofNat] using
+        map_mul_eq_one (algebraMap ℝ A) (inv_mul_cancel₀ (two_ne_zero : (2 : ℝ) ≠ 0))
     have aux (b : A) (hb : algebraMap ℝ A c - b ^ 2 ∈ Q) :
         algebraMap ℝ A (|c| + 1) - b ∈ Q := by
       convert hQ.smul_mem (inv_nonneg.2 zero_le_two) (hQ.add_mem (hQ.add_mem hb
@@ -260,7 +256,8 @@ theorem mul_mem_boundedElements {a b : A} (ha : a ∈ boundedElements S)
   obtain ⟨c, hc₁, hc₂⟩ := ha
   obtain ⟨d, hd₁, hd₂⟩ := hb
   have e : algebraMap ℝ A 2⁻¹ * 2 = 1 := by
-    simpa only [map_ofNat] using algebraMap_inv_mul_cancel (A := A) two_ne_zero
+    simpa only [map_ofNat] using
+      map_mul_eq_one (algebraMap ℝ A) (inv_mul_cancel₀ (two_ne_zero : (2 : ℝ) ≠ 0))
   refine ⟨c * d, ?_, ?_⟩
   · convert hS.smul_mem (inv_nonneg.2 zero_le_two)
       (hS.add_mem (hS.mul_mem hc₂ hd₁) (hS.mul_mem hc₁ hd₂)) using 1
