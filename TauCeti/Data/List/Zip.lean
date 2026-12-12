@@ -12,6 +12,9 @@ public import Mathlib.Data.List.Zip
 
 The entries of the differences of consecutive entries of a list, closed up by an extra entry `b`,
 are described by `List.getElem_zipWith_sub_tail_append_singleton`.
+
+The equation `List.consecutivePairs_cons_cons` splits the first pair from the consecutive pairs of
+the tail.
 -/
 
 public section

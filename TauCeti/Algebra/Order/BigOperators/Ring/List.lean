@@ -14,6 +14,10 @@ public import Mathlib.Data.Finsupp.Order
 
 The squared difference between the endpoints is bounded by the number of transitions times
 the sum of their squared differences. Repeated transitions are counted with multiplicity.
+
+The lemmas `List.sum_mul_sub_sq_le_finsupp_sum_length_consecutivePairs_mul_sum` and
+`List.sub_sq_le_finsupp_sum_length_consecutivePairs_mul_sum` give the corresponding averaged
+bounds for nonnegative finitely supported path weights of arbitrary or unit total mass.
 -/
 
 public section
