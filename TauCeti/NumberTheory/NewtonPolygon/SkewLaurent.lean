@@ -29,14 +29,15 @@ invertible Laurent operator preserves these lengths.
 Over an arbitrary valued ring, shifting an operator so its first nonzero exponent is zero
 produces a polynomial whose `Polynomial.newtonSlopes` collects all geometric slopes into a
 multiset `newtonSlopes` with multiplicities matching `newtonSlopeMultiplicity`, whose elements are
-rational when the finite coefficient valuations are integers, which scales with the valuation and
-is negated by exponent reversal under the inverse coefficient action; the faces at negated slopes
-are the upper edges of van der Put and Reversat (2007, §1.3), and under a valuation-preserving
-coefficient action the multisets add for operators with finite-height coefficients and are
-preserved by unit multiplication. Over a division ring, the cardinality is the support width, the
-slope sum is the valuation difference of the extreme coefficients, units have no slopes without a
-valuation hypothesis, and isomorphic cyclic left modules `D ⧸ D P ≃ₗ[D] D ⧸ D Q` have the same
-multiset.
+rational when the finite coefficient valuations are integers, whose cardinality is the support
+width and slope sum is the valuation difference of the extreme coefficients when only zero has
+infinite valuation, which scales with the valuation and is negated by exponent reversal under the
+inverse coefficient action; the faces at negated slopes are the upper edges of van der Put and
+Reversat (2007, §1.3), and under a valuation-preserving coefficient action the multisets add for
+operators with finite-height coefficients while both multisets and multiplicities are preserved by
+unit multiplication. Over a division ring, units have no slopes without a valuation hypothesis,
+and isomorphic cyclic left modules `D ⧸ D P ≃ₗ[D] D ⧸ D Q` have the same multiset when the
+coefficient action preserves the valuation.
 
 ## References
 
@@ -111,32 +112,98 @@ private theorem newtonFace_single_subset {v : AddValuation K (WithTop ℝ)} {σ 
   have ha : a ≠ ofAdd i := fun h ↦ hia (by simpa using (congrArg toAdd h).symm)
   exact hcoeff (by rw [coeff_single_apply, ite_eq_right ha])
 
+private noncomputable def shiftToPolynomialAt (b : ℤ)
+    (P : SkewMonoidAlgebra K (Multiplicative ℤ)) : Polynomial K :=
+  AddMonoidAlgebra.ofCoeff (Finsupp.comapDomain
+    (fun i : ℕ ↦ ofAdd (b + i)) P.coeff
+    (Function.Injective.injOn fun _ _ h ↦ by simpa using h))
+
+private theorem coeff_shiftToPolynomialAt (b : ℤ)
+    (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (n : ℕ) :
+    (shiftToPolynomialAt b P).coeff n = P.coeff (ofAdd (b + n)) := by
+  rw [shiftToPolynomialAt, AddMonoidAlgebra.coeff_ofCoeff, Finsupp.comapDomain_apply]
+
+private noncomputable def shiftToPolynomial (P : SkewMonoidAlgebra K (Multiplicative ℤ)) :
+    Polynomial K :=
+  shiftToPolynomialAt (sInf (toAdd '' (P.support : Set (Multiplicative ℤ)))) P
+
+private theorem coeff_shiftToPolynomial (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (n : ℕ) :
+    (shiftToPolynomial P).coeff n =
+      P.coeff (ofAdd (sInf (toAdd '' (P.support : Set (Multiplicative ℤ))) + n)) :=
+  coeff_shiftToPolynomialAt _ P n
+
+private theorem newtonPolygon_shiftToPolynomial_eq_top_iff
+    {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {v : AddValuation K (WithTop ℝ)} :
+    (shiftToPolynomial P).newtonPolygon v = ⊤ ↔ ∀ i, v (P.coeff i) = ⊤ := by
+  rw [Polynomial.newtonPolygon_eq_top_iff]
+  refine ⟨fun h i ↦ ?_, fun h m ↦ by rw [coeff_shiftToPolynomial]; exact h _⟩
+  obtain ⟨i, rfl⟩ := ofAdd.surjective i
+  by_cases hi : i < sInf (toAdd '' (P.support : Set (Multiplicative ℤ)))
+  · rw [coeff_eq_zero_of_lt_csInf_or_csSup_lt (.inl hi), v.map_zero]
+  · have hm := h (i - sInf (toAdd '' (P.support : Set (Multiplicative ℤ)))).toNat
+    rwa [coeff_shiftToPolynomial, Int.toNat_of_nonneg (by omega), add_sub_cancel] at hm
+
+private theorem intSupportingValue_shiftToPolynomial (P : SkewMonoidAlgebra K (Multiplicative ℤ))
+    (v : AddValuation K (WithTop ℝ)) (σ : ℝ) :
+    intSupportingValue (fun n ↦ v (P.coeff (ofAdd n))) σ +
+        ((σ * sInf (toAdd '' (P.support : Set (Multiplicative ℤ))) : ℝ) : EReal) =
+      supportingValue (fun m : ℕ ↦ v ((shiftToPolynomial P).coeff m)) σ := by
+  set l := sInf (toAdd '' (P.support : Set (Multiplicative ℤ)))
+  have hql : ∀ n : ℤ, v (P.coeff (ofAdd (n + l))) =
+      Function.extend ((↑) : ℕ → ℤ) (fun m : ℕ ↦ v ((shiftToPolynomial P).coeff m)) ⊤ n := by
+    intro n
+    rcases lt_or_ge n 0 with hn | hn
+    · rw [Function.extend_natCast_of_neg _ _ hn, Pi.top_apply,
+        coeff_eq_zero_of_lt_csInf_or_csSup_lt (.inl (by dsimp only [l]; omega)), v.map_zero]
+    · lift n to ℕ using hn
+      rw [Nat.cast_injective.extend_apply, coeff_shiftToPolynomial, add_comm]
+  rw [← intSupportingValue_comp_add_right _ l σ, funext hql, intSupportingValue_extend]
+
+private theorem mem_newtonFace_iff_exists_mem_supportingFace
+    {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {v : AddValuation K (WithTop ℝ)} {σ c : ℝ}
+    (hP : P ≠ 0) (hc : IsSupportingLine (fun m ↦ v ((shiftToPolynomial P).coeff m)) σ c)
+    {m₀ : ℕ} (hm₀ : m₀ ∈ supportingFace (fun m ↦ v ((shiftToPolynomial P).coeff m)) σ c)
+    {n : ℤ} :
+    n ∈ P.newtonFace v σ ↔
+      ∃ m : ℕ, m ∈ supportingFace (fun k ↦ v ((shiftToPolynomial P).coeff k)) σ c ∧
+        n = sInf (toAdd '' (P.support : Set (Multiplicative ℤ))) + m := by
+  set l := sInf (toAdd '' (P.support : Set (Multiplicative ℤ)))
+  have hP_sup : intSupportingValue (fun k ↦ v (P.coeff (ofAdd k))) σ =
+      ((c - σ * l : ℝ) : EReal) := by
+    have hc_sup : supportingValue (fun m : ℕ ↦ v ((shiftToPolynomial P).coeff m)) σ = c :=
+      supportingValue_eq_coe_of_mem_supportingFace hc hm₀
+    rw [EReal.coe_sub, ← hc_sup, ← intSupportingValue_shiftToPolynomial P v σ,
+      EReal.add_sub_cancel_right]
+  refine ⟨fun hn ↦ ?_, ?_⟩
+  · have hn_ge : l ≤ n := (isLeast_csInf_and_isGreatest_csSup_support hP).1.2
+      (mem_toAdd_image_support_iff.mpr (coeff_ne_zero_of_mem_newtonFace hn))
+    rw [mem_newtonFace_iff_of_intSupportingValue_eq hP_sup] at hn
+    obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = l + m := ⟨(n - l).toNat, by omega⟩
+    refine ⟨m, mem_supportingFace.mpr ?_, rfl⟩
+    rw [coeff_shiftToPolynomial, hn, WithTop.coe_eq_coe]
+    push_cast
+    ring
+  · rintro ⟨m, hm, rfl⟩
+    have hline : c - σ * l + σ * ((l + m : ℤ) : ℝ) = c + σ * m := by push_cast; ring
+    rw [mem_newtonFace_iff_of_intSupportingValue_eq hP_sup, hline, ← coeff_shiftToPolynomial]
+    exact mem_supportingFace.mp hm
+
 private theorem newtonFace_nonempty_of_exists_ne_top {P : SkewMonoidAlgebra K (Multiplicative ℤ)}
     {v : AddValuation K (WithTop ℝ)} (hP : ∃ i, v (P.coeff i) ≠ ⊤) (σ : ℝ) :
     (P.newtonFace v σ).Nonempty := by
-  classical
-  let S := P.support.filter fun a ↦ v (P.coeff a) ≠ ⊤
-  have hs : S.Nonempty := by
+  have hP0 : P ≠ 0 := by
+    rintro rfl
     obtain ⟨i, hi⟩ := hP
-    refine ⟨i, Finset.mem_filter.mpr ⟨mem_support_iff.mpr fun hc ↦ hi ?_, hi⟩⟩
-    rw [hc, v.map_zero]
-  let height (a : Multiplicative ℤ) : ℝ := (v (P.coeff a)).untop₀ - σ * a.toAdd
-  obtain ⟨a, ha, hmin⟩ := Finset.exists_min_image S height hs
-  have hheight {b : Multiplicative ℤ} (hb : b ∈ S) :
-      ((height b + σ * b.toAdd : ℝ) : WithTop ℝ) = v (P.coeff b) := by
-    simp [height, WithTop.coe_untop₀_of_ne_top, (Finset.mem_filter.mp hb).2]
-  have hle (n : ℤ) : ((height a + σ * n : ℝ) : WithTop ℝ) ≤ v (P.coeff (ofAdd n)) := by
-    by_cases hn : ofAdd n ∈ S
-    · rw [← hheight hn, toAdd_ofAdd, WithTop.coe_le_coe]
-      exact add_le_add_left (hmin _ hn) _
-    · have htop : v (P.coeff (ofAdd n)) = ⊤ := by
-        by_contra hne
-        exact hn (Finset.mem_filter.mpr ⟨mem_support_iff.mpr fun hc ↦ hne (by rw [hc, v.map_zero]),
-          hne⟩)
-      simp [htop]
-  have ha' : v (P.coeff (ofAdd a.toAdd)) = ((height a + σ * a.toAdd : ℝ) : WithTop ℝ) := by
-    simpa using (hheight ha).symm
-  exact ⟨a.toAdd, mem_newtonFace.mpr ⟨_, intSupportingValue_eq_of_forall_le_of_eq hle ha', ha'⟩⟩
+    exact hi (by simp)
+  set q := shiftToPolynomial P
+  have hq_ne : {m : ℕ | v (q.coeff m) ≠ ⊤}.Nonempty := by
+    have hq : q.newtonPolygon v ≠ ⊤ :=
+      mt newtonPolygon_shiftToPolynomial_eq_top_iff.mp (by push Not; exact hP)
+    obtain ⟨m, hm⟩ := not_forall.mp (mt (Polynomial.newtonPolygon_eq_top_iff q v).mpr hq)
+    exact ⟨m, hm⟩
+  obtain ⟨c, m, hc, hm⟩ := exists_isSupportingLine_isLeast_supportingFace
+    (Polynomial.finite_setOf_addValuation_coeff_ne_top q v) hq_ne σ
+  exact ⟨_, (mem_newtonFace_iff_exists_mem_supportingFace hP0 hc hm.1).mpr ⟨m, hm.1, rfl⟩⟩
 
 variable {L : Type*} [DivisionRing L]
 
@@ -384,49 +451,9 @@ theorem newtonSlopeMultiplicity_eq_zero_of_isUnit (hP : IsUnit P) :
     (isUnit_iff_ne_zero_and_supportWidth_eq_zero.mp hP).2
   exact newtonSlopeMultiplicity_single a c
 
-include hv in
-/-- Right multiplication by a unit preserves the multiplicity at every geometric slope when
-the coefficient action preserves the valuation. -/
-theorem newtonSlopeMultiplicity_mul_right_of_isUnit (hQ : IsUnit Q) :
-    (P * Q).newtonSlopeMultiplicity v σ = P.newtonSlopeMultiplicity v σ := by
-  by_cases hP : P = 0
-  · simp [hP]
-  rw [newtonSlopeMultiplicity_mul hv hP hQ.ne_zero,
-    newtonSlopeMultiplicity_eq_zero_of_isUnit hQ, add_zero]
-
-include hv in
-/-- Left multiplication by a unit preserves the multiplicity at every geometric slope when
-the coefficient action preserves the valuation. -/
-theorem newtonSlopeMultiplicity_mul_left_of_isUnit (hP : IsUnit P) :
-    (P * Q).newtonSlopeMultiplicity v σ = Q.newtonSlopeMultiplicity v σ := by
-  by_cases hQ : Q = 0
-  · simp [hQ]
-  rw [newtonSlopeMultiplicity_mul hv hP.ne_zero hQ,
-    newtonSlopeMultiplicity_eq_zero_of_isUnit hP, zero_add]
-
 end DivisionRing
 
 section Slopes
-
-private noncomputable def shiftToPolynomialAt (b : ℤ)
-    (P : SkewMonoidAlgebra K (Multiplicative ℤ)) : Polynomial K :=
-  AddMonoidAlgebra.ofCoeff (Finsupp.comapDomain
-    (fun i : ℕ ↦ ofAdd (b + i)) P.coeff
-    (Function.Injective.injOn fun _ _ h ↦ by simpa using h))
-
-private theorem coeff_shiftToPolynomialAt (b : ℤ)
-    (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (n : ℕ) :
-    (shiftToPolynomialAt b P).coeff n = P.coeff (ofAdd (b + n)) := by
-  rw [shiftToPolynomialAt, AddMonoidAlgebra.coeff_ofCoeff, Finsupp.comapDomain_apply]
-
-private noncomputable def shiftToPolynomial (P : SkewMonoidAlgebra K (Multiplicative ℤ)) :
-    Polynomial K :=
-  shiftToPolynomialAt (sInf (toAdd '' (P.support : Set (Multiplicative ℤ)))) P
-
-private theorem coeff_shiftToPolynomial (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (n : ℕ) :
-    (shiftToPolynomial P).coeff n =
-      P.coeff (ofAdd (sInf (toAdd '' (P.support : Set (Multiplicative ℤ))) + n)) :=
-  coeff_shiftToPolynomialAt _ P n
 
 private theorem shiftToPolynomial_zero :
     shiftToPolynomial (0 : SkewMonoidAlgebra K (Multiplicative ℤ)) = 0 := by
@@ -458,17 +485,6 @@ private theorem natDegree_shiftToPolynomial {P : SkewMonoidAlgebra K (Multiplica
     exact coeff_eq_zero_of_lt_csInf_or_csSup_lt (.inr (by omega))
   · rw [coeff_shiftToPolynomial, Int.toNat_of_nonneg (sub_nonneg.mpr hle), add_sub_cancel]
     exact mem_toAdd_image_support_iff.mp hu.1
-
-private theorem newtonPolygon_shiftToPolynomial_eq_top_iff
-    {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {v : AddValuation K (WithTop ℝ)} :
-    (shiftToPolynomial P).newtonPolygon v = ⊤ ↔ ∀ i, v (P.coeff i) = ⊤ := by
-  rw [Polynomial.newtonPolygon_eq_top_iff]
-  refine ⟨fun h i ↦ ?_, fun h m ↦ by rw [coeff_shiftToPolynomial]; exact h _⟩
-  obtain ⟨i, rfl⟩ := ofAdd.surjective i
-  by_cases hi : i < sInf (toAdd '' (P.support : Set (Multiplicative ℤ)))
-  · rw [coeff_eq_zero_of_lt_csInf_or_csSup_lt (.inl hi), v.map_zero]
-  · have hm := h (i - sInf (toAdd '' (P.support : Set (Multiplicative ℤ)))).toNat
-    rwa [coeff_shiftToPolynomial, Int.toNat_of_nonneg (by omega), add_sub_cancel] at hm
 
 /-- The multiset of geometric Newton slopes of a skew Laurent operator, counted with multiplicity.
 For the module slope convention, negate this multiset. -/
@@ -502,22 +518,6 @@ theorem newtonSlopes_zero (v : AddValuation K (WithTop ℝ)) :
     (0 : SkewMonoidAlgebra K (Multiplicative ℤ)).newtonSlopes v = 0 := by
   simp [newtonSlopes, shiftToPolynomial_zero]
 
-private theorem intSupportingValue_shiftToPolynomial (P : SkewMonoidAlgebra K (Multiplicative ℤ))
-    (v : AddValuation K (WithTop ℝ)) (σ : ℝ) :
-    intSupportingValue (fun n ↦ v (P.coeff (ofAdd n))) σ +
-        ((σ * sInf (toAdd '' (P.support : Set (Multiplicative ℤ))) : ℝ) : EReal) =
-      supportingValue (fun m : ℕ ↦ v ((shiftToPolynomial P).coeff m)) σ := by
-  set l := sInf (toAdd '' (P.support : Set (Multiplicative ℤ)))
-  have hql : ∀ n : ℤ, v (P.coeff (ofAdd (n + l))) =
-      Function.extend ((↑) : ℕ → ℤ) (fun m : ℕ ↦ v ((shiftToPolynomial P).coeff m)) ⊤ n := by
-    intro n
-    rcases lt_or_ge n 0 with hn | hn
-    · rw [Function.extend_natCast_of_neg _ _ hn, Pi.top_apply,
-        coeff_eq_zero_of_lt_csInf_or_csSup_lt (.inl (by dsimp only [l]; omega)), v.map_zero]
-    · lift n to ℕ using hn
-      rw [Nat.cast_injective.extend_apply, coeff_shiftToPolynomial, add_comm]
-  rw [← intSupportingValue_comp_add_right _ l σ, funext hql, intSupportingValue_extend]
-
 /-- The multiplicity of each slope in `newtonSlopes` equals `newtonSlopeMultiplicity`. -/
 @[simp]
 theorem count_newtonSlopes (P : SkewMonoidAlgebra K (Multiplicative ℤ))
@@ -536,32 +536,11 @@ theorem count_newtonSlopes (P : SkewMonoidAlgebra K (Multiplicative ℤ))
   · have hP : P ≠ 0 := by
       rintro rfl
       exact hq (by simp [q, shiftToPolynomial_zero, Polynomial.newtonPolygon_zero])
-    set l := sInf (toAdd '' (P.support : Set (Multiplicative ℤ)))
     obtain ⟨lq, uq, hf⟩ := Polynomial.exists_isFiniteFace_newtonPolygon hq σ
     obtain ⟨c, hc, hlq, huq⟩ :=
       IsLowerConvexEnvelope.exists_isSupportingLine_isLeast_isGreatest_of_isFiniteFace
         (q.isLowerConvexEnvelope_newtonPolygon v) hf
-    have hP_sup : intSupportingValue (fun n ↦ v (P.coeff (ofAdd n))) σ =
-        ((c - σ * l : ℝ) : EReal) := by
-      have hc_sup : supportingValue (fun m : ℕ ↦ v (q.coeff m)) σ = c :=
-        supportingValue_eq_coe_of_mem_supportingFace hc hlq.1
-      rw [EReal.coe_sub, ← hc_sup, ← intSupportingValue_shiftToPolynomial P v σ,
-        EReal.add_sub_cancel_right]
-    have hmem {n : ℤ} : n ∈ P.newtonFace v σ ↔
-        ∃ m : ℕ, m ∈ supportingFace (fun k ↦ v (q.coeff k)) σ c ∧ n = l + m := by
-      refine ⟨fun hn ↦ ?_, ?_⟩
-      · have hn_ge : l ≤ n := (isLeast_csInf_and_isGreatest_csSup_support hP).1.2
-          (mem_toAdd_image_support_iff.mpr (coeff_ne_zero_of_mem_newtonFace hn))
-        rw [mem_newtonFace_iff_of_intSupportingValue_eq hP_sup] at hn
-        obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = l + m := ⟨(n - l).toNat, by omega⟩
-        refine ⟨m, mem_supportingFace.mpr ?_, rfl⟩
-        rw [coeff_shiftToPolynomial, hn, WithTop.coe_eq_coe]
-        push_cast
-        ring
-      · rintro ⟨m, hm, rfl⟩
-        have hline : c - σ * l + σ * ((l + m : ℤ) : ℝ) = c + σ * m := by push_cast; ring
-        rw [mem_newtonFace_iff_of_intSupportingValue_eq hP_sup, hline, ← coeff_shiftToPolynomial]
-        exact mem_supportingFace.mp hm
+    have hmem {n : ℤ} := mem_newtonFace_iff_exists_mem_supportingFace hP hc hlq.1 (n := n)
     rw [newtonSlopeMultiplicity_eq_of_isLeast_of_isGreatest
         ⟨hmem.mpr ⟨lq, hlq.1, rfl⟩,
           fun n hn ↦ by obtain ⟨m, hm, rfl⟩ := hmem.mp hn; have := hlq.2 hm; omega⟩
@@ -749,16 +728,20 @@ theorem newtonSlopes_mul_of_exists_ne_top (hP : ∃ i, v (P.coeff i) ≠ ⊤)
     simp only [count_newtonSlopes, Multiset.count_add,
       newtonSlopeMultiplicity_mul_of_exists_ne_top hv hP hQ]
 
+private theorem forall_valuation_coeff_eq_top_mul_right
+    {P Q : SkewMonoidAlgebra K (Multiplicative ℤ)} (hP : ∀ i, v (P.coeff i) = ⊤) (i) :
+    v ((P * Q).coeff i) = ⊤ := by
+  rw [← top_le_iff, coeff_mul_left, Finsupp.sum]
+  exact v.map_le_sum fun a _ ↦ by rw [v.map_mul, hP, WithTop.top_add]
+
 private theorem exists_valuation_coeff_ne_top_of_isUnit
     {P : SkewMonoidAlgebra K (Multiplicative ℤ)} (hP : IsUnit P) : ∃ i, v (P.coeff i) ≠ ⊤ := by
   obtain ⟨u, rfl⟩ := hP
   by_contra! hall
-  have h1 : (⊤ : WithTop ℝ) ≤ v ((u.val * (u⁻¹).val).coeff 1) := by
-    rw [coeff_mul_left, Finsupp.sum]
-    exact v.map_le_sum fun a _ ↦ by rw [v.map_mul, hall a, WithTop.top_add]
+  have h1 := forall_valuation_coeff_eq_top_mul_right (Q := (u⁻¹ : _ˣ).val) hall 1
   have hone : (u.val * (u⁻¹).val).coeff 1 = (1 : K) := by
     simp [← Units.val_mul]
-  rw [hone, v.map_one, top_le_iff] at h1
+  rw [hone, v.map_one] at h1
   exact WithTop.zero_ne_top h1
 
 include hv in
@@ -777,12 +760,6 @@ private theorem forall_valuation_coeff_eq_top_mul_left
     v ((P * Q).coeff i) = ⊤ := by
   rw [← top_le_iff, coeff_mul_left, Finsupp.sum]
   exact v.map_le_sum fun a _ ↦ by rw [v.map_mul, hv, hQ, WithTop.add_top]
-
-private theorem forall_valuation_coeff_eq_top_mul_right
-    {P Q : SkewMonoidAlgebra K (Multiplicative ℤ)} (hP : ∀ i, v (P.coeff i) = ⊤) (i) :
-    v ((P * Q).coeff i) = ⊤ := by
-  rw [← top_le_iff, coeff_mul_left, Finsupp.sum]
-  exact v.map_le_sum fun a _ ↦ by rw [v.map_mul, hP, WithTop.top_add]
 
 include hv in
 /-- Left multiplication by a unit preserves the Newton slope multiset when the coefficient action
@@ -808,24 +785,37 @@ theorem newtonSlopes_mul_right_of_isUnit (hQ : IsUnit Q) :
     rw [newtonSlopes_eq_zero_of_forall_eq_top (forall_valuation_coeff_eq_top_mul_right hP),
       newtonSlopes_eq_zero_of_forall_eq_top hP]
 
+include hv in
+/-- Left multiplication by a unit preserves the multiplicity at every geometric slope when
+the coefficient action preserves the valuation. -/
+theorem newtonSlopeMultiplicity_mul_left_of_isUnit (hP : IsUnit P) {σ : ℝ} :
+    (P * Q).newtonSlopeMultiplicity v σ = Q.newtonSlopeMultiplicity v σ := by
+  rw [← count_newtonSlopes, ← count_newtonSlopes, newtonSlopes_mul_left_of_isUnit hv hP]
+
+include hv in
+/-- Right multiplication by a unit preserves the multiplicity at every geometric slope when
+the coefficient action preserves the valuation. -/
+theorem newtonSlopeMultiplicity_mul_right_of_isUnit (hQ : IsUnit Q) {σ : ℝ} :
+    (P * Q).newtonSlopeMultiplicity v σ = P.newtonSlopeMultiplicity v σ := by
+  rw [← count_newtonSlopes, ← count_newtonSlopes, newtonSlopes_mul_right_of_isUnit hv hQ]
+
 end RingMul
 
-section DivisionRingSlopes
-
-variable {L : Type*} [DivisionRing L]
-
-/-- The number of Newton slopes of a skew Laurent operator equals its support width. -/
-theorem card_newtonSlopes (P : SkewMonoidAlgebra L (Multiplicative ℤ))
-    (v : AddValuation L (WithTop ℝ)) : (P.newtonSlopes v).card = P.supportWidth := by
+/-- If only zero has infinite valuation, the number of Newton slopes of a skew Laurent operator
+equals its support width. -/
+theorem card_newtonSlopes (P : SkewMonoidAlgebra K (Multiplicative ℤ))
+    (v : AddValuation K (WithTop ℝ)) (hv : ∀ x, v x = ⊤ → x = 0) :
+    (P.newtonSlopes v).card = P.supportWidth := by
   by_cases hP : P = 0
   · simp [hP]
-  rw [newtonSlopes, Polynomial.card_newtonSlopes _ v (fun _ hx ↦ v.top_iff.mp hx),
+  rw [newtonSlopes, Polynomial.card_newtonSlopes _ v hv,
     natDegree_shiftToPolynomial hP, natTrailingDegree_shiftToPolynomial hP, Nat.sub_zero]
 
-/-- The sum of the Newton slopes of a skew Laurent operator is the valuation difference
-between its highest and lowest nonzero coefficients (zero for the zero operator). -/
-theorem sum_newtonSlopes (P : SkewMonoidAlgebra L (Multiplicative ℤ))
-    (v : AddValuation L (WithTop ℝ)) :
+/-- If only zero has infinite valuation, the sum of the Newton slopes of a skew Laurent operator
+is the valuation difference between its highest and lowest nonzero coefficients (zero for the
+zero operator). -/
+theorem sum_newtonSlopes (P : SkewMonoidAlgebra K (Multiplicative ℤ))
+    (v : AddValuation K (WithTop ℝ)) (hv : ∀ x, v x = ⊤ → x = 0) :
     (P.newtonSlopes v).sum =
       (v (P.coeff (ofAdd (sSup (toAdd '' (P.support : Set (Multiplicative ℤ))))))).untop₀ -
         (v (P.coeff (ofAdd (sInf (toAdd '' (P.support : Set (Multiplicative ℤ))))))).untop₀ := by
@@ -837,9 +827,13 @@ theorem sum_newtonSlopes (P : SkewMonoidAlgebra L (Multiplicative ℤ))
     have := hl.2 hu.1
     rw [supportWidth_eq_of_isLeast_of_isGreatest hl hu]
     omega
-  rw [newtonSlopes, Polynomial.sum_newtonSlopes _ v (fun _ hx ↦ v.top_iff.mp hx)]
+  rw [newtonSlopes, Polynomial.sum_newtonSlopes _ v hv]
   simp [Polynomial.leadingCoeff, Polynomial.trailingCoeff, natDegree_shiftToPolynomial hP,
     natTrailingDegree_shiftToPolynomial hP, coeff_shiftToPolynomial, hadd]
+
+section DivisionRingSlopes
+
+variable {L : Type*} [DivisionRing L]
 
 section MulAndQuotient
 
@@ -851,8 +845,7 @@ variable [MulSemiringAction (Multiplicative ℤ) L]
 /-- A unit has no Newton slopes. -/
 @[simp]
 theorem newtonSlopes_eq_zero_of_isUnit (hP : IsUnit P) : P.newtonSlopes v = 0 :=
-  Multiset.card_eq_zero.mp (by
-    rw [card_newtonSlopes, (isUnit_iff_ne_zero_and_supportWidth_eq_zero.mp hP).2])
+  Multiset.ext.mpr fun σ ↦ by simp [newtonSlopeMultiplicity_eq_zero_of_isUnit hP]
 
 include hv in
 /-- The Newton slopes of a product of nonzero skew Laurent operators are the multiset sum of

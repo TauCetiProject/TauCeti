@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Division
 public import TauCeti.LinearAlgebra.Quotient.SpanSingleton
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Isomorphisms of cyclic modules over skew Laurent operators

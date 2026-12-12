@@ -19,7 +19,8 @@ and on monomials. An operator supported in `[0, n)` is the sum of its monomials 
 (`SkewMonoidAlgebra.sum_single_coeff_of_window`).
 
 For skew Laurent operators over a semiring without zero divisors, the least and greatest
-exponents of a product of two nonzero operators are the sums of those of the factors, so support
+exponents of a product of two nonzero operators are the sums of those of the factors
+(extracted via `SkewMonoidAlgebra.coeff_mul_ofAdd_add_of_unique`), so support
 width is additive on products of two nonzero operators (`SkewMonoidAlgebra.supportWidth_mul`).
 Over a division ring the units are exactly the nonzero operators of support width zero
 (`SkewMonoidAlgebra.isUnit_iff_ne_zero_and_supportWidth_eq_zero`).
@@ -199,6 +200,30 @@ theorem sum_single_coeff_of_window {n : ℕ} (r : SkewMonoidAlgebra R (Multiplic
 
 end AddCommMonoid
 
+section Semiring
+
+variable {R : Type*} [Semiring R] [SMulZeroClass (Multiplicative ℤ) R]
+
+/-- If `l₁ + l₂` is attained uniquely among sums of support exponents of `P` and `Q` by
+`(l₁, l₂)`, then the `(l₁ + l₂)`-coefficient of `P * Q` is the twisted product of the
+`l₁`-coefficient of `P` and the `l₂`-coefficient of `Q`. -/
+theorem coeff_mul_ofAdd_add_of_unique {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    {l₁ l₂ : ℤ}
+    (huniq : ∀ k ∈ toAdd '' (P.support : Set (Multiplicative ℤ)),
+      ∀ m ∈ toAdd '' (Q.support : Set (Multiplicative ℤ)), k + m = l₁ + l₂ → k = l₁) :
+    (P * Q).coeff (ofAdd (l₁ + l₂)) = P.coeff (ofAdd l₁) * ofAdd l₁ • Q.coeff (ofAdd l₂) := by
+  have h : UniqueMul P.support Q.support (ofAdd l₁) (ofAdd l₂) := by
+    intro a b ha hb hab
+    have hsum : a.toAdd + b.toAdd = l₁ + l₂ := by
+      simpa [toAdd_mul] using congrArg toAdd hab
+    have ha' : a.toAdd = l₁ := huniq _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hsum
+    have hb' : b.toAdd = l₂ := by omega
+    exact ⟨toAdd.injective (ha'.trans (toAdd_ofAdd l₁).symm),
+      toAdd.injective (hb'.trans (toAdd_ofAdd l₂).symm)⟩
+  rw [ofAdd_add, coeff_mul_mul_of_uniqueMul h]
+
+end Semiring
+
 section NoZeroDivisors
 
 variable {R : Type*} [Semiring R] [NoZeroDivisors R] [MulSemiringAction (Multiplicative ℤ) R]
@@ -229,15 +254,7 @@ theorem isLeast_add_and_isGreatest_add_support_mul
       (hle : ∀ k ∈ toAdd '' (P.support : Set (Multiplicative ℤ)),
         ∀ m ∈ toAdd '' (Q.support : Set (Multiplicative ℤ)), k + m = l₁ + l₂ → k = l₁) :
       l₁ + l₂ ∈ toAdd '' ((P * Q).support : Set (Multiplicative ℤ)) := by
-    have huniq : UniqueMul P.support Q.support (ofAdd l₁) (ofAdd l₂) := by
-      intro a b ha hb hab
-      have hsum : a.toAdd + b.toAdd = l₁ + l₂ := by
-        simpa [toAdd_mul] using congrArg toAdd hab
-      have ha' : a.toAdd = l₁ := hle _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hsum
-      have hb' : b.toAdd = l₂ := by omega
-      exact ⟨toAdd.injective (ha'.trans (toAdd_ofAdd l₁).symm),
-        toAdd.injective (hb'.trans (toAdd_ofAdd l₂).symm)⟩
-    rw [mem_toAdd_image_support_iff, ofAdd_add, coeff_mul_mul_of_uniqueMul huniq]
+    rw [mem_toAdd_image_support_iff, coeff_mul_ofAdd_add_of_unique hle]
     exact mul_ne_zero (mem_toAdd_image_support_iff.mp h₁)
       ((smul_ne_zero_iff_ne _).mpr (mem_toAdd_image_support_iff.mp h₂))
   refine ⟨⟨hext hlP.1 hlQ.1 fun k hk m hm h ↦ ?_, fun k hk ↦ (hbound k hk).1⟩,

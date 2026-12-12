@@ -155,35 +155,28 @@ public theorem eq_of_mul_add_eq_mul_add_of_monic {P : D} {n : ℕ}
   set l := sInf (toAdd '' (Q.support : Set (Multiplicative ℤ)))
   set u := sSup (toAdd '' (Q.support : Set (Multiplicative ℤ)))
   have hlu : l ≤ u := hl.2 hu.1
-  have hu_uniq : UniqueMul Q.support P.support (ofAdd u) (ofAdd (n : ℤ)) := by
-    intro a b ha hb hab
-    have hsum : a.toAdd + b.toAdd = u + (n : ℤ) := by
-      simpa [toAdd_mul] using congrArg toAdd hab
-    have ha_le : a.toAdd ≤ u := hu.2 ⟨a, ha, rfl⟩
-    have hb_le : b.toAdd ≤ n := by
-      by_contra! hgt
-      exact mem_support_iff.mp hb (hP b.toAdd (.inr hgt))
-    exact ⟨toAdd.injective (by rw [toAdd_ofAdd]; omega),
-      toAdd.injective (by rw [toAdd_ofAdd]; omega)⟩
   have htop : (Q * P).coeff (ofAdd (u + (n : ℤ))) ≠ 0 := by
-    rw [ofAdd_add, coeff_mul_mul_of_uniqueMul hu_uniq, hmonic, smul_one, mul_one]
+    have hmul := coeff_mul_ofAdd_add_of_unique (P := Q) (Q := P) (l₁ := u) (l₂ := n)
+      fun k hk m hm hsum ↦ by
+        have := hu.2 hk
+        have : m ≤ n := by
+          by_contra! hgt
+          exact mem_toAdd_image_support_iff.mp hm (hP m (.inr hgt))
+        omega
+    rw [hmul, hmonic, smul_one, mul_one]
     exact mem_toAdd_image_support_iff.mp hu.1
   have hu_neg : u < 0 := by
     by_contra! hu0
     exact htop (hd ▸ hw (u + n) (.inr (by omega)))
-  have hl_uniq : UniqueMul Q.support P.support (ofAdd l) (ofAdd 0) := by
-    intro a b ha hb hab
-    have hsum : a.toAdd + b.toAdd = l + 0 := by
-      simpa [toAdd_mul] using congrArg toAdd hab
-    have ha_ge : l ≤ a.toAdd := hl.2 ⟨a, ha, rfl⟩
-    have hb_ge : 0 ≤ b.toAdd := by
-      by_contra! hlt
-      exact mem_support_iff.mp hb (hP b.toAdd (.inl hlt))
-    exact ⟨toAdd.injective (by rw [toAdd_ofAdd]; omega),
-      toAdd.injective (by rw [toAdd_ofAdd]; omega)⟩
   have hbot : (Q * P).coeff (ofAdd l) ≠ 0 := by
     have hmul : (Q * P).coeff (ofAdd l) = Q.coeff (ofAdd l) * ofAdd l • P.coeff (ofAdd 0) := by
-      simpa [add_zero] using coeff_mul_mul_of_uniqueMul hl_uniq
+      simpa [add_zero] using coeff_mul_ofAdd_add_of_unique (P := Q) (Q := P) (l₁ := l) (l₂ := 0)
+        fun k hk m hm hsum ↦ by
+          have := hl.2 hk
+          have : 0 ≤ m := by
+            by_contra! hlt
+            exact mem_toAdd_image_support_iff.mp hm (hP m (.inl hlt))
+          omega
     rw [hmul]
     have hP₀' : IsUnit (ofAdd l • P.coeff (ofAdd 0)) :=
       hP₀.map (MulSemiringAction.toRingHom _ R (ofAdd l))
