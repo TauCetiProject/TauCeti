@@ -277,7 +277,7 @@ theorem tendsto_eLpNorm_restrict_atBot_zero [SigmaFiniteFiltration μ ℱ]
   refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
   -- Approximate `f n` in `Lᵖ` by a simple function `φ`, which is bounded and integrable.
   obtain ⟨φ, hφ, hφp⟩ := hn.exists_simpleFunc_eLpNorm_sub_lt hp_top (ENNReal.half_pos hε.ne').ne'
-  have hφi : Integrable φ μ := (SimpleFunc.memLp_iff_integrable hp0 hp_top).1 hφp
+  have hφi : Integrable φ μ := (SimpleFunc.memLp_iff_integrable hp_top).1 hφp
   obtain ⟨C, hC⟩ := (φ.map fun x ↦ ‖x‖₊).exists_forall_le
   -- The conditional expectations of `φ` tend to zero in `Lᵖ` on `S`.
   have hg : Tendsto (fun j ↦ eLpNorm (μ[φ | ℱ j]) p (μ.restrict S)) atBot (𝓝 0) := by

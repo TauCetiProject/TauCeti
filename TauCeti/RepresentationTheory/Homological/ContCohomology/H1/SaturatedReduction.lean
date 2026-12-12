@@ -44,13 +44,19 @@ defined on `H¹(G, N)` (`TauCeti.ContCohomology.H1.relationValue`). Then:
 
 * `TauCeti.ContCohomology.linearCombination_single_mul_sub_eq_zero_of_mem_Z1`: the cocycle rule
   holds on every continuous cocycle, in particular on `Z_L`.
+* `TauCeti.ContCohomology.H1.exists_comp_mem_Z1_mem_map_explicitCoeff1`: for a continuous
+  equivariant `q` and `z ∈ Z_L`, `q ∘ z` is a continuous cocycle whose class lies in `L(N)`.
 * `TauCeti.ContCohomology.H1.exists_mem_cocyclesOf_comp_eq_iff_mem_map_explicitCoeff1`: for a
   surjective `q`, the reductions `q ∘ z` of the members of `Z_L` are the continuous cocycles whose
   classes lie in `L(N)`.
 * `TauCeti.ContCohomology.H1.isClosed_saturation_cocyclesOf`: `Z_L` is saturated when `H¹ / L`
   is torsion-free and the nonzero divisors of `O` act on `X` by embeddings.
+* `TauCeti.ContCohomology.H1.linearCombination_comp_eq_zero_of_mem_cocyclesOf`: for `q`
+  compatible with the coefficients, `q ∘ c` obeys every relation that holds on `Z_L`, `c ∈ Z_L`.
 * `TauCeti.ContCohomology.H1.linearCombination_d0_eq_zero`: a relation that holds on `Z_L`
-  vanishes on the coboundaries with values in `N`.
+  vanishes on the coboundaries with values in `N`; the case of one surjective map of
+  `TauCeti.ContCohomology.H1.linearCombination_d0_eq_zero_of_forall_exists_mem_range`, for maps
+  `q_i : X → N` whose ranges cover `N`.
 * `TauCeti.ContCohomology.H1.exists_mem_cocyclesOf_comp_eq_iff`: a map `w : G → N` obeys every
   relation that holds on `Z_L` if and only if `w = q ∘ z` for some `z ∈ Z_L`.
 * `TauCeti.ContCohomology.H1.forall_linearCombination_cocyclesOf_iff_mem_map_explicitCoeff1`: a
@@ -138,6 +144,36 @@ theorem linearCombination_single_mul_sub_eq_zero_of_mem_Z1 {c : G → X} (hc : c
   linearCombination_single_mul_sub_eq_zero_of_apply_mul
     (fun g h ↦ ((mem_Z1_iff.1 hc).2 g h).trans (add_comm _ _)) g h
 
+/-- **Reductions of members of `Z_L` obey the relations that hold on `Z_L`.** Let `q : X → N` be
+an additive map compatible with actions of a semiring `A` on `X` and `N`. If a relation
+`f : G →₀ A` holds on `Z_L`, then `q ∘ c` obeys it for every `c ∈ Z_L`. -/
+theorem H1.linearCombination_comp_eq_zero_of_mem_cocyclesOf {N A : Type*} [AddCommGroup N]
+    [Semiring A] [Module A X] [Module A N] (q : X →+ N)
+    (hqA : ∀ (e : A) (x : X), q (e • x) = e • q x) {f : G →₀ A}
+    (hf : ∀ c ∈ H1.cocyclesOf L, Finsupp.linearCombination A c f = 0) {c : G → X}
+    (hc : c ∈ H1.cocyclesOf L) : Finsupp.linearCombination A (⇑q ∘ c) f = 0 := by
+  -- `q` is `A`-linear, so it commutes with linear combinations
+  have h := (Finsupp.apply_linearCombination A
+    { toFun := q, map_add' := map_add q, map_smul' := hqA } c f).symm
+  rwa [hf c hc, map_zero] at h
+
+/-- **Relations holding on `Z_L` vanish on the coboundaries of `N`, for a family of maps.** Let
+`q_i : X → N` be equivariant additive maps, compatible with actions of a semiring `A` on `X` and
+`N`, whose ranges cover `N`. A relation `f : G →₀ A` that holds on `Z_L` vanishes on every
+coboundary `g ↦ g • n - n` of `N`. -/
+theorem H1.linearCombination_d0_eq_zero_of_forall_exists_mem_range {N A ι : Type*}
+    [AddCommGroup N] [DistribMulAction G N] [Semiring A] [Module A X] [Module A N]
+    (q : ι → X →+[G] N) (hqA : ∀ i (e : A) (x : X), q i (e • x) = e • q i x)
+    (hN : ∀ n, ∃ i, n ∈ Set.range (q i)) {f : G →₀ A}
+    (hf : ∀ c ∈ H1.cocyclesOf L, Finsupp.linearCombination A c f = 0) (n : N) :
+    Finsupp.linearCombination A (d0 G N n) f = 0 := by
+  obtain ⟨i, m, rfl⟩ := hN n
+  have hd : d0 G N (q i m) = q i ∘ d0 G X m :=
+    funext fun g ↦ (map_d0_apply (q i : X →+ N) (q i).map_smul m g).symm
+  rw [hd]
+  exact H1.linearCombination_comp_eq_zero_of_mem_cocyclesOf (q i : X →+ N) (hqA i) hf
+    (H1.d0_mem_cocyclesOf L m)
+
 /-- **Relations holding on `Z_L` vanish on the coboundaries of `N`.** Let `q : X → N` be a
 surjective equivariant additive map, compatible with actions of a semiring `A` on `X` and `N`.
 A relation `f : G →₀ A` that holds on `Z_L` vanishes on every coboundary `g ↦ g • n - n` of
@@ -146,16 +182,9 @@ theorem H1.linearCombination_d0_eq_zero {N A : Type*} [AddCommGroup N] [DistribM
     [Semiring A] [Module A X] [Module A N] (q : X →+[G] N) (hq : Function.Surjective q)
     (hqA : ∀ (e : A) (x : X), q (e • x) = e • q x) {f : G →₀ A}
     (hf : ∀ c ∈ H1.cocyclesOf L, Finsupp.linearCombination A c f = 0) (n : N) :
-    Finsupp.linearCombination A (d0 G N n) f = 0 := by
-  obtain ⟨m, rfl⟩ := hq n
-  have hd : d0 G N (q m) = q ∘ d0 G X m :=
-    funext fun g ↦ (map_d0_apply (q : X →+ N) q.map_smul m g).symm
-  -- `q` is `A`-linear, so it commutes with linear combinations
-  have hcomp : Finsupp.linearCombination A (q ∘ d0 G X m) f =
-      q (Finsupp.linearCombination A (d0 G X m) f) :=
-    (Finsupp.apply_linearCombination A
-      { toFun := q, map_add' := map_add q, map_smul' := hqA } _ f).symm
-  rw [hd, hcomp, hf _ (H1.d0_mem_cocyclesOf L m), map_zero]
+    Finsupp.linearCombination A (d0 G N n) f = 0 :=
+  H1.linearCombination_d0_eq_zero_of_forall_exists_mem_range (fun _ : Unit ↦ q) (fun _ ↦ hqA)
+    (fun n ↦ ⟨(), hq n⟩) hf n
 
 end Cocycles
 
@@ -167,6 +196,20 @@ variable {G : Type*} [Monoid G] [TopologicalSpace G] {O X : Type*} [Ring O] [Add
   {L : Submodule O (H1 G X)} {N : Type*} [AddCommGroup N] [TopologicalSpace N]
   [IsTopologicalAddGroup N] [DistribMulAction G N] [ContinuousSMul G N]
 
+/-- **Reductions of members of `Z_L` are cocycles of classes of the image of `L`.** For a
+continuous equivariant `q : X → N` and `z ∈ Z_L`, the map `q ∘ z` is a continuous cocycle whose
+class lies in the image `L(N)` of `L` under the coefficient map of `q`. -/
+theorem H1.exists_comp_mem_Z1_mem_map_explicitCoeff1 (q : X →+[G] N) (hqc : Continuous q)
+    {z : G → X} (hz : z ∈ H1.cocyclesOf L) :
+    ∃ hw : ⇑q ∘ z ∈ Z1 G N, ((⟨⇑q ∘ z, hw⟩ : Z1 G N) : H1 G N) ∈
+      L.toAddSubgroup.map (explicitCoeff1 G X q hqc) := by
+  obtain ⟨hz, hzL⟩ := H1.mem_cocyclesOf_iff.1 hz
+  have hc : _ = ⇑q ∘ z :=
+    coe_cocyclesMap1_id_eq_comp G X N (q : X →+ N) hqc (fun g m ↦ map_smul q g m) ⟨z, hz⟩
+  refine ⟨by rw [← hc]; exact Subtype.property _, AddSubgroup.mem_map.2 ⟨_, hzL, ?_⟩⟩
+  rw [explicitCoeff1_mk]
+  exact congrArg _ (Subtype.ext hc)
+
 /-- **The reductions of `Z_L` are the cocycles of the image of `L`.** For a surjective,
 continuous, equivariant `q : X → N`, a map `w : G → N` is `q ∘ z` for some `z ∈ Z_L` if and
 only if it is a continuous cocycle whose class lies in the image `L(N)` of `L` under the
@@ -176,15 +219,8 @@ theorem H1.exists_mem_cocyclesOf_comp_eq_iff_mem_map_explicitCoeff1 (q : X →+[
     (∃ z ∈ H1.cocyclesOf L, ⇑q ∘ z = w) ↔
       ∃ hw : w ∈ Z1 G N, ((⟨w, hw⟩ : Z1 G N) : H1 G N) ∈
         L.toAddSubgroup.map (explicitCoeff1 G X q hqc) := by
+  refine ⟨fun ⟨z, hzZ, hzw⟩ ↦ hzw ▸ H1.exists_comp_mem_Z1_mem_map_explicitCoeff1 q hqc hzZ, ?_⟩
   simp only [AddSubgroup.mem_map, Submodule.mem_toAddSubgroup]
-  refine ⟨?_, ?_⟩
-  · rintro ⟨z, hzZ, rfl⟩
-    obtain ⟨hz, hzL⟩ := H1.mem_cocyclesOf_iff.1 hzZ
-    have hc : _ = ⇑q ∘ z :=
-      coe_cocyclesMap1_id_eq_comp G X N (q : X →+ N) hqc (fun g m ↦ map_smul q g m) ⟨z, hz⟩
-    refine ⟨by rw [← hc]; exact Subtype.property _, _, hzL, ?_⟩
-    rw [explicitCoeff1_mk]
-    exact congrArg _ (Subtype.ext hc)
   · rintro ⟨hw, y, hyL, hy⟩
     induction y using QuotientAddGroup.induction_on with
     | H z =>

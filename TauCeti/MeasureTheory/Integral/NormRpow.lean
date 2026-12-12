@@ -691,7 +691,8 @@ theorem _root_.Bornology.IsBounded.memLp_norm_rpow_restrict {K : Set E}
     MemLp (fun x : E => ‖x‖ ^ s) r (mu.restrict K) := by
   have hm : Measurable fun x : E => ‖x‖ ^ s := by fun_prop
   rcases eq_or_ne r 0 with rfl | hr0
-  · exact memLp_zero_iff_aestronglyMeasurable.2 hm.aestronglyMeasurable
+  · exact memLp_zero_iff.2 ⟨hm.aestronglyMeasurable,
+      (measure_mono (Set.subset_univ _)).trans_lt (by simpa using hK.measure_lt_top)⟩
   obtain ⟨R, hR⟩ := hK.subset_ball 0
   refine MemLp.mono_measure (Measure.restrict_mono hR le_rfl) ?_
   rw [← integrable_norm_rpow_iff hm.aestronglyMeasurable hr0 hr, norm_norm_rpow_rpow]
@@ -725,7 +726,8 @@ theorem _root_.Bornology.IsBounded.memLp_of_ae_norm_le_mul_norm_sub_rpow {F : Ty
   have hm : Measurable fun y : E => C * ‖x - y‖ ^ s := by fun_prop
   refine MemLp.of_le ?_ hf (hle.mono fun y hy => hy.trans (Real.le_norm_self _))
   rcases eq_or_ne r 0 with rfl | hr0
-  · exact memLp_zero_iff_aestronglyMeasurable.2 hm.aestronglyMeasurable
+  · exact memLp_zero_iff.2 ⟨hm.aestronglyMeasurable,
+      (measure_mono (Set.subset_univ _)).trans_lt (by simpa using hK.measure_lt_top)⟩
   rw [← integrable_norm_rpow_iff hm.aestronglyMeasurable hr0 hr]
   refine ((integrableOn_norm_sub_rpow_of_isBounded (mu := mu) hs hK x).const_mul
     (|C| ^ r.toReal)).congr (Filter.Eventually.of_forall fun y => ?_)

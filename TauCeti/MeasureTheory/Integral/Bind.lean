@@ -64,11 +64,21 @@ theorem ae_memLp_bind [ContinuousENorm E] {p : ℝ≥0∞} (hK : AEMeasurable K 
     (hf : MemLp f p (μ.bind K)) : ∀ᵐ a ∂μ, MemLp f p (K a) := by
   have hfae := ae_aestronglyMeasurable_bind hK hf.aestronglyMeasurable
   rcases eq_or_ne p 0 with rfl | hp0
-  · exact hfae.mono fun a ha ↦ memLp_zero_iff_aestronglyMeasurable.mpr ha
+  · -- The support of `f` has finite mixture measure, hence finite measure under almost every
+    -- component.
+    set T := toMeasurable (μ.bind K) (Function.support fun x ↦ ‖f x‖ₑ)
+    have hT : MeasurableSet T := measurableSet_toMeasurable _ _
+    have hlt : ∫⁻ a, K a T ∂μ < ∞ := by
+      rw [← Measure.bind_apply hT hK, measure_toMeasurable]
+      exact hf.measure_support_lt_top
+    filter_upwards [hfae, ae_lt_top' ((Measure.measurable_coe hT).comp_aemeasurable hK) hlt.ne]
+      with a ha hia
+    exact memLp_zero_iff.mpr
+      ⟨ha, (measure_mono (subset_toMeasurable (μ.bind K) _)).trans_lt hia⟩
   rcases eq_or_ne p ∞ with rfl | hp_top
   · -- An essential bound of `f` under the mixture bounds `f` under almost every component.
     filter_upwards [hfae, ae_ae_of_ae_bind hK (ae_le_eLpNormEssSup (f := f))] with a ha hb
-    rw [memLp_iff, eLpNorm_exponent_top ha]
+    rw [memLp_exponent_top ha]
     exact (eLpNormEssSup_le_of_ae_eNorm_bound hb).trans_lt
       (eLpNorm_exponent_top hf.aestronglyMeasurable ▸ hf.eLpNorm_lt_top)
   · -- The lower integral of `‖f‖ₑ ^ p` under the mixture is the integral of its component lower
@@ -80,7 +90,7 @@ theorem ae_memLp_bind [ContinuousENorm E] {p : ℝ≥0∞} (hK : AEMeasurable K 
     rw [lintegral_bind hK hg] at hlt
     filter_upwards [hfae, ae_lt_top' ((aemeasurable_lintegral hg).comp_aemeasurable hK) hlt.ne]
       with a ha hia
-    exact memLp_iff.mpr ((eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 hp_top ha).mpr hia)
+    exact (memLp_iff_lintegral_rpow_eNorm_lt_top hp0 hp_top ha).mpr hia
 
 end TopologicalSpace
 
@@ -164,7 +174,7 @@ integrable against the mixing measure. -/
 theorem integrable_integral_bind [NormedSpace ℝ E] (hK : AEMeasurable K μ)
     (hf : Integrable f (μ.bind K)) :
     Integrable (fun a ↦ ∫ x, f x ∂K a) μ :=
-  memLp_one_iff_integrable.mp <| memLp_iff.mpr <|
+  memLp_one_iff_integrable.mp <| (memLp_iff_eLpNorm_of_ne_zero one_ne_zero).mpr <|
     (eLpNorm_one_integral_bind_le hK).trans_lt (memLp_one_iff_integrable.mpr hf).eLpNorm_lt_top
 
 /-- An observable that is almost everywhere strongly measurable with respect to the mixture is
@@ -260,7 +270,8 @@ theorem memLp_integral_bind [NormedSpace ℝ E] {p : ℝ≥0∞} (hp : 1 ≤ p) 
     rcases eq_or_ne p ∞ with rfl | hp_top
     · simp
     · exact sub_nonneg.2 (inv_le_one_of_one_le₀ (by simpa using ENNReal.toReal_mono hp_top hp))
-  exact memLp_iff.mpr <| (eLpNorm_integral_bind_le hp hK hmass).trans_lt
+  exact (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').mpr <|
+    (eLpNorm_integral_bind_le hp hK hmass).trans_lt
     (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg hexp ENNReal.coe_ne_top) hf.eLpNorm_lt_top)
 
 end MeasureTheory.Measure

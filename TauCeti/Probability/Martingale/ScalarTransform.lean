@@ -33,6 +33,14 @@ The new multiplier is constant on the whole space at every time after the initia
 of its values is a value of the original multiplier. If the initial multiplier is constant, the
 refinement starts from the trivial partition.
 
+The `Lᵖ` distance between two scalar transforms is bounded by the distances between their
+initial terms and transformed increments (`TauCeti.eLpNorm_scalarTransform_sub_le`), and one-split
+partitions are carried along measurable embeddings (`TauCeti.OneSplitPartitions.image`).
+
+`TauCeti.exists_scalarTransform_ae_eq_of_monotone` preserves scalar transforms under a monotone
+refinement of finitely many observation times. One assignment of old indices to refined steps
+works for all coefficient functions, including deterministic signs and phases.
+
 For filtrations by finite σ-algebras, testing an inequality for martingale transforms therefore
 reduces to martingales in which a single atom splits at each step, the multipliers after the
 initial one are constant scalars, and the initial multiplier is constant on the parts of the
@@ -94,7 +102,118 @@ theorem scalarTransform_eq_add_sum_Ico (v : ℕ → Ω → 𝕜) (f : ℕ → Ω
       scalarTransform v f a ω + ∑ j ∈ Finset.Ico a b, v (j + 1) ω • (f (j + 1) ω - f j ω) := by
   simp only [scalarTransform_apply, add_assoc, Finset.sum_range_add_sum_Ico _ hab]
 
+/-- The scalar transform commutes with precomposition by a map `e`. -/
+theorem scalarTransform_comp_apply {Ω' : Type*} (v : ℕ → Ω → 𝕜) (f : ℕ → Ω → E) (e : Ω' → Ω)
+    (n : ℕ) (x : Ω') :
+    scalarTransform (fun j ↦ v j ∘ e) (fun j ↦ f j ∘ e) n x = scalarTransform v f n (e x) := by
+  simp only [scalarTransform_apply, Function.comp_apply]
+
 end ScalarTransform
+
+section TimeRefinement
+
+variable [AddCommGroup E] [DistribSMul 𝕜 E] {m : MeasurableSpace Ω} {μ : Measure Ω}
+
+/-- A monotone refinement of finitely many observation times admits one assignment of old
+indices to new increments that preserves every scalar transform at the observation times.
+In particular, deterministic coefficients remain deterministic, and every new coefficient is an
+old one. The assignment is independent of the coefficients.
+
+Repeated observation times are allowed. The initial coefficient is repeated through `t 0`, so
+no condition on `t 0` or on the initial value is needed. No predictability assertion is made for
+arbitrary multiplier functions. -/
+theorem exists_scalarTransform_ae_eq_of_monotone {n : ℕ}
+    {t : Fin (n + 1) → ℕ} (ht : Monotone t) {f g : ℕ → Ω → E}
+    (hfg : ∀ j : Fin (n + 1), f j =ᵐ[μ] g (t j)) :
+    ∃ σ : ℕ → Fin (n + 1), ∀ v : ℕ → Ω → 𝕜, ∀ j : Fin (n + 1),
+      scalarTransform v f j =ᵐ[μ] scalarTransform (fun i => v (σ i)) g (t j) := by
+  classical
+  -- Assign an increment to the first observation at or after its time.
+  let idx (i : ℕ) : Fin (n + 1) := sInf {j | i ≤ t j}
+  have hfirst (i : ℕ) (hi : i ≤ t 0) : idx i = 0 :=
+    le_antisymm (sInf_le hi) (Fin.zero_le _)
+  have hblock (k : ℕ) (hk : k < n) (i : ℕ) (hki : t ⟨k, by omega⟩ < i)
+      (hik : i ≤ t ⟨k + 1, by omega⟩) : idx i = ⟨k + 1, by omega⟩ := by
+    refine le_antisymm (sInf_le hik) (le_sInf fun j hj => ?_)
+    have hkj : k < j := by
+      by_contra h
+      have hjk : j ≤ ⟨k, by omega⟩ := Nat.le_of_not_gt h
+      have := ht hjk
+      exact (not_lt_of_ge (hj.trans this)) hki
+    exact hkj
+  refine ⟨idx, fun v => ?_⟩
+  let w (i : ℕ) := v (idx i)
+  have hadd (a b : ℕ) (hab : a ≤ b) (c : Ω → 𝕜)
+      (hc : ∀ i ∈ Finset.Ico a b, w (i + 1) = c) (ω : Ω) :
+      scalarTransform w g b ω = scalarTransform w g a ω + c ω • (g b ω - g a ω) := by
+    have hs : (∑ i ∈ Finset.Ico a b, w (i + 1) ω • (g (i + 1) ω - g i ω)) =
+        c ω • (g b ω - g a ω) := by
+      calc
+        _ = ∑ i ∈ Finset.Ico a b, c ω • (g (i + 1) ω - g i ω) :=
+          Finset.sum_congr rfl (fun i hi => by rw [hc i hi])
+        _ = _ := by rw [← Finset.smul_sum, Finset.sum_Ico_sub (fun i => g i ω) hab]
+    rw [scalarTransform_eq_add_sum_Ico w g hab, hs]
+  have hzero (ω : Ω) : scalarTransform w g (t 0) ω = v 0 ω • g (t 0) ω := by
+    rw [hadd 0 (t 0) (Nat.zero_le _) (v 0) (fun i hi => by
+      simp only [w, hfirst (i + 1) (by have := Finset.mem_Ico.mp hi; omega), Fin.val_zero]),
+      scalarTransform_zero]
+    simp only [w, hfirst 0 (Nat.zero_le _), Fin.val_zero, ← smul_add, add_sub_cancel]
+  intro j
+  induction j using Fin.induction with
+  | zero =>
+    filter_upwards [hfg 0] with ω hω
+    simp only [Fin.val_zero] at hω
+    simpa only [Fin.val_zero, scalarTransform_zero, hω] using (hzero ω).symm
+  | succ j ih =>
+    filter_upwards [ih, hfg j.castSucc, hfg j.succ] with ω hω h₀ h₁
+    simp only [Fin.val_succ, Fin.val_castSucc] at *
+    rcases j with ⟨j, hj⟩
+    simp only [Fin.succ_mk, Fin.castSucc_mk] at *
+    have hle : t ⟨j, by omega⟩ ≤ t ⟨j + 1, by omega⟩ := ht (Nat.le_succ j)
+    have hc (i : ℕ) (hi : i ∈ Finset.Ico (t ⟨j, by omega⟩) (t ⟨j + 1, by omega⟩)) :
+        w (i + 1) = v (j + 1) := by
+      simp only [w, hblock j hj (i + 1)
+        (by have := Finset.mem_Ico.mp hi; omega)
+        (by have := Finset.mem_Ico.mp hi; omega), Fin.val_mk]
+    rw [scalarTransform_succ, hadd _ _ hle _ hc, hω, h₀, h₁]
+
+end TimeRefinement
+
+/-- The scalar transform vanishes at a point where every level of the process vanishes. -/
+theorem scalarTransform_apply_eq_zero [AddCommGroup E] [SMulZeroClass 𝕜 E] (v : ℕ → Ω → 𝕜)
+    {f : ℕ → Ω → E} {ω : Ω} (hf : ∀ k, f k ω = 0) (n : ℕ) : scalarTransform v f n ω = 0 := by
+  simp [scalarTransform_apply, hf]
+
+section Lp
+
+open scoped ENNReal
+
+variable [NormedAddCommGroup E] [SMul 𝕜 E] {m : MeasurableSpace Ω} {μ : Measure Ω} {p : ℝ≥0∞}
+
+/-- For `1 ≤ p`, the `Lᵖ` distance between two scalar transforms at time `n` is at most the
+distance between their initial terms plus the distances between their transformed increments up
+to time `n`. -/
+theorem eLpNorm_scalarTransform_sub_le (hp : 1 ≤ p) (v w : ℕ → Ω → 𝕜) (f g : ℕ → Ω → E) (n : ℕ) :
+    eLpNorm (scalarTransform v f n - scalarTransform w g n) p μ ≤
+      eLpNorm (v 0 • f 0 - w 0 • g 0) p μ + ∑ j ∈ Finset.range n,
+        eLpNorm (v (j + 1) • (f (j + 1) - f j) - w (j + 1) • (g (j + 1) - g j)) p μ := by
+  induction n with
+  | zero =>
+    have h : scalarTransform v f 0 - scalarTransform w g 0 = v 0 • f 0 - w 0 • g 0 := by
+      funext ω
+      simp
+    simp [h]
+  | succ n ih =>
+    have h : scalarTransform v f (n + 1) - scalarTransform w g (n + 1) =
+        (scalarTransform v f n - scalarTransform w g n) +
+          (v (n + 1) • (f (n + 1) - f n) - w (n + 1) • (g (n + 1) - g n)) := by
+      funext ω
+      simp only [Pi.sub_apply, Pi.add_apply, Pi.smul_apply', scalarTransform_succ]
+      abel
+    rw [h, Finset.sum_range_succ, ← add_assoc]
+    exact (eLpNorm_add_le hp).trans (add_le_add_left ih _)
+
+end Lp
 
 section OneSplit
 
@@ -110,6 +229,36 @@ structure OneSplitPartitions (s : Set Ω) (N : ℕ) (P : ℕ → Finset (Set Ω)
   existsUnique_mem : ∀ j ≤ N, ∀ ω ∈ s, ∃! A, A ∈ P j ∧ ω ∈ A
   card_succ : ∀ j < N, (P (j + 1)).card = (P j).card + 1
   exists_superset_of_mem : ∀ j < N, ∀ A ∈ P (j + 1), ∃ B ∈ P j, A ⊆ B
+
+/-- One-split partitions of `s` are carried by a measurable embedding `e` to one-split partitions
+of `e '' s`. -/
+theorem OneSplitPartitions.image {Ω' : Type*} [MeasurableSpace Ω'] [DecidableEq (Set Ω)]
+    {e : Ω' → Ω} (he : MeasurableEmbedding e) {s : Set Ω'} {N : ℕ} {P : ℕ → Finset (Set Ω')}
+    (hP : OneSplitPartitions s N P) :
+    OneSplitPartitions (e '' s) N fun j ↦ (P j).image (e '' ·) where
+  measurableSet_of_mem j hj A hA := by
+    obtain ⟨A', hA', rfl⟩ := Finset.mem_image.1 hA
+    exact he.measurableSet_image' (hP.measurableSet_of_mem j hj A' hA')
+  nonempty_of_mem j hj A hA := by
+    obtain ⟨A', hA', rfl⟩ := Finset.mem_image.1 hA
+    exact (hP.nonempty_of_mem j hj A' hA').image e
+  subset_of_mem j hj A hA := by
+    obtain ⟨A', hA', rfl⟩ := Finset.mem_image.1 hA
+    exact image_mono (hP.subset_of_mem j hj A' hA')
+  existsUnique_mem j hj ω hω := by
+    obtain ⟨x, hx, rfl⟩ := hω
+    obtain ⟨A, ⟨hA, hxA⟩, huniq⟩ := hP.existsUnique_mem j hj x hx
+    refine ⟨e '' A, ⟨Finset.mem_image_of_mem _ hA, mem_image_of_mem e hxA⟩, ?_⟩
+    rintro B ⟨hB, hxB⟩
+    obtain ⟨B', hB', rfl⟩ := Finset.mem_image.1 hB
+    rw [huniq B' ⟨hB', he.injective.mem_set_image.1 hxB⟩]
+  card_succ j hj := by
+    simp only [Finset.card_image_of_injective _ (image_injective.2 he.injective),
+      hP.card_succ j hj]
+  exists_superset_of_mem j hj A hA := by
+    obtain ⟨A', hA', rfl⟩ := Finset.mem_image.1 hA
+    obtain ⟨B, hB, hAB⟩ := hP.exists_superset_of_mem j hj A' hA'
+    exact ⟨e '' B, Finset.mem_image_of_mem _ hB, image_mono hAB⟩
 
 /-! ### Chains of splits between two finite partitions -/
 

@@ -196,7 +196,8 @@ theorem exists_contDiff_hasCompactSupport_eLpNorm_sub_add_eLpNorm_fourierInv_sub
       (f := fun _ ↦ (δ ^ finrank ℝ V)⁻¹)).contDiff_convolution_left (lsmul ℝ ℝ)
       (contDiff_const.smul (φ.contDiff_normed.comp (contDiff_const_smul _))) hv.locallyIntegrable
   have hwp : MemLp (𝓕⁻ w) p := by
-    have hd : MemLp (𝓕⁻ w - 𝓕⁻ v) p := memLp_iff.2
+    have hd : MemLp (𝓕⁻ w - 𝓕⁻ v) p :=
+      (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2
       (((le_add_self.trans_lt hδε).trans_le (min_le_right _ _)).trans ENNReal.one_lt_top)
     simpa using hd.add hvp
   -- Then cut off the frequencies of `w` with the bump function `χ = 𝓕 (𝓕⁻ χ)`, whose inverse
@@ -276,7 +277,8 @@ theorem exists_contDiff_hasCompactSupport_eLpNorm_sub_fourier_add_eLpNorm_fourie
   -- The joint distance to `g₀` is continuous on the Schwartz space.
   have hLp (q : ℝ≥0∞) [Fact (1 ≤ q)] (a : 𝓢(V, E)) :
       ‖SchwartzMap.toLpCLM ℂ E q volume a‖ₑ = eLpNorm a q volume :=
-    Lp.eNorm_toLp (a.memLp q volume)
+    by rw [SchwartzMap.toLpCLM_apply,
+      SchwartzMap.toLp_of_ne_zero _ (zero_lt_one.trans_le Fact.out).ne', Lp.eNorm_toLp]
   set F : 𝓢(V, E) → ℝ≥0∞ := fun g ↦
     eLpNorm ⇑((𝓕 g : 𝓢(V, E)) - 𝓕 g₀) 1 volume + eLpNorm ⇑(g - g₀) p volume
   have hF : Continuous F := by
@@ -319,7 +321,8 @@ theorem
   have hψi : Integrable ψ₀ := hψd.continuous.integrable_of_hasCompactSupport hψc
   have hψp : MemLp (𝓕⁻ ψ₀) p := by
     rw [← funext (hψc.toSchwartzMap_toFun hψd), ← SchwartzMap.fourierInv_coe]
-    exact (𝓕⁻ (hψc.toSchwartzMap hψd) : 𝓢(V, E)).memLp p volume
+    exact (𝓕⁻ (hψc.toSchwartzMap hψd) : 𝓢(V, E)).memLp p (zero_lt_one.trans_le Fact.out).ne'
+      volume
   -- Then remove its frequencies near zero with the bump function `χ = 𝓕 (𝓕⁻ χ)`, which equals
   -- one on the unit ball.
   let φ : ContDiffBump (0 : V) := ⟨1, 2, one_pos, one_lt_two⟩
