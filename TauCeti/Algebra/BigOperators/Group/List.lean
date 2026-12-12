@@ -8,9 +8,11 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Data.Fin.Tuple.Basic
+public import Mathlib.Data.List.Map2
 import Mathlib.Data.List.OfFn
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.List.TakeDrop
+import TauCeti.Data.List.Zip
 
 /-!
 # Products along lists in a noncommutative monoid
@@ -43,6 +45,8 @@ In a commutative group, the quotients of consecutive entries of a list `a :: l` 
 end point `b` telescope: their product is `b / a` (`List.prod_zipWith_div_append_singleton_cons`).
 Additively, the differences of consecutive entries sum to `b - a`
 (`List.sum_zipWith_sub_append_singleton_cons`).
+For a function along a nonempty list, `List.prod_consecutivePairs_div_eq_div` and
+`List.sum_consecutivePairs_sub_eq_sub` telescope between its `head?` and `getLast?` endpoints.
 
 The ordered product `b₀ ⋯ bₙ₋₁` of a tuple (`List.prod (List.ofFn b)`) is the product of the
 ordered products of its first `k` and its last `n - k` entries, and is unchanged when two adjacent
@@ -85,6 +89,8 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
 * `List.prod_zipWith_div_append_singleton_cons`, `List.sum_zipWith_sub_append_singleton_cons`:
   the quotients (differences) of consecutive entries of `a :: l`, closed up by `b`, have product
   `b / a` (sum `b - a`).
+* `List.prod_consecutivePairs_div_eq_div`, `List.sum_consecutivePairs_sub_eq_sub`: function
+  quotients (differences) along consecutive pairs telescope between the list's endpoints.
 * `List.prod_ofFn_mul_prod_ofFn`: the ordered product of a tuple splits after its first `k`
   entries.
 * `List.prod_ofFn_prod_ofFn_blocks`: the ordered product along a cut of a tuple into consecutive
@@ -281,6 +287,29 @@ theorem prod_zipWith_div_append_singleton_cons (a b : G) (l : List G) :
   | nil => simp
   | cons c l ih =>
     rw [cons_append, zipWith_cons_cons, prod_cons, ih c, mul_comm, div_mul_div_cancel]
+
+/-- The quotients of a function's values along consecutive pairs telescope to the quotient
+of its values at the last and first entries. -/
+@[to_additive
+  /-- The differences of a function's values along consecutive pairs telescope to the difference
+  between its values at the last and first entries. -/]
+theorem prod_consecutivePairs_div_eq_div {α : Type*} (f : α → G)
+    {l : List α} {a b : α} (ha : l.head? = some a) (hb : l.getLast? = some b) :
+    (l.consecutivePairs.map (fun e => f e.2 / f e.1)).prod = f b / f a := by
+  induction l generalizing a b with
+  | nil => simp at ha
+  | cons x l ih =>
+    have hxa : x = a := by simpa using ha
+    subst x
+    cases l with
+    | nil =>
+      have hab : a = b := by simpa using hb
+      subst b
+      simp [consecutivePairs]
+    | cons c t =>
+      have hlast : (c :: t).getLast? = some b := by simpa using hb
+      rw [consecutivePairs_cons_cons, map_cons, prod_cons,
+        ih (a := c) (b := b) (by simp) hlast, mul_comm, div_mul_div_cancel]
 
 end Telescope
 
