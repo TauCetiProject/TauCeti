@@ -6,20 +6,35 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+public import Mathlib.LinearAlgebra.Matrix.Notation
 
 /-!
 # Uniqueness of twisted Leibniz maps
 
 For two algebra maps φ and ψ, linear maps satisfying D(ab) = φ(a)D(b) + D(a)ψ(b)
 vanish on the unit and are determined by their values on any algebra-generating set.
-The coefficient ring may be a commutative semiring and the source a semiring.
+The coefficient ring may be a commutative semiring and the source and target may be semirings,
+provided addition in the target is left cancellative.
 -/
 
 public section
 
 namespace TauCeti
 variable {K A B : Type*} [CommSemiring K] [Semiring A] [Algebra K A]
-  [Ring B] [Algebra K B]
+  [Semiring B] [IsLeftCancelAdd B] [Algebra K B]
+
+omit [IsLeftCancelAdd B] in
+/-- The upper-right entry of a two-by-two matrix-valued algebra homomorphism satisfies the
+twisted Leibniz rule determined by its two diagonal algebra maps. The source and target algebras
+may differ, as may the two diagonal maps. -/
+theorem matrixEntry_twistedLeibniz (F : A →ₐ[K] Matrix (Fin 2) (Fin 2) B)
+    (φ ψ : A →ₐ[K] B) (hφ : ∀ a, F a 0 0 = φ a) (hψ : ∀ a, F a 1 1 = ψ a) (a c : A) :
+    ((Matrix.entryLinearMap K B 0 1) ∘ₗ F.toLinearMap) (a * c) =
+      φ a * ((Matrix.entryLinearMap K B 0 1) ∘ₗ F.toLinearMap) c +
+        ((Matrix.entryLinearMap K B 0 1) ∘ₗ F.toLinearMap) a * ψ c := by
+  simp only [LinearMap.comp_apply, Matrix.entryLinearMap_apply, AlgHom.toLinearMap_apply, map_mul,
+    Matrix.mul_apply, Fin.sum_univ_two]
+  rw [hφ, hψ]
 
 /-- A linear map satisfying a two-map Leibniz rule vanishes on the unit. -/
 theorem map_one_eq_zero_of_twistedLeibniz (φ ψ : A →ₐ[K] B) (D : A →ₗ[K] B)
