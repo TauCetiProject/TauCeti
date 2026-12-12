@@ -121,7 +121,7 @@ def modularFunctionFieldGLAction :
     intro F hF
     simp only [Set.mem_union, Set.mem_range, Set.mem_insert_iff, Set.mem_image] at hF
     rcases hF with ⟨c, rfl⟩ | rfl | ⟨a, -, rfl⟩ <;>
-      simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, RingAut.mul_apply]
+      simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingAut.mul_apply]
     · -- `det (γ δ) = det δ * det γ` in the commutative group of units, and the coefficient
       -- action is a homomorphism, so `γ δ` acts on constants by `det γ` and then by `det δ`.
       simp only [glActionAux_modularFunctionFieldConst]

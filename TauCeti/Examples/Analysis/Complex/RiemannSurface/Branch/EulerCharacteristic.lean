@@ -28,6 +28,11 @@ exponent `2`.
 * `f` has degree `2` and is ramified of index `2` at `0` and at `∞`, so `R(f) = 2`, and the
   branched-cover formula on the whole sphere reads `2 = 2 · 2 - 2`. The sign error
   `χ(X) = deg f · χ(Y) + R(f)` would read `2 = 2 · 2 + 2`.
+* Riemann–Hurwitz over the sphere in the shape `-2 deg f + R(f) = -χ(X) = 2 g - 2` of the
+  canonical-divisor formula
+  (`FiniteHolomorphicMap.neg_two_mul_degree_add_ramificationDegree_eq_neg_eulerChar`) reads
+  `-2 · 2 + 2 = -2` for the squaring map. Counting only one of the two ramification points `0` and
+  `∞` in `R(f)` would give `-2 · 2 + 1 = -3`.
 
 ## References
 
@@ -96,3 +101,14 @@ example : eulerChar (OnePoint ℂ) ≠
     degree (spherePow two_ne_zero) * eulerChar (OnePoint ℂ) +
       ramificationDegree (spherePow two_ne_zero) := by
   simp [eulerChar_onePoint, Complex.finrank_real_complex]
+
+-- Riemann–Hurwitz in the form `-2 deg f + R(f) = -χ(X)`
+-- (`FiniteHolomorphicMap.neg_two_mul_degree_add_ramificationDegree_eq_neg_eulerChar`) reads
+-- `-2 · 2 + 2 = -2` for the squaring map. Each of `0` and `∞` contributes `2 - 1 = 1` to `R(f)`,
+-- and counting only one of them gives `-3`.
+example :
+    -2 * (degree (spherePow two_ne_zero) : ℤ) +
+        ((localMultiplicity (spherePow two_ne_zero) ((0 : ℂ) : OnePoint ℂ) - 1 : ℕ) : ℤ) = -3 ∧
+    -2 * (degree (spherePow two_ne_zero) : ℤ) +
+        ((localMultiplicity (spherePow two_ne_zero) (∞ : OnePoint ℂ) - 1 : ℕ) : ℤ) = -3 := by
+  simp

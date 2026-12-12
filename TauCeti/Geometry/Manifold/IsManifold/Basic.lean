@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.Geometry.Manifold.IsManifold.Basic
 public import Mathlib.Geometry.Manifold.VectorField.Pullback
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 
 /-!
 # Basic facts about manifolds, tangent spaces, and smoothness exponents
@@ -129,6 +130,12 @@ instance isManifold_natCast_zero (I : ModelWithCorners 𝕜 E H) (M : Type*) [To
 @[simp]
 theorem finrank_tangentSpace (x : M) : Module.finrank 𝕜 (TangentSpace I x) = Module.finrank 𝕜 E :=
   (tangentSpaceCastModel I x).toLinearEquiv.finrank_eq
+
+/-- A finite basis of a tangent space has as many indices as the dimension of the model space. -/
+theorem _root_.Module.Basis.card_tangentSpace_eq_finrank_model {x : M} {ι : Type*} [Fintype ι]
+    (b : Module.Basis ι 𝕜 (TangentSpace I x)) :
+    Fintype.card ι = Module.finrank 𝕜 E :=
+  (Module.finrank_eq_card_basis b).symm.trans (TauCeti.finrank_tangentSpace x)
 
 /-- A sum indexed by `Fin (finrank 𝕜 (T_x M))`, such as a sum over the standard orthonormal basis
 of a tangent space, of terms of norm at most `A` has norm at most `n A`, with `n` the dimension of

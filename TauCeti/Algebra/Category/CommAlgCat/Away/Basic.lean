@@ -86,9 +86,8 @@ theorem isUnit_principalLocalizationMap_comp_apply {A B : CommAlgCat.{u} R} (f :
 map. -/
 @[simp]
 theorem map_principalLocalizationMap_hom {A : CommAlgCat.{u} R} (f : A) (J : Ideal A) :
-    J.map (principalLocalizationMap A f).hom = J.map (algebraMap A (Localization.Away f)) := by
-  rw [← Ideal.map_coe]
-  exact congrArg (Ideal.map · J) (RingHom.ext (principalLocalizationMap_hom_apply A f))
+    J.map (principalLocalizationMap A f).hom = J.map (algebraMap A (Localization.Away f)) :=
+  congrArg (Ideal.map · J) (RingHom.ext (principalLocalizationMap_hom_apply A f))
 
 /-- The map out of `A[1/f]` induced by an algebra map sending `f` to a unit. -/
 noncomputable def awayLift {A B : CommAlgCat.{u} R} (f : A) (g : A ⟶ B) (hg : IsUnit (g f)) :

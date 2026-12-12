@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.AntipodalPairs.ModTwo
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Leech.Minimum
+import TauCeti.LinearAlgebra.IntegralLattice.Isometry.ModTwo
 
 /-!
 # The coordinate frame of the Leech lattice
@@ -19,6 +20,10 @@ vector of norm `8` in that class is one of them: the minimum of `Λ` is `4`, so 
 are equal, opposite or orthogonal, and a vector orthogonal to every `4 eᵢ` is zero. The
 forty-eight vectors are the *coordinate frame* of `Λ`.
 
+The frame class is also the only nonzero class of `Λ / 2Λ` orthogonal to the Golay Construction B
+lattice `K`, the sublattice of index two of integer vectors of `Λ`: the image of `K` in the
+nonsingular space `Λ / 2Λ` is a hyperplane, and the frame vectors pair evenly with `K`.
+
 The isometries of `Λ` fixing the frame class are determined in
 `TauCeti.Sporadic.Co0.reductionHom_apply_leechFrameClass_eq_iff`.
 
@@ -28,6 +33,8 @@ The isometries of `Λ` fixing the frame class are determined in
 * `TauCeti.leechFrameClass`: their common class in `Λ / 2Λ`.
 * `TauCeti.mem_vectorsOfNorm_and_mk_eq_leechFrameClass_iff`: the vectors of norm `8` in the frame
   class are exactly the vectors `±4 eᵢ`.
+* `TauCeti.mk_eq_zero_or_eq_leechFrameClass_iff`: the vectors pairing evenly with the Golay
+  Construction B lattice are those representing the zero class or the frame class.
 
 ## References
 
@@ -142,5 +149,73 @@ theorem mem_vectorsOfNorm_and_mk_eq_leechFrameClass_iff {x : leechLattice} :
     · exact ⟨by rw [mem_vectorsOfNorm, Submodule.coe_neg, leechLattice.norm_neg,
           norm_leechFrameVector],
         by rw [Submodule.Quotient.mk_neg, QuotSMulTop.neg_eq_self, mk_leechFrameVector]⟩
+
+/-- Pairing with the frame vector `4 eᵢ` in the integral form reads off twice the coordinate
+`i`. -/
+theorem intCast_integralForm_leechFrameVector (i : Fin 24) (y : leechLattice) :
+    ((leechLattice.integralForm (leechFrameVector i) y : ℤ) : ℚ) = 2 * (y : Fin 24 → ℚ) i := by
+  rw [integralForm_cast, ← leechLattice.isSymm.eq, leechLattice_form_leechFrameVector_right]
+
+/-- The frame vectors pair evenly with the vectors of the Golay Construction B lattice, which are
+integer vectors. -/
+theorem even_integralForm_leechFrameVector (i : Fin 24) {y : leechLattice}
+    (hy : (y : Fin 24 → ℚ) ∈ constructionBLattice.carrier) :
+    Even (leechLattice.integralForm (leechFrameVector i) y) := by
+  obtain ⟨z, hz⟩ := ConstructionB.exists_intCast_eq_of_mem (constructionBLattice_carrier ▸ hy)
+  refine even_iff_two_dvd.mpr ⟨z i, Int.cast_injective (α := ℚ) ?_⟩
+  rw [intCast_integralForm_leechFrameVector, hz, Int.cast_mul, Int.cast_ofNat]
+
+/-- A vector of the Leech lattice `Λ` that pairs evenly with the Golay Construction B lattice and
+with the Leech shift pairs evenly with all of `Λ`, so it lies in `2Λ` by unimodularity. -/
+private theorem mk_eq_zero_of_forall_even {u : leechLattice}
+    (hu : ∀ y : leechLattice, (y : Fin 24 → ℚ) ∈ constructionBLattice.carrier →
+      Even (leechLattice.integralForm u y))
+    (hus : Even (leechLattice.integralForm u ⟨leechShift, leechShift_mem_leechLattice_carrier⟩)) :
+    (Submodule.Quotient.mk u : QuotSMulTop (2 : ℤ) leechLattice) = 0 := by
+  refine (nondegenerate_polarBilin_reduceModTwo_quadraticForm isEven_leechLattice
+    isUnimodular_leechLattice).1 _ fun d ↦ ?_
+  induction d using Submodule.Quotient.induction_on with
+  | _ y =>
+    rw [QuadraticMap.polarBilin_apply_apply, QuadraticForm.polar_reduceModTwo_mk,
+      polar_quadraticForm, ZMod.intCast_zmod_eq_zero_iff_dvd, Nat.cast_ofNat, ← even_iff_two_dvd]
+    rcases (mem_leechLattice_carrier_iff _).mp y.property with hy | hy
+    · exact hu y hy
+    · rw [← sub_add_cancel y ⟨leechShift, leechShift_mem_leechLattice_carrier⟩, map_add]
+      exact (hu _ hy).add hus
+
+/-- **The frame class is the only nonzero class orthogonal to the Golay Construction B lattice.**
+The class modulo `2Λ` of a vector `x` of the Leech lattice `Λ` is `0` or the frame class, the
+class of the vectors `4 eᵢ`, exactly when the pairings of `x` with the vectors of the Golay
+Construction B lattice, the integer vectors of `Λ`, are all even. -/
+theorem mk_eq_zero_or_eq_leechFrameClass_iff {x : leechLattice} :
+    (Submodule.Quotient.mk x : QuotSMulTop (2 : ℤ) leechLattice) = 0 ∨
+        (Submodule.Quotient.mk x : QuotSMulTop (2 : ℤ) leechLattice) = leechFrameClass ↔
+      ∀ y : leechLattice, (y : Fin 24 → ℚ) ∈ constructionBLattice.carrier →
+        Even (leechLattice.integralForm x y) := by
+  refine ⟨fun hx y hy ↦ ?_, fun h ↦ ?_⟩
+  · -- The parity of a pairing is the polar form of `Λ / 2Λ`, which only sees the class of `x`.
+    have hpolar (u : leechLattice) : Even (leechLattice.integralForm u y) ↔
+        QuadraticMap.polar (leechLattice.quadraticForm isEven_leechLattice).reduceModTwo
+          (Submodule.Quotient.mk u) (Submodule.Quotient.mk y) = 0 := by
+      rw [QuadraticForm.polar_reduceModTwo_mk, polar_quadraticForm,
+        ZMod.intCast_zmod_eq_zero_iff_dvd, Nat.cast_ofNat, even_iff_two_dvd]
+    rcases hx with hx | hx
+    · rw [hpolar, hx, QuadraticMap.polar_zero_left]
+    · rw [hpolar, hx, leechFrameClass_def, ← hpolar]
+      exact even_integralForm_leechFrameVector 0 hy
+  · -- The frame vector pairs to `-3` with the Leech shift.
+    have hframe : leechLattice.integralForm (leechFrameVector 0)
+        ⟨leechShift, leechShift_mem_leechLattice_carrier⟩ = -3 :=
+      Int.cast_injective (α := ℚ) (by rw [intCast_integralForm_leechFrameVector]; norm_num)
+    by_cases hxs : Even (leechLattice.integralForm x
+      ⟨leechShift, leechShift_mem_leechLattice_carrier⟩)
+    · exact .inl (mk_eq_zero_of_forall_even h hxs)
+    · refine .inr ?_
+      rw [leechFrameClass_def, ← sub_eq_zero, ← Submodule.Quotient.mk_sub]
+      refine mk_eq_zero_of_forall_even (fun y hy ↦ ?_) ?_
+      · rw [map_sub, LinearMap.sub_apply]
+        exact (h y hy).sub (even_integralForm_leechFrameVector 0 hy)
+      · rw [map_sub, LinearMap.sub_apply, hframe]
+        exact (Int.not_even_iff_odd.mp hxs).sub_odd (by decide)
 
 end TauCeti

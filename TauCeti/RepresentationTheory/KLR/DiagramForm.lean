@@ -272,7 +272,7 @@ theorem diagramForm_list_prod_list_prod (u v : List I) :
   have hw (w : List I) : extend (w.map (ι ℤ[T;T⁻¹])).prod = (w.map (ι ℤ⸨X⸩)).prod := by
     simp [map_list_prod, Function.comp_def]
   rw [diagramForm_apply, freePairingWithNorms_apply, ← freePairing_lift_ι_lift_ι, hw, hw,
-    freeHalfScale_list_prod, map_smul, LinearMap.smul_apply, smul_eq_mul]
+    diagScale_list_prod, map_smul, LinearMap.smul_apply, smul_eq_mul]
 
 /-- **Comparison with Lusztig's form.** On words, the form by counting diagrams is Lusztig's
 normalized form `B` for the bicharacter `q^(-(αᵢ, αⱼ))`, times the norm `(1 - q^(2dᵢ))⁻¹` of each

@@ -20,6 +20,12 @@ Bayes' formula for a measure given by a nonnegative density. The multiplication 
 not require the density to be strictly positive. The quotient form holds almost everywhere
 for the new measure when its restriction to the conditioning sigma-algebra is sigma-finite.
 Observables may have infinite expectation.
+On a sigma-finite sub-sigma-algebra, an `m`-measurable function is dominated by another in set
+integrals over the `m`-measurable sets exactly when it lies almost everywhere below the
+conditional expectation of the other
+(`TauCeti.MeasureTheory.ae_le_condLExp_iff_forall_setLIntegral_le`). This domination is preserved
+by truncating both functions at a constant level, and by countable suprema
+(`TauCeti.MeasureTheory.setLIntegral_iSup_le_of_forall_setLIntegral_le`).
 For a finite measure, the real conditional probability of a set agrees almost everywhere with
 the nonnegative conditional expectation of its indicator, and the lower integral of a measurable
 multiplier over a measurable set is its lower integral against that conditional probability.
@@ -27,6 +33,8 @@ multiplier over a measurable set is its lower integral against that conditional 
 The density-restriction identity identifies the conditional density on a sub-sigma-algebra.
 It allows weighted integral identities to be used before any integrability or cancellation
 argument, as needed for changes of probability measure.
+Testing against conditional expectations is symmetric: `∫ E[Y | m] Z = ∫ Y E[Z | m]`
+(`TauCeti.MeasureTheory.lintegral_condLExp_mul`).
 
 The construction uses Mathlib's `condLExp`, `ae_eq_condLExp` and `Measure.withDensity`.
 For the classical measure-change formula, see Karatzas and Shreve,
@@ -40,7 +48,10 @@ the averages on the level sets of `E[Z | m]`. Combined with Kolmogorov's inequal
 `TauCeti.lintegral_rpow_le_mul_rpow_mul_measure_univ_rpow`, a weak-type bound
 `P (A ∩ {φ > t}) ≤ t ^ (-p) ∫_A h` on conditioning sets gives
 `E[φ ^ s | m] ≤ p / (p - s) E[h | m] ^ (s / p)` for `0 ≤ s < p`
-(`TauCeti.MeasureTheory.condLExp_rpow_le_of_measure_lt_le`). For Banach-valued functions the
+(`TauCeti.MeasureTheory.condLExp_rpow_le_of_measure_lt_le`). Hölder's inequality on conditioning
+sets gives the conditional Jensen inequality `E[X | m] ≤ E[X ^ p | m] ^ (1 / p)` for `1 ≤ p`
+(`TauCeti.MeasureTheory.condLExp_le_rpow_condLExp_rpow`), so `E[· | m]` is a contraction on `Lᵖ`
+for `1 ≤ p ≤ ∞` (`TauCeti.MeasureTheory.eLpNorm_condLExp_le`). For Banach-valued functions the
 extended norm of the Bochner conditional expectation is at most the nonnegative conditional
 expectation of the extended norm (`TauCeti.MeasureTheory.eNorm_condExp_le`), and for `0 < δ ≤ 1`
 every `m`-measurable `y` satisfies
@@ -99,6 +110,15 @@ theorem lintegral_mul_condLExp (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
     _ = ∫⁻ ω, Z ω * G ω ∂P :=
       lintegral_withDensity_eq_lintegral_mul₀ hZ (hG.mono hm le_rfl).aemeasurable
     _ = _ := by simp_rw [mul_comm]
+
+/-- **Self-adjointness of the nonnegative conditional expectation.** For a.e. measurable `Y` and
+`Z`, `∫ E[Y | m] Z = ∫ Y E[Z | m]`, including infinite integrals. -/
+theorem lintegral_condLExp_mul (hm : m ≤ m₀) [SigmaFinite (P.trim hm)] {Y : Ω → ℝ≥0∞}
+    (hY : AEMeasurable[m₀] Y P) (hZ : AEMeasurable[m₀] Z P) :
+    ∫⁻ ω, P⁻[Y | m] ω * Z ω ∂P = ∫⁻ ω, Y ω * P⁻[Z | m] ω ∂P := by
+  rw [← lintegral_mul_condLExp hm hZ (measurable_condLExp m P Y)]
+  simp_rw [mul_comm (P⁻[Y | m] _), mul_comm (Y _)]
+  exact lintegral_mul_condLExp hm hY (measurable_condLExp m P Z)
 
 /-- The weighted integral identity also holds on every set in the conditioning
 sigma-algebra. -/
@@ -196,6 +216,64 @@ theorem condLExp_withDensity (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
     (withDensity_absolutelyContinuous P Z).ae_le (ae_of_ae_trim hm htop)] with ω hmul hzero hfinite
   exact (ENNReal.eq_div_iff hzero hfinite).2 hmul
 
+/-- **Domination by a conditional expectation.** On a sigma-finite sub-sigma-algebra, an
+`m`-measurable `X` lies almost everywhere below `E[Y | m]` exactly when it is dominated by `Y` in
+set integrals over the `m`-measurable sets: `∫_s X ≤ ∫_s Y`. -/
+theorem ae_le_condLExp_iff_forall_setLIntegral_le (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
+    {Y : Ω → ℝ≥0∞} (hX : Measurable[m] X) :
+    X ≤ᵐ[P] P⁻[Y | m] ↔
+      ∀ s, MeasurableSet[m] s → ∫⁻ ω in s, X ω ∂P ≤ ∫⁻ ω in s, Y ω ∂P := by
+  refine ⟨fun h s hs ↦ ?_, fun hXY ↦ ?_⟩
+  · rw [← setLIntegral_condLExp hm P Y hs]
+    exact lintegral_mono_ae (ae_restrict_of_ae h)
+  · refine ae_le_of_ae_le_trim (hm := hm) (ae_le_of_forall_setLIntegral_le_of_sigmaFinite hX
+      fun t ht _ ↦ ?_)
+    rw [setLIntegral_trim hm hX ht, setLIntegral_condLExp_trim hm P Y ht]
+    exact hXY t ht
+
+/-- **Suprema preserve domination in set integrals.** On a sigma-finite sub-sigma-algebra, let
+`X i` and `Y i` be countable families of functions, each `X i` being `m`-measurable and dominated
+by `Y i` in set integrals over the `m`-measurable sets. Then `⨆ i, X i` is dominated by
+`⨆ i, Y i` in the same sense. For instance, the supremum of countably many nonnegative
+submartingales is dominated by its value at a later time, as Doob's inequalities require. -/
+theorem setLIntegral_iSup_le_of_forall_setLIntegral_le {ι : Type*} [Countable ι] (hm : m ≤ m₀)
+    [SigmaFinite (P.trim hm)] {X Y : ι → Ω → ℝ≥0∞} (hX : ∀ i, Measurable[m] (X i))
+    (hXY : ∀ i s, MeasurableSet[m] s → ∫⁻ ω in s, X i ω ∂P ≤ ∫⁻ ω in s, Y i ω ∂P)
+    {s : Set Ω} (hs : MeasurableSet[m] s) :
+    ∫⁻ ω in s, ⨆ i, X i ω ∂P ≤ ∫⁻ ω in s, ⨆ i, Y i ω ∂P := by
+  have h : ∀ᵐ ω ∂P, ∀ i, X i ω ≤ P⁻[fun ω ↦ ⨆ i, Y i ω | m] ω := ae_all_iff.2 fun i ↦
+    ((ae_le_condLExp_iff_forall_setLIntegral_le hm (hX i)).2 (hXY i)).trans
+      (condLExp_mono (.of_forall fun ω ↦ le_iSup (fun i ↦ Y i ω) i))
+  calc ∫⁻ ω in s, ⨆ i, X i ω ∂P ≤ ∫⁻ ω in s, P⁻[fun ω ↦ ⨆ i, Y i ω | m] ω ∂P :=
+        lintegral_mono_ae (ae_restrict_of_ae (h.mono fun _ hω ↦ iSup_le hω))
+    _ = ∫⁻ ω in s, ⨆ i, Y i ω ∂P := setLIntegral_condLExp hm P _ hs
+
+/-- On a sigma-finite sub-sigma-algebra, domination in set integrals survives truncation at a
+constant. If `X` is `m`-measurable and `∫_s X ≤ ∫_s Y` for every `m`-measurable set `s`, then
+`∫_s (X - c) ≤ ∫_s (Y - c)` for every such `s` and every `c`, with truncated subtraction.
+
+Sigma-finiteness is needed: for the trivial sigma-algebra under a measure of infinite mass, the
+constants `X = 2` and `Y = 1` satisfy the hypothesis, while `X - 1` has infinite integral and
+`Y - 1` vanishes. -/
+theorem setLIntegral_tsub_le_of_forall_setLIntegral_le (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
+    {Y : Ω → ℝ≥0∞} (hX : Measurable[m] X)
+    (hXY : ∀ s, MeasurableSet[m] s → ∫⁻ ω in s, X ω ∂P ≤ ∫⁻ ω in s, Y ω ∂P) (c : ℝ≥0∞)
+    {s : Set Ω} (hs : MeasurableSet[m] s) :
+    ∫⁻ ω in s, (X ω - c) ∂P ≤ ∫⁻ ω in s, (Y ω - c) ∂P := by
+  -- `X` lies below the conditional expectation of `Y`, which lies below that of `Y - c` plus `c`.
+  have hXle : X ≤ᵐ[P] P⁻[Y | m] := (ae_le_condLExp_iff_forall_setLIntegral_le hm hX).2 hXY
+  have hmono : P⁻[Y | m] ≤ᵐ[P] P⁻[(fun ω ↦ Y ω - c) + fun _ ↦ c | m] :=
+    condLExp_mono (Filter.Eventually.of_forall fun ω ↦ le_tsub_add)
+  have hadd := condLExp_add_right (mΩ := m) (P := P) (fun ω ↦ Y ω - c)
+    (aemeasurable_const (b := c) (μ := P))
+  rw [condLExp_const hm P c] at hadd
+  calc ∫⁻ ω in s, (X ω - c) ∂P ≤ ∫⁻ ω in s, P⁻[fun ω ↦ Y ω - c | m] ω ∂P := by
+        refine lintegral_mono_ae (ae_restrict_of_ae ?_)
+        filter_upwards [hXle, hmono, hadd] with ω h₁ h₂ h₃
+        rw [h₃] at h₂
+        exact tsub_le_iff_right.2 (h₁.trans h₂)
+    _ = ∫⁻ ω in s, (Y ω - c) ∂P := setLIntegral_condLExp hm P _ hs
+
 /-- **A localized conditional bound from set integrals.** On a conditioning set `S`, a bound
 `∫_A X ≤ b P(A)` on the sets `A ⊆ S` of the conditioning sigma-algebra of finite measure bounds
 the conditional expectation of `X` by `b` almost everywhere on `S`. -/
@@ -270,6 +348,49 @@ theorem condLExp_le_mul_condLExp_rpow_of_setLIntegral_le {r : ℝ} (hr : 0 ≤ r
   obtain ⟨u, hu, hsub⟩ := exists_Ico_subset_of_mem_nhds (hopen.mem_nhds hlt) ⟨∞, hZ.lt_top⟩
   obtain ⟨q, -, hzq, hqu⟩ := ENNReal.lt_iff_exists_rat_btwn.1 hu
   exact (hsub ⟨hzq.le, hqu⟩).not_ge (hq q hzq.le)
+
+/-- **Conditional Jensen inequality for powers.** For `1 ≤ p`,
+`E[X | m] ≤ E[X ^ p | m] ^ (1 / p)` almost everywhere. On each conditioning set `A` of finite
+measure Hölder's inequality gives `∫_A X ≤ (∫_A X ^ p) ^ (1 / p) P(A) ^ (1 - 1 / p)`, and
+`TauCeti.MeasureTheory.condLExp_le_mul_condLExp_rpow_of_setLIntegral_le` turns these bounds into
+the conditional one. -/
+theorem condLExp_le_rpow_condLExp_rpow (hX : AEMeasurable[m₀] X P) {p : ℝ} (hp : 1 ≤ p) :
+    P⁻[X | m] ≤ᵐ[P] fun ω ↦ P⁻[fun ω ↦ X ω ^ p | m] ω ^ p⁻¹ := by
+  have hp0 : 0 < p := zero_lt_one.trans_le hp
+  simpa using condLExp_le_mul_condLExp_rpow_of_setLIntegral_le (m := m) (X := X)
+    (Z := fun ω ↦ X ω ^ p) (inv_nonneg.2 hp0.le) 1 fun A _ _ ↦ by
+    have hXA := hX.restrict (s := A).aestronglyMeasurable
+    have h := eLpNorm_le_eLpNorm_mul_rpow_measure_univ (p := 1) (q := .ofReal p)
+      (ENNReal.one_le_ofReal.2 hp) hXA
+    rw [eLpNorm_one_eq_lintegral_eNorm hXA, eLpNorm_eq_lintegral_rpow_eNorm_toReal
+      (by simpa using hp0) ENNReal.ofReal_ne_top hXA, Measure.restrict_apply_univ,
+      ENNReal.toReal_ofReal hp0.le] at h
+    simpa [one_div] using h
+
+/-- **The nonnegative conditional expectation is a contraction on `Lᵖ`** for `1 ≤ p ≤ ∞`:
+`‖E[X | m]‖ₚ ≤ ‖X‖ₚ`, including infinite norms. For finite `p` this integrates the conditional
+Jensen inequality `TauCeti.MeasureTheory.condLExp_le_rpow_condLExp_rpow`; for `p = ∞` the
+conditional expectation of `X` is at most that of the constant `‖X‖_∞`. -/
+theorem eLpNorm_condLExp_le (hm : m ≤ m₀) [SigmaFinite (P.trim hm)] (hX : AEMeasurable[m₀] X P)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) : eLpNorm P⁻[X | m] p P ≤ eLpNorm X p P := by
+  have hE := (measurable_condLExp' m P X).aestronglyMeasurable (μ := P)
+  rcases eq_or_ne p ∞ with rfl | hp_top
+  · rw [eLpNorm_exponent_top hE, eLpNorm_exponent_top hX.aestronglyMeasurable]
+    refine essSup_le_of_ae_le _ ?_
+    filter_upwards [condLExp_mono (mΩ := m) (ae_le_eLpNormEssSup (f := X) (μ := P))] with ω hω
+    simpa [condLExp_const hm] using hω
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have hp1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp_top hp
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top hE,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top hX.aestronglyMeasurable]
+  gcongr ?_ ^ _
+  simp only [eNorm_eq_self]
+  calc ∫⁻ ω, P⁻[X | m] ω ^ p.toReal ∂P
+      ≤ ∫⁻ ω, P⁻[fun ω ↦ X ω ^ p.toReal | m] ω ∂P := by
+        refine lintegral_mono_ae ?_
+        filter_upwards [condLExp_le_rpow_condLExp_rpow (m := m) hX hp1] with ω hω
+        grw [hω, ← ENNReal.rpow_mul, inv_mul_cancel₀ (by positivity), ENNReal.rpow_one]
+    _ = _ := lintegral_condLExp hm P _
 
 /-- **Conditional Jensen inequality for the extended norm.** The extended norm of the Bochner
 conditional expectation is at most the nonnegative conditional expectation of the extended norm.

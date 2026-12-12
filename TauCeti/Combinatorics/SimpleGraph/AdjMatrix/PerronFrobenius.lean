@@ -31,6 +31,8 @@ vertices with `m` edges that is not regular has `k_min < 2m/n < θ₁ < k_max`.
   eigenvector.
 * `SimpleGraph.Connected.eigenvalue_eq_of_nonneg`: for a connected graph, a nonzero nonnegative
   eigenvector belongs to `θ₁` and is positive.
+* `SimpleGraph.Connected.largestEigenvalue_eq_of_pos`: for a connected graph, an eigenvector with
+  positive entries belongs to `θ₁`.
 * `SimpleGraph.Connected.perronFrobenius`: for a connected graph, `θ₁` has multiplicity `1` in
   the adjacency spectrum and a positive eigenvector.
 * `SimpleGraph.Connected.largestEigenvalue_eq_maxDegree_iff`: for a connected graph, `θ₁` equals
@@ -121,6 +123,13 @@ theorem Connected.eigenvalue_eq_of_nonneg [Nonempty V] (hG : G.Connected) {v : V
     exact ⟨(hA.eq_of_mulVec_eq_smul_of_nonneg hu hAu hv hv0 h).trans
       (hA.eq_of_mulVec_eq_smul_of_nonneg hu hAu hw hw0 hAw).symm,
       hA.pos_of_mulVec_eq_smul hv hv0 h⟩
+
+/-- **Positive eigenvectors of a connected graph.** If `G` is connected, an eigenvector of the
+adjacency matrix with strictly positive entries belongs to the largest eigenvalue `θ₁`. -/
+theorem Connected.largestEigenvalue_eq_of_pos [Nonempty V] (hG : G.Connected) {v : V → ℝ}
+    (hv : ∀ x, 0 < v x) {θ : ℝ} (h : G.adjMatrix ℝ *ᵥ v = θ • v) : G.largestEigenvalue = θ :=
+  (hG.eigenvalue_eq_of_nonneg (fun x ↦ (hv x).le)
+    (fun h0 ↦ (hv (Classical.arbitrary V)).ne' (congrFun h0 _)) h).1.symm
 
 /-- **Perron–Frobenius for connected graphs.** If `G` is connected, the largest adjacency
 eigenvalue `θ₁` is a simple eigenvalue, of multiplicity `1` in the adjacency spectrum, with an

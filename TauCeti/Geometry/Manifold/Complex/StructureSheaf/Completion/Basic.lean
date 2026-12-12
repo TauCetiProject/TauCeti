@@ -189,7 +189,7 @@ theorem taylorSeries_holomorphicLinearCoordinateGerm_basisFun (i : ι) :
   ext α
   refine (coeff_taylorSeries (α := α)
     (OpenPartialHomeomorph.toFilterGerm_holomorphicLinearCoordinateGerm _ _ _ _ _ le_rfl)).trans ?_
-  rw [← h, mvTaylorCoeff_prod_sub_pow, coeff_X, ← Finsupp.single_eq_pi_single]
+  rw [← h, mvTaylorCoeff_prod_sub_pow, coeff_X, ← Finsupp.coe_single]
   simp only [DFunLike.coe_fn_eq]
 
 /-- The centred coordinate germs `y ↦ y i - x i` generate the maximal ideal of the stalk at `x`. -/

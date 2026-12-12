@@ -811,6 +811,32 @@ theorem norm_refl {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] {θ : �
       _ = ‖toSum u‖ := by simp [x, norm_refl_sumSpaceEmbed]
   · simp [eq_zero_of_notMem hθ u]
 
+/-- For `0 ≤ θ ≤ 1`, the complex interpolation space of the couple `(X, X)` is `X` itself:
+`[X, X]_θ ≃ₗᵢ[ℂ] X`, sending `u` to the element of `X` that it represents
+(`ComplexMethodSpace.reflEquiv_apply`). -/
+def reflEquiv {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] {θ : ℝ}
+    (hθ : θ ∈ Icc 0 1) : (refl ℂ X).ComplexMethodSpace θ ≃ₗᵢ[ℂ] X :=
+  LinearIsometryEquiv.ofSurjective
+    { toLinearMap := ((refl ℂ X).sumSpaceEmbed.comp toSum :
+        (refl ℂ X).ComplexMethodSpace θ →L[ℂ] X).toLinearMap
+      norm_map' := fun u => by simp [norm_refl_sumSpaceEmbed, ← norm_refl] }
+    fun x => ⟨ofInter θ ⟨(x, x), by simp⟩, by simp [toSum_ofInter hθ]⟩
+
+@[simp]
+theorem reflEquiv_apply {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] {θ : ℝ}
+    (hθ : θ ∈ Icc 0 1) (u : (refl ℂ X).ComplexMethodSpace θ) :
+    reflEquiv hθ u = (refl ℂ X).sumSpaceEmbed (toSum u) :=
+  (rfl)
+
+/-- The inverse of `ComplexMethodSpace.reflEquiv` sends `x` to the class of `x` in the sum space. -/
+@[simp]
+theorem toSum_reflEquiv_symm_apply {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] {θ : ℝ}
+    (hθ : θ ∈ Icc 0 1) (x : X) :
+    toSum ((reflEquiv hθ).symm x) = (refl ℂ X).fstToSum x :=
+  (refl ℂ X).sumSpace_ext (by
+    rw [← reflEquiv_apply hθ, LinearIsometryEquiv.apply_symm_apply]
+    simp)
+
 end ComplexMethodSpace
 
 end Inter

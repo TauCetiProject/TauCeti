@@ -159,8 +159,8 @@ private theorem exists_matchingOfPerm_eq {M : G.Subgraph} (hM : M.IsMatching) :
 variable [Fintype V] [DecidableEq V]
 
 /-- A permutation running along a matching moves twice as many points as the matching has edges. -/
-private theorem card_support_of_isMatchingPerm {σ : Perm V} (hσ : IsMatchingPerm G σ) :
-    #σ.support = 2 * (matchingOfPerm G σ).edgeSet.ncard := by
+private theorem card_supportFinset_of_isMatchingPerm {σ : Perm V} (hσ : IsMatchingPerm G σ) :
+    #σ.supportFinset = 2 * (matchingOfPerm G σ).edgeSet.ncard := by
   rw [← (isMatching_matchingOfPerm hσ).ncard_verts, ← Set.ncard_coe_finset]
   congr 1
   ext i
@@ -170,11 +170,11 @@ private theorem card_support_of_isMatchingPerm {σ : Perm V} (hσ : IsMatchingPe
 moved by `σ` is `-1`, is `sign σ (-1)^m x^(n - m)`, where `σ` moves `m` points. -/
 private theorem sign_smul_prod_ite (σ : Perm V) :
     sign σ • ∏ i, (if σ i = i then (X : ℤ[X]) else -1) =
-      C ((sign σ : ℤ) * (-1) ^ #σ.support) * X ^ (Fintype.card V - #σ.support) := by
-  have hsupp : ({i | ¬σ i = i} : Finset V) = σ.support := by
+      C ((sign σ : ℤ) * (-1) ^ #σ.supportFinset) * X ^ (Fintype.card V - #σ.supportFinset) := by
+  have hsupp : ({i | ¬σ i = i} : Finset V) = σ.supportFinset := by
     ext i
     simp
-  have hfix : #({i | σ i = i} : Finset V) = Fintype.card V - #σ.support := by
+  have hfix : #({i | σ i = i} : Finset V) = Fintype.card V - #σ.supportFinset := by
     have := card_filter_add_card_filter_not (s := univ) fun i ↦ σ i = i
     rw [card_univ, hsupp] at this
     omega
@@ -189,8 +189,8 @@ private theorem sign_smul_prod_of_isMatchingPerm {σ : Perm V} (hσ : IsMatching
       C ((-1) ^ (matchingOfPerm G σ).edgeSet.ncard) *
         X ^ (Fintype.card V - 2 * (matchingOfPerm G σ).edgeSet.ncard) := by
   set k := (matchingOfPerm G σ).edgeSet.ncard
-  have hk : #σ.support = 2 * k := card_support_of_isMatchingPerm hσ
-  have hle : 2 * k ≤ Fintype.card V := hk ▸ σ.support.card_le_univ
+  have hk : #σ.supportFinset = 2 * k := card_supportFinset_of_isMatchingPerm hσ
+  have hle : 2 * k ≤ Fintype.card V := hk ▸ σ.supportFinset.card_le_univ
   have hsq : σ ^ 2 = 1 := by
     ext i
     rw [sq, Perm.mul_apply, hσ.apply_apply, Perm.one_apply]
@@ -373,10 +373,10 @@ omit [DecidableRel G.Adj] in
 /-- If `σ` sends every moved point to a neighbour without running along a matching, and no such
 permutation moves fewer points, then `σ` is a cycle: the cycle of `σ` through a point `i` with
 `σ (σ i) ≠ i` is again such a permutation, and it moves no point that `σ` fixes. -/
-private theorem isCycle_of_forall_card_support_le {σ : Perm V}
+private theorem isCycle_of_forall_card_supportFinset_le {σ : Perm V}
     (hadj : ∀ i, σ i ≠ i → G.Adj (σ i) i) (hσ : ¬IsMatchingPerm G σ)
     (hmin : ∀ τ : Perm V, (∀ i, τ i ≠ i → G.Adj (τ i) i) → ¬IsMatchingPerm G τ →
-      #σ.support ≤ #τ.support) : σ.IsCycle := by
+      #σ.supportFinset ≤ #τ.supportFinset) : σ.IsCycle := by
   obtain ⟨i, hi, hne⟩ : ∃ i, σ i ≠ i ∧ σ (σ i) ≠ i := by
     by_contra! h
     exact hσ fun j hj ↦ ⟨hadj j hj, h j hj⟩
@@ -387,12 +387,12 @@ private theorem isCycle_of_forall_card_support_le {σ : Perm V}
     · exact absurd rfl hj
   have hc : ¬IsMatchingPerm G (σ.cycleOf i) := fun h ↦ hne <| by
     simpa only [cycleOf_apply_self, cycleOf_apply_apply_self] using h.apply_apply i
-  have hsupp : (σ.cycleOf i).support = σ.support :=
-    eq_of_subset_of_card_le (support_cycleOf_le σ i) (hmin _ hc_adj hc)
+  have hsupp : (σ.cycleOf i).supportFinset = σ.supportFinset :=
+    eq_of_subset_of_card_le (supportFinset_cycleOf_le σ i) (hmin _ hc_adj hc)
   have hcσ : σ.cycleOf i = σ := by
     ext j
     by_cases hj : σ.cycleOf i j = j
-    · rw [hj, eq_comm, ← notMem_support, ← hsupp, notMem_support, hj]
+    · rw [hj, eq_comm, ← notMem_supportFinset_iff, ← hsupp, notMem_supportFinset_iff, hj]
     · rw [cycleOf_apply] at hj ⊢
       split_ifs at hj ⊢
       · rfl
@@ -419,20 +419,20 @@ theorem charpoly_adjMatrix_ne_matchingPolynomial (hG : ¬G.IsAcyclic) :
     push Not at hG
     obtain ⟨σ, hadj, hinv⟩ := hG
     exact ⟨σ, mem_filter.2 ⟨mem_univ _, fun i hi ↦ (hadj i hi).symm, fun h ↦ hinv h.apply_apply⟩⟩
-  obtain ⟨τ, hτ, hmin⟩ := S.exists_min_image (fun σ ↦ #σ.support) ⟨σ₀, hσ₀⟩
-  -- With `k = #τ.support`, every permutation in `S` moving `k` points is a cycle, with term
+  obtain ⟨τ, hτ, hmin⟩ := S.exists_min_image (fun σ ↦ #σ.supportFinset) ⟨σ₀, hσ₀⟩
+  -- With `k = #τ.supportFinset`, every permutation in `S` moving `k` points is a cycle, with term
   -- `-x^(n - k)`; the others move more points and contribute nothing to the coefficient of
   -- `x^(n - k)`.
   have hcoeff : (∑ σ ∈ S, sign σ • ∏ i, (if σ i = i then (X : ℤ[X]) else -1)).coeff
-      (Fintype.card V - #τ.support) = -#{σ ∈ S | #σ.support = #τ.support} := by
+      (Fintype.card V - #τ.supportFinset) = -#{σ ∈ S | #σ.supportFinset = #τ.supportFinset} := by
     simp_rw [finsetSum_coeff, sign_smul_prod_ite, coeff_C_mul_X_pow, card_filter, Nat.cast_sum,
       ← sum_neg_distrib]
     refine sum_congr rfl fun σ hσ ↦ ?_
-    have hle : #τ.support ≤ #σ.support := hmin σ hσ
-    have hn : #σ.support ≤ Fintype.card V := card_le_univ _
-    by_cases h : #σ.support = #τ.support
-    · have hcyc := isCycle_of_forall_card_support_le (mem_filter.1 hσ).2.1 (mem_filter.1 hσ).2.2
-        fun ρ h₁ h₂ ↦ h ▸ hmin ρ (mem_filter.2 ⟨mem_univ _, h₁, h₂⟩)
+    have hle : #τ.supportFinset ≤ #σ.supportFinset := hmin σ hσ
+    have hn : #σ.supportFinset ≤ Fintype.card V := card_le_univ _
+    by_cases h : #σ.supportFinset = #τ.supportFinset
+    · have hcyc := isCycle_of_forall_card_supportFinset_le (mem_filter.1 hσ).2.1
+        (mem_filter.1 hσ).2.2 fun ρ h₁ h₂ ↦ h ▸ hmin ρ (mem_filter.2 ⟨mem_univ _, h₁, h₂⟩)
       rw [ite_eq_left (by omega), ite_eq_left h, hcyc.sign]
       push_cast
       rw [neg_mul, ← mul_pow]
@@ -440,7 +440,7 @@ theorem charpoly_adjMatrix_ne_matchingPolynomial (hG : ¬G.IsAcyclic) :
     · rw [ite_eq_right (by omega), ite_eq_right h]
       simp
   intro heq
-  have h0 := congrArg (fun p : ℤ[X] ↦ p.coeff (Fintype.card V - #τ.support)) hdiff
+  have h0 := congrArg (fun p : ℤ[X] ↦ p.coeff (Fintype.card V - #τ.supportFinset)) hdiff
   simp only [heq, sub_self, coeff_zero, hcoeff, zero_eq_neg, Nat.cast_eq_zero] at h0
   rw [card_eq_zero, filter_eq_empty_iff] at h0
   exact h0 hτ rfl

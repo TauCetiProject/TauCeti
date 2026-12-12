@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RingTheory.Semisimple.Multiplicity
 public import TauCeti.RingTheory.Semisimple.Trace.Basic
+import TauCeti.RingTheory.Semisimple.HomDimension
 -- Non-public: used only inside the proofs about the image of `k[G]`.
 import TauCeti.RingTheory.SimpleModule.Basic
 import TauCeti.RingTheory.SimpleModule.Subalgebra
@@ -54,6 +55,8 @@ dimension.
 * `Representation.isSemisimpleRepresentation_of_isSemisimpleRing_range_asAlgebraHom` and
   `Representation.isSemisimpleRing_range_asAlgebraHom`: a representation is semisimple when the
   image of `k[G]` is a semisimple ring, and conversely in finite dimension.
+* `Representation.finrank_intertwiningMap_comm_of_isSemisimpleRepresentation`: intertwining-space
+  dimension is symmetric for finite-dimensional semisimple representations.
 * `Representation.nonempty_equiv_of_finrank_intertwiningMap_eq`: over any field, two
   finite-dimensional semisimple representations are equivalent when every irreducible
   subrepresentation of either has intertwiner spaces of the same dimension into both.
@@ -160,6 +163,18 @@ theorem isSemisimpleRing_range_asAlgebraHom_iff (ρ : Representation k G V)
     IsSemisimpleRing ρ.asAlgebraHom.range ↔ ρ.IsSemisimpleRepresentation :=
   ⟨fun _ ↦ isSemisimpleRepresentation_of_isSemisimpleRing_range_asAlgebraHom ρ,
     fun _ ↦ isSemisimpleRing_range_asAlgebraHom ρ⟩
+
+/-- The spaces of intertwining maps in the two directions between finite-dimensional semisimple
+representations have equal dimension. The monoid need not be finite. -/
+theorem finrank_intertwiningMap_comm_of_isSemisimpleRepresentation
+    [FiniteDimensional k V] [FiniteDimensional k W] (ρ : Representation k G V)
+    (σ : Representation k G W) [ρ.IsSemisimpleRepresentation] [σ.IsSemisimpleRepresentation] :
+    Module.finrank k (IntertwiningMap ρ σ) = Module.finrank k (IntertwiningMap σ ρ) := by
+  have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp ‹_›
+  have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule σ).mp ‹_›
+  rw [(IntertwiningMap.equivLinearMapAsModule ρ σ).finrank_eq,
+    (IntertwiningMap.equivLinearMapAsModule σ ρ).finrank_eq]
+  exact TauCeti.finrank_linearMap_comm_of_isSemisimpleModule ρ.asModule σ.asModule
 
 /-- **Semisimple representations are determined by intertwiner dimensions.** Two
 finite-dimensional semisimple representations `ρ` and `σ` of a monoid over a field are equivalent

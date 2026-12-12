@@ -1,0 +1,151 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
+-/
+module
+
+public import Mathlib.Topology.Semicontinuity.Defs
+public import TauCeti.Geometry.Manifold.Riemannian.ParametricArea.Filling
+public import TauCeti.Geometry.Sphere.Circle
+public import TauCeti.Topology.MappingSpace.FreeLoop
+import Mathlib.Topology.Semicontinuity.Basic
+
+/-!
+# Filling width of free-loop families
+
+The width of a continuous family of nullhomotopic free loops is the supremum of the
+disk filling areas of its loops. The class width is the infimum of the widths of
+all continuous families freely homotopic to it. With the extended nonnegative
+reals, the definitions include loops or families without a finite filling bound.
+
+## References
+
+* J. Morgan and G. Tian, *Ricci Flow and the Poincaré Conjecture*, Definition 18.17.
+* [LeanEval Poincaré submissions](https://github.com/frenzymath/lean-eval-submissions).
+* [Poincaré conjecture formalization](https://github.com/frenzymath/PoincareConjecture).
+-/
+
+public noncomputable section
+
+open Bundle Function Manifold
+open scoped ENNReal Manifold Topology
+
+namespace TauCeti
+
+variable {E H M P Q : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [PseudoEMetricSpace M] [ChartedSpace H M]
+  [TopologicalSpace P] [TopologicalSpace Q]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+
+variable (I) in
+/-- The supremum of the filling areas of the loops in a continuous null-loop family. -/
+def familyFillingWidth (F : C(P, contractibleLoops M)) : ℝ≥0∞ :=
+  ⨆ p, fillingArea I ((F p).val ∘ EuclideanSpace.sphereHomeomorphCircle)
+
+/-- The family width as the supremum of the filling areas of its parametrized loops. -/
+theorem familyFillingWidth_eq_iSup (F : C(P, contractibleLoops M)) :
+    familyFillingWidth I F =
+      ⨆ p, fillingArea I ((F p).val ∘ EuclideanSpace.sphereHomeomorphCircle) :=
+  (rfl)
+
+/-- A family has width at most `a` exactly when every loop has filling area at most `a`. -/
+theorem familyFillingWidth_le_iff {F : C(P, contractibleLoops M)} {a : ℝ≥0∞} :
+    familyFillingWidth I F ≤ a ↔
+      ∀ p, fillingArea I ((F p).val ∘ EuclideanSpace.sphereHomeomorphCircle) ≤ a :=
+  iSup_le_iff
+
+/-- Each loop in a family has filling area at most the width of the family. -/
+theorem fillingArea_le_familyFillingWidth (F : C(P, contractibleLoops M)) (p : P) :
+    fillingArea I ((F p).val ∘ EuclideanSpace.sphereHomeomorphCircle) ≤ familyFillingWidth I F :=
+  (familyFillingWidth_le_iff.mp le_rfl) p
+
+/-- Restricting or reparametrizing a family cannot increase its width. -/
+theorem familyFillingWidth_comp_le (F : C(P, contractibleLoops M)) (f : C(Q, P)) :
+    familyFillingWidth I (F.comp f) ≤ familyFillingWidth I F :=
+  familyFillingWidth_le_iff.mpr fun q ↦ fillingArea_le_familyFillingWidth F (f q)
+
+/-- A surjective parameter map preserves family width. -/
+theorem familyFillingWidth_comp_eq (F : C(P, contractibleLoops M)) {f : C(Q, P)}
+    (hf : Surjective f) :
+    familyFillingWidth I (F.comp f) = familyFillingWidth I F :=
+  hf.iSup_comp fun p ↦ fillingArea I ((F p).val ∘ EuclideanSpace.sphereHomeomorphCircle)
+
+/-- A family of constant loops has zero width, even when their basepoints vary. -/
+@[simp]
+theorem familyFillingWidth_constContractibleLoop (f : C(P, M)) :
+    familyFillingWidth I (constContractibleLoop.comp f) = 0 := by
+  refine nonpos_iff_eq_zero.mp (familyFillingWidth_le_iff.mpr fun p ↦ ?_)
+  simp only [ContinuousMap.comp_apply, coe_constContractibleLoop, ContinuousMap.const_apply,
+    Function.comp_def, fillingArea_const, le_refl]
+
+/-- An upper semicontinuous filling-area function on a nonempty compact parameter space attains the
+width. -/
+theorem exists_fillingArea_eq_familyFillingWidth [CompactSpace P] [Nonempty P]
+    (F : C(P, contractibleLoops M))
+    (hF : UpperSemicontinuous
+      (fun p ↦ fillingArea I ((F p).val ∘ EuclideanSpace.sphereHomeomorphCircle))) :
+    ∃ p, fillingArea I ((F p).val ∘ EuclideanSpace.sphereHomeomorphCircle) =
+      familyFillingWidth I F := by
+  obtain ⟨p, -, hp⟩ := (hF.upperSemicontinuousOn Set.univ).exists_isMaxOn
+    Set.univ_nonempty isCompact_univ
+  exact ⟨p, le_antisymm (fillingArea_le_familyFillingWidth F p)
+    (familyFillingWidth_le_iff.mpr fun q ↦ hp (Set.mem_univ q))⟩
+
+variable (I) in
+/-- The infimum of the widths of all continuous null-loop families freely homotopic to `F`. -/
+def classFillingWidth (F : C(P, contractibleLoops M)) : ℝ≥0∞ :=
+  ⨅ (G : C(P, contractibleLoops M)) (_ : F.Homotopic G), familyFillingWidth I G
+
+/-- The class width as the infimum over all freely homotopic null-loop families. -/
+theorem classFillingWidth_eq_iInf (F : C(P, contractibleLoops M)) :
+    classFillingWidth I F =
+      ⨅ (G : C(P, contractibleLoops M)) (_ : F.Homotopic G), familyFillingWidth I G :=
+  (rfl)
+
+/-- The class width is at most the width of any representative of the class. -/
+theorem classFillingWidth_le_of_homotopic {F G : C(P, contractibleLoops M)}
+    (h : F.Homotopic G) :
+    classFillingWidth I F ≤ familyFillingWidth I G :=
+  iInf_le_of_le G (iInf_le _ h)
+
+/-- The class width is at most the width of the original family. -/
+theorem classFillingWidth_le (F : C(P, contractibleLoops M)) :
+    classFillingWidth I F ≤ familyFillingWidth I F :=
+  classFillingWidth_le_of_homotopic (ContinuousMap.Homotopic.refl F)
+
+/-- A lower bound for the width of every representative bounds the class width. -/
+theorem le_classFillingWidth_iff {F : C(P, contractibleLoops M)} {a : ℝ≥0∞} :
+    a ≤ classFillingWidth I F ↔
+      ∀ G, F.Homotopic G → a ≤ familyFillingWidth I G :=
+  by simp only [classFillingWidth, le_iInf_iff]
+
+/-- A strict upper bound on the class width is witnessed by a representative. -/
+theorem classFillingWidth_lt_iff {F : C(P, contractibleLoops M)} {a : ℝ≥0∞} :
+    classFillingWidth I F < a ↔
+      ∃ G, F.Homotopic G ∧ familyFillingWidth I G < a := by
+  simp only [classFillingWidth, iInf_lt_iff, exists_prop]
+
+/-- A class of finite width has representatives within every positive error of its width. -/
+theorem exists_familyFillingWidth_lt_add {F : C(P, contractibleLoops M)}
+    (hF : classFillingWidth I F ≠ ⊤) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ G, F.Homotopic G ∧ familyFillingWidth I G < classFillingWidth I F + ε :=
+  classFillingWidth_lt_iff.mp (ENNReal.lt_add_right hF hε)
+
+/-- Freely homotopic families have the same class filling width. -/
+theorem classFillingWidth_eq_of_homotopic {F G : C(P, contractibleLoops M)}
+    (h : F.Homotopic G) :
+    classFillingWidth I F = classFillingWidth I G := by
+  apply le_antisymm
+  · exact le_classFillingWidth_iff.mpr fun _ hG ↦ classFillingWidth_le_of_homotopic (h.trans hG)
+  · exact le_classFillingWidth_iff.mpr fun _ hF ↦
+      classFillingWidth_le_of_homotopic (h.symm.trans hF)
+
+/-- A class represented by a family of constant loops has zero width. -/
+@[simp]
+theorem classFillingWidth_constContractibleLoop (f : C(P, M)) :
+    classFillingWidth I (constContractibleLoop.comp f) = 0 :=
+  nonpos_iff_eq_zero.mp <|
+    (classFillingWidth_le _).trans_eq (familyFillingWidth_constContractibleLoop f)
+
+end TauCeti

@@ -14,10 +14,11 @@ public import TauCeti.RingTheory.MvPowerSeries.Rename
 `FormalLieGroup` bundles the dimension and coordinate series of a commutative
 formal group law over a commutative ring. The axioms use `MvPowerSeries.subst`
 for composition and `MvPowerSeries.rename` to place the inner laws in the
-appropriate variable blocks for associativity. Use `FormalLieGroup.hasSubst_law` and
-`FormalLieGroup.law_assoc'` to compose laws, `FormalLieGroup.law_law_law_comm'` to interchange
-two pairs of inputs, and `FormalLieGroup.coeff_single_inl_law` and
-`FormalLieGroup.coeff_single_inr_law` to read off the linear part `X + Y`.
+appropriate variable blocks for associativity. Use `FormalLieGroup.hasSubst_law`,
+`FormalLieGroup.hasSubst_law_subst` and `FormalLieGroup.law_assoc'` to compose laws,
+`FormalLieGroup.law_law_law_comm'` to interchange two pairs of inputs, and
+`FormalLieGroup.coeff_single_inl_law` and `FormalLieGroup.coeff_single_inr_law` to read off the
+linear part `X + Y`.
 
 The comparison `FormalGroup.toFormalLieGroup` turns a commutative Mathlib `FormalGroup`
 into a formal Lie group of dimension one, and `FormalGroup.toFormalLieGroup_law_subst` computes
@@ -196,6 +197,12 @@ theorem constantCoeff_law (i : Fin F.dimension) : (F.law i).constantCoeff = 0 :=
 theorem hasSubst_law : HasSubst F.law :=
   hasSubst_of_constantCoeff_zero F.constantCoeff_law
 
+/-- The value `F(f, g)` of the law at substitutable families `f` and `g` is substitutable. -/
+theorem hasSubst_law_subst {f g : Fin F.dimension → MvPowerSeries σ R}
+    (hf : HasSubst f) (hg : HasSubst g) :
+    HasSubst fun j ↦ (F.law j).subst (Sum.elim f g) := by
+  simpa only [substAlgHom_apply] using F.hasSubst_law.comp (hf.sumElim hg)
+
 /-- Restricting the law to the first input gives the corresponding variable. -/
 @[simp] theorem killCompl_inl_law (i : Fin F.dimension) :
     killCompl Function.Embedding.inl (F.law i) = X i := by
@@ -269,9 +276,6 @@ theorem law_law_law_comm' {f g h k : Fin F.dimension → MvPowerSeries σ R}
       (fun j ↦ (F.law j).subst (Sum.elim g k))) := by
   let op (a b : Fin F.dimension → MvPowerSeries σ R) j :=
     (F.law j).subst (Sum.elim a b)
-  have hs {a b : Fin F.dimension → MvPowerSeries σ R} (ha : HasSubst a) (hb : HasSubst b) :
-      HasSubst (op a b) := by
-    simpa only [op, substAlgHom_apply] using F.hasSubst_law.comp (ha.sumElim hb)
   have hassoc {a b c : Fin F.dimension → MvPowerSeries σ R}
       (ha : HasSubst a) (hb : HasSubst b) (hc : HasSubst c) :
       op (op a b) c = op a (op b c) :=
@@ -279,11 +283,11 @@ theorem law_law_law_comm' {f g h k : Fin F.dimension → MvPowerSeries σ R}
   have hcomm : op g h = op h g := funext (F.law_comm' hh hg)
   calc
     op (op f g) (op h k) i = op f (op g (op h k)) i :=
-      F.law_assoc' hf hg (hs hh hk) i
+      F.law_assoc' hf hg (F.hasSubst_law_subst hh hk) i
     _ = op f (op (op g h) k) i := by rw [← hassoc hg hh hk]
     _ = op f (op (op h g) k) i := by rw [hcomm]
     _ = op f (op h (op g k)) i := by rw [hassoc hh hg hk]
-    _ = op (op f h) (op g k) i := (F.law_assoc' hf hh (hs hg hk) i).symm
+    _ = op (op f h) (op g k) i := (F.law_assoc' hf hh (F.hasSubst_law_subst hg hk) i).symm
 
 end FormalLieGroup
 

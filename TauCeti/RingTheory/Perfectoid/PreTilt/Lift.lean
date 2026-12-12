@@ -108,7 +108,7 @@ private theorem coeff_zero_wittVectorHomInv (g : 𝕎 k →+* A) (x : k) :
   -- the zeroth coordinate of the perfection lift of `φ` is `φ`
   have hφ := RingHom.congr_fun ((Perfection.lift p k (ModP A p)).symm_apply_apply φ) x
   rw [Perfection.lift_symm_apply, RingHom.comp_apply] at hφ
-  rw [wittVectorHomInv, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  rw [wittVectorHomInv, RingHom.comp_apply, RingEquiv.coe_toRingHom,
     coeff_equivPerfection_symm, hφ, TauCeti.WittVector.adicLiftEquiv_symm_apply]
 
 private theorem untilt_wittVectorHomInv (g : 𝕎 k →+* A) (x : k) :
@@ -117,7 +117,7 @@ private theorem untilt_wittVectorHomInv (g : 𝕎 k →+* A) (x : k) :
   have hg : g = TauCeti.WittVector.adicLift _ φ := by
     rw [← TauCeti.WittVector.adicLiftEquiv_apply (mem_span_singleton_self (p : A)),
       Equiv.apply_symm_apply]
-  rw [wittVectorHomInv, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  rw [wittVectorHomInv, RingHom.comp_apply, RingEquiv.coe_toRingHom,
     untilt_equivPerfection_symm]
   conv_rhs => rw [hg, TauCeti.WittVector.adicLift_teichmuller]
 

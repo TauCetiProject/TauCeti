@@ -125,7 +125,7 @@ theorem formallySmooth_of_isRegularLocalRing [Algebra.EssFiniteType k S] [IsRegu
   obtain ⟨n, φ, hφ⟩ := Algebra.FiniteType.iff_quotient_mvPolynomial''.mp
     (inferInstance : Algebra.FiniteType k T)
   let Q := MvPolynomial (Fin n) k
-  let q' := q.comap φ
+  let q' := q.comap φ.toRingHom
   let P := Localization.AtPrime q'
   have hq : q'.primeCompl.map φ.toRingHom = q.primeCompl :=
     Ideal.map_primeCompl_comap_of_surjective (f := φ.toRingHom) hφ q

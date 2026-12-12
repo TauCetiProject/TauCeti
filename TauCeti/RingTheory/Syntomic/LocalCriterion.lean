@@ -56,12 +56,12 @@ theorem exists_notMem_isStandardSyntomicOfRelativeDimension_localization_away_of
   obtain ⟨s, hs, r, hr, hrs⟩ :=
     Module.exists_finset_card_le_finrank_and_smul_mem_span (R := P.Ring) (M := P.ker) (F := F)
   let ϕ : P.Ring →ₐ[k] A := MvPolynomial.aeval P.val
-  have hker : RingHom.ker ϕ = P.ker := P.ker_eq_ker_aeval_val.symm
-  have hk : ∀ l : s, (l : P.ker).val ∈ RingHom.ker ϕ := fun l ↦ by
+  have hker : RingHom.ker (ϕ : P.Ring →+* A) = P.ker := P.ker_eq_ker_aeval_val.symm
+  have hk : ∀ l : s, (l : P.ker).val ∈ RingHom.ker (ϕ : P.Ring →+* A) := fun l ↦ by
     rw [hker]
     exact (l : P.ker).property
   obtain ⟨b, rfl⟩ := P.aeval_val_surjective a
-  have hg : ∀ x ∈ RingHom.ker ϕ,
+  have hg : ∀ x ∈ RingHom.ker (ϕ : P.Ring →+* A),
       r * b * x ∈ Ideal.span (Set.range fun l : s ↦ (l : P.ker).val) := by
     intro x hx
     rw [hker] at hx

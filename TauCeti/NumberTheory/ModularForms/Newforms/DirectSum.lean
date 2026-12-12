@@ -41,6 +41,8 @@ the forms `V_d g` at distinct positive `d` are linearly independent by `q`-expan
 
 ## Main results
 
+* `HeckeRing.GL2.Newform.trunc_qExpansion_levelRaise`: the `q`-expansion of `V_d g` begins with
+  `q^d`.
 * `HeckeRing.GL2.Newform.linearIndependent_levelRaise`: all level-raised newforms `V_d g` with
   `d * M ∣ N` are `ℂ`-linearly independent in `S_k(Γ₁(N))`.
 * `TauCeti.iSup_map_levelRaiseₗ_cuspFormsNew_eq_top`,
@@ -73,6 +75,27 @@ open TauCeti _root_.CuspForm
 variable {N : ℕ} {k : ℤ}
 
 namespace Newform
+
+/-! ### The leading term of a level-raised newform -/
+
+/-- **`V_d g` begins with `q^d`**: for a newform `g` of level `M` and `d * M ∣ N`, the
+`q`-expansion of the level raise `V_d g` at level `N` is `q^d + O(q^{d + 1})`, since `a₀(g) = 0`
+and `a₁(g) = 1`. -/
+theorem trunc_qExpansion_levelRaise {M : ℕ} [NeZero M] (g : Newform M k) {d : ℕ} [NeZero d]
+    (h : d * M ∣ N) :
+    PowerSeries.trunc (d + 1) (qExpansion 1 (CuspForm.levelRaise d
+      (Gamma1_map_le_conjAct_scaleGL_of_dvd h) g.toCuspForm)) = Polynomial.X ^ d := by
+  ext n
+  rw [PowerSeries.coeff_trunc, CuspForm.qExpansion_levelRaise_coeff
+    (one_mem_strictPeriods_Gamma1_map M), Polynomial.coeff_X_pow]
+  rcases lt_trichotomy n d with hn | hn | hn
+  · rcases eq_or_ne n 0 with rfl | hn₀
+    · simp [(NeZero.ne d).symm]
+    · have hnd : ¬ d ∣ n := fun hd ↦ hn₀ (Nat.eq_zero_of_dvd_of_lt hd hn)
+      simp [hnd, hn.ne]
+  · rw [hn]
+    simp [Nat.div_self (NeZero.pos d)]
+  · simp [show ¬ n < d + 1 by omega, hn.ne']
 
 /-! ### Linear independence and basis of level-raised newforms -/
 

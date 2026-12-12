@@ -106,19 +106,18 @@ def _root_.RingHom.specializeCircleAlgebra (f : MvPolynomial (Fin N) R →+* S) 
 private theorem baseChangeIdeal [Algebra (MvPolynomial (Fin N) R) S] :
     specializationIdeal a (fun i : Fin N ↦ algebraMap (MvPolynomial (Fin N) R) S (X i)) =
       ((circleIdeal R N a).map
-        (Algebra.TensorProduct.includeRight (A := S) (R := MvPolynomial (Fin N) R))).map
+        (Algebra.TensorProduct.includeRightRingHom (A := S) (R := MvPolynomial (Fin N) R))).map
           (MvPolynomial.algebraTensorAlgEquiv (MvPolynomial (Fin N) R) S).toRingHom := by
   have h : (MvPolynomial.algebraTensorAlgEquiv (σ := Fin a ⊕ Fin (N - a))
       (MvPolynomial (Fin N) R) S).toRingHom.comp
-      (Algebra.TensorProduct.includeRight (A := S) (B := CirclePolynomial R N a)
-        (R := MvPolynomial (Fin N) R)).toRingHom =
+      (Algebra.TensorProduct.includeRightRingHom (A := S) (B := CirclePolynomial R N a)
+        (R := MvPolynomial (Fin N) R)) =
         MvPolynomial.map (algebraMap (MvPolynomial (Fin N) R) S) := by
     apply RingHom.ext
     intro p
     exact (MvPolynomial.algebraTensorAlgEquiv_tmul
       (MvPolynomial (Fin N) R) S 1 p).trans (one_smul _ _)
-  rw [← Ideal.map_coe (f := Algebra.TensorProduct.includeRight),
-    ← AlgHom.toRingHom_eq_coe, Ideal.map_map, h, RingHom.map_circleIdeal]
+  rw [Ideal.map_map, h, RingHom.map_circleIdeal]
 
 /-- Arbitrary scalar extension of the equivariant circle algebra is its specialized
 Chern presentation. This holds over every commutative coefficient algebra, without flatness. -/
@@ -208,15 +207,13 @@ def lift {T : Type*} [CommRing T] [Algebra S T]
       algebraMap S T (e r)) : Specialization a e →ₐ[S] T :=
   Ideal.Quotient.liftₐ _ (aeval (Sum.elim x y)) (by
     intro p hp
-    apply RingHom.mem_ker.mp
-    apply ((specializationIdeal_le_iff e _).mpr ?_ : specializationIdeal a e ≤
-      RingHom.ker (aeval (Sum.elim x y))) hp
+    refine ((specializationIdeal_le_iff e _).mpr ?_ : specializationIdeal a e ≤
+      RingHom.ker (aeval (R := S) (Sum.elim x y) : _ →+* T)) hp
     intro r
     apply RingHom.mem_ker.mpr
-    rw [specializationRelation, map_sub, aeval_C, sub_eq_zero,
-      ← AlgHom.coe_toRingHom, RingHom.map_coeff_mul_chernPolynomial]
-    simpa only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, aeval_X,
-      Sum.elim_inl, Sum.elim_inr] using h r)
+    rw [specializationRelation, map_sub, RingHom.map_coeff_mul_chernPolynomial,
+      RingHom.coe_coe, aeval_C, sub_eq_zero]
+    simpa only [RingHom.coe_coe, aeval_X, Sum.elim_inl, Sum.elim_inr] using h r)
 
 /-- Evaluation of polynomial representatives under the universal map. -/
 @[simp] theorem lift_mk {T : Type*} [CommRing T] [Algebra S T]

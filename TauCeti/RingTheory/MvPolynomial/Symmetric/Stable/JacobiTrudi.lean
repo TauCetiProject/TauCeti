@@ -146,6 +146,22 @@ theorem esymmInt_of_neg {m : ℤ} (hm : m < 0) : esymmInt R m = 0 := by
 theorem esymmInt_zero : esymmInt R 0 = 1 := by
   simp
 
+/-- At a difference `n - i` of natural numbers, `TauCeti.SymmetricFunction.hsymmInt` is `h_(n - i)`
+when `i ≤ n`, and `0` otherwise. -/
+theorem hsymmInt_natCast_sub (n i : ℕ) :
+    hsymmInt R (n - i) = if i ≤ n then DirectSum.of _ (n - i) (stableHsymm R (n - i)) else 0 := by
+  split_ifs with h
+  · rw [← Nat.cast_sub h, hsymmInt_natCast]
+  · exact hsymmInt_of_neg (by omega)
+
+/-- At a difference `n - i` of natural numbers, `TauCeti.SymmetricFunction.esymmInt` is `e_(n - i)`
+when `i ≤ n`, and `0` otherwise. -/
+theorem esymmInt_natCast_sub (n i : ℕ) :
+    esymmInt R (n - i) = if i ≤ n then DirectSum.of _ (n - i) (stableEsymm R (n - i)) else 0 := by
+  split_ifs with h
+  · rw [← Nat.cast_sub h, esymmInt_natCast]
+  · exact esymmInt_of_neg (by omega)
+
 /-- In `d` variables, `TauCeti.SymmetricFunction.hsymmInt` specializes to `TauCeti.hsymmInt`. -/
 @[simp]
 theorem specialization_hsymmInt (d : ℕ) (m : ℤ) :

@@ -430,6 +430,10 @@ noncomputable def universalTatePoint :
     𝟙_ (Over (universalTate B).base) ⟶ Over.mk (universalTate B).curve.structureMap :=
   prodCurvePoint B UniversalTate.pointHom
 
+/-- `universalTatePoint B` is the base change of the point `(0, 0)` along the second projection. -/
+theorem universalTatePoint_def : universalTatePoint B = prodCurvePoint B UniversalTate.pointHom :=
+  (rfl)
+
 section Classifying
 
 variable {B} {X : EllObj B}

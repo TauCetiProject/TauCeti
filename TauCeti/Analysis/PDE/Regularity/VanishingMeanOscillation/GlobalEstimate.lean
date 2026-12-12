@@ -207,8 +207,9 @@ theorem exists_memLp_gradient_and_eLpNorm_le_of_isReifenbergFlat {p : ℝ≥0∞
           hx (by linarith) hy hf hg
   rw [finrank_euclideanSpace_fin, ← ENNReal.coe_toNNReal hC] at hbound
   -- The right side is finite, so `∇u ∈ Lᵖ(Ω)`.
-  refine ⟨hbound.trans_lt (ENNReal.mul_lt_top (by finiteness)
-    (ENNReal.add_lt_top.2 ⟨hGp.eLpNorm_lt_top, ?_⟩)), hbound⟩
+  refine ⟨(memLp_iff_eLpNorm_of_ne_zero (zero_lt_two.trans hp).ne').2
+    (hbound.trans_lt (ENNReal.mul_lt_top (by finiteness)
+    (ENNReal.add_lt_top.2 ⟨hGp.eLpNorm_lt_top, ?_⟩))), hbound⟩
   exact ENNReal.mul_lt_top (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg (by positivity) hfin)
     (ENNReal.rpow_ne_top_of_nonneg' (measure_ball_pos volume _ hR₀) measure_ball_lt_top.ne).lt_top)
     (Lp.eLpNorm_lt_top _)

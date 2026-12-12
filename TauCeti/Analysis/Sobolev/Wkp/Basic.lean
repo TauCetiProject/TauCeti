@@ -782,6 +782,30 @@ theorem norm_le_mul_norm_value_add_sqrt_mul_norm_add_norm {μ : ℝ} (hμ : 1 �
     (Real.one_le_sqrt.2 hμ)
   linarith
 
+/-- For every `μ > 0`, the quantity `μ ‖u‖ + √μ ‖∇u‖ + ‖D²u‖`, the left side of the shifted a
+priori estimates for second-order equations, bounds `(1 + μ⁻¹)⁻¹` times the `W^{2,p}(Ω)` norm of
+`u`, since `(1 + μ⁻¹) μ ≥ 1` and `(1 + μ⁻¹) √μ = √μ + 1 / √μ ≥ 1`. For `μ ≥ 1` the factor
+`1 + μ⁻¹` can be dropped (`TauCeti.Wkp.norm_le_mul_norm_value_add_sqrt_mul_norm_add_norm`). -/
+theorem norm_le_one_add_inv_mul_mul_norm_value_add_sqrt_mul_norm_add_norm {μ : ℝ} (hμ : 0 < μ)
+    (u : Wkp mu Omega p 2) :
+    ‖u‖ ≤ (1 + μ⁻¹) * (μ * ‖value 2 u‖ + √μ * ‖iteratedGradient 0 (lowerOrder 1 u)‖ +
+      ‖iteratedGradient 1 u‖) := by
+  have h₁ := norm_le_norm_lowerOrder_add_norm_iteratedGradient 1 u
+  have h₂ := norm_le_norm_lowerOrder_add_norm_iteratedGradient 0 (lowerOrder 1 u)
+  rw [lowerOrder_zero, value_lowerOrder_one] at h₂
+  have hc₁ : 1 ≤ (1 + μ⁻¹) * μ := by
+    rw [add_mul, inv_mul_cancel₀ hμ.ne']
+    linarith
+  have hc₂ : 1 ≤ (1 + μ⁻¹) * √μ := by
+    field_simp
+    nlinarith [sq_nonneg (√μ - 1), Real.sq_sqrt hμ.le, Real.sqrt_nonneg μ]
+  have hc₃ : 1 ≤ 1 + μ⁻¹ := le_add_of_nonneg_right (inv_nonneg.2 hμ.le)
+  have h₃ := le_mul_of_one_le_left (norm_nonneg (value 2 u)) hc₁
+  have h₄ := le_mul_of_one_le_left (norm_nonneg (iteratedGradient 0 (lowerOrder 1 u))) hc₂
+  have h₅ := le_mul_of_one_le_left (norm_nonneg (iteratedGradient 1 u)) hc₃
+  rw [mul_assoc] at h₃ h₄
+  linarith
+
 /-- At exponent two, the squared graph norm at every positive order is the sum of the squared
 norm of the lower-order component and the squared norm of the highest weak derivative.  The
 exponent matters only at order one, where the norm is that of `TauCeti.W1p`; from order two on the

@@ -35,6 +35,7 @@ polynomials `ℤ[u]` are the cases `M = Multiplicative ℤ` and `M = Multiplicat
 ## Main results
 
 * `TauCeti.PreLambdaStructure.lineMonomial_lambda_single`: `λⁿ (c [m]) = (c choose n) [mⁿ]`.
+* `TauCeti.PreLambdaStructure.totalSeries_lineMonomial`: `λ_t (∑ cₘ [m]) = ∏ (1 + [m] t) ^ cₘ`.
 * `TauCeti.PreLambdaStructure.isLine_lineMonomial_of`: basis monomials are line elements.
 * `TauCeti.PreLambdaStructure.eq_lineMonomial`: uniqueness, among pre-λ structures on `ℤ[M]` in
   which every basis monomial is a line element.
@@ -110,13 +111,22 @@ theorem lineMonomial_lambda_single (n : ℕ) (m : M) (c : ℤ) :
     (lineMonomial M).lambda n (single m c) = single (m ^ n) (Ring.choose c n) := by
   simp [lineMonomial, coeff_lineMonomialTotal_single]
 
+/-- The total operation of the line-monomial structure is the product of binomial series
+`λ_t (∑ cₘ [m]) = ∏ (1 + [m] t) ^ cₘ`, over the support. -/
+theorem totalSeries_lineMonomial (x : MonoidAlgebra ℤ M) :
+    (lineMonomial M).totalSeries x =
+      ∏ m ∈ x.coeff.support, rescale (of ℤ M m) (binomialSeries _ (x.coeff m)) := by
+  ext n
+  simp [lineMonomial, lineMonomialTotal, Finsupp.prod]
+
 /-- The total operation of the line-monomial structure on an integral multiple of a monomial is
 the binomial series `(1 + [m] t) ^ c`. -/
 theorem totalSeries_lineMonomial_single (m : M) (c : ℤ) :
     (lineMonomial M).totalSeries (single m c) = rescale (of ℤ M m) (binomialSeries _ c) := by
-  ext n
-  rw [coeff_totalSeries, lineMonomial_lambda_single, ← coeff_lineMonomialTotal_single,
-    lineMonomialTotal_single]
+  rw [totalSeries_lineMonomial]
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  · simp [hc]
 
 /-- Every basis monomial is a line element of the line-monomial structure. -/
 theorem isLine_lineMonomial_of (m : M) : (lineMonomial M).IsLine (of ℤ M m) := by

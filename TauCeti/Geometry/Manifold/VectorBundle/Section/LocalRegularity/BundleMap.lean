@@ -174,7 +174,7 @@ private theorem exists_restrictCLM_chartComponent_localOperatorDualCLM_mapLinear
   congr 2
   refine mapCLM_chartTestCLM (hϕ := hϕ) t₁ t₂ (hc := hc) (hct₁ := hct₁) (hct₂ := hct₂) b v _ _
     fun k z ↦ ?_
-  simp only [TestFunction.coe_monoCLM_of_le le_rfl hBt, TestFunction.smulLeftCLM_apply,
+  simp only [TestFunction.coe_monoCLM_of_le le_rfl hBt, TestFunction.smulLeftCLM'_apply,
     smul_eq_mul]
   by_cases hz : φ z = 0
   · simp [hz]

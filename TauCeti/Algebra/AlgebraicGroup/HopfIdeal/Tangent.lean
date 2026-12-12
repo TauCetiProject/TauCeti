@@ -394,7 +394,7 @@ theorem lieSubalgebra_map {K : Type*} [CommRing K] [HopfAlgebra R K]
   ext d
   rw [LieSubalgebra.mem_comap, derivationCompLieHom_apply, mem_lieSubalgebra_iff I]
   have hspan : (I.map f).toIdeal = Ideal.span (f '' (I.toIdeal : Set H)) := by
-    rw [map_toIdeal, ← Ideal.map_span, Ideal.span_eq]
+    rw [map_toIdeal]
     rfl
   rw [mem_lieSubalgebra_iff_of_toIdeal_eq_span _ hspan]
   simp only [Set.forall_mem_image, derivationComp_apply]

@@ -58,6 +58,8 @@ ring.
 * `Fintype.sum_eq_add_of_natCard_le_two`: so a sum over such a type is the sum of the values at
   the two elements.
 
+* `TauCeti.natCard_fun_le`: `Nat.card (α → β) ≤ Nat.card β ^ Nat.card α` for arbitrary types,
+  extending Mathlib's `Nat.card_fun` beyond a finite domain.
 * `Nat.card_pi_eq_prod_of_card_eq_one`: `Nat.card (∀ i, X i) = ∏ i ∈ s, Nat.card (X i)` when every
   factor outside `s` has cardinality one.
 * `Nat.card_sigma_eq_finsum`: `Nat.card (Σ i, β i) = ∑ᶠ i, Nat.card (β i)` for finite fibres, where
@@ -65,6 +67,8 @@ ring.
 * `Nat.card_sigma_of_forall_card_eq`: `Nat.card (Sigma β) = d * Nat.card α` when every fibre has
   `Nat.card` equal to `d`, for arbitrary (possibly infinite) types, where `Nat.card` of an infinite
   type is `0`.
+* `Nat.card_subtype_of_forall_eq`: on a type with a single member `a`, a subtype `{b // P b}` has
+  cardinality `1` or `0` according as `P a` holds.
 * `Nat.card_range_eq_card_range_of_comp_eq`: `Nat.card (Set.range f) = Nat.card (Set.range f')`
   when `e' ∘ f = f' ∘ e` with `e` surjective and `e'` injective on the range of `f`.
 * `TauCeti.nonempty_pi_equiv_of_infinite`: for infinite `ι` and finite nonempty `κ`, the type
@@ -163,9 +167,30 @@ theorem Coprime.subsingleton_of_infinite {α β : Type*} [Infinite α]
   rw [Nat.card_eq_zero_of_infinite, Nat.coprime_zero_left] at h
   exact (Nat.card_eq_one_iff_unique.mp h).1
 
+/-- If every member of `α` equals `a`, the members satisfying `P` are counted by whether `a`
+does. -/
+theorem card_subtype_of_forall_eq {α : Type*} {a : α} (ha : ∀ b, b = a) (P : α → Prop)
+    [Decidable (P a)] : Nat.card {b // P b} = if P a then 1 else 0 := by
+  split_ifs with h
+  · exact Nat.card_eq_one_iff_exists.mpr ⟨⟨a, h⟩, fun b ↦ Subtype.ext (ha b)⟩
+  · have : IsEmpty {b // P b} := ⟨fun b ↦ h (ha b.val ▸ b.property)⟩
+    exact Nat.card_of_isEmpty
+
 end Nat
 
 namespace TauCeti
+
+/-- The function-space cardinality is bounded by the codomain cardinality raised to the
+cardinality of the domain, even when the domain is infinite. In that case the exponent is zero
+and the function space is either subsingleton or infinite. -/
+theorem natCard_fun_le {α β : Type*} : Nat.card (α → β) ≤ Nat.card β ^ Nat.card α := by
+  rcases finite_or_infinite α with hα | hα
+  · rw [Nat.card_fun]
+  · rw [Nat.card_eq_zero_of_infinite (α := α), pow_zero]
+    rcases subsingleton_or_nontrivial β with hβ | hβ
+    · exact Finite.card_le_one_iff_subsingleton.mpr inferInstance
+    · rw [Nat.card_eq_zero_of_infinite]
+      exact Nat.zero_le _
 
 /-- The extended cardinality of the natural numbers strictly below `k` is `k`. -/
 theorem _root_.ENat.card_subtype_natCast_lt (k : ℕ∞) :

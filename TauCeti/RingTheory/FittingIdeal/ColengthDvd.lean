@@ -48,6 +48,9 @@ hypothesis on `O`.
 * `Submodule.colengthDvd_iff_forall_mem_fittingIdeal`: over a ring with total divisibility,
   `M ⊸_z N` holds exactly when `z ∈ Fitt₀(M₀ / (M₀ ∩ N))` for every finitely generated
   `M₀ ≤ M`.
+* `Submodule.exists_mem_fittingIdeal_iff_exists_colengthDvd`: over a ring with total divisibility,
+  a finite family lies in a finitely generated `M` with `z ∈ Fitt₀(M / (M ∩ N))` exactly when it
+  lies in some `M` with `M ⊸_z N`.
 * `TauCeti.fittingIdeal_zero_le_of_injective`: over a ring with total divisibility, an injective
   linear map `Q₀ → Q` of finite modules gives `Fitt₀(Q) ≤ Fitt₀(Q₀)`.
 
@@ -133,6 +136,22 @@ theorem colengthDvd_iff_forall_mem_fittingIdeal [PreValuationRing O] :
   have : Module.Finite O (span O (Set.range Φ)) := .span_of_finite O (Set.finite_range Φ)
   have hM₀ := h _ (span_le.2 (Set.range_subset_iff.2 hΦ))
   exact (colengthDvd_iff_mem_fittingIdeal.2 hM₀).exists_matrix Φ fun k ↦ subset_span ⟨k, rfl⟩
+
+/-- **A finite family inside a bounded module.** Over a commutative ring with total divisibility,
+for instance a valuation domain, let `y` be a finite family in `V`. Some finitely generated
+submodule `M` containing `y` has `z ∈ Fitt₀(M / (M ∩ N))` exactly when some submodule `M`
+containing `y`, finitely generated or not, has colength of `N` in `M` dividing `z`. -/
+theorem exists_mem_fittingIdeal_iff_exists_colengthDvd [PreValuationRing O] {I : Type*}
+    [Finite I] {y : I → V} :
+    (∃ (M : Submodule O V) (_ : Module.Finite O M), (∀ i, y i ∈ M) ∧
+      z ∈ fittingIdeal O (M ⧸ N.comap M.subtype) 0) ↔
+      ∃ M : Submodule O V, (∀ i, y i ∈ M) ∧ M.ColengthDvd N z := by
+  refine ⟨fun ⟨M, _, hy, hz⟩ ↦ ⟨M, hy, colengthDvd_iff_mem_fittingIdeal.2 hz⟩,
+    fun ⟨M, hy, hM⟩ ↦ ?_⟩
+  -- pass to the finitely generated submodule spanned by the family
+  have : Module.Finite O (span O (Set.range y)) := .span_of_finite O (Set.finite_range y)
+  have hle : span O (Set.range y) ≤ M := span_le.2 (Set.range_subset_iff.2 hy)
+  exact ⟨_, this, fun i ↦ subset_span ⟨i, rfl⟩, (hM.mono hle le_rfl).mem_fittingIdeal⟩
 
 end Submodule
 

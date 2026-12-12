@@ -13,6 +13,9 @@ public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.GeckLatt
 The empty-word and cons equations for `TauCeti.DynkinType.geckWeylRootIndex`, specialized
 to `Fin 4`, evaluate Weyl transport using the explicit forty-eight-root F₄ reflection table.
 They use the generic Weyl-word equations and the pinned F₄ simple-root and reflection indices.
+
+`TauCeti.DynkinType.geckSimpleReflectionTorusPoint_F4` writes the action of a simple reflection
+on a torus point in the four fundamental-weight coordinates.
 -/
 
 public section
@@ -34,5 +37,25 @@ namespace TauCeti.DynkinType
     _ = _ := by
       rw [simplyConnectedRootDatum_F4, simpleIndex_F4 valid_F4 j]
       exact f4SimplyConnectedRootDatum_reflectionPerm _ _
+
+/-- The simple reflection at node `i` changes only the `i`-th fundamental-weight coordinate of a
+torus point: it inverts it and multiplies by the neighbouring coordinates, the neighbour `s₂` of
+the node `1` across the double bond counted twice. -/
+theorem geckSimpleReflectionTorusPoint_F4 {A : Type*} [CommRing A] (i : Fin 4)
+    (s : Fin 4 → Aˣ) :
+    F4.geckSimpleReflectionTorusPoint valid_F4 i A s =
+      Function.update s i ((s i)⁻¹ * ![s 1, s 0 * s 2 ^ 2, s 1 * s 3, s 2] i) := by
+  rw [F4.geckSimpleReflectionTorusPoint_def valid_F4 i A, F4.root_simpleIndex valid_F4 i]
+  -- Normalize `F4.rank` to `4` inside the instance arguments of the reflection as well.
+  dsimp (config := { instances := true }) only [rank] at i s ⊢
+  funext j
+  by_cases hj : j = i
+  · subst hj
+    rw [weylReflectTorusPoint_apply_same, Function.update_self, torusCharacter_def,
+      Fin.prod_univ_four]
+    -- Each coordinate is an identity in the commutative group of units, proved additively.
+    fin_cases j <;> apply Additive.ofMul.injective <;>
+      simp [cartanMatrix_F4, CartanMatrix.F₄, ofMul_mul, ofMul_inv, ofMul_pow] <;> abel
+  · rw [weylReflectTorusPoint_apply_of_ne _ hj, Function.update_of_ne hj]
 
 end TauCeti.DynkinType

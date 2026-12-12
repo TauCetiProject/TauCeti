@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy
 public import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 
 /-!
 # Homomorphisms and endomorphisms of elliptic curves over a scheme
@@ -149,8 +150,7 @@ the target. -/
 @[reassoc (attr := simp)]
 theorem zero_comp_hom_hom_hom_left (F : E.toCommGrp ⟶ E'.toCommGrp) :
     E.zero ≫ F.hom.hom.hom.left = E'.zero := by
-  have h := congrArg Over.Hom.left (IsMonHom.one_hom F.hom.hom.hom)
-  simpa only [Over.comp_left, one_left] using h
+  simpa only [one_left] using Over.one_hom_left F.hom.hom.hom
 
 /-- A homomorphism of elliptic curves over `S` intertwines the addition morphisms on underlying
 schemes. -/
@@ -161,9 +161,9 @@ theorem addition_comp_hom_hom_hom_left (F : E.toCommGrp ⟶ E'.toCommGrp) :
         F.hom.hom.hom.left F.hom.hom.hom.left (𝟙 S)
         (by simp [hom_hom_hom_left_comp_structureMap])
         (by simp [hom_hom_hom_left_comp_structureMap]) ≫ E'.addition := by
-  have h := congrArg Over.Hom.left (IsMonHom.mul_hom F.hom.hom.hom)
-  simp only [Over.comp_left, mul_left] at h
-  rw [h, Over.tensorHom_left]
+  have h := Over.mul_hom_left F.hom.hom.hom
+  simp only [mul_left] at h
+  rw [h]
   rfl
 
 /-- A homomorphism of elliptic curves over `S` intertwines the negation morphisms on underlying

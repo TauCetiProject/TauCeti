@@ -316,6 +316,16 @@ theorem dgMorseComplexDirectHom_def (𝓕 : DGLocalSystem Y y₀ R) :
           𝓕 :=
   (rfl)
 
+/-- The direct map is the comparison with pulled-back coefficients
+(`dgMorseComplexPullbackCollapseHom`) followed by the continuation map along `φ`. -/
+theorem dgMorseComplexDirectHom_eq_comp (𝓕 : DGLocalSystem Y y₀ R) :
+    hX₀.dgMorseComplexDirectHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
+        T 𝓕 =
+      hX₀.dgMorseComplexPullbackCollapseHom hf₀ hdense₀ hc₀ hθ₀ g hg hθφ H Tm 𝓕 ≫
+        hX₀.dgMorseComplexContinuationHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ T
+          𝓕 := by
+  rw [dgMorseComplexDirectHom_def, dgMorseComplexPullbackCollapseHom_def, Category.assoc]
+
 /-- **The direct map is natural in the coefficients**: for a morphism `ψ : 𝓕 ⟶ 𝓖` of DG local
 systems on `(Y, y₀)`, the direct map commutes with the morphism of DG Morse complexes induced by
 `ψ` on the target and by its pullback `g^* ψ` on the source. -/

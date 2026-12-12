@@ -58,13 +58,10 @@ theorem meromorphicAt_cuspFunction_of_isBigO_exp (hh : 0 < h)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) f τ) {C : ℝ}
     (hC : f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
     MeromorphicAt (cuspFunction h f) 0 := by
-  obtain ⟨n, hn⟩ := exists_nat_ge (C * h / (2 * Real.pi))
-  have hrate : C ≤ 2 * Real.pi * ((n : ℤ) : ℝ) / h := by
-    rw [div_le_iff₀ (by positivity)] at hn
-    rw [Int.cast_natCast, le_div_iff₀ hh]
-    linarith
+  obtain ⟨k, hk⟩ := exists_isBigO_exp_div hh hC
+  obtain ⟨n, hkn⟩ := exists_nat_ge k
   have hbound : f =O[atImInfty] fun τ ↦ Real.exp (2 * Real.pi * ((n : ℤ) : ℝ) * τ.im / h) :=
-    (isBigO_exp_mul_im_of_le hrate hC).congr_right fun τ ↦ by ring_nf
+    isBigO_exp_of_le hh.le (Int.cast_le.2 hkn) hk
   have hbdd : IsBoundedAtImInfty fun τ ↦ 𝕢 h τ ^ n * f τ := by
     simpa only [zpow_natCast] using (isBoundedAtImInfty_qParam_zpow_mul_iff h n).2 hbound
   have hhol' : ∀ᶠ τ in atImInfty,

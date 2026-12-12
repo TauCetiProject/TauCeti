@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
 public import TauCeti.Analysis.SpecialFunctions.QPochhammer
+public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
+import Mathlib.Analysis.Normed.Module.MultipliableUniformlyOn
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 import TauCeti.Analysis.Complex.Periodic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
@@ -51,6 +54,12 @@ are pairwise disjoint, and the normalizing constants can be divided by.
   the four functions through the theta product.
 * `TauCeti.hasProd_jacobiThetaThree`, `TauCeti.hasProd_jacobiThetaFour`: Jacobi's product formula
   for `θ₃` and `θ₄` as `HasProd`.
+* `TauCeti.hasProdLocallyUniformlyOn_cos`: locally uniform convergence of the cosine product.
+* `TauCeti.jacobiThetaOne_eq_mul_sin_mul_tprod_cos`,
+  `TauCeti.jacobiThetaTwo_eq_mul_cos_mul_tprod_cos`,
+  `TauCeti.jacobiThetaThree_eq_mul_tprod_cos`, `TauCeti.jacobiThetaFour_eq_mul_tprod_cos`:
+  the cosine products of the four theta functions (DLMF 20.5.1–20.5.4), with
+  `q^{1/4} = e^{iπτ/4}`.
 * `TauCeti.jacobiThetaOne_eq_zero_iff`, …, `TauCeti.jacobiThetaFour_eq_zero_iff`: the zeros.
 * `TauCeti.jacobiThetaTwo_zero_ne_zero`, `TauCeti.jacobiThetaThree_zero_ne_zero`,
   `TauCeti.jacobiThetaFour_zero_ne_zero`: the theta constants do not vanish.
@@ -71,11 +80,15 @@ are pairwise disjoint, and the normalizing constants can be divided by.
   and (3.13), p. 66.
 * E. M. Stein, R. Shakarchi, *Complex Analysis*, Ch. 10, Thm. 1.3.
 * NIST *Digital Library of Mathematical Functions*, §§20.2(iv), 20.4 and 20.5(i).
+
+The cosine-product proofs are adapted from B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>), `DLMF/Theta/Products/InfiniteProducts.lean` and
+`DLMF/Theta/Products/LogDerivativesAndDoubleProducts.lean`.
 -/
 
 public section
 
-open Complex
+open Complex Set
 open scoped Real
 
 namespace TauCeti
@@ -211,6 +224,130 @@ theorem hasProd_jacobiThetaFour (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
   rw [Complex.exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq, exp_add, exp_neg]
   field_simp
   ring
+
+/-! ### Convergence of cosine products -/
+
+section CosProduct
+
+variable {b Q : ℂ}
+
+/-- The factors of the cosine product minus one are bounded by a geometric sequence. -/
+theorem norm_sq_sub_two_mul_cos_le (hQ : ‖Q‖ ≤ 1) (w : ℂ) (k : ℕ) :
+    ‖(b * Q ^ k) ^ 2 - 2 * (b * Q ^ k) * cos (2 * w)‖ ≤
+      (‖b‖ ^ 2 + 2 * ‖b‖ * ‖cos (2 * w)‖) * ‖Q‖ ^ k := by
+  have hk : ‖Q‖ ^ k ≤ 1 := pow_le_one₀ (norm_nonneg _) hQ
+  have hk2 : (‖Q‖ ^ k) ^ 2 ≤ ‖Q‖ ^ k := by
+    rw [sq]
+    exact mul_le_of_le_one_left (by positivity) hk
+  calc ‖(b * Q ^ k) ^ 2 - 2 * (b * Q ^ k) * cos (2 * w)‖
+      ≤ ‖(b * Q ^ k) ^ 2‖ + ‖2 * (b * Q ^ k) * cos (2 * w)‖ := norm_sub_le _ _
+    _ = ‖b‖ ^ 2 * (‖Q‖ ^ k) ^ 2 + 2 * ‖b‖ * ‖cos (2 * w)‖ * ‖Q‖ ^ k := by
+      simp only [norm_mul, norm_pow, Complex.norm_ofNat]
+      ring
+    _ ≤ ‖b‖ ^ 2 * ‖Q‖ ^ k + 2 * ‖b‖ * ‖cos (2 * w)‖ * ‖Q‖ ^ k := by gcongr
+    _ = (‖b‖ ^ 2 + 2 * ‖b‖ * ‖cos (2 * w)‖) * ‖Q‖ ^ k := by ring
+
+/-- For `‖Q‖ < 1` the cosine product `∏_{k ≥ 0} (1 - 2 b Qᵏ cos 2w + b² Q²ᵏ)` converges locally
+uniformly on `ℂ`. -/
+theorem hasProdLocallyUniformlyOn_cos (hQ : ‖Q‖ < 1) :
+    HasProdLocallyUniformlyOn
+      (fun (k : ℕ) (w : ℂ) ↦ 1 - 2 * (b * Q ^ k) * cos (2 * w) + (b * Q ^ k) ^ 2)
+      (fun w ↦ ∏' k : ℕ, (1 - 2 * (b * Q ^ k) * cos (2 * w) + (b * Q ^ k) ^ 2)) univ := by
+  simp_rw [sub_add_eq_add_sub, add_sub_assoc]
+  refine hasProdLocallyUniformlyOn_of_forall_compact isOpen_univ fun K _ hK ↦ ?_
+  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn (f := fun w : ℂ ↦ cos (2 * w))
+    (by fun_prop)
+  refine ((summable_geometric_of_lt_one (norm_nonneg _) hQ).mul_left
+    (‖b‖ ^ 2 + 2 * ‖b‖ * M)).hasProdUniformlyOn_nat_one_add hK
+      (.of_forall fun k w hw ↦ (norm_sq_sub_two_mul_cos_le hQ.le w k).trans ?_) fun k ↦ by
+      fun_prop
+  gcongr
+  exact hM w hw
+
+end CosProduct
+
+/-! ### Cosine products of the theta functions -/
+
+/-- For `0 < τ.im`, with `q = e^{iπτ}`, the product
+`∏_{n ≥ 0} (1 - q^{2n+2}) (1 - b q^{2n} e^{2iw}) (1 - b q^{2n} e^{-2iw})` is
+`∏_{n ≥ 1} (1 - q^{2n})` times the cosine product with `Q = q²`. -/
+private theorem hasProd_mul_tprod_cos {τ : ℂ} (hτ : 0 < τ.im) (b w : ℂ) :
+    HasProd (fun n : ℕ ↦ (1 - cexp (π * I * τ) ^ (2 * n + 2)) *
+      ((1 - b * (cexp (π * I * τ) ^ 2) ^ n * cexp (2 * I * w)) *
+        (1 - b * (cexp (π * I * τ) ^ 2) ^ n * cexp (-(2 * I * w)))))
+      ((∏' n : ℕ, (1 - cexp (π * I * τ) ^ (2 * n + 2))) *
+        ∏' k : ℕ, (1 - 2 * (b * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
+          (b * (cexp (π * I * τ) ^ 2) ^ k) ^ 2)) := by
+  have hq2 := Periodic.norm_exp_pi_mul_I_mul_sq_lt_one hτ
+  have hE : Multipliable fun n : ℕ ↦ 1 - cexp (π * I * τ) ^ (2 * n + 2) :=
+    (multipliable_one_sub_pow_mul hq2 1).congr fun n ↦ by ring
+  exact hE.hasProd.mul (((hasProdLocallyUniformlyOn_cos hq2).hasProd (mem_univ w)).congr_fun
+    fun k ↦ one_sub_mul_exp_mul_one_sub_mul_exp_neg _ _)
+
+/-- **The cosine product of `θ₁`** (DLMF 20.5.1): for `0 < τ.im`, with `q = e^{iπτ}`,
+`θ₁(w|τ) = 2 q^{1/4} ∏_{n ≥ 1} (1 - q^{2n}) sin w ∏_{n ≥ 1} (1 - 2 q^{2n} cos 2w + q^{4n})`. -/
+theorem jacobiThetaOne_eq_mul_sin_mul_tprod_cos {τ : ℂ} (hτ : 0 < τ.im) (w : ℂ) :
+    jacobiThetaOne w τ = 2 * cexp (π * I * τ / 4) *
+      (∏' n : ℕ, (1 - (cexp (π * I * τ) ^ 2) ^ (n + 1))) * (sin w * ∏' k : ℕ,
+        (1 - 2 * (cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
+          (cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) ^ 2)) := by
+  have hT : ∏' n : ℕ, (1 - (cexp (π * I * τ) ^ 2) ^ (n + 1) * cexp (2 * I * w)) *
+      (1 - (cexp (π * I * τ) ^ 2) ^ (n + 1) * (cexp (2 * I * w))⁻¹) = ∏' k : ℕ,
+        (1 - 2 * (cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
+          (cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) ^ 2) :=
+    tprod_congr fun k ↦ by rw [← exp_neg, pow_succ', one_sub_mul_exp_mul_one_sub_mul_exp_neg]
+  have h : cexp (π * I * τ / 4 - I * w) * cexp (I * w) = cexp (π * I * τ / 4) := by
+    rw [← exp_add, sub_add_cancel]
+  rw [jacobiThetaOne_eq_qTheta_mul_tprod w hτ, qTheta_def,
+    exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq,
+    hT, one_sub_exp_two_mul_I_mul]
+  generalize ∏' k : ℕ, (1 - 2 * (cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
+    (cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) ^ 2) = T
+  generalize ∏' n : ℕ, (1 - (cexp (π * I * τ) ^ 2) ^ (n + 1)) = E
+  linear_combination (-2 * cexp (π * I * τ / 4 - I * w) * cexp (I * w) * sin w * T * E) * I_sq +
+    (2 * sin w * T * E) * h
+
+/-- **The cosine product of `θ₂`** (DLMF 20.5.2): for `0 < τ.im`, with `q = e^{iπτ}`,
+`θ₂(w|τ) = 2 q^{1/4} ∏_{n ≥ 1} (1 - q^{2n}) cos w ∏_{n ≥ 1} (1 + 2 q^{2n} cos 2w + q^{4n})`. -/
+theorem jacobiThetaTwo_eq_mul_cos_mul_tprod_cos {τ : ℂ} (hτ : 0 < τ.im) (w : ℂ) :
+    jacobiThetaTwo w τ = 2 * cexp (π * I * τ / 4) *
+      (∏' n : ℕ, (1 - (cexp (π * I * τ) ^ 2) ^ (n + 1))) * (cos w * ∏' k : ℕ,
+        (1 - 2 * (-cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
+          (-cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) ^ 2)) := by
+  have hT : ∏' n : ℕ, (1 - (cexp (π * I * τ) ^ 2) ^ (n + 1) * -cexp (2 * I * w)) *
+      (1 - (cexp (π * I * τ) ^ 2) ^ (n + 1) * (-cexp (2 * I * w))⁻¹) = ∏' k : ℕ,
+        (1 - 2 * (-cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
+          (-cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) ^ 2) :=
+    tprod_congr fun k ↦ by
+      rw [inv_neg, ← exp_neg, pow_succ', ← one_sub_mul_exp_mul_one_sub_mul_exp_neg]
+      ring
+  have h : cexp (π * I * τ / 4 - I * w) * cexp (I * w) = cexp (π * I * τ / 4) := by
+    rw [← exp_add, sub_add_cancel]
+  rw [jacobiThetaTwo_eq_qTheta_mul_tprod w hτ, qTheta_def,
+    exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq,
+    hT, sub_neg_eq_add, one_add_exp_two_mul_I_mul]
+  generalize ∏' k : ℕ, (1 - 2 * (-cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
+    (-cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) ^ 2) = T
+  generalize ∏' n : ℕ, (1 - (cexp (π * I * τ) ^ 2) ^ (n + 1)) = E
+  linear_combination (2 * cos w * T * E) * h
+
+/-- **The cosine product of `θ₃`** (DLMF 20.5.3): for `0 < τ.im`, with `q = e^{iπτ}`,
+`θ₃(w|τ) = ∏_{n ≥ 1} (1 - q^{2n}) ∏_{n ≥ 1} (1 + 2 q^{2n-1} cos 2w + q^{4n-2})`. -/
+theorem jacobiThetaThree_eq_mul_tprod_cos {τ : ℂ} (hτ : 0 < τ.im) (w : ℂ) :
+    jacobiThetaThree w τ = (∏' n : ℕ, (1 - cexp (π * I * τ) ^ (2 * n + 2))) *
+      ∏' k : ℕ, (1 - 2 * (-cexp (π * I * τ) * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
+        (-cexp (π * I * τ) * (cexp (π * I * τ) ^ 2) ^ k) ^ 2) :=
+  (hasProd_jacobiThetaThree w hτ).unique
+    ((hasProd_mul_tprod_cos hτ (-cexp (π * I * τ)) w).congr_fun fun n ↦ by ring)
+
+/-- **The cosine product of `θ₄`** (DLMF 20.5.4): for `0 < τ.im`, with `q = e^{iπτ}`,
+`θ₄(w|τ) = ∏_{n ≥ 1} (1 - q^{2n}) ∏_{n ≥ 1} (1 - 2 q^{2n-1} cos 2w + q^{4n-2})`. -/
+theorem jacobiThetaFour_eq_mul_tprod_cos {τ : ℂ} (hτ : 0 < τ.im) (w : ℂ) :
+    jacobiThetaFour w τ = (∏' n : ℕ, (1 - cexp (π * I * τ) ^ (2 * n + 2))) *
+      ∏' k : ℕ, (1 - 2 * (cexp (π * I * τ) * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * w) +
+        (cexp (π * I * τ) * (cexp (π * I * τ) ^ 2) ^ k) ^ 2) :=
+  (hasProd_jacobiThetaFour w hτ).unique
+    ((hasProd_mul_tprod_cos hτ (cexp (π * I * τ)) w).congr_fun fun n ↦ by ring)
 
 /-! ### Zeros -/
 

@@ -81,7 +81,8 @@ the full variable type is infinite.
   monotone.
 * `Finsupp.weight_nonneg`: if `∀ s, 0 ≤ w s`, then `0 ≤ weight w f` for every `f : σ →₀ ℕ`.
 * `Finsupp.weight_filter_lt_add_smul_add_weight_filter_gt`: split a weight at a coordinate.
-* `Finsupp.weight_smul_left`: scaling the weight vector scales the weight.
+* `Finsupp.weight_smul_left`, `Finsupp.weight_neg`: scaling or negating the weight vector does
+  the same to the weight.
 * `Finsupp.weight_add_const`: translating the weight vector `c` by `m` adds `degree w • m` to
   the weight of `w`.
 * `Finsupp.weight_eq_linearCombination`: the weight of `u` for `w` is `linearCombination R w u`.
@@ -319,6 +320,11 @@ theorem weight_smul_left {R S : Type*} [Semiring R] [AddCommMonoid M] [Module R 
     weight (s • c) w = s • weight c w := by
   simp only [weight_apply, smul_sum, Pi.smul_apply]
   exact sum_congr fun _ _ ↦ smul_comm _ s _
+
+/-- Negating the weight vector negates the weight of a finitely supported function. -/
+@[simp] theorem weight_neg {R : Type*} [Semiring R] [AddCommGroup M] [Module R M]
+    (f : σ →₀ R) (c : σ → M) : weight (-c) f = -weight c f := by
+  simpa only [neg_smul, one_smul] using weight_smul_left (-1 : ℤ) c f
 
 /-- Translating the weight vector `c` by `m` adds `degree w • m` to the weight of `w`. -/
 @[simp]

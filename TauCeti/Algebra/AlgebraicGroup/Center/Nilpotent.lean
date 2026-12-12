@@ -76,7 +76,7 @@ private theorem exists_isCentral_isPrime_ne_augmentation_of_monoidHom
       (_root_.CommHopfAlgCat.of k H)
   have hprime := PrimeSpectrum.irreducibleSpace_iff_isPrime_nilradical.mp hirreducible
   rw [nilradical_eq_zero] at hprime
-  exact hprime.comap φ
+  exact hprime.comap (φ : H →+* H)
 
 /-- A rational point `y` in the second centre but not in the centre gives a nontrivial
 irreducible central closed subgroup: the closure of the commutators `⁅g, y⁆`. -/

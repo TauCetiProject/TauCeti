@@ -239,13 +239,9 @@ theorem integral_hilbertSchmidtInner_heatSemigroup {H : Type*} [NormedAddCommGro
     [InnerProductSpace ℝ H] [CompleteSpace H] (t : ℝ≥0)
     (G₁ G₂ : Lp (E →L[ℝ] H) 2 (volume : Measure E)) :
     ∫ x, (heatSemigroup ENNReal.ofNat_ne_top t G₁ x).hilbertSchmidtInner (G₂ x) =
-      ∫ x, (G₁ x).hilbertSchmidtInner (heatSemigroup ENNReal.ofNat_ne_top t G₂ x) := by
-  set b := stdOrthonormalBasis ℝ E
-  rw [Lp.integral_hilbertSchmidtInner_eq_sum_inner _ _ b,
-    Lp.integral_hilbertSchmidtInner_eq_sum_inner _ _ b]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [compLpL_heatSemigroup, compLpL_heatSemigroup]
-  exact (isSelfAdjoint_heatSemigroup t).isSymmetric _ _
+      ∫ x, (G₁ x).hilbertSchmidtInner (heatSemigroup ENNReal.ofNat_ne_top t G₂ x) :=
+  Lp.integral_hilbertSchmidtInner_of_isSymmetric (isSelfAdjoint_heatSemigroup t).isSymmetric
+    (fun _ _ ↦ compLpL_heatSemigroup _ _ _ _) G₁ G₂
 
 /-- **The heat semigroup preserves positivity.** If `f ∈ Lᵖ` is nonnegative almost everywhere,
 so is `e^{tΔ} f`. -/

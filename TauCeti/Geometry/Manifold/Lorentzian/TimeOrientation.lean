@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Geometry.Manifold.Lorentzian.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.TimeCone
@@ -31,6 +32,10 @@ A timelike vector is orthogonal to no causal vector, so for two timelike fields 
 they pair negatively is clopen. On a preconnected manifold two time orientations therefore agree
 as soon as they agree at one point, and a connected time-orientable manifold has exactly two time
 orientations, `τ` and `-τ`.
+
+The time cones are convex, so on a Hausdorff σ-compact manifold a smooth partition of unity
+replaces every timelike vector field by an equivalent `C^∞` one: every time orientation has a
+smooth representative, whatever the regularity of the metric.
 
 ## Main definitions
 
@@ -62,6 +67,10 @@ orientations, `τ` and `-τ`.
   and a future timelike vector pair negatively, and
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureCausal.add`: the sum of two future
   causal vectors is future causal.
+* `TauCeti.Manifold.LorentzianMetric.TimelikeVectorField.exists_contMDiff_equiv` and
+  `TauCeti.Manifold.LorentzianMetric.TimeOrientation.exists_contMDiff_mk_eq`: on a Hausdorff
+  σ-compact manifold, every timelike vector field is equivalent to a `C^∞` one, so every time
+  orientation has a `C^∞` representative.
 
 ## References
 
@@ -75,7 +84,7 @@ public section
 noncomputable section
 
 open Bundle Set
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti.Manifold.LorentzianMetric
 
@@ -404,5 +413,57 @@ theorem IsFutureTimelike.smul {c : ℝ} (hc : 0 < c) (hv : τ.IsFutureTimelike v
     hv.isFutureCausal.smul hc⟩
 
 end TimeOrientation
+
+/-! ### Smooth representatives -/
+
+section Smooth
+
+variable [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M]
+
+/-- **Every timelike vector field is equivalent to a smooth one** on a Hausdorff σ-compact
+manifold: there is a `C^∞` timelike vector field lying in the time cone of `T` at every point. The
+metric may be of any class `C^k`, continuous metrics included. -/
+theorem TimelikeVectorField.exists_contMDiff_equiv (T : g.TimelikeVectorField) :
+    ∃ T' : g.TimelikeVectorField,
+      ContMDiff I (I.prod 𝓘(ℝ, E)) ∞ (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (T' x)) ∧
+        T' ≈ T := by
+  -- The time cones of `T` are convex, so a smooth partition of unity glues local smooth fields
+  -- lying in them. Near each `x₀`, the extension `FiberBundle.extend E (T x₀)` of `T x₀` by the
+  -- tangent-bundle trivialization at `x₀` is such a local field.
+  have hloc (x₀ : M) : ∃ U ∈ 𝓝 x₀, ∃ S : (x : M) → TangentSpace I x,
+      ContMDiffOn I (I.prod 𝓘(ℝ, E)) ∞ (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) y (S y))
+        U ∧ ∀ y ∈ U, S y ∈ (g y).toBilinForm.timeCone (T y) := by
+    let S : (x : M) → TangentSpace I x := FiberBundle.extend E (T x₀)
+    obtain ⟨U, hU, hS⟩ := FiberBundle.exists_contMDiffOn_extend (k := ∞) I E (T x₀)
+    have hcont := hS.continuousOn.continuousAt hU
+    have hSS : ∀ᶠ y in 𝓝 x₀, g y (S y) (S y) < 0 := by
+      simpa only [val_apply] using (g.val.continuousAt_apply hcont hcont).eventually_lt
+        continuousAt_const (by simpa [S] using T.apply_self_neg x₀)
+    have hTS : ∀ᶠ y in 𝓝 x₀, g y (T y) (S y) < 0 := by
+      simpa only [val_apply] using
+        (g.val.continuousAt_apply T.continuous.continuousAt hcont).eventually_lt
+          continuousAt_const (by simpa [S] using T.apply_self_neg x₀)
+    refine ⟨_, Filter.inter_mem hU (Filter.inter_mem hSS hTS), S, hS.mono inter_subset_left,
+      fun y ⟨_, hy₁, hy₂⟩ ↦ ?_⟩
+    simpa [LinearMap.BilinForm.mem_timeCone, LinearMap.BilinForm.isTimelike_iff] using
+      ⟨hy₁, hy₂⟩
+  obtain ⟨s, hs⟩ := exists_contMDiffSection_forall_mem_convex_of_local I (F_fiber := E) (n := ⊤)
+    (TangentSpace I : M → Type _) (fun x ↦ (g x).toBilinForm.timeCone (T x))
+    (fun x ↦ (g.isLorentzian x).convex_timeCone (T.isTimelike x).isCausal) hloc
+  refine ⟨⟨s, s.contMDiff.continuous, fun x ↦ (LinearMap.BilinForm.mem_timeCone.mp (hs x)).1⟩,
+    s.contMDiff, fun x ↦ ?_⟩
+  simpa [g.toBilinForm_apply_comm] using (LinearMap.BilinForm.mem_timeCone.mp (hs x)).2
+
+/-- **Every time orientation has a smooth representative** on a Hausdorff σ-compact manifold:
+it is the time orientation of a `C^∞` timelike vector field. -/
+theorem TimeOrientation.exists_contMDiff_mk_eq (τ : g.TimeOrientation) :
+    ∃ T : g.TimelikeVectorField,
+      ContMDiff I (I.prod 𝓘(ℝ, E)) ∞ (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (T x)) ∧
+        TimeOrientation.mk T = τ := by
+  induction τ using TimeOrientation.ind with | h T => ?_
+  obtain ⟨T', hT', hT'T⟩ := T.exists_contMDiff_equiv
+  exact ⟨T', hT', mk_eq_mk_iff.mpr (TimelikeVectorField.equiv_iff.mp hT'T)⟩
+
+end Smooth
 
 end TauCeti.Manifold.LorentzianMetric
