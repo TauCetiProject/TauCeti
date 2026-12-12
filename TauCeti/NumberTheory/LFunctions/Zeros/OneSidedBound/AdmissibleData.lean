@@ -163,6 +163,17 @@ theorem AdmissibleData.norm_πM {P : Parameters} {vacuumBound : ℝ≥0} {x : �
   simpa only [Int.cast_mul, Int.cast_natCast] using
     D.πM.intCast_norm_eq_mul_complexConj.trans D.πM_mul_conj
 
+/-- At every complex embedding, the squared absolute value of the auxiliary norm witness
+is the product of the two auxiliary primes. -/
+theorem AdmissibleData.norm_embedding_πM_sq {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) (σ : P.baseField →+* ℂ) :
+    ‖σ (D.πM : P.baseField)‖ ^ 2 = (D.p₀ : ℝ) * D.p₁ := by
+  have h := congrArg (fun z ↦ ‖(σ.comp (algebraMap (𝓞 P.baseField) P.baseField)) z‖)
+    D.πM_mul_conj
+  simpa only [map_mul, map_natCast, RingHom.comp_apply,
+    coe_ringOfIntegersComplexConj, complexEmbedding_complexConj,
+    Complex.norm_conj, norm_mul, Complex.norm_natCast, pow_two] using h
+
 /-- The conjugate of the stored quadratic norm witness, viewed in the cyclotomic host. -/
 def AdmissibleData.auxiliaryLevelFactor {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
     (D : AdmissibleData P vacuumBound x) : 𝓞 (P.hostField (22 * D.e)) :=
@@ -271,6 +282,12 @@ theorem log_auxiliaryModulus_le (D : AdmissibleData P vacuumBound x) :
       log_le_log (by exact_mod_cast Nat.mul_pos D.prime_p₀.pos D.prime_p₁.pos)
         (mul_le_mul h₀ h₁ (by positivity) (by positivity))
     _ = 22 * log (D.b : ℝ) := by rw [← pow_add, log_pow]; norm_num
+
+/-- The admissibility bounds make the initial cutoff at least `(10^12)^4`. -/
+theorem ten_pow_twelve_pow_four_le_cutoff (D : AdmissibleData P vacuumBound x) :
+    (10 ^ 12 : ℝ) ^ 4 ≤ x :=
+  (pow_le_pow_left₀ (by positivity) (le_max_left _ _) 4).trans
+    (P.max_pow_four_le_of_cutoffs D.constant_le D.log_b_pow_le)
 
 /-- At admissible scales the short cutoff is at least `3 ^ 8`. -/
 theorem three_pow_eight_le_cutoff (D : AdmissibleData P vacuumBound x) : 3 ^ 8 ≤ x := by
