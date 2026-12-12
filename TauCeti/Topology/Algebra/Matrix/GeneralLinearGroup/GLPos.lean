@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos
+public import TauCeti.Topology.Homotopy.LocallyEquiconnected.Basic
+public import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Topology of the matrices of positive determinant
@@ -24,6 +26,9 @@ by `(det g) ^ (-1 / n)` in positive dimension `n`, is continuous, and so is its 
 
 * `Matrix.GLPos.isOpen`, `Matrix.GLPos.isClosed`, `Matrix.GLPos.isClopen`: `GLPos n R` is open and
   closed in `GL n R`.
+* `Matrix.GLPos.isOpenEmbedding_coe_matrix`, `Matrix.GLPos.instLocallyEquiconnectedSpace`:
+  `GLPos n R` is an open subset of the matrices when the units of `R` are open, so `GLPos n ℝ` is
+  locally equiconnected.
 * `Matrix.GeneralLinearGroup.det_mul_det_pos_of_mem_connectedComponent`: the determinant keeps
   its sign on each connected component of `GL n R`.
 * `Matrix.GLPos.continuous_toSL`, `Matrix.GLPos.continuous_toPSL`: the determinant-one rescaling
@@ -61,6 +66,20 @@ theorem isClopen {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R
     [TopologicalSpace R] [IsTopologicalRing R] [ClosedIicTopology R] :
     IsClopen (GLPos n R : Set (GL n R)) :=
   ⟨isClosed, isOpen⟩
+
+/-- Over a linearly ordered topological commutative ring with open units whose open half-lines
+`(a, ∞)` are open, the matrix of an element of `GLPos n R` is an open embedding into the matrices.
+-/
+theorem isOpenEmbedding_coe_matrix {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+    [TopologicalSpace R] [IsTopologicalRing R] [ClosedIicTopology R] [IsOpenUnits R] :
+    Topology.IsOpenEmbedding fun T : GLPos n R ↦ ((T : GL n R) : Matrix n n R) :=
+  -- The coercion is the composite `Units.val ∘ Subtype.val`.
+  IsOpenUnits.isOpenEmbedding_unitsVal.comp (isOpen (n := n) (R := R)).isOpenEmbedding_subtypeVal
+
+/-- `GL⁺(n, ℝ)` is locally equiconnected, as an open subgroup of the units of the real matrices.
+So it is locally path-connected and semilocally simply connected. -/
+instance instLocallyEquiconnectedSpace : TauCeti.LocallyEquiconnectedSpace (GLPos n ℝ) :=
+  (isOpen (n := n) (R := ℝ)).locallyEquiconnectedSpace
 
 /-- The determinant-one rescaling `GLPos n ℝ → SL(n, ℝ)` is continuous. -/
 @[continuity, fun_prop]
