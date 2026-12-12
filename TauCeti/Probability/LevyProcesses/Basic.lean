@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.BrownianMotion.Basic
 public import Mathlib.Topology.Order.Cadlag
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.Probability.Independence.Basic
 
 /-!
 # Lévy processes
@@ -29,8 +30,14 @@ process in law with the same finite-dimensional laws, whose paths are not right-
   probability measure.
 * `TauCeti.IsLevyProcessInLaw.map_eval_add_sub`, `TauCeti.IsLevyProcessInLaw.indepFun_eval_sub`:
   `X (s + t) - X s` has the law of `X t` and is independent of `X s`.
+* `TauCeti.IsLevyProcessInLaw.congr`: a process with measurable coordinates that agrees almost
+  surely at every time with a Lévy process in law is one.
+* `TauCeti.IsLevyProcessInLaw.update`: changing a Lévy process in law at an atomless random time
+  gives a Lévy process in law.
 * `TauCeti.IsLevyProcessInLaw.affine`, `TauCeti.IsLevyProcess.affine`: `t ↦ b t + c X t` is again
   a Lévy process (in law).
+* `TauCeti.IsLevyProcess.zero`, `TauCeti.IsLevyProcess.drift`: the zero process and the
+  deterministic drift `t ↦ b t` are Lévy processes.
 * `TauCeti.IsLevyProcessInLaw.of_isPreBrownianReal`, `TauCeti.IsLevyProcess.of_isBrownianReal`: a
   (pre-)Brownian motion with measurable coordinates is a Lévy process (in law).
 
@@ -96,6 +103,36 @@ lemma map_eval_zero (hX : IsLevyProcessInLaw X P) : P.map (X 0) = Measure.dirac 
   have := hX.isProbabilityMeasure
   rw [Measure.map_congr hX.ae_eval_zero, Measure.map_const, measure_univ, one_smul]
 
+/-- **Modifications.** A process with measurable coordinates that agrees almost surely at every
+time with a Lévy process in law is a Lévy process in law. Nothing is assumed of its paths. -/
+theorem congr (hX : IsLevyProcessInLaw X P) {Y : ℝ≥0 → Ω → ℝ} (hY : ∀ t, Measurable (Y t))
+    (hXY : ∀ t, X t =ᵐ[P] Y t) : IsLevyProcessInLaw Y P where
+  measurable := hY
+  ae_eval_zero := by
+    filter_upwards [hX.ae_eval_zero, hXY 0] with ω h₀ h
+    rw [← h, h₀]
+  hasIndepIncrements n t ht := (hX.hasIndepIncrements n t ht).congr fun i ↦
+    (hXY (t i.succ)).sub (hXY (t i.castSucc))
+  identDistrib_eval_add_sub s t :=
+    ((IdentDistrib.of_ae_eq ((hX.measurable _).sub (hX.measurable s)).aemeasurable
+      ((hXY (s + t)).sub (hXY s))).symm.trans (hX.identDistrib_eval_add_sub s t)).trans
+      (IdentDistrib.of_ae_eq (hX.aemeasurable t) (hXY t))
+  tendstoInMeasure t := (hX.tendstoInMeasure t).congr hXY (hXY t)
+
+/-- **Changing a Lévy process in law at a random time.** If `U` is a random time whose law has no
+atoms and `V` is a random variable, then the process equal to `X` except at the time `U`, where it
+is `V`, is again a Lévy process in law: at each time `t` it differs from `X t` only on the null
+event `{U = t}`. -/
+theorem update (hX : IsLevyProcessInLaw X P) {U : Ω → ℝ≥0} (hU : Measurable U)
+    (hU₀ : ∀ t, P (U ⁻¹' {t}) = 0) {V : Ω → ℝ} (hV : Measurable V) :
+    IsLevyProcessInLaw (fun t ω ↦ Function.update (X · ω) (U ω) (V ω) t) P := by
+  refine hX.congr (fun t ↦ ?_) fun t ↦ ?_
+  · simp_rw [Function.update_apply, eq_comm (a := t)]
+    exact Measurable.ite (hU (measurableSet_singleton t)) hV (hX.measurable t)
+  · filter_upwards [measure_eq_zero_iff_ae_notMem.1 (hU₀ t)] with ω hω
+    rw [Set.mem_preimage, Set.mem_singleton_iff] at hω
+    exact (Function.update_of_ne (Ne.symm hω) (V ω) (X · ω)).symm
+
 /-- **Affine images.** If `X` is a Lévy process in law, so is `t ↦ b t + c X t`, for all real `b`
 and `c`. -/
 theorem affine (hX : IsLevyProcessInLaw X P) (b c : ℝ) :
@@ -137,6 +174,23 @@ theorem IsLevyProcess.affine (hX : IsLevyProcess X P) (b c : ℝ) :
   ae_isCadlag := hX.ae_isCadlag.mono fun _ h ↦
     h.continuous_comp₂ (g := fun t : ℝ≥0 ↦ (t : ℝ)) NNReal.continuous_coe.isCadlag
       (φ := fun x s ↦ b * s + c * x) (by fun_prop)
+
+/-- **The zero process.** Under a probability measure, the zero process is a Lévy process. -/
+theorem IsLevyProcess.zero [IsProbabilityMeasure P] : IsLevyProcess (0 : ℝ≥0 → Ω → ℝ) P where
+  measurable _ := measurable_const
+  ae_eval_zero := ae_of_all _ fun _ ↦ rfl
+  -- The increments are constants, which are independent.
+  hasIndepIncrements _ _ _ := Probability.iIndepFun_of_ae_eq_const_outside_subsingleton
+    Set.subsingleton_empty fun _ _ ↦ ⟨0, ae_of_all _ fun _ ↦ sub_zero 0⟩
+  identDistrib_eval_add_sub _ _ := by
+    simpa [Pi.zero_def] using IdentDistrib.refl (μ := P) (aemeasurable_const (b := (0 : ℝ)))
+  tendstoInMeasure _ := tendstoInMeasure_const 0
+  ae_isCadlag := ae_of_all _ fun _ ↦ continuous_const.isCadlag
+
+/-- **Deterministic drift.** Under a probability measure, `t ↦ b t` is a Lévy process. -/
+theorem IsLevyProcess.drift [IsProbabilityMeasure P] (b : ℝ) :
+    IsLevyProcess (fun t (_ : Ω) ↦ b * t) P := by
+  simpa using (IsLevyProcess.zero (P := P)).affine b 0
 
 /-! ### Brownian motion -/
 
