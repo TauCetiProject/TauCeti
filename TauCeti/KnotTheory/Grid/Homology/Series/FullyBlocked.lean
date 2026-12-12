@@ -44,11 +44,10 @@ bidegree. In particular the two series have the same class modulo `W`-stabilizat
   blocking the columns of `T ⊇ S` multiplies the series by `W ^ (|T| - |S|)`
   (`TauCeti.GridDiagram.collapsedBigradedPartiallyBlockedHomologyPoincareSeries_eq_mul_W_pow`).
 * **Fully blocked homology.** Blocking every column gives `GH~`
-  (`TauCeti.GridDiagram.partiallyBlockedHomologyUnivEquiv`), which this file grades by transport
-  along that identification
-  (`TauCeti.GridDiagram.collapsedBigradedFullyBlockedHomologyGrading`). For an odd number of
-  components this is the `(O-Maslov, Alexander)` bigrading of `GH~` with the Alexander degree
-  shifted by `(ℓ - 1) / 2`
+  (`TauCeti.GridDiagram.partiallyBlockedHomologyUnivEquiv`), graded by transport along that
+  identification (`TauCeti.GridDiagram.collapsedBigradedFullyBlockedHomologyGrading`). For an odd
+  number of components this is the `(O-Maslov, Alexander)` bigrading of `GH~` with the Alexander
+  degree shifted by `(ℓ - 1) / 2`
   (`TauCeti.OddComponentGridDiagram.collapsedBigradedFullyBlockedHomologyGrading_piece_add_eq`).
   For a knot the two bigradings agree, and the formula specializes to
   `P(GH~(G)) = P(G-hat(G)) * W ^ (n - 1)` in the `(O-Maslov, Alexander)` bidegrees
@@ -58,9 +57,8 @@ bidegree. In particular the two series have the same class modulo `W`-stabilizat
 
 * `TauCeti.GridDiagram.collapsedBigradedPartiallyBlockedHomologyPoincareSeries`: the Poincaré
   series of partially blocked homology, for columns meeting every link component.
-* `TauCeti.GridDiagram.collapsedBigradedFullyBlockedHomologyGrading` and
-  `TauCeti.GridDiagram.collapsedBigradedFullyBlockedHomologyPoincareSeries`: the collapsed
-  bigrading of `GH~` and its Poincaré series.
+* `TauCeti.GridDiagram.collapsedBigradedFullyBlockedHomologyPoincareSeries`: the Poincaré series
+  of `GH~` in the collapsed bigrading.
 
 ## Main results
 
@@ -195,26 +193,7 @@ theorem collapsedBigradedPartiallyBlockedHomologyPoincareSeries_eq_of_bijOn
     simp only [coeff_collapsedBigradedPartiallyBlockedHomologyPoincareSeries,
       G.finrank_collapsedBigradedPartiallyBlockedHomologyGrading_piece_eq_of_bijOn hS hS' g])
 
-/-! ### The collapsed bigrading and series of fully blocked homology -/
-
-/-- The (`O`-Maslov, collapsed Alexander) grading of the fully blocked grid homology `GH~` of a
-grid diagram with any number of link components, transported from the partially blocked homology
-of every column (`TauCeti.GridDiagram.partiallyBlockedHomologyUnivEquiv`). For an odd number of
-components it is the `(O-Maslov, Alexander)` grading shifted in the Alexander degree
-(`TauCeti.OddComponentGridDiagram.collapsedBigradedFullyBlockedHomologyGrading_piece_add_eq`). -/
-noncomputable def collapsedBigradedFullyBlockedHomologyGrading :
-    InternalGrading F G.fullyBlockedHomology (ℤ × ℤ) :=
-  (G.collapsedBigradedPartiallyBlockedHomologyGrading Finset.univ).map
-    G.partiallyBlockedHomologyUnivEquiv
-
-/-- A class of `GH~` is homogeneous of collapsed bidegree `g` exactly when the corresponding class
-of the partially blocked homology of every column is. -/
-theorem mem_collapsedBigradedFullyBlockedHomologyGrading_piece_iff {g : ℤ × ℤ}
-    {y : G.fullyBlockedHomology} :
-    y ∈ G.collapsedBigradedFullyBlockedHomologyGrading.piece g ↔
-      G.partiallyBlockedHomologyUnivEquiv.symm y ∈
-        (G.collapsedBigradedPartiallyBlockedHomologyGrading Finset.univ).piece g :=
-  InternalGrading.mem_map_piece_iff _ _ _ _
+/-! ### The collapsed series of fully blocked homology -/
 
 /-- The finite (`O`-Maslov, collapsed Alexander) Poincaré series of fully blocked grid homology
 `GH~`: its coefficient in bidegree `g` is the dimension of the bidegree-`g` piece. -/
@@ -230,8 +209,10 @@ theorem coeff_collapsedBigradedFullyBlockedHomologyPoincareSeries (g : ℤ × �
       Module.finrank F (G.collapsedBigradedFullyBlockedHomologyGrading.piece g) := by
   rw [collapsedBigradedFullyBlockedHomologyPoincareSeries,
     coeff_collapsedBigradedPartiallyBlockedHomologyPoincareSeries,
-    collapsedBigradedFullyBlockedHomologyGrading, InternalGrading.map_piece,
-    LinearEquiv.finrank_map_eq]
+    ← LinearEquiv.finrank_map_eq G.partiallyBlockedHomologyUnivEquiv]
+  exact congrArg (fun p : Submodule F G.fullyBlockedHomology => Module.finrank F p)
+    (Submodule.ext fun y => by
+      rw [Submodule.mem_map_equiv, mem_collapsedBigradedFullyBlockedHomologyGrading_piece_iff])
 
 /-- The total dimension of the series of `GH~` is the dimension of `GH~`. -/
 @[simp]
@@ -260,25 +241,6 @@ theorem collapsedBigradedFullyBlockedHomologyPoincareSeries_eq_mul_W_pow {S : Fi
 
 end TauCeti.GridDiagram
 
-namespace TauCeti.OddComponentGridDiagram
-
-variable {n : ℕ} (G : OddComponentGridDiagram n)
-
-/-- For a diagram with an odd number `ℓ` of components, the collapsed homogeneous pieces of fully
-blocked homology `GH~` are the (`O`-Maslov, Alexander) ones, with the Alexander degree shifted by
-`(ℓ - 1) / 2`. -/
-theorem collapsedBigradedFullyBlockedHomologyGrading_piece_add_eq (g : ℤ × ℤ) :
-    G.val.collapsedBigradedFullyBlockedHomologyGrading.piece
-        (g + (0, ((G.val.componentCount : ℤ) - 1) / 2)) =
-      G.bigradedFullyBlockedHomologyGrading.piece g := by
-  ext y
-  rw [GridDiagram.mem_collapsedBigradedFullyBlockedHomologyGrading_piece_iff,
-    collapsedBigradedPartiallyBlockedHomologyGrading_piece_add_eq,
-    ← G.isHomogeneous_partiallyBlockedHomologyUnivEquiv.linearEquiv_mem_piece_iff,
-    LinearEquiv.apply_symm_apply]
-
-end TauCeti.OddComponentGridDiagram
-
 namespace TauCeti.GridDiagram.IsKnot
 
 open OddComponentGridDiagram
@@ -286,17 +248,6 @@ open OddComponentGridDiagram
 variable {n : ℕ} {G : GridDiagram n} (hG : G.IsKnot)
 
 local notation "F" => ZMod 2
-
-/-- For a knot the collapsed homogeneous pieces of fully blocked homology `GH~` are the
-(`O`-Maslov, Alexander) ones. -/
-theorem collapsedBigradedFullyBlockedHomologyGrading_piece_eq (g : ℤ × ℤ) :
-    G.collapsedBigradedFullyBlockedHomologyGrading.piece g =
-      hG.toOddComponentGridDiagram.bigradedFullyBlockedHomologyGrading.piece g := by
-  ext y
-  have he := hG.toOddComponentGridDiagram.isHomogeneous_partiallyBlockedHomologyUnivEquiv
-  rw [mem_collapsedBigradedFullyBlockedHomologyGrading_piece_iff,
-    hG.collapsedBigradedPartiallyBlockedHomologyGrading_piece_eq, ← he.linearEquiv_mem_piece_iff,
-    LinearEquiv.apply_symm_apply]
 
 /-- For a knot, the collapsed series of fully blocked homology is its `(O-Maslov, Alexander)`
 series. -/
