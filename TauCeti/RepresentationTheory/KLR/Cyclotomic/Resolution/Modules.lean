@@ -131,6 +131,21 @@ theorem mul_concat_mem_blockCyclotomicRelations {s : QuiverHeckeAlgebra P (n + m
     rw [map_add, mul_add]
     exact add_mem hx hx'
 
+variable (P Λ) in
+/-- On at least one block strand, the cyclotomic factor is one of the initial-block relations. -/
+theorem cyclotomicFactor_mem_blockCyclotomicRelations (hn : 0 < n) :
+    cyclotomicFactor P Λ n ∈ blockCyclotomicRelations P Λ 0 n (n + 1) (by omega) := by
+  rw [cyclotomicFactor_def]
+  refine sum_mem fun i _ ↦ ?_
+  have h : y 0 ^ Λ (i 0) * e i = e i * blockMap P 0 n (n + 1) (by omega)
+      (y ⟨0, hn⟩ ^ Λ (i ⟨0, by omega⟩) * e fun r : Fin n ↦ i ⟨r, by omega⟩) := by
+    rw [map_mul, map_pow, blockMap_y, ← mul_assoc, ← ((commute_y_e _ i).pow_left _).eq,
+      mul_assoc, e_mul_blockMap_e]
+    simp
+  rw [h]
+  exact Submodule.smul_mem _ _ (blockMap_mem_blockCyclotomicRelations P Λ 0 n (n + 1) _
+    (y_pow_mul_e_mem_cyclotomicIdeal Λ ⟨0, hn⟩ rfl fun r : Fin n ↦ i ⟨r, by omega⟩))
+
 end TauCeti.KLR.QuiverHeckeAlgebra
 
 namespace TauCeti.KLR

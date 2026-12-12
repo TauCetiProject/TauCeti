@@ -94,15 +94,13 @@ private theorem headWord_mul_tailWord (r : ℕ) :
 private theorem tailWord_eq (r : ℕ) (hr : r < n) :
     tailWord P n r = psi ⟨r, by omega⟩ * tailWord P n (r + 1) := by
   rw [tailWord, tailWord, List.drop_eq_getElem_cons (by simp; omega), List.map_cons,
-    List.prod_cons, List.getElem_finRange]
-  rfl
+    List.prod_cons, List.getElem_finRange, Fin.cast_mk]
 
 private theorem headWord_succ (r : ℕ) (hr : r < n) :
     headWord P n (r + 1) = headWord P n r * psi ⟨r, by omega⟩ := by
   rw [headWord, headWord, List.take_add_one, List.getElem?_eq_getElem (by simp; omega),
     Option.toList_some, List.map_append, List.prod_append, List.map_singleton,
-    List.prod_singleton, List.getElem_finRange]
-  rfl
+    List.prod_singleton, List.getElem_finRange, Fin.cast_mk]
 
 private theorem tailWord_self : tailWord P n n = 1 := by
   rw [tailWord, List.drop_of_length_le (by simp)]
@@ -117,35 +115,27 @@ private theorem headWord_self : headWord P n n = resolutionCrossingWord P n := b
 private theorem tailWord_zero : tailWord P n 0 = resolutionCrossingWord P n := by
   rw [← headWord_mul_tailWord 0, headWord_zero, one_mul]
 
-/-- A product of crossings commutes with an element commuting with each of its letters. -/
-private theorem commute_prod_of_forall {x : QuiverHeckeAlgebra P (n + 1)}
-    {ω : List (Fin (n + 1 - 1))} (h : ∀ j ∈ ω, Commute x (psi j)) :
-    Commute x (ω.map psi).prod :=
-  Commute.list_prod_right _ _ fun _ hz ↦ by
-    obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hz
-    exact h j hj
-
 private theorem commute_y_headWord (r : ℕ) (s : Fin (n + 1)) (hs : r < (s : ℕ)) :
     Commute (y s) (headWord P n r) :=
-  commute_prod_of_forall fun j hj ↦ by
+  commute_psi_prod fun j hj ↦ by
     have := List.val_lt_of_mem_take_finRange hj
     exact (commute_psi_y j s (by omega) (by omega)).symm
 
 private theorem commute_y_tailWord (r : ℕ) (s : Fin (n + 1)) (hs : (s : ℕ) < r) :
     Commute (y s) (tailWord P n r) :=
-  commute_prod_of_forall fun j hj ↦ by
+  commute_psi_prod fun j hj ↦ by
     have := List.le_val_of_mem_drop_finRange hj
     exact (commute_psi_y j s (by omega) (by omega)).symm
 
 private theorem commute_psi_headWord (r : ℕ) (s : Fin (n + 1 - 1)) (hs : r < (s : ℕ)) :
     Commute (psi s) (headWord P n r) :=
-  commute_prod_of_forall fun j hj ↦ by
+  commute_psi_prod fun j hj ↦ by
     have := List.val_lt_of_mem_take_finRange hj
     exact commute_psi (.inr (by omega))
 
 private theorem commute_psi_tailWord (r : ℕ) (s : Fin (n + 1 - 1)) (hs : (s : ℕ) + 2 ≤ r) :
     Commute (psi s) (tailWord P n r) :=
-  commute_prod_of_forall fun j hj ↦ by
+  commute_psi_prod fun j hj ↦ by
     have := List.le_val_of_mem_drop_finRange hj
     exact commute_psi (.inl (by omega))
 
@@ -158,7 +148,7 @@ private theorem commute_headWord_tailWord (r t : ℕ) (hrt : r + 1 ≤ t) :
 
 private theorem commute_cyclotomicFactor_tailWord (r : ℕ) (hr : 0 < r) :
     Commute (cyclotomicFactor P Λ n) (tailWord P n r) :=
-  commute_prod_of_forall fun j hj ↦ by
+  commute_psi_prod fun j hj ↦ by
     have := List.le_val_of_mem_drop_finRange hj
     exact commute_cyclotomicFactor_psi j (by omega)
 
@@ -168,27 +158,6 @@ private theorem headWord_mem_range_concat (r : ℕ) (hr : r < n) :
     obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hz
     have := List.val_lt_of_mem_take_finRange hj
     exact psi_mem_range_concat (mem_blockParabolicSet.mpr (.inl (by omega)))
-
-/-- A diagonal element moves through a product of crossings to another diagonal element. -/
-private theorem exists_diagonal_mul_prod (ω : List (Fin (n + 1 - 1)))
-    (f : (Fin (n + 1) → I) → k) :
-    ∃ g, diagonal f * (ω.map psi).prod = (ω.map (psi (P := P))).prod * diagonal g := by
-  induction ω generalizing f with
-  | nil => exact ⟨f, by simp⟩
-  | cons r ω ih =>
-    obtain ⟨g, hg⟩ := ih (fun i ↦ f (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩))
-    refine ⟨g, ?_⟩
-    simp only [List.map_cons, List.prod_cons]
-    rw [diagonal_mul_psi_assoc, hg, mul_assoc]
-
-private theorem diagonal_mem_range_concat (f : (Fin (n + 1) → I) → k) :
-    diagonal (P := P) f ∈ (concat P n 1).range :=
-  diagonal_def (P := P) f ▸ sum_mem fun i _ ↦ Subalgebra.smul_mem _ (e_mem_range_concat i) _
-
-private theorem sameColorIdempotent_eq_diagonal (r : Fin (n + 1 - 1)) :
-    sameColorIdempotent P r =
-      diagonal fun i ↦ if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0 := by
-  simp [sameColorIdempotent_def, diagonal_def, ite_smul]
 
 end Word
 
@@ -212,7 +181,7 @@ private theorem e_mul_tailWord (r : ℕ) (i : Fin (n + 1) → I) :
 
 private theorem exists_diagonal_mul_tailWord (r : ℕ) (f : (Fin (n + 1) → I) → k) :
     ∃ g, diagonal f * tailWord P n r = tailWord P n r * diagonal g :=
-  exists_diagonal_mul_prod _ f
+  ⟨_, diagonal_mul_psi_prod f _⟩
 
 /-- Block idempotents move through the crossing word when the rotation matches the blocks. -/
 private theorem blockMap_e_mul_resolutionCrossingWord {a b l : ℕ} (ha : a + l ≤ n + 1)
@@ -232,21 +201,6 @@ private theorem blockMap_e_mul_resolutionCrossingWord {a b l : ℕ} (ha : a + l 
 end Transport
 
 section Relations
-
-variable (P Λ) in
-/-- On at least one block strand, the cyclotomic factor is one of the initial-block relations. -/
-theorem cyclotomicFactor_mem_blockCyclotomicRelations (hn : 0 < n) :
-    cyclotomicFactor P Λ n ∈ blockCyclotomicRelations P Λ 0 n (n + 1) (by omega) := by
-  rw [cyclotomicFactor_def]
-  refine sum_mem fun i _ ↦ ?_
-  have h : y 0 ^ Λ (i 0) * e i = e i * blockMap P 0 n (n + 1) (by omega)
-      (y ⟨0, hn⟩ ^ Λ (i ⟨0, by omega⟩) * e fun r : Fin n ↦ i ⟨r, by omega⟩) := by
-    rw [map_mul, map_pow, blockMap_y, ← mul_assoc, ← ((commute_y_e _ i).pow_left _).eq,
-      mul_assoc, e_mul_blockMap_e]
-    simp
-  rw [h]
-  exact Submodule.smul_mem _ _ (blockMap_mem_blockCyclotomicRelations P Λ 0 n (n + 1) _
-    (y_pow_mul_e_mem_cyclotomicIdeal Λ ⟨0, hn⟩ rfl fun r : Fin n ↦ i ⟨r, by omega⟩))
 
 /-- The cyclotomic factor times an element commuting with it times an element of the image of
 concatenation is an initial-block relation. -/
@@ -657,9 +611,7 @@ private theorem mk_cyclotomicFactor_mul_mem_range (b : QuiverHeckeAlgebra P (n +
   · obtain ⟨-, hJ, -⟩ := hω u u.property hne
     have hn := (mem_parabolic_of_isMinimalCosetRep_blockParabolicSet u.property hne).1
     have hc : Commute (cyclotomicFactor P Λ n) ((ω u).map psi).prod :=
-      Commute.list_prod_right _ _ fun _ hz ↦ by
-        obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hz
-        exact commute_cyclotomicFactor_psi j (hJ j hj).1
+      commute_psi_prod fun j hj ↦ commute_cyclotomicFactor_psi j (hJ j hj).1
     rw [(mk_eq_zero_iff _ _ _ _ _ _ _).mpr
       (cyclotomicFactor_mul_mul_mem hn hc (AlgHom.mem_range_self _ (x u)))]
     exact zero_mem _
