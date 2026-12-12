@@ -1,0 +1,137 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicTopology.SimplicialCategory.SimplicialObject
+public import Mathlib.CategoryTheory.Comma.Over.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Composition
+
+/-!
+# The simplicial category of simplicial sets over a base
+
+The simplicial set of maps over `S` from `X` to `Y` is the relative function complex
+`ihomOver Y.hom X.hom`. These complexes enrich the slice category `Over S`.
+Forgetting the structure map and taking the fibre at any vertex of `S` are simplicial
+functors to simplicial sets.
+-/
+
+public section
+
+open CategoryTheory MonoidalCategory MonoidalClosed SimplicialCategory Simplicial
+
+universe u
+
+namespace SSet
+
+/-- Composition of simplicial maps agrees with the composition obtained by currying. -/
+lemma eComp_eq_comp (X Y Z : SSet.{u}) : eComp SSet X Y Z = MonoidalClosed.comp X Y Z := by
+  apply (eq_curry_iff (compTranspose X Y Z) (eComp SSet X Y Z)).2
+  rfl
+
+variable {S : SSet.{u}}
+
+namespace ihomOver
+
+noncomputable instance enrichedCategoryOver (S : SSet.{u}) :
+    EnrichedCategory SSet.{u} (Over S) where
+  Hom X Y := ihomOver Y.hom X.hom
+  id X := id X.hom
+  comp X Y Z := comp X.hom Y.hom Z.hom
+  id_comp X Y := id_comp X.hom Y.hom
+  comp_id X Y := comp_id X.hom Y.hom
+  assoc W X Y Z := assoc W.hom X.hom Y.hom Z.hom
+
+/-- Arrows in the slice correspond to global elements of its relative function complexes. -/
+noncomputable def overHomEquiv (X Y : Over S) :
+    (X ⟶ Y) ≃ (𝟙_ SSet ⟶ (ihomOver Y.hom X.hom : SSet)) :=
+  (show (X ⟶ Y) ≃ {g : X.left ⟶ Y.left // g ≫ Y.hom = X.hom} from
+    { toFun f := ⟨f.left, f.w⟩
+      invFun f := Over.homMk f.val f.property
+      left_inv _ := Over.homMk_eta _ _
+      right_inv _ := Subtype.ext rfl }).trans
+    (obj₀Equiv.symm.trans (unitHomEquiv _).symm)
+
+lemma overHomEquiv_ι {X Y : Over S} (f : X ⟶ Y) :
+    overHomEquiv X Y f ≫ (ihomOver Y.hom X.hom).ι = eHomEquiv SSet f.left := by
+  apply (unitHomEquiv _).injective
+  rw [unitHomEquiv_comp, overHomEquiv, Equiv.trans_apply, Equiv.trans_apply,
+    Equiv.apply_symm_apply]
+  exact (obj₀Equiv_symm_apply_coe (p := Y.hom) (f := X.hom) ⟨f.left, f.w⟩).trans
+    (ihomObj₀Equiv_symm_eq_unitHomEquiv f.left)
+
+/-- Composition in the slice is the restriction of composition of simplicial maps. -/
+@[reassoc (attr := simp)]
+lemma eComp_ι (X Y Z : Over S) :
+    eComp SSet X Y Z ≫ (ihomOver Z.hom X.hom).ι =
+      ((ihomOver Y.hom X.hom).ι ⊗ₘ (ihomOver Z.hom Y.hom).ι) ≫
+        eComp SSet X.left Y.left Z.left := by
+  rw [eComp_eq_comp]
+  exact comp_ι _ _ _
+
+noncomputable instance simplicialCategoryOver (S : SSet.{u}) : SimplicialCategory (Over S) where
+  homEquiv {X Y} := overHomEquiv X Y
+  homEquiv_id X := by
+    rw [← cancel_mono (ihomOver X.hom X.hom).ι, overHomEquiv_ι]
+    exact (eHomEquiv_id SSet X.left).trans (id_ι X.hom).symm
+  homEquiv_comp {X Y Z} f g := by
+    rw [← cancel_mono (ihomOver Z.hom X.hom).ι, Category.assoc, Category.assoc, eComp_ι]
+    -- The enriched hom of simplicial sets is definitionally their internal hom.
+    erw [tensorHom_comp_tensorHom_assoc, overHomEquiv_ι, overHomEquiv_ι, overHomEquiv_ι]
+    exact eHomEquiv_comp SSet f.left g.left
+
+/-- The mapping spaces of the slice are relative function complexes. -/
+lemma sHom_eq (X Y : Over S) : sHom X Y = (ihomOver Y.hom X.hom : SSet) := rfl
+
+/-- The vertex in the mapping space associated to a morphism in the slice is its underlying
+map of simplicial sets, equipped with the commuting triangle. -/
+@[simp]
+lemma obj₀Equiv_homEquiv' {X Y : Over S} (f : X ⟶ Y) :
+    dsimp% obj₀Equiv (p := Y.hom) (f := X.hom) (homEquiv' X Y f) = ⟨f.left, f.w⟩ := by
+  change obj₀Equiv (unitHomEquiv _ (overHomEquiv X Y f)) = _
+  rw [overHomEquiv, Equiv.trans_apply, Equiv.trans_apply, Equiv.apply_symm_apply,
+    Equiv.apply_symm_apply]
+  rfl
+
+/-- Forgetting the map to `S` includes the relative function complexes into the absolute ones. -/
+@[expose, simps]
+noncomputable def forget (S : SSet.{u}) : EnrichedFunctor SSet (Over S) SSet.{u} where
+  obj X := X.left
+  map X Y := (ihomOver Y.hom X.hom).ι
+  map_id X := id_ι X.hom
+  map_comp X Y Z := eComp_ι X Y Z
+
+/-- The simplicial forgetful functor acts on arrows by the ordinary forgetful functor. -/
+@[reassoc]
+lemma eHomEquiv_forget_map {X Y : Over S} (f : X ⟶ Y) :
+    eHomEquiv SSet f ≫ (forget S).map X Y = eHomEquiv SSet f.left :=
+  overHomEquiv_ι f
+
+/-- Taking fibres at a vertex of the base is a simplicial functor. -/
+@[expose, simps]
+noncomputable def fiberFunctor (s : S _⦋0⦌) : EnrichedFunctor SSet (Over S) SSet.{u} where
+  obj X := fiber X.hom s
+  map X Y := evalFiber X.hom Y.hom s
+  map_id X := id_evalFiber X.hom s
+  map_comp X Y Z := by
+    rw [eComp_eq_comp]
+    exact comp_evalFiber X.hom Y.hom Z.hom s
+
+/-- On arrows the simplicial fibre functor gives the usual restriction to fibres. -/
+@[reassoc]
+lemma eHomEquiv_fiberFunctor_map {X Y : Over S} (f : X ⟶ Y) (s : S _⦋0⦌) :
+    eHomEquiv SSet f ≫ (fiberFunctor s).map X Y =
+      eHomEquiv SSet (fiber.map f.left f.w s) := by
+  apply (unitHomEquiv _).injective
+  rw [unitHomEquiv_comp]
+  apply (ihomObj₀Equiv _ _).injective
+  change ihomObj₀Equiv _ _ ((evalFiber X.hom Y.hom s).app _ (homEquiv' X Y f)) =
+    ihomObj₀Equiv _ _ (unitHomEquiv _ (curry' (fiber.map f.left f.w s)))
+  rw [ihomObj₀Equiv_evalFiber_app, obj₀Equiv_homEquiv', ihomObj₀Equiv_unitHomEquiv,
+    uncurry'_curry']
+
+end ihomOver
+
+end SSet
