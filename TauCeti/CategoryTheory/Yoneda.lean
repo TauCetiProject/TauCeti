@@ -137,6 +137,14 @@ theorem homEquiv_uniqueUpToIso_hom {Y' : C} (R' : F.RepresentableBy Y') :
   -- the preimage under Yoneda is the image of `𝟙 Y` under `R'.homEquiv.symm ∘ R.homEquiv`
   exact R'.homEquiv.apply_symm_apply _
 
+/-- Postcomposing with the representing-object comparison preserves the classifying point. -/
+-- Use the same top-down order as `homEquiv_uniqueUpToIso_hom`.
+@[simp↓]
+theorem homEquiv_comp_uniqueUpToIso_hom {Y' T : C} (R' : F.RepresentableBy Y')
+    (x : T ⟶ Y) :
+    R'.homEquiv (x ≫ (R.uniqueUpToIso R').hom) = R.homEquiv x := by
+  rw [R'.homEquiv_comp, R.homEquiv_uniqueUpToIso_hom, ← R.homEquiv_comp, Category.comp_id]
+
 /-- The comparison `uniqueUpToIso` of two representing objects carries the representation `e'` to
 the representation `e`. -/
 lemma homEquiv_comp_uniqueUpToIso_inv
