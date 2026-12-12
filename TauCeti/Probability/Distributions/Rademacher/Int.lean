@@ -78,6 +78,16 @@ instance : signLaw.IsNegInvariant :=
   ext
   norm_num
 
+/-- An integer variable with the fair-sign law equals `1` or `-1` almost surely. -/
+theorem _root_.ProbabilityTheory.HasLaw.ae_eq_one_or_eq_neg_one_of_signLaw {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℤ} (h : HasLaw X signLaw P) :
+    ∀ᵐ ω ∂P, X ω = 1 ∨ X ω = -1 := by
+  have hreal : HasLaw ((Int.cast : ℤ → ℝ) ∘ X) rademacherMeasure P :=
+    HasLaw.comp ⟨Measurable.of_discrete.aemeasurable, signLaw_map_intCast⟩ h
+  filter_upwards [ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure hreal.map_eq] with ω hω
+  simp only [Function.comp_apply] at hω
+  exact_mod_cast hω
+
 /-- The uniform law on the signs `ℤˣ`, viewed in `ℤ`, is the fair-sign law. -/
 theorem uniformOfFinset_univ_map_val_eq_signLaw :
     (Measure.uniformOfFinset (Finset.univ : Finset ℤˣ)).map Units.val = signLaw := by

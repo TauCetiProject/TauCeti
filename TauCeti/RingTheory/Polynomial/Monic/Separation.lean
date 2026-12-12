@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Logic.Relation
 public import Mathlib.RingTheory.AdicCompletion.Basic
-public import TauCeti.RingTheory.Polynomial.FamilyLimit
+public import TauCeti.RingTheory.Polynomial.FamilyLimit.Basic
 import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.Algebra.Polynomial.Monic
 import TauCeti.RingTheory.AdicCompletion.Finite
