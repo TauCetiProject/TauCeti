@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Basic
 public import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent
-public import TauCeti.RingTheory.LaurentSeries.Rescale
 public import TauCeti.RingTheory.LaurentSeries.Valuation.Basic
-import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Reversal
-import TauCeti.RingTheory.LaurentSeries.Convergence
 
 /-!
 # Formal threshold slope factorization of skew Laurent operators
@@ -159,113 +157,7 @@ private theorem newtonFace_eq_singleton_zero_of_isTiltedBound_sub_one
       simpa using hbi,
     fun hz ↦ by rw [hz, v.map_zero] at hq0; exact WithTop.top_ne_zero hq0⟩
 
-private theorem newtonFace_eq_image_add_of_val_shift
-    {P Q : SkewMonoidAlgebra K (Multiplicative ℤ)} {γ : ℝ} (c : ℝ) {k : ℤ} (hP : P ≠ 0)
-    (hshift : ∀ i : ℤ, v (Q.coeff (ofAdd i)) = (c : WithTop ℝ) + v (P.coeff (ofAdd (i - k)))) :
-    Q.newtonFace v γ = (· + k) '' P.newtonFace v γ := by
-  obtain ⟨hlP, _⟩ := isLeast_csInf_and_isGreatest_csSup_newtonFace hP v γ
-  obtain ⟨a, ha, ha_eq⟩ := mem_newtonFace.mp hlP.1
-  let d : ℝ := a + c - γ * k
-  have hline (i : ℤ) : d + γ * i = c + (a + γ * (i - k : ℤ)) := by dsimp [d]; push_cast; ring
-  have hle (i : ℤ) : ((d + γ * i : ℝ) : WithTop ℝ) ≤ v (Q.coeff (ofAdd i)) := by
-    rw [hshift, hline, WithTop.coe_add]
-    exact add_le_add_right (coe_le_intSupportingValue_iff.mp ha.ge (i - k)) _
-  have hd := intSupportingValue_eq_of_forall_le_of_eq hle (by
-    rw [hshift, add_sub_cancel_right, ha_eq, hline, add_sub_cancel_right]; simp [WithTop.coe_add])
-  ext i; rw [mem_newtonFace_iff_of_intSupportingValue_eq hd]
-  refine ⟨fun hi ↦ ⟨i - k, (mem_newtonFace_iff_of_intSupportingValue_eq ha).mpr ?_, by ring⟩, ?_⟩
-  · rw [hshift, hline, WithTop.coe_add] at hi; exact WithTop.add_left_cancel WithTop.coe_ne_top hi
-  · rintro ⟨j, hj, rfl⟩; rw [mem_newtonFace_iff_of_intSupportingValue_eq ha] at hj
-    rw [hshift, add_sub_cancel_right, hj, hline, add_sub_cancel_right]; simp [WithTop.coe_add]
-
-private theorem newtonFace_single_mul [MulSemiringAction (Multiplicative ℤ) K]
-    (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
-    (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (γ : ℝ) (k : ℤ) {c : K} (hc : c ≠ 0) :
-    (single (ofAdd k) c * P).newtonFace v γ = (· + k) '' P.newtonFace v γ := by
-  by_cases hP : P = 0; · subst hP; simp
-  refine newtonFace_eq_image_add_of_val_shift (v c).untop₀ hP fun i ↦ ?_
-  rw [coeff_single_mul, v.map_mul, hv, ← ofAdd_neg, ← ofAdd_add, neg_add_eq_sub,
-    WithTop.coe_untop₀_of_ne_top (v.ne_top_iff.mpr hc)]
-
-private theorem newtonFace_mul_single [MulSemiringAction (Multiplicative ℤ) K]
-    (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
-    (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (γ : ℝ) (k : ℤ) {c : K} (hc : c ≠ 0) :
-    (P * single (ofAdd k) c).newtonFace v γ = (· + k) '' P.newtonFace v γ := by
-  by_cases hP : P = 0; · subst hP; simp
-  refine newtonFace_eq_image_add_of_val_shift (v c).untop₀ hP fun i ↦ ?_
-  rw [coeff_mul_single, v.map_mul, hv, ← ofAdd_neg, ← ofAdd_add, ← sub_eq_add_neg,
-    WithTop.coe_untop₀_of_ne_top (v.ne_top_iff.mpr hc), add_comm]
-
 end DivisionRing
-
-section Ring
-
-variable {K : Type*} [Ring K] {v : AddValuation K (WithTop ℝ)}
-
-/-- If `Q` has no negative-exponent terms and its Newton face at `γ` is `{0}`, then its Newton face
-at every geometric slope `σ ≤ γ` is `{0}`. -/
-theorem newtonFace_eq_singleton_zero_of_le {Q : SkewMonoidAlgebra K (Multiplicative ℤ)} {γ σ : ℝ}
-    (hsupp : ∀ i : ℤ, i < 0 → Q.coeff (ofAdd i) = 0)
-    (hface : Q.newtonFace v γ = {0}) (hσ : σ ≤ γ) : Q.newtonFace v σ = {0} := by
-  obtain ⟨c, hc, hc0⟩ := mem_newtonFace.mp (hface ▸ Set.mem_singleton 0)
-  rw [Int.cast_zero, mul_zero, add_zero, ofAdd_zero] at hc0
-  have hle (i : ℤ) : ((c + σ * i : ℝ) : WithTop ℝ) ≤ v (Q.coeff (ofAdd i)) := by
-    by_cases hi : i < 0; · simp [hsupp i hi]
-    have : (0 : ℝ) ≤ i := Int.cast_nonneg_iff.mpr (not_lt.mp hi)
-    exact le_trans (WithTop.coe_le_coe.mpr (by nlinarith))
-      (coe_le_intSupportingValue_iff.mp hc.ge i)
-  have hcσ := intSupportingValue_eq_of_forall_le_of_eq hle (i := 0) (by simpa using hc0)
-  ext i; rw [mem_newtonFace_iff_of_intSupportingValue_eq hcσ, Set.mem_singleton_iff]
-  refine ⟨fun hi ↦ by_contra fun hne ↦ ?_,
-    fun hi ↦ by rw [hi, Int.cast_zero, mul_zero, add_zero, ofAdd_zero]; exact hc0⟩
-  rcases lt_or_gt_of_ne hne with hlt | hgt
-  · rw [hsupp i hlt, v.map_zero] at hi; exact WithTop.coe_ne_top hi.symm
-  · have hlt_v := lt_of_le_of_ne (coe_le_intSupportingValue_iff.mp hc.ge i) fun h ↦ by
-      have : i ∈ Q.newtonFace v γ := (mem_newtonFace_iff_of_intSupportingValue_eq hc).mpr h.symm
-      simp [hface, hgt.ne'] at this
-    have : (0 : ℝ) ≤ i := Int.cast_nonneg_iff.mpr hgt.le
-    rw [hi, WithTop.coe_lt_coe] at hlt_v; nlinarith
-
-/-- If `Q` has no negative-exponent terms and its Newton face at `γ` is `{0}`, then it has
-multiplicity zero at every geometric slope `σ ≤ γ`. -/
-theorem newtonSlopeMultiplicity_eq_zero_of_le {Q : SkewMonoidAlgebra K (Multiplicative ℤ)} {γ σ : ℝ}
-    (hsupp : ∀ i : ℤ, i < 0 → Q.coeff (ofAdd i) = 0)
-    (hface : Q.newtonFace v γ = {0}) (hσ : σ ≤ γ) : Q.newtonSlopeMultiplicity v σ = 0 := by
-  rw [newtonSlopeMultiplicity_def, newtonFace_eq_singleton_zero_of_le hsupp hface hσ]; simp
-
-/-- If `R` has no terms of exponent greater than `d` and its Newton face at `γ` is `{d}`, then
-its Newton face at every geometric slope `γ ≤ σ` is `{d}`. -/
-theorem newtonFace_eq_singleton_of_ge {R : SkewMonoidAlgebra K (Multiplicative ℤ)} {γ σ : ℝ} {d : ℤ}
-    (hsupp : ∀ i : ℤ, d < i → R.coeff (ofAdd i) = 0)
-    (hface : R.newtonFace v γ = {d}) (hσ : γ ≤ σ) : R.newtonFace v σ = {d} := by
-  obtain ⟨c, hc, hcd⟩ := mem_newtonFace.mp (hface ▸ Set.mem_singleton d)
-  let c' : ℝ := c + (γ - σ) * d
-  have hcd' : v (R.coeff (ofAdd d)) = ((c' + σ * d : ℝ) : WithTop ℝ) := by
-    rw [hcd]; congr 1; dsimp [c']; ring
-  have hle (i : ℤ) : ((c' + σ * i : ℝ) : WithTop ℝ) ≤ v (R.coeff (ofAdd i)) := by
-    by_cases hi : d < i; · simp [hsupp i hi]
-    have : (i : ℝ) - d ≤ 0 := sub_nonpos.mpr (Int.cast_le.mpr (not_lt.mp hi))
-    exact le_trans (WithTop.coe_le_coe.mpr (by dsimp [c']; nlinarith))
-      (coe_le_intSupportingValue_iff.mp hc.ge i)
-  have hcσ := intSupportingValue_eq_of_forall_le_of_eq hle hcd'
-  ext i; rw [mem_newtonFace_iff_of_intSupportingValue_eq hcσ, Set.mem_singleton_iff]
-  refine ⟨fun hi ↦ by_contra fun hne ↦ ?_, fun hi ↦ hi ▸ hcd'⟩
-  rcases lt_or_gt_of_ne hne with hlt | hgt
-  · have hlt_v := lt_of_le_of_ne (coe_le_intSupportingValue_iff.mp hc.ge i) fun h ↦ by
-      have : i ∈ R.newtonFace v γ := (mem_newtonFace_iff_of_intSupportingValue_eq hc).mpr h.symm
-      simp [hface, hlt.ne] at this
-    have : (i : ℝ) - d ≤ 0 := sub_nonpos.mpr (Int.cast_le.mpr hlt.le)
-    rw [hi, WithTop.coe_lt_coe] at hlt_v; dsimp [c'] at hlt_v; nlinarith
-  · rw [hsupp i hgt, v.map_zero] at hi; exact WithTop.coe_ne_top hi.symm
-
-/-- If `R` has no terms of exponent greater than `d` and its Newton face at `γ` is `{d}`, then
-it has multiplicity zero at every geometric slope `γ ≤ σ`. -/
-theorem newtonSlopeMultiplicity_eq_zero_of_ge {R : SkewMonoidAlgebra K (Multiplicative ℤ)} {γ σ : ℝ}
-    {d : ℤ} (hsupp : ∀ i : ℤ, d < i → R.coeff (ofAdd i) = 0)
-    (hface : R.newtonFace v γ = {d}) (hσ : γ ≤ σ) : R.newtonSlopeMultiplicity v σ = 0 := by
-  rw [newtonSlopeMultiplicity_def, newtonFace_eq_singleton_of_ge hsupp hface hσ]; simp
-
-end Ring
 
 section WindowLimit
 
@@ -279,8 +171,9 @@ private def splitAbove (d : ℤ) (f : SkewMonoidAlgebra K (Multiplicative ℤ)) 
 
 private theorem splitAbove_add_splitBelow (d : ℤ) (f : SkewMonoidAlgebra K (Multiplicative ℤ)) :
     splitAbove d f + splitBelow d f = f := by
-  apply coeff_injective; ext a; simp only [coeff_add, Finsupp.add_apply, splitAbove, splitBelow,
-    Finsupp.filter_apply]; by_cases h : d ≤ a.toAdd <;> simp [h, not_lt.mpr, not_le.mp]
+  apply coeff_injective
+  simpa only [coeff_add, splitAbove, splitBelow, not_le] using
+    Finsupp.filter_add_filter_not f.coeff (fun a : Multiplicative ℤ ↦ d ≤ a.toAdd)
 
 private theorem isTiltedBound_splitBelow {γ r : ℝ} {d : ℤ}
     {f : SkewMonoidAlgebra K (Multiplicative ℤ)} (hf : IsTiltedBound v γ r f) :
@@ -357,79 +250,10 @@ private theorem mul_eq_of_tendsto_isTiltedBound [MulSemiringAction (Multiplicati
 
 end WindowLimit
 
-private theorem coeff_mul_extreme {K : Type*} [Semiring K] [MulSemiringAction (Multiplicative ℤ) K]
-    {Q R : SkewMonoidAlgebra K (Multiplicative ℤ)} {a d : ℤ}
-    (hQ : ∀ x ∈ Q.coeff.support, x ≠ ofAdd a → R.coeff (x⁻¹ * ofAdd (a + d)) = 0) :
-    (Q * R).coeff (ofAdd (a + d)) = Q.coeff (ofAdd a) * (ofAdd a • R.coeff (ofAdd d)) := by
-  classical
-  rw [coeff_mul_left, Finsupp.sum]
-  have hz : ∀ x ∈ Q.coeff.support, x ≠ ofAdd a →
-      Q.coeff x * x • R.coeff (x⁻¹ * ofAdd (a + d)) = 0 := fun x hx hxa ↦ by
-    rw [hQ x hx hxa, smul_zero, mul_zero]
-  by_cases ha : ofAdd a ∈ Q.coeff.support
-  · rw [Finset.sum_eq_single (ofAdd a) hz (absurd ha ·), ← ofAdd_neg, ← ofAdd_add,
-      neg_add_cancel_left]
-  · rw [Finsupp.notMem_support_iff.mp ha, zero_mul]
-    exact Finset.sum_eq_zero fun x hx ↦ hz x hx (fun h ↦ ha (h ▸ hx))
-
-/-- Support bounds for a threshold factorization `P = Q * R`. -/
-theorem coeff_eq_zero_of_mul_eq {K : Type*} [Semiring K] [NoZeroDivisors K]
-    [MulSemiringAction (Multiplicative ℤ) K]
-    {P Q R : SkewMonoidAlgebra K (Multiplicative ℤ)} {a b d : ℤ} (hPR : Q * R = P)
-    (hPs : ∀ i : ℤ, i < a ∨ b < i → P.coeff (ofAdd i) = 0)
-    (hQs : ∀ i : ℤ, i < 0 → Q.coeff (ofAdd i) = 0) (hQ0 : Q.coeff 1 ≠ 0)
-    (hRs : ∀ i : ℤ, d < i → R.coeff (ofAdd i) = 0) (hRd : R.coeff (ofAdd d) ≠ 0) :
-    (∀ i : ℤ, i < 0 ∨ b - d < i → Q.coeff (ofAdd i) = 0) ∧
-      (∀ i : ℤ, i < a ∨ d < i → R.coeff (ofAdd i) = 0) := by
-  classical
-  refine ⟨fun i hi ↦ hi.elim (hQs i) fun hgt ↦ by_contra fun hQne ↦ ?_,
-    fun i hi ↦ hi.elim (fun hlt ↦ by_contra fun hRne ↦ ?_) (hRs i)⟩
-  · have hiS : i ∈ Q.support.image toAdd :=
-      Finset.mem_image.mpr ⟨ofAdd i, mem_support_iff.mpr hQne, rfl⟩
-    let u := (Q.support.image toAdd).max' ⟨i, hiS⟩
-    have hbu := lt_of_lt_of_le hgt (Finset.le_max' _ i hiS)
-    obtain ⟨x, hx, hxu⟩ := Finset.mem_image.mp (Finset.max'_mem _ ⟨i, hiS⟩)
-    have hext := coeff_mul_extreme (Q := Q) (R := R) (a := u) (d := d) fun y hy hyu ↦ by
-      have hlt : y.toAdd < u := lt_of_le_of_ne
-        (Finset.le_max' _ y.toAdd (Finset.mem_image.mpr ⟨y, hy, rfl⟩))
-        fun h ↦ hyu (toAdd.injective (by simpa [u] using h))
-      rw [← ofAdd_toAdd y, ← ofAdd_neg, ← ofAdd_add, neg_add_eq_sub, hRs _ (by omega)]
-    rw [hPR, hPs (u + d) (Or.inr (by omega))] at hext
-    exact absurd hext.symm (mul_ne_zero
-      (mem_support_iff.mp (by rwa [← ofAdd_toAdd x, hxu] at hx)) fun h ↦ hRd (by
-        have := congrArg ((ofAdd u)⁻¹ • ·) h; rwa [inv_smul_smul, smul_zero] at this))
-  · have hiS : i ∈ R.support.image toAdd :=
-      Finset.mem_image.mpr ⟨ofAdd i, mem_support_iff.mpr hRne, rfl⟩
-    let l := (R.support.image toAdd).min' ⟨i, hiS⟩
-    have hla := lt_of_le_of_lt (Finset.min'_le _ i hiS) hlt
-    obtain ⟨x, hx, hxl⟩ := Finset.mem_image.mp (Finset.min'_mem _ ⟨i, hiS⟩)
-    have hext := coeff_mul_extreme (Q := Q) (R := R) (a := 0) (d := l) fun y hy hy0 ↦ by
-      have hgt : 0 < y.toAdd := lt_of_le_of_ne
-        (not_lt.mp fun h ↦ (mem_support_iff.mp hy) (hQs y.toAdd h))
-        fun h ↦ hy0 (toAdd.injective (by simpa using h)).symm
-      rw [← ofAdd_toAdd y, ← ofAdd_neg, ← ofAdd_add, neg_add_eq_sub, zero_add]
-      exact by_contra fun h0 ↦ (show l - y.toAdd < l by omega).not_ge
-        (Finset.min'_le _ _ (Finset.mem_image.mpr ⟨_, mem_support_iff.mpr h0, rfl⟩))
-    rw [zero_add, hPR, hPs l (Or.inl hla)] at hext
-    exact absurd hext.symm (mul_ne_zero hQ0
-      (by simpa using mem_support_iff.mp (by rwa [← ofAdd_toAdd x, hxl] at hx)))
-
 section ThresholdFactorization
 
 variable {K : Type*} [DivisionRing K] [MulSemiringAction (Multiplicative ℤ) K]
   {v : AddValuation K (WithTop ℝ)}
-
-private theorem coeff_mul_eq_zero_outside
-    {f g : SkewMonoidAlgebra K (Multiplicative ℤ)} {a₁ b₁ a₂ b₂ : ℤ}
-    (hf : ∀ i : ℤ, i < a₁ ∨ b₁ < i → f.coeff (ofAdd i) = 0)
-    (hg : ∀ i : ℤ, i < a₂ ∨ b₂ < i → g.coeff (ofAdd i) = 0)
-    {i : ℤ} (hi : i < a₁ + a₂ ∨ b₁ + b₂ < i) : (f * g).coeff (ofAdd i) = 0 := by
-  classical
-  rw [coeff_mul_left, Finsupp.sum]; refine Finset.sum_eq_zero fun x hx ↦ ?_
-  have hx' : a₁ ≤ x.toAdd ∧ x.toAdd ≤ b₁ := by_contra fun h ↦
-    (mem_support_iff.mp hx) (hf x.toAdd (by omega))
-  rw [show x⁻¹ * ofAdd i = ofAdd (i - x.toAdd) by
-    rw [ofAdd_sub, ofAdd_toAdd, div_eq_mul_inv, mul_comm], hg _ (by omega), smul_zero, mul_zero]
 
 private def henselStep (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (d : ℤ) :
     ℕ → SkewMonoidAlgebra K (Multiplicative ℤ) × SkewMonoidAlgebra K (Multiplicative ℤ)
@@ -500,8 +324,7 @@ private theorem henselStep_bound
       exact isTiltedBound_add hQb (isTiltedBound_mono (by nlinarith) hUb)
     · dsimp [henselStep]; rw [add_sub_right_comm]
       exact isTiltedBound_add hRb (isTiltedBound_mono (by nlinarith) hVb)
-    · -- Expose the recursive step so `hE_eq` applies directly to the residual.
-      change IsTiltedBound v γ (-γ * d + (m + 1 + 1 : ℕ) * ε) (P - (Q + U) * (R + V))
+    · dsimp only [henselStep]
       rw [hE_eq]; exact isTiltedBound_sub (isTiltedBound_sub
         (isTiltedBound_mono (by push_cast; linarith) (isTiltedBound_mul hv
           (fun i ↦ by rw [coeff_neg, Finsupp.neg_apply, v.map_neg]; exact hQb i) hVb))
@@ -655,7 +478,7 @@ theorem eq_of_mul_eq_of_newtonFace_eq_singleton
   let u : SkewMonoidAlgebra K (Multiplicative ℤ) := single 1 (Q₁.coeff 1)⁻¹
   let Q₁' := u * Q₁; let Q₂' := u * Q₂
   obtain ⟨ε₁, hε₁, hbQ⟩ := exists_pos_isTiltedBound_sub_single_of_newtonFace_eq_singleton
-    (by simpa [ofAdd_zero, hQ₁f] using newtonFace_single_mul hv Q₁ γ 0 (inv_ne_zero hc₁))
+    (by simpa [hQ₁f] using newtonFace_single_mul hv Q₁ γ 1 (v.ne_top_iff.mpr (inv_ne_zero hc₁)))
     (by simp [inv_mul_cancel₀ hc₁])
   obtain ⟨ε₂, hε₂, hbR⟩ :=
     exists_pos_isTiltedBound_sub_single_of_newtonFace_eq_singleton hR₂f hR₂d
@@ -697,13 +520,13 @@ theorem existsUnique_mul_of_newtonFace_eq_singleton
   obtain ⟨Q', R, hQR, hQs, hQf, hRs, hRd, hRf⟩ := exists_mul_of_newtonFace_eq_singleton_normalized
     hcomplete hv (Finset.min'_le _ d (by simp)) (Finset.le_max' _ d (by simp)) hsupp
     (by simp [P', c, inv_mul_cancel₀ hc])
-    (by simpa [ofAdd_zero, hface] using newtonFace_single_mul hv P γ 0 (inv_ne_zero hc))
+    (by simpa [hface] using newtonFace_single_mul hv P γ 1 (v.ne_top_iff.mpr (inv_ne_zero hc)))
   let Q := single 1 c * Q'
   have hQR' : Q * R = P := by
     dsimp [Q, P'] at hQR ⊢; rw [mul_assoc, hQR, ← mul_assoc, single_mul_single, one_mul, one_smul,
       mul_inv_cancel₀ hc, ← one_def, one_mul]
   refine ⟨(Q, R), ⟨hQR', fun i hi ↦ by simp [Q, hQs i hi],
-    by simpa [ofAdd_zero, hQf] using newtonFace_single_mul hv Q' γ 0 hc, hRs, hRd, hRf⟩,
+    by simpa [hQf] using newtonFace_single_mul hv Q' γ 1 (v.ne_top_iff.mpr hc), hRs, hRd, hRf⟩,
     fun p hp ↦ ?_⟩
   have huniq := eq_of_mul_eq_of_newtonFace_eq_singleton hv (hp.1.trans hQR'.symm) hp.2.1
     (fun i hi ↦ by simp [Q, hQs i hi]) hp.2.2.1 hp.2.2.2.1 hRs hp.2.2.2.2.1 hRd hRf
@@ -729,68 +552,25 @@ theorem newtonSlopeMultiplicity_eq_of_mul_of_newtonFace_eq_singleton
     fun σ hσ ↦ have hr := newtonSlopeMultiplicity_eq_zero_of_ge (v := v) hRs hRf hσ
       ⟨by rw [hmul σ, hr, add_zero], hr⟩⟩
 
-private theorem newtonFace_invReverse (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (γ : ℝ) :
-    (invReverse K P).newtonFace v (-γ) = Neg.neg '' P.newtonFace v γ := by
-  by_cases hP : P = 0; · subst hP; simp
-  obtain ⟨hlP, _⟩ := isLeast_csInf_and_isGreatest_csSup_newtonFace hP v γ
-  obtain ⟨a, ha, ha_eq⟩ := mem_newtonFace.mp hlP.1
-  have hc (i : ℤ) : (invReverse K P).coeff (ofAdd i) = P.coeff (ofAdd (-i)) := by
-    rw [coeff_invReverse, ofAdd_neg]
-  have hle (i : ℤ) :
-      ((a + (-γ) * i : ℝ) : WithTop ℝ) ≤ v ((invReverse K P).coeff (ofAdd i)) := by
-    rw [hc]; simpa [neg_mul, mul_neg] using coe_le_intSupportingValue_iff.mp ha.ge (-i)
-  have ha' := intSupportingValue_eq_of_forall_le_of_eq hle
-    (by rw [hc, neg_neg, ha_eq]; congr 1; push_cast; ring)
-  ext i; rw [mem_newtonFace_iff_of_intSupportingValue_eq ha']
-  refine ⟨fun hi ↦ ⟨-i, (mem_newtonFace_iff_of_intSupportingValue_eq ha).mpr
-      (by rw [hc] at hi; simpa [neg_mul, mul_neg] using hi), neg_neg i⟩, ?_⟩
-  rintro ⟨j, hj, rfl⟩; rw [hc, neg_neg, (mem_newtonFace_iff_of_intSupportingValue_eq ha).mp hj]
-  congr 1; push_cast; ring
-
-private def invReverseInv (p : SkewMonoidAlgebra K (Multiplicative ℤ)) :
-    SkewMonoidAlgebra K (Multiplicative ℤ) := ⟨p.coeff.equivMapDomain (Equiv.inv _)⟩
-
-private theorem invReverse_invReverseInv (p : SkewMonoidAlgebra K (Multiplicative ℤ)) :
-    invReverse (G := Multiplicative ℤ) K (invReverseInv p) = p := by
-  apply coeff_injective; ext g; simp [invReverseInv, coeff_invReverse]
-
-private theorem invReverseInv_invReverse (p : SkewMonoidAlgebra K (Multiplicative ℤ)) :
-    invReverseInv (invReverse (G := Multiplicative ℤ) K p) = p := by
-  apply coeff_injective; ext g; simp [invReverseInv, coeff_invReverse]
-
 private theorem eq_singleton_of_neg_image_add {S : Set ℤ} {k d : ℤ}
     (h : Neg.neg '' ((· + k) '' S) = {d}) : S = {-(d + k)} := by
   ext x; refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-  · have : -(x + k) ∈ ({d} : Set ℤ) := h ▸ ⟨x + k, ⟨x, hx, rfl⟩, rfl⟩
+  · have : -(x + k) ∈ ({d} : Set ℤ) := h ▸ Set.mem_image_of_mem _ (Set.mem_image_of_mem _ hx)
     simp only [Set.mem_singleton_iff] at this ⊢; omega
-  · subst hx; rcases (h ▸ rfl : d ∈ Neg.neg '' ((· + k) '' S)) with ⟨_, ⟨z, hz, rfl⟩, hzd⟩
-    exact (show -(d + k) = z by change -(z + k) = d at hzd; omega) ▸ hz
+  · subst hx
+    have hd : d ∈ Neg.neg '' ((· + k) '' S) := h.symm ▸ Set.mem_singleton d
+    rcases hd with ⟨_, ⟨z, hz, rfl⟩, hzd⟩
+    have hzd' : -(z + k) = d := hzd
+    exact (show -(d + k) = z by omega) ▸ hz
 
-omit [MulSemiringAction (Multiplicative ℤ) K] in
-private noncomputable def actMul (act : MulSemiringAction (Multiplicative ℤ) K)
-    (a b : SkewMonoidAlgebra K (Multiplicative ℤ)) : SkewMonoidAlgebra K (Multiplicative ℤ) :=
-  letI := act; a * b
-
-private theorem invReverse_mul_eq (x y : SkewMonoidAlgebra K (Multiplicative ℤ)) :
-    invReverse (G := Multiplicative ℤ) K (x * y) = actMul
-      (MulSemiringAction.compHom K (invMonoidHom (α := Multiplicative ℤ)))
-      (invReverse (G := Multiplicative ℤ) K x) (invReverse (G := Multiplicative ℤ) K y) := by
-  classical
-  apply coeff_injective; ext g
-  rw [coeff_invReverse, coeff_mul_left]; dsimp [actMul]
-  rw [@coeff_mul_left K (Multiplicative ℤ) _ _
-    (MulSemiringAction.compHom K (invMonoidHom (α := Multiplicative ℤ))), Finsupp.sum, Finsupp.sum]
-  refine Finset.sum_bij (fun a _ ↦ a⁻¹) (fun a ha ↦ by simpa [coeff_invReverse] using ha)
-    (fun _ _ _ _ h ↦ inv_injective h)
-    (fun b hb ↦ ⟨b⁻¹, by simpa [coeff_invReverse] using hb, inv_inv b⟩) fun a _ ↦ ?_
-  rw [coeff_invReverse, coeff_invReverse, inv_inv]
-  change x.coeff a * (a • y.coeff (a⁻¹ * g⁻¹)) = x.coeff a * ((a⁻¹)⁻¹ • y.coeff (a * g)⁻¹)
-  rw [inv_inv, mul_inv_rev, mul_comm a⁻¹ g⁻¹]
-
-private theorem mul_single_inv_mul_single (R Q : SkewMonoidAlgebra K (Multiplicative ℤ)) (d : ℤ) :
-    R * single (ofAdd d)⁻¹ 1 * (single (ofAdd d) 1 * Q) = R * Q := by
-  rw [mul_assoc, ← mul_assoc (single (ofAdd d)⁻¹ 1), single_mul_single, inv_mul_cancel,
-    smul_one, mul_one, ← one_def, one_mul]
+local notation "reverseAction" =>
+  MulSemiringAction.compHom K (invMonoidHom (α := Multiplicative ℤ))
+local notation "reverseSemiring" =>
+  @instSemiring K (Multiplicative ℤ) _ _ reverseAction
+local notation "reverseMul" =>
+  @NonUnitalNonAssocSemiring.toMul (SkewMonoidAlgebra K (Multiplicative ℤ))
+    (@NonAssocSemiring.toNonUnitalNonAssocSemiring (SkewMonoidAlgebra K (Multiplicative ℤ))
+      (@Semiring.toNonAssocSemiring (SkewMonoidAlgebra K (Multiplicative ℤ)) reverseSemiring))
 
 private theorem left_mul_to_invReverse
     (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
@@ -799,22 +579,26 @@ private theorem left_mul_to_invReverse
     (hR₂ : invReverse (G := Multiplicative ℤ) K (single (ofAdd d) 1 * Q) = R₂)
     (h : R * Q = P ∧ (∀ i : ℤ, d < i → R.coeff (ofAdd i) = 0) ∧ R.newtonFace v γ = {d} ∧
       (∀ i : ℤ, i < 0 → Q.coeff (ofAdd i) = 0) ∧ Q.coeff 1 = 1 ∧ Q.newtonFace v γ = {0}) :
-    actMul (MulSemiringAction.compHom K (invMonoidHom (α := Multiplicative ℤ))) Q₂ R₂ =
+    @HMul.hMul _ _ _ (@instHMul _ reverseMul) Q₂ R₂ =
         invReverse (G := Multiplicative ℤ) K P ∧
       (∀ i : ℤ, i < 0 → Q₂.coeff (ofAdd i) = 0) ∧ Q₂.newtonFace v (-γ) = {0} ∧
       (∀ i : ℤ, -d < i → R₂.coeff (ofAdd i) = 0) ∧ R₂.coeff (ofAdd (-d)) = 1 ∧
       R₂.newtonFace v (-γ) = {-d} := by
   subst hQ₂ hR₂; rcases h with ⟨hRQ, hRs, hRf, hQs, hQ0, hQf⟩
-  refine ⟨by rw [← invReverse_mul_eq, mul_single_inv_mul_single, hRQ],
+  refine ⟨by rw [← @RingEquiv.map_mul _ _ _ reverseMul _ _ (invReverse (G := Multiplicative ℤ) K),
+        mul_assoc, ← mul_assoc (single (ofAdd d)⁻¹ 1), single_mul_single, inv_mul_cancel,
+        smul_one, mul_one, ← one_def, one_mul, hRQ],
     fun i hi ↦ by rw [coeff_invReverse, ← ofAdd_neg (x := i), coeff_mul_single, inv_inv,
       ← ofAdd_add, smul_one, mul_one]; exact hRs _ (by omega),
-    by rw [newtonFace_invReverse, ← ofAdd_neg, newtonFace_mul_single hv _ _ _ one_ne_zero, hRf]
+    by rw [newtonFace_invReverse, newtonFace_mul_single hv _ _ _ (v.ne_top_iff.mpr one_ne_zero),
+         toAdd_inv, toAdd_ofAdd, hRf]
        simp [Set.image_singleton],
     fun i hi ↦ by rw [coeff_invReverse, ← ofAdd_neg (x := i), coeff_single_mul, ← ofAdd_neg,
       ← ofAdd_add, hQs _ (by omega), smul_zero, mul_zero],
     by rw [coeff_invReverse, ← ofAdd_neg, neg_neg, coeff_single_mul, ← ofAdd_neg, ← ofAdd_add,
       neg_add_cancel, ofAdd_zero, hQ0, smul_one, mul_one],
-    by rw [newtonFace_invReverse, newtonFace_single_mul hv _ _ _ one_ne_zero, hQf]
+    by rw [newtonFace_invReverse, newtonFace_single_mul hv _ _ _ (v.ne_top_iff.mpr one_ne_zero),
+         toAdd_ofAdd, hQf]
        simp [Set.image_singleton]⟩
 
 private theorem invReverse_to_left_mul
@@ -822,7 +606,7 @@ private theorem invReverse_to_left_mul
     (P R Q Q₂ R₂ : SkewMonoidAlgebra K (Multiplicative ℤ)) (γ : ℝ) (d : ℤ)
     (hQ₂ : invReverse (G := Multiplicative ℤ) K (R * single (ofAdd d)⁻¹ 1) = Q₂)
     (hR₂ : invReverse (G := Multiplicative ℤ) K (single (ofAdd d) 1 * Q) = R₂)
-    (h : actMul (MulSemiringAction.compHom K (invMonoidHom (α := Multiplicative ℤ))) Q₂ R₂ =
+    (h : @HMul.hMul _ _ _ (@instHMul _ reverseMul) Q₂ R₂ =
           invReverse (G := Multiplicative ℤ) K P ∧
         (∀ i : ℤ, i < 0 → Q₂.coeff (ofAdd i) = 0) ∧ Q₂.newtonFace v (-γ) = {0} ∧
         (∀ i : ℤ, -d < i → R₂.coeff (ofAdd i) = 0) ∧ R₂.coeff (ofAdd (-d)) = 1 ∧
@@ -830,15 +614,24 @@ private theorem invReverse_to_left_mul
     R * Q = P ∧ (∀ i : ℤ, d < i → R.coeff (ofAdd i) = 0) ∧ R.newtonFace v γ = {d} ∧
       (∀ i : ℤ, i < 0 → Q.coeff (ofAdd i) = 0) ∧ Q.coeff 1 = 1 ∧ Q.newtonFace v γ = {0} := by
   subst hQ₂ hR₂; rcases h with ⟨hRQ, hQ₂s, hQ₂f, hR₂s, hR₂d, hR₂f⟩
-  refine ⟨by have h' := congrArg invReverseInv hRQ; rwa [← invReverse_mul_eq,
-      mul_single_inv_mul_single, invReverseInv_invReverse, invReverseInv_invReverse] at h',
+  refine ⟨by
+      have h' := congrArg (@RingEquiv.symm _ _ _ reverseMul _ _
+        (invReverse (G := Multiplicative ℤ) K)) hRQ
+      rw [← @RingEquiv.map_mul _ _ _ reverseMul _ _ (invReverse (G := Multiplicative ℤ) K),
+        mul_assoc, ← mul_assoc (single (ofAdd d)⁻¹ 1), single_mul_single, inv_mul_cancel,
+        smul_one, mul_one, ← one_def, one_mul,
+        @RingEquiv.symm_apply_apply _ _ _ reverseMul _ _ (invReverse (G := Multiplicative ℤ) K),
+        @RingEquiv.symm_apply_apply _ _ _ reverseMul _ _ (invReverse (G := Multiplicative ℤ) K)]
+        at h'
+      exact h',
     fun i hi ↦ ?_,
-    by have h' := newtonFace_mul_single hv R γ (-d) one_ne_zero
-       rw [newtonFace_invReverse, ← ofAdd_neg, h'] at hQ₂f
+    by have h' := newtonFace_mul_single hv R γ (ofAdd d)⁻¹ (v.ne_top_iff.mpr one_ne_zero)
+       rw [newtonFace_invReverse, h', toAdd_inv, toAdd_ofAdd] at hQ₂f
        simpa using eq_singleton_of_neg_image_add hQ₂f,
     fun i hi ↦ ?_, ?_,
-    by have h' := newtonFace_single_mul hv Q γ d one_ne_zero
-       rw [newtonFace_invReverse, h'] at hR₂f; simpa using eq_singleton_of_neg_image_add hR₂f⟩
+    by have h' := newtonFace_single_mul hv Q γ (ofAdd d) (v.ne_top_iff.mpr one_ne_zero)
+       rw [newtonFace_invReverse, h', toAdd_ofAdd] at hR₂f
+       simpa using eq_singleton_of_neg_image_add hR₂f⟩
   · have h' := hQ₂s (d - i) (by omega)
     rw [coeff_invReverse, ← ofAdd_neg (x := d - i), coeff_mul_single, inv_inv, ← ofAdd_add,
       smul_one, mul_one] at h'; simpa [sub_eq_add_neg] using h'
@@ -864,108 +657,31 @@ theorem existsUnique_left_mul_of_newtonFace_eq_singleton
       (∀ i : ℤ, i < 0 → p.2.coeff (ofAdd i) = 0) ∧ p.2.coeff 1 = 1 ∧
       p.2.newtonFace v γ = {0} := by
   let e := invReverse (G := Multiplicative ℤ) K
+  let eSymm := @RingEquiv.symm _ _ _ reverseMul _ _ e
   obtain ⟨⟨Q₂, R₂⟩, hspec, huniq⟩ := @existsUnique_mul_of_newtonFace_eq_singleton K _
-    (MulSemiringAction.compHom K (invMonoidHom (α := Multiplicative ℤ)))
-    v hcomplete (fun a x ↦ hv a⁻¹ x) (e P) (-γ) (-d)
+    reverseAction v hcomplete (fun a x ↦ hv a⁻¹ x) (e P) (-γ) (-d)
     (by rw [newtonFace_invReverse, hface, Set.image_singleton])
   have hs : single (ofAdd d) (1 : K) * single (ofAdd d)⁻¹ 1 = 1 := by
     rw [single_mul_single, mul_inv_cancel, smul_one, mul_one, ← one_def]
   have hs' : single (ofAdd d)⁻¹ (1 : K) * single (ofAdd d) 1 = 1 := by
     rw [single_mul_single, inv_mul_cancel, smul_one, mul_one, ← one_def]
-  let R := invReverseInv Q₂ * single (ofAdd d) 1
-  let Q := single (ofAdd d)⁻¹ 1 * invReverseInv R₂
+  let R := eSymm Q₂ * single (ofAdd d) 1
+  let Q := single (ofAdd d)⁻¹ 1 * eSymm R₂
   refine ⟨(R, Q), invReverse_to_left_mul hv P R Q Q₂ R₂ γ d
-    (by dsimp [R]; rw [mul_assoc, hs, mul_one]; exact invReverse_invReverseInv Q₂)
-    (by dsimp [Q]; rw [← mul_assoc, hs, one_mul]; exact invReverse_invReverseInv R₂) hspec,
+    (by dsimp [R]; rw [mul_assoc, hs, mul_one]
+        exact @RingEquiv.apply_symm_apply _ _ _ reverseMul _ _ e Q₂)
+    (by dsimp [Q]; rw [← mul_assoc, hs, one_mul]
+        exact @RingEquiv.apply_symm_apply _ _ _ reverseMul _ _ e R₂) hspec,
     fun p hp ↦ ?_⟩
   have heq := huniq (e (p.1 * single (ofAdd d)⁻¹ 1), e (single (ofAdd d) 1 * p.2))
     (left_mul_to_invReverse hv rfl rfl hp)
-  have h1 := congrArg (fun x ↦ invReverseInv x * single (ofAdd d) 1) (congrArg Prod.fst heq)
-  have h2 := congrArg (fun x ↦ single (ofAdd d)⁻¹ 1 * invReverseInv x) (congrArg Prod.snd heq)
-  rw [invReverseInv_invReverse, mul_assoc, hs', mul_one] at h1
-  rw [invReverseInv_invReverse, ← mul_assoc, hs', one_mul] at h2; exact Prod.ext h1 h2
+  have h1 := congrArg (fun x ↦ eSymm x * single (ofAdd d) 1) (congrArg Prod.fst heq)
+  have h2 := congrArg (fun x ↦ single (ofAdd d)⁻¹ 1 * eSymm x) (congrArg Prod.snd heq)
+  rw [@RingEquiv.symm_apply_apply _ _ _ reverseMul _ _ e, mul_assoc, hs', mul_one] at h1
+  rw [@RingEquiv.symm_apply_apply _ _ _ reverseMul _ _ e, ← mul_assoc, hs', one_mul] at h2
+  exact Prod.ext h1 h2
 
 end ThresholdFactorization
-
-end SkewMonoidAlgebra
-
-namespace LaurentSeries
-
-private theorem orderTop_sub_nat_le {k : Type*} [Field k] (u : ℕ → k⸨X⸩) {D : ℤ} {N n : ℕ}
-    (hN : ∀ n ≥ N, (D : WithTop ℤ) ≤ (u (n + 1) - u n).orderTop) (hn : N ≤ n) (d : ℕ) :
-    (D : WithTop ℤ) ≤ (u (n + d) - u n).orderTop := by
-  induction d with
-  | zero => simp
-  | succ d ih =>
-    rw [HahnSeries.le_orderTop_iff_forall]; intro i hi
-    rw [show u (n + (d + 1)) - u n = (u (n + d + 1) - u (n + d)) + (u (n + d) - u n) by abel_nf,
-      HahnSeries.coeff_add, HahnSeries.le_orderTop_iff_forall.mp (hN (n + d) (by omega)) i hi,
-      HahnSeries.le_orderTop_iff_forall.mp ih i hi, add_zero]
-
-private theorem realAddVal_complete {k : Type*} [Field k] (u : ℕ → k⸨X⸩)
-    (hu : ∀ M : ℝ, ∃ N : ℕ, ∀ n ≥ N,
-      (M : WithTop ℝ) ≤ LaurentSeries.realAddVal k (u (n + 1) - u n)) :
-    ∃ x : k⸨X⸩, ∀ M : ℝ, ∃ N : ℕ, ∀ n ≥ N,
-      (M : WithTop ℝ) ≤ LaurentSeries.realAddVal k (x - u n) := by
-  have hord (D : ℤ) : ∃ N : ℕ, ∀ n ≥ N, (D : WithTop ℤ) ≤ (u (n + 1) - u n).orderTop := by
-    obtain ⟨N, hN⟩ := hu (D : ℝ); refine ⟨N, fun n hn ↦ ?_⟩
-    by_cases h0 : u (n + 1) - u n = 0; · simp [h0]
-    simpa [LaurentSeries.realAddVal_of_ne_zero h0, ← HahnSeries.order_eq_orderTop_of_ne_zero h0]
-      using hN n hn
-  obtain ⟨x, hx⟩ := cauchySeq_tendsto_of_complete (show CauchySeq u by
-    rw [CauchySeq, Valued.cauchy_iff]; refine ⟨inferInstance, fun γ ↦ ?_⟩
-    let D := -(WithZero.log (MonoidWithZeroHom.ValueGroup₀.embedding γ.val) - 1)
-    have hD : WithZero.exp (-D) < MonoidWithZeroHom.ValueGroup₀.embedding γ.val := by
-      rw [← WithZero.lt_log_iff_exp_lt (by simp)]; dsimp [D]; omega
-    obtain ⟨N, hN⟩ := hord D
-    refine ⟨u '' Set.Ici N, Filter.image_mem_map (Filter.Ici_mem_atTop N), ?_⟩
-    rintro _ ⟨m, hm, rfl⟩ _ ⟨n, hn, rfl⟩; rw [Valued.v.restrict_lt_iff_lt_embedding]
-    refine lt_of_le_of_lt ((_root_.LaurentSeries.valuation_le_iff_coeff_lt_eq_zero k).mpr
-      fun i hi ↦ ?_) hD
-    rcases le_total m n with hmn | hnm
-    · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hmn
-      exact HahnSeries.le_orderTop_iff_forall.mp (orderTop_sub_nat_le u hN hm d) i
-        (WithTop.coe_lt_coe.mpr hi)
-    · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hnm
-      rw [← neg_sub (u (n + d)) (u n), HahnSeries.coeff_neg, HahnSeries.le_orderTop_iff_forall.mp
-        (orderTop_sub_nat_le u hN hn d) i (WithTop.coe_lt_coe.mpr hi), neg_zero])
-  refine ⟨x, fun M ↦ ?_⟩
-  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp
-    ((TauCeti.tendsto_laurentSeries_iff_orderTop_sub u x).mp hx ⌈M⌉)
-  refine ⟨N, fun n hn ↦ ?_⟩; by_cases h0 : x - u n = 0; · simp [h0]
-  have h := hN n hn
-  rw [← neg_sub x (u n), HahnSeries.orderTop_neg, ← HahnSeries.order_eq_orderTop_of_ne_zero h0,
-    WithTop.coe_le_coe] at h
-  rw [LaurentSeries.realAddVal_of_ne_zero h0, WithTop.coe_le_coe]
-  exact le_trans (Int.le_ceil M) (Int.cast_le.mpr h)
-
-/-- Formal Laurent series rescaling by a unit preserves `LaurentSeries.realAddVal`. -/
-theorem realAddVal_zpowers_rescale_smul {k : Type*} [CommRing k] [IsDomain k]
-    (q : kˣ) (a : Multiplicative ℤ) (f : k⸨X⸩) :
-    letI : MulSemiringAction (Multiplicative ℤ) k⸨X⸩ := MulSemiringAction.compHom k⸨X⸩
-      (zpowersHom (RingAut k⸨X⸩) (TauCeti.LaurentSeries.rescale q).toRingEquiv)
-    LaurentSeries.realAddVal k (a • f) = LaurentSeries.realAddVal k f := by
-  let _ : MulSemiringAction (Multiplicative ℤ) k⸨X⸩ := MulSemiringAction.compHom k⸨X⸩
-    (zpowersHom (RingAut k⸨X⸩) (TauCeti.LaurentSeries.rescale q).toRingEquiv)
-  -- Unfold the `zpowersHom` action to iterate powers of `rescale q` as ring automorphisms.
-  change LaurentSeries.realAddVal k
-    (((TauCeti.LaurentSeries.rescale q).toRingEquiv ^ a.toAdd) f) = _
-  rw [LaurentSeries.realAddVal_apply, LaurentSeries.realAddVal_apply]; congr 1
-  induction a.toAdd using Int.induction_on with
-  | zero => simp
-  | succ m ih =>
-    rw [add_comm, zpow_add, zpow_one]; exact (TauCeti.LaurentSeries.orderTop_rescale q _).trans ih
-  | pred m ih =>
-    rw [sub_eq_add_neg, add_comm, zpow_add, zpow_neg_one, show
-      (TauCeti.LaurentSeries.rescale q).toRingEquiv⁻¹ =
-        (TauCeti.LaurentSeries.rescale q⁻¹).toRingEquiv from RingEquiv.ext fun x ↦ by
-          change (TauCeti.LaurentSeries.rescale q)⁻¹ x = TauCeti.LaurentSeries.rescale q⁻¹ x
-          rw [← map_inv]]
-    exact (TauCeti.LaurentSeries.orderTop_rescale q⁻¹ _).trans ih
-
-end LaurentSeries
-
-namespace SkewMonoidAlgebra
 
 /-- Right-monic threshold factorization for skew Laurent operators over `k⸨X⸩`. -/
 theorem existsUnique_mul_of_newtonFace_eq_singleton_laurentSeries

@@ -34,6 +34,8 @@ limit is replaced here by the assumed pointwise agreement with the prescribed li
 * `TauCeti.tendsto_laurentSeries_iff_coeff` characterizes convergence by a common lower support
   bound and eventual equality of every coefficient.
 * `TauCeti.tendsto_laurentSeries_iff_orderTop_sub` gives the equivalent order formulation.
+* `TauCeti.LaurentSeries.orderTop_sub_nat_le` propagates a uniform order lower bound on
+  consecutive differences of a sequence of Laurent series to all later differences.
 * `TauCeti.LaurentSeries.continuous_mapRingHom`: applying a field embedding to the coefficients
   is continuous.
 * `TauCeti.laurentSeries_eventually_coeff_single_neg_succ_eq_zero` and
@@ -113,6 +115,17 @@ theorem tendsto_laurentSeries_iff_orderTop_sub {ι : Type*} {l : Filter ι}
       have hdiff : (f i - g).coeff z = 0 :=
         (HahnSeries.le_orderTop_iff_forall.mp hi) z (by exact_mod_cast (lt_add_one z))
       simpa only [HahnSeries.coeff_sub, sub_eq_zero] using hdiff
+
+/-- If consecutive differences of a sequence of Laurent series from index `n` onward all have
+order at least `D`, then every later difference `u (n + d) - u n` also has order at least `D`. -/
+theorem LaurentSeries.orderTop_sub_nat_le {R : Type*} [AddCommGroup R] (u : ℕ → R⸨X⸩)
+    {D : WithTop ℤ} {n : ℕ} (h : ∀ m ≥ n, D ≤ (u (m + 1) - u m).orderTop) (d : ℕ) :
+    D ≤ (u (n + d) - u n).orderTop := by
+  induction d with
+  | zero => simp
+  | succ d ih =>
+    rw [show u (n + (d + 1)) - u n = (u (n + d + 1) - u (n + d)) + (u (n + d) - u n) by abel_nf]
+    exact le_trans (le_min (h (n + d) (by omega)) ih) HahnSeries.min_orderTop_le_orderTop_add
 
 /-- Applying a field embedding `σ : K →+* L` to the coefficients is continuous for the valuation
 topologies, since it preserves orders. -/

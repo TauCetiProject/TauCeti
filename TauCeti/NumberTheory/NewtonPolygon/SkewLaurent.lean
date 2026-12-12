@@ -8,8 +8,10 @@ module
 public import Mathlib.Algebra.SkewMonoidAlgebra.Basic
 public import Mathlib.Order.Int.ConditionallyCompleteOrder
 public import Mathlib.RingTheory.Valuation.Basic
+public import TauCeti.Algebra.SkewMonoidAlgebra.Reversal
 public import TauCeti.Analysis.Convex.Sequence.Int.Basic
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
@@ -98,6 +100,143 @@ private theorem newtonFace_single_subset {v : AddValuation K (WithTop ℝ)} {σ 
   have ha : a ≠ ofAdd i := fun h ↦ hia (by simpa using (congrArg toAdd h).symm)
   exact hcoeff (by rw [coeff_single_apply, ite_eq_right ha])
 
+/-- Shifting all coefficient valuations by a constant `c` and exponents by `k` translates the
+Newton face by `k`. -/
+theorem newtonFace_eq_image_add_of_val_shift
+    {P Q : SkewMonoidAlgebra K (Multiplicative ℤ)} {v : AddValuation K (WithTop ℝ)} {γ : ℝ}
+    (c : ℝ) {k : ℤ}
+    (hshift : ∀ i : ℤ, v (Q.coeff (ofAdd i)) = (c : WithTop ℝ) + v (P.coeff (ofAdd (i - k)))) :
+    Q.newtonFace v γ = (· + k) '' P.newtonFace v γ := by
+  ext i
+  constructor
+  · intro hi
+    obtain ⟨d, hd, hdi⟩ := mem_newtonFace.mp hi
+    let a : ℝ := d - c + γ * k
+    have hline (n : ℤ) : d + γ * (n + k : ℤ) = c + (a + γ * n) := by
+      dsimp [a]; push_cast; ring
+    have hle (n : ℤ) : ((a + γ * n : ℝ) : WithTop ℝ) ≤ v (P.coeff (ofAdd n)) := by
+      have h1 := coe_le_intSupportingValue_iff.mp hd.ge (n + k)
+      rw [hshift (n + k), add_sub_cancel_right, hline, WithTop.coe_add] at h1
+      exact WithTop.add_le_add_iff_left WithTop.coe_ne_top |>.mp h1
+    have hline' : d + γ * i = c + (a + γ * (i - k : ℤ)) := by
+      dsimp [a]; push_cast; ring
+    have heq : v (P.coeff (ofAdd (i - k))) = ((a + γ * (i - k : ℤ) : ℝ) : WithTop ℝ) := by
+      rw [hshift i, hline', WithTop.coe_add] at hdi
+      exact WithTop.add_left_cancel WithTop.coe_ne_top hdi
+    have ha := intSupportingValue_eq_of_forall_le_of_eq hle heq
+    exact ⟨i - k, (mem_newtonFace_iff_of_intSupportingValue_eq ha).mpr heq, by ring⟩
+  · rintro ⟨j, hj, rfl⟩
+    obtain ⟨a, ha, haj⟩ := mem_newtonFace.mp hj
+    let d : ℝ := a + c - γ * k
+    have hline (n : ℤ) : d + γ * n = c + (a + γ * (n - k : ℤ)) := by
+      dsimp [d]; push_cast; ring
+    have hle (n : ℤ) : ((d + γ * n : ℝ) : WithTop ℝ) ≤ v (Q.coeff (ofAdd n)) := by
+      rw [hshift, hline, WithTop.coe_add]
+      exact add_le_add_right (coe_le_intSupportingValue_iff.mp ha.ge (n - k)) _
+    have heq : v (Q.coeff (ofAdd (j + k))) = ((d + γ * (j + k : ℤ) : ℝ) : WithTop ℝ) := by
+      rw [hshift, add_sub_cancel_right, haj, hline, add_sub_cancel_right, ← WithTop.coe_add]
+    have hd := intSupportingValue_eq_of_forall_le_of_eq hle heq
+    exact (mem_newtonFace_iff_of_intSupportingValue_eq hd).mpr heq
+
+/-- Left multiplication by a monomial of finite valuation translates the Newton face by the
+monomial's exponent when the coefficient action preserves the valuation. -/
+theorem newtonFace_single_mul [MulSemiringAction (Multiplicative ℤ) K]
+    {v : AddValuation K (WithTop ℝ)}
+    (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
+    (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (γ : ℝ) (a : Multiplicative ℤ) {c : K}
+    (hc : v c ≠ ⊤) :
+    (single a c * P).newtonFace v γ = (· + a.toAdd) '' P.newtonFace v γ := by
+  refine newtonFace_eq_image_add_of_val_shift (v c).untop₀ fun i ↦ ?_
+  rw [coeff_single_mul, v.map_mul, hv, WithTop.coe_untop₀_of_ne_top hc, ← ofAdd_toAdd a,
+    ← ofAdd_neg, ← ofAdd_add, neg_add_eq_sub, toAdd_ofAdd]
+
+/-- Right multiplication by a monomial of finite valuation translates the Newton face by the
+monomial's exponent when the coefficient action preserves the valuation. -/
+theorem newtonFace_mul_single [MulSemiringAction (Multiplicative ℤ) K]
+    {v : AddValuation K (WithTop ℝ)}
+    (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
+    (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (γ : ℝ) (a : Multiplicative ℤ) {c : K}
+    (hc : v c ≠ ⊤) :
+    (P * single a c).newtonFace v γ = (· + a.toAdd) '' P.newtonFace v γ := by
+  refine newtonFace_eq_image_add_of_val_shift (v c).untop₀ fun i ↦ ?_
+  rw [coeff_mul_single, v.map_mul, hv, WithTop.coe_untop₀_of_ne_top hc, ← ofAdd_toAdd a,
+    ← ofAdd_neg, ← ofAdd_add, ← sub_eq_add_neg, add_comm, toAdd_ofAdd]
+
+/-- Reversing exponents negates both the geometric slope and the contact indices of the
+Newton face. -/
+theorem newtonFace_invReverse [MulSemiringAction (Multiplicative ℤ) K]
+    (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (v : AddValuation K (WithTop ℝ)) (γ : ℝ) :
+    (invReverse K P).newtonFace v (-γ) = Neg.neg '' P.newtonFace v γ := by
+  have hsupp : intSupportingValue (fun n ↦ v ((invReverse K P).coeff (ofAdd n))) (-γ) =
+      intSupportingValue (fun n ↦ v (P.coeff (ofAdd n))) γ := by
+    rw [intSupportingValue_def, intSupportingValue_def]
+    have hterm (n : ℤ) : (v ((invReverse K P).coeff (ofAdd n))).toEReal - ((-γ * n : ℝ) : EReal) =
+        (v (P.coeff (ofAdd (-n)))).toEReal - ((γ * (-n : ℤ) : ℝ) : EReal) := by
+      rw [coeff_invReverse, ← ofAdd_neg]; congr 2; push_cast; ring
+    simp_rw [hterm]
+    exact neg_surjective.iInf_comp fun m ↦ (v (P.coeff (ofAdd m))).toEReal - ((γ * m : ℝ) : EReal)
+  ext i
+  simp only [mem_newtonFace, Set.mem_image]
+  constructor
+  · rintro ⟨c, hc, hi⟩
+    refine ⟨-i, ⟨c, hsupp ▸ hc, ?_⟩, neg_neg i⟩
+    rw [coeff_invReverse, ← ofAdd_neg] at hi
+    rw [hi]; congr 1; push_cast; ring
+  · rintro ⟨j, ⟨c, hc, hj⟩, rfl⟩
+    refine ⟨c, hsupp.symm ▸ hc, ?_⟩
+    rw [coeff_invReverse, ← ofAdd_neg, neg_neg, hj]; congr 1; push_cast; ring
+
+/-- If `Q` has no negative-exponent terms and its Newton face at `γ` is `{0}`, then its Newton face
+at every geometric slope `σ ≤ γ` is `{0}`. -/
+theorem newtonFace_eq_singleton_zero_of_le {Q : SkewMonoidAlgebra K (Multiplicative ℤ)}
+    {v : AddValuation K (WithTop ℝ)} {γ σ : ℝ}
+    (hsupp : ∀ i : ℤ, i < 0 → Q.coeff (ofAdd i) = 0)
+    (hface : Q.newtonFace v γ = {0}) (hσ : σ ≤ γ) : Q.newtonFace v σ = {0} := by
+  obtain ⟨c, hc, hc0⟩ := mem_newtonFace.mp (hface ▸ Set.mem_singleton 0)
+  rw [Int.cast_zero, mul_zero, add_zero, ofAdd_zero] at hc0
+  have hle (i : ℤ) : ((c + σ * i : ℝ) : WithTop ℝ) ≤ v (Q.coeff (ofAdd i)) := by
+    by_cases hi : i < 0; · simp [hsupp i hi]
+    have : (0 : ℝ) ≤ i := Int.cast_nonneg_iff.mpr (not_lt.mp hi)
+    exact le_trans (WithTop.coe_le_coe.mpr (by nlinarith))
+      (coe_le_intSupportingValue_iff.mp hc.ge i)
+  have hcσ := intSupportingValue_eq_of_forall_le_of_eq hle (i := 0) (by simpa using hc0)
+  ext i; rw [mem_newtonFace_iff_of_intSupportingValue_eq hcσ, Set.mem_singleton_iff]
+  refine ⟨fun hi ↦ by_contra fun hne ↦ ?_,
+    fun hi ↦ by rw [hi, Int.cast_zero, mul_zero, add_zero, ofAdd_zero]; exact hc0⟩
+  rcases lt_or_gt_of_ne hne with hlt | hgt
+  · rw [hsupp i hlt, v.map_zero] at hi; exact WithTop.coe_ne_top hi.symm
+  · have hlt_v := lt_of_le_of_ne (coe_le_intSupportingValue_iff.mp hc.ge i) fun h ↦ by
+      have : i ∈ Q.newtonFace v γ := (mem_newtonFace_iff_of_intSupportingValue_eq hc).mpr h.symm
+      simp [hface, hgt.ne'] at this
+    have : (0 : ℝ) ≤ i := Int.cast_nonneg_iff.mpr hgt.le
+    rw [hi, WithTop.coe_lt_coe] at hlt_v; nlinarith
+
+/-- If `R` has no terms of exponent greater than `d` and its Newton face at `γ` is `{d}`, then
+its Newton face at every geometric slope `γ ≤ σ` is `{d}`. -/
+theorem newtonFace_eq_singleton_of_ge {R : SkewMonoidAlgebra K (Multiplicative ℤ)}
+    {v : AddValuation K (WithTop ℝ)} {γ σ : ℝ} {d : ℤ}
+    (hsupp : ∀ i : ℤ, d < i → R.coeff (ofAdd i) = 0)
+    (hface : R.newtonFace v γ = {d}) (hσ : γ ≤ σ) : R.newtonFace v σ = {d} := by
+  obtain ⟨c, hc, hcd⟩ := mem_newtonFace.mp (hface ▸ Set.mem_singleton d)
+  let c' : ℝ := c + (γ - σ) * d
+  have hcd' : v (R.coeff (ofAdd d)) = ((c' + σ * d : ℝ) : WithTop ℝ) := by
+    rw [hcd]; congr 1; dsimp [c']; ring
+  have hle (i : ℤ) : ((c' + σ * i : ℝ) : WithTop ℝ) ≤ v (R.coeff (ofAdd i)) := by
+    by_cases hi : d < i; · simp [hsupp i hi]
+    have : (i : ℝ) - d ≤ 0 := sub_nonpos.mpr (Int.cast_le.mpr (not_lt.mp hi))
+    exact le_trans (WithTop.coe_le_coe.mpr (by dsimp [c']; nlinarith))
+      (coe_le_intSupportingValue_iff.mp hc.ge i)
+  have hcσ := intSupportingValue_eq_of_forall_le_of_eq hle hcd'
+  ext i; rw [mem_newtonFace_iff_of_intSupportingValue_eq hcσ, Set.mem_singleton_iff]
+  refine ⟨fun hi ↦ by_contra fun hne ↦ ?_, fun hi ↦ hi ▸ hcd'⟩
+  rcases lt_or_gt_of_ne hne with hlt | hgt
+  · have hlt_v := lt_of_le_of_ne (coe_le_intSupportingValue_iff.mp hc.ge i) fun h ↦ by
+      have : i ∈ R.newtonFace v γ := (mem_newtonFace_iff_of_intSupportingValue_eq hc).mpr h.symm
+      simp [hface, hlt.ne] at this
+    have : (i : ℝ) - d ≤ 0 := sub_nonpos.mpr (Int.cast_le.mpr hlt.le)
+    rw [hi, WithTop.coe_lt_coe] at hlt_v; dsimp [c'] at hlt_v; nlinarith
+  · rw [hsupp i hgt, v.map_zero] at hi; exact WithTop.coe_ne_top hi.symm
+
 variable {L : Type*} [DivisionRing L]
 
 /-- A nonzero operator has a coefficient point on its lower supporting line at every
@@ -171,6 +310,22 @@ theorem newtonSlopeMultiplicity_single {v : AddValuation K (WithTop ℝ)} {σ : 
 theorem newtonSlopeMultiplicity_one (v : AddValuation K (WithTop ℝ)) (σ : ℝ) :
     (1 : SkewMonoidAlgebra K (Multiplicative ℤ)).newtonSlopeMultiplicity v σ = 0 := by
   rw [one_def, newtonSlopeMultiplicity_single]
+
+/-- If `Q` has no negative-exponent terms and its Newton face at `γ` is `{0}`, then it has
+multiplicity zero at every geometric slope `σ ≤ γ`. -/
+theorem newtonSlopeMultiplicity_eq_zero_of_le {Q : SkewMonoidAlgebra K (Multiplicative ℤ)}
+    {v : AddValuation K (WithTop ℝ)} {γ σ : ℝ}
+    (hsupp : ∀ i : ℤ, i < 0 → Q.coeff (ofAdd i) = 0)
+    (hface : Q.newtonFace v γ = {0}) (hσ : σ ≤ γ) : Q.newtonSlopeMultiplicity v σ = 0 := by
+  rw [newtonSlopeMultiplicity_def, newtonFace_eq_singleton_zero_of_le hsupp hface hσ]; simp
+
+/-- If `R` has no terms of exponent greater than `d` and its Newton face at `γ` is `{d}`, then
+it has multiplicity zero at every geometric slope `γ ≤ σ`. -/
+theorem newtonSlopeMultiplicity_eq_zero_of_ge {R : SkewMonoidAlgebra K (Multiplicative ℤ)}
+    {v : AddValuation K (WithTop ℝ)} {γ σ : ℝ} {d : ℤ}
+    (hsupp : ∀ i : ℤ, d < i → R.coeff (ofAdd i) = 0)
+    (hface : R.newtonFace v γ = {d}) (hσ : γ ≤ σ) : R.newtonSlopeMultiplicity v σ = 0 := by
+  rw [newtonSlopeMultiplicity_def, newtonFace_eq_singleton_of_ge hsupp hface hσ]; simp
 
 section Mul
 
