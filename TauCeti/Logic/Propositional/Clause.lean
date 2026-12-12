@@ -487,6 +487,9 @@ namespace Clause
 
 variable [DecidableEq W] {f : V → W}
 
+/-- Relabelling maps the variable of each literal and preserves its sign. -/
+theorem relabel_eq_image : C.relabel f = C.image (Prod.map f id) := (rfl)
+
 @[simp]
 theorem mem_relabel {l : Literal W} : l ∈ C.relabel f ↔ ∃ v, (v, l.2) ∈ C ∧ f v = l.1 := by
   obtain ⟨w, b⟩ := l
@@ -540,6 +543,45 @@ theorem satisfies_relabel [DecidableEq W] {f : V → W} {τ : W → Bool} :
 theorem models_image_relabel [DecidableEq W] {f : V → W} {τ : W → Bool} :
     Models τ (Clause.relabel f '' S) ↔ Models (τ ∘ f) S := by
   simp [models_iff]
+
+/-- Relabelling a list presentation relabels its clauses. -/
+theorem cnfOfLists_map [DecidableEq V] [DecidableEq W] (f : V → W)
+    (F : List (List (Literal V))) :
+    (cnfOfLists (F.map fun C => C.map (Prod.map f id)) : Set (Clause W)) =
+      Clause.relabel f '' (cnfOfLists F : Set (Clause V)) := by
+  ext C
+  simp [Clause.relabel_eq_image, Set.mem_image, List.toFinset_map]
+
+/-- Injective relabelling preserves satisfiability, since every assignment on the original
+variables extends to the new alphabet. Simplify before `Set.image_insert_eq` distributes
+the image over individual clauses. -/
+@[simp↓]
+theorem satisfiable_image_relabel [DecidableEq W] {f : V → W} (hf : Function.Injective f) :
+    Satisfiable (Clause.relabel f '' S) ↔ Satisfiable S := by
+  simp only [satisfiable_iff, models_image_relabel]
+  constructor
+  · rintro ⟨τ, hτ⟩
+    exact ⟨τ ∘ f, hτ⟩
+  · rintro ⟨τ, hτ⟩
+    refine ⟨Function.extend f τ (fun _ => false), ?_⟩
+    rw [Function.extend_comp hf τ (fun _ => false)]
+    exact hτ
+
+/-- The list presentation of the clause for a definite Horn rule. -/
+def ruleClause {V : Type*} (rule : List V × V) : List (Literal V) :=
+  (rule.1.map fun v => (v, false)) ++ [(rule.2, true)]
+
+/-- Each hypothesis appears negatively and the conclusion appears positively. -/
+theorem ruleClause_def {V : Type*} (r : List V × V) :
+    ruleClause r = (r.1.map fun v => (v, false)) ++ [(r.2, true)] := (rfl)
+
+/-- The rule's clause is satisfied exactly when its hypotheses imply its conclusion. -/
+theorem exists_mem_ruleClause_iff {V : Type*} (τ : V → Bool) (r : List V × V) :
+    (∃ l ∈ ruleClause r, τ l.1 = l.2) ↔
+      (∀ v ∈ r.1, τ v = true) → τ r.2 = true := by
+  simp only [ruleClause_def, List.mem_append, List.mem_map, List.mem_cons, List.not_mem_nil,
+    or_false, exists_or_eq_imp, ↓existsAndEq, and_true]
+  grind
 
 end TauCeti.Propositional
 
