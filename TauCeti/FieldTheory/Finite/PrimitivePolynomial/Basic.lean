@@ -161,9 +161,7 @@ theorem isPrimitivePolynomial_minpoly {L : Type*} [Field L] [Algebra K L] [Finit
 
 omit [Finite K] in
 /-- Over a finite field extension `L/K` with `L` finite, the primitive polynomials of degree
-`[L : K]` are the minimal polynomials of elements of order `Nat.card L - 1`. The proof is
-extracted from the minimal-polynomial argument in
-`Polynomial.totient_eq_finrank_mul_ncard_isPrimitivePolynomial`. -/
+`[L : K]` are the minimal polynomials of elements of order `Nat.card L - 1`. -/
 theorem isPrimitivePolynomial_iff_exists_minpoly_eq (L : Type*) [Field L] [Algebra K L]
     [Finite L] {f : K[X]} :
     f.IsPrimitivePolynomial ∧ f.natDegree = Module.finrank K L ↔
@@ -231,9 +229,8 @@ theorem totient_eq_finrank_mul_ncard_isPrimitivePolynomial (L : Type*) [Field L]
   have himage : {p : K[X] | p.IsPrimitivePolynomial ∧ p.natDegree = finrank K L} =
       ((primitiveRoots n L).image (minpoly K) : Set K[X]) := by
     ext p
-    simp only [Set.mem_ofPred_eq, Finset.coe_image, Set.mem_image, Finset.mem_coe, hmem]
-    rw [show n = Nat.card L - 1 by rw [Module.natCard_eq_pow_finrank (K := K)]]
-    exact isPrimitivePolynomial_iff_exists_minpoly_eq L
+    simp only [Set.mem_ofPred_eq, Finset.coe_image, Set.mem_image, Finset.mem_coe, hmem, n]
+    rw [isPrimitivePolynomial_iff_exists_minpoly_eq L, Module.natCard_eq_pow_finrank (K := K)]
   rw [← hζ.card_primitiveRoots, himage, Set.ncard_coe_finset,
     Finset.card_eq_sum_card_image (minpoly K), mul_comm]
   refine (Finset.sum_congr rfl fun p hp ↦ ?_).trans (Finset.sum_const_nat fun _ _ ↦ rfl)
