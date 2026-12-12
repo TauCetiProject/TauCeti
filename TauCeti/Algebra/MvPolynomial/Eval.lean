@@ -136,13 +136,9 @@ theorem aeval_ringHom_comp {A B : Type*} [CommRing A] [CommRing B] (f : A →+* 
 function lying in that subring. -/
 theorem aeval_apply_mem {ι A : Type*} [CommRing A] {S : Subring (ι → A)} (p : MvPolynomial σ ℤ)
     {F : σ → ι → A} (hF : ∀ i, F i ∈ S) : (fun c ↦ aeval (fun i ↦ F i c) p) ∈ S := by
-  have hc : (fun c ↦ aeval (fun i ↦ F i c) p) = eval₂ (Int.castRingHom (ι → A)) F p := by
-    ext c
-    rw [aeval_eq_eval₂_intCastRingHom, ← Pi.evalRingHom_apply (fun _ ↦ A) c (eval₂ _ F p),
-      eval₂_comp_left, RingHom.ext_int (Int.castRingHom A)
-        ((Pi.evalRingHom (fun _ ↦ A) c).comp (Int.castRingHom (ι → A)))]
-    rfl
-  rw [hc]
+  have hc : (fun c ↦ aeval (fun i ↦ F i c) p) = aeval F p :=
+    funext fun c ↦ aeval_ringHom_comp (Pi.evalRingHom (fun _ ↦ A) c) F p
+  rw [hc, aeval_eq_eval₂_intCastRingHom]
   exact eval₂_mem (fun _ _ ↦ intCast_mem _ _) hF
 
 /-- Evaluating at `x` an integer polynomial in univariate polynomials `G i` gives the integer

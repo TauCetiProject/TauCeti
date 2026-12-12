@@ -181,6 +181,7 @@ theorem lineMonomialLift_of (f : M →* R) (hf : ∀ m, Λ.IsLine (f m)) (m : M)
 
 /-- A morphism out of the line-monomial structure on `ℤ[M]` is determined by its values on the
 basis monomials. -/
+@[ext 1100]
 theorem lineMonomial_hom_ext {g g' : PreLambdaHom (lineMonomial M) Λ}
     (h : ∀ m, g (of ℤ M m) = g' (of ℤ M m)) : g = g' := by
   have hg : (g : MonoidAlgebra ℤ M →+* R).toAddMonoidHom =
