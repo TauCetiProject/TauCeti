@@ -177,6 +177,25 @@ lemma toDescentData_preimage_hom (hF : (F.toDescentData f).FullyFaithful)
     (F.map (f i).op.toLoc).toFunctor.map (hF.preimage φ) = φ.hom i :=
   toDescentData_map_hom_of_eq _ (hF.map_preimage φ) i
 
+/-- The component of the descent comparison is the inverse pseudofunctor isomorphism
+associated to the corresponding commutative square. -/
+lemma toDescentDataCompPullFunctorIso_hom_app_hom
+    {S' : C} {p : S' ⟶ S} {ι' : Type*} {X' : ι' → C}
+    {f' : ∀ j, X' j ⟶ S'} {α : ι' → ι} {p' : ∀ j, X' j ⟶ X (α j)}
+    (w : ∀ j, p' j ≫ f (α j) = f' j ≫ p) (M : F.obj (.mk (op S))) (j : ι') :
+    ((toDescentDataCompPullFunctorIso F w).hom.app M).hom j =
+      (Cat.Hom.toNatIso (F.isoMapOfCommSq (CommSq.mk (w j)).op.toLoc)).inv.app M := by
+  rfl
+
+/-- The inverse descent comparison is the forward pseudofunctor square comparison. -/
+lemma toDescentDataCompPullFunctorIso_inv_app_hom
+    {S' : C} {p : S' ⟶ S} {ι' : Type*} {X' : ι' → C}
+    {f' : ∀ j, X' j ⟶ S'} {α : ι' → ι} {p' : ∀ j, X' j ⟶ X (α j)}
+    (w : ∀ j, p' j ≫ f (α j) = f' j ≫ p) (M : F.obj (.mk (op S))) (j : ι') :
+    ((toDescentDataCompPullFunctorIso F w).inv.app M).hom j =
+      (Cat.Hom.toNatIso (F.isoMapOfCommSq (CommSq.mk (w j)).op.toLoc)).hom.app M :=
+  rfl
+
 /-- A compatibility square with `((F.toDescentData f).obj M).hom` on the right-hand side reduces,
 after cancelling the left `compIso`, to matching `compIso.hom` components on both sides. -/
 lemma hom_toDescentData_obj_iff {M : F.obj (.mk (op S))} ⦃Y : C⦄ (q : Y ⟶ S) ⦃i₁ i₂ : ι⦄
@@ -256,6 +275,35 @@ lemma pullHom_eq_comp_pullHom {N M : F.obj (.mk (op S))}
   simp only [Cat.Hom.comp_toFunctor, Functor.comp_obj, Category.assoc,
     Cat.Hom.hom_inv_id_toNatTrans_app_assoc] at hψ'
   rwa [reassoc_of% hσ, cancel_epi, ← Category.assoc, cancel_mono] at hψ'
+
+section SectionPullback
+
+variable {Z : C} {Y : ι → C} (d : ∀ i, Y i ⟶ Z)
+  {Z' : C} {Y' : ι → C} (d' : ∀ i, Y' i ⟶ Z')
+  (σ : Z' ⟶ Z) (σ' : ∀ i, Y' i ⟶ Y i) (w : ∀ i, σ' i ≫ d i = d' i ≫ σ)
+
+/-- The restricted transition has the two pullback comparisons around the pulled-back map. -/
+lemma pullFunctorObjHom_eq_mapComp_inv_comp_pullHom_comp_mapComp_hom
+    (D : F.DescentData d)
+    {W : C} {W' : C} (r : W' ⟶ W)
+    (q : W ⟶ Z) (q' : W' ⟶ Z')
+    {i j : ι} (a : W ⟶ Y i) (b : W ⟶ Y j) (ha : a ≫ d i = q) (hb : b ≫ d j = q)
+    (a' : W' ⟶ Y' i) (b' : W' ⟶ Y' j) (ha' : a' ≫ d' i = q') (hb' : b' ≫ d' j = q')
+    (wa : r ≫ a = a' ≫ σ' i) (wb : r ≫ b = b' ≫ σ' j) :
+    let c₁ := (F.mapComp (σ' i).op.toLoc a'.op.toLoc).inv.toNatTrans.app (D.obj i)
+    let c₂ := (F.mapComp (σ' j).op.toLoc b'.op.toLoc).hom.toNatTrans.app (D.obj j)
+    DescentData.pullFunctorObjHom (α := _root_.id) (p := σ) (p' := σ') w D q' a' b' ha' hb' =
+      c₁ ≫ pullHom (D.hom q a b ha hb) r (a' ≫ σ' i) (b' ≫ σ' j) wa wb ≫ c₂ := by
+  have hr : r ≫ q = q' ≫ σ := by
+    rw [← ha, ← ha']
+    exact ((CommSq.mk wa).vert_comp (CommSq.mk (w i))).w
+  rw [DescentData.pullFunctorObjHom_eq _ _ _ _ _ (q' ≫ σ) (a' ≫ σ' i) (b' ≫ σ' j)
+    ha' hb' rfl rfl rfl, D.pullHom_hom r q (q' ≫ σ) hr a b ha hb _ _ wa wb]
+  simp only [op_comp, Quiver.Hom.comp_toLoc, mapComp'_eq_mapComp]
+  -- In this comparison the pseudonatural transformation is the identity.
+  rfl
+
+end SectionPullback
 
 variable {D₁ D₂ : F.DescentData f}
 

@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Sites.Descent.DescentData
 public import Mathlib.CategoryTheory.Sites.Descent.IsPrestack
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Basic
 public import TauCeti.AlgebraicGeometry.Stack.Basic
+public import TauCeti.CategoryTheory.Sites.Descent.DescentData
 
 /-!
 # The pseudofunctor of quasi-coherent modules
@@ -61,7 +62,7 @@ namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
 
-universe u
+universe u v
 
 namespace Descent
 
@@ -301,6 +302,23 @@ lemma qcohPseudofunctor_pullHom_hom {X₁ X₂ Y Y' : Scheme.{u}}
   -- underlying modules by definition (`Pseudofunctor.ObjectProperty.mapComp_hom_app`).
   rfl
 
+/-- Pulling back a morphism of quasi-coherent modules acts on the underlying module map
+with the two pullback composition comparisons. -/
+theorem qcohPseudofunctor_pullHom_hom_eq {A B V W : Scheme.{u}}
+    {L : qcohPseudofunctor.obj (.mk (op A))} {M : qcohPseudofunctor.obj (.mk (op B))}
+    {a : V ⟶ A} {b : V ⟶ B}
+    (e : (qcohPseudofunctor.map a.op.toLoc).toFunctor.obj L ⟶
+      (qcohPseudofunctor.map b.op.toLoc).toFunctor.obj M)
+    (r : W ⟶ V) (ra : W ⟶ A) (rb : W ⟶ B) (ha : r ≫ a = ra) (hb : r ≫ b = rb) :
+    (Pseudofunctor.LocallyDiscreteOpToCat.pullHom e r ra rb ha hb).hom =
+      (Scheme.Modules.pullbackCongr ha).inv.app L.obj ≫
+      (Scheme.Modules.pullbackComp r a).inv.app L.obj ≫
+      (Scheme.Modules.pullback r).map e.hom ≫
+      (Scheme.Modules.pullbackComp r b).hom.app M.obj ≫
+      (Scheme.Modules.pullbackCongr hb).hom.app M.obj :=
+  (qcohPseudofunctor_pullHom_hom e r ra rb ha hb).trans
+    (modulesPseudofunctor_pullHom e.hom r ra rb ha hb)
+
 /-- On a nonempty scheme the quasi-coherent modules do not form a groupoid: the zero
 endomorphism of the structure sheaf is not an isomorphism, since `Γ(T, ⊤)` is a nonzero ring.
 So `qcohPseudofunctor` is not a pseudofunctor to groupoids, and its descent is not that of a
@@ -446,5 +464,130 @@ theorem pullbackComp_inv_app_hom_eq_qcohPseudofunctor {X Y Z : Scheme.{u}} (f : 
   rfl
 
 end QuasicoherentSheaf
+
+
+namespace Descent
+
+open Pseudofunctor Pseudofunctor.LocallyDiscreteOpToCat
+
+/-- The underlying canonical descent map is the composite of pullback comparisons. -/
+theorem qcohPseudofunctor_ofObj_hom_hom {Z : Scheme.{u}} {ι : Type v} {Y : ι → Scheme.{u}}
+    (d : ∀ i, Y i ⟶ Z) (M : QuasicoherentSheaf Z) {V : Scheme.{u}}
+    (q : V ⟶ Z) {i j : ι} (a : V ⟶ Y i) (b : V ⟶ Y j)
+    (ha : a ≫ d i = q) (hb : b ≫ d j = q) :
+    ((DescentData.ofObj (F := qcohPseudofunctor) (f := d) M).hom q a b ha hb).hom =
+      ((Scheme.Modules.pullbackComp a (d i)).hom.app M.obj ≫
+        (Scheme.Modules.pullbackCongr ha).hom.app M.obj) ≫
+      ((Scheme.Modules.pullbackCongr hb).inv.app M.obj ≫
+        (Scheme.Modules.pullbackComp b (d j)).inv.app M.obj) := by
+  have h := congrArg InducedCategory.Hom.hom
+    (DescentData.ofObj_hom (F := qcohPseudofunctor) (f := d) M V q i j a b ha hb)
+  have hL := qcohPseudofunctor_mapComp'_inv_toNatTrans_app_hom (d i) a q ha M
+  have hR := qcohPseudofunctor_mapComp'_hom_toNatTrans_app_hom (d j) b q hb M
+  exact h.trans ((InducedCategory.comp_hom _ _).trans (congrArg₂ (· ≫ ·) hL hR))
+
+/-- A component of the descent map is the ordinary pullback of the underlying module map. -/
+lemma qcohPseudofunctor_toDescentData_map_hom_hom {Z : Scheme.{u}} {ι : Type v}
+    {Y : ι → Scheme.{u}} (d : ∀ i, Y i ⟶ Z) {M N : QuasicoherentSheaf Z}
+    (φ : M ⟶ N) (i : ι) :
+    (((qcohPseudofunctor.toDescentData d).map φ).hom i).hom =
+      (Scheme.Modules.pullback (d i)).map φ.hom := by
+  exact (congrArg InducedCategory.Hom.hom
+    (Pseudofunctor.toDescentData_map_hom qcohPseudofunctor d φ i)).trans
+      (qcohPseudofunctor_map_toFunctor_map_hom (d i).op.toLoc φ)
+
+section SectionPullback
+
+open MonoidalCategory Pseudofunctor.LocallyDiscreteOpToCat
+
+variable {ι : Type v} {Z : Scheme.{u}} {Y : ι → Scheme.{u}} (d : ∀ i, Y i ⟶ Z)
+  {Z' : Scheme.{u}} {Y' : ι → Scheme.{u}} (d' : ∀ i, Y' i ⟶ Z')
+  (σ : Z' ⟶ Z) (σ' : ∀ i, Y' i ⟶ Y i) (w : ∀ i, σ' i ≫ d i = d' i ≫ σ)
+
+/-- On modules, the restricted descent transition is conjugated by the square comparisons. -/
+lemma qcohPseudofunctor_pullFunctorObjHom_hom_eq
+    (D : qcohPseudofunctor.DescentData d)
+    {W : Scheme.{u}} {W' : Scheme.{u}} (r : W' ⟶ W)
+    (q : W ⟶ Z) (q' : W' ⟶ Z')
+    {i j : ι} (a : W ⟶ Y i) (b : W ⟶ Y j) (ha : a ≫ d i = q) (hb : b ≫ d j = q)
+    (a' : W' ⟶ Y' i) (b' : W' ⟶ Y' j) (ha' : a' ≫ d' i = q') (hb' : b' ≫ d' j = q')
+    (wa : r ≫ a = a' ≫ σ' i) (wb : r ≫ b = b' ≫ σ' j) :
+    (DescentData.pullFunctorObjHom (α := id) w D q' a' b' ha' hb').hom =
+      (Scheme.Modules.pullbackCompIsoOfCommSq (CommSq.mk wa)).inv.app (D.obj i).obj ≫
+        (Scheme.Modules.pullback r).map (D.hom q a b ha hb).hom ≫
+        (Scheme.Modules.pullbackCompIsoOfCommSq (CommSq.mk wb)).hom.app (D.obj j).obj := by
+  let s := qcohPseudofunctor
+  let c₁ := (s.mapComp (σ' i).op.toLoc a'.op.toLoc).inv.toNatTrans.app (D.obj i)
+  let c₂ := (s.mapComp (σ' j).op.toLoc b'.op.toLoc).hom.toNatTrans.app (D.obj j)
+  let x := pullHom (D.hom q a b ha hb) r (a' ≫ σ' i) (b' ≫ σ' j) wa wb
+  have hh := congrArg InducedCategory.Hom.hom
+    (DescentData.pullFunctorObjHom_eq_mapComp_inv_comp_pullHom_comp_mapComp_hom
+      d d' σ σ' w D r q q'
+      a b ha hb a' b' ha' hb' wa wb)
+  have hi := qcohPseudofunctor_mapComp_inv_toNatTrans_app_hom
+    (σ' i).op.toLoc a'.op.toLoc (D.obj i)
+  have hj := qcohPseudofunctor_mapComp_hom_toNatTrans_app_hom
+    (σ' j).op.toLoc b'.op.toLoc (D.obj j)
+  have hx := qcohPseudofunctor_pullHom_hom_eq (D.hom q a b ha hb)
+    r (a' ≫ σ' i) (b' ≫ σ' j) wa wb
+  refine hh.trans ((InducedCategory.comp_hom c₁ (x ≫ c₂)).trans ?_)
+  refine (congrArg (fun m ↦ c₁.hom ≫ m) (InducedCategory.comp_hom x c₂)).trans ?_
+  have h₁ : c₁.hom = (Scheme.Modules.pullbackComp a' (σ' i)).hom.app (D.obj i).obj := hi
+  have h₂ : c₂.hom = (Scheme.Modules.pullbackComp b' (σ' j)).inv.app (D.obj j).obj := hj
+  have h₃ : x.hom = _ := hx
+  rw [h₁, h₂, h₃]
+  rw [Scheme.Modules.pullbackCompIsoOfCommSq_inv_app (CommSq.mk wa) (D.obj i).obj,
+    Scheme.Modules.pullbackCompIsoOfCommSq_hom_app (CommSq.mk wb) (D.obj j).obj]
+  -- The comparison components are maps in `W'.Modules` after evaluation on the modules.
+  have reassoc {A B C E F G H K : W'.Modules} (a₁ : A ⟶ B) (a₂ : B ⟶ C) (a₃ : C ⟶ E)
+      (f : E ⟶ F) (b₁ : F ⟶ G) (b₂ : G ⟶ H) (b₃ : H ⟶ K) :
+      a₁ ≫ (a₂ ≫ a₃ ≫ f ≫ b₁ ≫ b₂) ≫ b₃ = (a₁ ≫ a₂ ≫ a₃) ≫ f ≫ (b₁ ≫ b₂ ≫ b₃) := by
+    simp only [Category.assoc]
+  exact reassoc _ _ _ _ _ _ _
+
+/-- The underlying module map of the descent comparison is the pullback square comparison. -/
+@[simp]
+lemma qcohPseudofunctor_toDescentDataCompPullFunctorIso_app_hom_hom_hom
+    (M : qcohPseudofunctor.obj (.mk (op Z))) (i : ι) :
+    (((DescentData.toDescentDataCompPullFunctorIso qcohPseudofunctor (α := id) w).hom.app
+      M).hom i).hom = (Scheme.Modules.pullbackCompIsoOfCommSq (CommSq.mk (w i))).hom.app
+        M.obj := by
+  let square := (CommSq.mk (w i)).op.toLoc
+  rw [DescentData.toDescentDataCompPullFunctorIso_hom_app_hom]
+  let q := d' i ≫ σ
+  have h := qcohPseudofunctor.isoMapOfCommSq_eq square q.op.toLoc rfl
+  rw [h]
+  have h₁ := qcohPseudofunctor_mapComp'_inv_toNatTrans_app_hom (d i) (σ' i) q (w i) M
+  have h₂ := qcohPseudofunctor_mapComp'_hom_toNatTrans_app_hom σ (d' i) q rfl M
+  refine (congrArg₂ (· ≫ ·) h₁ h₂).trans ?_
+  refine Eq.trans ?_ (Scheme.Modules.pullbackCompIsoOfCommSq_hom_app (CommSq.mk (w i)) M.obj).symm
+  simp only [Scheme.Modules.pullbackCongr_refl, Iso.refl_inv]
+  let a := (Scheme.Modules.pullbackComp (σ' i) (d i)).hom.app M.obj
+  let b := (Scheme.Modules.pullbackCongr (w i)).hom.app M.obj
+  let c := (Scheme.Modules.pullbackComp (d' i) σ).inv.app M.obj
+  exact (by rw [Category.id_comp, Category.assoc] : (a ≫ b) ≫ (𝟙 _ ≫ c) = a ≫ b ≫ c)
+
+/-- The inverse descent comparison acts by the inverse pullback square comparison. -/
+@[simp]
+lemma qcohPseudofunctor_toDescentDataCompPullFunctorIso_app_inv_hom_hom
+    (M : qcohPseudofunctor.obj (.mk (op Z))) (i : ι) :
+    (((DescentData.toDescentDataCompPullFunctorIso qcohPseudofunctor (α := id) w).inv.app
+      M).hom i).hom = (Scheme.Modules.pullbackCompIsoOfCommSq (CommSq.mk (w i))).inv.app
+        M.obj := by
+  let c := (DescentData.toDescentDataCompPullFunctorIso qcohPseudofunctor (α := id) w).app M
+  let e := (Scheme.Modules.pullbackCompIsoOfCommSq (CommSq.mk (w i))).app M.obj
+  have hcomp := congrArg (fun φ ↦ φ.hom i) c.inv_hom_id
+  simp only [DescentData.comp_hom, DescentData.id_hom] at hcomp
+  have h : (c.inv.hom i).hom ≫ (c.hom.hom i).hom = 𝟙 _ :=
+    (InducedCategory.comp_hom _ _).symm.trans
+      ((congrArg InducedCategory.Hom.hom hcomp).trans (InducedCategory.id_hom _))
+  have hh : (c.hom.hom i).hom = e.hom :=
+    qcohPseudofunctor_toDescentDataCompPullFunctorIso_app_hom_hom_hom d d' σ σ' w M i
+  apply (cancel_mono e.hom).mp
+  exact (congrArg ((c.inv.hom i).hom ≫ ·) hh.symm).trans (h.trans e.inv_hom_id.symm)
+
+end SectionPullback
+
+end Descent
 
 end TauCeti.AlgebraicGeometry
