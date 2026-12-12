@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Gluing
-public import TauCeti.Analysis.Sobolev.Strip.Glued.Index
+public import TauCeti.Analysis.Sobolev.Strip.Glued.GluingMap
+import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.Sobolev.Strip.Glued.Kernel
 
 /-!
 # The determinant line of glued operators over the strip
@@ -244,23 +246,11 @@ theorem exists_pos_gluingDetLineEquiv_apply_eq_smul
     (hQC : ‖Q‖ ≤ C) (hQ'C : ‖Q'‖ ≤ C) :
     ∃ c : ℝ, 0 < c ∧ ∀ t, gluingDetLineEquiv hQ' h₁ h₂ (hC Q' hQ' hQ'C) t =
       c • gluingDetLineEquiv hQ h₁ h₂ (hC Q hQ hQC) t := by
-  refine exists_pos_detLineGluingEquiv_apply_eq_smul h₁ h₂ hQ.surjective _ _ fun s hs ↦ ?_
-  -- The right inverse `(1 - s) Q + s Q'` has norm at most `C`, and its gluing map is `(1 - s)`
-  -- times the gluing map along `Q` plus `s` times that along `Q'`.
-  have hQsC : ‖(1 - s) • Q + s • Q'‖ ≤ C := by
-    calc ‖(1 - s) • Q + s • Q'‖ ≤ ‖(1 - s) • Q‖ + ‖s • Q'‖ :=
-          norm_add_le ((1 - s) • Q) (s • Q')
-      _ ≤ ‖1 - s‖ * ‖Q‖ + ‖s‖ * ‖Q'‖ := add_le_add (opNorm_smul_le _ _) (opNorm_smul_le _ _)
-      _ = (1 - s) * ‖Q‖ + s * ‖Q'‖ := by
-          rw [Real.norm_of_nonneg (sub_nonneg.2 hs.2), Real.norm_of_nonneg hs.1]
-      _ ≤ (1 - s) * C + s * C := by
-          gcongr
-          · exact sub_nonneg.2 hs.2
-          · exact hs.1
-      _ = C := by ring
-  convert hC _ (rightInverse_smul_add_smul hQ hQ' (sub_add_cancel 1 s)) hQsC using 1
-  funext k
-  simp [gluingKerMap_smul_add_smul hQ hQ' (sub_add_cancel 1 s) k]
+  exact exists_pos_detLineGluingEquiv_apply_eq_smul_of_rightInverse h₁ h₂
+    (fun Q hQ ↦ gluingKerMap hQ)
+    (fun Q Q' hQ hQ' a b hab ↦ LinearMap.ext (gluingKerMap_smul_add_smul hQ hQ' hab))
+    hQ hQ' (hC Q hQ hQC) (hC Q' hQ' hQ'C) fun s hs ↦
+      hC _ _ (norm_one_sub_smul_add_smul_le (x := Q) (y := Q') hQC hQ'C hs)
 
 variable [CompleteSpace W] in
 /-- **For long necks the glued orientation does not depend on the right inverse.** Let `D₁` and

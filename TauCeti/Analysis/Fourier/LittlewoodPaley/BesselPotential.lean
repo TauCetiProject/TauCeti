@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.Fourier.LittlewoodPaley
 public import TauCeti.MeasureTheory.Function.Lp.SquareFunction
+import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Enlarged
+import TauCeti.Analysis.Distribution.TemperateGrowth
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Reconstruction
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.MeasureTheory.Function.Lp.Star
 
@@ -436,7 +439,7 @@ theorem fourierMultiplierCLM_besselLittlewoodPaley_toLp (φ : ContDiffBump (0 : 
   have h₁ : (fun ξ ↦ (φ.besselLittlewoodPaley s j ξ : ℂ)).HasTemperateGrowth :=
     hc.hasTemperateGrowth (Complex.ofRealCLM.contDiff.comp (φ.contDiff_besselLittlewoodPaley s j))
   have h₂ : (fun ξ : V ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth :=
-    Complex.ofRealCLM.hasTemperateGrowth.comp (Function.hasTemperateGrowth_one_add_norm_sq_rpow V _)
+    TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow _
   rw [toLp_fourierMultiplierCLM_eq h₁, fourierMultiplierCLM_fourierMultiplierCLM_apply h₁ h₂]
   congr 3
   funext ξ
@@ -461,7 +464,7 @@ private theorem eLpNorm_tsum_besselLittlewoodPaley_eq (φ : ContDiffBump (0 : V)
           (fun ξ ↦ ((((2 : ℝ) ^ j) ^ s * φ.inhomogeneousLittlewoodPaley j ξ : ℝ) : ℂ)) f x :=
     fun j ↦ by
       rw [fourierMultiplierCLM_besselLittlewoodPaley_toLp]
-      exact coeFn_toLp _ 2 volume
+      exact coeFn_toLp _ two_ne_zero volume
   filter_upwards [ae_all_iff.2 h] with x hx
   simp only [hx]
 
@@ -488,7 +491,8 @@ theorem exists_eLpNorm_tsum_inhomogeneousLittlewoodPaley_le_mul_eLpNorm_fourierM
   refine ⟨C, fun f ↦ ?_⟩
   have h := hC _ (fun j ↦ (φ.memLp_besselLittlewoodPaley s j).coeFn_toLp)
     ((fourierMultiplierCLM F (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) f).toLp 2)
-  rwa [eLpNorm_tsum_besselLittlewoodPaley_eq, eLpNorm_congr_ae (coeFn_toLp _ 2 volume)] at h
+  rwa [eLpNorm_tsum_besselLittlewoodPaley_eq,
+    eLpNorm_congr_ae (coeFn_toLp _ two_ne_zero volume)] at h
 
 /-- **The Bessel-potential norm is bounded by the weighted Littlewood–Paley square function.**
 Let `φ` be a smooth bump function on `V`, with the blocks `Δⱼ` of its inhomogeneous Littlewood–Paley
@@ -512,6 +516,7 @@ theorem exists_eLpNorm_fourierMultiplierCLM_le_mul_eLpNorm_tsum_inhomogeneousLit
   refine ⟨C, fun f ↦ ?_⟩
   have h := hC _ (fun j ↦ (φ.memLp_besselLittlewoodPaley s j).coeFn_toLp)
     ((fourierMultiplierCLM F (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) f).toLp 2)
-  rwa [eLpNorm_tsum_besselLittlewoodPaley_eq, eLpNorm_congr_ae (coeFn_toLp _ 2 volume)] at h
+  rwa [eLpNorm_tsum_besselLittlewoodPaley_eq,
+    eLpNorm_congr_ae (coeFn_toLp _ two_ne_zero volume)] at h
 
 end ContDiffBump

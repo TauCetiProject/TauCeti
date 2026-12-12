@@ -12,8 +12,9 @@ import TauCeti.NumberTheory.NumberField.RestrictedRamification.Roots
 # Checks: roots in `ℚ_S` for `S` the places above `2`
 
 Let `S` be the set of finite places of `ℚ` above `2`, that is the height-one primes of `𝓞 ℚ`
-containing `2`, and `Ω` any field extension of `ℚ`. Then a root of `X² + 1`, a root of `X² - 2`
-and every `2^k`-th root of unity in `Ω` lie in the maximal extension `ℚ_S` unramified outside `S`.
+containing `2`, and `Ω` any field extension of `ℚ`. Then a root of `X² + 1`, a root of `X² - 2`,
+a root of `X² + 2` and every `2^k`-th root of unity in `Ω` lie in the maximal extension `ℚ_S`
+unramified outside `S`.
 Hence so do the compositum `ℚ(i) ⊔ ℚ(√2)` and all its subfields.
 -/
 
@@ -49,6 +50,14 @@ theorem mem_maxUnramifiedOutside_two_of_sq_eq_two (hx : x ^ 2 = 2) :
     fun v hv ↦ ⟨by exact_mod_cast hv, ?_⟩
   · rw [map_ofNat, map_ofNat, hx]
   · exact (HeightOneSpectrum.valuation_eq_one_iff_notMem v).2 hv
+
+/-- A root `√-2` of `X² + 2` lies in `ℚ_S`, `S` the places above `2`. -/
+theorem mem_maxUnramifiedOutside_two_of_sq_eq_neg_two (hx : x ^ 2 = -2) :
+    x ∈ maxUnramifiedOutside ℚ Ω {v | (2 : 𝓞 ℚ) ∈ v.asIdeal} := by
+  refine mem_maxUnramifiedOutside_of_pow_eq (a := algebraMap (𝓞 ℚ) ℚ (-2)) (n := 2) ?_
+    two_ne_zero fun v hv ↦ ⟨by exact_mod_cast hv, ?_⟩
+  · rw [map_neg, map_neg, map_ofNat, map_ofNat, hx]
+  · exact (HeightOneSpectrum.valuation_eq_one_iff_notMem v).2 (by rwa [neg_mem_iff])
 
 /-- The compositum `ℚ(i) ⊔ ℚ(√2)` lies in `ℚ_S`, `S` the places above `2`: it is unramified
 outside `S` (`le_maxUnramifiedOutside_iff`). -/

@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Basic
 import Mathlib.Algebra.Group.Shrink
 import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
 import Mathlib.CategoryTheory.MorphismProperty.Retract
+import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 import TauCeti.CategoryTheory.Preadditive.Opposite
 
 /-!
@@ -21,7 +22,9 @@ the hom universe of `C`, since a map out of `P` is determined by its values on
 finitely many generators. The regular dual exchanges left and right finitely generated
 projectives, and exchanges the two Yoneda embeddings. When `C` is essentially small
 in its hom universe, the tensor of the dual with a left module `M` is canonically
-identified with `Hom(P, M)`.
+identified with `Hom(P, M)`. Dualizing both ends of a presentation `P₁ ⟶ P₀` gives the dual
+presentation `P₀^∨ ⟶ P₁^∨`, and `ModCat.projDualArrow` is the resulting contravariant
+equivalence between presentations over `C` and over `Cᵒᵖ`.
 
 ## References
 
@@ -297,6 +300,56 @@ def projDual : (proj C).FullSubcategoryᵒᵖ ≌ (proj Cᵒᵖ).FullSubcategory
 @[simp]
 theorem projDual_functor : (projDual C).functor = projDualFunctor C := (rfl)
 
+variable (C) in
+/-- Dualizing presentations: a presentation `P₁ ⟶ P₀` in `proj C` goes to the dual presentation
+`P₀^∨ ⟶ P₁^∨` in `proj Cᵒᵖ`, contravariantly in the presentation. It reverses the arrow
+(`Comma.opFunctor`) and applies the duality `projDualFunctor C` to the result. -/
+@[expose]
+def projDualArrow :
+    (Arrow (proj C).FullSubcategory)ᵒᵖ ⥤ Arrow (proj Cᵒᵖ).FullSubcategory :=
+  (Comma.opFunctor (𝟭 _) (𝟭 _)).leftOp ⋙ (projDualFunctor C).mapArrow
+
+/-- The source of the dual presentation is the dual of the target. -/
+@[simp]
+theorem projDualArrow_obj_left (f : (Arrow (proj C).FullSubcategory)ᵒᵖ) :
+    ((projDualArrow C).obj f).left = (projDualFunctor C).obj (op f.unop.right) :=
+  rfl
+
+/-- The target of the dual presentation is the dual of the source. -/
+@[simp]
+theorem projDualArrow_obj_right (f : (Arrow (proj C).FullSubcategory)ᵒᵖ) :
+    ((projDualArrow C).obj f).right = (projDualFunctor C).obj (op f.unop.left) :=
+  rfl
+
+/-- The dual presentation is the dual of the presentation. -/
+@[simp]
+theorem projDualArrow_obj_hom (f : (Arrow (proj C).FullSubcategory)ᵒᵖ) :
+    ((projDualArrow C).obj f).hom = (projDualFunctor C).map f.unop.hom.op :=
+  rfl
+
+/-- The source component of the dual of a morphism of presentations. -/
+@[simp]
+theorem projDualArrow_map_left {f g : (Arrow (proj C).FullSubcategory)ᵒᵖ} (a : f ⟶ g) :
+    ((projDualArrow C).map a).left = (projDualFunctor C).map a.unop.right.op :=
+  rfl
+
+/-- The target component of the dual of a morphism of presentations. -/
+@[simp]
+theorem projDualArrow_map_right {f g : (Arrow (proj C).FullSubcategory)ᵒᵖ} (a : f ⟶ g) :
+    ((projDualArrow C).map a).right = (projDualFunctor C).map a.unop.left.op :=
+  rfl
+
+instance : (projDualArrow C).Additive where
+  -- After `simp` both sides are the same sum of components; the closing `rfl` identifies the
+  -- addition of `Arrow` morphisms componentwise with that of the full subcategory.
+  map_add {f g a b} := Arrow.hom_ext _ _ (by simp; rfl) (by simp; rfl)
+
+/-- Dualizing presentations is an equivalence: it reverses arrows by `Comma.opEquiv`, then
+applies the arrow equivalence induced by the duality `projDualFunctor C`. -/
+instance : (projDualArrow C).IsEquivalence :=
+  ((Comma.opEquiv (𝟭 (proj C).FullSubcategory) (𝟭 _)).leftOp.trans
+    (Functor.mapArrowEquivalence (projDualFunctor C).asEquivalence)).isEquivalence_functor
+
 /-- At `X`, the dual is the additive group of maps from `P` to the left representable at `X`. -/
 def projDualValueEquiv (P : (proj C).FullSubcategory) (X : C) :
     ((projDualFunctor C).obj (op P)).obj.obj.obj (op (op X)) ≃+
@@ -467,12 +520,8 @@ private theorem isIso_tensorEvaluation (P : (proj C).FullSubcategory) (M : ModCa
   let α := tensorEvaluationNatTrans M
   obtain ⟨n, X, ⟨r⟩⟩ := exists_retract_biproduct_projYoneda_op (op P)
   let Y := (projYoneda C).op.obj ∘ X
-  let K := Discrete.functor Y
-  let : ∀ j, IsIso ((Functor.whiskerLeft K α).app j) :=
-    fun j ↦ isIso_tensorEvaluation_projYoneda (X j.as).unop M
-  let : IsIso (Functor.whiskerLeft K α) := NatIso.isIso_of_isIso_app _
-  let h : IsIso (α.app (⨁ Y)) :=
-    isIso_app_coconePt_of_preservesColimit K α _ (biproduct.isColimit Y)
+  let h : IsIso (α.app (⨁ Y)) := isIso_app_coconePt_of_forall_isIso_app α
+    (biproduct.isColimit Y) fun j ↦ isIso_tensorEvaluation_projYoneda (X j.as).unop M
   exact MorphismProperty.of_retract (P := MorphismProperty.isomorphisms _)
     (α.retractArrowApp r) h
 

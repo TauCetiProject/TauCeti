@@ -26,16 +26,29 @@ in which a multilinear map in four arguments is used as a linear map in a single
 Precomposing a four-tuple with the permutation exchanging the pairs of slots `(0, 1)` and `(2, 3)`
 exchanges its first two entries with its last two (`Matrix.vec4_comp_swap_pairs`), complementing
 Mathlib's `Matrix.cons_cons_comp_swap_zero_one`. This is the form in which a slot symmetry of a
-multilinear map in four arguments is stated as `f (m ∘ σ) = c • f m`.
+multilinear map in four arguments is stated as `f (m ∘ σ) = c • f m`. Conversely,
+`s ∘ swap 0 1 = vecCons a (vecCons b x)` holds exactly when `s = vecCons b (vecCons a x)`
+(`Matrix.comp_swap_zero_one_eq_iff`).
+
+Precomposing `Sum.elim v ![x]` with the triple `![Sum.inl 0, Sum.inl 1, Sum.inr 0]` gives the
+triple `![v 0, v 1, x]` (`Matrix.sumElim_comp_vecCons_inl_inl_inr`). This is the form in which a
+first-order formula in three free variables, relabelled to the first two parameters and a newly
+bound variable, is evaluated.
 
 ## Main results
 
 * `Matrix.comp_vec2`: `f ∘ ![a₀, a₁] = ![f a₀, f a₁]`.
 * `TauCeti.eq_of_smul_vecCons_one_eq`: rows of the form `![x, 1]` have unique first coordinates
   up to scalar rescaling.
+* `TauCeti.update_const_finCongr_symm_one`: a family on `Fin n`, `n = 2`, constant except at
+  slot `1`, is the pair `![a, b]` reindexed along `finCongr`.
 * `Matrix.update_vec4_zero`, `Matrix.update_vec4_one`, `Matrix.update_vec4_two`,
   `Matrix.update_vec4_three`: `Function.update ![a₀, a₁, a₂, a₃] i p` for each slot `i`.
 * `Matrix.vec4_comp_swap_pairs`: a four-tuple precomposed with `Equiv.swap 0 2 * Equiv.swap 1 3`.
+* `Matrix.comp_swap_zero_one_eq_iff`: `s ∘ swap 0 1 = vecCons a (vecCons b x)` if and only if
+  `s = vecCons b (vecCons a x)`.
+* `Matrix.sumElim_comp_vecCons_inl_inl_inr`:
+  `Sum.elim v ![x] ∘ ![Sum.inl 0, Sum.inl 1, Sum.inr 0] = ![v 0, v 1, x]`.
 -/
 
 public section
@@ -83,7 +96,21 @@ theorem vec4_comp_swap_pairs :
       ![a₂, a₃, a₀, a₁] := by
   ext i; fin_cases i <;> rfl
 
+/-- Precomposing with the swap of the first two slots is injective, in the form of an equation
+with a vector of the shape `vecCons a (vecCons b x)`; compare `Matrix.cons_cons_comp_swap_zero_one`.
+-/
+theorem comp_swap_zero_one_eq_iff {n : ℕ} (s : Fin (n + 2) → α) (a b : α) (x : Fin n → α) :
+    s ∘ Equiv.swap 0 1 = vecCons a (vecCons b x) ↔ s = vecCons b (vecCons a x) := by
+  rw [← cons_cons_comp_swap_zero_one b a x]
+  exact (Equiv.swap (0 : Fin (n + 2)) 1).surjective.injective_comp_right.eq_iff
+
 end Swap
+
+/-- Precomposing `Sum.elim v ![x]` with `![Sum.inl 0, Sum.inl 1, Sum.inr 0]` picks out the first
+two entries of `v` followed by `x`. -/
+theorem sumElim_comp_vecCons_inl_inl_inr {α : Type*} {n : ℕ} (v : Fin (n + 2) → α) (x : α) :
+    Sum.elim v ![x] ∘ ![Sum.inl 0, Sum.inl 1, Sum.inr 0] = ![v 0, v 1, x] := by
+  ext i; fin_cases i <;> rfl
 
 end Matrix
 
@@ -94,3 +121,12 @@ theorem TauCeti.eq_of_smul_vecCons_one_eq {R : Type*} [Monoid R] {x y : R} {a : 
   have ha : a = 1 := by
     simpa [Pi.smul_apply, smul_eq_mul] using congrFun h 1
   simpa [ha] using congrFun h 0
+
+/-- A family on `Fin n`, `n = 2`, constant except at slot `1`, is the pair `![a, b]` reindexed
+along `finCongr`. This is the form in which a multilinear map in `n = 2` arguments, used as a
+linear map in its second slot, is evaluated on a pair. -/
+theorem TauCeti.update_const_finCongr_symm_one {α : Type*} {n : ℕ} (h : n = 2) (a b : α) :
+    Function.update (fun _ : Fin n ↦ a) ((finCongr h).symm 1) b = ![a, b] ∘ finCongr h := by
+  subst h
+  funext i
+  fin_cases i <;> rfl

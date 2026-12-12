@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Basic.Sign.Defs
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
@@ -61,6 +62,8 @@ the affine cofactor pullback, `ContinuousLinearEquiv.sum_fderiv_affineFluxPullba
   of a coordinatewise continuous linear equivalence and of a single-coordinate negation.
 * `ContinuousLinearMap.exists_le_norm_det_id_sub_smul`: over `ℝ` or `ℂ`, the second-order lower
   bound `1 - δ re (trace H) - P δ² ≤ ‖det (1 - δ H)‖` for `0 ≤ δ ≤ 1`.
+* `ContinuousLinearMap.det_one_add_ne_zero`: `det (1 + T) ≠ 0` when `‖T‖ < 1`, over a
+  nontrivially normed field.
 * `ContinuousLinearEquiv.det_symm_comp_mul_det_symm_comp`: relative determinants multiply.
 * `ContinuousLinearEquiv.det_symm_comp_comp_comp`: composing with endomorphisms on either side
   multiplies the relative determinant by their determinants.
@@ -212,6 +215,24 @@ theorem exists_le_norm_det_id_sub_smul (H : E →L[𝕜] E) :
     _ ≤ ‖(ContinuousLinearMap.id 𝕜 E - (δ : 𝕜) • H).det‖ := re_le_norm _
 
 end RCLike
+
+section NormLtOne
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [FiniteDimensional 𝕜 E]
+
+/-- An endomorphism within operator-norm distance `1` of the identity has nonzero determinant: if
+`‖T‖ < 1`, then `1 + T` is injective, since `x + T x = 0` forces `‖x‖ ≤ ‖T‖ ‖x‖`. -/
+theorem det_one_add_ne_zero {T : E →L[𝕜] E} (hT : ‖T‖ < 1) : (1 + T).det ≠ 0 := by
+  rw [Ne, LinearMap.det_eq_zero_iff_ker_ne_bot, not_not, LinearMap.ker_eq_bot']
+  intro x hx
+  have hTx : T x = -x := eq_neg_of_add_eq_zero_right (by simpa using hx)
+  by_contra hne
+  have h := T.le_opNorm x
+  rw [hTx, norm_neg] at h
+  exact (h.trans_lt (mul_lt_of_lt_one_left (norm_pos_iff.2 hne) hT)).false
+
+end NormLtOne
 
 end ContinuousLinearMap
 

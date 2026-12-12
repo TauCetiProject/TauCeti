@@ -69,8 +69,23 @@ by `φ` is the space of `C¹` solutions twisted along `H` by `φ`
 * for every `H`, if the twist by `φ` is nondegenerate on the cover, so is the twist by every `χ`
   restricting to `φ` on the torus (`TauCeti.ker_torusCauchyRiemannSobolevL_eq_bot_of_eq_map`).
 
-The determinant signs of these operators are not compared here. For double covers the kernels
-split exactly
+For double covers and the twists by restricted characters `χ|ker ι`, the determinant signs are
+compared in `TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict`,
+the twists by the other characters have no negative sign
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_ne_neg_one_of_eq_map_ker`), and the
+untwisted operator of the cover `ℂ ⧸ 2Λ` of degree four is treated in
+`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_two_smul`. On every cover of degree a
+power of two the twisted determinant signs are the cover signs at nondegenerate twists
+(`TauCeti.torusTwistSign_eq_coverTwistSign_of_relIndex_eq_two_pow`). On covers of odd degree
+the twisted determinant signs at restricted characters that are nondegenerate twists of the cover
+are those of the torus, `s'(χ|Λ') = s(χ)`
+(`TauCeti.torusTwistSign_comp_inclusion_of_odd_relIndex`, in
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.OddDegree`), the determinant-level form
+of `TauCeti.finrank_ker_torusCauchyRiemannSobolevL_modEq_of_injective`. Every finite cover factors
+into a cover of odd degree and one of degree a power of two, so its twisted determinant signs are
+the cover signs at nondegenerate twists (`TauCeti.torusTwistSign_eq_coverTwistSign`, in
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.TwistSign`). For double covers the
+kernels split exactly
 (`TauCeti.finrank_ker_torusCauchyRiemannSobolevL_of_eq_map_ker_of_domRestrict`).
 
 As in the double cover file, the coefficients are given on each torus, with the relations between

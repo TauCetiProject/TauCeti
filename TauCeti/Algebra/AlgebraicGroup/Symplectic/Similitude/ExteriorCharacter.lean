@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.WeylAction
+public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.PositiveSubring
 public import TauCeti.RepresentationTheory.ClassicalGroups.ExteriorPower
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 
@@ -37,17 +37,28 @@ Since `zᵢ · (t/zᵢ) = t`, the two letters of a pair contribute `(1 + zᵢU)(
 (`TauCeti.SymplecticSimilitude.mk_exteriorCharacter_eq_prod`). Every Weyl element fixes `t` and
 permutes the factors of this product, so all `E_k` and `F_k` are Weyl invariant. In Yu's Remark
 7.1.1, `t^{±1}` and `F₁, …, F_g` are polynomial generators of the Weyl-invariant Laurent
-polynomials.
+polynomials. Writing each factor as `(1 + tU²) + xᵢU` expands the product as
+`∑ᵣ eᵣ(x) Uʳ (1 + tU²)^{g-r}`, in the elementary symmetric functions `eᵣ(x)` of the pair sums, so
+every `E_k` and `F_k` is a combination of the `eᵣ(x)` with coefficients polynomial in `t`.
 
 ## Main declarations
 
-* `TauCeti.SymplecticSimilitude.letterWeight`, `TauCeti.SymplecticSimilitude.pairSum`,
-  `TauCeti.SymplecticSimilitude.exteriorCharacter` and
+* `TauCeti.SymplecticSimilitude.pairSum`, `TauCeti.SymplecticSimilitude.exteriorCharacter` and
   `TauCeti.SymplecticSimilitude.fundamentalCharacter`.
 * `TauCeti.SymplecticSimilitude.mk_exteriorCharacter_eq_prod`: the generating function
   `∑ₖ E_k Uᵏ = ∏ᵢ (1 + xᵢ U + t U²)`.
+* `TauCeti.SymplecticSimilitude.exteriorCharacter_natCast_eq_coeff_prod` and
+  `TauCeti.SymplecticSimilitude.fundamentalCharacter_eq_coeff`: `E_k` and `F_k` as coefficients
+  of `Uᵏ` in the polynomials `∏ᵢ (1 + xᵢ U + t U²)` and `(1 - t U²) ∏ᵢ (1 + xᵢ U + t U²)`.
+* `TauCeti.SymplecticSimilitude.prod_one_add_pairSum_eq_sum_esymm`: the expansion
+  `∏ᵢ (1 + xᵢ U + t U²) = ∑ᵣ eᵣ(x) Uʳ (1 + t U²)^{g-r}` in the elementary symmetric functions
+  of the pair sums.
 * `TauCeti.SymplecticSimilitude.exteriorCharacter_mem_invariantSubring` and
   `TauCeti.SymplecticSimilitude.fundamentalCharacter_mem_invariantSubring`: Weyl invariance.
+* `TauCeti.SymplecticSimilitude.exteriorCharacter_mem_positiveInvariantSubring` and
+  `TauCeti.SymplecticSimilitude.fundamentalCharacter_mem_positiveInvariantSubring`: the `E_k` and
+  `F_k` are Weyl-invariant polynomials in the letters, so they lie in the positive invariant
+  subring `B_g^W`.
 * `TauCeti.SymplecticSimilitude.exteriorCharacter_zero`, `exteriorCharacter_one`,
   `exteriorCharacter_two_mul` and `exteriorCharacter_of_two_mul_lt`: `E₀ = 1`, `E₁ = ∑ᵢ xᵢ`,
   `E_{2g} = t^g` and `E_k = 0` for `k > 2g`.
@@ -70,21 +81,7 @@ namespace TauCeti.SymplecticSimilitude
 
 variable {g : ℕ}
 
-/-! ### The letters and the pair sums -/
-
-/-- **The weights of the standard representation of `GSp₂g`** on its symplectic basis: `eᵢ` on
-`inl i`, the weight of `eᵢ`, and `e_t - eᵢ` on `inr i`, the weight of `fᵢ`. Their monomials are
-the `2g` letters `zᵢ` and `t/zᵢ`. -/
-def letterWeight : Fin g ⊕ Fin g → Weight g :=
-  Sum.elim standardWeight pairedWeight
-
-@[simp]
-theorem letterWeight_inl (i : Fin g) : letterWeight (.inl i) = standardWeight i :=
-  (rfl)
-
-@[simp]
-theorem letterWeight_inr (i : Fin g) : letterWeight (.inr i) = pairedWeight i :=
-  (rfl)
+/-! ### The pair sums -/
 
 /-- **The pair sum** `xᵢ = zᵢ + t/zᵢ`: the character of the `i`-th hyperbolic plane
 `span(eᵢ, fᵢ)`. -/
@@ -186,6 +183,39 @@ theorem mk_exteriorCharacter_eq_prod :
     ← monomial_standardWeight_mul_monomial_pairedWeight, map_mul]
   ring
 
+section Expansion
+
+open Polynomial
+
+/-- The generating function in polynomial form: `E_k` is the coefficient of `Uᵏ` in the
+polynomial `∏ᵢ (1 + xᵢ U + t U²)`. -/
+theorem exteriorCharacter_natCast_eq_coeff_prod (k : ℕ) :
+    exteriorCharacter g k =
+      (∏ i, (1 + C (pairSum i) * X + C (monomial (multiplierWeight g)) * X ^ 2)).coeff k := by
+  have h := congrArg (PowerSeries.coeff k) (mk_exteriorCharacter_eq_prod (g := g))
+  rw [PowerSeries.coeff_mk] at h
+  rw [h, ← Polynomial.coeff_coe]
+  congr 1
+  rw [← Polynomial.coeToPowerSeries.ringHom_apply, map_prod]
+  simp
+
+/-- **The generating function in the pair sums**: with `eᵣ(x)` the elementary symmetric functions
+of `x₁, …, x_g`, `∏ᵢ (1 + xᵢ U + t U²) = ∑_{r ≤ g} eᵣ(x) Uʳ (1 + t U²)^{g-r}`. Each factor is
+`(1 + t U²) + xᵢ U`. -/
+theorem prod_one_add_pairSum_eq_sum_esymm :
+    ∏ i, (1 + C (pairSum i) * X + C (monomial (multiplierWeight g)) * X ^ 2) =
+      ∑ r ∈ Finset.range (g + 1), C ((Finset.univ.val.map (pairSum (g := g))).esymm r) * X ^ r *
+        (1 + C (monomial (multiplierWeight g)) * X ^ 2) ^ (g - r) := by
+  have h := prod_add_mul_eq_sum_esymm (fun i ↦ C (pairSum (g := g) i))
+    (1 + C (monomial (multiplierWeight g)) * X ^ 2) X
+  rw [Fintype.card_fin] at h
+  rw [Finset.prod_congr rfl (g := fun i ↦ 1 + C (monomial (multiplierWeight g)) * X ^ 2 +
+    X * C (pairSum i)) fun _ _ ↦ by ring, h]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  simp [MvPolynomial.esymm_eq_multiset_esymm, ← Multiset.esymm_map, Function.comp_def]
+
+end Expansion
+
 /-- A ring endomorphism of `L_g` fixing `t` and permuting the pair sums fixes every `E_k`. -/
 private theorem map_exteriorCharacter_of_pairSum {f : Laurent g →+* Laurent g}
     (ht : f (monomial (multiplierWeight g)) = monomial (multiplierWeight g))
@@ -238,6 +268,65 @@ theorem fundamentalCharacter_mem_invariantSubring (i : Fin g) :
   sub_mem (exteriorCharacter_mem_invariantSubring _)
     (mul_mem monomial_multiplierWeight_mem_invariantSubring
       (exteriorCharacter_mem_invariantSubring _))
+
+/-- `F_k` is the coefficient of `Uᵏ` in `(1 - t U²) ∏ᵢ (1 + xᵢ U + t U²)`, for `k = i + 1`. At
+`k = 1` the correction `t E_{-1}` vanishes, matching the vanishing of the coefficient of `U¹` in
+`t U² ∏ᵢ (1 + xᵢ U + t U²)`. -/
+theorem fundamentalCharacter_eq_coeff (i : Fin g) :
+    fundamentalCharacter i =
+      ((1 - Polynomial.C (monomial (multiplierWeight g)) * Polynomial.X ^ 2) *
+        ∏ j, (1 + Polynomial.C (pairSum j) * Polynomial.X +
+          Polynomial.C (monomial (multiplierWeight g)) * Polynomial.X ^ 2)).coeff (i + 1) := by
+  rw [fundamentalCharacter_def, sub_mul, one_mul, Polynomial.coeff_sub, mul_assoc,
+    Polynomial.coeff_C_mul, Polynomial.coeff_X_pow_mul',
+    show ((i : ℤ) + 1) = ((i + 1 : ℕ) : ℤ) by push_cast; ring,
+    exteriorCharacter_natCast_eq_coeff_prod]
+  split_ifs with h
+  · rw [show ((i : ℤ) - 1) = ((i + 1 - 2 : ℕ) : ℤ) by omega,
+      exteriorCharacter_natCast_eq_coeff_prod]
+  · rw [exteriorCharacter_of_neg (by omega), mul_zero]
+
+/-! ### Membership in the positive subrings -/
+
+/-- The pair sum `xᵢ = zᵢ + t/zᵢ` lies in `B_g`. -/
+@[simp]
+theorem pairSum_mem_positiveSubring (i : Fin g) : pairSum i ∈ positiveSubring g := by
+  rw [pairSum_def]
+  exact add_mem (monomial_standardWeight_mem_positiveSubring i)
+    (monomial_pairedWeight_mem_positiveSubring i)
+
+/-- Every exterior character `E_k`, a polynomial in the letters, lies in `B_g`. -/
+@[simp]
+theorem exteriorCharacter_mem_positiveSubring (k : ℤ) :
+    exteriorCharacter g k ∈ positiveSubring g := by
+  rcases lt_or_ge k 0 with hk | hk
+  · rw [exteriorCharacter_of_neg hk]
+    exact zero_mem _
+  lift k to ℕ using hk
+  rw [mem_positiveSubring_iff_mem_adjoin, Algebra.adjoin_range_eq_range_aeval,
+    exteriorCharacter_natCast]
+  exact AlgHom.mem_range_self _ _
+
+/-- Every fundamental character `F_k = E_k - t E_{k-2}` lies in `B_g`. -/
+@[simp]
+theorem fundamentalCharacter_mem_positiveSubring (i : Fin g) :
+    fundamentalCharacter i ∈ positiveSubring g := by
+  rw [fundamentalCharacter_def]
+  exact sub_mem (exteriorCharacter_mem_positiveSubring _)
+    (mul_mem (monomial_multiplierWeight_mem_positiveSubring i.pos)
+      (exteriorCharacter_mem_positiveSubring _))
+
+/-- Every exterior character `E_k` lies in `B_g^W`. -/
+theorem exteriorCharacter_mem_positiveInvariantSubring (k : ℤ) :
+    exteriorCharacter g k ∈ positiveInvariantSubring g :=
+  mem_positiveInvariantSubring.mpr ⟨exteriorCharacter_mem_positiveSubring k,
+    exteriorCharacter_mem_invariantSubring k⟩
+
+/-- Every fundamental character `F_k` lies in `B_g^W`. -/
+theorem fundamentalCharacter_mem_positiveInvariantSubring (i : Fin g) :
+    fundamentalCharacter i ∈ positiveInvariantSubring g :=
+  mem_positiveInvariantSubring.mpr ⟨fundamentalCharacter_mem_positiveSubring i,
+    fundamentalCharacter_mem_invariantSubring i⟩
 
 /-! ### Exterior characters as traces -/
 

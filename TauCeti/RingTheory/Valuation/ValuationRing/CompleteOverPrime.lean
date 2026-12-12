@@ -21,6 +21,7 @@ import TauCeti.Order.Filter.Germ
 import TauCeti.Order.Filter.Germ.RingTheory
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
+import TauCeti.RingTheory.AdicCompletion.ValuationRing
 import TauCeti.RingTheory.Valuation.AbsolutelyIntegrallyClosed
 import TauCeti.RingTheory.Valuation.AdicSeparated
 
@@ -80,8 +81,9 @@ theorem exists_isAdicComplete_valuationRing_of_not_isNilpotent {B : Type u} [Com
   have ht_nu : ¬IsUnit t := fun h ↦ hφ₀_nu a ha (isUnit_of_map_unit ι _ h)
   let W : Type u := AdicCompletion (span {t}) G
   let π : G →+* W := algebraMap G W
-  have hπ : Function.Surjective π := AdicCompletion.of_surjective_iff.mpr <|
+  have : IsPrecomplete (span {t}) G :=
     Germ.isPrecomplete_span_singleton_of_le_atTop Nat.hyperfilter_le_atTop t
+  have hπ : Function.Surjective π := AdicCompletion.algebraMap_surjective (span {t})
   have : Nontrivial G := nontrivial_of_ne t 1 fun h ↦ ht_nu (h ▸ isUnit_one)
   have : IsLocalHom π := AdicCompletion.isLocalHom_algebraMap_of_le_jacobson <|
     (span_singleton_le_iff_mem _).mpr <|
@@ -92,7 +94,6 @@ theorem exists_isAdicComplete_valuationRing_of_not_isNilpotent {B : Type u} [Com
       (AdicCompletion.isAdicComplete (Submodule.fg_span_singleton _))
   have : Nontrivial W :=
     nontrivial_of_ne (π t) 1 fun h ↦ ht_nu (isUnit_of_map_unit π t (h ▸ isUnit_one))
-  have : PreValuationRing W := hπ.preValuationRing π.toMulHom
   have : NoZeroDivisors W := hG_reg.adicCompletion.noZeroDivisors_of_isHausdorff
   have : IsDomain W := NoZeroDivisors.to_isDomain W
   exact ⟨W, inferInstance, inferInstance, hπ.valuationRing π, .of_surjective π hπ,

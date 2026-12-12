@@ -99,7 +99,7 @@ example : ∃ c : (gSGraph {[]}).Coloring Bool, Continuous c :=
 example {a b : ℕ → Bool} (h : (gSGraph {[]}).Adj a b) : a 0 ≠ b 0 := by
   have key {a b : ℕ → Bool} (h : (a, b) ∈ orientedGS {[]}) : a 0 ≠ b 0 := by
     obtain ⟨s, rfl, -, rfl⟩ := mem_orientedGS_iff_exists_flipAt.1 h
-    simp [PiNat.flipAt_apply_self]
+    simp
   exact (gSGraph_adj_iff.1 h).elim key fun h ↦ (key h).symm
 
 -- Density is needed for exclusivity in the `G₀` dichotomy: `{[]}` is sparse but not dense, the

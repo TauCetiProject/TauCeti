@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Cap.FourHoledSphere
+public import TauCeti.Geometry.Symplectic.Floer.Cap.FourHoledSphere.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Cap.PantsGlue
 
 /-!

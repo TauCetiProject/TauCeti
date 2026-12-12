@@ -14,8 +14,11 @@ public import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Group
 
 `TauCeti.MotionGroup` is the group of translations and special orthogonal matrices, built using
 `SemidirectProduct`, `Matrix.UnitaryGroup.toLinearIsometryEquiv` and
-`LinearIsometryEquiv.multiplicativeAutHom`. The action is named `MotionGroup.rotationAction`.
-The translation and rotation coordinates are
+`LinearIsometryEquiv.multiplicativeAutHom`. The action of `SO(n)` on the translations is named
+`MotionGroup.rotationAction`. The action of the motion group on Euclidean space is
+`MotionGroup.motionApply`, with `motionApply g x = a + k x` for `g = (a, k)`; it is an action
+(`MotionGroup.motionApply_one`, `MotionGroup.motionApply_mul`), and the inverse motion acts by
+`x ↦ k⁻¹ (x − a)` (`MotionGroup.motionApply_inv`). The translation and rotation coordinates are
 `SemidirectProduct.left` (with the `Multiplicative` type tag) and `SemidirectProduct.right`.
 
 The multiplication convention is `(a, k) * (b, l) = (a + k b, k l)`; see Vilenkin–Klimyk,
@@ -95,6 +98,33 @@ theorem inv_mk {a : EuclideanSpace ℝ (Fin n)} {k : Matrix.specialOrthogonalGro
       ⟨Multiplicative.ofAdd (-(↑(k⁻¹) : Matrix (Fin n) (Fin n) ℝ).toEuclideanLin a), k⁻¹⟩ := by
   refine SemidirectProduct.ext (Multiplicative.toAdd.injective ?_) rfl
   simp only [inv_left_toAdd, toAdd_ofAdd]
+
+/-- The action of a motion `g = (a, k)` on Euclidean space: `x ↦ a + k x`. -/
+noncomputable def motionApply (g : MotionGroup n) (x : EuclideanSpace ℝ (Fin n)) :
+    EuclideanSpace ℝ (Fin n) :=
+  g.left.toAdd + (g.right : Matrix (Fin n) (Fin n) ℝ).toEuclideanLin x
+
+/-- Unfolding lemma for `motionApply`. -/
+theorem motionApply_def (g : MotionGroup n) (x : EuclideanSpace ℝ (Fin n)) :
+    motionApply g x = g.left.toAdd + (g.right : Matrix (Fin n) (Fin n) ℝ).toEuclideanLin x := (rfl)
+
+/-- The identity motion acts trivially. -/
+@[simp]
+theorem motionApply_one (x : EuclideanSpace ℝ (Fin n)) : motionApply 1 x = x := by
+  simp [motionApply_def]
+
+/-- `motionApply` is an action: `(g h) x = g (h x)`. -/
+theorem motionApply_mul (g h : MotionGroup n) (x : EuclideanSpace ℝ (Fin n)) :
+    motionApply (g * h) x = motionApply g (motionApply h x) := by
+  simp only [motionApply_def, mul_left_toAdd, SemidirectProduct.mul_right, map_add, add_assoc,
+    Submonoid.coe_mul, Matrix.toLpLin_mul_same, LinearMap.comp_apply]
+
+/-- The inverse motion acts by `x ↦ k⁻¹ (x − a)`. -/
+theorem motionApply_inv (g : MotionGroup n) (x : EuclideanSpace ℝ (Fin n)) :
+    motionApply g⁻¹ x =
+      (↑(g.right⁻¹) : Matrix (Fin n) (Fin n) ℝ).toEuclideanLin (x - g.left.toAdd) := by
+  rw [motionApply_def, inv_left_toAdd, SemidirectProduct.inv_right, map_sub]
+  abel
 
 end MotionGroup
 

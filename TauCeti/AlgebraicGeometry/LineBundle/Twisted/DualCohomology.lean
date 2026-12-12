@@ -19,7 +19,7 @@ section on `L`.
 
 public section
 
-open CategoryTheory MonoidalCategory MonoidalClosed AlgebraicGeometry
+open CategoryTheory MonoidalCategory AlgebraicGeometry
 open AlgebraicGeometry.Scheme.Modules TauCeti.AlgebraicGeometry.Scheme.Modules
 
 namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
@@ -32,36 +32,20 @@ variable {X : Scheme.{u}}
 
 private def tensorDualHomEquiv (L : InvertibleSheaf X) (N : X.Modules) :
     Cohomology (N ⊗ L.dual.obj) 0 ≃ (L.obj ⟶ N) :=
-  (cohomologyAddEquivOfIso (L.tensorDualIhomIso N) 0).toEquiv.trans <|
-    (cohomologyZeroEquiv ((ihom (C := X.Modules) L.obj).obj N)).toEquiv.trans <|
-      ((ihom (C := X.Modules) L.obj).obj N).unitHomEquivTop.symm.trans
-        (curryHomEquiv' (C := X.Modules) (X := L.obj) (Y := N)).symm
+  (cohomologyZeroEquiv _).toEquiv.trans <|
+    (N ⊗ L.dual.obj).unitHomEquivTop.symm.trans (L.homEquivUnitHom N).symm
 
 private theorem tensorDualHomEquiv_apply (L : InvertibleSheaf X) (N : X.Modules)
     (s : Cohomology (N ⊗ L.dual.obj) 0) :
     tensorDualHomEquiv L N s =
-      tensorWithSection L.obj (cohomologyZeroEquiv _ s) ≫
-        L.tensorDualEvaluation N := by
-  let A := (ihom (C := X.Modules) L.obj).obj N
-  let a := cohomologyAddEquivOfIso (L.tensorDualIhomIso N) 0
-  let b := cohomologyZeroEquiv A
-  let c := A.unitHomEquivTop.symm
-  let d := (curryHomEquiv' (C := X.Modules) (X := L.obj) (Y := N)).symm
-  have h : tensorDualHomEquiv L N s = d (c (b (a s))) := by
-    simp only [tensorDualHomEquiv, Equiv.trans_apply]
-    -- The local abbreviations use the same underlying functions of the equivalences.
-    rfl
-  have hs : b (a s) = (L.tensorDualIhomIso N).hom.app ⊤ (cohomologyZeroEquiv _ s) :=
-    (congrArg b (cohomologyAddEquivOfIso_apply (L.tensorDualIhomIso N) 0 s)).trans
-      (cohomologyZeroEquiv_naturality (L.tensorDualIhomIso N).hom s)
-  refine h.trans ((congrArg (fun t ↦ d (c t)) hs).trans ?_)
-  let t : 𝟙_ X.Modules ⟶ (ihom (C := X.Modules) L.obj).obj N :=
-    c ((L.tensorDualIhomIso N).hom.app ⊤ (cohomologyZeroEquiv _ s))
-  rw [tensorDualEvaluation_def, tensorWithSection_comp_whiskerLeft_assoc]
+      tensorWithSection L.obj (cohomologyZeroEquiv _ s) ≫ L.tensorDualEvaluation N := by
+  let t : 𝟙_ X.Modules ⟶ N ⊗ L.dual.obj :=
+    (N ⊗ L.dual.obj).unitHomEquivTop.symm (cohomologyZeroEquiv _ s)
   calc
-    d t = uncurry' t := curryHomEquiv'_symm_apply t
-    _ = _ := by
-      rw [uncurry', uncurry_eq, tensorWithSection_def, Category.assoc]
+    -- Unfolding the composite equivalence, its first two maps send `s` to `t`.
+    _ = (L.homEquivUnitHom N).symm t := rfl
+    _ = (ρ_ L.obj).inv ≫ L.obj ◁ t ≫ L.tensorDualEvaluation N := L.homEquivUnitHom_symm_apply t
+    _ = _ := by rw [tensorWithSection_def, Category.assoc]
 
 private theorem tensorDualHomEquiv_map_add (L : InvertibleSheaf X) (N : X.Modules)
     (s t : Cohomology (N ⊗ L.dual.obj) 0) :
@@ -75,6 +59,15 @@ def cohomologyZeroTensorDualEquivHom (L : InvertibleSheaf X) (N : X.Modules) :
     Cohomology (N ⊗ L.dual.obj) 0 ≃+ (L.obj ⟶ N) where
   toEquiv := tensorDualHomEquiv L N
   map_add' := tensorDualHomEquiv_map_add L N
+
+/-- The cohomology comparison takes a class to its global section and applies the inverse of
+`homEquivUnitHom` to the corresponding morphism from the structure sheaf. -/
+theorem cohomologyZeroTensorDualEquivHom_eq_homEquivUnitHom_symm (L : InvertibleSheaf X)
+    (N : X.Modules) (s : Cohomology (N ⊗ L.dual.obj) 0) :
+    L.cohomologyZeroTensorDualEquivHom N s =
+      (L.homEquivUnitHom N).symm
+        ((N ⊗ L.dual.obj).unitHomEquivTop.symm (cohomologyZeroEquiv _ s)) :=
+  (rfl)
 
 /-- The morphism associated to a class is obtained by tensoring with its section
 and then evaluating. -/

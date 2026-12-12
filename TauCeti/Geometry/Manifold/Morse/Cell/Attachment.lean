@@ -144,6 +144,18 @@ theorem eq_of_mem_criticalPoints_of_mem_source
     {x : M} (hx : x ∈ φ.source) (hcrit : x ∈ criticalPoints I f) : f x = c := by
   simp [hf x hx, apply_eq_zero_of_mem_criticalPoints_of_mem_source hf hx hcrit]
 
+/-- In a band `f⁻¹[a, b]` whose critical points lie in the sources of normal-form charts at the
+level `c`, a point off the level `c` is not a critical point. -/
+theorem mfderiv_ne_zero_of_apply_ne
+    {ψ : ι → PartialDiffeomorph I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) M (EuclideanSpace ℝ (Fin n)) ∞}
+    {k : ι → ℕ}
+    (hf : ∀ i, ∀ y ∈ (ψ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * ψ i y j ^ 2)
+    {a b : ℝ} (hcrit : criticalPoints I f ∩ f ⁻¹' Icc a b ⊆ ⋃ i, (ψ i).source) {x : M}
+    (ha : a ≤ f x) (hb : f x ≤ b) (hc : f x ≠ c) : mfderiv I 𝓘(ℝ) f x ≠ 0 := fun h0 ↦ by
+  have hx : x ∈ criticalPoints I f := mem_criticalPoints_iff_mfderiv_eq_zero.2 h0
+  obtain ⟨i, hi⟩ := mem_iUnion.1 (hcrit ⟨hx, ha, hb⟩)
+  exact hc (eq_of_mem_criticalPoints_of_mem_source (hf i) hi hx)
+
 section MilnorFunction
 
 variable

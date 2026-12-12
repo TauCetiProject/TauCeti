@@ -997,6 +997,12 @@ theorem map_map (f : A →+* B) (g : B →+* C) (x : AlgebraicK1 A) :
     AlgebraicK1.map g (AlgebraicK1.map f x) = AlgebraicK1.map (g.comp f) x := by
   rw [map_comp, MonoidHom.comp_apply]
 
+/-- If `s` is a section of `f`, the map `K₁(B) → K₁(A)` induced by `s` is a section of the map
+`K₁(A) → K₁(B)` induced by `f`. -/
+theorem map_map_of_comp_eq_id {f : A →+* B} {s : B →+* A} (hs : f.comp s = RingHom.id B)
+    (y : AlgebraicK1 B) : map f (map s y) = y := by
+  rw [map_map, hs, map_id, MonoidHom.id_apply]
+
 /-- The homomorphism of algebraic `K₁` induced by a ring homomorphism sends the class of a unit
 `u` to the class of `f u`. -/
 @[simp]

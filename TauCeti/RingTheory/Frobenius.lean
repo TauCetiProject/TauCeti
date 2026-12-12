@@ -23,6 +23,9 @@ its exponent, so it makes that residue ring finite and therefore forces `Q ≠ �
 base. Iterating it `n` times replaces the exponent by its `n`-th power, which is what a Frobenius
 over an intermediate ring of residue degree `n` is required to satisfy. Multiplying a Frobenius
 by an element of the inertia subgroup, which acts trivially on `S ⧸ Q`, gives another Frobenius.
+At a prime `Q` whose residue ring is infinite, the inverse of a Frobenius element is never itself
+a Frobenius element at `Q`: otherwise every element of the domain `S ⧸ Q` would be a root of the
+nonzero polynomial `X ^ (q²) - X`.
 
 For an ideal `p` of `R`, an element `σ` of the acting group cuts out the set of primes of `S` above
 `p` that admit `σ` as an arithmetic Frobenius. These sets need not be disjoint: at a ramified prime
@@ -45,6 +48,8 @@ each of them, which again carries hypotheses of its own, such as those of
   subgroup is again a Frobenius element.
 * `IsArithFrobAt.iff_mul_inv_mem_inertia` — given one Frobenius element at `Q`, the Frobenius
   elements at `Q` are exactly one coset of the inertia subgroup.
+* `IsArithFrobAt.not_inv` — at a prime with infinite residue ring, the inverse of a Frobenius
+  element is not a Frobenius element.
 * `IsArithFrobAt.mem_stabilizer_of_isIntegral` — when `S` is an integral extension of `R` that is a
   domain, a Frobenius element at any ideal `Q` stabilizes `Q`.
 * `IsArithFrobAt.mul_zpow_smul_eq_ite` — for an arithmetic Frobenius `σ` at `Q` and a
@@ -180,6 +185,35 @@ theorem iff_mul_inv_mem_inertia {G : Type*} [Group G] [MulSemiringAction G S]
   refine ⟨fun hτ ↦ hτ.mul_inv_mem_inertia hσ, fun h x ↦ ?_⟩
   have := Q.add_mem (Ideal.mem_inertia.mp h (σ • x)) (hσ x)
   simpa [mul_smul] using this
+
+/-- **The inverse of an arithmetic Frobenius is not an arithmetic Frobenius** at a prime `Q`
+whose residue ring `S ⧸ Q` is infinite. -/
+theorem not_inv {G : Type*} [Group G] [MulSemiringAction G S] [SMulCommClass G R S] {σ : G}
+    [Q.IsPrime] [Infinite (S ⧸ Q)] (hσ : IsArithFrobAt R σ Q) : ¬IsArithFrobAt R σ⁻¹ Q := by
+  intro hσ'
+  set q := Nat.card (R ⧸ Q.under R)
+  -- In `S ⧸ Q`, both `σ` and `σ⁻¹` act as `x ↦ x ^ q`, so `x = (σ⁻¹ x) ^ q = x ^ (q * q)`.
+  have hpow (z : S ⧸ Q) : z ^ (q * q) = z := by
+    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
+    rw [pow_mul]
+    have h₁ := hσ'.mk_apply x
+    have h₂ := hσ.mk_apply (σ⁻¹ • x)
+    simp only [MulSemiringAction.toAlgHom_apply, smul_inv_smul] at h₁ h₂
+    rw [← h₁, ← h₂]
+  -- `q ≠ 1`, since `Q ∩ R` is a proper ideal, and `q ≠ 0`, so `2 ≤ q * q`.
+  have hq1 : q ≠ 1 := by
+    intro h
+    have : Subsingleton (R ⧸ Q.under R) := (Nat.card_eq_one_iff_unique.mp h).1
+    exact (Ideal.IsPrime.ne_top inferInstance) (Ideal.Quotient.subsingleton_iff.mp this)
+  have hge : 2 ≤ q * q := by
+    have := hσ.card_pos
+    have hq : 2 ≤ q := by omega
+    nlinarith
+  -- The roots of the nonzero polynomial `X ^ (q * q) - X` form a finite set.
+  have hfin := Polynomial.finite_setOfPred_isRoot
+    (Polynomial.X_pow_sub_X_ne_zero (R := S ⧸ Q) (n := q * q) hge)
+  refine Set.infinite_univ (hfin.subset fun z _ ↦ ?_)
+  simp [Polynomial.IsRoot, hpow z]
 
 /-- **An arithmetic Frobenius stabilizes its ideal**, for an integral extension `S` of `R` that is a
 domain, without assuming the ideal prime. -/

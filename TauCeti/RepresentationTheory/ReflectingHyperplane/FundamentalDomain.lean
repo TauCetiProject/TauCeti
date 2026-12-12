@@ -109,6 +109,10 @@ theorem apply_ne_zero_of_mem_openChamber_base (hx : x ∈ openChamber α x₀) (
 theorem self_mem_openChamber_iff : x₀ ∈ openChamber α x₀ ↔ ∀ i, α i x₀ ≠ 0 :=
   forall_congr' fun _ ↦ mul_self_pos
 
+/-- If some point lies on no hyperplane, then none of the functionals vanishes. -/
+theorem ne_zero_of_forall_apply_ne_zero (hx₀ : ∀ i, α i x₀ ≠ 0) (i : ι) : α i ≠ 0 :=
+  fun h ↦ hx₀ i (by simp [h])
+
 /-- The open chamber consists of the points of the closed chamber lying on no hyperplane. -/
 theorem mem_openChamber_iff_of_mem_closedChamber (hx : x ∈ closedChamber α x₀)
     (hx₀ : ∀ i, α i x₀ ≠ 0) : x ∈ openChamber α x₀ ↔ ∀ i, α i x ≠ 0 :=

@@ -17,7 +17,7 @@ public import Mathlib.LinearAlgebra.Determinant
 -- `Function.Exact` occurs in `Function.Exact.toMatrix_mulVecLin`.
 public import Mathlib.Algebra.Exact.Basic
 
-import TauCeti.LinearAlgebra.Matrix.Submatrix
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Matrix realizations of endomorphisms and their action on a basis
@@ -50,6 +50,11 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   vectors, and idempotent endomorphisms correspond to idempotent matrices.
 * `LinearMap.of_apply_single_mulVec`: over a possibly noncommutative semiring, right-linear maps of
   coordinate vectors are matrices acting on column vectors.
+* `TauCeti.matrixLinearEquivOp`: over a possibly noncommutative semiring, matrix `GL` is the group
+  of right-linear automorphisms of coordinate vectors, a matrix acting on column vectors;
+  `TauCeti.matrixLinearEquivOp_apply`, `TauCeti.symm_matrixLinearEquivOp_apply` and
+  `TauCeti.coe_matrixLinearEquivOp_symm_apply` evaluate it, the inverse automorphism and the
+  inverse equivalence.
 * `LinearMap.isIdempotentElem_toMatrixRight'_comp` and
   `LinearMap.exists_toMatrixRight'_comp_eq_fromBlocks`: a direct summand of `m → R` is presented
   by an idempotent matrix, and a split short exact sequence of such summands presents its middle
@@ -293,6 +298,60 @@ theorem apply_eq_sum_apply_single_one_mul (f : (m → R) →ₗ[Rᵐᵒᵖ] n �
 
 end LinearMap
 
+namespace TauCeti
+
+open Matrix
+
+variable {R : Type*} [Semiring R] {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- **Invertible matrices are the right-linear automorphisms of coordinate vectors.** Over a
+possibly noncommutative semiring, an invertible matrix `u` acts on the column vectors `n → R` by
+`v ↦ u v`, which commutes with right scalar multiplication, and every `Rᵐᵒᵖ`-linear automorphism `e`
+of `n → R` is the action of the matrix whose `j`-th column is `e eⱼ`. Over a commutative semiring,
+`TauCeti.matrixLinearEquiv` is the `R`-linear form. -/
+def matrixLinearEquivOp : GL n R ≃* ((n → R) ≃ₗ[Rᵐᵒᵖ] (n → R)) where
+  toFun u :=
+    { mulVecBilin R Rᵐᵒᵖ (u : Matrix n n R) with
+      invFun v := ((u⁻¹ : GL n R) : Matrix n n R) *ᵥ v
+      left_inv v := by simp [mulVec_mulVec]
+      right_inv v := by simp [mulVec_mulVec] }
+  invFun e :=
+    { val := .of fun i j ↦ e.toLinearMap (Pi.single j 1) i
+      inv := .of fun i j ↦ e.symm.toLinearMap (Pi.single j 1) i
+      val_inv := ext_of_mulVec_single fun j ↦ by
+        rw [← mulVec_mulVec, LinearMap.of_apply_single_mulVec, LinearMap.of_apply_single_mulVec,
+          one_mulVec]
+        simp
+      inv_val := ext_of_mulVec_single fun j ↦ by
+        rw [← mulVec_mulVec, LinearMap.of_apply_single_mulVec, LinearMap.of_apply_single_mulVec,
+          one_mulVec]
+        simp }
+  left_inv u := by
+    ext i j
+    simp
+  right_inv e := LinearEquiv.ext e.toLinearMap.of_apply_single_mulVec
+  map_mul' u v := LinearEquiv.ext fun w ↦ (mulVec_mulVec w _ _).symm
+
+/-- An invertible matrix acts on column vectors by matrix-vector multiplication. -/
+@[simp]
+theorem matrixLinearEquivOp_apply (u : GL n R) (v : n → R) :
+    matrixLinearEquivOp u v = (u : Matrix n n R) *ᵥ v :=
+  (rfl)
+
+/-- The inverse of the action of an invertible matrix `u` is the action of `u⁻¹`. -/
+@[simp]
+theorem symm_matrixLinearEquivOp_apply (u : GL n R) (v : n → R) :
+    (matrixLinearEquivOp u).symm v = ((u⁻¹ : GL n R) : Matrix n n R) *ᵥ v :=
+  (rfl)
+
+/-- The `j`-th column of the matrix of a right-linear automorphism `e` of `n → R` is `e eⱼ`. -/
+@[simp]
+theorem coe_matrixLinearEquivOp_symm_apply (e : (n → R) ≃ₗ[Rᵐᵒᵖ] (n → R)) (i j : n) :
+    (matrixLinearEquivOp.symm e : Matrix n n R) i j = e (Pi.single j 1) i :=
+  (rfl)
+
+end TauCeti
+
 namespace LinearMap
 
 open Matrix
@@ -412,6 +471,16 @@ theorem sum_symm_apply_single_one_mul_apply {R ι κ : Type*} [CommSemiring R] [
 end LinearEquiv
 
 namespace Matrix
+
+/-- Evaluate a matrix on a finitely supported vector in the standard basis by multiplying
+its coefficient function and reading the result in the target basis. -/
+theorem toLin_basisSingleOne_apply {R m n V : Type*} [CommSemiring R] [Fintype n]
+    [Finite m] [DecidableEq n] [AddCommMonoid V] [Module R V]
+    (M : Matrix m n R) (b : Module.Basis m R V) (a : n →₀ R) :
+    M.toLin Finsupp.basisSingleOne b a = b.equivFun.symm (M *ᵥ (a : n → R)) := by
+  apply b.equivFun.injective
+  rw [LinearEquiv.apply_symm_apply, Module.Basis.equivFun_apply, Matrix.repr_toLin,
+    Finsupp.basisSingleOne_repr, LinearEquiv.refl_apply]
 
 /-- Over an infinite field, the matrices with injective column action form an infinite set
 whenever the column index type has an element and embeds into the row index type. -/

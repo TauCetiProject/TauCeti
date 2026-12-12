@@ -297,9 +297,7 @@ theorem mem_quotientPointsSubgroup_orthogonalHopfIdeal_iff
     CommHopfAlgCat.mem_quotientPointsSubgroup_map_iff
       (AntidiagonalSpecialOrthogonal.coordinateMap R l),
     GeneralLinear.UpperTriangular.mem_definingPointsSubgroup_iff,
-    CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, AntidiagonalSpecialOrthogonal.coordinateMap_def,
-    ← CommHopfAlgCat.quotientPointsHom_apply (GeneralLinear.coordinateHopfAlgebra R l)
-      (AntidiagonalSpecialOrthogonal.definingHopfIdeal R l) (CommAlgCat.of R A) g,
+    AntidiagonalSpecialOrthogonal.mapPointsFunctor_coordinateMap_app,
     AntidiagonalSpecialOrthogonal.pointsMulEquiv_coe]
 
 /-- The matrix subgroup of `GL_l(A)` cut out by the defining Hopf ideal is the group of upper

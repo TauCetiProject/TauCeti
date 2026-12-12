@@ -53,13 +53,20 @@ against exactly this metric.
 * `TauCeti.SymplecticForm.inner_apply_left_eq_of_apply_apply_eq_inner` and
   `TauCeti.SymplecticForm.inner_apply_left_eq_neg_of_apply_apply_eq_inner`: for that inner
   product, `⟪J v, w⟫ = ω(v, w)` and `J` is skew-adjoint.
+* `TauCeti.SymplecticForm.ne_zero_of_apply_apply_eq_mul_inner`,
+  `TauCeti.SymplecticForm.apply_inv_smul_apply_eq_inner_of_apply_apply_eq_mul_inner` and
+  `TauCeti.SymplecticForm.inner_apply_apply_eq_of_apply_apply_eq_mul_inner`: when the metric is a
+  multiple `c ⟪·, ·⟫` of the inner product, `c ≠ 0` on a nonzero space, `ω(u, c⁻¹ J v) = ⟪u, v⟫`,
+  and `J` is an isometry.
 * `TauCeti.SymplecticForm.inner_apply_left_eq_neg_of_apply_eq_inner` and
   `TauCeti.SymplecticForm.isInvertible_of_apply_eq_inner`: if `ω(v, w) = ⟪J v, w⟫` for an
   operator `J`, then `J` is skew-adjoint, and invertible in finite dimension.
 * `TauCeti.AlmostComplexStructure.symplecticForm`: the symplectic form `ω(v, w) = ⟪J v, w⟫` of an
   orthogonal almost complex structure `J` on a real inner product space, compatible with `J`
   (`TauCeti.AlmostComplexStructure.symplecticForm_compatible`) with the inner product as its
-  metric (`TauCeti.AlmostComplexStructure.symplecticForm_associatedBilinForm_apply`).
+  metric (`TauCeti.AlmostComplexStructure.symplecticForm_associatedBilinForm_apply`). An
+  operator within `1 / 2` of `J` is tamed by it with constant `1 / 2`
+  (`TauCeti.AlmostComplexStructure.half_mul_norm_sq_le_symplecticForm_apply`).
 
 The conventions follow McDuff--Salamon, *J-holomorphic Curves and Symplectic Topology*,
 Section 2.1: a compatible pair `(ω, J)` determines a metric `g(v, w) = ω(v, J w)`.
@@ -303,6 +310,36 @@ theorem inner_apply_left_eq_neg_of_apply_apply_eq_inner (hg : ∀ v w, ω v (J w
   rw [inner_apply_left_eq_of_apply_apply_eq_inner hg, real_inner_comm,
     inner_apply_left_eq_of_apply_apply_eq_inner hg, ω.neg_eq]
 
+/-- If the inner product of a nonzero space `V` is a multiple of the metric `ω(·, J ·)`,
+`ω(v, J w) = c ⟪v, w⟫`, then the multiple is nonzero: otherwise `ω` would vanish. -/
+theorem ne_zero_of_apply_apply_eq_mul_inner [Nontrivial V] {c : ℝ}
+    (hg : ∀ v w, ω v (J w) = c * ⟪v, w⟫) : c ≠ 0 := by
+  rintro rfl
+  obtain ⟨x, hx⟩ := exists_ne (0 : V)
+  obtain ⟨y, hy⟩ := ω.exists_apply_eq_one hx
+  have h := hg x (-J y)
+  rw [map_neg, J.apply_apply, neg_neg, hy, zero_mul] at h
+  exact one_ne_zero h
+
+/-- If the inner product of `V` is a multiple of the metric `ω(·, J ·)`,
+`ω(v, J w) = c ⟪v, w⟫`, then rescaling `J` by `c⁻¹` turns the metric into the inner product:
+`ω(u, c⁻¹ J v) = ⟪u, v⟫`. -/
+theorem apply_inv_smul_apply_eq_inner_of_apply_apply_eq_mul_inner {c : ℝ}
+    (hg : ∀ v w, ω v (J w) = c * ⟪v, w⟫) (u v : V) : ω u (c⁻¹ • J v) = ⟪u, v⟫ := by
+  cases subsingleton_or_nontrivial V
+  · simp [Subsingleton.elim u 0]
+  rw [← J.apply_smul, hg, real_inner_smul_right,
+    mul_inv_cancel_left₀ (ne_zero_of_apply_apply_eq_mul_inner hg)]
+
+/-- If the inner product of `V` is a multiple of the metric `ω(·, J ·)`,
+`ω(v, J w) = c ⟪v, w⟫`, then `J` is an isometry: `⟪J v, J w⟫ = ⟪v, w⟫`. -/
+theorem inner_apply_apply_eq_of_apply_apply_eq_mul_inner {c : ℝ}
+    (hg : ∀ v w, ω v (J w) = c * ⟪v, w⟫) (v w : V) : ⟪J v, J w⟫ = ⟪v, w⟫ := by
+  cases subsingleton_or_nontrivial V
+  · simp [Subsingleton.elim v 0]
+  refine mul_left_cancel₀ (ne_zero_of_apply_apply_eq_mul_inner hg) ?_
+  rw [← hg, J.apply_apply, ω.apply_neg, ω.neg_eq, hg, real_inner_comm]
+
 /-- If `ω(v, w) = ⟪J v, w⟫` for a map `J`, then `J` is skew-adjoint: `⟪J v, w⟫ = -⟪v, J w⟫`. -/
 theorem inner_apply_left_eq_neg_of_apply_eq_inner {J : V → V} (hω : ∀ v w, ω v w = ⟪J v, w⟫)
     (v w : V) : ⟪J v, w⟫ = -⟪v, J w⟫ := by
@@ -361,6 +398,27 @@ theorem symplecticForm_compatible {J : AlmostComplexStructure V}
   · simp only [symplecticForm_apply, hJ]
   · rw [symplecticForm_apply, hJ]
     exact real_inner_self_pos.2 hv
+
+/-- **Operators near an orthogonal complex structure are tamed.** An operator `T` within `1 / 2`
+of an orthogonal complex structure `J` is tamed with constant `1 / 2` by the symplectic form
+`⟪J ·, ·⟫`, since `⟪J v, T v⟫ = ‖v‖² + ⟪J v, (T - J) v⟫`. -/
+theorem half_mul_norm_sq_le_symplecticForm_apply {J : AlmostComplexStructure V}
+    (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) {T T₀ : V →L[ℝ] V} (hT₀ : ∀ v, T₀ v = J v)
+    (hT : ‖T - T₀‖ ≤ 1 / 2) (v : V) :
+    1 / 2 * ‖v‖ ^ 2 ≤ J.symplecticForm hJ v (T v) := by
+  have hJv : ‖J v‖ = ‖v‖ := by
+    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
+      ← real_inner_self_eq_norm_sq, hJ]
+  have herr : |⟪J v, (T - T₀) v⟫| ≤ ‖v‖ * (1 / 2 * ‖v‖) := by
+    refine (abs_real_inner_le_norm _ _).trans ?_
+    rw [hJv]
+    gcongr
+    exact ((T - T₀).le_opNorm v).trans (mul_le_mul_of_nonneg_right hT (norm_nonneg _))
+  have hsplit : J.symplecticForm hJ v (T v) = ‖v‖ ^ 2 + ⟪J v, (T - T₀) v⟫ := by
+    rw [symplecticForm_apply, sub_apply, hT₀, inner_sub_right, hJ, real_inner_self_eq_norm_sq]
+    ring
+  rw [hsplit]
+  nlinarith [neg_abs_le ⟪J v, (T - T₀) v⟫]
 
 end AlmostComplexStructure
 

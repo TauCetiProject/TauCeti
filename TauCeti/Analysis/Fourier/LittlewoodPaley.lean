@@ -6,18 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
-public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
+public import TauCeti.Analysis.Fourier.LittlewoodPaley.Kernel
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
-import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Algebra.BigOperators.Finset.BoundedOverlap
+import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Enlarged
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.BandLimited
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
-import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
 import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Reconstruction
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Indicator
-import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 import TauCeti.MeasureTheory.Function.Lp.Linfty.Algebra
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm
 import TauCeti.MeasureTheory.Function.Lp.Star
@@ -102,11 +101,9 @@ Hence, for `f, g ∈ L²(V, F)` and a finite set `t` of indices,
 
 which Cauchy–Schwarz for the banded double sum (`ENNReal.tsum_sum_mul_le_of_card_le`) bounds
 by `2 L ∫ S f · S g` (`TauCeti.enorm_inner_sum_le_mul_lintegral_tsum_enorm_sq_rpow`). The partial
-sums `∑_{j ∈ t} Δⱼ f` converge to `f` in `L²` along suitable finite sets `t`
-(`MeasureTheory.Lp.tendsto_sum_fourierMultiplierCLM_inhomogeneousLittlewoodPaley`,
-`ContDiffBump.tendsto_sum_fourierMultiplierCLM_littlewoodPaley`, both instances of
-`MeasureTheory.Lp.tendsto_sum_fourierMultiplierCLM_of_tendsto`), and Hölder's inequality and
-the first inequality at the exponent `q` give `|⟪f, g⟫| ≤ 2 L C_q ‖S f‖_p ‖g‖_q`. This duality
+sums converge to `f` in `L²` by the inhomogeneous and homogeneous reconstruction theorems in
+`TauCeti.Analysis.Fourier.LittlewoodPaley.Reconstruction`. Hölder's inequality and the first
+inequality at the exponent `q` then give `|⟪f, g⟫| ≤ 2 L C_q ‖S f‖_p ‖g‖_q`. This duality
 argument holds for any family of operators on `L²` with these properties
 (`TauCeti.eLpNorm_le_mul_eLpNorm_tsum_enorm_sq_rpow`).
 
@@ -119,17 +116,15 @@ in particular `‖𝓕⁻ ψⱼ‖₁ = ‖𝓕⁻ ψ₀‖₁` (`ContDiffBump.e
 The block is bounded on every `Lᵖ`, `1 ≤ p ≤ ∞`, uniformly in the scale:
 `‖Pⱼ f‖_p ≤ ‖𝓕⁻ ψ₀‖₁ ‖f‖_p` for `f ∈ L²`
 (`ContDiffBump.eLpNorm_fourierMultiplierCLM_littlewoodPaley_le`), and `‖Pⱼ‖ ≤ 1` on `L²`
-(`ContDiffBump.norm_fourierMultiplierCLM_littlewoodPaley_le`). In dimension `0` every block
-vanishes (`ContDiffBump.fourierMultiplierCLM_littlewoodPaley_eq_zero`). The blocks near `Pⱼ`
-reproduce it (`ContDiffBump.sum_fourierMultiplierCLM_fourierMultiplierCLM_littlewoodPaley`). On a
-nontrivial `V`, together with the reconstruction `∑_{-N < j ≤ N} Pⱼ f → f`
-(`ContDiffBump.tendsto_sum_fourierMultiplierCLM_littlewoodPaley`), this gives the duality of the
-dyadic `ℓ¹` and `ℓ^∞` norms: if `‖Pₖ g‖₂ ≤ A 2^{kγ}` for every `k`, then
-`|⟪f, g⟫| ≤ K A ∑ⱼ 2^{jγ} ‖Pⱼ f‖₂` (`ContDiffBump.exists_enorm_inner_le_mul_tsum`), the pairing of
-the homogeneous Besov spaces `\dot B^γ_{2,1}` and `\dot B^{-γ}_{2,∞}`. Since the `Lʳ` seminorm
-is lower semicontinuous on `L²`, the reconstruction also gives `‖A f‖_r ≤ ∑ⱼ ‖A Pⱼ f‖_r` for
-every bounded operator `A` on `L²` and `1 ≤ r ≤ ∞`
-(`ContDiffBump.eLpNorm_apply_le_tsum_eLpNorm_apply_fourierMultiplierCLM`).
+(`ContDiffBump.norm_fourierMultiplierCLM_littlewoodPaley_le`). The blocks near `Pⱼ` reproduce it
+(`ContDiffBump.sum_fourierMultiplierCLM_fourierMultiplierCLM_littlewoodPaley`). On a nontrivial
+`V`, combining this identity with homogeneous `L²` reconstruction gives the pairing of the
+homogeneous Besov spaces `\dot B^γ_{2,1}` and `\dot B^{-γ}_{2,∞}`: if `‖Pₖ g‖₂ ≤ A 2^{kγ}` for
+every `k`, then `|⟪f, g⟫| ≤ K A ∑ⱼ 2^{jγ} ‖Pⱼ f‖₂` (`ContDiffBump.exists_enorm_inner_le_mul_tsum`).
+
+For the vanishing of every homogeneous block in dimension zero and the `Lʳ` bound
+`‖A f‖_r ≤ ∑ⱼ ‖A Pⱼ f‖_r` on a nontrivial space (`A` bounded on `L²`, `1 ≤ r ≤ ∞`), see
+`TauCeti.Analysis.Fourier.LittlewoodPaley.Reconstruction`.
 
 Blocks `L` or more apart, for the overlap length `L` of the cutoffs, compose to zero
 (`ContDiffBump.fourierMultiplierCLM_fourierMultiplierCLM_littlewoodPaley_eq_zero`), so a nonzero
@@ -383,7 +378,7 @@ private theorem block_apply (i : ι) (f : Lp F 2 (volume : Measure V)) :
 
 private theorem coeFn_toLp_symbol (hP : IsDyadic ψ σ e) (i : ι) :
     (σ i).toLp ∞ (volume : Measure V) =ᵐ[volume] fun ξ ↦ (ψ i ξ : ℂ) :=
-  (σ i).coeFn_toLp ∞ volume |>.mono fun ξ h ↦ by rw [h, hP.apply_eq]
+  (σ i).coeFn_toLp ENNReal.top_ne_zero volume |>.mono fun ξ h ↦ by rw [h, hP.apply_eq]
 
 /-- Any symbol in `L^∞` almost everywhere equal to `ψᵢ` is `(σ i).toLp ∞`. -/
 private theorem eq_toLp_symbol (hP : IsDyadic ψ σ e) {i : ι} {m : Lp ℂ ∞ (volume : Measure V)}
@@ -597,7 +592,7 @@ private theorem sum_toLp_symbol_smul_toLp_symbol (hP : IsDyadic ψ σ e)
     ∑ k ∈ W i, ((σ k).toLp ∞ volume • (σ i).toLp ∞ volume : Lp ℂ ∞ (volume : Measure V)) =
       (σ i).toLp ∞ volume := by
   simp only [Lp.smul_eq_mul]
-  refine Lp.sum_mul_eq_of_ae_eq (fun k ↦ ((σ k).coeFn_toLp ∞ volume).trans
+  refine Lp.sum_mul_eq_of_ae_eq (fun k ↦ ((σ k).coeFn_toLp ENNReal.top_ne_zero volume).trans
     (.of_forall (hP.apply_eq k))) (.of_forall fun ξ ↦ ?_)
   rw [← Finset.sum_mul, ← Complex.ofReal_sum, ← Complex.ofReal_mul, hW]
 
@@ -749,108 +744,6 @@ theorem exists_sum_norm_fourierMultiplierCLM_sq_le [MeasurableSpace V] [BorelSpa
   refine ⟨L, hL0, fun m hm f s ↦ le_of_eq_of_le (Finset.sum_congr rfl fun j _ ↦ ?_) (hL s f)⟩
   rw [eq_toLp_symbol hP (hm j), block_apply]
 
-end TauCeti
-
-/-! ### Littlewood–Paley reconstruction in `L²` -/
-
-namespace MeasureTheory.Lp
-
-variable {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
-  [CompleteSpace F]
-
-/-- **Littlewood–Paley reconstruction in `L²`.** The partial sums `∑_{j < N} Δⱼ f` of the
-Littlewood–Paley blocks of `f ∈ L²(V, F)` converge to `f` in `L²`. Each symbol enters as any
-element of `L^∞` almost everywhere equal to the piece `ψⱼ` of the inhomogeneous partition. -/
-theorem tendsto_sum_fourierMultiplierCLM_inhomogeneousLittlewoodPaley
-    (φ : ContDiffBump (0 : V)) {m : ℕ → Lp ℂ ∞ (volume : Measure V)}
-    (hm : ∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ))
-    (f : Lp F 2 (volume : Measure V)) :
-    Tendsto (fun N ↦ ∑ j ∈ Finset.range N, fourierMultiplierCLM F (m j) f) atTop (𝓝 f) := by
-  -- The partial sums of the symbols are `∑_{j < N} ψⱼ = φ (2^{1-N} ·)`, with values in `[0, 1]`,
-  -- and tend to `1` at every frequency.
-  refine tendsto_sum_fourierMultiplierCLM_of_tendsto hm _ (C := 1) (fun N ξ ↦ ?_)
-    (.of_forall fun ξ ↦ ?_) f
-  · rw [← Complex.ofReal_sum, Complex.norm_real, Real.norm_eq_abs]
-    rcases N with _ | N
-    · simp
-    · rw [φ.sum_inhomogeneousLittlewoodPaley_range, abs_of_nonneg φ.nonneg]
-      exact φ.le_one
-  · simpa only [Function.comp_def, Complex.ofReal_sum, Complex.ofReal_one] using
-      (Complex.continuous_ofReal.tendsto _).comp
-        (φ.hasSum_inhomogeneousLittlewoodPaley ξ).tendsto_sum_nat
-
-end MeasureTheory.Lp
-
-namespace ContDiffBump
-
-variable {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
-  [CompleteSpace F]
-
-/-- On the zero space every homogeneous Littlewood–Paley cutoff `ψⱼ` vanishes, and so does the
-block `Pⱼ`: the `L²` Fourier multiplier with any symbol in `L^∞` almost everywhere equal to
-`ψⱼ` is `0`. -/
-theorem fourierMultiplierCLM_littlewoodPaley_eq_zero [Subsingleton V] {φ : ContDiffBump (0 : V)}
-    {j : ℤ} {m : Lp ℂ ∞ (volume : Measure V)}
-    (hm : m =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) :
-    Lp.fourierMultiplierCLM F m = 0 := by
-  rw [Lp.fourierMultiplierCLM_of_ae_eq_const (F := F) (c := 0)]
-  · exact zero_smul ℂ (ContinuousLinearMap.id ℂ (Lp F 2 (volume : Measure V)))
-  filter_upwards [hm] with ξ h
-  rw [h, Subsingleton.elim ξ 0, φ.littlewoodPaley_apply_zero, Complex.ofReal_zero]
-
-/-- **Homogeneous Littlewood–Paley reconstruction in `L²`.** On a nontrivial space, the partial
-sums `∑_{-N < j ≤ N} Pⱼ f` of the homogeneous Littlewood–Paley blocks of `f ∈ L²(V, F)` converge
-to `f` in `L²`. Each symbol enters as any element of `L^∞` almost everywhere equal to `ψⱼ`. The
-cutoffs sum to `1` only away from the origin, a null set on a nontrivial space; on the zero space
-every block vanishes. -/
-theorem tendsto_sum_fourierMultiplierCLM_littlewoodPaley [Nontrivial V]
-    (φ : ContDiffBump (0 : V)) {m : ℤ → Lp ℂ ∞ (volume : Measure V)}
-    (hm : ∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ))
-    (f : Lp F 2 (volume : Measure V)) :
-    Tendsto (fun N : ℕ ↦ ∑ j ∈ Finset.Ioc (-(N : ℤ)) N, Lp.fourierMultiplierCLM F (m j) f)
-      atTop (𝓝 f) := by
-  -- The partial sums of the symbols telescope to `φ (2^{-N} ·) - φ (2^N ·)`, with values in
-  -- `[-1, 1]`, and tend to `1` away from the origin, which is a null set.
-  refine Lp.tendsto_sum_fourierMultiplierCLM_of_tendsto hm _ (C := 1) (fun N ξ ↦ ?_) ?_ f
-  · rw [← Complex.ofReal_sum, Complex.norm_real, Real.norm_eq_abs,
-      φ.sum_littlewoodPaley_Ioc (by omega)]
-    exact abs_sub_le_of_nonneg_of_le φ.nonneg φ.le_one φ.nonneg φ.le_one
-  · filter_upwards [Measure.ae_ne volume 0] with ξ hξ
-    simpa only [Function.comp_def, Complex.ofReal_sum, Complex.ofReal_one] using
-      (Complex.continuous_ofReal.tendsto _).comp
-        ((φ.hasSum_littlewoodPaley hξ).comp (Finset.tendsto_Ioc_neg (R := ℤ)))
-
-/-- **The `Lʳ` norm is at most the sum of the `Lʳ` norms of the blocks.** On a nontrivial space,
-for a bounded operator `A` on `L²(V, F)`, every `f ∈ L²` and every `1 ≤ r ≤ ∞`,
-`‖A f‖_r ≤ ∑ⱼ ‖A Pⱼ f‖_r`, where `Pⱼ` is the `L²` Fourier multiplier with symbol `ψⱼ`: the partial
-sums of the blocks converge to `f` in `L²`, and the `Lʳ` seminorm is lower semicontinuous on `L²`.
-Neither side is assumed finite. -/
-theorem eLpNorm_apply_le_tsum_eLpNorm_apply_fourierMultiplierCLM [Nontrivial V]
-    (φ : ContDiffBump (0 : V)) {m : ℤ → Lp ℂ ∞ (volume : Measure V)}
-    (hm : ∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ))
-    (A : Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure V))
-    (f : Lp F 2 (volume : Measure V)) {r : ℝ≥0∞} (hr : 1 ≤ r) :
-    eLpNorm (A f) r volume ≤ ∑' j, eLpNorm (A (Lp.fourierMultiplierCLM F (m j) f)) r volume := by
-  by_contra! h
-  have hlim := (A.continuous.tendsto f).comp
-    (φ.tendsto_sum_fourierMultiplierCLM_littlewoodPaley hm f)
-  obtain ⟨N, hN⟩ := (hlim.eventually (TauCeti.lowerSemicontinuous_eLpNorm_Lp
-    (Measure.AbsolutelyContinuous.refl volume) r (A f) _ h)).exists
-  rw [Function.comp_apply, map_sum] at hN
-  dsimp only at hN
-  rw [eLpNorm_congr_ae (Lp.coeFn_finsetSum _ _)] at hN
-  exact (hN.trans_le ((eLpNorm_sum_le hr).trans (sum_le_tsum _))).false
-
-
-end ContDiffBump
-
-namespace TauCeti
-
-variable {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  [NormedAddCommGroup F] [InnerProductSpace ℂ F]
-
 /-! ### The reverse inequality -/
 
 open LittlewoodPaleySquare in
@@ -970,7 +863,7 @@ private theorem eq_toLp_littlewoodPaleySchwartz {j : ℤ} {m : Lp ℂ ∞ (volum
     (hm : m =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) :
     m = (littlewoodPaleySchwartz φ j).toLp ∞ :=
   Lp.ext <| hm.trans <| by
-    filter_upwards [(littlewoodPaleySchwartz φ j).coeFn_toLp ∞ volume] with ξ h
+    filter_upwards [(littlewoodPaleySchwartz φ j).coeFn_toLp ENNReal.top_ne_zero volume] with ξ h
     rw [h, coe_littlewoodPaleySchwartz]
 
 variable {φ} in
@@ -982,20 +875,13 @@ theorem ae_eq_littlewoodPaley_zero_comp_smul {j : ℤ} {m : Lp ℂ ∞ (volume :
   filter_upwards [hm] with ξ hξ
   rw [hξ, φ.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply j]
 
-/-- The kernel `𝓕⁻ ψⱼ` of a homogeneous Littlewood–Paley block is a Schwartz function, so it lies
-in every `Lᵖ`. -/
-theorem memLp_fourierInv_littlewoodPaley (j : ℤ) (p : ℝ≥0∞) :
-    MemLp (𝓕⁻ (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ))) p volume := by
-  rw [← coe_littlewoodPaleySchwartz, ← SchwartzMap.fourierInv_coe]
-  exact (𝓕⁻ (littlewoodPaleySchwartz φ j)).memLp p volume
-
 /-- The cutoff `ψⱼ` of a homogeneous Littlewood–Paley block, as a complex-valued function, is a
-Schwartz function, so it lies in every `Lᵖ`; for `p = ∞` it is an admissible `L²` multiplier
-symbol. -/
-theorem memLp_ofReal_littlewoodPaley (j : ℤ) (p : ℝ≥0∞) :
+Schwartz function, so it lies in every `Lᵖ` with `p ≠ 0`; for `p = ∞` it is an admissible `L²`
+multiplier symbol. -/
+theorem memLp_ofReal_littlewoodPaley (j : ℤ) (p : ℝ≥0∞) (hp : p ≠ 0) :
     MemLp (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) p volume := by
   rw [← coe_littlewoodPaleySchwartz]
-  exact (littlewoodPaleySchwartz φ j).memLp p volume
+  exact (littlewoodPaleySchwartz φ j).memLp p hp volume
 
 /-- The pieces `ψⱼ` of the inhomogeneous partition, as complex symbols, are essentially bounded:
 they are continuous with compact support. This is what makes them `L²` Fourier multipliers. -/
@@ -1003,27 +889,6 @@ theorem memLp_top_ofReal_inhomogeneousLittlewoodPaley (j : ℕ) (μ : Measure V)
     MemLp (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) ∞ μ :=
   ((φ.contDiff_inhomogeneousLittlewoodPaley j (n := 0)).continuous.memLp_top_of_hasCompactSupport
     (φ.hasCompactSupport_inhomogeneousLittlewoodPaley j) μ).ofReal
-
-/-- **The `Lʳ` norms of the homogeneous kernels.** Since `𝓕⁻ ψⱼ = 2^{jn} 𝓕⁻ ψ₀ (2^j ·)` in
-dimension `n`, the `Lʳ` norm of `𝓕⁻ ψⱼ` is `(2^j)^{n - n/r}` times that of `𝓕⁻ ψ₀`, for every
-`j ∈ ℤ`, where `1/∞ = 0`. -/
-theorem eLpNorm_fourierInv_littlewoodPaley (j : ℤ) (r : ℝ≥0∞) :
-    eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) r volume =
-      ENNReal.ofReal
-          ((2 ^ j : ℝ) ^ ((Module.finrank ℝ V : ℝ) - Module.finrank ℝ V / r.toReal)) *
-        eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ)) r volume := by
-  simp_rw [φ.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply j]
-  exact TauCeti.eLpNorm_fourierInv_comp_inv_smul (fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ))
-    (zpow_pos two_pos j) r
-
-/-- At `p = 1` dilation does not change the `L¹` norm of the kernel: `‖𝓕⁻ ψⱼ‖₁ = ‖𝓕⁻ ψ₀‖₁` for
-every `j ∈ ℤ`. -/
-theorem eLpNorm_one_fourierInv_littlewoodPaley_eq (j : ℤ) :
-    eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) 1 volume =
-      eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ)) 1 volume := by
-  -- At `r = 1` the dilation factor `(2^j)^{n - n / r}` is `1`.
-  rw [φ.eLpNorm_fourierInv_littlewoodPaley j 1]
-  simp
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
 
@@ -1323,11 +1188,18 @@ theorem sum_littlewoodPaley_mul_littlewoodPaley_mul_dyadicDilate_invSumSq {L : �
 variable [MeasurableSpace V] [BorelSpace V]
 
 /-- The kernel `𝓕⁻ σⱼ` of a dyadic dilate of a Schwartz function is a Schwartz function, so it lies
-in every `Lᵖ`. -/
-theorem memLp_fourierInv_dyadicDilate (σ : 𝓢(V, ℂ)) (j : ℤ) (p : ℝ≥0∞) :
+in every `Lᵖ` with `p ≠ 0`. -/
+theorem memLp_fourierInv_dyadicDilate (σ : 𝓢(V, ℂ)) (j : ℤ) (p : ℝ≥0∞) (hp : p ≠ 0) :
     MemLp (𝓕⁻ ⇑(φ.dyadicDilate σ j)) p volume := by
   rw [← SchwartzMap.fourierInv_coe]
-  exact (𝓕⁻ (φ.dyadicDilate σ j)).memLp p volume
+  exact (𝓕⁻ (φ.dyadicDilate σ j)).memLp p hp volume
+
+/-- The kernel `𝓕⁻ σⱼ` of a dyadic dilate of a Schwartz function has finite `Lᵖ` seminorm for
+every exponent `p`. -/
+theorem eLpNorm_fourierInv_dyadicDilate_ne_top (σ : 𝓢(V, ℂ)) (j : ℤ) (p : ℝ≥0∞) :
+    eLpNorm (𝓕⁻ ⇑(φ.dyadicDilate σ j)) p volume ≠ ⊤ := by
+  rw [← SchwartzMap.fourierInv_coe]
+  exact ((𝓕⁻ (φ.dyadicDilate σ j)).eLpNorm_lt_top p volume).ne
 
 /-- The kernels of the dyadic dilates of `σ` all have the same `L¹` norm. -/
 theorem eLpNorm_fourierInv_dyadicDilate (σ : 𝓢(V, ℂ)) (j : ℤ) :
@@ -1401,7 +1273,8 @@ theorem sum_fourierMultiplierCLM_fourierMultiplierCLM_dyadicMultiplier_invSumSq 
         Lp.coeFn_lpSMul (r := ∞) (m (d + l)) (m (d + l) • θ • m l),
       (Filter.eventually_all_finset _).2 fun d _ ↦ Lp.coeFn_lpSMul (r := ∞) (m (d + l)) (θ • m l),
       (Filter.eventually_all_finset _).2 fun d _ ↦ hm (d + l),
-      Lp.coeFn_lpSMul (r := ∞) θ (m l), (φ.dyadicDilate φ.invSumSq l).coeFn_toLp ∞ volume, hm l]
+      Lp.coeFn_lpSMul (r := ∞) θ (m l),
+      (φ.dyadicDilate φ.invSumSq l).coeFn_toLp ENNReal.top_ne_zero volume, hm l]
       with ξ h₁ h₂ h₃ h₄ h₅ h₆ h₇
     rw [h₁, Finset.sum_apply, h₇,
       ← φ.sum_littlewoodPaley_mul_littlewoodPaley_mul_dyadicDilate_invSumSq hL l ξ]

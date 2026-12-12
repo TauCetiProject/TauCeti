@@ -47,6 +47,8 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
   fixed by `g`.
 * `TauCeti.mem_fixedPoints_quotient_iff`: a point fixed by a normal subgroup `H` is fixed by the
   quotient action of `G ⧸ H` exactly when it is fixed by `G`.
+* `TauCeti.mem_fixedPoints_iff_of_coe_eq_image`: for a subgroup `K` given as an image `f '' S`,
+  fixed points only need to be tested against the elements `f a` with `a ∈ S`.
 * `TauCeti.fixedPoints_subset_fixedPoints_of_smul_eq` and `TauCeti.fixedPoints_prod_of_smul_eq`:
   points fixed by a monoid are fixed by any monoid acting through it, and the fixed points of a
   componentwise action on a product are the pairs of fixed points.
@@ -56,9 +58,11 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
   coercion lemmas `TauCeti.coe_smul_fixedPoints_addSubgroup` and
   `TauCeti.coe_quotient_smul_fixedPoints_addSubgroup`; a trivial `G`-action on `M` gives a trivial
   `G ⧸ H`-action on `M ^ H` (`TauCeti.quotient_smul_fixedPoints_addSubgroup_eq_of_smul_eq`).
-* `TauCeti.coe_quotient_smul_fixedPoints_subgroup`: the multiplicative counterpart of the last
-  coercion lemma, for the `G ⧸ H`-action on the fixed-point subgroup of a distributive action on
-  a group.
+* `TauCeti.mulDistribMulActionFixedPointsSubgroup`: the ambient action by automorphisms on
+  the fixed subgroup of a normal subgroup, with `TauCeti.coe_smul_fixedPoints_subgroup`.
+* `TauCeti.coe_quotient_smul_fixedPoints_subgroup`: the multiplicative counterpart of
+  `TauCeti.coe_quotient_smul_fixedPoints_addSubgroup`, for the `G ⧸ H`-action on the fixed-point
+  subgroup of a distributive action on a group.
 * `FixedPoints.subgroup_range_toMulAut`: the fixed-point subgroup of a distributive action on a
   group only depends on the image of the acting group in `MulAut α`.
 * `FixedPoints.mem_subgroup_zpowers_iff`: membership in the fixed-point subgroup of the subgroup
@@ -136,6 +140,21 @@ theorem mem_fixedPoints_quotient_iff {y : fixedPoints H α} :
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
     exact Subtype.ext <| by
       simpa only [coe_quotient_smul_fixedPoints, coe_smul_fixedPoints_of_normal] using hy g
+
+variable {G α} {K : Subgroup G} {ι : Type*} {f : ι → G} {S : Set ι} in
+/-- A point is fixed by a subgroup `K` whose elements are the values `f a` for `a ∈ S`, such as the
+exponentials of the elements of a subspace of a Lie algebra, exactly when it is fixed by `f a` for
+every `a ∈ S`. -/
+theorem mem_fixedPoints_iff_of_coe_eq_image (hK : (K : Set G) = f '' S) {y : α} :
+    y ∈ fixedPoints K α ↔ ∀ a ∈ S, f a • y = y := by
+  refine ⟨fun hy a ha ↦ ?_, fun hy ⟨g, hg⟩ ↦ ?_⟩
+  · have hmem : f a ∈ K := by
+      rw [← SetLike.mem_coe, hK]
+      exact Set.mem_image_of_mem f ha
+    exact hy ⟨_, hmem⟩
+  · rw [← SetLike.mem_coe, hK] at hg
+    obtain ⟨a, ha, rfl⟩ := hg
+    exact hy a ha
 
 end FixedPoints
 
@@ -273,13 +292,32 @@ section Group
 variable {G : Type*} [Group G] {α : Type*} [Group α] [MulDistribMulAction G α]
 variable {H : Subgroup G} [H.Normal]
 
+/-- The ambient group acts by automorphisms on the fixed subgroup of a normal subgroup. -/
+instance mulDistribMulActionFixedPointsSubgroup :
+    MulDistribMulAction G (FixedPoints.subgroup H α) where
+  __ := (inferInstance : MulAction G (fixedPoints H α))
+  smul_one g := Subtype.ext (smul_one g)
+  smul_mul g a b := Subtype.ext (smul_mul' g (a : α) (b : α))
+
+/-- The ambient action on the fixed subgroup is induced by its action on the original group. -/
+@[simp]
+theorem coe_smul_fixedPoints_subgroup (g : G) (a : FixedPoints.subgroup H α) :
+    ((g • a : FixedPoints.subgroup H α) : α) = g • (a : α) :=
+  rfl
+
 /-- The `G ⧸ H`-action on the fixed-point subgroup `α ^ H` is the `G`-action through the quotient
 map. Mathlib's `coe_quotient_smul_fixedPoints` is stated for the carrier `↥(fixedPoints H α)` and
 so does not fire on `FixedPoints.subgroup`. -/
-@[simp]
 theorem coe_quotient_smul_fixedPoints_subgroup (g : G) (a : FixedPoints.subgroup H α) :
     (((g : G ⧸ H) • a : FixedPoints.subgroup H α) : α) = g • (a : α) :=
   rfl
+
+/-- The quotient action on the fixed subgroup agrees with the ambient action on representatives. -/
+@[simp]
+theorem quotient_smul_fixedPoints_subgroup (g : G) (a : FixedPoints.subgroup H α) :
+    ((g : G ⧸ H) • a : FixedPoints.subgroup H α) = g • a := by
+  apply Subtype.ext
+  simp [coe_quotient_smul_fixedPoints_subgroup]
 
 /-- A point of the normal subgroup's fixed subgroup is fixed by the quotient action exactly when
 it is fixed by the original group. It has high priority so that `simp` uses it before unfolding

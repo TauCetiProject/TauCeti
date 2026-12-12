@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Bounds
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -523,10 +524,8 @@ theorem exists_norm_pow_mul_norm_iteratedFDeriv_ofReal_one_add_norm_sq_rpow_half
   refine ⟨|C|, fun x ↦ ?_⟩
   have h1 : 1 ≤ 1 + ‖x‖ ^ 2 := le_add_of_nonneg_right (by positivity)
   have hx : ‖x‖ ^ k ≤ (1 + ‖x‖ ^ 2) ^ ((k : ℝ) / 2) := by
-    calc ‖x‖ ^ k = (‖x‖ ^ 2) ^ ((k : ℝ) / 2) := by
-          rw [← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul (norm_nonneg x)]
-          ring_nf
-      _ ≤ _ := Real.rpow_le_rpow (by positivity) (by linarith) (by positivity)
+    simpa only [abs_norm, Real.rpow_natCast] using
+      Real.abs_rpow_le_one_add_sq_rpow ‖x‖ k.cast_nonneg
   have hexp : (k : ℝ) / 2 + (s - i) / 2 ≤ 0 := by
     have : (0 : ℝ) ≤ i := i.cast_nonneg
     linarith

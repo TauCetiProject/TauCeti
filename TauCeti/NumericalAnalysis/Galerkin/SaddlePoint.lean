@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
+import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Submodule
+import TauCeti.NumericalAnalysis.Galerkin.WellPosedness
 
 /-!
 # Saddle-point problems
@@ -33,14 +35,24 @@ and `β ‖q‖ ≤ ‖b(·, q)‖` on `Q`.
   `(f, g)`; `TauCeti.isMixedSolution_iff` states it pointwise.
 * `TauCeti.IsMixedSolution.unique`: if `w ↦ a(w, ·)` is injective as a map from `ker B` to
   functionals on `ker B`, and `q ↦ b(·, q)` is injective, solutions are unique.
+* `TauCeti.existsUnique_isMixedSolution_iff`: the **Babuška–Brezzi theorem**. For `V` reflexive
+  and `Q` complete, the problem has exactly one solution for all data if and only if `a` satisfies
+  on `ker B` the two conditions of the Banach–Nečas–Babuška theorem and `b` satisfies the inf-sup
+  condition.
+* `TauCeti.existsUnique_isMixedSolution_of_coercive`: over the reals, coercivity of `a` on
+  `ker B` and the inf-sup condition on `b` give exactly one solution for all data.
 * `TauCeti.norm_le_of_isMixedSolution`: the a priori bounds
   `‖u‖ ≤ ‖f‖ / α + (1 + ‖A‖ / α) ‖g‖ / β` and
   `‖p‖ ≤ (1 + ‖A‖ / α) ‖f‖ / β + (‖A‖ / β²) (1 + ‖A‖ / α) ‖g‖`
   when `V` is reflexive and both inf-sup conditions hold.
 
-The a priori bounds lift `g` through `B` by
+The a priori bounds and the existence half of the Babuška–Brezzi theorem lift `g` through `B` by
 `TauCeti.exists_apply_eq_and_mul_norm_le_of_mul_norm_le_norm_flip`, which needs the
-reflexivity of `V` only.
+reflexivity of `V` only. Existence then solves the problem on `ker B` by the Banach–Nečas–Babuška
+theorem `ContinuousLinearMap.bijective_iff_infSup` and recovers `p` from
+`TauCeti.range_flip_eq_orthogonalBilin_ker`: a functional vanishing on `ker B` is `b(·, q)` for
+some `q`. Conversely, unique solvability makes `B` onto `Q⋆`, and the open mapping theorem turns
+this into the inf-sup condition for `b`.
 
 ## References
 
@@ -167,5 +179,143 @@ theorem norm_le_of_isMixedSolution (hV : Surjective (inclusionInDoubleDual 𝕜 
     _ = (1 + ‖A‖ / α) * ‖f‖ / β + ‖A‖ / β ^ 2 * (1 + ‖A‖ / α) * ‖g‖ := by ring
 
 end Bounds
+
+section WellPosedness
+
+variable {𝕜 V Q : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup Q] [NormedSpace 𝕜 Q]
+  {A : V →L[𝕜] StrongDual 𝕜 V} {B : V →L[𝕜] StrongDual 𝕜 Q}
+
+variable (A B) in
+/-- The restriction `w ↦ a(w, ·)|_{ker B}` of `a` to `ker B × ker B`. -/
+private noncomputable def kerRestrict : B.ker →L[𝕜] StrongDual 𝕜 B.ker :=
+  (ContinuousLinearMap.precomp 𝕜 B.ker.subtypeL).comp (A.comp B.ker.subtypeL)
+
+@[simp]
+private theorem kerRestrict_apply (v : B.ker) : kerRestrict A B v = (A v).comp B.ker.subtypeL := by
+  ext
+  simp [kerRestrict]
+
+/-- On a reflexive `V`, the conditions on `a` in the Babuška–Brezzi theorem are the conditions of
+the Banach–Nečas–Babuška theorem for the restriction of `a` to `ker B`. -/
+private theorem bijective_kerRestrict_iff (hV : Surjective (inclusionInDoubleDual 𝕜 V)) :
+    Bijective (kerRestrict A B) ↔
+      (∃ α > 0, ∀ v : B.ker, α * ‖v‖ ≤ ‖(A v).comp B.ker.subtypeL‖) ∧
+        ∀ w : B.ker, (∀ v : B.ker, A v w = 0) → w = 0 := by
+  have : CompleteSpace V := completeSpace_of_surjective_inclusionInDoubleDual hV
+  have hK : IsClosed (B.ker : Set V) := B.isClosed_ker
+  have : CompleteSpace B.ker := hK.completeSpace_coe
+  rw [(kerRestrict A B).bijective_iff_infSup (B.ker.surjective_inclusionInDoubleDual hK hV)]
+  simp
+
+/-- Under the inf-sup condition on `b`, the first equation can be solved for `p` once `a(u, ·) - f`
+vanishes on `ker B`. -/
+private theorem exists_add_flip_eq [CompleteSpace Q] (hV : Surjective (inclusionInDoubleDual 𝕜 V))
+    {β : ℝ} (hβ : 0 < β) (hB : ∀ q, β * ‖q‖ ≤ ‖B.flip q‖) {f : StrongDual 𝕜 V} {u : V}
+    (hu : ∀ v ∈ B.ker, A u v = f v) : ∃ p, A u + B.flip p = f := by
+  obtain ⟨K, hK⟩ := antilipschitzWith_iff_exists_mul_le_norm.2 ⟨β, hβ, hB⟩
+  have hφ : f - A u ∈ B.flip.range := by
+    rw [range_flip_eq_orthogonalBilin_ker hV B (hK.isClosed_range B.flip.uniformContinuous)]
+    refine Submodule.mem_orthogonalBilin.2 fun v hv ↦ ?_
+    simp [hu v hv]
+  obtain ⟨p, hp⟩ := hφ
+  exact ⟨p, by rw [ContinuousLinearMap.coe_coe] at hp; rw [hp, add_sub_cancel]⟩
+
+/-- The forward half of the Babuška–Brezzi theorem: unique solvability for all data makes the
+restriction of `a` to `ker B` bijective and gives the inf-sup condition for `b`. -/
+private theorem bijective_kerRestrict_of_existsUnique [CompleteSpace Q]
+    (hV : Surjective (inclusionInDoubleDual 𝕜 V))
+    (hsol : ∀ f g, ∃! up : V × Q, IsMixedSolution A B f g up.1 up.2) :
+    Bijective (kerRestrict A B) ∧ ∃ β > 0, ∀ q, β * ‖q‖ ≤ ‖B.flip q‖ := by
+  have : CompleteSpace V := completeSpace_of_surjective_inclusionInDoubleDual hV
+  -- `B` is onto, since the problem with data `(0, g)` is solvable.
+  obtain ⟨β, hβ, hB⟩ := B.exists_pos_mul_norm_le_norm_flip_of_surjective fun g ↦ by
+    obtain ⟨⟨u, _⟩, h, -⟩ := hsol 0 g
+    exact ⟨u, h.second⟩
+  refine ⟨⟨(injective_iff_map_eq_zero _).2 fun w hw ↦ ?_, fun φ ↦ ?_⟩, β, hβ, hB⟩
+  · -- If `a(w, ·)` vanishes on `ker B`, then `(w, p)` solves the problem with zero data for some
+    -- `p`, and so does `(0, 0)`.
+    obtain ⟨p, hp⟩ := exists_add_flip_eq hV hβ hB (A := A) (f := 0) (u := w) fun v hv ↦ by
+      simpa using congr($hw ⟨v, hv⟩)
+    have h : IsMixedSolution A B 0 0 w p := ⟨hp, LinearMap.mem_ker.1 w.property⟩
+    have h0 : IsMixedSolution A B 0 0 0 0 := ⟨by simp, by simp⟩
+    exact Subtype.ext (Prod.ext_iff.1 ((hsol 0 0).unique (y₁ := (w, p)) (y₂ := (0, 0)) h h0)).1
+  · -- Extend `φ` to `f ∈ V⋆` by Hahn–Banach; the solution with data `(f, 0)` lies in `ker B`
+    -- and the restriction of `a` sends it to `φ`.
+    obtain ⟨f, hf, -⟩ := exists_extension_norm_eq B.ker φ
+    obtain ⟨⟨u, p⟩, h, -⟩ := hsol f 0
+    refine ⟨⟨u, LinearMap.mem_ker.2 h.second⟩, ContinuousLinearMap.ext fun v ↦ ?_⟩
+    have hv : B v = 0 := LinearMap.mem_ker.1 v.property
+    rw [← hf v]
+    simpa [hv] using congr($(h.first) (v : V))
+
+/-- The reverse half of the Babuška–Brezzi theorem: if the restriction of `a` to `ker B` is
+bijective and `b` satisfies the inf-sup condition, the problem is uniquely solvable. -/
+private theorem existsUnique_of_bijective_kerRestrict [CompleteSpace Q]
+    (hV : Surjective (inclusionInDoubleDual 𝕜 V)) (hbij : Bijective (kerRestrict A B)) {β : ℝ}
+    (hβ : 0 < β) (hB : ∀ q, β * ‖q‖ ≤ ‖B.flip q‖) (f : StrongDual 𝕜 V) (g : StrongDual 𝕜 Q) :
+    ∃! up : V × Q, IsMixedSolution A B f g up.1 up.2 := by
+  -- Lift `g` to `w`, solve on `ker B` for the correction `u₀`, and recover `p`.
+  obtain ⟨w, hw, -⟩ := exists_apply_eq_and_mul_norm_le_of_mul_norm_le_norm_flip hV B hβ hB g
+  obtain ⟨u₀, hu₀⟩ := hbij.2 ((f - A w).comp B.ker.subtypeL)
+  obtain ⟨p, hp⟩ := exists_add_flip_eq hV hβ hB (A := A) (f := f) (u := w + u₀) fun v hv ↦ by
+    have h := congr($hu₀ ⟨v, hv⟩)
+    simp only [kerRestrict_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
+      sub_apply] at h
+    simp [h]
+  have hu₀B : B u₀ = 0 := LinearMap.mem_ker.1 u₀.property
+  have h : IsMixedSolution A B f g (w + u₀) p := ⟨hp, by rw [map_add, hw, hu₀B, add_zero]⟩
+  refine ⟨(w + u₀, p), h, fun up h' ↦ Prod.ext_iff.2 (h'.unique ?_ ?_ h)⟩
+  · intro z hz hzA
+    have : kerRestrict A B ⟨z, hz⟩ = kerRestrict A B 0 :=
+      ContinuousLinearMap.ext fun v ↦ by simp [hzA v v.property]
+    simpa using hbij.1 this
+  · exact (injective_iff_map_eq_zero _).2 fun q hq ↦
+      norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right (by simpa [hq] using hB q) hβ)
+
+variable [CompleteSpace Q]
+
+/-- **The Babuška–Brezzi theorem.** Let `V` be reflexive and `Q` complete. The saddle-point
+problem has exactly one solution for all data `(f, g)` if and only if
+
+* `a` satisfies on `ker B` the two conditions of the Banach–Nečas–Babuška theorem: the inf-sup
+  condition `α ‖v‖ ≤ ‖a(v, ·)|_{ker B}‖` for `v ∈ ker B` with some `α > 0`, and, for
+  `w ∈ ker B`, `a(v, w) = 0` for all `v ∈ ker B` forces `w = 0`; and
+* `b` satisfies the inf-sup condition `β ‖q‖ ≤ ‖b(·, q)‖` with some `β > 0`.
+
+Ern–Guermond II, Theorem 49.13, which assumes both spaces reflexive. -/
+theorem existsUnique_isMixedSolution_iff (hV : Surjective (inclusionInDoubleDual 𝕜 V))
+    (A : V →L[𝕜] StrongDual 𝕜 V) (B : V →L[𝕜] StrongDual 𝕜 Q) :
+    (∀ f g, ∃! up : V × Q, IsMixedSolution A B f g up.1 up.2) ↔
+      ((∃ α > 0, ∀ v : B.ker, α * ‖v‖ ≤ ‖(A v).comp B.ker.subtypeL‖) ∧
+        ∀ w : B.ker, (∀ v : B.ker, A v w = 0) → w = 0) ∧
+      ∃ β > 0, ∀ q, β * ‖q‖ ≤ ‖B.flip q‖ := by
+  rw [← bijective_kerRestrict_iff hV]
+  refine ⟨bijective_kerRestrict_of_existsUnique hV, fun ⟨hbij, β, hβ, hB⟩ ↦ ?_⟩
+  exact existsUnique_of_bijective_kerRestrict hV hbij hβ hB
+
+end WellPosedness
+
+section Coercive
+
+variable {V Q : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup Q]
+  [NormedSpace ℝ Q] [CompleteSpace Q]
+
+/-- **Well-posedness under coercivity on the kernel.** Let `V` be a reflexive real space and `Q`
+complete. If `a` is coercive on `ker B`, `α ‖v‖² ≤ a(v, v)` with `α > 0`, and `b` satisfies the
+inf-sup condition `β ‖q‖ ≤ ‖b(·, q)‖` with `β > 0`, then the saddle-point problem has exactly one
+solution for all data. -/
+theorem existsUnique_isMixedSolution_of_coercive (hV : Surjective (inclusionInDoubleDual ℝ V))
+    (A : V →L[ℝ] StrongDual ℝ V) (B : V →L[ℝ] StrongDual ℝ Q) {α β : ℝ} (hα : 0 < α)
+    (hβ : 0 < β) (hA : ∀ v ∈ B.ker, α * ‖v‖ ^ 2 ≤ A v v) (hB : ∀ q, β * ‖q‖ ≤ ‖B.flip q‖)
+    (f : StrongDual ℝ V) (g : StrongDual ℝ Q) :
+    ∃! up : V × Q, IsMixedSolution A B f g up.1 up.2 := by
+  -- Coercivity of the restriction of `a` to `ker B` gives both kernel conditions.
+  have h := (kerRestrict A B).infSup_of_coercive hα fun v ↦ by simpa using hA v v.property
+  refine (existsUnique_isMixedSolution_iff hV A B).2 ⟨⟨⟨α, hα, ?_⟩, ?_⟩, β, hβ, hB⟩ f g
+  · simpa using h.1
+  · simpa using h.2
+
+end Coercive
 
 end TauCeti

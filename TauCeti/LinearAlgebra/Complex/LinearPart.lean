@@ -7,8 +7,13 @@ module
 
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Module.Equiv.Basic
+public import Mathlib.Algebra.Order.Ring.Defs
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import Mathlib.LinearAlgebra.Span.Defs
 import Mathlib.LinearAlgebra.BilinearMap
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Module
 
 /-!
@@ -64,6 +69,14 @@ a field `𝕜`. The hypothesis `[NeZero (2 : 𝕜)]` is assumed only where `½ +
 * `TauCeti.add_apply_eq_zero_iff_eq_apply`: for `K` with `K² = -1`, the equation `a + K b = 0`
   is `b = K a`; more generally `a + K b = c + K d` is `b - d = K (a - c)`
   (`TauCeti.add_apply_eq_add_apply_iff_sub_eq_apply_sub`).
+* `TauCeti.injective_of_tames`: a linear map pulling a form back to a form tamed by `J` is
+  injective.
+* `TauCeti.injective_complexLinearPart_of_tames`,
+  `TauCeti.bijective_complexLinearPart_of_tames`: over an ordered field, if `L` pulls an
+  alternating form `β` back to a form tamed by `J`, and `K` is tamed by `β`, then the complex-linear
+  part of `L` from `J` to `K` is injective, and bijective when `L` is a surjection between
+  finite-dimensional spaces. This is how a symplectic identification of symplectic vector bundles
+  yields an isomorphism of complex vector bundles for tame complex structures.
 
 The sign conventions follow McDuff--Salamon, *J-holomorphic Curves and Symplectic Topology*,
 2nd ed., Section 2.2, specialized to the pointwise linear setting.
@@ -521,5 +534,54 @@ theorem isCompl_complexLinearMaps_complexAntilinearMaps [NeZero (2 : 𝕜)]
 end Source
 
 end Field
+
+/-! ### The complex-linear part of a tame linear map -/
+
+section Tames
+
+variable {𝕜 V W : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+  [AddCommGroup V] [Module 𝕜 V] [AddCommGroup W] [Module 𝕜 W]
+  {β : LinearMap.BilinForm 𝕜 W} {J : V →ₗ[𝕜] V} {K : W →ₗ[𝕜] W} {L : V →ₗ[𝕜] W}
+  (hJ : ∀ v, v ≠ 0 → 0 < β (L v) (L (J v)))
+
+omit [IsStrictOrderedRing 𝕜] in
+include hJ in
+/-- A linear map `L` pulling a form `β` back to a form tamed by `J` is injective. -/
+theorem injective_of_tames : Function.Injective L := by
+  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
+  by_contra hv₀
+  have hpos := hJ v hv₀
+  rw [hv, map_zero, LinearMap.zero_apply] at hpos
+  exact lt_irrefl _ hpos
+
+variable (hβ : β.IsAlt) (hK : ∀ w, w ≠ 0 → 0 < β w (K w))
+
+include hJ hβ hK in
+/-- If `L` pulls the alternating form `β` back to a form tamed by `J`, and `K` is tamed by `β`,
+then the complex-linear part `v ↦ (L v - K (L (J v))) / 2` of `L` is injective: if
+`L v = K (L (J v))`, then `β(L v, L (J v)) = -β(L (J v), K (L (J v))) ≤ 0`. -/
+theorem injective_complexLinearPart_of_tames :
+    Function.Injective (complexLinearPart J K L) := by
+  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
+  rw [complexLinearPart_apply, smul_eq_zero, sub_eq_zero] at hv
+  have hv' := hv.resolve_left (by norm_num)
+  by_contra hv₀
+  have hpos := hJ v hv₀
+  rw [hv'] at hpos
+  by_cases hb : L (J v) = 0
+  · rw [hb, map_zero] at hpos
+    exact lt_irrefl _ hpos
+  · linarith [hK _ hb, LinearMap.IsAlt.neg hβ (L (J v)) (K (L (J v)))]
+
+include hJ hβ hK in
+/-- If moreover `L` is surjective between finite-dimensional spaces, the complex-linear part of
+`L` is bijective, since `L` is then an isomorphism and the two spaces have the same dimension. -/
+theorem bijective_complexLinearPart_of_tames [FiniteDimensional 𝕜 V] [FiniteDimensional 𝕜 W]
+    (hL : Function.Surjective L) : Function.Bijective (complexLinearPart J K L) := by
+  have hdim := (LinearEquiv.ofBijective L ⟨injective_of_tames hJ, hL⟩).finrank_eq
+  have hinj := injective_complexLinearPart_of_tames hJ hβ hK
+  exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).1 hinj⟩
+
+end Tames
 
 end TauCeti

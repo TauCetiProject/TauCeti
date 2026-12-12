@@ -15,7 +15,7 @@ import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.Analysis.PDE.Incompressible.Annihilator
 import TauCeti.Analysis.PDE.Incompressible.Convolution
 import TauCeti.Analysis.Sobolev.Mollification.Basic
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.Lp.Dual
 
 /-!

@@ -69,10 +69,14 @@ positive point class: the class `-2π ∑ j, c j D j` is `2π a` times the point
 
 * `TauCeti.Toric.mem_stanleyReisnerIdeal_iff`: the Stanley–Reisner ideal is the monomial ideal
   of the monomials whose facets form a nonface.
+* `TauCeti.Toric.sum_smul_mkₐ_X_mul_eq_zero`: a linear relation times a polynomial vanishes in
+  the facet ring, term by term.
 * `TauCeti.Toric.stanleyReisnerIdeal_add`, `TauCeti.Toric.facetIdeal_add`: translating the
   polyhedron does not change the ideals.
 * `TauCeti.Toric.mk_supportClass_add`: translating the polyhedron does not change the class of
   `∑ j, c j D j` in the facet ring.
+* `TauCeti.Toric.mk_neg_supportClass_eq_sum_smul`: the class `-∑ j, c j D j` is
+  `∑ j, (⟨y, u j⟩ - c j) D j` for every `y`.
 * `TauCeti.Toric.isNonface_simplex_iff`: the only nonface of the simplex is the set of all facets.
 * `TauCeti.Toric.facetRingSimplexEquiv_mk_neg_supportClass`: for the simplex of size `a`, the class
   `-∑ j, c j D j` is `a x`.
@@ -189,6 +193,11 @@ theorem linearRelation_mem_linearRelationIdeal (φ : N →+ k) :
     linearRelation u k φ ∈ linearRelationIdeal u k :=
   Ideal.subset_span ⟨φ, rfl⟩
 
+/-- A linear relation has no constant term. -/
+@[simp]
+theorem constantCoeff_linearRelation (φ : N →+ k) : constantCoeff (linearRelation u k φ) = 0 := by
+  simp [linearRelation_def]
+
 theorem linearRelationIdeal_le_facetIdeal : linearRelationIdeal u k ≤ facetIdeal i u c k :=
   le_sup_right
 
@@ -196,6 +205,21 @@ theorem stanleyReisnerIdeal_le_facetIdeal : stanleyReisnerIdeal i u c k ≤ face
   le_sup_left
 
 variable {i u c k}
+
+variable (i u c) in
+/-- **Linear relations times a polynomial.** For a weight `φ` and a polynomial `p`, the class of
+`p ∑ l, φ (u l) D l` in the facet ring vanishes; written term by term,
+`∑ l, φ (u l) [D l p] = 0`. -/
+theorem sum_smul_mkₐ_X_mul_eq_zero (φ : N →+ k) (p : MvPolynomial ι k) :
+    ∑ l, φ (u l) • Ideal.Quotient.mkₐ k (facetIdeal i u c k) (X l * p) = 0 := by
+  have h : Ideal.Quotient.mkₐ k (facetIdeal i u c k) (p * linearRelation u k φ) = 0 := by
+    rw [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
+    exact Ideal.mul_mem_left _ _
+      (linearRelationIdeal_le_facetIdeal i u c k (linearRelation_mem_linearRelationIdeal u k φ))
+  rw [linearRelation_def, Finset.mul_sum, map_sum] at h
+  rw [← h]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [mul_left_comm, ← smul_eq_C_mul, map_smul, mul_comm p]
 
 omit [Fintype ι] in
 /-- The monomial of a nonface lies in the Stanley–Reisner ideal. -/
@@ -269,6 +293,13 @@ theorem linearRelation_sub (φ ψ : N →+ k) :
     linearRelation u k (φ - ψ) = linearRelation u k φ - linearRelation u k ψ := by
   simp [sub_eq_add_neg]
 
+/-- The elements of the linear relation ideal have zero constant term. -/
+theorem constantCoeff_eq_zero_of_mem_linearRelationIdeal {p : MvPolynomial ι k}
+    (hp : p ∈ linearRelationIdeal u k) : constantCoeff p = 0 :=
+  ((linearRelationIdeal_le_iff u k).2 fun φ ↦
+    RingHom.mem_ker.2 (constantCoeff_linearRelation u k φ) :
+      linearRelationIdeal u k ≤ RingHom.ker constantCoeff) hp
+
 /-! ### Translations -/
 
 section Translation
@@ -310,6 +341,18 @@ theorem mk_supportClass_add :
       Ideal.Quotient.mk (facetIdeal i u c ℝ) (supportClass c) := by
   rw [supportClass_add, map_add, add_eq_left, Ideal.Quotient.eq_zero_iff_mem]
   exact linearRelationIdeal_le_facetIdeal i u c ℝ (linearRelation_mem_linearRelationIdeal u ℝ _)
+
+/-- **The support class relative to a point.** For every `y`, the class `-∑ j, c j D j` in the
+facet ring is `∑ j, (⟨y, u j⟩ - c j) D j`, the class of the polyhedron translated by `-y`. Its
+coefficients are the values at `y` of the facet coordinates `⟨·, u j⟩ - c j`. -/
+theorem mk_neg_supportClass_eq_sum_smul :
+    Ideal.Quotient.mk (facetIdeal i u c ℝ) (-supportClass c) =
+      ∑ j, (y (i (u j)) - c j) • Ideal.Quotient.mk (facetIdeal i u c ℝ) (X j) := by
+  rw [map_neg, ← mk_supportClass_add (y := -y), ← map_neg, supportClass_def,
+    ← Finset.sum_neg_distrib, map_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [← Ideal.Quotient.mkₐ_eq_mk ℝ, ← map_smul, C_mul', ← neg_smul]
+  simp [sub_eq_add_neg, add_comm]
 
 end Translation
 
@@ -422,13 +465,14 @@ private def simplexGeneratorHom :
 /-- The relations of the facet ring of the simplex hold in `k[x] ⧸ (x ^ (#κ + 1))`. -/
 private theorem facetIdeal_simplex_le_ker (ha : 0 < a) :
     facetIdeal ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ) (simplexSupport a) k ≤
-      RingHom.ker (simplexGeneratorHom k) := by
+      RingHom.ker (simplexGeneratorHom (κ := κ) k).toRingHom := by
   rw [facetIdeal_le_iff, stanleyReisnerIdeal_simplex ha, linearRelationIdeal_simplex,
     Ideal.span_le, Ideal.span_le]
   constructor
   · rintro _ rfl
-    simp only [SetLike.mem_coe, RingHom.mem_ker, map_prod, simplexGeneratorHom, AlgHom.comp_apply,
-      aeval_X, Finset.prod_const, Finset.card_univ, Fintype.card_option]
+    simp only [SetLike.mem_coe, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      map_prod, simplexGeneratorHom, AlgHom.comp_apply, aeval_X, Finset.prod_const,
+      Finset.card_univ, Fintype.card_option]
     rw [Ideal.Quotient.mkₐ_eq_mk, ← map_pow, Ideal.Quotient.eq_zero_iff_mem]
     exact Ideal.mem_span_singleton_self _
   · rintro _ ⟨m, rfl⟩
@@ -468,7 +512,7 @@ private def simplexFacetRingHom (ha : 0 < a) :
       FacetRing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ) (simplexSupport a) k :=
   Ideal.Quotient.liftₐ _ ((Ideal.Quotient.mkₐ k _).comp (Polynomial.aeval (X none))) fun p hp ↦ by
     obtain ⟨q, rfl⟩ := Ideal.mem_span_singleton'.1 hp
-    simp [Ideal.Quotient.mkₐ_eq_mk, mk_X_none_pow_simplex ha]
+    simp [mk_X_none_pow_simplex ha]
 
 /-- `simplexFacetRingHom` on the class of a polynomial. -/
 private theorem simplexFacetRingHom_mk (ha : 0 < a) (p : Polynomial k) :
@@ -482,7 +526,7 @@ omit [DecidableEq κ] in
 /-- `simplexGeneratorHom` sends every generator to `x`. -/
 private theorem simplexGeneratorHom_X (o : Option κ) :
     simplexGeneratorHom k (X o) = Ideal.Quotient.mk _ Polynomial.X := by
-  simp [simplexGeneratorHom, Ideal.Quotient.mkₐ_eq_mk]
+  simp [simplexGeneratorHom]
 
 /-- **The facet ring of the simplex.** For `a > 0` the facet presentation ring of the standard
 simplex of size `a` in `ℝ^κ` is the truncated polynomial ring `k[x] ⧸ (x ^ (#κ + 1))`, the
@@ -492,10 +536,10 @@ def facetRingSimplexEquiv (ha : 0 < a) :
       Polynomial k ⧸ Ideal.span {(Polynomial.X : Polynomial k) ^ (Fintype.card κ + 1)} :=
   AlgEquiv.ofAlgHom (facetRingSimplexHom ha) (simplexFacetRingHom ha)
     (Ideal.Quotient.algHom_ext _ (Polynomial.algHom_ext (by
-      simp [Ideal.Quotient.mkₐ_eq_mk, simplexFacetRingHom_mk, facetRingSimplexHom_mk,
+      simp [simplexFacetRingHom_mk, facetRingSimplexHom_mk,
         simplexGeneratorHom_X])))
     (Ideal.Quotient.algHom_ext _ (MvPolynomial.algHom_ext fun o ↦ by
-      simp [Ideal.Quotient.mkₐ_eq_mk, simplexFacetRingHom_mk, facetRingSimplexHom_mk,
+      simp [simplexFacetRingHom_mk, facetRingSimplexHom_mk,
         simplexGeneratorHom_X, mk_X_simplex k (simplexSupport a) o]))
 
 /-- The isomorphism `facetRingSimplexEquiv` sends every generator `D o` to `x`. -/

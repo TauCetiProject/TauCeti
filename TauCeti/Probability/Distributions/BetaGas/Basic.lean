@@ -25,6 +25,9 @@ the weight by this integral, and the measure is volume with this density. If the
 integrable, the Bochner integral is zero, so both the density and measure are zero.
 At collisions, Lean's real-power convention gives zero for every `β ≠ 0`, including negative `β`;
 it does not represent an infinite singularity there.
+For one particle the gas is the law on `ℝ` with density proportional to `exp (-(β / 2) V)`.
+For `β = 0` and `n ≠ 0` the weight is the constant `1`, so the partition function and the measure
+are zero.
 The factor `β n / 2` corresponds to the `1 / √n` eigenvalue scaling for invariant ensembles
 and to the `n²` speed of empirical-measure large deviations.
 
@@ -92,6 +95,26 @@ theorem betaGasWeight_pos (n : ℕ) (β : ℝ) (V : ℝ → ℝ) {x : Fin n → 
   intro j hj
   have hne : i ≠ j := ne_of_lt (Finset.mem_Ioi.mp hj)
   exact Real.rpow_pos_of_pos (abs_pos.mpr (sub_ne_zero.mpr (fun h => hne (hx h)))) β
+
+/-- Away from collisions, the logarithm of the beta-gas weight is the potential term plus `β`
+times the sum of the pair logarithms. -/
+theorem log_betaGasWeight_of_injective (n : ℕ) (β : ℝ) (V : ℝ → ℝ) {x : Fin n → ℝ}
+    (hx : Function.Injective x) :
+    Real.log (betaGasWeight n β V x) =
+      -(β * (n : ℝ) / 2) * ∑ i, V (x i) +
+        β * ∑ i : Fin n, ∑ j ∈ Finset.Ioi i, Real.log |x i - x j| := by
+  have hpos (i j : Fin n) (hj : j ∈ Finset.Ioi i) : 0 < |x i - x j| :=
+    abs_pos.mpr (sub_ne_zero.mpr fun h ↦ (Finset.mem_Ioi.mp hj).ne (hx h))
+  have hne (i : Fin n) : ∀ j ∈ Finset.Ioi i, |x i - x j| ^ β ≠ 0 :=
+    fun j hj ↦ (rpow_pos_of_pos (hpos i j hj) β).ne'
+  rw [betaGasWeight_def, Real.log_mul (exp_ne_zero _)
+      (Finset.prod_ne_zero_iff.mpr fun i _ ↦ Finset.prod_ne_zero_iff.mpr (hne i)),
+    Real.log_exp, Real.log_prod fun i _ ↦ Finset.prod_ne_zero_iff.mpr (hne i)]
+  refine congrArg (fun t ↦ -(β * (n : ℝ) / 2) * ∑ i, V (x i) + t) ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Real.log_prod (hne i), Finset.mul_sum]
+  exact Finset.sum_congr rfl fun j hj ↦ Real.log_rpow (hpos i j hj) β
 
 /-- For nonzero inverse temperature, the weight vanishes exactly at collisions. -/
 theorem betaGasWeight_eq_zero_iff (n : ℕ) {β : ℝ} (hβ : β ≠ 0) (V : ℝ → ℝ)
@@ -166,6 +189,14 @@ theorem betaGasPartitionFunction_pos_of_integrable (n : ℕ) (β : ℝ) (V : ℝ
   exact lt_of_lt_of_le
     ((volume : Measure (Fin n → ℝ)).measure_pos_of_mem_nhds
       (TauCeti.isOpen_setOf_injective.mem_nhds hx₀)) (measure_mono hsupport)
+
+/-- For an integrable weight, the partition function is the lower integral of the weight. -/
+theorem ofReal_betaGasPartitionFunction (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
+    (hint : Integrable (betaGasWeight n β V) (volume : Measure (Fin n → ℝ))) :
+    ENNReal.ofReal (betaGasPartitionFunction n β V) =
+      ∫⁻ x, ENNReal.ofReal (betaGasWeight n β V x) := by
+  rw [betaGasPartitionFunction_def,
+    ofReal_integral_eq_lintegral_ofReal hint (.of_forall (betaGasWeight_nonneg n β V))]
 
 /-- The partition function is positive exactly when the weight is integrable. -/
 theorem betaGasPartitionFunction_pos_iff (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
@@ -347,6 +378,46 @@ theorem integrable_betaGasMeasure_iff {E : Type*}
   exact TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
     (integrable_betaGasPDFReal n β V).1.aemeasurable
     (ae_of_all _ (betaGasPDFReal_nonneg n β V))
+
+/-- At zero inverse temperature a nonempty gas has zero partition function: the weight is the
+constant `1`, which is not integrable over `Fin n → ℝ`. -/
+theorem betaGasPartitionFunction_zero_beta {n : ℕ} (hn : n ≠ 0) (V : ℝ → ℝ) :
+    betaGasPartitionFunction n 0 V = 0 := by
+  simp [betaGasPartitionFunction_def, Measure.real, volume_pi, Measure.pi_univ, hn]
+
+/-- At zero inverse temperature a nonempty gas is the zero measure. -/
+theorem betaGasMeasure_zero_beta {n : ℕ} (hn : n ≠ 0) (V : ℝ → ℝ) :
+    betaGasMeasure n 0 V = 0 := by
+  have hp : (fun x ↦ ENNReal.ofReal (betaGasPDFReal n 0 V x)) = 0 := funext fun x ↦ by
+    simp [betaGasPDFReal_def, betaGasPartitionFunction_zero_beta hn V]
+  rw [betaGasMeasure_def, hp, withDensity_zero]
+
+/-- The one-particle weight is `exp (-(β / 2) V x)`. -/
+@[simp] theorem betaGasWeight_one_size (β : ℝ) (V : ℝ → ℝ) (x : Fin 1 → ℝ) :
+    betaGasWeight 1 β V x = exp (-(β / 2) * V (x 0)) := by
+  simp [betaGasWeight_def]
+
+/-- The one-particle partition function is the integral of `exp (-(β / 2) V)` over `ℝ`. -/
+theorem betaGasPartitionFunction_one_size (β : ℝ) (V : ℝ → ℝ) :
+    betaGasPartitionFunction 1 β V = ∫ t, exp (-(β / 2) * V t) := by
+  rw [betaGasPartitionFunction_def, funext (betaGasWeight_one_size β V)]
+  exact (volume_preserving_funUnique (Fin 1) ℝ).integral_comp'
+    (g := fun t ↦ exp (-(β / 2) * V t))
+
+/-- The one-particle beta gas is the law on `ℝ` with density `exp (-(β / 2) V)` divided by its
+integral. -/
+theorem betaGasMeasure_one_size_map_eval_zero (β : ℝ) (V : ℝ → ℝ) :
+    (betaGasMeasure 1 β V).map (fun x ↦ x 0) = volume.withDensity fun t ↦
+      ENNReal.ofReal (exp (-(β / 2) * V t) / ∫ s, exp (-(β / 2) * V s)) := by
+  let e := MeasurableEquiv.funUnique (Fin 1) ℝ
+  have he : ⇑e = fun x ↦ x 0 := by
+    rw [MeasurableEquiv.funUnique_apply, Fin.default_eq_zero]
+  have hvol : MeasurePreserving e volume volume := volume_preserving_funUnique (Fin 1) ℝ
+  have hpdf : (fun x ↦ ENNReal.ofReal (betaGasPDFReal 1 β V x)) = (fun t ↦
+      ENNReal.ofReal (exp (-(β / 2) * V t) / ∫ s, exp (-(β / 2) * V s))) ∘ e := by
+    funext x
+    simp [betaGasPDFReal_def, betaGasPartitionFunction_one_size, he]
+  rw [← he, betaGasMeasure_def, hpdf, e.measurableEmbedding.map_withDensity_comp, hvol.map_eq]
 
 /-- The quadratic-potential weight as an exponential times a product of pairwise distances. -/
 theorem betaGasWeight_quadratic_eq_exp_mul_prod (n : ℕ) (β : ℝ) (x : Fin n → ℝ) :

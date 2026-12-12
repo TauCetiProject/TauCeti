@@ -54,6 +54,8 @@ permutations of the same type.
   most one colour per orbit and attains the bound exactly when its orbit labels are injective.
 * `Equiv.Perm.SameCycle.of_forall_sameCycle_apply`: a permutation moving every point within its
   cycle of `π` has each of its cycles inside a cycle of `π`.
+* `Equiv.Perm.isCycleOn_fiber_of_forall_sameCycle_apply`: inserting points into the cycles of a
+  permutation keeps one cycle on every fibre of an invariant map.
 * `TauCeti.orbitCount_le_card_orbitRelQuotient`: a subgroup of permutations moving every point
   within its cycle of `π` has at least as many orbits as `π`.
 * `Equiv.Perm.card_le_orderOf_mul_orbitCount`: conversely, the number of points is at most the
@@ -330,11 +332,11 @@ points. -/
 theorem _root_.Equiv.Perm.mul_orbitCount_of_pow_prime_eq_one {p : ℕ} [Fact p.Prime]
     {σ : Equiv.Perm α} (hσ : σ ^ p = 1) :
     p * orbitCount σ = Fintype.card α + (p - 1) * #{x | σ x = x} := by
-  have hfix : #{x | σ x = x} = Fintype.card α - #σ.support := by
+  have hfix : #{x | σ x = x} = Fintype.card α - #σ.supportFinset := by
     rw [← count_one_fullCycleType_eq_card_filter, count_one_fullCycleType]
   have hsum := σ.sum_cycleType
   rw [cycleType_of_pow_prime_eq_one hσ, Multiset.sum_replicate, smul_eq_mul] at hsum
-  obtain ⟨F, hF⟩ := Nat.exists_eq_add_of_le (Finset.card_le_univ σ.support)
+  obtain ⟨F, hF⟩ := Nat.exists_eq_add_of_le (Finset.card_le_univ σ.supportFinset)
   obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_lt (Fact.out : p.Prime).pos
   rw [orbitCount_eq_card_parts_partition, card_parts_partition, hfix, hF, ← hsum]
   simp only [zero_add, Nat.add_sub_cancel_left, Nat.add_sub_cancel]
@@ -387,6 +389,26 @@ theorem _root_.Equiv.Perm.SameCycle.map_of_forall_sameCycle_apply {π : Equiv.Pe
 theorem _root_.Equiv.Perm.SameCycle.of_forall_sameCycle_apply {π τ : Equiv.Perm α}
     (h : ∀ x, π.SameCycle x (τ x)) {x y : α} (hxy : τ.SameCycle x y) : π.SameCycle x y :=
   hxy.map_of_forall_sameCycle_apply (g := id) h
+
+/-- **Inserting points into cycles keeps one cycle per fibre.** Suppose `σ` is one cycle on every
+fibre of `f : β → ι`, and `π` preserves a map `g : α → ι` which restricts to `f` along `e`. If `e`
+carries each step of `σ` into a cycle of `π` and every point of `α` lies on the cycle of some
+`e x`, then `π` is one cycle on every fibre of `g`. This is the situation of a permutation `π`
+whose cycles are those of `σ` with new points inserted between consecutive points, read through
+the inclusion `e` of the old points. -/
+theorem _root_.Equiv.Perm.isCycleOn_fiber_of_forall_sameCycle_apply {ι : Type*}
+    {σ : Equiv.Perm β} {π : Equiv.Perm α} {e : β → α} {f : β → ι} {g : α → ι}
+    (hσ : ∀ i, σ.IsCycleOn {x | f x = i}) (hg : ∀ y, g (π y) = g y)
+    (hge : ∀ x, g (e x) = f x) (hstep : ∀ x, π.SameCycle (e x) (e (σ x)))
+    (hcover : ∀ y, ∃ x, π.SameCycle (e x) y) (i : ι) :
+    π.IsCycleOn {y | g y = i} := by
+  refine ⟨π.bijOn fun y => by simp [hg], fun y hy z hz => ?_⟩
+  obtain ⟨x, hx⟩ := hcover y
+  obtain ⟨x', hx'⟩ := hcover z
+  have hxi : f x = i := by rw [← hge, hx.apply_eq_of_apply_eq hg]; exact hy
+  have hxi' : f x' = i := by rw [← hge, hx'.apply_eq_of_apply_eq hg]; exact hz
+  exact hx.symm.trans
+    ((SameCycle.map_of_forall_sameCycle_apply hstep ((hσ i).2 hxi hxi')).trans hx')
 
 /-- If every permutation in a subgroup `H` moves every point within its cycle of `π`, then `H` has
 at least as many orbits as `π`: each orbit of `H` lies in a cycle of `π`. -/

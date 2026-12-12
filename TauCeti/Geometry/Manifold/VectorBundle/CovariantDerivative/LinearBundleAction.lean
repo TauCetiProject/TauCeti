@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
+public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.LinearAction
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 
@@ -34,6 +35,16 @@ covariant derivatives: `1 • ∇ = ∇` and `k • (g • ∇) = (k * g) • �
 (`TauCeti.LinearBundleAction.mapCovariantDerivative_one`,
 `TauCeti.LinearBundleAction.mapCovariantDerivative_mapCovariantDerivative`).
 
+Moving keeps the compatibilities of a connection with structure on `E` that the action preserves.
+If `J` is a field of endomorphisms of the fibres commuting with the action and `∇ (J σ) = J ∇ σ` on
+differentiable sections, the same holds for `g • ∇`
+(`TauCeti.LinearBundleAction.mapCovariantDerivative_apply_comm`). If the action preserves a fibre
+metric and `∇` is metric, so is `g • ∇`
+(`TauCeti.LinearBundleAction.isMetricCompatible_mapCovariantDerivative`): the metric defect of
+`g • ∇` on `σ`, `τ` at `y` is that of `∇` at `g⁻¹ • y` on `σ`, `τ` moved back by `g`, since the
+inner product of the moved-back sections is `⟪σ, τ⟫` composed with the action of `g` on `B`, and the
+chain rule applies.
+
 The differentiability of the action on the base and on sections, which this uses, is in
 `TauCeti.Geometry.Manifold.VectorBundle.LinearAction`. Averaging the moved connections over a
 compact group gives invariant connections
@@ -49,6 +60,10 @@ compact group gives invariant connections
   section.
 * `TauCeti.LinearBundleAction.mapCovariantDerivative_one`,
   `TauCeti.LinearBundleAction.mapCovariantDerivative_mapCovariantDerivative`: the action laws.
+* `TauCeti.LinearBundleAction.mapCovariantDerivative_apply_comm`: moving preserves commutation
+  with an endomorphism field commuting with the action.
+* `TauCeti.LinearBundleAction.isMetricCompatible_mapCovariantDerivative`: moving a metric
+  connection by an isometric action gives a metric connection.
 
 ## References
 
@@ -66,6 +81,8 @@ noncomputable section
 namespace TauCeti
 
 namespace LinearBundleAction
+
+section Moved
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {B F : Type*}
   {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
@@ -156,6 +173,25 @@ theorem mapCovariantDerivative_apply_smul (g : G) (cov : CovariantDerivative IB 
   simp only [mapCovariantDerivative_apply, Φ.map_inv_map, ContinuousLinearMap.comp_apply,
     ContinuousLinearEquiv.coe_coe]
 
+/-- **Moving a connection keeps it compatible with an endomorphism field commuting with the
+action.** Let `J` be a field of endomorphisms of the fibres commuting with the action,
+`Φ g y ∘ J = J ∘ Φ g y`. If `∇ (J σ) = J ∇ σ` on sections differentiable at the point, then the same
+holds for the moved connection `g • ∇`. -/
+theorem mapCovariantDerivative_apply_comm {J : ∀ x, E x →L[𝕜] E x}
+    (hΦJ : ∀ (g : G) (y : B) (u : E (g⁻¹ • y)), Φ g y (J (g⁻¹ • y) u) = J y (Φ g y u))
+    {cov : CovariantDerivative IB F E}
+    (hcov : ∀ {σ : ∀ x, E x} {x : B}, MDiffAt (T% σ) x → ∀ v : TangentSpace IB x,
+      cov (fun z ↦ J z (σ z)) x v = J x (cov σ x v))
+    (g : G) {σ : ∀ x, E x} {y : B} (hσ : MDiffAt (T% σ) y) (v : TangentSpace IB y) :
+    Φ.mapCovariantDerivative hΦ g cov (fun z ↦ J z (σ z)) y v =
+      J y (Φ.mapCovariantDerivative hΦ g cov σ y v) := by
+  -- Moving `J σ` back by `g` is applying `J` to `σ` moved back by `g`.
+  have hsec : (fun z ↦ Φ g⁻¹ z ((fun w ↦ J w (σ w)) (g⁻¹⁻¹ • z))) =
+      fun z ↦ J z (Φ g⁻¹ z (σ (g⁻¹⁻¹ • z))) :=
+    funext fun z ↦ hΦJ g⁻¹ z _
+  rw [mapCovariantDerivative_apply, mapCovariantDerivative_apply, hsec,
+    hcov (Φ.mdifferentiableAt_inv_smul_section hΦ g hσ), hΦJ]
+
 /-- The identity moves every connection to itself. -/
 @[simp]
 theorem mapCovariantDerivative_one (cov : CovariantDerivative IB F E) :
@@ -199,6 +235,69 @@ theorem mapCovariantDerivative_mapCovariantDerivative (g k : G)
   exact (Φ.map_mul k g (fun z ↦ cov (fun z ↦ Φ (k * g)⁻¹ z (σ ((k * g)⁻¹⁻¹ • z))) z
     (mfderiv IB IB (fun z : B ↦ g⁻¹ • z) (k⁻¹ • y)
       (mfderiv IB IB (fun z : B ↦ k⁻¹ • z) y v))) y).symm
+
+end Moved
+
+/-! ### Metric connections -/
+
+section MovedMetric
+
+variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB 1 B]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace ℝ (E x)] [FiberBundle F E] [VectorBundle ℝ F E]
+  [ContMDiffVectorBundle 1 F E IB] [IsContMDiffRiemannianBundle IB 1 F E]
+  {G : Type*} [Group G] [TopologicalSpace G] [MulAction G B] (Φ : LinearBundleAction ℝ F E G)
+  (hΦ : ∀ g : G, MDifferentiable (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F))
+    fun v : TotalSpace F E ↦ TotalSpace.mk' F (g⁻¹ • v.proj) ((Φ g v.proj).symm v.snd))
+
+include hΦ
+
+/-- **Moving a metric connection by an isometric action gives a metric connection.** If the action
+preserves the fibre metric, `⟪Φ g y u, Φ g y w⟫ = ⟪u, w⟫`, and `∇` is metric, then so is the moved
+connection `g • ∇`. -/
+theorem isMetricCompatible_mapCovariantDerivative
+    (hiso : ∀ (g : G) (y : B) (u w : E (g⁻¹ • y)),
+      inner ℝ (Φ g y u) (Φ g y w) = inner ℝ u w)
+    {cov : CovariantDerivative IB F E} (hcov : cov.IsMetricCompatible) (g : G) :
+    (Φ.mapCovariantDerivative hΦ g cov).IsMetricCompatible := by
+  rw [CovariantDerivative.isMetricCompatible_iff]
+  intro y X σ τ _ hσ hτ
+  -- The sections moved back by `g`, and the tangent vector moved back.
+  set σ' : ∀ x, E x := fun z ↦ Φ g⁻¹ z (σ (g⁻¹⁻¹ • z))
+  set τ' : ∀ x, E x := fun z ↦ Φ g⁻¹ z (τ (g⁻¹⁻¹ • z))
+  set w : TangentSpace IB (g⁻¹ • y) := mfderiv IB IB (fun z : B ↦ g⁻¹ • z) y (X y)
+  have hσ' : MDiffAt (T% σ') (g⁻¹ • y) := Φ.mdifferentiableAt_inv_smul_section hΦ g hσ
+  have hτ' : MDiffAt (T% τ') (g⁻¹ • y) := Φ.mdifferentiableAt_inv_smul_section hΦ g hτ
+  -- `∇` is metric at `g⁻¹ • y`, in the direction `w`.
+  have key := hcov.mvfderiv_inner_eq (fun _ ↦ w) hσ' hτ'
+  -- The inner product of the moved-back sections is that of `σ` and `τ` moved back.
+  have hinner : (fun z ↦ inner ℝ (σ' z) (τ' z)) =
+      (fun z ↦ inner ℝ (σ z) (τ z)) ∘ fun z : B ↦ g⁻¹⁻¹ • z :=
+    funext fun z ↦ hiso g⁻¹ z _ _
+  have hbase : MDifferentiable IB IB fun z : B ↦ g⁻¹ • z := Φ.mdifferentiable_inv_smul (hΦ g)
+  have hbase' : MDifferentiable IB IB fun z : B ↦ g⁻¹⁻¹ • z := by
+    simpa only [inv_inv] using Φ.mdifferentiable_inv_smul (hΦ g⁻¹)
+  have hf : MDiffAt (fun z ↦ inner ℝ (σ z) (τ z)) (g⁻¹⁻¹ • g⁻¹ • y) := by
+    rw [inv_inv, smul_inv_smul]
+    exact hσ.inner_bundle hτ
+  -- The chain rule: moving back and then forward is the identity.
+  have hchain : mvfderiv IB (fun z ↦ inner ℝ (σ' z) (τ' z)) (g⁻¹ • y) w =
+      mvfderiv IB (fun z ↦ inner ℝ (σ z) (τ z)) y (X y) := by
+    have hcomp : ((fun z ↦ inner ℝ (σ z) (τ z)) ∘ fun z : B ↦ g⁻¹⁻¹ • z) ∘
+        (fun z : B ↦ g⁻¹ • z) = fun z ↦ inner ℝ (σ z) (τ z) :=
+      funext fun z ↦ by rw [Function.comp_apply, Function.comp_apply, inv_inv, smul_inv_smul]
+    rw [hinner, ← mvfderiv_comp_apply y (hf.comp _ (hbase' _)) (hbase y), hcomp]
+  -- `τ` is `τ'` moved forward by `g`, and `Φ g y` is an isometry.
+  have hτy : τ y = Φ g y (τ' (g⁻¹ • y)) := (Φ.map_map_inv g τ y).symm
+  have hσy : σ y = Φ g y (σ' (g⁻¹ • y)) := (Φ.map_map_inv g σ y).symm
+  beta_reduce at key ⊢
+  rw [← hchain, key, mapCovariantDerivative_apply, mapCovariantDerivative_apply, hτy, hσy, hiso,
+    hiso]
+
+end MovedMetric
 
 end LinearBundleAction
 

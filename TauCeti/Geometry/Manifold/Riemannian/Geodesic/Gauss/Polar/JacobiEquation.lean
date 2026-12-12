@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Riccardo Brasca
 -/
 module
 
@@ -25,7 +25,9 @@ where `K` is the Gaussian curvature. No curvature hypothesis is made. In geodesi
 coordinates `F(r, θ) = exp_p (r e(θ))`, with `e(θ)` the unit circle in angular arclength and
 `w = e′(θ)`, this is the equation `j_rr + (K ∘ F) j = 0` for the coefficient `j` of
 `F*g = dr² + j² dθ²`. Inside a normal domain, `j(r) ≠ 0` for `r ≠ 0` and `w ≠ 0`
-(`TauCeti.Manifold.IsNormalDomain.polarJacobian_pos`).
+(`TauCeti.Manifold.IsNormalDomain.polarJacobian_pos`). Integrating the scalar equation starts
+from the right limit `j_r(0+) = ‖w‖` and gives the radial curvature term used in differentiating
+geodesic circle length.
 
 ## Main results
 
@@ -33,6 +35,9 @@ coordinates `F(r, θ) = exp_p (r e(θ))`, with `e(θ)` the unit circle in angula
   `K` the sectional curvature of the plane spanned by the angular and radial velocities.
 * `TauCeti.Manifold.deriv_deriv_polarJacobian_add_scalarCurvature_div_two_mul`: the same equation
   with `K` written as half the scalar curvature, a function of the point alone.
+* `IsNormalDomain.deriv_polarJacobian_eq_norm_sub_integral_scalarCurvature_div_two_mul`:
+  the derivative at a positive radius equals the initial angular speed minus the radial
+  curvature integral.
 
 ## References
 
@@ -44,7 +49,7 @@ coordinates `F(r, θ) = exp_p (r e(θ))`, with `e(θ)` the unit circle in angula
 
 public noncomputable section
 
-open Bundle CovariantDerivative Filter Manifold Set
+open Bundle CovariantDerivative Filter Manifold MeasureTheory Set
 open scoped ContDiff Manifold Topology InnerProductSpace
 
 namespace TauCeti.Manifold
@@ -133,5 +138,64 @@ theorem deriv_deriv_polarJacobian_add_scalarCurvature_div_two_mul
     (mem_geodesicInterval_iff_smul_mem_expDomain.mpr hmem) hj hdim
     (hvel ▸ hunit) (hvel ▸ hn) (hvel ▸ hdn)
   simpa only [← polarJacobian_eq_norm] using hODE
+
+/-- In a normal domain on a surface, the radial derivative of the polar Jacobian at a positive
+radius is its initial angular speed minus the radial integral of Gaussian curvature times the
+Jacobian. -/
+theorem IsNormalDomain.deriv_polarJacobian_eq_norm_sub_integral_scalarCurvature_div_two_mul
+    {V : Set (TangentSpace I p)} (h : IsNormalDomain I M p V)
+    {r : ℝ} (hr : 0 < r) (hmem : r • v ∈ V) (hv : ‖v‖ = 1) (hvw : ⟪v, w⟫_ℝ = 0)
+    (hdim : Module.finrank ℝ E = 2) :
+    deriv (polarJacobian (I := I) p v w) r = ‖w‖ -
+      ∫ t in 0..r, ((leviCivitaConnection I M).scalarCurvature
+        (riemannianExp I M p (t • v)) / 2) * polarJacobian (I := I) p v w t := by
+  let : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+  rcases eq_or_ne w 0 with rfl | hw
+  · have hj : polarJacobian (I := I) p v 0 = 0 := by
+      ext t
+      rw [Pi.zero_apply, polarJacobian_eq_norm, smul_zero]
+      exact (congrArg norm (map_zero _)).trans norm_zero
+    simp [hj]
+  have hseg := h.smul_mem_Icc_of_smul_mem hr hmem
+  let j := polarJacobian (I := I) p v w
+  let K (t : ℝ) := (leviCivitaConnection I M).scalarCurvature
+    (riemannianExp I M p (t • v)) / 2
+  have hγ : ContinuousOn (fun t : ℝ ↦ riemannianExp I M p (t • v)) (Icc (0 : ℝ) r) :=
+    (contMDiffOn_riemannianExp p).continuousOn.comp
+      (continuous_id.smul continuous_const).continuousOn
+      (fun t ht ↦ h.subset_expDomain (hseg t ht))
+  have hK : ContinuousOn K (Icc (0 : ℝ) r) :=
+    ((leviCivitaConnection I M).continuous_scalarCurvature.div_const 2).comp_continuousOn hγ
+  have hq : ContinuousOn (fun t : ℝ ↦
+      ‖mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (t • v) w‖)
+      (Icc (0 : ℝ) r) :=
+    h.contDiffOn_norm_angular_riemannianExp.continuousOn.comp
+      (continuous_id.smul continuous_const).continuousOn hseg
+  have hj : ContinuousOn j (Icc (0 : ℝ) r) :=
+    (continuous_abs.continuousOn.mul hq).congr
+      (fun t _ ↦ polarJacobian_eq_abs_mul p v w t)
+  have hΩ : IsOpen {t : ℝ | 0 < t ∧ t • v ∈ V} :=
+    isOpen_Ioi.inter (h.isOpen.preimage (continuous_id.smul continuous_const))
+  have hj' (t : ℝ) (ht : t ∈ Ioc (0 : ℝ) r) : ContDiffAt ℝ 1 (deriv j) t :=
+    (h.contDiffOn_polarJacobian.contDiffAt
+      (hΩ.mem_nhds ⟨ht.1, hseg t ⟨ht.1.le, ht.2⟩⟩)).derivWithin (by simp)
+  have hd (t : ℝ) (ht : t ∈ Ioo (0 : ℝ) r) : HasDerivAt (deriv j) (-(K t * j t)) t := by
+    apply ((hj' t ⟨ht.1, ht.2.le⟩).differentiableAt one_ne_zero).hasDerivAt.congr_deriv
+    have heq : deriv (deriv j) t + K t * j t = 0 := by
+      simpa only [j, K] using deriv_deriv_polarJacobian_add_scalarCurvature_div_two_mul
+        (h.subset_expDomain (hseg t ⟨ht.1.le, ht.2.le⟩))
+        (ne_of_gt (h.polarJacobian_pos ht.1.ne' hw (hseg t ⟨ht.1.le, ht.2.le⟩)))
+        hv hvw hdim
+    linarith only [heq]
+  have hKi : IntervalIntegrable (fun t ↦ K t * j t) volume 0 r :=
+    (show ContinuousOn (fun t ↦ K t * j t) (uIcc (0 : ℝ) r) by
+      simpa only [uIcc_of_le hr.le] using hK.fun_mul hj).intervalIntegrable
+  have hlim₀ : Tendsto (deriv j) (𝓝[>] 0) (𝓝 ‖w‖) := tendsto_deriv_polarJacobian_zero p v w
+  have hlimr : Tendsto (deriv j) (𝓝[<] r) (𝓝 (deriv j r)) :=
+    (hj' r ⟨hr, le_rfl⟩).continuousAt.continuousWithinAt
+  have hint := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_tendsto hr hd hKi.neg hlim₀ hlimr
+  rw [intervalIntegral.integral_neg] at hint
+  linarith only [hint]
 
 end TauCeti.Manifold

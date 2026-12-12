@@ -7,9 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Degree
+import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Hom
 
 /-!
-# Degrees of direct sums of twisting sheaves on the projective line
+# Degrees and splitting types of direct sums of twisting sheaves on the projective line
 
 On the projective line `ℙ¹_k` over a field `k`, the direct sum `𝒪(a) ⊕ 𝒪(b)` of two twisting
 sheaves is a vector bundle of rank two of degree `a + b`
@@ -19,6 +20,8 @@ sheaves is a vector bundle of rank two of degree `a + b`
 The cohomology of every finite locally free sheaf on `ℙ¹_k` is finite-dimensional in degrees `0`
 and `1`, so this is an instance of the additivity of the degree under direct sums,
 `FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_biprod`, combined with `deg 𝒪(n) = n`.
+The total degree and the largest twist with a nonzero morphism into the sum determine the two
+summand degrees up to order.
 
 ## References
 
@@ -27,7 +30,8 @@ and `1`, so this is an instance of the additivity of the degree under direct sum
 
 public section
 
-open CategoryTheory AlgebraicGeometry TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank
+open CategoryTheory Limits AlgebraicGeometry
+open TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank
 
 namespace TauCeti.AlgebraicGeometry.projectiveLine
 
@@ -36,8 +40,9 @@ universe u
 variable (k : Type u) [Field k]
 
 local notation "𝒜" => SymmetricAlgebra.homogeneousSubmodule k (Fin 2 → k)
+local notation "𝒪(" n ")" => Proj.twistingSheaf 𝒜 n
 local notation "ℒ" => fun n : ℤ ↦
-  (ObjectProperty.FullSubcategory.mk (Proj.twistingSheaf 𝒜 n) inferInstance :
+  (ObjectProperty.FullSubcategory.mk (𝒪(n)) inferInstance :
     InvertibleSheaf (projectiveLine k))
 
 local instance {r : ℕ} (E : FiniteLocallyFreeSheaf.FixedRank (projectiveLine k) r) :
@@ -56,5 +61,28 @@ theorem vectorBundleDegree_biprod_twistingSheaf (a b : ℤ) :
       ((InvertibleSheaf.toFixedRankOne _).obj (ℒ b))) = a + b := by
   rw [vectorBundleDegree_biprod, vectorBundleDegree_toFixedRankOne_obj,
     vectorBundleDegree_toFixedRankOne_obj, eulerDegree_twistingSheaf, eulerDegree_twistingSheaf]
+
+/-- **Uniqueness of the splitting type on `ℙ¹_k`.** For `b ≤ a` and `b' ≤ a'`, the sums
+`𝒪(a) ⊞ 𝒪(b)` and `𝒪(a') ⊞ 𝒪(b')` of twisting sheaves on the projective line are isomorphic
+exactly when `a = a'` and `b = b'`. -/
+@[simp]
+theorem nonempty_iso_biprod_twistingSheaf_iff {a b a' b' : ℤ} (hba : b ≤ a) (hba' : b' ≤ a') :
+    Nonempty (𝒪(a) ⊞ 𝒪(b) ≅ 𝒪(a') ⊞ 𝒪(b')) ↔ a = a' ∧ b = b' := by
+  refine ⟨fun ⟨e⟩ ↦ ?_, fun ⟨ha, hb⟩ ↦ ha ▸ hb ▸ ⟨Iso.refl _⟩⟩
+  have hmax (n : ℤ) : n ≤ a ↔ n ≤ a' := by
+    simpa only [nontrivial_hom_biprod_twistingSheaf_iff, max_eq_left hba, max_eq_left hba'] using
+      ((Iso.refl (𝒪(n))).homCongr e).nontrivial_congr
+  have ha : a = a' := le_antisymm ((hmax a).mp le_rfl) ((hmax a').mpr le_rfl)
+  let E (c d : ℤ) := ((InvertibleSheaf.toFixedRankOne _).obj (ℒ c)).biprod
+    ((InvertibleSheaf.toFixedRankOne _).obj (ℒ d))
+  have hobj (c : ℤ) : ((InvertibleSheaf.toFixedRankOne _).obj (ℒ c)).obj.obj = 𝒪(c) := by simp
+  let iso (c d : ℤ) : (E c d).obj.obj ≅ 𝒪(c) ⊞ 𝒪(d) :=
+    FiniteLocallyFreeSheaf.FixedRank.biprodObjIso _ _ ≪≫
+      biprod.mapIso (eqToIso (hobj c)) (eqToIso (hobj d))
+  have hdeg : FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree k (E a b) =
+      FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree k (E a' b') :=
+    FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_congr k (iso a b ≪≫ e ≪≫ (iso a' b').symm)
+  rw [vectorBundleDegree_biprod_twistingSheaf, vectorBundleDegree_biprod_twistingSheaf] at hdeg
+  exact ⟨ha, by omega⟩
 
 end TauCeti.AlgebraicGeometry.projectiveLine

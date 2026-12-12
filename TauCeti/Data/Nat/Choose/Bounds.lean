@@ -23,7 +23,8 @@ at most `d`. Bounding each binomial coefficient by `2 ^ d` and each power by `ma
 the coarse bound `(d + 1) 2 ^ d max(1, A) ^ d`.
 
 The multichoose number `n.multichoose k`, counting multisets of size `k` from `n` elements (and
-hence degree-`k` monomials in `n` variables), is bounded by `n ^ k`.
+hence degree-`k` monomials in `n` variables), is bounded by `n ^ k`, and also by
+`(k + 1) ^ (n - 1)`, which is polynomial in the degree for a fixed number of variables.
 
 The sum `∑ₖ m (m - 1) ⋯ (m - k + 1) · A ^ (m - k)` collects the coefficients of the iterated
 derivatives `(d/dX)ᵏ X^m = m (m - 1) ⋯ (m - k + 1) X^(m - k)` evaluated at `A`. Since
@@ -32,18 +33,27 @@ In the same way `k! ≤ choose m k · m ^ k` for `k ≤ m` bounds the factorial-
 `∑_{k ≤ m} k! · A ^ k`, which collects the factors `k!` relating the iterated derivatives of a
 polynomial of degree `m` to its Hasse derivatives, by `(1 + m A) ^ m`.
 
+Each term of the binomial expansion satisfies `(m+n choose m) uᵐ vⁿ ≤ (u+v)^(m+n)`
+for nonnegative `u` and `v`.
+
 ## Main results
 
+* `TauCeti.choose_mul_pow_mul_pow_le_add_pow`: the single-term binomial bound
+  `(m+n choose m) uᵐ vⁿ ≤ (u+v)^(m+n)` for `u, v ≥ 0`.
 * `Nat.add_two_le_add_choose`: `n + 2 ≤ C(n + d, d)` for `d ≥ 2` and `n ≥ 1`, so there are at
   least `n + 2` monomials of degree `d` in `n + 1` variables.
 * `Nat.mul_succ_div_two_add_one_le_two_pow`: `n (n + 1) / 2 + 1 ≤ 2 ^ n`.
 * `Nat.sum_Icc_choose_mul_pow_le`: `∑_{j = k}^{d} choose j k · A ^ (j - k) ≤
   (d + 1) 2 ^ d max(1, A) ^ d` for `0 ≤ A` in a linearly ordered semiring.
 * `Nat.multichoose_le_pow`: `n.multichoose k ≤ n ^ k`.
+* `Nat.multichoose_le_add_one_pow`: `n.multichoose k ≤ (k + 1) ^ (n - 1)`.
 * `Nat.sum_range_descFactorial_mul_pow_le`: `∑_{k < N} m.descFactorial k · A ^ (m - k) ≤
   (m + A) ^ m` for `0 ≤ A` in an ordered commutative semiring.
 * `Nat.sum_range_factorial_mul_pow_le`: `∑_{k ≤ m} k! · A ^ k ≤ (1 + m A) ^ m` for `0 ≤ A` in an
   ordered commutative semiring.
+* `Nat.sum_range_choose_mul_descFactorial_mul_pow_mul_pow_le`: the Leibniz coefficient sum
+  `∑_{k ≤ m} C(m, k) n.descFactorial k · A ^ (n - k) · B ^ (m - k) ≤ (1 + B) ^ m (m + A) ^ n` for
+  `0 ≤ A` and `0 ≤ B`, bounding the iterated derivatives of `z ^ n e ^ (w z)`.
 * `Nat.pow_mul_sum_range_choose_mul_mul`: weighting the terms of a binomial sum
   `∑_{i ≤ n} C(n, i) aᵢ bₙ₋ᵢ` by the powers of `h` matching their indices, as in the Leibniz rule
   in scaled units.
@@ -80,6 +90,22 @@ theorem Nat.mul_succ_div_two_add_one_le_two_pow (n : ℕ) : n * (n + 1) / 2 + 1 
     rw [hsucc, pow_succ]
     omega
 
+namespace TauCeti
+
+/-- A single term of the binomial expansion: `(m+n choose m) uᵐ vⁿ ≤ (u + v)^(m+n)` for
+`u, v ≥ 0`. -/
+theorem choose_mul_pow_mul_pow_le_add_pow {R : Type*} [CommSemiring R] [PartialOrder R]
+    [IsOrderedRing R] {u v : R} (hu : 0 ≤ u) (hv : 0 ≤ v) (m n : ℕ) :
+    ((m + n).choose m : R) * u ^ m * v ^ n ≤ (u + v) ^ (m + n) := by
+  rw [add_pow]
+  refine le_of_eq_of_le ?_ (Finset.single_le_sum
+    (f := fun k => u ^ k * v ^ (m + n - k) * ((m + n).choose k : R))
+    (fun k _ => by positivity) (Finset.mem_range.2 (by omega : m < m + n + 1)))
+  rw [Nat.add_sub_cancel_left]
+  ring
+
+end TauCeti
+
 /-- The binomial-weighted power sum `∑_{j = k}^{d} choose j k · A ^ (j - k)` is at most
 `(d + 1) 2 ^ d max(1, A) ^ d` when `0 ≤ A`. -/
 theorem Nat.sum_Icc_choose_mul_pow_le {α : Type*} [Semiring α] [LinearOrder α]
@@ -113,6 +139,15 @@ theorem Nat.multichoose_le_pow : ∀ n k : ℕ, n.multichoose k ≤ n ^ k
           rw [pow_succ']
           exact Nat.add_le_add_right (Nat.mul_le_mul_left n (Nat.pow_le_pow_left n.le_succ k)) _
       _ = (n + 1) ^ (k + 1) := by rw [← Nat.succ_mul, pow_succ']
+
+/-- There are at most `(k + 1) ^ (n - 1)` multisets of size `k` drawn from `n` elements:
+`n.multichoose k ≤ (k + 1) ^ (n - 1)`. -/
+theorem Nat.multichoose_le_add_one_pow (n k : ℕ) : n.multichoose k ≤ (k + 1) ^ (n - 1) := by
+  cases n with
+  | zero => cases k <;> simp
+  | succ j =>
+    rw [Nat.multichoose_eq, Nat.succ_add_sub_one, Nat.add_comm j k, Nat.choose_symm_add]
+    exact Nat.choose_add_le_add_one_pow k j
 
 /-- The comparison behind both factorial-type power-sum bounds: if `c k ≤ choose m k · m ^ k` for
 `k ≤ m`, then `∑_{k ≤ m} c k · X ^ k · Y ^ (m - k) ≤ (m X + Y) ^ m` for `0 ≤ X, Y`, by the
@@ -154,6 +189,46 @@ theorem Nat.sum_range_factorial_mul_pow_le {α : Type*} [CommSemiring α] [Parti
   simpa only [one_pow, mul_one] using Nat.sum_range_mul_pow_mul_pow_le m
     (fun k hk ↦ (Nat.factorial_le_pow k).trans ((Nat.pow_le_pow_left hk k).trans
       (Nat.le_mul_of_pos_left _ (Nat.choose_pos hk)))) hA zero_le_one
+
+/-- The coefficient sum of the Leibniz rule for the `m`-th derivative of `z ^ n e ^ (w z)`:
+`∑_{k ≤ m} C(m, k) n (n - 1) ⋯ (n - k + 1) · A ^ (n - k) · B ^ (m - k) ≤ (1 + B) ^ m (m + A) ^ n`
+for `0 ≤ A` and `0 ≤ B`. Here `C(m, k) n (n - 1) ⋯ (n - k + 1) = C(n, k) m (m - 1) ⋯ (m - k + 1)
+≤ C(n, k) m ^ k`, the terms with `k > n` vanish, and the binomial theorem sums the rest. -/
+theorem Nat.sum_range_choose_mul_descFactorial_mul_pow_mul_pow_le {α : Type*} [CommSemiring α]
+    [PartialOrder α] [IsOrderedRing α] (m n : ℕ) {A B : α} (hA : 0 ≤ A) (hB : 0 ≤ B) :
+    ∑ k ∈ range (m + 1), (m.choose k * n.descFactorial k : α) * A ^ (n - k) * B ^ (m - k) ≤
+      (1 + B) ^ m * (m + A) ^ n := by
+  have hB1 : 1 ≤ 1 + B := le_add_of_nonneg_right hB
+  -- Bound the terms with `k ≤ m` by `(1 + B) ^ m` times the binomial terms of `(m + A) ^ n`.
+  have hterm (k : ℕ) :
+      (m.choose k * n.descFactorial k : α) * A ^ (n - k) * B ^ (m - k) ≤
+        (1 + B) ^ m * ((m : α) ^ k * A ^ (n - k) * n.choose k) := by
+    have hc : m.choose k * n.descFactorial k ≤ n.choose k * m ^ k :=
+      calc m.choose k * n.descFactorial k = n.choose k * m.descFactorial k := by
+            rw [Nat.descFactorial_eq_factorial_mul_choose,
+              Nat.descFactorial_eq_factorial_mul_choose]
+            ring
+        _ ≤ n.choose k * m ^ k := Nat.mul_le_mul_left _ (m.descFactorial_le_pow k)
+    have hc' : (m.choose k * n.descFactorial k : α) ≤ (n.choose k * m ^ k : ℕ) := by
+      simpa only [Nat.cast_mul] using Nat.mono_cast (α := α) hc
+    have hBm : B ^ (m - k) ≤ (1 + B) ^ m :=
+      (pow_le_pow_left₀ hB (le_add_of_nonneg_left zero_le_one) _).trans
+        (pow_le_pow_right₀ hB1 (Nat.sub_le m k))
+    calc (m.choose k * n.descFactorial k : α) * A ^ (n - k) * B ^ (m - k)
+        ≤ (n.choose k * m ^ k : ℕ) * A ^ (n - k) * (1 + B) ^ m := by gcongr
+      _ = _ := by push_cast; ring
+  -- The binomial terms of `(m + A) ^ n` with `k > n` vanish.
+  have hsum : ∑ k ∈ range (m + 1), (m : α) ^ k * A ^ (n - k) * n.choose k ≤ (m + A) ^ n := by
+    rw [add_pow]
+    rcases le_total (m + 1) (n + 1) with h | h
+    · exact sum_le_sum_of_subset_of_nonneg (range_subset_range.2 h) fun _ _ _ ↦ by positivity
+    · refine (sum_subset (range_subset_range.2 h) fun k _ hk ↦ ?_).ge
+      rw [Nat.choose_eq_zero_of_lt (by simpa using hk), Nat.cast_zero, mul_zero]
+  calc _ ≤ ∑ k ∈ range (m + 1), (1 + B) ^ m * ((m : α) ^ k * A ^ (n - k) * n.choose k) :=
+        sum_le_sum fun k _ ↦ hterm k
+    _ = (1 + B) ^ m * ∑ k ∈ range (m + 1), (m : α) ^ k * A ^ (n - k) * n.choose k := by
+        rw [mul_sum]
+    _ ≤ _ := mul_le_mul_of_nonneg_left hsum (pow_nonneg (zero_le_one.trans hB1) _)
 
 /-- Weighting the terms of a binomial sum by the powers of `h` matching their indices:
 `hⁿ ∑_{i ≤ n} C(n, i) aᵢ bₙ₋ᵢ = ∑_{i ≤ n} C(n, i) (hⁱ aᵢ) (hⁿ⁻ⁱ bₙ₋ᵢ)`. -/

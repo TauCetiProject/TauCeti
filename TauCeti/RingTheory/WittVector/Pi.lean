@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.WittVector.Basic
 
+import TauCeti.RingTheory.WittVector.MapEquiv
+
 /-!
 # Witt vectors of products
 
@@ -17,11 +19,14 @@ the `n`-th Witt coordinate of a family is the family of `n`-th Witt coordinates.
 ## Main definitions
 
 * `WittVector.piEquiv`: `WittVector p (∀ i, R i) ≃+* ∀ i, WittVector p (R i)`.
+* `WittVector.prodEquiv`: `WittVector p (A × B) ≃+* WittVector p A × WittVector p B`.
 
 ## Main results
 
 * `WittVector.coeff_piEquiv_apply`, `WittVector.coeff_piEquiv_symm`: Witt coordinates under
   `WittVector.piEquiv`.
+* `WittVector.bijective_prod_map`: if `x ↦ (f₁ x, f₂ x)` is bijective, then
+  `x ↦ (WittVector.map f₁ x, WittVector.map f₂ x)` is bijective.
 -/
 
 public section
@@ -56,5 +61,50 @@ theorem coeff_piEquiv_apply (x : WittVector p (∀ i, R i)) (i : ι) (n : ℕ) :
 theorem coeff_piEquiv_symm (y : ∀ i, WittVector p (R i)) (n : ℕ) :
     ((piEquiv p).symm y).coeff n = fun i ↦ (y i).coeff n :=
   funext fun i ↦ by rw [← coeff_piEquiv_apply, RingEquiv.apply_symm_apply]
+
+/-- **Witt vectors commute with binary products**: `W(A × B) ≃+* W(A) × W(B)`, by the Witt vectors
+of the two projections. -/
+noncomputable def prodEquiv (p : ℕ) [Fact p.Prime] {A B : Type*} [CommRing A] [CommRing B] :
+    WittVector p (A × B) ≃+* WittVector p A × WittVector p B :=
+  RingEquiv.ofBijective ((map (RingHom.fst A B)).prod (map (RingHom.snd A B))) <| by
+    refine ⟨fun x y hxy ↦ ext fun n ↦ Prod.ext ?_ ?_, fun q ↦
+      ⟨mk p fun n ↦ (q.1.coeff n, q.2.coeff n),
+        by refine Prod.ext ?_ ?_ <;> (ext n; simp [map_coeff])⟩⟩
+    · simpa [map_coeff] using congrArg (fun w ↦ w.coeff n) (congrArg Prod.fst hxy)
+    · simpa [map_coeff] using congrArg (fun w ↦ w.coeff n) (congrArg Prod.snd hxy)
+
+@[simp]
+theorem prodEquiv_apply {p : ℕ} [Fact p.Prime] {A B : Type*} [CommRing A] [CommRing B]
+    (x : WittVector p (A × B)) :
+    prodEquiv p x = (map (RingHom.fst A B) x, map (RingHom.snd A B) x) :=
+  (rfl)
+
+@[simp]
+theorem coeff_prodEquiv_symm {p : ℕ} [Fact p.Prime] {A B : Type*} [CommRing A] [CommRing B]
+    (q : WittVector p A × WittVector p B) (n : ℕ) :
+    ((prodEquiv p).symm q).coeff n = (q.1.coeff n, q.2.coeff n) := by
+  have h1 := congrArg (fun w ↦ w.coeff n) (congrArg Prod.fst ((prodEquiv p).apply_symm_apply q))
+  have h2 := congrArg (fun w ↦ w.coeff n) (congrArg Prod.snd ((prodEquiv p).apply_symm_apply q))
+  rw [prodEquiv_apply, map_coeff] at h1 h2
+  exact Prod.ext h1 h2
+
+/-- If two ring homomorphisms `f₁ : A →+* B₁` and `f₂ : A →+* B₂` identify `A` with `B₁ × B₂`,
+then `WittVector.map f₁` and `WittVector.map f₂` identify `WittVector p A` with
+`WittVector p B₁ × WittVector p B₂`. -/
+theorem bijective_prod_map {p : ℕ} [Fact p.Prime] {A B₁ B₂ : Type*} [CommRing A] [CommRing B₁]
+    [CommRing B₂] (f₁ : A →+* B₁) (f₂ : A →+* B₂)
+    (h : Function.Bijective fun x : A ↦ (f₁ x, f₂ x)) :
+    Function.Bijective fun x : WittVector p A ↦ (map f₁ x, map f₂ x) := by
+  have h' : Function.Bijective (f₁.prod f₂) := h
+  let e : A ≃+* B₁ × B₂ := RingEquiv.ofBijective (f₁.prod f₂) h'
+  have hcomp : (fun x : WittVector p A ↦ (map f₁ x, map f₂ x)) =
+      (prodEquiv p) ∘ mapEquiv e := funext fun x ↦ by
+    simp only [Function.comp_apply, prodEquiv_apply, mapEquiv_apply, ← RingHom.comp_apply,
+      ← map_comp]
+    exact Prod.ext
+      (congrArg (fun g ↦ map g x) (RingHom.fst_comp_prod f₁ f₂).symm)
+      (congrArg (fun g ↦ map g x) (RingHom.snd_comp_prod f₁ f₂).symm)
+  rw [hcomp]
+  exact (prodEquiv p).bijective.comp (mapEquiv e).bijective
 
 end WittVector

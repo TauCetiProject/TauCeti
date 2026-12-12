@@ -78,7 +78,7 @@ example : (integerWalk p).IsTransient 0 ∧ (integerWalk p).Invariant Measure.co
 
 -- The walk returns to its starting state with probability `1 - |p - q| = 2/3`.
 example : markovChainLaw (Measure.dirac 0) (integerWalk p)
-    {ω | hittingAfter (fun n ω => ω n) {0} 1 ω ≠ ⊤} = 2 / 3 := by
+    {ω | Function.hittingAfter ω {0} 1 ≠ ⊤} = 2 / 3 := by
   rw [integerWalk_markovChainLaw_dirac_setOf_hittingAfter_one_ne_top, hp]
   norm_num [ENNReal.ofReal_div_of_pos]
 
@@ -103,7 +103,8 @@ example : ∑' n : ℕ, (n.centralBinom : ℝ≥0∞) * ((2 / 9 : ℝ≥0) : ℝ
 -- So the walk started at `0` visits `0` three times on average, counting time zero, which is
 -- `1 / (1 - ρ)` for the return probability `ρ = 2/3`.
 example : ∑' n : ℕ, (integerWalk p ^ n) 0 {0} = 3 := by
-  rw [integerWalk_tsum_pow_apply_self_eq_inv, hp, show |2 * (2 / 3 : ℝ) - 1| = 3⁻¹ by norm_num]
+  have hdrift : |2 * (2 / 3 : ℝ) - 1| = 3⁻¹ := by norm_num
+  rw [integerWalk_tsum_pow_apply_self_eq_inv, hp, hdrift]
   simp
 
 -- From any initial law, almost every realization of the walk visits each integer finitely

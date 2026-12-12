@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RamificationInertia.Inertia
-public import TauCeti.NumberTheory.NumberField.FinitePlace.PadicEmbedding
+public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 import Mathlib.NumberTheory.Padics.RingHoms
 import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 import TauCeti.Analysis.Normed.Ring.Ultra

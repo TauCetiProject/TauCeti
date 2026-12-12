@@ -92,3 +92,19 @@ theorem mem_of_sum_mul_eq_one_left (H : S) (s : Finset ι) (u a : ι → R) {f :
     exact mul_mem (hu i hi) (hf i hi)
 
 end NonUnitalSubsemiringClass
+
+namespace RingHom
+
+/-- If `ι u * ι p = 1` with `u ∈ S` and `ι p ^ m * b = ι w` with `w ∈ S`, then `b` lifts to `S`.
+
+Adapted and generalized from `New.Lift.Chart.IsChartOf.exists_mem_bicommutant_of_fixed` in
+`src/Lib/PadicHodge/Kisin/PeriodMatrixBasis.lean` in `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem exists_mem_subsemiring_of_pow_mul_eq {A B : Type*} [Semiring A] [Semiring B]
+    (ι : A →+* B) {S : Subsemiring A} {p u w : A} {b : B} {m : ℕ} (hu : u ∈ S) (hw : w ∈ S)
+    (hup : ι u * ι p = 1) (hb : ι p ^ m * b = ι w) : ∃ s ∈ S, ι s = b :=
+  ⟨u ^ m * w, S.mul_mem (S.pow_mem hu m) hw, by
+    rw [map_mul, map_pow, ← hb, ← mul_assoc, pow_mul_pow_eq_one m hup, one_mul]⟩
+
+end RingHom

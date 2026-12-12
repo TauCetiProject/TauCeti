@@ -27,6 +27,8 @@ determinant `det (A * Aᵀ)` of the rows of a matrix `A`.
   `M` is symmetric.
 * `TauCeti.reflect_vecMul_dotProduct_self`: reflection in a vector of norm two preserves the value
   `(v ᵥ* M) ⬝ᵥ v` of the form at every vector.
+* `TauCeti.reflect_dotProduct_self`: reflection in a vector of norm two preserves the squared
+  length `v ⬝ᵥ v` for the standard dot product.
 * `Matrix.det_mul_transpose_mul_left`: the Gram determinant of `B * A` is `det B ^ 2` times that
   of `A`.
 * `Matrix.det_mul_transpose_ne_zero_iff`: over a linearly ordered commutative ring, the Gram
@@ -60,6 +62,15 @@ theorem reflect_vecMul_dotProduct_self (hM : M.IsSymm) {u : n → R} (hu : (u �
     ((v - ((v ᵥ* M) ⬝ᵥ u) • u) ᵥ* M) ⬝ᵥ (v - ((v ᵥ* M) ⬝ᵥ u) • u) = (v ᵥ* M) ⬝ᵥ v := by
   simp only [sub_vecMul, smul_vecMul, sub_dotProduct, dotProduct_sub, smul_dotProduct,
     dotProduct_smul, smul_eq_mul, hu, vecMul_dotProduct_comm hM u v]
+  ring
+
+/-- **Reflection in a vector of norm two preserves the squared length.** For a vector `u` with
+`u ⬝ᵥ u = 2`, reflection in `u` preserves the standard dot product `v ⬝ᵥ v` of every vector `v`;
+this is `TauCeti.reflect_vecMul_dotProduct_self` for the identity matrix. -/
+theorem reflect_dotProduct_self {u : n → R} (hu : u ⬝ᵥ u = 2) (v : n → R) :
+    (v - (v ⬝ᵥ u) • u) ⬝ᵥ (v - (v ⬝ᵥ u) • u) = v ⬝ᵥ v := by
+  simp only [sub_dotProduct, dotProduct_sub, smul_dotProduct, dotProduct_smul, smul_eq_mul, hu,
+    dotProduct_comm u v]
   ring
 
 end TauCeti

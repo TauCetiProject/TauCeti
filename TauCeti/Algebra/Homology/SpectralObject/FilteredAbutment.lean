@@ -20,7 +20,11 @@ in the first coordinate of the spectral sequence.
 
 `filteredAbutmentFunctor n` takes a spectral object to this filtered object in degree `n`.
 `EInftyIsoGr` identifies `EInfty (n - p) n` with its graded piece in degree `p`, through
-`EInftyIsoCokernel`. Convergence bounds in degree `n` make the filtration finite.
+`EInftyIsoCokernel`, naturally in morphisms of spectral objects
+(`CategoryTheory.Abelian.SpectralObject.EInftyIsoGr_hom_naturality`), so that the passage from
+`gr^p H^n` to the cokernel `F_{n-p+1} H^n / F_{n-p} H^n` is natural too
+(`CategoryTheory.Abelian.SpectralObject.EInftyIsoGr_inv_comp_EInftyIsoCokernel_hom_naturality`).
+Convergence bounds in degree `n` make the filtration finite.
 
 For the image filtration in exact-couple notation, see G. O. Helle and J. Rognes,
 *Boardman's whole-plane obstruction group for Cartan–Eilenberg systems*, Definition 3.6.
@@ -139,6 +143,19 @@ lemma EInftyIsoGr_hom_naturality (φ : X ⟶ Y) (n p : ℤ) :
     ← opcyclesMapOfHom_opcyclesToE_assoc, opcyclesToE_EInftyIsoGr_hom,
     opcyclesToE_EInftyIsoGr_hom_assoc]
   exact ((FilteredObject.grShortComplex p).map ((filteredAbutmentFunctor n).map φ)).comm₂₃
+
+/-- The passage from the graded piece `gr^p H^n` of the filtered abutment to the cokernel
+`F_{n-p+1} H^n / F_{n-p} H^n` through `EInfty (n - p) n` intertwines the maps induced by a
+morphism of spectral objects. -/
+@[reassoc]
+lemma EInftyIsoGr_inv_comp_EInftyIsoCokernel_hom_naturality (φ : X ⟶ Y) (n p : ℤ) :
+    (FilteredObject.gr p).map ((filteredAbutmentFunctor n).map φ) ≫ (Y.EInftyIsoGr n p).inv ≫
+        (Y.EInftyIsoCokernel (n - p) n).hom =
+      (X.EInftyIsoGr n p).inv ≫ (X.EInftyIsoCokernel (n - p) n).hom ≫
+        abutmentGradedMap φ (n - p) n := by
+  rw [← EInftyIsoCokernel_hom_naturality, ← Category.assoc, ← Category.assoc]
+  congr 1
+  rw [Iso.comp_inv_eq, Category.assoc, EInftyIsoGr_hom_naturality, Iso.inv_hom_id_assoc]
 
 /-- Convergence bounds give a finite decreasing filtration of the abutment in degree `n`. -/
 lemma HasConvergenceBounds.isFinite_filteredAbutment {n a b : ℤ}

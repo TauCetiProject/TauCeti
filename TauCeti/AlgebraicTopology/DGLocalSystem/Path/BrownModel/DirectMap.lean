@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.DGLocalSystem.BaseChange
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Homology
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Map
-import TauCeti.AlgebraicTopology.DGLocalSystem.BaseChange
 -- The coefficient complexes are graded cochain complexes, and the fibration comparison to the
 -- chains on `E` a graded cochain map followed by the cubical identification; the homotopy of this
 -- file is built on that description, which stays hidden from consumers. The map of fibres of a
@@ -57,11 +57,31 @@ naturality of Brown's theorem in maps over `B`
 (`TauCeti.BrownModel.homologyMap_coefficientCochainComplexMap_fibrationHomologyIso_hom`) from maps
 over the identity of `B` to commutative squares over an arbitrary based map.
 
+The direct map with coefficients in an arbitrary DG local system `𝓕` on `(B', b')`
+(`TauCeti.RowFiniteContinuationCocycle.directMap`) goes from the twisted complex of `m_M` with
+coefficients in the pullback `φ^* 𝓕` to that of `m_N` with coefficients in `𝓕`: it identifies the
+first with the twisted complex of the image cocycle `C_*(Ωφ) ∘ m_M` with coefficients in `𝓕` and
+applies the continuation map of `ν`. It is natural in `𝓕`
+(`TauCeti.RowFiniteContinuationCocycle.coefficientCochainComplexMap_pullback_map_comp_directMap`),
+and the direct map of a square is the push-forward of coefficients along the map of fibres followed
+by the direct map with coefficients in `C_*(F'_{p'})`
+(`TauCeti.RowFiniteContinuationCocycle.fibrationDirectMap_eq_comp_directMap`).
+
+When the Moore loop map `Ωφ` is a weak homotopy equivalence, for instance when `φ` is one, the
+push-forward of `M` along `φ` is a Brown model at `b'` (`TauCeti.BrownModel.map`), and `ν` is a
+continuation cocycle compatible up to homotopy with the comparisons of two Brown models at `b'`. So
+`ν` is part of a homology of cocycles, and the direct map is a homotopy equivalence for every DG
+local system `𝓕` (`TauCeti.BrownModel.exists_homotopyEquiv_hom_eq_directMap`), in particular a
+quasi-isomorphism (`TauCeti.BrownModel.quasiIso_directMap`): homology with coefficients in DG
+local systems is invariant under weak homotopy equivalences of the base.
+
 ## Main definitions
 
 * `TauCeti.RowFiniteContinuationCocycle.fibrationDirectMap`: the direct map of a commutative square
   along a continuation cocycle, on the twisted complexes with coefficients in the DG local systems
   of the two vertical maps.
+* `TauCeti.RowFiniteContinuationCocycle.directMap`: the direct map along a continuation cocycle with
+  coefficients in a DG local system on the target and its pullback on the source.
 
 ## Main results
 
@@ -74,6 +94,9 @@ over the identity of `B` to commutative squares over an arbitrary based map.
   homology.
 * `TauCeti.BrownModel.homologyMap_fibrationDirectMap_fibrationHomologyIso_hom`: **direct maps
   correspond to maps of total spaces** under Brown's theorem.
+* `TauCeti.BrownModel.exists_homotopyEquiv_hom_eq_directMap`,
+  `TauCeti.BrownModel.quasiIso_directMap`: the direct map along a weak homotopy equivalence is a
+  homotopy equivalence, hence a quasi-isomorphism, for every DG local system.
 
 ## References
 
@@ -92,7 +115,7 @@ namespace TauCeti
 
 open MooreReplacement
 
-universe u
+universe u uM
 
 -- Instance search does not find the graded action of the loop chains at `b` on the restriction of
 -- scalars of `C_*(F'_{p'})` along `C_*(Ωφ)`: it fails to unify the general instance for restricted
@@ -278,6 +301,78 @@ private theorem fibrationDirectMap_eq_gradedCochainComplexHom
     rw [gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply]
     exact ν.fibrationDirectMap_f_apply h hsq n x
 
+/-- The **direct map** `φ_*` with coefficients in a DG local system `𝓕` on `(B', b')`, along a
+continuation cocycle `ν` from the image `C_*(Ωφ) ∘ mP` of a twisting cocycle over the loop chains
+at `b` to a twisting cocycle `mQ` over the loop chains at `b'`. It is the cochain map from the
+twisted complex of `mP` with coefficients in the pullback `φ^* 𝓕` to the twisted complex of `mQ`
+with coefficients in `𝓕`: the identification of the twisted complex of a restricted module with
+that of the image cocycle, followed by the continuation map of `ν`. For the DG local system of a
+map `p'`, the direct map of a commutative square is the push-forward of coefficients along the map
+of fibres followed by this map
+(`TauCeti.RowFiniteContinuationCocycle.fibrationDirectMap_eq_comp_directMap`). -/
+def directMap (ν : RowFiniteContinuationCocycle (mP.map (loopChainMap R φ hb)) mQ)
+    (𝓕 : DGLocalSystem.{uM} B' b' R) :
+    mP.coefficientCochainComplex ((DGLocalSystem.pullback R φ hb).obj 𝓕).isDGRightModule ⟶
+      mQ.coefficientCochainComplex 𝓕.isDGRightModule :=
+  (mP.coefficientCochainComplexRestrictScalarsIso (loopChainMap R φ hb) 𝓕.isDGRightModule).hom ≫
+    ν.continuationHom 𝓕.isDGRightModule
+
+/-- The components of the direct map with coefficients in `𝓕` apply the coefficient map of `ν` to
+the coefficient vectors, read in `𝓕`. -/
+@[simp]
+theorem directMap_f_apply (ν : RowFiniteContinuationCocycle (mP.map (loopChainMap R φ hb)) mQ)
+    (𝓕 : DGLocalSystem.{uM} B' b' R) (n : ℤ)
+    (x : (mP.coefficientCochainComplex
+      ((DGLocalSystem.pullback R φ hb).obj 𝓕).isDGRightModule).X n) :
+    (mQ.coefficientCochainComplexXEquiv _ n (((ν.directMap 𝓕).f n).hom x) : Q →₀ 𝓕) =
+      ν.coefficientMap (mapRange.linearEquiv
+        (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R φ hb) 𝓕)
+        (mP.coefficientCochainComplexXEquiv _ n x)) :=
+  (ν.continuationHom_f_apply _ n _).trans (congrArg ν.coefficientMap
+    (mP.coefficientCochainComplexXEquiv_restrictScalarsIso_hom_f_apply (loopChainMap R φ hb)
+      𝓕.isDGRightModule n x))
+
+/-- **Naturality of the direct map in the coefficients**: for a morphism `g : 𝓕 ⟶ 𝓖` of DG local
+systems on `(B', b')`, the direct map commutes with the coefficient maps of `φ^* g` and of `g`. -/
+@[reassoc]
+theorem coefficientCochainComplexMap_pullback_map_comp_directMap
+    (ν : RowFiniteContinuationCocycle (mP.map (loopChainMap R φ hb)) mQ)
+    {𝓕 𝓖 : DGLocalSystem.{uM} B' b' R} (g : 𝓕 ⟶ 𝓖) :
+    mP.coefficientCochainComplexMap _ _ ((DGLocalSystem.pullback R φ hb).map g) ≫
+        ν.directMap 𝓖 =
+      ν.directMap 𝓕 ≫ mQ.coefficientCochainComplexMap _ _ g :=
+  (mP.coefficientCochainComplexMap_restrictScalars_comp_restrictScalarsIso_hom_assoc
+      (loopChainMap R φ hb) 𝓕.isDGRightModule 𝓖.isDGRightModule g _).trans
+    (congrArg (_ ≫ ·) (ν.coefficientCochainComplexMap_comp_continuationHom _ _ g))
+
+/-- **Naturality of the direct map in the coefficients, in homology**: for a morphism `g : 𝓕 ⟶ 𝓖`
+of DG local systems on `(B', b')`, the direct map commutes in homology with the coefficient maps of
+`φ^* g` and of `g`. -/
+@[reassoc]
+theorem homologyMap_coefficientCochainComplexMap_pullback_map_comp_directMap
+    (ν : RowFiniteContinuationCocycle (mP.map (loopChainMap R φ hb)) mQ)
+    {𝓕 𝓖 : DGLocalSystem.{uM} B' b' R} (g : 𝓕 ⟶ 𝓖) (i : ℤ) :
+    homologyMap (mP.coefficientCochainComplexMap _ _ ((DGLocalSystem.pullback R φ hb).map g)) i ≫
+        homologyMap (ν.directMap 𝓖) i =
+      homologyMap (ν.directMap 𝓕) i ≫ homologyMap (mQ.coefficientCochainComplexMap _ _ g) i := by
+  rw [← homologyMap_comp, ← homologyMap_comp,
+    coefficientCochainComplexMap_pullback_map_comp_directMap]
+
+/-- **The direct map of a square through the direct map of its coefficients.** For a commutative
+square `p' ∘ h = φ ∘ p`, pushing coefficients forward along the morphism
+`C_*(F'_p) → φ^* C_*(F'_{p'})` of DG local systems induced by the square
+(`TauCeti.fibrationLocalSystemSquareMap`) and then applying the direct map with coefficients in
+`C_*(F'_{p'})` is the direct map of the square. -/
+theorem fibrationDirectMap_eq_comp_directMap
+    (ν : RowFiniteContinuationCocycle (mP.map (loopChainMap R φ hb)) mQ) (h : C(E, E'))
+    (hsq : p'.comp h = φ.comp p) :
+    ν.fibrationDirectMap h hsq =
+      mP.coefficientCochainComplexMap _ _ (fibrationLocalSystemSquareMap R h φ hsq hb) ≫
+        ν.directMap (fibrationLocalSystem R p' b') :=
+  -- `squareMapDGRightModuleHom` is defined as `fibrationLocalSystemSquareMap`, and the last two
+  -- factors of `fibrationDirectMap` are the definition of `directMap`.
+  (rfl)
+
 end RowFiniteContinuationCocycle
 
 namespace BrownModel
@@ -453,22 +548,19 @@ end BrownModel
 
 namespace BrownModel
 
-open Set Topology Topology.RelCWComplex
-
 variable {E E' B B' : Type} [TopologicalSpace E] [TopologicalSpace E'] [TopologicalSpace B]
-  [TopologicalSpace B'] [T2Space B] [T2Space B'] {b : B} {b' : B'} {C : Set B} [CWComplex C]
-  {C' : Set B'} [CWComplex C'] {H : Type*} {R : Type} [CommRing R] {P Q : Type} {ind : P → ℤ}
-  {indQ : Q → ℤ} {φ : C(B, B')} {hb : φ b = b'} {p : C(E, B)} {p' : C(E', B')}
+  [TopologicalSpace B'] {b : B} {b' : B'} {H : Type*} {R : Type} [CommRing R] {P Q : Type}
+  {ind : P → ℤ} {indQ : Q → ℤ} {φ : C(B, B')} {hb : φ b = b'} {p : C(E, B)} {p' : C(E', B')}
 
-/-- **Direct maps correspond to maps of total spaces.** Let `C ⊆ B` and `C' ⊆ B'` be CW complexes
-containing the path components of `b` and `b'`, `M` and `N` Brown models at `b` and `b'`, and
-`p' ∘ h = φ ∘ p` a commutative square with `φ b = b'` whose Moore-path replacements have their end
-points in `C` and `C'`. For a continuation cocycle `ν` from `C_*(Ωφ) ∘ m_M` to `m_N` lifting
-`φ_* g_M` along `g_N` up to a homotopy `k`, as given by
-`TauCeti.BrownModel.exists_rowFiniteContinuationCocycle_map_homotopy`, the direct map of the
-square, from the homology of `B` with coefficients in `C_*(F'_p)` to the homology of `B'` with
-coefficients in `C_*(F'_{p'})`, is the map `h_* : H_n(E) → H_n(E')` under the isomorphisms of
-Brown's theorem `TauCeti.BrownModel.fibrationHomologyIso`. -/
+/-- **Direct maps correspond to maps of total spaces.** Let `M` and `N` be Brown models at `b` and
+`b'`, and `p' ∘ h = φ ∘ p` a commutative square with `φ b = b'` whose fibration comparisons to the
+chains on the total spaces are quasi-isomorphisms, for instance over CW bases
+(`TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap`). For a continuation cocycle `ν`
+from `C_*(Ωφ) ∘ m_M` to `m_N` lifting `φ_* g_M` along `g_N` up to a homotopy `k`, as given by
+`TauCeti.BrownModel.exists_rowFiniteContinuationCocycle_map_homotopy`, the direct map of the square,
+from the homology of `B` with coefficients in `C_*(F'_p)` to the homology of `B'` with coefficients
+in `C_*(F'_{p'})`, is the map `h_* : H_n(E) → H_n(E')` under the isomorphisms of Brown's theorem
+`TauCeti.BrownModel.fibrationHomologyIso`. -/
 @[reassoc]
 theorem homologyMap_fibrationDirectMap_fibrationHomologyIso_hom (M : BrownModel B b H R P ind)
     (N : BrownModel B' b' H R Q indQ)
@@ -481,17 +573,85 @@ theorem homologyMap_fibrationDirectMap_fibrationHomologyIso_hom (M : BrownModel 
           ((M.cocycle.map (loopChainMap R φ hb)).m x) =
       cubicalChainModuleLinearMap R (MoorePathFrom.map φ hb) (M.comparison x) -
         linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x))
-    (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (RelCWComplex.map n j 0))
-    (hC : pathComponent b ⊆ C)
-    (τ' : ∀ (n : ℕ) (j : cell C' n), MoorePathBetween B' b' (RelCWComplex.map n j 0))
-    (hC' : pathComponent b' ⊆ C') (h : C(E, E')) (hsq : p'.comp h = φ.comp p)
-    (hpC : range (endpoint p) ⊆ C) (hp'C' : range (endpoint p') ⊆ C') (n : ℕ) :
-    homologyMap (ν.fibrationDirectMap h hsq) (-n) ≫ (N.fibrationHomologyIso τ' hC' hp'C' n).hom =
-      (M.fibrationHomologyIso τ hC hpC n).hom ≫
+    (h : C(E, E')) (hsq : p'.comp h = φ.comp p)
+    [QuasiIso (M.projFibrationComparisonCochainMap p)]
+    [QuasiIso (N.projFibrationComparisonCochainMap p')] (n : ℕ) :
+    homologyMap (ν.fibrationDirectMap h hsq) (-n) ≫ (N.fibrationHomologyIso p' n).hom =
+      (M.fibrationHomologyIso p n).hom ≫
         homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom h)) n := by
   rw [fibrationHomologyIso_hom, fibrationHomologyIso_hom, ← homologyMap_comp_assoc,
     homologyMap_fibrationDirectMap_comp_projFibrationComparisonCochainMap M N ν hk_mem hk h hsq,
     homologyMap_comp_assoc, extendHomologyIso_hom_naturality, Category.assoc]
+
+end BrownModel
+
+/-! ### Direct maps along weak homotopy equivalences -/
+
+namespace BrownModel
+
+variable {B B' : Type u} [TopologicalSpace B] [TopologicalSpace B'] {b : B} {b' : B'} {H : Type*}
+  {R : Type u} [CommRing R] {P Q : Type u} {ind : P → ℤ} {indQ : Q → ℤ} {φ : C(B, B')}
+  {hb : φ b = b'}
+
+/-- **A direct map along a weak homotopy equivalence is a homotopy equivalence, for every DG local
+system.** Let `M` and `N` be Brown models at `b` and `b'`, and `φ : B → B'` a map with `φ b = b'`
+whose Moore loop map `Ωφ` is a weak homotopy equivalence, for instance a weak homotopy equivalence
+`φ` (`ContinuousMap.IsWeakHomotopyEquivalence.mooreLoopSpaceMap`). For a continuation cocycle `ν`
+from `C_*(Ωφ) ∘ m_M` to `m_N` lifting `φ_* g_M` along `g_N` up to a homotopy `k`, as given by
+`TauCeti.BrownModel.exists_rowFiniteContinuationCocycle_map_homotopy`, the direct map
+`φ_* : H(B; φ^* 𝓕) → H(B'; 𝓕)` is induced by a homotopy equivalence of twisted complexes, for
+every DG local system `𝓕` on `(B', b')`. -/
+theorem exists_homotopyEquiv_hom_eq_directMap (M : BrownModel B b H R P ind)
+    (N : BrownModel B' b' H R Q indQ)
+    (hφ : (MooreLoopSpace.map φ hb).toContinuousMap.IsWeakHomotopyEquivalence)
+    (ν : RowFiniteContinuationCocycle (M.cocycle.map (loopChainMap R φ hb)) N.cocycle)
+    {k : P → cubicalChainModule (MoorePathFrom B' b') H R}
+    (hk_mem : ∀ x, k x ∈ cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x - 1))
+    (hk : ∀ x, cubicalChainModuleDifferential (MoorePathFrom B' b') H R (k x) +
+        rowFiniteSignedMap (R := R) (A := loopChainAlgebra B' b' R)
+          (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R) k
+          ((M.cocycle.map (loopChainMap R φ hb)).m x) =
+      cubicalChainModuleLinearMap R (MoorePathFrom.map φ hb) (M.comparison x) -
+        linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x))
+    (𝓕 : DGLocalSystem.{uM} B' b' R) :
+    ∃ e : HomotopyEquiv
+        (M.cocycle.coefficientCochainComplex
+          ((DGLocalSystem.pullback R φ hb).obj 𝓕).isDGRightModule)
+        (N.cocycle.coefficientCochainComplex 𝓕.isDGRightModule),
+      e.hom = ν.directMap 𝓕 := by
+  -- The push-forward of `M` is a Brown model at `b'`, with cocycle `C_*(Ωφ) ∘ m_M` and comparison
+  -- `φ_* g_M`, so `ν` is compatible with the comparisons of two Brown models at `b'`.
+  have hE := (M.map φ hb hφ).exists_rowFiniteHomologous_ν_eq_of_homotopy N
+  rw [map_cocycle] at hE
+  simp only [map_comparison] at hE
+  obtain ⟨E, rfl⟩ := hE ν hk_mem hk
+  refine ⟨(HomotopyEquiv.ofIso (M.cocycle.coefficientCochainComplexRestrictScalarsIso
+    (loopChainMap R φ hb) 𝓕.isDGRightModule)).trans (E.homotopyEquiv 𝓕.isDGRightModule), ?_⟩
+  rw [HomotopyEquiv.trans_hom, RowFiniteHomologous.homotopyEquiv_hom]
+  -- The direct map is defined as this composite.
+  rfl
+
+/-- **A direct map along a weak homotopy equivalence is a quasi-isomorphism, for every DG local
+system.** For Brown models `M` and `N` at `b` and `b'`, a map `φ : B → B'` with `φ b = b'` whose
+Moore loop map is a weak homotopy equivalence, and a continuation cocycle `ν` lifting `φ_* g_M`
+along `g_N` up to a homotopy `k`, the direct map `φ_* : H(B; φ^* 𝓕) → H(B'; 𝓕)` is an isomorphism
+for every DG local system `𝓕` on `(B', b')`. -/
+theorem quasiIso_directMap (M : BrownModel B b H R P ind) (N : BrownModel B' b' H R Q indQ)
+    (hφ : (MooreLoopSpace.map φ hb).toContinuousMap.IsWeakHomotopyEquivalence)
+    (ν : RowFiniteContinuationCocycle (M.cocycle.map (loopChainMap R φ hb)) N.cocycle)
+    {k : P → cubicalChainModule (MoorePathFrom B' b') H R}
+    (hk_mem : ∀ x, k x ∈ cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x - 1))
+    (hk : ∀ x, cubicalChainModuleDifferential (MoorePathFrom B' b') H R (k x) +
+        rowFiniteSignedMap (R := R) (A := loopChainAlgebra B' b' R)
+          (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R) k
+          ((M.cocycle.map (loopChainMap R φ hb)).m x) =
+      cubicalChainModuleLinearMap R (MoorePathFrom.map φ hb) (M.comparison x) -
+        linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x))
+    (𝓕 : DGLocalSystem.{uM} B' b' R) :
+    QuasiIso (ν.directMap 𝓕) := by
+  obtain ⟨e, he⟩ := M.exists_homotopyEquiv_hom_eq_directMap N hφ ν hk_mem hk 𝓕
+  rw [← he]
+  infer_instance
 
 end BrownModel
 

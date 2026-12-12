@@ -76,6 +76,8 @@ part of the equivalence; native tangent-frame transitions give coordinate conjug
 * `TauCeti.SmoothAlmostComplexStructure.inChart_apply_eq_mfderiv`,
   `TauCeti.SmoothAlmostComplexStructure.inChart_extChartAt_apply_eq_mfderiv`: it is `J`
   conjugated by the derivatives of the chart and of its inverse.
+* `TauCeti.SmoothAlmostComplexStructure.mfderiv_extChartAt_symm_inChart_apply`: on a
+  boundaryless model, the derivative of the inverse chart carries it to `J`.
 * `TauCeti.SmoothAlmostComplexStructure.fderiv_extChartAt_comp_apply_eq_inChart`,
   `TauCeti.SmoothAlmostComplexStructure.fderiv_comp_extChartAt_symm_inChart_apply`: relations
   between derivatives of maps into and out of `M` involving `J` read in the chart.
@@ -683,6 +685,19 @@ theorem inChart_apply_eq_mfderiv {z : E} (hz : z ∈ (extChartAt I x).target) (w
           (mfderivWithin 𝓘(ℝ, E) I (extChartAt I x).symm (Set.range I) z w)) := by
   simpa only [toContMDiff_inChart, toContMDiff_apply] using
     (J.toContMDiff ⊤).inChart_apply_eq_mfderiv x hz w
+
+/-- On a boundaryless model, the derivative of the inverse of the extended chart at `x` carries
+the almost complex structure read in the chart to `J`. -/
+theorem mfderiv_extChartAt_symm_inChart_apply [I.Boundaryless] {z : E}
+    (hz : z ∈ (extChartAt I x).target) (w : E) :
+    mfderiv 𝓘(ℝ, E) I (extChartAt I x).symm z (J.inChart x z w) =
+      J ((extChartAt I x).symm z) (mfderiv 𝓘(ℝ, E) I (extChartAt I x).symm z w) := by
+  have hinv := congr($(mfderivWithin_extChartAt_symm_comp_mfderiv_extChartAt hz)
+    (J ((extChartAt I x).symm z)
+      (mfderivWithin 𝓘(ℝ, E) I (extChartAt I x).symm (Set.range I) z w)))
+  rw [I.range_eq_univ, mfderivWithin_univ] at hinv
+  rw [J.inChart_apply_eq_mfderiv x hz, I.range_eq_univ, mfderivWithin_univ]
+  exact hinv
 
 /-- At the image of a point `y` of the chart at `x`, the almost complex structure read in the chart
 is `J y`, conjugated by the derivatives of the chart at `y` and of its inverse. -/

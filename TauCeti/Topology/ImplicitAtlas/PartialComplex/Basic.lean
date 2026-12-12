@@ -172,6 +172,15 @@ def deformationPairFunctor (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) (K : 
     (𝒜.deformationSupport I hJB K)ᶜ fun g p hp ↦
       (deformationAction_mem_deformationSupport_iff g p).not.2 hp
 
+/-- The deformation pair functor is the action `TopPair.ofSubsetActionFunctor` of `Γ_B` on the pair
+`(D_(I,J,B), D_(I,J,B) ∖ Z_K)`. -/
+theorem deformationPairFunctor_def (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) (K : Set X) :
+    𝒜.deformationPairFunctor I hJB K =
+      TopPair.ofSubsetActionFunctor (TopCat.of (𝒜.deformationSpace I hJB)) _
+        (𝒜.deformationSupport I hJB K)ᶜ fun g p hp ↦
+          (deformationAction_mem_deformationSupport_iff g p).not.2 hp :=
+  (rfl)
+
 /-- The deformation pair of `K` is the pair `(D_(I,J,B), D_(I,J,B) ∖ Z_K)`. -/
 @[simp]
 theorem deformationPairFunctor_obj (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) (K : Set X)
@@ -250,6 +259,18 @@ def deformationPairArrow {I I' J J' B : Finset A} (hII' : I ⊆ I') (hI'J' : I' 
       (hJ'J := hJ'J) (hBB' := subset_rfl) g p 0
     simp only [Pi.zero_apply, map_zero] at h
     exact h
+
+/-- The component of the comparison of deformation pairs is the map of pairs induced by the
+comparison map of deformation spaces. -/
+theorem deformationPairArrow_app {I I' J J' B : Finset A} (hII' : I ⊆ I') (hI'J' : I' ⊆ J')
+    (hJ'J : J' ⊆ J) (hJB : J ⊆ B) (K : Set X) (Y : SingleObj ((α : B) → Γ α)) :
+    (𝒜.deformationPairArrow hII' hI'J' hJ'J hJB K).app Y =
+      TopPair.ofSubsetMap (B := (𝒜.deformationSupport I hJB K)ᶜ)
+        (B' := (𝒜.deformationSupport I' (hJ'J.trans hJB) K)ᶜ)
+        (TopCat.ofHom ⟨fun p ↦ 𝒜.deformationMap hII' (hII'.trans hI'J') hJ'J hJB subset_rfl p 0,
+          continuous_deformationMap.comp (continuous_id.prodMk continuous_const)⟩)
+        fun p hp h ↦ hp ((deformationMap_mem_deformationSupport_iff p 0).1 h).1 :=
+  (rfl)
 
 /-- The comparison of deformation pairs is the comparison map of deformation spaces. -/
 @[simp]

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Connected
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.SmoothSheaf
 public import TauCeti.CategoryTheory.Galois.Torsor.Classification
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Restrict
@@ -31,6 +32,8 @@ classified by continuous nonabelian Galois cohomology.
 
 * `TauCeti.FiniteEtaleScheme.galoisSiteFunctor K Ω`: the functor from finite continuous
   `Gal(Ω/K)`-sets to the small étale site of `Spec K`, `galoisEquivalence` followed by `toEtale`.
+* `TauCeti.FiniteEtaleScheme.nonempty_galoisSiteFunctor_obj_left`: the finite étale `K`-scheme
+  attached to a finite continuous `Gal(Ω/K)`-set with a point is nonempty.
 * `TauCeti.FiniteEtaleScheme.galoisSheaf K Ω 𝒢`: the restriction of `𝒢` to the Galois site.
 * `TauCeti.FiniteEtaleScheme.nonabelianH1EquivGaloisSite K Ω 𝒢`: étale torsor classes are torsor
   classes on the Galois site.
@@ -70,6 +73,21 @@ instance isCocontinuous_galoisSiteFunctor :
       (Scheme.smallEtaleTopology _) :=
   isCocontinuous_comp (galoisEquivalence K Ω).inverse (toEtale _)
     (ContAction.jointlySurjectiveTopology Gal(Ω/K)) (fieldTopology K)
+
+/-- The finite étale `K`-scheme attached to a finite continuous `Gal(Ω/K)`-set with a point is
+nonempty. -/
+theorem nonempty_galoisSiteFunctor_obj_left {T : ContAction FintypeCat.{u} Gal(Ω/K)}
+    (t : (ContAction.fiberFunctor Gal(Ω/K)).obj T) :
+    Nonempty ((galoisSiteFunctor K Ω).obj T).left := by
+  -- An empty scheme would be initial, and so would the `Gal(Ω/K)`-set, which has a point.
+  rw [← not_isEmpty_iff]
+  intro h
+  rw [Functor.comp_obj, toEtale_obj_left] at h
+  obtain ⟨hi⟩ := (isInitial_iff_isEmpty (X := (galoisEquivalence K Ω).inverse.obj T)).2 h
+  exact PreGaloisCategory.not_initial_of_inhabited
+    (forget₂ (ContAction FintypeCat.{u} Gal(Ω/K)) FintypeCat.{u}) t
+    ((hi.isInitialObj (galoisEquivalence K Ω).functor).ofIso
+      ((galoisEquivalence K Ω).counitIso.app T))
 
 variable (𝒢 : Sheaf (Scheme.smallEtaleTopology (Spec (.of K))) GrpCat.{u})
 

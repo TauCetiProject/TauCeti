@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Moments.Variance
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # The Paley–Zygmund inequality and anti-concentration
@@ -128,11 +129,8 @@ theorem MemLp.sq_integral_sub_le_measureReal_lt_mul_variance_add_sq [IsProbabili
     rw [abs_of_nonneg (le_max_right (Y ω) 0)]
     exact max_le (le_abs_self _) (abs_nonneg _)
   have hsecond : ∫ ω, Y ω ^ 2 ∂μ =
-      ProbabilityTheory.variance X μ + ((∫ ω, X ω ∂μ) - t) ^ 2 := by
-    have hvar : ProbabilityTheory.variance Y μ = ProbabilityTheory.variance X μ :=
-      ProbabilityTheory.variance_sub_const hX.aestronglyMeasurable t
-    rw [← hvar, ProbabilityTheory.variance_eq_sub hY, ← hmean, sub_add_cancel]
-    simp only [Pi.pow_apply]
+      ProbabilityTheory.variance X μ + ((∫ ω, X ω ∂μ) - t) ^ 2 :=
+    ProbabilityTheory.integral_sub_sq_eq_variance_add hX t
   have hevent : {ω | 0 < Z ω} = {ω | t < X ω} := by
     ext ω
     simp only [Set.mem_ofPred_eq, Z, Y, lt_max_iff, lt_irrefl, or_false, sub_pos]

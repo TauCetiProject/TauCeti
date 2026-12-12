@@ -179,7 +179,8 @@ theorem two_mul_apply_deriv_christoffelSecondKind_family
   have hsymm_h (a b : E) :
       timeFDeriv (Function.uncurry g) t x a b = timeFDeriv (Function.uncurry g) t x b a := by
     rw [timeFDeriv_apply]
-    exact fderiv_apply_apply_comm (hsymm.mono fun _ hp ↦ isSymm_toBilinForm_iff.1 hp) (1, 0) a b
+    exact fderiv_apply_apply_comm
+      (hsymm.mono fun _ hp ↦ isSymm_toBilinForm_iff.1 hp a b) (1, 0)
   -- The Christoffel symbols of the symmetric metric `g_t` are symmetric.
   have hΓ (a b : E) : christoffelSecondKind (g t) x a b = christoffelSecondKind (g t) x b a :=
     christoffelSecondKind_comm ((continuousAt_const.prodMk continuousAt_id).eventually hsymm) a b

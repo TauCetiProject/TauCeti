@@ -20,7 +20,10 @@ the form is positive definite, so it meets every subspace on which the form is n
 the form is nonpositive is at most the size of `G`, and likewise for the negative eigenvalues and
 the subspaces on which the form is nonnegative. Consequently, if the form is at most `θ` times the
 squared norm on a subspace, then at least as many sorted eigenvalues of `G` as its dimension are
-at most `θ` (apply the first count to `G - θ • 1`).
+at most `θ` (apply the first count to `G - θ • 1`). If the form is less than `θ` times the squared
+norm at every nonzero vector of a subspace, then at least as many sorted eigenvalues as its
+dimension are less than `θ`: the eigenvectors with eigenvalue at least `θ` span a subspace on
+which the form is at least `θ` times the squared norm.
 
 If the form is nonpositive on a subspace `W`, nonnegative on a subspace `W'`, and the dimensions
 of `W` and `W'` add up to at least the size of `G`, then either `G` is singular or exactly
@@ -34,6 +37,9 @@ of `W` and `W'` add up to at least the size of `G`, then either `G` is singular 
   and a subspace on which the form is nonnegative.
 * `Matrix.IsHermitian.finrank_le_card_eigenvalues₀_le`: if the form is at most `θ` times the
   squared norm on a subspace, at least its dimension of the sorted eigenvalues are at most `θ`.
+* `Matrix.IsHermitian.finrank_le_card_eigenvalues₀_lt`: if the form is less than `θ` times the
+  squared norm at every nonzero vector of a subspace, at least its dimension of the sorted
+  eigenvalues are less than `θ`.
 * `Matrix.IsHermitian.neg_one_pow_finrank_mul_re_det_nonneg`: the sign of the determinant.
 -/
 
@@ -78,14 +84,29 @@ private theorem re_star_dotProduct_mulVec_eigenColumns (hG : G.IsHermitian) (P :
   rw [mul_left_comm, RCLike.conj_mul, ← RCLike.ofReal_pow, ← RCLike.ofReal_mul,
     RCLike.ofReal_re]
 
+/-- The eigenvectors of `G` with index satisfying `P` are orthonormal. -/
+private theorem conjTranspose_eigenColumns_mul_self (hG : G.IsHermitian) (P : ι → Prop) :
+    (hG.eigenColumns P)ᴴ * hG.eigenColumns P = 1 := by
+  rw [← Matrix.mul_one (hG.eigenColumns P)ᴴ, conjTranspose_eigenColumns_mul_mul,
+    Matrix.mul_one, Unitary.coe_star_mul_self, submatrix_one _ Subtype.val_injective]
+
+/-- The squared norm of a vector in the span of the eigenvectors of `G` with index satisfying `P`,
+in the coordinates given by these eigenvectors. -/
+private theorem re_star_dotProduct_eigenColumns (hG : G.IsHermitian) (P : ι → Prop)
+    [DecidablePred P] (c : {i // P i} → 𝕜) :
+    RCLike.re (star (hG.eigenColumns P *ᵥ c) ⬝ᵥ hG.eigenColumns P *ᵥ c) = ∑ i, ‖c i‖ ^ 2 := by
+  have h := star_dotProduct_conjTranspose_mul_mulVec (hG.eigenColumns P) (hG.eigenColumns P) c c
+  rw [hG.conjTranspose_eigenColumns_mul_self, one_mulVec] at h
+  rw [← h]
+  simp only [dotProduct, Pi.star_apply, RCLike.star_def, map_sum, RCLike.conj_mul,
+    ← RCLike.ofReal_pow, RCLike.ofReal_re]
+
 /-- The span of the eigenvectors of `G` with index satisfying `P` has dimension the number of
 these indices. -/
 private theorem finrank_range_eigenColumns (hG : G.IsHermitian) (P : ι → Prop)
     [DecidablePred P] :
     finrank 𝕜 (LinearMap.range (hG.eigenColumns P).mulVecLin) = Fintype.card {i // P i} := by
-  have h_one : (hG.eigenColumns P)ᴴ * hG.eigenColumns P = 1 := by
-    rw [← Matrix.mul_one (hG.eigenColumns P)ᴴ, conjTranspose_eigenColumns_mul_mul,
-      Matrix.mul_one, Unitary.coe_star_mul_self, submatrix_one _ Subtype.val_injective]
+  have h_one := hG.conjTranspose_eigenColumns_mul_self P
   have h_inj : Function.Injective (hG.eigenColumns P).mulVecLin := fun c c' hcc' => by
     have h := congrArg ((hG.eigenColumns P)ᴴ *ᵥ ·) hcc'
     simpa only [mulVecLin_apply, mulVec_mulVec, h_one, one_mulVec] using h
@@ -149,6 +170,29 @@ theorem finrank_le_card_eigenvalues₀_le (hG : G.IsHermitian) {θ : ℝ} {W : S
   have hsplit := card_filter_add_card_filter_not (s := univ) fun i ↦ hG.eigenvalues₀ i ≤ θ
   simp only [Pi.add_apply, ← sub_eq_add_neg, sub_pos] at h
   simp only [not_le, card_univ, Fintype.card_fin] at hsplit
+  omega
+
+open Finset in
+/-- **Eigenvalues strictly below a bound against subspaces.** If the form of the Hermitian
+matrix `G` is less than `θ` times the squared norm at every nonzero vector of a subspace `W`, then
+at least `dim W` of the sorted eigenvalues of `G` are less than `θ`. -/
+theorem finrank_le_card_eigenvalues₀_lt (hG : G.IsHermitian) {θ : ℝ} {W : Submodule 𝕜 (ι → 𝕜)}
+    (hW : ∀ v ∈ W, v ≠ 0 → RCLike.re (star v ⬝ᵥ G *ᵥ v) < θ * RCLike.re (star v ⬝ᵥ v)) :
+    finrank 𝕜 W ≤ #{i | hG.eigenvalues₀ i < θ} := by
+  -- On the span of the eigenvectors with eigenvalue at least `θ`, the form is at least `θ` times
+  -- the squared norm, so this span meets `W` only in `0`.
+  have h := hG.card_add_finrank_le (fun i ↦ θ ≤ hG.eigenvalues i) (W := W) fun c hc hcW ↦ by
+    have hpos := hG.re_star_dotProduct_eigenColumns (fun i ↦ θ ≤ hG.eigenvalues i) c
+    obtain ⟨i, hi⟩ := Function.ne_iff.1 hc
+    refine (hW _ hcW fun h0 ↦ ?_).not_ge ?_
+    · rw [h0, star_zero, zero_dotProduct, map_zero] at hpos
+      exact (Finset.sum_pos' (fun j _ ↦ sq_nonneg ‖c j‖)
+        ⟨i, mem_univ _, pow_pos (norm_pos_iff.2 hi) 2⟩).ne hpos
+    · rw [re_star_dotProduct_mulVec_eigenColumns, hpos, mul_sum]
+      exact sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_right j.property (sq_nonneg _)
+  rw [hG.card_eigenvalues_eq_card_eigenvalues₀ (θ ≤ ·)] at h
+  have hsplit := card_filter_add_card_filter_not (s := univ) fun i ↦ hG.eigenvalues₀ i < θ
+  simp only [not_lt, card_univ, Fintype.card_fin] at hsplit
   omega
 
 /-- **The sign of the determinant of a Hermitian matrix.** If the form of the Hermitian matrix

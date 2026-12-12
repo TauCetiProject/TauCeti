@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.Interface
 import TauCeti.Analysis.BoundedVariation.EssentialBoundary
+import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.FaceMeasure
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
 
@@ -30,6 +31,10 @@ which are null. Hence the interface areas of the model cluster are the model int
 (`TauCeti.modelCluster_interfaceArea`), and the total Gaussian perimeter of the model cluster
 is `P_γ(x + Ω^m) = Σ_{i<j} A^m_ij(x)` (`TauCeti.modelCluster_perimeter`).
 
+For distinct labels the model interface areas are positive (`TauCeti.modelInterfaceArea_pos`): the
+weight `e^{−W}` is positive everywhere and the closed face has positive `H^{q−2}`-measure
+(`TauCeti.euclideanHausdorffMeasure_vadd_modelInterface_pos`).
+
 ## Main statements
 
 * `TauCeti.modelInterfaceArea`: the model interface area `A^m_ij(x)`;
@@ -39,7 +44,8 @@ is `P_γ(x + Ω^m) = Σ_{i<j} A^m_ij(x)` (`TauCeti.modelCluster_perimeter`).
   to an `H^{q−2}`-null set;
 * `TauCeti.modelCluster_interfaceArea`, `TauCeti.modelCluster_perimeter`: the interface areas
   and the total perimeter of the model cluster;
-* `TauCeti.modelInterfaceArea_ne_top`: the model interface areas are finite.
+* `TauCeti.modelInterfaceArea_ne_top`: the model interface areas are finite;
+* `TauCeti.modelInterfaceArea_pos`: the model interface areas of distinct labels are positive.
 
 ## References
 
@@ -171,5 +177,18 @@ theorem modelInterfaceArea_ne_top {q : ℕ} (hq : 3 ≤ q) (x : simplexTangent (
     two_le_finrank_simplexTangent (by rwa [Fintype.card_fin])
   rw [← modelCluster_interfaceArea hq x hij]
   exact (modelCluster (Nat.le_of_succ_le hq) x).interfaceArea_ne_top contDiff_gaussianWeight hn hij
+
+/-- **The model interface areas are positive.** For distinct labels, `A^m_ij(x) > 0` at every
+apex `x`: the weight `e^{−W}` is positive and the closed face `x + Σ^m_ij` has positive
+`H^{q−2}`-measure. -/
+theorem modelInterfaceArea_pos {q : ℕ} (x : simplexTangent (Fin q)) {i j : Fin q} (hij : i ≠ j) :
+    0 < modelInterfaceArea q i j x := by
+  have hsupp : Function.support (fun z : simplexTangent (Fin q) =>
+      ENNReal.ofReal (Real.exp (-gaussianWeight (simplexTangent (Fin q)) z))) = univ :=
+    Function.support_eq_univ fun z => by simpa using Real.exp_pos _
+  rw [modelInterfaceArea_def,
+    setLIntegral_pos_iff continuous_exp_neg_gaussianWeight.measurable.ennreal_ofReal, hsupp,
+    univ_inter]
+  exact euclideanHausdorffMeasure_vadd_modelInterface_pos x hij
 
 end TauCeti

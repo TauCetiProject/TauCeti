@@ -39,18 +39,25 @@ for any orthonormal basis `(eₖ)` (`flatDirac_eq_sum`). The covariant derivativ
 on the germ of the field at `x` (`covariantDeriv_congr_of_eventuallyEq`). It, and the sum
 `∑ₖ ∇_{eₖ} ∇_{eₖ}` of second covariant derivatives, commute with constant complex-linear maps
 (`covariantDeriv_continuousLinearMap_comp`,
-`sum_covariantDeriv_covariantDeriv_continuousLinearMap_comp`). Without a basis, `D ψ` is the metric
+`sum_covariantDeriv_covariantDeriv_continuousLinearMap_comp`), and the second covariant derivative
+`∇_u ∇_w ψ` is linear in the inner direction `w` (`sum_inner_smul_covariantDeriv_covariantDeriv`).
+Without a basis, `D ψ` is the metric
 trace of the Clifford pairing `(v, w) ↦ c(v) ∇_w ψ` (`AlgHom.cliffordPairing`, `flatDirac_def`).
 This is the Dirac operator of the twisted spinors on a flat chart in which the background
 connection is trivial. For `ψ = α u₀` with `u₀` constant it is the operator of the flat limiting
-equations of `TauCeti.Analysis.PDE.SeibergWitten.FlatLimit` (`flatDirac_smul_const`). The operator
-is additive in fields differentiable at the point (`flatDirac_add`) and affine in the connection,
+equations of `TauCeti.Analysis.PDE.SeibergWitten.FlatLimit` (`flatDirac_smul_const`), and for
+`ψ = ∑ⱼ αⱼ uⱼ` with constant `uⱼ` it is `∑ₖ ∑ⱼ (∇_a αⱼ)(eₖ) c(eₖ) uⱼ`
+(`flatDirac_sum_smul_const`). The operator is additive in fields differentiable at the point
+(`flatDirac_add`) and affine in the connection,
 `D_{b + b'} ψ = D_b ψ + i c(b') ψ` (`flatDirac_add_connection`), where the Clifford multiplication
 `i c(b') φ` is the flat Dirac operator of the constant field `φ` for the connection `b'`
 (`flatDirac_const_eq_smul_ι`); it has norm `‖b'‖ ‖φ‖` (`norm_flatDirac_const`) and is
 locally Lipschitz in `(b', φ)` (`norm_flatDirac_const_sub_flatDirac_const_le`). Pulling a pair
 back along a dilation `z ↦ x₀ + c • z`, with connection form `z ↦ c • b (x₀ + c • z)`, multiplies
-the Dirac operator by `c` (`flatDirac_comp_add_smul`). Since the `c(eₖ)`
+the Dirac operator by `c` (`flatDirac_comp_add_smul`). As the `c(eₖ)` are constant,
+`∇_u (D ψ) = ∑ₖ c(eₖ) ∇_u ∇_{eₖ} ψ` (`covariantDeriv_flatDirac_apply`), so a solution of `D ψ = 0`
+near `x` satisfies `∑ₖ c(eₖ) ∇_u ∇_{eₖ} ψ = 0` at `x`
+(`sum_ι_covariantDeriv_covariantDeriv_eq_zero_of_flatDirac_eq_zero`). Since the `c(eₖ)`
 satisfy the Clifford relations and the commutator of covariant derivatives is the
 curvature, `∇_v ∇_w ψ - ∇_w ∇_v ψ = i db(v, w) ψ` (`covariantDeriv_sub_swap`), the square of `D` is
 
@@ -155,6 +162,33 @@ theorem covariantDeriv_smul_const {α : V → ℂ} (hα : DifferentiableAt ℝ �
     (v : V) :
     covariantDeriv b (fun y ↦ α y • u₀) x v = covariantDeriv b α x v • u₀ := by
   simpa using covariantDeriv_smul (b := b) hα (differentiableAt_const u₀) v
+
+/-- The covariant derivative is additive: `∇_v (f - g) = ∇_v f - ∇_v g` for fields differentiable
+at `x`. -/
+theorem covariantDeriv_sub {f g : V → W} (hf : DifferentiableAt ℝ f x)
+    (hg : DifferentiableAt ℝ g x) :
+    covariantDeriv b (fun y ↦ f y - g y) x = covariantDeriv b f x - covariantDeriv b g x := by
+  ext v
+  simp only [covariantDeriv_apply, fderiv_fun_sub hf hg, sub_apply, smul_sub]
+  abel
+
+/-- The covariant derivative is additive: `∇_v (f + g) = ∇_v f + ∇_v g` for fields differentiable
+at `x`. -/
+theorem covariantDeriv_add {f g : V → W} (hf : DifferentiableAt ℝ f x)
+    (hg : DifferentiableAt ℝ g x) :
+    covariantDeriv b (fun y ↦ f y + g y) x = covariantDeriv b f x + covariantDeriv b g x := by
+  ext v
+  simp only [covariantDeriv_apply, fderiv_fun_add hf hg, add_apply, smul_add]
+  abel
+
+/-- The covariant derivative commutes with complex scalars: `∇_v (c f) = c ∇_v f`. -/
+theorem covariantDeriv_const_smul (c : ℂ) (f : V → W) :
+    covariantDeriv b (fun y ↦ c • f y) x = c • covariantDeriv b f x := by
+  ext v
+  have h : fderiv ℝ (fun y ↦ c • f y) x = c • fderiv ℝ f x :=
+    congrFun (fderiv_const_smul_field (f := f) c) x
+  simp only [covariantDeriv_apply, h, smul_apply, smul_add]
+  rw [smul_comm c (b x _), smul_comm c I]
 
 /-! ### Second covariant derivatives and the curvature -/
 
@@ -338,6 +372,25 @@ theorem laplacian_norm_sq_eq [FiniteDimensional ℝ V] (hψ : ContDiffAt ℝ 2 �
   exact Finset.sum_congr rfl fun k _ ↦ by
     simpa [iteratedFDeriv_two_apply] using fderiv_fderiv_norm_sq_apply_self hψ hb (e k)
 
+/-- **The second covariant derivative is linear in the inner direction**: in an orthonormal
+basis, `∑ₖ ⟪eₖ, w⟫ ∇_u ∇_{eₖ} ψ = ∇_u ∇_w ψ`, for a field whose derivative is differentiable
+at `x`. -/
+theorem sum_inner_smul_covariantDeriv_covariantDeriv [FiniteDimensional ℂ W]
+    (hψ : DifferentiableAt ℝ ψ x) (hψ' : DifferentiableAt ℝ (fderiv ℝ ψ) x)
+    (hb : DifferentiableAt ℝ b x) {κ : Type*} [Fintype κ] (e : OrthonormalBasis κ ℝ V)
+    (w u : V) :
+    ∑ k, ⟪e k, w⟫ • covariantDeriv b (fun y ↦ covariantDeriv b ψ y (e k)) x u =
+      covariantDeriv b (fun y ↦ covariantDeriv b ψ y w) x u := by
+  -- `y ↦ ∇_w ψ (y)` is the combination `∑ₖ ⟪eₖ, w⟫ ∇_{eₖ} ψ` with constant coefficients.
+  have h : (fun y ↦ covariantDeriv b ψ y w) = fun y ↦ ∑ k,
+      ((⟪e k, w⟫ : ℂ) • (1 : Module.End ℂ W)) (covariantDeriv b ψ y (e k)) := by
+    funext y
+    conv_lhs => rw [← e.sum_repr' w]
+    simp [map_sum, map_smul, Complex.coe_smul]
+  rw [h, covariantDeriv_sum_apply _ (fun k ↦ differentiableAt_covariantDeriv_apply hψ hψ' hb
+    (e k)) u]
+  simp [Complex.coe_smul]
+
 /-! ### The Dirac operator and the Weitzenböck formula -/
 
 section Dirac
@@ -369,6 +422,19 @@ theorem flatDirac_smul_const {α : V → ℂ} (hα : DifferentiableAt ℝ α x) 
     [Fintype κ] (e : OrthonormalBasis κ ℝ V) :
     flatDirac ρ b (fun y ↦ α y • u₀) x = ∑ k, covariantDeriv b α x (e k) • ρ (ι Q (e k)) u₀ := by
   simp [flatDirac_eq_sum ρ e, covariantDeriv_smul_const hα]
+
+/-- The flat Dirac operator of `∑ⱼ αⱼ uⱼ` for constant spinors `uⱼ`:
+`D (∑ⱼ αⱼ uⱼ) = ∑ₖ ∑ⱼ (∇_a αⱼ)(eₖ) c(eₖ) uⱼ`. -/
+theorem flatDirac_sum_smul_const {τ : Type*} [Fintype τ] {α : τ → V → ℂ}
+    (hα : ∀ j, DifferentiableAt ℝ (α j) x) (u : τ → W) {κ : Type*} [Fintype κ]
+    (e : OrthonormalBasis κ ℝ V) :
+    flatDirac ρ b (fun y ↦ ∑ j, α j y • u j) x =
+      ∑ k, ∑ j, covariantDeriv b (α j) x (e k) • ρ (ι Q (e k)) (u j) := by
+  simp only [flatDirac_eq_sum ρ e, covariantDeriv_apply,
+    fderiv_fun_sum fun j _ ↦ (hα j).smul_const (u j)]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  simp [fderiv_smul_const (hα _), Finset.smul_sum, ← Finset.sum_add_distrib, add_smul, mul_smul,
+    Complex.coe_smul]
 
 /-- **The flat Dirac operator is affine in the connection**: changing `b` by `b'` adds the
 Clifford multiplication `i c(b') ψ`, which is the flat Dirac operator of the constant field with
@@ -434,6 +500,28 @@ theorem flatDirac_comp_add_smul (x₀ : V) (c : ℝ)
 
 variable [FiniteDimensional ℂ W]
 
+/-- **The covariant derivative of the flat Dirac operator**: since the `c(eₖ)` are constant,
+`∇_u (D ψ) = ∑ₖ c(eₖ) ∇_u ∇_{eₖ} ψ` for a field whose derivative is differentiable at `x`. -/
+theorem covariantDeriv_flatDirac_apply (hψ : DifferentiableAt ℝ ψ x)
+    (hψ' : DifferentiableAt ℝ (fderiv ℝ ψ) x) (hb : DifferentiableAt ℝ b x) {κ : Type*}
+    [Fintype κ] (e : OrthonormalBasis κ ℝ V) (u : V) :
+    covariantDeriv b (flatDirac ρ b ψ) x u =
+      ∑ k, ρ (ι Q (e k)) (covariantDeriv b (fun y ↦ covariantDeriv b ψ y (e k)) x u) := by
+  rw [funext (flatDirac_eq_sum ρ e b ψ)]
+  exact covariantDeriv_sum_apply (fun k ↦ ρ (ι Q (e k)))
+    (g := fun k y ↦ covariantDeriv b ψ y (e k))
+    (fun k ↦ differentiableAt_covariantDeriv_apply hψ hψ' hb (e k)) u
+
+/-- **The covariant derivative of the Dirac equation**: if `D ψ = 0` near `x`, then
+`∑ₖ c(eₖ) ∇_u ∇_{eₖ} ψ = 0` at `x` for every vector `u`. -/
+theorem sum_ι_covariantDeriv_covariantDeriv_eq_zero_of_flatDirac_eq_zero
+    (hψ : DifferentiableAt ℝ ψ x) (hψ' : DifferentiableAt ℝ (fderiv ℝ ψ) x)
+    (hb : DifferentiableAt ℝ b x) (hD : flatDirac ρ b ψ =ᶠ[𝓝 x] 0) {κ : Type*} [Fintype κ]
+    (e : OrthonormalBasis κ ℝ V) (u : V) :
+    ∑ k, ρ (ι Q (e k)) (covariantDeriv b (fun y ↦ covariantDeriv b ψ y (e k)) x u) = 0 := by
+  rw [← covariantDeriv_flatDirac_apply ρ hψ hψ' hb e, covariantDeriv_eq_zero_of_eventuallyEq hD,
+    _root_.zero_apply]
+
 /-- **The norm of the Clifford multiplication by a connection form**: for the negative-definite
 form `Q v = -‖v‖²` and skew-adjoint generators, the flat Dirac operator of a constant field `φ`,
 which is `i c(b) φ` with `b` read as a vector through the inner product, has norm
@@ -480,17 +568,8 @@ theorem flatDirac_flatDirac (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hψ : ContDiffAt �
   have hψ₁ : DifferentiableAt ℝ ψ x := hψ.differentiableAt (by norm_num)
   have hψ₂ : DifferentiableAt ℝ (fderiv ℝ ψ) x :=
     (hψ.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
-  have hD : flatDirac ρ b ψ = fun y ↦ ∑ k, ρ (ι Q (e k)) (covariantDeriv b ψ y (e k)) :=
-    funext (flatDirac_eq_sum ρ e b ψ)
-  -- `∇_{eⱼ} (D ψ) = ∑ₖ c(eₖ) ∇_{eⱼ} ∇_{eₖ} ψ`, since the `c(eₖ)` are constant.
-  have hDD (j : κ) : covariantDeriv b (flatDirac ρ b ψ) x (e j) =
-      ∑ k, ρ (ι Q (e k)) (covariantDeriv b (fun y ↦ covariantDeriv b ψ y (e k)) x
-        (e j)) := by
-    rw [hD]
-    exact covariantDeriv_sum_apply (fun k ↦ ρ (ι Q (e k)))
-      (g := fun k y ↦ covariantDeriv b ψ y (e k))
-      (fun k ↦ differentiableAt_covariantDeriv_apply hψ₁ hψ₂ hb (e k)) (e j)
-  rw [flatDirac_eq_sum ρ e, Finset.sum_congr rfl fun j _ ↦ congrArg (ρ (ι Q (e j))) (hDD j),
+  rw [flatDirac_eq_sum ρ e, Finset.sum_congr rfl fun j _ ↦
+      congrArg (ρ (ι Q (e j))) (covariantDeriv_flatDirac_apply ρ hψ₁ hψ₂ hb e (e j)),
     sum_ι_sum_ι_apply ρ hQ e _ (I • ψ x), map_smul]
   intro j k
   rw [covariantDeriv_sub_swap hψ hb, inner_alternatingFormEquiv_symm_ιMulti]

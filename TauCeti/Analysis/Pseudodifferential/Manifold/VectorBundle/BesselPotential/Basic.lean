@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Microlocality
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Parametrix
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LowerExponent
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.Basic
 import TauCeti.Analysis.Normed.Operator.Banach
 
 /-!
@@ -314,6 +314,20 @@ theorem besselPotentialSectionPseudodifferentialDualCLM_besselPotentialSpaceCong
 end Congr
 
 end Mapping
+
+/-- On a compact manifold, the pairing of the transpose `T ∘ P` with a smooth section `v` of `E` is
+the pairing of `T` with `P v`: `(T ∘ P)(v) = T(P v)`. -/
+theorem besselPotentialPairing_besselPotentialSectionPseudodifferentialDualCLM [CompactSpace M]
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hp : 1 < p)
+    (hp_top : p ≠ (∞ : ℝ≥0∞)) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+    (T : A.besselPotentialSpace s p) :
+    B.besselPotentialPairing (s - m) p v
+        (A.besselPotentialSectionPseudodifferentialDualCLM B s p hP hp hp_top T) =
+      A.besselPotentialPairing s p (P v) T := by
+  have hPv : sectionPseudodifferentialCLM P hP (ofCompactSpace _ V E v) =
+      ofCompactSpace _ W F (P v) :=
+    BundleTest.ext fun x ↦ by simp
+  simp [hPv]
 
 /-- **`H^{s,p}` elliptic regularity between bundles.** On a compact manifold, let `A` and `B` be
 square chart partitions of `F` and `E`, let `P : Γ(E) → Γ(F)` be an elliptic classical

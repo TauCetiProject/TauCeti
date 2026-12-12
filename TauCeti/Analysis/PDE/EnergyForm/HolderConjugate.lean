@@ -34,6 +34,10 @@ all of `W^{1,q}_0(Ω)`. This is how the `W^{1,p}` theory of the Dirichlet proble
 * `TauCeti.PDE.UniformlyEllipticOn.forall_energyFormIntegral_eq_iff_forall_testFunction`: the
   equation `a(u, v) = -∫_Ω ⟪F, ∇v⟫` holds for every `v ∈ W^{1,q}_0(Ω)` exactly when it holds for
   every `v ∈ C_c^∞(Ω)`.
+* `TauCeti.PDE.forall_energyFormIntegral_eq_iff_of_forall_exists_gradient_ae_eq`: for `2 ≤ q`, on
+  a domain of finite measure, it holds for every `v ∈ W^{1,q}_0(Ω)` exactly when it holds for every
+  `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)`, provided every such `v` has the gradient of an element of
+  `W^{1,q}_0(Ω)`.
 -/
 
 public section
@@ -80,7 +84,9 @@ theorem UniformlyEllipticOn.energyFormIntegral_jetField_sub_left [DecidableEq ι
   simp only [energyFormIntegral_jetField_eq_setIntegral]
   rw [← integral_sub (hint u₁) (hint u₂)]
   refine integral_congr_ae ((W1p.gradient_sub_ae u₁ u₂).mono fun x hx => ?_)
-  simp only [hx, Pi.sub_apply, map_sub]
+  dsimp only
+  rw [hx]
+  simp only [Pi.sub_apply, map_sub]
 
 /-- **Continuity of the energy form in the test function.** For Hölder conjugate `p` and `q`, a
 measurable uniformly elliptic `a` and `u ∈ W^{1,p}(Ω)`, the drift- and mass-free energy form
@@ -136,14 +142,60 @@ theorem UniformlyEllipticOn.forall_energyFormIntegral_eq_iff_forall_testFunction
   · -- The equation defines a closed set of `W^{1,q}(Ω)` containing the test functions.
     have hR : Continuous fun w : W1p mu Omega q =>
         -∫ x in Omega, ⟪F x, W1p.gradient w x⟫_ℝ ∂mu := by
-      refine (-((hF.innerLpCLM ℝ (q' := q)).comp W1p.gradientL)).continuous.congr fun w => ?_
+      refine (-((hF.innerLpCLM ℝ (q' := q)).comp W1p.gradient)).continuous.congr fun w => ?_
       simp only [neg_apply, ContinuousLinearMap.comp_apply,
-        MemLp.innerLpCLM_apply, W1p.gradientL_apply]
+        MemLp.innerLpCLM_apply]
     have hsub := w1p0Submodule_subset_of_isClosed
       (isClosed_eq (h.continuous_energyFormIntegral_jetField_right ha u) hR) fun φ => by
         simp only [Set.mem_ofPred_eq, (hφ φ).1, (hφ φ).2]
         exact hu φ
     exact hsub v.property
+
+/-- **The `W^{1,q}_0(Ω)` test class.** Let `Ω` have finite measure and `2 ≤ q`, and suppose that
+every `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)` has the gradient of an element of `W^{1,q}_0(Ω)`. A function
+`u ∈ W^{1,p}(Ω)` satisfies `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)` exactly when it
+satisfies `∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)`. The first is
+the usual weak formulation; below the exponent `2`, the second is the one in which solutions are
+constructed by density and estimated by duality. -/
+theorem forall_energyFormIntegral_eq_iff_of_forall_exists_gradient_ae_eq
+    (hfin : mu Omega ≠ ∞) (h2q : 2 ≤ q)
+    (hW : ∀ v : W1p0 mu Omega 2, MemLp (W1p.gradient (v : W1p mu Omega 2)) q (mu.restrict Omega) →
+      ∃ w : W1p0 mu Omega q, W1p.gradient (w : W1p mu Omega q) =ᵐ[mu.restrict Omega]
+        W1p.gradient (v : W1p mu Omega 2))
+    (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ) (F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
+    (u : W1p mu Omega p) :
+    (∀ v : W1p0 mu Omega q, energyFormIntegral (mu.restrict Omega) a 0 0 (jetField u)
+        (jetField (v : W1p mu Omega q)) =
+          -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega q) x⟫_ℝ ∂mu) ↔
+      ∀ v : W1p0 mu Omega 2, MemLp (W1p.gradient (v : W1p mu Omega 2)) q (mu.restrict Omega) →
+        ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient (v : W1p mu Omega 2) x)
+          (W1p.gradient u x) ∂mu =
+            -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu := by
+  have : IsFiniteMeasure (mu.restrict (Omega : Set (EuclideanSpace ℝ ι))) :=
+    isFiniteMeasure_restrict.2 hfin
+  -- Two test functions with the same gradient give the same equation.
+  have key {r t : ℝ≥0∞} [Fact (1 ≤ r)] [Fact (1 ≤ t)] (v : W1p mu Omega r) (w : W1p mu Omega t)
+      (hvw : W1p.gradient v =ᵐ[mu.restrict Omega] W1p.gradient w)
+      (hw : ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient w x) (W1p.gradient u x) ∂mu =
+        -∫ x in Omega, ⟪F x, W1p.gradient w x⟫_ℝ ∂mu) :
+      ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient v x) (W1p.gradient u x) ∂mu =
+        -∫ x in Omega, ⟪F x, W1p.gradient v x⟫_ℝ ∂mu := by
+    have h1 : ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient v x) (W1p.gradient u x) ∂mu =
+        ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient w x) (W1p.gradient u x) ∂mu :=
+      integral_congr_ae (hvw.mono fun x hx => by simp only [hx])
+    have h2 : ∫ x in Omega, ⟪F x, W1p.gradient v x⟫_ℝ ∂mu =
+        ∫ x in Omega, ⟪F x, W1p.gradient w x⟫_ℝ ∂mu :=
+      integral_congr_ae (hvw.mono fun x hx => by simp only [hx])
+    rw [h1, h2, hw]
+  simp only [energyFormIntegral_jetField_eq_setIntegral]
+  refine ⟨fun hu v hvq => ?_, fun hu v => ?_⟩
+  · obtain ⟨w, hw⟩ := hW v hvq
+    exact key _ _ hw.symm (hu w)
+  · -- `v ∈ W^{1,q}_0(Ω)` lies in `H¹₀(Ω)`, with the same gradient.
+    have hv2 := hu ⟨_, W1p.ofExponentLE_mem_w1p0Submodule h2q v.property⟩
+      (by rw [W1p.coeFn_gradient_ofExponentLE]; exact Lp.memLp _)
+    exact key _ (W1p.ofExponentLE h2q (v : W1p mu Omega q))
+      (by rw [W1p.coeFn_gradient_ofExponentLE]) hv2
 
 end PDE
 

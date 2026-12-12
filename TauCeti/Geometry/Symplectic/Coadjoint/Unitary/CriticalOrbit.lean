@@ -87,11 +87,11 @@ theorem natCard_doubleCosetQuotient_unitaryTorus_mul_prod
     Nat.card (DoubleCoset.Quotient
         (((unitaryTorus (Fin n)).weylAdjointRepresentation
           (I := Unitary.model (Matrix (Fin n) (Fin n) ℂ))).stabilizer
-          ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus x⟩ :
+          (unitaryTorusLieSubalgebraPoint x) :
           Set (unitaryTorus (Fin n)).normalizerQuotient)
         (((unitaryTorus (Fin n)).weylAdjointRepresentation
           (I := Unitary.model (Matrix (Fin n) (Fin n) ℂ))).stabilizer
-          ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus s⟩ :
+          (unitaryTorusLieSubalgebraPoint s) :
           Set (unitaryTorus (Fin n)).normalizerQuotient)) *
         ∏ a ∈ Finset.univ.image x, (Fintype.card {j // x j = a}).factorial =
       n.factorial := by
@@ -118,38 +118,32 @@ theorem eulerChar_doubleCosetQuotientEquivOrbitCriticalPoints_unitaryTorus
     (d : DoubleCoset.Quotient
       (((unitaryTorus (Fin n)).weylAdjointRepresentation
         (I := Unitary.model (Matrix (Fin n) (Fin n) ℂ))).stabilizer
-        ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus x⟩ :
+        (unitaryTorusLieSubalgebraPoint x) :
         Set (unitaryTorus (Fin n)).normalizerQuotient)
       (((unitaryTorus (Fin n)).weylAdjointRepresentation
         (I := Unitary.model (Matrix (Fin n) (Fin n) ℂ))).stabilizer
-        ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus s⟩ :
+        (unitaryTorusLieSubalgebraPoint s) :
         Set (unitaryTorus (Fin n)).normalizerQuotient)) :
     ∃ _ : FiniteCWType
         (Lie.doubleCosetQuotientEquivOrbitCriticalPoints B isMaximalTorus_unitaryTorus hB hsep
-          ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus s⟩
-          ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus x⟩ d :
+          (unitaryTorusLieSubalgebraPoint s) (unitaryTorusLieSubalgebraPoint x) d :
           Set (unitaryGroup (Fin n) ℂ ⧸
             (Lie.coadjointRepresentation ℝ (Unitary.model (Matrix (Fin n) (Fin n) ℂ))
               (unitaryGroup (Fin n) ℂ)).stabilizer
               (B (leftInvariantDerivationLieEquivGroupLieAlgebra
                 (I := Unitary.model (Matrix (Fin n) (Fin n) ℂ))
                 (G := unitaryGroup (Fin n) ℂ) BoundarylessManifold.isInteriorPoint
-                ((⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus s⟩ :
-                  (Lie.lieSubalgebraOfSubgroup (I := Unitary.model (Matrix (Fin n) (Fin n) ℂ))
-                    (unitaryTorus (Fin n))).toSubmodule) : LeftInvariantDerivation _ _))))),
+                (unitaryTorusLieSubalgebraPoint s : LeftInvariantDerivation _ _))))),
       eulerChar
           (Lie.doubleCosetQuotientEquivOrbitCriticalPoints B isMaximalTorus_unitaryTorus hB hsep
-            ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus s⟩
-            ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus x⟩ d :
+            (unitaryTorusLieSubalgebraPoint s) (unitaryTorusLieSubalgebraPoint x) d :
             Set (unitaryGroup (Fin n) ℂ ⧸
               (Lie.coadjointRepresentation ℝ (Unitary.model (Matrix (Fin n) (Fin n) ℂ))
                 (unitaryGroup (Fin n) ℂ)).stabilizer
                 (B (leftInvariantDerivationLieEquivGroupLieAlgebra
                   (I := Unitary.model (Matrix (Fin n) (Fin n) ℂ))
                   (G := unitaryGroup (Fin n) ℂ) BoundarylessManifold.isInteriorPoint
-                  ((⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus s⟩ :
-                    (Lie.lieSubalgebraOfSubgroup (I := Unitary.model (Matrix (Fin n) (Fin n) ℂ))
-                      (unitaryTorus (Fin n))).toSubmodule) : LeftInvariantDerivation _ _))))) =
+                  (unitaryTorusLieSubalgebraPoint s : LeftInvariantDerivation _ _))))) =
         ∏ a ∈ Finset.univ.image x, ((Fintype.card {j // x j = a}).factorial : ℤ) := by
   -- The coadjoint stabilizer of `i diag(s)` is the diagonal torus, both read through `B` and
   -- through the trace pairing.
@@ -159,16 +153,13 @@ theorem eulerChar_doubleCosetQuotientEquivOrbitCriticalPoints_unitaryTorus
       (B (leftInvariantDerivationLieEquivGroupLieAlgebra
         (I := Unitary.model (Matrix (Fin n) (Fin n) ℂ))
         (G := unitaryGroup (Fin n) ℂ) BoundarylessManifold.isInteriorPoint
-        ((⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus s⟩ :
-          (Lie.lieSubalgebraOfSubgroup (I := Unitary.model (Matrix (Fin n) (Fin n) ℂ))
-            (unitaryTorus (Fin n))).toSubmodule) : LeftInvariantDerivation _ _))) =
+        (unitaryTorusLieSubalgebraPoint s : LeftInvariantDerivation _ _))) =
       unitaryTorus (Fin n) := by
     rw [Lie.stabilizer_coadjointRepresentation_eq_stabilizer_adjointRepresentation hB hsep,
-      LieEquiv.apply_symm_apply, hstab]
+      coe_unitaryTorusLieSubalgebraPoint, LieEquiv.apply_symm_apply, hstab]
   obtain ⟨_, hd, h⟩ := Lie.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_natCard_mul
     isMaximalTorus_unitaryTorus hB hsep
-    ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus s⟩
-    ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus x⟩ hμ d
+    (unitaryTorusLieSubalgebraPoint s) (unitaryTorusLieSubalgebraPoint x) hμ d
   refine ⟨hd, ?_⟩
   -- The full flag manifold has Euler characteristic `n!`. Its `FiniteCWType` instance depends on
   -- the subgroup, which is equal, not syntactically identical, to the one in the `U(n)` formula,

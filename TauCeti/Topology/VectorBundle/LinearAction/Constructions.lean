@@ -108,10 +108,10 @@ end Trivial
 section Prod
 
 variable {F₁ F₂ : Type*} {E₁ E₂ : M → Type*}
-  [TopologicalSpace (TotalSpace F₁ E₁)] [∀ x, NormedAddCommGroup (E₁ x)]
-  [∀ x, NormedSpace 𝕜 (E₁ x)]
-  [TopologicalSpace (TotalSpace F₂ E₂)] [∀ x, NormedAddCommGroup (E₂ x)]
-  [∀ x, NormedSpace 𝕜 (E₂ x)]
+  [TopologicalSpace (TotalSpace F₁ E₁)] [∀ x, AddCommGroup (E₁ x)] [∀ x, Module 𝕜 (E₁ x)]
+  [∀ x, TopologicalSpace (E₁ x)]
+  [TopologicalSpace (TotalSpace F₂ E₂)] [∀ x, AddCommGroup (E₂ x)] [∀ x, Module 𝕜 (E₂ x)]
+  [∀ x, TopologicalSpace (E₂ x)]
   (Φ₁ : LinearBundleAction 𝕜 F₁ E₁ G) (Φ₂ : LinearBundleAction 𝕜 F₂ E₂ G)
 
 /-- **The Whitney sum of `G`-vector bundles.** Actions of `G` on `E₁` and `E₂` covering the same
@@ -146,8 +146,9 @@ end Prod
 section Pullback
 
 variable {N F : Type*} [MulAction G N] {E : M → Type*}
-  [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)] [∀ x, NormedSpace 𝕜 (E x)]
-  (Φ : LinearBundleAction 𝕜 F E G) {f : N → M} (hf : ∀ (g : G) (x : N), f (g • x) = g • f x)
+  [TopologicalSpace (TotalSpace F E)] [∀ x, AddCommGroup (E x)]
+  [∀ x, Module 𝕜 (E x)] [∀ x, TopologicalSpace (E x)] (Φ : LinearBundleAction 𝕜 F E G)
+  {f : N → M} (hf : ∀ (g : G) (x : N), f (g • x) = g • f x)
 
 /-! The laws of the pullback action, stated in the fibres of `E` rather than of `f *ᵖ E`, where
 the fibre maps of `Φ` can be rewritten. -/

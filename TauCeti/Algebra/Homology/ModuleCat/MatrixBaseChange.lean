@@ -27,7 +27,10 @@ shapes in use are `ℤ`-graded chain complexes and two-periodic complexes, grade
 A chain map `f : D ⟶ C` between based complexes has the coordinate base change
 `HomologicalComplex.matrixBaseChangeMap c φ e f`, whose components are the matrices of the
 components of `f`, with `φ` applied to every entry
-(`HomologicalComplex.toMatrix_matrixBaseChangeMap_f`); it preserves identities and composites. The
+(`HomologicalComplex.toMatrix_matrixBaseChangeMap_f`); it preserves identities and composites, so
+an isomorphism of based complexes has an isomorphism of coordinate base changes
+(`HomologicalComplex.matrixBaseChangeMapIso`). For the identity of `C` with two families of bases,
+this isomorphism compares the coordinate base changes for the two bases. The
 coordinate maps `Module.Basis.semilinearMap φ (c i) _ : C.X i → Kⁿ⁽ⁱ⁾`, which apply `φ` to the
 coordinates in the basis `c i`, intertwine the differentials of `C` and of its base change
 (`HomologicalComplex.matrixBaseChange_d_apply_semilinearMap`), and the components of `f` and of
@@ -59,15 +62,22 @@ a field `F`, the base change along the identity of `F` is acyclic exactly when `
 * `HomologicalComplex.matrixBaseChangeHomotopy c φ e h`: the coordinate base change of a homotopy.
 * `HomologicalComplex.matrixBaseChangeHomotopyEquiv c φ e h`: the coordinate base change of a
   homotopy equivalence.
+* `HomologicalComplex.matrixBaseChangeMapIso c φ e f`: the coordinate base change of an isomorphism
+  of complexes.
 
 ## Main results
 
+* `HomologicalComplex.toMatrix_map_isoApp_d`: the matrices of the differentials of a complex in
+  bases transported along an isomorphism.
 * `HomologicalComplex.toMatrix_matrixBaseChange_d`: the matrices of the differentials of the
   coordinate base change.
 * `HomologicalComplex.toMatrix_matrixBaseChangeMap_f`: the matrices of the components of the
   coordinate base change of a chain map.
 * `HomologicalComplex.matrixBaseChangeMap_id`, `HomologicalComplex.matrixBaseChangeMap_comp`: the
   coordinate base change of chain maps preserves identities and composites.
+* `HomologicalComplex.toMatrix_matrixBaseChangeMap_id`,
+  `HomologicalComplex.det_toMatrix_matrixBaseChangeMap_id`: the matrix and determinant of the
+  coordinate base change of the identity from one family of bases to another.
 * `HomologicalComplex.matrixBaseChange_d_apply_semilinearMap`,
   `HomologicalComplex.matrixBaseChangeMap_f_apply_semilinearMap`: the coordinate maps intertwine the
   differentials and the chain maps with their base changes.
@@ -91,6 +101,21 @@ theorem toMatrix_d_mul_toMatrix_d (i j k : ι) :
     LinearMap.toMatrix (c j) (c k) (C.d j k).hom * LinearMap.toMatrix (c i) (c j) (C.d i j).hom =
       0 := by
   simp [← LinearMap.toMatrix_comp, ← ModuleCat.hom_comp]
+
+/-- Transporting the bases `c i` of a complex `C` along an isomorphism `e : C ≅ D` gives bases of
+`D` in which the differentials of `D` have the matrices of the differentials of `C`. -/
+theorem toMatrix_map_isoApp_d {D : HomologicalComplex (ModuleCat A) s} (e : C ≅ D) (i j : ι) :
+    LinearMap.toMatrix ((c i).map (Hom.isoApp e i).toLinearEquiv)
+        ((c j).map (Hom.isoApp e j).toLinearEquiv) (D.d i j).hom =
+      LinearMap.toMatrix (c i) (c j) (C.d i j).hom := by
+  have h : e.hom.f i ≫ D.d i j ≫ e.inv.f j = C.d i j := by
+    rw [Hom.comm_assoc, ← comp_f, e.hom_inv_id, id_f, Category.comp_id]
+  ext k l
+  -- The coordinates in the transported bases are the coordinates in `c` after `e⁻¹`.
+  rw [LinearMap.toMatrix_apply, LinearMap.toMatrix_apply, ← h]
+  simp only [Basis.map_repr, Basis.map_apply, LinearEquiv.trans_apply, Iso.toLinearEquiv_symm,
+    Iso.toLinearEquiv_apply, Iso.symm_hom, Hom.isoApp_hom, Hom.isoApp_inv, ModuleCat.hom_comp,
+    LinearMap.comp_apply]
 
 section CommRing
 
@@ -155,6 +180,10 @@ noncomputable def matrixBaseChangeBasis (i : ι) :
     Basis (Fin (n i)) K ((C.matrixBaseChange c φ).X i) :=
   Pi.basisFun K (Fin (n i))
 
+/-- The terms of the coordinate base change are finite free modules. -/
+instance (i : ι) : Module.Finite K ((C.matrixBaseChange c φ).X i) :=
+  .of_basis (C.matrixBaseChangeBasis c φ i)
+
 /-- The matrices of the differentials of the coordinate base change, in the standard bases, are
 the images under `φ` of the matrices of the differentials of `C`. -/
 @[simp]
@@ -218,6 +247,23 @@ theorem matrixBaseChangeMap_id :
     (C.matrixBaseChangeBasis c φ i)).injective
   simp
 
+/-- The matrix of the coordinate base change of the identity of `C`, from the bases `c'` to the
+bases `c`, is the image under `φ` of the matrix of `c' i` in `c i`. -/
+theorem toMatrix_matrixBaseChangeMap_id (c' : ∀ i, Basis (Fin (n i)) A (C.X i)) (i : ι) :
+    LinearMap.toMatrix (C.matrixBaseChangeBasis c' φ i) (C.matrixBaseChangeBasis c φ i)
+        ((matrixBaseChangeMap c φ c' (𝟙 C)).f i).hom =
+      ((c i).toMatrix (c' i)).map φ := by
+  rw [toMatrix_matrixBaseChangeMap_f, id_f, ModuleCat.hom_id,
+    LinearMap.toMatrix_id_eq_basis_toMatrix]
+
+/-- The determinant of the coordinate base change of the identity of `C`, from the bases `c'` to
+the bases `c`, is the image under `φ` of the determinant of `c' i` with respect to `c i`. -/
+theorem det_toMatrix_matrixBaseChangeMap_id (c' : ∀ i, Basis (Fin (n i)) A (C.X i)) (i : ι) :
+    (LinearMap.toMatrix (C.matrixBaseChangeBasis c' φ i) (C.matrixBaseChangeBasis c φ i)
+        ((matrixBaseChangeMap c φ c' (𝟙 C)).f i).hom).det =
+      φ ((c i).det (c' i)) := by
+  rw [toMatrix_matrixBaseChangeMap_id, Basis.det_apply, RingHom.map_det, RingHom.mapMatrix_apply]
+
 /-- The coordinate base change of a composite of chain maps is the composite of their coordinate
 base changes. -/
 @[reassoc]
@@ -230,6 +276,27 @@ theorem matrixBaseChangeMap_comp {E : HomologicalComplex (ModuleCat A) s} {p : �
     (C.matrixBaseChangeBasis c φ i)).injective
   simp [LinearMap.toMatrix_comp _ (D.matrixBaseChangeBasis e φ i), Matrix.map_mul,
     LinearMap.toMatrix_comp _ (e i)]
+
+/-- The coordinate base change of an isomorphism `f : D ≅ C` of based complexes: the isomorphism
+of coordinate base changes whose components are the matrices of the components of `f`, with `φ`
+applied to every entry. For the identity of `C` with two families of bases `e` and `c`, it
+compares the coordinate base changes of `(C, e)` and `(C, c)`. -/
+noncomputable def matrixBaseChangeMapIso (f : D ≅ C) :
+    D.matrixBaseChange e φ ≅ C.matrixBaseChange c φ where
+  hom := matrixBaseChangeMap c φ e f.hom
+  inv := matrixBaseChangeMap e φ c f.inv
+  hom_inv_id := by rw [← matrixBaseChangeMap_comp, f.hom_inv_id, matrixBaseChangeMap_id]
+  inv_hom_id := by rw [← matrixBaseChangeMap_comp, f.inv_hom_id, matrixBaseChangeMap_id]
+
+@[simp]
+theorem matrixBaseChangeMapIso_hom (f : D ≅ C) :
+    (matrixBaseChangeMapIso c φ e f).hom = matrixBaseChangeMap c φ e f.hom :=
+  (rfl)
+
+@[simp]
+theorem matrixBaseChangeMapIso_inv (f : D ≅ C) :
+    (matrixBaseChangeMapIso c φ e f).inv = matrixBaseChangeMap e φ c f.inv :=
+  (rfl)
 
 /-- The coordinate maps intertwine a chain map `f : D ⟶ C` and its coordinate base change. -/
 theorem matrixBaseChangeMap_f_apply_semilinearMap (f : D ⟶ C) (i : ι) (y : D.X i) :

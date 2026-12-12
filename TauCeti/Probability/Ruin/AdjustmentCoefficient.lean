@@ -17,7 +17,8 @@ The adjustment coefficient of a real increment `X` is a positive solution of
 `mgf X P R = 1`. It is unique unless `X` vanishes almost surely. For an integrable,
 nonzero increment, a positive solution forces strictly negative mean. Conversely, negative
 mean and an exponential moment at a positive rate `r` with `1 ≤ mgf X P r` give a solution
-in `(0, r]`.
+in `(0, r]`. Strictly between zero and an adjustment coefficient, the moment-generating function
+is strictly below one.
 
 These statements concern the increment law alone; they need no independent sequence of
 increments. They identify the exponential rate used in bounds for ruin probabilities.
@@ -51,6 +52,16 @@ theorem adjustmentCoefficient_unique (hX : ¬ X =ᵐ[P] 0) (hR₁ : 0 < R₁) (h
   have htwo : R₂ ∈ integrableExpSet X P := integrable_of_integral_eq_one h₂
   have hlt := hconv.slope_strict_mono_adjacent hzero htwo hR₁ (lt_of_le_of_ne hle hne)
   simp [h₁, h₂] at hlt
+
+/-- Unless the increment vanishes almost surely, its moment-generating function is strictly
+below one at every rate strictly between zero and an adjustment coefficient. -/
+theorem mgf_lt_one_of_mgf_eq_one (hX : ¬ X =ᵐ[P] 0) (hr : 0 < r) (hrR : r < R)
+    (hmgf : mgf X P R = 1) : mgf X P r < 1 := by
+  have hR : 0 < R := hr.trans hrR
+  have hzero : (0 : ℝ) ∈ integrableExpSet X P := by simp [integrableExpSet]
+  have hlt := (TauCeti.strictConvexOn_mgf hX).2 hzero (integrable_of_integral_eq_one hmgf)
+    hR.ne (sub_pos.2 ((div_lt_one hR).2 hrR)) (div_pos hr hR) (sub_add_cancel 1 (r / R))
+  simpa [hmgf, div_mul_cancel₀ r hR.ne'] using hlt
 
 /-- An integrable nonzero increment with a positive adjustment coefficient has negative mean. -/
 theorem integral_neg_of_mgf_eq_one (hX : Integrable X P) (hne : ¬ X =ᵐ[P] 0)

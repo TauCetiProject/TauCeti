@@ -248,18 +248,6 @@ private theorem exists_eLpNormWkp_add_two_le {p : ℝ≥0} (hp : 2 < p) {m : ℕ
   gcongr
   exact eLpNorm_le_eLpNormWkp.trans ((eLpNormWkp_mono_set hW₁le).trans (hR n))
 
-/-- On a set `W` of finite measure, one constant bounds the `Lᵖ(W)` norms of all maps whose norm
-is at most `r` almost everywhere on `W`: `volume W ^ (1 / p) * r` will do. -/
-private theorem exists_eLpNorm_le_of_ae_norm_le {E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞}
-    {W : Set ℂ} (hW : volume W ≠ ∞) (r : ℝ) :
-    ∃ c : ℝ≥0, ∀ f : ℂ → E, AEStronglyMeasurable f (volume.restrict W) →
-      (∀ᵐ z ∂volume.restrict W, ‖f z‖ ≤ r) → eLpNorm f p (volume.restrict W) ≤ c := by
-  have hA : volume W ^ p.toReal⁻¹ * ENNReal.ofReal r ≠ ∞ :=
-    ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by positivity) hW) ENNReal.ofReal_ne_top
-  refine ⟨(volume W ^ p.toReal⁻¹ * ENNReal.ofReal r).toNNReal, fun f hf hfr => ?_⟩
-  rw [ENNReal.coe_toNNReal hA]
-  simpa [Measure.restrict_apply_univ] using eLpNorm_le_of_ae_bound (p := p) hf hfr
-
 omit [FiniteDimensional ℝ V] in
 /-- The base of the uniform estimates: images of compact sets in one compact set and bounds for
 the weak derivatives in `Lᵖ` give bounds in `W^{1,p}(U)` for `U` with compact closure in `Ω`. -/
@@ -274,7 +262,7 @@ private theorem exists_eLpNormWkp_one_le {p : ℝ≥0∞} {u : ℕ → ℂ → V
   obtain ⟨K', hK', hK'u⟩ := hK _ hWΩ hWc
   obtain ⟨r, hr⟩ := hK'.isBounded.exists_norm_le
   obtain ⟨c, hc⟩ := hd W hWc hWΩ
-  obtain ⟨c₀, hc₀⟩ := exists_eLpNorm_le_of_ae_norm_le (E := V) (p := p)
+  obtain ⟨c₀, hc₀⟩ := exists_eLpNorm_le_of_ae_norm_le (μ := volume) (F := V) (p := p)
     ((measure_mono subset_closure).trans_lt hWc.measure_lt_top).ne r
   refine ⟨c₀ + c, fun n => ?_⟩
   obtain ⟨D, hD, hDc⟩ := hc n
@@ -328,21 +316,6 @@ theorem exists_eLpNormWkp_le_of_isWeakCauchyRiemannOn {p : ℝ≥0∞} (hp : 2 <
       (ih (by omega)) hUc hUΩ
 
 /-! ### Compactness -/
-
-/-- Bounds for the `u n` in `W^{k,p}(W)` bound their coordinates in a basis in the space
-`Wkp volume W p k`, uniformly in `n`. -/
-private theorem exists_forall_wkp_repr_le {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ} {W : Opens ℂ}
-    {ι : Type*} (b : Module.Basis ι ℝ V) (i : ι) {u : ℕ → ℂ → V} {R : ℝ≥0}
-    (hR : ∀ n, eLpNormWkp p W k (u n) ≤ R) :
-    ∃ R' : ℝ, ∀ n, ∃ y : Wkp volume W p k,
-      ‖y‖ ≤ R' ∧ Wkp.value k y =ᵐ[volume.restrict W] fun z => b.repr (u n z) i := by
-  let c : V →L[ℝ] ℝ := LinearMap.toContinuousLinearMap (b.coord i)
-  have hcR : ‖c‖ₑ * (R : ℝ≥0∞) ≠ ∞ := ENNReal.mul_ne_top eNorm_ne_top ENNReal.coe_ne_top
-  refine ⟨(‖c‖ₑ * R).toReal, fun n => ?_⟩
-  have hcn : eLpNormWkp p W k (fun z => c (u n z)) ≤ ‖c‖ₑ * R :=
-    (eLpNormWkp_clm_comp_le c).trans (by gcongr; exact hR n)
-  obtain ⟨y, hy, hyn⟩ := exists_wkp_norm_le_eLpNormWkp (ne_top_of_le_ne_top hcR hcn)
-  exact ⟨y, (ENNReal.ofReal_le_iff_le_toReal hcR).1 (hyn.trans hcn), by simpa [c] using hy⟩
 
 omit [FiniteDimensional ℝ V] in
 /-- If the derivatives of order `0` of continuous maps `g n` converge locally uniformly to those
@@ -401,7 +374,7 @@ private theorem exists_subseq_tendstoLocallyUniformlyOn_iteratedFDeriv {p : ℝ�
   obtain ⟨φ, hφ, v, -, hv, hconv⟩ :=
     (Module.finBasis ℝ V).exists_subseq_memWkpLoc_tendstoLocallyUniformlyOn_iteratedFDeriv hp
       fun W hWc hWΩ i => (exists_eLpNormWkp_le_of_isWeakCauchyRiemannOn hp hp' hJ hη hBJ hBη hJ2 hu
-        hK hd hWc hWΩ).elim fun _ hR => exists_forall_wkp_repr_le _ i hR
+        hK hd hWc hWΩ).elim fun _ hR => (Module.finBasis ℝ V).exists_forall_wkp_repr_le i hR
   exact ⟨φ, v, hφ, hv, hconv u (fun n => (hu n).continuousOn) fun n => .rfl⟩
 
 /-- **Compactness for the nonlinear Cauchy–Riemann equation** (McDuff–Salamon, Theorem B.4.2
@@ -440,15 +413,9 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn {p : �
   -- coordinates of a basis, they are bounds in the spaces `Wkp`.
   have hdq (W : Opens ℂ) (hWc : IsCompact (closure (W : Set ℂ)))
       (hWΩ : closure (W : Set ℂ) ⊆ Ω) : ∃ c : ℝ≥0, ∀ n, ∃ D, HasWeakFDerivOn volume W (u n) D ∧
-        eLpNorm D (min p 3) (volume.restrict W) ≤ c := by
-    obtain ⟨c, hc⟩ := hd W hWc hWΩ
-    have : IsFiniteMeasure (volume.restrict (W : Set ℂ)) := isFiniteMeasure_restrict.2
+        eLpNorm D (min p 3) (volume.restrict W) ≤ c :=
+    (hd W hWc hWΩ).elim fun _ => exists_forall_hasWeakFDerivOn_eLpNorm_le_of_le (min_le_left p 3)
       ((measure_mono subset_closure).trans_lt hWc.measure_lt_top).ne
-    obtain ⟨c', hc'⟩ := MeasureTheory.exists_eLpNorm_le_mul_eLpNorm_of_le
-      (μ := volume.restrict (W : Set ℂ)) (E := ℂ →L[ℝ] V) (min_le_left p 3)
-    refine ⟨c' * c, fun n => ?_⟩
-    obtain ⟨D, hD, hDc⟩ := hc n
-    exact ⟨D, hD, (hc' D).trans (by push_cast; gcongr)⟩
   obtain ⟨φ, v, hφ, hv, hconv⟩ := exists_subseq_tendstoLocallyUniformlyOn_iteratedFDeriv hq hq'
     hJ hη (fun _ => exists_forall_norm_iteratedFDeriv_le_of_tendstoLocallyUniformly hJ hJt)
     (fun _ => exists_forall_norm_iteratedFDeriv_le_of_tendstoLocallyUniformly hη hηt) hJ2
@@ -586,7 +553,7 @@ theorem exists_forall_hasWeakFDerivOn_eLpNorm_le_of_norm_fderiv_le [CompleteSpac
     ∃ c : ℝ≥0, ∀ n, ∃ D, HasWeakFDerivOn volume W (u n) D ∧
       eLpNorm D p (volume.restrict W) ≤ c := by
   obtain ⟨C, hC⟩ := hC _ hWΩ hWc
-  obtain ⟨c, hc⟩ := exists_eLpNorm_le_of_ae_norm_le (E := ℂ →L[ℝ] V) (p := p)
+  obtain ⟨c, hc⟩ := exists_eLpNorm_le_of_ae_norm_le (μ := volume) (F := ℂ →L[ℝ] V) (p := p)
     ((measure_mono subset_closure).trans_lt hWc.measure_lt_top).ne C
   have huW (n : ℕ) : ContDiffOn ℝ 1 (u n) W := (hu n).mono (subset_closure.trans hWΩ)
   exact ⟨c, fun n => ⟨fderiv ℝ (u n), (huW n).hasWeakFDerivOn_fderiv, hc _

@@ -130,8 +130,7 @@ theorem tendsto_exp_smul_negativeCoord_toChart_flow_of_broken (hf : IsMorse 𝓘
       ((φr.toChart.continuousAt ((hX.mem_linearBackwardTimes φr).1 hb).1).tendsto.comp
         (((hX.contMDiff_flow_apply (-b)).continuous.tendsto z₀).comp hz))
   have hya : ∀ᶠ n in l, hX.flow a (y n) ∈ φr.toChart.source :=
-    (((hX.contMDiff_flow_apply a).continuous.tendsto y₀).comp hy).eventually
-      (φr.toChart.open_source.mem_nhds ((hX.mem_linearForwardTimes φr).1 ha).1)
+    hy.eventually (eventually_flow_mem_source_of_mem_linearForwardTimes ha)
   refine hcont.congr' ?_
   filter_upwards [hya,
     eventually_forall_linearFlow_mem_target_of_broken hφr hf hy₀r ha hz₀r hb hy hz,

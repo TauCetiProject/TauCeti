@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTr
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.EulerCharacteristic
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.KrullDimension
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 
 /-!
@@ -61,10 +62,7 @@ theorem two_mul_eulerCharBelow_subscheme_projectivePlane (hV : finrank k V = 3)
       LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩ ^ (-d)) :
     2 * LineBundleClass.eulerCharBelow k (1 : LineBundleClass I.subscheme) 2 = d * (3 - d) := by
   have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
-  have hdim : topologicalKrullDim (Proj 𝒮) ≤ 2 := by
-    have h := topologicalKrullDim_proj_add_one_le_finrank (M := V) k
-    rw [hV] at h
-    exact (ENat.WithBot.add_le_add_natCast_right_iff (c := 1)).mp (h.trans_eq (by norm_num))
+  have hdim := topologicalKrullDim_proj_le_of_finrank_eq_succ (n := 2) hV
   have h₀ := two_mul_eulerCharBelow_zpow_twistingSheaf_one hV 0
   have hd' := two_mul_eulerCharBelow_zpow_twistingSheaf_one hV (-d)
   rw [zpow_zero] at h₀

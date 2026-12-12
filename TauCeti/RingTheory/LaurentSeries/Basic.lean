@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.HahnSeries.Multiplication
 public import TauCeti.RingTheory.HahnSeries.PowerSeries
 public import TauCeti.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
+public import TauCeti.RingTheory.Valuation.Discrete.Basic
 
 /-!
 # The algebra action, derivatives, and residues of `φⁿ dφ` for Laurent series
@@ -33,7 +34,8 @@ valuations.
 It also packages the variable `X` as a unit of `R⸨X⸩` over any semiring `R`, whose integer
 powers are the monomials `Xⁿ`, and records as instances that the coefficientwise action of `R` and
 the action of `R⟦X⟧` on `R⸨X⸩` form a scalar tower `R → R⟦X⟧ → R⸨X⸩`, and that `R⟦X⟧` acts
-faithfully on `R⸨X⸩`.
+faithfully on `R⸨X⸩`. Over an integral domain every unit of `R⸨X⸩` is `Xⁿ v` with `n` its order
+and `v` a unit power series, since the leading coefficient of a unit is a unit.
 
 Over a domain, evaluating a polynomial `Q` at a Laurent series `x` of negative order is dominated
 by the leading term: `Q(x)` has order `deg Q` times that of `x`, and leading coefficient that of
@@ -50,9 +52,7 @@ it is `(φ.order.toNat : k)` for `n = -1` and `0` otherwise. For `n ≠ -1` in c
 `p ∣ n + 1`, and the proof uses
 `PowerSeries.nsmul_coeff_mul_succ_pow_succ_eq_coeff_X_mul_pow_mul_derivative` instead. By linearity
 this extends to every Laurent series: a substitution `X ↦ φ` multiplies the residue of `f(X) dX`
-by `φ.order.toNat`, and in particular preserves the residue when `φ.order = 1`. Writing a nonzero
-Laurent series as `X ^ (ord f)` times a unit power series shows that the residue of the logarithmic
-derivative `f' / f` is the order of `f`.
+by `φ.order.toNat`, and in particular preserves the residue when `φ.order = 1`.
 
 ## Main results
 
@@ -64,6 +64,10 @@ derivative `f' / f` is the order of `f`.
   `R⸨X⸩` are determined by their values on power series.
 * `TauCeti.LaurentSeries.unitX` and `TauCeti.LaurentSeries.val_unitX_zpow`: the variable `X` is a
   unit of `R⸨X⸩`, whose integer powers are the monomials `Xⁿ`.
+* `TauCeti.LaurentSeries.isUnit_powerSeriesPart_iff` and
+  `TauCeti.LaurentSeries.exists_eq_unitX_zpow_mul`: the power series part of `f` is a unit exactly
+  when the coefficient of the order of `f` is, and over an integral domain every unit of `R⸨X⸩`
+  is `Xⁿ v` with `n` its order and `v` a unit power series.
 * `TauCeti.LaurentSeries.orderTop_eval₂_C` and `TauCeti.LaurentSeries.leadingCoeff_eval₂_C`: the
   order and leading coefficient of a polynomial evaluated at a series of negative order.
 * `TauCeti.laurentSeries_algebraMap_mul_eq_smul`: the algebra action agrees with the
@@ -73,6 +77,9 @@ derivative `f' / f` is the order of `f`.
   `exp (-ord f)`; `TauCeti.LaurentSeries.valuation_coe` gives the same for a nonzero power series.
 * `TauCeti.LaurentSeries.valuation_mapRingHom`: applying a field embedding to the coefficients
   preserves the valuation.
+* `TauCeti.LaurentSeries.isRankOneDiscrete_valued` and
+  `TauCeti.LaurentSeries.isUniformizer_single_one`: the valuation is discrete of rank one, with
+  uniformizer `X`.
 * `PowerSeries.order_coe`, `PowerSeries.orderTop_coe` and `PowerSeries.orderTop_coe_of_ne_zero`:
   the order of a power series in `R⸨X⸩` agrees with its power series order.
 * `PowerSeries.coe_aeval_polynomial_powerSeries`: bivariate polynomial evaluation commutes with
@@ -90,7 +97,6 @@ derivative `f' / f` is the order of `f`.
 * `LaurentSeries.coeff_neg_one_map_mul_derivative_eq_nsmul` and
   `LaurentSeries.coeff_neg_one_map_mul_derivative`: for a substitution `X ↦ φ`, the residue of
   `f(φ) φ'` is `φ.order.toNat • f.coeff (-1)` (and `f.coeff (-1)` when `φ.order = 1`).
-* `LaurentSeries.coeff_neg_one_derivative_mul_inv`: the residue of `f' / f` is the order of `f`.
 
 ## References
 
@@ -157,17 +163,25 @@ namespace TauCeti.LaurentSeries
 
 variable {R : Type*} [CommSemiring R]
 
+/-- The scalar map into Laurent series is the composite of the coefficient map and the
+constant-series embedding. -/
+theorem algebraMap_eq_C_comp (R A : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A] :
+    algebraMap R A⸨X⸩ = HahnSeries.C.comp (algebraMap R A) := by
+  ext r : 1
+  rw [RingHom.comp_apply, HahnSeries.algebraMap_apply', PowerSeries.algebraMap_apply,
+    HahnSeries.ofPowerSeries_C]
+
 /-- Multiplying a Laurent series by a constant of the `R`-algebra structure on `R⸨X⸩` multiplies
 each coefficient by that constant. -/
 @[simp]
 theorem coeff_algebraMap_mul (c : R) (f : R⸨X⸩) (n : ℤ) :
     (algebraMap R R⸨X⸩ c * f).coeff n = c * f.coeff n := by
-  rw [HahnSeries.algebraMap_apply', PowerSeries.algebraMap_eq, HahnSeries.ofPowerSeries_C,
+  rw [algebraMap_eq_C_comp, RingHom.comp_apply, Algebra.algebraMap_self_apply,
     HahnSeries.C_mul_eq_smul, HahnSeries.coeff_smul, smul_eq_mul]
 
 /-- A Laurent series is the image of a power series exactly when its coefficients at negative
 exponents vanish. -/
-theorem mem_range_ofPowerSeries_iff {f : R⸨X⸩} :
+theorem mem_range_ofPowerSeries_iff {R : Type*} [Semiring R] {f : R⸨X⸩} :
     f ∈ Set.range (HahnSeries.ofPowerSeries ℤ R) ↔ ∀ n < 0, f.coeff n = 0 := by
   refine ⟨?_, fun hf ↦ ⟨PowerSeries.mk fun n ↦ f.coeff n, ?_⟩⟩
   · rintro ⟨g, rfl⟩ n hn
@@ -233,6 +247,26 @@ theorem algebraMap_isUnit_X_unit_eq_unitX {R : Type*} [CommRing R] :
     (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧) (S := R⸨X⸩)).unit = unitX :=
   Units.ext (by simp)
 
+/-- The power series part of a Laurent series is a unit exactly when the coefficient of its order
+is a unit: that coefficient is the constant coefficient of the power series part. -/
+theorem isUnit_powerSeriesPart_iff {R : Type*} [Ring R] {f : R⸨X⸩} :
+    IsUnit f.powerSeriesPart ↔ IsUnit (f.coeff f.order) := by
+  rw [PowerSeries.isUnit_iff_constantCoeff, ← PowerSeries.coeff_zero_eq_constantCoeff_apply,
+    _root_.LaurentSeries.powerSeriesPart_coeff, Nat.cast_zero, add_zero]
+
+/-- **Units of Laurent series over an integral domain** are the products `Xⁿ v` of a power of `X`,
+the order `n` of the unit, and a unit power series `v`: the leading coefficient of a unit is a
+unit. -/
+theorem exists_eq_unitX_zpow_mul {R : Type*} [CommRing R] [IsDomain R] (u : R⸨X⸩ˣ) :
+    ∃ v : R⟦X⟧ˣ, u = unitX ^ (u : R⸨X⸩).order *
+      Units.map (HahnSeries.ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩) v := by
+  set x : R⸨X⸩ := ↑u
+  have hv : IsUnit x.powerSeriesPart := isUnit_powerSeriesPart_iff.mpr
+    (HahnSeries.leadingCoeff_eq (x := x) ▸ HahnSeries.isUnit_iff.mp u.isUnit)
+  refine ⟨hv.unit, Units.ext ?_⟩
+  rw [Units.val_mul, val_unitX_zpow, Units.coe_map, MonoidHom.coe_ofClass, IsUnit.unit_spec]
+  exact (_root_.LaurentSeries.single_order_mul_powerSeriesPart x).symm
+
 section Valuation
 
 open HahnSeries PowerSeries WithZero
@@ -264,8 +298,7 @@ theorem valuation_coe_lt_one_iff {g : K⟦X⟧} :
 coefficient is the leading coefficient. -/
 theorem isUnit_powerSeriesPart {D : Type*} [DivisionRing D] {f : D⸨X⸩} (hf : f ≠ 0) :
     IsUnit f.powerSeriesPart := by
-  rw [isUnit_iff_constantCoeff, ← coeff_zero_eq_constantCoeff_apply,
-    _root_.LaurentSeries.powerSeriesPart_coeff, Nat.cast_zero, add_zero, isUnit_iff_ne_zero]
+  rw [isUnit_powerSeriesPart_iff, isUnit_iff_ne_zero]
   exact coeff_order_eq_zero.not.mpr hf
 
 /-- A nonzero Laurent series `f` has valuation `exp (-ord f)`. -/
@@ -288,6 +321,19 @@ theorem valuation_mapRingHom {L : Type*} [Field L] (σ : K →+* L) (f : K⸨X�
   rw [valuation_eq_exp_neg_order hf,
     valuation_eq_exp_neg_order ((map_ne_zero_iff _ (mapRingHom_injective σ.injective)).mpr hf),
     mapRingHom_apply, order_map_of_injective f σ.injective]
+
+/-- The `X`-adic valuation of `K⸨X⸩` is discrete of rank one: its value group is the cyclic
+group generated by the value `exp (-1)` of `X`. -/
+instance isRankOneDiscrete_valued : (Valued.v : Valuation K⸨X⸩ ℤᵐ⁰).IsRankOneDiscrete :=
+  Valuation.IsRankOneDiscrete.of_surjective (_root_.LaurentSeries.valuation_surjective K)
+
+/-- The variable `X` is a uniformizer of the `X`-adic valuation of `K⸨X⸩`. -/
+theorem isUniformizer_single_one :
+    (Valued.v : Valuation K⸨X⸩ ℤᵐ⁰).IsUniformizer (single 1 1) := by
+  have h : Valued.v (single (1 : ℤ) (1 : K)) = exp (-1) :=
+    _root_.LaurentSeries.valuation_single_zpow K 1
+  rw [Valuation.IsUniformizer.iff,
+    Valuation.IsRankOneDiscrete.generator_eq_exp_neg_one_of_mem_range ⟨_, h⟩, Units.val_mk0, h]
 
 end Valuation
 
@@ -360,8 +406,8 @@ coefficientwise scalar action, for Laurent series with coefficients in any `R`-a
 theorem laurentSeries_algebraMap_mul_eq_smul {R A : Type*} [CommSemiring R] [CommSemiring A]
     [Algebra R A] (c : R) (f : LaurentSeries A) :
     algebraMap R (LaurentSeries A) c * f = c • f := by
-  rw [HahnSeries.algebraMap_apply', PowerSeries.algebraMap_apply, HahnSeries.ofPowerSeries_C,
-    HahnSeries.C_mul_eq_smul, algebraMap_smul]
+  rw [LaurentSeries.algebraMap_eq_C_comp, RingHom.comp_apply, HahnSeries.C_mul_eq_smul,
+    algebraMap_smul]
 
 /-- A scalar tower `R → R⸨X⸩ → M` for the coefficientwise action of `R` on `R⸨X⸩`, which is the
 one found by instance search, is also a scalar tower for the algebra action, since the two actions
@@ -573,34 +619,6 @@ end PowerSeries
 namespace LaurentSeries
 
 open HahnSeries
-
-/-- **The residue of a logarithmic derivative is the order.** Over a field, the coefficient of
-`X⁻¹` in `f' / f` is the order of `f`. -/
-theorem coeff_neg_one_derivative_mul_inv {K : Type*} [Field K] (f : K⸨X⸩) :
-    (derivative K f * f⁻¹).coeff (-1) = f.order := by
-  rcases eq_or_ne f 0 with rfl | hf
-  · simp
-  -- Write `f = X ^ r * φ` with `r = ord f` and `φ` a power series with nonzero constant term, so
-  -- that `f' / f = r X⁻¹ + φ' / φ`, and `φ' / φ` is a power series.
-  set φ := f.powerSeriesPart
-  have hφ : (φ : K⸨X⸩) ≠ 0 :=
-    (map_ne_zero_iff _ HahnSeries.ofPowerSeries_injective).mpr
-      ((powerSeriesPart_eq_zero f).not.mpr hf)
-  have hlog : derivative K f * f⁻¹ =
-      single (-1) (f.order : K) + (φ : K⸨X⸩) ^ (-1 : ℤ) * derivative K (φ : K⸨X⸩) := by
-    conv_lhs => rw [← single_order_mul_powerSeriesPart f]
-    rw [derivative_single_mul, mul_inv, inv_single, zpow_neg_one, add_mul]
-    congr 1
-    · rw [mul_mul_mul_comm, single_mul_single, mul_inv_cancel₀ hφ,
-        show f.order - 1 + -f.order = -1 by ring]
-      simp
-    · rw [mul_mul_mul_comm, single_mul_single]
-      simp [φ, mul_comm]
-  have hφ0 : φ.order = 0 :=
-    PowerSeries.order_zero_of_isUnit (TauCeti.LaurentSeries.isUnit_powerSeriesPart hf)
-  rw [hlog, coeff_add, coeff_single_same,
-    PowerSeries.coeff_neg_one_coe_zpow_mul_derivative_eq_ite, ite_eq_left rfl, hφ0]
-  simp
 
 /-- **The residue under a general-order substitution.** Let `ψ` be a ring endomorphism of `K⸨X⸩`
 fixing the constants, sending power series to power series, and sending `X` to a power series `φ`,

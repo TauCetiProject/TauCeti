@@ -14,6 +14,8 @@ public import TauCeti.Geometry.Symplectic.Rescale
 Multiplication by a nonzero real constant preserves nondegeneracy and symplecticity of a smooth
 two-form. Its tangent-space symplectic forms are the rescalings of the original tangent-space
 forms. Consequently symplectic complements and all four linear subspace predicates are unchanged.
+Every constant multiple of a form invariant under an almost complex structure is invariant, and
+positive multiples preserve tameness and compatibility.
 This comparison allows the linear rescaling API to apply directly to tangent images of immersed
 or embedded submanifolds, including when the scale is negative.
 
@@ -52,6 +54,16 @@ theorem Tames.smul {J : SmoothAlmostComplexStructure I M} (h : σ.Tames J) {c : 
     (c • σ).Tames J := tames_iff.2 fun x v hv ↦ by
   rw [SmoothForm.eval₂_smul, smul_eq_mul]
   exact mul_pos hc (tames_iff.1 h x v hv)
+
+/-- Every constant multiple of a two-form invariant under `J` is invariant under `J`. -/
+theorem Invariant.smul {J : SmoothAlmostComplexStructure I M} (h : σ.Invariant J) (c : ℝ) :
+    (c • σ).Invariant J := invariant_iff.2 fun x v w ↦ by
+  rw [SmoothForm.eval₂_smul, SmoothForm.eval₂_smul, invariant_iff.1 h]
+
+/-- A positive multiple of a two-form compatible with `J` is compatible with `J`. -/
+theorem Compatible.smul {J : SmoothAlmostComplexStructure I M} (h : σ.Compatible J) {c : ℝ}
+    (hc : 0 < c) : (c • σ).Compatible J :=
+  ⟨h.invariant.smul c, h.tames.smul hc⟩
 
 /-- Negation preserves and reflects fiberwise nondegeneracy. -/
 @[simp]

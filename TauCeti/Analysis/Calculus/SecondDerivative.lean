@@ -116,6 +116,8 @@ Morse-theoretic definitions that use them.
   symmetric in its last two directions.
 * `TauCeti.fderiv_sum_fderiv_fderiv_apply`: the derivative of a trace `∑ᵢ D²g(uᵢ, uᵢ)` of the
   second derivative is the same trace of the second derivative of the directional derivative.
+* `TauCeti.contDiffAt_const_smul_of_imp`: a constant multiple `c • u` is `Cⁿ` at `x` when
+  `u` is, or when `c = 0`.
 * `TauCeti.fderiv_fderiv_const_smul`: the second derivative of a constant multiple.
 * `TauCeti.fderiv_fderiv_comp_add_right`: the second derivative of a translate is the translate
   of the second derivative.
@@ -123,9 +125,10 @@ Morse-theoretic definitions that use them.
   scalar function `P`, times `v`.
 * `TauCeti.fderiv_fderiv_sub_clm`: subtracting a continuous linear map does not change the second
   derivative.
-* `TauCeti.fderiv_fderiv_add`, `TauCeti.fderiv_fderiv_sub`, `TauCeti.fderiv_fderiv_fderiv_add`,
-  `TauCeti.fderiv_fderiv_fderiv_sub` and `TauCeti.fderiv_fderiv_fderiv_const_smul`: the second and
-  third derivatives of sums, differences and constant multiples.
+* `TauCeti.fderiv_fderiv_add`, `TauCeti.fderiv_fderiv_sum`, `TauCeti.fderiv_fderiv_sub`,
+  `TauCeti.fderiv_fderiv_fderiv_add`, `TauCeti.fderiv_fderiv_fderiv_sub` and
+  `TauCeti.fderiv_fderiv_fderiv_const_smul`: the second and third derivatives of sums, finite sums,
+  differences and constant multiples.
 * `ContinuousLinearMap.fderiv_fderiv` and `ContinuousLinearMap.fderiv_fderiv_fderiv`: the second
   and third derivatives of a continuous linear map vanish.
 * `ContinuousLinearMap.fderiv_fderiv_comp_apply`: the second derivative of `y ↦ L (φ y)` is `L`
@@ -143,7 +146,8 @@ Morse-theoretic definitions that use them.
   cutoff, at every point; `TauCeti.fderiv_fderiv_mul_apply_of_mem_or_notMem_tsupport` is its
   pointwise form, at points where both factors are `C²` or outside the support of the cutoff.
 * `TauCeti.fderiv_fderiv_apply_eq_smul_iteratedDeriv`: in one variable the second derivative is
-  the second iterated derivative.
+  the second iterated derivative, and `TauCeti.fderiv_fderiv_fderiv_apply_eq_smul_iteratedDeriv`
+  is the same statement for the third derivative.
 * `TauCeti.isInvertible_fderiv_fderiv_iff_iteratedDeriv_two_ne_zero`: in one variable the second
   derivative is invertible exactly when the second iterated derivative is nonzero.
 * `TauCeti.fderiv_scalar_comp_eq_zero_iff`: post-composition with a scalar function whose
@@ -606,6 +610,15 @@ theorem fderiv_sum_fderiv_fderiv_apply {ι : Type*} [Fintype ι] {n : WithTop �
     fderiv_clm_apply hD2 (differentiableAt_const _)]
   simp
 
+/-- A constant multiple `c • u` is `Cⁿ` at `x` when `u` is `Cⁿ` at `x` or `c = 0`. -/
+theorem contDiffAt_const_smul_of_imp {R : Type*} [Semiring R] [Module R F]
+    [SMulCommClass 𝕜 R F] [ContinuousConstSMul R F] {n : WithTop ℕ∞} {c : R} {u : E → F} {x : E}
+    (hu : c ≠ 0 → ContDiffAt 𝕜 n u x) : ContDiffAt 𝕜 n (c • u) x := by
+  rcases eq_or_ne c 0 with hc | hc
+  · rw [hc, zero_smul]
+    exact contDiffAt_const
+  · exact (hu hc).const_smul c
+
 /-- The second derivative of a constant multiple `c • g` is `c` times the second derivative of
 `g`. No regularity is needed. -/
 theorem fderiv_fderiv_const_smul (c : 𝕜) (g : E → F) (x : E) :
@@ -672,6 +685,18 @@ theorem fderiv_fderiv_add {u w : E → F} {x : E} (hu : ContDiffAt 𝕜 2 u x)
     exact fderiv_add (huy.differentiableAt (by simp)) (hwy.differentiableAt (by simp))
   rw [h.fderiv_eq, fderiv_add (hu.hasFDerivAt_fderiv le_rfl).differentiableAt
     (hw.hasFDerivAt_fderiv le_rfl).differentiableAt]
+
+/-- The second derivative of a finite sum of maps that are `C²` at `x` is the sum of their second
+derivatives. -/
+theorem fderiv_fderiv_sum {ι : Type*} {s : Finset ι} {u : ι → E → F} {x : E}
+    (hu : ∀ i ∈ s, ContDiffAt 𝕜 2 (u i) x) :
+    fderiv 𝕜 (fderiv 𝕜 (∑ i ∈ s, u i)) x = ∑ i ∈ s, fderiv 𝕜 (fderiv 𝕜 (u i)) x := by
+  have h : fderiv 𝕜 (∑ i ∈ s, u i) =ᶠ[𝓝 x] ∑ i ∈ s, fderiv 𝕜 (u i) := by
+    filter_upwards [(eventually_all_finset s).2 fun i hi ↦ (hu i hi).eventually (by simp)]
+      with y hy
+    rw [Finset.sum_apply]
+    exact fderiv_sum fun i hi ↦ (hy i hi).differentiableAt (by simp)
+  rw [h.fderiv_eq, fderiv_sum fun i hi ↦ ((hu i hi).hasFDerivAt_fderiv le_rfl).differentiableAt]
 
 /-- The second derivative of a difference of maps that are `C²` at `x` is the difference of their
 second derivatives. -/
@@ -886,6 +911,14 @@ theorem fderiv_fderiv_apply_eq_smul_iteratedDeriv (φ : 𝕜 → F) (t a b : �
   have h := iteratedFDeriv_two_apply (𝕜 := 𝕜) φ t ![a, b]
   rw [iteratedFDeriv_apply_eq_iteratedDeriv_mul_prod] at h
   simpa [Fin.prod_univ_two] using h.symm
+
+/-- The third derivative of a function of one variable is its third iterated derivative:
+`D³φ(t)(a, b, c) = (a b c) • φ'''(t)`. -/
+theorem fderiv_fderiv_fderiv_apply_eq_smul_iteratedDeriv (φ : 𝕜 → F) (t a b c : 𝕜) :
+    fderiv 𝕜 (fderiv 𝕜 (fderiv 𝕜 φ)) t a b c = (a * b * c) • iteratedDeriv 3 φ t := by
+  have h := iteratedFDeriv_three_apply (𝕜 := 𝕜) φ t ![a, b, c]
+  rw [iteratedFDeriv_apply_eq_iteratedDeriv_mul_prod] at h
+  simpa [Fin.prod_univ_three, mul_assoc] using h.symm
 
 /-- **The second derivative of a function of separated variables.** For continuous linear maps
 `P : E → F` and `ℓ : E → 𝕜` and `C²` functions `φ` on `F` and `η` on `𝕜`, the second derivative

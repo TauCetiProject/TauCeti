@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Geometry.Euclidean.Volume.UnitBall
+import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import TauCeti.Analysis.Convex.Parallel
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -38,6 +39,11 @@ volume, without Steiner's formula:
 * `TauCeti.steinerPolynomial_image_affineIsometryEquiv`,
   `TauCeti.intrinsicVolume_image_affineIsometryEquiv`: the Steiner polynomial and every `V_j` are
   invariant under affine isometries, for every set;
+* `TauCeti.intrinsicVolume_closedBall`: `V_j(B^d) = (d choose j) ω_d / ω_(d - j)`;
+* `TauCeti.IsConvexValuation`, `TauCeti.IsMotionInvariant`: additivity on convex bodies and
+  invariance under proper rigid motions;
+* `TauCeti.isConvexValuation_intrinsicVolume`, `TauCeti.isMotionInvariant_intrinsicVolume`:
+  every intrinsic volume is an additive, motion-invariant functional on convex bodies;
 * `TauCeti.intrinsicVolume_union_add_inter`: every `V_j` is additive,
   `V_j(K ∪ M) + V_j(K ∩ M) = V_j(K) + V_j(M)`, for compact `K` and `M` with convex union, since
   taking outer parallel sets commutes with union and, for such pairs, with intersection
@@ -50,13 +56,16 @@ the step from the polynomiality of the parallel volume to Steiner's formula.
 ## References
 
 * R. Schneider and W. Weil, *Stochastic and Integral Geometry*, Springer, 2008, (14.5)–(14.6),
-  p. 600, for the Steiner formula and this normalization of the intrinsic volumes.
+  p. 600, for the Steiner formula and this normalization of the intrinsic volumes; (14.8),
+  p. 601, for the intrinsic volumes of the ball.
 * M. Kiderlen, *Introduction into integral geometry and stereology*, in E. Spodarev (ed.),
   *Stochastic Geometry, Spatial Statistics and Random Fields*, Lecture Notes in Mathematics 2068,
   Springer, 2013, (2.2), p. 23.
 * The interpolation definition and the volume, invariance and additivity statements were
   previously formalized in the lean-MSSS project (`github.com/bjbraams/lean-MSSS`, file
-  `MSSS/StochasticGeometry/IntegralGeometry.lean`).
+  `MSSS/StochasticGeometry/IntegralGeometry.lean`). The proofs of
+  `steinerPolynomial_closedBall` and `intrinsicVolume_closedBall` below are adapted from that file
+  (`intrinsicVolume_ball`), as are the valuation and motion-invariance corollaries.
 -/
 
 public section
@@ -67,6 +76,8 @@ open MeasureTheory Metric Module Polynomial Set
 open scoped Pointwise
 
 namespace TauCeti
+
+section IntrinsicVolume
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -234,5 +245,80 @@ theorem intrinsicVolume_union_add_inter {K M : Set E} (hK : IsCompact K) (hM : I
   · rw [← add_div, ← add_div, ← coeff_add, ← coeff_add,
       steinerPolynomial_union_add_inter hK hM hKM]
   · simp
+
+/-- The Steiner polynomial of the closed unit ball is `ω_d (ε + 1)^d`, where
+`d = finrank ℝ E`. -/
+theorem steinerPolynomial_closedBall :
+    steinerPolynomial (closedBall (0 : E) 1) =
+      C (unitBallVolume (finrank ℝ E)).toReal * (X + 1) ^ finrank ℝ E := by
+  apply steinerPolynomial_eq_of_eval_eq
+  · apply degree_le_natDegree.trans
+    exact_mod_cast (natDegree_C_mul_le _ _).trans
+      (by simpa only [C_1] using
+        (natDegree_pow_X_add_C (R := ℝ) (finrank ℝ E) 1).le)
+  · intro i _
+    rw [closedBall_add_closedBall zero_le_one (Nat.cast_nonneg i), zero_add,
+      measureReal_def, volume_closedBall_eq_unitBallVolume_mul _ (by positivity)]
+    simp [ENNReal.toReal_mul,
+      ENNReal.toReal_ofReal (by positivity : 0 ≤ (i : ℝ) + 1), add_comm]
+
+/-- The intrinsic volumes of the closed unit ball: `V_j(B^d) = (d choose j) ω_d / ω_(d - j)`,
+where `d = finrank ℝ E`. For `j > d` both sides are `0`. -/
+theorem intrinsicVolume_closedBall (j : ℕ) :
+    intrinsicVolume j (closedBall (0 : E) 1) =
+      (finrank ℝ E).choose j * (unitBallVolume (finrank ℝ E)).toReal /
+        (unitBallVolume (finrank ℝ E - j)).toReal := by
+  rcases le_or_gt j (finrank ℝ E) with hj | hj
+  · rw [intrinsicVolume_def, ite_eq_left hj, steinerPolynomial_closedBall, coeff_C_mul,
+      coeff_X_add_one_pow, Nat.choose_symm hj, mul_comm]
+  · rw [intrinsicVolume_eq_zero_of_finrank_lt hj, Nat.choose_eq_zero_of_lt hj, Nat.cast_zero,
+      zero_mul, zero_div]
+
+end IntrinsicVolume
+
+section Valuation
+
+variable {E : Type*}
+
+/-- A functional `φ` on sets is *additive on convex bodies*, a convex valuation, if
+`φ (K ∪ M) + φ (K ∩ M) = φ K + φ M` whenever `K`, `M` and `K ∪ M` are compact and convex. -/
+def IsConvexValuation [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] (φ : Set E → ℝ) :
+    Prop :=
+  ∀ K M, IsCompact K → Convex ℝ K → IsCompact M → Convex ℝ M → Convex ℝ (K ∪ M) →
+    φ (K ∪ M) + φ (K ∩ M) = φ K + φ M
+
+/-- A functional `φ` on sets is *invariant under proper rigid motions* on convex bodies if
+`φ (f '' K) = φ K` for every compact convex `K` and every affine isometry `f` whose linear part
+has determinant `1`. -/
+def IsMotionInvariant [SeminormedAddCommGroup E] [NormedSpace ℝ E] (φ : Set E → ℝ) : Prop :=
+  ∀ f : E ≃ᵃⁱ[ℝ] E, LinearMap.det (f.linear : E →ₗ[ℝ] E) = 1 →
+    ∀ K, IsCompact K → Convex ℝ K → φ (f '' K) = φ K
+
+theorem isConvexValuation_def [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+    {φ : Set E → ℝ} :
+    IsConvexValuation φ ↔ ∀ K M, IsCompact K → Convex ℝ K → IsCompact M → Convex ℝ M →
+      Convex ℝ (K ∪ M) → φ (K ∪ M) + φ (K ∩ M) = φ K + φ M :=
+  Iff.rfl
+
+theorem isMotionInvariant_def [SeminormedAddCommGroup E] [NormedSpace ℝ E] {φ : Set E → ℝ} :
+    IsMotionInvariant φ ↔ ∀ f : E ≃ᵃⁱ[ℝ] E, LinearMap.det (f.linear : E →ₗ[ℝ] E) = 1 →
+      ∀ K, IsCompact K → Convex ℝ K → φ (f '' K) = φ K :=
+  Iff.rfl
+
+variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- Every intrinsic volume is additive on convex bodies. -/
+theorem isConvexValuation_intrinsicVolume (j : ℕ) :
+    IsConvexValuation (intrinsicVolume (E := E) j) := by
+  intro K M hK _ hM _ hKM
+  exact intrinsicVolume_union_add_inter hK hM hKM j
+
+/-- Every intrinsic volume is invariant under proper rigid motions on convex bodies. -/
+theorem isMotionInvariant_intrinsicVolume (j : ℕ) :
+    IsMotionInvariant (intrinsicVolume (E := E) j) :=
+  fun f _ K _ _ ↦ intrinsicVolume_image_affineIsometryEquiv f j K
+
+end Valuation
 
 end TauCeti

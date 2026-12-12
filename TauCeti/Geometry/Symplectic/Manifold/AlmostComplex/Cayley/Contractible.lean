@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Homotopy.Contractible
+public import TauCeti.Geometry.Symplectic.Cayley.Contractible
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.Topology
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Polar
 public import TauCeti.Topology.UnitInterval
@@ -63,6 +64,8 @@ convergence of all derivatives, so these spaces are contractible too.
   deformation multiplies the Cayley coordinate at `J₀` by `1 - t`.
 * `TauCeti.ContMDiffAlmostComplexStructure.cayley_almostComplexStructureAt_tameCayleyContraction`:
   so it multiplies the linear Cayley coordinate at every point by `1 - t`.
+* `TauCeti.ContMDiffAlmostComplexStructure.almostComplexStructureAt_tameCayleyContraction`: at
+  every point it is the linear contraction `TauCeti.SymplecticForm.Compatible.cayleyContraction`.
 * `TauCeti.ContMDiffAlmostComplexStructure.compatible_tameCayleyContraction`: it keeps compatible
   structures compatible.
 * `TauCeti.ContMDiffAlmostComplexStructure.contractibleSpace_tames_frameTopology`,
@@ -75,6 +78,8 @@ convergence of all derivatives, so these spaces are contractible too.
   `TauCeti.SmoothAlmostComplexStructure.compatible_tameCayleyContraction`: the smooth deformation
   multiplies the linear Cayley coordinate at every point by `1 - t`, and keeps compatible structures
   compatible.
+* `TauCeti.SmoothAlmostComplexStructure.almostComplexStructureAt_tameCayleyContraction`: at every
+  point the smooth deformation is the linear contraction too.
 * `TauCeti.SmoothAlmostComplexStructure.contractibleSpace_tames_frameTopology`,
   `TauCeti.SmoothAlmostComplexStructure.contractibleSpace_compatible_frameTopology`: so are the
   spaces of `σ`-tame and of `σ`-compatible smooth almost complex structures.
@@ -217,6 +222,26 @@ theorem cayley_almostComplexStructureAt_tameCayleyContraction (hcover : ∀ x, �
     (cayleyCoord_tameCayleyContraction e U hU hσ hcover h₀ t J)
   simpa [cayley_almostComplexStructureAt, cayleyCoord_apply,
     -cayleyCoord_tameCayleyContraction] using h
+
+/-- **The Cayley contraction is the linear Cayley contraction at every point.** At every point
+`x`, the structure `tameCayleyContraction` assigns to `J` at time `t` induces on the tangent space
+the complex structure that the linear contraction
+`TauCeti.SymplecticForm.Compatible.cayleyContraction` onto `J₀ x` assigns to `J x` at time `t`. -/
+theorem almostComplexStructureAt_tameCayleyContraction (hcover : ∀ x, ∃ i, x ∈ U i)
+    (h₀ : ∀ x, (hσ.symplecticFormAt x).Compatible (J₀.almostComplexStructureAt x))
+    (t : unitInterval)
+    (J : {J : ContMDiffAlmostComplexStructure I n M //
+      ∀ x, (hσ.symplecticFormAt x).Tames (J.almostComplexStructureAt x)}) (x : M) :
+    let _ := frameTopology (n := n) e U hU
+    (tameCayleyContraction e U hU hσ J₀ hcover h₀ (t, J)).val.almostComplexStructureAt x =
+      (SymplecticForm.Compatible.cayleyContraction (V := E) (h₀ x)
+        (t, ⟨J.val.almostComplexStructureAt x, J.property x⟩)).val := by
+  intro _
+  refine (h₀ x).eq_of_cayley_eq ((tameCayleyContraction e U hU hσ J₀ hcover h₀ (t, J)).property x)
+    (SymplecticForm.Compatible.cayleyContraction (V := E) (h₀ x) _).property ?_
+  rw [cayley_almostComplexStructureAt_tameCayleyContraction]
+  exact (SymplecticForm.Compatible.cayley_cayleyContraction (V := E) (h₀ x) t
+    ⟨J.val.almostComplexStructureAt x, J.property x⟩).symm
 
 /-- **The Cayley contraction keeps compatible structures compatible.** If `J` is compatible with
 `σ`, so is the structure `tameCayleyContraction` assigns to it at every time. -/
@@ -373,6 +398,25 @@ theorem cayley_almostComplexStructureAt_tameCayleyContraction (hcover : ∀ x, �
     e U hU hσ hcover (hσ.compatible_toContMDiff h₀ ⊤) t K x
   rw [← toContMDiff_tameCayleyContraction e U hU hσ hcover h₀ t J, hK] at h
   simpa only [toContMDiff_almostComplexStructureAt] using h
+
+/-- **The smooth Cayley contraction is the linear Cayley contraction at every point.** At every
+point `x`, the structure `tameCayleyContraction` assigns to `J` at time `t` induces on the tangent
+space the complex structure that the linear contraction
+`TauCeti.SymplecticForm.Compatible.cayleyContraction` onto `J₀ x` assigns to `J x` at time `t`. -/
+theorem almostComplexStructureAt_tameCayleyContraction (hcover : ∀ x, ∃ i, x ∈ U i)
+    (h₀ : σ.Compatible J₀) (t : unitInterval)
+    (J : {J : SmoothAlmostComplexStructure I M // σ.Tames J}) (x : M) :
+    let _ := frameTopology e U hU
+    (tameCayleyContraction e U hU hσ J₀ hcover h₀ (t, J)).val.almostComplexStructureAt x =
+      (SymplecticForm.Compatible.cayleyContraction (V := E) (hσ.compatible_iff.mp h₀ x)
+        (t, ⟨J.val.almostComplexStructureAt x, hσ.tames_iff.mp J.property x⟩)).val := by
+  intro _
+  refine (hσ.compatible_iff.mp h₀ x).eq_of_cayley_eq
+    (hσ.tames_iff.mp (tameCayleyContraction e U hU hσ J₀ hcover h₀ (t, J)).property x)
+    (SymplecticForm.Compatible.cayleyContraction (V := E) (hσ.compatible_iff.mp h₀ x) _).property ?_
+  rw [cayley_almostComplexStructureAt_tameCayleyContraction]
+  exact (SymplecticForm.Compatible.cayley_cayleyContraction (V := E) (hσ.compatible_iff.mp h₀ x) t
+    ⟨J.val.almostComplexStructureAt x, hσ.tames_iff.mp J.property x⟩).symm
 
 /-- **The smooth Cayley contraction keeps compatible structures compatible.** If `J` is
 compatible with `σ`, so is the structure `tameCayleyContraction` assigns to it at every time. -/

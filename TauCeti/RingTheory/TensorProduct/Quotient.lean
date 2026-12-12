@@ -37,6 +37,9 @@ tensor products involving quotient algebras:
   (`TauCeti.Algebra.TensorProduct.tensorPiQuotEquiv`): base change of a finite product of quotient
   rings is the product of the quotients by the extended ideals. This comparison is used for base
   change and descent of totally split algebras.
+* **Normal forms and annihilation in `M ⊗[R] (R ⧸ I)`** (`Ideal.exists_tmul_one_eq`,
+  `TensorProduct.smul_eq_zero_of_mem_of_quotient`): every element of `M ⊗[R] (R ⧸ I)` has the form
+  `x ⊗ 1`, and every element of `I` annihilates `M ⊗[R] (R ⧸ I)`.
 -/
 
 public section
@@ -64,11 +67,12 @@ variable {A B C : Type*} [CommRing A] [CommRing B] [CommRing C]
 ideals. The equivalence sends the tensor of two residue classes to the class of their tensor. -/
 noncomputable def quotientTensorQuotientEquiv (I : Ideal B) (J : Ideal C) :
     (B ⧸ I) ⊗[A] (C ⧸ J) ≃ₐ[A]
-      (B ⊗[A] C) ⧸ (I.map (includeLeft : B →ₐ[A] B ⊗[A] C) ⊔
-        J.map (includeRight : C →ₐ[A] B ⊗[A] C)) := by
+      (B ⊗[A] C) ⧸ (I.map ((includeLeft : B →ₐ[A] B ⊗[A] C) : B →+* B ⊗[A] C) ⊔
+        J.map ((includeRight : C →ₐ[A] B ⊗[A] C) : C →+* B ⊗[A] C)) := by
   exact ((Ideal.quotientEquivAlgOfEq A (by
     rw [map_ker _ _ Ideal.Quotient.mk_surjective Ideal.Quotient.mk_surjective,
-      AlgHom.ker_coe, AlgHom.ker_coe, Ideal.Quotient.mkₐ_ker, Ideal.Quotient.mkₐ_ker])).trans
+      Ideal.Quotient.mkₐ_ker, Ideal.Quotient.mkₐ_ker]
+    rfl)).trans
     (Ideal.quotientKerAlgEquivOfSurjective
       (map_surjective (Ideal.Quotient.mkₐ A I) (Ideal.Quotient.mkₐ A J)
         Ideal.Quotient.mk_surjective Ideal.Quotient.mk_surjective))).symm
@@ -115,17 +119,19 @@ variable {R : Type*} (S : Type*) {T A : Type*}
 /-- Quotienting `T` by an ideal killed by `includeRight : T →ₐ[R] A ⊗[R] T` leaves `A ⊗[R] T`
 unchanged as an `S`-algebra. -/
 noncomputable def tensorQuotientEquivOfLeKer {J : Ideal T}
-    (hJ : J ≤ RingHom.ker (includeRight (R := R) (A := A) (B := T))) :
+    (hJ : J ≤ RingHom.ker (includeRight (R := R) (A := A) (B := T) : T →+* A ⊗[R] T)) :
     A ⊗[R] (T ⧸ J) ≃ₐ[S] A ⊗[R] T :=
   (tensorQuotientEquiv (R := R) S T A J).trans <|
-    (Ideal.quotientEquivAlgOfEq S ((Ideal.map_eq_bot_iff_le_ker _).mpr hJ)).trans <|
+    (Ideal.quotientEquivAlgOfEq S
+      ((Ideal.map_eq_bot_iff_le_ker includeRightRingHom).mpr hJ)).trans <|
       AlgEquiv.quotientBot S (A ⊗[R] T)
 
 /-- `tensorQuotientEquivOfLeKer` acts on pure tensors by dropping the quotient map in the right
 factor. -/
 @[simp]
 theorem tensorQuotientEquivOfLeKer_tmul {J : Ideal T}
-    (hJ : J ≤ RingHom.ker (includeRight (R := R) (A := A) (B := T))) (a : A) (t : T) :
+    (hJ : J ≤ RingHom.ker (includeRight (R := R) (A := A) (B := T) : T →+* A ⊗[R] T))
+    (a : A) (t : T) :
     tensorQuotientEquivOfLeKer S hJ (a ⊗ₜ[R] Ideal.Quotient.mk J t) = a ⊗ₜ[R] t := by
   rw [tensorQuotientEquivOfLeKer, AlgEquiv.trans_apply, AlgEquiv.trans_apply,
     tensorQuotientEquiv_apply_tmul (R := R), Ideal.quotientEquivAlgOfEq_mk,
@@ -134,7 +140,8 @@ theorem tensorQuotientEquivOfLeKer_tmul {J : Ideal T}
 /-- The inverse of `tensorQuotientEquivOfLeKer` reduces the right factor modulo `J`. -/
 @[simp]
 theorem tensorQuotientEquivOfLeKer_symm_tmul {J : Ideal T}
-    (hJ : J ≤ RingHom.ker (includeRight (R := R) (A := A) (B := T))) (a : A) (t : T) :
+    (hJ : J ≤ RingHom.ker (includeRight (R := R) (A := A) (B := T) : T →+* A ⊗[R] T))
+    (a : A) (t : T) :
     (tensorQuotientEquivOfLeKer S hJ).symm (a ⊗ₜ[R] t) = a ⊗ₜ[R] Ideal.Quotient.mk J t := by
   rw [tensorQuotientEquivOfLeKer, AlgEquiv.symm_trans_apply, AlgEquiv.symm_trans_apply,
     AlgEquiv.quotientBot_symm_mk, Ideal.quotientEquivAlgOfEq_symm,
@@ -152,7 +159,8 @@ noncomputable def tensorQuotientEquivOfLeMap (I : Ideal R) {J : Ideal T}
     (hJ : J ≤ I.map (algebraMap R T)) :
     (R ⧸ I) ⊗[R] (T ⧸ J) ≃ₐ[R ⧸ I] (R ⧸ I) ⊗[R] T :=
   tensorQuotientEquivOfLeKer (R ⧸ I) fun x hx ↦ by
-    rw [RingHom.mem_ker, includeRight_apply, ← quotIdealMapEquivQuotTensor_mk T I x,
+    rw [RingHom.mem_ker, RingHom.coe_coe, includeRight_apply,
+      ← quotIdealMapEquivQuotTensor_mk T I x,
       Ideal.Quotient.eq_zero_iff_mem.mpr (hJ hx), map_zero]
 
 /-- `tensorQuotientEquivOfLeMap` acts on pure tensors by dropping the quotient map in the right
@@ -203,11 +211,14 @@ the images of the two ideals under `rename Sum.inl` and `rename Sum.inr`. The eq
 noncomputable def quotientTensorQuotientEquivSum (I : Ideal (MvPolynomial σ R))
     (J : Ideal (MvPolynomial ι R)) :
     (MvPolynomial σ R ⧸ I) ⊗[R] (MvPolynomial ι R ⧸ J) ≃ₐ[R]
-      MvPolynomial (σ ⊕ ι) R ⧸ (I.map (rename Sum.inl) ⊔ J.map (rename Sum.inr)) :=
+      MvPolynomial (σ ⊕ ι) R ⧸
+        (I.map (rename (R := R) (Sum.inl : σ → σ ⊕ ι) :
+            MvPolynomial σ R →+* MvPolynomial (σ ⊕ ι) R) ⊔
+          J.map (rename (R := R) (Sum.inr : ι → σ ⊕ ι) :
+            MvPolynomial ι R →+* MvPolynomial (σ ⊕ ι) R)) :=
   (Algebra.TensorProduct.quotientTensorQuotientEquiv I J).trans
     (Ideal.quotientEquivAlg _ _ (tensorEquivSum R σ ι R) (by
-      rw [Ideal.map_sup, ← AlgEquiv.toAlgHom_toRingHom, Ideal.map_coe, Ideal.map_coe,
-        Ideal.map_mapₐ, Ideal.map_mapₐ]
+      rw [Ideal.map_sup, ← AlgEquiv.toAlgHom_toRingHom, Ideal.map_mapₐ, Ideal.map_mapₐ]
       congr 2 <;> ext p <;> simp))
 
 /-- `quotientTensorQuotientEquivSum` sends `[p] ⊗ [q]` to the class of
@@ -306,3 +317,31 @@ theorem tensorPiQuotEquiv_symm_mk {R : Type*} [CommRing R]
   · simp
 
 end TauCeti.Algebra.TensorProduct
+
+section ModuleQuotient
+
+/-- Every element of `M ⊗[R] (R ⧸ I)` has the form `x ⊗ 1`. -/
+theorem Ideal.exists_tmul_one_eq {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
+    (I : Ideal R) (d : M ⊗[R] (R ⧸ I)) :
+    ∃ x : M, x ⊗ₜ[R] (1 : R ⧸ I) = d := by
+  induction d using TensorProduct.inductionOn with
+  | tmul x q =>
+    obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective q
+    exact ⟨r • x, by simp [TensorProduct.smul_tmul, Algebra.smul_def, Ideal.Quotient.algebraMap_eq]⟩
+  | add _ _ hx hy =>
+    obtain ⟨x, rfl⟩ := hx
+    obtain ⟨y, rfl⟩ := hy
+    exact ⟨x + y, TensorProduct.add_tmul _ _ _⟩
+
+/-- Every element `r ∈ I` annihilates `M ⊗[R] (R ⧸ I)`. -/
+theorem TensorProduct.smul_eq_zero_of_mem_of_quotient
+    {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
+    {I : Ideal R} (d : M ⊗[R] (R ⧸ I)) {r : R} (hr : r ∈ I) :
+    r • d = 0 := by
+  obtain ⟨x, rfl⟩ := I.exists_tmul_one_eq d
+  have h : r • (1 : R ⧸ I) = 0 := by
+    simp [_root_.Algebra.smul_def, Ideal.Quotient.algebraMap_eq,
+      Ideal.Quotient.eq_zero_iff_mem.mpr hr]
+  rw [← TensorProduct.tmul_smul, h, TensorProduct.tmul_zero]
+
+end ModuleQuotient

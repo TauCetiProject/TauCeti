@@ -7,25 +7,18 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
-public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cylinder
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Basic
+import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.MeasureTheory.Integral.PolarCoord
-import TauCeti.Geometry.Manifold.ContMDiff.Fract
-import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
-import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.SpecialFunctions.SmoothTransition
-import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.Tactic.NormNum.RealSqrt
 
 /-!
 # The core of the pair of pants as a cylinder from its input circles to its output circle
@@ -62,15 +55,16 @@ circle, like the end loop `t ↦ 2 e^{-2πit}` of the output at height `0`. The 
 their parametrizations: the end loop is uniform in the angle about `0`, while the output loop of
 the core chart moves through the angle about `1/2` along smooth transitions, which is not uniform.
 
-The **output cylinder** `TauCeti.Floer.pairOfPantsOutputCylinder` compares the two loops. It is a
-smooth map of the cylinder into the output circle
-(`TauCeti.Floer.contDiff_pairOfPantsOutputCylinder`,
-`TauCeti.Floer.norm_symm_pairOfPantsOutputCylinder`) from the output loop of the core chart at
-`s = 0` (`TauCeti.Floer.pairOfPantsOutputCylinder_mk_zero`) to the output end loop at height `0`
-at `s = 1` (`TauCeti.Floer.pairOfPantsOutputCylinder_mk_one`). Seen from `1/2`, the points of the
-output circle are those at the distance `R θ` on the ray at the angle `θ`, so a loop in the circle
-is determined by a lift of its angle about `1/2`; the output cylinder interpolates affinely between
-such lifts for the two loops, which both decrease by `2π` over a period.
+For `|k| < 4`, `TauCeti.Floer.pairOfPantsOutputLinePoint k θ` gives the point on the output circle
+seen at angle `θ` from `k / 2`. At the core boundary the centre is `1/2` and the lifted angle is
+`-π/2 - 2π p(t)`, where `p = TauCeti.Floer.pairOfPantsCoreLoopParam` advances by one each period
+(`TauCeti.Floer.pairOfPantsCoreChart_mk_one_eq_pairOfPantsOutputLinePoint`).
+`TauCeti.Floer.pairOfPantsOutputLinePoint_def` gives the signed line formula for every centre,
+and `TauCeti.Floer.pairOfPantsCoreLoopParam_def` gives the lift normalized by `p(0) = 0`.
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart.GluedDisc` uses this parametrization
+to glue the input discs to the core and the output cylinder.
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart.OutputLoop` uses it to rotate the core
+boundary to the output end loop.
 
 For a map `u` of the pair of pants into a manifold `M`:
 
@@ -82,28 +76,12 @@ For a map `u` of the pair of pants into a manifold `M`:
   cylinder (`TauCeti.IsLoopCylinder`) from the collared concatenation of the input loops of `u`
   at height `0` to the loop of `u` along the output circle
   (`TauCeti.Floer.isLoopCylinder_comp_pairOfPantsCoreChart`).
-* **Gluing discs of the inputs.** Two maps `D₀`, `D₁` ending at the two input loops of `u` and
-  sharing their seam, such as discs bounding these loops, placed side by side and followed by the
-  core of `u`, give a map ending at the output loop, whose integral is that over `D₀` plus that
-  over `D₁` minus the integral of `u^* φ` over `S₀`
+* **Gluing discs of the inputs.** Suppose `u` is `C¹` on `S` and the `C¹` maps `D₀`, `D₁` share
+  their seam. At `s = 1` assume they match the two input loops of `u` for `t ∈ [0, 1]`. Placing
+  them side by side and following them by the core gives a map ending at the output loop.
+  For a continuous two-form `φ`, its integral is the sum of the integrals over `D₀` and `D₁`
+  minus the integral of `u^* φ` over `S₀`
   (`TauCeti.Floer.rectangleIntegral_rectangleTrans_loopwiseTrans_comp_pairOfPantsCoreChart`).
-* **The output cylinder.** If `u` is `C²` on `S`, then `u` composed with the output cylinder is a
-  cylinder from the loop of `u` along the output loop of the core chart to the loop of `u` along
-  the output end at height `0` (`TauCeti.Floer.isLoopCylinder_comp_pairOfPantsOutputCylinder`).
-  Since the output cylinder runs in a circle, its integral vanishes for every two-form
-  (`TauCeti.Floer.rectangleIntegral_comp_pairOfPantsOutputCylinder`, an instance of
-  `TauCeti.rectangleIntegral_comp_real`).
-* **The glued disc of the output end loop.** Following the map of the item on gluing discs of
-  the inputs by the output cylinder of `u` gives the glued disc
-  `TauCeti.Floer.pairOfPantsGluedDisc`. For discs `D₀`, `D₁` with a common centre and a common
-  seam it is a disc with the same centre bounding the loop of `u` along the output end at height
-  `0` (`TauCeti.Floer.isLoopCylinder_pairOfPantsGluedDisc`),
-  and its integral is that over `D₀` plus that over `D₁` minus the integral of `u^* φ` over `S₀`
-  (`TauCeti.Floer.rectangleIntegral_pairOfPantsGluedDisc`).
-
-This is the form in which the topological term `∫ u^* ω` of the energy identity of a Floer pair of
-pants is expressed through caps: on `S₀` it is the area of the caps of the input end loops minus
-the area of the cap of the output end loop obtained by gluing them to `u`.
 
 The area formula is proved in polar coordinates about `1/2`: by Fubini's theorem with the angle
 outermost (`Complex.integral_comp_polarCoord_symm`), the integral over `S₀` is an iterated
@@ -172,64 +150,6 @@ theorem contDiff_pairOfPantsOuterRadius {n : ℕ∞} : ContDiff ℝ n pairOfPant
     ((Real.contDiff_cos.pow 2).add contDiff_const).sqrt fun θ ↦ by positivity
   exact (Real.contDiff_cos.neg.add h).div_const 2
 
-/-- The distance from the point `k / 2` to the output circle `‖w‖ = 2` along the ray at the angle
-`θ`: the positive root `R` of `R² + k R cos θ = 4 - k² / 4`, for `k² ≤ 16`. For `k = 1` it is
-`pairOfPantsOuterRadius θ`. -/
-private def outputRayRadius (k θ : ℝ) : ℝ :=
-  (-(k * Real.cos θ) + √((k * Real.cos θ) ^ 2 + 16 - k ^ 2)) / 2
-
-/-- The point of the output circle `‖w‖ = 2` on the ray at the angle `θ` from `k / 2`, in the real
-coordinates `ℝ × ℝ ≃ ℂ`. -/
-private def outputRayPoint (k θ : ℝ) : ℝ × ℝ :=
-  Complex.equivRealProdCLM (circleMap (k / 2 : ℝ) (outputRayRadius k θ) θ)
-
-/-- From `1/2` the ray at the angle `θ` meets the output circle at the distance
-`pairOfPantsOuterRadius θ`. -/
-private theorem outputRayPoint_one (θ : ℝ) :
-    outputRayPoint 1 θ =
-      Complex.equivRealProdCLM (circleMap (1 / 2) (pairOfPantsOuterRadius θ) θ) := by
-  simp only [outputRayPoint, outputRayRadius, pairOfPantsOuterRadius]
-  push_cast
-  ring_nf
-
-private theorem periodic_outputRayPoint (k : ℝ) : Periodic (outputRayPoint k) (2 * π) :=
-  fun θ ↦ by
-    simp only [outputRayPoint, outputRayRadius, Real.cos_add_two_pi, periodic_circleMap _ _ θ]
-
-/-- For `k² ≤ 16` the point `outputRayPoint k θ` lies on the circle `x² + y² = 4`. -/
-private theorem outputRayPoint_sq_add_sq {k : ℝ} (hk : k ^ 2 ≤ 16) (θ : ℝ) :
-    (outputRayPoint k θ).1 ^ 2 + (outputRayPoint k θ).2 ^ 2 = 4 := by
-  have hD : 0 ≤ (k * Real.cos θ) ^ 2 + 16 - k ^ 2 := by nlinarith [sq_nonneg (k * Real.cos θ)]
-  have hs := Real.sq_sqrt hD
-  have hcs := Real.cos_sq_add_sin_sq θ
-  simp only [outputRayPoint, outputRayRadius, circleMap, Complex.equivRealProdCLM_apply,
-    Complex.add_re, Complex.add_im, Complex.ofReal_re, Complex.ofReal_im, Complex.mul_re,
-    Complex.mul_im, Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im]
-  linear_combination (1 / 4 : ℝ) * hs +
-    ((-(k * Real.cos θ) + √((k * Real.cos θ) ^ 2 + 16 - k ^ 2)) / 2) ^ 2 * hcs
-
-/-- The point `outputRayPoint k θ` depends smoothly on `k` and `θ` while `k² < 16`. -/
-private theorem contDiff_outputRayPoint {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {n : ℕ∞} {k θ : E → ℝ} (hk : ContDiff ℝ n k) (hθ : ContDiff ℝ n θ)
-    (hk₁₆ : ∀ x, k x ^ 2 < 16) : ContDiff ℝ n fun x ↦ outputRayPoint (k x) (θ x) := by
-  have hD : ContDiff ℝ n fun x ↦ √((k x * Real.cos (θ x)) ^ 2 + 16 - k x ^ 2) :=
-    ContDiff.sqrt (by fun_prop) fun x ↦
-      (by nlinarith [sq_nonneg (k x * Real.cos (θ x)), hk₁₆ x] :
-        0 < (k x * Real.cos (θ x)) ^ 2 + 16 - k x ^ 2).ne'
-  have hof : ContDiff ℝ n Complex.ofReal := Complex.ofRealCLM.contDiff
-  have heq : ContDiff ℝ n Complex.equivRealProdCLM := Complex.equivRealProdCLM.contDiff
-  unfold outputRayPoint outputRayRadius circleMap
-  fun_prop
-
-/-- From the centre `0` the ray at the angle `θ` meets the output circle at `2 e^{iθ}`. -/
-private theorem outputRayPoint_zero (θ : ℝ) :
-    outputRayPoint 0 θ = Complex.equivRealProdCLM (2 * Complex.exp (θ * Complex.I)) := by
-  have h4 : √(16 : ℝ) = 4 := by
-    rw [show (16 : ℝ) = 4 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
-  simp only [outputRayPoint, outputRayRadius, circleMap, zero_mul, neg_zero, zero_pow two_ne_zero,
-    zero_add, sub_zero, h4, zero_div, Complex.ofReal_zero]
-  norm_num
-
 private theorem norm_sq_circleMap_half (ρ θ : ℝ) :
     ‖circleMap (1 / 2 : ℂ) ρ θ‖ ^ 2 = 1 / 4 + ρ * Real.cos θ + ρ ^ 2 := by
   rw [Complex.sq_norm, Complex.normSq_apply]
@@ -249,6 +169,21 @@ theorem norm_circleMap_half_pairOfPantsOuterRadius (θ : ℝ) :
   have h := norm_sq_circleMap_half (pairOfPantsOuterRadius θ) θ
   rw [add_assoc, mul_comm, add_comm (Real.cos θ * _), pairOfPantsOuterRadius_sq_add] at h
   nlinarith [norm_nonneg (circleMap (1 / 2 : ℂ) (pairOfPantsOuterRadius θ) θ)]
+
+/-- A point at a nonnegative distance on the ray from `1/2` at the angle `θ` lies on the output
+circle `‖w‖ = 2` only at the distance `pairOfPantsOuterRadius θ`. -/
+theorem pairOfPantsOuterRadius_eq_of_norm_circleMap {r θ : ℝ} (hr : 0 ≤ r)
+    (h : ‖circleMap (1 / 2 : ℂ) r θ‖ = 2) : pairOfPantsOuterRadius θ = r := by
+  have h₁ := norm_sq_circleMap_half r θ
+  have h₂ := pairOfPantsOuterRadius_sq_add θ
+  have h₃ := one_lt_pairOfPantsOuterRadius θ
+  have hc := Real.neg_one_le_cos θ
+  rw [h] at h₁
+  -- Both radii are nonnegative roots of `ρ² + ρ cos θ = 15/4`.
+  have hprod :
+      (pairOfPantsOuterRadius θ - r) * (pairOfPantsOuterRadius θ + r + Real.cos θ) = 0 := by
+    linear_combination h₂ + h₁
+  rcases mul_eq_zero.1 hprod with h | h <;> linarith
 
 /-- On the ray from `1/2` at the angle `θ`, the truncation `S₀` is the segment of radii
 `[|cos θ|, R θ]`. -/
@@ -673,23 +608,24 @@ private theorem coreLobe_three_quarters_mk_zero {r : ℝ} (hr : r ∈ Icc 0 1) :
     Complex.exp_sub, Complex.exp_sub, Complex.exp_pi_mul_I, Complex.exp_two_pi_mul_I]
   ring
 
-/-- The point of the output circle `‖w‖ = 2` on the ray from `1/2` at the angle `θ`. -/
-private def outputCirclePoint (θ : ℝ) : ℂ :=
-  circleMap (1 / 2) (pairOfPantsOuterRadius θ) θ
-
-private theorem norm_outputCirclePoint (θ : ℝ) : ‖outputCirclePoint θ‖ = 2 :=
-  norm_circleMap_half_pairOfPantsOuterRadius θ
+private theorem lobeChart_mk_one (a r : ℝ) :
+    lobeChart a (1, r) =
+      Complex.equivRealProdCLM (circleMap (1 / 2) (pairOfPantsOuterRadius (lobeAngle a r))
+        (lobeAngle a r)) := by
+  rw [lobeChart, smoothTransition.one, lobePoint, lobeRadius, one_mul, add_sub_cancel]
 
 /-- On the output circle, the end of a lobe is the point of the circle at the angle of the
 lobe. -/
 private theorem coreLobe_mk_one (a : ℝ) {r : ℝ} (hr : r ∈ Icc 0 1) :
-    coreLobe a (1, r) = Complex.equivRealProdCLM (outputCirclePoint (lobeAngle a r)) := by
-  rw [coreLobe_of_mem hr, lobeChart, smoothTransition.one, lobePoint, lobeRadius, one_mul,
-    add_sub_cancel, outputCirclePoint]
+    coreLobe a (1, r) =
+      Complex.equivRealProdCLM (circleMap (1 / 2) (pairOfPantsOuterRadius (lobeAngle a r))
+        (lobeAngle a r)) := by
+  rw [coreLobe_of_mem hr, lobeChart_mk_one]
 
-private theorem norm_symm_coreLobe_mk_one (a : ℝ) {r : ℝ} (hr : r ∈ Icc 0 1) :
+private theorem norm_symm_coreLobe_mk_one (a r : ℝ) :
     ‖Complex.equivRealProdCLM.symm (coreLobe a (1, r))‖ = 2 := by
-  rw [coreLobe_mk_one a hr, ContinuousLinearEquiv.symm_apply_apply, norm_outputCirclePoint]
+  rw [coreLobe, lobeChart_mk_one, ContinuousLinearEquiv.symm_apply_apply,
+    norm_circleMap_half_pairOfPantsOuterRadius]
 
 /-- The core chart is `1`-periodic in its second variable. -/
 @[simp]
@@ -721,26 +657,12 @@ theorem fst_positiveEndCoord_pairOfPantsCoreChart_nonpos (p : Puncture) (z : ℝ
     (positiveEndCoord p (pairOfPantsCoreChart z)).1 ≤ 0 :=
   (mem_preimage_truncation_iff.1 (pairOfPantsCoreChart_mem_preimage_truncation z)).2 p
 
-open Puncture in
 /-- The circles at height `0` of the three ends lie at height at most `0` on every end. -/
 theorem fst_positiveEndCoord_endChart_zero_nonpos (q p : Puncture) (t : ℝ) :
     (positiveEndCoord q (endChart p (0, t))).1 ≤ 0 := by
-  rcases eq_or_ne q inf with rfl | hq
-  · exact fst_positiveEndCoord_inf_endChart_zero_nonpos p t
-  rcases eq_or_ne p q with rfl | hpq
-  · simp [fst_positiveEndCoord_endChart]
-  rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul]
-  refine re_endCoord_nonpos_of_le_norm_sub_endCenter hq ?_
-  have hw := norm_equivRealProdCLM_symm_endChart_zero_sub_endCenter p t
-  rcases eq_or_ne p inf with rfl | hp
-  · -- The circle at height `0` of the output end is the circle `‖w‖ = 2`.
-    rw [endCenter_inf, sub_zero, endScale_inf, show ‖(2 : ℂ)‖ = 2 by norm_num] at hw
-    have := norm_sub_norm_le (Complex.equivRealProdCLM.symm (endChart inf (0, t))) q.endCenter
-    linarith [q.norm_endCenter_le_one]
-  · have := one_sub_norm_sub_endCenter_le hp hq hpq.symm
-      (Complex.equivRealProdCLM.symm (endChart p (0, t)))
-    rw [hw, norm_endScale hp] at this
-    linarith
+  rcases eq_or_ne q p with rfl | h
+  · simp
+  · exact fst_positiveEndCoord_endChart_nonpos_of_ne h (by simp)
 
 /-- **The input loop of the core chart.** For `s = 0` the core chart runs through the collared
 concatenation of the end charts of the input ends `0` and `1` at height `0`, the circles of
@@ -778,7 +700,7 @@ theorem pairOfPantsCoreChart_mk_of_one_le {s : ℝ} (hs : 1 ≤ s) (t : ℝ) :
 theorem norm_symm_pairOfPantsCoreChart_mk_one (t : ℝ) :
     ‖Complex.equivRealProdCLM.symm (pairOfPantsCoreChart (1, t))‖ = 2 :=
   loopwiseTrans_mem (A := {w | ‖Complex.equivRealProdCLM.symm w‖ = 2})
-    (fun _ hr ↦ norm_symm_coreLobe_mk_one _ hr) (fun _ hr ↦ norm_symm_coreLobe_mk_one _ hr)
+    (fun _ _ ↦ norm_symm_coreLobe_mk_one _ _) (fun _ _ ↦ norm_symm_coreLobe_mk_one _ _)
 
 /-- **The output loop of the core chart, explicitly.** For `s = 1` the core chart runs through
 the points `1/2 + R e^{iθ}` of the circle `‖w‖ = 2` on the rays from `1/2` at the angles
@@ -794,19 +716,178 @@ theorem pairOfPantsCoreChart_mk_one (t : ℝ) :
         ((-Real.sin (π * z.2) + √(Real.sin (π * z.2) ^ 2 + 15)) / 2) (-(3 * π / 2) - π * z.2)))
       (1, t) := by
   refine loopwiseTrans_congr (fun r hr ↦ ?_) (fun r hr ↦ ?_) <;>
-    rw [coreLobe_mk_one _ hr, outputCirclePoint, pairOfPantsOuterRadius]
-  · rw [cos_lobeAngle_quarter, neg_neg, neg_sq,
-      show lobeAngle (1 / 4) r = -(π / 2) - π * r by rw [lobeAngle]; ring]
-  · rw [cos_lobeAngle_three_quarters,
-      show lobeAngle (3 / 4) r = -(3 * π / 2) - π * r by rw [lobeAngle]; ring]
+    rw [coreLobe_mk_one _ hr, pairOfPantsOuterRadius]
+  · have hθ : lobeAngle (1 / 4) r = -(π / 2) - π * r := by rw [lobeAngle]; ring
+    rw [cos_lobeAngle_quarter, neg_neg, neg_sq, hθ]
+  · have hθ : lobeAngle (3 / 4) r = -(3 * π / 2) - π * r := by rw [lobeAngle]; ring
+    rw [cos_lobeAngle_three_quarters, hθ]
 
-/-- The output loop of the core chart runs through the points of the output circle on the rays of
-the two lobes from `1/2`. -/
-private theorem pairOfPantsCoreChart_mk_one_eq_loopwiseTrans (t : ℝ) :
-    pairOfPantsCoreChart (1, t) = loopwiseTrans (outputRayPoint 1 ∘ fun z ↦ lobeAngle (1 / 4) z.2)
-      (outputRayPoint 1 ∘ fun z ↦ lobeAngle (3 / 4) z.2) (1, t) := by
-  refine loopwiseTrans_congr (fun r hr ↦ ?_) (fun r hr ↦ ?_) <;>
-    (rw [coreLobe_of_mem hr]; simp [lobeChart, lobePoint, lobeRadius, outputRayPoint_one])
+/-- The signed parameter on the line through `k / 2` at angle `θ`. When the line meets the output
+circle, this is the larger root of `R² + k R cos θ = 4 - k² / 4`. It is nonnegative for `k² ≤ 16`
+and positive for `k² < 16`. At `k = 1` it equals `pairOfPantsOuterRadius θ`. -/
+private def outputLineParam (k θ : ℝ) : ℝ :=
+  (-(k * Real.cos θ) + √((k * Real.cos θ) ^ 2 + 16 - k ^ 2)) / 2
+
+/-- When `(k cos θ)² + 16 - k² ≥ 0`, this is the intersection corresponding to the larger root
+on the line at angle `θ` through `k / 2` with the circle of radius two, in real coordinates.
+For `|k| < 4` it lies on the forward ray. -/
+def pairOfPantsOutputLinePoint (k θ : ℝ) : ℝ × ℝ :=
+  Complex.equivRealProdCLM (circleMap (k / 2 : ℝ) (outputLineParam k θ) θ)
+
+/-- The signed line parameter in the output point is given by the plus sign in the quadratic
+formula. -/
+theorem pairOfPantsOutputLinePoint_def (k θ : ℝ) :
+    pairOfPantsOutputLinePoint k θ = Complex.equivRealProdCLM (circleMap (k / 2 : ℝ)
+      ((-(k * Real.cos θ) + √((k * Real.cos θ) ^ 2 + 16 - k ^ 2)) / 2) θ) :=
+  (rfl)
+
+/-- From `1/2` the ray at the angle `θ` meets the output circle at the distance
+`pairOfPantsOuterRadius θ`. -/
+theorem pairOfPantsOutputLinePoint_one (θ : ℝ) :
+    pairOfPantsOutputLinePoint 1 θ =
+      Complex.equivRealProdCLM (circleMap (1 / 2) (pairOfPantsOuterRadius θ) θ) := by
+  simp only [pairOfPantsOutputLinePoint_def, pairOfPantsOuterRadius_def]
+  push_cast
+  ring_nf
+
+/-- The output line point is periodic in the angle with period `2π`. -/
+theorem periodic_pairOfPantsOutputLinePoint (k : ℝ) :
+    Periodic (pairOfPantsOutputLinePoint k) (2 * π) :=
+  fun θ ↦ by
+    simp only [pairOfPantsOutputLinePoint_def, Real.cos_add_two_pi,
+      periodic_circleMap _ _ θ]
+
+/-- If the centre `k / 2` is inside the output circle, the signed line has positive discriminant
+at every angle. -/
+theorem pairOfPantsOutputLine_discriminant_pos {k : ℝ} (hk : k ^ 2 < 16) (θ : ℝ) :
+    0 < (k * Real.cos θ) ^ 2 + 16 - k ^ 2 :=
+  sub_pos.mpr (hk.trans_le (le_add_of_nonneg_left (sq_nonneg _)))
+
+/-- When the line meets the circle, the output line point satisfies its equation. -/
+theorem pairOfPantsOutputLinePoint_sq_add_sq {k θ : ℝ}
+    (hD : 0 ≤ (k * Real.cos θ) ^ 2 + 16 - k ^ 2) :
+    (pairOfPantsOutputLinePoint k θ).1 ^ 2 + (pairOfPantsOutputLinePoint k θ).2 ^ 2 = 4 := by
+  have hs := Real.sq_sqrt hD
+  have hcs := Real.cos_sq_add_sin_sq θ
+  simp only [pairOfPantsOutputLinePoint_def, circleMap, Complex.equivRealProdCLM_apply,
+    Complex.add_re, Complex.add_im, Complex.ofReal_re, Complex.ofReal_im, Complex.mul_re,
+    Complex.mul_im, Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im]
+  linear_combination (1 / 4 : ℝ) * hs +
+    ((-(k * Real.cos θ) + √((k * Real.cos θ) ^ 2 + 16 - k ^ 2)) / 2) ^ 2 * hcs
+
+/-- When the line meets the output circle, the corresponding complex point has norm two. -/
+theorem norm_symm_pairOfPantsOutputLinePoint {k θ : ℝ}
+    (hD : 0 ≤ (k * Real.cos θ) ^ 2 + 16 - k ^ 2) :
+    ‖Complex.equivRealProdCLM.symm (pairOfPantsOutputLinePoint k θ)‖ = 2 := by
+  have h := (sq_norm_equivRealProdCLM_symm _).trans (pairOfPantsOutputLinePoint_sq_add_sq hD)
+  nlinarith [norm_nonneg (Complex.equivRealProdCLM.symm (pairOfPantsOutputLinePoint k θ))]
+
+/-- For smooth `k` and `θ` along which the discriminant `(k cos θ)² + 16 - k²` never vanishes,
+the composite `x ↦ pairOfPantsOutputLinePoint (k x) (θ x)` is smooth. -/
+theorem contDiff_pairOfPantsOutputLinePoint {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {n : ℕ∞} {k θ : E → ℝ} (hk : ContDiff ℝ n k) (hθ : ContDiff ℝ n θ)
+    (hD₀ : ∀ x, (k x * Real.cos (θ x)) ^ 2 + 16 - k x ^ 2 ≠ 0) :
+    ContDiff ℝ n fun x ↦ pairOfPantsOutputLinePoint (k x) (θ x) := by
+  have hof : ContDiff ℝ n Complex.ofReal := Complex.ofRealCLM.contDiff
+  have heq : ContDiff ℝ n Complex.equivRealProdCLM := Complex.equivRealProdCLM.contDiff
+  simp_rw [pairOfPantsOutputLinePoint_def]
+  unfold circleMap
+  fun_prop (disch := exact hD₀ _)
+
+/-- From the centre `0` the ray at the angle `θ` meets the output circle at `2 e^{iθ}`. -/
+theorem pairOfPantsOutputLinePoint_zero (θ : ℝ) :
+    pairOfPantsOutputLinePoint 0 θ =
+      Complex.equivRealProdCLM (2 * Complex.exp (θ * Complex.I)) := by
+  have h4 : √(16 : ℝ) = 4 := by norm_num
+  simp only [pairOfPantsOutputLinePoint_def, circleMap, zero_mul, neg_zero,
+    zero_pow two_ne_zero, zero_add, sub_zero, h4, zero_div, Complex.ofReal_zero]
+  norm_num
+
+/-- The parameter of the output loop of the core chart: the core chart runs through the point of
+the output circle on the ray from `1/2` at the angle `-π/2 - 2π pairOfPantsCoreLoopParam t`. It
+advances by one each period and is constant near the integers. -/
+def pairOfPantsCoreLoopParam (t : ℝ) : ℝ :=
+  ⌊t⌋ + (smoothTransition (6 * Int.fract t - 1) + smoothTransition (6 * Int.fract t - 4)) / 2
+
+/-- The lifted loop parameter counts whole turns and the two smooth half-turns within the
+current period. -/
+theorem pairOfPantsCoreLoopParam_def (t : ℝ) :
+    pairOfPantsCoreLoopParam t =
+      ⌊t⌋ + (smoothTransition (6 * Int.fract t - 1) + smoothTransition (6 * Int.fract t - 4)) / 2 :=
+  (rfl)
+
+/-- The lifted loop parameter starts at zero. -/
+@[simp]
+theorem pairOfPantsCoreLoopParam_zero : pairOfPantsCoreLoopParam 0 = 0 := by
+  norm_num [pairOfPantsCoreLoopParam_def, smoothTransition.zero_of_nonpos]
+
+/-- The lifted loop parameter advances by one turn over each period. -/
+@[simp]
+theorem pairOfPantsCoreLoopParam_add_one (t : ℝ) :
+    pairOfPantsCoreLoopParam (t + 1) = pairOfPantsCoreLoopParam t + 1 := by
+  simp only [pairOfPantsCoreLoopParam_def, Int.floor_add_one, Int.fract_add_one,
+    Int.cast_add, Int.cast_one]
+  ring
+
+private theorem pairOfPantsCoreLoopParam_eq {n : ℤ} {t : ℝ}
+    (h₁ : (n : ℝ) - 1 / 6 < t) (h₂ : t < n + 1) :
+    pairOfPantsCoreLoopParam t =
+      n + (smoothTransition (6 * (t - n) - 1) + smoothTransition (6 * (t - n) - 4)) / 2 := by
+  rcases le_or_gt (n : ℝ) t with h | h
+  · have hfl : ⌊t⌋ = n := Int.floor_eq_iff.2 ⟨h, h₂⟩
+    rw [pairOfPantsCoreLoopParam_def, hfl, Int.fract, hfl]
+  · -- Just below `n` the parameter has already reached `n`.
+    have hfl : ⌊t⌋ = n - 1 := Int.floor_eq_iff.2 ⟨by push_cast; linarith, by push_cast; linarith⟩
+    rw [pairOfPantsCoreLoopParam_def, Int.fract, hfl]
+    push_cast
+    rw [smoothTransition.one_of_one_le (by linarith), smoothTransition.one_of_one_le (by linarith),
+      smoothTransition.zero_of_nonpos (by linarith), smoothTransition.zero_of_nonpos (by linarith)]
+    ring
+
+/-- The lifted loop parameter is smooth, including across the integer seams. -/
+theorem contDiff_pairOfPantsCoreLoopParam {m : ℕ∞} : ContDiff ℝ m pairOfPantsCoreLoopParam := by
+  refine contDiff_iff_contDiffAt.2 fun t₀ ↦ ?_
+  set n : ℤ := ⌊t₀ + 1 / 12⌋
+  have h₁ : (n : ℝ) - 1 / 6 < t₀ := by have := Int.floor_le (t₀ + 1 / 12); linarith
+  have h₂ : t₀ < n + 1 := by have := Int.lt_floor_add_one (t₀ + 1 / 12); linarith
+  have hev : (fun t ↦ (n : ℝ) + (smoothTransition (6 * (t - n) - 1) +
+      smoothTransition (6 * (t - n) - 4)) / 2) =ᶠ[nhds t₀] pairOfPantsCoreLoopParam := by
+    filter_upwards [Ioo_mem_nhds h₁ h₂] with t ht
+    exact (pairOfPantsCoreLoopParam_eq ht.1 ht.2).symm
+  refine ContDiffAt.congr_of_eventuallyEq ?_ hev.symm
+  have := smoothTransition.contDiff (n := m)
+  fun_prop
+
+/-- **The output loop of the core chart, along a lifted angle.** The core chart runs at `s = 1`
+through the points of the output circle on the rays from `1/2` at the angles
+`-π/2 - 2π pairOfPantsCoreLoopParam t`. -/
+theorem pairOfPantsCoreChart_mk_one_eq_pairOfPantsOutputLinePoint (t : ℝ) :
+    pairOfPantsCoreChart (1, t) =
+      pairOfPantsOutputLinePoint 1 (-(π / 2) - 2 * π * pairOfPantsCoreLoopParam t) := by
+  have hθ : -(π / 2) - 2 * π * pairOfPantsCoreLoopParam t = -(π / 2) -
+      π * (smoothTransition (6 * Int.fract t - 1) + smoothTransition (6 * Int.fract t - 4)) -
+      ⌊t⌋ * (2 * π) := by
+    rw [pairOfPantsCoreLoopParam_def]
+    ring
+  rw [hθ, (periodic_pairOfPantsOutputLinePoint 1).sub_int_mul_eq, pairOfPantsOutputLinePoint_one]
+  have hper : Periodic (fun t ↦ pairOfPantsCoreChart (1, t)) 1 :=
+    fun t ↦ pairOfPantsCoreChart_apply_add_one 1 t
+  have hx := hper.sub_int_mul_eq (x := t) ⌊t⌋
+  simp only [mul_one, Int.self_sub_floor] at hx
+  rw [← hx]
+  have hβ (x : ℝ) : smoothTransition x ∈ Icc 0 1 :=
+    ⟨smoothTransition.nonneg x, smoothTransition.le_one x⟩
+  rcases le_or_gt (Int.fract t) (1 / 2) with ht | ht <;> rw [pairOfPantsCoreChart]
+  case' inl =>
+    rw [loopwiseTrans_of_le _ _ (Int.fract_nonneg t) ht, coreLobe_mk_one _ (hβ _),
+      smoothTransition.zero_of_nonpos (by linarith : 6 * Int.fract t - 4 ≤ 0), lobeAngle]
+  case' inr =>
+    rw [loopwiseTrans_of_lt _ _ ht (Int.fract_lt_one t), coreLobe_mk_one _ (hβ _),
+      smoothTransition.one_of_one_le (by linarith : 1 ≤ 6 * Int.fract t - 1), lobeAngle]
+  all_goals
+    congr 2
+    · exact congrArg pairOfPantsOuterRadius (by ring)
+    · ring
 
 /-! ### The Jacobian of a lobe -/
 
@@ -1020,7 +1101,9 @@ theorem rectangleIntegral_comp_pairOfPantsCoreChart [IsManifold I 1 M] {φ : Rou
 
 /-! ### The core as a cylinder -/
 
-private theorem contMDiff_comp_pairOfPantsCoreChart {n : ℕ∞} {u : ℝ × ℝ → M}
+/-- A map that is `Cⁿ` on the pair of pants composes with the core chart to a `Cⁿ` map of the
+plane. -/
+theorem contMDiff_comp_pairOfPantsCoreChart {n : ℕ∞} {u : ℝ × ℝ → M}
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal) :
     ContMDiff 𝓘(ℝ, ℝ × ℝ) I n (u ∘ pairOfPantsCoreChart) :=
   hu.comp_contMDiff contDiff_pairOfPantsCoreChart.contMDiff
@@ -1045,18 +1128,18 @@ theorem isLoopCylinder_comp_pairOfPantsCoreChart {u : ℝ × ℝ → M}
   apply_one _ := Function.comp_apply
 
 omit [TopologicalSpace M] in
-/-- Maps ending at `s = 1` at the loops of `u` along the input ends at height `0`, placed side by
-side, end where the core of `u` starts. -/
-private theorem loopwiseTrans_mk_one_eq_comp_pairOfPantsCoreChart {u D₀ D₁ : ℝ × ℝ → M}
-    (h₀ : ∀ t, D₀ (1, t) = u (endChart Puncture.zero (0, t)))
-    (h₁ : ∀ t, D₁ (1, t) = u (endChart Puncture.one (0, t))) (t : ℝ) :
+/-- If the maps at `s = 1` match the input end loops of `u` at height `0` for `t ∈ [0, 1]`, their
+loopwise concatenation ends where the core of `u` starts. -/
+theorem loopwiseTrans_mk_one_eq_comp_pairOfPantsCoreChart {u D₀ D₁ : ℝ × ℝ → M}
+    (h₀ : ∀ t ∈ Icc 0 1, D₀ (1, t) = u (endChart Puncture.zero (0, t)))
+    (h₁ : ∀ t ∈ Icc 0 1, D₁ (1, t) = u (endChart Puncture.one (0, t))) (t : ℝ) :
     loopwiseTrans D₀ D₁ (1, t) = (u ∘ pairOfPantsCoreChart) (0, t) := by
   rw [Function.comp_apply, pairOfPantsCoreChart_mk_zero, apply_loopwiseTrans u]
-  exact loopwiseTrans_congr (fun r _ ↦ h₀ r) (fun r _ ↦ h₁ r)
+  exact loopwiseTrans_congr h₀ h₁
 
 /-- **Gluing discs of the inputs to the core.** Let `u` be a map of the pair of pants `S` into a
-manifold `M`, `C¹` on `S`, and let `D₀` and `D₁` be `C¹` maps of the plane which end at `s = 1`
-at the loops of `u` along the circles of the input ends `0` and `1` at height `0`, and share
+manifold `M`, `C¹` on `S`, and let `D₀` and `D₁` be `C¹` maps of the plane.
+At `s = 1` they match the height-zero input loops of `u` for `t ∈ [0, 1]` and share
 their seam, `D₀ (s, 1) = D₁ (s, 0)` and `D₁ (s, 1) = D₀ (s, 0)`; for instance discs bounding these
 loops whose seams run to a common centre. Placing them side by side and following them by the
 core of `u` gives a map ending at the loop of `u` along the output circle, and for every
@@ -1067,8 +1150,8 @@ theorem rectangleIntegral_rectangleTrans_loopwiseTrans_comp_pairOfPantsCoreChart
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {D₀ D₁ : ℝ × ℝ → M}
     (hD₀ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 D₀) (hD₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 D₁)
     (h₀₁ : ∀ s, D₀ (s, 1) = D₁ (s, 0)) (h₁₀ : ∀ s, D₁ (s, 1) = D₀ (s, 0))
-    (h₀ : ∀ t, D₀ (1, t) = u (endChart Puncture.zero (0, t)))
-    (h₁ : ∀ t, D₁ (1, t) = u (endChart Puncture.one (0, t))) :
+    (h₀ : ∀ t ∈ Icc 0 1, D₀ (1, t) = u (endChart Puncture.zero (0, t)))
+    (h₁ : ∀ t ∈ Icc 0 1, D₁ (1, t) = u (endChart Puncture.one (0, t))) :
     rectangleIntegral φ (rectangleTrans (loopwiseTrans D₀ D₁) (u ∘ pairOfPantsCoreChart))
         (0, 0) (1, 1) =
       rectangleIntegral φ D₀ (0, 0) (1, 1) + rectangleIntegral φ D₁ (0, 0) (1, 1) -
@@ -1079,391 +1162,5 @@ theorem rectangleIntegral_rectangleTrans_loopwiseTrans_comp_pairOfPantsCoreChart
     (loopwiseTrans_mk_one_eq_comp_pairOfPantsCoreChart h₀ h₁) 0 1,
     rectangleIntegral_loopwiseTrans hφ hD₀ hD₁ h₀₁ h₁₀ 0 1,
     rectangleIntegral_comp_pairOfPantsCoreChart hφ hu, ← sub_eq_add_neg]
-
-/-! ### From the output loop of the core chart to the output end loop -/
-
-private theorem outputCirclePoint_add_two_pi (θ : ℝ) :
-    outputCirclePoint (θ + 2 * π) = outputCirclePoint θ := by
-  rw [outputCirclePoint, outputCirclePoint, pairOfPantsOuterRadius_add_two_pi, periodic_circleMap]
-
-private theorem contDiff_outputCirclePoint {n : ℕ∞} : ContDiff ℝ n outputCirclePoint := by
-  have h := ContDiff.comp (g := fun p : ℝ × ℝ ↦ (1 / 2 : ℂ) + Complex.polarCoord.symm p)
-    (f := fun θ : ℝ ↦ (pairOfPantsOuterRadius θ, θ))
-    (TauCeti.contDiff_add_polarCoord_symm (n := n) _)
-    ((contDiff_pairOfPantsOuterRadius (n := n)).prodMk contDiff_id)
-  convert h using 1
-  funext θ
-  simp only [Function.comp_apply, TauCeti.add_polarCoord_symm_eq_circleMap, outputCirclePoint]
-
-/-- A point of the ray from `1/2` at the angle `θ` lies on the output circle exactly at the
-distance `pairOfPantsOuterRadius θ` from `1/2`. -/
-private theorem pairOfPantsOuterRadius_eq_of_norm_circleMap {r θ : ℝ} (hr : 0 < r)
-    (h : ‖circleMap (1 / 2 : ℂ) r θ‖ = 2) : pairOfPantsOuterRadius θ = r := by
-  have h₁ := norm_sq_circleMap_half r θ
-  have h₂ := pairOfPantsOuterRadius_sq_add θ
-  have h₃ := one_lt_pairOfPantsOuterRadius θ
-  have hc := Real.neg_one_le_cos θ
-  rw [h] at h₁
-  -- Both radii are positive roots of `ρ² + ρ cos θ = 15/4`.
-  have hprod :
-      (pairOfPantsOuterRadius θ - r) * (pairOfPantsOuterRadius θ + r + Real.cos θ) = 0 := by
-    linear_combination h₂ + h₁
-  rcases mul_eq_zero.1 hprod with h | h <;> linarith
-
-/-- The correction `g(t) - 2t` to the uniform angle `-π/2 - 2πt` about `1/2` along the output
-loop of the core chart, where `g(t) = β(6t - 1) + β(6t - 4)` runs from `0` to `2` over `[0, 1]`
-and `β` is the smooth transition. -/
-private def coreAngleCorrection (t : ℝ) : ℝ :=
-  smoothTransition (6 * t - 1) + smoothTransition (6 * t - 4) - 2 * t
-
-private theorem contDiff_coreAngleCorrection {n : ℕ∞} : ContDiff ℝ n coreAngleCorrection := by
-  unfold coreAngleCorrection
-  exact ((smoothTransition.contDiff.comp (by fun_prop)).add
-    (smoothTransition.contDiff.comp (by fun_prop))).sub (by fun_prop)
-
-/-- Near `t = 0` the correction is `-2t` on both sides of the seam `t ≡ 0`. -/
-private theorem coreAngleCorrection_add_one {t : ℝ} (ht₀ : -(1 / 6) < t) (ht : t < 0) :
-    coreAngleCorrection (t + 1) = coreAngleCorrection t := by
-  rw [coreAngleCorrection, coreAngleCorrection, smoothTransition.one_of_one_le (by linarith),
-    smoothTransition.one_of_one_le (by linarith), smoothTransition.zero_of_nonpos (by linarith),
-    smoothTransition.zero_of_nonpos (by linarith)]
-  ring
-
-private theorem contDiff_coreAngleCorrection_fract {n : ℕ∞} :
-    ContDiff ℝ n fun t ↦ coreAngleCorrection (Int.fract t) := by
-  have hG : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) 𝓘(ℝ, ℝ) n
-      fun p : ℝ × ℝ ↦ coreAngleCorrection p.2 :=
-    contMDiff_prod_modelWithCornersSelf_iff.2
-      (contDiff_coreAngleCorrection.comp contDiff_snd).contMDiff
-  have h := contMDiff_iff_contDiff.1 <| contMDiff_prod_modelWithCornersSelf_iff.1 <|
-    hG.comp_fract_snd (ε := 1 / 6) (by norm_num) fun _ _ ht₀ ht ↦
-      coreAngleCorrection_add_one (by linarith) ht
-  exact h.comp ((contDiff_const (c := (0 : ℝ))).prodMk contDiff_id)
-
-/-- The angle about `1/2` of the output loop of the core chart: a smooth lift, decreasing by `2π`
-over each period. -/
-private def coreOutputAngle (t : ℝ) : ℝ :=
-  -(π / 2) - 2 * π * t - π * coreAngleCorrection (Int.fract t)
-
-private theorem contDiff_coreOutputAngle {n : ℕ∞} : ContDiff ℝ n coreOutputAngle := by
-  unfold coreOutputAngle
-  exact (contDiff_const.sub (by fun_prop)).sub
-    (contDiff_const.mul contDiff_coreAngleCorrection_fract)
-
-private theorem coreOutputAngle_add_one (t : ℝ) :
-    coreOutputAngle (t + 1) = coreOutputAngle t - 2 * π := by
-  rw [coreOutputAngle, coreOutputAngle, Int.fract_add_one]
-  ring
-
-/-- Over one period, the output loop of the core chart is the output circle at the angle
-`coreOutputAngle t` about `1/2`. -/
-private theorem pairOfPantsCoreChart_mk_one_eq_outputCirclePoint {t : ℝ} (ht₀ : 0 ≤ t)
-    (ht₁ : t < 1) :
-    pairOfPantsCoreChart (1, t) =
-      Complex.equivRealProdCLM (outputCirclePoint (coreOutputAngle t)) := by
-  have hβ (x : ℝ) : smoothTransition x ∈ Icc 0 1 :=
-    ⟨smoothTransition.nonneg x, smoothTransition.le_one x⟩
-  rw [coreOutputAngle, coreAngleCorrection, Int.fract_eq_self.2 ⟨ht₀, ht₁⟩]
-  rcases le_or_gt t (1 / 2) with ht | ht
-  · -- On the side of the input end `0`, the second transition has not started.
-    rw [pairOfPantsCoreChart, loopwiseTrans_of_le _ _ ht₀ ht, coreLobe_mk_one _ (hβ _),
-      smoothTransition.zero_of_nonpos (by linarith : 6 * t - 4 ≤ 0), lobeAngle]
-    congr 2
-    ring
-  · -- On the side of the input end `1`, the first transition is over.
-    rw [pairOfPantsCoreChart, loopwiseTrans_of_lt _ _ ht ht₁, coreLobe_mk_one _ (hβ _),
-      smoothTransition.one_of_one_le (by linarith : 1 ≤ 6 * t - 1), lobeAngle]
-    congr 2
-    ring
-
-/-- The number `2 - e^{2πit}/2`, which is `e^{2πit} (w - 1/2)` for the point `w = 2e^{-2πit}` of
-the output end loop at height `0`. -/
-private def endOutputOffset (t : ℝ) : ℂ :=
-  2 - Complex.exp (↑(2 * π * t) * Complex.I) / 2
-
-private theorem re_endOutputOffset_pos (t : ℝ) : 0 < (endOutputOffset t).re := by
-  have h := Complex.re_le_norm (Complex.exp (↑(2 * π * t) * Complex.I))
-  rw [Complex.norm_exp_ofReal_mul_I] at h
-  simp only [endOutputOffset, Complex.sub_re, Complex.re_ofNat, Complex.div_ofNat_re]
-  linarith
-
-private theorem contDiff_endOutputOffset {n : ℕ∞} : ContDiff ℝ n endOutputOffset := by
-  unfold endOutputOffset
-  simp only [← Complex.ofRealCLM_apply]
-  fun_prop
-
-private theorem endOutputOffset_add_one (t : ℝ) : endOutputOffset (t + 1) = endOutputOffset t := by
-  rw [endOutputOffset, endOutputOffset,
-    show (↑(2 * π * (t + 1)) : ℂ) * Complex.I =
-      ↑(2 * π * t) * Complex.I + 2 * π * Complex.I by push_cast; ring,
-    Complex.exp_add, Complex.exp_two_pi_mul_I, mul_one]
-
-/-- The angle about `1/2` of the output end loop `t ↦ 2e^{-2πit}` at height `0`: a smooth lift,
-decreasing by `2π` over each period. -/
-private def endOutputAngle (t : ℝ) : ℝ :=
-  -(2 * π * t) + (Complex.log (endOutputOffset t)).im
-
-private theorem contDiff_endOutputAngle {n : ℕ∞} : ContDiff ℝ n endOutputAngle := by
-  refine (contDiff_const.mul contDiff_id).neg.add (contDiff_iff_contDiffAt.2 fun t ↦ ?_)
-  have hlog := (Complex.contDiffAt_log (n := n)
-    (Complex.mem_slitPlane_iff.2 (.inl (re_endOutputOffset_pos t)))).restrict_scalars ℝ
-  exact Complex.imCLM.contDiff.contDiffAt.comp t
-    (hlog.comp t contDiff_endOutputOffset.contDiffAt)
-
-private theorem endOutputAngle_add_one (t : ℝ) :
-    endOutputAngle (t + 1) = endOutputAngle t - 2 * π := by
-  rw [endOutputAngle, endOutputAngle, endOutputOffset_add_one]
-  ring
-
-/-- The output end loop at height `0` is the output circle at the angle `endOutputAngle t` about
-`1/2`. -/
-private theorem outputCirclePoint_endOutputAngle (t : ℝ) :
-    outputCirclePoint (endOutputAngle t) =
-      Puncture.inf.cylindricalEndLift (↑(0 : ℝ) + ↑t * Complex.I) := by
-  have hz : endOutputOffset t ≠ 0 := fun h ↦ by
-    simpa [h] using re_endOutputOffset_pos t
-  have he : Complex.exp (↑(2 * π * t) * Complex.I) ≠ 0 := Complex.exp_ne_zero _
-  -- The end loop is `2 e⁻¹` for `e = e^{2πit}`, and `2 e⁻¹ - 1/2 = e⁻¹ (2 - e/2)`.
-  have hend : Puncture.inf.cylindricalEndLift (↑(0 : ℝ) + ↑t * Complex.I) =
-      2 * (Complex.exp (↑(2 * π * t) * Complex.I))⁻¹ := by
-    rw [Puncture.cylindricalEndLift_inf, ← Complex.exp_neg]
-    beta_reduce
-    congr 2
-    push_cast
-    ring
-  have hcirc : circleMap (1 / 2 : ℂ) ‖endOutputOffset t‖ (endOutputAngle t) =
-      2 * (Complex.exp (↑(2 * π * t) * Complex.I))⁻¹ := by
-    have hexp : Complex.exp (↑(endOutputAngle t) * Complex.I) =
-        (Complex.exp (↑(2 * π * t) * Complex.I))⁻¹ *
-          Complex.exp (↑(Complex.arg (endOutputOffset t)) * Complex.I) := by
-      rw [endOutputAngle, Complex.log_im, ← Complex.exp_neg, ← Complex.exp_add]
-      congr 1
-      push_cast
-      ring
-    rw [circleMap, hexp, mul_left_comm, Complex.norm_mul_exp_arg_mul_I, endOutputOffset]
-    field_simp
-    ring
-  have hr : pairOfPantsOuterRadius (endOutputAngle t) = ‖endOutputOffset t‖ :=
-    pairOfPantsOuterRadius_eq_of_norm_circleMap (norm_pos_iff.2 hz) <| by
-      rw [hcirc, norm_mul, norm_inv, Complex.norm_exp_ofReal_mul_I]
-      norm_num
-  rw [outputCirclePoint, hr, hcirc, hend]
-
-/-- The angle about `1/2` along the output cylinder: the affine interpolation between the angles
-of the output loop of the core chart and of the output end loop. -/
-private def outputCylinderAngle (z : ℝ × ℝ) : ℝ :=
-  (1 - z.1) * coreOutputAngle z.2 + z.1 * endOutputAngle z.2
-
-private theorem contDiff_outputCylinderAngle {n : ℕ∞} : ContDiff ℝ n outputCylinderAngle := by
-  unfold outputCylinderAngle
-  exact ((contDiff_const.sub contDiff_fst).mul (contDiff_coreOutputAngle.comp contDiff_snd)).add
-    (contDiff_fst.mul (contDiff_endOutputAngle.comp contDiff_snd))
-
-/-- The **output cylinder** of the pair of pants `S = ℂ ∖ {0, 1}`, in the real coordinates
-`ℝ × ℝ ≃ ℂ`: a smooth map, `1`-periodic in its second variable, into the output circle `‖w‖ = 2`
-of `S`, from the output loop of the core chart `TauCeti.Floer.pairOfPantsCoreChart` at `s = 0`
-to the end loop `t ↦ 2 e^{-2πit}` of the output end at height `0` at `s = 1`. Both loops run
-once clockwise around the circle: the end loop is uniform in the angle about `0`, while the output
-loop of the core chart moves through the angle about `1/2` along smooth transitions. The output
-cylinder interpolates the angles about `1/2` of their points. -/
-def pairOfPantsOutputCylinder (z : ℝ × ℝ) : ℝ × ℝ :=
-  Complex.equivRealProdCLM (outputCirclePoint (outputCylinderAngle z))
-
-/-- The output cylinder is `1`-periodic in its second variable. -/
-@[simp]
-theorem pairOfPantsOutputCylinder_apply_add_one (s t : ℝ) :
-    pairOfPantsOutputCylinder (s, t + 1) = pairOfPantsOutputCylinder (s, t) := by
-  have h : (1 - s) * (coreOutputAngle t - 2 * π) + s * (endOutputAngle t - 2 * π) + 2 * π =
-      (1 - s) * coreOutputAngle t + s * endOutputAngle t := by ring
-  rw [pairOfPantsOutputCylinder, pairOfPantsOutputCylinder, outputCylinderAngle,
-    outputCylinderAngle, coreOutputAngle_add_one, endOutputAngle_add_one, ← h,
-    outputCirclePoint_add_two_pi]
-
-/-- The output cylinder is smooth. -/
-theorem contDiff_pairOfPantsOutputCylinder {n : ℕ∞} : ContDiff ℝ n pairOfPantsOutputCylinder :=
-  Complex.equivRealProdCLM.contDiff.comp
-    (contDiff_outputCirclePoint.comp contDiff_outputCylinderAngle)
-
-/-- The output cylinder runs in the output circle `‖w‖ = 2`. -/
-theorem norm_symm_pairOfPantsOutputCylinder (z : ℝ × ℝ) :
-    ‖Complex.equivRealProdCLM.symm (pairOfPantsOutputCylinder z)‖ = 2 := by
-  rw [pairOfPantsOutputCylinder, ContinuousLinearEquiv.symm_apply_apply, norm_outputCirclePoint]
-
-/-- The output cylinder takes values in the pair of pants. -/
-theorem pairOfPantsOutputCylinder_mem_thricePuncturedSphereReal (z : ℝ × ℝ) :
-    pairOfPantsOutputCylinder z ∈ thricePuncturedSphereReal :=
-  mem_thricePuncturedSphereReal_of_two_le_norm (norm_symm_pairOfPantsOutputCylinder z).ge
-
-open Puncture in
-/-- The output cylinder lies at height at most `0` on every end. -/
-theorem fst_positiveEndCoord_pairOfPantsOutputCylinder_nonpos (p : Puncture) (z : ℝ × ℝ) :
-    (positiveEndCoord p (pairOfPantsOutputCylinder z)).1 ≤ 0 := by
-  have hn := norm_symm_pairOfPantsOutputCylinder z
-  rcases eq_or_ne p inf with rfl | hp
-  · refine fst_positiveEndCoord_inf_le_of_norm_le (fun h ↦ ?_) (by rw [hn]; simp)
-    rw [h, norm_zero] at hn
-    norm_num at hn
-  rw [fst_positiveEndCoord, endSign_eq_one hp, one_mul]
-  refine re_endCoord_nonpos_of_le_norm_sub_endCenter hp ?_
-  have := norm_sub_norm_le (Complex.equivRealProdCLM.symm (pairOfPantsOutputCylinder z))
-    p.endCenter
-  linarith [p.norm_endCenter_le_one]
-
-/-- **The output cylinder starts at the output loop of the core chart.** -/
-theorem pairOfPantsOutputCylinder_mk_zero (t : ℝ) :
-    pairOfPantsOutputCylinder (0, t) = pairOfPantsCoreChart (1, t) := by
-  -- Both sides are `1`-periodic in `t`, so it suffices to compare them over one period.
-  have hper : Function.Periodic (fun t ↦ pairOfPantsOutputCylinder (0, t)) 1 := fun t ↦
-    pairOfPantsOutputCylinder_apply_add_one 0 t
-  have hper' : Function.Periodic (fun t ↦ pairOfPantsCoreChart (1, t)) 1 := fun t ↦
-    pairOfPantsCoreChart_apply_add_one 1 t
-  have h := hper.sub_int_mul_eq (x := t) ⌊t⌋
-  have h' := hper'.sub_int_mul_eq (x := t) ⌊t⌋
-  simp only [mul_one, Int.self_sub_floor] at h h'
-  rw [← h, ← h', pairOfPantsCoreChart_mk_one_eq_outputCirclePoint (Int.fract_nonneg t)
-    (Int.fract_lt_one t), pairOfPantsOutputCylinder, outputCylinderAngle]
-  simp
-
-/-- **The output cylinder ends at the output end loop at height `0`.** -/
-theorem pairOfPantsOutputCylinder_mk_one (t : ℝ) :
-    pairOfPantsOutputCylinder (1, t) = endChart Puncture.inf (0, t) := by
-  rw [pairOfPantsOutputCylinder, outputCylinderAngle, endChart_mk,
-    ← outputCirclePoint_endOutputAngle]
-  simp
-
-/-- **The output cylinder has zero area.** For a map `u` of the pair of pants into a manifold `M`
-which is `C¹` on `S`, and every two-form `φ` on `M`, the integral of `φ` over `u` composed with
-the output cylinder vanishes, since the output cylinder runs in a circle. -/
-theorem rectangleIntegral_comp_pairOfPantsOutputCylinder {φ : RoughForm I M F 2}
-    {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
-    (a b : ℝ × ℝ) :
-    rectangleIntegral φ (u ∘ pairOfPantsOutputCylinder) a b = 0 := by
-  have hγ : ContMDiff 𝓘(ℝ) I 1 (u ∘ Complex.equivRealProdCLM ∘ outputCirclePoint) :=
-    hu.comp_contMDiff (Complex.equivRealProdCLM.contDiff.comp contDiff_outputCirclePoint).contMDiff
-      fun θ ↦ mem_thricePuncturedSphereReal_of_two_le_norm
-        (by rw [Function.comp_apply, ContinuousLinearEquiv.symm_apply_apply,
-          norm_outputCirclePoint])
-  exact rectangleIntegral_comp_real φ (hγ.mdifferentiable one_ne_zero)
-    (contDiff_outputCylinderAngle.differentiable one_ne_zero) a b
-
-private theorem contMDiff_comp_pairOfPantsOutputCylinder {n : ℕ∞} {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal) :
-    ContMDiff 𝓘(ℝ, ℝ × ℝ) I n (u ∘ pairOfPantsOutputCylinder) :=
-  hu.comp_contMDiff contDiff_pairOfPantsOutputCylinder.contMDiff
-    pairOfPantsOutputCylinder_mem_thricePuncturedSphereReal
-
-/-- **The output cylinder as a cylinder.** For a map `u` of the pair of pants into a manifold `M`
-which is `C²` on `S`, the composite of `u` with the output cylinder is a cylinder from the loop of
-`u` along the output loop of the core chart to the loop of `u` along the output end at height
-`0`. -/
-theorem isLoopCylinder_comp_pairOfPantsOutputCylinder {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 2 u thricePuncturedSphereReal) :
-    IsLoopCylinder I (u ∘ pairOfPantsOutputCylinder) (fun t ↦ u (pairOfPantsCoreChart (1, t)))
-      fun t ↦ u (endChart Puncture.inf (0, t)) where
-  contMDiff := contMDiff_comp_pairOfPantsOutputCylinder hu
-  apply_add_one z := by
-    simp only [Function.comp_apply, pairOfPantsOutputCylinder_apply_add_one]
-  apply_zero t := by rw [Function.comp_apply, pairOfPantsOutputCylinder_mk_zero]
-  apply_one t := by rw [Function.comp_apply, pairOfPantsOutputCylinder_mk_one]
-
-omit [TopologicalSpace M] in
-/-- A map followed by the core of `u` ends where the output cylinder of `u` starts. -/
-private theorem rectangleTrans_comp_pairOfPantsCoreChart_mk_one (w u : ℝ × ℝ → M) (t : ℝ) :
-    rectangleTrans w (u ∘ pairOfPantsCoreChart) (1, t) =
-      (u ∘ pairOfPantsOutputCylinder) (0, t) := by
-  rw [rectangleTrans_apply_one, Function.comp_apply, Function.comp_apply,
-    pairOfPantsOutputCylinder_mk_zero]
-
-/-! ### Discs of the output end loop glued from discs of the input end loops -/
-
-/-- The **disc of the output end loop glued from discs of the input end loops** along a map `u`
-of the pair of pants: the maps `D₀` and `D₁`, discs bounding the loops of `u` along the input ends
-`0` and `1` at height `0`, placed side by side, followed by the core of `u` and by its output
-cylinder. When `D₀` and `D₁` are discs with a common centre that share their seam, it is a disc
-with that centre bounding the loop of `u` along the output end at height `0`
-(`TauCeti.Floer.isLoopCylinder_pairOfPantsGluedDisc`). -/
-def pairOfPantsGluedDisc (D₀ D₁ u : ℝ × ℝ → M) : ℝ × ℝ → M :=
-  rectangleTrans (rectangleTrans (loopwiseTrans D₀ D₁) (u ∘ pairOfPantsCoreChart))
-    (u ∘ pairOfPantsOutputCylinder)
-
-omit [TopologicalSpace M] in
-theorem pairOfPantsGluedDisc_def (D₀ D₁ u : ℝ × ℝ → M) :
-    pairOfPantsGluedDisc D₀ D₁ u =
-      rectangleTrans (rectangleTrans (loopwiseTrans D₀ D₁) (u ∘ pairOfPantsCoreChart))
-        (u ∘ pairOfPantsOutputCylinder) :=
-  (rfl)
-
-omit [TopologicalSpace M] in
-/-- The glued disc ends at `s = 1` at the loop of `u` along the output end at height `0`. -/
-@[simp]
-theorem pairOfPantsGluedDisc_mk_one (D₀ D₁ u : ℝ × ℝ → M) (t : ℝ) :
-    pairOfPantsGluedDisc D₀ D₁ u (1, t) = u (endChart Puncture.inf (0, t)) := by
-  rw [pairOfPantsGluedDisc_def, rectangleTrans_apply_one, Function.comp_apply,
-    pairOfPantsOutputCylinder_mk_one]
-
-/-- **The glued disc is `Cⁿ`.** Let `u` be a map of the pair of pants into a manifold `M`, `Cⁿ` on
-`S`, and let `D₀` and `D₁` be `Cⁿ` maps of the plane which end at `s = 1` at the loops of `u` along
-the input ends `0` and `1` at height `0` and share their seam. Then the glued disc is `Cⁿ`. -/
-theorem contMDiff_pairOfPantsGluedDisc {n : ℕ∞} {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal) {D₀ D₁ : ℝ × ℝ → M}
-    (hD₀ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I n D₀) (hD₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I n D₁)
-    (h₀₁ : ∀ s, D₀ (s, 1) = D₁ (s, 0)) (h₁₀ : ∀ s, D₁ (s, 1) = D₀ (s, 0))
-    (h₀ : ∀ t, D₀ (1, t) = u (endChart Puncture.zero (0, t)))
-    (h₁ : ∀ t, D₁ (1, t) = u (endChart Puncture.one (0, t))) :
-    ContMDiff 𝓘(ℝ, ℝ × ℝ) I n (pairOfPantsGluedDisc D₀ D₁ u) := by
-  exact contMDiff_rectangleTrans (contMDiff_rectangleTrans (contMDiff_loopwiseTrans hD₀ hD₁ h₀₁ h₁₀)
-    (contMDiff_comp_pairOfPantsCoreChart hu)
-    (loopwiseTrans_mk_one_eq_comp_pairOfPantsCoreChart h₀ h₁))
-    (contMDiff_comp_pairOfPantsOutputCylinder hu)
-    (rectangleTrans_comp_pairOfPantsCoreChart_mk_one _ u)
-
-/-- **The glued disc is a disc of the output end loop.** Let `u` be a map of the pair of pants
-into a manifold `M`, `C²` on `S`, and let `D₀` and `D₁` be discs centred at a common point `x`
-bounding the loops of `u` along the input ends `0` and `1` at height `0`, which share their seam,
-`D₀ (s, 1) = D₁ (s, 0)` and `D₁ (s, 1) = D₀ (s, 0)`. Then the glued disc is a disc centred at `x`
-bounding the loop of `u` along the output end at height `0`. -/
-theorem isLoopCylinder_pairOfPantsGluedDisc {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 2 u thricePuncturedSphereReal) {D₀ D₁ : ℝ × ℝ → M} {x : M}
-    (hD₀ : IsLoopCylinder I D₀ (fun _ ↦ x) fun t ↦ u (endChart Puncture.zero (0, t)))
-    (hD₁ : IsLoopCylinder I D₁ (fun _ ↦ x) fun t ↦ u (endChart Puncture.one (0, t)))
-    (h₀₁ : ∀ s, D₀ (s, 1) = D₁ (s, 0)) (h₁₀ : ∀ s, D₁ (s, 1) = D₀ (s, 0)) :
-    IsLoopCylinder I (pairOfPantsGluedDisc D₀ D₁ u) (fun _ ↦ x)
-      fun t ↦ u (endChart Puncture.inf (0, t)) := by
-  -- The loopwise concatenation of the two constant loops at `x` is the constant loop at `x`.
-  have hx : (fun t ↦ loopwiseTrans (fun _ : ℝ × ℝ ↦ x) (fun _ ↦ x) (0, t)) = fun _ ↦ x :=
-    funext fun _ ↦ Set.mem_singleton_iff.1 <|
-      loopwiseTrans_mem (fun _ _ ↦ Set.mem_singleton x) (fun _ _ ↦ Set.mem_singleton x)
-  have hloop := hD₀.loopwiseTrans hD₁ h₀₁ h₁₀
-  rw [hx] at hloop
-  exact (hloop.trans (isLoopCylinder_comp_pairOfPantsCoreChart hu)).trans
-    (isLoopCylinder_comp_pairOfPantsOutputCylinder hu)
-
-/-- **The area of the glued disc.** Let `u` be a map of the pair of pants into a manifold `M`,
-`C¹` on `S`, and let `D₀` and `D₁` be `C¹` maps of the plane which end at `s = 1` at the loops of
-`u` along the input ends `0` and `1` at height `0` and share their seam. Then for every continuous
-two-form `φ` the integral of `φ` over the glued disc is the sum of the integrals over `D₀` and
-`D₁` minus the integral of `u^* φ` over the truncation `S₀` at height `0`. With
-`TauCeti.Floer.isLoopCylinder_pairOfPantsGluedDisc`, this is the area of the cap of the output
-end loop at height `0` obtained by gluing caps of the input end loops to `u`. -/
-theorem rectangleIntegral_pairOfPantsGluedDisc [IsManifold I 1 M] {φ : RoughForm I M F 2}
-    (hφ : IsSmoothForm I 0 φ) {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {D₀ D₁ : ℝ × ℝ → M}
-    (hD₀ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 D₀) (hD₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 D₁)
-    (h₀₁ : ∀ s, D₀ (s, 1) = D₁ (s, 0)) (h₁₀ : ∀ s, D₁ (s, 1) = D₀ (s, 0))
-    (h₀ : ∀ t, D₀ (1, t) = u (endChart Puncture.zero (0, t)))
-    (h₁ : ∀ t, D₁ (1, t) = u (endChart Puncture.one (0, t))) :
-    rectangleIntegral φ (pairOfPantsGluedDisc D₀ D₁ u) (0, 0) (1, 1) =
-      rectangleIntegral φ D₀ (0, 0) (1, 1) + rectangleIntegral φ D₁ (0, 0) (1, 1) -
-        ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation 0,
-          φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
-  have hfirst := contMDiff_rectangleTrans (contMDiff_loopwiseTrans hD₀ hD₁ h₀₁ h₁₀)
-    (contMDiff_comp_pairOfPantsCoreChart hu)
-    (loopwiseTrans_mk_one_eq_comp_pairOfPantsCoreChart h₀ h₁)
-  rw [pairOfPantsGluedDisc, rectangleIntegral_rectangleTrans hφ hfirst
-      (contMDiff_comp_pairOfPantsOutputCylinder hu)
-      (rectangleTrans_comp_pairOfPantsCoreChart_mk_one _ u) 0 1,
-    rectangleIntegral_comp_pairOfPantsOutputCylinder hu,
-    rectangleIntegral_rectangleTrans_loopwiseTrans_comp_pairOfPantsCoreChart hφ hu hD₀ hD₁ h₀₁ h₁₀
-      h₀ h₁, add_zero]
 
 end TauCeti.Floer

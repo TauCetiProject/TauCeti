@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.HilbertComplex.Basic
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Weak
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Green
 
 /-!
 # The Hodge–Kodaira decomposition of `L²` forms
@@ -32,7 +33,8 @@ coclosed (`TauCeti.L2Form.toL2Form_mem_harmonicSpace_iff`), that is when it is h
 sense of `TauCeti.harmonicForms`; on a compact manifold every smooth form is compactly supported.
 That every form of `ℋᵏ⁺¹` is smooth, and that the two other summands are already closed on a
 compact manifold, are statements of elliptic regularity which this decomposition does not
-supply; the first is `TauCeti.L2Form.exists_smoothForm_ae_eq_of_mem_harmonicSpace`.
+supply; the first is `TauCeti.L2Form.exists_smoothForm_ae_eq_of_mem_harmonicSpace`, the second
+`TauCeti.L2Form.range_adjoint_weakCodifferential_sup_harmonicSpace_sup_range_adjoint_weakExtDeriv`.
 
 ## Main definitions
 
@@ -157,6 +159,13 @@ theorem isClosed_harmonicSpace (o : Manifold.Orientation I M (Fin m))
     (hkl : k + 1 + 1 + l = m) :
     IsClosed (harmonicSpace o hkl : Set (L2Form I M (k + 1))) :=
   LinearPMap.isClosed_harmonicSpace (dense_domain_toL2Operator _) (isClosed_weakExtDeriv o hkl)
+
+/-- The harmonic space is closed in the Hilbert space `L²Ωᵏ⁺¹(M)`, so it has an orthogonal
+projection. -/
+instance hasOrthogonalProjection_harmonicSpace (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + 1 + l = m) : (harmonicSpace o hkl).HasOrthogonalProjection :=
+  have := (isClosed_harmonicSpace o hkl).completeSpace_coe
+  inferInstance
 
 /-- The closure of the exterior derivatives of compactly supported smooth forms is orthogonal to
 the harmonic space. -/

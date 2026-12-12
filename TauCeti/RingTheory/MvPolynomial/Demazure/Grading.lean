@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Basic
+public import TauCeti.RingTheory.MvPolynomial.Demazure.Perm
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+public import Mathlib.RingTheory.MvPolynomial.Ideal
 
 /-!
 # Degrees of polynomial Demazure operators
@@ -20,6 +22,10 @@ minus two, as required for the graded polynomial action of the nilHecke algebra.
 not just on homogeneous inputs. The weights may lie in any cancellative commutative additive
 monoid, including the integers; the transposed variables must have equal weight. The ordinary
 homogeneous-component formula also gives a bound on total degree.
+
+The divided difference `∂_w` of a permutation lowers degree by the Coxeter length of `w`
+(`TauCeti.homogeneousComponent_demazurePerm`). Consequently, it maps the `(k + ℓ(w))`-th power of
+the ideal of the variables into the `k`-th power (`TauCeti.demazurePerm_mem_pow_idealOfVars`).
 
 All results hold over arbitrary commutative rings, including rings with zero divisors.
 Cancellation uses regularity of the difference of distinct variables, following the argument
@@ -71,12 +77,7 @@ theorem weightedHomogeneousComponent_demazure (h : i ≠ j) (hw : w i = w j)
     (isWeightedHomogeneous_X R w i).sub (hw ▸ isWeightedHomogeneous_X R w j)
   have hmul := DirectSum.coe_decompose_mul_add_of_left_mem
     (weightedHomogeneousSubmodule R w) (b := demazure R h f) (j := d) hX
-  -- `DirectSum.decompose` unfolds to the `decompose'` field of `weightedDecomposition`.
-  have hcomp (g : MvPolynomial σ R) (e : Γ) :
-      (DirectSum.decompose (weightedHomogeneousSubmodule R w) g e : MvPolynomial σ R) =
-        weightedHomogeneousComponent w e g :=
-    weightedDecomposition.decompose'_apply R w g e
-  simp only [hcomp] at hmul
+  simp only [coe_decompose_weightedHomogeneousSubmodule] at hmul
   have hrename := weightedHomogeneousComponent_aeval (w := w)
     (g := (X ∘ Equiv.swap i j : σ → MvPolynomial σ R))
     (fun t ↦ by simpa only [Function.comp_apply, Equiv.apply_swap_eq_self hw t] using
@@ -119,5 +120,56 @@ theorem totalDegree_demazure_le (h : i ≠ j) (f : MvPolynomial σ R) :
   · simp [hf]
   · have := totalDegree_demazure_lt h hf
     omega
+
+section Perm
+
+open BraidGroup
+
+variable {n : ℕ}
+
+variable (R) in
+/-- Along any word in the adjacent divided differences, the homogeneous component of degree `d`
+of the output is the word applied to the component of degree `d` plus the word length. -/
+private theorem homogeneousComponent_list_prod_map_demazureSymmetric (ω : List (Fin (n - 1)))
+    (d : ℕ) (f : MvPolynomial (Fin n) R) :
+    homogeneousComponent d
+        ((ω.map fun t ↦ demazureSymmetric R (strand_ne_strandSucc t)).prod f) =
+      (ω.map fun t ↦ demazureSymmetric R (strand_ne_strandSucc t)).prod
+        (homogeneousComponent (d + ω.length) f) := by
+  induction ω generalizing d with
+  | nil => simp
+  | cons t ω ih =>
+    simp only [List.map_cons, List.prod_cons, mul_apply_eq_comp, demazureSymmetric_apply,
+      homogeneousComponent_demazure, ih, List.length_cons]
+    rw [add_right_comm, add_assoc]
+
+/-- **Divided differences of permutations are homogeneous of degree minus the length.** The
+homogeneous component of degree `d` of `∂_w f` is `∂_w` applied to the component of `f` of degree
+`d + ℓ(w)`. -/
+theorem homogeneousComponent_demazurePerm (w : Equiv.Perm (Fin n)) (d : ℕ)
+    (f : MvPolynomial (Fin n) R) :
+    homogeneousComponent d (demazurePerm R w f) =
+      demazurePerm R w (homogeneousComponent (d + (permCoxeterSystem n).length w) f) := by
+  obtain ⟨ω, hω, rfl⟩ := (permCoxeterSystem n).exists_isReduced w
+  rw [demazurePerm_wordProd R hω, hω.eq]
+  exact homogeneousComponent_list_prod_map_demazureSymmetric R ω d f
+
+/-- The divided difference `∂_w` of a permutation maps the `(k + ℓ(w))`-th power of the ideal of
+the variables into its `k`-th power. In particular, for `k = 1`, `∂_w f` has zero constant
+coefficient whenever every monomial of `f` has degree greater than `ℓ(w)`. -/
+theorem demazurePerm_mem_pow_idealOfVars (w : Equiv.Perm (Fin n)) {k : ℕ}
+    {f : MvPolynomial (Fin n) R}
+    (hf : f ∈ idealOfVars (Fin n) R ^ (k + (permCoxeterSystem n).length w)) :
+    demazurePerm R w f ∈ idealOfVars (Fin n) R ^ k := by
+  rw [mem_pow_idealOfVars_iff'] at hf ⊢
+  intro x hx
+  have hzero : homogeneousComponent (x.degree + (permCoxeterSystem n).length w) f = 0 :=
+    homogeneousComponent_eq_zero' _ _ fun y hy hdeg ↦
+      (mem_support_iff.mp hy) (hf y (by omega))
+  have hcoeff := coeff_homogeneousComponent x.degree (demazurePerm R w f) x
+  rw [ite_eq_left rfl, homogeneousComponent_demazurePerm, hzero, map_zero] at hcoeff
+  simpa using hcoeff.symm
+
+end Perm
 
 end TauCeti

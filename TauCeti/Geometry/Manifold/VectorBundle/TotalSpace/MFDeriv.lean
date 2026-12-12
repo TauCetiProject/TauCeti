@@ -8,6 +8,8 @@ module
 public import Mathlib.Geometry.Manifold.MFDeriv.Tangent
 public import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.VectorBundle.Submersion
 
@@ -21,7 +23,7 @@ trivialization at the base point `(f x).proj` followed by the base chart there, 
 trivialization.  This file turns that observation into a criterion: `f` has the manifold
 derivative `L` within a set exactly when its base map has the manifold derivative `L` followed by
 the first projection and its fibre coordinate has the derivative `L` followed by the second
-projection.  This is the derivative form of `mdifferentiableWithinAt_totalSpace`.
+projection.  This is the derivative form of `mdifferentiableWithinAt_totalSpace_iff`.
 
 For a curve `z` the criterion is restated with ordinary derivatives: the curve has a manifold
 derivative within a parameter set exactly when it is continuous there and its base curve read in
@@ -54,6 +56,9 @@ curve and one on its velocity.
 * `TauCeti.Manifold.mfderiv_totalSpaceMk`: the derivative of a section is the pair of the identity
   and the derivative of its fibre coordinate; `TauCeti.Manifold.range_mfderiv_totalSpaceMk`: its
   range is the graph of the latter.
+* `TauCeti.Manifold.apply_eq_apply_zeroSection_of_mvfderiv_eq_zero`: over `ℝ` or `ℂ`, a
+  differentiable function on a vector bundle whose derivative vanishes on vertical vectors is
+  constant on each fibre, equal there to its value on the zero section.
 
 -/
 
@@ -111,7 +116,7 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace 𝕜 EM] {HM : Type*}
 fibre bundle has the manifold derivative `L` within `u` at `x` exactly when its base map has the
 manifold derivative `L` followed by the first projection there and its fibre coordinate, read in
 the trivialization at `(f x).proj`, has the derivative `L` followed by the second projection.
-This is the derivative form of `mdifferentiableWithinAt_totalSpace`. -/
+This is the derivative form of `mdifferentiableWithinAt_totalSpace_iff`. -/
 theorem hasMFDerivWithinAt_totalSpace_iff :
     HasMFDerivWithinAt IM (IB.prod 𝓘(𝕜, F)) f u x L ↔
       HasMFDerivWithinAt IM IB (fun y ↦ (f y).proj) u x
@@ -282,6 +287,48 @@ theorem mfderiv_totalSpaceMk_add_smul_apply_one (x : B) (a b : V x) :
   -- `smulRight 1 v` sends `1` to `1 • v`; the tangent space is the type synonym `EB × F`.
   exact one_smul 𝕜 _
 
+section Fibre
+
+variable [IsRCLikeNormedField 𝕜] {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+
+/-- **Functions with vanishing vertical derivative are constant on the fibres.** If a
+differentiable function `s` on the total space of a vector bundle has derivative zero on every
+vertical tangent vector, then its value at a point `z` is its value at the zero of the fibre
+through `z`: along every line in that fibre, `s` has derivative zero. -/
+theorem apply_eq_apply_zeroSection_of_mvfderiv_eq_zero {s : TotalSpace F V → F'}
+    (hs : MDifferentiable (IB.prod 𝓘(𝕜, F)) 𝓘(𝕜, F') s)
+    (h : ∀ z, ∀ v ∈ (mfderiv (IB.prod 𝓘(𝕜, F)) IB (π F V) z).ker,
+      mvfderiv (IB.prod 𝓘(𝕜, F)) s z v = 0)
+    (z : TotalSpace F V) : s z = s (zeroSection F V z.proj) := by
+  obtain ⟨x, b⟩ := z
+  -- Along a line `r ↦ a + r • b` in the fibre over `x`, `s` is stationary at `r = 0`, as the
+  -- velocity of the line is vertical.
+  have hline (a : V x) : HasDerivAt (fun r : 𝕜 ↦ s (TotalSpace.mk' F x (a + r • b))) 0 0 := by
+    have hc : HasFDerivAt (fun r : 𝕜 ↦ s (TotalSpace.mk' F x (a + r • b))) (0 : 𝕜 →L[𝕜] F') 0 :=
+      (hasMFDerivAt_iff_hasFDerivAt.1 ((hs _).hasMFDerivAt.comp (0 : 𝕜)
+        (hasMFDerivAt_totalSpaceMk_add_smul (IB := IB) x a b))).congr_fderiv
+          (ContinuousLinearMap.ext_ring ?_)
+    · simpa using hc.hasDerivAt
+    -- The velocity `(0, ξ)` of the line, as a tangent vector of the total space at `a`. The
+    -- composite derivative at `1` is by definition the derivative of `s` at `1 • v`.
+    let v : TangentSpace (IB.prod 𝓘(𝕜, F)) (TotalSpace.mk' F x (a + (0 : 𝕜) • b)) :=
+      ((0 : EB), (trivializationAt F V x).continuousLinearMapAt 𝕜 x b)
+    change mfderiv (IB.prod 𝓘(𝕜, F)) 𝓘(𝕜, F') s _ ((1 : 𝕜) • v) = 0
+    rw [one_smul, ← mvfderiv_apply_eq_mfderiv_apply]
+    refine h _ v (LinearMap.mem_ker.2 ?_)
+    -- The base component of `v` is zero.
+    rw [ContinuousLinearMap.coe_coe, Bundle.mfderiv_proj_apply]
+    rfl
+  -- Hence `r ↦ s (r • b)` has derivative zero everywhere.
+  have hd (r₀ : 𝕜) : HasDerivAt (fun r : 𝕜 ↦ s (TotalSpace.mk' F x (r • b))) 0 r₀ := by
+    have h₀ := HasDerivAt.comp_sub_const r₀ r₀ (by rw [sub_self]; exact hline (r₀ • b))
+    convert h₀ using 4 with r
+    rw [← add_smul, add_sub_cancel]
+  simpa [zeroSection] using is_const_of_fderiv_eq_zero (fun r ↦ (hd r).differentiableAt)
+    (fun r ↦ by simpa using (hd r).hasFDerivAt.fderiv) 1 0
+
+end Fibre
+
 end TauCeti.Manifold
 
 namespace TauCeti.Manifold
@@ -302,7 +349,7 @@ theorem mfderiv_totalSpaceMk {s : ∀ x, V x} {b : B}
     -- The fibre coordinate is valued in `F`, where `mfderiv` and `mvfderiv` agree.
     have key : (mfderiv IB 𝓘(𝕜, F) c b : EB →L[𝕜] F) = mvfderiv IB c b :=
       ContinuousLinearMap.ext fun u ↦ (mvfderiv_apply_eq_mfderiv_apply c b u).symm
-    exact ((mdifferentiableAt_totalSpace _ _).1 hs).2.hasMFDerivAt.congr_mfderiv key
+    exact ((mdifferentiableAt_totalSpace_iff _ _).1 hs).2.hasMFDerivAt.congr_mfderiv key
 
 /-- In the preferred charts at `b` and at `s b`, the tangent space of the graph of a section `s`,
 differentiable at `b`, is the graph of the derivative at `b` of its fibre coordinate in the

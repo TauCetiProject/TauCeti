@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Parabolic.Holder.Interpolation
+public import TauCeti.Analysis.PDE.Parabolic.Holder.Interpolation.Basic
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Trace
 public import TauCeti.Analysis.Holder.Bilinear
 import Mathlib.Analysis.Calculus.FDeriv.Bilinear

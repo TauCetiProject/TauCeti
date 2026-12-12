@@ -11,6 +11,9 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Recentring
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping
 import TauCeti.Geometry.Symplectic.Area.ThricePuncturedSphere
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity.Manifold
 
 /-!
 # The energy of the input-exchange family capped at `0`
@@ -158,9 +161,9 @@ theorem perturbationPullback_exchangeMap_cappedExchangePerturbation (hL : 2 ≤ 
         (Complex.equivRealProdCLM.symm v) := by
   have h10 : (10 : ℝ) ≤ 2 * Real.exp (2 * π) := by
     linarith [Real.add_one_le_exp (2 * π), Real.two_le_pi]
-  refine perturbationPullback_exchangeMap_of_eq hc₀ hc₁ (fun w hw ↦ funext fun x ↦ ?_)
-    (fun w h₁ h₂ ↦ funext fun x ↦ ?_) (fun w h₁ h₂ ↦ funext fun x ↦ ?_)
-    (fun w hw ↦ funext fun x ↦ ?_) v y x
+  refine perturbationPullback_exchangeMap_of_eq (abs_le.2 ⟨by linarith, hc₁⟩)
+    (fun w hw ↦ funext fun x ↦ ?_) (fun w h₁ h₂ ↦ funext fun x ↦ ?_)
+    (fun w h₁ h₂ ↦ funext fun x ↦ ?_) (fun w hw ↦ funext fun x ↦ ?_) v y x
   · -- Near the inputs both members are the capped part.
     have hwc : ‖w - c‖ ≤ 4 := by
       have := norm_sub_le w (c : ℂ)
@@ -374,25 +377,26 @@ private theorem IsNondegenerate.integrableOn_and_integral_floerEnergyDensity_of_
   have hK := contMDiffAt_cappedExchangePerturbation_apply hH hHs hL c
   have hp := perturbationPullback_exchangeMap_cappedExchangePerturbation (H := H) (L := L)
     (by linarith) hc₀ hc₁
+  have hc : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
   have hs := isOpen_thricePuncturedSphereReal.measurableSet
-  have himage := image_exchangeMap_thricePuncturedSphereReal hc₀ hc₁
+  have himage := image_exchangeMap_thricePuncturedSphereReal hc
   have hEc (w : ℝ × ℝ) (hw : w ∈ thricePuncturedSphereReal) :=
-    ω.floerEnergyDensity_comp_exchangeMap hK hp hc₀ hc₁ hu hw
+    ω.floerEnergyDensity_comp_exchangeMap hK hp hc hu hw
   rw [← himage] at hE hA ⊢
-  have hAv := integrableOn_of_integrableOn_image_exchangeMap hc₀ hc₁ hs hA
+  have hAv := integrableOn_of_integrableOn_image_exchangeMap hc hs hA
     fun w hw ↦ ω.eval₂_mfderiv_comp_stdComplexLine
       ((contDiff_exchangeMap c).differentiable two_ne_zero w)
-      (mdifferentiableAt_exchangeMap hc₀ hc₁ hu hw)
-  rw [integrableOn_image_exchangeMap_iff hc₀ hc₁ hs hEc,
-    ω.integral_floerEnergyDensity_image_exchangeMap hK hp hc₀ hc₁ hu hs subset_rfl,
-    integral_area_image_exchangeMap ω hc₀ hc₁ hu hs subset_rfl,
-    ω.integral_hamiltonianCurvature_image_exchangeMap hK hp hc₀ hc₁ u hs subset_rfl]
+      (mdifferentiableAt_exchangeMap hc hu hw)
+  rw [integrableOn_image_exchangeMap_iff hc hs hEc,
+    ω.integral_floerEnergyDensity_image_exchangeMap hK hp hc hu hs subset_rfl,
+    integral_area_image_exchangeMap ω hc hu hs subset_rfl,
+    ω.integral_hamiltonianCurvature_image_exchangeMap hK hp hc u hs subset_rfl]
   refine hω.integrableOn_and_integral_floerEnergyDensity_zero hH hHs hL
-    (contMDiffOn_comp_exchangeMap hc₀ hc₁ hu) (tendsto_endLoop_update_comp_exchangeMap hh₁ hhinf)
-    (hE.imp (integrableOn_image_exchangeMap_iff hc₀ hc₁ hs hEc).1 fun he w hw ↦ ?_) hAv
+    (contMDiffOn_comp_exchangeMap hc hu) (tendsto_endLoop_update_comp_exchangeMap hh₁ hhinf)
+    (hE.imp (integrableOn_image_exchangeMap_iff hc hs hEc).1 fun he w hw ↦ ?_) hAv
   -- The energy density of `u ∘ Φ_c` is that of `u` at `Φ_c` times the nonnegative Jacobian.
   rw [hEc w hw]
-  exact mul_nonneg (det_fderiv_exchangeMap_nonneg (abs_le.2 ⟨by linarith, hc₁⟩) w)
+  exact mul_nonneg (det_fderiv_exchangeMap_nonneg hc w)
     (he _ (mem_image_of_mem _ hw))
 
 /-- **The energy identity of the input-exchange family capped at `0`, for a manifold target, from
@@ -494,7 +498,8 @@ private theorem tendsto_intervalIntegral_endLoop_cappedExchangePerturbation
   -- On the output end, pass through the loops of `u ∘ Φ_c` along the end at `∞` of `S`.
   have hev := eventually_comp_exchangeMap_cylindricalEndLift_inf (c := c) u
   refine (tendsto_intervalIntegral_endLoop hHc hB
-    (contMDiffOn_comp_exchangeMap hc₀ hc₁ hu).continuousOn (q := inf) fun t ↦ ?_).congr' ?_
+    (contMDiffOn_comp_exchangeMap (abs_le.2 ⟨by linarith, hc₁⟩) hu).continuousOn (q := inf)
+      fun t ↦ ?_).congr' ?_
   · simpa using (hxinf t).congr' (hev.mono fun R hR ↦ (hR t).symm)
   · filter_upwards [hev] with R hR
     simpa using intervalIntegral.integral_congr fun t _ ↦ congrArg (H inf t) (hR t)

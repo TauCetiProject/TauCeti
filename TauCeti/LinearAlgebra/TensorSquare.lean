@@ -472,7 +472,7 @@ theorem trace_piTensorProduct_map_two {R : Type} {M : Type*}
       = (SymmetricPower.map (ι := Fin 2) f) ∘ₗ (SymmetricPower.mk R (Fin 2) M) :=
     ext fun x ↦ (SymmetricPower.map_mk f x).symm
   have h := trace_eq_add_of_exact
-    exteriorPower.toTensorPower_injective_of_projective
+    exteriorPower.toTensorPower_injective_of_flat
     (range_eq_top.mp (SymmetricPower.range_mk R (Fin 2) M))
     exteriorPower.exact_toTensorPower_two_symmetricPower_mk
     (exteriorPower.toTensorPower_comp_map 2 f).symm hq
@@ -502,7 +502,7 @@ theorem trace_symmetricPower_sub_trace_exteriorPower {R : Type} {M : Type*}
         = (SymmetricPower.map (ι := Fin 2) f).comp (SymmetricPower.mk R (Fin 2) M) := by
     exact ext fun x ↦ by simp [← SymmetricPower.map_mk]
   have h := trace_eq_add_of_exact
-    exteriorPower.toTensorPower_injective_of_projective
+    exteriorPower.toTensorPower_injective_of_flat
     (range_eq_top.mp (SymmetricPower.range_mk R (Fin 2) M))
     exteriorPower.exact_toTensorPower_two_symmetricPower_mk
     hfi hfq
@@ -738,7 +738,7 @@ private theorem tensorSquareToSymmetricExterior_comp : (tensorSquareToSymmetricE
     SymmetricPower.mk_comp_exteriorPower_toTensorSquare,
     exteriorPower.lift_ιMulti_comp_toTensorSquare]
   rw [← LinearMap.fst_eq_coprod, ← LinearMap.snd_eq_coprod,
-    LinearMap.pair_fst_snd]
+    LinearMap.prod_fst_snd]
 
 /-- The tensor square is naturally the direct sum of its symmetric and exterior squares when
 `2` is invertible. The forward map sends a tensor to its symmetric quotient and exterior

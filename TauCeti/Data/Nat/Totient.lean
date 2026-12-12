@@ -1,10 +1,11 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors, Xiangmiao Yin. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors, Xiangmiao Yin
+Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Nat.Squarefree
 public import Mathlib.Data.Nat.Totient
 import Mathlib.Tactic.IntervalCases
 
@@ -31,10 +32,16 @@ positive powers of any `n > 1` are strictly increasing.
   `∏_{p ∣ n} (1 - p⁻¹)⁻¹ = n / φ(n)` in `K`.
 * `Nat.totient_mul_of_primeFactors_subset`: if `k` introduces no new prime factors into `n`,
   then `φ(nk) = k φ(n)`.
+* `Nat.totient_eq_prod_primeFactors_sub_one`: `φ(n) = ∏_{p ∣ n} (p - 1)` for squarefree `n`.
 * `Nat.totient_pow_succ`: `φ(ℓ ^ (m + 1)) = ℓ ^ m φ(ℓ)` for every `ℓ`.
 * `Nat.strictMono_totient_pow_succ`: `φ(n ^ (k + 1))` strictly increases with `k` for `n > 1`.
 * `Nat.Coprime.mul_div_totient_mul`: for coprime `m` and `n`,
   `m n / φ(m n) = (m / φ(m)) (n / φ(n))`.
+
+## Provenance
+
+The lemmas counting residues coprime to a divisor adapt the totient count in Xiangmiao Yin’s
+[count of Cox representatives](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/CoxMatrices/Cardinality.lean#L1-L257).
 -/
 
 public section
@@ -129,6 +136,13 @@ theorem totient_mul_of_primeFactors_subset {n k : ℕ} (h : k.primeFactors ⊆ n
         -- The product of the primes of `n` divides `n`.
         rw [Nat.mul_div_assoc k (prod_primeFactors_dvd n), mul_assoc]
     _ = k * n.totient := by rw [totient_eq_div_primeFactors_mul n]
+
+/-- For squarefree `n`, `φ(n) = ∏_{p ∣ n} (p - 1)`: Mathlib's Euler product formula
+`Nat.totient_eq_div_primeFactors_mul` with `n = ∏_{p ∣ n} p`. -/
+theorem totient_eq_prod_primeFactors_sub_one {n : ℕ} (hn : Squarefree n) :
+    n.totient = ∏ p ∈ n.primeFactors, (p - 1) := by
+  rw [totient_eq_div_primeFactors_mul, prod_primeFactors_of_squarefree hn,
+    Nat.div_self (Nat.pos_of_ne_zero hn.ne_zero), one_mul]
 
 /-- `φ(ℓ ^ (m + 1)) = ℓ ^ m φ(ℓ)` for every `ℓ`, not only for primes as in Mathlib's
 `Nat.totient_prime_pow_succ`. -/

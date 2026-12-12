@@ -55,6 +55,8 @@ degenerate: if `A < ∞` the growth bound forces `μ = 0`, and if `A = ∞` the 
 * `TauCeti.ofReal_dist_rpow_neg_le_tsum`: off the ball `B(c, 2 r)`, `dist z c ^ (-s)` is dominated
   by a sum over the dyadic balls `B(c, 2^(k+2) r)` of the value `(2^(k+1) r) ^ (-s)` it bounds on
   the `k`-th annulus.
+* `TauCeti.measure_closedBall_le_of_forall_mem`: a growth bound on the balls centred in a set
+  carrying the measure holds, with constant `2ᵅ C`, on all balls of at most half the radius.
 * `MeasureTheory.Measure.setLIntegral_ofReal_norm_rpow_neg_le`: the tail bound for `‖x‖ ^ (-s)`
   under an additive Haar measure, for `s` above the dimension.
 -/
@@ -291,6 +293,26 @@ theorem ofReal_dist_rpow_neg_le_tsum {c z : X} {r s : ℝ} (hr : 0 < r) (hs : 0 
   rw [indicator_of_mem hmem]
   exact ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow_of_nonpos (by positivity)
     ((le_of_eq (by ring)).trans hk1) (by linarith))
+
+/-- **Growth bounds centred on a carrier.** If `μ` is carried by `s` and the closed balls centred
+in `s` of radius `0 < r ≤ R` satisfy `μ (closedBall x r) ≤ C rᵅ`, then every closed ball of
+radius `0 < r ≤ R / 2`, wherever it is centred, satisfies `μ (closedBall x r) ≤ 2ᵅ C rᵅ`: a ball
+meeting `s` lies in the ball of twice the radius about a point of `s`. -/
+theorem measure_closedBall_le_of_forall_mem {s : Set X} (hμ : μ sᶜ = 0) {C : ℝ≥0∞} {α R : ℝ}
+    (hball : ∀ x ∈ s, ∀ r, 0 < r → r ≤ R → μ (closedBall x r) ≤ C * ENNReal.ofReal (r ^ α))
+    (x : X) {r : ℝ} (hr : 0 < r) (hrR : r ≤ R / 2) :
+    μ (closedBall x r) ≤ ENNReal.ofReal (2 ^ α) * C * ENNReal.ofReal (r ^ α) := by
+  by_cases hx : ∃ y ∈ s, y ∈ closedBall x r
+  · obtain ⟨y, hys, hy⟩ := hx
+    calc μ (closedBall x r) ≤ μ (closedBall y (2 * r)) := measure_mono fun z hz ↦ by
+          rw [mem_closedBall] at hy hz ⊢
+          linarith [dist_triangle z x y, dist_comm x y]
+      _ ≤ C * ENNReal.ofReal ((2 * r) ^ α) := hball y hys _ (by positivity) (by linarith)
+      _ = _ := by rw [Real.mul_rpow zero_le_two hr.le, ENNReal.ofReal_mul (by positivity)]; ring
+  · simp only [not_exists, not_and] at hx
+    calc μ (closedBall x r) ≤ μ sᶜ := measure_mono fun z hz hzs ↦ hx z hzs hz
+      _ = 0 := hμ
+      _ ≤ _ := bot_le
 
 end TauCeti
 

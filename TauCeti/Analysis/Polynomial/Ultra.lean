@@ -17,6 +17,7 @@ import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.Normed.Unbundled.RootBound
 import TauCeti.RingTheory.PowerSeries.GaussNorm
 
@@ -73,15 +74,23 @@ satisfies `‖n.choose d‖ * ‖α - β‖ ^ (n - d) ≤ r ^ (n - d)`
 (`Polynomial.Monic.exists_isRoot_hasseDeriv_norm_sub_le`). These are the estimates in Ax's proof
 of the Ax–Sen lemma.
 
+Over an ultrametric seminormed integral domain, if `y` satisfies `1 ≤ ‖y ^ j - 1‖` for all
+`1 ≤ j ≤ p.natDegree`, then pigeonhole over the roots of `p` produces `i ≤ p.natDegree` such that
+`1 ≤ ‖1 - y ^ i * μ‖` for every `μ ∈ p.roots`
+(`Polynomial.exists_le_natDegree_forall_mem_roots_one_le_norm_one_sub_pow_mul`); when `p ≠ 0`,
+this covers every root of `p`.
+
 ## References
 
 * J. Ax, *Zeros of polynomials over local fields — the Galois action*, J. Algebra 15 (1970),
   417–428.
 * J.-P. Serre, *Endomorphismes complètement continus des espaces de Banach p-adiques*,
   Publ. Math. IHÉS **12** (1962), 69–85, §§4–5.
-* `Polynomial.norm_eval_lt_of_forall_norm_coeff_lt` is adapted from `grh-lean`
-  (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
-  PBC), `grh/src/New/Congruences/FirstOrder/HeckeStrings.lean` (`norm_eval_one_lt_one`).
+* `Polynomial.norm_eval_lt_of_forall_norm_coeff_lt` and
+  `Polynomial.exists_le_natDegree_forall_mem_roots_one_le_norm_one_sub_pow_mul` are adapted from
+  `grh-lean` (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
+  Anthropic, PBC), `grh/src/New/Congruences/FirstOrder/HeckeStrings.lean`
+  (`norm_eval_one_lt_one`, `exists_one_le_nnnorm_one_sub_pow_mul_root`).
 -/
 
 public section
@@ -410,3 +419,21 @@ theorem exists_isRoot_hasseDeriv_norm_sub_le {P : E[X]} (hP : P.Monic) (hsplit :
     _ ≤ r ^ (n - d) := hP.norm_eval_hasseDeriv_le hsplit hr d
 
 end Polynomial.Monic
+
+namespace Polynomial
+
+/-- Over an ultrametric seminormed integral domain, if `y : E` satisfies `1 ≤ ‖y ^ j - 1‖` for all
+`1 ≤ j ≤ p.natDegree`, then there exists `i ≤ p.natDegree` such that `1 ≤ ‖1 - y ^ i * μ‖` for
+every `μ ∈ p.roots`; when `p ≠ 0`, this covers every root of `p`. -/
+theorem exists_le_natDegree_forall_mem_roots_one_le_norm_one_sub_pow_mul {E : Type*}
+    [SeminormedCommRing E] [IsDomain E] [IsUltrametricDist E]
+    (p : E[X]) {y : E} (hy : ∀ j, 1 ≤ j → j ≤ p.natDegree → 1 ≤ ‖y ^ j - 1‖) :
+    ∃ i ≤ p.natDegree, ∀ μ ∈ p.roots, 1 ≤ ‖1 - y ^ i * μ‖ := by
+  classical
+  have hcard : p.roots.toFinset.card ≤ p.natDegree :=
+    (Multiset.toFinset_card_le p.roots).trans p.card_roots'
+  obtain ⟨i, hi, hμ⟩ := Finset.exists_le_card_forall_mem_one_le_norm_one_sub_pow_mul
+    p.roots.toFinset fun j hj1 hjs ↦ hy j hj1 (hjs.trans hcard)
+  exact ⟨i, hi.trans hcard, fun μ hroot ↦ hμ μ (Multiset.mem_toFinset.mpr hroot)⟩
+
+end Polynomial

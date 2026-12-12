@@ -7,15 +7,19 @@ module
 
 public import Mathlib.Data.Int.WithZero
 public import Mathlib.Order.Cover
+public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Basic
 import Mathlib.Algebra.Notation.Indicator
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Step cocharacters and adjacent-gap peeling for dominant diagonal tori
 
 For an index `j : m`, the **step cocharacter** `TauCeti.stepTorus u j : m → G` has entry `u` at
 `a < j` and `1` elsewhere. Over a ring `R` with a valuation `v : Valuation R Γ₀`, `stepTorus u j`
-belongs to `TauCeti.dominantTorus m v` whenever `v u ≤ 1` (`Valuation.stepTorus_mem_dominantTorus`).
+belongs to `TauCeti.dominantTorus m v` whenever `v u ≤ 1` (`Valuation.stepTorus_mem_dominantTorus`),
+and over a field `K` its `v.valuationSubring.valuation` is monotone
+(`Valuation.monotone_valuationSubring_valuation_stepTorus`).
 
 On a linear order `m`, the adjacent-pair ratios of `stepTorus u j` are dual to the simple roots:
 for `a ⋖ b`, `stepTorus u j b / stepTorus u j a` is `u⁻¹` when `b = j` and `1` otherwise
@@ -125,6 +129,15 @@ theorem stepTorus_mem_dominantTorus {Γ₀ : Type*} [Preorder m]
   by_cases hb : b < j
   · simp [lt_of_le_of_lt hab hb, hb]
   · by_cases ha : a < j <;> simp [ha, hb, hu]
+
+/-- For a valuation `v` on a field `K` and a unit `u` with `v u ≤ 1`, the valuation-subring
+valuation of `stepTorus u j` is monotone. -/
+theorem monotone_valuationSubring_valuation_stepTorus {K Γ₀ : Type*} [Field K] [Preorder m]
+    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) {u : Kˣ} (hu : v (u : K) ≤ 1)
+    (j : m) :
+    Monotone fun i ↦ v.valuationSubring.valuation ((stepTorus u j i : Kˣ) : K) :=
+  (Valuation.monotone_iff_valuationSubring v (fun i ↦ ((stepTorus u j i : Kˣ) : K))).mp
+    ((mem_dominantTorus_iff m v).mp (v.stepTorus_mem_dominantTorus hu j))
 
 /-- Evaluating a valuation at an entry of `t / stepTorus u j` multiplies by `v u⁻¹` below `j` and
 leaves entries at or above `j` unchanged. -/

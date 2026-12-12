@@ -45,6 +45,8 @@ homomorphism `TauCeti.holomorphicStructureSheaf.toFilterGerm I X x l hl` and pro
   `π`, then pulling back along `π` identifies the germs at `π p` with the quotient by that ideal.
   This computes local rings of analytic subsets that are locally graphs.
   The inverse is composition with `σ` (`toFilterGerm_eq_comp_of_quotientMk_stalkPrecomp_eq`).
+  For a principal ideal, the hypothesis follows from a division lemma along the section
+  (`mem_span_singleton_iff_eventually_comp_eq_zero`).
 
 The holomorphic germ of a globally analytic function is `germOfContMDiff`.
 
@@ -68,22 +70,22 @@ depend on the values of the function off `U`. -/
 private theorem coe_extend_eq {U : Opens X} {x : X} (hx : x ∈ U) {l : Filter X} (hl : l ≤ 𝓝 x)
     (f : (holomorphicStructureSheaf I X).obj.obj (op U)) (g : X → ℂ)
     (hfg : ∀ y : U, toFun I X (op U) f y = g y) :
-    ((Subtype.val.extend (toFun I X (op U) f) 0 : X → ℂ) : Germ l ℂ) = g :=
+    ((extend f : X → ℂ) : Germ l ℂ) = g :=
   Germ.coe_eq.2 <| (Eventually.filter_mono hl (U.isOpen.mem_nhds hx)).mono fun y hy ↦
-    (Subtype.val_injective.extend_apply _ (0 : X → ℂ) (⟨y, hy⟩ : U)).trans (hfg ⟨y, hy⟩)
+    (extend_apply _ (⟨y, hy⟩ : U)).trans (hfg ⟨y, hy⟩)
 
 /-- The germ along `l ≤ 𝓝 x` of a section on a neighbourhood `U` of `x`, as a ring
 homomorphism. -/
 private def sectionToFilterGerm {U : Opens X} {x : X} (hx : x ∈ U) {l : Filter X}
     (hl : l ≤ 𝓝 x) : (holomorphicStructureSheaf I X).obj.obj (op U) →+* Germ l ℂ where
-  toFun f := (Subtype.val.extend (toFun I X (op U) f) 0 : X → ℂ)
+  toFun f := (extend f : X → ℂ)
   map_one' := coe_extend_eq I X hx hl 1 1 fun _ ↦ one_apply _
   map_mul' f g := coe_extend_eq I X hx hl (f * g) _ fun y ↦ by
-    simp only [Subtype.val_injective.extend_apply]
+    simp only [extend_apply]
     exact mul_apply f g y
   map_zero' := coe_extend_eq I X hx hl 0 0 fun _ ↦ zero_apply _
   map_add' f g := coe_extend_eq I X hx hl (f + g) _ fun y ↦ by
-    simp only [Subtype.val_injective.extend_apply]
+    simp only [extend_apply]
     exact add_apply f g y
 
 /-- The comparison of holomorphic germs with germs of functions, as a morphism in
@@ -105,7 +107,7 @@ private def toFilterGermHom (x : X) (l : Filter X) (hl : l ≤ 𝓝 x) :
               (map_apply (I := I) (X := X)
                 (U := op (α := Opens X) (unop U).val) (V := op (α := Opens X) (unop V).val)
                 ((OpenNhds.inclusion (X := TopCat.of X) x).map h.unop).op f y).trans
-                (Subtype.val_injective.extend_apply _ (0 : X → ℂ) _).symm } }
+                (extend_apply _ _).symm } }
 
 /-- The comparison of holomorphic germs at `x` with germs of functions along a filter `l` finer
 than `𝓝 x`: the germ of a section is the germ along `l` of any function agreeing with the section
@@ -132,6 +134,20 @@ theorem toFilterGerm_germ {x : X} {l : Filter X} (hl : l ≤ 𝓝 x) {U : Opens 
   rw [toFilterGerm, ← CommRingCat.comp_apply, germ_toFilterGermHom]
   exact coe_extend_eq I X hx hl f g hfg
 
+/-- Scalars act on the holomorphic stalk through constant germs. -/
+instance (x : X) : Algebra ℂ ((holomorphicStructureSheaf I X).presheaf.stalk x) :=
+  (((holomorphicStructureSheaf I X).presheaf.germ ⊤ x trivial).hom.comp
+    (algebraMap ℂ _)).toAlgebra
+
+/-- The function germ underlying a scalar in the holomorphic stalk is constant. -/
+@[simp]
+theorem toFilterGerm_algebraMap_stalk {x : X} {l : Filter X} (hl : l ≤ 𝓝 x) (c : ℂ) :
+    toFilterGerm I X x l hl (algebraMap ℂ ((holomorphicStructureSheaf I X).presheaf.stalk x) c) =
+      Germ.const c := by
+  rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, Germ.const]
+  exact toFilterGerm_germ hl (U := ⊤) trivial (algebraMap ℂ _ c) (fun _ ↦ c)
+    (algebraMap_apply (op ⊤) c)
+
 /-- The holomorphic germ at `x` of a function which is complex analytic on all of `X`. -/
 def germOfContMDiff (f : X → ℂ) (hf : ContMDiff I 𝓘(ℂ) ω f) (x : X) :
     (holomorphicStructureSheaf I X).presheaf.stalk x :=
@@ -151,11 +167,10 @@ theorem exists_toFilterGerm_eq (x : X)
     ∃ f : X → ℂ, (∀ᶠ y in 𝓝 x, ContMDiffAt I 𝓘(ℂ) ω f y) ∧
       ∀ (l : Filter X) (hl : l ≤ 𝓝 x), toFilterGerm I X x l hl s = f := by
   obtain ⟨U, hx, f, rfl⟩ := (holomorphicStructureSheaf I X).presheaf.exists_germ_eq s
-  refine ⟨Subtype.val.extend (toFun I X (op U) f) 0, ?_, fun l hl ↦
-    toFilterGerm_germ hl hx f _ fun y ↦ (Subtype.val_injective.extend_apply _ (0 : X → ℂ) y).symm⟩
+  refine ⟨extend f, ?_, fun l hl ↦
+    toFilterGerm_germ hl hx f _ fun y ↦ (extend_apply _ y).symm⟩
   filter_upwards [U.isOpen.mem_nhds hx] with y hy
-  rw [← contMDiffAt_subtype_iff (x := (⟨y, hy⟩ : U))]
-  simpa only [Subtype.val_injective.extend_apply] using (contMDiff f).contMDiffAt
+  exact contMDiffAt_extend f ⟨y, hy⟩
 
 /-- A function which is complex analytic near `x` has a holomorphic germ at `x`, with the same
 germ as the function along every filter finer than `𝓝 x`. -/
@@ -191,14 +206,14 @@ theorem toFilterGerm_nhds_injective (x : X) :
   intro s hs
   obtain ⟨U, hx, f, rfl⟩ := (holomorphicStructureSheaf I X).presheaf.exists_germ_eq s
   rw [toFilterGerm_germ le_rfl hx f _ fun y ↦
-    (Subtype.val_injective.extend_apply _ (0 : X → ℂ) y).symm, ← Germ.coe_zero, Germ.coe_eq] at hs
+    (extend_apply _ y).symm, ← Germ.coe_zero, Germ.coe_eq] at hs
   obtain ⟨t, ht, hto, hxt⟩ := eventually_nhds_iff.1 (hs.and (U.isOpen.mem_nhds hx))
   let W : Opens X := ⟨t, hto⟩
   have hWU : W ≤ U := fun y hy ↦ (ht y hy).2
   rw [← map_zero (ConcreteCategory.hom ((holomorphicStructureSheaf I X).presheaf.germ U x hx))]
   refine TopCat.Presheaf.germ_ext _ W hxt (homOfLE hWU) (homOfLE hWU) (ext fun y ↦ ?_)
   rw [map_apply, map_apply, zero_apply]
-  exact (Subtype.val_injective.extend_apply _ (0 : X → ℂ) (Opens.inclusion hWU y)).symm.trans
+  exact (extend_apply _ (Opens.inclusion hWU y)).symm.trans
     (ht y y.property).1
 
 /-- A holomorphic germ vanishes exactly when a function with the same germ along `𝓝 x` vanishes
@@ -268,9 +283,9 @@ theorem eval_eq_of_toFilterGerm_eq {x : X} {s : (holomorphicStructureSheaf I X).
     {f : X → ℂ} (h : toFilterGerm I X x (𝓝 x) le_rfl s = f) : eval I X x s = f x := by
   obtain ⟨U, hx, g, rfl⟩ := (holomorphicStructureSheaf I X).presheaf.exists_germ_eq s
   rw [toFilterGerm_germ le_rfl hx g _ fun y ↦
-    (Subtype.val_injective.extend_apply _ (0 : X → ℂ) y).symm, Germ.coe_eq] at h
+    (extend_apply _ y).symm, Germ.coe_eq] at h
   rw [eval_germ, ← h.eq_of_nhds]
-  exact (Subtype.val_injective.extend_apply _ (0 : X → ℂ) (⟨x, hx⟩ : U)).symm
+  exact (extend_apply _ (⟨x, hx⟩ : U)).symm
 
 /-- The value of the holomorphic germ of a globally analytic function `f` at `x` is `f x`. -/
 @[simp]
@@ -327,8 +342,8 @@ theorem toFilterGerm_stalkPrecomp (f : X → Y) (hf : ContMDiff I J ω f) (x : X
     toFilterGerm I X x (𝓝 x) le_rfl (stalkPrecomp I X f hf x s) =
       (toFilterGerm J Y (f x) (𝓝 (f x)) le_rfl s).compTendsto f (hf.continuous.tendsto x) := by
   obtain ⟨U, hx, g, rfl⟩ := (holomorphicStructureSheaf J Y).presheaf.exists_germ_eq s
-  have hg : ∀ y : U, toFun J Y (op U) g y = (Subtype.val.extend (toFun J Y (op U) g) 0 : Y → ℂ) y :=
-    fun y ↦ (Subtype.val_injective.extend_apply _ (0 : Y → ℂ) y).symm
+  have hg : ∀ y : U, toFun J Y (op U) g y = (extend g : Y → ℂ) y :=
+    fun y ↦ (extend_apply _ y).symm
   rw [stalkPrecomp_germ, toFilterGerm_germ le_rfl hx g _ hg]
   exact (toFilterGerm_germ (U := (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj U) le_rfl hx _
     _ fun y ↦ (precomp_apply I X f hf (op U) g y).trans (hg ⟨f y.val, y.property⟩)).trans
@@ -382,6 +397,40 @@ section HolomorphicSection
 
 variable {V W : Type} [NormedAddCommGroup V] [NormedSpace ℂ V]
   [NormedAddCommGroup W] [NormedSpace ℂ W]
+
+/-- **Principal ideals of germs vanishing along a map.** Let `e` be a holomorphic germ at `p`
+represented by `F`, and `σ` a map tending to `p` along which `F` vanishes. If every function
+analytic at `p` and vanishing along `σ` is, near `p`, the product of `F` with a function analytic
+at `p`, then a germ at `p` lies in the ideal generated by `e` exactly when it vanishes along
+`σ`. -/
+theorem mem_span_singleton_iff_eventually_comp_eq_zero {Y : Type*} [TopologicalSpace Y] {p : V}
+    {e : (holomorphicStructureSheaf 𝓘(ℂ, V) V).presheaf.stalk p} {F : V → ℂ}
+    (heF : toFilterGerm 𝓘(ℂ, V) V p (𝓝 p) le_rfl e = F) {σ : Y → V} {w₀ : Y}
+    (hσ : Tendsto σ (𝓝 w₀) (𝓝 p)) (hFσ : ∀ᶠ w in 𝓝 w₀, F (σ w) = 0)
+    (hdiv : ∀ G : V → ℂ, AnalyticAt ℂ G p → (∀ᶠ w in 𝓝 w₀, G (σ w) = 0) →
+      ∃ K : V → ℂ, AnalyticAt ℂ K p ∧ ∀ᶠ q in 𝓝 p, G q = F q * K q)
+    (g : (holomorphicStructureSheaf 𝓘(ℂ, V) V).presheaf.stalk p) (G : V → ℂ)
+    (hgG : toFilterGerm 𝓘(ℂ, V) V p (𝓝 p) le_rfl g = G) :
+    g ∈ Ideal.span {e} ↔ ∀ᶠ w in 𝓝 w₀, G (σ w) = 0 := by
+  constructor
+  · -- A multiple of `e` vanishes along `σ`, since `F` does.
+    rw [Ideal.mem_span_singleton']
+    rintro ⟨k, rfl⟩
+    obtain ⟨K, -, hK⟩ := exists_toFilterGerm_eq p k
+    rw [map_mul, hK _ le_rfl, heF, ← Germ.coe_mul, Germ.coe_eq] at hgG
+    filter_upwards [hσ.eventually hgG, hFσ] with w hw hwF
+    rw [← hw, Pi.mul_apply, hwF, mul_zero]
+  · -- Conversely, the division hypothesis writes a germ vanishing along `σ` as a multiple of `e`.
+    intro h0
+    obtain ⟨G', hG', hgG'⟩ := exists_analyticAt_toFilterGerm_eq p g
+    rw [hgG' _ le_rfl, Germ.coe_eq] at hgG
+    obtain ⟨K, hK, hGK⟩ := hdiv G' hG'
+      (by filter_upwards [hσ.eventually hgG, h0] with w hw hw0; rw [hw, hw0])
+    obtain ⟨k, hk⟩ := exists_toFilterGerm_eq_of_analyticAt hK
+    refine Ideal.mem_span_singleton'.2 ⟨k, toFilterGerm_nhds_injective p ?_⟩
+    rw [map_mul, hk _ le_rfl, heF, hgG' _ le_rfl, ← Germ.coe_mul, Germ.coe_eq]
+    filter_upwards [hGK] with q hq
+    rw [hq, Pi.mul_apply, mul_comm]
 
 /-- **Inverting pullback along a holomorphic section.** Let `σ` be a local section of `π : V → W`
 near `π p`, and `J` an ideal of the holomorphic germs at `p` consisting exactly of the germs

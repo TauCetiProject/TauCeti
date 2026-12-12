@@ -222,16 +222,11 @@ theorem freeLoopClutchingNumberHom_ofMul_mk_eq_zero_of_forall_const {γ : C(Circ
     have hP : Continuous fun q : (Fin 2 → I) × F ↦ P (q.1 1) q.2 :=
       (hPc.comp ((continuous_apply 1).comp continuous_fst)).clm_apply continuous_snd
     exact hΦ.comp (((continuous_apply 1).comp continuous_fst).prodMk hP)
-  have h := torusClutchingNumber_mul_two_pi_eq_of_frame hΨc (k := fun _ ↦ .refl ℂ F)
-    (fun t v ↦ by
-      rw [hΨ, hΨ, ContinuousLinearEquiv.refl_apply]
-      exact congrArg (fun s ↦ TotalSpace.mk' F (c s) (Φ s (P s v))) (by simp))
-    (fun s v ↦ ?_) continuous_const (θ := fun _ ↦ 0)
-    fun _ ↦ by simp [ContinuousLinearEquiv.normalizedDet_refl]
-  · simpa using h
+  refine torusClutchingNumber_eq_zero_of_frame hΨc (fun t v ↦ ?_) (fun s v ↦ ?_)
   · rw [hΨ, hΨ]
-    simp only [Matrix.cons_val_one, Matrix.cons_val_fin_one, hP1, hP0,
-      ContinuousLinearEquiv.refl_apply]
+    exact congrArg (fun s ↦ TotalSpace.mk' F (c s) (Φ s (P s v))) (by simp)
+  · rw [hΨ, hΨ]
+    simp only [Matrix.cons_val_one, Matrix.cons_val_fin_one, hP1, hP0]
     exact hG 0 v
 
 end TauCeti

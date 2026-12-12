@@ -71,7 +71,7 @@ theorem bijective_grMapOfAntitone_algebraLinearMap (p : ℤ) :
   · intro y
     induction y using Submodule.Quotient.induction_on with | _ y
     obtain ⟨y, hy⟩ := y
-    obtain ⟨u, rfl⟩ := (PadicInt.mem_span_natCast_pow_smul_top_iff _ _).1 hy
+    obtain ⟨u, rfl⟩ := (Ideal.mem_span_natCast_pow_smul_top_iff _ _ _).1 hy
     -- `u ≡ a mod ℓ` for an integer `a`, so `ℓ^p u ≡ ℓ^p a mod ℓ^{p+1}`
     obtain ⟨a, -, ha⟩ := PadicInt.exists_mem_range u
     rw [PadicInt.maximalIdeal_eq_span_p, Ideal.mem_span_singleton] at ha
@@ -79,7 +79,7 @@ theorem bijective_grMapOfAntitone_algebraLinearMap (p : ℤ) :
       (Ideal.mem_span_singleton_pow_smul_top_iff _ _ _).2 (dvd_mul_right _ _)⟩, ?_⟩
     simp only [grMapOfAntitone_mk, Submodule.Quotient.eq, Submodule.mem_comap,
       Submodule.subtype_apply, Submodule.coe_sub, LinearMap.coe_restrict_apply,
-      Algebra.linearMap_apply, eq_intCast, PadicInt.mem_span_natCast_pow_smul_top_iff]
+      Algebra.linearMap_apply, eq_intCast, Ideal.mem_span_natCast_pow_smul_top_iff]
     refine (pow_dvd_pow _ hle).trans ?_
     obtain ⟨c, hc⟩ := ha
     exact ⟨-c, by push_cast; rw [pow_succ]; linear_combination -(ℓ : ℤ_[ℓ]) ^ p.toNat * hc⟩

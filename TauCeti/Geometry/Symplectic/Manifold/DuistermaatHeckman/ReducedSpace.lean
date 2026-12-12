@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.Map
+public import TauCeti.Geometry.Manifold.GroupAction.Quotient.Descent
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.LevelFlow
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.ReducedClass
 

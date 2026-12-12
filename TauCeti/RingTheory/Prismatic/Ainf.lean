@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.DeltaRing.WittVector
 public import TauCeti.RingTheory.Perfectoid.Integral.PowerTorsion
 public import TauCeti.RingTheory.Perfectoid.Integral.Tilt
 public import TauCeti.RingTheory.Prismatic.Prism
-import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.RingTheory.Prismatic.Orientation
 import TauCeti.RingTheory.WittVector.Complete
 
 /-!
@@ -34,6 +34,9 @@ Lemma 4.8; `TauCeti.Prism.ainf`), perfect since `W(A♭)` is a perfect `δ`-ring
 * `ξ` is distinguished, so `p ∈ (ξ, φ ξ)`;
 * `A♭` is `ξ₀`-adically complete, so `W(A♭)` is `(p, [ξ₀])`-adically complete, and both `p` and
   `ξ` lie in `(p, [ξ₀])`: `W(A♭)` is derived `(p, ξ)`-complete.
+
+So `(W(A♭), (ξ))` is the oriented prism `TauCeti.Prism.ofIsDistinguished` of `ξ`, whose ideal is
+`ker θ`.
 
 The prism is orientable, and bounded: `W(A♭) ⧸ ker θ ≃ A` and the `p`-power torsion of `A` is
 killed by `p`
@@ -69,30 +72,38 @@ open Perfectoid.IsIntegralPerfectoid
 variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Perfectoid.IsIntegralPerfectoid p A]
   [Fact ¬IsUnit (p : A)]
 
+/-- `ker θ` is the ideal of the oriented prism `(W(A♭), (g))` of a distinguished generator `g`. -/
+private theorem exists_ideal_eq_ker_fontaineTheta :
+    ∃ P : Prism p (WittVector p (PreTilt A p)),
+      P.ideal = RingHom.ker (WittVector.fontaineTheta A p) := by
+  obtain ⟨g, hd, hg⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
+  have := isAdicComplete_span_coeff_zero hg
+  refine ⟨ofIsDistinguished (isRegular_iff_mem_nonZeroDivisors.mpr
+    (mem_nonZeroDivisors_of_ker_fontaineTheta_eq_span hg))
+    ((isDistinguished_iff_isDistinguished_wittVector g).mpr hd) ?_,
+    (ofIsDistinguished_ideal _ _ _).trans hg.symm⟩
+  refine (IsDerivedComplete.of_isAdicComplete (I := Ideal.span
+    {(p : WittVector p (PreTilt A p)), WittVector.teichmuller p (g.coeff 0)})).of_le ?_
+  rw [sup_le_iff, Ideal.span_singleton_le_iff_mem, Ideal.span_singleton_le_iff_mem]
+  exact ⟨Ideal.subset_span (Set.mem_insert _ _),
+    WittVector.mem_span_p_teichmuller_iff.mpr dvd_rfl⟩
+
 variable (p A) in
 /-- **The perfect prism `(A_inf(A), ker θ)`** of an integral perfectoid ring `A` in which `p` is
 not a unit: `A_inf(A) = W(A♭)` with Fontaine's map `θ : W(A♭) → A` (Bhatt and Scholze,
-Theorem 3.10 and Lemma 4.8). -/
+Theorem 3.10 and Lemma 4.8). It is the oriented prism `(W(A♭), (g))` of a distinguished
+generator `g` of `ker θ`. -/
 def ainf : Prism p (WittVector p (PreTilt A p)) where
   ideal := RingHom.ker (WittVector.fontaineTheta A p)
   invertible := by
-    obtain ⟨g, -, hg⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
-    rw [hg]
-    exact Module.Invertible.congr (LinearEquiv.toSpanSingletonOfInjective g
-      (isRegular_iff_mem_nonZeroDivisors.mpr (mem_nonZeroDivisors_of_ker_fontaineTheta_eq_span
-        hg)).right)
+    obtain ⟨P, hP⟩ := exists_ideal_eq_ker_fontaineTheta (p := p) (A := A)
+    exact hP ▸ P.invertible
   isDerivedComplete := by
-    obtain ⟨g, -, hg⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
-    have := isAdicComplete_span_coeff_zero hg
-    refine (IsDerivedComplete.of_isAdicComplete (I := Ideal.span
-      {(p : WittVector p (PreTilt A p)), WittVector.teichmuller p (g.coeff 0)})).of_le ?_
-    rw [hg, sup_le_iff, Ideal.span_singleton_le_iff_mem, Ideal.span_singleton_le_iff_mem]
-    exact ⟨Ideal.subset_span (Set.mem_insert _ _),
-      WittVector.mem_span_p_teichmuller_iff.mpr dvd_rfl⟩
+    obtain ⟨P, hP⟩ := exists_ideal_eq_ker_fontaineTheta (p := p) (A := A)
+    exact hP ▸ P.isDerivedComplete
   natCast_mem_sup := by
-    obtain ⟨g, hd, hg⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
-    rw [hg, Ideal.map_span, Set.image_singleton, ← Ideal.span_insert]
-    exact ((isDistinguished_iff_isDistinguished_wittVector g).mpr hd).natCast_mem_span_frobenius
+    obtain ⟨P, hP⟩ := exists_ideal_eq_ker_fontaineTheta (p := p) (A := A)
+    exact hP ▸ P.natCast_mem_sup
 
 /-- The ideal of the prism `(A_inf(A), ker θ)` is `ker θ`. -/
 @[simp]

@@ -1156,6 +1156,31 @@ theorem apply_quantizeSchwartzValue_eq_sum [FiniteDimensional ℂ V] [CompleteSp
   conv_lhs => rw [hu, quantizeSchwartzValue_sum_right, map_sum]
   exact Finset.sum_congr rfl fun i _ ↦ (quantizeSchwartzValue_map_entryMap a ℓ (b i) _ x).symm
 
+/-- **Entries of a matrix symbol transported along a basis.** Transport a symbol `A` with values in
+matrices `ℂ^ι → ℂ^ι` to `W` by the coordinates along a basis `c` of `W`. Then the scalar
+quantizations of the entries of the transported symbol along `c`, applied to the components of `f`,
+add up to the components of the quantization of `A` on `f`. -/
+theorem sum_quantizeSchwartzValue_map_entryMap_equivFunL [FiniteDimensional ℂ W] {ι : Type*}
+    [Fintype ι] (c : Module.Basis ι ℂ W) (A : Symbol n (ι → ℂ) (ι → ℂ) m)
+    (f : 𝓢(CoordinateSpace n, ι → ℂ)) (x : CoordinateSpace n) (l : ι) :
+    ∑ k, quantizeSchwartzValue ((A.map ((c.equivFunL.symm.arrowCongr
+        c.equivFunL.symm).toContinuousLinearMap.restrictScalars ℝ)).map
+        (entryMap (c.coord l).toContinuousLinearMap (c k))).coefficient
+      (f.postcompCLM (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : ι ↦ ℂ) k)) x =
+      quantizeSchwartzValue A.coefficient f x l := by
+  have := FiniteDimensional.completeSpace ℂ W
+  have hc (v : ι → ℂ) (k : ι) : c.repr (c.equivFunL.symm v) k = v k :=
+    congrFun (c.equivFunL.apply_symm_apply v) k
+  have hf (k : ι) : f.postcompCLM (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : ι ↦ ℂ) k) =
+      (f.postcompCLM (c.equivFunL.symm : (ι → ℂ) →L[ℂ] W)).postcompCLM
+        (c.coord k).toContinuousLinearMap := by
+    ext z
+    simp [hc]
+  simp only [hf]
+  rw [← apply_quantizeSchwartzValue_eq_sum, coefficient_map_arrowCongr,
+    quantizeSchwartzValue_arrowCongr]
+  simp [hc]
+
 open scoped ContDiff in
 /-- **Multiplication by a smooth function of the position.** The quantization of the symbol
 `ψ(x) a(x, ξ)` is `ψ Op(a)`: `Op(ψ a) u (x) = ψ(x) Op(a) u (x)`. -/

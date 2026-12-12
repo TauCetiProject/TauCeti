@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.LevelOne
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Finite
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.FiniteIndex
+import TauCeti.Analysis.Complex.Fuchsian.DirichletDomain.Cofinite
 
 /-!
 # Finite-index modular groups as cofinite Fuchsian groups
@@ -47,6 +48,11 @@ theorem isCofinite_map_sl2zToPSL2R :
     H.map_sl2zToPSL2R_le_range_psl2zToPSL2R).mpr
   exact ⟨TauCeti.ModularGroup.isCofinite_psl2zToPSL2RRange,
     Subgroup.isFiniteRelIndex_iff_finiteIndex.mp inferInstance⟩
+
+/-- The compactified quotient for the effective image of a finite-index modular subgroup
+is compact. -/
+instance : CompactSpace (H.map sl2zToPSL2R).CompactifiedQuotient :=
+  H.isCofinite_map_sl2zToPSL2R.compactSpace_compactifiedQuotient
 
 /-- The parabolic fixed points of a finite-index integral modular subgroup are the
 rational boundary points, described as the full modular orbit of infinity. -/

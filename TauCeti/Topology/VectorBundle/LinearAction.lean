@@ -23,6 +23,12 @@ not preserve any metric. The action is asked to be continuous on total spaces in
 continuous. When `G` is a topological group, inversion is a homeomorphism of `G`, so this is the
 continuity of the action `G × E → E`.
 
+The fibres are only asked to be topological vector spaces, as for a Mathlib `VectorBundle`, so the
+notion applies to bundles whose fibres carry no preferred norm, such as fibrewise tensor products
+(`TauCeti.Topology.VectorBundle.TensorProduct.Basic`). Continuity of the fibre maps in charts
+(`TauCeti.LinearBundleAction.isContinuousBundleMap`) is stated for normed fibres, the setting of
+`TauCeti.IsContinuousBundleMap`.
+
 This is the notion of a `G`-vector bundle in equivariant K-theory. Averaging a metric over a
 compact group acting in this way produces an invariant metric, for which the action becomes
 isometric (`TauCeti.Topology.VectorBundle.Riemannian.HaarAverage`).
@@ -46,6 +52,8 @@ isometric (`TauCeti.Topology.VectorBundle.Riemannian.HaarAverage`).
   equal points of the base agree, as points of the total space.
 * `TauCeti.LinearBundleAction.continuous_inv_smul`: the map `(g, y) ↦ g⁻¹ • y` on the base is
   continuous.
+* `TauCeti.LinearBundleAction.continuousSMul`: when inversion on `G` is continuous, so is the action
+  on the base.
 * `TauCeti.LinearBundleAction.isContinuousBundleMap`: the fibre maps of each element are continuous
   in charts.
 
@@ -62,9 +70,11 @@ open Bundle Set
 
 namespace TauCeti
 
+section Topological
+
 variable {𝕜 M F : Type*} [NontriviallyNormedField 𝕜]
-  {E : M → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
-  [∀ x, NormedSpace 𝕜 (E x)]
+  {E : M → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, AddCommGroup (E x)]
+  [∀ x, Module 𝕜 (E x)] [∀ x, TopologicalSpace (E x)]
   {G : Type*} [Group G] [TopologicalSpace G] [MulAction G M]
 
 variable (𝕜 F E G) in
@@ -178,6 +188,13 @@ theorem apply_mul_of_totalSpaceMk_eq (g h : G) (y : M) {u : E ((g * h)⁻¹ • 
   rw [← key hu (by simp [s]), Φ.map_mul]
   simp [s]
 
+/-- **The identity law for vectors.** If a vector `u` over `1⁻¹ • y` and a vector `u'` over `y`
+are the same point of the total space, then `1` maps `u` to `u'`. -/
+theorem apply_one_of_totalSpaceMk_eq (y : M) {u : E ((1 : G)⁻¹ • y)} {u' : E y}
+    (hu : TotalSpace.mk' F _ u = TotalSpace.mk' F y u') : Φ 1 y u = u' := by
+  rw [TotalSpace.mk_inj.1 (hu.trans (Φ.totalSpaceMk_symm_one y u').symm),
+    ContinuousLinearEquiv.apply_symm_apply]
+
 /-- The fibre map of `g` is the inverse fibre map of `g⁻¹`, as points of the total space. -/
 theorem totalSpaceMk_apply (g : G) (y : M) (u : E (g⁻¹ • y)) :
     TotalSpace.mk' F y (Φ g y u) =
@@ -205,6 +222,26 @@ theorem continuous_inv_smul : Continuous fun q : G × M ↦ q.1⁻¹ • q.2 :=
     continuous_fst.prodMk
       ((Trivialization.continuous_zeroSection 𝕜 (F := F) (E := E)).comp continuous_snd)
 
+include Φ in
+/-- When inversion on `G` is continuous, the action of `G` on the base is continuous. -/
+theorem continuousSMul [ContinuousInv G] : ContinuousSMul G M :=
+  ⟨(Φ.continuous_inv_smul.comp (continuous_fst.inv.prodMk continuous_snd)).congr fun q ↦ by
+    simp⟩
+
+end LinearBundleAction
+
+end Topological
+
+section Normed
+
+variable {𝕜 M F : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace M] [NormedAddCommGroup F]
+  [NormedSpace 𝕜 F] {E : M → Type*} [TopologicalSpace (TotalSpace F E)]
+  [∀ x, NormedAddCommGroup (E x)] [∀ x, NormedSpace 𝕜 (E x)] [FiberBundle F E]
+  [VectorBundle 𝕜 F E] {G : Type*} [Group G] [TopologicalSpace G] [MulAction G M]
+  (Φ : LinearBundleAction 𝕜 F E G)
+
+namespace LinearBundleAction
+
 /-- The fibre maps `Φ g y : E (g⁻¹ • y) → E y` of an element `g` are continuous in charts. -/
 theorem isContinuousBundleMap (g : G) :
     IsContinuousBundleMap 𝕜 F F (g⁻¹ • ·) fun y ↦ (Φ g y : E (g⁻¹ • y) →L[𝕜] E y) := by
@@ -225,5 +262,7 @@ theorem isContinuousBundleMap (g : G) :
   simp [e'.continuousLinearMapAt_apply_of_mem 𝕜 hy.2, e.symmL_apply hy.1]
 
 end LinearBundleAction
+
+end Normed
 
 end TauCeti

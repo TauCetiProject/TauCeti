@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Linfty.Basic
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 
 /-!
 # Tower law, real-linear maps and the module property of the conditional expectation on `L∞`
@@ -127,7 +128,7 @@ theorem condExpL2_mul_ae_eq (φ : Lp 𝕜 ∞ μ) {k : α → 𝕜} (hk : MemLp 
     (condExpL2 𝕜 𝕜 hm (((Lp.memLp φ).mul hk).toLp (⇑φ * k)) : α → 𝕜) =ᵐ[μ]
       fun x ↦ condExpLinftyCLM 𝕜 𝕜 hm μ φ x * k x := by
   have hEk : MemLp (⇑(condExpLinftyCLM 𝕜 𝕜 hm μ φ) * k) 2 μ := (Lp.memLp _).mul hk
-  refine (Lp.ae_eq_of_forall_setIntegral_eq' 𝕜 hm _ (hEk.toLp _) two_ne_zero
+  refine (Lp.ae_eq_of_forall_setIntegral_eq' 𝕜 hm _ (hEk.toLp _)
     ENNReal.ofNat_ne_top (fun s _ hs ↦ integrableOn_condExpL2_of_measure_ne_top hm hs.ne _)
     (fun s _ hs ↦ integrableOn_Lp_of_measure_ne_top _ one_le_two hs.ne)
     (fun s hs hμs ↦ ?_) (aestronglyMeasurable_condExpL2 hm _) ?_).trans hEk.coeFn_toLp
@@ -135,11 +136,7 @@ theorem condExpL2_mul_ae_eq (φ : Lp 𝕜 ∞ μ) {k : α → 𝕜} (hk : MemLp 
       setIntegral_congr_ae (hm s hs) (((Lp.memLp φ).mul hk).coeFn_toLp.mono fun x hx _ ↦ hx),
       setIntegral_congr_ae (hm s hs) (hEk.coeFn_toLp.mono fun x hx _ ↦ hx),
       ← integral_indicator (hm s hs), ← integral_indicator (hm s hs)]
-    have hkind : AEStronglyMeasurable[m] (s.indicator k) μ := by
-      obtain ⟨k', hk'm, hkk'⟩ := hkm
-      exact ⟨_, hk'm.indicator hs, hkk'.mono fun x hx ↦ by
-        simp only [Set.indicator]
-        split_ifs <;> simp [hx]⟩
+    have hkind : AEStronglyMeasurable[m] (s.indicator k) μ := hkm.indicator' hs
     have h := integral_smul_condExpLinftyCLM_of_aestronglyMeasurable' 𝕜 (hm := hm) φ hkind
       ((integrable_indicator_iff (hm s hs)).2
         (haveI := isFiniteMeasure_restrict.2 hμs.ne; (hk.restrict s).integrable one_le_two))

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ArithmeticFunction.HeckeEigensequence
 public import TauCeti.NumberTheory.ModularForms.Newforms.Coefficient
+public import TauCeti.NumberTheory.ModularForms.Newforms.FullEigenform
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Realization
 
 /-!
@@ -123,3 +124,19 @@ theorem isHeckeEigensequence_iff_of_isCuspFormRealization {R : Type*} [Semiring 
   exact hf
 
 end HeckeRing.GL2.Eigenform
+
+namespace HeckeRing.GL2.Newform
+
+variable {N : ℕ} [NeZero N] {k : ℤ}
+
+/-- **The `q`-expansion of a newform is a normalized Hecke eigensequence** for
+`e ℓ = χ ℓ · ℓ ^ (k - 1)`, with the nebentypus `χ` extended by zero to the primes dividing the
+level: a newform is a normalized full Hecke eigenform. -/
+theorem isHeckeEigensequence_qExpansion_coeff (f : Newform N k) :
+    IsHeckeEigensequence (fun ℓ ↦ f.dirichletLift ℓ * (ℓ : ℂ) ^ (k - 1))
+      (fun n ↦ (qExpansion 1 f.toCuspForm).coeff n) := by
+  rw [dirichletLift_def]
+  exact (Eigenform.isHeckeEigensequence_qExpansion_coeff_iff f.mem_charSpace).2
+    ⟨⟨f.toEigenform, f.toEigenform_toCuspForm, f.toEigenform_χ⟩, f.isNorm⟩
+
+end HeckeRing.GL2.Newform

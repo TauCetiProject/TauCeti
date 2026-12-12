@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.AbsoluteValue.Equivalence
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import Mathlib.Algebra.Order.Ring.IsNonarchimedean
@@ -13,6 +14,7 @@ public import Mathlib.NumberTheory.Ostrowski
 import Mathlib.Analysis.Complex.Order
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+import TauCeti.Analysis.Complex.NormSq
 
 /-!
 # Totally real and totally complex fields at infinite places
@@ -39,6 +41,9 @@ An infinite place is archimedean, since it takes the value `2` at `2`, and is th
 equivalent to a nonarchimedean absolute value. In characteristic zero it restricts to the real
 absolute value on `ℚ`.
 
+An infinite place `w` is induced by exactly `w.mult` complex embeddings, its embedding and the
+conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
+
 ## Main results
 
 * `NumberField.IsTotallyReal.of_isUnramifiedAtInfinitePlaces`: an everywhere-unramified
@@ -46,12 +51,16 @@ absolute value on `ℚ`.
 * `NumberField.isUnramifiedAtInfinitePlaces_iff_isTotallyReal`: the resulting characterization.
 * `NumberField.InfinitePlace.realEmbedding`: the real embedding at a place of a totally real
   field.
+* `NumberField.InfinitePlace.exists_embedding_of_isReal_eq`: every ring homomorphism to `ℝ` is the
+  real embedding of a real place.
 * `NumberField.InfinitePlace.isRamified_maximalRealSubfield_iff`: a place ramifies over the
   maximal real subfield exactly when it is complex.
 * `NumberField.isTotallyReal_of_sq_ratCast_of_nonneg`: a nonnegative square generating the field
   forces total reality.
 * `NumberField.isTotallyComplex_of_sq_ratCast_of_neg`: a negative square forces total
   complexity.
+* `NumberField.isTotallyComplex_of_isAlgClosed`: an algebraically closed field, such as an
+  algebraic closure of a number field, is totally complex.
 * `NumberField.IsTotallyComplex.isUnramifiedAtInfinitePlaces`: a totally complex base is
   unramified at all infinite places of any extension.
 * `NumberField.InfinitePlace.nrComplexPlaces_eq_one_of_finrank_eq_two`: a totally complex
@@ -72,6 +81,8 @@ absolute value on `ℚ`.
   is imaginary exactly when its discriminant is negative.
 * `NumberField.IsTotallyComplex.of_finrank_le_two_mul_nrComplexPlaces`: a field is totally complex
   as soon as its complex places use up the degree.
+* `NumberField.IsTotallyComplex.of_finrank_le_two_of_not_isReal`: a nonreal embedding of a
+  number field of degree at most two accounts for its entire degree.
 * `NumberField.IsTotallyReal.nontrivial_ringHom_real`: a totally real field of degree greater
   than one has two distinct real embeddings.
 * `NumberField.InfinitePlace.finrank_sub_nrRealPlaces_div_two_eq_nrComplexPlaces`: halving the
@@ -80,6 +91,8 @@ absolute value on `ℚ`.
   one infinite place.
 * `NumberField.InfinitePlace.embedding_of_isReal_comap`: the real embedding of a restricted real
   place.
+* `NumberField.InfinitePlace.embedding_of_isReal_comap_mk_apply`: the real embedding of a real
+  restriction of `InfinitePlace.mk φ` is `φ` composed with the restriction map.
 * `NumberField.InfinitePlace.liesOver_comap`: a place lies over its restriction.
 * `NumberField.InfinitePlace.liesOver_iff_comap_eq`: lying over a place is having it as the
   restriction.
@@ -88,6 +101,10 @@ absolute value on `ℚ`.
   conjugate, in one order or the other.
 * `NumberField.InfinitePlace.mk_eq_mk_iff_of_isUnramified`: embeddings with a common restriction
   and the same unramified infinite place are equal.
+* `NumberField.InfinitePlace.setOf_mk_eq`: the complex embeddings inducing an infinite place are
+  its embedding and the conjugate one.
+* `NumberField.InfinitePlace.finprod_mem_setOf_mk_eq_norm_apply`: the norms of `τ x` over these
+  embeddings multiply to `w x ^ w.mult`.
 * `NumberField.InfinitePlace.not_isNonarchimedean`: an infinite place is archimedean.
 * `NumberField.InfinitePlace.under_rat`: an infinite place restricts to the real absolute value
   on `ℚ`.
@@ -110,6 +127,15 @@ variable {K : Type*} [Field K]
 noncomputable abbrev InfinitePlace.realEmbedding [IsTotallyReal K] (w : InfinitePlace K) :
     K →+* ℝ :=
   embedding_of_isReal (IsTotallyReal.isReal w)
+
+/-- Every ring homomorphism `σ : K →+* ℝ` is the real embedding of a real infinite place: the
+place of `σ` followed by `ℝ → ℂ`. -/
+theorem InfinitePlace.exists_embedding_of_isReal_eq (σ : K →+* ℝ) :
+    ∃ (w : InfinitePlace K) (hw : w.IsReal), embedding_of_isReal hw = σ := by
+  have hφ : ComplexEmbedding.IsReal (Complex.ofRealHom.comp σ) :=
+    ComplexEmbedding.isReal_iff.mpr (RingHom.ext fun x ↦ by simp)
+  exact ⟨mk _, isReal_iff.mpr (by rwa [embedding_mk_eq_of_isReal hφ]),
+    RingHom.ext fun x ↦ Complex.ofReal_injective (by simp [embedding_mk_eq_of_isReal hφ])⟩
 
 /-- A totally real field has no complex infinite places. -/
 instance IsTotallyReal.instIsEmptyIsComplex [IsTotallyReal K] :
@@ -180,6 +206,15 @@ theorem isTotallyComplex_of_sq_ratCast_of_neg [Algebra ℚ K] {x : K} {r : ℚ}
   have hsq : hφ.embedding x ^ 2 = (r : ℝ) := by
     rw [← map_pow, hx2, eq_ratCast (algebraMap ℚ K), map_ratCast]
   exact Rat.cast_nonneg.mp (hsq ▸ sq_nonneg _)
+
+/-- **An algebraically closed field is totally complex**: a real embedding would send a square
+root of `-1` to a real number whose square is `-1`. -/
+instance (priority := 100) isTotallyComplex_of_isAlgClosed [IsAlgClosed K] : IsTotallyComplex K :=
+  ⟨fun _ ↦ isComplex_iff.mpr fun hφ ↦ by
+    obtain ⟨x, hx⟩ := IsAlgClosed.exists_pow_nat_eq (-1 : K) two_pos
+    have h := congrArg hφ.embedding hx
+    rw [map_pow, map_neg, map_one] at h
+    nlinarith [sq_nonneg (hφ.embedding x)]⟩
 
 /-- **A totally complex base is unramified at all infinite places.** Since a totally complex field
 has only complex infinite places and a complex place never ramifies, every infinite place is
@@ -277,6 +312,14 @@ theorem IsTotallyComplex.of_finrank_le_two_mul_nrComplexPlaces
   have h' := card_add_two_mul_card_eq_rank K
   exact nrRealPlaces_eq_zero_iff.mp (by omega)
 
+/-- A number field of degree at most two with a nonreal embedding is totally complex. -/
+theorem IsTotallyComplex.of_finrank_le_two_of_not_isReal (hK : Module.finrank ℚ K ≤ 2)
+    {σ : K →+* ℂ} (hσ : ¬ ComplexEmbedding.IsReal σ) : IsTotallyComplex K := by
+  classical
+  have : 0 < nrComplexPlaces K :=
+    Fintype.card_pos_iff.mpr ⟨⟨InfinitePlace.mk σ, isComplex_mk_iff.mpr hσ⟩⟩
+  exact .of_finrank_le_two_mul_nrComplexPlaces (by omega)
+
 /-- A number field of degree `2` with negative discriminant, an imaginary quadratic field, is
 totally complex: its single complex place uses up the degree. -/
 theorem IsTotallyComplex.of_discr_lt_zero (hd : discr K < 0) (hK : Module.finrank ℚ K = 2) :
@@ -320,6 +363,15 @@ theorem InfinitePlace.embedding_of_isReal_comap {k : Type*} [Field k] (f : k →
     embedding_of_isReal (hw.comap f) = (embedding_of_isReal hw).comp f :=
   RingHom.ext fun x ↦ Complex.ofReal_injective <| by
     simp [comap_embedding_of_isReal _ (hw.comap f)]
+
+/-- If the restriction of the place `InfinitePlace.mk φ` along `f` is real, its real embedding is
+`φ ∘ f`. Unlike `InfinitePlace.embedding_of_isReal_comap`, the place `InfinitePlace.mk φ` itself
+may be complex, as for a place of a CM field restricted to its maximal real subfield. -/
+theorem InfinitePlace.embedding_of_isReal_comap_mk_apply {k : Type*} [Field k] (f : k →+* K)
+    {φ : K →+* ℂ} (h : ((mk φ).comap f).IsReal) (x : k) :
+    (embedding_of_isReal h x : ℂ) = φ (f x) := by
+  rw [embedding_of_isReal_apply, comap_mk,
+    embedding_mk_eq_of_isReal (isReal_mk_iff.mp (comap_mk φ f ▸ h)), RingHom.comp_apply]
 
 /-- An infinite place of `K` lies over its restriction to `k`.
 
@@ -369,6 +421,26 @@ theorem InfinitePlace.mk_eq_mk_iff_of_isUnramified {L : Type*} [Field L] [Algebr
   have hφreal := (isUnramified_mk_iff_isUnmixed.mp hφ) hr
   exact (ComplexEmbedding.isReal_iff.mp hφreal).symm.trans hc
 
+/-- The complex embeddings inducing an infinite place `w` are its embedding and the conjugate of
+its embedding; these coincide exactly when `w` is real. -/
+theorem InfinitePlace.setOf_mk_eq (w : InfinitePlace K) :
+    {τ : K →+* ℂ | mk τ = w} = {w.embedding, ComplexEmbedding.conjugate w.embedding} := by
+  ext τ
+  have h := mk_eq_iff (φ := τ) (ψ := w.embedding)
+  rw [mk_embedding, ComplexEmbedding.conjugate, star_involutive.eq_iff] at h
+  simpa [eq_comm (b := star _)] using h
+
+/-- The product of `‖τ x‖` over the complex embeddings `τ` inducing an infinite place `w` is
+`w x ^ w.mult`. -/
+theorem InfinitePlace.finprod_mem_setOf_mk_eq_norm_apply (w : InfinitePlace K) (x : K) :
+    ∏ᶠ τ ∈ {τ : K →+* ℂ | mk τ = w}, ‖τ x‖ = w x ^ w.mult := by
+  rw [setOf_mk_eq]
+  rcases w.isReal_or_isComplex with hw | hw
+  · rw [conjugate_embedding_eq_of_isReal hw, Set.pair_eq_singleton, finprod_mem_singleton,
+      norm_embedding_eq, hw.mult_eq_one, pow_one]
+  · rw [finprod_mem_pair fun h ↦ isComplex_iff.1 hw (ComplexEmbedding.isReal_iff.2 h.symm),
+      ComplexEmbedding.conjugate_coe_eq, Complex.norm_conj, norm_embedding_eq, hw.mult_eq_two, sq]
+
 /-- An infinite place is archimedean: it takes the value `2` at `2`. -/
 theorem InfinitePlace.not_isNonarchimedean (v : InfinitePlace K) : ¬IsNonarchimedean v.val := by
   intro h
@@ -394,5 +466,16 @@ theorem InfinitePlace.not_isEquiv_of_isNonarchimedean (v : InfinitePlace K)
   have hv : v.val = w.nonarchRpow hw hc :=
     AbsoluteValue.ext fun x ↦ by rw [w.nonarchRpow_apply, ← congrFun hcw x]
   exact v.not_isNonarchimedean (hv ▸ w.isNonarchimedean_nonarchRpow hw hc)
+
+/-- At an infinite place, a square root of an integer `D` has size `√|D|`. -/
+theorem InfinitePlace.apply_eq_sqrt_abs_of_sq_eq_intCast {E : Type*} [Field E]
+    (v : InfinitePlace E) {D : ℤ} {b : E} (hb : b ^ 2 = (D : E)) : v b = √|(D : ℝ)| := by
+  rw [← InfinitePlace.norm_embedding_eq]
+  exact v.embedding.norm_apply_eq_sqrt_abs_of_sq_eq_intCast hb
+
+/-- At an infinite place, a square root of `-d` has size `√d`. -/
+theorem InfinitePlace.apply_eq_sqrt_of_sq_eq_neg_natCast {E : Type*} [Field E]
+    (v : InfinitePlace E) {d : ℕ} {b : E} (hb : b ^ 2 = -(d : E)) : v b = √(d : ℝ) := by
+  simpa using v.apply_eq_sqrt_abs_of_sq_eq_intCast (D := -d) (by push_cast; exact hb)
 
 end NumberField

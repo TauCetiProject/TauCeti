@@ -17,6 +17,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
@@ -204,8 +205,8 @@ theorem toReal_eLpNorm_iteratedFDeriv_two_comp_le [μ.IsAddHaarMeasure]
   have hv : ContDiffOn ℝ 2 (u ∘ e) (e ⁻¹' U) :=
     hu.comp (e : E →L[ℝ] E).contDiff.contDiffOn (mapsTo_preimage _ _)
   have hdet : |(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| ≤ lam ^ (-((Module.finrank ℝ E : ℝ) / 2)) := by
-    have h2 := (e.symm : E →L[ℝ] E).abs_det_le_opNorm_pow
-    rw [e.det_coe_symm] at h2
+    have h2 := (e.symm : E →L[ℝ] E).norm_det_le_opNorm_pow
+    rw [Real.norm_eq_abs, e.det_coe_symm] at h2
     refine h2.trans ((pow_le_pow_left₀ (norm_nonneg _) hesn _).trans_eq ?_)
     rw [Real.sqrt_eq_rpow, ← Real.rpow_neg hlam.le, ← Real.rpow_natCast, ← Real.rpow_mul hlam.le]
     ring_nf
@@ -267,8 +268,14 @@ theorem memLp_and_toReal_eLpNorm_iteratedFDeriv_two_le_of_support_subset_closedB
       ENNReal.ofReal ((Fintype.card ι : ℝ) ^ 2 * B) ≠ ⊤ :=
     ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by positivity)
       measure_closedBall_lt_top.ne) ENNReal.ofReal_ne_top
-  refine ⟨hle.trans_lt (lt_top_iff_ne_top.2 hfin),
-    (ENNReal.toReal_mono hfin hle).trans_eq ?_⟩
+  have hmem : MemLp (iteratedFDeriv ℝ 2 w) p (μ.restrict s) := by
+    rcases eq_or_ne p 0 with rfl | hp0
+    · refine memLp_zero_iff.2 ⟨hw.aestronglyMeasurable hs, ?_⟩
+      exact (measure_mono fun x hx ↦
+        hsupp ((eNorm_ne_zero (a := iteratedFDeriv ℝ 2 w x)).1 hx)).trans_lt
+        ((Measure.restrict_apply_le _ _).trans_lt measure_closedBall_lt_top)
+    · exact (memLp_iff_eLpNorm_of_ne_zero hp0).2 (hle.trans_lt (lt_top_iff_ne_top.2 hfin))
+  refine ⟨hmem, (ENNReal.toReal_mono hfin hle).trans_eq ?_⟩
   rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal (by positivity)]
 
 end InnerHessian
@@ -378,7 +385,10 @@ theorem lpNorm_iteratedFDeriv_zero (f : E → F) (p : ENNReal) (μ : Measure E) 
 have the same `eLpNorm`. -/
 theorem memLp_iteratedFDeriv_zero_iff {f : E → F} {p : ENNReal} {μ : Measure E} :
     MemLp (iteratedFDeriv 𝕜 0 f) p μ ↔ MemLp f p μ := by
-  rw [memLp_iff, memLp_iff, eLpNorm_iteratedFDeriv_zero]
+  rw [iteratedFDeriv_zero_eq_comp]
+  exact LipschitzWith.memLp_comp_iff_of_antilipschitz
+    (continuousMultilinearCurryFin0 𝕜 E F).symm.lipschitzWith
+    (continuousMultilinearCurryFin0 𝕜 E F).symm.antilipschitzWith (map_zero _)
 
 /-- The zeroth derivative of a function is integrable exactly when the function is. -/
 theorem integrable_iteratedFDeriv_zero_iff {f : E → F} {μ : Measure E} :

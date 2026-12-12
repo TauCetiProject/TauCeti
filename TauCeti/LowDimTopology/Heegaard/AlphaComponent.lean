@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Heegaard.MapRegion
 public import TauCeti.LowDimTopology.Heegaard.MaslovIndex
-public import TauCeti.LowDimTopology.Heegaard.Swap
+public import TauCeti.LowDimTopology.Heegaard.Swap.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Tactic.Ring
@@ -307,6 +307,15 @@ theorem isDomainBetween_alphaComponentDomain (x : H.Generator) (r₀ : Region) :
     H.IsDomainBetween x x (H.alphaComponentDomain r₀) :=
   isDomainBetween_self_iff_arcBoundary_eq_zero.mpr ⟨by simp, by simp⟩
 
+/-- The domain of a component of `Σ - α` is a periodic domain of the diagram with its basepoints
+forgotten. -/
+theorem alphaComponentDomain_mem_periodicDomains_unpointed (r₀ : Region) :
+    H.alphaComponentDomain r₀ ∈ H.unpointed.periodicDomains :=
+  -- `unpointed` changes only the basepoints, so the components of `Σ - α` agree definitionally.
+  mem_periodicDomains_iff.mpr ⟨isEmptyElim,
+    H.unpointed.alphaArcBoundary_alphaBoundary_alphaComponentDomain r₀,
+    (congrArg _ (H.unpointed.betaBoundary_alphaComponentDomain r₀)).trans (map_zero _)⟩
+
 /-- The domain of a component of `Σ - α` takes the same value on one side of any two arcs of a
 common `α`-curve, for a choice `side` of a region along each `α`-arc whose values on consecutive
 arcs lie in a common component, such as the region to the left or to the right of the arc. -/
@@ -493,6 +502,17 @@ theorem sum_smul_alphaComponentDomain_basepoint_apply_basepoint {W : Type*} [Fin
     (∑ i, E (H.basepoint (ι i)) • H.alphaComponentDomain (H.basepoint (ι i))) (H.basepoint (ι j)) =
       E (H.basepoint (ι j)) :=
   sum_smul_alphaComponentDomain_basepoint_apply hι (fun i => E (H.basepoint (ι i))) (.refl _)
+
+omit [Fintype Basepoint] in
+/-- When distinct basepoints lie in distinct components of `Σ - α`, the domain of the component of
+the basepoint `z` has multiplicity one at `z` and zero at the other basepoints. -/
+theorem alphaComponentDomain_basepoint_apply_basepoint [DecidableEq Basepoint]
+    (hz : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
+    (z z' : Basepoint) :
+    H.alphaComponentDomain (H.basepoint z) (H.basepoint z') = if z' = z then 1 else 0 := by
+  split_ifs with h
+  · rw [h, alphaComponentDomain_self]
+  · exact alphaComponentDomain_of_not_sameAlphaComponent fun h' => h (hz _ _ h')
 
 /-- **Domains from a generator to itself in a multipointed diagram.** When distinct basepoints lie
 in distinct components of `Σ - α`, a domain `E` connects a generator to itself exactly when

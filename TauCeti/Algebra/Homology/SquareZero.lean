@@ -8,14 +8,16 @@ module
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.LinearAlgebra.Finsupp.SumProd
+public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Module.Equiv.Basic
 public import TauCeti.LinearAlgebra.LinearMap.Comp
 public import TauCeti.LinearAlgebra.LinearMap.Ker
+public import TauCeti.LinearAlgebra.Pi.Map
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
-public import TauCeti.LinearAlgebra.TensorProduct.Prod
 public import TauCeti.LinearAlgebra.Quotient.Prod
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.Algebra.DirectSum.Component
 import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.LinearMap.RestrictScalars
 
@@ -55,8 +57,10 @@ elements of `M`, on which such structure is defined. The image is represented in
   equivalence.
 * `LinearEquiv.homologyEquiv`: the equivalence of homologies induced by a semilinear equivalence `f`
   with `f ∘ d = e ∘ f`.
-* `LinearMap.homologyRTensorProdEquiv`: the homology of `d ⊗ 1` on `M ⊗ (S × S)` is the homology
-  of `d` tensored with `S × S`.
+* `LinearMap.homologyPiEquiv`: the homology of a product of square-zero endomorphisms, over an
+  arbitrary index type, is the product of their homologies.
+* `LinearMap.homologyRTensorEquiv`: for a flat module `N`, the homology of `d ⊗ 1` on `M ⊗ N` is
+  the homology of `d` tensored with `N`.
 * `LinearEquiv.conjHomologyEquiv`: the equivalence from the homology of `d` to that of its
   conjugate `f ∘ d ∘ f⁻¹` by a semilinear equivalence `f`.
 * `LinearMap.mappingCone`: the mapping cone `(m, n) ↦ (-d m, f m + e n)` of a linear chain map
@@ -68,18 +72,26 @@ elements of `M`, on which such structure is defined. The image is represented in
 
 * `LinearMap.mem_boundariesInKer`: an element of the kernel is a boundary exactly when it lies in
   the image of `d`.
+* `LinearMap.exact_subtype_boundariesInKer_homologyπ`: the inclusion of the boundaries and
+  `LinearMap.homologyπ` are exact: a cycle has zero class exactly when it is a boundary.
 * `LinearMap.range_moduleCatToCycles_eq_boundariesInKer`: for `d ∘ d = 0`, the boundaries used by
   Mathlib's explicit homology of a short complex of modules are `d.boundariesInKer`.
 * `LinearMap.homologyMap_surjective_iff` and `LinearMap.homologyMap_injective_iff`: elementwise
   descriptions of surjectivity and injectivity of the map induced on homology.
 * `LinearMap.homologyMap_eq_of_sub_eq`: chain maps differing by `e ∘ h + h ∘ d` induce the same
   map on homology.
+* `LinearMap.isInternal_range_homologyMap`: orthogonal idempotent chain maps adding up to the
+  identity split the homology into the internal direct sum of the images of the induced maps.
+* `LinearMap.mem_range_homologyMap_iff_exists`: the image of the map induced by an idempotent chain
+  map consists of the classes of the cycles it fixes.
 * `LinearMap.comp_comp_sub_id_eq_of_sub_id_eq`: a chain homotopy for a composite of two chain
   homotopy equivalences.
 * `LinearMap.coprod_comp_mappingCone`: `(m, n) ↦ h m + g n` is a chain map out of the mapping
   cone of `f` when `g` is a chain map and `h` is a null-homotopy of `g ∘ f`.
 * `LinearMap.ker_le_range_mappingCone_iff`: a linear chain map over a single coefficient ring
   induces a bijection on homology exactly when its mapping cone is exact.
+* `LinearMap.ker_le_range_mappingCone_iff_forall_exists`: the mapping cone of `f` is exact
+  exactly when every relative cycle of `f` is a relative boundary.
 * `LinearMap.ker_le_range_sumMappingCone_iff`: the kernel of the mapping cone on `(ι ⊕ κ) →₀ S` lies
   in its range exactly when the same holds for the mapping cone on `(ι →₀ S) × (κ →₀ S)`.
 * `HomologicalComplex.quasiIso_iff_bijective_homologyMap`: a morphism of complexes of modules of
@@ -151,6 +163,12 @@ theorem homologyπ_eq_homologyπ_iff (hd : d ∘ₗ d = 0) {z z' : M} (hz : z �
     (hz' : z' ∈ ker d) :
     d.homologyπ hd ⟨z, hz⟩ = d.homologyπ hd ⟨z', hz'⟩ ↔ z - z' ∈ range d := by
   rw [← sub_eq_zero, ← map_sub, homologyπ_eq_zero_iff, Submodule.coe_sub]
+
+/-- The boundaries, as a submodule of the cycles, and the class map `LinearMap.homologyπ` form an
+exact sequence: a cycle has zero class exactly when it is a boundary. -/
+theorem exact_subtype_boundariesInKer_homologyπ (hd : d ∘ₗ d = 0) :
+    Function.Exact d.boundariesInKer.subtype (d.homologyπ hd) :=
+  exact_subtype_mkQ d.boundariesInKer
 
 /-- A scalar multiple of the class of a cycle is the class of the scalar multiple of the cycle. -/
 theorem smul_homologyπ (hd : d ∘ₗ d = 0) (s : S) {z : M} (hz : z ∈ ker d) :
@@ -394,7 +412,65 @@ theorem homologyMap_homologyMap (g : N →ₛₗ[τ] P) (f : M →ₛₗ[σ] N) 
         (by rw [comp_assoc, hf, ← comp_assoc, hg, comp_assoc]) c :=
   congr($(homologyMap_comp_homologyMap g f hd he hq hf hg) c)
 
+/-- If chain maps satisfy `g ∘ f = k`, then so do the maps they induce on homology. -/
+theorem homologyMap_homologyMap_of_comp_eq {g : N →ₛₗ[τ] P} {f : M →ₛₗ[σ] N}
+    {k : M →ₛₗ[υ] P} {hd : d ∘ₗ d = 0} {he : e ∘ₗ e = 0} {hq : q ∘ₗ q = 0}
+    {hf : f ∘ₛₗ d = e ∘ₛₗ f} {hg : g ∘ₛₗ e = q ∘ₛₗ g} {hk : k ∘ₛₗ d = q ∘ₛₗ k}
+    (hgf : g ∘ₛₗ f = k) (c : d.homology hd) :
+    homologyMap g he hq hg (homologyMap f hd he hf c) = homologyMap k hd hq hk c := by
+  subst hgf
+  exact homologyMap_homologyMap g f hd he hq hf hg c
+
+/-- If chain maps satisfy `g ∘ f = 0`, then so do the maps they induce on homology. -/
+theorem homologyMap_homologyMap_of_comp_eq_zero {g : N →ₛₗ[τ] P} {f : M →ₛₗ[σ] N}
+    {hd : d ∘ₗ d = 0} {he : e ∘ₗ e = 0} {hq : q ∘ₗ q = 0} {hf : f ∘ₛₗ d = e ∘ₛₗ f}
+    {hg : g ∘ₛₗ e = q ∘ₛₗ g} (hgf : g ∘ₛₗ f = 0) (c : d.homology hd) :
+    homologyMap g he hq hg (homologyMap f hd he hf c) = 0 := by
+  rw [homologyMap_homologyMap_of_comp_eq (hk := by simp) hgf, homologyMap_zero,
+    LinearMap.zero_apply]
+
 end SemilinearMap
+
+section Idempotent
+
+variable {d} {ι : Type*} {p : ι → M →ₗ[S] M} {hd : d ∘ₗ d = 0}
+  {hp : ∀ i, p i ∘ₗ d = d ∘ₗ p i}
+
+/-- A class lies in the image of the map induced by an idempotent chain map `p` exactly when it
+is the class of a cycle fixed by `p`. -/
+theorem mem_range_homologyMap_iff_exists {p : M →ₗ[S] M} {hp : p ∘ₗ d = d ∘ₗ p}
+    (hpp : p ∘ₗ p = p) {c : d.homology hd} :
+    c ∈ range (homologyMap p hd hd hp) ↔ ∃ z : ker d, p z = z ∧ d.homologyπ hd z = c := by
+  refine ⟨?_, fun ⟨z, hz, hzc⟩ => ⟨c, ?_⟩⟩
+  · rintro ⟨c, rfl⟩
+    obtain ⟨z, rfl⟩ := d.homologyπ_surjective hd c
+    exact ⟨⟨p z, map_mem_ker_of_comp_eq p hp z.property⟩, congr($hpp z), rfl⟩
+  · rw [← hzc, homologyπ_apply, homologyMap_mk]
+    exact congrArg _ (Subtype.ext hz)
+
+/-- The maps induced on homology by chain maps `p i` adding up to the identity over `s` add up to
+the identity. -/
+theorem sum_homologyMap_apply_of_sum_eq_id (s : Finset ι)
+    (hsum : ∑ i ∈ s, p i = LinearMap.id) (c : d.homology hd) :
+    ∑ i ∈ s, homologyMap (p i) hd hd (hp i) c = c := by
+  obtain ⟨z, rfl⟩ := d.homologyπ_surjective hd c
+  simp_rw [homologyπ_apply, homologyMap_mk, ← Submodule.mkQ_apply, ← map_sum]
+  exact congrArg _ (Subtype.ext (by simpa using congr($hsum z)))
+
+/-- **Orthogonal idempotent chain maps adding up to the identity split the homology.** If the
+chain maps `p i` are idempotent, `p i ∘ p j = 0` for `i ≠ j`, and the `p i` over a finite set `s`
+add up to the identity, then the homology is the internal direct sum of the images of the maps
+induced by the `p i`. -/
+theorem isInternal_range_homologyMap [DecidableEq ι] (s : Finset ι)
+    (hpp : ∀ i, p i ∘ₗ p i = p i) (hpq : ∀ i j, i ≠ j → p i ∘ₗ p j = 0)
+    (hsum : ∑ i ∈ s, p i = LinearMap.id) :
+    DirectSum.IsInternal fun i => range (homologyMap (p i) hd hd (hp i)) :=
+  TauCeti.DirectSum.isInternal_range_of_sum_eq s
+    (fun i => homologyMap_homologyMap_of_comp_eq (hpp i))
+    (fun i j hij => homologyMap_homologyMap_of_comp_eq_zero (hpq i j hij))
+    (sum_homologyMap_apply_of_sum_eq_id s hsum)
+
+end Idempotent
 
 section Homotopy
 
@@ -466,9 +542,14 @@ section Product
 
 variable {N : Type*} [AddCommGroup N] [Module S N] (e : N →ₗ[S] N)
 
+/-- The product of two square-zero endomorphisms squares to zero. -/
+theorem prodMap_comp_prodMap_eq_zero {d : M →ₗ[S] M} {e : N →ₗ[S] N} (hd : d ∘ₗ d = 0)
+    (he : e ∘ₗ e = 0) : d.prodMap e ∘ₗ d.prodMap e = 0 := by
+  rw [prodMap_comp, hd, he, prodMap_zero]
+
 /-- Homology of a product differential is the product of the two homologies. -/
 noncomputable def homologyProdEquiv (hd : d ∘ₗ d = 0) (he : e ∘ₗ e = 0) :
-    (d.prodMap e).homology (by rw [prodMap_comp, hd, he]; ext <;> simp) ≃ₗ[S]
+    (d.prodMap e).homology (prodMap_comp_prodMap_eq_zero hd he) ≃ₗ[S]
       d.homology hd × e.homology he := by
   let E := kerProdMapEquiv d e
   refine (Submodule.Quotient.equiv (d.prodMap e).boundariesInKer
@@ -506,6 +587,81 @@ theorem homologyProdEquiv_symm_mk (hd : d ∘ₗ d = 0) (he : e ∘ₗ e = 0)
             := by
   apply (d.homologyProdEquiv e hd he).injective
   simp only [LinearEquiv.apply_symm_apply, homologyProdEquiv_mk]
+
+section Pi
+
+variable {ι : Type*} {N : ι → Type*} [∀ i, AddCommGroup (N i)] [∀ i, Module S (N i)]
+  (f : ∀ i, N i →ₗ[S] N i)
+
+/-- The component at `i` of a cycle of the product differential, as a cycle of `f i`. -/
+private noncomputable def kerPiMapProj (i : ι) : ker (piMap f) →ₗ[S] ker (f i) :=
+  ((proj i).comp (ker (piMap f)).subtype).codRestrict (ker (f i)) fun z =>
+    congr_fun (mem_ker.mp z.property) i
+
+/-- The family of the classes of the components of a cycle of the product differential. -/
+private noncomputable def homologyPiMap (hf : ∀ i, f i ∘ₗ f i = 0) :
+    ker (piMap f) →ₗ[S] ∀ i, (f i).homology (hf i) :=
+  LinearMap.pi fun i => (f i).homologyπ (hf i) ∘ₗ kerPiMapProj f i
+
+private theorem homologyPiMap_apply (hf : ∀ i, f i ∘ₗ f i = 0) (z : ker (piMap f)) (i : ι) :
+    homologyPiMap f hf z i =
+      Submodule.Quotient.mk ⟨z.val i, congr_fun (mem_ker.mp z.property) i⟩ :=
+  (rfl)
+
+/-- Every family of homology classes is the family of the classes of the components of a cycle of
+the product differential. -/
+private theorem homologyPiMap_surjective (hf : ∀ i, f i ∘ₗ f i = 0) :
+    Function.Surjective (homologyPiMap f hf) := fun y => by
+  choose z hz using fun i => (f i).homologyπ_surjective (hf i) (y i)
+  refine ⟨⟨fun i => z i, mem_ker.mpr (funext fun i => mem_ker.mp (z i).property)⟩,
+    funext fun i => ?_⟩
+  rw [homologyPiMap_apply, ← hz i, homologyπ_apply]
+
+/-- A cycle of the product differential is a boundary exactly when each of its components is. -/
+private theorem ker_homologyPiMap (hf : ∀ i, f i ∘ₗ f i = 0) :
+    (piMap f).boundariesInKer = ker (homologyPiMap f hf) := by
+  ext z
+  rw [mem_boundariesInKer, mem_ker, funext_iff]
+  simp only [homologyPiMap_apply, Pi.zero_apply, Submodule.Quotient.mk_eq_zero,
+    mem_boundariesInKer, mem_range]
+  constructor
+  · rintro ⟨w, hw⟩ i
+    exact ⟨w i, congr_fun hw i⟩
+  · intro h
+    choose w hw using h
+    exact ⟨w, funext hw⟩
+
+/-- **The homology of a product of square-zero endomorphisms is the product of their
+homologies.** The class of a cycle of the product differential goes to the family of the classes
+of its components (`LinearMap.homologyPiEquiv_mk`). The index type is arbitrary: the product is
+not assumed finite. -/
+noncomputable def homologyPiEquiv (hf : ∀ i, f i ∘ₗ f i = 0) :
+    (piMap f).homology (piMap_comp_piMap_eq_zero hf) ≃ₗ[S] ∀ i, (f i).homology (hf i) :=
+  (Submodule.quotEquivOfEq _ _ (ker_homologyPiMap f hf)).trans
+    ((homologyPiMap f hf).quotKerEquivOfSurjective (homologyPiMap_surjective f hf))
+
+/-- The product-homology equivalence sends the class of a cycle to the family of the classes of its
+components. -/
+@[simp]
+theorem homologyPiEquiv_mk (hf : ∀ i, f i ∘ₗ f i = 0) (z : ker (piMap f)) (i : ι) :
+    homologyPiEquiv f hf (Submodule.Quotient.mk z) i =
+      Submodule.Quotient.mk ⟨z.val i, congr_fun (mem_ker.mp z.property) i⟩ := by
+  simp only [homologyPiEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk, homologyPiMap_apply]
+
+/-- The inverse product-homology equivalence sends a family of classes of cycles to the class of
+the family of the cycles. -/
+@[simp]
+theorem homologyPiEquiv_symm_mk (hf : ∀ i, f i ∘ₗ f i = 0) (z : ∀ i, ker (f i)) :
+    (homologyPiEquiv f hf).symm (fun i => Submodule.Quotient.mk (z i)) =
+      Submodule.Quotient.mk
+        ⟨fun i => (z i : N i), mem_ker.mpr (funext fun i => mem_ker.mp (z i).property)⟩ := by
+  apply (homologyPiEquiv f hf).injective
+  rw [LinearEquiv.apply_symm_apply]
+  funext i
+  rw [homologyPiEquiv_mk]
+
+end Pi
 
 end Product
 
@@ -560,6 +716,30 @@ theorem coprod_comp_mappingCone {P : Type*} [AddCommGroup P] [Module S P] {q : P
   abel
 
 end MappingCone
+
+section MappingConeExact
+
+variable {S M N : Type*} [Semiring S] [AddCommGroup M] [Module S M] [AddCommGroup N] [Module S N]
+  {d : M →ₗ[S] M} {e : N →ₗ[S] N}
+
+/-- The mapping cone of `f` is exact, every element it kills being in its image, exactly when
+every relative cycle is a relative boundary: whenever `d x = 0` and `f x = e y`, there are `u` and
+`v` with `d u = x` and `f u + e v = y`. -/
+theorem ker_le_range_mappingCone_iff_forall_exists (f : M →ₗ[S] N) :
+    ker (mappingCone d e f) ≤ range (mappingCone d e f) ↔
+      ∀ x y, d x = 0 → f x = e y → ∃ u v, d u = x ∧ f u + e v = y := by
+  constructor
+  · intro H x y hx hxy
+    -- The pair `(x, -y)` is a cycle of the cone, the boundary of some `(u, v)`.
+    obtain ⟨⟨u, v⟩, huv⟩ := H (x := (x, -y)) (by simp [hx, hxy])
+    simp only [mappingCone_apply, Prod.mk.injEq] at huv
+    exact ⟨-u, -v, by rw [map_neg, huv.1], by rw [map_neg, map_neg, ← neg_add, huv.2, neg_neg]⟩
+  · rintro H ⟨x, y⟩ hxy
+    simp only [mem_ker, mappingCone_apply, Prod.mk_eq_zero, neg_eq_zero] at hxy
+    obtain ⟨u, v, hu, huv⟩ := H x (-y) hxy.1 (by rw [map_neg, eq_neg_of_add_eq_zero_left hxy.2])
+    exact ⟨(-u, -v), by simp [hu, ← neg_add, huv]⟩
+
+end MappingConeExact
 
 section Ring
 
@@ -686,16 +866,21 @@ variable {S T M M' : Type*} [Ring S] [Ring T]
   {σ : S →+* T} {σ' : T →+* S} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
   {d : M →ₗ[S] M} {e : M' →ₗ[T] M'}
 
+/-- A semilinear equivalence `f` intertwines `d` with `e` exactly when its inverse intertwines `e`
+with `d`. -/
+@[simp]
+theorem symm_comp_eq_comp_symm_iff (f : M ≃ₛₗ[σ] M') :
+    f.symm.toLinearMap ∘ₛₗ e = d ∘ₛₗ f.symm.toLinearMap ↔
+      f.toLinearMap ∘ₛₗ d = e ∘ₛₗ f.toLinearMap := by
+  rw [LinearEquiv.toLinearMap_symm_comp_eq, ← LinearMap.comp_assoc,
+    LinearEquiv.eq_comp_toLinearMap_symm, eq_comm]
+
 /-- A semilinear equivalence `f` with `f ∘ d = e ∘ f` induces an equivalence of the homologies
 of the square-zero endomorphisms `d` and `e`. -/
 noncomputable def homologyEquiv (f : M ≃ₛₗ[σ] M') (hd : d ∘ₗ d = 0) (he : e ∘ₗ e = 0)
     (hf : f.toLinearMap ∘ₛₗ d = e ∘ₛₗ f.toLinearMap) : d.homology hd ≃ₛₗ[σ] e.homology he :=
-  have hf' : f.symm.toLinearMap ∘ₛₗ e = d ∘ₛₗ f.symm.toLinearMap := by
-    ext m'
-    apply f.injective
-    simpa using (congr($hf (f.symm m'))).symm
   LinearEquiv.ofLinearMap (LinearMap.homologyMap f.toLinearMap hd he hf)
-    (LinearMap.homologyMap f.symm.toLinearMap he hd hf')
+    (LinearMap.homologyMap f.symm.toLinearMap he hd (f.symm_comp_eq_comp_symm_iff.2 hf))
     (by ext z; simp) (by ext z; simp)
 
 /-- The equivalence of homologies sends the class of a cycle `z` to the class of `f z`. -/
@@ -706,6 +891,16 @@ theorem homologyEquiv_mk (f : M ≃ₛₗ[σ] M') (hd : d ∘ₗ d = 0) (he : e 
       Submodule.Quotient.mk
         ⟨f z, LinearMap.map_mem_ker_of_comp_eq (d := d) (e := e) f.toLinearMap hf z.property⟩ :=
   LinearMap.homologyMap_mk f.toLinearMap hd he hf z
+
+/-- The inverse of the equivalence of homologies sends the class of a cycle `z` to the class of
+`f⁻¹ z`. -/
+@[simp]
+theorem homologyEquiv_symm_mk (f : M ≃ₛₗ[σ] M') (hd : d ∘ₗ d = 0) (he : e ∘ₗ e = 0)
+    (hf : f.toLinearMap ∘ₛₗ d = e ∘ₛₗ f.toLinearMap) (z : LinearMap.ker e) :
+    (f.homologyEquiv hd he hf).symm (Submodule.Quotient.mk z) =
+      Submodule.Quotient.mk ⟨f.symm z, LinearMap.map_mem_ker_of_comp_eq (d := e) (e := d)
+        f.symm.toLinearMap (f.symm_comp_eq_comp_symm_iff.2 hf) z.property⟩ :=
+  LinearMap.homologyMap_mk f.symm.toLinearMap he hd (f.symm_comp_eq_comp_symm_iff.2 hf) z
 
 /-- As a function, the equivalence of homologies induced by `f` is the map induced by `f` on
 homology. -/
@@ -806,22 +1001,94 @@ theorem lTensor_comp_lTensor_eq_zero (W : Type*) [AddCommGroup W] [Module S W]
     (hd : d ∘ₗ d = 0) : d.lTensor W ∘ₗ d.lTensor W = 0 := by
   rw [← lTensor_comp, hd, lTensor_zero]
 
-/-- **Homology commutes with tensoring by `S × S`.** For a square-zero endomorphism `d` of `M`,
-the homology of `d ⊗ 1` on `M ⊗ (S × S)` is the homology of `d` tensored with `S × S`: both are
-two copies of the homology of `d` (`TensorProduct.prodScalarRight`). -/
-noncomputable def homologyRTensorProdEquiv (hd : d ∘ₗ d = 0) :
-    (d.rTensor (S × S)).homology (d.rTensor_comp_rTensor_eq_zero (S × S) hd) ≃ₗ[S]
-      d.homology hd ⊗[S] (S × S) :=
-  ((prodScalarRight S S M).homologyEquiv _ _ (by ext m <;> simp)).trans
-    ((d.homologyProdEquiv d hd hd).trans (prodScalarRight S S _).symm)
+/-- The map `ker d ⊗ N → ker (d ⊗ 1)` induced by the inclusion of the cycles of `d`. -/
+private noncomputable def kerTensorToKerRTensor (N : Type*) [AddCommGroup N] [Module S N] :
+    ker d ⊗[S] N →ₗ[S] ker (d.rTensor N) :=
+  ((ker d).subtype.rTensor N).codRestrict (ker (d.rTensor N)) fun x => by
+    rw [mem_ker, ← comp_apply, ← rTensor_comp, comp_ker_subtype, rTensor_zero,
+      LinearMap.zero_apply]
 
-/-- The inverse of `homologyRTensorProdEquiv` sends the class of a cycle `z` of `d`, tensored with
-`w`, to the class of the cycle `z ⊗ w` of `d ⊗ 1`. -/
+/-- The map `ker d ⊗ N → ker (d ⊗ 1)` is the inclusion `ker d ⊗ N → M ⊗ N` followed by
+corestriction. -/
+private theorem coe_kerTensorToKerRTensor (N : Type*) [AddCommGroup N] [Module S N]
+    (x : ker d ⊗[S] N) :
+    (d.kerTensorToKerRTensor N x : M ⊗[S] N) = (ker d).subtype.rTensor N x :=
+  codRestrict_apply _ _ _
+
+/-- The map `ker d ⊗ N → ker (d ⊗ 1)` sends `z ⊗ n` to the cycle `z ⊗ n` of `d ⊗ 1`. -/
 @[simp]
-theorem homologyRTensorProdEquiv_symm_mk_tmul (hd : d ∘ₗ d = 0) (z : ker d) (w : S × S) :
-    (d.homologyRTensorProdEquiv hd).symm (Submodule.Quotient.mk z ⊗ₜ w) =
-      Submodule.Quotient.mk ⟨(z : M) ⊗ₜ w, tmul_mem_ker_rTensor z.property w⟩ := by
-  simp [homologyRTensorProdEquiv, LinearEquiv.symm_apply_eq, ← Submodule.Quotient.mk_smul]
+private theorem kerTensorToKerRTensor_tmul (N : Type*) [AddCommGroup N] [Module S N]
+    (z : ker d) (n : N) :
+    d.kerTensorToKerRTensor N (z ⊗ₜ n) = ⟨(z : M) ⊗ₜ n, tmul_mem_ker_rTensor z.property n⟩ :=
+  Subtype.ext <| by rw [coe_kerTensorToKerRTensor, rTensor_tmul, Submodule.coe_subtype]
+
+/-- The map `H(d) ⊗ N → H(d ⊗ 1)` sending the class of a cycle `z` of `d`, tensored with `n`, to
+the class of the cycle `z ⊗ n` of `d ⊗ 1`; a bijection when `N` is flat
+(`LinearMap.homologyRTensorEquiv`). -/
+private noncomputable def homologyTensorToHomologyRTensor (N : Type*) [AddCommGroup N]
+    [Module S N] (hd : d ∘ₗ d = 0) :
+    d.homology hd ⊗[S] N →ₗ[S] (d.rTensor N).homology (d.rTensor_comp_rTensor_eq_zero N hd) :=
+  TensorProduct.lift (d.boundariesInKer.liftQ ((TensorProduct.mk S (ker d) N).compr₂
+    ((d.rTensor N).boundariesInKer.mkQ ∘ₗ d.kerTensorToKerRTensor N))
+    fun b ⟨m, hm⟩ => by
+      ext n
+      simp only [compr₂_apply, mk_apply, comp_apply, Submodule.mkQ_apply, LinearMap.zero_apply,
+        Submodule.Quotient.mk_eq_zero, mem_boundariesInKer, kerTensorToKerRTensor_tmul]
+      exact ⟨m ⊗ₜ n, by rw [rTensor_tmul, hm, Submodule.coe_subtype]⟩)
+
+/-- On `ker d ⊗ N`, the map `H(d) ⊗ N → H(d ⊗ 1)` is the class of the image in `ker (d ⊗ 1)`. -/
+private theorem homologyTensorToHomologyRTensor_comp_rTensor_mkQ (N : Type*) [AddCommGroup N]
+    [Module S N] (hd : d ∘ₗ d = 0) :
+    d.homologyTensorToHomologyRTensor N hd ∘ₗ d.boundariesInKer.mkQ.rTensor N =
+      (d.rTensor N).boundariesInKer.mkQ ∘ₗ d.kerTensorToKerRTensor N := by
+  ext z n
+  simp [homologyTensorToHomologyRTensor]
+
+/-- For a flat module `N`, the map `H(d) ⊗ N → H(d ⊗ 1)` is bijective: flatness identifies the
+cycles of `d ⊗ 1` with `ker d ⊗ N`, and its boundaries with the image of the boundaries of `d`. -/
+private theorem bijective_homologyTensorToHomologyRTensor (N : Type*) [AddCommGroup N]
+    [Module S N] [Module.Flat S N] (hd : d ∘ₗ d = 0) :
+    Function.Bijective (d.homologyTensorToHomologyRTensor N hd) := by
+  have hcomp := d.homologyTensorToHomologyRTensor_comp_rTensor_mkQ N hd
+  have hinj : Function.Injective ((ker d).subtype.rTensor N) :=
+    Module.Flat.rTensor_preserves_injective_linearMap _ Subtype.val_injective
+  refine ⟨(injective_iff_map_eq_zero _).mpr fun t ht => ?_, fun q => ?_⟩
+  · obtain ⟨x, rfl⟩ := rTensor_surjective N (Submodule.mkQ_surjective d.boundariesInKer) t
+    have hx := congr($hcomp x)
+    rw [comp_apply, ht, comp_apply, eq_comm, Submodule.mkQ_apply,
+      Submodule.Quotient.mk_eq_zero, mem_boundariesInKer, coe_kerTensorToKerRTensor] at hx
+    obtain ⟨y, hy⟩ := hx
+    -- `d` factors through the boundaries of `d`, so `x` is the image of a tensor of boundaries.
+    let d' : M →ₗ[S] d.boundariesInKer :=
+      (d.codRestrict (ker d) fun m => by rw [mem_ker, ← comp_apply, hd, LinearMap.zero_apply]
+        ).codRestrict d.boundariesInKer fun m => ⟨m, rfl⟩
+    have hy' := congrArg (rTensor N · y)
+      (show (ker d).subtype ∘ₗ d.boundariesInKer.subtype ∘ₗ d' = d from rfl)
+    simp only [rTensor_comp, comp_apply] at hy'
+    rw [← hinj (hy'.trans hy), ← comp_apply, ← rTensor_comp,
+      (exact_subtype_mkQ _).linearMap_comp_eq_zero, rTensor_zero, LinearMap.zero_apply]
+  · obtain ⟨y, rfl⟩ := Submodule.mkQ_surjective _ q
+    obtain ⟨x, hx⟩ := (Module.Flat.rTensor_exact N (exact_subtype_ker_map d) y).mp y.property
+    exact ⟨d.boundariesInKer.mkQ.rTensor N x, by
+      rw [← comp_apply, hcomp, comp_apply]
+      exact congrArg _ (Subtype.ext ((d.coe_kerTensorToKerRTensor N x).trans hx))⟩
+
+/-- **Homology commutes with tensoring by a flat module.** For a square-zero endomorphism `d` of
+`M` and a flat module `N`, the homology of `d ⊗ 1` on `M ⊗ N` is the homology of `d` tensored with
+`N`. -/
+noncomputable def homologyRTensorEquiv (N : Type*) [AddCommGroup N] [Module S N]
+    [Module.Flat S N] (hd : d ∘ₗ d = 0) :
+    (d.rTensor N).homology (d.rTensor_comp_rTensor_eq_zero N hd) ≃ₗ[S] d.homology hd ⊗[S] N :=
+  (LinearEquiv.ofBijective _ (d.bijective_homologyTensorToHomologyRTensor N hd)).symm
+
+/-- The inverse of `homologyRTensorEquiv` sends the class of a cycle `z` of `d`, tensored with
+`n`, to the class of the cycle `z ⊗ n` of `d ⊗ 1`. -/
+@[simp]
+theorem homologyRTensorEquiv_symm_mk_tmul (N : Type*) [AddCommGroup N] [Module S N]
+    [Module.Flat S N] (hd : d ∘ₗ d = 0) (z : ker d) (n : N) :
+    (d.homologyRTensorEquiv N hd).symm (Submodule.Quotient.mk z ⊗ₜ n) =
+      Submodule.Quotient.mk ⟨(z : M) ⊗ₜ n, tmul_mem_ker_rTensor z.property n⟩ := by
+  simp [homologyRTensorEquiv, homologyTensorToHomologyRTensor]
 
 end Tensor
 

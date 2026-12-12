@@ -23,9 +23,13 @@ hypotheses.
 When singletons are measurable (`[MeasurableSingletonClass α]`), the unit singleton indicators form
 a Hilbert basis `MeasureTheory.L2.countHilbertBasis 𝕜 α` whose coordinates are pointwise values
 (`MeasureTheory.L2.inner_countHilbertBasis_left`, `MeasureTheory.L2.countHilbertBasis_repr_apply`,
-`MeasureTheory.L2.hasSum_countHilbertBasis`). On any measurable space `α` (without measurable
-singletons), every vector-valued `f : Lp E 2 (Measure.count : Measure α)` satisfies the
-unconditional norm-square and polarized Parseval identities
+`MeasureTheory.L2.hasSum_countHilbertBasis`). It is nonzero for nonempty `α`
+(`MeasureTheory.L2.instNontrivialLpCount`) and finite-dimensional of dimension `#α` for finite `α`
+(`MeasureTheory.L2.instFiniteDimensionalLpCount`, `MeasureTheory.L2.finrank_Lp_count`).
+
+On any measurable space `α` (without measurable singletons), every vector-valued
+`f : Lp E 2 (Measure.count : Measure α)` satisfies the unconditional norm-square and polarized
+Parseval identities
 (`MeasureTheory.L2.hasSum_norm_sq_apply`, `MeasureTheory.L2.norm_sq_eq_tsum_apply`,
 `MeasureTheory.L2.hasSum_inner_apply`, `MeasureTheory.L2.hasSum_conj_mul_apply`).
 -/
@@ -129,6 +133,21 @@ theorem countHilbertBasis_repr_apply (f : Lp 𝕜 2 (Measure.count : Measure α)
 theorem hasSum_countHilbertBasis (f : Lp 𝕜 2 (Measure.count : Measure α)) :
     HasSum (fun a : α => f a • countHilbertBasis 𝕜 α a) f := by
   simpa only [countHilbertBasis_repr_apply] using (countHilbertBasis 𝕜 α).hasSum_repr f
+
+/-- Counting-measure `L²` on a nonempty type is nonzero. -/
+instance instNontrivialLpCount [Nonempty α] : Nontrivial (Lp 𝕜 2 (Measure.count : Measure α)) :=
+  nontrivial_of_ne _ 0 ((countHilbertBasis 𝕜 α).orthonormal.ne_zero (Classical.arbitrary α))
+
+/-- Counting-measure `L²` on a finite type is finite-dimensional. -/
+instance instFiniteDimensionalLpCount [Finite α] :
+    FiniteDimensional 𝕜 (Lp 𝕜 2 (Measure.count : Measure α)) :=
+  have := Fintype.ofFinite α
+  Module.Finite.of_basis (countHilbertBasis 𝕜 α).toOrthonormalBasis.toBasis
+
+/-- Counting-measure `L²` on a finite type `α` has dimension the cardinality of `α`. -/
+theorem finrank_Lp_count [Fintype α] :
+    Module.finrank 𝕜 (Lp 𝕜 2 (Measure.count : Measure α)) = Fintype.card α :=
+  Module.finrank_eq_card_basis (countHilbertBasis 𝕜 α).toOrthonormalBasis.toBasis
 
 end Basis
 

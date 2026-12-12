@@ -9,7 +9,7 @@ public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Analysis.Convex.FiniteMean
 import TauCeti.Probability.Moments.Mixture
-import TauCeti.Probability.Moments.SampleMean
+import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
 # Rubin's combining rules for multiple imputation
@@ -51,7 +51,8 @@ Write `B_∞ = Var_ν(z ↦ mean(κ z))` for the variance of the completed-data 
 ## Main definitions
 
 * `TauCeti.miMean`, `TauCeti.miWithin`, `TauCeti.miBetween`, `TauCeti.rubinTotalVariance`:
-  `θ_MI`, `V_W`, `B` and `T`.
+  `θ_MI`, `V_W`, `B` and `T`; `B` is `TauCeti.sampleVariance` of the completed-data posterior
+  means.
 
 ## Main results
 
@@ -99,10 +100,10 @@ over the `D` imputations. It is `0` for `D = 0`. -/
 def miWithin {D : ℕ} (κ : Kernel M ℝ) (z : Fin D → M) : ℝ :=
   (D : ℝ)⁻¹ * ∑ d, variance id (κ (z d))
 
-/-- The between-imputation variance `B`, the sample variance with divisor `D - 1` of the
-completed-data posterior means. It is `0` for `D ≤ 1`. -/
+/-- The between-imputation variance `B`, the sample variance `TauCeti.sampleVariance` (divisor
+`D - 1`) of the completed-data posterior means. It is `0` for `D ≤ 1`. -/
 def miBetween {D : ℕ} (κ : Kernel M ℝ) (z : Fin D → M) : ℝ :=
-  ((D : ℝ) - 1)⁻¹ * ∑ d, (∫ x, x ∂κ (z d) - miMean κ z) ^ 2
+  sampleVariance fun d ↦ ∫ x, x ∂κ (z d)
 
 /-- Rubin's total variance `T = V_W + (1 + D⁻¹) B`. -/
 def rubinTotalVariance {D : ℕ} (κ : Kernel M ℝ) (z : Fin D → M) : ℝ :=
@@ -123,9 +124,10 @@ theorem miWithin_def (z : Fin D → M) :
     miWithin κ z = (D : ℝ)⁻¹ * ∑ d, variance id (κ (z d)) :=
   (rfl)
 
-/-- The defining formula of `TauCeti.miBetween`. -/
-theorem miBetween_def (z : Fin D → M) :
-    miBetween κ z = ((D : ℝ) - 1)⁻¹ * ∑ d, (∫ x, x ∂κ (z d) - miMean κ z) ^ 2 :=
+/-- The between-imputation variance is the sample variance of the completed-data posterior
+means. -/
+theorem miBetween_eq_sampleVariance (z : Fin D → M) :
+    miBetween κ z = sampleVariance fun d ↦ ∫ x, x ∂κ (z d) :=
   (rfl)
 
 /-- The defining formula of `TauCeti.rubinTotalVariance`. -/
@@ -137,6 +139,12 @@ theorem rubinTotalVariance_def (z : Fin D → M) :
 theorem miMean_eq_finiteMean (z : Fin D → M) :
     miMean κ z = finiteMean ℝ (fun d ↦ ∫ x, x ∂κ (z d)) := by
   rw [miMean_def, finiteMean_eq_inv_smul_sum, Fintype.card_fin, smul_eq_mul]
+
+/-- The between-imputation variance is `(D - 1)⁻¹` times the sum of the squared deviations of
+the completed-data posterior means from the multiple-imputation estimate. -/
+theorem miBetween_def (z : Fin D → M) :
+    miBetween κ z = ((D : ℝ) - 1)⁻¹ * ∑ d, (∫ x, x ∂κ (z d) - miMean κ z) ^ 2 := by
+  rw [miBetween_eq_sampleVariance, sampleVariance_def, miMean_eq_finiteMean, Fintype.card_fin]
 
 /-- The within-imputation variance is the sample mean of the completed-data posterior
 variances. -/
@@ -156,8 +164,8 @@ theorem miWithin_fin_zero (z : Fin 0 → M) : miWithin κ z = 0 := by
 
 /-- With no imputations the between-imputation variance is `0`. -/
 @[simp]
-theorem miBetween_fin_zero (z : Fin 0 → M) : miBetween κ z = 0 := by
-  simp [miBetween_def]
+theorem miBetween_fin_zero (z : Fin 0 → M) : miBetween κ z = 0 :=
+  sampleVariance_of_subsingleton _
 
 /-- With no imputations the total variance is `0`. -/
 @[simp]
@@ -175,10 +183,10 @@ variance. -/
 theorem miWithin_fin_one (z : Fin 1 → M) : miWithin κ z = variance id (κ (z 0)) := by
   simp [miWithin_def]
 
-/-- With one imputation the between-imputation variance is `0`, through `0⁻¹ = 0`. -/
+/-- With one imputation the between-imputation variance is `0`. -/
 @[simp]
-theorem miBetween_fin_one (z : Fin 1 → M) : miBetween κ z = 0 := by
-  simp [miBetween_def]
+theorem miBetween_fin_one (z : Fin 1 → M) : miBetween κ z = 0 :=
+  sampleVariance_of_subsingleton _
 
 /-- With one imputation the total variance is the completed-data posterior variance. -/
 @[simp]
@@ -192,11 +200,8 @@ theorem miWithin_nonneg (z : Fin D → M) : 0 ≤ miWithin κ z := by
   exact mul_nonneg (by positivity) (sum_nonneg fun d _ ↦ variance_nonneg _ _)
 
 /-- The between-imputation variance is nonnegative. -/
-theorem miBetween_nonneg (z : Fin D → M) : 0 ≤ miBetween κ z := by
-  rcases D with _ | D
-  · simp
-  · rw [miBetween_def]
-    exact mul_nonneg (inv_nonneg.2 (by push_cast; linarith)) (sum_nonneg fun _ _ ↦ sq_nonneg _)
+theorem miBetween_nonneg (z : Fin D → M) : 0 ≤ miBetween κ z :=
+  sampleVariance_nonneg _
 
 /-- Rubin's total variance is nonnegative. -/
 theorem rubinTotalVariance_nonneg (z : Fin D → M) : 0 ≤ rubinTotalVariance κ z := by
@@ -259,7 +264,7 @@ from `ν`. -/
 theorem integrable_miBetween (hm : MemLp (fun z ↦ ∫ x, x ∂κ z) 2 ν) {D : ℕ} :
     Integrable (miBetween κ) (Measure.pi fun _ : Fin D ↦ ν) := by
   have hbar := memLp_miMean ν κ hm (D := D)
-  -- `miBetween κ` unfolds to a constant times a finite sum of squares of `L²` functions.
+  rw [funext (miBetween_def κ)]
   exact (integrable_finsetSum _ fun d _ ↦
     ((hm.comp_measurePreserving (measurePreserving_eval _ d)).sub hbar).integrable_sq).const_mul _
 
@@ -289,7 +294,7 @@ theorem integral_miBetween (hm : MemLp (fun z ↦ ∫ x, x ∂κ z) 2 ν) {D : �
   have hD1 : (D : ℝ) - 1 ≠ 0 := by
     have : (2 : ℝ) ≤ D := by exact_mod_cast hD
     linarith
-  simp only [miBetween_def, miMean_eq_finiteMean]
+  simp only [miBetween_eq_sampleVariance, sampleVariance_def]
   rw [integral_const_mul, integral_sum_sub_finiteMean_sq_pi hm, Fintype.card_fin,
     inv_mul_cancel_left₀ hD1]
 

@@ -466,8 +466,8 @@ private def holomorphicTangentEquiv (n : ℕ∞) (x : M) :
       -- In the fibre `z • v = re z • v + im z • J v`, and `J` is multiplication by `i` on `E`.
       set w : E := J.fiberEquiv x v
       have hJ : J x w = Complex.I • w :=
-        ((ContMDiffAlmostComplexStructure.toContinuousComplexStructure_apply _ x w).trans
-          (toContMDiff_apply _ n x w)).trans (ofComplexManifold_apply x w)
+        (DFunLike.congr_fun (toContMDiff_toContinuousComplexStructure_apply _ n x) w).trans
+          (ofComplexManifold_apply x w)
       exact (J.fiberEquiv_smul x z v).trans
         ((congrArg (z.re • w + z.im • ·) hJ).trans (Complex.re_smul_add_im_smul z w))
     left_inv v := (J.fiberEquiv x).symm_apply_apply v

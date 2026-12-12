@@ -45,6 +45,23 @@ cohomologically
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.augmentedCochainComplexIsoMorseComplex`), so DG
 Morse homology with these coefficients is then the total mod-two Morse homology in every degree.
 
+Over a DG algebra concentrated in nonpositive cohomological degrees, such as the chains on Moore
+loops, the canonical truncation `τ^{≤ k}` of `⊕_k R[k]` (`TauCeti.DGRightModuleCat.truncLE`) is
+`⊕_{j ≤ k} R[j]`, with cohomology `R` in the degrees `j ≤ k` and `0` above, and its twisted complex
+is computed in the same way: in degree `n` its cohomology is the coproduct of the `H^q(𝒦_ε)` with
+`n - q ≤ k` (`TauCeti.TwistingCocycle.twistedHomologyTruncLELaurentPolynomialIso`),
+
+`Hⁿ(τ^{≤ k} R[T;T⁻¹] ⊗ ⟨P⟩) ≅ ∐_{q ≥ n - k} H^q(𝒦_ε)`.
+
+The inclusion of the truncation induces the inclusion of these partial coproducts into the full
+one (`homologyMap_twistedCochainComplexMap_ιTruncLE_comp_twistedHomologyLaurentPolynomialIso_hom`,
+in the namespace `TauCeti.TwistingCocycle`), so they increase to it as `k → ∞`. In the homological
+grading of DG local systems, the good truncation `τ_{≥ m}` of `⊕_k R[k]` is `R` in each degree
+`≥ m`, and in degree `n` its twisted homology is the sum of the homology of the augmented complex
+`𝒦_ε` in degrees at most `n - m`.
+This is the passage from coefficients with homology bounded below to arbitrary coefficients, in
+an example where both ends are computed.
+
 These coefficients are the test case for statements about DG coefficients whose cohomology is
 bounded on neither side. Barraud, Damian, Humilière and Oancea prove their Viterbo isomorphism with
 DG coefficients (Theorem K) for coefficients with homology bounded below, and apply it to arbitrary
@@ -57,6 +74,9 @@ side.
 * `TauCeti.TwistingCocycle.twistedHomologyLaurentPolynomialIso`: with coefficients `⊕_k R[k]`
   acted on through an augmentation, the twisted cohomology in every degree is the total cohomology
   of the augmented complex.
+* `TauCeti.TwistingCocycle.twistedHomologyTruncLELaurentPolynomialIso`: with coefficients the
+  truncation `τ^{≤ k}` of `⊕_k R[k]`, the twisted cohomology in degree `n` is the cohomology of the
+  augmented complex in the degrees `q` with `n - q ≤ k`.
 
 ## Main results
 
@@ -65,6 +85,14 @@ side.
 * `TauCeti.TwistingCocycle.homologyCross_comp_twistedHomologyLaurentPolynomialIso_hom`: on cross
   products, `twistedHomologyLaurentPolynomialIso` multiplies the class of `𝒦_ε` by the class of
   `⊕_k R[k]`, read in `R`, and includes the result in the summand of degree `q`.
+* `TauCeti.TwistingCocycle.op_m_smul_truncLE_laurentPolynomial`: the entries of `m` act on the
+  truncations of `⊕_k R[k]` by the scalars of the augmented matrix.
+* `TauCeti.TwistingCocycle.homologyCross_comp_twistedHomologyTruncLELaurentPolynomialIso_hom`: on
+  cross products, `twistedHomologyTruncLELaurentPolynomialIso` is the product, in the summand of
+  degree `q`.
+* `homologyMap_twistedCochainComplexMap_ιTruncLE_comp_twistedHomologyLaurentPolynomialIso_hom`, in
+  the namespace `TauCeti.TwistingCocycle`: the inclusion of a truncation induces the inclusion of
+  the partial coproduct.
 
 ## References
 
@@ -144,6 +172,96 @@ theorem homologyCross_comp_twistedHomologyLaurentPolynomialIso_hom (p q n : ℤ)
         (λ_ _).hom ≫ Sigma.ι (fun q ↦ (m.augmentedCochainComplex e).homology q) q := by
   rw [← ι_twistedHomologyKunnethIso_hom_assoc]
   simp [twistedHomologyLaurentPolynomialIso]
+
+/-! ### The truncations of `⊕_k R[k]` -/
+
+section Truncation
+
+variable (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥)
+
+/-- `⊕_k R[k]`, restricted along the augmentation, as a bundled DG right module. -/
+local notation "𝓛'" => DGRightModuleCat.of e.isDGRightModule_laurentPolynomial
+
+/-- The entries of `m` act on the truncation `τ^{≤ k}` of `⊕_k R[k]` by the scalars of the
+augmented matrix. -/
+theorem op_m_smul_truncLE_laurentPolynomial (k : ℤ) (x y : P) (α : (𝓛').truncLE h𝒜 k) :
+    op (m.m x y) • α = m.augmentedMatrix e x y • α :=
+  ((𝓛').truncLEEquiv h𝒜 k).injective <| Subtype.ext <| by
+    simp [LinearMapClass.map_smul_of_tower ((𝓛').truncLEEquiv h𝒜 k)]
+
+/-- The Künneth map of the truncation `τ^{≤ k}` of `⊕_k R[k]` with any cochain complex is an
+isomorphism: the differential of the truncation vanishes and its terms are flat. -/
+instance (k : ℤ) (L : CochainComplex (ModuleCat.{u} R) ℤ) (n : ℤ) :
+    IsIso (homologyKunneth ((𝓛').truncLE h𝒜 k).toCochainComplex L n) :=
+  CochainComplex.isIso_homologyKunneth_of_d_eq_zero_of_flat _ _
+    (e.truncLE_laurentPolynomial_d_eq_zero h𝒜 k) n
+
+/-- **The twisted cohomology with coefficients a truncation of `⊕_k R[k]`.** For every twisting
+cocycle `m`, in every degree `n`, the cohomology of the twisted complex with coefficients the
+truncation `τ^{≤ k}` of `⊕_k R[k]`, one copy of `R` in each degree `≤ k`, on which `a` acts by
+`ε(a)`, is the coproduct of the cohomology `H^q(𝒦_ε)` of the augmented complex of `m` in the
+degrees `q` with `n - q ≤ k`: the summand `H^{n - q}(τ^{≤ k}) ⊗ H^q(𝒦_ε) ≅ R ⊗ H^q(𝒦_ε)` of the
+Künneth isomorphism goes to `H^q(𝒦_ε)`, and the other summands vanish. -/
+def twistedHomologyTruncLELaurentPolynomialIso (k n : ℤ) :
+    (m.twistedCochainComplex _ ((𝓛').truncLE h𝒜 k).isDGRightModule).homology n ≅
+      ∐ fun q : {q : ℤ // n - q ≤ k} ↦ (m.augmentedCochainComplex e).homology q :=
+  (twistedHomologyKunnethIso ((𝓛').truncLE h𝒜 k).isDGRightModule m (m.augmentedMatrix e)
+      (fun _ _ ↦ m.augmentedMatrix_degree e) (m.augmentedMatrix_mul_self e)
+      (m.op_m_smul_truncLE_laurentPolynomial e h𝒜 k) n).symm ≪≫
+    GradedObject.Monoidal.tensorObjIsoSigmaOfIsoTensorUnitOfIsZero _ _ (· ≤ k) n
+      (fun _ hp ↦ e.truncLELaurentPolynomialHomologyIso h𝒜 hp)
+      (fun _ hp ↦ e.isZero_truncLE_laurentPolynomial_homology h𝒜 (not_le.1 hp))
+
+/-- On the cross product of a class of degree `p ≤ k` of the truncation `τ^{≤ k}` with a class of
+degree `q` of the augmented complex, `twistedHomologyTruncLELaurentPolynomialIso` multiplies the
+second class by the first, read in `R` through
+`DGAlgAugmentation.truncLELaurentPolynomialHomologyIso`, in the summand of degree `q`. -/
+@[reassoc (attr := simp)]
+theorem homologyCross_comp_twistedHomologyTruncLELaurentPolynomialIso_hom {k p q n : ℤ}
+    (hpq : p + q = n) (hp : p ≤ k) :
+    homologyCross ((𝓛').truncLE h𝒜 k).toCochainComplex (m.augmentedCochainComplex e) p q n hpq ≫
+        homologyMap (twistedCochainComplexMatrixTensorIso ((𝓛').truncLE h𝒜 k).isDGRightModule m
+          (m.augmentedMatrix e) (fun _ _ ↦ m.augmentedMatrix_degree e)
+          (m.augmentedMatrix_mul_self e)
+          (m.op_m_smul_truncLE_laurentPolynomial e h𝒜 k)).hom n ≫
+        (m.twistedHomologyTruncLELaurentPolynomialIso e h𝒜 k n).hom =
+      (e.truncLELaurentPolynomialHomologyIso h𝒜 hp).hom ▷ (m.augmentedCochainComplex e).homology q ≫
+        (λ_ _).hom ≫
+          Sigma.ι (fun q : {q : ℤ // n - q ≤ k} ↦ (m.augmentedCochainComplex e).homology q)
+            ⟨q, by omega⟩ := by
+  rw [← ι_twistedHomologyKunnethIso_hom_assoc]
+  simp [twistedHomologyTruncLELaurentPolynomialIso, hp]
+
+/-- **The truncations give the partial coproducts.** The map on twisted cohomology induced by the
+inclusion of the truncation `τ^{≤ k}` into `⊕_k R[k]` is, through
+`twistedHomologyTruncLELaurentPolynomialIso` and `twistedHomologyLaurentPolynomialIso`, the
+inclusion of the coproduct of the `H^q(𝒦_ε)` with `n - q ≤ k` into the coproduct of all of them. -/
+@[reassoc]
+theorem homologyMap_twistedCochainComplexMap_ιTruncLE_comp_twistedHomologyLaurentPolynomialIso_hom
+    (k n : ℤ) :
+    homologyMap (m.twistedCochainComplexMap _ _ ((𝓛').ιTruncLE h𝒜 k)) n ≫
+        (m.twistedHomologyLaurentPolynomialIso e n).hom =
+      (m.twistedHomologyTruncLELaurentPolynomialIso e h𝒜 k n).hom ≫
+        Sigma.desc fun q ↦
+          Sigma.ι (fun q : ℤ ↦ (m.augmentedCochainComplex e).homology q) q.val := by
+  rw [← cancel_epi (twistedHomologyKunnethIso ((𝓛').truncLE h𝒜 k).isDGRightModule m
+      (m.augmentedMatrix e) (fun _ _ ↦ m.augmentedMatrix_degree e) (m.augmentedMatrix_mul_self e)
+      (m.op_m_smul_truncLE_laurentPolynomial e h𝒜 k) n).hom]
+  refine GradedObject.Monoidal.tensorObj_ext _ _ fun p q hpq ↦ ?_
+  rcases le_or_gt p k with hp | hp
+  · -- On a summand of degree `p ≤ k`, move the inclusion across the Künneth isomorphism.
+    rw [ι_twistedHomologyKunnethIso_hom_assoc, ← homologyMap_comp_assoc,
+      ← tensorHom_toCochainMap_twistedCochainComplexMatrixTensorIso_hom
+        (hmcN := m.op_m_smul_laurentPolynomial e), homologyMap_comp_assoc,
+      ← homologyCross_naturality_assoc, homologyMap_id, MonoidalCategory.tensorHom_id,
+      homologyCross_comp_twistedHomologyLaurentPolynomialIso_hom]
+    simp [twistedHomologyTruncLELaurentPolynomialIso, hp,
+      DGAlgAugmentation.truncLELaurentPolynomialHomologyIso_hom]
+  · -- The summands of degree `p > k` vanish.
+    exact ((tensorRight _).map_isZero
+      (e.isZero_truncLE_laurentPolynomial_homology h𝒜 hp)).eq_of_src _ _
+
+end Truncation
 
 end TwistingCocycle
 

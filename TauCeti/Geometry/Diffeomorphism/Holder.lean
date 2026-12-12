@@ -21,7 +21,9 @@ For `k : ℕ` and `α : ℝ≥0`, `TauCeti.HolderDiff I M k α` is the subgroup 
 
 * `TauCeti.coe_holderDiff`: for `1 ≤ k` and `α ≤ 1`, `HolderDiff I M k α` consists exactly of
   these diffeomorphisms, since the set contains the identity, is closed under inverses by its
-  symmetry, and is closed under composition by `TauCeti.ContMDiffHolder.comp`.
+  symmetry, and is closed under composition by `TauCeti.ContMDiffHolder.comp`. By
+  `TauCeti.mem_holderDiff_iff_contMDiffHolder`, the condition on `f⁻¹` follows from the one on
+  `f`, since the inverse of a `C^{k,α}` diffeomorphism is `C^{k,α}`.
 * `TauCeti.holderDiff_anti`: for `β ≤ α`, `HolderDiff I M k α ≤ HolderDiff I M k β`.
 * `TauCeti.range_ofLE_le_holderDiff`: under the forgetful homomorphism `TauCeti.Diff.ofLE`, every
   `Cⁿ` diffeomorphism with `k + 1 ≤ n` lies in `HolderDiff I M k α` for `α ≤ 1`. The special
@@ -95,6 +97,13 @@ and its inverse are `C^{k,α}`. -/
 theorem mem_holderDiff_iff (hk : 1 ≤ k) (hα : α ≤ 1) {f : Diff I M k} :
     f ∈ HolderDiff I M k α ↔ ContMDiffHolder I I k α f ∧ ContMDiffHolder I I k α f.symm := by
   rw [← SetLike.mem_coe, coe_holderDiff hk hα, mem_holderDiffSet]
+
+/-- For `1 ≤ k` and `α ≤ 1`, a `C^k` diffeomorphism lies in `HolderDiff I M k α` exactly when it is
+`C^{k,α}`: its inverse is then `C^{k,α}` by `Diffeomorph.contMDiffHolder_symm`. -/
+theorem mem_holderDiff_iff_contMDiffHolder (hk : 1 ≤ k) (hα : α ≤ 1) {f : Diff I M k} :
+    f ∈ HolderDiff I M k α ↔ ContMDiffHolder I I k α f := by
+  rw [mem_holderDiff_iff hk hα]
+  exact ⟨And.left, fun hf ↦ ⟨hf, Diffeomorph.contMDiffHolder_symm f hk hα hf⟩⟩
 
 /-- **Monotonicity in the exponent.** For `β ≤ α`, `HolderDiff I M k α ≤ HolderDiff I M k β`. -/
 theorem holderDiff_anti (hβα : β ≤ α) : HolderDiff I M k α ≤ HolderDiff I M k β :=

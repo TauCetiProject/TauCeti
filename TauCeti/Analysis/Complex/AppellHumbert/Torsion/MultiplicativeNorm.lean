@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.AppellHumbert.HermitianAction
 public import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Sizes
 import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Analysis.Fourier.FiniteAbelian.PontryaginDuality
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # The multiplicative theta norm from multiplications with small inverses
@@ -123,17 +124,11 @@ private theorem exists_continuousLinearEquiv (hc : Injective (F c)) :
 
 variable [DiscreteTopology L]
 
-/-- For injective `F c`, the group `c⁻¹ L ⧸ L` is finite. -/
-private theorem finite_quotient (hc : Injective (F c)) : Finite (Λ⧸L) :=
-  ZLattice.finite_quotient_comap_complex_of_det_ne_zero L (fun _ hl ↦ h.map_mem c hl)
-    (LinearEquiv.isUnit_det' (LinearEquiv.ofInjectiveEndo (F c : V →ₗ[ℂ] V) hc)).ne_zero
-
 /-- For injective `F c`, every `x` with `F c x` a torsion point is a torsion point
 (`ZLattice.mem_torsionPoints_of_map_mem`). -/
 private theorem mem_torsionPoints_of_map_mem (hc : Injective (F c)) {x : V}
     (hx : F c x ∈ L.torsionPoints) : x ∈ L.torsionPoints :=
-  have : FiniteDimensional ℝ V := Module.Finite.trans ℂ V
-  ZLattice.mem_torsionPoints_of_map_mem L (f := (F c : V →ₗ[ℂ] V).restrictScalars ℝ)
+  ZLattice.mem_torsionPoints_of_map_mem ℂ L (f := (F c : V →ₗ[ℂ] V))
     (fun _ hl ↦ h.map_mem c hl) hc hx
 
 omit [FiniteDimensional ℂ V] [DiscreteTopology L] in
@@ -149,8 +144,7 @@ private theorem normalizedTranslate_map_comp_symm (hc : Injective (F c)) {e : V 
   simp only [normalizedTranslate_apply, riemannForm_appellHumbertData_apply, Pi.smul_apply,
     twistedTranslate_apply, form_appellHumbertData, ContinuousLinearMap.pullbackForm_apply,
     comp_apply, hz, hz']
-  -- the multiplications `F β` and `F c` commute, as `R` is commutative
-  rw [← mul_apply_eq_comp (F β) (F c), ((Commute.all β c).map F).eq, mul_apply_eq_comp]
+  rw [F.map_apply_map_comm β c]
 
 /-- **The eigensums are theta functions.** Let `g` be entire and fixed by the normalised
 translations `N_{F c l}` of `B`, `l ∈ L`, and let `ξ` be a character of `c⁻¹ L ⧸ L`. Then the
@@ -247,9 +241,9 @@ private theorem exists_thetaSize_eigensum_le {e : V ≃L[ℂ] V} (he : ∀ u, e 
     v.map_eq_one_of_pow_eq_one (isOfFinAddOrder_of_finite (-i)).addOrderOf_pos.ne' (by
       rw [← AddChar.map_nsmul_eq_pow, addOrderOf_nsmul_eq_zero, AddChar.map_zero_eq_one])
   have hsize := thetaSize_normalizedTranslate (v := v) h.appellHumbertData (F β) (t ∘ e.symm)
-    ⟨F c (k i), L.mem_torsionPoints_of_mem hki⟩ z (L.mem_torsionPoints_of_mem (h.map_mem β hki))
+    ⟨F c (k i), L.le_torsionPoints hki⟩ z (L.le_torsionPoints (h.map_mem β hki))
   rw [form_appellHumbertData] at hsize
-  refine ⟨⟨k i, h.mem_torsionPoints_of_map_mem hc (L.mem_torsionPoints_of_mem hki)⟩, hki,
+  refine ⟨⟨k i, h.mem_torsionPoints_of_map_mem hc (L.le_torsionPoints hki)⟩, hki,
     hi.trans_eq ?_⟩
   rw [thetaSize_smul, hξ, one_mul, hsize]
   exact (thetaSize_pullbackForm (fun u ↦ by rw [comp_apply, ← he, e.symm_apply_apply])
@@ -383,7 +377,7 @@ private theorem apply_zero_eq_zero_of_vanishes
         ⟨(F c).restrictScalars ℝ, hce, fun z hz ↦ ?_⟩))
     have hz' : z ∈ L.torsionPoints :=
       h.mem_torsionPoints_of_map_mem (injective_of_rightInverse hce)
-        (L.mem_torsionPoints_of_mem hz)
+        (L.le_torsionPoints hz)
     obtain ⟨n, hn, hwz⟩ := Submodule.mem_torsionPoints_iff.mp (add_mem w.property hz')
     have hm : (2 : ℂ)⁻¹ • ((w : V) + z) ∈ L.torsionPoints := by
       refine Submodule.mem_torsionPoints_iff.mpr ⟨n * 2, mul_ne_zero hn two_ne_zero, ?_⟩

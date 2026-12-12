@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.ShiftedLaplacian
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!

@@ -44,6 +44,12 @@ theorem IsLyndon.not_exists_eq_flatten_replicate (hw : w.IsLyndon) :
   have h := hw.lt_rotate hu₀ hlen
   simp at h
 
+/-- Every rotation of a Lyndon word is primitive: it is not a power with exponent at least two. -/
+theorem IsLyndon.not_exists_rotate_eq_flatten_replicate (hw : w.IsLyndon) (i : ℕ) :
+    ¬∃ u n, 2 ≤ n ∧ w.rotate i = (replicate n u).flatten :=
+  (IsRotated.forall w i).exists_eq_flatten_replicate_iff.not.mpr
+    hw.not_exists_eq_flatten_replicate
+
 /-- A Lyndon word is at most every word in its rotation class. -/
 theorem IsLyndon.le_of_isRotated (hw : w.IsLyndon) (h : w ~r v) : w ≤ v := by
   obtain ⟨i, rfl⟩ := h

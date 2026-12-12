@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Multiset.Basic
 public import Mathlib.Data.Nat.Prime.Basic
 
+import Mathlib.Algebra.BigOperators.Associated
+import Mathlib.Data.Nat.Factors
 import Mathlib.Data.Nat.Prime.Infinite
 
 /-!
@@ -33,8 +36,14 @@ a level `q * n` with a multiple `q * m` of the same `q`-part, as for congruence 
 For coprime natural bases `b ≤ a`, a prime dividing `a ^ n - b ^ n` with `n > 0` divides
 neither base; this ensures that their ratio modulo the prime is a unit.
 
+Every `m ≥ 3` is divisible by a prime power `p ^ k ≥ 3`, which reduces congruences modulo `m`
+to congruences modulo a prime power, as in Serre's and Minkowski's lemmas on elements of finite
+order congruent to `1`.
+
 ## Main declarations
 
+* `Nat.Prime.le_of_dvd_multiset_prod_of_forall_dvd_le`: a prime dividing a nonzero multiset
+  product is at most any common upper bound on the factors it divides.
 * `Nat.Primes.instFactPrime`: for `p : Nat.Primes`, the instance `Fact (p : ℕ).Prime`.
 * `Nat.Prime.not_dvd_six_of_five_le`: a prime `p ≥ 5` does not divide `6`.
 * `Nat.Prime.not_dvd_two_pow`: an odd prime does not divide a power of `2`.
@@ -49,9 +58,21 @@ neither base; this ensures that their ratio modulo the prime is a unit.
   `n ≠ 0`.
 * `Nat.pow_sub_one_pos_of_forall_prime_dvd`: if `1 < q` and every prime divisor of `n` divides
   `q - 1`, then `0 < q ^ n - 1`.
+* `Nat.exists_prime_pow_dvd_of_three_le`: every `m ≥ 3` is divisible by a prime power
+  `p ^ k ≥ 3`.
 -/
 
 public section
+
+/-- A prime dividing a nonzero product is bounded by any upper bound on the factors it divides. -/
+theorem Nat.Prime.le_of_dvd_multiset_prod_of_forall_dvd_le {n p : ℕ} {A : Multiset ℕ}
+    (hp : p.Prime) (hprod : A.prod ≠ 0) (hbound : ∀ a ∈ A, p ∣ a → a ≤ n)
+    (hdvd : p ∣ A.prod) : p ≤ n := by
+  obtain ⟨a, ha, hpa⟩ := hp.prime.exists_mem_multiset_dvd hdvd
+  have ha0 : a ≠ 0 := by
+    rintro rfl
+    exact hprod (Multiset.prod_eq_zero ha)
+  exact (Nat.le_of_dvd (Nat.pos_of_ne_zero ha0) hpa).trans (hbound a ha hpa)
 
 /-- A prime, as an element of the subtype `Nat.Primes`, is prime: the `Fact` instance under which
 the prime-indexed API, for instance the `p`-adic integers `ℤ_[p]`, can be used for `p : Nat.Primes`.
@@ -131,5 +152,13 @@ theorem pow_sub_one_pos_of_forall_prime_dvd {q n : ℕ} (hq : 1 < q)
     (hdvd : ∀ r, r.Prime → r ∣ n → r ∣ q - 1) : 0 < q ^ n - 1 :=
   Nat.sub_pos_of_lt
     (Nat.one_lt_pow (ne_zero_of_forall_prime_dvd (Nat.sub_ne_zero_of_lt hq) hdvd) hq)
+
+/-- Every natural number `m ≥ 3` is divisible by a prime power `p ^ k ≥ 3`: `m` itself if it is
+a power of `2`, and an odd prime factor of `m` otherwise. -/
+theorem exists_prime_pow_dvd_of_three_le {m : ℕ} (hm : 3 ≤ m) :
+    ∃ p k : ℕ, p.Prime ∧ 3 ≤ p ^ k ∧ p ^ k ∣ m := by
+  rcases m.eq_two_pow_or_exists_odd_prime_and_dvd with ⟨k, rfl⟩ | ⟨p, hp, hd, ho⟩
+  · exact ⟨2, k, prime_two, hm, dvd_rfl⟩
+  · exact ⟨p, 1, hp, by simpa only [pow_one] using hp.odd_iff.mp ho, by simpa only [pow_one]⟩
 
 end Nat

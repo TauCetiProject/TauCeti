@@ -225,8 +225,8 @@ theorem W1p.isClosed_setOf_eLpNorm_value_le (q : ENNReal) {Φ : W1p mu Omega p �
       eLpNorm (W1p.value u : E → ℝ) q (mu.restrict Omega) ≤ Φ u} := by
   refine IsSeqClosed.isClosed fun v u hv hvu => ?_
   have hvalue : Tendsto (fun k => W1p.value (v k)) atTop (𝓝 (W1p.value u)) := by
-    simpa only [W1p.valueL_apply, Function.comp_def] using
-      ((map_continuous (W1p.valueL (mu := mu) (Omega := Omega) (p := p))).tendsto u).comp hvu
+    simpa only [Function.comp_def] using
+      ((map_continuous (W1p.value (mu := mu) (Omega := Omega) (p := p))).tendsto u).comp hvu
   obtain ⟨ns, hns, hae⟩ :=
     (tendstoInMeasure_of_tendsto_Lp hvalue).exists_seq_tendsto_ae
   calc eLpNorm (W1p.value u : E → ℝ) q (mu.restrict Omega)
@@ -263,11 +263,11 @@ theorem W1p.eLpNorm_value_le_mul_rpow_mul_rpow_of_forall_testFunction {q : ENNRe
   have hΦ : Continuous fun u : W1p mu Omega p =>
       (C : ℝ≥0∞) * ‖W1p.value u‖ₑ ^ a * ‖W1p.gradient u‖ₑ ^ b := by
     have hv : Continuous fun u : W1p mu Omega p => ‖W1p.value u‖ₑ ^ a := by
-      simpa only [W1p.valueL_apply, Function.comp_def] using ENNReal.continuous_rpow_const.comp
-        (W1p.valueL (mu := mu) (Omega := Omega) (p := p)).continuous.eNorm
+      simpa only [Function.comp_def] using ENNReal.continuous_rpow_const.comp
+        (W1p.value (mu := mu) (Omega := Omega) (p := p)).continuous.eNorm
     have hg : Continuous fun u : W1p mu Omega p => ‖W1p.gradient u‖ₑ ^ b := by
-      simpa only [W1p.gradientL_apply, Function.comp_def] using ENNReal.continuous_rpow_const.comp
-        (W1p.gradientL (mu := mu) (Omega := Omega) (p := p)).continuous.eNorm
+      simpa only [Function.comp_def] using ENNReal.continuous_rpow_const.comp
+        (W1p.gradient (mu := mu) (Omega := Omega) (p := p)).continuous.eNorm
     exact ((ENNReal.continuous_const_mul ENNReal.coe_ne_top).comp hv).ennreal_mul hg
       (fun _ => .inr (ENNReal.rpow_ne_top_of_nonneg hb eNorm_ne_top))
       (fun _ => .inr (ENNReal.mul_ne_top ENNReal.coe_ne_top
@@ -568,7 +568,8 @@ theorem W1p.memLp_value_of_mem_w1p0Submodule (hpstar : pstar ≠ ∞)
     (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹)
     {u : W1p mu Omega p} (hu : u ∈ w1p0Submodule mu Omega p) :
     MemLp (W1p.value u : E → ℝ) pstar (mu.restrict Omega) :=
-  lt_of_le_of_lt (W1p.eLpNorm_value_le_mul_enorm_gradient hpstar hexp hu) (by finiteness)
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (one_le_of_inv_add_eq_inv hexp)).ne').2 <|
+    lt_of_le_of_lt (W1p.eLpNorm_value_le_mul_enorm_gradient hpstar hexp hu) (by finiteness)
 
 /-- The `p⋆`-integrability of an element of `W^{1,p}_0(Ω)`, packaged for the subtype. -/
 theorem W1p0.memLp_value (hpstar : pstar ≠ ∞)
@@ -589,14 +590,14 @@ private def W1p0.toLpₗ {r : ℝ≥0∞}
     refine MemLp.toLp_congr _ _ ?_
     have hvalue : W1p.value ((u : W1p mu Omega p) + (v : W1p mu Omega p)) =
         W1p.value (u : W1p mu Omega p) + W1p.value (v : W1p mu Omega p) := by
-      simp only [← W1p.valueL_apply, map_add]
+      simp only [map_add]
     simp only [Submodule.coe_add, hvalue]
     exact Lp.coeFn_add _ _
   map_smul' c u := by
     rw [← MemLp.toLp_const_smul]
     refine MemLp.toLp_congr _ _ ?_
     have hvalue : W1p.value (c • (u : W1p mu Omega p)) = c • W1p.value (u : W1p mu Omega p) := by
-      simp only [← W1p.valueL_apply, map_smul]
+      simp only [map_smul]
     simp only [RingHom.id_apply, Submodule.coe_smul, hvalue]
     exact Lp.coeFn_smul _ _
 
@@ -614,7 +615,9 @@ def W1p0.toLpL {r : ℝ≥0∞} [Fact (1 ≤ r)] {C : ℝ≥0}
       eLpNorm (W1p.value (u : W1p mu Omega p) : E → ℝ) r (mu.restrict Omega) ≤
         C * ‖(u : W1p mu Omega p)‖ₑ) :
     W1p0 mu Omega p →L[ℝ] Lp ℝ r (mu.restrict Omega) :=
-  (W1p0.toLpₗ fun u => memLp_iff.2 ((h u).trans_lt (by finiteness))).mkContinuous C fun u => by
+  (W1p0.toLpₗ fun u => (memLp_iff_eLpNorm_of_ne_zero
+      (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne').2
+        ((h u).trans_lt (by finiteness))).mkContinuous C fun u => by
     rw [W1p0.toLpₗ_apply, Lp.norm_toLp]
     simpa only [ENNReal.toReal_mul, ENNReal.coe_toReal, toReal_eNorm, Submodule.norm_coe] using
       ENNReal.toReal_mono (by finiteness) (h u)
@@ -763,7 +766,8 @@ theorem W1p.memLp_value_of_mem_w1p0Submodule_of_mem_Icc (hpstar : pstar ≠ ∞)
     (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) {q : ℝ≥0∞} (hq : q ∈ Icc p pstar)
     {u : W1p (volume : Measure E) Omega p} (hu : u ∈ w1p0Submodule volume Omega p) :
     MemLp (W1p.value u : E → ℝ) q (volume.restrict Omega) :=
-  lt_of_le_of_lt (W1p.eLpNorm_value_le_max_mul_enorm hpstar hexp hq hu) (by finiteness)
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le ((Fact.out : 1 ≤ p).trans hq.1)).ne').2 <|
+    lt_of_le_of_lt (W1p.eLpNorm_value_le_max_mul_enorm hpstar hexp hq hu) (by finiteness)
 
 /-- **The Sobolev embedding `W^{1,p}_0(Ω) → L^q(Ω)`** for the Lebesgue measure and
 `p ≤ q ≤ p⋆`, where `1 ≤ p` and the Sobolev conjugate `p⋆ < ∞` satisfies `1/p⋆ + 1/n = 1/p`, as a

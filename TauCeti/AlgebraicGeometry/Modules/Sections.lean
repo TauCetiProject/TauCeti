@@ -32,8 +32,10 @@ preimage as modules over the base ring.
 The sections of a sheaf of modules on a scheme over `R` are thus `R`-modules, and the restriction
 maps are `R`-linear: this is the presheaf of `R`-modules
 `(Scheme.Modules.sectionsBasePresheafFunctor R).obj M`. Its underlying presheaf of abelian groups
-is the presheaf of sections (`Scheme.Modules.sectionsBasePresheafCompForget₂Iso`), and
-multiplication by `r : R` on it is induced by multiplication by the global function `r`
+is the presheaf of sections (`Scheme.Modules.sectionsBasePresheafCompForget₂Iso`), its top
+component is the module of global sections
+(`Scheme.Modules.globalSectionsLinearEquivSectionsBaseTop`), and multiplication by `r : R` on
+it is induced by multiplication by the global function `r`
 (`Scheme.Modules.sectionsBasePresheafFunctor_map_globalSectionsSmul`).
 
 For a family of opens `V i` covering `W`, restriction to the cover
@@ -42,7 +44,9 @@ containing the pairwise intersections (`Scheme.Modules.sectionsDiffPiBaseLinear`
 By the sheaf condition the first is injective and its image is the kernel of the second
 (`Scheme.Modules.sectionsRestrictPiBaseLinear_injective`,
 `Scheme.Modules.exact_sectionsRestrictPiBaseLinear`). In particular, sections are determined by
-their restrictions to affine opens (`Scheme.Modules.sections_ext_of_isAffineOpen`).
+their restrictions to affine opens (`Scheme.Modules.sections_ext_of_isAffineOpen`), and even to
+the affine opens contained in a member of a given open cover
+(`Scheme.Modules.sections_ext_of_iSup_eq_top`).
 
 Compatible families of sections of `M` are its global sections (`Scheme.Modules.sectionsEquivTop`),
 and so are the morphisms `𝒪_X ⟶ M` out of the structure sheaf (`Scheme.Modules.unitHomEquivTop`).
@@ -264,6 +268,34 @@ lemma isSheaf_sectionsBasePresheafFunctor_obj (M : X.Modules) :
   rw [Presheaf.isSheaf_iff_isSheaf_comp _ _ (forget₂ (ModuleCat.{u} R) Ab)]
   exact (Presheaf.isSheaf_of_iso_iff (sectionsBasePresheafCompForget₂Iso R M)).2 M.isSheaf
 
+/-- The global sections of `M`, with `R` acting through `Scheme.Modules.baseRingToGlobalSections`,
+are the top component of the presheaf of `R`-modules of sections: the carriers are equal and the
+two actions of `R` agree
+(`Scheme.Modules.base_smul_globalSections_eq_baseRingToStructurePresheaf_smul`). -/
+def globalSectionsLinearEquivSectionsBaseTop (M : X.Modules) :
+    Γ(M, ⊤) ≃ₗ[R] ((sectionsBasePresheafFunctor R).obj M).obj (op ⊤) where
+  toFun := id
+  invFun := id
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+  map_smul' r s := base_smul_globalSections_eq_baseRingToStructurePresheaf_smul R X M r s
+
+/-- The identification of global sections with the top sections of the presheaf of `R`-modules
+is the identity on sections. -/
+@[simp]
+lemma globalSectionsLinearEquivSectionsBaseTop_apply (M : X.Modules) (s : Γ(M, ⊤)) :
+    globalSectionsLinearEquivSectionsBaseTop R M s = s :=
+  (rfl)
+
+/-- The inverse identification of the top sections of the presheaf of `R`-modules with global
+sections is the identity on sections. -/
+@[simp]
+lemma globalSectionsLinearEquivSectionsBaseTop_symm_apply (M : X.Modules)
+    (s : ((sectionsBasePresheafFunctor R).obj M).obj (op ⊤)) :
+    (globalSectionsLinearEquivSectionsBaseTop R M).symm s = s :=
+  (rfl)
+
 /-- The identification `sectionsBasePresheafCompForget₂Iso` is natural in the sheaf of modules. -/
 @[reassoc]
 lemma sectionsBasePresheafCompForget₂Iso_hom_naturality {M N : X.Modules} (f : M ⟶ N) :
@@ -453,18 +485,31 @@ lemma section_ext_of_isEmpty {M : X.Modules} {U : X.Opens} [hU : IsEmpty U]
   intro x hx
   exact (hU.false ⟨x, hx⟩).elim
 
+/-- For an open cover `U` of `X`, sections of an `𝒪_X`-module over `W` agree if their
+restrictions agree on every affine open `V ≤ W` contained in a member of the cover. -/
+theorem sections_ext_of_iSup_eq_top {ι : Type*} {U : ι → X.Opens} (hU : ⨆ i, U i = ⊤)
+    {M : X.Modules} {W : X.Opens} {s t : Γ(M, W)}
+    (hst : ∀ (V : X.Opens), IsAffineOpen V → ∀ i, V ≤ U i → ∀ hVW : V ≤ W,
+      M.presheaf.map (homOfLE hVW).op s = M.presheaf.map (homOfLE hVW).op t) :
+    s = t :=
+  TopCat.Sheaf.eq_of_locally_eq' (⟨M.presheaf, M.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat X)
+    (fun V : {V : X.Opens // IsAffineOpen V ∧ (∃ i, V ≤ U i) ∧ V ≤ W} ↦ V.val) W
+    (fun V ↦ homOfLE V.property.2.2)
+    (fun x hx ↦ by
+      obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.1 (hU.ge (Set.mem_univ x))
+      obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVW⟩ :=
+        X.isBasis_affineOpens.exists_subset_of_mem_open
+          (TopologicalSpace.Opens.mem_inf.2 ⟨hx, hi⟩) (W ⊓ U i).is_open'
+      exact TopologicalSpace.Opens.mem_iSup.2
+        ⟨⟨V, hV, ⟨i, hVW.trans inf_le_right⟩, hVW.trans inf_le_left⟩, hxV⟩)
+    s t fun ⟨V, hV, ⟨i, hVi⟩, hVW⟩ ↦ hst V hV i hVi hVW
+
 /-- Sections of an `𝒪_X`-module over `V` agree if their restrictions to all affine opens contained
 in `V` agree. -/
 lemma sections_ext_of_isAffineOpen {M : X.Modules} {V : X.Opens} {s t : Γ(M, V)}
     (h : ∀ (U : X.Opens), IsAffineOpen U → ∀ hUV : U ≤ V,
       M.presheaf.map (homOfLE hUV).op s = M.presheaf.map (homOfLE hUV).op t) : s = t :=
-  TopCat.Sheaf.eq_of_locally_eq' (⟨M.presheaf, M.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat X)
-    (fun U : {U : X.affineOpens // U.val ≤ V} ↦ U.val.val) V (fun U ↦ homOfLE U.property)
-    (fun x hx ↦ by
-      obtain ⟨_, ⟨U, hU, rfl⟩, hxU, hUV⟩ :=
-        X.isBasis_affineOpens.exists_subset_of_mem_open hx V.is_open'
-      exact TopologicalSpace.Opens.mem_iSup.2 ⟨⟨⟨U, hU⟩, hUV⟩, hxU⟩)
-    s t fun U ↦ h _ U.val.property U.property
+  sections_ext_of_iSup_eq_top (U := fun _ : Unit ↦ ⊤) iSup_const fun U hU _ _ hUV ↦ h U hU hUV
 
 /-- A morphism of `𝒪_X`-modules on an irreducible scheme which is injective on sections over every
 open contained in a neighbourhood `U` of the generic point is a monomorphism, provided the
@@ -509,6 +554,19 @@ theorem Hom.exists_app_eq_of_mem_span {F M : X.Modules} (φ : F ⟶ M) {V : X.Op
   (Submodule.span_le (p := LinearMap.range (φ.val.app (op V)).hom)).mpr hs hy
 
 end Span
+
+section EqToHom
+
+variable {X : Scheme.{u}}
+
+/-- Transporting a section along an equality of `𝒪_X`-modules and back is the identity. -/
+@[simp]
+lemma eqToHom_app_eqToHom_symm_app {M N : X.Modules} (h : M = N) (U : X.Opens) (y : Γ(N, U)) :
+    (eqToHom h).app U ((eqToHom h.symm).app U y) = y := by
+  subst h
+  rfl
+
+end EqToHom
 
 section UnitHom
 
@@ -564,6 +622,11 @@ lemma unitHomEquivTop_apply (f : SheafOfModules.unit X.ringCatSheaf ⟶ M) :
     M.unitHomEquivTop f = f.val.app (op ⊤) (1 : X.ringCatSheaf.obj.obj (op ⊤)) :=
   (rfl)
 
+/-- `unitHomEquivTop` is Mathlib's `unitHomEquiv` followed by `sectionsEquivTop`. -/
+lemma unitHomEquivTop_eq_sectionsEquivTop (f : SheafOfModules.unit X.ringCatSheaf ⟶ M) :
+    M.unitHomEquivTop f = M.sectionsEquivTop (M.unitHomEquiv f) :=
+  (rfl)
+
 /-- The zero morphism out of the structure sheaf corresponds to the zero global section. -/
 -- Keep the source in `X.Modules` so zero-morphism synthesis uses its abelian structure,
 -- rather than trying to infer it on the underlying sheaf-of-modules wrapper.
@@ -582,6 +645,17 @@ section. -/
 lemma unitHomEquivTop_comp {N : X.Modules} (f : SheafOfModules.unit X.ringCatSheaf ⟶ M)
     (p : M ⟶ N) : N.unitHomEquivTop (f ≫ p) = p.app ⊤ (M.unitHomEquivTop f) :=
   (rfl)
+
+variable {M} in
+/-- If a map of module sheaves is surjective on global sections, every morphism from the
+structure sheaf to its target lifts through it. -/
+theorem exists_unitHom_comp_eq_of_surjective_app_top
+    {N : X.Modules} {p : M ⟶ N}
+    (h : Function.Surjective (p.app ⊤)) (u : SheafOfModules.unit X.ringCatSheaf ⟶ N) :
+    ∃ t : SheafOfModules.unit X.ringCatSheaf ⟶ M, t ≫ p = u := by
+  obtain ⟨s, hs⟩ := h (N.unitHomEquivTop u)
+  refine ⟨M.unitHomEquivTop.symm s, N.unitHomEquivTop.injective ?_⟩
+  rwa [unitHomEquivTop_comp, Equiv.apply_symm_apply]
 
 end UnitHom
 

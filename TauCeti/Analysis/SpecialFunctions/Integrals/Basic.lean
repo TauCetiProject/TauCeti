@@ -20,6 +20,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 import TauCeti.Analysis.Calculus.Deriv.Complex
 import TauCeti.Analysis.Contour.LogDerivFTC
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.LevelSet
@@ -35,11 +36,14 @@ Interval integrals of elementary functions in closed form or as series, continui
 ## Main declarations
 
 * `TauCeti.integral_div_pow`: `∫ s in 0..c, (s / c)^m = c / (m + 1)` for every real `c`.
+* `TauCeti.integral_mul_sub_add`: the affine function `x ↦ K (x - a) + D` integrates to
+  `K (b - a)² / 2 + D (b - a)` over `[a, b]`.
 
 * `TauCeti.intervalIntegrable_sub_const_rpow`: the weight `(x - c)^r` is interval integrable on
   every interval, for `r > -1`;
 * `TauCeti.integral_sub_const_rpow`: `∫ x in a..b, (x - a)^r = (b - a)^(r + 1) / (r + 1)` for
-  `r > -1`;
+  `r > -1`, and its square-root case `TauCeti.integral_sqrt_sub_const`:
+  `∫ x in a..b, √(x - a) = (2 / 3) (b - a)^(3/2)`;
 * `TauCeti.intervalIntegrable_sub_rpow`, `TauCeti.integral_sub_rpow`:
   `∫ x in a..b, (b - x)^r = (b - a)^(r + 1) / (r + 1)` for `r > -1`.
 * `TauCeti.integral_abs_sub_rpow_of_le`: for `r > -1` and `a ≤ c ≤ b`,
@@ -55,6 +59,9 @@ Interval integrals of elementary functions in closed form or as series, continui
 * `TauCeti.integral_lt_abs_inv_sq`: `∫ t in {t | T < |t|}, (t²)⁻¹ = 2 / T` for `T ≥ 0`.
 * `TauCeti.integral_inv_add_abs`: `∫ t in -T..T, (σ + |t|)⁻¹ = 2 log (1 + T / σ)` for `T ≥ 0`
   and `0 ∉ [[σ, σ + T]]`.
+* `TauCeti.intervalIntegrable_inv_add_abs_sub`, `TauCeti.integral_inv_add_abs_sub`:
+  `∫ t in a..b, (r + |t - z|)⁻¹ = log ((r + (z - a)) / r) + log ((r + (b - z)) / r)` for `r > 0`
+  and `a ≤ z ≤ b`.
 * `TauCeti.norm_integral_le_of_ae_norm_le_mul_sub_rpow`: an integral over `[0, t' - h]` of a
   function bounded by `A h (t' - s)^((α - 4)/2)` is at most `2 / (2 - α) A h^(α/2)` for `α < 2`.
 * `TauCeti.integrable_one_div_sqrt_one_sub_sq` and `TauCeti.integral_one_div_sqrt_one_sub_sq`:
@@ -76,10 +83,9 @@ Interval integrals of elementary functions in closed form or as series, continui
 * `TauCeti.integral_inv_linear_mul_eq_log_sub`:
   `∫ t in a₀..b₀, (z₀ + t * d)⁻¹ * d = log (u * (z₀ + b₀ * d)) - log (u * (z₀ + a₀ * d))`
   when `u * (z₀ + t * d) ∈ Complex.slitPlane` on `uIcc a₀ b₀`.
-* `TauCeti.integral_cexp_intCast_mul_mul_I`: `∫ θ in -π..π, exp (k θ i)` is `2π` for
-  integer `k = 0` and `0` otherwise, the orthogonality of the Fourier characters on `[-π, π]`.
 * `TauCeti.integral_cexp_intCast_mul_mul_I_arc`: `∫_α^{2π−α} e^{imθ} dθ = −2 sin(mα) / m` for
-  `m ≠ 0`.
+  `m ≠ 0`; the full period `[-π, π]` is `TauCeti.integral_cexp_intCast_mul_mul_I`, in
+  `TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter`.
 * `TauCeti.inv_mul_integral_cexp_intCast_mul_mul_I_arc`,
   `TauCeti.inv_mul_integral_cexp_zero_mul_mul_I_arc`:
   the normalised arc integral `(2π)⁻¹ ∫_α^{2π−α} e^{imθ} dθ` is
@@ -149,6 +155,25 @@ theorem integral_sub_const_rpow {r : ℝ} (hr : -1 < r) (a b : ℝ) :
     ∫ x in a..b, (x - a) ^ r = (b - a) ^ (r + 1) / (r + 1) := by
   rw [intervalIntegral.integral_comp_sub_right (fun x => x ^ r), sub_self,
     integral_rpow (Or.inl hr), Real.zero_rpow (by linarith : r + 1 ≠ 0), sub_zero]
+
+/-- `∫ x in a..b, √(x - a) = (2 / 3) (b - a)^(3/2)`, the case `r = 1 / 2` of
+`TauCeti.integral_sub_const_rpow`. -/
+theorem integral_sqrt_sub_const (a b : ℝ) :
+    ∫ x in a..b, √(x - a) = 2 / 3 * (b - a) ^ (3 / 2 : ℝ) := by
+  simp_rw [Real.sqrt_eq_rpow]
+  rw [integral_sub_const_rpow (by norm_num) a b]
+  norm_num
+  ring
+
+/-- `∫ x in a..b, (K * (x - a) + D) = K * (b - a)^2 / 2 + D * (b - a)`. -/
+theorem integral_mul_sub_add (K D a b : ℝ) :
+    ∫ x in a..b, (K * (x - a) + D) = K * (b - a) ^ 2 / 2 + D * (b - a) := by
+  rw [intervalIntegral.integral_add
+      ((by fun_prop : Continuous fun x : ℝ ↦ K * (x - a)).intervalIntegrable _ _)
+      intervalIntegrable_const,
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_comp_sub_right (fun x ↦ x),
+    integral_id, intervalIntegral.integral_const, smul_eq_mul]
+  ring
 
 /-- The weight `(b - x)^r`, singular at `x = b`, is interval integrable between `a` and `b` for
 `r > -1`. -/
@@ -523,6 +548,39 @@ theorem norm_integral_le_of_exp_terminal_bound {E : Type*} [NormedAddCommGroup E
     simpa only [sub_sub_cancel] using hbound (T - t) ⟨sub_nonneg.2 ht.2, sub_le_self _ ht.1⟩
   simpa only [intervalIntegral.integral_comp_sub_left, sub_self, sub_zero] using hb
 
+
+open MeasureTheory Set in
+/-- On an interval of nonnegative length `L`, an almost-everywhere bound by a nonnegative
+multiple of the two endpoint exponentials gives an integral bound of that multiple times
+`2 / scale` at positive `scale`. -/
+theorem integral_le_of_le_mul_add_exp {f : ℝ → ℝ} {L scale K : ℝ}
+    (hL : 0 ≤ L) (hscale : 0 < scale) (hK : 0 ≤ K) (hf : IntervalIntegrable f volume 0 L)
+    (hbound : f ≤ᵐ[volume.restrict (Icc 0 L)]
+      fun t ↦ K * (Real.exp (-scale * t) + Real.exp (-scale * (L - t)))) :
+    (∫ t in (0 : ℝ)..L, f t) ≤ K * (2 / scale) := by
+  have hA : Continuous (fun t : ℝ ↦ Real.exp (-scale * t)) := by fun_prop
+  have hB : Continuous (fun t : ℝ ↦ Real.exp (-scale * (L - t))) := by fun_prop
+  have hreflect : (∫ t : ℝ in 0..L, Real.exp (-scale * (L - t))) =
+      ∫ t : ℝ in 0..L, Real.exp (-scale * t) := by
+    rw [intervalIntegral.integral_comp_sub_left (fun t ↦ Real.exp (-scale * t)) L]
+    simp only [sub_self, sub_zero]
+  calc
+    (∫ t in (0 : ℝ)..L, f t) ≤
+        ∫ t in (0 : ℝ)..L,
+          K * (Real.exp (-scale * t) + Real.exp (-scale * (L - t))) :=
+      intervalIntegral.integral_mono_ae_restrict hL hf
+        (((hA.add hB).const_mul K).intervalIntegrable 0 L) hbound
+    _ = K * (2 * ∫ t : ℝ in 0..L, Real.exp (-scale * t)) := by
+      rw [intervalIntegral.integral_const_mul,
+        intervalIntegral.integral_add (hA.intervalIntegrable 0 L) (hB.intervalIntegrable 0 L),
+        hreflect, ← two_mul]
+    _ ≤ K * (2 / scale) := by
+      have hExp : (∫ t : ℝ in 0..L, Real.exp (-scale * t)) ≤ 1 / scale := by
+        simpa only [neg_mul] using TauCeti.integral_exp_neg_mul_le hscale L
+      have htwo : (0 : ℝ) ≤ 2 := by norm_num
+      exact mul_le_mul_of_nonneg_left
+        (by simpa only [mul_one_div] using mul_le_mul_of_nonneg_left hExp htwo) hK
+
 /-- The integral of `σ ↦ 1 / (σ (1 + C σ))` between limits `s` and `t` such that `σ (1 + C σ)`
 does not vanish on `[[s, t]]`: an antiderivative is `σ ↦ log (σ / (1 + C σ))` (recall that
 `Real.log x = Real.log |x|`). -/
@@ -537,23 +595,6 @@ theorem integral_inv_mul_one_add_mul {s t C : ℝ}
       (div_ne_zero h1 h2)
     exact this.congr_deriv (by simp only [Pi.div_apply]; field_simp; ring)
   · exact ContinuousOn.intervalIntegrable (ContinuousOn.inv₀ (by fun_prop) h)
-
-/-- The integral of the Fourier character `θ ↦ exp (k θ i)` over `[-π, π]`, for an integer `k`: it
-is `2π` when `k = 0`, and vanishes otherwise because `exp (k θ i)` has period `2π`. -/
-theorem integral_cexp_intCast_mul_mul_I (k : ℤ) :
-    ∫ θ in -Real.pi..Real.pi, Complex.exp (k * θ * Complex.I) =
-      if k = 0 then 2 * (Real.pi : ℂ) else 0 := by
-  rcases eq_or_ne k 0 with rfl | hk
-  · simp only [Int.cast_zero, zero_mul, Complex.exp_zero, intervalIntegral.integral_const,
-      sub_neg_eq_add, Complex.real_smul, mul_one, ↓reduceIte]
-    push_cast
-    ring
-  · have hc : (k : ℂ) * Complex.I ≠ 0 := mul_ne_zero (Int.cast_ne_zero.mpr hk) Complex.I_ne_zero
-    have hper : Complex.exp (k * Complex.I * Real.pi) =
-        Complex.exp (k * Complex.I * ((-Real.pi : ℝ) : ℂ)) :=
-      Complex.exp_eq_exp_iff_exists_int.mpr ⟨k, by push_cast; ring⟩
-    simp_rw [mul_right_comm _ _ Complex.I]
-    rw [integral_exp_mul_complex hc, ite_eq_right hk, hper, sub_self, zero_div]
 
 open Complex in
 open scoped Real in
@@ -612,8 +653,7 @@ theorem setIntegral_Ioc_eq_intervalIntegral_arc {E : Type*} [NormedAddCommGroup 
     [NormedSpace ℝ E] {α : ℝ} (hα : α ∈ Icc 0 π) {f g : ℝ → E}
     (hf : ∀ θ, Real.cos θ ≠ Real.cos α → f θ = if Real.cos θ < Real.cos α then g θ else 0) :
     ∫ θ in Ioc 0 (2 * π), f θ = ∫ θ in α..2 * π - α, g θ := by
-  have hae : ∀ᵐ θ : ℝ, Real.cos θ ≠ Real.cos α :=
-    MeasureTheory.measure_eq_zero_iff_ae_notMem.1 (Real.volume_setOf_cos_eq (Real.cos α))
+  have hae : ∀ᵐ θ : ℝ, Real.cos θ ≠ Real.cos α := Real.ae_cos_ne (Real.cos α)
   have hsub : Ioo α (2 * π - α) ⊆ Ioc 0 (2 * π) := fun x hx =>
     ⟨by linarith [hα.1, hx.1], by linarith [hα.1, hx.2]⟩
   rw [MeasureTheory.setIntegral_congr_ae measurableSet_Ioc (g := (Ioo α (2 * π - α)).indicator g)
@@ -939,6 +979,37 @@ theorem integral_inv_add_abs {σ T : ℝ} (hσ : (0 : ℝ) ∉ uIcc σ (σ + T))
     (hc.intervalIntegrable.mono_set (uIcc_subset_uIcc left_mem_uIcc h0))
     (hc.intervalIntegrable.mono_set (uIcc_subset_uIcc h0 right_mem_uIcc)), hneg, hpos]
   ring
+
+/-- For `r > 0` the function `t ↦ (r + |t - z|)⁻¹` is interval integrable on every interval. -/
+theorem intervalIntegrable_inv_add_abs_sub {r : ℝ} (hr : 0 < r) (z a b : ℝ) :
+    IntervalIntegrable (fun t ↦ (r + |t - z|)⁻¹) MeasureTheory.volume a b :=
+  (Continuous.inv₀ (by fun_prop) fun t ↦ by positivity).intervalIntegrable _ _
+
+open Set in
+/-- For `r > 0` and `a ≤ z ≤ b`, the integral of `(r + |t - z|)⁻¹` over `[a, b]`, split at `z`,
+is `log ((r + (z - a)) / r) + log ((r + (b - z)) / r)`. -/
+theorem integral_inv_add_abs_sub {r z a b : ℝ} (hr : 0 < r) (ha : a ≤ z) (hb : z ≤ b) :
+    ∫ t in a..b, (r + |t - z|)⁻¹ =
+      Real.log ((r + (z - a)) / r) + Real.log ((r + (b - z)) / r) := by
+  have hi := intervalIntegrable_inv_add_abs_sub hr z
+  rw [← intervalIntegral.integral_add_adjacent_intervals (b := z) (hi a z) (hi z b)]
+  -- Below `z` the integrand is `(r + (z - t))⁻¹`, above it `(r + (t - z))⁻¹`; substituting
+  -- `s = r + (z - t)`, respectively `s = r + (t - z)`, gives integrals of `s⁻¹`.
+  have h₁ : ∫ t in a..z, (r + |t - z|)⁻¹ = ∫ s in r..r + (z - a), s⁻¹ := by
+    rw [intervalIntegral.integral_congr (g := fun t ↦ (r + (z - t))⁻¹) fun t ht ↦ by
+      rw [uIcc_of_le ha] at ht
+      simp [abs_of_nonpos (sub_nonpos.2 ht.2)]]
+    rw [intervalIntegral.integral_comp_sub_left (fun s ↦ (r + s)⁻¹),
+      intervalIntegral.integral_comp_add_left (fun s ↦ s⁻¹)]
+    simp
+  have h₂ : ∫ t in z..b, (r + |t - z|)⁻¹ = ∫ s in r..r + (b - z), s⁻¹ := by
+    rw [intervalIntegral.integral_congr (g := fun t ↦ (r + (t - z))⁻¹) fun t ht ↦ by
+      rw [uIcc_of_le hb] at ht
+      simp [abs_of_nonneg (sub_nonneg.2 ht.1)]]
+    rw [intervalIntegral.integral_comp_sub_right (fun s ↦ (r + s)⁻¹),
+      intervalIntegral.integral_comp_add_left (fun s ↦ s⁻¹)]
+    simp
+  rw [h₁, h₂, integral_inv_of_pos hr (by linarith), integral_inv_of_pos hr (by linarith)]
 
 open Real Set in
 /-- The integral of `(t - c)⁻¹` over any interval avoiding `c` is `log |b - c| - log |a - c|`. -/

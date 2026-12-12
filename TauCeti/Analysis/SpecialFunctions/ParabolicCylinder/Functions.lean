@@ -36,7 +36,11 @@ function is `D_ν(z) = U(−ν − ½, z)` (DLMF 12.2.5).
   `TauCeti.parabolicCylinderV_zero_right`, `TauCeti.deriv_parabolicCylinderV_zero_right`: the
   initial values DLMF 12.2.6–12.2.9, for every `a`, with Mathlib's totalized Gamma function;
 * `TauCeti.parabolicCylinderU_neg_one_half`, `TauCeti.parabolicCylinderU_neg_three_halves`:
-  `U(−½, z) = e^{−z²/4}` and `U(−3/2, z) = z e^{−z²/4}`.
+  `U(−½, z) = e^{−z²/4}` and `U(−3/2, z) = z e^{−z²/4}`;
+* `TauCeti.parabolicCylinderU_neg_natCast_sub_one_half_neg_right`,
+  `TauCeti.parabolicCylinderV_natCast_add_one_half_neg_right`: the parities
+  `U(−n − ½, −z) = (−1)ⁿ U(−n − ½, z)` and `V(n + ½, −z) = (−1)ⁿ V(n + ½, z)` (DLMF 12.2.13,
+  12.2.14).
 
 ## References
 
@@ -293,5 +297,39 @@ theorem parabolicCylinderU_neg_three_halves (z : ℂ) :
     parabolicCylinderOdd_neg_three_halves]
   field_simp
   ring
+
+/-! ### Parity at special parameters -/
+
+/-- **DLMF 12.2.13**: at the Hermite parameters `a = −n − ½`, `n : ℕ`, Weber's function has the
+parity of `n`: `U(−n − ½, −z) = (−1)ⁿ U(−n − ½, z)`. -/
+theorem parabolicCylinderU_neg_natCast_sub_one_half_neg_right (n : ℕ) (z : ℂ) :
+    parabolicCylinderU (-n - 1 / 2) (-z) = (-1) ^ n * parabolicCylinderU (-n - 1 / 2) z := by
+  rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
+  · have h : (1 / 4 : ℂ) + (-((2 * m : ℕ) : ℂ) - 1 / 2) / 2 = -(m : ℂ) := by push_cast; ring
+    simp only [parabolicCylinderU_def, h, Gamma_neg_nat_eq_zero, inv_zero, mul_zero, zero_mul,
+      sub_zero, parabolicCylinderEven_neg_right,
+      Even.neg_one_pow ⟨m, two_mul m⟩, one_mul]
+  · have h : (3 / 4 : ℂ) + (-((2 * m + 1 : ℕ) : ℂ) - 1 / 2) / 2 = -(m : ℂ) := by
+      push_cast; ring
+    simp only [parabolicCylinderU_def, h, Gamma_neg_nat_eq_zero, inv_zero, mul_zero, zero_mul,
+      zero_sub, parabolicCylinderOdd_neg_right]
+    rw [Odd.neg_one_pow ⟨m, rfl⟩]
+    ring
+
+/-- **DLMF 12.2.14**: at the parameters `a = n + ½`, `n : ℕ`, the second function has the parity
+of `n`: `V(n + ½, −z) = (−1)ⁿ V(n + ½, z)`. -/
+theorem parabolicCylinderV_natCast_add_one_half_neg_right (n : ℕ) (z : ℂ) :
+    parabolicCylinderV (n + 1 / 2) (-z) = (-1) ^ n * parabolicCylinderV (n + 1 / 2) z := by
+  rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
+  · have h : (1 / 4 : ℂ) - (((2 * m : ℕ) : ℂ) + 1 / 2) / 2 = -(m : ℂ) := by push_cast; ring
+    simp only [parabolicCylinderV_def, h, Gamma_neg_nat_eq_zero, inv_zero, zero_pow two_ne_zero,
+      mul_zero, zero_mul, add_zero, parabolicCylinderEven_neg_right,
+      Even.neg_one_pow ⟨m, two_mul m⟩, one_mul]
+  · have h : (3 / 4 : ℂ) - (((2 * m + 1 : ℕ) : ℂ) + 1 / 2) / 2 = -(m : ℂ) := by
+      push_cast; ring
+    simp only [parabolicCylinderV_def, h, Gamma_neg_nat_eq_zero, inv_zero, zero_pow two_ne_zero,
+      mul_zero, zero_mul, zero_add, parabolicCylinderOdd_neg_right]
+    rw [Odd.neg_one_pow ⟨m, rfl⟩]
+    ring
 
 end TauCeti

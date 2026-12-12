@@ -65,6 +65,10 @@ of a principal connection into the curvature of the induced connection.
 * `TauCeti.smul_fundamentalLinearMap`: equivariance of the infinitesimal action under `Ad`.
 * `TauCeti.mvfderiv_smul_apply_eq_smul_add_fundamentalLinearMap`: the Leibniz rule for
   `y ↦ g y • u y`.
+* `TauCeti.fundamentalLinearMap_mfderiv_apply`: along a map `φ` through the identity, `dφ v` acts
+  on `u` by the derivative of `y ↦ φ y • u`.
+* `MonoidHom.fundamentalLinearMap_groupLieAlgebraMap`: for an action through a homomorphism
+  `φ : K →* G`, `ξ ∈ Lie(K)` acts as `dφ ξ ∈ Lie(G)` does.
 * `ContMDiffOn.fundamentalLinearMap_apply`: on a finite-dimensional `V`, the infinitesimal action
   `(ξ y)_V (u y)` is `C^n` in `y` when `ξ` and `u` are.
 * `MDifferentiableAt.fundamentalLinearMap_apply`, `TauCeti.mvfderiv_fundamentalLinearMap_apply`: it
@@ -182,6 +186,31 @@ theorem mvfderiv_smul_apply_eq_smul_add_fundamentalLinearMap [ContMDiffMul I 1 G
   rw [hgroup, mvfderiv_smul_left, mvfderiv_smul_left,
     ← fundamentalLinearMap_apply_eq_fundamentalVectorField, NormedSpace.fromTangentSpace_apply,
     ← mvfderiv_apply_eq_mfderiv_apply, smul_add, add_comm]
+
+/-- **The infinitesimal action along a map through the identity.** If `φ : M → G` is
+differentiable at `x` with `φ x = 1`, the image `dφ_x v` acts on `u` by the derivative at `x` of
+`y ↦ φ y • u`, by the chain rule for the orbit map of `u`. -/
+theorem fundamentalLinearMap_mfderiv_apply {φ : M → G} {x : M}
+    (hφ : MDifferentiableAt IM I φ x) (hx : φ x = 1) (v : TangentSpace IM x) (u : V) :
+    fundamentalLinearMap I G V (mfderiv IM I φ x v) u = mvfderiv IM (fun y ↦ φ y • u) x v :=
+  (mvfderiv_comp_apply_of_eq x
+    ((ContMDiffSMul.contMDiff_smul_const (I := I) (I' := 𝓘(𝕜, V)) (n := 1) u).mdifferentiableAt
+      one_ne_zero) hφ hx v).symm
+
+/-- **The infinitesimal action through a homomorphism.** Let `K` act linearly on `V` through a
+homomorphism `φ : K →* G` differentiable at the identity, `k • v = φ k • v`. Then `ξ ∈ Lie(K)`
+acts on `V` as its image `dφ ξ ∈ Lie(G)` does: `(dφ ξ)_V = ξ_V`. -/
+theorem _root_.MonoidHom.fundamentalLinearMap_groupLieAlgebraMap {EK HK : Type*}
+    [NormedAddCommGroup EK] [NormedSpace 𝕜 EK] [TopologicalSpace HK]
+    {IK : ModelWithCorners 𝕜 EK HK} {K : Type*} [TopologicalSpace K] [ChartedSpace HK K]
+    [Group K] [DistribMulAction K V] [SMulCommClass K 𝕜 V] [ContMDiffSMul IK 𝓘(𝕜, V) 1 K V]
+    (φ : K →* G) (hφ : MDifferentiableAt IK I φ 1) (hsmul : ∀ (k : K) (v : V), k • v = φ k • v)
+    (ξ : GroupLieAlgebra IK K) :
+    fundamentalLinearMap I G V (φ.groupLieAlgebraMap IK I ξ) = fundamentalLinearMap IK K V ξ := by
+  ext u
+  rw [φ.groupLieAlgebraMap_apply, fundamentalLinearMap_mfderiv_apply hφ (map_one φ),
+    fundamentalLinearMap_apply]
+  simp only [← hsmul]
 
 variable (I G V) in
 /-- The derivatives `d_1(g ↦ g • v)` of the orbit maps, which depend linearly on `v`, hence

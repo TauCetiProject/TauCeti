@@ -25,6 +25,7 @@ properties of multiplication operators transfer.
 * `S_M` is a bounded linear operator on `S₂` with operator norm the essential supremum `‖M‖_∞`.
 * `M ↦ S_M` is a unital algebra homomorphism from `L^∞(μ ⊗ ν)`, injective (indeed isometric):
   `S_{MN} = S_M S_N`, `S_{M + N} = S_M + S_N`, `S_{cM} = c S_M`, `S_1 = id` and `S_0 = 0`.
+  In particular Schur multipliers commute: `S_M S_N = S_N S_M`.
   Since the symbol is a class in `L^∞`, `S_M` depends only on the almost-everywhere class of `M`.
 * For the Hilbert–Schmidt pairing `⟪A, B⟫ = Tr (A† B)`, the adjoint of `S_M` is `S_{star M}`:
   `Tr ((S_M A)† B) = Tr (A† S_{star M} B)`.
@@ -41,6 +42,7 @@ properties of multiplication operators transfer.
 * `TauCeti.schurMultiplierAlgHom`: `M ↦ S_M` as a unital algebra homomorphism, with
   `TauCeti.schurMultiplierOperator_mul`, `TauCeti.schurMultiplierOperator_one` and
   `TauCeti.schurMultiplierOperator_injective`.
+* `TauCeti.commute_schurMultiplierOperator`: Schur multipliers commute, `S_M S_N = S_N S_M`.
 * `TauCeti.trace_adjoint_schurMultiplierOperator_comp`: the adjoint of `S_M` for the Hilbert–Schmidt
   pairing is `S_{star M}`.
 * `TauCeti.SchattenClass.inner_countHilbertBasis_schurMultiplierOperator`: `S_M` acts entrywise on
@@ -198,6 +200,12 @@ theorem schurMultiplierOperator_smul (c : 𝕜) (M : Lp 𝕜 ∞ (μ.prod ν)) :
 theorem schurMultiplierOperator_mul (M N : Lp 𝕜 ∞ (μ.prod ν)) :
     schurMultiplierOperator (M * N) = schurMultiplierOperator M ∘L schurMultiplierOperator N :=
   map_mul (schurMultiplierAlgHom μ ν) M N
+
+/-- **Schur multipliers commute**: `S_M S_N = S_N S_M`, since symbols multiply pointwise. -/
+theorem commute_schurMultiplierOperator (M N : Lp 𝕜 ∞ (μ.prod ν)) :
+    Commute (schurMultiplierOperator M) (schurMultiplierOperator N) := by
+  rw [commute_iff_eq, ContinuousLinearMap.mul_def, ContinuousLinearMap.mul_def,
+    ← schurMultiplierOperator_mul, ← schurMultiplierOperator_mul, mul_comm]
 
 /-- **The adjoint of `S_M` is `S_{star M}`** for the Hilbert–Schmidt pairing, in kernel form:
 `⟪k_{S_M A}, k_B⟫ = ⟪k_A, k_{S_{star M} B}⟫`. -/

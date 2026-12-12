@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.ODE.Wronskian
 import TauCeti.Analysis.SpecialFunctions.Airy.Equation
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
@@ -42,8 +43,12 @@ and `Bi(x) ≥ 3^{−5/6} x / Γ(4/3)` gives `Bi(x) → ∞` as `x → ∞`.
   `rw [Function.iterate_succ_apply', Function.iterate_one]`.
 * `TauCeti.hasDerivAt_deriv_re_of_airy_ode` — Airy's equation for the real restriction of an
   entire solution `w` of `w'' = z w`, and its cases `Real.hasDerivAt_deriv_airyAi`,
-  `Real.hasDerivAt_deriv_airyBi`: the derivatives of `Ai′` and `Bi′` are `x Ai(x)` and `x Bi(x)`.
+  `Real.hasDerivAt_deriv_airyBi`: the derivatives of `Ai′` and `Bi′` are `x Ai(x)` and `x Bi(x)`,
+  so `Ai′` and `Bi′` are differentiable (`Real.differentiable_deriv_airyAi`,
+  `Real.differentiable_deriv_airyBi`).
 * `Real.wronskian_airyAi_airyBi` — the Wronskian `Ai Bi′ − Ai′ Bi = 1/π` on the real line.
+* `TauCeti.eq_real_airy_combination` — every real solution of `w'' = x w` is
+  `π 𝒲{w, Bi}(0) Ai + π 𝒲{Ai, w}(0) Bi`.
 * `TauCeti.realAiryAi_zero`, `TauCeti.deriv_realAiryAi_zero`, `TauCeti.realAiryAi_zero_pos`,
   `TauCeti.deriv_realAiryAi_zero_neg` — `Ai(0) = 3^{−2/3}/Γ(2/3) > 0` and
   `Ai′(0) = −3^{−1/3}/Γ(1/3) < 0` for the real restriction.
@@ -215,6 +220,16 @@ theorem _root_.Real.hasDerivAt_deriv_airyBi (x : ℝ) :
   simpa only [← Real.airyBi_def] using
     hasDerivAt_deriv_re_of_airy_ode TauCeti.differentiable_airyBi airyBi_ode x
 
+/-- The derivative of the real restriction of `Ai` is differentiable. -/
+@[fun_prop]
+theorem _root_.Real.differentiable_deriv_airyAi : Differentiable ℝ (deriv Real.airyAi) :=
+  fun x => (Real.hasDerivAt_deriv_airyAi x).differentiableAt
+
+/-- The derivative of the real restriction of `Bi` is differentiable. -/
+@[fun_prop]
+theorem _root_.Real.differentiable_deriv_airyBi : Differentiable ℝ (deriv Real.airyBi) :=
+  fun x => (Real.hasDerivAt_deriv_airyBi x).differentiableAt
+
 /-- **The Wronskian** on the real line: `Ai(x) Bi′(x) − Ai′(x) Bi(x) = 1/π` (DLMF 9.2.7). -/
 theorem _root_.Real.wronskian_airyAi_airyBi (x : ℝ) :
     Real.airyAi x * deriv Real.airyBi x - deriv Real.airyAi x * Real.airyBi x = π⁻¹ := by
@@ -222,6 +237,23 @@ theorem _root_.Real.wronskian_airyAi_airyBi (x : ℝ) :
   rw [← Real.ofReal_real_airyAi, ← Real.ofReal_real_airyBi, ← Real.ofReal_deriv_real_airyAi,
     ← Real.ofReal_deriv_real_airyBi] at h
   exact_mod_cast h
+
+/-- Every real solution of Airy's equation `w'' = x w` is
+`π (w(0) Bi′(0) − w′(0) Bi(0)) Ai + π (w′(0) Ai(0) − w(0) Ai′(0)) Bi`. -/
+theorem eq_real_airy_combination {w : ℝ → ℝ} (hw : Differentiable ℝ w)
+    (hw' : ∀ x, HasDerivAt (deriv w) (x * w x) x) :
+    w = fun x => π * (w 0 * deriv Real.airyBi 0 - deriv w 0 * Real.airyBi 0) * Real.airyAi x +
+      π * (deriv w 0 * Real.airyAi 0 - w 0 * deriv Real.airyAi 0) * Real.airyBi x := by
+  funext x
+  have hwr {φ : ℝ → ℝ} (hφ : Differentiable ℝ φ) (hφ' : ∀ x, HasDerivAt (deriv φ) (x * φ x) x) :=
+    wronskian_eq_of_hasDerivAt (q := fun t => t) isOpen_univ isPreconnected_univ
+      (fun t _ => (hφ t).hasDerivAt) (fun t _ => hφ' t) (fun t _ => (hw t).hasDerivAt)
+      (fun t _ => hw' t) (Set.mem_univ x) (Set.mem_univ 0)
+  have hA := hwr Real.differentiable_airyAi Real.hasDerivAt_deriv_airyAi
+  have hB := hwr Real.differentiable_airyBi Real.hasDerivAt_deriv_airyBi
+  have hπ : π * π⁻¹ = 1 := mul_inv_cancel₀ Real.pi_ne_zero
+  linear_combination (π * Real.airyAi x) * hB - (π * Real.airyBi x) * hA -
+    (π * w x) * Real.wronskian_airyAi_airyBi x - w x * hπ
 
 /-- `Ai(0) = 3^{−2/3}/Γ(2/3)` for the real restriction of `Ai` (DLMF 9.2.3). -/
 @[simp]

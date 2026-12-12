@@ -149,9 +149,7 @@ theorem fixedPoints_generalLinearGroup_smul_eq_ker (A : GL ι ℤ) :
     (fixedPoints fun x : ι → AddCircle p ↦ A • x) =
       ((1 - (A : Matrix ι ι ℤ)).smulVecHom (AddCircle p) :
         (ι → AddCircle p) →+ (ι → AddCircle p)).ker := by
-  ext x
-  simp [IsFixedPt, smulVecHom_sub_apply, sub_eq_zero, generalLinearGroup_smul_eq_smulVecHom,
-    eq_comm (a := x)]
+  rw [← fixedPoints_smulVecHom, ← funext (generalLinearGroup_smul_eq_smulVecHom p A)]
 
 /-- **Fixed points through the covering map.** The point `[t]` of the torus is fixed by `A`
 exactly when every coordinate of `(1 - A) t` is an integer multiple of `p`. -/

@@ -51,9 +51,11 @@ antipode commute with base change (`LinearMap.counit_rTensor` and
 * `Module.Grassmannian.hopfIdealLocus_map`: the formation of `hopfIdealLocus` commutes with base
   change.
 * `Module.Grassmannian.hopfIdealLocus_map_eq_bot`: the Hopf-ideal locus is stable under base change.
-* `Module.Grassmannian.hopfIdealLocus_baseChangeEquiv`: for an `R`-algebra
-  `R'`, the ideal is unchanged when a point of the Grassmannian of the Hopf algebra `R' ⊗[R] H`
-  over `R'` is read as a point of the Grassmannian of `H` over `R`.
+* `Module.Grassmannian.hopfIdealLocus_grassmannianCongr`: the ideal is unchanged when a point is
+  transported along an isomorphism of Hopf algebras `H ≃ₐc[R] H'`.
+* `IsBaseChange.hopfIdealLocus_grassmannianEquiv`: more generally, for a base change `H → H'`
+  along `R → R'` whose extension `R' ⊗[R] H ≃ H'` is an isomorphism of bialgebras, the ideal is
+  unchanged when a point of the Grassmannian of `H'` is read as a point of the Grassmannian of `H`.
 * `Module.Grassmannian.hopfIdealLocus_fg`: for `H` finite over `R`, the ideal `N.hopfIdealLocus` is
   finitely generated.
 
@@ -247,7 +249,7 @@ end BaseChange
 of `G(k, A ⊗[R] H; A)` and an `R`-algebra map `f : A → B`, the base change of `N` to `B` is a
 two-sided Hopf ideal of `B ⊗[R] H` exactly when `f` kills `N.hopfIdealLocus`. -/
 theorem hopfIdealLocus_le_ker_iff (f : A →ₐ[R] B) (N : G(k, A ⊗[R] H; A)) :
-    N.hopfIdealLocus ≤ RingHom.ker f ↔
+    N.hopfIdealLocus ≤ RingHom.ker (f : A →+* B) ↔
       ∃ I : Ideal (B ⊗[R] H), I.restrictScalars B = (map f N).toSubmodule ∧ I.IsTwoSided ∧
         I.IsHopfIdeal B := by
   algebraize [f.toRingHom]
@@ -262,21 +264,21 @@ theorem hopfIdealLocus_eq_bot_iff (N : G(k, A ⊗[R] H; A)) :
     N.hopfIdealLocus = ⊥ ↔
       ∃ I : Ideal (A ⊗[R] H), I.restrictScalars A = N.toSubmodule ∧ I.IsTwoSided ∧
         I.IsHopfIdeal A := by
-  have hker : RingHom.ker (AlgHom.id R A) = ⊥ :=
+  have hker : RingHom.ker (AlgHom.id R A : A →+* A) = ⊥ :=
     (RingHom.injective_iff_ker_eq_bot _).1 Function.injective_id
   rw [← le_bot_iff, ← hker, hopfIdealLocus_le_ker_iff, map_id k (.of R A) N]
 
 /-- The formation of `hopfIdealLocus` commutes with base change. -/
 @[simp]
 theorem hopfIdealLocus_map (f : A →ₐ[R] B) (N : G(k, A ⊗[R] H; A)) :
-    (map f N).hopfIdealLocus = Ideal.map f N.hopfIdealLocus := by
+    (map f N).hopfIdealLocus = Ideal.map (f : A →+* B) N.hopfIdealLocus := by
   -- both ideals are killed by the same `R`-algebra maps out of `B`; test on the quotients by each
   refine le_antisymm ?_ (Ideal.map_le_iff_le_comap.2 ?_)
-  · let g := Ideal.Quotient.mkₐ R (Ideal.map f N.hopfIdealLocus)
+  · let g := Ideal.Quotient.mkₐ R (Ideal.map (f : A →+* B) N.hopfIdealLocus)
     have h := (hopfIdealLocus_le_ker_iff (g.comp f) N).1 fun x hx ↦ by
-      rw [RingHom.mem_ker, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
+      rw [RingHom.mem_ker, RingHom.coe_coe, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
         Ideal.Quotient.eq_zero_iff_mem]
-      exact Ideal.mem_map_of_mem f hx
+      exact Ideal.mem_map_of_mem (f : A →+* B) hx
     rw [map_comp] at h
     exact ((hopfIdealLocus_le_ker_iff g (map f N)).2 h).trans (Ideal.Quotient.mkₐ_ker R _).le
   · let g := Ideal.Quotient.mkₐ R (map f N).hopfIdealLocus
@@ -284,7 +286,7 @@ theorem hopfIdealLocus_map (f : A →ₐ[R] B) (N : G(k, A ⊗[R] H; A)) :
     rw [← map_comp] at h
     intro x hx
     have hx' := (hopfIdealLocus_le_ker_iff (g.comp f) N).2 h hx
-    rwa [RingHom.mem_ker, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
+    rwa [RingHom.mem_ker, RingHom.coe_coe, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
       Ideal.Quotient.eq_zero_iff_mem] at hx'
 
 
@@ -315,45 +317,100 @@ end Module.Grassmannian
 
 namespace Module.Grassmannian
 
+section IsBaseChange
+
 variable {R R' : Type*} [CommRing R] [CommRing R'] [Algebra R R'] {k : ℕ} {A : Type w}
-  [CommRing A] [Algebra R A] [Algebra R' A] [IsScalarTower R R' A] {H : Type v} [Ring H]
+  [CommRing A] [Algebra R A] [Algebra R' A] [IsScalarTower R R' A] {H H' : Type*} [Ring H]
+  [HopfAlgebra R H] [Ring H'] [HopfAlgebra R' H'] [Module R H'] [IsScalarTower R R' H']
+  {f : H →ₗ[R] H'} (hf : IsBaseChange R' f)
+
+/-- **The locus of Hopf ideals is compatible with base changes of Hopf algebras.** Let `f : H → H'`
+be a base change along `R → R'` from a Hopf algebra over `R` to a Hopf algebra over `R'`, whose
+extension `R' ⊗[R] H ≃ H'` is an isomorphism of bialgebras `φ`. For a point `N` of the
+Grassmannian of `H'` over an `R'`-algebra `A`, the ideal cutting out the Hopf ideals is the same
+for `N` and for its image in `G(k, A ⊗[R] H; A)` under `A ⊗[R'] H' ≃ A ⊗[R] H`
+(`IsBaseChange.grassmannianEquiv`). -/
+theorem _root_.IsBaseChange.hopfIdealLocus_grassmannianEquiv (φ : R' ⊗[R] H ≃ₐc[R'] H')
+    (hφ : ∀ h, φ (1 ⊗ₜ h) = f h) (N : G(k, A ⊗[R'] H'; A)) :
+    (hf.grassmannianEquiv A N).hopfIdealLocus = N.hopfIdealLocus := by
+  -- the bialgebra equivalence `B ⊗[R'] H' ≃ B ⊗[R'] (R' ⊗[R] H) ≃ B ⊗[R] H` is `cancelBaseChange`
+  have hΨ (B : Type w) [CommRing B] [Algebra R' B] [Algebra R B] [IsScalarTower R R' B] :
+      ((φ.symm.baseChange B).trans
+          (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R R' H
+            B)).toAlgEquiv.toLinearMap =
+        (hf.cancelBaseChange B).toLinearMap := by
+    refine LinearMap.ext fun x ↦ ?_
+    induction x using hf.tensorProduct_induction B with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul b h =>
+      have : φ.symm (f h) = 1 ⊗ₜ h := by rw [← hφ, BialgEquiv.symm_apply_apply]
+      simp [this, IsBaseChange.cancelBaseChange_tmul]
+  -- both ideals are killed by the same `R'`-algebra maps out of `A`; test on the quotients
+  have key (I : Ideal A) :
+      (hf.grassmannianEquiv A N).hopfIdealLocus ≤
+          RingHom.ker (Ideal.Quotient.mkₐ R' I : A →+* A ⧸ I) ↔
+        N.hopfIdealLocus ≤ RingHom.ker (Ideal.Quotient.mkₐ R' I : A →+* A ⧸ I) := by
+    have h := hopfIdealLocus_le_ker_iff ((Ideal.Quotient.mkₐ R' I).restrictScalars R)
+      (hf.grassmannianEquiv A N)
+    rw [← IsBaseChange.grassmannianEquiv_map, AlgHom.coe_restrictScalars,
+      IsBaseChange.toSubmodule_grassmannianEquiv, ← hΨ] at h
+    rw [h, hopfIdealLocus_le_ker_iff]
+    exact BialgEquiv.exists_isHopfIdeal_map_iff _
+  refine le_antisymm ?_ ?_
+  · exact ((key _).2 (Ideal.Quotient.mkₐ_ker R' _).ge).trans_eq (Ideal.Quotient.mkₐ_ker R' _)
+  · exact ((key _).1 (Ideal.Quotient.mkₐ_ker R' _).ge).trans_eq (Ideal.Quotient.mkₐ_ker R' _)
+
+end IsBaseChange
+
+section BaseChangeEquiv
+
+variable {R R' : Type*} [CommRing R] [CommRing R'] [Algebra R R'] {k : ℕ} {A : Type w}
+  [CommRing A] [Algebra R A] [Algebra R' A] [IsScalarTower R R' A] {H : Type*} [Ring H]
   [HopfAlgebra R H]
 
-/-- A point of `G(k, A ⊗[R'] (R' ⊗[R] H); A)` is a two-sided Hopf ideal exactly when its image in
-`G(k, A ⊗[R] H; A)` is one. -/
-private theorem exists_isHopfIdeal_baseChangeEquiv_iff (N : G(k, A ⊗[R'] (R' ⊗[R] H); A)) :
-    (∃ I : Ideal (A ⊗[R] H), I.restrictScalars A = (baseChangeEquiv R' N).toSubmodule ∧
-      I.IsTwoSided ∧ I.IsHopfIdeal A) ↔
-      ∃ I : Ideal (A ⊗[R'] (R' ⊗[R] H)), I.restrictScalars A = N.toSubmodule ∧ I.IsTwoSided ∧
-        I.IsHopfIdeal A := by
-  rw [toSubmodule_baseChangeEquiv,
-    ← TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv_toLinearEquiv R R' H A]
-  simpa only [TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_toAlgEquiv] using
-    (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R R' H A).exists_isHopfIdeal_map_iff
-      (P := N.toSubmodule)
-
-/-- **The locus of Hopf ideals is compatible with base change of the Hopf algebra.** For an
-`R`-algebra `R'` and a point `N` of the Grassmannian of `R' ⊗[R] H` over an `R'`-algebra `A`, the
-ideal cutting out the Hopf ideals is the same for `N` and for its image in `G(k, A ⊗[R] H; A)`
-under `A ⊗[R'] (R' ⊗[R] H) ≃ A ⊗[R] H`. -/
+/-- The Hopf-ideal locus is unchanged under the canonical equivalence between points of the
+Grassmannian of `R' ⊗[R] H` and points of the Grassmannian of `H` over an `R'`-algebra. -/
 @[simp]
 theorem hopfIdealLocus_baseChangeEquiv (N : G(k, A ⊗[R'] (R' ⊗[R] H); A)) :
     (baseChangeEquiv R' N).hopfIdealLocus = N.hopfIdealLocus := by
-  -- both ideals are killed by the same `R'`-algebra maps out of `A`; test on the quotients
-  have key {B : Type w} [CommRing B] [Algebra R' B] [Algebra R B] [IsScalarTower R R' B]
-      (g : A →ₐ[R'] B) :
-      (baseChangeEquiv R' N).hopfIdealLocus ≤ RingHom.ker g ↔
-        N.hopfIdealLocus ≤ RingHom.ker g := by
-    have h := hopfIdealLocus_le_ker_iff (g.restrictScalars R) (baseChangeEquiv R' N)
-    rw [← baseChangeEquiv_map, ← RingHom.ker_coe_toRingHom (g.restrictScalars R),
-      AlgHom.coe_restrictScalars, RingHom.ker_coe_toRingHom] at h
-    exact h.trans ((exists_isHopfIdeal_baseChangeEquiv_iff _).trans
-      (hopfIdealLocus_le_ker_iff g N).symm)
-  refine le_antisymm ?_ ?_
-  · have := (key (Ideal.Quotient.mkₐ R' N.hopfIdealLocus)).2 (Ideal.Quotient.mkₐ_ker R' _).ge
-    exact this.trans_eq (Ideal.Quotient.mkₐ_ker R' _)
-  · have := (key (Ideal.Quotient.mkₐ R' (baseChangeEquiv R' N).hopfIdealLocus)).1
-      (Ideal.Quotient.mkₐ_ker R' _).ge
-    exact this.trans_eq (Ideal.Quotient.mkₐ_ker R' _)
+  rw [baseChangeEquiv_eq_grassmannianEquiv]
+  exact (TensorProduct.isBaseChange R H R').hopfIdealLocus_grassmannianEquiv
+    (BialgEquiv.refl R' (R' ⊗[R] H)) (fun _ ↦ rfl) N
+
+end BaseChangeEquiv
+
+section Congr
+
+variable {R : Type*} [CommRing R] {k : ℕ} {A : Type w} [CommRing A] [Algebra R A]
+  {H H' : Type*} [Ring H] [HopfAlgebra R H] [Ring H'] [HopfAlgebra R H']
+
+/-- **The locus of Hopf ideals is invariant under isomorphisms of Hopf algebras.** For a bialgebra
+equivalence `e : H ≃ₐc[R] H'` of Hopf algebras over `R` and a point `N` of `G(k, A ⊗[R] H; A)`,
+the ideal cutting out the Hopf ideals is the same for `N` and for its image under the base change
+`A ⊗[R] H ≃ A ⊗[R] H'` of `e`. -/
+@[simp]
+theorem hopfIdealLocus_grassmannianCongr (e : H ≃ₐc[R] H') (N : G(k, A ⊗[R] H; A)) :
+    ((e.toLinearEquiv.baseChange R A H H').grassmannianCongr N).hopfIdealLocus =
+      N.hopfIdealLocus := by
+  let φ : R ⊗[R] H' ≃ₐc[R] H := (Bialgebra.TensorProduct.lid R H').trans e.symm
+  have hf : IsBaseChange R e.symm.toLinearMap := IsBaseChange.ofEquiv e.symm.toLinearEquiv
+  have hφ : ∀ h, φ (1 ⊗ₜ h) = e.symm.toLinearMap h := by
+    intro h
+    simp only [φ, BialgEquiv.trans_apply, Bialgebra.TensorProduct.lid_tmul, one_smul,
+      CoalgHom.coe_toLinearMap, CoalgEquiv.coe_toCoalgHom, BialgEquiv.coe_toCoalgEquiv]
+  have he : hf.cancelBaseChange A = e.toLinearEquiv.baseChange R A H H' := by
+    refine LinearEquiv.ext fun x ↦ ?_
+    induction x using TensorProduct.inductionOn with
+    | tmul a h =>
+      have hh : e.symm.toLinearMap (e.toLinearEquiv h) = h := by
+        simp only [CoalgHom.coe_toLinearMap, CoalgEquiv.coe_toCoalgHom,
+          CoalgEquiv.coe_toLinearEquiv, BialgEquiv.coe_toCoalgEquiv, BialgEquiv.symm_apply_apply]
+      simpa only [hh, LinearEquiv.baseChange_tmul] using
+        hf.cancelBaseChange_tmul A a (e.toLinearEquiv h)
+    | add x y hx hy => simp only [map_add, hx, hy]
+  simpa only [IsBaseChange.grassmannianEquiv_apply, he] using
+    hf.hopfIdealLocus_grassmannianEquiv φ hφ N
+
+end Congr
 
 end Module.Grassmannian

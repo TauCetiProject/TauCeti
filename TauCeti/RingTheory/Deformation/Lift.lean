@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Subfunctor.Image
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.GroupTheory.Solvable
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
@@ -62,6 +63,9 @@ exactly when `ρbar` is continuous for the discrete topology on `k`.
   actions of the strict kernels.
 * `TauCeti.Deformation.StrictClass.mk_eq_mk_iff`: two lifts have the same strict class exactly
   when they are conjugate by an element of the strict kernel.
+* `TauCeti.Deformation.StrictClass.mk_mem_image_toStrictClass_obj_iff`: for a subfunctor of the
+  framed lifting functor stable under strict conjugation, a strict class lies in its image exactly
+  when a representative lies in it.
 
 ## References
 
@@ -455,5 +459,20 @@ variable (Λ) in
 theorem toStrictClass_app_apply (A : ArtinLocalAlg Λ k) (ρ : Lift ρbar A) :
     (toStrictClass Λ ρbar).app A ρ = StrictClass.mk ρ :=
   (rfl)
+
+variable {ρbar} in
+/-- For a subfunctor `F` of the framed lifting functor whose values are stable under conjugation
+by the strict kernel, a strict class lies in the image of `F` exactly when a representative lies in
+`F`; every representative then does. -/
+theorem StrictClass.mk_mem_image_toStrictClass_obj_iff {A : ArtinLocalAlg Λ k}
+    {F : Subfunctor (liftFunctor Λ ρbar)}
+    (hF : ∀ (a : A.strictKernel n) (ρ : Lift ρbar A), ρ ∈ F.obj A → a • ρ ∈ F.obj A)
+    {ρ : Lift ρbar A} :
+    StrictClass.mk ρ ∈ (F.image (toStrictClass Λ ρbar)).obj A ↔ ρ ∈ F.obj A := by
+  refine ⟨?_, fun hρ ↦ ⟨ρ, hρ, toStrictClass_app_apply Λ ρbar A ρ⟩⟩
+  rintro ⟨ρ', hρ', h⟩
+  obtain ⟨a, rfl⟩ :=
+    StrictClass.mk_eq_mk_iff.mp ((toStrictClass_app_apply Λ ρbar A ρ').symm.trans h)
+  exact hF a ρ' hρ'
 
 end TauCeti.Deformation

@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
+public import Mathlib.Combinatorics.SimpleGraph.Trails
+public import TauCeti.Combinatorics.SimpleGraph.Transitive
 public import TauCeti.Data.Fin.Basic
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+import TauCeti.Combinatorics.SimpleGraph.Degree
 
 /-!
 # Neighbours in a cycle graph
@@ -22,7 +25,7 @@ arguments about positions along a cycle it restates adjacency through the values
 vertices in `ℕ`, with the wrap-around from `m - 1` to `0` made explicit. It also exhibits the
 rotations and reflections of `Fin m` as automorphisms of the cycle graph, that a cycle graph on
 at least four vertices has no triangle, and that the pentagon has no independent set of three
-vertices.
+vertices. On at least three vertices, the canonical walk around the cycle graph is Eulerian.
 
 ## Main results
 
@@ -34,9 +37,16 @@ vertices.
 * `TauCeti.cycleGraph_adj_iff_val`: adjacency in terms of the values of the vertices in `ℕ`.
 * `TauCeti.cycleGraphAddRightIso`, `TauCeti.cycleGraphSubLeftIso`: the rotations `v ↦ v + k` and
   the reflections `v ↦ k - v` are automorphisms of the cycle graph.
+* `TauCeti.isVertexTransitive_cycleGraph`: every cycle graph is vertex-transitive.
 * `TauCeti.cliqueFree_three_cycleGraph`: a cycle graph on at least four vertices has no triangle.
 * `TauCeti.indepSetFree_three_cycleGraph_five`: the pentagon has no independent set of three
   vertices.
+* `TauCeti.cliqueNum_cycleGraph`: the clique number is the number of vertices for a cycle
+  graph on at most three vertices, and two for a longer cycle graph.
+* `SimpleGraph.cycleGraph.isEulerian_cycle` shows that the canonical walk around
+  `cycleGraph (n + 3)` traverses every edge exactly once.
+* `SimpleGraph.Embedding.adj_cycleGraph_iff`: adjacency between the vertices of an induced cycle
+  whose size differs from one, in terms of their positions.
 -/
 
 public section
@@ -120,6 +130,17 @@ theorem indepSetFree_three_cycleGraph_five : (cycleGraph 5).IndepSetFree 3 := by
   rw [← cliqueFree_compl]
   exact cliqueFree_three_iff.2 (by decide)
 
+/-- The clique number of a cycle graph of length `n` is `n` for `n ≤ 3` and two otherwise. -/
+theorem cliqueNum_cycleGraph (n : ℕ) :
+    (cycleGraph n).cliqueNum = if n ≤ 3 then n else 2 := by
+  by_cases hn : n ≤ 3
+  · rw [ite_eq_left hn, cycleGraph_eq_top_iff.2 hn, cliqueNum_top, Nat.card_fin]
+  · have : NeZero n := ⟨by omega⟩
+    have hlo := (cycleGraph_adj_add_one (by omega : 3 ≤ n) (0 : Fin n)).two_le_cliqueNum
+    have hhi := (cliqueFree_three_cycleGraph (m := n) (by omega)).cliqueNum_lt
+    rw [ite_eq_right hn]
+    omega
+
 /-! ## Rotations and reflections of a cycle graph -/
 
 /-- **Rotation is an automorphism of a cycle graph**: the map `v ↦ v + k` moves every vertex `k`
@@ -138,6 +159,13 @@ theorem cycleGraphAddRightIso_symm (k : Fin m) :
     (cycleGraphAddRightIso k).symm = cycleGraphAddRightIso (-k) :=
   RelIso.ext fun v ↦ (cycleGraphAddRightIso k).symm_apply_eq.mpr (by simp)
 
+/-- Every cycle graph is vertex-transitive via rotations. -/
+theorem isVertexTransitive_cycleGraph (n : ℕ) : (cycleGraph n).IsVertexTransitive := by
+  refine isVertexTransitive_iff.2 fun u v ↦ ?_
+  have := u.neZero
+  refine ⟨cycleGraphAddRightIso (v - u), ?_⟩
+  rw [cycleGraphAddRightIso_apply, add_comm u, sub_add_cancel]
+
 /-- **Reflection is an automorphism of a cycle graph**: the map `v ↦ k - v` reverses the
 orientation of the cycle. -/
 def cycleGraphSubLeftIso (k : Fin m) : cycleGraph m ≃g cycleGraph m where
@@ -155,3 +183,30 @@ theorem cycleGraphSubLeftIso_symm (k : Fin m) :
   RelIso.ext fun v ↦ (cycleGraphSubLeftIso k).symm_apply_eq.mpr (by simp)
 
 end TauCeti
+
+namespace SimpleGraph
+
+/-- The canonical walk around a cycle graph traverses every edge exactly once. -/
+theorem cycleGraph.isEulerian_cycle {n : ℕ} : (cycleGraph.cycle n).IsEulerian := by
+  have hreg : (cycleGraph (n + 3)).IsRegularOfDegree 2 := fun _ ↦ cycleGraph_degree_three_le
+  have hcard := hreg.two_mul_card_edgeFinset
+  rw [Fintype.card_fin] at hcard
+  refine Walk.isEulerian_iff_isTrail_and_length_eq_encard_edgeSet.2
+    ⟨cycleGraph.isCycle_cycle.isTrail, ?_⟩
+  rw [cycleGraph.length_cycle, ← coe_edgeFinset, Set.encard_coe_eq_coe_finsetCard]
+  exact_mod_cast (by omega : n + 3 = (cycleGraph (n + 3)).edgeFinset.card)
+
+end SimpleGraph
+
+namespace SimpleGraph.Embedding
+
+variable {V : Type*} {G : SimpleGraph V}
+
+/-- Adjacency between the vertices of an induced cycle whose size differs from one, by position. -/
+theorem adj_cycleGraph_iff {n : ℕ} (f : cycleGraph n ↪g G) (hn : n ≠ 1) {i j : ℕ}
+    (hi : i < n) (hj : j < n) :
+    G.Adj (f ⟨i, hi⟩) (f ⟨j, hj⟩) ↔
+      j = i + 1 ∨ i = j + 1 ∨ (i = 0 ∧ j + 1 = n) ∨ (j = 0 ∧ i + 1 = n) := by
+  rw [f.map_adj_iff, TauCeti.cycleGraph_adj_iff_val hn]
+
+end SimpleGraph.Embedding

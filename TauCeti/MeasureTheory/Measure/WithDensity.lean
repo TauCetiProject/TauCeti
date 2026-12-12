@@ -61,6 +61,10 @@ requiring the reference measure itself to be sigma-finite.
   weight is the image measure weighted by that weight.
 * `MeasurableEmbedding.map_withDensity_comp`: the same along a measurable embedding, with no
   measurability of the weight.
+* `MeasureTheory.Measure.quasiMeasurePreserving_of_map_eq_withDensity`: a map sending `μ` to a
+  measure with a density with respect to `ν` is quasi-measure-preserving from `μ` to `ν`.
+* `MeasureTheory.MeasurePreserving.withDensity_comp`: a measure-preserving map carries a measure
+  weighted by a pulled-back weight to the target measure weighted by that weight.
 * `MeasureTheory.Measure.map_add_right_withDensity`: translating a weighted right-invariant
   measure translates the weight.
 * `MeasureTheory.Measure.map_affine_withDensity`: the image of a weighted Haar measure under an
@@ -98,6 +102,9 @@ requiring the reference measure itself to be sigma-finite.
   sets are equal pointwise.
 * `MeasureTheory.isFiniteMeasure_withDensity_ofReal_exp`: a finite measure weighted by `exp ∘ g`,
   with `g` bounded above almost everywhere, is finite.
+* `MeasureTheory.withDensity_eq_iff_eq_withDensity_inv`: an equation `μ.withDensity f = ν`
+  is equivalent to `μ = ν.withDensity f⁻¹` when `f` is a.e. nonzero for `μ` and a.e. finite for
+  `ν`.
 * `MeasureTheory.eq_withDensity_div_of_eq_withDensity_mul`: if `P ≪ L` where `L` is σ-finite, and
   `P`, `L` have `ℝ≥0∞`-densities `g * h` and `G * h` against `μ`, then `P = L.withDensity (g / G)`.
 * `MeasureTheory.Measure.restrict_withDensity_restrict`: restricting a weighted restriction
@@ -343,6 +350,15 @@ theorem map_withDensity_comp {μ : Measure α} {f : α → β} {g : β → ℝ�
     (μ.withDensity (g ∘ f)).map f = (μ.map f).withDensity g :=
   map_withDensity_eq_withDensity (jac := fun _ => 1) hf aemeasurable_const hg (by simp) (by simp)
 
+/-- An almost everywhere measurable map `f` that sends `μ` to a measure with a density with
+respect to `ν` is quasi-measure-preserving from `μ` to `ν`. -/
+theorem quasiMeasurePreserving_of_map_eq_withDensity {μ : Measure α} {ν : Measure β}
+    {f : α → β} {j : β → ℝ≥0∞} (hf : AEMeasurable f μ) (hμ : μ.map f = ν.withDensity j) :
+    QuasiMeasurePreserving f μ ν := by
+  refine ⟨hf, ?_⟩
+  rw [hμ]
+  exact withDensity_absolutelyContinuous ν j
+
 /-- **Translating a weighted invariant measure translates its weight.** If `μ` is invariant under
 right translation, then pushing `μ.withDensity f` forward along `x ↦ x + y` gives `μ` weighted by
 `x ↦ f (x - y)`. This is how the location parameter of a location family on the line moves under
@@ -417,6 +433,16 @@ theorem rnDeriv_map_affine (μ : Measure E) [μ.IsAddHaarMeasure] (A : E ≃L[�
 end MeasureTheory.Measure
 
 namespace MeasureTheory
+
+/-- **A measure-preserving map preserves pulled-back weights.** If `f` carries `μ` to `ν` and `g`
+is almost everywhere measurable for `ν`, then `f` carries `μ` weighted by `g ∘ f` to `ν` weighted
+by `g`. -/
+theorem MeasurePreserving.withDensity_comp {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} {f : α → β} (hf : MeasurePreserving f μ ν) {g : β → ℝ≥0∞}
+    (hg : AEMeasurable g ν) :
+    MeasurePreserving f (μ.withDensity (g ∘ f)) (ν.withDensity g) :=
+  ⟨hf.measurable, by
+    rw [Measure.map_withDensity_comp hf.aemeasurable (hf.map_eq ▸ hg), hf.map_eq]⟩
 
 /-- A weight equal to one on a measurable set `s` does not change the mass of `s`. -/
 theorem withDensity_apply_eq_self_of_eqOn_one {α : Type*} [MeasurableSpace α] {μ : Measure α}
@@ -518,6 +544,27 @@ theorem isFiniteMeasure_withDensity_ofReal_exp {α : Type*} [MeasurableSpace α]
     (hgM.mono fun x hx ↦ ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 hx))) ?_
   rw [lintegral_const]
   exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top _ _)
+
+/-- **Dividing a measure equation by a density**: if `f` is almost everywhere nonzero with
+respect to `μ` and almost everywhere finite with respect to `ν`, then `μ.withDensity f = ν` if and
+only if `μ = ν.withDensity f⁻¹`. -/
+theorem withDensity_eq_iff_eq_withDensity_inv {α : Type*} [MeasurableSpace α]
+    {μ ν : Measure α} {f : α → ℝ≥0∞} (hμ : AEMeasurable f μ) (hν : AEMeasurable f ν)
+    (h0 : ∀ᵐ x ∂μ, f x ≠ 0) (ht : ∀ᵐ x ∂ν, f x ≠ ∞) :
+    μ.withDensity f = ν ↔ μ = ν.withDensity fun x ↦ (f x)⁻¹ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · -- `f` is finite `μ`-a.e. where it is nonzero, since `ν = μ.withDensity f`.
+    have hμt : ∀ᵐ x ∂μ, f x ≠ ∞ := by
+      rw [← h, ae_withDensity_iff' hμ] at ht
+      filter_upwards [ht, h0] with x hx hx0 using hx hx0
+    rw [← h, withDensity_inv_same₀ hμ h0 hμt]
+  · -- `f` is nonzero `ν`-a.e. where it is finite, since `μ = ν.withDensity f⁻¹`.
+    have hν0 : ∀ᵐ x ∂ν, f x ≠ 0 := by
+      rw [h, ae_withDensity_iff' hν.fun_inv] at h0
+      filter_upwards [h0, ht] with x hx hxt using hx (ENNReal.inv_ne_zero.2 hxt)
+    have hinv := withDensity_inv_same₀ hν.fun_inv
+      (ht.mono fun x hx ↦ ENNReal.inv_ne_zero.2 hx) (hν0.mono fun x hx ↦ ENNReal.inv_ne_top.2 hx)
+    simpa only [inv_inv, ← h] using hinv
 
 /-- If `P ≪ L` where `L` is σ-finite, and `P`, `L` have `ℝ≥0∞`-valued densities `g * h` and
 `G * h` with respect to `μ`, then `P` has `L`-density `g / G`. -/

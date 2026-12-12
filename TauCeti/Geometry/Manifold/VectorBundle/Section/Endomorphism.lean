@@ -36,12 +36,22 @@ follows from the continuity of superposition operators in the weak Whitney topol
 (`ContMDiffMap.continuous_manifoldWeakWhitney_of_apply_eq_of_contDiffOn`), and the independence of
 the topology from the covering frames (`ContMDiffSection.frameTopology_eq_of_covers`).
 
+Pointwise conditions invariant under conjugation are read in the same way on the total space of
+`End(V)`. Invertibility of `1 + A` is one: it is an open condition on the total space
+(`ContinuousLinearMap.isOpen_setOf_isUnit_one_add_snd`, from
+`TauCeti.Topology.VectorBundle.Coordinates`), so on a compact set of base points it
+is an open condition on sections, since evaluation is jointly continuous in the section and the
+base point (`ContMDiffSection.isOpen_setOf_forall_mem_isUnit_one_add_frameTopology`). This is
+the domain of the Cayley parametrization of almost complex structures.
+
 ## Main results
 
 * `ContMDiffSection.continuous_frameTopology_of_apply_eq_hom_param`: a fibrewise operation with a
   continuous parameter on two continuous families of `Cⁿ` sections of `End(V)` gives a continuous
   family.
 * `ContMDiffSection.continuous_frameTopology_of_apply_eq_hom`: the same without a parameter.
+* `ContMDiffSection.isOpen_setOf_forall_mem_isUnit_one_add_frameTopology`: invertibility of
+  `1 + s` over a compact set is an open condition on `Cⁿ` sections `s` of `End(V)`.
 -/
 
 public section
@@ -149,5 +159,21 @@ theorem continuous_frameTopology_of_apply_eq_hom [LocallyCompactSpace E]
   continuous_frameTopology_of_apply_eq_hom_param e U hU hcover (c := fun _ ↦ ())
     (hO.preimage continuous_snd) (hg.comp contDiff_snd.contDiffOn fun _ h ↦ h)
     continuous_const hA hB hAB hS
+
+/-- **Invertibility of `1 + s` over a compact set is an open condition.** For a covering frame
+system and a locally compact model space, the `Cⁿ` sections `s` of `End(V)` for which `1 + s x` is
+invertible at every point `x` of a compact set `K` form an open set in the compact derivative
+topology. -/
+theorem isOpen_setOf_forall_mem_isUnit_one_add_frameTopology [LocallyCompactSpace E]
+    [CompleteSpace F] (hcover : ∀ x, ∃ i, x ∈ U i) {K : Set M} (hK : IsCompact K) :
+    let _ := frameTopology (I := I) (n := n) e U hU
+    IsOpen {s : ContMDiffSection I (F →L[ℝ] F) n (fun x : M ↦ V x →L[ℝ] V x) |
+      ∀ x ∈ K, IsUnit (1 + s x)} := by
+  let _ := frameTopology (I := I) (n := n) e U hU
+  have hf := continuous_totalSpace_eval (I := I) (n := n) e U hU hcover
+  refine isOpen_iff_eventually.mpr fun s hs ↦ hK.eventually_forall_of_forall_eventually
+    fun x hx ↦ ?_
+  exact (hf.continuousAt (x := (s, x))).preimage_mem_nhds
+    ((ContinuousLinearMap.isOpen_setOf_isUnit_one_add_snd (V := V)).mem_nhds (hs x hx))
 
 end ContMDiffSection

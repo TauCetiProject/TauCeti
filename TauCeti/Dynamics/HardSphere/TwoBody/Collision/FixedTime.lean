@@ -91,12 +91,8 @@ time `s`, the derivative of `(a, u) ↦ B_s(a, u)`, with `s` held fixed, has det
 theorem det_fderiv_twoBodyMap {ε s : ℝ} {p : E × E} (hp : p ∈ collidesBefore ε s) :
     LinearMap.det
       (fderiv ℝ (fun z : E × E ↦ twoBodyMap ε s z.1 z.2) p : (E × E) →ₗ[ℝ] (E × E)) = 1 := by
-  -- The shear `S_s`, read as a linear map, is `LinearMap.shear` of `s • id`.
-  have hS : (((s • ContinuousLinearMap.id ℝ E).shearEquiv : (E × E) →L[ℝ] (E × E)) :
-      (E × E) →ₗ[ℝ] (E × E)) =
-      (((s • ContinuousLinearMap.id ℝ E : E →L[ℝ] E) : E →ₗ[ℝ] E).shear : (E × E) →ₗ[ℝ] (E × E)) :=
-    LinearMap.ext fun _ ↦ by simp
-  rw [(hasFDerivAt_twoBodyMap hp).fderiv, toLinearMap_comp, LinearMap.det_comp, hS,
-    LinearMap.det_coe_shear, one_mul, det_fderiv_collisionMap hp.2.1]
+  rw [(hasFDerivAt_twoBodyMap hp).fderiv, toLinearMap_comp, LinearMap.det_comp,
+    ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap, det_shearEquiv,
+    one_mul, det_fderiv_collisionMap hp.2.1]
 
 end TauCeti.HardSphere

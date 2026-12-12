@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.Equivalence
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Finite
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Preadditive
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Functoriality
 
 /-!
@@ -52,6 +53,8 @@ algebras.
 * `TauCeti.Comodule.coact_ofAlgebraAction_eq_sum`: the coaction formula in a finite family.
 * `TauCeti.Comodule.map_coact_ofAlgebraAction_iff`: a linear map is a comodule morphism exactly
   when it intertwines the algebra actions.
+* `TauCeti.Comodule.matrixCoefficient_ofAlgebraAction_apply`: a matrix coefficient evaluates
+  at `a` as the functional applied to the action of `a`.
 * `TauCeti.Comodule.corestrict_ofAlgebraAction`: corestriction along a dual coalgebra morphism
   is restriction of the action.
 
@@ -92,6 +95,17 @@ theorem tensorComponent_ofAlgebraAction (ρ : A →ₐ[R] Module.End R M) (a : A
       ((ofAlgebraAction ρ).coact m) = ρ a m := by
   rw [ofAlgebraAction, tensorComponent_ofConvolutionAction, toConv_ofConv]
   simp
+
+/-- A matrix coefficient of the comodule defined by an algebra action evaluates at `a` by
+applying the action of `a` and then the functional. -/
+theorem matrixCoefficient_ofAlgebraAction_apply (ρ : A →ₐ[R] Module.End R M)
+    (φ : Module.Dual R M) (m : M) (a : A) :
+    (letI := ofAlgebraAction ρ
+     (matrixCoefficient (C := ConvolutionDual R A) φ m).ofConv a) = φ (ρ a m) := by
+  let := ofAlgebraAction ρ
+  have hc := LinearMap.apply_matrixCoefficient (ConvolutionDual.evalAlgEquiv R A a).ofConv φ m
+  rw [ConvolutionDual.evalAlgEquiv_apply_apply, coactComponent_apply] at hc
+  exact hc.trans (congrArg φ (tensorComponent_ofAlgebraAction ρ a m))
 
 /-- **The coaction of the dual coalgebra in a finite family.** If `eᵢ ∈ A` and
 `eᵢ^∨ ∈ A^∨` satisfy `∑ᵢ eᵢ^∨(a) eᵢ = a`, then the coaction defined by an algebra action `ρ`

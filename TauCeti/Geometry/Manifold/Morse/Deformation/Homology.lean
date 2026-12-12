@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.AlgebraicTopology.Singular.Triple
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Morse.Deformation
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 
 /-!
 # Relative homology of bands: without critical points, and above a regular level

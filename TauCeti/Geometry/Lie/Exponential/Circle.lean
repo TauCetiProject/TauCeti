@@ -28,6 +28,8 @@ generator to `1`; under that identification, the abstract Lie-group exponential 
 * `circleLieAlgebraEquiv_smul_circleExpGenerator`: the Lie algebra of the circle is the real line
   spanned by that generator.
 * `lieExp_circle`: under this identification, the abstract exponential is `Circle.exp`.
+* `leftInvariantDerivationLinearIsometryEquivModelVectorSpace_circleLieAlgebraEquiv_symm`: read in
+  the model space, the element with coordinate `t` is the velocity of `Circle.exp` at `0` at `t`.
 * `TauCeti.two_pi_smul_circleExpGenerator_mem_lieExpLattice`: the period `2π` of the circle
   exponential lies in the exponential lattice.
 -/
@@ -123,3 +125,26 @@ exponential is exactly Mathlib's `Circle.exp`. -/
 theorem lieExp_circle (t : ℝ) : lieExp (circleLieAlgebraEquiv.symm t) = Circle.exp t := by
   rw [← lieExp_circleExpGenerator, ← circleLieAlgebraEquiv_symm_one, ← map_smul, smul_eq_mul,
     mul_one]
+
+/-- Read in the model space, the circle Lie-algebra element with normalized coordinate `t` is the
+velocity of `Circle.exp` at `0` applied to `t`. -/
+theorem leftInvariantDerivationLinearIsometryEquivModelVectorSpace_circleLieAlgebraEquiv_symm
+    (t : ℝ) :
+    leftInvariantDerivationLinearIsometryEquivModelVectorSpace (I := 𝓡 1)
+      (circleLieAlgebraEquiv.symm t) = mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 t := by
+  have hX := hasMFDerivAt_mulInvariantExp_smul_zero (I := 𝓡 1)
+    (leftInvariantDerivationEquivGroupLieAlgebra BoundarylessManifold.isInteriorPoint
+      (circleLieAlgebraEquiv.symm 1))
+  have hexp : (fun s : ℝ ↦ mulInvariantExp (I := 𝓡 1)
+      (s • leftInvariantDerivationEquivGroupLieAlgebra BoundarylessManifold.isInteriorPoint
+        (circleLieAlgebraEquiv.symm 1))) = Circle.exp := by
+    funext s
+    rw [← map_smul, ← lieExp_eq_mulInvariantExp, ← map_smul, smul_eq_mul, mul_one, lieExp_circle]
+  rw [hexp] at hX
+  refine Eq.trans ?_ (DFunLike.congr_fun hX.mfderiv t).symm
+  -- The tangent space at `0` is the type synonym `ℝ`, so the velocity is read off by `change`.
+  change _ = t • (leftInvariantDerivationEquivGroupLieAlgebra
+    BoundarylessManifold.isInteriorPoint (circleLieAlgebraEquiv.symm 1) :
+      EuclideanSpace ℝ (Fin 1))
+  rw [leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply, ← map_smul, ← map_smul,
+    smul_eq_mul, mul_one]

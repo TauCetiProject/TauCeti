@@ -22,6 +22,18 @@ import Mathlib.Topology.Separation.Hausdorff
 A space in which every point has a locally compact neighbourhood is locally compact
 (`TauCeti.locallyCompactSpace_of_forall_exists_mem_nhds`).
 
+In a locally compact subspace `S`, every neighbourhood within `S` of a compact set contains a
+compact one (`TauCeti.exists_mem_nhdsSetWithin_isCompact_subset`), and the tube lemma
+`generalized_tube_lemma'` holds with compact neighbourhoods
+(`TauCeti.exists_mem_nhdsSetWithin_isCompact_prod_subset`).
+
+In a locally compact, second-countable space there is a countable family of compact sets such that
+every compact set `C` and every open set `W ⊇ C` have a member `K` of the family with
+`C ⊆ K ⊆ W` (`TauCeti.exists_countable_compact_between`; compare Mathlib's single-set
+`exists_compact_between`, which also gives `C ⊆ interior K`). This is what makes hyperspace
+topologies defined through compact sets, such as the Fell topology on the closed sets, second
+countable. No separation axiom is needed.
+
 On an open subset of a locally compact space, functions eventually bounded above on every compact
 subset are eventually bounded above near each point
 (`TauCeti.forall_exists_mem_nhds_eventually_forall_le_of_isCompact`). Along an open map `g`, bounds
@@ -74,6 +86,75 @@ theorem locallyCompactSpace_of_forall_exists_mem_nhds {X : Type*} [TopologicalSp
   obtain ⟨K, hKx, hKW, hKc⟩ := local_compact_nhds hW
   exact ⟨(↑) '' K, Filter.image_mem_map hKx, image_subset_iff.mpr hKW,
     hKc.image continuous_subtypeVal⟩
+
+/-- **Compact neighbourhoods in a locally compact subspace.** If `S` is locally compact, every
+neighbourhood `u` within `S` of a compact set `K ⊆ S` contains a compact neighbourhood `L ⊆ S` of
+`K` within `S`. This is `exists_compact_between` in the subspace `S`, read in `X`. -/
+theorem exists_mem_nhdsSetWithin_isCompact_subset {X : Type*} [TopologicalSpace X]
+    {S K u : Set X} [LocallyCompactSpace S] (hK : IsCompact K) (hKS : K ⊆ S) (hu : u ∈ 𝓝ˢ[S] K) :
+    ∃ L ∈ 𝓝ˢ[S] K, IsCompact L ∧ L ⊆ S ∩ u := by
+  obtain ⟨v, hv, hKv, hvu⟩ := mem_nhdsSetWithin.1 hu
+  have hK' : IsCompact ((↑) ⁻¹' K : Set S) := by
+    rwa [Subtype.isCompact_iff, Subtype.image_preimage_coe, inter_eq_right.2 hKS]
+  obtain ⟨L, hL, hKL, hLv⟩ :=
+    exists_compact_between hK' (hv.preimage continuous_subtypeVal) (preimage_mono hKv)
+  have hLK := mem_nhdsSet_subtype_iff_nhdsSetWithin.1 (subset_interior_iff_mem_nhdsSet.1 hKL)
+  rw [Subtype.image_preimage_coe, inter_eq_right.2 hKS] at hLK
+  refine ⟨(↑) '' L, hLK, hL.image continuous_subtypeVal, ?_⟩
+  rintro _ ⟨z, hz, rfl⟩
+  exact ⟨z.property, hvu ⟨hLv hz, z.property⟩⟩
+
+/-- **A countable family of compact sets between compact and open sets.** In a locally compact,
+second-countable space there is a countable family of compact sets such that every compact set
+`C` and every open set `W` containing it have a member `K` of the family with `C ⊆ K ⊆ W`. -/
+theorem exists_countable_compact_between (X : Type*) [TopologicalSpace X] [LocallyCompactSpace X]
+    [SecondCountableTopology X] :
+    ∃ 𝒦 : Set (Set X), 𝒦.Countable ∧ (∀ K ∈ 𝒦, IsCompact K) ∧
+      ∀ C W, IsCompact C → IsOpen W → C ⊆ W → ∃ K ∈ 𝒦, C ⊆ K ∧ K ⊆ W := by
+  classical
+  obtain ⟨B, hBc, -, hB⟩ := TopologicalSpace.exists_countable_basis X
+  have := hBc.to_subtype
+  let P : B × B → Set X → Prop := fun p K ↦ IsCompact K ∧ (p.1 : Set X) ⊆ K ∧ K ⊆ p.2
+  -- For each pair of basic sets `(b, b')`, a compact `K` with `b ⊆ K ⊆ b'` if there is one.
+  have hchoice (p : B × B) : ∃ K, IsCompact K ∧ ((∃ K', P p K') → P p K) := by
+    by_cases h : ∃ K', P p K'
+    · exact ⟨h.choose, h.choose_spec.1, fun _ ↦ h.choose_spec⟩
+    · exact ⟨∅, isCompact_empty, fun h' ↦ absurd h' h⟩
+  choose K hK hKP using hchoice
+  -- The family consists of the finite unions of these compact sets.
+  refine ⟨range fun s : Finset (B × B) ↦ ⋃ p ∈ s, K p, countable_range _,
+    forall_mem_range.2 fun s ↦ s.isCompact_biUnion fun p _ ↦ hK p, fun C W hC hW hCW ↦ ?_⟩
+  -- Every point of `C` lies in a basic set `b` with `b ⊆ K ⊆ b' ⊆ W` for a compact `K`.
+  have hloc (x : X) (hx : x ∈ C) :
+      ∃ p : B × B, x ∈ (p.1 : Set X) ∧ (∃ K, P p K) ∧ (p.2 : Set X) ⊆ W := by
+    obtain ⟨b', hb', hxb', hb'W⟩ := hB.exists_subset_of_mem_open (hCW hx) hW
+    obtain ⟨N, hN, hNb', hNc⟩ := local_compact_nhds ((hB.isOpen hb').mem_nhds hxb')
+    obtain ⟨b, hb, hxb, hbN⟩ := hB.mem_nhds_iff.1 hN
+    exact ⟨(⟨b, hb⟩, ⟨b', hb'⟩), hxb, ⟨N, hNc, hbN, hNb'⟩, hb'W⟩
+  choose p hxp hpK hpW using hloc
+  obtain ⟨t, ht⟩ := hC.elim_nhds_subcover' (fun x hx ↦ ((p x hx).1 : Set X))
+    fun x hx ↦ (hB.isOpen (p x hx).1.property).mem_nhds (hxp x hx)
+  refine ⟨_, ⟨t.image fun x : C ↦ p x x.property, rfl⟩, fun y hy ↦ ?_, iUnion₂_subset fun q hq ↦ ?_⟩
+  · obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.1 (ht hy)
+    exact mem_biUnion (Finset.mem_image_of_mem _ hxt) ((hKP _ (hpK x x.property)).2.1 hyx)
+  · obtain ⟨x, -, rfl⟩ := Finset.mem_image.1 hq
+    exact (hKP _ (hpK x x.property)).2.2.trans (hpW x x.property)
+
+/-- **The tube lemma with compact neighbourhoods.** If `S` and `T` are locally compact and `U` is
+a neighbourhood within `S ×ˢ T` of the product of compact sets `P ⊆ S` and `Q ⊆ T`, then `P` and
+`Q` have compact neighbourhoods `P' ⊆ S` and `Q' ⊆ T` within `S` and `T` with `P' ×ˢ Q' ⊆ U`.
+This refines `generalized_tube_lemma'`. -/
+theorem exists_mem_nhdsSetWithin_isCompact_prod_subset {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {S : Set X} {T : Set Y} [LocallyCompactSpace S] [LocallyCompactSpace T]
+    {P : Set X} {Q : Set Y} (hP : IsCompact P) (hQ : IsCompact Q) (hPS : P ⊆ S) (hQT : Q ⊆ T)
+    {U : Set (X × Y)} (hU : U ∈ 𝓝ˢ[S ×ˢ T] (P ×ˢ Q)) :
+    ∃ P' ∈ 𝓝ˢ[S] P, ∃ Q' ∈ 𝓝ˢ[T] Q,
+      IsCompact P' ∧ IsCompact Q' ∧ P' ⊆ S ∧ Q' ⊆ T ∧ P' ×ˢ Q' ⊆ U := by
+  obtain ⟨u, hu, v, hv, huv⟩ := generalized_tube_lemma' hP hQ hU
+  obtain ⟨P', hP'P, hP', hP'S⟩ := exists_mem_nhdsSetWithin_isCompact_subset hP hPS hu
+  obtain ⟨Q', hQ'Q, hQ', hQ'T⟩ := exists_mem_nhdsSetWithin_isCompact_subset hQ hQT hv
+  exact ⟨P', hP'P, Q', hQ'Q, hP', hQ', fun a ha ↦ (hP'S ha).1, fun b hb ↦ (hQ'T hb).1,
+    (prod_mono (fun a ha ↦ (hP'S ha).2) fun b hb ↦ (hQ'T hb).2).trans huv⟩
 
 /-- **Local bounds from bounds on compact sets.** On an open subset `O` of a locally compact
 space, if functions `gᵢ` are eventually bounded above on every compact subset of `O` along `l`,

@@ -36,6 +36,12 @@ The file also records additivity on products of modules, `[P × Q] = [P] + [Q]` 
 
 * `TauCeti.FiniteProjectiveModules.biprodLinearEquiv`: the underlying module of a biproduct
   of finite projective modules is linearly isomorphic to the product.
+* `TauCeti.FiniteProjectiveModules.biprodLinearEquiv_apply_inl`,
+  `TauCeti.FiniteProjectiveModules.biprodLinearEquiv_apply_inr`,
+  `TauCeti.FiniteProjectiveModules.fst_biprodLinearEquiv_symm_apply` and
+  `TauCeti.FiniteProjectiveModules.snd_biprodLinearEquiv_symm_apply`: this isomorphism sends the
+  inclusions of the biproduct to those of the product, and the projections of the biproduct
+  recover the two coordinates from its inverse.
 * `TauCeti.FiniteProjectiveModules.classOf_eq_zero_iff`: the class `[M] - n[R]` vanishes
   exactly when `M` is stably free of rank `n`.
 * `TauCeti.FiniteProjectiveModules.classOf_eq_classOf_iff`: equality of classes in the same
@@ -75,6 +81,76 @@ noncomputable def FiniteProjectiveModules.biprodLinearEquiv
   letI : PreservesBinaryBiproduct X Y (finiteProjectiveModules R).ι :=
     preservesBinaryBiproduct_of_preservesBinaryCoproduct _
   (((finiteProjectiveModules R).ι.mapBiprod X Y).trans (ModuleCat.biprodIsoProd _ _)).toLinearEquiv
+
+section biprodLinearEquiv
+
+-- The inclusion of `finiteProjectiveModules R` preserves binary coproducts, hence binary
+-- biproducts, which `Functor.mapBiprod` needs. In the proofs below, `biprodLinearEquiv X Y` is by
+-- definition the linear equivalence of `ι.mapBiprod X Y ≪≫ ModuleCat.biprodIsoProd _ _`, so each
+-- claim is the identity `h'` of morphisms applied to an element.
+attribute [local instance] preservesBinaryBiproduct_of_preservesBinaryCoproduct
+
+variable {X Y : (finiteProjectiveModules R).FullSubcategory}
+
+/-- `TauCeti.FiniteProjectiveModules.biprodLinearEquiv` sends the first inclusion of `X ⊞ Y` to the
+inclusion of the first factor of `X × Y`. -/
+@[simp]
+theorem FiniteProjectiveModules.biprodLinearEquiv_apply_inl (x : X.obj) :
+    biprodLinearEquiv X Y ((biprod.inl : X ⟶ X ⊞ Y).hom.hom x) = (x, 0) := by
+  have h : ModuleCat.ofHom (LinearMap.inl R X.obj Y.obj) ≫ (ModuleCat.biprodIsoProd _ _).inv =
+      biprod.inl := by
+    apply biprod.hom_ext <;> simp [← ModuleCat.ofHom_comp]
+  have h' : (biprod.inl : X ⟶ X ⊞ Y).hom ≫
+      ((finiteProjectiveModules R).ι.mapBiprod X Y ≪≫ ModuleCat.biprodIsoProd _ _).hom =
+        ModuleCat.ofHom (LinearMap.inl R X.obj Y.obj) := by
+    rw [← Iso.eq_comp_inv]
+    simp [reassoc_of% h]
+  exact congr($h' x)
+
+/-- `TauCeti.FiniteProjectiveModules.biprodLinearEquiv` sends the second inclusion of `X ⊞ Y` to
+the inclusion of the second factor of `X × Y`. -/
+@[simp]
+theorem FiniteProjectiveModules.biprodLinearEquiv_apply_inr (y : Y.obj) :
+    biprodLinearEquiv X Y ((biprod.inr : Y ⟶ X ⊞ Y).hom.hom y) = (0, y) := by
+  have h : ModuleCat.ofHom (LinearMap.inr R X.obj Y.obj) ≫ (ModuleCat.biprodIsoProd _ _).inv =
+      biprod.inr := by
+    apply biprod.hom_ext <;> simp [← ModuleCat.ofHom_comp]
+  have h' : (biprod.inr : Y ⟶ X ⊞ Y).hom ≫
+      ((finiteProjectiveModules R).ι.mapBiprod X Y ≪≫ ModuleCat.biprodIsoProd _ _).hom =
+        ModuleCat.ofHom (LinearMap.inr R X.obj Y.obj) := by
+    rw [← Iso.eq_comp_inv]
+    simp [reassoc_of% h]
+  exact congr($h' y)
+
+/-- The first projection of `X ⊞ Y` sends the inverse of
+`TauCeti.FiniteProjectiveModules.biprodLinearEquiv` at `p` to the first coordinate of `p`. -/
+@[simp]
+theorem FiniteProjectiveModules.fst_biprodLinearEquiv_symm_apply (p : X.obj × Y.obj) :
+    (biprod.fst : X ⊞ Y ⟶ X).hom.hom ((biprodLinearEquiv X Y).symm p) = p.1 := by
+  have h : (ModuleCat.biprodIsoProd _ _).hom ≫ ModuleCat.ofHom (LinearMap.fst R X.obj Y.obj) =
+      biprod.fst := by
+    rw [← ModuleCat.biprodIsoProd_inv_comp_fst, Iso.hom_inv_id_assoc]
+  have h' : ((finiteProjectiveModules R).ι.mapBiprod X Y ≪≫ ModuleCat.biprodIsoProd _ _).inv ≫
+      (biprod.fst : X ⊞ Y ⟶ X).hom = ModuleCat.ofHom (LinearMap.fst R X.obj Y.obj) := by
+    rw [Iso.inv_comp_eq]
+    simp [h]
+  exact congr($h' p)
+
+/-- The second projection of `X ⊞ Y` sends the inverse of
+`TauCeti.FiniteProjectiveModules.biprodLinearEquiv` at `p` to the second coordinate of `p`. -/
+@[simp]
+theorem FiniteProjectiveModules.snd_biprodLinearEquiv_symm_apply (p : X.obj × Y.obj) :
+    (biprod.snd : X ⊞ Y ⟶ Y).hom.hom ((biprodLinearEquiv X Y).symm p) = p.2 := by
+  have h : (ModuleCat.biprodIsoProd _ _).hom ≫ ModuleCat.ofHom (LinearMap.snd R X.obj Y.obj) =
+      biprod.snd := by
+    rw [← ModuleCat.biprodIsoProd_inv_comp_snd, Iso.hom_inv_id_assoc]
+  have h' : ((finiteProjectiveModules R).ι.mapBiprod X Y ≪≫ ModuleCat.biprodIsoProd _ _).inv ≫
+      (biprod.snd : X ⊞ Y ⟶ Y).hom = ModuleCat.ofHom (LinearMap.snd R X.obj Y.obj) := by
+    rw [Iso.inv_comp_eq]
+    simp [h]
+  exact congr($h' p)
+
+end biprodLinearEquiv
 
 /-- Two biproducts of finitely generated projective modules are isomorphic exactly when the
 products of the underlying modules are linearly isomorphic. -/

@@ -95,10 +95,20 @@ along which the restriction and induction in each summand of the Mackey decompos
 * `TauCeti.mackeySubgroup_comap`, `TauCeti.finite_mackeySubgroup_comap`: pulling back subgroups
   along a group homomorphism commutes with forming the Mackey subgroup, and preserves finiteness
   when the homomorphism is injective.
+* `MonoidHom.natCard_comap_map_stabilizer_dvd`: the preimage under an injective `ψ : Δ →* Q` of the
+  `π`-image of the `K`-stabilizer of a coset `g Γ` has order dividing `|Γ ∩ g⁻¹ K g|`.
 
 ## References
 
 * [J.-P. Serre, *Linear Representations of Finite Groups*][serre1977], Section 7.3.
+
+## Provenance
+
+`MonoidHom.natCard_comap_map_stabilizer_dvd` is adapted and generalized from
+`New.Patching.BaseLevel.card_comap_map_stabilizer_dvd` in `grh/src/Lib/GaloisRep/TaylorWiles.lean`
+of `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -524,3 +534,24 @@ theorem finite_mackeySubgroup_comap {G' : Type*} [Group G'] {f : G' →* G}
 end Comap
 
 end TauCeti
+
+namespace MonoidHom
+
+/-- For a coset `g Γ` in `G ⧸ Γ`, the preimage under an injective homomorphism `ψ : Δ →* Q` of the
+`π`-image of the `K`-stabilizer of `g Γ` has cardinality dividing
+`Nat.card (TauCeti.mackeySubgroup g⁻¹ K Γ)`. -/
+theorem natCard_comap_map_stabilizer_dvd {G Q Δ : Type*} [Group G] [Group Q] [Group Δ]
+    {Γ K : Subgroup G} (π : K →* Q) {ψ : Δ →* Q} (hψ : Function.Injective ψ) (g : G) :
+    Nat.card (((stabilizer K (g : G ⧸ Γ)).map π).comap ψ) ∣
+      Nat.card (TauCeti.mackeySubgroup g⁻¹ K Γ) := by
+  have h_card := TauCeti.natCard_mackeySubgroup_inv_subgroupOf Γ K g⁻¹
+  rw [inv_inv] at h_card
+  calc
+    Nat.card (((stabilizer K (g : G ⧸ Γ)).map π).comap ψ)
+      ∣ Nat.card ((stabilizer K (g : G ⧸ Γ)).map π) :=
+        ((stabilizer K (g : G ⧸ Γ)).map π).card_comap_dvd_of_injective _ hψ
+    _ ∣ Nat.card (stabilizer K (g : G ⧸ Γ)) := (stabilizer K (g : G ⧸ Γ)).card_map_dvd π
+    _ = Nat.card (TauCeti.mackeySubgroup g⁻¹ K Γ) := by
+        rw [TauCeti.stabilizer_eq_mackeySubgroup_subgroupOf, h_card]
+
+end MonoidHom

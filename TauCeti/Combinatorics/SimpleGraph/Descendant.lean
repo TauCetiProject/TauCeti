@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.StronglyRegular
-public import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix
+public import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.Basic
 public import TauCeti.Combinatorics.SimpleGraph.TwoGraph
 import TauCeti.Combinatorics.SimpleGraph.Finite
 

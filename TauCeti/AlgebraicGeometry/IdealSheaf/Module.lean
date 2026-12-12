@@ -76,6 +76,27 @@ lemma mem_sections_iff {U : X.Opens} {s : Γ(X, U)} :
     s ∈ I.sections U ↔ I.subschemeι.app U s = 0 :=
   RingHom.mem_ker
 
+/-- The unit function belongs to an ideal sheaf on an open exactly when the open misses its
+support. -/
+@[simp]
+theorem one_mem_sections_iff_le_support_compl (U : X.Opens) :
+    (1 : Γ(X, U)) ∈ I.sections U ↔ U ≤ I.support.compl := by
+  rw [I.mem_sections_iff, map_one]
+  constructor
+  · intro h x hx hxI
+    rw [← I.range_subschemeι] at hxI
+    obtain ⟨z, rfl⟩ := hxI
+    have hg := congrArg (I.subscheme.presheaf.germ (I.subschemeι ⁻¹ᵁ U) z hx) h
+    rw [map_one, map_zero] at hg
+    exact one_ne_zero hg
+  · intro h
+    have hpre : I.subschemeι ⁻¹ᵁ U = ⊥ := by
+      ext z
+      refine ⟨fun hz ↦ ?_, fun hz ↦ hz.elim⟩
+      exact h hz (by rw [← I.range_subschemeι]; exact ⟨z, rfl⟩)
+    rw [hpre]
+    exact Subsingleton.elim _ _
+
 /-- Over an affine open, the sections of the ideal sheaf are the ideal it records there. -/
 @[simp]
 lemma sections_eq_ideal (U : X.affineOpens) : I.sections U = I.ideal U :=
@@ -275,6 +296,58 @@ lemma sheafLift_ι {M : X.Modules} (φ : M ⟶ SheafOfModules.unit X.ringCatShea
     (hφ : ∀ (U : X.Opens) (s : Γ(M, U)), Scheme.Modules.Hom.app φ U s ∈ I.sections U) :
     I.sheafLift φ hφ ≫ I.sheafι = φ :=
   SheafOfModules.Submodule.lift_ι _ _ _
+
+/-- The inclusion of ideal sheaves as modules for `I ≤ J`. -/
+def sheafHomOfLE {J : X.IdealSheafData} (h : I ≤ J) : I.sheaf ⟶ J.sheaf :=
+  SheafOfModules.Submodule.homOfLE (N₁ := I.submodule) (N₂ := J.submodule) <|
+    SheafOfModules.Submodule.le_iff.mpr fun U ↦ by
+      rw [I.submodule_obj U, J.submodule_obj U]
+      exact sections_mono h U.unop
+
+/-- Inclusion into a larger ideal sheaf preserves the inclusion into the structure sheaf. -/
+@[simp, reassoc]
+lemma sheafHomOfLE_sheafι {J : X.IdealSheafData} (h : I ≤ J) :
+    I.sheafHomOfLE h ≫ J.sheafι = I.sheafι :=
+  SheafOfModules.Submodule.homOfLE_ι _
+
+/-- The inclusion of an ideal sheaf into itself is the identity. -/
+@[simp]
+lemma sheafHomOfLE_refl : I.sheafHomOfLE le_rfl = 𝟙 _ :=
+  (cancel_mono I.sheafι).mp ((I.sheafHomOfLE_sheafι le_rfl).trans (Category.id_comp _).symm)
+
+/-- Inclusions of ideal sheaves compose. -/
+@[reassoc (attr := simp)]
+lemma sheafHomOfLE_comp {J K : X.IdealSheafData} (h : I ≤ J) (h' : J ≤ K) :
+    I.sheafHomOfLE h ≫ J.sheafHomOfLE h' = I.sheafHomOfLE (h.trans h') :=
+  (cancel_mono K.sheafι).mp <| (Category.assoc _ _ _).trans <| by
+    rw [sheafHomOfLE_sheafι, sheafHomOfLE_sheafι, sheafHomOfLE_sheafι]
+
+/-- The inclusion into a larger ideal sheaf is a monomorphism. -/
+instance mono_sheafHomOfLE {J : X.IdealSheafData} (h : I ≤ J) :
+    Mono (I.sheafHomOfLE h) :=
+  mono_of_mono_fac (I.sheafHomOfLE_sheafι h)
+
+/-- Including a section into a larger ideal sheaf preserves its underlying regular function. -/
+@[simp]
+lemma sheafι_app_sheafHomOfLE_app {J : X.IdealSheafData} (h : I ≤ J) (U : X.Opens)
+    (s : Γ(I.sheaf, U)) :
+    Scheme.Modules.Hom.app J.sheafι U (Scheme.Modules.Hom.app (I.sheafHomOfLE h) U s) =
+      Scheme.Modules.Hom.app I.sheafι U s :=
+  ConcreteCategory.congr_hom (congrArg (Scheme.Modules.Hom.app · U) (I.sheafHomOfLE_sheafι h)) s
+
+/-- A section of a larger ideal sheaf comes from the smaller one precisely when its underlying
+regular function belongs to the smaller ideal of sections. -/
+lemma mem_range_sheafHomOfLE_app_iff {J : X.IdealSheafData} (h : I ≤ J) (U : X.Opens)
+    (s : Γ(J.sheaf, U)) :
+    s ∈ Set.range (Scheme.Modules.Hom.app (I.sheafHomOfLE h) U) ↔
+      Scheme.Modules.Hom.app J.sheafι U s ∈ I.sections U := by
+  constructor
+  · rintro ⟨t, rfl⟩
+    rw [I.sheafι_app_sheafHomOfLE_app h]
+    exact I.sheafι_app_mem U t
+  · intro hs
+    refine ⟨I.sectionMk _ hs, J.sheafι_app_injective U ?_⟩
+    exact (I.sheafι_app_sheafHomOfLE_app h U _).trans (I.sheafι_app_sectionMk _ hs)
 
 /-- Every regular function is a section of the unit ideal sheaf, which cuts out the empty closed
 subscheme. -/

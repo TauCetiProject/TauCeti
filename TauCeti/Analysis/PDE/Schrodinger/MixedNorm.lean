@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Schrodinger.Duhamel
 public import TauCeti.Analysis.PDE.Schrodinger.Strichartz
 import TauCeti.Analysis.PDE.Schrodinger.Endpoint
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Bounded
@@ -33,7 +34,9 @@ of `q₁` and `r₁`, so that `L^{p₁}_t L^{r₁'}_x` is the dual Strichartz sp
 * the homogeneous estimate `‖S(t) f‖_{L^q_t L^r_x} ≤ C ‖f‖₂`
   (`TauCeti.exists_eLpNorm_eLpNorm_schrodingerPropagator_le`), with its case
   `‖S(t) f‖_{L⁴_t L^∞_x} ≤ C ‖f‖₂` on the line
-  (`TauCeti.exists_eLpNorm_eLpNorm_schrodingerPropagator_le_of_finrank_eq_one`);
+  (`TauCeti.exists_eLpNorm_eLpNorm_schrodingerPropagator_le_of_finrank_eq_one`), and its diagonal
+  case `q = r = 2 + 4 / n`, Strichartz's space-time estimate `‖S(t) f‖_{L^{2+4/n}(ℝ × E)} ≤ C ‖f‖₂`
+  (`TauCeti.exists_eLpNorm_eLpNorm_schrodingerPropagator_two_add_four_div_le`);
 * the retarded estimate, for two admissible pairs `(q, r)` and `(q₁, r₁)`,
   `‖∫_{s < t} S(t - s) F(s) ds‖_{L^q_t L^r_x} ≤ C ‖F‖_{L^{p₁}_t L^{r₁'}_x}` for forcing terms
   `F : ℝ → L²(E)` integrable in time
@@ -112,6 +115,29 @@ theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_le_of_finrank_eq_one
       eLpNorm (fun t ↦ eLpNorm (schrodingerPropagator ℂ t f) ∞ volume) 4 volume ≤ C * ‖f‖ₑ :=
   exists_eLpNorm_eLpNorm_schrodingerPropagator_le (E := E) (r := ∞) (by simp [hE])
     (by norm_num) (by norm_num) (by simp [hE]; norm_num)
+
+/-- **Strichartz's estimate**, the diagonal case `q = r` of the Strichartz estimates. In every
+dimension `n ≥ 1` the pair `q = r = 2 + 4 / n` is admissible, `(2 + n) / (2 + 4 / n) = n / 2`, and
+there is `C` such that for every `f ∈ L²(E)`,
+
+`‖S(t) f‖_{L^{2+4/n}_t L^{2+4/n}_x} ≤ C ‖f‖₂`,
+
+a bound in the space-time Lebesgue space `L^{2+4/n}(ℝ × E)`. -/
+theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_two_add_four_div_le
+    (hE : 0 < Module.finrank ℝ E) :
+    ∃ C : ℝ≥0, ∀ f : Lp ℂ 2 (volume : Measure E),
+      eLpNorm (fun t ↦ eLpNorm (schrodingerPropagator ℂ t f) (2 + 4 / Module.finrank ℝ E) volume)
+        (2 + 4 / Module.finrank ℝ E) volume ≤ C * ‖f‖ₑ := by
+  have hp : ((2 + 4 / Module.finrank ℝ E : ℝ≥0∞)⁻¹).toReal =
+      Module.finrank ℝ E / (Module.finrank ℝ E + 2) / 2 := by
+    simp [ENNReal.inv_two_add_four_div_natCast hE.ne', ENNReal.toReal_ofReal (by positivity :
+      (0 : ℝ) ≤ Module.finrank ℝ E / (Module.finrank ℝ E + 2))]
+    ring
+  refine exists_eLpNorm_eLpNorm_schrodingerPropagator_le hE le_self_add
+    (fun h ↦ absurd h (ENNReal.lt_add_right (by simp) (by simp)).ne') ?_
+  rw [hp]
+  field_simp
+  ring
 
 /-- **The retarded Strichartz estimate for the Schrödinger equation** for any two admissible pairs,
 in every dimension `n ≥ 1`: `2 ≤ q, q₁ ≤ ∞` with `2 / q + n / r = n / 2` and

@@ -309,7 +309,7 @@ private theorem isSheaf_principalPartsPresheaf (D : SchemeWeilDivisor X) :
   refine ⟨(principalPartsPresheafSectionsEquiv D (iSup U)).symm (DFinsupp.ofSupportFinite g hfin),
     fun i ↦ (principalPartsPresheafSectionsEquiv D (U i)).injective (DFinsupp.ext fun y ↦ ?_),
     fun s hs ↦ (principalPartsPresheafSectionsEquiv D (iSup U)).injective (DFinsupp.ext fun x ↦ ?_)⟩
-  · refine (principalPartsPresheafSectionsEquiv_map_apply D (Opens.leSupr U i) _ y).trans ?_
+  · refine (principalPartsPresheafSectionsEquiv_map_apply D (Opens.leISup U i) _ y).trans ?_
     simpa only [AddEquiv.apply_symm_apply, DFinsupp.ofSupportFinite_apply] using hg ⟨y.val,
         _⟩ y.property
   · simp only [AddEquiv.apply_symm_apply, DFinsupp.ofSupportFinite_apply, hg x (hj x), ← hs (j x),
@@ -397,12 +397,10 @@ lemma principalPartAt_eq_zero_iff (D : SchemeWeilDivisor X) {U : X.Opens}
 points only. -/
 lemma finite_setOf_mk_ne_zero (D : SchemeWeilDivisor X) (f : X.functionField) :
     {x : CodimensionOnePoint X | (Submodule.Quotient.mk f : PrincipalPart D x) ≠ 0}.Finite := by
-  rcases eq_or_ne f 0 with rfl | hf
-  · simp
-  · refine (finite_setOf_ord_lt D hf).subset fun x hx ↦ ?_
-    rw [Set.mem_ofPred_eq, ne_eq, Submodule.Quotient.mk_eq_zero, mem_stalkSubmodule, not_or,
-      not_le] at hx
-    exact hx.2
+  refine (finite_setOf_ord_lt D f).subset fun x hx ↦ ?_
+  rw [Set.mem_ofPred_eq, ne_eq, Submodule.Quotient.mk_eq_zero, mem_stalkSubmodule, not_or,
+    not_le] at hx
+  exact hx.2
 
 /-- The principal parts of a section of `𝒦_X` over `U` at the codimension-one points of `U` are
 finitely supported: a nonzero rational function violates the order bound imposed by `D` at

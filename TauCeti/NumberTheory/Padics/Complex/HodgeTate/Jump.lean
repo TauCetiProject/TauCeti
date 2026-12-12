@@ -52,6 +52,8 @@ Hodge–Tate maps of weights `k i` computes the jumps: they form the multiset of
 * `PadicComplex.hodgeTateMaps.pull`: pulling back Hodge–Tate maps along a `φ`-semilinear map
   `i : T' →ₛₗ[φ] T` that is eventually equivariant near `1` for compatible scalar maps
   `γ' = γ.comp φ` (`RingHomCompTriple φ γ γ'`).
+* `PadicComplex.hodgeTateMaps.equivOfLinearEquiv`: `PadicAlgCl p`-linear equivalence on
+  `hodgeTateMaps` induced by an eventually equivariant `R`-linear equivalence `e : T' ≃ₗ[R] T`.
 * `PadicComplex.hodgeTateMapsEquivPi`: given a finite `ℂ_p`-basis `b` of `T →ₛₗ[γ] ℂ_p` of
   Hodge–Tate maps of weights `k`, the `PadicAlgCl p`-linear equivalence
   `hodgeTateMaps j ρ γ v ≃ₗ[PadicAlgCl p] ∀ i, twistSpace j (v - k i)`.
@@ -62,10 +64,15 @@ Hodge–Tate maps of weights `k i` computes the jumps: they form the multiset of
 
 * `PadicComplex.mem_span_image_of_mem_hodgeTateMaps`: a Hodge–Tate map of weight `u` in the
   `ℂ_p`-span of Hodge–Tate maps lies in the `PadicAlgCl p`-span of those of weight `u`.
+* `PadicComplex.hodgeTateMaps_ne_bot_of_hodgeTateJump_ne_zero`: a nonzero jump implies a
+  nontrivial weight space.
 * `PadicComplex.hodgeTateJump_eq_zero_iff`: when a weight space is finite-dimensional over
   `PadicAlgCl p`, its jump vanishes iff the weight space is `⊥`.
 * `PadicComplex.exists_hasHodgeTateJumps_iff`: a multiset recording `hodgeTateJump` exists iff the
   jump function has finite support.
+* `PadicComplex.hodgeTateJump_of_linearEquiv`, `PadicComplex.hasHodgeTateJumps_of_linearEquiv`:
+  invariance of `hodgeTateJump` and `HasHodgeTateJumps` under an eventually equivariant `R`-linear
+  equivalence.
 * `PadicComplex.disjoint_hodgeTateMaps`: Hodge–Tate maps of different weights meet only in `0`.
 * `PadicComplex.linearIndependent_sigma_of_hodgeTateMaps`: `PadicAlgCl p`-linearly independent
   families in distinct weight spaces remain jointly `ℂ_p`-linearly independent.
@@ -234,6 +241,13 @@ theorem hodgeTateJump_eq_zero_iff (u : ℤ)
     hodgeTateJump j ρ γ u = 0 ↔ hodgeTateMaps j ρ γ u = ⊥ := by
   rw [hodgeTateJump_def, Submodule.finrank_eq_zero]
 
+variable {j ρ γ} in
+/-- A nonzero Hodge–Tate jump implies the corresponding weight space is nontrivial. -/
+theorem hodgeTateMaps_ne_bot_of_hodgeTateJump_ne_zero {u : ℤ}
+    (h : hodgeTateJump j ρ γ u ≠ 0) : hodgeTateMaps j ρ γ u ≠ ⊥ := by
+  intro hbot
+  exact h (by rw [hodgeTateJump_def, hbot, finrank_bot])
+
 /-- A multiset `J` of integers *is the multiset of Hodge–Tate jumps at `γ`* if every `u` has
 multiplicity `hodgeTateJump j ρ γ u` in `J`. -/
 def HasHodgeTateJumps (J : Multiset ℤ) : Prop :=
@@ -242,6 +256,67 @@ def HasHodgeTateJumps (J : Multiset ℤ) : Prop :=
 theorem hasHodgeTateJumps_iff (J : Multiset ℤ) :
     HasHodgeTateJumps j ρ γ J ↔ ∀ u, hodgeTateJump j ρ γ u = J.count u :=
   (Iff.rfl)
+
+section Equiv
+
+variable {j ρ γ} {T' : Type*} [AddCommMonoid T'] [Module R T'] {ρ' : Representation R Γ T'}
+
+/-- Pullback along an eventually equivariant `R`-linear equivalence `e : T' ≃ₗ[R] T` is a
+`PadicAlgCl p`-linear equivalence `hodgeTateMaps j ρ γ u ≃ₗ[PadicAlgCl p] hodgeTateMaps j ρ' γ u`.
+-/
+noncomputable def hodgeTateMaps.equivOfLinearEquiv (u : ℤ) (e : T' ≃ₗ[R] T)
+    (he : ∀ x : T', ∀ᶠ g in comap j (𝓝 1), e (ρ' g x) = ρ g (e x)) :
+    hodgeTateMaps j ρ γ u ≃ₗ[PadicAlgCl p] hodgeTateMaps j ρ' γ u :=
+  have he_symm : ∀ y : T, ∀ᶠ g in comap j (𝓝 1),
+      e.symm.toLinearMap (ρ g y) = ρ' g (e.symm.toLinearMap y) := fun y ↦ by
+    filter_upwards [he (e.symm y)] with g hg
+    simpa only [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+      LinearEquiv.symm_apply_apply] using (congrArg e.symm hg).symm
+  LinearEquiv.ofLinearMap
+    (hodgeTateMaps.pull u e.toLinearMap he)
+    (hodgeTateMaps.pull u e.symm.toLinearMap he_symm)
+    (by
+      ext f x
+      simp only [LinearMap.comp_apply, LinearMap.id_apply, hodgeTateMaps.pull_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply])
+    (by
+      ext f x
+      simp only [LinearMap.comp_apply, LinearMap.id_apply, hodgeTateMaps.pull_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply])
+
+@[simp]
+theorem hodgeTateMaps.equivOfLinearEquiv_apply (u : ℤ) (e : T' ≃ₗ[R] T)
+    (he : ∀ x : T', ∀ᶠ g in comap j (𝓝 1), e (ρ' g x) = ρ g (e x))
+    (f : hodgeTateMaps j ρ γ u) (x : T') :
+    ((hodgeTateMaps.equivOfLinearEquiv u e he f : hodgeTateMaps j ρ' γ u) : T' →ₛₗ[γ] ℂ_[p]) x =
+      f.val (e x) := by
+  simp only [hodgeTateMaps.equivOfLinearEquiv, LinearEquiv.coe_ofLinearMap,
+    hodgeTateMaps.pull_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+
+@[simp]
+theorem hodgeTateMaps.equivOfLinearEquiv_symm_apply (u : ℤ) (e : T' ≃ₗ[R] T)
+    (he : ∀ x : T', ∀ᶠ g in comap j (𝓝 1), e (ρ' g x) = ρ g (e x))
+    (f : hodgeTateMaps j ρ' γ u) (y : T) :
+    (((hodgeTateMaps.equivOfLinearEquiv u e he).symm f : hodgeTateMaps j ρ γ u) :
+      T →ₛₗ[γ] ℂ_[p]) y = f.val (e.symm y) := by
+  have happly := hodgeTateMaps.equivOfLinearEquiv_apply u e he
+    ((hodgeTateMaps.equivOfLinearEquiv u e he).symm f) (e.symm y)
+  simpa only [LinearEquiv.apply_symm_apply] using happly.symm
+
+/-- An eventually equivariant `R`-linear equivalence preserves Hodge–Tate jumps. -/
+theorem hodgeTateJump_of_linearEquiv (u : ℤ) (e : T' ≃ₗ[R] T)
+    (he : ∀ x : T', ∀ᶠ g in comap j (𝓝 1), e (ρ' g x) = ρ g (e x)) :
+    hodgeTateJump j ρ' γ u = hodgeTateJump j ρ γ u := by
+  rw [hodgeTateJump_def, hodgeTateJump_def]
+  exact (hodgeTateMaps.equivOfLinearEquiv u e he).symm.finrank_eq
+
+/-- An eventually equivariant `R`-linear equivalence preserves `HasHodgeTateJumps`. -/
+theorem hasHodgeTateJumps_of_linearEquiv (e : T' ≃ₗ[R] T)
+    (he : ∀ x : T', ∀ᶠ g in comap j (𝓝 1), e (ρ' g x) = ρ g (e x)) (J : Multiset ℤ) :
+    HasHodgeTateJumps j ρ' γ J ↔ HasHodgeTateJumps j ρ γ J := by
+  simp only [hasHodgeTateJumps_iff, hodgeTateJump_of_linearEquiv _ e he]
+
+end Equiv
 
 variable {j ρ γ} in
 /-- A multiset `J : Multiset ℤ` recording the jump function `hodgeTateJump j ρ γ` exists iff

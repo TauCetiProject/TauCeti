@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.Rademacher
 public import TauCeti.Analysis.Convex.EffectiveDomain
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
@@ -41,7 +41,7 @@ is a subgradient (`TauCeti.mem_subdifferential_of_hasFDerivAt`), since a convex 
 variable lies above its tangent lines; this is how the gradient of a convex potential is shown to
 be an optimal transport map. Near such a point every subgradient is close to the gradient
 (`TauCeti.tendsto_snd_subdifferentialNhds`, along the filter `TauCeti.subdifferentialNhds` of
-`TauCeti.Analysis.Convex.Subdifferential`): the subdifferential is outer
+`TauCeti.Analysis.Convex.Subdifferential.Basic`): the subdifferential is outer
 semicontinuous at points of differentiability, again with no convexity assumption.
 
 ## Main statements
@@ -55,6 +55,9 @@ semicontinuous at points of differentiability, again with no convexity assumptio
 * `TauCeti.hasGradientAt_toReal_of_mem_subdifferential` and
   `TauCeti.gradient_toReal_eq_of_mem_subdifferential` — the same statement for the inner product,
   where every subgradient is the gradient;
+* `TauCeti.subsingleton_subdifferential_of_differentiableAt` and
+  `TauCeti.eq_of_forall_add_inner_le_of_differentiableAt` — at a point of differentiability
+  there is at most one subgradient;
 * `TauCeti.mem_subdifferential_of_hasFDerivAt` and `TauCeti.gradient_toReal_mem_subdifferential`
   — for a convex function, the derivative, respectively the gradient, at a point of
   differentiability in the effective domain is a subgradient.
@@ -196,6 +199,24 @@ theorem gradient_toReal_eq_of_mem_subdifferential (hy : y ∈ subdifferential (i
     gradient (fun x' => (f x').toReal) x = y :=
   (hasGradientAt_toReal_of_mem_subdifferential hy hdom hf).gradient
 
+/-- At a point where `f : E → EReal` is finite nearby and its real representative is
+differentiable, the subdifferential for the inner product has at most one element. -/
+theorem subsingleton_subdifferential_of_differentiableAt (hdom : ∀ᶠ x' in 𝓝 x, f x' ≠ ⊤)
+    (hf : DifferentiableAt ℝ (fun x' => (f x').toReal) x) :
+    (subdifferential (innerₗ E) f x).Subsingleton := fun _ hy₁ _ hy₂ => by
+  rw [← gradient_toReal_eq_of_mem_subdifferential hy₁ hdom hf,
+    ← gradient_toReal_eq_of_mem_subdifferential hy₂ hdom hf]
+
+/-- Two subgradients of a real function at a point where it is differentiable coincide. -/
+theorem eq_of_forall_add_inner_le_of_differentiableAt {u : E → ℝ} {p q : E}
+    (hd : DifferentiableAt ℝ u x) (hp : ∀ y, u x + inner ℝ (y - x) p ≤ u y)
+    (hq : ∀ y, u x + inner ℝ (y - x) q ≤ u y) : p = q :=
+  subsingleton_subdifferential_of_differentiableAt (f := fun x => (u x : EReal))
+    (Eventually.of_forall fun _ => EReal.coe_ne_top _)
+    (by simpa only [EReal.toReal_coe] using hd)
+    ((mem_subdifferential_coe_iff (innerₗ E) u).2 hp)
+    ((mem_subdifferential_coe_iff (innerₗ E) u).2 hq)
+
 /-- **Gradients of convex functions are subgradients.** If `f : E → EReal` has convex real
 epigraph, never takes the value `⊥`, and is finite at `x`, where its real representative is
 differentiable, then the gradient of the real representative at `x` is a subgradient of `f` at
@@ -274,8 +295,7 @@ theorem ConvexOn.inner_gradient_sub_le {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [CompleteSpace E] {u : E → ℝ} (hu : ConvexOn ℝ Set.univ u)
     {x : E} (hd : DifferentiableAt ℝ u x) (y : E) :
     inner ℝ (gradient u x) (y - x) ≤ u y - u x := by
-  have hepi : Convex ℝ {p : E × ℝ | (u p.1 : EReal) ≤ p.2} := by
-    simpa only [Set.mem_univ, ite_true] using convexOn_iff_convex_epigraph_ite.1 hu
+  have hepi : Convex ℝ {p : E × ℝ | (u p.1 : EReal) ≤ p.2} := hu.convex_epigraph_coe
   have hd' : DifferentiableAt ℝ (fun z ↦ (u z : EReal).toReal) x := by
     simpa only [EReal.toReal_coe] using hd
   have hgrad := gradient_toReal_mem_subdifferential hepi (fun z ↦ EReal.coe_ne_bot (u z))

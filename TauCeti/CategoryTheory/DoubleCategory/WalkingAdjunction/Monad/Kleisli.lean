@@ -20,7 +20,7 @@ ordinal maps and mixed walking-adjunction cells.
 
 The forward functor realizes the underlying augmented simplex map and transports
 its target to the appended pair. Its inverse recovers the augmented ordinal of
-old vertices. The free Kleisli functors commute with realization strictly.
+old vertices. The free and forgetful Kleisli functors commute with realization strictly.
 
 Reuse Mathlib's Kleisli construction by Wojciech Nawrocki and Bhavik Mehta and
 Fernando Chu's strict category isomorphism API, together with the general
@@ -91,5 +91,13 @@ theorem toKleisli_comp_plusSimplexKleisli :
       plusSimplex ⋙ Kleisli.Adjunction.toKleisli (adjunction.postcomp plus).toMonad :=
   plusSimplex.toKleisli_comp_mapKleisli _ _ plusSimplexMonadComparison.hom
     plusSimplexMonadComparison_unit plusSimplexMonadComparison_mul
+
+/-- Realizing Kleisli arrows commutes strictly with the forgetful Kleisli functors. -/
+theorem plusSimplexKleisli_comp_fromKleisli :
+    plusSimplexKleisli ⋙ Kleisli.Adjunction.fromKleisli (adjunction.postcomp plus).toMonad =
+      Kleisli.Adjunction.fromKleisli adjoinBotAdjunction.toMonad ⋙ plusSimplex :=
+  plusSimplex.mapKleisli_comp_fromKleisli _ _ plusSimplexMonadComparison.hom
+    plusSimplexMonadComparison_unit plusSimplexMonadComparison_mul
+    plusSimplex_obj_adjoinBot plusSimplexMonadComparison_hom_app
 
 end TauCeti.WalkingAdjunction

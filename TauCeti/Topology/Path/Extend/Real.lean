@@ -28,6 +28,11 @@ The construction is `Path.ofContinuousOnIoo` on `(0, 1)` composed with the logit
 * `Path.ofTendstoAtBotAtTop_apply_of_mem_Ioo`, `Path.ofTendstoAtBotAtTop_apply_sigmoid`: its values
   on the interior of the unit interval.
 * `Path.ofTendstoAtBotAtTop_eq_refl`: a constant curve traces the constant path.
+* `Path.range_ofTendstoAtBotAtTop`, `Path.ofTendstoAtBotAtTop_injective`: its range is the curve
+  together with its two ends, and it is injective, so its range is an arc, when the curve is
+  injective and its two ends are distinct and not on the curve.
+* `Path.ofTendstoAtBotAtTop_comp_apply`: the path traced by `g ∘ φ` is the path traced by `g`, read
+  along the path traced by `sigmoid ∘ φ`.
 -/
 
 public section
@@ -76,5 +81,59 @@ theorem ofTendstoAtBotAtTop_eq_refl (hg : Continuous g) (ha : Tendsto g atBot (�
   · simp
   · simp
   rw [ofTendstoAtBotAtTop_apply_of_mem_Ioo _ _ _ hs, hga, refl_apply]
+
+/-- **The range of the path traced by `g`** consists of its two ends and the values of `g`. -/
+theorem range_ofTendstoAtBotAtTop (hg : Continuous g) (ha : Tendsto g atBot (𝓝 a))
+    (hb : Tendsto g atTop (𝓝 b)) :
+    range (ofTendstoAtBotAtTop hg ha hb) = insert a (insert b (range g)) := by
+  refine Subset.antisymm ?_ ?_
+  · rintro _ ⟨s, rfl⟩
+    rcases unitInterval.eq_zero_or_eq_one_or_exists_sigmoid_eq s with rfl | rfl | ⟨t, rfl⟩ <;> simp
+  · rintro _ (rfl | rfl | ⟨t, rfl⟩)
+    · exact ⟨0, Path.source _⟩
+    · exact ⟨1, Path.target _⟩
+    · exact ⟨_, ofTendstoAtBotAtTop_apply_sigmoid hg ha hb t⟩
+
+/-- **The path traced by an injective curve is injective** when its two ends are distinct and are
+not values of the curve. -/
+theorem ofTendstoAtBotAtTop_injective (hg : Continuous g) (ha : Tendsto g atBot (𝓝 a))
+    (hb : Tendsto g atTop (𝓝 b)) (hinj : Function.Injective g) (hag : a ∉ range g)
+    (hbg : b ∉ range g) (hab : a ≠ b) : Function.Injective (ofTendstoAtBotAtTop hg ha hb) := by
+  intro s s' h
+  rcases unitInterval.eq_zero_or_eq_one_or_exists_sigmoid_eq s with rfl | rfl | ⟨t, rfl⟩ <;>
+    rcases unitInterval.eq_zero_or_eq_one_or_exists_sigmoid_eq s' with rfl | rfl | ⟨t', rfl⟩ <;>
+    simp only [Path.source, Path.target, ofTendstoAtBotAtTop_apply_sigmoid] at h
+  all_goals first
+    | rfl
+    | exact (hab h).elim
+    | exact (hab h.symm).elim
+    | exact (hag ⟨_, h.symm⟩).elim
+    | exact (hag ⟨_, h⟩).elim
+    | exact (hbg ⟨_, h.symm⟩).elim
+    | exact (hbg ⟨_, h⟩).elim
+    | rw [hinj h]
+
+/-- **Reading a curve through a change of the real variable.** Let `g' = g ∘ φ` for a map
+`φ : ℝ → ℝ`, and let `ρ` be the path in the unit interval traced by `s ↦ sigmoid (φ s)`, from its
+limit `α` at `-∞` to its limit `β` at `+∞`. If the path traced by `g` passes at `α` and `β` through
+the limits `a'` and `b'` of `g'`, then the path traced by `g'` is the path traced by `g`, read along
+`ρ`. For instance a translation `φ s = s + c` gives a path `ρ` from `0` to `1`, and a truncation
+`φ s = min s L` a path from `0` to `sigmoid L`. -/
+theorem ofTendstoAtBotAtTop_comp_apply {g' : ℝ → X} {φ : ℝ → ℝ} {a' b' : X} {α β : I}
+    (hg : Continuous g) (ha : Tendsto g atBot (𝓝 a)) (hb : Tendsto g atTop (𝓝 b))
+    (hg' : Continuous g') (ha' : Tendsto g' atBot (𝓝 a')) (hb' : Tendsto g' atTop (𝓝 b'))
+    (hρ : Continuous fun s ↦ unitInterval.sigmoid (φ s))
+    (hα : Tendsto (fun s ↦ unitInterval.sigmoid (φ s)) atBot (𝓝 α))
+    (hβ : Tendsto (fun s ↦ unitInterval.sigmoid (φ s)) atTop (𝓝 β)) (hgφ : ∀ s, g' s = g (φ s))
+    (hα' : ofTendstoAtBotAtTop hg ha hb α = a') (hβ' : ofTendstoAtBotAtTop hg ha hb β = b')
+    (s : I) :
+    ofTendstoAtBotAtTop hg' ha' hb' s =
+      ofTendstoAtBotAtTop hg ha hb (ofTendstoAtBotAtTop hρ hα hβ s) := by
+  rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (x := s) ⟨unitInterval.nonneg', unitInterval.le_one'⟩
+    with rfl | rfl | hs
+  · simp [hα']
+  · simp [hβ']
+  rw [ofTendstoAtBotAtTop_apply_of_mem_Ioo _ _ _ hs, ofTendstoAtBotAtTop_apply_of_mem_Ioo _ _ _ hs,
+    ofTendstoAtBotAtTop_apply_sigmoid, hgφ]
 
 end Path

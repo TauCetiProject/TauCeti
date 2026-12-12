@@ -490,6 +490,28 @@ theorem isClosedEmbedding_spaComap_quotientMk (J : Ideal A) (Aplus : Subring A) 
   ⟨isEmbedding_spaComap_quotientMk J Aplus,
     range_spaComap_quotientMk J Aplus ▸ isClosed_support_locus Aplus J⟩
 
+/-- **The quotient by an idempotent is an open embedding of sub-unit loci.** For an idempotent `e`
+of `A` and a subring `A⁺`, the map induced by `A → A ⧸ (1 - e)` with the image plus ring is an open
+embedding. Its image is the clopen set of points at which `e` does not vanish. -/
+theorem isOpenEmbedding_spaComap_quotientMk_of_isIdempotentElem {e : A} (he : IsIdempotentElem e)
+    (Aplus : Subring A) :
+    Topology.IsOpenEmbedding (spaComap (Ideal.Quotient.mk (Ideal.span {1 - e}))
+      continuous_quotient_mk' Aplus (Aplus.map (Ideal.Quotient.mk (Ideal.span {1 - e})))
+      (fun a ha ↦ (Subring.mem_map (f := Ideal.Quotient.mk _)).mpr ⟨a, ha, rfl⟩)) := by
+  refine ⟨isEmbedding_spaComap_quotientMk _ Aplus, ?_⟩
+  rw [range_spaComap_quotientMk]
+  -- the locus where `1 - e` vanishes is the complement of the closed locus where `e` vanishes
+  convert (isClosed_support_locus Aplus (Ideal.span {e})).isOpen_compl using 1
+  ext v
+  simp only [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_compl_iff,
+    Ideal.span_singleton_le_iff_mem]
+  have hprod : e * (1 - e) ∈ v.val.supp := by
+    rw [mul_sub, mul_one, he.eq, sub_self]
+    exact zero_mem _
+  refine ⟨fun h he' ↦ v.val.supp.ne_top_iff_one.mp Ideal.IsPrime.ne_top' ?_,
+    fun h ↦ (Ideal.IsPrime.mem_or_mem inferInstance hprod).resolve_left h⟩
+  simpa using add_mem he' h
+
 end Quotient
 
 end TauCeti.ValuationSpectrum

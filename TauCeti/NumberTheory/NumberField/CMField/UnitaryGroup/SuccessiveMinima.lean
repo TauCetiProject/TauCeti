@@ -9,16 +9,22 @@ public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RationalDual
 import TauCeti.NumberTheory.GeometryOfNumbers.Gaussian.LastMinimum
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
 
 /-!
-# Successive minima of definite Hermitian trace lattices
+# Successive minima of Hermitian trace lattices
 
 Euclidean transference converts the discriminant–index lower bound for the trace dual
-into a length bound for short independent lattice vectors. For a Hermitian space of rank
-`k` over a CM field of degree `d`, a full lattice `L` has last squared minimum at most
-`d * k² * (|disc E|² * q) ^ (1 / d)` in trace coordinates, where `q = [Lᵛ : L ∩ Lᵛ]`,
-provided the Euclidean dimension is at least three. If `Lᵛ ≤ L` (in particular, if `L`
-is self-dual), the last minimum is at most `√d * k` times the root discriminant.
+into a length bound for short independent lattice vectors. For a definite Hermitian space of
+rank `k` over a CM field of degree `d`, a full lattice `L` has last squared minimum at most
+`d * k² * (|disc E|² * q) ^ (1 / d)` in trace coordinates, where `q = [Lᵛ : L ∩ Lᵛ]`.
+If `Lᵛ ≤ L` (in particular, if `L` is self-dual), the last minimum is at most `√d * k` times
+the root discriminant.
+
+For a frame of any signs and a positive integer `N` in the different, the same transference
+applied to the dual length bound `√2 λ(V) / N` bounds every minimum of the frame lattice by
+`d * k * N / (√2 λ(V))`, where `λ(V)` is the first minimum
+(`successiveMin_map_traceCoords_lattice_le`).
 
 This is the transference step of the short-basis argument, also used in
 `New.Space.exists_short_basis_stdSpace` in `Lib/Adelic/Reduction/FirstMinimumShortBases.lean`
@@ -39,11 +45,10 @@ variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [De
 
 /-- For a full lattice in a definite Hermitian space over a CM field, every squared Euclidean
 minimum in trace coordinates is at most `[E : ℚ] * k² * (|disc E|² * q) ^ (1 / [E : ℚ])`,
-where `k` is the Hermitian rank and `q = [Lᵛ : L ∩ Lᵛ]`. This uses last-minimum transference in
-real dimension at least three. In the integral case `q = [Lᵛ : L]`. -/
+where `k` is the Hermitian rank and `q = [Lᵛ : L ∩ Lᵛ]`. In the integral case `q = [Lᵛ : L]`. -/
 theorem successiveMin_traceCoords_sq_le_discr_relIndex
     (V : FramedHermitianSpace E (1 : ι → ℤˣ)) (L : Submodule (𝓞 E) (ι → E))
-    [(L.restrictScalars ℤ).IsFullLattice ℚ] (hdim : 3 ≤ finrank ℚ E * Fintype.card ι)
+    [(L.restrictScalars ℤ).IsFullLattice ℚ]
     (i : Fin (finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)))) :
     ZLattice.successiveMin ((L.restrictScalars ℤ).map (V.traceCoords.restrictScalars ℤ))
       (ConvexBody.closedUnitBall _) i ^ 2 ≤
@@ -56,11 +61,9 @@ theorem successiveMin_traceCoords_sq_le_discr_relIndex
   let d : ℝ := finrank ℚ E
   let q : ℝ := (discr E).natAbs ^ 2 * L.toAddSubgroup.relIndex (V.gramDual L).toAddSubgroup
   have hd : 0 < d := Nat.cast_pos.mpr (finrank_pos (R := ℚ) (M := E))
-  have hq₀ : 0 < q := mul_pos
-    (pow_pos (Nat.cast_pos.mpr (Int.natAbs_pos.mpr (discr_ne_zero E))) _)
-    (Nat.cast_pos.mpr (V.relIndex_gramDual_ne_zero L).bot_lt)
+  have hq₀ : 0 < q := V.discr_sq_mul_relIndex_gramDual_pos L
   let n := finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E))
-  have hn : 3 ≤ n := by simpa only [n, hdimEq] using hdim
+  have hn : 2 ≤ n := V.two_le_finrank_euclideanSpace i.pos
   let K := ConvexBody.closedUnitBall (EuclideanSpace ℂ (ι × InfinitePlace E))
   -- Apply transference after converting the dual's squared length bound to a minimum.
   have hlower : √(d * q ^ (-d⁻¹)) ≤ ZLattice.successiveMin (ZLattice.dual A) K ⟨0, by omega⟩ :=
@@ -91,22 +94,32 @@ theorem successiveMin_traceCoords_sq_le_discr_relIndex
       ring
 
 /-- If a full lattice contains its Hermitian dual, the squared trace-coordinate minima are
-bounded by `[E : ℚ] * k² * rd(E)²` in real dimension at least three, since `[Lᵛ : L ∩ Lᵛ] = 1`. -/
+bounded by `[E : ℚ] * k² * rd(E)²`, since `[Lᵛ : L ∩ Lᵛ] = 1`. -/
 theorem successiveMin_traceCoords_sq_le_rootDiscr_of_gramDual_le
     (V : FramedHermitianSpace E (1 : ι → ℤˣ)) (L : Submodule (𝓞 E) (ι → E))
     [(L.restrictScalars ℤ).IsFullLattice ℚ] (hdual : V.gramDual L ≤ L)
-    (hdim : 3 ≤ finrank ℚ E * Fintype.card ι)
     (i : Fin (finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)))) :
     ZLattice.successiveMin ((L.restrictScalars ℤ).map (V.traceCoords.restrictScalars ℤ))
       (ConvexBody.closedUnitBall _) i ^ 2 ≤
       (finrank ℚ E : ℝ) * (Fintype.card ι : ℝ) ^ 2 * rootDiscr E ^ 2 := by
-  have h := V.successiveMin_traceCoords_sq_le_discr_relIndex L hdim i
-  have hindex := AddSubgroup.relIndex_eq_one.mpr (Submodule.toAddSubgroup_mono hdual)
-  simp only [hindex, Nat.cast_one, mul_one] at h
-  have hroot : rootDiscr E ^ 2 = (((discr E).natAbs : ℝ) ^ 2) ^ (finrank ℚ E : ℝ)⁻¹ := by
-    rw [rootDiscr_def, Int.abs_eq_natAbs, Int.cast_natCast,
-      ← Real.rpow_mul_natCast (Nat.cast_nonneg _) _ 2,
-      ← Real.rpow_natCast_mul (Nat.cast_nonneg _) 2, mul_comm]
-  simpa only [hroot, Nat.cast_pow] using h
+  simpa only [V.discr_sq_mul_relIndex_gramDual_rpow_eq_rootDiscr_sq L hdual] using
+    V.successiveMin_traceCoords_sq_le_discr_relIndex L i
+
+/-- If a positive integer `N` lies in the different of `E`, every successive minimum of the
+trace-coordinate image of `Λ_V` is at most `[E : ℚ] · n · N / (√2 λ(V))`, where `n` is the rank. -/
+theorem successiveMin_map_traceCoords_lattice_le {s : ι → ℤˣ}
+    (V : FramedHermitianSpace E s) {N : ℕ} (hN : N ≠ 0)
+    (hNd : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E))
+    (i : Fin (finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)))) :
+    ZLattice.successiveMin ((V.lattice.restrictScalars ℤ).map (V.traceCoords.restrictScalars ℤ))
+      (ConvexBody.closedUnitBall _) i ≤
+      finrank ℚ E * Fintype.card ι * N / (√2 * V.firstMinimum) := by
+  have := V.firstMinimum_pos
+  have : (0 : ℝ) < N := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hN)
+  refine (ZLattice.successiveMin_le_finrank_div_of_le_norm_dual _
+    (V.two_le_finrank_euclideanSpace i.pos) (by positivity)
+    (fun u hu hu₀ ↦ V.le_norm_of_mem_dual_map_traceCoords_lattice hNd hu hu₀) i).trans_eq ?_
+  rw [V.finrank_euclideanSpace_eq_finrank_mul_card, Nat.cast_mul]
+  field_simp
 
 end TauCeti.FramedHermitianSpace

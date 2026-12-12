@@ -8,6 +8,7 @@ module
 public import TauCeti.InformationTheory.KullbackLeibler.Variational
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.InternalEnergy.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Moment
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
 # Lower semicontinuity and coercivity of the Boltzmann entropy on Wasserstein spaces
@@ -48,7 +49,9 @@ theory of the heat and Fokker–Planck equations rests.
 * `TauCeti.WassersteinSpace.boltzmannEntropy_eq_klDiv_tilted_add`: the change-of-reference
   identity on `P_p(X)`.
 * `TauCeti.WassersteinSpace.boltzmannEntropy_ne_bot`: the entropy of a law with finite `p`-moment
-  is not `⊥`.
+  is not `⊥`. For an additive Haar measure on a finite-dimensional real normed space and
+  `1 ≤ p < ∞` the integrability condition always holds
+  (`TauCeti.WassersteinSpace.boltzmannEntropy_volume_ne_bot`).
 * `TauCeti.WassersteinSpace.lowerSemicontinuous_boltzmannEntropy`: the Boltzmann entropy is lower
   semicontinuous on the `p`-Wasserstein space.
 * `TauCeti.WassersteinSpace.isTightMeasureSet_of_boltzmannEntropy_add_le` and
@@ -213,5 +216,28 @@ theorem lowerSemicontinuous_boltzmannEntropy
   · exact (continuous_coe_real_ereal.comp
       (((continuous_integral_dist_rpow x₀).const_mul a).neg.sub
         continuous_const)).lowerSemicontinuous
+
+section Volume
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
+
+omit [Fact (1 ≤ p)] in
+/-- On a finite-dimensional real normed space with an additive Haar measure `volume`, such as
+Lebesgue measure on `ℝⁿ`, every law of finite `p`-moment with `1 ≤ p < ∞` has Boltzmann entropy
+relative to `volume` different from `⊥`: the weight `exp (-‖x‖ᵖ) ≤ e exp (-‖x‖)` is integrable. -/
+theorem boltzmannEntropy_volume_ne_bot (hp : 1 ≤ p.toReal) (μ : WassersteinSpace p E) :
+    boltzmannEntropy volume ((μ : ProbabilityMeasure E) : Measure E) ≠ ⊥ := by
+  refine boltzmannEntropy_ne_bot (a := 1) (x₀ := 0) ?_ μ
+  refine ((integrable_exp_neg_mul_norm volume one_pos).const_mul (Real.exp 1)).mono'
+    (by fun_prop) (ae_of_all _ fun x ↦ ?_)
+  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_add, Real.exp_le_exp,
+    dist_zero_right, one_mul, one_mul]
+  -- `‖x‖ - 1 ≤ ‖x‖ ^ p`, trivially for `‖x‖ ≤ 1` and since `‖x‖ ≤ ‖x‖ ^ p` otherwise.
+  rcases le_total ‖x‖ 1 with hx | hx
+  · linarith [Real.rpow_nonneg (norm_nonneg x) p.toReal]
+  · linarith [Real.rpow_one ‖x‖ ▸ Real.rpow_le_rpow_of_exponent_le hx hp]
+
+end Volume
 
 end TauCeti.WassersteinSpace

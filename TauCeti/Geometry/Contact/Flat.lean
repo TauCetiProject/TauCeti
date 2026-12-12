@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Contact.Basic
 public import TauCeti.Geometry.Contact.Reeb
+public import TauCeti.Geometry.Contact.StableHamiltonian.Flat
 public import TauCeti.Geometry.Symplectic.Manifold.Flat
-import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Topology.Algebra.Module.BilinearForm
@@ -18,9 +18,12 @@ import TauCeti.Topology.Algebra.Module.BilinearForm
 
 A one-form `α` on a manifold `M` gives at each point its **contact flat map**
 `α♭_x : T_x M → T_x^* M`, `v ↦ ι_v dα + α(v) α` (`TauCeti.SmoothForm.contactFlat`). It is the sum
-of the flat map `v ↦ ι_v dα` of the two-form `dα` and of the rank-one map `v ↦ α(v) α`, and these
+of the flat map `v ↦ ι_v dα` of the two-form `dα` and of the rank-one map `v ↦ α(v) α`, that is,
+the characteristic flat map `TauCeti.SmoothForm.characteristicFlat` of the pair `(α, dα)`, and these
 maps form a smooth section of the bundle `Hom(TM, Hom(TM, ℝ))`
-(`TauCeti.SmoothForm.contMDiff_contactFlat`).
+(`TauCeti.SmoothForm.contMDiff_contactFlat`). The pointwise results below are the case `ω = dα` of
+those for `characteristicFlat` in `TauCeti.Geometry.Contact.StableHamiltonian.Flat`, and are derived
+from them.
 
 For a contact form on a finite-dimensional manifold, the flat map `v ↦ ι_v dα` alone is never
 invertible, since an alternating form in odd dimension is degenerate. Adding `α ⊗ α` repairs this:
@@ -100,13 +103,20 @@ finite-dimensional manifold it is invertible
 (`TauCeti.SmoothForm.IsContactForm.isInvertible_contactFlat`). -/
 def contactFlat (α : SmoothForm I M ℝ 1) (x : M) :
     TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ :=
-  SmoothTwoForm.flat (mextDerivₗ I 1 α) x + (degreeOneEquiv α x).smulRight (degreeOneEquiv α x)
+  α.characteristicFlat (mextDerivₗ I 1 α) x
+
+/-- The characteristic flat map of a one-form `α` and its exterior derivative is the contact flat
+map of `α`. -/
+@[simp]
+theorem characteristicFlat_mextDerivₗ (α : SmoothForm I M ℝ 1) :
+    α.characteristicFlat (mextDerivₗ I 1 α) = α.contactFlat :=
+  (rfl)
 
 /-- The contact flat map evaluates as `(v, w) ↦ dα(v, w) + α(v) α(w)`. -/
 @[simp]
 theorem contactFlat_apply (α : SmoothForm I M ℝ 1) (x : M) (v w : TangentSpace I x) :
     α.contactFlat x v w = mextDeriv α.val x ![v, w] + α.val x ![v] * α.val x ![w] := by
-  simp [contactFlat, SmoothBundleForm.eval₂_apply]
+  rw [← characteristicFlat_mextDerivₗ, characteristicFlat_apply, mextDerivₗ_apply]
 
 /-- The contact flat map evaluates as the bilinear form `dα + α ⊗ α` of linear algebra, the form
 whose left separation characterizes contact covectors in odd finite dimension
@@ -116,9 +126,8 @@ theorem contactFlat_apply_eq_bilinFormAt_add_smulRight (α : SmoothForm I M ℝ 
     α.contactFlat x v w = ((mextDerivₗ I 1 α).bilinFormAt x +
       (degreeOneEquiv α x : TangentSpace I x →ₗ[ℝ] ℝ).smulRight
         (degreeOneEquiv α x : TangentSpace I x →ₗ[ℝ] ℝ)) v w := by
-  rw [LinearMap.add_apply, LinearMap.add_apply, LinearMap.smulRight_apply,
-    LinearMap.smul_apply, ← mextDeriv_eq_bilinFormAt, degreeOneEquiv_coe_apply,
-    degreeOneEquiv_coe_apply, smul_eq_mul, contactFlat_apply]
+  rw [← characteristicFlat_mextDerivₗ]
+  exact characteristicFlat_apply_eq_bilinFormAt_add_smulRight α _ x v w
 
 /-- **Contact flat maps of a smooth family of one-forms.** Let `α m` be one-forms on `M` depending
 on a parameter `m ∈ N`, and let `b : N → M`. If the values `(α m)_(b m)` and the exterior
@@ -138,26 +147,9 @@ theorem contMDiffAt_sectionAlong_contactFlat {EN HN N : Type*} [NormedAddCommGro
     ContMDiffAt J (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
       (fun m ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) (b m)
-        ((α m).contactFlat (b m))) m₀ := by
-  -- The contact flat map is the flat map of `dα` plus the rank-one map `α ⊗ α`. The flat map
-  -- `flatL ℝ E ℝ` is typed over the model space `E`; the `show` reads it at the tangent space
-  -- `TangentSpace I (b m)`, which is definitionally `E`, so that it can be added to `α ⊗ α`.
-  have heq (m : N) : (α m).contactFlat (b m) =
-      (show TangentSpace I (b m) →L[ℝ] TangentSpace I (b m) →L[ℝ] ℝ from
-          ContinuousAlternatingMap.flatL ℝ E ℝ (mextDeriv (α m).val (b m))) +
-        (degreeOneEquiv (α m) (b m)).smulRight (degreeOneEquiv (α m) (b m)) := by
-    ext v w
-    rw [contactFlat_apply, add_apply, add_apply]
-    exact congrArg₂ (· + ·) (ContinuousAlternatingMap.flatL_apply_apply (E := E) _ v w).symm
-      (by simp)
-  simp only [heq]
-  refine (SmoothTwoForm.contMDiffAt_sectionAlong_flatL hdα).add_sectionAlong ?_
-  -- The values of `α m`, as linear maps.
-  have hα₁ : ContMDiffAt J (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) n
-      (fun m ↦ TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (b m)
-        (degreeOneEquiv (α m) (b m))) m₀ :=
-    contMDiffAt_sectionAlong_degreeOneEquiv_iff.2 hα
-  exact hα₁.clm_bundle_smulRight hα₁
+        ((α m).contactFlat (b m))) m₀ :=
+  contMDiffAt_sectionAlong_characteristicFlat («ω» := fun m ↦ mextDerivₗ I 1 (α m)) hα
+    (by simpa only [mextDerivₗ_apply] using hdα)
 
 /-- **The contact flat maps form a smooth section** of the bundle `Hom(TM, Hom(TM, ℝ))`. -/
 theorem contMDiff_contactFlat (α : SmoothForm I M ℝ 1) :
@@ -175,9 +167,8 @@ contact condition at `x`, its contact flat map at `x` is invertible, on a finite
 manifold. -/
 theorem isInvertible_contactFlat_of_isContactFormAt [FiniteDimensional ℝ E] {x : M}
     (h : IsContactFormAt α.val x) : (α.contactFlat x).IsInvertible :=
-  ContinuousLinearMap.isInvertible_of_separatingLeft fun (v : TangentSpace I x) hv ↦
-    (isContactFormAt_iff_isContact.1 h).separatingLeft_add_smulRight (isAlt_bilinFormAt _ x) v
-      fun w ↦ (contactFlat_apply_eq_bilinFormAt_add_smulRight α x v w).symm.trans (hv w)
+  characteristicFlat_mextDerivₗ α ▸ isInvertible_characteristicFlat
+    (isContactFormAt_iff_isContact.1 h)
 
 /-- **In odd dimension, an invertible contact flat map detects a contact point.** On a manifold
 modelled on a space of odd finite dimension, if the contact flat map of `α` at `x` is invertible,
@@ -208,22 +199,17 @@ theorem contactFlat_apply_eq_iff_of_isContactFormAt {x : M} (h : IsContactFormAt
     {v : TangentSpace I x} :
     α.contactFlat x v = degreeOneEquiv α x ↔
       α.val x ![v] = 1 ∧ ∀ w, mextDeriv α.val x ![v, w] = 0 := by
-  have h := (isContactFormAt_iff_isContact.1 h).add_smulRight_apply_eq_self_iff
-    (isAlt_bilinFormAt _ x) (r := v)
-  simp only [LinearMap.ext_iff, ← contactFlat_apply_eq_bilinFormAt_add_smulRight,
-    LinearMap.zero_apply] at h
-  rw [ContinuousLinearMap.ext_iff]
-  simpa using h
+  rw [← characteristicFlat_mextDerivₗ]
+  simpa only [mextDerivₗ_apply] using characteristicFlat_apply_eq_iff (v := v)
+    (isContactFormAt_iff_isContact.1 h)
 
 /-- At a point where `α` is a contact form, the Reeb vector is the image of `α` under the inverse
 contact flat map. -/
 theorem reebVectorField_eq_inverse_contactFlat_of_isContactFormAt [FiniteDimensional ℝ E]
     {x : M} (h : IsContactFormAt α.val x) :
     α.reebVectorField x = (α.contactFlat x).inverse (degreeOneEquiv α x) := by
-  rw [← (contactFlat_apply_eq_iff_of_isContactFormAt h).2
-    ⟨apply_reebVectorField_of_isContactFormAt h,
-      mextDeriv_reebVectorField_left_of_isContactFormAt h⟩,
-    (isInvertible_contactFlat_of_isContactFormAt h).inverse_apply_self]
+  rw [← characteristicVectorField_mextDerivₗ, ← characteristicFlat_mextDerivₗ]
+  exact characteristicVectorField_eq_inverse_characteristicFlat (isContactFormAt_iff_isContact.1 h)
 
 /-- At a point where `α` is a contact form, the contact flat map of `v` takes the value `α(v)` on
 the Reeb vector. -/
@@ -364,8 +350,8 @@ theorem IsContactForm.contactFlatEquiv_symm_self [FiniteDimensional ℝ E] (hα 
 /-- **The Reeb vector field of a contact form is smooth.** -/
 theorem IsContactForm.contMDiff_reebVectorField [FiniteDimensional ℝ E] (hα : α.IsContactForm) :
     ContMDiff I I.tangent ∞ (T% α.reebVectorField) := by
-  rw [← hα.contactFlatEquiv_symm_self]
-  exact (hα.contactFlatEquiv.symm α).contMDiff
+  simpa only [characteristicVectorField_mextDerivₗ] using
+    hα.isStableHamiltonian.contMDiff_characteristicVectorField
 
 /-- **Reeb vector fields of a smooth family of contact forms.** Let `α m` be one-forms on `M`
 depending on a parameter `m ∈ N`, let `b : N → M`, and suppose that `α m` is a contact form at
@@ -387,13 +373,10 @@ theorem contMDiffAt_sectionAlong_reebVectorField [FiniteDimensional ℝ E] {EN H
         (mextDeriv (α m).val (b m))) m₀) :
     ContMDiffAt J I.tangent n
       (fun m ↦ (⟨b m, (α m).reebVectorField (b m)⟩ : TangentBundle I M)) m₀ := by
-  have h := (ContMDiffAt.clm_bundle_inverse (x := m₀) (ϕ := fun m ↦ (α m).contactFlat (b m))
-    (contMDiffAt_sectionAlong_contactFlat hα hdα)
-    (isInvertible_contactFlat_of_isContactFormAt hc.self_of_nhds)).clm_bundle_apply
-      (contMDiffAt_sectionAlong_degreeOneEquiv_iff.2 hα)
-  refine h.congr_of_eventuallyEq ?_
-  filter_upwards [hc] with m hm
-  rw [reebVectorField_eq_inverse_contactFlat_of_isContactFormAt hm]
+  simpa only [characteristicVectorField_mextDerivₗ] using
+    contMDiffAt_sectionAlong_characteristicVectorField («ω» := fun m ↦ mextDerivₗ I 1 (α m))
+      (hc.mono fun _ ↦ isContactFormAt_iff_isContact.1) hα
+      (by simpa only [mextDerivₗ_apply] using hdα)
 
 /-- **The Reeb vector field is smooth where the form is contact.** If `α` is a contact form at
 every point near `x`, its Reeb vector field is smooth at `x`. -/

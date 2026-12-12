@@ -172,7 +172,8 @@ theorem IsAsymptoticSum.exists_isSmoothing_and_toDistr_quantizeSobolev_eq_quanti
   have he' := he.inclusion (neg_add_cancel m).ge
   have hr := (hq.sharp ha).sub he'
   refine ⟨q, hq, hqb, e, he, hec, _, hr,
-    isSmoothing_sharp_sub_of_isAsymptoticSum hpc (φ.smooth ⊤) hqb ha hap hec, fun s u ↦ ?_⟩
+    isSmoothing_sharp_sub_of_isAsymptoticSum (neg_add_cancel m).ge hpc (φ.smooth ⊤) hqb ha hap hec,
+    fun s u ↦ ?_⟩
   rw [← toDistr_quantizeSobolev_sharp hq ha,
     toDistr_quantizeSobolev_congr
       (b := inclusion (neg_add_cancel m).ge e + (q.sharp a ha - inclusion (neg_add_cancel m).ge e))

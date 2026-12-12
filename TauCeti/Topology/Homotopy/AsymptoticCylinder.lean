@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Topology.Homotopy.Basic
 public import Mathlib.Topology.Path
+public import TauCeti.Topology.Homotopy.TimeReparam
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
 
 /-!
@@ -26,8 +27,11 @@ Reparametrizing `s ∈ ℝ` by `r ∈ (0, 1)` through the logit coordinate `s = 
 and closing up with the two limits gives a homotopy of loops whose base point moves, from `γ₀` to
 `γ₁` (`TauCeti.asymptoticLoopHomotopy`): its loop at time `r ∈ (0, 1)` is the loop of `w` at
 height `s = log (r / (1 - r))` (`TauCeti.asymptoticLoopHomotopy_apply_of_mem_Ioo`), and its loops
-at times `0` and `1` are `γ₀` and `γ₁`. The same logit coordinate reparametrizes a connecting
-trajectory of a flow into a path (`Flow.connectingPath`); here every height carries a whole loop.
+at times `0` and `1` are `γ₀` and `γ₁`; these loops determine it
+(`TauCeti.eq_asymptoticLoopHomotopy`), as the maps at the times `r ∈ (0, 1)` determine any
+homotopy (`ContinuousMap.HomotopyWith.ext_of_mem_Ioo`). The same logit coordinate reparametrizes a
+connecting trajectory of a flow into a path (`Flow.connectingPath`); here every height carries a
+whole loop.
 A free homotopy of loops is the form of a cylinder taken by the transport of caps of loops
 (`TauCeti.Floer.RawCap.transportAlong`), which is how the caps of a plane are obtained from its
 end loops (`TauCeti.Floer.PSSPlane.rawCap`). A stationary cylinder, all of whose loops are one
@@ -39,6 +43,13 @@ are continuous jointly in `μ` and the point of the square
 (`TauCeti.continuous_asymptoticLoopHomotopy_family`). This is how a moduli space of Floer
 cylinders or planes with fixed asymptotics becomes a deformation of free homotopies of loops,
 along which transported caps do not change.
+
+Cutting a cylinder `w` at a height `a` splits its free homotopy into those traced by its two
+halves, below and above `a`, whose loops at the logit height `σ` are the loops of `w` at the heights
+`min σ a` and `max σ a`: their concatenation is the free homotopy of `w` with its time
+reparametrized by a self-map of `[0, 1]` fixing `0` and `1`
+(`TauCeti.exists_trans_eq_reparamTime_of_cut`). This is how the class of a Floer solution splits
+when a cylinder breaks off along one of its ends.
 -/
 
 public section
@@ -224,6 +235,18 @@ theorem asymptoticLoopHomotopy_apply_of_mem_Ioo (hw : Continuous w)
     asymptoticLoopHomotopy hw hloop h₀ h₁ (r, t) = w (Real.log (r / (1 - r)), t) := by
   rw [asymptoticLoopHomotopy_apply, asymptoticLoopFun_of_ne r hr.1.ne' hr.2.ne t, logitCoord]
 
+/-- **A characterization of `TauCeti.asymptoticLoopHomotopy`.** A free homotopy of loops from `γ₀`
+to `γ₁` whose loop at every time `r ∈ (0, 1)` is the loop of the cylinder at the height
+`log (r / (1 - r))` is the free homotopy traced by the cylinder. -/
+theorem eq_asymptoticLoopHomotopy (hw : Continuous w) (hloop : ∀ s, w (s, 0) = w (s, 1))
+    (h₀ : ∀ t : I, Tendsto w (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
+    (h₁ : ∀ t : I, Tendsto w (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    {F : ContinuousMap.HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g ↦ g 0 = g 1}
+    (hF : ∀ r t : I, (r : ℝ) ∈ Ioo 0 1 → F (r, t) = w (Real.log (r / (1 - r)), t)) :
+    F = asymptoticLoopHomotopy hw hloop h₀ h₁ :=
+  ContinuousMap.HomotopyWith.ext_of_mem_Ioo fun r t hr ↦ by
+    rw [hF r t hr, asymptoticLoopHomotopy_apply_of_mem_Ioo hw hloop h₀ h₁ hr t]
+
 /-- **The free homotopies traced by a continuous family of cylinders depend continuously on the
 member.** Let `w μ` be cylinders, for `μ` in a topological space `Λ`, continuous jointly in `μ` and
 the point, whose loops converge to loops `γ₀ μ` as `s → -∞` and `γ₁ μ` as `s → +∞`, jointly with
@@ -245,6 +268,18 @@ theorem continuous_asymptoticLoopHomotopy_family {Λ : Type*} [TopologicalSpace 
       asymptoticLoopHomotopy (hw q.1) (hloop q.1) (h₀ q.1) (h₁ q.1) q.2 :=
   continuous_asymptoticLoopFun_family hW hγ₀ hγ₁ H₀ H₁
 
+/-- Equal cylinders trace equal free homotopies of loops, whatever the proofs of their
+hypotheses. -/
+theorem asymptoticLoopHomotopy_congr {w' : ℝ × ℝ → X} (h : w = w') {hw : Continuous w}
+    {hloop : ∀ s, w (s, 0) = w (s, 1)} {h₀ : ∀ t : I, Tendsto w (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t))}
+    {h₁ : ∀ t : I, Tendsto w (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t))} {hw' : Continuous w'}
+    {hloop' : ∀ s, w' (s, 0) = w' (s, 1)}
+    {h₀' : ∀ t : I, Tendsto w' (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t))}
+    {h₁' : ∀ t : I, Tendsto w' (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t))} :
+    asymptoticLoopHomotopy hw hloop h₀ h₁ = asymptoticLoopHomotopy hw' hloop' h₀' h₁' := by
+  subst h
+  rfl
+
 /-- **A stationary cylinder traces the constant homotopy.** If every loop of the cylinder is the
 loop `γ`, the free homotopy of loops it traces is the constant homotopy of `γ`. -/
 theorem asymptoticLoopHomotopy_eq_refl {γ : Path x x} (hw : Continuous w)
@@ -260,5 +295,66 @@ theorem asymptoticLoopHomotopy_eq_refl {γ : Path x x} (hw : Continuous w)
   by_cases hr₁ : (r : ℝ) = 1
   · simp [asymptoticLoopFun, hr₁]
   simp [asymptoticLoopFun_of_ne r hr₀ hr₁, hγ]
+
+
+/-- **Cutting a cylinder at a height.** Let `F` be a free homotopy of loops from `γ₀` to `γ₁` whose
+loop at every time `r ∈ (0, 1)` is the loop of the cylinder `w` at the height
+`σ = log (r / (1 - r))`, as for `TauCeti.asymptoticLoopHomotopy`, and cut `w` at the height `a`,
+whose loop is `ℓ`. Let `F₀` be a free homotopy of loops from `γ₀` to `ℓ` whose loop at every time
+`r ∈ (0, 1)` is the loop of `w` at the height `min σ a`, and `F₁` one from `ℓ` to `γ₁` whose loop
+at `r` is the loop of `w` at the height `max σ a`: the free homotopies traced by the two halves of
+the cylinder below and above the height `a`. Then `F₀` followed by `F₁` is `F` with its time
+reparametrized by a self-map of `[0, 1]` fixing `0` and `1`. -/
+theorem exists_trans_eq_reparamTime_of_cut {w : ℝ × ℝ → X} {z : X} (a : ℝ) {ℓ : Path z z}
+    (hℓ : ∀ t : I, ℓ t = w (a, t))
+    {F : ContinuousMap.HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g ↦ g 0 = g 1}
+    {F₀ : ContinuousMap.HomotopyWith γ₀.toContinuousMap ℓ.toContinuousMap fun g ↦ g 0 = g 1}
+    {F₁ : ContinuousMap.HomotopyWith ℓ.toContinuousMap γ₁.toContinuousMap fun g ↦ g 0 = g 1}
+    (hF : ∀ r t : I, (r : ℝ) ∈ Ioo 0 1 → F (r, t) = w (Real.log (r / (1 - r)), t))
+    (hF₀ : ∀ r t : I, (r : ℝ) ∈ Ioo 0 1 → F₀ (r, t) = w (min (Real.log (r / (1 - r))) a, t))
+    (hF₁ : ∀ r t : I, (r : ℝ) ∈ Ioo 0 1 → F₁ (r, t) = w (max (Real.log (r / (1 - r))) a, t)) :
+    ∃ (ρ : I → I) (hρ : Continuous ρ) (hρ₀ : ρ 0 = 0) (hρ₁ : ρ 1 = 1),
+      F₀.trans F₁ = F.reparamTime ρ hρ hρ₀ hρ₁ := by
+  -- The cut is at the time `α` of `F`, the sigmoid of `a`; the first half of the concatenation
+  -- runs through the times `min (2r) α` of `F`, the second through `max (2r - 1) α`.
+  set α := Real.sigmoid a
+  have hα : α ∈ Ioo (0 : ℝ) 1 := ⟨Real.sigmoid_pos a, Real.sigmoid_lt_one a⟩
+  have hαa : Real.log (α / (1 - α)) = a := Real.log_sigmoid_div_one_sub a
+  let ρ : I → I := fun r ↦
+    Set.projIcc 0 1 zero_le_one (max (min (2 * (r : ℝ)) α) (2 * (r : ℝ) - 1))
+  have hρc : Continuous ρ := continuous_projIcc.comp (by fun_prop)
+  have hρ (r : I) : (ρ r : ℝ) = max (min (2 * (r : ℝ)) α) (2 * (r : ℝ) - 1) := by
+    refine congrArg Subtype.val (Set.projIcc_of_mem _ ⟨?_, ?_⟩)
+    · exact le_max_of_le_left (le_min (by linarith [r.property.1]) hα.1.le)
+    · exact max_le ((min_le_right _ _).trans hα.2.le) (by linarith [r.property.2])
+  refine ⟨ρ, hρc, Subtype.ext ?_, Subtype.ext ?_,
+    ContinuousMap.HomotopyWith.ext_of_mem_Ioo fun r t hr ↦ ?_⟩
+  · rw [hρ]; norm_num [hα.1.le]
+  · rw [hρ]; norm_num [hα.2.le]
+  rw [ContinuousMap.HomotopyWith.trans_apply, ContinuousMap.HomotopyWith.reparamTime_apply]
+  split_ifs with h
+  · -- The first half, at the time `2r` of `F₀`.
+    have hρr : (ρ r : ℝ) = min (2 * (r : ℝ)) α :=
+      (hρ r).trans (max_eq_left (le_min (by linarith) (by linarith [hα.1])))
+    rcases (show 2 * (r : ℝ) < 1 ∨ 2 * (r : ℝ) = 1 by
+      rcases h.lt_or_eq with h' | h' <;> [left; right] <;> linarith) with h₂ | h₂
+    · have hmem : (ρ r : ℝ) ∈ Ioo 0 1 := by
+        rw [hρr]; exact ⟨lt_min (by linarith [hr.1]) hα.1, (min_le_right _ _).trans_lt hα.2⟩
+      rw [hF₀ _ t ⟨mul_pos two_pos hr.1, h₂⟩, hF _ t hmem, hρr,
+        Real.strictMonoOn_log_div_one_sub.monotoneOn.map_min ⟨by linarith [hr.1], h₂⟩ hα, hαa]
+    · have h₁ : (⟨2 * r, (unitInterval.mul_pos_mem_iff zero_lt_two).2 ⟨r.property.1, h⟩⟩ : I) =
+          1 :=
+        Subtype.ext h₂
+      have hρα : (ρ r : ℝ) = α := by rw [hρr, h₂, min_eq_right hα.2.le]
+      rw [h₁, ContinuousMap.HomotopyWith.apply_one, Path.coe_toContinuousMap, hℓ,
+        hF _ t (by rw [hρα]; exact hα), hρα, hαa]
+  · -- The second half, at the time `2r - 1` of `F₁`.
+    have hρr : (ρ r : ℝ) = max (2 * (r : ℝ) - 1) α := by
+      rw [hρ, min_eq_right (by linarith [hα.2] : α ≤ 2 * (r : ℝ)), max_comm]
+    have hmem : (ρ r : ℝ) ∈ Ioo 0 1 := by
+      rw [hρr]; exact ⟨lt_max_of_lt_right hα.1, max_lt (by linarith [hr.2]) hα.2⟩
+    rw [hF₁ _ t ⟨by linarith, by linarith [hr.2]⟩, hF _ t hmem, hρr,
+      Real.strictMonoOn_log_div_one_sub.monotoneOn.map_max ⟨by linarith, by linarith [hr.2]⟩ hα,
+      hαa]
 
 end TauCeti

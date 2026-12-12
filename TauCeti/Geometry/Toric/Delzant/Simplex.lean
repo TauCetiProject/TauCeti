@@ -330,8 +330,8 @@ theorem linearCombination_simplexNormal_apply (t : Option κ → ℝ) (k : κ) :
 them. This is the hypothesis under which the Delzant quotient carries its reduced moment map. -/
 theorem surjective_linearCombination_simplexNormal :
     Function.Surjective (Fintype.linearCombination ℝ
-      fun o ↦ (Int.castAddHom ℝ).compLeft κ (simplexNormal κ o)) := fun v ↦
-  ⟨fun o ↦ o.elim 0 v, funext fun k ↦ by
-    rw [linearCombination_simplexNormal_apply, Option.elim_some, Option.elim_none, sub_zero]⟩
+      fun o ↦ (Int.castAddHom ℝ).compLeft κ (simplexNormal κ o)) := by
+  rw [← weightedSimplexNormal_one]
+  exact surjective_linearCombination_weightedSimplexNormal
 
 end TauCeti.Toric

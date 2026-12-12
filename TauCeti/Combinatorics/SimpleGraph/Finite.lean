@@ -32,6 +32,8 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
   on a finite vertex type, for local selection where decidable adjacency is unavailable.
 * `SimpleGraph.card_commonNeighbors_eq_card_filter` — common neighbours counted by filtering
   vertices adjacent to both endpoints.
+* `SimpleGraph.card_commonNeighbors_eq_one_iff` — two vertices have exactly one common neighbour
+  if and only if exactly one vertex is adjacent to both.
 * `SimpleGraph.exists_minimum_weight_edge` — a finite nonempty edge set has a minimum-weight edge.
 * `SimpleGraph.Iso.sum_neighborFinset_comp` — neighbour sums commute with graph isomorphisms.
 * `SimpleGraph.Iso.map_degree_univ` — graph isomorphisms preserve the multiset of degrees.
@@ -84,6 +86,12 @@ theorem card_commonNeighbors_eq_card_filter (G : SimpleGraph V) [Fintype V]
     Fintype.card (G.commonNeighbors v w) = #{u | G.Adj v u ∧ G.Adj w u} := by
   rw [Fintype.card_subtype]
   simp only [mem_commonNeighbors]
+
+/-- Two vertices have exactly one common neighbour if and only if exactly one vertex is adjacent
+to both. -/
+theorem card_commonNeighbors_eq_one_iff (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj]
+    (v w : V) : Fintype.card (G.commonNeighbors v w) = 1 ↔ ∃! u, G.Adj v u ∧ G.Adj w u := by
+  rw [card_commonNeighbors_eq_card_filter, Fintype.existsUnique_iff_card_one]
 
 /-- A graph with a finite nonempty edge set has an edge of minimum weight. -/
 theorem exists_minimum_weight_edge (G : SimpleGraph V) [Finite G.edgeSet] (hG : G ≠ ⊥)
@@ -195,6 +203,14 @@ theorem sum_ncard_edgeSet_induce_compl_singleton [Fintype V] (G : SimpleGraph V)
   simp only [Finset.sum_const, Finset.card_univ, Nat.nsmul_eq_mul, Nat.sub_mul]
 
 variable [Fintype V] [DecidableEq V]
+
+/-- Deleting a vertex `v` lowers the degree of each other vertex `x` by one when `x` is adjacent
+to `v`, and leaves it unchanged otherwise. -/
+theorem degree_induce_compl_singleton (G : SimpleGraph V) [DecidableRel G.Adj] {v : V}
+    (x : ({v}ᶜ : Set V)) :
+    (G.induce ({v}ᶜ : Set V)).degree x = G.degree x - if G.Adj x v then 1 else 0 := by
+  rw [← card_neighborFinset_eq_degree, ← card_map (.subtype _), map_neighborFinset_induce]
+  split_ifs with h <;> simp [← sdiff_eq_inter_compl, card_sdiff_of_subset, h]
 
 /-- On a finite vertex type, the edges of the complete graph with both ends in a finset `s` of
 vertices are the `(#s).choose 2` pairs of distinct elements of `s`. -/

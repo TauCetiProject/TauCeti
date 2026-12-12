@@ -8,7 +8,9 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 public import TauCeti.MeasureTheory.Function.Lp.Precomposition
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Dilation scaling of the `Lᵖ` seminorm
@@ -36,6 +38,8 @@ the `Lᵖ` seminorm on `s`, for any set `s`. The codomain only needs a continuou
 
 ## Main declarations
 
+* `MeasureTheory.MemLp.tendsto_eLpNorm_inv_pow_finrank_smul_comp_inv_smul_atTop`: the
+  mass-preserving broad dilations of an `Lᵖ` function tend to zero in `Lᵖ` for `1 < p < ∞`.
 * `MeasureTheory.Measure.eLpNorm_comp_inv_smul`: `‖u (r⁻¹ • ·)‖_p = |r| ^ (n / p) * ‖u‖_p`, and
   `MeasureTheory.Measure.eLpNorm_comp_inv_smul_restrict_smul`, the same law for the `Lᵖ` seminorms
   on `r • s` and on `s`.
@@ -47,6 +51,10 @@ the `Lᵖ` seminorm on `s`, for any set `s`. The codomain only needs a continuou
 * `MeasureTheory.Measure.dilateLp`: the normalized dilation of `Lᵖ`, and
   `MeasureTheory.Measure.eLpNorm_dilateLp`, its effect `r ^ (n / q - n / p)` on every `Lᵠ`
   seminorm.
+* `ContinuousLinearMap.compLp_dilateLp`: the normalized dilation commutes with postcomposition by
+  a real-linear map, for instance with the complexification of a real vector field, and
+  `LinearIsometry.compLpₗᵢ_dilateLp` is the same fact for postcomposition by a real-linear
+  isometry.
 * `MeasureTheory.Measure.eLpNorm_smul_comp_inv_smul_sub`:
   `‖(κ r ^ a) • u (r⁻¹ • (· - x₀))‖_q = κ r ^ (a + n / q) * ‖u‖_q`, the scaling law of translated
   and rescaled profiles.
@@ -62,6 +70,10 @@ the `Lᵖ` seminorm on `s`, for any set `s`. The codomain only needs a continuou
 * `MeasureTheory.MemLp.comp_continuousLinearEquiv`: so composing with `e` preserves `Lᵖ`, and
   `MeasureTheory.MemLp.comp_continuousLinearEquiv_restrict_preimage` carries `Lᵖ` on `s` to `Lᵖ`
   on `e ⁻¹' s`.
+* `MeasureTheory.IntegrableOn.comp_smul_preimage`: dilating by `c ≠ 0` carries integrability on
+  `s` to integrability on `(c • ·) ⁻¹' s`.
+* `MeasureTheory.MemLp.restrict_Ici_comp_mul`: the dilation `f(c ·)`, for `c > 0`, of a function
+  in `Lᵖ` on `[0, ∞)` is again in `Lᵖ` on `[0, ∞)`.
 -/
 
 public section
@@ -172,15 +184,31 @@ an additive Haar measure. -/
 theorem _root_.MeasureTheory.MemLp.comp_continuousLinearEquiv_restrict_preimage {p : ℝ≥0∞}
     {u : E → G} {s : Set E} (hu : MemLp u p (μ.restrict s)) (e : E ≃L[ℝ] E) :
     MemLp (fun x ↦ u (e x)) p (μ.restrict (e ⁻¹' s)) := by
-  rw [memLp_iff, ← Function.comp_def, eLpNorm_comp_continuousLinearEquiv_restrict_preimage]
-  exact ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
-    ENNReal.ofReal_ne_top) hu.eLpNorm_lt_top
+  have hdet : LinearMap.det (e : E →ₗ[ℝ] E) ≠ 0 := (LinearEquiv.isUnit_det' e.toLinearEquiv).ne_zero
+  have hmap : map e μ = ENNReal.ofReal |(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| • μ :=
+    map_linearMap_addHaar_eq_smul_addHaar μ hdet
+  have he : MeasurableEmbedding e := e.toHomeomorph.measurableEmbedding
+  have h : MemLp u p (map e (μ.restrict (e ⁻¹' s))) := by
+    rw [← he.restrict_map, hmap, restrict_smul]
+    exact hu.of_measure_le_smul ENNReal.ofReal_ne_top le_rfl
+  exact (memLp_map_measure_iff h.aestronglyMeasurable he.measurable.aemeasurable).1 h
 
 variable {μ} in
 /-- Precomposition with a linear automorphism preserves `Lᵖ` for an additive Haar measure. -/
 theorem _root_.MeasureTheory.MemLp.comp_continuousLinearEquiv {p : ℝ≥0∞} {u : E → G}
     (hu : MemLp u p μ) (e : E ≃L[ℝ] E) : MemLp (fun x ↦ u (e x)) p μ := by
   simpa using (hu.restrict Set.univ).comp_continuousLinearEquiv_restrict_preimage e
+
+variable {μ} in
+/-- Dilating the variable by `c ≠ 0` maps a function integrable on a set `s` to a function
+integrable on the preimage `(c • ·) ⁻¹' s`, for an additive Haar measure. The set `s` need not be
+measurable. This is the restricted counterpart of `MeasureTheory.Integrable.comp_smul`. -/
+theorem _root_.MeasureTheory.IntegrableOn.comp_smul_preimage {u : E → G} {s : Set E}
+    (hu : IntegrableOn u s μ) {c : ℝ} (hc : c ≠ 0) :
+    IntegrableOn (fun x ↦ u (c • x)) ((c • ·) ⁻¹' s) μ :=
+  memLp_one_iff_integrable.1 <|
+    (memLp_one_iff_integrable.2 hu).comp_continuousLinearEquiv_restrict_preimage
+      (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc))
 
 variable {μ} {𝕜 F : Type*} [NormedField 𝕜] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F] {p : ℝ≥0∞} [Fact (1 ≤ p)] {r s : ℝ}
@@ -277,6 +305,32 @@ theorem eLpNorm_rpow_neg_smul_comp_inv_smul (u : E → F) (hr : 0 < r) (a : ℝ)
     Real.eNorm_eq_ofReal (by positivity), ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add hr,
     neg_add_eq_sub]
 
+omit [Fact (1 ≤ p)] in
+/-- The mass-preserving broad dilations of an `Lᵖ` function tend to zero in `Lᵖ`, for
+`1 < p < ∞`, on a nonzero finite-dimensional real space. -/
+theorem _root_.MeasureTheory.MemLp.tendsto_eLpNorm_inv_pow_finrank_smul_comp_inv_smul_atTop
+    [Nontrivial E] {u : E → F} (hu : MemLp u p μ) (hp : 1 < p) (hp_top : p ≠ ∞) :
+    Filter.Tendsto (fun r : ℝ ↦
+      eLpNorm (fun x ↦ (r ^ finrank ℝ E)⁻¹ • u (r⁻¹ • x)) p μ)
+      Filter.atTop (nhds 0) := by
+  have hp' : 1 < p.toReal := by
+    exact_mod_cast (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp_top).2 hp
+  have hd : (0 : ℝ) < finrank ℝ E := Nat.cast_pos.2 Module.finrank_pos
+  have hneg : (finrank ℝ E : ℝ) / p.toReal - finrank ℝ E < 0 := by
+    have := (div_lt_self hd hp')
+    linarith
+  have hlim := _root_.tendsto_rpow_neg_atTop (neg_pos.2 hneg)
+  simp only [neg_neg] at hlim
+  have h := ENNReal.Tendsto.mul_const (ENNReal.continuous_ofReal.tendsto 0 |>.comp hlim)
+    (Or.inr hu.eLpNorm_ne_top)
+  simp only [ENNReal.ofReal_zero, zero_mul] at h
+  apply h.congr'
+  filter_upwards [Filter.eventually_gt_atTop (0 : ℝ)] with r hr
+  simp only [Function.comp_apply]
+  rw [← Measure.eLpNorm_rpow_neg_smul_comp_inv_smul μ u hr (finrank ℝ E) p]
+  congr 2
+  rw [Real.rpow_neg hr.le, Real.rpow_natCast]
+
 variable (μ) in
 /-- **`Lᵠ` seminorm of a translated dilate:**
 `‖(κ r ^ a) • u (r⁻¹ • (· - x₀))‖_q = κ r ^ (a + n / q) * ‖u‖_q` for `κ ≥ 0` and `r > 0`. The
@@ -370,6 +424,27 @@ theorem dilateLp_symm (hr : 0 < r) :
   rw [LinearIsometryEquiv.apply_symm_apply, ← LinearIsometryEquiv.trans_apply, ← dilateLp_mul]
   simp only [mul_inv_cancel₀ hr.ne', dilateLp_one]
 
+/-- **Dilation commutes with postcomposition by a real-linear map:**
+`L ∘ (r ^ (-n / p) • f (r⁻¹ • ·)) = r ^ (-n / p) • (L ∘ f) (r⁻¹ • ·)`. -/
+theorem _root_.ContinuousLinearMap.compLp_dilateLp {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] [NormedSpace 𝕜 G] [SMulCommClass ℝ 𝕜 G] (L : F →L[ℝ] G) (hr : 0 < r)
+    (f : Lp F p μ) : L.compLp (dilateLp μ 𝕜 p r hr f) = dilateLp μ 𝕜 p r hr (L.compLp f) := by
+  apply Lp.ext
+  filter_upwards [L.coeFn_compLp (dilateLp μ 𝕜 p r hr f), coeFn_dilateLp (𝕜 := 𝕜) hr f,
+    coeFn_dilateLp_of_ae_eq (𝕜 := 𝕜) hr (L.coeFn_compLp' f)] with x h₁ h₂ h₃
+  rw [h₁, h₂, h₃, L.map_smul]
+
+/-- **Dilation commutes with postcomposition by a real-linear isometry:**
+`L ∘ (r ^ (-n / p) • f (r⁻¹ • ·)) = r ^ (-n / p) • (L ∘ f) (r⁻¹ • ·)`. -/
+theorem _root_.LinearIsometry.compLpₗᵢ_dilateLp {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] [NormedSpace 𝕜 G] [SMulCommClass ℝ 𝕜 G] (L : F →ₗᵢ[ℝ] G) (hr : 0 < r)
+    (f : Lp F p μ) :
+    L.compLpₗᵢ p μ (dilateLp μ 𝕜 p r hr f) = dilateLp μ 𝕜 p r hr (L.compLpₗᵢ p μ f) := by
+  apply Lp.ext
+  filter_upwards [L.coeFn_compLpₗᵢ (dilateLp μ 𝕜 p r hr f), coeFn_dilateLp (𝕜 := 𝕜) hr f,
+    coeFn_dilateLp_of_ae_eq (𝕜 := 𝕜) hr (L.coeFn_compLpₗᵢ f)] with x h₁ h₂ h₃
+  rw [h₁, h₂, h₃, L.map_smul]
+
 end MeasureTheory.Measure
 
 namespace MeasureTheory
@@ -386,10 +461,10 @@ theorem MemLp.memLp_scaled_density_and_ae_zero
     MemLp φ p ∧ ∀ᵐ s ∂volume, t < |s| → φ s = 0 := by
   have hq := Measure.quasiMeasurePreserving_smul (volume : Measure ℝ) (inv_ne_zero hc.ne')
   have hd : MemLp (fun s : ℝ ↦ g (c⁻¹ * s)) p := by
-    have hnorm : eLpNorm (fun s : ℝ ↦ g (c⁻¹ • s)) p volume < ∞ := by
-      rw [Measure.eLpNorm_comp_inv_smul volume g hc.ne' p]
-      exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hg.eLpNorm_lt_top
-    exact memLp_iff.mpr (by simpa only [smul_eq_mul] using hnorm)
+    have h : MemLp g p (Measure.map (c⁻¹ * ·) volume) := by
+      rw [Real.map_volume_mul_left (inv_ne_zero hc.ne')]
+      exact hg.of_measure_le_smul ENNReal.ofReal_ne_top le_rfl
+    exact (memLp_map_measure_iff h.aestronglyMeasurable (measurable_const_mul _).aemeasurable).1 h
   refine ⟨hd.const_smul (c⁻¹ : ℝ), ?_⟩
   filter_upwards [hq.ae h] with s hs hst
   have habs : c * |c⁻¹ * s| = |s| := by
@@ -397,5 +472,18 @@ theorem MemLp.memLp_scaled_density_and_ae_zero
   have hs' : t < c * |c⁻¹ * s| := by rwa [habs]
   simp only [smul_eq_mul] at hs
   simp only [hs hs', smul_zero]
+
+/-- If `f` is in `Lᵖ` on `[0, ∞)` and `c > 0`, then so is the dilated function `f(c ·)`. -/
+theorem MemLp.restrict_Ici_comp_mul {G : Type*} [TopologicalSpace G] [ContinuousENorm G]
+    {p : ℝ≥0∞} {f : ℝ → G} (hf : MemLp f p (volume.restrict (Set.Ici 0))) {c : ℝ} (hc : 0 < c) :
+    MemLp (fun u ↦ f (c * u)) p (volume.restrict (Set.Ici 0)) := by
+  have hpre : ⇑(ContinuousLinearEquiv.smulLeft (Units.mk0 c hc.ne') : ℝ ≃L[ℝ] ℝ) ⁻¹' Set.Ici 0 =
+      Set.Ici 0 := by
+    ext u
+    simp [mul_nonneg_iff_of_pos_left hc]
+  have h := hf.comp_continuousLinearEquiv_restrict_preimage
+    (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc.ne'))
+  rw [hpre] at h
+  simpa using h
 
 end MeasureTheory

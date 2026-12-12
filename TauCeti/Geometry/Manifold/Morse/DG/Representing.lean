@@ -273,10 +273,10 @@ theorem nonempty_homotopy_of_subsingleton_units [Fintype (criticalPoints 𝓘(�
         ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat}
     (hμ : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
       manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x →
-        hX.IsFundamentalClassRel c k (μ x y))
+        IsFundamentalClassRel (μ x y))
     (hμ' : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
       manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x →
-        hX.IsFundamentalClassRel c k (μ' x y))
+        IsFundamentalClassRel (μ' x y))
     {S S' : TwistingChainSystem
       (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
       (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
@@ -317,10 +317,10 @@ theorem nonempty_dgMorseComplex_iso [Fintype (criticalPoints 𝓘(ℝ, E) f)]
         ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat}
     (hμ : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
       manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x →
-        hX.IsFundamentalClassRel c k (μ x y))
+        IsFundamentalClassRel (μ x y))
     (hμ' : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
       manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x →
-        hX.IsFundamentalClassRel c k (μ' x y))
+        IsFundamentalClassRel (μ' x y))
     {S S' : TwistingChainSystem
       (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
       (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
@@ -378,7 +378,7 @@ theorem exists_isFundamentalClassRel_and_isRepresenting_chainSystemPullback
         ((manifoldMorseIndex 𝓘(ℝ, E) f' x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f' y - 1).toNat}
     (hμ' : ∀ x y : criticalPoints 𝓘(ℝ, E) f',
       manifoldMorseIndex 𝓘(ℝ, E) f' y < manifoldMorseIndex 𝓘(ℝ, E) f' x →
-        hX'.IsFundamentalClassRel c k (μ' x y))
+        IsFundamentalClassRel (μ' x y))
     {S' : TwistingChainSystem
       (M := fun x y : criticalPoints 𝓘(ℝ, E) f' ↦ TopCat.of (hX'.morseBrokenTrajectorySpace c x y))
       (fun x : criticalPoints 𝓘(ℝ, E) f' ↦ (manifoldMorseIndex 𝓘(ℝ, E) f' x : ℤ))
@@ -394,7 +394,7 @@ theorem exists_isFundamentalClassRel_and_isRepresenting_chainSystemPullback
             manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) y - 1).toNat,
       (∀ x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ),
         manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) y < manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) x →
-          hX.IsFundamentalClassRel c k (μ x y)) ∧
+          IsFundamentalClassRel (μ x y)) ∧
       TwistingChainSystem.IsRepresenting
         (M := fun x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ) ↦
           TopCat.of (hX.morseBrokenTrajectorySpace c x y))
@@ -407,7 +407,7 @@ theorem exists_isFundamentalClassRel_and_isRepresenting_chainSystemPullback
           ((manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) x : ℤ) -
             manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) y - 1).toNat,
         manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) y < manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) x →
-          hX.IsFundamentalClassRel c k ν ∧
+          IsFundamentalClassRel ν ∧
             IsRepresentingChain ((hX.chainSystemPullback hX' hσX hc S').chain x y) ν := by
     intro x y
     by_cases hyx : manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) y <
@@ -425,7 +425,7 @@ theorem exists_isFundamentalClassRel_and_isRepresenting_chainSystemPullback
           (morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph_symm_mem_boundary_iff
             hX hX' hσX w).2
       have hrep := (TwistingChainSystem.isRepresenting_iff _ _).1 hS' _ _ (by exact_mod_cast hyx')
-      have hgen := (isFundamentalClassRel_iff hX' c k _).1 (hμ' _ _ hyx')
+      have hgen := (isFundamentalClassRel_iff _).1 (hμ' _ _ hyx')
       simp only [isFundamentalClassRel_iff, chainSystemPullback_chain]
       -- The Morse indices agree only propositionally across `σ`, so the degree is rewritten.
       rw [← hx, ← hy]
@@ -470,14 +470,14 @@ theorem IsMorseSmale.nonempty_dgMorseComplex_iso_of_diffeomorph [Countable ι]
           manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) y - 1).toNat}
     (hμ : ∀ x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ),
       manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) y < manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) x →
-        hX.IsFundamentalClassRel c k (μ x y))
+        IsFundamentalClassRel (μ x y))
     {μ' : ∀ x y : criticalPoints 𝓘(ℝ, E) f',
       ((TopPair.ofSubset (X := TopCat.of (hX'.morseBrokenTrajectorySpace c x y))
         (hX'.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
         ((manifoldMorseIndex 𝓘(ℝ, E) f' x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f' y - 1).toNat}
     (hμ' : ∀ x y : criticalPoints 𝓘(ℝ, E) f',
       manifoldMorseIndex 𝓘(ℝ, E) f' y < manifoldMorseIndex 𝓘(ℝ, E) f' x →
-        hX'.IsFundamentalClassRel c k (μ' x y))
+        IsFundamentalClassRel (μ' x y))
     {S : TwistingChainSystem
       (M := fun x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ) ↦
         TopCat.of (hX.morseBrokenTrajectorySpace c x y))

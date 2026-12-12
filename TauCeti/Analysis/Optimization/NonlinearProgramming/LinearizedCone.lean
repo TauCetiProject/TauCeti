@@ -30,12 +30,19 @@ an active `g i` or an `h j` that is not differentiable at `x` imposes no conditi
 therefore needs no differentiability hypothesis, nor that `x` be feasible. The inactive
 inequality constraints do not enter the linearized cone.
 
+Second-order optimality conditions restrict the linearized cone further to the *critical cone* of
+an objective `f`, the directions of the linearized cone along which `f` does not increase to first
+order. A tangent direction of the feasible set with this property is critical.
+
 ## Main definitions
 
 * `TauCeti.NonlinearProgramming.feasibleSet g h`: the feasible set of the constraints `g`, `h`.
 * `TauCeti.NonlinearProgramming.linearizedCone g h x`: the linearized cone at `x`, a
   `PointedCone ℝ E`, the weak sign cell cone of the derivatives of the active inequality
   constraints (sign `≤ 0`) and the equality constraints (sign `= 0`).
+* `TauCeti.NonlinearProgramming.criticalCone f g h x`: the critical cone of `f` at `x`, the
+  `PointedCone ℝ E` of the directions of the linearized cone along which `f` does not increase to
+  first order.
 
 ## Main statements
 
@@ -45,6 +52,9 @@ inequality constraints do not enter the linearized cone.
   convexity is `PointedCone.convex`.
 * `TauCeti.NonlinearProgramming.linearizedCone_eq_top_iff`: the linearized cone is the whole
   space exactly when the relevant derivatives vanish.
+* `TauCeti.NonlinearProgramming.isClosed_criticalCone`: the critical cone is closed.
+* `TauCeti.NonlinearProgramming.mem_criticalCone_of_mem_posTangentConeAt`: a tangent direction
+  along which `f` does not increase to first order is critical.
 
 ## References
 
@@ -52,6 +62,8 @@ inequality constraints do not enter the linearized cone.
   and Fundamental Algorithms*, Chalmers University of Technology, 2005, chapter 5: Lemma 5.10,
   p. 124 (inequality constraints), and the proof of Proposition 5.36, p. 134 (equality
   constraints written as two inequalities).
+* F. Pacaud, *Sensitivity analysis for parametric nonlinear programming: a tutorial*,
+  arXiv:2504.15851, Definition 2.1, (2.10) (the critical cone).
 -/
 
 public section
@@ -168,5 +180,47 @@ theorem posTangentConeAt_feasibleSet_subset_linearizedCone (g : ι → E → ℝ
     · simp [fderiv_zero_of_not_differentiableAt hdiff]
 
 end LinearizedCone
+
+section CriticalCone
+
+/-- The critical cone at `x` of the objective `f` and the constraints `g i ≤ 0` and `h j = 0`: the
+cone of directions `d` of the linearized cone along which `f` does not increase to first order,
+`fderiv ℝ f x d ≤ 0`. Second-order optimality conditions test the Hessian of the Lagrangian on
+these directions. -/
+noncomputable def criticalCone (f : E → ℝ) (g : ι → E → ℝ) (h : κ → E → ℝ) (x : E) :
+    PointedCone ℝ E where
+  carrier := {d | d ∈ linearizedCone g h x ∧ fderiv ℝ f x d ≤ 0}
+  zero_mem' := ⟨zero_mem _, by simp⟩
+  add_mem' hd₁ hd₂ :=
+    ⟨add_mem hd₁.1 hd₂.1, by rw [map_add]; exact add_nonpos hd₁.2 hd₂.2⟩
+  smul_mem' c _ hd :=
+    ⟨Submodule.smul_mem _ c hd.1, by
+      rw [← Nonneg.coe_smul, map_smul, smul_eq_mul]
+      exact mul_nonpos_of_nonneg_of_nonpos c.property hd.2⟩
+
+variable {f : E → ℝ} {g : ι → E → ℝ} {h : κ → E → ℝ} {x d : E}
+
+@[simp]
+theorem mem_criticalCone :
+    d ∈ criticalCone f g h x ↔ d ∈ linearizedCone g h x ∧ fderiv ℝ f x d ≤ 0 :=
+  Iff.rfl
+
+theorem criticalCone_le_linearizedCone (f : E → ℝ) (g : ι → E → ℝ) (h : κ → E → ℝ) (x : E) :
+    criticalCone f g h x ≤ linearizedCone g h x :=
+  fun _ hd ↦ hd.1
+
+/-- The critical cone is closed. Its convexity is `PointedCone.convex`. -/
+theorem isClosed_criticalCone (f : E → ℝ) (g : ι → E → ℝ) (h : κ → E → ℝ) (x : E) :
+    IsClosed (criticalCone f g h x : Set E) :=
+  (isClosed_linearizedCone g h x).inter
+    (isClosed_le (fderiv ℝ f x).continuous continuous_const)
+
+/-- A tangent direction of the feasible set along which `f` does not increase to first order is
+critical. -/
+theorem mem_criticalCone_of_mem_posTangentConeAt (hd : d ∈ posTangentConeAt (feasibleSet g h) x)
+    (hfd : fderiv ℝ f x d ≤ 0) : d ∈ criticalCone f g h x :=
+  ⟨posTangentConeAt_feasibleSet_subset_linearizedCone g h x hd, hfd⟩
+
+end CriticalCone
 
 end TauCeti.NonlinearProgramming

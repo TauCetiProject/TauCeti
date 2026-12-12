@@ -34,9 +34,13 @@ On a seminormed group, as `‖s‖ → ∞`:
 * `‖s‖ ^ a` is `o(‖s‖ ^ b)` whenever `a < b`, as is `x ^ a` against `x ^ b` for real `x → ∞`
   (so eventually `K * x ^ a ≤ x ^ b` for every constant `K`), and `O(‖s‖ ^ b)` (resp. `O(x ^ b)`)
   whenever `a ≤ b`; in particular `√‖s‖ = o(s)`, `‖s‖ ^ a` tends to `0` whenever `a < 0`, and
-  `√x / (x ^ a) ^ k → 0` for real `x → ∞` whenever `1 / 2 < a k`.
+  `√x / (x ^ a) ^ k → 0` for real `x → ∞` whenever `1 / 2 < a k`;
+* if `‖s‖ = O(‖ψ s‖)`, then `ψ s` tends to infinity (`TauCeti.tendsto_cobounded_of_isBigO_id`),
+  and `‖ψ s‖ ^ a` is `O(‖s‖ ^ a)` whenever `a ≤ 0`
+  (`TauCeti.isBigO_norm_comp_rpow_norm_rpow_cobounded`).
 
-These are the comparisons behind the order of growth of an entire function.
+The first three are the comparisons behind the order of growth of an entire function; the last
+controls the decay of a weight under a change of coordinates near infinity.
 
 ## Absorbing a small power loss
 
@@ -201,6 +205,16 @@ theorem Filter.Tendsto.rpow_mul_comp_add {f : ℝ → ℝ} {α C : ℝ}
 open Asymptotics Bornology
 
 namespace TauCeti
+
+/-- For `ν ≠ -1` the real power `x ^ (Re ν + 1)` is `O(x ^ (ν + 1) / (ν + 1))` at `+∞`. -/
+theorem isBigO_rpow_ofReal_cpow_div {ν : ℂ} (hn : ν + 1 ≠ 0) :
+    (fun x : ℝ ↦ x ^ (ν.re + 1)) =O[atTop] fun x : ℝ ↦ (x : ℂ) ^ (ν + 1) / (ν + 1) := by
+  refine IsBigO.of_bound ‖ν + 1‖ ?_
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  have hnn : ‖ν + 1‖ ≠ 0 := norm_ne_zero_iff.mpr hn
+  rw [norm_div, Complex.norm_cpow_eq_rpow_re_of_pos hx, Complex.add_re, Complex.one_re,
+    Real.norm_of_nonneg (Real.rpow_nonneg hx.le _), mul_div_cancel₀ _ hnn]
+
 
 /-- A positive power of `h` tends to `0` as `h → 0⁺`. -/
 theorem tendsto_rpow_nhdsGT_zero {θ : ℝ} (hθ : 0 < θ) :
@@ -473,6 +487,29 @@ theorem tendsto_norm_rpow_cobounded {a : ℝ} (ha : a < 0) :
     Tendsto (fun s : E ↦ ‖s‖ ^ a) (cobounded E) (𝓝 0) :=
   (Asymptotics.isLittleO_one_iff ℝ).1
     ((isLittleO_norm_rpow_norm_rpow_cobounded ha).congr_right fun _ ↦ Real.rpow_zero _)
+
+/-- If `‖s‖ = O(‖ψ s‖)` as `‖s‖ → ∞`, then `ψ s` goes off to infinity as well. -/
+theorem tendsto_cobounded_of_isBigO_id {F : Type*} [SeminormedAddCommGroup F] {ψ : E → F}
+    (hψ : (fun s ↦ s) =O[cobounded E] ψ) : Tendsto ψ (cobounded E) (cobounded F) := by
+  rw [← tendsto_norm_atTop_iff_cobounded]
+  simpa using hψ.norm_norm.trans_tendsto_norm_atTop
+    (by simpa using tendsto_norm_cobounded_atTop (E := E))
+
+/-- If `‖s‖ = O(‖ψ s‖)` as `‖s‖ → ∞`, then for `a ≤ 0`, `‖ψ s‖ ^ a` is `O(‖s‖ ^ a)`: a map going
+off to infinity at least linearly turns a decay in `‖ψ s‖` into the same decay in `‖s‖`. -/
+theorem isBigO_norm_comp_rpow_norm_rpow_cobounded {F : Type*} [SeminormedAddCommGroup F]
+    {ψ : E → F} (hψ : (fun s ↦ s) =O[cobounded E] ψ) {a : ℝ} (ha : a ≤ 0) :
+    (fun s ↦ ‖ψ s‖ ^ a) =O[cobounded E] fun s ↦ ‖s‖ ^ a := by
+  obtain ⟨c, hc, h⟩ := hψ.exists_pos
+  refine IsBigO.of_bound (c ^ (-a)) ?_
+  filter_upwards [h.bound, tendsto_norm_cobounded_atTop.eventually_ge_atTop 1] with s hs hs1
+  have hs0 : 0 < ‖s‖ / c := div_pos (by linarith) hc
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _),
+    Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
+  calc ‖ψ s‖ ^ a ≤ (‖s‖ / c) ^ a :=
+        Real.rpow_le_rpow_of_nonpos hs0 (by rw [div_le_iff₀ hc, mul_comm]; exact hs) ha
+    _ = c ^ (-a) * ‖s‖ ^ a := by
+        rw [Real.div_rpow (norm_nonneg _) hc.le, Real.rpow_neg hc.le, div_eq_mul_inv, mul_comm]
 
 /-- `√‖s‖` is `o(s)` as `‖s‖ → ∞`. -/
 theorem isLittleO_sqrt_norm_id_cobounded : (fun s : E ↦ √‖s‖) =o[cobounded E] fun s ↦ s := by

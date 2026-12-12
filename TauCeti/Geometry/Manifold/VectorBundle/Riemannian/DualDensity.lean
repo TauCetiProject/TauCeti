@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Density
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.WithFiberMetric
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Density
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.PairingDensity
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
@@ -36,16 +37,22 @@ Riemannian density `ρ` of a smooth metric on `M`, the pairing of `t ↦ g(t, ·
 integrates to `∫ g(t, s) dV` against the Riemannian volume
 (`TauCeti.integralDensity_dualDensitySectionEquiv_riemannianDensitySection`).
 
+On bundle tests it gives an isomorphism of topological vector spaces between the tests of `V` and
+the dual-density tests (`TauCeti.BundleTest.dualDensityCLE g hμ`).
+
 ## Main definitions
 
 * `TauCeti.dualDensityEquiv g hμ x`: the fibre isomorphism `v ↦ (w ↦ g(v, w) μ_x)`.
 * `TauCeti.dualDensitySectionEquiv g hμ`: the induced isomorphism of smooth sections.
+* `TauCeti.BundleTest.dualDensityCLE g hμ`: the induced isomorphism of bundle tests with
+  dual-density tests.
 
 ## Main results
 
 * `TauCeti.inner_dualDensityEquiv_symm_apply_smul`,
   `TauCeti.inner_dualDensitySectionEquiv_symm_apply_smul`: the inverses send `φ` to the `v` with
-  `g(v, ·) μ = φ`.
+  `g(v, ·) μ = φ`; `TauCeti.BundleTest.inner_dualDensityCLE_symm_apply_smul` is the same for
+  tests.
 * `TauCeti.contMDiff_dualDensityEquiv`: the fibre isomorphisms are smooth on total spaces.
 * `TauCeti.dualDensitySectionEquiv_mem_differentialOperators`,
   `TauCeti.dualDensitySectionEquiv_symm_mem_differentialOperators`: the isomorphism of sections
@@ -54,6 +61,11 @@ integrates to `∫ g(t, s) dV` against the Riemannian volume
   preserve closed supports.
 * `TauCeti.integralDensity_dualDensitySectionEquiv_riemannianDensitySection`: for the Riemannian
   density, the pairing of `g(t, ·) ρ` with `s` integrates to `∫ g(t, s) dV`.
+* `TauCeti.integralDensity_inner_smul_riemannianDensitySection`: the same for fibres carrying
+  their own inner products, `∫ ⟪s, t⟫ ρ = ∫ ⟪s, t⟫ dV`.
+* `TauCeti.BundleTest.integralDensity_dualDensityCLE_riemannianDensitySection`: for a fibre
+  metric given by the fibre inner products, the dual-density test `⟪w, ·⟫ ρ` pairs with a smooth
+  section `u` as `∫ ⟪w, u⟫ dV`.
 
 ## References
 
@@ -80,33 +92,20 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V]
 
-/-- The fibre map `v ↦ (w ↦ g(v, w) μ)` from `V` to its dual-density bundle. -/
-private def dualDensityMap (g : ContMDiffRiemannianMetric I ∞ F V) (hμ : ∀ x, μ x ≠ 0) (x : M) :
-    V x →ₗ[ℝ] (V x →L[ℝ] DensityBundle I M x) where
-  toFun v := (scalarDualDensityEquiv μ hμ x 1).comp (g.inner x v)
-  map_add' v w := by rw [map_add, ContinuousLinearMap.comp_add]
-  map_smul' c v := by rw [map_smul, ContinuousLinearMap.comp_smul, RingHom.id_apply]
-
-omit [FiniteDimensional ℝ F] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
-private theorem dualDensityMap_apply_apply (g : ContMDiffRiemannianMetric I ∞ F V)
-    (hμ : ∀ x, μ x ≠ 0) (x : M) (v w : V x) :
-    dualDensityMap g hμ x v w = g.inner x v w • μ x := by
-  simp [dualDensityMap, scalarDualDensityEquiv_apply_apply]
-
 /-- A fibre metric and a density without zeros identify each fibre of `V` with its dual densities:
 the map is injective, since `g(v, v) > 0` for `v ≠ 0`, between spaces of the same dimension. -/
 private theorem bijective_dualDensityMap (g : ContMDiffRiemannianMetric I ∞ F V)
-    (hμ : ∀ x, μ x ≠ 0) (x : M) : Function.Bijective (dualDensityMap g hμ x) := by
+    (hμ : ∀ x, μ x ≠ 0) (x : M) : Function.Bijective (pairingDensityMap μ g.inner x) := by
   have := VectorBundle.finiteDimensional ℝ F V x
   have := FiberBundle.t2Space F V x
   have := VectorBundle.finiteDimensional ℝ ℝ (DensityBundle I M) x
   have : FiniteDimensional ℝ (V x →L[ℝ] DensityBundle I M x) :=
     (LinearMap.toContinuousLinearMap :
       (V x →ₗ[ℝ] DensityBundle I M x) ≃ₗ[ℝ] _).finiteDimensional
-  have hinj : Function.Injective (dualDensityMap g hμ x) := by
+  have hinj : Function.Injective (pairingDensityMap μ g.inner x) := by
     refine (injective_iff_map_eq_zero _).2 fun v hv ↦ by_contra fun hv₀ ↦ ?_
     have h : g.inner x v v = 0 := by
-      simpa [dualDensityMap_apply_apply, hμ x] using DFunLike.congr_fun hv v
+      simpa [pairingDensityMap_apply_apply, hμ x] using DFunLike.congr_fun hv v
     exact (g.pos x v hv₀).ne' h
   have hrank : Module.finrank ℝ (V x) = Module.finrank ℝ (V x →L[ℝ] DensityBundle I M x) := by
     rw [← (LinearMap.toContinuousLinearMap :
@@ -115,7 +114,7 @@ private theorem bijective_dualDensityMap (g : ContMDiffRiemannianMetric I ∞ F 
   exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hrank).1 hinj⟩
 
 /-- A fibre metric `g` and a density `μ` without zeros identify `V` with its dual-density bundle:
-`v ↦ (w ↦ g(v, w) μ)`. -/
+`v ↦ (w ↦ g(v, w) μ)`, the map `TauCeti.pairingDensityMap` of the pairing `g`. -/
 def dualDensityEquiv (g : ContMDiffRiemannianMetric I ∞ F V) (hμ : ∀ x, μ x ≠ 0)
     (x : M) : V x ≃L[ℝ] (V x →L[ℝ] DensityBundle I M x) :=
   have := VectorBundle.finiteDimensional ℝ F V x
@@ -129,7 +128,7 @@ theorem dualDensityEquiv_apply_apply (g : ContMDiffRiemannianMetric I ∞ F V)
   have := VectorBundle.finiteDimensional ℝ F V x
   have := FiberBundle.t2Space F V x
   rw [dualDensityEquiv, LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.ofBijective_apply,
-    dualDensityMap_apply_apply]
+    pairingDensityMap_apply_apply]
 
 /-- The inverse fibre isomorphism sends a dual density `φ` to the vector `v` with
 `g(v, w) μ_x = φ w` for every `w`. -/
@@ -145,22 +144,12 @@ theorem contMDiff_dualDensityEquiv (g : ContMDiffRiemannianMetric I ∞ F V)
     ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞ fun p : TotalSpace F V ↦
       TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] DensityBundle I M x) p.proj
         (dualDensityEquiv g hμ p.proj p.snd) := by
-  -- `v ↦ g(v, ·)` is a smooth bundle map into the dual bundle, and post-composing with the
-  -- smooth family of maps `t ↦ t μ` from the trivial line to the density line is smooth.
-  have hg := (TauCeti.contMDiff_hom_bundle_iff (fun x ↦ g.inner x)).1 g.contMDiff
-  have hψ : ContMDiff (I.prod 𝓘(ℝ, ℝ)) (I.prod 𝓘(ℝ, ℝ)) ∞ fun p : TotalSpace ℝ (Trivial M ℝ) ↦
-      TotalSpace.mk' ℝ (E := DensityBundle I M) p.proj
-        (scalarDualDensityEquiv μ hμ p.proj 1 p.snd) :=
-    (TauCeti.contMDiff_hom_bundle_iff (fun x ↦ scalarDualDensityEquiv μ hμ x 1)).1
-      ((contMDiff_scalarDualDensityEquiv hμ).comp
-        (Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, contMDiff_const⟩))
-  refine ((TauCeti.contMDiff_clm_bundle_postcomp (fun x ↦ scalarDualDensityEquiv μ hμ x 1)
-    hψ).comp hg).congr fun p ↦ ?_
-  have h : dualDensityEquiv g hμ p.proj p.snd =
-      (scalarDualDensityEquiv μ hμ p.proj 1).comp (g.inner p.proj p.snd) := by
+  -- It is the map of the pairing `g` into the dual-density bundle.
+  refine (contMDiff_pairingDensityMap (ρ := μ) g.contMDiff).congr fun p ↦ ?_
+  have h : dualDensityEquiv g hμ p.proj p.snd = pairingDensityMap μ g.inner p.proj p.snd := by
     ext w
     simp [dualDensityEquiv_apply_apply]
-  simp only [Function.comp_apply, h]
+  rw [h]
 
 /-- A fibre metric `g` and a density `μ` without zeros identify the smooth sections of `V` with
 those of its dual-density bundle: `t ↦ (x ↦ (v ↦ g(t x, v) μ x))`. -/
@@ -223,6 +212,49 @@ theorem tsupport_dualDensitySectionEquiv_symm (g : ContMDiffRiemannianMetric I �
     ((dualDensitySectionEquiv g hμ).symm σ).tsupport = σ.tsupport := by
   rw [← tsupport_dualDensitySectionEquiv g hμ, LinearEquiv.apply_symm_apply]
 
+/-! ### Bundle tests -/
+
+section BundleTest
+
+variable [ContMDiffVectorBundle ∞ F V I]
+
+/-- A fibre metric `g` and a density `μ` without zeros identify the tests of `V` with its
+dual-density tests, as topological vector spaces: a test `s` goes to `x ↦ (v ↦ g(s x, v) μ x)`. -/
+def BundleTest.dualDensityCLE (g : ContMDiffRiemannianMetric I ∞ F V) (hμ : ∀ x, μ x ≠ 0) :
+    BundleTest I F V ≃L[ℝ] DualDensityTest I M F V :=
+  ContinuousLinearEquiv.ofContinuousLinearMap
+    (BundleTest.mapCLM (fun x ↦ (dualDensityEquiv g hμ x).toLinearMap)
+      (contMDiff_dualDensityEquiv g hμ))
+    (BundleTest.mapCLM (fun x ↦ (dualDensityEquiv g hμ x).symm.toLinearMap)
+      (contMDiff_bundle_symm _ (contMDiff_dualDensityEquiv g hμ)))
+    (ContinuousLinearMap.ext fun φ ↦ BundleTest.ext fun x ↦ by simp)
+    (ContinuousLinearMap.ext fun s ↦ BundleTest.ext fun x ↦ by simp)
+
+/-- The identification sends a test `s` to the dual-density test `v ↦ g(s x, v) μ x` at `x`. -/
+@[simp]
+theorem BundleTest.dualDensityCLE_apply_apply (g : ContMDiffRiemannianMetric I ∞ F V)
+    (hμ : ∀ x, μ x ≠ 0) (s : BundleTest I F V) (x : M) (v : V x) :
+    BundleTest.dualDensityCLE g hμ s x v = g.inner x (s x) v • μ x := by
+  simp [BundleTest.dualDensityCLE, dualDensityEquiv_apply_apply]
+
+/-- At each point, the identification is the fibre isomorphism `TauCeti.dualDensityEquiv g hμ x`
+applied to the value of the test. -/
+theorem BundleTest.dualDensityCLE_apply (g : ContMDiffRiemannianMetric I ∞ F V)
+    (hμ : ∀ x, μ x ≠ 0) (s : BundleTest I F V) (x : M) :
+    BundleTest.dualDensityCLE g hμ s x = dualDensityEquiv g hμ x (s x) :=
+  ContinuousLinearMap.ext fun v ↦ by
+    rw [BundleTest.dualDensityCLE_apply_apply, dualDensityEquiv_apply_apply]
+
+/-- The inverse identification sends a dual-density test `φ` to the test `s` with
+`g(s x, v) μ x = φ x v` for every `x` and `v`. -/
+@[simp]
+theorem BundleTest.inner_dualDensityCLE_symm_apply_smul (g : ContMDiffRiemannianMetric I ∞ F V)
+    (hμ : ∀ x, μ x ≠ 0) (φ : DualDensityTest I M F V) (x : M) (v : V x) :
+    g.inner x ((BundleTest.dualDensityCLE g hμ).symm φ x) v • μ x = φ x v := by
+  rw [← BundleTest.dualDensityCLE_apply_apply g hμ, ContinuousLinearEquiv.apply_symm_apply]
+
+end BundleTest
+
 section Riemannian
 
 open MeasureTheory Module
@@ -248,16 +280,52 @@ theorem integralDensity_dualDensitySectionEquiv_riemannianDensitySection
       ∫ x, ⟪WithFiberMetric.contMDiffSectionEquiv g.toContinuousRiemannianMetric t x,
         WithFiberMetric.contMDiffSectionEquiv g.toContinuousRiemannianMetric s x⟫
         ∂riemannianVolume I M := by
-  -- The Riemannian density of degree `dim M` is the one compared with the volume measure.
-  have : Fact (finrank ℝ E = finrank ℝ E) := ⟨rfl⟩
   set e := WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞) g.toContinuousRiemannianMetric
   have hc : IsCompact (e t).tsupport ∨ IsCompact (e s).tsupport := by
     simpa [e, WithFiberMetric.tsupport_contMDiffSectionEquiv] using h
-  rw [integral_riemannianVolume_eq_integralDensity (m := finrank ℝ E)
+  rw [integral_riemannianVolume_eq_integralDensity_riemannianDensitySection
     (ContMDiffSection.continuous_inner (e t) (e s)) (ContMDiffSection.hasCompactSupport_inner hc)]
   congr 1
   funext x
   simp [e]
+
+/-- For a bundle whose fibres are inner product spaces, forming a continuous Riemannian bundle,
+the pairing of smooth sections `s` and `t` integrates the same against the Riemannian density `ρ`
+as against the Riemannian volume, `∫ ⟪s, t⟫ ρ = ∫ ⟪s, t⟫ dV`, provided `s` or `t` has compact
+support. This is the form of
+`TauCeti.integralDensity_dualDensitySectionEquiv_riemannianDensitySection` for fibres carrying
+their own inner products. -/
+theorem integralDensity_inner_smul_riemannianDensitySection {F' : Type*} [NormedAddCommGroup F']
+    [NormedSpace ℝ F'] {V' : M → Type*} [TopologicalSpace (TotalSpace F' V')]
+    [∀ x, NormedAddCommGroup (V' x)] [∀ x, InnerProductSpace ℝ (V' x)] [FiberBundle F' V']
+    [VectorBundle ℝ F' V'] [IsContinuousRiemannianBundle F' V'] {s t : Cₛ^∞⟮I; F', V'⟯}
+    (h : IsCompact s.tsupport ∨ IsCompact t.tsupport) :
+    integralDensity (fun x ↦ ⟪s x, t x⟫ • riemannianDensitySection I M x) =
+      ∫ x, ⟪s x, t x⟫ ∂riemannianVolume I M :=
+  (integral_riemannianVolume_eq_integralDensity_riemannianDensitySection
+    (ContMDiffSection.continuous_inner s t) (ContMDiffSection.hasCompactSupport_inner h)).symm
+
+/-- For a bundle whose fibres are inner product spaces, forming a continuous Riemannian bundle, and
+a smooth fibre metric `g` given by the fibre inner products, the dual-density test `⟪w, ·⟫ ρ` of a
+test `w`, for the Riemannian density `ρ` (`TauCeti.BundleTest.dualDensityCLE`), pairs with a smooth
+section `u` as `∫ ⟪w, u⟫ dV` against the Riemannian volume. -/
+theorem BundleTest.integralDensity_dualDensityCLE_riemannianDensitySection {F' : Type*}
+    [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F'] {V' : M → Type*}
+    [TopologicalSpace (TotalSpace F' V')] [∀ x, NormedAddCommGroup (V' x)]
+    [∀ x, InnerProductSpace ℝ (V' x)] [FiberBundle F' V'] [VectorBundle ℝ F' V']
+    [ContMDiffVectorBundle ∞ F' V' I] [IsContinuousRiemannianBundle F' V']
+    (g : ContMDiffRiemannianMetric I ∞ F' V') (hg : ∀ x (v w : V' x), g.inner x v w = ⟪v, w⟫)
+    (w : BundleTest I F' V') (u : Cₛ^∞⟮I; F', V'⟯) :
+    integralDensity (fun x ↦ BundleTest.dualDensityCLE g riemannianDensitySection_ne_zero w x
+        (u x)) =
+      ∫ x, ⟪w x, u x⟫ ∂riemannianVolume I M := by
+  set w' := ((BundleTest.ofCompactlySupported I F' V').symm w).val
+  have hw' : IsCompact w'.tsupport :=
+    ContMDiffSection.mem_compactlySupported.1
+      ((BundleTest.ofCompactlySupported I F' V').symm w).property
+  refine (congrArg integralDensity (funext fun x ↦ ?_)).trans
+    (integralDensity_inner_smul_riemannianDensitySection (s := w') (t := u) (.inl hw'))
+  rw [BundleTest.dualDensityCLE_apply_apply, hg]
 
 end Riemannian
 

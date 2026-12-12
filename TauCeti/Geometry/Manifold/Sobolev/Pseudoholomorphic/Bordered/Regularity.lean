@@ -7,50 +7,48 @@ module
 
 public import TauCeti.Geometry.Manifold.Sobolev.Pseudoholomorphic.Bordered
 public import TauCeti.Geometry.Manifold.Complex.TotallyReal.Basic
+import TauCeti.Analysis.Calculus.ContDiff.Slice
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap.Boundary
-import TauCeti.Analysis.Sobolev.Local.ChainRule.HalfDisc
 import TauCeti.Geometry.Manifold.Complex.ClosedUpperHalfPlane.Boundary
-import TauCeti.Geometry.Manifold.ContMDiff.Atlas
-import TauCeti.Geometry.Manifold.Complex.TotallyReal.AdaptedChart
+import TauCeti.Geometry.Manifold.Complex.TotallyReal.AdaptedChart.Parametric
 import TauCeti.Geometry.Manifold.Complex.TotallyReal.Examples
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
-import TauCeti.Geometry.Manifold.Sobolev.Pseudoholomorphic.Atlas
 import TauCeti.Geometry.Manifold.Sobolev.LocalMap.Bordered.Atlas.Higher
 import TauCeti.Geometry.Manifold.Sobolev.LocalMap.Bordered.Morrey
 import TauCeti.Geometry.Manifold.Sobolev.LocalMap.Locality
 import TauCeti.Geometry.Manifold.Sobolev.Pseudoholomorphic.Bordered.Comparison
-import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 
 /-!
 # Regularity up to a totally real boundary of weak pseudoholomorphic maps
 
 Let `X` be a Riemann surface with boundary, `M` a manifold modelled on a boundaryless model `I`
-with finite-dimensional model vector space, `J₀` an almost complex structure on `M` of class
-`C^ℓ`, and `ι : N → M` a `C^k` totally real embedding for `J₀` with `ℓ + 1 ≤ k`. A weak
-pseudoholomorphic map
-`u : X → M` up to the boundary on an open set `s`
-(`TauCeti.IsWeakPseudoholomorphicOnBordered`), for `J₀` regarded as a family independent of the
-domain point and the zero inhomogeneous term, which maps the boundary points of `s` into `ι (N)`,
-lies in `W^{m,p}_loc` up to the boundary for every `m ≤ ℓ` and finite `p > 2`. For `ℓ ≥ 2` this is
-the conclusion `W^{ℓ,p}` of McDuff–Salamon, Theorem B.4.1. By Morrey's embedding up to the boundary
-(`TauCeti.MemWkpLocMapOnBordered.contMDiffOn`) such a map is of class `C^(ℓ-1)` up to the
-boundary, and smooth up to the boundary when `J₀` and `ι` are smooth; these conclusions hold for
-`p = ∞` as well, since a weak solution for `p` is one for every finite exponent in `(2, p]`.
+with finite-dimensional model vector space, `J` a domain-dependent almost complex structure on `M`
+and `ν` an inhomogeneous term, both of class `C^ℓ`, and `ι : N → M` a `C^k` map with `ℓ + 1 ≤ k`
+which is a totally real embedding for the structure `J(x, ·)` at every boundary point `x` of `X`
+in an open set `s`. A weak pseudoholomorphic map `u : X → M` up to the boundary on `s`
+(`TauCeti.IsWeakPseudoholomorphicOnBordered J ν p u s`), which maps the boundary points of `s`
+into `ι (N)`, lies in `W^{m,p}_loc` up to the boundary for every `m ≤ ℓ` and finite `p > 2`. For
+`ℓ ≥ 2` this is the conclusion `W^{ℓ,p}` of McDuff–Salamon, Theorem B.4.1, with the
+domain-dependent and inhomogeneous data of their Remark B.4.3. By Morrey's embedding up to the
+boundary (`TauCeti.MemWkpLocMapOnBordered.contMDiffOn`) such a map is of class `C^(ℓ-1)` up to the
+boundary, and smooth up to the boundary when `J`, `ν` and `ι` are smooth; these conclusions hold
+for `p = ∞` as well, since a weak solution for `p` is one for every finite exponent in `(2, p]`.
 
 The proof is local. Near an interior point of `X` the coordinate expression of `u` solves the
-planar equation for the structure `J₀` read in a chart of `M`, which is `C^ℓ`, and the interior
+planar equation for the structure and the term read in charts, which are `C^ℓ`, and the interior
 bootstrap `TauCeti.memWkpLoc_of_isWeakCauchyRiemannOn` gives `W^{ℓ+1,p}`. Near a boundary point
-`x₀`, write `u x₀ = ι y₀` and take an adapted chart `ψ` of `M` at `ι y₀`
-(`TauCeti.IsTotallyRealEmbedding.exists_adaptedChart`): a `C^ℓ` chart into `F × F` flattening
-`ι (N)` onto the zero section, in which `J₀` reads as a `C^(ℓ-1)` structure equal to the standard
-one `(v, w) ↦ (-w, v)` along the zero section. Moving the coordinate expression into `ψ` along
-the `C^ℓ` transition (`TauCeti.IsWeakCauchyRiemannOn.contDiffOn_comp_of_intertwine`), the boundary
-condition puts it on the zero section along the real axis, and the planar boundary bootstrap in
-adapted coordinates (`TauCeti.memWkpLoc_of_isWeakCauchyRiemannOn_halfPlane_prod`) gives
-`W^{ℓ,p}` up to the axis. The loss of one derivative compared with the interior is the chart: the
-pushed-forward structure is only `C^(ℓ-1)`. Moving back along the inverse transition, which is
-`C^ℓ`, keeps `W^{ℓ,p}`.
+`x₀`, write `u x₀ = ι y₀`, and let `φ` be a bordered chart at `x₀` and `χ` a chart of `M` at
+`ι y₀`. For the real points `r` near `φ x₀`, the structures `J(φ⁻¹ r, ·)` have adapted charts
+`ψ r` at `ι y₀` (`TauCeti.IsTotallyRealEmbedding.exists_parametricAdaptedChart`): `C^ℓ` charts
+into `F × F` flattening `ι (N)` onto the zero section, in which `J(φ⁻¹ r, ·)` is the standard
+structure `(v, w) ↦ (-w, v)` along the zero section. Read in `χ`, they are the inverses of the
+slices `e_r` of one `C^ℓ` partial homeomorphism `e` of `ℝ × (F × F)` preserving the parameter. The
+change of coordinates `v ↦ e_{re z}⁻¹ v` depends on the domain point only through `re z`; it moves
+the coordinate expression of `u` onto the zero section along the real axis, where it makes the
+structure standard, and the planar boundary bootstrap in these coordinates
+(`TauCeti.memWkpLoc_of_isWeakCauchyRiemannOn_halfPlane_slice`) gives `W^{ℓ,p}` up to the axis. The
+loss of one derivative compared with the interior is the chart: the transported structure and term
+are only `C^(ℓ-1)`.
 
 ## Main results
 
@@ -62,7 +60,7 @@ pushed-forward structure is only `C^(ℓ-1)`. Moving back along the inverse tran
   boundary.
 * `TauCeti.IsWeakPseudoholomorphicOnBordered.contMDiffOn_infty_of_mapsTo`,
   `TauCeti.IsWeakPseudoholomorphicBordered.contMDiff_infty_of_mapsBoundaryInto`: smoothness up to
-  the boundary for a smooth structure and a smooth totally real embedding.
+  the boundary for smooth data and a smooth totally real embedding.
 * `TauCeti.IsPseudoholomorphicOn.contMDiffOn_of_mapsTo`,
   `TauCeti.IsPseudoholomorphic.contMDiff_of_mapsBoundaryInto`: a pseudoholomorphic map of class
   `C¹` for a smooth structure, sending the boundary into the image of a `C^k` totally real
@@ -73,17 +71,10 @@ pushed-forward structure is only `C^(ℓ-1)`. Moving back along the inverse tran
   line `ℝ`, satisfies the hypotheses for every `ℓ`, and the smooth case and the `C¹` criterion
   apply to it.
 
-## Implementation notes
-
-The structure is independent of the domain point and the inhomogeneous term vanishes, as in
-McDuff–Salamon, Theorem B.4.1. Domain-dependent structures and inhomogeneous terms would need the
-joint regularity up to the boundary of the structure and the term read in bordered charts, and
-adapted charts depending on the domain point; neither is treated here.
-
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
-  Appendix B.4 (Theorem B.4.1).
+  Appendix B.4 (Theorem B.4.1, Remark B.4.3 and Exercise B.4.10).
 -/
 
 public section
@@ -109,40 +100,20 @@ variable {X : Type*} [TopologicalSpace X] [ChartedSpace ClosedUpperHalfPlane X]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ F H'} [I'.Boundaryless]
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
-  {ℓ : ℕ∞} {k : ℕ∞ω} {J₀ : ContMDiffAlmostComplexStructure I ℓ M} {ι : N → M}
-  {p : ENNReal} {u : X → M} {s : Set X}
-
-omit [FiniteDimensional ℝ E] in
-/-- In a bordered holomorphic chart `φ` and a chart `χ` of `M`, over a set `t ⊆ s` mapped
-into the source of `χ`, the coordinate expression of a weak pseudoholomorphic map for a structure
-`J₀` independent of the domain point and the zero term solves `∂ₛw + χ_* J₀(w) ∂ₜw = 0`. -/
-private theorem IsWeakPseudoholomorphicOnBordered.isWeakCauchyRiemannOn_chart_const
-    (h : IsWeakPseudoholomorphicOnBordered (ContMDiffAlmostComplexStructureFamily.const J₀) 0 p u
-      s)
-    {t : Set X} (hts : t ⊆ s) {φ : OpenPartialHomeomorph X ClosedUpperHalfPlane}
-    (hφ : φ ∈ borderedHolomorphicGroupoid.maximalAtlas X) {χ : OpenPartialHomeomorph M H}
-    (hχ : χ ∈ IsManifold.maximalAtlas I ∞ M) (htχ : MapsTo u t χ.source) :
-    IsWeakCauchyRiemannOn p ((φ.extend closedUpperHalfPlaneModel).target ∩
-        (φ.extend closedUpperHalfPlaneModel).symm ⁻¹' t)
-      (fun _ v ↦ J₀.chartPushforward (χ.extendTrans I (Homeomorph.refl E)) v) (fun _ _ ↦ 0)
-      (χ.extendTrans I (Homeomorph.refl E) ∘ u ∘ (φ.extend closedUpperHalfPlaneModel).symm) := by
-  have hw := h.isWeakCauchyRiemannOn_chart hφ hχ
-  rw [ContMDiffAlmostComplexStructureFamily.chartField_const,
-    InhomogeneousTerm.chartTermExtend_zero] at hw
-  exact hw.mono (inter_subset_inter_right _ (preimage_mono fun x hx ↦ ⟨hts hx, htχ hx⟩))
+  {ℓ : ℕ∞} {k : ℕ∞ω} {J : ContMDiffAlmostComplexStructureFamily I M closedUpperHalfPlaneModel X ℓ}
+  {ν : InhomogeneousTerm ((SmoothAlmostComplexStructure.ofBorderedHolomorphic X).toContMDiff ℓ) J}
+  {ι : N → M} {p : ENNReal} {u : X → M} {s : Set X}
 
 /-- **Regularity near an interior point.** For `2 < p < ∞` and `m ≤ ℓ`, near a point of `s` that
-is not a boundary point of `X`, a weak pseudoholomorphic map for a `C^ℓ` structure independent of
-the domain point and the zero term is in `W^{m+1,p}_loc`. -/
+is not a boundary point of `X`, a weak pseudoholomorphic map for `C^ℓ` data `J` and `ν` is in
+`W^{m+1,p}_loc`. -/
 private theorem IsWeakPseudoholomorphicOnBordered.exists_memWkpLocMapOnBordered_of_not_mem
-    (h : IsWeakPseudoholomorphicOnBordered (ContMDiffAlmostComplexStructureFamily.const J₀) 0 p u
-      s)
-    (hs : IsOpen s) (hp : 2 < p) (hp' : p ≠ ⊤) {m : ℕ} (hm : (m : ℕ∞) ≤ ℓ) {x₀ : X}
-    (hx₀ : x₀ ∈ s) (hb : x₀ ∉ closedUpperHalfPlaneModel.boundary X) :
+    (h : IsWeakPseudoholomorphicOnBordered J ν p u s) (hs : IsOpen s) (hp : 2 < p) (hp' : p ≠ ⊤)
+    {m : ℕ} (hm : (m : ℕ∞) ≤ ℓ) {x₀ : X} (hx₀ : x₀ ∈ s)
+    (hb : x₀ ∉ closedUpperHalfPlaneModel.boundary X) :
     ∃ t ∈ 𝓝[s] x₀, MemWkpLocMapOnBordered I p (m + 1) u t := by
   set φ := chartAt ClosedUpperHalfPlane x₀
   set χ := chartAt H (u x₀)
-  set χ' := χ.extendTrans I (Homeomorph.refl E)
   have hφ : φ ∈ borderedHolomorphicGroupoid.maximalAtlas X :=
     StructureGroupoid.chart_mem_maximalAtlas _ x₀
   have hχ : χ ∈ IsManifold.maximalAtlas I ∞ M := IsManifold.chart_mem_maximalAtlas _
@@ -162,203 +133,266 @@ private theorem IsWeakPseudoholomorphicOnBordered.exists_memWkpLocMapOnBordered_
     (φ.extend closedUpperHalfPlaneModel).symm ⁻¹' t
   have hDo : IsOpen D :=
     φ.isOpen_extend_target_inter_preimage_of_subset_compl ht fun x hx ↦ hx.1.2
-  have hχ'1 : ContMDiffOn I 𝓘(ℝ, E) ∞ χ' χ'.source :=
-    χ.contMDiffOn_extendTrans hχ contDiff_id.contDiffOn
-  have hχ's : ContMDiffOn 𝓘(ℝ, E) I ∞ χ'.symm χ'.target :=
-    χ.contMDiffOn_extendTrans_symm hχ contDiff_id.contDiffOn
-  have hw := h.isWeakCauchyRiemannOn_chart_const hts hφ hχ htχ
-  have hwt : ∀ z ∈ D, (χ' ∘ u ∘ (φ.extend closedUpperHalfPlaneModel).symm) z ∈ χ'.target :=
-    fun z hz ↦ χ'.map_source (by simpa [χ'] using hz.2.2)
-  have hreg := memWkpLoc_of_isWeakCauchyRiemannOn (Ω := ⟨D, hDo⟩) (W := univ ×ˢ χ'.target)
-    (ℓ := m) hp hp' (isOpen_univ.prod χ'.open_target)
-    (((J₀.contDiffOn_chartPushforward hχ'1 hχ's le_top).of_le (by exact_mod_cast hm)).comp
-      contDiffOn_snd fun x (hx : x ∈ univ ×ˢ χ'.target) ↦ (mem_prod.1 hx).2)
-    contDiffOn_const (fun z hz ↦ mem_prod.2 ⟨mem_univ _, hwt z hz⟩)
-    (ae_restrict_of_forall_mem hDo.measurableSet fun z hz ↦
-      J₀.chartPushforward_mul_self_of_contMDiffOn χ' hχ'1 hχ's (by simp) (hwt z hz))
+  have hw := (h.isWeakCauchyRiemannOn_chart hφ hχ).mono
+    (inter_subset_inter_right _ (preimage_mono fun x hx ↦ ⟨hts hx, htχ hx⟩))
+  rw [OpenPartialHomeomorph.coe_extendTrans_refl] at hw
+  have hwt : ∀ z ∈ D, (extChartAt I (u x₀) ∘ u ∘ (φ.extend closedUpperHalfPlaneModel).symm) z ∈
+      (extChartAt I (u x₀)).target := fun z hz ↦
+    (extChartAt I (u x₀)).map_source (by rw [extChartAt_source]; exact htχ hz.2)
+  have hm' : ((m : ℕ∞) : WithTop ℕ∞) ≤ ℓ := by exact_mod_cast hm
+  have hDt : D ×ˢ (extChartAt I (u x₀)).target ⊆
+      (extChartAt closedUpperHalfPlaneModel x₀).target ×ˢ (extChartAt I (u x₀)).target :=
+    prod_mono (fun z hz ↦ hz.1) subset_rfl
+  have hreg := memWkpLoc_of_isWeakCauchyRiemannOn (Ω := ⟨D, hDo⟩)
+    (W := D ×ˢ (extChartAt I (u x₀)).target) hp hp' (hDo.prod (isOpen_extChartAt_target _))
+    (((J.contDiffOn_chartField_comp_symm_chartAt x₀ (u x₀)).of_le hm').mono hDt)
+    (((ν.contDiffOn_chartTermExtend_chartAt x₀ (u x₀)).of_le hm').mono hDt)
+    (fun z hz ↦ ⟨hz, hwt z hz⟩)
+    (ae_restrict_of_forall_mem hDo.measurableSet fun z hz ↦ by
+      ext v
+      exact J.chartField_comp_symm_chartAt_apply_apply x₀ (u x₀) z (hwt z hz) v)
     hw
-  have htφ : t ⊆ φ.source := fun x hx ↦ hx.1.1.2
-  refine memWkpLocMapOnBordered_of_memWkpLoc_chart hp hp' ht hφ htφ hχ htχ
-    (h.continuousOn.mono hts) ?_
-  rw [← χ.coe_extendTrans_refl I]
-  exact hreg
+  exact memWkpLocMapOnBordered_of_memWkpLoc_chart hp hp' ht hφ (fun x hx ↦ hx.1.1.2) hχ htχ
+    (h.continuousOn.mono hts) hreg
 
-omit [I.Boundaryless] in
-/-- **Regularity in an adapted chart.** Let `ψ` be an adapted chart of `M` for a subset `S` and a
-`C^ℓ` structure `J₀` (`TauCeti.IsAdaptedChart`), and `χ` a chart of `M` into `E` that is `C^ℓ` with
-`C^ℓ` inverse, with `1 ≤ ℓ`. For `2 < p < ∞` and `m + 1 ≤ ℓ`, let `w` solve
-`∂ₛw + χ_* J₀(w) ∂ₜw = 0` weakly on `H = Ω ∩ {0 ≤ im}`, with values in the source of the transition
-`Θ = ψ ∘ χ⁻¹`, and with `χ⁻¹ (w s) ∈ S` for real `s ∈ Ω`. Then `w ∈ W^{m+1,p}_loc(H)`: the
-expression `Θ ∘ w` solves the equation for `ψ_* J₀`, which is `C^(ℓ-1)` and standard on the zero
-section where `Θ ∘ w` takes its boundary values, and `Θ⁻¹` is `C^ℓ`. -/
-private theorem memWkpLoc_of_isAdaptedChart {S : Set M} {ψ : OpenPartialHomeomorph M (F × F)}
-    (hψ : IsAdaptedChart J₀ S ψ) {χ : OpenPartialHomeomorph M E}
-    (hχ : ContMDiffOn I 𝓘(ℝ, E) ℓ χ χ.source) (hχs : ContMDiffOn 𝓘(ℝ, E) I ℓ χ.symm χ.target)
-    (hℓ : 1 ≤ ℓ) (hp : 2 < p) (hp' : p ≠ ⊤) {m : ℕ} (hm : ((m + 1 : ℕ) : ℕ∞) ≤ ℓ)
-    {Ω : Opens ℂ} {w : ℂ → E}
-    (h : IsWeakCauchyRiemannOn p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im})
-      (fun _ v ↦ J₀.chartPushforward χ v) (fun _ _ ↦ 0) w)
-    (hwΘ : MapsTo w ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (χ.symm.trans ψ).source)
-    (hS : ∀ s : ℝ, (s : ℂ) ∈ Ω → χ.symm (w s) ∈ S) :
-    MemWkpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (m + 1) w := by
-  have hℓ1 : (1 : ℕ∞ω) ≤ ℓ := by exact_mod_cast hℓ
-  have hℓ0 : (ℓ : ℕ∞ω) ≠ 0 := (zero_lt_one.trans_le hℓ1).ne'
-  -- The source of the transition `Θ = ψ ∘ χ⁻¹` is `χ.target ∩ χ⁻¹ ⁻¹' ψ.source`.
-  have hwΘ' : MapsTo w ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (χ.target ∩ χ.symm ⁻¹' ψ.source) :=
-    fun z hz ↦ by
-      have h := hwΘ hz
-      rwa [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source] at h
-  -- The target of `Θ` is `ψ.target ∩ ψ⁻¹ ⁻¹' χ.source`.
-  have hΘt : ∀ z ∈ (Ω : Set ℂ) ∩ {z | 0 ≤ z.im}, χ.symm.trans ψ (w z) ∈ ψ.target := fun z hz ↦ by
-    have h := (χ.symm.trans ψ).map_source (hwΘ hz)
-    rw [OpenPartialHomeomorph.trans_target, mem_inter_iff] at h
-    exact h.1
-  have hreal : ∀ s : ℝ, (s : ℂ) ∈ Ω → (s : ℂ) ∈ (Ω : Set ℂ) ∩ {z | 0 ≤ z.im} :=
-    fun s hs ↦ ⟨hs, by simp⟩
-  -- Along the real axis `Θ ∘ w` lies on the zero section, where `ψ_* J₀` is standard.
-  have hzero : ∀ s : ℝ, (s : ℂ) ∈ Ω → (χ.symm.trans ψ (w s)).2 = 0 := fun s hs ↦ by
-    have h := (hψ.isImage (mem_preimage.1 (hwΘ' (hreal s hs)).2)).2 (hS s hs)
-    rw [mem_ofPred_eq] at h
-    rwa [OpenPartialHomeomorph.coe_trans, Function.comp_apply]
-  set Θ := χ.symm.trans ψ
-  obtain ⟨-, hΘs⟩ := OpenPartialHomeomorph.contDiffOn_symm_trans_and_symm_of_contMDiffOn hχ hχs
-    hψ.contMDiffOn hψ.contMDiffOn_symm
-  have hw := h.chartPushforward_symm_trans_comp (hχ.of_le hℓ1) (hχs.of_le hℓ1)
-    (hψ.contMDiffOn.of_le hℓ1) (hψ.contMDiffOn_symm.of_le hℓ1) hwΘ
-  have hreg := memWkpLoc_of_isWeakCauchyRiemannOn_halfPlane_prod (W' := univ ×ˢ ψ.target)
-    (ℓ := m) hp hp' (isOpen_univ.prod ψ.open_target)
-    ((hψ.contDiffOn_chartPushforward.of_le ?_).comp contDiffOn_snd
-      fun (x : ℂ × (F × F)) (hx : x ∈ univ ×ˢ ψ.target ∩ {x : ℂ × (F × F) | 0 ≤ x.1.im}) ↦
-        (mem_prod.1 hx.1).2)
-    contDiffOn_const (fun z hz ↦ mem_prod.2 ⟨mem_univ _, hΘt z hz⟩)
-    (ae_restrict_of_forall_mem (Ω.isOpen.measurableSet.inter (measurableSet_le measurable_const
-      Complex.measurable_im)) fun z hz ↦ J₀.chartPushforward_mul_self_of_contMDiffOn ψ
-        hψ.contMDiffOn hψ.contMDiffOn_symm hℓ0 (hΘt z hz))
-    hzero (fun s hs ↦ hψ.chartPushforward_of_snd_eq_zero _ (hΘt _ (hreal s hs)) (hzero s hs)) hw
-  · -- Move back along the inverse transition, which is `C^ℓ`.
-    lift p to ℝ≥0 using hp'
-    exact (MemWkpLoc.contDiffOn_comp_succ_halfPlane (g := Θ.symm) (by exact_mod_cast hp) hreg
-      hw.continuousOn Θ.open_target (hΘs.of_le (by exact_mod_cast hm))
-      fun z hz ↦ Θ.map_source (hwΘ hz)).congr fun z hz ↦ (Θ.left_inv (hwΘ hz)).symm
-  · -- The pushed-forward structure is `C^(ℓ-1)` and `m + 1 ≤ ℓ`.
-    have hm' : (m : ℕ∞) ≤ ℓ - 1 :=
-      ENat.le_sub_of_add_le_right ENat.one_ne_top (by exact_mod_cast hm)
-    exact_mod_cast hm'
+/-- **Adapted charts along the axis of a bordered chart.** Let `x₀` be a boundary point of `X`,
+with extended chart `φ`, and let `ι` be a `C^k` totally real embedding for `J(x₀, ·)`, with
+`1 ≤ ℓ` and `ℓ + 1 ≤ k`. For the real points `r` of an open set `S'` containing the real part of
+`φ x₀`, the structures `J(φ⁻¹ r, ·)` have adapted charts `ψ r` for `ι (N)`, whose sources contain
+one open neighbourhood `O` of `ι y₀`. Read in the extended chart `χ` at `ι y₀`, their inverses are
+the slices `e_r` of one `C^ℓ` partial homeomorphism `e` of `ℝ × (F × F)` with `C^ℓ` inverse which
+preserves the parameter: `ψ r x = e_r⁻¹ (χ x)` and `(ψ r)⁻¹ p = χ⁻¹ (e_r p)`. -/
+private theorem exists_parametricAdaptedChart_extChartAt [IsManifold I' k N] (hℓ : 1 ≤ ℓ)
+    (hk : (ℓ : ℕ∞ω) + 1 ≤ k) {x₀ : X} (hx₀ : x₀ ∈ closedUpperHalfPlaneModel.boundary X) (y₀ : N)
+    (hι : IsTotallyRealEmbedding I' I k (J.freeze x₀).almostComplexStructureAt ι) :
+    ∃ (S' : Set ℝ) (O : Set M) (e : OpenPartialHomeomorph (ℝ × (F × F)) (ℝ × E))
+      (ψ : ℝ → OpenPartialHomeomorph M (F × F)),
+      IsOpen S' ∧ (extChartAt closedUpperHalfPlaneModel x₀ x₀).re ∈ S' ∧ IsOpen O ∧ ι y₀ ∈ O ∧
+      (∀ q ∈ e.source, (e q).1 = q.1) ∧ ContDiffOn ℝ ℓ e e.source ∧
+      ContDiffOn ℝ ℓ e.symm e.target ∧
+      ∀ r ∈ S', IsAdaptedChart (J.freeze ((extChartAt closedUpperHalfPlaneModel x₀).symm r))
+          (range ι) (ψ r) ∧ O ⊆ (ψ r).source ∧ (∀ x ∈ O, (r, extChartAt I (ι y₀) x) ∈ e.target) ∧
+        (∀ x, ψ r x = (e.symm (r, extChartAt I (ι y₀) x)).2) ∧
+        ∀ p ∈ (ψ r).target, (ψ r).symm p = (extChartAt I (ι y₀)).symm (e (r, p)).2 := by
+  set φ := chartAt ClosedUpperHalfPlane x₀
+  set φe := extChartAt closedUpperHalfPlaneModel x₀
+  -- `extChartAt` is `φ.extend` by definition; the bordered chart API is stated for the latter.
+  have hφe : φe = φ.extend closedUpperHalfPlaneModel := rfl
+  -- The structures at the real points of the chart, as a family over `ℝ`.
+  set Jr : ℝ → ContMDiffAlmostComplexStructure I ℓ M := fun r ↦ J.freeze (φe.symm r)
+  obtain ⟨Ω₁, hΩ₁, hD₁⟩ := φ.exists_isOpen_extend_target_inter_preimage isOpen_univ
+  rw [← hφe] at hD₁
+  set S := {r : ℝ | (r : ℂ) ∈ Ω₁}
+  have hSt : ∀ r ∈ S, (r : ℂ) ∈ φe.target := fun r hr ↦ (hD₁.symm.subset ⟨hr, by simp⟩).1
+  have hJr : ContDiffOn ℝ ℓ (fun q : ℝ × E ↦ (Jr q.1).inChart (ι y₀) q.2)
+      (S ×ˢ (extChartAt I (ι y₀)).target) := by
+    refine ((J.contDiffOn_inChart (x₀, ι y₀)).comp
+      ((Complex.ofRealCLM.contDiff.comp contDiff_fst).prodMk contDiff_snd).contDiffOn
+      fun q hq ↦ ?_).congr fun q _ ↦ ?_
+    · rw [extChartAt_prod_target]
+      exact ⟨hSt q.1 hq.1, hq.2⟩
+    · exact (J.inChart_mk (x₀, ι y₀) (q.1 : ℂ) q.2).symm
+  -- The chart coordinate of the boundary point `x₀` is real.
+  have hx₀φ : x₀ ∈ φe.source := mem_extChartAt_source x₀
+  have hr₀ : (((φe x₀).re : ℝ) : ℂ) = φe x₀ := Complex.ext (by simp) <| by
+    simpa using ((φ.isBoundaryPoint_extend_symm_iff (hφe ▸ φe.map_source hx₀φ)).1
+      (by rwa [← hφe, φe.left_inv hx₀φ]) : (φe x₀).im = 0).symm
+  have hr₀S : (φe x₀).re ∈ S := by
+    have h' := (hD₁.subset ⟨φe.map_source hx₀φ, mem_univ _⟩).1
+    rwa [← hr₀] at h'
+  have hι' : IsTotallyRealEmbedding I' I k (Jr (φe x₀).re).almostComplexStructureAt ι := by
+    simpa only [Jr, hr₀, φe.left_inv hx₀φ] using hι
+  obtain ⟨S', O, e, ψ, hS', hr₀S', -, hO, hy₀O, he, -, hec, hesc, hψ⟩ :=
+    hι'.exists_parametricAdaptedChart hℓ hk (hΩ₁.preimage Complex.continuous_ofReal) hr₀S hJr
+  -- Regroup the source of `e` as `ℝ × (F × F)`.
+  set A := (Homeomorph.prodAssoc ℝ F F).symm
+  have hAe : ∀ q, A.transOpenPartialHomeomorph e q = e ((q.1, q.2.1), q.2.2) := fun q ↦ by
+    rw [Homeomorph.transOpenPartialHomeomorph_apply, Function.comp_apply,
+      ← Homeomorph.coe_symm_toEquiv, Homeomorph.prodAssoc_toEquiv, Equiv.prodAssoc_symm_apply]
+  have hAes : ∀ q, (A.transOpenPartialHomeomorph e).symm q =
+      ((e.symm q).1.1, (e.symm q).1.2, (e.symm q).2) := fun q ↦ by
+    rw [Homeomorph.transOpenPartialHomeomorph_symm_apply, Function.comp_apply, Homeomorph.symm_symm,
+      ← Homeomorph.coe_toEquiv, Homeomorph.prodAssoc_toEquiv, Equiv.prodAssoc_apply]
+  refine ⟨S', O, A.transOpenPartialHomeomorph e, ψ, hS', hr₀S', hO, hy₀O, fun q _ ↦ ?_,
+    (hec.comp ((contDiff_fst.prodMk (contDiff_fst.comp contDiff_snd)).prodMk
+      (contDiff_snd.comp contDiff_snd)).contDiffOn fun q hq ↦ hq).congr fun q _ ↦ ?_,
+    (((contDiff_fst.comp contDiff_fst).prodMk ((contDiff_snd.comp contDiff_fst).prodMk
+      contDiff_snd)).comp_contDiffOn hesc).congr fun q _ ↦ ?_, fun r hr ↦ ?_⟩
+  · simp only [hAe, he, parametricAdaptedNormalExtension_apply]
+  · simp only [hAe, Function.comp_apply]
+  · simp only [hAes, Function.comp_apply]
+  · obtain ⟨hψa, hOψ, hOe, hψe, hψs⟩ := hψ r hr
+    exact ⟨hψa, hOψ, hOe, fun x ↦ by simp only [hψe, hAes],
+      fun p hp ↦ by simp only [(hψs p hp).2, hAe]⟩
 
-/-- **Regularity near a point mapped into a totally real submanifold.** For `2 < p < ∞` and
-`m + 1 ≤ ℓ`, near a point `x₀ ∈ s` with `u x₀ ∈ ι (N)`, a weak pseudoholomorphic map for a `C^ℓ`
-structure `J₀` independent of the domain point and the zero term, mapping the boundary points of
-`s` into the image of a totally real embedding `ι` for `J₀`, is in `W^{m+1,p}_loc` up to the
-boundary. Its coordinate expression in the chart at `u x₀` is regular by
-`memWkpLoc_of_isAdaptedChart`, for an adapted chart at `u x₀`. -/
-private theorem IsWeakPseudoholomorphicOnBordered.exists_memWkpLocMapOnBordered_of_mem_range
-    [IsManifold I' k N]
-    (h : IsWeakPseudoholomorphicOnBordered (ContMDiffAlmostComplexStructureFamily.const J₀) 0 p u
-      s)
-    (hs : IsOpen s) (hp : 2 < p) (hp' : p ≠ ⊤)
-    (hι : IsTotallyRealEmbedding I' I k J₀.almostComplexStructureAt ι) (hk : (ℓ : ℕ∞ω) + 1 ≤ k)
+omit [HasGroupoid X borderedHolomorphicGroupoid] [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
+  [TopologicalSpace N] in
+/-- **The adapted charts straighten the structure read in a bordered chart.** Let `r` be a real
+point of the preferred bordered chart `φ` at `x₀`, `χ` the extended chart at `y`, and `e` a `C¹`
+partial homeomorphism of `ℝ × (F × F)` with `C¹` inverse which preserves the parameter, whose
+slice `e_r` gives an adapted chart `ψ' = e_r⁻¹ ∘ χ`, with inverse `χ⁻¹ ∘ e_r`, for `ι (N)` and the
+structure `J(φ⁻¹ r, ·)`. At a point `x` of `ι (N)` in the sources of `χ` and `ψ'`, the point
+`e_r⁻¹ (χ x)` lies on the zero section, and the structure read in `φ` and `χ`, pulled back by
+`e_r`, is the standard structure `(v, w) ↦ (-w, v)` there. -/
+private theorem snd_eq_zero_and_pullbackEnd_eq_std (hℓ : 1 ≤ ℓ) {x₀ : X} {r : ℝ}
+    {ψ' : OpenPartialHomeomorph M (F × F)}
+    (hψ' : IsAdaptedChart (J.freeze ((extChartAt closedUpperHalfPlaneModel x₀).symm r))
+      (range ι) ψ')
+    {y : M} {e : OpenPartialHomeomorph (ℝ × (F × F)) (ℝ × E)}
+    (hfst : ∀ q ∈ e.source, (e q).1 = q.1) (he : ContDiffOn ℝ ℓ e e.source)
+    (hes : ContDiffOn ℝ ℓ e.symm e.target)
+    (hψe : ∀ x, ψ' x = (e.symm (r, extChartAt I y x)).2)
+    (hψs : ∀ p ∈ ψ'.target, ψ'.symm p = (extChartAt I y).symm (e (r, p)).2)
+    {x : M} (hx : x ∈ (chartAt H y).source) (hxψ : x ∈ ψ'.source)
+    (hxe : (r, extChartAt I y x) ∈ e.target) (hxι : x ∈ range ι) :
+    (e.symm (r, extChartAt I y x)).2.2 = 0 ∧
+      (e.slice hfst r).pullbackEnd ((J.chartField (chartAt ClosedUpperHalfPlane x₀)
+          ((chartAt H y).extendTrans I (Homeomorph.refl E)) ∘ closedUpperHalfPlaneModel.symm) r)
+          (e.symm (r, extChartAt I y x)).2 =
+        (-ContinuousLinearMap.snd ℝ F F).prod (ContinuousLinearMap.fst ℝ F F) := by
+  set σ := e.slice hfst r
+  set v := extChartAt I y x
+  have hψσ : ψ' x = σ.symm v := by rw [hψe, e.slice_symm_apply]
+  have hψ0 : (ψ' x).2 = 0 := (hψ'.isImage hxψ).2 hxι
+  refine ⟨by rwa [hψσ, e.slice_symm_apply] at hψ0, ?_⟩
+  have hv : v ∈ (extChartAt I y).target :=
+    (extChartAt I y).map_source (by rwa [extChartAt_source])
+  have hvσ : v ∈ σ.target := (e.mem_slice_target hfst r).2 hxe
+  have hpt : σ.symm v ∈ ψ'.target := hψσ ▸ ψ'.map_source hxψ
+  -- The slice `e_r` is a diffeomorphism near `e_r⁻¹ (χ x)`.
+  obtain ⟨hd, hds⟩ := σ.differentiableAt_and_differentiableAt_symm_of_contDiffOn
+    (e.contDiffOn_slice he hfst r) (e.contDiffOn_slice_symm hes hfst r)
+    (by exact_mod_cast (zero_lt_one.trans_le hℓ).ne') (σ.map_target hvσ)
+  -- `ψ'` makes the structure standard on the zero section, and its pushforward is the pullback
+  -- by `e_r` of the structure read in `χ`.
+  rw [← e.slice_symm_apply hfst r v, ← hψ'.chartPushforward_of_snd_eq_zero _ hpt (hψσ ▸ hψ0),
+    ContMDiffAlmostComplexStructure.chartPushforward_eq_pullbackEnd_inChart _ y ψ' σ
+      (by rwa [σ.right_inv hvσ])
+      (Eventually.of_forall fun x' ↦ by rw [hψe, Function.comp_apply, e.slice_symm_apply])
+      (eventually_of_mem (ψ'.open_target.mem_nhds hpt) fun p hp ↦ by
+        rw [hψs p hp, Function.comp_apply, e.slice_apply])
+      hd hds,
+    OpenPartialHomeomorph.pullbackEnd_def, OpenPartialHomeomorph.pullbackEnd_def, σ.right_inv hvσ,
+    J.chartField_comp_symm_chartAt x₀ y r hv, ContMDiffAlmostComplexStructureFamily.inChart_mk]
+
+/-- **Regularity near a boundary point.** For `2 < p < ∞` and `m + 1 ≤ ℓ`, near a boundary point
+`x₀ ∈ s` of `X` such that `ι` is a `C^k` totally real embedding for the structure `J(x₀, ·)`, a
+weak pseudoholomorphic map for `C^ℓ` data `J` and `ν`, mapping the boundary points of `s` into
+`ι (N)`, is in `W^{m+1,p}_loc` up to the boundary. In a bordered chart at `x₀`, the adapted
+charts `ψ r` for the structures `J(φ⁻¹ r, ·)` at the real points `r` give the change of
+coordinates `(z, v) ↦ ψ (re z) (χ⁻¹ v)` depending on the domain point. -/
+private theorem IsWeakPseudoholomorphicOnBordered.exists_memWkpLocMapOnBordered_of_mem_boundary
+    [IsManifold I' k N] (h : IsWeakPseudoholomorphicOnBordered J ν p u s) (hs : IsOpen s)
+    (hp : 2 < p) (hp' : p ≠ ⊤) (hk : (ℓ : ℕ∞ω) + 1 ≤ k)
     (hb : MapsTo u (s ∩ closedUpperHalfPlaneModel.boundary X) (range ι)) {m : ℕ}
-    (hm : ((m + 1 : ℕ) : ℕ∞) ≤ ℓ) {x₀ : X} (hx₀ : x₀ ∈ s) {y₀ : N} (hy₀ : u x₀ = ι y₀) :
+    (hm : ((m + 1 : ℕ) : ℕ∞) ≤ ℓ) {x₀ : X} (hx₀ : x₀ ∈ s)
+    (hx₀b : x₀ ∈ closedUpperHalfPlaneModel.boundary X)
+    (hι : IsTotallyRealEmbedding I' I k (J.freeze x₀).almostComplexStructureAt ι) :
     ∃ t ∈ 𝓝[s] x₀, MemWkpLocMapOnBordered I p (m + 1) u t := by
   have hℓ : 1 ≤ ℓ := le_trans (by exact_mod_cast Nat.le_add_left 1 m) hm
-  obtain ⟨ψ, -, -, -, -, hy₀ψ, hψχ, hψ⟩ := hι.exists_adaptedChart hℓ hk y₀
+  obtain ⟨y₀, hy₀⟩ := hb ⟨hx₀, hx₀b⟩
   set φ := chartAt ClosedUpperHalfPlane x₀
-  set χ := chartAt H (ι y₀)
-  set χ' := χ.extendTrans I (Homeomorph.refl E)
-  have hφ : φ ∈ borderedHolomorphicGroupoid.maximalAtlas X :=
-    StructureGroupoid.chart_mem_maximalAtlas _ x₀
-  have hχ : χ ∈ IsManifold.maximalAtlas I ∞ M := IsManifold.chart_mem_maximalAtlas _
-  set t := s ∩ φ.source ∩ u ⁻¹' ψ.source
-  have hts : t ⊆ s := fun x hx ↦ hx.1.1
-  have ht : IsOpen t := (h.continuousOn.mono
-    (fun x (hx : x ∈ s ∩ φ.source) ↦ hx.1)).isOpen_inter_preimage
-    (hs.inter φ.open_source) ψ.open_source
-  have hx₀t : x₀ ∈ t := ⟨⟨hx₀, mem_chart_source _ x₀⟩, by rw [mem_preimage, hy₀]; exact hy₀ψ⟩
-  refine ⟨t, mem_nhdsWithin_of_mem_nhds (ht.mem_nhds hx₀t), ?_⟩
-  have htχ : MapsTo u t χ.source := fun x hx ↦ by
-    simpa [χ, extChartAt_source] using hψχ hx.2
+  set φe := extChartAt closedUpperHalfPlaneModel x₀
+  set χe := extChartAt I (ι y₀)
+  -- `extChartAt` is `φ.extend` by definition; the bordered chart API is stated for the latter.
+  have hφe : φe = φ.extend closedUpperHalfPlaneModel := rfl
+  obtain ⟨S', O, e, ψ, hS', hr₀S', hO, hy₀O, hfst, hec, hesc, hψ⟩ :=
+    exists_parametricAdaptedChart_extChartAt (J := J) hℓ hk hx₀b y₀ hι
+  set t := (s ∩ (φe.source ∩ φe ⁻¹' {z | z.re ∈ S'})) ∩ u ⁻¹' (O ∩ (chartAt H (ι y₀)).source)
+  have ht : IsOpen t := (h.continuousOn.mono fun x (hx : x ∈ s ∩ _) ↦ hx.1).isOpen_inter_preimage
+    (hs.inter (isOpen_extChartAt_preimage' x₀ (hS'.preimage Complex.continuous_re)))
+    (hO.inter (chartAt H (ι y₀)).open_source)
+  refine ⟨t, mem_nhdsWithin_of_mem_nhds (ht.mem_nhds ⟨⟨hx₀, mem_extChartAt_source x₀, hr₀S'⟩, by
+    rw [mem_preimage, ← hy₀]; exact ⟨hy₀O, mem_chart_source _ _⟩⟩), ?_⟩
   obtain ⟨Ω, hΩ, hD⟩ := φ.exists_isOpen_extend_target_inter_preimage ht
-  have hleft : ∀ z ∈ (φ.extend closedUpperHalfPlaneModel).target ∩
-      (φ.extend closedUpperHalfPlaneModel).symm ⁻¹' t,
-      χ'.symm ((χ' ∘ u ∘ (φ.extend closedUpperHalfPlaneModel).symm) z) =
-        u ((φ.extend closedUpperHalfPlaneModel).symm z) :=
-    fun z hz ↦ χ'.left_inv (by simpa [χ'] using htχ hz.2)
-  have hw := h.isWeakCauchyRiemannOn_chart_const hts hφ hχ htχ
-  rw [hD] at hw hleft
-  refine memWkpLocMapOnBordered_of_memWkpLoc_chart hp hp' ht hφ (fun x hx ↦ hx.1.2) hχ htχ
-    (h.continuousOn.mono hts) ?_
-  rw [← χ.coe_extendTrans_refl I, hD]
-  refine memWkpLoc_of_isAdaptedChart (Ω := ⟨Ω, hΩ⟩) hψ
-    ((χ.contMDiffOn_extendTrans hχ contDiff_id.contDiffOn).of_le (by exact_mod_cast le_top))
-    ((χ.contMDiffOn_extendTrans_symm hχ contDiff_id.contDiffOn).of_le (by exact_mod_cast le_top))
-    hℓ hp hp'
-    hm hw (fun z hz ↦ ?_) fun s' hs' ↦ ?_
-  · -- Membership in the source of the transition `ψ ∘ χ'⁻¹`, by `trans_source`.
-    rw [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source, mem_inter_iff,
-      mem_preimage, hleft z hz]
-    have hz' := hD ▸ hz
-    rw [mem_inter_iff, mem_preimage] at hz'
-    exact ⟨χ'.map_source (by simpa [χ'] using htχ hz'.2), mem_preimage.1 hz'.2.2⟩
-  · -- A real point of the coordinate domain reads a boundary point of `X`.
-    have hz : (s' : ℂ) ∈ Ω ∩ {z | 0 ≤ z.im} := ⟨hs', by simp⟩
-    rw [hleft _ hz]
-    have hz' := hD ▸ hz
-    rw [mem_inter_iff, mem_preimage] at hz'
-    -- `closedUpperHalfPlaneModel.boundary X` is by definition the set of boundary points.
-    exact hb ⟨hz'.2.1.1, (φ.isBoundaryPoint_extend_symm_iff hz'.1).2 (Complex.ofReal_im s')⟩
+  have hw := (h.isWeakCauchyRiemannOn_chart (StructureGroupoid.chart_mem_maximalAtlas _ x₀)
+    (IsManifold.chart_mem_maximalAtlas (ι y₀))).mono
+      (inter_subset_inter_right _ (preimage_mono fun x (hx : x ∈ t) ↦ ⟨hx.1.1, hx.2.2⟩))
+  rw [OpenPartialHomeomorph.coe_extendTrans_refl, hD] at hw
+  refine memWkpLocMapOnBordered_of_memWkpLoc_chart hp hp' ht
+    (StructureGroupoid.chart_mem_maximalAtlas _ x₀)
+    (fun x hx ↦ by rw [← extChartAt_source closedUpperHalfPlaneModel]; exact hx.1.2.1)
+    (IsManifold.chart_mem_maximalAtlas (ι y₀)) (fun x hx ↦ hx.2.2)
+    (h.continuousOn.mono fun x hx ↦ hx.1.1) ?_
+  rw [hD]
+  have hmem : Ω ∩ {z | 0 ≤ z.im} ⊆ φe.target ∩ φe.symm ⁻¹' t := hφe ▸ hD.symm.subset
+  have hwt : ∀ z ∈ Ω ∩ {z | 0 ≤ z.im}, (χe ∘ u ∘ φe.symm) z ∈ χe.target := fun z hz ↦
+    χe.map_source (by rw [extChartAt_source]; exact (hmem hz).2.2.2)
+  have hre : ∀ z ∈ Ω ∩ {z | 0 ≤ z.im}, z.re ∈ S' := fun z hz ↦ by
+    simpa [φe.right_inv (hmem hz).1] using (hmem hz).2.1.2.2
+  replace hm : (m : WithTop ℕ∞) + 1 ≤ ℓ := by exact_mod_cast hm
+  have hsub : (Ω ×ˢ χe.target) ∩ {q : ℂ × E | 0 ≤ q.1.im} ⊆ φe.target ×ˢ χe.target :=
+    fun q hq ↦ ⟨(hmem ⟨hq.1.1, hq.2⟩).1, hq.1.2⟩
+  refine memWkpLoc_of_isWeakCauchyRiemannOn_halfPlane_slice (Ω := ⟨Ω, hΩ⟩) hp hp'
+    (hΩ.prod (isOpen_extChartAt_target _))
+    (((J.contDiffOn_chartField_comp_symm_chartAt x₀ (ι y₀)).of_le (le_self_add.trans hm)).mono hsub)
+    (((ν.contDiffOn_chartTermExtend_chartAt x₀ (ι y₀)).of_le (le_self_add.trans hm)).mono hsub)
+    (fun z hz ↦ ⟨hz.1, hwt z hz⟩) (ae_restrict_of_forall_mem (hΩ.measurableSet.inter
+      (measurableSet_le measurable_const Complex.measurable_im)) fun z hz ↦ by
+        ext v; exact J.chartField_comp_symm_chartAt_apply_apply x₀ _ z (hwt z hz) v)
+    hfst (hec.of_le hm) (hesc.of_le hm)
+    (fun z hz ↦ (hψ z.re (hre z hz)).2.2.1 _ (hmem hz).2.2.1) (fun r hr ↦ ?_) (fun r hr ↦ ?_) hw
+  all_goals
+    have hz : (r : ℂ) ∈ Ω ∩ {z | 0 ≤ z.im} := ⟨hr, by simp⟩
+    obtain ⟨hψa, hOψ, hOe, hψe, hψs⟩ := hψ r (by simpa using hre _ hz)
+    have h' := snd_eq_zero_and_pullbackEnd_eq_std hℓ hψa hfst hec hesc hψe hψs (hmem hz).2.2.2
+      (hOψ (hmem hz).2.2.1) (hOe _ (hmem hz).2.2.1) (hb ⟨(hmem hz).2.1.1,
+        hφe ▸ (φ.isBoundaryPoint_extend_symm_iff (hφe ▸ (hmem hz).1)).2 (Complex.ofReal_im r)⟩)
+  exacts [h'.1, h'.2]
 
-/-- **Regularity up to a totally real boundary** (McDuff–Salamon, Theorem B.4.1). Let `2 < p < ∞`,
-let `J₀` be an almost complex structure on `M` of class `C^ℓ`, regarded as a family independent of
-the domain point, and let `ι : N → M` be a `C^k` totally real embedding for `J₀` with
-`ℓ + 1 ≤ k`. A weak pseudoholomorphic map up to the boundary on an open set `s`, for `J₀` and the
-zero inhomogeneous term, which maps the boundary points of `X` in `s` into `ι (N)`, lies in
-`W^{m,p}_loc` up to the boundary on `s` for every `m ≤ ℓ`. -/
+/-- **Regularity up to a totally real boundary** (McDuff–Salamon, Theorem B.4.1 and
+Remark B.4.3). Let `2 < p < ∞`, let `J` be a domain-dependent almost complex structure on `M` and
+`ν` an inhomogeneous term, both of class `C^ℓ`, and let `ι : N → M` be a `C^k` map with
+`ℓ + 1 ≤ k` which is a totally real embedding for `J(x, ·)` at every boundary point `x` of `X` in
+`s`. A weak pseudoholomorphic map up to the boundary on an open set `s`, for `J` and `ν`, which
+maps the boundary points of `X` in `s` into `ι (N)`, lies in `W^{m,p}_loc` up to the boundary on
+`s` for every `m ≤ ℓ`. -/
 theorem IsWeakPseudoholomorphicOnBordered.memWkpLocMapOnBordered_of_mapsTo [IsManifold I' k N]
-    (h : IsWeakPseudoholomorphicOnBordered (ContMDiffAlmostComplexStructureFamily.const J₀) 0 p u
-      s)
-    (hs : IsOpen s) (hp : 2 < p) (hp' : p ≠ ⊤)
-    (hι : IsTotallyRealEmbedding I' I k J₀.almostComplexStructureAt ι) (hk : (ℓ : ℕ∞ω) + 1 ≤ k)
-    (hb : MapsTo u (s ∩ closedUpperHalfPlaneModel.boundary X) (range ι)) {m : ℕ}
-    (hm : (m : ℕ∞) ≤ ℓ) : MemWkpLocMapOnBordered I p m u s := by
+    (h : IsWeakPseudoholomorphicOnBordered J ν p u s) (hs : IsOpen s) (hp : 2 < p) (hp' : p ≠ ⊤)
+    (hι : ∀ x ∈ s ∩ closedUpperHalfPlaneModel.boundary X,
+      IsTotallyRealEmbedding I' I k (J.freeze x).almostComplexStructureAt ι)
+    (hk : (ℓ : ℕ∞ω) + 1 ≤ k) (hb : MapsTo u (s ∩ closedUpperHalfPlaneModel.boundary X) (range ι))
+    {m : ℕ} (hm : (m : ℕ∞) ≤ ℓ) : MemWkpLocMapOnBordered I p m u s := by
   rcases Nat.lt_or_ge m 2 with hm2 | hm2
   · exact h.memWkpLocMapOnBordered.of_le (by omega)
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (show 1 ≤ m by omega)
   refine memWkpLocMapOnGroupoid_iff_locally.2 fun x₀ hx₀ ↦ ?_
   by_cases hx₀b : x₀ ∈ closedUpperHalfPlaneModel.boundary X
-  · obtain ⟨y₀, hy₀⟩ := hb ⟨hx₀, hx₀b⟩
-    exact h.exists_memWkpLocMapOnBordered_of_mem_range hs hp hp' hι hk hb hm hx₀ hy₀.symm
+  · exact h.exists_memWkpLocMapOnBordered_of_mem_boundary hs hp hp' hk hb hm hx₀ hx₀b
+      (hι x₀ ⟨hx₀, hx₀b⟩)
   · exact h.exists_memWkpLocMapOnBordered_of_not_mem hs hp hp'
       (le_trans (by exact_mod_cast Nat.le_succ m) hm) hx₀ hx₀b
 
 /-- **Regularity up to a totally real boundary on the whole surface** (McDuff–Salamon,
-Theorem B.4.1). For `2 < p < ∞`, a weak pseudoholomorphic map up to the boundary for a `C^ℓ`
-almost complex structure `J₀` independent of the domain point and the zero inhomogeneous term,
-mapping the boundary of `X` into the image of a `C^k` totally real embedding for `J₀` with
-`ℓ + 1 ≤ k`, lies in `W^{m,p}_loc` up to the boundary for every `m ≤ ℓ`. -/
+Theorem B.4.1 and Remark B.4.3). For `2 < p < ∞`, a weak pseudoholomorphic map up to the boundary
+for a `C^ℓ` domain-dependent almost complex structure `J` and a `C^ℓ` inhomogeneous term,
+mapping the boundary of `X` into the image of a `C^k` map `ι` with `ℓ + 1 ≤ k` which is a totally
+real embedding for `J(x, ·)` at every boundary point `x`, lies in `W^{m,p}_loc` up to the
+boundary for every `m ≤ ℓ`. -/
 theorem IsWeakPseudoholomorphicBordered.memWkpLocMapBordered_of_mapsBoundaryInto
-    [IsManifold I' k N]
-    (h : IsWeakPseudoholomorphicBordered (ContMDiffAlmostComplexStructureFamily.const J₀) 0 p u)
-    (hp : 2 < p) (hp' : p ≠ ⊤)
-    (hι : IsTotallyRealEmbedding I' I k J₀.almostComplexStructureAt ι) (hk : (ℓ : ℕ∞ω) + 1 ≤ k)
-    (hb : MapsBoundaryInto closedUpperHalfPlaneModel u ι) {m : ℕ} (hm : (m : ℕ∞) ≤ ℓ) :
-    MemWkpLocMapBordered I p m u :=
+    [IsManifold I' k N] (h : IsWeakPseudoholomorphicBordered J ν p u) (hp : 2 < p) (hp' : p ≠ ⊤)
+    (hι : ∀ x ∈ closedUpperHalfPlaneModel.boundary X,
+      IsTotallyRealEmbedding I' I k (J.freeze x).almostComplexStructureAt ι)
+    (hk : (ℓ : ℕ∞ω) + 1 ≤ k) (hb : MapsBoundaryInto closedUpperHalfPlaneModel u ι) {m : ℕ}
+    (hm : (m : ℕ∞) ≤ ℓ) : MemWkpLocMapBordered I p m u :=
   memWkpLocMapOnGroupoid_univ.1
     ((isWeakPseudoholomorphicOnBordered_univ.2 h).memWkpLocMapOnBordered_of_mapsTo isOpen_univ hp
-      hp' hι hk (hb.mapsTo.mono_left inter_subset_right) hm)
+      hp' (fun x hx ↦ hι x hx.2) hk (hb.mapsTo.mono_left inter_subset_right) hm)
 
-/-- **`C^(ℓ-1)` up to a totally real boundary** (McDuff–Salamon, Theorem B.4.1). Let `2 < p`,
-possibly `p = ∞`, let `J₀` be an almost complex structure on `M` of class `C^ℓ`, regarded as a
-family independent of the domain point, and let `ι : N → M` be a `C^k` totally real embedding for
-`J₀` with `ℓ + 1 ≤ k`. A weak pseudoholomorphic map up to the boundary on an open set `s`, for `J₀`
-and the zero inhomogeneous term, which maps the boundary points of `X` in `s` into `ι (N)`, is of
-class `C^(ℓ-1)` on `s` up to the boundary; for `ℓ = ∞` it is smooth there. For a finite exponent
-`q ∈ (2, p]` it is `W^{m+1,q}_loc` up to the boundary for `m + 1 ≤ ℓ`, hence `Cᵐ` by Morrey's
-embedding up to the boundary (`TauCeti.MemWkpLocMapOnBordered.contMDiffOn`). -/
+/-- **`C^(ℓ-1)` up to a totally real boundary** (McDuff–Salamon, Theorem B.4.1 and
+Remark B.4.3). Let `2 < p`, possibly `p = ∞`, let `J` be a domain-dependent almost complex
+structure on `M` and `ν` an inhomogeneous term, both of class `C^ℓ`, and let `ι : N → M` be a
+`C^k` map with `ℓ + 1 ≤ k` which is a totally real embedding for `J(x, ·)` at every boundary point
+`x` of `X` in `s`. A weak pseudoholomorphic map up to the boundary on an open set `s`, for `J`
+and `ν`, which maps the boundary points of `X` in `s` into `ι (N)`, is of class `C^(ℓ-1)` on `s`
+up to the boundary; for `ℓ = ∞` it is smooth there. For a finite exponent `q ∈ (2, p]` it is
+`W^{m+1,q}_loc` up to the boundary for `m + 1 ≤ ℓ`, hence `Cᵐ` by Morrey's embedding up to the
+boundary (`TauCeti.MemWkpLocMapOnBordered.contMDiffOn`). -/
 theorem IsWeakPseudoholomorphicOnBordered.contMDiffOn_of_mapsTo [IsManifold I' k N]
-    (h : IsWeakPseudoholomorphicOnBordered (ContMDiffAlmostComplexStructureFamily.const J₀) 0 p u
-      s)
-    (hs : IsOpen s) (hp : 2 < p)
-    (hι : IsTotallyRealEmbedding I' I k J₀.almostComplexStructureAt ι) (hk : (ℓ : ℕ∞ω) + 1 ≤ k)
+    (h : IsWeakPseudoholomorphicOnBordered J ν p u s) (hs : IsOpen s) (hp : 2 < p)
+    (hι : ∀ x ∈ s ∩ closedUpperHalfPlaneModel.boundary X,
+      IsTotallyRealEmbedding I' I k (J.freeze x).almostComplexStructureAt ι)
+    (hk : (ℓ : ℕ∞ω) + 1 ≤ k)
     (hb : MapsTo u (s ∩ closedUpperHalfPlaneModel.boundary X) (range ι)) :
     ContMDiffOn closedUpperHalfPlaneModel I (ℓ - 1 : ℕ∞) u s := by
   -- A weak solution for `p` is one for the finite exponent `min p 3 > 2`.
@@ -382,43 +416,51 @@ theorem IsWeakPseudoholomorphicOnBordered.contMDiffOn_of_mapsTo [IsManifold I' k
     exact hm n hn.le
 
 /-- **`C^(ℓ-1)` up to a totally real boundary on the whole surface** (McDuff–Salamon,
-Theorem B.4.1). For `2 < p`, possibly `p = ∞`, a weak pseudoholomorphic map up to the boundary
-for a `C^ℓ` almost complex structure `J₀` independent of the domain point and the zero
-inhomogeneous term, mapping the boundary of `X` into the image of a `C^k` totally real embedding
-for `J₀` with `ℓ + 1 ≤ k`, is of class `C^(ℓ-1)` up to the boundary; for `ℓ = ∞` it is smooth. -/
+Theorem B.4.1 and Remark B.4.3). For `2 < p`, possibly `p = ∞`, a weak pseudoholomorphic map up
+to the boundary for a `C^ℓ` domain-dependent almost complex structure `J` and a `C^ℓ`
+inhomogeneous term, mapping the boundary of `X` into the image of a `C^k` map `ι` with
+`ℓ + 1 ≤ k` which is a totally real embedding for `J(x, ·)` at every boundary point `x`, is of
+class `C^(ℓ-1)` up to the boundary; for `ℓ = ∞` it is smooth. -/
 theorem IsWeakPseudoholomorphicBordered.contMDiff_of_mapsBoundaryInto [IsManifold I' k N]
-    (h : IsWeakPseudoholomorphicBordered (ContMDiffAlmostComplexStructureFamily.const J₀) 0 p u)
-    (hp : 2 < p) (hι : IsTotallyRealEmbedding I' I k J₀.almostComplexStructureAt ι)
+    (h : IsWeakPseudoholomorphicBordered J ν p u) (hp : 2 < p)
+    (hι : ∀ x ∈ closedUpperHalfPlaneModel.boundary X,
+      IsTotallyRealEmbedding I' I k (J.freeze x).almostComplexStructureAt ι)
     (hk : (ℓ : ℕ∞ω) + 1 ≤ k) (hb : MapsBoundaryInto closedUpperHalfPlaneModel u ι) :
     ContMDiff closedUpperHalfPlaneModel I (ℓ - 1 : ℕ∞) u :=
   contMDiffOn_univ.1
-    ((isWeakPseudoholomorphicOnBordered_univ.2 h).contMDiffOn_of_mapsTo isOpen_univ hp hι hk
-      (hb.mapsTo.mono_left inter_subset_right))
+    ((isWeakPseudoholomorphicOnBordered_univ.2 h).contMDiffOn_of_mapsTo isOpen_univ hp
+      (fun x hx ↦ hι x hx.2) hk (hb.mapsTo.mono_left inter_subset_right))
 
-/-- **Smoothness up to a totally real boundary** (McDuff–Salamon, Theorem B.4.1, smooth case). For
-`2 < p`, possibly `p = ∞`, a weak pseudoholomorphic map up to the boundary on an open set `s`, for
-a smooth almost complex structure `J` independent of the domain point and the zero inhomogeneous
-term, mapping the boundary points of `X` in `s` into the image of a `C^k` totally real embedding
-for `J` with `k ≥ ∞`, is smooth on `s` up to the boundary. -/
+/-- **Smoothness up to a totally real boundary** (McDuff–Salamon, Theorem B.4.1 and
+Remark B.4.3, smooth case). For `2 < p`, possibly `p = ∞`, a weak pseudoholomorphic map up to the
+boundary on an open set `s`, for a smooth domain-dependent almost complex structure `J` and a
+smooth inhomogeneous term, mapping the boundary points of `X` in `s` into the image of a `C^k`
+map `ι` with `k ≥ ∞` which is a totally real embedding for `J(x, ·)` at every boundary point `x`
+of `X` in `s`, is smooth on `s` up to the boundary. -/
 theorem IsWeakPseudoholomorphicOnBordered.contMDiffOn_infty_of_mapsTo [IsManifold I' k N]
-    {J : ContMDiffAlmostComplexStructure I ⊤ M}
-    (h : IsWeakPseudoholomorphicOnBordered (ContMDiffAlmostComplexStructureFamily.const J) 0 p u
-      s)
-    (hs : IsOpen s) (hp : 2 < p)
-    (hι : IsTotallyRealEmbedding I' I k J.almostComplexStructureAt ι) (hk : ∞ ≤ k)
+    {J : ContMDiffAlmostComplexStructureFamily I M closedUpperHalfPlaneModel X ⊤}
+    {ν : InhomogeneousTerm ((SmoothAlmostComplexStructure.ofBorderedHolomorphic X).toContMDiff ⊤)
+      J}
+    (h : IsWeakPseudoholomorphicOnBordered J ν p u s) (hs : IsOpen s) (hp : 2 < p)
+    (hι : ∀ x ∈ s ∩ closedUpperHalfPlaneModel.boundary X,
+      IsTotallyRealEmbedding I' I k (J.freeze x).almostComplexStructureAt ι) (hk : ∞ ≤ k)
     (hb : MapsTo u (s ∩ closedUpperHalfPlaneModel.boundary X) (range ι)) :
     ContMDiffOn closedUpperHalfPlaneModel I ∞ u s := by
   simpa using h.contMDiffOn_of_mapsTo hs hp hι (by simpa using hk) hb
 
 /-- **Smoothness up to a totally real boundary on the whole surface** (McDuff–Salamon,
-Theorem B.4.1, smooth case). For `2 < p`, possibly `p = ∞`, a weak pseudoholomorphic map up to
-the boundary for a smooth almost complex structure `J` independent of the domain point and the
-zero inhomogeneous term, mapping the boundary of `X` into the image of a `C^k` totally real
-embedding for `J` with `k ≥ ∞`, is smooth up to the boundary. -/
+Theorem B.4.1 and Remark B.4.3, smooth case). For `2 < p`, possibly `p = ∞`, a weak
+pseudoholomorphic map up to the boundary for a smooth domain-dependent almost complex structure
+`J` and a smooth inhomogeneous term, mapping the boundary of `X` into the image of a `C^k` map `ι`
+with `k ≥ ∞` which is a totally real embedding for `J(x, ·)` at every boundary point `x`, is
+smooth up to the boundary. -/
 theorem IsWeakPseudoholomorphicBordered.contMDiff_infty_of_mapsBoundaryInto [IsManifold I' k N]
-    {J : ContMDiffAlmostComplexStructure I ⊤ M}
-    (h : IsWeakPseudoholomorphicBordered (ContMDiffAlmostComplexStructureFamily.const J) 0 p u)
-    (hp : 2 < p) (hι : IsTotallyRealEmbedding I' I k J.almostComplexStructureAt ι)
+    {J : ContMDiffAlmostComplexStructureFamily I M closedUpperHalfPlaneModel X ⊤}
+    {ν : InhomogeneousTerm ((SmoothAlmostComplexStructure.ofBorderedHolomorphic X).toContMDiff ⊤)
+      J}
+    (h : IsWeakPseudoholomorphicBordered J ν p u) (hp : 2 < p)
+    (hι : ∀ x ∈ closedUpperHalfPlaneModel.boundary X,
+      IsTotallyRealEmbedding I' I k (J.freeze x).almostComplexStructureAt ι)
     (hk : ∞ ≤ k) (hb : MapsBoundaryInto closedUpperHalfPlaneModel u ι) :
     ContMDiff closedUpperHalfPlaneModel I ∞ u := by
   simpa using h.contMDiff_of_mapsBoundaryInto hp hι (by simpa using hk) hb
@@ -437,8 +479,9 @@ theorem IsPseudoholomorphicOn.contMDiffOn_of_mapsTo [IsManifold I' k N]
     (hb : MapsTo u (s ∩ closedUpperHalfPlaneModel.boundary X) (range ι)) :
     ContMDiffOn closedUpperHalfPlaneModel I (ℓ - 1 : ℕ∞) u s :=
   ((isWeakPseudoholomorphicOnBordered_iff_isPseudoholomorphicOn (ℓ := ℓ) (p := 3) J hs hu).2
-    h).contMDiffOn_of_mapsTo hs (by norm_num)
-      (by rwa [SmoothAlmostComplexStructure.toContMDiff_almostComplexStructureAt]) hk hb
+    h).contMDiffOn_of_mapsTo hs (by norm_num) (fun _ _ ↦ by
+      rwa [ContMDiffAlmostComplexStructureFamily.freeze_const,
+        SmoothAlmostComplexStructure.toContMDiff_almostComplexStructureAt]) hk hb
 
 /-- **`C¹` pseudoholomorphic maps are `C^(ℓ-1)` up to a totally real boundary, on the whole
 surface** (McDuff–Salamon, Theorem B.4.1 and Remark B.4.3). A map of class `C¹` from a Riemann
@@ -505,8 +548,14 @@ example : (∀ k : ℕ, MemWkpLocMapBordered 𝓘(ℝ, ℂ) 3 k ((↑) : ClosedU
     exact (AlmostComplexStructure.ofComplexModule_apply v).trans
       (SmoothAlmostComplexStructure.ofComplexManifold_apply (M := ℂ) (x : ℂ) v).symm
   have h := isWeakPseudoholomorphicBordered_coe (ℓ := ⊤) (p := 3)
-  exact ⟨fun k ↦ h.memWkpLocMapBordered_of_mapsBoundaryInto (by norm_num) (by norm_num) hι le_top
-    mapsBoundaryInto_coe_ofReal le_top, h.contMDiff_infty_of_mapsBoundaryInto (by norm_num) hι
+  have hι' : ∀ x ∈ closedUpperHalfPlaneModel.boundary ClosedUpperHalfPlane,
+      IsTotallyRealEmbedding 𝓘(ℝ, ℝ) 𝓘(ℝ, ℂ) ⊤
+        ((ContMDiffAlmostComplexStructureFamily.const (IP := closedUpperHalfPlaneModel)
+          ((SmoothAlmostComplexStructure.ofComplexManifold ℂ ℂ).toContMDiff ⊤)).freeze
+          x).almostComplexStructureAt ((↑) : ℝ → ℂ) := fun _ _ ↦ by
+    rwa [ContMDiffAlmostComplexStructureFamily.freeze_const]
+  exact ⟨fun k ↦ h.memWkpLocMapBordered_of_mapsBoundaryInto (by norm_num) (by norm_num) hι' le_top
+    mapsBoundaryInto_coe_ofReal le_top, h.contMDiff_infty_of_mapsBoundaryInto (by norm_num) hι'
       le_top mapsBoundaryInto_coe_ofReal,
     IsPseudoholomorphic.contMDiff_infty_of_mapsBoundaryInto
       SmoothAlmostComplexStructure.isPseudoholomorphic_coe_ofBorderedHolomorphic

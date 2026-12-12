@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Classical.Basic
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Homology
 public import TauCeti.AlgebraicTopology.DGLocalSystem.RankOne
+public import TauCeti.AlgebraicTopology.LocalCoefficient.Representation
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Map
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SpectralSequence.Classical
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Classical
@@ -49,6 +50,12 @@ the fibre of `L` (`TauCeti.TwistingCocycle.symm_indexCohomologyEntry_apply`,
 `TauCeti.TwistingCocycle.symm_indexCohomologyD_apply`). This is the form in which the classical
 complex of a cocycle evaluated from trajectory spaces is compared with a Morse complex with local
 coefficients.
+
+On a path-connected space, `H^k(𝓕)` with this representation is itself a classical local system
+(`TauCeti.DGRightModuleCat.cohomologyLocalSystem`), whose fibre at the basepoint is `H^k(𝓕)` as a
+representation (`TauCeti.DGRightModuleCat.cohomologyLocalSystemMonodromyEquiv`), so it is such an
+`L`. A chain acts on its DG local system as the class of its image in the group ring acts on
+`H(𝓕)` (`TauCeti.DGRightModuleCat.coe_op_smul_cohomologyLocalSystem`).
 
 An entry `m x y` of index difference one is a chain of degree zero of `C_*(Ω_b B; R)`, and its
 class in the cohomology of the chain algebra is the class of its truncation
@@ -96,6 +103,13 @@ cocycle acting through the representation of the fundamental group
 * `TauCeti.TwistingCocycle.symm_indexCohomologyEntry_apply`,
   `TauCeti.TwistingCocycle.symm_indexCohomologyD_apply`: the entries and the differential of
   `indexCohomologyComplex`, read on the fibre of such a local system.
+* `TauCeti.DGRightModuleCat.cohomologyLocalSystem`,
+  `TauCeti.DGRightModuleCat.cohomologyLocalSystemMonodromyEquiv`: the classical local system
+  `H^k(𝓕)` and the identification of its fibre with `H^k(𝓕)` as a representation.
+* `TauCeti.DGRightModuleCat.cohomologyLocalSystemMap`,
+  `TauCeti.DGRightModuleCat.cohomologyLocalSystemFunctor`: `𝓕 ↦ H^k(𝓕)` as a functor to classical
+  local systems; a quasi-isomorphism induces isomorphisms of it
+  (`TauCeti.DGRightModuleCat.isIso_cohomologyLocalSystemMap`).
 
 ## References
 
@@ -365,6 +379,182 @@ theorem TwistingCocycle.symm_indexCohomologyD_apply
   rw [indexCohomologyD_apply, map_sum, Finset.smul_sum]
   exact Finset.sum_congr rfl fun x _ ↦ m.symm_indexCohomologyEntry_apply hM e _ (c x)
 
+/-- **The entries of the row-finite classical complex on a classical local system with fibre
+`H^k(𝓕)`**: under an identification `e` of the fibre at `b` of a local system `L` with `H^k(𝓕)`
+as representations of the fundamental group, the entry of the row-finite `indexCohomologyComplex`
+between generators `x` and `y` whose indices differ by one, read through `e⁻¹`, is `(-1)^k` times
+the action of `m x y` on the fibre of `L` (`TauCeti.classicalAction`). -/
+theorem RowFiniteTwistingCocycle.symm_indexCohomologyEntry_apply {P : Type uP} {ind : P → ℤ}
+    {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
+      (cubicalChainGrading (MooreLoopSpace B b) R)
+      (cubicalChainDifferential (MooreLoopSpace B b) R) P ind}
+    (hm : ∀ x y, ind x ≤ ind y → m.m x y = 0)
+    (e : (L.monodromyRepresentation b).Equiv (hM.cohomologyGradingRepresentation k)) {x y : P}
+    (hxy : ind x = ind y + 1) (v : hM.cohomologyGrading k) :
+    e.symm (indexCohomologyEntry hM hm k hxy v) =
+      k.negOnePow • classicalAction L (op (m.m x y)) (e.symm v) := by
+  refine (LinearEquiv.symm_apply_eq e.toLinearEquiv).2 (Subtype.ext ?_)
+  simp [coe_indexCohomologyEntry_apply_eq_smul_linearCombination hM hm k hxy,
+    hM.coe_apply_classicalAction_op e, Representation.Equiv.toLinearEquiv_apply,
+    loopChainToGroupAlgebraDGAlgHom_apply]
+
 end LocalSystem
+
+/-! ### The local systems of homology -/
+
+section HomologyLocalSystem
+
+variable {X : TopCat.{u}} {x : X} [PathConnectedSpace X] (M : DGLocalSystem.{uM} X x R)
+
+namespace DGRightModuleCat
+
+/-- **The local system of the homology of a DG local system in one degree**: on a path-connected
+space, the classical local system whose fibres are the homology `H^p(𝓕)` in cohomological degree
+`p`, on which the fundamental group acts through `H₀(Ω_x X; R) = R[π₁(X, x)]`
+(`TauCeti.IsDGRightModule.cohomologyGradingRepresentation`). Through the grading bridge
+`C^{-q} = C_q`, it is the local system `H_q(𝓕)` for `q = -p`. -/
+-- Exposed, as `TauCeti.LocalCoefficientSystem.ofRepresentation` is, so that the fibres are
+-- `H^p(𝓕)` by definition downstream: maps into the DG local system of this local system are
+-- given by their values in `H^p(𝓕)`.
+@[expose] def cohomologyLocalSystem (p : ℤ) : LocalCoefficientSystem.{u, u, uM} R X :=
+  LocalCoefficientSystem.ofRepresentation x (M.isDGRightModule.cohomologyGradingRepresentation p)
+
+/-- Every fibre of the local system `H^p(𝓕)` is `H^p(𝓕)`. -/
+@[simp]
+theorem cohomologyLocalSystem_obj (p : ℤ) (y : FundamentalGroupoid X) :
+    (M.cohomologyLocalSystem p).obj y = ModuleCat.of R (M.isDGRightModule.cohomologyGrading p) :=
+  (rfl)
+
+/-- The monodromy of the local system `H^p(𝓕)` at the basepoint is the action of the fundamental
+group on `H^p(𝓕)`. -/
+@[simp]
+theorem monodromyRepresentation_cohomologyLocalSystem (p : ℤ) :
+    LocalCoefficientSystem.monodromyRepresentation (M.cohomologyLocalSystem p) x =
+      M.isDGRightModule.cohomologyGradingRepresentation p :=
+  LocalCoefficientSystem.monodromyRepresentation_ofRepresentation x _
+
+/-- **The fibre of the local system `H^p(𝓕)` is `H^p(𝓕)` as a representation**: the identity of
+`H^p(𝓕)`, as an equivalence from the monodromy representation of `cohomologyLocalSystem M p` at
+the basepoint to the action of the fundamental group on `H^p(𝓕)`. This is the identification
+through which statements about classical local systems with fibre `H^p(𝓕)`, such as
+`TauCeti.TwistingCocycle.symm_indexCohomologyD_apply`, apply to `cohomologyLocalSystem M p`. -/
+def cohomologyLocalSystemMonodromyEquiv (p : ℤ) :
+    (LocalCoefficientSystem.monodromyRepresentation (M.cohomologyLocalSystem p) x).Equiv
+      (M.isDGRightModule.cohomologyGradingRepresentation p) :=
+  .mk (LinearEquiv.refl R (M.isDGRightModule.cohomologyGrading p)) fun g ↦
+    LinearMap.ext fun v ↦ LinearMap.congr_fun
+      (DFunLike.congr_fun (M.monodromyRepresentation_cohomologyLocalSystem p) g) v
+
+/-- `cohomologyLocalSystemMonodromyEquiv` is the identity of `H^p(𝓕)`. -/
+@[simp]
+theorem coe_cohomologyLocalSystemMonodromyEquiv_apply (p : ℤ)
+    (v : (M.cohomologyLocalSystem p).obj (FundamentalGroupoid.mk x)) :
+    Subtype.val (M.cohomologyLocalSystemMonodromyEquiv p v) = Subtype.val v :=
+  (rfl)
+
+/-- The zero of the DG local system of `cohomologyLocalSystem M p` is the zero of `H^p(𝓕)`. -/
+@[simp]
+theorem coe_zero_cohomologyLocalSystem (p : ℤ) :
+    Subtype.val (0 : classicalDGLocalSystem x (M.cohomologyLocalSystem p)) = 0 :=
+  -- The fibre of the classical DG local system is `H^p(𝓕)`, with its zero, by definition.
+  (rfl)
+
+/-- The sum in the DG local system of `cohomologyLocalSystem M p` is the sum in `H^p(𝓕)`. -/
+@[simp]
+theorem coe_add_cohomologyLocalSystem (p : ℤ)
+    (v v' : classicalDGLocalSystem x (M.cohomologyLocalSystem p)) :
+    Subtype.val (v + v') = Subtype.val v + Subtype.val v' :=
+  -- The fibre of the classical DG local system is `H^p(𝓕)`, with its addition, by definition.
+  (rfl)
+
+/-- **The chains act on `H^p(𝓕)` through the homology of `𝓕`**: a chain `a` acts on the DG local
+system of `cohomologyLocalSystem M p`, whose elements are those of `H^p(𝓕)`, as the class of its
+image in the group ring acts on `H(𝓕)`. -/
+theorem coe_op_smul_cohomologyLocalSystem (p : ℤ) (a : loopChainAlgebra X x R)
+    (v : classicalDGLocalSystem x (M.cohomologyLocalSystem p)) :
+    Subtype.val (op a • v) =
+      (M.isDGRightModule.cohomologyAction
+        (groupAlgebraToLoopChainCohomology X x R (loopChainToGroupAlgebra X x R a))).unop
+        (Subtype.val v) := by
+  rw [IsDGRightModule.cohomologyAction_groupAlgebraToLoopChainCohomology]
+  -- A chain acts on the classical DG local system by `classicalAction` on its fibre, and
+  -- `cohomologyLocalSystemMonodromyEquiv` is the identity, both by definition.
+  exact M.isDGRightModule.coe_apply_classicalAction_op (M.cohomologyLocalSystemMonodromyEquiv p) a v
+
+/-- The local system `H^p(𝓕)` is zero exactly when `H^p(𝓕) = 0`. -/
+theorem isZero_cohomologyLocalSystem_iff (p : ℤ) :
+    IsZero (M.cohomologyLocalSystem p) ↔ M.isDGRightModule.cohomologyGrading p = ⊥ := by
+  rw [Functor.isZero_iff]
+  simp_rw [cohomologyLocalSystem_obj, ModuleCat.isZero_of_iff_subsingleton,
+    Submodule.subsingleton_iff_eq_bot]
+  exact ⟨fun h ↦ h (FundamentalGroupoid.mk x), fun h _ ↦ h⟩
+
+/-! #### Functoriality -/
+
+variable {M} {N P : DGLocalSystem.{uM} X x R}
+
+/-- **The morphism of local systems of homology** `H^p(f) : H^p(𝓕) ⟶ H^p(𝓖)` induced by a
+morphism `f` of DG local systems: on every fibre it is the map induced by `f` on `H^p`. -/
+def cohomologyLocalSystemMap (f : M ⟶ N) (p : ℤ) :
+    M.cohomologyLocalSystem p ⟶ N.cohomologyLocalSystem p :=
+  LocalCoefficientSystem.ofRepresentationMap x (cohomologyGradingIntertwiningMap f p)
+
+/-- On every fibre, `H^p(f)` is the map induced by `f` on `H^p`. -/
+@[simp]
+theorem cohomologyLocalSystemMap_app_apply (f : M ⟶ N) (p : ℤ) (y : FundamentalGroupoid X)
+    (v : M.isDGRightModule.cohomologyGrading p) :
+    ((cohomologyLocalSystemMap f p).app y).hom v = DGRightModuleHom.cohomologyGradingMap f p v :=
+  (LocalCoefficientSystem.ofRepresentationMap_app_apply x _ y v).trans
+    (cohomologyGradingIntertwiningMap_apply f p v)
+
+@[simp]
+theorem cohomologyLocalSystemMap_id (p : ℤ) :
+    cohomologyLocalSystemMap (𝟙 M) p = 𝟙 (M.cohomologyLocalSystem p) := by
+  rw [cohomologyLocalSystemMap, cohomologyGradingIntertwiningMap_id]
+  exact LocalCoefficientSystem.ofRepresentationMap_id x
+
+@[simp]
+theorem cohomologyLocalSystemMap_comp (f : M ⟶ N) (g : N ⟶ P) (p : ℤ) :
+    cohomologyLocalSystemMap (f ≫ g) p =
+      cohomologyLocalSystemMap f p ≫ cohomologyLocalSystemMap g p := by
+  rw [cohomologyLocalSystemMap, cohomologyGradingIntertwiningMap_comp]
+  exact LocalCoefficientSystem.ofRepresentationMap_comp x _ _
+
+variable (R x) in
+/-- **The local system of homology in degree `p`, as a functor** from DG local systems on a
+path-connected space to classical local systems: `𝓕 ↦ H^p(𝓕)`. -/
+-- Exposed so that its values are `cohomologyLocalSystem` by definition downstream.
+@[expose] def cohomologyLocalSystemFunctor (p : ℤ) :
+    DGLocalSystem.{uM} X x R ⥤ LocalCoefficientSystem.{u, u, uM} R X where
+  obj M := M.cohomologyLocalSystem p
+  map f := cohomologyLocalSystemMap f p
+  map_id _ := cohomologyLocalSystemMap_id p
+  map_comp f g := cohomologyLocalSystemMap_comp f g p
+
+@[simp]
+theorem cohomologyLocalSystemFunctor_obj (p : ℤ) :
+    (cohomologyLocalSystemFunctor R x p).obj M = M.cohomologyLocalSystem p :=
+  (rfl)
+
+@[simp]
+theorem cohomologyLocalSystemFunctor_map (f : M ⟶ N) (p : ℤ) :
+    (cohomologyLocalSystemFunctor R x p).map f = cohomologyLocalSystemMap f p :=
+  (rfl)
+
+/-- **A quasi-isomorphism induces an isomorphism of the local systems of homology** in every
+degree. -/
+theorem isIso_cohomologyLocalSystemMap {f : M ⟶ N} (hf : IsQuasiIso f) (p : ℤ) :
+    IsIso (cohomologyLocalSystemMap f p) := by
+  have (y : FundamentalGroupoid X) : IsIso ((cohomologyLocalSystemMap f p).app y) := by
+    have e : ⇑(ConcreteCategory.hom ((cohomologyLocalSystemMap f p).app y)) =
+        ⇑(DGRightModuleHom.cohomologyGradingMap f p) :=
+      funext fun v ↦ cohomologyLocalSystemMap_app_apply f p y v
+    rw [ConcreteCategory.isIso_iff_bijective, e]
+    exact DGRightModuleHom.IsQuasiIso.bijective_cohomologyGradingMap hf p
+  exact NatIso.isIso_of_isIso_app _
+
+end DGRightModuleCat
+
+end HomologyLocalSystem
 
 end TauCeti

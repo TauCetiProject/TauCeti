@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.GraphStep.Basic
 public import TauCeti.Analysis.Sobolev.Circle.Derivative
 public import TauCeti.Analysis.Sobolev.Cylinder.Slice.Fourier
 public import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
+public import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.Fourier.Monomial
@@ -43,6 +44,9 @@ operators `u ↦ (ι ∘ u)' + A(s) u` of `TauCeti.WeakDerivStep.familyDomainTra
   of slices of `ξ_t` (`TauCeti.CylinderSobolev.ae_derivative_prev_sliceH1L`), and its weak
   derivative is the path of slices of `ξ_s`
   (`TauCeti.CylinderSobolev.ae_weakFDeriv_sliceH1L_apply_one`).
+* **The target.** Slicing, followed by the change of measure `volume = volume.restrict ⊤`, is an
+  isomorphism `L²(ℝ × S¹, F) ≃ L²(ℝ, H⁰(S¹, F))` onto the target of these trajectory operators
+  (`TauCeti.CylinderSobolev.sliceLpEquiv`).
 * **Bounded below.** `‖x‖ ≤ (2 + 2π) ‖sliceH1L F x‖`
   (`TauCeti.CylinderSobolev.norm_le_mul_norm_sliceH1L`), so slicing is injective with closed range
   (`TauCeti.CylinderSobolev.injective_sliceH1L`, `TauCeti.CylinderSobolev.isClosed_range_sliceH1L`).
@@ -242,21 +246,27 @@ theorem hasWeakLineDerivOn_sliceLpₗᵢ (x : H1 F) :
 local notation "μ₀" => (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))
 
 variable (F) in
-/-- The slicing `L²(ℝ × S¹, F) → L²(ℝ, H⁰(S¹, F))`, as a real-linear map into the `L²` space over
-`volume.restrict ⊤` used by the weak-derivative graphs. -/
-private def sliceL : Lp F 2 stripMeasure →L[ℝ] Lp (CircleSobolev 0 F) 2 μ₀ :=
-  (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top volume).symm).toLinearIsometry
-    |>.toContinuousLinearMap.comp
-    ((sliceLpₗᵢ (F := F)).toLinearIsometry.toContinuousLinearMap.restrictScalars ℝ)
+/-- **Slicing onto the trajectory target.** Slicing, as an isomorphism of real Banach spaces
+`L²(ℝ × S¹, F) ≃ L²(ℝ, H⁰(S¹, F))` onto the `L²` space over `volume.restrict ⊤` that is the target
+of the trajectory operators `TauCeti.WeakDerivStep.familyDomainTrajectoryOperator` and carries the
+weak-derivative graphs. It is `TauCeti.CylinderSobolev.sliceLpₗᵢ` followed by the change of
+measure `volume = volume.restrict ⊤`. -/
+def sliceLpEquiv : Lp F 2 stripMeasure ≃L[ℝ] Lp (CircleSobolev 0 F) 2 μ₀ :=
+  ((sliceLpₗᵢ.trans (castLpₗᵢ (𝕜 := ℂ)
+    (Measure.restrict_coe_opens_top (volume : Measure ℝ)).symm)).toContinuousLinearEquiv
+    ).restrictScalars' ℝ
 
-private theorem coeFn_sliceL (f : Lp F 2 stripMeasure) (s : ℝ) :
-    sliceL F f s = sliceLpₗᵢ f s :=
-  coeFn_castLpₗᵢ _ _ s
+/-- The path `sliceLpEquiv F f` is the path of slices `sliceLpₗᵢ f` of `f`. -/
+theorem coeFn_sliceLpEquiv (f : Lp F 2 stripMeasure) (s : ℝ) :
+    sliceLpEquiv F f s = sliceLpₗᵢ f s := by
+  rw [sliceLpEquiv, ContinuousLinearEquiv.coe_restrictScalars',
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.trans_apply,
+    coeFn_castLpₗᵢ]
 
-private theorem norm_sliceL (f : Lp F 2 stripMeasure) : ‖sliceL F f‖ = ‖f‖ := by
-  simp only [sliceL, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
-    LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
-    LinearIsometryEquiv.norm_map]
+/-- `TauCeti.CylinderSobolev.sliceLpEquiv` preserves norms. -/
+theorem norm_sliceLpEquiv (f : Lp F 2 stripMeasure) : ‖sliceLpEquiv F f‖ = ‖f‖ := by
+  rw [sliceLpEquiv, ContinuousLinearEquiv.coe_restrictScalars',
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.norm_map]
 
 variable (F) in
 /-- `ζ ↦ ζ' + ζ`, the isomorphism `H¹(S¹, F) ≃ H⁰(S¹, F)` multiplying the `n`-th coefficient by
@@ -269,7 +279,8 @@ variable (F) in
 under the inverse of `ζ ↦ ζ' + ζ`. -/
 private def pathL : H1 F →L[ℝ] Lp (CircleSobolev 1 F) 2 μ₀ :=
   (((derivAddInclusion F).symm : CircleSobolev 0 F →L[ℂ] CircleSobolev 1 F).restrictScalars
-    ℝ).compLpL 2 μ₀ ∘L sliceL F ∘L (valueL 2 + derivTL 2)
+    ℝ).compLpL 2 μ₀ ∘L (sliceLpEquiv F : Lp F 2 stripMeasure →L[ℝ] _) ∘L
+      (valueL 2 + derivTL 2)
 
 /-- The path attached to `x` takes values in `H¹(S¹, F)` whose inclusion in `H⁰(S¹, F)` and whose
 derivative are the slices of `ξ` and of `ξ_t`. -/
@@ -281,9 +292,11 @@ private theorem ae_pathL (x : H1 F) : ∀ᵐ s, CircleSobolev.inclusion zero_le_
     rw [← Measure.ae_restrict_coe_opens_top volume]
     filter_upwards [ContinuousLinearMap.coeFn_compLpL (p := 2)
       (((derivAddInclusion F).symm : CircleSobolev 0 F →L[ℂ] CircleSobolev 1 F).restrictScalars ℝ)
-      (sliceL F (valueL 2 x + derivTL 2 x))] with s hs
-    simp only [pathL, ContinuousLinearMap.comp_apply, add_apply] at hs ⊢
-    rw [hs, ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe, coeFn_sliceL]
+      (sliceLpEquiv F (valueL 2 x + derivTL 2 x))] with s hs
+    simp only [pathL, ContinuousLinearMap.comp_apply, add_apply,
+      ContinuousLinearEquiv.coe_coe] at hs ⊢
+    rw [hs, ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe,
+      coeFn_sliceLpEquiv]
   filter_upwards [hpath, ae_coeff_sliceLpₗᵢ_derivTL x,
     Lp.coeFn_add (sliceLpₗᵢ (valueL 2 x)) (sliceLpₗᵢ (derivTL 2 x))] with s hs hcoeff hadd
   rw [map_add, hadd, Pi.add_apply] at hs
@@ -303,9 +316,9 @@ private theorem ae_pathL (x : H1 F) : ∀ᵐ s, CircleSobolev.inclusion zero_le_
 private theorem hasWeakLineDerivOn_pathL (x : H1 F) :
     HasWeakLineDerivOn volume ⊤
       (((CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ).compLpL 2 μ₀ (pathL F x))
-      (sliceL F (derivSL 2 x)) 1 := by
+      (sliceLpEquiv F (derivSL 2 x)) 1 := by
   refine ((hasWeakLineDerivOn_sliceLpₗᵢ x).congr_ae ?_).congr_ae_deriv
-    (Eventually.of_forall fun s ↦ (coeFn_sliceL _ s).symm)
+    (Eventually.of_forall fun s ↦ (coeFn_sliceLpEquiv _ s).symm)
   rw [Measure.ae_restrict_coe_opens_top volume]
   have h := ContinuousLinearMap.coeFn_compLpL (p := 2)
     ((CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ) (pathL F x)
@@ -331,7 +344,7 @@ def sliceH1L : H1 F →L[ℝ] WeakDerivStep volume ⊤ 2
       ((pathL F).prod
         (((ContinuousLinearMap.toSpanSingletonLIE ℝ
           (CircleSobolev 0 F)).toLinearIsometry.toContinuousLinearMap.compLpL 2 μ₀).comp
-          ((sliceL F).comp (derivSL 2)))))
+          ((sliceLpEquiv F : Lp F 2 stripMeasure →L[ℝ] _).comp (derivSL 2)))))
     _ fun x ↦ (mem_weakDerivStepSubmodule_iff_hasWeakFDerivOn _ _).2 (by
       simpa using (hasWeakLineDerivOn_pathL x).hasWeakFDerivOn_toSpanSingletonLIE_compLp)
 
@@ -342,7 +355,7 @@ private theorem weakFDeriv_sliceH1L (x : H1 F) :
     WeakDerivStep.weakFDeriv _ (sliceH1L F x) =
       (ContinuousLinearMap.toSpanSingletonLIE ℝ
         (CircleSobolev 0 F)).toLinearIsometry.toContinuousLinearMap.compLp
-          (sliceL F (derivSL 2 x)) := by
+          (sliceLpEquiv F (derivSL 2 x)) := by
   simp [WeakDerivStep.weakFDeriv_coe, sliceH1L]
 
 /-- The path of `sliceH1L F x`, included in `H⁰(S¹, F)`, is the path of slices of the value `ξ` of
@@ -366,10 +379,10 @@ theorem ae_derivative_prev_sliceH1L (x : H1 F) :
 theorem ae_weakFDeriv_sliceH1L_apply_one (x : H1 F) :
     ∀ᵐ s, WeakDerivStep.weakFDeriv _ (sliceH1L F x) s 1 = sliceLpₗᵢ (derivSL 2 x) s := by
   have h := ContinuousLinearMap.coeFn_compLp (ContinuousLinearMap.toSpanSingletonLIE ℝ
-    (CircleSobolev 0 F)).toLinearIsometry.toContinuousLinearMap (sliceL F (derivSL 2 x))
+    (CircleSobolev 0 F)).toLinearIsometry.toContinuousLinearMap (sliceLpEquiv F (derivSL 2 x))
   rw [Measure.ae_restrict_coe_opens_top volume] at h
   filter_upwards [h] with s hs
-  rw [weakFDeriv_sliceH1L, hs, ← coeFn_sliceL]
+  rw [weakFDeriv_sliceH1L, hs, ← coeFn_sliceLpEquiv]
   simp
 
 /-! ### `sliceH1L` is bounded below -/
@@ -378,11 +391,11 @@ theorem ae_weakFDeriv_sliceH1L_apply_one (x : H1 F) :
 private theorem norm_le_mul_norm_of_ae_norm_sliceLpₗᵢ_le {E : Type*} [NormedAddCommGroup E]
     {f : Lp F 2 stripMeasure} {g : Lp E 2 μ₀} {c : ℝ}
     (h : ∀ᵐ s, ‖sliceLpₗᵢ f s‖ ≤ c * ‖g s‖) : ‖f‖ ≤ c * ‖g‖ := by
-  rw [← norm_sliceL]
+  rw [← norm_sliceLpEquiv]
   refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
   rw [Measure.ae_restrict_coe_opens_top volume]
   filter_upwards [h] with s hs
-  rwa [coeFn_sliceL]
+  rwa [coeFn_sliceLpEquiv]
 
 private theorem norm_valueL_le_norm_prev_sliceH1L (x : H1 F) :
     ‖valueL 2 x‖ ≤ ‖WeakDerivStep.prev _ (sliceH1L F x)‖ := by

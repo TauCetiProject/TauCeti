@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 import TauCeti.Data.Set.Image
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Idempotent
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnitaryTransvection
 import TauCeti.Topology.Compactness.Compact
 
@@ -44,6 +46,9 @@ By compactness of `K₀`, every open subgroup of `G_f`, such as a level, contain
 * `TauCeti.finiteAdelicUnitaryGroup.cut E ι S hS`: for `S` stable under conjugation
   (`hS : conjPlace ⁻¹' S = S`), the endomorphism of `G_f` keeping the components on `S` and
   replacing the others by `1`.
+* `TauCeti.adelicUnitaryGroup.cut E s S hS`: the same on the adelic group `G(s)`, replacing the
+  archimedean components by `1` too (`TauCeti.adelicUnitaryGroup.cut_apply`,
+  `TauCeti.adelicUnitaryGroup.infinitePart_cut`, `TauCeti.adelicUnitaryGroup.finitePart_cut`).
 
 ## Main results
 
@@ -55,6 +60,8 @@ By compactness of `K₀`, every open subgroup of `G_f`, such as a level, contain
 * `TauCeti.finiteAdelicUnitaryGroup.range_cut`, `TauCeti.finiteAdelicUnitaryGroup.ker_cut`: the
   cut along `S` has image the elements supported on `S` and kernel the elements trivial on `S`;
   `TauCeti.finiteAdelicUnitaryGroup.continuous_cut`: it is continuous.
+* `TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_pair`: the kernel of
+  `proj E ι w` is `supportedOn E ι ({w, conj w}ᶜ)`.
 * `TauCeti.finiteAdelicUnitaryGroup.cut_mul_cut_compl`: `g` is the product of its cuts along `S`
   and along the complement of `S`.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_supportedOn_mul_eq`: for every set `S` of finite
@@ -99,6 +106,18 @@ The quasi-reflection `TauCeti.finiteAdelicUnitaryGroup.exists_mem_supportedOn_mu
 `New.SiegelWeil.exists_quasiReflection` in `src/Lib/SiegelWeil/NeighbourLattices.lean` of
 grh-lean (commit `72fead102f663d5c7a407964a13dc0cf9d977207`); here it is obtained as a unitary
 transvection.
+
+`TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_pair` is adapted from
+`New.isLocalRetraction_ofSplitPlace` in `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean`
+of grh-lean (https://github.com/lsernau/grh-lean, commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+`TauCeti.adelicUnitaryGroup.cut` is adapted from `New.Exchange.closurePart` in
+`src/Lib/SiegelWeil/SingularForms/UnimodularCoefficients.lean` of
+leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
+descends from grh-lean), which keeps the components on `S ∪ conj S`; here it is the composite of
+`finitePart`, the cut of `G_f` and `ofFinite`, for `S` stable under conjugation.
 -/
 
 public section
@@ -119,23 +138,33 @@ variable (E ι) in
 component `g_w` is `1` at every finite place `w ∉ S`. The elements supported on the complement of
 `S` are those trivial on `S`. -/
 def supportedOn (S : Set (HeightOneSpectrum (𝓞 E))) : Subgroup (finiteAdelicUnitaryGroup E ι) :=
-  ⨅ w ∈ Sᶜ, (proj E ι w).ker
+  MonoidHom.kerOn (proj E ι) Sᶜ
 
 /-- `g` is supported on `S` exactly when `g_w = 1` at every finite place `w ∉ S`. -/
 @[simp low]
 theorem mem_supportedOn_iff {S : Set (HeightOneSpectrum (𝓞 E))}
     {g : finiteAdelicUnitaryGroup E ι} :
-    g ∈ supportedOn E ι S ↔ ∀ w ∉ S, proj E ι w g = 1 := by
-  simp only [supportedOn, Subgroup.mem_iInf, MonoidHom.mem_ker, Set.mem_compl_iff]
+    g ∈ supportedOn E ι S ↔ ∀ w ∉ S, proj E ι w g = 1 :=
+  MonoidHom.mem_kerOn
 
 /-- Being supported on a set of places is inherited by larger sets. -/
 theorem supportedOn_mono : Monotone (supportedOn E ι) := fun _ _ hST ↦
-  iInf_le_iInf_of_subset (Set.compl_subset_compl.2 hST)
+  MonoidHom.kerOn_anti (proj E ι) (Set.compl_subset_compl.2 hST)
+
+/-- Finite adelic unitary elements with disjoint supports commute. -/
+theorem commute_of_mem_supportedOn_of_disjoint {S T : Set (HeightOneSpectrum (𝓞 E))}
+    {g h : finiteAdelicUnitaryGroup E ι} (hST : Disjoint S T)
+    (hg : g ∈ supportedOn E ι S) (hh : h ∈ supportedOn E ι T) : Commute g h := by
+  refine ext_proj fun p ↦ ?_
+  rw [map_mul, map_mul]
+  by_cases hp : p ∈ S
+  · rw [mem_supportedOn_iff.mp hh p (Set.disjoint_left.mp hST hp), mul_one, one_mul]
+  · rw [mem_supportedOn_iff.mp hg p hp, one_mul, mul_one]
 
 /-- Every element is supported on the set of all finite places. -/
 @[simp]
 theorem supportedOn_univ : supportedOn E ι Set.univ = ⊤ := by
-  rw [supportedOn, Set.compl_univ, iInf_emptyset]
+  rw [supportedOn, Set.compl_univ, MonoidHom.kerOn_empty]
 
 /-- Only `1` is supported on the empty set of places. -/
 @[simp]
@@ -146,7 +175,7 @@ theorem supportedOn_empty : supportedOn E ι ∅ = ⊥ :=
 /-- An element supported on `S` and on `T` is supported on `S ∩ T`. -/
 theorem supportedOn_inter (S T : Set (HeightOneSpectrum (𝓞 E))) :
     supportedOn E ι (S ∩ T) = supportedOn E ι S ⊓ supportedOn E ι T := by
-  rw [supportedOn, supportedOn, supportedOn, Set.compl_inter, iInf_union]
+  rw [supportedOn, supportedOn, supportedOn, Set.compl_inter, MonoidHom.kerOn_union]
 
 /-- **Quasi-reflections.** Let `u` be a vector of finite adeles vanishing at the places outside
 a set `S`, and let `c` satisfy `c + conj c = conj c * c * (u* u)`. Then the map
@@ -186,13 +215,11 @@ private theorem cutGL_mem {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace
       finiteAdelicUnitaryGroup E ι := by
   have hstar : star (FiniteAdeleRing.indicatorOne (K := E) S) = FiniteAdeleRing.indicatorOne S := by
     rw [FiniteAdeleRing.star_indicatorOne, hS]
-  -- Along a self-adjoint idempotent, cutting is a star monoid endomorphism of `GL_n(𝔸_f)`, so it
-  -- preserves unitary elements.
-  let f : GL ι 𝔸ᶠ[E] →⋆* GL ι 𝔸ᶠ[E] :=
-    { (FiniteAdeleRing.isIdempotentElem_indicatorOne S).cutGL with
-      map_star' := fun x ↦ by simp only [MonoidHom.toFun_eq_coe, IsIdempotentElem.star_cutGL,
-        hstar] }
-  exact mem_unitarySubgroup_iff.2 (Unitary.map_mem f (mem_unitarySubgroup_iff.1 g.property))
+  -- `G_f` is the unitary group of the identity form, which cuts along self-adjoint idempotents
+  -- preserve.
+  exact (unitaryGroupOf_one (n := ι) (R := 𝔸ᶠ[E])).le <|
+    (FiniteAdeleRing.isIdempotentElem_indicatorOne S).cutGL_mem_unitaryGroupOf hstar <|
+      (unitaryGroupOf_one (n := ι) (R := 𝔸ᶠ[E])).ge g.property
 
 variable (E ι) in
 /-- The **cut** of `g ∈ G_f` along a set `S` of finite places stable under conjugation: the
@@ -297,6 +324,18 @@ theorem ker_cut {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace ⁻¹' S 
     · rw [proj_cut_of_mem hS g hw, h w (Set.notMem_compl_iff.2 hw), map_one]
     · rw [proj_cut_of_notMem hS g hw, map_one]
 
+/-- The kernel of `proj E ι w` consists of the elements of `G_f` supported off
+`{w, w.conjPlace}`. -/
+theorem ker_proj_eq_supportedOn_compl_pair (w : HeightOneSpectrum (𝓞 E)) :
+    (proj E ι w).ker = supportedOn E ι ({w, w.conjPlace}ᶜ) := by
+  ext g
+  simp only [MonoidHom.mem_ker, mem_supportedOn_iff, Set.mem_compl_iff, Set.mem_insert_iff,
+    Set.mem_singleton_iff, not_not]
+  refine ⟨fun h v hv ↦ ?_, fun h ↦ h w (Or.inl rfl)⟩
+  rcases hv with rfl | rfl
+  · exact h
+  · exact (proj_conjPlace_eq_one_iff g w).mpr h
+
 /-- Cutting along the set of all finite places is the identity. -/
 @[simp]
 theorem cut_univ (h : conjPlace ⁻¹' (Set.univ : Set (HeightOneSpectrum (𝓞 E))) = Set.univ) :
@@ -328,6 +367,14 @@ theorem cut_mul_cut_compl {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace
   refine Subtype.ext ?_
   simp only [Subgroup.coe_mul, coe_cut, ← FiniteAdeleRing.one_sub_indicatorOne,
     IsIdempotentElem.cutGL_mul_cutGL_one_sub]
+
+/-- The complementary cut followed by the cut along `S` also gives the original element. -/
+@[simp]
+theorem cut_compl_mul_cut {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace ⁻¹' S = S)
+    (g : finiteAdelicUnitaryGroup E ι) :
+    cut E ι Sᶜ (by rw [Set.preimage_compl, hS]) g * cut E ι S hS g = g :=
+  (commute_of_mem_supportedOn_of_disjoint disjoint_compl_left (cut_mem_supportedOn _ g)
+    (cut_mem_supportedOn hS g)).eq.trans (cut_mul_cut_compl hS g)
 
 /-! ### Cuts and the integral subgroup `K₀` -/
 
@@ -508,3 +555,41 @@ theorem eventually_inf_supportedOn_le {H : Subgroup (finiteAdelicUnitaryGroup E 
   exact (hS w).2 ⟨hw, hw'⟩
 
 end TauCeti.finiteAdelicUnitaryGroup
+
+namespace TauCeti.adelicUnitaryGroup
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
+  [DecidableEq ι]
+
+variable (E) in
+/-- The **cut** of `g ∈ G(s)` along a set `S` of finite places stable under conjugation: the
+element with component `g_w` at the places `w ∈ S` and `1` at all other places, archimedean or
+finite. It is `ofFinite (finiteAdelicUnitaryGroup.cut S (finitePart g))` (`cut_apply`). -/
+def cut (s : ι → ℤˣ) (S : Set (HeightOneSpectrum (𝓞 E))) (hS : conjPlace ⁻¹' S = S) :
+    adelicUnitaryGroup E s →* adelicUnitaryGroup E s :=
+  (ofFinite E s).comp ((finiteAdelicUnitaryGroup.cut E ι S hS).comp (finitePart E s))
+
+/-- The cut of `g ∈ G(s)` along `S` is `(1, cut S g_f)`: the image under `ofFinite` of the cut of
+its finite component. -/
+theorem cut_apply (s : ι → ℤˣ) {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace ⁻¹' S = S)
+    (g : adelicUnitaryGroup E s) :
+    cut E s S hS g =
+      ofFinite E s (finiteAdelicUnitaryGroup.cut E ι S hS (finitePart E s g)) := by
+  rw [cut, MonoidHom.comp_apply, MonoidHom.comp_apply]
+
+/-- The archimedean component of the cut of `g ∈ G(s)` along `S` is `1`. -/
+@[simp]
+theorem infinitePart_cut (s : ι → ℤˣ) {S : Set (HeightOneSpectrum (𝓞 E))}
+    (hS : conjPlace ⁻¹' S = S) (g : adelicUnitaryGroup E s) :
+    infinitePart E s (cut E s S hS g) = 1 := by
+  rw [cut_apply, infinitePart_ofFinite]
+
+/-- The finite component of the cut of `g ∈ G(s)` along `S` is the cut of its finite component. -/
+@[simp]
+theorem finitePart_cut (s : ι → ℤˣ) {S : Set (HeightOneSpectrum (𝓞 E))}
+    (hS : conjPlace ⁻¹' S = S) (g : adelicUnitaryGroup E s) :
+    finitePart E s (cut E s S hS g) =
+      finiteAdelicUnitaryGroup.cut E ι S hS (finitePart E s g) := by
+  rw [cut_apply, finitePart_ofFinite]
+
+end TauCeti.adelicUnitaryGroup

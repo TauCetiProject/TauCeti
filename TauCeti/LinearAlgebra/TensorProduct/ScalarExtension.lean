@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Scalar extensions of modules
@@ -60,6 +62,9 @@ this compares base change to the fibre ring `B ⊗[R] κ(p)` with base change to
   built from any two `ℤ`-module structures on a commutative ring `A`.
 * `LinearEquiv.baseChangeₛₗ`: a `σ`-semilinear equivalence `M ≃ M'` and a ring isomorphism
   `τ : A → B` restricting to `σ` give the `τ`-semilinear equivalence `A ⊗[R] M ≃ B ⊗[S] M'`.
+* `TensorProduct.mkSemilinear`, `TensorProduct.bijective_lcompₛₗ_mkSemilinear`: the canonical
+  `algebraMap R A`-semilinear map `x ↦ 1 ⊗ₜ x` from `T` to `A ⊗[R] T`, and bijectivity of
+  precomposition with it from `(A ⊗[R] T) →ₗ[A] A` to `T →ₛₗ[algebraMap R A] A`.
 -/
 
 public section
@@ -324,6 +329,15 @@ instance free_range_mk_one [Module.Free R M] :
 
 end CommSemiring
 
+/-- Scalar multiples of the base change of a nonzero vector in a flat module distinguish
+the scalars over a division ring with faithful action of the base semiring. -/
+theorem smul_one_tmul_injective {R K M : Type*} [CommSemiring R] [DivisionRing K] [Algebra R K]
+    [FaithfulSMul R K] [AddCommMonoid M] [Module R M] [Module.Flat R M] {m : M} (hm : m ≠ 0) :
+    Function.Injective (fun c : K ↦ c • ((1 : K) ⊗ₜ[R] m)) :=
+  smul_left_injective K (by
+    simpa only [TensorProduct.mk_apply, TensorProduct.tmul_zero] using
+      (Module.Flat.tensorProduct_mk_injective R M K).ne hm)
+
 end TensorProduct
 
 namespace TensorProduct
@@ -404,6 +418,40 @@ theorem congrIntModule_symm (A M : Type*) [CommRing A] [AddCommGroup M] [Module 
   rfl
 
 end IntModule
+
+section SemilinearPullback
+
+variable (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A]
+  {T : Type*} [AddCommMonoid T] [Module R T]
+
+/-- The canonical `algebraMap R A`-semilinear map `x ↦ (1 : A) ⊗ₜ[R] x` into the scalar extension
+`A ⊗[R] T`. -/
+def mkSemilinear : T →ₛₗ[algebraMap R A] (A ⊗[R] T) where
+  toFun x := (1 : A) ⊗ₜ[R] x
+  map_add' x y := TensorProduct.tmul_add 1 x y
+  map_smul' r x := by
+    rw [TensorProduct.tmul_smul, algebraMap_smul]
+
+/-- Evaluation formula for `TensorProduct.mkSemilinear`. -/
+@[simp]
+theorem mkSemilinear_apply (x : T) : mkSemilinear R A x = (1 : A) ⊗ₜ[R] x := by
+  rfl
+
+end SemilinearPullback
+
+/-- Precomposition with `TensorProduct.mkSemilinear R A` is bijective from `(A ⊗[R] T) →ₗ[A] A`
+to `T →ₛₗ[algebraMap R A] A`. -/
+theorem bijective_lcompₛₗ_mkSemilinear (R A : Type*) [CommSemiring R] [CommSemiring A]
+    [Algebra R A] {T : Type*} [AddCommMonoid T] [Module R T] :
+    Function.Bijective
+      (LinearMap.lcompₛₗ A A (RingHom.id A) (mkSemilinear R A (T := T))) := by
+  let inv : (T →ₛₗ[algebraMap R A] A) → ((A ⊗[R] T) →ₗ[A] A) := fun ψ ↦
+    ψ.liftBaseChangeSemilinear (σ := RingHom.id A)
+  refine Function.bijective_iff_has_inverse.mpr ⟨inv, fun φ ↦ ?_, fun ψ ↦ ?_⟩
+  · exact LinearMap.ext_one_tmul fun x ↦ by
+      simp [inv, LinearMap.lcompₛₗ_apply]
+  · ext x
+    simp [inv, LinearMap.lcompₛₗ_apply]
 
 end TensorProduct
 

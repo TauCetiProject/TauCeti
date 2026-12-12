@@ -94,8 +94,7 @@ theorem isIsomorphicModNull_naturalExtension_of_injOn (hT : MeasurePreserving T 
       comp_apply] at hz ⊢
     rw [show hsval.invFun z = ⟨z, hzs⟩ from hsval.leftInverse_invFun ⟨z, hzs⟩, ← hz]
     exact hval.leftInverse_invFun (Φ z)
-  refine (isIsomorphicModNull_iff_exists_ae R.measurable hR.quasiMeasurePreserving
-    (naturalExtensionEquiv hT.measurable).measurable
+  refine (isIsomorphicModNull_iff_exists_ae hR.quasiMeasurePreserving
     (measurePreserving_naturalExtensionEquiv hT).quasiMeasurePreserving).2 ⟨e, ?_⟩
   filter_upwards [he, hR.quasiMeasurePreserving.ae_eq_comp he, hΦ.comp_ae_eq]
     with z h₁ h₂ h₃

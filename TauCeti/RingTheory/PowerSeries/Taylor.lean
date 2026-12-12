@@ -181,13 +181,8 @@ theorem taylor_mul_of_summable_norm {g : R⟦X⟧} {a : R}
     (hg : ∀ n, Summable fun m ↦ ‖coeff m (hasseDeriv n g) • a ^ m‖) :
     taylor a (f * g) = taylor a f * taylor a g := by
   have hmul (i j : ℕ) :
-      Summable fun m ↦ ‖coeff m (hasseDeriv i f * hasseDeriv j g) • a ^ m‖ := by
-    refine (summable_norm_sum_mul_antidiagonal_of_summable_norm (hf i) (hg j)).congr
-      fun m ↦ ?_
-    apply congrArg norm
-    rw [coeff_mul, Finset.sum_smul]
-    exact sum_congr rfl fun p hp ↦ by
-      rw [← mem_antidiagonal.mp hp, pow_add, smul_mul_smul_comm]
+      Summable fun m ↦ ‖coeff m (hasseDeriv i f * hasseDeriv j g) • a ^ m‖ :=
+    summable_norm_coeff_mul_smul_pow (hf i) (hg j)
   ext n
   rw [coeff_taylor, hasseDeriv_mul,
     evalAt_sum_of_summable_norm _

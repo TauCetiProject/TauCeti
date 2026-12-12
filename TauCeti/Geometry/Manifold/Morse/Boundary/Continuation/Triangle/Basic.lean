@@ -444,7 +444,7 @@ theorem eventually_mul_add_sub_mem_Ioo :
     with K hK p r γ hγ s₀ h₀ hp hr s
   -- A trajectory of the base from the source to the sink stays in the open square `(0, 1)²`, so
   -- it never meets a vertex.
-  have hsq := mem_Ioo_of_isIntegralCurve_triangleBasePotential hC (hW.isIntegralCurve_snd hγ)
+  have hsq := mem_Ioo_of_isIntegralCurve_triangleBasePotential (hW.isIntegralCurve_snd hγ)
     ((continuous_snd.tendsto _).comp hp) ((continuous_snd.tendsto _).comp hr) s₀
   have hgrad₀ : ∇ (triangleBasePotential C) (γ s₀).2 ≠ 0 := fun h ↦ by
     rcases (gradient_triangleBasePotential_eq_zero_iff hC.ne' h₀).1 h with h | h | h <;>

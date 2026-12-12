@@ -38,6 +38,8 @@ subtype-topology convergence API for continuous maps on subtypes.
 * `ContinuousMap.pullbackFst`, `ContinuousMap.pullbackSnd`, `ContinuousMap.mapPullback`,
   `ContinuousMap.mapPullbackSnd`, `Homeomorph.pullbackComm`: bundled projections, functoriality,
   and symmetry of the fibre product.
+* `Homeomorph.pullbackId`: the fibre product of a continuous map `φ : X → Y` with the identity of
+  `Y` is `X`.
 * `ContinuousMap.mapPullbackFst`: the map `X₁ ×_Y Z → X₂ ×_Y Z`, `(x, z) ↦ (g x, z)`, induced
   by a map `g` of first factors over `Y`, the first-factor counterpart of
   `ContinuousMap.mapPullbackSnd`.
@@ -229,6 +231,27 @@ def Homeomorph.pullbackComm : f.Pullback g ≃ₜ g.Pullback f where
     (Homeomorph.pullbackComm g f).toContinuousMap.comp
       (Homeomorph.pullbackComm f g).toContinuousMap = .id (f.Pullback g) := by
   ext : 1; rfl
+
+/-- The fibre product of `φ : X → Y` with the identity map of `Y` is `X`: `(x, y) ↦ x`, with
+inverse `x ↦ (x, φ x)`. The identity is the bundled `ContinuousMap.id Y`, as in fibre products of
+bundled maps. -/
+def Homeomorph.pullbackId [TopologicalSpace Y] (φ : C(X, Y)) :
+    Function.Pullback ⇑φ ⇑(ContinuousMap.id Y) ≃ₜ X where
+  toFun x := x.val.1
+  invFun x := ⟨(x, φ x), rfl⟩
+  left_inv x := Subtype.ext (Prod.ext rfl x.property)
+  right_inv _ := rfl
+  continuous_toFun := Function.Pullback.continuous_fst
+  continuous_invFun := (continuous_id.prodMk φ.continuous).subtype_mk _
+
+-- Neither this lemma nor the next one is `@[simp]`: `simp` would rewrite `⇑(ContinuousMap.id Y)`
+-- to `id` in the type of their left-hand sides.
+theorem Homeomorph.pullbackId_apply [TopologicalSpace Y] (φ : C(X, Y))
+    (x : Function.Pullback ⇑φ ⇑(ContinuousMap.id Y)) : Homeomorph.pullbackId φ x = x.val.1 :=
+  (rfl)
+
+theorem Homeomorph.coe_pullbackId_symm_apply [TopologicalSpace Y] (φ : C(X, Y)) (x : X) :
+    ((Homeomorph.pullbackId φ).symm x).val = (x, φ x) := (rfl)
 
 variable {f g} in
 /-- **Embeddings are stable under pullback.** If `f : X → Y` is an embedding and `g : Z → Y` is

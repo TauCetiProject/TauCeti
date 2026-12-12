@@ -9,7 +9,8 @@ public import TauCeti.Analysis.InnerProductSpace.Symmetric.Signature
 public import TauCeti.Geometry.Manifold.Morse.Hessian
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 public import TauCeti.Geometry.Manifold.VectorField.Chart.Derivative
-import TauCeti.Geometry.Manifold.VectorField.Chart.Riemannian
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Linearization.Inner
+import TauCeti.Geometry.Manifold.VectorField.Chart.Linearization
 
 /-!
 # The chart derivative of a gradient at a critical point
@@ -31,9 +32,12 @@ is `(-1)` to the Morse index of `f` at `x`
 critical point the index of the zero of the gradient field does not depend on the metric.
 
 The identification rests on the product rule at a zero
-`MDifferentiableAt.mvfderiv_inner_bundle_apply_of_eq_zero`: applied to `σ = grad f` and a field
-`τ` with `τ x = w`, the function `g(grad f, τ) = df(τ)` has derivative `g_x (w, D ·)`, while by
-definition of the critical Hessian it has derivative `Hess f x (·, w)` at the critical point `x`.
+`MDifferentiableAt.mvfderiv_inner_bundle_apply_of_eq_zero`, in which the linearization of the
+vector field `grad f` is its chart derivative
+(`TauCeti.sectionLinearization_apply_eq_vectorFieldChartDerivative`): applied to `σ = grad f` and
+a field `τ` with `τ x = w`, the function `g(grad f, τ) = df(τ)` has derivative `g_x (w, D ·)`,
+while by definition of the critical Hessian it has derivative `Hess f x (·, w)` at the critical
+point `x`.
 
 ## Main results
 
@@ -88,8 +92,11 @@ theorem inner_vectorFieldChartDerivative_mgradient
   have hH := criticalHessian_apply_eq_mvfderiv hf hcrit hY v
   have hpair : (fun y ↦ mvfderiv I f y (Y y)) = fun y ↦ inner ℝ (Manifold.mgradient I f y) (Y y) :=
     funext fun y ↦ (Manifold.inner_mgradient _).symm
-  rw [hpair, hgrad.mvfderiv_inner_bundle_apply_of_eq_zero
-    (Manifold.mgradient_eq_zero_iff.mpr hcrit) hY.continuousAt v] at hH
+  -- The bundle argument of the product rule is not inferred through `TangentSpace`.
+  have hprod := (MDifferentiableAt.mvfderiv_inner_bundle_apply_of_eq_zero (F := E)
+    (V := fun x : M ↦ TangentSpace I x) (σ := Manifold.mgradient I f) (τ := Y) (x := x)) hgrad
+    (Manifold.mgradient_eq_zero_iff.mpr hcrit) hY.continuousAt v
+  rw [hpair, hprod, sectionLinearization_apply_eq_vectorFieldChartDerivative] at hH
   simpa only [Y, FiberBundle.extend_apply_self] using hH.symm
 
 /-- At a critical point of a `C²` function with differentiable gradient, the chart derivative `D`

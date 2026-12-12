@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.TensorProduct.Quotient
-public import TauCeti.Algebra.Module.Submodule.LinearMap
+public import TauCeti.Algebra.Module.Submodule.LinearMap.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Kernel
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 public import TauCeti.LinearAlgebra.TensorProduct.Torsion
@@ -26,7 +26,8 @@ A two-sided ideal with flat quotient is recovered by contracting its scalar exte
 injective scalar map (`Ideal.comap_map_includeRight_of_flat_quotient_of_injective`). In particular,
 a flat closed subscheme over a domain is the schematic closure of its generic fibre.
 Contraction of a two-sided ideal to the coefficients commutes with flat scalar extension
-(`Ideal.map_comap_algebraMap_eq_of_flat`).
+(`Ideal.map_comap_algebraMap_eq_of_flat`). The base change of a nilpotent ideal to a commutative
+algebra consists of nilpotent elements (`Ideal.isNilpotent_of_mem_baseChange`).
 The extension of a module annihilator is contained in its annihilator after arbitrary
 scalar extension, without a flatness hypothesis. The coefficient algebra `S` need not be
 commutative; extended ideals are left ideals.
@@ -115,10 +116,10 @@ theorem comap_map_includeRight_of_flat_quotient_of_injective {R A B : Type*} [Co
     [Ring A] [Ring B] [Algebra R A] [Algebra R B] (I : Ideal B) [I.IsTwoSided]
     [Module.Flat R (B ⧸ I)] (h : Function.Injective (algebraMap R A)) :
     (I.map (Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B)).comap
-      (Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B) = I := by
+      ((Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B) : B →+* A ⊗[R] B) = I := by
   have hker := Algebra.TensorProduct.lTensor_ker (A := A) (Ideal.Quotient.mkₐ R I)
     (Ideal.Quotient.mkₐ_surjective R I)
-  rw [← RingHom.ker_coe_toRingHom (Ideal.Quotient.mkₐ R I), Ideal.Quotient.mkₐ_ker] at hker
+  rw [Ideal.Quotient.mkₐ_ker] at hker
   refine le_antisymm ?_ Ideal.le_comap_map
   intro b hb
   have hb' : Algebra.TensorProduct.map (AlgHom.id R A) (Ideal.Quotient.mkₐ R I)
@@ -129,6 +130,16 @@ theorem comap_map_includeRight_of_flat_quotient_of_injective {R A B : Type*} [Co
     simpa only [Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.map_tmul,
       AlgHom.id_apply, Ideal.Quotient.mkₐ_eq_mk, TensorProduct.tmul_zero] using hb'
   exact Ideal.Quotient.eq_zero_iff_mem.mp hzero
+
+/-- For a nilpotent ideal `I` of an `R`-algebra `A` and a commutative `R`-algebra `S`, every element
+of the base change `S ⊗[R] I` is nilpotent. -/
+theorem isNilpotent_of_mem_baseChange {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (S : Type*) [CommSemiring S] [Algebra R S] {I : Ideal A} (hI : IsNilpotent I)
+    {x : S ⊗[R] A} (hx : x ∈ (I.restrictScalars R).baseChange S) : IsNilpotent x := by
+  obtain ⟨n, hn⟩ := hI
+  have hx' := Submodule.pow_mem_pow _ hx (n + 1)
+  rw [← Submodule.baseChange_pow, ← Submodule.restrictScalars_pow n.succ_ne_zero] at hx'
+  exact ⟨n + 1, by simpa [Submodule.pow_succ, hn] using hx'⟩
 
 end Ideal
 
@@ -156,20 +167,22 @@ contracted along the left tensor inclusion. -/
 theorem map_comap_algebraMap_eq_of_flat [Module.Flat R S] (I : Ideal T) [I.IsTwoSided] :
     (I.comap (algebraMap R T)).map (algebraMap R S) =
       (I.map (Algebra.TensorProduct.includeRight : T →ₐ[R] S ⊗[R] T)).comap
-        (Algebra.TensorProduct.includeLeft : S →ₐ[R] S ⊗[R] T) := by
+        ((Algebra.TensorProduct.includeLeft : S →ₐ[R] S ⊗[R] T) : S →+* S ⊗[R] T) := by
   let f := (Algebra.ofId R (T ⧸ I)).toLinearMap
   have hf : LinearMap.ker f = I.comap (algebraMap R T) := by
     ext r
     rw [LinearMap.mem_ker, Ideal.mem_comap]
     exact Ideal.Quotient.eq_zero_iff_mem
   let q := Ideal.Quotient.mkₐ R I
-  have hq : RingHom.ker (Algebra.TensorProduct.map (AlgHom.id R S) q) =
-      I.map (Algebra.TensorProduct.includeRight : T →ₐ[R] S ⊗[R] T) := by
-    simpa only [q, AlgHom.ker_coe, Ideal.Quotient.mkₐ_ker] using
-      Algebra.TensorProduct.lTensor_ker (A := S) q (Ideal.Quotient.mkₐ_surjective R I)
+  have hq : RingHom.ker
+      (Algebra.TensorProduct.map (AlgHom.id R S) q : S ⊗[R] T →+* S ⊗[R] (T ⧸ I)) =
+      I.map ((Algebra.TensorProduct.includeRight : T →ₐ[R] S ⊗[R] T) : T →+* S ⊗[R] T) := by
+    have h := Algebra.TensorProduct.lTensor_ker (A := S) q (Ideal.Quotient.mkₐ_surjective R I)
+    rw [Ideal.Quotient.mkₐ_ker] at h
+    exact h
   ext s
   simp only [← hf, LinearMap.mem_map_ker_iff_of_flat, Ideal.mem_comap, ← hq,
-    RingHom.mem_ker, LinearMap.baseChange_tmul,
+    RingHom.mem_ker, RingHom.coe_coe, LinearMap.baseChange_tmul,
     Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
     f, AlgHom.toLinearMap_apply, map_one]
 

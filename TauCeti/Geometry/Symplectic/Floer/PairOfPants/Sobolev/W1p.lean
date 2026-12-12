@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Conformal.W1p
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
+public import TauCeti.Analysis.Sobolev.Conformal.BandChart.W1p
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Normed.Group.NearbyNorm
 
@@ -33,6 +33,18 @@ for `2 < p < ∞`, and the value of each of its elements has the continuous repr
 the quasilinear section `TauCeti.quasilinearSection` describes the Floer operator near a map of the
 pair of pants.
 
+Sections of the cylinder are moved into `W^{1,p}_0` of the pair of pants along the end charts
+(`TauCeti.Floer.positiveEndBandChart`) by the `W^{1,p}` transfer
+(`TauCeti.ConformalBandChart.transferW1p`). Read in an end chart, the conformal factor `r √ρ` of
+the cylindrical metric is at least `2π`
+(`TauCeti.Floer.two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight`), so for
+`p ≥ 2` the `W^{1,p}` jet coefficient of the transfer is at most the jet coefficient of the
+`W^{1,2}` transfer (`TauCeti.Floer.norm_areaTransferCoeff_positiveEndBandChart_le`). With the end
+cutoff at the height `1` this gives the **far-end transfer on `W^{1,p}`**
+(`TauCeti.Floer.farEndTransferW1p`), for `2 ≤ p < ∞`, bounded by any bound of the jet coefficient of
+the `W^{1,2}` far-end transfer `TauCeti.Floer.farEndTransfer`, independently of `p`
+(`TauCeti.Floer.norm_farEndTransferW1p_apply_le`).
+
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., Appendix B.1,
@@ -43,7 +55,7 @@ pair of pants.
 public section
 
 open Metric Set MeasureTheory TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
-open scoped ENNReal
+open scoped ENNReal Real
 
 namespace TauCeti.Floer
 
@@ -88,5 +100,83 @@ theorem hasBoundedGeometry_cylindricalWeight :
       sub_ne_zero.1 (norm_pos_iff.1 hp₁)⟩, ?_, ?_⟩ <;>
     · simp only [cylindricalWeight_apply, Complex.normSq_eq_norm_sq]
       linarith
+
+/-! ### The far-end transfer on `W^{1,p}` -/
+
+section FarEndTransferW1p
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {p : ℝ≥0∞}
+
+/-- For `p ≥ 2`, the `W^{1,p}` jet coefficient of the transfer along an end chart of the pair of
+pants is at most the jet coefficient of the transfer, since the conformal factor of the cylindrical
+metric read in the chart is at least `2π`. -/
+theorem norm_areaTransferCoeff_positiveEndBandChart_le (q : Puncture) (hp : 2 ≤ p)
+    (β : ℝ × ℝ → ℝ) (ζ : ℝ × ℝ) :
+    ‖(positiveEndBandChart q).areaTransferCoeff (V := V) p cylindricalWeight β ζ‖ ≤
+      ‖(positiveEndBandChart q).transferCoeff (V := V) cylindricalWeight β ζ‖ := by
+  simpa using (positiveEndBandChart q).norm_areaTransferCoeff_le_mul_norm_transferCoeff hp β
+    one_pos ((by linarith [Real.two_le_pi] : (1 : ℝ) ≤ 2 * π).trans
+      (two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ))
+
+/-- For `p ≥ 2`, the `W^{1,p}` jet coefficient of the transfer with the end cutoff at a height
+`T ≥ 1` is essentially bounded. -/
+theorem memLp_areaTransferCoeff_endCutoff (q : Puncture) (hp : 2 ≤ p) {T : ℝ} (hT : 1 ≤ T) :
+    MemLp ((positiveEndBandChart q).areaTransferCoeff (V := V) p cylindricalWeight
+      (endCutoff q T)) ∞ StripSobolev.stripMeasure :=
+  (positiveEndBandChart q).memLp_areaTransferCoeff_of_le isWeight_cylindricalWeight hp
+    (memLp_transferCoeff_endCutoff q hT) (by positivity : (0 : ℝ) < 2 * π)
+    (ae_of_all _ (two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q))
+
+/-- Beyond the height `T + 1` of the end chart of `q`, the `W^{1,p}` jet coefficient of the
+transfer with the end cutoff at the height `T` is that of the cutoff `1`. -/
+theorem areaTransferCoeff_endCutoff_of_add_one_le {q : Puncture} {T : ℝ} {ζ : ℝ × ℝ}
+    (hζ : T + 1 ≤ ζ.1) :
+    (positiveEndBandChart q).areaTransferCoeff (V := V) p cylindricalWeight (endCutoff q T) ζ =
+      (positiveEndBandChart q).areaTransferCoeff p cylindricalWeight (fun _ ↦ 1) ζ := by
+  rw [ConformalBandChart.areaTransferCoeff_def, ConformalBandChart.areaTransferCoeff_def,
+    transferCoeff_endCutoff_of_add_one_le hζ]
+
+variable [Fact (1 ≤ p)]
+
+/-- **The far-end transfer on `W^{1,p}`.** For `2 ≤ p < ∞`, the `W^{1,p}` transfer along the end
+chart of `q` with the end cutoff at the height `1`, which vanishes below the height `0` of the end
+chart and is `1` beyond the height `2`, as a bounded operator from `W^{1,p}` of the cylinder to
+`W^{1,p}_0(S)` for the cylindrical metric. -/
+noncomputable def farEndTransferW1p (q : Puncture) (hp : 2 ≤ p) (hpt : p ≠ ∞) :
+    CylinderSobolev.W1p V p →L[ℝ]
+      ConformalSobolev.W1p V thricePuncturedSphereReal cylindricalWeight p :=
+  (positiveEndBandChart q).transferW1p isWeight_cylindricalWeight hpt
+    (fun _ hF hFp _ hz ↦ positiveEndBandChart_bandCoord q ▸
+      contDiffAt_comp_endBandCoord q hF hFp (ne_positiveEndBandChart_center_iff.1 hz))
+    (contDiff_endCutoff q 1)
+    (fun _ hz hc ↦ mem_thricePuncturedSphereReal_of_mem_tsupport_endCutoff q le_rfl hz
+      (ne_positiveEndBandChart_center_iff.1 hc))
+    (memLp_areaTransferCoeff_endCutoff q hp le_rfl)
+
+/-- As an `Lᵖ` jet, the far-end transfer on `W^{1,p}` is the `W^{1,p}` transfer with the end
+cutoff at the height `1`. -/
+@[simp]
+theorem coe_farEndTransferW1p (q : Puncture) (hp : 2 ≤ p) (hpt : p ≠ ∞)
+    (x : CylinderSobolev.W1p V p) :
+    (farEndTransferW1p q hp hpt x : Lp (V × V × V) p
+        (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight)) =
+      (positiveEndBandChart q).areaTransfer isWeight_cylindricalWeight hpt (endCutoff q 1)
+        (x : Lp (V × V × V) p StripSobolev.stripMeasure) :=
+  ConformalBandChart.coe_transferW1p _ _ _ _ _ _ _ x
+
+/-- The far-end transfer on `W^{1,p}`, `2 ≤ p < ∞`, is bounded by any bound of the jet coefficient
+of the `W^{1,2}` far-end transfer, independently of `p`. -/
+theorem norm_farEndTransferW1p_apply_le {q : Puncture} (hp : 2 ≤ p) (hpt : p ≠ ∞) {τ : ℝ}
+    (hτ : ∀ ζ,
+      ‖(positiveEndBandChart q).transferCoeff (V := V) cylindricalWeight (endCutoff q 1) ζ‖ ≤ τ)
+    (x : CylinderSobolev.W1p V p) :
+    ‖farEndTransferW1p q hp hpt x‖ ≤ τ * ‖x‖ := by
+  rw [← Submodule.norm_coe (farEndTransferW1p q hp hpt x), ← Submodule.norm_coe x,
+    coe_farEndTransferW1p]
+  exact (positiveEndBandChart q).norm_areaTransfer_apply_le isWeight_cylindricalWeight hpt
+    (memLp_areaTransferCoeff_endCutoff q hp le_rfl)
+    (ae_of_all _ fun ζ ↦ (norm_areaTransferCoeff_positiveEndBandChart_le q hp _ ζ).trans (hτ ζ)) _
+
+end FarEndTransferW1p
 
 end TauCeti.Floer

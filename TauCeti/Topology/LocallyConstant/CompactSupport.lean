@@ -55,6 +55,8 @@ are treated in `TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport`.
 
 * `LocallyConstant.exists_pairwiseDisjoint_sum_indicator`: a test function is a finite sum of
   indicators of pairwise disjoint compact open sets.
+* `LocallyConstant.exists_pairwiseDisjoint_compactOpens_cover`: a test function takes the value
+  `m` on the compact open set `K m`, for finitely many pairwise disjoint `K m` covering its support.
 * `LocallyConstant.exists_eq_sum_compactOpenIndicator`: in a Hausdorff space, a test function is a
   finite sum of indicators `1_K • m` of compact open sets.
 * `LocallyConstant.compactlySupported_eq_span`: in a Hausdorff space, `C_c^∞(X, M)` is spanned by
@@ -234,8 +236,8 @@ theorem eq_sum_indicator_fiberClopens_of_finite_range [AddCommMonoid M]
     (f : LocallyConstant X M) (hr : (range f).Finite) :
     f = ∑ m ∈ hr.toFinset.erase 0, (const X m).indicator (f.fiberClopens m).isClopen := by
   ext x
-  conv_rhs => rw [← evalAddMonoidHom_apply x, map_sum]
-  simp only [evalAddMonoidHom_apply]
+  conv_rhs => rw [← FunLike.evalAddMonoidHom_apply (LocallyConstant X M) x, map_sum]
+  simp only [FunLike.evalAddMonoidHom_apply]
   by_cases hx : f x = 0
   · rw [hx]
     symm
@@ -362,11 +364,38 @@ theorem exists_pairwiseDisjoint_sum_indicator {f : LocallyConstant X M}
   refine ⟨hr.toFinset.erase 0, K, Finset.notMem_erase 0 _, hK,
     f.isLocallyConstant.pairwiseDisjoint_fiberCompactOpens hf.isCompact hf0 _, funext fun x => ?_⟩
   rw [Finset.sum_apply]
-  have hsum := congrArg (evalAddMonoidHom x) (f.eq_sum_indicator_fiberClopens_of_finite_range hr)
+  have hsum := congrArg (FunLike.evalAddMonoidHom (LocallyConstant X M) x)
+    (f.eq_sum_indicator_fiberClopens_of_finite_range hr)
   rw [map_sum] at hsum
-  simp only [evalAddMonoidHom_apply] at hsum
+  simp only [FunLike.evalAddMonoidHom_apply] at hsum
   refine hsum.trans (Finset.sum_congr rfl fun m hm => ?_)
   rw [indicator_apply, coe_fiberClopens, hK m hm, coe_const, ← Function.const_def]
+
+/-- The nonzero fibres in an expansion `f = ∑ 1_{K m} • m` of a locally constant function are
+adapted to `f`: `f` takes the value `m` on `K m`, and every point where `f` is nonzero lies in some
+`K m`. -/
+private theorem adapted_of_sum_indicator {f : LocallyConstant X M} {s : Finset M}
+    {K : M → CompactOpens X} (hfib : ∀ m ∈ s, (K m : Set X) = f ⁻¹' {m})
+    (hsum : ⇑f = ∑ m ∈ s, (K m : Set X).indicator fun _ ↦ m) :
+    (∀ m ∈ s, ∀ x ∈ K m, f x = m) ∧ ∀ x, f x ≠ 0 → ∃ m ∈ s, x ∈ K m := by
+  refine ⟨fun m hm x hx ↦ ?_, fun x hx ↦ ?_⟩
+  · rwa [← SetLike.mem_coe, hfib m hm] at hx
+  · -- A point outside every fibre contributes nothing to the expansion of `f`.
+    by_contra! h
+    refine hx ?_
+    rw [hsum, Finset.sum_apply]
+    exact Finset.sum_eq_zero fun m hm ↦ Set.indicator_of_notMem (h m hm) _
+
+/-- **Disjoint compact-open cover by fibres.** A locally constant function `f` with compact support
+has finitely many pairwise disjoint compact open sets `K m`, its nonzero fibres, such that `f` takes
+the value `m` on `K m` and every point where `f` is nonzero lies in some `K m`. -/
+theorem exists_pairwiseDisjoint_compactOpens_cover {f : LocallyConstant X M}
+    (hf : HasCompactSupport f) :
+    ∃ (s : Finset M) (K : M → CompactOpens X),
+      (s : Set M).PairwiseDisjoint (fun m ↦ (K m : Set X)) ∧ (∀ m ∈ s, ∀ x ∈ K m, f x = m) ∧
+      ∀ x, f x ≠ 0 → ∃ m ∈ s, x ∈ K m := by
+  obtain ⟨s, K, -, hfib, hd, hsum⟩ := exists_pairwiseDisjoint_sum_indicator hf
+  exact ⟨s, K, hd, adapted_of_sum_indicator hfib hsum⟩
 
 /-- **Compact-open expansion.** In a Hausdorff space, a locally constant function `f` with
 compact support is a finite sum `∑ m ∈ s, 1_{K m} • m` of indicators of compact open sets. -/
@@ -376,8 +405,8 @@ theorem exists_eq_sum_compactOpenIndicator [T2Space X] {f : LocallyConstant X M}
   obtain ⟨s, K, -, -, -, hfs⟩ := exists_pairwiseDisjoint_sum_indicator hf
   refine ⟨s, K, coe_injective ?_⟩
   simp_rw [hfs, ← coe_compactOpenIndicator]
-  -- `coeFnAddMonoidHom` is the coercion to functions, as an additive monoid hom.
-  exact (map_sum (coeFnAddMonoidHom (X := X) (Y := M))
+  -- `coeAddMonoidHom` is the coercion to functions, as an additive monoid hom.
+  exact (map_sum (FunLike.coeAddMonoidHom (LocallyConstant X M) X fun _ => M)
     (fun m => compactOpenIndicator (K m) m) s).symm
 
 /-- In a Hausdorff space, `C_c^∞(X, M)` is spanned by the indicators `1_K • m` of compact open

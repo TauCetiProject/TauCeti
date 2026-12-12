@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.End.JordanChain.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.LinearAlgebra.End.Prod
 
 /-!
 # The monodromy filtration of a nilpotent endomorphism
@@ -39,6 +40,8 @@ quotients: for each `r ≥ 0`, `N ^ r (F (c + r)) ⊔ F (c - r - 1) = F (c - r)`
 * `Module.End.IsMonodromyFiltration.unique`: over any semiring, such a filtration is unique.
 * `Module.End.IsMonodromyFiltration.isNilpotent`: an endomorphism with a monodromy filtration is
   nilpotent.
+* `Module.End.monodromyFiltration_prodMap`: the monodromy filtration of a product of
+  endomorphisms is the product of their monodromy filtrations.
 * `Module.End.map_pow_monodromyFiltration_sup`: the powers of `N` are surjective on the graded
   pieces of the kernel-image filtration, for any endomorphism of any module.
 * `Module.End.JordanChainBasis.monodromyFiltration_eq_span`: in a Jordan-chain basis, the
@@ -197,6 +200,32 @@ theorem monodromyFiltration_zero_eq_bot_of_neg {a : ℤ} (ha : a < 0) :
 theorem monodromyFiltration_zero_eq_top_of_nonneg {a : ℤ} (ha : 0 ≤ a) :
     (0 : Module.End R V).monodromyFiltration a = ⊤ :=
   monodromyFiltration_eq_top_of_le _ (d := 0) (by simp) (by omega)
+
+/-- The monodromy filtration of a componentwise product of endomorphisms is the product of the
+monodromy filtrations of the factors. -/
+theorem monodromyFiltration_prodMap [AddCommMonoid W] [Module R W] (N' : Module.End R W)
+    (a : ℤ) :
+    monodromyFiltration (N.prodMap N') a =
+      (N.monodromyFiltration a).prod (N'.monodromyFiltration a) := by
+  have hterm (i j : ℕ) :
+      LinearMap.ker ((N.prodMap N') ^ (i + 1)) ⊓ LinearMap.range ((N.prodMap N') ^ j) =
+        (LinearMap.ker (N ^ (i + 1)) ⊓ LinearMap.range (N ^ j)).prod
+          (LinearMap.ker (N' ^ (i + 1)) ⊓ LinearMap.range (N' ^ j)) := by
+    rw [Module.End.prodMap_pow, Module.End.prodMap_pow, LinearMap.ker_prodMap,
+      LinearMap.range_prodMap, prod_inf_prod]
+  refine le_antisymm ((monodromyFiltration_le_iff _).2 fun i j h ↦ ?_)
+    ((prod_le_iff _ _ _).2 ⟨?_, ?_⟩)
+  · rw [hterm]
+    exact prod_mono (N.ker_pow_inf_range_pow_le_monodromyFiltration_of_eq h)
+      (N'.ker_pow_inf_range_pow_le_monodromyFiltration_of_eq h)
+  all_goals
+    refine map_le_iff_le_comap.2 ((monodromyFiltration_le_iff _).2 fun i j h ↦ map_le_iff_le_comap.1
+      (le_trans ?_ (ker_pow_inf_range_pow_le_monodromyFiltration_of_eq (N.prodMap N') h)))
+    rw [hterm]
+  · rw [map_inl]
+    exact prod_mono le_rfl bot_le
+  · rw [map_inr]
+    exact prod_mono bot_le le_rfl
 
 /-- The power `N ^ r` maps the step `r` of the monodromy filtration onto the step `-r` modulo the
 step `-r - 1`: the map `gr_r → gr_{-r}` induced by `N ^ r` is surjective. This holds for every

@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
+public import Mathlib.RingTheory.Polynomial.Wronskian
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
 import Mathlib.Algebra.Polynomial.Roots
+import TauCeti.Algebra.DualNumber.Polynomial
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Rodrigues
 import TauCeti.RingTheory.Polynomial.Jacobi.Recurrence
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
+import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 
 /-!
 # The Jacobi polynomials with parameters `0, 0` are the Legendre polynomials
@@ -29,6 +32,9 @@ formula `(d/dx)ⁿ (x² - 1)ⁿ = 2ⁿ n! Pₙ(x)` (`Polynomial.iterate_derivati
 * `Polynomial.shiftedLegendre_succ_succ`: Bonnet's recurrence for the shifted Legendre
   polynomials, `(n + 2) P*ₙ₊₂ = (2n + 3) (1 - 2X) P*ₙ₊₁ - (n + 1) P*ₙ`, from the three-term
   recurrence of the Jacobi polynomials.
+* `TauCeti.shiftedLegendre_christoffelDarboux`: the weighted kernel identity for the shifted
+  Legendre polynomials, evaluated in any commutative ring.
+* `TauCeti.shiftedLegendre_christoffelDarboux_confluent`: the diagonal identity in Wronskian form.
 
 ## References
 
@@ -102,3 +108,71 @@ theorem shiftedLegendre_succ_succ (n : ℕ) :
   linear_combination hJ
 
 end Polynomial
+
+namespace TauCeti
+
+open Polynomial
+
+/-- Bonnet's recurrence for shifted Legendre polynomials evaluated in any ring, not necessarily
+commutative. -/
+theorem shiftedLegendre_eval₂_succ_succ {R : Type*} [Ring R] (n : ℕ) (u : R) :
+    (n + 2 : R) * (shiftedLegendre (n + 2)).eval₂ (Int.castRingHom R) u =
+      (2 * n + 3) * (1 - 2 * u) * (shiftedLegendre (n + 1)).eval₂ (Int.castRingHom R) u -
+        (n + 1) * (shiftedLegendre n).eval₂ (Int.castRingHom R) u := by
+  have h := congrArg (eval₂RingHom' (Int.castRingHom R) u fun a => Int.cast_commute a u)
+    (shiftedLegendre_succ_succ n)
+  simp only [map_mul, map_sub, map_add, map_natCast, map_ofNat, map_one] at h
+  simpa only [eval₂RingHom'_apply, eval₂_X] using h
+
+
+/-- **The Christoffel–Darboux formula** for the shifted Legendre polynomials, evaluated in any
+commutative ring: with `P*ₖ` Mathlib's `shiftedLegendre k`,
+`2 (v − u) ∑_{k ≤ n} (2k + 1) P*ₖ(u) P*ₖ(v) = (n + 1)(P*ₙ₊₁(u) P*ₙ(v) − P*ₙ(u) P*ₙ₊₁(v))`. -/
+theorem shiftedLegendre_christoffelDarboux {R : Type*} [CommRing R] (n : ℕ) (u v : R) :
+    2 * (v - u) * ∑ k ∈ Finset.range (n + 1),
+        (2 * k + 1 : R) * ((shiftedLegendre k).map (Int.castRingHom R)).eval u *
+          ((shiftedLegendre k).map (Int.castRingHom R)).eval v =
+      (n + 1 : R) * (((shiftedLegendre (n + 1)).map (Int.castRingHom R)).eval u *
+          ((shiftedLegendre n).map (Int.castRingHom R)).eval v -
+        ((shiftedLegendre n).map (Int.castRingHom R)).eval u *
+          ((shiftedLegendre (n + 1)).map (Int.castRingHom R)).eval v) := by
+  have bonnet (k : ℕ) (z : R) :
+      ((k : R) + 1) * (shiftedLegendre (k + 1)).eval₂ (Int.castRingHom R) z =
+        ((-2 * (2 * k + 1)) * z + (2 * k + 1)) *
+          (shiftedLegendre k).eval₂ (Int.castRingHom R) z -
+        k * (shiftedLegendre (k - 1)).eval₂ (Int.castRingHom R) z := by
+    cases k with
+    | zero => simp [shiftedLegendre_one]; ring
+    | succ k =>
+      have h := shiftedLegendre_eval₂_succ_succ k z
+      simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one, Nat.add_assoc]
+      linear_combination h
+  have h := christoffelDarboux_of_recurrence
+    (fun k z => (shiftedLegendre k).eval₂ (Int.castRingHom R) z)
+    (fun k => (k : R)) (fun k => 2 * k + 1) (fun k => -2 * (2 * k + 1))
+    (by simp) (by simpa using bonnet) n u v
+  simp only [Nat.cast_add, Nat.cast_one, eval₂_eq_eval_map] at h
+  simp_rw [mul_assoc (-2 : R), ← Finset.mul_sum] at h
+  linear_combination h
+
+/-- **The confluent Christoffel–Darboux formula** for the shifted Legendre polynomials, as an
+identity in `ℤ[X]`: `2 ∑_{k ≤ n} (2k + 1) P*ₖ² = (n + 1) W(P*ₙ₊₁, P*ₙ)`. -/
+theorem shiftedLegendre_christoffelDarboux_confluent (n : ℕ) :
+    2 * ∑ k ∈ Finset.range (n + 1), (2 * k + 1 : ℤ[X]) * shiftedLegendre k ^ 2 =
+      (n + 1 : ℤ[X]) * wronskian (shiftedLegendre (n + 1)) (shiftedLegendre n) := by
+  have h := shiftedLegendre_christoffelDarboux n
+    (TrivSqZeroExt.inl (X : ℤ[X]) : DualNumber ℤ[X])
+    (TrivSqZeroExt.inl X + DualNumber.eps)
+  have heval := DualNumber.aeval_inl_add_eps (R := ℤ) (A := ℤ[X]) X
+  have hinl := aeval_algHom_apply (TrivSqZeroExt.inlAlgHom ℤ ℤ[X] ℤ[X]) X
+  simp only [aeval_X_left, AlgHom.id_apply, aeval_def, RingHom.eq_intCast',
+    TrivSqZeroExt.inlAlgHom_apply] at heval hinl
+  -- Normalize the two ℤ-algebra structures through the unique ring homomorphism from ℤ.
+  simp only [← eval₂_eq_eval_map, heval, hinl] at h
+  have hs := congrArg TrivSqZeroExt.snd h
+  have htwo : (2 : DualNumber ℤ[X]).fst = (2 : ℤ[X]) :=
+    map_ofNat (TrivSqZeroExt.fstHom ℤ ℤ[X] ℤ[X]) 2
+  simpa [DualNumber.snd_mul, TrivSqZeroExt.snd_sum, TrivSqZeroExt.fst_sum, wronskian, pow_two,
+    TrivSqZeroExt.fst_mul, htwo, mul_comm, mul_left_comm, mul_assoc] using hs
+
+end TauCeti

@@ -71,7 +71,9 @@ theorem resolutionFace_heq_unit (n m : ℕ) :
       simp only [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
       rfl
 
-private theorem resolutionDegeneracy_heq_counit (n m : ℕ) :
+/-- A resolution codegeneracy applies the counit between the indicated powers of `f,g`,
+up to the equalities of its free path boundaries. -/
+theorem resolutionDegeneracy_heq_counit (n m : ℕ) :
     ((plusComonad.resolutionDegeneracy (n + m) ⟨m, by omega⟩).app (op (𝟙 plus))).unop ≍
       ((((f ≫ g).loopPow n ≫ f) ◁ counit) ▷ (g ≫ (f ≫ g).loopPow m)) := by
   induction m with

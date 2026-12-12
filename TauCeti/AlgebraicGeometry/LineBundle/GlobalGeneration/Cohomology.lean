@@ -3,12 +3,15 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+/- Copyright (c) 2026 The QPainleve contributors. All rights reserved. -/
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Basic
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 import TauCeti.AlgebraicGeometry.Cohomology.SectionsQuotient.Basic
+import TauCeti.AlgebraicGeometry.IdealSheaf.TensorSequence
 import TauCeti.Topology.Sheaves.Presheaf
 
 /-!
@@ -32,16 +35,24 @@ QPainleve (https://github.com/q-painleve-lean/QPainleve, file
 `QPainleve/AlgebraicGeometry/IdealSheaf/Tensor/GlobalGeneration.lean`, Apache 2.0), which lifts
 sections from the zero scheme of `s` instead.
 
+For an affine closed subscheme `V(I)`, the vanishing of `H¹(X, M ⊗ I)` lets a section
+of a line bundle `M` that generates at a point of `V(I)` lift to a global section on `X`.
+
 ## Main results
 
 * `InvertibleSheaf.isGloballyGenerated_tensorObj_of_subsingleton_cohomology_one`, in the
   namespace `TauCeti.AlgebraicGeometry`: the global generation statement above.
+* `InvertibleSheaf.exists_mem_nonvanishingLocus_of_subsingleton_cohomology_one`:
+  lifting a section that generates at a point of an affine closed subscheme.
 
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Chapter III, §4.
 * [The Stacks Project, Lemma 33.44.14](https://stacks.math.columbia.edu/tag/0B5X), whose proof
   uses the same twisting argument.
+* The affine closed subscheme argument is adapted from
+  [QPainleve's ampleness criterion](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Cohomology/AmpleCriterion.lean)
+  (Apache-2.0), following [The Stacks Project, Tag 0B5P](https://stacks.math.columbia.edu/tag/0B5P).
 -/
 
 public section
@@ -55,6 +66,30 @@ namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 open _root_.AlgebraicGeometry.Scheme.Modules _root_.TauCeti.AlgebraicGeometry.Scheme.Modules
 
 variable {X : Scheme.{u}}
+
+/-- **Sections nonvanishing along an affine closed subscheme.** Let `M` be a line bundle and `I` an
+ideal sheaf cutting out an affine closed subscheme. If `H¹(X, M ⊗ I) = 0`, then every point of
+`V(I)` lies in the nonvanishing locus of a global section of `M`: a section of the restriction
+of `M` to the affine `V(I)` not vanishing there lifts to `X`. -/
+theorem exists_mem_nonvanishingLocus_of_subsingleton_cohomology_one (M : InvertibleSheaf X)
+    (I : X.IdealSheafData) [IsAffine I.subscheme]
+    (hvan : Subsingleton (Cohomology (M.obj ⊗ I.sheaf) 1)) {x : X} (hx : x ∈ I.support) :
+    ∃ z : Γ(M.obj, ⊤), x ∈ M.obj.nonvanishingLocus z := by
+  obtain ⟨y, rfl⟩ : x ∈ Set.range I.subschemeι := by rwa [I.range_subschemeι]
+  -- A section of the restriction of `M` to the affine `V(I)` not vanishing at `y` ...
+  obtain ⟨t, ht⟩ := isGloballyGenerated_iff.mp
+    ((pullback I.subschemeι).obj M).isGloballyGenerated_of_isAffine y
+  rw [← nonvanishingLocus_hom_app (eqToIso (pullback_obj_obj I.subschemeι M))] at ht
+  -- ... is the restriction of a global section `z` of `M`, as `H¹(X, M ⊗ I) = 0`.
+  obtain ⟨z, hz⟩ := I.surjective_pullbackSectionsLE_of_subsingleton_cohomology_one
+    ((toFiniteLocallyFree X).obj M) hvan (eqToHom (pullback_obj_obj I.subschemeι M) |>.app ⊤ t)
+  refine ⟨z, ?_⟩
+  have hy : y ∈ ((Scheme.Modules.pullback I.subschemeι).obj M.obj).nonvanishingLocus
+      (I.subschemeι.pullbackSectionsLE M.obj ⊤ ⊤ I.subschemeι.preimage_top.ge z) := by
+    -- `(toFiniteLocallyFree X).obj M` has underlying sheaf `M.obj` by definition.
+    exact hz ▸ ht
+  rw [Scheme.Hom.nonvanishingLocus_pullbackSectionsLE] at hy
+  exact hy.2
 
 /-- At a zero `x` of `s` in the affine open `U`, a section of `B ⊗ M` over `U` generating at `x`
 is corrected by a section vanishing at `x` so that it extends to a global section. -/

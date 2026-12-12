@@ -45,6 +45,8 @@ at most `|x - Re e| ^ s`.
 
 * `TauCeti.integrableOn_norm_rpow_ball`: integrability on a centred ball, and
   `TauCeti.integrableOn_norm_rpow_ball_iff`: its converse on a nontrivial space.
+* `TauCeti.integrable_norm_rpow_mul_of_support_subset_ball`: the kernel times a bounded cutoff
+  supported in a centred ball is integrable on the whole space.
 * `TauCeti.integral_norm_rpow_ball`: the exact radial integral.
 * `TauCeti.integrableOn_norm_rpow_compl_closedBall_iff`,
   `TauCeti.memLp_norm_rpow_compl_closedBall_iff`: integrability and `Lᵖ` membership outside a
@@ -167,6 +169,15 @@ theorem integrableOn_norm_rpow_ball {s : ℝ} (hs : -(Module.finrank ℝ E : ℝ
   · filter_upwards with x
     rw [neg_neg, one_mul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg x) _)]
   · exact (by fun_prop : Measurable fun x : E => ‖x‖ ^ s).aestronglyMeasurable
+
+/-- When `-dim E < s`, the kernel `x ↦ ‖x‖ ^ s` times an almost everywhere bounded cutoff `c`
+supported in a centred ball is integrable on the whole space. -/
+theorem integrable_norm_rpow_mul_of_support_subset_ball {s : ℝ}
+    (hs : -(Module.finrank ℝ E : ℝ) < s) {R C : ℝ} {c : E → ℝ} (hc : AEStronglyMeasurable c mu)
+    (hcC : ∀ᵐ x ∂mu, ‖c x‖ ≤ C) (hcR : Function.support c ⊆ ball 0 R) :
+    Integrable (fun x : E => ‖x‖ ^ s * c x) mu :=
+  (integrableOn_iff_integrable_of_support_subset ((Function.support_mul_subset_right _ _).trans
+    hcR)).1 ((integrableOn_norm_rpow_ball hs).mul_bdd hc.restrict (ae_restrict_of_ae hcC))
 
 /-- On a nontrivial space, the kernel `x ↦ ‖x‖ ^ s` is integrable on a ball of positive radius
 centred at the origin exactly when `-dim E < s`. -/
@@ -680,7 +691,8 @@ theorem _root_.Bornology.IsBounded.memLp_norm_rpow_restrict {K : Set E}
     MemLp (fun x : E => ‖x‖ ^ s) r (mu.restrict K) := by
   have hm : Measurable fun x : E => ‖x‖ ^ s := by fun_prop
   rcases eq_or_ne r 0 with rfl | hr0
-  · exact memLp_zero_iff_aestronglyMeasurable.2 hm.aestronglyMeasurable
+  · exact memLp_zero_iff.2 ⟨hm.aestronglyMeasurable,
+      (measure_mono (Set.subset_univ _)).trans_lt (by simpa using hK.measure_lt_top)⟩
   obtain ⟨R, hR⟩ := hK.subset_ball 0
   refine MemLp.mono_measure (Measure.restrict_mono hR le_rfl) ?_
   rw [← integrable_norm_rpow_iff hm.aestronglyMeasurable hr0 hr, norm_norm_rpow_rpow]
@@ -714,7 +726,8 @@ theorem _root_.Bornology.IsBounded.memLp_of_ae_norm_le_mul_norm_sub_rpow {F : Ty
   have hm : Measurable fun y : E => C * ‖x - y‖ ^ s := by fun_prop
   refine MemLp.of_le ?_ hf (hle.mono fun y hy => hy.trans (Real.le_norm_self _))
   rcases eq_or_ne r 0 with rfl | hr0
-  · exact memLp_zero_iff_aestronglyMeasurable.2 hm.aestronglyMeasurable
+  · exact memLp_zero_iff.2 ⟨hm.aestronglyMeasurable,
+      (measure_mono (Set.subset_univ _)).trans_lt (by simpa using hK.measure_lt_top)⟩
   rw [← integrable_norm_rpow_iff hm.aestronglyMeasurable hr0 hr]
   refine ((integrableOn_norm_sub_rpow_of_isBounded (mu := mu) hs hK x).const_mul
     (|C| ^ r.toReal)).congr (Filter.Eventually.of_forall fun y => ?_)

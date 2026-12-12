@@ -69,8 +69,9 @@ which is the Euclidean product of the function `f ∘ c_α⁻¹` with the readin
 
 ## Main declarations
 
-* `TauCeti.BundleDistribution.NoOppositeCovectors`: Hörmander's condition on `S` and `T`, stable
-  under swapping the factors and under sums and real multiples of either factor.
+* `TauCeti.BundleDistribution.NoOppositeCovectors`: Hörmander's condition on `S` and `T`, stated
+  for distributional sections of any two bundles, stable under swapping the factors, under
+  shrinking the wave front sets and under sums and real multiples of either factor.
 * `TauCeti.BundleDistribution.noOppositeCovectorsOn_chartReading`: Hörmander's condition, read in
   the preferred charts.
 * `TauCeti.BundleDistribution.product`: the product `S T`.
@@ -82,6 +83,13 @@ which is the Euclidean product of the function `f ∘ c_α⁻¹` with the readin
   `TauCeti.BundleDistribution.product_smul_left`, `TauCeti.BundleDistribution.product_smul_right`:
   bilinearity.
 * `TauCeti.BundleDistribution.product_comm`: commutativity.
+* `TauCeti.BundleDistribution.product_congr`, `TauCeti.BundleDistribution.product_zero_left`,
+  `TauCeti.BundleDistribution.product_sum_left` and their mirrors: the product depends only on the
+  factors, and is additive over finite sums.
+* `TauCeti.BundleDistribution.smulLeftDualCLM_product`,
+  `TauCeti.BundleDistribution.product_smulLeftDualCLM`: multiplying either factor by a smooth
+  function `g` multiplies the product by `g`. In the chart readings this is
+  `Distribution.smulLeftCLMOfContDiffOn_product`.
 * `TauCeti.BundleDistribution.noOppositeCovectors_of_waveFrontSet_eq_empty_left`,
   `TauCeti.BundleDistribution.noOppositeCovectors_ofSection_left` and their mirrors: a distribution
   with empty wave front set, such as a smooth function, can be multiplied with every distribution.
@@ -115,15 +123,27 @@ namespace TauCeti.BundleDistribution
 variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [T2Space M] [IsManifold I ∞ M]
-  {S S' T T' : BundleDistribution I M ℝ (Trivial M ℝ)}
 
 /-! ### Hörmander's condition -/
 
-/-- The scalar distributions `S` and `T` have **no opposite covectors** if no covector `(x, ξ)` of
-the wave front set of `S` has its opposite `(x, -ξ)` in the wave front set of `T`. This is
-Hörmander's condition for the product `S T`, the manifold analogue of
-`Distribution.NoOppositeCovectorsOn` over single points. -/
-def NoOppositeCovectors (S T : BundleDistribution I M ℝ (Trivial M ℝ)) : Prop :=
+section Condition
+
+variable {F F' : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle ∞ F V I]
+  {W : M → Type*} [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
+  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
+  [ContMDiffVectorBundle ∞ F' W I]
+  {S S' : BundleDistribution I M F V} {T T' : BundleDistribution I M F' W}
+
+/-- The distributional sections `S` and `T`, of possibly different bundles, have **no opposite
+covectors** if no covector `(x, ξ)` of the wave front set of `S` has its opposite `(x, -ξ)` in the
+wave front set of `T`. This is Hörmander's condition for the product `S T`, the manifold analogue
+of `Distribution.NoOppositeCovectorsOn` over single points. -/
+def NoOppositeCovectors (S : BundleDistribution I M F V) (T : BundleDistribution I M F' W) :
+    Prop :=
   ∀ x (ξ : TangentSpace I x →L[ℝ] ℝ), TotalSpace.mk x ξ ∈ BundleTest.waveFrontSet I S →
     TotalSpace.mk x (-ξ) ∉ BundleTest.waveFrontSet I T
 
@@ -139,6 +159,14 @@ theorem NoOppositeCovectors.symm (h : NoOppositeCovectors S T) : NoOppositeCovec
 theorem noOppositeCovectors_comm : NoOppositeCovectors S T ↔ NoOppositeCovectors T S :=
   ⟨.symm, .symm⟩
 
+/-- Hörmander's condition persists when the wave front sets shrink. -/
+theorem NoOppositeCovectors.mono {S₁ : BundleDistribution I M F V}
+    {T₁ : BundleDistribution I M F' W} (h : NoOppositeCovectors S T)
+    (hS : BundleTest.waveFrontSet I S₁ ⊆ BundleTest.waveFrontSet I S)
+    (hT : BundleTest.waveFrontSet I T₁ ⊆ BundleTest.waveFrontSet I T) :
+    NoOppositeCovectors S₁ T₁ :=
+  fun x ξ hξ hξ' ↦ h x ξ (hS hξ) (hT hξ')
+
 theorem NoOppositeCovectors.add_left (h : NoOppositeCovectors S T)
     (h' : NoOppositeCovectors S' T) : NoOppositeCovectors (S + S') T :=
   fun x ξ hξ ↦ (BundleTest.waveFrontSet_add_subset S S' hξ).elim (h x ξ) (h' x ξ)
@@ -149,21 +177,52 @@ theorem NoOppositeCovectors.add_right (h : NoOppositeCovectors S T)
 
 theorem NoOppositeCovectors.smul_left (h : NoOppositeCovectors S T) (a : ℝ) :
     NoOppositeCovectors (a • S) T :=
-  fun x ξ hξ ↦ h x ξ (BundleTest.waveFrontSet_smul_subset a S hξ)
+  h.mono (BundleTest.waveFrontSet_smul_subset a S) subset_rfl
 
 theorem NoOppositeCovectors.smul_right (h : NoOppositeCovectors S T) (a : ℝ) :
     NoOppositeCovectors S (a • T) :=
   (h.symm.smul_left a).symm
 
-/-- A scalar distribution with empty wave front set has no opposite covectors with any other. -/
+/-- A distributional section with empty wave front set has no opposite covectors with any other. -/
 theorem noOppositeCovectors_of_waveFrontSet_eq_empty_left (hS : BundleTest.waveFrontSet I S = ∅)
-    (T : BundleDistribution I M ℝ (Trivial M ℝ)) : NoOppositeCovectors S T :=
+    (T : BundleDistribution I M F' W) : NoOppositeCovectors S T :=
   fun _ _ hξ ↦ by simp [hS] at hξ
 
-/-- No scalar distribution has opposite covectors with one whose wave front set is empty. -/
+/-- No distributional section has opposite covectors with one whose wave front set is empty. -/
 theorem noOppositeCovectors_of_waveFrontSet_eq_empty_right (hT : BundleTest.waveFrontSet I T = ∅)
-    (S : BundleDistribution I M ℝ (Trivial M ℝ)) : NoOppositeCovectors S T :=
+    (S : BundleDistribution I M F V) : NoOppositeCovectors S T :=
   (noOppositeCovectors_of_waveFrontSet_eq_empty_left hT S).symm
+
+variable [I.Boundaryless]
+
+/-- Hörmander's condition passes to finite sums in the first factor. -/
+theorem NoOppositeCovectors.sum_left {ι : Type*} (s : Finset ι)
+    {S : ι → BundleDistribution I M F V} (h : ∀ i, NoOppositeCovectors (S i) T) :
+    NoOppositeCovectors (∑ i ∈ s, S i) T :=
+  fun x ξ hξ ↦ by
+    obtain ⟨i, -, hi⟩ := mem_iUnion₂.1 (BundleTest.waveFrontSet_sum_subset s S hξ)
+    exact h i x ξ hi
+
+/-- Hörmander's condition passes to finite sums in the second factor. -/
+theorem NoOppositeCovectors.sum_right {ι : Type*} (s : Finset ι)
+    {T : ι → BundleDistribution I M F' W} (h : ∀ i, NoOppositeCovectors S (T i)) :
+    NoOppositeCovectors S (∑ i ∈ s, T i) :=
+  (NoOppositeCovectors.sum_left s fun i ↦ (h i).symm).symm
+
+/-- Multiplying the first factor by a smooth function keeps Hörmander's condition, since
+`WF(g S) ⊆ WF(S)`. -/
+theorem NoOppositeCovectors.smulLeftDualCLM_left (h : NoOppositeCovectors S T)
+    (g : C^∞⟮I, M; ℝ⟯) : NoOppositeCovectors (BundleTest.smulLeftDualCLM g S) T :=
+  h.mono (fun _ hp ↦ (BundleTest.waveFrontSet_smulLeftDualCLM_subset g S hp).1) subset_rfl
+
+/-- Multiplying the second factor by a smooth function keeps Hörmander's condition. -/
+theorem NoOppositeCovectors.smulLeftDualCLM_right (h : NoOppositeCovectors S T)
+    (g : C^∞⟮I, M; ℝ⟯) : NoOppositeCovectors S (BundleTest.smulLeftDualCLM g T) :=
+  (h.symm.smulLeftDualCLM_left g).symm
+
+end Condition
+
+variable {S S' T T' : BundleDistribution I M ℝ (Trivial M ℝ)}
 
 variable [I.Boundaryless]
 
@@ -279,6 +338,14 @@ section Algebra
 
 variable [MeasurableSpace E] [BorelSpace E]
 
+/-- The product only depends on its factors, not on the proof of Hörmander's condition: equal
+factors have equal products. -/
+theorem product_congr {S₁ T₁ : BundleDistribution I M ℝ (Trivial M ℝ)} (hS : S = S₁)
+    (hT : T = T₁) (h : NoOppositeCovectors S T) :
+    S.product T h = S₁.product T₁ (hS ▸ hT ▸ h) := by
+  subst hS hT
+  rfl
+
 /-- The product is additive in the first factor. -/
 theorem product_add_left (h : NoOppositeCovectors S T) (h' : NoOppositeCovectors S' T) :
     (S + S').product T (h.add_left h') = S.product T h + S'.product T h' := by
@@ -323,10 +390,62 @@ theorem product_smul_right (a : ℝ) (h : NoOppositeCovectors S T) :
   congr 2
   exact (chartReading_smul a T α).symm
 
+/-- The product with zero on the left vanishes. -/
+@[simp]
+theorem product_zero_left (h : NoOppositeCovectors 0 T) : product 0 T h = 0 := by
+  simpa using product_smul_left 0 h
+
+/-- The product with zero on the right vanishes. -/
+@[simp]
+theorem product_zero_right (h : NoOppositeCovectors S 0) : S.product 0 h = 0 := by
+  simpa using product_smul_right 0 h
+
+/-- The product is additive over finite sums in the first factor. -/
+theorem product_sum_left {ι : Type*} (s : Finset ι) (S : ι → BundleDistribution I M ℝ (Trivial M ℝ))
+    (h : ∀ i, NoOppositeCovectors (S i) T) :
+    (∑ i ∈ s, S i).product T (NoOppositeCovectors.sum_left s h) =
+      ∑ i ∈ s, (S i).product T (h i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    simp only [Finset.sum_insert ha]
+    rw [product_add_left (h a) (NoOppositeCovectors.sum_left s h), ih]
+
+/-- The product is additive over finite sums in the second factor. -/
+theorem product_sum_right {ι : Type*} (s : Finset ι)
+    (T : ι → BundleDistribution I M ℝ (Trivial M ℝ)) (h : ∀ i, NoOppositeCovectors S (T i)) :
+    S.product (∑ i ∈ s, T i) (NoOppositeCovectors.sum_right s h) =
+      ∑ i ∈ s, S.product (T i) (h i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    simp only [Finset.sum_insert ha]
+    rw [product_add_right (h a) (NoOppositeCovectors.sum_right s h), ih]
+
 /-- **The product is commutative.** -/
 theorem product_comm (h : NoOppositeCovectors S T) : T.product S h.symm = S.product T h := by
   refine (eq_product_iff _).2 fun α ↦ ?_
   rw [chartReading_product, Distribution.product_comm]
+
+/-- **The product with a smooth multiple, on the left.** Multiplying the first factor by a smooth
+function `g` multiplies the product by `g`: `(g S) T = g (S T)`. -/
+theorem smulLeftDualCLM_product (g : C^∞⟮I, M; ℝ⟯) (h : NoOppositeCovectors S T) :
+    product (BundleTest.smulLeftDualCLM g S) T (h.smulLeftDualCLM_left g) =
+      BundleTest.smulLeftDualCLM g (S.product T h) := by
+  refine ((eq_product_iff _).2 fun α ↦ ?_).symm
+  rw [chartReading_smulLeftDualCLM, chartReading_product, map_smul,
+    ← Distribution.smulLeftCLMOfContDiffOn_product]
+  congr 2
+  exact (chartReading_smulLeftDualCLM g S α).symm
+
+/-- **The product with a smooth multiple, on the right.** Multiplying the second factor by a smooth
+function `g` multiplies the product by `g`: `S (g T) = g (S T)`. -/
+theorem product_smulLeftDualCLM (g : C^∞⟮I, M; ℝ⟯) (h : NoOppositeCovectors S T) :
+    S.product (BundleTest.smulLeftDualCLM g T) (h.smulLeftDualCLM_right g) =
+      BundleTest.smulLeftDualCLM g (S.product T h) := by
+  rw [← product_comm, smulLeftDualCLM_product g h.symm, product_comm]
 
 end Algebra
 

@@ -74,7 +74,7 @@ def action (φ : F ≃ₜ F) : AddAction ℤ (F × ℝ) where
     change vadd φ (m + n) p = vadd φ m (vadd φ n p)
     dsimp [vadd]
     apply Prod.ext
-    · rw [zpow_add, Homeomorph.mul_apply]
+    · exact Homeomorph.zpow_add_apply φ m n p.1
     · push_cast
       ring_nf
 

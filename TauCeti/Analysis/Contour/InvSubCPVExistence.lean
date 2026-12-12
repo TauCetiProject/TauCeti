@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Contour.PwC1ImmersionOn
 import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Calculus.OneSidedDerivLimit
 import TauCeti.Analysis.Contour.Chord.QuotientAsymptotics
+import TauCeti.Analysis.Contour.ConditionDischarge
 import TauCeti.Analysis.Contour.Crossing.Finiteness
 import TauCeti.Analysis.Contour.Crossing.PVAggregation
 import TauCeti.Analysis.Contour.Crossing.Windows
@@ -158,6 +159,17 @@ theorem IsPwC1ImmersionOn.cauchyPVExistsAt_inv_sub {γ : ℝ → ℂ} {a b : ℝ
       (by linarith [(h_endpts t₀ ht₀).2])⟩)
     (exists_complement_windows_dist_lower_bound hγ_cont h_complete (fun _ => ρ)
       fun t _ => hρ_pos)
+
+/-- Along a **closed** piecewise-`C¹` immersion whose basepoint is not `s`, in either orientation
+of `[a, b]`, the single-point Cauchy principal value of `t ↦ (γ t - s)⁻¹ * deriv γ t` at `s`
+exists: every crossing of `s` is interior. -/
+theorem IsPwC1ImmersionOn.cauchyPVExistsAt_inv_sub_of_closed {γ : ℝ → ℂ} {a b : ℝ} {s : ℂ}
+    (h_imm : IsPwC1ImmersionOn γ a b) (hclosed : γ a = γ b) (hs : γ a ≠ s) :
+    CauchyPVExistsAt γ a b (fun z => (z - s)⁻¹) s := by
+  rcases le_total a b with hab | hba
+  · exact h_imm.cauchyPVExistsAt_inv_sub hab (mem_Ioo_of_closed_of_ne hclosed hs)
+  · exact (h_imm.symm.cauchyPVExistsAt_inv_sub hba
+      (mem_Ioo_of_closed_of_ne hclosed.symm (hclosed ▸ hs))).symm
 
 end TauCeti.Contour
 

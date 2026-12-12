@@ -34,8 +34,12 @@ ideles of a finite Galois subextension are recovered as the fixed points of its 
 
 * `TauCeti.GlobalNumberFields.adeleBaseChangeAlgEquiv_lTensor`: base change `𝔸_K ⊗[K] L ≃ 𝔸_L`
   intertwines `id ⊗ σ` with the action of `σ ∈ Aut(L/K)` on `𝔸_L`.
+* `TauCeti.GlobalNumberFields.adeleBaseChangeAlgEquiv_ofCommRight_map`: the same for
+  `L ⊗[K] 𝔸_K ≃ 𝔸_L` and `σ ⊗ id`.
 * `TauCeti.GlobalNumberFields.adeleExtension_injective`: the extension map of adeles is
   injective.
+* `TauCeti.GlobalNumberFields.finiteAdeleExtension_injective`: the extension map of finite adeles
+  is injective.
 * `TauCeti.GlobalNumberFields.mem_range_adeleExtension_iff`: for `L/K` Galois, an adele of `L`
   is extended from `K` exactly when it is fixed by `Gal(L/K)`.
 
@@ -67,6 +71,13 @@ theorem adeleExtension_injective : Function.Injective (adeleExtension (𝓞 K) K
   refine Algebra.TensorProduct.includeLeft_injective (S := K) (algebraMap K L).injective
     (adeleBaseChangeHom_injective K L ?_)
   simp only [Algebra.TensorProduct.includeLeft_apply, adeleBaseChangeHom_tmul, h]
+
+/-- **The extension map of finite adeles is injective**: it is the finite part of the extension
+map of adeles. -/
+theorem finiteAdeleExtension_injective :
+    Function.Injective (IsDedekindDomain.finiteAdeleExtension (𝓞 K) K (𝓞 L) L) := fun f g h ↦
+  congrArg Prod.snd (adeleExtension_injective K L (Prod.ext (by simp) (by simpa) :
+    adeleExtension (𝓞 K) K (𝓞 L) L (0, f) = adeleExtension (𝓞 K) K (𝓞 L) L (0, g)))
 
 /-- The extension map of adeles as a `K`-linear map. -/
 private def adeleExtensionLinearMap : AdeleRing (𝓞 K) K →ₗ[K] AdeleRing (𝓞 L) L where
@@ -121,6 +132,21 @@ theorem adeleBaseChangeAlgEquiv_lTensor (σ : L ≃ₐ[K] L) (t : AdeleRing (�
       map_mul, adeleGaloisAction_adeleExtension, adeleGaloisAction_algebraMap,
       AlgHom.toLinearMap_apply, AlgEquiv.coe_toAlgHom]
   | add s t hs ht => rw [map_add, map_add, hs, ht, map_add, map_add]
+
+open scoped AdeleExtension in
+/-- **Base change of adeles is Galois equivariant**, with its tensor factors swapped. For
+`σ ∈ Aut(L/K)` and `y ∈ L ⊗[K] 𝔸_K`, the image of `(σ ⊗ id) y` in `𝔸_L` is the image of `y`
+moved by the action of `σ` on `𝔸_L`. -/
+theorem adeleBaseChangeAlgEquiv_ofCommRight_map (σ : L ≃ₐ[K] L) (y : L ⊗[K] AdeleRing (𝓞 K) K) :
+    (adeleBaseChangeAlgEquiv K L).ofCommRight (adeleBaseChangeAlgEquiv_one_tmul K L)
+        (Algebra.TensorProduct.map (σ : L →ₐ[K] L) (AlgHom.id K _) y) =
+      adeleGaloisAction K L σ
+        ((adeleBaseChangeAlgEquiv K L).ofCommRight (adeleBaseChangeAlgEquiv_one_tmul K L) y) := by
+  rw [AlgEquiv.ofCommRight_apply, AlgEquiv.ofCommRight_apply, ← adeleBaseChangeAlgEquiv_lTensor]
+  congr 1
+  induction y using TensorProduct.inductionOn with
+  | tmul x r => simp
+  | add y z hy hz => simp only [map_add, hy, hz]
 
 variable [IsGalois K L]
 

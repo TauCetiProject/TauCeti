@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Jon Crall, GPT-6
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import TauCeti.Algebra.Group.Semiconj
@@ -24,7 +25,10 @@ at most `dim U` when `U` is finite-dimensional. For subspaces `U` and `V` of the
 dimension, `U ⊓ Vᗮ` and `V ⊓ Uᗮ` have the same dimension. The orthogonal complement of a nonzero
 vector has codimension one, that of the
 span of a finite linearly independent family has codimension its cardinality, and fewer than
-`dim E` vectors have a common nonzero orthogonal vector, which may be taken of norm one. A nonzero
+`dim E` vectors have a common nonzero orthogonal vector, which may be taken of norm one. In rank at
+least two, possibly infinite, every vector has an orthogonal unit vector, so two vectors of a real
+space make nonacute angles with a common vector orthogonal to their difference; the segment between
+two vectors of norm `r` making a nonacute angle stays outside the ball of radius `r / 2`. A nonzero
 vector followed by a linearly independent family in its orthogonal complement is linearly
 independent.
 
@@ -34,9 +38,7 @@ line spanned by `ν`. In a normed space they are `z - (𝕜 ∙ ν).starProjecti
 `(𝕜 ∙ ν).starProjection z`, and a linear map `ℓ` takes the projection of `a` onto the line
 `𝕜 ∙ ν` to `⟪ν, a⟫ • ℓ (ν / ‖ν‖²)`.
 
-The orthogonal projection onto `𝕜 ∙ v` is `(‖v‖ ^ 2 : 𝕜)⁻¹ • rankOne 𝕜 v v`. A symmetric
-projection with one-dimensional range is exactly a rank-one operator `rankOne 𝕜 v v` with
-`‖v‖ = 1`. The corresponding characterization for star projections requires `CompleteSpace E`.
+The orthogonal projection onto `𝕜 ∙ v` is `(‖v‖ ^ 2 : 𝕜)⁻¹ • rankOne 𝕜 v v`.
 
 For a family of subspaces `K x` of a finite-dimensional real inner product space whose orthogonal
 projections are continuous at `x₀`, projecting linearly independent vectors of `K x₀` onto `K x`
@@ -97,6 +99,9 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
 * `Submodule.starProjection_starProjection_apply`: `P_U (P_U x) = P_U x`.
 * `Submodule.orthogonalProjectionOnto_comp_subtypeL`: restricting the orthogonal projection
   onto `U` to `U` itself gives the identity map.
+* `Submodule.norm_comp_orthogonalProjectionOnto`,
+  `Submodule.norm_comp_starProjection_eq_norm_comp_subtypeL`: composing with an orthogonal
+  projection has the operator norm of the restriction to the projected subspace.
 * `Submodule.orthogonalProjectionOnto_coe_add`,
   `Submodule.orthogonalProjectionOnto_orthogonal_coe_add`: for `x ∈ U` and `y ∈ Uᗮ`, the
   projections of `x + y` onto `U` and `Uᗮ` are `x` and `y`.
@@ -131,6 +136,12 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
 * `TauCeti.exists_norm_eq_one_eq_norm_smul_forall_inner_eq_zero_of_card_lt_finrank`: a vector
   orthogonal to fewer than `dim E` vectors is a nonnegative multiple of a unit vector orthogonal
   to them.
+* `TauCeti.exists_norm_eq_one_inner_eq_zero_of_one_lt_rank`: in rank at least two, possibly
+  infinite, every vector has an orthogonal unit vector.
+* `TauCeti.exists_norm_eq_inner_nonneg`: in a real space of rank at least two, two vectors make
+  nonacute angles with a common vector of any prescribed norm, orthogonal to their difference.
+* `TauCeti.half_le_norm_of_mem_segment`: the segment between two vectors of norm `r` making a
+  nonacute angle stays outside the ball of radius `r / 2`.
 * `TauCeti.ne_neg_of_inner_eq_zero`: a vector orthogonal to a nonzero vector `b` is not `-b`.
 * `TauCeti.norm_inner_le_norm_mul_infDist`: a vector `w` orthogonal to a subspace `P` satisfies
   `‖⟪w, z⟫‖ ≤ ‖w‖ * infDist z P`.
@@ -145,6 +156,9 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
   onto the line spanned by `ν` does not increase norms, in a seminormed inner product space.
 * `TauCeti.apply_starProjection_singleton`: a linear map `ℓ` at the projection onto the line
   `𝕜 ∙ ν` is `⟪ν, a⟫ • ℓ (ν / ‖ν‖²)`.
+* `TauCeti.inner_mul_inner_eq_inner_self_mul_inner_starProjection`: the pairing of two
+  projections onto a line, multiplied by the squared norm of its spanning vector, equals the
+  product of the two pairings with that vector.
 * `TauCeti.eventually_linearIndependent_starProjection_apply`,
   `TauCeti.eventually_linearIndependent_and_span_starProjection`: projected bases of a
   continuously varying family of subspaces stay linearly independent, and stay bases under a
@@ -191,6 +205,8 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
   a basis is nonzero, the projections onto `(𝕜 ∙ v)ᗮ` of the other basis vectors span it.
 * `Submodule.starProjection_comp_eq_self_iff`: `P_U T = T` if and only if the range of `T` lies
   in `U`.
+* `ContinuousLinearMap.starProjection_topologicalClosure_range_le_iff`: the projection onto the
+  closure of the range of `a` lies under a star projection `r` if and only if `r * a = a`.
 * `Submodule.apply_starProjection_eq_of_forall_mem_orthogonal`,
   `Submodule.mul_starProjection_eq_self`, `Submodule.commute_starProjection_orthogonal_iff`,
   `Submodule.apply_mem_of_commute_starProjection`: additive maps vanishing on `Uᗮ` factor through
@@ -569,6 +585,33 @@ theorem orthogonalProjectionOnto_comp_subtypeL :
   ext u
   exact congrArg Subtype.val (U.orthogonalProjectionOnto_mem_subspace_eq_self u)
 
+section Norm
+
+variable {F : Type*} [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- Extending an operator on a subspace by precomposing with the orthogonal projection
+does not change its norm. -/
+@[simp]
+theorem norm_comp_orthogonalProjectionOnto (S : U →L[𝕜] F) :
+    ‖S ∘L U.orthogonalProjectionOnto‖ = ‖S‖ := by
+  apply le_antisymm
+  · exact (opNorm_comp_le _ _).trans
+      (mul_le_of_le_one_right (norm_nonneg _) U.orthogonalProjectionOnto_norm_le)
+  · apply opNorm_le_bound _ (norm_nonneg _) fun u => ?_
+    simpa only [comp_apply, U.orthogonalProjectionOnto_mem_subspace_eq_self, norm_coe] using
+      (S ∘L U.orthogonalProjectionOnto).le_opNorm (u : E)
+
+/-- The norm of an operator composed with an orthogonal projection is its norm restricted to
+the projected subspace. -/
+theorem norm_comp_starProjection_eq_norm_comp_subtypeL (T : E →L[𝕜] F) :
+    ‖T ∘L U.starProjection‖ = ‖T ∘L U.subtypeL‖ := by
+  have h : T ∘L U.starProjection = (T ∘L U.subtypeL) ∘L U.orthogonalProjectionOnto := by
+    ext x
+    simp only [comp_apply, starProjection_apply, subtypeL_apply]
+  rw [h, U.norm_comp_orthogonalProjectionOnto]
+
+end Norm
+
 /-- The orthogonal projection onto `U` of `x + y`, with `x ∈ U` and `y ∈ Uᗮ`, is `x`. -/
 theorem orthogonalProjectionOnto_coe_add (x : U) (y : Uᗮ) :
     U.orthogonalProjectionOnto ((x : E) + y) = x := by
@@ -871,6 +914,18 @@ theorem rank_comp_starProjection_le {F : Type*} [TopologicalSpace F] [AddCommMon
   exact Cardinal.lift_le_nat_iff.mp <| (V.lift_rank_comp_starProjection_le (T : E →ₗ[𝕜] F)).trans
     (by simpa using hV)
 
+/-- The orthogonal projection onto the closure of the range of `a` lies under a star projection
+`r` exactly when `r` fixes `a`: `r * a = a`. -/
+theorem starProjection_topologicalClosure_range_le_iff [CompleteSpace E] {r : E →L[𝕜] E}
+    (hr : IsStarProjection r) (a : E →L[𝕜] E) :
+    a.range.topologicalClosure.starProjection ≤ r ↔ r * a = a := by
+  have hclosed := IsIdempotentElem.isClosed_range hr.isIdempotentElem
+  obtain ⟨_, hr'⟩ := isStarProjection_iff_eq_starProjection_range.1 hr
+  rw [hr', Submodule.starProjection_le_starProjection_iff, mul_def,
+    Submodule.starProjection_comp_eq_self_iff]
+  exact ⟨(Submodule.le_topologicalClosure _).trans,
+    fun h => Submodule.topologicalClosure_minimal _ h hclosed⟩
+
 end ContinuousLinearMap
 
 namespace TauCeti
@@ -926,6 +981,20 @@ theorem apply_starProjection_singleton {M F : Type*} [AddCommMonoid M] [Module �
     ℓ ((𝕜 ∙ ν).starProjection a) = ⟪ν, a⟫_𝕜 • ℓ (((‖ν‖ : 𝕜) ^ 2)⁻¹ • ν) := by
   rw [Submodule.starProjection_singleton, RCLike.ofReal_pow, div_eq_mul_inv, ← smul_smul, map_smul]
 
+/-- The pairing of two projections onto the span of `v`, multiplied by `⟪v, v⟫`, is the
+product of the corresponding pairings with `v`. -/
+theorem inner_mul_inner_eq_inner_self_mul_inner_starProjection (v x y : E) :
+    ⟪x, v⟫_𝕜 * ⟪v, y⟫_𝕜 =
+      ⟪v, v⟫_𝕜 * ⟪(𝕜 ∙ v).starProjection x, (𝕜 ∙ v).starProjection y⟫_𝕜 := by
+  by_cases hv : v = 0
+  · simp [hv]
+  have hn : (↑‖v‖ : 𝕜) ≠ 0 := by
+    exact_mod_cast norm_ne_zero_iff.mpr hv
+  simp only [Submodule.starProjection_singleton, inner_smul_left, inner_smul_right,
+    map_div₀, RCLike.conj_ofReal, inner_conj_symm, inner_self_eq_norm_sq_to_K]
+  push_cast
+  field_simp
+
 /-- Fewer than `dim E` vectors have a common nonzero orthogonal vector: the orthogonal complement
 of their span is nontrivial. -/
 theorem exists_ne_zero_forall_inner_eq_zero_of_card_lt_finrank (s : Finset E)
@@ -958,12 +1027,58 @@ theorem exists_norm_eq_one_eq_norm_smul_forall_inner_eq_zero_of_card_lt_finrank 
     rw [inner_smul_right, hy u hu, mul_zero]⟩
   rw [smul_smul, mul_inv_cancel₀ (RCLike.ofReal_ne_zero.2 (norm_ne_zero_iff.2 hy₀)), one_smul]
 
+/-- In rank at least two, possibly infinite, every vector has an orthogonal unit vector: the
+orthogonal complement of the line `𝕜 ∙ v` is not trivial, since the line is not the whole space. -/
+theorem exists_norm_eq_one_inner_eq_zero_of_one_lt_rank (hE : 1 < Module.rank 𝕜 E) (v : E) :
+    ∃ e : E, ‖e‖ = 1 ∧ ⟪v, e⟫_𝕜 = 0 := by
+  obtain ⟨e, he, he₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (p := (𝕜 ∙ v)ᗮ) fun h ↦ by
+    rw [Submodule.orthogonal_eq_bot_iff] at h
+    have := rank_span_le (R := 𝕜) ({v} : Set E)
+    rw [h, rank_top, Cardinal.mk_singleton] at this
+    exact hE.not_ge this
+  exact ⟨(‖e‖⁻¹ : 𝕜) • e, norm_smul_inv_norm he₀, by
+    rw [inner_smul_right, Submodule.mem_orthogonal_singleton_iff_inner_right.1 he, mul_zero]⟩
+
 /-- In dimension at least two, the orthogonal complement of any vector contains a unit vector. -/
 theorem exists_norm_eq_one_mem_orthogonal_singleton (e : E) (hE : 2 ≤ Module.finrank 𝕜 E) :
     ∃ w : (𝕜 ∙ e)ᗮ, ‖(w : E)‖ = 1 := by
-  obtain ⟨w, hw, horth⟩ := exists_norm_eq_one_forall_inner_eq_zero_of_card_lt_finrank
-    (𝕜 := 𝕜) ({e} : Finset E) (by simp; omega)
-  exact ⟨⟨w, Submodule.mem_orthogonal_singleton_iff_inner_right.2 (horth e (by simp))⟩, hw⟩
+  obtain ⟨w, hw, horth⟩ :=
+    exists_norm_eq_one_inner_eq_zero_of_one_lt_rank (Module.one_lt_rank_of_one_lt_finrank hE) e
+  exact ⟨⟨w, Submodule.mem_orthogonal_singleton_iff_inner_right.2 horth⟩, hw⟩
+
+section Real
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+
+/-- The segment between two vectors of norm `r` making a nonacute angle stays outside the ball of
+radius `r / 2`. -/
+theorem half_le_norm_of_mem_segment {a w z : F} {r : ℝ} (ha : ‖a‖ = r) (hw : ‖w‖ = r)
+    (haw : 0 ≤ ⟪a, w⟫_ℝ) (hz : z ∈ segment ℝ a w) : r / 2 ≤ ‖z‖ := by
+  obtain ⟨s, u, hs, hu, hsu, rfl⟩ := hz
+  have hr : 0 ≤ r := ha ▸ norm_nonneg a
+  -- `‖s a + u w‖² ≥ (s² + u²) r² ≥ r² / 2`.
+  have hsq : (r / 2) ^ 2 ≤ ‖s • a + u • w‖ ^ 2 := by
+    rw [← real_inner_self_eq_norm_sq]
+    simp only [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right,
+      real_inner_self_eq_norm_sq, ha, hw, real_inner_comm a w, RCLike.conj_to_real]
+    have hu' : u = 1 - s := by linarith
+    subst hu'
+    nlinarith [mul_nonneg (mul_nonneg hs hu) haw, sq_nonneg (s - 1 / 2), sq_nonneg r]
+  exact (pow_le_pow_iff_left₀ (by positivity) (norm_nonneg _) two_ne_zero).1 hsq
+
+/-- In rank at least two, any two vectors `x` and `y` make nonacute angles with a common vector of
+any prescribed norm `r ≥ 0`, orthogonal to their difference. -/
+theorem exists_norm_eq_inner_nonneg (hF : 1 < Module.rank ℝ F) (x y : F) {r : ℝ} (hr : 0 ≤ r) :
+    ∃ w : F, ‖w‖ = r ∧ 0 ≤ ⟪x, w⟫_ℝ ∧ 0 ≤ ⟪y, w⟫_ℝ ∧ ⟪x - y, w⟫_ℝ = 0 := by
+  obtain ⟨e, he, he'⟩ := exists_norm_eq_one_inner_eq_zero_of_one_lt_rank hF (x - y)
+  have hw₀ : ‖r • e‖ = r := by rw [norm_smul, he, mul_one, Real.norm_of_nonneg hr]
+  have horth : ⟪x - y, r • e⟫_ℝ = 0 := by rw [inner_smul_right, he', mul_zero]
+  have heq : ⟪x, r • e⟫_ℝ = ⟪y, r • e⟫_ℝ := by rw [← sub_eq_zero, ← inner_sub_left, horth]
+  rcases le_total 0 ⟪x, r • e⟫_ℝ with h | h
+  · exact ⟨r • e, hw₀, h, heq ▸ h, horth⟩
+  · refine ⟨-(r • e), by rw [norm_neg, hw₀], ?_, ?_, ?_⟩ <;> rw [inner_neg_right] <;> linarith
+
+end Real
 
 /-- A vector orthogonal to a nonzero vector `b` is not `-b`. -/
 theorem ne_neg_of_inner_eq_zero {a b : E} (hb : b ≠ 0) (hab : ⟪a, b⟫_𝕜 = 0) : a ≠ -b := by
@@ -1360,50 +1475,6 @@ theorem starProjection_span_singleton_eq_inv_norm_sq_smul_rankOne (v : E) :
   simp [div_eq_inv_mul, mul_smul]
 
 end Submodule
-
-namespace ContinuousLinearMap
-
-open InnerProductSpace
-
-variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-
-/-- A continuous linear operator is a symmetric projection with one-dimensional range exactly
-when it is the rank-one operator of a unit vector. -/
-theorem isSymmetricProjection_and_finrank_range_eq_one_iff {p : E →L[𝕜] E} :
-    p.IsSymmetricProjection ∧ Module.finrank 𝕜 p.range = 1 ↔
-      ∃ v : E, ‖v‖ = 1 ∧ p = rankOne 𝕜 v v := by
-  constructor
-  · rintro ⟨hp, hrank⟩
-    let : Nontrivial p.range := Module.nontrivial_of_finrank_eq_succ hrank
-    let : NormedSpace ℝ p.range := NormedSpace.restrictScalars ℝ 𝕜 p.range
-    obtain ⟨v, hv⟩ := exists_norm_eq p.range zero_le_one
-    have hv_unit : ‖(v : E)‖ = 1 := (Submodule.norm_coe v).trans hv
-    have hv_ne : (v : E) ≠ 0 := by
-      intro h
-      simp [h] at hv_unit
-    have hspan := eq_span_singleton_of_mem_of_finrank_eq_one hrank v.property hv_ne
-    have hproj := LinearMap.isSymmetricProjection_iff_eq_coe_starProjection_range.mp hp
-    rw [hspan] at hproj
-    obtain ⟨_, hproj⟩ := hproj
-    refine ⟨v, hv_unit, coe_inj.mp hproj |>.trans ?_⟩
-    rw [Submodule.starProjection_span_singleton_eq_inv_norm_sq_smul_rankOne, hv_unit]
-    simp
-  · rintro ⟨v, hv, rfl⟩
-    have hv_ne : v ≠ 0 := by
-      intro h
-      simp [h] at hv
-    exact ⟨isSymmetricProjection_rankOne_self hv,
-      Module.rank_eq_one_iff_finrank_eq_one.mp (rank_rankOne hv_ne hv_ne)⟩
-
-/-- A continuous linear operator is a star projection with one-dimensional range exactly when
-it is the rank-one operator of a unit vector. -/
-theorem isStarProjection_and_finrank_range_eq_one_iff [CompleteSpace E] {p : E →L[𝕜] E} :
-    IsStarProjection p ∧ Module.finrank 𝕜 p.range = 1 ↔
-      ∃ v : E, ‖v‖ = 1 ∧ p = rankOne 𝕜 v v := by
-  rw [isStarProjection_iff_isSymmetricProjection,
-    isSymmetricProjection_and_finrank_range_eq_one_iff]
-
-end ContinuousLinearMap
 
 namespace LinearIsometryEquiv
 

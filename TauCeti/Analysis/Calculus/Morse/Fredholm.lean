@@ -595,11 +595,8 @@ theorem bijective_trajectoryOperator_hessianOperator (hp : IsNondegenerateCritic
 `p` of `f`, the constant linearized equation `v' + Hess f(p) v = 0` has no nonzero
 square-integrable solution. -/
 theorem squareIntegrableSolutions_hessianOperator_eq_bot (hp : IsNondegenerateCriticalPoint f p) :
-    squareIntegrableSolutions (fun _ ↦ hessianOperator f p) = ⊥ := by
-  have hAL := (memLp_top_const (μ := volume.restrict ((⊤ : Opens ℝ) : Set ℝ))
-    (hessianOperator f p)).coeFn_toLp
-  rw [← ker_trajectoryOperator_eq_bot_iff continuous_const _ hAL, LinearMap.ker_eq_bot]
-  exact (hp.bijective_trajectoryOperator_hessianOperator hAL).injective
+    squareIntegrableSolutions (fun _ ↦ hessianOperator f p) = ⊥ :=
+  hp.contDiffAt.isSelfAdjoint_hessianOperator.isSymmetric.squareIntegrableSolutions_const_eq_bot
 
 end TauCeti.IsNondegenerateCriticalPoint
 

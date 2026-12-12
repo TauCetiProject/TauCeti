@@ -269,9 +269,9 @@ cutoff `g φ`. -/
 @[simp]
 theorem localFourier_smulLeftCLM (T : 𝓓'(Ω, ℂ)) {g : E → ℝ} (hg : ContDiff ℝ ∞ g)
     (φ : 𝓓(Ω, ℂ)) (η : E) :
-    (smulLeftCLM hg T).localFourier φ η = T.localFourier (TestFunction.smulLeftCLM hg φ) η :=
+    (smulLeftCLM hg T).localFourier φ η = T.localFourier (TestFunction.smulLeftCLM' hg φ) η :=
   localFourier_eq_of_complexPairing_eq (complexPairing_smulLeftCLM hg T)
-    (TestFunction.smulLeftCLM_apply hg) φ η
+    (TestFunction.smulLeftCLM'_apply hg) φ η
 
 /-- The localized Fourier transform of a multiple `g T`, for `g` smooth on `Ω` only, with cutoff
 `φ` is that of `T` with cutoff `g φ`. -/
@@ -563,6 +563,20 @@ theorem localFourier_eq_zero_of_disjoint_dsupport {T : 𝓓'(Ω, ℂ)} {φ : �
   refine eventuallyEq_of_mem ((isClosed_tsupport φ).isOpen_compl.mem_nhdsSet.2
     h.subset_compl_left) fun y hy => ?_
   simp [image_eq_zero_of_notMem_tsupport hy]
+
+omit [FiniteDimensional ℝ E] in
+/-- The localized Fourier transform vanishes for a cutoff supported in a set on which the
+distribution vanishes. -/
+theorem localFourier_eq_zero_of_isVanishingOn {T : 𝓓'(Ω, ℂ)} {U : Set E}
+    (h : IsVanishingOn ⇑T U) {φ : 𝓓(Ω, ℂ)} (hφ : tsupport φ ⊆ U) (η : E) :
+    T.localFourier φ η = 0 := by
+  -- The real and imaginary parts of `φ e_η` are supported in `supp φ`.
+  have hsupp (g : ℂ →L[ℝ] ℝ) : tsupport (postcompCLM (𝕜 := ℝ) g
+      (bilinLeftCLM (ContinuousLinearMap.mul ℝ ℂ) (TauCeti.contDiff_fourierAtom η) φ)) ⊆ U := by
+    refine (closure_mono fun x hx ↦ ?_).trans hφ
+    rw [Function.mem_support] at hx ⊢
+    exact fun h0 ↦ hx (by simp [postcompCLM_apply, bilinLeftCLM_apply, h0])
+  rw [localFourier_def, complexPairing_apply, h _ (hsupp _), h _ (hsupp _), mul_zero, add_zero]
 
 /-- A distribution is microlocally smooth in every direction at a point of `Ω` outside its
 support. -/

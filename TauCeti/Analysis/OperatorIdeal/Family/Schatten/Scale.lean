@@ -220,6 +220,11 @@ operator norm. -/
 abbrev SchattenClass : Type _ :=
   (schattenOperatorGauge (𝕜 := 𝕜) p E F).Carrier
 
+/-- The extended norm of `S_p` is the extended Schatten gauge. -/
+theorem SchattenClass.enorm_eq_schattenGauge (A : SchattenClass 𝕜 p E F) :
+    ‖A‖ₑ = schattenGauge p A.toContinuousLinearMap :=
+  OperatorGauge.Carrier.enorm_eq_gauge A
+
 /-- For a finite exponent, an operator lies in `S_p` exactly when the `p`-th powers of its
 approximation numbers are summable. -/
 theorem mem_finiteSubmodule_schattenOperatorGauge_iff (hp' : p ≠ ∞) (X : E →L[𝕜] F) :

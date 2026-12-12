@@ -31,7 +31,8 @@ Writing `d_t(x) = λ_t(x) + ∂_v(x) Π` with `Π` on the right defines
 
 In degree one `∂_v{f} = ord_v f`, and in degree two `∂_v{f, g}` is the tame symbol
 `Valuation.tameSymbol`, with no inversion (`Valuation.milnorResidue_ofUnit_mul_ofUnit`). Both maps
-are onto in every degree.
+are onto in every degree, even jointly: Serre's map sends `K_nᴹ(F)` onto the degree-`n` piece of
+`L(k)`.
 
 Replacing `t` by another element `t' = c t` of order one composes Serre's map with the
 automorphism `Π ↦ Π - {γ}` of `L(k)`, where `γ ∈ kˣ` is the residue of `c`. Hence the residue
@@ -66,11 +67,14 @@ since `Π y = (-1) ^ (n - 1) y Π` for `y ∈ K_{n-1}ᴹ(k)`, his residue is `(-
   preserves degrees and `∂_v` lowers them by one.
 * `Valuation.milnorSpecialization_surjOn_degree`, `Valuation.milnorResidue_surjOn_degree`: both maps
   are onto in every degree.
+* `Valuation.serreMap_surjOn_degree`: they are jointly onto, that is Serre's map sends `K_nᴹ(F)`
+  onto the degree-`n` piece `K_nᴹ(k) ⊕ K_{n-1}ᴹ(k) Π` of `L(k)`.
 * `Valuation.serreMap_eq_shift`: Serre's map under a change of the element of order one.
 * `Valuation.milnorResidue_eq_milnorResidue`: the residue does not depend on the uniformizer.
 * `Valuation.milnorSpecialization_eq_sub_milnorResidue_mul`: `λ_{t'}(x) = λ_t(x) - ∂_v(x) {γ}`
   for `t' = c t` with `γ` the residue of `c`; the specialization does depend on the uniformizer.
 * `Valuation.rho_serreMap`: the `ρ`-part of Serre's map is the specialization `λ_{-t}`.
+* `Valuation.serreMap_mul_ofUnit_self`: `d_t(y {t}) = ρ_t(y) Π`.
 * `Valuation.milnorResidue_mul`, `Valuation.milnorResidue_mul_of_mem_degree`: the product formula.
 * `Valuation.C_milnorSpecialization_add_X_mul_C_neg_one_pow_mul_milnorResidue`,
   `Valuation.milnorResidue_symbol_cons`: comparison with Weibel's normalization of the residue.
@@ -373,6 +377,14 @@ theorem rho_serreMap (x : MilnorK F) :
   simp [SerreAlgebra.rho_apply, milnorSpecialization_apply, milnorResidue_apply,
     unitPartResidue_neg, sub_eq_add_neg, ← mul_neg, neg_ofUnit_neg_one]
 
+/-- Serre's map sends `y {t}` to `ρ_t(y) Π`, where `ρ_t = λ_{-t}` is the `ρ`-part of Serre's
+map (`Valuation.rho_serreMap`). -/
+theorem serreMap_mul_ofUnit_self (y : MilnorK F) :
+    v.serreMap t ht (y * ofUnit t) =
+      SerreAlgebra.C (v.milnorSpecialization (-t) (by simpa using ht) y) * SerreAlgebra.X := by
+  rw [← v.rho_serreMap t ht]
+  ext <;> simp [ht]
+
 /-- **The product formula for the residue**:
 `∂_v(x y) = λ_t(x) ∂_v(y) + ∂_v(x) σ(ρ_t(y))`, where `σ` is the grade involution and
 `ρ_t = λ_{-t}` is the `ρ`-part of Serre's map (`Valuation.rho_serreMap`). -/
@@ -485,5 +497,30 @@ theorem milnorResidue_surjective : Function.Surjective (v.milnorResidue t ht) :=
   surjective_of_symbol_mem_range (v.milnorResidue t ht) fun l ↦ by
     obtain ⟨l', hl', -, hmap⟩ := v.exists_symbol_lift t ht l
     exact ⟨symbol (l' ++ [t]), by rw [milnorResidue_symbol_append_singleton _ _ _ hl', hmap]⟩
+
+/-- The specialization and the residue are jointly onto: Serre's map sends `K_nᴹ(F)` onto the
+degree-`n` piece `K_nᴹ(k) ⊕ K_{n-1}ᴹ(k) Π` of `L(k)` (just `K_0ᴹ(k)` when `n = 0`). -/
+theorem serreMap_surjOn_degree (n : ℕ) :
+    Set.SurjOn (v.serreMap t ht) (MilnorK.degree F n)
+      (SerreAlgebra.degree (IsLocalRing.ResidueField v.valuationSubring) n) := by
+  intro z hz
+  cases n with
+  | zero =>
+    obtain ⟨hz₁, hz₂⟩ := SerreAlgebra.mem_degree_zero.1 hz
+    obtain ⟨x, hx, hx'⟩ := v.milnorSpecialization_surjOn_degree t ht 0 hz₁
+    refine ⟨x, hx, SerreAlgebra.ext ?_ ?_⟩
+    · rw [← milnorSpecialization_apply, hx']
+    · rw [← milnorResidue_apply, milnorResidue_of_mem_degree_zero _ _ _ hx, hz₂]
+  | succ n =>
+    -- Lift the first component by `λ_t`, then correct the second one by `y {t}`, whose image
+    -- is `λ_{-t}(y) Π`.
+    obtain ⟨hz₁, hz₂⟩ := SerreAlgebra.mem_degree_succ.1 hz
+    obtain ⟨x, hx, hx'⟩ := v.milnorSpecialization_surjOn_degree t ht (n + 1) hz₁
+    obtain ⟨y, hy, hy'⟩ := v.milnorSpecialization_surjOn_degree (-t) (by simpa using ht) n
+      (sub_mem hz₂ (v.milnorResidue_mem_degree t ht hx))
+    refine ⟨x + y * ofUnit t,
+      add_mem hx (SetLike.mul_mem_graded hy (ofUnit_mem_degree_one t)), SerreAlgebra.ext ?_ ?_⟩
+    · simp [serreMap_mul_ofUnit_self, ← milnorSpecialization_apply, hx']
+    · simp [serreMap_mul_ofUnit_self, ← milnorResidue_apply, hy']
 
 end Valuation

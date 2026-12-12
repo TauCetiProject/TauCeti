@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Recentring
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 
 /-!
 # The energy of the input-exchange family
@@ -147,7 +149,7 @@ theorem perturbationPullback_exchangeMap_exchangePerturbation (hc₀ : 0 ≤ c) 
         (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I) v y x =
       pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm y) x
         (Complex.equivRealProdCLM.symm v) :=
-  perturbationPullback_exchangeMap_of_eq hc₀ hc₁
+  perturbationPullback_exchangeMap_of_eq (abs_le.2 ⟨by linarith, hc₁⟩)
     (fun _ hw ↦ funext (exchangePerturbation_of_norm_le hc₀ hc₁ hw))
     (fun _ h₁ h₂ ↦ funext (exchangePerturbation_eq_zero hc₀ hc₁ h₁ h₂))
     (fun _ h₁ h₂ ↦ by
@@ -211,14 +213,15 @@ theorem IsNondegenerate.integral_floerEnergyDensity_exchangePerturbation_exchang
           z (u z) := by
   have hK := contMDiffAt_exchangePerturbation_apply hH hHs c
   have hp := perturbationPullback_exchangeMap_exchangePerturbation (H := H) hc₀ hc₁
+  have hc : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
   -- The map `u ∘ Φ_c` is `C¹` on `S`, and the energy identity of the pair of pants applies to it.
-  have hv := contMDiffOn_comp_exchangeMap hc₀ hc₁ hu
+  have hv := contMDiffOn_comp_exchangeMap hc hu
   have hs := measurableSet_preimage_truncation R
   have hsS := preimage_truncation_subset_thricePuncturedSphereReal R
   rw [← image_exchangeMap_truncation hc₀ hc₁ hR,
-    ω.integral_floerEnergyDensity_image_exchangeMap hK hp hc₀ hc₁ hu hs hsS,
-    integral_area_image_exchangeMap ω hc₀ hc₁ hu hs hsS,
-    ω.integral_hamiltonianCurvature_image_exchangeMap hK hp hc₀ hc₁ u hs hsS,
+    ω.integral_floerEnergyDensity_image_exchangeMap hK hp hc hu hs hsS,
+    integral_area_image_exchangeMap ω hc hu hs hsS,
+    ω.integral_hamiltonianCurvature_image_exchangeMap hK hp hc u hs hsS,
     hω.integral_floerEnergyDensity_pairOfPantsPerturbation_truncation hH hHs
       isOpen_thricePuncturedSphereReal hsS hv hR]
   -- The boundary loops of `u ∘ Φ_c` are those of `u` on the recentred ends.
@@ -253,12 +256,13 @@ theorem
             (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))))| ≤ ∑ q, B q := by
   have hK := contMDiffAt_exchangePerturbation_apply hH hHs c
   have hp := perturbationPullback_exchangeMap_exchangePerturbation (H := H) hc₀ hc₁
+  have hc : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
   have hsub (a b d : ℝ) : a + b - d - a - b = -d := by ring
   have hs := measurableSet_preimage_truncation R
   have hsS := preimage_truncation_subset_thricePuncturedSphereReal R
   rw [hω.integral_floerEnergyDensity_exchangePerturbation_exchangeTruncation hH hHs hc₀ hc₁ hu hR,
     hsub, abs_neg, ← image_exchangeMap_truncation hc₀ hc₁ hR,
-    ω.integral_hamiltonianCurvature_image_exchangeMap hK hp hc₀ hc₁ u hs hsS]
+    ω.integral_hamiltonianCurvature_image_exchangeMap hK hp hc u hs hsS]
   exact abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le ω hH hHs hB _ _
 
 /-- **The topological energy of a solution along the input-exchange family is bounded below on
@@ -348,26 +352,27 @@ theorem IsNondegenerate.integral_floerEnergyDensity_exchangePerturbation
           z (u z) := by
   have hK := contMDiffAt_exchangePerturbation_apply hH hHs c
   have hp := perturbationPullback_exchangeMap_exchangePerturbation (H := H) hc₀ hc₁
+  have hc : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
   -- Transport everything along `Φ_c`, which maps `S` onto itself, to the map `u ∘ Φ_c` and the
   -- pair-of-pants datum.
-  have hv := contMDiffOn_comp_exchangeMap hc₀ hc₁ hu
+  have hv := contMDiffOn_comp_exchangeMap hc hu
   have hs := isOpen_thricePuncturedSphereReal.measurableSet
-  have himage := image_exchangeMap_thricePuncturedSphereReal hc₀ hc₁
+  have himage := image_exchangeMap_thricePuncturedSphereReal hc
   rw [← himage] at hE hA
-  have hEv := integrableOn_of_integrableOn_image_exchangeMap hc₀ hc₁ hs hE
-    fun w hw ↦ ω.floerEnergyDensity_comp_exchangeMap hK hp hc₀ hc₁ hu hw
-  have hAv := integrableOn_of_integrableOn_image_exchangeMap hc₀ hc₁ hs hA
+  have hEv := integrableOn_of_integrableOn_image_exchangeMap hc hs hE
+    fun w hw ↦ ω.floerEnergyDensity_comp_exchangeMap hK hp hc hu hw
+  have hAv := integrableOn_of_integrableOn_image_exchangeMap hc hs hA
     fun w hw ↦ ω.eval₂_mfderiv_comp_stdComplexLine
       ((contDiff_exchangeMap c).differentiable two_ne_zero w)
-      (mdifferentiableAt_exchangeMap hc₀ hc₁ hu hw)
+      (mdifferentiableAt_exchangeMap hc hu hw)
   -- The end loops of `u ∘ Φ_c` are eventually those of `u` on the recentred ends.
   have hxv (q : Puncture) (t : ℝ) : Tendsto (fun R : ℝ ↦ (u ∘ exchangeMap c)
       (Complex.equivRealProdCLM (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I))))
       atTop (𝓝 (x q t)) := by
     simpa only [endChart_mk] using tendsto_comp_exchangeMap_endChart hx hxinf q t
-  rw [← himage, ω.integral_floerEnergyDensity_image_exchangeMap hK hp hc₀ hc₁ hu hs subset_rfl,
-    integral_area_image_exchangeMap ω hc₀ hc₁ hu hs subset_rfl,
-    ω.integral_hamiltonianCurvature_image_exchangeMap hK hp hc₀ hc₁ u hs subset_rfl]
+  rw [← himage, ω.integral_floerEnergyDensity_image_exchangeMap hK hp hc hu hs subset_rfl,
+    integral_area_image_exchangeMap ω hc hu hs subset_rfl,
+    ω.integral_hamiltonianCurvature_image_exchangeMap hK hp hc u hs subset_rfl]
   exact hω.integral_floerEnergyDensity_pairOfPantsPerturbation hH hHs hB hv hxv hEv hAv
 
 /-- **The energy bound along the input-exchange family, for a manifold target.** Under the
@@ -400,10 +405,11 @@ theorem IsNondegenerate.abs_integral_floerEnergyDensity_exchangePerturbation_sub
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t)| ≤ ∑ q, B q := by
   have hK := contMDiffAt_exchangePerturbation_apply hH hHs c
   have hp := perturbationPullback_exchangeMap_exchangePerturbation (H := H) hc₀ hc₁
+  have hc : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
   have hsub (a b d : ℝ) : a + b - d - a - b = -d := by ring
   rw [hω.integral_floerEnergyDensity_exchangePerturbation hH hHs hB hc₀ hc₁ hu hx hxinf hE hA,
-    hsub, abs_neg, ← image_exchangeMap_thricePuncturedSphereReal hc₀ hc₁,
-    ω.integral_hamiltonianCurvature_image_exchangeMap hK hp hc₀ hc₁ u
+    hsub, abs_neg, ← image_exchangeMap_thricePuncturedSphereReal hc,
+    ω.integral_hamiltonianCurvature_image_exchangeMap hK hp hc u
       isOpen_thricePuncturedSphereReal.measurableSet subset_rfl]
   exact abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le ω hH hHs hB _ _
 
@@ -525,7 +531,8 @@ private theorem integral_floerEnergyDensity_exchangeTruncation_eq (ω : Symplect
     ω.constSmooth.integral_floerEnergyDensity_image_exchangeMap
       (Floer.contMDiffAt_exchangePerturbation_apply hH
         (fun q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHs q).contMDiff) c)
-      (perturbationPullback_exchangeMap_exchangePerturbation hc₀ hc₁) hc₀ hc₁
+      (perturbationPullback_exchangeMap_exchangePerturbation hc₀ hc₁)
+      (abs_le.2 ⟨by linarith, hc₁⟩)
       (contMDiffOn_iff_contDiffOn.mpr (hu.of_le one_le_two))
       (measurableSet_preimage_truncation R) (preimage_truncation_subset_thricePuncturedSphereReal R)
 
@@ -542,12 +549,13 @@ private theorem integral_hamiltonianCurvature_exchangePerturbation_eq (ω : Symp
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
         z ((u ∘ exchangeMap c) z) := by
-  conv_lhs => rw [← image_exchangeMap_thricePuncturedSphereReal hc₀ hc₁]
+  have hc : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
+  conv_lhs => rw [← image_exchangeMap_thricePuncturedSphereReal hc]
   simpa only [hamiltonianCurvature_constSmooth] using
     ω.constSmooth.integral_hamiltonianCurvature_image_exchangeMap
       (Floer.contMDiffAt_exchangePerturbation_apply hH
         (fun q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHs q).contMDiff) c)
-      (perturbationPullback_exchangeMap_exchangePerturbation hc₀ hc₁) hc₀ hc₁ u
+      (perturbationPullback_exchangeMap_exchangePerturbation hc₀ hc₁) hc u
       isOpen_thricePuncturedSphereReal.measurableSet subset_rfl
 
 /-- **The energy identity of the input-exchange family.** Let `K_c` be the member `c ∈ [0, 1]`
@@ -583,7 +591,7 @@ theorem integral_floerEnergyDensity_exchangePerturbation_exchangeTruncation
   -- The map `u ∘ Φ_c` is `C²` on `S`, and the energy identity of the pair of pants applies to it.
   have hv : ContDiffOn ℝ 2 (u ∘ exchangeMap c) thricePuncturedSphereReal :=
     hu.comp (contDiff_exchangeMap c).contDiffOn fun w hw ↦
-      (exchangeMap_mem_thricePuncturedSphereReal_iff hc₀ hc₁ w).2 hw
+      (exchangeMap_mem_thricePuncturedSphereReal_iff (abs_le.2 ⟨by linarith, hc₁⟩) w).2 hw
   have h := integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_eq_sum_hamiltonianAction
     ω hH hHs hv hR
   have hS : {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
@@ -648,12 +656,10 @@ theorem sum_mul_integral_le_setIntegral_hamiltonianCurvature_exchangePerturbatio
         (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)
         z (u z) := by
   -- The curvature along `u` is the curvature of the pair-of-pants datum along `u ∘ Φ_c`.
-  have hv : ContinuousOn (u ∘ exchangeMap c) thricePuncturedSphereReal :=
-    hu.comp (contDiff_exchangeMap c).continuous.continuousOn
-      fun w hw ↦ (exchangeMap_mem_thricePuncturedSphereReal_iff hc₀ hc₁ w).2 hw
   have hS : {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
       Complex.equivRealProdCLM.symm z ≠ 1} = thricePuncturedSphereReal :=
     Set.ext fun _ ↦ mem_thricePuncturedSphereReal_iff.symm
+  have hv := continuousOn_comp_exchangeMap (c := c) (abs_le.2 ⟨by linarith, hc₁⟩) (hS ▸ hu)
   have hcurv := sum_mul_integral_le_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation
     ω hH hHs hh hhH (u := u ∘ exchangeMap c) (by rwa [hS])
   rwa [hS, ← integral_hamiltonianCurvature_exchangePerturbation_eq ω hH hHs hc₀ hc₁] at hcurv

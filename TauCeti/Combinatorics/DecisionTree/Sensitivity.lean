@@ -10,6 +10,7 @@ public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.Data.Finset.Piecewise
 public import Mathlib.Order.Lattice.Nat
 public import TauCeti.Combinatorics.DecisionTree.Basic
+public import TauCeti.Logic.Equiv.BitFlip
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Finset.Pairwise
 
@@ -104,6 +105,12 @@ theorem flipBlock_apply_of_notMem {x : Fin n → Bool} {B : Finset (Fin n)} {i :
 theorem flipBlock_empty (x : Fin n → Bool) : flipBlock x ∅ = x :=
   piecewise_empty _ _
 
+/-- Flipping the singleton block `{i}` is the bit flip `bitFlip i`. -/
+@[simp]
+theorem flipBlock_singleton (x : Fin n → Bool) (i : Fin n) : flipBlock x {i} = bitFlip i x := by
+  ext j
+  by_cases h : j = i <;> simp [h]
+
 /-- Flipping the block `B` and then the block `C` flips the symmetric difference `B ∆ C`. -/
 @[simp]
 theorem flipBlock_flipBlock_symmDiff (x : Fin n → Bool) (B C : Finset (Fin n)) :
@@ -115,6 +122,11 @@ theorem flipBlock_flipBlock_symmDiff (x : Fin n → Bool) (B C : Finset (Fin n))
 theorem flipBlock_flipBlock (x : Fin n → Bool) (B : Finset (Fin n)) :
     flipBlock (flipBlock x B) B = x := by
   simp
+
+/-- Every input `y` is obtained from `x` by flipping the block of variables where they differ. -/
+theorem flipBlock_filter_ne (x y : Fin n → Bool) : flipBlock x {i | x i ≠ y i} = y := by
+  ext i
+  cases hx : x i <;> cases hy : y i <;> simp [hx, hy]
 
 /-! ### Certificates and certificate complexity -/
 
@@ -341,6 +353,27 @@ theorem card_le_blockSensitivityAt {𝓑 : Finset (Finset (Fin n))}
   refine le_sup (f := card) ?_
   simp only [mem_filter, mem_univ, true_and]
   exact ⟨h𝓑, hf⟩
+
+/-- A block whose flip changes the value of `f` at `x` is nonempty. -/
+theorem nonempty_of_flipBlock_ne {B : Finset (Fin n)} (hB : f (flipBlock x B) ≠ f x) :
+    B.Nonempty :=
+  ne_empty_iff_nonempty.1 fun h => hB (by rw [h, flipBlock_empty])
+
+/-- A family of pairwise disjoint blocks whose flips change the value of `f` at `x` has fewer
+than `blockSensitivityAt f x` members when one more such block is disjoint from all of them. -/
+theorem card_lt_blockSensitivityAt {𝓑 : Finset (Finset (Fin n))}
+    (h𝓑 : (𝓑 : Set (Finset (Fin n))).PairwiseDisjoint id)
+    (hf : ∀ B ∈ 𝓑, f (flipBlock x B) ≠ f x) {D : Finset (Fin n)} (hD : f (flipBlock x D) ≠ f x)
+    (hD𝓑 : ∀ B ∈ 𝓑, Disjoint D B) : #𝓑 < blockSensitivityAt f x := by
+  classical
+  have hD𝓑' : D ∉ 𝓑 := fun h => (nonempty_of_flipBlock_ne hD).ne_empty
+    (disjoint_self.1 (hD𝓑 D h))
+  rw [Nat.lt_iff_add_one_le, ← card_insert_of_notMem hD𝓑']
+  refine card_le_blockSensitivityAt ?_ ?_
+  · rw [coe_insert]
+    exact h𝓑.insert fun B hB _ => hD𝓑 B hB
+  · simp only [mem_insert, forall_eq_or_imp]
+    exact ⟨hD, hf⟩
 
 /-- The block sensitivity at `x` is at most `k` exactly when every family of pairwise disjoint
 blocks whose flips change the value of `f` at `x` has at most `k` members. -/

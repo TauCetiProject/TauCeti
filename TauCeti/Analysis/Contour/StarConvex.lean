@@ -24,8 +24,8 @@ neighborhood of a rectangle or triangle, and a contour drawn inside it.
 
 `AbsolutelyContinuousOnInterval.isNullHomologous_of_starConvex` closes that gap: a closed absolutely
 continuous curve in a set that is star-shaped about some point is null-homologous there. The
-statements below about piecewise-`C¹` immersions use it too, an immersion being absolutely
-continuous, and the statements about cycles use
+statements below about piecewise-`C¹` curves, immersions or curves that stop, use it too, such a
+curve being absolutely continuous, and the statements about cycles use
 `TauCeti.Contour.Cycle.isNullHomologous_of_starConvex`. This file records the resulting statements,
 in which star-shapedness of the domain discharges the null-homology hypothesis:
 
@@ -36,7 +36,7 @@ in which star-shapedness of the domain discharges the null-homology hypothesis:
 * the classical residue theorem `∮_γ f = 2πi · Σ_s n_s(γ) · Res_s f` for isolated singularities
   off the curve, for a curve and for a cycle;
 * the argument principle, in the ordinary and the principal-value (zeros **on** the curve) forms,
-  for a curve;
+  for a curve, the principal-value form also for a curve that stops;
 * the Hungerbühler–Wasem generalized residue theorem in its unconditional simple-pole regime,
   singularities on the curve included, for a curve and for a cycle, together with the half-residue
   case.
@@ -49,10 +49,12 @@ evaluated at a point off the curve, and the residue theorem and the argument pri
 singularities off the curve ask the curve to avoid the singular set. The regularity of the curve is
 also that of the counterpart: absolute continuity for Cauchy's theorem, for Cauchy's integral
 formula in every derivative order, and for the residue theorem and the argument principle with
-singularities off the curve, and the immersion regularity where a principal value is taken.
+singularities off the curve, and, where a principal value is taken, the immersion regularity, or
+for the argument principle that of a curve that stops finitely often, with limiting directions.
 
-The other route to null-homology is `TauCeti.Contour.isNullHomologous_of_pathHomotopy_refl`, for a
-piecewise-`C¹` loop that is contracted inside the domain. For such loops the relation is one-way:
+The other route to null-homology is
+`AbsolutelyContinuousOnInterval.isNullHomologous_of_pathHomotopy_refl`, for an absolutely
+continuous loop that is contracted inside the domain. For such loops the relation is one-way:
 a star-shaped domain contracts, so every loop in it is null-homotopic there and the homotopy
 hypothesis is implied. The value of the statements below is that the caller never has to build
 that homotopy. Conversely the homotopy route reaches strictly more domains, at the cost of
@@ -83,6 +85,7 @@ which are posed on a disc or a half-plane, both star-shaped.
   `TauCeti.Contour.argumentPrinciple_starConvex` — the residue theorem and the argument principle
   there.
 * `TauCeti.Contour.hasCauchyPV_logDeriv_starConvex`,
+  `TauCeti.Contour.hasCauchyPV_logDeriv_starConvex_of_isPiecewiseC1On`,
   `TauCeti.Contour.hungerbuhlerWasem_residueTheorem_of_simple_poles_starConvex` — the
   principal-value statements, whose singularities may lie on the curve.
 * `TauCeti.Contour.Cycle.cauchyTheorem_starConvex`,
@@ -94,7 +97,7 @@ which are posed on a disc or a half-plane, both star-shaped.
 
 No formalization is vendored: each statement is its null-homologous counterpart with the
 null-homology discharged by `AbsolutelyContinuousOnInterval.isNullHomologous_of_starConvex` for a
-curve, a piecewise-`C¹` immersion being absolutely continuous, and by
+curve, a piecewise-`C¹` curve being absolutely continuous, and by
 `TauCeti.Contour.Cycle.isNullHomologous_of_starConvex` for a cycle.
 
 ## References
@@ -107,7 +110,7 @@ curve, a piecewise-`C¹` immersion being absolutely continuous, and by
 
 public section
 
-open Complex MeasureTheory Set
+open Complex Filter MeasureTheory Set Topology
 
 open scoped Interval Real
 
@@ -231,10 +234,11 @@ theorem argumentPrinciple_starConvex {S : Finset ℂ} {ord : ℂ → ℤ} (hstar
     (hγ.isNullHomologous_of_starConvex hstar hclosed hγΩ)
 
 /-- **The generalized residue theorem on a star-shaped open set, simple-pole regime.** Let `Ω` be
-open and star-shaped about `x`, `S` finite, `f` holomorphic on `Ω ∖ S` and meromorphic at points
-of `S` in `Ω`, and `γ` a closed piecewise-`C¹` immersion in `Ω` based off `S`. Suppose each pole
-on the image of `γ` is simple. Then the
-Cauchy principal value of the contour integral is
+open and star-shaped about `x`, `S` finite, `f` holomorphic on `Ω ∖ S`, and `γ` a closed
+piecewise-`C¹` immersion in `Ω` based off `S`, along which `f` has at worst a simple pole at each
+point of `S` it meets (the other points of `S` in `Ω` may be isolated singularities of any kind,
+and a point of `S` outside `Ω` has winding number `0` and contributes nothing). Then the Cauchy
+principal value of the contour integral is
 
 `p.v. ∮_γ f = 2πi · ∑_{s ∈ S} n_s(γ) · Res_s f`,
 
@@ -246,7 +250,7 @@ theorem hungerbuhlerWasem_residueTheorem_of_simple_poles_starConvex {S : Finset 
     (hstar : StarConvex ℝ x Ω) (hopen : IsOpen Ω) (hγ_imm : IsPwC1ImmersionOn γ a b)
     (hclosed : γ a = γ b) (hγa : γ a ∉ (S : Set ℂ))
     (hγΩ : ∀ t ∈ uIcc a b, γ t ∈ Ω) (hf : DifferentiableOn ℂ f (Ω \ (S : Set ℂ)))
-    (hmero : ∀ s ∈ S, s ∈ Ω → MeromorphicAt f s)
+    (hmero : ∀ s ∈ S, s ∈ γ '' uIcc a b → MeromorphicAt f s)
     (h_simple : ∀ s ∈ S, s ∈ γ '' uIcc a b → ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s) :
     HasCauchyPV γ a b f
       (2 * (Real.pi : ℂ) * Complex.I * (∑ s ∈ S, windingNumber γ a b s * residue f s)) :=
@@ -291,6 +295,33 @@ theorem hasCauchyPV_logDeriv_starConvex {S : Finset ℂ} {ord : ℂ → ℤ} (hs
     (hγ_imm.isPiecewiseC1On.absolutelyContinuousOnInterval.isNullHomologous_of_starConvex hstar
       hclosed hγΩ)
 
+/-- **The argument principle on a star-shaped open set, for a curve that stops and runs through
+the zeros.** With `f` analytic and non-vanishing on an open `Ω` star-shaped about `x`, off a finite
+`S`, meromorphic of order `ord` at each point of `S` lying in `Ω`, and `γ` a closed piecewise-`C¹`
+curve on `[a, b]`, `a ≤ b`, in `Ω`, based off `S`, with `deriv γ t = 0` for only finitely many
+`t ∈ [a, b]`, among them every point where `γ` is not differentiable, at each of which the unit
+tangent `‖γ'‖⁻¹ • γ'` has a limit from the right if `t < b`, and from the left if `a < t`,
+
+`p.v. ∮_γ f'/f = 2πi · ∑_{z ∈ S} n_z(γ) · ord z`.
+
+The curve may pass through the zeros and poles of `f`, and stop there. -/
+theorem hasCauchyPV_logDeriv_starConvex_of_isPiecewiseC1On {S : Finset ℂ} {ord : ℂ → ℤ}
+    (hstar : StarConvex ℝ x Ω) (hopen : IsOpen Ω)
+    (hoffS : ∀ z ∈ Ω, z ∉ S → AnalyticAt ℂ f z ∧ f z ≠ 0)
+    (hmero : ∀ s ∈ S, s ∈ Ω → MeromorphicAt f s)
+    (hord : ∀ s ∈ S, s ∈ Ω → meromorphicOrderAt f s = (ord s : WithTop ℤ)) (hab : a ≤ b)
+    (hγ : IsPiecewiseC1On γ a b) (hZ : {t ∈ Icc a b | deriv γ t = 0}.Finite)
+    (hright : ∀ t ∈ Ico a b, deriv γ t = 0 →
+      ∃ v, Tendsto (fun t ↦ ‖deriv γ t‖⁻¹ • deriv γ t) (𝓝[>] t) (𝓝 v))
+    (hleft : ∀ t ∈ Ioc a b, deriv γ t = 0 →
+      ∃ v, Tendsto (fun t ↦ ‖deriv γ t‖⁻¹ • deriv γ t) (𝓝[<] t) (𝓝 v))
+    (hγΩ : ∀ t ∈ uIcc a b, γ t ∈ Ω) (hclosed : γ a = γ b) (hγa : γ a ∉ (S : Set ℂ)) :
+    HasCauchyPV γ a b (logDeriv f)
+      (2 * (Real.pi : ℂ) * Complex.I * ∑ z ∈ S, windingNumber γ a b z * (ord z : ℂ)) :=
+  hasCauchyPV_logDeriv_nullHomologous_of_isPiecewiseC1On hopen hoffS hmero hord hab hγ hZ hright
+    hleft hγΩ hclosed hγa
+    (hγ.absolutelyContinuousOnInterval.isNullHomologous_of_starConvex hstar hclosed hγΩ)
+
 namespace Cycle
 
 variable {C : Cycle}
@@ -316,13 +347,14 @@ theorem classicalResidueTheorem_starConvex {E : Type*} [NormedAddCommGroup E] [N
     (isNullHomologous_of_starConvex hstar hCΩ)
 
 /-- **The generalized residue theorem for a cycle in a star-shaped open set, simple-pole regime.**
-Each pole on the trace is simple, and poles away from the trace may have any order. The
-Cauchy principal value of the cycle integral is the winding-weighted residue sum. Null-homology,
+Each curve of the cycle may run through the singularities, which are at worst simple poles where
+they lie on the trace and isolated singularities of any kind elsewhere; the Cauchy principal value
+of the cycle integral is the winding-weighted residue sum. Null-homology,
 condition (A′) and condition (B) are all discharged. -/
 theorem hungerbuhlerWasem_residueTheorem_of_simple_poles_starConvex {S : Finset ℂ}
     (hstar : StarConvex ℝ x Ω) (hopen : IsOpen Ω)
-    (hf : DifferentiableOn ℂ f (Ω \ (S : Set ℂ))) (hmero : ∀ s ∈ S, s ∈ Ω → MeromorphicAt f s)
-    (hCΩ : IsIn C Ω)
+    (hf : DifferentiableOn ℂ f (Ω \ (S : Set ℂ)))
+    (hmero : ∀ s ∈ S, s ∈ trace C → MeromorphicAt f s) (hCΩ : IsIn C Ω)
     (h_imm : ∀ δ ∈ FreeAddCommGroup.support C, IsPwC1ImmersionOn (⇑δ) δ.a δ.b)
     (hbase : ∀ δ ∈ FreeAddCommGroup.support C, δ δ.a ∉ (S : Set ℂ))
     (h_simple : ∀ s ∈ S, s ∈ trace C → ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s) :

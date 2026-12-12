@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Amplitude.Classical
 public import TauCeti.Analysis.Pseudodifferential.Amplitude.LeftSymbol
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Integral
 import TauCeti.Analysis.Fourier.Decay
+import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.Cutoff
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Prod
 
 /-!
@@ -30,7 +31,9 @@ compact set, all of them vanish at input positions outside one compact set), the
 integral (`TauCeti.Amplitude.hasProperInputSupport_integral`), and quantization commutes with the
 integral (`TauCeti.Amplitude.quantizeAmplitudeValue_integral`):
 
-`Op(∫ a_y dμ(y)) u (x) = ∫ Op(a_y) u (x) dμ(y)`.
+`Op(∫ a_y dμ(y)) u (x) = ∫ Op(a_y) u (x) dμ(y)`,
+
+where `y ↦ Op(a_y) u (x)` is integrable (`TauCeti.Amplitude.integrable_quantizeAmplitudeValue`).
 
 So the average of the operators `Op(a_y)` is the quantization of a symbol, the left symbol of the
 integrated amplitude (`TauCeti.Amplitude.quantizeSchwartzValue_leftSymbol_integral`).
@@ -252,6 +255,51 @@ private theorem fourier_integral_coefficient_slice_apply
   simp only [hg, Circle.smul_def]
   exact (MeasureTheory.integral_smul _ _).symm
 
+include hbound hsupp in
+/-- The integrand `(ζ, y) ↦ exp(2πi ⟪ζ, x⟫) 𝓕(z ↦ a_y(x, z, 2πζ) u(z))(ζ)` of the quantizations of
+the family at `x`, as a function of the frequency and the parameter, is integrable: it is continuous
+and dominated by `C ⟨ζ⟩ ^ (-r)` with `r > n`. -/
+private theorem integrable_uncurry_fourier_slice (u : 𝓢(CoordinateSpace n, V))
+    (x : CoordinateSpace n) :
+    Integrable (Function.uncurry fun (ζ : CoordinateSpace n) (y : Y) ↦
+      𝐞 ⟪ζ, x⟫ • 𝓕 (fun z ↦ (a y).coefficient (x, z, (2 * π) • ζ) (u z)) ζ) (volume.prod μ) := by
+  obtain ⟨L, hL, hLa⟩ := hsupp {x} isCompact_singleton
+  have hLx : ∀ y, ∀ z ∉ L, ∀ ξ, (a y).coefficient (x, z, ξ) = 0 :=
+    fun y z hz ξ ↦ hLa y x rfl z hz ξ
+  obtain ⟨C, r, hr, hC⟩ := exists_norm_fourier_slice_apply_le a hbound hL hLx u
+  have hcF : Continuous (Function.uncurry fun (ζ : CoordinateSpace n) (y : Y) ↦
+      𝐞 ⟪ζ, x⟫ • 𝓕 (fun z ↦ (a y).coefficient (x, z, (2 * π) • ζ) (u z)) ζ) := by
+    have hI : Continuous fun q : CoordinateSpace n × Y ↦
+        ∫ z, 𝐞 (-⟪z, q.1⟫) • (a q.2).coefficient (x, z, (2 * π) • q.1) (u z) := by
+      refine continuousOn_univ.1 (continuousOn_integral_of_compact_support (μ := volume) hL
+        (Continuous.continuousOn ?_) fun q z _ hz ↦ by simp [hLx q.2 z hz])
+      exact (Real.continuous_fourierChar.comp
+        (continuous_snd.inner (continuous_fst.comp continuous_fst)).neg).smul
+        (((continuous_coefficient_family a hjets).comp
+          (f := fun p : (CoordinateSpace n × Y) × CoordinateSpace n ↦
+            (p.1.2, (x, p.2, (2 * π) • p.1.1))) (by fun_prop)).clm_apply
+          (u.continuous.comp continuous_snd))
+    simp only [Real.fourier_eq, Function.uncurry_def]
+    exact (Real.continuous_fourierChar.comp (continuous_fst.inner continuous_const)).smul hI
+  refine (((integrable_rpow_neg_one_add_norm_sq hr).const_mul C).mul_prod
+    (integrable_const (1 : ℝ) (μ := μ))).mono'
+    (Continuous.stronglyMeasurable_prod_of_sigmaCompact_of_compact hcF).aestronglyMeasurable
+    (.of_forall fun q ↦ ?_)
+  obtain ⟨ζ, y⟩ := q
+  simp only [Function.uncurry_apply_pair, Circle.norm_smul, mul_one]
+  exact hC y ζ
+
+include hbound hsupp in
+/-- **The quantizations of a compact family of amplitudes are integrable in the parameter.** For a
+compact family of amplitudes with jointly continuous jets, amplitude estimates independent of the
+parameter and uniform proper input support, `y ↦ Op(a_y) u (x)` is integrable, so that its integral
+is the quantization of the integrated amplitude
+(`TauCeti.Amplitude.quantizeAmplitudeValue_integral`). -/
+theorem integrable_quantizeAmplitudeValue (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
+    Integrable (fun y ↦ quantizeAmplitudeValue (a y).coefficient u x) μ := by
+  simpa only [quantizeAmplitudeValue_def, Function.uncurry_apply_pair] using
+    (integrable_uncurry_fourier_slice μ a hjets hbound hsupp u x).integral_prod_right
+
 include hsupp in
 /-- **Quantization commutes with the integral of amplitudes.** For a compact family of amplitudes
 with jointly continuous jets, amplitude estimates independent of the parameter and uniform proper
@@ -265,41 +313,16 @@ theorem quantizeAmplitudeValue_integral (u : 𝓢(CoordinateSpace n, V)) (x : Co
   obtain ⟨L, hL, hLa⟩ := hsupp {x} isCompact_singleton
   have hLx : ∀ y, ∀ z ∉ L, ∀ ξ, (a y).coefficient (x, z, ξ) = 0 :=
     fun y z hz ξ ↦ hLa y x rfl z hz ξ
-  obtain ⟨C, r, hr, hC⟩ := exists_norm_fourier_slice_apply_le a hbound hL hLx u
-  -- The integrand of the quantizations, as a function of the frequency and the parameter.
-  set F : CoordinateSpace n → Y → W := fun ζ y ↦
-    𝐞 ⟪ζ, x⟫ • 𝓕 (fun z ↦ (a y).coefficient (x, z, (2 * π) • ζ) (u z)) ζ with hF
-  have hcF : Continuous (Function.uncurry F) := by
-    have hI : Continuous fun q : CoordinateSpace n × Y ↦
-        ∫ z, 𝐞 (-⟪z, q.1⟫) • (a q.2).coefficient (x, z, (2 * π) • q.1) (u z) := by
-      refine continuousOn_univ.1 (continuousOn_integral_of_compact_support (μ := volume) hL
-        (Continuous.continuousOn ?_) fun q z _ hz ↦ by simp [hLx q.2 z hz])
-      exact (Real.continuous_fourierChar.comp
-        (continuous_snd.inner (continuous_fst.comp continuous_fst)).neg).smul
-        (((continuous_coefficient_family a hjets).comp
-          (f := fun p : (CoordinateSpace n × Y) × CoordinateSpace n ↦
-            (p.1.2, (x, p.2, (2 * π) • p.1.1))) (by fun_prop)).clm_apply
-          (u.continuous.comp continuous_snd))
-    simp only [hF, Real.fourier_eq, Function.uncurry_def]
-    exact (Real.continuous_fourierChar.comp (continuous_fst.inner continuous_const)).smul hI
-  -- It is dominated by `C ⟨ζ⟩ ^ (-r)` with `r > n`, so Fubini's theorem applies.
-  have hFi : Integrable (Function.uncurry F) (volume.prod μ) := by
-    refine (((integrable_rpow_neg_one_add_norm_sq hr).const_mul C).mul_prod
-      (integrable_const (1 : ℝ) (μ := μ))).mono'
-      (Continuous.stronglyMeasurable_prod_of_sigmaCompact_of_compact hcF).aestronglyMeasurable
-      (.of_forall fun q ↦ ?_)
-    obtain ⟨ζ, y⟩ := q
-    simp only [hF, Function.uncurry_apply_pair, Circle.norm_smul, mul_one]
-    exact hC y ζ
   calc quantizeAmplitudeValue (integral μ a hjets hbound).coefficient u x
-      = ∫ ζ, (∫ y, F ζ y ∂μ) := by
+      = ∫ ζ, (∫ y, 𝐞 ⟪ζ, x⟫ • 𝓕 (fun z ↦ (a y).coefficient (x, z, (2 * π) • ζ) (u z)) ζ ∂μ) := by
         rw [quantizeAmplitudeValue_def]
         refine integral_congr_ae (.of_forall fun ζ ↦ ?_)
-        simp only [coefficient_integral, hF,
+        simp only [coefficient_integral,
           fourier_integral_coefficient_slice_apply μ a hjets hL hLx u ζ, Circle.smul_def,
           MeasureTheory.integral_smul]
-    _ = ∫ y, (∫ ζ, F ζ y) ∂μ := integral_integral_swap hFi
-    _ = _ := by simp only [quantizeAmplitudeValue_def, hF]
+    _ = ∫ y, (∫ ζ, 𝐞 ⟪ζ, x⟫ • 𝓕 (fun z ↦ (a y).coefficient (x, z, (2 * π) • ζ) (u z)) ζ) ∂μ :=
+        integral_integral_swap (integrable_uncurry_fourier_slice μ a hjets hbound hsupp u x)
+    _ = _ := by simp only [quantizeAmplitudeValue_def]
 
 include hsupp in
 /-- **The average of amplitude quantizations is the quantization of a symbol.** Under the
@@ -496,6 +519,15 @@ theorem hasProperInputSupport_integral :
     (integral μ a hjets htjets hbound).toAmplitude.HasProperInputSupport :=
   Amplitude.hasProperInputSupport_integral μ (fun y ↦ (a y).toAmplitude) hjets
     (exists_uniform_bound_toAmplitude_of_remainder a hbound) hsupp
+
+include hjets hbound hsupp in
+/-- The quantizations `y ↦ Op(a_y) u (x)` of a compact family of classical amplitudes as in
+`TauCeti.ClassicalAmplitude.integral`, with uniform proper input support, are integrable in the
+parameter. -/
+theorem integrable_quantizeAmplitudeValue (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
+    Integrable (fun y ↦ quantizeAmplitudeValue (a y).toAmplitude.coefficient u x) μ :=
+  Amplitude.integrable_quantizeAmplitudeValue μ (fun y ↦ (a y).toAmplitude) hjets
+    (exists_uniform_bound_toAmplitude_of_remainder a hbound) hsupp u x
 
 include hsupp in
 /-- **The average of classical amplitude quantizations is the quantization of a classical

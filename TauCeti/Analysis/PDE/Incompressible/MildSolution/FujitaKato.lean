@@ -12,7 +12,7 @@ public import TauCeti.Analysis.PDE.Incompressible.Sobolev
 public import TauCeti.Analysis.Sobolev.GraphStep.Bilinear
 public import TauCeti.Analysis.Sobolev.GraphStep.SobolevEmbedding
 public import TauCeti.Analysis.Sobolev.GraphStep.WholeSpace
-public import TauCeti.Analysis.Sobolev.Homogeneous
+public import TauCeti.Analysis.Sobolev.Homogeneous.Basic
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 import TauCeti.Analysis.ODE.WeaklySingular.Lp
 import TauCeti.Analysis.PDE.HeatKernel.GradientEnergy
@@ -21,7 +21,7 @@ import TauCeti.Analysis.PDE.HeatKernel.WeakDerivStep
 import TauCeti.Analysis.PDE.Incompressible.MildSolution.ProdiSerrin
 import TauCeti.Analysis.PDE.Incompressible.MildSolution.Solenoidal
 import TauCeti.MeasureTheory.Function.Lp.Basic
-import TauCeti.MeasureTheory.Function.Lp.Convolution
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.IntervalIndicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.Restrict
 
@@ -61,6 +61,12 @@ small in `L⁴(0, T; L²)`, the difference of the two solutions is at most twice
 `(4ν)^(-1/4) |v₀ - u₀|_{\dot H^{1/2}}` when the datum changes, so a whole neighbourhood of the datum
 shares this time interval.
 
+For a datum in `H¹` the gradient of its heat flow has norm at most `T^(1/4) |u₀|_{\dot H^1}` in
+`L⁴(0, T; L²)`, so the solution exists on `(0, T)` as soon as `T |u₀|⁴_{\dot H^1} ≤ c ν³`. This
+time scales like `λ⁻²` under `u₀ ↦ λ u₀(λ ·)`. The interpolation inequality
+`|u₀|²_{\dot H^{1/2}} ≤ ‖u₀‖₂ |u₀|_{\dot H^1}` turns the condition
+`‖u₀‖₂ |u₀|_{\dot H^1} ≤ c ν²` into the smallness condition for global solutions.
+
 ## Main results
 
 * `TauCeti.exists_eLpNorm_weakFDeriv_integral_oseenConvolutionW1pL_le`: the bilinear estimate in
@@ -73,7 +79,16 @@ shares this time interval.
 * `TauCeti.exists_pos_forall_isNavierStokesMildSolutionAE_and_eLpNorm_sub_le`: local Lipschitz
   dependence: every datum in `H^{1/2}` has a neighbourhood whose data have solutions on a common
   interval `(0, T)`, and the solution map is Lipschitz there.
+* `TauCeti.exists_memLp_four_isNavierStokesMildSolutionAE_of_mul_pow_four_le`: for data in `H¹`,
+  existence on `(0, T)` whenever `T |u₀|⁴_{\dot H^1} ≤ c ν³`.
+* `TauCeti.exists_memLp_four_isNavierStokesMildSolutionAE_of_enorm_mul_le`: existence on `(0, T)`
+  for every `T` when `‖u₀‖₂ |u₀|_{\dot H^1} ≤ c ν²`.
 * `TauCeti.IsNavierStokesMildSolutionAE.ae_eq_of_memLp_four`: uniqueness.
+* `TauCeti.eq_six_of_finrank_eq_three`, `TauCeti.two_div_four_add_finrank_div_eq_one` and
+  `TauCeti.WeakDerivStep.memLp_four_sobolevEmbeddingTopL`: in dimension three the Sobolev conjugate
+  of `2` is `6`, and the class `L⁴(0, T; L⁶)` of the solutions is the Prodi–Serrin class
+  `2/4 + 3/6 = 1`. Dimension three lies in the range `2 ≤ d ≤ 4` of the Prodi–Serrin results
+  (`TauCeti.finrank_mem_Icc_of_finrank_eq_three`).
 * `TauCeti.IsNavierStokesMildSolutionAE.ae_mem_solenoidalW1pSubmodule`: solutions with solenoidal
   initial data take values in `H¹_σ`.
 
@@ -340,7 +355,7 @@ private theorem ae_intervalIntegrable_oseenConvolutionW1pL (hE : finrank ℝ E =
   exact ae_intervalIntegrable_clm_apply_bilin (q := 4) (B := -tensorW1pL s hr hexp)
     (S := fun t ↦ oseenConvolutionW1pL (E := E) hs (ENNReal.HolderTriple.le 2 r s) (ν * t))
     (P₁ := weakFDerivL _) (P₂ := .id ℝ _) (by norm_num)
-    (continuousOn_oseenConvolutionW1pL_mul_apply hs _ hν) (hb hν).1 hu hu
+    (continuousOn_oseenConvolutionW1pL_mul_apply hs _ hν) (fun t ht ↦ (hb hν).1 t ht.1) hu hu
 
 /-- The image under the Sobolev embedding of the right-hand side of the integral equation in `H¹`,
 whose free term represents the heat flow of `u₀`, is the right-hand side of the mild equation in
@@ -421,6 +436,55 @@ end Existence
 
 variable {p r : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ r)] [ENNReal.HolderTriple r r p] {ν T : ℝ}
 
+/-! ### The exponents in dimension three -/
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Fact (1 ≤ r)] in
+/-- **The Sobolev conjugate of `2` in dimension three** is `6`: if `1/r + 1/3 = 1/2` with `r < ∞`,
+then `r = 6`. -/
+theorem eq_six_of_finrank_eq_three (hE : finrank ℝ E = 3) (hr : r ≠ ∞)
+    (hexp : r⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) : r = 6 := by
+  have h := toReal_inv_add_inv_eq_inv two_ne_zero hexp
+  rw [hE, ENNReal.toReal_ofNat] at h
+  have h6 : r.toReal = 6 := by
+    have h' : r.toReal⁻¹ = 6⁻¹ := by norm_num at h ⊢; linarith
+    exact inv_injective h'
+  rw [← ENNReal.ofReal_toReal hr, h6, ENNReal.ofReal_ofNat]
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Fact (1 ≤ r)] in
+/-- In dimension three the Sobolev conjugate `r = 6` of `2` exceeds the dimension. -/
+theorem finrank_lt_of_finrank_eq_three (hE : finrank ℝ E = 3) (hr : r ≠ ∞)
+    (hexp : r⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) : (finrank ℝ E : ℝ≥0∞) < r := by
+  rw [eq_six_of_finrank_eq_three hE hr hexp, hE]
+  norm_num
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- Dimension three lies in the range `2 ≤ d ≤ 4` of the Prodi–Serrin results. -/
+theorem finrank_mem_Icc_of_finrank_eq_three (hE : finrank ℝ E = 3) : finrank ℝ E ∈ Icc 2 4 := by
+  rw [hE]
+  norm_num
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Fact (1 ≤ r)] in
+/-- **The Fujita–Kato class is a Prodi–Serrin class.** In dimension three the Sobolev conjugate
+`r = 6` of `2` and the time exponent `4` satisfy `2/4 + d/r = 1`, that is `2/4 + 3/6 = 1`. -/
+theorem two_div_four_add_finrank_div_eq_one (hE : finrank ℝ E = 3) (hr : r ≠ ∞)
+    (hexp : r⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) :
+    2 / ((4 : ℝ≥0) : ℝ) + finrank ℝ E / r.toReal = 1 := by
+  rw [eq_six_of_finrank_eq_three hE hr hexp, hE]
+  norm_num
+
+/-- **Fujita–Kato solutions lie in the Prodi–Serrin class `(q, r) = (4, 6)`.** The image in `Lʳ` of
+a path `u ∈ L⁴(H¹)` under the Sobolev embedding lies in `L⁴(Lʳ)`, with the time exponent written as
+the `ℝ≥0` exponent `4` of the Prodi–Serrin results. In dimension three `r = 6`
+(`TauCeti.eq_six_of_finrank_eq_three`), and `2/4 + 3/6 = 1`
+(`TauCeti.two_div_four_add_finrank_div_eq_one`). -/
+theorem WeakDerivStep.memLp_four_sobolevEmbeddingTopL {hr : r ≠ ∞}
+    {hexp : r⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹} {μ : Measure ℝ} {u : ℝ → WeakDerivStep volume ⊤ 2
+      (ContinuousLinearMap.id ℝ (Lp E 2 ((volume : Measure E).restrict (⊤ : Opens E))))}
+    (hu : MemLp u 4 μ) :
+    MemLp (fun t ↦ sobolevEmbeddingTopL hr hexp (u t)) ((4 : ℝ≥0) : ℝ≥0∞) μ := by
+  rw [ENNReal.coe_ofNat]
+  exact (sobolevEmbeddingTopL hr hexp).comp_memLp' hu
+
 omit [Fact (1 ≤ p)] [Fact (1 ≤ r)] [ENNReal.HolderTriple r r p] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] in
 /-- The exponent `s` with `1/s = 1/2 + 1/r`, which is `3/2` in dimension three, is finite and at
@@ -446,16 +510,9 @@ theorem IsNavierStokesMildSolutionAE.ae_eq_of_memLp_four {p₀ : ℝ≥0∞} [Fa
     (hE : finrank ℝ E = 3) (hν : 0 < ν) (hu' : MemLp u 4 (volume.restrict (Ioo 0 T)))
     (hv' : MemLp v 4 (volume.restrict (Ioo 0 T))) :
     u =ᵐ[volume.restrict (Ioo 0 T)] v := by
-  have hqr : 2 / ((4 : ℝ≥0) : ℝ) + finrank ℝ E / r.toReal = 1 := by
-    have h := toReal_inv_add_inv_eq_inv two_ne_zero hexp
-    rw [hE] at h ⊢
-    rw [div_eq_mul_inv _ r.toReal]
-    norm_num at h ⊢
-    linarith
-  refine (hu.ae_eq hv (q := 4) (by norm_num) hqr hν ?_ ?_).mono fun t ht ↦
+  exact (hu.ae_eq hv (q := 4) (by norm_num) (two_div_four_add_finrank_div_eq_one hE hr hexp) hν
+    (memLp_four_sobolevEmbeddingTopL hu') (memLp_four_sobolevEmbeddingTopL hv')).mono fun t ht ↦
     sobolevEmbeddingTopL_injective hr hexp ht
-  · simpa [Function.comp_def] using (sobolevEmbeddingTopL hr hexp).comp_memLp' hu'
-  · simpa [Function.comp_def] using (sobolevEmbeddingTopL hr hexp).comp_memLp' hv'
 
 /-- **Mild solutions in `H¹` with solenoidal initial data take values in `H¹_σ`** at almost every
 time. -/
@@ -853,5 +910,79 @@ theorem exists_memLp_four_isNavierStokesMildSolutionAE (hE : finrank ℝ E = 3) 
   obtain ⟨T, hT, δ, hδ, hex, -⟩ :=
     exists_pos_forall_isNavierStokesMildSolutionAE_and_eLpNorm_sub_le (p := p) hE hr hexp hν hu₀
   exact ⟨T, hT, hex u₀ (by rwa [sub_self, map_zero, Lp.eHomogeneousSobolevNorm_zero_left])⟩
+
+/-! ### Data in `H¹` -/
+
+variable (E p r) in
+/-- **The existence time of Fujita–Kato solutions for data in `H¹`.** Let `E` have dimension three,
+so that `r = 6` and `p = 3`. There is a constant `c > 0`, independent of `ν`, `u₀` and `T`, with the
+following property. Let `ν > 0` and let `u₀ ∈ L²` be a vector field. For every `T` with
+`T |u₀|⁴_{\dot H^1} ≤ c ν³`, that is, for `T ≤ c ν³ / ‖∇u₀‖₂⁴`, there is a path `u` in
+`L⁴(0, T; H¹)` that is a mild solution with initial datum `u₀`, and the norm of `∇u` in
+`L⁴(0, T; L²)` is at most `2 T^(1/4) |u₀|_{\dot H^1}`. When `u₀` has a weak gradient in `L²`,
+`|u₀|_{\dot H^1}` is the `L²` norm of that gradient
+(`TauCeti.HasWeakFDerivOn.eHomogeneousSobolevNorm_one_eq_eLpNorm_hilbertSchmidtNorm`). The
+`L²` norm of `u₀` need not be small, and `u₀` need not be solenoidal. -/
+theorem exists_memLp_four_isNavierStokesMildSolutionAE_of_mul_pow_four_le (hE : finrank ℝ E = 3)
+    (hr : r ≠ ∞) (hexp : r⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) :
+    ∃ c, 0 < c ∧ ∀ ⦃ν : ℝ⦄, 0 < ν → ∀ (u₀ : Lp E 2 (volume : Measure E)) (T : ℝ),
+      ENNReal.ofReal T * Lp.eHomogeneousSobolevNorm
+        ((WithLp.complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume u₀) 1 ^ 4 ≤
+          ENNReal.ofReal (c * ν ^ 3) →
+      ∃ u : ℝ → WeakDerivStep volume ⊤ 2
+          (ContinuousLinearMap.id ℝ (Lp E 2 ((volume : Measure E).restrict (⊤ : Opens E)))),
+        MemLp u 4 (volume.restrict (Ioo 0 T)) ∧
+        IsNavierStokesMildSolutionAE p ENNReal.ofNat_ne_top ν T u₀
+          (fun t ↦ sobolevEmbeddingTopL hr hexp (u t)) ∧
+        eLpNorm (fun t ↦ weakFDeriv _ (u t)) 4 (volume.restrict (Ioo 0 T)) ≤
+          2 * (ENNReal.ofReal T ^ (1 / 4 : ℝ) * Lp.eHomogeneousSobolevNorm
+            ((WithLp.complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume u₀) 1) := by
+  obtain ⟨c, hc, h⟩ :=
+    exists_forall_isNavierStokesMildSolutionAE_and_eLpNorm_sub_le E p r hE hr hexp
+  refine ⟨c ^ 4, by positivity, fun ν hν u₀ T hT ↦ ?_⟩
+  obtain ⟨U, hU⟩ := exists_forall_topBaseL_eq_realOperator_heatSemigroup hν u₀
+  -- The gradient of the heat flow is at most `T^(1/4) |u₀|_{\dot H^1} ≤ c ν^(3/4)`.
+  have hUs := (eLpNorm_weakFDeriv_le_rpow_mul_of_topBaseL_eq_realOperator_heatSemigroup hν hU T)
+  -- Taking fourth roots: `T |u₀|⁴ ≤ c⁴ ν³` gives `T^(1/4) |u₀| ≤ c ν^(3/4)`.
+  have hroot : ENNReal.ofReal T ^ (1 / 4 : ℝ) * Lp.eHomogeneousSobolevNorm
+      ((WithLp.complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume u₀) 1 ≤
+        ENNReal.ofReal (c * ν ^ (3 / 4 : ℝ)) := by
+    rw [← ENNReal.pow_le_pow_left_iff four_ne_zero, ← ENNReal.ofReal_pow (by positivity)]
+    norm_num [mul_pow, ← ENNReal.rpow_mul_natCast, ← Real.rpow_mul_natCast hν.le, hT]
+  have hsmall := hUs.trans hroot
+  obtain ⟨u, hu, hmu, hud⟩ := (h hν).1 hU
+    (memLp_four_of_eLpNorm_weakFDeriv_ne_top hU (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hsmall))
+    hsmall
+  exact ⟨u, hu, hmu, hud.trans (by gcongr)⟩
+
+variable (E p r) in
+/-- **Global Fujita–Kato solutions for data in `H¹`.** Let `E` have dimension three, so that `r = 6`
+and `p = 3`. There is a constant `c > 0`, independent of `ν`, `u₀` and `T`, such that for every
+`ν > 0` and every vector field `u₀ ∈ L²` with `‖u₀‖₂ |u₀|_{\dot H^1} ≤ c ν²` there is, for every
+`T`, a path `u` in `L⁴(0, T; H¹)` that is a mild solution with initial datum `u₀`, and the norm of
+`∇u` in `L⁴(0, T; L²)` is at most `2 (4ν)^(-1/4) |u₀|_{\dot H^{1/2}}`. The smallness condition is
+scale-invariant, and it implies the condition `|u₀|_{\dot H^{1/2}} ≤ c' ν` of
+`TauCeti.exists_memLp_four_isNavierStokesMildSolutionAE_of_le` through the interpolation inequality
+`|u₀|²_{\dot H^{1/2}} ≤ ‖u₀‖₂ |u₀|_{\dot H^1}`. -/
+theorem exists_memLp_four_isNavierStokesMildSolutionAE_of_enorm_mul_le (hE : finrank ℝ E = 3)
+    (hr : r ≠ ∞) (hexp : r⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) :
+    ∃ c, 0 < c ∧ ∀ ⦃ν : ℝ⦄, 0 < ν → ∀ u₀ : Lp E 2 (volume : Measure E),
+      ‖u₀‖ₑ * Lp.eHomogeneousSobolevNorm
+        ((WithLp.complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume u₀) 1 ≤ ENNReal.ofReal (c * ν ^ 2) →
+      ∀ T : ℝ, ∃ u : ℝ → WeakDerivStep volume ⊤ 2
+          (ContinuousLinearMap.id ℝ (Lp E 2 ((volume : Measure E).restrict (⊤ : Opens E)))),
+        MemLp u 4 (volume.restrict (Ioo 0 T)) ∧
+        IsNavierStokesMildSolutionAE p ENNReal.ofNat_ne_top ν T u₀
+          (fun t ↦ sobolevEmbeddingTopL hr hexp (u t)) ∧
+        eLpNorm (fun t ↦ weakFDeriv _ (u t)) 4 (volume.restrict (Ioo 0 T)) ≤
+          2 * (ENNReal.ofReal ((4 * ν) ^ (-(1 / 4) : ℝ)) * Lp.eHomogeneousSobolevNorm
+            ((WithLp.complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume u₀) (1 / 2)) := by
+  obtain ⟨c, hc, h⟩ := exists_memLp_four_isNavierStokesMildSolutionAE_of_le E p r hE hr hexp
+  refine ⟨c ^ 2, by positivity, fun ν hν u₀ hu₀ ↦ h hν u₀ ?_⟩
+  -- `|u₀|²_{\dot H^{1/2}} ≤ ‖u₀‖₂ |u₀|_{\dot H^1} ≤ (c ν)²`.
+  rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, ← ENNReal.ofReal_pow (by positivity)]
+  refine (Lp.eHomogeneousSobolevNorm_half_sq_le _).trans ?_
+  rw [LinearIsometry.eNorm_map]
+  exact hu₀.trans_eq (by ring_nf)
 
 end TauCeti

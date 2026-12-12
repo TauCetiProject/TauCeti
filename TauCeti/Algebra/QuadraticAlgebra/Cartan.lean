@@ -19,6 +19,12 @@ public import Mathlib.GroupTheory.Index
 import TauCeti.GroupTheory.Subgroup.RangeConj
 -- `QuadraticAlgebra.algEquivProdOfIdempotent`, in one proof only.
 import TauCeti.Algebra.QuadraticAlgebra.Split
+-- `QuadraticAlgebra.norm_eq_sq_of_double_root`, in one proof only.
+import TauCeti.Algebra.QuadraticAlgebra.DualNumber
+-- `QuadraticAlgebra.algHom_star`, in one proof only.
+import Mathlib.Algebra.QuadraticAlgebra.AlgHom
+-- `TauCeti.commute_fin_two_iff_entries`, in one proof only.
+import TauCeti.LinearAlgebra.Matrix.Commute
 
 /-!
 # Cartan subgroups of `GL₂` attached to quadratic algebras
@@ -42,6 +48,14 @@ lies in the Cartan subgroup exactly when it is the identity, that is when `2 = 0
 two for every étale `A` over a nontrivial ring, the étale algebras being those whose discriminant
 `b² + 4a` is a unit.
 
+The Cartan subgroup is the centralizer of the matrix `!![0, a; 1, b]` of `ω`
+(`mem_cartan_iff_commute`). Over a domain whose discriminant `b² + 4a` is nonzero, and when the
+algebra has a unit outside `R`, the extended Cartan subgroup is the whole **normalizer** of the
+Cartan subgroup (`normalizer_cartan_eq_extendedCartan`). This covers
+every algebra of nonzero discriminant over a local domain which is not a field, such as `ℤ_ℓ`,
+ramified algebras and residue characteristic two included, and every algebra of nonzero
+discriminant over a field except the split algebra over `𝔽₂`.
+
 For context (none of this classification is proved in this file): over `ℤ/N`, `ℤ_ℓ` and `ℤ̂` the
 algebras of interest are the split ones (`A ≅ R × R`, for instance `a = 0`, `b = 1`, with `|Rˣ|²`
 units), the non-split ones (`A` unramified of degree two), and imaginary quadratic orders tensored
@@ -54,9 +68,11 @@ torus from an abstract quadratic extension through the same embedding
 
 The Cartan subgroup depends on the presentation of `A` only up to conjugacy: a change of
 generator `ω ↦ uω + k` with `u` a unit conjugates it by `!![1, k; 0, u]`
-(`cartan_eq_map_conj_changeGeneratorEquiv`). The subgroup `QuadraticAlgebra.periodMatrixGroup`,
-which reads multiplication on row coordinates in the basis `(ω, 1)`, is the conjugate of
-`cartan a b` by `!![1, b; 0, 1]` (`periodMatrixGroup_eq_map_conj_cartan`). The subgroups
+(`cartan_eq_map_conj_changeGeneratorEquiv`), and more generally the matrix of any isomorphism of
+quadratic algebras conjugates their Cartan subgroups (`cartan_eq_map_conj_algEquiv`). The
+subgroup `QuadraticAlgebra.periodMatrixGroup`, which reads multiplication on row coordinates in
+the basis `(ω, 1)`, is the conjugate of `cartan a b` by `!![1, b; 0, 1]`
+(`periodMatrixGroup_eq_map_conj_cartan`). The subgroups
 `cartan a b` and `extendedCartan a b` are compatible with changes of coefficients `R →+* S`
 (`map_cartan_le`, `map_extendedCartan_le`).
 
@@ -71,7 +87,12 @@ which reads multiplication on row coordinates in the basis `(ω, 1)`, is the con
 * `QuadraticAlgebra.mem_cartan_iff`: the Cartan subgroup is cut out by two linear equations in the
   entries.
 * `QuadraticAlgebra.cartanEquiv`: `(QuadraticAlgebra R a b)ˣ ≃* cartan a b`.
-* `QuadraticAlgebra.natCard_cartan_zero_one`: the split Cartan subgroup has `|Rˣ|²` elements.
+* `QuadraticAlgebra.natCard_cartan_of_algEquiv_prod`, `QuadraticAlgebra.natCard_cartan_zero_one`:
+  the split Cartan subgroup has `|Rˣ|²` elements.
+* `QuadraticAlgebra.natCard_cartan_of_double_root`: the Cartan subgroup of the dual numbers has
+  `|Rˣ| · |R|` elements.
+* `QuadraticAlgebra.natCard_cartan_of_no_root`: the Cartan subgroup of a quadratic field extension
+  of `K` has `|K|² - 1` elements.
 * `QuadraticAlgebra.map_det_cartan`: the determinant of the Cartan subgroup is the image of the
   norm.
 * `QuadraticAlgebra.starGL_mul_unitsLeftMulMatrix_mul_starGL`: conjugation by `starGL b` acts as
@@ -85,9 +106,18 @@ which reads multiplication on row coordinates in the basis `(ω, 1)`, is the con
   when the two subgroups coincide.
 * `QuadraticAlgebra.relIndex_cartan_extendedCartan_of_isUnit_discr`: the index is `2` for étale
   algebras over a nontrivial ring.
+* `QuadraticAlgebra.mem_cartan_iff_commute`: the Cartan subgroup is the centralizer of `ω`.
+* `QuadraticAlgebra.normalizer_cartan_eq_extendedCartan`: over a domain, with nonzero discriminant
+  and a unit outside `R`, the normalizer of the Cartan subgroup is the extended Cartan subgroup;
+  `QuadraticAlgebra.normalizer_cartan_eq_extendedCartan_of_isLocalRing` and
+  `QuadraticAlgebra.normalizer_cartan_eq_extendedCartan_of_field` specialize it to local domains
+  which are not fields and to fields.
 * `QuadraticAlgebra.cartan_eq_map_conj_changeGeneratorEquiv` and
   `QuadraticAlgebra.extendedCartan_eq_map_conj_changeGeneratorEquiv`: independence of the
   generator up to conjugacy.
+* `QuadraticAlgebra.cartan_eq_map_conj_algEquiv` and
+  `QuadraticAlgebra.extendedCartan_eq_map_conj_algEquiv`: the matrix of an isomorphism of
+  quadratic algebras conjugates their (extended) Cartan subgroups.
 
 ## References
 
@@ -161,12 +191,40 @@ theorem coe_cartanEquiv (z : (QuadraticAlgebra R a b)ˣ) :
 theorem natCard_cartan : Nat.card (cartan a b) = Nat.card (QuadraticAlgebra R a b)ˣ :=
   Nat.card_congr (cartanEquiv a b).toEquiv.symm
 
+/-- The Cartan subgroup of a split quadratic algebra `A ≅ R × R` has `|Rˣ|²` elements. -/
+theorem natCard_cartan_of_algEquiv_prod (e : QuadraticAlgebra R a b ≃ₐ[R] R × R) :
+    Nat.card (cartan a b) = Nat.card Rˣ ^ 2 := by
+  rw [natCard_cartan,
+    Nat.card_congr ((Units.mapEquiv e.toMulEquiv).trans MulEquiv.prodUnits).toEquiv, Nat.card_prod,
+    sq]
+
 /-- **The split Cartan subgroup**, of the algebra `R × R` presented by the idempotent `ω² = ω`,
 has `|Rˣ|²` elements. -/
-theorem natCard_cartan_zero_one : Nat.card (cartan (0 : R) 1) = Nat.card Rˣ ^ 2 := by
-  rw [natCard_cartan, Nat.card_congr ((Units.mapEquiv
-    (algEquivProdOfIdempotent (R := R) : QuadraticAlgebra R 0 1 ≃* R × R)).trans
-      MulEquiv.prodUnits).toEquiv, Nat.card_prod, sq]
+theorem natCard_cartan_zero_one : Nat.card (cartan (0 : R) 1) = Nat.card Rˣ ^ 2 :=
+  natCard_cartan_of_algEquiv_prod algEquivProdOfIdempotent
+
+/-- **The ramified Cartan subgroup.** When the defining polynomial is `(X - r)²`, so that the
+quadratic algebra is the ring of dual numbers over `R`, the Cartan subgroup has `|Rˣ| · |R|`
+elements. Over `𝔽_p` this is the order `p(p - 1)` of the unit group of `𝔽_p[x]/(x²)`. -/
+theorem natCard_cartan_of_double_root (r : R) (ha : a = -r ^ 2) (hb : b = 2 * r) :
+    Nat.card (cartan a b) = Nat.card Rˣ * Nat.card R := by
+  have hu (z : QuadraticAlgebra R a b) : IsUnit z ↔ IsUnit (z.re + r * z.im) := by
+    rw [isUnit_iff_norm_isUnit, norm_eq_sq_of_double_root r ha hb, isUnit_pow_iff two_ne_zero]
+  rw [natCard_cartan, ← Nat.card_prod]
+  refine Nat.card_congr (Submonoid.unitsTypeEquivIsUnitSubmonoid.toEquiv.trans ?_)
+  exact
+    { toFun z := (((hu z.val).mp z.property).unit, z.val.im)
+      invFun p := ⟨⟨p.1 - r * p.2, p.2⟩, (hu _).mpr (by simp)⟩
+      left_inv z := by ext <;> simp
+      right_inv p := by ext <;> simp }
+
+/-- **The non-split Cartan subgroup over a field.** When the defining polynomial `X² - bX - a`
+has no root in the field `K`, so that the quadratic algebra is a quadratic field extension of `K`,
+the Cartan subgroup has `|K|² - 1` elements. -/
+theorem natCard_cartan_of_no_root {K : Type*} [Field K] {a b : K}
+    [Fact (∀ r : K, r ^ 2 ≠ a + b * r)] :
+    Nat.card (cartan a b) = Nat.card K ^ 2 - 1 := by
+  rw [natCard_cartan, Nat.card_units, Nat.card_congr (equivProd a b), Nat.card_prod, sq]
 
 /-- The Cartan subgroup is abelian. -/
 instance : IsMulCommutative (cartan a b) :=
@@ -366,6 +424,178 @@ theorem map_det_extendedCartan :
 
 end ExtendedCartan
 
+section Normalizer
+
+/-- **The Cartan subgroup is the centralizer of `ω`.** An invertible matrix lies in the Cartan
+subgroup exactly when it commutes with `!![0, a; 1, b]`, the matrix of multiplication by `ω` in the
+basis `(1, ω)`. This holds over any commutative ring. -/
+theorem mem_cartan_iff_commute {g : GL (Fin 2) R} :
+    g ∈ cartan a b ↔ Commute (g : Matrix (Fin 2) (Fin 2) R) !![0, a; 1, b] := by
+  -- The vector `1` is cyclic for `ω`, so the matrices commuting with `ω` are the polynomials in it.
+  rw [mem_cartan_iff, commute_fin_two_iff_entries]
+  simp only [of_apply, cons_val', cons_val_zero, cons_val_one, empty_val', cons_val_fin_one,
+    zero_sub, mul_one, one_mul]
+  constructor
+  · rintro ⟨h01, h11⟩
+    exact ⟨by linear_combination h01, by linear_combination (-b) * h01 + a * h11,
+      by linear_combination h11⟩
+  · rintro ⟨h01, -, h11⟩
+    exact ⟨by linear_combination h01, by linear_combination h11⟩
+
+/-- The only matrices `!![u, a * v; v, u + b * v]` (elements of the algebra) with the trace `b` and
+the determinant `-a` of `ω` are `ω` and `b - ω`, provided the discriminant is nonzero in a domain.
+The trace and determinant equations force `(1 - v²) · (b² + 4a) = 0`. -/
+private theorem eq_omega_or_eq_star_omega [IsDomain R] (hd : discr a b ≠ 0) {u v : R}
+    (htr : 2 * u + b * v = b) (hdet : u * (u + b * v) - a * v * v = -a) :
+    (u = 0 ∧ v = 1) ∨ (u = b ∧ v = -1) := by
+  have hv : (1 - v) * (1 + v) = 0 := by
+    have h : (1 - v) * (1 + v) * discr a b = 0 := by
+      rw [discr_def]
+      linear_combination 4 * hdet - (2 * u + b * v + b) * htr
+    simpa [hd] using h
+  rcases mul_eq_zero.1 hv with hv | hv
+  · obtain rfl : v = 1 := by linear_combination -hv
+    have hu : u * (u + b) = 0 := by linear_combination hdet
+    rcases mul_eq_zero.1 hu with rfl | hu
+    · exact Or.inl ⟨rfl, rfl⟩
+    · obtain rfl : u = -b := by linear_combination hu
+      have h2b : 2 * b = 0 := by linear_combination -htr
+      rcases mul_eq_zero.1 h2b with h2 | rfl
+      · exact Or.inr ⟨by linear_combination -h2b, by linear_combination h2⟩
+      · exact Or.inl ⟨neg_zero, rfl⟩
+  · obtain rfl : v = -1 := by linear_combination hv
+    have hu : u * (u - b) = 0 := by linear_combination hdet
+    rcases mul_eq_zero.1 hu with rfl | hu
+    · have h2b : 2 * b = 0 := by linear_combination -htr
+      rcases mul_eq_zero.1 h2b with h2 | rfl
+      · exact Or.inl ⟨rfl, by linear_combination -h2⟩
+      · exact Or.inr ⟨rfl, rfl⟩
+    · exact Or.inr ⟨by linear_combination hu, rfl⟩
+
+/-- If `g` normalizes the Cartan subgroup and some unit `z` of the algebra has nonzero
+`ω`-coordinate, then `g ω g⁻¹` is again an element of the algebra, that is, a matrix
+`!![u, a * v; v, u + b * v]`: conjugating the matrix `z.re + z.im • ω` of `z` by `g` gives an
+element of the Cartan subgroup, and `z.im` can be cancelled. -/
+private theorem conj_omega_mem_algebra [IsDomain R] {g : GL (Fin 2) R}
+    (hg : g ∈ Subgroup.normalizer (cartan a b : Set (GL (Fin 2) R)))
+    {z : (QuadraticAlgebra R a b)ˣ} (hz : (z : QuadraticAlgebra R a b).im ≠ 0)
+    {M : Matrix (Fin 2) (Fin 2) R} (hM : M = (g : Matrix (Fin 2) (Fin 2) R) * !![0, a; 1, b] *
+      (g⁻¹ : GL (Fin 2) R)) :
+    M 0 1 = a * M 1 0 ∧ M 1 1 = M 0 0 + b * M 1 0 := by
+  have hc := (Subgroup.mem_normalizer_iff.1 hg _).1 (unitsLeftMulMatrix_mem_cartan z)
+  set x := (z : QuadraticAlgebra R a b).re
+  set y := (z : QuadraticAlgebra R a b).im
+  -- The matrix of `z` is `x • 1 + y • ω`, so its conjugate by `g` is `x • 1 + y • M`.
+  have hZ : ((unitsLeftMulMatrix (basis a b) z : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) =
+      x • 1 + y • !![0, a; 1, b] := by
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [Algebra.leftMulMatrix_quadraticAlgebra, x, y, mul_comm]
+  have hconj : ((g * unitsLeftMulMatrix (basis a b) z * g⁻¹ : GL (Fin 2) R) :
+      Matrix (Fin 2) (Fin 2) R) = x • 1 + y • M := by
+    simp only [Units.val_mul, hZ, hM, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul,
+      Matrix.smul_mul, Matrix.mul_one, Units.mul_inv, Matrix.mul_assoc]
+  obtain ⟨h01, h11⟩ := mem_cartan_iff.1 hc
+  rw [hconj] at h01 h11
+  simp only [Matrix.add_apply, Matrix.smul_apply, ne_eq, zero_ne_one, not_false_eq_true,
+    one_apply_ne, smul_eq_mul, mul_zero, zero_add, one_ne_zero, one_apply_eq, mul_one] at h01 h11
+  exact ⟨mul_left_cancel₀ hz (by linear_combination h01),
+    mul_left_cancel₀ hz (by linear_combination h11)⟩
+
+/-- **The normalizer of the Cartan subgroup is the extended Cartan subgroup**, over a domain `R`,
+when the discriminant `b² + 4a` is nonzero and the algebra has a unit outside `R` (a unit with
+nonzero `ω`-coordinate).
+
+None of the three hypotheses (domain, nonzero discriminant, a unit outside `R`) can be dropped.
+* Domain: over `ℤ/4` the split Cartan subgroup is centralized by an element outside the extended
+  Cartan subgroup.
+* Nonzero discriminant: over the dual numbers (`a = b = 0`) the normalizer contains every
+  `!![1, 0; 0, u]`.
+* A unit outside `R`: over `ℤ` with `a = -2` and `b = 0` the only units are `±1`, so the Cartan
+  subgroup is `{±1}` and its normalizer is all of `GL₂(ℤ)`; likewise over the field `𝔽₂` the split
+  Cartan subgroup is trivial. -/
+theorem normalizer_cartan_eq_extendedCartan [IsDomain R] (hd : discr a b ≠ 0)
+    (hz : ∃ z : (QuadraticAlgebra R a b)ˣ, (z : QuadraticAlgebra R a b).im ≠ 0) :
+    Subgroup.normalizer (cartan a b : Set (GL (Fin 2) R)) = extendedCartan a b := by
+  -- An element `g` normalizing the Cartan subgroup conjugates `ω` into the algebra, to an element
+  -- with the trace and the norm of `ω`; when the discriminant is nonzero this is `ω` or `b - ω`,
+  -- so `g` or `starGL b * g` centralizes `ω`.
+  refine le_antisymm (fun g hg ↦ ?_) extendedCartan_le_normalizer
+  obtain ⟨z, hz⟩ := hz
+  set M := (g : Matrix (Fin 2) (Fin 2) R) * !![0, a; 1, b] * (g⁻¹ : GL (Fin 2) R) with hM
+  obtain ⟨h01, h11⟩ := conj_omega_mem_algebra hg hz hM
+  -- `M` has the trace `b` and the determinant `-a` of `ω`, hence is `ω` or `b - ω`.
+  have htr : M.trace = b := by
+    rw [hM, trace_units_conj]
+    simp [trace_fin_two]
+  have hdet : M.det = -a := by
+    rw [hM, det_units_conj]
+    simp [det_fin_two]
+  rw [trace_fin_two, h11] at htr
+  rw [det_fin_two, h01, h11] at hdet
+  have hMg : M * g = g * !![0, a; 1, b] := by
+    rw [hM, Matrix.mul_assoc, Units.inv_mul, Matrix.mul_one]
+  rcases eq_omega_or_eq_star_omega hd (u := M 0 0) (v := M 1 0) (by linear_combination htr)
+    (by linear_combination hdet) with ⟨hu, hv⟩ | ⟨hu, hv⟩
+  · -- `M = ω`, so `g` centralizes `ω`.
+    have hMω : M = !![0, a; 1, b] := by
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp [h01, h11, hu, hv]
+    rw [hMω] at hMg
+    exact cartan_le_extendedCartan (mem_cartan_iff_commute.2 hMg.symm)
+  · -- `M = b - ω = starGL b * ω * starGL b`, so `starGL b * g` centralizes `ω`.
+    have hSM : ((starGL b : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) * M =
+        !![0, a; 1, b] * (starGL b : GL (Fin 2) R) := by
+      have hMω : M = !![b, -a; -1, 0] := by
+        ext i j
+        fin_cases i <;> fin_cases j <;> simp [h01, h11, hu, hv]
+      rw [hMω, coe_starGL]
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp
+    have hsg : starGL b * g ∈ cartan a b := by
+      refine mem_cartan_iff_commute.2 ?_
+      calc ((starGL b * g : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) * !![0, a; 1, b]
+          = (starGL b : GL (Fin 2) R) * (M * g) := by
+            rw [hMg, Units.val_mul, Matrix.mul_assoc]
+        _ = !![0, a; 1, b] * ((starGL b * g : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) := by
+            rw [← Matrix.mul_assoc, hSM, Units.val_mul, Matrix.mul_assoc]
+    refine mem_extendedCartan_iff.2 (Or.inr ?_)
+    simpa [mul_assoc] using starGL_mul_mul_starGL_mem_cartan hsg
+
+/-- **The normalizer of the Cartan subgroup over a local domain** which is not a field, such as
+`ℤ_ℓ`, is the extended Cartan subgroup as soon as the discriminant is nonzero: ramified algebras
+(orders such as `ℤ_ℓ[√ℓ]`) are included. -/
+theorem normalizer_cartan_eq_extendedCartan_of_isLocalRing [IsDomain R] [IsLocalRing R]
+    (hR : ¬IsField R) (hd : discr a b ≠ 0) :
+    Subgroup.normalizer (cartan a b : Set (GL (Fin 2) R)) = extendedCartan a b := by
+  -- A nonzero element `m` of the maximal ideal gives the unit `1 + mω` outside `R`.
+  refine normalizer_cartan_eq_extendedCartan hd ?_
+  obtain ⟨m, hm, hm0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+    (mt IsLocalRing.isField_iff_maximalIdeal_eq.2 hR)
+  have hu : IsUnit (⟨1, m⟩ : QuadraticAlgebra R a b) := by
+    rw [isUnit_iff_norm_isUnit, norm_def]
+    have h := IsLocalRing.isUnit_one_sub_self_of_mem_nonunits _
+      ((IsLocalRing.mem_maximalIdeal _).1 (Ideal.mul_mem_right (a * m - b) _ hm))
+    convert h using 1
+    ring
+  exact ⟨hu.unit, hm0⟩
+
+/-- **The normalizer of the Cartan subgroup over a field** `K` is the extended Cartan subgroup when
+the discriminant is nonzero and some element of `K` is not a root of `X² - bX - a`. The second
+condition fails only when `K = 𝔽₂` and the algebra is split, where the Cartan subgroup is
+trivial. -/
+theorem normalizer_cartan_eq_extendedCartan_of_field {K : Type*} [Field K] {a b : K}
+    (hd : discr a b ≠ 0) (h : ∃ r : K, r ^ 2 ≠ a + b * r) :
+    Subgroup.normalizer (cartan a b : Set (GL (Fin 2) K)) = extendedCartan a b := by
+  refine normalizer_cartan_eq_extendedCartan hd ?_
+  obtain ⟨r, hr⟩ := h
+  have hu : IsUnit (⟨-r, 1⟩ : QuadraticAlgebra K a b) := by
+    rw [isUnit_iff_norm_isUnit, norm_def, isUnit_iff_ne_zero]
+    exact fun h0 ↦ hr (by linear_combination h0)
+  exact ⟨hu.unit, one_ne_zero⟩
+
+end Normalizer
+
 section Functoriality
 
 variable {S : Type*} [CommRing S] (f : R →+* S)
@@ -397,37 +627,75 @@ theorem map_extendedCartan_le :
 
 end Functoriality
 
+section AlgEquiv
+
+variable {a' b' : R} (e : QuadraticAlgebra R a' b' ≃ₐ[R] QuadraticAlgebra R a b) {g : GL (Fin 2) R}
+  (hg : (g : Matrix (Fin 2) (Fin 2) R) =
+    LinearMap.toMatrix (basis a' b') (basis a b) e.toLinearMap)
+
+include hg in
+/-- **Independence of the presentation.** The matrix `g` in the bases `(1, ω)` of an isomorphism
+`QuadraticAlgebra R a' b' ≃ₐ[R] QuadraticAlgebra R a b` conjugates the Cartan subgroup of
+`QuadraticAlgebra R a' b'` onto that of `QuadraticAlgebra R a b`. -/
+theorem cartan_eq_map_conj_algEquiv :
+    cartan a b = (cartan a' b').map (MulAut.conj g).toMonoidHom := by
+  refine MonoidHom.range_eq_map_conj _ _
+    (Units.mapEquiv (e : QuadraticAlgebra R a' b' ≃* _)).symm.toMonoidHom
+    (MulEquiv.surjective _) _ fun z ↦ ?_
+  rw [← unitsLeftMulMatrix_algEquiv _ _ e hg]
+  exact congrArg _ (Units.ext (e.apply_symm_apply (z : QuadraticAlgebra R a b)).symm)
+
+include hg in
+/-- The matrix `g` of an isomorphism of quadratic algebras, in the bases `(1, ω)`, conjugates
+their involutions: algebra isomorphisms commute with the conjugations. -/
+theorem mul_starGL_mul_inv_eq_starGL_of_algEquiv : g * starGL b' * g⁻¹ = starGL b := by
+  rw [mul_inv_eq_iff_eq_mul]
+  ext : 1
+  rw [Units.val_mul, Units.val_mul, hg, ← toMatrix_starAlgEquiv (a := a'),
+    ← toMatrix_starAlgEquiv (a := a), ← LinearMap.toMatrix_comp, ← LinearMap.toMatrix_comp]
+  congr 1
+  exact LinearMap.ext fun y ↦ algHom_star e.toAlgHom e.injective y
+
+include hg in
+/-- The matrix `g` of an isomorphism of quadratic algebras, in the bases `(1, ω)`, conjugates
+their extended Cartan subgroups. -/
+theorem extendedCartan_eq_map_conj_algEquiv :
+    extendedCartan a b = (extendedCartan a' b').map (MulAut.conj g).toMonoidHom := by
+  rw [extendedCartan, extendedCartan, Subgroup.map_sup, MonoidHom.map_zpowers,
+    ← cartan_eq_map_conj_algEquiv e hg, MulEquiv.coe_toMonoidHom, MulAut.conj_apply,
+    mul_starGL_mul_inv_eq_starGL_of_algEquiv e hg]
+
+end AlgEquiv
+
 section ChangeGenerator
 
 variable {a' b' : R} (u : Rˣ) (k : R) (ha : a' = (u : R) ^ 2 * a - (u : R) * b * k - k ^ 2)
   (hb : b' = (u : R) * b + 2 * k)
 
-include ha hb in
+/-- The matrix `!![1, k; 0, u]` is the matrix of the change of generator `ω ↦ uω + k` in the
+bases `(1, ω)`. -/
+theorem coe_GL2Borel_mk_eq_toMatrix_changeGeneratorEquiv :
+    (GL2Borel.mk 1 u k : Matrix (Fin 2) (Fin 2) R) =
+      LinearMap.toMatrix (basis a' b') (basis a b)
+        (changeGeneratorEquiv a b u k ha hb).toLinearMap := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [LinearMap.toMatrix_apply, basis_repr_apply]
+
 /-- The matrix `!![1, k; 0, u]` of the change of generator `ω ↦ uω + k` intertwines the
 multiplication matrices of corresponding units. -/
 theorem unitsLeftMulMatrix_changeGeneratorEquiv (z : (QuadraticAlgebra R a' b')ˣ) :
     unitsLeftMulMatrix (basis a b)
         (Units.map (changeGeneratorEquiv a b u k ha hb : QuadraticAlgebra R a' b' →* _) z) =
-      GL2Borel.mk 1 u k * unitsLeftMulMatrix (basis a' b') z * (GL2Borel.mk 1 u k)⁻¹ := by
-  rw [eq_mul_inv_iff_mul_eq]
-  subst ha hb
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Algebra.leftMulMatrix_quadraticAlgebra, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
+      GL2Borel.mk 1 u k * unitsLeftMulMatrix (basis a' b') z * (GL2Borel.mk 1 u k)⁻¹ :=
+  unitsLeftMulMatrix_algEquiv _ _ _ (coe_GL2Borel_mk_eq_toMatrix_changeGeneratorEquiv u k ha hb) z
 
 include ha hb in
 /-- **Independence of the generator.** The change of generator `ω ↦ uω + k`, with `u` a unit,
 conjugates the Cartan subgroup of `QuadraticAlgebra R a' b'` onto that of
 `QuadraticAlgebra R a b` by `!![1, k; 0, u]`. -/
 theorem cartan_eq_map_conj_changeGeneratorEquiv :
-    cartan a b = (cartan a' b').map (MulAut.conj (GL2Borel.mk 1 u k)).toMonoidHom := by
-  refine MonoidHom.range_eq_map_conj _ _
-    (Units.mapEquiv
-      (changeGeneratorEquiv a b u k ha hb : QuadraticAlgebra R a' b' ≃* _)).symm.toMonoidHom
-    (MulEquiv.surjective _) _ fun z ↦ ?_
-  rw [← unitsLeftMulMatrix_changeGeneratorEquiv u k ha hb]
-  exact congrArg _ (Units.ext
-    ((changeGeneratorEquiv a b u k ha hb).apply_symm_apply (z : QuadraticAlgebra R a b)).symm)
+    cartan a b = (cartan a' b').map (MulAut.conj (GL2Borel.mk 1 u k)).toMonoidHom :=
+  cartan_eq_map_conj_algEquiv _ (coe_GL2Borel_mk_eq_toMatrix_changeGeneratorEquiv u k ha hb)
 
 include hb in
 /-- The change of generator `ω ↦ uω + k` conjugates the involution of `QuadraticAlgebra R a' b'`
@@ -445,10 +713,9 @@ include ha hb in
 of `QuadraticAlgebra R a' b'` onto that of `QuadraticAlgebra R a b` by `!![1, k; 0, u]`. -/
 theorem extendedCartan_eq_map_conj_changeGeneratorEquiv :
     extendedCartan a b =
-      (extendedCartan a' b').map (MulAut.conj (GL2Borel.mk 1 u k)).toMonoidHom := by
-  rw [extendedCartan, extendedCartan, Subgroup.map_sup, MonoidHom.map_zpowers,
-    ← cartan_eq_map_conj_changeGeneratorEquiv u k ha hb, MulEquiv.coe_toMonoidHom,
-    MulAut.conj_apply, mul_starGL_mul_inv_eq_starGL u k hb]
+      (extendedCartan a' b').map (MulAut.conj (GL2Borel.mk 1 u k)).toMonoidHom :=
+  extendedCartan_eq_map_conj_algEquiv _
+    (coe_GL2Borel_mk_eq_toMatrix_changeGeneratorEquiv u k ha hb)
 
 end ChangeGenerator
 

@@ -170,6 +170,14 @@ theorem weylDenominator_mul_formalCharacter_crystal [Fintype (LSPath P b lam)] :
     exact forall_crystal_e_eq_none_iff hlam π
   rw [hfilter, Finset.sum_singleton, crystal_wt, weight_straight]
 
+omit [Fintype P.weylGroup] in
+/-- The sum of `e^{wt π}` over the Lakshmibai–Seshadri paths `π` of dominant shape `λ` is the
+formal character of the crystal `B(λ)`. -/
+theorem finsum_single_weight_eq_formalCharacter_crystal [Fintype (LSPath P b lam)] :
+    ∑ᶠ π : LSPath P b lam, AddMonoidAlgebra.single π.weight (1 : ℤ) =
+      (crystal hlam).formalCharacter := by
+  simp only [finsum_eq_sum_of_fintype, NormalCrystal.formalCharacter_def, crystal_wt]
+
 /-- **Littelmann's character formula on lattice weights**: summing `e^{wt π}` over the
 Lakshmibai–Seshadri paths `π` of dominant shape `λ`, `Δ · ∑_π e^{wt π} = J(e^λ)`. -/
 theorem weylDenominator_mul_finsum_single_eq_dotAlternatization :
@@ -177,8 +185,7 @@ theorem weylDenominator_mul_finsum_single_eq_dotAlternatization :
       dotAlternatization P b (AddMonoidAlgebra.single lam 1) := by
   have := finite hlam
   have := Fintype.ofFinite (LSPath P b lam)
-  rw [finsum_eq_sum_of_fintype, ← weylDenominator_mul_formalCharacter_crystal hlam,
-    NormalCrystal.formalCharacter_def]
-  simp only [crystal_wt]
+  rw [finsum_single_weight_eq_formalCharacter_crystal hlam,
+    weylDenominator_mul_formalCharacter_crystal hlam]
 
 end TauCeti.LSPath

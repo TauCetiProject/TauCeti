@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Basic
 import TauCeti.Analysis.Normed.Module.Ball.Retraction
 import TauCeti.Geometry.Sphere.Connected
-import TauCeti.Topology.Homotopy.PuncturedStarConvex
+import TauCeti.Topology.Homotopy.Punctured.StarConvex
 
 /-!
 # The local degree at an isolated zero is the degree of the boundary direction map

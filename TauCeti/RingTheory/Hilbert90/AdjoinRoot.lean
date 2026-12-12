@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.RingTheory.Hilbert90.TameLevel
+import TauCeti.RingTheory.AdjoinRoot.Automorphism
 
 /-!
 # Tameness of the coefficient action on `AdjoinRoot`
@@ -39,24 +40,21 @@ theorem isTameAtLevel_adjoinRootMap {σ : G} (hσfin : IsOfFinOrder σ)
     (hf : f.map (MulSemiringAction.toRingHom G L σ) = f) :
     IsTameAtLevel (AdjoinRoot.map (MulSemiringAction.toRingHom G L σ) f f (dvd_of_eq hf.symm))
       (orderOf σ) 1 := by
-  set τ := AdjoinRoot.map (MulSemiringAction.toRingHom G L σ) f f (dvd_of_eq hf.symm)
+  set σ' : L →+* L := MulSemiringAction.toRingHom G L σ
+  set τ := AdjoinRoot.map σ' f f (dvd_of_eq hf.symm)
   -- `AdjoinRoot.of` carries the action of `σ` to `τ`, and `τ` fixes the root.
-  have hsemi : Function.Semiconj (AdjoinRoot.of f) (σ • ·) τ := fun b ↦
-    (AdjoinRoot.map_of (MulSemiringAction.toRingHom G L σ) f f _ b).symm
+  have hsemi : Function.Semiconj (AdjoinRoot.of f) σ' τ := fun b ↦
+    (AdjoinRoot.map_of σ' f f _ b).symm
+  have hσ'pow (k : ℕ) (a : L) : (σ' ^ k) a = (σ ^ k) • a := by
+    rw [RingHom.coe_pow]; exact smul_iterate_apply σ k a
   have hof (k : ℕ) (a : L) : (τ ^ k) (AdjoinRoot.of f a) = AdjoinRoot.of f ((σ ^ k) • a) := by
-    rw [RingHom.coe_pow, ← smul_iterate_apply]
-    exact (hsemi.iterate_right k a).symm
-  have hroot (k : ℕ) : (τ ^ k) (AdjoinRoot.root f) = AdjoinRoot.root f := by
-    rw [RingHom.coe_pow]
-    exact Function.iterate_fixed (AdjoinRoot.map_root _ _ _ _) k
+    rw [AdjoinRoot.ringHom_pow_apply_of hsemi, hσ'pow]
   exact
     { map_level := map_one _
       exists_dvd_sum_range_pow_sub_one := ⟨0, one_dvd _⟩
-      pow_eq_one := AdjoinRoot.ringHom_ext
+      pow_eq_one := AdjoinRoot.ringHom_pow_eq_one_of_pow_eq_one hsemi (AdjoinRoot.map_root _ _ _ _)
         (RingHom.ext fun a ↦ by
-          rw [RingHom.comp_apply, RingHom.comp_apply, hof, pow_orderOf_eq_one, one_smul,
-            RingHom.one_def, RingHom.id_apply])
-        (by rw [hroot, RingHom.one_def, RingHom.id_apply])
+          rw [hσ'pow, pow_orderOf_eq_one, one_smul, RingHom.one_def, RingHom.id_apply])
       pos := hσfin.orderOf_pos
       mem_of_forall_sub_mem i hi P _ hP := by
         have hne : MulAction.toPermHom G L σ ^ i ≠ 1 :=

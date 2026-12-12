@@ -32,7 +32,8 @@ preserve it.
 
 Membership in a pointwise translate under a group action is tested by the inverse action, and
 translation by a nonzero element of a group with zero preserves and reflects membership. A
-group acts on submodules by order automorphisms. Pointwise actions of commuting monoids on
+group acts on submodules by order automorphisms, so an element stabilizes a submodule exactly when
+it and its inverse both carry the submodule into itself. Pointwise actions of commuting monoids on
 submodules commute, and commute with multiplication by an ideal.
 For a subalgebra `C`, two translates `s C` and `t C` by ambient units agree exactly when
 `s⁻¹ t` is a unit of `C`. In a scalar tower, an `M`-regular scalar restricts to an injective
@@ -59,9 +60,13 @@ this file to restate both.
   then `a • D` is finite.
 * `Submodule.smul_eq_self_of_finite`: an `M`-regular scalar in a tower fixes any finite submodule
   `N`, `a • N = N`.
+* `Submodule.mem_stabilizer_iff_smul_le`: a group element stabilizes a submodule exactly when it
+  and its inverse both carry the submodule into itself.
 * `Submodule.pointwise_smul_le_pointwise_smul_iff`,
   `Submodule.pointwise_smul_lt_pointwise_smul_iff`: a group acts on submodules by order
   automorphisms.
+* `Submodule.pointwise_smul_le_iff`, `Submodule.le_pointwise_smul_iff`: translating by a group
+  element moves across an inclusion as translation by its inverse.
 * `Submodule.pointwiseSMulCommClass`: pointwise actions of commuting monoids on submodules
   commute.
 * `Submodule.ideal_smul_pointwise_smul`: multiplying by an ideal commutes with a linear
@@ -177,6 +182,19 @@ theorem pointwise_smul_le_pointwise_smul_iff {R M G : Type*} [Semiring R] [AddCo
     {g : G} {S T : Submodule R M} : g • S ≤ g • T ↔ S ≤ T :=
   ⟨fun h => by simpa using smul_le_smul_left g⁻¹ h, smul_le_smul_left g⟩
 
+/-- An element `g` of a group stabilizes a submodule `N` exactly when `g` and `g⁻¹` both carry `N`
+into itself. -/
+theorem mem_stabilizer_iff_smul_le {R M G : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [Group G] [DistribMulAction G M] [SMulCommClass G R M]
+    {g : G} {N : Submodule R M} :
+    g ∈ MulAction.stabilizer G N ↔ g • N ≤ N ∧ g⁻¹ • N ≤ N := by
+  rw [MulAction.mem_stabilizer_iff]
+  refine ⟨fun h ↦ ⟨h.le, ?_⟩, fun ⟨h, h'⟩ ↦ h.antisymm ?_⟩
+  · calc g⁻¹ • N = g⁻¹ • g • N := by rw [h]
+      _ ≤ N := (inv_smul_smul g N).le
+  · calc N = g • g⁻¹ • N := (smul_inv_smul g N).symm
+      _ ≤ g • N := pointwise_smul_le_pointwise_smul_iff.mpr h'
+
 /-- Translating two submodules by the same element of a group preserves and reflects strict
 inclusion. -/
 @[simp]
@@ -184,6 +202,32 @@ theorem pointwise_smul_lt_pointwise_smul_iff {R M G : Type*} [Semiring R] [AddCo
     [Module R M] [Group G] [DistribMulAction G M] [SMulCommClass G R M]
     {g : G} {S T : Submodule R M} : g • S < g • T ↔ S < T := by
   simp only [lt_iff_le_not_ge, pointwise_smul_le_pointwise_smul_iff]
+
+/-- Translating a submodule by a group element into `T` is the same as lying in the translate of
+`T` by the inverse. -/
+theorem pointwise_smul_le_iff {R M G : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [Group G] [DistribMulAction G M] [SMulCommClass G R M]
+    {g : G} {S T : Submodule R M} : g • S ≤ T ↔ S ≤ g⁻¹ • T := by
+  rw [← pointwise_smul_le_pointwise_smul_iff (g := g⁻¹), inv_smul_smul]
+
+/-- A submodule lies in the translate of `T` by a group element exactly when its translate by the
+inverse lies in `T`. -/
+theorem le_pointwise_smul_iff {R M G : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [Group G] [DistribMulAction G M] [SMulCommClass G R M]
+    {g : G} {S T : Submodule R M} : S ≤ g • T ↔ g⁻¹ • S ≤ T := by
+  rw [← pointwise_smul_le_pointwise_smul_iff (g := g⁻¹), inv_smul_smul]
+
+/-- The strict form of `Submodule.pointwise_smul_le_iff`. -/
+theorem pointwise_smul_lt_iff {R M G : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [Group G] [DistribMulAction G M] [SMulCommClass G R M]
+    {g : G} {S T : Submodule R M} : g • S < T ↔ S < g⁻¹ • T := by
+  rw [← pointwise_smul_lt_pointwise_smul_iff (g := g⁻¹), inv_smul_smul]
+
+/-- The strict form of `Submodule.le_pointwise_smul_iff`. -/
+theorem lt_pointwise_smul_iff {R M G : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [Group G] [DistribMulAction G M] [SMulCommClass G R M]
+    {g : G} {S T : Submodule R M} : S < g • T ↔ g⁻¹ • S < T := by
+  rw [← pointwise_smul_lt_pointwise_smul_iff (g := g⁻¹), inv_smul_smul]
 
 /-- The pointwise actions on submodules of two monoids acting by commuting linear maps
 commute. -/
@@ -333,12 +377,7 @@ theorem mem_stabilizer_units_iff {R : Type*} [Ring R] {L : Submodule ℤ R} {u :
       (∀ l ∈ L, (u : R) * l ∈ L) ∧ ∀ l ∈ L, ((u⁻¹ : Rˣ) : R) * l ∈ L := by
   have hle {v : Rˣ} : v • L ≤ L ↔ ∀ l ∈ L, (v : R) * l ∈ L := by
     simp [IsMemLE.le_iff_mem_imp_mem, mem_smul_pointwise_iff_exists, Units.smul_def]
-  rw [MulAction.mem_stabilizer_iff, ← hle, ← hle]
-  refine ⟨fun h ↦ ⟨h.le, ?_⟩, fun ⟨h, h'⟩ ↦ h.antisymm fun l hl ↦ ?_⟩
-  · calc u⁻¹ • L = u⁻¹ • u • L := by rw [h]
-      _ ≤ L := (inv_smul_smul u L).le
-  · have := smul_mem_pointwise_smul _ u L (h' (smul_mem_pointwise_smul l u⁻¹ L hl))
-    rwa [smul_inv_smul] at this
+  exact mem_stabilizer_iff_smul_le.trans (and_congr hle hle)
 
 end Ring
 

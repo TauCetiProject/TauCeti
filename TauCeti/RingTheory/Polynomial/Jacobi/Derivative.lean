@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
 public import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.Algebra.BigOperators.NatAntidiagonal
+import Mathlib.Data.Rat.Cast.Lemmas
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Derivative
@@ -56,6 +57,16 @@ coefficient identity for each half.
 * `Polynomial.X_sub_one_mul_X_add_one_mul_derivative_jacobi_add_one`: the raising relation.
 * `Polynomial.one_sub_X_sq_mul_derivative_derivative_jacobi`: the Jacobi differential equation
   (DLMF Table 18.8.1), valid for arbitrary parameters.
+* `Polynomial.coeff_one_sub_X_sq_mul_derivative_derivative_add_of_natDegree_le`: the Jacobi
+  differential operator is triangular in the monomial basis.
+* `Polynomial.eq_C_mul_jacobi_of_ode`: over a field of characteristic zero, when
+  `(n + α + β + 1)_n ≠ 0`, every polynomial solution of degree at most `n` of the Jacobi equation
+  of index `n` is a multiple of `Pₙ^{(α,β)}`; `Polynomial.eq_C_mul_jacobi_of_ode_real` is the case
+  of real parameters with `-2 < α + β`.
+* `Polynomial.iterate_derivative_jacobi`: the iterated derivative over a commutative `ℚ`-algebra,
+  with arbitrary parameters and a rising-factorial coefficient.
+* `Polynomial.iterate_derivative_jacobi_zero_zero`: over a field of characteristic zero, the
+  `n`-th derivative of the Legendre polynomial `P_l` is `((l + n)! / (2ⁿ l!)) P_{l-n}^{(n,n)}`.
 
 ## References
 
@@ -65,6 +76,8 @@ coefficient identity for each half.
 -/
 
 public section
+
+open scoped Nat
 
 open Finset
 
@@ -109,6 +122,28 @@ theorem derivative_jacobi (α β : R) (n : ℕ) :
   have hexp : m + k + 1 - k = m + 1 := by omega
   simp only [hexp, Nat.add_sub_add_right, Nat.add_sub_cancel, smul_smul]
   rw [← derivative_jacobi_coeff]
+
+/-- The iterated derivative of a Jacobi polynomial over a commutative `ℚ`-algebra:
+for `n ≤ l`, `(P_l^{(α,β)})^{(n)} = 2⁻ⁿ (l + α + β + 1)_n P_{l-n}^{(α+n,β+n)}`,
+where `(x)_n` is the rising factorial (DLMF 18.9.15 iterated). -/
+theorem iterate_derivative_jacobi (α β : R) {l n : ℕ} (hn : n ≤ l) :
+    derivative^[n] (jacobi α β l) =
+      ((1 : ℚ) / 2 ^ n) • (C ((ascPochhammer R n).smeval (l + α + β + 1)) *
+        jacobi (α + n) (β + n) (l - n)) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hdegree : l - n = (l - (n + 1)) + 1 := by omega
+    have hparam : (l - (n + 1) : ℕ) + (α + n) + (β + n) + 2 =
+        (l : R) + α + β + 1 + n := by
+      rw [Nat.cast_sub hn, Nat.cast_add, Nat.cast_one]
+      ring
+    have h2 : (1 : ℚ) / 2 ^ (n + 1) = (1 / 2 ^ n) * (1 / 2) := by ring
+    rw [Function.iterate_succ_apply', ih (by omega)]
+    simp only [derivative_smul, derivative_C_mul]
+    rw [hdegree, derivative_jacobi, hparam, mul_smul_comm, smul_smul, ← h2]
+    simp only [← eval_eq_smeval, ascPochhammer_succ_eval, map_mul, mul_assoc, Nat.cast_succ,
+      add_assoc]
 
 /-! ### The raising relation -/
 
@@ -211,5 +246,110 @@ theorem one_sub_X_sq_mul_derivative_derivative_jacobi (α β : R) (n : ℕ) :
     linear_combination
       -(algebraMap ℚ R[X] (1 / 2) * (n + C α + C β + 2)) * h -
         (n + 1) * (n + C α + C β + 2) * jacobi α β (n + 1) * hHalf
+
+/-! ### Uniqueness of the polynomial solutions -/
+
+omit [Algebra ℚ R] in
+/-- On a polynomial of natural degree at most `k`, the Jacobi differential operator of index `n`,
+`p ↦ (1 - X²) p'' + (β - α - (α + β + 2) X) p' + n (n + α + β + 1) p`, multiplies the coefficient
+of `X ^ k` by `(n - k) (n + k + α + β + 1)`. This is the triangularity of the operator in the
+monomial basis; its diagonal entries are the differences of the eigenvalues
+`n (n + α + β + 1) - k (k + α + β + 1)`. -/
+theorem coeff_one_sub_X_sq_mul_derivative_derivative_add_of_natDegree_le (α β : R) (n : ℕ)
+    {p : R[X]} {k : ℕ} (hp : p.natDegree ≤ k) :
+    ((1 - X ^ 2) * derivative (derivative p) + (C (β - α) - C (α + β + 2) * X) * derivative p +
+        C (n * (n + α + β + 1)) * p).coeff k =
+      ((n : R) - k) * (n + k + α + β + 1) * p.coeff k := by
+  have h₁ : p.coeff (k + 1) = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
+  have h₂ : p.coeff (k + 1 + 1) = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
+  -- `X² p''` in terms of the Euler operator `p ↦ X p'`, whose action on coefficients is known.
+  have hX : X ^ 2 * derivative (derivative p) =
+      X * derivative (X * derivative p) - X * derivative p := by
+    simp only [derivative_mul, derivative_X, one_mul]
+    ring
+  have e : (1 - X ^ 2) * derivative (derivative p) + (C (β - α) - C (α + β + 2) * X) *
+      derivative p + C (n * (n + α + β + 1)) * p =
+      derivative (derivative p) - (X * derivative (X * derivative p) - X * derivative p) +
+        C (β - α) * derivative p - C (α + β + 2) * (X * derivative p) +
+        C (n * (n + α + β + 1)) * p := by
+    rw [← hX]
+    ring
+  rw [e]
+  simp only [coeff_add, coeff_sub, coeff_C_mul, coeff_X_mul_derivative, coeff_derivative, h₁, h₂,
+    zero_mul]
+  ring
+
+variable {K : Type*} [Field K] [CharZero K]
+
+/-- Uniqueness of the polynomial solutions of the Jacobi differential equation: over a field of
+characteristic zero, when `(n + α + β + 1)_n ≠ 0`, a polynomial of degree at most `n` solving the
+Jacobi equation of index `n` is a scalar multiple of `Pₙ^{(α,β)}`, namely
+`(p.coeff n / (Pₙ^{(α,β)}).coeff n) Pₙ^{(α,β)}`.
+
+The hypothesis separates the eigenvalues: `n (n + α + β + 1) - k (k + α + β + 1)` is
+`(n - k) (n + k + α + β + 1)`, and for `k < n` the second factor is a factor of
+`(n + α + β + 1)_n`. Without it uniqueness fails: at `α = β = -1` and `n = 1` the equation is
+`(1 - X²) p'' = 0`, solved by every polynomial of degree at most one, while
+`jacobi (-1) (-1) 1 = 0`. -/
+theorem eq_C_mul_jacobi_of_ode {α β : K} {n : ℕ}
+    (h : (ascPochhammer K n).smeval (n + α + β + 1) ≠ 0) {p : K[X]} (hp : p.natDegree ≤ n)
+    (hode : (1 - X ^ 2) * derivative (derivative p) +
+        (C (β - α) - C (α + β + 2) * X) * derivative p + C (n * (n + α + β + 1)) * p = 0) :
+    p = C (p.coeff n / (jacobi α β n).coeff n) * jacobi α β n := by
+  have hJ0 : (jacobi α β n).coeff n ≠ 0 := coeff_jacobi_self_ne_zero h
+  -- The difference `q` solves the same equation and has no coefficient of `X ^ n`.
+  set c := p.coeff n / (jacobi α β n).coeff n
+  rw [← sub_eq_zero]
+  set q := p - C c * jacobi α β n with hq
+  have hqn : q.natDegree ≤ n := (natDegree_sub_le_of_le hp
+    ((natDegree_C_mul_le _ _).trans (natDegree_jacobi_le α β n))).trans (max_self n).le
+  have hqc : q.coeff n = 0 := by
+    simp only [hq, coeff_sub, coeff_C_mul, c, div_mul_cancel₀ _ hJ0, sub_self]
+  have hqode : (1 - X ^ 2) * derivative (derivative q) +
+      (C (β - α) - C (α + β + 2) * X) * derivative q + C (n * (n + α + β + 1)) * q = 0 := by
+    simp only [hq, derivative_sub, derivative_C_mul]
+    linear_combination hode - C c * one_sub_X_sq_mul_derivative_derivative_jacobi α β n
+  -- A nonzero `q` would have degree `k < n`, where the operator acts on the leading coefficient
+  -- by the nonzero factor `(n - k) (n + k + α + β + 1)`.
+  by_contra hq0
+  have hk : q.natDegree < n := lt_of_le_of_ne hqn fun h ↦
+    leadingCoeff_ne_zero.mpr hq0 (by rw [leadingCoeff, h, hqc])
+  have hcoeff := congrArg (fun r : K[X] ↦ r.coeff q.natDegree) hqode
+  simp only [coeff_one_sub_X_sq_mul_derivative_derivative_add_of_natDegree_le α β n le_rfl,
+    coeff_zero, coeff_natDegree] at hcoeff
+  have h₁ : (n : K) - q.natDegree ≠ 0 := sub_ne_zero.mpr (by exact_mod_cast hk.ne')
+  -- `n + k + α + β + 1` vanishing would make `-k` a root of `(n + α + β + 1)_n`.
+  have h₂ : (n : K) + q.natDegree + α + β + 1 ≠ 0 := fun h₀ ↦ h <| by
+    rw [← eval_eq_smeval, ascPochhammer_eval_eq_zero_iff]
+    exact ⟨q.natDegree, hk, by linear_combination h₀⟩
+  exact mul_ne_zero (mul_ne_zero h₁ h₂) (leadingCoeff_ne_zero.mpr hq0) hcoeff
+
+/-- Uniqueness of the polynomial solutions of the Jacobi differential equation over `ℝ`: for
+`-2 < α + β`, a real polynomial of degree at most `n` solving the Jacobi equation of index `n` is
+`(p.coeff n / (Pₙ^{(α,β)}).coeff n) Pₙ^{(α,β)}`. -/
+theorem eq_C_mul_jacobi_of_ode_real {α β : ℝ} (hαβ : -2 < α + β) {n : ℕ} {p : ℝ[X]}
+    (hp : p.natDegree ≤ n)
+    (hode : (1 - X ^ 2) * derivative (derivative p) +
+        (C (β - α) - C (α + β + 2) * X) * derivative p + C (n * (n + α + β + 1)) * p = 0) :
+    p = C (p.coeff n / (jacobi α β n).coeff n) * jacobi α β n :=
+  eq_C_mul_jacobi_of_ode (ascPochhammer_smeval_ne_zero_of_neg_two_lt_add hαβ n) hp hode
+
+/-! ### Iterated derivatives of the Legendre polynomials -/
+
+/-- The iterated derivative of the Legendre polynomial: for `n ≤ l`,
+`P_l^{(n)} = ((l + n)! / (2ⁿ l!)) P_{l-n}^{(n,n)}`. -/
+theorem iterate_derivative_jacobi_zero_zero {l n : ℕ} (hn : n ≤ l) :
+    derivative^[n] (jacobi (0 : K) 0 l) =
+      C (((l + n)! : K) / (2 ^ n * l !)) * jacobi (n : K) n (l - n) := by
+  have hpoch : (ascPochhammer K n).smeval ((l : K) + 1) = ((l + n)! : K) / l ! := by
+    rw [← eval_eq_smeval, eq_div_iff (Nat.cast_ne_zero.2 l.factorial_ne_zero)]
+    simpa [mul_comm] using factorial_mul_ascPochhammer K l n
+  have hconst : (↑((1 : ℚ) / 2 ^ n) : K) * (((l + n)! : K) / l !) =
+      ((l + n)! : K) / (2 ^ n * l !) := by
+    push_cast
+    ring
+  rw [iterate_derivative_jacobi (0 : K) 0 hn]
+  simp only [add_zero, zero_add, hpoch, ← Rat.cast_smul_eq_qsmul K, smul_eq_C_mul,
+    ← mul_assoc, ← map_mul, hconst]
 
 end Polynomial

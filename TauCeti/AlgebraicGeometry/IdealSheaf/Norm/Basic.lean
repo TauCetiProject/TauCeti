@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 public import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.Finite
 public import TauCeti.RingTheory.Norm.Projective
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Pushforward
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
@@ -136,8 +137,8 @@ theorem normIdeal_mul_of_cover (I J : X.IdealSheafData) (f : X ⟶ Y) [IsFinite 
 /-- The support of the norm ideal is the image of the support of the original ideal. -/
 @[simp]
 theorem support_normIdeal : ((I.normIdeal f).support : Set Y) = f '' (I.support : Set X) := by
-  rw [normIdeal_eq_fittingIdeal, (I.subschemeι ≫ f).support_fittingIdeal_pushforward_unit]
-  rw [← I.range_subschemeι, Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp]
+  rw [normIdeal_eq_fittingIdeal, (I.subschemeι ≫ f).support_fittingIdeal_pushforward_unit,
+    I.range_subschemeι_comp]
 
 /-- The norm of the unit ideal is the unit ideal. -/
 @[simp]

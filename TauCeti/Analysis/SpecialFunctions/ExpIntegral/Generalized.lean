@@ -23,7 +23,7 @@ integral `E₁ = Γ(0, ·)` is the case `p = 1`.
 ## Main definitions
 
 * `TauCeti.expIntegralE p z`: `E_p(z) = z^{p−1} Γ(1 − p, z)`. It is holomorphic on `slitPlane`;
-  at `z = 0` it takes the value `0` for `p ≠ 1`, not the limit `1/(p − 1)` of DLMF 8.19.6 for
+  at `z = 0` it takes the value `0` for every `p`, not the limit `1/(p − 1)` of DLMF 8.19.6 for
   `Re p > 1`.
 * `TauCeti.expIntegralELog p w`: `E_p(e^w) = e^{(p−1)w} Γ(1 − p, e^w)` on the logarithmic plane,
   entire in `p` and in `w`.
@@ -48,21 +48,35 @@ integral `E₁ = Γ(0, ·)` is the case `p = 1`.
   `TauCeti.expIntegralELog_one_add_two_pi_mul_I`, the monodromy `E₁(e^{w + 2πim}) = E₁(e^w) − 2πim`
   (DLMF 6.4.2).
 
+* `TauCeti.expIntegralE_one_eq_integral`, `TauCeti.expIntegralE_one_eq_exp_neg_mul_integral`,
+  `TauCeti.expIntegralE_one_ofReal`: `E₁(z) = ∫_z^∞ e^{−t}/t dt` along the horizontal ray
+  (DLMF 6.2.1), `E₁(z) = e^{−z} ∫₀^∞ e^{−t}/(t + z) dt` (DLMF 6.2.2), and
+  `E₁(x) = ∫_x^∞ e^{−t}/t dt` on the real axis.
+* `TauCeti.hasDerivAt_expIntegralE_one`, `TauCeti.expIntegralE_one_conj`: `E₁′(z) = −e^{−z}/z` on
+  `slitPlane`, and `E₁(conj z)` is the conjugate of `E₁(z)`.
+* `TauCeti.tendsto_expIntegralE_one_atTop`: `E₁(x) → 0` as `x → +∞`.
+
+The integral representations of `E₁` hold for every `z`, as identities between Bochner integrals;
+for `z` on the closed negative real axis these are junk values.
+
 ## References
 
 * NIST *Digital Library of Mathematical Functions*, §8.19, <https://dlmf.nist.gov/8.19>, and
-  §2.11(ii).
+  §2.11(ii) and §6.2(i), <https://dlmf.nist.gov/6.2>.
 * A. Cuyt, V. B. Petersen, B. Verdonk, H. Waadeland and W. B. Jones, *Handbook of Continued
   Fractions for Special Functions*, Springer, 2008, (14.1.1)–(14.1.4).
 * F. W. J. Olver, *Asymptotics and Special Functions*, A K Peters, 1997, Ch. 2, Ex. 3.5.
+
+The statements of DLMF 6.2.1 and 6.2.2 follow B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/ExpIntegrals/AnalyticProperties.lean`.
 -/
 
 public section
 
 noncomputable section
 
-open Complex MeasureTheory Set
-open scoped Real
+open Complex Filter MeasureTheory Set
+open scoped Real Topology ComplexConjugate
 
 namespace TauCeti
 
@@ -70,7 +84,7 @@ namespace TauCeti
 principal power and the principal upper incomplete Gamma function. It is holomorphic on
 `slitPlane` (`TauCeti.differentiableOn_expIntegralE`) and entire in `p` there
 (`TauCeti.differentiable_expIntegralE_left`). Off `slitPlane` its value is not the analytic
-continuation: in particular `expIntegralE p 0 = 0` for `p ≠ 1`. -/
+continuation: in particular `expIntegralE p 0 = 0` for every `p`. -/
 def expIntegralE (p z : ℂ) : ℂ :=
   z ^ (p - 1) * upperIncompleteGamma (1 - p) z
 
@@ -254,15 +268,82 @@ theorem expIntegralE_zero_left (z : ℂ) : expIntegralE 0 z = cexp (-z) / z := b
 theorem expIntegralE_one_left (z : ℂ) : expIntegralE 1 z = upperIncompleteGamma 0 z := by
   rw [expIntegralE_def, sub_self, cpow_zero, one_mul]
 
-/-- The junk value `E_p(0) = 0` for `p ≠ 1`; DLMF's value `1/(p − 1)` for `Re p > 1` is the limit
-of `E_p` at `0`, not its value there. -/
+/-- The junk value `E_p(0) = 0`, for every `p`. DLMF's value `1/(p − 1)` for `Re p > 1` is the
+limit of `E_p` at `0`, not its value there. -/
 @[simp]
-theorem expIntegralE_zero_right {p : ℂ} (hp : p ≠ 1) : expIntegralE p 0 = 0 := by
-  rw [expIntegralE_def, zero_cpow (sub_ne_zero.2 hp), zero_mul]
+theorem expIntegralE_zero_right (p : ℂ) : expIntegralE p 0 = 0 := by
+  rcases ne_or_eq p 1 with hp | rfl
+  -- For `p ≠ 1`, the factor `0^{p−1}` vanishes.
+  · rw [expIntegralE_def, zero_cpow (sub_ne_zero.2 hp), zero_mul]
+  -- For `p = 1`, the ray integral defining `Γ(0, 0)` diverges, so its Bochner integral is zero.
+  rw [expIntegralE_one_left, upperIncompleteGamma_def, integral_undef, mul_zero]
+  -- `t⁻¹ e^{−t} ≥ e^{−1} t⁻¹` on `(0, 1]`, and `t⁻¹` is not integrable there
+  intro h
+  refine (intervalIntegrable_inv_iff (a := (0 : ℝ)) (b := 1)).not.2 (by simp) ?_
+  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
+  refine ((h.mono_measure (Measure.restrict_mono Ioc_subset_Ioi_self le_rfl)).norm.const_mul
+    (Real.exp 1)).mono' (by fun_prop) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ⟨ht0, ht1⟩
+  have hexp : 1 ≤ Real.exp 1 * Real.exp (-t) := by
+    rw [← Real.exp_add]
+    exact Real.one_le_exp (by linarith)
+  simp only [zero_add, zero_sub, cpow_neg_one, norm_mul, norm_inv, norm_real, norm_exp, neg_re,
+    ofReal_re, Real.norm_of_nonneg ht0.le]
+  nlinarith [inv_nonneg.2 ht0.le]
 
 /-- `E₀(e^w) = e^{−w} e^{−e^w}` on the whole logarithmic plane. -/
 @[simp]
 theorem expIntegralELog_zero_left (w : ℂ) : expIntegralELog 0 w = cexp (-w) * cexp (-cexp w) := by
   rw [expIntegralELog_def, zero_sub, sub_zero, upperIncompleteGammaLog_one_left, neg_one_mul]
+
+/-! ### The exponential integral `E₁` -/
+
+/-- **DLMF 6.2.1**: `E₁(z) = ∫_z^∞ e^{−t}/t dt`, the integral taken along the horizontal ray
+`z + t`, `t > 0`. This holds for every `z`; the integral converges absolutely for
+`z ∈ slitPlane`. -/
+theorem expIntegralE_one_eq_integral (z : ℂ) :
+    expIntegralE 1 z = ∫ t in Ioi (0 : ℝ), cexp (-(z + t)) / (z + t) := by
+  rw [expIntegralE_eq_cpow_mul_integral, sub_self, cpow_zero, one_mul]
+  refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
+  rw [cpow_neg_one, inv_mul_eq_div]
+
+/-- **DLMF 6.2.2** (equivalently 2.5.49): `E₁(z) = e^{−z} ∫₀^∞ e^{−t}/(t + z) dt`. This holds for
+every `z`; the integral converges absolutely for `z ∈ slitPlane`. -/
+theorem expIntegralE_one_eq_exp_neg_mul_integral (z : ℂ) :
+    expIntegralE 1 z = cexp (-z) * ∫ t in Ioi (0 : ℝ), cexp (-(t : ℂ)) / (t + z) := by
+  rw [expIntegralE_one_eq_integral, ← integral_const_mul]
+  refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
+  rw [neg_add, Complex.exp_add, add_comm z, mul_div_assoc]
+
+/-- On the real axis `E₁(x) = ∫_x^∞ e^{−t}/t dt`, a real integral. The identity also holds at the
+junk values of both sides; the integral converges for `x > 0`. -/
+theorem expIntegralE_one_ofReal (x : ℝ) :
+    expIntegralE 1 x = ((∫ t in Ioi x, Real.exp (-t) / t : ℝ) : ℂ) := by
+  rw [expIntegralE_ofReal, sub_self, cpow_zero, one_mul, ← integral_complex_ofReal]
+  refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
+  rw [cpow_neg_one, inv_mul_eq_div, Complex.ofReal_div, Complex.ofReal_exp, Complex.ofReal_neg]
+
+/-- `E₁′(z) = −e^{−z}/z` on `slitPlane`. -/
+theorem hasDerivAt_expIntegralE_one {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (expIntegralE 1) (-cexp (-z) / z) z := by
+  have h := hasDerivAt_expIntegralE 1 hz
+  rwa [sub_self, expIntegralE_zero_left, ← neg_div] at h
+
+/-- `E₁(conj z)` is the conjugate of `E₁(z)`. Off `slitPlane` both sides are junk values. -/
+theorem expIntegralE_one_conj (z : ℂ) : expIntegralE 1 (conj z) = conj (expIntegralE 1 z) := by
+  simp only [expIntegralE_one_eq_integral, ← integral_conj, map_div₀, ← Complex.exp_conj, map_neg,
+    map_add, Complex.conj_ofReal]
+
+/-- `E₁(x) → 0` as `x → +∞` along the real axis. -/
+theorem tendsto_expIntegralE_one_atTop :
+    Tendsto (fun x : ℝ ↦ expIntegralE 1 x) atTop (𝓝 0) := by
+  refine squeeze_zero_norm' ?_ Real.tendsto_exp_neg_atTop_nhds_zero
+  filter_upwards [eventually_ge_atTop 1] with x hx
+  rw [expIntegralE_one_ofReal, Complex.norm_real, ← integral_exp_neg_Ioi x]
+  refine norm_integral_le_of_norm_le (integrableOn_exp_neg_Ioi x) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+  have ht1 : 1 ≤ t := hx.trans (le_of_lt ht)
+  rw [norm_div, Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_of_nonneg (by linarith)]
+  exact div_le_self (Real.exp_pos _).le ht1
 
 end TauCeti

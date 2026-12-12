@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.ContinuousMap.CocompactMap
 public import Mathlib.Topology.Sets.Compacts
+public import Mathlib.Topology.Spectral.Hom
 public import Mathlib.Topology.Spectral.Prespectral
 public import TauCeti.Topology.LocallyConstant.Compact
 public import TauCeti.Topology.LocallyConstant.Fiber
 
 /-!
-# Slices of compact open subsets of a product, and compact opens in prespectral spaces
+# Slices of compact open subsets of a product, preimages, and compact opens in prespectral spaces
 
 A compact open set `K ⊆ X × Y` has, at each point `x : X`, the slice `K_x = {y | (x, y) ∈ K}`.
 When the points of `X` are closed, `K_x` is again compact open
@@ -22,6 +24,16 @@ union of the rectangles `{x | K_x = T} ×ˢ T` over its finitely many nonempty s
 (`TopologicalSpace.CompactOpens.mem_iff_exists_sliceFiber`), and these have pairwise disjoint
 bases. Conversely, any presentation of `K` as such a union determines its slices
 (`TopologicalSpace.CompactOpens.slice_eq_of_mem`).
+
+The preimage of a compact open subset of a Hausdorff space under a cocompact map, such as a proper
+continuous map or a homeomorphism, is again compact open (`TopologicalSpace.CompactOpens.comap`);
+this is how finitely additive functions on compact open sets are pushed forward.
+
+In a quasi-separated space the compact open sets form a distributive lattice under union and
+intersection (`TopologicalSpace.CompactOpens.instDistribLattice`), bounded when the space is
+compact, and preimage along a spectral map of compact quasi-separated spaces is a bounded lattice
+homomorphism (`SpectralMap.compactOpensComap`). This is the lattice of Stone duality for spectral
+spaces.
 
 In a prespectral space, whose compact open sets form a basis of the topology, every compact set
 `K` inside an open set `V` lies in a compact open set between them (Mathlib's
@@ -37,6 +49,10 @@ space contained in `U` (`TopologicalSpace.CompactOpens.exists_subset_preimage_su
 * `TopologicalSpace.CompactOpens.sliceFiber`: the compact open set `{x | K_x = T}`, for `T ≠ ⊥`.
 * `TopologicalSpace.CompactOpens.swap`: the compact open set `{(y, x) | (x, y) ∈ K}` for
   `K ⊆ X × Y`.
+* `TopologicalSpace.CompactOpens.comap`: the preimage `f⁻¹(K)` of a compact open subset `K` of a
+  Hausdorff space under a cocompact map `f`.
+* `SpectralMap.compactOpensComap`: preimage along a spectral map, as a bounded lattice
+  homomorphism of compact open sets.
 
 ## Main results
 
@@ -48,6 +64,8 @@ space contained in `U` (`TopologicalSpace.CompactOpens.exists_subset_preimage_su
   `TopologicalSpace.CompactOpens.pairwiseDisjoint_sliceFiber`,
   `TopologicalSpace.CompactOpens.eq_finsetSup_sliceFiber_prod`: the decomposition of a compact open
   subset of a product into rectangles with pairwise disjoint bases.
+* `TopologicalSpace.CompactOpens.isTopologicalBasis_range_coe`: in a prespectral space, the
+  compact open subsets form a basis of the topology.
 * `TopologicalSpace.CompactOpens.exists_subset_preimage_subtypeVal_eq`: in a prespectral space,
   every compact open subset of a subspace contained in an open set `U` is cut out by a compact open
   subset of the whole space contained in `U`.
@@ -239,9 +257,59 @@ theorem swap_prod (U : CompactOpens X) (V : CompactOpens Y) : (U ×ˢ V).swap = 
 
 end Swap
 
+section Comap
+
+variable {Z : Type*} [TopologicalSpace Z] [T2Space Y]
+
+/-- The preimage `f⁻¹(K)` of a compact open subset `K` of a Hausdorff space under a cocompact map
+`f`, a compact open set. -/
+def comap (f : CocompactMap X Y) (K : CompactOpens Y) : CompactOpens X :=
+  ⟨⟨f ⁻¹' K, f.isCompact_preimage K.isCompact⟩, K.isOpen.preimage (map_continuous f)⟩
+
+@[simp]
+theorem coe_comap (f : CocompactMap X Y) (K : CompactOpens Y) : (comap f K : Set X) = f ⁻¹' K :=
+  (rfl)
+
+@[simp]
+theorem mem_comap {f : CocompactMap X Y} {K : CompactOpens Y} {x : X} :
+    x ∈ comap f K ↔ f x ∈ K :=
+  Iff.rfl
+
+@[simp]
+theorem comap_bot (f : CocompactMap X Y) : comap f (⊥ : CompactOpens Y) = ⊥ :=
+  SetLike.coe_injective (by simp)
+
+@[simp]
+theorem comap_sup (f : CocompactMap X Y) (K L : CompactOpens Y) :
+    comap f (K ⊔ L) = comap f K ⊔ comap f L :=
+  SetLike.coe_injective (by simp)
+
+@[simp]
+theorem comap_id (K : CompactOpens Y) : comap (CocompactMap.id Y) K = K :=
+  SetLike.coe_injective (rfl)
+
+theorem comap_comp [T2Space Z] (g : CocompactMap Y Z) (f : CocompactMap X Y) (K : CompactOpens Z) :
+    comap (g.comp f) K = comap f (comap g K) :=
+  SetLike.coe_injective (rfl)
+
+end Comap
+
+/-- The sets underlying compact open subsets are exactly the sets that are compact and open. -/
+theorem range_coe : range ((↑) : CompactOpens X → Set X) = {U | IsOpen U ∧ IsCompact U} := by
+  ext V
+  refine ⟨?_, fun ⟨hVo, hVc⟩ ↦ ⟨⟨⟨V, hVc⟩, hVo⟩, by simp⟩⟩
+  rintro ⟨U, rfl⟩
+  exact ⟨U.isOpen, U.isCompact⟩
+
 section Prespectral
 
 variable [PrespectralSpace X]
+
+/-- In a prespectral space the compact open subsets form a basis of the topology. -/
+theorem isTopologicalBasis_range_coe :
+    IsTopologicalBasis (range ((↑) : CompactOpens X → Set X)) := by
+  rw [range_coe]
+  exact PrespectralSpace.isTopologicalBasis
 
 /-- In a prespectral space, every compact open subset `K` of a subspace `Z` contained in an open
 set `U` is cut out of `Z` by a compact open subset of `X` contained in `U`. For `U = univ`, every
@@ -262,6 +330,17 @@ theorem exists_subset_preimage_subtypeVal_eq {Z U : Set X} (hU : IsOpen U) (hZU 
 
 end Prespectral
 
+section DistribLattice
+
+variable [QuasiSeparatedSpace X]
+
+/-- In a quasi-separated space the compact open sets form a distributive lattice under union and
+intersection, a sublattice of the lattice of all subsets. -/
+instance instDistribLattice : DistribLattice (CompactOpens X) :=
+  fast_instance% SetLike.coe_injective.distribLattice _ .rfl .rfl coe_sup coe_inf
+
+end DistribLattice
+
 section Disjoint
 
 variable [QuasiSeparatedSpace X]
@@ -274,3 +353,43 @@ theorem disjoint_coe_iff (K L : CompactOpens X) : Disjoint (K : Set X) L ↔ Dis
 end Disjoint
 
 end TopologicalSpace.CompactOpens
+
+namespace SpectralMap
+
+open TopologicalSpace
+
+variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
+  [CompactSpace X] [QuasiSeparatedSpace X] [CompactSpace Y] [QuasiSeparatedSpace Y]
+  [CompactSpace Z] [QuasiSeparatedSpace Z]
+
+/-- The preimage of compact open sets along a spectral map `f : X → Y` of compact quasi-separated
+spaces, a bounded lattice homomorphism from the compact opens of `Y` to those of `X`. -/
+def compactOpensComap (f : SpectralMap X Y) :
+    BoundedLatticeHom (CompactOpens Y) (CompactOpens X) where
+  toFun U := ⟨⟨f ⁻¹' U, (map_spectral f).isCompact_preimage_of_isOpen U.isOpen U.isCompact⟩,
+    U.isOpen.preimage (map_continuous f)⟩
+  map_sup' _ _ := CompactOpens.ext Set.preimage_union
+  map_inf' _ _ := CompactOpens.ext Set.preimage_inter
+  map_top' := CompactOpens.ext Set.preimage_univ
+  map_bot' := CompactOpens.ext Set.preimage_empty
+
+@[simp]
+theorem coe_compactOpensComap (f : SpectralMap X Y) (U : CompactOpens Y) :
+    (f.compactOpensComap U : Set X) = f ⁻¹' U :=
+  (rfl)
+
+@[simp]
+theorem mem_compactOpensComap {f : SpectralMap X Y} {U : CompactOpens Y} {x : X} :
+    x ∈ f.compactOpensComap U ↔ f x ∈ U :=
+  Iff.rfl
+
+@[simp]
+theorem compactOpensComap_id :
+    (SpectralMap.id X).compactOpensComap = BoundedLatticeHom.id (CompactOpens X) :=
+  (rfl)
+
+theorem compactOpensComap_comp (g : SpectralMap Y Z) (f : SpectralMap X Y) :
+    (g.comp f).compactOpensComap = f.compactOpensComap.comp g.compactOpensComap :=
+  (rfl)
+
+end SpectralMap

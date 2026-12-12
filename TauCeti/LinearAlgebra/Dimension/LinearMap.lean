@@ -6,15 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.LinearMap
+import Mathlib.LinearAlgebra.Dimension.Localization
+import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 
 /-!
-# The rank of a linear map conjugated by linear equivalences
+# Rank and finrank lemmas for linear maps
 
-Composing a linear map `f : M →ₗ[R] N` with linear equivalences on either side does not change its
-rank: `LinearMap.rank_equiv_comp_comp` says that `e₂ ∘ₗ f ∘ₗ e₁` has the rank of `f`. Precomposing
-with a surjection keeps the range, and postcomposing with an equivalence carries the range to an
-isomorphic submodule. Mathlib has the inequalities `LinearMap.rank_comp_le_left` and
-`LinearMap.rank_comp_le_right` for arbitrary composites; this is the equality for equivalences.
+* `LinearMap.rank_equiv_comp_comp`: composing a linear map `f : M →ₗ[R] N` with linear
+  equivalences on either side does not change its rank.
+* `LinearMap.exists_smul_mem_range_of_rank_eq`: over an integral domain `R`, a linear map
+  `f : M →ₗ[R] N` into a finite-rank module `N` (`Module.rank R N < Cardinal.aleph0`) whose range
+  has full rank (`Module.rank R (LinearMap.range f) = Module.rank R N`) has torsion cokernel, i.e.,
+  every `n : N` has a nonzero `R`-multiple in `LinearMap.range f`.
 -/
 
 public section
@@ -32,5 +35,21 @@ theorem rank_equiv_comp_comp (e₁ : M' ≃ₗ[R] M) (e₂ : N ≃ₗ[R] N') (f 
     (e₂.toLinearMap ∘ₗ f ∘ₗ e₁.toLinearMap).rank = f.rank := by
   rw [rank, rank, range_comp, range_comp_of_range_eq_top _ e₁.range]
   exact e₂.rank_map_eq _
+
+/-- Over an integral domain `R`, if `f : M →ₗ[R] N` is a linear map into a finite-rank module `N`
+(`Module.rank R N < Cardinal.aleph0`) with `Module.rank R (LinearMap.range f) = Module.rank R N`,
+then every `n : N` has a nonzero `R`-multiple in `LinearMap.range f`. -/
+theorem exists_smul_mem_range_of_rank_eq {R M N : Type*} [CommRing R] [IsDomain R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    (f : M →ₗ[R] N) (h_lt : Module.rank R N < Cardinal.aleph0)
+    (h : Module.rank R (LinearMap.range f) = Module.rank R N) (n : N) :
+    ∃ t ≠ (0 : R), t • n ∈ LinearMap.range f := by
+  have h_quot : Module.rank R (N ⧸ LinearMap.range f) = 0 := by
+    have hadd := Submodule.rank_quotient_add_rank (LinearMap.range f)
+    rw [h] at hadd
+    exact Cardinal.eq_of_add_eq_add_right (hadd.trans (zero_add _).symm) h_lt
+  obtain ⟨t, ht, hmem⟩ := rank_eq_zero_iff.mp h_quot ((LinearMap.range f).mkQ n)
+  rw [← map_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hmem
+  exact ⟨t, ht, hmem⟩
 
 end LinearMap

@@ -141,6 +141,13 @@ def graph : SimpleGraph B where
 @[simp]
 theorem graph_adj {i j : B} : M.graph.Adj i j ↔ i ≠ j ∧ M i j ≠ 2 := Iff.rfl
 
+/-- Adjacency in the Coxeter graph is decided by the matrix entry alone: off-diagonal entries are
+never `1`, so `i ≠ j` holds exactly when `M i j ≠ 1`. -/
+instance : DecidableRel M.graph.Adj := fun i j ↦
+  decidable_of_iff (M i j ≠ 1 ∧ M i j ≠ 2) <| .trans
+    (and_congr_left' ⟨fun h ↦ by rintro rfl; exact h (M.diagonal i), M.off_diagonal i j⟩)
+    M.graph_adj.symm
+
 /-- A bijection `e : B ≃ B'` of index types carrying the Coxeter matrix `M` to `M'`,
 `M' (e i) (e i') = M i i'`, is an isomorphism of Coxeter graphs. For `M' = M`, this is the graph
 automorphism underlying a diagram automorphism of `M`. -/

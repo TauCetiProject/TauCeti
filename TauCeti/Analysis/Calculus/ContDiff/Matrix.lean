@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 public import TauCeti.Analysis.Calculus.ContDiff.BoundedDerivatives
 import Mathlib.LinearAlgebra.Matrix.Bilinear
@@ -19,7 +20,10 @@ The determinant of a square matrix is a polynomial in its entries, so a matrix-v
 entries are `C^n` has a `C^n` determinant. This is the `C^n` counterpart of Mathlib's
 `Continuous.matrix_det`, and holds at every regularity, including analytic regularity, globally
 (`ContDiff.matrix_det`), on a set (`ContDiffOn.matrix_det`) and at a point
-(`ContDiffAt.matrix_det`).
+(`ContDiffAt.matrix_det`); for analytic entries the determinant is analytic
+(`AnalyticAt.matrix_det`). Likewise analytic entries give analytic entries of products
+(`AnalyticAt.matrix_mul_apply`), of adjugates (`AnalyticAt.matrix_adjugate`) and, where the
+determinant does not vanish, of inverses over a normed field (`AnalyticAt.matrix_inv_apply`).
 
 Each entry of the adjugate is the determinant of a matrix whose entries are entries of the
 original matrix or constants, so the adjugate of such a map again has `C^n` entries
@@ -63,6 +67,14 @@ theorem ContDiff.matrix_det {M : E → Matrix ι ι 𝔸} (hM : ∀ i j, ContDif
     ContDiff 𝕜 n fun x ↦ (M x).det :=
   contDiffOn_univ.1 (ContDiffOn.matrix_det fun i j ↦ (hM i j).contDiffOn)
 
+/-- A matrix-valued map whose entries are analytic at a point has a determinant which is analytic
+there, the analytic counterpart of `ContDiffAt.matrix_det`. No completeness is needed. -/
+theorem AnalyticAt.matrix_det {M : E → Matrix ι ι 𝔸} {x : E}
+    (hM : ∀ i j, AnalyticAt 𝕜 (fun y ↦ M y i j) x) : AnalyticAt 𝕜 (fun y ↦ (M y).det) x := by
+  simp_rw [Matrix.det_apply']
+  exact Finset.analyticAt_fun_sum _ fun σ _ ↦
+    analyticAt_const.mul (Finset.analyticAt_fun_prod _ fun i _ ↦ hM _ _)
+
 /-- A matrix-valued map whose entries are `C^n` on a set has an adjugate whose entries are `C^n`
 there. -/
 theorem ContDiffOn.matrix_adjugate {M : E → Matrix ι ι 𝔸}
@@ -92,6 +104,36 @@ theorem ContDiff.matrix_adjugate {M : E → Matrix ι ι 𝔸}
     (hM : ∀ i j, ContDiff 𝕜 n fun x ↦ M x i j) (i j : ι) :
     ContDiff 𝕜 n fun x ↦ (M x).adjugate i j :=
   contDiffOn_univ.1 (ContDiffOn.matrix_adjugate (fun i j ↦ (hM i j).contDiffOn) i j)
+
+/-- A matrix-valued map whose entries are analytic at a point has an adjugate whose entries are
+analytic there, the analytic counterpart of `ContDiffAt.matrix_adjugate`. -/
+theorem AnalyticAt.matrix_adjugate {M : E → Matrix ι ι 𝔸} {x : E}
+    (hM : ∀ i j, AnalyticAt 𝕜 (fun y ↦ M y i j) x) (i j : ι) :
+    AnalyticAt 𝕜 (fun y ↦ (M y).adjugate i j) x := by
+  simp only [Matrix.adjugate_apply]
+  refine AnalyticAt.matrix_det fun k l ↦ ?_
+  simp only [Matrix.updateRow_apply]
+  split_ifs
+  · exact analyticAt_const
+  · exact hM k l
+
+/-- The product of two matrix-valued maps whose entries are analytic at a point has entries that
+are analytic there. The entries may lie in a noncommutative normed algebra. -/
+theorem AnalyticAt.matrix_mul_apply {R l m o : Type*} [NormedRing R] [NormedAlgebra 𝕜 R]
+    [Fintype m]
+    {M : E → Matrix l m R} {N : E → Matrix m o R} {x : E}
+    (hM : ∀ i j, AnalyticAt 𝕜 (fun y ↦ M y i j) x) (hN : ∀ i j, AnalyticAt 𝕜 (fun y ↦ N y i j) x)
+    (i : l) (j : o) : AnalyticAt 𝕜 (fun y ↦ (M y * N y) i j) x := by
+  simp only [Matrix.mul_apply]
+  exact Finset.analyticAt_fun_sum _ fun k _ ↦ (hM i k).mul (hN k j)
+
+/-- The inverse of a matrix-valued map whose entries are analytic at a point, and whose value
+there is invertible, has entries that are analytic there. -/
+theorem AnalyticAt.matrix_inv_apply {𝕝 : Type*} [NormedField 𝕝] [NormedAlgebra 𝕜 𝕝]
+    {M : E → Matrix ι ι 𝕝} {x : E} (hM : ∀ i j, AnalyticAt 𝕜 (fun y ↦ M y i j) x)
+    (hdet : (M x).det ≠ 0) (i j : ι) : AnalyticAt 𝕜 (fun y ↦ (M y)⁻¹ i j) x := by
+  simp only [Matrix.inv_def, Ring.inverse_eq_inv', Matrix.smul_apply, smul_eq_mul]
+  exact ((AnalyticAt.matrix_det hM).inv hdet).mul (AnalyticAt.matrix_adjugate hM i j)
 
 namespace TauCeti
 

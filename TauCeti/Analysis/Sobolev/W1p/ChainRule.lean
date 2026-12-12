@@ -234,11 +234,11 @@ private theorem hasWeakFDerivOn_comp_aux (hp : p ≠ ∞) (hF : ContDiff ℝ 1 F
     (W1p.restrictL_mem_closure_range_ofTestFunctionₗ hp hVc hVO u)
   choose phi hphi using ha_mem
   have hval : Tendsto (fun n => W1p.value (a n)) atTop (𝓝 (W1p.value w)) := by
-    simpa only [Function.comp_def, W1p.valueL_apply] using
-      (W1p.valueL.continuous.tendsto w).comp ha
+    simpa only [Function.comp_def] using
+      (W1p.value.continuous.tendsto w).comp ha
   have hgrad : Tendsto (fun n => W1p.gradient (a n)) atTop (𝓝 (W1p.gradient w)) := by
-    simpa only [Function.comp_def, W1p.gradientL_apply] using
-      (W1p.gradientL.continuous.tendsto w).comp ha
+    simpa only [Function.comp_def] using
+      (W1p.gradient.continuous.tendsto w).comp ha
   obtain ⟨ns, hns, hns_ae⟩ := (tendstoInMeasure_of_tendsto_Lp hval).exists_seq_tendsto_ae
   -- the values converge in `L¹(V)`, because `F` is Lipschitz
   have hconv1 : Tendsto (fun i => ∫⁻ x in (V : Set E),
@@ -599,14 +599,6 @@ private theorem abs_posPartApprox_sub_le {delta : ℝ} (hd : 0 < delta) (t : ℝ
         linarith
     rw [abs_le]
     constructor <;> linarith
-
-private theorem tendsto_posPartApprox {d : ℕ → ℝ} (hd : ∀ n, 0 < d n)
-    (hd0 : Tendsto d atTop (𝓝 0)) (t : ℝ) :
-    Tendsto (fun n => posPartApprox (d n) t) atTop (𝓝 (max t 0)) := by
-  have h : Tendsto (fun n => posPartApprox (d n) t - max t 0) atTop (𝓝 0) :=
-    squeeze_zero_norm
-      (fun n => by simpa [Real.norm_eq_abs] using abs_posPartApprox_sub_le (hd n) t) hd0
-  simpa using h.add_const (max t 0)
 
 private theorem tendsto_deriv_posPartApprox {d : ℕ → ℝ} (hd : ∀ n, 0 < d n)
     (hd0 : Tendsto d atTop (𝓝 0)) (t : ℝ) :

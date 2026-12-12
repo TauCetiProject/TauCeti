@@ -156,6 +156,7 @@ private theorem regularMap_tmul (S : FiniteRegular (k := k) B)
         ((Coalgebra.counit (R := k) (A := B)).comp (SMulMemClass.subtype S.val))
         ((Coalgebra.counit (R := k) (A := C)).comp (SMulMemClass.subtype T.val)) s t := by
   let := ρ.comodule (regularObj S) (regularObj T)
+  rw [coefficient]
   exact Comodule.matrixCoefficientLinear_apply _ _
 
 private theorem regularMap_inclusion (S S' : FiniteRegular (k := k) B)
@@ -200,9 +201,7 @@ private noncomputable def regularLeft (S : FiniteRegular (k := k) B) :
 private theorem regularLeft_apply (S : FiniteRegular (k := k) B)
     (T : FiniteRegular (k := k) C) (s : S.val) (t : T.val) :
     ρ.regularLeft S s t = ρ.regularMap S T (s ⊗ₜ[k] t) := by
-  unfold regularLeft
-  exact congrArg (fun f : S.val →ₗ[k] D => f s)
-    (Subcomodule.finiteSubcomoduleLift_apply _ _ T t)
+  simp [regularLeft]
 
 private theorem regularLeft_compatible (S S' : FiniteRegular (k := k) B) (h : S.val ≤ S'.val) :
     ρ.regularLeft S = (ρ.regularLeft S').comp (Submodule.inclusion h) := by
