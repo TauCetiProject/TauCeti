@@ -16,7 +16,9 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Algebra.Polynomial.Eval.SMul
 import Mathlib.Order.Interval.Set.Infinite
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.Algebra.Polynomial.LinearFactorProducts
 import TauCeti.Algebra.Polynomial.HasseDeriv
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
 
@@ -41,6 +43,8 @@ For a nondecreasing knot sequence `t : ℕ → ℝ`, write `N_{i,k} = bSpline t 
 ## Main definitions
 
 * `TauCeti.deBoorFix t k i ξ f`: the de Boor–Fix functional, with `TauCeti.deBoorFix_def`.
+* `TauCeti.deBoorFixPoly t k i ξ`: the same functional on polynomials, as a linear map
+  `ℝ[X] →ₗ[ℝ] ℝ`, with `TauCeti.deBoorFix_eval`.
 
 ## Main results
 
@@ -69,12 +73,6 @@ open Polynomial Set
 
 namespace TauCeti
 
-/-- Products over `Icc 1 k` are products over `range k` of the shifted factors. -/
-private theorem prod_Icc_one_eq_prod_range {M : Type*} [CommMonoid M] (g : ℕ → M) (k : ℕ) :
-    ∏ j ∈ Finset.Icc 1 k, g j = ∏ j ∈ Finset.range k, g (j + 1) := by
-  rw [Finset.range_eq_Ico, Finset.prod_Ico_add' g 0 k 1, zero_add,
-    Finset.Ico_add_one_right_eq_Icc]
-
 /-- **Marsden's identity**: for nondecreasing knots and `x ∈ [t k, t n)`, every power
 `(y - x) ^ k` is the combination of the B-splines of degree `k` with indices `0, …, n - 1` whose
 coefficients are the values `ψ_{i,k}(y) = (y - t (i + 1)) ⋯ (y - t (i + k))`. -/
@@ -82,55 +80,30 @@ theorem marsden_identity {t : ℕ → ℝ} (ht : Monotone t) {k n : ℕ} {x : �
     (hx : x ∈ Ico (t k) (t n)) (y : ℝ) :
     (y - x) ^ k =
       ∑ i ∈ Finset.range n, (∏ j ∈ Finset.Icc 1 k, (y - t (i + j))) * bSpline t k i x := by
-  simp_rw [prod_Icc_one_eq_prod_range]
+  simp_rw [Finset.prod_Icc_one_eq_prod_range]
   induction k with
   | zero =>
     simp only [pow_zero, Finset.prod_range_zero, one_mul]
     exact (sum_bSpline_eq_one ht hx).symm
   | succ k ih =>
-    set ψ : ℕ → ℝ := fun i => ∏ j ∈ Finset.range k, (y - t (i + (j + 1)))
     have htop (i : ℕ) : ∏ j ∈ Finset.range (k + 1), (y - t (i + (j + 1))) =
-        ψ i * (y - t (i + k + 1)) := by
+        (∏ j ∈ Finset.range k, (y - t (i + (j + 1)))) * (y - t (i + k + 1)) := by
       rw [Finset.prod_range_succ, add_assoc]
-    have hbot (i : ℕ) : ∏ j ∈ Finset.range (k + 1), (y - t (i + (j + 1))) =
-        (y - t (i + 1)) * ψ (i + 1) := by
+    have hbot (i : ℕ) : (y - t (i + 1)) * ∏ j ∈ Finset.range k, (y - t (i + 1 + (j + 1))) =
+        ∏ j ∈ Finset.range (k + 1), (y - t (i + (j + 1))) := by
       rw [Finset.prod_range_succ', mul_comm, zero_add]
       congr 1
       exact Finset.prod_congr rfl fun j _ => by rw [show i + (j + 1 + 1) = i + 1 + (j + 1) by omega]
-    let F := fun i : ℕ => ψ i * (y - t (i + k + 1)) * ((x - t i) / (t (i + k + 1) - t i)) *
-      bSpline t k i x
-    let G := fun i : ℕ => (y - t i) * ψ i * ((t (i + k + 1) - x) / (t (i + k + 1) - t i)) *
-      bSpline t k i x
-    have hFG (i : ℕ) : F i + G i = (y - x) * (ψ i * bSpline t k i x) := by
-      dsimp only [F, G]
-      by_cases hi : x ∈ Ico (t i) (t (i + k + 1))
-      · have hd : t (i + k + 1) - t i ≠ 0 := sub_ne_zero.2 (hi.1.trans_lt hi.2).ne'
-        field_simp
-        ring
-      · rw [bSpline_eq_zero_of_notMem ht k i hi]
-        ring
-    have hG0 : G 0 = 0 := by
-      have hnot : x ∉ Ico (t 0) (t (0 + k + 1)) := fun h =>
-        not_lt.2 hx.1 (by simpa only [Nat.zero_add] using h.2)
-      dsimp only [G]
-      rw [bSpline_eq_zero_of_notMem ht k 0 hnot, mul_zero]
-    have hGn : G n = 0 := by
-      simp only [G, bSpline_eq_zero_of_notMem ht k n fun h => not_le.2 hx.2 h.1, mul_zero]
-    have hsum := (Finset.sum_range_succ' G n).symm.trans (Finset.sum_range_succ G n)
-    rw [hG0, hGn, add_zero, add_zero] at hsum
-    calc
-      _ = (y - x) * ∑ i ∈ Finset.range n, ψ i * bSpline t k i x := by
-        rw [pow_succ', ih ⟨(ht (Nat.le_succ k)).trans hx.1, hx.2⟩]
-      _ = ∑ i ∈ Finset.range n, (F i + G i) := by
-        rw [Finset.mul_sum]
-        exact Finset.sum_congr rfl fun i _ => (hFG i).symm
-      _ = ∑ i ∈ Finset.range n, (F i + G (i + 1)) := by
-        rw [Finset.sum_add_distrib, Finset.sum_add_distrib, hsum]
-      _ = _ := by
-        refine Finset.sum_congr rfl fun i _ => ?_
-        simp only [bSpline_succ, F, G, show i + 1 + k + 1 = i + k + 2 by omega]
-        rw [← hbot, htop]
-        ring
+    rw [pow_succ', ih ⟨(ht (Nat.le_succ k)).trans hx.1, hx.2⟩, Finset.mul_sum]
+    refine (Finset.sum_congr rfl fun i _ => ?_).trans (sum_mul_bSpline_succ ht hx
+      (b := fun i => (y - t i) * ∏ j ∈ Finset.range k, (y - t (i + (j + 1)))) hbot).symm
+    rw [htop]
+    by_cases hi : x ∈ Ico (t i) (t (i + k + 1))
+    · have hd : t (i + k + 1) - t i ≠ 0 := sub_ne_zero.2 (hi.1.trans_lt hi.2).ne'
+      field_simp
+      ring
+    · rw [bSpline_eq_zero_of_notMem ht k i hi]
+      ring
 
 /-- The de Boor–Fix functional of index `i` and degree `k` at the point `ξ`:
 `λ f = (1 / k!) ∑_{ν ≤ k} (-1) ^ ν ψ^{(k - ν)}(ξ) f^{(ν)}(ξ)`, where
@@ -163,13 +136,13 @@ theorem deBoorFix_shift_knots (t : ℕ → ℝ) (s k i : ℕ) (ξ : ℝ) (f : �
   simp only [deBoorFix_def, Nat.add_right_comm i _ s]
 
 /-- The de Boor–Fix functional on polynomial functions, as a linear map. -/
-private def deBoorFixPoly (t : ℕ → ℝ) (k i : ℕ) (ξ : ℝ) : ℝ[X] →ₗ[ℝ] ℝ :=
+def deBoorFixPoly (t : ℕ → ℝ) (k i : ℕ) (ξ : ℝ) : ℝ[X] →ₗ[ℝ] ℝ :=
   ∑ ν ∈ Finset.range (k + 1),
     ((-1) ^ ν * (derivative^[k - ν] (∏ j ∈ Finset.Icc 1 k, (X - C (t (i + j))))).eval ξ /
       k.factorial) • (leval ξ ∘ₗ derivative ^ ν)
 
-/-- On a polynomial function the de Boor–Fix functional is `deBoorFixPoly`. -/
-private theorem deBoorFix_eval (t : ℕ → ℝ) (k i : ℕ) (ξ : ℝ) (p : ℝ[X]) :
+/-- On a polynomial function the de Boor–Fix functional is the linear map `deBoorFixPoly`. -/
+theorem deBoorFix_eval (t : ℕ → ℝ) (k i : ℕ) (ξ : ℝ) (p : ℝ[X]) :
     deBoorFix t k i ξ (fun x => p.eval x) = deBoorFixPoly t k i ξ p := by
   simp only [deBoorFix_def, deBoorFixPoly, Polynomial.iteratedDeriv, LinearMap.sum_apply,
     LinearMap.smul_apply, LinearMap.comp_apply, pow_apply_eq_iterate, leval_apply, smul_eq_mul]
@@ -191,53 +164,22 @@ theorem deBoorFix_sub_pow (t : ℕ → ℝ) (k i : ℕ) (ξ y : ℝ) :
     ← Finset.sum_range_reflect]
   refine Finset.sum_congr rfl fun ν hν => ?_
   have hν' : ν ≤ k := Nat.lt_succ_iff.1 (Finset.mem_range.1 hν)
-  rw [Nat.add_sub_cancel, Polynomial.iteratedDeriv]
-  beta_reduce
-  rw [eval_iterate_derivative_comp_C_mul_X_add_C, iterate_derivative_X_pow_eq_smul, eval_smul,
-    eval_pow, eval_X, smul_eq_mul, Nat.sub_sub_self hν', neg_one_mul, neg_add_eq_sub]
-  have hfac := Nat.factorial_mul_descFactorial (Nat.sub_le k ν)
-  rw [Nat.sub_sub_self hν'] at hfac
+  -- the sign and factorial identities, stated before clearing denominators
+  have hsign (A B : ℝ) : (-1) ^ (k - ν) * A * ((-1) ^ (k - ν) * B) = A * B := by
+    rw [mul_mul_mul_comm, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
+  have hfac : (k.factorial : ℝ) = (ν.factorial : ℝ) * (k.descFactorial (k - ν) : ℝ) := by
+    have h := Nat.factorial_mul_descFactorial (Nat.sub_le k ν)
+    rw [Nat.sub_sub_self hν'] at h
+    exact_mod_cast h.symm
   have hν0 : (ν.factorial : ℝ) ≠ 0 := by positivity
   have hd : (k.descFactorial (k - ν) : ℝ) ≠ 0 := by
     exact_mod_cast (Nat.descFactorial_pos.2 (Nat.sub_le k ν)).ne'
-  rw [← hfac, Nat.cast_mul]
+  simp only [Nat.add_sub_cancel, Polynomial.iteratedDeriv,
+    eval_iterate_derivative_comp_C_mul_X_add_C, iterate_derivative_X_pow_eq_smul, eval_smul,
+    eval_pow, eval_X, smul_eq_mul, Nat.sub_sub_self hν', neg_one_mul, neg_add_eq_sub, hfac]
+  rw [hsign]
   field_simp
-  rw [← pow_mul, Even.neg_one_pow ⟨k - ν, by ring⟩, one_mul]
-  exact mul_comm _ _
-
-/-- Products of linear factors with left roots `a r, …, a (k - 1)` and right roots
-`b 0, …, b (r - 1)`, for `r ≤ k`, are linearly independent when no left root is a right root:
-evaluating at `b 0` kills every product but the first, and dividing by `X - b 0` reduces `k`. -/
-private theorem eq_zero_of_sum_C_mul_prod_eq_zero (k : ℕ) (a b : ℕ → ℝ)
-    (hab : ∀ p < k, ∀ m, a p ≠ b m) (c : ℕ → ℝ)
-    (h : ∑ r ∈ Finset.range (k + 1), C (c r) *
-      ((∏ m ∈ Finset.range (k - r), (X - C (a (r + m)))) *
-        ∏ m ∈ Finset.range r, (X - C (b m))) = 0) :
-    ∀ r < k + 1, c r = 0 := by
-  induction k generalizing a b c with
-  | zero => simpa using h
-  | succ k ih =>
-    rw [Finset.sum_range_succ'] at h
-    have hfac (r : ℕ) : ∏ m ∈ Finset.range (r + 1), (X - C (b m)) =
-        (X - C (b 0)) * ∏ m ∈ Finset.range r, (X - C (b (m + 1))) := by
-      rw [Finset.prod_range_succ', mul_comm]
-    simp_rw [hfac, Nat.add_sub_add_right, ← mul_assoc, mul_comm _ (X - C (b 0)), mul_assoc,
-      ← Finset.mul_sum] at h
-    have h0 : c 0 = 0 := by
-      have he := congrArg (eval (b 0)) h
-      simp only [eval_add, eval_mul, eval_sub, eval_X, eval_C, sub_self, zero_mul, zero_add,
-        Finset.prod_range_zero, mul_one, eval_zero, eval_prod, Nat.sub_zero] at he
-      refine (mul_eq_zero.1 he).resolve_right ?_
-      refine Finset.prod_ne_zero_iff.2 fun m hm => sub_ne_zero.2 (hab m (by simpa using hm) 0).symm
-    rw [h0, map_zero, zero_mul, add_zero, mul_eq_zero] at h
-    have h' := h.resolve_left (X_sub_C_ne_zero _)
-    have hrest := ih (fun p => a (p + 1)) (fun m => b (m + 1))
-      (fun p hp m => hab (p + 1) (by omega) (m + 1)) (fun r => c (r + 1))
-      (by simpa only [Nat.add_right_comm _ 1, add_assoc] using h')
-    intro r hr
-    rcases r with _ | r
-    · exact h0
-    · exact hrest r (by omega)
+  ring
 
 /-- The polynomials `ψ_{j,k} = (X - t (j + 1)) ⋯ (X - t (j + k))` with `l - k ≤ j ≤ l` are linearly
 independent when `t l < t (l + 1)`. -/
@@ -246,13 +188,13 @@ private theorem eq_zero_of_sum_C_mul_prod_Icc_eq_zero {t : ℕ → ℝ} (ht : Mo
     (h : ∑ r ∈ Finset.range (k + 1),
       C (c r) * ∏ j ∈ Finset.Icc 1 k, (X - C (t (l - k + r + j))) = 0) :
     ∀ r < k + 1, c r = 0 := by
-  refine eq_zero_of_sum_C_mul_prod_eq_zero k (fun p => t (l - k + 1 + p)) (fun m => t (l + 1 + m))
-    (fun p hp m => ?_) c ?_
+  refine Polynomial.eq_zero_of_sum_C_mul_prod_eq_zero k (fun p => t (l - k + 1 + p))
+    (fun m => t (l + 1 + m)) (fun p hp m => ?_) c ?_
   · exact ((ht (by omega)).trans_lt (hl.trans_le (ht (by omega)))).ne
   · rw [← h]
     refine Finset.sum_congr rfl fun r hr => ?_
     have hr' : r ≤ k := Nat.lt_succ_iff.1 (Finset.mem_range.1 hr)
-    rw [prod_Icc_one_eq_prod_range, ← Nat.sub_add_cancel hr', Finset.prod_range_add,
+    rw [Finset.prod_Icc_one_eq_prod_range, ← Nat.sub_add_cancel hr', Finset.prod_range_add,
       Nat.sub_add_cancel hr']
     congr 2
     · exact Finset.prod_congr rfl fun m _ => by rw [show l - k + r + (m + 1) = l - k + 1 + (r + m)

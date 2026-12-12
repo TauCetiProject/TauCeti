@@ -226,6 +226,36 @@ theorem sum_range_bSpline_zero {t : ℕ → ℝ} (ht : Monotone t) (n : ℕ) (x 
     · have h₂ : ¬t (n + 1) ≤ x := fun h => h₁ ((ht (Nat.le_succ n)).trans h)
       simp only [h₁, h₂, false_and, ite_false, add_zero]
 
+/-- **The Cox–de Boor recurrence on a weighted sum.** For nondecreasing knots and
+`x ∈ [t (k + 1), t n)`, a combination `∑_{i < n} a i N_{i,k+1}(x)` of B-splines of degree `k + 1`
+is the combination of the B-splines of degree `k` with the coefficients
+`a i ω_i(x) + b i (1 - ω_i(x))`, where `ω_i(x) = (x - t i) / (t (i + k + 1) - t i)` and `b` is
+`a` shifted by one index (`b (i + 1) = a i`; the value `b 0` is irrelevant). -/
+theorem sum_mul_bSpline_succ {t : ℕ → ℝ} (ht : Monotone t) {k n : ℕ} {x : ℝ}
+    (hx : x ∈ Ico (t (k + 1)) (t n)) {a b : ℕ → ℝ} (hab : ∀ i, b (i + 1) = a i) :
+    ∑ i ∈ Finset.range n, a i * bSpline t (k + 1) i x =
+      ∑ i ∈ Finset.range n, (a i * ((x - t i) / (t (i + k + 1) - t i)) +
+        b i * ((t (i + k + 1) - x) / (t (i + k + 1) - t i))) * bSpline t k i x := by
+  let G := fun i : ℕ => b i * ((t (i + k + 1) - x) / (t (i + k + 1) - t i)) * bSpline t k i x
+  have hG0 : G 0 = 0 := by
+    have hnot : x ∉ Ico (t 0) (t (0 + k + 1)) := fun h =>
+      not_lt.2 hx.1 (by simpa only [Nat.zero_add] using h.2)
+    simp only [G, bSpline_eq_zero_of_notMem ht k 0 hnot, mul_zero]
+  have hGn : G n = 0 := by
+    simp only [G, bSpline_eq_zero_of_notMem ht k n fun h => not_le.2 hx.2 h.1, mul_zero]
+  -- the second terms of the recurrence telescope to the shifted sum, as `G 0 = G n = 0`
+  have hsum := (Finset.sum_range_succ' G n).symm.trans (Finset.sum_range_succ G n)
+  rw [hG0, hGn, add_zero, add_zero] at hsum
+  calc
+    _ = ∑ i ∈ Finset.range n,
+          (a i * ((x - t i) / (t (i + k + 1) - t i)) * bSpline t k i x + G (i + 1)) := by
+        refine Finset.sum_congr rfl fun i _ => ?_
+        simp only [bSpline_succ, G, hab, show i + 1 + k + 1 = i + k + 2 by omega]
+        ring
+    _ = _ := by
+        rw [Finset.sum_add_distrib, hsum, ← Finset.sum_add_distrib]
+        exact Finset.sum_congr rfl fun i _ => by simp only [G]; ring
+
 /-- **Partition of unity** for B-splines: for nondecreasing knots and `x ∈ [t k, t n)`, the
 B-splines of degree `k` with indices `0, …, n - 1` sum to one at `x`. -/
 theorem sum_bSpline_eq_one {t : ℕ → ℝ} (ht : Monotone t) {k n : ℕ} {x : ℝ}
@@ -234,34 +264,14 @@ theorem sum_bSpline_eq_one {t : ℕ → ℝ} (ht : Monotone t) {k n : ℕ} {x : 
   | zero =>
     simp only [sum_range_bSpline_zero ht, hx.1, not_le.2 hx.2, ite_true, ite_false, sub_zero]
   | succ k ih =>
-    let F := fun i : ℕ => (x - t i) / (t (i + k + 1) - t i) * bSpline t k i x
-    let G := fun i : ℕ => (t (i + k + 1) - x) / (t (i + k + 1) - t i) * bSpline t k i x
-    have hFG (i : ℕ) : F i + G i = bSpline t k i x := by
-      dsimp only [F, G]
-      by_cases hi : x ∈ Ico (t i) (t (i + k + 1))
-      · have hcoeff : x - t i + (t (i + k + 1) - x) = t (i + k + 1) - t i := by ring
-        rw [← add_mul, ← add_div, hcoeff,
-          div_self (sub_ne_zero.2 (hi.1.trans_lt hi.2).ne'), one_mul]
-      · rw [bSpline_eq_zero_of_notMem ht k i hi, mul_zero, mul_zero, add_zero]
-    have hG0 : G 0 = 0 := by
-      have hnot : x ∉ Ico (t 0) (t (0 + k + 1)) := fun h =>
-        not_lt.2 hx.1 (by simpa only [Nat.zero_add] using h.2)
-      dsimp only [G]
-      rw [bSpline_eq_zero_of_notMem ht k 0 hnot, mul_zero]
-    have hGn : G n = 0 := by
-      dsimp only [G]
-      rw [bSpline_eq_zero_of_notMem ht k n fun h => not_le.2 hx.2 h.1, mul_zero]
-    have hsum := (Finset.sum_range_succ' G n).symm.trans (Finset.sum_range_succ G n)
-    rw [hG0, hGn, add_zero, add_zero] at hsum
-    calc
-      _ = ∑ i ∈ Finset.range n, (F i + G (i + 1)) := by
-        refine Finset.sum_congr rfl fun i _ => ?_
-        have hindex : i + 1 + k + 1 = i + k + 2 := by omega
-        simp only [bSpline_succ, F, G, hindex]
-      _ = ∑ i ∈ Finset.range n, (F i + G i) := by
-        rw [Finset.sum_add_distrib, Finset.sum_add_distrib, hsum]
-      _ = ∑ i ∈ Finset.range n, bSpline t k i x := Finset.sum_congr rfl fun i _ => hFG i
-      _ = 1 := ih ⟨(ht (Nat.le_succ k)).trans hx.1, hx.2⟩
+    have h := sum_mul_bSpline_succ ht hx (a := fun _ => 1) (b := fun _ => 1) fun _ => rfl
+    simp only [one_mul] at h
+    rw [h, ← ih ⟨(ht (Nat.le_succ k)).trans hx.1, hx.2⟩]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    by_cases hi : x ∈ Ico (t i) (t (i + k + 1))
+    · rw [← add_div, show x - t i + (t (i + k + 1) - x) = t (i + k + 1) - t i by ring,
+        div_self (sub_ne_zero.2 (hi.1.trans_lt hi.2).ne'), one_mul]
+    · rw [bSpline_eq_zero_of_notMem ht k i hi, mul_zero]
 
 /-- Shifting the knot sequence by `s` shifts the indices of the B-splines by `s`: the B-spline of
 index `i` for the knots `m ↦ t (m + s)` is the B-spline of index `i + s` for the knots `t`. -/
