@@ -43,7 +43,11 @@ that `λ/ν` is a rim hook of `r` cells.
   `s_(λ/μ) = ∑_ν ⟨s_λ, s_μ s_ν⟩ s_ν = ∑_ν c^λ_(μν) s_ν` over the partitions `ν` of `n`.
 * `TauCeti.SymmetricFunction.skewSchur_apply_eq_zero`: `s_(λ/μ)` is homogeneous of degree
   `|λ| - |μ|`.
-* `TauCeti.SymmetricFunction.skewSchur_eq_zero_of_not_le`: `s_(λ/μ) = 0` unless `μ ≤ λ`.
+* `TauCeti.SymmetricFunction.of_skewSchur_apply`: `s_(λ/μ)` is its component in degree
+  `|λ| - |μ|`.
+* `TauCeti.SymmetricFunction.skewSchur_eq_zero_of_not_le`,
+  `TauCeti.SymmetricFunction.skewSchur_eq_zero_of_card_lt`: `s_(λ/μ) = 0` unless `μ ≤ λ`, and in
+  particular when `|λ| < |μ|`.
 * `TauCeti.SymmetricFunction.skewSchur_bot`, `TauCeti.SymmetricFunction.skewSchur_self`:
   `s_(λ/∅) = s_λ` and `s_(λ/λ) = 1`.
 * `TauCeti.SymmetricFunction.omega_skewSchur`: `ω s_(λ/μ) = s_(λᵗ/μᵗ)`.
@@ -151,6 +155,23 @@ theorem skewSchur_eq_zero_of_not_le {inner outer : YoungDiagram} (h : ¬inner �
     have : IsEmpty (LRTableau inner outer (ofPartition ν)) := ⟨fun T => h T.val.le⟩
     rw [Nat.card_of_isEmpty, zero_smul]
   · exact DirectSum.ext fun k => by rw [skewSchur_apply_eq_zero (by omega), DirectSum.zero_apply]
+
+/-- **A skew Schur function vanishes when the inner diagram is larger**: `s_(λ/μ) = 0` when
+`|λ| < |μ|`. -/
+theorem skewSchur_eq_zero_of_card_lt {inner outer : YoungDiagram} (h : outer.card < inner.card) :
+    skewSchur R inner outer = 0 :=
+  skewSchur_eq_zero_of_not_le fun hle => h.not_ge (Finset.card_le_card (cells_subset_iff.2 hle))
+
+/-- **A skew Schur function is its homogeneous component of degree `|λ| - |μ|`**: if
+`n + |μ| = |λ|`, then the component of `s_(λ/μ)` in degree `n`, placed back in `Λ_R`, is
+`s_(λ/μ)`. -/
+theorem of_skewSchur_apply {inner outer : YoungDiagram} {n : ℕ} (h : n + inner.card = outer.card) :
+    of _ n (skewSchur R inner outer n) = skewSchur R inner outer := by
+  refine DirectSum.ext fun k => ?_
+  by_cases hk : n = k
+  · subst hk
+    rw [of_eq_same]
+  · rw [of_eq_of_ne _ _ _ (Ne.symm hk), skewSchur_apply_eq_zero (by omega)]
 
 /-- **Skewing by the empty diagram**: `s_(λ/∅) = s_λ`. -/
 @[simp]

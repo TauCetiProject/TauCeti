@@ -60,6 +60,7 @@ together with one part `k`, and `h_k^⊥ m_μ = 0` when `μ` has no part `k`.
   `m`, `f^⊥ g` has no component in degrees other than `m - n`.
 * `TauCeti.SymmetricFunction.skew_of_apply_of_eq_sum`: for `f` of degree `r` and `g` of degree
   `n + r`, `f^⊥ g = ∑_ν ⟨g, f s_ν⟩ s_ν` over the partitions `ν` of `n`.
+* `TauCeti.SymmetricFunction.comul_eq_sum_tmul_skew`: `Δ x = ∑_μ s_μ ⊗ s_μ^⊥ x`.
 * `TauCeti.SymmetricFunction.skew_apply_mul`: the Leibniz rule `f^⊥(g h) = ∑ (f₁^⊥ g)(f₂^⊥ h)`.
 * `TauCeti.SymmetricFunction.skew_apply_mul_of_isPrimitiveElem`,
   `TauCeti.SymmetricFunction.skew_of_stablePsum_apply_mul`: skewing by a primitive element, such as
@@ -186,6 +187,21 @@ theorem skew_of_apply_of_eq_sum {n r m : ℕ} (f : stableSymmetricSubmodule R r)
   · subst hk
     simp [Finsupp.single_apply]
   · simp [of_mul_of, hallInner_of_of_of_ne hk, hallInner_of_of_of_ne (by omega : m ≠ r + k)]
+
+/-- **The coproduct in Schur coordinates of the first factor**: `Δ x = ∑_μ s_μ ⊗ s_μ^⊥ x`, the sum
+running over any finite set `S` of partitions outside of which `s_μ^⊥ x` vanishes. -/
+theorem comul_eq_sum_tmul_skew (x : SymmetricFunction R) {S : Finset (Σ n : ℕ, n.Partition)}
+    (hS : ∀ μ ∉ S, skew R (schurBasis R μ) x = 0) :
+    Coalgebra.comul x = ∑ μ ∈ S, schurBasis R μ ⊗ₜ[R] skew R (schurBasis R μ) x := by
+  classical
+  refine (equivFinsuppOfBasisLeft (schurBasis R)).injective (Finsupp.ext fun μ => ?_)
+  -- The `μ`-th coordinate functional of the Schur basis is `⟨s_μ, ·⟩`.
+  have hcoord : (schurBasis R).coord μ = hallInner R (schurBasis R μ) := LinearMap.ext fun y => by
+    rw [Module.Basis.coord_apply, hallInner_def, Module.Basis.toDual_apply_right]
+  rw [equivFinsuppOfBasisLeft_apply, hcoord, ← skew_apply, map_sum, Finsupp.finsetSum_apply]
+  simp only [equivFinsuppOfBasisLeft_apply_tmul_apply, Module.Basis.repr_self,
+    Finsupp.single_apply, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq']
+  exact (ite_eq_left_iff.2 fun hμ => (hS μ hμ).symm).symm
 
 /-- Pairing with `g ⊗ h` turns multiplication by `a ⊗ b` into skewing by `a` and `b`:
 `⟨g ⊗ h, (a ⊗ b) t⟩ = ⟨a^⊥ g ⊗ b^⊥ h, t⟩`. -/
