@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basis.Basic
 import TauCeti.Analysis.PDE.Regularity.PlanarGradientEstimate
+import TauCeti.Analysis.PDE.Vortex.UniformDerivativeBound
 import TauCeti.Analysis.PDE.Vortex.UniformDerivativeDecay
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Analysis.SpecialFunctions.Exp.Overlap
@@ -69,7 +70,12 @@ product field in every `Cⁿ` norm.
 The hypotheses bound the derivatives of the cluster sections in the gauge in which the clusters
 are given, which is the gauge of the product field. The constants depend only on the degrees, the
 order, the rate and these bounds, so the estimates are uniform over every family of clusters
-sharing them.
+sharing them. Every cluster has a smooth framed gauge transform whose section has derivatives
+bounded in terms of its degree and the order alone
+(`TauCeti.Vortex.exists_norm_iteratedFDeriv_sectionValue_framedGaugeGroup_smul_le`). With the
+clusters in such gauges the comparison holds with constants depending only on the degrees, the
+order and the rate
+(`TauCeti.Vortex.exists_norm_iteratedFDeriv_gaugeTransform_sub_mulField_smul_le_mul_exp`).
 
 ## References
 
@@ -771,5 +777,60 @@ theorem exists_norm_iteratedFDeriv_gaugeTransform_sub_mulField_le_mul_exp (m₁ 
   calc 4 * (‖iteratedFDeriv ℝ n G z‖ + _) ≤ 4 * (max KC 0 * ε + max KS 0 * ε) := by
         gcongr
     _ = _ := by ring
+
+/-- **The comparison with the clusters in a normalized gauge.** For all degrees `m₁` and `m₂`, every
+order `n` and every rate `0 < c < 1 / 2` there are constants `K` and `δ₀` with the following
+property. Every two smooth plane vortices `y₁` and `y₂` with the degree-`m₁` and degree-`m₂` end
+framings and zero divisors `D₁` and `D₂` have smooth framed gauge transforms `g₁ • y₁` and
+`g₂ • y₂` such that, for every `C²` vortex `x` with `|α_x| → 1` at infinity and
+`α_x = h α_{g₁ • y₁} α_{g₂ • y₂}` for a nowhere-vanishing `Cⁿ⁺⁴` factor `h`, and zeros of `D₁` and
+`D₂` at distance at least `δ ≥ δ₀` from each other, the field `u · x` in the unitary gauge
+`u h = |h|` satisfies
+
+`‖Dⁿ (u · x - mulField (g₁ • y₁) (g₂ • y₂))‖ ≤ K exp (-(c δ))`
+
+at every point. Unlike `exists_norm_iteratedFDeriv_gaugeTransform_sub_mulField_le_mul_exp`, no bound
+on the derivatives of the cluster sections is assumed: the constants depend only on `m₁`, `m₂`,
+`n` and `c`. -/
+theorem exists_norm_iteratedFDeriv_gaugeTransform_sub_mulField_smul_le_mul_exp (m₁ m₂ n : ℕ)
+    {c : ℝ} (hc₀ : 0 < c) (hc : c < 1 / 2) :
+    ∃ K δ₀, ∀ (y₁ y₂ : ℂ → EuclideanSpace ℝ (Fin 4)) (D₁ D₂ : Multiset ℂ),
+      ContDiff ℝ ∞ y₁ → ContDiff ℝ ∞ y₂ → (∀ z, equation y₁ z = 0) →
+      (∀ z, equation y₂ z = 0) →
+      Tendsto (fun z ↦ sectionValue y₁ z * ((z / (‖z‖ : ℂ)) ^ m₁)⁻¹) (cocompact ℂ) (𝓝 1) →
+      Tendsto (fun z ↦ sectionValue y₂ z * ((z / (‖z‖ : ℂ)) ^ m₂)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue y₁) (Multiset.count · D₁) →
+      IsZeroMultiplicity (sectionValue y₂) (Multiset.count · D₂) →
+      ∃ g₁ g₂ : framedGaugeGroup, ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (h : ℂ → ℂ)
+        (u : ℂ → Circle), ContDiff ℝ 2 x → (∀ z, equation x z = 0) →
+        Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1) →
+        ContDiff ℝ (n + 4) h → (∀ z, h z ≠ 0) →
+        (∀ z, sectionValue x z =
+          h z * (sectionValue (g₁ • y₁) z * sectionValue (g₂ • y₂) z)) →
+        (∀ z, (u z : ℂ) * h z = ‖h z‖) →
+        ∀ δ, δ₀ ≤ δ → (∀ a ∈ D₁, ∀ a' ∈ D₂, δ ≤ ‖a - a'‖) → ∀ z,
+          ‖iteratedFDeriv ℝ n (gaugeTransform u x - mulField (g₁ • y₁) (g₂ • y₂)) z‖ ≤
+            K * Real.exp (-(c * δ)) := by
+  obtain ⟨K₁, -, hK₁⟩ := exists_norm_iteratedFDeriv_sectionValue_framedGaugeGroup_smul_le m₁ n
+  obtain ⟨K₂, -, hK₂⟩ := exists_norm_iteratedFDeriv_sectionValue_framedGaugeGroup_smul_le m₂ n
+  obtain ⟨K, δ₀, hK⟩ := exists_norm_iteratedFDeriv_gaugeTransform_sub_mulField_le_mul_exp m₁ m₂ n
+    (max K₁ K₂) hc₀ hc
+  refine ⟨K, δ₀, fun y₁ y₂ D₁ D₂ hy₁ hy₂ hy₁sol hy₂sol hframe₁ hframe₂ hD₁ hD₂ ↦ ?_⟩
+  obtain ⟨g₁, hg₁⟩ := hK₁ y₁ hy₁ hy₁sol hframe₁
+  obtain ⟨g₂, hg₂⟩ := hK₂ y₂ hy₂ hy₂sol hframe₂
+  -- The gauge transforms are again smooth framed vortices with the same zeros.
+  have hsol (g : framedGaugeGroup) {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : ContDiff ℝ ∞ y)
+      (hysol : ∀ z, equation y z = 0) (z : ℂ) : equation (g • y) z = 0 :=
+    (equation_framedGaugeGroup_smul_eq_zero_iff g fun i ↦
+      ((contDiff_euclidean.1 hy i).differentiable (by simp)).differentiableAt).2 (hysol z)
+  exact ⟨g₁, g₂, fun x h u hx hxsol hxlim hh hh₀ hα hu δ hδ hD z ↦
+    hK x (g₁ • y₁) (g₂ • y₂) D₁ D₂ h u hx (contDiff_framedGaugeGroup_smul g₁ hy₁)
+      (contDiff_framedGaugeGroup_smul g₂ hy₂) hxsol (hsol g₁ hy₁ hy₁sol) (hsol g₂ hy₂ hy₂sol) hxlim
+      (tendsto_sectionValue_gaugeTransform ((mem_framedGaugeGroup _).1 g₁.property).2 hframe₁)
+      (tendsto_sectionValue_gaugeTransform ((mem_framedGaugeGroup _).1 g₂.property).2 hframe₂)
+      (isZeroMultiplicity_sectionValue_framedGaugeGroup_smul hD₁ g₁)
+      (isZeroMultiplicity_sectionValue_framedGaugeGroup_smul hD₂ g₂)
+      (fun j _ hj w ↦ (hg₁ j hj w).trans (le_max_left _ _))
+      (fun j _ hj w ↦ (hg₂ j hj w).trans (le_max_right _ _)) hh hh₀ hα hu δ hδ hD z⟩
 
 end TauCeti.Vortex

@@ -12,6 +12,8 @@ public import TauCeti.Algebra.Homology.Embedding.Restriction.Shift
 public import TauCeti.Algebra.Homology.HomologicalComplex.Biprod
 public import TauCeti.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
+public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
+public import TauCeti.CategoryTheory.ObjectProperty.FunctorCategory.Shift
 public import TauCeti.Topology.Sets.Compacts
 public import TauCeti.Topology.Sheaves.KSheaf.Homotopy
 import TauCeti.Topology.Sheaves.KSheaf.Kernel
@@ -59,6 +61,10 @@ length two of Pardon's Lemma A.2.11.
   middle term of a split short exact sequence, and the empty coproduct is zero. As a property of
   K-presheaves (`TopCat.KPresheaf.isHomotopyKSheafProperty`), the homotopy K-sheaves are closed
   under isomorphisms, extensions and finite coproducts, and contain zero.
+* **The Mayer–Vietoris property** (`TopCat.KPresheaf.mayerVietorisProperty`). The K-presheaves
+  satisfying the Mayer–Vietoris axiom alone are likewise closed under isomorphisms, extensions,
+  finite products and shifts (`TopCat.KPresheaf.mayerVietorisProperty_comp_shiftFunctor`), and
+  contain zero.
 * **Shifts** (`TopCat.KPresheaf.IsHomotopyKSheaf.comp_shiftFunctor`,
   `TopCat.KPresheaf.isHomotopyKSheaf_comp_shiftFunctor_iff`). The shift `K ↦ F(K)⟦n⟧` of a
   homotopy K-sheaf is one for every `n : ℤ`: the shift by `1` is the cokernel of
@@ -88,6 +94,8 @@ compact, as in Pardon's setting of locally compact Hausdorff spaces.
   finite coproducts.
 * `TopCat.KPresheaf.isHomotopyKSheafProperty`: the homotopy K-sheaves as an `ObjectProperty`, with
   instances for closure under isomorphisms, extensions and finite coproducts.
+* `TopCat.KPresheaf.mayerVietorisProperty`: the K-presheaves satisfying the Mayer–Vietoris axiom,
+  as an `ObjectProperty` closed under isomorphisms, extensions, finite products and shifts.
 * `TopCat.KPresheaf.IsHomotopyKSheaf.comp_shiftFunctor`: homotopy K-sheaves are closed under
   shifts.
 * `TopCat.KPresheaf.isHomotopyKSheaf_comp_extendFunctor_embeddingUpIntLE_iff`: a K-presheaf of
@@ -228,11 +236,11 @@ include hS
 from colimits over the compact neighbourhoods of `K` are quasi-isomorphisms, so is the map to
 `F₂(K)`. -/
 theorem exists_isColimit_quasiIso_desc_X₂ (K : Compacts X)
-    (h₁ : ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₁)) (hc : IsColimit c),
-      _root_.QuasiIso (hc.desc (S.X₁.coconeOfCompacts K)))
-    (h₃ : ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₃)) (hc : IsColimit c),
-      _root_.QuasiIso (hc.desc (S.X₃.coconeOfCompacts K))) :
-    ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₂)) (hc : IsColimit c),
+    (h₁ : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ S.X₁))
+      (hc : IsColimit c), _root_.QuasiIso (hc.desc (S.X₁.coconeOfCompacts K)))
+    (h₃ : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ S.X₃))
+      (hc : IsColimit c), _root_.QuasiIso (hc.desc (S.X₃.coconeOfCompacts K))) :
+    ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ S.X₂)) (hc : IsColimit c),
       _root_.QuasiIso (hc.desc (S.X₂.coconeOfCompacts K)) :=
   ⟨_, colimit.isColimit _, quasiIso_τ₂ (colimNhdsHom K S) (hS.map_of_exact (colimNhds K))
     (shortExact_sectionsShortComplex hS K) (quasiIso_desc_of_exists_isColimit h₁ _)
@@ -242,11 +250,11 @@ theorem exists_isColimit_quasiIso_desc_X₂ (K : Compacts X)
 maps to `F₂(K)` and `F₃(K)` from colimits over the compact neighbourhoods of `K` are
 quasi-isomorphisms, so is the map to `F₁(K)`. -/
 theorem exists_isColimit_quasiIso_desc_X₁ (K : Compacts X)
-    (h₂ : ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₂)) (hc : IsColimit c),
-      _root_.QuasiIso (hc.desc (S.X₂.coconeOfCompacts K)))
-    (h₃ : ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₃)) (hc : IsColimit c),
-      _root_.QuasiIso (hc.desc (S.X₃.coconeOfCompacts K))) :
-    ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₁)) (hc : IsColimit c),
+    (h₂ : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ S.X₂))
+      (hc : IsColimit c), _root_.QuasiIso (hc.desc (S.X₂.coconeOfCompacts K)))
+    (h₃ : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ S.X₃))
+      (hc : IsColimit c), _root_.QuasiIso (hc.desc (S.X₃.coconeOfCompacts K))) :
+    ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ S.X₁)) (hc : IsColimit c),
       _root_.QuasiIso (hc.desc (S.X₁.coconeOfCompacts K)) :=
   ⟨_, colimit.isColimit _, quasiIso_τ₁ (colimNhdsHom K S) (hS.map_of_exact (colimNhds K))
     (shortExact_sectionsShortComplex hS K) (quasiIso_desc_of_exists_isColimit h₂ _)
@@ -256,11 +264,11 @@ theorem exists_isColimit_quasiIso_desc_X₁ (K : Compacts X)
 maps to `F₁(K)` and `F₂(K)` from colimits over the compact neighbourhoods of `K` are
 quasi-isomorphisms, so is the map to `F₃(K)`. -/
 theorem exists_isColimit_quasiIso_desc_X₃ (K : Compacts X)
-    (h₁ : ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₁)) (hc : IsColimit c),
-      _root_.QuasiIso (hc.desc (S.X₁.coconeOfCompacts K)))
-    (h₂ : ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₂)) (hc : IsColimit c),
-      _root_.QuasiIso (hc.desc (S.X₂.coconeOfCompacts K))) :
-    ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₃)) (hc : IsColimit c),
+    (h₁ : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ S.X₁))
+      (hc : IsColimit c), _root_.QuasiIso (hc.desc (S.X₁.coconeOfCompacts K)))
+    (h₂ : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ S.X₂))
+      (hc : IsColimit c), _root_.QuasiIso (hc.desc (S.X₂.coconeOfCompacts K))) :
+    ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ S.X₃)) (hc : IsColimit c),
       _root_.QuasiIso (hc.desc (S.X₃.coconeOfCompacts K)) :=
   ⟨_, colimit.isColimit _, quasiIso_τ₃ (colimNhdsHom K S) (hS.map_of_exact (colimNhds K))
     (shortExact_sectionsShortComplex hS K) (quasiIso_desc_of_exists_isColimit h₁ _)
@@ -346,6 +354,66 @@ theorem quasiIso_mayerVietorisDesc_mappingConeFunctor {F G : KPresheaf (CochainC
 
 end TopCat.KPresheaf
 
+/-! ### The Mayer–Vietoris property -/
+
+namespace TopCat.KPresheaf
+
+variable {X : TopCat.{w}} [T2Space X] {C : Type u} [Category.{v} C] [Abelian C]
+
+variable (X C) in
+/-- The K-presheaves of cochain complexes satisfying the Mayer–Vietoris axiom, the second
+homotopy K-sheaf axiom of Pardon (Definition A.2.5): the Mayer–Vietoris map of every bicartesian
+square of compact sets is a quasi-isomorphism. -/
+def mayerVietorisProperty : ObjectProperty (KPresheaf (CochainComplex C ℤ) X) :=
+  fun F ↦ ∀ ⦃K₁ K₂ K₃ K₄ : Compacts X⦄ (h : Lattice.BicartSq K₁ K₂ K₃ K₄),
+    QuasiIso (F.mayerVietorisDesc h)
+
+@[simp]
+lemma mayerVietorisProperty_iff (F : KPresheaf (CochainComplex C ℤ) X) :
+    mayerVietorisProperty X C F ↔ ∀ ⦃K₁ K₂ K₃ K₄ : Compacts X⦄
+      (h : Lattice.BicartSq K₁ K₂ K₃ K₄), QuasiIso (F.mayerVietorisDesc h) :=
+  Iff.rfl
+
+instance : (mayerVietorisProperty X C).IsClosedUnderIsomorphisms :=
+  ⟨fun e hF _ _ _ _ h ↦ have := hF h; quasiIso_mayerVietorisDesc_of_iso e h⟩
+
+open ZeroObject in
+instance : (mayerVietorisProperty X C).ContainsZero :=
+  ⟨⟨0, isZero_zero _, fun _ _ _ _ h ↦ quasiIso_mayerVietorisDesc_of_acyclic h
+    (acyclic_of_isZero _ ((isZero_zero _).obj _)) (acyclic_of_isZero _ ((isZero_zero _).obj _))
+    (acyclic_of_isZero _ ((isZero_zero _).obj _)) (acyclic_of_isZero _ ((isZero_zero _).obj _))⟩⟩
+
+instance : (mayerVietorisProperty X C).IsClosedUnderExtensions :=
+  ⟨fun hS h₁ h₃ _ _ _ _ h ↦ hS.quasiIso_mayerVietorisDesc_X₂ h (h₁ h) (h₃ h)⟩
+
+/-- A binary product is a biproduct, an extension of its two factors. -/
+instance : (mayerVietorisProperty X C).IsClosedUnderBinaryProducts :=
+  ObjectProperty.isClosedUnderBinaryProducts_of_prop_biprod _ fun _ _ h₁ h₂ ↦
+    ObjectProperty.prop_biprod _ h₁ h₂
+
+instance : (mayerVietorisProperty X C).IsClosedUnderFiniteProducts :=
+  .mk'
+
+/-- The K-presheaf `K ↦ F(K)⟦n⟧` satisfies the Mayer–Vietoris axiom when `F` does, for every
+`n : ℤ`: the shift by `1` is the cokernel of `F ⟶ cone (𝟙 F)`, and `F` is the kernel of
+`cone (𝟙 F) ⟶ F⟦1⟧`, whose middle term is acyclic. -/
+theorem mayerVietorisProperty_comp_shiftFunctor {F : KPresheaf (CochainComplex C ℤ) X}
+    (hF : mayerVietorisProperty X C F) (n : ℤ) :
+    mayerVietorisProperty X C (F ⋙ shiftFunctor (CochainComplex C ℤ) n) := by
+  have hcone (F : KPresheaf (CochainComplex C ℤ) X) :
+      mayerVietorisProperty X C (NatTrans.mappingConeFunctor (𝟙 F)) := fun _ _ _ _ h ↦
+    quasiIso_mayerVietorisDesc_of_acyclic h (acyclic_mappingConeFunctor_id_obj F _)
+      (acyclic_mappingConeFunctor_id_obj F _) (acyclic_mappingConeFunctor_id_obj F _)
+      (acyclic_mappingConeFunctor_id_obj F _)
+  refine (mayerVietorisProperty X C).prop_comp_shiftFunctor (fun F hF _ _ _ _ h ↦ ?_)
+    (fun F hF _ _ _ _ h ↦ ?_) hF n
+  · exact (NatTrans.shortExact_mappingConeInrShortComplex (𝟙 F)).quasiIso_mayerVietorisDesc_X₃ h
+      (hF h) (hcone F h)
+  · exact (NatTrans.shortExact_mappingConeInrShortComplex (𝟙 F)).quasiIso_mayerVietorisDesc_X₁ h
+      (hcone F h) (hF h)
+
+end TopCat.KPresheaf
+
 /-! ### Acyclic K-presheaves and mapping cones -/
 
 namespace TopCat.KPresheaf
@@ -399,11 +467,12 @@ variable {G : KPresheaf (CochainComplex C ℤ) X} (τ : F ⟶ G)
 cochain complexes, if the maps to `F(K)` and `G(K)` from colimits over the compact neighbourhoods
 of `K` are quasi-isomorphisms, so is the map to `cone (τ_K)`. -/
 theorem exists_isColimit_quasiIso_desc_mappingConeFunctor (K : Compacts X)
-    (hF : ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ F)) (hc : IsColimit c),
-      QuasiIso (hc.desc (F.coconeOfCompacts K)))
-    (hG : ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ G)) (hc : IsColimit c),
-      QuasiIso (hc.desc (G.coconeOfCompacts K))) :
-    ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ NatTrans.mappingConeFunctor τ))
+    (hF : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ F))
+      (hc : IsColimit c), QuasiIso (hc.desc (F.coconeOfCompacts K)))
+    (hG : ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ G))
+      (hc : IsColimit c), QuasiIso (hc.desc (G.coconeOfCompacts K))) :
+    ∃ (c : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙
+        NatTrans.mappingConeFunctor τ))
       (hc : IsColimit c), QuasiIso (hc.desc (coconeOfCompacts (NatTrans.mappingConeFunctor τ) K)) :=
   -- the shift `F⟦1⟧` of `F` is the cokernel of `F ⟶ cone (𝟙 F)`, whose middle term is acyclic
   (NatTrans.shortExact_mappingConeInrShortComplex τ).exists_isColimit_quasiIso_desc_X₂ K hG
@@ -479,18 +548,10 @@ variable {X : TopCat.{w}} [T2Space X] {C : Type u} [Category.{v} C] [Abelian C]
 
 /-- The shift `K ↦ F(K)⟦n⟧` of a homotopy K-sheaf is a homotopy K-sheaf, for every `n : ℤ`. -/
 theorem IsHomotopyKSheaf.comp_shiftFunctor (hF : F.IsHomotopyKSheaf) (n : ℤ) :
-    IsHomotopyKSheaf (F ⋙ shiftFunctor (CochainComplex C ℤ) n) := by
-  induction n using Int.induction_on with
-  | zero =>
-    exact hF.of_iso
-      (Functor.isoWhiskerLeft F (CategoryTheory.shiftFunctorZero _ ℤ) ≪≫ F.rightUnitor).symm
-  | succ n ih =>
-    exact ih.comp_shiftFunctor_one.of_iso (Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft F
-      (CategoryTheory.shiftFunctorAdd' (CochainComplex C ℤ) (n : ℤ) 1 (n + 1) rfl).symm)
-  | pred n ih =>
-    refine of_comp_shiftFunctor_one (ih.of_iso ?_)
-    exact Functor.isoWhiskerLeft F (CategoryTheory.shiftFunctorAdd' (CochainComplex C ℤ)
-      (-(n : ℤ) - 1) 1 (-(n : ℤ)) (by omega)) ≪≫ (Functor.associator _ _ _).symm
+    IsHomotopyKSheaf (F ⋙ shiftFunctor (CochainComplex C ℤ) n) :=
+  (isHomotopyKSheafProperty X C).prop_comp_shiftFunctor
+    (fun _ h ↦ IsHomotopyKSheaf.comp_shiftFunctor_one h)
+    (fun _ h ↦ IsHomotopyKSheaf.of_comp_shiftFunctor_one h) hF n
 
 /-- A K-presheaf of cochain complexes is a homotopy K-sheaf exactly when its shift by `n` is. -/
 theorem isHomotopyKSheaf_comp_shiftFunctor_iff (n : ℤ) :

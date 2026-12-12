@@ -410,10 +410,11 @@ theorem not_exists_eLpNorm_one_rieszTransform_real_le [Nontrivial F] {v : ℝ} (
     indicatorConstLp (s := Icc 0 1) 2 measurableSet_Icc measure_Icc_lt_top.ne c
   have hf : eLpNorm f 1 volume < ∞ := by
     rw [eLpNorm_congr_ae indicatorConstLp_coeFn]
-    exact memLp_indicator_const 1 measurableSet_Icc.nullMeasurableSet c
-      (Or.inr measure_Icc_lt_top.ne)
+    exact (memLp_indicator_const 1 measurableSet_Icc.nullMeasurableSet c
+      (Or.inr measure_Icc_lt_top.ne)).eLpNorm_lt_top
   exact not_integrable_rieszTransform_indicatorConstLp hv zero_lt_one hc
-    (memLp_one_iff_integrable.1 ((hC f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf)))
+    (memLp_one_iff_integrable.1 ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2
+      ((hC f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf))))
 
 open Filter Topology in
 /-- **Multipliers asymptotic to the Hilbert transform are not bounded on `L¹`.** On the real line
@@ -469,7 +470,7 @@ theorem eLpNorm_top_rieszTransform_indicatorConstLp_eq_top {v : ℝ} (hv : v ≠
             (ae_rieszTransform_indicatorConstLp_eq_log_smul (F := F) v hab.le c),
           ae_restrict_mem measurableSet_Ioi] with x hx hxb
         exact hx fun h ↦ (not_le.2 hxb) h.2
-  exact not_lt_top_iff.1 hg
+  exact not_lt_top_iff.1 fun h ↦ hg ((memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 h)
 
 /-- **The Hilbert transform is not bounded on `L^∞`.** On the real line, for `v ≠ 0` and nonzero
 `F`, there is no constant `C` with `‖R_v f‖_∞ ≤ C ‖f‖_∞` for every `f ∈ L²`: the indicator of

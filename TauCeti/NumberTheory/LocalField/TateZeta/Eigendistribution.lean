@@ -248,7 +248,7 @@ def localZetaFunctional (ν : Measure Kˣ) [ν.IsHaarMeasure] (ω : Kˣ →ₜ* 
     (hs : 0 < s.re + characterExponent K ω) : Module.Dual ℂ (compactlySupported ℂ K ℂ) where
   toFun f := 𝔷[ν] ω (f : LocallyConstant K ℂ) s
   map_add' f g := by
-    rw [Submodule.coe_add, LocallyConstant.coe_add]
+    rw [Submodule.coe_add, FunLike.coe_add]
     exact localZetaIntegral_add ν _ ω
       (localZetaIntegral_convergent ν ω (f : LocallyConstant K ℂ).continuous
         (mem_compactlySupported.1 f.property) hs)

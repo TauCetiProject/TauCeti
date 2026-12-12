@@ -31,7 +31,8 @@ the kernel of the projection. The coefficients are values at distinct representa
 support. Taking the subgroup to be a scaled integral box gives the box-coset expansion.
 Translates, and products with locally constant functions depending only on the projection, are
 again Schwartz–Bruhat above `S` (`IsSchwartzBruhatAbove.comp_add`,
-`IsSchwartzBruhatAbove.mul_left`).
+`IsSchwartzBruhatAbove.mul_left`), and the product of Schwartz–Bruhat functions above `S` and
+above `T` is Schwartz–Bruhat above `S ∪ T` (`IsSchwartzBruhatAbove.mul`).
 
 Consequently such a function lies in every subspace that contains the indicators of the cosets
 `z + t B_S`, `t` an integral finite idele, that are small after projection onto `S`
@@ -39,7 +40,8 @@ Consequently such a function lies in every subspace that contains the indicators
 compactness
 of the projected support make one integral `t` work for the whole support, by the Lebesgue number
 lemma (`IsCompact.lebesgue_number_lemma_nhds_zero`). Points of `t B_S` project onto `S` as `t`
-times integral vectors (`exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox`), so for each
+times integral vectors (`exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox`); for integral `t`
+the scaled box lies in the box (`TauCeti.scaledIntegralBox_le_integralBox`). So for each
 prescribed neighbourhood of zero one can choose an integral `t` whose scaled box projects into it.
 
 Cutting off a function whose `S`-projected support is contained in a compact set (in particular, any
@@ -132,6 +134,11 @@ theorem coe_integralBox_univ :
 theorem mem_integralBox_univ (x : ι → FiniteAdeleRing R K) :
     x ∈ integralBox (Set.univ : Set (HeightOneSpectrum R)) ↔ x ∈ piIntegralAdeles R K ι := by
   simp [mem_integralBox_iff, mem_piIntegralAdeles, projectPlaces_eq_smul]
+
+/-- A vector of integral adeles lies in the box `B_S`. -/
+theorem coe_mem_integralBox (S : Set (HeightOneSpectrum R)) (z : ι → integralAdeles R K) :
+    (fun i ↦ (z i : FiniteAdeleRing R K)) ∈ integralBox S :=
+  (mem_integralBox_iff_forall_mem _ _).2 fun i v _ ↦ mem_integralAdeles.1 (z i).property v
 
 /-- Projecting onto `S` lands in `integralBox T` if and only if the vector lies in
 `integralBox (S ∩ T)`. -/
@@ -243,6 +250,20 @@ theorem exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox {S : Set (HeightOn
   rw [mem_scaledIntegralBox] at hx
   exact ⟨projectPlaces S (t⁻¹ • x), (mem_integralBox_iff _ _).1 hx, by
     rw [projectPlaces_smul, ← Units.smul_def, smul_inv_smul]⟩
+
+/-- A finite idele `t` that is integral at the places of `S` scales the box into itself:
+`t B_S ≤ B_S`. -/
+theorem _root_.TauCeti.scaledIntegralBox_le_integralBox {S : Set (HeightOneSpectrum R)}
+    {t : (FiniteAdeleRing R K)ˣ}
+    (ht : ∀ v ∈ S, (t : FiniteAdeleRing R K) v ∈ v.adicCompletionIntegers K) :
+    scaledIntegralBox (K := K) (ι := ι) S t ≤ integralBox S := by
+  intro x hx
+  obtain ⟨u, hu, hpr⟩ := exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox hx
+  refine (mem_integralBox_iff S x).mpr fun i ↦ mem_integralAdeles.mpr fun w ↦ ?_
+  by_cases hw : w ∈ S
+  · rw [hpr, Pi.smul_apply, smul_eq_mul, mul_apply]
+    exact mul_mem (ht w hw) (mem_integralAdeles.mp (hu i) w)
+  · simp [hw]
 
 open Topology in
 /-- For every neighbourhood `V` of `0` there is an integral finite idele `t` such that the scaled
@@ -356,6 +377,34 @@ theorem mul_left (hf : IsSchwartzBruhatAbove S f) {φ : (ι → FiniteAdeleRing 
   isSchwartzBruhatAbove_iff.2 ⟨hφ.mul hf.isLocallyConstant,
     fun x ↦ by simp only [hφS, hf.project_eq], _, hf.isCompact_image_support,
     image_mono fun _ hx ↦ right_ne_zero_of_mul hx⟩
+
+/-- A Schwartz–Bruhat function above `S` is unchanged by projecting onto any set of places
+containing `S`. -/
+theorem project_eq_of_subset {U : Set (HeightOneSpectrum R)} (hf : IsSchwartzBruhatAbove S f)
+    (h : S ⊆ U) (x : ι → FiniteAdeleRing R K) : f (projectPlaces U x) = f x := by
+  rw [← hf.project_eq (projectPlaces U x), projectPlaces_projectPlaces_eq_inter, inter_eq_left.2 h,
+    hf.project_eq]
+
+/-- The product of a Schwartz–Bruhat function above `S` and a Schwartz–Bruhat function above `T`
+is Schwartz–Bruhat above `S ∪ T`. -/
+theorem mul {T : Set (HeightOneSpectrum R)} (hf : IsSchwartzBruhatAbove S f)
+    (hg : IsSchwartzBruhatAbove T g) : IsSchwartzBruhatAbove (S ∪ T) (f * g) := by
+  classical
+  -- The projection onto `S ∪ T` is determined by the projections onto `S` and onto `T`.
+  have hST (x : ι → FiniteAdeleRing R K) : projectPlaces (S ∪ T) x =
+      projectPlaces S x + projectPlaces (T \ S) (projectPlaces T x) := by
+    ext i v
+    by_cases hS : v ∈ S <;> by_cases hT : v ∈ T <;> simp [hS, hT]
+  refine isSchwartzBruhatAbove_iff.2 ⟨hf.isLocallyConstant.mul hg.isLocallyConstant, fun x ↦ ?_,
+    (fun p : (ι → FiniteAdeleRing R K) × (ι → FiniteAdeleRing R K) ↦
+      p.1 + projectPlaces (T \ S) p.2) '' ((projectPlaces S '' support f) ×ˢ
+        (projectPlaces T '' support g)),
+    (hf.isCompact_image_support.prod hg.isCompact_image_support).image (by fun_prop), ?_⟩
+  · simp only [Pi.mul_apply, hf.project_eq_of_subset subset_union_left,
+      hg.project_eq_of_subset subset_union_right]
+  · rintro _ ⟨x, hx, rfl⟩
+    exact ⟨(projectPlaces S x, projectPlaces T x),
+      ⟨⟨x, left_ne_zero_of_mul hx, rfl⟩, ⟨x, right_ne_zero_of_mul hx, rfl⟩⟩, (hST x).symm⟩
 
 open Classical in
 /-- A Schwartz–Bruhat function above `S` has a finite expansion in cosets of any open additive

@@ -156,9 +156,10 @@ theorem memLp_integral_apply (hK : AEStronglyMeasurable (uncurry K) (μ.prod ν)
     (hu : MemLp u p ν) (hp : 1 ≤ p) {A B : ℝ≥0} (hA : ∀ᵐ x ∂μ, ∫⁻ y, ‖K x y‖ₑ ∂ν ≤ A)
     (hB : ∀ᵐ y ∂ν, ∫⁻ x, ‖K x y‖ₑ ∂μ ≤ B) :
     MemLp (fun x ↦ ∫ y, K x y (u y) ∂ν) p μ :=
-  (eLpNorm_integral_apply_le hK hu.aestronglyMeasurable hp hA hB).trans_lt
-    (ENNReal.mul_lt_top (rpow_one_sub_toReal_inv_mul_rpow_toReal_inv_lt_top hp A B)
-      hu.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2 <|
+    (eLpNorm_integral_apply_le hK hu.aestronglyMeasurable hp hA hB).trans_lt
+      (ENNReal.mul_lt_top (rpow_one_sub_toReal_inv_mul_rpow_toReal_inv_lt_top hp A B)
+        hu.eLpNorm_lt_top)
 
 variable [SMulCommClass ℝ 𝕜 G]
 

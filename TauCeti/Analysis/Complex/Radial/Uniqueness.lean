@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 public import Mathlib.MeasureTheory.Integral.CircleAverage
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Complex.IsolatedZero
 import TauCeti.Analysis.Complex.JensenFormula
 import TauCeti.Analysis.SpecialFunctions.Integrability.PosLog

@@ -158,7 +158,7 @@ theorem eLpNorm_weakFDeriv_le_of_topBaseL_eq_realOperator_heatSemigroup (hν : 0
   simp only [NNReal.coe_ofNat, ENNReal.coe_ofNat, ENNReal.rpow_ofNat] at hpow
   rw [hpow]
   refine (lintegral_mono_ae ((ae_restrict_mem measurableSet_Ioo).mono fun t ht ↦
-    pow_le_pow_left' (enorm_weakFDeriv_le_of_topBaseL_eq hν hU ht.1) 4)).trans ?_
+    pow_le_pow_left (enorm_weakFDeriv_le_of_topBaseL_eq hν hU ht.1) 4)).trans ?_
   refine (lintegral_mono_set Ioo_subset_Ioi_self).trans ?_
   have h := lintegral_eHomogeneousSobolevNorm_heatSemigroup_pow_four_le hν
     (by norm_num : (0 : ℝ) ≤ 1 / 2) ((WithLp.complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume u₀)
@@ -222,7 +222,8 @@ theorem memLp_four_of_eLpNorm_weakFDeriv_ne_top
       (heatSemigroup (p := 2) ENNReal.ofNat_ne_top).realOperator (ν * t) u₀) {T : ℝ}
     (hDU : eLpNorm (fun t ↦ weakFDeriv _ (U t)) 4 (volume.restrict (Ioo 0 T)) ≠ ∞) :
     MemLp U 4 (volume.restrict (Ioo 0 T)) :=
-  memLp_iff.2 <| (eLpNorm_le_add_eLpNorm_weakFDeriv_of_topBaseL_eq hU T).trans_lt (by finiteness)
+  (memLp_iff_eLpNorm_of_ne_zero four_ne_zero).2 <|
+    (eLpNorm_le_add_eLpNorm_weakFDeriv_of_topBaseL_eq hU T).trans_lt (by finiteness)
 
 /-- A path in `H¹` that gives the heat flow `e^{νtΔ} u₀` at every time `t > 0`, with
 `|u₀|_{\dot H^{1/2}}` finite, lies in `L⁴(0, T; H¹)` for every `T`. -/

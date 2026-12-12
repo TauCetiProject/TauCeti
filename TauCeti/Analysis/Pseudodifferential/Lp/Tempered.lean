@@ -112,7 +112,7 @@ theorem IsUniform.transposeUniformCLM_ae_eq_integral (hb : b.IsUniform) (hm : m 
   have hg : LocallyIntegrable g volume := hint.integral_prod_right.locallyIntegrable
   set u : Lp ℂ 1 (volume : Measure (CoordinateSpace n)) := (transposeUniformCLM b hb φ).toLp 1
   have hu : (u : CoordinateSpace n → ℂ) =ᵐ[volume] transposeUniformCLM b hb φ :=
-    (transposeUniformCLM b hb φ).coeFn_toLp 1
+    (transposeUniformCLM b hb φ).coeFn_toLp one_ne_zero volume
   refine hu.symm.trans (Lp.ae_eq_of_toTemperedDistribution_apply_eq u hg fun ψ ↦ ?_)
   have h₁ : (u : 𝓢'(CoordinateSpace n, ℂ)) ψ = ∫ y, transposeUniformCLM b hb φ y * ψ y := by
     rw [Lp.toTemperedDistribution_apply]
@@ -174,7 +174,8 @@ private theorem integrable_smul_quantizationKernel (hb : b.IsUniform) (hm : m < 
     at hN hNi
   -- `‖φ‖` is in the dual exponent, so `‖φ‖ N` is integrable by Hölder's inequality.
   have : (1 - p⁻¹)⁻¹.HolderConjugate p := (ENNReal.HolderConjugate.inv_one_sub_inv' hp).symm
-  have hφN := (φ.memLp (1 - p⁻¹)⁻¹ (μ := volume)).norm.integrable_mul hN
+  have hφN := (φ.memLp (1 - p⁻¹)⁻¹ (ENNReal.HolderConjugate.ne_zero _ p)
+    (μ := volume)).norm.integrable_mul hN
   have hm' : AEStronglyMeasurable (fun z : CoordinateSpace n × CoordinateSpace n ↦
       (φ z.1 * quantizationKernel b.coefficient z.1 z.2 1) • f z.2) (volume.prod volume) :=
     ((φ.continuous.comp continuous_fst).mul ((b.continuous_quantizationKernel hm).clm_apply

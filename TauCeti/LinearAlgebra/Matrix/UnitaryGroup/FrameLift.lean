@@ -55,8 +55,9 @@ theorem exists_mem_unitaryGroup_map_eq_of_ker_sq_eq_bot [CommRing S] [StarRing S
   rw [pow_two] at hker
   have hEk := forall_mem_ker_iff_map_eq_zero.mpr hE
   have hCk := forall_mem_ker_iff_map_eq_zero.mpr hC
-  have hChk : ∀ i j, Cᴴ i j ∈ RingHom.ker f := by
-    rw [forall_mem_ker_iff_map_eq_zero, conjTranspose_map f hf, hC, conjTranspose_zero]
+  have hChk : ∀ i j, Cᴴ i j ∈ RingHom.ker f :=
+    (forall_mem_ker_iff_map_eq_zero (f := f)).mpr (by
+      rw [conjTranspose_map f hf, hC, conjTranspose_zero])
   have hCE := mul_eq_zero_of_mul_eq_bot hker hChk hEk
   have hEC := mul_eq_zero_of_mul_eq_bot hker hEk hCk
   have hCC := mul_eq_zero_of_mul_eq_bot hker hChk hCk

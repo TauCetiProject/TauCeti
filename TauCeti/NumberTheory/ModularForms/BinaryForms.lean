@@ -43,6 +43,8 @@ action of `M` on `D φ` is the adjugate action on `φ`, transposed. Applied to t
 * `TauCeti.binaryFormRep_op_neg`, `TauCeti.binaryFormRep_op_scalar`,
   `TauCeti.binaryFormRep_upperTriangular_X_one_pow`: negated, scalar, and upper-triangular
   matrices act by `(-1)ʷ`, by the `w`th power of the scalar, and (on `Yʷ`) by `dʷ`.
+* `TauCeti.binaryFormRep_zero`: every integral matrix acts trivially on the binary forms of
+  degree `0`, which are the constants.
 * `TauCeti.eval_one_zero_eq_binaryFormMonomialBasis_repr`,
   `TauCeti.eval_zero_one_eq_binaryFormMonomialBasis_repr`: the values of a binary form at
   `(1, 0)` and `(0, 1)` are its coefficients of `Xʷ` and `Yʷ`.
@@ -181,6 +183,15 @@ theorem binaryFormRep_op_scalar (a : ℤ) :
   intro P
   apply Subtype.ext
   simp [hmat, P.property.linearSubst_smul]
+
+/-- Every integral matrix acts trivially on the binary forms of degree `0`, which are the
+constants. -/
+@[simp]
+theorem binaryFormRep_zero (M : (Matrix (Fin 2) (Fin 2) ℤ)ᵐᵒᵖ) : binaryFormRep R 0 M = 1 := by
+  refine LinearMap.ext fun P ↦ Subtype.ext ?_
+  rw [← op_unop M, coe_binaryFormRep_apply, one_apply_eq_self,
+    ← homogeneousComponent_eq_self P.property, homogeneousComponent_zero]
+  exact (linearSubst _).commutes _
 
 /-- An upper-triangular `2 × 2` integer matrix `(a b; 0 d)` scales the monomial `Y^w` by `d^w`. -/
 theorem binaryFormRep_upperTriangular_X_one_pow {M : Matrix (Fin 2) (Fin 2) ℤ}

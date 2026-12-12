@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.AlgebraicIndependent.Basic
 public import Mathlib.RingTheory.Valuation.Extension
 import TauCeti.Algebra.BigOperators.Finsupp.ZPow
 import TauCeti.Algebra.GroupWithZero.Range
+import TauCeti.RingTheory.Valuation.LinearIndependent
 
 /-!
 # The Abhyankar inequality
@@ -113,31 +114,19 @@ private lemma map_sum_algebraMap_mul_prod_eq_one {κ σ : Type*} {y : κ → L�
     {β : σ → κ →₀ ℕ} (hβ : Set.InjOn β s) {c : σ → K} (hc : ∀ i ∈ s, vK (c i) ≤ 1)
     {i₀ : σ} (hi₀ : i₀ ∈ s) (hc₀ : c i₀ = 1) :
     vL (∑ i ∈ s, algebraMap K L (c i) * (((β i).prod fun j k ↦ y j ^ k : L₀) : L)) = 1 := by
-  classical
-  -- Move the coefficients into the valuation ring of `K`.
-  let c' : σ → K₀ := fun i ↦
-    if h : vK (c i) ≤ 1 then ⟨c i, (vK.mem_valuationSubring_iff _).2 h⟩ else 0
-  have hc' (i) (hi : i ∈ s) : (c' i : K) = c i := by simp only [c', hc i hi, ↓reduceDIte]
-  let r : L₀ := ∑ i ∈ s, algebraMap K₀ L₀ (c' i) * (β i).prod fun j k ↦ y j ^ k
-  have hr : (r : L) = ∑ i ∈ s, algebraMap K L (c i) * (((β i).prod fun j k ↦ y j ^ k : L₀) : L) :=
-    by simp +contextual [r, hc']
-  -- The residue of `r` is a nonzero polynomial in the residues of the `y_j`.
-  let q : MvPolynomial κ (ResidueField K₀) := ∑ i ∈ s, monomial (β i) (residue K₀ (c' i))
-  have hq : q ≠ 0 := by
-    have hcoeff : q.coeff (β i₀) = 1 := by
-      rw [coeff_sum, Finset.sum_eq_single_of_mem i₀ hi₀ fun i hi hne ↦
-        by simp [coeff_monomial, hβ.ne hi hi₀ hne]]
-      simp [show c' i₀ = 1 from Subtype.ext ((hc' i₀ hi₀).trans hc₀)]
-    rintro h
-    simp [h] at hcoeff
-  have hres : residue L₀ r = aeval (fun j ↦ residue L₀ (y j)) q := by
-    simp only [r, q, map_sum, map_mul, aeval_monomial, map_finsuppProd, map_pow,
-      ResidueField.algebraMap_residue]
-  rw [← hr]
-  refine le_antisymm ((vL.mem_valuationSubring_iff _).1 r.property)
-    (not_lt.1 fun hlt ↦ hq (hy.eq_zero_of_aeval_eq_zero q ?_))
-  rw [← hres, residue_eq_zero_iff]
-  exact vL.mem_maximalIdeal_iff.2 hlt
+  -- The residues of the monomials `y ^ β i` with `i ∈ s` are linearly independent.
+  have hli : LinearIndepOn (ResidueField K₀)
+      (fun i ↦ residue L₀ ((β i).prod fun j k ↦ y j ^ k)) (s : Set σ) := by
+    have hmon := (basisMonomials κ (ResidueField K₀)).linearIndependent.map'
+      (aeval fun j ↦ residue L₀ (y j)).toLinearMap
+      (LinearMap.ker_eq_bot.2 (algebraicIndependent_iff_injective_aeval.1 hy))
+    convert (hmon.linearIndepOn _).comp_of_image hβ using 1
+    ext i
+    simp [aeval_monomial, map_finsuppProd]
+  simp_rw [← Algebra.smul_def]
+  rw [map_sum_smul_eq_sup vK vL hli]
+  refine le_antisymm (Finset.sup_le fun i hi ↦ (val_map_le_one_iff vK vL _).2 (hc i hi)) ?_
+  simpa [hc₀] using Finset.le_sup (f := fun i ↦ vL (algebraMap K L (c i))) hi₀
 
 /-- The key estimate: under the hypotheses of `algebraicIndependent_sumElim`, a nonempty sum
 `∑ c_i · x^{α_i} · y^{β_i}` with nonzero coefficients `c_i ∈ K` and pairwise distinct exponent

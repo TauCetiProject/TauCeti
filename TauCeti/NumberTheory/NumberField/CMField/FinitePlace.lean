@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import Mathlib.RingTheory.Ideal.Over
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
+public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.NumberTheory.NumberField.CMField.Inertia
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
@@ -29,6 +30,9 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
 
 * `IsDedekindDomain.HeightOneSpectrum.conjPlace`: the conjugate of a finite place.
 * `IsDedekindDomain.HeightOneSpectrum.valuation_conjPlace`: `|conj x|_{conj w} = |x|_w`.
+* `IsDedekindDomain.HeightOneSpectrum.conjPlace_eq_smul`: `conj w` is `complexConj E • w`; so a
+  set of places disjoint from its conjugate set contains no conjugate of its places
+  (`IsDedekindDomain.HeightOneSpectrum.conjPlace_notMem_of_disjoint`).
 * `IsDedekindDomain.HeightOneSpectrum.valuation_complexConj`: `|conj x|_w = |x|_{conj w}`, and
   `IsDedekindDomain.HeightOneSpectrum.valuation_complexConj_of_conjPlace_eq`: conjugation preserves
   the valuation of a place fixed by conjugation.
@@ -107,12 +111,31 @@ conjugation, the unique finite place with `|conj x|_{conj w} = |x|_w` for `x ∈
 noncomputable def conjPlace (w : HeightOneSpectrum (𝓞 E)) : HeightOneSpectrum (𝓞 E) :=
   equivOfRingEquiv (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv) w
 
+/-- Transporting finite places along complex conjugation is `conjPlace`. -/
+theorem coe_equivOfRingEquiv_complexConj :
+    ⇑(equivOfRingEquiv (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv)) =
+      (conjPlace : HeightOneSpectrum (𝓞 E) → HeightOneSpectrum (𝓞 E)) :=
+  (rfl)
+
 /-- The conjugate place carries the valuation of `w` along conjugation:
 `|conj x|_{conj w} = |x|_w`. -/
 @[simp]
 theorem valuation_conjPlace (w : HeightOneSpectrum (𝓞 E)) (x : E) :
     w.conjPlace.valuation E (complexConj E x) = w.valuation E x :=
   RingEquiv.valuation_equivOfRingEquiv _ w x
+
+/-- Conjugation carries integer valuations to the conjugate place: `v_{conj w}(conj x) = v_w(x)`. -/
+@[simp]
+theorem intValuation_conjPlace (w : HeightOneSpectrum (𝓞 E)) (x : 𝓞 E) :
+    w.conjPlace.intValuation (ringOfIntegersComplexConj E x) = w.intValuation x := by
+  simpa only [← coe_ringOfIntegersComplexConj, valuation_of_algebraMap] using
+    valuation_conjPlace w (x : E)
+
+/-- Conjugation preserves integer valuations of natural numbers: `v_{conj w}(M) = v_w(M)`. -/
+@[simp]
+theorem intValuation_conjPlace_natCast (w : HeightOneSpectrum (𝓞 E)) (M : ℕ) :
+    w.conjPlace.intValuation (M : 𝓞 E) = w.intValuation (M : 𝓞 E) := by
+  simpa using intValuation_conjPlace w (M : 𝓞 E)
 
 /-- **The conjugate place is characterised by its valuation**: `w'` is the conjugate of `w`
 exactly when `|conj x|_{w'} = |x|_w` for all `x ∈ E`. -/
@@ -125,6 +148,12 @@ theorem eq_conjPlace_iff {w w' : HeightOneSpectrum (𝓞 E)} :
 theorem conjPlace_conjPlace (w : HeightOneSpectrum (𝓞 E)) : w.conjPlace.conjPlace = w :=
   (eq_conjPlace_iff.2 fun x ↦ by
     rw [← valuation_conjPlace w (complexConj E x), complexConj_apply_apply]).symm
+
+/-- The conjugate of a split finite place is also split. -/
+theorem conjPlace_conjPlace_ne {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w) :
+    w.conjPlace.conjPlace ≠ w.conjPlace := by
+  rw [conjPlace_conjPlace]
+  exact hw.symm
 
 /-- The pair `{w, w.conjPlace}` is stable under `conjPlace`. -/
 @[simp]
@@ -154,6 +183,17 @@ theorem asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
   refine congrArg (fun f : 𝓞 E →+* 𝓞 E ↦ w.asIdeal.map f)
     (RingHom.ext fun x ↦ RingOfIntegers.ext ?_)
   simp
+
+/-- The conjugate of a finite place is its image under the action of `complexConj E`. -/
+theorem conjPlace_eq_smul (w : HeightOneSpectrum (𝓞 E)) : w.conjPlace = complexConj E • w :=
+  HeightOneSpectrum.ext (by rw [asIdeal_conjPlace, asIdeal_smul])
+
+/-- If a set `Q` of finite places is disjoint from its image under `complexConj E`, the conjugate
+of a place of `Q` is not in `Q`. -/
+theorem conjPlace_notMem_of_disjoint {Q : Set (HeightOneSpectrum (𝓞 E))}
+    (hQ : Disjoint Q (complexConj E • Q)) {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ Q) :
+    w.conjPlace ∉ Q := fun h ↦
+  Set.disjoint_left.mp hQ h (by rw [conjPlace_eq_smul]; exact Set.smul_mem_smul_set hw)
 
 /-- The conjugate of a finite place has the same absolute norm as the place itself. -/
 theorem absNorm_asIdeal_conjPlace (w : HeightOneSpectrum (𝓞 E)) :

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 
 /-!
 # The monomial subgroup of `GLₙ`
@@ -42,6 +43,10 @@ and the determinant is surjective on both (`TauCeti.map_det_diagonalTorus`,
 * `TauCeti.index_diagonalTorus_two`, `TauCeti.two_mul_index_monomialGL_two`,
   `TauCeti.neg_one_mem_monomialGL`,
   `TauCeti.map_det_monomialGL`.
+* `TauCeti.transvectionUnit_notMem_monomialGL`, `TauCeti.monomialGL_ne_top`: a nontrivial
+  transvection is not monomial, so the monomial subgroup is proper for `n ≥ 2`.
+* `TauCeti.map_mem_monomialGL_iff`: being monomial is detected after an injective change of
+  coefficients.
 
 ## References
 
@@ -202,11 +207,41 @@ variable [Ring k]
 theorem neg_one_mem_monomialGL : (-1 : GL (Fin n) k) ∈ monomialGL k n :=
   diagonalTorus_le_monomialGL neg_one_mem_diagonalTorus
 
+/-- A nontrivial transvection `1 + c Eᵢⱼ` is not monomial: its `i`-th row has the two nonzero
+entries `1` and `c`. -/
+theorem transvectionUnit_notMem_monomialGL {i j : Fin n} (hij : i ≠ j) {c : k} (hc : c ≠ 0) :
+    transvectionUnit hij c ∉ monomialGL k n := by
+  have : Nontrivial k := nontrivial_of_ne c 0 hc
+  rw [mem_monomialGL_iff_exists_perm]
+  rintro ⟨σ, hσ⟩
+  have hi : i = σ i := by
+    by_contra h
+    simpa [coe_transvectionUnit_eq_one_add_single, Matrix.single_apply, hij.symm] using hσ i i h
+  have hj : i = σ j := by
+    by_contra h
+    exact hc (by
+      simpa [coe_transvectionUnit_eq_one_add_single, Matrix.single_apply, hij] using hσ i j h)
+  exact hij (σ.injective (hi.symm.trans hj))
+
+/-- The monomial subgroup of `GLₙ` over a nontrivial ring is proper for `n ≥ 2`. -/
+theorem monomialGL_ne_top [Nontrivial k] (hn : 2 ≤ n) : monomialGL k n ≠ ⊤ := fun h ↦
+  transvectionUnit_notMem_monomialGL (i := ⟨0, by lia⟩) (j := ⟨1, by lia⟩)
+    (by simp [Fin.ext_iff]) (one_ne_zero (α := k)) (h ▸ Subgroup.mem_top _)
+
 end Ring
 
 section CommRing
 
 variable [CommRing k]
+
+/-- **Being monomial is detected after an injective change of coefficients**: a matrix in
+`GLₙ(k)` is monomial exactly when its image in `GLₙ(S)` is, for an injective ring homomorphism
+`k → S`. -/
+theorem map_mem_monomialGL_iff {S : Type*} [CommRing S] {f : k →+* S}
+    (hf : Function.Injective f) {g : GL (Fin n) k} :
+    Matrix.GeneralLinearGroup.map f g ∈ monomialGL S n ↔ g ∈ monomialGL k n := by
+  simp only [mem_monomialGL_iff_exists_perm, Matrix.GeneralLinearGroup.map_apply,
+    map_eq_zero_iff f hf]
 
 /-- **The determinant is surjective on the monomial subgroup** of `GLₙ` for `n ≥ 1`. -/
 theorem map_det_monomialGL [NeZero n] :

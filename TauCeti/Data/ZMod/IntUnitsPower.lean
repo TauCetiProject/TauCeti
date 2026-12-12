@@ -36,6 +36,8 @@ map into a `ZMod 2`-space of dimension `#ι`, and lets such a family be compared
   `TauCeti.eq_of_neg_one_pow_val_mul_eq`: integer-power expansion and injectivity / right-factor
   cancellation for the sign character `(-1) ^ x.val`, the latter in any monoid with a
   distributive negation, against any `c` with `c ≠ -c`.
+* `TauCeti.signCubeEquiv`: the coordinatewise equivalence from signs `ι → ℤˣ` to bits
+  `ι → ZMod 2`.
 * `TauCeti.additiveIntUnitsLinearEquiv`: the linear equivalence `Additive ℤˣ ≃ₗ[ZMod 2] ZMod 2`.
 * `TauCeti.finrank_zmod_two_additive_intUnits`: `Module.finrank (ZMod 2) (Additive ℤˣ) = 1`.
 * `TauCeti.uzpow_intCast_eq_negOnePow`: the sign `(-1) ^ (n mod 2)` of a parity is the sign
@@ -67,6 +69,14 @@ def additiveIntUnitsAddEquiv : Additive ℤˣ ≃+ ZMod 2 where
 @[simp] theorem additiveIntUnitsAddEquiv_apply (u : Additive ℤˣ) :
     additiveIntUnitsAddEquiv u = if Additive.toMul u = 1 then 0 else 1 :=
   (rfl)
+
+/-- The pointwise equivalence from coordinate signs to bits, sending `1` to `0`. -/
+def signCubeEquiv (ι : Type*) : (ι → ℤˣ) ≃ (ι → ZMod 2) :=
+  Equiv.piCongrRight fun _ ↦ Additive.ofMul.trans additiveIntUnitsAddEquiv.toEquiv
+
+/-- The sign-to-bit equivalence acts coordinatewise by the additive sign-group equivalence. -/
+@[simp] theorem signCubeEquiv_apply {ι : Type*} (ε : ι → ℤˣ) (i : ι) :
+    signCubeEquiv ι ε i = additiveIntUnitsAddEquiv (Additive.ofMul (ε i)) := (rfl)
 
 /-- The sign `(-1)^n`, read additively in `ZMod 2`, is the parity of `n`. -/
 theorem additiveIntUnitsAddEquiv_ofMul_neg_one_pow (n : ℕ) :

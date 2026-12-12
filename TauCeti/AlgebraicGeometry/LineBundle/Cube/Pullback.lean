@@ -74,10 +74,8 @@ lemma pullback_zpow_of_cubeClass_eq_one (hc : cubeClass c = 1) (x : T ⟶ G) (n 
   have h := zpow_div_pullback_one hc x n
   rw [pairing_self_of_cubeClass_eq_one hc x] at h
   refine (div_eq_iff_eq_mul.mp h).trans ?_
-  have hshift : n * (n + 1) / 2 = n * (n - 1) / 2 + n := by
-    simpa [mul_comm] using Int.add_mul_add_sub_one_ediv_two n 1
-  simp only [mul_zpow, div_zpow, ← Int.mul_add_one_ediv_two_add_mul_sub_one_ediv_two n, hshift,
-    zpow_add, zpow_sub, zpow_one]
+  simp only [mul_zpow, div_zpow, ← Int.mul_add_one_ediv_two_add_mul_sub_one_ediv_two n,
+    Int.mul_add_one_ediv_two_eq n, zpow_add, zpow_sub, zpow_one]
   apply Additive.ofMul.injective
   simp only [ofMul_mul, ofMul_div, ofMul_inv]
   abel

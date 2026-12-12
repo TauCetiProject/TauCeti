@@ -66,6 +66,13 @@ theorem integrable_comp_toLp_prod_iff :
 
 namespace Integrable
 
+/-- Pulling an integrable function on a product back along the additive equivalence from its
+`L²` product preserves integrability. -/
+theorem comp_withLp_addEquiv {g : U × V → W} (hg : Integrable g) :
+    Integrable (g ∘ WithLp.addEquiv 2 (U × V)) := by
+  simpa only [Function.comp_def, WithLp.addEquiv_apply] using
+    (volume_preserving_ofLp U V).integrable_comp_of_integrable hg
+
 /-- The integrability of `f` on `WithLp 2 (U × V)` gives that of `(x, y) ↦ f (x, y)` for the
 product of the volumes of the factors. -/
 theorem comp_toLp_prod (hf : Integrable f) :

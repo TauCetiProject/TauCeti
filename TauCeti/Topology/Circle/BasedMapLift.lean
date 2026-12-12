@@ -111,7 +111,7 @@ private theorem basedMapLift_apply_eq_add_arg {f₀ f : BasedMap Y Circle y₀ 1
   let θ : BasedMap Y ℝ y₀ 0 := ⟨(basedMapLift f₀).val + ⟨_, hcont⟩, by
     simp [(basedMapLift f₀).property, f.property, f₀.property]⟩
   have hθ : θ = basedMapLift f := eq_basedMapLift fun y ↦ by
-    simp only [θ, ContinuousMap.add_apply, ContinuousMap.coe_mk, exp_add,
+    simp only [θ, add_apply, ContinuousMap.coe_mk, exp_add,
       exp_basedMapLift_apply, exp_arg]
     rw [mul_comm (f.val y), mul_inv_cancel_left]
   -- the value of `θ` at `y` is the right-hand side by construction
@@ -141,7 +141,7 @@ theorem continuous_basedMapLift :
       continuous_subtypeVal.mul continuous_const
     filter_upwards [hc.continuousAt.eventually (ContinuousMap.eventually_mapsTo isCompact_univ
       isOpen_ne fun y _ ↦ by
-        simpa only [mul_inv_cancel, ContinuousMap.one_apply, Set.mem_ofPred_eq] using h1)]
+        simpa only [mul_inv_cancel, one_apply, Set.mem_ofPred_eq] using h1)]
       with f hf y
     exact hf (Set.mem_univ y)
   -- on that neighbourhood the angle function is given by `basedMapLift_apply_eq_add_arg`
@@ -187,7 +187,7 @@ instance contractibleSpace_basedMap (y₀ : Y) : ContractibleSpace (BasedMap Y C
   -- the set `{θ | θ y₀ = 0}` coerces to the subtype `{θ // θ y₀ = 0}`, which is
   -- `BasedMap Y ℝ y₀ 0` by definition, so the convex set's contractibility is that of `Map_*(Y, ℝ)`
   have : ContractibleSpace (BasedMap Y ℝ y₀ 0) :=
-    hconv.contractibleSpace ⟨0, ContinuousMap.zero_apply y₀⟩
+    hconv.contractibleSpace ⟨0, zero_apply y₀⟩
   exact (basedMapExpHomeomorph y₀).symm.contractibleSpace
 
 end Compact

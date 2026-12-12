@@ -216,7 +216,7 @@ theorem _root_.MDifferentiableAt.associatedBundleGaugeAction [ContMDiffSMul IG �
       (fun y ↦ TotalSpace.mk' F y (gaugeAction ℝ F y u (σ y))) x := by
   have hw : MDifferentiableAt IB 𝓘(ℝ, F)
       (fun y ↦ (trivializationAt F (AssociatedBundle G P F) x ⟨y, σ y⟩).2) x :=
-    (mdifferentiableAt_section IB σ).1 hσ
+    (mdifferentiableAt_section_iff IB σ).1 hσ
   have hact : MDifferentiableAt (IG.prod 𝓘(ℝ, F)) 𝓘(ℝ, F) (fun p : G × F ↦ p.1 • p.2)
       ((u : ManifoldTotalSpace G P → G) (preferredSection G P x x),
         (trivializationAt F (AssociatedBundle G P F) x ⟨x, σ x⟩).2) :=
@@ -229,7 +229,7 @@ theorem _root_.MDifferentiableAt.associatedBundleGaugeAction [ContMDiffSMul IG �
   have h : MDifferentiableAt IB 𝓘(ℝ, F) (fun y ↦ (u : ManifoldTotalSpace G P → G)
       (preferredSection G P x y) • (trivializationAt F (AssociatedBundle G P F) x ⟨y, σ y⟩).2) x :=
     hact.comp x (hu.prodMk hw)
-  exact (mdifferentiableAt_section IB _).2
+  exact (mdifferentiableAt_section_iff IB _).2
     (h.congr_of_eventuallyEq (eventually_trivializationAt_gaugeAction_snd u σ x))
 
 /-- **Gauge transformations preserve `C^n` sections at a point**: if a section `σ` of `P ×_G F` is

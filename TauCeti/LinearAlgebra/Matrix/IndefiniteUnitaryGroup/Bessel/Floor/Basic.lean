@@ -66,8 +66,10 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on:
   `𝒩_{<j}`; `TauCeti.mem_floorFixingSubgroup_succ`: an element of `Q_{l+1} ∩ H_l` that fixes `e*_l`
   lies in `H_{l+1}`; `TauCeti.mem_partialUnitriangularSubgroup_succ_of_mem_floorFixingSubgroup`: an
   element of `H_a` that fixes `e_a` lies in `Q_{a+1}`;
-  `TauCeti.eq_one_of_mem_besselU_of_forall_apply_eStar`: an element of `U` fixing every `e*_b` is
-  `1`.
+  `TauCeti.mem_floorFixingSubgroup_succ_of_apply_z`: an element of `H_ϱ` that fixes `z` lies in
+  `H_{ϱ+1}`; `TauCeti.inv_mul_mem_floorFixingSubgroup_succ_of_mulVec_z`: if `s, g ∈ H_ϱ` agree
+  on `z`, then `g⁻¹ s ∈ H_{ϱ+1}`; `TauCeti.eq_one_of_mem_besselU_of_forall_apply_eStar`: an
+  element of `U` fixing every `e*_b` is `1`.
 * `TauCeti.frameMinor_inv_mul_mul`: `δ_j(s⁻¹ γ s') = δ_j(γ)` for `s, s' ∈ Q_l` and `j ≤ l`;
   `TauCeti.frameMinor_inv_mul_mul_of_mem_besselU` is the case of `U`.
 * `TauCeti.frameMinor_splitWeylElement`, `TauCeti.commute_splitWeylElement`: the leading minors
@@ -402,6 +404,34 @@ theorem mem_floorFixingSubgroup_succ {l : ℕ} {s : unitaryGroupOf (splitGram ϱ
   · simp only [besselFloor_z] at hj
     exact key ((splitLevel_middle _).trans_le (by omega)) (splitLevel_middle _).le
   · exact hfix b (by simpa using hj) i
+
+/-- An element of `H_ϱ` that fixes `z` lies in `H_{ϱ+1}`: `z` is the only basis vector of
+floor `ϱ`. -/
+theorem mem_floorFixingSubgroup_succ_of_apply_z {s : unitaryGroupOf (splitGram ϱ T)}
+    (hs : s ∈ floorFixingSubgroup ϱ T ϱ)
+    (hz : ∀ i, ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i
+      (BesselIndex.z ϱ κ) = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i
+        (BesselIndex.z ϱ κ)) :
+    s ∈ floorFixingSubgroup ϱ T (ϱ + 1) := by
+  rw [mem_floorFixingSubgroup] at hs ⊢
+  rintro i (b | (j | ⟨⟩) | b) hj
+  · exact hs i _ (by simp)
+  · simp at hj
+  · exact hz i
+  · exact hs i _ (by simp)
+
+/-- If `s, g ∈ H_ϱ` send `z` to the same vector, then `g⁻¹ s ∈ H_{ϱ+1}`. -/
+theorem inv_mul_mem_floorFixingSubgroup_succ_of_mulVec_z {s g : unitaryGroupOf (splitGram ϱ T)}
+    (hs : s ∈ floorFixingSubgroup ϱ T ϱ) (hg : g ∈ floorFixingSubgroup ϱ T ϱ)
+    (h : ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ
+        Pi.single (BesselIndex.z ϱ κ) 1 =
+      ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ
+        Pi.single (BesselIndex.z ϱ κ) 1) :
+    g⁻¹ * s ∈ floorFixingSubgroup ϱ T (ϱ + 1) := by
+  refine mem_floorFixingSubgroup_succ_of_apply_z (mul_mem (inv_mem hg) hs)
+    (mulVec_single_one_eq_single_one_iff.1 ?_)
+  rw [Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec, ← h, mulVec_mulVec, Subgroup.coe_inv,
+    Units.inv_mul, one_mulVec]
 
 /-- An element of `H_a` that fixes `e_a` lies in `Q_{a+1}`. -/
 theorem mem_partialUnitriangularSubgroup_succ_of_mem_floorFixingSubgroup {a : Fin ϱ}

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Normed.Group.Tannery
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.EulerSineProd
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+import TauCeti.Analysis.PSeries
 
 /-!
 # Euler's evaluation of the all-two multiple zeta values
@@ -114,10 +115,8 @@ private theorem norm_truncatedSum_replicate_two_mul_pow_le (N m : ℕ) (y : ℂ)
   have hterm : truncatedSum N (List.replicate m 2) * t ^ m ≤
       ∏ j ∈ range N, (1 + t / ((j : ℝ) + 1) ^ 2) :=
     le_hasSum hgen m fun k _ ↦ mul_nonneg (hnonneg k) (pow_nonneg ht k)
-  have hzeta : ∑ j ∈ range N, 1 / ((j : ℝ) + 1) ^ 2 ≤ Real.pi ^ 2 / 6 := by
-    have h : HasSum (fun j : ℕ ↦ 1 / ((j : ℝ) + 1) ^ 2) (Real.pi ^ 2 / 6) := by
-      simpa using (hasSum_nat_add_iff' 1).mpr hasSum_zeta_two
-    exact sum_le_hasSum (range N) (fun j _ ↦ by positivity) h
+  have hzeta : ∑ j ∈ range N, 1 / ((j : ℝ) + 1) ^ 2 ≤ Real.pi ^ 2 / 6 :=
+    sum_le_hasSum (range N) (fun j _ ↦ by positivity) hasSum_one_div_add_one_sq
   have hprod : ∏ j ∈ range N, (1 + t / ((j : ℝ) + 1) ^ 2) ≤
       Real.exp (t * (Real.pi ^ 2 / 6)) := by
     refine (Real.prod_one_add_le_exp_sum _ fun j ↦ by positivity).trans (Real.exp_le_exp.mpr ?_)

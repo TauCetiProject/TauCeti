@@ -378,11 +378,11 @@ private def coordRestrictₗ (h : HasContinuousRepresentatives A μ p k) (i : Fi
     ((A.continuousOn_coord (continuous_toSection h w) i).mono hLi).domRestrict⟩
   map_add' w v := by
     ext y
-    simp only [toSection_add h, ContinuousMap.add_apply, ContinuousMap.coe_mk]
+    simp only [toSection_add h, add_apply, ContinuousMap.coe_mk]
     exact A.coord_add i _ _ (hLi y.property)
   map_smul' c w := by
     ext y
-    simp only [toSection_smul h, ContinuousMap.smul_apply, ContinuousMap.coe_mk]
+    simp only [toSection_smul h, smul_apply, ContinuousMap.coe_mk]
     exact A.coord_smul i _ _ (hLi y.property)
 
 private theorem coordRestrictₗ_apply (h : HasContinuousRepresentatives A μ p k) (i : Fin A.n)

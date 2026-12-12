@@ -38,6 +38,10 @@ under every permutation of the coordinates.
 * `TauCeti.GeneralLinear.diagonalTorusCoordinateMap_comp_pointConjugationAlgHom_permutationGL`:
   inverse conjugation by a permutation matrix restricts to the diagonal torus as the coordinate
   relabelling.
+* `TauCeti.GeneralLinear.generalLinearToPoint_permutationGL_mem_normalizerPoints` and
+  `TauCeti.GeneralLinear.normalizerCharacterHom_generalLinearToPoint_permutationGL`: permutation
+  matrices are rational points of the scheme normalizer of the diagonal torus, and act on its
+  characters by the coordinate relabelling.
 * `TauCeti.GeneralLinear.characterRelabel_mem_weylGroup_diagonalTorusCoordinateMap`: coordinate
   relabellings lie in the Weyl group of the diagonal torus.
 * `TauCeti.GeneralLinear.mem_weylGroup_diagonalTorusCoordinateMap_iff`: over a domain, the Weyl
@@ -211,9 +215,32 @@ theorem diagonalTorusCoordinateMap_comp_pointConjugationAlgHom_permutationGL
   apply Units.ext
   simp [coe_genericDiagonal, coe_mapGenericDiagonal]
 
+/-- **Permutation matrices normalize the diagonal torus of `GL_N` scheme-theoretically**: over
+every commutative ring, the rational point of a permutation matrix lies in the rational
+normalizer of the closed subgroup scheme of diagonal matrices. -/
+theorem generalLinearToPoint_permutationGL_mem_normalizerPoints (σ : Equiv.Perm (Fin N)) :
+    generalLinearToPoint (R := R) N (permutationGL σ) ∈
+      BialgHom.normalizerPoints (diagonalTorusCoordinateMap (R := R) (N := N)).hom
+        (diagonalTorusCoordinateMap_surjective R N) := by
+  rw [← pointsMulEquiv_symm_apply]
+  exact BialgHom.mem_normalizerPoints_of_comp_eq _ _ _ _
+    (diagonalTorusCoordinateMap_comp_pointConjugationAlgHom_permutationGL σ)
+
 section WeylGroup
 
 variable [ConnectedSpace (PrimeSpectrum R)]
+
+/-- The permutation matrix of `σ` acts on the characters of the diagonal torus of `GL_N` by
+relabelling the coordinates along `σ`. -/
+@[simp]
+theorem normalizerCharacterHom_generalLinearToPoint_permutationGL (σ : Equiv.Perm (Fin N)) :
+    BialgHom.normalizerCharacterHom (diagonalTorusCoordinateMap (R := R) (N := N)).hom
+        (diagonalTorusCoordinateMap_surjective R N)
+        ⟨_, generalLinearToPoint_permutationGL_mem_normalizerPoints σ⟩ =
+      SplitTorus.characterRelabel (Equiv.ulift.{u}.symm.permCongr σ) :=
+  BialgHom.normalizerCharacterHom_of_comp_eq _ _ _ _ <| by
+    rw [← pointsMulEquiv_symm_apply]
+    exact diagonalTorusCoordinateMap_comp_pointConjugationAlgHom_permutationGL σ
 
 /-- **Coordinate permutations lie in the Weyl group of the diagonal torus of `GL_N`**: the
 permutation matrix of `σ` normalizes the diagonal torus scheme-theoretically and acts on its

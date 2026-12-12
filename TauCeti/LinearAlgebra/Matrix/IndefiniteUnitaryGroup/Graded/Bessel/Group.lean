@@ -22,7 +22,8 @@ Gram matrix on `X ⊕ Fin s`, whose basis vectors carry the grades `TauCeti.grad
 * the **unipotent group of the grades** `U = TauCeti.gradedUnipotent X s N`, the `g ∈ G` for which
   `g - 1` raises the grade by at least one, that is `g i j = δ i j` whenever
   `grade i ≤ grade j` (`TauCeti.mem_gradedUnipotent_iff`,
-  `TauCeti.mem_gradedUnipotent_iff_raisesDegree`);
+  `TauCeti.mem_gradedUnipotent_iff_raisesDegree`). Equivalently, `g` is block unitriangular in
+  decreasing grade order (`TauCeti.mem_gradedUnipotent_iff_blockUnitriangular`);
 * the **Bessel group** `TauCeti.gradedBesselGroup X s N`, the `g ∈ G` that agree with the
   identity at the entries `(i, e_b)` with `0 ≤ grade e_b` and `grade i ≤ grade e_b`; it contains
   `U` (`TauCeti.gradedUnipotent_le_gradedBesselGroup`) and the copy of the unitary group `U(X)`
@@ -139,6 +140,14 @@ grades are ordered decreasingly. -/
 def gradedUnipotent : Subgroup (unitaryGroupOf (gradedGram X s N)) :=
   (unitriangularSubgroup (OrderDual.toDual ∘ gradedGrade X s) R).subgroupOf _
 
+/-- An isometry of the graded Gram matrix belongs to the unipotent group of the grades exactly
+when it is block unitriangular for the blocks in decreasing grade order. -/
+theorem mem_gradedUnipotent_iff_blockUnitriangular {g : unitaryGroupOf (gradedGram X s N)} :
+    g ∈ gradedUnipotent X s N ↔
+      ((g : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R).BlockUnitriangular
+        (OrderDual.toDual ∘ gradedGrade X s) := by
+  rw [gradedUnipotent, Subgroup.mem_subgroupOf, mem_unitriangularSubgroup]
+
 /-- An isometry `g` of the graded Gram matrix lies in the unipotent group of the grades exactly
 when its entry `g i j` is that of the identity whenever `grade i ≤ grade j`. -/
 @[simp]
@@ -146,9 +155,8 @@ theorem mem_gradedUnipotent_iff {g : unitaryGroupOf (gradedGram X s N)} :
     g ∈ gradedUnipotent X s N ↔ ∀ i j, gradedGrade X s i ≤ gradedGrade X s j →
       ((g : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) i j =
         (1 : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) i j := by
-  simp only [gradedUnipotent, Subgroup.mem_subgroupOf, mem_unitriangularSubgroup,
-    blockUnitriangular_iff, BlockTriangular, Function.comp_apply, OrderDual.toDual_lt_toDual,
-    OrderDual.toDual_inj]
+  simp only [mem_gradedUnipotent_iff_blockUnitriangular, blockUnitriangular_iff, BlockTriangular,
+    Function.comp_apply, OrderDual.toDual_lt_toDual, OrderDual.toDual_inj]
   refine ⟨fun ⟨h₁, h₂⟩ i j hij ↦ hij.lt_or_eq.elim (fun h ↦ ?_) fun h ↦ h₂ h, fun h ↦
     ⟨fun i j hij ↦ ?_, fun i j hij ↦ h i j hij.le⟩⟩
   · rw [h₁ h, one_apply_ne (by rintro rfl; exact h.false)]
@@ -196,6 +204,25 @@ theorem mem_gradedUnipotent_iff_blockUnitriangular_reindex {ϱ : ℕ}
       rw [h0, one_apply_ne (by rintro rfl; exact hlt.false)]
     · have h1 := h.apply_of_eq heq.symm
       simpa only [reindex_apply, submatrix_apply, Equiv.symm_apply_apply, hone] using h1
+
+/-- Change coefficients in the graded unipotent group along an involution-preserving ring map. -/
+def gradedUnipotent.map {S : Type*} [CommRing S] [StarRing S]
+    (f : R →+* S) (hf : ∀ a, f (star a) = star (f a)) :
+    gradedUnipotent X s N →* gradedUnipotent X s (f N) where
+  toFun g := ⟨⟨GeneralLinearGroup.map f g.val.val, by
+    simpa only [gradedGram_map] using map_mem_unitaryGroupOf hf g.val.property⟩,
+    mem_gradedUnipotent_iff_blockUnitriangular.2 <| by
+      rw [GeneralLinearGroup.val_map_apply]
+      exact (mem_gradedUnipotent_iff_blockUnitriangular.1 g.property).map f⟩
+  map_one' := Subtype.ext (Subtype.ext (map_one _))
+  map_mul' _ _ := Subtype.ext (Subtype.ext (map_mul _ _ _))
+
+/-- On matrices, base change in the graded unipotent group acts entrywise. -/
+@[simp]
+theorem gradedUnipotent.val_map_apply {S : Type*} [CommRing S] [StarRing S]
+    (f : R →+* S) (hf : ∀ a, f (star a) = star (f a)) (g : gradedUnipotent X s N) :
+    ((gradedUnipotent.map f hf g).val.val : Matrix _ _ S) = g.val.val.val.map f :=
+  GeneralLinearGroup.val_map_apply _ _
 
 /-! ### The degree filtration of the unipotent group -/
 

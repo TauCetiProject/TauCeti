@@ -6,7 +6,7 @@ Authors: Riccardo Brasca
 module
 
 public import TauCeti.Analysis.Distribution.Flat.Simplex.Subdivision.AffineChain
-public import TauCeti.Analysis.Distribution.Rectifiable.Integral
+public import TauCeti.Analysis.Distribution.Rectifiable.Integral.Basic
 public import TauCeti.Analysis.Distribution.TestFunction.Cone
 import TauCeti.Analysis.Distribution.Rectifiable.SimplexPushforward
 

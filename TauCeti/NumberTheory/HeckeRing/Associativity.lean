@@ -212,10 +212,7 @@ private lemma sum_ite_mem_multiplicity [IsHeckeTriple Δ H₂ H₃] [IsHeckeTrip
       x ∈ doubleCoset (F₀.rep : G) H₂ H₄
   · obtain ⟨F₀, hF₀, hxF₀⟩ := hx
     rw [Finset.sum_eq_single_of_mem F₀ hF₀ fun F _ hne ↦ ite_eq_right fun hxF ↦
-      hne (HeckeCoset.toSet_injective (by
-        rw [HeckeCoset.toSet_eq_doubleCoset_rep, HeckeCoset.toSet_eq_doubleCoset_rep,
-          ← doubleCoset_eq_of_mem hxF, ← doubleCoset_eq_of_mem hxF₀])),
-      ite_eq_left hxF₀]
+      hne (HeckeCoset.eq_of_mem_doubleCoset_rep hxF hxF₀), ite_eq_left hxF₀]
     exact (multiplicity_doubleCoset_congr _ _ hxF₀).symm
   · simp only [not_exists, not_and] at hx
     rw [Finset.sum_eq_zero fun F hF ↦ ite_eq_right (hx F hF)]
