@@ -124,8 +124,11 @@ identity component.
 
 ### Discrete subgroups
 
-Each of the following results also has an additive counterpart in the `AddSubgroup` namespace.
+Each of the following results also has an additive counterpart in the `AddSubgroup` or
+`QuotientAddGroup` namespace.
 
+* `QuotientGroup.contMDiffTransitions_mk`: the coset projection by any subgroup of a Lie group
+  satisfies Mathlib's `ContMDiffTransitions`.
 * `Subgroup.isLocalDiffeomorph_quotientMk`: the coset projection by a discrete subgroup is a
   local diffeomorphism.
 * `Subgroup.isLocalDiffeomorph_quotientMapOfLE`: so is the projection `G ⧸ N → G ⧸ N'` for
@@ -225,9 +228,12 @@ instance instChartedSpaceDiscreteQuotient : ChartedSpace H (G ⧸ N) :=
 variable [LieGroup I n G]
 
 omit [IsTopologicalGroup G] [DiscreteTopology N] in
-/-- Right multiplication by a subgroup element is a smooth deck transformation. -/
-@[to_additive /-- Translation by a subgroup element is a smooth deck transformation. -/]
-private theorem contMDiffTransitions_quotientMk :
+/-- The coset projection of a Lie group by any subgroup satisfies `ContMDiffTransitions`: two
+points with the same coset differ by right multiplication by a subgroup element. -/
+@[to_additive /-- The coset projection of an additive Lie group by any additive subgroup satisfies
+`ContMDiffTransitions`: two points with the same coset differ by translation by a subgroup
+element. -/]
+theorem _root_.QuotientGroup.contMDiffTransitions_mk :
     ContMDiffTransitions I n (QuotientGroup.mk (s := N)) := by
   intro z w h
   have hn : z⁻¹ * w ∈ N := QuotientGroup.eq.mp h
@@ -240,7 +246,8 @@ private theorem contMDiffTransitions_quotientMk :
 model as the additive group. -/]
 instance instIsManifoldDiscreteQuotient : IsManifold I n (G ⧸ N) :=
   (isLocalHomeomorph_quotientMk N).isManifold_of_rightInverse
-    QuotientGroup.mk_surjective.hasRightInverse.choose_spec (contMDiffTransitions_quotientMk N)
+    QuotientGroup.mk_surjective.hasRightInverse.choose_spec
+      (QuotientGroup.contMDiffTransitions_mk N)
 
 /-- The native coset projection is a local diffeomorphism for the pushed-forward charts. -/
 @[to_additive /-- The native additive coset projection is a local diffeomorphism for the
@@ -248,7 +255,8 @@ pushed-forward charts. -/]
 theorem isLocalDiffeomorph_quotientMk :
     IsLocalDiffeomorph I I n (QuotientGroup.mk (s := N)) :=
   (isLocalHomeomorph_quotientMk N).isLocalDiffeomorph_chartedSpaceOfRightInverse (I := I) (n := n)
-    QuotientGroup.mk_surjective.hasRightInverse.choose_spec (contMDiffTransitions_quotientMk N)
+    QuotientGroup.mk_surjective.hasRightInverse.choose_spec
+      (QuotientGroup.contMDiffTransitions_mk N)
 
 /-- **The projection between quotients by nested discrete subgroups is a local diffeomorphism.**
 For discrete subgroups `N ≤ N'`, the projection `G ⧸ N → G ⧸ N'` is a `C^n` local diffeomorphism:

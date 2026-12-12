@@ -90,10 +90,10 @@ include hf in
 private theorem contMDiffAt_localInverseAt_comp (h : ContMDiffTransitions I n f)
     {x z : M} (hz : f z ∈ (hf.localInverseAt x).source) :
     ContMDiffAt I I n (hf.localInverseAt x ∘ f) z := by
-  obtain ⟨φ, hφz, hφ, hfφ⟩ := h (hf.apply_localInverseAt_of_mem hz).symm
-  exact hφ.congr_of_eventuallyEq
-    (hf.localInverseAt_comp_eventuallyEq hφ.continuousAt (hφz ▸ (hf.localInverseAt x).map_source hz)
-      hfφ)
+  have hzτ : z ∈ ((hf.localInverseAt z).symm ≫ₕ hf.localInverseAt x).source :=
+    ⟨hf.self_mem_localInverseAt_target, by simpa using hz⟩
+  simpa using (hf.contMDiffOn_localInverseAt_symm_trans h z x).contMDiffAt
+    (((hf.localInverseAt z).symm ≫ₕ hf.localInverseAt x).open_source.mem_nhds hzτ)
 
 variable {g : M' → M} (hg : Function.RightInverse g f)
 
