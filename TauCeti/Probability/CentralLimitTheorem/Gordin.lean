@@ -72,31 +72,6 @@ open MeasureTheory ProbabilityTheory Filter Finset
 open TauCeti TauCeti.Probability
 open scoped Matrix NNReal Topology
 
-namespace TauCeti.Probability
-
-section Fintype
-
-variable {S : Type*} [Fintype S] [MeasurableSpace S] [MeasurableSingletonClass S]
-
-variable (κ : Kernel S S)
-
-omit [MeasurableSingletonClass S] in
-/-- The Poisson equation `g - P g = f - E_π f` telescopes the centred sums of `f` along any
-sequence of states into the sums of the increments `g (x (j + 1)) - (P g) (x j)` and the boundary
-term `g (x 0) - g (x n)`. -/
-private lemma sum_range_sub_integral_eq_of_poisson {π : Measure S} {f g : S → ℝ}
-    (hg : ∀ x, g x - (κ.transitionMatrix *ᵥ g) x = f x - ∫ y, f y ∂π) (x : ℕ → S) (n : ℕ) :
-    ∑ j ∈ range n, (f (x j) - ∫ y, f y ∂π) =
-      ∑ j ∈ range n, (g (x (j + 1)) - (κ.transitionMatrix *ᵥ g) (x j)) + (g (x 0) - g (x n)) := by
-  rw [← Finset.sum_range_sub' (fun j => g (x j)), ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [← hg]
-  ring
-
-end Fintype
-
-end TauCeti.Probability
-
 namespace ProbabilityTheory.Kernel.Invariant
 
 variable {S : Type*} [Fintype S] [MeasurableSpace S] [MeasurableSingletonClass S]
@@ -160,10 +135,9 @@ theorem tendstoInDistribution_markovChainLaw_of_poisson (hπ : κ.Invariant π)
     (tendstoInMeasure_of_tendsto_ae (fun n => ((hYm n).sub (hXm n)).aestronglyMeasurable)
       (Eventually.of_forall fun ω => squeeze_zero_norm (fun n => ?_) hlim))
     fun n => (hYm n).aemeasurable
-  simp only [Pi.sub_apply, sum_range_sub_integral_eq_of_poisson κ hg, M,
-    ← Kernel.poissonIncrement_def]
-  rw [mul_add, add_sub_cancel_left, norm_mul, norm_inv, Real.norm_eq_abs, Real.norm_eq_abs,
-    abs_of_nonneg (Real.sqrt_nonneg _)]
+  simp only [Pi.sub_apply, M, Kernel.sum_range_poissonIncrement, hg]
+  rw [mul_add, sub_add_cancel_right, norm_neg, norm_mul, norm_inv, Real.norm_eq_abs,
+    Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _)]
   exact mul_le_mul_of_nonneg_left (hC (_, _)) (inv_nonneg.2 (Real.sqrt_nonneg _))
 
 /-- **Gordin's central limit theorem with the asymptotic variance.** For an irreducible Markov

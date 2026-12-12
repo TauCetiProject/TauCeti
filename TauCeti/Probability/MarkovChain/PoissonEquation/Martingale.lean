@@ -5,7 +5,7 @@ Authors: Claude Code
 -/
 module
 
-public import TauCeti.Probability.MarkovChain.AsymptoticVariance
+public import TauCeti.Probability.Kernel.Matrix.Transition
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import TauCeti.Probability.Process.PathLaw.Filtration
 public import Mathlib.Probability.Martingale.Centering
@@ -44,9 +44,9 @@ of finite chains. No stationarity, irreducibility, aperiodicity or reversibility
   `ProbabilityTheory.Kernel.integral_poissonIncrement_sq_markovChainLaw`: the increments are
   centred and orthogonal, and `E (D j ^ 2)` is the integral of `P (g ^ 2) - (P g) ^ 2` against the
   law `(κ ^ j) ∘ₘ ν` of `X j`.
-* `ProbabilityTheory.Kernel.abs_poissonIncrement_le` and
-  `ProbabilityTheory.Kernel.transitionMatrix_mulVec_sq_sub_sq_le_of_abs_sub_le`: if `g` oscillates
-  by at most `c`, then `|D j| ≤ c` and `P (g ^ 2) - (P g) ^ 2 ≤ c ^ 2 / 4`.
+* `ProbabilityTheory.Kernel.abs_poissonIncrement_le`: if `g` oscillates by at most `c`, then
+  `|D j| ≤ c`; the conditional variance `P (g ^ 2) - (P g) ^ 2` is then at most `c ^ 2 / 4`
+  (`ProbabilityTheory.Kernel.transitionMatrix_mulVec_sq_sub_sq_le_of_abs_sub_le`).
 
 ## References
 
@@ -128,19 +128,6 @@ theorem abs_poissonIncrement_le {κ : Kernel S S} [IsMarkovKernel κ] {g : S →
   rw [poissonIncrement_def, abs_le]
   constructor <;> linarith
 
-/-- If `g` oscillates by at most `c`, then the variance `P (g ^ 2) x - (P g x) ^ 2` of `g` under
-every row of a Markov kernel is at most `c ^ 2 / 4` (Popoviciu's inequality). -/
-theorem transitionMatrix_mulVec_sq_sub_sq_le_of_abs_sub_le {κ : Kernel S S} [IsMarkovKernel κ]
-    {g : S → ℝ} {c : ℝ} (hg : ∀ x y, |g x - g y| ≤ c) (x : S) :
-    (κ.transitionMatrix *ᵥ fun y => g y ^ 2) x - (κ.transitionMatrix *ᵥ g) x ^ 2 ≤ c ^ 2 / 4 := by
-  have : Nonempty S := ⟨x⟩
-  obtain ⟨y₀, hy₀⟩ := Finite.exists_min g
-  rw [← variance_eq_transitionMatrix_mulVec_sub_sq]
-  calc Var[g; κ x] ≤ ((g y₀ + c - g y₀) / 2) ^ 2 :=
-        variance_le_sq_of_bounded (ae_of_all _ fun y =>
-          ⟨hy₀ y, by linarith [(abs_le.1 (hg y y₀)).2]⟩) (measurable_of_finite g).aemeasurable
-    _ = c ^ 2 / 4 := by ring
-
 /-- Every Poisson increment is integrable for every finite measure on path space. -/
 theorem integrable_poissonIncrement (κ : Kernel S S) (g : S → ℝ) (μ : Measure (ℕ → S))
     [IsFiniteMeasure μ] (j : ℕ) : Integrable (fun ω => κ.poissonIncrement g ω j) μ := by
@@ -152,19 +139,27 @@ section MarkovChainLaw
 
 variable (κ : Kernel S S) [IsMarkovKernel κ] (ν : Measure S) [IsFiniteMeasure ν]
 
+/-- One step of the chain: `E[h (X (j + 1)) - k (X j) | X 0, …, X j] = (P h) (X j) - k (X j)`. -/
+private lemma condExp_sub_comp_markovChainLaw (h k : S → ℝ) (j : ℕ) :
+    (markovChainLaw ν κ)[fun ω => h (ω (j + 1)) - k (ω j) | Filtration.piLE j]
+      =ᵐ[markovChainLaw ν κ] fun ω => (κ.transitionMatrix *ᵥ h) (ω j) - k (ω j) := by
+  refine (Measure.condExp_comp_eval_eval_succ_markovChainLaw ν κ j
+    (F := fun x y => h y - k x) (measurable_of_finite _)
+    ((Integrable.of_finite (f := fun p : S × S => h p.2 - k p.1)).comp_measurable
+      (f := fun ω : ℕ → S => (ω j, ω (j + 1)))
+      ((measurable_pi_apply j).prodMk (measurable_pi_apply (j + 1))))).trans
+    (Eventually.of_forall fun ω => ?_)
+  simp [integral_sub Integrable.of_finite (integrable_const _), transitionMatrix_mulVec]
+
 /-- **The Poisson increments are martingale differences.** For a chain on a finite state space
 with transition matrix `P`, every finite initial measure and every function `g`, the increment
 `g (X (j + 1)) - (P g) (X j)` has conditional expectation `0` given the path up to time `j`. -/
 theorem condExp_poissonIncrement_markovChainLaw (g : S → ℝ) (j : ℕ) :
     (markovChainLaw ν κ)[fun ω => κ.poissonIncrement g ω j | Filtration.piLE j]
       =ᵐ[markovChainLaw ν κ] 0 := by
-  refine (Measure.condExp_comp_eval_eval_succ_markovChainLaw ν κ j
-    (F := fun x y => g y - (κ.transitionMatrix *ᵥ g) x) (measurable_of_finite _)
-    (integrable_poissonIncrement κ g _ j)).trans (Eventually.of_forall fun ω => ?_)
-  dsimp only
-  rw [Pi.zero_apply, integral_sub Integrable.of_finite (integrable_const _), integral_const,
-    probReal_univ, one_smul]
-  simp only [transitionMatrix_mulVec, sub_self]
+  simp_rw [poissonIncrement_def]
+  refine (condExp_sub_comp_markovChainLaw κ ν g _ j).trans (Eventually.of_forall fun ω => ?_)
+  simp
 
 /-- **The conditional variance of the Poisson increments.** For a chain on a finite state space
 with transition matrix `P`, the conditional second moment of the increment
@@ -176,6 +171,7 @@ theorem condExp_poissonIncrement_sq_markovChainLaw (g : S → ℝ) (j : ℕ) :
         (κ.transitionMatrix *ᵥ fun y => g y ^ 2) (ω j) - (κ.transitionMatrix *ᵥ g) (ω j) ^ 2 := by
   obtain ⟨C, hC⟩ :=
     Finite.exists_le fun p : S × S => |(g p.2 - (κ.transitionMatrix *ᵥ g) p.1) ^ 2|
+  simp_rw [poissonIncrement_def]
   refine (Measure.condExp_comp_eval_eval_succ_markovChainLaw ν κ j
     (F := fun x y => (g y - (κ.transitionMatrix *ᵥ g) x) ^ 2) (measurable_of_finite _)
     (.of_bound (Measurable.aestronglyMeasurable
@@ -212,19 +208,11 @@ function `g`, the martingale part of the process `n ↦ g (X n)` is, almost sure
 theorem martingalePart_markovChainLaw_ae_eq (g : S → ℝ) (n : ℕ) :
     martingalePart (fun n (ω : ℕ → S) => g (ω n)) Filtration.piLE (markovChainLaw ν κ) n
       =ᵐ[markovChainLaw ν κ] fun ω => g (ω 0) + ∑ j ∈ range n, κ.poissonIncrement g ω j := by
-  have hpair (i : ℕ) : Measurable fun ω : ℕ → S => (ω i, ω (i + 1)) :=
-    (measurable_pi_apply i).prodMk (measurable_pi_apply (i + 1))
   -- One step of `g (X ·)` has conditional mean `(P g) (X i) - g (X i)`.
   have hstep (i : ℕ) : (markovChainLaw ν κ)[(fun ω : ℕ → S => g (ω (i + 1))) -
       fun ω => g (ω i) | Filtration.piLE i] =ᵐ[markovChainLaw ν κ]
         fun ω => (κ.transitionMatrix *ᵥ g) (ω i) - g (ω i) := by
-    refine (Measure.condExp_comp_eval_eval_succ_markovChainLaw ν κ i
-      (F := fun x y => g y - g x) (measurable_of_finite _)
-      ((Integrable.of_finite (f := fun p : S × S => g p.2 - g p.1)).comp_measurable
-        (hpair i))).trans (Eventually.of_forall fun ω => ?_)
-    dsimp only
-    rw [integral_sub Integrable.of_finite (integrable_const _), integral_const, probReal_univ,
-      one_smul, transitionMatrix_mulVec]
+    simpa only [Pi.sub_def] using condExp_sub_comp_markovChainLaw κ ν g g i
   rw [martingalePart_eq_sum]
   filter_upwards [ae_all_iff.2 hstep] with ω hω
   simp only [Pi.add_apply, Finset.sum_apply, Pi.sub_apply, hω, poissonIncrement_def]
