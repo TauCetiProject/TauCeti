@@ -82,7 +82,7 @@ theorem memLp_charFun_withDensity_two (hg : AEMeasurable g)
       fun t ↦ 𝓕 (fun x ↦ ((g x).toReal : ℂ)) ((-(2 * π))⁻¹ • t) := by
     ext t
     rw [charFun_withDensity_eq_fourier hg (ae_lt_top' hg hlt), inv_neg]
-  rw [heq, memLp_iff, Measure.eLpNorm_comp_inv_smul volume _ hc]
+  rw [heq, memLp_iff_eLpNorm_of_ne_zero two_ne_zero, Measure.eLpNorm_comp_inv_smul volume _ hc]
   exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hF.eLpNorm_lt_top
 
 /-- A measure `volume.withDensity g` with an almost everywhere bounded density has a
