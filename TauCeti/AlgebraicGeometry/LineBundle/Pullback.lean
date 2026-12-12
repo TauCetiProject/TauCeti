@@ -46,7 +46,9 @@ The generic restriction compatibility used to establish this result is provided 
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.pullback_map_eq_pullback_map_iff`: two morphisms of
   line bundles have equal pullbacks exactly when their underlying module morphisms do;
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.pullbackTrivialObjIso`: the pullback of the structure
-  sheaf is the structure sheaf.
+  sheaf is the structure sheaf;
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.restrictTrivialObjIso`: the restriction of the
+  structure sheaf along an open immersion is the structure sheaf.
 
 ## References
 
@@ -254,6 +256,12 @@ def pullbackTrivialObjIso (f : X ⟶ Y) :
 lemma pullbackTrivialObjIso_def (f : X ⟶ Y) :
     pullbackTrivialObjIso f = (Scheme.Modules.pullback f).mapIso (trivialObjIsoUnit Y) ≪≫
       Scheme.Modules.pullbackObjUnitIso f ≪≫ (trivialObjIsoUnit X).symm := (rfl)
+
+/-- The restriction of the structure sheaf along an open immersion is the structure sheaf:
+`𝒪_Y|_X ≅ 𝒪_X` for `f : X ⟶ Y` an open immersion, both represented by trivial line bundles. -/
+def restrictTrivialObjIso (f : X ⟶ Y) [IsOpenImmersion f] :
+    (Scheme.Modules.restrictFunctor f).obj (trivial Y).obj ≅ (trivial X).obj :=
+  (Scheme.Modules.restrictFunctorIsoPullback f).app _ ≪≫ pullbackTrivialObjIso f
 
 end InvertibleSheaf
 

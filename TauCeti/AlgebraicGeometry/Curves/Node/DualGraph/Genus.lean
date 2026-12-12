@@ -71,38 +71,6 @@ through the blowup morphism. -/
 private abbrev blowupOver : (X.singularLocus K).blowup.Over (Spec (.of K)) :=
   ⟨(X.singularLocus K).blowupToBase ≫ X ↘ Spec (.of K)⟩
 
-variable (K) in
-/-- The hypotheses of the comparison of cohomology along the blowup: it is a finite
-scheme-theoretically dominant modification over `K` of a Noetherian curve. -/
-private theorem blowupToBase_hypotheses :
-    let := X.blowupOver K
-    IsFinite (X.singularLocus K).blowupToBase ∧
-      IsModification (X.singularLocus K).blowupToBase ∧
-      IsSchemeTheoreticallyDominant (X.singularLocus K).blowupToBase ∧
-      (X.singularLocus K).blowupToBase.IsOver (Spec (.of K)) ∧
-      IsNoetherian X ∧ topologicalKrullDim X ≤ 1 := by
-  intro
-  have hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K)) :=
-    PrestableFamily.atWorstNodalOfRelativeDimensionOne
-  have : IsReduced X := hnodal.isReduced
-  have : Surjective (X.singularLocus K).blowupToBase :=
-    X.surjective_blowupToBase_singularLocus hnodal
-  exact ⟨X.isFinite_blowupToBase_singularLocus hnodal,
-    X.isModification_blowupToBase_singularLocus hnodal, .of_isDominant _, ⟨rfl⟩,
-    isNoetherian_of_finiteType (X ↘ Spec (.of K)),
-    ((familyOfCurves_iff_of_field (X ↘ Spec (.of K))).mp inferInstance).2⟩
-
-/-- The structure sheaf of the blowup restricts to the structure sheaf of each component. -/
-private def restrictTrivialBlowupComponentIso
-    (v : irreducibleComponents (X.singularLocus K).blowup) :
-    (Modules.restrictFunctor (X.blowupComponent v).ι).obj
-        (InvertibleSheaf.trivial (X.singularLocus K).blowup).obj ≅
-      (InvertibleSheaf.trivial (X.blowupComponent v).toScheme).obj :=
-  (Modules.restrictFunctorIsoPullback (X.blowupComponent v).ι).app _ ≪≫
-    (Modules.pullback (X.blowupComponent v).ι).mapIso (InvertibleSheaf.trivialObjIsoUnit _) ≪≫
-    Modules.pullbackObjUnitIso (X.blowupComponent v).ι ≪≫
-    (InvertibleSheaf.trivialObjIsoUnit _).symm
-
 /-- The cohomology of the structure sheaf of the blowup is finite-dimensional: it is the product
 of the cohomologies of its finitely many components. -/
 private theorem finiteDimensional_cohomology_blowup (n : ℕ) :
@@ -116,7 +84,8 @@ private theorem finiteDimensional_cohomology_blowup (n : ℕ) :
   refine @Module.Finite.equiv _ _ _ _ _ _ _ _ ?_ (cohomologyClopenCoverLinearEquiv _ K
     (X.iSup_blowupComponent K) (X.pairwise_disjoint_blowupComponent K) _ n).symm
   exact Module.Finite.pi (h := fun v ↦ Module.Finite.equiv
-    (Modules.cohomologyBaseLinearEquivOfIso K (X.restrictTrivialBlowupComponentIso v) n).symm)
+    (Modules.cohomologyBaseLinearEquivOfIso K
+      (InvertibleSheaf.restrictTrivialObjIso (X.blowupComponent v).ι) n).symm)
 
 /-- **The cohomology of the structure sheaf of a prestable curve is finite-dimensional**, over any
 field and whether or not the curve is irreducible, so that its arithmetic genus
@@ -124,7 +93,19 @@ field and whether or not the curve is irreducible, so that its arithmetic genus
 instance finiteDimensional_cohomology_trivial_of_prestableFamily (n : ℕ) :
     FiniteDimensional K (Cohomology (InvertibleSheaf.trivial X).obj n) := by
   let := X.blowupOver K
-  obtain ⟨_, _, _, _, _, hdim⟩ := X.blowupToBase_hypotheses K
+  have hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K)) :=
+    PrestableFamily.atWorstNodalOfRelativeDimensionOne
+  have : IsReduced X := hnodal.isReduced
+  have : Surjective (X.singularLocus K).blowupToBase :=
+    X.surjective_blowupToBase_singularLocus hnodal
+  have : IsFinite (X.singularLocus K).blowupToBase := X.isFinite_blowupToBase_singularLocus hnodal
+  have : IsModification (X.singularLocus K).blowupToBase :=
+    X.isModification_blowupToBase_singularLocus hnodal
+  have : IsSchemeTheoreticallyDominant (X.singularLocus K).blowupToBase := .of_isDominant _
+  have : (X.singularLocus K).blowupToBase.IsOver (Spec (.of K)) := ⟨rfl⟩
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of K))
+  have hdim : topologicalKrullDim X ≤ 1 :=
+    ((familyOfCurves_iff_of_field (X ↘ Spec (.of K))).mp inferInstance).2
   have : FiniteDimensional K
       (Cohomology (InvertibleSheaf.trivial (X.singularLocus K).blowup).obj n) :=
     X.finiteDimensional_cohomology_blowup n
@@ -147,9 +128,11 @@ private theorem eulerCharBelow_blowup [IsAlgClosed K] :
   have hdisj : Pairwise (Function.onFun Disjoint fun v ↦ X.blowupComponent (e v)) :=
     fun v w hvw ↦ X.pairwise_disjoint_blowupComponent K (e.injective.ne hvw)
   rw [eulerCharBelow_eq_sum_clopenCover _ K hcover hdisj _ 2 fun i _ v ↦ Module.Finite.equiv
-    (Modules.cohomologyBaseLinearEquivOfIso K (X.restrictTrivialBlowupComponentIso (e v)) i).symm]
+    (Modules.cohomologyBaseLinearEquivOfIso K (InvertibleSheaf.restrictTrivialObjIso
+      (X.blowupComponent (e v)).ι) i).symm]
   refine Finset.sum_congr rfl fun v _ ↦ ?_
-  refine (Modules.eulerCharBelow_congr K (X.restrictTrivialBlowupComponentIso (e v)) 2).trans ?_
+  refine (Modules.eulerCharBelow_congr K (InvertibleSheaf.restrictTrivialObjIso
+      (X.blowupComponent (e v)).ι) 2).trans ?_
   -- the global functions on a component are integral over `K`, hence constants
   rw [dualGraph_genus]
   exact eulerCharBelow_trivial_eq_one_sub_genus_of_surjective K
@@ -166,7 +149,19 @@ theorem genus_add_card_vertex_dualGraph [IsAlgClosed K] :
         Module.finrank K Γ((cokernel (SheafOfModules.unitToPushforwardObjUnit
           (X.singularLocus K).blowupToBase.toRingCatSheafHom) : X.Modules), ⊤) := by
   let := X.blowupOver K
-  obtain ⟨_, _, _, _, _, hdim⟩ := X.blowupToBase_hypotheses K
+  have hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K)) :=
+    PrestableFamily.atWorstNodalOfRelativeDimensionOne
+  have : IsReduced X := hnodal.isReduced
+  have : Surjective (X.singularLocus K).blowupToBase :=
+    X.surjective_blowupToBase_singularLocus hnodal
+  have : IsFinite (X.singularLocus K).blowupToBase := X.isFinite_blowupToBase_singularLocus hnodal
+  have : IsModification (X.singularLocus K).blowupToBase :=
+    X.isModification_blowupToBase_singularLocus hnodal
+  have : IsSchemeTheoreticallyDominant (X.singularLocus K).blowupToBase := .of_isDominant _
+  have : (X.singularLocus K).blowupToBase.IsOver (Spec (.of K)) := ⟨rfl⟩
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of K))
+  have hdim : topologicalKrullDim X ≤ 1 :=
+    ((familyOfCurves_iff_of_field (X ↘ Spec (.of K))).mp inferInstance).2
   have (n : ℕ) : FiniteDimensional K
       (Cohomology (InvertibleSheaf.trivial (X.singularLocus K).blowup).obj n) :=
     X.finiteDimensional_cohomology_blowup n
@@ -178,8 +173,10 @@ theorem genus_add_card_vertex_dualGraph [IsAlgClosed K] :
   have : GeometricallyReduced (X ↘ Spec (.of K)) :=
     PrestableFamily.atWorstNodalOfRelativeDimensionOne.geometricallyReduced
   rw [X.eulerCharBelow_blowup p, eulerCharBelow_trivial_eq_one_sub_genus_of_surjective K
-    (X.baseRingToGlobalSections_bijective_of_geometricallyReduced_of_geometricallyConnected K).2,
-    Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one] at hχ
+    (X.baseRingToGlobalSections_bijective_of_geometricallyReduced_of_geometricallyConnected K).2]
+    at hχ
+  simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one]
+    at hχ
   zify
   linarith
 
