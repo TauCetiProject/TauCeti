@@ -228,41 +228,6 @@ theorem eq_top_of_vacuum_mem (W : Submodule R (MvPolynomial (ι × (ℕ ⊕ ℕ)
       rw [gammaMode_apply_of_nonpos a (by omega)] at h
       simpa [mul_comm] using h
 
-/-- The beta-zero mode contracts the gamma-zero creation of the same pair on the vacuum. -/
-theorem betaMode_zero_gammaMode_zero_one [DecidableEq ι] (a b : ι) :
-    betaMode a 0 (gammaMode b 0 (1 : MvPolynomial (ι × (ℕ ⊕ ℕ)) R)) =
-      if a = b then 1 else 0 := by
-  rw [gammaMode_apply_of_nonpos b (n := 0) (by omega),
-    betaMode_apply_of_nonneg a (n := 0) (by omega)]
-  rcases eq_or_ne a b with rfl | h
-  · simp
-  · simp [pderiv_X, h, h.symm]
-
-/-- The gamma-one mode contracts the beta-minus-one creation of the same pair with the opposite
-sign. -/
-theorem gammaMode_one_betaMode_neg_one_one [DecidableEq ι] (a b : ι) :
-    gammaMode b 1 (betaMode a (-1) (1 : MvPolynomial (ι × (ℕ ⊕ ℕ)) R)) =
-      if a = b then -1 else 0 := by
-  rw [betaMode_apply_of_neg a (n := -1) (by omega),
-    gammaMode_apply_of_pos b (n := 1) (by omega)]
-  rcases eq_or_ne a b with rfl | h
-  · simp
-  · simp [pderiv_X, h]
-
-/-- Beta-beta contraction vanishes on the first beta creation. -/
-theorem betaMode_zero_betaMode_neg_one_one_eq_zero {R : Type*} [CommSemiring R] (a b : ι) :
-    betaMode a 0 (betaMode b (-1) (1 : MvPolynomial (ι × (ℕ ⊕ ℕ)) R)) = 0 := by
-  rw [betaMode_apply_of_neg b (n := -1) (by omega),
-    betaMode_apply_of_nonneg a (n := 0) (by omega)]
-  simp
-
-/-- Gamma-gamma contraction vanishes on the first gamma creation. -/
-theorem gammaMode_one_gammaMode_zero_one_eq_zero (a b : ι) :
-    gammaMode a 1 (gammaMode b 0 (1 : MvPolynomial (ι × (ℕ ⊕ ℕ)) R)) = 0 := by
-  rw [gammaMode_apply_of_nonpos b (n := 0) (by omega),
-    gammaMode_apply_of_pos a (n := 1) (by omega)]
-  simp
-
 /-- Beta fields are mutually local of order zero. -/
 theorem isLocalOfOrder_betaField (a b : ι) :
     (betaField (R := R) a).IsLocalOfOrder (betaField b) 0 := by
