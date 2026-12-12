@@ -66,24 +66,6 @@ theorem planeCalibrationTest_apply (u v : Fin k → E) (χ : 𝓓(Ω, ℝ)) (x :
     planeCalibrationTest u χ x v = χ x * ⟪ιMulti ℝ k u, ιMulti ℝ k v⟫_ℝ := by
   simp [planeCalibrationTest, TestFunction.postcompCLM_apply, alternatingFormEquiv_apply]
 
-private theorem integral_massMeasure_frameCurrent_mul {θ : E → ℝ} {τ : E → Fin k → E}
-    (hθ : LocallyIntegrableOn θ Ω μHE[k]) (hτ : Measurable τ)
-    (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) (χ : 𝓓(Ω, ℝ)) (F : E → ℝ) :
-    (∫ x : Ω, χ x * F x ∂massMeasure (frameCurrent θ τ : C)) =
-      ∫ x, |θ x| * (χ x * F x) ∂μHE[k] := by
-  rw [massMeasure_frameCurrent hθ hτ hτo]
-  calc
-    _ = ∫ x in (Ω : Set E), χ x * F x ∂(μHE[k].withDensity fun x ↦ ‖θ x‖ₑ) :=
-      integral_subtype_comap Ω.isOpen.measurableSet _
-    _ = ∫ x in (Ω : Set E), |θ x| * (χ x * F x) ∂μHE[k] := by
-      rw [setIntegral_withDensity_eq_setIntegral_toReal_smul₀
-        hθ.aestronglyMeasurable.eNorm (ae_of_all _ fun _ ↦ eNorm_lt_top) _
-        Ω.isOpen.measurableSet]
-      simp only [toReal_eNorm, Real.norm_eq_abs, smul_eq_mul]
-    _ = _ := setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
-      rw [image_eq_zero_of_notMem_tsupport (fun h ↦ hx (χ.tsupport_subset h)),
-        zero_mul, mul_zero]
-
 private theorem integral_mul_sq_projection_sub_frameVarifold {μ : Measure Ω}
     {τ : E → Fin k → E} (hτ : Measurable τ) (hτi : ∀ᵐ x : Ω ∂μ, LinearIndependent ℝ (τ x))
     (u : Fin k → E) (χ : 𝓓(Ω, ℝ)) :
@@ -97,6 +79,7 @@ private theorem integral_mul_sq_projection_sub_frameVarifold {μ : Measure Ω}
   have hf : Continuous f :=
     ((χ.continuous.comp continuous_subtypeVal).comp continuous_fst).mul
       ((continuous_snd.sub continuous_const).norm.pow 2)
+  -- Name the ambient integrand and its subtype pullback so integral_map can match it.
   change (∫ q, f ((Prod.map id Subtype.val : Ω × G → Ω × (E →L[ℝ] E)) q)
     ∂frameVarifold μ τ) = _
   rw [← Euclidean.measurableEmbedding_prodMap_id_subtypeVal.integral_map f,
@@ -122,13 +105,14 @@ theorem IsIntegerRectifiable.integral_mul_sq_projection_sub_le {T : C}
   have heq := integral_mul_sq_projection_sub_frameVarifold hτ
     (hn.mono fun x hx ↦ (hτo x hx).linearIndependent) u χ
   rw [hT.toVarifold_eq_frameVarifold hθm hτ hS hθ hτo hc hTf, heq]
+  -- F abbreviates the projection gap under the integral; there is no equality to rewrite.
   change (∫ x : Ω, χ x * F x ∂massMeasure T) ≤ _
   have hτo' : ∀ x, (θ x : ℝ) ≠ 0 → Orthonormal ℝ (τ x) :=
     fun x hx ↦ hτo x (by exact_mod_cast hx)
-  rw [hTf, integral_massMeasure_frameCurrent_mul hθ hτ hτo' χ F,
-    show (∫ x : Ω, χ x ∂massMeasure (frameCurrent (fun x ↦ (θ x : ℝ)) τ : C)) =
-        ∫ x, |(θ x : ℝ)| * χ x ∂μHE[k] by
-      simpa only [mul_one] using integral_massMeasure_frameCurrent_mul hθ hτ hτo' χ (fun _ ↦ 1)]
+  have hmassχ : (∫ x : Ω, χ x ∂massMeasure (frameCurrent (fun x ↦ (θ x : ℝ)) τ : C)) =
+      ∫ x, |(θ x : ℝ)| * χ x ∂μHE[k] := by
+    simpa only [mul_one] using integral_massMeasure_frameCurrent_mul hθ hτ hτo' χ (fun _ ↦ 1)
+  rw [hTf, integral_massMeasure_frameCurrent_mul hθ hτ hτo' χ F, hmassχ]
   have hiχ : Integrable (fun x ↦ |(θ x : ℝ)| * χ x) μHE[k] :=
     hθ.norm.integrable_smul_right_of_hasCompactSupport χ.continuous.continuousOn
       χ.hasCompactSupport χ.tsupport_subset
@@ -136,8 +120,7 @@ theorem IsIntegerRectifiable.integral_mul_sq_projection_sub_le {T : C}
   rw [frameCurrent_apply hθ hτ hτo', ← integral_sub hiχ hiψ, ← integral_const_mul]
   refine integral_mono_of_nonneg (ae_of_all _ fun x ↦ ?_)
     ((hiχ.sub hiψ).const_mul _) (ae_of_all _ fun x ↦ ?_)
-  · change 0 ≤ |(θ x : ℝ)| * (χ x * F x)
-    exact mul_nonneg (abs_nonneg _) (mul_nonneg (hχ _) (sq_nonneg _))
+  · exact mul_nonneg (abs_nonneg _) (mul_nonneg (hχ _) (sq_nonneg _))
   · simp only [planeCalibrationTest_apply]
     by_cases hz : θ x = 0
     · simp [hz]
@@ -147,6 +130,7 @@ theorem IsIntegerRectifiable.integral_mul_sq_projection_sub_le {T : C}
         abs_real_inner_le_norm (ιMulti ℝ k u) (ιMulti ℝ k (τ x))
     have hf : F x ≤ k * (1 - c ^ 2) :=
       hu.norm_starProjection_span_range_sub_sq_le (hτo x hz)
+    -- Name the exterior overlap c in the pointwise deficit, matching the scalar bound.
     change |(θ x : ℝ)| * (χ x * F x) ≤ 2 * k * (|(θ x : ℝ)| * χ x - θ x * (χ x * c))
     calc
       _ ≤ |(θ x : ℝ)| * (χ x * (k * (1 - c ^ 2))) :=
@@ -192,24 +176,26 @@ private theorem integral_sq_projection_sub_le_weighted {T : C} (hT : IsIntegerRe
       (hχc.isCompact.prod isCompact_univ) ((isClosed_tsupport _).prod isClosed_univ) ?_
     intro q hq
     have hqχ : q.1 ∉ tsupport (fun x : Ω ↦ χ x) := fun h ↦ hq ⟨h, mem_univ _⟩
-    rw [show χ q.1 = 0 from image_eq_zero_of_notMem_tsupport
-      (f := fun x : Ω ↦ χ x) hqχ, zero_mul]
+    exact mul_eq_zero_of_left (image_eq_zero_of_notMem_tsupport hqχ) _
   let : IsFiniteMeasureOnCompacts hT.toVarifold :=
     IsIntegerRectifiable.isFiniteMeasureOnCompacts_toVarifold hT
   let A : Set (Ω × G) := {q | (q.1 : E) ∈ s}
   have hA : MeasurableSet A := hs.preimage (measurable_subtypeVal.comp measurable_fst)
+  -- A and f are local abbreviations for the set and integrand needed by integral_indicator.
   change (∫ q in A, f q ∂hT.toVarifold) ≤ ∫ q, χ q.1 * f q ∂hT.toVarifold
   rw [← integral_indicator hA]
   refine integral_mono_of_nonneg (ae_of_all _ fun q ↦
     indicator_nonneg (fun _ _ ↦ sq_nonneg _) _) (hc.integrable_of_hasCompactSupport hcs) ?_
   refine ae_of_all _ fun q ↦ ?_
   by_cases hq : (q.1 : E) ∈ s
-  · rw [indicator_of_mem (show q ∈ {q : Ω × G | (q.1 : E) ∈ s} from hq)]
+  · rw [indicator_of_mem (s := A) (a := q) hq]
     simpa only [one_mul] using mul_le_mul_of_nonneg_right (hχs _ hq) (sq_nonneg _)
-  · rw [indicator_of_notMem (show q ∉ {q : Ω × G | (q.1 : E) ∈ s} from hq)]
+  · rw [indicator_of_notMem (s := A) (a := q) hq]
     exact mul_nonneg (hχ q.1 hq) (sq_nonneg _)
 
-private theorem tendsto_tilt_of_affinePlaneCurrent {ι : Type*} {l : Filter ι}
+/-- Weak convergence to a multiplicity-one affine plane together with vague mass convergence
+forces the normalized squared projection tilt on each interior ball to vanish. -/
+theorem tendsto_tilt_of_affinePlaneCurrent {ι : Type*} {l : Filter ι}
     {T : ι → C} (hT : ∀ i, IsIntegerRectifiable (T i)) {a : E} {u : Fin k → E}
     (hu : Orthonormal ℝ u) {r : ℝ} (hrΩ : closedBall a r ⊆ Ω)
     (hcurrent : ∀ ω, Tendsto (fun i ↦ T i ω) l (𝓝 (affinePlaneCurrent Ω a u ω)))
@@ -240,7 +226,9 @@ private theorem tendsto_tilt_of_affinePlaneCurrent {ι : Type*} {l : Filter ι}
           ((hT i).integral_mul_sq_projection_sub_le hu χ hχ0)) hdef
   simpa only [mul_zero] using htilt.const_mul ((r ^ k)⁻¹)
 
-private theorem tendsto_massRatio_of_affinePlaneCurrent {ι : Type*} {l : Filter ι}
+/-- Vague mass convergence to a multiplicity-one affine plane forces the normalized mass ratio
+on each positive-radius interior ball centered on that plane to converge to one. -/
+theorem tendsto_massRatio_of_affinePlaneCurrent {ι : Type*} {l : Filter ι}
     {T : ι → C} {a : E} {u : Fin k → E}
     (hu : Orthonormal ℝ u) {r : ℝ} (hr : 0 < r) (hrΩ : closedBall a r ⊆ Ω)
     (hmass : ∀ f : Ω → ℝ, Continuous f → HasCompactSupport f →
@@ -258,11 +246,13 @@ private theorem tendsto_massRatio_of_affinePlaneCurrent {ι : Type*} {l : Filter
   have hmassB : μ B = unitBallVolume k * ENNReal.ofReal r ^ k := by
     rw [massMeasure_affinePlaneCurrent_preimage hu a measurableSet_ball,
       inter_eq_left.mpr (ball_subset_closedBall.trans hrΩ)]
+    -- e names the affine parametrization produced by the preimage formula.
     change volume (e ⁻¹' ball a r) = _
     rw [← he₀, he.preimage_ball, volume_ball_eq_unitBallVolume_mul _ hr, hdim]
   have hsphere : μ ((fun x : Ω ↦ (x : E)) ⁻¹' sphere a r) = 0 := by
     rw [massMeasure_affinePlaneCurrent_preimage hu a isClosed_sphere.measurableSet,
       inter_eq_left.mpr (sphere_subset_closedBall.trans hrΩ)]
+    -- e names the same parametrization, now on the boundary sphere.
     change volume (e ⁻¹' sphere a r) = 0
     rw [← he₀, he.preimage_sphere, Measure.addHaar_sphere_of_ne_zero volume _ hr.ne']
   have hfrontier : μ (frontier B) = 0 :=
@@ -285,8 +275,7 @@ private theorem tendsto_massRatio_of_affinePlaneCurrent {ι : Type*} {l : Filter
       (pow_ne_zero _ hr.ne')
   have := ((ENNReal.tendsto_toReal hfin).comp hc).div_const
     ((unitBallVolume k).toReal * r ^ k) |>.sub_const 1
-  change Tendsto (fun i ↦ ((massMeasure (T i)) B).toReal /
-    ((unitBallVolume k).toReal * r ^ k) - 1) l (𝓝 0)
+  simp only [Measure.real]
   simpa only [Function.comp_def, hmassB, ENNReal.toReal_mul, ENNReal.toReal_pow,
     ENNReal.toReal_ofReal hr.le, div_self hrV, sub_self] using this
 
