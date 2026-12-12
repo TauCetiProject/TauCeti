@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.ModularForms.LFunction
+public import TauCeti.NumberTheory.ModularForms.LFunction.Basic
 public import TauCeti.NumberTheory.ModularForms.Newforms.Conjugate
 import TauCeti.NumberTheory.LSeries.AbstractFuncEq.Conjugate
 import TauCeti.NumberTheory.ModularForms.ResToImagAxis
@@ -34,12 +34,6 @@ open scoped ComplexConjugate MatrixGroups Pointwise
 namespace ModularForm
 
 variable {Γ Γ' : Subgroup (GL (Fin 2) ℝ)} [Γ.IsArithmetic] [Γ'.IsArithmetic] {k : ℤ}
-
-/-- Bundling a modular form preserves its weak functional-equation pair. -/
-@[simp] theorem weakFEPair_modularForm {F : Type*} [FunLike F ℍ ℂ] [ModularFormClass F Γ k]
-    (hk : 0 < k) (f : F) : weakFEPair hk (ModularFormClass.modularForm f) = weakFEPair hk f := by
-  unfold weakFEPair
-  congr 1
 
 private theorem weakFEPair_conj_eqOn (hk : 0 < k) (hJ : Γ' ≤ ConjAct.toConjAct J⁻¹ • Γ)
     (f : ModularForm Γ k) :
@@ -79,14 +73,13 @@ variable {Γ Γ' : Subgroup (GL (Fin 2) ℝ)} [Γ.IsArithmetic] [Γ'.IsArithmeti
 /-- Conjugation of the completed L-function for the native cusp-form argument. -/
 @[simp] theorem Λ_conj (hk : 0 < k) (hJ : Γ' ≤ ConjAct.toConjAct J⁻¹ • Γ) (f : CuspForm Γ k)
     (s : ℂ) : ModularForm.Λ hk (CuspForm.conj hJ f) s = conj (ModularForm.Λ hk f (conj s)) := by
-  simpa only [← coe_conj_toModularForm, ModularForm.Λ, ModularForm.weakFEPair_modularForm] using
+  simpa only [← coe_conj_toModularForm, ModularForm.Λ_modularForm] using
     ModularForm.Λ_conj hk hJ (f : ModularForm Γ k) s
 
 /-- Conjugation of the entire L-function for the native cusp-form argument. -/
 @[simp] theorem L_conj (hk : 0 < k) (hJ : Γ' ≤ ConjAct.toConjAct J⁻¹ • Γ) (f : CuspForm Γ k)
     (s : ℂ) : ModularForm.L hk (CuspForm.conj hJ f) s = conj (ModularForm.L hk f (conj s)) := by
-  simpa only [← coe_conj_toModularForm, ModularForm.L, ModularForm.Λ,
-    ModularForm.weakFEPair_modularForm, ModularFormClass.coe_modularForm] using
+  simpa only [← coe_conj_toModularForm, ModularForm.L_modularForm] using
     ModularForm.L_conj hk hJ (f : ModularForm Γ k) s
 
 end CuspForm
