@@ -385,7 +385,7 @@ variable [ProperSpace F]
 omit [NormedSpace ℝ F] [CompleteSpace F] in
 /-- On a proper space a locally Lipschitz field, seen as a family constant in time, is Lipschitz on
 every closed ball around `0`, uniformly in time. -/
-private theorem exists_lipschitzOnWith_closedBall_of_locallyLipschitz (hV : LocallyLipschitz V)
+theorem exists_lipschitzOnWith_closedBall_of_locallyLipschitz (hV : LocallyLipschitz V)
     (R : ℝ) : ∃ K, ∀ _ : ℝ, LipschitzOnWith K V (closedBall 0 R) :=
   (hV.locallyLipschitzOn.exists_lipschitzOnWith_of_compact (isCompact_closedBall 0 R)).imp
     fun _ hK _ ↦ hK
