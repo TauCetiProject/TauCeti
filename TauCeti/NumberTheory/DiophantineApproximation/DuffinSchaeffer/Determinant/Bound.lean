@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ReducedFraction.Determinant
 public import TauCeti.NumberTheory.DiophantineApproximation.DuffinSchaeffer.Overlap
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 
 /-!
 # A sieved determinant-count upper bound for reduced rational overlaps
@@ -29,6 +30,26 @@ open MeasureTheory Set
 open scoped ENNReal
 
 namespace TauCeti.DuffinSchaeffer
+
+private theorem det_le_floor {q r : ℕ} (hq : 0 < q) {p : ℕ × ℕ} {D : ℝ}
+    (h : |(p.1 : ℝ) * r - p.2 * q| ≤ D) :
+    ((p.1 : ℤ) * r - p.2 * q).natAbs ≤ q.gcd r * ⌊D / q.gcd r⌋₊ := by
+  have hg := Nat.gcd_pos_of_pos_left r hq
+  let z := ((p.1 : ℤ) * r - p.2 * q).natAbs
+  have hz : (z : ℝ) ≤ D := by simpa [z, Nat.cast_natAbs] using h
+  have hd : q.gcd r ∣ z := by
+    apply Int.natCast_dvd_natCast.mp
+    rw [Int.natCast_natAbs, dvd_abs]
+    exact dvd_sub (dvd_mul_of_dvd_right (by exact_mod_cast Nat.gcd_dvd_right q r) _)
+      (dvd_mul_of_dvd_right (by exact_mod_cast Nat.gcd_dvd_left q r) _)
+  obtain ⟨i, hi⟩ := hd
+  change z ≤ _
+  rw [hi]
+  apply Nat.mul_le_mul_left
+  apply Nat.le_floor
+  rw [le_div_iff₀ (by exact_mod_cast hg : (0 : ℝ) < q.gcd r), mul_comm]
+  rw [hi, Nat.cast_mul] at hz
+  exact hz
 
 /-- For distinct q and r, let g = gcd(q, r) and D = r ψ(q) + q ψ(r). The overlap volume
 is at most 2g times the number of positive integers at most D/g coprime to (q/g)(r/g),
@@ -62,10 +83,9 @@ theorem volume_inter_dsSet_le_coprime_det_count {q r : ℕ} (hne : q ≠ r)
     · intro p hp he
       obtain ⟨ha, hb, _⟩ := (Finset.mem_filter.mp hp).2
       have hh := Nat.gcd_le_abs_mul_sub_mul_of_coprime ha hb hne
-      have hr0 : (p.1 : ℝ) * r - p.2 * q = 0 := by exact_mod_cast he
-      rw [hr0, abs_zero] at hh
+      rw [he, abs_zero] at hh
       exact (not_le_of_gt (by exact_mod_cast Nat.gcd_pos_of_pos_left r hq)) hh
-    · exact fun p hp ↦ (Finset.mem_filter.mp hp).2.2.2
+    · exact fun p hp ↦ det_le_floor hq (Finset.mem_filter.mp hp).2.2.2
   have hcover : dsSet ψ q ∩ dsSet ψ r ⊆ ⋃ p ∈ pairs, B p := by
     rintro x ⟨hxq, hxr⟩
     obtain ⟨_, a, ha₁, haq, ha, hax⟩ := mem_dsSet.mp hxq
@@ -86,8 +106,9 @@ theorem volume_inter_dsSet_le_coprime_det_count {q r : ℕ} (hne : q ≠ r)
     _ ≤ ∑ p ∈ pairs, volume (B p) := measure_biUnion_finset_le _ _
     _ ≤ ∑ _p ∈ pairs, ENNReal.ofReal (2 * min (ψ q / q) (ψ r / r)) :=
       Finset.sum_le_sum fun p _ ↦ hvol p
-    _ ≤ _ := by simpa [nsmul_eq_mul] using mul_le_mul_left (by exact_mod_cast hc :
-      (pairs.card : ℝ≥0∞) ≤ (q.gcd r * (2 * levels.card) : ℕ)) _
+    _ ≤ _ := by
+      rw [Finset.sum_const, nsmul_eq_mul]
+      gcongr
 
 /-- For distinct q and r, the overlap volume is at most 2g ⌊D/g⌋₊ times twice the smaller
 radius, where g = gcd(q, r) and D = r ψ(q) + q ψ(r). -/

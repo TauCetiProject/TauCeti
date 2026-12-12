@@ -15,7 +15,7 @@ import TauCeti.RingTheory.LocalRing.Basic
 # Clearing multinomial denominators in a local ring
 
 In a local ring where the prime `p` is not a unit, every integer prime to `p` is a unit.
-Consequently one common power of `p` clears the multinomial denominators in all degrees below
+Consequently one common power of `p` clears the multinomial denominators in all degrees at most
 `p ^ f`. This enables the use of integral diagonal weights in polynomial pairings.
 
 The denominator bound is used in `New.Average.exists_isAdjointWeight` in
@@ -36,5 +36,14 @@ theorem exists_multinomial_mul_eq_prime_pow {R ι : Type*} [Ring R] [IsLocalRing
     ∃ c : R, (Nat.multinomial s a : R) * c = (p : R) ^ e :=
   hp.exists_natCast_mul_eq_prime_pow hpR (Nat.multinomial_pos s a).ne'
     ((s.factorization_multinomial_le_mul_log a p).trans he)
+
+/-- A single power `p ^ e` clears every multinomial on `s` whose parts sum to at most `p ^ f`,
+provided `e` is at least `(s.card - 1) * f`. The prime `p` must be a nonunit in the local ring. -/
+theorem exists_multinomial_mul_eq_prime_pow_of_sum_le {R ι : Type*} [Ring R] [IsLocalRing R]
+    {p e f : ℕ} (hp : p.Prime) (hpR : ¬ IsUnit (p : R)) (s : Finset ι) (a : ι → ℕ)
+    (ha : ∑ i ∈ s, a i ≤ p ^ f) (he : (s.card - 1) * f ≤ e) :
+    ∃ c : R, (Nat.multinomial s a : R) * c = (p : R) ^ e := by
+  have hlog := (Nat.log_mono_right ha).trans_eq (Nat.log_pow hp.one_lt f)
+  exact hp.exists_multinomial_mul_eq_prime_pow hpR s a ((Nat.mul_le_mul_left _ hlog).trans he)
 
 end Nat.Prime

@@ -10,6 +10,10 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
 # A positive Duffin–Schaeffer overlap below the single-maximum threshold
+
+With denominators 2 and 3 and constant width 3/10, the intersection is
+`[7/20,13/30] ∪ [17/30,13/20]`, of length `1/6`. The larger scaled radius is
+`9/10 < gcd(2,3)`, so removing the factor two from the disjointness criterion fails.
 -/
 
 public section
@@ -28,18 +32,18 @@ private theorem two_three_inter :
     rw [abs_le] at hax hbx
     interval_cases a <;> interval_cases b <;> norm_num at *
     all_goals first | (left; constructor <;> linarith) | (right; constructor <;> linarith)
-  · rintro (h | h)
-    · obtain ⟨hl, hu⟩ := h
-      constructor
-      · refine ⟨⟨by linarith, by linarith⟩, 1, by decide, by decide, by decide, ?_⟩
+  · have window (a q : ℕ) (ha : 1 ≤ a) (haq : a ≤ q) (hc : a.Coprime q)
+        (hx : x ∈ Icc 0 1) (hw : |x - (a : ℝ) / q| ≤ 3 / 10 / q) :
+        x ∈ dsSet (fun _ ↦ 3 / 10) q := mem_dsSet.mpr ⟨hx, a, ha, haq, hc, hw⟩
+    intro h
+    have hx : x ∈ Icc 0 1 := by
+      rcases h with ⟨hl, hu⟩ | ⟨hl, hu⟩ <;> constructor <;> linarith
+    refine ⟨mem_dsSet.mp (window 1 2 (by decide) (by decide) (by decide) hx ?_), ?_⟩
+    · rcases h with ⟨hl, hu⟩ | ⟨hl, hu⟩ <;> rw [abs_le] <;> norm_num <;> constructor <;> linarith
+    · rcases h with ⟨hl, hu⟩ | ⟨hl, hu⟩
+      · refine mem_dsSet.mp (window 1 3 (by decide) (by decide) (by decide) hx ?_)
         rw [abs_le]; norm_num; constructor <;> linarith
-      · refine ⟨⟨by linarith, by linarith⟩, 1, by decide, by decide, by decide, ?_⟩
-        rw [abs_le]; norm_num; constructor <;> linarith
-    · obtain ⟨hl, hu⟩ := h
-      constructor
-      · refine ⟨⟨by linarith, by linarith⟩, 1, by decide, by decide, by decide, ?_⟩
-        rw [abs_le]; norm_num; constructor <;> linarith
-      · refine ⟨⟨by linarith, by linarith⟩, 2, by decide, by decide, by decide, ?_⟩
+      · refine mem_dsSet.mp (window 2 3 (by decide) (by decide) (by decide) hx ?_)
         rw [abs_le]; norm_num; constructor <;> linarith
 
 /-- The overlap at denominators two and three has length one sixth although the

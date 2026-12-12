@@ -11,7 +11,6 @@ public import Mathlib.Data.Int.Interval
 public import Mathlib.Order.Interval.Finset.Nat
 public import Mathlib.Algebra.Ring.Divisibility.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
-public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -39,7 +38,7 @@ public section
 /-- Distinct reduced denominators force the absolute determinant of their
 numerators and denominators to be at least the gcd of their denominators. -/
 theorem Nat.gcd_le_abs_mul_sub_mul_of_coprime {a b q r : ℕ} (ha : a.Coprime q) (hb : b.Coprime r)
-    (hne : q ≠ r) : (q.gcd r : ℝ) ≤ |(a : ℝ) * r - b * q| := by
+    (hne : q ≠ r) : (q.gcd r : ℤ) ≤ |(a : ℤ) * r - b * q| := by
   have hn : a * r ≠ b * q := by
     intro he
     apply hne
@@ -58,9 +57,8 @@ theorem Nat.gcd_le_abs_mul_sub_mul_of_coprime {a b q r : ℕ} (ha : a.Coprime q)
   have habs : q.gcd r ∣ d.natAbs :=
     ⟨z.natAbs, by simpa only [Int.natAbs_mul, Int.natAbs_natCast] using congrArg Int.natAbs hz⟩
   have hbound := Nat.le_of_dvd (Nat.pos_of_ne_zero (Int.natAbs_ne_zero.mpr hd)) habs
-  calc
-    (q.gcd r : ℝ) ≤ (d.natAbs : ℝ) := by exact_mod_cast hbound
-    _ = _ := by simp [Nat.cast_natAbs, Int.cast_abs, d]
+  simpa only [Int.natCast_natAbs] using (show (q.gcd r : ℤ) ≤ (d.natAbs : ℤ) by
+    exact_mod_cast hbound)
 
 /-- A normalized determinant of two reduced fractions is coprime to both stripped
 denominators; prime factors from their product cannot occur in its absolute value. -/
@@ -77,12 +75,12 @@ theorem Nat.coprime_normalized_det {a b q r : ℕ} (hg : 0 < q.gcd r)
   have h₁ := (Nat.isCoprime_iff_coprime.mpr (hau.mul_left huv.symm)).add_mul_right_left (-(b : ℤ))
   have h₂ := (Nat.isCoprime_iff_coprime.mpr (hbv.mul_left huv)).neg_left.add_mul_right_left (a : ℤ)
   have A : IsCoprime ((a : ℤ) * v - b * u) (u : ℤ) := by
-    simpa [sub_eq_add_neg, neg_mul] using h₁
+    convert h₁ using 2; push_cast; ring
   have B : IsCoprime ((a : ℤ) * v - b * u) (v : ℤ) := by
-    simpa [sub_eq_add_neg, add_comm] using h₂
+    convert h₂ using 2; push_cast; ring
   have H := Int.isCoprime_iff_gcd_eq_one.mp (A.mul_right B)
   apply Nat.coprime_iff_gcd_eq_one.mpr
-  simpa only [Int.gcd, Int.natAbs_mul, Int.natAbs_natCast] using H
+  simpa only [Int.gcd_def, Int.natAbs_mul, Int.natAbs_natCast] using H
 
 /-- For a fixed signed determinant and first numerator in `[1, q]`, there are at most
 `q.gcd r` pairs. The second numerator is unrestricted. -/
@@ -129,22 +127,21 @@ theorem Nat.card_le_gcd_of_det_constant {q r : ℕ}
       have h' : (p.2 : ℤ) * q = z.2 * q := by linarith
       exact mul_right_cancel₀ (by exact_mod_cast hq.ne') h')
 
-/-- If all determinants are nonzero and bounded in magnitude by `D`, count their possible
-normalized magnitudes satisfying `P`. Each magnitude has two signs and each signed level has
-at most `q.gcd r` pairs with first numerator in `[1, q]`. -/
+/-- If every pair in `s` has first numerator in `[1,q]`, nonzero absolute determinant at
+most `gcd(q,r) * k`, and normalized magnitude satisfying `P`, then `s.card` is at most
+`2 * gcd(q,r)` times the number of integers in `[1,k]` satisfying `P`. -/
 theorem Nat.card_le_gcd_mul_card_filter_of_abs_det_le {q r : ℕ} (s : Finset (ℕ × ℕ))
     (P : ℕ → Prop) [DecidablePred P]
     (hP : ∀ p ∈ s, P (((p.1 : ℤ) * (r / q.gcd r : ℕ) - p.2 * (q / q.gcd r : ℕ)).natAbs))
-    (ha : ∀ p ∈ s, 1 ≤ p.1 ∧ p.1 ≤ q) {D : ℝ}
+    (ha : ∀ p ∈ s, 1 ≤ p.1 ∧ p.1 ≤ q) {k : ℕ}
     (hn : ∀ p ∈ s, (p.1 : ℤ) * r - p.2 * q ≠ 0)
-    (hbound : ∀ p ∈ s, |(p.1 : ℝ) * r - p.2 * q| ≤ D) :
-    s.card ≤ q.gcd r * (2 * ((Finset.Icc 1 ⌊D / q.gcd r⌋₊).filter P).card) := by
+    (hbound : ∀ p ∈ s, ((p.1 : ℤ) * r - p.2 * q).natAbs ≤ q.gcd r * k) :
+    s.card ≤ q.gcd r * (2 * ((Finset.Icc 1 k).filter P).card) := by
   obtain rfl | hq := Nat.eq_zero_or_pos q
   · have hs : s = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun p hp ↦ by
       have := ha p hp; omega
     simp [hs]
   let g := q.gcd r
-  let k := ⌊D / g⌋₊
   let f := fun p : ℕ × ℕ ↦ (p.1 : ℤ) * (r / g : ℕ) - p.2 * (q / g : ℕ)
   let L := (Finset.Icc 1 k).filter P
   let t := (L.image (fun i : ℕ ↦ (i : ℤ))) ∪ (L.image (fun i : ℕ ↦ -(i : ℤ)))
@@ -163,15 +160,10 @@ theorem Nat.card_le_gcd_mul_card_filter_of_abs_det_le {q r : ℕ} (s : Finset (�
     (Nat.mul_le_mul_left _ hc)
   · intro p hp
     have hf : f p ≠ 0 := fun h ↦ hn p hp (by simpa [h] using (H p).symm)
-    have hreal : (f p : ℝ) * g = (p.1 : ℝ) * r - p.2 * q := by
-      simpa using congrArg (Int.cast : ℤ → ℝ) (H p)
-    have hmag : ((f p).natAbs : ℝ) ≤ D / g := by
-      apply (le_div_iff₀ (by exact_mod_cast hg : (0 : ℝ) < g)).mpr
+    have hh : (f p).natAbs ≤ k := by
       have hb := hbound p hp
-      rw [← hreal, abs_mul, abs_of_nonneg (Nat.cast_nonneg g : (0 : ℝ) ≤ g)] at hb
-      simpa only [Nat.cast_natAbs, Int.cast_abs] using hb
-    have hD := (abs_nonneg _).trans (hbound p hp)
-    have hh : (f p).natAbs ≤ k := (Nat.le_floor_iff (div_nonneg hD (by positivity))).mpr hmag
+      rw [← H p, Int.natAbs_mul, Int.natAbs_natCast, mul_comm] at hb
+      exact Nat.le_of_mul_le_mul_left hb hg
     have hx : (f p).natAbs ∈ L := Finset.mem_filter.mpr
       ⟨Finset.mem_Icc.mpr ⟨Nat.one_le_iff_ne_zero.mpr (Int.natAbs_ne_zero.mpr hf), hh⟩, hP p hp⟩
     obtain h | h := Int.natAbs_eq (f p)
@@ -185,11 +177,11 @@ theorem Nat.card_le_gcd_mul_card_filter_of_abs_det_le {q r : ℕ} (s : Finset (�
       exact (H p).symm.trans ((congrArg (· * (g : ℤ)) hh).trans (H z))
 
 /-- Count numerator pairs with first numerator in `[1, q]` and nonzero absolute determinant
-at most `D`, allowing all normalized magnitudes up to `⌊D / q.gcd r⌋₊`. -/
+at most `q.gcd r * k`, allowing every normalized magnitude up to `k`. -/
 theorem Nat.card_le_gcd_mul_of_abs_det_le {q r : ℕ} (s : Finset (ℕ × ℕ))
-    (ha : ∀ p ∈ s, 1 ≤ p.1 ∧ p.1 ≤ q) {D : ℝ}
+    (ha : ∀ p ∈ s, 1 ≤ p.1 ∧ p.1 ≤ q) {k : ℕ}
     (hn : ∀ p ∈ s, (p.1 : ℤ) * r - p.2 * q ≠ 0)
-    (hbound : ∀ p ∈ s, |(p.1 : ℝ) * r - p.2 * q| ≤ D) :
-    s.card ≤ q.gcd r * (2 * ⌊D / q.gcd r⌋₊) := by
+    (hbound : ∀ p ∈ s, ((p.1 : ℤ) * r - p.2 * q).natAbs ≤ q.gcd r * k) :
+    s.card ≤ q.gcd r * (2 * k) := by
   simpa using Nat.card_le_gcd_mul_card_filter_of_abs_det_le s (fun _ ↦ True)
     (fun _ _ ↦ trivial) ha hn hbound

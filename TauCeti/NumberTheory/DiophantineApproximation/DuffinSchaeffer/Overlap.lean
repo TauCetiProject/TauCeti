@@ -80,6 +80,14 @@ theorem isClosed_dsSet (ψ : ℕ → ℝ) (q : ℕ) : IsClosed (dsSet ψ q) := b
   rw [dsSet_eq_inter_iUnion_Icc]
   exact isClosed_Icc.inter (Finset.finite_toSet _ |>.isClosed_biUnion fun _ _ ↦ isClosed_Icc)
 
+/-- The window for a fixed denominator is measurable. -/
+@[measurability] theorem measurableSet_dsSet (ψ : ℕ → ℝ) (q : ℕ) :
+    MeasurableSet (dsSet ψ q) := (isClosed_dsSet ψ q).measurableSet
+
+private theorem gcd_le_abs_det_real {a b q r : ℕ} (ha : a.Coprime q) (hb : b.Coprime r)
+    (hne : q ≠ r) : (q.gcd r : ℝ) ≤ |(a : ℝ) * r - b * q| := by
+  exact_mod_cast Nat.gcd_le_abs_mul_sub_mul_of_coprime ha hb hne
+
 /-- A point common to two rational windows bounds the absolute determinant. -/
 theorem abs_det_le_scaled_radii {a b q r : ℕ} (hq : (0 : ℝ) < q) (hr : (0 : ℝ) < r) {x u v : ℝ}
     (hax : |x - (a : ℝ) / q| ≤ u / q) (hbx : |x - (b : ℝ) / r| ≤ v / r) :
@@ -99,7 +107,7 @@ theorem gcd_le_add_of_mem_inter {ψ : ℕ → ℝ} {x : ℝ} {q r : ℕ} (hne : 
     (hx : x ∈ dsSet ψ q ∩ dsSet ψ r) : (q.gcd r : ℝ) ≤ r * ψ q + q * ψ r := by
   simp only [Set.mem_inter_iff, mem_dsSet] at hx
   obtain ⟨⟨_, a, ha₁, haq, ha, hax⟩, ⟨_, b, hb₁, hbr, hb, hbx⟩⟩ := hx
-  apply (Nat.gcd_le_abs_mul_sub_mul_of_coprime ha hb hne).trans
+  apply (gcd_le_abs_det_real ha hb hne).trans
   exact abs_det_le_scaled_radii (by exact_mod_cast (by omega : 0 < q))
     (by exact_mod_cast (by omega : 0 < r)) hax hbx
 
@@ -115,8 +123,7 @@ theorem disjoint_dsSet_of_two_mul_max_lt_gcd {ψ : ℕ → ℝ} {q r : ℕ} (hne
   linarith
 
 /-- For distinct denominators whose scaled radii sum to at most their gcd, the overlap
-has zero mass for every measure with null singletons. At equality every common point
-is an endpoint of a denominator-q interval. -/
+has zero mass for every measure with null singletons. -/
 theorem measure_inter_dsSet_eq_zero_of_add_le_gcd (μ : Measure ℝ) [NullSingletonClass μ]
     {ψ : ℕ → ℝ} {q r : ℕ} (hne : q ≠ r) (h : r * ψ q + q * ψ r ≤ (q.gcd r : ℝ)) :
     μ (dsSet ψ q ∩ dsSet ψ r) = 0 := by
@@ -133,7 +140,7 @@ theorem measure_inter_dsSet_eq_zero_of_add_le_gcd (μ : Measure ℝ) [NullSingle
   -- Use the actual distance as the first radius. The gcd bound then forces equality
   -- with the prescribed radius, so the common point lies at a window endpoint.
   have ht : |x - (a : ℝ) / q| ≤ q * |x - c a| / q := by simp [c, hq.ne']
-  have H := (h.trans (Nat.gcd_le_abs_mul_sub_mul_of_coprime ha hb hne)).trans
+  have H := (h.trans (gcd_le_abs_det_real ha hb hne)).trans
     (abs_det_le_scaled_radii hq hr ht hbx)
   have he : |x - c a| = ψ q / q := le_antisymm hax ((div_le_iff₀ hq).mpr (by
     have := (mul_le_mul_iff_right₀ hr).mp (le_of_add_le_add_right H)
