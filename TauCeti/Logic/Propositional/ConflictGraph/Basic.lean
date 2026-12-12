@@ -37,7 +37,7 @@ abbrev conflictGraph (V : Type*) : SimpleGraph (Clause V × Literal V) :=
   literalConflictGraph Prod.fst Prod.snd
 
 /-- An independent set of pairs whose clauses belong to `F` has at most `F.card` elements. -/
-theorem card_le_card_of_isIndepSet {F : CNF V} {s : Finset (Clause V × Literal V)}
+theorem card_le_card_of_isIndepSet_conflictGraph {F : CNF V} {s : Finset (Clause V × Literal V)}
     (hF : Set.MapsTo Prod.fst (s : Set (Clause V × Literal V)) F)
     (hs : (conflictGraph V).IsIndepSet (s : Set _)) :
     s.card ≤ F.card :=
@@ -45,7 +45,7 @@ theorem card_le_card_of_isIndepSet {F : CNF V} {s : Finset (Clause V × Literal 
 
 /-- Projecting an independent set of `F.card` pairs with clauses in `F` onto their clauses
 gives a bijection with `F`. -/
-theorem bijOn_fst_of_isNIndepSet {F : CNF V} {s : Finset (Clause V × Literal V)}
+theorem bijOn_fst_of_isNIndepSet_conflictGraph {F : CNF V} {s : Finset (Clause V × Literal V)}
     (hF : Set.MapsTo Prod.fst (s : Set (Clause V × Literal V)) F)
     (hs : (conflictGraph V).IsNIndepSet F.card s) :
     Set.BijOn Prod.fst (s : Set (Clause V × Literal V)) F := by
@@ -71,7 +71,7 @@ theorem satisfiable_iff_exists_isNIndepSet (F : CNF V) :
         htags.injOn_range (Set.forall_mem_range.mpr htrue)
   · rintro ⟨s, hsub, hs⟩
     have hmem (p) (hp : p ∈ s) := CNF.mem_occurrences.mp (hsub hp)
-    have hbij := bijOn_fst_of_isNIndepSet (F := F) (fun p hp ↦ (hmem p hp).1) hs
+    have hbij := bijOn_fst_of_isNIndepSet_conflictGraph (F := F) (fun p hp ↦ (hmem p hp).1) hs
     obtain ⟨τ, hτ⟩ := exists_assignment_of_isIndepSet_literalConflictGraph hs.isIndepSet
     refine ⟨τ, models_iff.mpr fun C hC ↦ ?_⟩
     obtain ⟨p, hp, rfl⟩ := hbij.surjOn hC
