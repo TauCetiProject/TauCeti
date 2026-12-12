@@ -52,24 +52,21 @@ noncomputable def levelFormsLinearIsometryEquivPiLp :
   -- The core converts back to the pairing pulled back along `levelFormsEquivL2`.
   exact (ρ.levelFormsEquivL2 Γ c hc).isometryOfInner fun _ _ ↦ rfl
 
+/-- Forgetting the isometry recovers the linear equivalence given by evaluation. -/
+@[simp] theorem levelFormsLinearIsometryEquivPiLp_toLinearEquiv :
+    letI := (ρ.levelFormsInnerProductCore Γ c hc).toNormedAddCommGroup
+    (ρ.levelFormsLinearIsometryEquivPiLp Γ c hc).toLinearEquiv = ρ.levelFormsEquivL2 Γ c hc := by
+  let := (ρ.levelFormsInnerProductCore Γ c hc).toNormedAddCommGroup
+  let := InnerProductSpace.ofCore (ρ.levelFormsInnerProductCore Γ c hc).toCore
+  rw [levelFormsLinearIsometryEquivPiLp, LinearEquiv.isometryOfInner_toLinearEquiv]
+
 /-- The `q`th coordinate of the isometric model is the value at the chosen representative. -/
 @[simp] theorem coe_levelFormsLinearIsometryEquivPiLp_apply (f : ρ.levelForms Γ)
     (q : DoubleCoset.Quotient (Γ : Set G) J) :
     letI := (ρ.levelFormsInnerProductCore Γ c hc).toNormedAddCommGroup
     ((ρ.levelFormsLinearIsometryEquivPiLp Γ c hc f).ofLp q : M) = (f : G → M) (c q) := by
-  simp only [levelFormsLinearIsometryEquivPiLp, LinearEquiv.coe_isometryOfInner,
-    coe_levelFormsEquivL2_apply]
-
-/-- The level form reconstructed from an `ℓ²` tuple `z` takes the value `ρ (op u) (z.ofLp q)`
-at `γ * c q * u` for `γ ∈ Γ` and `u ∈ J`. -/
-theorem levelFormsLinearIsometryEquivPiLp_symm_apply
-    (z : ρ.levelFormsL2 Γ c) (q : DoubleCoset.Quotient (Γ : Set G) J)
-    {γ : G} (hγ : γ ∈ Γ) (u : J) :
-    letI := (ρ.levelFormsInnerProductCore Γ c hc).toNormedAddCommGroup
-    ((ρ.levelFormsLinearIsometryEquivPiLp Γ c hc).symm z : G → M) (γ * c q * u) =
-      ρ (op u) (z.ofLp q) := by
-  simpa only [levelFormsLinearIsometryEquivPiLp, ← LinearIsometryEquiv.coe_symm_toLinearEquiv,
-    LinearEquiv.isometryOfInner_toLinearEquiv] using ρ.levelFormsEquivL2_symm_apply Γ c hc z q hγ u
+  simp only [← LinearIsometryEquiv.coe_toLinearEquiv,
+    levelFormsLinearIsometryEquivPiLp_toLinearEquiv, coe_levelFormsEquivL2_apply]
 
 /-- The level form reconstructed from an `ℓ²` tuple takes the prescribed value at each chosen
 representative. -/
@@ -77,7 +74,8 @@ representative. -/
     (z : ρ.levelFormsL2 Γ c) (q : DoubleCoset.Quotient (Γ : Set G) J) :
     letI := (ρ.levelFormsInnerProductCore Γ c hc).toNormedAddCommGroup
     ((ρ.levelFormsLinearIsometryEquivPiLp Γ c hc).symm z : G → M) (c q) = (z.ofLp q : M) := by
-  simpa using ρ.levelFormsLinearIsometryEquivPiLp_symm_apply Γ c hc z q Γ.one_mem 1
+  let := (ρ.levelFormsInnerProductCore Γ c hc).toNormedAddCommGroup
+  rw [← ρ.coe_levelFormsLinearIsometryEquivPiLp_apply Γ c hc, LinearIsometryEquiv.apply_symm_apply]
 
 /-- The inner product on level forms is the unweighted sum of the coefficient inner products. -/
 @[simp] theorem inner_levelFormsInnerProductCore (f g : ρ.levelForms Γ) :
@@ -87,8 +85,8 @@ representative. -/
   let := (ρ.levelFormsInnerProductCore Γ c hc).toNormedAddCommGroup
   let := InnerProductSpace.ofCore (ρ.levelFormsInnerProductCore Γ c hc).toCore
   rw [← (ρ.levelFormsLinearIsometryEquivPiLp Γ c hc).inner_map_map f g]
-  simp only [levelFormsLinearIsometryEquivPiLp, LinearEquiv.coe_isometryOfInner,
-    inner_levelFormsEquivL2]
+  simp only [← LinearIsometryEquiv.coe_toLinearEquiv,
+    levelFormsLinearIsometryEquivPiLp_toLinearEquiv, inner_levelFormsEquivL2]
 
 /-- At a free level with unitary coefficient action, the unweighted inner product is the
 representative-independent class sum of the pointwise inner products. -/
