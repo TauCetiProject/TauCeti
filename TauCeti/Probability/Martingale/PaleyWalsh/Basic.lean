@@ -96,6 +96,29 @@ def bitPrefix (r : ℕ → Ω → Bool) (n : ℕ) (ω : Ω) : Fin n → Bool := 
 theorem bitPrefix_apply (r : ℕ → Ω → Bool) (n : ℕ) (ω : Ω) (i : Fin n) :
     bitPrefix r n ω i = r i ω := (rfl)
 
+/-- Read the bits of a finite word, extending it by false bits. -/
+def finiteWordBits (n k : ℕ) (w : Fin n → Bool) : Bool :=
+  if h : k < n then w ⟨k, h⟩ else false
+
+/-- A finite word's bit within its length. -/
+@[simp]
+theorem finiteWordBits_apply {n k : ℕ} (h : k < n) (w : Fin n → Bool) :
+    finiteWordBits n k w = w ⟨k, h⟩ := by
+  simp [finiteWordBits, h]
+
+/-- Bits after the end of the word are false. -/
+@[simp]
+theorem finiteWordBits_of_le {n k : ℕ} (h : n ≤ k) (w : Fin n → Bool) :
+    finiteWordBits n k w = false := by
+  simp [finiteWordBits, Nat.not_lt.mpr h]
+
+/-- The first `n` bits recover the sampled word. -/
+@[simp]
+theorem bitPrefix_finiteWordBits (n : ℕ) (w : Fin n → Bool) :
+    bitPrefix (finiteWordBits n) n w = w := by
+  ext i
+  simp [bitPrefix_apply, i.isLt]
+
 /-- The atom of a word `e` of length `n`: the points whose bits `r i`, `i < n`, are `e i`. -/
 theorem bitPrefix_preimage_singleton (r : ℕ → Ω → Bool) (n : ℕ) (e : Fin n → Bool) :
     bitPrefix r n ⁻¹' {e} = {ω | ∀ i : Fin n, r i ω = e i} := by
