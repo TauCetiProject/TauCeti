@@ -460,13 +460,17 @@ private theorem offDiag_sub_offDiag {x y y' : V} (hy : 2 * dist y y' < dist x y'
     linarith [dist_nonneg (x := x) (y := y')]
   rw [offDiag_of_ne hxy, offDiag_of_ne hxy']
 
-/-- The smoothness estimate in the second variable, in the form taken by Hörmander's condition. -/
+/-- The smoothness estimate in the second and in the first variable, in the form taken by
+Hörmander's condition. -/
 private theorem norm_sub_le_mul_rpow (h : HasStandardKernel T K C δ) {x y y' : V}
     (hy : 2 * dist y y' < dist x y') :
-    ‖K x y - K x y'‖ ≤ C * (dist y y' ^ δ * dist x y' ^ (-(Module.finrank ℝ V + δ))) := by
-  rw [norm_sub_rev, Real.rpow_neg dist_nonneg, ← mul_assoc, ← div_eq_mul_inv, dist_comm y y']
-  exact (le_add_of_nonneg_right (norm_nonneg _)).trans
-    (h.norm_sub_add_norm_sub_le x y' y (by rwa [dist_comm y' y]))
+    ‖K x y - K x y'‖ ≤ C * (dist y y' ^ δ * dist x y' ^ (-(Module.finrank ℝ V + δ))) ∧
+      ‖K y x - K y' x‖ ≤ C * (dist y y' ^ δ * dist x y' ^ (-(Module.finrank ℝ V + δ))) := by
+  have hle := h.norm_sub_add_norm_sub_le x y' y (by rwa [dist_comm y' y])
+  rw [Real.rpow_neg dist_nonneg, ← mul_assoc, ← div_eq_mul_inv, dist_comm y y', norm_sub_rev,
+    norm_sub_rev (K y x)]
+  exact ⟨(le_add_of_nonneg_right (norm_nonneg _)).trans hle,
+    (le_add_of_nonneg_left (norm_nonneg _)).trans hle⟩
 
 /-- **Hörmander's condition.** A standard kernel satisfies Hörmander's integral condition, with a
 bound depending only on `C`, `δ` and `V`. -/
@@ -476,7 +480,7 @@ theorem setLIntegral_enorm_sub_le (h : HasStandardKernel T K C δ) (y y' : V) :
         ENNReal.ofReal (2 ^ (Module.finrank ℝ V : ℝ) / (2 ^ δ - 1)) :=
   setLIntegral_enorm_sub_le_of_norm_sub_le_mul_rpow
     (fun r hr ↦ by rw [Measure.addHaar_closedBall _ _ hr.le, Real.rpow_natCast, mul_comm])
-    h.exponent_pos fun _ hx ↦ h.norm_sub_le_mul_rpow hx
+    h.exponent_pos fun _ hx ↦ (h.norm_sub_le_mul_rpow hx).1
 
 /-- **Hörmander's condition in the first variable.** A standard kernel satisfies Hörmander's
 integral condition in its first variable, `∫_{dist y x' > 2 dist x x'} ‖K x y - K x' y‖ dy ≤ B`,
@@ -487,10 +491,7 @@ theorem setLIntegral_enorm_sub_left_le (h : HasStandardKernel T K C δ) (x x' : 
         ENNReal.ofReal (2 ^ (Module.finrank ℝ V : ℝ) / (2 ^ δ - 1)) :=
   setLIntegral_enorm_sub_le_of_norm_sub_le_mul_rpow (K := fun y x ↦ K x y)
     (fun r hr ↦ by rw [Measure.addHaar_closedBall _ _ hr.le, Real.rpow_natCast, mul_comm])
-    h.exponent_pos fun y hy ↦ by
-      rw [norm_sub_rev, Real.rpow_neg dist_nonneg, ← mul_assoc, ← div_eq_mul_inv, dist_comm x x']
-      exact (le_add_of_nonneg_left (norm_nonneg _)).trans
-        (h.norm_sub_add_norm_sub_le y x' x (by rwa [dist_comm x' x]))
+    h.exponent_pos fun _ hy ↦ (h.norm_sub_le_mul_rpow hy).2
 
 variable (V C δ) in
 /-- The bound in Hörmander's condition (`TauCeti.HasStandardKernel.setLIntegral_enorm_sub_le`) is
@@ -728,7 +729,7 @@ private theorem commutator_hyps (h : HasStandardKernel T K C δ) :
   -- The first-variable estimate is the second-variable one for the kernel of the adjoint.
   ⟨fun x ↦ h.stronglyMeasurable_opKernel.of_uncurry_left.aestronglyMeasurable,
     h.norm_opKernel_le, fun x x' y hy ↦ (norm_opKernel_sub_left_le hy).trans <| by
-      simpa only [← map_sub, RCLike.norm_conj] using h.adjoint.norm_sub_le_mul_rpow hy,
+      simpa only [← map_sub, RCLike.norm_conj] using (h.adjoint.norm_sub_le_mul_rpow hy).1,
     fun u y ρ hu ↦ h.ae_restrictScalars_apply_eq_integral_opKernel_of_isOpen u isOpen_ball hu⟩
 
 /-- The bounds on `T` taken by the commutator theorems on `V`. Unless `δ ≤ 0`, when there is no

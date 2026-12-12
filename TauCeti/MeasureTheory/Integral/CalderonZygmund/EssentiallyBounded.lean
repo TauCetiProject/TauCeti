@@ -40,6 +40,10 @@ almost everywhere, for a constant `a` depending on the ball. The main results:
   representative, or changing it or `f` on a null set, gives a representative
   (`TauCeti.IsApplyModConst.add_const`, `TauCeti.IsApplyModConst.congr_ae`,
   `TauCeti.IsApplyModConst.congr_ae_left`).
+* **Linearity.** Representatives of `T f₁` and `T f₂` add up to one of `T (f₁ + f₂)`, scaling
+  `f` and a representative of `T f` by `z` gives one of `T (z • f)`, and `0` represents `T 0`
+  (`TauCeti.IsApplyModConst.add`, `TauCeti.IsApplyModConst.smul`,
+  `TauCeti.isApplyModConst_zero`).
 * **Consistency.** For `f ∈ L²` the function `T f` itself is a representative
   (`TauCeti.HasStandardKernel.isApplyModConst_apply`): the extension agrees with `T` up to a
   constant wherever both are defined.
@@ -257,7 +261,8 @@ private theorem exists_ae_sub_eq (h : HasStandardKernel T K C δ) (hf : MemLp f 
         · simp [hyB, hyB']
         · simp [hyB, hyB', sub_smul]
         · -- Off `B(p, ρ)` and on `B(p', ρ')`, both sides are `-K p y • f y`.
-          simp [hyB, hyB', sub_smul]
+          simp only [hyB, hyB', not_false_eq_true, not_true_eq_false, mem_compl_iff,
+            indicator_of_mem, indicator_of_notMem, zero_sub, sub_zero, smul_neg, sub_smul]
           abel
         · simp [hyB, hyB', sub_smul]
 
@@ -353,6 +358,11 @@ theorem isApplyModConst_apply (h : HasStandardKernel T K C δ) (f : Lp F 2 (volu
 
 end HasStandardKernel
 
+/-- The zero function represents `T 0 = 0` modulo constants. -/
+theorem isApplyModConst_zero : IsApplyModConst T K 0 0 := fun c ρ f' hf' ↦ by
+  rw [show f' = 0 from Lp.eq_zero_iff_ae_eq_zero.2 (by simpa using hf'), map_zero]
+  exact ⟨0, ae_of_all _ fun x ↦ by simp⟩
+
 namespace IsApplyModConst
 
 /-- Adding a constant to a function representing `T f` modulo constants gives another one. -/
@@ -386,6 +396,51 @@ theorem congr_ae_left {f₂ : V → F} (hg : IsApplyModConst T K f g) (hff₂ : 
       fun y ↦ (K x y - K c y) • f₂ y :=
     ae_restrict_of_ae (hff₂.mono fun y hy ↦ by simp only [hy])
   rw [hx, integral_congr_ae hint]
+
+/-- **Linearity.** Scaling `f` and a function representing `T f` modulo constants by `z` gives a
+function representing `T (z • f)` modulo constants. -/
+theorem smul (hg : IsApplyModConst T K f g) (z : ℂ) : IsApplyModConst T K (z • f) (z • g) := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · simpa only [zero_smul] using isApplyModConst_zero
+  intro c ρ f' hf'
+  -- `f'` is `z` times the restriction `z⁻¹ • f'` of `f`, so `T f' = z • T (z⁻¹ • f')`.
+  have hf'' : z⁻¹ • f' =ᵐ[volume] (ball c ρ).indicator f := by
+    filter_upwards [Lp.coeFn_smul z⁻¹ f', hf'] with y h1 h2
+    rw [h1, Pi.smul_apply, h2]
+    by_cases hy : y ∈ ball c ρ <;> simp [hy, hz]
+  have hT : T f' = z • T (z⁻¹ • f') := by rw [← map_smul, smul_inv_smul₀ hz]
+  obtain ⟨a, ha⟩ := hg c ρ _ hf''
+  refine ⟨z • a, ?_⟩
+  filter_upwards [ha, ae_restrict_of_ae (Lp.coeFn_smul z (T (z⁻¹ • f')))] with x hx hTx
+  simp_rw [hT, hTx, Pi.smul_apply, hx, smul_comm _ z]
+  rw [integral_smul, smul_add, smul_add]
+
+/-- **Linearity.** Adding functions representing `T f₁` and `T f₂` modulo constants gives a
+function representing `T (f₁ + f₂)` modulo constants, for a Calderón–Zygmund operator `T` and
+essentially bounded `f₁` and `f₂`. -/
+theorem add {f₁ f₂ g₁ g₂ : V → F} (hg₁ : IsApplyModConst T K f₁ g₁)
+    (hg₂ : IsApplyModConst T K f₂ g₂) (h : HasStandardKernel T K C δ) (hf₁ : MemLp f₁ ∞ volume)
+    (hf₂ : MemLp f₂ ∞ volume) : IsApplyModConst T K (f₁ + f₂) (g₁ + g₂) := fun c ρ f' hf' ↦ by
+  have hm₁ := memLp_indicator_of_memLp_top hf₁ measurableSet_ball.nullMeasurableSet
+    (measure_ball_lt_top (x := c) (r := ρ)).ne 2
+  have hm₂ := memLp_indicator_of_memLp_top hf₂ measurableSet_ball.nullMeasurableSet
+    (measure_ball_lt_top (x := c) (r := ρ)).ne 2
+  -- The restriction of `f₁ + f₂` is the sum of the restrictions of `f₁` and `f₂`.
+  have hf'' : f' = hm₁.toLp + hm₂.toLp := by
+    refine Lp.ext ?_
+    filter_upwards [hf', Lp.coeFn_add hm₁.toLp hm₂.toLp, hm₁.coeFn_toLp, hm₂.coeFn_toLp]
+      with y h0 h1 h2 h3
+    rw [h0, h1, Pi.add_apply, h2, h3]
+    by_cases hy : y ∈ ball c ρ <;> simp [hy]
+  obtain ⟨a₁, ha₁⟩ := hg₁ c ρ _ hm₁.coeFn_toLp
+  obtain ⟨a₂, ha₂⟩ := hg₂ c ρ _ hm₂.coeFn_toLp
+  refine ⟨a₁ + a₂, ?_⟩
+  filter_upwards [ha₁, ha₂, ae_restrict_of_ae (Lp.coeFn_add (T hm₁.toLp) (T hm₂.toLp)),
+    ae_restrict_mem measurableSet_ball] with x hx₁ hx₂ hT hx
+  simp only [hf'', map_add, hT, Pi.add_apply, hx₁, hx₂, smul_add]
+  rw [integral_add (h.integrableOn_sub_smul hf₁ measurableSet_ball.compl (compl_ball_subset hx))
+    (h.integrableOn_sub_smul hf₂ measurableSet_ball.compl (compl_ball_subset hx))]
+  abel
 
 /-- **Uniqueness up to a constant.** Two functions representing `T f` modulo constants differ by a
 constant almost everywhere, provided `f` is square integrable on every ball about `0`, so that
@@ -518,8 +573,7 @@ theorem bmoSeminorm_le (h : HasStandardKernel T K C δ) (f : Lp F 2 (volume : Me
   · exact (h.isApplyModConst_apply f).bmoSeminorm_le h hf.lt_top
   -- For `f ∉ L^∞` the bound is `∞`, unless `T = 0`, when `T f = 0`.
   rcases eq_or_ne ‖T‖ₑ 0 with hT | hT
-  · rw [← ofReal_norm, ENNReal.ofReal_eq_zero] at hT
-    rw [(ContinuousLinearMap.opNorm_zero_iff T).1 (hT.antisymm (norm_nonneg T)), zero_apply,
+  · rw [(nnNorm_eq_zero (a := T)).1 (ENNReal.coe_eq_zero.1 hT), zero_apply,
       bmoSeminorm_congr_ae (Lp.coeFn_zero ..), bmoSeminorm_zero]
     exact zero_le
   · rw [hf, ENNReal.mul_top (by simp [hT])]
