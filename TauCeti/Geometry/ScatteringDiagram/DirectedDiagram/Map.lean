@@ -34,9 +34,7 @@ open CategoryTheory Opposite Set TauCeti.CompletedGroup
 
 namespace TauCeti.DirectedDiagram
 
-universe u
-
-variable {Γ : Type} {Λ R V ι κ : Type*} {L L' L'' : Type u}
+variable {Γ Λ R V ι κ L L' L'' : Type*}
   [AddCommGroup Γ] [DecidableEq Γ] [AddCommGroup Λ] [CommRing R] [Algebra ℚ R]
   [LieRing L] [LieAlgebra R L] [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
   [LieRing L'] [LieAlgebra R L'] [LieAlgebra ℚ L'] [IsScalarTower ℚ R L']
@@ -138,12 +136,11 @@ theorem map_levelPathProduct (k : ℕ) {x y : WallComplement (D.levelSupport k)}
   have hc := D.commute_projection_of_affineSpan_eq k
   rw [levelPathProduct_def, levelPathProduct_def]
   refine (Quiver.Path.map_wallPathProduct ν c hc F p).trans ?_
-  refine (p.wallPathProduct_restrict ν (fun j => F (c j))
-    (fun a b hab => (hc a b hab).map F) e (Set.inclusion_injective _)
-    (D.eq_one_of_notMem_range_activeInclusion f hf k)).symm.trans ?_
-  refine Quiver.Path.wallPathProduct_congr _ (funext fun j => ?_) (funext fun j => ?_)
-  · simp [ν, e]
-  · exact (D.projection_map_wall f hf k j.val).symm
+  symm
+  refine p.wallPathProduct_restrict_congr (f := e) (Set.inclusion_injective _)
+    (funext fun j => ?_) (funext fun j => D.projection_map_wall f hf k j.val)
+    (D.eq_one_of_notMem_range_activeInclusion f hf k)
+  simp [ν, e]
 
 variable {D} in
 /-- Consistency at a cutoff is preserved even if some active labels become trivial. -/

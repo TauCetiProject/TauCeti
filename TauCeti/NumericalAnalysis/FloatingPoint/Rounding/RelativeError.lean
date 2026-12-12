@@ -38,12 +38,15 @@ below the normal range it is at most `α`. The error bounds follow from these tw
   rounding.
 * `TauCeti.FloatingPointFormat.IsRounding.exists_relative_add_absolute`: for `|x| ≤ Ω`,
   `rnd x = x (1 + ε) + η` with `|ε| ≤ u`, `|η| ≤ β ^ emin u` and `ε η = 0`.
+* `TauCeti.FloatingPointFormat.IsRounding.up_sub_down_le`: on the normal range and on the format,
+  the directed roundings are finite and `RU z - RD z ≤ 2 u |z|` with `u = β ^ (1 - p) / 2`.
 
 ## References
 
 * J.-M. Muller, N. Brunie, F. de Dinechin, C.-P. Jeannerod, M. Joldes, V. Lefèvre, G. Melquiond,
   N. Revol and S. Torres, *Handbook of Floating-Point Arithmetic*, 2nd ed., Birkhäuser, 2018,
-  Theorems 2.2 and 2.3, pp. 26–27, and (2.4), (2.5) and (2.7), pp. 28–29.
+  Theorems 2.2 and 2.3, pp. 26–27, and (2.4), (2.5) and (2.7), pp. 28–29; §12.4.1, p. 469 (the
+  gap between the directed roundings).
 * N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, SIAM, 1996, Theorems 2.2 and
   2.3, pp. 42–43.
 * S. M. Rump, Verification methods: rigorous results using floating-point arithmetic,
@@ -194,6 +197,33 @@ theorem IsRounding.exists_relative_add_absolute (h : F.IsRounding mode rnd)
       exact h1 hmode
     · rw [F.minNormal_mul_unitRoundoff_of_ne_nearest hmode]
       exact (h2 hmode).le
+
+/-- **The gap between the directed roundings.** For `z` in the normal range or in the format,
+`RD z` and `RU z` are finite and `RU z - RD z ≤ 2 u |z|`, where `u = β ^ (1 - p) / 2` is the unit
+roundoff of rounding to nearest. Below the normal range no such relative bound holds: there the
+numbers of the format are evenly spaced by `α`, so the gap does not shrink with `|z|`. -/
+theorem IsRounding.up_sub_down_le {rd ru : ℝ → EReal} (hd : F.IsRounding .down rd)
+    (hu : F.IsRounding .up ru) {z : ℝ} (hz : z ∈ F.normalRange ∪ F.numbers) :
+    ∃ a b : ℝ, rd z = a ∧ ru z = b ∧ b - a ≤ 2 * F.unitRoundoff .nearest * |z| := by
+  by_cases hzn : z ∈ F.numbers
+  · refine ⟨z, z, hd.eq_coe_of_mem hzn, hu.eq_coe_of_mem hzn, ?_⟩
+    rw [sub_self]
+    exact mul_nonneg (mul_nonneg zero_le_two (F.unitRoundoff_pos _).le) (abs_nonneg z)
+  obtain ⟨hzm, hzΩ⟩ := F.mem_normalRange_iff.1 (hz.resolve_right hzn)
+  obtain ⟨l, hl, r, hr, y, hlz, hzr, hadj, hy, hylr, -⟩ := hd.exists_adjacent hzΩ hzn
+  -- `RD z` is the neighbour `l`, since `RD z ≤ z < r`
+  have hyl : y = l := hylr.resolve_right fun h ↦
+    hzr.not_ge (EReal.coe_le_coe_iff.1 (h ▸ hy ▸ hd.down_le z))
+  -- `RU z` is a number in `[z, r]`, and no number lies strictly between `l` and `r`
+  obtain ⟨w, hw, hwu⟩ := hu.exists_up_eq_coe (abs_le.1 hzΩ).2
+  have hzw : z ≤ w := EReal.coe_le_coe_iff.1 (hwu ▸ hu.le_up z)
+  have hwr : w = r := (EReal.coe_le_coe_iff.1 (hwu ▸ hu.up_le_of_mem hr hzr.le)).eq_or_lt
+    |>.resolve_right fun h ↦ hadj w hw ⟨hlz.trans_le hzw, h⟩
+  obtain ⟨-, hmz, hgap⟩ := sub_le_mul_min_abs_of_adjacent hl hr hlz hzr hzm hadj
+  refine ⟨l, r, hyl ▸ hy, hwr ▸ hwu.symm, ?_⟩
+  rw [unitRoundoff_nearest, mul_div_cancel₀ _ two_ne_zero]
+  have hpos : 0 < min (z - l) (r - z) := lt_min (sub_pos.2 hlz) (sub_pos.2 hzr)
+  exact hgap.trans (mul_le_mul_of_nonneg_left (by linarith) (zpow_nonneg F.radix_pos.le _))
 
 end FloatingPointFormat
 

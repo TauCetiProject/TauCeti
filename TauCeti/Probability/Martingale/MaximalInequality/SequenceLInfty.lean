@@ -58,19 +58,12 @@ theorem exists_martingale_indicator_disjoint (d : ℕ) :
       Pairwise (Disjoint on s) ∧ (∀ i, u i (2 ^ d) = (s i).indicator 1) ∧
       ∀ᵐ x, x ∈ dyadicCell (2 ^ d) → ∀ i, u i (2 ^ (i : ℕ)) x = 2⁻¹ := by
   set s : Fin d → Set I := fun i => dyadicCell (2 * 2 ^ (i : ℕ) + 1)
-  -- For `i < j` the cell `s j` lies in the left half `dyadicCell (2 * 2 ^ i)` of `[0, 2⁻ⁱ)`,
-  -- while `s i` is its right half.
-  have hdisj {i j : Fin d} (hij : i < j) : Disjoint (s i) (s j) := by
-    refine Set.disjoint_of_subset_right (fun x hx => ?_) disjoint_dyadicCell_two_mul.symm
-    rw [← pow_succ']
-    exact antitone_dyadicCell_two_pow (Nat.succ_le_of_lt hij)
-      (mem_dyadicCell_of_mem_two_mul_add (Nat.two_pow_pos _) one_lt_two hx)
   have hint (i : Fin d) : Integrable ((s i).indicator (1 : I → ℝ)) :=
     (integrable_const (1 : ℝ)).indicator (measurableSet_dyadicCell _)
   refine ⟨fun i k => volume[(s i).indicator 1 | dyadicFiltration k], s,
     fun i => martingale_condExp _ _ _, fun i k => condExp_nonneg
       (ae_of_all _ (Set.indicator_nonneg fun _ _ => zero_le_one)),
-    fun i j hij => (lt_or_gt_of_ne hij).elim hdisj fun h => (hdisj h).symm,
+    fun i j hij => pairwise_disjoint_dyadicCell_two_mul_two_pow_add_one (Fin.val_injective.ne hij),
     fun i => ?_, ?_⟩
   · -- The cell `s i` has level `i + 1 ≤ d`, so it is measurable at step `2 ^ d`.
     have hlt : 2 * 2 ^ (i : ℕ) + 1 < 2 * 2 ^ d := by

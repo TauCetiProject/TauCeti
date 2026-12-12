@@ -5,15 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.SpecialLinearGroup.FirstCongruence
+public import TauCeti.NumberTheory.Padics.SpecialLinearGroup.Graded
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Uniform
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Tactic.Module
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.Algebra.Ring.SubOnePow
-import TauCeti.LinearAlgebra.Matrix.Determinant.OneAddSmul
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.FiniteGeneration
 
 /-!
@@ -35,8 +33,8 @@ binomial theorem gives, for `k ≥ 1` and `p` odd
 
 Hence the `p`-th power map sends `G_k` into `G_(k+1)`, which makes `G₁` pro-`p`; it is injective
 on the graded pieces, which makes `G₁` torsion-free; and it is onto `G_(k+1)` modulo `G_(k+2)`,
-once a matrix `1 + p^k A` with `A ≡ B (mod p)` has been corrected to determinant one
-(`Matrix.SpecialLinearGroup.exists_map_eq_of_map_eq`), using that `p` divides the trace of `B`.
+by surjectivity of the congruence symbol in level `k` and its compatibility with taking
+`p`-th powers.
 Successive approximation then puts `G₂` inside the closed power subgroup `G₁ᵖ`, while the
 commutator `(1 + pA, 1 + pB)` lies in `G₂`, so `G₁` is powerful; and `G₁ᵖ` being open makes `G₁`
 topologically finitely generated. At `p = 2` the congruence above holds only from `k = 2` on,
@@ -53,6 +51,8 @@ torsion-free nor uniform.
   `G₁ᵖ` is the second congruence subgroup `G₂` (`TauCeti.congruenceSubgroup`).
 * `TauCeti.isPowerful_firstCongruenceSubgroup`: for `p` odd, `G₁` is powerful.
 * `TauCeti.isUniform_firstCongruenceSubgroup`: for `p` odd, `G₁` is uniform.
+* `TauCeti.topologicalGeneratorRankNat_firstCongruenceSubgroup`: its dimension at odd primes is
+  the dimension of the trace-zero matrices over the residue field.
 * `TauCeti.not_isUniform_firstCongruenceSubgroup_fin_two_two`: the first congruence subgroup of
   `SL₂(ℤ₂)` is not uniform.
 
@@ -97,7 +97,7 @@ private theorem exists_one_add_smul_pow (k m : ℕ) (A : Matrix n n ℤ_[p]) :
   module
 
 /-- The `p`-th power of an element of `G_(k+1)` lies in `G_(k+2)`. -/
-private theorem pow_mem_congruenceSubgroup_succ {k : ℕ} {g : SpecialLinearGroup n ℤ_[p]}
+theorem pow_mem_congruenceSubgroup_succ {k : ℕ} {g : SpecialLinearGroup n ℤ_[p]}
     (hg : g ∈ congruenceSubgroup n p (k + 1)) : g ^ p ∈ congruenceSubgroup n p (k + 2) := by
   obtain ⟨A, hA⟩ := mem_congruenceSubgroup_iff_exists.mp hg
   obtain ⟨B, hB⟩ := exists_one_add_smul_pow k p A
@@ -188,67 +188,40 @@ private theorem eq_one_of_pow_eq_one (hp : p ≠ 2) {g : SpecialLinearGroup n �
 
 /-! ### Powers and commutators -/
 
+/-- For `p` odd or `k ≥ 1`, taking a `p`-th power preserves the congruence symbol as the
+level increases from `p^(k+1)` to `p^(k+2)`. -/
+theorem congruenceSymbol_pow {k : ℕ} (hpk : p ≠ 2 ∨ k ≠ 0)
+    (g : congruenceSubgroup n p (k + 1)) :
+    congruenceSymbol (k + 1)
+      ⟨(g : SpecialLinearGroup n ℤ_[p]) ^ p, pow_mem_congruenceSubgroup_succ g.property⟩ =
+        congruenceSymbol k g := by
+  obtain ⟨A, hA⟩ := mem_congruenceSubgroup_iff_exists.mp g.property
+  obtain ⟨B, hB⟩ := exists_one_add_smul_pow_prime hpk A
+  have hpow : (((g : SpecialLinearGroup n ℤ_[p]) ^ p : SpecialLinearGroup n ℤ_[p]) :
+      Matrix n n ℤ_[p]) = 1 + (p : ℤ_[p]) ^ (k + 1 + 1) • (A + (p : ℤ_[p]) • B) := by
+    rw [SpecialLinearGroup.coe_pow, hA, hB]
+  apply Multiplicative.toAdd.injective
+  apply Subtype.ext
+  rw [coe_congruenceSymbol_apply_of_eq_one_add_smul _ _ hpow,
+    coe_congruenceSymbol_apply_of_eq_one_add_smul k g hA]
+  ext i j
+  simp
+
 /-- **Lifting a `p`-th root modulo the next level.** For `p` odd or `j ≥ 1`, every
 `y ∈ G_(j+2)` agrees with the `p`-th power of some `x ∈ G_(j+1)` modulo `G_(j+3)`. -/
 private theorem exists_pow_inv_mul_mem_congruenceSubgroup {j : ℕ} (hpj : p ≠ 2 ∨ j ≠ 0)
     {y : SpecialLinearGroup n ℤ_[p]} (hy : y ∈ congruenceSubgroup n p (j + 2)) :
     ∃ x ∈ congruenceSubgroup n p (j + 1), (x ^ p)⁻¹ * y ∈ congruenceSubgroup n p (j + 3) := by
-  set c : ℤ_[p] := (p : ℤ_[p]) with hc
-  obtain ⟨B, hB⟩ := mem_congruenceSubgroup_iff_exists.mp hy
-  -- `det (1 + c ^ (j + 2) • B) = 1` forces `c ∣ trace B`.
-  obtain ⟨t, ht⟩ : c ∣ B.trace := (dvd_pow_self c (Nat.succ_ne_zero _)).trans <|
-    dvd_trace_of_det_one_add_smul_eq_one
-      (mem_nonZeroDivisors_of_ne_zero (by simp [c, (Fact.out : p.Prime).ne_zero]))
-      (hB ▸ y.prop : (1 + c ^ (j + 2) • B).det = 1)
-  -- Hence `x₀ = 1 + c ^ (j + 1) • B` has determinant `≡ 1 (mod c ^ (j + 2))` and corrects to an
-  -- element `x` of `SL_n(ℤ_p)` with `x ≡ x₀ (mod c ^ (j + 2))`.
-  set x₀ : Matrix n n ℤ_[p] := 1 + c ^ (j + 1) • B
-  have hdet₀ : toZModPow (j + 2) x₀.det = 1 := by
-    obtain ⟨Q, hQ⟩ : ∃ Q, x₀.det = 1 + c ^ (j + 1) * (B.trace + c ^ (j + 1) * Q) :=
-      exists_det_one_add_smul_eq _ B
-    rw [← map_one (toZModPow (j + 2)), toZModPow_eq_iff_dvd_sub, ← hc, hQ, ht]
-    exact ⟨-(t + c ^ j * Q), by ring⟩
-  set φ : ℤ_[p] →+* ZMod (p ^ (j + 2)) := toZModPow (j + 2)
-  obtain ⟨x, hx, -⟩ := SpecialLinearGroup.exists_map_eq_of_map_eq φ
-    ⟨x₀.map φ, by rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, hdet₀]⟩ x₀ rfl
-  have hdvd : ∀ i k, c ^ (j + 2) ∣ (x : Matrix n n ℤ_[p]) i k - x₀ i k := fun i k ↦
-    (toZModPow_eq_iff_dvd_sub _).mp (congr_fun₂ (congrArg Subtype.val hx) i k).symm
-  choose D hD using hdvd
-  have hxD : (x : Matrix n n ℤ_[p]) = 1 + c ^ (j + 1) • (B + c • Matrix.of D) := by
-    rw [smul_add, smul_smul, ← pow_succ, ← add_assoc, ← sub_eq_iff_eq_add']
-    ext i k
-    simp [← hD, x₀]
-  refine ⟨x, mem_congruenceSubgroup_iff_exists.mpr ⟨_, hxD⟩, ?_⟩
-  -- `x ^ p ≡ 1 + c ^ (j + 2) • B = y (mod c ^ (j + 3))`.
-  obtain ⟨b, hb⟩ := exists_one_add_smul_pow_prime hpj (B + c • Matrix.of D)
-  have hy' : (y : Matrix n n ℤ_[p]) = ((x ^ p : SpecialLinearGroup n ℤ_[p]) : Matrix n n ℤ_[p]) -
-      c ^ (j + 3) • (Matrix.of D + b) := by
-    rw [SpecialLinearGroup.coe_pow, hxD, hb, hB]
-    module
-  refine mem_congruenceSubgroup_iff_exists.mpr
-    ⟨-((((x ^ p)⁻¹ : SpecialLinearGroup n ℤ_[p]) : Matrix n n ℤ_[p]) * (Matrix.of D + b)), ?_⟩
-  rw [SpecialLinearGroup.coe_mul, hy', mul_sub, ← SpecialLinearGroup.coe_mul, inv_mul_cancel,
-    SpecialLinearGroup.coe_one, mul_smul_comm]
-  module
-
-/-- The commutator of two elements of `G₁` lies in `G₂`. -/
-private theorem commutatorElement_mem_congruenceSubgroup_two {x y : SpecialLinearGroup n ℤ_[p]}
-    (hx : x ∈ firstCongruenceSubgroup n p) (hy : y ∈ firstCongruenceSubgroup n p) :
-    ⁅x, y⁆ ∈ congruenceSubgroup n p 2 := by
-  rw [← congruenceSubgroup_one n p] at hx hy
-  obtain ⟨A, hA⟩ := mem_congruenceSubgroup_iff_exists.mp hx
-  obtain ⟨B, hB⟩ := mem_congruenceSubgroup_iff_exists.mp hy
-  have hxy : ((x * y : SpecialLinearGroup n ℤ_[p]) : Matrix n n ℤ_[p]) =
-      ((y * x : SpecialLinearGroup n ℤ_[p]) : Matrix n n ℤ_[p]) +
-        (p : ℤ_[p]) ^ 2 • (A * B - B * A) := by
-    simp only [SpecialLinearGroup.coe_mul, hA, hB, pow_one, add_mul, mul_add, one_mul, mul_one,
-      smul_mul_smul_comm, ← pow_two, smul_sub]
-    abel
-  have hcomm : ⁅x, y⁆ = (x * y) * (y * x)⁻¹ := by group
-  refine mem_congruenceSubgroup_iff_exists.mpr
-    ⟨(A * B - B * A) * (((y * x)⁻¹ : SpecialLinearGroup n ℤ_[p]) : Matrix n n ℤ_[p]), ?_⟩
-  rw [hcomm, SpecialLinearGroup.coe_mul, hxy, add_mul, ← SpecialLinearGroup.coe_mul]
-  simp
+  let z : congruenceSubgroup n p (j + 2) := ⟨y, hy⟩
+  obtain ⟨x, hx⟩ := congruenceSymbol_surjective j (congruenceSymbol (j + 1) z)
+  let w : congruenceSubgroup n p (j + 2) :=
+    ⟨(x : SpecialLinearGroup n ℤ_[p]) ^ p, pow_mem_congruenceSubgroup_succ x.property⟩
+  have hsym : congruenceSymbol (j + 1) w = congruenceSymbol (j + 1) z :=
+    (congruenceSymbol_pow hpj x).trans hx
+  have hker : w⁻¹ * z ∈ (congruenceSymbol (j + 1)).ker := by
+    rw [MonoidHom.mem_ker, map_mul, map_inv, hsym, inv_mul_cancel]
+  rw [ker_congruenceSymbol, Subgroup.mem_subgroupOf] at hker
+  exact ⟨x, x.property, hker⟩
 
 /-! ### The closed power subgroup of `G₁` -/
 
@@ -351,7 +324,9 @@ theorem isPowerful_firstCongruenceSubgroup (hp : p ≠ 2) :
     closedPowerSubgroup_firstCongruenceSubgroup hp]
   refine fun x _ y _ ↦ ?_
   rw [Subgroup.mem_comap, map_commutatorElement]
-  exact commutatorElement_mem_congruenceSubgroup_two x.property y.property
+  exact commutatorElement_mem_congruenceSubgroup 0 0
+    ⟨x, (congruenceSubgroup_one n p).ge x.property⟩
+    ⟨y, (congruenceSubgroup_one n p).ge y.property⟩
 
 /-- **The first congruence subgroup of `SL_n(ℤ_p)` is uniform** for an odd prime `p`. For `n = 2`
 this is the uniform group `G₁` of Ardakov–Wadsley and Fu; for `p = 2` and `n = 2` it fails
@@ -362,6 +337,22 @@ theorem isUniform_firstCongruenceSubgroup (hp : p ≠ 2) :
   isTopologicallyFinitelyGenerated := isTopologicallyFinitelyGenerated_firstCongruenceSubgroup n p
   isMulTorsionFree := isMulTorsionFree_firstCongruenceSubgroup hp
   isPowerful := isPowerful_firstCongruenceSubgroup hp
+
+/-- The first congruence subgroup of `SL_n(ℤ_p)` for odd `p` has uniform dimension
+`(card n)^2 - 1`, which is three for `SL₂`. -/
+theorem topologicalGeneratorRankNat_firstCongruenceSubgroup (hp : p ≠ 2) :
+    topologicalGeneratorRankNat (firstCongruenceSubgroup n p)
+      (isTopologicallyFinitelyGenerated_firstCongruenceSubgroup n p) = Fintype.card n ^ 2 - 1 := by
+  have hidx : (closedPowerSubgroup p (firstCongruenceSubgroup n p)).index =
+      p ^ (Fintype.card n ^ 2 - 1) := calc
+    _ = (congruenceSubgroup n p 2).relIndex (firstCongruenceSubgroup n p) :=
+      congrArg Subgroup.index (closedPowerSubgroup_firstCongruenceSubgroup hp)
+    _ = (congruenceSubgroup n p 2).relIndex (congruenceSubgroup n p 1) :=
+      congrArg ((congruenceSubgroup n p 2).relIndex) (congruenceSubgroup_one n p).symm
+    _ = _ := relIndex_congruenceSubgroup_succ 0
+  exact (IsUniform.topologicalGeneratorRankNat_eq_log_index
+    (isUniform_firstCongruenceSubgroup (n := n) hp)).trans
+      ((congrArg (Nat.log p) hidx).trans (Nat.log_pow (Fact.out : p.Prime).one_lt _))
 
 /-- The first congruence subgroup of `SL₂(ℤ₂)` is not torsion-free: it contains `-1`
 (`TauCeti.neg_one_mem_firstCongruenceSubgroup_iff`), which has order two. -/

@@ -17,6 +17,7 @@ public import TauCeti.Data.Nat.Prime.Basic
 public import TauCeti.Topology.Constructible.Basic
 public import TauCeti.Topology.Sober
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
+import TauCeti.RingTheory.Localization.Away.Units
 
 /-!
 # Residue characteristics of a scheme
@@ -281,11 +282,11 @@ characteristics; for instance `Spec ℤ[1/6]` has the primes other than `2` and 
 theorem residueChars_Spec_intLocalizationAway (n : ℕ) :
     (Spec (.of (Localization.Away (n : ℤ)))).residueChars = {p | p.Prime ∧ ¬p ∣ n} := by
   ext p
-  rw [mem_residueChars_Spec_iff, ← map_natCast (algebraMap ℤ (Localization.Away (n : ℤ))) p]
-  rw [IsLocalization.Away.algebraMap_isUnit_iff (n : ℤ), Set.mem_ofPred_eq]
-  refine and_congr_right fun hp ↦ not_congr
-    ⟨fun ⟨k, hk⟩ ↦ ?_, fun h ↦ ⟨1, by simpa using Int.natCast_dvd_natCast.mpr h⟩⟩
-  exact Int.natCast_dvd_natCast.mp ((Nat.prime_iff_prime_int.mp hp).dvd_of_dvd_pow hk)
+  rw [mem_residueChars_Spec_iff, ← map_natCast (algebraMap ℤ (Localization.Away (n : ℤ))) p,
+    Set.mem_ofPred_eq]
+  refine and_congr_right fun hp ↦ ?_
+  rw [IsLocalization.Away.algebraMap_isUnit_iff_dvd_of_prime (n : ℤ)
+    (Nat.prime_iff_prime_int.mp hp), Int.natCast_dvd_natCast]
 
 /-- `Spec ℚ` has no residue characteristics. -/
 theorem residueChars_Spec_rat : (Spec (.of ℚ)).residueChars = ∅ :=

@@ -67,29 +67,29 @@ variable {X : Type*} [MeasurableSpace X] {T : X ≃ᵐ X} {A : Set X}
 /-- The backward hitting time of `A` under `T`: the least `k ≥ 0` with `T.symm^[k] x ∈ A`, and
 `∞` if there is none. It is Mathlib's hitting time of the backward orbit process. -/
 noncomputable def backwardHittingTime (T : X ≃ᵐ X) (A : Set X) : X → ℕ∞ :=
-  hittingAfter (fun n x ↦ T.symm^[n] x) A 0
+  fun x ↦ Function.hittingAfter (fun n ↦ T.symm^[n] x) A 0
 
 theorem backwardHittingTime_def (T : X ≃ᵐ X) (A : Set X) :
-    backwardHittingTime T A = hittingAfter (fun n x ↦ T.symm^[n] x) A 0 :=
+    backwardHittingTime T A = fun x ↦ Function.hittingAfter (fun n ↦ T.symm^[n] x) A 0 :=
   (rfl)
 
 /-- The backward hitting time is at most `k` when the backward orbit is in `A` at time `k`. -/
 theorem backwardHittingTime_le_of_mem {x : X} {k : ℕ} (hx : T.symm^[k] x ∈ A) :
     backwardHittingTime T A x ≤ k := by
   rw [backwardHittingTime_def]
-  exact hittingAfter_le_of_mem (Nat.zero_le k) hx
+  exact Function.hittingAfter_le_of_mem (Nat.zero_le k) hx
 
 /-- The backward hitting time is `∞` exactly when the backward orbit never visits `A`. -/
 theorem backwardHittingTime_eq_top_iff {x : X} :
     backwardHittingTime T A x = ⊤ ↔ ∀ k, T.symm^[k] x ∉ A := by
   rw [backwardHittingTime_def]
-  exact hittingAfter_eq_top_iff.trans <| forall_congr' fun k ↦ by simp
+  exact Function.hittingAfter_eq_top_iff.trans <| forall_congr' fun k ↦ by simp
 
 /-- At a finite backward hitting time, the backward orbit is in `A`. -/
 theorem iterate_toNat_backwardHittingTime_mem {x : X} (h : backwardHittingTime T A x ≠ ⊤) :
     T.symm^[(backwardHittingTime T A x).toNat] x ∈ A := by
-  have hmem := hittingAfter_mem_set_of_ne_top (u := fun n x ↦ T.symm^[n] x) (s := A) (n := 0) h
-  rw [← backwardHittingTime_def] at hmem
+  have hmem : T.symm^[(backwardHittingTime T A x).untopA] x ∈ A :=
+    Function.hittingAfter_mem_of_ne_top (f := fun n ↦ T.symm^[n] x) (A := A) (t₀ := 0) h
   obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 h
   simpa [← hn] using hmem
 
@@ -108,7 +108,7 @@ theorem backwardHittingTime_iterate {y : X} (hy : y ∈ A) {k : ℕ}
     rw [← mem_preimage, ← lt_positiveReturnTime_inter_eq_preimage T.symm_apply_apply A k]
     exact ⟨hk, hy⟩
   refine le_antisymm (backwardHittingTime_le_of_mem h.1) (not_lt.1 fun hlt ↦ ?_)
-  obtain ⟨j, hj, hjA⟩ := hittingAfter_lt_iff.1 hlt
+  obtain ⟨j, hj, hjA⟩ := Function.hittingAfter_lt_iff.1 hlt
   exact h.2 j hj.2 hjA
 
 /-- The backward hitting time to a measurable set is measurable. -/
