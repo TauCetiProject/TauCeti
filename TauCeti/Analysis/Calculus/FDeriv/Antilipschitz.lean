@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.Calculus.ContDiff.Basic
+public import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 public import TauCeti.Topology.MetricSpace.Antilipschitz
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Slope
 
 /-!
-# Quantitative embeddings of compact convex sets
+# Quantitative embeddings of compact sets
 
 An injective map with continuous derivative on a compact convex set is bounded below on chords
 if its derivatives are uniformly bounded below on the directions of those chords. The bound
@@ -22,6 +24,10 @@ This is the separation estimate used to preserve injectivity under small Lipschi
 secant approximations; compare Munkres, *Elementary Differential Topology*, Chapter II, §9.
 It rests on the uniform first-order approximation of such a map by its derivative at nearby
 points, `IsCompact.exists_pos_forall_norm_image_sub_sub_le`.
+The derivative estimates may be taken on a larger compact convex set. In particular,
+a map that is C¹ near a compact set, injective on the set, and has
+injective derivatives there is antilipschitz on it
+(`IsCompact.exists_antilipschitzWith_of_contDiffOn_injOn`).
 
 Locally, no compactness is needed: if the derivatives of `f` within a convex set `s` stay within
 `C` of a fixed linear map `φ`, and `φ` stretches a chord `y - x` of `s` by at least `c`, then `f`
@@ -73,25 +79,65 @@ theorem exists_pos_forall_norm_image_sub_sub_le (hs : IsCompact s) (hconv : Conv
   exact Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le' hderiv hnear
     (hconv.inter (convex_closedBall x _)) ⟨hx, by simp⟩ ⟨hy, by simp [dist_eq_norm]⟩
 
-/-- An injective map on a compact convex set whose continuous derivative is uniformly bounded
-below on chord directions is antilipschitz on that set. The derivative
-need only exist within the set, and need not be injective on the whole ambient space. -/
-theorem exists_antilipschitzWith_of_hasFDerivWithinAt (hs : IsCompact s) (hconv : Convex ℝ s)
+/-- An injective map on a compact set whose continuous derivative on a compact convex
+superset is uniformly bounded below on chord directions is antilipschitz on the smaller set.
+The derivative need only exist within the superset, and need not be injective on the whole
+ambient space. -/
+theorem exists_antilipschitzWith_of_hasFDerivWithinAt (hs : IsCompact s)
+    {t : Set V} (ht : IsCompact t) (hconv : Convex ℝ t) (hst : s ⊆ t)
     {F : V → E} {F' : V → V →L[ℝ] E}
-    (hF : ∀ x ∈ s, HasFDerivWithinAt F (F' x) s x) (hF' : ContinuousOn F' s)
+    (hF : ∀ x ∈ t, HasFDerivWithinAt F (F' x) t x) (hF' : ContinuousOn F' t)
     (hinj : InjOn F s) {c : ℝ} (hc : 0 < c)
     (hbound : ∀ x ∈ s, ∀ y ∈ s, ∀ z ∈ s, c * ‖y - z‖ ≤ ‖F' x (y - z)‖) :
     ∃ K > 0, AntilipschitzWith K (s.domRestrict F) := by
-  obtain ⟨δ, hδ, hest⟩ := hs.exists_pos_forall_norm_image_sub_sub_le hconv hF hF' (half_pos hc)
-  refine hs.exists_antilipschitzWith_of_locally (fun x hx => (hF x hx).continuousWithinAt) hinj
+  obtain ⟨δ, hδ, hest⟩ := ht.exists_pos_forall_norm_image_sub_sub_le hconv hF hF' (half_pos hc)
+  refine hs.exists_antilipschitzWith_of_locally
+    (fun x hx => ((hF x (hst hx)).mono hst).continuousWithinAt) hinj
     (half_pos hc) hδ fun x hx y hy hxy => ?_
   rw [dist_comm, dist_eq_norm] at hxy
-  have hest := hest x hx y hy hxy
+  have hest := hest x (hst hx) y (hst hy) hxy
   have hlower := hbound x hx y hy x hx
   have htriangle := norm_sub_norm_le (F' x (y - x)) (F y - F x)
   rw [norm_sub_rev (F' x (y - x))] at htriangle
   simp only [dist_eq_norm, norm_sub_rev x y, norm_sub_rev (F x) (F y)]
   nlinarith
+
+/-- A map that is C¹ on a neighborhood of a compact set, injective on the set, and has
+injective derivatives there is antilipschitz on that set. The domain is any finite-dimensional
+real normed space; neither the compact set nor its neighborhood need be convex. -/
+theorem exists_antilipschitzWith_of_contDiffOn_injOn [FiniteDimensional ℝ V]
+    (hs : IsCompact s) {f : V → E} {U : Set V} (hU : IsOpen U)
+    (hsU : s ⊆ U) (hf : ContDiffOn ℝ 1 f U)
+    (hi : InjOn f s) (hD : ∀ x ∈ s, Function.Injective (fderiv ℝ f x)) :
+    ∃ L : ℝ≥0, AntilipschitzWith L (s.domRestrict f) := by
+  have hDf := hf.continuousOn_fderiv_of_isOpen hU le_rfl
+  have hd x (hx : x ∈ U) :=
+    ((hf.contDiffAt (hU.mem_nhds hx)).differentiableAt one_ne_zero).hasFDerivAt
+  obtain ⟨c, hc, hbound⟩ := hs.exists_pos_forall_mul_norm_le (hDf.mono hsU) hD
+  obtain ⟨r, hr, hrU⟩ := hs.exists_cthickening_subset_open hU hsU
+  obtain ⟨δ, hδ, hclose⟩ := Metric.uniformContinuousOn_iff.mp
+    (hs.cthickening.uniformContinuousOn_of_continuous (hDf.mono hrU)) (c / 2) (half_pos hc)
+  obtain ⟨L, _, hL⟩ := hs.exists_antilipschitzWith_of_locally (hf.continuousOn.mono hsU) hi
+    (half_pos hc) (lt_min hr hδ) (δ := min r δ) fun x hx y _hy hxy ↦ by
+      -- Short chords lie in a convex ball inside the neighborhood where the derivative is uniform.
+      let B := closedBall x ‖y - x‖
+      have hxy' : ‖y - x‖ < min r δ := by rwa [dist_comm, dist_eq_norm] at hxy
+      have hBs : B ⊆ cthickening r s :=
+        (closedBall_subset_closedBall (hxy'.le.trans (min_le_left _ _))).trans
+          (closedBall_subset_cthickening hx r)
+      have hnear : ∀ z ∈ B, ‖fderiv ℝ f z - fderiv ℝ f x‖ ≤ c / 2 := fun z hz ↦ by
+        rw [← dist_eq_norm]
+        exact (hclose z (hBs hz) x (self_subset_cthickening s hx)
+          ((mem_closedBall.mp hz).trans_lt (hxy'.trans_le (min_le_right _ _)))).le
+      have hest := (convex_closedBall x ‖y - x‖).norm_image_sub_le_of_norm_hasFDerivWithin_le'
+        (fun z hz ↦ (hd z (hrU (hBs hz))).hasFDerivWithinAt) hnear
+        (by simp [B] : x ∈ B) (by simp [B, dist_eq_norm] : y ∈ B)
+      have hlower := hbound x hx (y - x)
+      have htriangle := norm_sub_norm_le (fderiv ℝ f x (y - x)) (f y - f x)
+      rw [norm_sub_rev (fderiv ℝ f x (y - x))] at htriangle
+      simp only [dist_eq_norm, norm_sub_rev x y, norm_sub_rev (f x) (f y)]
+      nlinarith
+  exact ⟨L, hL⟩
 
 end IsCompact
 
