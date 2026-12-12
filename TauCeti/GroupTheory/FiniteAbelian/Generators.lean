@@ -66,13 +66,13 @@ theorem exists_pow_mem_and_sup_closure_range_eq_top {G : Type*} [CommGroup G] (H
   obtain ⟨ι, _, σ, hσ, hprod, hord⟩ :=
     CommGroup.exists_closure_range_eq_top_and_prod_orderOf_eq_card (G ⧸ H)
   let p : ι → G := fun i ↦ (σ i).out
-  have hp : QuotientGroup.mk' H ∘ p = σ := funext fun i ↦ QuotientGroup.out_eq' (σ i)
+  have hp (i : ι) : (p i : G ⧸ H) = σ i := QuotientGroup.out_eq' (σ i)
   refine ⟨ι, inferInstance, p, fun i ↦ orderOf (σ i), hord, by rw [hprod, index], fun i ↦ ?_, ?_⟩
-  · rw [← QuotientGroup.eq_one_iff, QuotientGroup.mk_pow, ← QuotientGroup.mk'_apply,
-      ← Function.comp_apply (f := QuotientGroup.mk' H), hp, pow_orderOf_eq_one]
+  · rw [← QuotientGroup.eq_one_iff, QuotientGroup.mk_pow, hp, pow_orderOf_eq_one]
   · -- The `p i` generate `G` modulo `H`, since their classes generate `G ⧸ H`.
     have hmap : (closure (Set.range p)).map (QuotientGroup.mk' H) = ⊤ := by
-      rw [MonoidHom.map_closure, ← Set.range_comp, hp, hσ]
+      rw [MonoidHom.map_closure, ← Set.range_comp, show ⇑(QuotientGroup.mk' H) ∘ p = σ from
+        funext hp, hσ]
     rw [← comap_top (QuotientGroup.mk' H), ← hmap, comap_map_eq, QuotientGroup.ker_mk', sup_comm]
 
 /-- **Homomorphisms vanishing on a subgroup of finite index are detected at finitely many points.**

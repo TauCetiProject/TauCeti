@@ -18,10 +18,10 @@ finite places and `m : ℕ`, and write `U^S` for the finite ideles that are loca
 places of `S` (`IsDedekindDomain.FiniteAdeleRing.localPowerSubgroup`). A homomorphism `θ` on the
 finite ideles that is killed by `m`, trivial on `Kˣ`, and trivial on the everywhere-integral units
 whose components at `S` are `1` vanishes on the subgroup `A = Kˣ · (P ∩ U^S)`. This subgroup has
-index dividing `h · [𝔸_{K,f}ˣ : P]`, `h` the class number, so `𝔸_{K,f}ˣ ⧸ A` is a finite abelian
-group, and lifting a basis of it gives finitely many finite ideles `p i` and integers `n i ≥ 2` with
-`∏ n i ∣ h · [𝔸_{K,f}ˣ : P]` such that every such `θ` is killed by `n i` at `p i`, and is trivial
-as soon as it vanishes at every `p i`.
+index dividing `h · [𝔸_{K,f}ˣ : P]`, `h` the class number, so, when `P` has finite index,
+`𝔸_{K,f}ˣ ⧸ A` is a finite abelian group, and lifting a basis of it gives finitely many finite
+ideles `p i` and integers `n i ≥ 2` with `∏ n i ∣ h · [𝔸_{K,f}ˣ : P]` such that every such `θ` is
+killed by `n i` at `p i`, and is trivial as soon as it vanishes at every `p i`.
 
 This is the idelic half of the detecting points of a totally complex number field: composed with
 the Artin map, the characters of its absolute Galois group that are killed by `m` and unramified
@@ -49,12 +49,12 @@ idele, even for an infinite set `S`.
 * `IsDedekindDomain.FiniteAdeleRing.localPowerSubgroup_inf_sIntegralUnits_le`: an idele that is
   an `m`-th power at `S` and a local unit outside `S` is an `m`-th power times an
   everywhere-integral unit with components `1` at `S`.
-* `IsDedekindDomain.FiniteAdeleRing.range_unitEmbedding_sup_localPowerSubgroup_inf_le_ker`: a
+* `FiniteAdeleRing.range_unitEmbedding_sup_localPowerSubgroup_inf_sIntegralUnits_le_ker`: a
   homomorphism killed by `m`, trivial on `Kˣ` and on the everywhere-integral units with components
   `1` at `S` vanishes on `Kˣ · (P ∩ U^S)`.
 * `IsDedekindDomain.FiniteAdeleRing.exists_detecting_points_of_le_ker`: for a subgroup `N` of
-  finite index, finitely many finite ideles `p i`, with orders `n i ≥ 2` multiplying to a divisor
-  of `h · [𝔸_{K,f}ˣ : N]`, detect the homomorphisms vanishing on `Kˣ · (N ∩ U^S)`.
+  finite index, finitely many finite ideles `p i`, with integers `n i ≥ 2` multiplying to a
+  divisor of `h · [𝔸_{K,f}ˣ : N]`, detect the homomorphisms vanishing on `Kˣ · (N ∩ U^S)`.
 * `IsDedekindDomain.FiniteAdeleRing.exists_detecting_points`: the detecting points for the
   homomorphisms killed by `m`, trivial on `Kˣ`, and trivial on the everywhere-integral units with
   components `1` at `S`, with `∏ n i ∣ h · [𝔸_{K,f}ˣ : P]`.
@@ -160,16 +160,14 @@ theorem exists_unitsProj_pow_eq_of_mem_localPowerSubgroup {S : Set (HeightOneSpe
         map_pow] at hxv
       simpa only [r', ite_eq_left hv] using (pow_eq_one_iff_left hm).1 hxv
     · simp only [r', ite_eq_right hv, Units.val_one, map_one]
-  let b : 𝔸ᶠ[R, K] := ⟨fun v ↦ (r' v : v.adicCompletion K), by
+  let w : 𝔸ᶠ[R, K]ˣ := (unitsContinuousMulEquiv R K).symm ⟨r', by
     filter_upwards [eventually_valued_coe_units_apply_eq_one x] with v hv
-    rw [SetLike.mem_coe, mem_adicCompletionIntegers, hr' v hv]⟩
-  have hb : IsUnit b := isUnit_iff.2
-    ⟨fun v ↦ (r' v).ne_zero, by
-      filter_upwards [eventually_valued_coe_units_apply_eq_one x] with v hv
-      exact hr' v hv⟩
-  have hw (v : HeightOneSpectrum R) : unitsProj K v hb.unit = r' v :=
-    Units.ext (by rw [coe_unitsProj_apply, IsUnit.unit_spec]; rfl)
-  refine ⟨hb.unit, fun v hv ↦ ?_, fun v hv ↦ ?_⟩
+    exact adicCompletionIntegers.mem_units_iff_valued_eq_one.2 (hr' v hv)⟩
+  have hw (v : HeightOneSpectrum R) : unitsProj K v w = r' v :=
+    Units.ext <| (coe_unitsProj_apply v w).trans <|
+      (unitsContinuousMulEquiv_symm_apply_apply _ v).trans
+        (congrArg Units.val (RestrictedProduct.mk_apply _ _ r' _ v))
+  refine ⟨w, fun v hv ↦ ?_, fun v hv ↦ ?_⟩
   · rw [hw, ← hr v hv, powMonoidHom_apply]
     simp only [r', ite_eq_left hv]
   · rw [hw]
@@ -207,8 +205,8 @@ theorem localPowerSubgroup_inf_sIntegralUnits_le (S : Set (HeightOneSpectrum R))
 is killed by `m`, trivial on the principal finite ideles, and trivial on the everywhere-integral
 units whose components at the places of `S` are `1`, vanishes on the principal finite ideles
 together with the finite ideles that are `m`-th powers at `S` and local units outside `S`. -/
-theorem range_unitEmbedding_sup_localPowerSubgroup_inf_le_ker {M : Type*} [Monoid M]
-    {S : Set (HeightOneSpectrum R)} {m : ℕ} {θ : 𝔸ᶠ[R, K]ˣ →* M} (hm : ∀ x, θ x ^ m = 1)
+theorem range_unitEmbedding_sup_localPowerSubgroup_inf_sIntegralUnits_le_ker {M : Type*}
+    [Monoid M] {S : Set (HeightOneSpectrum R)} {m : ℕ} {θ : 𝔸ᶠ[R, K]ˣ →* M} (hm : ∀ x, θ x ^ m = 1)
     (hK : ∀ u : Kˣ, θ (unitEmbedding R K u) = 1)
     (hU : ∀ x ∈ integralUnits R K, (∀ v ∈ S, unitsProj K v x = 1) → θ x = 1) :
     (unitEmbedding R K).range ⊔ localPowerSubgroup K S m ⊓ sIntegralUnits R K S ≤ θ.ker := by
@@ -261,7 +259,7 @@ theorem exists_detecting_points [Finite (ClassGroup R)] (S : Set (HeightOneSpect
             (∀ i, θ (p i) ^ n i = 1) ∧ ((∀ i, θ (p i) = 1) → θ = 1) := by
   obtain ⟨ι, _, p, n, hn, hprod, hdet⟩ :=
     exists_detecting_points_of_le_ker K S (localPowerSubgroup K S m)
-  exact ⟨ι, inferInstance, p, n, hn, hprod, fun θ hm hK hU ↦
-    hdet θ (range_unitEmbedding_sup_localPowerSubgroup_inf_le_ker hm hK hU)⟩
+  exact ⟨ι, inferInstance, p, n, hn, hprod, fun θ hm hK hU ↦ hdet θ
+    (range_unitEmbedding_sup_localPowerSubgroup_inf_sIntegralUnits_le_ker hm hK hU)⟩
 
 end IsDedekindDomain.FiniteAdeleRing
