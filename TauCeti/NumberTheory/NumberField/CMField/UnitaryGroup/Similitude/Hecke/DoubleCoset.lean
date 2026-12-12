@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.Pair
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.Tau
+public import TauCeti.NumberTheory.HeckeRing.InvariantsAction
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Similitude
 
 /-!
@@ -38,7 +39,7 @@ an integral `B` and `ker Ā = U`, and `g_U = c_w^{-j} j_w(γ_Uᵀ)`
   the image of `K(𝔑) g_{w,j} K(𝔑)`: the function corresponding to the basis element of this double
   coset in the Hecke ring of the Hecke pair `(K(𝔑), GU⁺)`. On
   `K(𝔑)`-fixed vectors of a representation of `GL_n(𝔸_f)`, `τ_{w,j}` acts as the double coset
-  operator of `K(𝔑) g_{w,j} K(𝔑)`.
+  operator of `K(𝔑) g_{w,j} K(𝔑)`, which is the action of that basis element.
 
 The decomposition is for `GL_n` indexed by `Fin n`, as is `η_j` (`HeckeRing.GLn.minusculeDiag`).
 
@@ -53,6 +54,9 @@ The decomposition is for `GL_n` indexed by `Fin n`, as is `η_j` (`HeckeRing.GLn
   image of `K(𝔑) g_{w,j} K(𝔑)` in `GL_n(𝔸_f) ⧸ K(𝔑)`.
 * `Representation.asAlgebraHom_tauHecke_apply_eq_doubleCosetOperator`: on `K(𝔑)`-fixed vectors
   `τ_{w,j}` acts as the double coset operator of `K(𝔑) g_{w,j} K(𝔑)`.
+* `Representation.asAlgebraHom_tauHecke_apply_eq_invariantsAction`: on `K(𝔑)`-fixed vectors
+  `τ_{w,j}` acts as its basis element in the Hecke ring of `(K(𝔑), GU⁺)`
+  (`HeckeCosetModule.invariantsAction`).
 
 ## References
 
@@ -226,7 +230,37 @@ theorem asAlgebraHom_tauHecke_apply_eq_doubleCosetOperator
   rw [doubleCosetOperator_apply_eq_finsum_of_isCosetSystem
     (isCosetSystem_heckeElement_tauHecke K₀ hw h𝔑 h𝔑' hϖ hπ hj γ hγ) hv,
     finsum_eq_sum_of_fintype, Finset.sum_coe_sort _ fun U ↦ ρ (heckeElement K₀ hw π j (γ U)) v,
-    tauHecke_def, map_sum, LinearMap.sum_apply]
-  simp only [asAlgebraHom_of]
+    asAlgebraHom_tauHecke_apply_eq_sum]
+
+/-- **`τ_{w,j}` acts on `K(𝔑)`-fixed vectors as its basis element in the Hecke ring.** For an
+imaginary quadratic field `K₀ ⊆ E`, let `𝔑` be contained in neither `w` nor `conj w`, `ϖ` a
+uniformizer of `𝒪_w` with image `π`, `j ≤ n`, and for each `j`-dimensional subspace `U` of `k_wⁿ`
+let `γ_U` be the image of an integral `A` with `A B = ϖ 1` for an integral `B` and `ker Ā = U`. On
+a `K(𝔑)`-fixed vector `v` of a representation `ρ` of `GL_n(𝔸_f)` over a commutative ring `R`,
+`τ_{w,j}` acts as the basis element `[K(𝔑) g_{w,j} K(𝔑)]` of the Hecke ring of the Hecke pair
+`(K(𝔑), GU⁺)`, for `g_{w,j} = c_w^{-j} j_w(η_jᵀ)`. -/
+theorem asAlgebraHom_tauHecke_apply_eq_invariantsAction {R : Type*} [CommRing R] {V : Type*}
+    [AddCommGroup V] [Module R V] [IsCMField K₀] [Algebra.IsQuadraticExtension ℚ K₀]
+    (ρ : Representation R (GL (Fin n) 𝔸ᶠ[E]) V) (hw : w.conjPlace ≠ w) {𝔑 : Ideal (𝓞 E)}
+    (h𝔑 : ¬ 𝔑 ≤ w.asIdeal) (h𝔑' : ¬ 𝔑 ≤ w.conjPlace.asIdeal)
+    {ϖ : w.adicCompletionIntegers E} (hϖ : Irreducible ϖ) {π : (w.adicCompletion E)ˣ}
+    (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) {j : ℕ} (hj : j ≤ n)
+    (γ : Submodule (ResidueField (w.adicCompletionIntegers E))
+      (Fin n → ResidueField (w.adicCompletionIntegers E)) → GL (Fin n) (w.adicCompletion E))
+    (hγ : ∀ U : Submodule (ResidueField (w.adicCompletionIntegers E))
+        (Fin n → ResidueField (w.adicCompletionIntegers E)),
+      finrank (ResidueField (w.adicCompletionIntegers E)) U = j →
+      ∃ A B : Matrix (Fin n) (Fin n) (w.adicCompletionIntegers E),
+        A.map (algebraMap _ (w.adicCompletion E)) = γ U ∧ A * B = ϖ • 1 ∧ A.residueKer = U)
+    (v : invariants (ρ.comp (similitudePrincipalLevel E (Fin n) 𝔑).subtype)) :
+    ρ.asAlgebraHom (tauHecke K₀ hw R π j γ) v =
+      HeckeCosetModule.invariantsAction (Δ := unitarySimilitudesPlus E (Fin n)) ρ
+        (HeckeCosetModule.single R (HeckeCoset.mk _ _
+          ⟨heckeElement K₀ hw π j (HeckeRing.GLn.minusculeDiag π n j),
+            heckeElement_minusculeDiag_mem_unitarySimilitudesPlus hw hπ n j⟩) 1) v := by
+  rw [HeckeCosetModule.coe_invariantsAction_single_mk_apply_eq_sum_of_isCosetSystem ρ _
+      (isCosetSystem_heckeElement_tauHecke K₀ hw h𝔑 h𝔑' hϖ hπ hj γ hγ),
+    Finset.sum_coe_sort _ fun U ↦ ρ (heckeElement K₀ hw π j (γ U)) v,
+    asAlgebraHom_tauHecke_apply_eq_sum]
 
 end Representation
