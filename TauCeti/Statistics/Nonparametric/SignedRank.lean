@@ -109,11 +109,7 @@ private theorem measure_signedRankStatistic_preimage (P : Measure ℝ) [IsProbab
   set μ := Measure.pi fun _ : Fin n ↦ P
   let E : (Fin n → Bool) × Equiv.Perm (Fin n) → Set (Fin n → ℝ) := fun p ↦
     {x | (∀ i, decide (0 < x i) = p.1 i) ∧ ∀ i, absRank x i = (p.2 i : ℕ) + 1}
-  have hE (p) : MeasurableSet (E p) := by
-    refine measurableSet_setOfPred.2 (Measurable.and ?_ (Measurable.forall fun i ↦ ?_))
-    · simpa only [funext_iff] using
-        (measurable_pi_decide_pos (α := ℝ) (ι := Fin n)).eq measurable_const
-    · exact (measurable_absRank i).eq measurable_const
+  have hE (p) : MeasurableSet (E p) := measurableSet_signs_absRank p.1 p.2
   have hdisj : Set.PairwiseDisjoint (↑(univ : Finset ((Fin n → Bool) × Equiv.Perm (Fin n)))) E := by
     intro p _ q _ hpq
     refine Set.disjoint_left.2 fun x hp hq ↦ hpq (Prod.ext (funext fun i ↦ ?_) (Equiv.ext ?_))
@@ -172,6 +168,18 @@ private theorem map_sum_pi_bernoulliMeasure_half :
   -- of the abbreviation `rankSum`
   congr 1
 
+/-- The fair coin gives each outcome probability `1/2`. -/
+private theorem fairCoin_singleton (b : Bool) : fairCoin {b} = 2⁻¹ := by
+  have h2 : ENNReal.ofReal (1 / 2) = 2⁻¹ := by
+    rw [one_div, ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
+  cases b <;>
+  · simp only [fairCoin, MeasurableSpace.measurableSet_top, Set.mem_singleton_iff,
+      Bool.true_eq_false, Bool.false_eq_true, not_false_eq_true,
+      bernoulliMeasure_apply_of_notMem_of_mem, bernoulliMeasure_apply_of_mem_of_notMem,
+      unitInterval.toNNReal_mk]
+    rw [← ENNReal.ofReal_coe_nnreal]
+    norm_num [h2]
+
 open scoped Classical in
 /-- The uniform law on sign vectors gives `rankSum` a value in `S` with probability
 `2⁻ⁿ #{c | rankSum c ∈ S}`. -/
@@ -187,18 +195,7 @@ private theorem map_rankSum_apply {S : Set ℝ} (hS : MeasurableSet S) :
   refine Finset.sum_congr rfl fun c _ ↦ ?_
   rw [Measure.pi_singleton, ENNReal.inv_pow,
     show ((2 : ℝ≥0∞)⁻¹) ^ n = ∏ _i : Fin n, (2 : ℝ≥0∞)⁻¹ by simp]
-  refine Finset.prod_congr rfl fun j _ ↦ ?_
-  have h2 : ENNReal.ofReal (1 / 2) = 2⁻¹ := by
-    rw [one_div, ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
-  cases c j
-  · simp only [MeasurableSpace.measurableSet_top, Set.mem_singleton_iff, Bool.true_eq_false,
-      not_false_eq_true, bernoulliMeasure_apply_of_notMem_of_mem]
-    rw [← ENNReal.ofReal_coe_nnreal]
-    norm_num [h2]
-  · simp only [MeasurableSpace.measurableSet_top, Set.mem_singleton_iff, Bool.false_eq_true,
-      not_false_eq_true, bernoulliMeasure_apply_of_mem_of_notMem, unitInterval.toNNReal_mk]
-    rw [← ENNReal.ofReal_coe_nnreal]
-    norm_num [h2]
+  exact Finset.prod_congr rfl fun j _ ↦ fairCoin_singleton (c j)
 
 /-- **The null law of the Wilcoxon signed-rank statistic**: under a symmetric law with null
 singletons, `W⁺` has the law of `∑ j, (j + 1) B j` for independent Bernoulli variables

@@ -15,9 +15,10 @@ import TauCeti.Probability.Distributions.PoissonBinomial.Count
 
 For independent observations `X i` whose laws `P i` give a set `s` probability `1/2`, the
 number of observations in `s` has the binomial law `Bin(n, 1/2)`. With `s = (θ₀, ∞)` this is the
-null law of the sign statistic `#{i | θ₀ < X i}` for the hypothesis that `θ₀` is a median of
-every `P i`: the test that rejects when the count is at least `k` has size `P(Bin(n, 1/2) ≥ k)`
-under every such law. The laws need not be identical, symmetric or continuous.
+null law of the sign statistic `#{i | θ₀ < X i}` under the hypothesis `P i (θ₀, ∞) = 1/2` for
+every `i`: the test that rejects when the count is at least `k` has size `P(Bin(n, 1/2) ≥ k)`
+under every such family of laws, which need not be identical or symmetric. For a law with no
+atom at `θ₀`, the hypothesis says that `θ₀` is a median; a median at an atom need not satisfy it.
 
 ## Main results
 
