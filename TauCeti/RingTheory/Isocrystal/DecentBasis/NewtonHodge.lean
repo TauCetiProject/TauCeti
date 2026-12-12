@@ -124,7 +124,8 @@ theorem mem_newtonHodgeVectors_comap_iff {L W : Type*} [Semiring L] [AddCommMono
     v ∈ Φ.newtonHodgeVectors (fun i ↦ (G i).comap ι) π s k ↔
       v ≠ 0 ∧ Φ^[s] v = π ^ k • v ∧
         ∑ i ∈ Finset.range s, filtrationJump G (ι (Φ^[i] v)) = k := by
-  simp [mem_newtonHodgeVectors, birkhoffSum]
+  rw [mem_newtonHodgeVectors, filtrationJump_comap_eq_comp]
+  rfl
 
 /-- Multiplying a vector by a nonzero scalar does not change its degree sums: the `i`-th iterate
 is multiplied by the nonzero scalar `σ ^ i c`. -/
@@ -141,8 +142,10 @@ the Frobenius of `ℚ_{p^s}`, preserves the Newton and Hodge equations. -/
 theorem smul_mem_newtonHodgeVectors_iff (hc : c ≠ 0) (hσc : σ^[s] c = c) :
     c • v ∈ Φ.newtonHodgeVectors F π s k ↔ v ∈ Φ.newtonHodgeVectors F π s k := by
   have hu := IsUnit.mk0 c hc
-  rw [mem_newtonHodgeVectors, mem_newtonHodgeVectors, birkhoffSum_filtrationJump_smul hc,
-    iterate_map_smulₛₗ, hσc, smul_comm (π ^ k), hu.smul_left_cancel, Ne, hu.smul_eq_zero]
+  have hN : Φ^[s] (c • v) = π ^ k • c • v ↔ Φ^[s] v = π ^ k • v := by
+    rw [iterate_map_smulₛₗ, hσc, smul_comm (π ^ k)]
+    exact hu.smul_left_cancel
+  simp only [mem_newtonHodgeVectors, ne_eq, hu.smul_eq_zero, hN, birkhoffSum_filtrationJump_smul hc]
 
 /-- A linear map `f` intertwining `Φ` and `Φ'` carries a vector satisfying the Newton and Hodge
 equations for the pulled-back filtration `fun i ↦ (F' i).comap f` to one satisfying them for `F'`,
@@ -151,14 +154,13 @@ theorem apply_mem_newtonHodgeVectors {f : V →ₗ[K] V'} (hf : Function.Semicon
     (hv : v ∈ Φ.newtonHodgeVectors (fun i ↦ (F' i).comap f) π s k) (hfv : f v ≠ 0) :
     f v ∈ Φ'.newtonHodgeVectors F' π s k := by
   obtain ⟨-, hN, hH⟩ := hv
-  refine ⟨hfv, by rw [← hf.iterate_right s, hN, map_smul], ?_⟩
-  rw [← hf.birkhoffSum_comp_apply, ← hH]
-  simp [birkhoffSum]
+  rw [filtrationJump_comap_eq_comp, hf.birkhoffSum_comp_apply] at hH
+  exact ⟨hfv, by rw [← hf.iterate_right s, hN, map_smul], hH⟩
 
 /-- An injective linear map `f` intertwining `Φ` and `Φ'` identifies the vectors satisfying the
 Newton and Hodge equations for the pulled-back filtration `fun i ↦ (F' i).comap f` with those
-for `F'` in its image. For instance, `σ`-conjugating `b` by an element `g` of `G(ℚ_{p^s})`
-replaces the sets of `(b, μ)` by their images under `ρ(g)`. -/
+for `F'` in its image. For instance, for `σ`-conjugation by an element `g` of `G(ℚ_{p^s})`,
+`ρ(g)` carries the sets of `(b, g⁻¹ μ g)` onto those of `(g b σ(g)⁻¹, μ)`. -/
 theorem apply_mem_newtonHodgeVectors_iff {f : V →ₗ[K] V'} (hf : Function.Semiconj f Φ Φ')
     (hinj : Function.Injective f) :
     f v ∈ Φ'.newtonHodgeVectors F' π s k ↔
@@ -166,8 +168,7 @@ theorem apply_mem_newtonHodgeVectors_iff {f : V →ₗ[K] V'} (hf : Function.Sem
   refine ⟨fun ⟨hfv, hN, hH⟩ ↦ ⟨fun hv ↦ hfv (by rw [hv, map_zero]), hinj ?_, ?_⟩,
     fun hv ↦ apply_mem_newtonHodgeVectors hf hv ((map_ne_zero_iff f hinj).2 hv.1)⟩
   · rw [map_smul, hf.iterate_right s, hN]
-  · rw [← hH, ← hf.birkhoffSum_comp_apply]
-    simp [birkhoffSum]
+  · rwa [filtrationJump_comap_eq_comp, hf.birkhoffSum_comp_apply]
 
 /-- If `Φ ^ s` acts on `x` as a nonzero scalar, the degree sum of `x` over `s * m` steps is `m`
 times its degree sum over `s` steps. -/
@@ -195,7 +196,8 @@ theorem mem_newtonHodgeVectors_mul (hπ : π ≠ 0) (hσπ : σ π = π)
 
 /-- If `Φ` is injective and every nonzero vector has jump `h` for `F`, as for a filtration of a
 line, the Hodge equation reads `s * h = k`. For instance, for the rank-one object `Φ = p ^ a σ`
-the Newton equation forces `k = s * a`, so the sets `V^{s,k}` are empty unless `h = a`. -/
+the Newton equation forces `k = s * a`, so for `s > 0` the sets `V^{s,k}` are empty unless
+`h = a`. -/
 theorem mem_newtonHodgeVectors_iff_of_filtrationJump_eq (hΦ : Function.Injective Φ) {h : ℤ}
     (hF : ∀ x, x ≠ 0 → filtrationJump F x = h) :
     v ∈ Φ.newtonHodgeVectors F π s k ↔ v ≠ 0 ∧ Φ^[s] v = π ^ k • v ∧ s * h = k := by
@@ -212,9 +214,10 @@ end LinearMap
 
 open LinearMap
 
-/-- For `b = 1`, so `Φ = σ`, and the standard character with jump `1`, every nonzero vector of
-`ℚ_{p^s}` satisfies the Newton equation with `k = 0` and has degree sum `s`, so `V^{s,0}` is empty
-for `s > 0`. -/
+/-- For `b = 1`, so `Φ = σ`, and the standard character with jump `1`, every nonzero vector has
+degree sum `s`, so `V^{s,0}` is empty for `s > 0`. (On `ℚ_{p^s}`, where `σ ^ s` is the identity,
+every nonzero vector satisfies the Newton equation with `k = 0`, so this is the Hodge equation
+failing.) -/
 example {K : Type*} [Field K] (σ : K →+* K) {π : K} {s : ℕ} (hs : 0 < s) :
     σ.toSemilinearMap.newtonHodgeVectors (fun i ↦ if i ≤ 1 then ⊤ else ⊥) π s 0 = ∅ := by
   refine Set.eq_empty_of_forall_notMem fun v hv ↦ ?_
