@@ -150,6 +150,13 @@ def gradedGram [Zero R] [One R] [Neg R] [DecidableEq X] (N : R) :
 def gradedGrade : X ⊕ Fin s → ℤ :=
   Sum.elim 0 fun a ↦ (s : ℤ) - 1 - 2 * a
 
+/-- The nonnegative part of the string in decreasing grade order, regarded as column indices.
+For length `2ρ + 1` this is the ordered frame of `ρ` isotropic vectors followed by the middle
+string vector. -/
+def gradedBesselFrameIndex : Fin ((s + 1) / 2) ↪ X ⊕ Fin s where
+  toFun i := .inr (i.castLE (by omega))
+  inj' i j h := Fin.castLE_injective _ (Sum.inr.inj h)
+
 variable [Ring R]
 
 /-- The factor by which the shift of a string of length `s` multiplies `e_a`: `-N c` if `e_a` has
@@ -214,6 +221,15 @@ end Gram
 
 @[simp] lemma gradedGrade_inl (x : X) : gradedGrade X s (.inl x) = 0 := (rfl)
 @[simp] lemma gradedGrade_inr (a : Fin s) : gradedGrade X s (.inr a) = s - 1 - 2 * a := (rfl)
+
+/-- The nonnegative string indices are included without changing their positions. -/
+@[simp] theorem gradedBesselFrameIndex_apply (i : Fin ((s + 1) / 2)) :
+    gradedBesselFrameIndex X s i = .inr (i.castLE (by omega)) := (rfl)
+
+/-- The grade of a frame index decreases by two at each position. -/
+theorem gradedGrade_gradedBesselFrameIndex (i : Fin ((s + 1) / 2)) :
+    gradedGrade X s (gradedBesselFrameIndex X s i) = (s : ℤ) - 1 - 2 * (i : ℕ) := by
+  simp
 
 /-- Reversing the string negates the grade: `e_{s-1-a}` has the grade opposite to that of
 `e_a`. -/
@@ -382,6 +398,12 @@ theorem toBlocks₂₂_gradedGram [Zero R] [One R] [Neg R] (N : R) :
     (gradedGram X s N).toBlocks₂₂ = gradedStringGram s N := by
   rw [gradedGram_eq_fromBlocks, toBlocks_fromBlocks₂₂]
 
+/-- With an empty string the graded Gram matrix is the identity. -/
+@[simp] theorem gradedGram_zero [Zero R] [One R] [Neg R] (N : R) :
+    gradedGram X 0 N = 1 := by
+  have h : gradedStringGram 0 N = 1 := Subsingleton.elim _ _
+  rw [gradedGram_eq_fromBlocks, h, fromBlocks_one]
+
 /-- The graded Gram matrix acts as the identity on the rows indexed by `X`. -/
 theorem gradedGram_mul_apply_inl [Fintype X] [NonAssocRing R] (N : R) {m : Type*}
     (M : Matrix (X ⊕ Fin s) m R) (x : X) (j : m) :
@@ -397,7 +419,7 @@ theorem gradedGram_mul_apply_inr [Fintype X] [NonAssocRing R] (N : R) {m : Type*
   simp [Matrix.mul_apply, Fintype.sum_sum_type]
 
 /-- The graded Gram matrix is hermitian when `N` is self-adjoint. -/
-theorem isHermitian_gradedGram [Ring R] [StarRing R] {N : R} (hN : star N = N) :
+theorem isHermitian_gradedGram [NonAssocRing R] [StarRing R] {N : R} (hN : star N = N) :
     (gradedGram X s N).IsHermitian := by
   ext (x | a) (y | b)
   · simp [(isHermitian_one (n := X) (α := R)).apply]
@@ -555,7 +577,7 @@ theorem gradedGram_eq_of_even [Zero R] [One R] [Neg R] (hs : Even s) (N N' : R) 
     · simp only [gradedGram_inr_inr, ite_eq_right hij]
 
 /-- The graded Gram matrix of an even string is Hermitian for any middle parameter. -/
-theorem isHermitian_gradedGram_of_even [Ring R] [StarRing R] (hs : Even s) (N : R) :
+theorem isHermitian_gradedGram_of_even [NonAssocRing R] [StarRing R] (hs : Even s) (N : R) :
     (gradedGram X s N).IsHermitian := by
   rw [gradedGram_eq_of_even (X := X) hs N 1]
   exact isHermitian_gradedGram (star_one R)
@@ -1069,7 +1091,8 @@ section Map
 variable {S : Type*}
 
 /-- The graded Gram matrix is compatible with ring homomorphisms. -/
-@[simp] theorem gradedGram_map [Ring R] [Ring S] [DecidableEq X] (f : R →+* S) (N : R) :
+@[simp] theorem gradedGram_map [NonAssocRing R] [NonAssocRing S] [DecidableEq X]
+    (f : R →+* S) (N : R) :
     (gradedGram X s N).map f = gradedGram X s (f N) := by
   ext (x | a) (y | b) <;> simp [Matrix.one_apply, apply_ite f]
 

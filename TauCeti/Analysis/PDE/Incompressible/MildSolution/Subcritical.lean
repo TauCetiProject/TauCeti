@@ -21,6 +21,18 @@ local existence with a quantitative lifespan and continuity up to the initial ti
   `T^(1-a) ‖u₀‖ᵣ ≤ c ν^a`, where `a = (1 + d/r)/2`.
 * `exists_isNavierStokesMildSolution_of_time_mul_norm_pow_le` specializes this to
   `T ‖u₀‖⁴ ≤ c ν³` for data in `L^{2d}`.
+
+## References
+
+* Y. Giga, *Solutions for semilinear parabolic equations in Lp and regularity of weak
+  solutions of the Navier-Stokes system*, J. Differential Equations 62 (1986), 186–212.
+* J. P. Davies and G. S. Koch, *Properties of Navier-Stokes mild solutions with initial
+  data in subcritical Lorentz spaces*, https://arxiv.org/abs/2111.03520, Theorems 2.4 and 2.7.
+
+The latter give the subcritical time exponent and continuity at the initial datum.
+Here we use the projected integral equation for arbitrary data. The factor two comes
+from the unweighted fixed-point estimate. The power-law statement specializes to
+`r = 2d` with viscosity restored.
 -/
 
 public section
@@ -89,8 +101,9 @@ theorem exists_isNavierStokesMildSolution_of_subcritical_time_norm_le
       ‖oseenConvolutionL (E := E) (ENNReal.HolderTriple.le r r p) (ν * t)‖ ≤
         C * ν ^ (-a) * t ^ (-a) := by
     refine (hS (mul_pos hν ht) _).trans_eq ?_
-    rw [ENNReal.HolderTriple.inv_toReal_sub_inv_toReal_self (r := r) (p := p)]
-    have hpow : -(1 / 2 : ℝ) - (Module.finrank ℝ E : ℝ) / 2 * (1 / r.toReal) = -a := by
+    rw [one_div p.toReal, one_div r.toReal,
+      ENNReal.HolderTriple.inv_toReal_sub_inv_toReal_self (r := r) (p := p)]
+    have hpow : -(1 / 2 : ℝ) - (Module.finrank ℝ E : ℝ) / 2 * r.toReal⁻¹ = -a := by
       dsimp [a]; ring
     rw [hpow, Real.mul_rpow hν.le ht.le, mul_assoc]
   obtain ⟨u, hu, hbound, heq⟩ := exists_continuousOn_eq_add_integral_clm_apply_bilin B ha₀ ha hT
@@ -114,15 +127,7 @@ theorem exists_isNavierStokesMildSolution_of_time_mul_norm_pow_le
           IsNavierStokesMildSolution p hr ν T u₀ u ∧ ContinuousOn u (Icc 0 T) ∧
           u 0 = u₀ ∧ ∀ t ∈ Icc 0 T, ‖u t‖ ≤ 2 * ‖u₀‖ := by
   have hr₀ := ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne' hr
-  have hp : p.toReal = Module.finrank ℝ E := by rw [← hd, ENNReal.toReal_natCast]
-  have hp₀ : p.toReal ≠ 0 := (ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-    (by rw [← hd]; finiteness)).ne'
-  have he := ENNReal.HolderTriple.inv_toReal_sub_inv_toReal_self (r := r) (p := p)
-  have he' : (Module.finrank ℝ E : ℝ) / r.toReal = 1 / 2 := by
-    rw [← hp, div_eq_mul_inv]
-    have hgap : r.toReal⁻¹ = p.toReal⁻¹ / 2 := by simp only [one_div] at he; linarith
-    rw [hgap]
-    field_simp
+  have he' := finrank_div_toReal_eq_half (r := r) hd
   have hd' : (Module.finrank ℝ E : ℝ) < r.toReal := (div_lt_one hr₀).1 (by rw [he']; norm_num)
   obtain ⟨c, hc, h⟩ := exists_isNavierStokesMildSolution_of_subcritical_time_norm_le E p r hd' hr
   simp only [he', show (1 + 1 / 2 : ℝ) / 2 = 3 / 4 by norm_num,

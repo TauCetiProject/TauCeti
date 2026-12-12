@@ -49,7 +49,7 @@ and `2 / θ`.
 * `ENNReal.HolderTriple.two_div_one_add_of_two_div_add_eq_one`: under the same hypotheses, the
   triple `(2 / (1 + θ), q, 1)`.
 * `ENNReal.HolderTriple.inv_toReal_sub_inv_toReal_self`: for a triple `(r, r, p)`, the
-  real reciprocal gap `1 / p.toReal - 1 / r.toReal` equals `1 / r.toReal`.
+  real reciprocal gap `p.toReal⁻¹ - r.toReal⁻¹` equals `r.toReal⁻¹`.
 * `ENNReal.HolderTriple.ne_top_of_self`: in a triple `(p, p, r)` with `r < ∞`, also `p < ∞`.
 * `ENNReal.HolderTriple.natCast_mul_inv_div`: for `i ≤ k`, the triple
   `((i / (k p))⁻¹, ((k - i) / (k p))⁻¹, p)`.
@@ -245,11 +245,10 @@ theorem two_div_one_add_of_two_div_add_eq_one {q : ℝ≥0} {θ : ℝ} (hq : q �
 
 /-- For equal input exponents, the reciprocal gap equals either input reciprocal. -/
 theorem inv_toReal_sub_inv_toReal_self {r p : ℝ≥0∞} [HolderTriple r r p] :
-    1 / p.toReal - 1 / r.toReal = 1 / r.toReal := by
+    p.toReal⁻¹ - r.toReal⁻¹ = r.toReal⁻¹ := by
   have ht := congrArg ENNReal.toReal (HolderTriple.inv_add_inv_eq_inv r r p)
   rw [← two_mul, ENNReal.toReal_mul, ENNReal.toReal_ofNat, ENNReal.toReal_inv,
     ENNReal.toReal_inv] at ht
-  simp only [one_div]
   linarith
 
 end ENNReal.HolderTriple

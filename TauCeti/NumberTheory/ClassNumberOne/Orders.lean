@@ -69,6 +69,7 @@ field `K`:
 public section
 
 open Module NumberField
+open NumberField.QuadraticField (isFundamentalDiscr_discr)
 
 namespace TauCeti
 
@@ -136,7 +137,7 @@ theorem exists_discr_eq_neg_mem_classNumberOneOrderDiscriminants_iff (hK : finra
     · simp only [mem_classNumberOneOrderDiscriminants] at hm; omega
     · simp only [mem_heegnerDiscriminants] at hn; omega
   obtain ⟨n, hn⟩ : ∃ n : ℕ, NumberField.discr K = -n := ⟨(NumberField.discr K).natAbs, by omega⟩
-  have hfund : Int.IsFundamentalDiscr (-n) := hn ▸ Multiquadratic.isFundamentalDiscr_discr hK
+  have hfund : Int.IsFundamentalDiscr (-n) := hn ▸ @isFundamentalDiscr_discr K _ _ ⟨hK⟩
   have hO : O.discr = -((O.index ^ 2 * n : ℕ) : ℤ) := by
     rw [discr_eq_index_sq_mul, hn]; push_cast; ring
   have hm : (∃ m ∈ classNumberOneOrderDiscriminants, O.discr = -m) ↔

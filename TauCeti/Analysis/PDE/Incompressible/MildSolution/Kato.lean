@@ -72,23 +72,15 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-! ### Exponents and operator bounds -/
 
-omit [Fact (1 ≤ p)] [Fact (1 ≤ r)] [ENNReal.HolderTriple r r p] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] in
-/-- The exponent `p = d` is finite. -/
-private theorem ne_top_of_finrank_eq (hd : (Module.finrank ℝ E : ℝ≥0∞) = p) : p ≠ ∞ :=
-  hd ▸ ENNReal.natCast_ne_top _
-
 omit [Fact (1 ≤ r)] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
 /-- For `p = d` and `r = 2d` the exponent `(d/2)(1/p - 1/r)` is `1/4`. -/
 private theorem finrank_div_two_mul_sub (hd : (Module.finrank ℝ E : ℝ≥0∞) = p) :
     (Module.finrank ℝ E : ℝ) / 2 * (1 / p.toReal - 1 / r.toReal) = 1 / 4 := by
-  have hp : p.toReal = Module.finrank ℝ E := by rw [← hd, ENNReal.toReal_natCast]
-  have hp₀ : p.toReal ≠ 0 :=
-    (ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' (ne_top_of_finrank_eq hd)).ne'
-  have he := ENNReal.HolderTriple.inv_toReal_sub_inv_toReal_self (r := r) (p := p)
-  rw [← hp, he, show 1 / r.toReal = (1 / p.toReal) / 2 by linarith]
-  field_simp
-  norm_num
+  rw [one_div p.toReal, one_div r.toReal,
+    ENNReal.HolderTriple.inv_toReal_sub_inv_toReal_self (r := r) (p := p)]
+  have h := finrank_div_toReal_eq_half (r := r) hd
+  rw [div_eq_mul_inv] at h
+  linarith
 
 variable (E p r) in
 /-- The hypotheses of the abstract theory of weakly singular Duhamel integrals, with one constant:

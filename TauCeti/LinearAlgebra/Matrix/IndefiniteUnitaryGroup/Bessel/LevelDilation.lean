@@ -62,7 +62,7 @@ variable {R : Type*} [Semiring R]
 /-- The **level dilation** `diag(t ^ (ϱ - level i))` on the basis of the split form with `ϱ`
 hyperbolic pairs and middle index type `μ`. -/
 def levelDilation (t : Rˣ) : GL (SplitIndex ϱ μ) R :=
-  diagGL fun i ↦ t ^ ((ϱ : ℤ) - splitLevel i)
+  GeneralLinearGroup.diagonal fun i ↦ t ^ ((ϱ : ℤ) - splitLevel i)
 
 variable {ϱ μ}
 
@@ -71,7 +71,7 @@ variable {ϱ μ}
 theorem levelDilation_coe (t : Rˣ) :
     (levelDilation ϱ μ t : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) =
       diagonal fun i ↦ ((t ^ ((ϱ : ℤ) - splitLevel i) : Rˣ) : R) :=
-  diagGL_coe _
+  GeneralLinearGroup.coe_diagonal_apply _
 
 /-- The matrix of the inverse of the level dilation is the diagonal matrix with entries
 `t ^ (level i - ϱ)`. -/
@@ -80,7 +80,7 @@ theorem levelDilation_inv_coe (t : Rˣ) :
     (((levelDilation ϱ μ t)⁻¹ : GL (SplitIndex ϱ μ) R) :
         Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) =
       diagonal fun i ↦ ((t ^ ((splitLevel i : ℤ) - ϱ) : Rˣ) : R) := by
-  rw [levelDilation, ← map_inv, diagGL_coe]
+  rw [levelDilation, ← map_inv, GeneralLinearGroup.coe_diagonal_apply]
   congr! with i
   rw [Pi.inv_apply, ← _root_.zpow_neg, neg_sub]
 

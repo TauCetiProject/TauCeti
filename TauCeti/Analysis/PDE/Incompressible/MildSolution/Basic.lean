@@ -13,6 +13,7 @@ public import TauCeti.Analysis.PDE.HeatKernel.Semigroup
 public import TauCeti.Analysis.PDE.Incompressible.OseenKernel.Convolution
 public import TauCeti.Analysis.PDE.Incompressible.Tensor
 import TauCeti.Analysis.ODE.WeaklySingular.Lp
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
 
 /-!
@@ -57,6 +58,29 @@ namespace TauCeti
 
 open Filter InnerProductSpace MeasureTheory Set
 open scoped ENNReal
+
+section Exponents
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] {p r : ℝ≥0∞}
+
+/-- An exponent equal to the real dimension is finite. -/
+theorem ne_top_of_finrank_eq (hd : (Module.finrank ℝ E : ℝ≥0∞) = p) : p ≠ ∞ :=
+  hd ▸ ENNReal.natCast_ne_top _
+
+/-- If the product of two `Lʳ` factors has exponent equal to the dimension `d ≥ 1`,
+then `d / r = 1 / 2`. -/
+theorem finrank_div_toReal_eq_half [Fact (1 ≤ p)] [ENNReal.HolderTriple r r p]
+    (hd : (Module.finrank ℝ E : ℝ≥0∞) = p) :
+    (Module.finrank ℝ E : ℝ) / r.toReal = 1 / 2 := by
+  have hp : p.toReal = Module.finrank ℝ E := by rw [← hd, ENNReal.toReal_natCast]
+  have hp₀ : p.toReal ≠ 0 :=
+    (ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' (ne_top_of_finrank_eq hd)).ne'
+  have he := ENNReal.HolderTriple.inv_toReal_sub_inv_toReal_self (r := r) (p := p)
+  have hgap : r.toReal⁻¹ = p.toReal⁻¹ / 2 := by linarith
+  rw [← hp, div_eq_mul_inv, hgap]
+  field_simp
+
+end Exponents
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {p q q' r : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]

@@ -73,6 +73,16 @@ namespace TauCeti
 noncomputable def laurentQuantumInteger (r : ℤ) : ℤ[T;T⁻¹] :=
   Polynomial.eval₂ C (T 1 + T (-1)) (S ℤ (r - 1))
 
+/-- The symmetric quantum integer is invariant under inversion of the Laurent variable. -/
+@[simp]
+theorem invert_laurentQuantumInteger (r : ℤ) :
+    invert (laurentQuantumInteger r) = laurentQuantumInteger r := by
+  rw [laurentQuantumInteger, ← AlgEquiv.coe_toAlgHom, ← AlgHom.coe_toRingHom, Polynomial.hom_eval₂]
+  congr 1
+  · ext z
+    simp
+  · simp [add_comm]
+
 /-- `[0]_v = 0`. -/
 @[simp]
 theorem laurentQuantumInteger_zero : laurentQuantumInteger 0 = 0 := by
