@@ -34,6 +34,8 @@ isometries can be listed by a finite search.
 * `Matrix.PosDef.sq_le_dotProduct_mulVec_mul_inv_apply`: `c k ^ 2 ≤ (c ⬝ᵥ S *ᵥ c) * S⁻¹ k k`.
 * `Matrix.PosDef.dotProduct_self_le_dotProduct_mulVec_mul_trace_inv`:
   `c ⬝ᵥ c ≤ (c ⬝ᵥ S *ᵥ c) * trace S⁻¹`.
+* `Matrix.PosDef.exists_pos_mul_sum_sq_le`: uniform positivity, `c ∑ᵢ xᵢ² ≤ x ⬝ᵥ S *ᵥ x` for
+  some `c > 0`.
 * `Matrix.PosDef.dotProduct_col_self_le_mul_trace_inv` and
   `Matrix.dotProduct_col_self_le_mul_trace_inv_of_posDef_neg`: the column bound
   `vᵢ ⬝ᵥ vᵢ ≤ Q' i i * trace Q⁻¹` for `Pᵀ * Q * P = Q'` with `Q` positive, respectively negative,
@@ -84,6 +86,20 @@ theorem dotProduct_self_le_dotProduct_mulVec_mul_trace_inv {S : Matrix m m K} (h
   rw [trace, Finset.mul_sum, dotProduct]
   exact Finset.sum_le_sum fun k _ ↦ by
     simpa [sq] using hS.sq_le_dotProduct_mulVec_mul_inv_apply c k
+
+omit [DecidableEq m] in
+/-- **A positive definite quadratic form is uniformly positive.** For positive definite `S` there
+is `c > 0` with `c ∑ᵢ xᵢ² ≤ x ⬝ᵥ S *ᵥ x` for every vector `x`; one may take `c = (trace S⁻¹)⁻¹`
+when `m` is nonempty. -/
+theorem exists_pos_mul_sum_sq_le {S : Matrix m m K} (hS : S.PosDef) :
+    ∃ c > 0, ∀ x : m → K, c * ∑ i, x i ^ 2 ≤ x ⬝ᵥ S *ᵥ x := by
+  classical
+  rcases isEmpty_or_nonempty m with hm | hm
+  · exact ⟨1, one_pos, fun x ↦ by simp [dotProduct, Finset.univ_eq_empty]⟩
+  have ht : 0 < S⁻¹.trace := hS.inv.trace_pos
+  refine ⟨S⁻¹.trace⁻¹, inv_pos.2 ht, fun x ↦ ?_⟩
+  rw [inv_mul_le_iff₀ ht, mul_comm]
+  simpa [dotProduct, sq] using hS.dotProduct_self_le_dotProduct_mulVec_mul_trace_inv x
 
 end PosDef
 
