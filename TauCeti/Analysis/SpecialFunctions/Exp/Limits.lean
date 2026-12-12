@@ -23,6 +23,7 @@ relative error in Linnik's range, small once `x ≥ q ^ L`.
 ## Main declarations
 
 * `Real.tendsto_mul_exp_mul_nhds_zero`: `c e^{a u} → c` as `u → 0`.
+* `Real.tendsto_exp_mul_abs_sub_nhds`: `e^{a |t - s|} → 1` as `t → s`.
 * `Real.le_of_forall_pos_le_exp_mul`: a bound `a ≤ e^{δ c} N` for all `δ > 0` gives `a ≤ N`.
 * `Real.tendsto_exp_mul_sub_one_div`: `(e^{a t} - 1) / t → a` as `t → 0`, `t ≠ 0`.
 * `Real.eventually_mul_lt_and_exp_mul_sub_one_lt`: near `0`, both `a x` and `e^{b x} - 1` are
@@ -47,6 +48,12 @@ theorem tendsto_mul_exp_mul_nhds_zero (c a : ℝ) :
     Tendsto (fun u => c * exp (a * u)) (𝓝 0) (𝓝 c) := by
   have h : Continuous fun u => c * exp (a * u) := by fun_prop
   simpa using h.tendsto 0
+
+/-- The exponential comparison factor `exp (a * |t - s|)` tends to one as `t` tends to `s`. -/
+theorem tendsto_exp_mul_abs_sub_nhds (a s : ℝ) :
+    Tendsto (fun t : ℝ ↦ exp (a * |t - s|)) (𝓝 s) (𝓝 1) := by
+  have h : Continuous (fun t : ℝ ↦ exp (a * |t - s|)) := by fun_prop
+  simpa only [sub_self, abs_zero, mul_zero, exp_zero] using h.tendsto s
 
 /-- If `a ≤ e^{δ c} N` for every `δ > 0`, then `a ≤ N`: the limit `δ → 0` that removes a damping
 factor such as a Gaussian `e^{δ (z - θ)²}` from a norm bound. -/
