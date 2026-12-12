@@ -18,6 +18,7 @@ rescaled ray distances gives correspondences with small distortion on closed rad
 ## References
 
 * B. Kleiner and J. Lott, *Notes on Perelman's papers*, Theorem 41.2, Case 2, and Appendix G.
+* `exists_closedBallConeRelation_approximation_of_metricComplete` in the Poincaré formalization.
 * [LeanEval submissions](https://github.com/frenzymath/lean-eval-submissions)
 * [Poincaré conjecture formalization](https://github.com/frenzymath/PoincareConjecture)
 -/
@@ -45,6 +46,14 @@ def asymptoticConeClosedAnnulus (hcomparison : RayComparison p) (a b : ℝ) :
     z ∈ asymptoticConeClosedAnnulus hcomparison a b ↔
       a ≤ (asymptoticConeRadius hcomparison z : ℝ) ∧
         (asymptoticConeRadius hcomparison z : ℝ) ≤ b := Iff.rfl
+
+/-- With inner radius zero, the cone annulus is the closed ball at the vertex. -/
+theorem asymptoticConeClosedAnnulus_zero_eq_closedBall (hc : RayComparison p)
+    [Nonempty (AsymptoticLink p hc)] (b : ℝ) :
+    asymptoticConeClosedAnnulus hc 0 b = Metric.closedBall (asymptoticConeVertex hc) b := by
+  ext z
+  rw [mem_asymptoticConeClosedAnnulus, Metric.mem_closedBall, dist_asymptoticConeVertex,
+    and_iff_right (asymptoticConeRadius hc z).coe_nonneg]
 
 /-- Every closed radial annulus is compact. Negative upper bounds and reversed bounds
 give an empty annulus. A negative lower bound imposes no restriction on the radius. -/
@@ -86,6 +95,37 @@ theorem annulusConeRelation_radius (hcomparison : RayComparison p)
   rw [asymptoticConeRadius_rayProjection]
   exact Real.coe_toNNReal _ (div_nonneg dist_nonneg hL.le)
 
+/-- Evaluating a ray at the scaled radius gives a related pair at every positive tolerance. -/
+theorem annulusConeRelation_rayExtension (hc : RayComparison p) {L τ : ℝ}
+    (hL : 0 < L) (hτ : 0 < τ) (r : ℝ≥0) (γ : basedMinimizingRays p) :
+    annulusConeRelation hc L τ (rayExtension γ (r * L))
+      (asymptoticConeRayProjection hc (r, γ)) := by
+  have hd := dist_rayExtension_base γ (mul_nonneg r.coe_nonneg hL.le)
+  refine (annulusConeRelation_iff hc).mpr ⟨γ, ?_, ?_⟩
+  · rw [hd, mul_div_cancel_right₀ _ hL.ne', Real.toNNReal_coe]
+  · rwa [hd, dist_self, zero_div]
+
+/-- Distance between two related cone points is at most the rescaled source distance plus
+the two error tolerances. -/
+theorem dist_le_of_annulusConeRelation (hc : RayComparison p) {L τ σ : ℝ}
+    (hL : 0 < L) {x y : X} {u v : AsymptoticCone p hc}
+    (hu : annulusConeRelation hc L τ x u) (hv : annulusConeRelation hc L σ y v) :
+    dist u v ≤ dist x y / L + τ + σ := by
+  obtain ⟨γ, rfl, hγ⟩ := (annulusConeRelation_iff hc).mp hu
+  obtain ⟨η, rfl, hη⟩ := (annulusConeRelation_iff hc).mp hv
+  have htime (z : X) : ((dist p z / L).toNNReal : ℝ) * L = dist p z := by
+    rw [Real.coe_toNNReal _ (div_nonneg dist_nonneg hL.le), div_mul_cancel₀ _ hL.ne']
+  have hlimit := dist_asymptoticConeRayProjection_le hc γ η
+    (dist p x / L).toNNReal (dist p y / L).toNNReal hL
+  rw [htime, htime] at hlimit
+  have htriangle := div_le_div_of_nonneg_right
+    (dist_triangle (rayExtension γ (dist p x)) x (rayExtension η (dist p y))) hL.le
+  rw [add_div, dist_comm (rayExtension γ (dist p x)) x] at htriangle
+  have htriangle' := div_le_div_of_nonneg_right
+    (dist_triangle x y (rayExtension η (dist p y))) hL.le
+  rw [add_div] at htriangle'
+  linarith only [hlimit, htriangle, htriangle', hγ, hη]
+
 /-- Evaluation of ray representatives covers every point of the
 closed cone annulus, with no error in radius. -/
 theorem exists_annulusConeRelation (hcomparison : RayComparison p)
@@ -93,26 +133,17 @@ theorem exists_annulusConeRelation (hcomparison : RayComparison p)
     (z : asymptoticConeClosedAnnulus hcomparison a b) :
     ∃ x : RescaledClosedAnnulus p L hL a b,
       annulusConeRelation hcomparison L τ x.val (z : AsymptoticCone p hcomparison) := by
-  obtain ⟨v, hv⟩ := surjective_asymptoticConeProjection hcomparison z.val
-  obtain ⟨γ, hγ⟩ := surjective_asymptoticLinkProjection hcomparison v.2
-  have hprojection : asymptoticConeRayProjection hcomparison (v.1, γ) = z.val := by
-    simp only [asymptoticConeRayProjection_def]
-    rw [hγ]
-    exact hv
-  have hradius : asymptoticConeRadius hcomparison z.val = v.1 := by
-    rw [← hv, asymptoticConeRadius_projection]
-  have hdist := dist_rayExtension_base γ (mul_nonneg v.1.coe_nonneg hL.le)
-  have hratio : dist p (rayExtension γ ((v.1 : ℝ) * L)) / L = (v.1 : ℝ) := by
+  obtain ⟨⟨r, γ⟩, hprojection⟩ := surjective_asymptoticConeRayProjection hcomparison z.val
+  have hradius : asymptoticConeRadius hcomparison z.val = r := by
+    rw [← hprojection, asymptoticConeRadius_rayProjection]
+  have hdist := dist_rayExtension_base γ (mul_nonneg r.coe_nonneg hL.le)
+  have hratio : dist p (rayExtension γ ((r : ℝ) * L)) / L = (r : ℝ) := by
     rw [hdist, mul_div_cancel_right₀ _ hL.ne']
-  have hx : rayExtension γ ((v.1 : ℝ) * L) ∈ rescaledClosedAnnulus p L a b := by
+  have hx : rayExtension γ ((r : ℝ) * L) ∈ rescaledClosedAnnulus p L a b := by
     simpa only [mem_rescaledClosedAnnulus, mem_asymptoticConeClosedAnnulus, hratio, hradius]
       using z.property
-  refine ⟨⟨rayExtension γ ((v.1 : ℝ) * L), hx⟩,
-    (annulusConeRelation_iff hcomparison).mpr ⟨γ, ?_, ?_⟩⟩
-  · rw [hratio, Real.toNNReal_coe]
-    exact hprojection
-  · rw [hdist, dist_self, zero_div]
-    exact hτ
+  exact ⟨⟨rayExtension γ ((r : ℝ) * L), hx⟩,
+    hprojection ▸ annulusConeRelation_rayExtension hcomparison hL hτ r γ⟩
 
 private theorem annulusConeRelation_distortion
     (hcomparison : RayComparison p) {L τ δ b : ℝ} (hL : 0 < L)
@@ -175,59 +206,109 @@ def asymptoticConeAnnulusCorrespondence (hcomparison : RayComparison p)
       annulusConeRelation hcomparison L τ xy.1.val xy.2.val :=
   Iff.rfl
 
-private theorem exists_annulusConeRelation_of_coverage (hcomparison : RayComparison p)
-    {L τ a b C : ℝ} (hL : 0 < L) (hτ : 0 < τ) (ha : 0 < a) (hb : 0 < b)
-    (hC : C / a ≤ L)
-    (hcov : ∀ x : X, C ≤ dist p x → ∃ γ : basedMinimizingRays p,
-      dist x (rayExtension γ (dist p x)) < (τ / b) * dist p x)
-    (x : RescaledClosedAnnulus p L hL a b) :
-    ∃ z : asymptoticConeClosedAnnulus hcomparison a b,
-      annulusConeRelation hcomparison L τ x.val z.val := by
+/-- For a prescribed positive tolerance, ray coverage supplies a scale threshold beyond which
+every point of the rescaled annulus has a related cone point of the same radius. The inner
+radius must be positive or a based minimizing ray must exist. -/
+theorem exists_largeScale_annulusConeRelation (hcomparison : RayComparison p)
+    (hcoverage : HasAsymptoticRayCoverage p) {a b τ : ℝ}
+    (ha : 0 < a ∨ Nonempty (basedMinimizingRays p)) (hτ : 0 < τ) :
+    ∃ (L₀ : ℝ) (h₀ : 0 < L₀), ∀ L (hL : L₀ ≤ L)
+      (x : RescaledClosedAnnulus p L (h₀.trans_le hL) a b),
+      ∃ z : asymptoticConeClosedAnnulus hcomparison a b,
+        annulusConeRelation hcomparison L τ x.val z.val := by
+  let B := max b 1
+  have hB : 0 < B := zero_lt_one.trans_le (le_max_right b 1)
+  obtain ⟨C, hC, hcov⟩ := hasAsymptoticRayCoverage_iff.mp hcoverage (τ / B) (div_pos hτ hB)
+  let d := if 0 < a then a else τ / 4
+  have hd : 0 < d := by
+    dsimp only [d]
+    split <;> positivity
+  refine ⟨C / d, div_pos hC hd, ?_⟩
+  intro L hL x
+  have hLpos := (div_pos hC hd).trans_le hL
   have hx := mem_rescaledClosedAnnulus.mp x.property
-  have hCdist : C ≤ dist p x.val := calc
-    C ≤ L * a := (div_le_iff₀ ha).mp hC
-    _ = a * L := mul_comm _ _
-    _ ≤ dist p x.val := (le_div_iff₀ hL).mp hx.1
-  obtain ⟨γ, hγ⟩ := hcov x.val hCdist
+  have hclose : ∃ γ : basedMinimizingRays p,
+      dist x.val (rayExtension γ (dist p x.val)) / L < τ := by
+    by_cases hfar : d ≤ dist p x.val / L
+    · have hCdist : C ≤ dist p x.val := calc
+        C ≤ L * d := (div_le_iff₀ hd).mp hL
+        _ = d * L := mul_comm L d
+        _ ≤ dist p x.val := (le_div_iff₀ hLpos).mp hfar
+      obtain ⟨γ, hγ⟩ := hcov x.val hCdist
+      refine ⟨γ, ?_⟩
+      calc
+        _ < (τ / B) * dist p x.val / L := div_lt_div_of_pos_right hγ hLpos
+        _ = (τ / B) * (dist p x.val / L) := mul_div_assoc _ _ _
+        _ ≤ (τ / B) * B := mul_le_mul_of_nonneg_left
+          (hx.2.trans (le_max_left b 1)) (div_nonneg hτ.le hB.le)
+        _ = τ := div_mul_cancel₀ _ hB.ne'
+    · have hapos : ¬ 0 < a := fun h ↦ hfar (by simpa only [d, ite_eq_left h] using hx.1)
+      obtain ⟨γ⟩ := ha.resolve_left hapos
+      have hdist : dist x.val (rayExtension γ (dist p x.val)) ≤ 2 * dist p x.val := by
+        simpa only [dist_comm x.val p, dist_rayExtension_base γ dist_nonneg, two_mul] using
+          dist_triangle x.val p (rayExtension γ (dist p x.val))
+      have hsmall : dist p x.val / L < τ / 4 := by
+        simpa only [d, ite_eq_right hapos] using lt_of_not_ge hfar
+      refine ⟨γ, (div_le_div_of_nonneg_right hdist hLpos.le).trans_lt ?_⟩
+      rw [mul_div_assoc]
+      linarith
+  obtain ⟨γ, hγ⟩ := hclose
   have hrel : annulusConeRelation hcomparison L τ x.val
-      (asymptoticConeRayProjection hcomparison ((dist p x.val / L).toNNReal, γ)) := by
-    refine (annulusConeRelation_iff hcomparison).mpr ⟨γ, rfl, ?_⟩
-    calc
-      dist x.val (rayExtension γ (dist p x.val)) / L <
-          (τ / b) * dist p x.val / L := div_lt_div_of_pos_right hγ hL
-      _ = (τ / b) * (dist p x.val / L) := mul_div_assoc _ _ _
-      _ ≤ (τ / b) * b := mul_le_mul_of_nonneg_left hx.2 (div_nonneg hτ.le hb.le)
-      _ = τ := div_mul_cancel₀ _ hb.ne'
+      (asymptoticConeRayProjection hcomparison ((dist p x.val / L).toNNReal, γ)) :=
+    (annulusConeRelation_iff hcomparison).mpr ⟨γ, rfl, hγ⟩
   refine ⟨⟨_, ?_⟩, hrel⟩
   simpa only [mem_asymptoticConeClosedAnnulus,
-    annulusConeRelation_radius hcomparison hL hrel] using hx
+    annulusConeRelation_radius hcomparison hLpos hrel] using hx
 
-/-- Under uniform relative ray coverage, every positive inner radius gives correspondences
-between large rescaled source annuli and the corresponding cone annulus. The correspondences
-preserve the radius exactly, and their pairwise distance errors tend uniformly to zero. -/
-theorem exists_asymptoticConeAnnulusCorrespondence [CompactSpace (basedMinimizingRays p)]
+private theorem distortion_asymptoticConeAnnulusCorrespondence_le (hcomparison : RayComparison p)
+    {L ε a b : ℝ} (hL : 0 < L)
+    (hlimit : ∀ r s : ℝ≥0, r ≤ b.toNNReal → s ≤ b.toNNReal →
+      ∀ γ η : basedMinimizingRays p,
+        |dist (rayExtension γ (r * L)) (rayExtension η (s * L)) / L -
+          dist (asymptoticConeRayProjection hcomparison (r, γ))
+            (asymptoticConeRayProjection hcomparison (s, η))| < ε / 2) :
+    distortion (asymptoticConeAnnulusCorrespondence hcomparison hL (ε / 4) a b) ≤
+      ENNReal.ofReal ε := by
+  apply distortion_le_iff.mpr
+  intro u hu v hv
+  have herr := annulusConeRelation_distortion hcomparison hL hlimit
+    (mem_rescaledClosedAnnulus.mp u.1.property).2
+    (mem_rescaledClosedAnnulus.mp v.1.property).2
+    ((mem_asymptoticConeAnnulusCorrespondence hcomparison).mp hu)
+    ((mem_asymptoticConeAnnulusCorrespondence hcomparison).mp hv)
+  rw [dist_rescaledClosedAnnulus]
+  exact ENNReal.ofReal_le_ofReal (herr.le.trans_eq (by ring))
+
+/-- Compactness of the based ray space and uniform relative ray coverage give
+radius-preserving correspondences of arbitrarily small distortion at sufficiently large
+scales, provided the inner radius is positive or a based ray exists.
+
+For closed balls, use `(a := 0)` and `Or.inr inferInstance` with a nonempty based ray space.
+The two carrier equalities are `rescaledClosedAnnulus_zero_eq_closedBall` and
+`asymptoticConeClosedAnnulus_zero_eq_closedBall`. -/
+theorem exists_asymptoticConeAnnulusCorrespondence
+    [CompactSpace (basedMinimizingRays p)]
     (hcomparison : RayComparison p)
     (hcoverage : HasAsymptoticRayCoverage p) {a b ε : ℝ}
-    (ha : 0 < a) (hab : a ≤ b) (hε : 0 < ε) :
+    (ha : 0 < a ∨ Nonempty (basedMinimizingRays p)) (hε : 0 < ε) :
     ∃ (L₀ : ℝ) (h₀ : 0 < L₀), ∀ L (hL : L₀ ≤ L),
       let C := asymptoticConeAnnulusCorrespondence hcomparison (h₀.trans_le hL) (ε / 4) a b
       IsCorrespondence C ∧
       (∀ u ∈ C,
         (asymptoticConeRadius hcomparison u.2.val : ℝ) = dist p u.1.val / L) ∧
       distortion C ≤ ENNReal.ofReal ε := by
-  have hb : 0 < b := ha.trans_le hab
   have hτ : 0 < ε / 4 := by positivity
-  obtain ⟨C, _, hcov⟩ := hasAsymptoticRayCoverage_iff.mp hcoverage (ε / 4 / b) (div_pos hτ hb)
+  obtain ⟨U, hU, hcov⟩ := exists_largeScale_annulusConeRelation
+    hcomparison hcoverage (b := b) ha hτ
   obtain ⟨T, hT, hdist⟩ := exists_uniform_dist_asymptoticConeRayProjection_bound
     hcomparison b.toNNReal (ε := ε / 2) (half_pos hε)
-  refine ⟨max (C / a) T, hT.trans_le (le_max_right _ _), ?_⟩
+  refine ⟨max U T, hT.trans_le (le_max_right _ _), ?_⟩
   intro L hL
   have hTL : T ≤ L := (le_max_right _ _).trans hL
   have hLpos : 0 < L := hT.trans_le hTL
   refine ⟨isCorrespondence_iff.mpr ⟨?_, ?_⟩, ?_, ?_⟩
   · intro x
-    obtain ⟨z, hz⟩ := exists_annulusConeRelation_of_coverage hcomparison hLpos hτ ha hb
-      ((le_max_left _ _).trans hL) hcov x
+    obtain ⟨z, hz⟩ := hcov L ((le_max_left _ _).trans hL) x
     exact ⟨z, (mem_asymptoticConeAnnulusCorrespondence hcomparison).mpr hz⟩
   · intro z
     obtain ⟨x, hx⟩ := exists_annulusConeRelation hcomparison hLpos hτ z
@@ -235,19 +316,9 @@ theorem exists_asymptoticConeAnnulusCorrespondence [CompactSpace (basedMinimizin
   · intro u hu
     exact annulusConeRelation_radius hcomparison hLpos
       ((mem_asymptoticConeAnnulusCorrespondence hcomparison).mp hu)
-  · apply distortion_le_iff.mpr
-    intro u hu v hv
-    have herr := annulusConeRelation_distortion hcomparison hLpos
-      (fun r s hr hs γ η => by
-        obtain ⟨hnonneg, hlt⟩ := hdist L hTL r s hr hs γ η
-        rwa [abs_of_nonneg hnonneg])
-      (mem_rescaledClosedAnnulus.mp u.1.property).2
-      (mem_rescaledClosedAnnulus.mp v.1.property).2
-      ((mem_asymptoticConeAnnulusCorrespondence hcomparison).mp hu)
-      ((mem_asymptoticConeAnnulusCorrespondence hcomparison).mp hv)
-    rw [dist_rescaledClosedAnnulus]
-    apply ENNReal.ofReal_le_ofReal
-    refine herr.le.trans_eq ?_
-    ring
+  · apply distortion_asymptoticConeAnnulusCorrespondence_le hcomparison hLpos
+    intro r s hr hs γ η
+    obtain ⟨hnonneg, hlt⟩ := hdist L hTL r s hr hs γ η
+    rwa [abs_of_nonneg hnonneg]
 
 end TauCeti

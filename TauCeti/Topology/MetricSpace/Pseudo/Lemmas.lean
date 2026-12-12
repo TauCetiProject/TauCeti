@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 public import Mathlib.Topology.Compactness.LocallyCompact
 public import Mathlib.Topology.Algebra.Support
+import Mathlib.Topology.Order.Compact
 
 /-!
 # Balls, annuli, and convergence in pseudo-metric spaces
@@ -40,6 +41,30 @@ namespace TauCeti
 open Filter Metric Set Topology
 
 variable {X : Type*} [PseudoMetricSpace X]
+
+/-- If a compact set contains arbitrarily good approximate midpoints of two points, it contains
+an exact midpoint.
+
+Adapted from `exact_split_of_compact_approximation` in `Geodesics.lean` in the
+[Poincaré formalization](https://github.com/frenzymath/PoincareConjecture), which credits
+`GromovHausdorff/LengthLimit.lean`. -/
+theorem _root_.IsCompact.exists_midpoint_of_approximation {x y : X} {K : Set X} (hK : IsCompact K)
+    (happrox : ∀ ε > (0 : ℝ), ∃ z ∈ K,
+      dist x z < dist x y / 2 + ε ∧ dist z y < dist x y / 2 + ε) :
+    ∃ z ∈ K, dist x z = dist x y / 2 ∧ dist z y = dist x y / 2 := by
+  let f : X → ℝ := fun z ↦ max (dist x z) (dist z y)
+  have hf : Continuous f := (continuous_const.dist continuous_id).max
+    (continuous_id.dist continuous_const)
+  obtain ⟨w, hw, _, _⟩ := happrox 1 zero_lt_one
+  obtain ⟨z, hzK, hz⟩ := hK.exists_isMinOn ⟨w, hw⟩ hf.continuousOn
+  have hmin : f z ≤ dist x y / 2 := by
+    apply le_of_forall_pos_le_add
+    intro ε hε
+    obtain ⟨w, hw, hxw, hwy⟩ := happrox ε hε
+    exact (isMinOn_iff.mp hz w hw).trans (max_lt hxw hwy).le
+  have hxz := (le_max_left (dist x z) (dist z y)).trans hmin
+  have hzy := (le_max_right (dist x z) (dist z y)).trans hmin
+  exact ⟨z, hzK, by linarith [dist_triangle x z y], by linarith [dist_triangle x z y]⟩
 
 /-- Open balls in a locally compact pseudometric space are locally compact. -/
 instance instLocallyCompactSpaceBall [LocallyCompactSpace X] (c : X) (r : ℝ) :
