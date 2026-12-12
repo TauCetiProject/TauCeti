@@ -25,8 +25,8 @@ field of linear growth.
 * `IsIntegralCurveOn.dist_le_mul_exp_of_mem`, `IsIntegralCurveOn.dist_le_mul_exp`: the distance
   between two integral curves grows at most exponentially.
 * `IsIntegralCurveOn.norm_le_of_norm_le`: the a priori bound
-  `‖y t‖ ≤ exp (K t) ‖y 0‖ + B₀ · gronwallBound 0 K 1 t` on an integral curve of a field with
-  `‖w t z‖ ≤ K ‖z‖ + B₀`.
+  `‖y t‖ ≤ exp (K |t - s|) ‖y s‖ + B₀ · gronwallBound 0 K 1 |t - s|` on an integral curve of a
+  field with `‖w t z‖ ≤ K ‖z‖ + B₀`, from any reference time `s` in the interval.
 -/
 
 public section
@@ -63,16 +63,15 @@ theorem IsIntegralCurveOn.dist_le_mul_exp {v : ℝ → E → E} {γ₁ γ₂ : �
   h₁.dist_le_mul_exp_of_mem h₂ (S := fun _ ↦ univ) (fun r hr ↦ (hLip r hr).lipschitzOnWith)
     (fun _ _ ↦ mem_univ _) (fun _ _ ↦ mem_univ _) hs ht
 
-/-- **A priori bound on an integral curve.** If `‖w t z‖ ≤ K ‖z‖ + B₀` for `t ∈ [0, b]` and every
-`z`, an integral curve `y` of `w` on `[0, b]` satisfies
-`‖y t‖ ≤ exp (K t) ‖y 0‖ + B₀ · gronwallBound 0 K 1 t` there. -/
-theorem IsIntegralCurveOn.norm_le_of_norm_le {w : ℝ → E → E} {y : ℝ → E} {K B₀ b : ℝ}
-    (hy : IsIntegralCurveOn y w (Icc 0 b)) (hw : ∀ t ∈ Icc 0 b, ∀ z, ‖w t z‖ ≤ K * ‖z‖ + B₀)
-    {t : ℝ} (ht : t ∈ Icc 0 b) :
-    ‖y t‖ ≤ Real.exp (K * t) * ‖y 0‖ + B₀ * gronwallBound 0 K 1 t := by
-  have h := TauCeti.norm_le_gronwallBound_of_norm_derivWithin_le ⟨le_rfl, ht.1.trans ht.2⟩ hy
-    le_rfl (fun s hs => hw s hs _) t ht
-  rwa [sub_zero, abs_of_nonneg ht.1, TauCeti.gronwallBound_eq_mul_exp_add_mul,
-    mul_comm (‖y 0‖)] at h
+/-- **A priori bound on an integral curve.** If `‖w t z‖ ≤ K ‖z‖ + B₀` for `t ∈ [a, b]` and every
+`z`, an integral curve `y` of `w` on `[a, b]` satisfies
+`‖y t‖ ≤ exp (K |t - s|) ‖y s‖ + B₀ · gronwallBound 0 K 1 |t - s|` for all `s, t ∈ [a, b]`. -/
+theorem IsIntegralCurveOn.norm_le_of_norm_le {w : ℝ → E → E} {y : ℝ → E} {K B₀ a b : ℝ}
+    (hy : IsIntegralCurveOn y w (Icc a b)) (hw : ∀ t ∈ Icc a b, ∀ z, ‖w t z‖ ≤ K * ‖z‖ + B₀)
+    {s t : ℝ} (hs : s ∈ Icc a b) (ht : t ∈ Icc a b) :
+    ‖y t‖ ≤ Real.exp (K * |t - s|) * ‖y s‖ + B₀ * gronwallBound 0 K 1 |t - s| := by
+  have h := TauCeti.norm_le_gronwallBound_of_norm_derivWithin_le hs hy le_rfl
+    (fun r hr => hw r hr _) t ht
+  rwa [TauCeti.gronwallBound_eq_mul_exp_add_mul, mul_comm (‖y s‖)] at h
 
 end

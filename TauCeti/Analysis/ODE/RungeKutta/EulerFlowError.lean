@@ -71,8 +71,8 @@ theorem norm_flow_sub_euler_le {w ψ : ℝ → E → E} {K Λ : ℝ≥0} {b B₀
     linarith [norm_sub_norm_le (w t z) (w t 0), hB₀ t ht]
   set P := exp (K * b) * ‖x‖ + B₀ * gronwallBound 0 K 1 b
   have hP : ∀ r ∈ Icc 0 b, ‖ψ r x‖ ≤ P := fun r hr => by
-    refine (hy.norm_le_of_norm_le hw hr).trans ?_
-    rw [hψ.initial]
+    refine (hy.norm_le_of_norm_le hw ⟨le_rfl, hb⟩ hr).trans ?_
+    rw [hψ.initial, sub_zero, abs_of_nonneg hr.1]
     exact add_le_add (mul_le_mul_of_nonneg_right (exp_le_exp.2
       (mul_le_mul_of_nonneg_left hr.2 K.coe_nonneg)) (norm_nonneg _))
       (mul_le_mul_of_nonneg_left (gronwallBound_mono le_rfl zero_le_one K.coe_nonneg hr.2) hB₀0)
