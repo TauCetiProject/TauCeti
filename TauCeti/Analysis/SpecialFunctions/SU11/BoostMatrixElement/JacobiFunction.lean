@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.Basic
-public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Basic
+public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Hypergeometric
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
-import TauCeti.RingTheory.Binomial
 
 /-!
 # The matrix elements `𝔓^τ_{mn}(cosh t)` of `SU(1,1)` as Jacobi functions
@@ -32,10 +32,10 @@ power of a positive real number.
 ## Implementation notes
 
 Both sides are hypergeometric at `tanh²(t/2)`: the left side by
-`TauCeti.SU11.boostMatrixElement_add_natCast_eq_ordinaryHypergeometric`, the right side by the
+`TauCeti.SU11.boostMatrixElement_eq_hypergeometric`, the right side by the
 Pfaff-transformed definition of the Jacobi function (`Complex.jacobiFunction_def`), whose argument
-at radius `t/2` is `−sinh²(t/2) / (−sinh²(t/2) − 1) = tanh²(t/2)`. The prefactors match through
-`(−1)^k Ring.multichoose (n − τ) k = (τ − n − k + 1)_k / k!`.
+at radius `t/2` is `−sinh²(t/2) / (−sinh²(t/2) − 1) = tanh²(t/2)`. Both forms have the same
+Pochhammer prefactor.
 
 ## References
 
@@ -87,15 +87,6 @@ theorem boostMatrixElement_eq_jacobiFunction (τ : ℂ) (n : ℝ) (k : ℕ) (t :
     have hc : ∀ j : ℕ, (k + 1 : ℂ) ≠ -j :=
       Complex.ne_neg_natCast_of_re_pos (by rw [add_re, natCast_re, one_re]; positivity)
     rw [regularizedGaussHGFun_symm, Gamma_mul_regularizedGaussHGFun hc]
-  -- `(-1)^k Ring.multichoose (n - τ) k = (τ - n - k + 1)_k / k!`
-  have hM : Ring.multichoose (-(τ - n)) k * (-1) ^ k =
-      (ascPochhammer ℂ k).eval (τ - (n + k : ℝ) + 1) / (k.factorial : ℂ) := by
-    rw [TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer,
-      ascPochhammer_eval_neg_eq_descPochhammer, descPochhammer_eval_eq_ascPochhammer]
-    push_cast
-    rw [sub_sub]
-    have h : ((-1 : ℂ) ^ k) * (-1) ^ k = 1 := by rw [← mul_pow]; norm_num
-    linear_combination ((ascPochhammer ℂ k).eval (τ - (n + k) + 1) / (k.factorial : ℂ)) * h
   -- the powers of `cosh (t / 2)`
   have hpow : (Real.cosh (t / 2) : ℂ) ^ (2 * τ) =
       (Real.cosh (t / 2) : ℂ) ^ (-((2 * n + k : ℝ) : ℂ)) *
@@ -106,10 +97,14 @@ theorem boostMatrixElement_eq_jacobiFunction (τ : ℂ) (n : ℝ) (k : ℕ) (t :
     congr 1
     push_cast
     ring
-  rw [boostMatrixElement_add_natCast_eq_ordinaryHypergeometric, jacobiFunction_def, ha, hb, hz,
-    h1, hF, hpow, ← hM, htanh, neg_pow, div_pow]
+  have hparams : -(τ + n) = -τ - n ∧ -(τ - n) + k = -τ + (n + k : ℝ) := by
+    push_cast
+    constructor <;> ring
+  rw [boostMatrixElement_eq_hypergeometric, jacobiFunction_def, ha, hb, hz,
+    h1, hF, ordinaryHypergeometric_symm (-(τ - n) + k), hpow, hparams.1, hparams.2,
+    htanh, div_pow]
   generalize (Real.cosh (t / 2) : ℂ) ^ (-((2 * n + k : ℝ) : ℂ)) = P
-  generalize ((Real.cosh (t / 2) : ℂ) * Real.cosh (t / 2)) ^ (-(-(τ + n))) = Q
+  generalize ((Real.cosh (t / 2) : ℂ) * Real.cosh (t / 2)) ^ (-(-τ - n)) = Q
   field_simp
 
 end TauCeti.SU11
