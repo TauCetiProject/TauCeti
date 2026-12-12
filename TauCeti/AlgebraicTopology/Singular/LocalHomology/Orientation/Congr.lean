@@ -14,10 +14,10 @@ A continuous linear equivalence `e : E ≃L[ℝ] F` of real normed spaces is an 
 `(E, E ∖ 0) ≅ (F, F ∖ 0)` (`ContinuousLinearEquiv.complZeroPairIso`), and `dim E = dim F`. So it
 induces an isomorphism of the integral orientation lines
 `o_E = H_(dim E)(E, E ∖ 0; ℤ) ≃ o_F = H_(dim F)(F, F ∖ 0; ℤ)`
-(`TauCeti.orientationModuleCongr`), and, after extending scalars to a commutative ring `k` and
-dualizing, an isomorphism of the dual orientation lines `(k ⊗ o_E)^∨ ≅ (k ⊗ o_F)^∨`
+(`ContinuousLinearEquiv.orientationModuleCongr`), and, after extending scalars to a commutative
+ring `k` and dualizing, an isomorphism of the dual orientation lines `(k ⊗ o_E)^∨ ≅ (k ⊗ o_F)^∨`
 (`TauCeti.dualOrientationModuleCongr`), the dual of the inverse of the scalar extension of
-`orientationModuleCongr e`. Both transports are compatible with identities, composition and
+`e.orientationModuleCongr`. Both transports are compatible with identities, composition and
 inverses.
 
 The dual orientation lines of the obstruction spaces are the coefficients of the invariant chains
@@ -40,10 +40,12 @@ open scoped TensorProduct
 
 universe w
 
-namespace TauCeti
-
 variable {E F G : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+
+namespace ContinuousLinearEquiv
+
+open TauCeti
 
 /-- **Transport of orientation lines along a linear equivalence.** A continuous linear equivalence
 `e : E ≃L[ℝ] F` induces `o_E ≃ o_F` on the integral orientation lines
@@ -58,7 +60,7 @@ def orientationModuleCongr (e : E ≃L[ℝ] F) : orientationModule E ≃ₗ[ℤ]
 /-- The transport of orientation lines along `e` is the map of local homology induced by `e`,
 followed by the identification of the degrees `dim E = dim F`. -/
 theorem orientationModuleCongr_apply (e : E ≃L[ℝ] F) (x : orientationModule E) :
-    orientationModuleCongr e x =
+    e.orientationModuleCongr x =
       ((TopPair.ofSubset (X := TopCat.of F) ({0}ᶜ : Set F)).singularHomologyCongrDegreeIso
           (ModuleCat.of ℤ (ULift.{w} ℤ)) e.toLinearEquiv.finrank_eq).hom
         (TopPair.singularHomologyMap e.complZeroPairIso.hom (ModuleCat.of ℤ (ULift.{w} ℤ))
@@ -68,19 +70,19 @@ theorem orientationModuleCongr_apply (e : E ≃L[ℝ] F) (x : orientationModule 
 /-- Transport along the identity is the identity. -/
 @[simp]
 theorem orientationModuleCongr_refl :
-    orientationModuleCongr (ContinuousLinearEquiv.refl ℝ E) = LinearEquiv.refl ℤ _ := by
+    (ContinuousLinearEquiv.refl ℝ E).orientationModuleCongr = LinearEquiv.refl ℤ _ := by
   ext x
-  rw [orientationModuleCongr_apply, ContinuousLinearEquiv.complZeroPairIso_refl, Iso.refl_hom,
+  rw [orientationModuleCongr_apply, complZeroPairIso_refl, Iso.refl_hom,
     TopPair.singularHomologyMap_id, TopPair.singularHomologyCongrDegreeIso_hom, eqToHom_refl,
     ConcreteCategory.id_apply, ConcreteCategory.id_apply, LinearEquiv.refl_apply]
 
 /-- Transport along a composite is the composite of the transports. -/
 theorem orientationModuleCongr_trans (e : E ≃L[ℝ] F) (e' : F ≃L[ℝ] G) :
-    orientationModuleCongr (e.trans e') =
-      (orientationModuleCongr e).trans (orientationModuleCongr e') := by
+    (e.trans e').orientationModuleCongr =
+      e.orientationModuleCongr.trans e'.orientationModuleCongr := by
   ext x
   simp only [LinearEquiv.trans_apply, orientationModuleCongr_apply,
-    ContinuousLinearEquiv.complZeroPairIso_trans, Iso.trans_hom, TopPair.singularHomologyMap_comp,
+    complZeroPairIso_trans, Iso.trans_hom, TopPair.singularHomologyMap_comp,
     TopPair.singularHomologyCongrDegreeIso_hom, ← ConcreteCategory.comp_apply, Category.assoc]
   -- The map induced by `e'` commutes with the identification of the degrees `dim E = dim F`.
   rw [← eqToHom_naturality_assoc
@@ -89,21 +91,25 @@ theorem orientationModuleCongr_trans (e : E ≃L[ℝ] F) (e' : F ≃L[ℝ] G) :
 
 /-- Transport along the inverse is the inverse of the transport. -/
 theorem orientationModuleCongr_symm (e : E ≃L[ℝ] F) :
-    orientationModuleCongr e.symm = (orientationModuleCongr e).symm := by
+    e.symm.orientationModuleCongr = e.orientationModuleCongr.symm := by
   ext x
   rw [LinearEquiv.eq_symm_apply, ← LinearEquiv.trans_apply, ← orientationModuleCongr_trans,
-    ContinuousLinearEquiv.symm_trans_self, orientationModuleCongr_refl, LinearEquiv.refl_apply]
+    symm_trans_self, orientationModuleCongr_refl, LinearEquiv.refl_apply]
+
+end ContinuousLinearEquiv
+
+namespace TauCeti
 
 variable (k : Type w) [CommRing k]
 
 /-- **Transport of dual orientation lines along a linear equivalence.** A continuous linear
 equivalence `e : E ≃L[ℝ] F` induces `(k ⊗ o_E)^∨ ≅ (k ⊗ o_F)^∨`: the dual of the inverse of the
-scalar extension of the transport `o_E ≃ o_F` of `TauCeti.orientationModuleCongr`. It sends a
-functional `f` to the functional with value `f x` at the transport of `x`
+scalar extension of the transport `o_E ≃ o_F` of `ContinuousLinearEquiv.orientationModuleCongr`.
+It sends a functional `f` to the functional with value `f x` at the transport of `x`
 (`TauCeti.dualOrientationModuleCongr_hom_apply`). -/
 def dualOrientationModuleCongr (e : E ≃L[ℝ] F) :
     dualOrientationModule k E ≅ dualOrientationModule k F :=
-  (LinearEquiv.baseChange ℤ k _ _ (orientationModuleCongr e)).symm.dualMap.toModuleIso
+  (LinearEquiv.baseChange ℤ k _ _ e.orientationModuleCongr).symm.dualMap.toModuleIso
 
 /-- The transport of dual orientation lines along `e` sends a functional `f` to the functional
 with value `f x` at the transport of `x`. -/
@@ -111,7 +117,7 @@ with value `f x` at the transport of `x`. -/
 theorem dualOrientationModuleCongr_hom_apply (e : E ≃L[ℝ] F)
     (f : Dual k (k ⊗[ℤ] orientationModule E)) (x : k ⊗[ℤ] orientationModule E) :
     (dualOrientationModuleCongr k e).hom f
-        (LinearEquiv.baseChange ℤ k _ _ (orientationModuleCongr e) x) = f x := by
+        (LinearEquiv.baseChange ℤ k _ _ e.orientationModuleCongr x) = f x := by
   simp [dualOrientationModuleCongr]
 
 /-- The inverse of the transport of dual orientation lines along `e` sends a functional `f` to the
@@ -120,7 +126,7 @@ functional whose value at `x` is the value of `f` at the transport of `x`. -/
 theorem dualOrientationModuleCongr_inv_apply (e : E ≃L[ℝ] F)
     (f : Dual k (k ⊗[ℤ] orientationModule F)) (x : k ⊗[ℤ] orientationModule E) :
     (dualOrientationModuleCongr k e).inv f x =
-      f (LinearEquiv.baseChange ℤ k _ _ (orientationModuleCongr e) x) := by
+      f (LinearEquiv.baseChange ℤ k _ _ e.orientationModuleCongr x) := by
   simp [dualOrientationModuleCongr]
 
 /-- Transport of dual orientation lines along the identity is the identity. -/
@@ -134,20 +140,22 @@ theorem dualOrientationModuleCongr_refl :
       LinearEquiv.baseChange_one ..
     rw [Iso.refl_hom, ModuleCat.hom_id, LinearMap.id_apply,
       ← dualOrientationModuleCongr_hom_apply k (ContinuousLinearEquiv.refl ℝ E) f x,
-      orientationModuleCongr_refl, h, LinearEquiv.refl_apply]
+      ContinuousLinearEquiv.orientationModuleCongr_refl, h, LinearEquiv.refl_apply]
 
 /-- Transport of dual orientation lines along a composite is the composite of the transports. -/
 theorem dualOrientationModuleCongr_trans (e : E ≃L[ℝ] F) (e' : F ≃L[ℝ] G) :
     dualOrientationModuleCongr k (e.trans e') =
       dualOrientationModuleCongr k e ≪≫ dualOrientationModuleCongr k e' :=
   Iso.ext <| ModuleCat.hom_ext <| LinearMap.ext fun f ↦ LinearMap.ext fun x ↦ by
-    simp [dualOrientationModuleCongr, orientationModuleCongr_trans, LinearEquiv.baseChange_trans]
+    simp [dualOrientationModuleCongr, ContinuousLinearEquiv.orientationModuleCongr_trans,
+      LinearEquiv.baseChange_trans]
 
 /-- Transport of dual orientation lines along the inverse is the inverse of the transport. -/
 @[simp]
 theorem dualOrientationModuleCongr_symm (e : E ≃L[ℝ] F) :
     dualOrientationModuleCongr k e.symm = (dualOrientationModuleCongr k e).symm :=
   Iso.ext <| ModuleCat.hom_ext <| LinearMap.ext fun f ↦ LinearMap.ext fun x ↦ by
-    simp [dualOrientationModuleCongr, orientationModuleCongr_symm, LinearEquiv.baseChange_symm]
+    simp [dualOrientationModuleCongr, ContinuousLinearEquiv.orientationModuleCongr_symm,
+      LinearEquiv.baseChange_symm]
 
 end TauCeti

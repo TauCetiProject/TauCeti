@@ -142,7 +142,7 @@ theorem obstructionDualOrientationCross_apply
     (y : k ⊗[ℤ] orientationModule ((b : B.toRight) → E₂ b)) :
     (obstructionDualOrientationCross (E₁ := E₁) (E₂ := E₂) k B).hom (f ⊗ₜ g)
         (LinearEquiv.baseChange ℤ k _ _
-            (orientationModuleCongr (obstructionSumEquiv (E₁ := E₁) (E₂ := E₂) B).symm)
+            (obstructionSumEquiv (E₁ := E₁) (E₂ := E₂) B).symm.orientationModuleCongr
           (baseChangeOrientationModuleCrossEquiv k _ _ (x ⊗ₜ[k] y))) =
       f x * g y := by
   rw [obstructionDualOrientationCross, ModuleCat.hom_comp, LinearMap.comp_apply,
