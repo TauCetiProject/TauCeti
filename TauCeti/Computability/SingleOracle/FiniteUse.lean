@@ -26,6 +26,11 @@ then `O (O 0)` on input `0`; no single prefix length serves every oracle.
 
 * `TauCeti.Oracle.Single.Code.exists_cylinder_mem_eval`: a value of a program relative to a total
   oracle is a value relative to every oracle agreeing with it on a long enough prefix.
+
+## References
+
+* R. I. Soare, *Recursively Enumerable Sets and Degrees*, Springer, 1987, the use principle
+  III.1.9, here for total oracles and the cylinders of Baire space.
 -/
 
 public section
