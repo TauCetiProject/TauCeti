@@ -45,14 +45,16 @@ in space where `a` is Lipschitz in space uniformly in time, in two forms:
 Quantitatively, on an open `V` at distance `δ > 0` from `∂Ω` (its `δ`-thickening `V_δ` lies in
 `Ω`), at almost every time
 
-`‖U(t)‖_{W^{2,2}(V)} ≤ C (1 + δ⁻²) (δ² ‖F(t) - ∂ₜu(t)‖_{L²(Ω)} / λ + ‖u(t)‖_{L²(Ω)})`,
+`‖U(t)‖_{W^{2,2}(V)} ≤ C (1 + δ⁻²) (δ² ‖F(t) - d(t)‖_{L²(Ω)} / λ + ‖u(t)‖_{L²(Ω)})`,
 
-and hence `‖U‖_{L²(t₀, t₁; W^{2,2}(V))} ≤ C (1 + δ⁻²) (δ² ‖F - ∂ₜu‖_{L²(L²)} / λ + ‖u‖_{L²(L²)})`,
+and hence `‖U‖_{L²(t₀, t₁; W^{2,2}(V))} ≤ C (1 + δ⁻²) (δ² ‖F - d‖_{L²(L²)} / λ + ‖u‖_{L²(L²)})`,
 with `C` depending only on the dimension and on a bound `M` for the dimensionless coefficient
 parameters `Λ / λ`, `δ β / λ`, `δ K / λ` and `δ² γ / λ`
 (`TauCeti.PDE.exists_memLp_lowerOrder_eq_restrictL_and_norm_le_of_thickening`). This estimate needs
-only the time derivative `∂ₜu ∈ L²(t₀, t₁; L²(Ω))`, with no boundary condition, no initial value
-and no regularity of the coefficients in time; `V` need not be bounded.
+only some `d` with `F - d ∈ L²(t₀, t₁; L²(Ω))` and `⟪d(t), v⟫ + B_t(u(t), v) = ⟪F(t), v⟫` for
+almost every `t` and every `v ∈ H¹₀(Ω)`, where `B_t` is the energy form of `L(t)` (for a weak
+solution, `d = ∂ₜu`), with no boundary condition, no initial value and no regularity of the
+coefficients in time; `V` need not be bounded.
 
 Time-independent coefficients are the case `L = 0`
 (`TauCeti.PDE.exists_memLp_lowerOrder_eq_restrictL_ball_of_isSymm`,
@@ -70,19 +72,15 @@ equation
 
 whose right-hand side lies in `L²(Ω)`.
 
-On balls, the interior `H²` estimate
-(`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_ball_and_norm_le`) then puts the
-restriction of `u(t)` to `B(x₀, r)` in `W^{2,2}(B(x₀, r))`, with norm at most a constant times
-`‖F(t)‖ + ‖∂ₜu(t)‖ + ‖u(t)‖`. The constant depends on `a(t, ·)` only through `λ`, `Λ` and `K`,
-so it is uniform in `t`, and the bound is square integrable in `t`. These elements are chosen
-measurably in `t`: their values in `L²(B(x₀, r))` are those of the restrictions of `u(t)`, which
-depend measurably on `t`, and an element of `W^{2,2}(B(x₀, r))` is determined by its value
-(`TauCeti.Wkp.aestronglyMeasurable_of_ae_value_eq`).
-
-The quantitative estimate applies in the same way, at almost every time, the interior estimate
-on a set at distance `δ` from the boundary
-(`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_and_norm_le_of_thickening`),
-whose right side involves only the forcing and the values of `u(t)`.
+On an open `V` whose `δ`-thickening lies in `Ω`, the interior `H²` estimate
+(`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_and_norm_le_of_thickening`) then
+puts the restriction of `u(t)` to `V` in `W^{2,2}(V)`, with norm at most a constant times
+`δ² ‖F(t) - ∂ₜu(t)‖ / λ + ‖u(t)‖`. The constant depends on `a(t, ·)` only through `λ`, `Λ` and
+`K`, so it is uniform in `t`, and the bound is square integrable in `t`. These elements are chosen
+measurably in `t`: their values in `L²(V)` are those of the restrictions of `u(t)`, which depend
+measurably on `t`, and an element of `W^{2,2}(V)` is determined by its value
+(`TauCeti.Wkp.aestronglyMeasurable_of_ae_value_eq`). On a ball `B(x₀, r)` with
+`B(x₀, 2 r) ⊆ Ω`, this applies with `δ = r`.
 
 On a general `V`, finitely many such balls cover the compact set `closure V`, and at almost every
 time the elements of `W^{2,2}` on the balls glue to one on `V` (`TauCeti.Wkp.exists_glue`), with
@@ -117,9 +115,9 @@ variable {ι : Type*} [Fintype ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.Is
 
 attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpace
 
-/-- At every time at which the time derivative of a weak solution of `∂ₜu + L u = F` is the
-function `d(t) ∈ L²(Ω)`, the solution is a weak solution of the elliptic equation
-`L u(t) = F(t) - d(t)`. -/
+/-- If `⟪d, v⟫ + B(u, v) = ⟪F, v⟫` for every `v ∈ H¹₀(Ω)`, where `B` is the energy form of `L`
+(as for a weak solution of `∂ₜu + L u = F` at a time where `∂ₜu = d`), then `u` is a weak solution
+of the elliptic equation `L u = F - d`. -/
 private theorem energyFormH1_eq_integral_sub {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
     {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
     {F d : Lp ℝ 2 (mu.restrict Omega)} {u : W1p mu Omega 2}
@@ -177,13 +175,14 @@ of `V` lie in `Ω`. Let `L(t) u = -∂ᵢ(aⁱʲ(t, ·) ∂ⱼu) + bⁱ(t, ·) �
 every `t ∈ (t₀, t₁)`, `a(t, ·)` uniformly elliptic on `V_δ` with constants `λ ≤ Λ` and
 `K`-Lipschitz there in the operator norm of its bilinear forms, and `b(t, ·), c(t, ·) ∈ L∞(Ω)`
 with `‖b(t, ·)‖ ≤ β` and `|c(t, ·)| ≤ γ` almost everywhere on `V_δ`, and suppose that
-`Λ ≤ M λ`, `δ β ≤ M λ`, `δ K ≤ M λ` and `δ² γ ≤ M λ`. Let `u ∈ L²(t₀, t₁; H¹(Ω))` be a weak
-solution of `∂ₜu + L(t) u = F` in `(t₀, t₁) × Ω` whose time derivative is `d`, with
-`F - d ∈ L²(t₀, t₁; L²(Ω))`: for almost every `t` and every `v ∈ H¹₀(Ω)`,
+`Λ ≤ M λ`, `δ β ≤ M λ`, `δ K ≤ M λ` and `δ² γ ≤ M λ`. Let `u ∈ L²(t₀, t₁; H¹(Ω))` and `d`
+satisfy, for almost every `t` and every `v ∈ H¹₀(Ω)`,
 
 `⟪d(t), v⟫ + B_t(u(t), v) = ⟪F(t), v⟫`,
 
-where `B_t` is the energy form of `L(t)`. No boundary condition is imposed on `u`. Then there is
+where `B_t` is the energy form of `L(t)`, with `F - d ∈ L²(t₀, t₁; L²(Ω))`; for example, `u` is a
+weak solution of `∂ₜu + L(t) u = F` in `(t₀, t₁) × Ω` and `d = ∂ₜu`. No boundary condition is
+imposed on `u`. Then there is
 a square integrable curve `U` in `W^{2,2}(V)` whose first-order part at almost every time is the
 restriction of `u(t)` to `V`, with, at almost every time,
 
@@ -323,34 +322,39 @@ theorem exists_memLp_lowerOrder_eq_restrictL_ball_of_isSymm_of_lipschitz [Decida
   obtain ⟨d, hd, -, hu'd, -⟩ :=
     exists_memLp_hasWeakLineDerivOn_valueL_energyFormH1_of_isSymm_of_lipschitz ha hell hsymm hLip
       hb hc hb_bound hc_bound hF h hu hu' heq hw hae h₀
-  -- At almost every time, the interior `H²` estimate on `B(x₀, r)` for `L(t) u(t) = F(t) - d(t)`,
-  -- with a constant independent of `t`.
-  obtain ⟨C, -, hH2⟩ := UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_ball_and_norm_le (ι := ι)
-  set A := beta + 2 * K + C * Lam / r
-  set A' := gamma + C * K / r + C * Lam / r ^ 2
+  -- Without times the statement is empty; otherwise some time gives `0 < λ`.
+  rcases le_or_gt t₁ t₀ with ht | ht
+  · exact ⟨0, by simp [Ioo_eq_empty_of_le ht], by simp [Ioo_eq_empty_of_le ht]⟩
+  have hlam : 0 < lam := (hell t₀ (left_mem_Icc.2 ht.le)).pos
+  -- The interior estimate on `B(x₀, r)`, whose `r`-thickening lies in `B(x₀, 2 r)`.
+  have hΩ : Metric.thickening r (Metric.ball x₀ r) ⊆ Metric.ball x₀ (2 * r) :=
+    (Metric.thickening_ball x₀ r r).trans_eq (by rw [two_mul])
+  obtain ⟨C, -, hH2⟩ := exists_memLp_lowerOrder_eq_restrictL_and_norm_le_of_thickening (ι := ι)
+    (max (max (Lam / lam) (r * beta / lam)) (max (r * K / lam) (r ^ 2 * gamma / lam)))
   have hI : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), t ∈ Icc t₀ t₁ :=
     (ae_restrict_mem measurableSet_Ioo).mono fun _ ht => Ioo_subset_Icc_self ht
-  have huW := (w1p0Submodule mu Omega 2).toSubmodule.subtypeL.comp_memLp' hu
-  have hu1 : MemLp (fun t => ‖(u t : W1p mu Omega 2)‖) 2 (volume.restrict (Ioo t₀ t₁)) := huW.norm
-  refine (exists_memLp_of_ae_exists_norm_le _ huW.aestronglyMeasurable
-      (g := fun t => ‖(u t : W1p mu Omega 2)‖ +
-      Fintype.card ι ^ 2 * ((‖F t - d t‖ + A * ‖(u t : W1p mu Omega 2)‖ +
-        A' * ‖(u t : W1p mu Omega 2)‖) / lam)) ?_ ?_).imp fun U hU =>
-      ⟨hU.1, hU.2.mono fun t ht => ht.1⟩
-  · -- The bound is square integrable in time.
-    refine (hu1.add ((((hF.sub hd).norm.add (hu1.const_mul A)).add (hu1.const_mul A')).const_mul
-      ((Fintype.card ι : ℝ) ^ 2 / lam))).ae_eq (.of_forall fun t => ?_)
-    simp only [Pi.add_apply, Pi.sub_apply]
-    ring
-  filter_upwards [heq, hu'd, hI, hb.prodMk_left, hc.prodMk_left, hb_bound, hc_bound]
-    with t ht hdt htI hbt hct hbt' hct'
-  exact hH2 mu hr hball ((hell t htI).mono_set hball) (hK t htI)
-    (memLp_top_of_bound hbt beta (ae_restrict_of_forall_mem Omega.isOpen.measurableSet hbt'))
-    (memLp_top_of_bound hct gamma (ae_restrict_of_forall_mem Omega.isOpen.measurableSet hct'))
-    (ae_restrict_of_forall_mem measurableSet_ball fun x hx => hbt' x (hball hx))
-    (ae_restrict_of_forall_mem measurableSet_ball fun x hx =>
-      (Real.norm_eq_abs (c t x)).symm.trans_le (hct' x (hball hx)))
-    (energyFormH1_eq_integral_sub fun v => by rw [← hdt v]; exact ht v)
+  obtain ⟨U, hUL, hU, -⟩ := hH2 mu (V := ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩) hr
+    (hΩ.trans hball) (hI.mono fun t ht => (hell t ht).mono_set (hΩ.trans hball))
+    (hI.mono fun t ht => (hK t ht).mono hΩ)
+    (by filter_upwards [hb.prodMk_left, hb_bound] with t hbt hbt'
+        exact memLp_top_of_bound hbt beta
+          (ae_restrict_of_forall_mem Omega.isOpen.measurableSet hbt'))
+    (by filter_upwards [hc.prodMk_left, hc_bound] with t hct hct'
+        exact memLp_top_of_bound hct gamma
+          (ae_restrict_of_forall_mem Omega.isOpen.measurableSet hct'))
+    (hb_bound.mono fun t ht => ae_restrict_of_forall_mem Metric.isOpen_thickening.measurableSet
+      fun x hx => ht x (hball (hΩ hx)))
+    (hc_bound.mono fun t ht => ae_restrict_of_forall_mem Metric.isOpen_thickening.measurableSet
+      fun x hx => (Real.norm_eq_abs (c t x)).symm.trans_le (ht x (hball (hΩ hx))))
+    ((div_le_iff₀ hlam).1 ((le_max_left _ _).trans (le_max_left _ _)))
+    ((div_le_iff₀ hlam).1 ((le_max_right _ _).trans (le_max_left _ _)))
+    ((div_le_iff₀ hlam).1 ((le_max_left _ _).trans (le_max_right _ _)))
+    ((div_le_iff₀ hlam).1 ((le_max_right _ _).trans (le_max_right _ _)))
+    (hF.sub hd) ((w1p0Submodule mu Omega 2).toSubmodule.subtypeL.comp_memLp' hu)
+    (by filter_upwards [heq, hu'd] with t ht hdt v
+        rw [← hdt v]
+        exact ht v)
+  exact ⟨U, hUL, hU.mono fun t ht => ht.1⟩
 
 /-- **Interior `H²` regularity in space for the parabolic Dirichlet problem with time-dependent
 coefficients** (Evans, §7.1.3, Theorem 5, in its interior form). Let the coefficients of
