@@ -5,15 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Real.Basic
-public import TauCeti.Algebra.Group.AddSubgroup.NonnegativeCoset
-public import TauCeti.Algebra.Group.AddSubgroup.PositiveWeights
 public import TauCeti.LowDimTopology.Heegaard.Domain
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
 
 /-!
-# Heegaard quadruple diagrams: rectangle domains and weak admissibility
+# Heegaard quadruple diagrams: rectangle domains
 
 A pointed Heegaard quadruple diagram `(Σ, α, β, γ, δ, z)` carries four families of `n` attaching
 curves. The associativity of the holomorphic triangle maps of Heegaard Floer homology, which gives
@@ -47,17 +44,9 @@ compositions of triangle maps, `F_{αγδ} (F_{αβγ} (x ⊗ y) ⊗ v)` and
 Juxtaposing disk domains of the four diagrams `(α, β)`, `(β, γ)`, `(γ, δ)` and `(α, δ)` at the
 corners of a rectangle domain gives rectangle domains, as for triangles.
 
-Two rectangle domains with the same corners and basepoint multiplicities differ by a *quadruply
-periodic domain*, one whose boundary is a sum of whole curves. Among these are the sums of *doubly
-periodic domains*, the periodic domains of the six Heegaard diagrams formed by two of the four
-families. Ozsváth and Szabó call a quadruple *weakly admissible* when every nonzero sum of doubly
-periodic domains has both positive and negative coefficients
-(`TauCeti.HeegaardQuadrupleRegionSystem.WeaklyAdmissible`); then each class of domains modulo
-these sums contains only finitely many nonnegative domains
-(`TauCeti.HeegaardQuadrupleRegionSystem.WeaklyAdmissible.finite_setOf_nonneg_sub_mem`), which is the
-finiteness behind the rectangle counts. As for triples, the condition quantifies over all doubly
-periodic domains, without restricting to those with zero pairing against the first Chern class of
-a spin^c structure.
+Two rectangle domains with the same corners and basepoint multiplicities differ by a quadruply
+periodic domain; these, the periodic domains of the six Heegaard diagrams of the quadruple and weak
+admissibility are in `TauCeti.LowDimTopology.Heegaard.Quadruple.Admissibility`.
 
 ## Main definitions
 
@@ -71,10 +60,6 @@ In the namespace `TauCeti.HeegaardQuadrupleRegionSystem`:
   four triples of the quadruple, read in the regions of the quadruple.
 * `IsAlphaBetaDomainBetween`, `IsBetaGammaDomainBetween`, `IsGammaDeltaDomainBetween` and
   `IsAlphaDeltaDomainBetween`: domains of the Heegaard diagrams at the corners of a rectangle.
-* `quadruplyPeriodicDomains` and `doublyPeriodicDomains`: the quadruply periodic domains and the
-  sums of periodic domains of the six Heegaard diagrams of the quadruple.
-* `WeaklyAdmissible`: every nonzero sum of doubly periodic domains has both positive and negative
-  coefficients.
 
 ## Main results
 
@@ -82,23 +67,11 @@ In the namespace `TauCeti.HeegaardQuadrupleRegionSystem`:
 
 * `boundary_boundary_alphaBeta_eq_zero` and its five counterparts: the full boundary of every
   domain is a cycle.
-* `mem_quadruplyPeriodicDomains_iff_exists_curves`: a domain is quadruply periodic exactly when it
-  avoids the basepoints and its boundary is a combination of whole curves.
-* `IsRectangleDomain.sub_mem_quadruplyPeriodicDomains_iff`: the rectangle domains with given
-  corners and basepoint multiplicities form a coset of the quadruply periodic domains.
 * `IsAlphaBetaGammaTriangleDomain.add_isAlphaGammaDeltaTriangleDomain` and
   `IsBetaGammaDeltaTriangleDomain.add_isAlphaBetaDeltaTriangleDomain`: the two degenerations of a
   rectangle into a pair of triangles.
 * `IsAlphaBetaDomainBetween.add_isRectangleDomain` and its three counterparts: juxtaposition of
   disk domains with rectangle domains at the four corners.
-* `IsRectangleDomain.sub_mem_doublyPeriodicDomains_sup_zmultiples_one`: in a singly pointed
-  quadruple whose quadruply periodic domains are sums of doubly periodic domains, the rectangle
-  domains with given corners lie in one class, up to copies of the whole surface.
-* `weaklyAdmissible_iff_exists_pos_forall_sum_mul_eq_zero`: weak admissibility is the existence of
-  a strictly positive area form vanishing on doubly periodic domains.
-* `WeaklyAdmissible.finite_setOf_nonneg_sub_mem` and
-  `weaklyAdmissible_iff_forall_finite_setOf_nonneg_sub_mem`: weak admissibility is the finiteness
-  of the nonnegative domains in each class.
 
 ## References
 
@@ -112,8 +85,6 @@ In the namespace `TauCeti.HeegaardQuadrupleRegionSystem`:
 -/
 
 public section
-
-open Finset
 
 namespace TauCeti
 
@@ -219,6 +190,63 @@ variable {n : ℕ} {PointAB : Type u₁} {PointBC : Type u₂} {PointCD : Type u
   {PointAC : Type u₅} {PointBD : Type u₆} {Region : Type v} {Basepoint : Type w}
   (Q : HeegaardQuadrupleRegionSystem n PointAB PointBC PointCD PointAD PointAC PointBD Region
     Basepoint)
+
+/-- The successor along an `α`-curve stays on that curve. -/
+@[simp]
+theorem alpha_alphaNext (p : PointAB ⊕ PointAC ⊕ PointAD) :
+    Sum.elim Q.alphaBeta.alpha (Sum.elim Q.alphaGamma.alpha Q.alphaDelta.alpha) (Q.alphaNext p) =
+      Sum.elim Q.alphaBeta.alpha (Sum.elim Q.alphaGamma.alpha Q.alphaDelta.alpha) p :=
+  (Q.alphaNext_isCycleOn _).1.mapsTo rfl
+
+/-- The predecessor along an `α`-curve stays on that curve. -/
+@[simp]
+theorem alpha_alphaNext_symm (p : PointAB ⊕ PointAC ⊕ PointAD) :
+    Sum.elim Q.alphaBeta.alpha (Sum.elim Q.alphaGamma.alpha Q.alphaDelta.alpha)
+        (Q.alphaNext.symm p) =
+      Sum.elim Q.alphaBeta.alpha (Sum.elim Q.alphaGamma.alpha Q.alphaDelta.alpha) p := by
+  simpa using (Q.alpha_alphaNext (Q.alphaNext.symm p)).symm
+
+/-- The successor along a `β`-curve stays on that curve. -/
+@[simp]
+theorem beta_betaNext (p : PointAB ⊕ PointBC ⊕ PointBD) :
+    Sum.elim Q.alphaBeta.beta (Sum.elim Q.betaGamma.alpha Q.betaDelta.alpha) (Q.betaNext p) =
+      Sum.elim Q.alphaBeta.beta (Sum.elim Q.betaGamma.alpha Q.betaDelta.alpha) p :=
+  (Q.betaNext_isCycleOn _).1.mapsTo rfl
+
+/-- The predecessor along a `β`-curve stays on that curve. -/
+@[simp]
+theorem beta_betaNext_symm (p : PointAB ⊕ PointBC ⊕ PointBD) :
+    Sum.elim Q.alphaBeta.beta (Sum.elim Q.betaGamma.alpha Q.betaDelta.alpha) (Q.betaNext.symm p) =
+      Sum.elim Q.alphaBeta.beta (Sum.elim Q.betaGamma.alpha Q.betaDelta.alpha) p := by
+  simpa using (Q.beta_betaNext (Q.betaNext.symm p)).symm
+
+/-- The successor along a `γ`-curve stays on that curve. -/
+@[simp]
+theorem gamma_gammaNext (p : PointAC ⊕ PointBC ⊕ PointCD) :
+    Sum.elim Q.alphaGamma.beta (Sum.elim Q.betaGamma.beta Q.gammaDelta.alpha) (Q.gammaNext p) =
+      Sum.elim Q.alphaGamma.beta (Sum.elim Q.betaGamma.beta Q.gammaDelta.alpha) p :=
+  (Q.gammaNext_isCycleOn _).1.mapsTo rfl
+
+/-- The predecessor along a `γ`-curve stays on that curve. -/
+@[simp]
+theorem gamma_gammaNext_symm (p : PointAC ⊕ PointBC ⊕ PointCD) :
+    Sum.elim Q.alphaGamma.beta (Sum.elim Q.betaGamma.beta Q.gammaDelta.alpha) (Q.gammaNext.symm p) =
+      Sum.elim Q.alphaGamma.beta (Sum.elim Q.betaGamma.beta Q.gammaDelta.alpha) p := by
+  simpa using (Q.gamma_gammaNext (Q.gammaNext.symm p)).symm
+
+/-- The successor along a `δ`-curve stays on that curve. -/
+@[simp]
+theorem delta_deltaNext (p : PointAD ⊕ PointBD ⊕ PointCD) :
+    Sum.elim Q.alphaDelta.beta (Sum.elim Q.betaDelta.beta Q.gammaDelta.beta) (Q.deltaNext p) =
+      Sum.elim Q.alphaDelta.beta (Sum.elim Q.betaDelta.beta Q.gammaDelta.beta) p :=
+  (Q.deltaNext_isCycleOn _).1.mapsTo rfl
+
+/-- The predecessor along a `δ`-curve stays on that curve. -/
+@[simp]
+theorem delta_deltaNext_symm (p : PointAD ⊕ PointBD ⊕ PointCD) :
+    Sum.elim Q.alphaDelta.beta (Sum.elim Q.betaDelta.beta Q.gammaDelta.beta) (Q.deltaNext.symm p) =
+      Sum.elim Q.alphaDelta.beta (Sum.elim Q.betaDelta.beta Q.gammaDelta.beta) p := by
+  simpa using (Q.delta_deltaNext (Q.deltaNext.symm p)).symm
 
 section Boundary
 
@@ -689,6 +717,162 @@ theorem isAlphaDeltaDomainBetween_iff :
           Sum.elim (Q.alphaDelta.generatorChain u - Q.alphaDelta.generatorChain u') 0 :=
   Iff.rfl
 
+/-- The zero domain connects every generator of `(Σ, α, β)` to itself. -/
+theorem isAlphaBetaDomainBetween_zero (x : Q.alphaBeta.Generator) :
+    Q.IsAlphaBetaDomainBetween x x 0 := by
+  simp
+
+/-- The whole surface connects every generator of `(Σ, α, β)` to itself. -/
+theorem isAlphaBetaDomainBetween_one (x : Q.alphaBeta.Generator) :
+    Q.IsAlphaBetaDomainBetween x x 1 := by
+  simp
+
+/-- The zero domain connects every generator of `(Σ, β, γ)` to itself. -/
+theorem isBetaGammaDomainBetween_zero (y : Q.betaGamma.Generator) :
+    Q.IsBetaGammaDomainBetween y y 0 := by
+  simp
+
+/-- The whole surface connects every generator of `(Σ, β, γ)` to itself. -/
+theorem isBetaGammaDomainBetween_one (y : Q.betaGamma.Generator) :
+    Q.IsBetaGammaDomainBetween y y 1 := by
+  simp
+
+/-- The zero domain connects every generator of `(Σ, γ, δ)` to itself. -/
+theorem isGammaDeltaDomainBetween_zero (v : Q.gammaDelta.Generator) :
+    Q.IsGammaDeltaDomainBetween v v 0 := by
+  simp
+
+/-- The whole surface connects every generator of `(Σ, γ, δ)` to itself. -/
+theorem isGammaDeltaDomainBetween_one (v : Q.gammaDelta.Generator) :
+    Q.IsGammaDeltaDomainBetween v v 1 := by
+  simp
+
+/-- The zero domain connects every generator of `(Σ, α, δ)` to itself. -/
+theorem isAlphaDeltaDomainBetween_zero (u : Q.alphaDelta.Generator) :
+    Q.IsAlphaDeltaDomainBetween u u 0 := by
+  simp
+
+/-- The whole surface connects every generator of `(Σ, α, δ)` to itself. -/
+theorem isAlphaDeltaDomainBetween_one (u : Q.alphaDelta.Generator) :
+    Q.IsAlphaDeltaDomainBetween u u 1 := by
+  simp
+
+/-- Juxtaposing a domain from `x` to `x'` with one from `x'` to `x''` in `(Σ, α, β)` gives a
+domain from `x` to `x''`. -/
+theorem IsAlphaBetaDomainBetween.add {x'' : Q.alphaBeta.Generator}
+    (hD : Q.IsAlphaBetaDomainBetween x x' D) (hE : Q.IsAlphaBetaDomainBetween x' x'' E) :
+    Q.IsAlphaBetaDomainBetween x x'' (D + E) := by
+  obtain ⟨hDα, hDβ, hDγ, hDδ⟩ := hD
+  obtain ⟨hEα, hEβ, hEγ, hEδ⟩ := hE
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [map_add, map_add, hDα, hEα]
+    ext (p | p | p) <;> simp only [Pi.add_apply, Sum.elim_inl, Sum.elim_inr, Pi.sub_apply,
+      Pi.zero_apply] <;> ring
+  · rw [map_add, map_add, hDβ, hEβ]
+    ext (p | p | p) <;> simp only [Pi.add_apply, Sum.elim_inl, Sum.elim_inr, Pi.sub_apply,
+      Pi.zero_apply] <;> ring
+  · rw [map_add, hDγ, hEγ, add_zero]
+  · rw [map_add, hDδ, hEδ, add_zero]
+
+/-- Reversing a domain from `x` to `x'` in `(Σ, α, β)` gives a domain from `x'` to `x`. -/
+theorem IsAlphaBetaDomainBetween.neg (hD : Q.IsAlphaBetaDomainBetween x x' D) :
+    Q.IsAlphaBetaDomainBetween x' x (-D) := by
+  obtain ⟨hDα, hDβ, hDγ, hDδ⟩ := hD
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [map_neg, map_neg, hDα]
+    ext (p | p | p) <;> simp
+  · rw [map_neg, map_neg, hDβ]
+    ext (p | p | p) <;> simp
+  · rw [map_neg, hDγ, neg_zero]
+  · rw [map_neg, hDδ, neg_zero]
+
+/-- Juxtaposing a domain from `y` to `y'` with one from `y'` to `y''` in `(Σ, β, γ)` gives a
+domain from `y` to `y''`. -/
+theorem IsBetaGammaDomainBetween.add {y'' : Q.betaGamma.Generator}
+    (hD : Q.IsBetaGammaDomainBetween y y' D) (hE : Q.IsBetaGammaDomainBetween y' y'' E) :
+    Q.IsBetaGammaDomainBetween y y'' (D + E) := by
+  obtain ⟨hDα, hDβ, hDγ, hDδ⟩ := hD
+  obtain ⟨hEα, hEβ, hEγ, hEδ⟩ := hE
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [map_add, hDα, hEα, add_zero]
+  · rw [map_add, map_add, hDβ, hEβ]
+    ext (p | p | p) <;> simp only [Pi.add_apply, Sum.elim_inl, Sum.elim_inr, Pi.sub_apply,
+      Pi.zero_apply] <;> ring
+  · rw [map_add, map_add, hDγ, hEγ]
+    ext (p | p | p) <;> simp only [Pi.add_apply, Sum.elim_inl, Sum.elim_inr, Pi.sub_apply,
+      Pi.zero_apply] <;> ring
+  · rw [map_add, hDδ, hEδ, add_zero]
+
+/-- Reversing a domain from `y` to `y'` in `(Σ, β, γ)` gives a domain from `y'` to `y`. -/
+theorem IsBetaGammaDomainBetween.neg (hD : Q.IsBetaGammaDomainBetween y y' D) :
+    Q.IsBetaGammaDomainBetween y' y (-D) := by
+  obtain ⟨hDα, hDβ, hDγ, hDδ⟩ := hD
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [map_neg, hDα, neg_zero]
+  · rw [map_neg, map_neg, hDβ]
+    ext (p | p | p) <;> simp
+  · rw [map_neg, map_neg, hDγ]
+    ext (p | p | p) <;> simp
+  · rw [map_neg, hDδ, neg_zero]
+
+/-- Juxtaposing a domain from `v` to `v'` with one from `v'` to `v''` in `(Σ, γ, δ)` gives a
+domain from `v` to `v''`. -/
+theorem IsGammaDeltaDomainBetween.add {v'' : Q.gammaDelta.Generator}
+    (hD : Q.IsGammaDeltaDomainBetween v v' D) (hE : Q.IsGammaDeltaDomainBetween v' v'' E) :
+    Q.IsGammaDeltaDomainBetween v v'' (D + E) := by
+  obtain ⟨hDα, hDβ, hDγ, hDδ⟩ := hD
+  obtain ⟨hEα, hEβ, hEγ, hEδ⟩ := hE
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [map_add, hDα, hEα, add_zero]
+  · rw [map_add, hDβ, hEβ, add_zero]
+  · rw [map_add, map_add, hDγ, hEγ]
+    ext (p | p | p) <;> simp only [Pi.add_apply, Sum.elim_inl, Sum.elim_inr, Pi.sub_apply,
+      Pi.zero_apply] <;> ring
+  · rw [map_add, map_add, hDδ, hEδ]
+    ext (p | p | p) <;> simp only [Pi.add_apply, Sum.elim_inl, Sum.elim_inr, Pi.sub_apply,
+      Pi.zero_apply] <;> ring
+
+/-- Reversing a domain from `v` to `v'` in `(Σ, γ, δ)` gives a domain from `v'` to `v`. -/
+theorem IsGammaDeltaDomainBetween.neg (hD : Q.IsGammaDeltaDomainBetween v v' D) :
+    Q.IsGammaDeltaDomainBetween v' v (-D) := by
+  obtain ⟨hDα, hDβ, hDγ, hDδ⟩ := hD
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [map_neg, hDα, neg_zero]
+  · rw [map_neg, hDβ, neg_zero]
+  · rw [map_neg, map_neg, hDγ]
+    ext (p | p | p) <;> simp
+  · rw [map_neg, map_neg, hDδ]
+    ext (p | p | p) <;> simp
+
+/-- Juxtaposing a domain from `u` to `u'` with one from `u'` to `u''` in `(Σ, α, δ)` gives a
+domain from `u` to `u''`. -/
+theorem IsAlphaDeltaDomainBetween.add {u'' : Q.alphaDelta.Generator}
+    (hD : Q.IsAlphaDeltaDomainBetween u u' D) (hE : Q.IsAlphaDeltaDomainBetween u' u'' E) :
+    Q.IsAlphaDeltaDomainBetween u u'' (D + E) := by
+  obtain ⟨hDα, hDβ, hDγ, hDδ⟩ := hD
+  obtain ⟨hEα, hEβ, hEγ, hEδ⟩ := hE
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [map_add, map_add, hDα, hEα]
+    ext (p | p | p) <;> simp only [Pi.add_apply, Sum.elim_inl, Sum.elim_inr, Pi.sub_apply,
+      Pi.zero_apply] <;> ring
+  · rw [map_add, hDβ, hEβ, add_zero]
+  · rw [map_add, hDγ, hEγ, add_zero]
+  · rw [map_add, map_add, hDδ, hEδ]
+    ext (p | p | p) <;> simp only [Pi.add_apply, Sum.elim_inl, Sum.elim_inr, Pi.sub_apply,
+      Pi.zero_apply] <;> ring
+
+/-- Reversing a domain from `u` to `u'` in `(Σ, α, δ)` gives a domain from `u'` to `u`. -/
+theorem IsAlphaDeltaDomainBetween.neg (hD : Q.IsAlphaDeltaDomainBetween u u' D) :
+    Q.IsAlphaDeltaDomainBetween u' u (-D) := by
+  obtain ⟨hDα, hDβ, hDγ, hDδ⟩ := hD
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [map_neg, map_neg, hDα]
+    ext (p | p | p) <;> simp
+  · rw [map_neg, hDβ, neg_zero]
+  · rw [map_neg, hDγ, neg_zero]
+  · rw [map_neg, map_neg, hDδ]
+    ext (p | p | p) <;> simp
+
 /-- Juxtaposing a disk domain from `x` to `x'` in `(Σ, α, β)` with a rectangle domain at the
 corner `x'` gives a rectangle domain at the corner `x`. -/
 theorem IsAlphaBetaDomainBetween.add_isRectangleDomain (hD : Q.IsAlphaBetaDomainBetween x x' D)
@@ -761,260 +945,6 @@ theorem IsRectangleDomain.add_zsmul_one (hD : Q.IsRectangleDomain x y v u D) (k 
     gammaBoundary_one, deltaBoundary_one, smul_zero, map_zero, add_zero] using hD
 
 end Domain
-
-section Periodic
-
-variable {Q}
-variable {x : Q.alphaBeta.Generator} {y : Q.betaGamma.Generator} {v : Q.gammaDelta.Generator}
-  {u : Q.alphaDelta.Generator} {D D' E P : Region → ℤ}
-
-variable (Q) in
-/-- The quadruply periodic domains: the domains with multiplicity zero at every basepoint whose
-boundary is a sum of whole `α`-, `β`-, `γ`- and `δ`-curves. -/
-def quadruplyPeriodicDomains : AddSubgroup (Region → ℤ) where
-  carrier := {P | (∀ z, P (Q.basepoint z) = 0) ∧ Q.alphaArcBoundary (Q.alphaBoundary P) = 0 ∧
-    Q.betaArcBoundary (Q.betaBoundary P) = 0 ∧ Q.gammaArcBoundary (Q.gammaBoundary P) = 0 ∧
-    Q.deltaArcBoundary (Q.deltaBoundary P) = 0}
-  add_mem' {P P'} hP hP' := ⟨fun z => by simp [hP.1 z, hP'.1 z], by simp [hP.2.1, hP'.2.1],
-    by simp [hP.2.2.1, hP'.2.2.1], by simp [hP.2.2.2.1, hP'.2.2.2.1],
-    by simp [hP.2.2.2.2, hP'.2.2.2.2]⟩
-  zero_mem' := by simp
-  neg_mem' {P} hP := ⟨fun z => by simp [hP.1 z], by simp [hP.2.1], by simp [hP.2.2.1],
-    by simp [hP.2.2.2.1], by simp [hP.2.2.2.2]⟩
-
-@[simp]
-theorem mem_quadruplyPeriodicDomains_iff :
-    P ∈ Q.quadruplyPeriodicDomains ↔ (∀ z, P (Q.basepoint z) = 0) ∧
-      Q.alphaArcBoundary (Q.alphaBoundary P) = 0 ∧ Q.betaArcBoundary (Q.betaBoundary P) = 0 ∧
-        Q.gammaArcBoundary (Q.gammaBoundary P) = 0 ∧ Q.deltaArcBoundary (Q.deltaBoundary P) = 0 :=
-  Iff.rfl
-
-/-- A domain is quadruply periodic exactly when it has multiplicity zero at every basepoint and its
-boundary is `∑ aᵢ αᵢ + ∑ bⱼ βⱼ + ∑ cₖ γₖ + ∑ dₗ δₗ` for some integers `aᵢ`, `bⱼ`, `cₖ`, `dₗ`. -/
-theorem mem_quadruplyPeriodicDomains_iff_exists_curves :
-    P ∈ Q.quadruplyPeriodicDomains ↔ (∀ z, P (Q.basepoint z) = 0) ∧
-      (∃ a : Fin n → ℤ, ∀ p, P (Q.alphaLeft p) - P (Q.alphaRight p) =
-        a (Sum.elim Q.alphaBeta.alpha (Sum.elim Q.alphaGamma.alpha Q.alphaDelta.alpha) p)) ∧
-      (∃ b : Fin n → ℤ, ∀ p, P (Q.betaLeft p) - P (Q.betaRight p) =
-        b (Sum.elim Q.alphaBeta.beta (Sum.elim Q.betaGamma.alpha Q.betaDelta.alpha) p)) ∧
-      (∃ c : Fin n → ℤ, ∀ p, P (Q.gammaLeft p) - P (Q.gammaRight p) =
-        c (Sum.elim Q.alphaGamma.beta (Sum.elim Q.betaGamma.beta Q.gammaDelta.alpha) p)) ∧
-      ∃ d : Fin n → ℤ, ∀ p, P (Q.deltaLeft p) - P (Q.deltaRight p) =
-        d (Sum.elim Q.alphaDelta.beta (Sum.elim Q.betaDelta.beta Q.gammaDelta.beta) p) := by
-  simp [alphaArcBoundary_eq_zero_iff, betaArcBoundary_eq_zero_iff, gammaArcBoundary_eq_zero_iff,
-    deltaArcBoundary_eq_zero_iff]
-
-/-- Given a rectangle domain `D` with corners `x`, `y`, `v`, `u`, another domain `D'` is a
-rectangle domain with the same corners and basepoint multiplicities exactly when `D' - D` is
-quadruply periodic. So these rectangle domains form a coset of the quadruply periodic domains. -/
-theorem IsRectangleDomain.sub_mem_quadruplyPeriodicDomains_iff
-    (hD : Q.IsRectangleDomain x y v u D) :
-    D' - D ∈ Q.quadruplyPeriodicDomains ↔
-      Q.IsRectangleDomain x y v u D' ∧ ∀ z, D' (Q.basepoint z) = D (Q.basepoint z) := by
-  simp only [mem_quadruplyPeriodicDomains_iff, isRectangleDomain_iff, map_sub, hD.1, hD.2.1,
-    hD.2.2.1, hD.2.2.2, Pi.sub_apply, sub_eq_zero]
-  tauto
-
-variable (Q) in
-/-- The periodic domains of the Heegaard diagram `(Σ, α, β)`, read in the regions of the
-quadruple: the domains with multiplicity zero at every basepoint and no `γ`- or `δ`-boundary whose
-`α`- and `β`-boundaries are sums of whole curves. -/
-def alphaBetaPeriodicDomains : AddSubgroup (Region → ℤ) :=
-  Q.quadruplyPeriodicDomains ⊓ (Q.gammaBoundary.ker ⊓ Q.deltaBoundary.ker)
-
-variable (Q) in
-/-- The periodic domains of the Heegaard diagram `(Σ, β, γ)`, read in the regions of the
-quadruple: the quadruply periodic domains with no `α`- or `δ`-boundary. -/
-def betaGammaPeriodicDomains : AddSubgroup (Region → ℤ) :=
-  Q.quadruplyPeriodicDomains ⊓ (Q.alphaBoundary.ker ⊓ Q.deltaBoundary.ker)
-
-variable (Q) in
-/-- The periodic domains of the Heegaard diagram `(Σ, γ, δ)`, read in the regions of the
-quadruple: the quadruply periodic domains with no `α`- or `β`-boundary. -/
-def gammaDeltaPeriodicDomains : AddSubgroup (Region → ℤ) :=
-  Q.quadruplyPeriodicDomains ⊓ (Q.alphaBoundary.ker ⊓ Q.betaBoundary.ker)
-
-variable (Q) in
-/-- The periodic domains of the Heegaard diagram `(Σ, α, δ)`, read in the regions of the
-quadruple: the quadruply periodic domains with no `β`- or `γ`-boundary. -/
-def alphaDeltaPeriodicDomains : AddSubgroup (Region → ℤ) :=
-  Q.quadruplyPeriodicDomains ⊓ (Q.betaBoundary.ker ⊓ Q.gammaBoundary.ker)
-
-variable (Q) in
-/-- The periodic domains of the Heegaard diagram `(Σ, α, γ)`, read in the regions of the
-quadruple: the quadruply periodic domains with no `β`- or `δ`-boundary. -/
-def alphaGammaPeriodicDomains : AddSubgroup (Region → ℤ) :=
-  Q.quadruplyPeriodicDomains ⊓ (Q.betaBoundary.ker ⊓ Q.deltaBoundary.ker)
-
-variable (Q) in
-/-- The periodic domains of the Heegaard diagram `(Σ, β, δ)`, read in the regions of the
-quadruple: the quadruply periodic domains with no `α`- or `γ`-boundary. -/
-def betaDeltaPeriodicDomains : AddSubgroup (Region → ℤ) :=
-  Q.quadruplyPeriodicDomains ⊓ (Q.alphaBoundary.ker ⊓ Q.gammaBoundary.ker)
-
-@[simp]
-theorem mem_alphaBetaPeriodicDomains_iff :
-    P ∈ Q.alphaBetaPeriodicDomains ↔
-      P ∈ Q.quadruplyPeriodicDomains ∧ Q.gammaBoundary P = 0 ∧ Q.deltaBoundary P = 0 :=
-  Iff.rfl
-
-@[simp]
-theorem mem_betaGammaPeriodicDomains_iff :
-    P ∈ Q.betaGammaPeriodicDomains ↔
-      P ∈ Q.quadruplyPeriodicDomains ∧ Q.alphaBoundary P = 0 ∧ Q.deltaBoundary P = 0 :=
-  Iff.rfl
-
-@[simp]
-theorem mem_gammaDeltaPeriodicDomains_iff :
-    P ∈ Q.gammaDeltaPeriodicDomains ↔
-      P ∈ Q.quadruplyPeriodicDomains ∧ Q.alphaBoundary P = 0 ∧ Q.betaBoundary P = 0 :=
-  Iff.rfl
-
-@[simp]
-theorem mem_alphaDeltaPeriodicDomains_iff :
-    P ∈ Q.alphaDeltaPeriodicDomains ↔
-      P ∈ Q.quadruplyPeriodicDomains ∧ Q.betaBoundary P = 0 ∧ Q.gammaBoundary P = 0 :=
-  Iff.rfl
-
-@[simp]
-theorem mem_alphaGammaPeriodicDomains_iff :
-    P ∈ Q.alphaGammaPeriodicDomains ↔
-      P ∈ Q.quadruplyPeriodicDomains ∧ Q.betaBoundary P = 0 ∧ Q.deltaBoundary P = 0 :=
-  Iff.rfl
-
-@[simp]
-theorem mem_betaDeltaPeriodicDomains_iff :
-    P ∈ Q.betaDeltaPeriodicDomains ↔
-      P ∈ Q.quadruplyPeriodicDomains ∧ Q.alphaBoundary P = 0 ∧ Q.gammaBoundary P = 0 :=
-  Iff.rfl
-
-variable (Q) in
-/-- The sums of doubly periodic domains: the subgroup generated by the periodic domains of the six
-Heegaard diagrams `(Σ, α, β)`, `(Σ, β, γ)`, `(Σ, γ, δ)`, `(Σ, α, δ)`, `(Σ, α, γ)` and
-`(Σ, β, δ)` of the quadruple. -/
-def doublyPeriodicDomains : AddSubgroup (Region → ℤ) :=
-  Q.alphaBetaPeriodicDomains ⊔ Q.betaGammaPeriodicDomains ⊔ Q.gammaDeltaPeriodicDomains ⊔
-    Q.alphaDeltaPeriodicDomains ⊔ Q.alphaGammaPeriodicDomains ⊔ Q.betaDeltaPeriodicDomains
-
-/-- A domain is a sum of doubly periodic domains exactly when it is the sum of a periodic domain
-of each of the six Heegaard diagrams of the quadruple. -/
-theorem mem_doublyPeriodicDomains_iff :
-    P ∈ Q.doublyPeriodicDomains ↔ ∃ P₁ ∈ Q.alphaBetaPeriodicDomains,
-      ∃ P₂ ∈ Q.betaGammaPeriodicDomains, ∃ P₃ ∈ Q.gammaDeltaPeriodicDomains,
-        ∃ P₄ ∈ Q.alphaDeltaPeriodicDomains, ∃ P₅ ∈ Q.alphaGammaPeriodicDomains,
-          ∃ P₆ ∈ Q.betaDeltaPeriodicDomains, P₁ + P₂ + P₃ + P₄ + P₅ + P₆ = P := by
-  simp only [doublyPeriodicDomains, AddSubgroup.mem_sup]
-  constructor
-  · rintro ⟨_, ⟨_, ⟨_, ⟨_, ⟨P₁, hP₁, P₂, hP₂, rfl⟩, P₃, hP₃, rfl⟩, P₄, hP₄, rfl⟩, P₅, hP₅, rfl⟩,
-      P₆, hP₆, rfl⟩
-    exact ⟨P₁, hP₁, P₂, hP₂, P₃, hP₃, P₄, hP₄, P₅, hP₅, P₆, hP₆, rfl⟩
-  · rintro ⟨P₁, hP₁, P₂, hP₂, P₃, hP₃, P₄, hP₄, P₅, hP₅, P₆, hP₆, rfl⟩
-    exact ⟨_, ⟨_, ⟨_, ⟨_, ⟨P₁, hP₁, P₂, hP₂, rfl⟩, P₃, hP₃, rfl⟩, P₄, hP₄, rfl⟩, P₅, hP₅, rfl⟩,
-      P₆, hP₆, rfl⟩
-
-/-- Every sum of doubly periodic domains is quadruply periodic. -/
-theorem doublyPeriodicDomains_le_quadruplyPeriodicDomains :
-    Q.doublyPeriodicDomains ≤ Q.quadruplyPeriodicDomains := by
-  simp only [doublyPeriodicDomains, alphaBetaPeriodicDomains, betaGammaPeriodicDomains,
-    gammaDeltaPeriodicDomains, alphaDeltaPeriodicDomains, alphaGammaPeriodicDomains,
-    betaDeltaPeriodicDomains, sup_le_iff]
-  exact ⟨⟨⟨⟨⟨inf_le_left, inf_le_left⟩, inf_le_left⟩, inf_le_left⟩, inf_le_left⟩, inf_le_left⟩
-
-/-- Adding a sum of doubly periodic domains to a rectangle domain gives a rectangle domain with the
-same corners and basepoint multiplicities. -/
-theorem IsRectangleDomain.of_sub_mem_doublyPeriodicDomains (hD : Q.IsRectangleDomain x y v u D)
-    (h : D' - D ∈ Q.doublyPeriodicDomains) :
-    Q.IsRectangleDomain x y v u D' ∧ ∀ z, D' (Q.basepoint z) = D (Q.basepoint z) :=
-  hD.sub_mem_quadruplyPeriodicDomains_iff.mp (doublyPeriodicDomains_le_quadruplyPeriodicDomains h)
-
-/-- When every quadruply periodic domain is a sum of doubly periodic domains, two rectangle domains
-with the same corners and basepoint multiplicities differ by a sum of doubly periodic domains. -/
-theorem IsRectangleDomain.sub_mem_doublyPeriodicDomains_of_quadruplyPeriodicDomains_le
-    (hle : Q.quadruplyPeriodicDomains ≤ Q.doublyPeriodicDomains)
-    (hD : Q.IsRectangleDomain x y v u D) (hE : Q.IsRectangleDomain x y v u E)
-    (hz : ∀ z, E (Q.basepoint z) = D (Q.basepoint z)) :
-    E - D ∈ Q.doublyPeriodicDomains :=
-  hle (hD.sub_mem_quadruplyPeriodicDomains_iff.mpr ⟨hE, hz⟩)
-
-/-- In a singly pointed quadruple, a rectangle domain `E` with the corners of a rectangle domain `D`
-differs from it by a sum of doubly periodic domains and copies of the whole surface, when every
-quadruply periodic domain is a sum of doubly periodic domains: `E - k Σ` has the basepoint
-multiplicity of `D` for `k = n_z(E) - n_z(D)`. -/
-theorem IsRectangleDomain.sub_mem_doublyPeriodicDomains_sup_zmultiples_one
-    [Subsingleton Basepoint] (hle : Q.quadruplyPeriodicDomains ≤ Q.doublyPeriodicDomains)
-    (hD : Q.IsRectangleDomain x y v u D) (hE : Q.IsRectangleDomain x y v u E) :
-    E - D ∈ Q.doublyPeriodicDomains ⊔ AddSubgroup.zmultiples 1 := by
-  by_cases hB : IsEmpty Basepoint
-  · exact AddSubgroup.mem_sup_left
-      (hD.sub_mem_doublyPeriodicDomains_of_quadruplyPeriodicDomains_le hle hE hB.elim)
-  obtain ⟨z₀⟩ := not_isEmpty_iff.mp hB
-  set k := E (Q.basepoint z₀) - D (Q.basepoint z₀)
-  -- `D + k Σ` has the corners of `D` and the basepoint multiplicity of `E`.
-  have hsub := (hD.add_zsmul_one k).sub_mem_doublyPeriodicDomains_of_quadruplyPeriodicDomains_le
-    hle hE fun z => by
-      rw [Subsingleton.elim z z₀]
-      simp [k]
-  have hE' : E - D = (E - (D + k • 1)) + k • 1 := by abel
-  rw [hE']
-  exact add_mem (AddSubgroup.mem_sup_left hsub)
-    (AddSubgroup.mem_sup_right (zsmul_mem (AddSubgroup.mem_zmultiples 1) k))
-
-end Periodic
-
-section Admissible
-
-variable {Q}
-
-variable (Q) in
-/-- A Heegaard quadruple region system is weakly admissible when every nonzero sum of doubly
-periodic domains has both positive and negative coefficients. -/
-def WeaklyAdmissible : Prop :=
-  ∀ P ∈ Q.doublyPeriodicDomains, P ≠ 0 → (∃ r, 0 < P r) ∧ ∃ r, P r < 0
-
-/-- A quadruple is weakly admissible exactly when its only nonnegative sum of doubly periodic
-domains is zero. -/
-theorem weaklyAdmissible_iff :
-    Q.WeaklyAdmissible ↔ ∀ P ∈ Q.doublyPeriodicDomains, 0 ≤ P → P = 0 :=
-  Q.doublyPeriodicDomains.forall_exists_pos_and_neg_iff_forall_nonneg_eq_zero
-
-variable (Q) in
-/-- A quadruple is weakly admissible exactly when its regions carry strictly positive areas `A`
-for which every sum of doubly periodic domains has signed area `∑ r, A r * P r` equal to zero. -/
-theorem weaklyAdmissible_iff_exists_pos_forall_sum_mul_eq_zero [Fintype Region] :
-    Q.WeaklyAdmissible ↔
-      ∃ A : Region → ℝ, (∀ r, 0 < A r) ∧
-        ∀ P ∈ Q.doublyPeriodicDomains, ∑ r, A r * P r = 0 :=
-  weaklyAdmissible_iff.trans
-    (Q.doublyPeriodicDomains.exists_pos_sum_mul_intCast_eq_zero_iff (K := ℝ)).symm
-
-/-- If an area form `A` vanishes on the sums of doubly periodic domains, then two domains whose
-difference is such a sum, for instance two rectangle domains in the same class, have the same
-area. -/
-theorem sum_mul_eq_of_sub_mem [Fintype Region] {A : Region → ℝ}
-    (hA : ∀ P ∈ Q.doublyPeriodicDomains, ∑ r, A r * P r = 0) {D D' : Region → ℤ}
-    (h : D' - D ∈ Q.doublyPeriodicDomains) :
-    ∑ r, A r * D' r = ∑ r, A r * D r :=
-  sum_mul_intCast_eq_of_sub_mem hA h
-
-/-- In a weakly admissible quadruple with finitely many regions, each class `D₀ + P`, with `P`
-ranging over the sums of doubly periodic domains, contains only finitely many nonnegative domains.
-When `D₀` is a rectangle domain, these are rectangle domains with the corners and basepoint
-multiplicities of `D₀` (`IsRectangleDomain.of_sub_mem_doublyPeriodicDomains`). -/
-theorem WeaklyAdmissible.finite_setOf_nonneg_sub_mem [Finite Region] (hQ : Q.WeaklyAdmissible)
-    (D₀ : Region → ℤ) :
-    {D : Region → ℤ | 0 ≤ D ∧ D - D₀ ∈ Q.doublyPeriodicDomains}.Finite :=
-  (AddSubgroup.finite_setOf_nonneg_sub_mem_iff _).mpr (weaklyAdmissible_iff.mp hQ) D₀
-
-variable (Q) in
-/-- A quadruple with finitely many regions is weakly admissible exactly when each class `D₀ + P`,
-with `P` ranging over the sums of doubly periodic domains, contains only finitely many nonnegative
-domains. -/
-theorem weaklyAdmissible_iff_forall_finite_setOf_nonneg_sub_mem [Finite Region] :
-    Q.WeaklyAdmissible ↔
-      ∀ D₀ : Region → ℤ, {D : Region → ℤ | 0 ≤ D ∧ D - D₀ ∈ Q.doublyPeriodicDomains}.Finite := by
-  rw [weaklyAdmissible_iff, AddSubgroup.finite_setOf_nonneg_sub_mem_iff]
-
-end Admissible
 
 end HeegaardQuadrupleRegionSystem
 
