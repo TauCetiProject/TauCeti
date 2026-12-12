@@ -29,7 +29,6 @@ import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.AbsolutelyContinuous
 import Mathlib.Analysis.Convex.Measure
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
-import TauCeti.Topology.Algebra.Module.Spaces.StrongDual
 
 /-!
 # The Duistermaat–Heckman measure of a symplectic toric manifold
@@ -306,29 +305,36 @@ private theorem exists_addHaar_torusSliceBasis_eq_map
 `U` on which it is injective, the angle map carries Lebesgue measure to the Liouville measure of its
 image. This is the case of a trivial slice `F = ℝ⁰` of
 `TauCeti.SmoothTwoForm.HamiltonianTorusData.map_withDensity_restrict_torusAngleMap`, read in the
-linear coordinates `angleCoord R D`, which carry the standard frame to the angle–slice basis. -/
+linear coordinates `angleCoord R B`, which carry the standard frame to the angle–slice basis. -/
 private theorem map_volume_restrict_angleMap [T2Space M] [MeasurableSpace M] [BorelSpace M]
     [LindelofSpace M] [Fact (finrank ℝ E' = 2 * n)] (h : σ.HamiltonianTorusData μ)
     {U : Set (StrongDual ℝ E)} (hU : IsOpen U)
     (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E) 𝓘(ℝ, E') ∞ s U)
     (hμs : ∀ y ∈ U, (LinearMap.toContinuousLinearMap (μ (s y)) : StrongDual ℝ E) = y)
-    (hRD : ∀ i j, D j (R i) = if i = j then 1 else 0) (hsum : ∀ ξ : E, ∑ i, D i ξ • R i = ξ)
-    (hdual : ∀ y : StrongDual ℝ E, ∑ j, y (R j) • D j = y) {W : Set ((Fin n → ℝ) × (Fin n → ℝ))}
-    (hWo : IsOpen W) (hW : ∀ w ∈ W, ∑ j, w.2 j • D j ∈ U) (hinj : InjOn (angleMap I G R D s) W) :
-    (volume.restrict W).map (angleMap I G R D s) =
-      (σ.liouvilleMeasure n).restrict (angleMap I G R D s '' W) := by
-  obtain ⟨R, D, rfl, rfl⟩ := Module.DualBases.exists_basis_coe_eq_of_sum hRD hsum hdual
+    (B : Basis (Fin n) ℝ (StrongDual ℝ E)) (hRD : ∀ i j, B j (R i) = if i = j then 1 else 0)
+    {W : Set ((Fin n → ℝ) × (Fin n → ℝ))} (hWo : IsOpen W) (hW : ∀ w ∈ W, ∑ j, w.2 j • B j ∈ U)
+    (hinj : InjOn (angleMap I G R B s) W) :
+    (volume.restrict W).map (angleMap I G R B s) =
+      (σ.liouvilleMeasure n).restrict (angleMap I G R B s '' W) := by
+  -- `B` is dual to `R` in the sense of `Module.DualBases`, so `R` is a basis of `𝔤`.
+  have hR : Module.DualBases R fun i ↦ (B i : E →ₗ[ℝ] ℝ) :=
+    { eval_same := fun i ↦ by simp [hRD]
+      eval_of_ne := fun i j hij ↦ by simp [hRD, Ne.symm hij]
+      total := fun {m₁ m₂} h ↦ by
+        rw [← B.sum_apply_smul_eq_of_dual hRD m₁, ← B.sum_apply_smul_eq_of_dual hRD m₂]
+        simp_all }
+  obtain ⟨R, rfl⟩ : ∃ bR : Basis (Fin n) ℝ E, ⇑bR = R := ⟨hR.basis, hR.coe_basis⟩
   -- The trivial slice: the section `s` on `𝔤* × ℝ⁰`.
   let s' : StrongDual ℝ E × (Fin 0 → ℝ) → M := fun q ↦ s q.1
   let _ : MeasurableSpace (E × (StrongDual ℝ E × (Fin 0 → ℝ))) := borel _
   have : BorelSpace (E × (StrongDual ℝ E × (Fin 0 → ℝ))) := ⟨rfl⟩
   have : Fact (finrank ℝ E' = 2 * (0 + n)) := ⟨by rw [zero_add]; exact Fact.out⟩
-  obtain ⟨e, he, hbP⟩ := exists_addHaar_torusSliceBasis_eq_map R D
-  have hcomp : torusAngleMap I G s' ∘ e = angleMap I G R D s :=
+  obtain ⟨e, he, hbP⟩ := exists_addHaar_torusSliceBasis_eq_map R B
+  have hcomp : torusAngleMap I G s' ∘ e = angleMap I G R B s :=
     funext fun w ↦ by simp [he, s', angleMap_apply]
   have hWo' : IsOpen (e '' W) := e.toHomeomorph.isOpenMap W hWo
   have hrest : (volume.restrict W).map e =
-      (torusSliceBasis n 0 R D (.empty _)).addHaar.restrict (e '' W) := by
+      (torusSliceBasis n 0 R B (.empty _)).addHaar.restrict (e '' W) := by
     rw [hbP, Measure.restrict_map e.continuous.measurable hWo'.measurableSet,
       e.injective.preimage_image]
   have hWU : ∀ p ∈ e '' W, p.2 ∈ U ×ˢ (univ : Set (Fin 0 → ℝ)) := by
@@ -344,7 +350,7 @@ private theorem map_volume_restrict_angleMap [T2Space M] [MeasurableSpace M] [Bo
     simp [SmoothTwoForm.sliceDensity_apply, SmoothTwoForm.volumeForm_apply,
       ContinuousAlternatingMap.wedgePow_zero_apply]
   have key := h.map_withDensity_restrict_torusAngleMap (n := 0) (hU.prod isOpen_univ) hs'
-    (fun q hq ↦ hμs q.1 hq.1) R D hRD (.empty _) hWo' hWU (InjOn.image_of_comp (hcomp ▸ hinj))
+    (fun q hq ↦ hμs q.1 hq.1) R B hRD (.empty _) hWo' hWU (InjOn.image_of_comp (hcomp ▸ hinj))
   -- The Liouville measure in dimension `2 (0 + n)` is the one in dimension `2 n`.
   have hliouville (k : ℕ) (hk : k = n) [Fact (finrank ℝ E' = 2 * k)] :
       σ.liouvilleMeasure k = σ.liouvilleMeasure n := by
@@ -394,27 +400,25 @@ private theorem liouvilleMeasure_restrict_preimage [T2Space M] [MeasurableSpace 
     (hfib : ∀ x, (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ U →
       ∃ g : G, g • s (LinearMap.toContinuousLinearMap (μ x)) = x)
     (hexp : ∀ g : G, ∃ ξ : E, mulInvariantExp (I := I) (G := G) ξ = g)
-    (hRD : ∀ i j, D j (R i) = if i = j then 1 else 0)
+    (B : Basis (Fin n) ℝ (StrongDual ℝ E)) (hRD : ∀ i j, B j (R i) = if i = j then 1 else 0)
     (hper : ∀ i, mulInvariantExp (I := I) (G := G) ((2 * Real.pi) • R i : E) = 1)
     (hlat : ∀ v : E, mulInvariantExp (I := I) (G := G) ((2 * Real.pi) • v : E) = 1 →
-      ∀ j, ∃ k : ℤ, D j v = k)
-    (hsum : ∀ ξ : E, ∑ i, D i ξ • R i = ξ)
-    (hdual : ∀ y : StrongDual ℝ E, ∑ j, y (R j) • D j = y) :
+      ∀ j, ∃ k : ℤ, B j v = k) :
     (σ.liouvilleMeasure n).restrict
         ((fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ⁻¹' U) =
       (volume.restrict ((univ.pi fun _ ↦ Ioo 0 (2 * Real.pi)) ×ˢ
-        {a | ∑ j, a j • D j ∈ U})).map (angleMap I G R D s) := by
-  set W := (univ.pi fun _ ↦ Ioo (0 : ℝ) (2 * Real.pi)) ×ˢ {a : Fin n → ℝ | ∑ j, a j • D j ∈ U}
+        {a | ∑ j, a j • B j ∈ U})).map (angleMap I G R B s) := by
+  set W := (univ.pi fun _ ↦ Ioo (0 : ℝ) (2 * Real.pi)) ×ˢ {a : Fin n → ℝ | ∑ j, a j • B j ∈ U}
   have hWo : IsOpen W := (isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo).prod
     (hU.preimage (by fun_prop))
-  rw [map_volume_restrict_angleMap h hU hs hμs hRD hsum hdual hWo (fun _ hw ↦ hw.2)
+  rw [map_volume_restrict_angleMap h hU hs hμs B hRD hWo (fun _ hw ↦ hw.2)
     (injOn_angleMap h hμs hfree hRD hlat)]
   refine Measure.restrict_congr_set (ae_eq_set.2 ⟨?_, ?_⟩)
   · -- Off the image of the open box, the preimage of `U` lies in the null image of its boundary.
     refine measure_mono_null (fun x hx ↦ ?_)
-      (liouvilleMeasure_image_angleMap_eq_zero (I := I) (G := G) (σ := σ) (R := R) (D := D) hs)
-    obtain ⟨⟨θ, a⟩, ⟨hθ, ha⟩, rfl⟩ := preimage_subset_image_angleMap hfib hexp hper hsum hdual
-      hx.1
+      (liouvilleMeasure_image_angleMap_eq_zero (I := I) (G := G) (σ := σ) (R := R) (D := B) hs)
+    obtain ⟨⟨θ, a⟩, ⟨hθ, ha⟩, rfl⟩ := preimage_subset_image_angleMap hfib hexp hper
+      (B.sum_apply_smul_eq_of_dual hRD) (B.sum_apply_smul_self_eq_of_dual hRD) hx.1
     refine ⟨(θ, a), ⟨⟨⟨fun i ↦ (hθ i (mem_univ i)).1, fun i ↦ (hθ i (mem_univ i)).2.le⟩,
       fun hθ' ↦ hx.2 ⟨(θ, a), ⟨hθ', ha⟩, rfl⟩⟩, ha⟩, rfl⟩
   · -- The image of the box lies over `U`.
@@ -463,14 +467,12 @@ private theorem restrict_duistermaatHeckmanMeasure_eq [T2Space M] [MeasurableSpa
       angleMap I G R B s =ᵐ[volume.restrict W] L ∘ Prod.snd :=
     (ae_restrict_iff' hWo.measurableSet).2 (Filter.Eventually.of_forall fun w hw ↦ by
       simp [angleMap_apply, h.apply_smul_eq, hμs _ hw.2, L])
-  have hsum := B.sum_apply_smul_eq_of_dual hRD
-  have hdual := B.sum_apply_smul_self_eq_of_dual hRD
   -- Over `U`, the Duistermaat–Heckman measure is the image of Lebesgue measure on the box.
   have hDH : (σ.duistermaatHeckmanMeasure n
         fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)).restrict U =
       (volume.restrict W).map (L ∘ Prod.snd) := by
     rw [duistermaatHeckmanMeasure_def, Measure.restrict_map hμ hU.measurableSet,
-      liouvilleMeasure_restrict_preimage h hU hs hμs hfree hfib hexp hRD hper hlat hsum hdual,
+      liouvilleMeasure_restrict_preimage h hU hs hμs hfree hfib hexp B hRD hper hlat,
       AEMeasurable.map_map_of_aemeasurable hμ.aemeasurable
         (((contMDiffOn_angleMap R B s hs).mono fun w (hw : w ∈ W) ↦ hw.2).continuousOn.aemeasurable
           hWo.measurableSet),
