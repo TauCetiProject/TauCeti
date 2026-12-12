@@ -40,8 +40,8 @@ of the root `(a, a')` at the letter `s`.
 * `TauCeti.FrobeniusCycle.mem_gaussFiltration_sub_defect_div_three`: if the weights `δ` rise by `1`
   from `ū_s` to `u_s` and every translate of `f` lies in Gauss level `v₀` for `δ`, then `f` lies in
   Gauss level `v₀` for `δ` minus a third of the defect weights.
-* `TauCeti.FrobeniusCycle.defect_nonpos_of_least`: over a field of characteristic `p`, a term of
-  least `δ`-weight among all translates has defect at most `0`.
+* `TauCeti.FrobeniusCycle.defect_nonpos_of_least`: when `w = 0`, a
+  term of least `δ`-weight among all translates has defect at most `0`.
 
 ## Proof
 
@@ -586,23 +586,21 @@ theorem mem_gaussFiltration_sub_defect_div_three (T : FrobeniusCycle W R N)
   exact h_not ((pow_dvd_pow _ (lt_ceil.2 h_depth)).trans
     (mem_adicFiltration_iff.1 (mem_gaussFiltration_iff.1 (hf g₀ hg₀) α)))
 
-/-- **The root lemma over a field of characteristic `p`.** Let `R = K` be a field of characteristic
-`p`, so that `w = 0`, and let the weights `δ` rise by `1` from `ū_s` to `u_s` in each letter (so
-that `a ≠ a'`). If `x ^ α` occurs in `f` and every term of every translate of `f` by
+/-- **The root lemma for `w = 0`.** Let the weights `δ` rise by `1` from `ū_s` to `u_s` in each
+letter (so that `a ≠ a'`). If `x ^ α` occurs in `f` and every term of every translate of `f` by
 `SL₂^{a,a'}(W)` has `δ`-weight at least `δ · α`, then the defect of `α` at any letter `i` along
 `(a, a')` is at most `0`. -/
-theorem defect_nonpos_of_least {K : Type*} [Field K] (T : FrobeniusCycle W K N)
-    [CharP K T.p] {a a' : Fin k} (i : ZMod N) {δ : Fin k × ZMod N → ℝ}
+theorem defect_nonpos_of_least (T : FrobeniusCycle W R N) (hw : T.w = 0)
+    {a a' : Fin k} (i : ZMod N) {δ : Fin k × ZMod N → ℝ}
     (h_step : ∀ s, δ (T.posIndex a a' s, s) - δ (T.negIndex a a' s, s) = 1)
-    {f : MvPolynomial (Fin k × ZMod N) K} {α : Fin k × ZMod N →₀ ℕ}
+    {f : MvPolynomial (Fin k × ZMod N) R} {α : Fin k × ZMod N →₀ ℕ}
     (h_least : ∀ g ∈ rootSL W a a', ∀ β,
       (T.twistedAction g f).coeff β ≠ 0 →
         weight δ α ≤ weight δ β)
     (hα : f.coeff α ≠ 0) : T.defect a a' i α ≤ 0 := by
-  have w_zero : T.w = 0 := (pow_eq_zero_iff two_ne_zero).1 (T.w_sq.trans (CharP.cast_eq_zero K _))
   refine T.defect_nonpos_of_extreme_term i (c := δ) (l := 0) (fun s ↦ by norm_num [h_step])
     (fun g hg ↦ mem_gaussFiltration_iff.2 fun β ↦ mem_adicFiltration_of_nonpos fun hβ ↦ ?_)
-    (by simpa [w_zero] using hα)
+    (by simpa [hw] using hα)
   simpa using h_least g hg β hβ
 
 end FrobeniusCycle
