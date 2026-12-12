@@ -40,6 +40,8 @@ their additive homomorphisms to `ZMod n`.
   `n`-th roots of unity.
 * `TauCeti.hasEnoughRootsOfUnity_multiplicative_zmod_exponent`: `Multiplicative (ZMod n)` has
   enough `e`-th roots of unity for the exponent `e` of any additive monoid killed by `n`.
+* `TauCeti.hasEnoughRootsOfUnity_multiplicative_pi_zmod_exponent`: enough `n`-th roots of
+  unity suffice for the exponent of any finite product of `ZMod n`.
 * `HasEnoughRootsOfUnity.two_of_two_lt`: above level two, enough roots of unity for the exponent
   of `(ℤ/n)ˣ` include the square roots of unity.
 * `HasEnoughRootsOfUnity.neZero_two_of_two_lt`: hence `2 ≠ 0` in such a domain.
@@ -125,6 +127,16 @@ theorem hasEnoughRootsOfUnity_multiplicative_zmod_exponent {n : ℕ} [NeZero n] 
     HasEnoughRootsOfUnity (Multiplicative (ZMod n)) (Monoid.exponent (Multiplicative M)) :=
   HasEnoughRootsOfUnity.of_dvd _ <|
     Monoid.exponent_multiplicative (G := M) ▸ AddMonoid.exponent_dvd_of_forall_nsmul_eq_zero hM
+
+/-- Enough `n`-th roots of unity suffice for character orthogonality on any finite product
+of `ZMod n`, since the exponent of the product divides `n`. -/
+theorem hasEnoughRootsOfUnity_multiplicative_pi_zmod_exponent (M : Type*) [CommMonoid M]
+    (n : ℕ) [NeZero n] [HasEnoughRootsOfUnity M n] {ι : Type*} [Finite ι] :
+    HasEnoughRootsOfUnity M (Monoid.exponent (Multiplicative (ι → ZMod n))) := by
+  let := Fintype.ofFinite ι
+  exact HasEnoughRootsOfUnity.of_dvd M (n := n) (by
+    rw [Monoid.exponent_multiplicative, AddMonoid.exponent_pi]
+    exact Finset.lcm_dvd fun i _ ↦ by rw [ZMod.exponent])
 
 end TauCeti
 

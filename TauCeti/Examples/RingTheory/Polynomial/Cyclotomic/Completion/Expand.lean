@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Expand
-public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Series
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
-import Mathlib.RingTheory.RootsOfUnity.Complex
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Taylor
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Laurent
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Expand
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Factorial
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 
 /-!
 # Power maps of cyclotomic completions: reference values
@@ -71,47 +70,26 @@ example {B : Type*} [Semiring B] [Algebra ℤ B] {ζ : B} (hζ : aeval ζ (cyclo
     aeval (ζ ^ 2) (cyclotomic 3 ℤ) = 0 :=
   aeval_pow_cyclotomic_div_gcd_eq_zero hζ 2
 
-/-- Kontsevich's element takes the value `1` at `q = 1`. -/
-private theorem evalRoot_one_kontsevich :
-    evalRoot (S := {n | 0 < n}) (n := 1) (by simp) (1 : ℤ) (by simp) (kontsevich ℤ) = 1 := by
-  have hp := proj_factorialIndex_factorialSeries (fun _ ↦ (1 : ℤ[X])) 2
-  rw [← kontsevich_def] at hp
-  have hdvd : cyclotomic 1 ℤ ∣ (factorialIndex ℤ 2 : ℤ[X]) := by
-    rw [coe_factorialIndex]
-    exact dvd_mul_of_dvd_right ((cyclotomic_dvd_factorialPoly_iff (R := ℤ)).mpr one_le_two) _
-  rw [evalRoot_eq_aeval_of_proj_eq_mk (by simp) 1 (by simp) hdvd hp]
-  norm_num [Finset.sum_range_succ]
-
 /-- The evaluation equation: `F(q ^ 2)` takes at `q = -1` the value `F(1) = 1`. -/
 example : evalRoot (S := {n | 0 < n}) (n := 2) (by simp) (-1 : ℤ) (by simp)
     (expand ℤ 2 (forall_div_gcd_mem_pos 2) (kontsevich ℤ)) = 1 := by
   rw [evalRoot_expand _ _ _ (n := 1) (by simp) (by simp)]
-  simpa using evalRoot_one_kontsevich
-
-/-- `i` is a root of `Φ_4`. -/
-private theorem aeval_I_cyclotomic_four : aeval Complex.I (cyclotomic 4 ℤ) = 0 := by
-  rw [aeval_def, eval₂_eq_eval_map, map_cyclotomic]
-  exact Complex.isPrimitiveRoot_I.isRoot_cyclotomic (by norm_num)
+  simpa using evalRoot_one_kontsevich (R := ℤ) (B := ℤ)
 
 /-- The evaluation equation at `q = i`, a root of order four, uses the root `i ^ 2 = -1` of
 order two. -/
 example (x : CycloCompletion ℤ {n | 0 < n}) :
-    evalRoot (n := 4) (by simp) Complex.I aeval_I_cyclotomic_four
+    evalRoot (n := 4) (by simp) Complex.I Complex.isPrimitiveRoot_I.aeval_cyclotomic
         (expand ℤ 2 (forall_div_gcd_mem_pos 2) x) =
       evalRoot (n := 2) (by simp) (-1 : ℂ) (by simp) x := by
   rw [evalRoot_expand _ _ _ (n := 2) (by simp) (by simp [Complex.I_sq])]
   simp only [Complex.I_sq]
 
-/-- `-i` is a root of `Φ_4`. -/
-private theorem aeval_neg_I_cyclotomic_four : aeval (-Complex.I) (cyclotomic 4 ℤ) = 0 := by
-  rw [aeval_def, eval₂_eq_eval_map, map_cyclotomic, ← Complex.inv_I]
-  exact Complex.isPrimitiveRoot_I.inv.isRoot_cyclotomic (by norm_num)
-
 /-- Complex conjugation exchanges the values at the primitive fourth roots of unity `i`, `-i`. -/
 example {S : Set ℕ} (h4 : 4 ∈ S) (x : CycloCompletion ℤ S) :
-    starRingEnd ℂ (evalRoot h4 Complex.I aeval_I_cyclotomic_four x) =
-      evalRoot h4 (-Complex.I) aeval_neg_I_cyclotomic_four x := by
-  simpa using (evalRoot_algHom_apply h4 aeval_I_cyclotomic_four
+    starRingEnd ℂ (evalRoot h4 Complex.I Complex.isPrimitiveRoot_I.aeval_cyclotomic x) =
+      evalRoot h4 (-Complex.I) Complex.isPrimitiveRoot_neg_I.aeval_cyclotomic x := by
+  simpa using (evalRoot_algHom_apply h4 Complex.isPrimitiveRoot_I.aeval_cyclotomic
     (starRingEnd ℂ).toIntAlgHom x).symm
 
 /-- In the order-two completion `q + 2 = 1 + (q + 1)` is a unit: every index divides a power of

@@ -220,3 +220,43 @@ theorem isLocalization_away_inv_integralClosure_adjoin_insert_inv
 end IntegralClosure
 
 end Units
+
+namespace TauCeti
+
+/-- If `x` divides `a` and the image of `a` in `F` is nonzero, the inverse of the image of `x`
+belongs to `R[a⁻¹]`. -/
+theorem inv_algebraMap_mem_adjoin_inv_of_dvd {R F : Type*} [CommSemiring R] [Semifield F]
+    [Algebra R F] {a x : R} (ha : algebraMap R F a ≠ 0) (h : x ∣ a) :
+    (algebraMap R F x)⁻¹ ∈ Algebra.adjoin R {(algebraMap R F a)⁻¹} := by
+  obtain ⟨b, rfl⟩ := h
+  have hx : algebraMap R F x ≠ 0 := by
+    rw [map_mul] at ha
+    exact (mul_ne_zero_iff.mp ha).1
+  have hinv : (algebraMap R F x)⁻¹ =
+      algebraMap R F b * (algebraMap R F (x * b))⁻¹ := by
+    apply mul_left_cancel₀ hx
+    rw [mul_inv_cancel₀ hx, ← mul_assoc, ← map_mul, mul_inv_cancel₀ ha]
+  rw [hinv]
+  exact mul_mem (Subalgebra.algebraMap_mem _ _) (Algebra.subset_adjoin (Set.mem_singleton _))
+
+/-- For a finite family of nonzero elements `x_i ∈ R`, the Laurent algebra `C[x_i^{±1}]` inside
+`F` is contained in `R[(∏_i x_i)⁻¹]`. -/
+theorem adjoin_range_union_range_inv_le_adjoin_inv {C R F : Type*} [CommSemiring C] [CommSemiring R]
+    [Semifield F]
+    [Algebra C R] [Algebra C F] [Algebra R F] [IsScalarTower C R F]
+    {κ : Type*} [Fintype κ] (x : κ → R) (hx : ∀ i, algebraMap R F (x i) ≠ 0) :
+    Algebra.adjoin C
+      (Set.range (fun i ↦ algebraMap R F (x i)) ∪
+        Set.range (fun i ↦ (algebraMap R F (x i))⁻¹)) ≤
+      (Algebra.adjoin R {(algebraMap R F (∏ i, x i))⁻¹}).restrictScalars C := by
+  classical
+  have hprod : algebraMap R F (∏ i, x i) ≠ 0 := by
+    rw [map_prod]
+    exact Finset.prod_ne_zero_iff.mpr fun i _ ↦ hx i
+  refine Algebra.adjoin_le ?_
+  rintro f (⟨i, rfl⟩ | ⟨i, rfl⟩)
+  · exact Subalgebra.algebraMap_mem (Algebra.adjoin R {(algebraMap R F (∏ j, x j))⁻¹}) (x i)
+  · exact inv_algebraMap_mem_adjoin_inv_of_dvd hprod
+      (Finset.dvd_prod_of_mem x (Finset.mem_univ i))
+
+end TauCeti

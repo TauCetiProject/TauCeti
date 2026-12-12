@@ -31,8 +31,11 @@ to `ω ⋆ K`.
 * `Orientation.hasWeakDivergenceOn_neg_rightAngleRotation_convolution_biotSavartKernel`:
   `ω ⋆ K` has vorticity `ω`.
 * `Orientation.ae_eq_convolution_biotSavartKernel_iff`: **the planar Biot–Savart law**.
-* `Orientation.hasWeakDivergenceOn_neg_rightAngleRotation`: a field with weak derivative `U` has
-  vorticity `-trace (J U)`. This is how the law applies to Sobolev fields.
+
+A field with weak derivative `U` has vorticity `Orientation.weakScalarVorticity U = -trace (J U)`
+(`Orientation.hasWeakDivergenceOn_neg_rightAngleRotation`, in
+`TauCeti.Analysis.PDE.Incompressible.Vorticity.Pairing`). This is how the law applies to Sobolev
+fields.
 
 ## References
 
@@ -144,13 +147,5 @@ theorem ae_eq_convolution_biotSavartKernel_iff {p : ℝ≥0∞} (hp : 1 ≤ p) (
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   simp [real_inner_smul_left]
   ring
-
-/-- The scalar vorticity of a planar field with a weak derivative `U` is `-trace (J U)`, the weak
-form of `Orientation.scalarVorticity`. -/
-theorem hasWeakDivergenceOn_neg_rightAngleRotation {μ : Measure E}
-    {Ω : Opens E} {U : E → E →L[ℝ] E} (hu : HasWeakFDerivOn μ Ω u U) :
-    HasWeakDivergenceOn μ Ω (fun x ↦ -J (u x))
-      (fun x ↦ -LinearMap.trace ℝ E ((J : E →L[ℝ] E) ∘L U x : E →L[ℝ] E)) := by
-  simpa using (hu.clm_comp (-(J : E →L[ℝ] E))).hasWeakDivergenceOn
 
 end Orientation

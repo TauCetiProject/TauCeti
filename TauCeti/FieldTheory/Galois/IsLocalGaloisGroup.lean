@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.FieldTheory.Galois.IsProfiniteGaloisGroup
-public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 
 /-!
 # Henselian local field data
@@ -22,8 +22,8 @@ the decomposition group of a place `A` of `Ω`, and `K` the fixed field of `Γ` 
 of `F` at `A`), or `K` a finite extension of `ℚ_[p]` with `Ω` an algebraic closure.
 
 Decomposition and inertia groups and Frobenius elements at `A` (in
-`TauCeti/RingTheory/Valuation/Ramification/DecompositionGroup.lean`) are read at this place: the
-decomposition group is all of `Γ`, so the inertia group is normal in `Γ` and a Frobenius element
+`TauCeti/RingTheory/Valuation/Ramification/DecompositionGroup/Basic.lean`) are read at this place:
+the decomposition group is all of `Γ`, so the inertia group is normal in `Γ` and a Frobenius element
 for `q` is an element congruent to the `q`-th power map on `A`; the arithmetic Frobenius elements
 are those for `q = residueCard K A`, the order of the residue field of `A ∩ K`.
 

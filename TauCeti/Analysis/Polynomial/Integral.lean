@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Lagrange
 
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
 # Integrals of real polynomials
@@ -27,7 +28,13 @@ exactness of interpolatory quadrature rules on polynomials of degree `< #s`.
 ## Main results
 
 * `Polynomial.integral_eval_eq_sum`: the integral of `p.eval` in terms of the coefficients of `p`.
+* `Polynomial.intervalIntegralMulEval`: the linear pairing of a polynomial with an
+  interval-integrable function.
+* `Polynomial.integral_mul_eval_eq_zero_of_moments`: vanishing monomial moments imply
+  vanishing pairings with degree-bounded polynomials.
 * `Polynomial.integral_eval_mul_eval_derivative`: the integral of a polynomial times its derivative.
+* `Polynomial.integral_eval_pos`: a nonzero polynomial that is nonnegative on `[a, b]`, `a < b`,
+  has positive integral over `[a, b]`.
 * `Lagrange.integral_eval_eq_sum_mul_integral_basis`: the integral of `p.eval` in terms of the
   values of `p` at the nodes and the integrals of the Lagrange basis polynomials.
 
@@ -51,6 +58,38 @@ theorem integral_eval_eq_sum (p : ℝ[X]) (a b : ℝ) :
     ((continuous_pow i).const_mul _).intervalIntegrable _ _]
   exact sum_congr rfl fun i _ ↦ by rw [intervalIntegral.integral_const_mul, integral_pow]
 
+open MeasureTheory in
+/-- Pairing a real polynomial with an interval-integrable function on `[a,b]` by integration. -/
+noncomputable def intervalIntegralMulEval {a b : ℝ} {μ : Measure ℝ} {u : ℝ → ℝ}
+    (hu : IntervalIntegrable u μ a b) : ℝ[X] →ₗ[ℝ] ℝ where
+  toFun p := ∫ t in a..b, u t * p.eval t ∂μ
+  map_add' p q := by
+    simp only [eval_add, mul_add]
+    exact intervalIntegral.integral_add (hu.mul_continuousOn p.continuous.continuousOn)
+      (hu.mul_continuousOn q.continuous.continuousOn)
+  map_smul' c p := by
+    simp only [eval_smul, smul_eq_mul, RingHom.id_apply]
+    simp_rw [mul_left_comm (u _), intervalIntegral.integral_const_mul]
+
+open MeasureTheory in
+/-- The value of the polynomial pairing with an interval-integrable function. -/
+@[simp]
+theorem intervalIntegralMulEval_apply {a b : ℝ} {μ : Measure ℝ} {u : ℝ → ℝ}
+    (hu : IntervalIntegrable u μ a b) (p : ℝ[X]) :
+    intervalIntegralMulEval hu p = ∫ t in a..b, u t * p.eval t ∂μ := (rfl)
+
+open MeasureTheory in
+/-- Vanishing monomial moments of an interval-integrable function imply orthogonality to
+all polynomials of degree less than the number of moments. -/
+theorem integral_mul_eval_eq_zero_of_moments {m : ℕ} {a b : ℝ} {μ : Measure ℝ} {u : ℝ → ℝ}
+    (hu : IntervalIntegrable u μ a b)
+    (h : ∀ i < m, ∫ t in a..b, u t * t ^ i ∂μ = 0)
+    {p : ℝ[X]} (hp : p ∈ degreeLT ℝ m) :
+    ∫ t in a..b, u t * p.eval t ∂μ = 0 := by
+  have hzero := (LinearMap.forall_mem_degreeLT_map_eq_zero_iff
+    (intervalIntegralMulEval hu)).2 (fun i hi ↦ by simpa using h i hi)
+  simpa using hzero p hp
+
 /-- `∫ₐᵇ W W' = (W(b)² - W(a)²) / 2` for a real polynomial `W`. -/
 theorem integral_eval_mul_eval_derivative (W : ℝ[X]) (a b : ℝ) :
     ∫ t in a..b, W.eval t * W.derivative.eval t = (W.eval b ^ 2 - W.eval a ^ 2) / 2 := by
@@ -58,6 +97,20 @@ theorem integral_eval_mul_eval_derivative (W : ℝ[X]) (a b : ℝ) :
     (fun x _ ↦ by convert ((W.hasDerivAt x).pow 2).div_const 2 using 1; ring)
     ((by fun_prop : Continuous fun t ↦ W.eval t * W.derivative.eval t).intervalIntegrable a b)]
   ring
+
+open MeasureTheory in
+/-- A nonzero real polynomial that is nonnegative on `[a, b]`, with `a < b`, has positive integral
+over `[a, b]`, since it vanishes at only finitely many points. -/
+theorem integral_eval_pos {p : ℝ[X]} (hp : p ≠ 0) {a b : ℝ} (hab : a < b)
+    (hnn : ∀ x ∈ Set.Icc a b, 0 ≤ p.eval x) : 0 < ∫ x in a..b, p.eval x := by
+  rw [intervalIntegral.integral_pos_iff_support_of_nonneg_ae' ?_
+    (p.continuous.intervalIntegrable a b)]
+  · refine ⟨hab, lt_of_lt_of_le ?_ (measure_mono (s := Set.Ioc a b \ p.roots.toFinset) ?_)⟩
+    · rw [measure_sdiff_null (p.roots.toFinset.finite_toSet.measure_zero _), Real.volume_Ioc]
+      simpa using hab
+    · exact fun x hx => ⟨by simpa [hp] using hx.2, hx.1⟩
+  · rw [Set.uIoc_of_le hab.le]
+    exact (ae_restrict_iff' measurableSet_Ioc).mpr (ae_of_all _ fun x hx => hnn x ⟨hx.1.le, hx.2⟩)
 
 end Polynomial
 

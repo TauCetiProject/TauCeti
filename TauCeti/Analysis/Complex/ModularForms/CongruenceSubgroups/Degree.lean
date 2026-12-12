@@ -36,6 +36,8 @@ the quantity `d` in the genus formula `g = 1 + d/12 - ε₂/4 - ε₃/3 - ε∞/
 * `Subgroup.finsum_localMultiplicity_compactifiedQuotientMap_map_sl2zToPSL2R_ofCusp`: the cusp
   widths of `H`, the local multiplicities of `X(H) → X(1)` at the cusps, add up to
   `[SL(2, ℤ) : ±H]`.
+* `Subgroup.degree_jFiniteHolomorphicMap_comp_compactifiedQuotientFiniteHolomorphicMap`: the map
+  from `X(H)` to the j-sphere has the degree of `X(H) → X(1)`.
 * `CongruenceSubgroup.degree_compactifiedQuotientMap_Gamma0` and
   `CongruenceSubgroup.degree_compactifiedQuotientMap_Gamma0_mul_prod_primeFactors`: the degree
   of `X₀(N) → X(1)` is `[SL(2, ℤ) : Γ₀(N)] = N ∏_{p ∣ N} (1 + 1/p)`.
@@ -84,6 +86,18 @@ theorem finsum_localMultiplicity_compactifiedQuotientMap_map_sl2zToPSL2R_ofCusp
   simp only [e, Equiv.trans_apply, cuspOrbitFiberEquivCompactifiedFiber_apply,
     Equiv.subtypeUnivEquiv_symm_apply]
 
+/-- **The map from `X(H)` to the j-sphere has the degree of `X(H) → X(1)`**: the modular invariant
+identifies `X(1)` with the sphere with degree `1` (`TauCeti.ModularGroup.degree_jSphere`). -/
+theorem degree_jFiniteHolomorphicMap_comp_compactifiedQuotientFiniteHolomorphicMap
+    [H.FiniteIndex] :
+    degree (TauCeti.ModularGroup.jFiniteHolomorphicMap.comp
+      (TauCeti.Fuchsian.compactifiedQuotientFiniteHolomorphicMap
+        H.map_sl2zToPSL2R_le_range_psl2zToPSL2R)) =
+      degree (compactifiedQuotientMap H.map_sl2zToPSL2R_le_range_psl2zToPSL2R) := by
+  rw [degree_comp, TauCeti.ModularGroup.coe_jFiniteHolomorphicMap,
+    TauCeti.ModularGroup.degree_jSphere, one_mul,
+    TauCeti.Fuchsian.coe_compactifiedQuotientFiniteHolomorphicMap]
+
 end Subgroup
 
 namespace CongruenceSubgroup
@@ -95,8 +109,7 @@ is lost on passing to `PSL(2, ℤ)`. -/
 theorem degree_compactifiedQuotientMap_Gamma0 :
     degree (Subgroup.compactifiedQuotientMap
       (Gamma0 N).map_sl2zToPSL2R_le_range_psl2zToPSL2R) = (Gamma0 N).index := by
-  rw [Subgroup.degree_compactifiedQuotientMap_map_sl2zToPSL2R,
-    le_antisymm (withCenter_le_Gamma0 le_rfl) (Gamma0 N).le_withCenter]
+  rw [Subgroup.degree_compactifiedQuotientMap_map_sl2zToPSL2R, Gamma0_withCenter]
 
 /-- On X₀(N) the degree of the map to the j-line is the number of primitive
 determinant-N representatives. -/
@@ -105,9 +118,7 @@ theorem degree_jFiniteHolomorphicMap_comp_Gamma0_eq_card_primitiveReps :
       (TauCeti.Fuchsian.compactifiedQuotientFiniteHolomorphicMap
         (Gamma0 N).map_sl2zToPSL2R_le_range_psl2zToPSL2R)) =
       (FixedDetMatrices.primitiveReps (N : ℤ)).card := by
-  rw [degree_comp, TauCeti.ModularGroup.coe_jFiniteHolomorphicMap,
-    TauCeti.ModularGroup.degree_jSphere, one_mul,
-    TauCeti.Fuchsian.coe_compactifiedQuotientFiniteHolomorphicMap,
+  rw [Subgroup.degree_jFiniteHolomorphicMap_comp_compactifiedQuotientFiniteHolomorphicMap,
     degree_compactifiedQuotientMap_Gamma0, Gamma0_index_eq_card_primitiveReps]
 
 /-- **The degree of `X₀(N) → X(1)` is `N ∏_{p ∣ N} (1 + 1/p)`**, with the denominators
@@ -124,10 +135,8 @@ theorem degree_compactifiedQuotientMap_Gamma0_mul_prod_primeFactors :
 theorem two_mul_degree_compactifiedQuotientMap_Gamma1 (hN : 3 ≤ N) :
     2 * degree (Subgroup.compactifiedQuotientMap
       (Gamma1 N).map_sl2zToPSL2R_le_range_psl2zToPSL2R) = (Gamma1 N).index := by
-  have h : (-1 : SL(2, ℤ)) ∉ Gamma1 N := fun h ↦ by
-    have := Nat.le_of_dvd two_pos (neg_one_mem_Gamma1_iff.mp h)
-    omega
   rw [Subgroup.degree_compactifiedQuotientMap_map_sl2zToPSL2R,
-    Matrix.SpecialLinearGroup.index_eq_two_mul_index_withCenter_of_neg_one_notMem h]
+    Matrix.SpecialLinearGroup.index_eq_two_mul_index_withCenter_of_neg_one_notMem
+      (neg_one_notMem_Gamma1 hN)]
 
 end CongruenceSubgroup

@@ -13,7 +13,7 @@ public import Mathlib.CategoryTheory.IsoCat
 public import Mathlib.Logic.Relation
 public import TauCeti.CategoryTheory.Bicategory.Truncation
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Flat
-import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Adjunction.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Inclusion
 
 /-!
 # The pseudo double category of types, functions, and relations
@@ -31,9 +31,9 @@ Main constructions and results:
   Mathlib's `CategoryTheory.RelCat`.
 * `TauCeti.RelDbl.graphRel`, `TauCeti.RelDbl.converseGraphRel`, their binding cells, functoriality
   on the nose (`graphRel_comp`, `converseGraphRel_comp`), the compatibility of `graphRel` with
-  `RelCat.graphFunctor`, the bicategorical adjunction `graphRelAdjunction`, kernel/cokernel
-  formulas, and characterizations of inclusions (`Function.Injective`) and covers
-  (`Function.Surjective`).
+  `RelCat.graphFunctor`, the bicategorical adjunction `graphRelAdjunction`, `hasCompanions`,
+  `hasConjoints`, `isEquipment`, kernel/cokernel formulas, and characterizations of inclusions
+  (`isInclusion_iff_injective`) and covers (`isCover_iff_surjective`).
 * Restriction (`Function.bicompl S f g`) and extension (`Relation.Map R f g`) in `RelDbl`:
   their equipment formulas (`graphRel_looseComp_looseComp_converseGraphRel`,
   `converseGraphRel_looseComp_looseComp_graphRel`), universal properties (`restrictRelEquiv`,
@@ -568,6 +568,26 @@ theorem isIso_graphRelAdjunction_counit_iff {X Y : RelDbl.{u}} (f : X ⟶ Y) :
   simp only [LooseBicat.id_def, LooseBicat.comp_def,
     converseGraphRel_looseComp_graphRel, looseId_apply]
   exact ⟨fun h y => (h y y rfl).2, fun h _ _ hy => ⟨hy, by subst hy; exact h _⟩⟩
+
+instance hasCompanions : HasCompanions RelDbl.{u} :=
+  HasCompanions.mk fun f => ⟨graphRelCompanion f⟩
+
+instance hasConjoints : HasConjoints RelDbl.{u} :=
+  HasConjoints.mk fun f => ⟨converseGraphRelConjoint f⟩
+
+instance isEquipment : IsEquipment RelDbl.{u} := ⟨⟩
+
+/-- A tight arrow in `RelDbl` is an equipment inclusion iff it is injective. -/
+theorem isInclusion_iff_injective {X Y : RelDbl.{u}} (f : X ⟶ Y) :
+    IsInclusion f ↔ Function.Injective f :=
+  (TauCeti.isInclusion_iff_isIso_adjunction_unit (graphRelCompanion f)
+    (converseGraphRelConjoint f)).trans (isIso_graphRelAdjunction_unit_iff f)
+
+/-- A tight arrow in `RelDbl` is an equipment cover iff it is surjective. -/
+theorem isCover_iff_surjective {X Y : RelDbl.{u}} (f : X ⟶ Y) :
+    IsCover f ↔ Function.Surjective f :=
+  (TauCeti.isCover_iff_isIso_adjunction_counit (graphRelCompanion f)
+    (converseGraphRelConjoint f)).trans (isIso_graphRelAdjunction_counit_iff f)
 
 /-! ### Restriction and extension -/
 

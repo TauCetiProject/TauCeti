@@ -293,6 +293,20 @@ theorem mem_leechLattice_carrier_of_sub_zsmul_leechShift_mem {x : Fin 24 → ℚ
     (leechLattice.carrier.smul_mem m leechShift_mem_leechLattice_carrier)).mp
     (constructionBLattice_carrier_le_leechLattice_carrier hx)
 
+/-- A vector of the Leech lattice with an integral coordinate lies in the Golay Construction B
+lattice: the vectors of the other coset have half-odd coordinates. -/
+theorem mem_constructionBLattice_carrier_of_apply_eq_intCast {x : Fin 24 → ℚ}
+    (hx : x ∈ leechLattice.carrier) {i : Fin 24} {n : ℤ} (hi : x i = n) :
+    x ∈ constructionBLattice.carrier := by
+  refine ((mem_leechLattice_carrier_iff x).mp hx).resolve_right fun h ↦ ?_
+  obtain ⟨z, hz⟩ := ConstructionB.exists_intCast_eq_of_mem (constructionBLattice_carrier ▸ h)
+  have hzi := congrFun hz i
+  rw [Pi.sub_apply, hi, leechShift_apply] at hzi
+  have h2 : ((2 * n : ℤ) : ℚ) = ((2 * z i + if i = 0 then -3 else 1 : ℤ) : ℚ) := by
+    split_ifs at hzi ⊢ <;> push_cast <;> linarith
+  have h3 := Int.cast_injective h2
+  split_ifs at h3 <;> omega
+
 /-- **The Golay Construction B lattice has index two in the Leech lattice.** -/
 theorem relIndex_constructionBLattice_leechLattice :
     constructionBLattice.carrier.toAddSubgroup.relIndex leechLattice.carrier.toAddSubgroup = 2 := by

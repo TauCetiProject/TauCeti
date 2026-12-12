@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.S
 public import TauCeti.RingTheory.DiscreteValuationRing.BlockSolutions
 
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
+import TauCeti.Algebra.Module.Torsion.Finite
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 import TauCeti.RingTheory.Ideal.ArtinRees
@@ -65,6 +66,8 @@ Ribet cocycles also arise from the rows of Ribet's method. Let `G` be a monoid, 
 ## Main results
 
 * `TauCeti.mem_ribetCocycles_iff`: the defining conditions.
+* `TauCeti.apply_eq_zero_of_mem_ribetCocycles_of_eq_zero`: a Ribet cocycle vanishes wherever
+  `z` does.
 * `TauCeti.ribetCocycles_anti`: fewer vanishing conditions give a larger module.
 * `TauCeti.comp_mem_ribetCocycles`, `TauCeti.comp_mem_ribetCocycles_iff`: a linear map of
   coefficients preserves Ribet cocycles, and an injective one reflects them.
@@ -78,11 +81,16 @@ Ribet cocycles also arise from the rows of Ribet's method. Let `G` be a monoid, 
 * `TauCeti.linearCombination_eq_zero_of_mem_smul_span`: a map obeying the scalar relations of `z`,
   with values killed by `I`, kills every combination `θ` with `∑_g θ_g • z(g)` in `I` times the
   span of the values of `z`.
+* `TauCeti.exists_mem_forall_smul_eq_zero_of_isTorsion'`: for `M` noetherian and `V` an
+  `S`-torsion module, a map obeying the scalar relations of `z` has all its values killed by one
+  `s ∈ S`.
 * `TauCeti.exists_forall_linearCombination_eq_zero_of_mem_pow_smul_top`: over a noetherian ring and
   for `z` in a finite module, there is `k` such that every map `c` obeying the scalar relations of
   `z`, with values killed by `I`, kills every combination `θ` with `∑_g θ_g • z(g) ∈ I ^ k M`.
 * `TauCeti.exists_forall_apply_eq_apply_of_sub_mem_pow_smul_top`: in particular `c(g) = c(h)`
   whenever `z(g) - z(h) ∈ I ^ k M`.
+* `TauCeti.exists_forall_apply_eq_apply_of_isTorsion'`: the same for `V` killed elementwise by
+  powers of `p`, with `I ^ k M` replaced by `p ^ k M` for some `k`.
 * `TauCeti.exists_submodule_injOn_fst_of_mem_ribetCocycles`: for a cocycle `z` in a finite module
   over a noetherian ring, a Ribet cocycle with values killed by `I` lies, up to `I ^ k M`, on a
   stable submodule of `M × V` on which the first projection is injective.
@@ -189,6 +197,12 @@ theorem linearCombination_eq_zero_of_mem_ribetCocycles (hc : c ∈ ribetCocycles
     {θ : G →₀ O} (hθ : Finsupp.linearCombination O z θ = 0) :
     Finsupp.linearCombination O c θ = 0 :=
   hc.2.2 θ hθ
+
+/-- A Ribet cocycle relative to `z` vanishes at every `g` with `z g = 0`. -/
+theorem apply_eq_zero_of_mem_ribetCocycles_of_eq_zero (hc : c ∈ ribetCocycles O V z ρ T)
+    {g : G} (hg : z g = 0) : c g = 0 := by
+  simpa using linearCombination_eq_zero_of_mem_ribetCocycles hc (θ := Finsupp.single g 1)
+    (by simpa using hg)
 
 /-- **The Ribet cocycles are antitone in the vanishing set**: dropping vanishing conditions gives a
 larger module. -/
@@ -301,6 +315,37 @@ theorem linearCombination_eq_zero_of_mem_smul_span {z : G → M} {c : G → V} {
 
 end SmulSpan
 
+section Bound
+
+variable {G O M V : Type*} [CommRing O] [AddCommGroup M] [Module O M] [AddCommGroup V]
+  [Module O V] {z : G → M} {c : G → V}
+
+/-- **The values of a map obeying the scalar relations are killed by one scalar.** If `M` is a
+noetherian `O`-module, `V` is an `S`-torsion module for a submonoid `S` of `O`, and `c : G → V`
+obeys every scalar relation of `z : G → M`, then a single `s ∈ S` kills every value of `c`. -/
+theorem exists_mem_forall_smul_eq_zero_of_isTorsion' [IsNoetherian O M] {S : Submonoid O}
+    (hV : Module.IsTorsion' V S)
+    (hrel : ∀ θ : G →₀ O, Finsupp.linearCombination O z θ = 0 →
+      Finsupp.linearCombination O c θ = 0) :
+    ∃ s ∈ S, ∀ g, s • c g = 0 := by
+  -- `θ ↦ ∑_g θ_g • c(g)` factors through the quotient by the scalar relations of `z`, which is
+  -- isomorphic to the span of the values of `z`, a finite module.
+  let L := (LinearMap.ker (Finsupp.linearCombination O z)).liftQ
+    (Finsupp.linearCombination O c) fun θ hθ ↦ hrel θ hθ
+  have : Module.Finite O ((G →₀ O) ⧸ LinearMap.ker (Finsupp.linearCombination O z)) :=
+    Module.Finite.equiv (Finsupp.linearCombination O z).quotKerEquivRange.symm
+  have hT : Module.IsTorsion' (LinearMap.range L) S := fun v ↦ by
+    obtain ⟨s, hs⟩ := @hV v
+    exact ⟨s, Subtype.ext hs⟩
+  obtain ⟨s, hs, hsT⟩ := hT.exists_isTorsionBy_of_finite
+  refine ⟨s, hs, fun g ↦ ?_⟩
+  have hg : c g ∈ LinearMap.range L :=
+    ⟨Submodule.Quotient.mk (Finsupp.single g 1),
+      (Finsupp.linearCombination_single O (v := c) 1 g).trans (one_smul O (c g))⟩
+  exact congrArg Subtype.val (@hsT ⟨c g, hg⟩)
+
+end Bound
+
 section ArtinRees
 
 variable {G : Type*} {O : Type*} [CommRing O] [IsNoetherianRing O] {M V : Type*}
@@ -341,6 +386,28 @@ theorem exists_forall_apply_eq_apply_of_sub_mem_pow_smul_top {z : G → M} {I : 
   refine ⟨k, fun c hrel g h hgh ↦ ?_⟩
   have := hk c hrel (Finsupp.single g 1 - Finsupp.single h 1) (by simpa using hgh)
   simpa [sub_eq_zero] using this
+
+/-- **A map obeying the scalar relations depends only on `z` modulo a power of `p`.** Over a
+noetherian ring, for `z` with values in a finite module `M`, `V` an `O`-module whose elements are
+each killed by some power of `p`, and `c : G → V` obeying every scalar relation of `z`, there is
+`k` with `c(g) = c(h)` whenever `z(g) - z(h) ∈ p ^ k M`. -/
+theorem exists_forall_apply_eq_apply_of_isTorsion' {z : G → M} {c : G → V} {p : O}
+    (hV : Module.IsTorsion' V (Submonoid.powers p))
+    (hrel : ∀ θ : G →₀ O, Finsupp.linearCombination O z θ = 0 →
+      Finsupp.linearCombination O c θ = 0) :
+    ∃ k : ℕ, ∀ g h, z g - z h ∈ Ideal.span {p} ^ k • (⊤ : Submodule O M) → c g = c h := by
+  obtain ⟨_, ⟨n, rfl⟩, hn⟩ := exists_mem_forall_smul_eq_zero_of_isTorsion' hV hrel
+  -- `c` takes its values in the submodule killed by `p ^ n`, where the Artin–Rees form applies.
+  let c' : G → Submodule.torsionBy O V (p ^ n) := fun g ↦ ⟨c g, hn g⟩
+  have hrel' (θ : G →₀ O) (hθ : Finsupp.linearCombination O z θ = 0) :
+      Finsupp.linearCombination O c' θ = 0 := Subtype.ext <| by
+    rw [Submodule.coe_zero, ← Submodule.subtype_apply, Finsupp.apply_linearCombination]
+    exact hrel θ hθ
+  have hn' : Module.IsTorsionBySet O (Submodule.torsionBy O V (p ^ n)) (Ideal.span {p ^ n}) :=
+    (Module.isTorsionBySet_span_singleton_iff (p ^ n)).mpr (Submodule.torsionBy_isTorsionBy _)
+  obtain ⟨k, hk⟩ := exists_forall_apply_eq_apply_of_sub_mem_pow_smul_top (z := z) hn'
+  refine ⟨n * k, fun g h hgh ↦ congrArg Subtype.val (hk c' hrel' g h ?_)⟩
+  rwa [Ideal.span_singleton_pow, ← pow_mul, ← Ideal.span_singleton_pow]
 
 end ArtinRees
 
