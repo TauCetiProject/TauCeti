@@ -19,7 +19,9 @@ essential image. More generally, the essential image of any fully faithful funct
 
 The extension `Karoubi C ⥤ Karoubi D` of a fully faithful functor `F : C ⥤ D` is therefore an
 equivalence exactly when every object of `D` is a retract of an object of the essential image of
-`F` (`CategoryTheory.Functor.FullyFaithful.essSurj_functorExtension₂_iff`). In that case
+`F` (`CategoryTheory.Functor.FullyFaithful.essSurj_functorExtension₂_iff`); that essential
+surjectivity forces this uses that fully faithful functors reflect retracts
+(`CategoryTheory.Functor.FullyFaithful.preimageRetract`). In that case
 `CategoryTheory.Functor.FullyFaithful.karoubiEquivalence` is the resulting equivalence
 `Karoubi C ≌ Karoubi D`. This is the cofinality statement for idempotent completions: for
 instance, a dense triangulated subcategory has the same idempotent completion as its ambient
@@ -58,6 +60,15 @@ noncomputable def toKaroubiCompFunctorExtensionIso [IsIdempotentComplete D] (F :
 end Functor
 
 namespace Functor.FullyFaithful
+
+/-- A fully faithful functor reflects retracts: if `G.obj X` is a retract of `G.obj Y`, then `X`
+is a retract of `Y`, through the preimages of the two morphisms. -/
+@[expose, simps]
+def preimageRetract {E : Type*} [Category* E] {G : D ⥤ E} (hG : G.FullyFaithful) {X Y : D}
+    (r : Retract (G.obj X) (G.obj Y)) : Retract X Y where
+  i := hG.preimage r.i
+  r := hG.preimage r.r
+  retract := hG.map_injective (by simp)
 
 /-- Extending a fully faithful functor to a functor between Karoubi envelopes preserves full
 faithfulness. The preimage of a morphism between formal summands is obtained by taking the
@@ -111,11 +122,8 @@ theorem essSurj_functorExtension₂_iff (hF : F.FullyFaithful) :
   refine ⟨fun h ↦ top_le_iff.1 fun Y _ ↦ ?_, fun h ↦ top_le_iff.1 fun P _ ↦ ?_⟩
   · -- A retract of `F.obj X` in `Karoubi D` between objects of `D` is a retract in `D`.
     obtain ⟨Z, ⟨X, ⟨i⟩⟩, ⟨r⟩⟩ := h.ge ((toKaroubi D).obj Y) trivial
-    let r' := r.trans i.symm.retract
     exact ⟨_, F.obj_mem_essImage X,
-      ⟨⟨r'.i.f, r'.r.f, by
-        simpa only [Karoubi.comp_f, Karoubi.id_f, toKaroubi_obj_p] using
-          congr_arg Karoubi.Hom.f r'.retract⟩⟩⟩
+      ⟨(fullyFaithfulToKaroubi D).preimageRetract (r.trans i.symm.retract)⟩⟩
   · obtain ⟨Y, ⟨X, ⟨i⟩⟩, ⟨r⟩⟩ := h.ge P.X trivial
     exact ⟨_, (F ⋙ toKaroubi D).obj_mem_essImage X,
       ⟨P.retract.trans ((r.trans i.symm.retract).map (toKaroubi D))⟩⟩
