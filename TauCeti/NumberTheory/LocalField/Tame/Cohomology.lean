@@ -115,9 +115,8 @@ theorem apply_eq_zero_of_mem_inertiaSubgroup_of_tameGenerator
     fun _ hw ↦ (mem_zeroLocus hc.2).2 (apply_eq_zero_of_mem_wildInertiaSubgroup hP hM c hw)
   have hle : (Subgroup.zpowers (τ : Field.absoluteGaloisGroup K) ⊔
       wildInertiaSubgroup K).topologicalClosure ≤ zeroLocus hc.2 :=
-    Subgroup.topologicalClosure_minimal _
+    hc.2.topologicalClosure_le_zeroLocus hc.1
       (sup_le (Subgroup.zpowers_le.2 ((mem_zeroLocus hc.2).2 hcτ)) hP_le)
-      (isClosed_zeroLocus hc.2 hc.1)
   rw [topologicalClosure_zpowers_sup_wildInertiaSubgroup hτ] at hle
   exact (mem_zeroLocus hc.2).1 (hle hg)
 
