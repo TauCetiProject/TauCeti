@@ -152,7 +152,7 @@ theorem span_thetaCoord_pow_eq_thetaBall {v : Valuation ℂ ℝ≥0}
     have hchar := hv _ _ Nat.card_pos.ne' (x.bicharacter_apply_pow_natCard_eq_one
       ⟨x.periodPoint y, periodPoint_mem_latticeOver.mpr hy⟩ c)
     have hmem := Submodule.smul_mem _
-      (⟨_, (map_mul v _ _).trans_le (mul_le_one' hcoef.le hchar.le)⟩ :
+      (⟨_, (map_mul v _ _).trans_le (mul_le_one hcoef.le hchar.le)⟩ :
         v.valuationSubring)
       (Submodule.subset_span ⟨⟨_, hy⟩ + c, rfl⟩ :
         x.thetaCoord ϑ (⟨_, hy⟩ + c) ∈ Submodule.span v.valuationSubring

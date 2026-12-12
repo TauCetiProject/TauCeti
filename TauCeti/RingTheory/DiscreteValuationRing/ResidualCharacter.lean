@@ -63,7 +63,8 @@ variable {O H : Type*} [CommRing O] [IsLocalRing O] [CommRing H] [Algebra O H]
 nonzero prime `𝔓`, given an `O`-algebra map `H → B` along which `𝔓` pulls back to the kernel of
 the character. -/
 private theorem exists_lift_of_isLocalization (χ : H →ₐ[O] ResidueField O) (ψB : H →ₐ[O] B)
-    {𝔓 : Ideal B} [𝔓.IsPrime] (hne : 𝔓 ≠ ⊥) (h𝔓 : 𝔓.comap ψB = RingHom.ker χ)
+    {𝔓 : Ideal B} [𝔓.IsPrime] (hne : 𝔓 ≠ ⊥)
+    (h𝔓 : 𝔓.comap (ψB : H →+* B) = RingHom.ker (χ : H →+* ResidueField O))
     (V : ValuationSubring L) [Algebra B V] [IsScalarTower B V L] [IsLocalization.AtPrime V 𝔓] :
     ∃ (_ : Algebra O V) (j : ResidueField O →+* ResidueField V) (ψ : H →ₐ[O] V),
       IsDiscreteValuationRing V ∧ (∀ x : O, (algebraMap O V x : L) = algebraMap O L x) ∧
@@ -74,7 +75,7 @@ private theorem exists_lift_of_isLocalization (χ : H →ₐ[O] ResidueField O) 
     { (algebraMap B V).comp ψB.toRingHom with
       commutes' x := by simp [RingHom.algebraMap_toAlgebra] }
   -- An element of `H` maps into the maximal ideal of `V` exactly when it lies in `ker χ`.
-  have hψ (h : H) : ψ h ∈ maximalIdeal V ↔ h ∈ RingHom.ker χ := by
+  have hψ (h : H) : ψ h ∈ maximalIdeal V ↔ h ∈ RingHom.ker (χ : H →+* ResidueField O) := by
     rw [← h𝔓, Ideal.mem_comap, ← IsLocalization.AtPrime.under_maximalIdeal V 𝔓, Ideal.under,
       Ideal.mem_comap]
     -- `ψ h` is `algebraMap B V (ψB h)` by construction.
@@ -90,7 +91,7 @@ private theorem exists_lift_of_isLocalization (χ : H →ₐ[O] ResidueField O) 
   · rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, IsScalarTower.algebraMap_apply O B L]
     exact (IsScalarTower.algebraMap_apply B V L _).symm
   · obtain ⟨o, ho⟩ := residue_surjective (χ h)
-    have : h - algebraMap O H o ∈ RingHom.ker χ := by
+    have : h - algebraMap O H o ∈ RingHom.ker (χ : H →+* ResidueField O) := by
       simp [ResidueField.algebraMap_eq, ho]
     rw [← hψ, ← residue_eq_zero_iff] at this
     simpa [sub_eq_zero, ← ho] using this
@@ -108,7 +109,7 @@ include K in
 /-- Lifting a residual character through an integral closure `B` of `O` in a finite extension `L`
 of `K`, given an `O`-algebra map `H → B` whose kernel lies in the kernel of the character. -/
 private theorem exists_lift_of_isIntegralClosure (χ : H →ₐ[O] ResidueField O) (ψB : H →ₐ[O] B)
-    (hker : RingHom.ker ψB ≤ RingHom.ker χ) :
+    (hker : RingHom.ker (ψB : H →+* B) ≤ RingHom.ker (χ : H →+* ResidueField O)) :
     ∃ (V : ValuationSubring L) (_ : Algebra O V) (j : ResidueField O →+* ResidueField V)
       (ψ : H →ₐ[O] V),
       IsDiscreteValuationRing V ∧ (∀ x : O, (algebraMap O V x : L) = algebraMap O L x) ∧
@@ -122,13 +123,14 @@ private theorem exists_lift_of_isIntegralClosure (χ : H →ₐ[O] ResidueField 
   have hψB : (ψB : H →+* B).IsIntegral := RingHom.IsIntegral.tower_top (algebraMap O H) _ <| by
     rw [ψB.comp_algebraMap]
     exact Algebra.IsIntegral.isIntegral
-  have := RingHom.ker_isPrime χ
-  obtain ⟨𝔓, h𝔓, hunder⟩ := (RingHom.ker χ).exists_comap_eq_of_isIntegral (ψB : H →+* B) hψB hker
+  have := RingHom.ker_isPrime (χ : H →+* ResidueField O)
+  obtain ⟨𝔓, h𝔓, hunder⟩ := (RingHom.ker (χ : H →+* ResidueField O)).exists_comap_eq_of_isIntegral
+    (ψB : H →+* B) hψB hker
   -- `𝔓` is nonzero: it contains the image of a uniformizer of `O`.
   have hne : 𝔓 ≠ ⊥ := by
     obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
     intro h
-    have : algebraMap O H ϖ ∈ RingHom.ker χ := by
+    have : algebraMap O H ϖ ∈ RingHom.ker (χ : H →+* ResidueField O) := by
       simpa [ResidueField.algebraMap_eq] using hϖ.not_isUnit
     rw [← hunder, h] at this
     simp [map_eq_zero_iff _ hOB, hϖ.ne_zero] at this
@@ -191,7 +193,7 @@ theorem exists_valuationSubring_lift [Algebra.HasGoingDown O H] (χ : H →ₐ[O
   have hψB (x : H) : ((ψB x : L) : AlgebraicClosure K) = φ x := rfl
   obtain ⟨V, _, j, ψ, hV, hcompat, hres, hmax, hψ⟩ :=
     exists_lift_of_isIntegralClosure (L := L) K χ ψB fun x hx ↦ hφ <| by
-      rw [RingHom.mem_ker] at hx ⊢
+      rw [RingHom.mem_ker, RingHom.coe_coe] at hx ⊢
       rw [← hψB, hx, ZeroMemClass.coe_zero, ZeroMemClass.coe_zero]
   refine ⟨L, V, _, j, ψ, hL, hV, fun x y hxy ↦
     algebraMap_injective_of_field_isFractionRing O L K L ?_,
