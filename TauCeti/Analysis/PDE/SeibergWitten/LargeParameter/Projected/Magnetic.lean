@@ -136,26 +136,15 @@ theorem norm_magneticLaplacian_sub_smul_le_canonical (hcov : cov.IsMetricCompati
   have hJu : CMDiff ∞ (T% (fun y ↦ J y (u y))) := hJs.clm_bundle_apply hu
   have hφ : CMDiff ∞ (T% (f • u + g • fun y ↦ J y (u y))) :=
     (hf.smul_section hu).add_section (hg.smul_section hJu)
-  -- The pair `(u, J u)` is orthonormal, so `P` is the orthogonal projection onto `ℂ u`.
-  have huu (y : M) : ⟪u y, u y⟫ = 1 := by rw [real_inner_self_eq_norm_sq, hu₁, one_pow]
-  have hJuu (y : M) : ⟪J y (u y), J y (u y)⟫ = 1 := by
-    rw [TauCeti.inner_apply_apply_of_skew_of_sq_neg_id (hJ y) (hJJ y), huu]
-  have huJu (y : M) : ⟪u y, J y (u y)⟫ = 0 := TauCeti.inner_self_apply_eq_zero_of_skew (hJ y) _
-  have hJuu' (y : M) : ⟪J y (u y), u y⟫ = 0 := TauCeti.inner_apply_self_eq_zero_of_skew (hJ y) _
-  have hPP (y : M) (s : V y) : P y (P y s) = P y s := by
-    rw [hP y (P y s), hP y s]
-    simp only [inner_add_right, real_inner_smul_right, huu, hJuu, huJu, hJuu']
-    simp
-  have hPadj (s t : V x) : ⟪P x s, t⟫ = ⟪s, P x t⟫ := by
-    rw [hP, hP, inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_left,
-      real_inner_smul_right, real_inner_smul_right, real_inner_comm s (u x),
-      real_inner_comm s (J x (u x))]
-    ring
+  -- `P` is the orthogonal projection onto the complex line `ℂ u`.
+  have hPP (y : M) (s : V y) : P y (P y s) = P y s :=
+    TauCeti.apply_apply_eq_apply_of_apply_eq_inner_smul_add (hJ y) (hP y) (hJJ y) (hu₁ y) s
+  have hPadj : ∀ s t : V x, ⟪P x s, t⟫ = ⟪s, P x t⟫ :=
+    TauCeti.inner_apply_eq_inner_apply_of_apply_eq_inner_smul_add (hP x)
   have hPφ (y : M) :
-      P y ((f • u + g • fun y ↦ J y (u y)) y) = (f • u + g • fun y ↦ J y (u y)) y := by
-    simp only [Pi.add_apply, Pi.smul_apply', hP y, inner_add_right, real_inner_smul_right, huu,
-      hJuu, huJu, hJuu']
-    simp
+      P y ((f • u + g • fun y ↦ J y (u y)) y) = (f • u + g • fun y ↦ J y (u y)) y :=
+    TauCeti.apply_smul_add_smul_eq_self_of_apply_eq_inner_smul_add (hJ y) (hP y) (hJJ y) (hu₁ y)
+      (f y) (g y)
   have key := norm_roughLaplacian_projected_sub_smul_le_canonical (leviCivitaConnection I M) hPs
     hPP hφ hβ hPφ hPβ x hPadj heq hP₁ hP₂ hK hρ
   rw [roughLaplacian_projected_addOneForm_unitSectionConnection_smul_add_smul hcov b hJ hJJ hu₁ hP
