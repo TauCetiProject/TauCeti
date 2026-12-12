@@ -7,9 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsor
 public import TauCeti.AlgebraicGeometry.PicardFunctor.DegreeComponent
+public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Scheme
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.RepresentableBy
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.GrpObj
+import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # The components of the Picard scheme and their torsor structure
@@ -220,19 +222,51 @@ variable [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f]
 
 /-! ### The group law of `Pic⁰` -/
 
+/-- The canonical degree-zero component represents the additive Picard sheaf. -/
+def picardComponentZeroAddRepresentableBy :
+    ((relativePicardDegreeZeroFppfSheaf f).obj ⋙ forget AddCommGrpCat).RepresentableBy
+      (picardComponent f 0) :=
+  (picardComponentRepresentableBy f 0).ofIso (relativePicardDegreeZeroFppfSheafIso f).symm
+
+/-- The additive representing bijection identifies the point with its degree-zero class. -/
+theorem picardComponentZeroAddRepresentableBy_homEquiv {T : Over S}
+    (a : T ⟶ picardComponent f 0) :
+    (picardComponentZeroAddRepresentableBy f).homEquiv a =
+      (relativePicardDegreeZeroFppfSheafIso f).inv.app (op T)
+        ((picardComponentRepresentableBy f 0).homEquiv a) :=
+  (picardComponentRepresentableBy f 0).ofIso_homEquiv_apply
+    (relativePicardDegreeZeroFppfSheafIso f).symm a
+
+/-- The degree-zero inclusion sends the additive class of a point to its underlying Picard
+class. -/
+theorem relativePicardDegreeZeroFppfSheafι_hom_app_picardComponentZeroAddRepresentableBy_homEquiv
+    {T : Over S} (a : T ⟶ picardComponent f 0) :
+    (relativePicardDegreeZeroFppfSheafι f).hom.app (op T)
+        ((picardComponentZeroAddRepresentableBy f).homEquiv a) =
+      ((picardComponentRepresentableBy f 0).homEquiv a).val := by
+  rw [picardComponentZeroAddRepresentableBy_homEquiv]
+  exact relativePicardDegreeZeroFppfSheafι_hom_app_relativePicardDegreeZeroFppfSheafIso_inv_app f _
+
 /-- The representation of the degree-zero Picard sheaf, written multiplicatively, by
 `picardComponent f 0`, through the identification `relativePicardDegreeZeroFppfSheafIso` of its
 sections with those of `Pic⁰_{X/S}`. -/
 def picardComponentZeroMulRepresentableBy :
     (((relativePicardDegreeZeroFppfSheaf f).obj ⋙ AddCommGrpCat.toCommGrp) ⋙
       forget CommGrpCat).RepresentableBy (picardComponent f 0) :=
-  ((picardComponentRepresentableBy f 0).ofIso (relativePicardDegreeZeroFppfSheafIso f).symm).ofIso
-    (NatIso.ofComponents (fun _ ↦ Equiv.toIso Multiplicative.ofAdd) fun _ ↦ rfl)
+  relativePicardDegreeZeroMulRepresentableBy f (picardComponentZeroAddRepresentableBy f)
 
 /-- The **group law of `Pic⁰_{X/S}`**: tensor product of line-bundle classes of degree zero,
 transported by Yoneda from the degree-zero Picard sheaf written multiplicatively. -/
 instance : CommGrpObj (picardComponent f 0) :=
   CommGrpObj.ofRepresentableBy (picardComponent f 0) _ (picardComponentZeroMulRepresentableBy f)
+
+/-- The group structure on the canonical component comes from the degree-zero sheaf
+representation. -/
+theorem picardComponentZeroCommGrpObj_eq :
+    (inferInstance : CommGrpObj (picardComponent f 0)) =
+      CommGrpObj.ofRepresentableBy (picardComponent f 0) _
+        (relativePicardDegreeZeroMulRepresentableBy f (picardComponentZeroAddRepresentableBy f)) :=
+  (rfl)
 
 /-- The representation `picardComponentZeroMulRepresentableBy f` is
 `picardComponentRepresentableBy f 0`, followed by `relativePicardDegreeZeroFppfSheafIso` and
@@ -242,7 +276,9 @@ lemma picardComponentZeroMulRepresentableBy_homEquiv' {T : Over S}
     (picardComponentZeroMulRepresentableBy f).homEquiv' φ =
       Multiplicative.ofAdd ((relativePicardDegreeZeroFppfSheafIso f).inv.app (op T)
         ((picardComponentRepresentableBy f 0).homEquiv φ)) :=
-  (rfl)
+  (relativePicardDegreeZeroMulRepresentableBy_homEquiv' f
+    (picardComponentZeroAddRepresentableBy f) φ).trans
+    (congrArg Multiplicative.ofAdd (picardComponentZeroAddRepresentableBy_homEquiv f φ))
 
 /-- The representing bijection of `picardComponentZeroMulRepresentableBy f` as an isomorphism of
 groups: sections of `Pic⁰_{X/S}` multiply as the sections of the degree-zero Picard sheaf that
@@ -272,9 +308,12 @@ theorem picardComponentRepresentableBy_homEquiv_val {T : Over S}
     (φ : T ⟶ picardComponent f 0) :
     ((picardComponentRepresentableBy f 0).homEquiv φ).val =
       (relativePicardDegreeZeroFppfSheafι f).hom.app (op T)
-        ((picardComponentZeroMulRepresentableBy f).homEquiv' φ).toAdd :=
-  (relativePicardDegreeZeroFppfSheafι_hom_app_relativePicardDegreeZeroFppfSheafIso_inv_app
-    f _).symm
+        ((picardComponentZeroMulRepresentableBy f).homEquiv' φ).toAdd := by
+  rw [picardComponentZeroMulRepresentableBy_homEquiv',
+    ← picardComponentZeroAddRepresentableBy_homEquiv]
+  exact
+    (relativePicardDegreeZeroFppfSheafι_hom_app_picardComponentZeroAddRepresentableBy_homEquiv
+      f φ).symm
 
 /-- The unit section of `Pic⁰_{X/S}` represents the trivial class. -/
 theorem picardComponentRepresentableBy_homEquiv_one_val (T : Over S) :
