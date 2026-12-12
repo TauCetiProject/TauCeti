@@ -22,10 +22,11 @@ characteristic function is bounded by a constant `c < 1` outside some ball:
 `t` has `‖t‖ ≥ R` once `R > 0`.
 
 If a probability law `P` dominates a nonzero measure `ν` (that is, `ν ≤ P`) of total mass `α`,
-then `‖charFun P t‖ ≤ (1 - α) + ‖charFun ν t‖`. When the characteristic function of `ν` tends to
-`0` at infinity, `P` therefore satisfies Cramér's condition, with limsup at most `1 - α`. By the
-Riemann–Lebesgue lemma this applies to every nonzero absolutely continuous component
-`ν = volume.withDensity f ≤ P` on a finite-dimensional space.
+then `‖charFun P t‖ ≤ (1 - α) + ‖charFun ν t‖` (`MeasureTheory.Measure.norm_charFun_le_of_le`).
+When the characteristic function of `ν` tends to `0` at infinity, `P` therefore satisfies
+Cramér's condition, with limsup at most `1 - α`. By the Riemann–Lebesgue lemma this applies to
+every nonzero absolutely continuous component `ν = volume.withDensity f ≤ P` on a
+finite-dimensional space.
 
 ## Main definitions
 
@@ -37,8 +38,6 @@ Riemann–Lebesgue lemma this applies to every nonzero absolutely continuous com
   is a bound `c < 1` on `‖charFun P‖` eventually along the cobounded filter.
 * `MeasureTheory.Measure.SatisfiesCramerCondition.of_eventually_cocompact`: a bound `c < 1`
   outside a compact set gives Cramér's condition.
-* `MeasureTheory.Measure.norm_charFun_le_of_le`: for finite measures `ν ≤ P`,
-  `‖charFun P t‖ ≤ P(E) - ν(E) + ‖charFun ν t‖`.
 * `MeasureTheory.Measure.SatisfiesCramerCondition.of_le_of_tendsto`: a probability law that
   dominates a nonzero measure whose characteristic function tends to `0` at infinity satisfies
   Cramér's condition.
@@ -89,39 +88,6 @@ theorem SatisfiesCramerCondition.of_eventually_cocompact {P : Measure E} {c : �
     (h : ∀ᶠ t in cocompact E, ‖charFun P t‖ ≤ c) : P.SatisfiesCramerCondition :=
   (satisfiesCramerCondition_iff_eventually_cobounded P).2
     ⟨c, hc, Metric.cobounded_le_cocompact h⟩
-
-/-- If a finite measure `P` dominates a measure `ν`, then the characteristic function of `P` is
-bounded by the mass of `P - ν` plus the modulus of the characteristic function of `ν`:
-`‖charFun P t‖ ≤ P(E) - ν(E) + ‖charFun ν t‖`. -/
-theorem norm_charFun_le_of_le {P ν : Measure E} [IsFiniteMeasure P] (hle : ν ≤ P) (t : E) :
-    ‖charFun P t‖ ≤ P.real Set.univ - ν.real Set.univ + ‖charFun ν t‖ := by
-  have : IsFiniteMeasure ν := isFiniteMeasure_of_le P hle
-  have hP : P - ν + ν = P := sub_add_cancel_of_le hle
-  -- If the kernel is not measurable for `P`, then `charFun P t` is the junk value `0`.
-  by_cases hk : AEStronglyMeasurable (fun x ↦ cexp (inner ℝ x t * I)) P
-  swap
-  · rw [charFun_apply, integral_undef fun h ↦ hk h.1, norm_zero]
-    have : ν.real Set.univ ≤ P.real Set.univ :=
-      ENNReal.toReal_mono (measure_ne_top P _) (hle Set.univ)
-    rw [← sub_nonneg] at this
-    positivity
-  have hint : Integrable (fun x ↦ cexp (inner ℝ x t * I)) P :=
-    .of_bound hk 1 (.of_forall fun x ↦ (norm_exp_ofReal_mul_I _).le)
-  have hadd : charFun P t = charFun (P - ν) t + charFun ν t := by
-    conv_lhs => rw [← hP]
-    simp only [charFun_apply]
-    exact integral_add_measure (hint.mono_measure sub_le) (hint.mono_measure hle)
-  have hsub : ‖charFun (P - ν) t‖ ≤ (P - ν).real Set.univ := by
-    rw [charFun_apply]
-    simpa using norm_integral_le_of_norm_le_const (μ := P - ν) (C := 1)
-      (.of_forall fun x ↦ (norm_exp_ofReal_mul_I _).le)
-  have hmass : P.real Set.univ = (P - ν).real Set.univ + ν.real Set.univ := by
-    conv_lhs => rw [← hP]
-    exact measureReal_add_apply
-  calc ‖charFun P t‖ ≤ (P - ν).real Set.univ + ‖charFun ν t‖ := by
-        rw [hadd]
-        exact (norm_add_le _ _).trans (by gcongr)
-    _ = P.real Set.univ - ν.real Set.univ + ‖charFun ν t‖ := by rw [hmass, add_sub_cancel_right]
 
 /-- **Cramér's condition from a dominated component.** A probability law `P` that dominates a
 nonzero measure `ν` whose characteristic function tends to `0` at infinity satisfies Cramér's
