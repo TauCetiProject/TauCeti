@@ -49,10 +49,11 @@ private instance : IsProbabilityMeasure target := by
   constructor
   rw [target, Measure.sum_apply _ MeasurableSet.univ]
   simp only [smul_apply, add_apply, measure_univ, smul_eq_mul, pow_add]
-  rw [ENNReal.tsum_mul_right, ENNReal.tsum_mul_right, ENNReal.tsum_geometric]
-  norm_num
-  rw [sq, ← mul_assoc, ENNReal.mul_inv_cancel (by norm_num) (by simp), one_mul,
-    ENNReal.inv_mul_cancel (by norm_num) (by simp)]
+  rw [ENNReal.tsum_mul_right, ENNReal.tsum_mul_right, ENNReal.tsum_geometric_two,
+    one_add_one_eq_two, sq]
+  calc
+    _ = ((2 : ℝ≥0∞) * 2⁻¹) * (2 * 2⁻¹) := by ac_rfl
+    _ = 1 := by rw [ENNReal.mul_inv_cancel (by norm_num) (by simp), one_mul]
 
 private theorem bounded_input (a : Atom) : ‖control a‖ ≤ 1 ∧ ‖response a‖ ≤ 1 := by
   constructor
@@ -126,8 +127,8 @@ private theorem fitted_on_pattern {k : ℕ} {s : Bool} (hn : 0 < n)
     (by simp [control]) hw
   have hsq := average_pattern (g := fun a ↦ control a ^ 2)
     (by simp [control]) hw
-  simp only [Function.comp_def] at hprod hsq
-  rw [regressionEstimator, cvCoeffHat, hh, hy, hprod, hsq]
+  rw [regressionEstimator_def target response control X (n + 1) ω,
+    cvCoeffHat_def response control X (n + 1) ω, hh, hy, hprod, hsq]
   have hv : control (k + 2, s) = ((4 : ℝ) ^ (k + 1))⁻¹ := by simp [control, inv_pow]
   have hy' : response (k + 2, s) = if s then 1 else -1 := by simp [response]
   rw [hv, hy']
@@ -167,7 +168,7 @@ private theorem nonintegrable_side (hX : ∀ i, HasLaw (X i) target P) (hind : i
       intro ω hw
       have hh (i : ℕ) (hl : i < n + 1) : X i ω = pattern k s i :=
         Set.mem_iInter.mp (Set.mem_iInter.mp hw i) (Finset.mem_range.mpr hl)
-      change 4 ^ (k + 1) * θ ≤ Z ω
+      rw [Set.mem_ofPred_eq]
       unfold Z
       apply le_max_of_le_left
       rw [fitted_on_pattern hn hh]
@@ -180,9 +181,10 @@ private theorem nonintegrable_side (hX : ∀ i, HasLaw (X i) target P) (hind : i
   apply (not_lt_of_ge (bound k))
   rw [event_mass hX hind]
   have hid : (4 : ℝ) ^ (k + 1) * θ * (2⁻¹ ^ (k + 4) * (2⁻¹ ^ 3) ^ n) = 2 ^ k * c := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, pow_add, pow_add, ← pow_mul, mul_comm 2 k,
-      pow_mul, inv_pow]
-    unfold c
+    have hfour : (4 : ℝ) ^ k = 2 ^ k * 2 ^ k := by
+      rw [← mul_pow]
+      norm_num
+    simp only [c, pow_add, hfour, inv_pow]
     field_simp
     ring
   rw [hid]

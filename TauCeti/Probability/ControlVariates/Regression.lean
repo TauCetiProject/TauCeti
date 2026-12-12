@@ -8,7 +8,8 @@ module
 public import Mathlib.Probability.CentralLimitTheorem
 public import Mathlib.Probability.StrongLaw
 public import Mathlib.Probability.Moments.Covariance
-public import TauCeti.Probability.Process.BlockAverage.Basic
+public import TauCeti.Probability.Process.BlockAverage.Limit
+import TauCeti.Probability.Process.BlockAverage.Measurable
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.Moments.Sample.Studentized
 
@@ -43,25 +44,35 @@ variable {α Ω : Type*} [MeasurableSpace α] [MeasurableSpace Ω]
 
 open Probability
 
-omit [MeasurableSpace α] [MeasurableSpace Ω] in
-private theorem prefixAverage_comp_apply (f : α → ℝ) (X : ℕ → Ω → α) (n : ℕ) (ω : Ω) :
-    prefixAverage (fun i ↦ f ∘ X i) n ω = (∑ i ∈ Finset.range n, f (X i ω)) / n := by
-  rw [prefixAverage_apply, Fintype.expect_eq_sum_div_card, Fintype.card_fin]
-  simp only [Function.comp_apply]
-  rw [Fin.sum_univ_eq_sum_range (fun i ↦ f (X i ω))]
-
 /-- Least-squares slope estimated from the same observations as the adjusted mean.
 The value is zero when the empirical variance vanishes. -/
-@[expose] noncomputable def cvCoeffHat (f h : α → ℝ) (X : ℕ → Ω → α) (n : ℕ) (ω : Ω) : ℝ :=
-  (prefixAverage (fun i ω ↦ f (X i ω) * h (X i ω)) n ω -
+noncomputable def cvCoeffHat (f h : α → ℝ) (X : ℕ → Ω → α) (n : ℕ) (ω : Ω) : ℝ :=
+  (prefixAverage (fun i ↦ (fun x ↦ f x * h x) ∘ X i) n ω -
       prefixAverage (fun i ↦ f ∘ X i) n ω * prefixAverage (fun i ↦ h ∘ X i) n ω) /
-    (prefixAverage (fun i ω ↦ h (X i ω) ^ 2) n ω - (prefixAverage (fun i ↦ h ∘ X i) n ω) ^ 2)
+    (prefixAverage (fun i ↦ (fun x ↦ h x ^ 2) ∘ X i) n ω -
+      (prefixAverage (fun i ↦ h ∘ X i) n ω) ^ 2)
+
+omit [MeasurableSpace α] [MeasurableSpace Ω] in
+/-- Expand the sample slope as the ratio of empirical centered moments. -/
+theorem cvCoeffHat_def (f h : α → ℝ) (X : ℕ → Ω → α) (n : ℕ) (ω : Ω) :
+    cvCoeffHat f h X n ω =
+      (prefixAverage (fun i ↦ (fun x ↦ f x * h x) ∘ X i) n ω -
+        prefixAverage (fun i ↦ f ∘ X i) n ω * prefixAverage (fun i ↦ h ∘ X i) n ω) /
+      (prefixAverage (fun i ↦ (fun x ↦ h x ^ 2) ∘ X i) n ω -
+        (prefixAverage (fun i ↦ h ∘ X i) n ω) ^ 2) := (rfl)
 
 /-- The regression estimate of the target mean, using a control with known mean. -/
-@[expose] noncomputable def regressionEstimator (Q : Measure α) (f h : α → ℝ)
+noncomputable def regressionEstimator (Q : Measure α) (f h : α → ℝ)
     (X : ℕ → Ω → α) (n : ℕ) (ω : Ω) : ℝ :=
   prefixAverage (fun i ↦ f ∘ X i) n ω -
     cvCoeffHat f h X n ω * (prefixAverage (fun i ↦ h ∘ X i) n ω - ∫ x, h x ∂Q)
+
+omit [MeasurableSpace Ω] in
+/-- The fitted estimate subtracts the product of the fitted slope and the control error. -/
+theorem regressionEstimator_def (Q : Measure α) (f h : α → ℝ)
+    (X : ℕ → Ω → α) (n : ℕ) (ω : Ω) :
+    regressionEstimator Q f h X n ω = prefixAverage (fun i ↦ f ∘ X i) n ω -
+      cvCoeffHat f h X n ω * (prefixAverage (fun i ↦ h ∘ X i) n ω - ∫ x, h x ∂Q) := (rfl)
 
 omit [MeasurableSpace α] [MeasurableSpace Ω] in
 private theorem sum_centered_mul (f h : α → ℝ) (X : ℕ → Ω → α) (n : ℕ) (ω : Ω) :
@@ -89,27 +100,11 @@ theorem cvCoeffHat_eq_sum_div_sum (f h : α → ℝ) (X : ℕ → Ω → α) (n 
   · simp [hn, cvCoeffHat, prefixAverage_apply]
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn
   simp only [pow_two, sum_centered_mul]
-  change ((prefixAverage (fun i ↦ (fun x ↦ f x * h x) ∘ X i) n ω -
-    prefixAverage (fun i ↦ f ∘ X i) n ω * prefixAverage (fun i ↦ h ∘ X i) n ω) /
-    (prefixAverage (fun i ↦ (fun x ↦ h x ^ 2) ∘ X i) n ω -
-      (prefixAverage (fun i ↦ h ∘ X i) n ω) ^ 2)) = _
+  rw [cvCoeffHat_def]
   simp only [prefixAverage_comp_apply, pow_two]
   symm
   rw [← div_div_div_cancel_right₀ hn']
   congr 1 <;> field_simp
-
-private theorem prefixAverage_strongLaw
-    (hX : ∀ i, HasLaw (X i) Q P) (hind : Pairwise fun i j ↦ X i ⟂ᵢ[P] X j)
-    (hf : Integrable f Q) :
-    ∀ᵐ ω ∂P, Tendsto (fun n ↦ prefixAverage (fun i ↦ f ∘ X i) n ω) atTop (𝓝 (∫ x, f x ∂Q)) := by
-  have hm (i : ℕ) : AEMeasurable f (P.map (X i)) := by
-    rw [(hX i).map_eq]
-    exact hf.aemeasurable
-  have ht := strong_law_ae_real (fun i ↦ f ∘ X i) ((hX 0).integrable_comp hf)
-    (fun i j hij ↦ (hind hij).comp₀ (hX i).aemeasurable (hX j).aemeasurable (hm i) (hm j))
-    (fun i ↦ ((hX i).identDistrib (hX 0)).comp_of_aemeasurable (hm i))
-  rw [(hX 0).integral_comp hf.aestronglyMeasurable] at ht
-  simpa only [prefixAverage_comp_apply, Function.comp_apply] using ht
 
 /-- For a nonconstant control, the empirical coefficient tends almost surely to the
 variance-minimizing coefficient. Only pairwise independence is needed. -/
@@ -168,56 +163,17 @@ theorem tendsto_regressionEstimator_ae [IsProbabilityMeasure Q]
   simpa only [sub_self, mul_zero, sub_zero, regressionEstimator] using
     ha.sub (hc.mul (hb.sub (tendsto_const_nhds (x := ∫ x, h x ∂Q))))
 
-private theorem tendstoInMeasure_zero_of_tendstoInDistribution [IsProbabilityMeasure P]
-    {Ω' : Type*} [MeasurableSpace Ω'] {P' : Measure Ω'} [IsProbabilityMeasure P']
-    {Z : ℕ → Ω → ℝ}
-    (ht : TendstoInDistribution Z atTop (fun _ ↦ (0 : ℝ)) (fun _ ↦ P) P') :
-    TendstoInMeasure P Z atTop (fun _ ↦ 0) := by
-  rw [tendstoInMeasure_iff_dist]
-  intro ε hε
-  let F := {x : ℝ | ε ≤ dist x 0}
-  have hc : IsClosed F := isClosed_le continuous_const (by fun_prop)
-  have hz : P' ((fun _ : Ω' ↦ (0 : ℝ)) ⁻¹' F) = 0 := by
-    simp [Set.preimage, F, hε.not_ge]
-  have hb : frontier F ⊆ F := frontier_subset_closure.trans hc.closure_eq.subset
-  have H := ht.tendsto_measure_preimage_of_null_frontier (s := F)
-    (measure_mono_null (Set.preimage_mono hb) hz)
-  rw [hz] at H
-  exact H
-
-private theorem prefixAverage_clt [IsProbabilityMeasure P]
-    (hf : MemLp f 2 Q) (hX : ∀ i, HasLaw (X i) Q P) (hind : iIndepFun X P) :
-    TendstoInDistribution
-      (fun (n : ℕ) ω ↦ √n * (prefixAverage (fun i ↦ f ∘ X i) n ω - ∫ x, f x ∂Q))
-      atTop id (fun _ ↦ P) (gaussianReal 0 (variance f Q).toNNReal) := by
-  have hm (i : ℕ) : AEMeasurable f (P.map (X i)) := by
-    rw [(hX i).map_eq]
-    exact hf.aemeasurable
-  have hy : HasLaw id (gaussianReal 0 (variance (f ∘ X 0) P).toNNReal)
-      (gaussianReal 0 (variance f Q).toNNReal) := by
-    rw [← variance_map (hm 0) (hX 0).aemeasurable, (hX 0).map_eq]
-    exact HasLaw.id
-  have ht := tendstoInDistribution_sqrt_mul_finiteMean_sub (Z := fun i ↦ f ∘ X i) hy
-    ((hX 0).memLp_comp hf) (hind.comp₀ (fun _ ↦ f) (fun i ↦ (hX i).aemeasurable) hm)
-    (fun i ↦ ((hX i).identDistrib (hX 0)).comp_of_aemeasurable (hm i))
-  rw [(hX 0).integral_comp hf.aestronglyMeasurable] at ht
-  simpa only [prefixAverage_apply, Fintype.expect_eq_sum_div_card, finiteMean_eq_inv_smul_sum,
-    Fintype.card_fin, smul_eq_mul, div_eq_inv_mul] using ht
-
-private theorem prefixAverage_aemeasurable (hX : ∀ i, HasLaw (X i) Q P)
-    (hf : Integrable f Q) (n : ℕ) : AEMeasurable (prefixAverage (fun i ↦ f ∘ X i) n) P := by
-  change AEMeasurable (fun ω ↦ prefixAverage (fun i ↦ f ∘ X i) n ω) P
-  simp only [prefixAverage_comp_apply]
-  exact (Finset.aemeasurable_fun_sum _ fun i _ ↦
-    ((hX i).integrable_comp hf).aemeasurable).div_const _
+private theorem prefixAverage_comp_aemeasurable (hX : ∀ i, HasLaw (X i) Q P)
+    (hf : Integrable f Q) (n : ℕ) : AEMeasurable (prefixAverage (fun i ↦ f ∘ X i) n) P :=
+  prefixAverage_aemeasurable n fun i ↦ ((hX i).integrable_comp hf).aemeasurable
 
 private theorem slope_aemeasurable [IsProbabilityMeasure Q] (hf : MemLp f 2 Q)
     (hh : MemLp h 2 Q) (hX : ∀ i, HasLaw (X i) Q P) (n : ℕ) :
     AEMeasurable (cvCoeffHat f h X n) P := by
-  have a := prefixAverage_aemeasurable hX (hf.integrable (by norm_num)) n
-  have b := prefixAverage_aemeasurable hX (hh.integrable (by norm_num)) n
-  have c := prefixAverage_aemeasurable hX (hf.integrable_mul hh) n
-  have d := prefixAverage_aemeasurable hX hh.integrable_sq n
+  have a := prefixAverage_comp_aemeasurable hX (hf.integrable (by norm_num)) n
+  have b := prefixAverage_comp_aemeasurable hX (hh.integrable (by norm_num)) n
+  have c := prefixAverage_comp_aemeasurable hX (hf.integrable_mul hh) n
+  have d := prefixAverage_comp_aemeasurable hX hh.integrable_sq n
   exact (c.sub (a.mul b)).div (d.sub (b.pow_const 2))
 
 private theorem scaled_control_error [IsProbabilityMeasure Q] [IsProbabilityMeasure P]
@@ -237,7 +193,7 @@ private theorem scaled_control_error [IsProbabilityMeasure Q] [IsProbabilityMeas
   have hv' := (prefixAverage_clt hh hX hind).continuous_comp_prodMk_of_tendstoInMeasure_const
     (g := fun z : ℝ × ℝ ↦ z.1 * z.2) (by fun_prop) hv hm
   simp only [mul_zero] at hv'
-  exact tendstoInMeasure_zero_of_tendstoInDistribution hv'
+  exact hv'.tendstoInMeasure_const
 
 private theorem variance_residual [IsProbabilityMeasure Q] (hf : MemLp f 2 Q)
     (hh : MemLp h 2 Q) :
@@ -285,8 +241,9 @@ theorem tendstoInDistribution_regressionEstimator [IsProbabilityMeasure Q]
     rw [he]
     exact scaled_control_error hf hh hX hind
   · intro n
-    have a := prefixAverage_aemeasurable hX (hf.integrable (by norm_num)) n
-    have d := prefixAverage_aemeasurable hX (hh.integrable (by norm_num)) n
+    have a := prefixAverage_comp_aemeasurable hX (hf.integrable (by norm_num)) n
+    have d := prefixAverage_comp_aemeasurable hX (hh.integrable (by norm_num)) n
     exact ((a.sub ((slope_aemeasurable hf hh hX n).mul (d.sub_const _))).sub_const _).const_mul _
 
 end TauCeti
+

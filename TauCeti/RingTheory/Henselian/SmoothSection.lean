@@ -69,11 +69,12 @@ variable {R : Type u} [CommRing R] (I : Ideal R) [HenselianRing R I]
 /-- If `A ⧸ ker σ` is trivial, then so is `R ⧸ I`, so `I = ⊤`; as `I` lies in the Jacobson radical,
 `R` and `A` are trivial and any map is a lift. -/
 private theorem exists_comp_eq_of_subsingleton (σ : A →ₐ[R] R ⧸ I)
-    (hσ : Subsingleton (A ⧸ RingHom.ker σ)) :
+    (hσ : Subsingleton (A ⧸ RingHom.ker (σ : A →+* R ⧸ I))) :
     ∃ φ : A →ₐ[R] R, (Ideal.Quotient.mkₐ R I).comp φ = σ := by
   have hI : I = ⊤ := by
     -- `1 ∈ ker σ`, so `1 = σ 1 = 0` in `R ⧸ I`.
-    have h1 : (1 : A) ∈ RingHom.ker σ := Ideal.Quotient.subsingleton_iff.mp hσ ▸ trivial
+    have h1 : (1 : A) ∈ RingHom.ker (σ : A →+* R ⧸ I) :=
+      Ideal.Quotient.subsingleton_iff.mp hσ ▸ trivial
     have h10 : (1 : R ⧸ I) = 0 := by simpa using RingHom.mem_ker.mp h1
     rw [← Ideal.Quotient.subsingleton_iff]
     exact subsingleton_of_zero_eq_one h10.symm
@@ -92,9 +93,10 @@ the section, the `A ⧸ ker σ`-module `Ω[A⁄R] ⧸ (ker σ) • Ω[A⁄R]`, a
 `R`-algebra map `A →ₐ[R] R`. -/
 @[stacks 0H74 "when the differentials restricted to the section are free"]
 theorem exists_comp_eq_of_free [Algebra.Smooth R A] (σ : A →ₐ[R] R ⧸ I)
-    [Module.Free (A ⧸ RingHom.ker σ) (Ω[A⁄R] ⧸ RingHom.ker σ • (⊤ : Submodule A Ω[A⁄R]))] :
+    [Module.Free (A ⧸ RingHom.ker (σ : A →+* R ⧸ I))
+      (Ω[A⁄R] ⧸ RingHom.ker (σ : A →+* R ⧸ I) • (⊤ : Submodule A Ω[A⁄R]))] :
     ∃ φ : A →ₐ[R] R, (Ideal.Quotient.mkₐ R I).comp φ = σ := by
-  set J := RingHom.ker σ
+  set J := RingHom.ker (σ : A →+* R ⧸ I)
   by_cases hJ : Subsingleton (A ⧸ J)
   · exact exists_comp_eq_of_subsingleton I σ hJ
   have : Nontrivial (A ⧸ J) := not_subsingleton_iff_nontrivial.mp hJ
@@ -122,7 +124,7 @@ theorem exists_comp_eq_of_free [Algebra.Smooth R A] (σ : A →ₐ[R] R ⧸ I)
   have hσW (a : A) : σW (algebraMap A W a) = σ a := by
     simp [σW, IsLocalization.Away.liftAlgHom_apply]
   have hK : ∀ w ∈ K, σW w = 0 := fun w hw ↦ by
-    refine (Ideal.span_le (I := RingHom.ker σW)).mpr ?_ hw
+    refine (Ideal.span_le (I := RingHom.ker (σW : W →+* R ⧸ I))).mpr ?_ hw
     rintro _ ⟨i, rfl⟩
     simpa [hσW] using RingHom.mem_ker.mp (hxJ i)
   have hτ (a : A) : Ideal.Quotient.liftₐ K σW hK (Ideal.Quotient.mk _ (algebraMap A W a)) = σ a :=
@@ -146,11 +148,12 @@ theorem comp_surjective_of_isLocalRing [Algebra.Smooth R A] [IsLocalRing (R ⧸ 
   let e := Ideal.quotientKerAlgEquivOfSurjective hσ
   have := e.toEquiv.nontrivial
   have := IsLocalRing.of_surjective' e.symm.toRingHom e.symm.surjective
-  have : Module.Flat (A ⧸ RingHom.ker σ) (Ω[A⁄R] ⧸ RingHom.ker σ • (⊤ : Submodule A Ω[A⁄R])) :=
+  have : Module.Flat (A ⧸ RingHom.ker (σ : A →+* R ⧸ I))
+      (Ω[A⁄R] ⧸ RingHom.ker (σ : A →+* R ⧸ I) • (⊤ : Submodule A Ω[A⁄R])) :=
     .of_linearEquiv ((TensorProduct.quotTensorEquivQuotSMul _ _).extendScalarsOfSurjective
       Ideal.Quotient.mk_surjective).symm
-  have := Module.free_of_flat_of_isLocalRing (R := A ⧸ RingHom.ker σ)
-    (P := Ω[A⁄R] ⧸ RingHom.ker σ • (⊤ : Submodule A Ω[A⁄R]))
+  have := Module.free_of_flat_of_isLocalRing (R := A ⧸ RingHom.ker (σ : A →+* R ⧸ I))
+    (P := Ω[A⁄R] ⧸ RingHom.ker (σ : A →+* R ⧸ I) • (⊤ : Submodule A Ω[A⁄R]))
   exact exists_comp_eq_of_free I σ
 
 end TauCeti.HenselianRing
