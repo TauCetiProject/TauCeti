@@ -71,6 +71,9 @@ are in `TauCeti/LinearAlgebra/Matrix/SpecialLinearGroup/Isometry/Transvection.le
   by `τ_{v,star a}` when `a + star a + a star a B(v, v) = 0`.
 * `Matrix.conjTranspose_unitaryTransvection_mul_mul_of_isotropic`: for Hermitian `A` and isotropic
   `v`, `(τ_{v,a})ᴴ * A * τ_{v,a} = A + (a + star a) • (A * vecMulVec v (star v) * A)`.
+* `Matrix.conjTranspose_unitaryTransvection_mul_mul_eq_iff`: for Hermitian `A` over a commutative
+  ring with no zero divisors and isotropic `v` with `A *ᵥ v ≠ 0`,
+  `(τ_{v,a})ᴴ * A * τ_{v,a} = A ↔ a + star a = 0`.
 * `Matrix.unitaryTransvection_mulVec_of_dotProduct_eq_zero` and
   `Matrix.unitaryTransvection_sub_mulVec_eq`: `τ_{v,a}` fixes every `x` with `B(v, x) = 0`, and
   if `a B(x - y, y) = 1`, then `τ_{x - y,a}` sends `y` to `x`.
@@ -255,6 +258,25 @@ end StarRing
 section CommRing
 
 variable {R : Type*} [CommRing R] {Q : Matrix n n R} {σ : R →+* R} {v : n → R}
+
+/-- **Unitarity criterion for an isotropic transvection.** If `A` is a Hermitian matrix over a
+commutative ring with no zero divisors and `v` is isotropic for `A` with `A *ᵥ v ≠ 0`, then the
+unitary transvection `τ_{v,a}` preserves `A` if and only if `a + star a = 0`. -/
+theorem conjTranspose_unitaryTransvection_mul_mul_eq_iff
+    [NoZeroDivisors R] [StarRing R] {A : Matrix n n R} {v : n → R} {a : R}
+    (hA : A.IsHermitian) (hAv : A *ᵥ v ≠ 0) (hv_iso : star v ⬝ᵥ A *ᵥ v = 0) :
+    (A.unitaryTransvection (starRingEnd R) v a)ᴴ * A *
+        A.unitaryTransvection (starRingEnd R) v a = A ↔ a + star a = 0 := by
+  rw [conjTranspose_unitaryTransvection_mul_mul_of_isotropic hA hv_iso]
+  refine ⟨fun hunit ↦ ?_, fun ha ↦ by rw [ha, zero_smul, add_zero]⟩
+  have hsmul : (a + star a) • (A * vecMulVec v (star v) * A) = 0 := by
+    simpa using sub_eq_zero.mpr hunit
+  have hrank : vecMulVec (A *ᵥ v) (star (A *ᵥ v)) = A * vecMulVec v (star v) * A := by
+    rw [Matrix.star_mulVec, hA.eq, ← mul_vecMulVec, ← vecMulVec_mul, Matrix.mul_assoc]
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hAv
+  have hentry : (a + star a) * ((A *ᵥ v) i * star ((A *ᵥ v) i)) = 0 := by
+    simpa [← hrank, Matrix.vecMulVec_apply] using congrArg (fun M ↦ M i i) hsmul
+  exact (mul_eq_zero.mp hentry).resolve_right (mul_ne_zero hi (star_ne_zero.mpr hi))
 
 /-- A transvection along `x - y` sends `y` to `x` when its action coefficient is one. -/
 theorem unitaryTransvection_sub_mulVec_eq {x y : n → R} {a : R}
