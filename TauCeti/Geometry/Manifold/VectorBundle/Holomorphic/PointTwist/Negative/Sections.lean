@@ -10,14 +10,18 @@ import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
-# Sections of negative divisor twists
+# Images of iterated negative point twists
 
 Multiplication by the canonical section sends a section of `E(-x)` to a section of `E`.
 For analytic sections its image is the kernel of evaluation at `x`: division by a centred
-coordinate lifts each section that vanishes at `x`. Iteration gives an injection for a negative
-effective divisor. Its image consists of sections whose order at each point is at least that
-point's multiplicity. For the divisor `n • D` this bound is `n * D.count z` at `z`. The image
-depends only on the multiset of points, and the order formula includes identically zero germs.
+coordinate lifts each section that vanishes at `x`. Iterating over a list gives an inclusion into
+the original section space. Its image depends only on the multiset `D` of points and consists of
+sections whose order at each point is at least its multiplicity. For `n • D` this bound is
+`n * D.count z` at `z`, including identically zero germs. The empty list gives the identity map.
+
+To apply this image calculation to the tensor-product bundle in the Serre duality argument, one
+also needs a holomorphic isomorphism from the iterated point-twist core to `E ⊗ 𝒪(-D)` respecting
+the inclusion. The line-bundle factor in that comparison is the signed-list `TauCeti.divisorCore`.
 -/
 
 public noncomputable section
@@ -228,7 +232,7 @@ theorem mem_range_iteratedNegPointTwistInclusion [DecidableEq X]
 variable (F E)
 
 private def negDivisorTwistSectionRangeList : List X → Submodule ℂ Cₛ^ω⟮𝓘(ℂ); F, E⟯
-  | [] => ⊤
+  | [] => LinearMap.range (LinearMap.id : Cₛ^ω⟮𝓘(ℂ); F, E⟯ →ₗ[ℂ] Cₛ^ω⟮𝓘(ℂ); F, E⟯)
   | x :: l => LinearMap.range (iteratedNegPointTwistInclusion F E x l)
 
 private theorem mem_negDivisorTwistSectionRangeList [DecidableEq X] (l : List X)
@@ -238,16 +242,38 @@ private theorem mem_negDivisorTwistSectionRangeList [DecidableEq X] (l : List X)
   | nil => simp [negDivisorTwistSectionRangeList]
   | cons x l => exact mem_range_iteratedNegPointTwistInclusion
 
-/-- The image of `H⁰(E(-D))` in `H⁰(E)` for an unordered effective divisor. The zero divisor
-has image the entire space of sections. -/
+/-- The common image of the iterated point-twist inclusions over all lists representing an
+effective divisor. For the zero divisor this is the image of the identity on analytic sections. -/
 def negDivisorTwistSectionRange : Multiset X → Submodule ℂ Cₛ^ω⟮𝓘(ℂ); F, E⟯ :=
   Quotient.lift (negDivisorTwistSectionRangeList F E) fun l m (h : l.Perm m) ↦ by
     classical
     ext s
     simp only [mem_negDivisorTwistSectionRangeList, h.count_eq]
 
-/-- A section comes from `E(-D)` precisely when its order at each point dominates that point's
-multiplicity in `D`. -/
+/-- For each nonempty list representing the divisor, this submodule is the range of the
+inclusion from that list's point-twist core. -/
+theorem negDivisorTwistSectionRange_coe_cons (x : X) (l : List X) :
+    negDivisorTwistSectionRange F E (x :: l : List X) =
+      LinearMap.range (iteratedNegPointTwistInclusion F E x l) :=
+  (rfl)
+
+/-- The zero divisor has the entire space of analytic sections as its image. -/
+@[simp] theorem negDivisorTwistSectionRange_zero :
+    negDivisorTwistSectionRange F E 0 = ⊤ :=
+  LinearMap.range_id
+
+/-- Under the canonical identification of its section space with the original one, the
+inclusion for the empty divisor is the identity linear map. -/
+theorem negDivisorTwistSectionRange_zero_inclusion :
+    (negDivisorTwistSectionRange F E 0).subtype.comp
+      (LinearEquiv.ofTop (negDivisorTwistSectionRange F E 0)
+        (negDivisorTwistSectionRange_zero F E)).symm.toLinearMap = LinearMap.id := by
+  apply LinearMap.ext
+  intro s
+  rfl
+
+/-- A section belongs to the image of the iterated point-twist inclusions precisely when its
+order at each point dominates that point's multiplicity in `D`. -/
 @[simp]
 theorem mem_negDivisorTwistSectionRange [DecidableEq X] {D : Multiset X} {s : Cₛ^ω⟮𝓘(ℂ); F, E⟯} :
     s ∈ negDivisorTwistSectionRange F E D ↔
