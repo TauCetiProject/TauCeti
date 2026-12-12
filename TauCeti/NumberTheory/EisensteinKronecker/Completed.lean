@@ -168,8 +168,7 @@ private theorem norm_kroneckerThetaTerm_le_of_le (hh : ∀ i, 0 ≤ h i) {a t : 
   rw [kroneckerThetaTerm_of_ne ν z w t hl, kroneckerThetaTerm_of_ne ν z w a hl, norm_mul,
     norm_mul (_ * _)]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-  rw [norm_real, norm_real, Real.norm_eq_abs, Real.norm_eq_abs, Real.abs_exp, Real.abs_exp,
-    Real.exp_le_exp]
+  simp only [norm_real, Real.norm_eq_abs, Real.abs_exp, Real.exp_le_exp]
   have hN := mul_nonneg Real.pi_pos.le (re_hermitianPairing_self_nonneg hh (z + l))
   nlinarith [mul_nonneg hN (sub_nonneg.2 hat)]
 

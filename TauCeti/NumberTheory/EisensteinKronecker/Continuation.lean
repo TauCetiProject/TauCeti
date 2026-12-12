@@ -58,13 +58,13 @@ is entire and vanishes at `0`, the simple pole of `M⁰` at `0` cancels in `K⁰
 * `TauCeti.EisensteinKronecker.completedKroneckerContinuation_zero_eq_mul`: the continuations
   satisfy `M⁰ = π^(-s) Γ(s) K⁰` away from the poles of `Γ`.
 * `TauCeti.EisensteinKronecker.analyticAt_kroneckerContinuation_zero_iff`,
-  `TauCeti.EisensteinKronecker.meromorphicOrderAt_kroneckerContinuation_zero`,
-  `TauCeti.EisensteinKronecker.tendsto_sub_mul_kroneckerContinuation_zero`,
+  `TauCeti.EisensteinKronecker.meromorphicOrderAt_kroneckerContinuation_zero_card`,
+  `TauCeti.EisensteinKronecker.kroneckerContinuation_zero_residue_card`,
   `TauCeti.EisensteinKronecker.kroneckerContinuation_zero_apply_zero`: the regularity of `K⁰`, its
   simple pole and residue at `d`, and its value at `0`.
 * `TauCeti.EisensteinKronecker.analyticAt_completedKroneckerContinuation_zero_iff`,
-  `TauCeti.EisensteinKronecker.tendsto_sub_mul_completedKroneckerContinuation_zero`,
-  `TauCeti.EisensteinKronecker.tendsto_mul_completedKroneckerContinuation_zero_nhdsNE_zero`: the
+  `TauCeti.EisensteinKronecker.completedKroneckerContinuation_zero_residue_card`,
+  `TauCeti.EisensteinKronecker.completedKroneckerContinuation_zero_residue_zero`: the
   poles of `M⁰` and their residues.
 
 ## References
@@ -144,13 +144,6 @@ private theorem card_add_sum_zero_div_two :
     (Fintype.card ι : ℝ) + (∑ i, ((0 : ι → ℕ) i : ℝ)) / 2 = Fintype.card ι := by
   simp
 
-/-- The product of the two phases of the functional equation is `1`. -/
-private theorem exp_mul_exp_im_hermitianPairing (h : ι → ℝ) (z w : ι → ℂ) :
-    cexp (2 * Real.pi * I * (hermitianPairing h w z).im) *
-      cexp (2 * Real.pi * I * (hermitianPairing h z w).im) = 1 := by
-  rw [← Complex.exp_add, im_hermitianPairing_swap, ofReal_neg]
-  simp
-
 omit [DecidableEq ι] in
 /-- A point of the half-plane `Re s > d` is neither `0` nor `d`. -/
 private theorem ne_zero_and_ne_card_of_lt_re {s : ℂ} (hs : (Fintype.card ι : ℝ) < s.re) :
@@ -160,6 +153,24 @@ private theorem ne_zero_and_ne_card_of_lt_re {s : ℂ} (hs : (Fintype.card ι : 
     exact (Nat.cast_nonneg _).not_gt hs
   · rw [hd, natCast_re] at hs
     exact lt_irrefl _ hs
+
+/-- A function with a simple pole at `s` is not analytic there. -/
+private theorem not_analyticAt_of_meromorphicOrderAt_eq_neg_one {f : ℂ → ℂ} {s : ℂ}
+    (hf : meromorphicOrderAt f s = (-1 : ℤ)) : ¬ AnalyticAt ℂ f s := fun han ↦
+  absurd (WithTop.coe_le_coe.mp (hf ▸ han.meromorphicOrderAt_nonneg)) (by decide)
+
+/-- A function in meromorphic normal form vanishes at a simple pole. -/
+private theorem apply_eq_zero_of_meromorphicOrderAt_eq_neg_one {f : ℂ → ℂ} {s : ℂ}
+    (hNF : MeromorphicNFAt f s) (hf : meromorphicOrderAt f s = (-1 : ℤ)) : f s = 0 :=
+  ((meromorphicNFAt_iff_analyticAt_or.1 hNF).resolve_left
+    (not_analyticAt_of_meromorphicOrderAt_eq_neg_one hf)).2.2
+
+/-- The alternating dual of a lattice for a positive definite form is again a lattice. -/
+private theorem discreteTopology_and_isZLattice_alternatingDual {h : ι → ℝ}
+    (hh : ∀ i, 0 < h i) (Λ : Submodule ℤ (ι → ℂ)) [DiscreteTopology Λ] [IsZLattice ℝ Λ] :
+    ∃ _ : DiscreteTopology (alternatingDual h Λ), IsZLattice ℝ (alternatingDual h Λ) := by
+  have := discreteTopology_alternatingDual Λ fun i ↦ (hh i).ne'
+  exact ⟨this, isZLattice_alternatingDual Λ fun i ↦ (hh i).ne'⟩
 
 /-! ### The functional-equation pair of the theta function -/
 
@@ -189,8 +200,7 @@ def kroneckerFEPair : WeakFEPair ℂ where
   hf_int := ((continuousOn_kroneckerTheta Λ 0 z w hh).add continuousOn_const).locallyIntegrableOn
     measurableSet_Ioi
   hg_int := by
-    have := discreteTopology_alternatingDual Λ fun i ↦ (hh i).ne'
-    have := isZLattice_alternatingDual Λ fun i ↦ (hh i).ne'
+    obtain ⟨_, _⟩ := discreteTopology_and_isZLattice_alternatingDual hh Λ
     exact ((continuousOn_kroneckerTheta _ 0 w z hh).add continuousOn_const).locallyIntegrableOn
       measurableSet_Ioi
   hk := by exact_mod_cast Fintype.card_pos
@@ -206,8 +216,7 @@ def kroneckerFEPair : WeakFEPair ℂ where
   hf_top r := by
     simpa only [add_sub_cancel_right] using kroneckerTheta_isBigO_rpow_atTop Λ 0 z w hh r
   hg_top r := by
-    have := discreteTopology_alternatingDual Λ fun i ↦ (hh i).ne'
-    have := isZLattice_alternatingDual Λ fun i ↦ (hh i).ne'
+    obtain ⟨_, _⟩ := discreteTopology_and_isZLattice_alternatingDual hh Λ
     simpa only [add_sub_cancel_right] using kroneckerTheta_isBigO_rpow_atTop _ 0 w z hh r
 
 open scoped Classical in
@@ -265,57 +274,46 @@ theorem kroneckerFEPair_symm_Λ_eq_completedKroneckerSeries {s : ℂ}
     (hs : (Fintype.card ι : ℝ) < s.re) :
     (kroneckerFEPair hh Λ z w).symm.Λ s =
       completedKroneckerSeries h (alternatingDual h Λ) 0 w z s := by
-  have := discreteTopology_alternatingDual Λ fun i ↦ (hh i).ne'
-  have := isZLattice_alternatingDual Λ fun i ↦ (hh i).ne'
+  obtain ⟨_, _⟩ := discreteTopology_and_isZLattice_alternatingDual hh Λ
   rw [← ((kroneckerFEPair hh Λ z w).symm.hasMellin (by simpa using hs)).2,
     ← mellin_kroneckerTheta _ 0 w z hh (by simpa using hs)]
   simp
 
 /-! ### The completed continuation -/
 
-/-- `completedKroneckerContinuation` for `ν = 0` is the normal form of the completed function of
-`kroneckerFEPair`. -/
-private theorem completedKroneckerContinuation_zero_eq_toMeromorphicNFOn :
-    completedKroneckerContinuation h Λ 0 z w =
-      toMeromorphicNFOn (kroneckerFEPair hh Λ z w).Λ univ := by
-  rw [completedKroneckerContinuation_def, card_add_sum_zero_div_two]
-  refine meromorphicContinuation_eq_toMeromorphicNFOn (kroneckerFEPair hh Λ z w).meromorphic_Λ
-    (fun s (hs : (Fintype.card ι : ℝ) < s.re) ↦ ?_)
-    (fun s hs ↦ kroneckerFEPair_Λ_eq_completedKroneckerSeries hh Λ z w hs)
+/-- The completed function of `kroneckerFEPair` is analytic on the half-plane `Re s > d`. -/
+private theorem analyticOnNhd_kroneckerFEPair_Λ :
+    AnalyticOnNhd ℂ (kroneckerFEPair hh Λ z w).Λ {s | (Fintype.card ι : ℝ) < s.re} := by
+  intro s (hs : (Fintype.card ι : ℝ) < s.re)
   obtain ⟨hs0, hsd⟩ := ne_zero_and_ne_card_of_lt_re hs
   exact ((kroneckerFEPair hh Λ z w).analyticAt_Λ_iff s).2 ⟨Or.inl hs0, Or.inl (by simpa using hsd)⟩
 
-/-- `completedKroneckerContinuation` for `ν = 0, Λ*, w, z` is the normal form of the completed
-function of the symmetric pair of `kroneckerFEPair`. -/
-private theorem completedKroneckerContinuation_alternatingDual_eq_toMeromorphicNFOn :
-    completedKroneckerContinuation h (alternatingDual h Λ) 0 w z =
-      toMeromorphicNFOn (kroneckerFEPair hh Λ z w).symm.Λ univ := by
-  rw [completedKroneckerContinuation_def, card_add_sum_zero_div_two]
-  refine meromorphicContinuation_eq_toMeromorphicNFOn (kroneckerFEPair hh Λ z w).symm.meromorphic_Λ
-    (fun s (hs : (Fintype.card ι : ℝ) < s.re) ↦ ?_)
-    (fun s hs ↦ kroneckerFEPair_symm_Λ_eq_completedKroneckerSeries hh Λ z w hs)
-  obtain ⟨hs0, hsd⟩ := ne_zero_and_ne_card_of_lt_re hs
-  exact ((kroneckerFEPair hh Λ z w).symm.analyticAt_Λ_iff s).2
-    ⟨Or.inl hs0, Or.inl (by simpa using hsd)⟩
-
-/-- Near a point where it is analytic, the completed function of `kroneckerFEPair` agrees with
-`completedKroneckerContinuation`. -/
-private theorem completedKroneckerContinuation_zero_eventuallyEq {s : ℂ}
+/-- `M⁰` agrees with the completed function of `kroneckerFEPair` wherever the latter is
+analytic. -/
+private theorem completedKroneckerContinuation_zero_eq_kroneckerFEPair_Λ {s : ℂ}
     (hs : AnalyticAt ℂ (kroneckerFEPair hh Λ z w).Λ s) :
-    completedKroneckerContinuation h Λ 0 z w =ᶠ[𝓝 s] (kroneckerFEPair hh Λ z w).Λ := by
-  rw [completedKroneckerContinuation_zero_eq_toMeromorphicNFOn hh]
-  filter_upwards [hs.eventually_analyticAt] with t ht using
-    toMeromorphicNFOn_apply_of_analyticAt (kroneckerFEPair hh Λ z w).meromorphic_Λ ht
+    completedKroneckerContinuation h Λ 0 z w s = (kroneckerFEPair hh Λ z w).Λ s := by
+  rw [completedKroneckerContinuation_def, card_add_sum_zero_div_two]
+  exact meromorphicContinuation_apply (kroneckerFEPair hh Λ z w).meromorphic_Λ
+    (analyticOnNhd_kroneckerFEPair_Λ hh Λ z w)
+    (fun _ hs ↦ kroneckerFEPair_Λ_eq_completedKroneckerSeries hh Λ z w hs) hs
+
+/-- `M⁰` agrees with the completed function of `kroneckerFEPair` on a punctured neighbourhood of
+every point. -/
+private theorem completedKroneckerContinuation_zero_eventuallyEq_nhdsNE (s : ℂ) :
+    completedKroneckerContinuation h Λ 0 z w =ᶠ[𝓝[≠] s] (kroneckerFEPair hh Λ z w).Λ := by
+  rw [completedKroneckerContinuation_def, card_add_sum_zero_div_two]
+  exact meromorphicContinuation_eventuallyEq (kroneckerFEPair hh Λ z w).meromorphic_Λ
+    (analyticOnNhd_kroneckerFEPair_Λ hh Λ z w)
+    (fun _ hs ↦ kroneckerFEPair_Λ_eq_completedKroneckerSeries hh Λ z w hs) s
 
 /-- In the half-plane `Re s > d`, the continuation of the completed Eisenstein–Kronecker series
 `M⁰` is the series. -/
 theorem completedKroneckerContinuation_zero_eq_completedKroneckerSeries {s : ℂ}
     (hs : (Fintype.card ι : ℝ) < s.re) :
     completedKroneckerContinuation h Λ 0 z w s = completedKroneckerSeries h Λ 0 z w s := by
-  obtain ⟨hs0, hsd⟩ := ne_zero_and_ne_card_of_lt_re hs
-  have han : AnalyticAt ℂ (kroneckerFEPair hh Λ z w).Λ s :=
-    ((kroneckerFEPair hh Λ z w).analyticAt_Λ_iff s).2 ⟨Or.inl hs0, Or.inl (by simpa using hsd)⟩
-  rw [(completedKroneckerContinuation_zero_eventuallyEq hh Λ z w han).eq_of_nhds,
+  rw [completedKroneckerContinuation_zero_eq_kroneckerFEPair_Λ hh Λ z w
+      (analyticOnNhd_kroneckerFEPair_Λ hh Λ z w s hs),
     kroneckerFEPair_Λ_eq_completedKroneckerSeries hh Λ z w hs]
 
 open scoped Classical in
@@ -330,25 +328,23 @@ theorem analyticAt_completedKroneckerContinuation_zero_iff {s : ℂ} :
       (s ≠ 0 ∨ z ∉ Λ) ∧ (s ≠ Fintype.card ι ∨ w ∉ alternatingDual h Λ) := by
     rw [hf₀, hg₀, kroneckerFEPair_k, ofReal_natCast]
   rw [← hiff, ← P.analyticAt_Λ_iff s]
-  -- `M⁰` is the normal form of `P.Λ`, so both have the same order at `s`.
+  -- `M⁰` is a normal form agreeing with `P.Λ` near `s`, so both have the same order at `s`.
   have hM := meromorphicNFOn_completedKroneckerContinuation h Λ 0 z w (mem_univ s)
-  rw [← hM.meromorphicOrderAt_nonneg_iff_analyticAt,
-    completedKroneckerContinuation_zero_eq_toMeromorphicNFOn hh,
-    meromorphicOrderAt_toMeromorphicNFOn P.meromorphic_Λ.meromorphicOn (mem_univ s)]
-  refine ⟨fun hord ↦ ?_, fun han ↦ han.meromorphicOrderAt_nonneg⟩
-  by_contra han
-  rw [P.analyticAt_Λ_iff, not_and_or] at han
-  have hneg : meromorphicOrderAt P.Λ s = (-1 : ℤ) := by
-    rcases han with h0 | hk
-    · rw [not_or, not_not] at h0
-      exact h0.1 ▸ P.meromorphicOrderAt_Λ_zero h0.2
-    · rw [not_or, not_not] at hk
-      exact hk.1 ▸ P.meromorphicOrderAt_Λ_k hk.2
-  rw [hneg] at hord
-  exact absurd (WithTop.coe_le_coe.mp hord) (by decide)
+  have hord := meromorphicOrderAt_congr
+    (completedKroneckerContinuation_zero_eventuallyEq_nhdsNE hh Λ z w s)
+  refine ⟨fun han ↦ ?_, fun han ↦
+    hM.meromorphicOrderAt_nonneg_iff_analyticAt.1 (hord ▸ han.meromorphicOrderAt_nonneg)⟩
+  by_contra hP
+  rw [P.analyticAt_Λ_iff, not_and_or] at hP
+  refine not_analyticAt_of_meromorphicOrderAt_eq_neg_one (hord.trans ?_) han
+  rcases hP with h0 | hk
+  · rw [not_or, not_not] at h0
+    exact h0.1 ▸ P.meromorphicOrderAt_Λ_zero h0.2
+  · rw [not_or, not_not] at hk
+    exact hk.1 ▸ P.meromorphicOrderAt_Λ_k hk.2
 
 /-- **Residue of `M⁰` at `s = d`**: when `w ∈ Λ*`, `(s - d) M⁰(s) → 1 / vol_H Λ`. -/
-theorem tendsto_sub_mul_completedKroneckerContinuation_zero
+theorem completedKroneckerContinuation_zero_residue_card
     (hw : w ∈ alternatingDual h Λ) :
     Tendsto (fun s ↦ (s - Fintype.card ι) * completedKroneckerContinuation h Λ 0 z w s)
       (𝓝[≠] (Fintype.card ι : ℂ)) (𝓝 (metricCovolume h Λ : ℂ)⁻¹) := by
@@ -357,21 +353,17 @@ theorem tendsto_sub_mul_completedKroneckerContinuation_zero
     ofReal_natCast, smul_eq_mul] at hres
   rw [div_mul_eq_mul_div, exp_mul_exp_im_hermitianPairing, one_div] at hres
   refine hres.congr' ?_
-  rw [completedKroneckerContinuation_zero_eq_toMeromorphicNFOn hh]
-  filter_upwards [(kroneckerFEPair hh Λ z w).meromorphic_Λ.meromorphicOn
-    |>.toMeromorphicNFOn_eq_self_on_nhdsNE (mem_univ _)] with s hs
+  filter_upwards [completedKroneckerContinuation_zero_eventuallyEq_nhdsNE hh Λ z w _] with s hs
   rw [hs]
 
 /-- **Residue of `M⁰` at `s = 0`**: when `z ∈ Λ`, `s M⁰(s) → -e(⟨w, z⟩)`. -/
-theorem tendsto_mul_completedKroneckerContinuation_zero_nhdsNE_zero (hz : z ∈ Λ) :
+theorem completedKroneckerContinuation_zero_residue_zero (hz : z ∈ Λ) :
     Tendsto (fun s ↦ s * completedKroneckerContinuation h Λ 0 z w s) (𝓝[≠] 0)
       (𝓝 (-cexp (2 * Real.pi * I * (hermitianPairing h w z).im))) := by
   have hres := (kroneckerFEPair hh Λ z w).Λ_residue_zero
   simp only [kroneckerFEPair_f₀, hz, ↓reduceIte, smul_eq_mul] at hres
   refine hres.congr' ?_
-  rw [completedKroneckerContinuation_zero_eq_toMeromorphicNFOn hh]
-  filter_upwards [(kroneckerFEPair hh Λ z w).meromorphic_Λ.meromorphicOn
-    |>.toMeromorphicNFOn_eq_self_on_nhdsNE (mem_univ _)] with s hs
+  filter_upwards [completedKroneckerContinuation_zero_eventuallyEq_nhdsNE hh Λ z w _] with s hs
   rw [hs]
 
 /-- **The functional equation of the completed Eisenstein–Kronecker series** for `ν = 0`: for every
@@ -396,15 +388,15 @@ theorem completedKroneckerContinuation_zero_functional_equation (s : ℂ) :
     fun s _ ↦ (meromorphicNFOn_completedKroneckerContinuation _ _ 0 w z (mem_univ s)).smul_const
   refine congrFun (eq_of_meromorphicNFOn_of_eqOn_halfPlane (σ := Fintype.card ι) hL hR
     fun s (hs : (Fintype.card ι : ℝ) < s.re) ↦ ?_) s
-  obtain ⟨hs0, hsd⟩ := ne_zero_and_ne_card_of_lt_re hs
+  have hs0 := (ne_zero_and_ne_card_of_lt_re hs).1
   have hL' : AnalyticAt ℂ P.Λ (Fintype.card ι - s) := by
     refine (P.analyticAt_Λ_iff _).2 ⟨Or.inl ?_, Or.inl ?_⟩
     · exact sub_ne_zero.2 fun h ↦ by rw [← h] at hs; simp at hs
     · simpa [P] using hs0
-  rw [(completedKroneckerContinuation_zero_eventuallyEq hh Λ z w hL').eq_of_nhds,
-    completedKroneckerContinuation_alternatingDual_eq_toMeromorphicNFOn hh,
-    Pi.smul_apply, smul_eq_mul, toMeromorphicNFOn_apply_of_analyticAt P.symm.meromorphic_Λ
-      ((P.symm.analyticAt_Λ_iff s).2 ⟨Or.inl hs0, Or.inl (by simpa [P] using hsd)⟩)]
+  obtain ⟨_, _⟩ := discreteTopology_and_isZLattice_alternatingDual hh Λ
+  rw [completedKroneckerContinuation_zero_eq_kroneckerFEPair_Λ hh Λ z w hL', Pi.smul_apply,
+    smul_eq_mul, completedKroneckerContinuation_zero_eq_completedKroneckerSeries hh _ w z hs,
+    ← kroneckerFEPair_symm_Λ_eq_completedKroneckerSeries hh Λ z w hs]
   simpa [P, c] using P.functional_equation s
 
 /-! ### The uncompleted continuation -/
@@ -477,34 +469,27 @@ private theorem kroneckerRep_eq_kroneckerSeries {s : ℂ} (hs : (Fintype.card ι
     completedKroneckerSeries_def, cpow_neg]
   field_simp
 
-/-- `kroneckerContinuation` for `ν = 0` is the normal form of the explicit representative. -/
-private theorem kroneckerContinuation_zero_eq_toMeromorphicNFOn :
-    kroneckerContinuation h Λ 0 z w = toMeromorphicNFOn (kroneckerRep hh Λ z w) univ := by
+/-- `K⁰` agrees with the explicit representative wherever the latter is analytic. -/
+private theorem kroneckerContinuation_zero_eq_kroneckerRep {s : ℂ}
+    (hs : AnalyticAt ℂ (kroneckerRep hh Λ z w) s) :
+    kroneckerContinuation h Λ 0 z w s = kroneckerRep hh Λ z w s := by
   rw [kroneckerContinuation_def, card_add_sum_zero_div_two]
-  exact meromorphicContinuation_eq_toMeromorphicNFOn (meromorphic_kroneckerRep hh Λ z w)
+  exact meromorphicContinuation_apply (meromorphic_kroneckerRep hh Λ z w)
     (fun s (hs : (Fintype.card ι : ℝ) < s.re) ↦ analyticAt_kroneckerRep hh Λ z w
       (Or.inl (ne_zero_and_ne_card_of_lt_re hs).2))
-    (fun _ hs ↦ kroneckerRep_eq_kroneckerSeries hh Λ z w hs)
-
-/-- Near a point where the representative is analytic, `kroneckerContinuation` agrees with it. -/
-private theorem kroneckerContinuation_zero_eventuallyEq {s : ℂ}
-    (hs : s ≠ Fintype.card ι ∨ w ∉ alternatingDual h Λ) :
-    kroneckerContinuation h Λ 0 z w =ᶠ[𝓝 s] kroneckerRep hh Λ z w := by
-  rw [kroneckerContinuation_zero_eq_toMeromorphicNFOn hh]
-  filter_upwards [(analyticAt_kroneckerRep hh Λ z w hs).eventually_analyticAt] with t ht using
-    toMeromorphicNFOn_apply_of_analyticAt (meromorphic_kroneckerRep hh Λ z w) ht
+    (fun _ hs ↦ kroneckerRep_eq_kroneckerSeries hh Λ z w hs) hs
 
 /-- In the half-plane `Re s > d`, the continuation of the Eisenstein–Kronecker series `K⁰` is the
 series. -/
 theorem kroneckerContinuation_zero_eq_kroneckerSeries {s : ℂ}
     (hs : (Fintype.card ι : ℝ) < s.re) :
     kroneckerContinuation h Λ 0 z w s = kroneckerSeries h Λ 0 z w s := by
-  rw [(kroneckerContinuation_zero_eventuallyEq hh Λ z w
-      (Or.inl (ne_zero_and_ne_card_of_lt_re hs).2)).eq_of_nhds,
+  rw [kroneckerContinuation_zero_eq_kroneckerRep hh Λ z w
+      (analyticAt_kroneckerRep hh Λ z w (Or.inl (ne_zero_and_ne_card_of_lt_re hs).2)),
     kroneckerRep_eq_kroneckerSeries hh Λ z w hs]
 
 /-- **Residue of `K⁰` at `s = d`**: when `w ∈ Λ*`, `(s - d) K⁰(s) → π^d / (Γ(d) vol_H Λ)`. -/
-theorem tendsto_sub_mul_kroneckerContinuation_zero (hw : w ∈ alternatingDual h Λ) :
+theorem kroneckerContinuation_zero_residue_card (hw : w ∈ alternatingDual h Λ) :
     Tendsto (fun s ↦ (s - Fintype.card ι) * kroneckerContinuation h Λ 0 z w s)
       (𝓝[≠] (Fintype.card ι : ℂ))
       (𝓝 ((Real.pi : ℂ) ^ (Fintype.card ι : ℂ) /
@@ -515,25 +500,24 @@ theorem tendsto_sub_mul_kroneckerContinuation_zero (hw : w ∈ alternatingDual h
   have hc : ContinuousAt (fun s : ℂ ↦ (Real.pi : ℂ) ^ s * (Gamma s)⁻¹) d :=
     ((differentiableAt_id.const_cpow (Or.inl (ofReal_ne_zero.2 Real.pi_pos.ne'))).mul
       (by simpa only [one_div] using differentiable_one_div_Gamma d)).continuousAt
-  have hres := tendsto_sub_mul_completedKroneckerContinuation_zero hh Λ z w hw
+  have hres := completedKroneckerContinuation_zero_residue_card hh Λ z w hw
   have hlim := (hc.tendsto.mono_left nhdsWithin_le_nhds).mul hres
   rw [show (Real.pi : ℂ) ^ d * (Gamma d)⁻¹ * (metricCovolume h Λ : ℂ)⁻¹ =
     (Real.pi : ℂ) ^ d / (Gamma d * metricCovolume h Λ) by ring] at hlim
   refine hlim.congr' ?_
   filter_upwards [self_mem_nhdsWithin, (eventually_ne_nhds hd0).filter_mono nhdsWithin_le_nhds,
-    completedKroneckerContinuation_zero_eq_toMeromorphicNFOn hh Λ z w ▸
-      (kroneckerFEPair hh Λ z w).meromorphic_Λ.meromorphicOn.toMeromorphicNFOn_eq_self_on_nhdsNE
-        (mem_univ d)] with s (hsd : s ≠ d) (hs0 : s ≠ 0) hs
-  rw [(kroneckerContinuation_zero_eventuallyEq hh Λ z w (Or.inl hsd)).eq_of_nhds,
-    kroneckerRep_eq hh Λ z w hs0, hs]
+    completedKroneckerContinuation_zero_eventuallyEq_nhdsNE hh Λ z w d]
+    with s (hsd : s ≠ d) (hs0 : s ≠ 0) hs
+  rw [kroneckerContinuation_zero_eq_kroneckerRep hh Λ z w
+      (analyticAt_kroneckerRep hh Λ z w (Or.inl hsd)), kroneckerRep_eq hh Λ z w hs0, hs]
   ring
 
 /-- When `w ∈ Λ*`, `K⁰` has a simple pole at `s = d`. -/
-theorem meromorphicOrderAt_kroneckerContinuation_zero (hw : w ∈ alternatingDual h Λ) :
+theorem meromorphicOrderAt_kroneckerContinuation_zero_card (hw : w ∈ alternatingDual h Λ) :
     meromorphicOrderAt (kroneckerContinuation h Λ 0 z w) (Fintype.card ι) = (-1 : ℤ) := by
   refine (meromorphic_kroneckerContinuation h Λ 0 z w _
     ).meromorphicOrderAt_eq_neg_one_of_tendsto_sub_smul ?_
-    (by simpa only [smul_eq_mul] using tendsto_sub_mul_kroneckerContinuation_zero hh Λ z w hw)
+    (by simpa only [smul_eq_mul] using kroneckerContinuation_zero_residue_card hh Λ z w hw)
   have hG := Gamma_ne_zero_of_re_pos (s := (Fintype.card ι : ℂ)) (by simpa using Fintype.card_pos)
   exact div_ne_zero (cpow_ne_zero_iff_of_exponent_ne_zero
     (Nat.cast_ne_zero.2 Fintype.card_ne_zero) |>.2 (ofReal_ne_zero.2 Real.pi_pos.ne'))
@@ -544,14 +528,14 @@ is analytic at `s = 0`. -/
 theorem analyticAt_kroneckerContinuation_zero_iff {s : ℂ} :
     AnalyticAt ℂ (kroneckerContinuation h Λ 0 z w) s ↔
       s ≠ Fintype.card ι ∨ w ∉ alternatingDual h Λ := by
-  refine ⟨fun han ↦ ?_, fun hs ↦ (analyticAt_kroneckerRep hh Λ z w hs).congr
-    (kroneckerContinuation_zero_eventuallyEq hh Λ z w hs).symm⟩
-  by_contra hs
-  rw [not_or, not_not, not_not] at hs
-  obtain ⟨rfl, hw⟩ := hs
-  have := han.meromorphicOrderAt_nonneg
-  rw [meromorphicOrderAt_kroneckerContinuation_zero hh Λ z w hw] at this
-  exact absurd (WithTop.coe_le_coe.mp this) (by decide)
+  refine ⟨fun han ↦ ?_, fun hs ↦ (analyticAt_kroneckerRep hh Λ z w hs).congr ?_⟩
+  · by_contra hs
+    rw [not_or, not_not, not_not] at hs
+    obtain ⟨rfl, hw⟩ := hs
+    exact not_analyticAt_of_meromorphicOrderAt_eq_neg_one
+      (meromorphicOrderAt_kroneckerContinuation_zero_card hh Λ z w hw) han
+  · filter_upwards [(analyticAt_kroneckerRep hh Λ z w hs).eventually_analyticAt] with t ht using
+      (kroneckerContinuation_zero_eq_kroneckerRep hh Λ z w ht).symm
 
 /-- **The continuations satisfy `M⁰ = π^(-s) Γ(s) K⁰`** away from the poles `s ∈ -ℕ` of `Γ`. At
 `s = d` with `w ∈ Λ*` both sides are poles, with normal-form value `0`. -/
@@ -563,26 +547,23 @@ theorem completedKroneckerContinuation_zero_eq_mul {s : ℂ} (hs : ∀ n : ℕ, 
   by_cases hsd : s = Fintype.card ι ∧ w ∈ alternatingDual h Λ
   · -- In normal form, both continuations vanish at their pole `d`.
     obtain ⟨rfl, hw⟩ := hsd
-    have hK := (meromorphicNFOn_kroneckerContinuation h Λ 0 z w
-      (mem_univ (Fintype.card ι : ℂ))).meromorphicOrderAt_eq_zero_iff
-    have hM := (meromorphicNFOn_completedKroneckerContinuation h Λ 0 z w
-      (mem_univ (Fintype.card ι : ℂ))).meromorphicOrderAt_eq_zero_iff
     have hg₀ : P.g₀ ≠ 0 := by simp [P, hw]
     have hPk := P.meromorphicOrderAt_Λ_k hg₀
-    rw [kroneckerFEPair_k, ofReal_natCast] at hPk
-    rw [meromorphicOrderAt_kroneckerContinuation_zero hh Λ z w hw] at hK
-    rw [completedKroneckerContinuation_zero_eq_toMeromorphicNFOn hh,
-      meromorphicOrderAt_toMeromorphicNFOn P.meromorphic_Λ.meromorphicOn (mem_univ _), hPk] at hM
-    rw [completedKroneckerContinuation_zero_eq_toMeromorphicNFOn hh, not_not.mp (hM.not.mp
-      (by decide)), not_not.mp (hK.not.mp (by decide)), mul_zero]
+    rw [kroneckerFEPair_k, ofReal_natCast, ← meromorphicOrderAt_congr
+      (completedKroneckerContinuation_zero_eventuallyEq_nhdsNE hh Λ z w _)] at hPk
+    rw [apply_eq_zero_of_meromorphicOrderAt_eq_neg_one
+        (meromorphicNFOn_completedKroneckerContinuation h Λ 0 z w (mem_univ _)) hPk,
+      apply_eq_zero_of_meromorphicOrderAt_eq_neg_one
+        (meromorphicNFOn_kroneckerContinuation h Λ 0 z w (mem_univ _))
+        (meromorphicOrderAt_kroneckerContinuation_zero_card hh Λ z w hw), mul_zero]
   have hsd' : s ≠ Fintype.card ι ∨ w ∉ alternatingDual h Λ := by tauto
   have hP : AnalyticAt ℂ P.Λ s := (P.analyticAt_Λ_iff s).2
     ⟨Or.inl hs0, by simpa [P] using hsd'⟩
   have hpi : (Real.pi : ℂ) ^ s ≠ 0 :=
     (cpow_ne_zero_iff_of_exponent_ne_zero hs0).2 (ofReal_ne_zero.2 Real.pi_pos.ne')
   have hG : Gamma s ≠ 0 := Gamma_ne_zero hs
-  rw [(completedKroneckerContinuation_zero_eventuallyEq hh Λ z w hP).eq_of_nhds,
-    (kroneckerContinuation_zero_eventuallyEq hh Λ z w hsd').eq_of_nhds,
+  rw [completedKroneckerContinuation_zero_eq_kroneckerFEPair_Λ hh Λ z w hP,
+    kroneckerContinuation_zero_eq_kroneckerRep hh Λ z w (analyticAt_kroneckerRep hh Λ z w hsd'),
     kroneckerRep_eq hh Λ z w hs0, cpow_neg]
   field_simp
 
@@ -591,8 +572,8 @@ open scoped Classical in
 theorem kroneckerContinuation_zero_apply_zero :
     kroneckerContinuation h Λ 0 z w 0 =
       -if z ∈ Λ then cexp (2 * Real.pi * I * (hermitianPairing h w z).im) else 0 := by
-  rw [(kroneckerContinuation_zero_eventuallyEq hh Λ z w
-    (Or.inl (Nat.cast_ne_zero.2 Fintype.card_ne_zero).symm)).eq_of_nhds]
+  rw [kroneckerContinuation_zero_eq_kroneckerRep hh Λ z w (analyticAt_kroneckerRep hh Λ z w
+    (Or.inl (Nat.cast_ne_zero.2 Fintype.card_ne_zero).symm))]
   simp [kroneckerRep, Gamma_zero]
 
 end FEPair
