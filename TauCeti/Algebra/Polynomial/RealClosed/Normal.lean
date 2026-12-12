@@ -11,6 +11,7 @@ public import Mathlib.FieldTheory.IsRealClosed.Basic
 public import TauCeti.Algebra.Ring.Semireal
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Polynomial.Coeff.Basic
+import TauCeti.Algebra.Polynomial.Coeff.SignVariations
 import TauCeti.Algebra.Polynomial.Normalize
 import TauCeti.Algebra.QuadraticAlgebra.RealPolynomial
 import TauCeti.FieldTheory.RealClosure.AlgebraicClosed
@@ -157,7 +158,7 @@ theorem signVariations_eq_zero_of_forall_re_nonpos {T : R[X]}
   obtain ⟨T', hT', hTT', hroots⟩ :=
     exists_monic_eq_C_leadingCoeff_mul (algebraMap R (QuadraticAlgebra R (-1) 0)) hT
   rw [hTT', signVariations_C_mul _ (leadingCoeff_ne_zero.2 hT)]
-  exact signVariations_eq_zero_of_coeff_nonneg
+  exact signVariations_eq_zero_of_forall_coeff_nonneg
     (coeff_nonneg_of_forall_re_nonpos hT' (hroots ▸ h))
 
 /-- A polynomial over a real closed field all of whose roots in `R[i]` lie in the sector `B` has

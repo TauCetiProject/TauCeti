@@ -12,9 +12,10 @@ import TauCeti.Data.List.SignVariations
 /-!
 # Coefficient criteria for sign variations
 
-A polynomial with nonnegative coefficients has no sign variation. More generally, if every
-coefficient after a positive one is nonnegative, there is at most one sign variation. These
-criteria reduce bounds on sign variations to inequalities between coefficients.
+If every coefficient after a positive one is nonnegative, there is at most one sign variation.
+(The case of nonnegative coefficients, with no sign variation, is
+`Polynomial.signVariations_eq_zero_of_forall_coeff_nonneg`.) Such criteria reduce bounds on sign
+variations to inequalities between coefficients.
 
 Adapted from B. Braams, `lean-POLY`, <https://github.com/bjbraams/lean-POLY>, file
 `POLY/RealRoots/Normal.lean`.
@@ -27,13 +28,6 @@ namespace Polynomial
 section SignVariations
 
 variable {R : Type*} [Semiring R] [LinearOrder R]
-
-/-- A polynomial with nonnegative coefficients has no sign variation. -/
-theorem signVariations_eq_zero_of_coeff_nonneg {P : R[X]} (h : ∀ i, 0 ≤ P.coeff i) :
-    P.signVariations = 0 := by
-  refine List.signVariations_eq_zero_of_forall_nonneg fun x hx => ?_
-  obtain ⟨i, rfl⟩ := exists_eq_coeff_of_mem_coeffList hx
-  exact h i
 
 /-- If every coefficient of `P` after a positive one is nonnegative, then `P` has at most one
 sign variation. -/

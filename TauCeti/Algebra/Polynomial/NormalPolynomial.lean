@@ -10,6 +10,7 @@ import Mathlib.Data.Int.Interval
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.IntervalCases
 import TauCeti.Algebra.Polynomial.Coeff.Basic
+import TauCeti.Algebra.Polynomial.Coeff.SignVariations
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 
 /-!
@@ -337,7 +338,7 @@ theorem isNormal_X_sq_sub_C_mul_X_add_C [IsStrictOrderedRing R] {s t : R} (hs : 
 /-- A normal polynomial has no sign variation. -/
 theorem IsNormal.signVariations_eq_zero {p : R[X]} (hp : IsNormal p) :
     p.signVariations = 0 :=
-  signVariations_eq_zero_of_coeff_nonneg hp.coeff_nonneg
+  signVariations_eq_zero_of_forall_coeff_nonneg hp.coeff_nonneg
 
 /-- **One sign variation.** If `A` is normal and `x > 0`, then `(X - x) A` has exactly one sign
 variation (Basu–Pollack–Roy, Proposition 2.44, p. 49). -/
