@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import TauCeti.Dynamics.LambdaLemma.Nonlinear
+import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
@@ -72,41 +73,6 @@ namespace ContDiffAt
 variable {Eₛ Eᵤ : Type*} [NormedAddCommGroup Eₛ] [NormedSpace ℝ Eₛ]
   [NormedAddCommGroup Eᵤ] [NormedSpace ℝ Eᵤ] [ProperSpace Eᵤ]
   {F : Eₛ × Eᵤ → Eₛ × Eᵤ} {S : Eₛ →L[ℝ] Eₛ} {T : Eᵤ ≃L[ℝ] Eᵤ}
-
-omit [ProperSpace Eᵤ] in
-/-- If `F` approximates `S × T` with constant `ε` on `s`, then on `s` its stable component
-contracts with constant `‖S‖ + ε` up to an `ε`-Lipschitz dependence on `y`, and its unstable
-component is `T` up to an `ε`-Lipschitz error. -/
-private theorem approximatesLinearOn_prodMap_estimates {s : Set (Eₛ × Eᵤ)} {ε : ℝ≥0}
-    (h : ApproximatesLinearOn F (S.prodMap (T : Eᵤ →L[ℝ] Eᵤ)) s ε) :
-    (∀ p ∈ s, ∀ q ∈ s,
-      ‖(F p).1 - (F q).1‖ ≤ (‖S‖₊ + ε : ℝ≥0) * ‖p.1 - q.1‖ + ε * ‖p.2 - q.2‖) ∧
-    (∀ p ∈ s, ∀ q ∈ s,
-      ‖(F p).2 - (F q).2 - T (p.2 - q.2)‖ ≤ ε * (‖p.1 - q.1‖ + ‖p.2 - q.2‖)) := by
-  -- The error `F p - F q - (S × T) (p - q)`, bounded through `‖z‖ = max ‖z.1‖ ‖z.2‖`.
-  have happ (p : Eₛ × Eᵤ) (hp : p ∈ s) (q : Eₛ × Eᵤ) (hq : q ∈ s) :
-      ‖F p - F q - S.prodMap (T : Eᵤ →L[ℝ] Eᵤ) (p - q)‖ ≤ ε * (‖p.1 - q.1‖ + ‖p.2 - q.2‖) :=
-    (h p hp q hq).trans (mul_le_mul_of_nonneg_left ((Prod.norm_def _).le.trans
-      (max_le_add_of_nonneg (norm_nonneg _) (norm_nonneg _))) ε.coe_nonneg)
-  refine ⟨fun p hp q hq ↦ ?_, fun p hp q hq ↦ ?_⟩
-  · have heq : (F p).1 - (F q).1 =
-        (F p - F q - S.prodMap (T : Eᵤ →L[ℝ] Eᵤ) (p - q)).1 + S (p.1 - q.1) := by
-      simp
-    calc ‖(F p).1 - (F q).1‖
-        ≤ ‖F p - F q - S.prodMap (T : Eᵤ →L[ℝ] Eᵤ) (p - q)‖ + ‖S‖ * ‖p.1 - q.1‖ := by
-          rw [heq]
-          exact (norm_add_le _ _).trans (add_le_add (norm_fst_le _) (S.le_opNorm _))
-      _ ≤ ε * (‖p.1 - q.1‖ + ‖p.2 - q.2‖) + ‖S‖ * ‖p.1 - q.1‖ := by
-          gcongr
-          exact happ p hp q hq
-      _ = (‖S‖₊ + ε : ℝ≥0) * ‖p.1 - q.1‖ + ε * ‖p.2 - q.2‖ := by
-          push_cast
-          ring
-  · have heq : (F p).2 - (F q).2 - T (p.2 - q.2) =
-        (F p - F q - S.prodMap (T : Eᵤ →L[ℝ] Eᵤ) (p - q)).2 := by
-      simp
-    rw [heq]
-    exact (norm_snd_le _).trans (happ p hp q hq)
 
 /-- Let `F` be `C¹` on the ball of radius `R` and let its stable component vanish on the unstable
 axis there. Then the `y`-derivative of the stable component vanishes on the compact segment
@@ -192,10 +158,12 @@ private theorem exists_box (hF : ContDiffAt ℝ 1 F 0)
   have hbox : closedBall (0 : Eₛ) (R / 2) ×ˢ closedBall (0 : Eᵤ) (R / 2) ⊆ s := by
     rw [closedBall_prod_same, Prod.mk_zero_zero]
     exact fun p hp ↦ (hball (closedBall_subset_ball hR2 hp)).1
-  obtain ⟨hF₁, hF₂⟩ := approximatesLinearOn_prodMap_estimates (happrox.mono_set hbox)
+  have hF₁ (p) (hp : p ∈ closedBall (0 : Eₛ) (R / 2) ×ˢ closedBall (0 : Eᵤ) (R / 2)) (q)
+      (hq : q ∈ closedBall (0 : Eₛ) (R / 2) ×ˢ closedBall (0 : Eᵤ) (R / 2)) :=
+    (happrox.mono_set hbox).norm_fst_sub_le hp hq
   refine ⟨R / 2, half_pos hR₀, fun y hy ↦ hFs' y ((mem_closedBall_zero_iff.1 hy).trans_lt hR2),
     fun x hx ↦ hFu'' x ((mem_closedBall_zero_iff.1 hx).trans_lt hR2), hF₁,
-    fun η hη ↦ ?_, hF₂⟩
+    fun η hη ↦ ?_, fun p hp q hq ↦ (happrox.mono_set hbox).norm_snd_sub_sub_le hp hq⟩
   -- Split the difference at `(q.1, p.2)`: the `x`-part contracts and the `y`-part is small on the
   -- slab.
   obtain ⟨δ, hδ, hslab⟩ := exists_slab hR2 (hFu'.mono fun p hp ↦ (hball hp).2) hFs' hη
