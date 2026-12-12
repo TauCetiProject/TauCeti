@@ -243,7 +243,7 @@ theorem traceQuotientIso_inv (hM : ∀ j (f : P j ⟶ M), f = 0) :
 
 /-- In a module already orthogonal to the family the comparison cancels the projection. -/
 @[reassoc (attr := simp)]
-theorem traceQuotientπ_iso_hom (hM : ∀ j (f : P j ⟶ M), f = 0) :
+theorem traceQuotientπ_traceQuotientIso_hom (hM : ∀ j (f : P j ⟶ M), f = 0) :
     traceQuotientπ P M ≫ (traceQuotientIso P M hM).hom = 𝟙 M := by
   rw [← traceQuotientIso_inv P M hM, Iso.inv_hom_id]
 

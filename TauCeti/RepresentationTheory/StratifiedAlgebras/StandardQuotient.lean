@@ -119,7 +119,7 @@ theorem standardQuotientπ_traceQuotientIso_hom
     (h : ∀ j : {j // ¬j ≤ i}, ∀ f : P j ⟶ P i, f = 0) :
     standardQuotientπ P i ≫
       (Module.traceQuotientIso (fun j : {j // ¬j ≤ i} ↦ P j) (P i) h).hom = 𝟙 (P i) := by
-  rw [← traceQuotientπ_eq_standardQuotientπ, Module.traceQuotientπ_iso_hom]
+  rw [← traceQuotientπ_eq_standardQuotientπ, Module.traceQuotientπ_traceQuotientIso_hom]
 
 /-- A map kills the standard kernel exactly when it kills every map from an excluded label. -/
 theorem standardKernel_le_ker_iff {N : ModuleCat.{v} R} (g : P i ⟶ N) :
@@ -224,8 +224,8 @@ theorem standardQuotientIsoOfKerEq_hom {N : ModuleCat.{v} R} (g : P i ⟶ N) [Ep
 
 /-- The quotient recognition isomorphism commutes with the given surjection. -/
 @[reassoc (attr := simp)]
-theorem standardQuotientπ_isoOfKerEq_hom {N : ModuleCat.{v} R} (g : P i ⟶ N) [Epi g]
-    (hg : LinearMap.ker g.hom = standardKernel P i) :
+theorem standardQuotientπ_standardQuotientIsoOfKerEq_hom {N : ModuleCat.{v} R}
+    (g : P i ⟶ N) [Epi g] (hg : LinearMap.ker g.hom = standardKernel P i) :
     standardQuotientπ P i ≫ (standardQuotientIsoOfKerEq P i g hg).hom = g := by
   ext x
   simp
@@ -258,7 +258,7 @@ theorem standardQuotientIso_hom {P' : I → ModuleCat.{v} R}
 
 /-- The standard quotient comparison is induced by the selected isomorphism at the label. -/
 @[reassoc (attr := simp)]
-theorem standardQuotientπ_iso_hom {P' : I → ModuleCat.{v} R}
+theorem standardQuotientπ_standardQuotientIso_hom {P' : I → ModuleCat.{v} R}
     (e : ∀ j, P j ≅ P' j) (i : I) :
     standardQuotientπ P i ≫ (standardQuotientIso e i).hom =
       (e i).hom ≫ standardQuotientπ P' i := by
@@ -300,8 +300,9 @@ theorem standardQuotientReindexIso_hom (e : J → I) (he : Function.Surjective e
 
 /-- The reindexing comparison commutes with the quotient projection. -/
 @[reassoc (attr := simp)]
-theorem standardQuotientπ_reindexIso_hom (e : J → I) (he : Function.Surjective e)
-    (P : I → ModuleCat.{v} R) (i : J) (hi : ∀ j, e j ≤ e i ↔ j ≤ i) :
+theorem standardQuotientπ_standardQuotientReindexIso_hom (e : J → I)
+    (he : Function.Surjective e) (P : I → ModuleCat.{v} R) (i : J)
+    (hi : ∀ j, e j ≤ e i ↔ j ≤ i) :
     standardQuotientπ (P ∘ e) i ≫ (standardQuotientReindexIso e he P i hi).hom =
       standardQuotientπ P (e i) := by
   ext x
