@@ -39,6 +39,7 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
 
 * `PadicInt.val_toZModPow_eq_appr`, `PadicInt.toZModPow_eq_natCast_appr`: `appr` computes the
   `ZMod (p ^ n)`-value of `toZModPow`, which is the class of the natural number `x.appr n`.
+* `PadicInt.isLocalHom_toZMod`: reduction modulo `p` is a local ring homomorphism.
 * `PadicInt.isLocalHom_toZModPow`: for `n ≠ 0`, truncation modulo `p ^ n` is a local ring
   homomorphism, so a `p`-adic integer is a unit exactly when its residue modulo `p ^ n` is
   (`isUnit_map_iff`).
@@ -145,6 +146,11 @@ unit exactly when its residue modulo `p ^ n` is (`isUnit_map_iff`). At `n = 0` t
 `ZMod (p ^ 0)` is the zero ring, where `p` maps to a unit, so `n ≠ 0` is needed. -/
 instance isLocalHom_toZModPow (n : ℕ) [NeZero n] : IsLocalHom (toZModPow (p := p) n) :=
   have : Fact (1 < p ^ n) := ⟨Nat.one_lt_pow (NeZero.ne n) hp.out.one_lt⟩
+  .of_surjective _ (ZMod.ringHom_surjective _)
+
+/-- Reduction modulo `p` is a local ring homomorphism: being surjective onto the field `ℤ/pℤ`, it
+reflects units. -/
+instance isLocalHom_toZMod : IsLocalHom (toZMod (p := p)) :=
   .of_surjective _ (ZMod.ringHom_surjective _)
 
 /-- The residue field of `ℤ_p` is finite, being `ℤ/pℤ`. -/
