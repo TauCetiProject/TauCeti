@@ -21,8 +21,9 @@ of its permutation. Multiplication by a homogeneous polynomial on the source add
 weighted degree, giving the degrees of the polynomial–crossing normal-form operators.
 
 The projection formulas apply to arbitrary input polynomials, so homogeneous components
-can be extracted before applying a normal-form operator. These statements supply the
-graded form of the operator independence used in the quiver Hecke basis theorem.
+can be extracted before applying a normal-form operator. These degree formulas grade the
+normal-form operators whose linear independence is
+`Parameters.linearIndependent_polynomialCrossingWordTerm`.
 No faithfulness of an action of the presented algebra is assumed.
 
 ## References
@@ -60,13 +61,17 @@ theorem Parameters.IsHomogeneous.polynomialCrossingWord_mem_polynomialGrade
     have hlocal := hP.polynomialCrossing_mem_polynomialGrade
       (c ∘ (((permCoxeterSystem n).wordProd ω)⁻¹ : Equiv.Perm (Fin n)))
       (Fin.covBy_of_val_add_one_eq (a := strand r) (b := strandSucc r) (by simp)) ih
-    simpa only [polynomialCrossingWord_cons, mul_apply_eq_comp,
-      SymmetrizableDatum.wordDegree_cons,
-      SymmetrizableDatum.crossingDegree_eq_neg_symmetrizer_mul_cartan,
-      CoxeterSystem.wordProd_cons, permCoxeterSystem_simple, mul_inv_rev,
-      Equiv.Perm.coe_mul, transposition_eq_swap, Equiv.swap_inv,
-      Function.comp_assoc, Function.comp_apply, sub_eq_add_neg, neg_mul,
-      add_assoc, add_left_comm, add_comm] using hlocal
+    rw [polynomialCrossingWord_cons, mul_apply_eq_comp]
+    convert hlocal using 2
+    · funext t
+      simp only [CoxeterSystem.wordProd_cons, permCoxeterSystem_simple, mul_inv_rev,
+        Equiv.Perm.coe_mul, transposition_eq_swap, Equiv.swap_inv,
+        Function.comp_apply]
+    · rw [SymmetrizableDatum.wordDegree_cons,
+        SymmetrizableDatum.crossingDegree_eq_neg_symmetrizer_mul_cartan]
+      simp only [Function.comp_apply]
+      ring
+    · rfl
 
 /-- A reduced crossing operator has the inversion degree of its permutation. -/
 theorem Parameters.IsHomogeneous.polynomialCrossingWord_mem_polynomialGrade_of_isReduced
