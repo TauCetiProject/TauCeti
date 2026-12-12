@@ -73,6 +73,7 @@ zeta integrals of `f` and of `𝓕 f`. Nothing here uses the characteristic of `
   `x ∈ P ^ (-ν - m)` and `0` otherwise.
 * `AddChar.fourierIntegral_fourierIntegral_selfDualMeasure`: Fourier inversion
   `𝓕 (𝓕 f) x = f (-x)` for locally constant compactly supported `f`.
+* `AddChar.integral_fourierCompactlySupported`: `∫ 𝓕 f dμ = f 0` for the self-dual measure.
 * `AddChar.exists_fourierIntegral_eq`: for every additive Haar measure, every locally constant
   compactly supported function is the Fourier transform of one.
 
@@ -445,6 +446,15 @@ theorem coe_fourierCompactlySupported_symm_apply (hψ : Continuous ψ) (h1 : ψ 
     ((fourierCompactlySupported ψ hψ h1).symm g : LocallyConstant K E) x =
       Fourier.fourierIntegral ψ ψ.selfDualMeasure ⇑(g : LocallyConstant K E) (-x) :=
   (rfl)
+
+/-- **The integral of a Fourier transform is the value at `0`**: `∫ 𝓕 f dμ = f 0` for the
+self-dual measure `μ` of `ψ`, by Fourier inversion at `0`. -/
+theorem integral_fourierCompactlySupported (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+    (f : compactlySupported ℂ K E) :
+    ∫ y, (fourierCompactlySupported ψ hψ h1 f : LocallyConstant K E) y ∂ψ.selfDualMeasure =
+      (f : LocallyConstant K E) 0 := by
+  simpa [Fourier.fourierIntegral_def] using fourierIntegral_fourierIntegral_selfDualMeasure hψ h1
+    (f : LocallyConstant K E).isLocallyConstant (mem_compactlySupported.1 f.property) 0
 
 /-- **The Fourier transform of `S(K)` is onto, for every Haar measure.** For a nontrivial
 continuous additive character `ψ` and any additive Haar measure `μ` on `K`, every locally constant
