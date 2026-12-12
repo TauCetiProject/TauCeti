@@ -9,6 +9,9 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import Mathlib.Analysis.LocallyConvex.HahnBanach
@@ -31,6 +34,8 @@ inside the specified smoothness neighborhood. The regularity is at least one.
 
 * `ContMDiffOn.exists_plaque_chart`: a partial diffeomorphism into an affine direction
   subspace with the prescribed ambient map.
+* `ContMDiff.isOpen_range_submodule_of_injective_mfderiv`: openness of the range
+  in submodule coordinates for an equal-dimensional immersion into an affine subspace.
 
 ## References
 
@@ -115,3 +120,27 @@ theorem ContMDiffOn.exists_plaque_chart [FiniteDimensional 𝕜 W]
     apply sub_eq_iff_eq_add'.mp
     rw [he' y hy]
     exact hpval.symm
+
+namespace TauCeti
+
+/-- A smooth map from a boundaryless manifold into a finite-dimensional submodule has open range
+if its ambient translate has injective differential and the source model has the same dimension
+as the submodule. -/
+theorem _root_.ContMDiff.isOpen_range_submodule_of_injective_mfderiv
+    [FiniteDimensional 𝕜 W] [J.Boundaryless]
+    {g : N → W} {b : E} (hg : ContMDiff J 𝓘(𝕜, W) n g)
+    (hcoe : ∀ x, (g x : E) = f x - b)
+    (hinjF : ∀ x, Injective (mfderiv J 𝓘(𝕜, E) f x))
+    (hdim : Module.finrank 𝕜 F = Module.finrank 𝕜 W) (hn : 1 ≤ n) :
+    IsOpen (range g) := by
+  have hn0 : n ≠ 0 := by rintro rfl; simp at hn
+  have hcomp : (fun z : W ↦ (z : E) + b) ∘ g = f := by
+    funext x
+    exact (congrArg (· + b) (hcoe x)).trans (sub_add_cancel _ _)
+  have hinj (x : N) : Injective (mfderiv J 𝓘(𝕜, W) g x) :=
+    injective_mfderiv_of_injective_mfderiv_comp
+      ((W.subtypeL.contMDiff.add contMDiff_const).mdifferentiableAt hn0)
+      ((hg x).mdifferentiableAt hn0) (hcomp ▸ hinjF x)
+  exact ((hg.isImmersion_of_injective_mfderiv hn hinj).isLocalDiffeomorph hdim hn).isOpen_range
+
+end TauCeti
