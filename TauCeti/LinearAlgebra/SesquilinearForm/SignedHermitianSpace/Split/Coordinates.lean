@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Isometry
 public import TauCeti.RingTheory.Idempotents.Module
+import TauCeti.LinearAlgebra.Dual.Transpose
 
 /-!
 # Dual coordinates on a split Hermitian space
@@ -288,17 +289,6 @@ section Hom
 
 variable {W : Type*} [AddCommGroup W] [Module (F × F) W] [Module F W] [IsScalarTower F (F × F) W]
 
-private noncomputable def splitFstTranspose :
-    (splitFst F W →ₗ[F] splitFst F V) ≃ₗ[F]
-      (Dual F (splitFst F V) →ₗ[F] Dual F (splitFst F W)) :=
-  ((LinearEquiv.refl F _).arrowCongr (evalEquiv F _)).trans LinearMap.lflip
-
-@[simp]
-private theorem splitFstTranspose_apply (B : splitFst F W →ₗ[F] splitFst F V) :
-    splitFstTranspose B = B.dualMap := by
-  ext ℓ y
-  simp [splitFstTranspose]
-
 variable [Module.Finite F W] {ε' : ℤˣ}
   (J : SignedHermitianSpace (F × F) W (RingEquiv.prodComm : F × F ≃+* F × F) ε')
 
@@ -310,7 +300,7 @@ noncomputable def splitHomEquiv :
   letI := H.isPerfPair_splitPairing
   letI := J.isPerfPair_splitPairing
   let pairing := H.splitPairing.toPerfPair.arrowCongr J.splitPairing.toPerfPair
-  ((LinearEquiv.refl F _).prodCongr (splitFstTranspose.trans pairing.symm)).trans
+  ((LinearEquiv.refl F _).prodCongr (LinearMap.dualMapEquiv.trans pairing.symm)).trans
     splitSummandHomEquiv
 
 /-- Evaluation of a split Hom map in vector and functional coordinates. -/
