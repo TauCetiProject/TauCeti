@@ -20,29 +20,33 @@ algebra `R[x_a, y_b]` identifies `R[(α →₀ ℕ) × (β →₀ ℤ)]` as the 
 monomial when `β` is finite. Consequently:
 
 * the coordinate map `MvPolynomial (α ⊕ β) R →+* R[(α →₀ ℕ) × (β →₀ ℤ)]` is étale whenever `β` is
-  finite (`AddMonoidAlgebra.etale_mvPolynomialToProdInt`);
+  finite (`TauCeti.AddMonoidAlgebra.etale_mvPolynomialToProdInt`);
 * `R[(α →₀ ℕ) × (β →₀ ℤ)]` is standard smooth of relative dimension `Nat.card α + Nat.card β`
   over `R` whenever `α` and `β` are finite
-  (`AddMonoidAlgebra.isStandardSmoothOfRelativeDimension_prod_nat_int`).
+  (`TauCeti.AddMonoidAlgebra.isStandardSmoothOfRelativeDimension_prod_nat_int`).
 
 These are the algebraic coordinates of the affine chart of a regular toric cone.
 
 ## Main declarations
 
-* `AddMonoidAlgebra.prodNatToInt`: the inclusion `(α →₀ ℕ) × (β →₀ ℕ) →+ (α →₀ ℕ) × (β →₀ ℤ)`.
-* `AddMonoidAlgebra.mvPolynomialToProdInt`: the `R`-algebra map from `MvPolynomial (α ⊕ β) R` to
-  `R[(α →₀ ℕ) × (β →₀ ℤ)]`.
-* `AddMonoidAlgebra.isLocalization_away_mapDomainRingHom_prodNatToInt`: `R[(α →₀ ℕ) × (β →₀ ℤ)]`
-  is the localization of `R[(α →₀ ℕ) × (β →₀ ℕ)]` away from `∏ b, y_b`.
-* `AddMonoidAlgebra.etale_mvPolynomialToProdInt`: the coordinate map is étale when `β` is finite.
-* `AddMonoidAlgebra.isStandardSmoothOfRelativeDimension_prod_nat_int`: `R[(α →₀ ℕ) × (β →₀ ℤ)]` is
-  standard smooth of relative dimension `Nat.card α + Nat.card β` over `R` when `α` and `β` are
+* `TauCeti.AddMonoidAlgebra.prodNatToInt`: the inclusion
+  `(α →₀ ℕ) × (β →₀ ℕ) →+ (α →₀ ℕ) × (β →₀ ℤ)`.
+* `TauCeti.AddMonoidAlgebra.mvPolynomialToProdInt`: the `R`-algebra map from
+  `MvPolynomial (α ⊕ β) R` to `R[(α →₀ ℕ) × (β →₀ ℤ)]`.
+* `TauCeti.AddMonoidAlgebra.isLocalization_away_mapDomainRingHom_prodNatToInt`:
+  `R[(α →₀ ℕ) × (β →₀ ℤ)]` is the localization of `R[(α →₀ ℕ) × (β →₀ ℕ)]` away from `∏ b, y_b`.
+* `TauCeti.AddMonoidAlgebra.etale_mvPolynomialToProdInt`: the coordinate map is étale when `β` is
   finite.
+* `TauCeti.AddMonoidAlgebra.isStandardSmoothOfRelativeDimension_prod_nat_int`:
+  `R[(α →₀ ℕ) × (β →₀ ℤ)]` is standard smooth of relative dimension `Nat.card α + Nat.card β` over
+  `R` when `α` and `β` are finite.
 -/
 
 public section
 
-namespace AddMonoidAlgebra
+namespace TauCeti
+
+open _root_.AddMonoidAlgebra
 
 open scoped BigOperators
 
@@ -51,21 +55,22 @@ section Maps
 variable (α β : Type*)
 
 /-- The canonical additive monoid embedding `(α →₀ ℕ) × (β →₀ ℕ) →+ (α →₀ ℕ) × (β →₀ ℤ)`. -/
-noncomputable def prodNatToInt : (α →₀ ℕ) × (β →₀ ℕ) →+ (α →₀ ℕ) × (β →₀ ℤ) :=
+noncomputable def AddMonoidAlgebra.prodNatToInt : (α →₀ ℕ) × (β →₀ ℕ) →+ (α →₀ ℕ) × (β →₀ ℤ) :=
   AddMonoidHom.prodMap (AddMonoidHom.id _)
     (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ))
 
 @[simp]
-theorem prodNatToInt_apply (p : (α →₀ ℕ) × (β →₀ ℕ)) :
-    prodNatToInt α β p = (p.1, p.2.mapRange Nat.cast rfl) :=
+theorem AddMonoidAlgebra.prodNatToInt_apply (p : (α →₀ ℕ) × (β →₀ ℕ)) :
+    AddMonoidAlgebra.prodNatToInt α β p = (p.1, p.2.mapRange Nat.cast rfl) :=
   (rfl)
 
 /-- The canonical embedding `(α →₀ ℕ) × (β →₀ ℕ) →+ (α →₀ ℕ) × (β →₀ ℤ)` is injective. -/
-theorem prodNatToInt_injective : Function.Injective (prodNatToInt α β) := by
+theorem AddMonoidAlgebra.prodNatToInt_injective :
+    Function.Injective (AddMonoidAlgebra.prodNatToInt α β) := by
   intro p q h
   rcases p with ⟨a₁, b₁⟩
   rcases q with ⟨a₂, b₂⟩
-  simp only [prodNatToInt_apply, Prod.mk.injEq] at h
+  simp only [AddMonoidAlgebra.prodNatToInt_apply, Prod.mk.injEq] at h
   refine Prod.ext h.1 (Finsupp.ext fun b ↦ Nat.cast_injective (R := ℤ) ?_)
   exact congrArg (fun f ↦ f b) h.2
 
@@ -73,51 +78,46 @@ variable (R : Type*) [CommSemiring R]
 
 /-- The `R`-algebra map `MvPolynomial (α ⊕ β) R →ₐ[R] R[(α →₀ ℕ) × (β →₀ ℤ)]` sending
 `Sum.inl a` to the polynomial variable `x_a` and `Sum.inr b` to the Laurent variable `y_b`. -/
-noncomputable def mvPolynomialToProdInt :
-    MvPolynomial (α ⊕ β) R →ₐ[R] AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℤ)) :=
+noncomputable def AddMonoidAlgebra.mvPolynomialToProdInt :
+    MvPolynomial (α ⊕ β) R →ₐ[R] _root_.AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℤ)) :=
   MvPolynomial.aeval (Sum.elim (fun a ↦ single (Finsupp.single a 1, 0) 1)
     (fun b ↦ single (0, Finsupp.single b 1) 1))
 
 @[simp]
-theorem mvPolynomialToProdInt_X_inl (a : α) :
-    mvPolynomialToProdInt α β R (MvPolynomial.X (Sum.inl a)) =
+theorem AddMonoidAlgebra.mvPolynomialToProdInt_X_inl (a : α) :
+    AddMonoidAlgebra.mvPolynomialToProdInt α β R (MvPolynomial.X (Sum.inl a)) =
       single (Finsupp.single a 1, 0) 1 := by
-  simp [mvPolynomialToProdInt]
+  simp [AddMonoidAlgebra.mvPolynomialToProdInt]
 
 @[simp]
-theorem mvPolynomialToProdInt_X_inr (b : β) :
-    mvPolynomialToProdInt α β R (MvPolynomial.X (Sum.inr b)) =
+theorem AddMonoidAlgebra.mvPolynomialToProdInt_X_inr (b : β) :
+    AddMonoidAlgebra.mvPolynomialToProdInt α β R (MvPolynomial.X (Sum.inr b)) =
       single (0, Finsupp.single b 1) 1 := by
-  simp [mvPolynomialToProdInt]
+  simp [AddMonoidAlgebra.mvPolynomialToProdInt]
 
 /-- `mvPolynomialToProdInt` factors through `Finsupp.sumFinsuppAddEquivProdFinsupp` and
 `mapDomainAlgHom` along `prodNatToInt`. -/
-private theorem mvPolynomialToProdInt_eq_comp :
-    mvPolynomialToProdInt α β R =
-      (mapDomainAlgHom R R (prodNatToInt α β)).comp
+private theorem AddMonoidAlgebra.mvPolynomialToProdInt_eq_comp :
+    AddMonoidAlgebra.mvPolynomialToProdInt α β R =
+      (mapDomainAlgHom R R (AddMonoidAlgebra.prodNatToInt α β)).comp
         (domCongr R R (Finsupp.sumFinsuppAddEquivProdFinsupp (α := α) (β := β) (M := ℕ))) := by
   apply MvPolynomial.algHom_ext
   rintro (a | b)
-  · rw [AlgHom.comp_apply, mvPolynomialToProdInt_X_inl]
+  · rw [AlgHom.comp_apply, AddMonoidAlgebra.mvPolynomialToProdInt_X_inl]
     simp [MvPolynomial.X, MvPolynomial.monomial, Finsupp.sumFinsuppAddEquivProdFinsupp]
-  · rw [AlgHom.comp_apply, mvPolynomialToProdInt_X_inr]
+  · rw [AlgHom.comp_apply, AddMonoidAlgebra.mvPolynomialToProdInt_X_inr]
     simp [MvPolynomial.X, MvPolynomial.monomial, Finsupp.sumFinsuppAddEquivProdFinsupp]
-
-end Maps
-
-section Smooth
-
-variable (α β R : Type*) [CommRing R]
 
 /-- When `β` is finite, `R[(α →₀ ℕ) × (β →₀ ℤ)]` is the localization of `R[(α →₀ ℕ) × (β →₀ ℕ)]`
 away from the monomial `(0, ∑ b, single b 1)`. -/
-theorem isLocalization_away_mapDomainRingHom_prodNatToInt [Fintype β] :
-    letI := (mapDomainRingHom R (prodNatToInt α β)).toAlgebra
+theorem AddMonoidAlgebra.isLocalization_away_mapDomainRingHom_prodNatToInt [Fintype β] :
+    letI := (mapDomainRingHom R (AddMonoidAlgebra.prodNatToInt α β)).toAlgebra
     IsLocalization.Away (single (0, ∑ b : β, Finsupp.single b 1) (1 : R) :
-        AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℕ)))
-      (AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℤ))) := by
-  refine TauCeti.AddMonoidAlgebra.isLocalization_away_mapDomainRingHom R (prodNatToInt α β)
-    (prodNatToInt_injective α β) (0, ∑ b : β, Finsupp.single b 1) ?_ fun y ↦ ?_
+        _root_.AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℕ)))
+      (_root_.AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℤ))) := by
+  refine TauCeti.AddMonoidAlgebra.isLocalization_away_mapDomainRingHom R
+    (AddMonoidAlgebra.prodNatToInt α β) (AddMonoidAlgebra.prodNatToInt_injective α β)
+    (0, ∑ b : β, Finsupp.single b 1) ?_ fun y ↦ ?_
   · refine ⟨⟨(0, ∑ b : β, Finsupp.single b (1 : ℤ)), (0, -∑ b : β, Finsupp.single b 1),
         by simp, by simp⟩, ?_⟩
     exact Prod.ext rfl (Finsupp.ext fun b ↦ by simp)
@@ -127,54 +127,60 @@ theorem isLocalization_away_mapDomainRingHom_prodNatToInt [Fintype β] :
     · simp
     · have hn : -y.2 b ≤ n := Int.le_trans (Int.self_le_toNat _)
         (Int.ofNat_le.mpr (Finset.le_sup (f := fun b : β ↦ (-y.2 b).toNat) (Finset.mem_univ b)))
-      simp [prodNatToInt_apply]
+      simp [AddMonoidAlgebra.prodNatToInt_apply]
       omega
 
+end Maps
+
+section Smooth
+
+variable (α β R : Type*) [CommRing R]
+
 /-- When `β` is finite, `mvPolynomialToProdInt` is an étale ring homomorphism. -/
-theorem etale_mvPolynomialToProdInt [Finite β] :
-    (mvPolynomialToProdInt α β R).toRingHom.Etale := by
+theorem AddMonoidAlgebra.etale_mvPolynomialToProdInt [Finite β] :
+    (AddMonoidAlgebra.mvPolynomialToProdInt α β R).toRingHom.Etale := by
   have := Fintype.ofFinite β
-  let := (mapDomainRingHom R (prodNatToInt α β)).toAlgebra
-  have := isLocalization_away_mapDomainRingHom_prodNatToInt α β R
-  have hloc : (mapDomainRingHom R (prodNatToInt α β)).Etale :=
+  let := (mapDomainRingHom R (AddMonoidAlgebra.prodNatToInt α β)).toAlgebra
+  have := AddMonoidAlgebra.isLocalization_away_mapDomainRingHom_prodNatToInt α β R
+  have hloc : (mapDomainRingHom R (AddMonoidAlgebra.prodNatToInt α β)).Etale :=
     Algebra.Etale.of_isLocalizationAway (single (0, ∑ b : β, Finsupp.single b 1) (1 : R))
   have he : (domCongr R R (Finsupp.sumFinsuppAddEquivProdFinsupp (α := α) (β := β) (M := ℕ)) :
-      MvPolynomial (α ⊕ β) R →+* AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℕ))).Etale :=
+      MvPolynomial (α ⊕ β) R →+* _root_.AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℕ))).Etale :=
     RingHom.Etale.of_bijective (domCongr R R _).bijective
-  rw [mvPolynomialToProdInt_eq_comp]
+  rw [AddMonoidAlgebra.mvPolynomialToProdInt_eq_comp]
   exact RingHom.Etale.stableUnderComposition _ _ he hloc
 
 /-- When `α` and `β` are finite, `R[(α →₀ ℕ) × (β →₀ ℤ)]` is standard smooth of relative dimension
 `Nat.card α + Nat.card β` over `R`. -/
-theorem isStandardSmoothOfRelativeDimension_prod_nat_int [Finite α] [Finite β] :
+theorem AddMonoidAlgebra.isStandardSmoothOfRelativeDimension_prod_nat_int [Finite α] [Finite β] :
     Algebra.IsStandardSmoothOfRelativeDimension (Nat.card α + Nat.card β) R
-      (AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℤ))) := by
+      (_root_.AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℤ))) := by
   have := Fintype.ofFinite β
-  let e : MvPolynomial (α ⊕ β) R ≃ₐ[R] AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℕ)) :=
+  let e : MvPolynomial (α ⊕ β) R ≃ₐ[R] _root_.AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℕ)) :=
     domCongr R R Finsupp.sumFinsuppAddEquivProdFinsupp
   have : Algebra.IsStandardSmoothOfRelativeDimension (Nat.card α + Nat.card β) R
       (MvPolynomial (α ⊕ β) R) := by
     rw [← Nat.card_sum]
     exact Algebra.IsStandardSmoothOfRelativeDimension.mvPolynomial R (α ⊕ β)
   have : Algebra.IsStandardSmoothOfRelativeDimension (Nat.card α + Nat.card β) R
-      (AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℕ))) :=
+      (_root_.AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℕ))) :=
     Algebra.IsStandardSmoothOfRelativeDimension.of_algEquiv (n := Nat.card α + Nat.card β) e
-  let := (mapDomainRingHom R (prodNatToInt α β)).toAlgebra
-  have := isLocalization_away_mapDomainRingHom_prodNatToInt α β R
+  let := (mapDomainRingHom R (AddMonoidAlgebra.prodNatToInt α β)).toAlgebra
+  have := AddMonoidAlgebra.isLocalization_away_mapDomainRingHom_prodNatToInt α β R
   have : Algebra.IsStandardSmoothOfRelativeDimension 0
-      (AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℕ)))
-      (AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℤ))) :=
+      (_root_.AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℕ)))
+      (_root_.AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℤ))) :=
     Algebra.IsStandardSmoothOfRelativeDimension.localization_away
       (single (0, ∑ b : β, Finsupp.single b 1) (1 : R))
-  have : IsScalarTower R (AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℕ)))
-      (AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℤ))) :=
+  have : IsScalarTower R (_root_.AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℕ)))
+      (_root_.AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℤ))) :=
     .of_algebraMap_eq' (RingHom.ext fun r ↦ by
       rw [RingHom.comp_apply, RingHom.algebraMap_toAlgebra]
-      exact ((mapDomainAlgHom R R (prodNatToInt α β)).commutes r).symm)
+      exact ((mapDomainAlgHom R R (AddMonoidAlgebra.prodNatToInt α β)).commutes r).symm)
   simpa using Algebra.IsStandardSmoothOfRelativeDimension.trans (n := Nat.card α + Nat.card β)
-    (m := 0) R (AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℕ)))
-    (AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℤ)))
+    (m := 0) R (_root_.AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℕ)))
+    (_root_.AddMonoidAlgebra R ((α →₀ ℕ) × (β →₀ ℤ)))
 
 end Smooth
 
-end AddMonoidAlgebra
+end TauCeti
