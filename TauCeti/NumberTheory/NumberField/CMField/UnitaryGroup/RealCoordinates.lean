@@ -10,7 +10,10 @@ public import TauCeti.NumberTheory.NumberField.CMField.HeisenbergDatum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.BorelSpace
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar
+import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TraceCoordinates
 
 /-!
 # The real and finite coordinates of Weil data
@@ -68,6 +71,13 @@ The coordinates are chosen to split the Heisenberg datum and the adelic vacuum:
   `TauCeti.WeilData.adelicHeisenbergDatum_coordEquiv`,
   `TauCeti.WeilData.adelicHeisenbergDatum_realVec`: the Heisenberg datum in coordinates.
 * `TauCeti.WeilData.semichar_eq_finiteAdeleAddChar`: `semi(z) = ψ_f(−¼ (α z)* (α z))`.
+* `TauCeti.WeilData.semichar_finImage_eq_numberFieldTraceChar`,
+  `TauCeti.WeilData.semichar_finImage_eq_circleExp`: for a rational vector `γ ∈ E^n`,
+  `semi(α⁻¹ γ) = exp (2πi Tr_{E/ℚ}(−¼ γ* γ)) = exp (−πi k)` with `k = Σ_{w,i} |Φ_w(γ_i)|²`, as
+  `Tr_{E/ℚ}(γ* γ) = 2 k`.
+* `TauCeti.WeilData.semichar_finImage_sq_eq_one_iff`,
+  `TauCeti.WeilData.coe_semichar_finImage_eq_neg_one_zpow`: `semi(α⁻¹ γ)² = 1` exactly when `k`
+  is an integer, and then `semi(α⁻¹ γ) = (−1)^k`.
 * `TauCeti.WeilData.vacuum_adelicVectorEquiv_coordEquiv`: the adelic vacuum in coordinates.
 * `TauCeti.WeilData.measurePreserving_coordEquiv`: the coordinates carry the product measure to
   `μ`.
@@ -87,6 +97,13 @@ written independently.
 `src/Lib/Weil/Construction/ThetaDictionary.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean).
+
+`TauCeti.WeilData.semichar_finImage_eq_circleExp` and
+`TauCeti.WeilData.coe_semichar_finImage_eq_neg_one_zpow` adapt `New.semichar_finiteImage_eq_exp`
+and `New.exists_semichar_finiteImage_eq_neg_one_zpow` in
+`grh/src/Lib/Weil/Construction/ThetaDictionary.lean` of https://github.com/lsernau/grh-lean at
+revision `72fead102f` (Apache 2.0). There the value of the semicharacter at a rational vector is
+read off a canonical multiplier; here it is computed from the trace character of `E`.
 
 ## References
 
@@ -518,6 +535,65 @@ theorem vacuum_adelicVectorEquiv_coordEquiv (y : InfinitePlace E × n → ℂ) (
     simp only [h, implies_true, ↓reduceIte, hx₂]
   · rw [W.vacuum_of_not_forall_mem (hiff.not.mpr h)]
     simp only [h, ↓reduceIte, mul_zero]
+
+/-! ### The semicharacter at rational vectors -/
+
+/-- **The semicharacter at a rational vector, as a trace**: for `γ ∈ Eⁿ`,
+`semi(α⁻¹ γ) = exp (2πi Tr_{E/ℚ}(-¼ γ* γ))`, the trace character of `E` at `-¼ γ* γ`. -/
+theorem semichar_finImage_eq_numberFieldTraceChar (γ : n → E) :
+    W.semichar (W.finImage γ) = numberFieldTraceChar E (-4⁻¹ * ∑ i, star (γ i) * γ i) := by
+  have h (i : n) : W.α • W.finImage γ i = algebraMap E 𝔸ᶠ[E] (γ i) := by
+    simpa only [Pi.smul_apply] using congrFun (W.smul_finImage γ) i
+  simp only [semichar_eq_finiteAdeleAddChar, h, ← algebraMap_star_comm, ← map_mul, ← _root_.map_sum,
+    finiteAdeleAddChar_algebraMap]
+
+/-- **The semicharacter at a rational vector**: for `γ ∈ Eⁿ`, `semi(α⁻¹ γ) = exp (-πi k)` with
+`k = Σ_{w,i} |Φ_w(γ_i)|²`, the sum over the infinite places `w` of `E` and the coordinates `i`,
+where `|Φ_w(γ_i)| = w(γ_i)`. Indeed `Tr_{E/ℚ}(γ* γ) = 2 k` is twice the squared length of `γ`
+in the standard space. -/
+theorem semichar_finImage_eq_circleExp (γ : n → E) :
+    W.semichar (W.finImage γ) =
+      Circle.exp (-(π * ∑ p : InfinitePlace E × n, p.1 (γ p.2) ^ 2)) := by
+  classical
+  have h_trace : (Algebra.trace ℚ E (∑ i, star (γ i) * γ i) : ℝ) =
+      2 * ∑ p : InfinitePlace E × n, p.1 (γ p.2) ^ 2 := by
+    have h := (FramedHermitianSpace.standard E n).trace_gram_self_eq_two_mul_vectorLength_sq γ
+    rw [FramedHermitianSpace.gram_standard, one_mulVec,
+      FramedHermitianSpace.vectorLength_sq_eq_sum_norm_archCoordsAt_sq] at h
+    simp only [dotProduct, Pi.star_apply, EuclideanSpace.norm_sq_eq,
+      FramedHermitianSpace.archCoordsAt_apply,
+      (FramedHermitianSpace.standard E n).archCoords_apply_eq_embedding (by simp),
+      InfinitePlace.norm_embedding_eq] at h
+    rw [h, Fintype.sum_prod_type]
+  have h_smul : (-4⁻¹ : E) * ∑ i, star (γ i) * γ i = (-4⁻¹ : ℚ) • ∑ i, star (γ i) * γ i := by
+    rw [Rat.smul_def, Rat.cast_neg, Rat.cast_inv, Rat.cast_ofNat]
+  rw [semichar_finImage_eq_numberFieldTraceChar, numberFieldTraceChar_apply,
+    Real.fourierChar_apply']
+  refine congrArg Circle.exp ?_
+  simp only [h_smul, map_smul, smul_eq_mul, Rat.cast_mul, h_trace]
+  push_cast
+  ring
+
+/-- **The semicharacter at a rational vector is a sign exactly when `k` is an integer**: for
+`γ ∈ Eⁿ`, `semi(α⁻¹ γ)² = 1` if and only if `k = Σ_{w,i} |Φ_w(γ_i)|²` is an integer. -/
+theorem semichar_finImage_sq_eq_one_iff (γ : n → E) :
+    W.semichar (W.finImage γ) ^ 2 = 1 ↔
+      ∃ k : ℤ, ∑ p : InfinitePlace E × n, p.1 (γ p.2) ^ 2 = k := by
+  set S := ∑ p : InfinitePlace E × n, p.1 (γ p.2) ^ 2
+  rw [semichar_finImage_eq_circleExp, ← Circle.exp_nsmul, nsmul_eq_mul,
+    show ((2 : ℕ) : ℝ) * -(π * S) = 2 * π * -S by push_cast; ring, ← Real.fourierChar_apply',
+    Real.fourierChar_eq_one_iff]
+  exact ⟨fun ⟨m, hm⟩ ↦ ⟨-m, by push_cast; linarith⟩, fun ⟨k, hk⟩ ↦ ⟨-k, by push_cast; linarith⟩⟩
+
+/-- **The sign of the semicharacter**: if `k = Σ_{w,i} |Φ_w(γ_i)|²` is an integer, then
+`semi(α⁻¹ γ) = (-1)^k`. By `TauCeti.WeilData.exists_intCast_sum_sq_apply` this is the case for
+every `γ ∈ 𝔞₀ⁿ`. -/
+theorem coe_semichar_finImage_eq_neg_one_zpow {γ : n → E} {k : ℤ}
+    (hk : ∑ p : InfinitePlace E × n, p.1 (γ p.2) ^ 2 = k) :
+    (W.semichar (W.finImage γ) : ℂ) = (-1) ^ k := by
+  rw [semichar_finImage_eq_circleExp, hk, show -(π * k) = 2 * π * ((k : ℝ) * (-1 + 1 / 2)) by ring,
+    ← Real.fourierChar_apply']
+  exact fourierChar_halfInteger k ⟨-1, by norm_num⟩
 
 /-! ### The measure -/
 

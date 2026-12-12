@@ -35,11 +35,17 @@ functions for `𝔞₀ⁿ`*: the entire functions fixed by the signed translatio
   (`TauCeti.WeilData.mem_idealLattice_iff_forall_circleExp`), because `Ôⁿ` is self-dual for `ψ₀`
   and `Eⁿ` is dense in `𝔸_fⁿ`; for `δ ∈ Eˣ`, `star δ • 𝔞₀ⁿ` is the dual of `δ⁻¹ 𝔞₀ⁿ`
   (`TauCeti.WeilData.mem_star_smul_idealLattice_iff`).
+* **The semicharacter at rational vectors.** For every `γ ∈ Eⁿ`,
+  `semi(α⁻¹ γ) = exp (π i E (u_{conj c₀ γ}, u_γ))`
+  (`TauCeti.WeilData.semichar_finImage_eq_circleExp_riemannForm`), by the product formula. Its
+  value `exp (-πi k)` with `k = Σ_{w,i} |Φ_w(γ_i)|²` and its sign `(-1)^k` for integral `k` are
+  computed in real coordinates (`TauCeti.WeilData.semichar_finImage_eq_circleExp`,
+  `TauCeti.WeilData.coe_semichar_finImage_eq_neg_one_zpow`). For `γ ∈ 𝔞₀ⁿ` the sign
+  `semi(α⁻¹ γ)` has square `1` (`TauCeti.WeilData.semichar_sq_of_forall_mem`), so `k` is an
+  integer (`TauCeti.WeilData.exists_intCast_sum_sq_apply`) and `semi(α⁻¹ γ) = (-1)^k`.
 * **Signed translations.** On `𝔞₀ⁿ`, `S_{γ + γ'} = S_γ S_{γ'}`
-  (`TauCeti.WeilData.semichar_smul_twistedTranslate_add`). The signs `semi(α⁻¹ γ)`, `γ ∈ 𝔞₀ⁿ`,
-  are `±1` (`TauCeti.WeilData.semichar_sq_of_forall_mem`, and on the lattice of real images
-  `TauCeti.WeilData.semichar_thetaDatum_sq`); their value `(-1)^k` with
-  `k = Σ_{w,i} |Φ_w(γ_i)|²` is not proved here.
+  (`TauCeti.WeilData.semichar_smul_twistedTranslate_add`), and the semicharacter of the theta
+  datum takes the values `±1` (`TauCeti.WeilData.semichar_thetaDatum_sq`).
 * **Lattice.** The real images of `𝔞₀ⁿ` form a full lattice in `ℂ^{Φ × n}`, the mixed image of the
   frame lattice of the scalar matrix `α` read in real coordinates.
 * **Dimension one.** The datum is positive and its lattice is self-dual for its Riemann form
@@ -59,6 +65,12 @@ descended from https://github.com/lsernau/grh-lean). Here the statements are mad
 Weil data, real coordinates and Appell–Humbert data: the theta functions are the theta space of
 an Appell–Humbert datum, the lattice comes from the frame lattice of `α`, and the semicharacter
 is defined on the lattice directly.
+
+`TauCeti.WeilData.exists_intCast_sum_sq_apply` adapts
+`New.exists_semichar_finiteImage_eq_neg_one_zpow` in
+`grh/src/Lib/Weil/Construction/ThetaDictionary.lean` of https://github.com/lsernau/grh-lean at
+revision `72fead102f` (Apache 2.0). There the value of the semicharacter at a rational vector is
+read off a canonical multiplier; here it is computed from the trace character of `E`.
 
 ## References
 
@@ -210,6 +222,36 @@ theorem mem_star_smul_idealLattice_iff {δ : E} (hδ : δ ≠ 0) {γ : n → E} 
   · exact Submodule.smul_mem_pointwise_smul _ _ _ hy
 
 end IdealLattice
+
+/-! ### The semicharacter at rational vectors -/
+
+section RationalSemichar
+
+variable {n : Type*} [Fintype n]
+
+open Fock in
+/-- **The semicharacter at a rational vector as a phase of the Riemann form**: for `γ ∈ Eⁿ`,
+`semi(α⁻¹ γ) = exp (π i E (u_{conj c₀ γ}, u_γ))`, where `E (u, v) = -Im (u* v) / π` is the Riemann
+form of `B (u, z) = u* z`. Indeed `semi(α⁻¹ γ) = ψ₀(½ (α⁻¹ conj c₀ γ)* (α⁻¹ γ))`, and the product
+formula computes this value. -/
+theorem semichar_finImage_eq_circleExp_riemannForm (γ : n → E) :
+    W.semichar (W.finImage γ) = Circle.exp (π * (starDotProductForm _).riemannForm
+      (W.realImage (star W.traceOne • γ)) (W.realImage γ)) := by
+  rw [← selfDualAddChar_half_star_finImage_dotProduct, semichar_apply, finImage_smul]
+  congr 1
+  simp only [dotProduct, Pi.star_apply, Pi.smul_apply, smul_eq_mul, star_mul,
+    ← algebraMap_star_comm, star_star, div_eq_inv_mul, map_mul, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ by ring
+
+/-- **`k = Σ_{w,i} |Φ_w(γ_i)|²` is an integer on `𝔞₀ⁿ`**: for `γ ∈ 𝔞₀ⁿ` the sum of the
+`w(γ_i)²` over the infinite places `w` of `E` and the coordinates `i` is an integer, because
+`semi(α⁻¹ γ)² = 1` (`TauCeti.WeilData.semichar_finImage_sq_eq_one_iff`). -/
+theorem exists_intCast_sum_sq_apply [DecidableEq n] {γ : n → E} (hγ : γ ∈ W.idealLattice n) :
+    ∃ k : ℤ, ∑ p : InfinitePlace E × n, p.1 (γ p.2) ^ 2 = k :=
+  (W.semichar_finImage_sq_eq_one_iff γ).1
+    (W.semichar_sq_of_forall_mem (mem_piIntegralAdeles.1 (W.mem_idealLattice.1 hγ)))
+
+end RationalSemichar
 
 /-! ### The lattice of real images -/
 
