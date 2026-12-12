@@ -89,8 +89,14 @@ private theorem map_restrict_prod_eq_withDensity [SFinite μ] [SFinite ν]
           w₂ (EuclideanSpace.finAddEquivProd z).2) := by
   set Φ := EuclideanSpace.finAddEquivProd (𝕜 := ℝ) (n := n) (m := m)
   set Ψ := Φ.toHomeomorph.toMeasurableEquiv.symm
+  have hΨcoe : ⇑Ψ = Φ.symm := by
+    simp only [Ψ, Homeomorph.toMeasurableEquiv_symm_coe,
+      ContinuousLinearEquiv.coe_symm_toHomeomorph]
   have hΨ : MeasurePreserving Ψ (volume.prod volume) volume :=
-    (EuclideanSpace.volume_preserving_finAddEquivProd.symm Φ.toHomeomorph.toMeasurableEquiv :)
+    MeasurePreserving.symm Φ.toHomeomorph.toMeasurableEquiv (by
+      simpa only [Homeomorph.toMeasurableEquiv_coe, ContinuousLinearEquiv.coe_toHomeomorph,
+        Measure.volume_eq_prod] using
+        EuclideanSpace.volume_preserving_finAddEquivProd)
   have hT₁ : MeasurableSet e₁.target := e₁.open_target.measurableSet
   have hT₂ : MeasurableSet e₂.target := e₂.open_target.measurableSet
   have hae₁ : AEMeasurable e₁ (μ.restrict e₁.source) :=
@@ -101,9 +107,7 @@ private theorem map_restrict_prod_eq_withDensity [SFinite μ] [SFinite ν]
   rw [← Measure.prod_restrict, ← AEMeasurable.map_map_of_aemeasurable (by fun_prop)
       (hae₁.prodMap hae₂), ← Measure.map_prod_map_of_aemeasurable _ _ hae₁ hae₂, h₁, h₂,
     prod_withDensity₀ (hw₁.aemeasurable hT₁).ennreal_ofReal (hw₂.aemeasurable hT₂).ennreal_ofReal,
-    Measure.prod_restrict]
-  change ((((volume : Measure _).prod volume).restrict (e₁.target ×ˢ e₂.target)).withDensity
-    _).map Ψ = _
+    Measure.prod_restrict, ← hΨcoe]
   have hres : ((volume.prod volume).restrict (e₁.target ×ˢ e₂.target)).map Ψ =
       volume.restrict (Φ ⁻¹' (e₁.target ×ˢ e₂.target)) := by
     rw [← hΨ.map_eq, Ψ.restrict_map]
@@ -125,9 +129,9 @@ variable [ChartedSpace (EuclideanSpace ℝ (Fin n)) M] [ChartedSpace (EuclideanS
 /-- **Products of smooth positive densities.** Let `μ` and `ν` be measures with smooth positive
 densities, finite on compact sets, on second countable Hausdorff manifolds `M` and `N` without
 boundary, modelled on `ℝⁿ` and `ℝᵐ`. Then the product measure `μ ⊗ ν` has a smooth positive
-density on `M × N`, charted on `ℝⁿ⁺ᵐ` by `TauCeti.prodEuclideanChartedSpace`: in the preferred
-chart at `(x, y)` its density is the product of the densities of `μ` and `ν` in the charts at `x`
-and `y`. -/
+density on `M × N`, charted on `ℝⁿ⁺ᵐ` by `TauCeti.prodEuclideanChartedSpace`. The proof exhibits,
+in the preferred chart at `(x, y)`, the product of the chart densities of `μ` at `x` and `ν` at
+`y`. -/
 theorem HasSmoothPositiveDensity.prod (hμ : HasSmoothPositiveDensity (EuclideanSpace ℝ (Fin n)) μ)
     (hν : HasSmoothPositiveDensity (EuclideanSpace ℝ (Fin m)) ν) :
     letI := prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := m) (M := M) (N := N)
@@ -154,9 +158,9 @@ theorem HasSmoothPositiveDensity.prod (hμ : HasSmoothPositiveDensity (Euclidean
     ext z
     simp [e₁, e₂, Φ]
   have hcoe : ⇑(chartAt (EuclideanSpace ℝ (Fin (n + m))) x) = Φ.symm ∘ Prod.map e₁ e₂ := by
-    ext1 z
-    simp [e₁, e₂, Φ]
-    rfl
+    rw [prodEuclideanChartedSpace_chartAt, OpenPartialHomeomorph.coe_trans,
+      OpenPartialHomeomorph.prod_apply, Homeomorph.toOpenPartialHomeomorph_apply,
+      ContinuousLinearEquiv.coe_toHomeomorph, Prod.map_def]
   rw [hsrc, htgt, hcoe]
   refine ⟨fun z ↦ w₁ (Φ z).1 * w₂ (Φ z).2,
     (hw₁.comp (s := Φ ⁻¹' (e₁.target ×ˢ e₂.target)) Φ.contDiff.fst.contDiffOn
