@@ -7,10 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.Signature
 public import TauCeti.Algebra.Order.Ring.Ordering.RealClosure
+public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Signature
 public import TauCeti.LinearAlgebra.QuadraticForm.ZeroTotalSignature
-import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Signature
 import TauCeti.LinearAlgebra.QuadraticForm.Witt.Signature
-import TauCeti.LinearAlgebra.QuadraticForm.Witt.TotallyIsotropic
 
 /-!
 # The signature of a quadratic form at an ordering
@@ -27,12 +26,17 @@ ordering `Q` of `L` is the signature of `q` at the restriction of `Q` to `F`, wh
 is algebraic. In particular it can be read off over any real closure of `F` at `P`, which does not
 depend on the choice of real closure.
 
-Over a real closed field, Sylvester's law identifies the nondegenerate forms of signature zero with
-those having a totally isotropic subspace of half their dimension. Combined with the restriction
-formula, this shows that a nondegenerate form has zero total signature in the sense of
-`QuadraticForm.HasZeroTotalSignature` exactly when its signature vanishes at every ordering. This is
-how the Elman–Lam `u`-invariant `TauCeti.elmanLamInvariant`, which counts anisotropic forms of zero
-total signature, relates to signatures at orderings.
+The signature at an ordering is additive under orthogonal sums, changes sign under negation and
+vanishes on the hyperbolic plane; on a nondegenerate form it is the signature of its isometry class
+for the cone order of `P`.
+
+Over a real closed field, Sylvester's law, in the form
+`QuadraticForm.exists_isTotallyIsotropic_iff_sigPos_eq_sigNeg`, identifies the nondegenerate forms
+of signature zero with those having a totally isotropic subspace of half their dimension. Combined
+with the restriction formula, this shows that a nondegenerate form has zero total signature in the
+sense of `QuadraticForm.HasZeroTotalSignature` exactly when its signature vanishes at every
+ordering. This is how the Elman–Lam `u`-invariant `TauCeti.elmanLamInvariant`, which counts
+anisotropic forms of zero total signature, relates to signatures at orderings.
 
 ## Main definitions
 
@@ -41,6 +45,11 @@ total signature, relates to signatures at orderings.
 ## Main results
 
 * `TauCeti.OrderingSpace.signature_congr`: the signature at an ordering is an isometry invariant.
+* `TauCeti.OrderingSpace.signature_prod`, `TauCeti.OrderingSpace.signature_neg` and
+  `TauCeti.OrderingSpace.signature_hyperbolicPlane`: the signature of an orthogonal sum, of a
+  negated form and of the hyperbolic plane.
+* `TauCeti.OrderingSpace.signature_eq_signature_formClass`: for a nondegenerate form, the signature
+  at `P` is the signature of its isometry class for the cone order of `P`.
 * `TauCeti.OrderingSpace.signature_weightedSumSquares` and
   `TauCeti.OrderingSpace.signature_weightedSumSquares_units`: the signature of a diagonal form.
 * `TauCeti.OrderingSpace.signature_baseChange`: the signature of `q_L` at `Q` is the signature of
@@ -49,11 +58,9 @@ total signature, relates to signatures at orderings.
   native signature of `q_R` over any ordered real closure `R` of `F` at `P`.
 * `TauCeti.OrderingSpace.isLocallyConstant_signature`: the signature is locally constant on the
   space of orderings.
-* `QuadraticForm.exists_isTotallyIsotropic_iff_sigPos_eq_sigNeg`: over an ordered real closed
-  field, a nondegenerate form has a totally isotropic subspace of half its dimension exactly when
-  its two indices of inertia agree;
-  `TauCeti.OrderingSpace.signature_eq_zero_iff_exists_isTotallyIsotropic` restates this through
-  the unique ordering of a real closed field.
+* `TauCeti.OrderingSpace.signature_eq_zero_iff_exists_isTotallyIsotropic`: over a real closed
+  field, a nondegenerate form has signature zero at the unique ordering exactly when it has a
+  totally isotropic subspace of half its dimension.
 * `QuadraticForm.hasZeroTotalSignature_iff_forall_signature_eq_zero`: a nondegenerate form has
   zero total signature exactly when its signature vanishes at every ordering.
 
@@ -70,53 +77,6 @@ public section
 open QuadraticMap Topology
 
 universe u v w
-
-/-! ### Totally isotropic subspaces over ordered fields -/
-
-namespace QuadraticForm
-
-open TauCeti
-
-variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [Invertible (2 : K)]
-variable {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V] {Q : QuadraticForm K V}
-
-/-- Over an ordered field, a nondegenerate form with a totally isotropic subspace of half its
-dimension has equal positive and negative indices of inertia: it is a sum of hyperbolic planes. -/
-theorem sigPos_eq_sigNeg_of_isTotallyIsotropic (hQ : Q.Nondegenerate) {W : Submodule K V}
-    (hW : Q.IsTotallyIsotropic W) (h : 2 * Module.finrank K W = Module.finrank K V) :
-    sigPos Q = sigNeg Q := by
-  have := congrArg RegularFormClass.signature (hW.formClass_eq_nsmul_hyperbolicClass hQ h)
-  rw [signature_formClass, RegularFormClass.signature_nsmul,
-    RegularFormClass.signature_hyperbolicClass, smul_zero] at this
-  omega
-
-/-- **Sylvester's law and totally isotropic subspaces.** Over an ordered real closed field, a
-nondegenerate form has a totally isotropic subspace of half its dimension exactly when its
-positive and negative indices of inertia agree. -/
-theorem exists_isTotallyIsotropic_iff_sigPos_eq_sigNeg [IsRealClosed K] (hQ : Q.Nondegenerate) :
-    (∃ W : Submodule K V, 2 * Module.finrank K W = Module.finrank K V ∧ Q.IsTotallyIsotropic W) ↔
-      sigPos Q = sigNeg Q := by
-  refine ⟨fun ⟨W, hW, hWi⟩ ↦ sigPos_eq_sigNeg_of_isTotallyIsotropic hQ hWi hW, fun h ↦ ?_⟩
-  have hrank : Module.finrank K V = 2 * sigPos Q := by
-    have := RegularFormClass.sigPos_add_sigNeg_eq_rank (formClass Q hQ)
-    rw [sigPos_formClass, sigNeg_formClass, rank_formClass] at this
-    omega
-  -- By Sylvester's law over `K`, the form is `sigPos Q` hyperbolic planes, whose Witt index is
-  -- `sigPos Q`.
-  have hclass : formClass Q hQ = sigPos Q • hyperbolicClass K := by
-    rw [RegularFormClass.eq_iff_rank_eq_and_signature_eq, rank_formClass,
-      rank_nsmul_hyperbolicClass, signature_formClass, RegularFormClass.signature_nsmul,
-      RegularFormClass.signature_hyperbolicClass, h]
-    simp [hrank, h]
-  have hwitt : RegularFormClass.wittIndex (formClass Q hQ) = sigPos Q := by
-    rw [hclass, ← add_zero (sigPos Q • hyperbolicClass K),
-      RegularFormClass.wittIndex_nsmul_hyperbolicClass_add, RegularFormClass.wittIndex_zero,
-      add_zero]
-  obtain ⟨W, hW, hWr⟩ :=
-    (hQ.exists_isTotallyIsotropic_finrank_eq_iff_le_wittIndex (sigPos Q)).mpr hwitt.ge
-  exact ⟨W, by omega, hW⟩
-
-end QuadraticForm
 
 /-! ### The signature at an ordering -/
 
@@ -181,6 +141,45 @@ theorem signature_weightedSumSquares_units {ι : Type*} [Fintype ι] (P : Orderi
     hsign, Finset.sum_ite, Finset.sum_const, nsmul_eq_mul, mul_one, mul_neg,
     Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
   ring
+
+/-- The signature at an ordering changes sign under negation of the form. -/
+@[simp]
+theorem signature_neg (P : OrderingSpace F) (q : QuadraticForm F V) :
+    P.signature (-q) = -P.signature q := by
+  let := P.linearOrder
+  rw [signature_def, signature_def, sigPos_neg, sigNeg_neg, neg_sub]
+
+/-- The signature at an ordering is additive under orthogonal sums. -/
+@[simp]
+theorem signature_prod [FiniteDimensional F V] (P : OrderingSpace F) {V' : Type*}
+    [AddCommGroup V'] [Module F V'] [FiniteDimensional F V'] (q : QuadraticForm F V)
+    (q' : QuadraticForm F V') :
+    P.signature (q.prod q') = P.signature q + P.signature q' := by
+  let := P.linearOrder
+  have := P.isStrictOrderedRing_linearOrder
+  rw [signature_def, signature_def, signature_def, QuadraticForm.sigPos_prod,
+    QuadraticForm.sigNeg_prod]
+  push_cast
+  ring
+
+/-- For a nondegenerate form, the signature at `P` is the signature of its isometry class for the
+cone order of `P`. -/
+theorem signature_eq_signature_formClass [Invertible (2 : F)] [FiniteDimensional F V]
+    (P : OrderingSpace F) {q : QuadraticForm F V} (hq : q.Nondegenerate) :
+    P.signature q =
+      letI := P.linearOrder
+      RegularFormClass.signature (formClass q hq) := by
+  let := P.linearOrder
+  rw [signature_def, signature_formClass]
+
+/-- The hyperbolic plane has signature zero at every ordering. -/
+@[simp]
+theorem signature_hyperbolicPlane [Invertible (2 : F)] (P : OrderingSpace F) :
+    P.signature (hyperbolicPlane F) = 0 := by
+  let := P.linearOrder
+  have := P.isStrictOrderedRing_linearOrder
+  rw [P.signature_eq_signature_formClass nondegenerate_hyperbolicPlane, formClass_hyperbolicPlane,
+    RegularFormClass.signature_hyperbolicClass]
 
 variable [Invertible (2 : F)] [FiniteDimensional F V]
 
