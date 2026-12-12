@@ -41,12 +41,14 @@ variable {α : Type*} [MeasurableSpace α] (μ : Measure α)
 the intercept doubles and the slope is unchanged under addition. -/
 theorem lintegral_decreasingRearrangement_add_le_of_disjoint_of_affine_bound
     {f g : α → ℝ≥0∞} (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
-    (hdis : ∀ᵐ x ∂μ, f x = 0 ∨ g x = 0) {a l t : ℝ} (ha : 0 ≤ a) (hl : 0 ≤ l) (ht : 0 ≤ t)
+    (hdis : ∀ᵐ x ∂μ, f x = 0 ∨ g x = 0) {a l t : ℝ} (ha : 0 ≤ a) (hl : 0 ≤ l)
     (hbf : ∀ s > 0, (∫⁻ r in Ioc 0 s, μ.decreasingRearrangement f r) ≤
       ENNReal.ofReal (a + l * s))
     (hbg : ∀ s > 0, (∫⁻ r in Ioc 0 s, μ.decreasingRearrangement g r) ≤
       ENNReal.ofReal (a + l * s)) :
     ∫⁻ r in Ioc 0 t, μ.decreasingRearrangement (f + g) r ≤ ENNReal.ofReal (2 * a + l * t) := by
+  rcases lt_or_ge t 0 with ht | ht
+  · simp [Ioc_eq_empty_of_le ht.le]
   set c := ENNReal.ofReal l
   apply (μ.lintegral_decreasingRearrangement_le_lintegral_sub (hf.add hg) t c).trans
   have hsplit : (fun x ↦ (f + g) x - c) =ᵐ[μ] fun x ↦ (f x - c) + (g x - c) :=
@@ -77,7 +79,7 @@ theorem lintegral_decreasingRearrangement_add_le_of_disjoint
     dsimp only [a]
     linarith [hsup s hs]
   have h := μ.lintegral_decreasingRearrangement_add_le_of_disjoint_of_affine_bound
-    hf hg hdis ha hl ht.le
+    hf hg hdis (t := t) ha hl
     (fun s hs ↦ (hbf s hs).trans (ENNReal.ofReal_le_ofReal (hsupp s hs)))
     (fun s hs ↦ (hbg s hs).trans (ENNReal.ofReal_le_ofReal (hsupp s hs)))
   convert h using 2

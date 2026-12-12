@@ -7,8 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import Mathlib.Topology.Order.MonotoneConvergence
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 
 /-!
 # Lebesgue integrals over an increasing family of sets
@@ -20,6 +18,8 @@ computes integrals over unbounded domains by exhausting them with bounded pieces
 
 ## Main statements
 
+* `MeasureTheory.setLIntegral_Ioi_eq_iSup_Ioc_nat`: exhaust a real half-line by intervals
+  with natural-number upper endpoints.
 * `TauCeti.tendsto_setLIntegral_of_monotone`: `∫⁻_{s i} f → ∫⁻_{⋃ i, s i} f` for monotone `s`.
 * `TauCeti.setLIntegral_le_of_forall_inter_le`: `∫_A g ≤ c` when the integrals over the pieces
   `A ∩ V n` of an exhaustion `V` of `A` are eventually bounded by a family converging to `c`.
@@ -37,12 +37,6 @@ theorem MeasureTheory.setLIntegral_Ioi_eq_iSup_Ioc_nat (μ : MeasureTheory.Measu
     (Set.iUnion_Ioc_eq_Ioi_self_iff.2 (fun r _ ↦ exists_nat_ge r)).symm
   rw [hu, MeasureTheory.setLIntegral_iUnion_of_directed _
     (Monotone.directed_le fun m n hmn ↦ Set.Ioc_subset_Ioc le_rfl (by exact_mod_cast hmn))]
-
-/-- Integrating a constant shift over `(a, t]` adds the length times the constant. -/
-theorem MeasureTheory.setLIntegral_Ioc_add_const (g : ℝ → ℝ≥0∞) (c : ℝ≥0∞) (a t : ℝ) :
-    ∫⁻ s in Set.Ioc a t, (g s + c) = (∫⁻ s in Set.Ioc a t, g s) + ENNReal.ofReal (t - a) * c := by
-  simp only [lintegral_add_right _ measurable_const, setLIntegral_const, Real.volume_Ioc,
-    mul_comm]
 
 namespace TauCeti
 
