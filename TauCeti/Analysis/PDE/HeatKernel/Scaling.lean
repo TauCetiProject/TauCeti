@@ -51,39 +51,6 @@ theorem coeFn_heatConvolutionL_of_ae_eq_comp_smul {F : Type*} [NormedAddCommGrou
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {l : ℝ}
 
-variable (E F p) in
-/-- Spatial scaling of an `Lᵖ` field, represented almost everywhere by `x ↦ l • f (l • x)`. -/
-noncomputable def parabolicDilation (hl : 0 < l) :
-    Lp F p (volume : Measure E) →L[ℝ] Lp F p (volume : Measure E) :=
-  l ^ (1 - (Module.finrank ℝ E : ℝ) / p.toReal) •
-    (volume.dilateLp (F := F) ℝ p l⁻¹ (inv_pos.mpr hl)).toLinearIsometry.toContinuousLinearMap
-
-/-- The parabolic dilation is the normalized spatial isometry times its amplitude factor. -/
-theorem parabolicDilation_apply (hl : 0 < l) (f : Lp F p (volume : Measure E)) :
-    parabolicDilation E p F hl f = l ^ (1 - (Module.finrank ℝ E : ℝ) / p.toReal) •
-      volume.dilateLp ℝ p l⁻¹ (inv_pos.mpr hl) f := by
-  simp only [parabolicDilation, smul_apply, LinearIsometry.coe_toContinuousLinearMap,
-    LinearIsometryEquiv.coe_toLinearIsometry]
-
-/-- The spatial scaling formula also holds with any representative of the field. -/
-theorem coeFn_parabolicDilation_of_ae_eq (hl : 0 < l)
-    {f : Lp F p (volume : Measure E)} {g : E → F} (hf : f =ᵐ[volume] g) :
-    ⇑(parabolicDilation E p F hl f) =ᵐ[volume] fun x ↦ l • g (l • x) := by
-  let d := (Module.finrank ℝ E : ℝ) / p.toReal
-  have hfac : l ^ (1 - d) * (l⁻¹) ^ (-d) = l := by
-    simp [Real.inv_rpow hl.le, ← Real.rpow_neg hl.le, ← Real.rpow_add hl]
-  have h := Measure.coeFn_dilateLp_of_ae_eq (𝕜 := ℝ) (inv_pos.mpr hl) hf
-  filter_upwards [Lp.coeFn_smul (l ^ (1 - d)) (volume.dilateLp ℝ p l⁻¹ (inv_pos.mpr hl) f),
-    h] with x hx hy
-  rw [parabolicDilation_apply]
-  rw [hx, Pi.smul_apply, hy, smul_smul, inv_inv, hfac]
-
-/-- The norm scales by the amplitude factor of parabolic dilation. -/
-theorem norm_parabolicDilation (hl : 0 < l) (f : Lp F p (volume : Measure E)) :
-    ‖parabolicDilation E p F hl f‖ = l ^ (1 - (Module.finrank ℝ E : ℝ) / p.toReal) * ‖f‖ := by
-  simp [parabolicDilation_apply, norm_smul, Real.norm_eq_abs,
-    abs_of_nonneg (Real.rpow_nonneg hl.le _)]
-
 variable [CompleteSpace F]
 
 /-- Heat evolution commutes with parabolic dilation after rescaling its time by the square. -/
