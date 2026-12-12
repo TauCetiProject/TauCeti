@@ -49,12 +49,12 @@ gamma integral is positive, and it is real-analytic in `x`.
   `TauCeti.integrable_complexUnitsGammaWeight_mul_rpow_of_le` and
   `TauCeti.analyticOnNhd_ofReal_complexUnitsGammaIntegral_of_le`: the same for `x > -k`, where
   `k ≤ m_τ` for every `τ`; the analyticity statement is the complex-valued one.
-* `TauCeti.integral_unitsPiMultHaar_gamma`, `TauCeti.integral_units_pi_gamma` and
-  `TauCeti.integrable_units_pi_gamma`: on the units of `Φ → ℂ` (through
-  `ContinuousMulEquiv.piUnits`), the gamma integral against `TauCeti.unitsPiMultHaar Φ` is
-  `complexUnitsGammaIntegral m x`; against any left-invariant measure `μ` finite on compacts it is
-  `Measure.haarScalarFactor μ (unitsPiMultHaar Φ)` times that, and the integrand is integrable when
-  `0 < m_τ + x` for every `τ`.
+* `TauCeti.integral_units_pi_gamma` and `TauCeti.integrable_units_pi_gamma`: on the units of
+  `Φ → ℂ` (through `MulEquiv.piUnits`), the gamma integral against any left-invariant measure `μ`
+  finite on compacts is `Measure.haarScalarFactor μ (unitsPiMultHaar Φ)` times
+  `complexUnitsGammaIntegral m x` (for `μ = unitsPiMultHaar Φ` the factor is `1`, by
+  `Measure.haarScalarFactor_self`), and the integrand is integrable when `0 < m_τ + x` for every
+  `τ`.
 
 ## Provenance
 
@@ -220,40 +220,32 @@ section PiUnits
 
 variable (Φ) (m : Φ → ℕ)
 
-/-- **The gamma integral on `(Φ → ℂ)ˣ`.** For every weight `m` and every real `x`, the integral
-over `(Φ → ℂ)ˣ` against `unitsPiMultHaar Φ` of the gamma integrand, read through
-`ContinuousMulEquiv.piUnits`, is `complexUnitsGammaIntegral m x`. -/
-theorem integral_unitsPiMultHaar_gamma (x : ℝ) :
-    ∫ a : (Φ → ℂ)ˣ, complexUnitsGammaWeight m (ContinuousMulEquiv.piUnits a) *
-      (∏ τ, ‖(ContinuousMulEquiv.piUnits a τ : ℂ)‖ ^ 2) ^ x ∂unitsPiMultHaar Φ =
-        complexUnitsGammaIntegral m x := by
-  rw [complexUnitsGammaIntegral_def, ← (measurePreserving_piUnits Φ).integral_comp'
-    (fun b ↦ complexUnitsGammaWeight m b * (∏ τ, ‖(b τ : ℂ)‖ ^ 2) ^ x), MeasurableEquiv.coe_piUnits]
-
-/-- **The gamma integral on `(Φ → ℂ)ˣ` against any Haar measure.** For a left-invariant measure
-`μ` on `(Φ → ℂ)ˣ` that is finite on compacts, the integral of the gamma integrand is
+/-- **The gamma integral on `(Φ → ℂ)ˣ`.** For a left-invariant measure `μ` on `(Φ → ℂ)ˣ` that is
+finite on compacts, the integral of the gamma integrand, read through `MulEquiv.piUnits`, is
 `complexUnitsGammaIntegral m x` times `Measure.haarScalarFactor μ (unitsPiMultHaar Φ)`, which
 depends only on `μ` (and is positive when `μ` is a Haar measure). -/
 theorem integral_units_pi_gamma (μ : Measure (Φ → ℂ)ˣ) [IsFiniteMeasureOnCompacts μ]
     [μ.IsMulLeftInvariant] (x : ℝ) :
-    ∫ a : (Φ → ℂ)ˣ, complexUnitsGammaWeight m (ContinuousMulEquiv.piUnits a) *
-      (∏ τ, ‖(ContinuousMulEquiv.piUnits a τ : ℂ)‖ ^ 2) ^ x ∂μ =
+    ∫ a : (Φ → ℂ)ˣ, complexUnitsGammaWeight m (MulEquiv.piUnits a) *
+      (∏ τ, ‖(MulEquiv.piUnits a τ : ℂ)‖ ^ 2) ^ x ∂μ =
         Measure.haarScalarFactor μ (unitsPiMultHaar Φ) * complexUnitsGammaIntegral m x := by
   conv_lhs => rw [Measure.isMulLeftInvariant_eq_smul μ (unitsPiMultHaar Φ)]
-  rw [integral_smul_nnreal_measure, NNReal.smul_def, integral_unitsPiMultHaar_gamma, smul_eq_mul]
+  rw [integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul, complexUnitsGammaIntegral_def,
+    ← (measurePreserving_piUnits Φ).integral_comp'
+      (fun b ↦ complexUnitsGammaWeight m b * (∏ τ, ‖(b τ : ℂ)‖ ^ 2) ^ x),
+    MeasurableEquiv.coe_piUnits]
 
 /-- The gamma integrand on `(Φ → ℂ)ˣ` is integrable against every left-invariant measure that is
 finite on compacts, when `0 < m_τ + x` for every `τ`. -/
 theorem integrable_units_pi_gamma (μ : Measure (Φ → ℂ)ˣ) [IsFiniteMeasureOnCompacts μ]
     [μ.IsMulLeftInvariant] {x : ℝ} (hx : ∀ τ, 0 < (m τ : ℝ) + x) :
-    Integrable (fun a : (Φ → ℂ)ˣ ↦ complexUnitsGammaWeight m (ContinuousMulEquiv.piUnits a) *
-      (∏ τ, ‖(ContinuousMulEquiv.piUnits a τ : ℂ)‖ ^ 2) ^ x) μ := by
+    Integrable (fun a : (Φ → ℂ)ˣ ↦ complexUnitsGammaWeight m (MulEquiv.piUnits a) *
+      (∏ τ, ‖(MulEquiv.piUnits a τ : ℂ)‖ ^ 2) ^ x) μ := by
   rw [Measure.isMulLeftInvariant_eq_smul μ (unitsPiMultHaar Φ)]
   refine Integrable.smul_measure_nnreal ?_
   rw [← MeasurableEquiv.coe_piUnits]
-  exact ((measurePreserving_piUnits Φ).integrable_comp_emb
-    MeasurableEquiv.piUnits.measurableEmbedding).2
-      (integrable_complexUnitsGammaWeight_mul_rpow hx)
+  exact (measurePreserving_piUnits Φ).integrable_comp_of_integrable
+    (integrable_complexUnitsGammaWeight_mul_rpow hx)
 
 end PiUnits
 

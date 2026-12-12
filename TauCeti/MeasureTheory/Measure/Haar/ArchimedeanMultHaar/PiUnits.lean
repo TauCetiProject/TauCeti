@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Metrizable.CompletelyMetrizable
+public import TauCeti.MeasureTheory.Group.Units
 public import TauCeti.MeasureTheory.Measure.Haar.ArchimedeanMultHaar
 
 /-!
@@ -27,7 +27,7 @@ multiple `Measure.haarScalarFactor μ (unitsPiMultHaar Φ) • unitsPiMultHaar �
 ## Main results
 
 * `TauCeti.measurePreserving_piUnits`: the measurable equivalence `MeasurableEquiv.piUnits`
-  (from `TauCeti.MeasureTheory.Constructions.Polish.Units`) is measure preserving from
+  (from `TauCeti.MeasureTheory.Group.Units`) is measure preserving from
   `unitsPiMultHaar Φ` to the product measure, so integrals, integrability and almost-everywhere
   statements transfer along it with Mathlib's `MeasurePreserving` API.
 
@@ -59,12 +59,14 @@ instance isHaarMeasure_unitsPiMultHaar : (unitsPiMultHaar Φ).IsHaarMeasure :=
 /-- The measurable equivalence `MeasurableEquiv.piUnits : (Φ → ℂ)ˣ ≃ᵐ (Φ → ℂˣ)` carries
 `unitsPiMultHaar Φ` to the product of the multiplicative Haar measures of the factors. Integrals
 and integrability transfer along it with Mathlib's `MeasurePreserving.integral_comp'` and
-`MeasurePreserving.integrable_comp_emb`. -/
+`MeasurePreserving.integrable_comp_of_integrable`. -/
 theorem measurePreserving_piUnits :
-    MeasurePreserving (MeasurableEquiv.piUnits (ι := Φ) (M := ℂ)) (unitsPiMultHaar Φ)
+    MeasurePreserving (MeasurableEquiv.piUnits (M := fun _ : Φ ↦ ℂ)) (unitsPiMultHaar Φ)
       (Measure.pi fun _ : Φ ↦ complexUnitsMultHaar) := by
-  have h := (MeasurableEquiv.piUnits (ι := Φ) (M := ℂ)).symm.measurePreserving_symm
+  have h := (MeasurableEquiv.piUnits (M := fun _ : Φ ↦ ℂ)).symm.measurePreserving_symm
     (Measure.pi fun _ : Φ ↦ complexUnitsMultHaar)
-  rwa [MeasurableEquiv.symm_symm, MeasurableEquiv.coe_piUnits_symm, ← unitsPiMultHaar_def] at h
+  rw [MeasurableEquiv.symm_symm, MeasurableEquiv.coe_piUnits_symm] at h
+  rw [unitsPiMultHaar_def]
+  exact h
 
 end TauCeti
