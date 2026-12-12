@@ -225,12 +225,6 @@ lemma _root_.AlgebraicGeometry.Scheme.Hom.pullbackSectionsEquiv_symm_pullbackSec
     (g.pullbackSectionsEquiv_one_tmul M hU hV s)
   erw [LinearEquiv.symm_apply_apply] at h
   exact h.symm
-/-- Over affine opens, pulling back sections followed by the inverse affine comparison is
-`s ↦ 1 ⊗ s`. -/
-lemma _root_.AlgebraicGeometry.Scheme.Hom.pullbackSectionsEquiv_symm_comp_pullbackSections :
-    ⇑(g.pullbackSectionsEquiv M hU hV).symm ∘ g.pullbackSections M U =
-      fun s ↦ (1 : Γ(Y, g ⁻¹ᵁ U)) ⊗ₜ[Γ(X, U), (g.app U).hom] s :=
-  funext (g.pullbackSectionsEquiv_symm_pullbackSections M hU hV)
 include hU hV in
 /-- If a single section `m₀` generates `Γ(U, M)` over `Γ(X, U)`, then its pullback generates
 `Γ(g⁻¹ U, g^* M)` over `Γ(Y, g⁻¹ U)`, when `U` and `g⁻¹ U` are affine. -/
