@@ -32,6 +32,8 @@ intervals between their corner values.
 
 * `TauCeti.cornerHull_le_iff`: the corner hull is contained in an interval exactly when the four
   corner values are.
+* `TauCeti.cornerHull_pure_pure`: the corner hull of `op` on the point intervals of `a` and `b` is
+  the point interval of `op a b`.
 * `TauCeti.image2_subset_cornerHull`, `TauCeti.cornerHull_subset_image2`: the two inclusions
   between the corner hull and the set of values `op x y`.
 * `TauCeti.coe_cornerHull_eq_image2`: the corner hull of `op` is the set of values `op x y` when
@@ -124,6 +126,13 @@ theorem image2_subset_cornerHull
   rw [SetLike.mem_coe, mem_cornerHull_iff]
   refine ⟨le_trans ?_ ((inf_le_inf h₁.1 h₂.1).trans hxy.1),
     hxy.2.trans ((sup_le_sup h₁.2 h₂.2).trans ?_)⟩ <;> exact le_of_eq (by ac_rfl)
+
+/-- The corner hull of `op` on two point intervals is the point interval of the value of `op`. -/
+@[simp]
+theorem cornerHull_pure_pure (a : α) (b : β) :
+    cornerHull op (NonemptyInterval.pure a) (NonemptyInterval.pure b) =
+      NonemptyInterval.pure (op a b) := by
+  ext <;> simp
 
 end Lattice
 

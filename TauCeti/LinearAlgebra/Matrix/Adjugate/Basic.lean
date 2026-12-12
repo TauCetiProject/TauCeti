@@ -26,9 +26,11 @@ It also identifies the adjugate of a matrix `A` with a right inverse `B` as `det
 transpose. Consequently the adjugate commutes with conjugation by an invertible matrix:
 `adj (P * A * Q) = P * adj A * Q` when `P * Q = 1` (`Matrix.adjugate_mul_mul_of_mul_eq_one`).
 
-The same identity shows that if `A * B = c • 1` for a left-regular scalar `c`, then `det A` and
-`det B` are left-regular (`Matrix.isLeftRegular_det_left_of_mul_eq_smul_one`,
-`Matrix.isLeftRegular_det_right_of_mul_eq_smul_one`) and hence `A` and `B` are regular
+Taking determinants shows that if `A * B = c • M` for a left-regular scalar `c` and a matrix `M`
+with left-regular determinant, then `det A` and `det B` are left-regular
+(`Matrix.isLeftRegular_det_left_of_mul_eq_smul`, `Matrix.isLeftRegular_det_right_of_mul_eq_smul`).
+For `M = 1` (`Matrix.isLeftRegular_det_left_of_mul_eq_smul_one`,
+`Matrix.isLeftRegular_det_right_of_mul_eq_smul_one`), `A` and `B` are then regular
 (`Matrix.isRegular_left_of_mul_eq_smul_one`, `Matrix.isRegular_right_of_mul_eq_smul_one`).
 In particular, such scalar quasi-inverses commute: `A * B = c • 1 ↔ B * A = c • 1`
 (`Matrix.mul_eq_smul_one_comm`). For `c = 1` this is `mul_eq_one_comm`; for general `c` it compares
@@ -138,23 +140,37 @@ theorem det_smul_eq_zero_of_sum_smul_eq_zero {ι M : Type*} [Fintype ι] [Decida
     _ = ∑ i, A.adjugate k i • ∑ j, A i j • v j := Matrix.sum_mul_apply_smul A.adjugate A v k
     _ = 0 := by simp [hv]
 
+/-- If `A * B = c • M` over a commutative ring with `c` and `det M` left-regular, then `det A`
+is left-regular. -/
+theorem isLeftRegular_det_left_of_mul_eq_smul {n : Type*} [Fintype n] [DecidableEq n]
+    {A B M : Matrix n n R} {c : R} (hc : IsLeftRegular c) (hM : IsLeftRegular M.det)
+    (h : A * B = c • M) : IsLeftRegular A.det := by
+  have hBA : B.det * A.det = c ^ Fintype.card n * M.det := by
+    rw [mul_comm, ← det_mul, h, det_smul]
+  exact .of_mul (hBA ▸ (hc.pow _).mul hM)
+
+/-- If `A * B = c • M` over a commutative ring with `c` and `det M` left-regular, then `det B`
+is left-regular. -/
+theorem isLeftRegular_det_right_of_mul_eq_smul {n : Type*} [Fintype n] [DecidableEq n]
+    {A B M : Matrix n n R} {c : R} (hc : IsLeftRegular c) (hM : IsLeftRegular M.det)
+    (h : A * B = c • M) : IsLeftRegular B.det := by
+  have hAB : A.det * B.det = c ^ Fintype.card n * M.det := by
+    rw [← det_mul, h, det_smul]
+  exact .of_mul (hAB ▸ (hc.pow _).mul hM)
+
 /-- If `A * B = c • 1` over a commutative ring with `c` left-regular, then `det A` is
 left-regular. -/
 theorem isLeftRegular_det_left_of_mul_eq_smul_one {n : Type*} [Fintype n] [DecidableEq n]
     {A B : Matrix n n R} {c : R} (hc : IsLeftRegular c) (h : A * B = c • 1) :
-    IsLeftRegular A.det := by
-  have hBA : B.det * A.det = c ^ Fintype.card n := by
-    rw [mul_comm, ← det_mul, h, det_smul, det_one, mul_one]
-  exact .of_mul (hBA ▸ hc.pow _)
+    IsLeftRegular A.det :=
+  isLeftRegular_det_left_of_mul_eq_smul hc (by rw [det_one]; exact isRegular_one.left) h
 
 /-- If `A * B = c • 1` over a commutative ring with `c` left-regular, then `det B` is
 left-regular. -/
 theorem isLeftRegular_det_right_of_mul_eq_smul_one {n : Type*} [Fintype n] [DecidableEq n]
     {A B : Matrix n n R} {c : R} (hc : IsLeftRegular c) (h : A * B = c • 1) :
-    IsLeftRegular B.det := by
-  have hAB : A.det * B.det = c ^ Fintype.card n := by
-    rw [← det_mul, h, det_smul, det_one, mul_one]
-  exact .of_mul (hAB ▸ hc.pow _)
+    IsLeftRegular B.det :=
+  isLeftRegular_det_right_of_mul_eq_smul hc (by rw [det_one]; exact isRegular_one.left) h
 
 /-- If `A * B = c • 1` over a commutative ring with `c` left-regular, then `A` is regular. -/
 theorem isRegular_left_of_mul_eq_smul_one {n : Type*} [Fintype n] [DecidableEq n]

@@ -8,9 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.RingTheory.AdicCompletion.Basic
-import Mathlib.Data.Nat.Factors
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.ZMod
+import TauCeti.Data.Nat.Prime.Basic
 import TauCeti.GroupTheory.Torsion.Basic
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.AdicCompletion.Pi
@@ -207,11 +207,7 @@ theorem map_intCast_eq_one_iff_natCast_dvd_sub_one (g : GL n ℤ) (m : ℕ) :
 an integer matrix of finite order congruent to `1` modulo `m` is `1`. -/
 theorem isMulTorsionFree_ker_map_intCast {m : ℕ} (hm : 3 ≤ m) :
     IsMulTorsionFree (map (n := n) (Int.castRingHom (ZMod m))).ker := by
-  obtain ⟨p, k, hp, hk, hpm⟩ : ∃ p k : ℕ, p.Prime ∧ 3 ≤ p ^ k ∧ p ^ k ∣ m := by
-    rcases m.eq_two_pow_or_exists_odd_prime_and_dvd with ⟨k, rfl⟩ | ⟨p, hp, hd, ho⟩
-    · exact ⟨2, k, Nat.prime_two, hm, dvd_rfl⟩
-    · exact ⟨p, 1, hp, by simpa only [pow_one] using hp.odd_iff.mp ho,
-        by simpa only [pow_one] using hd⟩
+  obtain ⟨p, k, hp, hk, hpm⟩ := Nat.exists_prime_pow_dvd_of_three_le hm
   have hpInt : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp
   have hsep : IsHausdorff (Ideal.span {(p : ℤ)}) ℤ :=
     IsHausdorff.of_isDomain _ (Ideal.span_singleton_ne_top hpInt.not_isUnit)
