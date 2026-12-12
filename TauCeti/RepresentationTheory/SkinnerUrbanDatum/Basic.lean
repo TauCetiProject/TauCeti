@@ -71,8 +71,8 @@ injective, and the results below hold for any local `A`. Residual disjointness i
 * `TauCeti.IsSkinnerUrbanDatum.finrank_pos`: the middle rank is positive.
 * `TauCeti.IsSkinnerUrbanDatum.sub_mem_of_algebraMap_eq_trace`: the trace congruence
   `tr σ ≡ χ' + tr ρ + χ` modulo `I`.
-* `TauCeti.IsSkinnerUrbanDatum.exists_algebraMap_eq_trace_asAlgebraHom`: the trace congruence for
-  elements of the group algebra, acting through any monoid homomorphism to `G`.
+* `TauCeti.IsSkinnerUrbanDatum.exists_algebraMap_eq_trace_asAlgebraHom_and_sub_mem`: the trace
+  congruence for elements of the group algebra, acting through any monoid homomorphism to `G`.
 * `TauCeti.IsSkinnerUrbanDatum.algebraMap_intertwiningMap_surjective`: the endomorphisms
   commuting with `ρ` are scalars.
 * `TauCeti.isPolarizedSkinnerUrbanDatum_iff`: compatibility may be tested on any perfect
@@ -226,7 +226,7 @@ theorem sub_mem_of_algebraMap_eq_trace (h : IsSkinnerUrbanDatum c ν χ ρ σ I)
 to `χ'(x) + tr(x | V) + χ(x)` modulo `I`. For `f` the identity this extends the trace congruence of
 the datum from `G` to `A[G]`; for `f` the inclusion of a subgroup `D` it is the congruence on
 `A[D]`. -/
-theorem exists_algebraMap_eq_trace_asAlgebraHom
+theorem exists_algebraMap_eq_trace_asAlgebraHom_and_sub_mem
     (h : IsSkinnerUrbanDatum c ν χ ρ σ I) {K : Type*} [Monoid K] (f : K →* G)
     (x : MonoidAlgebra A K) :
     ∃ t : R, algebraMap R S t = LinearMap.trace S M (Representation.asAlgebraHom (σ.comp f)
@@ -250,7 +250,8 @@ theorem exists_algebraMap_eq_trace_asAlgebraHom
     · rw [MonoidAlgebra.mapRingHom_single, asAlgebraHom_single, map_smul, smul_eq_mul, map_mul,
         ht, MonoidHom.comp_apply, RingHom.comp_apply]
     · convert I.mul_mem_left (algebraMap A R a) htI using 1
-      simp [asAlgebraHom_single, MonoidAlgebra.lift_single]
+      simp only [MonoidAlgebra.lift_single, asAlgebraHom_single, MonoidHom.comp_apply,
+        Units.coeHom_apply, map_smul, smul_eq_mul, map_add, map_mul]
       ring
 
 /-- Every endomorphism of `V` commuting with `ρ` is a scalar, because the reduction of `ρ` is

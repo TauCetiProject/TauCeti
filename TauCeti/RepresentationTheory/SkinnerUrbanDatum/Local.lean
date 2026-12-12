@@ -31,9 +31,9 @@ the minus parts, with the companion character `χ' = ν χ⁻ᶜ` in place of `�
 
 * at the level of traces, the trace congruence `tr σ ≡ χ' + tr ρ + χ` of the lattice datum, in
   its form on the group algebra
-  (`TauCeti.IsSkinnerUrbanDatum.exists_algebraMap_eq_trace_asAlgebraHom`), gives
+  (`TauCeti.IsSkinnerUrbanDatum.exists_algebraMap_eq_trace_asAlgebraHom_and_sub_mem`), gives
   `tr(x | M⁻) ≡ tr(x | V⁻) + χ'(x)` modulo `I`
-  (`TauCeti.IsSkinnerUrbanLocalDatum.exists_algebraMap_eq_trace_quotient`);
+  (`TauCeti.IsSkinnerUrbanLocalDatum.exists_algebraMap_eq_trace_quotient_and_sub_mem`);
 * at the level of characteristic polynomials, wherever the characteristic polynomial of `x` on
   `M` is congruent to `(X - χ'(x)) · Ch(V, x) · (X - χ(x))` modulo `I`, that of `x` on `M⁻` has
   coefficients in `R` and is congruent to `Ch(V⁻, x) · (X - χ'(x))`
@@ -71,10 +71,12 @@ Freeness and finiteness of `V⁺`, `V⁻`, `M⁺` and `M⁻` are typeclass assum
 * `TauCeti.IsSkinnerUrbanLocalDatum.exists_map_eq_charpoly_of`: the plus congruence at an element
   of `D`.
 * `TauCeti.IsSkinnerUrbanLocalDatum.finrank_eq_add_one`: `M⁺` has rank one more than `V⁺`.
-* `TauCeti.IsSkinnerUrbanLocalDatum.exists_algebraMap_eq_trace`: the trace congruence of the plus
-  parts.
-* `TauCeti.IsSkinnerUrbanLocalDatum.exists_algebraMap_eq_trace_quotient`: the trace congruence of
-  the minus parts.
+* `TauCeti.IsSkinnerUrbanLocalDatum.exists_monic_map_eq_charpoly`: the plus congruence with a
+  monic lift of `Ch(M⁺, x)` to `R`.
+* `TauCeti.IsSkinnerUrbanLocalDatum.exists_algebraMap_eq_trace_and_sub_mem`: the trace congruence
+  of the plus parts.
+* `TauCeti.IsSkinnerUrbanLocalDatum.exists_algebraMap_eq_trace_quotient_and_sub_mem`: the trace
+  congruence of the minus parts.
 * `TauCeti.IsSkinnerUrbanLocalDatum.exists_map_eq_charpoly_quotient`: the congruence of
   characteristic polynomials of the minus parts.
 
@@ -133,6 +135,44 @@ theorem exists_map_eq_charpoly_of (hl : IsSkinnerUrbanLocalDatum χ I Vp Mp) (d 
         ((Vp.toRepresentation d).charpoly * (X - C (χ d : A))).map (algebraMap A (R ⧸ I)) := by
   simpa [MonoidAlgebra.lift_single] using hl.exists_map_eq_charpoly (MonoidAlgebra.of A D d)
 
+/-- **The plus congruence with a monic lift**: the polynomial over `R` lifting `Ch(M⁺, x)` is monic,
+since `R → S` is injective. -/
+theorem exists_monic_map_eq_charpoly (hl : IsSkinnerUrbanLocalDatum χ I Vp Mp)
+    (hRS : Function.Injective (algebraMap R S)) (x : MonoidAlgebra A D) :
+    ∃ P : R[X], P.Monic ∧ P.map (algebraMap R S) = (Mp.toRepresentation.asAlgebraHom
+        (MonoidAlgebra.mapRingHom D ((algebraMap R S).comp (algebraMap A R)) x)).charpoly ∧
+      P.map (Ideal.Quotient.mk I) = ((Vp.toRepresentation.asAlgebraHom x).charpoly *
+        (X - C (MonoidAlgebra.lift A A D ((Units.coeHom A).comp (χ.comp D.subtype)) x))).map
+          (algebraMap A (R ⧸ I)) :=
+  let ⟨P, hPS, hPI⟩ := hl.exists_map_eq_charpoly x
+  ⟨P, monic_of_injective hRS (hPS ▸ LinearMap.charpoly_monic _), hPS, hPI⟩
+
+/-- The right-hand side `Ch(V⁺, x) · (X - χ(x))` of the plus congruence is monic. -/
+private theorem monic_charpoly_mul_X_sub_C {W : Type*} [AddCommGroup W] [Module A W]
+    [Module.Free A W] [Module.Finite A W] (f : W →ₗ[A] W) (a : A) :
+    (f.charpoly * (X - C a)).Monic :=
+  (LinearMap.charpoly_monic f).mul (monic_X_sub_C a)
+
+/-- Monic polynomials over `R` and over `A` that agree modulo the proper ideal `I` have the same
+degree. -/
+private theorem natDegree_eq_of_map_eq (hI : I ≠ ⊤) {P : R[X]} {Q : A[X]} (hP : P.Monic)
+    (hQ : Q.Monic) (h : P.map (Ideal.Quotient.mk I) = Q.map (algebraMap A (R ⧸ I))) :
+    P.natDegree = Q.natDegree := by
+  have : Nontrivial (R ⧸ I) := Ideal.Quotient.nontrivial_iff.2 hI
+  rw [← hP.natDegree_map (Ideal.Quotient.mk I), h, hQ.natDegree_map]
+
+/-- Monic polynomials over `R` and over `A` that agree modulo `I` have next-to-leading coefficients
+congruent modulo `I`. -/
+private theorem nextCoeff_sub_mem_of_map_eq {P : R[X]} {Q : A[X]} (hP : P.Monic) (hQ : Q.Monic)
+    (h : P.map (Ideal.Quotient.mk I) = Q.map (algebraMap A (R ⧸ I))) :
+    P.nextCoeff - algebraMap A R Q.nextCoeff ∈ I := by
+  rcases eq_or_ne I ⊤ with rfl | hI
+  · exact Submodule.mem_top
+  have : Nontrivial (R ⧸ I) := Ideal.Quotient.nontrivial_iff.2 hI
+  rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero, Ideal.Quotient.mk_algebraMap,
+    ← nextCoeff_map_eq_of_isUnit_leadingCoeff _ (hP.leadingCoeff ▸ isUnit_one), h,
+    nextCoeff_map_eq_of_isUnit_leadingCoeff _ (hQ.leadingCoeff ▸ isUnit_one)]
+
 /-- **The rank of `M⁺` is one more than that of `V⁺`.** The monic polynomials `Ch(M⁺, x)` and
 `Ch(V⁺, x) · (X - χ(x))` are congruent modulo the proper ideal `I`, so they have the same degree. -/
 theorem finrank_eq_add_one (hl : IsSkinnerUrbanLocalDatum χ I Vp Mp)
@@ -142,42 +182,28 @@ theorem finrank_eq_add_one (hl : IsSkinnerUrbanLocalDatum χ I Vp Mp)
   have : Nontrivial A := (algebraMap A (R ⧸ I)).domain_nontrivial
   have : Nontrivial R := (Ideal.Quotient.mk I).domain_nontrivial
   have : Nontrivial S := hRS.nontrivial
-  obtain ⟨P, hPS, hPI⟩ := hl.exists_map_eq_charpoly 0
-  have hP := monic_of_injective hRS (hPS ▸ LinearMap.charpoly_monic _)
-  have hQ := (LinearMap.charpoly_monic (Vp.toRepresentation.asAlgebraHom 0)).mul
-    (monic_X_sub_C (MonoidAlgebra.lift A A D ((Units.coeHom A).comp (χ.comp D.subtype)) 0))
-  have hdeg := congrArg natDegree hPI
-  rw [hP.natDegree_map, hQ.natDegree_map,
-    (LinearMap.charpoly_monic _).natDegree_mul (monic_X_sub_C _), natDegree_X_sub_C,
-    LinearMap.charpoly_natDegree] at hdeg
-  rw [← hdeg, ← LinearMap.charpoly_natDegree, ← hPS, natDegree_map_eq_of_injective hRS]
+  obtain ⟨P, hP, hPS, hPI⟩ := hl.exists_monic_map_eq_charpoly hRS 0
+  have hdeg := natDegree_eq_of_map_eq hI hP (monic_charpoly_mul_X_sub_C _ _) hPI
+  have hPdeg := congrArg natDegree hPS
+  simp only [natDegree_map_eq_of_injective hRS, LinearMap.charpoly_natDegree] at hPdeg
+  simpa only [hPdeg, (LinearMap.charpoly_monic _).natDegree_mul (monic_X_sub_C _),
+    natDegree_X_sub_C, LinearMap.charpoly_natDegree] using hdeg
 
 /-- **The trace congruence of the plus parts**: the trace of `x ∈ A[D]` on `M⁺` lies in `R` and is
 congruent to `tr(x | V⁺) + χ(x)` modulo `I`. -/
-theorem exists_algebraMap_eq_trace (hl : IsSkinnerUrbanLocalDatum χ I Vp Mp)
+theorem exists_algebraMap_eq_trace_and_sub_mem (hl : IsSkinnerUrbanLocalDatum χ I Vp Mp)
     (hRS : Function.Injective (algebraMap R S)) (x : MonoidAlgebra A D) :
     ∃ t : R, algebraMap R S t = LinearMap.trace S Mp.toSubmodule (Mp.toRepresentation.asAlgebraHom
         (MonoidAlgebra.mapRingHom D ((algebraMap R S).comp (algebraMap A R)) x)) ∧
       t - algebraMap A R (LinearMap.trace A Vp.toSubmodule (Vp.toRepresentation.asAlgebraHom x) +
         MonoidAlgebra.lift A A D ((Units.coeHom A).comp (χ.comp D.subtype)) x) ∈ I := by
-  obtain ⟨P, hPS, hPI⟩ := hl.exists_map_eq_charpoly x
+  obtain ⟨P, hP, hPS, hPI⟩ := hl.exists_monic_map_eq_charpoly hRS x
   refine ⟨-P.nextCoeff, ?_, ?_⟩
   · rw [LinearMap.trace_eq_neg_charpoly_nextCoeff, ← hPS, nextCoeff_map hRS, map_neg]
-  rcases eq_or_ne I ⊤ with rfl | hI
-  · exact Submodule.mem_top
-  have : Nontrivial (R ⧸ I) := Ideal.Quotient.nontrivial_iff.2 hI
-  have : Nontrivial A := (algebraMap A (R ⧸ I)).domain_nontrivial
-  have hP := monic_of_injective hRS (hPS ▸ LinearMap.charpoly_monic _)
-  have hQ := (LinearMap.charpoly_monic (Vp.toRepresentation.asAlgebraHom x)).mul
-    (monic_X_sub_C (MonoidAlgebra.lift A A D ((Units.coeHom A).comp (χ.comp D.subtype)) x))
-  have hnext := congrArg nextCoeff hPI
-  rw [nextCoeff_map_eq_of_isUnit_leadingCoeff _ (hP.leadingCoeff ▸ isUnit_one),
-    nextCoeff_map_eq_of_isUnit_leadingCoeff _ (hQ.leadingCoeff ▸ isUnit_one),
-    (LinearMap.charpoly_monic _).nextCoeff_mul (monic_X_sub_C _), nextCoeff_X_sub_C,
-    ← neg_neg (LinearMap.charpoly _).nextCoeff,
-    ← LinearMap.trace_eq_neg_charpoly_nextCoeff] at hnext
-  rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_neg, hnext, Ideal.Quotient.mk_algebraMap]
-  simp only [map_add, map_neg]
+  convert I.neg_mem (nextCoeff_sub_mem_of_map_eq hP (monic_charpoly_mul_X_sub_C _ _) hPI) using 1
+  simp only [LinearMap.trace_eq_neg_charpoly_nextCoeff,
+    (LinearMap.charpoly_monic _).nextCoeff_mul (monic_X_sub_C _), nextCoeff_X_sub_C, map_add,
+    map_neg]
   ring
 
 section Minus
@@ -205,24 +231,20 @@ theorem exists_map_eq_charpoly_quotient (hl : IsSkinnerUrbanLocalDatum χ I Vp M
         (X - C (MonoidAlgebra.lift A A D ((Units.coeHom A).comp (ψ.comp D.subtype)) x))).map
           (algebraMap A (R ⧸ I)) := by
   obtain ⟨P, hPS, hPI⟩ := hx
-  obtain ⟨Pp, hPpS, hPpI⟩ := hl.exists_map_eq_charpoly x
-  have hPp := monic_of_injective hRS (hPpS ▸ LinearMap.charpoly_monic _)
+  obtain ⟨Pp, hPp, hPpS, hPpI⟩ := hl.exists_monic_map_eq_charpoly hRS x
   -- `Ch(M⁺, x)` divides `Ch(M, x)` in `S[X]`, hence its lift `Pp` divides `P` in `R[X]`.
   obtain ⟨Q, rfl⟩ : Pp ∣ P := by
     refine (map_dvd_map _ hRS hPp).1 ⟨(Mp.quotient.asAlgebraHom
       (MonoidAlgebra.mapRingHom D ((algebraMap R S).comp (algebraMap A R)) x)).charpoly, ?_⟩
     rw [hPS, hPpS, Mp.charpoly_asAlgebraHom_eq_mul_quotient]
   refine ⟨Q, ?_, ?_⟩
-  · refine (LinearMap.charpoly_monic (Mp.toRepresentation.asAlgebraHom
-      (MonoidAlgebra.mapRingHom D ((algebraMap R S).comp (algebraMap A R)) x))).isRegular.left ?_
+  · refine (hPp.map (algebraMap R S)).isRegular.left ?_
     dsimp only
-    rw [← hPpS, ← Polynomial.map_mul, hPS, Mp.charpoly_asAlgebraHom_eq_mul_quotient, hPpS]
-  · -- Cancel the monic polynomial `Ch(V⁺, x) · (X - χ(x))` in `(R ⧸ I)[X]`.
-    have hQ := (LinearMap.charpoly_monic (Vp.toRepresentation.asAlgebraHom x)).mul
-      (monic_X_sub_C (MonoidAlgebra.lift A A D ((Units.coeHom A).comp (χ.comp D.subtype)) x))
-    refine (hQ.map (algebraMap A (R ⧸ I))).isRegular.left ?_
+    rw [← Polynomial.map_mul, hPS, Mp.charpoly_asAlgebraHom_eq_mul_quotient, hPpS]
+  · -- Cancel the monic polynomial `Pp ≡ Ch(V⁺, x) · (X - χ(x))` in `(R ⧸ I)[X]`.
+    refine (hPp.map (Ideal.Quotient.mk I)).isRegular.left ?_
     dsimp only
-    rw [← hPpI, ← Polynomial.map_mul, hPI, Vp.charpoly_asAlgebraHom_eq_mul_quotient, hPpI,
+    rw [← Polynomial.map_mul, hPI, Vp.charpoly_asAlgebraHom_eq_mul_quotient, hPpI,
       ← Polynomial.map_mul]
     congr 1
     ring
@@ -250,7 +272,7 @@ variable {H : Type*} [Group H] {G : Subgroup H} [G.Normal] {D : Subgroup G}
 /-- **The trace congruence of the minus parts.** For a lattice datum with local data at `D`, the
 trace of `x ∈ A[D]` on `M⁻ = M ⧸ M⁺` lies in `R` and is congruent to `tr(x | V⁻) + χ'(x)` modulo
 `I`, where `V⁻ = V ⧸ V⁺` and `χ' = ν χ⁻ᶜ` is the companion character. -/
-theorem IsSkinnerUrbanLocalDatum.exists_algebraMap_eq_trace_quotient
+theorem IsSkinnerUrbanLocalDatum.exists_algebraMap_eq_trace_quotient_and_sub_mem
     (h : IsSkinnerUrbanDatum c ν χ ρ σ I) (hl : IsSkinnerUrbanLocalDatum χ I Vp Mp)
     (x : MonoidAlgebra A D) :
     ∃ t : R, algebraMap R S t = LinearMap.trace S (M ⧸ Mp.toSubmodule) (Mp.quotient.asAlgebraHom
@@ -259,10 +281,9 @@ theorem IsSkinnerUrbanLocalDatum.exists_algebraMap_eq_trace_quotient
         MonoidAlgebra.lift A A D
           ((Units.coeHom A).comp ((companionCharacter c ν χ).comp D.subtype)) x) ∈ I := by
   obtain ⟨e⟩ := h.nonempty_linearEquiv
-  have := Module.Free.of_equiv e.symm
   have := Module.Finite.equiv e.symm
-  obtain ⟨t, ht, htI⟩ := h.exists_algebraMap_eq_trace_asAlgebraHom D.subtype x
-  obtain ⟨u, hu, huI⟩ := hl.exists_algebraMap_eq_trace h.algebraMap_injective x
+  obtain ⟨t, ht, htI⟩ := h.exists_algebraMap_eq_trace_asAlgebraHom_and_sub_mem D.subtype x
+  obtain ⟨u, hu, huI⟩ := hl.exists_algebraMap_eq_trace_and_sub_mem h.algebraMap_injective x
   refine ⟨t - u, ?_, ?_⟩
   · rw [map_sub, ht, hu, Mp.trace_asAlgebraHom_eq_add_quotient, add_sub_cancel_left]
   · convert I.sub_mem htI huI using 1

@@ -13,7 +13,7 @@ import TauCeti.LinearAlgebra.Charpoly.Comp
 import TauCeti.LinearAlgebra.Charpoly.Dual
 import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Charpoly.Quotient
-import TauCeti.LinearAlgebra.Charpoly.Trace
+import TauCeti.LinearAlgebra.Trace.Exact
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Subrepresentation
 
@@ -53,6 +53,8 @@ eigenvalues of arithmetic and geometric Frobenius.
   invariant submodule and its quotient.
 * `Representation.IntertwiningMap.charpoly_apply_eq_mul_of_exact`: multiplicativity along a short
   exact sequence of representations.
+* `Subrepresentation.asAlgebraHom_quotient_mk`: `x ∈ R[G]` acts on the quotient by a
+  subrepresentation through its action on the representation.
 * `Subrepresentation.charpoly_asAlgebraHom_eq_mul_quotient` and
   `Subrepresentation.trace_asAlgebraHom_eq_add_quotient`: an element `x ∈ R[G]` acts on a
   representation with the product of the characteristic polynomials, and the sum of the traces, of
@@ -241,10 +243,36 @@ end Representation
 
 namespace Subrepresentation
 
-variable {R G V : Type*} [CommRing R] [Monoid G] [AddCommGroup V] [Module R V] [Module.Free R V]
-  [Module.Finite R V] {ρ : Representation R G V} (ρ' : Subrepresentation ρ)
-  [Module.Free R ρ'.toSubmodule] [Module.Finite R ρ'.toSubmodule]
-  [Module.Free R (V ⧸ ρ'.toSubmodule)]
+section Quotient
+
+variable {R G V : Type*} [CommRing R] [Monoid G] [AddCommGroup V] [Module R V]
+  {ρ : Representation R G V} (ρ' : Subrepresentation ρ)
+
+/-- **The group-algebra action on the quotient by a subrepresentation** is induced by the action on
+the representation: `x ∈ R[G]` sends the class of `v` to the class of `x · v`. -/
+@[simp]
+theorem asAlgebraHom_quotient_mk (x : MonoidAlgebra R G) (v : V) :
+    ρ'.quotient.asAlgebraHom x (Submodule.Quotient.mk v) =
+      Submodule.Quotient.mk (ρ.asAlgebraHom x v) :=
+  ρ.asAlgebraHom_quotient_mk _ _ x v
+
+/-- **The trace on a subrepresentation and its quotient.** If a subrepresentation and its quotient
+are free and the representation is finite, the trace of the action of `x ∈ R[G]` is the sum of the
+traces of its actions on the subrepresentation and on the quotient. -/
+theorem trace_asAlgebraHom_eq_add_quotient [Module.Finite R V] [Module.Free R ρ'.toSubmodule]
+    [Module.Free R (V ⧸ ρ'.toSubmodule)] (x : MonoidAlgebra R G) :
+    LinearMap.trace R V (ρ.asAlgebraHom x) =
+      LinearMap.trace R _ (ρ'.toRepresentation.asAlgebraHom x) +
+        LinearMap.trace R _ (ρ'.quotient.asAlgebraHom x) := by
+  refine LinearMap.trace_eq_add_of_exact (Submodule.injective_subtype _)
+    (Submodule.mkQ_surjective _) (LinearMap.exact_subtype_mkQ _) ?_ ?_
+  · ext v
+    exact (ρ'.coe_toRepresentation_asAlgebraHom_apply x v).symm
+  · ext v
+    exact (ρ'.asAlgebraHom_quotient_mk x v).symm
+
+variable [Module.Free R V] [Module.Finite R V] [Module.Free R ρ'.toSubmodule]
+  [Module.Finite R ρ'.toSubmodule] [Module.Free R (V ⧸ ρ'.toSubmodule)]
 
 /-- **The characteristic polynomial on a subrepresentation and its quotient.** If a
 subrepresentation and its quotient are free, an element `x ∈ R[G]` acts on the representation with
@@ -258,17 +286,8 @@ theorem charpoly_asAlgebraHom_eq_mul_quotient (x : MonoidAlgebra R G) :
   · ext v
     exact (ρ'.coe_toRepresentation_asAlgebraHom_apply x v).symm
   · ext v
-    unfold Subrepresentation.quotient
-    exact (Representation.asAlgebraHom_quotient_mk ρ _ _ x v).symm
+    exact (ρ'.asAlgebraHom_quotient_mk x v).symm
 
-/-- **The trace on a subrepresentation and its quotient.** If a subrepresentation and its quotient
-are free, the trace of the action of `x ∈ R[G]` is the sum of the traces of its actions on the
-subrepresentation and on the quotient. -/
-theorem trace_asAlgebraHom_eq_add_quotient (x : MonoidAlgebra R G) :
-    LinearMap.trace R V (ρ.asAlgebraHom x) =
-      LinearMap.trace R _ (ρ'.toRepresentation.asAlgebraHom x) +
-        LinearMap.trace R _ (ρ'.quotient.asAlgebraHom x) := by
-  simp only [LinearMap.trace_eq_neg_charpoly_nextCoeff, ρ'.charpoly_asAlgebraHom_eq_mul_quotient,
-    (LinearMap.charpoly_monic _).nextCoeff_mul (LinearMap.charpoly_monic _), neg_add]
+end Quotient
 
 end Subrepresentation
