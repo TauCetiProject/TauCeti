@@ -121,17 +121,11 @@ private theorem conj_fourier_mul_principalAction_boost (τ : ℂ) (e : Fin 2) (n
   have hz : ‖(AddCircle.fourier 1 θ : ℂ)‖ = 1 := norm_fourier_apply 1 θ
   have hz0 : (AddCircle.fourier 1 θ : ℂ) ≠ 0 :=
     norm_ne_zero_iff.1 (by rw [hz]; exact one_ne_zero)
-  have hzc := TauCeti.RCLike.mul_conj_eq_one_iff.2 hz
-  have hdisk : diskAct (boost t) (AddCircle.fourier 1 θ) = AddCircle.fourier 1 θ *
-      (conj (circleDenominator (boost t) (AddCircle.fourier 1 θ)) /
-        circleDenominator (boost t) (AddCircle.fourier 1 θ)) := by
-    rw [diskAct_def, ← mul_div_assoc]
-    congr 1
-    simp only [circleDenominator_def, entryA_boost, entryB_boost, conj_ofReal, map_add, map_mul]
-    linear_combination (-(Real.sinh (t / 2) : ℂ)) * hzc
-  rw [principalAction_def, fourier_apply_eq_fourier_one_zpow n, fourier_circleAct, hdisk,
-    mul_zpow, ← AddCircle.fourier_neg, fourier_apply_eq_fourier_one_zpow (-n'),
-    fourier_apply_eq_fourier_one_zpow (-(n' - n)), show -(n' - n) = -n' + n by ring,
+  have hpow (k : ℤ) (x : 𝕋) : AddCircle.fourier k x = AddCircle.fourier 1 x ^ k := by
+    rw [fourier_apply_eq_coe_toCircle_zpow, ← AddCircle.fourier_one]
+  rw [principalAction_def, hpow n, fourier_circleAct, diskAct_eq_mul_conj_div (boost t) hz,
+    mul_zpow, ← AddCircle.fourier_neg, hpow (-n'), hpow (-(n' - n)),
+    show -(n' - n) = -n' + n by ring,
     zpow_add₀ hz0, mul_comm (conj _ ^ _), ← principalMultiplier_mul_zpow τ e (boost t) θ n hu]
   ring
 

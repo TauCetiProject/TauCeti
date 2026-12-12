@@ -131,14 +131,20 @@ theorem diskAct_def (g : SU11) (z : ℂ) :
 theorem diskAct_one (z : ℂ) : diskAct 1 z = z := by
   simp [diskAct_def]
 
+/-- On the unit circle the fractional linear map is `z` times the quotient of the conjugate
+denominator by the denominator: `diskAct g z = z * (conj d / d)` with
+`d = circleDenominator g z`. -/
+theorem diskAct_eq_mul_conj_div (g : SU11) {z : ℂ} (hz : ‖z‖ = 1) :
+    diskAct g z = z * (conj (circleDenominator g z) / circleDenominator g z) := by
+  have hzz : z * conj z = 1 := TauCeti.RCLike.mul_conj_eq_one_iff.2 hz
+  rw [diskAct_def, ← mul_div_assoc]
+  congr 1
+  simp only [circleDenominator_def, map_add, map_mul, conj_conj]
+  linear_combination (-conj (entryB g)) * hzz
+
 /-- The fractional linear map of `g` maps the unit circle to itself. -/
 theorem norm_diskAct (g : SU11) {z : ℂ} (hz : ‖z‖ = 1) : ‖diskAct g z‖ = 1 := by
-  have hzz : z * conj z = 1 := TauCeti.RCLike.mul_conj_eq_one_iff.2 hz
-  -- On the unit circle the numerator is `z` times the conjugate of the denominator.
-  have hnum : entryA g * z + conj (entryB g) = z * conj (circleDenominator g z) := by
-    simp only [circleDenominator_def, map_add, map_mul, conj_conj]
-    linear_combination (-conj (entryB g)) * hzz
-  rw [diskAct_def, hnum, norm_div, norm_mul, hz, one_mul, Complex.norm_conj,
+  rw [diskAct_eq_mul_conj_div g hz, norm_mul, hz, one_mul, norm_div, Complex.norm_conj,
     div_self (norm_ne_zero_iff.2 (circleDenominator_ne_zero g hz.le))]
 
 /-- The fractional linear image of the circle point `e^{iθ}` has norm one. -/
