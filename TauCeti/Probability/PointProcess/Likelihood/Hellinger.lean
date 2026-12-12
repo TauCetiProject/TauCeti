@@ -7,6 +7,7 @@ module
 
 public import TauCeti.InformationTheory.Hellinger.Basic
 public import TauCeti.Probability.PointProcess.Finite.Poisson.Density
+import TauCeti.Data.ENNReal.Sqrt
 
 /-!
 # The Hellinger affinity of two Poisson laws on a window
@@ -15,8 +16,9 @@ For intensity functions `ρ₀, ρ₁ : S → ℝ≥0` against a reference measu
 a window `W` with intensities `ρ₀ · μ` and `ρ₁ · μ` have the Hellinger affinity
 `exp (-½ ∫_W (√ρ₁ - √ρ₀)² dμ)`, provided `μ(W) < ∞`, `μ` has no atoms in `W`, and both `ρ₀` and
 `ρ₁` have finite integral over `W`. The identity `∫ √(f₀ f₁) dπ = exp (-½ ∫_W (√ρ₁ - √ρ₀)² dμ)`
-in `ℝ≥0∞` for the Poisson densities `fᵢ` needs only `ρ₀` to have finite integral over `W`. The
-affinity is therefore `1` exactly when `ρ₀ = ρ₁` almost everywhere on `W`, and it decays with the
+in `ℝ≥0∞` for the Poisson densities `fᵢ` needs only `ρ₀` to have finite integral over `W` and
+does not require `W` to be measurable. The affinity is therefore `1` exactly when `ρ₀ = ρ₁`
+almost everywhere on `W`, and it decays with the
 `L²(μ|W)` distance of the square roots of the intensities. It is the quantity behind the
 large-deviation bounds for Poisson likelihoods, and on pieces of finite mass it drives the
 equivalence-or-singularity dichotomy for Poisson laws of infinite mass.
@@ -62,13 +64,7 @@ private theorem lintegral_sq_sub_sqrt_add_two_mul (hρ₀ : Measurable ρ₀) (h
       (∫⁻ u in W, ρ₀ u ∂μ) + ∫⁻ u in W, ρ₁ u ∂μ := by
   rw [← lintegral_const_mul _ (by fun_prop), ← lintegral_add_right _ (by fun_prop),
     ← lintegral_add_left (by fun_prop)]
-  refine lintegral_congr fun u ↦ ?_
-  rw [ENNReal.ofReal_eq_coe_nnreal (sq_nonneg _)]
-  norm_cast
-  ext
-  push_cast
-  rw [Real.sqrt_mul (ρ₀ u).coe_nonneg]
-  nlinarith [Real.sq_sqrt (ρ₀ u).coe_nonneg, Real.sq_sqrt (ρ₁ u).coe_nonneg]
+  exact lintegral_congr fun u ↦ ENNReal.ofReal_sq_sqrt_sub_sqrt_add_two_mul_sqrt (ρ₀ u) (ρ₁ u)
 
 /-- The geometric mean of two Poisson densities is `exp (-½ ∫_W (√ρ₁ - √ρ₀)² dμ)` times the
 Poisson density of the geometric mean `√(ρ₀ ρ₁)` of the intensities. -/
@@ -104,12 +100,12 @@ private theorem poissonConfigDensity_mul_eq_sq (hρ₀ : Measurable ρ₀) (hρ�
     _ = _ := by rw [← hexp']; ring
 
 /-- **The Hellinger affinity of two Poisson laws.** For a reference measure `μ` with
-`μ(W) < ∞` and no atoms in the measurable window `W`, and measurable intensity functions
+`μ(W) < ∞` and no atoms in the window `W`, and measurable intensity functions
 `ρ₀, ρ₁` with `∫_W ρ₀ dμ < ∞`, the Poisson densities `fᵢ = poissonConfigDensity μ W ρᵢ` against
 the Poisson reference law `π = poissonConfigLaw μ W` satisfy
 `∫ √(f₀ f₁) dπ = exp (-½ ∫_W (√ρ₁ - √ρ₀)² dμ)`. When `∫_W ρ₁ dμ = ∞` both sides are `0`. -/
 theorem lintegral_sqrt_poissonConfigDensity_mul [MeasurableEq S]
-    [NullSingletonClass (μ.restrict W)] (hWm : MeasurableSet W) (hW : μ W ≠ ∞)
+    [NullSingletonClass (μ.restrict W)] (hW : μ W ≠ ∞)
     (hρ₀ : Measurable ρ₀) (hρ₁ : Measurable ρ₁) (hρ₀W : ∫⁻ u in W, ρ₀ u ∂μ ≠ ∞) :
     ∫⁻ x, (poissonConfigDensity μ W ρ₀ x * poissonConfigDensity μ W ρ₁ x) ^ (1 / 2 : ℝ)
         ∂poissonConfigLaw μ W =
@@ -129,23 +125,15 @@ theorem lintegral_sqrt_poissonConfigDensity_mul [MeasurableEq S]
   rcases eq_or_ne D ∞ with hD | hD
   · simp [hD, ENNReal.mul_top]
   -- Otherwise `∫_W g dμ ≤ 2 ∫_W ρ₀ dμ + D < ∞`, and the density of `g` integrates to `1`.
-  have hgW : (μ.withDensity fun u ↦ (g u : ℝ≥0∞)) W ≠ ∞ := by
+  have hgW : ∫⁻ u in W, (g u : ℝ≥0∞) ∂μ ≠ ∞ := by
     have hle : ∫⁻ u in W, (g u : ℝ≥0∞) ∂μ ≤ 2 * ∫⁻ u in W, ρ₀ u ∂μ + D := by
       rw [← lintegral_const_mul _ (by fun_prop), ← lintegral_add_left (by fun_prop)]
-      refine lintegral_mono fun u ↦ ?_
-      -- Pointwise, `√(ρ₀ ρ₁) ≤ 2 ρ₀ + (√ρ₁ - √ρ₀)²`.
-      rw [ENNReal.ofReal_eq_coe_nnreal (sq_nonneg _)]
-      norm_cast
-      rw [ENNReal.coe_le_coe, ← NNReal.coe_le_coe]
-      push_cast [g]
-      rw [Real.sqrt_mul (ρ₀ u).coe_nonneg]
-      nlinarith [Real.sq_sqrt (ρ₀ u).coe_nonneg, sq_nonneg (2 * √(ρ₀ u : ℝ) - √(ρ₁ u : ℝ))]
-    rw [withDensity_apply _ hWm]
+      exact lintegral_mono fun u ↦ by
+        simpa only [add_comm] using
+          ENNReal.coe_sqrt_mul_le_ofReal_sq_sqrt_sub_sqrt_add (ρ₀ u) (ρ₁ u)
     exact ne_top_of_le_ne_top (ENNReal.add_ne_top.2
       ⟨ENNReal.mul_ne_top ENNReal.ofNat_ne_top hρ₀W, hD⟩) hle
-  have := isProbabilityMeasure_poissonConfigLaw _ hgW
-  rw [← setLIntegral_univ, ← withDensity_apply _ MeasurableSet.univ,
-    ← poissonConfigLaw_withDensity_eq μ hWm hW hg, measure_univ, mul_one]
+  rw [lintegral_poissonConfigDensity_eq_one μ hW hg hgW, mul_one]
 
 /-- **The Hellinger affinity of two Poisson laws**, for `TauCeti.hellingerAffinity`. For a
 reference measure `μ` with `μ(W) < ∞` and no atoms in the measurable window `W`, and measurable
@@ -175,7 +163,7 @@ theorem hellingerAffinity_poissonConfigLaw [MeasurableEq S]
       ENNReal.ofReal_toReal (by finiteness)]
   simp_rw [hcongr]
   -- The real integral of `(√ρ₁ - √ρ₀)²` is the real part of its lower integral, which is finite.
-  rw [lintegral_sqrt_poissonConfigDensity_mul hWm hW hρ₀ hρ₁ hρ₀W,
+  rw [lintegral_sqrt_poissonConfigDensity_mul hW hρ₀ hρ₁ hρ₀W,
     integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ sq_nonneg _) (by fun_prop)]
   set D := ∫⁻ u in W, ENNReal.ofReal ((√(ρ₁ u : ℝ) - √(ρ₀ u : ℝ)) ^ 2) ∂μ
   -- `D ≤ ∫_W ρ₀ dμ + ∫_W ρ₁ dμ < ∞` by the integrated identity.
