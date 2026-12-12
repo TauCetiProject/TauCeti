@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
 public import TauCeti.AlgebraicGeometry.Scheme.Regular
 import TauCeti.Algebra.Ring.Hom
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -107,8 +108,8 @@ private theorem exists_SpecMap_comp_eq (f : X ⤏ Y) {R : CommRingCat.{u}}
   -- A morphism `Spec K(X) ⟶ Y` into an affine scheme is `Spec` of its map on global sections.
   have key : Spec.map (ΓSpecIso X.functionField).hom ≫ Spec.map f.fromFunctionField.appTop ≫
       Y.isoSpec.inv = f.fromFunctionField := by
-    rw [isoSpec_inv_naturality, isoSpec_Spec_inv, ← Category.assoc, ← Spec.map_comp,
-      Iso.inv_hom_id, Spec.map_id, Category.id_comp]
+    rw [SpecMap_ΓSpecIso_hom]
+    exact toSpecΓ_SpecMap_appTop_isoSpec_inv f.fromFunctionField
   refine ⟨ψ, ?_⟩
   conv_rhs => rw [← key]
   rw [← Spec.map_comp_assoc, ← Spec.map_comp_assoc, hψ]

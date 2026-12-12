@@ -38,6 +38,9 @@ field. The common definition and facts in this file are independent of either th
 * `TauCeti.AlgebraicGeometry.CodimensionOnePoint.finite_setOfPred_notMem`: a nonempty open of an
   irreducible scheme with Noetherian underlying space misses only finitely many codimension-one
   points.
+* `TauCeti.AlgebraicGeometry.CodimensionOnePoint.exists_mem_finite_notMem`: every point of a
+  locally Noetherian irreducible scheme has an open neighbourhood containing only finitely many
+  codimension-one points outside a given nonempty open.
 * `TauCeti.AlgebraicGeometry.CodimensionOnePoint.exists_mem_forall_notMem_specializes`: every point
   of a locally Noetherian irreducible scheme has an open neighbourhood whose codimension-one points
   outside a given nonempty open are all generizations of the point.
@@ -167,13 +170,13 @@ def isoCongr {X Y : Scheme.{u}} (e : X ≅ Y) : CodimensionOnePoint X ≃ Codime
     (y : CodimensionOnePoint Y) : ((isoCongr e).symm y : X) = e.inv y := by
   exact coe_mapOfIsOpenImmersion e.inv y
 
-/-- Every point `x` of a locally Noetherian irreducible scheme has an open neighbourhood whose
-codimension-one points outside a nonempty open `U` are all generizations of `x`: an affine
-neighbourhood of `x` contains only finitely many codimension-one points outside `U`, and the
-closures of those not specializing to `x` can be removed. -/
-theorem exists_mem_forall_notMem_specializes {X : Scheme.{u}} [IrreducibleSpace X]
-    [IsLocallyNoetherian X] (U : X.Opens) [Nonempty U] (x : X) : ∃ W : X.Opens, x ∈ W ∧
-      ∀ y : CodimensionOnePoint X, (y : X) ∈ W → (y : X) ∉ U → (y : X) ⤳ x := by
+/-- Every point `x` of a locally Noetherian irreducible scheme has an open neighbourhood containing
+only finitely many codimension-one points outside a nonempty open `U`: an affine neighbourhood of
+`x` has Noetherian underlying space, so `CodimensionOnePoint.finite_setOfPred_notMem` applies to
+it. -/
+theorem exists_mem_finite_notMem {X : Scheme.{u}} [IrreducibleSpace X] [IsLocallyNoetherian X]
+    (U : X.Opens) [Nonempty U] (x : X) :
+    ∃ V : X.Opens, x ∈ V ∧ {y : CodimensionOnePoint X | (y : X) ∈ V ∧ (y : X) ∉ U}.Finite := by
   obtain ⟨_, ⟨V : X.Opens, hV, rfl⟩, hxV, -⟩ :=
     X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ x) isOpen_univ
   have : IsNoetherianRing Γ(X, V) := IsLocallyNoetherian.component_noetherian ⟨V, hV⟩
@@ -184,18 +187,31 @@ theorem exists_mem_forall_notMem_specializes {X : Scheme.{u}} [IrreducibleSpace 
     obtain ⟨y, hyU, hyV⟩ := nonempty_preirreducible_inter U.isOpen V.isOpen
       (Set.nonempty_coe_sort.mp ‹_›) ⟨x, hxV⟩
     exact ⟨⟨⟨y, hyV⟩, hyU⟩⟩
+  refine ⟨V, hxV, ((finite_setOfPred_notMem (V.ι ⁻¹ᵁ U)).image
+    (mapOfIsOpenImmersion V.ι)).subset fun y ⟨hyV, hyU⟩ ↦ ?_⟩
+  obtain ⟨z, hz⟩ := (mem_range_mapOfIsOpenImmersion V.ι).mpr (by rwa [Scheme.Opens.range_ι])
+  exact ⟨z, fun hzU ↦ hyU (hz ▸ hzU), hz⟩
+
+/-- Every point `x` of a locally Noetherian irreducible scheme has an open neighbourhood whose
+codimension-one points outside a nonempty open `U` are all generizations of `x`: a neighbourhood
+of `x` contains only finitely many codimension-one points outside `U`, and the closures of those
+not specializing to `x` can be removed. -/
+theorem exists_mem_forall_notMem_specializes {X : Scheme.{u}} [IrreducibleSpace X]
+    [IsLocallyNoetherian X] (U : X.Opens) [Nonempty U] (x : X) : ∃ W : X.Opens, x ∈ W ∧
+      ∀ y : CodimensionOnePoint X, (y : X) ∈ W → (y : X) ∉ U → (y : X) ⤳ x := by
+  obtain ⟨V, hxV, hfin⟩ := exists_mem_finite_notMem U x
   -- The finitely many codimension-one points of `V` outside `U` not specializing to `x`.
-  let T : Set X := (fun y : CodimensionOnePoint V ↦ V.ι y.val) ''
-    {y : CodimensionOnePoint V | (y : V.toScheme) ∉ V.ι ⁻¹ᵁ U} ∩ {y | ¬ y ⤳ x}
-  have hT : T.Finite := ((finite_setOfPred_notMem _).image _).inter_of_left _
+  let T : Set X := Subtype.val '' ({y : CodimensionOnePoint X | (y : X) ∈ V ∧ (y : X) ∉ U} ∩
+    {y | ¬ (y : X) ⤳ x})
+  have hT : T.Finite := (hfin.inter_of_left _).image _
   refine ⟨⟨V ∩ (⋃ y ∈ T, closure {y})ᶜ,
     V.isOpen.inter (hT.isClosed_biUnion fun _ _ ↦ isClosed_closure).isOpen_compl⟩,
     ⟨hxV, ?_⟩, fun y ⟨hyV, hy⟩ hyU ↦ ?_⟩
   · simp only [Set.mem_compl_iff, Set.mem_iUnion, not_exists]
-    exact fun y hy hxy ↦ hy.2 (specializes_iff_mem_closure.mpr hxy)
+    rintro _ ⟨z, ⟨-, hzx⟩, rfl⟩ hxz
+    exact hzx (specializes_iff_mem_closure.mpr hxz)
   · by_contra hyx
-    refine hy (Set.mem_iUnion₂.mpr ⟨y, ⟨⟨⟨⟨y, hyV⟩, ?_⟩, hyU, rfl⟩, hyx⟩, subset_closure rfl⟩)
-    exact (coheight_eq_of_isOpenImmersion V.ι).symm.trans y.property
+    exact hy (Set.mem_iUnion₂.mpr ⟨y, ⟨y, ⟨⟨hyV, hyU⟩, hyx⟩, rfl⟩, subset_closure rfl⟩)
 
 section BasicOpen
 
