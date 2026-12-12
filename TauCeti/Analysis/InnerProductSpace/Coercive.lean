@@ -122,6 +122,36 @@ theorem norm_ringInverse_apply_le_of_coercive [CompleteSpace E] (N : E →L[𝕜
   rw [hNf] at h
   rwa [le_div_iff₀ hc, mul_comm]
 
+/-- **Lax–Milgram on a complete subspace.** If `c ‖z‖² ≤ re ⟪N z, z⟫` with `c > 0` and `K` is a
+complete subspace, then every `v` has some `x ∈ K` with `N x - v` orthogonal to `K`: the
+compression of `N` to `K` is coercive, hence invertible. For `K = ⊤` this solves `N x = v`; in
+general `x` is the component in `K` of the decomposition `E = K ⊕ N⁻¹ Kᗮ` of `N⁻¹ v`, which is
+orthogonal for the weighted inner product `⟪N ·, ·⟫` when `N` is self-adjoint. -/
+theorem exists_mem_sub_mem_orthogonal_of_coercive (N : E →L[𝕜] E) (K : Submodule 𝕜 E)
+    [CompleteSpace K] {c : ℝ} (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜)
+    (v : E) : ∃ x ∈ K, N x - v ∈ Kᗮ := by
+  let T : K →L[𝕜] K := K.orthogonalProjectionOnto ∘L N ∘L K.subtypeL
+  have hT : ∀ z : K, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪T z, z⟫_𝕜 := fun z ↦ by
+    simpa [T] using hcoer z
+  refine ⟨Ring.inverse T (K.orthogonalProjectionOnto v), Submodule.coe_mem _, ?_⟩
+  rw [← Submodule.orthogonalProjectionOnto_eq_zero_iff, map_sub, sub_eq_zero]
+  exact apply_ringInverse_apply (T.isUnit_of_coercive hc hT) _
+
+/-- **The bound of Lax–Milgram on a subspace.** If `c ‖z‖² ≤ re ⟪N z, z⟫`, `x ∈ K` and `N x - v`
+is orthogonal to `K`, then `c ‖x‖ ≤ ‖v‖`. Applied to differences of solutions, this makes the
+solution of `exists_mem_sub_mem_orthogonal_of_coercive` unique and Lipschitz in `v`. -/
+theorem mul_norm_le_norm_of_coercive_of_sub_mem_orthogonal (N : E →L[𝕜] E) {K : Submodule 𝕜 E}
+    {c : ℝ} (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) {x v : E} (hx : x ∈ K)
+    (hxv : N x - v ∈ Kᗮ) : c * ‖x‖ ≤ ‖v‖ := by
+  rcases eq_or_ne x 0 with rfl | hx0
+  · simp
+  have hre : RCLike.re ⟪N x, x⟫_𝕜 = RCLike.re ⟪v, x⟫_𝕜 := by
+    have h := K.inner_left_of_mem_orthogonal hx hxv
+    rw [inner_sub_left, sub_eq_zero] at h
+    rw [h]
+  have h := (hcoer x).trans (hre.trans_le ((RCLike.re_le_norm _).trans (norm_inner_le_norm v x)))
+  exact (mul_le_mul_iff_left₀ (norm_pos_iff.mpr hx0)).mp (by nlinarith [h])
+
 /-- The operators with a uniformly coercive real quadratic form, `c ‖z‖² ≤ re ⟪N z, z⟫` for
 some `c > 0`, form an open set. -/
 theorem isOpen_setOf_coercive :
