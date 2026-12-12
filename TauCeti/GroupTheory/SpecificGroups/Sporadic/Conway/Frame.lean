@@ -39,6 +39,8 @@ Neither the length of the orbit nor a generating set of `Co₀` is determined he
   `TauCeti.Sporadic.Co0.natCard_eq_mul_ncard_orbit_leechFrameClass`: the index of the monomial
   subgroup and the order of `Co₀` in terms of the orbit of the frame class.
 * `TauCeti.Sporadic.Co0.eq_top_of_monomialSubgroup_le`: the generation criterion.
+* `TauCeti.Sporadic.Co0.mem_monomialSubgroup_of_apply_single_four`: an isometry carrying one
+  frame vector `4 eᵢ` to a frame vector is monomial.
 
 ## References
 
@@ -112,6 +114,17 @@ theorem reductionHom_apply_leechFrameClass_eq_iff (g : Co0) :
         simp [coe_leechFrameVector, hσ, h, hj, Equiv.symm_apply_eq]
     rw [leechFrameClass_def, Isometry.reductionHom_apply_mk, ← leechFrameClass_def]
     exact (mem_vectorsOfNorm_and_mk_eq_leechFrameClass_iff.mpr ⟨σ 0, h0⟩).2
+
+/-- **An isometry of the Leech lattice carrying a frame vector `4 eᵢ` to a frame vector `4 eⱼ` is
+monomial**: it fixes the frame class of `Λ / 2Λ`. -/
+theorem mem_monomialSubgroup_of_apply_single_four {g : Co0} {i j : Fin 24}
+    (h : g (Pi.single i 4) = Pi.single j 4) : g ∈ monomialSubgroup := by
+  have hg : g.carrierEquiv (leechFrameVector i) = leechFrameVector j :=
+    Subtype.ext (by
+      rw [Isometry.coe_carrierEquiv_apply, coe_leechFrameVector, coe_leechFrameVector, h])
+  refine (reductionHom_apply_leechFrameClass_eq_iff g).mp ?_
+  rw [← mk_leechFrameVector i, Isometry.reductionHom_apply_mk, hg, mk_leechFrameVector,
+    mk_leechFrameVector]
 
 /-- **The generation criterion for `Co₀`.** A subgroup of the isometry group of the Leech lattice
 that contains the monomial subgroup and moves the frame class to every class of its orbit is the
