@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Discrepancy.Star
 import Mathlib.Tactic.Linarith
-import Mathlib.Data.Finset.Density
+import TauCeti.Data.Finset.Card
 
 /-!
 # Stability of star discrepancy
@@ -35,22 +35,6 @@ namespace TauCeti
 
 variable {n : ℕ} {x y : Fin n → ℝ} {ε : ℝ}
 
-/-- Star discrepancy belongs to the unit interval, including for the empty sample. -/
-theorem starDiscrepancy_bounds (x : Fin n → ℝ) : starDiscrepancy x ∈ Icc (0 : ℝ) 1 :=
-  ⟨starDiscrepancy_nonneg x, starDiscrepancy_le_of_forall x fun _ ht ↦
-    abs_card_filter_div_sub_le_one x ht⟩
-
-/-- The order of a sample does not affect its star discrepancy. -/
-theorem starDiscrepancy_perm (x : Fin n → ℝ) (e : Equiv.Perm (Fin n)) :
-    starDiscrepancy (x ∘ e) = starDiscrepancy x := by
-  have he (t : ℝ) : (Finset.univ.filter fun i ↦ (x ∘ e) i < t).card =
-      (Finset.univ.filter fun i ↦ x i < t).card := by
-    exact Finset.card_equiv e (by simp)
-  by_cases hn : n = 0
-  · subst n
-    simp
-  simp only [starDiscrepancy_of_ne_zero _ hn, he]
-
 private noncomputable def propBelow (x : Fin n → ℝ) (t : ℝ) : ℝ :=
   ((Finset.univ.filter fun i ↦ x i < t).dens : ℝ)
 
@@ -65,16 +49,15 @@ private theorem propBelow_shift (s : Finset (Fin n)) (h : ∀ i ∉ s, |x i - y 
   rw [← hs]
   unfold propBelow
   norm_cast
-  refine le_trans (Finset.dens_le_dens ?_) (Finset.dens_union_le _ _)
-  intro i hi
-  by_cases hs : i ∈ s
-  · exact Finset.mem_union_right _ hs
-  have hx := (Finset.mem_filter.mp hi).2
-  exact Finset.mem_union_left _ (Finset.mem_filter.mpr
-    ⟨Finset.mem_univ _, by linarith [(abs_le.mp (h i hs)).1]⟩)
+  apply Finset.dens_filter_le_dens_filter_add
+  intro i hi hx
+  linarith [(abs_le.mp (h i hi)).1]
 
-private theorem propBelow_le (x : Fin n → ℝ) (hn : n ≠ 0) {t : ℝ} (ht : 0 ≤ t) :
+private theorem propBelow_le (x : Fin n → ℝ) {t : ℝ} (ht : 0 ≤ t) :
     propBelow x t ≤ t + starDiscrepancy x := by
+  by_cases hn : n = 0
+  · subst n
+    simpa [propBelow_eq] using ht
   by_cases hu : t ≤ 1
   · rw [propBelow_eq]
     exact sub_le_iff_le_add'.mp (abs_le.mp
@@ -108,11 +91,11 @@ private theorem perturb_le (s : Finset (Fin n)) (hε : 0 ≤ ε)
   apply abs_le.mpr
   constructor
   · linarith only [hs, le_propBelow y hn ((sub_le_self t hε).trans ht.2)]
-  · linarith only [propBelow_shift s h t, propBelow_le y hn (add_nonneg ht.1 hε)]
+  · linarith only [propBelow_shift s h t, propBelow_le y (add_nonneg ht.1 hε)]
 
 /-- If the displacement bound fails only on a given set of indices, the proportion of
 those indices bounds the additional change in star discrepancy. -/
-theorem starDiscrepancy_perturb_except (s : Finset (Fin n)) (hε : 0 ≤ ε)
+theorem _root_.Finset.starDiscrepancy_perturb_except (s : Finset (Fin n)) (hε : 0 ≤ ε)
     (h : ∀ i ∉ s, |x i - y i| ≤ ε) :
     |starDiscrepancy x - starDiscrepancy y| ≤ ε + s.card / (n : ℝ) := by
   have h' := perturb_le s (x := y) (y := x) hε
@@ -122,6 +105,6 @@ theorem starDiscrepancy_perturb_except (s : Finset (Fin n)) (hε : 0 ≤ ε)
 /-- Star discrepancy is 1-Lipschitz in the maximum coordinate displacement. -/
 theorem starDiscrepancy_perturb (hε : 0 ≤ ε) (h : ∀ i, |x i - y i| ≤ ε) :
     |starDiscrepancy x - starDiscrepancy y| ≤ ε := by
-  simpa using starDiscrepancy_perturb_except ∅ hε (fun i _ ↦ h i)
+  simpa using Finset.starDiscrepancy_perturb_except ∅ hε (fun i _ ↦ h i)
 
 end TauCeti

@@ -63,6 +63,9 @@ with a lift to the sections.
   finite-dimensional space, the types of two such systems have the same Riemann form and the same
   semicharacter, and
   `θ' z i = c * exp ((D'.form z z - D.form z z) / 2) * θ z i` for a constant `c ≠ 0`.
+* `TauCeti.AlgebraicGeometry.HasThetaCoordinates.isPositive`: over a full lattice in a
+  finite-dimensional space, if the points `φ z` and `φ a` have a common vector of homogeneous
+  coordinates only for `z ∈ a + L`, the Riemann form of the type is positive.
 * `TauCeti.AlgebraicGeometry.HasThetaCoordinates.of_isSectionLift`,
   `TauCeti.AlgebraicGeometry.HasThetaCoordinates.comp_sections`: compatibility with a lift of a
   morphism of schemes, and with a reindexing of the sections, in particular with the choice of a
@@ -151,6 +154,14 @@ theorem apply_add (h : HasThetaCoordinates M s φ D θ) (l : L) (z : V) (i : ι)
     θ (z + l) i = D.factor l z * θ z i :=
   D.apply_add_of_mem_thetaSpace (h.mem_thetaSpace i) l z
 
+/-- For `c ≠ 0`, the multiple `c * θ z i` of the theta coordinates at `z` is again a vector of
+homogeneous coordinates of the point `φ z`. -/
+theorem isHomogeneousCoordinates_mul (h : HasThetaCoordinates M s φ D θ) (z : V) {c : ℂ}
+    (hc : c ≠ 0) :
+    (φ z).IsHomogeneousCoordinates M s fun i ↦ (Scheme.ΓSpecIso (.of ℂ)).inv (c * θ z i) := by
+  simpa only [IsUnit.unit_spec, map_mul] using (h.isHomogeneousCoordinates z).units_mul
+    ((IsUnit.mk0 c hc).map (Scheme.ΓSpecIso (.of ℂ)).inv.hom).unit
+
 /-- Theta coordinates for a family of sections are theta coordinates for each reindexing `s ∘ e`
 of the family, in particular for each of its subfamilies. -/
 theorem comp_sections (h : HasThetaCoordinates M s φ D θ) (e : ι' → ι) :
@@ -223,9 +234,7 @@ theorem of_forall_eq_mul {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] 
   mem_thetaSpace := hθ₁
   isHomogeneousCoordinates w := by
     -- A unit multiple of the coordinates `θ (g w)` of the point `φ (g w)`.
-    simpa only [hθ₁u, Function.comp_apply, IsUnit.unit_spec, map_mul] using
-      (h.isHomogeneousCoordinates (g w)).units_mul
-        ((IsUnit.mk0 (u w) (hu0 w)).map (Scheme.ΓSpecIso (.of ℂ)).inv.hom).unit
+    simpa only [hθ₁u, Function.comp_apply] using h.isHomogeneousCoordinates_mul (g w) (hu0 w)
 
 /-- **Theta coordinates pass to pull-backs along linear maps.** Let `A : W →L[ℂ] V` be a
 continuous linear map that maps a subgroup `K` of `W` into `L`. If `θ` is a system of theta
@@ -331,6 +340,23 @@ theorem semichar_eq [FiniteDimensional ℂ V] [DiscreteTopology L] [IsZLattice �
     (h : HasThetaCoordinates M s φ D θ) (h' : HasThetaCoordinates M s φ D' θ')
     (hθ : ∀ z, ∃ i, θ z i ≠ 0) : D.semichar = D'.semichar :=
   (h.exists_ne_zero_forall_eq_mul_exp_mul h' hθ).2.1
+
+/-- **Theta coordinates that separate the points have a type with positive Riemann form.** Let `θ`
+be a system of theta coordinates of type `D` along `φ`, for a full lattice `L` in a
+finite-dimensional space, and let `a : V`. Suppose that the points `φ z` and `φ a` have a common
+vector of homogeneous coordinates only for `z ∈ a + L`. Then the Riemann form of `D` is positive.
+
+The hypothesis holds when two complex points of `X` with a common vector of homogeneous
+coordinates are equal, as for a projective embedding, and `φ z = φ a` only for `z ∈ a + L`, as
+for a homomorphism `φ` with kernel `L`. -/
+theorem isPositive [FiniteDimensional ℂ V] [DiscreteTopology L] [IsZLattice ℝ L]
+    (h : HasThetaCoordinates M s φ D θ) (a : V)
+    (ha : ∀ z v, (φ a).IsHomogeneousCoordinates M s v → (φ z).IsHomogeneousCoordinates M s v →
+      z - a ∈ L) : D.IsPositive := by
+  refine AppellHumbertData.isPositive_of_forall_sub_mem h.mem_thetaSpace a fun z c hc hz ↦
+    ha z _ ?_ (h.isHomogeneousCoordinates z)
+  -- the coordinates `θ z` of `φ z` are a nonzero multiple of the coordinates `θ a` of `φ a`
+  simpa only [hz] using h.isHomogeneousCoordinates_mul a hc
 
 section Invertible
 
