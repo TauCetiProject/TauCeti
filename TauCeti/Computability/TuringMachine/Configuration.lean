@@ -13,6 +13,8 @@ import TauCeti.Logic.Function.Update
 
 A statement acts on the control state and stack contents. The initial and final configurations
 of a finite machine place their word at a single address in an otherwise empty store.
+The transition `FinTM2.stepOrStay` fixes halted configurations, so a run can be extended to
+any time bound beyond its last step.
 -/
 
 public section
@@ -33,6 +35,43 @@ theorem haltList_stk (tm : FinTM2) (w : List (tm.Γ tm.k₁)) :
     (haltList tm w).stk = update (fun _ => []) tm.k₁ w := by
   funext k
   exact (update_apply_cast (β := fun k => List (tm.Γ k)) (fun _ => []) tm.k₁ w k).symm
+
+namespace FinTM2
+
+open StateTransition
+
+/-- Extend the transition function by leaving halting configurations fixed. -/
+def stepOrStay (tm : FinTM2) (c : tm.Cfg) : tm.Cfg := (tm.step c).getD c
+
+/-- Advance when a successor exists and otherwise keep the current configuration. -/
+theorem stepOrStay_def (tm : FinTM2) (c : tm.Cfg) :
+    tm.stepOrStay c = (tm.step c).getD c := (rfl)
+
+@[simp]
+theorem stepOrStay_haltList (tm : FinTM2) (y : List (tm.Γ tm.k₁)) :
+    tm.stepOrStay (haltList tm y) = haltList tm y := (rfl)
+
+/-- A terminated run remains at its output after any larger number of extended steps. -/
+theorem iterate_stepOrStay_eq_of_outputs {tm : FinTM2} {x : List (tm.Γ tm.k₀)}
+    {y : List (tm.Γ tm.k₁)} {n : ℕ} (h : TM2OutputsInTime tm x (some y) n) :
+    tm.stepOrStay^[n] (initList tm x) = haltList tm y := by
+  let run : EvalsTo tm.step (initList tm x) (some (haltList tm y)) := h.toEvalsTo
+  have hrun (m : ℕ) (c : tm.Cfg)
+      (hc : (flip bind tm.step)^[m] (some (initList tm x)) = some c) :
+      tm.stepOrStay^[m] (initList tm x) = c := by
+    induction m generalizing c with
+    | zero => exact Option.some.inj hc
+    | succ m ih =>
+      rw [Function.iterate_succ_apply'] at hc ⊢
+      obtain ⟨d, hd, hdc⟩ := Option.bind_eq_some_iff.mp hc
+      rw [ih d hd, stepOrStay, hdc]
+      rfl
+  have heq := hrun run.steps _ run.evals_in_steps
+  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le h.steps_le_m
+  rw [hk, Nat.add_comm, Function.iterate_add_apply, heq]
+  exact Function.iterate_fixed (tm.stepOrStay_haltList y) k
+
+end FinTM2
 
 namespace TM2
 

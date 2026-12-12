@@ -154,4 +154,16 @@ theorem eval_clear (src : K) (v : σ) (r : Option (Γ src)) (S : ∀ k, List (Γ
     _ (fun a _ => a) 1 R (fun _ _ _ _ => rfl) hsrc hbody (a := ()) hstart
   exact ⟨n, hn, by simpa only [clear, ht.1, ht.2] using h⟩
 
+/-- Clearing a previously empty stack after writing `xs` to it restores its original contents
+and preserves a subsequent write of `ys` to a distinct stack. The two stacks may use different
+alphabets. -/
+theorem eval_clear_update (S : ∀ k, List (Γ k)) {src dst : K} (hne : src ≠ dst)
+    (hs : S src = []) (v : σ) (r : Option (Γ src)) (xs : List (Γ src)) (ys : List (Γ dst)) :
+    ∃ n ≤ 3 * xs.length + 2,
+      Eval (clear src) ((v, r), update (update S src xs) dst ys) n
+        ((v, none), update S dst ys) := by
+  have h := eval_clear src v r (update (update S src xs) dst ys)
+  rw [update_comm hne.symm, update_idem, ← hs, update_eq_self] at h
+  simpa only [update_of_ne hne, update_self] using h
+
 end TauCeti.Computability.Program

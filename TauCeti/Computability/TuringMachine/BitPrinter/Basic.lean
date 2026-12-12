@@ -237,20 +237,6 @@ variable {A : Type} (l : Layout V W K) (extra : A → W) (e : U ↪ W) (h : ∀ 
 
 end
 
-private theorem eval_clearArgument (S : K → List Bool) {b out : K} (hbo : b ≠ out)
-    (hb : S b = []) (z bits : List Bool) (s : Option Bool) :
-    ∃ k ≤ 3 * z.length + 2,
-      Program.Eval (Program.clear b)
-        (((), s), update (update S b z) out bits) k (((), none), update S out bits) := by
-  let D := update (update S b z) out bits
-  obtain ⟨k, hk, hclear⟩ := Program.eval_clear b () s D
-  have he : update D b [] = update S out bits := by
-    dsimp only [D]
-    have hreset : update S b [] = S := update_eq_self_iff.mpr hb.symm
-    rw [update_comm hbo.symm, update_idem, hreset]
-  exact ⟨k, by simpa only [D, update_of_ne hbo, update_self] using hk,
-    by simpa only [he] using hclear⟩
-
 /-- A printer can store the result of another printer and use it as an additional argument. -/
 theorem IsPoly.bind {f : (V → List Bool) → List Bool}
     {g : (Unit ⊕ V → List Bool) → List Bool} (hf : IsPoly f) (hg : IsPoly g) :
@@ -299,7 +285,8 @@ theorem IsPoly.bind {f : (V → List Bool) → List Bool}
   have hthird : Program.Eval d (((), none), B) j' (((), r'), D) := by
     have hout : lg.out = l.out := Layout.withExtraArgs_out ..
     simpa only [hout, hargs, D, y, B, update_of_ne hbo.symm] using hbody
-  obtain ⟨k', hk', hlast⟩ := eval_clearArgument S hbo hb z (y.reverse ++ S l.out) r'
+  obtain ⟨k', hk', hlast⟩ :=
+    Program.eval_clear_update S hbo hb () r' z (y.reverse ++ S l.out)
   simp only [eval_add, eval_ofNat, eval_mul, eval_comp, eval_X]
   have hylen : y.length ≤ q.eval (n + p.eval n) := by simpa only [hargs, y] using hlen
   exact ⟨hylen.trans (by omega), k' + j' + k + j, by omega, none,
@@ -322,7 +309,7 @@ private theorem eval_finishPrinter {W : Type} [DecidableEq W] (x y : List Bool) 
         (((), none), update (fun _ => []) none y) := by
   let empty := fun _ : Option (Option W) => ([] : List Bool)
   have hne := (oneArgument W).arg_ne_out ()
-  obtain ⟨u, hu, he⟩ := eval_clearArgument empty hne rfl x y.reverse r
+  obtain ⟨u, hu, he⟩ := Program.eval_clear_update empty hne rfl () r x y.reverse
   obtain ⟨v, hv, hp⟩ := Program.eval_transfer_reversed empty hne rfl rfl () none y false
   exact ⟨v + u, by omega, .seq he hp⟩
 

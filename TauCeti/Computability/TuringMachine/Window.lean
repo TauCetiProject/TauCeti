@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Computability.TuringMachine.Computable
+public import TauCeti.Computability.TuringMachine.Configuration
 import Mathlib.Data.Finset.Lattice.Fold
 import Mathlib.Data.Set.Finite.List
 
@@ -129,8 +129,6 @@ end Turing.TM2
 
 namespace Turing.FinTM2
 
-open Function StateTransition
-
 attribute [local instance] FinTM2.ΛFin
 
 /-- A single prefix length sufficient for every statement of the machine. -/
@@ -139,37 +137,6 @@ def readDepth (tm : FinTM2) : ℕ := Finset.univ.sup fun l => (tm.m l).readDepth
 /-- A statement reads at most the common prefix length of its machine. -/
 theorem readDepth_stmt_le (tm : FinTM2) (l : tm.Λ) : (tm.m l).readDepth ≤ tm.readDepth :=
   Finset.le_sup (f := fun l => (tm.m l).readDepth) (Finset.mem_univ l)
-
-/-- Extend the transition function by leaving halting configurations fixed. -/
-def stepOrStay (tm : FinTM2) (c : tm.Cfg) : tm.Cfg := (tm.step c).getD c
-
-/-- Advance when a successor exists and otherwise keep the current configuration. -/
-theorem stepOrStay_def (tm : FinTM2) (c : tm.Cfg) :
-    tm.stepOrStay c = (tm.step c).getD c := (rfl)
-
-@[simp]
-theorem stepOrStay_haltList (tm : FinTM2) (y : List (tm.Γ tm.k₁)) :
-    tm.stepOrStay (haltList tm y) = haltList tm y := (rfl)
-
-/-- A terminated run remains at its output after any larger number of extended steps. -/
-theorem iterate_stepOrStay_eq_of_outputs {tm : FinTM2} {x : List (tm.Γ tm.k₀)}
-    {y : List (tm.Γ tm.k₁)} {n : ℕ} (h : TM2OutputsInTime tm x (some y) n) :
-    tm.stepOrStay^[n] (initList tm x) = haltList tm y := by
-  let run : EvalsTo tm.step (initList tm x) (some (haltList tm y)) := h.toEvalsTo
-  have hrun (m : ℕ) (c : tm.Cfg)
-      (hc : (flip bind tm.step)^[m] (some (initList tm x)) = some c) :
-      tm.stepOrStay^[m] (initList tm x) = c := by
-    induction m generalizing c with
-    | zero => exact Option.some.inj hc
-    | succ m ih =>
-      rw [Function.iterate_succ_apply'] at hc ⊢
-      obtain ⟨d, hd, hdc⟩ := Option.bind_eq_some_iff.mp hc
-      rw [ih d hd, stepOrStay, hdc]
-      rfl
-  have heq := hrun run.steps _ run.evals_in_steps
-  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le h.steps_le_m
-  rw [hk, Nat.add_comm, Function.iterate_add_apply, heq]
-  exact Function.iterate_fixed (tm.stepOrStay_haltList y) k
 
 end Turing.FinTM2
 
@@ -335,6 +302,7 @@ theorem usesActiveLetters_haltList (tm : FinTM2) (y : List (tm.Γ tm.k₁)) :
 /-- A machine transition preserves the active-alphabet invariant. -/
 theorem usesActiveLetters_stepOrStay (tm : FinTM2) (c : tm.Cfg) (h : tm.UsesActiveLetters c) :
     tm.UsesActiveLetters (tm.stepOrStay c) := by
+  rw [stepOrStay_def]
   rcases c with ⟨_ | label, v, S⟩
   · exact h
   exact TM2.stepAux_mem_of_writes_subset (tm.m label) v S tm.activeLetters
@@ -441,7 +409,8 @@ theorem stepOrStay_eq_append_nextPrefix (c : tm.Cfg) (hc : tm.UsesActiveLetters 
     apply congrArg (fun stk => (⟨c.l, c.var, stk⟩ : tm.Cfg))
     funext k
     simp only [val_prefixes_ofCfg, List.map_take, activeStack, List.attachWith_map_subtype_val]
-  simp only [nextPrefix, activeStack, List.attachWith_map_subtype_val, h]
+  simp only [nextPrefix, activeStack, List.attachWith_map_subtype_val, stepOrStay_def]
+  rw [h]
   rcases c with ⟨_ | l, v, S⟩
   · -- A halted configuration stays fixed, leaving just the take/drop decomposition.
     apply congrArg (fun stk => (⟨none, v, stk⟩ : tm.Cfg))
