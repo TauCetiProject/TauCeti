@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.SingleOracle.Primrec
+import Mathlib.Order.Filter.AtTopBot.Basic
+import Mathlib.Order.Filter.Finite
 
 /-!
 # Stage-bounded oracle evaluation
@@ -20,6 +22,10 @@ inside the stage bound. It does not alter the output or use. Every successful ra
 an explicitly bounded later stage, and successful stage computations persist with the same use
 when the oracle is fixed. Agreement below the recorded use also permits changing the oracle.
 
+For a finite family of successful raw runs, one stage works for all runs and all replacement
+tables agreeing with the starting table below the largest recorded use. For a family of partial
+evaluation outputs, the starting table must supply every defined value of the partial oracle.
+
 The primitive-recursive certificates include both finite strings (unanswered beyond their length)
 and binary-coded finite sets (answering zero outside the set). This supplies effective finite
 stage observations for constructions using oracle computations and restraints.
@@ -27,6 +33,8 @@ stage observations for constructions using oracle computations and restraints.
 ## References
 
 * R. I. Soare, *Recursively Enumerable Sets and Degrees*, Springer, 1987, III.1.7–9.
+* [PR #44791](https://github.com/TauCetiProject/TauCeti/pull/44791) gave the common-fuel
+  construction for finite families of raw runs that the common-stage result extends.
 -/
 
 public section
@@ -182,6 +190,54 @@ theorem mem_eval_iff_exists_evalStage {O : ℕ →. ℕ}
     exact ⟨s, d, hs s le_rfl, hy⟩
   · rintro ⟨s, d, hd, rfl⟩
     exact evalStage_sound hd fun z _ y hy => (hσ z y).1 hy
+
+section
+
+open Filter
+
+variable {ι : Type*} {I : Finset ι} {c : ι → Code} {x k y : ι → ℕ} {d : ι → Halt}
+
+/-- A finite family of normalized stage computations persists with the same outputs and
+uses when the stage bounds increase and the answers agree below the largest use. -/
+theorem forall_evalStage_eq_some_of_eqOn_sup_use
+    (hrun : ∀ i ∈ I, evalStage σ (k i) (c i) (x i) = some (d i))
+    (hστ : Set.EqOn σ τ (Set.Iio (I.sup fun i => (d i).use))) :
+    ∀ i ∈ I, ∀ t ≥ k i, evalStage τ t (c i) (x i) = some (d i) := by
+  have hraw := forall_evaln_eq_some_of_eqOn_sup_use
+    (fun i hi => (evalStage_eq_some_iff.1 (hrun i hi)).2.1) hστ
+  intro i hi t ht
+  obtain ⟨hc, _, hd⟩ := evalStage_eq_some_iff.1 (hrun i hi)
+  exact evalStage_eq_some_iff.2 ⟨hc.trans_le ht, hraw i hi t ht, hd.trans_le ht⟩
+
+/-- If each output is witnessed by a successful raw run against the starting table, there is
+a common stage from which all runs persist. Every replacement table agreeing below the largest
+recorded use preserves all the outputs and uses. -/
+theorem exists_forall_evalStage_eq_some_of_forall_exists_evaln
+    (h : ∀ i ∈ I, ∃ k u, evaln σ k (c i) (x i) = some ⟨y i, u⟩) :
+    ∃ (u : ι → ℕ) (s : ℕ), ∀ τ, Set.EqOn σ τ (Set.Iio (I.sup u)) →
+      ∀ t ≥ s, ∀ i ∈ I, evalStage τ t (c i) (x i) = some ⟨y i, u i⟩ := by
+  have hevent (i) (hi : i ∈ I) :
+      ∃ u, ∀ᶠ s in atTop, evalStage σ s (c i) (x i) = some ⟨y i, u⟩ := by
+    obtain ⟨k, u, hr⟩ := h i hi
+    exact ⟨u, eventually_atTop.2 (exists_forall_evalStage_eq_some hr)⟩
+  choose! u hu using hevent
+  obtain ⟨s, hs⟩ := ((eventually_all_finset I).2 hu).exists
+  exact ⟨u, s, fun _ hστ t ht i hi =>
+    forall_evalStage_eq_some_of_eqOn_sup_use (d := fun j => ⟨y j, u j⟩) hs hστ i hi t ht⟩
+
+/-- If the starting table supplies every defined value of the partial oracle, finitely many
+partial evaluation outputs persist from one common stage onward. Replacement tables must agree
+with the starting table below the largest recorded use. -/
+theorem exists_forall_evalStage_eq_some_of_forall_mem_eval {O : ℕ →. ℕ}
+    (hσ : ∀ z v, v ∈ O z → σ z = some v) (h : ∀ i ∈ I, y i ∈ eval O (c i) (x i)) :
+    ∃ (u : ι → ℕ) (s : ℕ), ∀ τ, Set.EqOn σ τ (Set.Iio (I.sup u)) →
+      ∀ t ≥ s, ∀ i ∈ I, evalStage τ t (c i) (x i) = some ⟨y i, u i⟩ := by
+  apply exists_forall_evalStage_eq_some_of_forall_exists_evaln
+  intro i hi
+  obtain ⟨k, ⟨v, u⟩, hr, rfl⟩ := exists_evaln_eq_some_of_mem_eval hσ (h i hi)
+  exact ⟨k, u, hr⟩
+
+end
 
 section Primrec
 
