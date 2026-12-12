@@ -29,9 +29,8 @@ Over a domain `R`, a finite product of nonzero ideals has rank the number of fac
 any module isomorphic to such a product (`Module.finrank_eq_card_of_linearEquiv_pi`); in particular
 a nonzero ideal has rank one (`Ideal.finrank_eq_one_of_ne_bot`).
 
-Over a semiring with the strong rank condition, the `finrank` of `ι → V` for a free module `V`
-is `Nat.card ι` times the `finrank` of `V` (`Module.finrank_fun_eq_nat_card_mul`). This includes
-the scalar-valued case (`Module.finrank_fun_eq_nat_card`); both sides are `0` for infinite `ι`.
+Over a semiring with the strong rank condition, `ι → R` has `finrank` equal to `Nat.card ι` for
+every index type `ι` (`Module.finrank_fun_eq_nat_card`), both sides being `0` for infinite `ι`.
 
 Over a ring `F` with the strong rank condition, every submodule `U` of `X → F` (`X` finite)
 contains a function vanishing outside a prescribed finset `S` whose support on `S` has size at
@@ -82,32 +81,17 @@ theorem finrank_pi_eq_card_of_finrank_eq_one (h₁ : ∀ j, p j → finrank R (M
 
 end TauCeti
 
-/-- The natural-valued rank of the space of functions into a free module is the index
-cardinality times the coefficient rank. For an infinite index type both sides are zero. -/
-theorem Module.finrank_fun_eq_nat_card_mul (R ι V : Type*) [Semiring R] [StrongRankCondition R]
-    [AddCommMonoid V] [Module R V] [Module.Free R V] :
-    finrank R (ι → V) = Nat.card ι * finrank R V := by
-  classical
-  rcases finite_or_infinite ι with hfin | hinf
-  · let : Fintype ι := Fintype.ofFinite ι
-    simp only [Module.finrank, rank_fun_eq_lift_mul, Cardinal.toNat_mul, Cardinal.toNat_lift,
-      Cardinal.toNat_natCast, Nat.card_eq_fintype_card]
-  · rw [Nat.card_eq_zero_of_infinite, zero_mul]
-    rcases subsingleton_or_nontrivial V with hV | hV
-    · exact Module.finrank_zero_of_subsingleton
-    let b := Module.Free.chooseBasis R V
-    obtain ⟨i⟩ := b.index_nonempty
-    -- Use the same basis vector in each coordinate to witness infinite rank.
-    have hi := Pi.linearIndependent_single (fun _ : ι ↦ b) (fun _ ↦ b.linearIndependent)
-    exact (hi.comp (fun j : ι ↦ ⟨j, i⟩)
-      (fun _ _ he ↦ congrArg Sigma.fst he)).finrank_eq_zero_of_infinite
-
 /-- Over a semiring with the strong rank condition, `ι → R` has `finrank` equal to `Nat.card ι`,
 for any index type `ι`: for infinite `ι` both sides take the value `0` of their conventions. This
 is Mathlib's `Module.finrank_fintype_fun_eq_card` without the `Fintype ι` assumption. -/
 theorem Module.finrank_fun_eq_nat_card (R ι : Type*) [Semiring R] [StrongRankCondition R] :
     Module.finrank R (ι → R) = Nat.card ι := by
-  simpa only [Module.finrank_self, mul_one] using Module.finrank_fun_eq_nat_card_mul R ι R
+  classical
+  rcases finite_or_infinite ι with _ | _
+  · have := Fintype.ofFinite ι
+    rw [Module.finrank_fintype_fun_eq_card, Nat.card_eq_fintype_card]
+  · rw [(Pi.linearIndependent_single_one ι R).finrank_eq_zero_of_infinite,
+      Nat.card_eq_zero_of_infinite]
 
 section Rank
 
