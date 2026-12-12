@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.GrothendieckGroup.Relative.Boundary
 
-import Mathlib.Algebra.Group.MinimalAxioms
+import TauCeti.CategoryTheory.GrothendieckGroup.Relative.StableClass
 
 /-!
 # The kernel of the boundary map without fullness
@@ -39,18 +39,18 @@ is zero, since `K₁` of a field is detected by the determinant.
 
 ## Implementation notes
 
-The criterion comes from an additive invariant of triples. Call two triples `x` and `y` related
-when there are isomorphisms `u : x.fst ≅ y.fst` and `v : x.snd ≅ y.snd` in `C` whose square with
-the isomorphisms of the triples commutes up to an automorphism of `T x.fst`, the *defect*
+The criterion comes from a relation on triples. Call two triples `x` and `y` related when there
+are isomorphisms `u : x.fst ≅ y.fst` and `v : x.snd ≅ y.snd` in `C` whose square with the
+isomorphisms of the triples commutes up to an automorphism of `T x.fst`, the *defect*
 `T u⁻¹ ∘ y⁻¹ ∘ T v ∘ x`, whose class in `K₁ᴮ(D)` comes from `K₁ᴮ(C)`. When the square commutes the
-triples are isomorphic, and stabilizing this relation by identity triples gives stable isomorphism
-up to defect. Its classes form an abelian group under direct sum, as the stable isomorphism
-classes of `TauCeti.RelativeK0.of_eq_of_iff` do. Unlike those, they satisfy the composition
-relation without fullness: `(P, α, Q) ⊞ (Q, β, S)` and `(P, β ∘ α, S) ⊞ (Q, 1, Q)` are related by
-the identity of `P ⊞ Q` and the braiding `Q ⊞ S ≅ S ⊞ Q`, with defect the automorphism
-`[[0, α⁻¹], [α, 0]]` of `T P ⊞ T Q`. Transporting it along `α ⊞ 1` gives the braiding of
-`T Q ⊞ T Q`, the image of the braiding of `Q ⊞ Q`. The universal property of `K₀(T)` then maps a
-triple of class zero to the class of an identity triple.
+triples are isomorphic. This relation is a triple congruence
+(`TauCeti.RelativeK0.TripleCongruence`), so triples of the same class in `K₀(T)` become related
+after adding identity triples (`TauCeti.RelativeK0.TripleCongruence.exists_r_of_of_eq`). Unlike
+isomorphism of triples, which gives `TauCeti.RelativeK0.of_eq_of_iff`, it satisfies the
+composition relation without fullness: `(P, α, Q) ⊞ (Q, β, S)` and `(P, β ∘ α, S) ⊞ (Q, 1, Q)`
+are related by the identity of `P ⊞ Q` and the braiding `Q ⊞ S ≅ S ⊞ Q`, with defect the
+automorphism `[[0, α⁻¹], [α, 0]]` of `T P ⊞ T Q`. Transporting it along `α ⊞ 1` gives the braiding
+of `T Q ⊞ T Q`, the image of the braiding of `Q ⊞ Q`.
 
 ## Main results
 
@@ -180,138 +180,15 @@ private lemma defectIso_trans {P Q S : C} (α : T.obj P ≅ T.obj Q) (β : T.obj
   rw [he]
   exact ⟨BassK1.of (biprod.braiding Q Q), (BassK1.map_of T _).trans (BassK1.of_conjugate e _).symm⟩
 
-/-- Stable isomorphism up to defect: `x ⊞ (S, id, S)` and `y ⊞ (S', id, S')` are related for some
-`S` and `S'`. -/
-private def StablyDefectIso (x y : T ⊡ T) : Prop :=
-  ∃ S S' : C,
-    DefectIso (tripleBiprod T x ⟨S, S, Iso.refl _⟩) (tripleBiprod T y ⟨S', S', Iso.refl _⟩)
-
-private lemma StablyDefectIso.symm {x y : T ⊡ T} : StablyDefectIso x y → StablyDefectIso y x
-  | ⟨S, S', h⟩ => ⟨S', S, h.symm⟩
-
-private lemma StablyDefectIso.trans {x y z : T ⊡ T} :
-    StablyDefectIso x y → StablyDefectIso y z → StablyDefectIso x z
-  | ⟨S₁, S₁', h₁⟩, ⟨S₂, S₂', h₂⟩ =>
-    ⟨S₁ ⊞ S₂, S₂' ⊞ S₁',
-      ((defectIso_of_iso (tripleBiprodReflAssoc x S₁ S₂).symm).trans
-        (h₁.tripleBiprod (defectIso_of_iso (Iso.refl _)))).trans
-      ((defectIso_of_iso (tripleBiprodReflSwap y S₁' S₂)).trans
-        ((h₂.tripleBiprod (defectIso_of_iso (Iso.refl _))).trans
-          (defectIso_of_iso (tripleBiprodReflAssoc z S₂' S₁'))))⟩
-
-private lemma StablyDefectIso.tripleBiprod {x x' y y' : T ⊡ T} :
-    StablyDefectIso x x' → StablyDefectIso y y' →
-      StablyDefectIso (tripleBiprod T x y) (tripleBiprod T x' y')
-  | ⟨S₁, S₁', h₁⟩, ⟨S₂, S₂', h₂⟩ =>
-    ⟨S₁ ⊞ S₂, S₁' ⊞ S₂',
-      (defectIso_of_iso (tripleBiprodMapIso (Iso.refl _) (tripleBiprodReflIso S₁ S₂).symm ≪≫
-        tripleBiprodMiddleFour _ _ _ _)).trans
-      ((h₁.tripleBiprod h₂).trans (defectIso_of_iso (tripleBiprodMiddleFour _ _ _ _ ≪≫
-        tripleBiprodMapIso (Iso.refl _) (tripleBiprodReflIso S₁' S₂'))))⟩
-
-private lemma stablyDefectIso_of_iso {x y : T ⊡ T} (e : x ≅ y) : StablyDefectIso x y :=
-  ⟨x.fst, x.fst, defectIso_of_iso (tripleBiprodMapIso e (Iso.refl _))⟩
-
 variable (T) in
-/-- Stable isomorphism up to defect, as a setoid on triples. -/
-private def defectSetoid : Setoid (T ⊡ T) where
-  r := StablyDefectIso
-  iseqv := ⟨fun x ↦ stablyDefectIso_of_iso (Iso.refl x), StablyDefectIso.symm,
-    StablyDefectIso.trans⟩
-
-variable (T) in
-/-- The classes of triples up to stable isomorphism up to defect. -/
-private def DefectClass : Type _ := Quotient (defectSetoid T)
-
-/-- The class of a triple up to stable isomorphism up to defect. -/
-private def DefectClass.mk (x : T ⊡ T) : DefectClass T := Quotient.mk (defectSetoid T) x
-
-@[elab_as_elim]
-private lemma DefectClass.induction_on {motive : DefectClass T → Prop} (a : DefectClass T)
-    (mk : ∀ x, motive (DefectClass.mk x)) : motive a :=
-  Quotient.inductionOn a mk
-
-private lemma DefectClass.mk_eq_mk_iff {x y : T ⊡ T} :
-    DefectClass.mk x = DefectClass.mk y ↔ StablyDefectIso x y :=
-  Quotient.eq (r := defectSetoid T)
-
-private lemma DefectClass.mk_eq_mk_of_iso {x y : T ⊡ T} (e : x ≅ y) :
-    DefectClass.mk x = DefectClass.mk y :=
-  DefectClass.mk_eq_mk_iff.2 (stablyDefectIso_of_iso e)
-
-private noncomputable instance : Add (DefectClass T) :=
-  ⟨Quotient.map₂ (tripleBiprod T) fun _ _ h₁ _ _ h₂ ↦ StablyDefectIso.tripleBiprod h₁ h₂⟩
-
-private lemma DefectClass.mk_add_mk (x y : T ⊡ T) :
-    DefectClass.mk x + DefectClass.mk y = DefectClass.mk (tripleBiprod T x y) := rfl
-
-private lemma DefectClass.mk_tripleBiprod_refl (x : T ⊡ T) (S : C) :
-    DefectClass.mk (tripleBiprod T x ⟨S, S, Iso.refl _⟩) = DefectClass.mk x :=
-  DefectClass.mk_eq_mk_iff.2 ⟨S, S ⊞ S, defectIso_of_iso (tripleBiprodReflAssoc x S S)⟩
-
-private noncomputable instance [Nonempty C] : Zero (DefectClass T) :=
-  ⟨DefectClass.mk ⟨Classical.arbitrary C, _, Iso.refl _⟩⟩
-
-private lemma DefectClass.mk_refl [Nonempty C] (S : C) :
-    DefectClass.mk (T := T) ⟨S, S, Iso.refl _⟩ = 0 :=
-  DefectClass.mk_eq_mk_iff.2 ⟨_, S, defectIso_of_iso (tripleBiprodComm _ _)⟩
-
-/-- The composition relation holds for classes up to defect, without fullness. -/
-private lemma DefectClass.mk_trans {P Q S : C} (α : T.obj P ≅ T.obj Q) (β : T.obj Q ≅ T.obj S) :
-    DefectClass.mk (T := T) ⟨P, S, α ≪≫ β⟩ =
-      DefectClass.mk ⟨P, Q, α⟩ + DefectClass.mk ⟨Q, S, β⟩ := by
-  rw [DefectClass.mk_add_mk, ← DefectClass.mk_tripleBiprod_refl (T := T) ⟨P, S, α ≪≫ β⟩ Q]
-  exact (DefectClass.mk_eq_mk_iff.2 ⟨P, P, ((defectIso_trans α β).tripleBiprod
-    (defectIso_of_iso (Iso.refl _))).symm⟩)
-
-private lemma DefectClass.exists_add_eq_zero [Nonempty C] (a : DefectClass T) :
-    ∃ b, b + a = 0 := by
-  induction a using DefectClass.induction_on with
-  | mk x =>
-    refine ⟨DefectClass.mk ⟨x.snd, x.fst, x.iso.symm⟩, ?_⟩
-    rw [← DefectClass.mk_trans (T := T) (P := x.snd) (Q := x.fst) (S := x.snd), Iso.symm_self_id,
-      DefectClass.mk_refl]
-
-private noncomputable instance [Nonempty C] : Neg (DefectClass T) :=
-  ⟨fun a ↦ (DefectClass.exists_add_eq_zero a).choose⟩
-
-private noncomputable instance [Nonempty C] : AddCommGroup (DefectClass T) :=
-  { AddGroup.ofLeftAxioms
-      (fun a b c ↦ by
-        induction a using DefectClass.induction_on
-        induction b using DefectClass.induction_on
-        induction c using DefectClass.induction_on
-        exact DefectClass.mk_eq_mk_of_iso (tripleBiprodAssoc _ _ _))
-      (fun a ↦ by
-        induction a using DefectClass.induction_on with
-        | mk x =>
-          exact (DefectClass.mk_eq_mk_of_iso (tripleBiprodComm _ _)).trans
-            (DefectClass.mk_tripleBiprod_refl x _))
-      (fun a ↦ (DefectClass.exists_add_eq_zero a).choose_spec) with
-    add_comm := fun a b ↦ by
-      induction a using DefectClass.induction_on
-      induction b using DefectClass.induction_on
-      exact DefectClass.mk_eq_mk_of_iso (tripleBiprodComm _ _) }
-
-variable (T) in
-/-- The class of a triple up to stable isomorphism up to defect, as an additive invariant. -/
-private noncomputable def defectClassInvariant [Nonempty C] :
-    AdditiveInvariant T (DefectClass T) where
-  obj := DefectClass.mk
-  map_iso _ _ e := DefectClass.mk_eq_mk_of_iso e
-  map_tripleBiprod x y := (DefectClass.mk_add_mk x y).symm
-  map_trans α β := DefectClass.mk_trans α β
-
-omit [HasBinaryBiproducts D] in
-/-- The direct sum of two identity triples has the identity as its isomorphism. -/
-private lemma tripleBiprod_refl_iso (A B : C) :
-    (tripleBiprod T ⟨A, A, Iso.refl _⟩ ⟨B, B, Iso.refl _⟩).iso = Iso.refl _ := by
-  have := preservesBinaryBiproducts_of_preservesBiproducts T
-  have h : biprod.map (𝟙 (T.obj A)) (𝟙 (T.obj B)) = 𝟙 _ := biprod.hom_ext _ _ (by simp) (by simp)
-  ext
-  dsimp only [tripleBiprod]
-  simp only [Iso.trans_hom, Iso.symm_hom, biprod.mapIso_hom, Iso.refl_hom, h, Category.id_comp,
-    Iso.hom_inv_id]
+/-- Isomorphism of triples up to a defect coming from `K₁ᴮ(C)`, as a triple congruence. -/
+private noncomputable def defectTripleCongruence : TripleCongruence T where
+  r := DefectIso
+  r_of_iso := defectIso_of_iso
+  r_symm := DefectIso.symm
+  r_trans := DefectIso.trans
+  r_tripleBiprod := DefectIso.tripleBiprod
+  r_comp := defectIso_trans
 
 end Defect
 
@@ -332,11 +209,8 @@ theorem of_eq_zero_iff_exists_bassK1_mem_range {P Q : C} (α : T.obj P ≅ T.obj
       BassK1.of (T.mapBiprod P S ≪≫ biprod.mapIso α (Iso.refl _) ≪≫ (T.mapBiprod Q S).symm ≪≫
         T.mapIso g) ∈ (BassK1.map T).range := by
   refine ⟨fun h ↦ ?_, fun ⟨S, g, z, hz⟩ ↦ ?_⟩
-  · have : Nonempty C := ⟨P⟩
-    have h' : DefectClass.mk (T := T) ⟨P, Q, α⟩ = DefectClass.mk ⟨P, P, Iso.refl _⟩ := by
-      rw [DefectClass.mk_refl]
-      simpa [defectClassInvariant] using congrArg (lift (defectClassInvariant T)) h
-    obtain ⟨S, S', u, v, hd⟩ := DefectClass.mk_eq_mk_iff.1 h'
+  · rw [← of_refl (T := T) P] at h
+    obtain ⟨S, S', u, v, hd⟩ := (defectTripleCongruence T).exists_r_of_of_eq h
     -- The ends of the two direct sums of triples are `P ⊞ S`, `Q ⊞ S` and `P ⊞ S'`.
     let u' : P ⊞ S ≅ P ⊞ S' := u
     let v' : Q ⊞ S ≅ P ⊞ S' := v
