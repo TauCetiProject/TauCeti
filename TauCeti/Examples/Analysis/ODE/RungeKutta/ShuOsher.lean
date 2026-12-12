@@ -91,13 +91,9 @@ theorem heun_isStages : heun.IsStages (fun q ↦ X * q) 1 1 heunStages := by
   refine ⟨by simp [heunStages], fun i ↦ ?_⟩
   fin_cases i
   · simp [heunStages, heun]
-  · simp only [heunStages, heun, Fin.sum_univ_succ, Fin.sum_univ_zero]
-    have h2 : (C (1 / 2) : ℝ[X]) * 2 = 1 := by
-      rw [← map_ofNat C 2, ← C_mul]
-      norm_num
-    simp only [Polynomial.smul_eq_C_mul]
-    norm_num
-    linear_combination -(X + 1) * h2
+  · ext n
+    rcases n with _ | _ | _ | n <;>
+      norm_num [heunStages, heun, Fin.sum_univ_succ, mul_add, ← sq, coeff_X, coeff_one, coeff_X_pow]
 
 /-- The stability polynomial of Heun's method agrees with the exponential series to order
 `2`. -/

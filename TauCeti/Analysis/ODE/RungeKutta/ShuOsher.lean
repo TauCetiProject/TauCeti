@@ -11,6 +11,7 @@ public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Tactic.Module
+import TauCeti.Analysis.Convex.Function.Basic
 
 /-!
 # Strong stability preservation of explicit Runge–Kutta methods
@@ -18,7 +19,8 @@ import Mathlib.Tactic.Module
 An explicit `s`-stage Runge–Kutta method in Shu–Osher form, `TauCeti.ShuOsherForm s`, computes
 one step of size `h` from `u` for the equation `u' = F u` through the stages
 `Y 0 = u` and `Y (i + 1) = ∑ j ≤ i, (α i j • Y j + (h * β i j) • F (Y j))` for `i < s`
-(`TauCeti.ShuOsherForm.IsStages`); the step is `Y s`. The form has coefficient `r`
+(`TauCeti.ShuOsherForm.IsStages`); the step is `Y s`, and the stages `Y i` with `i ≤ s` are
+determined by `F`, `h` and `u` (`TauCeti.ShuOsherForm.IsStages.eq`). The form has coefficient `r`
 (`TauCeti.ShuOsherForm.IsSSPWith`) when every row of `α` sums to `1` and
 `0 ≤ β i j`, `r * β i j ≤ α i j`.
 
@@ -109,6 +111,12 @@ theorem IsStages.induction (hY : m.IsStages F h u Y) {P : ℕ → V → Prop} (z
       have hj : (j : ℕ) < k + 1 := j.isLt
       exact ih j (by omega) (by omega)
 
+/-- The stages are determined by `F`, `h` and `u`: two stage sequences agree at every `i ≤ s`. -/
+theorem IsStages.eq {Y' : ℕ → V} (hY : m.IsStages F h u Y) (hY' : m.IsStages F h u Y') {i : ℕ}
+    (hi : i ≤ s) : Y i = Y' i :=
+  hY.induction (P := fun i v ↦ v = Y' i) hY'.zero.symm
+    (fun i ih ↦ (hY'.succ i).symm ▸ Finset.sum_congr rfl fun j _ ↦ by rw [ih j]) hi
+
 /-- One stage of the Shu–Osher theorem: if a forward Euler step of size `σ` with `r * σ = h` does
 not increase the convex function `φ`, and `φ ≤ c` at the stages `Y j` with `j ≤ i`, then `φ ≤ c`
 at the right side of the `i`-th stage equation, a convex combination of the stages `Y j` and of
@@ -154,33 +162,15 @@ theorem convex_le_of_isSSPWith {φ : V → ℝ} {r τ : ℝ} (hφ : ConvexOn ℝ
     (hFE : ∀ v, φ (v + τ • F v) ≤ φ v) (hm : m.IsSSPWith r) (hr : 0 ≤ r) (hh : 0 ≤ h)
     (hhr : h ≤ r * τ) (hY : m.IsStages F h u Y) {i : ℕ} (hi : i ≤ s) :
     φ (Y i) ≤ φ u := by
-  -- A forward Euler step of size `σ = h / r` does not increase `φ`: for `σ ≠ 0` it lies on the
-  -- segment from `v` to the forward Euler step of size `τ`.
-  set σ := h / r with hσ_def
-  have hrσ : r * σ = h := by
-    rcases hr.eq_or_lt with hr0 | hr0
-    · have : h = 0 := le_antisymm (by simpa [← hr0] using hhr) hh
-      simp [← hr0, this]
-    · exact mul_div_cancel₀ h hr0.ne'
-  have hσ : ∀ v, φ (v + σ • F v) ≤ φ v := by
-    intro v
-    rcases (div_nonneg hh hr).eq_or_lt with hσ0 | hσ0
-    · simp [hσ_def, ← hσ0]
-    have hr0 : 0 < r := by
-      rcases hr.eq_or_lt with hr0 | hr0
-      · simp [← hr0] at hσ0
-      · exact hr0
-    have hστ : σ ≤ τ := (div_le_iff₀ hr0).mpr (by linarith [mul_comm r τ])
-    have hτ : 0 < τ := hσ0.trans_le hστ
-    have key := hφ.le_on_segment' (mem_univ v) (mem_univ (v + τ • F v))
-      (sub_nonneg.mpr (div_le_one_of_le₀ hστ hτ.le)) (div_nonneg hσ0.le hτ.le)
-      (sub_add_cancel 1 (σ / τ))
-    have heq : (1 - σ / τ) • v + (σ / τ) • (v + τ • F v) = v + σ • F v := by
-      have : σ / τ * τ = σ := div_mul_cancel₀ σ hτ.ne'
-      rw [smul_add, smul_smul, this]
-      module
-    rw [heq] at key
-    exact key.trans (max_le le_rfl (hFE v))
+  -- A forward Euler step of size `σ` with `r * σ = h` does not increase `φ`: for `r > 0` take
+  -- `σ = h / r ≤ τ`, and for `r = 0` the step `h` vanishes and so does `σ`.
+  obtain ⟨σ, hrσ, hσ⟩ : ∃ σ, r * σ = h ∧ ∀ v, φ (v + σ • F v) ≤ φ v := by
+    rcases hr.eq_or_lt with rfl | hr0
+    · exact ⟨0, by linarith [zero_mul τ], fun v ↦ by simp⟩
+    · refine ⟨h / r, mul_div_cancel₀ h hr0.ne', fun v ↦ hφ.map_add_smul_le_of_le (mem_univ v)
+        (mem_univ _) (hFE v) (div_nonneg hh hr) ?_⟩
+      rw [div_le_iff₀ hr0]
+      linarith [mul_comm r τ]
   exact hY.induction (P := fun _ v ↦ φ v ≤ φ u) le_rfl
     (fun i ih ↦ convex_stage_le hφ hσ hm hr hrσ i ih) hi
 
