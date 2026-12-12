@@ -24,6 +24,20 @@ namespace Matrix
 
 variable {R b a : Type*} [Fintype b] [Fintype a] [DecidableEq b] [DecidableEq a]
 
+/-- The first rows of `k⁻¹` form a left inverse to the first columns of `k`. -/
+@[simp]
+theorem GeneralLinearGroup.toRows₁_inv_mul_toCols₁ [Semiring R] (k : GL (b ⊕ a) R) :
+    k⁻¹.val.toRows₁ * k.val.toCols₁ = 1 := by
+  simpa only [toRows₁, toCols₁, submatrix, id_eq] using
+    submatrix_mul_submatrix_eq_one Sum.inl_injective (Units.inv_mul k)
+
+/-- The last rows of `k⁻¹` form a left inverse to the last columns of `k`. -/
+@[simp]
+theorem GeneralLinearGroup.toRows₂_inv_mul_toCols₂ [Semiring R] (k : GL (b ⊕ a) R) :
+    k⁻¹.val.toRows₂ * k.val.toCols₂ = 1 := by
+  simpa only [toRows₂, toCols₂, submatrix, id_eq] using
+    submatrix_mul_submatrix_eq_one Sum.inr_injective (Units.inv_mul k)
+
 /-- The last rows of `k⁻¹` annihilate the first columns of `k`. -/
 @[simp]
 theorem GeneralLinearGroup.toRows₂_inv_mul_toCols₁ [Semiring R] (k : GL (b ⊕ a) R) :
@@ -113,7 +127,7 @@ theorem GeneralLinearGroup.det_mul_det_eq_det_mul_det_of_toCols₁_eq_mul_of_toR
       (k : Matrix (b ⊕ a) (b ⊕ a) R).det * u.det := by
   let S := (↑k⁻¹ : Matrix (b ⊕ a) (b ⊕ a) R).toRows₁
   have hS : S * (k : Matrix (b ⊕ a) (b ⊕ a) R).toCols₁ = 1 :=
-    submatrix_mul_submatrix_eq_one Sum.inl_injective (Units.inv_mul k)
+    k.toRows₁_inv_mul_toCols₁
   have hstack : fromRows S (↑g⁻¹ : Matrix (b ⊕ a) (b ⊕ a) R).toRows₂ =
       fromBlocks (1 : Matrix b b R) 0 0 v * (↑k⁻¹ : Matrix (b ⊕ a) (b ⊕ a) R) := by
     have he := congrArg (fromBlocks (1 : Matrix b b R) 0 0 v * ·)

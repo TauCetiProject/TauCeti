@@ -25,31 +25,32 @@ namespace Matrix
 
 open TauCeti (unimodularFrames exists_mem_unimodularFrames_mul_eq_map_iff_mk_eq_mk)
 
-/-- If `X * u` is split integral, a weighted sum of evaluations at `X * r q` with support
-on split integral frames reduces to the term for the coset of `u`. In addition, the frame
-at the chosen representative of that coset is split integral. -/
+/-- For an injective ring map `f : R →+* S`, suppose `X * u` is the image of a unimodular
+frame over `R`. Then a weighted sum of evaluations at `X * r q` supported on such images
+reduces to the term for the coset of `u`. The frame at the chosen representative of that
+coset is also the image of a unimodular frame over `R`. -/
 theorem exists_mem_unimodularFrames_and_finsum_eq
-    {A m n C : Type*} [CommRing A] [Fintype m] [Fintype n] [DecidableEq n]
+    {R S m n C : Type*} [CommRing R] [CommRing S] [Fintype m] [Fintype n] [DecidableEq n]
     [NonUnitalNonAssocSemiring C]
-    (X : Matrix m n A) (O : Subring A)
-    {r : GL n A ⧸ (GeneralLinearGroup.map O.subtype).range → GL n A}
-    (hr : ∀ q, QuotientGroup.mk (r q) = q) (w : GL n A → C) (f : Matrix m n A → C)
-    (hf : ∀ Z, f Z ≠ 0 → ∃ Y ∈ unimodularFrames O m n, Y.map O.subtype = Z)
-    (u : GL n A) {Y : Matrix m n O} (hY : Y ∈ unimodularFrames O m n)
-    (hXu : Y.map O.subtype = X * u.val) :
-    ∃ Z ∈ unimodularFrames O m n,
-      Z.map O.subtype = X * (r (QuotientGroup.mk u)).val ∧
-      (∑ᶠ q, w (r q) * f (X * (r q).val)) = w (r (QuotientGroup.mk u)) * f (Z.map O.subtype) := by
-  let q₀ : GL n A ⧸ (GeneralLinearGroup.map O.subtype).range := QuotientGroup.mk u
+    (X : Matrix m n S) {f : R →+* S} (hf : Function.Injective f)
+    {r : GL n S ⧸ (GeneralLinearGroup.map f).range → GL n S}
+    (hr : ∀ q, QuotientGroup.mk (r q) = q) (w : GL n S → C) (φ : Matrix m n S → C)
+    (hφ : ∀ Z, φ Z ≠ 0 → ∃ Y ∈ unimodularFrames R m n, Y.map f = Z)
+    (u : GL n S) {Y : Matrix m n R} (hY : Y ∈ unimodularFrames R m n)
+    (hXu : Y.map f = X * u.val) :
+    ∃ Z ∈ unimodularFrames R m n,
+      Z.map f = X * (r (QuotientGroup.mk u)).val ∧
+      (∑ᶠ q, w (r q) * φ (X * (r q).val)) = w (r (QuotientGroup.mk u)) * φ (Z.map f) := by
+  let q₀ : GL n S ⧸ (GeneralLinearGroup.map f).range := QuotientGroup.mk u
   have hcoset (q) := exists_mem_unimodularFrames_mul_eq_map_iff_mk_eq_mk
-    O.subtype_injective hY (g' := r q) hXu.symm
+    hf hY (g' := r q) hXu.symm
   obtain ⟨Z, hZ, hZX⟩ := (hcoset q₀).mpr (hr q₀)
   refine ⟨Z, hZ, hZX.symm, ?_⟩
   rw [← hZX]
   apply finsum_eq_single _ q₀
   intro q hq
   by_contra hne
-  obtain ⟨Y', hY', hYX⟩ := hf (X * (r q).val) fun h ↦
+  obtain ⟨Y', hY', hYX⟩ := hφ (X * (r q).val) fun h ↦
     hne ((congrArg (w (r q) * ·) h).trans (mul_zero _))
   exact hq ((hr q).symm.trans ((hcoset q).mp ⟨Y', hY', hYX.symm⟩))
 

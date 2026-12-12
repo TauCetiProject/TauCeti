@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Complementary
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.WeightedCosetSum
 import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Evaluation
-import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Section sums of matched data
@@ -57,28 +56,26 @@ private theorem finsum_eq_of_normalizations
   have hΦ (Z : Matrix (b ⊕ a) a A) (hZ : Φ Zᵀ ≠ 0) :
       ∃ U ∈ unimodularFrames O (b ⊕ a) a, U.map O.subtype = Z := by
     obtain ⟨g, hg⟩ := h.row_support Zᵀ hZ
-    have he : g⁻¹.val.toRows₂ * g.val.toCols₂ = 1 :=
-      submatrix_mul_submatrix_eq_one Sum.inr_injective (Units.inv_mul g)
     refine ⟨g⁻¹.val.toRows₂ᵀ, mem_unimodularFrames_iff.mpr ⟨g.val.toCols₂ᵀ, ?_⟩, ?_⟩
-    · rw [← transpose_mul, he, transpose_one]
+    · rw [← transpose_mul, g.toRows₂_inv_mul_toCols₂, transpose_one]
     · simpa only [transpose_map, transpose_transpose, Subring.coe_subtype] using
         congrArg transpose hg
   have hΨ (Z : Matrix (b ⊕ a) b A) (hZ : Ψ Z ≠ 0) :
       ∃ U ∈ unimodularFrames O (b ⊕ a) b, U.map O.subtype = Z := by
     obtain ⟨g, hg⟩ := h.col_support Z hZ
-    exact ⟨g.val.toCols₁, mem_unimodularFrames_iff.mpr ⟨g⁻¹.val.toRows₁,
-      submatrix_mul_submatrix_eq_one Sum.inl_injective (Units.inv_mul g)⟩, hg⟩
+    exact ⟨g.val.toCols₁,
+      mem_unimodularFrames_iff.mpr ⟨g⁻¹.val.toRows₁, g.toRows₁_inv_mul_toCols₁⟩, hg⟩
   have transpose_normalization (U : Matrix a (b ⊕ a) O) (w : GL a A) :
       Uᵀ.map O.subtype = xᵀ * w.val ↔ U.map O.subtype = w.valᵀ * x := by
     rw [← transpose_inj (A := U.map O.subtype), transpose_mul, transpose_transpose, ← transpose_map]
   have hXT : Xᵀ ∈ unimodularFrames O (b ⊕ a) a :=
     mem_unimodularFrames_iff.mpr ⟨Bᵀ, by rw [← transpose_mul, hB, transpose_one]⟩
   obtain ⟨X', hX'mem, hX', hrow⟩ :=
-    xᵀ.exists_mem_unimodularFrames_and_finsum_eq O hr (fun g ↦ χ g.val.det)
+    xᵀ.exists_mem_unimodularFrames_and_finsum_eq O.subtype_injective hr (fun g ↦ χ g.val.det)
       (fun Z ↦ Φ Zᵀ) hΦ v hXT ((transpose_normalization X v).mpr hX)
   obtain ⟨B', hB'⟩ := mem_unimodularFrames_iff.mp hX'mem
   obtain ⟨Y', hY'mem, hY', hcol⟩ :=
-    y.exists_mem_unimodularFrames_and_finsum_eq O hs (fun g ↦ χ g.val.det)
+    y.exists_mem_unimodularFrames_and_finsum_eq O.subtype_injective hs (fun g ↦ χ g.val.det)
       Ψ hΨ u (mem_unimodularFrames_iff.mpr ⟨L, hL⟩) hY
   obtain ⟨L', hL'⟩ := mem_unimodularFrames_iff.mp hY'mem
   have hX'' := (transpose_normalization X'ᵀ (r (QuotientGroup.mk v))).mp
@@ -120,9 +117,8 @@ theorem finsum_transpose_toRows₂_inv_eq_det_mul_finsum_toCols₁
     obtain ⟨u, v, hu, hv⟩ := ((liftGL g).exists_toCols₁_eq_mul_and_toRows₂_inv_eq_mul_iff k).mpr hg
     refine finsum_eq_of_normalizations h k hr hs
       ⟨(GeneralLinearGroup.transposeMulEquiv a v).unop, g⁻¹.val.toRows₂, g.val.toCols₂,
-        submatrix_mul_submatrix_eq_one Sum.inr_injective (Units.inv_mul g), ?_⟩
-      ⟨u, g.val.toCols₁, g⁻¹.val.toRows₁,
-        submatrix_mul_submatrix_eq_one Sum.inl_injective (Units.inv_mul g), (cols g).symm.trans hu⟩
+        g.toRows₂_inv_mul_toCols₂, ?_⟩
+      ⟨u, g.val.toCols₁, g⁻¹.val.toRows₁, g.toRows₁_inv_mul_toCols₁, (cols g).symm.trans hu⟩
     simpa only [GeneralLinearGroup.coe_unop_transposeMulEquiv, transpose_transpose] using
       (rows g).symm.trans hv
   · have hrow (q) : Φ ((r q).valᵀ * k⁻¹.val.toRows₂) = 0 := by
