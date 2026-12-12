@@ -73,19 +73,22 @@ variable {F : Type*} [Field F]
 `IntermediateField.restrict`, below the prime `Q ∩ 𝓞 E` is the transport of `Q ∩ 𝓞 L`. -/
 private theorem under_comap_eq_map_comap {L E : IntermediateField F (AlgebraicClosure F)}
     (hLE : L ≤ E) (Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))) :
-    (Q.comap (ringOfIntegersToIntegralClosure E)).under (𝓞 (IntermediateField.restrict hLE)) =
-      (Q.comap (ringOfIntegersToIntegralClosure L)).map
-        (RingOfIntegers.mapAlgEquiv (IntermediateField.restrictAlgEquiv hLE)) := by
+    (Q.comap (ringOfIntegersToIntegralClosure E : 𝓞 E →+* _)).under
+        (𝓞 (IntermediateField.restrict hLE)) =
+      (Q.comap (ringOfIntegersToIntegralClosure L : 𝓞 L →+* _)).map
+        (RingOfIntegers.mapAlgEquiv (IntermediateField.restrictAlgEquiv hLE) : 𝓞 L →+* _) := by
   let φ : 𝓞 L ≃ₐ[𝓞 F] 𝓞 (IntermediateField.restrict hLE) :=
     RingOfIntegers.mapAlgEquiv (IntermediateField.restrictAlgEquiv hLE)
-  have hφ : ((Q.comap (ringOfIntegersToIntegralClosure E)).under
-      (𝓞 (IntermediateField.restrict hLE))).comap φ =
-        Q.comap (ringOfIntegersToIntegralClosure L) := by
+  have hφ : ((Q.comap (ringOfIntegersToIntegralClosure E : 𝓞 E →+* _)).under
+      (𝓞 (IntermediateField.restrict hLE))).comap (φ : 𝓞 L →+* _) =
+        Q.comap (ringOfIntegersToIntegralClosure L : 𝓞 L →+* _) := by
     ext x
-    simp only [Ideal.mem_comap, Ideal.under]
+    simp only [Ideal.mem_comap, Ideal.under, RingHom.coe_coe]
     convert Iff.rfl using 3
     exact Subtype.ext (by simp only [coe_ringOfIntegersToIntegralClosure]; rfl)
-  rw [← hφ, Ideal.map_comap_of_surjective _ φ.surjective]
+  rw [← hφ]
+  exact (Ideal.map_comap_of_surjective (φ : 𝓞 L →+* 𝓞 (IntermediateField.restrict hLE))
+    φ.surjective _).symm
 
 /-- The fixed field of an open subgroup of `G_F` is finite over `F`. -/
 private theorem finiteDimensional_fixedField [PerfectField F]
@@ -148,9 +151,11 @@ field `L` and a prime `Q` of `O` above the prime `u = Q ∩ 𝓞 L` of `L`, the 
 `D_Q` meets `U` with index `[D_Q : D_Q ∩ U] = e(u/v) * f(u/v)`, where `v = Q ∩ 𝓞 F`. -/
 theorem relIndex_decompositionGroup_eq_ramificationIdx_mul_inertiaDeg :
     U.relIndex (decompositionGroup F Q) =
-      (Q.comap (ringOfIntegersToIntegralClosure (IntermediateField.fixedField U))).ramificationIdx
+      (Q.comap (ringOfIntegersToIntegralClosure (IntermediateField.fixedField U) :
+          𝓞 (IntermediateField.fixedField U) →+* _)).ramificationIdx
           (𝓞 F) *
-        (Q.comap (ringOfIntegersToIntegralClosure (IntermediateField.fixedField U))).inertiaDeg
+        (Q.comap (ringOfIntegersToIntegralClosure (IntermediateField.fixedField U) :
+          𝓞 (IntermediateField.fixedField U) →+* _)).inertiaDeg
           (𝓞 F) := by
   obtain ⟨E, _, _, hLE, h⟩ := exists_relIndex_eq_relIndex_map hU
   have : NumberField E := .of_module_finite F E
@@ -161,14 +166,17 @@ theorem relIndex_decompositionGroup_eq_ramificationIdx_mul_inertiaDeg :
   rw [h, map_decompositionGroup_restrictNormalHom,
     Ideal.relIndex_stabilizer_eq_ramificationIdx_mul_inertiaDeg (A := 𝓞 F)
       (B := 𝓞 (IntermediateField.restrict hLE)) (G := E ≃ₐ[F] E),
-    under_comap_eq_map_comap, Ideal.ramificationIdx_map_algEquiv, Ideal.inertiaDeg_map_algEquiv]
+    under_comap_eq_map_comap]
+  exact congrArg₂ (· * ·) (Ideal.ramificationIdx_map_algEquiv _ _)
+    (Ideal.inertiaDeg_map_algEquiv _ _)
 
 /-- **Inertia groups against an open subgroup.** For an open subgroup `U ≤ G_F` with fixed field
 `L` and a prime `Q` of `O` above the prime `u = Q ∩ 𝓞 L` of `L`, the inertia group `I_Q` meets
 `U` with index `[I_Q : I_Q ∩ U] = e(u/v)`, where `v = Q ∩ 𝓞 F`. -/
 theorem relIndex_inertiaGroup_eq_ramificationIdx :
     U.relIndex (inertiaGroup F Q) =
-      (Q.comap (ringOfIntegersToIntegralClosure (IntermediateField.fixedField U))).ramificationIdx
+      (Q.comap (ringOfIntegersToIntegralClosure (IntermediateField.fixedField U) :
+          𝓞 (IntermediateField.fixedField U) →+* _)).ramificationIdx
         (𝓞 F) := by
   obtain ⟨E, _, _, hLE, h⟩ := exists_relIndex_eq_relIndex_map hU
   have : NumberField E := .of_module_finite F E
@@ -178,15 +186,17 @@ theorem relIndex_inertiaGroup_eq_ramificationIdx :
     .of_isFractionRing _ _ _ (IntermediateField.restrict hLE) E
   rw [h, map_inertiaGroup_restrictNormalHom,
     Ideal.relIndex_inertia_eq_ramificationIdx (A := 𝓞 F) (B := 𝓞 (IntermediateField.restrict hLE))
-      (G := E ≃ₐ[F] E),
-    under_comap_eq_map_comap, Ideal.ramificationIdx_map_algEquiv]
+      (G := E ≃ₐ[F] E)]
+  exact (congrArg (fun P ↦ P.ramificationIdx (𝓞 F)) (under_comap_eq_map_comap hLE Q)).trans
+    (Ideal.ramificationIdx_map_algEquiv _ _)
 
 /-- **Inertia in an open subgroup.** The inertia group `I_Q` lies in an open subgroup `U ≤ G_F`
 exactly when the prime `u = Q ∩ 𝓞 L` of the fixed field `L` of `U` is unramified over `𝓞 F`, in
 the sense `e(u/v) = 1`. -/
 theorem inertiaGroup_le_iff_ramificationIdx_eq_one :
     inertiaGroup F Q ≤ U ↔
-      (Q.comap (ringOfIntegersToIntegralClosure (IntermediateField.fixedField U))).ramificationIdx
+      (Q.comap (ringOfIntegersToIntegralClosure (IntermediateField.fixedField U) :
+          𝓞 (IntermediateField.fixedField U) →+* _)).ramificationIdx
         (𝓞 F) = 1 := by
   rw [← relIndex_inertiaGroup_eq_ramificationIdx hU, Subgroup.relIndex_eq_one]
 
@@ -195,9 +205,11 @@ theorem inertiaGroup_le_iff_ramificationIdx_eq_one :
 index and inertia degree `1` over `𝓞 F`. -/
 theorem decompositionGroup_le_iff_ramificationIdx_eq_one_and_inertiaDeg_eq_one :
     decompositionGroup F Q ≤ U ↔
-      (Q.comap (ringOfIntegersToIntegralClosure (IntermediateField.fixedField U))).ramificationIdx
+      (Q.comap (ringOfIntegersToIntegralClosure (IntermediateField.fixedField U) :
+          𝓞 (IntermediateField.fixedField U) →+* _)).ramificationIdx
           (𝓞 F) = 1 ∧
-        (Q.comap (ringOfIntegersToIntegralClosure (IntermediateField.fixedField U))).inertiaDeg
+        (Q.comap (ringOfIntegersToIntegralClosure (IntermediateField.fixedField U) :
+          𝓞 (IntermediateField.fixedField U) →+* _)).inertiaDeg
           (𝓞 F) = 1 := by
   rw [← mul_eq_one, ← relIndex_decompositionGroup_eq_ramificationIdx_mul_inertiaDeg hU,
     Subgroup.relIndex_eq_one]
@@ -208,17 +220,18 @@ at `u = Q ∩ 𝓞 L` and of `F` at `v = Q ∩ 𝓞 F` have the same number of e
 theorem natCard_quotient_eq_of_decompositionGroup_le (hQ : Q ≠ ⊥)
     (hD : decompositionGroup F Q ≤ U) :
     Nat.card (𝓞 (IntermediateField.fixedField U) ⧸
-        Q.comap (ringOfIntegersToIntegralClosure (IntermediateField.fixedField U))) =
+        Q.comap (ringOfIntegersToIntegralClosure (IntermediateField.fixedField U) :
+          𝓞 (IntermediateField.fixedField U) →+* _)) =
       Nat.card (𝓞 F ⧸ Q.under (𝓞 F)) := by
   set L := IntermediateField.fixedField U
   have := finiteDimensional_fixedField hU
   have : NumberField L := .of_module_finite F L
-  set u := Q.comap (ringOfIntegersToIntegralClosure L) with hu_def
+  set u := Q.comap (ringOfIntegersToIntegralClosure L : 𝓞 L →+* _) with hu_def
   have hf := ((decompositionGroup_le_iff_ramificationIdx_eq_one_and_inertiaDeg_eq_one hU Q).1 hD).2
   have hv : Q.under (𝓞 F) ≠ ⊥ := Ideal.under_ne_bot (𝓞 F) hQ
   have : u.LiesOver (Q.under (𝓞 F)) := ⟨by
     ext x
-    simp only [hu_def, Ideal.under, Ideal.mem_comap, AlgHom.commutes]⟩
+    simp only [hu_def, Ideal.under, Ideal.mem_comap, RingHom.coe_coe, AlgHom.commutes]⟩
   have hu : u ≠ ⊥ := fun h ↦ hv <| by
     rw [Ideal.over_def u (Q.under (𝓞 F)), h, Ideal.under_bot]
   have : Finite (𝓞 L ⧸ u) := Ideal.finiteQuotientOfFreeOfNeBot u hu

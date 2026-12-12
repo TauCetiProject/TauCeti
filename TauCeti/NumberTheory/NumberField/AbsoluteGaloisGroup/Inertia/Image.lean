@@ -97,16 +97,19 @@ theorem map_decompositionGroup_restrictNormalHom [PerfectField F]
     (E : IntermediateField F (AlgebraicClosure F)) [Normal F E]
     (Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))) [Q.IsPrime] :
     (decompositionGroup F Q).map (AlgEquiv.restrictNormalHom E) =
-      MulAction.stabilizer (E ≃ₐ[F] E) (Q.comap (ringOfIntegersToIntegralClosure E)) := by
+      MulAction.stabilizer (E ≃ₐ[F] E) (Q.comap (ringOfIntegersToIntegralClosure E :
+        𝓞 E →+* integralClosure (𝓞 F) (AlgebraicClosure F))) := by
   let _ : TopologicalSpace (integralClosure (𝓞 F) (AlgebraicClosure F)) := ⊥
   have : DiscreteTopology (integralClosure (𝓞 F) (AlgebraicClosure F)) := ⟨rfl⟩
   have : ContinuousSMul (AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F)
       (integralClosure (𝓞 F) (AlgebraicClosure F)) :=
     continuousSMul_integralClosure F
   have := isInvariant_fixingSubgroup E
-  have : Q.LiesOver (Q.comap (ringOfIntegersToIntegralClosure E)) := ⟨rfl⟩
+  have : Q.LiesOver (Q.comap (ringOfIntegersToIntegralClosure E :
+      𝓞 E →+* integralClosure (𝓞 F) (AlgebraicClosure F))) := ⟨rfl⟩
   exact Ideal.map_stabilizer_of_surjective_of_profinite (AlgEquiv.restrictNormalHom E)
-    E.fixingSubgroup (Q.comap (ringOfIntegersToIntegralClosure E)) Q
+    E.fixingSubgroup (Q.comap (ringOfIntegersToIntegralClosure E :
+      𝓞 E →+* integralClosure (𝓞 F) (AlgebraicClosure F))) Q
     (AlgEquiv.restrictNormalHom_surjective (AlgebraicClosure F)) (E.restrictNormalHom_ker).ge
     (ringOfIntegersToIntegralClosure_smul E)
 
