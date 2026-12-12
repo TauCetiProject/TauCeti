@@ -28,6 +28,11 @@ Evaluating at any interior point (`SSet.toTopObjMk_injective_of_weights_ne_zero`
 constant maps (`SSet.toTop_map_const`) and universe lifts (`SSet.toTopUliftNatIso`,
 `SSet.toTopUliftIso`, `SSet.toTopUliftHomeomorph`).
 
+The realization `|X|` carries the quotient topology of the disjoint union of its simplices
+(`SSet.isQuotientMap_sigma_toTopObjMk`), so it is compact when `X` has finitely many nondegenerate
+simplices (`SSet.compactSpace_toTop_of_finite`). Two representatives of a point with all
+coordinates nonzero are degeneracies of a common simplex (`SSet.exists_eq_map_of_toTopObjMk_eq`).
+
 ## References
 
 * J. Milnor, *The geometric realization of a semi-simplicial complex*, Ann. of Math. (2) 65
@@ -276,6 +281,69 @@ theorem toTopPoint_injective (X : SSet.{u}) : Function.Injective (toTopPoint (X 
 
 @[simp] lemma toTopPoint_inj {X : SSet.{u}} {x₁ x₂ : X _⦋0⦌} :
     toTopPoint x₁ = toTopPoint x₂ ↔ x₁ = x₂ := (toTopPoint_injective X).eq_iff
+
+/-- `|X|` carries the quotient topology of the disjoint union, over the simplices `s` of `X`, of
+the topological simplices that `SSet.toTopObjMk s.simplex` maps into it. -/
+theorem isQuotientMap_sigma_toTopObjMk (X : SSet.{u}) :
+    Topology.IsQuotientMap fun p : Σ s : X.S, StdSimplex ℝ (Fin (s.dim + 1)) ↦
+      toTopObjMk p.1.simplex p.2 := by
+  have hd (n : ℕ) : DiscreteTopology ((X ⋙ TopCat.discrete) _⦋n⦌) :=
+    inferInstanceAs (DiscreteTopology (TopCat.discrete.obj (X _⦋n⦌)))
+  refine Topology.IsQuotientMap.of_comp
+    (f := fun p : Σ n : ℕ, (X ⋙ TopCat.discrete) _⦋n⦌ × SimplexCategory.toTop.{u}.obj ⦋n⦌ ↦
+      (⟨S.mk p.2.1, p.2.2.down⟩ : Σ s : X.S, StdSimplex ℝ (Fin (s.dim + 1))))
+    (continuous_sigma fun n ↦ continuous_prod_of_discrete_left.2 fun x ↦
+      (continuous_sigmaMk (σ := fun s : X.S ↦ StdSimplex ℝ (Fin (s.dim + 1)))
+        (i := S.mk x)).comp continuous_uliftDown)
+    (continuous_sigma fun s ↦ continuous_toTopObjMk s.simplex) ?_
+  convert (TopCat.homeoOfIso (toTopIsoGeometricRealization X)).symm.isQuotientMap.comp
+    (SimplicialObject.geometricRealization.isQuotientMap_sigma (X ⋙ TopCat.discrete)) using 1
+  funext p
+  exact (toTopIsoGeometricRealization_inv_ι p.2.1 p.2.2).symm
+
+/-- The realization of a simplicial set with finitely many nondegenerate simplices is compact. -/
+instance compactSpace_toTop_of_finite (X : SSet.{u}) [X.Finite] : CompactSpace |X| := by
+  refine ⟨?_⟩
+  have h : (Set.univ : Set |X|) = ⋃ s : X.N, Set.range (toTopObjMk s.simplex) := by
+    refine (Set.eq_univ_of_forall fun p ↦ ?_).symm
+    obtain ⟨n, x, w, rfl⟩ := exists_toTopObjMk p
+    obtain ⟨m, π, _, z, rfl⟩ := X.exists_nonDegenerate x
+    exact Set.mem_iUnion.2 ⟨N.mk z.val z.property, _, (toTopObjMk_map π z.val w).symm⟩
+  rw [h]
+  exact isCompact_iUnion fun s ↦ isCompact_range (continuous_toTopObjMk _)
+
+/-- Every point of `|X|` is `toTopObjMk x w` for a simplex `x` and coordinates `w` that are all
+nonzero. -/
+lemma exists_toTopObjMk_weights_ne_zero {X : SSet.{u}} (p : |X|) :
+    ∃ (n : ℕ) (x : X _⦋n⦌) (w : StdSimplex ℝ (Fin (n + 1))),
+      (∀ j, w.weights j ≠ 0) ∧ p = toTopObjMk x w := by
+  obtain ⟨n, x, w, rfl⟩ := exists_toTopObjMk p
+  obtain ⟨k, ι, _, w₀, hw₀, rfl⟩ := SimplexCategory.exists_mono_stdSimplex_map_eq w
+  exact ⟨k, X.map ι.op x, w₀, hw₀, (toTopObjMk_map ι x w₀).symm⟩
+
+/-- If `toTopObjMk x w = toTopObjMk x' w'` with all coordinates of `w` and `w'` nonzero, then `x`
+and `x'` are degeneracies of a common simplex `x₀`, along maps carrying `w` and `w'` to the same
+coordinates. -/
+lemma exists_eq_map_of_toTopObjMk_eq {X : SSet.{u}} {n n' : ℕ} {x : X _⦋n⦌} {x' : X _⦋n'⦌}
+    {w : StdSimplex ℝ (Fin (n + 1))} {w' : StdSimplex ℝ (Fin (n' + 1))}
+    (hw : ∀ j, w.weights j ≠ 0) (hw' : ∀ j, w'.weights j ≠ 0)
+    (h : toTopObjMk x w = toTopObjMk x' w') :
+    ∃ (k : ℕ) (x₀ : X _⦋k⦌) (π : ⦋n⦌ ⟶ ⦋k⦌) (π' : ⦋n'⦌ ⟶ ⦋k⦌),
+      X.map π.op x₀ = x ∧ X.map π'.op x₀ = x' ∧ w.map π = w'.map π' := by
+  obtain ⟨k, π, _, x₀, rfl⟩ := X.exists_nonDegenerate x
+  obtain ⟨k', π', _, x₀', rfl⟩ := X.exists_nonDegenerate x'
+  rw [toTopObjMk_map, toTopObjMk_map] at h
+  have hc := congrArg (toTopCellEquiv X) h
+  rw [toTopCellEquiv_toTopObjMk x₀.property (fun j ↦ ((w.map π).nonneg j).lt_iff_ne'.2
+        (StdSimplex.weights_map_ne_zero_of_surjective
+          (SimplexCategory.epi_iff_surjective.1 ‹_›) hw j)),
+    toTopCellEquiv_toTopObjMk x₀'.property (fun j ↦ ((w'.map π').nonneg j).lt_iff_ne'.2
+        (StdSimplex.weights_map_ne_zero_of_surjective
+          (SimplexCategory.epi_iff_surjective.1 ‹_›) hw' j))] at hc
+  obtain rfl : k = k' := congrArg SimplicialObject.geometricRealization.NormalForm.dim hc
+  injection hc with _ hsimp hp
+  obtain rfl : x₀ = x₀' := Subtype.ext (congrArg Subtype.val hsimp)
+  exact ⟨k, x₀.val, π, π', rfl, rfl, congrArg (fun t ↦ t.val.down) hp⟩
 
 end Cells
 
