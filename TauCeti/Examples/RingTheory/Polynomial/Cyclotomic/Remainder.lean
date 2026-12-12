@@ -72,11 +72,10 @@ example : ¬Function.Surjective (simultaneousRemainder ℤ 2) := by
   obtain ⟨g, rfl⟩ := AdjoinRoot.mk_surjective y
   have h1 := congr_fun hy ⟨1, by norm_num⟩
   have h2 := congr_fun hy ⟨2, by norm_num⟩
-  rw [simultaneousRemainder_mk] at h1 h2
-  change AdjoinRoot.mk (cyclotomic 1 ℤ) g = 1 at h1
-  change AdjoinRoot.mk (cyclotomic 2 ℤ) g = 0 at h2
-  rw [← map_one (AdjoinRoot.mk _), AdjoinRoot.mk_eq_mk, cyclotomic_one] at h1
-  rw [AdjoinRoot.mk_eq_zero, cyclotomic_two] at h2
+  rw [simultaneousRemainder_mk, ite_eq_left (by simp), ← map_one (AdjoinRoot.mk _),
+    AdjoinRoot.mk_eq_mk] at h1
+  rw [simultaneousRemainder_mk, ite_eq_right (by simp), AdjoinRoot.mk_eq_zero] at h2
+  simp only [PNat.val_ofNat, cyclotomic_one, cyclotomic_two] at h1 h2
   have e1 := eval_dvd (x := (1 : ℤ)) h1
   have e2 := eval_dvd (x := (-1 : ℤ)) h2
   simp only [eval_sub, eval_add, eval_X, eval_one, sub_self, neg_add_cancel, zero_dvd_iff,

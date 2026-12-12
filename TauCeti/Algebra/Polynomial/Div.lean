@@ -176,11 +176,11 @@ theorem Monic.isUnit_or_natDegree_le_of_C_dvd_sub_mul {f Φ a : R[X]} {t : R} (h
   omega
 
 /-- A divisor `f` of a monic polynomial `F`, for instance `F` itself, cancels constants that are
-not zero divisors: if `f` divides `C c * p`, then `f` divides `p`. Writing `F = f k`, the
-cofactor `k` is not a zero divisor, as `F` is not, and the monic `F` divides `C c * (p * k)`,
-hence `p * k`. -/
+not zero divisors: if `f` divides `C c * p`, then `f` divides `p`. -/
 theorem Monic.dvd_of_dvd_C_mul {F f p : R[X]} (hF : F.Monic) (hf : f ∣ F) {c : R}
     (hc : IsLeftRegular c) (h : f ∣ C c * p) : f ∣ p := by
+  -- Writing `F = f k`, the monic `F` divides `C c * (p * k)`, hence `p * k`, and the cofactor `k`
+  -- cancels as it is not a zero divisor, since `F` is not.
   obtain ⟨k, rfl⟩ := hf
   have hpk : f * k ∣ C c * (p * k) := by
     rw [← mul_assoc]

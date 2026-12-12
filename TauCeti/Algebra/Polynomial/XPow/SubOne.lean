@@ -40,11 +40,11 @@ namespace Polynomial
 
 variable {R : Type*} [CommRing R]
 
-/-- If `f * g` divides `X ^ N - 1`, then the constant `N` lies in the ideal `(f, g)`: writing
-`X ^ N - 1 = f g Q`, the identity `N = X (X ^ N - 1)' - N (X ^ N - 1)` expresses `N` through `f`
-and `g` once `(f g Q)'` is expanded by the product rule. -/
+/-- If `f * g` divides `X ^ N - 1`, then the constant `N` lies in the ideal `(f, g)`. -/
 theorem C_natCast_mem_span_pair_of_mul_dvd_X_pow_sub_one {f g : R[X]} {N : ℕ}
     (h : f * g ∣ X ^ N - 1) : C (N : R) ∈ Ideal.span {f, g} := by
+  -- Writing `X ^ N - 1 = f g Q`, the identity `N = X (X ^ N - 1)' - N (X ^ N - 1)` expresses `N`
+  -- through `f` and `g` once `(f g Q)'` is expanded by the product rule.
   obtain ⟨Q, hQ⟩ := h
   rcases eq_or_ne N 0 with rfl | hN
   · simp
