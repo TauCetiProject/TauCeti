@@ -56,6 +56,7 @@ namespace TauCeti.FiniteProjectiveModules
 variable (R : Type u) [CommRing R]
 
 /-- Reduced `K₀` is the kernel of the rank augmentation. -/
+@[simp]
 theorem ker_rankLambdaHom : RingHom.ker (rankLambdaHom R) = reducedK0 R :=
   Ideal.ext fun _ ↦ by rw [RingHom.mem_ker, coe_rankLambdaHom, mem_reducedK0_iff]
 
@@ -95,7 +96,7 @@ is the identity of the pointwise binomial structure. -/
 theorem adams_sub_mem_reducedK0 {k : ℕ} (hk : k ≠ 0)
     (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) :
     (exteriorLambda R).adams k x - x ∈ reducedK0 R := by
-  simpa [ker_rankLambdaHom] using (rankLambdaHom R).adams_sub_mem_gammaFiltration_one
+  simpa using (rankLambdaHom R).adams_sub_mem_gammaFiltration_one
     (PreLambdaStructure.binomial_locallyConstant_adams_apply hk) x
 
 /-- **The positive γ-filtration of a semilocal ring vanishes.** If `R` has finitely many maximal
