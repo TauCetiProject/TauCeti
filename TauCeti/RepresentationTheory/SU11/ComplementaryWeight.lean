@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+import TauCeti.Algebra.Order.Field.Basic
 
 /-!
 # The weights of the complementary series of `SU(1,1)`
@@ -66,6 +67,14 @@ theorem complementaryWeight_def (τ : ℝ) (n : ℤ) :
     complementaryWeight τ n = Gamma (τ - n + 1) / Gamma (-τ - n) :=
   (rfl)
 
+/-- For `τ` not an integer, every complementary-series weight is nonzero. -/
+theorem complementaryWeight_ne_zero {τ : ℝ} (hτ : ∀ m : ℤ, τ ≠ m) (n : ℤ) :
+    complementaryWeight τ n ≠ 0 := by
+  rw [complementaryWeight_def]
+  exact div_ne_zero
+    (Gamma_ne_zero fun m h ↦ hτ (n - m - 1) (by push_cast; linarith))
+    (Gamma_ne_zero fun m h ↦ hτ (m - n) (by push_cast; linarith))
+
 /-- **Evenness.** For `τ` not an integer, `w(-n) = w(n)`. -/
 theorem complementaryWeight_neg {τ : ℝ} (hτ : ∀ m : ℤ, τ ≠ m) (n : ℤ) :
     complementaryWeight τ (-n) = complementaryWeight τ n := by
@@ -76,10 +85,10 @@ theorem complementaryWeight_neg {τ : ℝ} (hτ : ∀ m : ℤ, τ ≠ m) (n : �
   have key : Gamma (τ - n + 1) * Gamma (1 - (τ - n + 1)) =
       Gamma (-τ - n) * Gamma (1 - (-τ - n)) := by
     rw [Gamma_mul_Gamma_one_sub, Gamma_mul_Gamma_one_sub, hsin]
-  have hA : Gamma (-τ - ((-n : ℤ) : ℝ)) ≠ 0 :=
-    Gamma_ne_zero fun m h ↦ hτ (m + n) (by push_cast at h ⊢; linarith)
-  have hB : Gamma (-τ - n) ≠ 0 := Gamma_ne_zero fun m h ↦ hτ (m - n) (by push_cast; linarith)
-  rw [complementaryWeight_def, complementaryWeight_def, div_eq_div_iff hA hB]
+  have hA := complementaryWeight_ne_zero hτ (-n)
+  have hB := complementaryWeight_ne_zero hτ n
+  rw [complementaryWeight_def, div_ne_zero_iff] at hA hB
+  rw [complementaryWeight_def, complementaryWeight_def, div_eq_div_iff hA.2 hB.2]
   rw [show 1 - (τ - n + 1) = -τ - ((-n : ℤ) : ℝ) by push_cast; ring,
     show 1 - (-τ - n) = τ - ((-n : ℤ) : ℝ) + 1 by push_cast; ring] at key
   linear_combination -key
@@ -121,10 +130,9 @@ at `τ = -1/2` they all equal `1`. -/
 theorem complementaryWeight_pos (τ : ℝ) (hτ : τ ∈ Set.Ioo (-1) 0) (n : ℤ) :
     0 < complementaryWeight τ n ∧ complementaryWeight τ (-n) = complementaryWeight τ n ∧
       complementaryWeight (-1 / 2) n = 1 := by
-  have hnot : ∀ m : ℤ, τ ≠ m := fun m h ↦ by
-    have h₁ : (-1 : ℤ) < m := by exact_mod_cast h ▸ hτ.1
-    have h₂ : m < 0 := by exact_mod_cast h ▸ hτ.2
-    omega
+  have hnot : ∀ m : ℤ, τ ≠ m := by
+    simpa only [neg_neg] using
+      neg_ne_intCast_of_mem_Ioo_zero_one (δ := -τ) ⟨by linarith [hτ.2], by linarith [hτ.1]⟩
   -- at `-m`, `m ∈ ℕ`, both Gamma arguments `τ + m + 1` and `m - τ` are positive
   have key (m : ℕ) : 0 < complementaryWeight τ (-m) := by
     rw [complementaryWeight_def]
@@ -143,27 +151,21 @@ theorem complementaryWeight_div_complementaryWeight_zero {τ : ℝ} (hτ : ∀ m
     (j : ℕ) : complementaryWeight τ j / complementaryWeight τ 0 =
       ∏ k ∈ Finset.Icc 1 j, ((k : ℝ) + τ) / (k - 1 - τ) := by
   induction j with
-  | zero =>
-    have h₀ : complementaryWeight τ 0 ≠ 0 := by
-      rw [complementaryWeight_def]
-      exact div_ne_zero (Gamma_ne_zero fun m h ↦ hτ (-m - 1) (by push_cast at h ⊢; linarith))
-        (Gamma_ne_zero fun m h ↦ hτ m (by push_cast at h ⊢; linarith))
-    simp [h₀]
+  | zero => simp [complementaryWeight_ne_zero hτ]
   | succ j ih =>
     rw [Finset.prod_Icc_succ_top (by omega), ← ih, Nat.cast_succ, complementaryWeight_add_one]
     push_cast
     ring
 
-/-- **Agreement with the compact eigenforms.** For `-1 < τ < 0`, with `ν = -(2τ + 1)`,
+/-- **The ratio in terms of `ν`.** For `-1 < τ < 0`, with `ν = -(2τ + 1)`,
 `w(j) / w(0) = ∏_{k=1}^{j} (2k - 1 - ν) / (2k - 1 + ν)`. -/
 theorem complementaryWeight_ratio (τ : ℝ) (hτ : τ ∈ Set.Ioo (-1) 0) (j : ℕ) :
     let ν := -(2 * τ + 1)
     complementaryWeight τ j / complementaryWeight τ 0 =
       ∏ k ∈ Finset.Icc 1 j, (2 * (k : ℝ) - 1 - ν) / (2 * (k : ℝ) - 1 + ν) := by
-  have hnot : ∀ m : ℤ, τ ≠ m := fun m h ↦ by
-    have h₁ : (-1 : ℤ) < m := by exact_mod_cast h ▸ hτ.1
-    have h₂ : m < 0 := by exact_mod_cast h ▸ hτ.2
-    omega
+  have hnot : ∀ m : ℤ, τ ≠ m := by
+    simpa only [neg_neg] using
+      neg_ne_intCast_of_mem_Ioo_zero_one (δ := -τ) ⟨by linarith [hτ.2], by linarith [hτ.1]⟩
   dsimp only
   rw [complementaryWeight_div_complementaryWeight_zero hnot]
   refine Finset.prod_congr rfl fun k _ ↦ ?_
