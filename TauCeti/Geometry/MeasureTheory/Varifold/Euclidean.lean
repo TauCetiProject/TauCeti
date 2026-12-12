@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Measure.Subtype
 public import TauCeti.MeasureTheory.Measure.Support
 public import TauCeti.Topology.Grassmannian.StarProjection.Basic
 public import TauCeti.Topology.Sets.Opens
+import Mathlib.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Varifolds on an open subset of a Euclidean space
@@ -51,6 +52,9 @@ determined by its restrictions to the sets of an open cover of `W`
 * `Euclidean.weight_lt_top_of_isCompact`: `‖V‖` is finite on the compact subsets of `W`.
   Read on `W`, as `(Euclidean.weight V).comap (↑)`, it is a Radon measure on `W`
   (`Euclidean.isFiniteMeasureOnCompacts_comap_weight`).
+* `Euclidean.integrable_weight_of_hasCompactSupport`,
+  `Euclidean.integrable_comp_coe_fst_of_hasCompactSupport`: continuous functions compactly
+  supported in `W` are integrable against the weight and, after projection, against the varifold.
 * `Euclidean.ae_mem_support_weight`: `V` is carried by `π ⁻¹' spt ‖V‖`.
 * `Euclidean.weight_restrictOpens`, `Euclidean.support_weight_restrictOpens_inter`: the weight
   and the support of a restriction to an open subset.
@@ -202,6 +206,27 @@ theorem weight_lt_top_of_isCompact [FiniteDimensional ℝ E] [IsFiniteMeasureOnC
   refine IsCompact.measure_lt_top (IsCompact.prod ?_ isCompact_univ)
   rwa [Subtype.isCompact_iff, image_preimage_eq_inter_range, Subtype.range_coe,
     inter_eq_left.mpr hKW]
+
+/-- A continuous function compactly supported in `W` is integrable against the weight of a
+varifold finite on compact sets. -/
+theorem integrable_weight_of_hasCompactSupport [FiniteDimensional ℝ E]
+    [IsFiniteMeasureOnCompacts V] {F : Type*} [NormedAddCommGroup F] {f : E → F}
+    (hf : Continuous f) (hfc : HasCompactSupport f) (hfW : tsupport f ⊆ W) :
+    Integrable f (weight V) := by
+  refine IntegrableOn.integrable_of_forall_notMem_eq_zero
+    (s := tsupport f) ?_ (fun _ hx ↦ image_eq_zero_of_notMem_tsupport hx)
+  exact hf.continuousOn.integrableOn_of_subset_isCompact hfc hfc.measurableSet Subset.rfl
+    (weight_lt_top_of_isCompact hfc hfW).ne
+
+/-- A continuous function compactly supported in `W`, evaluated at the base point of a
+varifold finite on compact sets, is integrable against that varifold. -/
+theorem integrable_comp_coe_fst_of_hasCompactSupport [FiniteDimensional ℝ E]
+    [IsFiniteMeasureOnCompacts V] {F : Type*} [NormedAddCommGroup F] {f : E → F}
+    (hf : Continuous f) (hfc : HasCompactSupport f) (hfW : tsupport f ⊆ W) :
+    Integrable (fun p : W × grassmannian ℝ E k ↦ f p.1) V := by
+  have hi := integrable_weight_of_hasCompactSupport (V := V) hf hfc hfW
+  rw [weight_def] at hi
+  exact hi.comp_measurable measurable_coe_fst
 
 /-- The weight of a varifold, read on `W` as the measure `(Euclidean.weight V).comap (↑)`, is
 finite on the compact subsets of `W`. -/

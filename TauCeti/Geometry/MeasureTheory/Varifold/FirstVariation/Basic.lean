@@ -156,6 +156,19 @@ theorem tangentialDivergence_eq_zero_of_notMem_tsupport {X : E → E} {x : E} (h
 
 variable [FiniteDimensional ℝ E]
 
+/-- The tangential divergence satisfies the scalar product rule at a point where both
+factors are differentiable. -/
+theorem tangentialDivergence_smul {φ : E → ℝ} {X : E → E} {x : E}
+    (hφ : DifferentiableAt ℝ φ x) (hX : DifferentiableAt ℝ X x) (P : E →L[ℝ] E) :
+    tangentialDivergence (fun y ↦ φ y • X y) x P =
+      φ x * tangentialDivergence X x P + fderiv ℝ φ x (P (X x)) := by
+  have hcomp : P ∘L (fderiv ℝ φ x).smulRight (X x) =
+      (fderiv ℝ φ x).smulRight (P (X x)) := by
+    ext v
+    simp
+  simp [tangentialDivergence_def, fderiv_fun_smul hφ hX, hcomp,
+    LinearMap.trace_smulRight, ContinuousLinearMap.coe_coe]
+
 /-- For a `C¹` vector field, the tangential divergence is jointly continuous in the point and the
 endomorphism. -/
 theorem continuous_tangentialDivergence {X : E → E} (hX : ContDiff ℝ 1 X) :
