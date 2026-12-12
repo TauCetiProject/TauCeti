@@ -155,6 +155,23 @@ theorem fourierInv_comp_smul (f : E → F) (c : ℝ) (y : E) :
     𝓕⁻ (fun x ↦ f (c • x)) y = |c ^ finrank ℝ E|⁻¹ • 𝓕⁻ f (c⁻¹ • y) := by
   simp only [Real.fourierInv_eq_fourier_neg, fourier_comp_smul f, smul_neg]
 
+/-- Composing frequency data with a nonzero dilation rescales the inverse Fourier `Lᵖ`
+seminorm by `|c| ^ (dim E / p - dim E)`. This includes negative dilations and both extended
+endpoints, with `p.toReal = 0` at `p = ∞`. -/
+theorem eLpNorm_fourierInv_comp_smul (f : E → F) {c : ℝ} (hc : c ≠ 0) (p : ℝ≥0∞) :
+    eLpNorm (𝓕⁻ fun ξ ↦ f (c • ξ)) p volume =
+      ENNReal.ofReal (|c| ^ ((finrank ℝ E : ℝ) / p.toReal - finrank ℝ E)) *
+        eLpNorm (𝓕⁻ f) p volume := by
+  have h : (𝓕⁻ fun ξ ↦ f (c • ξ)) =
+      |c ^ finrank ℝ E|⁻¹ • fun x ↦ 𝓕⁻ f (c⁻¹ • x) :=
+    funext (fourierInv_comp_smul f c)
+  rw [h, eLpNorm_const_smul, Measure.eLpNorm_comp_inv_smul volume _ hc, ← mul_assoc,
+    ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
+  congr 2
+  simp only [Real.rpow_sub (abs_pos.2 hc), Real.rpow_natCast, norm_inv, Real.norm_eq_abs,
+    abs_abs, abs_pow, div_eq_mul_inv]
+  ring
+
 /-- **Fourier transform of a normalized dilation**: for `c > 0`, the `L¹`-normalized dilation
 `c⁻ⁿ f (c⁻¹ • ·)` has Fourier transform `𝓕 f (c • ·)`, where `n` is the dimension. -/
 theorem fourier_inv_pow_finrank_smul_comp_inv_smul (f : E → F) {c : ℝ} (hc : 0 < c) (y : E) :
@@ -252,14 +269,8 @@ theorem eLpNorm_fourierInv_comp_inv_smul (g : E → F) {R : ℝ} (hR : 0 < R) (r
     eLpNorm (𝓕⁻ fun ξ ↦ g (R⁻¹ • ξ)) r volume =
       ENNReal.ofReal (R ^ ((finrank ℝ E : ℝ) - finrank ℝ E / r.toReal)) *
         eLpNorm (𝓕⁻ g) r volume := by
-  -- `𝓕⁻ h = 𝓕 h ∘ neg`, and the reflection preserves Lebesgue measure.
-  have hneg (h : E → F) : eLpNorm (𝓕⁻ h) r volume = eLpNorm (𝓕 h) r volume := by
-    have hmap : eLpNorm (𝓕 h) r (volume.map Neg.neg) = eLpNorm (fun x ↦ 𝓕 h (-x)) r volume :=
-      measurableEmbedding_neg.eLpNorm_map_measure
-    rw [Measure.map_neg_eq_self] at hmap
-    rw [hmap]
-    exact congrArg (eLpNorm · r volume) (funext (Real.fourierInv_eq_fourier_neg h))
-  rw [hneg, hneg, eLpNorm_fourier_comp_inv_smul g hR r]
+  rw [eLpNorm_fourierInv_comp_smul g (inv_ne_zero hR.ne') r, abs_inv, abs_of_pos hR,
+    ← Real.rpow_neg_eq_inv_rpow, neg_sub]
 
 /-! ### Translation -/
 
@@ -279,6 +290,20 @@ theorem fourierInv_comp_sub_const (f : E → F) (a x : E) :
     𝓕⁻ (fun ξ ↦ f (ξ - a)) x = 𝐞 ⟪a, x⟫ • 𝓕⁻ f x := by
   rw [Real.fourierInv_eq_fourier_neg, Real.fourierInv_eq_fourier_neg, fourier_comp_sub_const,
     inner_neg_right, neg_neg]
+
+/-- Translating frequency data preserves every inverse Fourier `Lᵖ` seminorm, since the
+inverse transform is multiplied by a character of modulus one. -/
+theorem eLpNorm_fourierInv_comp_sub_const (f : E → F) (a : E) (p : ℝ≥0∞) :
+    eLpNorm (𝓕⁻ fun ξ ↦ f (ξ - a)) p volume = eLpNorm (𝓕⁻ f) p volume := by
+  by_cases hf : Integrable f
+  · exact eLpNorm_congr_norm_ae (hf.comp_sub_right a).continuous_fourierInv.aestronglyMeasurable
+      hf.continuous_fourierInv.aestronglyMeasurable
+      (.of_forall fun x ↦ by rw [fourierInv_comp_sub_const, Circle.norm_smul])
+  · have hfa : ¬Integrable (fun ξ ↦ f (ξ - a)) := by
+      intro h
+      exact hf (by simpa using h.comp_add_right a)
+    simp [Real.fourierInv_eq_zero_of_not_integrable hf,
+      Real.fourierInv_eq_zero_of_not_integrable hfa]
 
 /-- Translating a function does not change the `L¹` norm of its inverse Fourier transform:
 `∫ ‖𝓕⁻ (f (· - a))‖ = ∫ ‖𝓕⁻ f‖`. -/
