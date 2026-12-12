@@ -13,6 +13,7 @@ import Mathlib.Topology.Order.Compact
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Symmetric Z-matrices, nonnegative vectors and nonnegative inverses
@@ -45,8 +46,6 @@ semidefinite Z-matrix with unit determinant has an entrywise nonnegative inverse
   positive and negative parts of a vector pair nonpositively.
 * `Matrix.PosDef.nonneg_of_mulVec_nonneg`: for a positive definite Z-matrix, `A x ≥ 0` implies
   `x ≥ 0`.
-* `Matrix.PosSemidef.posDef_of_det_ne_zero`: over a linearly ordered commutative ring with
-  trivial star, a positive semidefinite matrix with nonzero determinant is positive definite.
 * `Matrix.PosSemidef.inv_apply_nonneg_of_offDiag_nonpos`: the inverse of a positive semidefinite
   Z-matrix is entrywise nonnegative. Lean's inverse is zero when the determinant is a nonunit.
 * `Matrix.abs_dotProduct_mulVec_abs_le`: the quadratic form of a Z-matrix does not increase when a
@@ -108,19 +107,6 @@ theorem PosDef.nonneg_of_mulVec_nonneg {R : Type*} [CommRing R] [LinearOrder R]
   have heq : A *ᵥ x⁺ - A *ᵥ x⁻ = A *ᵥ x := by rw [← mulVec_sub, posPart_sub_negPart]
   rw [← heq, dotProduct_sub] at h
   exact (not_lt_of_ge hcross) (lt_of_lt_of_le hpos (sub_nonneg.mp h))
-
-/-- Over a linearly ordered commutative ring with trivial star, a positive semidefinite matrix
-with nonzero determinant is positive definite. -/
-theorem PosSemidef.posDef_of_det_ne_zero {R : Type*} [CommRing R] [LinearOrder R]
-    [IsStrictOrderedRing R] [StarRing R] [TrivialStar R] [DecidableEq n]
-    {A : Matrix n n R} (hA : A.PosSemidef) (hdet : A.det ≠ 0) : A.PosDef := by
-  have hs := isSymm_toBilin'_iff_isSymm.mpr hA.isHermitian.isSymm
-  have hq (x : n → R) : 0 ≤ A.toBilin' x x := by
-    simpa only [toBilin'_apply', star_trivial] using hA.dotProduct_mulVec_nonneg x
-  have hnd := LinearMap.BilinForm.nondegenerate_toBilin'_of_det_ne_zero' A hdet
-  refine PosDef.of_dotProduct_mulVec_pos hA.isHermitian fun x hx ↦ ?_
-  simpa only [toBilin'_apply', star_trivial] using
-    (A.toBilin'.nondegenerate_iff' hq (LinearMap.BilinForm.isSymm_iff.mp hs)).mp hnd x hx
 
 /-- The inverse of a positive semidefinite Z-matrix is entrywise nonnegative.
 When the determinant is a nonunit the nonsingular inverse is zero. -/
