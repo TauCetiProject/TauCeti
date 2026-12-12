@@ -13,8 +13,9 @@ public import TauCeti.Algebra.Category.GradedModuleCat.Ideal
 # Degrees in the Serre decomposition
 
 For Cartan entry `a_ij = -1`, the Serre decomposition identifies
-`R E₀⟨dᵢ⟩ ⊕ R E₂⟨dᵢ⟩` with `R E₁`, where the `Eₖ` are the divided-power
-idempotents on the three sequences `jii`, `iji`, `iij`.
+`R E₀⟨dᵢ⟩ ⊕ R E₂⟨dᵢ⟩` with `R E₁`, where the `Eₖ` are the Serre
+idempotents on the three sequences `jii`, `iji`, `iij`. Only the outer two involve
+divided powers; the middle one is the sequence idempotent `e(iji)`.
 The existing splitting maps preserve these normalized degrees in both directions.
 These are the graded projective relations used in categorification.
 
@@ -64,10 +65,11 @@ theorem serreDifferential_zero_mem_gradedPiece (ha : A.cartan i j = -1) :
   simpa [serreDifferential_def, mul_assoc,
     SymmetrizableDatum.crossingDegree_eq_neg_symmetrizer_mul_cartan, ha] using h
 
-/-- The right Serre differential has degree `-dᵢ`. -/
-theorem serreDifferential_one_mem_gradedPiece (ha : A.cartan i j = -1) :
-    serreDifferential P i j 1 ∈ gradedPiece P 3 (-(A.symmetrizer i : ℤ)) := by
-  have h := psi_prod_mul_e_mem_gradedPiece P [1, 0] ![i, i, j]
+private theorem psi_mul_psi_mul_e_mem_gradedPiece (b : Fin 2) (c : Fin 3 → I) :
+    psi (1 - b) * psi b * e (P := P) c ∈ gradedPiece P 3
+      (A.crossingDegree (c 0) (c 2) +
+        A.crossingDegree (c ⟨b, by omega⟩) (c ⟨b + 1, by omega⟩)) := by
+  have h := psi_prod_mul_e_mem_gradedPiece P [1 - b, b] c
   simp only [SymmetrizableDatum.wordDegree_cons, SymmetrizableDatum.wordDegree_nil,
     permCoxeterSystem_wordProd, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil,
     mul_one, BraidGroup.transposition_eq_swap] at h
@@ -75,25 +77,28 @@ theorem serreDifferential_one_mem_gradedPiece (ha : A.cartan i j = -1) :
   have h1 : BraidGroup.strand (1 : Fin 2) = (1 : Fin 3) := Fin.ext (by simp)
   have h0' : BraidGroup.strandSucc (0 : Fin 2) = (1 : Fin 3) := Fin.ext (by simp)
   have h1' : BraidGroup.strandSucc (1 : Fin 2) = (2 : Fin 3) := Fin.ext (by simp)
+  fin_cases b <;> simpa [h0, h1, h0', h1', Equiv.swap_apply_def] using h
+
+/-- The right Serre differential has degree `-dᵢ`. -/
+theorem serreDifferential_one_mem_gradedPiece (ha : A.cartan i j = -1) :
+    serreDifferential P i j 1 ∈ gradedPiece P 3 (-(A.symmetrizer i : ℤ)) := by
+  have h : psi 1 * psi 0 * e (P := P) ![i, i, j] ∈
+      gradedPiece P 3 ((A.symmetrizer i : ℤ) + -(2 * A.symmetrizer i)) := by
+    simpa [SymmetrizableDatum.crossingDegree_eq_neg_symmetrizer_mul_cartan, ha] using
+      psi_mul_psi_mul_e_mem_gradedPiece (P := P) 0 ![i, i, j]
   have hd : (A.symmetrizer i : ℤ) + -(2 * A.symmetrizer i) = -A.symmetrizer i := by ring
-  simpa [serreDifferential_one, h0, h1, h0', h1', Equiv.swap_apply_def,
-    SymmetrizableDatum.crossingDegree_eq_neg_symmetrizer_mul_cartan, ha, hd] using h
+  simpa only [serreDifferential_one, hd] using h
 
 /-- The left Serre homotopy has degree `-dᵢ`. -/
 theorem serreHomotopy_zero_mem_gradedPiece (ha : A.cartan i j = -1) :
     serreHomotopy P i j 0 ∈ gradedPiece P 3 (-(A.symmetrizer i : ℤ)) := by
-  have h := psi_prod_mul_e_mem_gradedPiece P [0, 1] ![j, i, i]
-  simp only [SymmetrizableDatum.wordDegree_cons, SymmetrizableDatum.wordDegree_nil,
-    permCoxeterSystem_wordProd, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil,
-    mul_one, BraidGroup.transposition_eq_swap] at h
-  have h0 : BraidGroup.strand (0 : Fin 2) = (0 : Fin 3) := Fin.ext (by simp)
-  have h1 : BraidGroup.strand (1 : Fin 2) = (1 : Fin 3) := Fin.ext (by simp)
-  have h0' : BraidGroup.strandSucc (0 : Fin 2) = (1 : Fin 3) := Fin.ext (by simp)
-  have h1' : BraidGroup.strandSucc (1 : Fin 2) = (2 : Fin 3) := Fin.ext (by simp)
+  have h : psi 0 * psi 1 * e (P := P) ![j, i, i] ∈
+      gradedPiece P 3 ((A.symmetrizer i : ℤ) + -(2 * A.symmetrizer i)) := by
+    simpa [A.crossingDegree_comm j i,
+      SymmetrizableDatum.crossingDegree_eq_neg_symmetrizer_mul_cartan, ha] using
+      psi_mul_psi_mul_e_mem_gradedPiece (P := P) 1 ![j, i, i]
   have hd : (A.symmetrizer i : ℤ) + -(2 * A.symmetrizer i) = -A.symmetrizer i := by ring
-  simpa [serreHomotopy_zero, h0, h1, h0', h1', Equiv.swap_apply_def,
-    A.crossingDegree_comm j i,
-    SymmetrizableDatum.crossingDegree_eq_neg_symmetrizer_mul_cartan, ha, hd] using h
+  simpa only [serreHomotopy_zero, hd] using h
 
 /-- The right Serre homotopy has degree `dᵢ`. -/
 theorem serreHomotopy_one_mem_gradedPiece (ha : A.cartan i j = -1) :
@@ -143,8 +148,10 @@ abbrev serreProjective (r : Fin 3) : GradedModuleCat (gradedPiece P 3) :=
 /-- Each normalized Serre projective is a projective object of the graded module category. -/
 instance instProjectiveSerreProjective (r : Fin 3) :
     Projective (serreProjective P i j r) := by
-  have := (isIdempotentElem_serreIdempotent (P := P) i j r).projective_span_singleton
-  exact GradedModuleCat.projective_of_module_projective _
+  have := GradedModuleCat.projective_ofIdeal_span_singleton
+    (isIdempotentElem_serreIdempotent (P := P) i j r)
+    (Ideal.isHomogeneous_span_singleton _ ⟨0, serreIdempotent_mem_gradedPiece i j r⟩)
+  exact GradedModuleCat.projective_shiftObj _ _
 
 /-- The degree of an element in a normalized Serre projective, in terms of its degree
 in the algebra. -/
