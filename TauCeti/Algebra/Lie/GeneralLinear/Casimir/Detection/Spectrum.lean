@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Detection.Slots
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Filtration.Finite
 
 import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Tensor
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 import TauCeti.Algebra.BigOperators.Fin
 import Mathlib.Analysis.InnerProductSpace.Semisimple
 
