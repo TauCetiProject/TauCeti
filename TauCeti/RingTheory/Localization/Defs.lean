@@ -108,13 +108,11 @@ theorem lift_injective_of_mul_eq_zero (hg : ∀ y : M, IsUnit (g y)) {m : R} (hm
     (h : ∀ x, g x = 0 → m * x = 0) : Function.Injective (lift (M := M) (S := S) hg) := by
   refine (injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_
   obtain ⟨⟨r, s⟩, hrs⟩ := surj M z
-  -- `g r = lift z * g s = 0`, so `m * r = 0`, and `m` and `s` become units in `S`
+  -- `g r = lift z * g s = 0`, so `m * r = 0`, and `s` becomes a unit in `S`
   have hr : g r = 0 := by
     have := congrArg (lift (M := M) (S := S) hg) hrs
     rwa [map_mul, lift_eq, lift_eq, hz, zero_mul, eq_comm] at this
-  have hmu : IsUnit (algebraMap R S m) := map_units S ⟨m, hm⟩
-  have hr' : algebraMap R S r = 0 := by
-    rw [← hmu.mul_right_eq_zero, ← map_mul, h r hr, map_zero]
+  have hr' : algebraMap R S r = 0 := (map_eq_zero_iff M S r).mpr ⟨⟨m, hm⟩, h r hr⟩
   rwa [hr', (map_units S s).mul_left_eq_zero] at hrs
 
 end LiftRing

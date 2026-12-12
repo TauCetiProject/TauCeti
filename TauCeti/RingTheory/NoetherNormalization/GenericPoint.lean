@@ -22,7 +22,7 @@ Noether normalization at that generic point after inverting one element: there a
 injective chart `κ : A_β →ₐ[k] κ(q)` into the residue field of `q` that restricts to the residue
 map on `A`, linear forms `Λ` over `k`, and a unit rescaling `w` of `w₀` in `A_β` with
 `∑ i, Λ 0 i • w i = 1`, such that `κ ∘ w` is a cone Noether normalization by `Λ` on which the
-residue image of `w₀` lies (`Ideal.exists_generic_isNoetherNormalization`).
+residue image of `w₀` lies (`TauCeti.exists_isNoetherNormalization_generic`).
 
 The element `β` is `γ * c`, where `γ ∉ q` kills `q`
 (`Ideal.exists_notMem_forall_mul_eq_zero_of_mem_minimalPrimes`) and `c = ∑ i, Λ 0 i • w₀ i`; the
@@ -39,9 +39,7 @@ chart is injective because `γ * c` annihilates the kernel of the residue map
 
 public section
 
-namespace Ideal
-
-open TauCeti
+namespace TauCeti
 
 /-- **Cone Noether normalization at a generic point.** Let `A` be a reduced algebra over an
 infinite field `k` with finitely many minimal primes, `q` a minimal prime of `A`, and `w₀ : ι → A`
@@ -49,7 +47,7 @@ a tuple not wholly in `q`. Then there are `β : A`, an injective `κ : A_β →�
 to the residue map on `A`, linear forms `Λ`, and `w : ι → A_β` equal to `w₀` up to a unit of `A_β`,
 such that `∑ i, Λ 0 i • w i = 1`, `κ ∘ w` is a cone Noether normalization by `Λ`, and the residue
 image of `w₀` lies on the cone of `κ ∘ w`. -/
-theorem exists_generic_isNoetherNormalization {k A ι : Type*} [Field k] [Infinite k] [CommRing A]
+theorem exists_isNoetherNormalization_generic {k A ι : Type*} [Field k] [Infinite k] [CommRing A]
     [Algebra k A] [IsReduced A] [Fintype ι] (hfin : (minimalPrimes A).Finite) (q : Ideal A)
     [q.IsPrime] (hq : q ∈ minimalPrimes A) {w₀ : ι → A} (hw₀ : ∃ i, w₀ i ∉ q) :
     ∃ (β : A) (κ : Localization.Away β →ₐ[k] q.ResidueField) (n : ℕ) (Λ : Fin (n + 1) → ι → k)
@@ -58,7 +56,7 @@ theorem exists_generic_isNoetherNormalization {k A ι : Type*} [Field k] [Infini
       (∃ u : (Localization.Away β)ˣ, ∀ i, algebraMap A _ (w₀ i) = u * w i) ∧
       ∑ i, Λ 0 i • w i = 1 ∧ IsNoetherNormalization k Λ (κ ∘ w) ∧
       LiesOnCone k (κ ∘ w) (fun i ↦ algebraMap A q.ResidueField (w₀ i)) := by
-  obtain ⟨γ, hγq, hγ⟩ := exists_notMem_forall_mul_eq_zero_of_mem_minimalPrimes hfin hq
+  obtain ⟨γ, hγq, hγ⟩ := Ideal.exists_notMem_forall_mul_eq_zero_of_mem_minimalPrimes hfin hq
   let ψ : A →ₐ[k] q.ResidueField := IsScalarTower.toAlgHom k A q.ResidueField
   -- `ψ` is the residue map, whose kernel is `q`
   have hker (x : A) : ψ x = 0 ↔ x ∈ q := by
@@ -96,4 +94,4 @@ theorem exists_generic_isNoetherNormalization {k A ι : Type*} [Field k] [Infini
   · rw [hκw]; exact hΛ _ hκ_u.ne_zero
   · rw [hκw]; exact (liesOnCone_smul_left_iff hκ_u).mpr (liesOnCone_refl _)
 
-end Ideal
+end TauCeti
