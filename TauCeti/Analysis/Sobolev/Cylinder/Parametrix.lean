@@ -142,15 +142,14 @@ theorem isCompactOperator_jetOperator_comp_subtypeL_of_tendsto_zero [FiniteDimen
   -- The part of `G` over `[-R, R] × S¹` gives a compact operator by Rellich's theorem.
   refine isCompactOperator_jetOperator_comp_subtypeL_of_indicator hG fun ε hε ↦ ?_
   obtain ⟨R, hR⟩ := hlim ε hε
-  have hs : MeasurableSet {z : ℝ × ℝ | |z.1| ≤ R} :=
+  set s : Set (ℝ × ℝ) := {z | |z.1| ≤ R}
+  have hs : MeasurableSet s :=
     measurableSet_le (continuous_abs.measurable.comp measurable_fst) measurable_const
-  refine ⟨_, hs, isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero hp
+  refine ⟨s, hs, isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero hp
     (hG.indicator hs.nullMeasurableSet) ?_ (R := R)
     (ae_of_all _ fun z hz ↦ indicator_of_notMem (not_le.2 hz) _), ?_⟩
   · filter_upwards [hval] with z hz a b
-    by_cases h : z ∈ {z : ℝ × ℝ | |z.1| ≤ R}
-    · rw [indicator_of_mem h, hz]
-    · rw [indicator_of_notMem h, zero_apply]
+    by_cases h : z ∈ s <;> simp [h, hz]
   · filter_upwards [hR] with z hz hzs using hz (not_le.1 hzs)
 
 /-- **Zeroth-order operators with coefficients supported in a band are compact on `W^{1,p}`.** Let

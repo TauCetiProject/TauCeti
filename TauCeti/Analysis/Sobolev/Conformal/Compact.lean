@@ -76,8 +76,6 @@ theorem isCompactOperator_jetOperator_comp_subtypeL_of_tendsto_zero [FiniteDimen
     (hG.indicator hK.measurableSet.nullMeasurableSet) ?_ hK hKU
     (ae_of_all _ fun z hz ↦ indicator_of_notMem hz _), hsmall⟩
   filter_upwards [hval] with z hz a b
-  by_cases h : z ∈ K
-  · rw [indicator_of_mem h, hz]
-  · rw [indicator_of_notMem h, zero_apply]
+  by_cases h : z ∈ K <;> simp [h, hz]
 
 end TauCeti.ConformalSobolev
