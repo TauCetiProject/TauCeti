@@ -232,7 +232,6 @@ private theorem IsCodeg.sum_sq_card_filter_adj_sub_le
     exact hcast ▸ h.sum_sum_le Y
   have hdev := h.sum_abs_degree_sub_le h₂
   set n : ℝ := (Fintype.card V : ℝ)
-  have hn : 0 < n := Nat.cast_pos.2 Fintype.card_pos
   have hY : (#Y : ℝ) ≤ n := Nat.cast_le.2 (card_le_univ Y)
   have hp0 : 0 ≤ (p : ℝ) := unitInterval.nonneg p
   have hsum : (p : ℝ) * n * #Y - √(3 * δ) * n ^ 2 ≤ ∑ x, (#{y ∈ Y | G.Adj x y} : ℝ) := by
