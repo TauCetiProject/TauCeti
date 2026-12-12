@@ -307,9 +307,9 @@ theorem exists_isNondegenerateCriticalSubmanifold_orbit_criticalPoints [CompactS
                     (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
                       BoundarylessManifold.isInteriorPoint μ))) := by
   have hopen := (isClopen_preimage_val_orbit_criticalPoints hT hB hsep μ X ⟨x, hx⟩).isOpen
-  set ν := B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+  let ν := B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint μ)
-  set ξ := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+  let ξ := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint X
   have h := (Module.Dual.isEquivariantMomentMap_coadjointOrbitForm ν).toIsMomentMap
   have hσ := (Module.Dual.isSymplectic_coadjointOrbitForm ν).isNondegenerate
