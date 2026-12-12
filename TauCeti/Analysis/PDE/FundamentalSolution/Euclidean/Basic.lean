@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 public import TauCeti.Analysis.InnerProductSpace.NormPow
 public import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -36,6 +37,10 @@ The distributional identity `-Δ Gₙ = δ₀` is proved from the derivative for
 
 * `TauCeti.newtonianKernel`: the normalized kernel in dimension `n = 1` or `n ≥ 3`.
 * `TauCeti.hasFDerivAt_newtonianKernel`: its derivative away from the origin.
+* `TauCeti.newtonianKernel_nonneg`, `TauCeti.inv_mul_measureReal_ball_pos`: the signs of the
+  kernel and of its normalizing coefficient for `n ≥ 3`.
+* `TauCeti.monotoneOn_norm_smul_sub`, `TauCeti.newtonianKernel_smul_sub_le`: along a ray, the
+  distance to a point of smaller norm increases and the kernel decreases.
 * `TauCeti.norm_fderiv_newtonianKernel`: the `‖x‖ ^ (1 - n)` operator norm of that derivative.
 * `TauCeti.laplacian_newtonianKernel`: the pointwise equation `Δ Gₙ = 0` away from the origin.
 * `TauCeti.not_harmonicAt_zero_of_eventuallyEq_newtonianKernel`: the pole is not removable; no
@@ -191,6 +196,52 @@ theorem newtonianKernel_lt_newtonianKernel_of_norm_lt (n : ℕ) (hn : n ≠ 2)
     ← Real.sq_rpow_div_two (norm_nonneg y), ← Real.sq_rpow_div_two (norm_nonneg x)]
   exact newtonianKernel_rpow_sq_lt n hn (pos_of_ne_euclideanSpace hx)
     (by positivity) (by nlinarith [norm_nonneg x, norm_nonneg y])
+
+/-- For `n ≥ 3` the normalizing coefficient `(n (n - 2) ωₙ)⁻¹` of the Newtonian kernel is
+positive. -/
+theorem inv_mul_measureReal_ball_pos (n : ℕ) (hn : 3 ≤ n) :
+    0 < ((n : ℝ) * ((n : ℝ) - 2) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ := by
+  have hn3 : (3 : ℝ) ≤ n := by exact_mod_cast hn
+  have hn0 : (0 : ℝ) < n := by linarith
+  have hn2 : (0 : ℝ) < n - 2 := by linarith
+  exact inv_pos.2 (mul_pos (mul_pos hn0 hn2) (volume_real_unitBall_pos n))
+
+/-- For `n ≥ 3` the Newtonian kernel is nonnegative. -/
+theorem newtonianKernel_nonneg (n : ℕ) (hn : 3 ≤ n) (y : EuclideanSpace ℝ (Fin n)) :
+    0 ≤ newtonianKernel n y := by
+  rcases eq_or_ne y 0 with rfl | hy
+  · simp
+  · exact (newtonianKernel_pos n hn hy).le
+
+/-- Along the ray `t ↦ t • a`, the distance `‖t • a - b‖` to a point `b` with `‖b‖ ≤ ‖a‖`
+increases for `t ≥ 1`. -/
+theorem monotoneOn_norm_smul_sub {F : Type*} [SeminormedAddCommGroup F] [InnerProductSpace ℝ F]
+    {a b : F} (hab : ‖b‖ ≤ ‖a‖) :
+    MonotoneOn (fun t : ℝ ↦ ‖t • a - b‖) (Set.Ici 1) := by
+  have hab' : ⟪a, b⟫ ≤ ‖a‖ ^ 2 :=
+    (real_inner_le_norm a b).trans (by nlinarith [norm_nonneg a, norm_nonneg b])
+  have hout : 0 ≤ ⟪a - b, a⟫ := by
+    rw [inner_sub_left, real_inner_self_eq_norm_sq, real_inner_comm]
+    linarith
+  have hray : ∀ t : ℝ, t • a - b = (a - b) + (t - 1) • a := fun t ↦ by
+    rw [sub_smul, one_smul]
+    abel
+  intro u hu v hv huv
+  simp only [hray]
+  exact monotoneOn_norm_add_smul_of_inner_nonneg hout (sub_nonneg.2 hu) (sub_nonneg.2 hv)
+    (by linarith)
+
+/-- Along the ray `u ↦ u • a`, `u ≥ 1`, the kernel with a pole `b` of norm at most `‖a‖`
+decreases: `‖u • a - b‖` increases with `u`. The displacement `u • a - b` at the smaller
+parameter must not be zero, because the kernel is `0` at the pole. -/
+theorem newtonianKernel_smul_sub_le (n : ℕ) {a b : EuclideanSpace ℝ (Fin n)}
+    (hab : ‖b‖ ≤ ‖a‖) {u v : ℝ} (hu : 1 ≤ u) (huv : u ≤ v) (hne : u • a - b ≠ 0) :
+    newtonianKernel n (v • a - b) ≤ newtonianKernel n (u • a - b) := by
+  rcases eq_or_ne n 2 with rfl | hn
+  · simp
+  rcases (monotoneOn_norm_smul_sub hab hu (hu.trans huv) huv).lt_or_eq with h | h
+  · exact (newtonianKernel_lt_newtonianKernel_of_norm_lt n hn hne h).le
+  · exact (newtonianKernel_eq_of_norm_eq n h.symm).le
 
 /-- The Fréchet derivative of the Newtonian kernel away from its pole. -/
 theorem hasFDerivAt_newtonianKernel (n : ℕ) (hn : n ≠ 2)
