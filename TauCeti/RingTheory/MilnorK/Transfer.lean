@@ -49,8 +49,6 @@ finite places, since the residues are linear over `K_*ᴹ(F)`, and its residue a
 
 ## Main definitions
 
-* `TauCeti.MilnorK.degreeRatFuncInftyResidue F n`: the residue at infinity
-  `∂_∞ : K_{n+1}ᴹ(F(t)) → K_nᴹ(F)` in degree `n + 1`.
 * `TauCeti.MilnorK.ratFuncTransfer F n`: the transfer `N : ⊕_π K_nᴹ(F[t]/(π)) → K_nᴹ(F)` with
   `N ∘ ∂ = -∂_∞`.
 * `TauCeti.MilnorK.ratFuncPlaceTransfer F n π`: its component `N_π : K_nᴹ(F[t]/(π)) → K_nᴹ(F)`.
@@ -69,10 +67,8 @@ finite places, since the residues are linear over `K_*ᴹ(F)`, and its residue a
   `TauCeti.MilnorK.coe_simpleTransfer_eq_neg_ratFuncInftyResidue`: `N_π(x) = -∂_∞(y)` for any `y`
   with residue `x` at `π` and zero at the other finite places.
 * `TauCeti.MilnorK.neg_ratFuncInftyResidue_eq_finsum`: Weil's formula
-  `-∂_∞(y) = Σ_π N_π(∂_π y)`.
-* `TauCeti.MilnorK.ratFuncResidue_map_C_mul_ofUnit_self`,
-  `TauCeti.MilnorK.ratFuncResidue_map_C_mul_ofUnit_of_ne`: the class `x {π}`, for `x ∈ K_nᴹ(F)`,
-  has residue `res_π x` at `π` and zero at the other monic irreducible polynomials.
+  `-∂_∞(y) = Σ_π N_π(∂_π y)`, a sum with only finitely many nonzero terms
+  (`TauCeti.MilnorK.hasFiniteSupport_ratFuncPlaceTransfer_ratFuncTotalResidue`).
 * `TauCeti.MilnorK.ratFuncPlaceTransfer_degreeMap_algebraMap`,
   `TauCeti.MilnorK.simpleTransfer_degreeMap_algebraMap`: `N_π(res_π x) = deg(π) x` and
   `N_{a/F}(res x) = [F⟮a⟯ : F] x`.
@@ -102,18 +98,6 @@ namespace TauCeti.MilnorK
 variable {F : Type*} [Field F]
 
 /-! ### The transfer at the finite places of `F(t)` -/
-
-variable (F) in
-/-- The residue at infinity `∂_∞ : K_{n+1}ᴹ(F(t)) → K_nᴹ(F)` in degree `n + 1`, the restriction of
-`TauCeti.MilnorK.ratFuncInftyResidue` (`TauCeti.MilnorK.coe_degreeRatFuncInftyResidue_apply`). -/
-noncomputable def degreeRatFuncInftyResidue (n : ℕ) :
-    degree (RatFunc F) (n + 1) →ₗ[ℤ] degree F n :=
-  (ratFuncInftyResidue F).toIntLinearMap.restrict fun _ hx ↦ ratFuncInftyResidue_mem_degree hx
-
-@[simp]
-theorem coe_degreeRatFuncInftyResidue_apply {n : ℕ} (y : degree (RatFunc F) (n + 1)) :
-    (degreeRatFuncInftyResidue F n y : MilnorK F) = ratFuncInftyResidue F y :=
-  LinearMap.coe_restrict_apply _ y
 
 variable (F) in
 /-- **The transfer at the finite places of `F(t)`**: the additive map
@@ -205,6 +189,20 @@ theorem coe_ratFuncPlaceTransfer_eq_neg_ratFuncInftyResidue {n : ℕ}
     simp [hπ]
   · rw [hp p h, DirectSum.of_eq_of_ne _ _ _ h, ZeroMemClass.coe_zero]
 
+/-- The terms `N_π(∂_π y)` of Weil's formula vanish wherever `∂_π y` does. -/
+private theorem support_ratFuncPlaceTransfer_ratFuncTotalResidue_subset {n : ℕ}
+    (y : degree (RatFunc F) (n + 1)) :
+    (Function.support fun π ↦ ratFuncPlaceTransfer F n π (ratFuncTotalResidue F n y π)) ⊆
+      {π | ratFuncTotalResidue F n y π ≠ 0} :=
+  fun _ hπ h ↦ Function.mem_support.1 hπ (by rw [h, map_zero])
+
+/-- Only finitely many terms `N_π(∂_π y)` of Weil's formula are nonzero. -/
+theorem hasFiniteSupport_ratFuncPlaceTransfer_ratFuncTotalResidue {n : ℕ}
+    (y : degree (RatFunc F) (n + 1)) :
+    Function.HasFiniteSupport fun π ↦ ratFuncPlaceTransfer F n π (ratFuncTotalResidue F n y π) :=
+  (ratFuncTotalResidue F n y).finite_support.subset
+    (support_ratFuncPlaceTransfer_ratFuncTotalResidue_subset y)
+
 /-- **Weil's formula**: `-∂_∞(y) = Σ_π N_π(∂_π y)` for `y ∈ K_{n+1}ᴹ(F(t))`, the sum over the monic
 irreducible polynomials `π`, all but finitely many of whose terms vanish. -/
 theorem neg_ratFuncInftyResidue_eq_finsum {n : ℕ} (y : degree (RatFunc F) (n + 1)) :
@@ -215,12 +213,13 @@ theorem neg_ratFuncInftyResidue_eq_finsum {n : ℕ} (y : degree (RatFunc F) (n +
     finsum_eq_sum_of_support_subset _ (s := (ratFuncTotalResidue F n y).support) ?_]
   · conv_lhs => rw [← DirectSum.sum_support_of (ratFuncTotalResidue F n y)]
     simp only [map_sum, Submodule.coe_sum, ratFuncTransfer_of]
-  · refine fun π hπ ↦ DFinsupp.mem_support_iff.2 fun h ↦ hπ ?_
-    simp [h]
+  · exact fun π hπ ↦ DFinsupp.mem_support_iff.2 <|
+      support_ratFuncPlaceTransfer_ratFuncTotalResidue_subset y
+        (Function.support_comp_subset (ZeroMemClass.coe_zero _) _ hπ)
 
 /-- The class `x {π}` of `F(t)`, for `x ∈ K_nᴹ(F)` and a monic irreducible polynomial `π`, has
 residue `res_π x` at `π`, the image of `x` in `K_nᴹ(F[t]/(π))`. -/
-theorem ratFuncResidue_map_C_mul_ofUnit_self (π : {π : F[X] // π.Monic ∧ Irreducible π})
+private theorem ratFuncResidue_map_C_mul_ofUnit_self (π : {π : F[X] // π.Monic ∧ Irreducible π})
     (x : MilnorK F) :
     ratFuncResidue F π.property.2
         (map RatFunc.C x * ofUnit (RatFunc.polyUnit π π.property.2.ne_zero)) =
@@ -231,7 +230,7 @@ theorem ratFuncResidue_map_C_mul_ofUnit_self (π : {π : F[X] // π.Monic ∧ Ir
 
 /-- The class `x {π}` of `F(t)`, for `x ∈ K_nᴹ(F)` and a monic irreducible polynomial `π`, has
 residue zero at every other monic irreducible polynomial `p`. -/
-theorem ratFuncResidue_map_C_mul_ofUnit_of_ne {π p : {π : F[X] // π.Monic ∧ Irreducible π}}
+private theorem ratFuncResidue_map_C_mul_ofUnit_of_ne {π p : {π : F[X] // π.Monic ∧ Irreducible π}}
     (h : p ≠ π) (x : MilnorK F) :
     ratFuncResidue F p.property.2
         (map RatFunc.C x * ofUnit (RatFunc.polyUnit π π.property.2.ne_zero)) = 0 := by

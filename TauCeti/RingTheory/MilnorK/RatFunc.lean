@@ -58,6 +58,8 @@ the image of `K_*ᴹ(F)`, `∂_π(x y) = res_π(x) ∂_π(y)`, with `res_π(x)` 
   finite place of an irreducible polynomial `π`.
 * `TauCeti.MilnorK.ratFuncInftyResidue F`: the residue `∂_∞ : K_*ᴹ(F(t)) → K_*ᴹ(F)` at the place
   at infinity.
+* `TauCeti.MilnorK.degreeRatFuncInftyResidue F n`: its restriction
+  `∂_∞ : K_{n+1}ᴹ(F(t)) → K_nᴹ(F)` to the graded pieces.
 
 ## Main results
 
@@ -406,6 +408,20 @@ noncomputable def ratFuncInftyResidue : MilnorK (RatFunc F) →+ MilnorK F :=
 theorem ratFuncInftyResidue_mem_degree {n : ℕ} {x : MilnorK (RatFunc F)}
     (hx : x ∈ degree (RatFunc F) (n + 1)) : ratFuncInftyResidue F x ∈ degree F n :=
   map_mem_degree _ (Valuation.milnorResidue_mem_degree _ _ _ hx)
+
+variable (F) in
+/-- The residue at infinity `∂_∞ : K_{n+1}ᴹ(F(t)) → K_nᴹ(F)` in degree `n + 1`: the restriction of
+`TauCeti.MilnorK.ratFuncInftyResidue` to the graded pieces
+(`TauCeti.MilnorK.coe_degreeRatFuncInftyResidue_apply`). -/
+noncomputable def degreeRatFuncInftyResidue (n : ℕ) :
+    degree (RatFunc F) (n + 1) →ₗ[ℤ] degree F n :=
+  (ratFuncInftyResidue F).toIntLinearMap.restrict fun _ hx ↦ ratFuncInftyResidue_mem_degree hx
+
+/-- Read in `K_*ᴹ(F)`, the residue at infinity in degree `n + 1` is `∂_∞`. -/
+@[simp]
+theorem coe_degreeRatFuncInftyResidue_apply {n : ℕ} (y : degree (RatFunc F) (n + 1)) :
+    (degreeRatFuncInftyResidue F n y : MilnorK F) = ratFuncInftyResidue F y :=
+  LinearMap.coe_restrict_apply _ y
 
 /-- In degree one the residue at infinity is the order at infinity: `∂_∞{f} = -deg f`. -/
 @[simp]
