@@ -149,7 +149,7 @@ theorem exists_abs_re_inner_convectiveCLM_truncationCLM_le
       Lp.toTemperedDistribution_eq_toTemperedDistribution_iff]
     filter_upwards [coeFn_inclusionLp_convectiveCLM_ae_eq hs0 hU hPw, hf.coeFn_toLp] with x h₁ h₂
     rw [h₁, h₂]
-    rfl
+    simp only [f, κ, U, LinearIsometry.coe_toContinuousLinearMap]
   rw [hB]
   refine hb.trans ?_
   rw [Real.coe_toNNReal _ (by positivity), Real.coe_toNNReal _ (by positivity)]

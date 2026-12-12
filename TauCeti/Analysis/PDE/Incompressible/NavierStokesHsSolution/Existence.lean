@@ -140,8 +140,8 @@ private theorem norm_inclusion_truncatedNavierStokesField_sub_le
       ← lerayProjectionCLM_inclusion, inclusion_convectiveCLM_truncationCLM hs hx, nonlinearTerm,
       map_neg, neg_neg]
   rw [truncatedNavierStokesField_def, map_add, map_neg, map_smul, h₁,
-    inclusion_laplacianTruncationCLM_eq hN', limitField, neg_neg, add_sub_add_right_eq_sub,
-    norm_sub_rev]
+    inclusion_laplacianTruncationCLM_eq_laplacianCLM hN', limitField, neg_neg,
+    add_sub_add_right_eq_sub, norm_sub_rev]
   have h := norm_inclusion_sub_truncationCLM_le (r := s - 2) (s := s - 1) (by linarith) hN
     (nonlinearTerm hs x)
   have he : (s - 2 - (s - 1)) / 2 = -(1 / 2) := by ring
@@ -541,10 +541,8 @@ theorem norm_inclusion_sub_le_of_isNavierStokesHsSolution (hs : (finrank ℝ E :
       (fun τ hτ ↦ (hveb n τ hτ).trans_eq (by rw [h0])) (fun τ hτ ↦ by
         rw [sub_self, norm_zero, zero_add, sub_zero, abs_of_nonneg hν]
         exact mul_le_mul_of_nonneg_left ((norm_inclusion_laplacianTruncationCLM_le (r := 0)
-          (by linarith)
-          (truncatedSolenoidalRealProjectionCLM_eq_self_iff.1
-            ((hv n).truncatedSolenoidalRealProjectionCLM_eq τ hτ)).1).trans
-              (mul_le_mul_of_nonneg_left (hvb n τ hτ) (norm_nonneg _))) hν) t ht
+          (by linarith) _ _).trans
+            (mul_le_mul_of_nonneg_left (hvb n τ hτ) (norm_nonneg _))) hν) t ht
     rwa [hv0, hve0, ← h0, sub_self, map_zero, norm_zero, zero_add] at h
   have hlim : Tendsto (fun n : ℕ ↦ ‖inclusion (r := 0) (by linarith) (v n t - ve n t)‖) atTop
       (𝓝 ‖inclusion (r := 0) (by linarith) (w t - we t)‖) :=
@@ -566,8 +564,7 @@ theorem norm_inclusion_sub_le_of_isNavierStokesHsSolution (hs : (finrank ℝ E :
 /-- **The inviscid limit.** Let `s > d / 2 + 1`, `s ≥ 2` and `r < s`. There is `C ≥ 0` such that
 for `Hˢ` solutions `u ν` of the Navier–Stokes equations with viscosities `ν ≥ 0` on `[0, T]` with
 the same data, lifts `w ν` to `Hˢ` and `2 C T ‖w 0 (0)‖ ≤ 1`, the solutions converge to the
-solution `w 0` of the Euler equations as `ν → 0`, uniformly on `[0, T]` in `Hʳ`. The rate is a
-power of `ν`, by interpolation between the `L²` rate and the bound in `Hˢ`. -/
+solution `w 0` of the Euler equations as `ν → 0`, uniformly on `[0, T]` in `Hʳ`. -/
 theorem tendstoUniformlyOn_inclusion_of_isNavierStokesHsSolution
     (hs : (finrank ℝ E : ℝ) / 2 + 1 < s) (hs2 : 2 ≤ s) :
     ∃ C, 0 ≤ C ∧ ∀ {T r : ℝ} {w : ℝ → ℝ → H^{s}(E, E_ℂ)} {u : ℝ → ℝ → E → E}

@@ -28,8 +28,9 @@ on each other and on band-limited elements.
   `BesselPotentialSpace.inclusion_laplacianTruncationCLM`).
 * On a field band-limited at level `M`, the truncated Laplacians of all levels `N ≥ M` agree
   (`BesselPotentialSpace.laplacianTruncationCLM_eq_of_truncationCLM_eq`), and they are the
-  Laplacian `Δ : Hˢ → H^{s-2}` (`BesselPotentialSpace.inclusion_laplacianTruncationCLM_eq`), so
-  `‖Δ_N u‖_{Hʳ} ≤ ‖Δ‖ ‖u‖_{Hˢ}` for `r ≤ s - 2`
+  Laplacian `Δ : Hˢ → H^{s-2}`
+  (`BesselPotentialSpace.inclusion_laplacianTruncationCLM_eq_laplacianCLM`).
+* For every `u ∈ Hˢ` and every level `N`, `‖Δ_N u‖_{Hʳ} ≤ ‖Δ‖ ‖u‖_{Hˢ}` for `r ≤ s - 2`
   (`BesselPotentialSpace.norm_inclusion_laplacianTruncationCLM_le`).
 
 The comparisons go through the Fourier transform `BesselPotentialSpace.fourierFun`, which determines
@@ -142,7 +143,7 @@ theorem laplacianTruncationCLM_eq_of_truncationCLM_eq {M N : ℝ} (h : M ≤ N) 
 
 /-- **The truncated Laplacian of a band-limited field is its Laplacian.** If `u ∈ Hˢ` is
 band-limited at level `N`, then `Δ_N u ∈ Hˢ`, regarded in `H^{s-2}`, is `Δu`. -/
-theorem inclusion_laplacianTruncationCLM_eq {N : ℝ} {u : H^{s}(E, F)}
+theorem inclusion_laplacianTruncationCLM_eq_laplacianCLM {N : ℝ} {u : H^{s}(E, F)}
     (hu : truncationCLM N s s u = u) :
     inclusion (by linarith) (laplacianTruncationCLM N s u) =
       laplacianCLM (s - 2) (u.copy (s - 2 + 2) (by ring)) := by
@@ -160,15 +161,28 @@ theorem inclusion_laplacianTruncationCLM_eq {N : ℝ} {u : H^{s}(E, F)}
     ring
   · rw [truncationSymbol_of_notMem hξ, mul_zero, mul_zero, mul_zero]
 
-/-- On a field `u ∈ Hˢ` band-limited at level `N`, `‖Δ_N u‖_{Hʳ} ≤ ‖Δ‖ ‖u‖_{Hˢ}` for
-`r ≤ s - 2`, where `Δ : Hˢ → H^{s-2}` is the Laplacian. -/
-theorem norm_inclusion_laplacianTruncationCLM_le (hr : r ≤ s - 2) {N : ℝ} {u : H^{s}(E, F)}
-    (hu : truncationCLM N s s u = u) :
+/-- For every `u ∈ Hˢ` and every level `N`, `‖Δ_N u‖_{Hʳ} ≤ ‖Δ‖ ‖u‖_{Hˢ}` for `r ≤ s - 2`,
+where `Δ : Hˢ → H^{s-2}` is the Laplacian. -/
+theorem norm_inclusion_laplacianTruncationCLM_le (hr : r ≤ s - 2) (N : ℝ) (u : H^{s}(E, F)) :
     ‖inclusion (r := r) (by linarith) (laplacianTruncationCLM N s u)‖ ≤
       ‖laplacianCLM (E := E) (F := F) (s - 2)‖ * ‖u‖ := by
-  rw [← inclusion_inclusion (r := s - 2) (by linarith) hr, inclusion_laplacianTruncationCLM_eq hu]
-  exact (norm_inclusion_apply_le _ _).trans
-    ((ContinuousLinearMap.le_opNorm _ _).trans_eq (by rw [norm_copy]))
+  -- The symbol of `Δ_N` vanishes outside the ball `‖ξ‖ ≤ N`, so `Δ_N u = Δ_N (P_N u)`.
+  have hP : laplacianTruncationCLM N s (truncationCLM N s s u) =
+      laplacianTruncationCLM N s u := by
+    refine ext_of_fourier_toLp_ae_eq ?_
+    filter_upwards [coeFn_fourier_toLp_laplacianTruncationCLM N (truncationCLM N s s u),
+      coeFn_fourier_toLp_truncationCLM (r := s) N u,
+      coeFn_fourier_toLp_laplacianTruncationCLM N u] with ξ h₁ h₂ h₃
+    rw [h₁, h₂, h₃, smul_smul, sub_self]
+    congr 1
+    by_cases hξ : ξ ∈ Metric.closedBall (0 : E) N
+    · simp [truncationSymbol_of_mem hξ]
+    · simp [sqrtNegLaplacianTruncationSymbol_of_notMem hξ]
+  rw [← hP, ← inclusion_inclusion (r := s - 2) (by linarith) hr,
+    inclusion_laplacianTruncationCLM_eq_laplacianCLM (truncationCLM_truncationCLM N u)]
+  exact (norm_inclusion_apply_le _ _).trans <| (ContinuousLinearMap.le_opNorm _ _).trans <| by
+    rw [norm_copy]
+    exact mul_le_mul_of_nonneg_left (norm_truncationCLM_apply_le_of_le le_rfl N u) (norm_nonneg _)
 
 /-- **High frequencies are small in lower norms.** For `0 ≤ m ≤ n` and `r ≤ s`, the band
 `P_n u - P_m u` of `u ∈ Hˢ` satisfies
