@@ -11,10 +11,13 @@ import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Topology.Ultrafilter
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Calculus.ContDiff.PeriodicExtension
+import TauCeti.Analysis.Calculus.FDeriv.Det.Sign
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.JointImplicitFunction
+import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Dynamics.Flow.Variational
 import TauCeti.Topology.Algebra.Module.Determinant
 import TauCeti.Topology.Instances.AddCircle.Annulus
@@ -52,7 +55,7 @@ The maps `k_t` form the flow of the velocity field of the isotopy.
   time and of the height, equal to `1` on `[0, 1]`, cuts off to a globally Lipschitz field.
 * **The flow.** The time-dependent flow `k_t` of the cut-off field from time `0` consists of `C^r`
   diffeomorphisms of the plane, jointly `C^r` in `(t, p)`
-  (`TauCeti.contDiff_timeDependentFlow_jointly`), commuting with the deck translation and
+  (`TauCeti.contDiff_timeDependentFlow`), commuting with the deck translation and
   preserving both boundary lines, hence the strip. For `p ∈ S`, the curve `t ↦ h_t p` solves the
   equation of this flow for `t ∈ [0, 1]` and starts at `h_0 p = p`, so by uniqueness of solutions
   it is `t ↦ k_t p`.
@@ -105,10 +108,8 @@ private theorem exists_forall_norm_sub_le (hh : Continuous (uncurry h))
   -- Translate `p` by an integer into the unit square.
   have hk := apply_add_intCast_of_apply_add_on_band (J := Icc 0 1) (f := h t)
     (fun q hq ↦ hdeck t q ⟨mem_univ _, hq⟩) (-⌊p.1⌋) (q := p) hp.2
-  have hsq : p + (((-⌊p.1⌋ : ℤ) : ℝ), 0) ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1 := by
-    refine ⟨?_, by simpa using hp.2⟩
-    simp only [Prod.fst_add, Int.cast_neg, ← sub_eq_add_neg, Int.self_sub_floor]
-    exact ⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩
+  have hsq : p + (((-⌊p.1⌋ : ℤ) : ℝ), 0) ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1 :=
+    ⟨fst_add_neg_floor_mem p, by simpa using hp.2⟩
   have hb := hC (t, p + (((-⌊p.1⌋ : ℤ) : ℝ), 0)) ⟨ht, hsq⟩
   simp only at hb
   rwa [hk, add_sub_add_right_eq_sub] at hb
@@ -269,50 +270,25 @@ private theorem exists_contDiffOn_velocity {n : ℕ∞} (hh : ContDiff ℝ (n + 
   exact (hderiv t p).add_const _
 
 /-- A `C¹` field on `ℝ × (ℝ × ℝ)`, periodic in `x` and multiplied by a bump function of the time
-and one of the height, is globally Lipschitz: its derivative is bounded on one period of its
-support, which is compact. -/
+and one of the height, is globally Lipschitz
+(`Function.Periodic.exists_lipschitzWith_of_isCompact`): one period of its support is compact. -/
 private theorem exists_lipschitzWith_bump_smul {W : ℝ × (ℝ × ℝ) → ℝ × ℝ} (hW : ContDiff ℝ 1 W)
     (hper : ∀ t x y, W (t, (x + 1, y)) = W (t, (x, y))) (χ : ContDiffBump (1 / 2 : ℝ)) :
     ∃ K, LipschitzWith K fun q : ℝ × (ℝ × ℝ) ↦ (χ q.1 * χ q.2.2) • W q := by
-  set F := fun q : ℝ × (ℝ × ℝ) ↦ (χ q.1 * χ q.2.2) • W q
-  have hFc : ContDiff ℝ 1 F :=
-    ((χ.contDiff.comp contDiff_fst).mul (χ.contDiff.comp contDiff_snd.snd)).smul hW
-  obtain ⟨C, hC⟩ := ((isCompact_closedBall (1 / 2 : ℝ) χ.rOut).prod (isCompact_Icc.prod
-    (isCompact_closedBall (1 / 2 : ℝ) χ.rOut))).exists_bound_of_continuousOn
-      (hFc.continuous_fderiv one_ne_zero).continuousOn
-  refine ⟨C.toNNReal, lipschitzWith_of_nnNorm_fderiv_le (hFc.differentiable one_ne_zero)
-    fun q ↦ ?_⟩
-  rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal']
-  by_cases hq : q.1 ∈ closedBall (1 / 2 : ℝ) χ.rOut ∧ q.2.2 ∈ closedBall (1 / 2 : ℝ) χ.rOut
-  · -- Translate `q` by an integer in `x` into the compact set.
-    set w : ℝ × (ℝ × ℝ) := (0, ((⌊q.2.1⌋ : ℤ) : ℝ), 0)
-    have hFw : (fun q' ↦ F (q' + w)) = F := by
-      funext ⟨t, x, y⟩
-      have h := (Function.Periodic.int_mul (f := fun x ↦ W (t, (x, y))) (c := 1)
-        (fun x ↦ hper t x y) ⌊q.2.1⌋) x
-      simp only [mul_one] at h
-      simp [F, w, h]
-    have hq' : q - w ∈ closedBall (1 / 2 : ℝ) χ.rOut ×ˢ
-        (Icc (0 : ℝ) 1 ×ˢ closedBall (1 / 2 : ℝ) χ.rOut) :=
-      ⟨by simpa [w] using hq.1, ⟨by simp [w], by simpa [w] using (Int.fract_lt_one q.2.1).le⟩,
-        by simpa [w] using hq.2⟩
-    have hd : fderiv ℝ F q = fderiv ℝ F (q - w) := by
-      conv_rhs => rw [← hFw]
-      rw [fderiv_comp_add_right, sub_add_cancel]
-    rw [hd]
-    exact (hC _ hq').trans (le_max_left _ _)
-  · -- Off the support of the bumps, `F` vanishes near `q`.
-    have hzero : F =ᶠ[𝓝 q] 0 := by
-      rw [← χ.tsupport_eq, not_and_or] at hq
-      rcases hq with hq | hq
-      · filter_upwards [(continuous_fst.tendsto q).eventually
-          (notMem_tsupport_iff_eventuallyEq.1 hq)] with q' hq'
-        simp [F, hq']
-      · filter_upwards [(continuous_snd.snd.tendsto q).eventually
-          (notMem_tsupport_iff_eventuallyEq.1 hq)] with q' hq'
-        simp [F, hq']
-    rw [hzero.fderiv_eq, fderiv_zero]
-    simp
+  refine Function.Periodic.exists_lipschitzWith_of_isCompact (c := ((0 : ℝ), ((1 : ℝ), (0 : ℝ))))
+    (fun ⟨t, x, y⟩ ↦ by simp [hper])
+    (((χ.contDiff.comp contDiff_fst).mul (χ.contDiff.comp contDiff_snd.snd)).smul hW)
+    ((isCompact_closedBall (1 / 2 : ℝ) χ.rOut).prod ((isCompact_Icc (a := (0 : ℝ)) (b := 1)).prod
+      (isCompact_closedBall (1 / 2 : ℝ) χ.rOut))) fun q hq ↦ ?_
+  -- On the support both bumps are nonzero; translate `q` by an integer in `x` into `[0, 1]`.
+  have hsupp := tsupport_smul_subset_left (fun q : ℝ × (ℝ × ℝ) ↦ χ q.1 * χ q.2.2) W hq
+  have h₁ : q.1 ∈ tsupport χ :=
+    tsupport_comp_subset_preimage χ continuous_fst (tsupport_mul_subset_left hsupp)
+  have h₂ : q.2.2 ∈ tsupport χ :=
+    tsupport_comp_subset_preimage χ continuous_snd.snd (tsupport_mul_subset_right hsupp)
+  rw [χ.tsupport_eq] at h₁ h₂
+  refine ⟨-⌊q.2.1⌋, by simpa using h₁, ?_, by simpa using h₂⟩
+  simpa using fst_add_neg_floor_mem q.2
 
 /-- **The cut-off velocity field.** A globally Lipschitz `C^n` field on the plane, depending on the
 time, periodic in `x` and tangent to both boundary lines of the strip, along which every point of
@@ -380,7 +356,7 @@ theorem exists_diffeomorph_eqOn_strip_of_isotopy {n : ℕ∞} (hn : 1 ≤ n)
   obtain ⟨X, K, hXK, hX, hXper, hXline, hXh⟩ :=
     exists_cutoff_velocity hn hh hdeck hbij hline hinv
   have hS := lipschitzWith_timeDependentSuspension hXK
-  have hjoint := contDiff_timeDependentFlow_jointly hS hX
+  have hjoint := contDiff_timeDependentFlow hS hX
   -- The time-dependent flow of the cut-off field, from time `0`.
   let k (t : ℝ) : (ℝ × ℝ) ≃ₘ^n⟮𝓘(ℝ, ℝ × ℝ), 𝓘(ℝ, ℝ × ℝ)⟯ (ℝ × ℝ) :=
     ⟨⟨timeDependentFlow X hS 0 t, timeDependentFlow X hS t 0,
@@ -391,15 +367,11 @@ theorem exists_diffeomorph_eqOn_strip_of_isotopy {n : ℕ∞} (hn : 1 ≤ n)
   have hks (t : ℝ) : ⇑(k t).symm = timeDependentFlow X hS t 0 := rfl
   have h₀ (t x : ℝ) : (X t (x, 0)).2 = 0 := (hXline t x).1
   have h₁ (t x : ℝ) : (X t (x, 1)).2 = 0 := (hXline t x).2
-  have hstrip (s t : ℝ) : MapsTo (timeDependentFlow X hS s t) (univ ×ˢ Icc (0 : ℝ) 1)
-      (univ ×ˢ Icc (0 : ℝ) 1) := fun p hp ↦
-    ⟨trivial, timeDependentFlow_snd_mem_Icc hS h₀ h₁ s t hp.2⟩
   refine ⟨k, ?_, ?_, fun p ↦ timeDependentFlow_self X hS 0 p,
     fun t p ↦ timeDependentFlow_add_const X hS hXper 0 t p,
     fun t x ↦ ⟨timeDependentFlow_snd_eq_of_snd_eq hS h₀ 0 t rfl,
       timeDependentFlow_snd_eq_of_snd_eq hS h₁ 0 t rfl⟩,
-    fun t ↦ InvOn.bijOn ⟨fun p _ ↦ leftInverse_timeDependentFlow X hS 0 t p,
-      fun p _ ↦ rightInverse_timeDependentFlow X hS 0 t p⟩ (hstrip 0 t) (hstrip t 0),
+    fun t ↦ bijOn_timeDependentFlow_univ_prod_Icc hS h₀ h₁ 0 t,
     fun t ht p hp ↦ ?_⟩
   · have hc := hjoint.comp
       (by fun_prop : ContDiff ℝ n fun q : ℝ × (ℝ × ℝ) ↦ (((0 : ℝ), q.1), q.2))
@@ -421,33 +393,6 @@ theorem exists_diffeomorph_eqOn_strip_of_isotopy {n : ℕ∞} (hn : 1 ≤ n)
   rw [timeDependentFlow_self, h0 hp, id_eq]
 
 /-! ### The Poincaré–Birkhoff theorem for isotopies of the closed strip -/
-
-/-- Along a jointly `C¹` family of diffeomorphisms `k t` of the plane with `k 0 = id`, the Jacobian
-determinant of `k t` at every point is positive for `t ≥ 0`, since it never vanishes and is `1` at
-`t = 0`. -/
-private theorem det_fderiv_pos {n : ℕ∞} (hn : 1 ≤ n)
-    {k : ℝ → (ℝ × ℝ) ≃ₘ^n⟮𝓘(ℝ, ℝ × ℝ), 𝓘(ℝ, ℝ × ℝ)⟯ (ℝ × ℝ)}
-    (hk : ContDiff ℝ n fun q : ℝ × (ℝ × ℝ) ↦ k q.1 q.2) (hk0 : ∀ p, k 0 p = p) {t : ℝ}
-    (ht : 0 ≤ t) (p : ℝ × ℝ) : 0 < (fderiv ℝ (k t) p).det := by
-  have hn0 : (n : WithTop ℕ∞) ≠ 0 := by
-    exact_mod_cast (zero_lt_one.trans_le hn).ne'
-  set f : ℝ → ℝ := fun s ↦ (fderiv ℝ (k s) p).det with hf
-  have hfc : Continuous f :=
-    ContinuousLinearMap.continuous_det.comp (ContDiff.fderiv (f := fun s x ↦ k s x)
-      (g := fun _ ↦ p) (n := 0) hk contDiff_const (by simpa using hn)).continuous
-  -- Every `k s` is a diffeomorphism, so its Jacobian determinant does not vanish.
-  have hne (s : ℝ) : f s ≠ 0 := by
-    have hd : Differentiable ℝ (k s) := (k s).contMDiff.contDiff.differentiable hn0
-    have hds : Differentiable ℝ (k s).symm := (k s).symm.contMDiff.contDiff.differentiable hn0
-    exact det_fderiv_ne_zero_of_eqOn_comp_id (S := univ) (uniqueDiffWithinAt_univ) (hd p)
-      (hds (k s p)) (fun q _ ↦ (k s).symm_apply_apply q) (mem_univ p)
-  have hf0 : f 0 = 1 := by
-    have hk0' : ⇑(k 0) = id := funext hk0
-    simp only [hf, hk0', fderiv_id, ContinuousLinearMap.det_id]
-  by_contra hle
-  obtain ⟨c, -, hc⟩ := intermediate_value_Icc' ht hfc.continuousOn
-    ⟨not_lt.1 hle, hf0 ▸ zero_le_one⟩
-  exact hne c hc
 
 /-- **Two fixed points of a Poincaré–Birkhoff lift isotopic to the identity on the closed strip.**
 Let `F` be a Poincaré–Birkhoff lift for a density `ρ`, and let `H t`, `t ∈ [0, 1]`, be maps of the
@@ -479,6 +424,15 @@ theorem IsPoincareBirkhoffLift.exists_ne_fixedPoints_of_isotopy_strip {ρ : ℝ 
   obtain ⟨k, hk, -, hk0, hkdeck, hkline, hkbij, hkH⟩ := exists_diffeomorph_eqOn_strip_of_isotopy
     (by norm_num) hH' (fun t ↦ hdeck _ (hσ t)) (fun t ↦ hbij _ (hσ t))
     (fun t ↦ hline _ (hσ t)) (fun t ↦ hinv _ (hσ t)) (by rw [hσ0]; exact h0)
+  -- The Jacobian determinants of the diffeomorphisms `k t` never vanish and are `1` at `t = 0`.
+  have hdet (t : ℝ) (p : ℝ × ℝ) : 0 < (fderiv ℝ (k t) p).det := by
+    refine det_pos_of_continuous_of_forall_det_ne_zero (A := fun s ↦ fderiv ℝ (k s) p)
+      (ContDiff.fderiv (f := fun s x ↦ k s x) (g := fun _ ↦ p) (n := 0) hk contDiff_const
+        (by norm_num)).continuous (fun s ↦ ?_) (x₀ := 0) (by simp [funext hk0]) t
+    exact det_fderiv_ne_zero_of_eqOn_comp_id (S := univ) uniqueDiffWithinAt_univ
+      ((k s).contMDiff.contDiff.differentiable (by norm_num) p)
+      ((k s).symm.contMDiff.contDiff.differentiable (by norm_num) _)
+      (fun q _ ↦ (k s).symm_apply_apply q) (mem_univ p)
   refine hF.exists_ne_fixedPoints_of_isotopy (h := fun t ↦ (k t).toHomeomorph)
     (by simpa [Function.uncurry_def] using hk)
     (fun t _ ↦ by
@@ -486,7 +440,7 @@ theorem IsPoincareBirkhoffLift.exists_ne_fixedPoints_of_isotopy_strip {ρ : ℝ 
       exact (k t).symm.contMDiff.contDiff.of_le (by norm_num))
     (fun t p ↦ by simpa using hkdeck t p) (fun t _ ↦ by simpa using (hkbij t).image_eq)
     (fun t _ x ↦ by simpa using hkline t x)
-    (fun t ht p _ ↦ by simpa using det_fderiv_pos (by norm_num) hk hk0 ht.1 p)
+    (fun t _ p _ ↦ by simpa using hdet t p)
     (fun p _ ↦ by simpa using hk0 p) (fun p hp ↦ ?_)
   have h := hkH 1 ⟨zero_le_one, le_rfl⟩ hp
   rw [hσ1] at h
