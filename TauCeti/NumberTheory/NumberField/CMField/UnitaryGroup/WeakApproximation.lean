@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Prod
@@ -44,6 +46,10 @@ corrects the remaining components.
   in `G(s)` at the infinite places and at the places of `T`.
 * `TauCeti.FramedHermitianSpace.denseRange_mul_ofFinite`: weak approximation, the density of the
   products `γ * (1, h)` in `G(s)`.
+* `TauCeti.FramedHermitianSpace.exists_finiteRationalEmbedding_mul_mem_integralOn`: every
+  `g ∈ G_f` is moved by a rational point to an element integral at finitely many given places.
+* `TauCeti.FramedHermitianSpace.exists_rep_mem_integralOn`: the classes `Γ_{V,f} \ G_f / J` have
+  representatives integral at finitely many given places.
 
 ## References
 
@@ -221,6 +227,47 @@ theorem denseRange_mul_ofFinite (S : Finset (HeightOneSpectrum (𝓞 E))) :
   · refine Prod.ext ?_ ?_
     · simp [π]
     · simp [π, ρ, c, finiteAdelicUnitaryGroup.coe_cut, mul_assoc]
+
+/-- **Rational points make a point integral at finitely many places.** For a finite set `S` of
+finite places and `g ∈ G_f`, some rational point `γ` has `γ_f g` integral at every place of `S`. -/
+theorem exists_finiteRationalEmbedding_mul_mem_integralOn (S : Finset (HeightOneSpectrum (𝓞 E)))
+    (g : finiteAdelicUnitaryGroup E ι) :
+    ∃ γ : unitaryGroupOf V.gram,
+      V.finiteRationalEmbedding γ * g ∈ finiteAdelicUnitaryGroup.integralOn E ι S := by
+  -- The open set of the `a ∈ G(s)` with `a_f g` integral on `S` contains `(1, g⁻¹)`, so it meets
+  -- the dense set of the `γ * (1, h)`, and `h` is `1` on `S`.
+  have hopen : IsOpen {a : adelicUnitaryGroup E s | adelicUnitaryGroup.finitePart E s a * g ∈
+      finiteAdelicUnitaryGroup.integralOn E ι S} :=
+    (finiteAdelicUnitaryGroup.isOpen_integralOn _).preimage
+      ((adelicUnitaryGroup.continuous_finitePart s).mul continuous_const)
+  obtain ⟨⟨⟨a, ha⟩, h⟩, hmem⟩ := (V.denseRange_mul_ofFinite S).exists_mem_open hopen
+    ⟨adelicUnitaryGroup.ofFinite E s g⁻¹, by
+      simpa only [Set.mem_ofPred_eq, adelicUnitaryGroup.finitePart_ofFinite, inv_mul_cancel]
+        using one_mem _⟩
+  obtain ⟨γ, rfl⟩ := (V.rationalPoints_def ▸ ha : a ∈ V.rationalEmbedding.range)
+  refine ⟨γ, finiteAdelicUnitaryGroup.mem_integralOn_iff.mpr fun v hv ↦ ?_⟩
+  -- `h` is trivial at `v ∈ S`, so the component of `(γ (1, h))_f g` at `v` is that of `γ_f g`.
+  have hh := finiteAdelicUnitaryGroup.mem_supportedOn_iff.mp h.property v fun hv' ↦ hv' (Or.inl hv)
+  simpa only [map_mul, adelicUnitaryGroup.finitePart_ofFinite, finitePart_rationalEmbedding, hh,
+    mul_one] using finiteAdelicUnitaryGroup.mem_integralOn_iff.mp hmem v hv
+
+/-- **Representatives integral at finitely many places.** For a finite set `S` of finite places,
+the classes `Γ_{V,f} \ G_f / J` have a family of representatives whose components at every place
+of `S` lie in `GL_n(𝒪_v)`. -/
+theorem exists_rep_mem_integralOn (J : Subgroup (finiteAdelicUnitaryGroup E ι))
+    (S : Finset (HeightOneSpectrum (𝓞 E))) :
+    ∃ c : DoubleCoset.Quotient (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι))
+        (J : Set (finiteAdelicUnitaryGroup E ι)) → finiteAdelicUnitaryGroup E ι,
+      (∀ q, DoubleCoset.mk V.finiteRationalPoints J (c q) = q) ∧
+        ∀ q, c q ∈ finiteAdelicUnitaryGroup.integralOn E ι
+          (S : Set (HeightOneSpectrum (𝓞 E))) := by
+  choose γ hγ using fun q : DoubleCoset.Quotient (V.finiteRationalPoints :
+    Set (finiteAdelicUnitaryGroup E ι)) (J : Set (finiteAdelicUnitaryGroup E ι)) ↦
+      V.exists_finiteRationalEmbedding_mul_mem_integralOn S q.out
+  refine ⟨fun q ↦ V.finiteRationalEmbedding (γ q) * q.out, fun q ↦ ?_, hγ⟩
+  rw [← DoubleCoset.out_eq' q, DoubleCoset.eq]
+  exact ⟨(V.finiteRationalEmbedding (γ q))⁻¹, inv_mem (V.finiteRationalPoints_def ▸ ⟨γ q, rfl⟩),
+    1, one_mem _, by rw [DoubleCoset.out_eq', inv_mul_cancel_left, mul_one]⟩
 
 end FramedHermitianSpace
 
