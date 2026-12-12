@@ -33,9 +33,13 @@ Weyl element satisfies `U ∩ n₀ B n₀⁻¹ = 1`, so `U^F` meets the intersec
 `B^F` in `E^F` trivially, and `U^F` contains `x_α(1) ≠ 1`. These are the hypotheses on the Tits
 system of the simplicity criterion `TauCeti.SplitTitsSystem.isSimpleGroup_derivedCentralQuotient`.
 
-For the Frobenius endomorphism of a field of positive characteristic, this is the split Tits
-system of the fixed points of an untwisted Steinberg endomorphism. No perfectness, finiteness or
-surjectivity hypothesis is used.
+The Tits system lives on the fixed points `E^F` of the extended elementary subgroup, for an
+arbitrary endomorphism `σ` of an arbitrary field: no perfectness, finiteness or surjectivity
+hypothesis is used. When `σ` is a power of the Frobenius endomorphism of a field of positive
+characteristic, `F` is the restriction to `E` of the Frobenius endomorphism
+`TauCeti.DynkinType.ChevalleyDatum.frobenius` of `D.points K`, the untwisted case of a Steinberg
+endomorphism. This file does not identify `E^F` with the group of fixed points of the Steinberg
+endomorphism, so it does not give a Tits system on that group.
 
 ## Main declarations
 

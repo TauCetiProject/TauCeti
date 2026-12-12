@@ -20,14 +20,21 @@ factors of a fixed point of `B` are fixed:
 B^F = U^F ⋊ (B^F ∩ N^F).
 ```
 
-Hence the Tits system `(B^F, N^F)` of `TauCeti.TitsSystem.fixedPoints` on the fixed points `G^F`
-is split by `U^F`. For a Steinberg endomorphism of a reductive group this is the split Tits system
-of the finite group of Lie type `G^F`, to which the simplicity criterion
-`TauCeti.SplitTitsSystem.isSimpleGroup_derivedCentralQuotient` applies.
+Hence the Tits system `(B^F, N^F)` of `TauCeti.TitsSystem.fixedPoints` on the fixed points `G^F`,
+which exists under the hypotheses of that definition, is split by `U^F`. Those hypotheses are
+expected to hold for a Steinberg endomorphism of a reductive group, where `G^F` is a finite group
+of Lie type, but this file does not prove them. They are proved in
+`TauCeti.Algebra.AlgebraicGroup.Chevalley.TitsSystem.FixedPoints` for the endomorphisms of the
+extended elementary subgroup of a Chevalley datum induced by endomorphisms of the field, and not
+yet for twisted Steinberg endomorphisms.
 
-The criterion asks that `U^F` meet the intersection `Z` of the conjugates of `B^F` in `G^F`
-trivially. This holds as soon as some fixed element `n` satisfies `U ∩ n B n⁻¹ = 1`, as a
-representative of the longest Weyl element does.
+The split Tits system on `G^F` is an input of the simplicity criterion
+`TauCeti.SplitTitsSystem.isSimpleGroup_derivedCentralQuotient`. The criterion needs, besides the
+split Tits system, that the Weyl group of `G^F` be irreducible, that `U^F` be nontrivial and meet
+the intersection `Z` of the conjugates of `B^F` in `G^F` trivially, that the normal closure of
+`U^F` be the derived subgroup of `G^F`, and that this derived subgroup be perfect. Of these, this
+file treats only `Z ∩ U^F = 1`: it holds as soon as some fixed element `n` satisfies
+`U ∩ n B n⁻¹ = 1`, as a representative of the longest Weyl element does.
 
 ## Main declarations
 

@@ -45,19 +45,17 @@ instance for the trivial endomorphism.
 
 * `TauCeti.TitsSystem.range_comapWeylGroupHom_subtype_fixedSubgroup`: the classes of the fixed
   elements of `N` are the Weyl elements fixed by the induced endomorphism.
-* `TauCeti.TitsSystem.doubleCoset_mul_doubleCoset_inf_fixedSubgroup_subset`: the multiplication
-  axiom for the double cosets of `B^F`.
+* `TauCeti.TitsSystem.doubleCoset_mul_doubleCoset_inf_fixedSubgroup_subset_union`: the
+  multiplication axiom for the double cosets of `B^F`.
 * `TauCeti.TitsSystem.fixedPoints`: the Tits system `(B^F, N^F)` on the fixed points.
 * `TauCeti.TitsSystem.fixedPointsWeylGroupMulEquiv`: its Weyl group is `W^σ`.
 * `TauCeti.TitsSystem.fixedPoints_simple` and `TauCeti.TitsSystem.fixedPoints_bruhatCell`: its
   simple reflections are the elements of `R`, and its Bruhat cells are the fixed points of the
   Bruhat cells of `G`.
-* `TauCeti.TitsSystem.closure_simple_eq_fixedSubgroup_weylMap`: the simple reflections generate
-  the fixed Weyl elements when every simple reflection has a fixed representative. With
-  `TauCeti.TitsSystem.exists_mem_closure_and_forall_eq_one_or_eq`, this gives the hypotheses on
-  `R = S`.
-* `TauCeti.TitsSystem.isIrreducible_fixedPoints_simple_iff`: in that case the Tits system on the
-  fixed points is irreducible exactly when the original one is.
+* `TauCeti.TitsSystem.isIrreducible_fixedPoints_simple_iff`: when `R = S`, the Tits system on the
+  fixed points is irreducible exactly when the original one is. When every simple reflection has
+  a fixed representative, `TauCeti.TitsSystem.closure_simple_eq_fixedSubgroup_weylMap` and
+  `TauCeti.TitsSystem.exists_mem_closure_and_forall_eq_one_or_eq` give the hypotheses on `R = S`.
 
 ## References
 
@@ -115,7 +113,7 @@ and suppose that the class of `n` lies in a parabolic subgroup `W_J` of the Weyl
 elements fixed by the induced endomorphism are `1` and that class. If the fixed part of every cell
 with fixed index is one double coset of the fixed points of `B`, then
 `(B^F n B^F) (B^F m B^F) ⊆ B^F n m B^F ∪ B^F m B^F`. -/
-theorem doubleCoset_mul_doubleCoset_inf_fixedSubgroup_subset {J : Set T.simple}
+theorem doubleCoset_mul_doubleCoset_inf_fixedSubgroup_subset_union {J : Set T.simple}
     {n m : T.subgroupN} (hn : F n = n) (hm : F m = m)
     (hnJ : QuotientGroup.mk n ∈ Subgroup.closure (Subtype.val '' J))
     (hJ : ∀ v ∈ Subgroup.closure (Subtype.val '' J), T.weylMap T F hB hN v = v →
@@ -237,7 +235,7 @@ noncomputable def fixedPoints : TitsSystem (fixedSubgroup F) where
     rintro _ ⟨a, ha, b, hb, rfl⟩
     simp only [Subgroup.comap_subtype] at ha hb ⊢
     rw [mem_doubleCoset_subgroupOf_iff] at ha hb
-    have h := T.doubleCoset_mul_doubleCoset_inf_fixedSubgroup_subset F hB hN hcell
+    have h := T.doubleCoset_mul_doubleCoset_inf_fixedSubgroup_subset_union F hB hN hcell
       (n := (fixedSubgroup F).subtype.subgroupComap T.subgroupN r)
       (m := (fixedSubgroup F).subtype.subgroupComap T.subgroupN w)
       r.val.property w.val.property hrJ hJ (Set.mul_mem_mul ha hb)
@@ -330,18 +328,9 @@ theorem fixedPoints_bruhatCell (w : (T.fixedPoints F hB hN R hcell hR hpar hconj
 
 end TitsSystem
 
-/-! ### Fixed representatives of the simple reflections -/
+/-! ### The simple reflections of the ambient group as simple reflections -/
 
 section Simple
-
-/-- If every simple reflection has a fixed representative in `N`, then the simple reflections
-generate the group of Weyl elements fixed by the induced endomorphism, which is the whole Weyl
-group. -/
-theorem closure_simple_eq_fixedSubgroup_weylMap
-    (hS : ∀ s ∈ T.simple, ∃ n : T.subgroupN, QuotientGroup.mk n = s ∧ F n = n) :
-    Subgroup.closure T.simple = fixedSubgroup (T.weylMap T F hB hN) := by
-  rw [T.weylMap_eq_id F hB hN (T.exists_mk_eq_and_map_eq F hS), fixedSubgroup_eq_top_iff.mpr rfl]
-  exact T.closure_simple
 
 variable
   (hcell : ∀ w ∈ fixedSubgroup (T.weylMap T F hB hN), ∃ n : T.subgroupN,
