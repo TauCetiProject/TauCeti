@@ -41,6 +41,10 @@ sees, against an element of degree `l`, only the component of degree `i` with `i
 * `TauCeti.GradedAlgebra.mem_of_mul_mul_eq_self`: if `a` has degree `i`, `a * b` and `b * a` have
   degree `0` and `b * a * b = b`, then `b` is homogeneous of every degree `j` with `i + j = 0`;
   `TauCeti.GradedAlgebra.mem_of_mul_eq_algebraMap` is the case of an inverse up to a scalar.
+* `TauCeti.GradedAlgebra.mem_iff_forall_mul_mem_of_sum_mul_eq`: if `e = ∑ₐ gₐ tₐ` with `gₐ` of
+  degree `sₐ` and `tₐ` of degree `-sₐ`, then `x = x * e` has degree `p` if and only if every
+  `x * gₐ` has degree `p + sₐ`. This detects degrees through a decomposition `Ae ≅ ⊕ₐ Af`
+  given by homogeneous elements.
 * `TauCeti.GradedAlgebra.proj_mem`: the degree-`i` projection lands in the degree-`i` component.
 * `TauCeti.GradedAlgebra.proj_of_mem_same` and `TauCeti.GradedAlgebra.proj_of_mem_ne`: the
   degree-`j` projection fixes elements of degree `j` and kills elements of any other degree.
@@ -200,6 +204,24 @@ theorem mem_of_mul_eq_algebraMap {R : Type*} [CommSemiring R] [Algebra R A]
     (hba ▸ SetLike.algebraMap_mem_graded 𝒜 f) (by rw [hba, ← Algebra.smul_def, hb])
 
 end Inverse
+
+section Splitting
+
+variable {A σ ι κ : Type*} [AddGroup ι] [Semiring A] [SetLike σ A] [AddSubmonoidClass σ A]
+  (𝒜 : ι → σ) [SetLike.GradedMul 𝒜] [Fintype κ]
+
+/-- **Degrees are detected by a homogeneous splitting.** Let `e = ∑ₐ gₐ tₐ` with `gₐ`
+homogeneous of degree `sₐ` and `tₐ` of degree `-sₐ`. Then an element `x` with `x * e = x` has
+degree `p` exactly when every `x * gₐ` has degree `p + sₐ`. -/
+theorem mem_iff_forall_mul_mem_of_sum_mul_eq {g t : κ → A} {s : κ → ι} {e x : A}
+    (hg : ∀ a, g a ∈ 𝒜 (s a)) (ht : ∀ a, t a ∈ 𝒜 (-s a)) (hgt : ∑ a, g a * t a = e)
+    (hx : x * e = x) {p : ι} : x ∈ 𝒜 p ↔ ∀ a, x * g a ∈ 𝒜 (p + s a) := by
+  refine ⟨fun h a ↦ SetLike.mul_mem_graded h (hg a), fun h ↦ ?_⟩
+  rw [← hx, ← hgt, Finset.mul_sum]
+  refine sum_mem fun a _ ↦ ?_
+  simpa only [← mul_assoc, add_neg_cancel_right] using SetLike.mul_mem_graded (h a) (ht a)
+
+end Splitting
 
 section Proj
 
