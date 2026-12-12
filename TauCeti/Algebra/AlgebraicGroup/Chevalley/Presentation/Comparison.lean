@@ -459,8 +459,9 @@ theorem coe_extendedElementaryComparisonEquiv_symm_apply
   have hg : extendedElementaryComparisonEquiv K E heq
       ⟨extendedElementaryComparison K D heq.ge g,
         range_extendedElementaryComparison_le D heq.ge ⟨g, rfl⟩⟩ = g :=
-    Subtype.ext ((extendedElementaryComparison_extendedElementaryComparison D heq.ge E heq.le
-      g).trans (extendedElementaryComparison_self E g))
+    Subtype.ext ((coe_extendedElementaryComparisonEquiv_apply E heq _).trans
+      ((extendedElementaryComparison_extendedElementaryComparison D heq.ge E heq.le g).trans
+        (extendedElementaryComparison_self E g)))
   rw [(MulEquiv.symm_apply_eq _).mpr hg.symm]
 
 /-- The equal-lattice isomorphism matches every root subgroup, retaining its parameter. -/
@@ -472,7 +473,8 @@ theorem extendedElementaryComparisonEquiv_rootSubgroupPoints
           (D.rootSubgroupPoints_mem_elementarySubgroup K γ u)⟩ =
       ⟨E.rootSubgroupPoints γ K u, E.elementarySubgroup_le_extendedElementarySubgroup K
         (E.rootSubgroupPoints_mem_elementarySubgroup K γ u)⟩ :=
-  Subtype.ext (extendedElementaryComparison_rootSubgroupPoints E heq.le γ u)
+  Subtype.ext ((coe_extendedElementaryComparisonEquiv_apply E heq _).trans
+    (extendedElementaryComparison_rootSubgroupPoints E heq.le γ u))
 
 /-- On the actual torus, the equal-lattice isomorphism restricts characters, expressed in the
 chosen bases of the two lattices. -/
@@ -483,7 +485,8 @@ theorem extendedElementaryComparisonEquiv_torusPoints
         ⟨D.torusPoints K s, D.torusPoints_mem_extendedElementarySubgroup K s⟩ =
       ⟨E.torusPoints K (D.torusRestriction E heq.le s),
         E.torusPoints_mem_extendedElementarySubgroup K _⟩ :=
-  Subtype.ext (extendedElementaryComparison_torusPoints E heq.le s)
+  Subtype.ext ((coe_extendedElementaryComparisonEquiv_apply E heq _).trans
+    (extendedElementaryComparison_torusPoints E heq.le s))
 
 /-- Reversing the lattice equality gives the inverse isomorphism. -/
 theorem extendedElementaryComparisonEquiv_symm (heq : E.weightLattice = D.weightLattice) :
@@ -496,7 +499,8 @@ variable (D) in
 @[simp]
 theorem extendedElementaryComparisonEquiv_refl :
     extendedElementaryComparisonEquiv (D := D) K D rfl = MulEquiv.refl _ :=
-  MulEquiv.ext fun g => Subtype.ext (extendedElementaryComparison_self D g)
+  MulEquiv.ext fun g => Subtype.ext ((coe_extendedElementaryComparisonEquiv_apply D rfl g).trans
+    (extendedElementaryComparison_self D g))
 
 /-- Equal-lattice isomorphisms compose along equalities `Λ(F) = Λ(E) = Λ(D)`. -/
 @[simp]
@@ -504,8 +508,14 @@ theorem extendedElementaryComparisonEquiv_trans (heq : E.weightLattice = D.weigh
     (F : ChevalleyDatum t ht) (heq' : F.weightLattice = E.weightLattice) :
     (extendedElementaryComparisonEquiv K E heq).trans (extendedElementaryComparisonEquiv K F heq') =
       extendedElementaryComparisonEquiv K F (heq'.trans heq) :=
-  MulEquiv.ext fun g => Subtype.ext
-    (extendedElementaryComparison_extendedElementaryComparison E heq.le F heq'.le g)
+  MulEquiv.ext fun g => Subtype.ext <| by
+    have hg : extendedElementaryComparisonEquiv K E heq g =
+        ⟨extendedElementaryComparison K E heq.le g,
+          range_extendedElementaryComparison_le E heq.le ⟨g, rfl⟩⟩ :=
+      Subtype.ext (coe_extendedElementaryComparisonEquiv_apply E heq g)
+    rw [MulEquiv.trans_apply, hg, coe_extendedElementaryComparisonEquiv_apply,
+      coe_extendedElementaryComparisonEquiv_apply]
+    exact extendedElementaryComparison_extendedElementaryComparison E heq.le F heq'.le g
 
 /-- **The kernel of the comparison on the elementary subgroups** consists of the torus points of
 `E'_D(K)` whose parameter restricts trivially to `Λ(E)`. -/
