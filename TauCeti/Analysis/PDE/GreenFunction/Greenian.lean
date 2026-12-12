@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.GreenFunction.Ball
+public import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.EReal
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Subharmonic
 
 /-!
@@ -13,7 +14,8 @@ public import TauCeti.Analysis.InnerProductSpace.Harmonic.Subharmonic
 
 The fundamental solution of `-Δ` on `ℝⁿ` is `Φ = TauCeti.fundamentalSolution n`, with value `⊤`
 at the origin, the Newtonian kernel `TauCeti.newtonianKernel n` elsewhere for `n ≠ 2`, and
-`-(2π)⁻¹ log ‖x‖` elsewhere for `n = 2`; it takes values in `EReal`. An open set `Ω` is
+`-(2π)⁻¹ log ‖x‖` elsewhere for `n = 2`; it takes values in `EReal` and is defined in
+`TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.EReal`. An open set `Ω` is
 **Greenian** (`TauCeti.IsGreenian`) when, for every pole `x ∈ Ω`, the function `Φ(· - x)` has a
 harmonic minorant on `Ω`. The greatest harmonic minorant of `s : ℝⁿ → EReal` on `Ω`
 (`TauCeti.greatestHarmonicMinorant`) is the supremum of the values of its real harmonic
@@ -35,7 +37,6 @@ ball is `TauCeti.ballGreenKernel n` off the diagonal (`TauCeti.greenFunction_uni
 
 ## Main definitions
 
-* `TauCeti.fundamentalSolution n`: the fundamental solution of `-Δ`, as an `EReal`-valued function.
 * `TauCeti.IsGreenian Ω`: `Ω` is open and `Φ(· - x)` has a harmonic minorant on `Ω` for `x ∈ Ω`.
 * `TauCeti.greatestHarmonicMinorant s Ω`: the supremum of the harmonic minorants of `s` on `Ω`.
 * `TauCeti.greenFunction Ω x y`: the Green function of `Ω`.
@@ -64,39 +65,6 @@ open InnerProductSpace Metric Filter Topology
 open scoped ENNReal RealInnerProductSpace
 
 variable {n : ℕ}
-
-/-! ### The fundamental solution -/
-
-/-- The fundamental solution of `-Δ` on `ℝⁿ`: `⊤` at the origin, `newtonianKernel n` elsewhere
-for `n ≠ 2`, and `-(2π)⁻¹ log ‖x‖` elsewhere for `n = 2`. -/
-def fundamentalSolution (n : ℕ) (x : EuclideanSpace ℝ (Fin n)) : EReal :=
-  if x = 0 then ⊤
-  else if n = 2 then ((-(2 * Real.pi)⁻¹ * Real.log ‖x‖ : ℝ) : EReal)
-  else (newtonianKernel n x : EReal)
-
-/-- Unfolding `TauCeti.fundamentalSolution`. -/
-theorem fundamentalSolution_def (n : ℕ) (x : EuclideanSpace ℝ (Fin n)) :
-    fundamentalSolution n x =
-      if x = 0 then ⊤
-      else if n = 2 then ((-(2 * Real.pi)⁻¹ * Real.log ‖x‖ : ℝ) : EReal)
-      else (newtonianKernel n x : EReal) :=
-  (rfl)
-
-/-- The fundamental solution is `⊤` at the origin. -/
-@[simp]
-theorem fundamentalSolution_zero (n : ℕ) : fundamentalSolution n 0 = ⊤ := by
-  simp [fundamentalSolution_def]
-
-/-- Away from the origin and outside dimension two, the fundamental solution is the Newtonian
-kernel. -/
-theorem fundamentalSolution_of_ne_zero (hn : n ≠ 2) {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0) :
-    fundamentalSolution n x = newtonianKernel n x := by
-  simp [fundamentalSolution_def, hx, hn]
-
-/-- Away from the origin in the plane, the fundamental solution is `-(2π)⁻¹ log ‖x‖`. -/
-theorem fundamentalSolution_two_of_ne_zero {x : EuclideanSpace ℝ (Fin 2)} (hx : x ≠ 0) :
-    fundamentalSolution 2 x = ((-(2 * Real.pi)⁻¹ * Real.log ‖x‖ : ℝ) : EReal) := by
-  simp [fundamentalSolution_def, hx]
 
 /-! ### Greenian sets and greatest harmonic minorants -/
 
@@ -172,22 +140,6 @@ theorem isGreenian_of_three_le (hn : 3 ≤ n) {Ω : Set (EuclideanSpace ℝ (Fin
 
 /-! ### The unit ball -/
 
-/-- The Green kernel of the unit ball with any pole `x` tends to `0` at every point of the unit
-sphere. -/
-theorem tendsto_ballGreenKernel_of_norm_eq_one (x : EuclideanSpace ℝ (Fin n))
-    {ξ : EuclideanSpace ℝ (Fin n)} (hξ : ‖ξ‖ = 1) : Tendsto (ballGreenKernel n x) (𝓝 ξ) (𝓝 0) := by
-  rcases eq_or_ne ‖x‖ 1 with hx | hx
-  · -- For a pole on the sphere the kernel vanishes identically.
-    have h0 : ballGreenKernel n x = fun _ ↦ 0 :=
-      funext (ballGreenKernel_eq_zero_of_norm_eq_one_left hx)
-    rw [h0]
-    exact tendsto_const_nhds
-  have hξx : ξ ≠ x := fun h ↦ hx (h ▸ hξ)
-  have hpos : 0 < ‖x‖ ^ 2 * ‖ξ‖ ^ 2 - 2 * ⟪x, ξ⟫_ℝ + 1 :=
-    norm_sq_mul_norm_sq_sub_two_mul_inner_add_one_pos (by rw [hξ, mul_one]; exact hx)
-  simpa [ballGreenKernel_eq_zero_of_norm_eq_one_right x hξ] using
-    (harmonicAt_ballGreenKernel hξx hpos).1.continuousAt.tendsto
-
 /-- **The greatest harmonic minorant on the unit ball**: outside dimensions zero and two, for a
 pole `x` in the unit ball, the greatest harmonic minorant of `Φ(· - x)` on the ball is the
 reflected-pole corrector `ballGreenCorrector n x`, at every point of the ball. -/
@@ -213,8 +165,9 @@ theorem greatestHarmonicMinorant_unitBall (hn : n ≠ 2) (hn0 : n ≠ 0)
       y hy)
     have hξ : ‖ξ‖ = 1 := by simpa using frontier_ball_subset_sphere hξ
     have hξx : ξ ≠ x := fun h ↦ by rw [h] at hξ; exact hx.ne hξ
-    filter_upwards [nhdsWithin_le_nhds ((tendsto_ballGreenKernel_of_norm_eq_one x hξ).eventually
-      (gt_mem_nhds hδ)), nhdsWithin_le_nhds (eventually_ne_nhds hξx), self_mem_nhdsWithin]
+    filter_upwards [nhdsWithin_le_nhds
+      ((tendsto_ballGreenKernel_of_norm_eq_one_right x hξ).eventually (gt_mem_nhds hδ)),
+      nhdsWithin_le_nhds (eventually_ne_nhds hξx), self_mem_nhdsWithin]
       with z hzδ hzx hz
     have := hle z hz
     rw [hΦ z hzx, EReal.coe_le_coe_iff] at this
