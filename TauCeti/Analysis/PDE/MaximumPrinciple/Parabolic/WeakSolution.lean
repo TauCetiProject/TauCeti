@@ -173,7 +173,7 @@ private theorem exists_ae_neg_mul_le_energyFormH1_posPart (ht : t₀ < t₁) :
   have hA := exists_ae_apply_eq_energyFormH1_of_lt ht ha hb hc hell hb_bound hc_bound
   obtain ⟨hlam, -, A, hA_apply⟩ := hA
   refine ⟨A, hA_apply, ?_⟩
-  filter_upwards [hA_apply, ae_garding_energyFormH1 ha hb hc hell hb_bound hc_bound]
+  filter_upwards [hA_apply, ae_garding_energyFormH1 hb hc hell hb_bound hc_bound ha.prodMk_left]
     with t hAt hgt v
   -- `a_t(v, v⁺) = a_t(v⁺, v⁺)`, which Gårding's inequality bounds below.
   have hg := hgt (W1p0.posPart (by norm_num) v)
@@ -286,7 +286,7 @@ private theorem ae_neg_mul_le_energyFormH1_posPartAbove
           ((w1p0Submodule mu Omega 2).toSubmodule.orthogonalProjectionOnto
             (W1p.posPartAbove (by norm_num) hk v) : W1p mu Omega 2) := by
   filter_upwards [ha.prodMk_left, hb.prodMk_left, hc.prodMk_left, hell, hb_bound, hc_bound,
-    ae_memLp_energyIntegrand ha hb hc hell hb_bound hc_bound, hc_nonneg]
+    ae_memLp_energyIntegrand hb hc hell hb_bound hc_bound ha.prodMk_left, hc_nonneg]
     with t hat hbt hct hellt hbt' hct' hint hcnt v hv
   rw [Submodule.subtypeL_apply] at hv
   rw [hv]
