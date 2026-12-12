@@ -123,7 +123,6 @@ theorem KZero.map_fstHom_map_algebraMap (x : KZero R) :
 
 /-- The augmentation is a left inverse of the scalar inclusion on matrices: the scalar part of a
 matrix over `R`, included into `A⁺`, is the matrix itself. -/
-@[simp]
 theorem _root_.Matrix.map_fstHom_map_algebraMap {R A : Type*} [CommSemiring R]
     [NonUnitalSemiring A] [Module R A] [IsScalarTower R A A] [SMulCommClass R A A] {m n : Type*}
     (M : Matrix m n R) :
