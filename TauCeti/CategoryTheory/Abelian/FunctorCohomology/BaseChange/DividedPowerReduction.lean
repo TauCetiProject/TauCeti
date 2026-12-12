@@ -181,16 +181,25 @@ private theorem factorialDvdPowLift_aeval_comp {p : ℕ} {S : Type u} [CommRing 
         (MvPolynomial.aeval (R := S)
           (fun q : Fin (m + 1) × G ↦ (e.val.snd q.fst).down q.snd) x) =
       e.val.fst.down.hom (factorialDvdPowLiftEval G m x) := by
-  induction x using MvPolynomial.induction_on with
-  | C s =>
-    rw [MvPolynomial.aeval_C, factorialDvdPowLiftEval_C, e.val.fst.down.hom.commutes]
-    exact (factorialDvdPowQuotientAlgebra_algebraMap_mk (S := S) (B := B.obj) s).symm
-  | add x y hx hy => simp only [map_add, hx, hy]; rfl
-  | mul_X x q hx =>
-    rcases q with ⟨i, g⟩
-    simp only [map_mul, hx, MvPolynomial.aeval_X, factorialDvdPowLiftEval_X]
-    rw [e.property i g]
-    rfl
+  -- (factorialDvdPowQuotient p S).obj B has carrier B.obj ⧸ factorialDvdPowIdeal B.obj with
+  -- the same CommRing instance and actorialDvdPowQuotientAlgebra S B.obj as its algebra
+  -- structure, so Ideal.Quotient.mk targets (factorialDvdPowQuotient p S).obj B as a RingHom.
+  let q : B.obj →+* (factorialDvdPowQuotient p S).obj B :=
+    Ideal.Quotient.mk (factorialDvdPowIdeal B.obj)
+  have hhom :
+      q.comp (MvPolynomial.aeval (R := S)
+          (fun t : Fin (m + 1) × G ↦ (e.val.snd t.fst).down t.snd)).toRingHom =
+        e.val.fst.down.hom.toRingHom.comp (factorialDvdPowLiftEval G m) := by
+    apply MvPolynomial.ringHom_ext
+    · intro s
+      simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+        MvPolynomial.aeval_C, factorialDvdPowLiftEval_C, e.val.fst.down.hom.commutes]
+      exact (factorialDvdPowQuotientAlgebra_algebraMap_mk (S := S) (B := B.obj) s).symm
+    · rintro ⟨i, g⟩
+      simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+        MvPolynomial.aeval_X, factorialDvdPowLiftEval_X]
+      exact e.property i g
+  exact RingHom.congr_fun hhom x
 
 private theorem isCorepresentable_witnessed_factorialDvdPowLiftRel (p : ℕ) [NeZero p] {S : Type u}
     [CommRing S] (G : CommAlgCat.{u} (S ⧸ factorialDvdPowIdeal S)) (m : ℕ) :
@@ -204,9 +213,11 @@ private theorem isCorepresentable_witnessed_factorialDvdPowLiftRel (p : ℕ) [Ne
       MvPolynomial.aeval fun q : Fin (m + 1) × G ↦ (e.val.snd q.fst).down q.snd
     have hk_mem : ∀ f ∈ ({f | factorialDvdPowLiftEval G m f = 0} :
         Set (MvPolynomial (Fin (m + 1) × G) S)), k f ∈ factorialDvdPowIdeal B.obj := fun f hf ↦ by
-      rw [← Ideal.Quotient.eq_zero_iff_mem, factorialDvdPowLift_aeval_comp.{w} G m e f, hf,
-        map_zero]
-      rfl
+      rw [← Ideal.Quotient.eq_zero_iff_mem]
+      -- (factorialDvdPowQuotient p S).obj B has carrier B.obj ⧸ factorialDvdPowIdeal B.obj
+      -- with the same CommRing (hence Zero) instance.
+      exact (factorialDvdPowLift_aeval_comp.{w} G m e f).trans
+        (by rw [hf]; exact map_zero e.val.fst.down.hom)
     obtain ⟨g, hg, hguniq⟩ := AlgHom.existsUnique_lift_completedPDEnvelope
       (isSMulRegular_completeTorsionFreeAlg p B) k hk_mem
     let φ : E ⟶ B := ObjectProperty.homMk (CommAlgCat.ofHom g)
@@ -267,13 +278,13 @@ theorem hasFlatBaseChange_free_factorialDvdPowReduction (p : ℕ) [NeZero p]
         Q (uliftCoyoneda.{w}.obj (Opposite.op B) ⋙ AddCommGrpCat.free)) →
       Q (V ⋙ AddCommGrpCat.free)) :
     HasFlatBaseChange.{t}
-      ((factorialDvdPowReductionFunctor p r ⋙ V) ⋙ AddCommGrpCat.free) := by
+      ((factorialDvdPowReduction p r ⋙ V) ⋙ AddCommGrpCat.free) := by
   let : Algebra R (S ⧸ factorialDvdPowIdeal S) := r.toAlgebra
   let P : ObjectProperty (CompleteTorsionFreeAlg p S ⥤ AddCommGrpCat.{max u w}) :=
     fun N ↦ HasFlatBaseChange.{t} N
   have : P.IsClosedClass := isClosedClass_hasFlatBaseChange.{t}
   let W := (Functor.whiskeringLeft (CompleteTorsionFreeAlg p S) (CommAlgCat.{u} R)
-    AddCommGrpCat.{max u w}).obj (factorialDvdPowReductionFunctor p r)
+    AddCommGrpCat.{max u w}).obj (factorialDvdPowReduction p r)
   have hQ (B : CommAlgCat.{u} R) :
       (P.inverseImage W) (uliftCoyoneda.{w}.obj (Opposite.op B) ⋙ AddCommGrpCat.free) := by
     have eAdj : uliftCoyoneda.{w}.obj
@@ -285,10 +296,23 @@ theorem hasFlatBaseChange_free_factorialDvdPowReduction (p : ℕ) [NeZero p]
         ((CommAlgCat.extendRestrictScalarsAdj.{u, u, u} R
             (S ⧸ factorialDvdPowIdeal S)).compCoyonedaIso.app (Opposite.op B))
         uliftFunctor.{w}
-    have e := Functor.isoWhiskerRight
-      (Functor.isoWhiskerLeft (factorialDvdPowQuotient p S) eAdj) AddCommGrpCat.free
+    have hr : algebraMap R (S ⧸ factorialDvdPowIdeal S) = r := RingHom.algebraMap_toAlgebra r
+    rw [hr] at eAdj
+    have e :
+        (factorialDvdPowQuotient p S ⋙
+          uliftCoyoneda.{w}.obj (Opposite.op (CommAlgCat.of (S ⧸ factorialDvdPowIdeal S)
+            ((S ⧸ factorialDvdPowIdeal S) ⊗[R] B)))) ⋙ AddCommGrpCat.free ≅
+          (factorialDvdPowQuotient p S ⋙ CommAlgCat.restrictScalars.{u} r) ⋙
+            (uliftCoyoneda.{w}.obj (Opposite.op B) ⋙ AddCommGrpCat.free) :=
+      Functor.isoWhiskerRight
+          (Functor.isoWhiskerLeft (factorialDvdPowQuotient p S) eAdj) AddCommGrpCat.free ≪≫
+        Functor.isoWhiskerRight
+          (Functor.associator (factorialDvdPowQuotient p S) (CommAlgCat.restrictScalars.{u} r)
+            (uliftCoyoneda.{w}.obj (Opposite.op B))).symm AddCommGrpCat.free ≪≫
+        Functor.associator (factorialDvdPowQuotient p S ⋙ CommAlgCat.restrictScalars.{u} r)
+          (uliftCoyoneda.{w}.obj (Opposite.op B)) AddCommGrpCat.free
     dsimp only [ObjectProperty.inverseImage, W, P, Functor.whiskeringLeft]
-    rw [factorialDvdPowReductionFunctor_def]
+    rw [factorialDvdPowReduction_def]
     exact HasFlatBaseChange.of_iso.{t} e
       (hasFlatBaseChange_free_factorialDvdPowQuotient_coyoneda.{t, w} p _)
   exact hV (P.inverseImage W) hQ

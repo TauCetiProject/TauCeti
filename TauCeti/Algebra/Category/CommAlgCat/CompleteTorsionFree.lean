@@ -19,7 +19,7 @@ full subcategory of `CommAlgCat S` consisting of `p`-adically complete, `p`-tors
 `IsSMulRegular B (p : B)`). Sending `B` to `B ⧸ factorialDvdPowIdeal B` defines a functor
 `TauCeti.factorialDvdPowQuotient p S : CompleteTorsionFreeAlg p S ⥤ CommAlgCat (S ⧸ 𝔡(S))`, and
 composing with `CommAlgCat.restrictScalars r` along `r : R →+* S ⧸ 𝔡(S)` gives
-`TauCeti.factorialDvdPowReductionFunctor p r : CompleteTorsionFreeAlg p S ⥤ CommAlgCat R`.
+`TauCeti.factorialDvdPowReduction p r : CompleteTorsionFreeAlg p S ⥤ CommAlgCat R`.
 
 ## Main definitions
 
@@ -27,13 +27,13 @@ composing with `CommAlgCat.restrictScalars r` along `r : R →+* S ⧸ 𝔡(S)` 
   `S`-algebras.
 * `TauCeti.factorialDvdPowQuotient p S`: the functor `B ↦ B ⧸ 𝔡(B)` into
   `CommAlgCat (S ⧸ 𝔡(S))`.
-* `TauCeti.factorialDvdPowReductionFunctor p r`: the composite with `CommAlgCat.restrictScalars r`.
+* `TauCeti.factorialDvdPowReduction p r`: the composite with `CommAlgCat.restrictScalars r`.
 
 ## Main results
 
 * `TauCeti.isSMulRegular_completeTorsionFreeAlg`: objects of `CompleteTorsionFreeAlg p S` are
   `p`-torsion-free.
-* `TauCeti.factorialDvdPowQuotient_map_mk`, `TauCeti.factorialDvdPowReductionFunctor_def`:
+* `TauCeti.factorialDvdPowQuotient_map_mk`, `TauCeti.factorialDvdPowReduction_def`:
   characterising equations for the quotient and reduction functors.
 
 ## Provenance
@@ -111,16 +111,16 @@ theorem factorialDvdPowQuotient_map_mk {p : ℕ} {S : Type u} [CommRing S]
 
 /-- Reduction modulo `factorialDvdPowIdeal`, viewed as a functor into `CommAlgCat R` via a ring
 homomorphism `r : R →+* S ⧸ factorialDvdPowIdeal S`. -/
-noncomputable def factorialDvdPowReductionFunctor (p : ℕ) {S R : Type u} [CommRing S] [CommRing R]
+noncomputable def factorialDvdPowReduction (p : ℕ) {S R : Type u} [CommRing S] [CommRing R]
     (r : R →+* S ⧸ factorialDvdPowIdeal S) :
     CompleteTorsionFreeAlg p S ⥤ CommAlgCat.{u} R :=
   factorialDvdPowQuotient p S ⋙ CommAlgCat.restrictScalars r
 
-/-- `factorialDvdPowReductionFunctor p r` is the composite of `factorialDvdPowQuotient p S` with
+/-- `factorialDvdPowReduction p r` is the composite of `factorialDvdPowQuotient p S` with
 `CommAlgCat.restrictScalars r`. -/
-theorem factorialDvdPowReductionFunctor_def (p : ℕ) {S R : Type u} [CommRing S] [CommRing R]
+theorem factorialDvdPowReduction_def (p : ℕ) {S R : Type u} [CommRing S] [CommRing R]
     (r : R →+* S ⧸ factorialDvdPowIdeal S) :
-    factorialDvdPowReductionFunctor p r =
+    factorialDvdPowReduction p r =
       factorialDvdPowQuotient p S ⋙ CommAlgCat.restrictScalars r := by
   rfl
 

@@ -55,8 +55,8 @@ theorem hasFlatBaseChange_free_of_witnessed {V L : C ⥤ Type w} (R : Subfunctor
   have hzero : cokernel.π (Witnessed.boundary R 0) = 0 := by
     ext A : 2
     apply AddCommGrpCat.hom_ext
-    apply FreeAddCommGroup.lift.symm.injective
-    funext t
+    refine FreeAddCommGroup.lift_ext _ _ fun t ↦ ?_
+    simp only [NatTrans.app_zero, AddCommGrpCat.hom_zero]
     exact Witnessed.cokernel_π_boundary_zero_of_exists (R := R) (hR A t.val.fst)
   have : IsIso (Witnessed.boundaryFromCoker R 0) :=
     (Witnessed.shortExact_boundaryFromCoker (R := R) 0).isIso_f_iff.mpr
