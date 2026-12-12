@@ -140,7 +140,8 @@ theorem singularValues_one_le_of_norm_apply_le_of_inner_eq_zero (A : E →ₗ[�
       exact ⟨e₁, hS _ le_rfl, e.orthonormal.ne_zero _, h₁⟩
     · refine ⟨_, Submodule.sub_mem _ (Submodule.smul_mem _ _ (hS _ zero_le_one))
         (Submodule.smul_mem _ _ (hS _ le_rfl)), hx, ?_⟩
-      rw [inner_sub_right, inner_smul_right, inner_smul_right, mul_comm, sub_self]
+      rw [inner_sub_right, inner_smul_right, inner_smul_right]
+      ring
   exact le_of_mul_le_mul_right ((A.singularValues_mul_norm_le_norm_apply hyS).trans (h y hwy))
     (norm_pos_iff.2 hy0)
 

@@ -484,7 +484,7 @@ theorem secondEigenvalue_zigZag_le {R : V × P → V × P} {S : P × Q → P × 
   cases isEmpty_or_nonempty Q
   · simp [zigZagBound_nonneg]
   cases isEmpty_or_nonempty P
-  · simp [dotProduct, zigZagBound_nonneg]
+  · simp [dotProduct]
   have hαα : α ⬝ᵥ α ≤ 1 := by simpa only [dotProduct, sq] using hα1
   obtain ⟨u, z, hBα, huz, hu, hz, hu1⟩ := exists_zigZag_decomposition R hS hα
   rw [dotProduct_normAdj_zigZag_mulVec hR hS, hBα]

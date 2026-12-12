@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Expanders.Bipartite.Basic
 public import TauCeti.Combinatorics.Expanders.RotationMap.Spectral
-import TauCeti.Analysis.Matrix.EuclideanLin.Transpose
 
 /-!
 # Double covers of rotation maps
@@ -15,10 +14,10 @@ import TauCeti.Analysis.Matrix.EuclideanLin.Transpose
 A rotation map of a `D`-regular multigraph on the vertices `V` is an involution
 `R : V × P → V × P` with `D = Fintype.card P`. Read as a map from right ports to left ports with
 left and right vertices both `V`, it is a bipartite multigraph with ports, the double cover of the
-multigraph: the edge `(v, i)` joins the left copy of `v` to the right copy of the end of the
-`i`-th edge at `v`. This file shows that the expansion parameters of the two readings agree up to
-the factor `D`: the second singular value of the biadjacency matrix of the double cover is `D`
-times the spectral parameter `TauCeti.secondEigenvalue R` of the rotation map.
+multigraph: the edge `(v, i)` joins the right copy of `v` to the left copy of `(R (v, i)).1`,
+the end of the `i`-th edge at `v`. This file shows that the expansion parameters of the two readings
+agree up to the factor `D`: the second singular value of the biadjacency matrix of the double cover
+is `D` times the spectral parameter `TauCeti.secondEigenvalue R` of the rotation map.
 
 ## Main results
 
@@ -59,8 +58,10 @@ theorem biadjMatrix_eq_card_smul_normAdj {R : V × P → V × P} (hR : Function.
   rcases isEmpty_or_nonempty P with hP | hP
   · simp
   have hsymm := (isSymm_adjCount hR).apply u v
-  rw [biadjMatrix_apply, Matrix.smul_apply, normAdj_apply, smul_eq_mul,
-    mul_div_cancel₀ _ (Nat.cast_ne_zero.2 Fintype.card_ne_zero), ← hsymm, adjCount_apply]
+  simp only [Matrix.smul_apply, smul_eq_mul, normAdj_apply,
+    mul_div_cancel₀ (adjCount R u v : ℝ)
+      (Nat.cast_ne_zero.2 (Fintype.card_ne_zero (α := P)))]
+  simpa only [biadjMatrix_apply, adjCount_apply] using congrArg (Nat.cast : ℕ → ℝ) hsymm
 
 /-- On vectors of coordinate sum zero, the biadjacency matrix of the double cover of an involution
 stretches by at most `D λ(R)`. -/
@@ -72,14 +73,6 @@ private theorem norm_toEuclideanLin_biadjMatrix_apply_le_of_sum_eq_zero {R : V �
     norm_smul, Real.norm_natCast, WithLp.toLp_ofLp] at h ⊢
   rw [mul_assoc]
   exact mul_le_mul_of_nonneg_left h (Nat.cast_nonneg _)
-
-/-- With at most one vertex, the spectral parameter vanishes: the only vector of coordinate sum
-zero is `0`. -/
-private theorem secondEigenvalue_eq_zero_of_subsingleton [Subsingleton V] (R : V × P → V × P) :
-    secondEigenvalue R = 0 := by
-  refine le_antisymm ((secondEigenvalue_le_iff R).2 fun x hx _ ↦ ?_) (secondEigenvalue_nonneg R)
-  have hx0 : x = 0 := funext fun v ↦ by rwa [Fintype.sum_subsingleton _ v] at hx
-  simp [hx0]
 
 /-- **The double cover of a rotation map.** For an involutive rotation map `R` with `D` ports, the
 second singular value of the biadjacency matrix of its double cover is `D` times the spectral
@@ -98,18 +91,15 @@ theorem secondSingularValue_eq_card_mul_secondEigenvalue (R : V × P → V × P)
   · rw [secondEigenvalue_eq_zero_of_subsingleton, mul_zero]
     exact LinearMap.singularValues_nonneg _ 1
   obtain ⟨⟨μ, x, hx0, hx, hμ, hlam⟩, -⟩ := isGreatest_secondEigenvalue hR
-  -- The constant vector attains the largest singular value `D`: `Bᵀ B 𝟙 = D² 𝟙`.
-  have hw : LinearMap.adjoint A (A (WithLp.toLp 2 1)) =
-        ((Fintype.card P : ℝ) ^ 2) • WithLp.toLp 2 (1 : V → ℝ) := by
-    simp only [A, adjoint_toEuclideanLin_eq_toEuclideanLin_transpose, toLpLin_apply,
-      mulVec_transpose, biadjMatrix_mulVec_one hR.bijective, smul_vecMul, one_vecMul_biadjMatrix,
-      smul_smul, sq, WithLp.toLp_smul, WithLp.ofLp_smul]
-  have h := A.norm_apply_le_singularValues_one_mul_norm_of_inner_eq_zero
-    (norm_toEuclideanLin_biadjMatrix_apply_le hR.bijective) (x := WithLp.toLp 2 x)
-    (by simp) hw (by simpa [PiLp.inner_apply] using hx)
-  have hBx : A (WithLp.toLp 2 x) = ((Fintype.card P : ℝ) * μ) • WithLp.toLp 2 x := by
-    simp [A, toLpLin_apply, biadjMatrix_eq_card_smul_normAdj hR, hμ, smul_smul]
-  rw [hBx, norm_smul, norm_mul, Real.norm_natCast, Real.norm_eq_abs, ← hlam] at h
+  have hT : (biadjMatrix R)ᵀ = biadjMatrix R := by
+    rw [biadjMatrix_eq_card_smul_normAdj hR, transpose_smul, (isSymm_normAdj hR).eq]
+  have h := norm_toEuclideanLin_transpose_biadjMatrix_apply_le_secondSingularValue_mul
+    hR.bijective (x := WithLp.toLp 2 x) hx
+  rw [hT, secondSingularValue_def] at h
+  have hBx : toEuclideanLin (biadjMatrix R) (WithLp.toLp 2 x) =
+      ((Fintype.card P : ℝ) * μ) • WithLp.toLp 2 x := by
+    simp [toLpLin_apply, biadjMatrix_eq_card_smul_normAdj hR, hμ, smul_smul]
+  simp only [hBx, norm_smul, Real.norm_eq_abs, abs_mul, Nat.abs_cast, ← hlam] at h
   exact le_of_mul_le_mul_right h (norm_pos_iff.2 (by simpa using hx0))
 
 end TauCeti
