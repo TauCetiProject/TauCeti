@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import TauCeti.Analysis.Matrix.EnergyNorm
 public import TauCeti.Analysis.Matrix.IterativeMethods.Galerkin
 public import TauCeti.Analysis.Matrix.IterativeMethods.Richardson
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
@@ -13,15 +13,7 @@ import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Sqrt
 
 /-!
-# The energy norm and two-grid convergence with Richardson smoothing
-
-For a matrix `A`, the energy norm of a vector is `‖v‖_A = √(Re (v* A v))`
-(`Matrix.energyNorm`), and the energy norm of a matrix `M` is the least constant `c ≥ 0` with
-`‖M v‖_A ≤ c ‖v‖_A` for every `v` (`Matrix.energyOpNorm`). For a Gram matrix `A = Lᴴ L` the
-energy norm of `v` is the Euclidean norm of `L v` (`Matrix.energyNorm_conjTranspose_mul_self`).
-For positive definite `A` this applies to `L = A^{1/2}`, so the energy norm of `M` is at most the
-spectral norm of `L M L⁻¹` (`Matrix.energyOpNorm_le_l2_opNorm`) and bounds `‖M v‖_A`
-(`Matrix.energyNorm_mulVec_le`).
+# Two-grid convergence in the energy norm with Richardson smoothing
 
 In the Galerkin setting of a multigrid hierarchy, with Richardson's smoother `N = ‖A‖⁻¹ I` and
 `‖A‖ ‖A⁻¹ − p A_c⁻¹ r‖ ≤ C_A`, the two-grid matrix satisfies (Hackbusch, Theorem 11.47)
@@ -34,21 +26,6 @@ which is positive semidefinite and at most `A⁻¹`, the conjugate `L M^TG L⁻�
 ‖Q‖ ‖A S^{2ν}‖ ≤ C_A η₀(2ν)` by Richardson's smoothing bound; without post-smoothing the factor
 `L Q^{1/2}` has norm at most `1`, as `0 ≤ L Q L ≤ I`.
 
-## Main definitions
-
-* `Matrix.energyNorm`: the energy norm `‖v‖_A = √(Re (v* A v))`.
-* `Matrix.energyOpNorm`: the operator norm of a matrix in the energy norm.
-
-## Main results
-
-* `Matrix.energyOpNorm_le`, `Matrix.energyOpNorm_nonneg`: the defining bound.
-* `Matrix.energyNorm_conjTranspose_mul_self`, `Matrix.energyNorm_one`: the energy norm of a Gram
-  matrix, and the Euclidean norm as the energy norm of `1`.
-* `Matrix.energyOpNorm_le_l2_opNorm`, `Matrix.energyNorm_mulVec_le`: comparison with the spectral
-  norm through `A^{1/2}`.
-* `TauCeti.LevelHierarchy.energyOpNorm_twoGridMatrix_le_richardson`: two-grid convergence in the
-  energy norm with Richardson smoothing.
-
 ## References
 
 * W. Hackbusch, *Iterative Solution of Large Sparse Systems of Equations*, 2nd ed., Applied
@@ -60,106 +37,23 @@ public section
 
 open scoped Matrix.Norms.L2Operator ComplexOrder MatrixOrder
 
-namespace Matrix
-
-variable {ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜]
-
-/-- The energy norm `‖v‖_A = √(Re (v* A v))` of a vector `v` for a matrix `A`; for `A = 1` it is
-the Euclidean norm. It is a norm when `A` is positive definite. -/
-noncomputable def energyNorm (A : Matrix ι ι 𝕜) (v : ι → 𝕜) : ℝ :=
-  √(RCLike.re (star v ⬝ᵥ (A *ᵥ v)))
-
-/-- The defining formula of `Matrix.energyNorm`. -/
-theorem energyNorm_def (A : Matrix ι ι 𝕜) (v : ι → 𝕜) :
-    energyNorm A v = √(RCLike.re (star v ⬝ᵥ (A *ᵥ v))) :=
-  (rfl)
-
-/-- The energy norm is nonnegative. -/
-theorem energyNorm_nonneg (A : Matrix ι ι 𝕜) (v : ι → 𝕜) : 0 ≤ energyNorm A v :=
-  Real.sqrt_nonneg _
-
-/-- The energy norm of the zero vector is `0`. -/
-@[simp]
-theorem energyNorm_zero_right (A : Matrix ι ι 𝕜) : energyNorm A 0 = 0 := by
-  simp [energyNorm_def]
-
-/-- For a Gram matrix `Lᴴ L`, the energy norm of `v` is the Euclidean norm of `L v`. -/
-theorem energyNorm_conjTranspose_mul_self {κ : Type*} [Fintype κ] (L : Matrix κ ι 𝕜)
-    (v : ι → 𝕜) : energyNorm (Lᴴ * L) v = ‖WithLp.toLp 2 (L *ᵥ v)‖ := by
-  rw [energyNorm_def, EuclideanSpace.norm_eq, ← mulVec_mulVec, dotProduct_mulVec, ← star_mulVec]
-  congr 1
-  simp only [dotProduct, Pi.star_apply, RCLike.star_def, RCLike.conj_mul, map_sum]
-  norm_cast
-
-/-- For `A = 1` the energy norm is the Euclidean norm. -/
-@[simp]
-theorem energyNorm_one [DecidableEq ι] (v : ι → 𝕜) : energyNorm 1 v = ‖WithLp.toLp 2 v‖ := by
-  simpa using energyNorm_conjTranspose_mul_self (1 : Matrix ι ι 𝕜) v
-
-/-- The operator norm `‖M‖_A` of a matrix `M` in the energy norm of `A`: the least `c ≥ 0` with
-`‖M v‖_A ≤ c ‖v‖_A` for every `v`, and the junk value `0` when there is no such `c` (which does
-not happen for positive definite `A`). -/
-noncomputable def energyOpNorm (A M : Matrix ι ι 𝕜) : ℝ :=
-  sInf {c : ℝ | 0 ≤ c ∧ ∀ v, energyNorm A (M *ᵥ v) ≤ c * energyNorm A v}
-
-/-- The defining formula of `Matrix.energyOpNorm`. -/
-theorem energyOpNorm_def (A M : Matrix ι ι 𝕜) :
-    energyOpNorm A M = sInf {c : ℝ | 0 ≤ c ∧ ∀ v, energyNorm A (M *ᵥ v) ≤ c * energyNorm A v} :=
-  (rfl)
-
-/-- The energy operator norm is nonnegative. -/
-theorem energyOpNorm_nonneg (A M : Matrix ι ι 𝕜) : 0 ≤ energyOpNorm A M :=
-  Real.sInf_nonneg fun _ hc ↦ hc.1
-
-/-- A constant `c ≥ 0` with `‖M v‖_A ≤ c ‖v‖_A` for every `v` bounds `‖M‖_A`. -/
-theorem energyOpNorm_le {A M : Matrix ι ι 𝕜} {c : ℝ} (hc : 0 ≤ c)
-    (h : ∀ v, energyNorm A (M *ᵥ v) ≤ c * energyNorm A v) : energyOpNorm A M ≤ c :=
-  csInf_le ⟨0, fun _ hd ↦ hd.1⟩ ⟨hc, h⟩
-
-variable [DecidableEq ι]
-
-/-- For positive definite `A`, `‖M v‖_A ≤ ‖A^{1/2} M A^{-1/2}‖ ‖v‖_A` for every `v`. -/
-theorem energyNorm_mulVec_le_l2_opNorm_mul {A : Matrix ι ι 𝕜} (hA : A.PosDef)
-    (M : Matrix ι ι 𝕜) (v : ι → 𝕜) :
-    energyNorm A (M *ᵥ v) ≤ ‖CFC.sqrt A * M * (CFC.sqrt A)⁻¹‖ * energyNorm A v := by
-  have hX : (CFC.sqrt A * M * (CFC.sqrt A)⁻¹) *ᵥ (CFC.sqrt A *ᵥ v) = CFC.sqrt A *ᵥ (M *ᵥ v) := by
-    rw [mulVec_mulVec, Matrix.mul_assoc, Matrix.nonsing_inv_mul _ hA.isUnit_det_sqrt,
-      Matrix.mul_one, mulVec_mulVec]
-  have h := l2_opNorm_mulVec (CFC.sqrt A * M * (CFC.sqrt A)⁻¹) (WithLp.toLp 2 (CFC.sqrt A *ᵥ v))
-  rw [WithLp.ofLp_toLp, hX] at h
-  have hE := energyNorm_conjTranspose_mul_self (CFC.sqrt A)
-  rw [(nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg A)).isHermitian.eq,
-    CFC.sqrt_mul_sqrt_self A hA.posSemidef.nonneg] at hE
-  rwa [hE, hE]
-
-/-- For positive definite `A`, the energy norm of `M` is at most the spectral norm of
-`A^{1/2} M A^{-1/2}`. -/
-theorem energyOpNorm_le_l2_opNorm {A : Matrix ι ι 𝕜} (hA : A.PosDef) (M : Matrix ι ι 𝕜) :
-    energyOpNorm A M ≤ ‖CFC.sqrt A * M * (CFC.sqrt A)⁻¹‖ :=
-  energyOpNorm_le (norm_nonneg _) (energyNorm_mulVec_le_l2_opNorm_mul hA M)
-
-omit [DecidableEq ι] in
-/-- For positive definite `A`, `‖M v‖_A ≤ ‖M‖_A ‖v‖_A` for every `v`. -/
-theorem energyNorm_mulVec_le {A : Matrix ι ι 𝕜} (hA : A.PosDef) (M : Matrix ι ι 𝕜) (v : ι → 𝕜) :
-    energyNorm A (M *ᵥ v) ≤ energyOpNorm A M * energyNorm A v := by
-  classical
-  have hmem : ‖CFC.sqrt A * M * (CFC.sqrt A)⁻¹‖ ∈
-      {c : ℝ | 0 ≤ c ∧ ∀ v, energyNorm A (M *ᵥ v) ≤ c * energyNorm A v} :=
-    ⟨norm_nonneg _, energyNorm_mulVec_le_l2_opNorm_mul hA M⟩
-  rcases (energyNorm_nonneg A v).eq_or_lt with h0 | hpos
-  · have h := energyNorm_mulVec_le_l2_opNorm_mul hA M v
-    rw [← h0, mul_zero] at h ⊢
-    exact h
-  rw [← div_le_iff₀ hpos, energyOpNorm_def]
-  exact le_csInf ⟨_, hmem⟩ fun c hc ↦ (div_le_iff₀ hpos).2 (hc.2 v)
-
-end Matrix
-
 namespace TauCeti.LevelHierarchy
 
 open Matrix
 
 variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
+
+/-- The Richardson iteration matrix of a Hermitian matrix is Hermitian. -/
+private theorem conjTranspose_one_sub_inv_norm_smul {A : Matrix n n 𝕜}
+    (hA : A.IsHermitian) : (1 - (‖A‖⁻¹ : ℝ) • A)ᴴ = 1 - (‖A‖⁻¹ : ℝ) • A := by
+  simp only [conjTranspose_sub, conjTranspose_one, conjTranspose_smul, star_trivial, hA.eq]
+
+/-- The square root commutes with the Richardson iteration matrix. -/
+private theorem commute_sqrt_one_sub_inv_norm_smul {A : Matrix n n 𝕜} (hA : A.PosSemidef) :
+    Commute (CFC.sqrt A) (1 - (‖A‖⁻¹ : ℝ) • A) := by
+  conv_rhs => rw [← CFC.sqrt_mul_sqrt_self A hA.nonneg]
+  exact (Commute.one_right _).sub_right
+    (((Commute.refl _).mul_right (Commute.refl _)).smul_right _)
 
 /-- The smoothing factor of Richardson's iteration: for positive semidefinite `A` and `Q`,
 `‖Q^{1/2} A^{1/2} (I − ‖A‖⁻¹ A)^ν‖² ≤ ‖Q‖ η₀(2ν) ‖A‖`. -/
@@ -169,18 +63,14 @@ private theorem norm_sqrt_mul_sqrt_mul_pow_sq_le {A Q : Matrix n n 𝕜} (hA : A
       ‖Q‖ * (richardsonEta (2 * ν) * ‖A‖) := by
   set L := CFC.sqrt A
   set R := CFC.sqrt Q
-  set S := (1 : Matrix n n 𝕜) - (‖A‖⁻¹ : ℝ) • A with hSdef
+  set S := (1 : Matrix n n 𝕜) - (‖A‖⁻¹ : ℝ) • A
   have hLL : L * L = A := CFC.sqrt_mul_sqrt_self A hA.nonneg
-  have hLh : Lᴴ = L := (nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg A)).isHermitian.eq
-  have hRh : Rᴴ = R := (nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg Q)).isHermitian.eq
-  have hSh : Sᴴ = S := by
-    rw [hSdef, conjTranspose_sub, conjTranspose_one, conjTranspose_smul, star_trivial,
-      hA.isHermitian.eq]
-  have hLS : Commute L (S ^ ν) := by
-    refine Commute.pow_right ?_ ν
-    rw [hSdef, ← hLL]
-    exact (Commute.one_right L).sub_right
-      (((Commute.refl L).mul_right (Commute.refl L)).smul_right _)
+  have hLh : Lᴴ = L := by
+    simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg A).star_eq
+  have hRh : Rᴴ = R := by
+    simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg Q).star_eq
+  have hSh : Sᴴ = S := conjTranspose_one_sub_inv_norm_smul hA.isHermitian
+  have hLS : Commute L (S ^ ν) := (commute_sqrt_one_sub_inv_norm_smul hA).pow_right ν
   -- `X Xᴴ = R (A S^{2ν}) R` for `X = R L S^ν`.
   have hXX : (R * L * S ^ ν) * (R * L * S ^ ν)ᴴ = R * (A * S ^ (2 * ν)) * R := by
     rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_pow, hSh, hLh, hRh, two_mul, pow_add,
@@ -206,6 +96,7 @@ private theorem sqrt_mul_mul_inv_sqrt_eq {A Q S L R : Matrix n n 𝕜} (hLL : L 
     L * (S ^ ν₂ * Q * (A * S ^ ν₁)) * L⁻¹ = (R * L * S ^ ν₂)ᴴ * (R * L * S ^ ν₁) := by
   have h₁ : L * S ^ ν₁ * L⁻¹ = S ^ ν₁ := by
     rw [(hLS.pow_right ν₁).eq, Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hL, Matrix.mul_one]
+  -- Expand the Gram product and cancel the final square root against its inverse.
   rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_pow, hSh, hLh, hRh, ← hLL, ← hRR]
   simp only [Matrix.mul_assoc]
   rw [← Matrix.mul_assoc L (S ^ ν₁), h₁, ← Matrix.mul_assoc L (S ^ ν₂), (hLS.pow_right ν₂).eq]
@@ -230,11 +121,13 @@ private theorem norm_sqrt_inv_sub_coarse_mul_sqrt_le_one {ℓ : ℕ} (hG : H.IsG
   have hP : (CFC.sqrt A * (H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ) * CFC.sqrt A).PosSemidef := by
     have := (hG.posDef_coarse.inv.posSemidef.mul_mul_conjTranspose_same
       (H.prol ℓ)).conjTranspose_mul_mul_same (CFC.sqrt A)
-    rwa [(nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg A)).isHermitian.eq, ← hG.restr_eq] at this
+    simpa only [← star_eq_conjTranspose, (CFC.sqrt_nonneg A).star_eq, ← hG.restr_eq] using this
+  -- The complement of the Gram matrix is the coarse-space positive semidefinite sandwich.
   have hid : (1 : ℝ) • 1 - (CFC.sqrt Q * CFC.sqrt A)ᴴ * (CFC.sqrt Q * CFC.sqrt A) =
       CFC.sqrt A * (H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ) * CFC.sqrt A := by
-    rw [one_smul, conjTranspose_mul, (nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg Q)).isHermitian.eq,
-      (nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg A)).isHermitian.eq, Matrix.mul_assoc,
+    simp only [one_smul, ← star_eq_conjTranspose, star_mul,
+      (CFC.sqrt_nonneg Q).star_eq, (CFC.sqrt_nonneg A).star_eq]
+    rw [Matrix.mul_assoc,
       ← Matrix.mul_assoc (CFC.sqrt Q), hRR, ← Matrix.mul_assoc, hQdef, Matrix.mul_sub,
       Matrix.sub_mul, hLAL, sub_sub_cancel]
   have := (l2_opNorm_sq_le_iff_posSemidef zero_le_one).2 (hid ▸ hP)
@@ -261,16 +154,11 @@ theorem energyOpNorm_twoGridMatrix_le_richardson {ℓ : ℕ} {C_A : ℝ} (hG : H
     rw [smoother_def, hN, Matrix.smul_mul, Matrix.one_mul]
   have hLL : CFC.sqrt A * CFC.sqrt A = A := CFC.sqrt_mul_sqrt_self A hpd.posSemidef.nonneg
   have hRR : CFC.sqrt Q * CFC.sqrt Q = Q := CFC.sqrt_mul_sqrt_self Q hQ.nonneg
-  have hSh : (1 - (‖A‖⁻¹ : ℝ) • A)ᴴ = 1 - (‖A‖⁻¹ : ℝ) • A := by
-    rw [conjTranspose_sub, conjTranspose_one, conjTranspose_smul, star_trivial,
-      hpd.isHermitian.eq]
-  have hLS : Commute (CFC.sqrt A) (1 - (‖A‖⁻¹ : ℝ) • A) := by
-    conv_rhs => rw [← hLL]
-    exact (Commute.one_right _).sub_right
-      (((Commute.refl _).mul_right (Commute.refl _)).smul_right _)
   have hconj := sqrt_mul_mul_inv_sqrt_eq hLL hpd.isUnit_det_sqrt hRR
-    (nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg A)).isHermitian.eq
-    (nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg Q)).isHermitian.eq hSh hLS
+    (by simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg A).star_eq)
+    (by simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg Q).star_eq)
+    (conjTranspose_one_sub_inv_norm_smul hpd.isHermitian)
+    (commute_sqrt_one_sub_inv_norm_smul hpd.posSemidef)
   have hM (ν₁ ν₂ : ℕ) : energyOpNorm A (H.twoGridMatrix ν₁ ν₂ ℓ) ≤
       ‖(CFC.sqrt Q * CFC.sqrt A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν₂)ᴴ *
         (CFC.sqrt Q * CFC.sqrt A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν₁)‖ := by
