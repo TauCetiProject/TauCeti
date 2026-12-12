@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Polynomial.SymmetricPower
 public import TauCeti.LinearAlgebra.Projectivization.AffineChart
+public import TauCeti.RingTheory.Polynomial.DegreeLT.Projectivization
 
 /-!
 # The symmetric power of the projective line is projective space
@@ -28,7 +29,8 @@ points are all the point `[1 : 0]` at infinity, as many as `n` minus the number 
 algebraically closed field every nonzero binary form of degree `n` splits into linear forms, so the
 map is onto, and `Sym.binaryFormEquiv : Sym ℙ¹ n ≃ ℙⁿ` is a bijection. For `K = ℂ` this is the
 classical identification of the `n`-th symmetric power of the Riemann sphere with `ℂPⁿ`; its
-topological form is `Sym.binaryFormHomeomorph` in `TauCeti.Topology.Sym.ProjectiveLine`.
+topological form is `Sym.binaryFormHomeomorph` in
+`TauCeti.Analysis.Polynomial.SymmetricPower.ProjectiveLine`.
 
 The finite points `[t : 1]` of `ℙ¹` form the affine line `K`, and the unordered tuples of finite
 points the affine part `Sym K n` of `Sym ℙ¹ n`. On it the binary form is the monic polynomial
@@ -106,18 +108,10 @@ private theorem natDegree_C_mul_X_sub_C_le (v : Fin 2 → R) :
   rw [sub_eq_add_neg, ← C_neg]
   exact natDegree_linear_le
 
-/-- The coefficient vector of a nonzero polynomial of degree at most `n` is nonzero. -/
-private theorem coeff_vector_ne_zero {p : R[X]} (hp : p ≠ 0)
-    (hn : p.natDegree ≤ n) :
-    (fun k : Fin (n + 1) => p.coeff k) ≠ 0 := by
-  intro h
-  have := congrFun h ⟨p.natDegree, Nat.lt_succ_of_le hn⟩
-  exact hp (leadingCoeff_eq_zero.1 this)
-
 /-- The binary form of a tuple of nonzero vectors over a domain is nonzero. -/
 theorem binaryFormCoeff_ne_zero [IsDomain R] {v : Fin n → Fin 2 → R} (hv : ∀ i, v i ≠ 0) :
     binaryFormCoeff v ≠ 0 := by
-  refine coeff_vector_ne_zero (Finset.prod_ne_zero_iff.2 fun i _ => C_mul_X_sub_C_ne_zero (hv i))
+  refine coeff_fin_ne_zero (Finset.prod_ne_zero_iff.2 fun i _ => C_mul_X_sub_C_ne_zero (hv i))
     ?_
   refine (natDegree_prod_le _ _).trans ?_
   simpa using Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) => natDegree_C_mul_X_sub_C_le (v i)
@@ -253,29 +247,12 @@ coefficient of `X ^ k * Y ^ (n - k)`. It does not depend on the choice of homoge
 of the points (`Sym.binaryForm_ofFn_mk`). -/
 noncomputable def binaryForm (s : Sym (ℙ K (Fin 2 → K)) n) : ℙ K (Fin (n + 1) → K) :=
   Projectivization.mk K (fun k : Fin (n + 1) => (symPoly s).coeff k)
-    (coeff_vector_ne_zero (repPoly_ne_zero _) (natDegree_symPoly_le s))
+    (coeff_fin_ne_zero (repPoly_ne_zero _) (natDegree_symPoly_le s))
 
 private theorem binaryForm_def (s : Sym (ℙ K (Fin 2 → K)) n) :
     binaryForm s = Projectivization.mk K (fun k : Fin (n + 1) => (symPoly s).coeff k)
-      (coeff_vector_ne_zero (repPoly_ne_zero _) (natDegree_symPoly_le s)) :=
+      (coeff_fin_ne_zero (repPoly_ne_zero _) (natDegree_symPoly_le s)) :=
   (rfl)
-
-/-- Two polynomials of degree at most `n` whose coefficient vectors span the same point of `ℙⁿ`
-differ by a nonzero scalar. -/
-private theorem exists_eq_C_mul_of_mk_eq {p q : K[X]} (hp : p.natDegree ≤ n)
-    (hq : q.natDegree ≤ n) (hp₀ : (fun k : Fin (n + 1) => p.coeff k) ≠ 0)
-    (hq₀ : (fun k : Fin (n + 1) => q.coeff k) ≠ 0)
-    (h : Projectivization.mk K (fun k : Fin (n + 1) => p.coeff k) hp₀ =
-      Projectivization.mk K (fun k : Fin (n + 1) => q.coeff k) hq₀) :
-    ∃ c : K, c ≠ 0 ∧ p = C c * q := by
-  obtain ⟨a, ha⟩ := (mk_eq_mk_iff K _ _ hp₀ hq₀).1 h
-  refine ⟨a, a.ne_zero, ?_⟩
-  ext k
-  rw [coeff_C_mul]
-  by_cases hk : k ≤ n
-  · simpa [Units.smul_def] using (congrFun ha ⟨k, Nat.lt_succ_of_le hk⟩).symm
-  · rw [coeff_eq_zero_of_natDegree_lt (by omega), coeff_eq_zero_of_natDegree_lt (by omega),
-      mul_zero]
 
 /-- The binary form of the tuple of points `[vᵢ]`, computed from the homogeneous coordinates
 `vᵢ`: its homogeneous coordinates are `TauCeti.binaryFormCoeff v`. -/
@@ -285,14 +262,14 @@ theorem binaryForm_ofFn_mk (v : Fin n → Fin 2 → K) (hv : ∀ i, v i ≠ 0) :
       Projectivization.mk K (binaryFormCoeff v) (binaryFormCoeff_ne_zero hv) := by
   choose a ha using fun i => exists_smul_eq_mk_rep K (v i) (hv i)
   have hpoly : symPoly (ofFn fun i => Projectivization.mk K (v i) (hv i)) =
-      ∏ i, (C ((fun i => (a i : K) • v i) i 1) * X - C ((fun i => (a i : K) • v i) i 0)) := by
+      ∏ i, (C (((a i : K) • v i) 1) * X - C (((a i : K) • v i) 0)) := by
     simp only [symPoly, repPoly, Sym.coe_ofFn, Multiset.map_coe, Multiset.prod_coe,
       List.map_ofFn, List.prod_ofFn, Function.comp_apply, ← ha, Units.smul_def]
   have hvec : (fun k : Fin (n + 1) =>
       (symPoly (ofFn fun i => Projectivization.mk K (v i) (hv i))).coeff k) =
       (∏ i, (a i : K)) • binaryFormCoeff v := by
-    rw [← binaryFormCoeff_smul, hpoly]
-    rfl
+    funext k
+    rw [← binaryFormCoeff_smul, hpoly, binaryFormCoeff_apply]
   rw [binaryForm_def]
   exact (mk_eq_mk_iff' K _ _ _ _).2 ⟨∏ i, (a i : K), hvec.symm⟩
 
@@ -345,21 +322,6 @@ private theorem roots_repPoly_ofRoots (p : K[X]) (hp : p.natDegree ≤ n)
   conv_rhs => rw [← Multiset.map_id p.roots]
   exact Multiset.map_congr rfl fun t _ => (rep_affine t).2
 
-/-- Over an algebraically closed field, polynomials with the same roots differ by the ratio of
-their leading coefficients: both split. -/
-private theorem eq_C_mul_of_roots_eq [IsAlgClosed K] {p q : K[X]} (hp0 : p ≠ 0)
-    (h : q.roots = p.roots) : q = C (q.leadingCoeff * p.leadingCoeff⁻¹) * p := by
-  have hp := C_leadingCoeff_mul_prod_multiset_X_sub_C
-    (splits_iff_card_roots.mp (IsAlgClosed.splits p))
-  have hq := C_leadingCoeff_mul_prod_multiset_X_sub_C
-    (splits_iff_card_roots.mp (IsAlgClosed.splits q))
-  rw [h] at hq
-  calc q = C q.leadingCoeff * (p.roots.map fun t => X - C t).prod := hq.symm
-    _ = C (q.leadingCoeff * p.leadingCoeff⁻¹) *
-        (C p.leadingCoeff * (p.roots.map fun t => X - C t).prod) := by
-      rw [← mul_assoc, ← C_mul, mul_assoc, inv_mul_cancel₀ (leadingCoeff_ne_zero.2 hp0), mul_one]
-    _ = C (q.leadingCoeff * p.leadingCoeff⁻¹) * p := by rw [hp]
-
 /-- **Every point of `ℙⁿ` is the binary form of an unordered tuple of points of the projective
 line** over an algebraically closed field: a nonzero binary form of degree `n` splits into linear
 forms. -/
@@ -377,19 +339,20 @@ theorem binaryForm_surjective [IsAlgClosed K] :
     exact natDegree_le_of_degree_le (Order.le_of_lt_succ (by exact_mod_cast this))
   have hp₀ : (fun k : Fin (n + 1) => p.coeff k) ≠ 0 := by
     simpa [funext hcoeff] using ha
-  have hp0 : p ≠ 0 := fun h => hp₀ (by simp [h]; rfl)
+  have hp0 : p ≠ 0 := fun h => hp₀ (funext fun k => by simp [h])
   have hroots : Multiset.card p.roots = p.natDegree :=
     splits_iff_card_roots.mp (IsAlgClosed.splits p)
   refine ⟨ofRoots p hp hroots, ?_⟩
   -- the binary form of the tuple has the same roots as `p`, so they differ by a scalar
-  have hq := eq_C_mul_of_roots_eq hp0 (roots_repPoly_ofRoots p hp hroots)
+  obtain ⟨u, hu⟩ := (IsAlgClosed.associated_iff_roots_eq_roots
+    (p := symPoly (ofRoots p hp hroots)) (repPoly_ne_zero _) hp0).2
+    (roots_repPoly_ofRoots p hp hroots)
+  obtain ⟨r, hr0, hr⟩ := Polynomial.isUnit_iff.1 u.isUnit
   rw [binaryForm_def]
-  refine (mk_eq_mk_iff' K _ _ _ _).2
-    ⟨(symPoly (ofRoots p hp hroots)).leadingCoeff *
-      p.leadingCoeff⁻¹, funext fun k => ?_⟩
+  refine (mk_eq_mk_iff' K _ _ _ _).2 ⟨r⁻¹, funext fun k => ?_⟩
   rw [Pi.smul_apply, smul_eq_mul, ← hcoeff]
-  conv_rhs => rw [hq]
-  rw [coeff_C_mul]
+  conv_lhs => rw [← hu, ← hr, coeff_mul_C]
+  rw [mul_left_comm, inv_mul_cancel₀ hr0.ne_zero, mul_one]
 
 /-- **The symmetric power of the projective line is projective space**: over an algebraically
 closed field, sending an unordered `n`-tuple of points of `ℙ¹` to its binary form is a bijection

@@ -100,7 +100,7 @@ noncomputable def binaryFormHomeomorph : Sym (ℙ ℂ (Fin 2 → ℂ)) n ≃ₜ 
 @[simp]
 theorem coe_binaryFormHomeomorph :
     ⇑(binaryFormHomeomorph (n := n)) = binaryForm := by
-  rw [← coe_binaryFormEquiv]
-  rfl
+  rw [← coe_binaryFormEquiv, ← Homeomorph.coe_toEquiv, binaryFormHomeomorph,
+    Continuous.toEquiv_homeoOfEquivCompactToT2]
 
 end Sym
