@@ -12,7 +12,7 @@ import Mathlib.Algebra.Category.ModuleCat.AB
 import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
 import Mathlib.CategoryTheory.Abelian.Exact
 import Mathlib.CategoryTheory.Generator.Abelian
-import TauCeti.CategoryTheory.Abelian.Projective.Dimension
+import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Balance
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.LongExact
