@@ -7,29 +7,32 @@ module
 
 public import TauCeti.Algebra.Category.CommAlgCat.HodgePair.RestrictScalars
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.Basic
 
 /-!
 # Base change for Hodge cohomology
 
-Given a homomorphism of commutative rings `f : E →+* k`, pulling back `Ext` along
-`TauCeti.CommAlgCat.HodgePair.restrictScalars f` defines the `f`-semilinear base-change map on
-Hodge cohomology,
-`CategoryTheory.Functor.hodgeCohomologyBaseChange f N q : N.HodgeCohomology q →ₛₗ[f]
-  (CommAlgCat.restrictScalars f ⋙ N).HodgeCohomology q`,
-which commutes with pullbacks along natural transformations
-(`CategoryTheory.Functor.hodgeCohomologyBaseChange_hodgeCohomologyPullback`) and intertwines
-scaling by `c : E` with scaling by `f c : k`
-(`CategoryTheory.Functor.hodgeCohomologyBaseChange_hodgeCohomologyScale`).
+Given a homomorphism of commutative rings `f : E →+* k` and a functor
+`N : CommAlgCat E ⥤ AddCommGrpCat`, restriction of scalars along `f` induces an `f`-semilinear
+base-change map
+`N.hodgeCohomologyBaseChange f q : H^q_Hdg(N) →ₛₗ[f] H^q_Hdg(restrictScalars f ⋙ N)`.
+It is compatible with pullbacks (`NatTrans.hodgeCohomologyBaseChange_hodgeCohomologyPullback`),
+intertwines scaling by `c : E` with scaling by `f c : k`
+(`Functor.hodgeCohomologyBaseChange_hodgeCohomologyScale`), and satisfies identity and composition
+laws (`Functor.hodgeCohomologyBaseChange_id`, `Functor.hodgeCohomologyBaseChange_comp`).
 
 ## Main definitions and results
 
-* `CategoryTheory.Functor.hodgeCohomologyBaseChange`: `f`-semilinear base-change map on Hodge
-  cohomology, with `CategoryTheory.Functor.toExt_hodgeCohomologyBaseChange`.
-* `CategoryTheory.Functor.hodgeCohomologyBaseChange_hodgeCohomologyPullback`: base change commutes
-  with `NatTrans.hodgeCohomologyPullback`.
-* `CategoryTheory.Functor.hodgeCohomologyBaseChange_hodgeCohomologyScale`: base change intertwines
-  `Functor.hodgeCohomologyScale c` with `Functor.hodgeCohomologyScale (f c)`.
+* `CategoryTheory.Functor.hodgeCohomologyBaseChange`: `f`-semilinear base-change map on
+  `HodgeCohomology`, with `@[simp]` characterizing lemmas `toExt_hodgeCohomologyBaseChange` and
+  `hodgeCohomologyBaseChange_toExt_symm`.
+* `CategoryTheory.NatTrans.hodgeCohomologyBaseChange_hodgeCohomologyPullback`: `@[simp]`
+  compatibility of base change with `NatTrans.hodgeCohomologyPullback`.
+* `CategoryTheory.Functor.hodgeCohomologyBaseChange_hodgeCohomologyScale`: `@[simp]`
+  compatibility of base change with `Functor.hodgeCohomologyScale`.
+* `CategoryTheory.Functor.hodgeCohomologyBaseChange_id` and
+  `CategoryTheory.Functor.hodgeCohomologyBaseChange_comp`: identity and composition laws for
+  base change.
 
 ## Provenance
 
@@ -44,18 +47,20 @@ public section
 
 open CategoryTheory Abelian TauCeti.Abelian TauCeti.CommAlgCat
 
-universe t t' u
+universe t t' t'' u
 
-namespace CategoryTheory.Functor
+namespace CategoryTheory
 
 variable {E k : Type u} [CommRing E] [CommRing k]
 variable [HasExt.{t} (HodgePair.{u} E ⥤ AddCommGrpCat.{u})]
 variable [HasExt.{t'} (HodgePair.{u} k ⥤ AddCommGrpCat.{u})]
 
-/-- Base change on Hodge cohomology along `f : E →+* k`: the `f`-semilinear map
-`H^q_Hdg(N) →ₛₗ[f] H^q_Hdg(restrictScalars f ⋙ N)`. -/
-noncomputable def hodgeCohomologyBaseChange (f : E →+* k)
-    (N : _root_.CommAlgCat.{u} E ⥤ AddCommGrpCat.{u}) (q : ℕ) :
+namespace Functor
+
+/-- Base change on Hodge cohomology along a ring homomorphism `f : E →+* k`: an `f`-semilinear
+map `H^q_Hdg(N) →ₛₗ[f] H^q_Hdg(CommAlgCat.restrictScalars f ⋙ N)`. -/
+noncomputable def hodgeCohomologyBaseChange
+    (N : _root_.CommAlgCat.{u} E ⥤ AddCommGrpCat.{u}) (f : E →+* k) (q : ℕ) :
     N.HodgeCohomology.{t} q →ₛₗ[f]
       (_root_.CommAlgCat.restrictScalars f ⋙ N).HodgeCohomology.{t'} q where
   toFun x :=
@@ -65,8 +70,7 @@ noncomputable def hodgeCohomologyBaseChange (f : E →+* k)
         (ExtWithAction.toExt _ x)
   map_add' x y := by
     apply (ExtWithAction.toExt _).injective
-    rw [AddEquiv.apply_symm_apply, _root_.map_add, _root_.map_add, _root_.map_add,
-      AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
+    simp only [AddEquiv.apply_symm_apply, _root_.map_add]
   map_smul' c x := by
     apply (ExtWithAction.toExt _).injective
     simp only [AddEquiv.apply_symm_apply, ExtWithAction.toExt_smul]
@@ -76,31 +80,31 @@ noncomputable def hodgeCohomologyBaseChange (f : E →+* k)
 
 /-- Underlying `Ext` formula for `hodgeCohomologyBaseChange`. -/
 @[simp]
-theorem toExt_hodgeCohomologyBaseChange (f : E →+* k)
-    (N : _root_.CommAlgCat.{u} E ⥤ AddCommGrpCat.{u}) (q : ℕ) (x : N.HodgeCohomology.{t} q) :
+theorem toExt_hodgeCohomologyBaseChange
+    (N : _root_.CommAlgCat.{u} E ⥤ AddCommGrpCat.{u}) (f : E →+* k) (q : ℕ)
+    (x : N.HodgeCohomology.{t} q) :
     ExtWithAction.toExt _ (N.hodgeCohomologyBaseChange.{t, t'} f q x) =
       extComparison (HodgePair.restrictScalars f) (HodgePair.restrictScalarsExteriorIso f).hom
         (whiskerRight (HodgePair.restrictScalarsSqZeroExtIso f).inv N) q
         (ExtWithAction.toExt _ x) :=
   (ExtWithAction.toExt _).apply_symm_apply _
 
-/-- Base change commutes with pullback along a natural transformation `α : N' ⟶ N`. -/
-theorem hodgeCohomologyBaseChange_hodgeCohomologyPullback (f : E →+* k)
-    {N N' : _root_.CommAlgCat.{u} E ⥤ AddCommGrpCat.{u}} (α : N' ⟶ N) (q : ℕ)
-    (x : N.HodgeCohomology.{t} q) :
-    N'.hodgeCohomologyBaseChange.{t, t'} f q (NatTrans.hodgeCohomologyPullback α q x) =
-      NatTrans.hodgeCohomologyPullback (whiskerLeft (_root_.CommAlgCat.restrictScalars f) α) q
-        (N.hodgeCohomologyBaseChange.{t, t'} f q x) := by
+/-- Evaluation of `hodgeCohomologyBaseChange` on a class built with `ExtWithAction.toExt.symm`. -/
+@[simp]
+theorem hodgeCohomologyBaseChange_toExt_symm
+    (N : _root_.CommAlgCat.{u} E ⥤ AddCommGrpCat.{u}) (f : E →+* k) (q : ℕ)
+    (y : Ext.{t} (HodgePair.sqZeroExt ⋙ N) (HodgePair.exteriorAddCommGrp (k := E)) q) :
+    N.hodgeCohomologyBaseChange.{t, t'} f q ((ExtWithAction.toExt _).symm y) =
+      (ExtWithAction.toExt _).symm
+        (extComparison (HodgePair.restrictScalars f) (HodgePair.restrictScalarsExteriorIso f).hom
+          (whiskerRight (HodgePair.restrictScalarsSqZeroExtIso f).inv N) q y) := by
   apply (ExtWithAction.toExt _).injective
-  simp only [toExt_hodgeCohomologyBaseChange, NatTrans.toExt_hodgeCohomologyPullback]
-  refine (mk₀_comp_extComparison (HodgePair.restrictScalars f)
-    (HodgePair.restrictScalarsExteriorIso f).hom ?_ (ExtWithAction.toExt _ x)).symm
-  ext X : 2
-  exact (NatTrans.naturality α ((HodgePair.restrictScalarsSqZeroExtIso f).inv.app X)).symm
+  simp only [toExt_hodgeCohomologyBaseChange, AddEquiv.apply_symm_apply]
 
 /-- Base change intertwines scaling by `c : E` with scaling by `f c : k`. -/
-theorem hodgeCohomologyBaseChange_hodgeCohomologyScale (f : E →+* k)
-    (N : _root_.CommAlgCat.{u} E ⥤ AddCommGrpCat.{u}) (c : E) (q : ℕ)
+@[simp]
+theorem hodgeCohomologyBaseChange_hodgeCohomologyScale
+    (N : _root_.CommAlgCat.{u} E ⥤ AddCommGrpCat.{u}) (f : E →+* k) (c : E) (q : ℕ)
     (x : N.HodgeCohomology.{t} q) :
     N.hodgeCohomologyBaseChange.{t, t'} f q (N.hodgeCohomologyScale c q x) =
       (_root_.CommAlgCat.restrictScalars f ⋙ N).hodgeCohomologyScale (f c) q
@@ -111,25 +115,103 @@ theorem hodgeCohomologyBaseChange_hodgeCohomologyScale (f : E →+* k)
       (HodgePair.sqZeroExt ⋙ _root_.CommAlgCat.restrictScalars f ⋙ N)
   let γ : (HodgePair.sqZeroExt ⋙ N) ⟶ (HodgePair.sqZeroExt ⋙ N) :=
     whiskerRight (HodgePair.scaleEnd c) (HodgePair.sqZeroExt ⋙ N)
+  have hsq :
+      whiskerRight (HodgePair.scaleEnd (f c))
+          (HodgePair.sqZeroExt ⋙ _root_.CommAlgCat.restrictScalars f) ≫
+        (HodgePair.restrictScalarsSqZeroExtIso f).inv =
+      (HodgePair.restrictScalarsSqZeroExtIso f).inv ≫
+        (HodgePair.restrictScalars f).whiskerLeft
+          (whiskerRight (HodgePair.scaleEnd c) HodgePair.sqZeroExt) :=
+    (Functor.whiskerLeft_comp_whiskerRight
+      (HodgePair.scaleEnd (f c)) (HodgePair.restrictScalarsSqZeroExtIso f).inv).symm.trans <|
+      congrArg ((HodgePair.restrictScalarsSqZeroExtIso f).inv ≫ ·)
+        (congrArg (fun τ ↦ whiskerRight τ HodgePair.sqZeroExt)
+          (HodgePair.whiskerRight_scaleEnd_restrictScalars f c))
   have hnat : a' ≫ whiskerRight (HodgePair.restrictScalarsSqZeroExtIso f).inv N =
       whiskerRight (HodgePair.restrictScalarsSqZeroExtIso f).inv N ≫
         (HodgePair.restrictScalars f).whiskerLeft γ := by
-    refine NatTrans.ext (funext fun X ↦ ?_)
-    simp only [NatTrans.comp_app, whiskerRight_app, whiskerLeft_app, Functor.comp_map, a', γ]
-    rw [← Functor.map_comp, ← Functor.map_comp]
-    congr 1
-    have hscale := congrArg (fun τ ↦ τ.app X) (HodgePair.whiskerRight_scaleEnd_restrictScalars f c)
-    simp only [Functor.whiskerRight_app, Functor.whiskerLeft_app] at hscale
-    simpa only [Functor.comp_map, Functor.id_obj] using
-      ((HodgePair.restrictScalarsSqZeroExtIso f).inv.naturality
-        ((HodgePair.scaleEnd (f c)).app X)).trans
-        (congrArg ((HodgePair.restrictScalarsSqZeroExtIso f).inv.app X ≫ HodgePair.sqZeroExt.map ·)
-          hscale)
+    have h := congrArg (fun τ ↦ whiskerRight τ N) hsq
+    rwa [Functor.whiskerRight_comp, Functor.whiskerRight_comp] at h
   apply (ExtWithAction.toExt _).injective
-  rw [toExt_hodgeCohomologyBaseChange, toExt_hodgeCohomologyScale,
-    toExt_hodgeCohomologyScale, toExt_hodgeCohomologyBaseChange]
+  simp only [toExt_hodgeCohomologyScale, toExt_hodgeCohomologyBaseChange,
+    toExt_hodgeCohomologyBaseChange N f q x]
   exact (mk₀_comp_extComparison (HodgePair.restrictScalars f)
     (HodgePair.restrictScalarsExteriorIso f).hom
     (a' := a') (γ := γ) hnat (ExtWithAction.toExt _ x)).symm
 
-end CategoryTheory.Functor
+/-- Base change along the identity ring homomorphism agrees with pullback along
+`CommAlgCat.restrictScalarsIdIso`. -/
+theorem hodgeCohomologyBaseChange_id
+    (N : _root_.CommAlgCat.{u} E ⥤ AddCommGrpCat.{u}) (q : ℕ)
+    (x : N.HodgeCohomology.{t} q) :
+    N.hodgeCohomologyBaseChange.{t, t} (RingHom.id E) q x =
+      NatTrans.hodgeCohomologyPullback
+        (whiskerRight (_root_.CommAlgCat.restrictScalarsIdIso.{u} E).hom N) q x := by
+  have hα :
+      whiskerRight (HodgePair.restrictScalarsSqZeroExtIso (RingHom.id E)).inv N ≫
+        whiskerRight (HodgePair.restrictScalarsIdIso E).hom (HodgePair.sqZeroExt ⋙ N) =
+      HodgePair.sqZeroExt.whiskerLeft
+        (whiskerRight (_root_.CommAlgCat.restrictScalarsIdIso.{u} E).hom N) := by
+    have h := congrArg (fun τ ↦ whiskerRight τ N)
+      (HodgePair.restrictScalarsSqZeroExtIso_inv_comp_id E)
+    rwa [Functor.whiskerRight_comp] at h
+  apply (ExtWithAction.toExt _).injective
+  rw [toExt_hodgeCohomologyBaseChange, NatTrans.toExt_hodgeCohomologyPullback,
+    ← HodgePair.whiskerRight_restrictScalarsIdIso_exteriorAddCommGrp E,
+    extComparison_whiskerRight_comp, extComparison_id_apply, hα]
+  exact congrArg (fun e ↦ (Ext.mk₀ _).comp e (zero_add q))
+    (Ext.comp_mk₀_id (ExtWithAction.toExt _ x))
+
+/-- Base change along `g.comp f` agrees with successive base changes along `f` and `g`, up to
+pullback along `CommAlgCat.restrictScalarsCompIso f g`. -/
+theorem hodgeCohomologyBaseChange_comp {L : Type u} [CommRing L]
+    [HasExt.{t''} (HodgePair.{u} L ⥤ AddCommGrpCat.{u})]
+    (N : _root_.CommAlgCat.{u} E ⥤ AddCommGrpCat.{u}) (f : E →+* k) (g : k →+* L) (q : ℕ)
+    (x : N.HodgeCohomology.{t} q) :
+    (_root_.CommAlgCat.restrictScalars f ⋙ N).hodgeCohomologyBaseChange.{t', t''} g q
+        (N.hodgeCohomologyBaseChange.{t, t'} f q x) =
+      NatTrans.hodgeCohomologyPullback
+        (whiskerRight (_root_.CommAlgCat.restrictScalarsCompIso.{u} f g).inv N) q
+        (N.hodgeCohomologyBaseChange.{t, t''} (g.comp f) q x) := by
+  have hα :
+      (whiskerRight (HodgePair.restrictScalarsSqZeroExtIso g).inv
+          (_root_.CommAlgCat.restrictScalars f ⋙ N) ≫
+        (HodgePair.restrictScalars g).whiskerLeft
+          (whiskerRight (HodgePair.restrictScalarsSqZeroExtIso f).inv N)) ≫
+        whiskerRight (HodgePair.restrictScalarsCompIso f g).inv (HodgePair.sqZeroExt ⋙ N) =
+      HodgePair.sqZeroExt.whiskerLeft
+          (whiskerRight (_root_.CommAlgCat.restrictScalarsCompIso.{u} f g).inv N) ≫
+        whiskerRight (HodgePair.restrictScalarsSqZeroExtIso (g.comp f)).inv N := by
+    have h := congrArg (fun τ ↦ whiskerRight τ N)
+      (HodgePair.restrictScalarsSqZeroExtIso_inv_comp_comp f g)
+    rwa [Functor.whiskerRight_comp, Functor.whiskerRight_comp, Functor.whiskerRight_comp] at h
+  apply (ExtWithAction.toExt _).injective
+  simp only [toExt_hodgeCohomologyBaseChange, NatTrans.toExt_hodgeCohomologyPullback]
+  rw [extComparison_extComparison,
+    ← HodgePair.whiskerRight_restrictScalarsCompIso_exteriorAddCommGrp f g,
+    extComparison_whiskerRight_comp, hα, extComparison_apply, extComparison_apply,
+    ← Ext.mk₀_comp_mk₀, Ext.comp_assoc_of_second_deg_zero]
+
+end Functor
+
+namespace NatTrans
+
+/-- Base change commutes with pullback along a natural transformation `α : N' ⟶ N`. -/
+@[simp]
+theorem hodgeCohomologyBaseChange_hodgeCohomologyPullback
+    {N N' : _root_.CommAlgCat.{u} E ⥤ AddCommGrpCat.{u}} (α : N' ⟶ N) (f : E →+* k) (q : ℕ)
+    (x : N.HodgeCohomology.{t} q) :
+    N'.hodgeCohomologyBaseChange.{t, t'} f q (NatTrans.hodgeCohomologyPullback α q x) =
+      NatTrans.hodgeCohomologyPullback
+        (Functor.whiskerLeft (_root_.CommAlgCat.restrictScalars f) α) q
+        (N.hodgeCohomologyBaseChange.{t, t'} f q x) := by
+  apply (ExtWithAction.toExt _).injective
+  simp only [Functor.toExt_hodgeCohomologyBaseChange, toExt_hodgeCohomologyPullback]
+  refine (Functor.mk₀_comp_extComparison (HodgePair.restrictScalars f)
+    (HodgePair.restrictScalarsExteriorIso f).hom ?_ (ExtWithAction.toExt _ x)).symm
+  exact Functor.whiskerLeft_comp_whiskerRight
+    (HodgePair.restrictScalarsSqZeroExtIso f).inv α
+
+end NatTrans
+
+end CategoryTheory
