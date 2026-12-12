@@ -1073,7 +1073,6 @@ theorem baseChangeFDRepHom_add {V W : FDRep k G} (φ ψ : V ⟶ W) :
 rings, it sends a representation `V` of `G` over `k` to `k' ⊗[k] V` with `g` acting by
 `1 ⊗ V.ρ g`, and an
 equivariant map to its base change. -/
-@[expose]
 noncomputable abbrev baseChangeFDRep : FDRep k G ⥤ FDRep k' G where
   obj V := FDRep.of (Representation.baseChange k' V.ρ)
   map φ := baseChangeFDRepHom k' φ
