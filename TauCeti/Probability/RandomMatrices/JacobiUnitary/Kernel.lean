@@ -26,9 +26,9 @@ where `hₖ = Polynomial.jacobiNormSq α β k` is the squared norm of the Jacobi
 orthogonality relation (DLMF 18.2.1 with Table 18.3.1). The kernel
 `Kₙ(x, y) = ∑_{k<n} ψₖ(x) ψₖ(y)` reproduces itself and has trace `n`. Writing `ℓₖ` for the leading
 coefficient of `Pₖ^{(α,β)}`, the determinantal density `det [ψᵢ(xⱼ)]² / n!` is the Jacobi weight
-divided by `n! ∏_{k<n} hₖ / ℓₖ²` (`TauCeti.determinantalDensity_eval_mul`), and the normalization
-of a finite determinantal ensemble evaluates Selberg's integral in the unitary case (Dyson index 2),
-in its Jacobi form:
+divided by `n! ∏_{k<n} hₖ / ℓₖ²` (`TauCeti.determinantalDensity_of_eq_eval_mul_div`), and the
+normalization of a finite determinantal ensemble evaluates Selberg's integral in the unitary case
+(Dyson index 2), in its Jacobi form:
 
 `∫_{(-1, 1) ^ n} ∏ᵢ (1 - xᵢ) ^ α (1 + xᵢ) ^ β ∏_{i<j} (xᵢ - xⱼ)² dx = n! ∏_{k<n} hₖ / ℓₖ²`.
 
@@ -103,18 +103,11 @@ theorem jacobiEnsembleFunction_def (α β : ℝ) (k : ℕ) (x : ℝ) :
       (jacobi α β k).eval x * √((1 - x) ^ α * (1 + x) ^ β) / √(jacobiNormSq α β k) :=
   (rfl)
 
-/-- The orthonormal Jacobi functions are the vectors of a Hilbert basis of `L²((-1, 1))`. -/
-private theorem exists_hilbertBasis_jacobiEnsembleFunction (hα : -1 < α) (hβ : -1 < β) :
-    ∃ b : HilbertBasis ℕ ℝ (Lp ℝ 2 (volume.restrict (Ioo (-1 : ℝ) 1))), ∀ k,
-      ⇑(b k) =ᵐ[volume.restrict (Ioo (-1 : ℝ) 1)] jacobiEnsembleFunction α β k := by
-  obtain ⟨b, hb⟩ := exists_hilbertBasis_jacobiFunction (𝕜 := ℝ) hα hβ
-  refine ⟨b, fun k ↦ (hb k).trans (Filter.Eventually.of_forall fun x ↦ ?_)⟩
-  simp only [jacobiEnsembleFunction_def, Algebra.algebraMap_self, RingHom.id_apply]
-
 /-- The orthonormal Jacobi functions are square integrable on `(-1, 1)`. -/
 theorem memLp_two_jacobiEnsembleFunction (hα : -1 < α) (hβ : -1 < β) (k : ℕ) :
     MemLp (jacobiEnsembleFunction α β k) 2 (volume.restrict (Ioo (-1) 1)) := by
-  obtain ⟨b, hb⟩ := exists_hilbertBasis_jacobiEnsembleFunction hα hβ
+  obtain ⟨b, hb⟩ := exists_hilbertBasis_jacobiFunction (𝕜 := ℝ) hα hβ
+  simp only [Algebra.algebraMap_self, RingHom.id_apply, ← jacobiEnsembleFunction_def] at hb
   exact (Lp.memLp (b k)).ae_eq (hb k)
 
 /-- **Orthonormality** of the Jacobi functions: for `-1 < α` and `-1 < β`,
@@ -123,7 +116,8 @@ theorem integral_jacobiEnsembleFunction_mul_jacobiEnsembleFunction (hα : -1 < �
     (i j : ℕ) :
     ∫ x in Ioo (-1) 1, jacobiEnsembleFunction α β i x * jacobiEnsembleFunction α β j x =
       if i = j then 1 else 0 := by
-  obtain ⟨b, hb⟩ := exists_hilbertBasis_jacobiEnsembleFunction hα hβ
+  obtain ⟨b, hb⟩ := exists_hilbertBasis_jacobiFunction (𝕜 := ℝ) hα hβ
+  simp only [Algebra.algebraMap_self, RingHom.id_apply, ← jacobiEnsembleFunction_def] at hb
   rw [← orthonormal_iff_ite.mp b.orthonormal i j, L2.inner_def]
   refine integral_congr_ae ?_
   filter_upwards [hb i, hb j] with x hi hj
@@ -198,28 +192,26 @@ theorem integral_jacobiKernel_self (hα : -1 < α) (hβ : -1 < β) (n : ℕ) :
     fun i ↦ by
       simpa using integral_jacobiEnsembleFunction_mul_star_jacobiEnsembleFunction hα hβ i i
 
-/-- **The Jacobi kernel of size one** is the rank-one kernel of the normalized weight:
-`K₁(x, y) = √w(x) √w(y) / h₀` for the Jacobi weight `w(x) = (1 - x) ^ α (1 + x) ^ β` and its
-total mass `h₀ = Polynomial.jacobiNormSq α β 0` (`Polynomial.jacobiNormSq_zero`). -/
-theorem jacobiKernel_one (hα : -1 < α) (hβ : -1 < β) (x y : ℝ) :
-    jacobiKernel α β 1 x y =
-      √((1 - x) ^ α * (1 + x) ^ β) * √((1 - y) ^ α * (1 + y) ^ β) / jacobiNormSq α β 0 := by
-  rw [jacobiKernel_eq_sum, Finset.sum_range_one, jacobiEnsembleFunction_def,
-    jacobiEnsembleFunction_def]
-  simp only [jacobi_zero, eval_one, one_mul]
-  rw [div_mul_div_comm, mul_self_sqrt (jacobiNormSq_pos hα hβ 0).le]
-
 /-- The Jacobi kernel of size `n + 1` is the Christoffel–Darboux kernel of the Jacobi
 polynomials for the Jacobi measure, times the square roots of the weight at both points. -/
 theorem jacobiKernel_succ_eq_mul_cdKernel (hα : -1 < α) (hβ : -1 < β) (n : ℕ) (x y : ℝ) :
     jacobiKernel α β (n + 1) x y =
       √((1 - x) ^ α * (1 + x) ^ β) * √((1 - y) ^ α * (1 + y) ^ β) *
         OrthogonalPolynomials.cdKernel (jacobiMeasure α β) (jacobi α β) n x y := by
-  rw [jacobiKernel_eq_sum, OrthogonalPolynomials.cdKernel_def, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [OrthogonalPolynomials.normSq_jacobi hα hβ, jacobiEnsembleFunction_def,
-    jacobiEnsembleFunction_def, div_mul_div_comm, mul_self_sqrt (jacobiNormSq_pos hα hβ k).le]
-  ring
+  rw [jacobiKernel_def]
+  refine finiteRankKernel_eq_mul_cdKernel (g := fun z ↦ √((1 - z) ^ α * (1 + z) ^ β))
+    (fun k z ↦ ?_) x y
+  rw [jacobiEnsembleFunction_def, OrthogonalPolynomials.normSq_jacobi hα hβ]
+
+/-- **The Jacobi kernel of size one** is the rank-one kernel of the normalized weight:
+`K₁(x, y) = √w(x) √w(y) / h₀` for the Jacobi weight `w(x) = (1 - x) ^ α (1 + x) ^ β` and its
+total mass `h₀ = Polynomial.jacobiNormSq α β 0` (`Polynomial.jacobiNormSq_zero`). -/
+theorem jacobiKernel_one (hα : -1 < α) (hβ : -1 < β) (x y : ℝ) :
+    jacobiKernel α β 1 x y =
+      √((1 - x) ^ α * (1 + x) ^ β) * √((1 - y) ^ α * (1 + y) ^ β) / jacobiNormSq α β 0 := by
+  refine (jacobiKernel_succ_eq_mul_cdKernel hα hβ 0 x y).trans ?_
+  rw [OrthogonalPolynomials.cdKernel_zero, OrthogonalPolynomials.normSq_jacobi hα hβ, jacobi_zero,
+    eval_one, eval_one, one_mul, mul_one_div]
 
 /-- **The Christoffel–Darboux formula for the Jacobi kernel**: for `x ≠ y`,
 `Kₙ₊₁(x, y) = (ℓₙ / (hₙ ℓₙ₊₁)) √w(x) √w(y)
@@ -251,14 +243,6 @@ private theorem prod_jacobiNormSq_div_leadingCoeff_sq_pos (hα : -1 < α) (hβ :
     0 < ∏ i : Fin n, jacobiNormSq α β i / (jacobi α β i).leadingCoeff ^ 2 :=
   Finset.prod_pos fun i _ ↦ jacobiNormSq_div_leadingCoeff_sq_pos hα hβ i
 
-/-- The Jacobi function as a polynomial of degree `k` times the square root of the weight. -/
-private theorem jacobiEnsembleFunction_eq_eval_mul (α β : ℝ) (k : ℕ) :
-    jacobiEnsembleFunction α β k = fun x ↦
-      (C (√(jacobiNormSq α β k))⁻¹ * jacobi α β k).eval x * √((1 - x) ^ α * (1 + x) ^ β) := by
-  funext x
-  rw [jacobiEnsembleFunction_def, eval_mul, eval_C]
-  ring
-
 /-- **The Jacobi unitary density is determinantal**: on `[-1, 1] ^ n` the determinantal density
 `det [ψᵢ(xⱼ)]² / n!` of the orthonormal Jacobi functions is the Jacobi weight
 `∏ⱼ (1 - xⱼ) ^ α (1 + xⱼ) ^ β ∏_{i<j} (xᵢ - xⱼ)²` divided by `n! ∏_{k<n} hₖ / ℓₖ²`, where `hₖ`
@@ -268,25 +252,15 @@ theorem determinantalDensity_jacobiEnsembleFunction (hα : -1 < α) (hβ : -1 < 
     determinantalDensity (fun k : Fin n ↦ jacobiEnsembleFunction α β k) x =
       (∏ j, (1 - x j) ^ α * (1 + x j) ^ β) * det (vandermonde x) ^ 2 /
         (n ! * ∏ i : Fin n, jacobiNormSq α β i / (jacobi α β i).leadingCoeff ^ 2) := by
-  have hc (i : Fin n) :
-      ((C (√(jacobiNormSq α β i))⁻¹ * jacobi α β (i : ℕ)).coeff i) ^ 2 =
-        (jacobiNormSq α β i / (jacobi α β i).leadingCoeff ^ 2)⁻¹ := by
-    rw [coeff_C_mul, (OrthogonalPolynomials.isOrthogonal_jacobi hα hβ).coeff_self, mul_pow, inv_pow,
-      sq_sqrt (jacobiNormSq_pos hα hβ i).le, inv_div, div_eq_inv_mul]
   have hg (j : Fin n) :
       √((1 - x j) ^ α * (1 + x j) ^ β) ^ 2 = (1 - x j) ^ α * (1 + x j) ^ β := by
     have h1 : 0 ≤ 1 - x j := by linarith [(hx j).2]
     have h2 : 0 ≤ 1 + x j := by linarith [(hx j).1]
     exact sq_sqrt (mul_nonneg (rpow_nonneg h1 α) (rpow_nonneg h2 β))
-  have h := determinantalDensity_eval_mul
-    (fun i : Fin n ↦ C (√(jacobiNormSq α β i))⁻¹ * jacobi α β (i : ℕ))
-    (fun i ↦ (natDegree_C_mul_le _ _).trans (natDegree_jacobi_le α β i))
-    (fun y ↦ √((1 - y) ^ α * (1 + y) ^ β)) x
-  simp only [Real.norm_eq_abs, sq_abs] at h
-  simp_rw [jacobiEnsembleFunction_eq_eval_mul]
-  rw [h, ← Finset.prod_pow, Finset.prod_congr rfl fun i _ ↦ hc i,
-    Finset.prod_congr rfl fun j _ ↦ hg j, Finset.prod_inv_distrib]
-  field_simp
+  rw [determinantalDensity_of_eq_eval_mul_div (fun i ↦ natDegree_jacobi_le α β i)
+    fun i y ↦ jacobiEnsembleFunction_def α β i y]
+  simp only [Real.norm_eq_abs, sq_abs, hg, sq_sqrt (jacobiNormSq_pos hα hβ _).le,
+    (OrthogonalPolynomials.isOrthogonal_jacobi hα hβ).coeff_self]
 
 /-- The kernel determinants of the Jacobi kernel: on `[-1, 1] ^ n`,
 `det [Kₙ(xᵢ, xⱼ)] = ∏ⱼ (1 - xⱼ) ^ α (1 + xⱼ) ^ β ∏_{i<j} (xᵢ - xⱼ)² / ∏_{k<n} hₖ / ℓₖ²`. -/

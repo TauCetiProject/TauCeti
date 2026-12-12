@@ -107,18 +107,11 @@ theorem laguerreEnsembleFunction_def (α : ℝ) (k : ℕ) (x : ℝ) :
       (laguerre α k).eval x * x ^ (α / 2) * exp (-x / 2) / √(Gamma (k + α + 1) / k !) :=
   (rfl)
 
-/-- The orthonormal Laguerre functions are the vectors of a Hilbert basis of `L²((0, ∞))`. -/
-private theorem exists_hilbertBasis_laguerreEnsembleFunction (hα : -1 < α) :
-    ∃ b : HilbertBasis ℕ ℝ (Lp ℝ 2 (volume.restrict (Ioi (0 : ℝ)))), ∀ k,
-      ⇑(b k) =ᵐ[volume.restrict (Ioi (0 : ℝ))] laguerreEnsembleFunction α k := by
-  obtain ⟨b, hb⟩ := exists_hilbertBasis_laguerreFunction (𝕜 := ℝ) hα
-  refine ⟨b, fun k ↦ (hb k).trans (Filter.Eventually.of_forall fun x ↦ ?_)⟩
-  simp only [laguerreEnsembleFunction_def, Algebra.algebraMap_self, RingHom.id_apply]
-
 /-- The orthonormal Laguerre functions are square integrable on `(0, ∞)`. -/
 theorem memLp_two_laguerreEnsembleFunction (hα : -1 < α) (k : ℕ) :
     MemLp (laguerreEnsembleFunction α k) 2 (volume.restrict (Ioi 0)) := by
-  obtain ⟨b, hb⟩ := exists_hilbertBasis_laguerreEnsembleFunction hα
+  obtain ⟨b, hb⟩ := exists_hilbertBasis_laguerreFunction (𝕜 := ℝ) hα
+  simp only [Algebra.algebraMap_self, RingHom.id_apply, ← laguerreEnsembleFunction_def] at hb
   exact (Lp.memLp (b k)).ae_eq (hb k)
 
 /-- **Orthonormality** of the Laguerre functions: for `-1 < α`,
@@ -126,7 +119,8 @@ theorem memLp_two_laguerreEnsembleFunction (hα : -1 < α) (k : ℕ) :
 theorem integral_laguerreEnsembleFunction_mul_laguerreEnsembleFunction (hα : -1 < α) (i j : ℕ) :
     ∫ x in Ioi 0, laguerreEnsembleFunction α i x * laguerreEnsembleFunction α j x =
       if i = j then 1 else 0 := by
-  obtain ⟨b, hb⟩ := exists_hilbertBasis_laguerreEnsembleFunction hα
+  obtain ⟨b, hb⟩ := exists_hilbertBasis_laguerreFunction (𝕜 := ℝ) hα
+  simp only [Algebra.algebraMap_self, RingHom.id_apply, ← laguerreEnsembleFunction_def] at hb
   rw [← orthonormal_iff_ite.mp b.orthonormal i j, L2.inner_def]
   refine integral_congr_ae ?_
   filter_upwards [hb i, hb j] with x hi hj
@@ -199,37 +193,32 @@ theorem integral_laguerreKernel_self (hα : -1 < α) (n : ℕ) :
     fun i ↦ by
       simpa using integral_laguerreEnsembleFunction_mul_star_laguerreEnsembleFunction hα i i
 
-/-- **The Laguerre kernel of size one** is the rank-one kernel of the normalized weight:
-`K₁(x, y) = x ^ (α / 2) e^{-x / 2} y ^ (α / 2) e^{-y / 2} / Γ(α + 1)`. -/
-theorem laguerreKernel_one (hα : -1 < α) (x y : ℝ) :
-    laguerreKernel α 1 x y =
-      x ^ (α / 2) * exp (-x / 2) * (y ^ (α / 2) * exp (-y / 2)) / Gamma (α + 1) := by
-  have hΓ : 0 < Gamma (α + 1) := Gamma_pos_of_pos (by linarith)
-  rw [laguerreKernel_eq_sum, Finset.sum_range_one, laguerreEnsembleFunction_def,
-    laguerreEnsembleFunction_def]
-  simp only [laguerre_zero, eval_one, Nat.cast_zero, zero_add, Nat.factorial_zero,
-    Nat.cast_one, div_one, one_mul]
-  rw [div_mul_div_comm, mul_self_sqrt hΓ.le]
-
-/-- `TauCeti.Probability.laguerreKernel_one` in terms of the square root of the Laguerre weight
-`w(x) = x ^ α e^{-x}` on `[0, ∞)`: `K₁(x, y) = √w(x) √w(y) / Γ(α + 1)`. -/
-theorem laguerreKernel_one_eq_sqrt (hα : -1 < α) {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
-    laguerreKernel α 1 x y = √(x ^ α * exp (-x)) * √(y ^ α * exp (-y)) / Gamma (α + 1) := by
-  rw [laguerreKernel_one hα, sqrt_laguerreWeight hx, sqrt_laguerreWeight hy]
-
 /-- The Laguerre kernel of size `n + 1` is the Christoffel–Darboux kernel of the Laguerre
 polynomials for the Laguerre measure, times the square roots `x ^ (α / 2) e^{-x / 2}` of the
 weight at both points. -/
 theorem laguerreKernel_succ_eq_mul_cdKernel (hα : -1 < α) (n : ℕ) (x y : ℝ) :
     laguerreKernel α (n + 1) x y = x ^ (α / 2) * exp (-x / 2) * (y ^ (α / 2) * exp (-y / 2)) *
       OrthogonalPolynomials.cdKernel (laguerreMeasure α) (laguerre α) n x y := by
-  rw [laguerreKernel_eq_sum, OrthogonalPolynomials.cdKernel_def, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have hc : 0 ≤ Gamma (k + α + 1) / k ! :=
-    div_nonneg (Gamma_pos_of_pos (by linarith [Nat.cast_nonneg (α := ℝ) k])).le (by positivity)
-  rw [OrthogonalPolynomials.normSq_laguerre hα, laguerreEnsembleFunction_def,
-    laguerreEnsembleFunction_def, div_mul_div_comm, mul_self_sqrt hc]
-  ring
+  rw [laguerreKernel_def]
+  refine finiteRankKernel_eq_mul_cdKernel (g := fun z ↦ z ^ (α / 2) * exp (-z / 2))
+    (fun k z ↦ ?_) x y
+  rw [laguerreEnsembleFunction_def, OrthogonalPolynomials.normSq_laguerre hα, mul_assoc]
+
+/-- **The Laguerre kernel of size one** is the rank-one kernel of the normalized weight:
+`K₁(x, y) = x ^ (α / 2) e^{-x / 2} y ^ (α / 2) e^{-y / 2} / Γ(α + 1)`. -/
+theorem laguerreKernel_one (hα : -1 < α) (x y : ℝ) :
+    laguerreKernel α 1 x y =
+      x ^ (α / 2) * exp (-x / 2) * (y ^ (α / 2) * exp (-y / 2)) / Gamma (α + 1) := by
+  refine (laguerreKernel_succ_eq_mul_cdKernel hα 0 x y).trans ?_
+  rw [OrthogonalPolynomials.cdKernel_zero, OrthogonalPolynomials.normSq_laguerre hα]
+  simp only [laguerre_zero, eval_one, Nat.cast_zero, zero_add, Nat.factorial_zero, Nat.cast_one,
+    div_one, one_mul, mul_one_div]
+
+/-- `TauCeti.Probability.laguerreKernel_one` in terms of the square root of the Laguerre weight
+`w(x) = x ^ α e^{-x}` on `[0, ∞)`: `K₁(x, y) = √w(x) √w(y) / Γ(α + 1)`. -/
+theorem laguerreKernel_one_eq_sqrt (hα : -1 < α) {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
+    laguerreKernel α 1 x y = √(x ^ α * exp (-x)) * √(y ^ α * exp (-y)) / Gamma (α + 1) := by
+  rw [laguerreKernel_one hα, sqrt_laguerreWeight hx, sqrt_laguerreWeight hy]
 
 /-- **The Christoffel–Darboux formula for the Laguerre kernel**: for `x ≠ y`,
 `Kₙ₊₁(x, y) = -((n + 1)! / Γ(n + α + 1)) w(x) ^ (1 / 2) w(y) ^ (1 / 2)
@@ -262,14 +251,6 @@ private theorem prod_factorial_mul_gamma_pos (hα : -1 < α) (n : ℕ) :
   Finset.prod_pos fun i _ ↦
     mul_pos (by positivity) (Gamma_pos_of_pos (by linarith [Nat.cast_nonneg (α := ℝ) i]))
 
-/-- The Laguerre function as a polynomial of degree `k` times the square root of the weight. -/
-private theorem laguerreEnsembleFunction_eq_eval_mul (α : ℝ) (k : ℕ) :
-    laguerreEnsembleFunction α k = fun x ↦
-      (C (√(Gamma (k + α + 1) / k !))⁻¹ * laguerre α k).eval x * (x ^ (α / 2) * exp (-x / 2)) := by
-  funext x
-  rw [laguerreEnsembleFunction_def, eval_mul, eval_C]
-  ring
-
 /-- **The Laguerre unitary density is determinantal**: on `[0, ∞) ^ n` the determinantal density
 `det [φᵢ(xⱼ)]² / n!` of the orthonormal Laguerre functions is the Laguerre weight
 `∏ⱼ xⱼ ^ α e^{-xⱼ} ∏_{i<j} (xᵢ - xⱼ)²` divided by `n! ∏_{k<n} k! Γ(k + α + 1)`. -/
@@ -278,27 +259,21 @@ theorem determinantalDensity_laguerreEnsembleFunction (hα : -1 < α) {x : Fin n
     determinantalDensity (fun k : Fin n ↦ laguerreEnsembleFunction α k) x =
       (∏ j, x j ^ α * exp (-x j)) * det (vandermonde x) ^ 2 /
         (n ! * ∏ i : Fin n, ((i : ℕ)! * Gamma ((i : ℕ) + α + 1))) := by
-  have hc (i : Fin n) :
-      ((C (√(Gamma ((i : ℕ) + α + 1) / (i : ℕ)!))⁻¹ * laguerre α (i : ℕ)).coeff i) ^ 2 =
-        ((i : ℕ)! * Gamma ((i : ℕ) + α + 1))⁻¹ := by
-    have hΓ : 0 < Gamma ((i : ℕ) + α + 1) :=
-      Gamma_pos_of_pos (by linarith [Nat.cast_nonneg (α := ℝ) i])
-    have hf : (0 : ℝ) < (i : ℕ)! := by positivity
-    have hsq : ((-1 : ℝ) ^ (i : ℕ)) ^ 2 = 1 := by rw [← pow_mul, pow_mul', neg_one_sq, one_pow]
-    rw [coeff_C_mul, coeff_laguerre_self, mul_pow, inv_pow, sq_sqrt (div_nonneg hΓ.le hf.le)]
+  have hc (i : ℕ) :
+      √(Gamma (i + α + 1) / i !) ^ 2 / (laguerre α i).coeff i ^ 2 = i ! * Gamma (i + α + 1) := by
+    have hΓ : 0 < Gamma (i + α + 1) := Gamma_pos_of_pos (by linarith [Nat.cast_nonneg (α := ℝ) i])
+    have hf : (0 : ℝ) < i ! := by positivity
+    have hsq : ((-1 : ℝ) ^ i) ^ 2 = 1 := by rw [← pow_mul, pow_mul', neg_one_sq, one_pow]
+    rw [sq_sqrt (div_nonneg hΓ.le hf.le), coeff_laguerre_self]
     simp only [map_div₀, map_pow, map_neg, map_one, map_natCast, div_pow, hsq]
     field_simp
   have hg (j : Fin n) : (x j ^ (α / 2) * exp (-x j / 2)) ^ 2 = x j ^ α * exp (-x j) := by
     rw [← sqrt_laguerreWeight (hx j), sq_sqrt (by have := hx j; positivity)]
-  have h := determinantalDensity_eval_mul
-    (fun i : Fin n ↦ C (√(Gamma ((i : ℕ) + α + 1) / (i : ℕ)!))⁻¹ * laguerre α (i : ℕ))
-    (fun i ↦ (natDegree_C_mul_le _ _).trans (natDegree_laguerre_le α i))
-    (fun y ↦ y ^ (α / 2) * exp (-y / 2)) x
-  simp only [Real.norm_eq_abs, sq_abs] at h
-  simp_rw [laguerreEnsembleFunction_eq_eval_mul]
-  rw [h, ← Finset.prod_pow, Finset.prod_congr rfl fun i _ ↦ hc i,
-    Finset.prod_congr rfl fun j _ ↦ hg j, Finset.prod_inv_distrib]
-  field_simp
+  have hf (i : Fin n) (y : ℝ) : laguerreEnsembleFunction α i y = (laguerre α i).eval y *
+      (y ^ (α / 2) * exp (-y / 2)) / √(Gamma ((i : ℕ) + α + 1) / (i : ℕ)!) := by
+    rw [laguerreEnsembleFunction_def, mul_assoc]
+  rw [determinantalDensity_of_eq_eval_mul_div (fun i ↦ natDegree_laguerre_le α i) hf]
+  simp only [Real.norm_eq_abs, sq_abs, hg, hc]
 
 /-- The kernel determinants of the Laguerre kernel: on `[0, ∞) ^ n`,
 `det [Kₙ(xᵢ, xⱼ)] = ∏ⱼ xⱼ ^ α e^{-xⱼ} ∏_{i<j} (xᵢ - xⱼ)² / ∏_{k<n} k! Γ(k + α + 1)`. -/

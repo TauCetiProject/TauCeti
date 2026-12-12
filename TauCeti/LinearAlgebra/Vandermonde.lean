@@ -863,12 +863,11 @@ theorem _root_.Matrix.det_of_eval_mul_eq_prod_coeff_mul_det_vandermonde {R : Typ
     (v : Fin n → R) :
     (Matrix.of fun i j : Fin n ↦ (p i).eval (v j) * g (v j)).det =
       (∏ i, (p i).coeff i) * (∏ j, g (v j)) * (Matrix.vandermonde v).det := by
-  have hM : (Matrix.of fun i j : Fin n ↦ (p i).eval (v j) * g (v j)) =
-      (Matrix.of fun i j : Fin n ↦ (p j).eval (v i)).transpose *
-        Matrix.diagonal fun j ↦ g (v j) := by
-    ext i j
-    simp [Matrix.mul_diagonal]
-  rw [hM, Matrix.det_mul, Matrix.det_transpose, Matrix.det_diagonal,
+  have h := Matrix.det_mul_row (fun j ↦ g (v j))
+    (Matrix.of fun i j : Fin n ↦ (p j).eval (v i)).transpose
+  simp only [Matrix.transpose_apply, Matrix.of_apply] at h
+  simp_rw [mul_comm _ (g _)]
+  rw [h, Matrix.det_transpose,
     Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde_mul_prod_coeff v p hp]
   ring
 
