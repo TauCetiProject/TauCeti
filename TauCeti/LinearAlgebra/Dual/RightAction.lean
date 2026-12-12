@@ -140,6 +140,34 @@ theorem injective_linearMapRightAction [FaithfulSMul Aᵐᵒᵖ N]
 
 end RightModule
 
+section CommSemiring
+
+variable (k M E : Type*) {A : Type*} [CommSemiring k] [CommSemiring A]
+  [AddCommMonoid M] [Module k M] [Module A M] [SMulCommClass A k M]
+  [AddCommMonoid E] [Module k E]
+
+/-- Precomposition by a commutative semiring action, recorded as endomorphisms of
+`Hom_k(M, E)`. Install the corresponding module action locally with `Module.compHom`. -/
+def linearMapTransposeAction : A →+* Module.End k (M →ₗ[k] E) :=
+  (linearMapOpAction k M E).comp (RingEquiv.toOpposite A).toRingHom
+
+@[simp]
+theorem linearMapTransposeAction_apply_apply (a : A) (φ : M →ₗ[k] E) (m : M) :
+    linearMapTransposeAction k M E a φ m = φ (a • m) :=
+  (rfl)
+
+/-- The module action installed from `linearMapTransposeAction` acts by precomposition. -/
+@[simp]
+theorem linearMapTransposeAction_compHom_smul_apply (a : A) (φ : M →ₗ[k] E) (m : M) :
+    let : Module A (M →ₗ[k] E) := Module.compHom _ (linearMapTransposeAction k M E)
+    (a • φ) m = φ (a • m) := by
+  dsimp only
+  rw [MulAction.compHom_smul_def (linearMapTransposeAction k M E).toMonoidHom,
+    Module.End.smul_def]
+  exact linearMapTransposeAction_apply_apply k M E a φ m
+
+end CommSemiring
+
 section DomMulAct
 
 variable {k : Type u} {A : Type v} [CommSemiring k] [Semiring A] [Module k A] [SMulCommClass k A A]
