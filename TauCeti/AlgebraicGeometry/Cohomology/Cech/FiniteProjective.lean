@@ -119,7 +119,7 @@ def orderedCechComplexToExtend [LinearOrder ι] :
 variable (R) in
 /-- `orderedCechComplexToExtend` is the extension from `ℕ` to `ℤ` of the inverse of
 `TauCeti.CategoryTheory.strictMonoCechComplexHomotopyEquiv`. -/
-lemma orderedCechComplexToExtend_eq [LinearOrder ι] :
+lemma orderedCechComplexToExtend_def [LinearOrder ι] :
     orderedCechComplexToExtend R U M = HomologicalComplex.extendMap
       (strictMonoCechComplexHomotopyEquiv U ((sectionsBasePresheafFunctor R).obj M)).inv
       embeddingUpNat :=
