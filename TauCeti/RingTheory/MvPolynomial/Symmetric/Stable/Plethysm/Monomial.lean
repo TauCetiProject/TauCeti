@@ -189,8 +189,9 @@ theorem toMultiplicative_plethysm_mvPolynomial {σ : Type*} (p : MvPolynomial σ
     (AddMonoidAlgebra.toMultiplicative ℤ (σ →₀ ℕ) : MvPolynomial σ ℤ →+* _) fun s => by
       simpa [← MvPolynomial.single_eq_monomial, of_apply] using
         isLine_lineMonomial_of (Multiplicative.ofAdd s)).map_plethysm_int p f
-  rw [coe_mvPolynomialHom, RingEquiv.coe_toRingHom] at h
-  rwa [plethysmMonoidAlgebra_int]
+  rw [coe_mvPolynomialHom] at h
+  rw [plethysmMonoidAlgebra_int]
+  exact h
 
 end SymmetricFunction
 
