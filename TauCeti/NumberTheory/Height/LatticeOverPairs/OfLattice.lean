@@ -37,8 +37,9 @@ variable {C V S : Type*} [Fintype C] [AddCommMonoid V] [Module ℂ V]
 
 /-- If `G` is integral on `L`, it pairs the `ι.conj.integers`-span of `L` with its `𝒪_ι`-span
 into `𝒪_ι`. -/
-theorem dotProduct_mulVec_mem_integers (G : Matrix C C ℚ) (L : Submodule ℤ (C → ℚ))
-    (hL : ∀ v ∈ L, ∀ w ∈ L, ∃ n : ℤ, v ⬝ᵥ (G *ᵥ w) = n) (ι : PrimePadicIso) {x y : C → ℂ}
+theorem PrimePadicIso.star_dotProduct_mulVec_mem_integers_of_mem_span (G : Matrix C C ℚ)
+    (L : Submodule ℤ (C → ℚ)) (hL : ∀ v ∈ L, ∀ w ∈ L, ∃ n : ℤ, v ⬝ᵥ (G *ᵥ w) = n)
+    (ι : PrimePadicIso) {x y : C → ℂ}
     (hx : x ∈ span ι.conj.integers ((fun v i ↦ (v i : ℂ)) '' (L : Set (C → ℚ))))
     (hy : y ∈ span ι.integers ((fun v i ↦ (v i : ℂ)) '' (L : Set (C → ℚ)))) :
     star x ⬝ᵥ (G.map (algebraMap ℚ ℂ) *ᵥ y) ∈ ι.integers := by
@@ -79,7 +80,7 @@ noncomputable def ofLattice (lift : V →ₗ[ℂ] S) (coord : S →ₗ[ℂ] (C �
     (coord.restrictScalars ι.integers)
   norm_iso_inner_le_one _ ι _ _ _ hx hy := by
     rw [← PrimePadicIso.mem_integers, hinner]
-    exact dotProduct_mulVec_mem_integers G L hL ι hx hy
+    exact ι.star_dotProduct_mulVec_mem_integers_of_mem_span G L hL hx hy
   coord := coord
   gram := G
   posDef_gram := hpos
