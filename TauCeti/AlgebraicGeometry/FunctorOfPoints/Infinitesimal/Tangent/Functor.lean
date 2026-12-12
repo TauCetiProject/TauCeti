@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.DualNumber.MvPolynomial
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Infinitesimal.TangentSpace
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Infinitesimal.Tangent.Space
 
 /-!
 # The tangent-bundle functor
