@@ -115,8 +115,8 @@ theorem barronNorm_gaussian : barronNorm (fun x : ℝ ↦ exp (-π * x ^ 2)) = 2
     have h := integral_mul_cexp_neg_mul_sq (b := π) (by simpa using pi_pos)
     have hc (t : ℝ) :
         (t : ℂ) * Complex.exp (-π * (t : ℂ) ^ 2) = ((t * exp (-π * t ^ 2) : ℝ) : ℂ) := by
-      push_cast
-      rfl
+      rw [Complex.ofReal_mul, Complex.ofReal_exp, Complex.ofReal_mul, Complex.ofReal_neg,
+        Complex.ofReal_pow]
     simp only [hc] at h
     exact_mod_cast h
   rw [barronNorm_def, hF]
