@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.FieldIndex
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Basic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
-import TauCeti.GroupTheory.Index.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Index
 
 /-!
@@ -86,14 +85,11 @@ theorem relIndex_residueLevel_mul_div_eq_prod_rallisResidueFactor {E A B N T : T
       exact Finset.prod_ne_zero_iff.mpr fun _ _ ↦ Nat.cast_ne_zero.mpr Nat.card_pos.ne'
     rw [← hAdelic, div_mul_cancel_left₀ hI, ← Finset.prod_inv_distrib]
     refine Finset.prod_congr rfl fun b _ ↦ ?_
-    have hFlag : (Nat.card (H (.inr b)) : ℚ) = flagOrder b := by
+    have hOrder : ((H (.inr b)).index : ℚ) * flagOrder b = g m (.inr b) := by
       simpa only [Nat.cast_mul, Nat.cast_pow, Nat.card_eq_fintype_card (α := N),
         Nat.card_eq_fintype_card (α := T)] using congrArg (Nat.cast : ℕ → ℚ)
-          (natCard_blockTriangularGroup_sum N T m (k (.inr b)))
-    have hUnit : IsUnit (g m (.inr b)) :=
-      isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
-    rw [← hFlag, div_eq_inv_mul]
-    exact ((H (.inr b)).inv_natCard_mul_index hUnit).symm
+          (blockTriangularGroup_index_mul_natCard_GL N T m (k (.inr b)))
+    rw [← hOrder, div_mul_cancel_left₀ (Nat.cast_ne_zero.mpr (H (.inr b)).index_ne_zero_of_finite)]
   have hB (b : B) : ((H (.inr b)).index : ℚ) * g₀ (.inr b) * g 1 (.inr b) ^ m /
       g m (.inr b) / D (.inr b) ^ m =
       (rallisResidueFactor r t (q (.inr b))) ^ m / q (.inr b) ^ e := by
