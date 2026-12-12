@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
+public import TauCeti.Combinatorics.SimpleGraph.Contract
 public import TauCeti.Data.List.OneDegenerateOrder
 import TauCeti.Combinatorics.SimpleGraph.SpanningForest
 
@@ -42,6 +43,10 @@ and a finite one is a forest exactly when equality holds.
 * `SimpleGraph.IsAcyclic.not_adj_getVert_of_adj_start`, `…_of_adj_end`: an off-path neighbour of an
   end of a path is not adjacent to the other path vertices; `adj_getVert_iff_eq_zero`,
   `adj_getVert_iff_eq_length` restate this as an adjacency characterization.
+* `SimpleGraph.IsAcyclic.not_adj_of_adj_of_adj`: an acyclic graph is triangle-free, so the ends
+  of a path `a - b - c` are not adjacent.
+* `SimpleGraph.isAcyclic_contract_degree_two`: contracting a vertex of degree two into one of its
+  two neighbours (`SimpleGraph.contract`) preserves acyclicity.
 * `SimpleGraph.IsAcyclic.ne_of_adj_start_of_adj_end`: an off-walk neighbour of a walk's start
   differs from every neighbour of its end.
 * `SimpleGraph.IsAcyclic.not_adj_of_adj_start_of_adj_end`: when both lie off the walk, such a
@@ -245,6 +250,56 @@ theorem IsAcyclic.adj_getVert_iff_eq_length {V : Type*}
   rcases hj.eq_or_lt with rfl | hlt
   · simpa using hvx.symm
   · exact iff_of_false (hG.not_adj_getVert_of_adj_end hp hvx hx hlt) hlt.ne
+
+/-- In an acyclic graph, the two ends of a path `a - b - c` of length two are not adjacent: an
+acyclic graph is triangle-free. -/
+theorem IsAcyclic.not_adj_of_adj_of_adj {V : Type*} {G : SimpleGraph V} (hG : G.IsAcyclic)
+    {a b c : V} (hab : G.Adj a b) (hbc : G.Adj b c) : ¬G.Adj a c := by
+  rcases eq_or_ne a c with rfl | hac
+  · exact G.irrefl
+  · exact G.isIndepSet_neighborSet_of_triangleFree hG.cliqueFree_three b hab.symm hbc hac
+
+/-- **Contracting a degree-two vertex preserves acyclicity.** If `v` has exactly the two distinct
+neighbours `a` and `b` in an acyclic graph `G`, then the contraction `G.contract a v`, whose edges
+are those of `G - v` together with an edge `a - b`, is acyclic. -/
+theorem isAcyclic_contract_degree_two {V : Type*} {G : SimpleGraph V}
+    (hacyc : G.IsAcyclic) {v a b : V} (hab : a ≠ b) (hnb : ∀ x, G.Adj v x ↔ x = a ∨ x = b) :
+    (G.contract a v).IsAcyclic := by
+  classical
+  have ha : a ≠ v := fun h ↦ (G.ne_of_adj ((hnb a).mpr (Or.inl rfl))) h.symm
+  have hb : b ≠ v := fun h ↦ (G.ne_of_adj ((hnb b).mpr (Or.inr rfl))) h.symm
+  let a' : {x : V // x ≠ v} := ⟨a, ha⟩
+  let b' : {x : V // x ≠ v} := ⟨b, hb⟩
+  let H : SimpleGraph {x : V // x ≠ v} := G.comap Subtype.val
+  have hH_acyc : H.IsAcyclic := hacyc.of_comap ⟨Subtype.val, Subtype.val_injective⟩
+  have hnot_reach : ¬H.Reachable a' b' := by
+    rintro ⟨p⟩
+    let q : G.Walk a b := p.map ⟨Subtype.val, fun h ↦ h⟩
+    have hv_not : v ∉ q.support := by
+      intro hv
+      rw [Walk.support_map, List.mem_map] at hv
+      obtain ⟨x, -, hx⟩ := hv
+      exact x.property hx
+    let q₀ : G.Walk a b :=
+      .cons ((hnb a).mpr (Or.inl rfl)).symm (.cons ((hnb b).mpr (Or.inr rfl)) .nil)
+    have hq₀ : q₀.IsPath := by
+      simp [q₀, Walk.isPath_def, ha, hb.symm, hab]
+    have heq : q.toPath = ⟨q₀, hq₀⟩ := (hacyc.subsingleton_path _ _).elim _ _
+    have hv₀ : v ∈ q₀.support := by simp [q₀]
+    rw [← congrArg (fun r : G.Path a b ↦ (r : G.Walk a b).support) heq] at hv₀
+    exact hv_not (Walk.support_toPath_subset_support q hv₀)
+  have hsup : G.contract a v ≤ H ⊔ edge a' b' := by
+    intro x y hxy
+    rw [contract_adj, hnb, hnb] at hxy
+    obtain ⟨hne, h | ⟨hx, hy | hy⟩ | ⟨hy, hx | hx⟩⟩ := hxy
+    · exact Or.inl h
+    · exact absurd (Subtype.ext (hx.trans hy.symm)) hne
+    · rw [sup_adj, edge_adj]
+      exact Or.inr ⟨Or.inl ⟨Subtype.ext hx, Subtype.ext hy⟩, hne⟩
+    · exact absurd (Subtype.ext (hx.trans hy.symm)) hne
+    · rw [sup_adj, edge_adj]
+      exact Or.inr ⟨Or.inr ⟨Subtype.ext hx, Subtype.ext hy⟩, hne⟩
+  exact (hH_acyc.sup_edge_of_not_reachable hnot_reach).anti hsup
 
 /-- A nonempty finite regular forest has degree at most one. -/
 theorem IsAcyclic.degree_le_one_of_isRegularOfDegree
