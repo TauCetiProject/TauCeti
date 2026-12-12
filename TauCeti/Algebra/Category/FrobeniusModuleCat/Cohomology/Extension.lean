@@ -339,7 +339,7 @@ instance (M N : FrobeniusModuleCat (σ : R →+* R)) (c : N.carrier →ₗ[R] M.
   inferInstanceAs (Module.Projective R (M.carrier × N.carrier))
 
 /-- The inclusion `M ⟶ cocycleExtension M N c`. -/
-@[expose] def cocycleExtensionInl (M N : FrobeniusModuleCat (σ : R →+* R))
+def cocycleExtensionInl (M N : FrobeniusModuleCat (σ : R →+* R))
     (c : N.carrier →ₗ[R] M.carrier) : M ⟶ cocycleExtension M N c :=
   homMkOfFrobenius (ModuleCat.ofHom (LinearMap.inl R M.carrier N.carrier)) fun m ↦ by
     -- `LinearMap.inl` sends `m` to the pair `(m, 0)`.
@@ -348,7 +348,7 @@ instance (M N : FrobeniusModuleCat (σ : R →+* R)) (c : N.carrier →ₗ[R] M.
     simp
 
 /-- The projection `cocycleExtension M N c ⟶ N`. -/
-@[expose] def cocycleExtensionSnd (M N : FrobeniusModuleCat (σ : R →+* R))
+def cocycleExtensionSnd (M N : FrobeniusModuleCat (σ : R →+* R))
     (c : N.carrier →ₗ[R] M.carrier) : cocycleExtension M N c ⟶ N :=
   homMkOfFrobenius (ModuleCat.ofHom (LinearMap.snd R M.carrier N.carrier)) fun p ↦ by
     -- `LinearMap.snd` takes the second component of a pair.
