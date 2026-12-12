@@ -17,7 +17,7 @@ A *translation* is a family `x = (x_j)_{j ≥ 0}` of finite adelic matrices `x_j
 (`TauCeti.WeilData.ChainTranslation`). For a scale `c` and signatures `s_j` of
 `Hom(X_j, X_{j+1})`, the translate of the integral vacuum by `x` in position `j` is
 `v_j(x) = ϱ_f(x_j) vac°` (`TauCeti.WeilData.chainTranslate`), a vacuum combination of size `1`
-(`TauCeti.WeilData.isVacuumCombination_chainTranslate`).
+(`TauCeti.WeilData.IsVacuumCombination.finHeisenbergOp_integralVacuum` applies to it directly).
 
 A translation is *admissible for* a set of finite places `S` and a finite adele `a` if every entry
 of every `a * x_j` is integral at every place outside `S`
@@ -35,8 +35,6 @@ places dividing a level `q`.
 
 ## Main results
 
-* `TauCeti.WeilData.isVacuumCombination_chainTranslate`: each `v_j(x)` is a vacuum combination of
-  size `1`.
 * `TauCeti.WeilData.ChainTranslation.IsAdmissible.mono`,
   `TauCeti.WeilData.ChainTranslation.IsSupportedOn.mono`: both conditions pass to larger sets of
   places.
@@ -122,12 +120,6 @@ theorem chainTranslate_def (c : ℂ) (s : ∀ j, X (j + 1) × X j → ℤˣ) (x 
     (j : ℕ) :
     W.chainTranslate c s x j = W.finHeisenbergOp (s j) (x j) (W.integralVacuum c (s j)) :=
   (rfl)
-
-/-- Each translate `v_j(x) = ϱ_f(x_j) vac°` is a vacuum combination of size `1`. -/
-theorem isVacuumCombination_chainTranslate (c : ℂ) (s : ∀ j, X (j + 1) × X j → ℤˣ)
-    (x : ChainTranslation E X) (j : ℕ) :
-    W.IsVacuumCombination c (s j) 1 (W.chainTranslate c s x j) :=
-  IsVacuumCombination.finHeisenbergOp_integralVacuum (x j)
 
 end WeilData
 
