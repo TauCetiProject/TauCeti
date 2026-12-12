@@ -296,7 +296,8 @@ variable [SeminormedRing 𝕜₂] {σ : 𝕜 →+* 𝕜₂} [AddCommGroup G] [To
 /-- **The resolvent characterization of relative compactness.** At a point `z` of the resolvent
 set of `A`, the map `V` is `A`-compact exactly when `dom A ⊆ dom V` and `V (z I - A)⁻¹` is a
 compact operator. -/
-theorem isRelativelyCompact_iff_isCompactOperator_compResolvent (hz : z ∈ A.resolventSet) :
+theorem isRelativelyCompact_iff_isCompactOperator_compResolvent
+    (hz : z ∈ A.continuousResolventSet) :
     V.IsRelativelyCompact A ↔
       ∃ h : A.domain ≤ V.domain, IsCompactOperator (compResolvent h hz) := by
   set R := A.resolvent z
@@ -341,7 +342,7 @@ variable [NontriviallyNormedField 𝕜₂] {σ : 𝕜 →+* 𝕜₂} [RingHomIso
 /-- **The bundled resolvent characterization of relative compactness.** At a point `z` of the
 resolvent set of `A`, the map `V` is `A`-compact exactly when `dom A ⊆ dom V` and `V` composed
 with the resolvent `(z I - A)⁻¹` is a compact operator `K : E →SL[σ] G`. -/
-theorem isRelativelyCompact_iff_exists_isCompactOperator (hz : z ∈ A.resolventSet) :
+theorem isRelativelyCompact_iff_exists_isCompactOperator (hz : z ∈ A.continuousResolventSet) :
     V.IsRelativelyCompact A ↔ ∃ h : A.domain ≤ V.domain, ∃ K : E →SL[σ] G, IsCompactOperator K ∧
       ∀ y, V ⟨A.resolvent z y, h (resolvent_mem_domain hz y)⟩ = K y := by
   rw [isRelativelyCompact_iff_isCompactOperator_compResolvent hz]
@@ -358,7 +359,7 @@ theorem isRelativelyCompact_iff_exists_isCompactOperator (hz : z ∈ A.resolvent
 /-- At a point `z` of the resolvent set of `A`, an `A`-compact map `V` composed with the
 resolvent `(z I - A)⁻¹` is a compact operator `K : E →SL[σ] G`. -/
 theorem IsRelativelyCompact.exists_isCompactOperator_compResolvent
-    (hV : V.IsRelativelyCompact A) (hz : z ∈ A.resolventSet) :
+    (hV : V.IsRelativelyCompact A) (hz : z ∈ A.continuousResolventSet) :
     ∃ K : E →SL[σ] G, IsCompactOperator K ∧
       ∀ y, V ⟨A.resolvent z y, hV.domain_le (resolvent_mem_domain hz y)⟩ = K y := by
   obtain ⟨_, hK⟩ := (isRelativelyCompact_iff_exists_isCompactOperator hz).1 hV
@@ -370,7 +371,8 @@ end Bundled
 of the resolvent sets of both `A` and `A + V` the difference `R_{A+V}(z) - R_A(z)` is a compact
 operator. -/
 theorem IsRelativelyCompact.isCompactOperator_resolvent_add_sub {V : E →ₗ.[𝕜] E}
-    (hV : V.IsRelativelyCompact A) (hz : z ∈ A.resolventSet) (hz' : z ∈ (A + V).resolventSet) :
+    (hV : V.IsRelativelyCompact A) (hz : z ∈ A.continuousResolventSet)
+    (hz' : z ∈ (A + V).continuousResolventSet) :
     IsCompactOperator ((A + V).resolvent z - A.resolvent z) := by
   obtain ⟨h, hc⟩ := (isRelativelyCompact_iff_isCompactOperator_compResolvent hz).1 hV
   have heq : ⇑((A + V).resolvent z - A.resolvent z) =

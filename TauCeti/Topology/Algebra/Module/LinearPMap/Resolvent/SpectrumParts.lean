@@ -108,33 +108,34 @@ theorem disjoint_continuousSpectrum_residualSpectrum :
   disjoint_left.2 fun _ h h' ↦ h'.2 h.2.1
 
 /-- A point of the resolvent set is not in the point spectrum. -/
-theorem disjoint_resolventSet_pointSpectrum : Disjoint A.resolventSet A.pointSpectrum :=
+theorem disjoint_continuousResolventSet_pointSpectrum :
+    Disjoint A.continuousResolventSet A.pointSpectrum :=
   disjoint_left.2 fun _ h h' ↦ h' (smul_sub_bijective h).1
 
 /-- A point of the resolvent set is not in the continuous spectrum. -/
-theorem disjoint_resolventSet_continuousSpectrum :
-    Disjoint A.resolventSet A.continuousSpectrum :=
+theorem disjoint_continuousResolventSet_continuousSpectrum :
+    Disjoint A.continuousResolventSet A.continuousSpectrum :=
   disjoint_left.2 fun _ h h' ↦ h'.2.2 (smul_sub_bijective h).2
 
 /-- A point of the resolvent set is not in the residual spectrum. -/
-theorem disjoint_resolventSet_residualSpectrum :
-    Disjoint A.resolventSet A.residualSpectrum :=
+theorem disjoint_continuousResolventSet_residualSpectrum :
+    Disjoint A.continuousResolventSet A.residualSpectrum :=
   disjoint_left.2 fun _ h h' ↦ h'.2 (smul_sub_bijective h).2.denseRange
 
 /-- The point spectrum lies in the spectrum. -/
 theorem pointSpectrum_subset_spectrum : A.pointSpectrum ⊆ A.spectrum :=
   fun z h ↦ (A.mem_spectrum_iff z).2 fun h' ↦
-    disjoint_left.1 disjoint_resolventSet_pointSpectrum h' h
+    disjoint_left.1 disjoint_continuousResolventSet_pointSpectrum h' h
 
 /-- The continuous spectrum lies in the spectrum. -/
 theorem continuousSpectrum_subset_spectrum : A.continuousSpectrum ⊆ A.spectrum :=
   fun z h ↦ (A.mem_spectrum_iff z).2 fun h' ↦
-    disjoint_left.1 disjoint_resolventSet_continuousSpectrum h' h
+    disjoint_left.1 disjoint_continuousResolventSet_continuousSpectrum h' h
 
 /-- The residual spectrum lies in the spectrum. -/
 theorem residualSpectrum_subset_spectrum : A.residualSpectrum ⊆ A.spectrum :=
   fun z h ↦ (A.mem_spectrum_iff z).2 fun h' ↦
-    disjoint_left.1 disjoint_resolventSet_residualSpectrum h' h
+    disjoint_left.1 disjoint_continuousResolventSet_residualSpectrum h' h
 
 /-- **The continuous spectrum through the range.** A scalar `z` is in the continuous spectrum
 exactly when the shift `z • I - A` is injective with dense range that is not closed. -/
