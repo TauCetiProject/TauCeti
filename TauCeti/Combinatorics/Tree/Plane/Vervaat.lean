@@ -19,8 +19,6 @@ If `w.sum + 1 = w.length`, then `List.isForestCode_one_rotate_vervaatIndex` says
 the Vervaat index codes a tree, and `List.isForestCode_one_rotate_iff` identifies this as the only
 such rotation with index below `w.length`. The endpoint index `w.length` normalizes to zero;
 `List.isForestCode_one_iff_vervaatIndex_eq_length` characterizes this case without a rotation.
-The path formula used here, `List.lukasiewiczPath_rotate_of_le`, is proved with the general
-rotation identities in `TauCeti.Combinatorics.Tree.Plane.Lukasiewicz`.
 
 ## References
 

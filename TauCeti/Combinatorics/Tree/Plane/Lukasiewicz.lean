@@ -337,9 +337,10 @@ theorem lukasiewiczPath_rotate_eq_sum {w : List ℕ} {i s : ℕ} (hs : s ≤ w.l
   rw [getD_eq_getElem _ _ (by rwa [length_rotate]), getElem_rotate, Nat.add_comm j,
     getD_eq_getElem _ _ (Nat.mod_lt _ (by omega))]
 
-/-- For `m ≤ w.length` and `k ≤ w.length`, the path of `w.rotate m` is the difference of two
-original paths through time `k = w.length - m`; after that wrap it adds the original final value
-minus the value at time `m` to the path restarted at time zero. -/
+/-- Suppose `m ≤ w.length` and `k ≤ w.length`. For `k ≤ w.length - m`, the path of
+`w.rotate m` at time `k` equals `w.lukasiewiczPath (m + k) - w.lukasiewiczPath m`.
+For `w.length - m < k`, it equals the final value of the original path minus its value
+at `m`, plus its value at `k - (w.length - m)`. -/
 theorem lukasiewiczPath_rotate_of_le {w : List ℕ} {m k : ℕ}
     (hm : m ≤ w.length) (hk : k ≤ w.length) :
     (w.rotate m).lukasiewiczPath k = if k ≤ w.length - m then
