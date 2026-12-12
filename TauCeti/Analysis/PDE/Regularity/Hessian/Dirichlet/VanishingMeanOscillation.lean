@@ -42,10 +42,11 @@ exponent `1 < p < ∞` this file proves:
   `exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_memVMO`): every
   `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` satisfies `‖u‖_{W^{2,p}(Ω)} ≤ C ‖L u‖_{Lᵖ(Ω)}`.
 * **The a priori estimate uniformly in the VMO modulus** (in the `TauCeti.PDE` namespace,
-  `exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_forall_vmoModulus_le`): for
-  `b = 0` and every function `η` with `η(r) → 0` as `r → 0⁺`, one constant `C` gives
+  `exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le`):
+  for every function `η` with `η(r) → 0` as `r → 0⁺`, one constant `C` gives
   `‖u‖_{W^{2,p}(Ω)} ≤ C ‖L u‖_{Lᵖ(Ω)}` for all coefficient fields `A` with ellipticity constant
-  `λ`, bound `Λ` and VMO modulus `η_A ≤ η`, and all `c ≤ 0` with `|c| ≤ κ`. For `p ≥ n + 1`
+  `λ`, bound `Λ` and VMO modulus `η_A ≤ η`, all `b` with `‖b‖ ≤ β`, and all `c ≤ 0` with
+  `|c| ≤ κ`. For `b = 0` and `p ≥ n + 1`
   (`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulus_le`) there is a
   threshold `δ > 0` such that for every radius `r₀ > 0` one constant serves all fields with
   `η_A(r₀) ≤ δ`. With a drift `‖b‖ ≤ β` the same holds for `p > n + 1`
@@ -110,12 +111,15 @@ and in every dimension; for continuous `A` it is Gilbarg–Trudinger's Lemma 9.1
   `p`, the compact error is removed by compactness over the coefficients instead. If the estimate
   failed, there would be solutions `uₖ` with `‖uₖ‖ = 1` and `L_k uₖ → 0`. Fields with a common VMO
   modulus have an almost everywhere convergent subsequence whose limit `A₀` is of the same kind
-  (`TauCeti.PDE.exists_memVMO_and_subseq_tendsto_ae_of_vmoModulus_le`), the bounded `cₖ` have a
-  weak-* limit `c` with `-κ ≤ c ≤ 0`
-  (`MeasureTheory.Lp.exists_strictMono_tendsto_integral_mul_of_eLpNorm_le`), and the `uₖ` have a
-  weak limit `u` in the reflexive space `W^{2,p}(Ω)`, with values converging in `Lᵖ(Ω)` by
-  Rellich–Kondrachov. Then `cₖ uₖ → c u` weakly in `Lᵖ(Ω)`
-  (`MeasureTheory.Lp.tendsto_toWeakSpace_of_ae_eq_mul`), so `u` solves `tr (A₀ ∘ D²u) + c u = 0`
+  (`TauCeti.PDE.exists_memVMO_and_subseq_tendsto_ae_of_vmoModulus_le`), the bounded `cₖ` and
+  `bₖ` have weak-* limits `c` with `-κ ≤ c ≤ 0` and `b` with `‖b‖ ≤ β`
+  (`MeasureTheory.Lp.exists_strictMono_tendsto_integral_mul_of_eLpNorm_le`,
+  `MeasureTheory.Lp.exists_strictMono_tendsto_integral_inner_of_eLpNorm_le`), and the `uₖ` have a
+  weak limit `u` in the reflexive space `W^{2,p}(Ω)`, with values and gradients converging in
+  `Lᵖ(Ω)` by Rellich–Kondrachov. Then `cₖ uₖ → c u` and `⟪bₖ, ∇uₖ⟫ → ⟪b, ∇u⟫` weakly in `Lᵖ(Ω)`
+  (`MeasureTheory.Lp.tendsto_toWeakSpace_of_ae_eq_mul`,
+  `MeasureTheory.Lp.tendsto_toWeakSpace_of_ae_eq_inner`), so `u` solves
+  `tr (A₀ ∘ D²u) + ⟪b, ∇u⟫ + c u = 0`
   (`TauCeti.PDE.ae_traceCLM_comp_add_inner_add_mul_eq_of_tendsto_toWeakSpace`) and lies in
   `W^{1,p}_0(Ω)`, hence `u = 0` by uniqueness, while the estimate with the compact error keeps
   `‖u‖_{Lᵖ}` away from zero.
@@ -552,8 +556,8 @@ on `Ω` satisfies
 The threshold depends only on `Ω`, `W`, `p`, `λ`, `Λ` and `κ`, and the constant only on these and
 `r₀`: one constant serves for all coefficient fields sharing a VMO modulus, which is how the
 constant of Chiarenza–Frasca–Longo depends on the coefficients. For every `1 < p < ∞`, with a
-constant depending on a whole VMO modulus, see
-`TauCeti.PDE.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_forall_vmoModulus_le`;
+constant depending on a whole VMO modulus and with a drift, see
+`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le`;
 for a single field of vanishing mean oscillation, with a drift, see
 `TauCeti.PDE.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_memVMO`. -/
 theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulus_le
@@ -722,36 +726,42 @@ theorem exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoMo
   calc lam * ‖u‖ ≤ lam * (C * (lam⁻¹ * ‖f‖)) := by gcongr
     _ = C * ‖f‖ := by field_simp
 
-/-- If `u` solves `tr (A ∘ D²u) + c u = f`, then `a • u` solves it with datum `a • f`. -/
-private theorem ae_traceCLM_comp_add_mul_smul_eq {Omega : Opens E} {A : E → E →L[ℝ] E}
-    (hA : AEStronglyMeasurable A volume) {Λ : ℝ} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {c₀ : E → ℝ}
+/-- If `u` solves `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f`, then `a • u` solves it with datum `a • f`. -/
+private theorem ae_traceCLM_comp_add_inner_add_mul_smul_eq {Omega : Opens E}
+    {A : E → E →L[ℝ] E} (hA : AEStronglyMeasurable A volume) {Λ : ℝ} (hAΛ : ∀ y, ‖A y‖ ≤ Λ)
+    {b : E → E} (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E))) {β : ℝ}
+    (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) {c₀ : E → ℝ}
     (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E))) {κ : ℝ}
     (hcκ : ∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ) {u : Wkp volume Omega p 2}
     {f : Lp ℝ p (volume.restrict (Omega : Set E))}
     (heq : ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) + c₀ x * value 2 u x = f x) (a : ℝ) :
+      traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
+        ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x) (a : ℝ) :
     ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      traceCLM ℝ E (A x ∘L iteratedGradient 1 (a • u) x) + c₀ x * value 2 (a • u) x =
-        (a • f) x := by
+      traceCLM ℝ E (A x ∘L iteratedGradient 1 (a • u) x) +
+        ⟪b x, iteratedGradient 0 (lowerOrder 1 (a • u)) x⟫_ℝ + c₀ x * value 2 (a • u) x =
+          (a • f) x := by
   -- The operator is a continuous linear map `T : W^{2,p}(Ω) → Lᵖ(Ω)`, which commutes with `a • ·`.
   obtain ⟨T, hT⟩ := exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul (p := p)
-    (Omega := Omega) hA.restrict (ae_of_all _ hAΛ) (b := 0) aestronglyMeasurable_const (β := 0)
-    (ae_of_all _ fun _ => by simp) hc hcκ
-  have key (v : Wkp volume Omega p 2) (g : Lp ℝ p (volume.restrict (Omega : Set E))) :
-      T v = g ↔ ∀ᵐ x ∂volume.restrict (Omega : Set E),
-        traceCLM ℝ E (A x ∘L iteratedGradient 1 v x) + c₀ x * value 2 v x = g x := by
-    rw [eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT]
-    simp only [Pi.zero_apply, inner_zero_left, add_zero]
+    (Omega := Omega) hA.restrict (ae_of_all _ hAΛ) hb hbβ hc hcκ
+  have key := eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT
   exact (key _ _).1 (by rw [map_smul, (key u f).2 heq])
 
-/-- **The limit equation.** Let `uₖ` solve `tr (Aₖ ∘ D²uₖ) + cₖ uₖ = fₖ` with `fₖ → 0` in
-`Lᵖ(Ω)`, where `‖Aₖ‖ ≤ Λ` and `Aₖ → A₀` almost everywhere, and the `cₖ` are bounded in `L^∞(Ω)` and
-converge weak-* to `c₀`. If `uₖ → u₀` weakly in `W^{2,p}(Ω)` and the values converge in `Lᵖ(Ω)`,
-then `tr (A₀ ∘ D²u₀) + c₀ u₀ = 0` almost everywhere on `Ω`. -/
-private theorem ae_traceCLM_comp_add_mul_eq_zero_of_tendsto (hp : 1 < p) (hp_top : p ≠ ⊤)
-    {Omega : Opens E} {A : ℕ → E → E →L[ℝ] E} {A₀ : E → E →L[ℝ] E}
+/-- **The limit equation.** Let `uₖ` solve `tr (Aₖ ∘ D²uₖ) + ⟪bₖ, ∇uₖ⟫ + cₖ uₖ = fₖ` with `fₖ → 0`
+in `Lᵖ(Ω)`, where `‖Aₖ‖ ≤ Λ` and `Aₖ → A₀` almost everywhere, and the `bₖ` and `cₖ` are bounded
+in `L^∞(Ω)` and converge weak-* to `b₀` and `c₀`. If `uₖ → u₀` weakly in `W^{2,p}(Ω)` and the
+values and gradients converge in `Lᵖ(Ω)`, then `tr (A₀ ∘ D²u₀) + ⟪b₀, ∇u₀⟫ + c₀ u₀ = 0` almost
+everywhere on `Ω`. -/
+private theorem ae_traceCLM_comp_add_inner_add_mul_eq_zero_of_tendsto (hp : 1 < p)
+    (hp_top : p ≠ ⊤) {Omega : Opens E} {A : ℕ → E → E →L[ℝ] E} {A₀ : E → E →L[ℝ] E}
     (hAm : ∀ k, AEStronglyMeasurable (A k) volume) {Λ : ℝ} (hAΛ : ∀ k y, ‖A k y‖ ≤ Λ)
-    (hAlim : ∀ᵐ x ∂volume, Tendsto (fun k => A k x) atTop (𝓝 (A₀ x))) {c : ℕ → E → ℝ} {C : ℝ≥0}
+    (hAlim : ∀ᵐ x ∂volume, Tendsto (fun k => A k x) atTop (𝓝 (A₀ x))) {b : ℕ → E → E}
+    {B : ℝ≥0} (hbB : ∀ k, eLpNorm (b k) ∞ (volume.restrict (Omega : Set E)) ≤ B) {b₀ : E → E}
+    (hb₀ : MemLp b₀ ∞ (volume.restrict (Omega : Set E)))
+    (hblim : ∀ Ψ : Lp E 1 (volume.restrict (Omega : Set E)),
+      Tendsto (fun k => ∫ x, ⟪b k x, Ψ x⟫_ℝ ∂volume.restrict (Omega : Set E)) atTop
+        (𝓝 (∫ x, ⟪b₀ x, Ψ x⟫_ℝ ∂volume.restrict (Omega : Set E))))
+    {c : ℕ → E → ℝ} {C : ℝ≥0}
     (hcC : ∀ k, eLpNorm (c k) ∞ (volume.restrict (Omega : Set E)) ≤ C) {c₀ : E → ℝ}
     (hc₀ : MemLp c₀ ∞ (volume.restrict (Omega : Set E)))
     (hclim : ∀ ψ : Lp ℝ 1 (volume.restrict (Omega : Set E)),
@@ -760,17 +770,34 @@ private theorem ae_traceCLM_comp_add_mul_eq_zero_of_tendsto (hp : 1 < p) (hp_top
     {u : ℕ → Wkp volume Omega p 2} {u₀ : Wkp volume Omega p 2}
     (hu : Tendsto (fun k => toWeakSpace ℝ _ (u k)) atTop (𝓝 (toWeakSpace ℝ _ u₀)))
     (hval : Tendsto (fun k => value 2 (u k)) atTop (𝓝 (value 2 u₀)))
+    (hgrad : Tendsto (fun k => iteratedGradient 0 (lowerOrder 1 (u k))) atTop
+      (𝓝 (iteratedGradient 0 (lowerOrder 1 u₀))))
     {f : ℕ → Lp ℝ p (volume.restrict (Omega : Set E))} (hf : Tendsto f atTop (𝓝 0))
     (heq : ∀ k, ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      traceCLM ℝ E (A k x ∘L iteratedGradient 1 (u k) x) + c k x * value 2 (u k) x = f k x) :
+      traceCLM ℝ E (A k x ∘L iteratedGradient 1 (u k) x) +
+        ⟪b k x, iteratedGradient 0 (lowerOrder 1 (u k)) x⟫_ℝ + c k x * value 2 (u k) x =
+          f k x) :
     ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      traceCLM ℝ E (A₀ x ∘L iteratedGradient 1 u₀ x) + c₀ x * value 2 u₀ x = 0 := by
-  -- The zero-order terms `cₖ uₖ` lie in `Lᵖ(Ω)` and converge weakly to `c₀ u₀`.
+      traceCLM ℝ E (A₀ x ∘L iteratedGradient 1 u₀ x) +
+        ⟪b₀ x, iteratedGradient 0 (lowerOrder 1 u₀) x⟫_ℝ + c₀ x * value 2 u₀ x = 0 := by
+  -- The lower-order terms `⟪bₖ, ∇uₖ⟫ + cₖ uₖ` lie in `Lᵖ(Ω)` and converge weakly to
+  -- `⟪b₀, ∇u₀⟫ + c₀ u₀`.
+  have hinner {b' : E → E} (hb' : MemLp b' ∞ (volume.restrict (Omega : Set E)))
+      (g : Lp E p (volume.restrict (Omega : Set E))) :
+      MemLp (fun x => ⟪b' x, g x⟫_ℝ) p (volume.restrict (Omega : Set E)) :=
+    hb'.of_bilin (fun v w => ⟪v, w⟫_ℝ) 1 (Lp.memLp g) continuous_inner
+      (ae_of_all _ fun x => by simpa using nnNorm_inner_le_nnNorm (𝕜 := ℝ) (b' x) (g x))
+  have hD (k : ℕ) := hinner ((memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2
+    ((hbB k).trans_lt ENNReal.coe_lt_top))
+    (iteratedGradient 0 (lowerOrder 1 (u k)))
+  have hD₀ := hinner hb₀ (iteratedGradient 0 (lowerOrder 1 u₀))
   have hM (k : ℕ) : MemLp (c k * ⇑(value 2 (u k))) p (volume.restrict (Omega : Set E)) :=
     MemLp.mul ((memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2
       ((hcC k).trans_lt ENNReal.coe_lt_top) : MemLp (c k) ∞ _) (Lp.memLp _)
   have hM₀ : MemLp (c₀ * ⇑(value 2 u₀)) p (volume.restrict (Omega : Set E)) :=
     hc₀.mul (Lp.memLp _)
+  have hDlim := Lp.tendsto_toWeakSpace_of_ae_eq_inner hp_top hbB hblim hgrad
+    (fun k => (hD k).coeFn_toLp) hD₀.coeFn_toLp
   have hMlim := Lp.tendsto_toWeakSpace_of_ae_eq_mul hp_top hcC hclim hval
     (fun k => (hM k).coeFn_toLp) hM₀.coeFn_toLp
   have hflim : Tendsto (fun k => toWeakSpace ℝ _ (f k)) atTop (𝓝 (toWeakSpace ℝ _ 0)) :=
@@ -782,31 +809,60 @@ private theorem ae_traceCLM_comp_add_mul_eq_zero_of_tendsto (hp : 1 < p) (hp_top
     (fun _ => ae_of_all _ fun _ => by simp) (ae_of_all _ fun _ => tendsto_const_nhds)
     (c := fun _ _ => 0) (c₀ := fun _ => 0) (fun _ => aestronglyMeasurable_const) (κ := 0)
     (fun _ => ae_of_all _ fun _ => by simp) (ae_of_all _ fun _ => tendsto_const_nhds)
-    (f := fun k => f k - (hM k).toLp _) (f₀ := 0 - hM₀.toLp _)
-    (by simpa only [map_sub] using hflim.sub hMlim) fun k => by
-      filter_upwards [heq k, Lp.coeFn_sub (f k) ((hM k).toLp _), (hM k).coeFn_toLp]
-        with x h₁ h₂ h₃
-      rw [h₂, Pi.sub_apply, h₃, Pi.mul_apply, ← h₁]
-      simp
-  filter_upwards [hlim, Lp.coeFn_sub 0 (hM₀.toLp _), hM₀.coeFn_toLp,
-    Lp.coeFn_zero ℝ p (volume.restrict (Omega : Set E))] with x h₁ h₂ h₃ h₄
-  rw [h₂, Pi.sub_apply, h₃, h₄, Pi.mul_apply] at h₁
+    (f := fun k => f k - (hD k).toLp _ - (hM k).toLp _) (f₀ := 0 - hD₀.toLp _ - hM₀.toLp _)
+    (by simpa only [map_sub] using (hflim.sub hDlim).sub hMlim) fun k => by
+      filter_upwards [heq k, Lp.coeFn_sub (f k - (hD k).toLp _) ((hM k).toLp _),
+        Lp.coeFn_sub (f k) ((hD k).toLp _), (hD k).coeFn_toLp, (hM k).coeFn_toLp]
+        with x h₁ h₂ h₃ h₄ h₅
+      rw [h₂, Pi.sub_apply, h₃, Pi.sub_apply, h₄, h₅, Pi.mul_apply, ← h₁]
+      simp only [inner_zero_left, zero_mul, add_zero]
+      ring
+  filter_upwards [hlim, Lp.coeFn_sub (0 - hD₀.toLp _) (hM₀.toLp _), Lp.coeFn_sub 0 (hD₀.toLp _),
+    hD₀.coeFn_toLp, hM₀.coeFn_toLp, Lp.coeFn_zero ℝ p (volume.restrict (Omega : Set E))]
+    with x h₁ h₂ h₃ h₄ h₅ h₆
+  rw [h₂, Pi.sub_apply, h₃, Pi.sub_apply, h₄, h₅, h₆, Pi.mul_apply] at h₁
   simp only [inner_zero_left, zero_mul, add_zero, Pi.zero_apply, zero_sub] at h₁
   rw [h₁]
   ring
 
+/-- On a bounded open set with `C^{1,1}` graph boundary, if `uₖ → u₀` weakly in `W^{2,p}(Ω)`, then
+the values and the gradients converge in `Lᵖ(Ω)` (Rellich–Kondrachov). -/
+private theorem tendsto_value_and_tendsto_iteratedGradient_of_hasC11GraphBoundary
+    {Omega : Opens E} (hΩ : Bornology.IsBounded (Omega : Set E))
+    (hbdry : (Omega : Set E).HasC11GraphBoundary) {u : ℕ → Wkp volume Omega p 2}
+    {u₀ : Wkp volume Omega p 2}
+    (hu : Tendsto (fun k => toWeakSpace ℝ _ (u k)) atTop (𝓝 (toWeakSpace ℝ _ u₀))) :
+    Tendsto (fun k => value 2 (u k)) atTop (𝓝 (value 2 u₀)) ∧
+      Tendsto (fun k => iteratedGradient 0 (lowerOrder 1 (u k))) atTop
+        (𝓝 (iteratedGradient 0 (lowerOrder 1 u₀))) := by
+  have e₁ (v : Wkp volume Omega p 2) : valueL 2 v = value 2 v := valueL_apply 2 v
+  have e₂ (v : Wkp volume Omega p 2) :
+      iteratedGradientL 0 (lowerOrderL 1 v) = iteratedGradient 0 (lowerOrder 1 v) := by
+    rw [lowerOrderL_apply, iteratedGradientL_apply]
+  have hlow := ContinuousLinearMap.isDunfordPettis_def.1
+    (isCompactOperator_lowerOrderL_of_isLipschitzDomain
+      (hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin) hΩ
+      1).isDunfordPettis hu
+  have hval := ContinuousLinearMap.isDunfordPettis_def.1
+    (isCompactOperator_valueL_of_hasC11GraphBoundary hΩ hbdry).isDunfordPettis hu
+  refine ⟨by simpa only [Function.comp_apply, e₁] using hval, ?_⟩
+  simpa only [Function.comp_def, e₂] using
+    ((iteratedGradientL (mu := volume) (Omega := Omega) (p := p) 0).continuous.tendsto _).comp hlow
+
 /-- **Compactness of normalized solutions.** Let `uₖ ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` be bounded and
-solve `tr (Aₖ ∘ D²uₖ) + cₖ uₖ = fₖ` with `fₖ → 0` in `Lᵖ(Ω)`, for coefficients bounded by `Λ`,
-elliptic with constant `λ` on `W` and with VMO moduli below `η`, and `-κ ≤ cₖ ≤ 0`. Then the values
-of a subsequence tend to zero in `Lᵖ(Ω)`. -/
+solve `tr (Aₖ ∘ D²uₖ) + ⟪bₖ, ∇uₖ⟫ + cₖ uₖ = fₖ` with `fₖ → 0` in `Lᵖ(Ω)`, for coefficients bounded
+by `Λ`, elliptic with constant `λ` on `W` and with VMO moduli below `η`, `‖bₖ‖ ≤ β` and
+`-κ ≤ cₖ ≤ 0`. Then the values of a subsequence tend to zero in `Lᵖ(Ω)`. -/
 private theorem exists_strictMono_tendsto_value_zero (hp : 1 < p) (hp_top : p ≠ ⊤)
     {Omega : Opens E} (hΩ : Bornology.IsBounded (Omega : Set E))
     (hbdry : (Omega : Set E).HasC11GraphBoundary) {W : Set E} (hW : IsOpen W)
-    (hΩW : closure (Omega : Set E) ⊆ W) {Λ : ℝ≥0} {lam : ℝ} (hlam : 0 < lam) {κ : ℝ}
+    (hΩW : closure (Omega : Set E) ⊆ W) {Λ : ℝ≥0} {lam : ℝ} (hlam : 0 < lam) {β κ : ℝ}
     {η : ℝ → ℝ≥0∞} (hη : Tendsto η (𝓝[>] 0) (𝓝 0)) {A : ℕ → E → E →L[ℝ] E}
     (hAm : ∀ k, AEStronglyMeasurable (A k) volume) (hAΛ : ∀ k y, ‖A k y‖ ≤ Λ)
     (hell : ∀ k, ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A k y ξ, ξ⟫_ℝ)
-    (hAη : ∀ k r, vmoModulus (A k) volume r ≤ η r) {c : ℕ → E → ℝ}
+    (hAη : ∀ k r, vmoModulus (A k) volume r ≤ η r) {b : ℕ → E → E}
+    (hb : ∀ k, AEStronglyMeasurable (b k) (volume.restrict (Omega : Set E)))
+    (hbβ : ∀ k, ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b k x‖ ≤ β) {c : ℕ → E → ℝ}
     (hc : ∀ k, AEStronglyMeasurable (c k) (volume.restrict (Omega : Set E)))
     (hcκ : ∀ k, ∀ᵐ x ∂volume.restrict (Omega : Set E), |c k x| ≤ κ)
     (hc0 : ∀ k, ∀ᵐ x ∂volume.restrict (Omega : Set E), c k x ≤ 0)
@@ -814,11 +870,13 @@ private theorem exists_strictMono_tendsto_value_zero (hp : 1 < p) (hp_top : p �
     (hu0 : ∀ k, firstOrder 1 (u k) ∈ w1p0Submodule volume Omega p)
     {f : ℕ → Lp ℝ p (volume.restrict (Omega : Set E))} (hf : Tendsto f atTop (𝓝 0))
     (heq : ∀ k, ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      traceCLM ℝ E (A k x ∘L iteratedGradient 1 (u k) x) + c k x * value 2 (u k) x = f k x) :
+      traceCLM ℝ E (A k x ∘L iteratedGradient 1 (u k) x) +
+        ⟪b k x, iteratedGradient 0 (lowerOrder 1 (u k)) x⟫_ℝ + c k x * value 2 (u k) x =
+          f k x) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ Tendsto (fun k => value 2 (u (φ k))) atTop (𝓝 0) := by
   -- A subsequence of the principal coefficients converges almost everywhere to a field of the
-  -- same class, a further one of the solutions weakly in the reflexive space `W^{2,p}(Ω)`, and a
-  -- further one of the zero-order coefficients weak-* in `L^∞(Ω)`.
+  -- same class, a further one of the solutions weakly in the reflexive space `W^{2,p}(Ω)`, and
+  -- further ones of the zero-order and first-order coefficients weak-* in `L^∞(Ω)`.
   obtain ⟨A₀, hA₀Λ, hA₀ell, hA₀, -, φ₁, hφ₁, hA₁⟩ :=
     exists_memVMO_and_subseq_tendsto_ae_of_vmoModulus_le hAm hAΛ hell hη hAη
   obtain ⟨u₀, φ₂, hφ₂, hu₂⟩ := tendsto_subseq_toWeakSpace_of_isBounded
@@ -826,75 +884,89 @@ private theorem exists_strictMono_tendsto_value_zero (hp : 1 < p) (hp_top : p �
   have hcC (k : ℕ) : eLpNorm (c k) ∞ (volume.restrict (Omega : Set E)) ≤ κ.toNNReal := by
     rw [eLpNorm_exponent_top (hc k)]
     exact eLpNormEssSup_le_of_ae_bound ((hcκ k).mono fun x hx => by rwa [Real.norm_eq_abs])
+  have hbB (k : ℕ) : eLpNorm (b k) ∞ (volume.restrict (Omega : Set E)) ≤ β.toNNReal := by
+    rw [eLpNorm_exponent_top (hb k)]
+    exact eLpNormEssSup_le_of_ae_bound (hbβ k)
   obtain ⟨H, -, φ₃, hφ₃, hH⟩ := Lp.exists_strictMono_tendsto_integral_mul_of_eLpNorm_le
     (μ := volume.restrict (Omega : Set E)) (p := ∞) (q := 1) ENNReal.one_ne_top κ.toNNReal
     fun j => hcC (φ₁ (φ₂ j))
-  have hu₃ := hu₂.comp hφ₃.tendsto_atTop
-  -- By Rellich's theorem, the values converge in `Lᵖ(Ω)`.
-  have hval : Tendsto (fun j => value 2 (u (φ₁ (φ₂ (φ₃ j))))) atTop (𝓝 (value 2 u₀)) := by
-    have e (v : Wkp volume Omega p 2) : valueL 2 v = value 2 v := valueL_apply 2 v
-    simpa only [Function.comp_apply, e] using
-      ContinuousLinearMap.isDunfordPettis_def.1
-        (isCompactOperator_valueL_of_hasC11GraphBoundary hΩ hbdry).isDunfordPettis hu₃
-  -- The weak-* limit `H` keeps the bounds `-κ ≤ c ≤ 0`.
-  have hcM (j : ℕ) : MemLp (c (φ₁ (φ₂ (φ₃ j)))) ∞ (volume.restrict (Omega : Set E)) :=
+  obtain ⟨b₀, hb₀, -, φ₄, hφ₄, hb₄⟩ := Lp.exists_strictMono_tendsto_integral_inner_of_eLpNorm_le
+    (μ := volume.restrict (Omega : Set E)) (p := ∞) (q := 1) ENNReal.one_ne_top β.toNNReal
+    fun j => hbB (φ₁ (φ₂ (φ₃ j)))
+  set σ : ℕ → ℕ := fun j => φ₁ (φ₂ (φ₃ (φ₄ j)))
+  have hσ : StrictMono σ := hφ₁.comp (hφ₂.comp (hφ₃.comp hφ₄))
+  have hu₄ : Tendsto (fun j => toWeakSpace ℝ _ (u (σ j))) atTop (𝓝 (toWeakSpace ℝ _ u₀)) :=
+    hu₂.comp (hφ₃.comp hφ₄).tendsto_atTop
+  have hH₄ (ψ : Lp ℝ 1 (volume.restrict (Omega : Set E))) :=
+    (hH ψ).comp hφ₄.tendsto_atTop
+  -- By Rellich's theorem, the values and the gradients converge in `Lᵖ(Ω)`.
+  obtain ⟨hval, hgrad⟩ := tendsto_value_and_tendsto_iteratedGradient_of_hasC11GraphBoundary hΩ
+    hbdry hu₄
+  -- The weak-* limit of the `cₖ` keeps the bounds `-κ ≤ c ≤ 0`.
+  have hcM (j : ℕ) : MemLp (c (σ j)) ∞ (volume.restrict (Omega : Set E)) :=
     (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 ((hcC _).trans_lt ENNReal.coe_lt_top)
-  have hH0 := Lp.ae_le_of_tendsto_integral_mul hcM (Lp.memLp H) hH (b := 0) fun _ => hc0 _
-  have hHκ := Lp.ae_abs_le_of_tendsto_integral_mul hcM (Lp.memLp H) hH fun _ => hcκ _
+  have hH0 := Lp.ae_le_of_tendsto_integral_mul hcM (Lp.memLp H) hH₄ (b := 0) fun _ => hc0 _
+  have hHκ := Lp.ae_abs_le_of_tendsto_integral_mul hcM (Lp.memLp H) hH₄ fun _ => hcκ _
   -- The weak limit solves the homogeneous problem with the limit coefficients, so it vanishes.
-  have hlim := ae_traceCLM_comp_add_mul_eq_zero_of_tendsto hp hp_top
-    (fun j => hAm (φ₁ (φ₂ (φ₃ j)))) (fun j => hAΛ (φ₁ (φ₂ (φ₃ j))))
-    (hA₁.mono fun _ h => h.comp (hφ₂.comp hφ₃).tendsto_atTop) (fun j => hcC _) (Lp.memLp H) hH
-    hu₃ hval (hf.comp ((hφ₁.comp hφ₂).comp hφ₃).tendsto_atTop) fun j => heq _
-  have hzero : u₀ = 0 := eq_zero_of_traceCLM_comp_add_inner_add_mul_eq_zero_of_memVMO hp hp_top hΩ
-    hbdry hA₀ hA₀Λ hW hΩW hlam hA₀ell (b := 0) (β := 0) aestronglyMeasurable_const
-    (ae_of_all _ fun _ => by simp) (Lp.aestronglyMeasurable H) hHκ hH0
-    (firstOrder_mem_w1p0Submodule_of_tendsto_toWeakSpace hu₃ (Eventually.of_forall fun _ => hu0 _))
-    (hlim.mono fun x hx => by rwa [Pi.zero_apply, inner_zero_left, add_zero])
-  exact ⟨φ₁ ∘ φ₂ ∘ φ₃, hφ₁.comp (hφ₂.comp hφ₃), by simpa [hzero] using hval⟩
+  have hlim := ae_traceCLM_comp_add_inner_add_mul_eq_zero_of_tendsto hp hp_top
+    (fun j => hAm (σ j)) (fun j => hAΛ (σ j))
+    (hA₁.mono fun _ h => h.comp (hφ₂.comp (hφ₃.comp hφ₄)).tendsto_atTop) (fun j => hbB _) hb₀
+    hb₄ (fun j => hcC _) (Lp.memLp H) hH₄ hu₄ hval hgrad (hf.comp hσ.tendsto_atTop)
+    fun j => heq _
+  have hzero : u₀ = 0 := eq_zero_of_traceCLM_comp_add_inner_add_mul_eq_zero_of_memVMO hp hp_top
+    hΩ hbdry hA₀ hA₀Λ hW hΩW hlam hA₀ell hb₀.aestronglyMeasurable (ae_le_lpNorm_exponent_top hb₀)
+    (Lp.aestronglyMeasurable H) hHκ hH0
+    (firstOrder_mem_w1p0Submodule_of_tendsto_toWeakSpace hu₄ (Eventually.of_forall fun _ => hu0 _))
+    hlim
+  exact ⟨σ, hσ, by simpa [hzero] using hval⟩
 
 /-- **The a priori estimate for the Dirichlet problem, uniformly in the VMO modulus**
 (Chiarenza–Frasca–Longo, Theorem 4.4). Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}`
 graph boundary, let `W` be an open set containing the closure of `Ω`, let `1 < p < ∞`, fix `λ > 0`
-and bounds `Λ`, `κ`, and let `η` be a function with `η(r) → 0` as `r → 0⁺`. There is a constant
-`C` with the following property. Let `A` be a measurable field of endomorphisms of `ℝ^{n+1}`,
-neither symmetric nor continuous in general, bounded by `Λ` on `ℝ^{n+1}` and elliptic with
-constant `λ` on `W`, whose VMO modulus satisfies `η_A(r) ≤ η(r)` for every `r`, and let `c` be
-measurable with `|c| ≤ κ` and `c ≤ 0` almost everywhere on `Ω`. Then every
-`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solving `tr (A ∘ D²u) + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω`
-satisfies
+and bounds `Λ`, `β`, `κ`, and let `η` be a function with `η(r) → 0` as `r → 0⁺`. There is a
+constant `C` with the following property. Let `A` be a measurable field of endomorphisms of
+`ℝ^{n+1}`, neither symmetric nor continuous in general, bounded by `Λ` on `ℝ^{n+1}` and elliptic
+with constant `λ` on `W`, whose VMO modulus satisfies `η_A(r) ≤ η(r)` for every `r`, let `b` be a
+measurable vector field with `‖b‖ ≤ β`, and let `c` be measurable with `|c| ≤ κ` and `c ≤ 0`, both
+almost everywhere on `Ω`. Then every `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solving
+`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω` satisfies
 
 `‖u‖_{W^{2,p}(Ω)} ≤ C ‖f‖_{Lᵖ(Ω)}`.
 
-The constant depends only on `Ω`, `W`, `p`, `λ`, `Λ`, `κ` and `η`. For `p ≥ n + 1` it depends on
-`η` only through one radius `r₀` with `η(r₀)` below a threshold
+The constant depends only on `Ω`, `W`, `p`, `λ`, `Λ`, `β`, `κ` and `η`. For `b = 0` and
+`p ≥ n + 1` it depends on `η` only through one radius `r₀` with `η(r₀)` below a threshold
 (`TauCeti.PDE.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulus_le`). -/
-theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_forall_vmoModulus_le
+theorem
+    exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le
     (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
     {W : Set E} (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) (Λ : ℝ≥0) {lam : ℝ}
-    (hlam : 0 < lam) (κ : ℝ) {η : ℝ → ℝ≥0∞} (hη : Tendsto η (𝓝[>] 0) (𝓝 0)) :
+    (hlam : 0 < lam) (β κ : ℝ) {η : ℝ → ℝ≥0∞} (hη : Tendsto η (𝓝[>] 0) (𝓝 0)) :
     ∃ C : ℝ, ∀ {A : E → E →L[ℝ] E},
       AEStronglyMeasurable A volume → (∀ y, ‖A y‖ ≤ Λ) →
       (∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) → (∀ r, vmoModulus A volume r ≤ η r) →
-      ∀ {c₀ : E → ℝ}, AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)) →
+      ∀ {b : E → E} {c₀ : E → ℝ}, AEStronglyMeasurable b (volume.restrict (Omega : Set E)) →
+        (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) →
+        AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)) →
         (∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ) →
         (∀ᵐ x ∂volume.restrict (Omega : Set E), c₀ x ≤ 0) →
       ∀ (u : Wkp volume Omega p 2) (f : Lp ℝ p (volume.restrict (Omega : Set E))),
         firstOrder 1 u ∈ w1p0Submodule volume Omega p →
         (∀ᵐ x ∂volume.restrict (Omega : Set E),
-          traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) + c₀ x * value 2 u x = f x) →
+          traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
+            ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x) →
         ‖u‖ ≤ C * ‖f‖ := by
   -- The estimate with the compact error `‖u‖_{Lᵖ}`, at a radius `r₀` where `η` is below the
   -- threshold.
   obtain ⟨δ, hδ, hunif⟩ := exists_norm_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph hp
-    hp_top hΩ hbdry hW hΩW Λ hlam 0 κ
+    hp_top hΩ hbdry hW hΩW Λ hlam β κ
   obtain ⟨r₀, hηr₀, hr₀⟩ :=
     ((hη.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 hδ))).and self_mem_nhdsWithin).exists
   obtain ⟨C₀, hC₀⟩ := hunif hr₀
   -- If no constant works, there are solutions `uₖ` with `‖uₖ‖ = 1` and data `‖fₖ‖ < 1 / (k + 1)`.
   by_contra! hcon
-  choose A hAm hAΛ hell hAη c hc hcκ hc0 u f hu0 heq hlt using fun k : ℕ => hcon ((k : ℝ) + 1)
+  choose A hAm hAΛ hell hAη b c hb hbβ hc hcκ hc0 u f hu0 heq hlt using
+    fun k : ℕ => hcon ((k : ℝ) + 1)
   have hupos (k : ℕ) : 0 < ‖u k‖ :=
     (by positivity : (0 : ℝ) ≤ ((k : ℝ) + 1) * ‖f k‖).trans_lt (hlt k)
   set v : ℕ → Wkp volume Omega p 2 := fun k => ‖u k‖⁻¹ • u k
@@ -909,18 +981,16 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_forall_vm
   have hv0 (k : ℕ) : firstOrder 1 (v k) ∈ w1p0Submodule volume Omega p := by
     rw [← firstOrderL_apply, map_smul, firstOrderL_apply]
     exact Submodule.smul_mem _ _ (hu0 k)
-  have hveq (k : ℕ) := ae_traceCLM_comp_add_mul_smul_eq (hAm k) (hAΛ k) (hc k) (hcκ k) (heq k)
-    ‖u k‖⁻¹
+  have hveq (k : ℕ) := ae_traceCLM_comp_add_inner_add_mul_smul_eq (hAm k) (hAΛ k) (hb k) (hbβ k)
+    (hc k) (hcκ k) (heq k) ‖u k‖⁻¹
   -- Along a subsequence the values of `vₖ` tend to zero, against `1 ≤ C₀ (‖gₖ‖ + ‖vₖ‖_{Lᵖ})`.
   obtain ⟨φ, hφm, hφ⟩ := exists_strictMono_tendsto_value_zero hp hp_top hΩ hbdry hW hΩW hlam hη
-    hAm hAΛ hell hAη hc hcκ hc0 (isBounded_iff_forall_norm_le.2 ⟨1, by
+    hAm hAΛ hell hAη hb hbβ hc hcκ hc0 (isBounded_iff_forall_norm_le.2 ⟨1, by
       rintro _ ⟨k, rfl⟩; exact (hv k).le⟩) hv0 hg hveq
   have hle (j : ℕ) : 1 ≤ C₀ * (‖g (φ j)‖ + ‖value 2 (v (φ j))‖) := by
     rw [← hv (φ j)]
-    refine hC₀ (hAm (φ j)) (hAΛ (φ j)) (hell (φ j)) ((hAη (φ j) r₀).trans hηr₀.le) (b := 0)
-      aestronglyMeasurable_const (ae_of_all _ fun _ => by simp) (hc (φ j)) (hcκ (φ j)) _ _
-      (hv0 (φ j)) ?_
-    exact (hveq (φ j)).mono fun x hx => by rwa [Pi.zero_apply, inner_zero_left, add_zero]
+    exact hC₀ (hAm (φ j)) (hAΛ (φ j)) (hell (φ j)) ((hAη (φ j) r₀).trans hηr₀.le) (hb (φ j))
+      (hbβ (φ j)) (hc (φ j)) (hcκ (φ j)) _ _ (hv0 (φ j)) (hveq (φ j))
   have hlim : Tendsto (fun j => C₀ * (‖g (φ j)‖ + ‖value 2 (v (φ j))‖)) atTop (𝓝 0) := by
     simpa using ((hg.comp hφm.tendsto_atTop).norm.add hφ.norm).const_mul C₀
   linarith [ge_of_tendsto' hlim hle]
@@ -940,8 +1010,8 @@ satisfies
 `λ ‖u‖_{W^{2,p}(Ω)} ≤ C ‖f‖_{Lᵖ(Ω)}`.
 
 The constant depends only on `Ω`, `W`, `p`, `K`, `κ` and `η`, not on `λ`. This is the normalized
-form of
-`TauCeti.PDE.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_forall_vmoModulus_le`:
+form of the case `b = 0` of
+`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le`:
 the equation is invariant under dividing `A`, `c` and `f` by `λ`, which turns the coefficients into
 ones with ellipticity constant `1`, bound `K`, VMO modulus `η_A / λ ≤ η` and `|c| / λ ≤ κ`. The
 factor `λ` in the conclusion cannot be dropped: for `A = λ I` and `c = 0` the solution of
@@ -965,8 +1035,8 @@ theorem exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_foral
         lam * ‖u‖ ≤ C * ‖f‖ := by
   -- The estimate for ellipticity constant `1`, applied to the coefficients and data divided by `λ`.
   obtain ⟨C, hC⟩ :=
-    exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_forall_vmoModulus_le hp hp_top
-      hΩ hbdry hW hΩW K one_pos κ hη
+    exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le
+      hp hp_top hΩ hbdry hW hΩW K one_pos 0 κ hη
   refine ⟨C, fun {lam} hlam {A} hAm hAΛ hell hAη {c₀} hc hcκ hc0 u f hu0 heq => ?_⟩
   have hlam' : 0 < lam⁻¹ := inv_pos.2 hlam
   have hu := hC (A := lam⁻¹ • A) (c₀ := fun x => lam⁻¹ * c₀ x) (hAm.const_smul _)
@@ -985,6 +1055,7 @@ theorem exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_foral
         _ = η r := by
           rw [← mul_assoc, ← ENNReal.ofReal_mul hlam'.le, inv_mul_cancel₀ hlam.ne',
             ENNReal.ofReal_one, one_mul])
+    (b := 0) aestronglyMeasurable_const (ae_of_all _ fun _ => by simp)
     (hc.const_mul _)
     (hcκ.mono fun x hx => by
       rw [abs_mul, abs_of_pos hlam']
@@ -993,7 +1064,8 @@ theorem exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_foral
     (hc0.mono fun x hx => mul_nonpos_of_nonneg_of_nonpos hlam'.le hx)
     u (lam⁻¹ • f) hu0
     ((heq.and (Lp.coeFn_smul lam⁻¹ f)).mono fun x ⟨hx, hfx⟩ => by
-      simp only [hfx, Pi.smul_apply, smul_eq_mul, ContinuousLinearMap.smul_comp, map_smul, ← hx]
+      simp only [hfx, Pi.smul_apply, smul_eq_mul, ContinuousLinearMap.smul_comp, map_smul,
+        Pi.zero_apply, inner_zero_left, add_zero, ← hx]
       ring)
   rw [norm_smul, Real.norm_of_nonneg hlam'.le] at hu
   calc lam * ‖u‖ ≤ lam * (C * (lam⁻¹ * ‖f‖)) := by gcongr
