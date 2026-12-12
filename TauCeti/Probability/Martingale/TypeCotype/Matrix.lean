@@ -74,39 +74,11 @@ theorem eLpNorm_jumpNorm_eq_eLpNorm_jumpDiff [DiscreteMeasurableSpace K] [Finite
   rw [eLpNorm_count_fin_eq_sum_range (fun j ↦ jumpDiff f j x) (n + 1) hq, jumpNorm_eq_sum_jumpTerm]
   simp only [jumpTerm_eq_enorm_jumpDiff]
 
-/-- For a martingale on a finite space, each difference is its own conditional difference. -/
-theorem _root_.MeasureTheory.Martingale.ae_condDiff_jumpDiff_eq [DiscreteMeasurableSpace K]
-    [Finite K] [IsFiniteMeasure ν]
-    {f : ℕ → K → E} (hf : Martingale f F ν) :
-    ∀ᵐ x ∂ν, ∀ j, condDiff ν F (jumpDiff f j) j x = jumpDiff f j x := by
-  rw [ae_all_iff]
-  intro j
-  cases j with
-  | zero =>
-    have hd : jumpDiff f 0 = f 0 := funext (jumpDiff_zero f)
-    have h₀ := condExp_of_stronglyMeasurable (μ := ν) (F.le 0) (hf.stronglyMeasurable 0)
-      Integrable.of_finite
-    exact .of_forall fun x ↦ by simp [hd, h₀]
-  | succ j =>
-    have hd : jumpDiff f (j + 1) = f (j + 1) - f j := funext (jumpDiff_succ f j)
-    -- `E_{j+1}` fixes `f (j + 1) - f j`.
-    have hj := condExp_of_stronglyMeasurable (μ := ν) (F.le (j + 1))
-      ((hf.stronglyMeasurable (j + 1)).sub ((hf.stronglyMeasurable j).mono (F.mono j.le_succ)))
-      Integrable.of_finite
-    -- `E_j (f (j + 1) - f j) = f j - f j = 0`.
-    have h₁ := hf.condExp_ae_eq (i := j) (j := j + 1) j.le_succ
-    have h₂ : ν[f j | F j] = f j :=
-      condExp_of_stronglyMeasurable (F.le _) (hf.stronglyMeasurable _) Integrable.of_finite
-    have h₃ := condExp_sub (m := F j) (μ := ν) (Integrable.of_finite (f := f (j + 1)))
-      (Integrable.of_finite (f := f j))
-    filter_upwards [h₁, h₃] with x hx₁ hx₃
-    simp only [condDiff_succ, hd, hj, hx₃, Pi.sub_apply, hx₁, h₂, sub_self, sub_zero]
-
 /-- **The difference matrix at the exponent `∞`.** For every Banach space `X`, the matrix of
 `u ↦ (E₀ u, E₁ u - E₀ u, …, Eₙ u - E_{n-1} u)` maps `L^∞(ν; X)` to `L^∞(ν ⊗ count; X)` with
 constant `2`: every Banach space has martingale cotype `∞`. -/
 theorem eLpNorm_sum_diffCoeff_smul_top_le [DiscreteMeasurableSpace K] [Fintype K]
-    [DecidableEq K] [IsFiniteMeasure ν] (n : ℕ) (u : K → E) :
+    [IsFiniteMeasure ν] (n : ℕ) (u : K → E) :
     eLpNorm (fun z : K × Fin (n + 1) ↦ ∑ y, diffCoeff ν F z.2 z.1 y • u y) ∞
       (ν.prod Measure.count) ≤ 2 * eLpNorm u ∞ ν := by
   set g : ℕ → K → E := fun j ↦ ν[u | F j]
@@ -137,7 +109,7 @@ variable {K : Type} {mK : MeasurableSpace K} {ν : Measure K} {F : Filtration �
 exponent `q` and constant `C`, the matrix of `(u₀, …, uₙ) ↦ E₀ u₀ + ∑_{j ≥ 1} (E_j - E_{j-1}) u_j`
 maps `L^q(ν ⊗ count; X)` to `L^q(ν; X)` with constant `2 C`. -/
 theorem MartingaleTypeBound.eLpNorm_sum_diffCoeff_smul_le [DiscreteMeasurableSpace K] [Fintype K]
-    [DecidableEq K] [IsProbabilityMeasure ν] {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    [IsProbabilityMeasure ν] {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     [CompleteSpace X] {q : ℝ} (hq : 1 ≤ q) {C : ℝ≥0} (h : MartingaleTypeBound X q q C) (n : ℕ)
     (u : K × Fin (n + 1) → X) :
     eLpNorm (fun x ↦ ∑ z, diffCoeff ν F z.2 x z.1 • u z) (.ofReal q) ν ≤
@@ -180,7 +152,7 @@ theorem MartingaleTypeBound.eLpNorm_sum_diffCoeff_smul_le [DiscreteMeasurableSpa
 exponent `q` and constant `C`, the matrix of `u ↦ (E₀ u, E₁ u - E₀ u, …, Eₙ u - E_{n-1} u)` maps
 `L^q(ν; X)` to `L^q(ν ⊗ count; X)` with constant `C`. -/
 theorem MartingaleCotypeBound.eLpNorm_sum_diffCoeff_smul_le [DiscreteMeasurableSpace K]
-    [Fintype K] [DecidableEq K]
+    [Fintype K]
     [IsProbabilityMeasure ν] {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     [CompleteSpace X] {q : ℝ} (hq : 1 ≤ q) {C : ℝ≥0} (h : MartingaleCotypeBound X q q C) (n : ℕ)
     (u : K → X) :

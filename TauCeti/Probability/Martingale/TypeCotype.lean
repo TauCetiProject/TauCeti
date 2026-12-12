@@ -151,14 +151,6 @@ theorem jumpTerm_eq_enorm_jumpDiff (f : ℕ → Ω → E) (ω : Ω) (j : ℕ) :
     jumpTerm f ω j = ‖jumpDiff f j ω‖ₑ := by
   cases j <;> simp
 
-/-- The differences of a sequence up to time `n` add up to its value at time `n`. -/
-theorem sum_jumpDiff {G : Type*} [AddCommGroup G] (f : ℕ → Ω → G) (n : ℕ) (ω : Ω) :
-    ∑ j : Fin (n + 1), jumpDiff f j ω = f n ω := by
-  rw [Fin.sum_univ_eq_sum_range (fun j ↦ jumpDiff f j ω)]
-  induction n with
-  | zero => simp
-  | succ n ih => rw [Finset.sum_range_succ, ih, jumpDiff_succ, add_sub_cancel]
-
 /-- The jump norm up to time `N` is the `ℓˢ` norm of the first `N + 1` jump terms. -/
 theorem jumpNorm_eq_sum_jumpTerm (f : ℕ → Ω → E) (N : ℕ) (s : ℝ) (ω : Ω) :
     jumpNorm f N s ω = (∑ i ∈ range (N + 1), jumpTerm f ω i ^ s) ^ (1 / s) := by

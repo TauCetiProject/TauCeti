@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Basic
+public import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Differences of discrete processes
@@ -41,5 +41,13 @@ theorem jumpDiff_zero {G : Type*} [AddGroup G] (f : ℕ → Ω → G) (ω : Ω) 
 theorem jumpDiff_succ {G : Type*} [AddGroup G] (f : ℕ → Ω → G) (j : ℕ) (ω : Ω) :
     jumpDiff f (j + 1) ω = f (j + 1) ω - f j ω := by
   simp [jumpDiff]
+
+/-- The differences of a sequence up to time `n` add up to its value at time `n`. -/
+theorem sum_jumpDiff {G : Type*} [AddCommGroup G] (f : ℕ → Ω → G) (n : ℕ) (ω : Ω) :
+    ∑ j : Fin (n + 1), jumpDiff f j ω = f n ω := by
+  rw [Fin.sum_univ_eq_sum_range (fun j ↦ jumpDiff f j ω)]
+  induction n with
+  | zero => simp
+  | succ n ih => rw [Finset.sum_range_succ, ih, jumpDiff_succ, add_sub_cancel]
 
 end TauCeti

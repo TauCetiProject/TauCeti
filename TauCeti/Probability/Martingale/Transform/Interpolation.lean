@@ -5,17 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Matrix
-public import TauCeti.Probability.Martingale.Transform.Matrix
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
+public import TauCeti.Probability.Martingale.Transform.Basic
+import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Matrix
+import TauCeti.Probability.Martingale.Transform.Matrix
 
 /-!
 # Interpolation of finite scalar martingale transforms
 
-A fixed scalar transform on a finite filtered measure space acts almost everywhere by the same
-matrix on every Banach fibre. Bounds at exponents `p₀`, `p₁` on a compatible couple therefore give
-the geometric-mean bound on its Lions–Peetre second mean space at the interpolated
-exponent. The initial value is transformed as well. Atom masses are arbitrary, and the
-coefficients may depend on the sample point.
+A fixed scalar transform on a finite discrete sample space with a finite measure and a
+filtration acts almost everywhere by the same matrix on every Banach fibre. Bounds at
+exponents `p₀`, `p₁` on a compatible couple therefore give the geometric-mean bound on its
+Lions–Peetre second mean space at the interpolated exponent. The initial value is
+transformed as well. Atom masses are arbitrary, and the coefficients may depend on the
+sample point.
 
 The statements concern one transform at one horizon. Consequently uniform endpoint
 bounds give uniform interpolated bounds, with no dependence on the depth or atom masses.
@@ -47,16 +50,12 @@ variable {K 𝕜 X₀ X₁ V : Type*} [Finite K]
   {C : TauCeti.CompatibleCouple 𝕜 X₀ X₁ V} {θ : ℝ} {p₀ p₁ p : ℝ≥0∞}
   [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)] [Fact (θ ∈ Set.Ioo 0 1)]
 
-/-- The real scalar action on the mean space is obtained by restricting its scalar field. -/
-noncomputable local instance : NormedSpace ℝ (C.MeanSpace θ p₀ p₁) :=
-  NormedSpace.restrictScalars ℝ 𝕜 _
-
-/-- Restriction of scalars gives the compatible real scalar tower on the mean space. -/
-local instance : IsScalarTower ℝ 𝕜 (C.MeanSpace θ p₀ p₁) :=
-  IsScalarTower.restrictScalars ℝ 𝕜 _
+variable [NormedSpace ℝ (C.MeanSpace θ p₀ p₁)]
+  [IsScalarTower ℝ 𝕜 (C.MeanSpace θ p₀ p₁)]
 
 /-- Endpoint bounds for the same finite conditional-expectation transform interpolate on
-the second mean space with the geometric mean of the constants. Endpoint exponents may
+the second mean space with the geometric mean of the constants. The sample space is
+finite and discrete, and the measure is finite. Endpoint exponents may
 be infinite and endpoint bounds may be zero. No predictability or modulus restriction
 on the coefficients is needed for this interpolation statement. -/
 theorem eLpNorm_scalarTransform_condExp_meanSpace_le (F : Filtration ℕ mK)
@@ -84,7 +83,8 @@ theorem eLpNorm_scalarTransform_condExp_meanSpace_le (F : Filtration ℕ mK)
     exact h₁ g
 
 /-- A bound for all endpoint martingales at a fixed horizon interpolates to every
-martingale in the second mean space. The coefficient sequence is fixed throughout;
+martingale in the second mean space on a finite discrete sample space with a finite measure.
+The coefficient sequence is fixed throughout;
 applying this theorem to each deterministic phase sequence retains uniform constants. -/
 theorem eLpNorm_scalarTransform_meanSpace_le (F : Filtration ℕ mK)
     (μ : Measure K) [IsFiniteMeasure μ]
@@ -97,15 +97,9 @@ theorem eLpNorm_scalarTransform_meanSpace_le (F : Filtration ℕ mK)
     {f : ℕ → K → C.MeanSpace θ p₀ p₁} (hf : Martingale f F μ) :
     eLpNorm (TauCeti.scalarTransform v f n) p μ ≤
       (C₀ : ℝ≥0∞) ^ (1 - θ) * (C₁ : ℝ≥0∞) ^ θ * eLpNorm (f n) p μ := by
-  rw [← eLpNorm_congr_ae (hf.ae_scalarTransform_condExp_eq v n)]
+  rw [← eLpNorm_congr_ae (hf.ae_scalarTransform_condExp_eq v le_rfl)]
   apply F.eLpNorm_scalarTransform_condExp_meanSpace_le μ hp v n
-  · intro g
-    refine (h₀ _ (martingale_condExp g F μ)).trans ?_
-    gcongr
-    exact eLpNorm_condExp_le_eLpNorm g Fact.out
-  · intro g
-    refine (h₁ _ (martingale_condExp g F μ)).trans ?_
-    gcongr
-    exact eLpNorm_condExp_le_eLpNorm g Fact.out
+  · exact F.eLpNorm_scalarTransform_condExp_le μ Fact.out v n h₀
+  · exact F.eLpNorm_scalarTransform_condExp_le μ Fact.out v n h₁
 
 end MeasureTheory.Filtration
