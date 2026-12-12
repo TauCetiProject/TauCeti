@@ -278,6 +278,26 @@ theorem principalMinor_univ [Fintype ι] (A : Matrix ι ι R) :
   rw [principalMinor_def]
   exact det_submatrix_equiv_self (Equiv.subtypeUnivEquiv Finset.mem_univ) A
 
+/-- The principal minor of a block matrix, reindexed along `j : p ⊕ q ≃ κ`, on the image of `p`
+is the determinant of the upper left block. -/
+theorem principalMinor_reindex_fromBlocks_inl {p q : Type*} [Fintype p] [DecidableEq p]
+    (j : p ⊕ q ≃ κ) (A : Matrix p p R) (B : Matrix p q R) (C : Matrix q p R) (D : Matrix q q R) :
+    (reindex j j (fromBlocks A B C D)).principalMinor
+      (Finset.univ.map (Function.Embedding.inl.trans j.toEmbedding)) = A.det := by
+  rw [← principalMinor_submatrix, principalMinor_univ]
+  congr 1 with i j
+  simp
+
+/-- The principal minor of a block matrix, reindexed along `j : p ⊕ q ≃ κ`, on the image of `q`
+is the determinant of the lower right block. -/
+theorem principalMinor_reindex_fromBlocks_inr {p q : Type*} [Fintype q] [DecidableEq q]
+    (j : p ⊕ q ≃ κ) (A : Matrix p p R) (B : Matrix p q R) (C : Matrix q p R) (D : Matrix q q R) :
+    (reindex j j (fromBlocks A B C D)).principalMinor
+      (Finset.univ.map (Function.Embedding.inr.trans j.toEmbedding)) = D.det := by
+  rw [← principalMinor_submatrix, principalMinor_univ]
+  congr 1 with i j
+  simp
+
 /-- If the right factor `B` has no entry from a column in `s` to a row outside `s`, the principal
 minor of `A * B` on `s` is the product of the principal minors of `A` and `B` on `s`. -/
 theorem principalMinor_mul_of_apply_eq_zero_right [Fintype ι] (A B : Matrix ι ι R)
