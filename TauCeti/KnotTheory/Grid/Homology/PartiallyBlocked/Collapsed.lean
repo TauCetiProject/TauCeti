@@ -343,6 +343,14 @@ noncomputable def collapsedBigradedFullyBlockedHomologyGrading :
   (G.collapsedBigradedPartiallyBlockedHomologyGrading Finset.univ).map
     G.partiallyBlockedHomologyUnivEquiv
 
+/-- The bidegree-`g` piece of `GH~` is the image of the bidegree-`g` piece of the partially blocked
+homology of every column. -/
+theorem collapsedBigradedFullyBlockedHomologyGrading_piece (g : ℤ × ℤ) :
+    G.collapsedBigradedFullyBlockedHomologyGrading.piece g =
+      ((G.collapsedBigradedPartiallyBlockedHomologyGrading Finset.univ).piece g).map
+        G.partiallyBlockedHomologyUnivEquiv.toLinearMap :=
+  InternalGrading.map_piece _ _ _
+
 /-- A class of `GH~` is homogeneous of collapsed bidegree `g` exactly when the corresponding class
 of the partially blocked homology of every column is. -/
 theorem mem_collapsedBigradedFullyBlockedHomologyGrading_piece_iff {g : ℤ × ℤ}

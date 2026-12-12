@@ -209,10 +209,7 @@ theorem coeff_collapsedBigradedFullyBlockedHomologyPoincareSeries (g : ℤ × �
       Module.finrank F (G.collapsedBigradedFullyBlockedHomologyGrading.piece g) := by
   rw [collapsedBigradedFullyBlockedHomologyPoincareSeries,
     coeff_collapsedBigradedPartiallyBlockedHomologyPoincareSeries,
-    ← LinearEquiv.finrank_map_eq G.partiallyBlockedHomologyUnivEquiv]
-  exact congrArg (fun p : Submodule F G.fullyBlockedHomology => Module.finrank F p)
-    (Submodule.ext fun y => by
-      rw [Submodule.mem_map_equiv, mem_collapsedBigradedFullyBlockedHomologyGrading_piece_iff])
+    collapsedBigradedFullyBlockedHomologyGrading_piece, LinearEquiv.finrank_map_eq]
 
 /-- The total dimension of the series of `GH~` is the dimension of `GH~`. -/
 @[simp]
