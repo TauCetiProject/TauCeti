@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+public import TauCeti.Geometry.Manifold.RegularValue.Scalar.Sublevel.Basic
+import TauCeti.Geometry.Manifold.Boundary.Interior
 
 /-!
 # The topology of sublevels at a regular value
@@ -43,8 +45,8 @@ submanifold with boundary.
 
 public section
 
-open Filter Set
-open scoped Manifold Topology
+open Filter Module Set
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
@@ -101,5 +103,49 @@ theorem IsRegularValue.frontier_setOfPred_le (hreg : IsRegularValue I 𝓘(ℝ) 
   simp only [Set.mem_sdiff, mem_ofPred, not_lt, le_antisymm_iff]
 
 end Topology
+
+variable [I.Boundaryless] [FiniteDimensional ℝ E] [IsManifold I 1 M]
+  {f : M → ℝ} {a : ℝ}
+
+/-- A preconnected regular sublevel of a `C¹` function on a finite-dimensional boundaryless
+`C¹` manifold has preconnected ambient interior. -/
+theorem IsRegularValue.isPreconnected_interior_setOfPred_le
+    (hreg : IsRegularValue I 𝓘(ℝ) f a) (hf : ContMDiff I 𝓘(ℝ) 1 f)
+    (hD : IsPreconnected {x | f x ≤ a}) :
+    IsPreconnected (interior {x | f x ≤ a}) := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have : Subsingleton H := I.injective.subsingleton
+    have : DiscreteTopology M := ChartedSpace.discreteTopology H M
+    simpa only [(isOpen_discrete _).interior_eq] using hD
+  · obtain ⟨d, hd⟩ := Nat.exists_eq_succ_of_ne_zero
+      (ne_of_gt (finrank_pos (R := ℝ) (M := E)))
+    let D := {x | f x ≤ a}
+    let : ChartedSpace (EuclideanHalfSpace (d + 1)) D :=
+      scalarRegularSublevelChartedSpace hf hreg hd
+    have : PreconnectedSpace D := isPreconnected_iff_preconnectedSpace.mp hD
+    have hi := (𝓡∂ (d + 1)).isPreconnected_interior_of_finiteDimensional (M := D)
+    have himage : (Subtype.val : D → M) '' (𝓡∂ (d + 1)).interior D = {x | f x < a} := by
+      rw [interior_scalarRegularSublevel hreg hd (by simp) hf]
+      rw [← preimage_ofPred_eq (f := (Subtype.val : D → M)) (p := fun x ↦ f x < a),
+        image_preimage_eq_inter_range, Subtype.range_coe, inter_eq_left]
+      exact fun _ hx ↦ (mem_ofPred_eq.mp hx).le
+    rw [hreg.interior_setOfPred_le hf.continuous, ← himage]
+    exact hi.image _ continuous_subtypeVal.continuousOn
+
+omit [IsManifold I 1 M] in
+/-- A regular sublevel of a `C¹` function on a finite-dimensional boundaryless manifold
+is locally connected, including in dimension zero. -/
+theorem IsRegularValue.locallyConnectedSpace_setOfPred_le
+    (hreg : IsRegularValue I 𝓘(ℝ) f a) (hf : ContMDiff I 𝓘(ℝ) 1 f) :
+    LocallyConnectedSpace {x | f x ≤ a} := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have : Subsingleton H := I.injective.subsingleton
+    have : DiscreteTopology M := ChartedSpace.discreteTopology H M
+    infer_instance
+  · obtain ⟨d, hd⟩ := Nat.exists_eq_succ_of_ne_zero
+      (ne_of_gt (finrank_pos (R := ℝ) (M := E)))
+    let : ChartedSpace (EuclideanHalfSpace (d + 1)) {x | f x ≤ a} :=
+      scalarRegularSublevelChartedSpace hf hreg hd
+    exact ChartedSpace.locallyConnectedSpace (EuclideanHalfSpace (d + 1)) _
 
 end TauCeti
