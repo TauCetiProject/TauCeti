@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.GeometryOfNumbers.Covolume.Basic
 public import TauCeti.NumberTheory.Height.IndexOverPairs
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.NumberTheory.GeometryOfNumbers.Covolume.Completion
-import TauCeti.NumberTheory.Height.FamilyOverPairs.GramDeterminant
 import TauCeti.NumberTheory.Height.FamilyOverPairs.IndexGram
 import TauCeti.NumberTheory.Height.FamilyOverPairs.TwistedCovolume
 
@@ -89,18 +88,9 @@ theorem covolumeBudget_add_index_nonneg
       Sum.elim (fun i ↦ g ι (y i)) (fun j ↦ g ι (b (Sum.inr j))) = g ι ∘ b := by
     funext i
     cases i <;> simp only [Sum.elim_inl, Sum.elim_inr, Function.comp_apply, hleft]
-  have hheight : HeightLe (fun _ ↦ (gram ℂ (f ∘ b)).det) (2 * δ + k * denom + volume) := by
-    refine HeightLe.det_gram_of_twists (b := b) (g := g)
-      (c := fun ι ↦ Units.mk0 (↑(‖(γ ι : ℂ)‖ ^ 2 : ℝ) : ℂ) (by simp)) ?_ ?_ ?_ hg
-    · simpa only [Units.val_mk0, ← Complex.ofReal_pow, ← pow_mul, Fintype.card_fin,
-        Function.comp_apply, hfamily] using hscaled
-    · simpa only [Units.val_mk0] using hdenom
-    · simpa only [Complex.ofReal_div, Complex.ofReal_pow] using hvolume
-  have hdet : (gram ℂ (f ∘ b)).det ≠ 0 :=
-    det_gram_ne_zero_iff_linearIndependent.mpr
-      (b.linearIndependent.map' f (LinearMap.ker_eq_bot.mpr hf))
-  rw [hgram] at hdet hheight
-  have h := hcompleted.add_height_nonneg hG hdet hheight
-  linarith
+  have h := f.covolumeBudget_add_nonneg_of_heightLe_scaled_det_gram b g γ hf hg hG hgram
+    hcompleted (k := k) (by simpa only [Fintype.card_fin, Function.comp_apply, hfamily]
+      using hscaled) hdenom hvolume
+  linarith only [h]
 
 end LinearIndependent

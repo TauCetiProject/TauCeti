@@ -76,10 +76,13 @@ theorem CovolumeLE.add_two_mul_index_nonneg {T C V n p : Type*} [One T] [Fintype
     Sum.elim_comp_inl_inr (L.lift (t ι) ∘ b)
   have hcoord := L.gram_lift_eq (Sum.elim (b ∘ Sum.inl) (b ∘ Sum.inr))
   rw [liftCoordMatrix_sumElim, Sum.elim_comp_inl_inr] at hcoord
-  exact (L.lift 1).covolumeBudget_add_nonneg_of_heightLe_scaled_det_gram b
-    (fun ι ↦ L.lift (t ι)) γ href hinj L.posDef_gram.posSemidef hcoord
-    (L.covolumeLE_iff.mp hc)
-    (by simpa only [norm_diag_liftCoordMatrix, Function.comp_apply] using hshort)
+  have hG := L.posDef_gram.posSemidef
+  have hcompleted := (L.covolumeLE_iff.mp hc).fromCols
+    (Matrix.covolumeLE_sum_of_forall_norm_diag_le (A := L.liftCoordMatrix (b ∘ Sum.inr)) hG
+      (by simpa only [norm_diag_liftCoordMatrix, Function.comp_apply] using hshort)) hG
+  have h := (L.lift 1).covolumeBudget_add_nonneg_of_heightLe_scaled_det_gram b
+    (fun ι ↦ L.lift (t ι)) γ href hinj hG hcoord hcompleted (k := Fintype.card p)
     (by simpa only [Function.comp_apply, hfamily] using hscaled) hdenom hvolume
+  linarith only [h]
 
 end TauCeti.TwistedLattice
