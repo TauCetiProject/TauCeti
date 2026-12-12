@@ -314,7 +314,7 @@ theorem kleenePlus_apply_self_eq_zero_iff (h0 : IsGreatest A.cycleMeans 0) (i : 
 
 /-- When the maximum cycle mean is zero, the weight of a path with a critical endpoint is
 bounded by the corresponding Kleene-plus entry, including for a path of length zero. -/
-theorem addWeight_le_kleenePlus_of_isCriticalEndpoint [Quiver n]
+theorem addWeight_le_kleenePlus_of_isCriticalNode_or_isCriticalNode [Quiver n]
     (h0 : IsGreatest A.cycleMeans 0) {i j : n} (p : Quiver.Path i j)
     (hp : A.IsCriticalNode i ∨ A.IsCriticalNode j) :
     p.addWeight (fun {i j} _ ↦ A i j) ≤ A.kleenePlus i j := by

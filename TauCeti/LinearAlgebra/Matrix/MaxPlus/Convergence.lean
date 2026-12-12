@@ -152,9 +152,10 @@ private theorem mpPow_apply_le_sup_spectralProjector_eraseCriticalRows
     obtain ⟨q, r, rfl⟩ := p.exists_eq_comp_of_mem_vertices hs
     apply le_sup_of_le_left
     rw [← hw, Quiver.Path.addWeight_comp]
-    exact (add_le_add (addWeight_le_kleenePlus_of_isCriticalEndpoint h0 q (.inr hcrit))
-      (addWeight_le_kleenePlus_of_isCriticalEndpoint h0 r (.inl hcrit))).trans
-        (kleenePlus_add_kleenePlus_le_spectralProjector hcrit i j)
+    exact (add_le_add
+      (addWeight_le_kleenePlus_of_isCriticalNode_or_isCriticalNode h0 q (.inr hcrit))
+      (addWeight_le_kleenePlus_of_isCriticalNode_or_isCriticalNode h0 r (.inl hcrit))).trans
+      (kleenePlus_add_kleenePlus_le_spectralProjector hcrit i j)
   · have hweight : p.addWeight (fun {i j} _ ↦ eraseCriticalRows A i j) =
         p.addWeight (fun {i j} _ ↦ A i j) :=
       p.addWeight_congr_of_mem_vertices fun {x _} _ hx _ ↦
