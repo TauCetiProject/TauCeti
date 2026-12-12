@@ -51,8 +51,9 @@ theorem mem_polynomialNilCoxeterLengthPiece_iff (d : ℕ)
     (x : polynomialNilCoxeterAlgebra R I n) :
     x ∈ polynomialNilCoxeterLengthPiece R I n d ↔
       ∀ w, ((permCoxeterSystem n).skewNilCoxeterBasis
-        (sequencePolynomialAction R I n)).repr x w ≠ 0 → (permCoxeterSystem n).length w = d :=
-  (permCoxeterSystem n).mem_skewNilCoxeterLengthPiece_iff _ d x
+        (sequencePolynomialAction R I n)).repr x w ≠ 0 → (permCoxeterSystem n).length w = d := by
+  rw [polynomialNilCoxeterLengthPiece, Submodule.restrictScalars_mem]
+  exact (permCoxeterSystem n).mem_skewNilCoxeterLengthPiece_iff _ d x
 
 /-- The crossing-degree pieces form an internal direct sum over the coefficient semiring. -/
 theorem isInternal_polynomialNilCoxeterLengthPiece :
@@ -79,7 +80,8 @@ theorem polynomialNilCoxeterTerm_mem_lengthPiece (i : Fin n → I)
     polynomialNilCoxeterTerm R I n i w p ∈
       polynomialNilCoxeterLengthPiece R I n ((permCoxeterSystem n).length w) := by
   classical
-  rw [polynomialNilCoxeterTerm_apply]
+  rw [polynomialNilCoxeterLengthPiece, Submodule.restrictScalars_mem,
+    polynomialNilCoxeterTerm_apply]
   exact Submodule.smul_mem _ _ ((permCoxeterSystem n).skewNilCoxeterT_mem_lengthPiece
     (sequencePolynomialAction R I n) w)
 
