@@ -18,15 +18,14 @@ theta functional of `Λ_V`. A vector `f` is read through its entire theta functi
 `Θ_f(y) = θ(ϱ(realVec y) f) · exp(|y|² / 2)` (`TauCeti.WeilData.entireTheta`).
 
 In the real and finite coordinates, the rational vector `γ ∈ Eⁿ` of the standard space is
-`(u_γ, α⁻¹ γ)`, its real image and its finite image. So translating `f` by the finite vector
-`α⁻¹ γ` is, up to quasi-periodicity of `θ` under `γ`, the opposite translation by the real vector
-`u_γ`, and this acts on `Θ_f` by the twisted translation `T_{-γ}` of the theta datum of `𝔞₀ⁿ`:
+`(u_γ, α⁻¹ γ)`, its real image and its finite image
+(`TauCeti.WeilData.rationalVectors_standard`). So translating `f` by the finite vector `α⁻¹ γ` is,
+up to quasi-periodicity of `θ` under `γ`, the opposite translation by the real vector `u_γ`, and
+this acts on `Θ_f` by the twisted translation `T_{-γ}` of the theta datum of `𝔞₀ⁿ`:
 `(T_{-γ} F)(z) = exp (u_γ* z - |u_γ|² / 2) F (z - u_γ)`.
 
 ## Main results
 
-* `TauCeti.WeilData.rationalVectors_standard`: the rational vector `γ` of the standard space is
-  `realVec(u_γ) + finVec(α⁻¹ γ)`.
 * `TauCeti.WeilData.entireTheta_dataHeisenbergRep_finVec_finImage`: **the translation law**
   `Θ_{ϱ(finVec(α⁻¹ γ)) f} = T_{-γ} Θ_f`.
 * `TauCeti.WeilData.entireTheta_finHeisenbergOp_finImage`: for the finite Heisenberg operators,
@@ -39,7 +38,7 @@ In the real and finite coordinates, the rational vector `γ ∈ Eⁿ` of the sta
 
 ## Attribution
 
-The statements adapt `New.vecAtPoint_eq_adelicSum` and `New.entireTheta_translate_finiteImage` in
+The statements adapt `New.entireTheta_translate_finiteImage` in
 `grh/src/Lib/Weil/Construction/ThetaJets.lean`, and `New.Space.entireTheta_rho`,
 `New.Space.entireTheta_finHeisenbergOp`,
 `New.Space.range_apply_finVec_eq_range_ratShift_entireTheta` and
@@ -64,19 +63,8 @@ open scoped NumberField NumberField.AdeleRing ComplexConjugate
 
 namespace TauCeti.WeilData
 
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {W : WeilData Φ}
   {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- **The rational vectors of the standard space in coordinates**: the rational vector `γ ∈ Eⁿ`
-of the standard space `I_n` has real coordinates `u_γ` and finite coordinates `α⁻¹ γ`. -/
-theorem rationalVectors_standard (γ : n → E) :
-    (FramedHermitianSpace.standard E n).rationalVectors γ =
-      W.realVec (W.realImage γ) + W.finVec (W.finImage γ) := by
-  rw [FramedHermitianSpace.rationalVectors_apply, realVec_apply, finVec_finImage,
-    realCoord_realImage]
-  simp [Function.comp_def]
-
-variable {W}
 
 /-- **The translation law for the entire theta function.** For a bounded form `θ` invariant under
 the rational vectors of the standard space and `γ ∈ Eⁿ`, translating `f` by the finite image
