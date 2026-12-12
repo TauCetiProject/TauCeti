@@ -120,6 +120,12 @@ private theorem restrict_preimage_geometricBandIndex_none_eq_zero {g : α → �
     simpa only [preimage, Function.comp_apply, mem_singleton_iff, not_not] using
       ae_iff.1 (ae_geometricBandIndex_ne_none (r := r) hpos hfin))
 
+private theorem exists_mod0MeasureIso_ae_of_zero [Nonempty α]
+    (P : α → ℝ → Prop) :
+    ∃ e : TauCeti.Mod0MeasureIso α ℝ (0 : Measure α) (0 : Measure ℝ),
+      ∀ᵐ x ∂(0 : Measure α), P x (e.toFun x) :=
+  ⟨TauCeti.Mod0MeasureIso.ofZero (Classical.choice ‹Nonempty α›) 0, by simp⟩
+
 include hr in
 private theorem exists_geometricBand_transport [Nonempty α] [StandardBorelSpace α]
     [NullSingletonClass μ] (hf : Measurable f) (hlevel : ∀ c > 0, μ {x | c < f x} < ∞)
@@ -136,11 +142,13 @@ private theorem exists_geometricBand_transport [Nonempty α] [StandardBorelSpace
   · have hν0 := (μ.volume_restrict_Ioi_inter_setOf_decreasingRearrangement_mem_Ioc
       (a := geometricLevel r i) hf.aemeasurable hupper).trans h0
     rw [restrict_eq_zero.2 h0, restrict_eq_zero.2 hν0]
-    exact ⟨TauCeti.Mod0MeasureIso.ofZero (Classical.choice ‹Nonempty α›) (0 : ℝ), by simp⟩
+    exact exists_mod0MeasureIso_ae_of_zero fun x t ↦
+      f x ≤ ENNReal.ofReal r * μ.decreasingRearrangement f t ∧
+        μ.decreasingRearrangement f t ≤ ENNReal.ofReal r * f x
   · have hsub : {x | f x ∈ Ioc (geometricLevel r i) (geometricLevel r (i + 1))} ⊆
         {x | geometricLevel r i < f x} := fun _ hx ↦ hx.1
     have hb := (measure_mono hsub : μ _ ≤ μ _).trans_lt (hlevel _ (geometricLevel_pos hr i))
-    exact μ.exists_mod0MeasureIso_decreasingRearrangement_band_compare hf.aemeasurable hupper h0
+    exact μ.exists_mod0MeasureIso_decreasingRearrangement_band hf.aemeasurable hupper h0
       hb.ne (geometricLevel_succ hr i).le
 
 include hr in
@@ -164,9 +172,10 @@ theorem exists_mod0MeasureIso_compare_decreasingRearrangement
     (measurable_geometricBandIndex hr).comp (μ.measurable_decreasingRearrangement f)
   have hβfin : ∀ᵐ t ∂ν, μ.decreasingRearrangement f t < ∞ := by
     filter_upwards [ae_restrict_mem
-      μ.measurableSet_rearrangementInterval]
+      μ.measurableSet_Ioi_inter_setOf_ofReal_lt]
       with t ht
-    exact μ.decreasingRearrangement_lt_top_of_superlevels hf.aemeasurable hfin hlevel ht.1
+    exact μ.decreasingRearrangement_lt_top_of_superlevels hf.aemeasurable hfin
+      ENNReal.one_ne_top (hlevel 1 one_pos).ne ht.1
   have hnoneα : μ.restrict (iα ⁻¹' {none}) = 0 :=
     μ.restrict_preimage_geometricBandIndex_none_eq_zero (r := r) hpos hfin
   have hnoneβ : ν.restrict (iβ ⁻¹' {none}) = 0 :=
@@ -180,7 +189,9 @@ theorem exists_mod0MeasureIso_compare_decreasingRearrangement
     cases o with
     | none =>
       rw [hnoneα, hnoneβ]
-      exact ⟨TauCeti.Mod0MeasureIso.ofZero (Classical.choice ‹Nonempty α›) (0 : ℝ), by simp⟩
+      exact exists_mod0MeasureIso_ae_of_zero fun x t ↦
+        f x ≤ ENNReal.ofReal r * μ.decreasingRearrangement f t ∧
+          μ.decreasingRearrangement f t ≤ ENNReal.ofReal r * f x
     | some i =>
       unfold iα iβ
       rw [geometricBandIndex_preimage_some hr, geometricBandIndex_preimage_some hr]
