@@ -31,8 +31,10 @@ The main theorem says that for `r ≤ 1` the theta sum depends, up to an error, 
 |i - Θ_{r/3}(b)| ≤ C · l ^ δ · Θ_r(b)      for every idele b with |b| = l.
 ```
 
-The estimate serves to continue Tate's integral of a Hecke character against a tent analytically
-to `s = 1` without Poisson summation.
+The estimate controls the error term in the argument continuing Tate's integral of a Hecke
+character against a tent to a neighbourhood of `s = 1` without Poisson summation. The integral is
+analytic at `s = 1` only when the character cancels the main term, which depends only on the
+module; for the trivial character it can have a pole there.
 
 The `γ ∈ K` with `d (γ b_f - 1) ∈ Ô_K` form a coset of the fractional ideal `𝔞` of `(d b_f)⁻¹`,
 nonempty by strong approximation, so the points `b_∞ σ(γ)` with `tent_{d,r}(γ b) ≠ 0` lie in a

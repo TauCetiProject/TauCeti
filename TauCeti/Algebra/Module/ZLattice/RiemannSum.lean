@@ -93,11 +93,8 @@ theorem mul_ncard_cthickening_ball_le_tsum (L : AddSubgroup E) [DiscreteTopology
   rcases le_or_gt s 0 with hs | hs
   · simp [ball_eq_empty.2 hs, hnonneg]
   have hsub : cthickening h (ball y s) ⊆ closedBall y (h + s) := by
-    calc cthickening h (ball y s) ⊆ cthickening h (cthickening s {y}) := by
-          rw [cthickening_singleton y hs.le]
-          exact cthickening_subset_of_subset h ball_subset_closedBall
-      _ ⊆ cthickening (h + s) {y} := cthickening_cthickening_subset hh hs.le _
-      _ = closedBall y (h + s) := cthickening_singleton y (by linarith)
+    rw [← thickening_singleton s y, ← cthickening_singleton y (add_nonneg hh hs.le)]
+    exact cthickening_thickening_subset hh s {y}
   set S := {ℓ : L | t + (ℓ : E) ∈ cthickening h (ball y s)}
   have hS : S.Finite :=
     (L.finite_setOf_add_mem isBounded_closedBall t).subset fun ℓ hℓ ↦ hsub hℓ
