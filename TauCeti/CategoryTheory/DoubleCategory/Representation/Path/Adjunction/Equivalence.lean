@@ -128,7 +128,7 @@ theorem map_adjunctionReductionUnitIso_hom
   dsimp only [adjunctionReductionUnitIso]
   rw [← PrelaxFunctor.mapFunctor_map, Functor.fullyFaithfulCancelRight_hom_app,
     Functor.map_preimage]
-  -- The unitors and associator of ordinary functors have identity components.
+  -- Normalize the composite natural isomorphism before simplifying its identity components.
   change 𝟙 _ ≫ (R.adjunctionReductionCounitIso a b).inv.app
     (R.repPseudofunctor.mapAdj.map f) ≫ 𝟙 _ = _
   simp
@@ -142,7 +142,7 @@ theorem map_adjunctionReductionUnitIso_inv
   dsimp only [adjunctionReductionUnitIso]
   rw [← PrelaxFunctor.mapFunctor_map, Functor.fullyFaithfulCancelRight_inv_app,
     Functor.map_preimage]
-  -- The unitors and associator of ordinary functors have identity components.
+  -- Normalize the composite natural isomorphism before simplifying its identity components.
   change (𝟙 _ ≫ (R.adjunctionReductionCounitIso a b).hom.app
     (R.repPseudofunctor.mapAdj.map f)) ≫ 𝟙 _ = _
   simp
@@ -154,14 +154,10 @@ theorem adjunctionReductionUnitIso_hom_app_τl
     ((R.adjunctionReductionUnitIso a b).hom.app f).τl = (R.repIso f.l.edge).hom := by
   apply (R.repPseudofunctor.mapFunctor ⟨a⟩ ⟨b⟩).map_injective
   have h := congrArg Adj.Hom₂.τl (R.map_adjunctionReductionUnitIso_hom a b f)
-  simp only [Pseudofunctor.mapAdj_map₂_τl] at h
-  erw [R.adjunctionReductionCounitIso_inv_app_τl] at h
-  apply InducedCategory.hom_ext
-  refine (congrArg InducedCategory.Hom.hom h).trans ?_
-  erw [PrelaxFunctor.mapFunctor_map, repPseudofunctor_map₂_hom]
-  -- Singleton inclusion has a singleton path as its underlying edge.
-  erw [repIso_cons_nil, Category.comp_id, Iso.inv_hom_id]
-  rfl
+  -- Normalize the mapAdj and induced-hom wrappers to the underlying local functor.
+  change (R.repPseudofunctor.mapFunctor ⟨a⟩ ⟨b⟩).map
+    ((R.adjunctionReductionUnitIso a b).hom.app f).τl = 𝟙 _ at h
+  exact h.trans (congrArg Iso.hom (R.repPseudofunctor_mapIso_repIso f.l)).symm
 
 /-- On right adjoints the unit uses the inverse recursive representation comparison,
 with the direction reversed as required for a conjugate pair. -/
@@ -171,20 +167,36 @@ theorem adjunctionReductionUnitIso_hom_app_τr
     ((R.adjunctionReductionUnitIso a b).hom.app f).τr = (R.repIso f.r.edge).inv := by
   apply (R.repPseudofunctor.mapFunctor ⟨b⟩ ⟨a⟩).map_injective
   have h := congrArg Adj.Hom₂.τr (R.map_adjunctionReductionUnitIso_hom a b f)
-  simp only [Pseudofunctor.mapAdj_map₂_τr] at h
-  erw [R.adjunctionReductionCounitIso_inv_app_τr] at h
-  apply InducedCategory.hom_ext
-  refine (congrArg InducedCategory.Hom.hom h).trans ?_
-  erw [PrelaxFunctor.mapFunctor_map, repPseudofunctor_map₂_hom]
-  -- Singleton inclusion has a singleton path as its underlying edge.
-  erw [repIso_cons_nil, Category.id_comp, Iso.inv_hom_id]
-  rfl
+  -- Normalize the mapAdj and induced-hom wrappers to the underlying local functor.
+  change (R.repPseudofunctor.mapFunctor ⟨b⟩ ⟨a⟩).map
+    ((R.adjunctionReductionUnitIso a b).hom.app f).τr = 𝟙 _ at h
+  exact h.trans (congrArg Iso.inv (R.repPseudofunctor_mapIso_repIso f.r)).symm
+
+/-- On left adjoints the inverse unit uses the inverse representation comparison. -/
+@[simp]
+theorem adjunctionReductionUnitIso_inv_app_τl
+    (f : (Adj.mk (⟨a⟩ : D.HorizontalBicategory)) ⟶ Adj.mk ⟨b⟩) :
+    ((R.adjunctionReductionUnitIso a b).inv.app f).τl = (R.repIso f.l.edge).inv := by
+  apply (cancel_mono (R.repIso f.l.edge).hom).1
+  have h := congrArg Adj.Hom₂.τl ((R.adjunctionReductionUnitIso a b).inv_hom_id_app f)
+  simp only [Adj.comp_τl, Adj.id_τl, adjunctionReductionUnitIso_hom_app_τl] at h
+  exact h.trans (R.repIso f.l.edge).inv_hom_id.symm
+
+/-- On right adjoints the inverse unit uses the forward representation comparison. -/
+@[simp]
+theorem adjunctionReductionUnitIso_inv_app_τr
+    (f : (Adj.mk (⟨a⟩ : D.HorizontalBicategory)) ⟶ Adj.mk ⟨b⟩) :
+    ((R.adjunctionReductionUnitIso a b).inv.app f).τr = (R.repIso f.r.edge).hom := by
+  apply (cancel_epi (R.repIso f.r.edge).inv).1
+  have h := congrArg Adj.Hom₂.τr ((R.adjunctionReductionUnitIso a b).inv_hom_id_app f)
+  simp only [Adj.comp_τr, Adj.id_τr, adjunctionReductionUnitIso_hom_app_τr] at h
+  exact h.trans (R.repIso f.r.edge).inv_hom_id.symm
 
 /-- Specified path adjunctions and specified generator adjunctions have equivalent
 categories of conjugate pairs. The forward functor is recursive reduction and the
 inverse is singleton inclusion, with the full specified adjunction data retained.
 The body is exposed so its two functors compute in the types of the unit and counit. -/
-@[expose]
+@[expose, simps functor inverse unitIso counitIso]
 def adjunctionHomEquivalence :
     ((Adj.mk (⟨a⟩ : D.HorizontalBicategory)) ⟶ Adj.mk ⟨b⟩) ≌
       ((Adj.mk (⟨a⟩ : R.GeneratorBicategory)) ⟶ Adj.mk ⟨b⟩) where
@@ -196,24 +208,6 @@ def adjunctionHomEquivalence :
     simp only [PrelaxFunctor.mapFunctor_map]
     rw [R.map_adjunctionReductionUnitIso_hom]
     exact (R.adjunctionReductionCounitIso a b).inv_hom_id_app _
-
-@[simp]
-theorem adjunctionHomEquivalence_functor :
-    (R.adjunctionHomEquivalence a b).functor =
-      R.repPseudofunctor.mapAdj.mapFunctor (Adj.mk ⟨a⟩) (Adj.mk ⟨b⟩) := (rfl)
-
-@[simp]
-theorem adjunctionHomEquivalence_inverse :
-    (R.adjunctionHomEquivalence a b).inverse =
-      R.singletonPseudofunctor.mapAdj.mapFunctor (Adj.mk ⟨a⟩) (Adj.mk ⟨b⟩) := (rfl)
-
-@[simp]
-theorem adjunctionHomEquivalence_unitIso :
-    (R.adjunctionHomEquivalence a b).unitIso = R.adjunctionReductionUnitIso a b := (rfl)
-
-@[simp]
-theorem adjunctionHomEquivalence_counitIso :
-    (R.adjunctionHomEquivalence a b).counitIso = R.adjunctionReductionCounitIso a b := (rfl)
 
 /-- Recursive reduction of specified adjunctions is a local equivalence. -/
 instance adjunctionReductionIsEquivalence :
