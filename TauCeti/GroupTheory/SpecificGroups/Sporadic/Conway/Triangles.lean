@@ -243,45 +243,30 @@ private theorem leechOddVector_zero_one (c : Fin 24 → ZMod 2) (j : Fin 24) :
     have hδ₁' := Int.units_natAbs δ₁
     exact Or.inr (Or.inr ⟨hj0, hj1, by omega, by omega⟩)
 
-/-- A set of more than three coordinates has two distinct elements other than `0` and `1`. -/
-private theorem exists_mem_ne_zero_ne_one {S : Finset (Fin 24)} (hS : 3 < S.card) :
-    ∃ p ∈ S, ∃ q ∈ S, p ≠ 0 ∧ p ≠ 1 ∧ q ≠ 0 ∧ q ≠ 1 ∧ p ≠ q := by
-  have hcard : 1 < ((S.erase 0).erase 1).card := by
-    have h1 := Finset.pred_card_le_card_erase (s := S) (a := 0)
-    have h2 := Finset.pred_card_le_card_erase (s := S.erase 0) (a := 1)
-    omega
-  obtain ⟨p, hp, q, hq, hpq⟩ := Finset.one_lt_card.mp hcard
-  simp only [Finset.mem_erase] at hp hq
-  exact ⟨p, hp.2.2, q, hq.2.2, hp.2.1, hp.1, hq.2.1, hq.1, hpq⟩
-
 /-- An octad has two distinct points other than `0` and `1`. -/
 private theorem exists_ne_zero_of_hammingNorm_eq_eight {c : Fin 24 → ZMod 2}
     (hc8 : hammingNorm c = 8) :
     ∃ p q : Fin 24, p ≠ 0 ∧ p ≠ 1 ∧ q ≠ 0 ∧ q ≠ 1 ∧ p ≠ q ∧ c p ≠ 0 ∧ c q ≠ 0 := by
-  rw [hammingNorm] at hc8
-  obtain ⟨p, hp, q, hq, h⟩ := exists_mem_ne_zero_ne_one
-    (S := Finset.univ.filter fun i ↦ c i ≠ 0) (by omega)
-  exact ⟨p, q, h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2, (Finset.mem_filter.mp hp).2,
-    (Finset.mem_filter.mp hq).2⟩
+  obtain ⟨p, hp, q, hq, h⟩ := exists_ne_apply_ne_zero_of_card_add_one_lt_hammingNorm (x := c)
+    (t := {0, 1}) (by rw [hc8]; decide)
+  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hp hq
+  exact ⟨p, q, hp.1, hp.2, hq.1, hq.2, h⟩
 
 /-- The complement of an octad has two distinct points other than `0` and `1`. -/
 private theorem exists_eq_zero_of_hammingNorm_eq_eight {c : Fin 24 → ZMod 2}
     (hc8 : hammingNorm c = 8) :
     ∃ p q : Fin 24, p ≠ 0 ∧ p ≠ 1 ∧ q ≠ 0 ∧ q ≠ 1 ∧ p ≠ q ∧ c p = 0 ∧ c q = 0 := by
-  rw [hammingNorm] at hc8
-  have hcard := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Fin 24)))
-    fun i ↦ c i ≠ 0
-  rw [Finset.card_univ, Fintype.card_fin] at hcard
-  obtain ⟨p, hp, q, hq, h⟩ := exists_mem_ne_zero_ne_one
-    (S := Finset.univ.filter fun i ↦ ¬c i ≠ 0) (by omega)
-  exact ⟨p, q, h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2,
-    not_not.mp (Finset.mem_filter.mp hp).2, not_not.mp (Finset.mem_filter.mp hq).2⟩
+  obtain ⟨p, hp, q, hq, h⟩ :=
+    exists_ne_apply_eq_zero_of_card_add_one_add_hammingNorm_lt_card (x := c) (t := {0, 1})
+      (by rw [hc8]; decide)
+  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hp hq
+  exact ⟨p, q, hp.1, hp.2, hq.1, hq.2, h⟩
 
 /-- There is a coordinate other than `0`, `1` and a given one. -/
 private theorem exists_ne_zero_ne_one_ne (j : Fin 24) : ∃ r : Fin 24, r ≠ 0 ∧ r ≠ 1 ∧ r ≠ j := by
-  by_cases h : j = 2
-  · exact ⟨3, by decide, by decide, by rw [h]; decide⟩
-  · exact ⟨2, by decide, by decide, Ne.symm h⟩
+  obtain ⟨r, -, hr⟩ := Finset.exists_mem_notMem_of_card_lt_card (s := {0, 1, j})
+    (t := Finset.univ) (Finset.card_le_three.trans_lt (by simp))
+  exact ⟨r, by simpa [not_or] using hr⟩
 
 /-! ### Inner product `2` -/
 
