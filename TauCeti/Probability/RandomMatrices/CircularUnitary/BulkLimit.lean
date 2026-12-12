@@ -150,24 +150,18 @@ theorem tendsto_det_two_pi_div_mul_cueKernel {ι : Type*} [Fintype ι] [Decidabl
     Tendsto (fun n : ℕ ↦ (Matrix.of fun i j ↦ (2 * Real.pi / n : ℂ) *
         cueKernel n (2 * Real.pi * x i / n) (2 * Real.pi * x j / n)).det)
       atTop (𝓝 (Matrix.of fun i j ↦ (sineKernel (x i) (x j) : ℂ)).det) := by
-  -- the phases `e^{iπ(xᵢ - xⱼ)} = e^{iπxᵢ} e^{-iπxⱼ}` cancel in the determinant
+  -- the phase `e^{iπ(y - z)} = e^{iπy} (e^{iπz})⁻¹` is a gauge factor
   have hdet : (Matrix.of fun i j ↦ (sineKernel (x i) (x j) : ℂ)).det =
       (Matrix.of fun i j ↦ exp ((Real.pi * (x i - x j) : ℝ) * I) * sineKernel (x i) (x j)).det := by
-    have hM : (Matrix.of fun i j ↦ exp ((Real.pi * (x i - x j) : ℝ) * I) *
-        (sineKernel (x i) (x j) : ℂ)) = Matrix.of fun i j ↦ exp ((Real.pi * x i : ℝ) * I) *
-          (exp (-((Real.pi * x j : ℝ) * I)) * sineKernel (x i) (x j)) := by
-      ext i j
-      rw [Matrix.of_apply, Matrix.of_apply, ← mul_assoc, ← exp_add]
-      congr 2
-      push_cast
-      ring
-    have h1 := Matrix.det_mul_column (fun i ↦ exp ((Real.pi * x i : ℝ) * I))
-      (Matrix.of fun i j ↦ exp (-((Real.pi * x j : ℝ) * I)) * (sineKernel (x i) (x j) : ℂ))
-    have h2 := Matrix.det_mul_row (fun j ↦ exp (-((Real.pi * x j : ℝ) * I)))
-      (Matrix.of fun i j ↦ (sineKernel (x i) (x j) : ℂ))
-    simp only [Matrix.of_apply] at h1 h2
-    rw [hM, h1, h2, ← mul_assoc, ← prod_mul_distrib]
-    simp only [← exp_add, add_neg_cancel, exp_zero, prod_const_one, one_mul]
+    refine (det_submatrix_gauge (fun y z ↦ (sineKernel y z : ℂ))
+      (h := fun y ↦ exp ((Real.pi * y : ℝ) * I)) (fun _ ↦ exp_ne_zero _) x).symm.trans ?_
+    congr 1
+    ext i j
+    simp only [Matrix.submatrix_apply, Matrix.of_apply]
+    rw [← exp_neg, mul_right_comm, ← exp_add]
+    congr 2
+    push_cast
+    ring
   rw [hdet]
   refine (continuous_id.matrix_det.tendsto _).comp
     (tendsto_pi_nhds.2 fun i ↦ tendsto_pi_nhds.2 fun j ↦ ?_)
