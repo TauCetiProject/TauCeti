@@ -57,7 +57,7 @@ theorem isUnit_restrictedEval₂_of_norm_inv_mul_sub_lt_one
   have hz := norm_restrictedEval₂_normalized_sub_lt_one φ b hφ hb hf
   have h := NormedRing.isUnit_add_of_norm_inv_mul_lt_one (Units.map φ.toMonoidHom u)
     (D := restrictedEval₂ φ b hφ hb f - φ (u : R)) (by
-      change ‖φ ((u⁻¹ : Rˣ) : R) * (restrictedEval₂ φ b hφ hb f - φ (u : R))‖ < 1
+      simp only [Units.coe_map_inv, toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
       rw [← neg_sub (φ (u : R)) (restrictedEval₂ φ b hφ hb f), mul_neg, norm_neg]
       exact hz)
   simpa using h
@@ -70,9 +70,13 @@ theorem hasSum_inverse_restrictedEval₂_of_norm_inv_mul_sub_lt_one
     HasSum (fun n : ℕ ↦
       (φ ((u⁻¹ : Rˣ) : R) * (φ (u : R) - restrictedEval₂ φ b hφ hb f)) ^ n *
         φ ((u⁻¹ : Rˣ) : R))
-      (Ring.inverse (restrictedEval₂ φ b hφ hb f)) :=
-  (Units.map φ.toMonoidHom u).hasSum_ringInverse_of_norm_inv_mul_sub_lt_one
-    (norm_restrictedEval₂_normalized_sub_lt_one φ b hφ hb hf)
+      (Ring.inverse (restrictedEval₂ φ b hφ hb f)) := by
+  simpa only [Units.coe_map_inv, Units.coe_map, toMonoidHom_eq_coe, MonoidHom.coe_ofClass] using
+    (Units.map φ.toMonoidHom u).hasSum_ringInverse_of_norm_inv_mul_sub_lt_one
+      (f := restrictedEval₂ φ b hφ hb f)
+      (by simpa only [Units.coe_map_inv, Units.coe_map, toMonoidHom_eq_coe,
+          MonoidHom.coe_ofClass] using
+        norm_restrictedEval₂_normalized_sub_lt_one φ b hφ hb hf)
 
 variable (hu : IsNormMulUnit (u : R))
   (hf : ‖f - ⟨C (u : R), isRestricted_C c _⟩‖ < ‖(u : R)‖)
