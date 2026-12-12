@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 public import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 public import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
 public import TauCeti.AlgebraicGeometry.WeilDivisor.LinearSystem.Basic
+public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Germ
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Picard
 public import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.AlgebraicGeometry.Modules.Sections
@@ -83,50 +84,13 @@ section Step
 
 variable {D : SchemeWeilDivisor X} {y : CodimensionOnePoint X}
 
-/-- If `g` has order `D(y) + 1` at `y`, then `g` times a global section of `𝒪_X(D + y)` is regular
-at `y`. -/
-private lemma exists_algebraMap_eq_mul {g : X.functionField} (hg0 : g ≠ 0)
+/-- The global-section form of `exists_algebraMap_eq_mul` for a nonzero rational function `g`. -/
+private lemma exists_algebraMap_eq_mul_top {g : X.functionField} (hg0 : g ≠ 0)
     (hg : X.ord g y = WeilDivisor.coeff D y + 1) {s : Γ(Scheme.rationalFunctions X, ⊤)}
     (hs : s ∈ sections (D + WeilDivisor.ofPoint y) ⊤) :
     ∃ r : X.presheaf.stalk (y : X), algebraMap _ X.functionField r =
-      g * Scheme.rationalFunctionsEquiv ⊤ s := by
-  refine Scheme.exists_algebraMap_stalk_eq_of_ord_nonneg ?_
-  rcases eq_or_ne (Scheme.rationalFunctionsEquiv ⊤ s) 0 with hf | hf
-  · simp [hf]
-  · have h := (mem_sections.mp hs y trivial).resolve_left hf
-    rw [Scheme.ord_mul hg0 hf, hg]
-    simp only [WeilDivisor.coeff_add, WeilDivisor.coeff_ofPoint_self] at h
-    omega
-
-/-- A global section `s` of `𝒪_X(D + y)` is a section of `𝒪_X(D)` exactly when the regular
-function `g s` at `y` vanishes at `y`, where `g` has order `D(y) + 1` at `y`. -/
-private lemma mem_sections_iff_mem_maximalIdeal {g : X.functionField} (hg0 : g ≠ 0)
-    (hg : X.ord g y = WeilDivisor.coeff D y + 1) {s : Γ(Scheme.rationalFunctions X, ⊤)}
-    (hs : s ∈ sections (D + WeilDivisor.ofPoint y) ⊤) {r : X.presheaf.stalk (y : X)}
-    (hr : algebraMap _ X.functionField r = g * Scheme.rationalFunctionsEquiv ⊤ s) :
-    s ∈ sections D ⊤ ↔ r ∈ IsLocalRing.maximalIdeal (X.presheaf.stalk (y : X)) := by
-  rw [mem_sections_iff, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
-  rcases eq_or_ne (Scheme.rationalFunctionsEquiv ⊤ s) 0 with hf | hf
-  · have : r = 0 :=
-      IsFractionRing.injective _ X.functionField (by rw [hr, hf, mul_zero, map_zero])
-    simp [hf, this]
-  have hr0 : algebraMap _ X.functionField r ≠ 0 := by
-    rw [hr]
-    exact mul_ne_zero hg0 hf
-  -- In a discrete valuation ring the units are the elements of order zero.
-  have hunit : IsUnit r ↔ X.ord (algebraMap _ X.functionField r) y = 0 := by
-    rw [Scheme.ord_eq_iff y.property hr0, ofAdd_zero]
-    exact Ring.isUnit_iff_ordFrac_one_of_isDiscreteValuationRing
-  rw [hunit, hr, Scheme.ord_mul hg0 hf, hg]
-  have hy := (mem_sections.mp hs y trivial).resolve_left hf
-  simp only [WeilDivisor.coeff_add, WeilDivisor.coeff_ofPoint_self] at hy
-  simp only [hf, false_or]
-  refine ⟨fun h ↦ by have := h y trivial; omega, fun h z _ ↦ ?_⟩
-  by_cases hz : z = y
-  · subst hz
-    omega
-  · simpa [WeilDivisor.coeff_ofPoint_of_ne hz] using
-      (mem_sections.mp hs z trivial).resolve_left hf
+      g * Scheme.rationalFunctionsEquiv ⊤ s :=
+  exists_algebraMap_eq_mul (g := .mk0 g hg0) (by rwa [Units.val_mk0]) trivial hs
 
 variable (D y) in
 /-- The residue at `y` of `g s`, for a global section `s` of `𝒪_X(D + y)` and a rational function
@@ -136,21 +100,23 @@ def residueMap {g : X.functionField} (hg0 : g ≠ 0)
     letI := (X.Γevaluation y).hom.toAlgebra
     sections (D + WeilDivisor.ofPoint y) ⊤ →ₗ[Γ(X, ⊤)] X.residueField y :=
   letI := (X.Γevaluation y).hom.toAlgebra
-  { toFun s := X.residue y (exists_algebraMap_eq_mul hg0 hg s.property).choose
+  { toFun s := X.residue y (exists_algebraMap_eq_mul_top hg0 hg s.property).choose
     map_add' s t := by
       rw [← map_add]
       congr 1
       refine IsFractionRing.injective _ X.functionField ?_
-      rw [map_add, (exists_algebraMap_eq_mul hg0 hg s.property).choose_spec,
-        (exists_algebraMap_eq_mul hg0 hg t.property).choose_spec,
-        (exists_algebraMap_eq_mul hg0 hg (s + t).property).choose_spec, Submodule.coe_add, map_add,
-        mul_add]
+      rw [map_add, (exists_algebraMap_eq_mul_top hg0 hg s.property).choose_spec,
+        (exists_algebraMap_eq_mul_top hg0 hg t.property).choose_spec,
+        (exists_algebraMap_eq_mul_top hg0 hg (s + t).property).choose_spec,
+        Submodule.coe_add, map_add, mul_add]
     map_smul' a s := by
-      have key : (exists_algebraMap_eq_mul hg0 hg (a • s).property).choose =
-          X.presheaf.germ ⊤ y trivial a * (exists_algebraMap_eq_mul hg0 hg s.property).choose := by
+      have key : (exists_algebraMap_eq_mul_top hg0 hg (a • s).property).choose =
+          X.presheaf.germ ⊤ y trivial a *
+            (exists_algebraMap_eq_mul_top hg0 hg s.property).choose := by
         refine IsFractionRing.injective _ X.functionField ?_
-        rw [(exists_algebraMap_eq_mul hg0 hg (a • s).property).choose_spec, map_mul,
-          (exists_algebraMap_eq_mul hg0 hg s.property).choose_spec,
+        rw [(exists_algebraMap_eq_mul_top hg0 hg (a • s).property).choose_spec,
+          map_mul,
+          (exists_algebraMap_eq_mul_top hg0 hg s.property).choose_spec,
           Scheme.algebraMap_germ_eq_germToFunctionField (X := X) (U := ⊤) (x := (y : X))
             trivial a,
           Submodule.coe_smul, map_smul, Algebra.smul_def, RingHom.algebraMap_toAlgebra]
@@ -166,8 +132,10 @@ the sections of `𝒪_X(D + y)`. -/
 lemma residueMap_eq_zero_iff {g : X.functionField} (hg0 : g ≠ 0)
     (hg : X.ord g y = WeilDivisor.coeff D y + 1) (s : sections (D + WeilDivisor.ofPoint y) ⊤) :
     residueMap D y hg0 hg s = 0 ↔ (s : Γ(Scheme.rationalFunctions X, ⊤)) ∈ sections D ⊤ := by
-  rw [mem_sections_iff_mem_maximalIdeal hg0 hg s.property
-    (exists_algebraMap_eq_mul hg0 hg s.property).choose_spec]
+  have hgu : X.ord ((Units.mk0 g hg0 : X.functionFieldˣ) : X.functionField) y =
+      WeilDivisor.coeff D y + 1 := by rwa [Units.val_mk0]
+  rw [mem_sections_iff_mem_maximalIdeal hgu trivial s.property
+    (exists_algebraMap_eq_mul_top hg0 hg s.property).choose_spec]
   exact IsLocalRing.residue_eq_zero_iff _
 
 /-- The residue map takes the residue of any stalk element representing `g` times the given
@@ -179,7 +147,7 @@ lemma residueMap_eq_residue {g : X.functionField} (hg0 : g ≠ 0)
     residueMap D y hg0 hg s = X.residue y r := by
   rw [residueMap]
   exact congrArg (X.residue y) (IsFractionRing.injective _ X.functionField
-    ((exists_algebraMap_eq_mul hg0 hg s.property).choose_spec.trans hr.symm))
+    ((exists_algebraMap_eq_mul_top hg0 hg s.property).choose_spec.trans hr.symm))
 
 /-- **Adding a point to a divisor preserves finite generation of global sections.** If the global
 sections of `𝒪_X(D)` are finitely generated over a Noetherian ring `Γ(X, ⊤)`, and the residue
