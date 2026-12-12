@@ -105,7 +105,8 @@ def gamma (d : ℕ) : M →ₚₗ[R] homogeneousSubmodule (R := R) (M := M) d wh
   isCompat' φ := funext fun x ↦ gammaFun_rTensor d φ x
 
 /-- The universal law is the degree projection of a coefficient of the divided-power exponential. -/
-theorem gamma_toFun_eq_lTensor_coeff_exp (d : ℕ) (S : Type*) [CommSemiring S] [Algebra R S]
+theorem _root_.TauCeti.DividedPowerAlgebra.gamma_toFun_eq_lTensor_coeff_exp
+    (d : ℕ) (S : Type*) [CommSemiring S] [Algebra R S]
     (x : S ⊗[R] M) :
     (gamma R M d).toFun S x =
       (TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := M)) d).lTensor S
@@ -116,7 +117,8 @@ theorem gamma_toFun_eq_lTensor_coeff_exp (d : ℕ) (S : Type*) [CommSemiring S] 
 
 /-- After scalar extension, including the degree-`d` value of the universal law into the
 divided-power algebra gives the `X ^ d` coefficient of the divided-power exponential. -/
-theorem coeff_exp_eq_baseChange_subtype_gamma (d : ℕ) {S : Type*} [CommSemiring S] [Algebra R S]
+theorem _root_.TauCeti.DividedPowerAlgebra.coeff_exp_eq_baseChange_subtype_gamma
+    (d : ℕ) {S : Type*} [CommSemiring S] [Algebra R S]
     (x : S ⊗[R] M) :
     coeff d (exp x) =
       (homogeneousSubmodule (R := R) (M := M) d).subtype.baseChange S
@@ -129,7 +131,8 @@ theorem coeff_exp_eq_baseChange_subtype_gamma (d : ℕ) {S : Type*} [CommSemirin
     apply (baseChangeEquiv R M S).injective
     rw [← baseChangeEquiv_symm_dp, AlgEquiv.apply_symm_apply,
       ← coe_baseChangeHomogeneousEquiv_apply, LinearEquiv.apply_symm_apply]
-  rw [gamma_toFun_eq_lTensor_coeff_exp, hy, ← LinearMap.baseChange_eq_lTensor]
+  rw [TauCeti.DividedPowerAlgebra.gamma_toFun_eq_lTensor_coeff_exp, hy,
+    ← LinearMap.baseChange_eq_lTensor]
   rw [← LinearMap.comp_apply ((TauCeti.homogeneousProj G d).baseChange S)
       ((G d).subtype.baseChange S), ← LinearMap.baseChange_comp,
     TauCeti.homogeneousProj_comp_subtype, LinearMap.baseChange_id, LinearMap.id_apply]
@@ -137,7 +140,8 @@ theorem coeff_exp_eq_baseChange_subtype_gamma (d : ℕ) {S : Type*} [CommSemirin
 /-- The universal law `γ_d` is homogeneous of degree `d`. -/
 theorem isHomogeneousOfDegree_gamma (d : ℕ) : (gamma R M d).IsHomogeneousOfDegree d :=
   PolynomialLaw.isHomogeneousOfDegree_iff.mpr fun S _ _ s x ↦ by
-    simp only [PolynomialLaw.toFun'_eq_toFun, gamma_toFun_eq_lTensor_coeff_exp]
+    simp only [PolynomialLaw.toFun'_eq_toFun,
+      TauCeti.DividedPowerAlgebra.gamma_toFun_eq_lTensor_coeff_exp]
     rw [exp_smul, coeff_rescale (R := S ⊗[R] DividedPowerAlgebra R M),
       LinearMap.smul_lTensor]
     congr 1
@@ -152,7 +156,7 @@ theorem gamma_toFun_sum_tmul (d : ℕ) {S : Type*} [CommSemiring S] [Algebra R S
       ∑ l ∈ t.finsuppAntidiag d, (∏ j ∈ t, s j ^ l j) ⊗ₜ[R]
         DirectSum.decompose (homogeneousSubmodule (R := R) (M := M))
           (∏ j ∈ t, dp R (l j) (m j)) d := by
-  rw [gamma_toFun_eq_lTensor_coeff_exp, exp_sum_tmul,
+  rw [TauCeti.DividedPowerAlgebra.gamma_toFun_eq_lTensor_coeff_exp, exp_sum_tmul,
     coeff_prod (R := S ⊗[R] DividedPowerAlgebra R M),
     map_sum]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
@@ -164,8 +168,8 @@ theorem gamma_toFun_sum_tmul (d : ℕ) {S : Type*} [CommSemiring S] [Algebra R S
 theorem gamma_toFun_tmul (d : ℕ) {S : Type*} [CommSemiring S] [Algebra R S] (s : S) (m : M) :
     (gamma R M d).toFun S (s ⊗ₜ[R] m) =
       (s ^ d) ⊗ₜ[R] ⟨dp R d m, dp_mem_homogeneousSubmodule d m⟩ := by
-  rw [gamma_toFun_eq_lTensor_coeff_exp, coeff_exp_tmul, LinearMap.lTensor_tmul,
-    TauCeti.homogeneousProj_apply, decompose_dp, DirectSum.of_eq_same]
+  rw [TauCeti.DividedPowerAlgebra.gamma_toFun_eq_lTensor_coeff_exp, coeff_exp_tmul,
+    LinearMap.lTensor_tmul, TauCeti.homogeneousProj_apply, decompose_dp, DirectSum.of_eq_same]
 
 /-- For an `R`-algebra `A`, the value of `γ_d` at the unit of `S ⊗[R] A` is `1 ⊗ dp R d 1`. -/
 @[simp]

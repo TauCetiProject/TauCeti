@@ -177,8 +177,8 @@ theorem coe_decompose_map {S N : Type*} [CommSemiring S] [Algebra R S] [AddCommM
 
 open TauCeti in
 /-- Projection onto degree `d` commutes with the map induced by a linear map on the generators. -/
-theorem homogeneousProj_comp_map {N : Type*} [AddCommMonoid N] [Module R N]
-    (d : ℕ) (f : M →ₗ[R] N) :
+theorem _root_.TauCeti.DividedPowerAlgebra.homogeneousProj_comp_map
+    {N : Type*} [AddCommMonoid N] [Module R N] (d : ℕ) (f : M →ₗ[R] N) :
     homogeneousProj (homogeneousSubmodule (R := R) (M := N)) d ∘ₗ (map R f).toLinearMap =
       mapHomogeneousSubmodule f d ∘ₗ
         homogeneousProj (homogeneousSubmodule (R := R) (M := M)) d := by

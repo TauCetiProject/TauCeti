@@ -12,6 +12,7 @@ import Mathlib.Algebra.Algebra.Operations
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Algebra.Bialgebra.NatAntidiagonal
 import TauCeti.Algebra.TensorProduct.BaseChange
+import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.DividedPowerAlgebra.Exp
 import TauCeti.RingTheory.GradedAlgebra.TensorProduct
@@ -46,7 +47,9 @@ noncomputable section
 
 open TensorProduct Finset
 
-namespace DividedPowerAlgebra
+namespace TauCeti.DividedPowerAlgebra
+
+open _root_.DividedPowerAlgebra
 
 variable (R : Type*) [CommSemiring R] (M : Type*) [AddCommMonoid M] [Module R M]
 
@@ -283,7 +286,7 @@ section ScalarExtension
 
 -- The universal divided-power law lets us compare the two splittings on every scalar extension.
 open TauCeti PowerSeries TensorProduct.AlgebraTensorModule
-open Algebra.TensorProduct (includeLeft includeRight)
+open _root_.Algebra.TensorProduct (includeLeft includeRight)
 
 variable {S : Type*} [CommSemiring S] [Algebra R S]
 
@@ -350,24 +353,24 @@ open TauCeti
 variable {R M} {N : Type*} [AddCommMonoid N] [Module R N]
 
 /-- Splitting homogeneous divided powers commutes with a linear map on the underlying modules. -/
-theorem homogeneousCoproduct_comp_map (a b : ℕ) (f : M →ₗ[R] N) :
+theorem homogeneousCoproduct_comp_mapHomogeneousSubmodule (a b : ℕ)
+    (f : M →ₗ[R] N) :
     homogeneousCoproduct R N a b ∘ₗ mapHomogeneousSubmodule f (a + b) =
       TensorProduct.map (mapHomogeneousSubmodule f a) (mapHomogeneousSubmodule f b) ∘ₗ
         homogeneousCoproduct R M a b := by
   refine LinearMap.ext fun x ↦ ?_
   have h := AlgHom.congr_fun (coproduct_comp_map f) (x : DividedPowerAlgebra R M)
-  simp only [AlgHom.comp_apply, ← AlgHom.toLinearMap_apply (Algebra.TensorProduct.map _ _),
-    Algebra.TensorProduct.toLinearMap_map, TensorProduct.AlgebraTensorModule.map_eq] at h
+  simp only [AlgHom.comp_apply, Algebra.TensorProduct.map_apply_eq_map] at h
   simp only [LinearMap.comp_apply, homogeneousCoproduct_apply, coe_mapHomogeneousSubmodule_apply,
     h, TensorProduct.map_map, homogeneousProj_comp_map]
 
 end Naturality
 
-end DividedPowerAlgebra
+end TauCeti.DividedPowerAlgebra
 
-namespace TensorPower
+namespace TauCeti.TensorPower
 
-open DividedPowerAlgebra
+open _root_.DividedPowerAlgebra _root_.TensorPower TauCeti.DividedPowerAlgebra
 
 variable (R : Type*) [CommSemiring R] (M : Type*) [AddCommMonoid M] [Module R M]
   [Module.Free R M]
@@ -421,8 +424,8 @@ theorem symmetricTensorsCoproduct_tprod_const (a b : ℕ) (x : M) :
 
 variable {R M} in
 /-- Splitting symmetric tensors of free modules is natural in the coefficient module. -/
-theorem symmetricTensorsCoproduct_comp_map {N : Type*} [AddCommMonoid N] [Module R N]
-    [Module.Free R N] (a b : ℕ) (f : M →ₗ[R] N) :
+theorem symmetricTensorsCoproduct_comp_mapSymmetricTensors
+    {N : Type*} [AddCommMonoid N] [Module R N] [Module.Free R N] (a b : ℕ) (f : M →ₗ[R] N) :
     symmetricTensorsCoproduct R N a b ∘ₗ mapSymmetricTensors f (a + b) =
       TensorProduct.map (mapSymmetricTensors f a) (mapSymmetricTensors f b) ∘ₗ
         symmetricTensorsCoproduct R M a b := by
@@ -430,10 +433,10 @@ theorem symmetricTensorsCoproduct_comp_map {N : Type*} [AddCommMonoid N] [Module
   obtain ⟨z, rfl⟩ := (symmetricTensorEquiv R M (a + b)).surjective x
   have hz := LinearMap.congr_fun (symmetricTensorMap_comp_mapHomogeneousSubmodule (a + b) f) z
   simp only [LinearMap.comp_apply, ← symmetricTensorEquiv_apply] at hz
-  have hcop := LinearMap.congr_fun (homogeneousCoproduct_comp_map a b f) z
+  have hcop := LinearMap.congr_fun (homogeneousCoproduct_comp_mapHomogeneousSubmodule a b f) z
   simp only [LinearMap.comp_apply] at hcop
   simp only [LinearMap.comp_apply, ← hz, symmetricTensorsCoproduct_symmetricTensorEquiv, hcop,
     TensorProduct.map_map, symmetricTensorEquiv_toLinearMap,
     symmetricTensorMap_comp_mapHomogeneousSubmodule]
 
-end TensorPower
+end TauCeti.TensorPower

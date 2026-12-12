@@ -99,7 +99,8 @@ theorem diagonalLaw_toFun_sum_tmul (d : ℕ) (S : Type*) [CommSemiring S] [Algeb
 
 /-- Concatenating two diagonal tensor laws over a scalar extension gives the diagonal law
 in the sum of their degrees. -/
-theorem mulEquiv_baseChange_diagonalLaw {S : Type*} [CommSemiring S] [Algebra R S]
+theorem _root_.TauCeti.TensorPower.mulEquiv_baseChange_diagonalLaw
+    {S : Type*} [CommSemiring S] [Algebra R S]
     (a b : ℕ) (x : S ⊗[R] M) :
     (TensorPower.mulEquiv (R := R) (M := M) (n := a) (m := b)).toLinearMap.baseChange S
         ((AlgebraTensorModule.distribBaseChange R S (TensorPower R a M) (TensorPower R b M)).symm
