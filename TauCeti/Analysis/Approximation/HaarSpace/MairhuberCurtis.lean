@@ -74,8 +74,8 @@ theorem not_isHaarSpace_of_continuous_perm {T : Type*} [TopologicalSpace T] [Pre
     ext i j
     simp only [M, Matrix.of_apply, Matrix.submatrix_apply, id_eq, h, Function.comp_apply]
   have hneg : (M t₁).det = -(M t₀).det := by
-    rw [hM, Matrix.det_permute, hσ, Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one,
-      neg_one_mul]
+    rw [hM, Matrix.det_permute, hσ]
+    simp
   obtain ⟨t, ht⟩ : (0 : ℝ) ∈ range fun t ↦ (M t).det := by
     rcases le_total (M t₀).det 0 with h0 | h0
     · exact intermediate_value_univ t₀ t₁ hcont ⟨h0, by rw [hneg]; exact neg_nonneg.2 h0⟩
@@ -93,21 +93,16 @@ private def exchangeConfig (n : ℕ) (t : ℝ) : Fin (n + 2) → ℝ × ℝ :=
 private theorem exchangeConfig_injective (n : ℕ) (t : ℝ) :
     Function.Injective (exchangeConfig n t) := by
   rw [exchangeConfig, Fin.cons_injective_iff, Fin.cons_injective_iff, Fin.range_cons]
-  refine ⟨?_, ?_, fun a b hab ↦ Fin.ext ?_⟩
-  · rintro (h | ⟨k, h⟩)
-    · obtain ⟨h1, h2⟩ := Prod.mk.inj h
-      obtain rfl : t = 1 / 2 := by linarith
-      norm_num at h2
-    · obtain ⟨h1, h2⟩ := Prod.mk.inj h
-      obtain rfl : t = 1 / 2 := by linarith
-      have hk : (0 : ℝ) ≤ (k : ℕ) := Nat.cast_nonneg _
-      linarith [hk, h2]
-  · rintro ⟨k, h⟩
+  simp only [mem_insert_iff, mem_range, not_or, not_exists]
+  refine ⟨⟨fun h ↦ ?_, fun k h ↦ ?_⟩, fun k h ↦ ?_, fun a b hab ↦ Fin.ext ?_⟩
+  rotate_left 3
+  · exact_mod_cast add_left_injective (1 : ℝ) (Prod.mk.inj hab).2
+  -- in each collision the first coordinates force `t = 1 / 2`, and then the second ones differ
+  all_goals
     obtain ⟨h1, h2⟩ := Prod.mk.inj h
     obtain rfl : t = 1 / 2 := by linarith
-    have hk : (0 : ℝ) ≤ (k : ℕ) := Nat.cast_nonneg _
-    linarith [hk, h2]
-  · exact_mod_cast add_left_injective (1 : ℝ) (Prod.mk.inj hab).2
+  · norm_num at h2
+  all_goals linarith [(k : ℕ).cast_nonneg (α := ℝ)]
 
 /-- The points of `exchangeConfig n t` depend continuously on `t`. -/
 private theorem continuous_exchangeConfig (n : ℕ) (k : Fin (n + 2)) :
@@ -123,8 +118,7 @@ private theorem exchangeConfig_one (n : ℕ) :
     norm_num [exchangeConfig, Matrix.vecCons]
 
 /-- A space into which the plane `ℝ × ℝ` injects continuously carries no Haar space of dimension
-`N ≥ 2`: two points of the plane can be exchanged along disjoint paths that avoid `N - 2` further
-points. -/
+`N ≥ 2`. -/
 theorem not_isHaarSpace_of_continuous_injective_prod {g : ℝ × ℝ → K} (hg : Continuous g)
     (hinj : Function.Injective g) (V : Submodule ℝ C(K, ℝ)) {N : ℕ} (hN : 2 ≤ N) :
     ¬ IsHaarSpace V N := by
