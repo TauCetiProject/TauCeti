@@ -15,9 +15,10 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 
 Let `e` be an idempotent of a ring `B` and let `φ : A →+* eBe` be a unital ring homomorphism into
 its corner ring (`IsIdempotentElem.Corner`). Composing with the inclusion `eBe ⊆ B` gives a
-*nonunital* map `A → B` sending `1` to `e`. Such maps are the non-unital embeddings along which
-induction and restriction are defined for algebras whose units decompose into idempotents, for
-instance the concatenation maps `R(ν) ⊗ R(ν′) → R(ν + ν′)` of quiver Hecke algebras.
+*nonunital* map `A → B` sending `1` to `e`. Induction and restriction for algebras whose units
+decompose into idempotents are defined along such maps, for instance the concatenation maps
+`R(ν) ⊗ R(ν′) → R(ν + ν′)` of quiver Hecke algebras. The construction applies to an arbitrary
+homomorphism `φ`; injectivity is never used.
 
 * **Restriction** sends a `B`-module `M` to its piece `eM`, an `eBe`-module
   (`IsIdempotentElem.cornerFunctor`), regarded as an `A`-module through `φ`.
@@ -28,7 +29,7 @@ instance the concatenation maps `R(ν) ⊗ R(ν′) → R(ν + ν′)` of quiver
 Induction is left adjoint to restriction (`IsIdempotentElem.Induction.adjunction`): a
 `B`-linear map `f : Be ⊗_A N → M` corresponds to the `A`-linear map `n ↦ f(e ⊗ n)` into `eM`, and
 an `A`-linear map `g : N → eM` to `b ⊗ n ↦ b • g n`. This is Frobenius reciprocity for
-non-unital embeddings. For `e = 1` it recovers extension of scalars
+non-unital homomorphisms. For `e = 1` it recovers extension of scalars
 (`TauCeti.BalancedExtension.adjunction`), and for `φ` the identity of `eBe` it is the left adjoint
 `N ↦ Be ⊗_{eBe} N` of the corner functor.
 

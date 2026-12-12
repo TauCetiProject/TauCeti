@@ -19,13 +19,14 @@ For contents `β` of height `n` and `ν` of height `m`, the idempotent
 
 (`QuiverHeckeAlgebra.concatIdempotent`) is the image of `e(β) ⊗ e(ν)` under concatenation
 `Rₙ ⊗ Rₘ → Rₙ₊ₘ`. It lies in the fixed-content algebra `R(β + ν)`
-(`QuiverHeckeAlgebra.contentConcatIdempotent`), and concatenation restricts to a unital algebra
-map
+(`QuiverHeckeAlgebra.contentConcatIdempotent`), and concatenation restricts to a unital ring
+homomorphism
 
   `ι : R(β) ⊗ R(ν) → e(β, ν) R(β + ν) e(β, ν)`
 
-(`QuiverHeckeAlgebra.contentConcat`), a non-unital embedding of `R(β) ⊗ R(ν)` in `R(β + ν)`.
-Along it:
+(`QuiverHeckeAlgebra.contentConcat`), a non-unital homomorphism `R(β) ⊗ R(ν) → R(β + ν)`.
+Its injectivity, which makes it the non-unital embedding of Khovanov–Lauda, needs the basis
+theorem and is not proved here. Along `ι`:
 
 * **restriction** `Res_{β,ν} M = e(β, ν) M` is a functor from `R(β + ν)`-modules to
   `R(β) ⊗ R(ν)`-modules (`QuiverHeckeAlgebra.restrictionFunctor`);
@@ -36,7 +37,9 @@ Along it:
   (`QuiverHeckeAlgebra.inductionAdjunction`).
 
 Everything holds over every commutative ring and for all parameters. The tensor product
-`R(β) ⊗ R(ν)` is the ordinary tensor product of algebras over `k`.
+`R(β) ⊗ R(ν)` is the ordinary tensor product of algebras over `k`. Like the concatenation maps
+`Rₙ ⊗ Rₘ → Rₙ₊ₘ` and the content idempotents it is built from, this file assumes the colour set
+`I` is finite; infinite colour sets are not covered here.
 
 ## References
 
@@ -200,7 +203,7 @@ variable (P n m β ν)
 
 /-- **Concatenation of fixed-content quiver Hecke algebras**: the unital ring homomorphism
 `ι : R(β) ⊗ R(ν) → e(β, ν) R(β + ν) e(β, ν)`, `x ⊗ y ↦ concat (x ⊗ y)`. Composed with the
-inclusion of the corner it is the non-unital embedding `R(β) ⊗ R(ν) → R(β + ν)` with
+inclusion of the corner it is a non-unital ring homomorphism `R(β) ⊗ R(ν) → R(β + ν)` with
 `ι(1 ⊗ 1) = e(β, ν)`. -/
 def contentConcat :
     (isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
