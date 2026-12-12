@@ -43,7 +43,8 @@ def unopUnop : StrictPseudoDoubleFunctor Dᵒᵖᵒᵖ D where
   mapLoose m := m.unop.unop
   mapCell α := α.unop.unop
   mapCell_id m := by simp
-  mapCell_vcomp α β hf hg := rfl
+  mapCell_vcomp α β hf hg := by
+    simp only [TightOp.unop_vcomp]
   mapUnit a := CellIso.refl _
   mapComp m n := CellIso.refl _
   mapUnit_naturality f := by simp
@@ -90,7 +91,10 @@ def opOp : StrictPseudoDoubleFunctor D Dᵒᵖᵒᵖ where
     apply TightOp.cell_ext
     apply TightOp.cell_ext
     simp
-  mapCell_vcomp α β hf hg := rfl
+  mapCell_vcomp α β hf hg := by
+    apply TightOp.cell_ext
+    apply TightOp.cell_ext
+    simp only [TightOp.unop_vcomp]
   mapUnit a := CellIso.refl _
   mapComp m n := CellIso.refl _
   mapUnit_naturality f := by
@@ -182,7 +186,9 @@ def unlopUnlop : StrictPseudoDoubleFunctor (LooseOp (LooseOp D)) D where
   mapCell_id m := by
     normalize_dual_cell
     simp
-  mapCell_vcomp α β hf hg := rfl
+  mapCell_vcomp α β hf hg := by
+    normalize_dual_cell
+    simp only [LooseOp.unlop_vcomp]
   mapUnit a := CellIso.refl _
   mapComp m n := CellIso.refl _
   mapUnit_naturality f := by
@@ -236,7 +242,12 @@ def lopLop : StrictPseudoDoubleFunctor D (LooseOp (LooseOp D)) where
   mapCell_id m := by
     normalize_dual_cell
     simp
-  mapCell_vcomp α β hf hg := rfl
+  mapCell_vcomp α β hf hg := by
+    apply LooseOp.cell_ext
+    apply LooseOp.cell_ext
+    simp only [LooseOp.unlop_vcomp]
+    -- Both sides now compose cells in D; normalize the composite tight-functor boundaries.
+    normalize_dual_cell
   mapUnit a := CellIso.refl _
   mapComp m n := CellIso.refl _
   mapUnit_naturality f := by
@@ -311,7 +322,12 @@ def tightLooseToLooseTight : StrictPseudoDoubleFunctor (LooseOp D)ᵒᵖ (LooseO
   mapCell_id m := by
     normalize_dual_cell
     simp
-  mapCell_vcomp α β hf hg := rfl
+  mapCell_vcomp α β hf hg := by
+    apply LooseOp.cell_ext
+    apply TightOp.cell_ext
+    simp only [LooseOp.unlop_vcomp, TightOp.unop_vcomp]
+    -- Both sides now compose cells in D; normalize the composite tight-functor boundaries.
+    normalize_dual_cell
   mapUnit a := CellIso.refl _
   mapComp m n := CellIso.refl _
   mapUnit_naturality f := by
@@ -372,7 +388,12 @@ def looseTightToTightLoose : StrictPseudoDoubleFunctor (LooseOp Dᵒᵖ) (LooseO
   mapCell_id m := by
     normalize_dual_cell
     simp
-  mapCell_vcomp α β hf hg := rfl
+  mapCell_vcomp α β hf hg := by
+    apply TightOp.cell_ext
+    apply LooseOp.cell_ext
+    simp only [TightOp.unop_vcomp, LooseOp.unlop_vcomp]
+    -- Both sides now compose cells in D; normalize the composite tight-functor boundaries.
+    normalize_dual_cell
   mapUnit a := CellIso.refl _
   mapComp m n := CellIso.refl _
   mapUnit_naturality f := by
