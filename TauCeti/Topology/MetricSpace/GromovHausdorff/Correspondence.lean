@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.MetricSpace.GromovHausdorff
+public import Mathlib.Basic.Rel
+public import TauCeti.Topology.MetricSpace.GromovHausdorff.Basic
 
 /-!
 # Correspondences and the Gromov–Hausdorff distance
@@ -33,6 +34,8 @@ The surjectivity clauses of a correspondence are needed: the empty relation has 
 
 ## Main results
 
+* Correspondences are closed under composition and inversion. The distortion of a composition
+  is at most the sum of the distortions, and inversion preserves distortion.
 * `TauCeti.ghDist_le_toReal_distortion_div_two`: a correspondence of distortion `D`
   bounds the Gromov–Hausdorff distance by `D / 2`.
 * `TauCeti.isCorrespondence_and_distortion_le_ofReal_two_mul_hausdorffDist`: for isometric
@@ -77,6 +80,22 @@ theorem IsCorrespondence.mono {C D : Set (X × Y)} (hC : IsCorrespondence C) (hC
     IsCorrespondence D :=
   ⟨fun x ↦ (hC.1 x).imp fun _ h ↦ hCD h, fun y ↦ (hC.2 y).imp fun _ h ↦ hCD h⟩
 
+/-- The composite of two correspondences is a correspondence. -/
+theorem IsCorrespondence.comp {Z : Type*} {C : SetRel X Y} {D : SetRel Y Z}
+    (hC : IsCorrespondence C) (hD : IsCorrespondence D) : IsCorrespondence (C.comp D) :=
+  Relator.BiTotal.trans (r₁₂ := fun x y ↦ (x, y) ∈ C) (r₂₃ := fun y z ↦ (y, z) ∈ D)
+    (fun _ _ _ hab hbc ↦ SetRel.prodMk_mem_comp hab hbc) hC hD
+
+/-- The inverse of a correspondence is a correspondence. -/
+theorem IsCorrespondence.inv {C : SetRel X Y} (hC : IsCorrespondence C) :
+    IsCorrespondence C.inv :=
+  Relator.BiTotal.symm (fun _ _ h ↦ SetRel.mem_inv.mpr h) hC
+
+/-- A relation is a correspondence exactly when its inverse is a correspondence. -/
+@[simp]
+theorem isCorrespondence_inv {C : SetRel X Y} : IsCorrespondence C.inv ↔ IsCorrespondence C :=
+  ⟨fun h ↦ by simpa only [SetRel.inv_inv] using h.inv, IsCorrespondence.inv⟩
+
 /-- The graph of a surjection, in particular of a bijection, is a correspondence. -/
 theorem isCorrespondence_graph {f : X → Y} (hf : Function.Surjective f) :
     IsCorrespondence (Function.graph f) :=
@@ -112,6 +131,14 @@ theorem ofReal_abs_dist_sub_dist_le_distortion {C : Set (X × Y)} {u v : X × Y}
     (hv : v ∈ C) : ENNReal.ofReal |dist u.1 v.1 - dist u.2 v.2| ≤ distortion C :=
   distortion_le_iff.1 le_rfl u hu v hv
 
+/-- A finite distortion bound controls the distance discrepancy for every two related pairs. -/
+theorem abs_dist_sub_dist_lt_of_distortion_lt
+    {C : Set (X × Y)} {p q : X × Y} (hp : p ∈ C) (hq : q ∈ C)
+    {ε : ℝ} (hD : distortion C < ENNReal.ofReal ε) :
+    |dist p.1 q.1 - dist p.2 q.2| < ε :=
+  (ENNReal.ofReal_lt_ofReal_iff'.mp
+    ((ofReal_abs_dist_sub_dist_le_distortion hp hq).trans_lt hD)).1
+
 /-- For a relation of finite distortion, the discrepancy of each two pairs is at most the real
 distortion. -/
 theorem abs_dist_sub_dist_le_toReal_distortion {C : Set (X × Y)} (hC : distortion C ≠ ∞)
@@ -122,6 +149,60 @@ theorem abs_dist_sub_dist_le_toReal_distortion {C : Set (X × Y)} (hC : distorti
 /-- The distortion is monotone in the relation. -/
 theorem distortion_mono {C D : Set (X × Y)} (hCD : C ⊆ D) : distortion C ≤ distortion D :=
   distortion_le_iff.2 fun _ hu _ hv ↦ ofReal_abs_dist_sub_dist_le_distortion (hCD hu) (hCD hv)
+
+variable {Z : Type*} [PseudoMetricSpace Z] in
+/-- The distortion of a composite relation is at most the sum of the two distortions. -/
+theorem distortion_comp_le (C : SetRel X Y) (D : SetRel Y Z) :
+    distortion (C.comp D) ≤ distortion C + distortion D := by
+  apply distortion_le_iff.mpr
+  rintro p ⟨b, hpb, hbp⟩ q ⟨b', hqb, hbq⟩
+  calc
+    ENNReal.ofReal |dist p.1 q.1 - dist p.2 q.2| ≤
+        ENNReal.ofReal (|dist p.1 q.1 - dist b b'| + |dist b b' - dist p.2 q.2|) :=
+      ENNReal.ofReal_le_ofReal (abs_sub_le _ _ _)
+    _ ≤ distortion C + distortion D := by
+      rw [ENNReal.ofReal_add (abs_nonneg _) (abs_nonneg _)]
+      exact add_le_add (ofReal_abs_dist_sub_dist_le_distortion hpb hqb)
+        (ofReal_abs_dist_sub_dist_le_distortion hbp hbq)
+
+private theorem distortion_inv_le (C : SetRel X Y) : distortion C.inv ≤ distortion C := by
+  refine distortion_le_iff.mpr fun p hp q hq ↦ ?_
+  simpa only [Prod.fst_swap, Prod.snd_swap, abs_sub_comm] using
+    (ofReal_abs_dist_sub_dist_le_distortion (C := C) (u := p.swap) (v := q.swap)
+      (SetRel.mem_inv.mp hp) (SetRel.mem_inv.mp hq))
+
+/-- Inverting a relation preserves its distortion. -/
+@[simp]
+theorem distortion_inv (C : SetRel X Y) : distortion C.inv = distortion C := by
+  refine le_antisymm (distortion_inv_le C) ?_
+  simpa only [SetRel.inv_inv] using distortion_inv_le C.inv
+
+private theorem ofReal_abs_dist_sub_dist_le_distortion_add_edist
+    {C : Set (X × Y)} {x : X} {y y' : Y} {q : X × Y} (hxy' : (x, y') ∈ C) (hq : q ∈ C) :
+    ENNReal.ofReal |dist x q.1 - dist y q.2| ≤ distortion C + edist y y' := by
+  calc
+    ENNReal.ofReal |dist x q.1 - dist y q.2| ≤
+        ENNReal.ofReal (|dist x q.1 - dist y' q.2| + dist y y') := by
+      apply ENNReal.ofReal_le_ofReal
+      exact (abs_sub_le (dist x q.1) (dist y' q.2) (dist y q.2)).trans
+        (add_le_add_right (by simpa only [dist_comm y y'] using abs_dist_sub_le y' y q.2) _)
+    _ ≤ distortion C + edist y y' := by
+      rw [ENNReal.ofReal_add (abs_nonneg _) dist_nonneg, ← edist_dist]
+      exact add_le_add_left (ofReal_abs_dist_sub_dist_le_distortion hxy' hq) _
+
+/-- Inserting `(x, y)` into a relation containing `(x, y')` increases its distortion by at most
+`edist y y'`. -/
+theorem distortion_insert_le_of_mem
+    {C : Set (X × Y)}
+    (x : X) (y y' : Y) (hxy' : (x, y') ∈ C) :
+    distortion (insert (x, y) C) ≤ distortion C + edist y y' := by
+  refine distortion_le_iff.mpr fun p hp q hq ↦ ?_
+  rcases mem_insert_iff.mp hp with rfl | hp <;> rcases mem_insert_iff.mp hq with rfl | hq
+  · simp
+  · exact ofReal_abs_dist_sub_dist_le_distortion_add_edist hxy' hq
+  · rw [dist_comm p.1 x, dist_comm p.2 y]
+    exact ofReal_abs_dist_sub_dist_le_distortion_add_edist hxy' hp
+  · exact (ofReal_abs_dist_sub_dist_le_distortion hp hq).trans le_self_add
 
 /-- The distortion of any relation between bounded spaces is at most the larger diameter. -/
 theorem distortion_le_ofReal_max_diam [BoundedSpace X] [BoundedSpace Y] (C : Set (X × Y)) :
@@ -204,6 +285,17 @@ end IsometricImages
 section GromovHausdorff
 
 open GromovHausdorff
+
+/-- Two nonempty compact metric spaces admit a correspondence of distortion at most twice their
+Gromov–Hausdorff distance. -/
+theorem exists_isCorrespondence_and_distortion_le_ofReal_two_mul_ghDist
+    (B C : Type*) [MetricSpace B] [CompactSpace B] [Nonempty B]
+    [MetricSpace C] [CompactSpace C] [Nonempty C] :
+    ∃ R : Set (B × C), IsCorrespondence R ∧
+      distortion R ≤ ENNReal.ofReal (2 * ghDist B C) := by
+  obtain ⟨f, g, hf, hg, hdist⟩ := ghDist_eq_hausdorffDist B C
+  rw [hdist]
+  exact ⟨_, isCorrespondence_and_distortion_le_ofReal_two_mul_hausdorffDist hf hg⟩
 
 variable [MetricSpace X] [CompactSpace X] [Nonempty X] [MetricSpace Y] [CompactSpace Y]
   [Nonempty Y]
