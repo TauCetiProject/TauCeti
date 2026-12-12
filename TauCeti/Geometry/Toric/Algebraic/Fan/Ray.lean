@@ -113,6 +113,24 @@ theorem ofToricRay_toToricRay (rho : Phi.Ray) (sigma : Phi.cones) (h : rho.toCon
     ofToricRay Phi sigma (rho.toToricRay Phi sigma h) = rho :=
   (rfl)
 
+/-- Viewing a ray of a cone as a fan ray, and then again as a ray of that cone, recovers the
+original toric ray. -/
+@[simp]
+theorem toToricRay_ofToricRay (sigma : Phi.cones) (rho : ToricRay sigma.val) :
+    (ofToricRay Phi sigma rho).toToricRay Phi sigma (toCone_ofToricRay_le Phi sigma rho) = rho :=
+  ToricRay.toPointedCone_injective rfl
+
+/-- Viewing rays of a cone as fan rays is injective. -/
+theorem ofToricRay_injective (sigma : Phi.cones) : Function.Injective (ofToricRay Phi sigma) :=
+  fun _ _ h ↦ ToricRay.toPointedCone_injective (congrArg (fun r : Phi.Ray ↦ r.toCone.val) h)
+
+/-- Two fan rays contained in a cone are equal if they define the same ray of that cone. -/
+theorem eq_of_toToricRay_eq {rho₁ rho₂ : Phi.Ray} {sigma : Phi.cones}
+    (h₁ : rho₁.toCone ≤ sigma) (h₂ : rho₂.toCone ≤ sigma)
+    (h : rho₁.toToricRay Phi sigma h₁ = rho₂.toToricRay Phi sigma h₂) :
+    rho₁ = rho₂ := by
+  rw [← ofToricRay_toToricRay Phi rho₁ sigma h₁, ← ofToricRay_toToricRay Phi rho₂ sigma h₂, h]
+
 variable {Phi}
 
 /-- The primitive lattice generator of a fan ray: the primitive lattice vector pointing along the
