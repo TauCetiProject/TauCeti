@@ -39,13 +39,12 @@ example :
   dsimp only
   simp only [specialize_Δ, WeierstrassCurve.map_Δ]
   refine ⟨trivial, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [TrivSqZeroExt.algebraMap_eq_inlHom, PowerSeries.map,
+  · rw [TrivSqZeroExt.algebraMap_eq_inlHom, PowerSeries.map_eq_mvPowerSeries_map,
       MvPowerSeries.smul_map_inlHom_mem_range_iff (σ := Unit)]
     intro h
     simpa [smul_eq_mul] using congrArg (coeff 1) h
-  · have hproj : (TrivSqZeroExt.fstHom ℚ ℚ ℚ).toRingHom.comp (algebraMap ℚ ℚ[ε]) =
-        RingHom.id ℚ := (TrivSqZeroExt.fstHom ℚ ℚ ℚ).comp_algebraMap
-    rw [PowerSeries.map_smul_eq_smul_map, ← RingHom.comp_apply, ← PowerSeries.map_comp, hproj]
+  · refine PowerSeries.ext fun n ↦ ?_
+    simp only [PowerSeries.coeff_map, PowerSeries.coeff_smul]
     simp
   · simp [add_smul, smul_pow]
   · simp [smul_eq_mul]
