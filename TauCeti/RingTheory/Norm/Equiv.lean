@@ -102,7 +102,6 @@ theorem _root_.AlgEquiv.restrictNormal_norm {K F L : Type*} [Field K] [Field F] 
 /-- **The norm is equivariant for lifted automorphisms.** For a tower `L/F/K` with `L/K` normal
 and an automorphism `σ` of `F/K`, `σ` carries the norm `N_{L/F}(x)` to `N_{L/F}` of the image of
 `x` under the extension `σ.liftNormal L` of `σ` to `L`. -/
-@[simp]
 theorem _root_.AlgEquiv.liftNormal_norm {K F L : Type*} [Field K] [Field F] [Field L]
     [Algebra K F] [Algebra K L] [Algebra F L] [IsScalarTower K F L] [Normal K L]
     (σ : F ≃ₐ[K] F) (x : L) :

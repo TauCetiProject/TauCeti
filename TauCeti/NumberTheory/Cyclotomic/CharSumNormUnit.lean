@@ -33,10 +33,11 @@ ratios, and `O ⊗ (𝓞 L)ˣ → O ⊗ Lˣ` is injective
 This applies to `z = 1 - ζ` for a primitive `g`-th root of unity `ζ`: a conjugate of `1 - ζ` is
 `1 - ζ ^ a` with `a` prime to `g`, and `(1 - ζ ^ a) / (1 - ζ) = 1 + ζ + ⋯ + ζ ^ (a - 1)` is an
 integral unit. So the cyclotomic generators `ξ_χ(1 - ζ)` lie in the `χ`-part `E^χ` of the
-integral units, although `N_{M/L}(1 - ζ)` is not a unit when `g` is a prime power. With `F = ℚ`,
-`L` the field cut out by an even Dirichlet character `χ` of conductor `f` and `M = ℚ(μ_f)`, this
-is Rubin's statement that `ξ_{L,χ}` lies in `E_L^χ`; over the layers `F = ℚ_n` of the cyclotomic
-`ℤ_p`-extension, with `L = L_n` and `M = ℚ(μ_{f p^{n+1}})`, it gives `ξ_{n,χ} ∈ E_n^χ`.
+integral units, although `N_{M/L}(1 - ζ)` need not be a unit (it is not one when `M` is a number
+field and `g > 1` is a prime power). With `F = ℚ`, `L` the field cut out by an even Dirichlet
+character `χ` of conductor `f` and `M = ℚ(μ_f)`, this is Rubin's statement that `ξ_{L,χ}` lies in
+`E_L^χ`; over the layers `F = ℚ_n` of the cyclotomic `ℤ_p`-extension, with `L = L_n` and
+`M = ℚ(μ_{f p^{n+1}})`, it gives `ξ_{n,χ} ∈ E_n^χ`.
 
 The Galois action on `(𝓞 L)ˣ` is the action of `Gal(L/F)` on `𝓞 L` restricted to its units
 (`NumberField.RingOfIntegers.unitsMulDistribMulAction`), and the inclusion `(𝓞 L)ˣ → Lˣ` is
@@ -48,6 +49,8 @@ Galois-equivariant (`NumberField.RingOfIntegers.unitsIntertwiningMap`).
   units of the ring of integers.
 * `NumberField.RingOfIntegers.unitsIntertwiningMap`: the inclusion `(𝓞 L)ˣ → Lˣ` as a map of
   representations of `Gal(L/F)`.
+* `NumberField.RingOfIntegers.baseChange_unitsIntertwiningMap_injective`: its base change
+  `O ⊗ (𝓞 L)ˣ → O ⊗ Lˣ` is injective.
 * `TauCeti.exists_mem_charEigenspace_baseChange_unitsMap_eq_charSumNorm`: if the conjugates of
   `z` differ from `z` by integral units, then `ξ_χ(z)` is the image of an element of
   `(O ⊗ (𝓞 L)ˣ)^χ`.
@@ -117,6 +120,22 @@ theorem toLinearMap_unitsIntertwiningMap :
       (Units.map (algebraMap (𝓞 L) L : 𝓞 L →* L)).toAdditive.toIntLinearMap :=
   (rfl)
 
+/-- `unitsIntertwiningMap` sends an integral unit to its value as a unit of `L`. -/
+@[simp]
+theorem unitsIntertwiningMap_apply (x : Additive (𝓞 L)ˣ) :
+    unitsIntertwiningMap F L x =
+      Additive.ofMul (Units.map (algebraMap (𝓞 L) L : 𝓞 L →* L) x.toMul) :=
+  (rfl)
+
+/-- **The equivariant inclusion of integral units stays injective after extending coefficients.**
+For every ring `O`, the base change `O ⊗ (𝓞 L)ˣ → O ⊗ Lˣ` of `unitsIntertwiningMap` is
+injective (`NumberField.RingOfIntegers.baseChange_unitsMap_injective`). -/
+theorem baseChange_unitsIntertwiningMap_injective (O : Type*) [Ring O] :
+    Function.Injective ((unitsIntertwiningMap F L).baseChange O) := by
+  rw [← IntertwiningMap.coe_toLinearMap, IntertwiningMap.toLinearMap_baseChange,
+    toLinearMap_unitsIntertwiningMap]
+  exact baseChange_unitsMap_injective O
+
 end NumberField.RingOfIntegers
 
 namespace TauCeti
@@ -145,14 +164,13 @@ theorem exists_mem_charEigenspace_baseChange_unitsMap_eq_charSumNorm (hχ : χ �
       ← RingOfIntegers.coe_eq_algebraMap, NumberField.RingOfIntegers.coe_norm]
     -- `τ` extends to the automorphism `τ.liftNormal M` of `M`, and the norm intertwines them
     rw [AlgEquiv.liftNormal_norm, ← hu, map_mul]
-  -- the base change of the equivariant inclusion of integral units is injective
+  -- the base change of the equivariant inclusion of integral units is that of the inclusion
   have hfO : ⇑((RingOfIntegers.unitsIntertwiningMap F L).baseChange O) =
       ⇑((Units.map (algebraMap (𝓞 L) L : 𝓞 L →* L)).toAdditive.toIntLinearMap.baseChange O) := by
     rw [← IntertwiningMap.coe_toLinearMap, IntertwiningMap.toLinearMap_baseChange,
       RingOfIntegers.toLinearMap_unitsIntertwiningMap]
-  have hinj : Function.Injective ((RingOfIntegers.unitsIntertwiningMap F L).baseChange O) :=
-    hfO ▸ RingOfIntegers.baseChange_unitsMap_injective O
-  refine ⟨e, (IntertwiningMap.apply_mem_charEigenspace_iff χ hinj).1 ?_, hfO ▸ he⟩
+  refine ⟨e, (IntertwiningMap.apply_mem_charEigenspace_iff χ
+    (RingOfIntegers.baseChange_unitsIntertwiningMap_injective F L O)).1 ?_, hfO ▸ he⟩
   rw [hfO, he]
   exact charSumNorm_mem_charEigenspace χ z
 

@@ -60,8 +60,8 @@ theorem mem_range_unitsMap_of_pow_mem {x : Kˣ} {n : ℕ} (hn : n ≠ 0)
   -- so `x` is an integer `a` whose power `a ^ n` is the unit `u`, and hence a unit itself
   obtain ⟨a, hax⟩ : ∃ a : 𝓞 K, algebraMap (𝓞 K) K a = x := ⟨⟨x, h₁⟩, rfl⟩
   have ha : a ^ n = u := coe_injective <| by
-    rw [map_pow, hax, ← Units.val_pow_eq_pow_val, ← hu]
-    rfl
+    rw [map_pow, hax, ← Units.val_pow_eq_pow_val, ← hu, Units.coe_map, MonoidHom.coe_ofClass,
+      ← coe_eq_algebraMap]
   obtain ⟨w, hw⟩ := (isUnit_pow_iff hn).1 (ha ▸ u.isUnit)
   exact ⟨w, Units.ext <| by simp [hw, hax]⟩
 
