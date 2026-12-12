@@ -137,6 +137,12 @@ theorem lastStrandTensorLinearEquiv_apply (v : LastStrandModel R n) :
     lastStrandTensorLinearEquiv R n v = lastStrandTensorEquiv R n v :=
   AddEquiv.linearEquiv_apply _ _
 
+/-- The inverse bundled module equivalence evaluates by the inverse algebra equivalence. -/
+@[simp]
+theorem lastStrandTensorLinearEquiv_symm_apply (v : PolynomialCoinvariant R (Fin (n + 1))) :
+    (lastStrandTensorLinearEquiv R n).symm v = (lastStrandTensorEquiv R n).symm v :=
+  AddEquiv.linearEquiv_symm_apply _ _
+
 /-- A pure tensor of nilHecke operators acts separately on the two tensor factors. -/
 @[simp↓]
 theorem tmul_smul_lastStrandModel_tmul

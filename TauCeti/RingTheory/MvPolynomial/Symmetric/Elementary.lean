@@ -794,8 +794,9 @@ theorem esymm_option_succ (R σ : Type*) [CommSemiring R] [Fintype σ] (k : ℕ)
 
 open MvPolynomial in
 /-- The elementary-symmetric recursion after separating the last variable of `Fin (n + 1)`.
+The `castSucc` embedding retains the first `n` variables.
 This is the index transport of `esymm_option_succ` used by the last-strand tensor model. -/
-theorem esymm_fin_succ (R : Type*) [CommSemiring R] (n k : ℕ) :
+theorem esymm_fin_castSucc (R : Type*) [CommSemiring R] (n k : ℕ) :
     esymm (Fin (n + 1)) R (k + 1) =
       rename Fin.castSucc (esymm (Fin n) R (k + 1)) +
         X (Fin.last n) * rename Fin.castSucc (esymm (Fin n) R k) := by

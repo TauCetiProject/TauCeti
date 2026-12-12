@@ -176,7 +176,7 @@ private theorem aeval_lastStrandVariables_rename_castSucc_esymm (r : ℕ) :
 
 private theorem aeval_lastStrandVariables_esymm_succ_eq_zero (r : ℕ) :
     aeval (lastStrandVariables R n) (esymm (Fin (n + 1)) R (r + 1)) = 0 := by
-  rw [esymm_fin_succ, map_add, map_mul, aeval_X,
+  rw [esymm_fin_castSucc, map_add, map_mul, aeval_X,
     aeval_lastStrandVariables_rename_castSucc_esymm,
     aeval_lastStrandVariables_rename_castSucc_esymm]
   simp only [lastStrandVariables, Fin.lastCases_last,

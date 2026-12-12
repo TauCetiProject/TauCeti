@@ -539,7 +539,7 @@ theorem mk_rename_castSucc_esymm (r : ℕ) :
   induction r with
   | zero => simp
   | succ r ih =>
-    have h := congrArg (mk R (Fin (n + 1))) (esymm_fin_succ R n r)
+    have h := congrArg (mk R (Fin (n + 1))) (esymm_fin_castSucc R n r)
     simp only [mk_of_isSymmetric (esymm_isSymmetric _ _ _), constantCoeff_esymm,
       Nat.add_one_ne_zero, ite_false, map_zero, map_add, map_mul, ih] at h
     linear_combination -h
