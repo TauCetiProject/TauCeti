@@ -34,7 +34,7 @@ partial-fraction expansion of a rational function with a pole of order `m` at `a
 
 * `Polynomial.iteratedDeriv`: the iterated derivative of a polynomial function.
 * `Polynomial.iteratedDerivWithin`: the same within a set with unique derivatives.
-* `TauCeti.derivWithin_Icc_eq_eval_derivative`: a function agreeing with a polynomial on a
+* `TauCeti.derivWithin_eq_eval_derivative_of_eqOn_Icc`: a function agreeing with a polynomial on a
   nondegenerate subinterval has the polynomial derivative there, including at the endpoints.
 * `Polynomial.hasDerivAt_eval_div_eval`: the quotient rule `(P / Q)' = W(Q, P) / Q²`.
 * `Polynomial.differentiableOn_eval_div_eval`: a polynomial quotient `p / q` is differentiable on
@@ -157,13 +157,13 @@ namespace TauCeti
 
 open Polynomial Set
 
-/-- If `g` is differentiable within `[a, b]` at `y` and agrees with a polynomial `P` on a
-nondegenerate interval `[c, d] ⊆ [a, b]` containing `y`, then its derivative within `[a, b]` at
-`y` is `P' y`. -/
-theorem derivWithin_Icc_eq_eval_derivative {a b c d y : ℝ} {g : ℝ → ℝ} {P : ℝ[X]} (hcd : c < d)
-    (hsub : Icc c d ⊆ Icc a b) (hy : y ∈ Icc c d)
-    (hg : DifferentiableWithinAt ℝ g (Icc a b) y) (hgP : EqOn g (fun z => P.eval z) (Icc c d)) :
-    derivWithin g (Icc a b) y = P.derivative.eval y := by
+/-- If `g` is differentiable within `t` at `y` and agrees with a polynomial `P` on a
+nondegenerate interval `[c, d] ⊆ t` containing `y`, then its derivative within `t` at `y`
+is `P' y`. -/
+theorem derivWithin_eq_eval_derivative_of_eqOn_Icc {c d y : ℝ} {t : Set ℝ} {g : ℝ → ℝ}
+    {P : ℝ[X]} (hcd : c < d) (hsub : Icc c d ⊆ t) (hy : y ∈ Icc c d)
+    (hg : DifferentiableWithinAt ℝ g t y) (hgP : EqOn g (fun z => P.eval z) (Icc c d)) :
+    derivWithin g t y = P.derivative.eval y := by
   have hu := uniqueDiffOn_Icc hcd y hy
   rw [← derivWithin_subset hsub hu hg, derivWithin_congr hgP (hgP hy),
     P.differentiableAt.derivWithin hu, Polynomial.deriv]

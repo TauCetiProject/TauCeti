@@ -147,7 +147,7 @@ inductive EndCondition
   /-- The complete end condition `s'(a) = α`, `s'(b) = β`. -/
   | complete (α β : ℝ)
 
-/-- The end condition `e` for `s` on `[a, b]`. -/
+/-- Satisfaction of an end condition by `s`, with derivatives taken within `[a, b]`. -/
 def EndCondition.Holds (a b : ℝ) (s : ℝ → ℝ) : EndCondition → Prop
   | .natural =>
     iteratedDerivWithin 2 s (Icc a b) a = 0 ∧ iteratedDerivWithin 2 s (Icc a b) b = 0
@@ -186,7 +186,7 @@ theorem IsCubicSpline.eqOn_derivWithin (hx : StrictMono x) (hs : IsCubicSpline x
     {p : ℝ[X]} (hp : ∀ y ∈ Icc (x i.castSucc) (x i.succ), s y = p.eval y) :
     EqOn (derivWithin s (Icc (x 0) (x (Fin.last n)))) (fun y => p.derivative.eval y)
       (Icc (x i.castSucc) (x i.succ)) := fun y hy =>
-  derivWithin_Icc_eq_eval_derivative (hx i.castSucc_lt_succ)
+  derivWithin_eq_eval_derivative_of_eqOn_Icc (hx i.castSucc_lt_succ)
     (hx.monotone.Icc_castSucc_succ_subset i) hy
     ((hs.1.differentiableOn (by norm_num)) y (hx.monotone.Icc_castSucc_succ_subset i hy)) hp
 
@@ -205,7 +205,7 @@ theorem IsCubicSpline.eqOn_iteratedDerivWithin_two (hx : StrictMono x) (hs : IsC
     (hs.1.derivWithin (uniqueDiffOn_Icc hab) (m := 1) (by norm_num)).differentiableOn
       (by norm_num)
   rw [iteratedDerivWithin_succ', iteratedDerivWithin_one]
-  exact derivWithin_Icc_eq_eval_derivative (hx i.castSucc_lt_succ) hsub hy (hd y (hsub hy))
+  exact derivWithin_eq_eval_derivative_of_eqOn_Icc (hx i.castSucc_lt_succ) hsub hy (hd y (hsub hy))
     (hs.eqOn_derivWithin hx i hp)
 
 end TauCeti
