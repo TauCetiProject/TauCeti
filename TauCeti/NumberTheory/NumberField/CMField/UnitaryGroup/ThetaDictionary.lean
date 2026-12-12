@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.AppellHumbert.StarDotProduct
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.FrameLattice
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
+import TauCeti.NumberTheory.NumberField.CMField.Trace
 
 /-!
 # The theta dictionary for the standard lattice
@@ -35,11 +36,15 @@ functions for `𝔞₀ⁿ`*: the entire functions fixed by the signed translatio
   (`TauCeti.WeilData.mem_idealLattice_iff_forall_circleExp`), because `Ôⁿ` is self-dual for `ψ₀`
   and `Eⁿ` is dense in `𝔸_fⁿ`; for `δ ∈ Eˣ`, `star δ • 𝔞₀ⁿ` is the dual of `δ⁻¹ 𝔞₀ⁿ`
   (`TauCeti.WeilData.mem_star_smul_idealLattice_iff`).
+* **The semicharacter at rational vectors.** For every `γ ∈ Eⁿ`,
+  `semi(α⁻¹ γ) = ψ_f(-¼ γ* γ) = exp (-πi k)` with `k = Σ_{w,i} |Φ_w(γ_i)|²`
+  (`TauCeti.WeilData.semichar_finImage`), because `Tr_{E/ℚ}(γ* γ) = 2 k`. For `γ ∈ 𝔞₀ⁿ` the sign
+  `semi(α⁻¹ γ)` has square `1` (`TauCeti.WeilData.semichar_sq_of_forall_mem`), so `k` is an
+  integer (`TauCeti.WeilData.exists_intCast_sum_sq_apply`) and `semi(α⁻¹ γ) = (-1)^k`
+  (`TauCeti.WeilData.coe_semichar_finImage_eq_neg_one_zpow`).
 * **Signed translations.** On `𝔞₀ⁿ`, `S_{γ + γ'} = S_γ S_{γ'}`
-  (`TauCeti.WeilData.semichar_smul_twistedTranslate_add`). The signs `semi(α⁻¹ γ)`, `γ ∈ 𝔞₀ⁿ`,
-  are `±1` (`TauCeti.WeilData.semichar_sq_of_forall_mem`, and on the lattice of real images
-  `TauCeti.WeilData.semichar_thetaDatum_sq`); their value `(-1)^k` with
-  `k = Σ_{w,i} |Φ_w(γ_i)|²` is not proved here.
+  (`TauCeti.WeilData.semichar_smul_twistedTranslate_add`), and the semicharacter of the theta
+  datum takes the values `±1` (`TauCeti.WeilData.semichar_thetaDatum_sq`).
 * **Lattice.** The real images of `𝔞₀ⁿ` form a full lattice in `ℂ^{Φ × n}`, the mixed image of the
   frame lattice of the scalar matrix `α` read in real coordinates.
 * **Dimension one.** The datum is positive and its lattice is self-dual for its Riemann form
@@ -59,6 +64,13 @@ descended from https://github.com/lsernau/grh-lean). Here the statements are mad
 Weil data, real coordinates and Appell–Humbert data: the theta functions are the theta space of
 an Appell–Humbert datum, the lattice comes from the frame lattice of `α`, and the semicharacter
 is defined on the lattice directly.
+
+`TauCeti.WeilData.semichar_finImage`, `TauCeti.WeilData.exists_intCast_sum_sq_apply` and
+`TauCeti.WeilData.coe_semichar_finImage_eq_neg_one_zpow` adapt `New.semichar_finiteImage_eq_exp`
+and `New.exists_semichar_finiteImage_eq_neg_one_zpow` in
+`grh/src/Lib/Weil/Construction/ThetaDictionary.lean` of https://github.com/lsernau/grh-lean at
+revision `72fead102f` (Apache 2.0). There the value of the semicharacter at a rational vector is
+read off a canonical multiplier; here it is computed from the trace character of `E`.
 
 ## References
 
@@ -210,6 +222,64 @@ theorem mem_star_smul_idealLattice_iff {δ : E} (hδ : δ ≠ 0) {γ : n → E} 
   · exact Submodule.smul_mem_pointwise_smul _ _ _ hy
 
 end IdealLattice
+
+/-! ### The semicharacter at rational vectors -/
+
+section RationalSemichar
+
+variable {n : Type*} [Fintype n]
+
+/-- **The semicharacter at a rational vector, as a trace**: for `γ ∈ Eⁿ`,
+`semi(α⁻¹ γ) = exp (2πi Tr_{E/ℚ}(-¼ γ* γ))`, the trace character of `E` at `-¼ γ* γ`. -/
+theorem semichar_finImage_eq_numberFieldTraceChar (γ : n → E) :
+    W.semichar (W.finImage γ) = numberFieldTraceChar E (-4⁻¹ * ∑ i, star (γ i) * γ i) := by
+  have h (i : n) : W.α • W.finImage γ i = algebraMap E 𝔸ᶠ[E] (γ i) :=
+    congrFun (W.smul_finImage γ) i
+  simp only [semichar_eq_finiteAdeleAddChar, h, ← algebraMap_star_comm, ← map_mul, ← map_sum,
+    finiteAdeleAddChar_algebraMap]
+
+/-- **The semicharacter at a rational vector**: for `γ ∈ Eⁿ`, `semi(α⁻¹ γ) = exp (-πi k)` with
+`k = Σ_{w,i} |Φ_w(γ_i)|²`, the sum over the infinite places `w` of `E` and the coordinates `i`,
+where `|Φ_w(γ_i)| = w(γ_i)`. -/
+theorem semichar_finImage (γ : n → E) :
+    W.semichar (W.finImage γ) =
+      Circle.exp (-(π * ∑ p : InfinitePlace E × n, p.1 (γ p.2) ^ 2)) := by
+  have h_trace : (Algebra.trace ℚ E (∑ i, star (γ i) * γ i) : ℝ) =
+      2 * ∑ p : InfinitePlace E × n, p.1 (γ p.2) ^ 2 := by
+    rw [Fintype.sum_prod_type, Finset.sum_comm, Finset.mul_sum, map_sum, Rat.cast_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [mul_comm (star (γ i)), IsCMField.sum_sq_apply_eq_trace_mul_star_div_two (γ i)]
+    ring
+  have h_smul : (-4⁻¹ : E) * ∑ i, star (γ i) * γ i = (-4⁻¹ : ℚ) • ∑ i, star (γ i) * γ i := by
+    rw [Algebra.smul_def, map_neg, map_inv₀, map_ofNat]
+  rw [semichar_finImage_eq_numberFieldTraceChar, numberFieldTraceChar_apply,
+    Real.fourierChar_apply', h_smul, map_smul, smul_eq_mul, Rat.cast_mul, h_trace]
+  congr 1
+  push_cast
+  ring
+
+/-- **The sign of the semicharacter**: if `k = Σ_{w,i} |Φ_w(γ_i)|²` is an integer, then
+`semi(α⁻¹ γ) = (-1)^k`. By `TauCeti.WeilData.exists_intCast_sum_sq_apply` this is the case for
+every `γ ∈ 𝔞₀ⁿ`. -/
+theorem coe_semichar_finImage_eq_neg_one_zpow {γ : n → E} {k : ℤ}
+    (hk : ∑ p : InfinitePlace E × n, p.1 (γ p.2) ^ 2 = k) :
+    (W.semichar (W.finImage γ) : ℂ) = (-1) ^ k := by
+  rw [semichar_finImage, hk, Circle.coe_exp,
+    show ((-(π * k) : ℝ) : ℂ) * I = k * -(π * I) by push_cast; ring,
+    Complex.exp_intCast_mul, Complex.exp_neg, Complex.exp_pi_mul_I, inv_neg_one]
+
+/-- **`k = Σ_{w,i} |Φ_w(γ_i)|²` is an integer on `𝔞₀ⁿ`**: for `γ ∈ 𝔞₀ⁿ` the sum of the
+`w(γ_i)²` over the infinite places `w` of `E` and the coordinates `i` is an integer. -/
+theorem exists_intCast_sum_sq_apply [DecidableEq n] {γ : n → E} (hγ : γ ∈ W.idealLattice n) :
+    ∃ k : ℤ, ∑ p : InfinitePlace E × n, p.1 (γ p.2) ^ 2 = k := by
+  have h := W.semichar_sq_of_forall_mem (mem_piIntegralAdeles.1 (W.mem_idealLattice.1 hγ))
+  rw [semichar_finImage, sq, ← Circle.exp_add, Circle.exp_eq_one] at h
+  obtain ⟨m, hm⟩ := h
+  refine ⟨-m, ?_⟩
+  push_cast
+  nlinarith [Real.pi_pos]
+
+end RationalSemichar
 
 /-! ### The lattice of real images -/
 

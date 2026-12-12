@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.Basic
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.NumberTheory.NumberField.Norm
 import TauCeti.LinearAlgebra.Trace.RestrictScalars
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
@@ -21,13 +22,17 @@ complex embedding `φ` of `K` satisfies `φ(conj x) = conj (φ(x))`, so `Tr_{K/�
 sum of the squared absolute values `|φ(x)|²` over the complex embeddings of `K`, and is positive for
 `x ≠ 0`: complex conjugation is a positive involution of `K`, and `(x, y) ↦ Tr_{K/ℚ}(x · conj y)` is
 a positive definite rational form. Since `x · conj x` lies in `K⁺` and `[K : K⁺] = 2`,
-`Tr_{K/ℚ}(x · conj x) = 2 Tr_{K⁺/ℚ}(x · conj x)`. For algebraic integers `x` and `y` the traces
+`Tr_{K/ℚ}(x · conj x) = 2 Tr_{K⁺/ℚ}(x · conj x)`. Grouping the embeddings by infinite place, each
+place `w` is complex and contributes `2 w(x)²`, so `∑_w w(x)² = Tr_{K/ℚ}(x · conj x) / 2`. For
+algebraic integers `x` and `y` the traces
 `Tr_{K/ℚ}(x · conj y)` and `Tr_{K⁺/ℚ}(x · conj x)` are rational integers. The relative trace
 `Tr_{K/K⁺}` is `x ↦ x + conj x`.
 
 ## Main results
 
 * `NumberField.IsCMField.trace_mul_star_pos`: `0 < Tr_{K/ℚ}(x · conj x)` for `x ≠ 0`.
+* `NumberField.IsCMField.sum_sq_apply_eq_trace_mul_star_div_two`:
+  `∑_w w(x)² = Tr_{K/ℚ}(x · conj x) / 2` over the infinite places `w`.
 * `NumberField.IsCMField.trace_algebraMap_maximalRealSubfield`: `Tr_{K/ℚ}(y) = 2 Tr_{K⁺/ℚ}(y)`
   for `y ∈ K⁺`.
 * `NumberField.IsCMField.coe_trace_maximalRealSubfield_eq_add_complexConj`: the relative trace
@@ -68,6 +73,17 @@ theorem trace_mul_star_nonneg (x : K) : 0 ≤ Algebra.trace ℚ K (x * star x) :
   rcases eq_or_ne x 0 with rfl | hx
   · simp
   · exact (trace_mul_star_pos hx).le
+
+/-- **`Tr_{K/ℚ}(x · conj x)` over the infinite places**: `∑_w w(x)² = Tr_{K/ℚ}(x · conj x) / 2`.
+Every infinite place `w` of `K` is complex, so it contributes `2 Re φ_w(x · conj x) = 2 |φ_w(x)|²`
+to the trace, where `φ_w` is an embedding above `w`. -/
+theorem sum_sq_apply_eq_trace_mul_star_div_two (x : K) :
+    ∑ w : InfinitePlace K, w x ^ 2 = (Algebra.trace ℚ K (x * star x) : ℝ) / 2 := by
+  rw [← TauCeti.NumberField.InfinitePlace.sum_mult_mul_re_embedding_eq_trace, Finset.sum_div]
+  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  rw [IsTotallyComplex.mult_eq, map_mul, star_eq_complexConj, complexEmbedding_complexConj,
+    Complex.mul_conj, Complex.ofReal_re, Complex.normSq_eq_norm_sq, InfinitePlace.norm_embedding_eq]
+  ring
 
 /-- The trace from `K` of an element of the maximal real subfield `K⁺` is twice its trace from
 `K⁺`, since `[K : K⁺] = 2`. -/
