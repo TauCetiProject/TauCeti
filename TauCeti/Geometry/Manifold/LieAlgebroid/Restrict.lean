@@ -239,9 +239,11 @@ def restrict : LieAlgebroid I F ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U
     have hgb := eventually_smul_function_eq_of_opens hg hb
     have hderiv (v : TangentSpace I x) : mvfderiv I f x v = mvfderiv I g x v := by
       rw [← hg.mvfderiv_eq]
-      exact (mvfderiv_apply_eq_mfderiv_apply _ _ v).trans
-        ((Manifold.mfderiv_comp_subtype_val_apply v).trans
-          (mvfderiv_apply_eq_mfderiv_apply (I := I) (g : M → ℝ) (x : M) v).symm)
+      exact ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ v).trans
+        (NormedSpace.fromTangentSpace_apply _ _)).trans
+          ((Manifold.mfderiv_comp_subtype_val_apply v).trans
+            ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (I := I) (g : M → ℝ) (x : M)
+              v).trans (NormedSpace.fromTangentSpace_apply _ _)).symm)
     -- Express the brackets and the anchor through the extensions. The derivative of `f` is
     -- replaced while it is still applied to a tangent vector of `U`.
     simp only [restrictBracket_apply, restrictBracketAt_eq A U ha hgb,

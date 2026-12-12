@@ -39,9 +39,9 @@ private theorem setLIntegral_enorm_indicator_sub_measureReal (hs : MeasurableSet
     apply lintegral_congr_ae
     filter_upwards [ae_restrict_mem hs] with x hx
     rw [Set.indicator_of_mem hx]
-  rw [he, lintegral_const, Measure.restrict_apply_univ, Real.eNorm_eq_ofReal (sub_nonneg.mpr h),
-    ENNReal.ofReal_mul (sub_nonneg.mpr h), measureReal_def,
-    ENNReal.ofReal_toReal (measure_ne_top _ _)]
+  simp only [he, lintegral_const, Measure.restrict_apply_univ,
+    Real.eNorm_eq_ofReal (sub_nonneg.mpr h), ENNReal.ofReal_mul (sub_nonneg.mpr h),
+    ofReal_measureReal (measure_ne_top p s)]
 
 private theorem setLIntegral_compl_enorm_indicator_sub_measureReal (hs : MeasurableSet s) :
     (∫⁻ x in sᶜ, ‖s.indicator (fun _ ↦ (1 : ℝ)) x - p.real s‖ₑ ∂p) =
@@ -51,10 +51,11 @@ private theorem setLIntegral_compl_enorm_indicator_sub_measureReal (hs : Measura
     apply lintegral_congr_ae
     filter_upwards [ae_restrict_mem hs.compl] with x hx
     rw [Set.indicator_of_notMem hx, zero_sub]
-  rw [he, lintegral_const, Measure.restrict_apply_univ, eNorm_neg,
-    Real.eNorm_eq_ofReal measureReal_nonneg, mul_comm, ← ofReal_measureReal,
-    probReal_compl_eq_one_sub hs,
-    ENNReal.ofReal_mul (sub_nonneg.mpr measureReal_le_one)]
+  have hcompl : p sᶜ = ENNReal.ofReal (1 - p.real s) := by
+    rw [← probReal_compl_eq_one_sub hs, ofReal_measureReal]
+  simp only [he, lintegral_const, Measure.restrict_apply_univ, eNorm_neg,
+    Real.eNorm_eq_ofReal measureReal_nonneg, ENNReal.ofReal_mul (sub_nonneg.mpr measureReal_le_one),
+    ofReal_measureReal (measure_ne_top p s), hcompl, mul_comm (G := ℝ≥0∞)]
 
 private theorem lintegral_enorm_indicator_sub_measureReal (hs : MeasurableSet s) :
     (∫⁻ x, ‖s.indicator (fun _ ↦ (1 : ℝ)) x - p.real s‖ₑ ∂p) =
@@ -72,7 +73,7 @@ theorem optimalProposal_indicator_sub_measureReal_apply (hs : MeasurableSet s)
   set a := ENNReal.ofReal ((1 - p.real s) * p.real s)
   have ha : a ≠ 0 := (ENNReal.ofReal_pos.mpr (mul_pos (sub_pos.mpr hlt) hpos)).ne'
   have ht : a ≠ ∞ := ENNReal.ofReal_ne_top
-  rw [ENNReal.mul_inv (by norm_num) (by simp), mul_assoc,
+  simp only [ENNReal.mul_inv (a := 2) (b := a) (Or.inr ht) (Or.inr ha), mul_assoc,
     ENNReal.inv_mul_cancel ha ht, mul_one, one_div]
 
 /-- For an event of probability μ, the optimal importance-weighted centered second moment
