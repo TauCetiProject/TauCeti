@@ -200,7 +200,7 @@ theorem integral_Ioi_odlyzkoKernel : ∫ x in Ioi 0, odlyzkoKernel x = 4 / π ^ 
     (s := Ioc 0 1) (fun _ hx ↦ hx.1) ?_, ← intervalIntegral.integral_of_le zero_le_one,
     intervalIntegral.integral_eq_sub_of_hasDerivAt hd
       (continuous_odlyzkoKernel.intervalIntegrable ..)]
-  · simp
+  · simp only [mul_one, mul_zero, sin_pi, cos_pi, sin_zero, cos_zero]
     ring
   · intro x hx
     have h : 1 < x := lt_of_not_ge fun h ↦ hx.2 ⟨hx.1, h⟩
