@@ -71,7 +71,7 @@ variable {S : AlgebraicGeometry.Scheme.{u}} {G : Over S} [GrpObj G]
 theorem pairing_toUnit_comp_id (c : LineBundleClass G.left) (z : 𝟙_ (Over S) ⟶ G) :
     pairing c (toUnit G ≫ z) (𝟙 G) = pullback (leftTranslation z).hom.left c * c⁻¹ *
       pullback (toUnit G).left ((pullback z.left c)⁻¹ * pullback (1 : 𝟙_ (Over S) ⟶ G).left c) := by
-  rw [pairing_def, ← leftTranslation_hom, ← MonObj.comp_one (toUnit G)]
+  rw [pairing_def, ← MonObj.mulLeft_def, ← leftTranslation_hom, ← MonObj.comp_one (toUnit G)]
   simp only [Over.comp_left, Over.id_left, pullback_id, pullback_mul, pullback_inv, pullback_comp]
   ac_rfl
 

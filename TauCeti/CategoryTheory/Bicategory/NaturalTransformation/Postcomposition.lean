@@ -5,8 +5,10 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import Mathlib.CategoryTheory.Bicategory.FunctorBicategory.Pseudo
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
+public import TauCeti.CategoryTheory.Bicategory.Functor.StrictlyUnitary
+import TauCeti.CategoryTheory.Iso.HEq
 
 /-! # Postcomposition of strong transformations and modifications
 
@@ -18,8 +20,9 @@ of `H`. Naturality, unit and composition coherence hold without strictness.
 
 Mapping modification components gives a functor between the canonical
 hom categories. In particular, invertible modifications remain invertible.
-The further identity/composition comparisons needed to bundle an entire
-postcomposition pseudofunctor are separate from this hom-category functor.
+The identity and composition comparisons `whiskerRightId` and `whiskerRightComp` have
+components `H.mapId` and `H.mapComp`. Together with this hom-category functor they support
+the bundled construction in `FunctorBicategory.Postcomposition`.
 -/
 
 public section
@@ -231,4 +234,141 @@ theorem whiskerRightHomFunctor_map (H : B ⥤ᵖ C) {F G : A ⥤ᵖ B}
     {η θ : F ⟶ G} (m : η ⟶ θ) :
     (H.whiskerRightHomFunctor (F := F) (G := G)).map m = H.whiskerRight₂ m := (rfl)
 
+section
+
+variable (H : B ⥤ᵖ C)
+
+/-- Postcomposing the identity strong transformation gives the identity, up to the invertible
+modification with components `H.mapId`. -/
+def whiskerRightId (F : A ⥤ᵖ B) : H.whiskerRight (𝟙 F) ≅ 𝟙 (F.comp H) :=
+  StrongTrans.isoMk (fun a ↦ H.mapId (F.obj a)) (fun {a b} f ↦ by
+    have hleft : H.map₂ (λ_ (F.map f)).inv = (λ_ (H.map (F.map f))).inv ≫
+        (H.mapId (F.obj a)).inv ▷ H.map (F.map f) ≫
+          (H.mapComp (𝟙 (F.obj a)) (F.map f)).inv := by
+      simpa only [Pseudofunctor.toLax_toPrelaxFunctor, Pseudofunctor.toLax_mapId,
+        Pseudofunctor.toLax_mapComp] using H.toLax.map₂_leftUnitor (F.map f)
+    rw [whiskerRight_naturality, whiskerRightNaturality_hom]
+    -- Expose the underlying `𝟙 (F.obj _)` and `(F.comp H).map` components.
+    change H.map (F.map f) ◁ (H.mapId (F.obj b)).hom ≫
+        (ρ_ (H.map (F.map f))).hom ≫ (λ_ (H.map (F.map f))).inv =
+      ((H.mapComp (F.map f) (𝟙 (F.obj b))).inv ≫
+          H.map₂ ((ρ_ (F.map f)).hom ≫ (λ_ (F.map f)).inv) ≫
+          (H.mapComp (𝟙 (F.obj a)) (F.map f)).hom) ≫
+        (H.mapId (F.obj a)).hom ▷ H.map (F.map f)
+    simp only [H.map₂_comp, H.map₂_right_unitor, hleft, Category.assoc, Iso.inv_hom_id_assoc,
+      Iso.inv_hom_id, Category.comp_id, ← comp_whiskerRight, id_whiskerRight])
+
+@[simp]
+theorem whiskerRightId_hom_as_app (F : A ⥤ᵖ B) (a : A) :
+    (H.whiskerRightId F).hom.as.app a = (H.mapId (F.obj a)).hom :=
+  (rfl)
+
+@[simp]
+theorem whiskerRightId_inv_as_app (F : A ⥤ᵖ B) (a : A) :
+    (H.whiskerRightId F).inv.as.app a = (H.mapId (F.obj a)).inv :=
+  (rfl)
+
+/-- Postcomposing a composite of strong transformations gives the composite of the
+postcompositions, up to the invertible modification with components `H.mapComp`. -/
+def whiskerRightComp {F G K : A ⥤ᵖ B} (η : F ⟶ G) (θ : G ⟶ K) :
+    H.whiskerRight (η ≫ θ) ≅ H.whiskerRight η ≫ H.whiskerRight θ :=
+  StrongTrans.isoMk (fun a ↦ H.mapComp (η.app a) (θ.app a)) (fun {a b} f ↦ by
+    rw [whiskerRight_naturality, whiskerRightNaturality_hom]
+    -- Expose `(η ≫ θ).app _`, `H.whiskerRight _`, and `F.comp H` components directly.
+    change H.map (F.map f) ◁ (H.mapComp (η.app b) (θ.app b)).hom ≫
+        (α_ (H.map (F.map f)) (H.map (η.app b)) (H.map (θ.app b))).inv ≫
+        (H.whiskerRightNaturality η f).hom ▷ H.map (θ.app b) ≫
+        (α_ (H.map (η.app a)) (H.map (G.map f)) (H.map (θ.app b))).hom ≫
+        H.map (η.app a) ◁ (H.whiskerRightNaturality θ f).hom ≫
+        (α_ (H.map (η.app a)) (H.map (θ.app a)) (H.map (K.map f))).inv =
+      ((H.mapComp (F.map f) (η.app b ≫ θ.app b)).inv ≫
+          H.map₂ ((α_ (F.map f) (η.app b) (θ.app b)).inv ≫
+            (η.naturality f).hom ▷ θ.app b ≫ (α_ (η.app a) (G.map f) (θ.app b)).hom ≫
+            η.app a ◁ (θ.naturality f).hom ≫ (α_ (η.app a) (θ.app a) (K.map f)).inv) ≫
+          (H.mapComp (η.app a ≫ θ.app a) (K.map f)).hom) ≫
+        (H.mapComp (η.app a) (θ.app a)).hom ▷ H.map (K.map f)
+    simp only [whiskerRightNaturality_hom, H.map₂_comp, H.map₂_associator, map₂_associator_inv,
+      H.map₂_whisker_right, H.map₂_whisker_left, comp_whiskerRight, whiskerLeft_comp,
+      Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id, Category.comp_id]
+    rw [← comp_whiskerRight (H.mapComp (η.app a) (θ.app a)).inv, Iso.inv_hom_id, id_whiskerRight,
+      Category.comp_id])
+
+@[simp]
+theorem whiskerRightComp_hom_as_app {F G K : A ⥤ᵖ B} (η : F ⟶ G) (θ : G ⟶ K) (a : A) :
+    (H.whiskerRightComp η θ).hom.as.app a = (H.mapComp (η.app a) (θ.app a)).hom :=
+  (rfl)
+
+@[simp]
+theorem whiskerRightComp_inv_as_app {F G K : A ⥤ᵖ B} (η : F ⟶ G) (θ : G ⟶ K) (a : A) :
+    (H.whiskerRightComp η θ).inv.as.app a = (H.mapComp (η.app a) (θ.app a)).inv :=
+  (rfl)
+
+end
+
+/-- The naturality isomorphism of postcomposition includes both composition comparisons. -/
+theorem whiskerRight_naturality_def (H : B ⥤ᵖ C) (η : F ⟶ G) {a b : A} (f : a ⟶ b) :
+    (H.whiskerRight η).naturality f =
+      (H.mapComp (F.map f) (η.app b)).symm ≪≫ H.map₂Iso (η.naturality f) ≪≫
+        H.mapComp (η.app a) (G.map f) := (rfl)
+
+/-- Postcomposition by the identity pseudofunctor fixes a strong transformation. -/
+theorem id_whiskerRight_heq (η : F ⟶ G) :
+    HEq ((Pseudofunctor.id B).whiskerRight η) η := by
+  refine StrongTrans.hext (comp_id F) (comp_id G) (fun _ ↦ HEq.rfl) fun {a b} f ↦ ?_
+  refine Iso.hext _ _ rfl rfl ?_
+  rw [whiskerRight_naturality, whiskerRightNaturality_hom]
+  simp only [id_mapComp, Iso.refl_inv, Iso.refl_hom]
+  exact heq_of_eq ((Category.id_comp _).trans (Category.comp_id _))
+
+/-- Postcomposition by a composite agrees with successive postcomposition. -/
+theorem comp_whiskerRight_heq {D : Type*} [Bicategory D]
+    (H : B ⥤ᵖ C) (K : C ⥤ᵖ D) (η : F ⟶ G) :
+    HEq ((H.comp K).whiskerRight η) (K.whiskerRight (H.whiskerRight η)) := by
+  refine StrongTrans.hext (comp_assoc F H K).symm (comp_assoc G H K).symm
+    (fun _ ↦ HEq.rfl) fun {a b} f ↦ ?_
+  refine Iso.hext _ _ rfl rfl ?_
+  simp only [whiskerRight_naturality, whiskerRightNaturality_hom]
+  simp only [comp_mapComp_inv, comp_mapComp_hom, comp_map₂]
+  -- The nested whiskering endpoints agree with the displayed hom category by reduction.
+  erw [K.map₂_comp, K.map₂_comp]
+  apply heq_of_eq
+  repeat' erw [Category.assoc]
+  rfl
+
 end CategoryTheory.Pseudofunctor
+
+namespace CategoryTheory.StrictlyUnitaryPseudofunctor
+
+open Bicategory Pseudofunctor Pseudofunctor.StrongTrans
+
+universe w₁ w₂ v₁ v₂ u₁ u₂
+
+variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
+  {C : Type u₂} [Bicategory.{w₂, v₂} C] (H : StrictlyUnitaryPseudofunctor B C)
+
+/-- Postcomposing and precomposing the identity strong transformation along a strictly unitary
+pseudofunctor
+agree heterogeneously. -/
+theorem whiskerRight_id_heq_whiskerLeft_id :
+    HEq (H.toPseudofunctor.whiskerRight (𝟙 (Pseudofunctor.id B)))
+      (H.toPseudofunctor.whiskerLeft (𝟙 (Pseudofunctor.id C))) := by
+  have heq : (Pseudofunctor.id B).comp H.toPseudofunctor =
+      H.toPseudofunctor.comp (Pseudofunctor.id C) :=
+    (Pseudofunctor.id_comp H.toPseudofunctor).trans (Pseudofunctor.comp_id H.toPseudofunctor).symm
+  refine StrongTrans.hext heq heq (fun a ↦ heq_of_eq (H.map_id a)) (fun {a b} f ↦ ?_)
+  refine Iso.hext _ _ (congrArg (H.map f ≫ ·) (H.map_id b))
+    (congrArg (· ≫ H.map f) (H.map_id a)) ?_
+  have h := Iso.hom_heq_of_heq (congrArg (H.map f ≫ ·) (H.map_id b))
+    (congrArg (· ≫ H.map f) (H.map_id a))
+    (H.mapComp_symm_trans_map₂Iso_trans_mapComp_heq (Iso.refl f))
+  rw [whiskerRight_naturality, whiskerRightNaturality_hom, whiskerLeft_naturality,
+    StrongTrans.categoryStruct_id_naturality_hom]
+  -- Expose composite/identity pseudofunctors as `H.map` and `𝟙` so `h` matches by definition.
+  change HEq
+      ((H.toPseudofunctor.mapComp f (𝟙 b)).inv ≫ H.map₂ ((ρ_ f).hom ≫ (λ_ f).inv) ≫
+        (H.toPseudofunctor.mapComp (𝟙 a) f).hom)
+      ((ρ_ (H.map f)).hom ≫ (λ_ (H.map f)).inv)
+  simpa only [Iso.trans_hom, Iso.symm_hom, PrelaxFunctor.map₂Iso_hom, PrelaxFunctor.map₂_id,
+    Iso.refl_hom, Category.id_comp] using h
+
+end CategoryTheory.StrictlyUnitaryPseudofunctor

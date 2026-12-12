@@ -139,8 +139,6 @@ theorem fiberThomPairMap_comp_thomPairMapOfFiberwise
     TopPair.Hom.fst (fiberThomPairMap F E (g b')) (TopPair.Hom.fst (φ b').complZeroPairIso.hom x)
   simp only [fiberThomPairMap_fst_apply, thomPairMapOfFiberwise_fst_apply,
     ContinuousLinearEquiv.complZeroPairIso_hom_fst_apply]
-  -- `TotalSpace.mk'` is `TotalSpace.mk` with the fibre made explicit.
-  rfl
 
 /-- The map of Thom pairs of a fibrewise isomorphism over `g` covers `g`. -/
 theorem thomPairMapOfFiberwise_fst_comp_thomPairProj

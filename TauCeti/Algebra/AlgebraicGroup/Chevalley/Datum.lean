@@ -557,7 +557,8 @@ theorem blockTriangular_torusPoints (A : Type v) [CommRing A] {α : Type*} [Preo
     (b : Fin D.dim → α) (s : Fin t.rank → Aˣ) :
     ((D.torusPoints A s : Matrix.GeneralLinearGroup (Fin D.dim) A) :
       Matrix (Fin D.dim) (Fin D.dim) A).BlockTriangular b := by
-  rw [D.coe_torusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe]
+  rw [D.coe_torusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply]
   exact Matrix.blockTriangular_diagonal _
 
 /-- Maps of value rings carry actual torus parameters coordinatewise to their images. -/

@@ -59,7 +59,7 @@ theorem algebraMap_quotient_bijective_iff_hasMap (P : StandardEtalePair A) (J : 
       AlgEquiv.ofBijective_symm_apply_apply] at this
   -- The map `X ↦ a` factors through the closed fibre of `P.Ring`, and the factored map is
   -- inverse to the canonical map because the generator is congruent to `a`.
-  have hker : J.map (algebraMap A P.Ring) ≤ RingHom.ker (P.lift _ ha) :=
+  have hker : J.map (algebraMap A P.Ring) ≤ RingHom.ker (P.lift _ ha : P.Ring →+* A ⧸ J) :=
     Ideal.map_le_iff_le_comap.mpr fun j hj ↦ by
       simpa using Ideal.Quotient.eq_zero_iff_mem.mpr hj
   let σ := Ideal.Quotient.liftₐ _ (P.lift _ ha) fun y hy ↦ RingHom.mem_ker.mp (hker hy)

@@ -99,18 +99,6 @@ lemma subsingleton_ext_cokernel_congr [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
   subst e
   rfl
 
-/-- Precomposing `φ : ℤ[Y] ⟶ N` with the inclusion `ℤ[U] ⟶ ℤ[Y]` evaluates `φ` on the generator
-of the underlying point of `Y`. Not a `simp` lemma: `simp` first splits the composite by
-`NatTrans.comp_app`. -/
-lemma Subfunctor.whiskerRight_ι_free_comp_app_freeMk {Y : C ⥤ Type w} (U : Subfunctor Y)
-    {N : C ⥤ AddCommGrpCat.{w}} (φ : Y ⋙ AddCommGrpCat.free ⟶ N) {d : C} (x : U.obj d) :
-    (Functor.whiskerRight U.ι AddCommGrpCat.free ≫ φ).app d (AddCommGrpCat.freeMk x) =
-      φ.app d (AddCommGrpCat.freeMk x.val) := by
-  simp only [NatTrans.comp_app, Functor.whiskerRight_app, ConcreteCategory.comp_apply]
-  rw [AddCommGrpCat.free_map_apply]
-  -- `U.ι.app d x` is `x.val` once the morphism of types is unfolded
-  simp only [Subfunctor.ι_app, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
-
 /-- In the relative free abelian functor `ℤ[Y] / ℤ[U]`, the class of a point of `U` vanishes. -/
 lemma Subfunctor.cokernel_π_free_app_freeMk_of_mem {Y : C ⥤ Type w} (U : Subfunctor Y) {d : C}
     {y : Y.obj d} (hy : y ∈ U.obj d) :

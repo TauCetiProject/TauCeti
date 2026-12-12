@@ -61,6 +61,29 @@ theorem content_apply (i : Fin n → I) (c : I) : content i c = #{r | i r = c} :
   rw [content, Multiset.toFinsupp_apply, Multiset.count_map]
   simp [Finset.card, Finset.filter_val, eq_comm]
 
+/-- The constant sequence has content `nα_c`. -/
+@[simp]
+theorem content_const (c : I) : content (fun _ : Fin n => c) = Finsupp.single c n := by
+  ext d
+  by_cases h : c = d
+  · subst d
+    simp [content_apply]
+  · simp [content_apply, h, Ne.symm h]
+
+/-- A sequence has content `nα_c` exactly when all its entries are `c`, including when
+there are no strands. -/
+@[simp]
+theorem content_eq_single_iff (i : Fin n → I) (c : I) :
+    content i = Finsupp.single c n ↔ i = fun _ => c := by
+  constructor
+  · intro h
+    have hc := congrArg (fun ν : I →₀ ℕ => ν c) h
+    rw [content_apply, Finsupp.single_eq_same] at hc
+    funext r
+    exact Finset.card_filter_eq_iff.mp (by simpa using hc) r (Finset.mem_univ r)
+  · rintro rfl
+    exact content_const c
+
 /-- The colours occurring in a sequence form the support of its content. -/
 @[simp]
 theorem support_content (i : Fin n → I) : (content i).support = Finset.univ.image i := by
@@ -92,17 +115,51 @@ theorem exists_content_iff {ν : I →₀ ℕ} :
     rw [content, Fin.univ_val_map, List.ofFn_get]
     simpa only [l, Multiset.coe_toList] using Finsupp.toMultiset_toFinsupp ν
 
+/-- Concatenating colour sequences adds their contents. -/
+@[simp]
+theorem content_append {I : Type*} [DecidableEq I] {n m : ℕ}
+    (i : Fin n → I) (j : Fin m → I) : content (Fin.append i j) = content i + content j := by
+  ext c
+  simp only [content_apply, Finsupp.add_apply, Finset.card_eq_sum_ones, Finset.sum_filter]
+  rw [Fin.sum_univ_add]
+  simp
+
 /-- Permuting the positions of a sequence does not change its content. -/
 @[simp]
 theorem content_comp_perm (i : Fin n → I) (w : Equiv.Perm (Fin n)) :
     content (i ∘ w) = content i := by
   rw [content, content, ← Multiset.map_map, Multiset.map_univ_val_equiv]
 
+/-- Composing a colour sequence with a map of colours pushes its content forward. -/
+theorem content_comp (g : I → J) (i : Fin n → I) :
+    content (g ∘ i) = (content i).mapDomain g := by
+  apply Multiset.toFinsupp.symm.injective
+  simp only [Multiset.toFinsupp_symm_apply, ← Finsupp.toMultiset_map, content,
+    Multiset.toFinsupp_toMultiset, Multiset.map_map]
+
+/-- Composing a colour sequence with an embedding of colours pushes its content forward. -/
+theorem content_comp_embedding (f : I ↪ J) (i : Fin n → I) :
+    content (f ∘ i) = (content i).embDomain f := by
+  rw [Finsupp.embDomain_eq_mapDomain, content_comp]
+
 /-- Relabelling the colours of a sequence relabels its content. -/
 theorem content_comp_equiv (σ : I ≃ J) (i : Fin n → I) :
     content (σ ∘ i) = (content i).equivMapDomain σ := by
-  ext c
-  simp [content_apply, ← Equiv.eq_symm_apply]
+  rw [Finsupp.equivMapDomain_eq_mapDomain, content_comp]
+
+/-- A sequence whose content is pushed forward along an embedding of colours factors through the
+embedding, by a sequence of the original content. -/
+theorem exists_comp_eq_of_content_eq_embDomain (f : J ↪ I) {i : Fin n → I} {ν : J →₀ ℕ}
+    (h : content i = ν.embDomain f) : ∃ j : Fin n → J, f ∘ j = i ∧ content j = ν := by
+  have hr : Set.range i ⊆ Set.range f := by
+    rintro _ ⟨r, rfl⟩
+    apply Finset.coe_map_subset_range f ν.support
+    rw [← Finsupp.support_embDomain, ← h, support_content]
+    exact Finset.mem_image_of_mem i (Finset.mem_univ r)
+  obtain ⟨j, hj⟩ := Set.range_subset_range_iff_exists_comp.mp hr
+  have hfj := hj.symm
+  refine ⟨j, hfj, Finsupp.embDomain_injective f ?_⟩
+  rw [← content_comp_embedding, hfj, h]
 
 end Content
 
@@ -125,6 +182,14 @@ def contentIdempotent (ν : I →₀ ℕ) : QuiverHeckeAlgebra P n :=
 
 theorem contentIdempotent_def (ν : I →₀ ℕ) :
     contentIdempotent (P := P) (n := n) ν = ∑ i with content i = ν, e i := (rfl)
+
+/-- The content idempotent at `nα_c` is the idempotent of the constant sequence. -/
+@[simp]
+theorem contentIdempotent_single (c : I) :
+    contentIdempotent (P := P) (n := n) (Finsupp.single c n) = e (fun _ => c) := by
+  classical
+  simp only [contentIdempotent_def, content_eq_single_iff]
+  rw [Finset.sum_eq_single (fun _ => c)] <;> simp_all
 
 /-- `e(ν) e(i)` is `e(i)` when `i` has content `ν`, and zero otherwise. -/
 @[simp]

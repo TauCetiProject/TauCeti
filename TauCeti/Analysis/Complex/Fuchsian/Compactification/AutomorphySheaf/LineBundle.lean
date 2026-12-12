@@ -47,7 +47,9 @@ for the image of `τ ∈ ℍ` in `X(Γ)`. The fibres of a vector bundle core are
 * **Sections.** A holomorphic section `s` over `U` gives the local automorphic form
   `τ ↦ s (π τ) * automorphyFrameAt hΓ hk (π τ) τ`, and every local automorphic form over `U` comes
   from exactly one holomorphic section, whose value at `y` is the coefficient at `y` of the form in
-  the frame at `y` (`Subgroup.CompactifiedQuotient.automorphyBundleSectionsEquiv`).
+  the frame at `y` (`Subgroup.CompactifiedQuotient.automorphyBundleSectionsEquiv`). In the chart at
+  `y`, the section reads as the coefficient of the form in the frame at `y`
+  (`Subgroup.CompactifiedQuotient.trivializationAt_extendSectionByZero_eq_automorphyCoeff`).
 
 ## Main definitions
 
@@ -125,6 +127,14 @@ theorem mdifferentiableAt_automorphyCoeff
     {y p : Γ.CompactifiedQuotient} (hpU : p ∈ U) (hpy : p ∈ automorphyFrameDomain hΓ hk y) :
     MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (automorphyCoeff hΓ hk hG y) p :=
   (isAutomorphyFrame_automorphyFrameAt hΓ hk y).mdifferentiableAt_coeff hΓ.le hG ⟨hpU, hpy⟩
+
+/-- The coefficient of a local section in the frame chosen about `y` vanishes off the overlap of its
+domain with the domain of the frame. -/
+theorem automorphyCoeff_of_notMem
+    (hG : IsAutomorphySection Γ' k (U : Set Γ.CompactifiedQuotient) G)
+    {y p : Γ.CompactifiedQuotient} (hp : p ∉ U ⊓ automorphyFrameDomain hΓ hk y) :
+    automorphyCoeff hΓ hk hG y p = 0 :=
+  (isAutomorphyFrame_automorphyFrameAt hΓ hk y).coeff_of_notMem hΓ.le hG hp
 
 /-- On the preimage of the domain of the frame chosen about `y`, a local section is its coefficient
 times that frame. -/
@@ -465,6 +475,24 @@ theorem automorphyBundleSectionsEquiv_symm_apply
     (automorphyBundleSectionsEquiv hΓ hk U).symm G y =
       automorphyCoeff hΓ hk (mem_automorphySections_iff.mp G.property) y y :=
   TauCeti.holomorphicSectionSheaf.ofContMDiff_apply _ _ y
+
+/-- In the chart at `y`, a holomorphic section `s` of the automorphy line bundle over `U` reads as
+the coefficient of its local automorphic form in the frame chosen about `y`; both vanish off the
+overlap of `U` with the domain of the frame. -/
+theorem trivializationAt_extendSectionByZero_eq_automorphyCoeff
+    (s : (holomorphicSectionSheaf 𝓘(ℂ) ℂ (automorphyBundleCore hΓ hk).Fiber).obj.obj (op U))
+    (y z : Γ.CompactifiedQuotient) :
+    (trivializationAt ℂ (automorphyBundleCore hΓ hk).Fiber y ⟨z, extendSectionByZero ⇑s z⟩).2 =
+      automorphyCoeff hΓ hk
+        (mem_automorphySections_iff.mp (automorphyBundleSectionsEquiv hΓ hk U s).property) y z := by
+  obtain ⟨G, rfl⟩ := (automorphyBundleSectionsEquiv hΓ hk U).symm.surjective s
+  rw [automorphyBundleCore_trivializationAt_apply_snd, LinearEquiv.apply_symm_apply]
+  by_cases hz : z ∈ U
+  · -- at `z` the section is the coefficient of `G` in the frame chosen about `z`
+    rw [TauCeti.extendSectionByZero_of_mem _ hz, automorphyBundleSectionsEquiv_symm_apply]
+    exact automorphyTransition_mul_automorphyCoeff hΓ hk _ (mem_automorphyFrameDomain hΓ hk z)
+  · rw [TauCeti.extendSectionByZero_of_notMem _ hz]
+    exact (mul_zero _).trans (automorphyCoeff_of_notMem hΓ hk _ fun h ↦ hz h.1).symm
 
 /-- **Restriction.** The local automorphic form of the restriction of a holomorphic section over
 `U` to an open `W ≤ U` is the local automorphic form of the section times the indicator function of

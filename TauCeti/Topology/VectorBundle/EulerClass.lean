@@ -209,7 +209,6 @@ theorem thomPairOverUnivIso_hom_fst_eq :
       ContinuousMap.subtypeVal (π F E ⁻¹' univ) :=
   ContinuousMap.ext fun v ↦ thomPairOverUnivIso_hom_fst_apply F E v
 
-@[simp]
 theorem thomPairOverUnivIso_hom_snd_apply (v : ↥(π F E ⁻¹' univ ∩ zeroSectionCompl F E)) :
     TopPair.Hom.snd (thomPairOverUnivIso F E).hom v = ⟨v.val, v.property.2⟩ :=
   TopCat.restrictPreimagePairMap_snd_apply (X := TopCat.of (TotalSpace F E)) (π F E)
@@ -221,7 +220,6 @@ theorem thomPairOverUnivIso_inv_fst_apply (v : TotalSpace F E) :
   Subtype.ext ((thomPairOverUnivIso_hom_fst_apply F E _).symm.trans
     ((TopPair.proj₁.mapIso (thomPairOverUnivIso F E)).inv_hom_id_apply v))
 
-@[simp]
 theorem thomPairOverUnivIso_inv_snd_apply (v : zeroSectionCompl F E) :
     TopPair.Hom.snd (thomPairOverUnivIso F E).inv v = ⟨v.val, trivial, v.property⟩ :=
   Subtype.ext (congrArg Subtype.val ((TopPair.Hom.w_apply (thomPairOverUnivIso F E).inv v).trans
@@ -408,7 +406,6 @@ theorem zeroSectionComplProjHom_def :
     zeroSectionComplProjHom F E = (thomPair F E).map ≫ thomPairProj F E :=
   (rfl)
 
-@[simp]
 theorem zeroSectionComplProjHom_apply (v : zeroSectionCompl F E) :
     zeroSectionComplProjHom F E v = (v : TotalSpace F E).proj :=
   thomPairProj_apply F E (v : TotalSpace F E)
@@ -748,7 +745,6 @@ theorem pullbackThomPairMap_fst_apply (v : TotalSpace F ((⇑f) *ᵖ E)) :
 
 /-- On nonzero vectors, the map of Thom pairs `(f*E, (f*E)₀) ⟶ (E, E₀)` is the canonical map of the
 pull-back. -/
-@[simp]
 theorem pullbackThomPairMap_snd_apply (v : (thomPair F ((⇑f) *ᵖ E)).snd) :
     (TopPair.Hom.snd (pullbackThomPairMap F E f) v).val = Pullback.lift f v.val := by
   unfold pullbackThomPairMap

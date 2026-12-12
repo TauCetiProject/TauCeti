@@ -68,7 +68,8 @@ theorem δ_mem_ribetClasses_iff {X Y : Rep.{u} k G} {i : Rep.of ρ ⟶ X} {p : X
     {w : i ≫ p = 0} (hS : (ShortComplex.mk i p w).ShortExact) (z : Y.ρ.invariants) :
     δ hS 0 1 rfl ((H0Iso Y).inv z) ∈ ribetClasses (fun g ↦ u g - 1) ρ ↔
       ∃ y : X, p.hom y = z ∧ ∀ a ∈ RingHom.ker (MonoidAlgebra.augmentation k G) ⊓
-        RingHom.ker (MonoidAlgebra.lift k R G u), X.ρ.asAlgebraHom a y = 0 := by
+        RingHom.ker (MonoidAlgebra.lift k R G u : MonoidAlgebra k G →+* R),
+          X.ρ.asAlgebraHom a y = 0 := by
   have hi : Function.Injective i.hom := (Rep.mono_iff_injective _).1 hS.mono_f
   rw [mem_ribetClasses_iff]
   constructor
@@ -89,7 +90,8 @@ theorem mem_ribetClasses_iff_exists_shortExact {x : H1 (Rep.of ρ)} :
       ∃ (X : Rep.{u} k G) (i : Rep.of ρ ⟶ X) (p : X ⟶ trivial k G k) (w : i ≫ p = 0)
         (hS : (ShortComplex.mk i p w).ShortExact),
         (∃ y : X, p.hom y = 1 ∧ ∀ a ∈ RingHom.ker (MonoidAlgebra.augmentation k G) ⊓
-          RingHom.ker (MonoidAlgebra.lift k R G u), X.ρ.asAlgebraHom a y = 0) ∧
+          RingHom.ker (MonoidAlgebra.lift k R G u : MonoidAlgebra k G →+* R),
+            X.ρ.asAlgebraHom a y = 0) ∧
         δ hS 0 1 rfl ((H0IsoOfIsTrivial (trivial k G k)).inv 1) = x := by
   constructor
   · intro hx
@@ -112,13 +114,16 @@ relative to `g ↦ u g - 1` exactly when it is the connecting class `δ 1` of a 
 `0 ⟶ V ⟶ X ⟶ k ⟶ 0` of representations (`G` acting trivially on `k`) on whose middle term every
 element of `k[G]` killed by the algebra map of `u` acts as `0`. -/
 theorem mem_ribetClasses_iff_exists_shortExact_of_ker_le
-    (hI : RingHom.ker (MonoidAlgebra.lift k R G u) ≤ RingHom.ker (MonoidAlgebra.augmentation k G))
-    (hρ : RingHom.ker (MonoidAlgebra.lift k R G u) ≤ RingHom.ker ρ.asAlgebraHom)
+    (hI : RingHom.ker (MonoidAlgebra.lift k R G u : MonoidAlgebra k G →+* R) ≤
+      RingHom.ker (MonoidAlgebra.augmentation k G))
+    (hρ : RingHom.ker (MonoidAlgebra.lift k R G u : MonoidAlgebra k G →+* R) ≤
+      RingHom.ker (ρ.asAlgebraHom : MonoidAlgebra k G →+* Module.End k V))
     {x : H1 (Rep.of ρ)} :
     x ∈ ribetClasses (fun g ↦ u g - 1) ρ ↔
       ∃ (X : Rep.{u} k G) (i : Rep.of ρ ⟶ X) (p : X ⟶ trivial k G k) (w : i ≫ p = 0)
         (hS : (ShortComplex.mk i p w).ShortExact),
-        (∀ a ∈ RingHom.ker (MonoidAlgebra.lift k R G u), ∀ y : X, X.ρ.asAlgebraHom a y = 0) ∧
+        (∀ a ∈ RingHom.ker (MonoidAlgebra.lift k R G u : MonoidAlgebra k G →+* R), ∀ y : X,
+          X.ρ.asAlgebraHom a y = 0) ∧
         δ hS 0 1 rfl ((H0IsoOfIsTrivial (trivial k G k)).inv 1) = x := by
   rw [mem_ribetClasses_iff_exists_shortExact]
   constructor

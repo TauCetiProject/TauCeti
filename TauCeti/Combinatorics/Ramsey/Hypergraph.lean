@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Data.Finset.Preimage
 public import Mathlib.Order.Lattice.Nat
+import Mathlib.Data.Fintype.Powerset
 
 /-!
 # Ramsey numbers of complete uniform hypergraphs
@@ -24,6 +25,12 @@ For finitely many colours, `hypergraphRamseyProp_iff` identifies the property wi
 subsets of an arbitrary vertex type. The recursive step in uniformity makes this form usable inside
 larger coloured hypergraphs. Uniformity zero is included: colouring the unique empty subset
 selects a colour, and every demand must fit.
+
+Finiteness of the set of colours cannot be dropped at positive uniformity `m`. If every demand is
+at least `m` and infinitely many demands exceed `m`, the property fails on every number of
+vertices (`not_hypergraphRamseyProp_of_infinite`), because the `m`-element subsets can be given
+distinct colours; the infimum `hypergraphRamseyNumber m f` is then `0`
+(`hypergraphRamseyNumber_eq_zero_of_infinite`).
 
 ## References
 
@@ -302,5 +309,38 @@ theorem hypergraphRamseyNumber_of_unique [Unique K] (m : ℕ) (f : K → ℕ) :
     hypergraphRamseyNumber m f = f default := by
   apply le_antisymm (hypergraphRamseyProp_of_unique_iff.2 le_rfl).hypergraphRamseyNumber_le
   exact hypergraphRamseyProp_of_unique_iff.1 (hypergraphRamseyProp_hypergraphRamseyNumber m f)
+
+/-- At positive uniformity `m`, if every demand is at least `m` and infinitely many demands exceed
+`m`, then the hypergraph Ramsey property fails on every number of vertices: some colouring of the
+`m`-element subsets of `Fin n` has, for every colour `k`, no set of `f k` vertices all of whose
+`m`-element subsets have colour `k`. So `exists_hypergraphRamseyProp` needs finitely many
+colours. -/
+theorem not_hypergraphRamseyProp_of_infinite (hm : m ≠ 0) (hf : ∀ k, m ≤ f k)
+    (hinf : {k | m < f k}.Infinite) : ¬HypergraphRamseyProp m f n := by
+  intro h
+  let e : {t : Finset (Fin n) // #t = m} ↪ {k | m < f k} :=
+    (Fintype.equivFin _).toEmbedding.trans (Fin.valEmbedding.trans (hinf.natEmbedding _))
+  obtain ⟨k, S, hS, hc⟩ := h fun t ↦ e t
+  -- The set `S` contains an `m`-element subset `t`. Its colour is `k`, so `m < f k = #S`.
+  obtain ⟨t, htS, ht⟩ := exists_subset_card_eq (hS ▸ hf k)
+  have hk : m < f k := hc t ht htS ▸ (e ⟨t, ht⟩).property
+  -- Exchanging an element of `t` for one of `S \ t` gives a second `m`-element subset of `S`.
+  obtain ⟨a, haS, hat⟩ := exists_mem_notMem_of_card_lt_card (ht.trans_lt (hS ▸ hk))
+  obtain ⟨b, hb⟩ := card_pos.1 (ht ▸ Nat.pos_of_ne_zero hm)
+  have hu : #(insert a (t.erase b)) = m := by
+    rw [card_insert_of_notMem (fun ha ↦ hat (mem_of_mem_erase ha)), card_erase_add_one hb, ht]
+  have huS : insert a (t.erase b) ⊆ S := insert_subset haS ((erase_subset b t).trans htS)
+  -- Both subsets have colour `k`, although the colouring is injective.
+  have heq : e ⟨insert a (t.erase b), hu⟩ = e ⟨t, ht⟩ :=
+    Subtype.ext ((hc _ hu huS).trans (hc t ht htS).symm)
+  exact hat (Subtype.mk.inj (e.injective heq) ▸ mem_insert_self a _)
+
+/-- At positive uniformity `m`, if every demand is at least `m` and infinitely many demands exceed
+`m`, then the hypergraph Ramsey number is `0`: it is an infimum in `ℕ`, and no number of vertices
+has the hypergraph Ramsey property. So `hypergraphRamseyProp_iff` needs finitely many colours. -/
+theorem hypergraphRamseyNumber_eq_zero_of_infinite (hm : m ≠ 0) (hf : ∀ k, m ≤ f k)
+    (hinf : {k | m < f k}.Infinite) : hypergraphRamseyNumber m f = 0 :=
+  Nat.sInf_eq_zero.2 <| .inr <| Set.eq_empty_of_forall_notMem fun _ ↦
+    not_hypergraphRamseyProp_of_infinite hm hf hinf
 
 end TauCeti

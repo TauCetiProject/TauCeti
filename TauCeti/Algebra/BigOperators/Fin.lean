@@ -49,6 +49,8 @@ The equivalence omitting the last index also reindexes sums by the preceding ind
 filtered product over `Fin (n + 1)` splits off its first index; when two such products agree and
 so do their first factors, the products over the remaining indices agree. In particular a
 product over the indices below `k.succ` splits off its first index (`Fin.prod_Iio_succ`).
+A product over `Fin i` through `Fin.castLE` is the product over the indices below `i : Fin n`
+(`Fin.prod_castLE_eq_prod_Iio`, additively `Fin.sum_castLE_eq_sum_Iio`).
 
 A product (or sum) over all subsets `s : Finset (Fin n)` splits into `∅` and nonempty subsets
 grouped by their maximum element `j : Fin n` (`Fin.prod_univ_finset_eq_mul_prod_insert_max`,
@@ -340,6 +342,18 @@ theorem eq_of_forall_sum_castLE_eq {M : Type*} [AddCommMonoid M] [IsLeftCancelAd
   simp only [sum_univ_castSucc, castLE_castSucc] at h₁
   rw [h i i.isLt.le] at h₁
   exact (congrArg a (Fin.ext rfl)).trans ((add_left_cancel h₁).trans (congrArg b (Fin.ext rfl)))
+
+/-- A product over `Fin i` through `Fin.castLE` is the product over the indices of `Fin n` below
+`i`. -/
+@[to_additive /-- A sum over `Fin i` through `Fin.castLE` is the sum over the indices of `Fin n`
+below `i`. -/]
+theorem prod_castLE_eq_prod_Iio {M : Type*} [CommMonoid M] {n : ℕ} (i : Fin n) (f : Fin n → M) :
+    ∏ j : Fin i, f (castLE i.isLt.le j) = ∏ j ∈ Finset.Iio i, f j := by
+  refine (Finset.prod_map Finset.univ (castLEEmb i.isLt.le) f).symm.trans
+    (congrArg (fun s : Finset (Fin n) ↦ ∏ j ∈ s, f j) ?_)
+  ext j
+  simp only [Finset.mem_map, Finset.mem_univ, true_and, castLEEmb_apply, Finset.mem_Iio]
+  exact ⟨fun ⟨k, hk⟩ ↦ hk ▸ Fin.lt_def.2 k.isLt, fun hj ↦ ⟨⟨j, hj⟩, Fin.ext rfl⟩⟩
 
 /-- A leading partial sum of a tuple in a canonically ordered monoid is at most its total. -/
 theorem sum_castLE_le_sum {M : Type*} [AddCommMonoid M] [Preorder M] [CanonicallyOrderedAdd M]

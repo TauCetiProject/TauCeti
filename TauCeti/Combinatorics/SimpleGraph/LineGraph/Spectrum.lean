@@ -101,7 +101,7 @@ theorem posSemidef_adjMatrix_lineGraph_add_two : (G.lineGraph.adjMatrix ℝ + 2)
   · -- Every finite set of edges comes from the subgraph induced on their endpoints.
     refine ⟨s.biUnion fun e ↦ (e : Sym2 V).toFinset, ?_⟩
     rintro ⟨e, he⟩ hs
-    induction e using Sym2.ind with | h a b => ?_
+    induction e using Sym2.ind with | mk a b => ?_
     have hW : ∀ v ∈ s(a, b), v ∈ s.biUnion fun e ↦ (e : Sym2 V).toFinset :=
       fun v hv ↦ mem_biUnion.2 ⟨_, hs, Sym2.mem_toFinset.2 hv⟩
     -- The induced copy sends a vertex `⟨v, hv⟩` of the subgraph to `v` by definition.

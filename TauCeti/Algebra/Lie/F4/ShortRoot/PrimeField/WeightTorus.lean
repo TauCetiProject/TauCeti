@@ -61,7 +61,8 @@ def weightTorusDefiningIdeal : HopfIdeal (ZMod 2) Q :=
 
 /-- The underlying ideal is the kernel of restriction to the weight torus. -/
 @[simp] theorem weightTorusDefiningIdeal_toIdeal :
-    weightTorusDefiningIdeal.toIdeal = RingHom.ker weightTorusRestriction.hom :=
+    weightTorusDefiningIdeal.toIdeal =
+      RingHom.ker (RingHomClass.toRingHom weightTorusRestriction.hom) :=
   HopfIdeal.kerOfSurjective_toIdeal _ _
 
 /-- The quotient by the torus ideal is canonically the coordinate algebra of the rank-four
@@ -140,7 +141,8 @@ theorem weightTorusPoints_injective (A : Type v) [CommRing A] [Algebra (ZMod 2) 
   have hi := congrArg (fun g : points A ↦
     ((g : Matrix.GeneralLinearGroup (Fin 26) A) : Matrix (Fin 26) (Fin 26) A) i i) h
   simpa only [coe_weightTorusPoints, F4ShortRoot.coe_weightTorusPoints,
-    UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe,
+    UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
+        Matrix.GeneralLinearGroup.coe_diagonal_apply,
     Matrix.diagonal_apply_eq] using hi
 
 section Extension

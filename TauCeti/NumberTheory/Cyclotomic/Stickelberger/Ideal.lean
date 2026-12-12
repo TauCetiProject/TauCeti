@@ -129,9 +129,10 @@ theorem coeff_mapRingHom_mul_stickelberger (x : MonoidAlgebra ℤ (ZMod m)ˣ) (c
 `ℤ[(ZMod m)ˣ] → ZMod m`, `∑_a n_a [a] ↦ ∑_a n_a a`, induced by the inclusion of the units. -/
 theorem stickelbergerDenominatorIdeal_eq_ker :
     stickelbergerDenominatorIdeal m =
-      RingHom.ker (lift ℤ (ZMod m) (ZMod m)ˣ (Units.coeHom (ZMod m))) := by
+      RingHom.ker (lift ℤ (ZMod m) (ZMod m)ˣ (Units.coeHom (ZMod m)) :
+        MonoidAlgebra ℤ (ZMod m)ˣ →+* ZMod m) := by
   ext x
-  rw [mem_stickelbergerDenominatorIdeal, RingHom.mem_ker, lift_apply_eq_sum,
+  rw [mem_stickelbergerDenominatorIdeal, RingHom.mem_ker, RingHom.coe_coe, lift_apply_eq_sum,
     mem_rangeS_mapRingHom_iff]
   simp only [coeff_mapRingHom_mul_stickelberger]
   -- Each coefficient condition is the vanishing of `c⁻¹ ∑_a n_a a` in `ZMod m`.
@@ -154,7 +155,7 @@ theorem stickelbergerDenominatorIdeal_eq_ker :
 theorem mem_stickelbergerDenominatorIdeal_iff_dvd {x : MonoidAlgebra ℤ (ZMod m)ˣ} :
     x ∈ stickelbergerDenominatorIdeal m ↔
       (m : ℤ) ∣ ∑ a : (ZMod m)ˣ, x.coeff a * (a : ZMod m).val := by
-  rw [stickelbergerDenominatorIdeal_eq_ker, RingHom.mem_ker, lift_apply_eq_sum,
+  rw [stickelbergerDenominatorIdeal_eq_ker, RingHom.mem_ker, RingHom.coe_coe, lift_apply_eq_sum,
     ← ZMod.intCast_zmod_eq_zero_iff_dvd]
   push_cast
   simp [ZMod.natCast_val, zsmul_eq_mul]
@@ -163,7 +164,7 @@ theorem mem_stickelbergerDenominatorIdeal_iff_dvd {x : MonoidAlgebra ℤ (ZMod m
 in `ZMod m`. -/
 theorem mem_stickelbergerDenominatorIdeal_iff_sum_eq_zero {x : MonoidAlgebra ℤ (ZMod m)ˣ} :
     x ∈ stickelbergerDenominatorIdeal m ↔ ∑ a : (ZMod m)ˣ, (x.coeff a : ZMod m) * a = 0 := by
-  rw [stickelbergerDenominatorIdeal_eq_ker, RingHom.mem_ker, lift_apply_eq_sum]
+  rw [stickelbergerDenominatorIdeal_eq_ker, RingHom.mem_ker, RingHom.coe_coe, lift_apply_eq_sum]
   simp [zsmul_eq_mul]
 
 /-- The conductor `m` lies in the denominator ideal: `m θ_m = ∑_a a₀ [a⁻¹]` is integral. -/

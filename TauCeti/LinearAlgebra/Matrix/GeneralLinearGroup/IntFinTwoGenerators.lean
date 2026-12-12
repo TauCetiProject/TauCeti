@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
--- `TauCeti.transvectionUnit`, `TauCeti.diagGL` and `TauCeti.permutationGL` give the generators.
+-- `TauCeti.transvectionUnit`, `Matrix.GeneralLinearGroup.diagonal` and `TauCeti.permutationGL` give
+-- the generators.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 
 /-!
@@ -20,7 +21,8 @@ gives `D`, and the transvection `x₁ ↦ x₁ x₂` gives `U`. So this is the c
 `Aut(F₂) → GL₂(ℤ)` is surjective on these generators.
 
 The three matrices are written with the existing constructions: `W` is the permutation matrix
-`TauCeti.permutationGL (Equiv.swap 0 1)`, `D` is the diagonal matrix `TauCeti.diagGL ![-1, 1]`, and
+`TauCeti.permutationGL (Equiv.swap 0 1)`, `D` is the diagonal matrix
+`GeneralLinearGroup.diagonal ![-1, 1]`, and
 `U` is the transvection `TauCeti.transvectionUnit` adding the first coordinate to the second.
 
 The proof writes Mathlib's generators of `SL₂(ℤ)` in terms of these: `S = D W` and `T = W U W`
@@ -46,7 +48,7 @@ namespace TauCeti
 the swap matrix. -/
 theorem toGL_modularGroup_S_eq_diagGL_mul_permutationGL :
     SpecialLinearGroup.toGL ModularGroup.S =
-      diagGL ![-1, 1] * permutationGL (Equiv.swap (0 : Fin 2) 1) := by
+      GeneralLinearGroup.diagonal ![-1, 1] * permutationGL (Equiv.swap (0 : Fin 2) 1) := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [ModularGroup.coe_S]
 
@@ -64,12 +66,14 @@ theorem toGL_modularGroup_T_eq_permutationGL_mul_transvectionUnit_mul_permutatio
 unipotent matrix `[[1, 0], [1, 1]]`, which are the images of the Nielsen generators of `Aut(F₂)`
 on the abelianization, generate `GL₂(ℤ)`. -/
 theorem closure_permutationGL_swap_diagGL_transvectionUnit_eq_top :
-    Subgroup.closure {permutationGL (Equiv.swap (0 : Fin 2) 1), diagGL ![-1, 1],
+    Subgroup.closure {permutationGL (Equiv.swap (0 : Fin 2) 1),
+        GeneralLinearGroup.diagonal ![-1, 1],
       transvectionUnit (show (1 : Fin 2) ≠ 0 by decide) (1 : ℤ)} = ⊤ := by
-  set H := Subgroup.closure {permutationGL (Equiv.swap (0 : Fin 2) 1), diagGL ![-1, 1],
+  set H := Subgroup.closure {permutationGL (Equiv.swap (0 : Fin 2) 1),
+      GeneralLinearGroup.diagonal ![-1, 1],
     transvectionUnit (show (1 : Fin 2) ≠ 0 by decide) (1 : ℤ)}
   have hW : permutationGL (Equiv.swap (0 : Fin 2) 1) ∈ H := Subgroup.subset_closure (by simp)
-  have hD : diagGL ![-1, 1] ∈ H := Subgroup.subset_closure (by simp)
+  have hD : GeneralLinearGroup.diagonal ![-1, 1] ∈ H := Subgroup.subset_closure (by simp)
   have hU : transvectionUnit (show (1 : Fin 2) ≠ 0 by decide) (1 : ℤ) ∈ H :=
     Subgroup.subset_closure (by simp)
   have hSL : (SpecialLinearGroup.toGL : SL(2, ℤ) →* GL (Fin 2) ℤ).range ≤ H := by
@@ -85,7 +89,7 @@ theorem closure_permutationGL_swap_diagGL_transvectionUnit_eq_top :
   refine eq_top_iff.mpr fun g _ ↦ ?_
   rcases Int.units_eq_one_or (GeneralLinearGroup.det g) with h | h
   · exact hSL (MonoidHom.mem_ker.mpr h)
-  · have hDg : diagGL ![-1, 1] * g ∈ H :=
+  · have hDg : GeneralLinearGroup.diagonal ![-1, 1] * g ∈ H :=
       hSL (MonoidHom.mem_ker.mpr (by simp [Fin.prod_univ_two, h]))
     simpa using H.mul_mem (H.inv_mem hD) hDg
 

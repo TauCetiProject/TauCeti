@@ -267,9 +267,9 @@ theorem memLp_fourierRestrictionMeasure_iff {E : Type*} [NormedAddCommGroup E] {
           ∞ := by
   refine ⟨fun hF => ⟨hF.aestronglyMeasurable, ?_⟩, fun ⟨hF, hlt⟩ => ?_⟩
   · rw [← eLpNorm_fourierRestrictionMeasure_sq hh hw b hF.aestronglyMeasurable]
-    exact ENNReal.pow_lt_top hF
+    exact ENNReal.pow_lt_top hF.eLpNorm_lt_top
   · rw [← eLpNorm_fourierRestrictionMeasure_sq hh hw b hF, ENNReal.pow_lt_top_iff] at hlt
-    exact hlt.resolve_right two_ne_zero
+    exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (hlt.resolve_right two_ne_zero)
 
 /-! ### Monotonicity in the weight and in `b` -/
 

@@ -50,7 +50,7 @@ bound `p + 3 ≤ n` of `TauCeti.alternatingGroup_le_of_isPreprimitive_of_isCycle
 weakened to `p ≤ n`. -/
 theorem not_forall_alternatingGroup_le_of_isPreprimitive_of_isCycle_mem_of_card_support_eq :
     ¬ ∀ (α : Type) [Fintype α] [DecidableEq α] (G : Subgroup (Perm α)), IsPreprimitive G α →
-      ∀ g ∈ G, g.IsCycle → (#g.support).Prime → #g.support = Nat.card α →
+      ∀ g ∈ G, g.IsCycle → (#g.supportFinset).Prime → #g.supportFinset = Nat.card α →
         alternatingGroup α ≤ G := by
   intro h
   have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
@@ -58,7 +58,7 @@ theorem not_forall_alternatingGroup_le_of_isPreprimitive_of_isCycle_mem_of_card_
   obtain ⟨g, hg, hc, hs⟩ :=
     AffineGroup.exists_isCycle_mem_range_toPermHom_support_eq_univ (F := ZMod 5)
       (by rw [hcard]; exact Nat.prime_five)
-  have hs' : #g.support = Nat.card (ZMod 5) := by
+  have hs' : #g.supportFinset = Nat.card (ZMod 5) := by
     rw [hs, card_univ, Nat.card_eq_fintype_card]
   refine AffineGroup.not_alternatingGroup_le_range_toPermHom (F := ZMod 5) hcard.ge
     (h _ _ ((isPreprimitive_range_toPermHom_iff _ _).2 inferInstance) g hg hc ?_ hs')
@@ -73,7 +73,7 @@ contains a `7`-cycle. This shows that the bound `p + 3 ≤ n` of
 `p + 1 ≤ n`. -/
 theorem not_forall_alternatingGroup_le_of_isPreprimitive_of_isCycle_mem_of_card_support_add_one_eq :
     ¬ ∀ (α : Type) [Fintype α] [DecidableEq α] (G : Subgroup (Perm α)), IsPreprimitive G α →
-      ∀ g ∈ G, g.IsCycle → (#g.support).Prime → #g.support + 1 = Nat.card α →
+      ∀ g ∈ G, g.IsCycle → (#g.supportFinset).Prime → #g.supportFinset + 1 = Nat.card α →
         alternatingGroup α ≤ G := by
   intro h
   classical
@@ -82,7 +82,7 @@ theorem not_forall_alternatingGroup_le_of_isPreprimitive_of_isCycle_mem_of_card_
   obtain ⟨g, hg, hc, hs⟩ :=
     AffineGroup.exists_isCycle_mem_range_toPermHom_support_eq_compl_zero
       (F := GaloisField 2 3) (by omega)
-  have hs' : #g.support = 7 := by
+  have hs' : #g.supportFinset = 7 := by
     rw [hs, card_compl, card_singleton, ← Nat.card_eq_fintype_card, hcard]
   refine AffineGroup.not_alternatingGroup_le_range_toPermHom (F := GaloisField 2 3) (by omega)
     (h _ _ ((isPreprimitive_range_toPermHom_iff _ _).2 inferInstance) g hg hc ?_ (by omega))

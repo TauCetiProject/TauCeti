@@ -17,7 +17,8 @@ import TauCeti.Algebra.BigOperators.ZPow
 # Reduction theory for `GL_n` over the adeles
 
 Let `K` be a number field of degree `d = [K : ℚ]`, `ι` a finite type and, for `x ∈ ℤ^ι`, let
-`D(x) = diag(2_∞ ^ x i)` (`TauCeti.diagGL` of the powers of `TauCeti.GlobalNumberFields.twoInf`),
+`D(x) = diag(2_∞ ^ x i)` (`Matrix.GeneralLinearGroup.diagonal` of the powers of
+`TauCeti.GlobalNumberFields.twoInf`),
 the diagonal matrix with entries `2 ^ x i` at the infinite places and `1` at the finite places.
 There are a compact set `M ⊆ GL_ι(𝔸_K)` and an integer `c` such that every `y ∈ GL_ι(𝔸_K)` has a
 *profile* `x ∈ ℤ^ι` and a rational basis `Y ∈ GL_ι(K)` with `y⁻¹ Y D(x)⁻¹ ∈ M`, and
@@ -90,21 +91,21 @@ theorem exists_mem_closedAdeleBox_mul_twoInf_zpow_mul_eq_algebraMap (a : 𝔸[K]
       (a : 𝔸[K]) * ((twoInf K ^ N : 𝔸[K]ˣ) : 𝔸[K]) * b = algebraMap K 𝔸[K] ξ := by
   -- the `1 × 1` matrix `a 2_∞ ^ N` has determinant of idele norm `|a|_𝔸 · (2 ^ [K : ℚ]) ^ N`
   have hnorm : ((ideleNorm (GeneralLinearGroup.det
-      (diagGL fun _ : Unit ↦ a * twoInf K ^ N)) : ℝ≥0) : ℝ) =
+      (GeneralLinearGroup.diagonal fun _ : Unit ↦ a * twoInf K ^ N)) : ℝ≥0) : ℝ) =
       ((ideleNorm a : ℝ≥0) : ℝ) * ((2 : ℝ) ^ finrank ℚ K) ^ N := by
     rw [det_diagGL, Fintype.prod_unique, map_mul, Units.val_mul, NNReal.coe_mul,
       coe_ideleNorm_twoInf_zpow]
   -- Minkowski's first theorem for `a 2_∞ ^ N` gives `0 ≠ ξ ∈ K` with `(a 2_∞ ^ N)⁻¹ ξ` in the
   -- open unit box
   obtain ⟨ξ, hξ0, hξ⟩ := Matrix.GeneralLinearGroup.exists_ne_zero_inv_mulVec_mem
-    (diagGL fun _ : Unit ↦ a * twoInf K ^ N) (by
+    (GeneralLinearGroup.diagonal fun _ : Unit ↦ a * twoInf K ^ N) (by
       rw [← NNReal.coe_lt_coe, hnorm]
       push_cast [Fintype.card_unit, pow_one, Real.coe_sqrt, coe_nnNorm, Int.norm_eq_abs]
       exact h)
   refine ⟨(((a * twoInf K ^ N)⁻¹ : 𝔸[K]ˣ) : 𝔸[K]) * algebraMap K 𝔸[K] (ξ ()), ?_, ξ (),
     fun h ↦ hξ0 (funext fun u ↦ by rwa [Subsingleton.elim u ()]), ?_⟩
   · have h := mem_univ_pi.1 hξ ()
-    rw [← map_inv, diagGL_coe, mulVec_diagonal, Function.comp_apply] at h
+    rw [← map_inv, GeneralLinearGroup.coe_diagonal_apply, mulVec_diagonal, Function.comp_apply] at h
     exact adeleBox_subset_closedAdeleBox 1 h
   · rw [← Units.val_mul, Units.mul_inv_cancel_left]
 
@@ -195,7 +196,7 @@ theorem isCompact_setOf_mem_and_le_ideleNorm_det {M : Set (Matrix ι ι 𝔸[K])
 /-- The dyadic diagonal matrix `D(x) = diag(2_∞ ^ x i)` has determinant of idele norm
 `|det D(x)|_𝔸 = (2 ^ [K : ℚ]) ^ ∑ i, x i`. -/
 theorem coe_ideleNorm_det_diagGL_twoInf_zpow (x : ι → ℤ) :
-    ((ideleNorm (det (diagGL fun i ↦ twoInf K ^ x i)) : ℝ≥0) : ℝ) =
+    ((ideleNorm (det (GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i)) : ℝ≥0) : ℝ) =
       ((2 : ℝ) ^ finrank ℚ K) ^ ∑ i, x i := by
   rw [det_diagGL, Finset.prod_zpow_eq_zpow_sum, coe_ideleNorm_twoInf_zpow]
 
@@ -203,7 +204,7 @@ theorem coe_ideleNorm_det_diagGL_twoInf_zpow (x : ι → ℤ) :
 of `y⁻¹` applied to the column `Y_j`, multiplied by `2_∞ ^ (-x j)`. -/
 theorem coe_inv_mul_map_mul_inv_diagGL_twoInf_zpow_apply (y : GL ι 𝔸[K]) (Y : GL ι K)
     (x : ι → ℤ) (i j : ι) :
-    ((y⁻¹ * map (algebraMap K 𝔸[K]) Y * (diagGL fun i ↦ twoInf K ^ x i)⁻¹ :
+    ((y⁻¹ * map (algebraMap K 𝔸[K]) Y * (GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i)⁻¹ :
       GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]) i j =
       ((twoInf K ^ (-x j) : 𝔸[K]ˣ) : 𝔸[K]) *
         ((↑y⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ (algebraMap K 𝔸[K] ∘ (Y : Matrix ι ι K).col j)) i := by
@@ -215,9 +216,10 @@ theorem coe_inv_mul_map_mul_inv_diagGL_twoInf_zpow_apply (y : GL ι 𝔸[K]) (Y 
       ((↑y⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ (algebraMap K 𝔸[K] ∘ (Y : Matrix ι ι K).col j)) i := by
     rw [Units.val_mul, ← col_apply (_ * _), col_mul_eq_mulVec_col, hmapcol]
   -- `D(x)⁻¹` is the diagonal matrix with entries `2_∞ ^ (-x j)`
-  have hD : (((diagGL fun i ↦ twoInf K ^ x i)⁻¹ : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]) =
+  have hD : (((GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i)⁻¹ : GL ι 𝔸[K]) : Matrix ι ι
+      𝔸[K]) =
       diagonal fun j ↦ ((twoInf K ^ (-x j) : 𝔸[K]ˣ) : 𝔸[K]) := by
-    rw [← map_inv, diagGL_coe]
+    rw [← map_inv, GeneralLinearGroup.coe_diagonal_apply]
     simp only [Pi.inv_apply, _root_.zpow_neg]
   -- the right diagonal factor scales column `j`
   rw [Units.val_mul, hD, mul_diagonal, hmul, mul_comm]
@@ -230,7 +232,8 @@ and a finite type `ι`, there are a compact set `M ⊆ GL_ι(𝔸_K)` and an int
 theorem exists_isCompact_forall_exists_inv_mul_map_mul_inv_diagGL_mem :
     ∃ (M : Set (GL ι 𝔸[K])) (c : ℤ), IsCompact M ∧
       ∀ y : GL ι 𝔸[K], ∃ (x : ι → ℤ) (Y : GL ι K),
-        y⁻¹ * map (algebraMap K 𝔸[K]) Y * (diagGL fun i ↦ twoInf K ^ x i)⁻¹ ∈ M ∧
+        y⁻¹ * map (algebraMap K 𝔸[K]) Y * (GeneralLinearGroup.diagonal fun i ↦
+            twoInf K ^ x i)⁻¹ ∈ M ∧
           (1 ≤ ((ideleNorm (det y) : ℝ≥0) : ℝ) → ∑ i, x i ≤ c) := by
   set d := finrank ℚ K
   set C : ℝ := max ((2 * √(Fintype.card (InfinitePlace K) * Fintype.card ι)) ^
@@ -260,7 +263,7 @@ theorem exists_isCompact_forall_exists_inv_mul_map_mul_inv_diagGL_mem :
       rw [GeneralLinearGroup.map_det]
       exact ideleNorm_unitEmbedding (det Y)
     have hdet : ((ideleNorm (det (y⁻¹ * map (algebraMap K 𝔸[K]) Y *
-        (diagGL fun i ↦ twoInf K ^ x i)⁻¹)) : ℝ≥0) : ℝ) =
+        (GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i)⁻¹)) : ℝ≥0) : ℝ) =
         (((ideleNorm (det y) : ℝ≥0) : ℝ) * ((2 : ℝ) ^ d) ^ ∑ j, x j)⁻¹ := by
       simp only [d, map_mul, map_inv, hY, mul_one, Units.val_mul, Units.val_inv_eq_inv_val,
         NNReal.coe_mul, NNReal.coe_inv, coe_ideleNorm_det_diagGL_twoInf_zpow, mul_inv]

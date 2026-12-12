@@ -366,14 +366,14 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- Variables with a positive-degree noncentral chi-squared law have a density. -/
 theorem hasPDF_of_hasLaw_noncentralChiSquaredMeasure (hk : 0 < k)
     (hX : HasLaw X (noncentralChiSquaredMeasure k l) P) : HasPDF X P volume := by
-  apply hasPDF_of_hasLaw_withDensity (measurable_noncentralChiSquaredPDF k l).aemeasurable
+  refine HasLaw.hasPDF ?_ (measurable_noncentralChiSquaredPDF k l).aemeasurable
   rwa [← noncentralChiSquaredMeasure_eq_withDensity hk]
 
 /-- The canonical random-variable density agrees almost everywhere with the named density. -/
 theorem pdf_eq_noncentralChiSquaredPDF_of_hasLaw_noncentralChiSquaredMeasure (hk : 0 < k)
     (hX : HasLaw X (noncentralChiSquaredMeasure k l) P) :
     pdf X P volume =ᵐ[volume] noncentralChiSquaredPDF k l := by
-  apply pdf_eq_of_hasLaw_withDensity (measurable_noncentralChiSquaredPDF k l).aemeasurable
+  refine HasLaw.pdf_eq ?_ (measurable_noncentralChiSquaredPDF k l).aemeasurable
   rwa [← noncentralChiSquaredMeasure_eq_withDensity hk]
 
 /-- The Radon–Nikodym derivative is the density of the continuous component. In particular,

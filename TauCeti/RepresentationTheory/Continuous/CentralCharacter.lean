@@ -230,7 +230,7 @@ theorem mem_weightSpace_restrict_coind₁_iff (c : Z →* R) (F : C(G, V)) :
     F ∈ (π.coind₁.restrict Z.subtype).toRepresentation.weightSpace c ↔
       ∀ (z : Z) (x : G), π z (F ((z : G)⁻¹ * x)) = c z • F x := by
   simp only [mem_weightSpace, toRepresentation_apply, restrict_apply_apply,
-    Subgroup.subtype_apply, ContinuousMap.ext_iff, coind₁_apply_apply, ContinuousMap.smul_apply]
+    Subgroup.subtype_apply, ContinuousMap.ext_iff, coind₁_apply_apply, _root_.smul_apply]
 
 /-- **The space `C_δ(G, V)`.** A function lies in the weight space of the coinduction of the trivial
 representation for a character `δ` of a subgroup `Z` exactly when `F (z x) = δ(z⁻¹) • F x`, that
