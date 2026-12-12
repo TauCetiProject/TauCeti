@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
@@ -26,8 +27,6 @@ a sesquilinear map separates on the left exactly when it is injective in its lef
 
 ## Main results
 
-* `LinearMap.separatingLeft_iff_injective`, `LinearMap.SeparatingLeft.injective`: a sesquilinear
-  map is left-separating exactly when it is injective in its left argument.
 * `LinearMap.eq_of_forall_sesq_eq`: a form definite off the origin separates vectors.
 * `LinearMap.exists_linearMap_forall_apply_eq_apply`: every pairing factors through a separating
   form on a finite-dimensional space.
@@ -39,6 +38,13 @@ a sesquilinear map separates on the left exactly when it is injective in its lef
 * `LinearMap.SeparatingLeft.exists_apply_eq_zero_and_apply_ne_zero_and_apply_ne_zero`: through a
   left-separating form, some vector pairs to zero with `u` and nontrivially with two given vectors
   that are not multiples of `u`.
+* `LinearMap.SeparatingRight.exists_linearMap_apply_eq`: through a right-separating bilinear map,
+  the linear functionals on a finite-dimensional right space are pairings with vectors depending
+  linearly on the functional.
+* `LinearMap.pairing_sub_apply_eq_zero`: the range of `1 - A` annihilates the fixed points of
+  an adjoint map `B`.
+* `LinearMap.SeparatingRight.injective_of_surjective_of_adjoint`: surjectivity of one map
+  implies injectivity of its adjoint for a right-separating pairing.
 * `LinearMap.SeparatingLeft.eq_zero_of_forall_addChar_apply_eq_one`: through a left-separating
   form over a field and a nontrivial additive character `ψ`, the characters `u ↦ ψ (B u w)`
   separate the vectors of `V`.
@@ -51,23 +57,6 @@ a sesquilinear map separates on the left exactly when it is injective in its lef
 public section
 
 namespace LinearMap
-
-section Injective
-
-variable {R R₁ R₂ M M₁ M₂ : Type*} [CommSemiring R] [Semiring R₁] [Semiring R₂]
-  [AddCommMonoid M] [Module R M] [AddCommGroup M₁] [Module R₁ M₁] [AddCommMonoid M₂]
-  [Module R₂ M₂] {I₁ : R₁ →+* R} {I₂ : R₂ →+* R} {B : M₁ →ₛₗ[I₁] M₂ →ₛₗ[I₂] M}
-
-/-- A sesquilinear map is left-separating exactly when it is injective as a map from its left
-argument to the space of maps out of its right argument. -/
-theorem separatingLeft_iff_injective : B.SeparatingLeft ↔ Function.Injective B :=
-  separatingLeft_iff_linear_nontrivial.trans (injective_iff_map_eq_zero B).symm
-
-/-- A left-separating sesquilinear map is injective in its left argument. -/
-theorem SeparatingLeft.injective (hB : B.SeparatingLeft) : Function.Injective B :=
-  separatingLeft_iff_injective.mp hB
-
-end Injective
 
 variable {R S M P : Type*} [Semiring R] [CommSemiring S] [AddCommGroup M] [Module R M]
   [AddCommGroup P] [Module S P] {I₁ I₂ : R →+* S}
@@ -169,6 +158,36 @@ theorem SeparatingLeft.exists_apply_eq_zero_and_apply_ne_zero_and_apply_ne_zero 
     · exact ⟨w₁ + w₂, by simp [hw₁u, hw₂u], by simpa [h₂] using hw₁x, by simpa [h₁] using hw₂y⟩
     · exact ⟨w₂, hw₂u, h₂, hw₂y⟩
   · exact ⟨w₁, hw₁u, hw₁x, h₁⟩
+
+/-- For adjoint maps, the range of `1 - A` annihilates the fixed points of `B`. -/
+theorem pairing_sub_apply_eq_zero {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N]
+    [Module R N] {P : M →ₗ[R] N →ₗ[R] R} {A : M → M} {B : N → N}
+    (hAB : ∀ x y, P (A x) y = P x (B y)) (x : M) {y : N} (hy : B y = y) :
+    P (x - A x) y = 0 := by
+  rw [map_sub, LinearMap.sub_apply, hAB, hy, sub_self]
+
+/-- For adjoint linear maps and a pairing separating the right space, surjectivity of the
+left map implies injectivity of the right map. -/
+theorem SeparatingRight.injective_of_surjective_of_adjoint {R M N : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommGroup N] [Module R N]
+    {P : M →ₗ[R] N →ₗ[R] R} (hP : P.SeparatingRight) {T : M →ₗ[R] M} {S : N →ₗ[R] N}
+    (hTS : ∀ x y, P (T x) y = P x (S y)) (hT : Function.Surjective T) :
+    Function.Injective S := by
+  refine (injective_iff_map_eq_zero _).mpr fun y hy ↦ hP y fun x ↦ ?_
+  obtain ⟨z, rfl⟩ := hT x
+  rw [hTS, hy, map_zero]
+
+/-- For a right-separating pairing with a finite-dimensional right space, every linear
+functional is a pairing with a vector depending linearly on the functional. -/
+theorem SeparatingRight.exists_linearMap_apply_eq {K M V : Type*} [Field K] [AddCommGroup M]
+    [Module K M] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+    {P : M →ₗ[K] V →ₗ[K] K} (hP : P.SeparatingRight) :
+    ∃ ρ : Module.Dual K V →ₗ[K] M, ∀ ℓ v, P (ρ ℓ) v = ℓ v := by
+  have hPsurj : Function.Surjective P := flip_injective_iff₂.mp <|
+    (injective_iff_map_eq_zero _).mpr fun v hv ↦ hP v fun x ↦ LinearMap.congr_fun hv x
+  obtain ⟨ρ, hρ⟩ := P.exists_rightInverse_of_surjective (range_eq_top.mpr hPsurj)
+  exact ⟨ρ, fun ℓ v ↦ LinearMap.congr_fun (LinearMap.congr_fun hρ ℓ) v⟩
 
 /-- **Characters of a left-separating pairing separate vectors.** Over a field, let `B` pair `V`
 with `W` and separate the vectors of `V`, and let `ψ` be a nontrivial additive character of `K`.

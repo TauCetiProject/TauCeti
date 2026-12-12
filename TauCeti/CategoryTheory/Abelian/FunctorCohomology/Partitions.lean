@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Grp.Ulift
 public import Mathlib.Algebra.Category.ModuleCat.Basic
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.ZariskiDescent
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
 import Mathlib.Algebra.Category.ModuleCat.Limits
 import TauCeti.CategoryTheory.Limits.Types.Products
 

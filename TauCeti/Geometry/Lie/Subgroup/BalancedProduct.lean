@@ -100,7 +100,8 @@ compared with reduction at zero of the shifted moment map on the product with th
   the action of `G` on `G ×_K Z`.
 * `TauCeti.BalancedProduct.contMDiff_proj_rightTranslation`,
   `TauCeti.BalancedProduct.contMDiff_liftRightTranslation`: the maps to `G ⧸ K` and to a
-  `G`-manifold are smooth.
+  `G`-manifold are smooth; `TauCeti.BalancedProduct.contMDiffOn_liftRightTranslation`: the latter
+  is smooth on `G ×_K W` when `ι` is smooth on the open set `W`.
 * `TauCeti.BalancedProduct.contMDiff_zeroSectionRightTranslation`,
   `TauCeti.BalancedProduct.isSmoothEmbedding_zeroSectionRightTranslation`: the zero section
   `G ⧸ K → G ×_K Z` at a `K`-fixed point is a smooth embedding.
@@ -461,6 +462,26 @@ theorem contMDiff_liftRightTranslation {EM HM : Type*} [NormedAddCommGroup EM] [
   rw [liftRightTranslation_comp_quotientMk]
   exact ((Subgroup.RightTranslation.contMDiff_toRightTranslation_symm (I := I) ∞).comp
     (contMDiff_fst (J := IZ) (N := Z))).smul (hι.comp contMDiff_snd)
+
+/-- **The action map to a `G`-manifold is smooth on `G ×_K W`**, the open set of the classes
+`[g, z]` with `z ∈ W`, when the `K`-equivariant map `ι` is smooth on the open set `W`: the map
+`(g, z) ↦ g • ι z` is smooth on `G × W`, and `G × Z → G ×_K Z` is a submersion. -/
+theorem contMDiffOn_liftRightTranslation {EM HM : Type*} [NormedAddCommGroup EM]
+    [NormedSpace ℝ EM] [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM} {M : Type*}
+    [TopologicalSpace M] [ChartedSpace HM M] [MulAction G M] [ContMDiffSMul I IM ∞ G M]
+    {ι : Z →ₑ[((↑) : K → G)] M} {W : Set Z} (hW : IsOpen W) (hι : ContMDiffOn IZ IM ∞ ι W) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    ContMDiffOn 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IM ∞ (liftRightTranslation ι)
+      {y | ∃ g, ∃ z ∈ W, y = mk K (K.toRightTranslation g) z} := by
+  let _ := rightTranslationChartedSpace K Z I IZ F
+  rintro _ ⟨g, z, hz, rfl⟩
+  refine ContMDiffAt.contMDiffWithinAt
+    ((((isSubmersion_quotientMk_rightTranslation (K := K) (Z := Z) (I := I) (IZ := IZ)
+      (F := F)).isSubmersionAt (K.toRightTranslation g, z)).contMDiffAt_comp_iff le_rfl).1 ?_)
+  rw [liftRightTranslation_comp_quotientMk]
+  exact ((Subgroup.RightTranslation.contMDiff_toRightTranslation_symm (I := I) ∞).comp
+    (contMDiff_fst (J := IZ) (N := Z))).contMDiffAt.smul
+    ((hι.contMDiffAt (hW.mem_nhds hz)).comp _ contMDiffAt_snd)
 
 /-- **The zero section is smooth**: for a point `z₀` of `Z` fixed by `K`, the map
 `g K ↦ [g, z₀]` from the homogeneous space `G ⧸ K`, with the charts

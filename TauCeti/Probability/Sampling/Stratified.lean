@@ -50,6 +50,26 @@ variable [MeasurableSpace Ω] {Q : Measure α}
   {P : Measure Ω} {s : α → ι} {n : ι → ℕ}
   {X : (i : (h : ι) × Fin (n h)) → Ω → α} {f : α → ℝ}
 
+omit [Fintype ι] in
+private theorem memLp_stratifiedDraw {p : ℝ≥0∞} (hf : MemLp f p Q)
+    (hX : ∀ i, HasLaw (X i) (cond Q (s ⁻¹' {i.1})) P) (i : (h : ι) × Fin (n h)) :
+    MemLp (fun ω ↦ Q.real (s ⁻¹' {i.1}) / n i.1 * f (X i ω)) p P :=
+  ((hX i).memLp_comp hf.cond).const_mul _
+
+/-- The stratified estimator inherits every finite or infinite moment bound in the sense
+of membership in the same Lᵖ space. Independence is unnecessary. -/
+theorem memLp_stratifiedEstimator {p : ℝ≥0∞} (hf : MemLp f p Q)
+    (hX : ∀ i, HasLaw (X i) (cond Q (s ⁻¹' {i.1})) P) :
+    MemLp (stratifiedEstimator Q s n X f) p P := by
+  unfold stratifiedEstimator
+  exact memLp_finsetSum' _ fun i _ ↦ memLp_stratifiedDraw hf hX i
+
+/-- Integrability of the observable suffices for integrability of its stratified estimate. -/
+theorem integrable_stratifiedEstimator (hf : Integrable f Q)
+    (hX : ∀ i, HasLaw (X i) (cond Q (s ⁻¹' {i.1})) P) :
+    Integrable (stratifiedEstimator Q s n X f) P :=
+  memLp_one_iff_integrable.mp (memLp_stratifiedEstimator (memLp_one_iff_integrable.mpr hf) hX)
+
 /-- The population integral minus the mean stratified estimate is the weighted sum of
 the conditional means of exactly those strata from which no draws were taken. -/
 theorem integral_sub_integral_stratifiedEstimator [IsFiniteMeasure Q]
@@ -71,9 +91,10 @@ theorem integral_sub_integral_stratifiedEstimator [IsFiniteMeasure Q]
       rw [integral_const_mul, ← (hX i).integral_comp (hi _).aestronglyMeasurable]
       simp only [Function.comp_def]
     · intro i _
-      exact ((hX i).integrable_comp (hi _)).const_mul _
-  rw [← sum_integral_cond_fiber hs hf, hmean, Fintype.sum_sigma, ← Finset.sum_sub_distrib,
-    Finset.sum_filter]
+      exact memLp_one_iff_integrable.mp
+        (memLp_stratifiedDraw (memLp_one_iff_integrable.mpr hf) hX i)
+  rw [← sum_measureReal_smul_integral_cond_fiber hs hf, hmean, Fintype.sum_sigma,
+    ← Finset.sum_sub_distrib, Finset.sum_filter]
   simp only [smul_eq_mul]
   apply Finset.sum_congr rfl
   intro h _
@@ -152,7 +173,7 @@ theorem variance_stratifiedEstimator (hf : MemLp f 2 Q)
     · dsimp [c]
       field_simp
   · intro i _
-    exact ((hX i).memLp_comp hf.cond).const_mul _
+    exact memLp_stratifiedDraw hf hX i
   · intro i _ j _ hij
     exact (hind hij).comp₀ (hX i).aemeasurable (hX j).aemeasurable (hm i) (hm j)
 
@@ -186,15 +207,14 @@ theorem variance_div_sub_variance_stratifiedEstimator_of_proportional [IsFiniteM
     have hm : (∫ x, g x ∂cond Q (s ⁻¹' {h})) = (∫ x, f x ∂cond Q (s ⁻¹' {h})) - m := by
       simp [g, integral_sub (hc.integrable (by norm_num)) (integrable_const m)]
     rw [hm]
-    -- Fold the centered observable so its second moments cancel algebraically.
-    change _ * _ - _ * ((∫ x, g x ^ 2 ∂_) - _) = _
+    simp only [Pi.pow_apply]
     ring
   rw [variance_stratifiedEstimator hf hX hind]
   simp_rw [he]
   rw [← Finset.sum_div, ← sub_div, variance_eq_integral hf.aemeasurable]
   -- Express the population variance as the integral of the same centered observable.
   change ((∫ x, g x ^ 2 ∂Q) - _) / _ = _
-  rw [← sum_integral_cond_fiber hs hi, ← Finset.sum_sub_distrib]
+  rw [← sum_measureReal_smul_integral_cond_fiber hs hi, ← Finset.sum_sub_distrib]
   simp only [smul_eq_mul]
   exact congrArg (· / (N : ℝ)) (Finset.sum_congr rfl fun h _ ↦ hv h)
 
@@ -210,19 +230,28 @@ theorem variance_stratifiedEstimator_le_of_proportional [IsFiniteMeasure Q]
   exact div_nonneg (Finset.sum_nonneg fun _ _ ↦ mul_nonneg measureReal_nonneg (sq_nonneg _))
     (Nat.cast_nonneg N)
 
+/-- The Neyman weight of a stratum is its mass times its conditional standard deviation. -/
+noncomputable def neymanWeight (Q : Measure α) (s : α → ι) (f : α → ℝ) (h : ι) : ℝ :=
+  Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h})))
+
+omit [Fintype ι] in
+@[simp] theorem neymanWeight_apply (Q : Measure α) (s : α → ι) (f : α → ℝ) (h : ι) :
+    neymanWeight Q s f h = Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h}))) := by
+  rw [neymanWeight]
+
 /-- The excess over Neyman's bound is the sum of squared deviations from the common
 weight per draw, with each squared deviation divided by its stratum's draw count.
 Unsampled strata are allowed when their weighted standard deviation is zero. -/
 theorem variance_stratifiedEstimator_sub_neyman
-    (hn : ∀ h, n h = 0 → Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h}))) = 0)
+    (hn : ∀ h, n h = 0 → neymanWeight Q s f h = 0)
     (hf : MemLp f 2 Q) (hX : ∀ i, HasLaw (X i) (cond Q (s ⁻¹' {i.1})) P)
     (hind : Pairwise ((· ⟂ᵢ[P] ·) on X)) :
     variance (stratifiedEstimator Q s n X f) P -
-      (∑ h, Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h})))) ^ 2 / (∑ h, (n h : ℝ)) =
-    ∑ h, (Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h}))) -
-      ((∑ k, Q.real (s ⁻¹' {k}) * √(variance f (cond Q (s ⁻¹' {k})))) /
+      (∑ h, neymanWeight Q s f h) ^ 2 / (∑ h, (n h : ℝ)) =
+    ∑ h, (neymanWeight Q s f h -
+      ((∑ k, neymanWeight Q s f k) /
         (∑ k, (n k : ℝ))) * n h) ^ 2 / n h := by
-  let a := fun h ↦ Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h})))
+  let a := neymanWeight Q s f
   let N := ∑ h, (n h : ℝ)
   let A := ∑ h, a h
   classical
@@ -237,15 +266,15 @@ theorem variance_stratifiedEstimator_sub_neyman
     extend (fun h ↦ a h ^ 2 / n h) (fun h hz ↦ by simp [hz]),
     extend (fun h ↦ (a h - (A / N) * n h) ^ 2 / n h) (fun h hz ↦ by simp [hz])] at excess
   rw [variance_stratifiedEstimator hf hX hind]
-  simpa only [a, mul_pow, Real.sq_sqrt (variance_nonneg _ _)] using excess
+  simpa only [A, N, a, neymanWeight_apply, mul_pow, Real.sq_sqrt (variance_nonneg _ _)] using excess
 
 /-- Neyman's lower bound for the variance at a given total sample size. -/
 theorem sq_sum_div_le_variance_stratifiedEstimator
-    (hn : ∀ h, n h = 0 → Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h}))) = 0)
+    (hn : ∀ h, n h = 0 → neymanWeight Q s f h = 0)
     (hf : MemLp f 2 Q)
     (hX : ∀ i, HasLaw (X i) (cond Q (s ⁻¹' {i.1})) P)
     (hind : Pairwise ((· ⟂ᵢ[P] ·) on X)) :
-    (∑ h, Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h})))) ^ 2 / (∑ h, (n h : ℝ)) ≤
+    (∑ h, neymanWeight Q s f h) ^ 2 / (∑ h, (n h : ℝ)) ≤
       variance (stratifiedEstimator Q s n X f) P := by
   apply sub_nonneg.mp
   rw [variance_stratifiedEstimator_sub_neyman hn hf hX hind]
@@ -256,13 +285,14 @@ so an unsampled stratum may have zero weighted standard deviation. -/
 theorem variance_stratifiedEstimator_of_neyman_allocation (hf : MemLp f 2 Q)
     (hX : ∀ i, HasLaw (X i) (cond Q (s ⁻¹' {i.1})) P)
     (hind : Pairwise ((· ⟂ᵢ[P] ·) on X)) {r : ℝ}
-    (hr : ∀ h, Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h}))) = r * n h) :
+    (hr : ∀ h, neymanWeight Q s f h = r * n h) :
     variance (stratifiedEstimator Q s n X f) P =
-      (∑ h, Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h})))) ^ 2 / (∑ h, (n h : ℝ)) := by
+      (∑ h, neymanWeight Q s f h) ^ 2 / (∑ h, (n h : ℝ)) := by
   rw [variance_stratifiedEstimator hf hX hind]
   have he (h) : Q.real (s ⁻¹' {h}) ^ 2 * variance f (cond Q (s ⁻¹' {h})) / n h =
       r ^ 2 * n h := by
-    rw [← Real.sq_sqrt (variance_nonneg f (cond Q (s ⁻¹' {h}))), ← mul_pow, hr]
+    rw [← Real.sq_sqrt (variance_nonneg f (cond Q (s ⁻¹' {h}))), ← mul_pow,
+      ← neymanWeight_apply, hr]
     by_cases hz : n h = 0
     · simp [hz]
     · field_simp
@@ -275,13 +305,13 @@ theorem variance_stratifiedEstimator_of_neyman_allocation (hf : MemLp f 2 Q)
 /-- Equality in Neyman's bound is equivalent to a common weighted standard deviation per draw.
 This formulation includes zero draws and an identically zero allocation. -/
 theorem variance_stratifiedEstimator_eq_neyman_iff
-    (hn : ∀ h, n h = 0 → Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h}))) = 0)
+    (hn : ∀ h, n h = 0 → neymanWeight Q s f h = 0)
     (hf : MemLp f 2 Q) (hX : ∀ i, HasLaw (X i) (cond Q (s ⁻¹' {i.1})) P)
     (hind : Pairwise ((· ⟂ᵢ[P] ·) on X)) :
     variance (stratifiedEstimator Q s n X f) P =
-      (∑ h, Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h})))) ^ 2 / (∑ h, (n h : ℝ)) ↔
-      ∃ r : ℝ, ∀ h, Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h}))) = r * n h := by
-  let a := fun h ↦ Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h})))
+      (∑ h, neymanWeight Q s f h) ^ 2 / (∑ h, (n h : ℝ)) ↔
+      ∃ r : ℝ, ∀ h, neymanWeight Q s f h = r * n h := by
+  let a := neymanWeight Q s f
   refine ⟨fun heq ↦ ?_, fun ⟨r, hr⟩ ↦
     variance_stratifiedEstimator_of_neyman_allocation hf hX hind hr⟩
   let r := (∑ h, a h) / (∑ h, (n h : ℝ))
@@ -291,7 +321,7 @@ theorem variance_stratifiedEstimator_eq_neyman_iff
     div_nonneg (sq_nonneg (a h - r * n h)) (Nat.cast_nonneg (n h))).mp hsum
   refine ⟨r, fun h ↦ ?_⟩
   by_cases hz : n h = 0
-  · simp [hz, hn h hz]
+  · rw [hn h hz, hz, Nat.cast_zero, mul_zero]
   · have hc : (n h : ℝ) ≠ 0 := by exact_mod_cast hz
     have hsq := (div_eq_zero_iff.mp (terms h (Finset.mem_univ h))).resolve_right hc
     exact sub_eq_zero.mp (sq_eq_zero_iff.mp hsq)

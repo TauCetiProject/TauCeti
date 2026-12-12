@@ -43,11 +43,14 @@ Bernstein's notes onto `V^U`.
   projection onto the invariants `V^K`, and it is idempotent
   (`Representation.smoothAverage_smoothAverage`, `Representation.smoothAverage_comp_smoothAverage`).
 * `Representation.smoothAverage_apply_apply`, `Representation.apply_smoothAverage_apply`:
-  `e_K (σ k v) = e_K v` and `σ k (e_K v) = e_K v`.
+  `e_K (σ k v) = e_K v` and `σ k (e_K v) = e_K v`, also as identities of linear maps
+  (`Representation.smoothAverage_comp`, `Representation.comp_smoothAverage`).
 * `Representation.ker_smoothAverage`: the kernel of `e_K` is the span of the vectors `σ k x - x`.
 * `Representation.relNorm_apply_eq_zero_of_mem_coinvariantsKer`: so a vector of that span fixed by
   an open subgroup `H` has zero relative norm over `H`.
-* `Representation.IntertwiningMap.map_smoothAverage`: `e_K` commutes with intertwining maps.
+* `Representation.IntertwiningMap.map_smoothAverage`: `e_K` commutes with intertwining maps, in
+  particular with every linear endomorphism commuting with the action
+  (`Representation.commute_smoothAverage`).
 * `Representation.map_smoothAverage_of_forall_apply_eq`: a linear map constant on the orbit of `v`
   does not see the average of `v`.
 * `Representation.map_apply_smoothAverage_of_factor`: for a `C`-invariant linear map `φ`, `e_C`
@@ -248,6 +251,23 @@ theorem IntertwiningMap.map_smoothAverage {ρ : Representation A K W} [IsSmooth 
     ρ.smoothAverage_apply_eq_relNorm hK hH (f.stabilizer_le v), map_smul, relNorm_apply,
     relNorm_apply, map_sum]
   simp only [f.isIntertwining]
+
+/-- The averaging projector absorbs the action on the right, as an identity of linear maps:
+`e_K ∘ σ k = e_K`. -/
+@[simp]
+theorem smoothAverage_comp (k : K) : σ.smoothAverage hK ∘ₗ σ k = σ.smoothAverage hK :=
+  LinearMap.ext (σ.smoothAverage_apply_apply hK k)
+
+/-- The averaging projector absorbs the action on the left, as an identity of linear maps:
+`σ k ∘ e_K = e_K`. -/
+@[simp]
+theorem comp_smoothAverage (k : K) : σ k ∘ₗ σ.smoothAverage hK = σ.smoothAverage hK :=
+  LinearMap.ext (σ.apply_smoothAverage_apply hK k)
+
+/-- The averaging projector commutes with every linear endomorphism commuting with the action. -/
+theorem commute_smoothAverage {f : Module.End A V} (hf : ∀ k, Commute f (σ k)) :
+    Commute f (σ.smoothAverage hK) :=
+  LinearMap.ext (IntertwiningMap.map_smoothAverage σ hK ⟨f, fun k ↦ (hf k).eq⟩)
 
 variable {σ} in
 include hK in

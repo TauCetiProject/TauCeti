@@ -58,7 +58,8 @@ theorem stratifiedEstimator_missing_stratum :
     simp [f]
   · norm_num [integral_target, f]
 
-/-- A zero-draw stratum of zero mass does not affect the integral of any observable. -/
+/-- With no draws from the zero-mass stratum, the stratified estimate still equals the integral
+of every observable. -/
 theorem stratifiedEstimator_omits_null_atom (f : Bool → ℝ) :
     stratifiedEstimator (dirac false) id (fun b ↦ if b then 0 else 1)
       (fun i (_ : Unit) ↦ i.1) f () = ∫ x, f x ∂dirac false := by

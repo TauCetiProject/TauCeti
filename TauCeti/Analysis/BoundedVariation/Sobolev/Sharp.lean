@@ -180,7 +180,7 @@ theorem MemBV.memLp_of_holderConjugate (hu : MemBV volume ⊤ u)
     (hp : NNReal.HolderConjugate (finrank ℝ E) p) : MemLp u p volume := by
   obtain ⟨hint, hvar⟩ := memBV_iff.mp hu
   have hint' : Integrable u := by simpa using hint
-  apply memLp_iff.mpr
+  apply (memLp_iff_eLpNorm_of_ne_zero (ENNReal.coe_ne_zero.2 hp.symm.pos.ne')).mpr
   refine (eLpNorm_le_inv_mul_totalVariationOn hint' hp).trans_lt ?_
   apply ENNReal.mul_lt_top _ hvar
   exact ENNReal.inv_lt_top.mpr (pos_iff_ne_zero.mpr (ofReal_sharpSobolevConst_ne_zero hp))
@@ -231,8 +231,9 @@ private theorem ae_eq_zero_or_ae_eq_zero_or_exists_of_mul_eLpNorm_eq_totalVariat
     eLpNorm_ne_top_of_mul_eLpNorm_eq_totalVariationOn hp heq hfin
   have hfp : eLpNorm f p volume ≠ ∞ := ne_top_of_le_ne_top hfg (hsum ▸ le_self_add)
   have hgp : eLpNorm g p volume ≠ ∞ := ne_top_of_le_ne_top hfg (hsum ▸ le_add_self)
-  have hfm : MemLp f p volume := memLp_iff.2 hfp.lt_top
-  have hgm : MemLp g p volume := memLp_iff.2 hgp.lt_top
+  have hp0 : (p : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 hp.symm.pos.ne'
+  have hfm : MemLp f p volume := (memLp_iff_eLpNorm_of_ne_zero hp0).2 hfp.lt_top
+  have hgm : MemLp g p volume := (memLp_iff_eLpNorm_of_ne_zero hp0).2 hgp.lt_top
   -- Strict convexity of `Lᵖ` makes `f` and `g` lie on a common ray.
   have : Fact (1 ≤ (p : ℝ≥0∞)) := ⟨hp1.le⟩
   have := Lp.strictConvexSpace (E := ℝ) (μ := (volume : Measure E)) hp1 ENNReal.coe_ne_top

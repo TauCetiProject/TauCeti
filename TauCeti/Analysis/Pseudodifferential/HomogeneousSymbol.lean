@@ -386,7 +386,7 @@ def comp (b : HomogeneousSymbol X E W U m') (a : HomogeneousSymbol X E V W m) :
   zero_covector x := by simp
   contDiffOn_coefficient :=
     -- Composition of `ℂ`-linear maps, viewed as a continuous `ℝ`-bilinear map.
-    ((((ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ).contDiff.comp_contDiffOn
+    ((((ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ ℝ).contDiff.comp_contDiffOn
       b.contDiffOn_coefficient).clm_apply a.contDiffOn_coefficient).congr fun _ _ ↦ by simp
   homogeneous x ξ t ht := by
     ext v
