@@ -280,12 +280,6 @@ theorem thetaGroupIso_thetaGroupMk (x : 𝟙_ (Over S) ⟶ G)
   refine Eq.trans ?_ (congrArg (· ≪≫ eqToIso _) h)
   rw [Iso.trans_assoc, eqToIso_trans, eqToIso_refl, Iso.trans_refl]
 
-/-- Every element of the theta group is `(x, ψ)` for its point `x` and some `ψ : M ≅ t_x^* M`. -/
-theorem exists_eq_thetaGroupMk (a : thetaGroup M) :
-    ∃ ψ : M ≅ (Scheme.Modules.pullback (leftTranslation (thetaGroupPoint M a)).hom.left).obj M,
-      a = thetaGroupMk (thetaGroupPoint M a) ψ :=
-  ⟨thetaGroupIso a, (thetaGroupMk_thetaGroupIso a).symm⟩
-
 /-- The comparison of fibre components behind `thetaGroupMk_mul`, for arbitrary descriptions
 `a'`, `b'`, `c'` of the translations `a`, `b`, `c = b ≫ a`. -/
 private theorem thetaGroupMk_mul_aux {X : Scheme.{u}} (M : X.Modules) {a a' b b' c c' : X ⟶ X}

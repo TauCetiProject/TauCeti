@@ -43,9 +43,9 @@ the automorphisms of the line bundle.
 * `CategoryTheory.Pseudofunctor.CoGrothendieck.ι_map_comp_eq_comp_ι_map`: a morphism of `∫ᶜ F`
   intertwines two fibre morphisms when its fibre component does.
 * `CategoryTheory.Pseudofunctor.CoGrothendieck.autMk`: the automorphism of `(S, x)` given by an
-  automorphism `g` of `S` and an isomorphism `x ≅ g^* x`; by `exists_eq_autMk` and `eq_autMk`
-  every automorphism of `(S, x)` has this form, `autMk_inj` says it determines the isomorphism,
-  `autMk_mul` computes products and `mapAut_ι_eq_autMk` describes the automorphisms of `x`.
+  automorphism `g` of `S` and an isomorphism `x ≅ g^* x`; by `eq_autMk` every automorphism of
+  `(S, x)` has this form, `autMk_inj` says it determines the isomorphism, `autMk_mul`
+  computes products and `mapAut_ι_eq_autMk` describes the automorphisms of `x`.
 * `CategoryTheory.Pseudofunctor.CoGrothendieck.ker_mapAut_forget`: the kernel of
   `Aut (S, x) → Aut S` is the image of `Aut x`, and `mapAut_ι_injective` says `Aut x` embeds.
 * `CategoryTheory.Pseudofunctor.CoGrothendieck.mem_range_mapAut_forget_iff`: the image of
@@ -136,18 +136,6 @@ lemma mapAut_forget_autMk (g : Aut S) (ψ : x ≅ (F.map g.asIso.hom.op.toLoc).t
     (forget F).mapAut _ (autMk g ψ) = g :=
   Aut.ext (Iso.ext (autMk_asIso_hom_base g ψ))
 
-/-- Every automorphism `e` of `(S, x)` is `autMk g ψ` for its image `g` in `Aut S` and some
-`ψ : x ≅ f^* x`, namely its fibre component, where `f` is any description of the morphism
-underlying `g`. -/
-lemma exists_eq_autMk (e : Aut (⟨S, x⟩ : ∫ᶜ F)) {g : Aut S} (hg : (forget F).mapAut _ e = g)
-    {f : S ⟶ S} (hf : g.asIso.hom = f) :
-    ∃ ψ : x ≅ (F.map f.op.toLoc).toFunctor.obj x, e = autMk g (ψ ≪≫ eqToIso (by rw [hf])) := by
-  subst hg hf
-  -- The base of `e` is its image in `Aut S`, so its fibre component has the required type.
-  let ψ := @asIso _ _ _ _ e.asIso.hom.fiber (isIso_fiber e.asIso.hom)
-  exact ⟨ψ, (Aut.ext (Iso.ext (autMk_asIso_hom ((forget F).mapAut _ e) ψ).symm)).trans
-    (congrArg (autMk _) (by rw [eqToIso_refl]; exact (Iso.trans_refl ψ).symm))⟩
-
 /-- An automorphism `e` of `(S, x)` is `autMk g ψ` for any automorphism `g` of `S` with the same
 underlying morphism as the base of `e`, where `ψ` is the fibre component of `e`. -/
 lemma eq_autMk (e : Aut (⟨S, x⟩ : ∫ᶜ F)) {g : Aut S} (hg : g.asIso.hom = e.asIso.hom.base) :
@@ -217,20 +205,13 @@ theorem ker_mapAut_forget (x : F.obj ⟨op S⟩) :
     ((forget F).mapAut (⟨S, x⟩ : ∫ᶜ F)).ker = ((ι F S).mapAut x).range := by
   ext e
   refine ⟨fun he ↦ ?_, ?_⟩
-  · obtain ⟨e⟩ := e
-    have hf : IsIso e.hom.fiber := isIso_fiber e.hom
-    obtain ⟨⟨b, f⟩, inv, h₁, h₂⟩ := e
-    have hb : b = 𝟙 S := congrArg (fun a : Aut S ↦ a.asIso.hom) he
-    subst hb
-    refine ⟨.of (asIso f ≪≫ (Cat.Hom.toNatIso (F.mapId ⟨op S⟩)).app x), Aut.ext (Iso.ext ?_)⟩
-    ext
-    · exact (ι_map_base F S (asIso f ≪≫ (Cat.Hom.toNatIso (F.mapId ⟨op S⟩)).app x).hom).symm
-    · simp only [op_id, Quiver.Hom.id_toLoc, Cat.Hom.id_toFunctor, mapAut_apply_asIso, mapIso_hom,
-        Iso.trans_hom, Iso.app_hom, ι_map_fiber, Cat.Hom.toNatIso_hom, Category.assoc,
-        Cat.Hom.hom_inv_id_toNatTrans_app, Category.comp_id]
-      -- The transport is along `(F.map (𝟙 S).op.toLoc).obj x = (F.map (𝟙 ⟨op S⟩)).obj x`, whose
-      -- sides agree only up to unfolding; `simp` cannot rewrite the ill-typed target here.
-      exact (Category.comp_id f).symm.trans (congrArg (f ≫ ·) (eqToHom_refl _ rfl).symm)
+  · -- Write `e` as `autMk 1 ψ` and compare with the image of `ψ` followed by the unit of `F`.
+    obtain ⟨ψ, rfl⟩ : ∃ ψ, e = autMk 1 ψ :=
+      ⟨_, eq_autMk e (congrArg (fun a : Aut S ↦ a.asIso.hom) he).symm⟩
+    refine ⟨.of (ψ ≪≫ (Cat.Hom.toNatIso (F.mapId ⟨op S⟩)).app x), ?_⟩
+    -- The unit isomorphism of `F` and its inverse cancel.
+    exact (mapAut_ι_eq_autMk _).trans (autMk_inj.2 ((Iso.trans_assoc _ _ _).trans
+      ((congrArg (ψ ≪≫ ·) (Iso.self_symm_id _)).trans (Iso.trans_refl ψ))))
   · rintro ⟨φ, rfl⟩
     exact mapAut_forget_mapAut_ι φ
 
