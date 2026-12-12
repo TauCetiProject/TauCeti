@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.Schur
-public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Conjugation
-import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
+public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Subst
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # The block Schur map and conjugation by a Levi subgroup
@@ -163,8 +163,9 @@ theorem blockSchurMap_comp_conjSubst {g : GL n R} (hg : g ∈ leviSubgroup τ R)
   rw [← LinearMap.comp_assoc, blockSchurMap_comp_subtype, blockSchurMap_comp_subtype,
     LinearMap.coe_comp, AlgHom.coe_toLinearMap, ← Matrix.map_map, map_kroneckerPower,
     ambientGeneric_map_conjSubst τ hg, kroneckerPower_mul, kroneckerPower_mul,
-    ← map_kroneckerPower, ← map_kroneckerPower]
-  exact map_C_mul_mul_C _ _ _ l
+    ← map_kroneckerPower, ← map_kroneckerPower, ← MvPolynomial.algebraMap_eq,
+    map_map_algebraMap_mul_mul_map_algebraMap, Algebra.algebraMap_self, RingHom.coe_id,
+    Matrix.map_id, Matrix.map_id]
 
 end CommRing
 
