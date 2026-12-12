@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.Basic
 import Mathlib.Data.Int.Interval
 import Mathlib.Data.Finsupp.Indicator
+import TauCeti.Algebra.Order.Archimedean.Basic
 
 /-!
 # Formal threshold slope factorization of skew Laurent operators
@@ -35,14 +36,6 @@ namespace SkewMonoidAlgebra
 
 section WindowLimit
 
-private theorem exists_nat_le_add_nat_succ_mul {ε : ℝ} (hε : 0 < ε) (c M : ℝ) :
-    ∃ N : ℕ, ∀ n ≥ N, M ≤ c + (n + 1 : ℕ) * ε := by
-  obtain ⟨N, hN⟩ := exists_nat_gt ((M - c) / ε)
-  refine ⟨N, fun n hn ↦ ?_⟩
-  have hleN : (N : ℝ) ≤ (n + 1 : ℕ) := by exact_mod_cast (by omega : N ≤ n + 1)
-  have hlt : M - c < (n + 1 : ℕ) * ε := (div_lt_iff₀ hε).mp (lt_of_lt_of_le hN hleN)
-  linarith
-
 /-- A sequence of skew Laurent operators supported in a fixed finite window `[a, b]` whose
 consecutive differences satisfy linearly growing tilted valuation bounds converges in the tilted
 valuation topology to an operator supported in `[a, b]`. -/
@@ -61,11 +54,13 @@ theorem exists_limit_of_isTiltedBound_succ {K : Type*} [Ring K]
   have hlim (i : ℤ) : ∃ x : K, ∀ M : ℝ, ∃ N : ℕ, ∀ n ≥ N,
       (M : WithTop ℝ) ≤ v (x - (F n).coeff (ofAdd i)) :=
     hcomplete (fun m ↦ (F m).coeff (ofAdd i)) fun M ↦ by
-      obtain ⟨N, hN⟩ := exists_nat_le_add_nat_succ_mul hε (c + γ * i) M
+      obtain ⟨N, hN⟩ := exists_forall_ge_le_add_nsmul hε (c + γ * i) M
       refine ⟨N, fun n hn ↦ ?_⟩
+      have hM := hN (n + 1) (Nat.le_succ_of_le hn)
+      rw [nsmul_eq_mul] at hM
       have hs := (hstep n).le i
       rw [coeff_sub, Finsupp.sub_apply] at hs
-      exact le_trans (WithTop.coe_le_coe.mpr (by linarith [hN n hn])) hs
+      exact le_trans (WithTop.coe_le_coe.mpr (by linarith)) hs
   choose lim hlim using hlim
   let L : SkewMonoidAlgebra K (Multiplicative ℤ) :=
     ofCoeff (Finsupp.indicator ((Finset.Icc a b).image ofAdd) fun x _ ↦ lim x.toAdd)
@@ -239,8 +234,9 @@ private theorem exists_mul_of_newtonFace_eq_singleton_normalized
     refine mul_eq_of_tendsto_isTiltedBound hv (rQ := min 0 ε) (fun n ↦ ?_) hQlim hRlim fun M ↦ ?_
     · simpa using isTiltedBound_add (isTiltedBound_mono (min_le_right 0 ε) (hinv n).1)
         (isTiltedBound_mono (min_le_left 0 ε) (isTiltedBound_one v γ))
-    · obtain ⟨N, hN⟩ := exists_nat_le_add_nat_succ_mul hε (-γ * d) M
-      exact ⟨N, fun n hn ↦ isTiltedBound_mono (hN n hn) (hinv n).2.2⟩
+    · obtain ⟨N, hN⟩ := exists_forall_ge_le_add_nsmul hε (-γ * d) M
+      refine ⟨N, fun n hn ↦ isTiltedBound_mono ?_ (hinv n).2.2⟩
+      simpa [nsmul_eq_mul] using hN (n + 1) (Nat.le_succ_of_le hn)
   have hQb : IsTiltedBound v γ ε (Q - 1) := by
     obtain ⟨N, hN⟩ := hQlim ε; simpa using isTiltedBound_add (hN N le_rfl) (hinv N).1
   have hRb : IsTiltedBound v γ (-γ * d + ε) (R - single (ofAdd d) 1) := by

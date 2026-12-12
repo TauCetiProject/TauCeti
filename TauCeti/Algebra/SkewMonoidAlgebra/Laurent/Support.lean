@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Int.TypeTags
 public import TauCeti.Algebra.SkewMonoidAlgebra.Basic
 import Mathlib.Algebra.SkewMonoidAlgebra.Support
+import TauCeti.Algebra.Group.TypeTags.Basic
 
 /-!
 # Support bounds and integer-indexed monomial coefficients for skew Laurent operators
@@ -26,18 +27,6 @@ open Multiplicative
 namespace SkewMonoidAlgebra
 
 variable {R : Type*} [Semiring R] [MulSemiringAction (Multiplicative ℤ) R]
-
-private theorem inv_mul_ofAdd (a : Multiplicative ℤ) (i : ℤ) :
-    a⁻¹ * ofAdd i = ofAdd (i - a.toAdd) := by
-  apply toAdd.injective
-  simp only [toAdd_mul, toAdd_inv, toAdd_ofAdd]
-  omega
-
-private theorem ofAdd_mul_inv (i : ℤ) (a : Multiplicative ℤ) :
-    ofAdd i * a⁻¹ = ofAdd (i - a.toAdd) := by
-  apply toAdd.injective
-  simp only [toAdd_mul, toAdd_inv, toAdd_ofAdd]
-  omega
 
 /-- The integer-indexed coefficient of a left monomial product `single a c * P`. -/
 theorem coeff_single_mul_ofAdd (a : Multiplicative ℤ) (c : R)
