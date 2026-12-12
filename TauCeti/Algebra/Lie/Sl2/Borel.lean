@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.Sl2.JacobsonMorozov
 public import TauCeti.Algebra.Lie.Weights.Borel
 import TauCeti.Algebra.Lie.CartanExists
 import TauCeti.Algebra.Lie.Sl2.Spectrum
-import TauCeti.LinearAlgebra.Eigenspace.Semisimple
+import TauCeti.LinearAlgebra.Eigenspace.Semisimple.Basic
 import TauCeti.LinearAlgebra.RootSystem.IntegralCoweight
 
 /-!

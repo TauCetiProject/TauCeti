@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.ConstantFundamental
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.EllipticQuotient
 public import TauCeti.Analysis.SpecialFunctions.MultiplicativeTheta
+import Mathlib.Topology.Algebra.Group.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
@@ -36,12 +37,6 @@ open Filter Topology
 open scoped Matrix
 
 namespace TauCeti.RiemannSurface.MeromorphicFunction
-
-private theorem eventually_mulLeft_nhdsNE (c x : ℂˣ) {p : ℂˣ → Prop}
-    (hp : ∀ᶠ y in 𝓝[≠] (c * x), p y) : ∀ᶠ y in 𝓝[≠] x, p (c * y) :=
-  (tendsto_nhdsWithin_iff.mpr
-    ⟨(continuous_const.mul continuous_id).continuousAt.tendsto.mono_left nhdsWithin_le_nhds,
-      eventually_nhdsWithin_of_forall fun _ hy ↦ (mul_right_injective c).ne hy⟩).eventually hp
 
 /-- Lift `Θ_q` to `MeromorphicFunction ℂˣ`. -/
 def multThetaMeromorphic (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) : MeromorphicFunction ℂˣ :=
@@ -103,9 +98,9 @@ theorem rescale_qCharMeromorphic (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) (c : ℂ
       algebraMap ℂ (MeromorphicFunction ℂˣ) c *
         (qCharMeromorphic q hq c : MeromorphicFunction ℂˣ) := by
   refine eq_of_forall_apply_eq
-    (p := fun z : ℂˣ ↦ multTheta (q : ℂ) ((c : ℂ) * (z : ℂ)) ≠ 0) (fun x ↦
-      eventually_mulLeft_nhdsNE c x <| by
-        simpa [Units.val_mul] using eventually_multTheta_ne_zero q hq (c * x)) fun z hcz ↦ ?_
+    (p := fun z : ℂˣ ↦ multTheta (q : ℂ) ((c : ℂ) * (z : ℂ)) ≠ 0) (fun x ↦ by
+      simpa [Units.val_mul] using Filter.Tendsto.eventually Filter.map_mul_left_nhdsNE.le
+        (eventually_multTheta_ne_zero q hq (c * x))) fun z hcz ↦ ?_
   have hqcz : multTheta (q : ℂ) ((c : ℂ) * ((q * z : ℂˣ) : ℂ)) ≠ 0 := by
     rw [Units.val_mul, mul_left_comm,
       multTheta_mul_left q.ne_zero (mul_ne_zero c.ne_zero z.ne_zero)]
@@ -151,26 +146,20 @@ def qFundamentalSolution (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) (C : GL ι ℂ) 
     GL ι (MeromorphicFunction ℂˣ) :=
   TauCeti.constantFundamental (qCharMeromorphic q hq) (qLogMeromorphic q hq) C
 
+/-- Defining equality of `qFundamentalSolution` via `TauCeti.constantFundamental`. -/
+theorem qFundamentalSolution_def (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) (C : GL ι ℂ) :
+    qFundamentalSolution q hq C =
+      TauCeti.constantFundamental (qCharMeromorphic q hq) (qLogMeromorphic q hq) C :=
+  (rfl)
+
 /-- **Difference equation for `qFundamentalSolution`**: `σ_q E_C = C E_C`. -/
 theorem map_rescale_qFundamentalSolution (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) (C : GL ι ℂ) :
     Matrix.GeneralLinearGroup.map (rescale q).toRingHom (qFundamentalSolution q hq C) =
       Matrix.GeneralLinearGroup.map (algebraMap ℂ (MeromorphicFunction ℂˣ)) C *
         qFundamentalSolution q hq C := by
-  simpa only [qFundamentalSolution, AlgHom.toRingHom_eq_coe, RingEquiv.toRingHom_eq_coe,
-    AlgEquiv.toRingHom_toAlgHom] using TauCeti.map_constantFundamental (rescale q).toAlgHom
-      (fun c _ ↦ rescale_qCharMeromorphic q hq c) (fun _ ↦ rescale_qLogMeromorphic q hq)
-
-/-- On a `c`-eigenvector of `C.semisimplePart`,
-`TauCeti.semisimpleFundamental (qCharMeromorphic q hq) C` acts by `e_c`. -/
-theorem semisimpleFundamental_qCharMeromorphic_mulVec_of_mem_eigenspace
-    (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) (C : GL ι ℂ) (c : ℂˣ) {v : ι → ℂ}
-    (hv : v ∈ Module.End.eigenspace
-      (Matrix.GeneralLinearGroup.toLin C.semisimplePart : Module.End ℂ (ι → ℂ)) (c : ℂ)) :
-    (TauCeti.semisimpleFundamental (qCharMeromorphic q hq) C :
-        Matrix ι ι (MeromorphicFunction ℂˣ)) *ᵥ (algebraMap ℂ (MeromorphicFunction ℂˣ) ∘ v) =
-      (qCharMeromorphic q hq c : MeromorphicFunction ℂˣ) •
-        (algebraMap ℂ (MeromorphicFunction ℂˣ) ∘ v) :=
-  TauCeti.semisimpleFundamental_mulVec_of_mem_eigenspace (qCharMeromorphic q hq) C c hv
+  rw [qFundamentalSolution_def]
+  exact (rescale q).toAlgHom.map_constantFundamental
+    (fun c _ ↦ rescale_qCharMeromorphic q hq c) (fun _ ↦ rescale_qLogMeromorphic q hq)
 
 /-- For a semisimple matrix `C`, `qFundamentalSolution` reduces to its semisimple part. -/
 theorem qFundamentalSolution_of_isSemisimple (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) {C : GL ι ℂ}
@@ -206,7 +195,7 @@ theorem qFundamentalSolution_fromBlocksGL [Fintype κ] [DecidableEq κ] (q : ℂ
 
 /-- An invertible meromorphic matrix `Y` is a fundamental solution of `σ_q Y = C Y` if and only
 if `Y = E_C U` for a unique invertible matrix `U` on `ℂˣ ⧸ q^ℤ`. -/
-theorem existsUnique_eq_qFundamentalSolution_mul_comapQuotientZPowers
+theorem map_rescale_eq_mul_iff_existsUnique_eq_qFundamentalSolution_mul
     (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)] (C : GL ι ℂ) (Y : GL ι (MeromorphicFunction ℂˣ)) :
     Matrix.GeneralLinearGroup.map (rescale q).toRingHom Y =
         Matrix.GeneralLinearGroup.map (algebraMap ℂ (MeromorphicFunction ℂˣ)) C * Y ↔
@@ -214,12 +203,11 @@ theorem existsUnique_eq_qFundamentalSolution_mul_comapQuotientZPowers
         Y = qFundamentalSolution q Fact.out C *
           Matrix.GeneralLinearGroup.map (comapQuotientZPowers q).toRingHom U := by
   refine ⟨fun hY ↦ ?_, fun ⟨U, hU, _⟩ ↦ ?_⟩
-  · have hinv := TauCeti.map_inv_mul_eq_self_of_map_eq_mul (rescale q).toAlgHom
-      (by simpa only [AlgHom.toRingHom_eq_coe, RingEquiv.toRingHom_eq_coe,
-        AlgEquiv.toRingHom_toAlgHom] using map_rescale_qFundamentalSolution q Fact.out C)
-      (by simpa only [AlgHom.toRingHom_eq_coe, RingEquiv.toRingHom_eq_coe,
-        AlgEquiv.toRingHom_toAlgHom] using hY)
-    simp only [AlgHom.toRingHom_eq_coe, AlgEquiv.toAlgHom_toRingHom] at hinv
+  · have hinv : Matrix.GeneralLinearGroup.map (rescale q).toRingHom
+        ((qFundamentalSolution q Fact.out C)⁻¹ * Y) =
+        (qFundamentalSolution q Fact.out C)⁻¹ * Y :=
+      (rescale q).toAlgHom.map_inv_mul_eq_self_of_map_eq_mul
+        (map_rescale_qFundamentalSolution q Fact.out C) hY
     obtain ⟨U, hU⟩ := Matrix.GeneralLinearGroup.mem_range_map_iff
         (f := (comapQuotientZPowers q).toRingHom)
         (g := (qFundamentalSolution q Fact.out C)⁻¹ * Y).mpr fun i j ↦ by

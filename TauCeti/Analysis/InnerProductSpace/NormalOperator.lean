@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.JointEigenspace
 public import Mathlib.LinearAlgebra.Complex.Module
-public import TauCeti.LinearAlgebra.Eigenspace.Semisimple
+public import TauCeti.LinearAlgebra.Eigenspace.Semisimple.Basic
 import Mathlib.Analysis.CStarAlgebra.Fuglede
 import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 import Mathlib.Tactic.Module

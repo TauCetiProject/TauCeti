@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.WeilDeligne.Operations
-public import TauCeti.LinearAlgebra.Eigenspace.Semisimple
+public import TauCeti.LinearAlgebra.Eigenspace.Semisimple.Basic
 public import TauCeti.LinearAlgebra.End.JordanChain.Shift
 
 /-!

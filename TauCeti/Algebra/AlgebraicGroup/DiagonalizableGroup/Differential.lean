@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
-public import TauCeti.LinearAlgebra.Eigenspace.Semisimple
+public import TauCeti.LinearAlgebra.Eigenspace.Semisimple.Basic
 
 /-!
 # Differentiated actions of diagonalizable groups

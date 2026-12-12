@@ -91,6 +91,9 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   is the corresponding scalar matrix.
 * `Module.Basis.equivFun_list_prod_smul`: the coordinates of a product of linear automorphisms
   applied to a vector are the product of their matrices applied to its coordinates.
+* `Matrix.GeneralLinearGroup.toMatrix'_toLin`: converting `toLin g` back to a matrix recovers `g`.
+* `Matrix.GeneralLinearGroup.mulVecLin_comp_toLin_eq`: a matrix intertwining two invertible
+  matrices intertwines their `toLin` automorphisms.
 
 The first is used to turn the Azumaya isomorphism of a finite-dimensional central simple algebra
 into a matrix algebra in `TauCeti/Algebra/CentralSimple/Opposite.lean`.
@@ -648,3 +651,28 @@ theorem det_endAlgEquivMatrix {n : ℕ} (hn : Module.finrank R M = n) (f : Modul
 end CommRing
 
 end TauCeti.Algebra
+
+namespace Matrix.GeneralLinearGroup
+
+section CommRing
+
+variable {R ι κ : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
+
+/-- Converting the linear automorphism `toLin g` back to a matrix recovers `g`. -/
+theorem toMatrix'_toLin (g : GL ι R) :
+    LinearMap.toMatrix' (toLin g : Module.End R (ι → R)) = g := by
+  rw [coe_toLin, Matrix.toMatrix'_mulVecLin]
+
+/-- A matrix `H` intertwining two invertible matrices `g` and `h` intertwines their linear
+automorphisms `toLin g` and `toLin h`. -/
+theorem mulVecLin_comp_toLin_eq [Fintype κ] [DecidableEq κ] {H : Matrix κ ι R} {g : GL ι R}
+    {h : GL κ R} (hH : H * (g : Matrix ι ι R) = (h : Matrix κ κ R) * H) :
+    H.mulVecLin.comp (toLin g : Module.End R (ι → R)) =
+      (toLin h : Module.End R (κ → R)).comp H.mulVecLin :=
+  LinearMap.ext fun v ↦ by
+    simpa only [LinearMap.comp_apply, coe_toLin, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec] using
+      congrArg (· *ᵥ v) hH
+
+end CommRing
+
+end Matrix.GeneralLinearGroup

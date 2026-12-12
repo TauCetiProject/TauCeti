@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.LinearAlgebra.JordanChevalley.Multiplicative
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent
-import Mathlib.LinearAlgebra.Matrix.ToLin
+import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
 import TauCeti.LinearAlgebra.JordanChevalley.Prod
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Multiplicative Jordan–Chevalley decomposition for invertible matrices
@@ -19,6 +22,8 @@ Over a perfect field, every invertible matrix `g : GL ι K` factors uniquely as 
 `g = semisimplePart g * unipotentPart g` where `semisimplePart g` acts semisimply and
 `unipotentPart g` acts unipotently on `ι → K`, transported from
 `TauCeti.LinearAlgebra.JordanChevalley.Multiplicative` via `Matrix.GeneralLinearGroup.toLin`.
+Over an algebraically closed field, the eigenspaces of `semisimplePart g` span `ι → K`
+(`Matrix.GeneralLinearGroup.iSup_eigenspace_toLin_semisimplePart`).
 
 ## References
 
@@ -143,15 +148,6 @@ theorem unipotentPart_one : unipotentPart (1 : GL ι K) = 1 :=
 
 section Intertwining
 
-omit [PerfectField K] in
-private theorem mulVecLin_comp_toLin_eq {H : Matrix κ ι K} {g : GL ι K} {h : GL κ K}
-    (hH : H * (g : Matrix ι ι K) = (h : Matrix κ κ K) * H) :
-    H.mulVecLin.comp (toLin g : Module.End K (ι → K)) =
-      (toLin h : Module.End K (κ → K)).comp H.mulVecLin :=
-  LinearMap.ext fun v ↦ by
-    simpa only [LinearMap.comp_apply, coe_toLin, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec] using
-      congrArg (· *ᵥ v) hH
-
 /-- Any matrix intertwining two invertible matrices also intertwines their semisimple factors. -/
 theorem mul_semisimplePart_eq_of_mul_eq {H : Matrix κ ι K} {g : GL ι K} {h : GL κ K}
     (hH : H * (g : Matrix ι ι K) = (h : Matrix κ κ K) * H) :
@@ -188,21 +184,6 @@ end Intertwining
 
 section Operations
 
-omit [PerfectField K] in
-private theorem toLin_fromBlocksGL (a : GL ι K) (b : GL κ K) :
-    congrLinearEquiv (LinearEquiv.sumArrowLequivProdArrow ι κ K K)
-      (toLin (TauCeti.fromBlocksGL (a, b))) = prodMap (toLin a) (toLin b) := by
-  refine Units.ext <| LinearMap.ext fun ⟨u, v⟩ ↦ ?_
-  have hsymm : (LinearEquiv.sumArrowLequivProdArrow ι κ K K).symm (u, v) = Sum.elim u v := by
-    ext (i | k)
-    · exact LinearEquiv.sumArrowLequivProdArrow_symm_apply_inl u v i
-    · exact LinearEquiv.sumArrowLequivProdArrow_symm_apply_inr u v k
-  ext i
-  · simp [congrLinearEquiv_apply, coe_prodMap, hsymm, Matrix.fromBlocks_mulVec,
-      LinearEquiv.sumArrowLequivProdArrow_apply_fst]
-  · simp [congrLinearEquiv_apply, coe_prodMap, hsymm, Matrix.fromBlocks_mulVec,
-      LinearEquiv.sumArrowLequivProdArrow_apply_snd]
-
 private theorem jordanDecomposition_fromBlocksGL (g : GL ι K) (h : GL κ K) :
     TauCeti.fromBlocksGL (semisimplePart g, semisimplePart h) =
         semisimplePart (TauCeti.fromBlocksGL (g, h)) ∧
@@ -237,5 +218,19 @@ theorem unipotentPart_fromBlocksGL (g : GL ι K) (h : GL κ K) :
 end Operations
 
 end Field
+
+section AlgClosed
+
+variable {K : Type*} [Field K] [IsAlgClosed K]
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- Over an algebraically closed field, the eigenspaces of the semisimple factor of an
+invertible matrix span `ι → K`. -/
+theorem iSup_eigenspace_toLin_semisimplePart (g : GL ι K) :
+    ⨆ α : K, Module.End.eigenspace (toLin g.semisimplePart : Module.End K (ι → K)) α = ⊤ :=
+  ((LinearMap.GeneralLinearGroup.isSemisimple_def _).mp
+    (isSemisimple_toLin_semisimplePart g)).iSup_eigenspace_eq_top
+
+end AlgClosed
 
 end Matrix.GeneralLinearGroup

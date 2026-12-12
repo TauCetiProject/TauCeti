@@ -5,16 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Eigenspace.SemisimpleEval
+public import TauCeti.LinearAlgebra.Eigenspace.Semisimple.Eval
 public import TauCeti.LinearAlgebra.JordanChevalley.Matrix
 public import TauCeti.RingTheory.Nilpotent.Exp.Basic
 public import TauCeti.RingTheory.Nilpotent.Log
 import Mathlib.Algebra.Ring.Action.ConjAct
-import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
-import Mathlib.LinearAlgebra.Matrix.ToLin
-import TauCeti.Data.Matrix.Block
-import TauCeti.RingTheory.Nilpotent.Pi
+import TauCeti.LinearAlgebra.Matrix.Exponential.Block
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Fundamental solutions of constant difference systems
@@ -49,11 +47,6 @@ section Semisimple
 
 variable {K M : Type*} [Field K] [IsAlgClosed K] [CommRing M] [Algebra K M]
 variable {ι κ : Type*} [Fintype ι] [DecidableEq ι]
-
-private theorem iSup_eigenspace_toLin_semisimplePart (C : GL ι K) :
-    ⨆ α : K, Module.End.eigenspace (toLin C.semisimplePart : Module.End K (ι → K)) α = ⊤ :=
-  ((LinearMap.GeneralLinearGroup.isSemisimple_def _).mp
-    (isSemisimple_toLin_semisimplePart C)).iSup_eigenspace_eq_top
 
 private theorem semisimpleEval_extend_mul_eq_one (e₁ e₂ : Kˣ → Mˣ) (C : GL ι K)
     (h : ∀ c, e₁ c * e₂ c = 1) :
@@ -96,8 +89,7 @@ private theorem commute_semisimpleFundamental_of_commute (e : Kˣ → Mˣ) (C : 
     Commute (A.map (algebraMap K M)) (semisimpleFundamental e C : Matrix ι ι M) := by
   rw [coe_semisimpleFundamental]
   exact map_mul_semisimpleEval_eq_of_mul_eq (iSup_eigenspace_toLin_semisimplePart C)
-    (iSup_eigenspace_toLin_semisimplePart C) _
-    (by rw [coe_toLin, Matrix.toMatrix'_mulVecLin, hA.eq])
+    (iSup_eigenspace_toLin_semisimplePart C) _ (by rw [toMatrix'_toLin, hA.eq])
 
 /-- On a `c`-eigenvector of `C.semisimplePart`, `semisimpleFundamental e C` acts by `e c`. -/
 theorem semisimpleFundamental_mulVec_of_mem_eigenspace (e : Kˣ → Mˣ) (C : GL ι K) (c : Kˣ)
@@ -131,7 +123,7 @@ theorem semisimpleFundamental_one {e : Kˣ → Mˣ} (he1 : e 1 = 1) :
   simp
 
 /-- Difference equation for `semisimpleFundamental`: `σ (E_{Cₛ}) = Cₛ E_{Cₛ}`. -/
-theorem map_semisimpleFundamental (σ : M →ₐ[K] M) {e : Kˣ → Mˣ} {C : GL ι K}
+theorem _root_.AlgHom.map_semisimpleFundamental (σ : M →ₐ[K] M) {e : Kˣ → Mˣ} {C : GL ι K}
     (he : ∀ c : Kˣ,
       Module.End.HasEigenvalue (toLin C.semisimplePart : Module.End K (ι → K)) (c : K) →
         σ (e c : M) = algebraMap K M c * (e c : M)) :
@@ -141,14 +133,11 @@ theorem map_semisimpleFundamental (σ : M →ₐ[K] M) {e : Kˣ → Mˣ} {C : GL
   have hS := iSup_eigenspace_toLin_semisimplePart C
   apply Units.ext
   rw [Units.val_mul, val_map_apply, val_map_apply, coe_semisimpleFundamental]
-  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_semisimpleEval σ]
+  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, σ.map_semisimpleEval]
   refine eq_of_mulVec_eigenspace hS fun α v hv ↦ ?_
   rw [semisimpleEval_mulVec_of_mem_eigenspace hS _ hv, ← Matrix.mulVec_mulVec,
-    semisimpleEval_mulVec_of_mem_eigenspace hS _ hv, Matrix.mulVec_smul]
-  have hmap : (C.semisimplePart : Matrix ι ι K).map (algebraMap K M) *ᵥ (algebraMap K M ∘ v) =
-      algebraMap K M ∘ ((C.semisimplePart : Matrix ι ι K) *ᵥ v) :=
-    funext fun i ↦ (RingHom.map_mulVec (algebraMap K M) _ _ i).symm
-  rw [hmap]
+    semisimpleEval_mulVec_of_mem_eigenspace hS _ hv, Matrix.mulVec_smul,
+    ← funext ((algebraMap K M).map_mulVec _ v)]
   rcases eq_or_ne v 0 with rfl | hv₀
   · ext i; simp
   have hα₀ : α ≠ 0 := by
@@ -182,8 +171,7 @@ theorem semisimpleFundamental_conj (e : Kˣ → Mˣ) (P C : GL ι K) :
       coe_semisimpleFundamental]
     exact (map_mul_semisimpleEval_eq_of_mul_eq (iSup_eigenspace_toLin_semisimplePart C)
       (iSup_eigenspace_toLin_semisimplePart (P * C * P⁻¹)) _
-      (by rw [coe_toLin, coe_toLin, Matrix.toMatrix'_mulVecLin,
-        Matrix.toMatrix'_mulVecLin, hH])).symm
+      (by rw [toMatrix'_toLin, toMatrix'_toLin, hH])).symm
 
 /-- The semisimple factor of a block-diagonal system is block diagonal. -/
 theorem semisimpleFundamental_fromBlocksGL [Fintype κ] [DecidableEq κ]
@@ -193,11 +181,10 @@ theorem semisimpleFundamental_fromBlocksGL [Fintype κ] [DecidableEq κ]
   apply Units.ext
   rw [coe_fromBlocksGL, coe_semisimpleFundamental, coe_semisimpleFundamental,
     coe_semisimpleFundamental]
-  exact (semisimpleEval_fromBlocks _
+  exact semisimpleEval_fromBlocks _
     (iSup_eigenspace_toLin_semisimplePart C) (iSup_eigenspace_toLin_semisimplePart D)
-    (by rw [semisimplePart_fromBlocksGL, coe_toLin, coe_toLin, coe_toLin,
-      Matrix.toMatrix'_mulVecLin, Matrix.toMatrix'_mulVecLin, Matrix.toMatrix'_mulVecLin,
-      coe_fromBlocksGL])).symm
+    (by rw [semisimplePart_fromBlocksGL, toMatrix'_toLin, toMatrix'_toLin, toMatrix'_toLin,
+      coe_fromBlocksGL])
 
 end Semisimple
 
@@ -236,7 +223,7 @@ theorem unipotentFundamental_one (ℓ : M) :
   Units.ext <| by simp [coe_unipotentFundamental]
 
 /-- Difference equation for `unipotentFundamental`: `σ (E_{C_u}) = C_u E_{C_u}`. -/
-theorem map_unipotentFundamental (σ : M →ₐ[K] M) {ℓ : M} {C : GL ι K}
+theorem _root_.AlgHom.map_unipotentFundamental (σ : M →ₐ[K] M) {ℓ : M} {C : GL ι K}
     (hℓ : C.unipotentPart ≠ 1 → σ ℓ = ℓ + 1) :
     Matrix.GeneralLinearGroup.map σ.toRingHom (unipotentFundamental ℓ C) =
       Matrix.GeneralLinearGroup.map (algebraMap K M) C.unipotentPart *
@@ -295,31 +282,13 @@ theorem unipotentFundamental_fromBlocksGL [Fintype κ] [DecidableEq κ]
     unipotentFundamental ℓ (fromBlocksGL (C, D)) =
       fromBlocksGL (unipotentFundamental ℓ C, unipotentFundamental ℓ D) := Units.ext <| by
   rw [coe_fromBlocksGL, coe_unipotentFundamental, coe_unipotentFundamental,
-    coe_unipotentFundamental, unipotentPart_fromBlocksGL, coe_fromBlocksGL]
-  have hn : IsNilpotent
-      (((C.unipotentPart : Matrix ι ι K), (D.unipotentPart : Matrix κ κ K)) - 1) :=
-    Prod.isNilpotent_iff.2
-      ⟨C.isNilpotent_unipotentPart_sub_one, D.isNilpotent_unipotentPart_sub_one⟩
-  let fK := (AlgHom.fst K (Matrix ι ι K) (Matrix κ κ K)).fromBlocks
-    (AlgHom.snd K (Matrix ι ι K) (Matrix κ κ K))
-  let fM := (AlgHom.fst M (Matrix ι ι M) (Matrix κ κ M)).fromBlocks
-    (AlgHom.snd M (Matrix ι ι M) (Matrix κ κ M))
-  have h1 := IsNilpotent.map_log hn fK
-  have h2 := IsNilpotent.map_log hn (RingHom.fst (Matrix ι ι K) (Matrix κ κ K))
-  have h3 := IsNilpotent.map_log hn (RingHom.snd (Matrix ι ι K) (Matrix κ κ K))
-  have hpair : IsNilpotent
-      (ℓ • (IsNilpotent.log (C.unipotentPart : Matrix ι ι K)).map (algebraMap K M),
-       ℓ • (IsNilpotent.log (D.unipotentPart : Matrix κ κ K)).map (algebraMap K M)) :=
-    Prod.isNilpotent_iff.2
-      ⟨isNilpotent_smul_map_unipotentLog ℓ C, isNilpotent_smul_map_unipotentLog ℓ D⟩
-  have hexp := IsNilpotent.map_exp hpair fM
-  have hf := IsNilpotent.map_exp hpair (RingHom.fst _ _)
-  have hsnd := IsNilpotent.map_exp hpair (RingHom.snd _ _)
-  simp only [fK, fM, AlgHom.fromBlocks_apply, AlgHom.fst_apply, AlgHom.snd_apply,
-    RingHom.coe_fst, RingHom.coe_snd] at h1 h2 h3 hexp hf hsnd
-  rw [← h1, h2, h3, fromBlocks_map, Matrix.map_zero _ (map_zero _),
-    Matrix.map_zero _ (map_zero _), fromBlocks_smul, smul_zero, smul_zero, ← hf, ← hsnd]
-  exact hexp.symm
+    coe_unipotentFundamental, unipotentPart_fromBlocksGL, coe_fromBlocksGL,
+    IsNilpotent.log_fromBlocks C.isNilpotent_unipotentPart_sub_one
+      D.isNilpotent_unipotentPart_sub_one,
+    fromBlocks_map, Matrix.map_zero _ (map_zero _), Matrix.map_zero _ (map_zero _),
+    fromBlocks_smul, smul_zero, smul_zero,
+    IsNilpotent.exp_fromBlocks (isNilpotent_smul_map_unipotentLog ℓ C)
+      (isNilpotent_smul_map_unipotentLog ℓ D)]
 
 end Unipotent
 
@@ -334,10 +303,10 @@ theorem commute_semisimpleFundamental_unipotentFundamental (e : Kˣ → Mˣ) (�
     Commute (semisimpleFundamental e C) (unipotentFundamental ℓ C) := by
   have hcomm : Commute (C.semisimplePart : Matrix ι ι K) (C.unipotentPart : Matrix ι ι K) :=
     congrArg Units.val (commute_semisimplePart_unipotentPart C)
-  have hint := commute_semisimpleFundamental_of_commute e C hcomm.isNilpotent_log_right.symm
+  have hint := commute_semisimpleFundamental_of_commute e C hcomm.nilpotentLog_right.symm
   refine Units.ext ?_
   rw [Units.val_mul, Units.val_mul, coe_unipotentFundamental]
-  exact (hint.symm.smul_right ℓ).isNilpotent_exp_right
+  exact (hint.symm.smul_right ℓ).nilpotentExp_right
 
 /-- The fundamental solution `E_C = semisimpleFundamental e C * unipotentFundamental ℓ C`
 attached to an invertible constant matrix `C` via its multiplicative Jordan decomposition. -/
@@ -376,15 +345,15 @@ theorem constantFundamental_one {e : Kˣ → Mˣ} (he1 : e 1 = 1) (ℓ : M) :
   rw [constantFundamental_def, semisimpleFundamental_one he1, unipotentFundamental_one, mul_one]
 
 /-- **Difference equation for `constantFundamental`**: `σ (E_C) = C E_C`. -/
-theorem map_constantFundamental (σ : M →ₐ[K] M) {e : Kˣ → Mˣ} {ℓ : M} {C : GL ι K}
+theorem _root_.AlgHom.map_constantFundamental (σ : M →ₐ[K] M) {e : Kˣ → Mˣ} {ℓ : M} {C : GL ι K}
     (he : ∀ c : Kˣ,
       Module.End.HasEigenvalue (toLin C.semisimplePart : Module.End K (ι → K)) (c : K) →
         σ (e c : M) = algebraMap K M c * (e c : M))
     (hℓ : C.unipotentPart ≠ 1 → σ ℓ = ℓ + 1) :
     Matrix.GeneralLinearGroup.map σ.toRingHom (constantFundamental e ℓ C) =
       Matrix.GeneralLinearGroup.map (algebraMap K M) C * constantFundamental e ℓ C := by
-  rw [constantFundamental_def, map_mul, map_semisimpleFundamental σ he,
-    map_unipotentFundamental σ hℓ]
+  rw [constantFundamental_def, map_mul, σ.map_semisimpleFundamental he,
+    σ.map_unipotentFundamental hℓ]
   have hcomm : Commute (semisimpleFundamental e C)
       (Matrix.GeneralLinearGroup.map (algebraMap K M) C.unipotentPart) :=
     Units.ext (commute_semisimpleFundamental_of_commute e C
@@ -417,7 +386,8 @@ variable {K M : Type*} [CommRing K] [CommRing M] [Algebra K M] {ι : Type*} [Fin
 
 /-- Any two invertible fundamental solutions `Y₁, Y₂ : GL ι M` of `σ (Y) = C Y` differ on the
 right by a `σ`-invariant matrix. -/
-theorem map_inv_mul_eq_self_of_map_eq_mul (σ : M →ₐ[K] M) {C : GL ι K} {Y₁ Y₂ : GL ι M}
+theorem _root_.AlgHom.map_inv_mul_eq_self_of_map_eq_mul (σ : M →ₐ[K] M)
+    {C : GL ι K} {Y₁ Y₂ : GL ι M}
     (h₁ : Matrix.GeneralLinearGroup.map σ.toRingHom Y₁ =
       Matrix.GeneralLinearGroup.map (algebraMap K M) C * Y₁)
     (h₂ : Matrix.GeneralLinearGroup.map σ.toRingHom Y₂ =

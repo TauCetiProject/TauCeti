@@ -17,7 +17,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Williamson.Splitting
 import TauCeti.Geometry.Symplectic.Plane
 import TauCeti.Geometry.Symplectic.Spectrum
 import TauCeti.LinearAlgebra.Eigenspace.Commute
-import TauCeti.LinearAlgebra.Eigenspace.Semisimple
+import TauCeti.LinearAlgebra.Eigenspace.Semisimple.Basic
 
 /-!
 # Williamson's classification: the focus-focus type
