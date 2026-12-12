@@ -47,6 +47,8 @@ Gaussian field and in the continuity criteria derived from it.
 * `TauCeti.IsSecondOrderField.canonicalCoveringNumber_eq_coveringNumber`: for a second-order
   field and `ε ≥ 0`, `N(ε)` is Mathlib's `Metric.coveringNumber` of `T` for the canonical
   pseudometric, so Mathlib's comparisons with packing numbers apply.
+* `TauCeti.exists_card_eq_of_le_canonicalCoveringNumber`: a covering number `N(ε) ≥ n` at a
+  radius `ε ≥ 0` yields `n` points pairwise at canonical distance greater than `ε`.
 
 ## References
 
@@ -331,5 +333,30 @@ theorem IsSecondOrderField.canonicalCoveringNumber_eq_coveringNumber
       let ⟨c, hc, htc⟩ := hC t
       ⟨c, hc, (key t c).mpr htc⟩
     simpa using hcov.coveringNumber_le_encard (subset_univ _)
+
+/-- A covering number `N(ε) ≥ n` at a radius `ε ≥ 0` yields `n` points of `T` at canonical
+distance greater than `ε` from each other: a set of fewer than `N(ε)` points is not an
+`ε`-cover, so some point is farther than `ε` from all of them. The hypothesis `ε ≥ 0` is needed:
+for `ε < 0` and nonempty `T` the covering number is `⊤`, even for a single point. -/
+theorem exists_card_eq_of_le_canonicalCoveringNumber {ε : ℝ} (hε : 0 ≤ ε) {n : ℕ}
+    (h : (n : ℕ∞) ≤ canonicalCoveringNumber f P ε) :
+    ∃ F : Finset T, F.card = n ∧ ∀ s ∈ F, ∀ t ∈ F, s ≠ t → ε < canonicalDist f P s t := by
+  classical
+  induction n with
+  | zero => exact ⟨∅, by simp⟩
+  | succ n ih =>
+    obtain ⟨F, hcard, hF⟩ := ih ((Nat.cast_le.mpr n.le_succ).trans h)
+    obtain ⟨t, ht⟩ : ∃ t, ∀ c ∈ F, ε < canonicalDist f P t c := by
+      by_contra! hcov
+      have := h.trans (canonicalCoveringNumber_le_card hcov)
+      rw [hcard, Nat.cast_le] at this
+      omega
+    have htF : t ∉ F := fun htF ↦ by simpa using (ht t htF).trans_le' hε
+    refine ⟨insert t F, by rw [Finset.card_insert_of_notMem htF, hcard], fun s hs u hu hsu ↦ ?_⟩
+    rcases Finset.mem_insert.mp hs with rfl | hs' <;> rcases Finset.mem_insert.mp hu with rfl | hu'
+    · exact absurd rfl hsu
+    · exact ht u hu'
+    · exact canonicalDist_comm f P _ s ▸ ht s hs'
+    · exact hF s hs' u hu' hsu
 
 end TauCeti

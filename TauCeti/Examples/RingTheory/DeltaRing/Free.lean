@@ -81,7 +81,7 @@ example : ¬ IsDistinguished p (X () 0 : FreeDeltaRing p Unit) := by
   intro h
   have h2 := h.map ((MvPolynomial.eval fun _ ↦ (2 : ℤ)).comp
     (equivMvPolynomial p Unit).toRingHom)
-  simp only [RingHom.coe_comp, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  simp only [RingHom.coe_comp, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     Function.comp_apply, equivMvPolynomial_X, MvPolynomial.eval_X, Int.isUnit_iff] at h2
   omega
 
