@@ -15,6 +15,7 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 import TauCeti.Dynamics.Ergodic.Action.Map
 import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 import TauCeti.MeasureTheory.Integral.Bind
+import Mathlib.MeasureTheory.Function.FactorsThrough
 
 /-!
 # Specifications and Gibbs measures on a subshift
@@ -214,6 +215,37 @@ theorem measurable_kernel_apply (Λ : Finset I) {C : Set X} (hC : MeasurableSet 
     Measurable fun ω => γ.kernel Λ ω C :=
   ((γ.kernel Λ).measurable_coe hC).mono (X.exterior_le Λ) le_rfl
 
+/-- The kernel `γ_Λ (· | ω)` of a specification depends only on the boundary condition `ω` off
+`Λ`. -/
+theorem kernel_eq_of_forall_notMem_eq {X : Subshift Γ I S} (γ : Specification X) (Λ : Finset I)
+    {ω ω' : X} (h : ∀ k ∉ Λ, ω.val k = ω'.val k) : γ.kernel Λ ω = γ.kernel Λ ω' := by
+  ext C hC
+  -- Name the event mass before rewriting the source σ-algebra of its measurability proof.
+  let F : X → ℝ≥0∞ := fun x ↦ γ.kernel Λ x C
+  have hm : Measurable[X.exterior (Λ : Set I)] F := (γ.kernel Λ).measurable_coe hC
+  rw [Subshift.exterior_def, TauCeti.MeasureTheory.cylinderEvents_eq_comap_domRestrict,
+    MeasurableSpace.comap_comp] at hm
+  exact hm.factorsThrough (a := ω) (b := ω') (funext fun k ↦ h k.val k.property)
+
+/-- The configurations that agree with `ω` off `Λ` form an exterior event of `Λ`. -/
+theorem measurableSet_exterior_setOf_forall_notMem_eq [Countable I]
+    [DiscreteMeasurableSpace S] {X : Subshift Γ I S} (Λ : Finset I) (ω : I → S) :
+    MeasurableSet[X.exterior (Λ : Set I)]
+      {η : X | ∀ k ∉ Λ, η.val k = ω k} := by
+  have hBeq : {η : X | ∀ k ∉ Λ, η.val k = ω k} =
+      ⋂ k, {η : X | k ∉ Λ → η.val k = ω k} := by
+    ext η; simp
+  rw [hBeq]
+  refine MeasurableSet.iInter fun k ↦ ?_
+  by_cases hk : k ∈ Λ
+  · simp [hk]
+  · have hset : {η : X | k ∉ Λ → η.val k = ω k} =
+        (fun η : X ↦ η.val k) ⁻¹' {ω k} := by
+      ext η; simp [hk]
+    rw [hset]
+    exact Subshift.measurable_apply_exterior (X := X) (by simpa using hk)
+      (measurableSet_singleton (ω k))
+
 /-- Properness of the kernels of a specification. -/
 theorem kernel_apply_inter (Λ : Finset I) {C B : Set X} (hC : MeasurableSet C)
     (hB : MeasurableSet[X.exterior Λ] B) (ω : X) :
@@ -225,6 +257,36 @@ otherwise. -/
 theorem kernel_apply_of_measurableSet_exterior (Λ : Finset I) {B : Set X}
     (hB : MeasurableSet[X.exterior Λ] B) (ω : X) : γ.kernel Λ ω B = B.indicator 1 ω := by
   simpa using γ.kernel_apply_inter Λ MeasurableSet.univ hB ω
+
+/-- **The single-site equations of a specification.** For `i ∈ Λ`, consistency gives
+`γ_Λ ({x} | ω) = γ_{{i}} (σ_i = x_i | x) γ_Λ (σ = x off i | ω)`. -/
+theorem kernel_apply_singleton_eq_mul [Countable I] [DiscreteMeasurableSpace S]
+    {X : Subshift Γ I S} (γ : Specification X) {Λ : Finset I} {i : I}
+    (hi : i ∈ Λ) (ω x : X) :
+    γ.kernel Λ ω {x} = γ.kernel {i} x {σ | σ.val i = x.val i} *
+      γ.kernel Λ ω {σ | ∀ k ∉ ({i} : Finset I), σ.val k = x.val k} := by
+  set B : Set X := {σ | ∀ k ∉ ({i} : Finset I), σ.val k = x.val k}
+  have hB := measurableSet_exterior_setOf_forall_notMem_eq (X := X) {i} x.val
+  have hC : MeasurableSet {σ : X | σ.val i = x.val i} :=
+    (measurableSet_singleton _).preimage ((measurable_pi_apply i).comp measurable_subtypeVal)
+  have hx : {x} = {σ : X | σ.val i = x.val i} ∩ B := by
+    ext σ
+    simp only [mem_singleton_iff, mem_inter_iff, mem_ofPred_eq, B, Finset.mem_singleton]
+    refine ⟨fun h ↦ ⟨h ▸ rfl, fun k _ ↦ h ▸ rfl⟩, fun ⟨h₁, h₂⟩ ↦ Subtype.ext (funext fun k ↦ ?_)⟩
+    by_cases hk : k = i
+    · exact hk ▸ h₁
+    · exact h₂ k hk
+  have hint (y : X) : γ.kernel {i} y {x} =
+      B.indicator (fun _ ↦ γ.kernel {i} x {σ | σ.val i = x.val i}) y := by
+    rw [hx, γ.kernel_apply_inter _ hC hB]
+    by_cases hy : y ∈ B
+    · rw [indicator_of_mem hy, indicator_of_mem hy, Pi.one_apply, one_mul,
+        γ.kernel_eq_of_forall_notMem_eq {i} hy]
+    · rw [indicator_of_notMem hy, indicator_of_notMem hy, zero_mul]
+  have hcomp := DFunLike.congr_fun (γ.comp_eq (Finset.singleton_subset_iff.2 hi)) ω
+  conv_lhs => rw [← hcomp, Kernel.comp_apply' _ _ _ (hx ▸ hC.inter ((Subshift.exterior_le _ _) hB))]
+  simp only [Kernel.comap_apply, id_eq, hint]
+  rw [lintegral_indicator_const ((Subshift.exterior_le _ _) hB)]
 
 /-- Consistency of a specification, for measures: resampling `Δ` and then `Λ ⊆ Δ` is
 resampling `Δ`. -/
