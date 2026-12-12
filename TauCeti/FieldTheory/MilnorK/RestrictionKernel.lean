@@ -9,8 +9,8 @@ public import TauCeti.FieldTheory.MilnorK.AlgebraicExtension
 public import TauCeti.FieldTheory.PExtension.Basic
 public import TauCeti.RingTheory.MilnorK.Grading
 
+import TauCeti.RingTheory.CompositionSeries.Finrank
 import TauCeti.RingTheory.MilnorK.Transfer
-import TauCeti.RingTheory.SimpleModule.Finrank
 
 /-!
 # The kernel of restriction on Milnor K-groups
