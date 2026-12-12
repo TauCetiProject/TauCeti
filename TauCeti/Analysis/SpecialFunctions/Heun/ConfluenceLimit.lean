@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
+public import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 public import TauCeti.Analysis.SpecialFunctions.Heun.Confluent
 public import TauCeti.Analysis.SpecialFunctions.Heun.LocalSolution
 import Mathlib.Analysis.Normed.Group.Tannery
@@ -280,53 +280,6 @@ private theorem exists_majorant_confluenceCoeff {ι : Type*} {l : Filter ι} {s 
     exact norm_confluenceCoeff_le (min_le_left _ _) h1.le h2.le h3.le h4.le hJ fun k hk ↦
       (h5 k (Finset.mem_range.2 (by omega))).le.trans (hM k hk)
 
-/-- The sums `∑ cⱼ zʲ` of `confluenceCoeff` converge uniformly on `‖z‖ ≤ r < 1` as the parameters
-tend to `(0, e₀, m₀, p₀)`. -/
-private theorem tendstoUniformlyOn_tsum_confluenceCoeff {ι : Type*} {l : Filter ι}
-    {s e m p : ι → ℂ} {e₀ m₀ p₀ : ℂ} (hs : Tendsto s l (𝓝 0)) (he : Tendsto e l (𝓝 e₀))
-    (hm : Tendsto m l (𝓝 m₀)) (hp : Tendsto p l (𝓝 p₀)) (γ δ : ℂ) {r : ℝ} (hr0 : 0 < r)
-    (hr1 : r < 1) :
-    TendstoUniformlyOn (fun n z ↦ ∑' j, confluenceCoeff (s n) (e n) (m n) (p n) γ δ j * z ^ j)
-      (fun z ↦ ∑' j, confluenceCoeff 0 e₀ m₀ p₀ γ δ j * z ^ j) l (closedBall 0 r) := by
-  obtain ⟨M, ρ, hM0, hρ0, hρr, hmaj, hmaj₀⟩ :=
-    exists_majorant_confluenceCoeff hs he hm hp γ δ hr0 hr1
-  have hc := tendsto_confluenceCoeff hs he hm hp γ δ
-  set c := fun n j ↦ confluenceCoeff (s n) (e n) (m n) (p n) γ δ j
-  set c₀ := confluenceCoeff 0 e₀ m₀ p₀ γ δ
-  set g : ℕ → ℝ := fun j ↦ 2 * M * (ρ * r) ^ j
-  have hg : Summable g := (summable_geometric_of_lt_one (by positivity) hρr).mul_left _
-  have hdiff : ∀ n, (∀ j, ‖c n j‖ ≤ M * ρ ^ j) → ∀ j, ‖c₀ j - c n j‖ * r ^ j ≤ g j :=
-    fun n hn j ↦ by
-      have := (norm_sub_le (c₀ j) (c n j)).trans (add_le_add (hmaj₀ j) (hn j))
-      calc _ ≤ (M * ρ ^ j + M * ρ ^ j) * r ^ j := by gcongr
-        _ = g j := by simp only [g, mul_pow]; ring
-  have hS : Tendsto (fun n ↦ ∑' j, ‖c₀ j - c n j‖ * r ^ j) l (𝓝 0) := by
-    simpa using tendsto_tsum_of_dominated_convergence (f := fun n j ↦ ‖c₀ j - c n j‖ * r ^ j)
-      (g := fun _ ↦ 0) hg (fun j ↦ by
-        simpa using (((tendsto_const_nhds (x := c₀ j)).sub (hc j)).norm.mul_const (r ^ j)))
-      (hmaj.mono fun n hn j ↦ by
-        rw [Real.norm_of_nonneg (by positivity)]
-        exact hdiff n hn j)
-  rw [Metric.tendstoUniformlyOn_iff]
-  intro η hη
-  filter_upwards [hmaj, hS.eventually (eventually_lt_nhds hη)] with n hn hSn z hz
-  have hz' : ‖z‖ ≤ r := mem_closedBall_zero_iff.1 hz
-  have hterm : ∀ b : ℕ → ℂ, (∀ j, ‖b j‖ ≤ M * ρ ^ j) → Summable (fun j ↦ b j * z ^ j) :=
-    fun b hb ↦ Summable.of_norm_bounded hg fun j ↦ by
-      rw [norm_mul, norm_pow]
-      calc _ ≤ M * ρ ^ j * r ^ j :=
-            mul_le_mul (hb j) (pow_le_pow_left₀ (norm_nonneg _) hz' j) (by positivity)
-              (by positivity)
-        _ ≤ g j := by
-          simp only [g, mul_pow]
-          have : 0 ≤ M * (ρ ^ j * r ^ j) := by positivity
-          nlinarith
-  rw [dist_eq_norm, ← (hterm c₀ hmaj₀).tsum_sub (hterm (c n) hn)]
-  refine lt_of_le_of_lt (tsum_of_norm_bounded (Summable.of_nonneg_of_le (fun j ↦ by positivity)
-    (hdiff n hn) hg).hasSum fun j ↦ ?_) hSn
-  rw [← sub_mul, norm_mul, norm_pow]
-  gcongr
-
 /-- **The confluence limit** (Ronveaux Part A, §2.7, (2.7.1)–(2.7.3)). Let `‖aₙ‖ → ∞` with
 `εₙ/aₙ → −ε`, `αₙβₙ/aₙ → −α` and `qₙ/aₙ → −q`, where `εₙ = αₙ + βₙ + 1 − γ − δ`, along any
 filter. Then `Hl(aₙ, qₙ; αₙ, βₙ, γ, δ; ·)` tends to the confluent local solution
@@ -344,13 +297,32 @@ theorem tendstoLocallyUniformlyOn_heunLocal_confluent {ι : Type*} {l : Filter �
   have hs : Tendsto (fun n ↦ (aₙ n)⁻¹) l (𝓝 0) := by
     rw [tendsto_zero_iff_norm_tendsto_zero]
     exact ha.inv_tendsto_atTop.congr fun n ↦ (norm_inv (aₙ n)).symm
-  refine tendstoLocallyUniformlyOn_of_forall_exists_nhds fun x hx ↦ ?_
+  rw [isOpen_ball.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn
+    analyticOnNhd_confluentHeunLocal.continuousOn]
+  intro x hx
   have hx1 : ‖x‖ < 1 := mem_ball_zero_iff.1 hx
-  refine ⟨closedBall 0 ((‖x‖ + 1) / 2), mem_nhdsWithin_of_mem_nhds
-    (closedBall_mem_nhds_of_mem (mem_ball_zero_iff.2 (by linarith))), ?_⟩
-  refine ((tendstoUniformlyOn_tsum_confluenceCoeff hs hε hα hq γ δ (by positivity)
-    (by linarith)).congr (hev.mono fun n han z _ ↦ ?_)).congr_right fun z _ ↦ ?_
-  · simp only [heunLocal_def, heunLocalCoeff_eq_confluenceCoeff han]
-  · simp only [confluentHeunLocal_def, confluentHeunLocalCoeff_eq_confluenceCoeff]
+  set r := (‖x‖ + 1) / 2
+  obtain ⟨M, ρ, hM0, hρ0, hρr, hmaj, -⟩ :=
+    exists_majorant_confluenceCoeff hs hε hα hq γ δ (r := r) (by positivity)
+      (by dsimp [r]; linarith)
+  have hg : Summable (fun j : ℕ ↦ M * (ρ * r) ^ j) :=
+    (summable_geometric_of_lt_one (by positivity) hρr).mul_left _
+  have hc := tendsto_confluenceCoeff hs hε hα hq γ δ
+  have hlim := tendsto_tsum_of_dominated_convergence
+    (f := fun nz : ι × ℂ ↦ fun j ↦ confluenceCoeff ((aₙ nz.1)⁻¹)
+      (heunEps (αₙ nz.1) (βₙ nz.1) γ δ / aₙ nz.1) (αₙ nz.1 * βₙ nz.1 / aₙ nz.1)
+      (qₙ nz.1 / aₙ nz.1) γ δ j * nz.2 ^ j)
+    hg (fun j ↦ ((hc j).comp tendsto_fst).mul (tendsto_snd.pow j)) (by
+      filter_upwards [hmaj.prod_inl (𝓝 x),
+        (continuous_norm.continuousAt.eventually (eventually_lt_nhds
+          (by dsimp [r]; linarith : ‖x‖ < r))).prod_inr l] with nz hn hz j
+      rw [norm_mul, norm_pow]
+      calc _ ≤ M * ρ ^ j * r ^ j := by gcongr; exact hn j
+           _ = M * (ρ * r) ^ j := by rw [mul_pow, mul_assoc])
+  rw [confluentHeunLocal_def]
+  simp_rw [confluentHeunLocalCoeff_eq_confluenceCoeff]
+  refine hlim.congr' ?_
+  filter_upwards [hev.prod_inl (𝓝 x)] with nz hn
+  simp only [heunLocal_def, heunLocalCoeff_eq_confluenceCoeff hn]
 
 end TauCeti
