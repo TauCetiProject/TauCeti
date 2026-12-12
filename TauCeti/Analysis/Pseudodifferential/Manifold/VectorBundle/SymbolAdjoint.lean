@@ -11,7 +11,6 @@ import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.FunctionalCalculusComparison
 import TauCeti.Analysis.InnerProductSpace.Positive.Similarity
-import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Gram
 
 /-!
@@ -211,9 +210,8 @@ private theorem exists_contDiffOn_sectionSymbolAdjoint_frameMatrix
   have hfin : ∀ x, FiniteDimensional ℂ (E x) := fun x ↦ VectorBundle.finiteDimensional ℂ V E x
   have hfin' : ∀ x, FiniteDimensional ℂ (F x) := fun x ↦ VectorBundle.finiteDimensional ℂ W F x
   -- A cutoff `φ` equal to `1` near `x₀`, and the matrix `A` of `s` where `φ = 1`.
-  obtain ⟨φ, hφ, hφ1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
-    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) ((t'.open_baseSet.inter t.open_baseSet).mem_nhds
-      ⟨FiberBundle.mem_baseSet_trivializationAt' x₀, FiberBundle.mem_baseSet_trivializationAt' x₀⟩)
+  obtain ⟨φ, hφ, hφ1⟩ :=
+    exists_tsupport_subset_baseSet_trivializationAt_eventually_eq_one n V E W F x₀
   set U := {x | φ x = 1}
   set O := (e.target ∩ e.symm ⁻¹' U) ×ˢ {η : CoordinateSpace n | η ≠ 0}
   have hUb : U ⊆ t'.baseSet ∩ t.baseSet := fun x (hx : φ x = 1) ↦

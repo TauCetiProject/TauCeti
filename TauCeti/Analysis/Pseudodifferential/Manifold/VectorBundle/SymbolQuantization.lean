@@ -153,6 +153,23 @@ open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
+/-- **A cutoff at the preferred trivializations.** For fibre bundles `E` and `F` over a Hausdorff
+smooth manifold, every point `x` has a smooth cutoff equal to `1` near `x` and supported in the
+common base set of the preferred trivializations of `E` and `F` at `x`. -/
+theorem exists_tsupport_subset_baseSet_trivializationAt_eventually_eq_one (n : ℕ) {M : Type*}
+    [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M] [T2Space M]
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+    (V : Type*) [TopologicalSpace V] (E : M → Type*) [TopologicalSpace (TotalSpace V E)]
+    [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
+    (W : Type*) [TopologicalSpace W] (F : M → Type*) [TopologicalSpace (TotalSpace W F)]
+    [∀ x, TopologicalSpace (F x)] [FiberBundle W F] (x : M) :
+    ∃ φ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯,
+      tsupport φ ⊆ (trivializationAt V E x).baseSet ∩ (trivializationAt W F x).baseSet ∧
+        ∀ᶠ y in 𝓝 x, φ y = 1 :=
+  ContMDiffMap.exists_tsupport_subset_eventually_eq_one
+    (((trivializationAt V E x).open_baseSet.inter (trivializationAt W F x).open_baseSet).mem_nhds
+      ⟨FiberBundle.mem_baseSet_trivializationAt' x, FiberBundle.mem_baseSet_trivializationAt' x⟩)
+
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
@@ -415,10 +432,8 @@ theorem apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols
     (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m) (x : M)
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) {c : ℝ} (hc : 0 < c) :
     s x (c • ξ) = ((c ^ m : ℝ) : ℂ) • s x ξ := by
-  obtain ⟨φ, hφU, hφ1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
-    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
-    (((trivializationAt V E x).open_baseSet.inter (trivializationAt W F x).open_baseSet).mem_nhds
-      ⟨FiberBundle.mem_baseSet_trivializationAt' x, FiberBundle.mem_baseSet_trivializationAt' x⟩)
+  obtain ⟨φ, hφU, hφ1⟩ :=
+    exists_tsupport_subset_baseSet_trivializationAt_eventually_eq_one n V E W F x
   exact apply_smul_covector_of_mul_ne_zero hs (hφU.trans inter_subset_left)
     (hφU.trans inter_subset_right) (by simp [hφ1.self_of_nhds]) ξ hc
 
@@ -427,10 +442,8 @@ omit [FiniteDimensional ℂ V] in
 satisfies `s(x, 0) = 0` at every point `x`. -/
 theorem apply_zero_of_mem_sectionHomogeneousCotangentSymbols
     (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m) (x : M) : s x 0 = 0 := by
-  obtain ⟨φ, hφU, hφ1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
-    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
-    (((trivializationAt V E x).open_baseSet.inter (trivializationAt W F x).open_baseSet).mem_nhds
-      ⟨FiberBundle.mem_baseSet_trivializationAt' x, FiberBundle.mem_baseSet_trivializationAt' x⟩)
+  obtain ⟨φ, hφU, hφ1⟩ :=
+    exists_tsupport_subset_baseSet_trivializationAt_eventually_eq_one n V E W F x
   refine (trivializationAt V E x).linearMap_ext ℂ (trivializationAt W F x)
     (FiberBundle.mem_baseSet_trivializationAt' x) (FiberBundle.mem_baseSet_trivializationAt' x)
     fun v ↦ (finBasis ℂ W).ext_elem fun j ↦ ?_
