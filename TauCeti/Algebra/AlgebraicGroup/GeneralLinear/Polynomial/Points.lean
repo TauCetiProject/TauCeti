@@ -100,15 +100,10 @@ theorem existsUnique_matrixMonoidComodule_standard :
     ∃! σ : Comodule R (MatrixMonoid.coordinateBialgebra R (Fin n)) (Fin n → R),
       (polynomialCoordinateBialgHom R n).toCoalgHom.toLinearMap.lTensor (Fin n → R) ∘ₗ
           σ.coact = (standardComodule R n).coact := by
-  refine ⟨MatrixMonoid.standardComodule R (Fin n),
-    lTensor_polynomialCoordinateBialgHom_comp_standardComodule_coact R n, fun σ hσ ↦ ?_⟩
-  have hinj := Module.Flat.lTensor_preserves_injective_linearMap (M := Fin n → R)
-    (polynomialCoordinateBialgHom R n).toCoalgHom.toLinearMap
-    (polynomialCoordinateBialgHom_injective R n)
-  apply Comodule.ext
-  refine LinearMap.ext fun m ↦ hinj ?_
-  have h := LinearMap.congr_fun
-    (hσ.trans (lTensor_polynomialCoordinateBialgHom_comp_standardComodule_coact R n).symm) m
-  simpa only [LinearMap.comp_apply] using h
+  let := standardComodule R n
+  exact ⟨MatrixMonoid.standardComodule R (Fin n),
+    lTensor_polynomialCoordinateBialgHom_comp_standardComodule_coact R n, fun _ hσ ↦
+      CoalgHom.comoduleFactor_unique _ (polynomialCoordinateBialgHom_injective R n) hσ
+        (lTensor_polynomialCoordinateBialgHom_comp_standardComodule_coact R n)⟩
 
 end TauCeti.GeneralLinear

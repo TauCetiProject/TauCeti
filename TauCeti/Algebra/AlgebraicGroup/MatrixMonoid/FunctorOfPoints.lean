@@ -30,6 +30,9 @@ For a free module `V` with a basis indexed by `ι`, the matrices with entries in
 `A`-linear endomorphisms of `A ⊗[R] V`, so this is the functor of points of the monoid scheme
 `End(V)` read in that basis.
 
+This follows the point dictionary `TauCeti.GeneralLinear.pointsMulEquiv` for `GLₙ`, without the
+determinant localization.
+
 ## Main declarations
 
 * `TauCeti.MatrixMonoid.genericMatrix`: the generic matrix in the bundled coordinate bialgebra,
@@ -37,7 +40,7 @@ For a free module `V` with a basis indexed by `ι`, the matrices with entries in
 * `TauCeti.MatrixMonoid.pointToMatrix` and `TauCeti.MatrixMonoid.matrixToPoint`: the two
   directions of the bijection between points and matrices.
 * `TauCeti.MatrixMonoid.pointsMulEquiv`: the monoid of points is the monoid of matrices.
-* `TauCeti.MatrixMonoid.pointToMatrix_mapValue`: the identification is natural in the value
+* `TauCeti.MatrixMonoid.pointToMatrix_toConv_comp`: the identification is natural in the value
   algebra.
 
 ## References
@@ -71,6 +74,7 @@ theorem genericMatrix_apply (i j : ι) :
 
 /-- The comultiplication sends the bundled generic matrix to the product of its two tensor
 inclusions: `Δ X = (X ⊗ 1)(1 ⊗ X)`. -/
+@[simp]
 theorem map_comulAlgHom_genericMatrix :
     (genericMatrix R ι).map (Bialgebra.comulAlgHom R (coordinateBialgebra R ι)) =
       (genericMatrix R ι).map (Algebra.TensorProduct.includeLeft (R := R) (S := R)) *
@@ -79,6 +83,7 @@ theorem map_comulAlgHom_genericMatrix :
   simp [Matrix.mul_apply]
 
 /-- The counit sends the bundled generic matrix to the identity matrix. -/
+@[simp]
 theorem map_counitAlgHom_genericMatrix :
     (genericMatrix R ι).map (Bialgebra.counitAlgHom R (coordinateBialgebra R ι)) = 1 := by
   ext i j
@@ -192,7 +197,7 @@ theorem pointToMatrix_toConv_id :
 /-- The matrix of a point composed with an algebra morphism of value algebras is the image of
 the matrix of the point. This is the naturality of `pointsMulEquiv` in the value algebra. -/
 @[simp]
-theorem pointToMatrix_mapValue {B : Type*} [CommSemiring B] [Algebra R B] (φ : A →ₐ[R] B)
+theorem pointToMatrix_toConv_comp {B : Type*} [CommSemiring B] [Algebra R B] (φ : A →ₐ[R] B)
     (f : WithConv (coordinateBialgebra R ι →ₐ[R] A)) :
     pointToMatrix (toConv (φ.comp f.ofConv)) = (pointToMatrix f).map φ := by
   ext i j

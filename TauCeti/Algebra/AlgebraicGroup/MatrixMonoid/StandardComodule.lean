@@ -46,13 +46,24 @@ universe u v
 
 variable (R : Type u) [CommRing R] (ι : Type v) [Fintype ι] [DecidableEq ι]
 
+private theorem counit_basisFun_genericMatrix (i j : ι) :
+    Coalgebra.counit (R := R) (genericMatrix R ι i j) =
+      (Pi.basisFun R ι).repr ((Pi.basisFun R ι) j) i :=
+  Comodule.counit_basisFun_of_map_counit R (genericMatrix R ι)
+    (map_counitAlgHom_genericMatrix R ι) i j
+
 /-- The standard right comodule of the matrix-coordinate bialgebra on the column space: the
 `j`-th basis vector goes to the `j`-th column of the generic matrix. -/
 @[instance_reducible]
 noncomputable def standardComodule : Comodule R (coordinateBialgebra R ι) (ι → R) :=
   Comodule.matrixComodule R (genericMatrix R ι) (map_comulAlgHom_genericMatrix R ι)
-    (Comodule.counit_basisFun_of_map_counit R (genericMatrix R ι)
-      (map_counitAlgHom_genericMatrix R ι))
+    (counit_basisFun_genericMatrix R ι)
+
+/-- The standard coaction is the coaction attached to the generic matrix. -/
+theorem standardComodule_coact :
+    (standardComodule R ι).coact = Comodule.matrixCoact R (genericMatrix R ι) :=
+  Comodule.matrixComodule_coact R (genericMatrix R ι) (map_comulAlgHom_genericMatrix R ι)
+    (counit_basisFun_genericMatrix R ι)
 
 /-- The standard coaction sends the `j`-th basis vector to the `j`-th column of the generic
 matrix. -/
@@ -60,14 +71,8 @@ theorem standardComodule_coact_single (j : ι) :
     (standardComodule R ι).coact (Pi.single j 1) =
       ∑ i, (Pi.single i (1 : R) : ι → R) ⊗ₜ[R]
         coordinateBialgebraAlgEquiv R ι (MvPolynomial.X (i, j)) := by
-  let := standardComodule R ι
-  have h := Comodule.matrixCoact_apply_basisFun R (genericMatrix R ι) j
-  simp only [Pi.basisFun_apply, genericMatrix_apply] at h
-  rw [← h]
-  exact congrArg (fun c : (ι → R) →ₗ[R] (ι → R) ⊗[R] coordinateBialgebra R ι ↦ c (Pi.single j 1))
-    (Comodule.matrixComodule_coact R (genericMatrix R ι) (map_comulAlgHom_genericMatrix R ι)
-      (Comodule.counit_basisFun_of_map_counit R (genericMatrix R ι)
-        (map_counitAlgHom_genericMatrix R ι)))
+  rw [standardComodule_coact]
+  simpa using Comodule.matrixCoact_apply_basisFun R (genericMatrix R ι) j
 
 /-- The coefficient matrix of the standard comodule in the standard basis is the generic
 matrix. -/
@@ -76,9 +81,7 @@ theorem coefficientMatrix_standardComodule :
     Comodule.coefficientMatrix (C := coordinateBialgebra R ι) (Pi.basisFun R ι) =
       genericMatrix R ι :=
   Comodule.coefficientMatrix_matrixComodule R (genericMatrix R ι)
-    (map_comulAlgHom_genericMatrix R ι)
-    (Comodule.counit_basisFun_of_map_counit R (genericMatrix R ι)
-      (map_counitAlgHom_genericMatrix R ι))
+    (map_comulAlgHom_genericMatrix R ι) (counit_basisFun_genericMatrix R ι)
 
 variable {R ι} {A : Type*} [CommSemiring A] [Algebra R A]
 
