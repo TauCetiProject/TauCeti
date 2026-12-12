@@ -14,15 +14,12 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicF
 Let `V` be a hermitian space with an adelic frame of signs `s` over a CM field `E`, with adelic
 unitary group `G(s) = G_∞(s) × G_f`. This file computes adjoints for the Petersson product
 `⟨F, F'⟩ = ∫ conj F · F' dν` (`TauCeti.adelicUnitaryGroup.petersson`) over `Γ_V \ G(s)`: right
-translation by `x` is adjoint to right translation by `x⁻¹`, and right convolution over the real
-points with an integrable kernel `k` satisfying `k(y⁻¹) = conj k(y)`, such as an idempotent kernel,
-is self-adjoint on bounded automorphic functions.
+convolution over the real points with an integrable kernel `k` satisfying `k(y⁻¹) = conj k(y)`,
+such as an idempotent kernel, is self-adjoint on bounded automorphic functions. It uses the
+adjointness of right translations, `TauCeti.FramedHermitianSpace.petersson_comp_mul_right`.
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.petersson_comp_mul_right`: for bounded automorphic `F`, `F'` and
-  `x ∈ G(s)`, `⟨F(· x), F'⟩ = ⟨F, F'(· x⁻¹)⟩` for the cutoff measure `Γ_V.cutoffMeasure μ` of a
-  right invariant, left `Γ_V`-invariant `μ` with an orbit cutoff.
 * `TauCeti.adelicUnitaryGroup.petersson_infiniteConv_right`: for a finite measure `ν`, integrable
   `k` and bounded continuous `F`, `F'`, `⟨F', R(k)F⟩ = ∫ k(z) ⟨F', F(· (z, 1))⟩ dz` (Fubini).
 * `TauCeti.FramedHermitianSpace.petersson_infiniteConv_comm`,
@@ -37,10 +34,8 @@ is self-adjoint on bounded automorphic functions.
 Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `grh/src/Lib/Adelic/AutomorphicForms/RealConvolution.lean`, declarations
-`New.integral_mul_realConv`, `New.Space.petersson_realConv_right`,
-`New.Space.integral_comp_mul_right`, `New.Space.IsAutomorphic.petersson_comp_mul_right` and
-`New.Space.petersson_realConv_comm`. Here the measures are parameters, translation invariance over
-`Γ_V \ G(s)` is `MeasureTheory.identDistrib_cutoffMeasure_mul_right`, and self-adjointness is
+`New.integral_mul_realConv`, `New.Space.petersson_realConv_right` and
+`New.Space.petersson_realConv_comm`. Here the measures are parameters, and self-adjointness is
 stated for every integrable `k` with `k(y⁻¹) = conj k(y)`, not only for idempotent kernels.
 -/
 
@@ -98,23 +93,6 @@ variable {V : FramedHermitianSpace E s} [MeasurableMul₂ (adelicUnitaryGroup E 
   [μ.IsMulRightInvariant]
   [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E s) μ]
   [HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E s)]
-
-/-- Right translation by `x` is adjoint to right translation by `x⁻¹` for the Petersson product
-over `Γ_V \ G(s)`: `⟨F(· x), F'⟩ = ⟨F, F'(· x⁻¹)⟩` for bounded automorphic `F`, `F'`, the product
-taken against `Γ_V.cutoffMeasure μ` for a right invariant `μ` on `G(s)`. -/
-theorem petersson_comp_mul_right [OpensMeasurableSpace (adelicUnitaryGroup E s)]
-    (F F' : V.BoundedAutomorphicFunction) (x : adelicUnitaryGroup E s) :
-    petersson (V.rationalPoints.cutoffMeasure μ) (fun g ↦ F (g * x)) F' =
-      petersson (V.rationalPoints.cutoffMeasure μ) F (fun g ↦ F' (g * x⁻¹)) := by
-  have : MeasurableSMul₂ V.rationalPoints (adelicUnitaryGroup E s) :=
-    ⟨measurable_fst.subtypeVal.mul measurable_snd⟩
-  have hinv (γ : V.rationalPoints) (g : adelicUnitaryGroup E s) :
-      conj (F (γ • g)) * F' (γ • g * x⁻¹) = conj (F g) * F' (g * x⁻¹) := by
-    simp only [Subgroup.smul_def, smul_eq_mul, mul_assoc, F.rationalPoint_mul γ.property,
-      F'.rationalPoint_mul γ.property]
-  simpa only [petersson_def, mul_inv_cancel_right] using
-    (identDistrib_cutoffMeasure_mul_right x
-      (by fun_prop : Measurable fun g ↦ conj (F g) * F' (g * x⁻¹)) hinv).integral_eq
 
 variable [BorelSpace (adelicUnitaryGroup E s)] [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)]
   [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]

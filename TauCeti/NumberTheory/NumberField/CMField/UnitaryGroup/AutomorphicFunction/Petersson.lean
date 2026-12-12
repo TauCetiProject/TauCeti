@@ -37,12 +37,22 @@ measure on `G(s)`).
   translation by `G_f` preserves the Petersson product over `Γ_V \ G(s)`, for the cutoff measure
   `Γ_V.cutoffMeasure μ` of a right invariant, left `Γ_V`-invariant `μ` with an orbit cutoff, when
   the cutoff measure is finite.
+* `TauCeti.FramedHermitianSpace.petersson_comp_mul_right`: for bounded automorphic `F`, `F'` and
+  `x ∈ G(s)`, `⟨F(· x), F'⟩ = ⟨F, F'(· x⁻¹)⟩` for the same cutoff measure: right translation by
+  `x` is adjoint to right translation by `x⁻¹`.
 
 ## Attribution
 
 Ported from leanprover-community/riemann-hypothesis at bc0e48a9c6,
 `src/Lib/Adelic/AutomorphicForms/Basic.lean` (`New.Space.petersson`), which descends from
 grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0). Here the measure is a parameter.
+
+`TauCeti.FramedHermitianSpace.petersson_comp_mul_right` is adapted from grh-lean
+(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`grh/src/Lib/Adelic/AutomorphicForms/RealConvolution.lean`, declarations
+`New.Space.integral_comp_mul_right` and `New.Space.IsAutomorphic.petersson_comp_mul_right`. Here
+translation invariance over `Γ_V \ G(s)` is `MeasureTheory.identDistrib_cutoffMeasure_mul_right`.
 -/
 
 public section
@@ -189,6 +199,27 @@ theorem peterssonForm_boundedAutomorphicRepresentation [MeasurableMul₂ (adelic
     (by fun_prop : Measurable fun g ↦ conj (F g) * F' g) fun γ g ↦ ?_).integral_eq
   simp only [Subgroup.smul_def, smul_eq_mul, F.rationalPoint_mul γ.property,
     F'.rationalPoint_mul γ.property]
+
+/-- Right translation by `x` is adjoint to right translation by `x⁻¹` for the Petersson product
+over `Γ_V \ G(s)`: `⟨F(· x), F'⟩ = ⟨F, F'(· x⁻¹)⟩` for bounded automorphic `F`, `F'`, the product
+taken against `Γ_V.cutoffMeasure μ` for a right invariant `μ` on `G(s)`. -/
+theorem petersson_comp_mul_right [MeasurableMul₂ (adelicUnitaryGroup E s)]
+    [Countable V.rationalPoints] {μ : Measure (adelicUnitaryGroup E s)} [SFinite μ]
+    [μ.IsMulRightInvariant] [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E s) μ]
+    [HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E s)]
+    (F F' : V.BoundedAutomorphicFunction) (x : adelicUnitaryGroup E s) :
+    adelicUnitaryGroup.petersson (V.rationalPoints.cutoffMeasure μ) (fun g ↦ F (g * x)) F' =
+      adelicUnitaryGroup.petersson (V.rationalPoints.cutoffMeasure μ) F
+        (fun g ↦ F' (g * x⁻¹)) := by
+  have : MeasurableSMul₂ V.rationalPoints (adelicUnitaryGroup E s) :=
+    ⟨measurable_fst.subtypeVal.mul measurable_snd⟩
+  have hinv (γ : V.rationalPoints) (g : adelicUnitaryGroup E s) :
+      conj (F (γ • g)) * F' (γ • g * x⁻¹) = conj (F g) * F' (g * x⁻¹) := by
+    simp only [Subgroup.smul_def, smul_eq_mul, mul_assoc, F.rationalPoint_mul γ.property,
+      F'.rationalPoint_mul γ.property]
+  simpa only [adelicUnitaryGroup.petersson_def, mul_inv_cancel_right] using
+    (identDistrib_cutoffMeasure_mul_right x
+      (by fun_prop : Measurable fun g ↦ conj (F g) * F' (g * x⁻¹)) hinv).integral_eq
 
 end FramedHermitianSpace
 
