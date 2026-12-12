@@ -37,7 +37,7 @@ namespace Finset
 /-- Gallagher's mean-square inequality for exponential sums with arbitrary real frequencies.
 The window radius `r` is nonnegative, the band satisfies `2π T r ≤ 1/2`, and the short sum at
 `x` uses precisely the frequencies in `[x - r, x + r)`. -/
-theorem mul_setIntegral_norm_sum_fourierChar_sq_le_integral_norm_sum_Ico_sq {ι : Type*}
+theorem mul_setIntegral_norm_sum_fourierChar_sq_le_integral_norm_sum_filter_sq {ι : Type*}
     (s : Finset ι) (a : ι → ℂ) (freq : ι → ℝ) {r T : ℝ} (hr : 0 ≤ r)
     (hT : 2 * Real.pi * T * r ≤ 1 / 2) :
     r ^ 2 * (∫ t in Set.Icc (-T) T,
@@ -93,7 +93,7 @@ theorem mul_setIntegral_norm_sum_fourierChar_sq_le_integral_norm_sum_Ico_sq {ι 
 /-- Gallagher's inequality for a Dirichlet polynomial. The short sums range over integers in
 multiplicative intervals with endpoint ratio `exp (4πr)`. An index `0` in the input contributes
 nothing to either integral, since its complex power vanishes away from `t = 0`. -/
-theorem mul_setIntegral_norm_sum_cpow_sq_le_integral_norm_sum_Ico_sq
+theorem mul_setIntegral_norm_sum_cpow_sq_le_integral_norm_sum_filter_sq
     (s : Finset ℕ) (a : ℕ → ℂ) {r T : ℝ} (hr : 0 ≤ r)
     (hT : 2 * Real.pi * T * r ≤ 1 / 2) :
     r ^ 2 * (∫ t in Set.Icc (-T) T, ‖∑ n ∈ s, a n * (n : ℂ) ^ (-(t : ℂ) * Complex.I)‖ ^ 2) ≤
@@ -138,7 +138,7 @@ theorem mul_setIntegral_norm_sum_cpow_sq_le_integral_norm_sum_Ico_sq
       rw [Set.mem_Ico, Set.mem_Ico, le_div_iff₀ hpi, div_lt_iff₀ hpi,
         Real.le_log_iff_exp_le hn₀, Real.log_lt_iff_lt_exp hn₀, mul_comm (x - r), mul_comm (x + r)]
     exact ite_congr (propext heq) (fun _ ↦ rfl) (fun _ ↦ rfl)
-  have hbound := (s.erase 0).mul_setIntegral_norm_sum_fourierChar_sq_le_integral_norm_sum_Ico_sq
+  have hbound := (s.erase 0).mul_setIntegral_norm_sum_fourierChar_sq_le_integral_norm_sum_filter_sq
     a (fun n ↦ Real.log n / (2 * Real.pi)) hr hT
   simp only [hwindow] at hbound
   refine le_trans (le_of_eq ?_) hbound
