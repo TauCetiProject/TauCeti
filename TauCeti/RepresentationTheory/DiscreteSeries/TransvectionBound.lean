@@ -244,15 +244,15 @@ theorem norm_one_le_of_transvection_invariant {ε : n → ℤˣ} {o : n → ℤ}
     · simp [a', hy0]
     · simp only [a', hy0, ↓reduceIte]
       have hunit : (((t τ : GL n ℂ) : Matrix n n ℂ))ᴴ * Fock.signMatrix ε *
-          ((t τ : GL n ℂ) : Matrix n n ℂ) = Fock.signMatrix ε := by
-        simpa only [Matrix.star_eq_conjTranspose] using
-          Matrix.mem_unitaryGroupOf_iff.mp (t τ).property
+          ((t τ : GL n ℂ) : Matrix n n ℂ) = Fock.signMatrix ε :=
+        Matrix.mem_unitaryGroupOf_iff.mp (t τ).property
       have ha_sum : -a τ + star (-a τ) = 0 :=
         (Matrix.conjTranspose_unitaryTransvection_mul_mul_eq_iff Fock.conjTranspose_signMatrix
-          Fock.isUnit_signMatrix hy0 (hy_iso τ)).1 (ht_eq τ ▸ hunit)
-      have hre := congrArg Complex.re ha_sum
-      simp only [Complex.add_re, Complex.neg_re, Complex.star_def, Complex.conj_re,
-        Complex.zero_re] at hre
+          (fun h ↦ hy0 <| by
+            simpa [Matrix.mulVec_mulVec, Fock.signMatrix_mul_signMatrix] using
+              congrArg (Fock.signMatrix ε *ᵥ ·) h)
+          (hy_iso τ)).1 (ht_eq τ ▸ hunit)
+      have hre : -(a τ).re + -(a τ).re = 0 := by simpa using congrArg Complex.re ha_sum
       linarith
   have ha'_η (τ : Φ) : (a' τ).im * ∑ i : n, ‖y τ i‖ ^ 2 = (a τ).im * ∑ i : n, ‖y τ i‖ ^ 2 := by
     by_cases hy0 : y τ = 0 <;> simp [a', hy0]
