@@ -41,8 +41,10 @@ generator at `Q` is `ValuationSubring.IsTameGeneratorAt` at the valuation subrin
 
 ## Main results
 
-* `TauCeti.GaloisRep.IsAuxiliarySet.subset`, `TauCeti.GaloisRep.IsAuxiliarySet.anti`: an auxiliary
-  set stays auxiliary when it shrinks or when `S` shrinks.
+* `TauCeti.GaloisRep.IsAuxiliarySet.subset`, `TauCeti.GaloisRep.IsAuxiliarySet.anti_left`: an
+  auxiliary set stays auxiliary when it shrinks or when `S` shrinks.
+* `TauCeti.GaloisRep.IsAuxiliarySet.insert`: adding a split place of prime norm, outside `S` and
+  not conjugate to the set, keeps a set auxiliary.
 * `TauCeti.GaloisRep.IsAuxiliarySet.conjPlace_ne`: the places of an auxiliary set are split.
 * `TauCeti.GaloisRep.IsAuxiliarySet.disjoint_image_conjPlace`: an auxiliary set is disjoint from
   its conjugate.
@@ -104,7 +106,7 @@ theorem subset (h : IsAuxiliarySet S I) (hI : I' ⊆ I) : IsAuxiliarySet S I' :=
   ⟨h₁, h₂, fun h' ↦ h₃ (hI h'), h₄⟩
 
 /-- An auxiliary set for `S` is auxiliary for every subset of `S`. -/
-theorem anti (h : IsAuxiliarySet S I) (hS : S' ⊆ S) : IsAuxiliarySet S' I := fun v hv ↦
+theorem anti_left (h : IsAuxiliarySet S I) (hS : S' ⊆ S) : IsAuxiliarySet S' I := fun v hv ↦
   have ⟨h₁, h₂, h₃, h₄⟩ := h v hv
   ⟨fun h' ↦ h₁ (hS h'), h₂, h₃, fun h' ↦ h₄ (hS h')⟩
 
@@ -136,6 +138,19 @@ theorem disjoint_image_conjPlace [DecidableEq (HeightOneSpectrum (𝓞 E))]
   refine Finset.disjoint_left.2 fun v hv hv' ↦ ?_
   obtain ⟨w, hw, rfl⟩ := Finset.mem_image.1 hv'
   exact h.conjPlace_notMem_self hw hv
+
+/-- **Adding a place to an auxiliary set.** `insert v I` is auxiliary for `S` if `I` is, `v` has
+prime norm, `v` and `conj v` are not in `S`, `v` is split, `conj v ∉ I`, and `v` is not the
+conjugate of a place of `I`. -/
+theorem insert [DecidableEq (HeightOneSpectrum (𝓞 E))] (h : IsAuxiliarySet S I) (hvS : v ∉ S)
+    (hprime : (Nat.card (𝓞 E ⧸ v.asIdeal)).Prime) (hcS : v.conjPlace ∉ S)
+    (hcv : v.conjPlace ≠ v) (hcI : v.conjPlace ∉ I) (hIv : ∀ w ∈ I, w.conjPlace ≠ v) :
+    IsAuxiliarySet S (insert v I) := by
+  intro w hw
+  rcases Finset.mem_insert.1 hw with rfl | hw
+  · exact ⟨hvS, hprime, by simp [hcv, hcI], hcS⟩
+  · obtain ⟨h₁, h₂, h₃, h₄⟩ := h w hw
+    exact ⟨h₁, h₂, by simp [hIv w hw, h₃], h₄⟩
 
 /-- The empty set is auxiliary for every `S`. -/
 @[simp]
