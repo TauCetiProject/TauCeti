@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.ModEq
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Int.Interval
+public import Mathlib.Order.Interval.Finset.Nat
 public import Mathlib.Algebra.Ring.Divisibility.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
@@ -22,7 +23,6 @@ public section
 
 namespace DuffinSchaeffer
 
-private def det (q r : ℕ) (p : ℕ × ℕ) : ℤ := p.1 * (r : ℤ) - p.2 * (q : ℤ)
 
 /-- For fixed determinant, there are at most gcd(q,r) possible pairs of numerators. -/
 theorem card_le_gcd_of_det_constant {q r : ℕ}
@@ -68,41 +68,40 @@ theorem card_le_gcd_of_det_constant {q r : ℕ}
       have h' : (p.2 : ℤ) * q = z.2 * q := by linarith
       exact mul_right_cancel₀ (by exact_mod_cast hq.ne') h')
 
-/-- Every nonzero determinant is a nonzero multiple of the gcd. In a bounded
-window there are at most two signs times the number of positive multiples. -/
-theorem card_le_of_abs_det_le {q r : ℕ} (s : Finset (ℕ × ℕ))
+/-- Count only positive determinant magnitudes satisfying P, with two possible signs. -/
+theorem card_le_of_abs_det_le_filter {q r : ℕ} (s : Finset (ℕ × ℕ))
+    (P : ℕ → Prop) [DecidablePred P]
+    (hP : ∀ p ∈ s, P (((p.1 : ℤ) * (r / q.gcd r : ℕ) - p.2 * (q / q.gcd r : ℕ)).natAbs))
     (ha : ∀ p ∈ s, 1 ≤ p.1 ∧ p.1 ≤ q) {D : ℝ}
     (hn : ∀ p ∈ s, (p.1 : ℤ) * r - p.2 * q ≠ 0)
     (hbound : ∀ p ∈ s, |(p.1 : ℝ) * r - p.2 * q| ≤ D) :
-    s.card ≤ q.gcd r * (2 * ⌊D / q.gcd r⌋₊) := by
+    s.card ≤ q.gcd r * (2 * ((Finset.Icc 1 ⌊D / q.gcd r⌋₊).filter P).card) := by
   obtain rfl | hq := Nat.eq_zero_or_pos q
   · have hs : s = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun p hp ↦ by
       have := ha p hp; omega
     simp [hs]
   let g := q.gcd r
   let k := ⌊D / g⌋₊
-  let f := fun p ↦ det q r p / g
-  let t := (Finset.Icc (-(k : ℤ)) k).erase 0
+  let f := fun p : ℕ × ℕ ↦ (p.1 : ℤ) * (r / g : ℕ) - p.2 * (q / g : ℕ)
+  let L := (Finset.Icc 1 k).filter P
+  let t := (L.image (fun i : ℕ ↦ (i : ℤ))) ∪ (L.image (fun i : ℕ ↦ -(i : ℤ)))
   have hg : 0 < g := Nat.gcd_pos_of_pos_left _ hq
-  have H (p : ℕ × ℕ) : f p * g = det q r p := by
-    refine Int.ediv_mul_cancel ?_
-    have hq' : (g : ℤ) ∣ q := by exact_mod_cast Nat.gcd_dvd_left q r
-    have hr' : (g : ℤ) ∣ r := by exact_mod_cast Nat.gcd_dvd_right q r
-    exact dvd_sub (dvd_mul_of_dvd_right hr' _) (dvd_mul_of_dvd_right hq' _)
-  have hc : t.card = 2 * k := by
-    have he : (0 : ℤ) ∈ Finset.Icc (-(k : ℤ)) k := by simp
-    dsimp [t]
-    rw [Finset.card_erase_of_mem he]
-    have := Int.card_Icc_of_le _ _ (by omega : -(k : ℤ) ≤ k + 1)
-    omega
-  rw [← hc]
-  refine Finset.card_le_mul_card_image_of_maps_to (f := f) ?_ _ ?_
+  have H (p : ℕ × ℕ) : f p * g = (p.1 : ℤ) * r - p.2 * q := by
+    have hu : ((q / g : ℕ) : ℤ) * g = q := by
+      exact_mod_cast Nat.div_mul_cancel (Nat.gcd_dvd_left q r)
+    have hv : ((r / g : ℕ) : ℤ) * g = r := by
+      exact_mod_cast Nat.div_mul_cancel (Nat.gcd_dvd_right q r)
+    simp only [f]
+    rw [sub_mul, mul_assoc, mul_assoc, hu, hv]
+  have hc : t.card ≤ 2 * L.card := by
+    rw [two_mul]
+    exact (Finset.card_union_le ..).trans (add_le_add Finset.card_image_le Finset.card_image_le)
+  refine le_trans (Finset.card_le_mul_card_image_of_maps_to (t := t) (f := f) ?_ _ ?_)
+    (Nat.mul_le_mul_left _ hc)
   · intro p hp
-    apply Finset.mem_erase.mpr
-    have hf : f p ≠ 0 := fun h ↦ hn p hp (by simpa [h, det] using (H p).symm)
-    refine ⟨hf, ?_⟩
+    have hf : f p ≠ 0 := fun h ↦ hn p hp (by simpa [h] using (H p).symm)
     have hreal : (f p : ℝ) * g = (p.1 : ℝ) * r - p.2 * q := by
-      simpa [det] using congrArg (Int.cast : ℤ → ℝ) (H p)
+      simpa using congrArg (Int.cast : ℤ → ℝ) (H p)
     have hmag : ((f p).natAbs : ℝ) ≤ D / g := by
       apply (le_div_iff₀ (by exact_mod_cast hg : (0 : ℝ) < g)).mpr
       rw [Nat.cast_natAbs, Int.cast_abs, ← abs_of_nonneg (by positivity : 0 ≤ (g : ℝ)),
@@ -110,13 +109,24 @@ theorem card_le_of_abs_det_le {q r : ℕ} (s : Finset (ℕ × ℕ))
       exact hbound p hp
     have hD := (abs_nonneg _).trans (hbound p hp)
     have hh : (f p).natAbs ≤ k := (Nat.le_floor_iff (div_nonneg hD (by positivity))).mpr hmag
-    have hb : |f p| ≤ (k : ℤ) := by rw [← Int.natCast_natAbs]; exact_mod_cast hh
-    exact Finset.mem_Icc.mpr (abs_le.mp hb)
+    have hx : (f p).natAbs ∈ L := Finset.mem_filter.mpr
+      ⟨Finset.mem_Icc.mpr ⟨Nat.one_le_iff_ne_zero.mpr (Int.natAbs_ne_zero.mpr hf), hh⟩, hP p hp⟩
+    obtain h | h := Int.natAbs_eq (f p)
+    · exact Finset.mem_union_left _ (Finset.mem_image.mpr ⟨_, hx, h.symm⟩)
+    · exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨_, hx, h.symm⟩)
   · intro b _
     apply card_le_gcd_of_det_constant
     · exact fun p hp ↦ ha p (Finset.mem_filter.mp hp).1
     · intro p hp z hz
       have hh := (Finset.mem_filter.mp hp).2.trans (Finset.mem_filter.mp hz).2.symm
       exact (H p).symm.trans ((congrArg (· * (g : ℤ)) hh).trans (H z))
+
+/-- Dropping the arithmetic condition counts all levels in the window. -/
+theorem card_le_of_abs_det_le {q r : ℕ} (s : Finset (ℕ × ℕ))
+    (ha : ∀ p ∈ s, 1 ≤ p.1 ∧ p.1 ≤ q) {D : ℝ}
+    (hn : ∀ p ∈ s, (p.1 : ℤ) * r - p.2 * q ≠ 0)
+    (hbound : ∀ p ∈ s, |(p.1 : ℝ) * r - p.2 * q| ≤ D) :
+    s.card ≤ q.gcd r * (2 * ⌊D / q.gcd r⌋₊) := by
+  simpa using card_le_of_abs_det_le_filter s (fun _ ↦ True) (fun _ _ ↦ trivial) ha hn hbound
 
 end DuffinSchaeffer
