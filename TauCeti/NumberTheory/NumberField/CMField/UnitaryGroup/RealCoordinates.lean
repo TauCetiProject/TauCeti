@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.Tensor
 public import TauCeti.NumberTheory.NumberField.CMField.HeisenbergDatum
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.BorelSpace
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar
@@ -64,6 +65,8 @@ The coordinates are chosen to split the Heisenberg datum and the adelic vacuum:
 
 * `TauCeti.WeilData.denseRange_finImage`, `TauCeti.WeilData.realImage_injective`: finite images
   of rational vectors are dense in `𝔸_f^n`, and a rational vector is determined by its real image.
+* `TauCeti.WeilData.rationalVectors_standard`: the rational vector `γ` of the standard space is
+  `realVec(u_γ) + finVec(α⁻¹ γ)`.
 * `TauCeti.WeilData.infiniteAdeleAddChar_realCoord`,
   `TauCeti.WeilData.adelicHeisenbergDatum_coordEquiv`,
   `TauCeti.WeilData.adelicHeisenbergDatum_realVec`: the Heisenberg datum in coordinates.
@@ -87,6 +90,10 @@ written independently.
 `src/Lib/Weil/Construction/ThetaDictionary.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean).
+
+`TauCeti.WeilData.rationalVectors_standard` adapts `New.vecAtPoint_eq_adelicSum` in
+`grh/src/Lib/Weil/Construction/ThetaJets.lean` of grh-lean (https://github.com/lsernau/grh-lean,
+revision 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 ## References
 
@@ -284,6 +291,12 @@ theorem finImage_add (x y : n → E) : W.finImage (x + y) = W.finImage x + W.fin
   ext i
   simp [finImage_def, smul_add]
 
+/-- The finite image of `-γ` is minus the finite image of `γ`. -/
+@[simp]
+theorem finImage_neg (γ : n → E) : W.finImage (-γ) = -W.finImage γ := by
+  ext i
+  simp [finImage_def]
+
 /-- The finite image of `c γ`, for `c ∈ E`, is `c` times the finite image of `γ`. -/
 @[simp]
 theorem finImage_smul (c : E) (γ : n → E) :
@@ -339,6 +352,15 @@ theorem realImage_injective : Function.Injective (W.realImage (n := n)) := by
   have h := congrFun hγ (w, i)
   rw [realImage_apply, Pi.zero_apply, mul_eq_zero, inv_eq_zero, map_eq_zero] at h
   exact h.resolve_left (W.ofReal_realScale_ne_zero w)
+
+/-- **The rational vectors of the standard space in coordinates**: the rational vector `γ ∈ Eⁿ`
+of the standard space `I_n` has real coordinates `u_γ` and finite coordinates `α⁻¹ γ`. -/
+theorem rationalVectors_standard [Fintype n] [DecidableEq n] (γ : n → E) :
+    (FramedHermitianSpace.standard E n).rationalVectors γ =
+      W.realVec (W.realImage γ) + W.finVec (W.finImage γ) := by
+  rw [FramedHermitianSpace.rationalVectors_apply, realVec_apply, finVec_finImage,
+    realCoord_realImage]
+  simp [Function.comp_def]
 
 variable (n) in
 /-- The real coordinates `ℂ^{Φ × n} ≃ E_∞ⁿ`, read in the mixed space of `E`. -/

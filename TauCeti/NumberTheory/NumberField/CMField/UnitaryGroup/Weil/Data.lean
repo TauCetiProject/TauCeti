@@ -552,6 +552,11 @@ theorem semichar_eq_finiteAdeleAddChar (z : n → 𝔸ᶠ[E]) :
 theorem semichar_zero : W.semichar (0 : n → FiniteAdeleRing (𝓞 E) E) = 1 := by
   simp [semichar]
 
+/-- The semicharacter is even: `semi(-z) = semi(z)`, as `(-z)* (-z) = z* z`. -/
+@[simp]
+theorem semichar_neg (z : n → FiniteAdeleRing (𝓞 E) E) : W.semichar (-z) = W.semichar z := by
+  simp [semichar_apply]
+
 /-- The semicharacter is continuous. -/
 @[fun_prop, continuity]
 theorem continuous_semichar : Continuous (W.semichar (n := n)) :=
