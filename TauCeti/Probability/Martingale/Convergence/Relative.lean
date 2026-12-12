@@ -161,17 +161,19 @@ and whose supremum is `⨆ j, ℱ j`. -/
 namespace TauCeti
 
 /-- **Lévy's upward theorem for relative conditional expectations along `ℤ`, almost everywhere.**
-Let the measure be σ-finite on every level of a filtration `ℱ` indexed by `ℤ`, and let `u` be
-σ-integrable with respect to the level `ℱ k`. If `f j` is a relative conditional expectation of `u`
+Let `ℱ` be a filtration indexed by `ℤ` such that the measure is σ-finite on the level `ℱ k`, and
+let `u` be σ-integrable with respect to `ℱ k`. If `f j` is a relative conditional expectation of `u`
 with respect to `ℱ j` for every `j ≥ k`, and `g` is one with respect to `⨆ j, ℱ j`, then `f j`
 converges to `g` almost everywhere as `j → +∞`. -/
 theorem SigmaIntegrable.tendsto_ae_of_isRelativeCondExp_int {ℱ : Filtration ℤ mΩ}
-    [SigmaFiniteFiltration μ ℱ] {f : ℤ → Ω → E} {k : ℤ} (hu : SigmaIntegrable (ℱ k) u μ)
+    {f : ℤ → Ω → E} {k : ℤ} [SigmaFinite (μ.trim (ℱ.le k))] (hu : SigmaIntegrable (ℱ k) u μ)
     (hf : ∀ j, k ≤ j → IsRelativeCondExp (ℱ.le j) μ u (f j))
     (hg : IsRelativeCondExp (iSup_le ℱ.le) μ u g) :
     ∀ᵐ ω ∂μ, Tendsto (fun j => f j ω) atTop (𝓝 (g ω)) := by
   -- Sample `ℱ` at the times `n + k` for `n : ℕ`, which are cofinal in `ℤ` and lie above `k`.
   have hτ : Monotone (fun n : ℕ => (n : ℤ) + k) := Nat.mono_cast.add_const k
+  have := ℱ.sigmaFiniteFiltration_comp_of_le (μ := μ) hτ
+    fun n => le_add_of_nonneg_left (Nat.cast_nonneg n)
   -- Both filtrations have the same supremum; `convert` uses this to transport `hg`.
   have h := ℱ.iSup_comp_of_tendsto_atTop hτ
     (tendsto_atTop_add_const_right _ k tendsto_natCast_atTop_atTop)
@@ -190,18 +192,20 @@ namespace MeasureTheory.MemLp
 
 open TauCeti
 
-/-- **Lévy's upward theorem for relative conditional expectations along `ℤ`, in `Lᵖ`.** Let the
-measure be σ-finite on every level of a filtration `ℱ` indexed by `ℤ`, let `1 ≤ p < ∞` and let
-`u ∈ Lᵖ`. If `f j` is a relative conditional expectation of `u` with respect to `ℱ j` for every
-`j ≥ k`, and `g` is one with respect to `⨆ j, ℱ j`, then `f j` converges to `g` in `Lᵖ` as
-`j → +∞`. -/
+/-- **Lévy's upward theorem for relative conditional expectations along `ℤ`, in `Lᵖ`.** Let `ℱ` be
+a filtration indexed by `ℤ` such that the measure is σ-finite on the level `ℱ k`, let
+`1 ≤ p < ∞` and let `u ∈ Lᵖ`. If `f j` is a relative conditional expectation of `u` with respect
+to `ℱ j` for every `j ≥ k`, and `g` is one with respect to `⨆ j, ℱ j`, then `f j` converges to `g`
+in `Lᵖ` as `j → +∞`. -/
 theorem tendsto_eLpNorm_of_isRelativeCondExp_int {ℱ : Filtration ℤ mΩ}
-    [SigmaFiniteFiltration μ ℱ] {f : ℤ → Ω → E} {k : ℤ} {p : ℝ≥0∞} (hu : MemLp u p μ)
+    {f : ℤ → Ω → E} {k : ℤ} [SigmaFinite (μ.trim (ℱ.le k))] {p : ℝ≥0∞} (hu : MemLp u p μ)
     (hp : 1 ≤ p) (hp_top : p ≠ ∞) (hf : ∀ j, k ≤ j → IsRelativeCondExp (ℱ.le j) μ u (f j))
     (hg : IsRelativeCondExp (iSup_le ℱ.le) μ u g) :
     Tendsto (fun j => eLpNorm (f j - g) p μ) atTop (𝓝 0) := by
   -- Sample `ℱ` at the times `n + k` for `n : ℕ`, which are cofinal in `ℤ` and lie above `k`.
   have hτ : Monotone (fun n : ℕ => (n : ℤ) + k) := Nat.mono_cast.add_const k
+  have := ℱ.sigmaFiniteFiltration_comp_of_le (μ := μ) hτ
+    fun n => le_add_of_nonneg_left (Nat.cast_nonneg n)
   -- Both filtrations have the same supremum; `convert` uses this to transport `hg`.
   have h := ℱ.iSup_comp_of_tendsto_atTop hτ
     (tendsto_atTop_add_const_right _ k tendsto_natCast_atTop_atTop)
