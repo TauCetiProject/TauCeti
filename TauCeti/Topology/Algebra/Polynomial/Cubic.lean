@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Polynomial.Cubic.Basic
 public import Mathlib.Topology.Homeomorph.Lemmas
+public import Mathlib.Topology.Homeomorph.TransferInstance
 
 /-!
 # The coefficient topology on cubics
@@ -25,24 +26,20 @@ variable {R S : Type*}
 
 /-- The topology of coefficientwise convergence in descending degree. -/
 instance instTopologicalSpace [TopologicalSpace R] : TopologicalSpace (Cubic R) :=
-  TopologicalSpace.induced (fun P ↦ (P.a, P.b, P.c, P.d)) inferInstance
+  (equivProd R).topologicalSpace
 
 /-- Read off all four coefficients as a homeomorphism with the product space. -/
-def homeomorphProd (R : Type*) [TopologicalSpace R] : Cubic R ≃ₜ R × R × R × R where
-  toFun P := (P.a, P.b, P.c, P.d)
-  invFun x := ⟨x.1, x.2.1, x.2.2.1, x.2.2.2⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  continuous_toFun := continuous_induced_dom
-  continuous_invFun := continuous_induced_rng.mpr continuous_id
+def homeomorphProd (R : Type*) [TopologicalSpace R] : Cubic R ≃ₜ R × R × R × R :=
+  (equivProd R).homeomorph
 
 variable [TopologicalSpace R]
 
 @[simp] theorem homeomorphProd_apply (P : Cubic R) :
-    homeomorphProd R P = (P.a, P.b, P.c, P.d) := (rfl)
+    homeomorphProd R P = (P.a, P.b, P.c, P.d) := equivProd_apply R P
 
 @[simp] theorem homeomorphProd_symm_apply (x : R × R × R × R) :
-    (homeomorphProd R).symm x = ⟨x.1, x.2.1, x.2.2.1, x.2.2.2⟩ := (rfl)
+    (homeomorphProd R).symm x = ⟨x.1, x.2.1, x.2.2.1, x.2.2.2⟩ :=
+  equivProd_symm_apply R x
 
 instance instCompactSpace [CompactSpace R] : CompactSpace (Cubic R) :=
   (homeomorphProd R).symm.compactSpace
@@ -56,6 +53,12 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → Cubic R} :
       Continuous (fun x ↦ (f x).c) ∧ Continuous (fun x ↦ (f x).d) := by
   rw [← (homeomorphProd R).comp_continuous_iff]
   simp only [Function.comp_def, homeomorphProd_apply, continuous_prodMk]
+
+/-- Four continuous coefficient functions define a continuous family of cubics. -/
+@[fun_prop] theorem continuous_mk {X : Type*} [TopologicalSpace X] {a b c d : X → R}
+    (ha : Continuous a) (hb : Continuous b) (hc : Continuous c) (hd : Continuous d) :
+    Continuous (fun x ↦ (⟨a x, b x, c x, d x⟩ : Cubic R)) :=
+  continuous_iff.mpr ⟨ha, hb, hc, hd⟩
 
 @[fun_prop] theorem continuous_a : Continuous (a : Cubic R → R) :=
   (continuous_iff.mp (continuous_id (X := Cubic R))).1
@@ -81,11 +84,14 @@ theorem continuous_map (h : Continuous φ) : Continuous (Cubic.map φ) := by
 omit [TopologicalSpace R] in
 /-- A coefficient homomorphism with dense range gives a dense family of cubics. -/
 theorem denseRange_map (h : DenseRange φ) : DenseRange (Cubic.map φ) := by
-  have hd := h.prodMap (h.prodMap (h.prodMap h))
-  let e := (homeomorphProd S).symm
-  apply DenseRange.of_comp (g := fun x : R × R × R × R ↦
-    (⟨x.1, x.2.1, x.2.2.1, x.2.2.2⟩ : Cubic R))
-  simpa only [e, Function.comp_def, homeomorphProd_symm_apply, Prod.map, Cubic.map] using
-    e.surjective.denseRange.comp hd e.continuous
+  have he : Cubic.map φ ∘ (equivProd R).symm =
+      (homeomorphProd S).symm ∘ Prod.map φ (Prod.map φ (Prod.map φ φ)) := by
+    funext x
+    ext <;> simp only [Function.comp_apply, equivProd_symm_apply, homeomorphProd_symm_apply,
+      Prod.map_fst, Prod.map_snd, map_a, map_b, map_c, map_d]
+  apply DenseRange.of_comp (g := (equivProd R).symm)
+  rw [he]
+  exact (homeomorphProd S).symm.surjective.denseRange.comp (h.prodMap (h.prodMap (h.prodMap h)))
+    (homeomorphProd S).symm.continuous
 
 end Cubic
