@@ -35,6 +35,8 @@ directions of that correspondence are `YoungDiagram.isVerticalStrip_ofRowLensFin
 * `YoungDiagram.IsVerticalStrip.le`: the shape below a vertical strip is a sub-diagram.
 * `YoungDiagram.isVerticalStrip_iff_interlacedBy_transpose`: a vertical strip is a transposed
   horizontal strip, so the relation is the transpose of `YoungDiagram.InterlacedBy`.
+* `YoungDiagram.existsUnique_isVerticalStrip_forall_even_rowLen`: every shape contains exactly one
+  shape with all rows of even length below a vertical strip.
 * `YoungDiagram.isVerticalStrip_ofRowLensFin` and `YoungDiagram.card_ofRowLensFin_add_ite`: adding
   one cell to each row in a set `T` gives a vertical strip whenever the resulting row lengths are
   still weakly decreasing, and it has `T.card` more cells.
@@ -50,7 +52,8 @@ directions of that correspondence are `YoungDiagram.isVerticalStrip_ofRowLensFin
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
-  Section 5, where horizontal and vertical strips index the two Pieri rules.
+  Section 5, where horizontal and vertical strips index the two Pieri rules; Example 5(a)–(b) uses
+  the unique shape with even rows below a vertical strip.
 -/
 
 public section
@@ -135,6 +138,18 @@ theorem isVerticalStrip_iff_interlacedBy_transpose :
       _root_.YoungDiagram.mem_iff_lt_rowLen.mpr (hlt.trans_le (h (ν.rowLen i)).1)
     have h2 : ((i, ν.rowLen i) : ℕ × ℕ) ∈ ν := mem_transpose.mp h1
     exact absurd (_root_.YoungDiagram.mem_iff_lt_rowLen.mp h2) (lt_irrefl _)
+
+/-- **Every Young diagram contains exactly one diagram with all rows of even length below a
+vertical strip**: for every `μ` there is exactly one `ν`, with all rows of even length, such that
+`μ / ν` is a vertical strip. This is the transpose of
+`YoungDiagram.existsUnique_interlacedBy_forall_even_colLen`. -/
+theorem existsUnique_isVerticalStrip_forall_even_rowLen (μ : YoungDiagram) :
+    ∃! ν, IsVerticalStrip μ ν ∧ ∀ i, Even (ν.rowLen i) := by
+  have hiff : ∀ ν, (IsVerticalStrip μ ν ∧ ∀ i, Even (ν.rowLen i)) ↔
+      (InterlacedBy μ.transpose ν.transpose ∧ ∀ j, Even (ν.transpose.colLen j)) := fun ν => by
+    simp only [isVerticalStrip_iff_interlacedBy_transpose, colLen_transpose]
+  exact (transposeOrderIso.toEquiv.existsUnique_congr hiff).mpr
+    (existsUnique_interlacedBy_forall_even_colLen μ.transpose)
 
 /-- **An injective indicator shift of the beta-numbers is a shape.**  The beta-numbers of `ν`
 relative to `N` strictly decrease, so raising by one those indexed by a set `T` leaves them pairwise
