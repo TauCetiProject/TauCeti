@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Blowup.EffectiveCartier
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Basic
+public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
+import TauCeti.AlgebraicGeometry.Blowup.Modification
 import TauCeti.AlgebraicGeometry.Blowup.Pullback
 import TauCeti.AlgebraicGeometry.Blowup.TwistingSheaf
 import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
@@ -22,6 +24,7 @@ import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 import TauCeti.RingTheory.RegularLocalRing.DimensionTwo
+import TauCeti.Topology.KrullDimension.Irreducible
 
 /-!
 # The exceptional curve of a regular point blowup
@@ -285,5 +288,40 @@ theorem lineBundleClass_pullback_blowupToBase_mul_zpow_eq_twistingSheaf (I : X.I
     (LineBundleClass.pullback_mk _ _).trans (LineBundleClass.mk_eq_mk_iff.mpr hJ)
   rw [LineBundleClass.pullback_mul, LineBundleClass.pullback_zpow, hbase, one_mul, hconormal,
     projectiveLine.lineBundleClass_twistingSheaf_eq_zpow (X.residueField x) (-m)]
+
+/-- The centre of the blow-up of a closed point with a two-dimensional regular local ring is the
+singleton `{p}`. -/
+theorem centre_blowupToBase_ker_fromSpecResidueField
+    {p : X} (hp : IsClosed ({p} : Set X))
+    [IsRegularLocalRing (X.presheaf.stalk p)] (hdim : ringKrullDim (X.presheaf.stalk p) = 2) :
+    (X.fromSpecResidueField p).ker.blowupToBase.centre = {p} := by
+  let I := (X.fromSpecResidueField p).ker
+  refine subset_antisymm ?_ (Set.singleton_subset_iff.mpr ?_)
+  · exact I.centre_blowupToBase_subset.trans
+      (Scheme.support_ker_fromSpecResidueField_of_isClosed hp).le
+  · by_contra h
+    have hpiso : p ∈ I.blowupToBase.isoLocus := by
+      rw [← SetLike.mem_coe, ← I.blowupToBase.compl_centre]
+      exact h
+    have hE := isExceptionalCurveOfFirstKind_comap_blowupToBase_of_closedPoint p hp hdim
+    have := hE.isIntegral_subscheme
+    let E := I.comap I.blowupToBase
+    have hmem (z : E.subscheme) : I.blowupToBase (E.subschemeι z) = p := by
+      have hz : E.subschemeι z ∈ (E.support : Set I.blowup) :=
+        E.range_subschemeι ▸ Set.mem_range_self z
+      rw [support_comap, TopologicalSpace.Closeds.coe_preimage, Set.mem_preimage,
+        Scheme.support_ker_fromSpecResidueField_of_isClosed hp, Set.mem_singleton_iff] at hz
+      exact hz
+    have hsub : Subsingleton E.subscheme := ⟨fun a b ↦ E.subschemeι.isClosedEmbedding.injective <|
+      I.blowupToBase.injOn_preimage_isoLocus
+        (show I.blowupToBase (E.subschemeι a) ∈ I.blowupToBase.isoLocus from
+          (hmem a).symm ▸ hpiso)
+        (show I.blowupToBase (E.subschemeι b) ∈ I.blowupToBase.isoLocus from
+          (hmem b).symm ▸ hpiso)
+        ((hmem a).trans (hmem b).symm)⟩
+    have h0 : (1 : WithBot ℕ∞) = 0 := by
+      rw [← hE.topologicalKrullDim_subscheme,
+        TauCeti.topologicalKrullDim_eq_zero_iff_subsingleton.mpr hsub]
+    exact absurd h0 (by decide)
 
 end AlgebraicGeometry.Scheme.IdealSheafData
