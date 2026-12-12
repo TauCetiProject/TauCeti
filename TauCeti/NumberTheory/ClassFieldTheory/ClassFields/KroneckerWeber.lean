@@ -16,6 +16,7 @@ import Mathlib.FieldTheory.Galois.Infinite
 import TauCeti.FieldTheory.Galois.Abelian.Maximal
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.PrimePowerLevel
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Rational
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Kernel
 import TauCeti.NumberTheory.Chebotarev.RamifiedPrimes
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RaySubgroup
 import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.Ramification
@@ -319,18 +320,15 @@ theorem exists_eq_localModularCyclotomicCharacter_pow {l : ℕ} [Fact l.Prime]
     Nat.Coprime.coprime_dvd_left (ZMod.card_units l ▸ Group.exponent_dvd_card)
       ((Nat.coprime_self_sub_left hl.one_lt.le).2 (Nat.coprime_one_left l))
   have hψl := ker_localModularCyclotomicCharacter_le_ker_of_coprime_exponent hexp hker
-  -- `χ_l` maps onto the cyclic group `(ℤ/l)ˣ`; write `ψ(σ₀) = g ^ k` for `χ_l(σ₀) = g` a
-  -- generator. If `χ_l(σ) = g ^ m`, then `σ` and `σ₀ ^ m` agree under `χ_l`, hence under `ψ`.
-  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := (ZMod l)ˣ)
-  obtain ⟨σ₀, hσ₀⟩ := surjective_localModularCyclotomicCharacter_rat l g
-  obtain ⟨k, hk : g ^ k = ψ σ₀⟩ := mem_powers_iff_mem_zpowers.2 (hg (ψ σ₀))
-  refine ⟨k, MonoidHom.ext fun σ ↦ ?_⟩
-  obtain ⟨m, hm : g ^ m = localModularCyclotomicCharacter ℚ l σ⟩ :=
-    mem_powers_iff_mem_zpowers.2 (hg (localModularCyclotomicCharacter ℚ l σ))
-  have hσ : ψ σ = ψ (σ₀ ^ m) := by
-    rw [← div_eq_one, ← map_div]
-    refine hψl ?_
-    rw [MonoidHom.mem_ker, map_div, map_pow, hσ₀, hm, div_self']
-  rw [hσ, map_pow, ← hk, MonoidHom.pow_apply, ← hm, ← pow_mul, ← pow_mul, mul_comm]
+  -- `χ_l` maps onto the cyclic group `(ℤ/l)ˣ`, so `ψ` is an integer power of `χ_l`, and `χ_l`
+  -- has finite order.
+  obtain ⟨k, hk⟩ := MonoidHom.exists_eq_zpow_of_ker_le
+    (surjective_localModularCyclotomicCharacter_rat l) hψl
+  have hfin : IsOfFinOrder (localModularCyclotomicCharacter ℚ l) :=
+    isOfFinOrder_iff_pow_eq_one.2 ⟨Nat.card (ZMod l)ˣ, Nat.card_pos,
+      MonoidHom.ext fun σ ↦ by simp⟩
+  obtain ⟨n, hn⟩ :=
+    (Submonoid.mem_powers_iff _ _).1 (hfin.mem_powers_iff_mem_zpowers.2 ⟨k, hk.symm⟩)
+  exact ⟨n, hn.symm⟩
 
 end TauCeti.ClassFieldTheory

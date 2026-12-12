@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.GroupTheory.OrderOfElement
+public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 
 /-!
 # Kernels on cyclic subgroups
@@ -14,6 +15,9 @@ public import Mathlib.GroupTheory.OrderOfElement
 A power of a generator belongs to the kernel exactly when its exponent is a multiple of the
 order of the image. This identifies the subgroup of powers killed by a homomorphism, including
 when the image has infinite order.
+
+Conversely, a homomorphism `ψ` killing the kernel of a surjection `f` onto a cyclic group is an
+integer power of `f` (`MonoidHom.exists_eq_zpow_of_ker_le`).
 -/
 
 public section
@@ -37,5 +41,20 @@ theorem zpowers_inf_ker {G H : Type*} [Group G] [Group H] (f : G →* H) (g : G)
     · exact (Subgroup.zpowers g).zpow_mem ((Subgroup.zpowers g).pow_mem
         (Subgroup.mem_zpowers g) _) _
     · simp [map_zpow, map_pow, pow_orderOf_eq_one]
+
+/-- A homomorphism `ψ` that is trivial on the kernel of a surjection `f` onto a cyclic group is an
+integer power of `f`. -/
+theorem exists_eq_zpow_of_ker_le {G C : Type*} [Group G] [CommGroup C] [IsCyclic C]
+    {f ψ : G →* C} (hf : Function.Surjective f) (h : f.ker ≤ ψ.ker) : ∃ k : ℤ, ψ = f ^ k := by
+  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := C)
+  obtain ⟨σ₀, rfl⟩ := hf g
+  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.1 (hg (ψ σ₀))
+  refine ⟨k, ext fun σ ↦ ?_⟩
+  obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.1 (hg (f σ))
+  -- `σ` and `σ₀ ^ m` agree under `f`, hence under `ψ`.
+  have hσ : ψ σ = ψ (σ₀ ^ m) := by
+    rw [← div_eq_one, ← map_div]
+    exact h (by simp [hm])
+  simp [hσ, ← hk, ← hm, ← zpow_mul, mul_comm]
 
 end MonoidHom

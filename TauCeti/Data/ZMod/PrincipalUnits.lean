@@ -74,15 +74,12 @@ theorem pow_eq_one_of_unitsMap_eq_one {l a : ℕ} {h : l ∣ l ^ (a + 1)}
     {u : (ZMod (l ^ (a + 1)))ˣ} (hu : unitsMap h u = 1) : u ^ l ^ a = 1 := by
   -- An integer lift `U` of `u` is `1` modulo `l`, so `U ^ l ^ a` is `1` modulo `l ^ (a + 1)`.
   set U : ℤ := cast (u : ZMod (l ^ (a + 1)))
-  have h1 : (l : ℤ) ∣ U - 1 := by
-    rw [← intCast_eq_intCast_iff_dvd_sub, Int.cast_one, intCast_cast, ← unitsMap_val h, hu,
-      Units.val_one]
+  have h1 : (l : ℤ) ∣ U - 1 := (intCast_eq_intCast_iff_dvd_sub 1 U l).1 <| by
+    simpa [U, ← unitsMap_val h] using (congrArg Units.val hu).symm
   have h2 := dvd_sub_pow_of_dvd_sub h1 a
-  rw [one_pow, dvd_sub_comm] at h2
   ext
-  rw [Units.val_pow_eq_pow_val, Units.val_one, ← intCast_zmod_cast (u : ZMod (l ^ (a + 1))),
-    ← Int.cast_pow, ← Int.cast_one, intCast_eq_intCast_iff_dvd_sub]
-  exact_mod_cast h2
+  simpa [U] using ((intCast_eq_intCast_iff_dvd_sub 1 (U ^ l ^ a) (l ^ (a + 1))).2
+    (by simpa using h2)).symm
 
 /-- **`n`-th roots of units congruent to one modulo a prime.** If `n` is coprime to the prime
 `p`, every unit of `ZMod (p ^ (k + 1))` congruent to one modulo `p` has exactly one `n`-th root
