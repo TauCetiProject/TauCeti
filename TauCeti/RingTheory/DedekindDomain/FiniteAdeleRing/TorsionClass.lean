@@ -54,6 +54,8 @@ it contains `d Rⁿ` and is contained in `d⁻¹ Rⁿ`.
 * `IsDedekindDomain.FiniteAdeleRing.mk_comp_eq_zero_iff`,
   `Matrix.GeneralLinearGroup.torsionClass_eq_mk_comp`: the class of a vector of `𝔸_fⁿ` vanishes
   exactly when the vector is integral, and `[y]_g` is the class of `g⁻¹ y`.
+* `IsDedekindDomain.FiniteAdeleRing.nsmul_mk_comp_eq_zero_iff`: the class of a vector `z` of
+  `𝔸_fⁿ` is killed by `r` exactly when `r z` is integral.
 * `Matrix.GeneralLinearGroup.torsionClass_surjective`: every class in `T_n` is a torsion class.
 * `Matrix.GeneralLinearGroup.mem_of_forall_torsionClass_mem`: a closed condition on `𝔸_fⁿ` that
   holds at `g⁻¹ y` for every `y ∈ Kⁿ` with `[y]_g` in a set `S` of classes holds at every vector
@@ -108,6 +110,18 @@ theorem mk_comp_eq_zero_iff {n : Type*} {z : n → FiniteAdeleRing R K} :
     Submodule.Quotient.mk (p := Subalgebra.toSubmodule (integralAdeles R K)) ∘ z = 0 ↔
       ∀ i, z i ∈ integralAdeles R K := by
   simp [funext_iff, Submodule.Quotient.mk_eq_zero]
+
+/-- The class of a vector `z` of `𝔸_fⁿ` in `(𝔸_f/Ô)ⁿ` is killed by `r` exactly when `r z` is
+integral. -/
+theorem nsmul_mk_comp_eq_zero_iff {n : Type*} {r : ℕ} {z : n → FiniteAdeleRing R K} :
+    r • (Submodule.Quotient.mk (p := Subalgebra.toSubmodule (integralAdeles R K)) ∘ z) = 0 ↔
+      ∀ i, (r : FiniteAdeleRing R K) * z i ∈ integralAdeles R K := by
+  have : r • (Submodule.Quotient.mk (p := Subalgebra.toSubmodule (integralAdeles R K)) ∘ z) =
+      Submodule.Quotient.mk ∘ fun i ↦ (r : FiniteAdeleRing R K) * z i := by
+    ext i
+    simp only [Pi.smul_apply, Function.comp_apply, ← nsmul_eq_mul]
+    exact (map_nsmul (Submodule.mkQ _) r (z i)).symm
+  rw [this, mk_comp_eq_zero_iff]
 
 /-- The `R`-linear map `K → 𝔸_f/Ô`, `y ↦ [h y]`, of a finite adele `h`. -/
 private def mulMkQ (h : FiniteAdeleRing R K) : K →ₗ[R] AdeleQuotient R K :=

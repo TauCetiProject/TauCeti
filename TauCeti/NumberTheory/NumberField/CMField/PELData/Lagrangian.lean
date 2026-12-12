@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.PELData
 import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic
-import TauCeti.NumberTheory.NumberField.CMField.AddChar
+import TauCeti.NumberTheory.NumberField.CMField.HeisenbergDatum
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass
 
 /-!
@@ -41,8 +41,6 @@ of PEL data require.
   set of classes in `T` lies in a subgroup `Λ ⊆ T` that is its own annihilator.
 * `TauCeti.exists_addSubgroup_nsmul_eq_zero_mem_mem_iff_forall_finiteAdeleAddChar_eq_one`: if
   `t = r² t'` with `ψ_f(t' Ô) = 1`, such a `Λ` exists containing every class killed by `r`.
-* `TauCeti.PELData.star_xi`, `TauCeti.PELData.algebraMap_xi_mem_skewAdjoint`: the element `ξ`
-  of PEL data is purely imaginary, `conj ξ = -ξ`, so its pairing is alternating.
 
 ## References
 
@@ -83,22 +81,15 @@ private theorem finiteAdelePairing_eq_zero_iff (t : 𝔸ᶠ[E]) (z y : n → �
     finiteAdelePairing n t z y = 0 ↔ finiteAdeleAddChar E (t * (star z ⬝ᵥ y)) = 1 :=
   ofMul_eq_zero
 
-/-- For skew-adjoint `t` the pairing `ψ_f(t zᴴ y)` is alternating: `t yᴴ y` is skew-adjoint, and
-`ψ_f` is trivial on skew-adjoint finite adeles. -/
-private theorem finiteAdelePairing_self {t : 𝔸ᶠ[E]} (ht : t ∈ skewAdjoint 𝔸ᶠ[E]) (y : n → 𝔸ᶠ[E]) :
-    finiteAdelePairing n t y y = 0 := by
-  rw [finiteAdelePairing_eq_zero_iff]
-  refine finiteAdeleAddChar_eq_one_of_mem_skewAdjoint ?_
-  rw [skewAdjoint.mem_iff] at ht ⊢
-  rw [star_mul, ← star_dotProduct, ht, mul_neg, mul_comm]
+omit [IsCMField E] [Fintype n] in
+/-- The projection `𝔸_fⁿ → T_n = (𝔸_f / Ô)ⁿ`, `y ↦ [y]`. -/
+private def mkComp : (n → 𝔸ᶠ[E]) →+ n → AdeleQuotient (𝓞 E) E :=
+  ((Subalgebra.toSubmodule (integralAdeles (𝓞 E) E)).mkQ.compLeft n).toAddMonoidHom
 
-/-- For skew-adjoint `t` the pairing `ψ_f(t zᴴ y)` is antisymmetric, as it is alternating. -/
-private theorem finiteAdelePairing_swap {t : 𝔸ᶠ[E]} (ht : t ∈ skewAdjoint 𝔸ᶠ[E]) (z y : n → 𝔸ᶠ[E]) :
-    finiteAdelePairing n t y z = -finiteAdelePairing n t z y := by
-  have h := finiteAdelePairing_self ht (z + y)
-  simp only [map_add, AddMonoidHom.add_apply, finiteAdelePairing_self ht, zero_add,
-    add_zero] at h
-  exact eq_neg_of_add_eq_zero_left h
+omit [IsCMField E] [Fintype n] in
+@[simp]
+private theorem mkComp_apply (y : n → 𝔸ᶠ[E]) : mkComp y = Submodule.Quotient.mk ∘ y :=
+  (rfl)
 
 /-! ### Self-annihilating subgroups of `T_n` -/
 
@@ -117,15 +108,19 @@ private theorem exists_addSubgroup_finiteAdele {t : 𝔸ᶠ[E]}
     ∃ L : AddSubgroup (n → 𝔸ᶠ[E]), (∀ y, Submodule.Quotient.mk ∘ y ∈ S → y ∈ L) ∧
       (∀ y, (∀ k, y k ∈ integralAdeles (𝓞 E) E) → y ∈ L) ∧
       ∀ y, y ∈ L ↔ ∀ z ∈ L, finiteAdeleAddChar E (t * (star z ⬝ᵥ y)) = 1 := by
+  classical
   -- the preimage `T'` of `T` in `𝔸_fⁿ`, and the pairing restricted to it
-  set T' : AddSubgroup (n → 𝔸ᶠ[E]) := T.comap
-    ((Subalgebra.toSubmodule (integralAdeles (𝓞 E) E)).mkQ.compLeft n).toAddMonoidHom
-  have hT' (y : n → 𝔸ᶠ[E]) : y ∈ T' ↔ Submodule.Quotient.mk ∘ y ∈ T := Iff.rfl
+  set T' : AddSubgroup (n → 𝔸ᶠ[E]) := T.comap mkComp
+  have hT' (y : n → 𝔸ᶠ[E]) : y ∈ T' ↔ Submodule.Quotient.mk ∘ y ∈ T := by
+    rw [AddSubgroup.mem_comap, mkComp_apply]
   set b := ((finiteAdelePairing n t).compl₂ T'.subtype).comp T'.subtype
   have hb (z y : T') : b z y = 0 ↔ finiteAdeleAddChar E (t * (star (z : n → 𝔸ᶠ[E]) ⬝ᵥ y)) = 1 :=
     finiteAdelePairing_eq_zero_iff t _ _
   obtain ⟨H, hsH, hH⟩ := AddMonoidHom.exists_subset_addSubgroup_mem_iff_forall_apply_eq_zero b
-    (fun y ↦ finiteAdelePairing_self ht (y : n → 𝔸ᶠ[E]))
+    -- the pairing is alternating, as the finite Heisenberg datum is
+    (fun y ↦ (hb y y).2 <| Circle.coe_eq_one.1 <| by
+      simpa only [finiteHeisenbergDatum_apply] using
+        (finiteHeisenbergDatum n t ht).apply_self (y : n → 𝔸ᶠ[E]))
     (s := {y : T' | Submodule.Quotient.mk ∘ (y : n → 𝔸ᶠ[E]) ∈ S})
     fun z hz y hy ↦ (hb z y).2 (hS y z hy hz)
   -- integral vectors lie in `T'`, and pair trivially with it, hence lie in `H`
@@ -133,10 +128,12 @@ private theorem exists_addSubgroup_finiteAdele {t : 𝔸ᶠ[E]}
     rw [hT', mk_comp_eq_zero_iff.2 ho]
     exact T.zero_mem
   have hint (o : n → 𝔸ᶠ[E]) (ho : ∀ k, o k ∈ integralAdeles (𝓞 E) E) : ⟨o, hintT o ho⟩ ∈ H := by
-    refine (hH _).2 fun w _ ↦ ?_
-    change finiteAdelePairing n t w o = 0
-    rw [finiteAdelePairing_swap ht,
-      (finiteAdelePairing_eq_zero_iff t _ _).2 ((hT w).1 w.property o ho), neg_zero]
+    refine (hH _).2 fun w _ ↦ (hb w _).2 ?_
+    -- antisymmetry: `ψ_f(t oᴴ w) ψ_f(t wᴴ o) = 1`, and `ψ_f(t oᴴ w) = 1` as `w ∈ T'`
+    have h := (finiteHeisenbergDatum n t ht).apply_mul_apply_swap (w : n → 𝔸ᶠ[E]) o
+    rw [finiteHeisenbergDatum_apply, finiteHeisenbergDatum_apply,
+      (hT w).1 ((hT' w).1 w.property) o ho, Circle.coe_one, one_mul] at h
+    exact Circle.coe_eq_one.1 h
   refine ⟨H.map T'.subtype, fun y hy ↦ ⟨⟨y, hST hy⟩, hsH hy, rfl⟩,
     fun o ho ↦ ⟨_, hint o ho, rfl⟩, fun y ↦ ⟨?_, fun h ↦ ?_⟩⟩
   · rintro ⟨y, hy, rfl⟩ _ ⟨z, hz, rfl⟩
@@ -150,9 +147,7 @@ every integral `z`, and let `S ⊆ T` be a set of classes on which the pairing i
 lies in a subgroup `Λ ⊆ T` that is its own annihilator: `[y] ∈ Λ` exactly when `ψ_f(t zᴴ y) = 1`
 for every `z` with `[z] ∈ Λ`.
 
-No finiteness of `T` is needed. The subgroup is obtained by applying
-`AddMonoidHom.exists_subset_addSubgroup_mem_iff_forall_apply_eq_zero` to the preimage of `T` in
-`𝔸_fⁿ`, where integral vectors pair trivially with everything, and taking its image. -/
+No finiteness of `T` is needed. -/
 theorem exists_subset_addSubgroup_mem_iff_forall_finiteAdeleAddChar_eq_one {t : 𝔸ᶠ[E]}
     (ht : t ∈ skewAdjoint 𝔸ᶠ[E]) {T : AddSubgroup (n → AdeleQuotient (𝓞 E) E)}
     (hT : ∀ y : n → 𝔸ᶠ[E], Submodule.Quotient.mk ∘ y ∈ T ↔ ∀ z : n → 𝔸ᶠ[E],
@@ -165,17 +160,12 @@ theorem exists_subset_addSubgroup_mem_iff_forall_finiteAdeleAddChar_eq_one {t : 
         Submodule.Quotient.mk ∘ z ∈ Λ → finiteAdeleAddChar E (t * (star z ⬝ᵥ y)) = 1 := by
   obtain ⟨L, hSL, hintL, hL⟩ := exists_addSubgroup_finiteAdele ht hT hST hS
   -- `Λ` is the image of `L` in `T_n`; as `L` contains the integral vectors, `[y] ∈ Λ ↔ y ∈ L`
-  set π : (n → 𝔸ᶠ[E]) →+ n → AdeleQuotient (𝓞 E) E :=
-    ((Subalgebra.toSubmodule (integralAdeles (𝓞 E) E)).mkQ.compLeft n).toAddMonoidHom
-  have hmem (y : n → 𝔸ᶠ[E]) : Submodule.Quotient.mk ∘ y ∈ L.map π ↔ y ∈ L := by
-    refine ⟨fun ⟨x, hx, hxy⟩ ↦ ?_, fun hy ↦ ⟨y, hy, rfl⟩⟩
+  have hmem (y : n → 𝔸ᶠ[E]) : Submodule.Quotient.mk ∘ y ∈ L.map mkComp ↔ y ∈ L := by
+    refine ⟨fun ⟨x, hx, hxy⟩ ↦ ?_, fun hy ↦ ⟨y, hy, mkComp_apply y⟩⟩
     have hd : ∀ k, (y - x) k ∈ integralAdeles (𝓞 E) E := by
-      rw [← mk_comp_eq_zero_iff]
-      change π (y - x) = 0
-      rw [map_sub, hxy]
-      exact sub_self _
+      rw [← mk_comp_eq_zero_iff, ← mkComp_apply, map_sub, hxy, mkComp_apply, sub_self]
     simpa using L.add_mem (hintL _ hd) hx
-  refine ⟨L.map π, fun s hs ↦ ?_, fun s hs ↦ ?_, fun y ↦ ?_⟩
+  refine ⟨L.map mkComp, fun s hs ↦ ?_, fun s hs ↦ ?_, fun y ↦ ?_⟩
   · obtain ⟨y, rfl⟩ := (Submodule.Quotient.mk_surjective _).comp_left s
     exact (hmem y).2 (hSL y hs)
   · obtain ⟨y, rfl⟩ := (Submodule.Quotient.mk_surjective _).comp_left s
@@ -197,18 +187,6 @@ private theorem finiteAdeleAddChar_mul_star_dotProduct_eq_one {t t' : 𝔸ᶠ[E]
     exact Finset.sum_congr rfl fun k _ ↦ by ring
   rw [h]
   exact ht' _ (sum_mem fun k _ ↦ mul_mem (star_mem_integralAdeles_iff.2 (hz k)) (hy k))
-
-omit [IsCMField E] [Fintype n] in
-/-- The class of `y` is killed by `r` exactly when `r y` is integral. -/
-private theorem nsmul_mk_comp_eq_zero_iff {r : ℕ} {y : n → 𝔸ᶠ[E]} :
-    r • (Submodule.Quotient.mk ∘ y : n → AdeleQuotient (𝓞 E) E) = 0 ↔
-      ∀ k, (r : 𝔸ᶠ[E]) * y k ∈ integralAdeles (𝓞 E) E := by
-  have : r • (Submodule.Quotient.mk ∘ y : n → AdeleQuotient (𝓞 E) E) =
-      Submodule.Quotient.mk ∘ fun k ↦ (r : 𝔸ᶠ[E]) * y k := by
-    ext k
-    simp only [Pi.smul_apply, Function.comp_apply, ← nsmul_eq_mul]
-    exact (map_nsmul (Submodule.mkQ _) r (y k)).symm
-  rw [this, mk_comp_eq_zero_iff]
 
 /-- **A self-annihilating subgroup containing the `r`-torsion.** Let `t = r² t'` be skew-adjoint
 with `ψ_f(t' Ô) = 1`, that is with `t'` in the finite adelic ideal of the inverse different
@@ -237,26 +215,5 @@ theorem exists_addSubgroup_nsmul_eq_zero_mem_mem_iff_forall_finiteAdeleAddChar_e
       fun y z hy hz ↦ finiteAdeleAddChar_mul_star_dotProduct_eq_one htr ht'
         (nsmul_mk_comp_eq_zero_iff.1 hy) (nsmul_mk_comp_eq_zero_iff.1 hz)
   exact ⟨Λ, hΛT, fun s hs ↦ hSΛ hs, hΛ⟩
-
-/-! ### PEL data -/
-
-namespace PELData
-
-variable {Φ : CMType E} {φ₀ : Φ} (D : PELData E Φ φ₀ n)
-
-/-- The element `ξ` of PEL data is purely imaginary: `conj ξ = -ξ`, as `φ₀(ξ)` has real part
-`0`. -/
-theorem star_xi : star D.xi = -D.xi := by
-  refine (φ₀ : E →+* ℂ).injective ?_
-  rw [star_eq_complexConj, complexEmbedding_complexConj, map_neg]
-  exact Complex.ext (by simp [D.re_xi φ₀]) (by simp)
-
-/-- The image of `ξ` in the finite adeles is skew-adjoint, so the pairing `ψ_f(ξ zᴴ y)` of PEL
-data is alternating, and
-`TauCeti.exists_subset_addSubgroup_mem_iff_forall_finiteAdeleAddChar_eq_one` applies to it. -/
-theorem algebraMap_xi_mem_skewAdjoint : algebraMap E 𝔸ᶠ[E] D.xi ∈ skewAdjoint 𝔸ᶠ[E] := by
-  rw [skewAdjoint.mem_iff, ← algebraMap_star_comm, D.star_xi, map_neg]
-
-end PELData
 
 end TauCeti
