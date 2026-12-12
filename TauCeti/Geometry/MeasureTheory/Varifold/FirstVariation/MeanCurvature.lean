@@ -216,7 +216,7 @@ theorem firstVariationExt_eq_neg_integral_add_integral (X : 𝓓^{0}(W, E)) :
       ∫ x, ⟪firstVariationVector V x, X x⟫ ∂generalizedBoundaryMeasure V := by
   rw [firstVariationExt_apply, integral_inner_firstVariationVector_eq]
   simpa only [real_inner_comm] using
-    X.integrable_inner_subtype locallyIntegrable_firstVariationVector
+    X.integrable_inner_subtype (𝕜 := ℝ) locallyIntegrable_firstVariationVector
 
 /-- **The Riesz decomposition of the first variation.** If `V` has locally bounded first
 variation, then for every `C¹` vector field `X` with compact support in `W`,
@@ -228,7 +228,7 @@ theorem firstVariation_eq_neg_integral_add_integral (hV : HasLocallyBoundedFirst
       ∫ x, ⟪firstVariationVector V x, X x⟫ ∂generalizedBoundaryMeasure V := by
   rw [firstVariation_eq_integral_inner hV, integral_inner_firstVariationVector_eq]
   simpa only [real_inner_comm] using
-    X.integrable_inner_subtype locallyIntegrable_firstVariationVector
+    X.integrable_inner_subtype (𝕜 := ℝ) locallyIntegrable_firstVariationVector
 
 /-! ### Stationary varifolds -/
 

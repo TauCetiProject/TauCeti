@@ -289,9 +289,13 @@ theorem hasLocallyFiniteMass_iff_exists_regular [MeasurableSpace E] [BorelSpace 
     refine hasLocallyFiniteMass_def.2 fun K hK hKΩ => ?_
     refine ⟨ν₁.real (((↑) : Ω → E) ⁻¹' K) + ν₂.real (((↑) : Ω → E) ⁻¹' K), by positivity,
       fun φ hφ => ?_⟩
+    have hK' : IsCompact (((↑) : Ω → E) ⁻¹' K) :=
+      Ω.isOpen.isOpenEmbedding_subtypeVal.isInducing.isCompact_preimage' hK (by simpa using hKΩ)
     rw [Real.norm_eq_abs, h, add_mul, ← Real.norm_eq_abs]
     exact (norm_sub_le _ _).trans
-      (add_le_add (φ.norm_integral_le_measureReal_mul_norm hK hKΩ hφ ν₁)
-        (φ.norm_integral_le_measureReal_mul_norm hK hKΩ hφ ν₂))
+      (add_le_add (φ.norm_integral_le_measureReal_mul_norm hK'.measure_lt_top
+          ((subset_tsupport φ).trans hφ))
+        (φ.norm_integral_le_measureReal_mul_norm hK'.measure_lt_top
+          ((subset_tsupport φ).trans hφ)))
 
 end Distribution
