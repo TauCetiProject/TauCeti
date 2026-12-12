@@ -42,9 +42,9 @@ in `u` dominates the row distribution of those labels in `s`.
   (`TauCeti.rowCount_le_of_sum_coeff_signedMurphyElement_ne_zero`). Here no row of `s` meets a row
   of `c`, that is a column of `c′`, in two labels, and the dominance lemma applies to the initial
   segments of the labels.
-* `⟨x_{c′d′}, y_cd⟩ = 1` (`TauCeti.sum_coeff_signedMurphyElement_filter_colIndex`). The only
-  permutation carrying each row and each column of `d` onto the same row and column of `c` is the
-  relabelling from `d` to `c`, and its sign cancels the global sign of `y_cd`.
+* `⟨x_{c′d′}, y_cd⟩ = 1` (`TauCeti.sum_coeff_signedMurphyElement_filter_colIndex_eq_one`). The
+  only permutation carrying each row and each column of `d` onto the same row and column of `c` is
+  the relabelling from `d` to `c`, and its sign cancels the global sign of `y_cd`.
 
 ## Main results
 
@@ -53,7 +53,7 @@ in `u` dominates the row distribution of those labels in `s`.
   row of `c`.
 * `TauCeti.rowCount_le_of_sum_coeff_signedMurphyElement_ne_zero`: the dominance half of Murphy's
   pairing lemma.
-* `TauCeti.sum_coeff_signedMurphyElement_filter_colIndex`: the diagonal value of the pairing.
+* `TauCeti.sum_coeff_signedMurphyElement_filter_colIndex_eq_one`: the diagonal value of the pairing.
 
 ## References
 
@@ -156,7 +156,7 @@ theorem rowCount_le_of_sum_coeff_signedMurphyElement_ne_zero (μ : n.Partition)
 carrying each row of the transpose `d′`, that is each column of `d`, onto the same column of `c`
 contribute the coefficients of `y_cd` summing to `1`. Only the relabelling from `d` to `c`
 contributes, and its sign cancels the global sign `sgn(d(c)) sgn(d(d))` of `y_cd`. -/
-theorem sum_coeff_signedMurphyElement_filter_colIndex (μ : n.Partition)
+theorem sum_coeff_signedMurphyElement_filter_colIndex_eq_one (μ : n.Partition)
     (c d : StandardYoungTableau (YoungDiagram.ofPartition μ)) :
     ∑ σ : Perm (Fin n) with
         (∀ k, colIndex c.toTableau (Fin.cast (YoungDiagram.card_ofPartition μ).symm (σ k)) =
@@ -178,7 +178,7 @@ theorem sum_coeff_signedMurphyElement_filter_colIndex (μ : n.Partition)
   have hτ₀ : relabelPerm d.toTableau c.toTableau =
       (relabelPerm c.toTableau row)⁻¹ * relabelPerm d.toTableau row :=
     Equiv.ext fun j => by simp [relabelPerm_apply]
-  rw [← Units.val_mul, hτ₀, Perm.sign_mul, Perm.sign_inv, mul_mul_mul_comm, Int.units_mul_self,
-    Int.units_mul_self, mul_one, Units.val_one, Int.cast_one]
+  rw [hτ₀, Perm.sign_mul, Perm.sign_inv]
+  simp [row, mul_mul_mul_comm, Int.units_coe_mul_self]
 
 end TauCeti

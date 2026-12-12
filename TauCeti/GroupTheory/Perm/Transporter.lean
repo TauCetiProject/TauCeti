@@ -12,7 +12,9 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 
 Let `f g : ι → α` be two labellings of a finite type `ι`. A permutation `τ` of `ι` carries `g` to
 `f` when `f (τ j) = g j` for every `j`. The signed count `∑_τ sgn τ` of these permutations is the
-determinant of the `0`/`1` matrix whose entry at `(i, j)` is `1` exactly when `f i = g j`.
+determinant of the `0`/`1` matrix whose entry at `(i, j)` is `1` exactly when `f i = g j`; more
+generally, the signed count of the permutations `τ` with `r (τ j) j` for every `j` is the
+determinant of the `0`/`1` matrix of a relation `r`.
 
 Two places with the same label under `g` give two equal columns of that matrix, and two places with
 the same label under `f` give two equal rows. So the signed count vanishes unless both labellings
@@ -25,7 +27,7 @@ places sharing both rows are interchanged by a transposition, which cancels the 
 
 ## Main results
 
-* `TauCeti.sum_sign_filter_forall_apply_eq_eq_det`: the signed count is a determinant.
+* `TauCeti.sum_sign_filter_forall_eq_det`: the signed count for a relation is a determinant.
 * `TauCeti.injective_of_sum_sign_filter_forall_apply_eq_ne_zero`: a nonzero signed count forces
   both labellings to be injective.
 * `TauCeti.sum_sign_filter_forall_apply_eq_of_injective`: for injective `f`, the signed count is
@@ -40,12 +42,13 @@ open Equiv Finset
 
 variable {ι α : Type*} [Fintype ι] [DecidableEq ι] {f g : ι → α}
 
-/-- **The signed count of the permutations carrying `g` to `f` is a determinant**: that of the
-`0`/`1` matrix whose entry at `(i, j)` records whether `f i = g j`. -/
-theorem sum_sign_filter_forall_apply_eq_eq_det [DecidableEq α] (f g : ι → α)
-    [DecidablePred fun τ : Perm ι => ∀ j, f (τ j) = g j] :
-    ∑ τ : Perm ι with (∀ j, f (τ j) = g j), (Perm.sign τ : ℤ) =
-      (Matrix.of fun i j => if f i = g j then (1 : ℤ) else 0).det := by
+/-- **A signed count of permutations is a determinant.** For a relation `r` on `ι`, the sum of
+the signs of the permutations `τ` with `r (τ j) j` for every `j` is the determinant of the `0`/`1`
+matrix whose entry at `(i, j)` records whether `r i j`. -/
+theorem sum_sign_filter_forall_eq_det (r : ι → ι → Prop) [DecidableRel r]
+    [DecidablePred fun τ : Perm ι => ∀ j, r (τ j) j] :
+    ∑ τ : Perm ι with (∀ j, r (τ j) j), (Perm.sign τ : ℤ) =
+      (Matrix.of fun i j => if r i j then (1 : ℤ) else 0).det := by
   rw [Matrix.det_apply', Finset.sum_filter]
   exact Finset.sum_congr rfl fun τ _ => by simp [Fintype.prod_boole]
 
@@ -57,7 +60,7 @@ theorem injective_of_sum_sign_filter_forall_apply_eq_ne_zero
     (h : ∑ τ : Perm ι with (∀ j, f (τ j) = g j), (Perm.sign τ : ℤ) ≠ 0) :
     Function.Injective f ∧ Function.Injective g := by
   classical
-  rw [sum_sign_filter_forall_apply_eq_eq_det] at h
+  rw [sum_sign_filter_forall_eq_det fun i j => f i = g j] at h
   refine ⟨fun i i' hii' => ?_, fun j j' hjj' => ?_⟩
   · by_contra hne
     exact h (Matrix.det_zero_of_row_eq hne (funext fun j => by simp [hii']))
