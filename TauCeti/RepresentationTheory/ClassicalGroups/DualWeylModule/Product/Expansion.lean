@@ -85,7 +85,8 @@ theorem prodMvPolynomialMulLeft_prod_rename_bideterminant {Φ : Type*} [Fintype 
 
 /-- **The entries of the multi-place Schur matrix are coordinates in the standard basis.** The
 entry of `prodSchurMatrix μ z` at `T` and `U` is the coordinate at `U` of the row action of `z`
-on the multi-place standard bideterminant of `T` in `multiStandardBasis R N hμ`. -/
+on the multi-place standard bideterminant of `T` in `multiStandardBasis R N hμ`. This is the
+multi-place analogue of the one-place `TauCeti.DualWeylModule.schurMatrix_apply`. -/
 theorem prodSchurMatrix_apply_eq_repr {Φ : Type*} [Fintype Φ] [DecidableEq Φ] {N N' n : Φ → ℕ}
     (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
     (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) (T : ∀ τ, BoundedSSYT (N' τ) (μ τ))
