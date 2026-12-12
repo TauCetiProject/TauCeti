@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Adjunctions
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.Corepresentable
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.WangSequence
 
 /-!
@@ -37,6 +38,9 @@ which the projection becomes the counit `indProj ℤ[X]`; Shapiro's lemma for `�
   projections (`TimesBNat.prodNatCompFreeIso_hom_comp_indProj`).
 * `CategoryTheory.TimesBNat.isLineFor_prodNatFst`: the projection `X × ℕ ⟶ X` is a line for every
   coefficient functor.
+* `CategoryTheory.TimesBNat.IsLineFor.of_shortExact_koszulExact`: the acyclicity criterion. If
+  `a : Y ⟶ proj ⋙ U` with `U` corepresentable and `ℤ[Y]` has a resolution `0 ⟶ P ⟶ P ⟶ ℤ[Y] ⟶ 0`
+  with `P` acyclic, Koszul-exactness of the degree-zero data makes `a` a line.
 
 ## References
 
@@ -52,7 +56,9 @@ which the projection becomes the counit `indProj ℤ[X]`; Shapiro's lemma for `�
 ## Provenance
 
 Adapted from `Line.lean` of Tau Ceti pull request #46956 by Dharmavati213, with its induction
-functor replaced by `TimesBNat.ind` and `TimesBNat.indAdj`.
+functor replaced by `TimesBNat.ind` and `TimesBNat.indAdj`. The acyclicity criterion
+`IsLineFor.of_shortExact_koszulExact` and its corepresentable form are adapted from work of
+weiwensangsang, stated for any acyclic resolution instead of the Wang sequence.
 -/
 
 public section
@@ -225,6 +231,33 @@ theorem isLineFor_prodNatFst [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
   -- `𝟭 ⋙ proj C` is `proj C` and `𝟙 ≫ 𝟙` is `𝟙` by definition; `rw` cannot rewrite them, since
   -- the composite functor occurs in the types of the coefficient maps.
   exact h
+
+/-- **The acyclicity criterion for lines.** Let `a : Y ⟶ proj ⋙ U` with `U` corepresented by `A`.
+Suppose that `ℤ[Y]` has a resolution `0 ⟶ P ⟶ P ⟶ ℤ[Y] ⟶ 0` by maps `f`, `g`, that `P` has no
+higher cohomology with coefficients `proj ⋙ F`, and that pull-back along `f` is `γ - 1` for a
+self-map `γ` of `Hom(P, proj ⋙ F)`. If the map `F(A) → Hom(P, proj ⋙ F)` sending `x` to the
+degree-zero comparison value `ℤ[Y] ⟶ proj ⋙ F` of `x` precomposed with `g : P ⟶ ℤ[Y]`, and `γ`,
+are Koszul-exact, then `a` is a line for `F`. -/
+theorem IsLineFor.of_shortExact_koszulExact [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
+    [HasExt.{t'} (TimesBNat C ⥤ AddCommGrpCat.{w})] {F : C ⥤ AddCommGrpCat.{w}}
+    {Y : TimesBNat C ⥤ Type w} {U : C ⥤ Type w} {A : C} (e : U.CorepresentableBy A)
+    (a : Y ⟶ proj C ⋙ U)
+    {P : TimesBNat C ⥤ AddCommGrpCat.{w}} {f : P ⟶ P} {g : P ⟶ Y ⋙ AddCommGrpCat.free}
+    {hfg : f ≫ g = 0} (hS : (ShortComplex.mk f g hfg).ShortExact)
+    (hP : ∀ n : ℕ, Subsingleton (Ext.{t'} P (proj C ⋙ F) (n + 1)))
+    {γ : (P ⟶ proj C ⋙ F) → (P ⟶ proj C ⋙ F)} (hsub : ∀ h, f ≫ h = γ h - h)
+    (hK : TauCeti.KoszulExact
+      (fun x ↦ g ≫ e.extComparisonValueHom (proj C) (𝟙 (proj C ⋙ F)) a x) γ) :
+    IsLineFor.{t, t'} F a := by
+  have h := e.isExtComparisonBijective_of_shortExact_koszulExact (proj C) (𝟙 (proj C ⋙ F)) a hS
+    hP hsub hK
+  -- The associator of `proj C`, `U` and `AddCommGrpCat.free` has identity components.
+  have hα : whiskerRight a AddCommGrpCat.free ≫ (associator (proj C) U AddCommGrpCat.free).hom =
+      whiskerRight a AddCommGrpCat.free := by
+    ext c : 2
+    exact Category.comp_id _
+  rw [hα] at h
+  exact (isLineFor_iff F a).2 h
 
 end TimesBNat
 
