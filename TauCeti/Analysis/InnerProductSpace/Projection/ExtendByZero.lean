@@ -127,15 +127,9 @@ theorem extendByZero_one : U.extendByZero 1 = U.starProjection := by
 /-- Extending a bounded operator on `U` by zero on `Uᗮ` preserves its operator norm. -/
 @[simp]
 theorem norm_extendByZero (S : U →L[𝕜] U) : ‖U.extendByZero S‖ = ‖S‖ := by
-  refine le_antisymm
-    (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg S) fun x => ?_)
-    (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg (U.extendByZero S)) fun u => ?_)
-  · calc ‖U.extendByZero S x‖ = ‖S (U.orthogonalProjectionOnto x)‖ := by simp
-      _ ≤ ‖S‖ * ‖U.orthogonalProjectionOnto x‖ := S.le_opNorm _
-      _ ≤ ‖S‖ * ‖x‖ :=
-        mul_le_mul_of_nonneg_left (U.norm_orthogonalProjectionOnto_apply_le x) (norm_nonneg S)
-  · simpa only [extendByZero_apply_coe, norm_coe] using
-      (U.extendByZero S).le_opNorm (u : E)
+  rw [extendByZero_def, ← ContinuousLinearMap.comp_assoc, U.norm_comp_orthogonalProjectionOnto]
+  rw [← U.subtypeₗᵢ_toContinuousLinearMap]
+  exact U.subtypeₗᵢ.norm_toContinuousLinearMap_comp
 
 variable (U) in
 /-- `Submodule.extendByZero` is an isometry for the operator norms. -/

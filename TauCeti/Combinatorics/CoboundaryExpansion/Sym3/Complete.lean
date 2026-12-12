@@ -109,7 +109,7 @@ theorem defect_ofLt_seed :
   exact_mod_cast
     (by decide +kernel : ∑ p ∈ univ.filter (fun p : Fin 4 × Fin 4 × Fin 4 =>
         p.1 < p.2.1 ∧ p.2.1 < p.2.2),
-      (seed p.1 p.2.1 * seed p.2.1 p.2.2 * (seed p.1 p.2.2)⁻¹).support.card = 8)
+      (seed p.1 p.2.1 * seed p.2.1 p.2.2 * (seed p.1 p.2.2)⁻¹).supportFinset.card = 8)
 
 /-- The identity gauge costs `6` against the seed: its three non-identity edges are
 transpositions. -/
@@ -119,7 +119,7 @@ theorem cost_one_ofLt_seed :
   simp only [inv_one, one_mul, mul_one]
   exact_mod_cast
     (by decide +kernel : ∑ p ∈ univ.filter (fun p : Fin 4 × Fin 4 => p.1 < p.2),
-      (seed p.1 p.2).support.card = 6)
+      (seed p.1 p.2).supportFinset.card = 6)
 
 /-- The seed has gauge distance `6`, attained by the identity gauge. -/
 theorem gaugeDist_ofLt_seed :
