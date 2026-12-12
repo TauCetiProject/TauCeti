@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.Basic.Real.Sign
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import TauCeti.Analysis.PSeries.Shifted
@@ -30,6 +32,8 @@ separately is not stated there.
 * `Real.isOpenEmbedding_arctan`: `arctan` is an open embedding.
 * `Real.abs_arctan_sub_self_le`: `|arctan x - x| ≤ |x| ^ 3`, the cubic remainder of the first-order
   Taylor approximation `arctan x ≈ x`, with constant `1`.
+* `Real.self_sub_cube_div_three_le_arctan`: the lower Taylor bound `x - x³ / 3 ≤ arctan x`
+  for `0 ≤ x`.
 * `Real.norm_div_add_one_sub_arctan_le`, `Real.summable_div_add_one_sub_arctan`: a cubic bound
   and summability for `η/(n + 1) − arctan(η/(n + 1))`.
 * `Real.arctan_div_add_arctan_div`: the quotient form of the complementary-angle law.
@@ -105,6 +109,25 @@ theorem abs_arctan_sub_self_le (x : ℝ) : |arctan x - x| ≤ |x| ^ 3 := by
   have h := (convex_closedBall (0 : ℝ) |x|).norm_image_sub_le_of_norm_hasDerivWithin_le
     (x := 0) (y := x) hderiv hbound (Metric.mem_closedBall_self (abs_nonneg x)) (by simp)
   simpa [pow_succ] using h
+
+/-- The cubic Taylor polynomial is a lower bound for the arctangent on `[0, ∞)`. -/
+theorem self_sub_cube_div_three_le_arctan {x : ℝ} (hx : 0 ≤ x) :
+    x - x ^ 3 / 3 ≤ arctan x := by
+  have hd (t : ℝ) : HasDerivAt (fun u ↦ arctan u - u + u ^ 3 / 3)
+      (t ^ 4 / (1 + t ^ 2)) t := by
+    convert (((hasDerivAt_arctan t).sub (hasDerivAt_id t)).add
+      (((hasDerivAt_id t).pow 3).div_const 3)) using 1
+    · ext u
+      simp
+    · norm_num
+      field_simp
+      ring
+  have hm : MonotoneOn (fun u ↦ arctan u - u + u ^ 3 / 3) (Set.Ici 0) :=
+    monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 0)
+      (by fun_prop) (fun t _ ↦ (hd t).hasDerivWithinAt) (fun t _ ↦ by positivity)
+  have h := hm (by simp : (0 : ℝ) ∈ Set.Ici 0) hx hx
+  simp only [arctan_zero, sub_self, zero_pow (by decide : 3 ≠ 0), zero_div, add_zero] at h
+  linarith
 
 /-- The terms `η/(n + 1) − arctan(η/(n + 1))` are bounded by `|η|³/(n + 1)³`. -/
 theorem norm_div_add_one_sub_arctan_le (η : ℝ) (n : ℕ) :
