@@ -30,6 +30,8 @@ representations. It is distinct from acyclicity of the underlying undirected gra
 * `TauCeti.Quiver.IsAcyclic.vertices_nodup`: paths in an acyclic quiver visit no vertex twice.
 * `Prefunctor.isAcyclic_of_codomain`: a quiver admitting a prefunctor to an acyclic quiver is
   acyclic.
+* `TauCeti.Quiver.isAcyclic_of_forall_hom_lt`: a quiver with a function on its vertices that
+  decreases strictly along every arrow is acyclic.
 -/
 
 public section
@@ -156,6 +158,20 @@ theorem of_isEmpty_hom [∀ a b : V, IsEmpty (a ⟶ b)] :
   | cons _ e => exact isEmptyElim e
 
 end Quiver.IsAcyclic
+
+/-- A quiver with a function on its vertices, with values in a preorder, that decreases strictly
+along every arrow is acyclic. -/
+theorem Quiver.isAcyclic_of_forall_hom_lt {α : Type*} [Preorder α] {f : V → α}
+    (hf : ∀ ⦃a b : V⦄, (a ⟶ b) → f b < f a) : Quiver.IsAcyclic V := by
+  -- Along a path, `f` does not increase.
+  have hle {a b : V} (p : Path a b) : f b ≤ f a := by
+    induction p with
+    | nil => exact le_rfl
+    | cons _ e ih => exact (hf e).le.trans ih
+  refine Quiver.isAcyclic_def.2 fun a p ↦ ?_
+  cases p with
+  | nil => rfl
+  | cons p e => exact absurd ((hf e).trans_le (hle p)) (lt_irrefl _)
 
 /-- A quiver admitting a prefunctor to an acyclic quiver is acyclic. No injectivity is needed,
 since a prefunctor preserves path lengths. -/
