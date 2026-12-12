@@ -9,9 +9,9 @@ public import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.Analysis.InnerProductSpace.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Topology.Algebra.Module.Trace
-import TauCeti.Topology.Algebra.Support
 
 /-!
 # Integration by parts against a vector field
@@ -79,8 +79,8 @@ theorem integral_fderiv_apply_eq_neg_integral_trace_mul {w : E → ℝ} {F : E �
   -- the divergence of `w G` is `Dw(G) + w div G`, and it integrates to zero
   have htr (x : E) : LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ w y • G y) x : E →ₗ[ℝ] E) =
       fderiv ℝ w x (G x) + LinearMap.trace ℝ E (fderiv ℝ G x : E →ₗ[ℝ] E) * w x := by
-    rw [fderiv_fun_smul (hw.differentiable one_ne_zero x) (hG.differentiable one_ne_zero x)]
-    simp [LinearMap.trace_smulRight, add_comm, mul_comm]
+    rw [trace_fderiv_smul (hw.differentiable one_ne_zero x) (hG.differentiable one_ne_zero x)]
+    ring
   have hzero : ∫ x, LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ w y • G y) x : E →ₗ[ℝ] E) ∂μ = 0 := by
     have hW : ContDiff ℝ 1 fun y ↦ w y • G y := hw.smul hG
     have hWc : HasCompactSupport fun y ↦ w y • G y := hc.smul_right

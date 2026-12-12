@@ -66,15 +66,14 @@ theorem norm_rpow_mul_sq_norm_fderiv_norm_rpow_mul [CompleteSpace E] {u : E → 
         b ^ 2 * (‖x‖ ^ (-2 : ℝ) * u x ^ 2) := by
   have hr : 0 < ‖x‖ := norm_pos_iff.2 hx
   -- the gradient of `u` at `x`, and that of `‖x‖ ^ b u` in terms of it
-  set g := (toDual ℝ E).symm (fderiv ℝ u x) with hg
+  set g := (toDual ℝ E).symm (fderiv ℝ u x)
   have hgv (v : E) : ⟪g, v⟫ = fderiv ℝ u x v := toDual_symm_apply
   have hL : fderiv ℝ (fun y ↦ ‖y‖ ^ b * u y) x =
       toDual ℝ E (‖x‖ ^ b • g + (u x * (b * ‖x‖ ^ (b - 2))) • x) := by
     rw [fderiv_fun_mul (hasFDerivAt_norm_rpow_of_ne b hx).differentiableAt hu,
       (hasFDerivAt_norm_rpow_of_ne b hx).fderiv]
     ext v
-    simp [hgv]
-    ring
+    simp [hgv, mul_comm, mul_left_comm]
   have hsq : fderiv ℝ (fun y ↦ u y ^ 2) x x = 2 * u x * fderiv ℝ u x x := by
     rw [(hu.hasFDerivAt.pow 2).fderiv]
     simp
@@ -82,14 +81,12 @@ theorem norm_rpow_mul_sq_norm_fderiv_norm_rpow_mul [CompleteSpace E] {u : E → 
     rw [Real.rpow_neg hr.le, mul_comm, Real.rpow_mul hr.le, Real.rpow_two]
   have h₂ : ‖x‖ ^ (b - 2) = ‖x‖ ^ b / ‖x‖ ^ 2 := by rw [Real.rpow_sub hr, Real.rpow_two]
   have h₃ : ‖x‖ ^ (-2 : ℝ) = (‖x‖ ^ 2)⁻¹ := by rw [Real.rpow_neg hr.le, Real.rpow_two]
-  rw [hL, LinearIsometryEquiv.norm_map, hsq, ← hgv, h₁, h₂, h₃,
-    show ‖fderiv ℝ u x‖ = ‖g‖ by simp [hg], ← real_inner_self_eq_norm_sq,
-    ← real_inner_self_eq_norm_sq g]
-  simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right,
-    real_inner_self_eq_norm_sq, real_inner_comm x g, norm_smul, mul_pow, Real.norm_eq_abs,
-    sq_abs]
+  have hgn : ‖g‖ = ‖fderiv ℝ u x‖ := LinearIsometryEquiv.norm_map _ _
+  -- expand the squared norm of the sum
+  rw [hL, LinearIsometryEquiv.norm_map, hsq, norm_add_sq_real, h₁, h₂, h₃]
+  simp only [norm_smul, real_inner_smul_left, real_inner_smul_right, hgv, hgn, mul_pow,
+    Real.norm_eq_abs, sq_abs]
   field_simp
-  ring
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
   [μ.IsAddHaarMeasure]
