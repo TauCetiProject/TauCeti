@@ -33,8 +33,8 @@ exponential characteristic of `R`.
   power of the finitely generated completion ideal.
 * `AdicCompletion.quotientMapPowAlgEquiv`: the isomorphism of `R`-algebras
   `R̂ ⧸ I ^ n R̂ ≃ R ⧸ I ^ n`.
-* `AdicCompletion.quotientPowSMulTopEquiv`: for an `R`-algebra `S`, the completion `Ŝ` of `S` for
-  `I S` satisfies `Ŝ ⧸ I ^ n Ŝ ≃ S ⧸ I ^ n S` as `R`-modules.
+* `AdicCompletion.quotientPowSMulTopEquiv`: for an `R`-algebra `S`, the completion `Ŝ` of `S` for
+  `I S` satisfies `Ŝ ⧸ I ^ n Ŝ ≃ S ⧸ I ^ n S` as `R`-modules.
 * `AdicCompletion.algebraMap_mem_map_pow_iff`: the image of `x ∈ R` lies in `I ^ n R̂` if and
   only if `x ∈ I ^ n`.
 * `AdicCompletion.exists_sub_algebraMap_mem_map_pow`: every element of `R̂` is congruent
@@ -112,8 +112,8 @@ theorem quotientMapPowAlgEquiv_mk (fg : I.FG) (n : ℕ) (x : AdicCompletion I R)
     quotientMapPowAlgEquiv fg n (Ideal.Quotient.mk _ x) = evalₐ I n x := by
   simp [quotientMapPowAlgEquiv]
 
-/-- For an `R`-algebra `S` and a finitely generated ideal `I` of `R`, the completion `Ŝ` of `S` for
-the extended ideal `I S` agrees with `S` modulo `I ^ n`: `Ŝ ⧸ I ^ n Ŝ ≃ S ⧸ I ^ n S` as `R`-modules.
+/-- For an `R`-algebra `S` and a finitely generated ideal `I` of `R`, the completion `Ŝ` of `S` for
+the extended ideal `I S` agrees with `S` modulo `I ^ n`: `Ŝ ⧸ I ^ n Ŝ ≃ S ⧸ I ^ n S` as `R`-modules.
 This is `AdicCompletion.quotientMapPowAlgEquiv` for `S` and `I S`, with the quotients written as
 quotients of `R`-modules. -/
 noncomputable def quotientPowSMulTopEquiv {S : Type*} [CommRing S] [Algebra R S] (fg : I.FG)
@@ -131,7 +131,7 @@ noncomputable def quotientPowSMulTopEquiv {S : Type*} [CommRing S] [Algebra R S]
     (Submodule.Quotient.restrictScalarsEquiv R _).symm.trans <|
     Submodule.quotEquivOfEq _ _ (by rw [Ideal.smul_top_eq_map, Ideal.map_pow])
 
-/-- The isomorphism `Ŝ ⧸ I ^ n Ŝ ≃ S ⧸ I ^ n S` sends the class of the image of `s ∈ S` to the
+/-- The isomorphism `Ŝ ⧸ I ^ n Ŝ ≃ S ⧸ I ^ n S` sends the class of the image of `s ∈ S` to the
 class of `s`. -/
 @[simp]
 theorem quotientPowSMulTopEquiv_mk_algebraMap {S : Type*} [CommRing S] [Algebra R S] (fg : I.FG)
