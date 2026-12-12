@@ -46,6 +46,8 @@ The first three moments are explicit. As `h₀ = 1` the zeroth moment is `#Fˣ =
 
 * `TauCeti.symPowerKloostermanMoment ψ k`: the `k`-th symmetric-power moment
   `∑_{a ∈ Fˣ} h_k(-K(1, ψ; 1, a), q)`.
+* `TauCeti.symPowerKloostermanMomentAt p k m`: the `k`-th symmetric-power moment over
+  `𝔽_{p^m}` with its canonical additive character.
 
 ## Main results
 
@@ -61,6 +63,10 @@ The first three moments are explicit. As `h₀ = 1` the zeroth moment is `#Fˣ =
 * `TauCeti.symPowerKloostermanMoment_zero`, `TauCeti.symPowerKloostermanMoment_one`,
   `TauCeti.symPowerKloostermanMoment_two`: the moments `q - 1`, `-1` and `-1` for `k = 0, 1, 2`,
   the last two for `ψ ≠ 1`.
+* `TauCeti.symPowerKloostermanMomentAt_zero`, `TauCeti.symPowerKloostermanMomentAt_one`,
+  `TauCeti.symPowerKloostermanMomentAt_two`: the extension moments `p^m - 1`, `-1` and `-1`.
+  The zeroth evaluation requires `m ≠ 0`; the first and second hold for every `m` because
+  `FiniteField.stdAddChar ≠ 1`.
 
 ## References
 
