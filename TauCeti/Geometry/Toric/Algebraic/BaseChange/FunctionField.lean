@@ -43,6 +43,8 @@ character, which the presentation `M → ℤ^{Σ(1)} → Cl(X) → 0` of the cla
   cone, `χ^m` is the monomial of `m`.
 * `TauCeti.Toric.Fan.functionFieldCharacter_injective`: distinct characters give distinct
   rational functions.
+* `TauCeti.Toric.Fan.ord_eq_zero_of_functionFieldMap_eq_algebraMap`: a rational function that is
+  a unit on an affine chart has order zero at every point of that chart.
 * `TauCeti.Toric.Fan.ord_algebraMap_mul_functionFieldCharacter`: `c χ^m` has order zero at every
   point of the torus.
 * `TauCeti.Toric.Fan.exists_eq_algebraMap_mul_functionFieldCharacter`: a rational function with
@@ -139,21 +141,22 @@ theorem functionFieldCharacter_injective : Function.Injective (Φ.functionFieldC
 
 variable [IsNoetherianRing R]
 
-/-- A rational function whose pullback to the torus is a unit of its coordinate ring has order
-zero at every point of the torus. -/
-private theorem ord_eq_zero_of_functionFieldMap_eq_algebraMap
-    (h₀ : (⊥ : PointedCone ℝ V) ∈ Φ.cones) {f : (Φ.finiteFanScheme R).functionField}
-    {u : affineChartRing R Φ.lattice ⊥} (hu : IsUnit u)
-    (hf : (Φ.affineChartι R ⟨⊥, h₀⟩).functionFieldMap f =
-      algebraMap (affineChartRing R Φ.lattice ⊥) (affineChart R Φ.lattice ⊥).functionField u)
-    {x : Φ.finiteFanScheme R} (hx : x ∈ Set.range (Φ.affineChartι R ⟨⊥, h₀⟩)) :
+/-- A rational function whose pullback to an affine chart `Spec R[P_σ]` is a unit of its
+coordinate ring has order zero at every point of that chart. -/
+theorem ord_eq_zero_of_functionFieldMap_eq_algebraMap (σ : Φ.cones)
+    {f : (Φ.finiteFanScheme R).functionField} {u : affineChartRing R Φ.lattice σ.val}
+    (hu : IsUnit u)
+    (hf : (Φ.affineChartι R σ).functionFieldMap f =
+      algebraMap (affineChartRing R Φ.lattice σ.val)
+        (affineChart R Φ.lattice σ.val).functionField u)
+    {x : Φ.finiteFanScheme R} (hx : x ∈ Set.range (Φ.affineChartι R σ)) :
     (Φ.finiteFanScheme R).ord f x = 0 := by
-  have := isLocallyNoetherian_of_isOpenImmersion (Φ.affineChartι R ⟨⊥, h₀⟩)
+  have := isLocallyNoetherian_of_isOpenImmersion (Φ.affineChartι R σ)
   obtain ⟨y, rfl⟩ := hx
-  rw [← ord_functionFieldMap, hf,
-    ← germToFunctionField_ΓSpecIso_inv]
+  rw [← ord_functionFieldMap, hf, ← germToFunctionField_ΓSpecIso_inv]
   exact Scheme.ord_of_isUnit
-    (hu.map (Scheme.ΓSpecIso (.of (affineChartRing R Φ.lattice ⊥))).inv.hom) (x := y) trivial
+    (hu.map (Scheme.ΓSpecIso (.of (affineChartRing R Φ.lattice σ.val))).inv.hom) (x := y)
+    trivial
 
 /-- A unit of `R` times a rational character has order zero at every point of the torus. -/
 theorem ord_algebraMap_mul_functionFieldCharacter (h₀ : (⊥ : PointedCone ℝ V) ∈ Φ.cones)
@@ -164,7 +167,7 @@ theorem ord_algebraMap_mul_functionFieldCharacter (h₀ : (⊥ : PointedCone ℝ
   have hm : IsUnit (AddMonoidAlgebra.single ((denseTorusDualEquiv Φ.lattice).symm m) (1 : R)) :=
     (Group.isUnit (ofAdd m)).map <| (AddMonoidAlgebra.of R _).comp
       (denseTorusDualEquiv Φ.lattice).symm.toMultiplicative.toMonoidHom
-  refine Φ.ord_eq_zero_of_functionFieldMap_eq_algebraMap R h₀
+  refine Φ.ord_eq_zero_of_functionFieldMap_eq_algebraMap R ⟨⊥, h₀⟩
     ((c.isUnit.map (algebraMap R _)).mul hm) ?_ hx
   rw [map_mul, Scheme.Hom.functionFieldMap_algebraMap,
     functionFieldMap_affineChartι_bot_functionFieldCharacter, map_mul,
