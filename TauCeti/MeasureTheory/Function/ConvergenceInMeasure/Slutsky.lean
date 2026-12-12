@@ -130,8 +130,9 @@ theorem TendstoInDistribution.of_tendstoInProbability_dist {X Y : ∀ i, Ω i �
     have hconv : Tendsto (fun n ↦ ∫ ω, g n (Z ω) ∂μ') atTop (𝓝 (∫ ω, f (Z ω) ∂μ')) :=
       tendsto_integral_of_dominated_convergence (fun _ ↦ ‖f‖)
         (fun n ↦ ((g n).continuous.measurable.comp_aemeasurable hZ).aestronglyMeasurable)
-        (integrable_const _) (fun n ↦ ae_of_all _ fun ω ↦ abs_le.2
-          ⟨hglow n _, (hgf n _).trans ((le_abs_self _).trans (f.norm_coe_le_norm _))⟩)
+        (integrable_const _) (fun n ↦ ae_of_all _ fun ω ↦ by
+          rw [Real.norm_eq_abs]
+          exact abs_le.2 ⟨hglow n _, (hgf n _).trans (f.apply_le_norm _)⟩)
         (ae_of_all _ fun ω ↦ hgt (Z ω))
     obtain ⟨n, hn⟩ := (hconv.eventually (lt_mem_nhds (sub_lt_self _ (half_pos hε)))).exists
     have hYn : Tendsto (fun i ↦ ∫ ω, g n (Y i ω) ∂μ i) l (𝓝 (∫ ω, g n (Z ω) ∂μ')) := by

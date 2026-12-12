@@ -11,7 +11,7 @@ public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 # Lipschitz approximation of real bounded continuous functions from below
 
 On a pseudometric space `E`, every real bounded continuous function `f` is the pointwise limit of
-an increasing family of Lipschitz functions lying below it: the inf-convolutions
+a sequence of Lipschitz functions lying below it: the inf-convolutions
 
   `f_n x = ⨅ y, (f y + n · dist x y)`
 
@@ -39,7 +39,7 @@ pseudometric space is the pointwise limit of bounded continuous functions `g n` 
 theorem exists_seq_lipschitzWith_le_tendsto (f : E →ᵇ ℝ) :
     ∃ g : ℕ → E →ᵇ ℝ, (∀ n : ℕ, LipschitzWith n (g n)) ∧ (∀ n x, g n x ≤ f x) ∧
       (∀ n x, -‖f‖ ≤ g n x) ∧ ∀ x, Tendsto (fun n ↦ g n x) atTop (𝓝 (f x)) := by
-  have hf (y : E) : -‖f‖ ≤ f y := (abs_le.1 ((Real.norm_eq_abs _).symm ▸ f.norm_coe_le_norm y)).1
+  have hf (y : E) : -‖f‖ ≤ f y := f.neg_norm_le_apply y
   -- the inf-convolution with the cone `n · dist`
   set h : ℕ → E → ℝ := fun n x ↦ ⨅ y, (f y + n * dist x y) with hh
   have hb (n : ℕ) (x : E) : BddBelow (Set.range fun y ↦ f y + n * dist x y) :=
@@ -59,7 +59,7 @@ theorem exists_seq_lipschitzWith_le_tendsto (f : E →ᵇ ℝ) :
     nlinarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
   have hbound (n : ℕ) (x : E) : ‖h n x‖ ≤ ‖f‖ := by
     rw [Real.norm_eq_abs, abs_le]
-    exact ⟨hlow n x, (hle n x).trans ((le_abs_self _).trans (f.norm_coe_le_norm x))⟩
+    exact ⟨hlow n x, (hle n x).trans (f.apply_le_norm x)⟩
   refine ⟨fun n ↦ ofNormedAddCommGroup (h n) (hlip n).continuous ‖f‖ (hbound n), hlip,
     hle, hlow, fun x ↦ ?_⟩
   simp only [coe_ofNormedAddCommGroup]
@@ -82,7 +82,7 @@ theorem exists_seq_lipschitzWith_le_tendsto (f : E →ᵇ ℝ) :
     nlinarith [dist_nonneg (x := x) (y := y), (Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
   · rw [dist_comm] at hy
     have := mul_le_mul_of_nonneg_left hy (Nat.cast_nonneg n : (0 : ℝ) ≤ n)
-    have := (abs_le.1 ((Real.norm_eq_abs _).symm ▸ f.norm_coe_le_norm x)).2
+    have := f.apply_le_norm x
     nlinarith [hf y]
 
 end BoundedContinuousFunction
