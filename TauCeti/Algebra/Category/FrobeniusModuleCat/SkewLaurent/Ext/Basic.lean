@@ -405,6 +405,32 @@ def extZeroAddEquivDualTensor (N M : FrobeniusModuleCat (σ : R →+* R))
     Ext.{w} N M 0 ≃+ LinearMap.ker (N.dual ⊗ M).frobeniusSubOne :=
   (extZeroAddEquivKerHom N M).trans (dualTensorEquivKerHom N M).symm.toAddEquiv
 
+@[simp]
+theorem dualTensorEquivKerHom_extZeroAddEquivDualTensor
+    {N M : FrobeniusModuleCat (σ : R →+* R)}
+    [Module.Finite R N.carrier] [Module.Projective R N.carrier] (e : Ext.{w} N M 0) :
+    dualTensorEquivKerHom N M (extZeroAddEquivDualTensor N M e) =
+      extZeroAddEquivKerHom N M e :=
+  (dualTensorEquivKerHom N M).apply_symm_apply (extZeroAddEquivKerHom N M e)
+
+@[simp]
+theorem dualTensorHomLinearEquiv_extZeroAddEquivDualTensor
+    {N M : FrobeniusModuleCat (σ : R →+* R)}
+    [Module.Finite R N.carrier] [Module.Projective R N.carrier] (e : Ext.{w} N M 0) :
+    dualTensorHomLinearEquiv N M (extZeroAddEquivDualTensor N M e) =
+      (extZeroAddEquivKerHom N M e : N.carrier →ₗ[R] M.carrier) := by
+  rw [← coe_dualTensorEquivKerHom_apply, dualTensorEquivKerHom_extZeroAddEquivDualTensor]
+
+@[simp]
+theorem extZeroAddEquivDualTensor_symm_apply
+    {N M : FrobeniusModuleCat (σ : R →+* R)}
+    [Module.Finite R N.carrier] [Module.Projective R N.carrier]
+    (x : LinearMap.ker (N.dual ⊗ M).frobeniusSubOne) :
+    (extZeroAddEquivDualTensor N M).symm x =
+      (extZeroAddEquivKerHom N M).symm (dualTensorEquivKerHom N M x) := by
+  rw [extZeroAddEquivDualTensor, AddEquiv.symm_trans_apply]
+  rfl
+
 /-- When `N` is finite projective over `R`,
 `Ext¹(N, M) ≃+ (N.dual ⊗ M).carrier ⧸ range ((N.dual ⊗ M).frobeniusSubOne)`. -/
 def extOneAddEquivDualTensor (N M : FrobeniusModuleCat (σ : R →+* R))
@@ -412,6 +438,25 @@ def extOneAddEquivDualTensor (N M : FrobeniusModuleCat (σ : R →+* R))
     Ext.{w} N M 1 ≃+
       ((N.dual ⊗ M).carrier ⧸ LinearMap.range (N.dual ⊗ M).frobeniusSubOne) :=
   (extOneAddEquivCokerHom N M).trans (dualTensorEquivCokerHom N M).symm.toAddEquiv
+
+@[simp]
+theorem dualTensorEquivCokerHom_extOneAddEquivDualTensor
+    {N M : FrobeniusModuleCat (σ : R →+* R)}
+    [Module.Finite R N.carrier] [Module.Projective R N.carrier] (e : Ext.{w} N M 1) :
+    dualTensorEquivCokerHom N M (extOneAddEquivDualTensor N M e) =
+      extOneAddEquivCokerHom N M e :=
+  (dualTensorEquivCokerHom N M).apply_symm_apply (extOneAddEquivCokerHom N M e)
+
+@[simp]
+theorem extOneAddEquivDualTensor_symm_mk
+    {N M : FrobeniusModuleCat (σ : R →+* R)}
+    [Module.Finite R N.carrier] [Module.Projective R N.carrier]
+    (x : (N.dual ⊗ M).carrier) :
+    (extOneAddEquivDualTensor N M).symm (Submodule.Quotient.mk x) =
+      (extOneAddEquivCokerHom N M).symm
+        (Submodule.Quotient.mk (dualTensorHomLinearEquiv N M x)) := by
+  rw [extOneAddEquivDualTensor, AddEquiv.symm_trans_apply]
+  exact congrArg (extOneAddEquivCokerHom N M).symm (dualTensorEquivCokerHom_mk N M x)
 
 /-- `Ext⁰(N, M)` is the degree-`0` Frobenius cohomology of `N.dual ⊗ M`. -/
 def extZeroAddEquivHomologyDualTensor (N M : FrobeniusModuleCat (σ : R →+* R))
@@ -432,6 +477,24 @@ theorem homologyZeroIso_hom_extZeroAddEquivHomologyDualTensor
     (N.dual ⊗ M).homologyZeroIso.hom (extZeroAddEquivHomologyDualTensor N M e) =
       extZeroAddEquivDualTensor N M e :=
   (N.dual ⊗ M).homologyZeroIso.toLinearEquiv.apply_symm_apply (extZeroAddEquivDualTensor N M e)
+
+@[simp]
+theorem extZeroAddEquivHomologyDualTensor_symm_homologyZeroIso_inv
+    {N M : FrobeniusModuleCat (σ : R →+* R)}
+    [Module.Finite R N.carrier] [Module.Projective R N.carrier]
+    (x : LinearMap.ker (N.dual ⊗ M).frobeniusSubOne) :
+    (extZeroAddEquivHomologyDualTensor N M).symm ((N.dual ⊗ M).homologyZeroIso.inv x) =
+      (extZeroAddEquivDualTensor N M).symm x :=
+  congrArg (extZeroAddEquivDualTensor N M).symm
+    ((N.dual ⊗ M).homologyZeroIso.toLinearEquiv.apply_symm_apply x)
+
+@[simp]
+theorem homologyOneIso_hom_extOneAddEquivHomologyDualTensor
+    {N M : FrobeniusModuleCat (σ : R →+* R)}
+    [Module.Finite R N.carrier] [Module.Projective R N.carrier] (e : Ext.{w} N M 1) :
+    (N.dual ⊗ M).homologyOneIso.hom (extOneAddEquivHomologyDualTensor N M e) =
+      extOneAddEquivDualTensor N M e :=
+  (N.dual ⊗ M).homologyOneIso.toLinearEquiv.apply_symm_apply (extOneAddEquivDualTensor N M e)
 
 @[simp]
 theorem extOneAddEquivHomologyDualTensor_symm_homologyOneIso_inv

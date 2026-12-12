@@ -327,6 +327,29 @@ def skewLaurentShortComplexMap {M' M : ModuleCat.{max u v} D} (h : M' ⟶ M) :
     -- Restriction of scalars keeps the underlying map of `h` on elements.
     rfl
 
+omit [HasExt.{w} (ModuleCat.{max u v} D)] in
+@[simp]
+theorem skewLaurentShortComplexMap_τ₁ {M' M : ModuleCat.{max u v} D} (h : M' ⟶ M) :
+    (skewLaurentShortComplexMap h).τ₁ =
+      ModuleCat.ofHom (BalancedExtension.map C ((res).map h).hom) := by
+  unfold skewLaurentShortComplexMap
+  rfl
+
+omit [HasExt.{w} (ModuleCat.{max u v} D)] in
+@[simp]
+theorem skewLaurentShortComplexMap_τ₂ {M' M : ModuleCat.{max u v} D} (h : M' ⟶ M) :
+    (skewLaurentShortComplexMap h).τ₂ =
+      ModuleCat.ofHom (BalancedExtension.map C ((res).map h).hom) := by
+  unfold skewLaurentShortComplexMap
+  rfl
+
+omit [HasExt.{w} (ModuleCat.{max u v} D)] in
+@[simp]
+theorem skewLaurentShortComplexMap_τ₃ {M' M : ModuleCat.{max u v} D} (h : M' ⟶ M) :
+    (skewLaurentShortComplexMap h).τ₃ = h := by
+  unfold skewLaurentShortComplexMap
+  rfl
+
 /-- Contravariant naturality of `skewLaurentExtOneAddEquiv` in `M`: precomposing the class of `f`
 with `Ext.mk₀ h` for `h : M' ⟶ M` gives the class of
 `(restrictScalars singleOneRingHom).map h ≫ f`. -/
@@ -341,18 +364,16 @@ theorem mk₀_comp_skewLaurentExtOneAddEquiv_symm_mk {M' M N : ModuleCat.{max u 
     apply ModuleCat.hom_ext
     apply BalancedExtension.hom_ext (f := C) (P := (res).obj M')
     intro m
-    dsimp only [skewLaurentShortComplexMap]
-    rw [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
-      BalancedExtension.map_tmul, skewLaurentInducedHom_tmul, skewLaurentInducedHom_tmul,
-      one_smul, one_smul]
+    rw [ModuleCat.hom_comp, LinearMap.comp_apply, skewLaurentShortComplexMap_τ₁,
+      ModuleCat.hom_ofHom, BalancedExtension.map_tmul, skewLaurentInducedHom_tmul,
+      skewLaurentInducedHom_tmul, one_smul, one_smul]
     -- Restriction of scalars keeps the underlying map of `h` on elements.
     rfl
   rw [skewLaurentExtOneAddEquiv_symm_mk, skewLaurentExtOneAddEquiv_symm_mk,
     ← Ext.comp_assoc_of_first_deg_zero _ _ _ (add_zero 1)]
   have hnat := (skewLaurentShortComplex_shortExact M').extClass_naturality
     (skewLaurentShortComplex_shortExact M) (skewLaurentShortComplexMap h)
-  have hτ₃ : (skewLaurentShortComplexMap h).τ₃ = h := rfl
-  rw [hτ₃] at hnat
+  rw [skewLaurentShortComplexMap_τ₃] at hnat
   rw [← hnat, Ext.comp_assoc_of_third_deg_zero _ _ _ (add_zero 1), Ext.mk₀_comp_mk₀, hcomm]
 
 /-- Given an `R`-linear splitting `s` of a short exact sequence `S` of `D`-modules and `c` with

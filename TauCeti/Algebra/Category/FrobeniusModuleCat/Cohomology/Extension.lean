@@ -526,6 +526,15 @@ theorem cocycleExtensionIsoOfSplitting_hom_τ₁
   rfl
 
 @[simp]
+theorem cocycleExtensionIsoOfSplitting_hom_τ₂_hom_f
+    {S : ShortComplex (FrobeniusModuleCat (σ : R →+* R))} (hS : S.ShortExact)
+    (s : S.X₃.carrier →ₗ[R] S.X₂.carrier) (hs : S.g.hom.f.hom.comp s = LinearMap.id) :
+    (cocycleExtensionIsoOfSplitting hS s hs).hom.τ₂.hom.f =
+      ModuleCat.ofHom (S.f.hom.f.hom.coprod s) := by
+  unfold cocycleExtensionIsoOfSplitting
+  exact homMkOfFrobenius_hom_f _ _
+
+@[simp]
 theorem cocycleExtensionIsoOfSplitting_hom_τ₃
     {S : ShortComplex (FrobeniusModuleCat (σ : R →+* R))} (hS : S.ShortExact)
     (s : S.X₃.carrier →ₗ[R] S.X₂.carrier) (hs : S.g.hom.f.hom.comp s = LinearMap.id) :
