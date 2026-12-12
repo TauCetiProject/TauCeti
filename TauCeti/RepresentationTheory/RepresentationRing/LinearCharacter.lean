@@ -260,7 +260,8 @@ variable (H : Type v') [CommGroup H] [Finite H]
 
 /-- **The Künneth basis of the representation ring of a product of finite abelian groups**: the
 external tensor products `[χ] ⊠ [ψ]` of the classes of linear characters of `G` and of `H` form a
-`ℤ`-basis of `R(G × H)` (`TauCeti.repRingLinearCharacterProdBasis_apply`). -/
+`ℤ`-basis of `R(G × H)`
+(`TauCeti.repRingLinearCharacterProdBasis_apply_eq_repRingExternalTensor`). -/
 noncomputable def repRingLinearCharacterProdBasis :
     Module.Basis ((G →* kˣ) × (H →* kˣ)) ℤ (repRing k (G × H)) :=
   (repRingLinearCharacterBasis k (G × H)).reindex MonoidHom.coprodEquiv.toEquiv.symm
@@ -268,13 +269,21 @@ noncomputable def repRingLinearCharacterProdBasis :
 @[simp]
 theorem repRingLinearCharacterProdBasis_apply (p : (G →* kˣ) × (H →* kˣ)) :
     repRingLinearCharacterProdBasis k G H p =
-      repRingExternalTensor k G H (SplitK0.of (FDRep.ofLinearCharacter p.1))
-        (SplitK0.of (FDRep.ofLinearCharacter p.2)) := by
+      SplitK0.of (FDRep.ofLinearCharacter (p.1.coprod p.2)) := by
   rw [repRingLinearCharacterProdBasis, Module.Basis.reindex_apply, Equiv.symm_symm,
-    repRingLinearCharacterBasis_apply, repRingExternalTensor_of_ofLinearCharacter]
+    repRingLinearCharacterBasis_apply]
   congr 2
   ext x
   simp [MonoidHom.coprod_apply]
+
+/-- The element of `TauCeti.repRingLinearCharacterProdBasis` at `(χ, ψ)` is the external tensor
+product `[χ] ⊠ [ψ]`. -/
+theorem repRingLinearCharacterProdBasis_apply_eq_repRingExternalTensor
+    (p : (G →* kˣ) × (H →* kˣ)) :
+    repRingLinearCharacterProdBasis k G H p =
+      repRingExternalTensor k G H (SplitK0.of (FDRep.ofLinearCharacter p.1))
+        (SplitK0.of (FDRep.ofLinearCharacter p.2)) := by
+  rw [repRingLinearCharacterProdBasis_apply, repRingExternalTensor_of_ofLinearCharacter]
 
 end CommGroup
 
