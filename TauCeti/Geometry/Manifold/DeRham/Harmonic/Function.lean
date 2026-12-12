@@ -24,7 +24,10 @@ locally constant ones, and the coexact functions `d*β` are complementary subspa
 `H : C^∞(M) → ℋ⁰(M)` (`TauCeti.harmonicProjectionZero`) is the projection onto the harmonic
 functions along the coexact ones, so `H f` is the unique harmonic function with `f - H f` coexact
 (`TauCeti.harmonicProjectionZero_eq_iff`), and `H` vanishes exactly on the coexact functions
-(`TauCeti.ker_harmonicProjectionZero`).
+(`TauCeti.ker_harmonicProjectionZero`). A coexact function is orthogonal to the closed, in
+particular to the harmonic, functions, so `H` is the orthogonal projection onto the harmonic
+functions for the pairing `∫_M ⟨f, g⟩ vol`
+(`TauCeti.integralTopForm_inner_sub_harmonicProjectionZero_eq_zero`).
 
 **The Poisson equation.** A coexact function `d*β` is `Δg = d*dg` for a smooth function `g`
 (`TauCeti.range_hodgeLaplacian_eq_ker_harmonicProjectionZero`). The Hodge star turns this into the
@@ -35,7 +38,11 @@ Poisson equation for top forms: `⋆d*β = -d⋆β` is an exact top form, so it 
 **The Green operator.** Hence `Δ` restricts to a linear automorphism of the coexact functions,
 and the **Green operator** `G` (`TauCeti.greenOperatorZero`) is its inverse applied to `f - H f`:
 `G f` is the unique smooth function with `H (G f) = 0` and `Δ (G f) = f - H f`
-(`TauCeti.greenOperatorZero_eq_iff`).
+(`TauCeti.greenOperatorZero_eq_iff`). In dimension at least two it intertwines the exterior
+derivative and the codifferential with the Green operator of one-forms: `G (df) = d (G f)` and
+`G (d*β) = d* (G β)`
+(`TauCeti.greenOperator_mextDerivₗ_eq_mextDerivₗ_greenOperatorZero`,
+`TauCeti.greenOperatorZero_codifferential`).
 
 **The `L²` classes.** The `L²` realization of `Δ = d*d` on functions is `(d_w)† d_w`, for the weak
 exterior derivative `d_w` (`TauCeti.L2Form.weakExtDeriv`), and its kernel consists of the weakly
@@ -57,11 +64,15 @@ class of `G f` is orthogonal to them and is sent by `(d_w)† d_w` to the class 
 
 * `TauCeti.harmonicProjectionZero_eq_iff`, `TauCeti.sub_harmonicProjectionZero_mem_coexactForms`:
   `H f` is the harmonic function with `f - H f` coexact.
+* `TauCeti.integralTopForm_inner_sub_harmonicProjectionZero_eq_zero`: `f - H f` is orthogonal to
+  the harmonic functions.
 * `TauCeti.range_hodgeLaplacian_eq_ker_harmonicProjectionZero`: the Poisson equation `Δg = f` is
   solvable exactly when `f` is coexact.
 * `TauCeti.hodgeLaplacian_greenOperatorZero`, `TauCeti.harmonicProjectionZero_greenOperatorZero`,
   `TauCeti.greenOperatorZero_eq_iff`: `Δ (G f) = f - H f` and `H (G f) = 0`, which characterize
   `G f`.
+* `TauCeti.greenOperator_mextDerivₗ_eq_mextDerivₗ_greenOperatorZero`,
+  `TauCeti.greenOperatorZero_codifferential`: `G (df) = d (G f)` and `G (d*β) = d* (G β)`.
 * `TauCeti.toL2Form_harmonicProjectionZero`: the `L²` class of `H f` is the orthogonal projection
   of the class of `f` onto the weakly closed functions.
 * `TauCeti.toL2Form_greenOperatorZero_mem_orthogonal_ker_weakExtDeriv`,
@@ -135,6 +146,12 @@ theorem harmonicProjectionZero_eq_zero_iff {f : SmoothForm 𝓘(ℝ, CoordinateS
     harmonicProjectionZero o hl f = 0 ↔ f ∈ coexactForms o hl :=
   Submodule.projectionOnto_apply_eq_zero_iff _
 
+/-- **Functions with the same harmonic projection** are those differing by a coexact function. -/
+theorem harmonicProjectionZero_eq_harmonicProjectionZero_iff
+    {f g : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0} :
+    harmonicProjectionZero o hl f = harmonicProjectionZero o hl g ↔ f - g ∈ coexactForms o hl := by
+  rw [← sub_eq_zero, ← map_sub, harmonicProjectionZero_eq_zero_iff]
+
 /-- The kernel of the harmonic projection is the space of coexact functions. -/
 theorem ker_harmonicProjectionZero :
     LinearMap.ker (harmonicProjectionZero o hl) = coexactForms o hl :=
@@ -157,6 +174,14 @@ theorem hodgeLaplacian_harmonicProjectionZero (f : SmoothForm 𝓘(ℝ, Coordina
     SmoothForm.hodgeLaplacian o hl (harmonicProjectionZero o hl f) = 0 :=
   (mem_harmonicForms o hl _).1 (Submodule.coe_mem _)
 
+/-- **Harmonic projections are locally constant**: `d (H f) = 0`. -/
+@[simp]
+theorem mextDerivₗ_harmonicProjectionZero (f : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0) :
+    mextDerivₗ 𝓘(ℝ, CoordinateSpace n) 0
+      (harmonicProjectionZero o hl f : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0) = 0 :=
+  (mem_closedForms_iff_mextDerivₗ_eq_zero 𝓘(ℝ, CoordinateSpace n) _).1
+    (harmonicForms_le_closedForms o hl (Submodule.coe_mem _))
+
 /-- **Coexact functions have zero harmonic projection.** -/
 @[simp]
 theorem harmonicProjectionZero_codifferential (hl' : 0 + 1 + k = m)
@@ -170,6 +195,26 @@ theorem harmonicProjectionZero_hodgeLaplacian (g : SmoothForm 𝓘(ℝ, Coordina
     harmonicProjectionZero o hl (SmoothForm.hodgeLaplacian o hl g) = 0 := by
   rw [SmoothForm.hodgeLaplacian_zero_add_one o hl (by omega),
     harmonicProjectionZero_codifferential]
+
+/-- **`f - H f` is orthogonal to the harmonic functions**: for every smooth function `f` and
+harmonic function `η`, `∫_M ⟨f - H f, η⟩ vol = 0`. So the harmonic projection is the orthogonal
+projection onto the harmonic functions. -/
+theorem integralTopForm_inner_sub_harmonicProjectionZero_eq_zero
+    (f : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0) (η : harmonicForms o hl) :
+    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace 𝓘(ℝ, CoordinateSpace n) x) 0
+      ((f - harmonicProjectionZero o hl f : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0).val x)
+      ((η : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0).val x) • riemannianVolumeForm o x) = 0 := by
+  -- `f - H f = d*β` is orthogonal to the closed function `η`.
+  obtain ⟨β, hβ⟩ :=
+    (mem_coexactForms_add_one o hl _).1 (sub_harmonicProjectionZero_mem_coexactForms o hl f)
+  rw [← hβ]
+  refine (congrArg (integralTopForm o) (funext fun x ↦ ?_)).trans
+    (SmoothForm.integralTopForm_inner_codifferential_eq_zero_of_mextDeriv_eq_zero o
+      (by omega : 0 + 1 + k = m)
+      ((mem_closedForms_iff_mextDerivₗ_eq_zero 𝓘(ℝ, CoordinateSpace n) _).1
+        (harmonicForms_le_closedForms o hl η.property)) β
+      (.inl (by simp [compactlySupportedForms_eq_top])))
+  rw [alternatingFormInner_comm]
 
 /-! ### The Poisson equation -/
 
@@ -198,6 +243,24 @@ theorem range_hodgeLaplacian_eq_ker_harmonicProjectionZero :
   rw [← SmoothForm.hodgeStar_hodgeLaplacian o hk hl, hγ, SmoothForm.hodgeStar_hodgeStar, zero_mul,
     pow_zero, one_smul]
 
+/-- **The Poisson equation for functions**: for every smooth function `f` there is a smooth
+function `g` with `Δg = f - H f`. -/
+theorem exists_hodgeLaplacian_eq_sub_harmonicProjectionZero
+    (f : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0) :
+    ∃ g : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0,
+      SmoothForm.hodgeLaplacian o hl g = f - harmonicProjectionZero o hl f :=
+  (range_hodgeLaplacian_eq_ker_harmonicProjectionZero o hl).ge
+    (harmonicProjectionZero_sub_harmonicProjectionZero o hl f)
+
+/-- **A function with zero harmonic projection and zero Hodge Laplacian vanishes**: such a function
+is harmonic, hence equal to its harmonic projection. -/
+theorem eq_zero_of_hodgeLaplacian_eq_zero_of_harmonicProjectionZero_eq_zero
+    {g : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0}
+    (hΔ : SmoothForm.hodgeLaplacian o hl g = 0) (hH : harmonicProjectionZero o hl g = 0) :
+    g = 0 := by
+  rw [← coe_harmonicProjectionZero_of_mem o hl ((mem_harmonicForms o hl g).2 hΔ), hH,
+    Submodule.coe_zero]
+
 /-! ### The Green operator -/
 
 /-- **The Green operator** of the Hodge Laplacian on smooth functions of a compact oriented
@@ -223,6 +286,13 @@ theorem hodgeLaplacian_greenOperatorZero (f : SmoothForm 𝓘(ℝ, CoordinateSpa
 theorem harmonicProjectionZero_greenOperatorZero (f : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0) :
     harmonicProjectionZero o hl (greenOperatorZero o hl f) = 0 :=
   LinearMap.apply_greenOperator_eq_zero _ _ _ _ _ f
+
+/-- **The Hodge decomposition `f = H f + Δ (G f)` of a function.** -/
+theorem harmonicProjectionZero_add_hodgeLaplacian_greenOperatorZero
+    (f : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0) :
+    harmonicProjectionZero o hl f + SmoothForm.hodgeLaplacian o hl (greenOperatorZero o hl f) =
+      f := by
+  rw [hodgeLaplacian_greenOperatorZero, add_sub_cancel]
 
 /-- **Characterization of the Green operator**: `G f` is the unique smooth function `g` with zero
 harmonic projection and `Δg = f - H f`. -/
@@ -259,6 +329,39 @@ functions. -/
 theorem range_greenOperatorZero :
     LinearMap.range (greenOperatorZero o hl) = LinearMap.ker (harmonicProjectionZero o hl) :=
   LinearMap.range_greenOperator _ _ _ _ _
+
+/-! ### The Green operator, the exterior derivative and the codifferential -/
+
+section DegreeOne
+
+variable [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M]
+
+/-- **The Green operator commutes with the exterior derivative out of degree zero**:
+`G (df) = d (G f)` for a function `f`, when one is an intermediate degree. -/
+theorem greenOperator_mextDerivₗ_eq_mextDerivₗ_greenOperatorZero (hl : 0 + (k + 1 + 1) = m)
+    (hj : 0 + 1 + 1 + k = m) (hj' : 0 + 1 + (k + 1) = m)
+    (f : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0) :
+    greenOperator o hj hj' (mextDerivₗ 𝓘(ℝ, CoordinateSpace n) 0 f) =
+      mextDerivₗ 𝓘(ℝ, CoordinateSpace n) 0 (greenOperatorZero o hl f) := by
+  refine (greenOperator_eq_iff o hj hj').2 ⟨harmonicProjection_mextDerivₗ o hj hj' _, ?_⟩
+  -- `Δ (d G f) = d (Δ G f) = d (f - H f) = df`, since harmonic functions are locally constant.
+  rw [SmoothForm.hodgeLaplacian_mextDerivₗ o hj' hl]
+  simp
+
+/-- **The Green operator commutes with the codifferential into degree zero**:
+`G (d*β) = d* (G β)` for a one-form `β`, when one is an intermediate degree. -/
+theorem greenOperatorZero_codifferential (hl : 0 + (k + 1 + 1) = m) (hj : 0 + 1 + 1 + k = m)
+    (hj' : 0 + 1 + (k + 1) = m) (β : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (0 + 1)) :
+    greenOperatorZero o hl (SmoothForm.codifferential o hj' β) =
+      SmoothForm.codifferential o hj' (greenOperator o hj hj' β) := by
+  refine (greenOperatorZero_eq_iff o hl).2 ⟨harmonicProjectionZero_codifferential o hl hj' _, ?_⟩
+  -- `Δ (d* G β) = d* (Δ G β) = d* (β - H β) = d*β`, since harmonic forms are coclosed.
+  have hH : SmoothForm.codifferential o hj' (harmonicProjection o hj hj' β) = 0 :=
+    codifferential_eq_zero_of_mem_harmonicForms o hj' (Submodule.coe_mem _)
+  rw [SmoothForm.hodgeLaplacian_codifferential o hj' hl]
+  simp [hH]
+
+end DegreeOne
 
 /-! ### The `L²` classes of the harmonic projection and the Green operator -/
 
