@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Induction
 public import TauCeti.RepresentationTheory.Induction.BalancedExtension
+import TauCeti.Algebra.Category.ModuleCat.CartanMap.KZeroRestrictScalars
 
 /-!
 # The Cartan map commutes with induction and restriction for group algebras
@@ -66,16 +67,15 @@ theorem _root_.Subgroup.resK0_cartanMap (S : Subgroup G)
       (cartanMap k[↥S]).comp (resProjK0 k S) := by
     apply ExactK0.hom_ext
     intro P
-    simp only [AddMonoidHom.comp_apply, resProjK0_of, cartanMap_of, resK0_of]
-    refine ExactK0.of_congr (ObjectProperty.isoMk _ ?_)
-    exact (RingHom.finiteModulesRestrictScalarsCompιIso
-        (MonoidAlgebra.mapDomainRingHom k S.subtype)
-        (MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finite S.subtype)).app _ ≪≫
-      ((RingHom.finiteProjectiveModulesRestrictScalarsCompιIso
-        (MonoidAlgebra.mapDomainRingHom k S.subtype)
-        (MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finiteIndex S)
-        (MonoidHom.mapDomainRingHom_moduleProjective_of_injective S.subtype
-          S.subtype_injective)).app P).symm
+    have hgen := RingHom.cartanMap_fromSplit_finiteProjectiveModulesK0Restrict
+      (MonoidAlgebra.mapDomainRingHom k S.subtype)
+      (Subgroup.mapDomainRingHom_moduleFinite_of_finiteIndex S)
+      (MonoidHom.mapDomainRingHom_moduleProjective_of_injective S.subtype
+        S.subtype_injective) (SplitK0.of P)
+    simp only [AddMonoidHom.comp_apply, resProjK0_of, cartanMap_of, resK0_of,
+      ExactK0.fromSplit_of, RingHom.finiteProjectiveModulesK0Restrict_of,
+      RingHom.finiteModulesK0Restrict_of] at hgen ⊢
+    exact hgen.symm
   exact DFunLike.congr_fun h x
 
 end CartanRestriction
