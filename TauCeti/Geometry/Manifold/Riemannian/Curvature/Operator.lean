@@ -6,8 +6,10 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ExteriorSquare
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Metric
 public import Mathlib.Analysis.InnerProductSpace.Positive
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.Square
 
 /-!
 # Nonnegative curvature operator of a Riemannian metric
@@ -113,5 +115,21 @@ theorem bivectorInner_ιMulti_two (x : M) (u v w z : TangentSpace I x) :
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
   simpa only [bivectorInner, innerₗ_apply_apply, inner_riemannianBundle] using
     exteriorPower.inner_ιMulti_two u v w z
+
+variable {g} in
+/-- A constant-curvature metric has curvature form equal to its exterior-square metric
+multiplied by the curvature parameter. -/
+theorem curvatureOperatorForm_eq_smul_bivectorInner_of_isConstantCurvatureTensor {k : ℝ}
+    (hk : g.IsConstantCurvatureTensor k) (x : M) :
+    g.curvatureOperatorForm x = k • g.bivectorInner x := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  refine exteriorPower.linearMap_ext_ιMulti_two fun u v ↦
+    exteriorPower.linearMap_ext_ιMulti_two fun w z ↦ ?_
+  simp only [LinearMap.smul_apply, smul_eq_mul]
+  rw [bivectorInner_ιMulti_two, curvatureOperatorForm_ιMulti, riemannCurvatureTensor_apply,
+    hk.curvatureTensor_eq _ k x]
+  simp only [real_inner_smul_left, inner_sub_left]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, inner_riemannianBundle]
+  ring
 
 end Bundle.ContMDiffRiemannianMetric

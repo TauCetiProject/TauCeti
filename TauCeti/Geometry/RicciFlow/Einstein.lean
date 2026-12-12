@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Scaling
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Curvature
+public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Norm.Basic
+public import TauCeti.Geometry.RicciFlow.Equation
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 
 /-!
@@ -390,6 +392,36 @@ theorem tendsto_scalarCurvature_einsteinFlow_nhdsLT_atTop (hc : 0 < c) (hE : 0 <
     (eventually_nhdsWithin_of_forall fun τ (hτ : τ < (2 * c)⁻¹) ↦
       einsteinFlow_inner ((lt_inv_mul_iff₀ (by positivity)).1 (by rwa [mul_one])))
     hRic
+
+/-- The explicit Einstein metric family is a smooth Ricci flow on its positive-scale domain. -/
+theorem isRicciFlowOn_einsteinFlow {c : ℝ}
+    (hRic : ∀ x : M, letI : RiemannianBundle (TangentSpace I : M → Type _) :=
+      ⟨g₀.toRiemannianMetric⟩
+      (leviCivitaConnection I M).ricciTensor x = c • innerₗ (TangentSpace I x)) :
+    TauCeti.IsRicciFlowOn (g₀.einsteinFlow c) {t | 2 * c * t < 1} := by
+  constructor
+  · exact (TauCeti.isSmoothMetricFamilyOn_const g₀ _).of_inner_eq_const_smul
+      (by fun_prop) (fun _ ht x ↦ g₀.einsteinFlow_inner ht x)
+  · intro t ht x u v
+    rw [ricciTensor_def]
+    exact (g₀.hasDerivAt_inner_einsteinFlow ht (hRic x) u v).hasDerivWithinAt
+
+/-- The Einstein metric family of a compact smooth reference metric has uniformly bounded
+full curvature on all slices before any regular terminal time, when its scale is decreasing. -/
+theorem exists_pos_riemannCurvatureNorm_le_einsteinFlow [CompactSpace M]
+    (g : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
+    {c T : ℝ} (hc : 0 ≤ c) (hT : 2 * c * T < 1) :
+    ∃ C > 0, ∀ t ≤ T, ∀ x : M, (g.einsteinFlow c t).riemannCurvatureNorm x ≤ C := by
+  have hTpos : 0 < 1 - 2 * c * T := sub_pos.2 hT
+  obtain ⟨C, hC, hbound⟩ := g.exists_riemannCurvatureNorm_le_of_isCompact isCompact_univ
+  refine ⟨(1 - 2 * c * T)⁻¹ * C, mul_pos (inv_pos.2 hTpos) hC, ?_⟩
+  intro t ht x
+  have hscale : 1 - 2 * c * T ≤ 1 - 2 * c * t :=
+    sub_le_sub_left (mul_le_mul_of_nonneg_left ht (mul_nonneg (by norm_num) hc)) 1
+  have htpos := hTpos.trans_le hscale
+  rw [einsteinFlow_of_lt (g₀ := g) (sub_pos.1 htpos), g.riemannCurvatureNorm_rescale_const htpos]
+  exact mul_le_mul (inv_anti₀ hTpos hscale) (hbound x (mem_univ x))
+    (g.riemannCurvatureNorm_nonneg x) (inv_nonneg.2 hTpos.le)
 
 end EinsteinFlow
 
