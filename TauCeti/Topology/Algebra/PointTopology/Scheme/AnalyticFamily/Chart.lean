@@ -15,10 +15,21 @@ import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.Topology.Algebra.PointTopology.Smooth.Chart
 
 /-!
-# Analytic charts on schemes smooth of relative dimension one
+# Analytic charts on smooth schemes
 
 Let `K` be a complete nontrivially normed field, such as `ℂ`, and `X` a scheme smooth of relative
-dimension one over `Spec K`, with its `K`-points in the point topology. A regular function `t` on
+dimension `n` over `Spec K`, with its `K`-points in the point topology. Every `K`-point `x` lies in
+the source of a chart given by `n` regular functions on an affine open neighbourhood of `x`: a
+homeomorphism from an open neighbourhood of `x` onto an open subset of `Kⁿ`, whose inverse is an
+analytic family of points (`TauCeti.SchemePointTopology.IsAnalyticFamilyAt`). On that affine open
+the sections form a standard smooth `K`-algebra of relative dimension `n`, and the chart is given by
+the variables of a submersive presentation that lie outside the Jacobian minor
+(`Algebra.IsStandardSmoothOfRelativeDimension.exists_openPartialHomeomorph_pi`). Over `ℂ` this is a
+holomorphic chart of the complex points of `X`, read without an analytic space: along a family `γ`
+analytic at `w` the chart is analytic, and its derivative at `w` vanishes in the directions in
+which `γ` is constant to first order.
+
+Let now `X` be smooth of relative dimension one. A regular function `t` on
 an open `U` has *nonzero differential* at a `K`-point `x` in `U` if some tangent vector at `x`,
 that is a point `y` with values in the dual numbers `K[ε]` reducing to `x` modulo `ε`, has nonzero
 `ε`-part at `t`.
@@ -38,6 +49,9 @@ its submersive presentation
 
 ## Main results
 
+* `TauCeti.SchemePointTopology.exists_openPartialHomeomorph_pi_isAnalyticFamilyAt`: on a scheme
+  smooth of relative dimension `n`, every point lies in the source of a chart to `Kⁿ` given by `n`
+  regular functions, whose inverse is an analytic family.
 * `TauCeti.SchemePointTopology.exists_openPartialHomeomorph_sectionValue`: a regular function with
   nonzero differential at `x` is an analytic coordinate at `x`.
 * `TauCeti.SchemePointTopology.exists_sectionValue_snd_ne_zero`: on a scheme smooth of positive
@@ -45,6 +59,13 @@ its submersive presentation
   differential there.
 * `TauCeti.SchemePointTopology.exists_openPartialHomeomorph_isAnalyticFamilyAt`: every point lies
   in the source of a chart given by a regular function, whose inverse is an analytic family.
+
+## References
+
+* Compare `New.exists_holomorphic_chart` (`Lib/Shimura/Uniformisation/LieExponential`, in the folder
+  `grh` of https://github.com/lsernau/grh-lean, commit 72fead102f663d5c7a407964a13dc0cf9d977207,
+  Apache 2.0, Copyright 2026 Anthropic, PBC), cited for holomorphic charts of the complex points of
+  a smooth scheme given by the variables of a submersive presentation.
 -/
 
 public section
@@ -84,6 +105,54 @@ theorem exists_sectionValue_snd_ne_zero {n : ℕ} [SmoothOfRelativeDimension n f
   rwa [chartPoint_val, Scheme.Hom.sectionValue_specMap_comp_fromSpec]
 
 end IsLocalRing
+
+section RelativeDimension
+
+variable {K : Type u} [NontriviallyNormedField K] [CompleteSpace K] {X : Scheme.{u}}
+  {f : X ⟶ Spec (.of K)}
+
+/-- **Analytic charts on a smooth scheme.** On a scheme smooth of relative dimension `n` over
+`Spec K`, every `K`-point `x` lies in the source of a chart given by `n` regular functions `t i` on
+an open neighbourhood `U` of the underlying point of `x`: a homeomorphism `z ↦ (t i (z))ᵢ` from an
+open neighbourhood of `x` onto an open subset of `Kⁿ`, whose inverse is an analytic family of
+points at every point of the target. Along every family `γ` analytic at `w` with `γ w` in the
+source, the chart `e ∘ γ` is then analytic at `w`
+(`TauCeti.SchemePointTopology.IsAnalyticFamilyAt.analyticAt_comp_of_eventuallyEq`), and its
+derivative at `w` vanishes in the directions in which `γ` is constant to first order
+(`TauCeti.SchemePointTopology.IsFirstOrderConstAt.fderiv_comp_apply_eq_zero`). -/
+theorem exists_openPartialHomeomorph_pi_isAnalyticFamilyAt {n : ℕ} [SmoothOfRelativeDimension n f]
+    (x : Points (R := K) f) :
+    ∃ (U : X.Opens) (t : Fin n → Γ(X, U))
+      (e : OpenPartialHomeomorph (Points (R := K) f) (Fin n → K)),
+      x.val (closedPoint K) ∈ U ∧ x ∈ e.source ∧
+        (∀ z ∈ e.source, ∀ i, e z i = z.val.sectionValue (t i)) ∧
+        ∀ w ∈ e.target, IsAnalyticFamilyAt e.symm w := by
+  obtain ⟨W, hW, hxW, -, hstd⟩ :=
+    SmoothOfRelativeDimension.exists_isAffineOpen_isStandardSmoothOfRelativeDimension f n
+      (U := ⊤) (x := x.val (closedPoint K)) trivial
+  let := f.sectionsAlgebra W
+  have : Algebra.IsStandardSmoothOfRelativeDimension n K Γ(X, W) := hstd
+  have hi : hW.fromSpec ≫ f = Spec.algebraMap K (CommAlgCat.of K Γ(X, W)) :=
+    f.fromSpec_toSpec hW
+  obtain ⟨a, rfl⟩ : x ∈ Set.range (chartPoint f (.of K Γ(X, W)) hW.fromSpec hi) := by
+    rwa [mem_range_chartPoint_iff_closedPoint, hW.opensRange_fromSpec]
+  obtain ⟨e, t, hae, he, han⟩ :=
+    Algebra.IsStandardSmoothOfRelativeDimension.exists_openPartialHomeomorph_pi (n := n) a
+  -- transport the chart of the affine points of `W` along the open embedding into `X(K)`
+  have hc := isOpenEmbedding_chartPoint (R := K) f (.of K Γ(X, W)) hW.fromSpec hi
+  refine ⟨W, t, e.lift_openEmbedding hc, hxW, ?_, fun z hz i ↦ ?_, fun w hw ↦ ?_⟩
+  · rw [OpenPartialHomeomorph.lift_openEmbedding_source]
+    exact Set.mem_image_of_mem _ hae
+  · rw [OpenPartialHomeomorph.lift_openEmbedding_source] at hz
+    obtain ⟨b, -, rfl⟩ := hz
+    -- the restriction of `t i` from `W` to itself is `t i`
+    rw [OpenPartialHomeomorph.lift_openEmbedding_apply, he, sectionValue_chartPoint f hW le_rfl hi]
+    simp
+  · rw [OpenPartialHomeomorph.lift_openEmbedding_target] at hw
+    rw [OpenPartialHomeomorph.lift_openEmbedding_symm, chartPoint_eq_map_comp_homEquivAlgHom_symm]
+    exact (isAnalyticFamilyAt_homEquivAlgHom_symm_iff.mpr (han w hw)).map hW.fromSpec hi
+
+end RelativeDimension
 
 variable {K : Type u} [NontriviallyNormedField K] [CompleteSpace K] {X : Scheme.{u}}
   {f : X ⟶ Spec (.of K)} [SmoothOfRelativeDimension 1 f]
