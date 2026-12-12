@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Analysis.Fourier.FinsetSum
+import TauCeti.Analysis.Fourier.Interval
 import TauCeti.Analysis.Fourier.LpSpace
-import TauCeti.Analysis.Fourier.Mollifier
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Analysis.Fourier.Mollifier
 import TauCeti.Analysis.Fourier.PeriodicSinc
 
 /-!
@@ -99,3 +100,34 @@ theorem fourier_indicator_Icc_one {α β : ℝ} (hαβ : α ≤ β) (w : ℝ) :
   ring
 
 end TauCeti
+
+/-- On the frequency band `2π |t| r ≤ 1/2`, the Fourier transform of the indicator of
+`(-r, r]` has modulus at least `r`. -/
+theorem Real.le_norm_fourier_indicator_Ioc {r t : ℝ}
+    (ht : 2 * Real.pi * |t| * r ≤ 1 / 2) :
+    r ≤ ‖𝓕 ((Set.Ioc (-r) r).indicator (fun _ ↦ (1 : ℂ))) t‖ := by
+  by_cases hr : 0 ≤ r
+  swap
+  · exact (le_of_not_ge hr).trans (norm_nonneg _)
+  let g : ℝ → ℂ := (Set.Ioc (-r) r).indicator (fun _ ↦ 1)
+  have hs : Function.support g ⊆ Metric.closedBall 0 r := by
+    intro x hx
+    have hx' : x ∈ Set.Ioc (-r) r := by
+      by_contra hn
+      exact hx (indicator_of_notMem hn _)
+    simpa [Metric.mem_closedBall, Real.dist_eq, abs_le] using And.intro hx'.1.le hx'.2
+  have hnorm : (fun x ↦ ‖g x‖) = (Set.Ioc (-r) r).indicator (fun _ ↦ (1 : ℝ)) := by
+    ext x; by_cases hx : x ∈ Set.Ioc (-r) r <;> simp [g, hx]
+  have hvol : volume.real (Set.Ioc (-r) r) = 2 * r := by
+    rw [Real.volume_real_Ioc_of_le (by linarith)]
+    ring
+  have h₀ : ∫ x, g x = ((2 * r : ℝ) : ℂ) := by
+    simp [g, integral_indicator measurableSet_Ioc, hvol, Complex.real_smul]
+  have h₁ : ∫ x, ‖g x‖ = 2 * r := by
+    simp [hnorm, integral_indicator measurableSet_Ioc, hvol]
+  have h := Real.norm_fourier_sub_integral_le hs t
+  rw [h₀, h₁, Real.norm_eq_abs] at h
+  have h₂ := norm_le_norm_add_norm_sub (𝓕 g t) ((2 * r : ℝ) : ℂ)
+  rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)] at h₂
+  have hlen : 0 ≤ 2 * r := by positivity
+  nlinarith only [h, h₂, mul_le_mul_of_nonneg_right ht hlen]
