@@ -653,14 +653,14 @@ def eraseLast : PolynomialCoinvariant R (Fin (n + 1)) →ₐ[R]
 /-- Deleting the last variable evaluates polynomial representatives at that variable equal
 to zero. -/
 @[simp]
-theorem eraseLast_mk (p : MvPolynomial (Fin (n + 1)) R) :
+theorem _root_.MvPolynomial.eraseLast_mk (p : MvPolynomial (Fin (n + 1)) R) :
     eraseLast R n (mk R (Fin (n + 1)) p) =
       aeval (Fin.snoc (fun i : Fin n => mk R (Fin n) (X i)) 0) p := (rfl)
 
 /-- Deleting the last variable undoes inclusion of polynomials in the first variables. -/
 -- Simplify this composite before the general representative rule expands it.
 @[simp 1100]
-theorem eraseLast_mk_rename (p : MvPolynomial (Fin n) R) :
+theorem _root_.MvPolynomial.eraseLast_mk_rename (p : MvPolynomial (Fin n) R) :
     eraseLast R n (mk R (Fin (n + 1)) (rename Fin.castSucc p)) = mk R (Fin n) p := by
   rw [eraseLast_mk]
   exact aeval_snoc_rename_castSucc p
@@ -713,7 +713,8 @@ def quotientLastAlgEquiv :
   AlgEquiv.ofAlgHom f includeFirstQuotient (by
     ext q
     obtain ⟨p, rfl⟩ := mk_surjective q
-    exact eraseLast_mk_rename p) (by
+    simp only [AlgHom.comp_apply, AlgHom.id_apply, includeFirstQuotient_mk, hf,
+      eraseLast_mk_rename]) (by
     ext q
     obtain ⟨q, rfl⟩ := Ideal.Quotient.mk_surjective q
     obtain ⟨p, rfl⟩ := mk_rename_castSucc_surjective (R := R) (n := n) q
@@ -727,7 +728,7 @@ theorem quotientLastAlgEquiv_mk (q : PolynomialCoinvariant R (Fin (n + 1))) :
 
 /-- The inverse last-variable quotient equivalence includes the first variables. -/
 @[simp]
-theorem quotientLastAlgEquiv_symm_mk (p : MvPolynomial (Fin n) R) :
+theorem _root_.MvPolynomial.quotientLastAlgEquiv_symm_mk (p : MvPolynomial (Fin n) R) :
     quotientLastAlgEquiv.symm (mk R (Fin n) p) =
       Ideal.Quotient.mk _ (mk R (Fin (n + 1)) (rename Fin.castSucc p)) := (rfl)
 
