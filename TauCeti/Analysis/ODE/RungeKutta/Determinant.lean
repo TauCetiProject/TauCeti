@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Calculus.EulerHomogeneous
 import TauCeti.Analysis.SpecialFunctions.Exp.ExponentialPolynomial
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 
 /-!
 # Runge–Kutta methods do not conserve the determinant
@@ -69,11 +70,6 @@ private theorem mapMatrix_one_sub_X_smul (x : ℝ) :
   ext i j
   simp [Matrix.one_apply, apply_ite, mul_comm (T.A _ _)]
 
-/-- `Q(x) = det (1 - x A)`. -/
-private theorem eval_charpolyRev_eq_det (x : ℝ) :
-    T.A.charpolyRev.eval x = (1 - x • T.A).det := by
-  rw [charpolyRev, ← coe_evalRingHom, RingHom.map_det, mapMatrix_one_sub_X_smul]
-
 /-- `bᵀ adj (1 - X A) 𝟙` evaluated at `x`. -/
 private theorem eval_stabAux (x : ℝ) :
     T.stabAux.eval x = ∑ i, T.b i * ((1 - x • T.A).adjugate *ᵥ fun _ ↦ 1) i := by
@@ -86,7 +82,7 @@ private theorem eval_stabAux (x : ℝ) :
 /-- `P(x) = det (1 - x A) + x bᵀ adj (1 - x A) 𝟙`. -/
 private theorem eval_stabNum (x : ℝ) : T.stabNum.eval x = (1 - x • T.A).det +
     x * ∑ i, T.b i * ((1 - x • T.A).adjugate *ᵥ fun _ ↦ 1) i := by
-  rw [stabNum, eval_add, eval_mul, eval_X, eval_stabAux, eval_charpolyRev_eq_det]
+  rw [stabNum, eval_add, eval_mul, eval_X, eval_stabAux, eval_charpolyRev_eq_det_one_sub_smul]
 
 /-- Where `Q(x) ≠ 0`, the vector `u = (1 - x A)⁻¹ 𝟙` solves `u = 𝟙 + x A u`, and
 `1 + x bᵀ u = P(x) / Q(x)`. -/
@@ -95,8 +91,8 @@ private theorem stage_and_eq_div {x : ℝ} (hx : T.A.charpolyRev.eval x ≠ 0) :
         1 + x * ∑ j, T.A i j * ((1 - x • T.A)⁻¹ *ᵥ fun _ ↦ 1) j) ∧
       1 + x * ∑ i, T.b i * ((1 - x • T.A)⁻¹ *ᵥ fun _ ↦ 1) i =
         T.stabNum.eval x / T.A.charpolyRev.eval x := by
-  rw [eval_stabNum, eval_charpolyRev_eq_det]
-  rw [eval_charpolyRev_eq_det] at hx
+  rw [eval_stabNum, eval_charpolyRev_eq_det_one_sub_smul]
+  rw [eval_charpolyRev_eq_det_one_sub_smul] at hx
   set M := 1 - x • T.A with hM
   set u := M⁻¹ *ᵥ fun _ ↦ (1 : ℝ) with hu_def
   have hu : M *ᵥ u = fun _ ↦ 1 := by
