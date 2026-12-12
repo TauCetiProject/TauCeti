@@ -507,9 +507,8 @@ private theorem orderedProdEval_Q_mul_mem (hP : P.IsHomogeneous) (x : Fin 2 → 
     funext t
     fin_cases t <;> rfl
   refine mem_summand_of_eq (orderedProdEval_liftGen_dot_mul_mem x i (hw ▸ hP.Q _ _)) ?_
-  rw [SymmetrizableDatum.crossingDegree_eq_neg_symmetrizer_mul_cartan]
+  rw [crossingDegree_eq_symmetrizer_mul_edgeDegree A hab]
   push_cast
-  rw [natCast_edgeDegree A hab]
   ring
 
 /-- For homogeneous parameters, the braid polynomial at three lifted dots, the outer two of the
@@ -523,18 +522,16 @@ private theorem orderedProdEval_braidPolynomial_mul_mem (hP : P.IsHomogeneous)
   · rw [hbp, map_zero, zero_mul]
     exact zero_mem _
   have hab : i (x 0) ≠ i (x 2) := fun h => hbp (by rw [h, Parameters.braidPolynomial_self])
-  have hle : 1 ≤ edgeDegree A (i (x 0)) (i (x 2)) := Nat.one_le_iff_ne_zero.mpr
-    ((edgeDegree_eq_zero_iff A hab).not.mpr fun hz =>
-      hbp (P.braidPolynomial_of_cartan_eq_zero hab hz))
+  have hle : 1 ≤ edgeDegree A (i (x 0)) (i (x 2)) :=
+    edgeDegree_pos A hab fun hz => hbp (P.braidPolynomial_of_cartan_eq_zero hab hz)
   have hw : (![2 * A.symmetrizer (i (x 0)), 2 * A.symmetrizer (i (x 0)),
       2 * A.symmetrizer (i (x 2))] : Fin 3 → ℕ) = fun t => 2 * A.symmetrizer (i (x t)) := by
     funext t
     fin_cases t <;> simp [hx]
   refine mem_summand_of_eq
     (orderedProdEval_liftGen_dot_mul_mem x i (hw ▸ hP.braidPolynomial _ _)) ?_
-  rw [SymmetrizableDatum.crossingDegree_eq_neg_symmetrizer_mul_cartan]
+  rw [crossingDegree_eq_symmetrizer_mul_edgeDegree A hab]
   push_cast [hle]
-  rw [natCast_edgeDegree A hab]
   ring
 
 private theorem liftGen_crossing_mul_crossing_mul (hP : P.IsHomogeneous) (r : Fin (n - 1))
