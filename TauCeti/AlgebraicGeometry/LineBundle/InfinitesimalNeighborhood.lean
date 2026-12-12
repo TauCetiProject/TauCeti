@@ -80,7 +80,6 @@ theorem exists_forall_infinitesimalNeighborhood_trivial_imp_mk_eq_one [IsNoether
     infer_instance
   let 𝒰 := X.affineCover.finiteSubcover
   let U : 𝒰.I₀ → X.Opens := fun i ↦ (𝒰.f i).opensRange
-  let : LinearOrder 𝒰.I₀ := LinearOrder.lift' _ (Finite.equivFin 𝒰.I₀).injective
   have hU (s : Finset 𝒰.I₀) (hs : s.Nonempty) : IsAffineOpen (s.inf U) :=
     IsAffineOpen.finset_inf s hs fun i _ ↦ isAffineOpen_opensRange (𝒰.f i)
   have hcover : ⨆ i, U i = ⊤ := 𝒰.iSup_opensRange

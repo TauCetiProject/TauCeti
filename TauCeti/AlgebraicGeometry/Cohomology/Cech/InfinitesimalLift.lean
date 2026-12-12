@@ -15,7 +15,7 @@ import TauCeti.Algebra.Homology.ModuleCat.QuasiIso
 
 Let `R` be a Noetherian ring, `I` an ideal, `X` a scheme over `R` and `M` a quasi-coherent sheaf on
 `X` with `R`-flat stalks and finitely generated cohomology, for instance a coherent sheaf flat over
-`R` on a proper scheme. Fix a finite ordered cover `U` of `X` with affine nonempty finite
+`R` on a proper scheme. Fix a finite cover `U` of `X` with affine nonempty finite
 intersections. There is `c` such that for every `n > c`:
 
 * every degree-zero cocycle of the Čech complex `R ⧸ I ^ n ⊗_R Č(U, M)` agrees, modulo the image
@@ -58,7 +58,7 @@ every degree-zero cocycle of `R ⧸ I ^ n ⊗_R Č(U, M)` agrees modulo `I` with
 degree-zero cocycle of `Č(U, M)`. -/
 theorem exists_forall_exists_d_eq_zero_and_sub_oneTmul_mem [IsNoetherianRing R] (M : X.Modules)
     [M.IsQuasicoherent] (hM : ∀ x : X, Module.Flat R (M.presheaf.stalk x))
-    (hfin : ∀ n, Module.Finite R (Cohomology M n)) {ι : Type u} [Finite ι] [LinearOrder ι]
+    (hfin : ∀ n, Module.Finite R (Cohomology M n)) {ι : Type u} [Finite ι]
     (U : ι → X.Opens) (hU : ∀ s : Finset ι, s.Nonempty → IsAffineOpen (s.inf U))
     (hcover : ⨆ i, U i = ⊤) (I : Ideal R) :
     ∃ c : ℕ, ∀ n : ℕ, c < n →
@@ -69,7 +69,9 @@ theorem exists_forall_exists_d_eq_zero_and_sub_oneTmul_mem [IsNoetherianRing R] 
           (I.map (algebraMap R (R ⧸ I ^ n)) • ⊤ :
             Submodule (R ⧸ I ^ n) ((ModuleCat.extendScalars (algebraMap R (R ⧸ I ^ n))).obj
               (((cechComplexFunctor U).obj ((sectionsBasePresheafFunctor R).obj M)).X 0))) := by
-  -- Apply Artin–Rees to a finite projective complex computing the cohomology of every base change.
+  -- Apply Artin–Rees to a finite projective complex computing the cohomology of every base change,
+  -- built from the ordered Čech complex for an arbitrary order on `ι`.
+  let : LinearOrder ι := LinearOrder.lift' _ (Finite.equivFin ι).injective
   obtain ⟨K, ψ, -, -, hP, -, hψ', -⟩ :=
     exists_finite_projective_complex_cohomology_pullback U M hU hcover hM hfin
   let C := (cechComplexFunctor U).obj ((sectionsBasePresheafFunctor R).obj M)
@@ -122,7 +124,7 @@ of `M` satisfies: on each member `g⁻¹ U i` of the pulled-back cover, `t - g^*
 element of `I • Γ(g^* M, g⁻¹ U i)`. -/
 theorem exists_forall_sub_pullbackSectionsLE_mem [IsNoetherianRing R] (M : X.Modules)
     [M.IsQuasicoherent] (hM : ∀ x : X, Module.Flat R (M.presheaf.stalk x))
-    (hfin : ∀ n, Module.Finite R (Cohomology M n)) {ι : Type u} [Finite ι] [LinearOrder ι]
+    (hfin : ∀ n, Module.Finite R (Cohomology M n)) {ι : Type u} [Finite ι]
     (U : ι → X.Opens) (hU : ∀ s : Finset ι, s.Nonempty → IsAffineOpen (s.inf U))
     (hcover : ⨆ i, U i = ⊤) (I : Ideal R) :
     ∃ c : ℕ, ∀ n : ℕ, c < n → ∀ {Y : Scheme.{u}} [Y.Over (Spec (.of (R ⧸ I ^ n)))]
