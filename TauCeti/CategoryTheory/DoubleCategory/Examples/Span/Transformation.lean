@@ -159,34 +159,13 @@ theorem mapPseudoNatTrans_comp {F G H : C ⥤ D}
   -- Both composites use the same prelax components; ofOplax changes only comparison cells.
   rfl
 
-/-- Recover a natural transformation from the tight components of a transformation between
-pseudo span double functors. -/
-def natTransOfMapPseudo {F G : C ⥤ D}
-    [PreservesLimitsOfShape WalkingCospan F] [PreservesLimitsOfShape WalkingCospan G]
-    (τ : mapPseudo F ⟶ mapPseudo G) : F ⟶ G where
-  app a := (τ.app ⟨a⟩).hom
-  naturality {a b} f := by
-    exact congrArg InducedCategory.Hom.hom (τ.naturality
-      (InducedCategory.homMk (X := (⟨a⟩ : SpanDbl C)) (Y := ⟨b⟩) f))
-
+/-- The apex component of a pseudo span transformation is determined by its tight component
+at that apex. -/
 @[simp]
-theorem natTransOfMapPseudo_app {F G : C ⥤ D}
+theorem appLoose_hom_eq_app_apex_pseudo {F G : C ⥤ D}
     [PreservesLimitsOfShape WalkingCospan F] [PreservesLimitsOfShape WalkingCospan G]
-    (τ : mapPseudo F ⟶ mapPseudo G) (a : C) :
-    (natTransOfMapPseudo τ).app a = (τ.app ⟨a⟩).hom := (rfl)
-
-@[simp]
-theorem natTransOfMapPseudo_mapPseudoNatTrans {F G : C ⥤ D}
-    [PreservesLimitsOfShape WalkingCospan F] [PreservesLimitsOfShape WalkingCospan G]
-    (α : F ⟶ G) : natTransOfMapPseudo (mapPseudoNatTrans α) = α := by
-  ext a
-  simp only [natTransOfMapPseudo_app, mapPseudoNatTrans_toPrelaxTightTrans,
-    mapNatTrans_app_hom]
-
-@[simp]
-theorem mapPseudoNatTrans_natTransOfMapPseudo {F G : C ⥤ D}
-    [PreservesLimitsOfShape WalkingCospan F] [PreservesLimitsOfShape WalkingCospan G]
-    (τ : mapPseudo F ⟶ mapPseudo G) : mapPseudoNatTrans (natTransOfMapPseudo τ) = τ := by
+    (τ : mapPseudo F ⟶ mapPseudo G) {a b : SpanDbl C} (m : Loose a b) :
+    FramedHom.hom (τ.appLoose m) = (τ.app ⟨m.apex⟩).hom := by
   let σ : mapOplax F ⟶ mapOplax G :=
     eqToHom (mapPseudo_toOplax F).symm ≫ PseudoDoubleFunctor.tightTransToOplax τ ≫
       eqToHom (mapPseudo_toOplax G)
@@ -195,12 +174,12 @@ theorem mapPseudoNatTrans_natTransOfMapPseudo {F G : C ⥤ D}
       OplaxTightTrans.eqToHom_toPrelaxTightTrans,
       PseudoDoubleFunctor.tightTransToOplax_toPrelaxTightTrans]
     exact PrelaxTightTrans.eqToHom_comp_comp_eqToHom _ _ (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
-  have hnat : natTransOfMapOplax σ = natTransOfMapPseudo τ := by
-    ext a
-    simp only [natTransOfMapOplax_app, natTransOfMapPseudo_app]
-    exact congrArg (fun t : mapPrelax F ⟶ mapPrelax G ↦ (t.app ⟨a⟩).hom) hσ
-  apply LaxTightTrans.ext_toPrelax
-  rw [mapPseudoNatTrans_toPrelaxTightTrans, ← hnat, mapNatTrans_natTransOfMapOplax, hσ]
+  have h := appLoose_hom_eq_app_apex σ m
+  -- Both conversion functors retain the prelax components; hσ removes the endpoint casts.
+  change FramedHom.hom (σ.toPrelaxTightTrans.appLoose m) =
+    (σ.toPrelaxTightTrans.app ⟨m.apex⟩).hom at h
+  rw [hσ] at h
+  exact h
 
 /-- The hom-category action of spans on pullback-preserving functors and natural
 transformations. -/
@@ -236,27 +215,35 @@ theorem mapPseudoFunctor_map
 
 /-- Tight transformations between induced pseudo span double functors correspond exactly to
 natural transformations between the original pullback-preserving functors. -/
-def fullyFaithfulMapPseudoFunctor : (mapPseudoFunctor (C := C) (D := D)).FullyFaithful where
-  preimage {F G} τ :=
-    letI := F.property
-    letI := G.property
-    ObjectProperty.homMk (natTransOfMapPseudo τ)
-  map_preimage {F G} τ := by
-    let := F.property
-    let := G.property
-    exact mapPseudoNatTrans_natTransOfMapPseudo τ
-  preimage_map {F G} α := by
-    let := F.property
-    let := G.property
-    exact ObjectProperty.hom_ext _ (natTransOfMapPseudo_mapPseudoNatTrans α.hom)
+noncomputable def fullyFaithfulMapPseudoFunctor :
+    (mapPseudoFunctor (C := C) (D := D)).FullyFaithful := by
+  let e : mapPseudoFunctor ⋙ PseudoDoubleFunctor.toOplaxFunctor (SpanDbl C) (SpanDbl D) ≅
+      ObjectProperty.ι _ ⋙ mapFunctor :=
+    NatIso.ofComponents (fun F ↦ by
+      let := F.property
+      exact eqToIso (mapPseudo_toOplax F.obj)) (by
+        intro F G α
+        let := F.property
+        let := G.property
+        -- Expose the composite functors' object maps so the endpoint casts have explicit types.
+        change PseudoDoubleFunctor.tightTransToOplax (mapPseudoNatTrans α.hom) ≫
+            eqToHom (mapPseudo_toOplax G.obj) =
+          eqToHom (mapPseudo_toOplax F.obj) ≫ mapNatTrans α.hom
+        simp [mapPseudoNatTrans, Category.assoc])
+  exact Functor.FullyFaithful.ofCompFaithful
+    (((ObjectProperty.fullyFaithfulι _).comp fullyFaithfulMapFunctor).ofIso e.symm)
 
 @[simp]
-theorem fullyFaithfulMapPseudoFunctor_preimage_hom
+theorem fullyFaithfulMapPseudoFunctor_preimage_hom_app
     {F G : ObjectProperty.FullSubcategory
       (fun F : C ⥤ D ↦ PreservesLimitsOfShape WalkingCospan F)}
-    (τ : mapPseudoFunctor.obj F ⟶ mapPseudoFunctor.obj G) :
-    (fullyFaithfulMapPseudoFunctor.preimage τ).hom =
-      @natTransOfMapPseudo C _ _ D _ _ F.obj G.obj F.property G.property τ := (rfl)
+    (τ : mapPseudoFunctor.obj F ⟶ mapPseudoFunctor.obj G) (a : C) :
+    (fullyFaithfulMapPseudoFunctor.preimage τ).hom.app a = (τ.app ⟨a⟩).hom := by
+  have h := congrArg (fun t : mapPseudoFunctor.obj F ⟶ mapPseudoFunctor.obj G ↦
+    (t.app ⟨a⟩).hom) (fullyFaithfulMapPseudoFunctor.map_preimage τ)
+  simp only [mapPseudoFunctor_map, mapPseudoNatTrans_toPrelaxTightTrans,
+    mapNatTrans_app_hom] at h
+  exact h
 
 instance : (mapPseudoFunctor (C := C) (D := D)).Full :=
   fullyFaithfulMapPseudoFunctor.full
