@@ -76,7 +76,7 @@ variable (𝕜 : Type*) [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [SMu
 
 /-- Integrating the probability factor defines a contractive averaging map on `Lᵖ`.
 The map is a left inverse to pullback along the first projection. -/
-def Lp.averageProduct [CompleteSpace E] : Lp E p (μ.prod ν) →L[𝕜] Lp E p μ := by
+def Lp.averageProduct : Lp E p (μ.prod ν) →L[𝕜] Lp E p μ := by
   let A (f : Lp E p (μ.prod ν)) : Lp E p μ :=
     ((Lp.memLp f).integral_prod_left).toLp (fun x ↦ ∫ y, f (x, y) ∂ν)
   have hA (f : Lp E p (μ.prod ν)) : (⇑(A f)) =ᵐ[μ] fun x ↦ ∫ y, f (x, y) ∂ν :=
@@ -100,7 +100,6 @@ def Lp.averageProduct [CompleteSpace E] : Lp E p (μ.prod ν) →L[𝕜] Lp E p 
     simpa only [one_mul, L, LinearMap.coe_mk, AddHom.coe_mk, A] using
       norm_toLp_integral_prod_left_le f
 
-variable [CompleteSpace E]
 
 -- The continuous linear map retains the `toLp` application used in its construction.
 private theorem averageProduct_apply (f : Lp E p (μ.prod ν)) :
@@ -133,6 +132,7 @@ theorem Lp.opNorm_averageProduct_le :
   exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ by
     simpa only [one_mul] using norm_averageProduct_le 𝕜 f
 
+variable [CompleteSpace E] in
 /-- Averaging is a left inverse of pullback along the first projection. -/
 @[simp] theorem Lp.averageProduct_compMeasurePreserving_fst (f : Lp E p μ) :
     averageProduct 𝕜 (compMeasurePreserving Prod.fst (measurePreserving_fst (ν := ν)) f) = f := by
