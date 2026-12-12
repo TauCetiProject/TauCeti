@@ -193,7 +193,9 @@ theorem exists_fourierMultiplierCLM_toTemperedDistribution_eq_of_eLpNorm_le {K :
       fourierMultiplierCLM F g (f : 𝓢'(E, F)) = u ∧
       u =ᵐ[volume] K ⋆[lsmul ℂ ℂ] (f : E → F) ∧ ‖u‖ ≤ B.toReal := by
   set h := K ⋆[lsmul ℂ ℂ] (f : E → F)
-  have hmem : MemLp h q volume := memLp_iff.2 (hbound.trans_lt hB.lt_top)
+  have hmem : MemLp h q volume :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne').2
+      (hbound.trans_lt hB.lt_top)
   refine ⟨hmem.toLp h, ?_, hmem.coeFn_toLp, ?_⟩
   · ext φ
     rw [fourierMultiplierCLM_toTemperedDistribution_apply_of_fourier_eq hK hg hgK,
@@ -302,7 +304,8 @@ theorem eLpNorm_sub_smul_le_of_fourierMultiplierCLM_eq {q r s : ℝ≥0∞} [hq 
   have hex {e : ℝ≥0∞} (he : 1 ≤ e) {h : E → F} (hh : MemLp h e volume) (x : E) :
       ConvolutionExistsAt (κ : E → ℂ) h x (lsmul ℂ ℂ) volume :=
     have : ((1 - e⁻¹)⁻¹).HolderConjugate e := (ENNReal.HolderConjugate.inv_one_sub_inv' he).symm
-    ConvolutionExists.of_memLp_memLp _ (κ.memLp (1 - e⁻¹)⁻¹) hh x
+    ConvolutionExists.of_memLp_memLp _
+      (κ.memLp (1 - e⁻¹)⁻¹ (ENNReal.inv_ne_zero.2 (ENNReal.sub_ne_top ENNReal.one_ne_top))) hh x
   have hae : (fun x ↦ w x - a x • u x) =ᵐ[volume]
       fun x ↦ ∫ t, (a (x - t) - a x) • κ t • g (x - t) := by
     filter_upwards [ae_eq_fourierInv_convolution_of_fourierMultiplierCLM_eq hu,

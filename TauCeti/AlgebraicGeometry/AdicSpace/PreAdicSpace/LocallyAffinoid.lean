@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Restrict
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Sheaf
 public import TauCeti.Topology.Sheaves.Adapted
+public import TauCeti.Topology.Spectral.LocallySpectral
 
 /-!
 # Pre-adic spaces: locally affinoid objects of `𝒱^pre`
@@ -52,6 +53,8 @@ case `P = isAffinoid`.
 
 * `TauCeti.PreAdicSpace.isLocallyAffinoid_of_isAffinoid`: affinoid pre-adic spaces are locally
   affinoid.
+* `TauCeti.PreAdicSpace.isLocallyAffinoid.isLocallySpectralSpace`: the underlying space of a
+  locally affinoid object is locally spectral.
 * `TauCeti.PreAdicSpace.isSheafy_of_isAdapted_of_isSheaf_affinoidOpens`: an object of `𝒱^pre`
   whose open affinoid subspaces form a basis and whose presheaf is adapted to them and a sheaf on
   them is sheafy.
@@ -103,6 +106,14 @@ theorem isCompact_of_mem_affinoidOpens {U : Opens X} (hU : U ∈ X.affinoidOpens
     IsCompact (U : Set X) :=
   isCompact_iff_compactSpace.mpr
     (spectralSpace_of_isAffinoid ((mem_propOpens_iff _).mp hU)).toCompactSpace
+
+/-- **A locally affinoid object of `𝒱^pre` is locally spectral**: every point lies in an open
+affinoid subspace, whose underlying space is spectral. -/
+theorem isLocallyAffinoid.isLocallySpectralSpace {X : PreAdicSpace.{u}}
+    (hX : isLocallyAffinoid X) : IsLocallySpectralSpace X :=
+  isLocallySpectralSpace_iff.mpr fun x ↦
+    let ⟨U, hU, hxU⟩ := hX x
+    ⟨U, U.isOpen, hxU, spectralSpace_of_isAffinoid ((mem_propOpens_iff _).mp hU)⟩
 
 /-- For a locally affinoid object `X`, the indexed supremum of its open affinoid subspaces is
 `⊤`. -/

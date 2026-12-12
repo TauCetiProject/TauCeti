@@ -18,12 +18,6 @@ another, such as the output end of the pair of pants seen as the output end of a
 input ends, carries this band chart on both. The jet coefficient of the transfer does not see the
 domain (`TauCeti.ConformalBandChart.transferCoeff_ofAEMem`).
 
-For a weight `ρ` that is continuous on an open domain `U`, and a continuous cutoff `β` vanishing
-near every point outside `U` other than the center of the chart, the function `√ρ β` read along
-the chart is continuous (`TauCeti.ConformalBandChart.continuous_sqrt_chart_mul`), as the
-continuity of the jet coefficient of the transfer
-(`TauCeti.ConformalBandChart.continuous_transferCoeff`) requires.
-
 ## Main definitions
 
 * `TauCeti.ConformalBandChart.ofAEMem`: a conformal band chart of `U`, as one of a domain `U'` of
@@ -72,23 +66,6 @@ theorem transferCoeff_ofAEMem {V : Type*} [NormedAddCommGroup V] [NormedSpace �
   funext ζ
   refine ContinuousLinearMap.ext fun x ↦ ?_
   simp only [transferCoeff_apply, ofAEMem_chart, ofAEMem_scale]
-
-/-- **The weighted cutoff read along a band chart is continuous.** For a weight `ρ` on `U` and a
-continuous cutoff `β` vanishing near every point outside `U` other than the center of the chart,
-`√ρ β` read along the chart is continuous. -/
-theorem continuous_sqrt_chart_mul {ρ : ℝ × ℝ → ℝ} (hρ : ConformalSobolev.IsWeight U ρ)
-    {β : ℝ × ℝ → ℝ} (hβ : Continuous β) (hβU : ∀ z ∈ tsupport β, z ≠ Φ.center → z ∈ U) :
-    Continuous fun ζ ↦ √(ρ (Φ.chart ζ)) * β (Φ.chart ζ) := by
-  refine continuous_iff_continuousAt.2 fun ζ ↦
-    ContinuousAt.comp (g := fun w ↦ √(ρ w) * β w) ?_ Φ.continuous_chart.continuousAt
-  by_cases hw : Φ.chart ζ ∈ U
-  · exact (Real.continuous_sqrt.continuousAt.comp
-      (hρ.continuousOn.continuousAt (hρ.isOpen.mem_nhds hw))).mul hβ.continuousAt
-  · -- Off `U` the cutoff vanishes near the point, and so does `√ρ β`.
-    have hβw : Φ.chart ζ ∉ tsupport β := fun h ↦ hw (hβU _ h (Φ.chart_ne_center ζ))
-    refine (continuousAt_const (y := (0 : ℝ))).congr ?_
-    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hβw] with y hy
-    simp [hy]
 
 end ConformalBandChart
 

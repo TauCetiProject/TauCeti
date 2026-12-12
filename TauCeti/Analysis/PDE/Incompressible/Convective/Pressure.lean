@@ -259,7 +259,8 @@ pressure `t ↦ Π(u(t) ⊗ u(t))` lies in `L^{1 + 2/d}(L^{1 + 2/d})`. -/
 theorem memLp_convectivePressure_comp (hu : AEStronglyMeasurable u μ)
     (hu2 : MemLp (fun t ↦ prev _ (u t)) ∞ μ) (hU : MemLp (fun t ↦ weakFDeriv _ (u t)) 2 μ) :
     MemLp (fun t ↦ convectivePressure hd (u t)) (1 + 2 / finrank ℝ E) μ := by
-  refine memLp_iff.2 ((eLpNorm_convectivePressure_comp_le hd hu).trans_lt
+  refine (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le le_self_add).ne').2
+    ((eLpNorm_convectivePressure_comp_le hd hu).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (ENNReal.pow_lt_top
       (ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top ?_) ?_))))
   · exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hu2.eLpNorm_ne_top

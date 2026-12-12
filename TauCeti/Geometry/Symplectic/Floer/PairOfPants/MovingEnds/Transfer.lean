@@ -273,8 +273,9 @@ theorem memLp_transferCoeff_movingEndsOutputBandChart_endCutoff
       (endCutoff inf T)) ∞ StripSobolev.stripMeasure :=
   memLp_top_of_bound ((movingEndsOutputBandChart c).continuous_transferCoeff
     (contDiff_endCutoff inf T)
-    ((movingEndsOutputBandChart c).continuous_sqrt_chart_mul (isWeight_movingEndsWeight c)
-      (contDiff_endCutoff inf T (n := 0)).continuous fun _ hz hzc ↦
+    ((movingEndsOutputBandChart c).continuous_sqrt_chart_mul (isWeight_movingEndsWeight c).isOpen
+      (isWeight_movingEndsWeight c).continuousOn (contDiff_endCutoff inf T (n := 0)).continuous
+      fun _ hz hzc ↦
         forall_ne_of_mem_tsupport_endCutoff_inf hc hT hz
           (ne_movingEndsOutputBandChart_center_iff.1 hzc))).aestronglyMeasurable _
     (ae_of_all _
@@ -578,7 +579,8 @@ theorem memLp_transferCoeff_movingEndsInputBandChart_movingEndsInputCutoff (ha :
   memLp_top_of_bound ((movingEndsInputBandChart c a i (ha i)).continuous_transferCoeff
     (contDiff_movingEndsInputCutoff c a i T)
     ((movingEndsInputBandChart c a i (ha i)).continuous_sqrt_chart_mul
-      (isWeight_movingEndsWeight c) (contDiff_movingEndsInputCutoff c a i T (n := 0)).continuous
+      (isWeight_movingEndsWeight c).isOpen (isWeight_movingEndsWeight c).continuousOn
+      (contDiff_movingEndsInputCutoff c a i T (n := 0)).continuous
       fun _ hz hzc ↦ forall_ne_of_mem_tsupport_movingEndsInputCutoff (ha i) hsep hT hz
         ((ne_movingEndsInputBandChart_center_iff (ha i)).1 hzc))).aestronglyMeasurable _
     (ae_of_all _

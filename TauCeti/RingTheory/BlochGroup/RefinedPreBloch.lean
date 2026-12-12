@@ -417,7 +417,8 @@ variable (A) in
 it is the module of coinvariants of `RP(A)` under the square classes of units. -/
 noncomputable def augmentationSubmodule :
     Submodule (ElementaryTwoQuotientGroupRing Aˣ) (refinedPreBloch A) :=
-  RingHom.ker (Bialgebra.counitAlgHom ℤ (ElementaryTwoQuotientGroupRing Aˣ)) • ⊤
+  RingHom.ker (Bialgebra.counitAlgHom ℤ (ElementaryTwoQuotientGroupRing Aˣ) :
+    ElementaryTwoQuotientGroupRing Aˣ →+* ℤ) • ⊤
 
 /-- A coefficient of augmentation zero sends `RP(A)` into `I_A·RP(A)`. -/
 theorem smul_mem_augmentationSubmodule {r : ElementaryTwoQuotientGroupRing Aˣ}
@@ -430,7 +431,7 @@ theorem augmentationSubmodule_le_ker_forget :
     augmentationSubmodule A ≤ LinearMap.ker (forget A) := by
   rw [augmentationSubmodule, Submodule.smul_le]
   intro r hr z _
-  rw [LinearMap.mem_ker, LinearMap.map_smulₛₗ, RingHom.coe_coe, RingHom.mem_ker.1 hr, zero_smul]
+  rw [LinearMap.mem_ker, LinearMap.map_smulₛₗ, RingHom.mem_ker.1 hr, zero_smul]
 
 /-- On the coinvariants of the refined pre-Bloch module, scalar multiplication by a coefficient
 acts as multiplication by its integer augmentation. -/
@@ -573,13 +574,16 @@ theorem refinedBoundary1_refinedPreBlochSymbol_coe {u v : Aˣ} (huv : (u : A) + 
 /-- The first refined boundary takes values in the square `I_A²` of the augmentation ideal. -/
 theorem refinedBoundary1_mem_augmentationIdeal_sq (z : refinedPreBloch A) :
     refinedBoundary1 A z ∈
-      RingHom.ker (Bialgebra.counitAlgHom ℤ (ElementaryTwoQuotientGroupRing Aˣ)) ^ 2 := by
+      RingHom.ker (Bialgebra.counitAlgHom ℤ (ElementaryTwoQuotientGroupRing Aˣ) :
+        ElementaryTwoQuotientGroupRing Aˣ →+* ℤ) ^ 2 := by
   induction z using induction_on with
   | zero => rw [map_zero]; exact zero_mem _
   | symbol x hx =>
     have hI {w : A} (hw : IsUnit w) : unitSquareClass A w - 1 ∈
-        RingHom.ker (Bialgebra.counitAlgHom ℤ (ElementaryTwoQuotientGroupRing Aˣ)) := by
-      rw [RingHom.mem_ker, map_sub, Bialgebra.counitAlgHom_apply, counit_unitSquareClass hw,
+        RingHom.ker (Bialgebra.counitAlgHom ℤ (ElementaryTwoQuotientGroupRing Aˣ) :
+          ElementaryTwoQuotientGroupRing Aˣ →+* ℤ) := by
+      rw [RingHom.mem_ker, RingHom.coe_coe, map_sub, Bialgebra.counitAlgHom_apply,
+        counit_unitSquareClass hw,
         map_one, sub_self]
     rw [refinedBoundary1_refinedPreBlochSymbol hx, pow_two]
     exact Ideal.mul_mem_mul (hI (mem_exceptionalUnits.1 hx).2) (hI (mem_exceptionalUnits.1 hx).1)
