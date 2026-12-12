@@ -33,9 +33,10 @@ writes the coefficients as a fixed recursion in the four parameters `s = 1/a`, `
 parameters `(0, −ε, −α, −q)` this recursion is that of the confluent coefficients. So the
 coefficients converge one by one. For `‖s‖ ≤ σ` and the other three parameters bounded, the ratio
 `‖cⱼ₊₂‖ / max ‖cⱼ₊₁‖ ‖cⱼ‖` is at most `1 + 3σ` for all large `j`, uniformly; this gives a
-geometric majorant `M (1 + 3σ)ʲ` uniform in `n`, and dominated convergence for series gives
-uniform convergence on each disc `‖z‖ ≤ r < 1`. Junk values need no care: where `γ` is a
-nonpositive integer both recursions divide by the same zero.
+geometric majorant `M (1 + 3σ)ʲ` uniform eventually along `l`. Dominated convergence for series
+gives convergence of the sums along `l ×ˢ 𝓝 x` for each `x` in the unit disc; continuity of
+`confluentHeunLocal` turns this into locally uniform convergence on the open disc. Junk values
+need no care: where `γ` is a nonpositive integer both recursions divide by the same zero.
 
 ## References
 
@@ -234,15 +235,14 @@ private theorem norm_confluenceCoeff_le {s e m p γ δ : ℂ} {σ L M : ℝ} (h�
       _ = M * (1 + 3 * σ) ^ (j + 2) := by ring
 
 /-- A geometric majorant for `confluenceCoeff`, uniform near parameters `(0, e₀, m₀, p₀)`: for
-`0 < r < 1` there are `M ≥ 0` and `ρ ≥ 0` with `ρr < 1` such that `‖cⱼ‖ ≤ M ρʲ` for all `j`, at the
-limit parameters and eventually along the sequence. -/
+`0 < r < 1` there are `M ≥ 0` and `ρ ≥ 0` with `ρr < 1` such that eventually along `l`,
+`‖cⱼ‖ ≤ M ρʲ` for all `j`. -/
 private theorem exists_majorant_confluenceCoeff {ι : Type*} {l : Filter ι} {s e m p : ι → ℂ}
     {e₀ m₀ p₀ : ℂ} (hs : Tendsto s l (𝓝 0)) (he : Tendsto e l (𝓝 e₀))
     (hm : Tendsto m l (𝓝 m₀)) (hp : Tendsto p l (𝓝 p₀)) (γ δ : ℂ) {r : ℝ} (hr0 : 0 < r)
     (hr1 : r < 1) :
     ∃ M ρ : ℝ, 0 ≤ M ∧ 0 ≤ ρ ∧ ρ * r < 1 ∧
-      (∀ᶠ n in l, ∀ j, ‖confluenceCoeff (s n) (e n) (m n) (p n) γ δ j‖ ≤ M * ρ ^ j) ∧
-      ∀ j, ‖confluenceCoeff 0 e₀ m₀ p₀ γ δ j‖ ≤ M * ρ ^ j := by
+      ∀ᶠ n in l, ∀ j, ‖confluenceCoeff (s n) (e n) (m n) (p n) γ δ j‖ ≤ M * ρ ^ j := by
   set c₀ := confluenceCoeff 0 e₀ m₀ p₀ γ δ
   set σ := min 1 ((r⁻¹ - 1) / 6)
   have hr' : 1 < r⁻¹ := (one_lt_inv₀ hr0).2 hr1
@@ -264,9 +264,7 @@ private theorem exists_majorant_confluenceCoeff {ι : Type*} {l : Filter ι} {s 
   set M := ∑ k ∈ Finset.range (J + 2), (‖c₀ k‖ + 1)
   have hM : ∀ k ≤ J + 1, ‖c₀ k‖ + 1 ≤ M := fun k hk ↦ Finset.single_le_sum
     (f := fun k ↦ ‖c₀ k‖ + 1) (fun k _ ↦ by positivity) (Finset.mem_range.2 (by omega))
-  refine ⟨M, 1 + 3 * σ, Finset.sum_nonneg fun k _ ↦ by positivity, by positivity, ?_, ?_,
-    norm_confluenceCoeff_le (min_le_left _ _) (by rw [norm_zero]; exact hσ0.le) hL.1.le hL.2.1.le
-      hL.2.2.le hJ fun k hk ↦ (le_add_of_nonneg_right zero_le_one).trans (hM k hk)⟩
+  refine ⟨M, 1 + 3 * σ, Finset.sum_nonneg fun k _ ↦ by positivity, by positivity, ?_, ?_⟩
   · have h1 : σ ≤ (r⁻¹ - 1) / 6 := min_le_right _ _
     have h2 : r⁻¹ * r = 1 := inv_mul_cancel₀ hr0.ne'
     nlinarith
@@ -302,7 +300,7 @@ theorem tendstoLocallyUniformlyOn_heunLocal_confluent {ι : Type*} {l : Filter �
   intro x hx
   have hx1 : ‖x‖ < 1 := mem_ball_zero_iff.1 hx
   set r := (‖x‖ + 1) / 2
-  obtain ⟨M, ρ, hM0, hρ0, hρr, hmaj, -⟩ :=
+  obtain ⟨M, ρ, hM0, hρ0, hρr, hmaj⟩ :=
     exists_majorant_confluenceCoeff hs hε hα hq γ δ (r := r) (by positivity)
       (by dsimp [r]; linarith)
   have hg : Summable (fun j : ℕ ↦ M * (ρ * r) ^ j) :=
