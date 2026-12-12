@@ -29,8 +29,8 @@ open Module
 
 namespace LinearMap
 
-variable {K V W : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
-  [FiniteDimensional K V] [FiniteDimensional K W]
+variable {K V W : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] [AddCommGroup W]
+  [Module K W] [FiniteDimensional K V] [FiniteDimensional K W]
 
 /-- Two families of coordinates `a` and `b` on `V` that jointly determine vectors, with `r + s`
 coordinates in total where `r + s = dim V`, are the coordinates of a linear equivalence
@@ -57,7 +57,9 @@ private theorem exists_linearEquiv_apply_eq_dite {r s : ℕ} (a : V →ₗ[K] Fi
       simpa [A₀, i.isLt] using h
     · have h := congrFun hv ⟨i + r, by omega⟩
       simpa [A₀] using h
-  exact ⟨A₀.linearEquivOfInjective hinj (finrank_fin_fun K).symm, fun _ _ ↦ rfl⟩
+  refine ⟨A₀.linearEquivOfInjective hinj (finrank_fin_fun K).symm, fun v j ↦ ?_⟩
+  rw [LinearMap.linearEquivOfInjective_apply]
+  simp [A₀]
 
 /-- **The rank normal form of a linear map.** A linear map `D : V →ₗ[K] W` between
 finite-dimensional vector spaces is `(x₁, …, x_m) ↦ (x₁, …, x_r, 0, …, 0)` in suitable linear

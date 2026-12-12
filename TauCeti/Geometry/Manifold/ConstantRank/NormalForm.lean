@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.Submersion
 import Mathlib.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.FiniteDimensional.RankNormalForm
@@ -62,61 +63,6 @@ public section
 
 open Set Function Filter Manifold Module
 open scoped Topology ContDiff
-
-section Chart
-
-variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
-  {I : ModelWithCorners 𝕜 E H} [I.Boundaryless] [TopologicalSpace M] [ChartedSpace H M]
-  {n : ℕ∞ω}
-
-namespace OpenPartialHomeomorph
-
-omit [ChartedSpace H M] in
-/-- Reading a vector-space-valued chart in the model space `H` of a boundaryless model and
-extending it back along `I` recovers the chart. -/
-theorem extend_transHomeomorph_toHomeomorph_symm (φ : OpenPartialHomeomorph M E) :
-    (φ.transHomeomorph I.toHomeomorph.symm).extend I = φ.toPartialEquiv := by
-  have hI : ∀ v, I (I.symm v) = v := fun v ↦ I.right_inv (by simp [I.range_eq_univ])
-  apply PartialEquiv.ext
-  · intro y
-    simp [hI]
-  · intro v
-    simp [hI]
-  · simp
-
-/-- A vector-space-valued chart of a manifold with boundaryless model, `C^n` with `C^n` inverse,
-read in the model space `H`, is a chart of the `C^n` maximal atlas. -/
-theorem transHomeomorph_toHomeomorph_symm_mem_maximalAtlas [IsManifold I n M]
-    (φ : OpenPartialHomeomorph M E) (hφ : ContMDiffOn I 𝓘(𝕜, E) n φ φ.source)
-    (hφi : ContMDiffOn 𝓘(𝕜, E) I n φ.symm φ.target) :
-    φ.transHomeomorph I.toHomeomorph.symm ∈ IsManifold.maximalAtlas I n M := by
-  have hIsymm : ContMDiff 𝓘(𝕜, E) I n I.symm :=
-    contMDiffOn_univ.1 (I.range_eq_univ ▸ I.contMDiffOn_symm)
-  apply mem_maximalAtlas_of_contMDiffOn
-  · exact hIsymm.comp_contMDiffOn hφ
-  · exact hφi.comp I.contMDiff.contMDiffOn fun _ hy ↦ hy
-
-end OpenPartialHomeomorph
-
-variable {F G N : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace G]
-  {J : ModelWithCorners 𝕜 F G} [J.Boundaryless] [TopologicalSpace N] {f : M → N}
-
-omit [ChartedSpace H M] in
-/-- If `f` reads as `D` in vector-space-valued charts `φ` and `ψ`, it reads as `D` in the
-corresponding charts with values in the model spaces `H` and `G`. -/
-private theorem eqOn_extend_transHomeomorph_toHomeomorph_symm {φ : OpenPartialHomeomorph M E}
-    {ψ : OpenPartialHomeomorph N F} {D : E → F} (hD : ∀ y ∈ φ.source, ψ (f y) = D (φ y)) :
-    EqOn ((ψ.transHomeomorph J.toHomeomorph.symm).extend J ∘ f ∘
-      ((φ.transHomeomorph I.toHomeomorph.symm).extend I).symm) D
-      ((φ.transHomeomorph I.toHomeomorph.symm).extend I).target := by
-  intro v hv
-  rw [OpenPartialHomeomorph.extend_transHomeomorph_toHomeomorph_symm] at hv
-  simp only [comp_apply, OpenPartialHomeomorph.extend_transHomeomorph_toHomeomorph_symm,
-    OpenPartialHomeomorph.coe_toPartialEquiv, OpenPartialHomeomorph.coe_toPartialEquiv_symm]
-  rw [hD _ (φ.map_target hv), φ.right_inv hv]
-
-end Chart
 
 section Analytic
 
@@ -268,7 +214,9 @@ private theorem exists_isSubmersionAtOfComplement_ker_of_omega [CompleteSpace E]
     (φ.transHomeomorph I.toHomeomorph.symm) (ψ.transHomeomorph J.toHomeomorph.symm) hxφ
     (hmap hxφ) (φ.transHomeomorph_toHomeomorph_symm_mem_maximalAtlas hφ hφi)
     (ψ.transHomeomorph_toHomeomorph_symm_mem_maximalAtlas hψ hψi) (fun y hy ↦ hmap hy)
-    fun v hv ↦ (eqOn_extend_transHomeomorph_toHomeomorph_symm hD hv).trans (by simp [L])⟩
+    fun v hv ↦
+      (OpenPartialHomeomorph.eqOn_extend_transHomeomorph_toHomeomorph_symm hD hv).trans
+        (by simp [L])⟩
 
 /-- **Analytic submersions from surjective derivatives.** Over a complete nontrivially normed field
 of characteristic zero, such as `ℚ_p`, an analytic map from a boundaryless analytic Banach manifold
@@ -297,23 +245,13 @@ theorem ContMDiffOn.isSubmersionAtOfComplement_of_surjective_mfderiv_of_omega
 
 /-- **Analytic submersions are open near the point.** Under the hypotheses of
 `ContMDiffOn.isSubmersionAt_of_surjective_mfderiv_of_omega`, `f` maps every open set contained in
-some open neighbourhood of `x` to an open set. -/
+some open neighbourhood of `x` to an open set, by
+`Manifold.IsSubmersionAt.exists_isOpen_forall_isOpen_image`. -/
 theorem ContMDiffOn.exists_isOpen_forall_isOpen_image_of_surjective_mfderiv_of_omega
     [CompleteSpace E] (hf : ContMDiffOn I J ω f U) (hU : IsOpen U) (hx : x ∈ U)
     (hs : Surjective (mfderiv I J f x)) :
-    ∃ V : Set M, IsOpen V ∧ x ∈ V ∧ ∀ s ⊆ V, IsOpen s → IsOpen (f '' s) := by
-  refine ⟨{y | IsSubmersionAt I J ω f y}, isOpen_isSubmersionAt,
-    hf.isSubmersionAt_of_surjective_mfderiv_of_omega hU hx hs, fun s hsV hs ↦ ?_⟩
-  rw [isOpen_iff_mem_nhds]
-  rintro _ ⟨y, hy, rfl⟩
-  -- A continuous local section through `y` carries a neighbourhood of `f y` into `s`.
-  obtain ⟨W, hW, hyW, σ, hσy, hσ, hfσ⟩ := (hsV hy).exists_contMDiffOn_section
-  have hσs : σ ⁻¹' s ∈ 𝓝 (f y) :=
-    (hσ.continuousOn.continuousAt (hW.mem_nhds hyW)).preimage_mem_nhds (by
-      rw [hσy]
-      exact hs.mem_nhds hy)
-  filter_upwards [hW.mem_nhds hyW, hσs] with z hzW hzs
-  exact ⟨σ z, hzs, hfσ z hzW⟩
+    ∃ V : Set M, IsOpen V ∧ x ∈ V ∧ ∀ s ⊆ V, IsOpen s → IsOpen (f '' s) :=
+  (hf.isSubmersionAt_of_surjective_mfderiv_of_omega hU hx hs).exists_isOpen_forall_isOpen_image
 
 /-- **Analytic immersions from injective derivatives.** Over a complete nontrivially normed field
 of characteristic zero, such as `ℚ_p`, an analytic map between boundaryless analytic manifolds,
@@ -342,7 +280,8 @@ theorem ContMDiffOn.isImmersionAt_of_injective_mfderiv_of_omega
     (φ.transHomeomorph I.toHomeomorph.symm) (ψ.transHomeomorph J.toHomeomorph.symm) hxφ
     (hmap hxφ) (φ.transHomeomorph_toHomeomorph_symm_mem_maximalAtlas hφ hφi)
     (ψ.transHomeomorph_toHomeomorph_symm_mem_maximalAtlas hψ hψi) (fun y hy ↦ hmap hy)
-    fun v hv ↦ (eqOn_extend_transHomeomorph_toHomeomorph_symm hD hv).trans (by
+    fun v hv ↦
+      (OpenPartialHomeomorph.eqOn_extend_transHomeomorph_toHomeomorph_symm hD hv).trans (by
       rw [comp_apply, ← ContinuousLinearEquiv.coe_coe,
         ContinuousLinearMap.coe_coprodSubtypeLEquivOfIsCompl]
       simp)).isImmersionAt
