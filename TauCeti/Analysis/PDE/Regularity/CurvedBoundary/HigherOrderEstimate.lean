@@ -400,13 +400,8 @@ private theorem exists_value_eq_value_restrictL_and_norm_le_of_mem [Nonempty ι]
   have hν : ν ≠ 0 := norm_ne_zero_iff.1 (by rw [hν1]; exact one_ne_zero)
   let H : Opens (EuclideanSpace ℝ ι) := ⟨{y | ⟪x, ν⟫_ℝ - ρ < ⟪y, ν⟫_ℝ},
     isOpen_lt continuous_const (continuous_id.inner continuous_const)⟩
-  have hBH : ball x ρ ⊆ (H : Set (EuclideanSpace ℝ ι)) := fun y hy => by
-    have h₁ := abs_real_inner_le_norm (y - x) ν
-    rw [hν1, mul_one, inner_sub_left, ← dist_eq_norm] at h₁
-    have h₂ := (abs_le.1 h₁).1
-    have h₃ := mem_ball.1 hy
-    simp only [H, Opens.coe_mk, mem_ofPred_eq]
-    linarith
+  have hBH : ball x ρ ⊆ (H : Set (EuclideanSpace ℝ ι)) :=
+    ball_subset_setOf_lt_inner (c := ⟪x, ν⟫_ℝ - ρ) hν (by rw [hν1, mul_one, sub_add_cancel])
   let U : Opens (EuclideanSpace ℝ ι) := ⟨ball x ρ, isOpen_ball⟩
   have hΩU : (Omega : Set (EuclideanSpace ℝ ι)) ∩ U = ball x ρ := inter_eq_right.2 hBΩ
   obtain ⟨C₁, hC₁, hflat⟩ := exists_value_eq_value_restrictL_and_norm_le_of_halfSpace (mu := mu)
