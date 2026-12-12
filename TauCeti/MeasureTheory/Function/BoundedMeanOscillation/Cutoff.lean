@@ -9,7 +9,6 @@ public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import Mathlib.Analysis.Convex.Integral
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.SpecialFunctions.Ramp
-import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Doubling
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
