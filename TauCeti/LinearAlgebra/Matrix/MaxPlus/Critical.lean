@@ -154,6 +154,37 @@ theorem reflTransGen_isCriticalArc_comm {i j : n} :
 
 end Defs
 
+section One
+
+variable [AddCommMonoid R] [Preorder R] [DecidableEq n]
+
+/-- The critical arcs of the max-plus identity are exactly its diagonal loops. -/
+@[simp]
+theorem isCriticalArc_mpOne_iff {i j : n} :
+    (mpOne : Matrix n n (WithBot R)).IsCriticalArc i j ↔ i = j := by
+  constructor
+  · intro h
+    by_contra hij
+    exact h.apply_ne_bot (mpOne_apply_of_ne hij)
+  · rintro rfl
+    refine isCriticalArc_iff.mpr ⟨0, fun _ ↦ i, ?_, 0, rfl, rfl⟩
+    rw [isCriticalCycle_iff, cycleWeight_fin_one, mpOne_apply_self]
+    refine ⟨by simp, fun k c ↦ ?_⟩
+    rw [zero_add, one_smul, smul_zero]
+    by_cases hc : (mpOne : Matrix n n (WithBot R)).cycleWeight c = ⊥
+    · exact hc.le.trans bot_le
+    have hd (t : Fin (k + 1)) : c t = c (t + 1) := by
+      by_contra h
+      exact (cycleWeight_ne_bot_iff _ _).mp hc t (mpOne_apply_of_ne h)
+    rw [cycleWeight_def, sum_eq_zero fun t _ ↦ by rw [← hd t, mpOne_apply_self]]
+
+/-- Every index of the max-plus identity is critical. -/
+@[simp]
+theorem isCriticalNode_mpOne (i : n) : (mpOne : Matrix n n (WithBot R)).IsCriticalNode i :=
+  isCriticalNode_iff.mpr ⟨i, isCriticalArc_mpOne_iff.mpr rfl⟩
+
+end One
+
 section Projector
 
 variable [AddCommMonoid R] [LinearOrder R] [Fintype n] [DecidableEq n]
@@ -276,6 +307,22 @@ theorem kleenePlus_apply_self_eq_zero_iff (h0 : IsGreatest A.cycleMeans 0) (i : 
     simp only [zero_add] at hrot
     exact hrot.trans (A.mpPow_le_kleenePlus hA (Nat.succ_pos k) _ _)
 
+/-- When all cycle means are nonpositive, an arc is critical if some return walk makes
+the total weight nonnegative. The return may have length zero. -/
+theorem isCriticalArc_of_apply_add_mpPow_nonneg (h0 : 0 ∈ upperBounds A.cycleMeans)
+    {i j : n} {l : ℕ} (h : 0 ≤ A i j + A.mpPow l j i) : A.IsCriticalArc i j := by
+  rw [mpPow_apply, WithBot.add_finset_sup,
+    Finset.le_sup_iff (by simp : (⊥ : WithBot R) < 0)] at h
+  obtain ⟨w, hw, hw'⟩ := h
+  obtain ⟨-, rfl, rfl⟩ := mem_filter.mp hw
+  refine isCriticalArc_iff.mpr ⟨l, w, ?_, Fin.last l, rfl, by rw [Fin.last_add_one]⟩
+  have hw0 : A.cycleWeight w = 0 := by
+    refine le_antisymm (by simpa using (A.mem_upperBounds_cycleMeans_iff 0).mp h0 l w) ?_
+    rwa [cycleWeight_eq_walkWeight, walkWeight_snoc, add_comm]
+  have hmax : IsGreatest A.cycleMeans 0 :=
+    ⟨(A.mem_cycleMeans_iff _).mpr ⟨l, w, by simpa using hw0⟩, h0⟩
+  exact (isCriticalCycle_iff_cycleWeight_eq_zero hmax w).mpr hw0
+
 /-! ### Potentials
 
 A function `x` with `A u v + x v ≤ x u` for all `u` and `v` is a potential: a column of the Kleene
@@ -292,7 +339,7 @@ private theorem apply_add_kleenePlus_eq_of_isCriticalArc (h0 : IsGreatest A.cycl
 
 /-- If the maximum cycle mean is `0`, the weight of a walk of critical arcs is the change of a
 column of the Kleene plus between its ends. -/
-private theorem walkWeight_add_kleenePlus_eq_of_isCriticalArc (h0 : IsGreatest A.cycleMeans 0)
+theorem walkWeight_add_kleenePlus_eq_of_isCriticalArc (h0 : IsGreatest A.cycleMeans 0)
     (r : n) {k : ℕ} (p : Fin (k + 1) → n)
     (hp : ∀ t : Fin k, A.IsCriticalArc (p t.castSucc) (p t.succ)) :
     A.walkWeight p + kleenePlus A (p (Fin.last k)) r = kleenePlus A (p 0) r :=
