@@ -30,6 +30,8 @@ finiteness condition on `H`.
 * `TauCeti.Comodule.dualTensorHom_dualCoact`: its characteristic linear-map equation.
 * `TauCeti.Comodule.dualCoact_eq_sum`: the dual coaction written in a basis.
 * `TauCeti.Comodule.dual`: the explicit, non-global dual comodule structure.
+* `TauCeti.Comodule.Hom.dualMap`: the transpose of a comodule morphism, as a morphism of the
+  dual comodules.
 
 ## References
 
@@ -80,6 +82,18 @@ theorem dualTensorHom_dualCoact_apply (φ : Module.Dual R M) (m : M) :
   rw [dualTensorHom_dualCoact]
   simp only [LinearMap.comp_apply, matrixCoefficientBilinear_apply_apply]
 
+/-- Pushing the coefficient leg of the dual coaction along a linear map `f` and contracting
+against a vector `m` gives `f (S(c(φ, m)))`. -/
+theorem dualTensorHom_lTensor_dualCoact_apply {N : Type*} [AddCommMonoid N] [Module R N]
+    (f : H →ₗ[R] N) (φ : Module.Dual R M) (m : M) :
+    dualTensorHom R M N
+        (f.lTensor (Module.Dual R M) (dualCoact (R := R) (H := H) (M := M) φ)) m =
+      f (HopfAlgebra.antipode R (matrixCoefficient (R := R) (C := H) φ m)) := by
+  have h := LinearMap.congr_fun (dualTensorHom_comp_lTensor (M := M) f)
+    (dualCoact (R := R) (H := H) (M := M) φ)
+  rw [LinearMap.comp_apply, LinearMap.comp_apply] at h
+  rw [h, LinearMap.compRight_apply, LinearMap.comp_apply, dualTensorHom_dualCoact_apply]
+
 /-- The dual coaction written in a basis: the coefficient of `b*ⱼ` is the antipode of the
 matrix coefficient `c(φ, b j)`. -/
 theorem dualCoact_eq_sum {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Module.Basis ι R M)
@@ -101,20 +115,7 @@ theorem dualCoact_counit : (Coalgebra.counit (R := R) (A := H)).lTensor (Module.
   apply (dualTensorHom_bijective (R := R) (M := M) (N := R)).1
   ext m
   simp only [LinearMap.comp_apply, LinearMap.flip_apply, TensorProduct.mk_apply]
-  have hcomp := LinearMap.congr_fun
-    (dualTensorHom_comp_lTensor (M := M)
-      (Coalgebra.counit (R := R) (A := H)))
-    (dualCoact (R := R) (H := H) (M := M) φ)
-  have hcomp' :
-      dualTensorHom R M R
-          ((Coalgebra.counit (R := R) (A := H)).lTensor (Module.Dual R M)
-            (dualCoact (R := R) (H := H) (M := M) φ)) =
-        (Coalgebra.counit (R := R) (A := H)).compRight R
-          (dualTensorHom R M H (dualCoact (R := R) (H := H) (M := M) φ)) := by
-    simpa only [LinearMap.comp_apply] using hcomp
-  rw [hcomp']
-  simp only [LinearMap.compRight_apply, LinearMap.comp_apply, dualTensorHom_apply]
-  rw [dualTensorHom_dualCoact_apply]
+  rw [dualTensorHom_lTensor_dualCoact_apply]
   simp
 
 /-- Contracting after coacting the dual leg can be expressed by coacting the vector leg,
@@ -174,25 +175,9 @@ theorem dualCoact_coassoc :
       dualTensorHom_assoc_dualCoact_rTensor
         (dualCoact (R := R) (H := H) (M := M) φ) m
     _ = _ := by
-      have hcomp := LinearMap.congr_fun
-        (dualTensorHom_comp_lTensor (M := M)
-          (Coalgebra.comul (R := R) (A := H)))
-        (dualCoact (R := R) (H := H) (M := M) φ)
-      have hcomp' :
-          dualTensorHom R M (H ⊗[R] H)
-              ((Coalgebra.comul (R := R) (A := H)).lTensor (Module.Dual R M)
-                (dualCoact (R := R) (H := H) (M := M) φ)) =
-            (Coalgebra.comul (R := R) (A := H)).compRight R
-              (dualTensorHom R M H (dualCoact (R := R) (H := H) (M := M) φ)) := by
-        simpa only [LinearMap.comp_apply] using hcomp
-      rw [hcomp']
-      simp only [LinearMap.compRight_apply, LinearMap.comp_apply]
-      rw [dualTensorHom_dualCoact]
-      simp only [LinearMap.comp_apply, matrixCoefficientBilinear_apply_apply]
-      rw [TauCeti.HopfAlgebra.antipode_comul_antidistrib_apply,
-        comul_matrixCoefficient]
-      rw [TensorProduct.map_comm]
-      rw [TensorProduct.map_map]
+      rw [dualTensorHom_lTensor_dualCoact_apply, dualTensorHom_dualCoact,
+        TauCeti.HopfAlgebra.antipode_comul_antidistrib_apply, comul_matrixCoefficient,
+        TensorProduct.map_comm, TensorProduct.map_map]
       rfl
 
 variable (R H M) in
@@ -213,6 +198,52 @@ attribute [local instance] dual
 theorem dual_coact :
     coact (R := R) (C := H) (M := Module.Dual R M) =
       dualCoact (R := R) (H := H) (M := M) := (rfl)
+
+section Hom
+
+variable {N : Type*} [AddCommMonoid N] [Module R N] [Comodule R H N]
+variable [Module.Finite R N] [Module.Projective R N]
+
+/-- The transpose of a morphism `f : M → N` of finite projective comodules, as a morphism
+`Nᵛ → Mᵛ` of the dual comodules. -/
+def Hom.dualMap (f : Hom R H M N) : Hom R H (Module.Dual R N) (Module.Dual R M) where
+  toLinearMap := f.toLinearMap.dualMap
+  map_coact := by
+    ext ψ
+    apply (dualTensorHom_bijective (R := R) (M := M) (N := H)).1
+    ext m
+    have h := LinearMap.congr_fun
+      (LinearMap.congr_fun (dualTensorHom_comp_rTensor_dualMap (P := H) f.toLinearMap)
+        (dualCoact (R := R) (H := H) (M := N) ψ)) m
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.lcomp_apply,
+      dualTensorHom_dualCoact_apply, LinearMap.rTensor_def] at h
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, dual_coact, dual_coact, h,
+      dualTensorHom_dualCoact_apply, Hom.coe_toLinearMap, matrixCoefficient_map]
+    rfl
+
+/-- The linear map underlying the transpose of a comodule morphism is the transpose of its
+underlying linear map. -/
+@[simp]
+theorem Hom.dualMap_toLinearMap (f : Hom R H M N) :
+    f.dualMap.toLinearMap = f.toLinearMap.dualMap := (rfl)
+
+/-- The transpose of a comodule morphism precomposes functionals with it. -/
+@[simp]
+theorem Hom.dualMap_apply (f : Hom R H M N) (ψ : Module.Dual R N) :
+    f.dualMap ψ = ψ ∘ₗ f.toLinearMap := (rfl)
+
+variable (R H M) in
+/-- The transpose of the identity morphism is the identity morphism of the dual comodule. -/
+theorem Hom.dualMap_id : (Hom.id R H M).dualMap = Hom.id R H (Module.Dual R M) :=
+  Hom.ext fun _ ↦ rfl
+
+/-- Transposition reverses composition of comodule morphisms. -/
+theorem Hom.dualMap_comp {P : Type*} [AddCommMonoid P] [Module R P] [Comodule R H P]
+    [Module.Finite R P] [Module.Projective R P] (g : Hom R H N P) (f : Hom R H M N) :
+    (g.comp f).dualMap = f.dualMap.comp g.dualMap :=
+  Hom.ext fun _ ↦ rfl
+
+end Hom
 
 end
 
