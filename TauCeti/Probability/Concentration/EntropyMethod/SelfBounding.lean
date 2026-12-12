@@ -11,6 +11,8 @@ public import TauCeti.Probability.Moments.Basic
 import Mathlib.Probability.Moments.MGFAnalytic
 import TauCeti.Analysis.ODE.ScalarComparison
 import TauCeti.Probability.Concentration.EntropyMethod.Herbst
+import TauCeti.Probability.Moments.IntegrableExpMul
+import TauCeti.Probability.Moments.PoissonChernoff
 
 /-!
 # Self-bounding functions
@@ -136,20 +138,17 @@ theorem integrable_exp_mul (h : IsSelfBounding f g) (hf : AEMeasurable f (Measur
     (t : ℝ) : Integrable (fun x ↦ exp (t * f x)) (Measure.pi P) := by
   rcases isEmpty_or_nonempty (∀ i, α i) with hα | ⟨⟨x₀⟩⟩
   · exact .of_isEmpty
-  refine Integrable.of_bound (continuous_exp.comp_aestronglyMeasurable
-    (hf.aestronglyMeasurable.const_mul t)) (exp (|t| * (f x₀ + Fintype.card ι)))
-    (ae_of_all _ fun x ↦ ?_)
-  rw [norm_eq_abs, abs_of_pos (exp_pos _), exp_le_exp]
-  calc t * f x ≤ |t| * |f x| := by rw [← abs_mul]; exact le_abs_self _
-    _ ≤ |t| * (f x₀ + Fintype.card ι) := by
-      rw [abs_of_nonneg (h.nonneg x)]
-      exact mul_le_mul_of_nonneg_left (h.le_add_card x x₀) (abs_nonneg t)
+  exact integrable_exp_mul_of_mem_Icc hf
+    (ae_of_all _ fun x ↦ ⟨h.nonneg x, h.le_add_card x x₀⟩)
 
 /-- Under a product of finite measures, `exp (t f)` is integrable for every real `t` when `f` is
 self-bounding and almost everywhere measurable. -/
 theorem integrableExpSet_eq_univ (h : IsSelfBounding f g) (hf : AEMeasurable f (Measure.pi P)) :
-    integrableExpSet f (Measure.pi P) = univ :=
-  eq_univ_of_forall fun s ↦ h.integrable_exp_mul hf s
+    integrableExpSet f (Measure.pi P) = univ := by
+  rcases isEmpty_or_nonempty (∀ i, α i) with hα | ⟨⟨x₀⟩⟩
+  · exact eq_univ_of_forall fun _ ↦ Integrable.of_isEmpty
+  exact integrableExpSet_eq_univ_of_mem_Icc hf
+    (ae_of_all _ fun x ↦ ⟨h.nonneg x, h.le_add_card x x₀⟩)
 
 /-- Every real number is in the interior of the set where `exp (t f)` is integrable, for an
 almost everywhere measurable self-bounding function `f` under a product of finite measures. -/
@@ -265,40 +264,6 @@ theorem mgf_le (h : IsSelfBounding f g) (hf : AEMeasurable f (Measure.pi P))
   have := h.cgf_le hf hg t
   nlinarith
 
-/-- **Chernoff's bound for the upper tail.** With `m = E f`, for `t` real and `s ≥ 0`,
-`P(f ≥ m + t) ≤ exp (-s t + (exp s - s - 1) m)`. -/
-theorem measureReal_ge_le_exp (h : IsSelfBounding f g) (hf : AEMeasurable f (Measure.pi P))
-    (hg : ∀ i, Measurable (g i)) (t : ℝ) {s : ℝ} (hs : 0 ≤ s) :
-    (Measure.pi P).real {x | ∫ y, f y ∂(Measure.pi P) + t ≤ f x} ≤
-      exp (-s * t + (exp s - s - 1) * ∫ y, f y ∂(Measure.pi P)) := by
-  set m := ∫ y, f y ∂(Measure.pi P)
-  have hset : {x | m + t ≤ f x} = {x | t ≤ f x - m} := by
-    ext x
-    simp only [mem_ofPred_eq]
-    constructor <;> intro hx <;> linarith
-  rw [hset]
-  refine (measure_ge_le_exp_mul_mgf t hs
-    (integrable_exp_mul_sub_const_iff.2 (h.integrable_exp_mul hf s))).trans ?_
-  refine (mul_le_mul_of_nonneg_left (h.mgf_le hf hg s).2 (exp_pos _).le).trans_eq ?_
-  rw [← exp_add]
-
-/-- **Chernoff's bound for the lower tail.** With `m = E f`, for `t` real and `s ≤ 0`,
-`P(f ≤ m - t) ≤ exp (s t + (exp s - s - 1) m)`. -/
-theorem measureReal_le_le_exp (h : IsSelfBounding f g) (hf : AEMeasurable f (Measure.pi P))
-    (hg : ∀ i, Measurable (g i)) (t : ℝ) {s : ℝ} (hs : s ≤ 0) :
-    (Measure.pi P).real {x | f x ≤ ∫ y, f y ∂(Measure.pi P) - t} ≤
-      exp (s * t + (exp s - s - 1) * ∫ y, f y ∂(Measure.pi P)) := by
-  set m := ∫ y, f y ∂(Measure.pi P)
-  have hset : {x | f x ≤ m - t} = {x | f x - m ≤ -t} := by
-    ext x
-    simp only [mem_ofPred_eq]
-    constructor <;> intro hx <;> linarith
-  rw [hset]
-  refine (measure_le_le_exp_mul_mgf (-t) hs
-    (integrable_exp_mul_sub_const_iff.2 (h.integrable_exp_mul hf s))).trans ?_
-  refine (mul_le_mul_of_nonneg_left (h.mgf_le hf hg s).2 (exp_pos _).le).trans_eq ?_
-  rw [← exp_add, neg_mul_neg]
-
 /-- **The upper tail of a self-bounding function.** With `m = E f` and Bennett's function `h`,
 `P(f ≥ m + t) ≤ exp (-m h(t / m))` for `t ≥ 0`. For `m = 0` the bound is `1`. -/
 theorem measureReal_ge_le (h : IsSelfBounding f g) (hf : AEMeasurable f (Measure.pi P))
@@ -310,15 +275,11 @@ theorem measureReal_ge_le (h : IsSelfBounding f g) (hf : AEMeasurable f (Measure
   rcases hm.eq_or_lt with hm0 | hm0
   · rw [← hm0, zero_mul, neg_zero, exp_zero]
     exact measureReal_le_one
-  -- Chernoff's bound at `s = log (1 + t / m) ≥ 0`.
-  have hu : 0 < 1 + t / m := by positivity
-  have key : (Measure.pi P).real {x | m + t ≤ f x} ≤
-      exp (-log (1 + t / m) * t + (exp (log (1 + t / m)) - log (1 + t / m) - 1) * m) :=
-    h.measureReal_ge_le_exp hf hg t (log_nonneg (by linarith [div_nonneg ht hm0.le]))
-  refine key.trans_eq ?_
-  rw [bennettH_def, exp_log hu]
-  congr 1
-  linear_combination log (1 + t / m) * div_mul_cancel₀ t hm0.ne'
+  have key := Probability.measureReal_ge_le_rpow_mul_exp_of_mgf_le hm
+    (le_add_of_nonneg_right ht) (fun s _ ↦ h.integrable_exp_mul hf s) (fun s _ ↦ by
+      rw [← exp_cgf (h.integrable_exp_mul hf s)]
+      exact exp_le_exp.2 (h.cgf_le hf hg s))
+  rwa [rpow_mul_exp_eq_exp_neg_mul_bennettH hm0 (by positivity), add_sub_cancel_left] at key
 
 /-- **The lower tail of a self-bounding function.** With `m = E f` and Bennett's function `h`,
 `P(f ≤ m - t) ≤ exp (-m h(-t / m))` for `t ≥ 0`. For `t > m` the event is null, since `f ≥ 0`. -/
@@ -327,35 +288,17 @@ theorem measureReal_le_le (h : IsSelfBounding f g) (hf : AEMeasurable f (Measure
     (Measure.pi P).real {x | f x ≤ ∫ y, f y ∂(Measure.pi P) - t} ≤
       exp (-((∫ y, f y ∂(Measure.pi P)) * bennettH (-(t / ∫ y, f y ∂(Measure.pi P))))) := by
   set m := ∫ y, f y ∂(Measure.pi P)
-  have hchernoff (s : ℝ) (hs : s ≤ 0) :
-      (Measure.pi P).real {x | f x ≤ m - t} ≤ exp (s * t + (exp s - s - 1) * m) :=
-    h.measureReal_le_le_exp hf hg t hs
-  rcases lt_trichotomy t m with htm | heq | htm
-  · -- `t < m`: take `s = log (1 - t / m)`.
-    have hm0 : 0 < m := ht.trans_lt htm
-    have hu : 0 < 1 + -(t / m) := by rw [← sub_eq_add_neg, sub_pos, div_lt_one hm0]; exact htm
-    refine (hchernoff (log (1 + -(t / m)))
-      (log_nonpos hu.le (by linarith [div_nonneg ht hm0.le]))).trans_eq ?_
-    rw [bennettH_def, exp_log hu]
-    congr 1
-    field_simp
-    ring
-  · -- `t = m`: let `s → -∞` in `exp (s m + (exp s - s - 1) m) = exp (m (exp s - 1))`.
-    rw [← heq] at hchernoff ⊢
-    rcases ht.eq_or_lt with h0 | h0
-    · rw [← h0, zero_div, neg_zero, bennettH_zero, mul_zero, neg_zero, exp_zero]
+  have hm : 0 ≤ m := integral_nonneg h.nonneg
+  by_cases htm : t ≤ m
+  · rcases hm.eq_or_lt with hm0 | hm0
+    · rw [← hm0, zero_mul, neg_zero, exp_zero]
       exact measureReal_le_one
-    rw [div_self h0.ne', bennettH_neg_one, mul_one]
-    have hlim : Tendsto (fun s ↦ exp (s * t + (exp s - s - 1) * t)) atBot (𝓝 (exp (-t))) := by
-      have hfun : (fun s ↦ exp (s * t + (exp s - s - 1) * t)) =
-          fun s ↦ exp (t * (exp s - 1)) := by
-        ext s
-        congr 1
-        ring
-      rw [hfun]
-      refine (continuous_exp.tendsto _).comp ?_
-      simpa using (tendsto_exp_atBot.sub_const 1).const_mul t
-    exact ge_of_tendsto hlim ((eventually_le_atBot 0).mono hchernoff)
+    have key := Probability.measureReal_le_le_rpow_mul_exp_of_mgf_le (sub_nonneg.2 htm)
+      (sub_le_self m ht) (fun s _ ↦ h.integrable_exp_mul hf s) (fun s _ ↦ by
+        rw [← exp_cgf (h.integrable_exp_mul hf s)]
+        exact exp_le_exp.2 (h.cgf_le hf hg s))
+    rwa [rpow_mul_exp_eq_exp_neg_mul_bennettH hm0 (sub_nonneg.2 htm), sub_sub_cancel_left,
+      neg_div] at key
   · -- `t > m`: the event is null, since `f ≥ 0`.
     have hnull : {x | f x ≤ m - t} = ∅ :=
       eq_empty_of_forall_notMem fun x (hx : f x ≤ m - t) ↦ by linarith [h.nonneg x]
