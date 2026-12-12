@@ -103,9 +103,8 @@ theorem abs_eval_derivative_sub_mul_eval_trunc_rescale_exp_le
       (trunc (n + 1) (rescale z (exp A))).derivative.eval t -
         z * (trunc (n + 1) (rescale z (exp A))).eval t =
       -z * ((trunc (n + 1) (rescale z (exp A))).eval t - (trunc n (rescale z (exp A))).eval t) := by
-    rw [eval_derivative_sub_mul_eval_trunc_rescale_exp, trunc_succ]
-    simp only [Polynomial.eval_add, add_sub_cancel_left, Polynomial.eval_monomial, coeff_rescale,
-      coeff_exp, pow_succ]
+    rw [← trunc_derivative, derivative_rescale_exp, trunc_C_mul, Polynomial.eval_mul,
+      Polynomial.eval_C]
     ring
   rw [hres, abs_mul, abs_neg, pow_succ, mul_comm (|z| ^ n)]
   exact mul_le_mul_of_nonneg_left

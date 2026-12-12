@@ -33,20 +33,6 @@ open Set MeasureTheory
 
 namespace TauCeti
 
-/-- The squared interval integral of a product is at most the product of the integrals
-of the squares, for functions square-integrable with respect to `μ` restricted to
-`Set.uIoc a b`, the interval `(min a b, max a b]`. -/
-theorem sq_intervalIntegral_mul_le {μ : Measure ℝ} {a b : ℝ}
-    {f g : ℝ → ℝ} (hf : MemLp f 2 (μ.restrict (uIoc a b)))
-    (hg : MemLp g 2 (μ.restrict (uIoc a b))) :
-    (∫ t in a..b, f t * g t ∂μ) ^ 2 ≤
-      (∫ t in a..b, f t ^ 2 ∂μ) * ∫ t in a..b, g t ^ 2 ∂μ := by
-  have h := sq_integral_mul_le_integral_sq_mul_integral_sq hf hg
-  rcases le_total a b with hab | hba
-  · simpa only [uIoc_of_le hab, intervalIntegral.integral_of_le hab] using h
-  · simpa only [uIoc_of_ge hba, intervalIntegral.integral_of_ge hba, neg_sq, neg_mul_neg]
-      using h
-
 /-- **The Cauchy–Schwarz inequality on an interval.** For a function `g` on `[a, b]` with `g²`
 integrable, `∫ₐᵇ g ≤ √(b - a) √(∫ₐᵇ g²)`. -/
 theorem integral_le_sqrt_mul_sqrt_integral_sq {g : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)

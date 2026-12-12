@@ -9,7 +9,7 @@ public import TauCeti.NumericalAnalysis.Parabolic.DiscontinuousTimeStep
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.CauchySchwarz
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.RingTheory.Polynomial.DegreeLT
 import TauCeti.RingTheory.PowerSeries.Exp.Trunc
 
@@ -45,13 +45,9 @@ namespace TauCeti
 its squared integral norm by the square of that bound. -/
 private theorem integral_sq_le_of_abs_le_on_unitInterval {f : ℝ → ℝ} {C : ℝ}
     (h : ∀ t ∈ Ioc (0 : ℝ) 1, |f t| ≤ C) : (∫ t in (0 : ℝ)..1, f t ^ 2) ≤ C ^ 2 := by
-  have hnorm := intervalIntegral.norm_integral_le_of_norm_le_const
-    (f := fun t ↦ f t ^ 2) (a := 0) (b := 1) (C := C ^ 2) fun t ht ↦ by
-      rw [uIoc_of_le zero_le_one] at ht
-      rw [Real.norm_eq_abs, abs_pow]
-      exact pow_le_pow_left₀ (abs_nonneg _) (h t ht) 2
-  simpa [Real.norm_of_nonneg (intervalIntegral.integral_nonneg zero_le_one
-    (f := fun t ↦ f t ^ 2) fun t _ ↦ sq_nonneg (f t))] using hnorm
+  simpa [intervalIntegral.integral_of_le zero_le_one] using
+    integral_norm_sq_le_of_ae_bound (μ := volume.restrict (Ioc (0 : ℝ) 1)) (f := f)
+      (ae_restrict_of_forall_mem measurableSet_Ioc h)
 
 /-- For 0 ≤ z ≤ 1 and degree bound m + 1 with m > 0, the adjoint polynomial representing
 right endpoint evaluation has squared left endpoint value at most 1 - z / 2. -/
@@ -65,11 +61,10 @@ theorem sq_eval_zero_le_of_forall_dgHeatForm_eq_eval_one {m : ℕ} (hm : 0 < m)
   have hone := hQ Xq
   simp only [Xq, dgHeatForm_apply, derivative_X, eval_one, eval_X, zero_mul, add_zero] at hone
   have hc : Continuous (fun t : ℝ ↦ 1 + z * t) := by fun_prop
-  have hCS := sq_intervalIntegral_mul_le (μ := volume) (a := 0) (b := 1)
-    (f := fun t ↦ 1 + z * t) (g := (Q : ℝ[X]).eval)
-    (by simpa only [uIoc_of_le zero_le_one] using hc.memLp_restrict_Ioc (p := 2))
-    (by simpa only [uIoc_of_le zero_le_one] using
-      (Q : ℝ[X]).continuous.memLp_restrict_Ioc (p := 2))
+  have hCS := sq_integral_mul_le_integral_sq_mul_integral_sq
+    (hc.memLp_restrict_Ioc (μ := volume) (a := 0) (b := 1) (p := 2))
+    ((Q : ℝ[X]).continuous.memLp_restrict_Ioc (p := 2))
+  simp only [← intervalIntegral.integral_of_le zero_le_one] at hCS
   rw [hone, one_pow] at hCS
   have hfour : (∫ t in (0 : ℝ)..1, (1 + z * t) ^ 2) ≤ 4 := by
     calc
@@ -165,9 +160,8 @@ theorem sq_integral_mul_eval_le_of_forall_dgHeatForm_eq_eval_one {m : ℕ}
       intervalIntegral.integral_sub ((hInt Q).const_mul _) (hInt L)]
     simp only [intervalIntegral.integral_const_mul, horth L hL, sub_zero]
   have hp : 1 ≤ T.eval 1 := one_le_eval_trunc_rescale_exp (by simpa using hz.le) m
-  have hCS := sq_intervalIntegral_mul_le (μ := volume) (a := 0) (b := 1) (f := d) (g := e)
-    (by simpa only [uIoc_of_le zero_le_one] using hd)
-    (by simpa only [uIoc_of_le zero_le_one] using he.memLp_restrict_Ioc (p := 2))
+  have hCS := sq_integral_mul_le_integral_sq_mul_integral_sq hd (he.memLp_restrict_Ioc (p := 2))
+  simp only [← intervalIntegral.integral_of_le zero_le_one] at hCS
   calc
     _ ≤ (T.eval 1 * ∫ t in (0 : ℝ)..1, d t * (Q : ℝ[X]).eval t) ^ 2 := by
       rw [mul_pow]

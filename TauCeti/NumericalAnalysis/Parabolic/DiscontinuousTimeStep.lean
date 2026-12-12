@@ -11,7 +11,7 @@ import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.CauchySchwarz
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
@@ -130,33 +130,6 @@ theorem dgHeatForm_apply (z : ℝ) (U p : ℝ[X]) :
         U.eval 0 * p.eval 0 :=
   (rfl)
 
-/-- Integrating the derivative in the upwind dG form by parts moves it onto the test
-polynomial and replaces the left endpoint term by the right endpoint term. -/
-theorem dgHeatForm_eq_eval_one_mul_eval_one_sub_integral (z : ℝ) (U p : ℝ[X]) :
-    dgHeatForm z U p = U.eval 1 * p.eval 1 -
-      ∫ t in (0 : ℝ)..1, U.eval t * (p.derivative.eval t - z * p.eval t) := by
-  have hparts := intervalIntegral.integral_deriv_mul_eq_sub_of_hasDerivAt
-    (a := (0 : ℝ)) (b := 1) U.continuous.continuousOn p.continuous.continuousOn
-    (fun t _ ↦ U.hasDerivAt t) (fun t _ ↦ p.hasDerivAt t)
-    (U.derivative.continuous.intervalIntegrable _ _)
-    (p.derivative.continuous.intervalIntegrable _ _)
-  have hadd (f g : ℝ → ℝ) (hf : Continuous f) (hg : Continuous g) :=
-    intervalIntegral.integral_add (a := (0 : ℝ)) (b := 1) (μ := MeasureTheory.volume)
-      (hf.intervalIntegrable _ _) (hg.intervalIntegrable _ _)
-  rw [hadd _ _ (by fun_prop) (by fun_prop)] at hparts
-  have hleft := hadd (fun t ↦ U.derivative.eval t * p.eval t)
-    (fun t ↦ z * (U.eval t * p.eval t)) (by fun_prop) (by fun_prop)
-  have hright := intervalIntegral.integral_sub (μ := MeasureTheory.volume) (a := (0 : ℝ)) (b := 1)
-    (f := fun t ↦ U.eval t * p.derivative.eval t) (g := fun t ↦ U.eval t * (z * p.eval t))
-    (Continuous.intervalIntegrable (by fun_prop) _ _)
-    (Continuous.intervalIntegrable (by fun_prop) _ _)
-  rw [dgHeatForm_apply, intervalIntegral.integral_congr (g := fun t ↦
-    U.derivative.eval t * p.eval t + z * (U.eval t * p.eval t)) (fun t _ ↦ by ring), hleft]
-  rw [intervalIntegral.integral_congr (g := fun t ↦
-    U.eval t * p.derivative.eval t - U.eval t * (z * p.eval t)) (fun t _ ↦ mul_sub _ _ _), hright]
-  simp only [mul_left_comm (U.eval _) z]
-  linarith only [hparts]
-
 /-- `U` is a dG step exactly when it has degree less than `q` and `B(U, p) = p(0)` for every
 `p` of degree less than `q`. -/
 theorem isDGHeatStep_iff_dgHeatForm {q : ℕ} {z : ℝ} {U : ℝ[X]} :
@@ -179,6 +152,23 @@ theorem dgHeatForm_eq_add_sub_mul_integral (z s : ℝ) (U p : ℝ[X]) :
     intervalIntegral.integral_const_mul]
   ring
 
+/-- Integrating the derivative in the upwind dG form by parts moves it onto the test
+polynomial and replaces the left endpoint term by the right endpoint term. -/
+theorem dgHeatForm_eq_eval_one_mul_eval_one_sub_integral (z : ℝ) (U p : ℝ[X]) :
+    dgHeatForm z U p = U.eval 1 * p.eval 1 -
+      ∫ t in (0 : ℝ)..1, U.eval t * (p.derivative.eval t - z * p.eval t) := by
+  have hparts := intervalIntegral.integral_mul_deriv_eq_deriv_mul_of_hasDerivAt
+    (a := (0 : ℝ)) (b := 1) p.continuous.continuousOn U.continuous.continuousOn
+    (fun t _ ↦ p.hasDerivAt t) (fun t _ ↦ U.hasDerivAt t)
+    (p.derivative.continuous.intervalIntegrable _ _)
+    (U.derivative.continuous.intervalIntegrable _ _)
+  rw [dgHeatForm_eq_add_sub_mul_integral z 0, dgHeatForm_apply]
+  simp only [zero_mul, add_zero, sub_zero, mul_sub, mul_left_comm (U.eval _) z]
+  rw [intervalIntegral.integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _)
+      (Continuous.intervalIntegrable (by fun_prop) _ _), intervalIntegral.integral_const_mul]
+  simp only [mul_comm (p.eval _), mul_comm (p.derivative.eval _)] at hparts
+  linarith only [hparts]
+
 /-- **Energy identity** of the dG form: `B(W, W) = (W(1)² + W(0)²) / 2 + z ∫₀¹ W²`
 (Thomée (12.5), p. 205). -/
 theorem dgHeatForm_self (z : ℝ) (W : ℝ[X]) :
@@ -200,13 +190,12 @@ theorem sq_eval_one_le_of_dgHeatForm_self_eq {z x : ℝ} (hz : 0 ≤ z) (W : ℝ
     (hW : dgHeatForm z W W = x * W.eval 0 + z * ∫ t in (0 : ℝ)..1, d t * W.eval t) :
     W.eval 1 ^ 2 ≤ x ^ 2 + z * ∫ t in (0 : ℝ)..1, d t ^ 2 := by
   have hWlp := W.continuous.memLp_restrict_Ioc (μ := volume) (a := 0) (b := 1) (p := 2)
-  have hYoung := MeasureTheory.integral_mono ((hd.integrable_mul hWlp).const_mul 2)
-    (hd.integrable_sq.add hWlp.integrable_sq) (fun t ↦ by
-      simpa only [Pi.mul_apply, Pi.add_apply, mul_assoc] using two_mul_le_add_sq (d t) (W.eval t))
-  simp only [Pi.add_apply] at hYoung
-  rw [MeasureTheory.integral_const_mul, MeasureTheory.integral_add hd.integrable_sq
-    hWlp.integrable_sq] at hYoung
-  simp only [Pi.mul_apply, ← intervalIntegral.integral_of_le zero_le_one] at hYoung
+  have hYoung := integral_mul_inner_le (ν := volume.restrict (Ioc (0 : ℝ) 1))
+    (w := fun _ ↦ (1 : ℝ)) (G := W.eval) (η := d) (fun _ ↦ zero_le_one)
+    (by simpa [Real.norm_eq_abs] using hd.integrable_sq)
+    (by simpa [Real.norm_eq_abs] using hWlp.integrable_sq) one_pos
+  simp only [one_mul, Real.norm_eq_abs, sq_abs, RCLike.inner_apply, conj_trivial,
+    ← intervalIntegral.integral_of_le zero_le_one] at hYoung
   rw [dgHeatForm_self] at hW
   have hmass := intervalIntegral.integral_nonneg (μ := volume) zero_le_one
     (f := fun t ↦ W.eval t ^ 2) (fun _ _ ↦ sq_nonneg _)
@@ -377,19 +366,19 @@ theorem integral_sq_scaled_adjoint_sub_le {q : ℕ} {z : ℝ} (hz : 0 < z) (Q : 
     field_simp
     exact mul_comm _ _
   have hR : Continuous R := by dsimp only [R]; fun_prop
-  have hCS := sq_intervalIntegral_mul_le (μ := volume) (a := 0) (b := 1) (f := E.eval) (g := R)
-    (by simpa only [uIoc_of_le zero_le_one] using E.continuous.memLp_restrict_Ioc (p := 2))
-    (by simpa only [uIoc_of_le zero_le_one] using hR.memLp_restrict_Ioc (p := 2))
   rw [dgHeatForm_self] at hB
-  set I := (∫ t in (0 : ℝ)..1, E.eval t ^ 2)
-  have hlin : I ≤ ∫ t in (0 : ℝ)..1, E.eval t * R t := by
+  have hlin : ∫ t in (0 : ℝ)..1, E.eval t ^ 2 ≤ ∫ t in (0 : ℝ)..1, E.eval t * R t := by
     apply le_of_mul_le_mul_left _ hz
     linarith only [hB, sq_nonneg (E.eval 0), sq_nonneg (E.eval 1)]
-  by_cases hI : 0 < I
-  · apply le_of_mul_le_mul_left _ hI
-    exact (pow_two I).symm.le.trans ((pow_le_pow_left₀ hI.le hlin 2).trans hCS)
-  · exact (le_of_not_gt hI).trans
-      (intervalIntegral.integral_nonneg zero_le_one fun _ _ ↦ sq_nonneg _)
+  have h := integral_mul_norm_sq_le_of_mul_le_integral_mul_inner
+    (ν := volume.restrict (Ioc (0 : ℝ) 1)) (w := fun _ ↦ (1 : ℝ)) (G := R) (η := E.eval)
+    (fun _ ↦ zero_le_one)
+    (by simpa [Real.norm_eq_abs] using (E.continuous.memLp_restrict_Ioc (p := 2)).integrable_sq)
+    (by simpa [Real.norm_eq_abs] using (hR.memLp_restrict_Ioc (p := 2)).integrable_sq) one_pos
+    (by simpa only [one_mul, Real.norm_eq_abs, sq_abs, RCLike.inner_apply, conj_trivial,
+      ← intervalIntegral.integral_of_le zero_le_one] using hlin)
+  simpa only [one_mul, one_pow, div_one, Real.norm_eq_abs, sq_abs,
+    ← intervalIntegral.integral_of_le zero_le_one] using h
 
 /-- **Unique solvability of the dG step**: for `q ≥ 1` and `z ≥ 0` there is exactly one
 polynomial `U` of degree less than `q` with `∫₀¹ (U' + z U) p + (U(0) - 1) p(0) = 0` for every
