@@ -52,10 +52,12 @@ section BorelDFinite
 private theorem isDFinite_mk_of_ePowerSeries {k K : Type*} [Field k] [Field K] [CharZero K]
     [Algebra k K] {a : ℕ → K} (he : PowerSeries.IsDFinite k (ePowerSeries a)) :
     PowerSeries.IsDFinite k (PowerSeries.mk a) := by
-  obtain ⟨r, q, hq, h⟩ := PowerSeries.isDFinite_iff_pRecursive.mp he
-  refine PowerSeries.isDFinite_iff_pRecursive.mpr
+  obtain ⟨r, q, hq, h⟩ := PowerSeries.isDFinite_iff_isPRecursive.mp he
+  refine PowerSeries.isDFinite_iff_isPRecursive.mpr
     ⟨r, fun i ↦ q i * Polynomial.taylor ((i + 1 : ℕ) : k) (ascPochhammer k (r - i)),
       by simpa [ascPochhammer_zero, Polynomial.taylor_one] using hq, fun n ↦ ?_⟩
+  -- unfolding `IsPRecursive` leaves the coefficient sequences as unreduced lambdas
+  beta_reduce at h ⊢
   have hn := congrArg (((n + r).factorial : K) * ·) (h n)
   rw [mul_zero, Finset.mul_sum] at hn
   rw [← hn]
@@ -91,12 +93,14 @@ private theorem isDFinite_mk_of_ePowerSeries {k K : Type*} [Field k] [Field K] [
 private theorem isDFinite_ePowerSeries_of_mk {k K : Type*} [Field k] [Field K] [CharZero K]
     [Algebra k K] {a : ℕ → K} (hg : PowerSeries.IsDFinite k (PowerSeries.mk a)) :
     PowerSeries.IsDFinite k (ePowerSeries a) := by
-  obtain ⟨r, q, hq, h⟩ := PowerSeries.isDFinite_iff_pRecursive.mp hg
-  refine PowerSeries.isDFinite_iff_pRecursive.mpr
+  obtain ⟨r, q, hq, h⟩ := PowerSeries.isDFinite_iff_isPRecursive.mp hg
+  refine PowerSeries.isDFinite_iff_isPRecursive.mpr
     ⟨r, fun i ↦ q i * Polynomial.taylor 1 (ascPochhammer k i),
       mul_ne_zero hq ((Polynomial.taylor_eq_zero 1 _).not.mpr
         (monic_ascPochhammer (S := k) r).ne_zero),
       fun n ↦ ?_⟩
+  -- unfolding `IsPRecursive` leaves the coefficient sequences as unreduced lambdas
+  beta_reduce at h ⊢
   have hn0 : (n.factorial : K) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
   refine mul_left_cancel₀ hn0 ?_
   rw [mul_zero, Finset.mul_sum, ← h n]
