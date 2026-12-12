@@ -40,7 +40,7 @@ local notation "E" => P.hostField (22 * D.e)
 
 open finiteAdelicUnitaryGroup FiniteAdeleRing
 
-private theorem exists_integralScalar_pow_mem_sourceLevel_iff
+private theorem exists_integralScalar_pow_mem_rowUnitaryLevel_iff_dvd
     {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι)
     {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ D.levelPrimePlaces) :
     ∃ z : unitary (integralAdeles (𝓞 E) E),
@@ -53,24 +53,13 @@ private theorem exists_integralScalar_pow_mem_sourceLevel_iff
   have hNc : (D.N : 𝓞 E) ∈ w.conjPlace.asIdeal := by
     rw [w.mem_asIdeal_conjPlace_iff, map_natCast]
     exact D.natCast_levelPrime_mem_of_πN_mem (D.mem_levelPrimePlaces_iff.mp hw)
-  have haux {v : HeightOneSpectrum (𝓞 E)} (hN : (D.N : 𝓞 E) ∈ v.asIdeal) :
-      v ∉ D.auxiliaryPrimePlaces := by
-    intro hv
-    have htop := ((isCoprime_span_singleton_iff _ _).mpr
-      D.isCoprime_levelPrime_auxiliaryLevelFactor).sup_eq
-    have hle : span {(D.N : 𝓞 E)} ⊔ span {D.auxiliaryLevelFactor} ≤ v.asIdeal :=
-      sup_le ((span_singleton_le_iff_mem (I := v.asIdeal)).mpr hN)
-        ((span_singleton_le_iff_mem (I := v.asIdeal)).mpr (D.mem_auxiliaryPrimePlaces_iff.mp hv))
-    exact v.isPrime.ne_top (top_le_iff.mp (htop ▸ hle))
-  have hcw : w.conjPlace ∉ D.levelPrimePlaces :=
-    fun hc ↦ HeightOneSpectrum.intValuation_eq_one_iff.mp
-      (D.intValuation_πN_eq_and_intValuation_conjPlace_πN_eq_one_of_mem hw).2
-      (D.mem_levelPrimePlaces_iff.mp hc)
+  have hcw := D.conjPlace_notMem_levelPrimePlaces hw
   let S := D.auxiliaryPrimePlaces ∪ D.levelPrimePlaces.erase w
   have hwS : w ∉ S := by
-    simp [S, haux (D.natCast_levelPrime_mem_of_πN_mem (D.mem_levelPrimePlaces_iff.mp hw))]
+    simp [S, D.notMem_auxiliaryPrimePlaces_of_levelPrime_mem
+      (D.natCast_levelPrime_mem_of_πN_mem (D.mem_levelPrimePlaces_iff.mp hw))]
   have hcS : w.conjPlace ∉ S := by
-    simp [S, haux hNc, hcw]
+    simp [S, D.notMem_auxiliaryPrimePlaces_of_levelPrime_mem hNc, hcw]
   obtain ⟨z, hz, hsupp, hpow⟩ := w.exists_integralScalar_pow_mem_principalUnitaryLevel_iff_dvd
     (ι := ι) (fun h ↦ hcw (h.symm ▸ hw)) S hwS hcS
   have hall := (integralScalar_mem_principalUnitaryLevel_prod_iff z S).mp hz
@@ -98,7 +87,7 @@ local instance (n : ℕ) : Algebra.IsIntegral ℚ (P.hostField n) := by
 place and its conjugate, with return period `N - 1` at the source row level. The kernel of one
 minus its translation has rank exactly `1 / (N - 1)` of the source-level rank, in multiplicative
 form. Both ranks are `Module.finrank`, with the usual zero convention for infinite rank. -/
-theorem exists_scalingGenerator_finrank_ker_one_sub_eq
+theorem exists_integralScalar_finrank_ker_one_sub_eq
     {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι)
     (V : FramedHermitianSpace E (1 : ι → ℤˣ))
     {k W : Type*} [CommRing k] [StrongRankCondition k] [AddCommGroup W] [Module k W]
@@ -116,7 +105,7 @@ theorem exists_scalingGenerator_finrank_ker_one_sub_eq
             V.algebraicModularFormsOfLevelCentralizerAction ρ (1 : K →* k) ⟨_, hz⟩)) =
           finrank k F := by
   intro K F _
-  obtain ⟨z, hM, hsupp, hpow⟩ := D.exists_integralScalar_pow_mem_sourceLevel_iff i hw
+  obtain ⟨z, hM, hsupp, hpow⟩ := D.exists_integralScalar_pow_mem_rowUnitaryLevel_iff_dvd i hw
   have hz : integralScalar E ι z ∈ Subgroup.centralizer (K : Set (finiteAdelicUnitaryGroup E ι)) :=
     Subgroup.center_le_centralizer _ (Subgroup.mem_center_iff.mpr fun g ↦
       (commute_integralScalar z g).symm.eq)
