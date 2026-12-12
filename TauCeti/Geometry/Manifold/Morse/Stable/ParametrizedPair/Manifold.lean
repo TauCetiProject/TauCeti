@@ -370,9 +370,9 @@ private theorem contMDiffAt_and_injective_mfderiv_symm {q : OpenPartialHomeomorp
   exact (isInvertible_mfderiv_chart_symm hq hx).injective
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- A map `f` of class `C¹` at `z = q⁻¹ (q z)`, sending a set `A` into `T`, carries the derivative
-`d(q⁻¹) v` of a vector `v` tangent at `q z` to a set `S` that `q⁻¹` maps into `A` into the tangent
-space of `T` at `f z`. -/
+/-- A map `f` with derivative `f'` at `z = q⁻¹ (q z)`, sending a set `A` into `T`, carries the
+derivative `d(q⁻¹) v` of a vector `v` tangent at `q z` to a set `S` that `q⁻¹` maps into `A` into
+the tangent space of `T` at `f z`. -/
 private theorem mem_span_mtangentConeAt_of_hasMFDerivAt_symm {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] {N : Type*} [TopologicalSpace N] [ChartedSpace F N]
     {q : OpenPartialHomeomorph (ℝ × M) (ℝ × E)} {D : ℝ × E →L[ℝ] ℝ × E} {S : Set (ℝ × E)}
