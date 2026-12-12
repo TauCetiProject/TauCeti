@@ -61,7 +61,9 @@ such generators.
 * **The plane as `ℂ`.** Reading `ℝ²` as `ℂ` through `x ↦ x₀ + x₁ i`
   (`TauCeti.euclideanULiftComplexEquiv`) carries the standard orientation to
   `Complex.orientation`, given by the basis `(1, i)`
-  (`TauCeti.map_complexOrientation_euclideanULiftComplexEquiv_symm`).
+  (`TauCeti.map_complexOrientation_euclideanULiftComplexEquiv_symm`), so the local homology
+  generator of `ℂ` at `0` selected by `Complex.orientation` is the standard generator of `ℝ²`
+  carried to `ℂ` (`TauCeti.localHomologyIso_complexOrientation_inv`).
 
 These comparisons are the sign conventions needed to read integral fundamental chains of products
 of oriented manifolds with corners, such as compactified trajectory spaces, as cross products of
@@ -604,6 +606,20 @@ lemma euclideanULiftComplexEquiv_apply (x : EuclideanSpace ℝ (ULift.{w} (Fin 2
   conv_lhs => rw [← b.sum_repr x]
   simp [b, Fin.sum_univ_two, h0, h1, mul_comm]
 
+/-- The first coordinate of `ℂ` read as the Euclidean plane is the real part. -/
+@[simp]
+lemma euclideanULiftComplexEquiv_symm_apply_zero (z : ℂ) :
+    euclideanULiftComplexEquiv.{w}.symm z ⟨0⟩ = z.re := by
+  simpa using (congrArg Complex.re
+    (euclideanULiftComplexEquiv_apply.{w} (euclideanULiftComplexEquiv.symm z))).symm
+
+/-- The second coordinate of `ℂ` read as the Euclidean plane is the imaginary part. -/
+@[simp]
+lemma euclideanULiftComplexEquiv_symm_apply_one (z : ℂ) :
+    euclideanULiftComplexEquiv.{w}.symm z ⟨1⟩ = z.im := by
+  simpa using (congrArg Complex.im
+    (euclideanULiftComplexEquiv_apply.{w} (euclideanULiftComplexEquiv.symm z))).symm
+
 /-- Reading the Euclidean plane as `ℂ` carries the standard orientation to `Complex.orientation`. -/
 theorem map_complexOrientation_euclideanULiftComplexEquiv_symm :
     Complex.orientation.map (Fin 2) euclideanULiftComplexEquiv.{w}.symm.toLinearEquiv =
@@ -612,5 +628,16 @@ theorem map_complexOrientation_euclideanULiftComplexEquiv_symm :
       ((EuclideanSpace.basisFun (ULift.{w} (Fin 2)) ℝ).reindex Equiv.ulift).toBasis := by
     simp [euclideanULiftComplexEquiv, Basis.equiv_symm, Basis.map_equiv]
   rw [Complex.orientation, ← Basis.orientation_map, h]
+
+/-- The local homology isomorphism of `ℂ` at `0` selected by `Complex.orientation`, inverted, is the
+standard local generator of the Euclidean plane carried to `ℂ` by `x ↦ x₀ + x₁ i`. -/
+theorem localHomologyIso_complexOrientation_inv {D : Type u} [Category.{v} D]
+    [HasCoproducts.{0} D] [Abelian D] (S : D) :
+    (Complex.orientation.localHomologyIso S Complex.finrank_real_complex).inv =
+      (stdULiftLocalHomologyIso.{0} S 1).inv ≫
+        TopPair.singularHomologyMap euclideanULiftComplexEquiv.{0}.complZeroPairIso.hom S 2 := by
+  rw [Orientation.localHomologyIso_eq S _ _ euclideanULiftComplexEquiv.{0}.symm,
+    map_complexOrientation_euclideanULiftComplexEquiv_symm]
+  simp [ContinuousLinearEquiv.complZeroPairIso_symm]
 
 end TauCeti

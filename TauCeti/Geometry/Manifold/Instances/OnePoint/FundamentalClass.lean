@@ -67,24 +67,7 @@ namespace TauCeti
 
 variable {C : Type*} [Category C] [Limits.HasCoproducts.{0} C] [Abelian C] (R : C)
 
-/-- The local homology isomorphism of `ℂ` at `0` selected by `Complex.orientation`, inverted, is the
-standard local generator of the Euclidean plane carried to `ℂ` by `x ↦ x₀ + x₁ i`. -/
-private theorem localHomologyIso_complexOrientation_inv :
-    (Complex.orientation.localHomologyIso R Complex.finrank_real_complex).inv =
-      (stdULiftLocalHomologyIso.{0} R 1).inv ≫
-        TopPair.singularHomologyMap euclideanULiftComplexEquiv.{0}.complZeroPairIso.hom R 2 := by
-  rw [Orientation.localHomologyIso_eq R _ _ euclideanULiftComplexEquiv.{0}.symm,
-    map_complexOrientation_euclideanULiftComplexEquiv_symm]
-  simp [ContinuousLinearEquiv.complZeroPairIso_symm]
-
 /-! ### The standard sphere near the centre of the square -/
-
-/-- Shrinking the square by `1 / 2` lands in its interior. -/
-private theorem cubeScale_half_notMem (y : Fin 2 → I) :
-    cubeScale (1 / 2) y ∉ Cube.boundary (Fin 2) := by
-  rintro ⟨i, hi | hi⟩ <;> have h := congrArg Subtype.val hi <;>
-    rw [cubeScale_apply_coe_of_le_one (by norm_num) (by norm_num)] at h <;> norm_num at h <;>
-    linarith [unitInterval.nonneg (y i), unitInterval.le_one (y i)]
 
 /-- Shrinking the boundary of the square towards the centre never reaches the centre, so the
 standard sphere sends it away from `0`. -/
@@ -105,19 +88,22 @@ private def shrinkScale (y : Fin 2 → I) : ℝ :=
   (√(1 - cubeRadius (cubeScale (1 / 2) y) ^ 2))⁻¹
 
 private theorem shrinkScale_pos (y : Fin 2 → I) : 0 < shrinkScale y :=
-  inv_pos.2 (Real.sqrt_pos.2 (one_sub_cubeRadius_sq_pos (cubeScale_half_notMem y)))
+  inv_pos.2 (Real.sqrt_pos.2 (one_sub_cubeRadius_sq_pos
+    (cubeScale_notMem_boundary (by norm_num) (by norm_num) y)))
 
 private theorem continuous_shrinkScale : Continuous shrinkScale :=
   (continuous_const.sub ((continuous_cubeRadius.comp (continuous_cubeScale.comp
     (continuous_const.prodMk continuous_id))).pow 2)).sqrt.inv₀
-      fun y ↦ (Real.sqrt_pos.2 (one_sub_cubeRadius_sq_pos (cubeScale_half_notMem y))).ne'
+      fun y ↦ (Real.sqrt_pos.2 (one_sub_cubeRadius_sq_pos
+        (cubeScale_notMem_boundary (by norm_num) (by norm_num) y))).ne'
 
 /-- On the square shrunk by `1 / 2`, the standard sphere is the positive multiple
 `TauCeti.shrinkScale y` of the offset from the centre. -/
 private theorem riemannSphereSquare_cubeScale_half (y : Fin 2 → I) :
     riemannSphereSquare (cubeScale (1 / 2) y) =
       (((shrinkScale y : ℂ) * squareCenterOffset y : ℂ) : OnePoint ℂ) := by
-  rw [riemannSphereSquare_apply_of_notMem (cubeScale_half_notMem y),
+  rw [riemannSphereSquare_apply_of_notMem
+      (cubeScale_notMem_boundary (by norm_num) (by norm_num) y),
     squareCenterOffset_cubeScale (by norm_num) (by norm_num), shrinkScale, Complex.ofReal_inv]
   push_cast
   congr 1

@@ -318,6 +318,15 @@ theorem cubeScale_apply_coe_of_le_one [Finite N] {s : ℝ} (hs₀ : 0 ≤ s) (hs
   have := Fintype.ofFinite N
   exact cubeScale_apply_coe hs₀ (by nlinarith [cubeRadius_nonneg z, cubeRadius_le_one z]) i
 
+omit [Fintype N] in
+/-- Shrinking the cube towards its centre by a factor `s ∈ [0, 1)` lands in its interior. -/
+theorem cubeScale_notMem_boundary [Finite N] {s : ℝ} (hs₀ : 0 ≤ s) (hs₁ : s < 1) (z : I^N) :
+    cubeScale s z ∉ Cube.boundary N := by
+  rintro ⟨i, hi | hi⟩ <;> have h := congrArg Subtype.val hi <;>
+    rw [cubeScale_apply_coe_of_le_one hs₀ hs₁.le] at h <;> push_cast at h <;>
+    nlinarith [mul_nonneg (unitInterval.nonneg (z i)) hs₀,
+      mul_nonneg (sub_nonneg.2 (unitInterval.le_one (z i))) hs₀]
+
 /-- Rescaling radially by `s` multiplies the radius by `s`, provided the rescaled point still
 fits in the cube. -/
 theorem cubeRadius_cubeScale {s : ℝ} (hs : 0 ≤ s) {z : I^N} (h : s * cubeRadius z ≤ 1) :
