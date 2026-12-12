@@ -16,6 +16,7 @@ import Mathlib.Analysis.Normed.Operator.NNNorm
 import TauCeti.LinearAlgebra.Quotient.Prod
 import TauCeti.LinearAlgebra.Submodule.Prod.Basic
 import TauCeti.RingTheory.Length.Finiteness
+import TauCeti.RingTheory.Valuation.Ideal.Length
 import TauCeti.Topology.Algebra.Valued.NormedValued
 import TauCeti.Topology.MetricSpace.IsometricSMul
 
@@ -72,10 +73,12 @@ same way an action of a monoid on `K` by isometric ring endomorphisms, such as t
   `𝒪[K]` is open.
 * `TauCeti.not_fg_maximalIdeal_integer`: for a densely normed field the maximal ideal of `𝒪[K]`
   is not finitely generated.
-* `Ideal.not_fg_prod_maximalIdeal_integer`: over a densely normed field the product submodule
+* `Ideal.not_fg_prod_maximalIdeal_integer`: over a densely normed ultrametric field,
   `I × 𝓂[K]` is not finitely generated for any ideal `I` of `𝒪[K]`.
-* `TauCeti.length_quotient_prod_span_maximalIdeal_eq_top`: over a densely normed field the quotient
-  of `𝒪[K] × 𝒪[K]` by `(a) × 𝓂[K]` has infinite length for every nonunit `a`.
+* `Ideal.FG.length_quotient_eq_top_of_le_maximalIdeal`: a finitely generated proper ideal of
+  the integers of a densely normed ultrametric field has infinite colength.
+* `TauCeti.length_quotient_prod_span_maximalIdeal_eq_top`: over a densely normed ultrametric field,
+  the quotient of `𝒪[K] × 𝒪[K]` by `(a) × 𝓂[K]` has infinite length for every nonunit `a`.
 -/
 
 public section
@@ -367,21 +370,23 @@ open Submodule
 
 /-- For any ideal `I` of the valuation ring of a densely normed ultrametric field, the product
 submodule `I × 𝓂[K]` is not finitely generated. Its second projection is the maximal ideal. -/
-theorem _root_.Ideal.not_fg_prod_maximalIdeal_integer (I : Ideal 𝒪[K]) :
+@[simp high] theorem _root_.Ideal.not_fg_prod_maximalIdeal_integer (I : Ideal 𝒪[K]) :
     ¬ (Submodule.prod I 𝓂[K]).FG := fun h ↦ not_fg_maximalIdeal_integer (fg_prod_iff.mp h).2
 
 /-- In a densely normed ultrametric field, the quotient of the valuation ring by a finitely
 generated ideal contained in the maximal ideal has infinite length. -/
-theorem length_quotient_eq_top_of_fg {I : Ideal 𝒪[K]} (hI : I.FG) (hle : I ≤ 𝓂[K]) :
+@[simp] theorem _root_.Ideal.FG.length_quotient_eq_top_of_le_maximalIdeal {I : Ideal 𝒪[K]}
+    (hI : I.FG) (hle : I ≤ 𝓂[K]) :
     Module.length 𝒪[K] (𝒪[K] ⧸ I) = ⊤ :=
   Submodule.FG.length_quotient_eq_top_of_le_of_not_fg hI hle not_fg_maximalIdeal_integer
 
 /-- Over a densely normed ultrametric field the quotient by `(a) × 𝓂[K]` has infinite length
 whenever `a` lies in the maximal ideal. -/
-theorem length_quotient_prod_span_maximalIdeal_eq_top {a : 𝒪[K]} (ha : a ∈ 𝓂[K]) :
+@[simp] theorem length_quotient_prod_span_maximalIdeal_eq_top {a : 𝒪[K]} (ha : a ∈ 𝓂[K]) :
     Module.length 𝒪[K] ((𝒪[K] × 𝒪[K]) ⧸ Submodule.prod (Ideal.span {a}) 𝓂[K]) = ⊤ := by
-  rw [(quotientProdEquiv (Ideal.span {a}) 𝓂[K]).length_eq, Module.length_prod,
-    length_quotient_eq_top_of_fg (fg_span_singleton _) ((Ideal.span_singleton_le_iff_mem _).mpr ha)]
-  simp
+  apply Ideal.length_quotient_prod_eq_top_of_lt_of_not_fg _ _ not_fg_maximalIdeal_integer
+  refine lt_of_le_of_ne ((Ideal.span_singleton_le_iff_mem _).mpr ha) ?_
+  intro heq
+  exact not_fg_maximalIdeal_integer (K := K) (heq ▸ fg_span_singleton a)
 
 end TauCeti
