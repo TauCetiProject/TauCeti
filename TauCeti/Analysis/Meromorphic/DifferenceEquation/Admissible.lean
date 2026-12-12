@@ -54,6 +54,14 @@ def IsAdmissibleDirection [∀ i, Fintype (r i)] [∀ i, DecidableEq (r i)]
   ∀ i j, μ i < μ j → ∀ α ∈ spectrum K (C i), ∀ β ∈ spectrum K (C j), ∀ k : ℤ,
     (c : K) ^ (μ j - μ i) * α ≠ (q : K) ^ k * β
 
+/-- Unfolding characterization of `IsAdmissibleDirection`. -/
+theorem isAdmissibleDirection_iff [∀ i, Fintype (r i)] [∀ i, DecidableEq (r i)]
+    {q : Kˣ} {μ : ι → ℤ} {C : ∀ i, Matrix (r i) (r i) K} {c : Kˣ} :
+    IsAdmissibleDirection q μ C c ↔
+      ∀ i j, μ i < μ j → ∀ α ∈ spectrum K (C i), ∀ β ∈ spectrum K (C j), ∀ k : ℤ,
+        (c : K) ^ (μ j - μ i) * α ≠ (q : K) ^ k * β :=
+  Iff.rfl
+
 /-- Admissibility of a direction `c : Kˣ` depends only on its class in `Kˣ ⧸ Subgroup.zpowers q`. -/
 theorem isAdmissibleDirection_iff_of_quotientGroup_mk_eq
     [∀ i, Fintype (r i)] [∀ i, DecidableEq (r i)]
@@ -70,7 +78,7 @@ theorem isAdmissibleDirection_iff_of_quotientGroup_mk_eq
       zpow_sub₀ (Units.ne_zero q)]
     rw [mul_comm (((q : K) ^ m) ^ (μ j - μ i)), mul_right_comm _ _ α,
       div_mul_eq_mul_div, ← eq_div_iff hqpow]
-  simp only [IsAdmissibleDirection, ne_eq]
+  simp only [isAdmissibleDirection_iff, ne_eq]
   exact ⟨fun h i j hij α hα β hβ k heq ↦
       h i j hij α hα β hβ _ ((hshift (k + m * (μ j - μ i)) i j α β).mpr (by
         simpa [add_sub_cancel_right] using heq)),
@@ -101,8 +109,7 @@ theorem isAdmissibleDirection_iff_forall_bijective_neg_sylvesterMap
       ∀ i j, μ i < μ j → ∀ k : ℤ,
         Function.Bijective
           (-Matrix.sylvesterMap ((c : K) ^ (μ j - μ i) • C i) ((q : K) ^ k • C j)) := by
-  simp_rw [show ∀ (k : ℤ) (j : ι), (q : K) ^ k • C j = ((q ^ k : Kˣ) : K) • C j from
-    fun k j ↦ by simp, Matrix.bijective_neg_sylvesterMap_smul_iff]
+  simp_rw [← Units.val_zpow_eq_zpow_val q, Matrix.bijective_neg_sylvesterMap_smul_iff]
   have hsmul (i j : ι) : (c : K) ^ (μ j - μ i) • C i = (c ^ (μ j - μ i) : Kˣ) • C i := by
     simp [Units.smul_def]
   simp_rw [hsmul, spectrum.unit_smul_eq_smul]
@@ -182,7 +189,7 @@ theorem finite_forbiddenDirections [Finite ι] [∀ i, Fintype (r i)] [∀ i, De
   refine ((Set.finite_univ.biUnion fun i _ ↦ Set.finite_univ.biUnion fun j _ ↦
     finite_pair_forbidden q μ hC i j)).subset ?_
   rintro x ⟨c, rfl, hc⟩
-  simp only [IsAdmissibleDirection, not_forall, not_ne_iff] at hc
+  simp only [isAdmissibleDirection_iff, not_forall, not_ne_iff] at hc
   obtain ⟨i, j, hij, α, hα, β, hβ, k, hk⟩ := hc
   exact Set.mem_biUnion (Set.mem_univ i)
     (Set.mem_biUnion (Set.mem_univ j) ⟨c, rfl, α, hα, β, hβ, k, hij, hk⟩)

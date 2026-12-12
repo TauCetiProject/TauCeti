@@ -81,7 +81,7 @@ theorem HasSlopePoleBound.exists_differentiableOn_pow_mul {q : ℂˣ} {μ : m �
   rcases hij.lt_or_eq with hlt | heq
   · exact hF.2 i j hlt
   · refine ⟨fun _ ↦ (1 : Matrix m m ℂ) i j, differentiableOn_const _, fun z hz ↦ ?_⟩
-    simp [show (μ j - μ i).toNat = 0 by omega, (hF.1 z hz).apply_of_eq heq]
+    simp [heq, (hF.1 z hz).apply_of_eq heq]
 
 /-- The constant identity matrix satisfies `HasSlopePoleBound` for every `(q, μ, c)`. -/
 @[simp]
@@ -286,8 +286,9 @@ private theorem HasSlopePoleBound.exists_blockUnitriangular_differentiableOn [Fi
     · have hXe' := hXe i j hij hz
       dsimp only at hXe'
       simp only [hij, ↓reduceDIte]
-      rw [← hXe', mul_right_comm, ← zpow_add₀ hθ,
-        show -μ i + μ j = ((μ j - μ i).toNat : ℤ) by omega, zpow_natCast]
+      rw [← hXe', mul_right_comm, ← zpow_add₀ hθ, ← zpow_natCast]
+      congr 2
+      omega
     · simp only [hij.not_gt, ↓reduceDIte]
       rw [blockUnitriangular_iff_forall_le.mp (hF.1 z hz) i j hij]
       by_cases heq : i = j
@@ -306,25 +307,9 @@ private theorem hasSlopePoleBound_of_exists_conj_diagonal [Fintype m]
   dsimp only
   have hθ : multTheta (q : ℂ) (z / c) ≠ 0 := ((mem_admissibleDomain_iff _ _ _).mp hz).2
   rw [hHeq z hz, Matrix.mul_diagonal, Matrix.diagonal_mul, mul_right_comm,
-    ← zpow_add₀ hθ, show -μ i + μ j = ((μ j - μ i).toNat : ℤ) by omega, zpow_natCast]
-
-private theorem diagonal_mul_diagonal_zpow [Fintype m] {q c z : ℂ} (hθ : multTheta q (z / c) ≠ 0)
-    (μ : m → ℤ) :
-    diagonal (fun i ↦ multTheta q (z / c) ^ μ i) *
-      diagonal (fun i ↦ multTheta q (z / c) ^ (-μ i)) = 1 := by
-  ext i j
-  by_cases h : i = j
-  · subst h; simp [_root_.zpow_neg, mul_inv_cancel₀ (zpow_ne_zero _ hθ)]
-  · simp [Matrix.diagonal_apply_ne, h]
-
-private theorem diagonal_neg_mul_diagonal_zpow [Fintype m] {q c z : ℂ}
-    (hθ : multTheta q (z / c) ≠ 0) (μ : m → ℤ) :
-    diagonal (fun i ↦ multTheta q (z / c) ^ (-μ i)) *
-      diagonal (fun i ↦ multTheta q (z / c) ^ μ i) = 1 := by
-  ext i j
-  by_cases h : i = j
-  · subst h; simp [_root_.zpow_neg, inv_mul_cancel₀ (zpow_ne_zero _ hθ)]
-  · simp [Matrix.diagonal_apply_ne, h]
+    ← zpow_add₀ hθ, ← zpow_natCast]
+  congr 2
+  omega
 
 /-- Product of two pole-bounded block upper-unitriangular matrices satisfies the same pole bound. -/
 theorem HasSlopePoleBound.mul [Fintype m]
@@ -343,7 +328,8 @@ theorem HasSlopePoleBound.mul [Fintype m]
     simp only [hHFeq z hz, hHGeq z hz, Matrix.mul_assoc]
     rw [← Matrix.mul_assoc (diagonal (fun i ↦ multTheta (q : ℂ) (z / c) ^ μ i))
         (diagonal (fun i ↦ multTheta (q : ℂ) (z / c) ^ (-μ i))),
-      diagonal_mul_diagonal_zpow hθ μ, Matrix.one_mul]
+      Matrix.diagonal_mul_diagonal]
+    simp only [← zpow_add₀ hθ, add_neg_cancel, zpow_zero, Matrix.diagonal_one, Matrix.one_mul]
 
 /-- The pointwise inverse of a pole-bounded block upper-unitriangular matrix satisfies the same
 pole bound. -/
@@ -362,9 +348,11 @@ theorem HasSlopePoleBound.inv [Fintype m]
     simp only [hHFeq z hz, Matrix.mul_assoc]
     rw [← Matrix.mul_assoc (diagonal (fun i ↦ multTheta (q : ℂ) (z / c) ^ μ i))
         (diagonal (fun i ↦ multTheta (q : ℂ) (z / c) ^ (-μ i))),
-      diagonal_mul_diagonal_zpow hθ μ, Matrix.one_mul,
-      ← Matrix.mul_assoc (F z) (F z)⁻¹, mul_nonsing_inv (F z) (hF.1 z hz).isUnit_det,
-      Matrix.one_mul, diagonal_neg_mul_diagonal_zpow hθ μ]
+      Matrix.diagonal_mul_diagonal]
+    simp only [← zpow_add₀ hθ, add_neg_cancel, zpow_zero, Matrix.diagonal_one, Matrix.one_mul]
+    rw [← Matrix.mul_assoc (F z) (F z)⁻¹, mul_nonsing_inv (F z) (hF.1 z hz).isUnit_det,
+      Matrix.one_mul, Matrix.diagonal_mul_diagonal]
+    simp [inv_mul_cancel₀ (zpow_ne_zero _ hθ)]
 
 private theorem HasSlopePoleBound.of_quotientGroup_mk_eq
     {q : ℂˣ} {μ : m → ℤ} {c₁ c₂ : ℂˣ}

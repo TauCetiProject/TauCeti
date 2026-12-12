@@ -48,11 +48,6 @@ namespace TauCeti
 
 section NormedOperator
 
-private theorem eball_top_diff_closedBall_zero :
-    eball (0 : ℂ) ⊤ \ closedBall 0 0 = {0}ᶜ := by
-  ext z
-  simp
-
 private noncomputable def matrixEndToCLM (m n : Type*) [Fintype m] [Fintype n] :
     (Matrix m n ℂ →ₗ[ℂ] Matrix m n ℂ) ≃ₐ[ℂ] ((m → n → ℂ) →L[ℂ] (m → n → ℂ)) :=
   ((Matrix.ofLinearEquiv ℂ).symm.conjAlgEquiv ℂ).trans
@@ -159,7 +154,7 @@ private theorem hasLaurentSeries_rescale_mul_sub_mul {m n : Type*} [Fintype m] [
       (fun z i j ↦ (Matrix.of (X ((q : ℂ) * z)) * B - A * Matrix.of (X z)) i j)
       (fun k ↦ blockCoeffCLM q A B k (a k)) 0 0 ⊤ := by
   refine hasLaurentSeriesOnAnnulus_of_hasSum fun z hz ↦ ?_
-  have hz0 : z ≠ 0 := by simpa [eball_top_diff_closedBall_zero] using hz
+  have hz0 : z ≠ 0 := by simpa using hz
   have hqz : (q : ℂ) * z ∈ eball (0 : ℂ) ⊤ \ closedBall 0 0 := by
     simp [Units.ne_zero q, hz0]
   have hz' : z ∈ eball (0 : ℂ) ⊤ \ closedBall 0 0 := by
@@ -202,7 +197,7 @@ theorem eqOn_of_differentiableOn_rescale_mul_sub_mul_eq {m n : Type*} [Fintype m
   let Z : ℂ → (m → n → ℂ) := fun z i j ↦ X₁ z i j - X₂ z i j
   have hZ_mat (w : ℂ) : Matrix.of (Z w) = X₁ w - X₂ w := Matrix.ext fun _ _ ↦ rfl
   have hZdiff : DifferentiableOn ℂ Z (eball (0 : ℂ) ⊤ \ closedBall 0 0) := by
-    rw [eball_top_diff_closedBall_zero]
+    rw [eball_top, closedBall_zero, ← compl_eq_univ_sdiff]
     exact differentiableOn_pi.mpr fun a ↦ differentiableOn_pi.mpr fun b ↦
       (hX₁ a b).sub (hX₂ a b)
   have hZ := hZdiff.hasLaurentSeriesOnAnnulus le_rfl zero_lt_one (by simp)
@@ -212,7 +207,7 @@ theorem eqOn_of_differentiableOn_rescale_mul_sub_mul_eq {m n : Type*} [Fintype m
   have hL0 : HasLaurentSeriesOnAnnulus
       (fun z i j ↦ (Matrix.of (Z ((q : ℂ) * z)) * B - A * Matrix.of (Z z)) i j)
       (fun _ ↦ 0) 0 0 ⊤ := hzero.congr fun z hz ↦ by
-    have hz0 : z ≠ 0 := by simpa [eball_top_diff_closedBall_zero] using hz
+    have hz0 : z ≠ 0 := by simpa using hz
     ext i j
     have heq := congrArg (fun M : Matrix m n ℂ ↦ M i j)
       (sub_eq_zero.mpr ((h₁ z hz0).trans (h₂ z hz0).symm))
@@ -220,7 +215,7 @@ theorem eqOn_of_differentiableOn_rescale_mul_sub_mul_eq {m n : Type*} [Fintype m
     simpa [sub_sub_sub_comm] using heq.symm
   have hcoeff := hL.coeff_unique hL0
   intro z hz
-  have hsum := hZ.hasSum (by simpa [eball_top_diff_closedBall_zero] using hz)
+  have hsum := hZ.hasSum (by simpa using hz)
   have hcoeff0 (k : ℤ) : circleLaurentCoeff Z 0 1 k = 0 := by
     have hop : blockCoeffCLM q A B k (circleLaurentCoeff Z 0 1 k) = 0 := congrFun hcoeff k
     have hbij := bijective_blockCoeffCLM q A B k fun α hα β hβ ↦ hspec α hα β hβ k
@@ -240,7 +235,7 @@ theorem exists_differentiableOn_rescale_mul_sub_mul_eq {m n : Type*} [Fintype m]
       ∀ z ≠ 0, X (q * z) * B - A * X z = Y z := by
   let Yf : ℂ → (m → n → ℂ) := fun z i j ↦ Y z i j
   have hY' : DifferentiableOn ℂ Yf (eball (0 : ℂ) ⊤ \ closedBall 0 0) := by
-    rw [eball_top_diff_closedBall_zero]
+    rw [eball_top, closedBall_zero, ← compl_eq_univ_sdiff]
     exact differentiableOn_pi.mpr fun a ↦ differentiableOn_pi.mpr fun b ↦ hY a b
   have hYL := hY'.hasLaurentSeriesOnAnnulus le_rfl zero_lt_one (by simp)
   let y := circleLaurentCoeff Yf 0 1
@@ -262,16 +257,17 @@ theorem exists_differentiableOn_rescale_mul_sub_mul_eq {m n : Type*} [Fintype m]
       _ = M * (‖y k‖ * ‖z‖ ^ k) := by ring
   have hXL : HasLaurentSeriesOnAnnulus X x 0 0 ⊤ :=
     hasLaurentSeriesOnAnnulus_of_hasSum fun z hz ↦ by simpa only [sub_zero] using hX_sum hz
-  refine ⟨fun z ↦ Matrix.of (X z), fun a b ↦
-    differentiableOn_pi.mp (differentiableOn_pi.mp
-      (eball_top_diff_closedBall_zero ▸ hXL.differentiableOn) a) b, fun z hz ↦ ?_⟩
+  have hXL_diff : DifferentiableOn ℂ X {0}ᶜ := by
+    simpa only [eball_top, closedBall_zero, ← compl_eq_univ_sdiff] using hXL.differentiableOn
+  refine ⟨fun z ↦ Matrix.of (X z),
+    fun a b ↦ differentiableOn_pi.mp (differentiableOn_pi.mp hXL_diff a) b, fun z hz ↦ ?_⟩
   have hL := hasLaurentSeries_rescale_mul_sub_mul q A B X x hXL
   have hop_eq (k : ℤ) : blockCoeffCLM q A B k (x k) = y k := by
     have hbij := bijective_blockCoeffCLM q A B k fun α hα β hβ ↦ hspec α hα β hβ k
     exact DFunLike.congr_fun
       (Ring.mul_inverse_cancel _ (ContinuousLinearMap.isUnit_iff_bijective.mpr hbij)) (y k)
-  have h1 := hL.hasSum (by simpa [eball_top_diff_closedBall_zero] using hz)
-  have h2 := hYL.hasSum (by simpa [eball_top_diff_closedBall_zero] using hz)
+  have h1 := hL.hasSum (by simpa using hz)
+  have h2 := hYL.hasSum (by simpa using hz)
   simp only [hop_eq] at h1
   ext i j
   exact congr_fun₂ (h1.unique h2) i j
