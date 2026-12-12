@@ -25,15 +25,15 @@ matrix `A : Matrix (κ × ι) (κ × ι) R`, with `A (i, α) (j, β) = A^{αβ}_
 constant `λ` when the same inequality holds for the rank-one matrices `ζ ⊗ η = (ζ_i η_α)`, written
 `λ (∑ i, ζ i ^ 2) (∑ α, η α ^ 2) ≤ (ζ ⊗ η) ⬝ᵥ (A *ᵥ (ζ ⊗ η))`. Both conditions are written inline.
 The **symbol** of `A` at `η` is the `N × N` matrix
-`A(η)_{ij} = ∑_{α, β} A^{αβ}_{ij} η_α η_β` (`TauCeti.PDE.systemSymbol`).
+`A(η)_{ij} = ∑_{α, β} A^{αβ}_{ij} η_α η_β` (`Matrix.systemSymbol`).
 
 ## Main results
 
-* `TauCeti.PDE.dotProduct_systemSymbol_mulVec`: `ζ ⬝ᵥ A(η) ζ' = (ζ ⊗ η) ⬝ᵥ A (ζ' ⊗ η)`. The
-  symbol is additive and homogeneous in `A` (`TauCeti.PDE.systemSymbol_add`,
-  `TauCeti.PDE.systemSymbol_smul`), the symbol of `Aᵀ` is the transpose of the symbol
-  (`TauCeti.PDE.systemSymbol_transpose`), and the symbol of the symmetric part of `A` is the
-  symmetric part of the symbol (`TauCeti.PDE.systemSymbol_coefficientSymmetricPart`).
+* `Matrix.dotProduct_systemSymbol_mulVec`: `ζ ⬝ᵥ A(η) ζ' = (ζ ⊗ η) ⬝ᵥ A (ζ' ⊗ η)`. The symbol is
+  additive and homogeneous in `A` (`Matrix.systemSymbol_add`, `Matrix.systemSymbol_smul`), the
+  symbol of `Aᵀ` is the transpose of the symbol (`Matrix.systemSymbol_transpose`), and the symbol
+  of the symmetric part of `A` is the symmetric part of the symbol
+  (`Matrix.systemSymbol_coefficientSymmetricPart`).
 * `TauCeti.PDE.legendreHadamard_of_legendre`: the Legendre condition implies the
   Legendre–Hadamard condition with the same constant; conversely when every matrix has rank at
   most one (`TauCeti.PDE.legendre_of_legendreHadamard_of_forall_exists_eq`), so that the two
@@ -77,7 +77,7 @@ noncomputable section
 open Matrix
 open scoped Matrix.Norms.L2Operator
 
-namespace TauCeti.PDE
+namespace Matrix
 
 variable {R κ ι : Type*} [Fintype ι]
 
@@ -162,10 +162,16 @@ end Symbol
 /-- The symbol of the symmetric part `(A + Aᵀ) / 2` of a real tensor is the symmetric part of
 the symbol. -/
 theorem systemSymbol_coefficientSymmetricPart (A : Matrix (κ × ι) (κ × ι) ℝ) (η : ι → ℝ) :
-    systemSymbol (coefficientSymmetricPart A) η =
-      coefficientSymmetricPart (systemSymbol A η) := by
-  rw [coefficientSymmetricPart_def, coefficientSymmetricPart_def, systemSymbol_smul,
-    systemSymbol_add, systemSymbol_transpose]
+    systemSymbol (TauCeti.PDE.coefficientSymmetricPart A) η =
+      TauCeti.PDE.coefficientSymmetricPart (systemSymbol A η) := by
+  rw [TauCeti.PDE.coefficientSymmetricPart_def, TauCeti.PDE.coefficientSymmetricPart_def,
+    systemSymbol_smul, systemSymbol_add, systemSymbol_transpose]
+
+end Matrix
+
+namespace TauCeti.PDE
+
+variable {R κ ι : Type*} [Fintype ι]
 
 /-! ### The two conditions -/
 
