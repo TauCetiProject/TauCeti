@@ -350,26 +350,15 @@ open IndexedSteinbergGroup
 
 variable {R : Type*} [Ring R]
 
-/-- Every element of the stable diagonal subgroup is the image of an element of the diagonal
-subgroup of `Stₙ(R)`, for some `n ≥ 3`. -/
-private theorem exists_ofFin_of_mem_diagonalSubgroup {x : SteinbergGroup R}
-    (hx : x ∈ diagonalSubgroup ℕ R) :
-    ∃ n, 3 ≤ n ∧ ∃ g ∈ diagonalSubgroup (Fin n) R, ofFin R n g = x := by
-  -- The images of the diagonal subgroups of the `Stₙ(R)` increase with `n` and contain every
-  -- `h_{ij}(u)`, so their union contains the stable diagonal subgroup.
-  have hmono : Monotone fun n ↦ (diagonalSubgroup (Fin n) R).map (ofFin R n) := fun m n hmn ↦ by
-    dsimp only
-    rw [← ofFin_comp_stabilize hmn, ← Subgroup.map_map]
-    exact Subgroup.map_mono (map_mapIndex_diagonalSubgroup_le _)
-  have hle : diagonalSubgroup ℕ R ≤ ⨆ n, (diagonalSubgroup (Fin n) R).map (ofFin R n) := by
-    rw [diagonalSubgroup_le_iff]
-    intro i j hij u
-    refine Subgroup.mem_iSup_of_mem (max i j + 1) ⟨h (i := (⟨i, by omega⟩ : Fin (max i j + 1)))
-      (j := ⟨j, by omega⟩) (Fin.ne_of_val_ne hij) u, h_mem_diagonalSubgroup _ u, ?_⟩
-    rw [ofFin_h]
-  obtain ⟨n, g, hg, rfl⟩ := (Subgroup.mem_iSup_of_directed hmono.directed_le).1 (hle hx)
-  exact ⟨n + 3, by omega, stabilize (by omega) g, map_mapIndex_diagonalSubgroup_le _ ⟨g, hg, rfl⟩,
-    ofFin_stabilize _ g⟩
+/-- The stable diagonal subgroup lies in the union of the images of the diagonal subgroups of the
+`Stₙ(R)`, which contain the generators `h_{ij}(u)`. -/
+private theorem diagonalSubgroup_le_iSup_map_ofFin :
+    diagonalSubgroup ℕ R ≤ ⨆ n, (diagonalSubgroup (Fin n) R).map (ofFin R n) := by
+  rw [diagonalSubgroup_le_iff]
+  intro i j hij u
+  refine Subgroup.mem_iSup_of_mem (max i j + 1) ⟨h (i := (⟨i, by omega⟩ : Fin (max i j + 1)))
+    (j := ⟨j, by omega⟩) (Fin.ne_of_val_ne hij) u, h_mem_diagonalSubgroup _ u, ?_⟩
+  rw [ofFin_h]
 
 /-- **Diagonal elements with trivial image lie in the symbol normal closure**, for the stable
 Steinberg group: over every ring `R`, an element of the diagonal subgroup of `St(R)` whose image in
@@ -379,12 +368,11 @@ theorem mem_symbolNormalClosure_of_mem_diagonalSubgroup {x : SteinbergGroup R}
     (hx : x ∈ diagonalSubgroup ℕ R) (hx₁ : toStableGL R x = 1) : x ∈ symbolNormalClosure ℕ R := by
   -- `x` is the image of an element `g` of the diagonal subgroup of some `Stₙ(R)`, `n ≥ 3`; then
   -- `g` maps to `1` in `GL_n(R)`, so `g` lies in the symbol normal closure of `Stₙ(R)`.
-  obtain ⟨n, hn, g, hg, rfl⟩ := exists_ofFin_of_mem_diagonalSubgroup hx
+  obtain ⟨n, hn, g, hg, rfl⟩ := exists_ofFin_of_mem_iSup_map
+    (fun _ _ _ ↦ map_mapIndex_diagonalSubgroup_le _) 3 (diagonalSubgroup_le_iSup_map_ofFin hx)
   have hg₁ : toGL g = 1 :=
     StableGeneralLinearGroup.of_injective n (by rw [← toStableGL_ofFin, hx₁, map_one])
-  -- `ofFin R n` is reindexing along `Fin.valEmbedding`, as both agree on the generators.
-  have hof : ofFin R n = mapIndex Fin.valEmbedding := by ext i j hij a; simp
-  rw [hof]
+  rw [ofFin_eq_mapIndex]
   exact map_mapIndex_symbolNormalClosure_le _ ⟨g,
     IndexedSteinbergGroup.mem_symbolNormalClosure_of_mem_diagonalSubgroup (by simpa using hn) hg
       hg₁, rfl⟩
