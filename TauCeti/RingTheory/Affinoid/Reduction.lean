@@ -366,10 +366,11 @@ theorem isIntegral_reductionMap (f : A →ₐ[K] B) (hA : IsAffinoidAlgebra K A)
 injective on canonical reductions, every element of the kernel of `f` is nilpotent. -/
 theorem ker_le_nilradical_of_injective_reductionMap (f : A →ₐ[K] B)
     (hA : IsAffinoidAlgebra K A) (hB : IsAffinoidAlgebra K B)
-    (h : Function.Injective (f.reductionMap hA hB)) : RingHom.ker f ≤ nilradical A := by
+    (h : Function.Injective (f.reductionMap hA hB)) : RingHom.ker (f : A →+* B) ≤ nilradical A := by
   intro a ha
   rw [mem_nilradical, ← hA.supSeminorm_eq_zero_iff,
-    ← (f.injective_reductionMap_iff_supSeminorm_eq hA hB).mp h a, RingHom.mem_ker.mp ha,
+    ← (f.injective_reductionMap_iff_supSeminorm_eq hA hB).mp h a,
+    show f a = 0 from RingHom.mem_ker.mp ha,
     supSeminorm_zero]
 
 /-- **The kernel on canonical reductions of a strict homomorphism** [BGR, 6.3.1/4]. If `f` is
@@ -378,10 +379,10 @@ exactly when one of its powers is a topologically nilpotent element plus an elem
 of `f`. -/
 theorem comap_ker_reductionMap_eq_radical (f : A →ₐ[K] B) (hA : IsAffinoidAlgebra K A)
     (hB : IsAffinoidAlgebra K B) (hf : IsStrictMap f) :
-    (RingHom.ker (f.reductionMap hA hB)).comap (Ideal.Quotient.mk _) =
+    (RingHom.ker (RingHomClass.toRingHom (f.reductionMap hA hB))).comap (Ideal.Quotient.mk _) =
       (topologicallyNilpotentIdeal A ⊔ RingHom.ker (f.powerBoundedMap hA hB)).radical := by
   refine le_antisymm (fun a ha ↦ ?_) ?_
-  · rw [Ideal.mem_comap, RingHom.mem_ker, reductionMap_mk_eq_zero_iff] at ha
+  · rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, reductionMap_mk_eq_zero_iff] at ha
     -- The powers of `f a` tend to zero inside the range of `f`, whose topology is the quotient
     -- topology: the image of the unit ball of `A` is a neighbourhood of zero there.
     let g : A →+ B := f
@@ -409,21 +410,23 @@ theorem comap_ker_reductionMap_eq_radical (f : A →ₐ[K] B) (hA : IsAffinoidAl
     · rw [RingHom.mem_ker, ← Subtype.coe_inj]
       simp [hfb]
   · -- The kernel of a map into the reduced ring `B° / B°°` is radical.
-    have hrad : (RingHom.ker (f.reductionMap hA hB)).IsRadical := fun x ⟨n, hn⟩ ↦
-      RingHom.mem_ker.mpr <| IsReduced.eq_zero _ ⟨n, by simpa using hn⟩
+    have hrad : (RingHom.ker (RingHomClass.toRingHom (f.reductionMap hA hB))).IsRadical :=
+      fun x ⟨n, hn⟩ ↦ RingHom.mem_ker.mpr <| IsReduced.eq_zero _ ⟨n, by simpa using hn⟩
     refine (hrad.comap _).radical_le_iff.mpr (sup_le (fun a ha ↦ ?_) (fun a ha ↦ ?_))
     · rw [Ideal.mem_comap, RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem.mpr ha, map_zero]
-    · rw [Ideal.mem_comap, RingHom.mem_ker, reductionMap_mk, RingHom.mem_ker.mp ha, map_zero]
+    · rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, reductionMap_mk, RingHom.mem_ker.mp ha,
+        map_zero]
 
 /-- **The kernel of the reduction map of a strict homomorphism** [BGR, 6.3.1/4]: if `f` is
 strict, the kernel of the reduction map of `f` is the radical of the reduction of the
 power-bounded part of the kernel of `f`. -/
 theorem ker_reductionMap_eq_radical_map (f : A →ₐ[K] B) (hA : IsAffinoidAlgebra K A)
     (hB : IsAffinoidAlgebra K B) (hf : IsStrictMap f) :
-    RingHom.ker (f.reductionMap hA hB) =
+    RingHom.ker (RingHomClass.toRingHom (f.reductionMap hA hB)) =
       ((RingHom.ker (f.powerBoundedMap hA hB)).map (Ideal.Quotient.mk _)).radical := by
   have hmk := Ideal.Quotient.mk_surjective (I := topologicallyNilpotentIdeal A)
-  rw [← Ideal.map_comap_of_surjective _ hmk (RingHom.ker (f.reductionMap hA hB)),
+  rw [← Ideal.map_comap_of_surjective _ hmk
+      (RingHom.ker (RingHomClass.toRingHom (f.reductionMap hA hB))),
     f.comap_ker_reductionMap_eq_radical hA hB hf,
     Ideal.map_radical_of_surjective hmk (by rw [Ideal.mk_ker]; exact le_sup_left),
     Ideal.map_sup, Ideal.map_quotient_self, bot_sup_eq]
@@ -433,7 +436,7 @@ a strict homomorphism is injective on canonical reductions exactly when its kern
 nilpotent elements. -/
 theorem injective_reductionMap_iff_ker_le_nilradical (f : A →ₐ[K] B)
     (hA : IsAffinoidAlgebra K A) (hB : IsAffinoidAlgebra K B) (hf : IsStrictMap f) :
-    Function.Injective (f.reductionMap hA hB) ↔ RingHom.ker f ≤ nilradical A := by
+    Function.Injective (f.reductionMap hA hB) ↔ RingHom.ker (f : A →+* B) ≤ nilradical A := by
   refine ⟨f.ker_le_nilradical_of_injective_reductionMap hA hB, fun hker ↦ ?_⟩
   -- A power-bounded element of the kernel of `f` is nilpotent, hence topologically nilpotent.
   have hle : RingHom.ker (f.powerBoundedMap hA hB) ≤ topologicallyNilpotentIdeal A := by
@@ -446,7 +449,8 @@ theorem injective_reductionMap_iff_ker_le_nilradical (f : A →ₐ[K] B)
   rw [injective_iff_map_eq_zero]
   intro x hx
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-  have ha : a ∈ (RingHom.ker (f.reductionMap hA hB)).comap (Ideal.Quotient.mk _) :=
+  have ha : a ∈ (RingHom.ker (RingHomClass.toRingHom (f.reductionMap hA hB))).comap
+      (Ideal.Quotient.mk _) :=
     Ideal.mem_comap.mpr (RingHom.mem_ker.mpr hx)
   rw [f.comap_ker_reductionMap_eq_radical hA hB hf, sup_eq_left.mpr hle,
     (isRadical_topologicallyNilpotentIdeal A).radical] at ha
@@ -470,7 +474,7 @@ theorem injective_reductionMap_iff_injective [IsReduced A] (f : A →ₐ[K] B)
     Function.Injective (f.reductionMap hA hB) ↔ Function.Injective f := by
   refine ⟨f.injective_of_injective_reductionMap hA hB, fun hinj ↦ ?_⟩
   rw [f.injective_reductionMap_iff_ker_le_nilradical hA hB hf,
-    (RingHom.injective_iff_ker_eq_bot f).mp hinj]
+    (RingHom.injective_iff_ker_eq_bot (f : A →+* B)).mp hinj]
   exact bot_le
 
 /-- **Injectivity on canonical reductions bounds the norm from below** [BGR, 6.3.1/6]: if `A` is
@@ -519,7 +523,7 @@ bijection on canonical reductions. In particular `A` and `A ⧸ nilradical A` ha
 canonical reductions. -/
 theorem bijective_reductionMap_of_surjective_of_ker_le_nilradical (f : A →ₐ[K] B)
     (hA : IsAffinoidAlgebra K A) (hB : IsAffinoidAlgebra K B) (hf : Function.Surjective f)
-    (hker : RingHom.ker f ≤ nilradical A) :
+    (hker : RingHom.ker (f : A →+* B) ≤ nilradical A) :
     Function.Bijective (f.reductionMap hA hB) := by
   have hsup (a : A) : supSeminorm K (f a) = supSeminorm K a :=
     supSeminorm_map_of_ker_le_nilradical hf hker a
@@ -537,7 +541,7 @@ theorem bijective_reductionMap_of_surjective_of_ker_le_nilradical (f : A →ₐ[
 on canonical reductions [BGR, 6.3.1/2]. -/
 noncomputable def reductionAlgEquivOfKerLeNilradical (f : A →ₐ[K] B)
     (hA : IsAffinoidAlgebra K A) (hB : IsAffinoidAlgebra K B) (hf : Function.Surjective f)
-    (hker : RingHom.ker f ≤ nilradical A) :
+    (hker : RingHom.ker (f : A →+* B) ≤ nilradical A) :
     CanonicalReduction A ≃ₐ[𝓀[K]] CanonicalReduction B :=
   AlgEquiv.ofBijective (f.reductionMap hA hB)
     (f.bijective_reductionMap_of_surjective_of_ker_le_nilradical hA hB hf hker)
@@ -545,21 +549,21 @@ noncomputable def reductionAlgEquivOfKerLeNilradical (f : A →ₐ[K] B)
 @[simp]
 theorem coe_reductionAlgEquivOfKerLeNilradical (f : A →ₐ[K] B)
     (hA : IsAffinoidAlgebra K A) (hB : IsAffinoidAlgebra K B) (hf : Function.Surjective f)
-    (hker : RingHom.ker f ≤ nilradical A) :
+    (hker : RingHom.ker (f : A →+* B) ≤ nilradical A) :
     ⇑(f.reductionAlgEquivOfKerLeNilradical hA hB hf hker) = ⇑(f.reductionMap hA hB) :=
   AlgEquiv.coe_ofBijective _ _
 
 @[simp]
 theorem toAlgHom_reductionAlgEquivOfKerLeNilradical (f : A →ₐ[K] B)
     (hA : IsAffinoidAlgebra K A) (hB : IsAffinoidAlgebra K B) (hf : Function.Surjective f)
-    (hker : RingHom.ker f ≤ nilradical A) :
+    (hker : RingHom.ker (f : A →+* B) ≤ nilradical A) :
     (f.reductionAlgEquivOfKerLeNilradical hA hB hf hker :
       CanonicalReduction A →ₐ[𝓀[K]] CanonicalReduction B) = f.reductionMap hA hB :=
   AlgEquiv.toAlgHom_ofBijective _ _
 
 theorem reductionAlgEquivOfKerLeNilradical_mk (f : A →ₐ[K] B)
     (hA : IsAffinoidAlgebra K A) (hB : IsAffinoidAlgebra K B) (hf : Function.Surjective f)
-    (hker : RingHom.ker f ≤ nilradical A) (a : powerBoundedSubring A) :
+    (hker : RingHom.ker (f : A →+* B) ≤ nilradical A) (a : powerBoundedSubring A) :
     f.reductionAlgEquivOfKerLeNilradical hA hB hf hker (Ideal.Quotient.mk _ a) =
       Ideal.Quotient.mk _ (f.powerBoundedMap hA hB a) :=
   (AlgEquiv.ofBijective_apply _ _ _).trans (f.reductionMap_mk hA hB a)
@@ -567,21 +571,21 @@ theorem reductionAlgEquivOfKerLeNilradical_mk (f : A →ₐ[K] B)
 @[simp]
 theorem reductionAlgEquivOfKerLeNilradical_symm_reductionMap (f : A →ₐ[K] B)
     (hA : IsAffinoidAlgebra K A) (hB : IsAffinoidAlgebra K B) (hf : Function.Surjective f)
-    (hker : RingHom.ker f ≤ nilradical A) (x : CanonicalReduction A) :
+    (hker : RingHom.ker (f : A →+* B) ≤ nilradical A) (x : CanonicalReduction A) :
     (f.reductionAlgEquivOfKerLeNilradical hA hB hf hker).symm (f.reductionMap hA hB x) = x :=
   AlgEquiv.ofBijective_symm_apply_apply _ _ x
 
 @[simp]
 theorem reductionMap_reductionAlgEquivOfKerLeNilradical_symm (f : A →ₐ[K] B)
     (hA : IsAffinoidAlgebra K A) (hB : IsAffinoidAlgebra K B) (hf : Function.Surjective f)
-    (hker : RingHom.ker f ≤ nilradical A) (y : CanonicalReduction B) :
+    (hker : RingHom.ker (f : A →+* B) ≤ nilradical A) (y : CanonicalReduction B) :
     f.reductionMap hA hB ((f.reductionAlgEquivOfKerLeNilradical hA hB hf hker).symm y) = y :=
   AlgEquiv.ofBijective_apply_symm_apply _ _ y
 
 @[simp]
 theorem reductionAlgEquivOfKerLeNilradical_symm_mk_powerBoundedMap (f : A →ₐ[K] B)
     (hA : IsAffinoidAlgebra K A) (hB : IsAffinoidAlgebra K B) (hf : Function.Surjective f)
-    (hker : RingHom.ker f ≤ nilradical A) (a : powerBoundedSubring A) :
+    (hker : RingHom.ker (f : A →+* B) ≤ nilradical A) (a : powerBoundedSubring A) :
     (f.reductionAlgEquivOfKerLeNilradical hA hB hf hker).symm
       (Ideal.Quotient.mk _ (f.powerBoundedMap hA hB a)) = Ideal.Quotient.mk _ a := by
   rw [← reductionMap_mk, reductionAlgEquivOfKerLeNilradical_symm_reductionMap]

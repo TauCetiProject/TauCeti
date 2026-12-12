@@ -609,7 +609,7 @@ private theorem continuous_setIntegral_integral_inner {r : ℝ≥0∞} [r.Holder
     Continuous fun Φ : Lp (Lp ℂ r₁' (volume : Measure E)) p₁ (volume.restrict I) ↦
       ∫ s in Ioc 0 t, (∫ x, ⟪φ x, (Φ s : E → ℂ) x⟫_ℂ) ∂volume.restrict I := by
   have : Fact (1 ≤ q₁) := ⟨ENNReal.HolderConjugate.one_le q₁ p₁⟩
-  set L := (φ.memLp r).innerLpCLM ℂ (q' := r₁')
+  set L := (φ.memLp r (ENNReal.HolderConjugate.ne_zero r r₁')).innerLpCLM ℂ (q' := r₁')
   refine (((Lp.toDual ℂ (volume.restrict I) p₁ q₁).continuous.comp
     (L.compLpL p₁ (volume.restrict I)).continuous).clm_apply
       (continuous_const (y := indicatorConstLp q₁ (measurableSet_Ioc (a := 0) (b := t))
@@ -672,7 +672,7 @@ theorem inner_toLp_schrodingerPropagator_sub_smul_schrodingerRetardedL
     filter_upwards [ae_restrict_of_ae_restrict_of_subset inter_subset_right hΨF] with s hs
     rw [L2.inner_def]
     refine integral_congr_ae ?_
-    filter_upwards [φ.coeFn_toLp 2, hs] with x h₁ h₂
+    filter_upwards [φ.coeFn_toLp two_ne_zero, hs] with x h₁ h₂
     rw [h₁, h₂]
 
 /-- **Uniqueness for the Schrödinger equation with forcing in a dual Strichartz space.** Under the
