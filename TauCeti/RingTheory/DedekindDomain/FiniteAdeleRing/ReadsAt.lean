@@ -5,16 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 
 /-!
 # Ring maps reading a set of places, and the character they induce
 
-Let `𝔸_f` be the finite adeles of a Dedekind domain, `Ô` its integral adeles and `e_A` the indicator
-of a set `A` of finite places. A ring homomorphism `π : 𝔸_f → F` to a topological ring **reads
-`A`** (`TauCeti.ReadsAt`) if `π x ∈ O` exactly when `e_A x ∈ Ô`, and `π` is continuous with a
-continuous additive section `σ` with `σ (π x) = e_A x`. If `Ô` is self-dual for `ψ₀`, the character
-`ψ_F = ψ₀ ∘ σ` of `F` (`TauCeti.ReadsAt.addChar`) has conductor `O`.
+Let `𝔸_f` be the finite adeles of a Dedekind domain, `Ô` its integral finite adeles, and `e_A`
+the indicator of a set `A` of finite places. Let `O` be a subring of a topological ring `F`, such
+as the integers of a finite product of non-archimedean local fields. A ring homomorphism
+`π : 𝔸_f → F` **reads `A`** (`TauCeti.ReadsAt`) if `π x ∈ O` exactly when `e_A x ∈ Ô`, and `π` is
+continuous with a continuous additive section `σ` such that `σ (π x) = e_A x`. The model case is
+the projection onto the completions at a finite set `A`, with extension by zero as section.
+
+Let `ψ₀` be a character of `𝔸_f` for which `Ô` is self-dual, such as the character
+`TauCeti.WeilData.selfDualAddChar` of a CM field. The character `ψ_F = ψ₀ ∘ σ` of `F`
+(`TauCeti.ReadsAt.addChar`) satisfies `ψ_F (π z) = ψ₀ (e_A z)` and has conductor `O`:
+`ψ_F (t s) = 1` for all `s ∈ O` exactly when `t ∈ O`.
 
 ## Main definitions
 
@@ -27,6 +34,8 @@ continuous additive section `σ` with `σ (π x) = e_A x`. If `Ô` is self-dual 
 * `TauCeti.ReadsAt.addChar_apply_map`: `ψ_F (π z) = ψ₀ (e_A z)`.
 * `TauCeti.ReadsAt.forall_addChar_mul_eq_one_iff`: if `Ô` is self-dual for `ψ₀`, then `ψ_F` has
   conductor `O`.
+* `TauCeti.readsAt_restrictAway`: forgetting the places of a finite set `S` reads `Sᶜ`; the away
+  character `TauCeti.GlobalNumberFields.shiftedFiniteAdeleAddCharAway` is its `addChar`.
 
 ## Attribution
 
@@ -126,5 +135,27 @@ theorem forall_addChar_mul_eq_one_iff
     exact h_triv _ ((h.mem_iff u).1 hs)
 
 end ReadsAt
+
+variable {S : Set (HeightOneSpectrum R)} (hS : S.Finite)
+
+/-- Extending by zero the restriction away from a finite set `S` multiplies by `e_{Sᶜ}`. -/
+theorem awayEquiv_symm_zero_restrictAway (x : FiniteAdeleRing R K) :
+    (awayEquiv R K hS).symm (0, FiniteAdeleRing.restrictAway K S x) = indicatorOne Sᶜ * x :=
+  ext K fun v ↦ by by_cases hv : v ∈ S <;> simp [hv]
+
+include hS in
+/-- Forgetting the places of a finite set `S` reads the places outside `S`, with extension by zero
+as section. -/
+theorem readsAt_restrictAway : ReadsAt Away.integers Sᶜ
+    (FiniteAdeleRing.restrictAway K S : FiniteAdeleRing R K →+* Away R K S) where
+  mem_iff x := by
+    simp only [Away.mem_integers, mem_integralAdeles, FiniteAdeleRing.mul_apply, Subtype.forall]
+    exact forall_congr' fun v ↦ by by_cases hv : v ∈ S <;> simp [hv]
+  continuous := (FiniteAdeleRing.restrictAway K S).continuous
+  exists_section := ⟨.mk' (fun y ↦ (awayEquiv R K hS).symm (0, y)) fun y z ↦ by
+      rw [← map_add, Prod.mk_add_mk, zero_add],
+    (awayEquiv R K hS).symm.continuous.comp (continuous_const.prodMk continuous_id),
+    fun y ↦ by simpa using (awayEquiv_apply_snd R K hS ((awayEquiv R K hS).symm (0, y))).symm,
+    awayEquiv_symm_zero_restrictAway hS⟩
 
 end TauCeti
