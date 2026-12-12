@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Operator
+public import TauCeti.Geometry.Manifold.SmoothEmbedding.Slice
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Prod
-import TauCeti.Geometry.Manifold.Immersion.Differential
-import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Basic
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Prod.Chart
 
 /-!
 # The normal operator of a horizontal slice of a block almost complex structure
@@ -23,13 +23,15 @@ of the almost complex structures of a symplectic suspension read in its covering
 those on `T² × S²`.
 
 For `c ∈ M`, the horizontal slice `b ↦ (b, c)` (`TauCeti.SmoothEmbedding.prodMkLeft`) is a smooth
-embedding (`TauCeti.isSmoothEmbedding_prodMkLeft`), pseudoholomorphic from `j` to the block
-structure (`TauCeti.SmoothEmbedding.isPseudoholomorphicAt_prodMkLeft`). Its differential sends `w`
-to the horizontal vector `(w, 0)` (`TauCeti.SmoothEmbedding.mfderiv_prodMkLeft_apply`), so a normal
-class at `b` is determined by the vertical component of any of its representatives
+embedding (`TauCeti.isSmoothEmbedding_prodMkLeft`), and this file shows it is pseudoholomorphic from
+`j` to the block structure (`TauCeti.SmoothEmbedding.isPseudoholomorphicAt_prodMkLeft`). Its
+differential sends `w` to the horizontal vector `(w, 0)`
+(`TauCeti.SmoothEmbedding.mfderiv_prodMkLeft_apply`), so a normal class at `b` is determined by the
+vertical component of any of its representatives
 (`TauCeti.SmoothEmbedding.normalClass_prodMkLeft_eq_iff`): the normal bundle of the slice is the
 trivial bundle with fibre `T_c M`, and a normal section `ν` is `ν y = [(0, v y)]` for a vertical
-function `v : B → F`.
+function `v : B → F`. These general facts about slices are in
+`TauCeti.Geometry.Manifold.SmoothEmbedding.Slice`.
 
 This file computes the normal Cauchy–Riemann operator `D_N` of the slice
 (`TauCeti.SmoothEmbedding.normalCauchyRiemannOperator`) on such a section. With `dv` the derivative
@@ -41,9 +43,11 @@ of `v` at `b` (`mvfderiv`),
 Cauchy–Riemann operator of `v` for the complex structures `K (b, c)` of the fixed vector space
 `T_c M`, which may vary with `b`. So `D_N ν` vanishes at `b` exactly when `dv ∘ j = K ∘ dv` there
 (`TauCeti.SmoothEmbedding.normalCauchyRiemannOperator_prodMkLeft_eq_zero_iff`). For `B = ℝ × ℝ` with
-the structure sending `∂_s` to `∂_t` and `w = ∂_s`, the formula reads `½ (∂_s v + K ∂_t v)`: half
-the vertical operator `TauCeti.orbitTorusVerticalOperator` of an orbit torus in the suspension
-cover, through which the existing kernel and determinant computations for orbit tori are stated.
+the structure sending `∂_s` to `∂_t` and `w = ∂_s`, the formula reads `½ (∂_s v + K ∂_t v)`. When
+moreover `K ((s, t), c)` depends only on `t`, this has the shape of half the vertical operator
+`TauCeti.orbitTorusVerticalOperator` of an orbit torus in the suspension cover, through which the
+existing kernel and determinant computations for orbit tori are stated. That comparison is an
+informal reading: this file does not prove an identity with `TauCeti.orbitTorusVerticalOperator`.
 
 **The computation.** `D_N ν` is `½ J_N` applied to the normal class of the Cauchy–Riemann
 linearization of the slice read in charts, in the direction of the chart lift of `ν`
@@ -61,15 +65,8 @@ What remains is the vertical part `dv (j w) - K (dv w)` of the linearization
 (`TauCeti.SmoothEmbedding.normalClass_normalChartLinearization_prodMkLeft`), which `½ J_N` turns
 into `½ (dv w + K (dv (j w)))` since `K² = -1`. No integrability of `j` or of `K` is used.
 
-## Main definitions
-
-* `TauCeti.SmoothEmbedding.prodMkLeft`: the horizontal slice `b ↦ (b, c)` as a smooth embedding.
-
 ## Main results
 
-* `TauCeti.isSmoothEmbedding_prodMkLeft`: horizontal slices of a product are smooth embeddings.
-* `TauCeti.SmoothEmbedding.normalClass_prodMkLeft_eq_iff`: normal classes along a slice are
-  determined by vertical components.
 * `TauCeti.SmoothEmbedding.isPseudoholomorphicAt_prodMkLeft`: slices are pseudoholomorphic for a
   block structure.
 * `TauCeti.SmoothEmbedding.normalClass_normalChartLinearization_prodMkLeft`: the chart
@@ -98,6 +95,8 @@ open scoped Manifold ContDiff Topology
 
 namespace TauCeti
 
+namespace SmoothEmbedding
+
 variable {E F H H' B M : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
@@ -105,61 +104,7 @@ variable {E F H H' B M : Type*}
   {I : ModelWithCorners ℝ E H} {I' : ModelWithCorners ℝ F H'} [I.Boundaryless] [I'.Boundaryless]
   [TopologicalSpace B] [ChartedSpace H B] [IsManifold I ∞ B]
   [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M]
-
-/-- **Horizontal slices of a product are smooth embeddings.** For every point `c`, the slice
-`b ↦ (b, c)` of `B × M` is a smooth embedding. -/
-theorem isSmoothEmbedding_prodMkLeft (c : M) :
-    Manifold.IsSmoothEmbedding I (I.prod I') ∞ (fun b : B ↦ (b, c)) :=
-  ⟨Manifold.IsImmersion.id.prodMk contMDiff_const (by simp), isEmbedding_prodMkLeft c⟩
-
-namespace SmoothEmbedding
-
-variable (I I') in
-/-- The **horizontal slice** `b ↦ (b, c)` of `B × M` through `c`, as a smooth embedding. -/
-@[expose] def prodMkLeft (c : M) : SmoothEmbedding I (I.prod I') ∞ B (B × M) where
-  toContMDiffMap := ⟨fun b ↦ (b, c), contMDiff_id.prodMk contMDiff_const⟩
-  isSmoothEmbedding_toFun := isSmoothEmbedding_prodMkLeft c
-
-/-- The slice through `c` is the map `b ↦ (b, c)`. -/
-@[simp]
-theorem coe_prodMkLeft (c : M) : ⇑(prodMkLeft I I' (B := B) c) = fun b ↦ (b, c) :=
-  rfl
-
-/-- The slice through `c` sends `b` to `(b, c)`. -/
-theorem prodMkLeft_apply (c : M) (b : B) : prodMkLeft I I' c b = (b, c) :=
-  rfl
-
-/-- The differential of the slice through `c` sends `w` to the horizontal vector `(w, 0)`. -/
-theorem mfderiv_prodMkLeft_apply (c : M) (b : B) (w : TangentSpace I b) :
-    mfderiv I (I.prod I') (prodMkLeft I I' c) b w = ((w, 0) : E × F) := by
-  rw [coe_prodMkLeft]
-  refine ((mdifferentiableAt_id (I := I) (x := b)).mfderiv_prodMk_apply
-    (mdifferentiableAt_const (I' := I') (c := c)) w).trans ?_
-  rw [mfderiv_id, mfderiv_const]
-  rfl
-
-variable (hn : (∞ : ℕ∞ω) ≠ 0)
-
-/-- A tangent vector along the slice through `c` is tangent to the slice exactly when its vertical
-component vanishes. -/
-theorem mem_tangentRange_prodMkLeft_iff (c : M) (b : B)
-    (v : TangentSpace (I.prod I') (prodMkLeft I I' c b)) :
-    v ∈ (prodMkLeft I I' c).isImmersion.tangentRange b hn ↔ (v : E × F).2 = 0 := by
-  rw [Manifold.IsImmersion.mem_tangentRange_iff]
-  constructor
-  · rintro ⟨w, rfl⟩
-    rw [mfderiv_prodMkLeft_apply]
-  · intro h
-    exact ⟨(v : E × F).1, (mfderiv_prodMkLeft_apply c b _).trans (Prod.ext rfl h.symm)⟩
-
-/-- Two tangent vectors along the slice through `c` have the same normal class exactly when their
-vertical components agree. -/
-theorem normalClass_prodMkLeft_eq_iff (c : M) (b : B)
-    (v w : TangentSpace (I.prod I') (prodMkLeft I I' c b)) :
-    (prodMkLeft I I' c).isImmersion.normalClass b hn v =
-        (prodMkLeft I I' c).isImmersion.normalClass b hn w ↔ (v : E × F).2 = (w : E × F).2 := by
-  rw [Manifold.IsImmersion.normalClass_eq_iff, mem_tangentRange_prodMkLeft_iff]
-  exact sub_eq_zero
+  (hn : (∞ : ℕ∞ω) ≠ 0)
 
 variable (j : SmoothAlmostComplexStructure I B)
   (K : ∀ p : B × M, AlmostComplexStructure (TangentSpace I' p.2))
@@ -180,43 +125,8 @@ theorem isPseudoholomorphicAt_prodMkLeft (c : M) (b : B) :
     ((Manifold.tangentSpaceProdEquiv (b, c)).symm (w, 0))
   rw [ContinuousLinearEquiv.apply_symm_apply, map_zero, Manifold.tangentSpaceProdEquiv_symm_apply,
     Manifold.tangentSpaceProdEquiv_symm_apply] at h
+  rw [prodMkLeft_apply]
   exact h.symm
-
-omit [I.Boundaryless] [I'.Boundaryless] in
-/-- The vertical component of a block structure applied to `a` is the vertical block applied to the
-vertical component of `a`. -/
-private theorem snd_prodFamily_apply (p : B × M) (a : E × F) :
-    (SmoothAlmostComplexStructure.prodFamily j K hK p a : E × F).2 = K p a.2 := by
-  rw [SmoothAlmostComplexStructure.prodFamily_apply j K hK p a,
-    Manifold.tangentSpaceProdEquiv_symm_apply]
-  exact congrArg (K p) (congrArg Prod.snd (Manifold.tangentSpaceProdEquiv_apply p a))
-
-omit [I.Boundaryless] [I'.Boundaryless] in
-/-- **A block structure keeps horizontal vectors horizontal in product charts.** Read in a product
-chart of `B × M`, a block structure sends a horizontal vector `(w, 0)` to a horizontal vector. -/
-private theorem snd_inChart_prodFamily_apply_mk_zero (p : B × M) {q : E × F}
-    (hq : q ∈ (extChartAt (I.prod I') p).target) (w : E) :
-    ((SmoothAlmostComplexStructure.prodFamily j K hK).inChart p q ((w, 0) : E × F)).2 = 0 := by
-  set pt := (extChartAt (I.prod I') p).symm q
-  have hpt : pt ∈ (extChartAt (I.prod I') p).source := (extChartAt (I.prod I') p).map_target hq
-  have h₁ : mfderivWithin 𝓘(ℝ, E × F) (I.prod I') (extChartAt (I.prod I') p).symm
-      (range (I.prod I')) q ((w, 0) : E × F) = (Manifold.tangentSpaceProdEquiv pt).symm
-        (mfderivWithin 𝓘(ℝ, E) I (extChartAt I p.1).symm (range I) q.1 w, 0) := by
-    rw [Manifold.mfderivWithin_extChartAt_prod_symm_apply hq,
-      Manifold.tangentSpaceProdEquiv_symm_apply]
-    exact Prod.ext rfl (map_zero _)
-  have h₂ (a : TangentSpace I pt.1) :
-      SmoothAlmostComplexStructure.prodFamily j K hK pt
-          ((Manifold.tangentSpaceProdEquiv pt).symm (a, 0)) =
-        (Manifold.tangentSpaceProdEquiv pt).symm (j pt.1 a, 0) := by
-    rw [SmoothAlmostComplexStructure.prodFamily_apply, ContinuousLinearEquiv.apply_symm_apply,
-      map_zero]
-  rw [SmoothAlmostComplexStructure.inChart_apply_eq_mfderiv _ _ hq, h₁]
-  -- The structure is applied at the point `(extChartAt _ p).symm q` that `pt` abbreviates, which
-  -- `rw` does not identify with `pt` inside the coercion of the structure to a function.
-  erw [h₂]
-  rw [mfderiv_extChartAt_prod_apply hpt, Manifold.tangentSpaceProdEquiv_symm_apply]
-  exact map_zero _
 
 /-! ### The chart linearization -/
 
@@ -249,10 +159,9 @@ private theorem eventually_snd_normalChartLift_prodMkLeft {c : M}
   have hb : (y, c) ∈ (trivializationAt (E × F) (TangentSpace (I.prod I')) (b, c)).baseSet := by
     rwa [TangentBundle.trivializationAt_baseSet]
   set r := (prodMkLeft I I' c).normalRepresentative y hn (ν y)
-  have hr : (r : E × F).2 = v y := by
-    have h := (normalClass_prodMkLeft_eq_iff hn c y r ((0, v y) : E × F)).1
+  have hr : (r : E × F).2 = v y :=
+    (normalClass_prodMkLeft_eq_iff hn c y r ((0, v y) : E × F)).1
       (by rw [normalClass_normalRepresentative, hve])
-    exact h
   have key (w : TangentSpace (I.prod I') (y, c)) :
       ((trivializationAt (E × F) (TangentSpace (I.prod I')) (b, c)) ⟨(y, c), w⟩).2.2 =
         (w : E × F).2 := by
@@ -261,40 +170,12 @@ private theorem eventually_snd_normalChartLift_prodMkLeft {c : M}
       Manifold.continuousLinearMapAt_trivializationAt_prod hq,
       TangentBundle.continuousLinearMapAt_trivializationAt (mem_chart_source H' c),
       mfderiv_extChartAt_self, Manifold.tangentSpaceProdEquiv_apply]
+    -- The goal is `(_, id w.2).2 = w.2`, which holds by `Prod.snd` reduction and
+    -- `ContinuousLinearMap.id_apply`; that lemma does not rewrite here because the identity map is
+    -- on `TangentSpace I' c`, which is `F` only by definition.
     rfl
-  rw [normalChartLift_apply]
+  rw [normalChartLift_apply, prodMkLeft_apply, prodMkLeft_apply]
   exact (key r).trans hr
-
-omit [RiemannianBundle (fun y : B × M ↦ TangentSpace (I.prod I') y)] in
-/-- Read in the charts at `b` and `(b, c)`, the slice through `c` is `e ↦ (e, φ c)`. -/
-private theorem writtenInExtChartAt_prodMkLeft_eventuallyEq (c : M) (b : B) :
-    writtenInExtChartAt I (I.prod I') b (prodMkLeft I I' c) =ᶠ[𝓝 (extChartAt I b b)]
-      fun e ↦ (e, extChartAt I' c c) := by
-  filter_upwards [extChartAt_target_mem_nhds (I := I) b] with e he
-  simp only [writtenInExtChartAt, Function.comp_apply, coe_prodMkLeft, extChartAt_prod,
-    PartialEquiv.prod_coe, (extChartAt I b).right_inv he]
-
-omit [RiemannianBundle (fun y : B × M ↦ TangentSpace (I.prod I') y)] in
-/-- At the centre of a product chart, every derivative of a block structure read in the chart keeps
-horizontal vectors horizontal. -/
-private theorem snd_fderiv_inChart_prodFamily_apply_mk_zero (p : B × M) (ξ : E × F) (w : E) :
-    (fderiv ℝ ((SmoothAlmostComplexStructure.prodFamily j K hK).inChart p)
-      (extChartAt (I.prod I') p p) ξ ((w, 0) : E × F)).2 = 0 := by
-  set J' := (SmoothAlmostComplexStructure.prodFamily j K hK).inChart p
-  have hmem : (extChartAt (I.prod I') p).target ∈ 𝓝 (extChartAt (I.prod I') p p) :=
-    extChartAt_target_mem_nhds _
-  have hJ' : DifferentiableAt ℝ J' (extChartAt (I.prod I') p p) :=
-    ((SmoothAlmostComplexStructure.prodFamily j K hK).contDiffAt_inChart _
-      (mem_of_mem_nhds hmem)).differentiableAt (by simp)
-  -- `L T = (T (w, 0)).2` vanishes on `J'` near the centre, so its derivative vanishes there.
-  set L : ((E × F) →L[ℝ] E × F) →L[ℝ] F := (ContinuousLinearMap.snd ℝ E F).comp
-    (ContinuousLinearMap.apply ℝ (E × F) ((w, 0) : E × F) : ((E × F) →L[ℝ] E × F) →L[ℝ] E × F)
-  have hg : (fun q ↦ L (J' q)) =ᶠ[𝓝 (extChartAt (I.prod I') p p)] fun _ ↦ (0 : F) := by
-    filter_upwards [hmem] with q hq
-    exact snd_inChart_prodFamily_apply_mk_zero j K hK p hq w
-  have h := (L.hasFDerivAt.comp _ hJ'.hasFDerivAt).fderiv.symm.trans hg.fderiv_eq
-  rw [fderiv_const_apply] at h
-  exact congrArg (fun T : (E × F) →L[ℝ] F ↦ T ξ) h
 
 /-- **The chart linearization of a horizontal slice.** Let `ν` be a normal section of the slice
 `b ↦ (b, c)` of `B × M` that is differentiable at `b`, and `v : B → F` a vertical function with
@@ -317,6 +198,8 @@ theorem normalClass_normalChartLinearization_prodMkLeft
           (SmoothAlmostComplexStructure.prodFamily j K hK) ν b w) =
       (prodMkLeft I I' (B := B) c).isImmersion.normalClass b hn
         (((0, mvfderiv I v b (j b w)) : E × F) - ((0, K (b, c) (mvfderiv I v b w)) : E × F)) := by
+  -- `TangentSpace I b` is the model space `E` by definition; restate `w` as a vector of `E`, the
+  -- type in which the chart computations below are phrased.
   obtain ⟨w, rfl⟩ : ∃ w' : E, w' = w := ⟨w, rfl⟩
   set φ := extChartAt I b
   set ℓ := (prodMkLeft I I' c).normalChartLift hn ν b
@@ -327,12 +210,15 @@ theorem normalClass_normalChartLinearization_prodMkLeft
     eventually_snd_normalChartLift_prodMkLeft hn hv
   have hdv (a : E) : (fderiv ℝ ℓ (φ b) a).2 = mvfderiv I v b a := by
     rw [TauCeti.mvfderiv_eq_fderiv_comp_extChartAt_symm, ← hℓv.fderiv_eq, fderiv.snd hℓ]
+    -- `fderiv.snd` produces `snd ∘SL fderiv ℝ ℓ _`, with the composition instances of `∘SL`, so
+    -- `ContinuousLinearMap.comp_apply` does not rewrite it; applied to `a`, it is the second
+    -- component of `fderiv ℝ ℓ _ a` by definition.
     rfl
   have hu : u =ᶠ[𝓝 (φ b)] fun e ↦ (e, extChartAt I' c c) :=
     writtenInExtChartAt_prodMkLeft_eventuallyEq c b
   have hdu (a : E) : fderiv ℝ u (φ b) a = (a, 0) := by
     rw [hu.fderiv_eq, (hasFDerivAt_prodMk_left (𝕜 := ℝ) _ _).fderiv]
-    rfl
+    exact ContinuousLinearMap.inl_apply a
   -- At the chart centre the block structure read in the chart is `J (b, c)`.
   have huc : u (φ b) = extChartAt (I.prod I') (b, c) (b, c) := by
     rw [hu.eq_of_nhds, extChartAt_prod, PartialEquiv.prod_coe]
@@ -343,21 +229,25 @@ theorem normalClass_normalChartLinearization_prodMkLeft
     -- The chart point is that of `(b, c)`, but `a` lives in the model space `E × F` rather than
     -- the tangent space, so `rw` does not match the coercion.
     erw [SmoothAlmostComplexStructure.inChart_extChartAt_self]
-    exact snd_prodFamily_apply j K hK (b, c) a
+    exact SmoothAlmostComplexStructure.snd_prodFamily_apply j K hK (b, c) a
   have hJd (ξ : E × F) : (fderiv ℝ ((SmoothAlmostComplexStructure.prodFamily j K hK).inChart
       (b, c)) (u (φ b)) ξ ((w, 0) : E × F)).2 = 0 := by
     rw [huc]
-    exact snd_fderiv_inChart_prodFamily_apply_mk_zero j K hK (b, c) ξ w
+    exact SmoothAlmostComplexStructure.snd_fderiv_inChart_prodFamily_apply_mk_zero j K hK (b, c) ξ w
   refine (normalClass_prodMkLeft_eq_iff hn c b _ _).2 ?_
   have hcr := cauchyRiemannLinearization_apply (j.inChart b (φ b))
     ((SmoothAlmostComplexStructure.prodFamily j K hK).inChart (b, c)) u ℓ (φ b) w
   have hj : j.inChart b (φ b) w = j b w := by
     rw [SmoothAlmostComplexStructure.inChart_extChartAt_self]
+    -- `j b w` is notation, through the `CoeFun` instance, for `j.toEndomorphism b w`.
     rfl
-  rw [normalChartLinearization_def]
+  rw [normalChartLinearization_def, prodMkLeft_apply]
   refine (congrArg Prod.snd hcr).trans ?_
+  -- `simp` uses `hdv` only for the derivative in direction `w`, inside `K (b, c)`. The remaining
+  -- derivative is in direction `j b w`, a vector of `TangentSpace I b` rather than `E`, where
+  -- neither `simp` nor `rw` matches `hdv`, so it is replaced by applying `hdv` explicitly.
   simp only [Prod.snd_sub, hdu, hJd, hJc, hdv, sub_zero, hj]
-  exact congrArg₂ HSub.hSub (hdv _) rfl
+  exact congrArg₂ HSub.hSub (hdv (j b w)) rfl
 
 end Chart
 
@@ -415,13 +305,17 @@ theorem fiberEquiv_normalCauchyRiemannOperator_prodMkLeft_apply {c : M}
     ?_
   refine (normalComplexStructureAt_normalClass _ _).trans ?_
   refine (normalClass_prodMkLeft_eq_iff hn c b _ _).2 ?_
-  refine (snd_prodFamily_apply j K hK (b, c) _).trans ?_
+  rw [prodMkLeft_apply]
+  refine (SmoothAlmostComplexStructure.snd_prodFamily_apply j K hK (b, c) _).trans ?_
   simp only [Prod.snd_sub, Prod.snd_add]
-  have h₁ := map_sub (K (b, c)).toLinearMap (mvfderiv I v b (j b w)) (K (b, c) (mvfderiv I v b w))
-  have h₂ := (K (b, c)).apply_apply (mvfderiv I v b w)
-  refine h₁.trans ?_
-  erw [h₂, sub_neg_eq_add, add_comm]
-  rfl
+  -- The arithmetic here is in `F`, while `K (b, c)` is a structure on `TangentSpace I' c`, whose
+  -- additive structure is that of `F` only by definition, so the lemmas about `K (b, c)` do not
+  -- match syntactically. Restate the goal through the linear map `Kl` of `F`.
+  set Kl : F →ₗ[ℝ] F := (K (b, c)).toLinearMap
+  have hK₂ (x : F) : Kl (Kl x) = -x := (K (b, c)).apply_apply x
+  change Kl (mvfderiv I v b (j b w) - Kl (mvfderiv I v b w)) =
+    mvfderiv I v b w + Kl (mvfderiv I v b (j b w))
+  rw [map_sub, hK₂, sub_neg_eq_add, add_comm]
 
 /-- **The kernel of the normal operator of a horizontal slice.** In the setting of
 `TauCeti.SmoothEmbedding.fiberEquiv_normalCauchyRiemannOperator_prodMkLeft_apply`, the normal
@@ -462,6 +356,10 @@ theorem normalCauchyRiemannOperator_prodMkLeft_eq_zero_iff {c : M}
       (mem_tangentRange_prodMkLeft_iff hn c b _)
   rw [ContinuousLinearMap.ext_iff]
   refine forall_congr' fun w ↦ (key w).trans ?_
+  -- As in `fiberEquiv_normalCauchyRiemannOperator_prodMkLeft_apply`, the arithmetic is in `F`
+  -- while `K (b, c)` acts on `TangentSpace I' c`, which is `F` only by definition, so the lemmas
+  -- about `K (b, c)` do not match syntactically. Restate the goal through the linear map `Kl` of
+  -- `F`; `Prod.snd` of the pair sum reduces by definition.
   set Kl : F →ₗ[ℝ] F := (K (b, c)).toLinearMap
   have hK₂ (x : F) : Kl (Kl x) = -x := (K (b, c)).apply_apply x
   change mvfderiv I v b w + Kl (mvfderiv I v b (j b w)) = 0 ↔
