@@ -53,11 +53,11 @@ theorem frameSection_def (X : Matrix m n R) {H : Subgroup (GL n R)}
 
 end Weighted
 
-/-- The section of the zero datum is zero for every choice of representatives. -/
-@[simp] theorem frameSection_zero [NonUnitalNonAssocSemiring C]
+/-- The section of the zero datum vanishes when left multiplication preserves zero. -/
+@[simp] theorem frameSection_zero [AddCommMonoid C] [Mul C]
     (X : Matrix m n R) {H : Subgroup (GL n R)} (r : GL n R ⧸ H → GL n R)
-    (w : GL n R → C) : X.frameSection r w 0 = 0 := by
-  simp [frameSection_def]
+    (w : GL n R → C) (hzero : ∀ c : C, c * 0 = 0) : X.frameSection r w 0 = 0 := by
+  simp only [frameSection_def, Pi.zero_apply, hzero, finsum_zero]
 
 /-- The section is additive when both weighted summands have finite support. -/
 theorem frameSection_add [AddCommMonoid C] [Mul C] [LeftDistribClass C]

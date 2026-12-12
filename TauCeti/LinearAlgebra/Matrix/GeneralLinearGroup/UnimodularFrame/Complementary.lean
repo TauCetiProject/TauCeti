@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Determinant.RowCompletion
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
+import TauCeti.Data.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Complementary split frames
@@ -62,7 +63,7 @@ theorem GeneralLinearGroup.det_mul_det_eq_det_mul_det_of_toCols₁_eq_mul_of_toR
       (k : Matrix (b ⊕ a) (b ⊕ a) R).det * u.det := by
   let S := (↑k⁻¹ : Matrix (b ⊕ a) (b ⊕ a) R).toRows₁
   have hS : S * (k : Matrix (b ⊕ a) (b ⊕ a) R).toCols₁ = 1 :=
-    k.toRows₁_inv_mul_toCols₁
+    submatrix_mul_submatrix_eq_one Sum.inl_injective (Units.inv_mul k)
   have hstack : fromRows S (↑g⁻¹ : Matrix (b ⊕ a) (b ⊕ a) R).toRows₂ =
       fromBlocks (1 : Matrix b b R) 0 0 v * (↑k⁻¹ : Matrix (b ⊕ a) (b ⊕ a) R) := by
     have he := congrArg (fromBlocks (1 : Matrix b b R) 0 0 v * ·)
