@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.Algebra.Polynomial.Smeval.Minpoly
 public import TauCeti.RingTheory.AdjoinRoot.FormallyReal
-import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
+import TauCeti.FieldTheory.Minpoly.Squarefree
 import TauCeti.FieldTheory.Separable.Splits
 
 /-!
@@ -46,9 +46,8 @@ variable {K : Type*} [Field K] [Module K S] [SMulCommClass K S S] [IsScalarTower
 /-- Formal reality rules out repeated factors in every nonzero minimal polynomial. -/
 theorem squarefree_minpoly [IsFormallyReal S] (hx : minpoly K x ≠ 0) :
     Squarefree (minpoly K x) := by
-  rw [← isRadical_iff_squarefree_of_ne_zero hx, isRadical_iff_span_singleton,
-    ← annIdeal_eq_span_minpoly, Ideal.isRadical_iff_quotient_reduced]
-  infer_instance
+  rw [minpoly_def] at hx ⊢
+  exact _root_.minpoly.squarefree (_root_.minpoly.ne_zero_iff.mp hx)
 
 variable (K) in
 /-- The minimal polynomial of an element of a formally real power-associative algebra

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
 public import Mathlib.Data.Finset.NoncommProd
+public import Mathlib.GroupTheory.GroupAction.Hom
+import TauCeti.Algebra.BigOperators.Finset.Filter
 
 /-!
 # Scalar multiplication in finite sums and noncommutative products
@@ -17,6 +19,8 @@ family that commutes pairwise on `s`, in a possibly noncommutative monoid.
 
 ## Main results
 
+* `TauCeti.map_sum_smul_eq_sum_subtype_ne_zero` restricts a mapped weighted sum to the indices
+  whose vectors have nonzero image.
 * `Finset.sum_smul_congr_of_ne_zero`: weighted sums need agreement only at nonzero weights;
   zero-weight terms may differ because a zero scalar acts by zero.
 * `Finset.smul_noncommProd`: `b ^ s.card • s.noncommProd f _ = s.noncommProd (b • f ·) _`.
@@ -25,6 +29,17 @@ family that commutes pairwise on `s`, in a possibly noncommutative monoid.
 public section
 
 open scoped Function
+
+/-- An additive map preserving scalar multiplication sends a weighted sum to the sum
+over the indices whose vectors have nonzero image. -/
+theorem TauCeti.map_sum_smul_eq_sum_subtype_ne_zero {ι R M N F : Type*} [Fintype ι]
+    [AddCommMonoid M] [AddCommMonoid N] [SMul R M] [SMulZeroClass R N]
+    [FunLike F M N] [AddMonoidHomClass F M N] [MulActionHomClass F R M N]
+    (f : F) (a : ι → R) (p : ι → M) [DecidablePred fun i ↦ f (p i) ≠ 0] :
+    f (∑ i, a i • p i) = ∑ i : {i // f (p i) ≠ 0}, a i • f (p i) := by
+  simp only [map_sum, map_smul]
+  exact (Finset.sum_subtype_eq_sum_of_mem Finset.univ (fun i _ ↦ Finset.mem_univ i)
+    (fun i ↦ a i • f (p i)) fun i _ h ↦ by simp [not_ne_iff.mp h]).symm
 
 namespace Finset
 
