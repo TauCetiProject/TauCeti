@@ -110,21 +110,6 @@ private def baseChangeEulerDegree {Ω : Type u} [Field Ω] (g : Spec (.of Ω) �
   letI : (pullback g f).Over (Spec (.of Ω)) := ⟨pullback.fst g f⟩
   LineBundleClass.eulerDegree Ω a
 
-/-- The degree on `Spec Ω ×_S X` only depends on the morphism `Spec Ω ⟶ S`, through the
-identification of the fibre products along equal morphisms. -/
-private lemma baseChangeEulerDegree_congr {Ω : Type u} [Field Ω] {g₁ g₂ : Spec (.of Ω) ⟶ S}
-    (h : g₁ = g₂) (a : LineBundleClass (pullback g₁ f)) :
-    baseChangeEulerDegree f g₂ (LineBundleClass.pullback (pullback.congrHom h rfl).inv a) =
-      baseChangeEulerDegree f g₁ a := by
-  subst h
-  rw [pullback.congrHom_inv, pullback.map_id, LineBundleClass.pullback_id]
-
-/-- The morphism from the fibre `Spec Ω ×_S X` over a point `ξ : Spec Ω ⟶ T` to the base change
-`X_T = T ×_S X`. -/
-private abbrev fiberToBaseChange {T : Over S} {Ω : Type u} [Field Ω]
-    (ξ : Spec (.of Ω) ⟶ T.left) : pullback (ξ ≫ T.hom) f ⟶ pullback T.hom f :=
-  pullback.map _ _ _ _ ξ (𝟙 X) (𝟙 S) (by simp) (by simp)
-
 /-- The degree of a line-bundle class on `X_T` restricted to the fibre over `ξ : Spec Ω ⟶ T`. -/
 private def fiberDegree {T : Over S} {Ω : Type u} [Field Ω] (ξ : Spec (.of Ω) ⟶ T.left)
     (a : LineBundleClass (pullback T.hom f)) : ℤ :=
@@ -298,17 +283,11 @@ lemma relativePicardFiberDegree_map {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T') {Ω 
     relativePicardFiberDegree f ξ' ((relativePicardPresheaf f).map φ c) =
       relativePicardFiberDegree f (ξ' ≫ φ.unop.left) c := by
   obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective c
-  have h : (ξ' ≫ φ.unop.left) ≫ T.unop.hom = ξ' ≫ T'.unop.hom := by
-    rw [Category.assoc, Over.w]
-  -- The fibre map of `ξ'` followed by `X_{T'} ⟶ X_T` is the fibre map of the composite point,
-  -- up to the identification of the fibre products along the two equal maps to `S`.
-  have hmap : fiberToBaseChange f ξ' ≫ ((Over.pullback f).map φ.unop).left =
-      (pullback.congrHom h rfl).inv ≫ fiberToBaseChange f (ξ' ≫ φ.unop.left) := by
-    apply pullback.hom_ext <;> simp
   rw [relativePicardPresheaf_map_mk, relativePicardFiberDegree_mk_eq_fiberDegree,
     relativePicardFiberDegree_mk_eq_fiberDegree, fiberDegree, fiberDegree,
-    LineBundleClass.pullback_comp, hmap, ← LineBundleClass.pullback_comp,
-    baseChangeEulerDegree_congr]
+    LineBundleClass.pullback_comp, fiberToBaseChange_comp_pullback_map,
+    ← LineBundleClass.pullback_comp]
+  exact LineBundleClass.apply_pullback_congrHom_hom _ (baseChangeEulerDegree f) _
 
 /-- **The degree-zero subfunctor `Pic⁰_{X/S}`** of the relative Picard presheaf
 `T ↦ Pic(X_T) / Pic(T)` of `f : X ⟶ S`: at a scheme `T` over `S`, the classes whose

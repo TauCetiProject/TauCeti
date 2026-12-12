@@ -81,7 +81,8 @@ theorem isUpperTriangular_weightTorusPoints (A : Type v) [CommRing A] [Algebra (
     ((weightTorusPoints A s : Matrix.GeneralLinearGroup (Fin 26) A) :
       Matrix (Fin 26) (Fin 26) A).IsUpperTriangular := by
   rw [coe_weightTorusPoints, _root_.TauCeti.F4ShortRoot.coe_weightTorusPoints,
-    UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe]
+    UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
+        Matrix.GeneralLinearGroup.coe_diagonal_apply]
   exact Matrix.blockTriangular_diagonal _
 
 namespace Positive

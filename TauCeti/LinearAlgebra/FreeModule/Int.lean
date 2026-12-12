@@ -80,6 +80,9 @@ generated (`AddSubgroup.finite_int`). On a subgroup `H` of any additive group id
 * `TauCeti.prodIntAddMonoidHomEquiv`: homomorphisms `ℤ × ℤ →+ A` are pairs of elements of `A`.
 * `AddMonoidHom.domRestrict_eq_iff_of_addEquiv_prod_int`: when a homomorphism restricts to a
   given one on a subgroup isomorphic to `ℤ × ℤ`, in terms of a basis of the subgroup.
+* `AddMonoidHom.ext_of_addEquiv_prod_int`: homomorphisms on a group isomorphic to `ℤ × ℤ` agree
+  once they agree on a basis, since their values are given by
+  `AddMonoidHom.apply_addEquiv_prod_int`.
 -/
 
 public section
@@ -371,15 +374,29 @@ instance AddSubgroup.finite_int {M : Type*} [AddCommGroup M] [Module.Finite ℤ 
     (H : AddSubgroup M) : Module.Finite ℤ H :=
   inferInstanceAs (Module.Finite ℤ H.toIntSubmodule)
 
+/-- On a group `G` identified with `ℤ × ℤ` by `f`, a homomorphism `χ` takes the value
+`m • χ (f (1, 0)) + n • χ (f (0, 1))` at `f (m, n)`. -/
+theorem AddMonoidHom.apply_addEquiv_prod_int {G A : Type*} [AddGroup G] [AddGroup A]
+    (χ : G →+ A) (f : ℤ × ℤ ≃+ G) (m n : ℤ) :
+    χ (f (m, n)) = m • χ (f (1, 0)) + n • χ (f (0, 1)) := by
+  have hmn : ((m, n) : ℤ × ℤ) = m • (1, 0) + n • (0, 1) := by ext <;> simp
+  rw [hmn]
+  simp only [map_add, map_zsmul]
+
+/-- On a group `G` identified with `ℤ × ℤ` by `f`, two homomorphisms agree once they agree on the
+basis `f (1, 0)`, `f (0, 1)`. -/
+theorem AddMonoidHom.ext_of_addEquiv_prod_int {G A : Type*} [AddGroup G] [AddGroup A]
+    (f : ℤ × ℤ ≃+ G) {χ φ : G →+ A} (h₁ : χ (f (1, 0)) = φ (f (1, 0)))
+    (h₂ : χ (f (0, 1)) = φ (f (0, 1))) : χ = φ := by
+  ext x
+  obtain ⟨⟨m, n⟩, rfl⟩ := f.surjective x
+  rw [χ.apply_addEquiv_prod_int, φ.apply_addEquiv_prod_int, h₁, h₂]
+
 /-- On a subgroup `H` of `G` identified with `ℤ × ℤ` by `f`, a homomorphism `χ` restricts
 to `φ` exactly when `χ` and `φ` agree on the basis `f (1, 0)`, `f (0, 1)` of `H`. -/
 theorem AddMonoidHom.domRestrict_eq_iff_of_addEquiv_prod_int {G A : Type*} [AddGroup G]
     [AddCommGroup A] (χ : G →+ A) {H : AddSubgroup G} (f : ℤ × ℤ ≃+ H) {φ : H →+ A} :
     χ.domRestrict H = φ ↔
-      χ (f (1, 0)) = φ (f (1, 0)) ∧ χ (f (0, 1)) = φ (f (0, 1)) := by
-  refine ⟨fun h ↦ ⟨by simp [← h], by simp [← h]⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
-  -- Both sides agree on the image of the basis `(1, 0)`, `(0, 1)` under `f`.
-  have hcomp : (χ.domRestrict H).comp f.toAddMonoidHom = φ.comp f.toAddMonoidHom :=
-    (TauCeti.prodIntAddMonoidHomEquiv A).symm.injective (Prod.ext h₁ h₂)
-  ext x
-  simpa using DFunLike.congr_fun hcomp (f.symm x)
+      χ (f (1, 0)) = φ (f (1, 0)) ∧ χ (f (0, 1)) = φ (f (0, 1)) :=
+  ⟨fun h ↦ ⟨by simp [← h], by simp [← h]⟩, fun ⟨h₁, h₂⟩ ↦
+    AddMonoidHom.ext_of_addEquiv_prod_int f h₁ h₂⟩

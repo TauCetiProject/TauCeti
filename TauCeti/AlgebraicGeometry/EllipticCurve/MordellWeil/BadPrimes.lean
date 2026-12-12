@@ -250,7 +250,7 @@ lemma valuation_algebraMap_le_one [W.IsElliptic] [W.IsCharNeTwoNF] (p : W.f.Fact
     (hz : (HeightOneSpectrum.under R w).valuation K z ≤ 1) :
     w.valuation (𝕃 p) (ι p z) ≤ 1 := by
   rw [← W.valuation_algebraMap_eq R p w z]
-  simpa using pow_le_pow_left' hz _
+  simpa using pow_le_pow_left hz _
 
 /-- `θ` satisfies the Weierstrass cubic in the field factor `K[X] ⧸ (p)`. -/
 lemma root_cubic_eq_zero (p : W.f.Factors) :

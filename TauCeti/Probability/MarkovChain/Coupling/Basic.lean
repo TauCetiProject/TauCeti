@@ -29,8 +29,8 @@ started from `ν'`.
 
 The *meeting-time coupling* follows `X` until the first time `X` and `Y` meet and follows `Y` from
 then on: `spliceAtMeeting ω n` is `Y n` if `X k = Y k` for some `k ≤ n`, and `X n` otherwise. In
-terms of the first meeting time `τ := hittingAfter (fun n ω ↦ ω n) (Set.diagonal α) 0`, which is a
-stopping time of the natural filtration of path space
+terms of the first meeting time `τ ω := Function.hittingAfter (fun n ↦ ω n) (Set.diagonal α) 0`,
+which is a stopping time of the natural filtration of path space
 (`MeasureTheory.Adapted.isStoppingTime_hittingAfter`), the splice is `X n` for `n < τ` and `Y n`
 for `τ ≤ n`. Since both coordinates move according to `κ` and they agree at the switching time, the
 spliced path is again a `κ`-chain started from `ν`. Comparing it with `Y` at time `n` gives the
@@ -167,16 +167,17 @@ theorem inter_preimage_spliceAtMeeting_succ_sdiff_exists (n : ℕ) (B : Set (ℕ
 /-- From the first meeting time `τ` of the two coordinates on, the meeting-time splice is the
 second coordinate. -/
 theorem spliceAtMeeting_of_hittingAfter_diagonal_le {ω : ℕ → α × α} {n : ℕ}
-    (h : hittingAfter (fun k ω => ω k) (diagonal α) 0 ω ≤ n) :
+    (h : Function.hittingAfter (fun k ↦ ω k) (diagonal α) 0 ≤ n) :
     spliceAtMeeting ω n = (ω n).2 :=
-  spliceAtMeeting_of_exists (hittingAfter_diagonal_le_iff.1 h)
+  spliceAtMeeting_of_exists (hittingAfter_diagonal_le_iff (u := fun k (ω : ℕ → α × α) ↦ ω k) |>.1 h)
 
 /-- Before the first meeting time `τ` of the two coordinates, the meeting-time splice is the first
 coordinate. -/
 theorem spliceAtMeeting_of_lt_hittingAfter_diagonal {ω : ℕ → α × α} {n : ℕ}
-    (h : (n : WithTop ℕ) < hittingAfter (fun k ω => ω k) (diagonal α) 0 ω) :
+    (h : (n : WithTop ℕ) < Function.hittingAfter (fun k ↦ ω k) (diagonal α) 0) :
     spliceAtMeeting ω n = (ω n).1 :=
-  spliceAtMeeting_of_forall_ne (lt_hittingAfter_diagonal_iff.1 h)
+  spliceAtMeeting_of_forall_ne
+    (lt_hittingAfter_diagonal_iff (u := fun k (ω : ℕ → α × α) ↦ ω k) |>.1 h)
 
 variable [MeasurableSpace α] [MeasurableEq α]
 
@@ -447,7 +448,7 @@ theorem abs_measureReal_pow_comp_sub_le_of_isCoupling (κ : Kernel α α)
     (n : ℕ) (B : Set α) :
     |((κ ^ n : Kernel α α) ∘ₘ ν).real B - ((κ ^ n : Kernel α α) ∘ₘ ν').real B| ≤
       (markovChainLaw ρ η).real
-        {ω | (n : WithTop ℕ) < hittingAfter (fun k ω => ω k) (diagonal α) 0 ω} := by
+        {ω | (n : WithTop ℕ) < Function.hittingAfter (fun k ↦ ω k) (diagonal α) 0} := by
   have : IsMarkovKernel κ := hη.isMarkovKernel_iff.mp inferInstance
   have hν : ρ.fst = ν := hρ.fst_eq
   have hν' : ρ.snd = ν' := hρ.snd_eq
@@ -455,9 +456,9 @@ theorem abs_measureReal_pow_comp_sub_le_of_isCoupling (κ : Kernel α α)
   have hmass : ((κ ^ n : Kernel α α) ∘ₘ ρ.fst) univ = ((κ ^ n : Kernel α α) ∘ₘ ρ.snd) univ := by
     rw [Measure.comp_apply_univ, Measure.comp_apply_univ, Measure.fst_univ, Measure.snd_univ]
   have hset : {ω : ℕ → α × α | (n : WithTop ℕ) <
-      hittingAfter (fun k ω => ω k) (diagonal α) 0 ω} = {ω | ∀ k ≤ n, (ω k).1 ≠ (ω k).2} := by
+      Function.hittingAfter (fun k ↦ ω k) (diagonal α) 0} = {ω | ∀ k ≤ n, (ω k).1 ≠ (ω k).2} := by
     ext ω
-    exact lt_hittingAfter_diagonal_iff
+    exact lt_hittingAfter_diagonal_iff (u := fun k (ω : ℕ → α × α) ↦ ω k)
   rw [hset]
   linarith [abs_measureReal_sub_le_tvDist_div_two hmass B,
     tvDist_pow_comp_le_of_isCoupling κ hη hρ n]

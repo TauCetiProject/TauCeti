@@ -135,7 +135,7 @@ theorem three_discs_associator_field :
   refine restrictedMvPowerSeriesCompletion_ringHom_ext ?_ continuous_id (fun a ↦ ?_) fun i ↦ ?_
   · exact ((rightDiscs A).continuous.comp (CompletedTensor.continuous_assoc A _ _ _)).comp
       (leftDiscs A).symm.continuous
-  all_goals simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  all_goals simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     RingEquiv.trans_apply, RingEquiv.refl_apply, AlgEquiv.coe_toRingEquiv,
     ContinuousAlgEquiv.coe_toAlgEquiv]
   · rw [AlgHomClass.commutes (leftDiscs A).symm, CompletedTensor.assoc_algebraMap,
@@ -194,7 +194,7 @@ theorem discSwap_trans_discSwap : (discSwap A).trans (discSwap A) = RingEquiv.re
   apply RingEquiv.toRingHom_injective
   refine restrictedMvPowerSeriesCompletion_ringHom_ext
     ((continuous_discSwap A).comp (continuous_discSwap A)) continuous_id (fun a ↦ ?_) fun i ↦ ?_
-  all_goals simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  all_goals simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     RingEquiv.trans_apply, RingEquiv.refl_apply]
   · rw [discSwap_algebraMap, discSwap_algebraMap]
   · fin_cases i
@@ -270,15 +270,15 @@ example :
     refine restrictedMvPowerSeriesCompletion_ringHom_ext
       ((continuous_weightedEvalHomCompletion _ _ _).comp (continuous_discSwap ℚ_[p]))
       (continuous_weightedEvalHomCompletion _ _ _) (fun a ↦ ?_) fun i ↦ ?_
-    · rw [RingHom.comp_apply, RingEquiv.coe_toRingHom, discSwap_algebraMap, evalAt_algebraMap,
+    · rw [RingHom.comp_apply, RingHom.coe_coe, discSwap_algebraMap, evalAt_algebraMap,
         evalAt_algebraMap]
-    · rw [RingHom.comp_apply, RingEquiv.coe_toRingHom]
+    · rw [RingHom.comp_apply, RingHom.coe_coe]
       fin_cases i
       · simp [discSwap_polydiscVar_zero, evalAt_polydiscVar]
       · simp [discSwap_polydiscVar_one, evalAt_polydiscVar]
   refine ⟨h0, h1, hcomp, fun h ↦ ?_⟩
   have := RingHom.congr_fun hcomp (Pair.polydiscVar 2 ℚ_[p] 0)
-  rw [RingHom.comp_apply, h, RingEquiv.coe_toRingHom, RingEquiv.refl_apply, evalAt_polydiscVar,
+  rw [RingHom.comp_apply, h, RingHom.coe_coe, RingEquiv.refl_apply, evalAt_polydiscVar,
     evalAt_polydiscVar] at this
   simp at this
 

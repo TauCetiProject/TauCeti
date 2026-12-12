@@ -185,6 +185,16 @@ theorem finiteAdelicUnitaryGroup.proj_eq_map (w : HeightOneSpectrum (𝓞 E))
     simp only [finiteAdelicUnitaryGroup.proj_apply, GeneralLinearGroup.map_apply,
       RingHom.coe_coe, FiniteAdeleRing.proj_apply]
 
+/-- At each finite place, the component of a scalar matrix is the scalar of the local idele. -/
+theorem finiteAdelicUnitaryGroup.proj_eq_scalar {g : finiteAdelicUnitaryGroup E ι}
+    {z : (𝔸ᶠ[E])ˣ} (hg : (g : GL ι 𝔸ᶠ[E]) = GeneralLinearGroup.scalar ι z)
+    (v : HeightOneSpectrum (𝓞 E)) :
+    finiteAdelicUnitaryGroup.proj E ι v g =
+      GeneralLinearGroup.scalar ι (FiniteAdeleRing.unitsProj E v z) := by
+  rw [finiteAdelicUnitaryGroup.proj_eq_map, hg, GeneralLinearGroup.map_scalar]
+  apply congrArg (GeneralLinearGroup.scalar ι) ∘ Units.ext
+  simp [FiniteAdeleRing.proj_apply]
+
 /-- **The adjoint of an adelic matrix at a conjugate place.** For `x ∈ GL_n(𝔸_f)` and a finite
 place `w`, the component at `conj w` of the inverse of the adjoint `x* = (conj x)ᵀ` is the inverse
 transpose of the image of `x_w` under the isomorphism `σ : E_w ≃ E_{conj w}` extending the
@@ -690,6 +700,17 @@ theorem adelicUnitaryGroup.ofInfinite_mul_ofFinite {s : ι → ℤˣ}
     adelicUnitaryGroup.ofInfinite E s z * adelicUnitaryGroup.ofFinite E s a =
       adelicUnitaryGroup.ofFinite E s a * adelicUnitaryGroup.ofInfinite E s z :=
   Subtype.ext <| Prod.ext (by simp) (by simp)
+
+/-- Every element of `G(s) = G_∞(s) × G_f` is the product of its finite and archimedean
+parts. -/
+theorem adelicUnitaryGroup.ofFinite_finitePart_mul_ofInfinite_infinitePart {s : ι → ℤˣ}
+    (g : adelicUnitaryGroup E s) :
+    adelicUnitaryGroup.ofFinite E s (adelicUnitaryGroup.finitePart E s g) *
+      adelicUnitaryGroup.ofInfinite E s (adelicUnitaryGroup.infinitePart E s g) = g :=
+  Subtype.ext <| Prod.ext (by simp [adelicUnitaryGroup.coe_ofFinite,
+    adelicUnitaryGroup.coe_ofInfinite, adelicUnitaryGroup.coe_infinitePart])
+    (by simp [adelicUnitaryGroup.coe_ofFinite, adelicUnitaryGroup.coe_ofInfinite,
+      adelicUnitaryGroup.coe_finitePart])
 
 /-- The element of `G(s)` defined by a pair `(M, N)` of matrices over the infinite and the finite
 adeles preserving the forms, `M* diag(s) M = diag(s)` and `N* N = 1`: such matrices are

@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.List.Lex
 public import Mathlib.Data.List.Rotate
 import Mathlib.Data.Fintype.Lattice
+import Mathlib.Data.List.TakeDrop
 
 /-!
 # Lyndon words
@@ -15,7 +16,8 @@ import Mathlib.Data.Fintype.Lattice
 A Lyndon word is a nonempty list strictly smaller in lexicographic order than each
 of its nonempty proper suffixes. We characterize these words by comparisons of
 the two parts of every nontrivial splitting, and by strict minimality among rotations.
-In particular, a Lyndon word has no nonempty proper border. These characterizations
+In particular, a Lyndon word has no nonempty proper border, and over an alphabet with a top
+letter `⊤`, every Lyndon word other than `[⊤]` begins below `⊤`. These characterizations
 are the basic order properties used in factorization and enumeration of words.
 
 ## References
@@ -196,5 +198,28 @@ theorem isLyndon_iff_lt_rotate : w.IsLyndon ↔
       (by simpa [length_pos_iff] using hv.ne_nil)
     rw [rotate_eq_drop_append_take (by simp), take_left, drop_left] at hlt
     exact (not_lt_of_ge (min_suffix_swap_le hv hmin) hlt).elim
+
+section OrderTop
+
+variable [OrderTop α]
+
+/-- A Lyndon word other than `[⊤]` begins with a letter smaller than `⊤`. -/
+theorem IsLyndon.getElem_zero_lt_top {w : List α} (hw : w.IsLyndon) (hne : w ≠ [⊤]) :
+    w[0]'(length_pos_iff.mpr hw.ne_nil) < ⊤ := by
+  obtain _ | ⟨a, t⟩ := w
+  · exact absurd rfl hw.ne_nil
+  refine (le_top : a ≤ ⊤).lt_of_ne fun ha ↦ ?_
+  subst ha
+  obtain _ | ⟨b, t'⟩ := t
+  · exact hne rfl
+  have h := hw.lt_drop (i := (⊤ :: b :: t').length - 1) (by simp) (by simp)
+  obtain ⟨c, hc⟩ : ∃ c, (⊤ :: b :: t').drop ((⊤ :: b :: t').length - 1) = [c] :=
+    ⟨_, drop_length_sub_one (by simp)⟩
+  rw [hc, cons_lt_cons_iff] at h
+  rcases h with h | ⟨-, h⟩
+  · exact not_lt_of_ge le_top h
+  · exact not_lt_nil _ h
+
+end OrderTop
 
 end List

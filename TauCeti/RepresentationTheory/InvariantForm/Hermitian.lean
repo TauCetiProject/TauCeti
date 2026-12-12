@@ -137,6 +137,12 @@ theorem IsInvariantSesqForm.smul (c : R) (hH : IsInvariantSesqForm ρ H) :
     IsInvariantSesqForm ρ (c • H) :=
   (invariantSesqForms ρ).smul_mem c hH
 
+/-- Restricting a representation along a monoid homomorphism keeps its invariant sesquilinear
+forms invariant. -/
+theorem IsInvariantSesqForm.comp {G' : Type*} [Monoid G'] (hH : IsInvariantSesqForm ρ H)
+    (f : G' →* G) : IsInvariantSesqForm (ρ.comp f) H :=
+  isInvariantSesqForm_iff.mpr fun g x y ↦ by simpa using hH.apply (f g) x y
+
 variable [Fintype G]
 
 /-- The **sum of a sesquilinear form over the conjugates** of a representation of a finite monoid,
