@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Multinomial.Measurability
 public import TauCeti.Probability.Distributions.Dirichlet.Measurability
 import TauCeti.MeasureTheory.Integral.Bind
 import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
 # The Dirichlet-multinomial distribution
@@ -19,7 +20,8 @@ It describes count vectors whose probabilities share a random simplex parameter.
 parameter is read through a measurable extension of the inverse simplex-weight embedding;
 the resulting law is independent of the extension away from the simplex.
 
-This file gives the construction, normalization, Gamma-ratio singleton masses, exact support,
+This file gives the construction, normalization, Gamma-ratio singleton masses and their form in
+rising factorials, exact support,
 zero-trial boundary, finite weighted Dirac sum, integration, and parameter measurability.
 The construction and iterated integration follow the existing `betaBinomialMeasure` API.
 The mass computation uses `integral_prod_pow_dirichletMeasure`.
@@ -150,6 +152,30 @@ theorem dirichletMultinomialMeasure_singleton {a : ι → ℝ}
   let _ := isProbabilityMeasure_dirichletMultinomialMeasure ha n
   rw [← ofReal_measureReal (s := {k}), dirichletMultinomialMeasure_real_singleton ha]
   split_ifs <;> simp
+
+/-- The Dirichlet-multinomial mass in rising factorials: on the count antidiagonal it is the
+multinomial coefficient times `∏ i, (a i)⁽ᵏⁱ⁾ / (∑ i, a i)⁽ⁿ⁾`, with
+`x⁽ᵐ⁾ = x (x + 1) ⋯ (x + m - 1)` (`ascPochhammer`), and it is `0` off it. -/
+theorem dirichletMultinomialMeasure_real_singleton_eq_ascPochhammer {a : ι → ℝ}
+    (ha : ∀ i, 0 < a i) (n : ℕ) (k : ι → ℕ) :
+    (dirichletMultinomialMeasure n a).real {k} =
+      if ∑ i, k i = n then
+        (Nat.multinomial Finset.univ k : ℝ) *
+          ((∏ i, (ascPochhammer ℝ (k i)).eval (a i)) / (ascPochhammer ℝ n).eval (∑ i, a i))
+      else 0 := by
+  rw [dirichletMultinomialMeasure_real_singleton ha]
+  split_ifs with hk
+  · have hne {x : ℝ} (hx : 0 < x) (m : ℕ) : x ≠ -m := by
+      have : (0 : ℝ) ≤ m := m.cast_nonneg
+      linarith
+    have hA : 0 < ∑ i, a i := Finset.sum_pos (fun i _ ↦ ha i) Finset.univ_nonempty
+    have hmult :
+        (n.factorial : ℝ) / ∏ i, ((k i).factorial : ℝ) = Nat.multinomial Finset.univ k := by
+      rw [div_eq_iff (by positivity), ← hk]
+      exact_mod_cast (Nat.multinomial_spec Finset.univ k).symm.trans (mul_comm _ _)
+    rw [hmult, ← inv_div, Real.Gamma_add_nat_div_Gamma_eq _ (hne hA),
+      Fintype.prod_congr _ _ fun i ↦ Real.Gamma_add_nat_div_Gamma_eq _ (hne (ha i)), inv_mul_eq_div]
+  · rfl
 
 /-- A count vector has positive mass precisely when its total is the number of trials.
 Positive Dirichlet concentrations make every count vector on this antidiagonal possible. -/
