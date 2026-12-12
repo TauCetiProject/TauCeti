@@ -62,6 +62,27 @@ theorem finrank_cohomology_one_trivial_eq_of_isPullback_of_smooth
   obtain ⟨U, V, hU, hV, hUV⟩ := X.exists_two_affine_opens_of_smooth (k := k)
   exact finrank_cohomology_one_trivial_eq_of_isPullback H hU hV hUV
 
+/-- Pulling a smooth proper connected curve back along a morphism between field spectra
+preserves the dimension of its first structure-sheaf cohomology. -/
+theorem finrank_cohomology_one_trivial_pullback_of_smooth
+    (k K : Type u) [Field k] [Field K] {C : Scheme.{u}} [C.Over (Spec (.of k))]
+    [IsProper (C ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (C ↘ Spec (.of k))]
+    [ConnectedSpace C] (g : Spec (.of K) ⟶ Spec (.of k)) :
+    letI : (pullback g (C ↘ Spec (.of k))).Over (Spec (.of K)) := ⟨pullback.fst _ _⟩
+    finrank K (Scheme.Modules.Cohomology (InvertibleSheaf.trivial
+      (pullback g (C ↘ Spec (.of k)))).obj 1) =
+      finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial C).obj 1) := by
+  let _ : Algebra k K := (Spec.preimage g).hom.toAlgebra
+  have hg : Spec.map (CommRingCat.ofHom (algebraMap k K)) = g := by
+    rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, Spec.map_preimage]
+  let _ : (pullback g (C ↘ Spec (.of k))).Over (Spec (.of K)) := ⟨pullback.fst _ _⟩
+  have H : IsPullback (pullback.snd g (C ↘ Spec (.of k)))
+      (pullback.fst g (C ↘ Spec (.of k))) (C ↘ Spec (.of k))
+      (Spec.map (CommRingCat.ofHom (algebraMap k K))) := by
+    rw [hg]
+    exact (IsPullback.of_hasPullback g (C ↘ Spec (.of k))).flip
+  exact finrank_cohomology_one_trivial_eq_of_isPullback_of_smooth H
+
 include H in
 /-- For a smooth proper connected curve, `H¹(X, 𝒪_X)` stays finite-dimensional under extension of
 the base field. -/
