@@ -107,18 +107,18 @@ theorem hilbertSquareFunctionLift_succ_sub (f : ℕ → Ω → E) {N t : ℕ} (h
   · by_cases hj : (j : ℕ) = t
     · have heq : j = ⟨t, ht⟩ := Fin.ext hj
       subst j
-      simp only [hilbertSquareFunctionLift_apply_succ,
-        min_self, min_eq_left (Nat.le_succ t),
-        min_eq_right (Nat.le_succ t), sub_self, sub_zero, PiLp.single_eq_same]
+      rw [hilbertSquareFunctionLift_apply_succ_of_lt f N (t + 1) ω _ (Nat.lt_succ_self t),
+        hilbertSquareFunctionLift_apply_succ_of_le f N t ω _ le_rfl]
+      simp
     · rcases lt_or_gt_of_ne hj with hj | hj
-      · simp [Fin.ext_iff, ne_of_lt hj, min_eq_left (by omega :
-          (j : ℕ) + 1 ≤ t), min_eq_left (by omega : (j : ℕ) ≤ t),
-          min_eq_left (by omega : (j : ℕ) + 1 ≤ t + 1),
-          min_eq_left (by omega : (j : ℕ) ≤ t + 1)]
-      · simp [Fin.ext_iff, ne_of_gt hj, min_eq_right (by omega :
-          t ≤ (j : ℕ)), min_eq_right (by omega : t ≤ (j : ℕ) + 1),
-          min_eq_right (by omega : t + 1 ≤ (j : ℕ)),
-          min_eq_right (by omega : t + 1 ≤ (j : ℕ) + 1)]
+      · rw [hilbertSquareFunctionLift_apply_succ_of_lt f N (t + 1) ω j
+          (hj.trans (Nat.lt_succ_self t)),
+          hilbertSquareFunctionLift_apply_succ_of_lt f N t ω j hj]
+        simp [Fin.ext_iff, ne_of_lt hj]
+      · rw [hilbertSquareFunctionLift_apply_succ_of_le f N (t + 1) ω j
+          (Nat.succ_le_of_lt hj),
+          hilbertSquareFunctionLift_apply_succ_of_le f N t ω j hj.le]
+        simp [Fin.ext_iff, ne_of_gt hj]
 
 end Algebra
 
