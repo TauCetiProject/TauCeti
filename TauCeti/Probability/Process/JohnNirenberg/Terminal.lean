@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 public import TauCeti.Probability.Process.JohnNirenberg.Centered
 public import TauCeti.Probability.Process.JohnNirenberg.Inequality
-import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Average.PowerMean
 
 /-!
