@@ -102,4 +102,18 @@ theorem wallPathProduct_restrict (ν : ι → V →ₗ[ℝ] ℝ) (label : ι →
     simp only [Prefunctor.mapPath_cons, wallPathProduct_cons, ih]
     exact congrArg (· * _) (segmentPathProduct_restrict ν label hcomm f hf hlabel e)
 
+/-- Reindexed normals and labels compute the original transport when every omitted label
+is the identity. -/
+theorem wallPathProduct_restrict_congr {f : κ → ι} (hf : Function.Injective f)
+    {ν : ι → V →ₗ[ℝ] ℝ} {label : ι → G}
+    {hcomm : ∀ i j, affineSpan ℝ (W i) = affineSpan ℝ (W j) → Commute (label i) (label j)}
+    {ν' : κ → V →ₗ[ℝ] ℝ} {label' : κ → G}
+    {hcomm' : ∀ i j, affineSpan ℝ (W (f i)) = affineSpan ℝ (W (f j)) →
+      Commute (label' i) (label' j)}
+    (hν : ν' = ν ∘ f) (hl : label' = label ∘ f) (hlabel : ∀ i, i ∉ range f → label i = 1)
+    {x y : WallComplement W} (p : TauCeti.AdmissiblePLPath x y) :
+    ((restrictPrefunctor W f).mapPath p).wallPathProduct ν' label' hcomm' =
+      p.wallPathProduct ν label hcomm :=
+  (wallPathProduct_congr _ hν hl).trans (p.wallPathProduct_restrict ν label hcomm f hf hlabel)
+
 end Quiver.Path

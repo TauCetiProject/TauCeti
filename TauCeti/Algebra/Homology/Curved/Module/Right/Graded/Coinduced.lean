@@ -50,6 +50,8 @@ graded injective dimension `< m + 2`, the cokernel has graded injective dimensio
 * `TauCeti.CurvedDGRightModuleCat.isZero_homotopy_coinducedObj` and
   `TauCeti.CurvedDGRightModuleCat.exists_mono_to_coinducedObj_injective`: contractibility of $G^- N$
   and closed monomorphisms into contractible graded-injective curved modules.
+* `TauCeti.CurvedDGRightModuleCat.exists_mono_contractible_gradedInjective`: every curved right
+  module embeds by a closed monomorphism into a contractible graded-injective curved module.
 * `TauCeti.CurvedDGRightModuleCat.exists_shortExact_contractible_of_hasInjectiveDimensionLT`:
   dimension shifting of graded injective dimension along such a monomorphism.
 
@@ -534,6 +536,17 @@ theorem exists_mono_to_coinducedObj_injective {h : IsCurvedDGAlgebra 𝒜 d w}
   obtain ⟨I⟩ := EnoughInjectives.presentation (toGradedModuleCat M)
   exact ⟨I.J, inferInstance, (forgetDifferentialCoinducedAdj h).homEquiv
     (ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M) I.J I.f, inferInstance⟩
+
+/-- Every curved right module `M` admits a closed monomorphism into a curved right module that is
+graded-injective and zero in the curved homotopy category. -/
+theorem exists_mono_contractible_gradedInjective {h : IsCurvedDGAlgebra 𝒜 d w}
+    (M : CurvedDGRightModuleCat.{u, u, u} h) :
+    ∃ (J : CurvedDGRightModuleCat.{u, u, u} h)
+      (ι : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M ⟶
+        ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) J),
+      Mono ι ∧ Injective (toGradedModuleCat J) ∧ IsZero (DGHomotopyCategory.of R J) := by
+  obtain ⟨I, _, f, _⟩ := exists_mono_to_coinducedObj_injective (R := R) M
+  exact ⟨coinducedObj h I, f, inferInstance, inferInstance, isZero_homotopy_coinducedObj h I⟩
 
 /-- **Dimension shifting along a monomorphism into a contractible graded-injective module.** If
 the underlying graded module of a curved right module `M` has injective dimension `< m + 2`, then

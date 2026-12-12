@@ -258,7 +258,7 @@ private def extendScalarsWithBasis {ι : Type*} [Fintype ι] (b : Module.Basis �
         have hcomp (i : ι) :
             coordCLM i (c • f) = ∑ j : ι, b.coord i (c * b j) • coordCLM j f := by
           ext x
-          simp only [hval, ContinuousMap.coe_smul, Pi.smul_apply, ContinuousMap.coe_sum,
+          simp only [hval, FunLike.coe_smul, Pi.smul_apply, FunLike.coe_sum,
             Finset.sum_apply, smul_eq_mul]
           conv_lhs => rw [← b.sum_repr (f x)]
           simp only [Finset.mul_sum, mul_smul_comm, map_sum, map_smul, Module.Basis.coord_apply,

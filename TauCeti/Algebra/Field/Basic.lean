@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Algebra.Field.Basic
+public import Mathlib.Basic.Finite.Defs
+import Mathlib.Data.Fintype.EquivFin
 import Mathlib.RingTheory.SimpleRing.Field
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FieldSimp
@@ -31,13 +33,20 @@ cancelling `c` in `1 - c * (x / (c * d))` yields `(d - x) / d` (`TauCeti.one_sub
 the nonvanishing equivalence `1 - c * (x / (c * d)) ≠ 0 ↔ x ≠ d`
 (`TauCeti.one_sub_mul_div_mul_ne_zero_iff`). Away from `0` and `1`, the elements `1 - 1 / x` and
 `x / (x - 1)` of a division ring are mutually inverse (`TauCeti.one_sub_one_div_mul_div_sub_one`).
+The identity clearing the denominator in `a * x + b / x` holds over any semifield for nonzero `x`.
 For `z ≠ 0` and `j ≤ n`, `z ^ n * (-z) ^ (-j) = (-1) ^ j * z ^ (n - j)`
-(`TauCeti.pow_mul_neg_zpow_neg`).
+(`TauCeti.pow_mul_neg_zpow_neg`). An infinite division ring contains an element `l` with
+`l ^ 3 - l` a unit (`TauCeti.exists_isUnit_pow_three_sub_self`).
 -/
 
 public section
 
 namespace TauCeti
+
+/-- Multiplication by a nonzero denominator clears the inverse in a two-term Laurent sum. -/
+theorem mul_add_mul_inv_cancel {K : Type*} [Semifield K] (a b : K) {x : K} (hx : x ≠ 0) :
+    x * (a * x + b * x⁻¹) = a * x ^ 2 + b := by
+  rw [mul_add, mul_left_comm _ b, mul_inv_cancel₀ hx, mul_one, sq, mul_left_comm x a x]
 
 /-- **A nonzero element is separated from its inverse unless it squares to `1`**: in a division
 ring, `a - a⁻¹` vanishes at a nonzero `a` exactly when `a ^ 2 = 1`. -/
@@ -98,6 +107,21 @@ theorem one_sub_mul_div_mul_ne_zero_iff {K : Type*} [Field K] {c d : K} (hc : c 
   exact and_iff_left hd
 
 variable {K : Type*} [DivisionRing K]
+
+variable (K) in
+/-- An infinite division ring contains an element `l` with `l ^ 3 - l` a unit, namely any element
+other than `0`, `1` and `-1`. -/
+theorem exists_isUnit_pow_three_sub_self [Infinite K] : ∃ l : K, IsUnit (l ^ 3 - l) := by
+  classical
+  obtain ⟨l, hl⟩ := Infinite.exists_notMem_finset ({0, 1, -1} : Finset K)
+  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hl
+  have hfactor : l ^ 3 - l = l * (l - 1) * (l + 1) := by
+    simp only [pow_succ, pow_zero, one_mul, mul_sub, mul_add, sub_mul, mul_one]
+    abel
+  refine ⟨l, Ne.isUnit ?_⟩
+  rw [hfactor]
+  exact mul_ne_zero (mul_ne_zero hl.1 (sub_ne_zero.mpr hl.2.1))
+    (by rw [ne_eq, add_eq_zero_iff_eq_neg]; exact hl.2.2)
 
 /-- Away from `0` and `1`, `1 - 1 / x` and `x / (x - 1)` are mutually inverse. -/
 theorem one_sub_one_div_mul_div_sub_one {x : K} (h0 : x ≠ 0) (h1 : x ≠ 1) :
