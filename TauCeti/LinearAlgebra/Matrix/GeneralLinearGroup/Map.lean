@@ -254,9 +254,10 @@ theorem map_det_ker_map_quotientMk [Nonempty n] (I : Ideal R) :
   · rintro _ ⟨g, hg, rfl⟩
     rw [MonoidHom.mem_ker, ← GeneralLinearGroup.map_det, MonoidHom.mem_ker.mp hg, map_one]
   · let i : n := Classical.arbitrary n
-    refine ⟨TauCeti.diagGL (Pi.mulSingle i u), ?_, by
+    refine ⟨Matrix.GeneralLinearGroup.diagonal (Pi.mulSingle i u), ?_, by
       rw [TauCeti.det_diagGL, Fintype.prod_pi_mulSingle' i]⟩
-    rw [SetLike.mem_coe, MonoidHom.mem_ker, TauCeti.map_diagGL, ← map_one TauCeti.diagGL]
+    rw [SetLike.mem_coe, MonoidHom.mem_ker, TauCeti.map_diagGL,
+        ← map_one Matrix.GeneralLinearGroup.diagonal]
     congr 1
     funext j
     rcases eq_or_ne j i with rfl | hj

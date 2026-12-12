@@ -154,7 +154,8 @@ theorem toGL_pointsMulEquiv_mapPointsFunctor_diagonalTorusCoordinateMap
         (pointsMulEquiv (R := R) (A := A) (r + 1)
           ((CommHopfAlgCat.Hom.mapPointsFunctor (diagonalTorusCoordinateMap r R)).app
             (CommAlgCat.of R A) p)) =
-      diagGL fun k ↦ torusCharacter (SplitTorus.pointsMulEquiv p) (diagonalTorusWeight r k) := by
+      Matrix.GeneralLinearGroup.diagonal fun k ↦ torusCharacter (SplitTorus.pointsMulEquiv p)
+          (diagonalTorusWeight r k) := by
   -- `quotientPointsHom` is by definition the point map of the quotient coordinate morphism.
   have hquot : CommHopfAlgCat.quotientPointsHom (GeneralLinear.coordinateHopfAlgebra R (r + 1))
       (definingHopfIdeal R (r + 1)) (CommAlgCat.of R A)
@@ -189,7 +190,8 @@ theorem toGL_pointsMulEquiv_diagonalTorusPoints (A : Type w) [CommRing A] [Algeb
     (p : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] A)) :
     Matrix.SpecialLinearGroup.toGL (pointsMulEquiv (R := R) (A := A) (r + 1)
         (diagonalTorusPoints r R A p)) =
-      diagGL fun k ↦ torusCharacter (SplitTorus.pointsMulEquiv p) (diagonalTorusWeight r k) :=
+      Matrix.GeneralLinearGroup.diagonal fun k ↦ torusCharacter (SplitTorus.pointsMulEquiv p)
+          (diagonalTorusWeight r k) :=
   toGL_pointsMulEquiv_mapPointsFunctor_diagonalTorusCoordinateMap r R A p
 
 /-- **The diagonal-torus coordinate morphism of `SL_{r+1}` commutes with base change.** -/

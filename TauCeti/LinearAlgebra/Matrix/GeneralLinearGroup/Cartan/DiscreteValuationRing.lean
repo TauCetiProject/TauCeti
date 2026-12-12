@@ -66,15 +66,16 @@ variable {R : Type*} [CommRing R] {K : Type*} [Field K] [Algebra R K] {ϖ : R} {
 /-- A diagonal matrix of powers of `π`, with nonnegative exponents, is the image of the diagonal
 matrix of the same powers of `ϖ`. -/
 private theorem coe_diagGL_zpow_natCast (hπ : algebraMap R K ϖ = π) (α : Fin n → ℕ) :
-    ((diagGL fun i ↦ π ^ (α i : ℤ) : GL (Fin n) K) : Matrix (Fin n) (Fin n) K) =
+    ((GeneralLinearGroup.diagonal fun i ↦ π ^ (α i : ℤ) : GL (Fin n) K) : Matrix (Fin n) (Fin n)
+        K) =
       (diagonal fun i ↦ ϖ ^ α i).map (algebraMap R K) := by
   ext i j
   by_cases hij : i = j <;> simp [hij, ← hπ]
 
 /-- Adding a common shift `m` to the exponents of `diag(π^a)` multiplies it by the scalar `π^m`. -/
 private theorem diagGL_zpow_add_const (a : Fin n → ℤ) (m : ℤ) :
-    (diagGL fun i ↦ π ^ (a i + m) : GL (Fin n) K) =
-      GeneralLinearGroup.scalar (Fin n) (π ^ m) * diagGL fun i ↦ π ^ a i := by
+    (GeneralLinearGroup.diagonal fun i ↦ π ^ (a i + m) : GL (Fin n) K) =
+      GeneralLinearGroup.scalar (Fin n) (π ^ m) * GeneralLinearGroup.diagonal fun i ↦ π ^ a i := by
   rw [← diagGL_const_mul]
   simp only [_root_.zpow_add, mul_comm]
 
@@ -88,7 +89,7 @@ double coset of `diag(π^{a₀}, …, π^{aₙ₋₁})` for some monotone `a`. H
 uniformizer of the discrete valuation ring `R` in its fraction field `K`. -/
 theorem exists_monotone_mem_doubleCoset_diagGL_zpow (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) (g : GL (Fin n) K) :
-    ∃ a : Fin n → ℤ, Monotone a ∧ g ∈ doubleCoset (diagGL fun i ↦ π ^ a i)
+    ∃ a : Fin n → ℤ, Monotone a ∧ g ∈ doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π ^ a i)
       (GeneralLinearGroup.map (n := Fin n) (algebraMap R K)).range
       (GeneralLinearGroup.map (n := Fin n) (algebraMap R K)).range := by
   have := hϖ.isLocalizationAway_fractionRing (K := K)
@@ -120,18 +121,18 @@ theorem exists_monotone_mem_doubleCoset_diagGL_zpow (hϖ : Irreducible ϖ)
     rw [hsu, hsu, Units.mul_left_dvd, Units.dvd_mul_left] at h
     exact (pow_dvd_pow_iff hϖ.ne_zero hϖ.not_isUnit).mp h
   refine ⟨fun i ↦ (e i : ℤ) + -(m : ℤ), fun i j hij ↦ by have := he hij; dsimp only; omega,
-    mem_doubleCoset.mpr ⟨_, ⟨L'⁻¹ * diagGL u, rfl⟩, _,
+    mem_doubleCoset.mpr ⟨_, ⟨L'⁻¹ * GeneralLinearGroup.diagonal u, rfl⟩, _,
       ⟨Q'⁻¹, rfl⟩, ?_⟩⟩
   -- `π^m g = L⁻¹ diag(u) diag(π^e) Q⁻¹`, so `g = L⁻¹ diag(u) diag(π^{e - m}) Q⁻¹`
   have hmat : GeneralLinearGroup.scalar (Fin n) (π ^ (m : ℤ)) * g =
-      GeneralLinearGroup.map (algebraMap R K) (L'⁻¹ * diagGL u) *
-        diagGL (fun i ↦ π ^ (e i : ℤ)) *
+      GeneralLinearGroup.map (algebraMap R K) (L'⁻¹ * GeneralLinearGroup.diagonal u) *
+        GeneralLinearGroup.diagonal (fun i ↦ π ^ (e i : ℤ)) *
           GeneralLinearGroup.map (algebraMap R K) Q'⁻¹ := by
     refine Units.ext ?_
     simp only [Units.val_mul, GeneralLinearGroup.coe_scalar, scalar_apply, ← smul_eq_diagonal_mul]
     rw [zpow_natCast π m, Units.val_pow_eq_pow_val, ← hπ, ← hA, ← hA']
     simp only [Units.val_mul, coe_diagGL_zpow_natCast hπ, GeneralLinearGroup.val_map_apply,
-      diagGL_coe, ← RingHom.mapMatrix_apply, ← map_mul]
+      GeneralLinearGroup.coe_diagonal_apply, ← RingHom.mapMatrix_apply, ← map_mul]
     rw [show s = fun i ↦ (u i : R) * ϖ ^ e i from funext hsu, ← diagonal_mul_diagonal]
     simp only [Matrix.mul_assoc]
   -- `g = π^{-m} (π^m g)`, and the scalar `π^{-m}` is central
@@ -145,7 +146,8 @@ theorem exists_monotone_mem_doubleCoset_diagGL_zpow (hϖ : Irreducible ϖ)
 same `GLₙ(R)` double coset only if `a = b`. -/
 private theorem eq_of_monotone_of_diagGL_zpow_mem_doubleCoset (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) {a b : Fin n → ℤ} (ha : Monotone a) (hb : Monotone b)
-    (hab : (diagGL fun i ↦ π ^ a i) ∈ doubleCoset (diagGL fun i ↦ π ^ b i)
+    (hab : (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) ∈ doubleCoset
+        (GeneralLinearGroup.diagonal fun i ↦ π ^ b i)
       (GeneralLinearGroup.map (n := Fin n) (algebraMap R K)).range
       (GeneralLinearGroup.map (n := Fin n) (algebraMap R K)).range) : a = b := by
   obtain ⟨_, ⟨x, rfl⟩, _, ⟨y, rfl⟩, hxy⟩ := mem_doubleCoset.mp hab
@@ -165,8 +167,9 @@ private theorem eq_of_monotone_of_diagGL_zpow_mem_doubleCoset (hϖ : Irreducible
   have hαmono : Monotone α := fun i j hij ↦ Int.toNat_le_toNat (by have := ha hij; omega)
   have hβmono : Monotone β := fun i j hij ↦ Int.toNat_le_toNat (by have := hb hij; omega)
   -- `diag(π^α) = x · diag(π^β) · y`, an equation between images of integral matrices
-  have hGL : (diagGL fun i ↦ π ^ (α i : ℤ) : GL (Fin n) K) =
-      GeneralLinearGroup.map (algebraMap R K) x * diagGL (fun i ↦ π ^ (β i : ℤ)) *
+  have hGL : (GeneralLinearGroup.diagonal fun i ↦ π ^ (α i : ℤ) : GL (Fin n) K) =
+      GeneralLinearGroup.map (algebraMap R K) x * GeneralLinearGroup.diagonal (fun i ↦
+          π ^ (β i : ℤ)) *
         GeneralLinearGroup.map (algebraMap R K) y := by
     simp only [hαa, hβb, diagGL_zpow_add_const, hxy, ← mul_assoc]
     rw [← GeneralLinearGroup.scalar_commute]
@@ -190,14 +193,15 @@ of a uniformizer of the discrete valuation ring `R` in its fraction field `K`. -
 theorem eq_of_monotone_of_mem_doubleCoset_diagGL_zpow (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) {a b : Fin n → ℤ} (ha : Monotone a) (hb : Monotone b)
     {g : GL (Fin n) K}
-    (hga : g ∈ doubleCoset (diagGL fun i ↦ π ^ a i)
+    (hga : g ∈ doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π ^ a i)
       (GeneralLinearGroup.map (n := Fin n) (algebraMap R K)).range
       (GeneralLinearGroup.map (n := Fin n) (algebraMap R K)).range)
-    (hgb : g ∈ doubleCoset (diagGL fun i ↦ π ^ b i)
+    (hgb : g ∈ doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π ^ b i)
       (GeneralLinearGroup.map (n := Fin n) (algebraMap R K)).range
       (GeneralLinearGroup.map (n := Fin n) (algebraMap R K)).range) : a = b := by
   -- `diag(π^a)` lies in the double coset of `diag(π^b)`
-  have hab : (diagGL fun i ↦ π ^ a i) ∈ doubleCoset (diagGL fun i ↦ π ^ b i)
+  have hab : (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) ∈ doubleCoset
+      (GeneralLinearGroup.diagonal fun i ↦ π ^ b i)
       (GeneralLinearGroup.map (n := Fin n) (algebraMap R K)).range
       (GeneralLinearGroup.map (n := Fin n) (algebraMap R K)).range := by
     rw [← doubleCoset_eq_of_mem hgb, doubleCoset_eq_of_mem hga]
@@ -209,7 +213,7 @@ coset of `diag(π^{a₀}, …, π^{aₙ₋₁})` for exactly one monotone expone
 image of a uniformizer of the discrete valuation ring `R` in its fraction field `K`. -/
 theorem existsUnique_monotone_mem_doubleCoset_diagGL_zpow (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) (g : GL (Fin n) K) :
-    ∃! a : Fin n → ℤ, Monotone a ∧ g ∈ doubleCoset (diagGL fun i ↦ π ^ a i)
+    ∃! a : Fin n → ℤ, Monotone a ∧ g ∈ doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π ^ a i)
       (GeneralLinearGroup.map (n := Fin n) (algebraMap R K)).range
       (GeneralLinearGroup.map (n := Fin n) (algebraMap R K)).range :=
   let ⟨a, ha, hga⟩ := exists_monotone_mem_doubleCoset_diagGL_zpow hϖ hπ g
@@ -223,23 +227,24 @@ that the conjugate `k t k⁻¹` of every diagonal matrix `t` with unit entries i
 with `d`. -/
 theorem exists_conj_diagGL_mem_conjAct (g : GL (Fin n) K) :
     ∃ k : GL (Fin n) R, ∀ t : Fin n → Rˣ,
-      GeneralLinearGroup.map (algebraMap R K) (k * diagGL t * k⁻¹) ∈
+      GeneralLinearGroup.map (algebraMap R K) (k * GeneralLinearGroup.diagonal t * k⁻¹) ∈
         ConjAct.toConjAct g • (GeneralLinearGroup.map (n := Fin n) (algebraMap R K)).range := by
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
   have hϖ₀ : algebraMap R K ϖ ≠ 0 :=
     (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr hϖ.ne_zero
   obtain ⟨a, -, hg⟩ := exists_monotone_mem_doubleCoset_diagGL_zpow hϖ (Units.val_mk0 hϖ₀).symm g
   obtain ⟨_, ⟨k₁, rfl⟩, _, ⟨k₂, rfl⟩, rfl⟩ := mem_doubleCoset.mp hg
-  refine ⟨k₁, fun t ↦ Subgroup.mem_conjAct_smul_iff.mpr ⟨k₂⁻¹ * diagGL t * k₂, ?_⟩⟩
-  have hc : Commute (diagGL fun i ↦ Units.mk0 _ hϖ₀ ^ a i)
-      (GeneralLinearGroup.map (algebraMap R K) (diagGL t)) := by
+  refine ⟨k₁, fun t ↦ Subgroup.mem_conjAct_smul_iff.mpr ⟨k₂⁻¹ * GeneralLinearGroup.diagonal t *
+      k₂, ?_⟩⟩
+  have hc : Commute (GeneralLinearGroup.diagonal fun i ↦ Units.mk0 _ hϖ₀ ^ a i)
+      (GeneralLinearGroup.map (algebraMap R K) (GeneralLinearGroup.diagonal t)) := by
     rw [map_diagGL]
-    exact (Commute.all _ _).map diagGL
+    exact (Commute.all _ _).map GeneralLinearGroup.diagonal
   simp only [map_mul, map_inv]
   calc _ = (GeneralLinearGroup.map (algebraMap R K) k₂)⁻¹ *
-        ((diagGL fun i ↦ Units.mk0 _ hϖ₀ ^ a i)⁻¹ *
-          GeneralLinearGroup.map (algebraMap R K) (diagGL t) *
-            diagGL fun i ↦ Units.mk0 _ hϖ₀ ^ a i) *
+        ((GeneralLinearGroup.diagonal fun i ↦ Units.mk0 _ hϖ₀ ^ a i)⁻¹ *
+          GeneralLinearGroup.map (algebraMap R K) (GeneralLinearGroup.diagonal t) *
+            GeneralLinearGroup.diagonal fun i ↦ Units.mk0 _ hϖ₀ ^ a i) *
         GeneralLinearGroup.map (algebraMap R K) k₂ := by
         rw [hc.inv_mul_cancel]
     _ = _ := by group

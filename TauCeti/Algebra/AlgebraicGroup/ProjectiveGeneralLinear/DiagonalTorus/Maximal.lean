@@ -106,7 +106,8 @@ theorem mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_iff
     q ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra (r + 1) R)
         (diagonalTorusDefiningIdeal r R) A ↔
       ∃ s : ULift.{u} (Fin r) → Aˣ, pointsMulEquiv (r + 1) R A q =
-        Matrix.GeneralLinearGroup.innerAut (diagGL (Fin.lastCases 1 (fun i ↦ s (ULift.up i)))) := by
+        Matrix.GeneralLinearGroup.innerAut (GeneralLinearGroup.diagonal (Fin.lastCases 1
+            (fun i ↦ s (ULift.up i)))) := by
   rw [quotientPointsSubgroup_diagonalTorusDefiningIdeal]
   constructor
   · rintro ⟨p, rfl⟩
@@ -140,7 +141,7 @@ theorem eq_diagonalTorusDefiningIdeal_of_le_of_isCocomm
   let f := pointsMulEquiv (r + 1) k A q
   obtain ⟨g, hg⟩ := Matrix.GeneralLinearGroup.innerAut_surjective (AlgebraicClosure k) f
   have hcomm (d : Fin (r + 1) → (AlgebraicClosure k)ˣ) :
-      Commute f (Matrix.GeneralLinearGroup.innerAut (diagGL d)) := by
+      Commute f (Matrix.GeneralLinearGroup.innerAut (GeneralLinearGroup.diagonal d)) := by
     let p := (CommHopfAlgCat.Hom.mapPointsFunctor (diagonalTorusCoordinateMap r k)).app A
       (SplitTorus.pointsMulEquiv.symm (fun i : ULift.{u} (Fin r) ↦
         d i.down.castSucc / d (Fin.last r)))
@@ -156,7 +157,8 @@ theorem eq_diagonalTorusDefiningIdeal_of_le_of_isCocomm
       hqp.map (pointsMulEquiv (r + 1) k A)
     have hpn : pointsMulEquiv (r + 1) k A p =
         Matrix.GeneralLinearGroup.innerAut
-          (diagGL (Fin.lastCases 1 (fun i ↦ d i.castSucc / d (Fin.last r)))) := by
+          (GeneralLinearGroup.diagonal (Fin.lastCases 1 (fun i ↦
+              d i.castSucc / d (Fin.last r)))) := by
       dsimp only [p]
       rw [pointsMulEquiv_mapPointsFunctor_diagonalTorusCoordinateMap, MulEquiv.apply_symm_apply]
     rwa [hpn, ← Matrix.GeneralLinearGroup.innerAut_diagGL_normalize] at hc'

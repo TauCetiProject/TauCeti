@@ -285,7 +285,7 @@ theorem leviHom_mem_of_difference_of_diagonal {K : Type*} [Field K]
     (H : Subgroup (GLSymplecticFin m K))
     (hdifference : ∀ {i j : Fin m} (hij : i ≠ j) (c : K),
       differenceShortRootUnit hij c ∈ H)
-    (hdiagonal : ∀ s : Fin m → Kˣ, leviHom (diagGL s) ∈ H)
+    (hdiagonal : ∀ s : Fin m → Kˣ, leviHom (GeneralLinearGroup.diagonal s) ∈ H)
     (A : GL (Fin m) K) : leviHom A ∈ H := by
   let P : Matrix (Fin m) (Fin m) K → Prop := fun M ↦
     ∀ hM : M.det ≠ 0, leviHom (Matrix.GeneralLinearGroup.mkOfDetNeZero M hM) ∈ H
@@ -301,7 +301,7 @@ theorem leviHom_mem_of_difference_of_diagonal {K : Type*} [Field K]
       convert hdiagonal d using 1
       apply congrArg leviHom
       apply Units.ext
-      exact (diagGL_coe d).symm
+      exact (GeneralLinearGroup.coe_diagonal_apply d).symm
     · rintro ⟨i, j, hij, c⟩ _
       simp only [Matrix.TransvectionStruct.toMatrix_mk]
       rw [Matrix.GeneralLinearGroup.mkOfDetNeZero_transvection hij c]

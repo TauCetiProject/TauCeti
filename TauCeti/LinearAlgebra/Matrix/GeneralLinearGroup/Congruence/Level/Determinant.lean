@@ -7,7 +7,7 @@ module
 
 -- `TauCeti.GL2K0` and `TauCeti.GL2K1` occur in the statements below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level
--- `TauCeti.diagGL` occurs in the statements below.
+-- `Matrix.GeneralLinearGroup.diagonal` occurs in the statements below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
 /-!
@@ -37,12 +37,12 @@ namespace TauCeti
 variable {A : Type*} [CommRing A] (I : Ideal A)
 
 /-- The matrix `diag(u, 1)` lies in `K₁(I)`. -/
-theorem GL2K1.diagGL_mem (u : Aˣ) : diagGL ![u, 1] ∈ GL2K1 I := by
+theorem GL2K1.diagGL_mem (u : Aˣ) : GeneralLinearGroup.diagonal ![u, 1] ∈ GL2K1 I := by
   rw [GL2K1.mem_iff]
   simp
 
 /-- The matrix `diag(u, 1)` lies in `K₀(I)`. -/
-theorem GL2K0.diagGL_mem (u : Aˣ) : diagGL ![u, 1] ∈ GL2K0 I :=
+theorem GL2K0.diagGL_mem (u : Aˣ) : GeneralLinearGroup.diagonal ![u, 1] ∈ GL2K0 I :=
   GL2K1.le_GL2K0 I (GL2K1.diagGL_mem I u)
 
 /-- **The determinants of `K₁(I)` are all of `Aˣ`.** -/

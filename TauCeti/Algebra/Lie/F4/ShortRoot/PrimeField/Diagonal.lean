@@ -186,16 +186,18 @@ theorem exists_weightTorusPoints_eq_iff_isDiag (g : points A) :
   constructor
   · rintro ⟨s, rfl⟩
     simp only [coe_weightTorusPoints, F4ShortRoot.coe_weightTorusPoints,
-      UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe]
+      UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
+          Matrix.GeneralLinearGroup.coe_diagonal_apply]
     exact Matrix.isDiag_diagonal _
   · intro hg
     obtain ⟨d, hd⟩ := mem_diagonalTorus_iff_exists_diagGL.mp (mem_diagonalTorus_iff.mpr hg)
     have hbracket := preservesBracket_of_mem_points g.property
-    rw [← hd, diagGL_coe] at hbracket
+    rw [← hd, Matrix.GeneralLinearGroup.coe_diagonal_apply] at hbracket
     obtain ⟨s, hs⟩ := exists_torusCharacter_eq_of_preservesBracket_diagonal d hbracket
     refine ⟨s, Subtype.ext (Units.ext ?_)⟩
     simp only [coe_weightTorusPoints, F4ShortRoot.coe_weightTorusPoints,
-      UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, ← hd, diagGL_coe]
+      UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, ← hd,
+          Matrix.GeneralLinearGroup.coe_diagonal_apply]
     exact congrArg Matrix.diagonal (funext fun a ↦ congrArg Units.val (hs a).symm)
 
 /-- Over every commutative 𝔽₂-algebra, the weight torus consists of all diagonal

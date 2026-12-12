@@ -8,7 +8,7 @@ module
 -- `TauCeti.blockCongruenceSubgroup` and its Iwahori decomposition
 -- `TauCeti.BlockCongruenceSubgroup.exists_blockUDL`.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Congruence
--- `TauCeti.diagGL` and conjugation by diagonal matrices.
+-- `Matrix.GeneralLinearGroup.diagonal` and conjugation by diagonal matrices.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 -- `TauCeti.commute_diagonal_of_apply_eq_zero`.
 import TauCeti.LinearAlgebra.Matrix.Diagonal
@@ -93,30 +93,30 @@ variable (b : I → β)
 /-- The value at `ϖ` of the **block-central cocharacter** with exponents `a`: the diagonal matrix
 with entry `ϖ ^ a (b i)` in row `i`, constant on each block `{i | b i = c}`. -/
 def blockCocharacter (ϖ : Lˣ) (a : β → ℤ) : GL I L :=
-  diagGL fun i ↦ ϖ ^ a (b i)
+  GeneralLinearGroup.diagonal fun i ↦ ϖ ^ a (b i)
 
 variable {b}
 
-/-- Unfolds `TauCeti.blockCocharacter` to `TauCeti.diagGL`. -/
+/-- Unfolds `TauCeti.blockCocharacter` to `Matrix.GeneralLinearGroup.diagonal`. -/
 theorem blockCocharacter_def (ϖ : Lˣ) (a : β → ℤ) :
-    blockCocharacter b ϖ a = diagGL fun i ↦ ϖ ^ a (b i) := by
+    blockCocharacter b ϖ a = GeneralLinearGroup.diagonal fun i ↦ ϖ ^ a (b i) := by
   rfl
 
 /-- The matrix underlying `ν_a(ϖ)` is the diagonal matrix with entries `ϖ ^ a (b i)`. -/
 theorem coe_blockCocharacter (ϖ : Lˣ) (a : β → ℤ) :
     (blockCocharacter b ϖ a : Matrix I I L) = diagonal fun i ↦ ((ϖ ^ a (b i) : Lˣ) : L) :=
-  diagGL_coe _
+  GeneralLinearGroup.coe_diagonal_apply _
 
 @[simp]
 theorem blockCocharacter_apply (ϖ : Lˣ) (a : β → ℤ) (i j : I) :
     blockCocharacter b ϖ a i j = if i = j then ((ϖ ^ a (b i) : Lˣ) : L) else 0 :=
-  diagGL_apply _ i j
+  GeneralLinearGroup.coe_diagonal_apply_apply _ i j
 
 /-- The value `ν_a(ϖ)` depends only on the exponents `a ∘ b` of the rows. -/
 theorem blockCocharacter_congr (ϖ : Lˣ) {a a' : β → ℤ} (h : a ∘ b = a' ∘ b) :
     blockCocharacter b ϖ a = blockCocharacter b ϖ a' := by
   rw [blockCocharacter_def, blockCocharacter_def]
-  exact congrArg diagGL (funext fun i ↦ congrArg (ϖ ^ ·) (congrFun h i))
+  exact congrArg GeneralLinearGroup.diagonal (funext fun i ↦ congrArg (ϖ ^ ·) (congrFun h i))
 
 /-- Reindexing `ν_a(ϖ)` along `e : I ≃ J` gives the block-central cocharacter of the ranking
 `b ∘ e.symm` of `J`. -/

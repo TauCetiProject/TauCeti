@@ -7,7 +7,7 @@ module
 
 -- `Matrix.transvection` and its product law are the subject of this file.
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
--- `TauCeti.diagGL` occurs in the conjugation statement below.
+-- `Matrix.GeneralLinearGroup.diagonal` occurs in the conjugation statement below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 -- `TauCeti.permutationGL` occurs in the permutation-conjugation statement below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
@@ -394,9 +394,10 @@ private theorem coe_transvectionWeylElement_mul_apply (hij : i ≠ j) (M : Matri
 `j` and `1` elsewhere: on the plane of the coordinates `i` and `j` it is `-1`. -/
 theorem transvectionWeylElement_mul_self (hij : i ≠ j) :
     transvectionWeylElement (A := A) hij * transvectionWeylElement hij =
-      diagGL (Pi.mulSingle i (-1) * Pi.mulSingle j (-1)) := by
+      GeneralLinearGroup.diagonal (Pi.mulSingle i (-1) * Pi.mulSingle j (-1)) := by
   ext a b
-  rw [Units.val_mul, coe_transvectionWeylElement_mul_apply, diagGL_apply]
+  rw [Units.val_mul, coe_transvectionWeylElement_mul_apply,
+      GeneralLinearGroup.coe_diagonal_apply_apply]
   by_cases hai : a = i <;> by_cases haj : a = j <;> by_cases hbi : b = i <;>
     by_cases hbj : b = j <;> subst_vars <;>
     simp_all [coe_transvectionWeylElement_apply, Matrix.one_apply, eq_comm]
@@ -405,9 +406,10 @@ theorem transvectionWeylElement_mul_self (hij : i ≠ j) :
 transposition of `i` and `j`, with its `j`-th row negated. -/
 theorem transvectionWeylElement_eq_diagGL_mul_permutationGL (hij : i ≠ j) :
     transvectionWeylElement (A := A) hij =
-      diagGL (Pi.mulSingle j (-1)) * permutationGL (Equiv.swap i j) := by
+      GeneralLinearGroup.diagonal (Pi.mulSingle j (-1)) * permutationGL (Equiv.swap i j) := by
   ext a b
-  rw [coe_transvectionWeylElement_apply, Units.val_mul, diagGL_coe, permutationGL_coe,
+  rw [coe_transvectionWeylElement_apply, Units.val_mul, GeneralLinearGroup.coe_diagonal_apply,
+      permutationGL_coe,
     Matrix.diagonal_mul]
   by_cases hai : a = i <;> by_cases haj : a = j <;> by_cases hbi : b = i <;>
     by_cases hbj : b = j <;> subst_vars <;>
@@ -450,24 +452,27 @@ theorem transvectionWeylElement_fin_two_mul_self :
 the value at `t` of the root `εᵢ - εⱼ`. This is the equation pinning the root subgroup against the
 diagonal torus. -/
 theorem diagGL_mul_transvectionUnit_mul_inv (hij : i ≠ j) (t : n → Aˣ) (c : A) :
-    diagGL t * transvectionUnit hij c * (diagGL t)⁻¹ =
+    GeneralLinearGroup.diagonal t * transvectionUnit hij c * (GeneralLinearGroup.diagonal t)⁻¹ =
       transvectionUnit hij ((t i : A) * c * ((t j)⁻¹ : Aˣ)) := by
-  have hval : ((((diagGL t)⁻¹ : GL n A)) : Matrix n n A) =
+  have hval : ((((GeneralLinearGroup.diagonal t)⁻¹ : GL n A)) : Matrix n n A) =
       diagonal fun a => (((t a)⁻¹ : Aˣ) : A) := by
-    rw [← map_inv diagGL t, diagGL_coe]
+    rw [← map_inv GeneralLinearGroup.diagonal t, GeneralLinearGroup.coe_diagonal_apply]
     simp
   have hd : diagonal (fun a => (t a : A)) * diagonal (fun a => (((t a)⁻¹ : Aˣ) : A)) = 1 := by
     rw [diagonal_mul_diagonal]
     exact diagonal_eq_one.2 (funext fun a => (t a).mul_inv)
   refine Units.ext ?_
   -- `t (1 + c Eᵢⱼ) t⁻¹ = t t⁻¹ + tᵢ c tⱼ⁻¹ Eᵢⱼ`
-  simp only [Units.val_mul, coe_transvectionUnit_eq_one_add_single, diagGL_coe, hval,
+  simp only [Units.val_mul, coe_transvectionUnit_eq_one_add_single,
+      GeneralLinearGroup.coe_diagonal_apply, hval,
     Matrix.mul_add, Matrix.add_mul, Matrix.mul_one, hd, diagonal_mul_single_mul_diagonal]
 
-/-- Moving a transvection past `diagGL t` rescales its entry by `(t i)⁻¹ * c * t j`. -/
+/-- Moving a transvection past `GeneralLinearGroup.diagonal t` rescales its entry by
+`(t i)⁻¹ * c * t j`. -/
 theorem transvectionUnit_mul_diagGL (hij : i ≠ j) (t : n → Aˣ) (c : A) :
-    transvectionUnit hij c * diagGL t =
-      diagGL t * transvectionUnit hij ((((t i)⁻¹ : Aˣ) : A) * c * (t j : A)) := by
+    transvectionUnit hij c * GeneralLinearGroup.diagonal t =
+      GeneralLinearGroup.diagonal t * transvectionUnit hij ((((t i)⁻¹ : Aˣ) : A) * c *
+          (t j : A)) := by
   have h := diagGL_mul_transvectionUnit_mul_inv hij t ((((t i)⁻¹ : Aˣ) : A) * c * (t j : A))
   have harg : (t i : A) * ((((t i)⁻¹ : Aˣ) : A) * c * (t j : A)) * ((t j)⁻¹ : Aˣ) = c := by
     simp [mul_assoc]
@@ -723,11 +728,11 @@ variable {N : ℕ} {i j : Fin N}
 exchanges its `i`-th and `j`-th diagonal entries. -/
 @[simp]
 theorem transvectionWeylElement_mul_diagGL_mul_inv (hij : i ≠ j) (t : Fin N → Aˣ) :
-    transvectionWeylElement hij * diagGL t * transvectionWeylElement hij.symm =
-      diagGL (t ∘ Equiv.swap i j) := by
+    transvectionWeylElement hij * GeneralLinearGroup.diagonal t * transvectionWeylElement hij.symm =
+      GeneralLinearGroup.diagonal (t ∘ Equiv.swap i j) := by
   apply Units.ext
   ext a b
-  simp only [Units.val_mul, diagGL_coe]
+  simp only [Units.val_mul, GeneralLinearGroup.coe_diagonal_apply]
   rw [coe_transvectionWeylElement_conj_apply]
   by_cases hai : a = i <;> by_cases haj : a = j <;>
     by_cases hbi : b = i <;> by_cases hbj : b = j <;>
@@ -742,7 +747,7 @@ theorem permutationGL_swap_mul_transvectionUnit {A : Type*} [Ring A] {m : Type*}
     [Fintype m] {a b : m} (h : a ≠ b) (u : Aˣ) :
     permutationGL (Equiv.swap a b) * transvectionUnit h (u : A) =
       transvectionUnit h ((u⁻¹ : Aˣ) : A) *
-        diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u) *
+        GeneralLinearGroup.diagonal (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u) *
         transvectionUnit h.symm ((u⁻¹ : Aˣ) : A) := by
   ext i j
   by_cases hia : i = a <;> by_cases hib : i = b <;>
@@ -751,7 +756,8 @@ theorem permutationGL_swap_mul_transvectionUnit {A : Type*} [Ring A] {m : Type*}
       (first
         | exact absurd rfl h
         | simp_all [Units.val_mul, permutationGL_coe, PEquiv.toMatrix_mul_apply,
-            coe_transvectionUnit_eq_one_add_single, diagGL_coe, mul_add, add_mul,
+            coe_transvectionUnit_eq_one_add_single,
+                GeneralLinearGroup.coe_diagonal_apply, mul_add, add_mul,
             Matrix.single_apply, Matrix.one_apply, Matrix.diagonal_apply, apply_ite Units.val,
             Pi.mulSingle_apply, Equiv.swap_apply_def, eq_comm])
 

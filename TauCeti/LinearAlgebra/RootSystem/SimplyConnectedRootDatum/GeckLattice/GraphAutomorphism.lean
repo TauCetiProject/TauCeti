@@ -441,7 +441,7 @@ inverse of the diagram symmetry. -/
 theorem geckGraphAutPoints_geckTorusMatrix (hsigma : sigma ∈ t.diagramSymmetry)
     (A : Type v) [CommRing A] (s : Fin t.rank → Aˣ) :
     t.geckGraphAutPoints ht hsigma A
-        ⟨diagGL fun i => torusCharacter s (t.geckWeightFin ht i), by
+        ⟨Matrix.GeneralLinearGroup.diagonal fun i => torusCharacter s (t.geckWeightFin ht i), by
           simpa only [TauCeti.UniversalEnvelopingAlgebra.kostantTorusMatrix_apply] using
             t.geckTorusMatrix_mem_geckPoints ht A s⟩ =
       ⟨t.geckTorusMatrix ht fun k => s (sigma⁻¹ k),
@@ -473,7 +473,7 @@ theorem geckGraphAutPoints_geckTorusMatrix (hsigma : sigma ∈ t.diagramSymmetry
   rw [coe_geckGraphAutPoints]
   simp only [geckGraphAutMatrix]
   simpa only [TauCeti.UniversalEnvelopingAlgebra.kostantTorusMatrix_apply] using
-    hconj.trans (congrArg diagGL (funext hpt))
+    hconj.trans (congrArg Matrix.GeneralLinearGroup.diagonal (funext hpt))
 
 /-- **The graph automorphism relabels a point of the represented weight torus** by the inverse of
 the diagram symmetry.

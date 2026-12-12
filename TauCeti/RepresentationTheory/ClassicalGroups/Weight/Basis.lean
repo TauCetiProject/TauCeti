@@ -8,7 +8,8 @@ module
 -- The coordinates of a joint eigenvector against a diagonalizing basis.
 public import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 -- `TauCeti.weightSpace` and the independence of weight spaces; this module also re-exports
--- `TauCeti.diagGL` and the characters `TauCeti.weightChar` of the diagonal torus.
+-- `Matrix.GeneralLinearGroup.diagonal` and the characters `TauCeti.weightChar` of the diagonal
+-- torus.
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basic
 
 /-!
@@ -114,7 +115,7 @@ theorem repr_eq_zero_of_mem_weightSpace (b : Module.Basis ι k W)
     (hb : ∀ i, b i ∈ weightSpace ρ (wt i))
     (hchar : Function.Injective (weightChar k (κ := Fin n))) {l : Fin n → ℤ} {w : W}
     (hw : w ∈ weightSpace ρ l) {i : ι} (hi : wt i ≠ l) : b.repr w i = 0 :=
-  b.repr_eq_zero_of_weight_ne (f := fun t : Fin n → kˣ => ρ (diagGL t))
+  b.repr_eq_zero_of_weight_ne (f := fun t : Fin n → kˣ => ρ (GeneralLinearGroup.diagonal t))
     (a := fun (j : ι) (t : Fin n → kˣ) => ((weightChar k (wt j) t : kˣ) : k))
     (fun j t => apply_of_mem_weightSpace (hb j) t) (apply_of_mem_weightSpace hw)
     fun heq => hi (hchar (MonoidHom.ext fun t => Units.ext (congrFun heq t)))

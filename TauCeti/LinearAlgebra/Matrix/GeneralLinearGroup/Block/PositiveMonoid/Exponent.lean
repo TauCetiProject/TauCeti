@@ -97,7 +97,8 @@ theorem comp_eq_of_mem_doubleCoset_blockCocharacter (hπ : Irreducible π)
   have hreindex (c : β → ℤ) (hc : g ∈ doubleCoset (blockCocharacter b ϖ c)
       (GeneralLinearGroup.map (n := I) (algebraMap O L)).range
       (GeneralLinearGroup.map (n := I) (algebraMap O L)).range) :
-      GeneralLinearGroup.reindex L σ.symm g ∈ doubleCoset (diagGL fun j ↦ ϖ ^ (c ∘ b ∘ σ) j)
+      GeneralLinearGroup.reindex L σ.symm g ∈ doubleCoset (GeneralLinearGroup.diagonal fun j ↦
+          ϖ ^ (c ∘ b ∘ σ) j)
         (GeneralLinearGroup.map (n := Fin (Fintype.card I)) (algebraMap O L)).range
         (GeneralLinearGroup.map (n := Fin (Fintype.card I)) (algebraMap O L)).range := by
     have := GeneralLinearGroup.reindex_mem_doubleCoset_map_range σ.symm (algebraMap O L) hc

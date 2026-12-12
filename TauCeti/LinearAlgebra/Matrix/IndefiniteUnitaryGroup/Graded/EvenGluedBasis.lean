@@ -23,7 +23,8 @@ The construction follows `New.gradedLatticeBasis` and
 `grh/src/New/UpperBound/Seesaw/AdmissibleCombinations.lean` of
 grh-lean (<https://github.com/lsernau/grh-lean>, revision `72fead1`, Apache 2.0,
 copyright 2026 Anthropic, PBC). It uses the diagonal basis change
-`TauCeti.diagGL` and the reversal pairing of `TauCeti.gradedGram`. The commutation with
+`Matrix.GeneralLinearGroup.diagonal` and the reversal pairing of `TauCeti.gradedGram`. The
+commutation with
 extensions is the even case of `New.Grading.inclXFin_mem_stdLevel` in
 `grh/src/New/UpperBound/Seesaw/GluedLevel.lean` of the same revision, as adapted in
 TauCetiProject/TauCeti#48928 by sqrt-of-2.
@@ -41,7 +42,7 @@ variable {R X : Type*} [DecidableEq X]
 The first half of the string is scaled by `u * a⁻¹` and the second by `u * star a`. -/
 def evenGluedBasis [Semiring R] [StarMul R] [Fintype X] (r : ℕ) (u : unitary R) (a : Rˣ) :
     GL (X ⊕ Fin (2 * r)) R :=
-  diagGL fun
+  GeneralLinearGroup.diagonal fun
     | .inl _ => 1
     | .inr i => Unitary.toUnits u * (if (i : ℕ) < r then a⁻¹ else star a)
 
@@ -51,7 +52,7 @@ def evenGluedBasis [Semiring R] [StarMul R] [Fintype X] (r : ℕ) (u : unitary R
     (evenGluedBasis (X := X) r u a).val = diagonal (fun
       | .inl _ => 1
       | .inr i => (u : R) * (if (i : ℕ) < r then ↑a⁻¹ else star (a : R))) := by
-  rw [evenGluedBasis, diagGL_coe]
+  rw [evenGluedBasis, GeneralLinearGroup.coe_diagonal_apply]
   congr 1
   funext i
   rcases i with x | i
