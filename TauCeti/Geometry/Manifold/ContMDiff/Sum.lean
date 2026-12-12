@@ -18,6 +18,8 @@ at a time where `f` or `g` is only known to be `C^n` near some points.
 
 ## Main results
 
+* `TauCeti.contMDiffAt_sum_inl_iff`, `TauCeti.contMDiffAt_sum_inr_iff`: the criteria for
+  restrictions of an arbitrary map out of a disjoint union.
 * `TauCeti.contMDiffAt_sumElim_inl`, `TauCeti.contMDiffAt_sumElim_inr`: `Sum.elim f g` is `C^n` at
   a point of a summand exactly when its restriction to that summand is.
 -/
@@ -66,5 +68,21 @@ theorem contMDiffAt_sumElim_inr {y : M'} :
   filter_upwards [isOpen_range_inr.mem_nhds (mem_range_self y)] with _ hz
   obtain ⟨_, rfl⟩ := hz
   rfl
+
+/-- Smoothness of an arbitrary map on a disjoint union at a point of the first summand
+can be tested after restriction along `Sum.inl`. -/
+theorem contMDiffAt_sum_inl_iff {u : M ⊕ M' → N} {x : M} :
+    ContMDiffAt I J n u (.inl x) ↔ ContMDiffAt I J n (u ∘ Sum.inl) x := by
+  simpa only [Sum.elim_comp_inl_inr] using
+    (contMDiffAt_sumElim_inl (I := I) (J := J) (n := n) (x := x)
+      (f := u ∘ Sum.inl) (g := u ∘ Sum.inr))
+
+/-- Smoothness of an arbitrary map on a disjoint union at a point of the second summand
+can be tested after restriction along `Sum.inr`. -/
+theorem contMDiffAt_sum_inr_iff {u : M ⊕ M' → N} {y : M'} :
+    ContMDiffAt I J n u (.inr y) ↔ ContMDiffAt I J n (u ∘ Sum.inr) y := by
+  simpa only [Sum.elim_comp_inl_inr] using
+    (contMDiffAt_sumElim_inr (I := I) (J := J) (n := n) (y := y)
+      (f := u ∘ Sum.inl) (g := u ∘ Sum.inr))
 
 end TauCeti

@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.RiemannRoch
+public import TauCeti.Analysis.Complex.RiemannSurface.Meromorphic.Sum
+public import TauCeti.Geometry.Manifold.ContMDiff.Sum
 public import TauCeti.Topology.Sheaves.Cech.ClosedEmbedding
 public import Mathlib.CategoryTheory.Retract
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 
 /-!
 # Divisor cohomology on a disjoint union
@@ -31,6 +32,8 @@ every component.
   in all degrees, with retraction the Čech pullback along `Sum.inr`.
 * `TauCeti.RiemannSurface.finrank_range_holomorphicCechCohomologyInrRetract` computes
   the dimension of the summand for a divisor missing `Y`.
+* `TauCeti.RiemannSurface.nontrivial_divisorCechCohomology_one_of_inr_eq_zero`
+  gives nonvanishing for any divisor supported on `X` when `Y` has positive genus.
 * `TauCeti.RiemannSurface.nontrivial_divisorCechCohomology_one_nsmul_ofPoint_inl`
   gives persistent nonvanishing for a point divisor on `X`.
 
@@ -43,7 +46,7 @@ public noncomputable section
 
 open CategoryTheory Filter Opposite TopologicalSpace Topology
 open TauCeti.Topology TauCeti.AlgebraicGeometry
-open scoped ContDiff Manifold
+open scoped Manifold
 
 namespace TauCeti.RiemannSurface
 
@@ -61,25 +64,15 @@ the restricted function and the pulled-back divisor. -/
 theorem isDivisorSectionAt_inr_iff (f : X ⊕ Y → ℂ) (y : Y) :
     IsDivisorSectionAt D f (.inr y) ↔
       IsDivisorSectionAt (WeilDivisor.pullback Sum.inr_injective D) (f ∘ Sum.inr) y := by
-  have hd : WeilDivisor.pullback Sum.inr_injective D y = D (.inr y) :=
-    WeilDivisor.coeff_pullback Sum.inr_injective D y
-  have he : ⇑(chartAt ℂ (Sum.inr y : X ⊕ Y)).symm = Sum.inr ∘ (chartAt ℂ y).symm := by
-    rw [ChartedSpace.sum_chartAt_inr, OpenPartialHomeomorph.lift_openEmbedding_symm]
-  have hm : MeromorphicAt f (.inr y) ↔ MeromorphicAt (f ∘ Sum.inr) y := by
-    rw [meromorphicAt_def, meromorphicAt_def, he, sum_chartAt_inr_apply, Function.comp_assoc]
-  have ho : meromorphicOrderAt f (.inr y) = meromorphicOrderAt (f ∘ Sum.inr) y := by
-    rw [meromorphicOrderAt_def, meromorphicOrderAt_def, he, sum_chartAt_inr_apply,
-      Function.comp_assoc]
-  have hc : ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) ω f (.inr y) ↔
-      ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) ω (f ∘ Sum.inr) y := by
-    simp only [contMDiffAt_iff_contDiffAt_comp_extChartAt_symm,
-      extChartAt_model_symm_eq_chartAt_symm, extChartAt_model_apply_eq_chartAt_apply,
-      he, sum_chartAt_inr_apply, Function.comp_assoc]
+  have hd : WeilDivisor.pullback Sum.inr_injective D y = D (.inr y) := by
+    rw [← WeilDivisor.coeff_eq_apply, WeilDivisor.coeff_pullback, WeilDivisor.coeff_eq_apply]
   constructor
   · rintro ⟨a, b, c, d⟩
-    exact ⟨hm.mp a, by rwa [hd, ← ho], fun h ↦ hc.mp (c (hd ▸ h)), fun h ↦ d (hd ▸ h)⟩
+    exact ⟨meromorphicAt_sum_inr_iff.mp a, by rwa [hd, ← meromorphicOrderAt_sum_inr],
+      fun h ↦ contMDiffAt_sum_inr_iff.mp (c (hd ▸ h)), fun h ↦ d (hd ▸ h)⟩
   · rintro ⟨a, b, c, d⟩
-    exact ⟨hm.mpr a, by rwa [← hd, ho], fun h ↦ hc.mpr (c (hd ▸ h)), fun h ↦ d (hd ▸ h)⟩
+    exact ⟨meromorphicAt_sum_inr_iff.mpr a, by rwa [← hd, meromorphicOrderAt_sum_inr],
+      fun h ↦ contMDiffAt_sum_inr_iff.mpr (c (hd ▸ h)), fun h ↦ d (hd ▸ h)⟩
 
 /-! ### Extension by zero and restriction of sections -/
 
@@ -306,7 +299,7 @@ theorem divisorCechCohomologyInrRetract_i [Nonempty Y] (n : ℕ) :
       (cechCohomology (TopCat.of (X ⊕ Y)) (ModuleCat.{0} ℂ) n).map
         (divisorSheafInrRetract D).i := by
   rw [divisorCechCohomologyInrRetract, dite_eq_left (inferInstance : Nonempty Y)]
-  rfl
+  simp only [Retract.trans_i, Retract.map_i, Retract.ofIso, Iso.symm_hom]
 
 /-- The retraction is the Čech pullback along the inclusion, with coefficients given
 by restriction of sections. -/
@@ -320,26 +313,55 @@ theorem divisorCechCohomologyInrRetract_r (n : ℕ) :
       (divisorSheaf (WeilDivisor.pullback Sum.inr_injective D)).obj).eq_of_tgt _ _
   | inr h =>
     rw [divisorCechCohomologyInrRetract, dite_eq_left h]
-    change (cechCohomology _ _ n).map (divisorSheafInrRetract D).r ≫
-      (cechCohomologyPushforwardIso (f := inrMap X Y) IsEmbedding.inr.isInducing
-        isClosed_range_inr n (divisorSheaf (WeilDivisor.pullback Sum.inr_injective D)).obj).hom = _
-    rw [cechCohomologyPushforwardIso_hom]
+    simp only [Retract.trans_r, Retract.map_r, Retract.ofIso, Iso.symm_inv,
+      cechCohomologyPushforwardIso_hom]
     refine (TopCat.Hom.cechCohomologyPullback_naturality (inrMap X Y) n
       (divisorSheafInrRetract D).r (𝟙 _) (divisorSheafInrRetract D).r (𝟙 _) (by simp)).trans ?_
     rw [(cechCohomology (TopCat.of Y) (ModuleCat.{0} ℂ) n).map_id, Category.comp_id]
 
-variable {D} in
+variable {D}
+
+/-- Pulling back a divisor along an injection missing its support gives the zero-divisor
+cohomology object. This equality supplies the transport in the structure-sheaf splitting. -/
+theorem divisorCechCohomology_pullback_of_eq_zero {Z : Type*} {f : Y → Z} {E : WeilDivisor Z}
+    (hf : Function.Injective f) (hE : ∀ y, E (f y) = 0) (n : ℕ) :
+    divisorCechCohomology (WeilDivisor.pullback hf E) n =
+      divisorCechCohomology (0 : WeilDivisor Y) n := by
+  have h : WeilDivisor.pullback hf E = 0 := by
+    apply WeilDivisor.ext
+    intro y
+    rw [WeilDivisor.coeff_pullback, WeilDivisor.coeff_zero, WeilDivisor.coeff_eq_apply, hE]
+  rw [h]
+
 /-- If `D` misses the right summand, the cohomology of its structure sheaf splits off. -/
 def holomorphicCechCohomologyInrRetract (hD : ∀ y, D (.inr y) = 0) (n : ℕ) :
     Retract ((cechCohomology (TopCat.of Y) (ModuleCat.{0} ℂ) n).obj
-      (holomorphicStructureSheafModules 𝓘(ℂ) Y).obj) (divisorCechCohomology D n) := by
-  have h : WeilDivisor.pullback Sum.inr_injective D = 0 :=
-    WeilDivisor.ext fun y ↦ (WeilDivisor.coeff_pullback Sum.inr_injective D y).trans (hD y)
-  refine (Retract.ofIso (divisorCechCohomologyZeroIso Y n).symm).trans ?_
-  rw [← h]
-  exact divisorCechCohomologyInrRetract D n
+      (holomorphicStructureSheafModules 𝓘(ℂ) Y).obj) (divisorCechCohomology D n) :=
+  (Retract.ofIso (divisorCechCohomologyZeroIso Y n).symm).trans
+    ((Retract.ofIso (eqToIso
+      (divisorCechCohomology_pullback_of_eq_zero Sum.inr_injective hD n).symm)).trans
+      (divisorCechCohomologyInrRetract D n))
 
-variable {D} in
+/-- The inclusion first identifies structure-sheaf cohomology with zero-divisor cohomology,
+then uses the inclusion for the restricted divisor. -/
+theorem holomorphicCechCohomologyInrRetract_i (hD : ∀ y, D (.inr y) = 0) (n : ℕ) :
+    (holomorphicCechCohomologyInrRetract hD n).i =
+      (divisorCechCohomologyZeroIso Y n).inv ≫
+        eqToHom (divisorCechCohomology_pullback_of_eq_zero Sum.inr_injective hD n).symm ≫
+          (divisorCechCohomologyInrRetract D n).i := by
+  simp only [holomorphicCechCohomologyInrRetract, Retract.trans_i, Retract.ofIso, Iso.symm_hom,
+    eqToIso.hom]
+
+/-- The retraction restricts to the right summand and identifies its zero-divisor
+cohomology with structure-sheaf cohomology. -/
+theorem holomorphicCechCohomologyInrRetract_r (hD : ∀ y, D (.inr y) = 0) (n : ℕ) :
+    (holomorphicCechCohomologyInrRetract hD n).r =
+      (divisorCechCohomologyInrRetract D n).r ≫
+        eqToHom (divisorCechCohomology_pullback_of_eq_zero Sum.inr_injective hD n) ≫
+          (divisorCechCohomologyZeroIso Y n).hom := by
+  simp only [holomorphicCechCohomologyInrRetract, Retract.trans_r, Retract.ofIso, Iso.symm_inv,
+    eqToIso.inv, Category.assoc]
+
 /-- The image of first cohomology from the missed summand has dimension equal to
 its analytic genus. -/
 theorem finrank_range_holomorphicCechCohomologyInrRetract (hD : ∀ y, D (.inr y) = 0) :
@@ -348,17 +370,22 @@ theorem finrank_range_holomorphicCechCohomologyInrRetract (hD : ∀ y, D (.inr y
   exact LinearMap.finrank_range_of_inj
     ((ModuleCat.mono_iff_injective (holomorphicCechCohomologyInrRetract hD 1).i).mp inferInstance)
 
+/-- If a divisor misses a summand of positive analytic genus, its first cohomology
+is nontrivial. -/
+theorem nontrivial_divisorCechCohomology_one_of_inr_eq_zero (hD : ∀ y, D (.inr y) = 0)
+    (hY : 0 < analyticGenus Y) : Nontrivial (divisorCechCohomology D 1) := by
+  rw [analyticGenus_def] at hY
+  have := Module.nontrivial_of_finrank_pos hY
+  exact ((ModuleCat.mono_iff_injective (holomorphicCechCohomologyInrRetract hD 1).i).mp
+    inferInstance).nontrivial
+
 /-- If the right summand has positive analytic genus, the first cohomology of every
 nonnegative multiple of a point divisor on the left summand is nontrivial. -/
 theorem nontrivial_divisorCechCohomology_one_nsmul_ofPoint_inl (x : X) (n : ℕ)
     (hY : 0 < analyticGenus Y) :
     Nontrivial (divisorCechCohomology (n • WeilDivisor.ofPoint (Sum.inl x : X ⊕ Y)) 1) := by
-  have hD (y : Y) : (n • WeilDivisor.ofPoint (Sum.inl x : X ⊕ Y)) (.inr y) = 0 := by
-    change WeilDivisor.coeff _ _ = 0
-    rw [WeilDivisor.coeff_nsmul, WeilDivisor.coeff_ofPoint_of_ne Sum.inr_ne_inl, mul_zero]
-  rw [analyticGenus_def] at hY
-  have := Module.nontrivial_of_finrank_pos hY
-  exact ((ModuleCat.mono_iff_injective (holomorphicCechCohomologyInrRetract hD 1).i).mp
-    inferInstance).nontrivial
+  refine nontrivial_divisorCechCohomology_one_of_inr_eq_zero (fun y ↦ ?_) hY
+  rw [← WeilDivisor.coeff_eq_apply, WeilDivisor.coeff_nsmul,
+    WeilDivisor.coeff_ofPoint_of_ne Sum.inr_ne_inl, mul_zero]
 
 end TauCeti.RiemannSurface
