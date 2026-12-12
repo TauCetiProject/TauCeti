@@ -103,7 +103,7 @@ theorem isCoprime_levelPrime_πM : IsCoprime (D.N : 𝓞 P.baseField) D.πM := b
 theorem isCoprime_levelPrime_auxiliaryLevelFactor :
     IsCoprime (D.N : 𝓞 (P.hostField (22 * D.e))) D.auxiliaryLevelFactor := by
   simpa only [auxiliaryLevelFactor_def, RingHom.comp_apply, map_natCast,
-    RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv] using
+    RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv] using
     D.isCoprime_levelPrime_πM.map ((algebraMap (𝓞 P.baseField) (𝓞 (P.hostField (22 * D.e)))).comp
       (ringOfIntegersComplexConj P.baseField).toRingHom)
 
