@@ -22,9 +22,7 @@ monotone path is right-continuous and exceeds some strictly earlier value by at 
 limit is one less than its current value (`Monotone.leftLim_add_one_eq_of_not_continuousAt`).
 Conversely, a function into a discrete space is right-continuous exactly when it is constant on a
 right neighbourhood of each point (`TauCeti.isRightContinuous_iff_eventually_eq`,
-`IsRightContinuous.eventually_eq`), as for counting paths. Changing a function at a single point
-`u` where it is right-continuous, with `u` not isolated from the right, destroys right-continuity
-(`TauCeti.not_isRightContinuous_update`).
+`IsRightContinuous.eventually_eq`), as for counting paths.
 
 For a càdlàg path into a regular space, its strict left limit converges from the right to `f x`
 (`IsCadlag.tendsto_nhdsGT_leftLim`). Consequently, the first time at which a path or its left
@@ -104,18 +102,6 @@ theorem isRightContinuous_iff_eventually_eq {X Y : Type*} [TopologicalSpace X] [
     [TopologicalSpace Y] [DiscreteTopology Y] {f : X → Y} :
     IsRightContinuous f ↔ ∀ a, ∀ᶠ x in 𝓝[>] a, f x = f a := by
   simp only [IsRightContinuous, ContinuousWithinAt, nhds_discrete, tendsto_pure]
-
-/-- **Changing a function at one point.** If `f` is right-continuous at a point `u` that is not
-isolated from the right and `c ≠ f u`, then the function that agrees with `f` except at `u`, where
-it is `c`, is not right-continuous at `u`. -/
-theorem not_isRightContinuous_update {X E : Type*} [TopologicalSpace X] [Preorder X]
-    [DecidableEq X] [TopologicalSpace E] [T2Space E] {f : X → E} {u : X} [(𝓝[>] u).NeBot]
-    {c : E} (hf : ContinuousWithinAt f (Ioi u) u) (hc : c ≠ f u) :
-    ¬ IsRightContinuous (update f u c) := fun hg ↦ by
-  -- To the right of `u` the changed function is `f`, so it tends to both `c` and `f u`.
-  have h := continuousWithinAt_update_same.1 (hg u)
-  rw [sdiff_singleton_eq_self (lt_irrefl u)] at h
-  exact hc (tendsto_nhds_unique h hf.tendsto)
 
 end TauCeti
 
