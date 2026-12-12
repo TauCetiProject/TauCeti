@@ -66,7 +66,7 @@ theorem mulEquiv_ext {M : Type*} [Monoid M] {e e' : Group.Abelianization G ≃* 
 theorem map_surjective {H : Type*} [Group H] {f : G →* H} (hf : Function.Surjective f) :
     Function.Surjective (map f) := by
   intro x
-  obtain ⟨h, rfl⟩ := QuotientGroup.mk_surjective x
+  obtain ⟨h, rfl⟩ := surjective_of H x
   obtain ⟨g, rfl⟩ := hf h
   exact ⟨of g, map_of f g⟩
 

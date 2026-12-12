@@ -229,6 +229,14 @@ theorem range_map_rightHom_eq_ker_classMap (hS : S.inl.range ≤ Subgroup.center
     rw [LinearMap.mem_ker, S.classMap_H2π hS S.surjInvRightHom] at hx
     exact H2π_mem_range_map_rightHom hφ z hx
 
+/-- An element of `A` lies in the kernel of `A → Eᵃᵇ` exactly when its image in `E` lies in the
+commutator subgroup. -/
+private theorem mem_ker_abelianizationOf_comp_inl_iff {a : Additive A} :
+    a ∈ LinearMap.ker (Group.Abelianization.of.comp S.inl).toAdditive.toIntLinearMap ↔
+      S.inl a.toMul ∈ commutator E := by
+  rw [LinearMap.mem_ker]
+  simp
+
 variable (S) in
 /-- **Exactness of the five-term sequence at `A`.** For a central extension
 `1 → A → E → G → 1`, an element of `A` is a value of the class map `τ_E : H₂(G, ℤ) → A` exactly
@@ -244,8 +252,8 @@ theorem range_classMap_eq_ker_abelianizationOf_comp_inl (hS : S.inl.range ≤ Su
       LinearMap.mem_ker.1 z.property, map_zero]
   · intro a ha
     choose d hd using σ.exists_eq_inl_mul_section
-    rw [LinearMap.mem_ker, AddMonoidHom.coe_toIntLinearMap, MonoidHom.toAdditive_apply_apply,
-      MonoidHom.comp_apply] at ha
+    rw [mem_ker_abelianizationOf_comp_inl_iff, ← Group.Abelianization.of_eq_one_iff,
+      ← ofMul_eq_zero] at ha
     -- `[inl a]` is a boundary in `E`; push a bounding chain down to `G`
     obtain ⟨W, hW⟩ : single (S.inl a.toMul) (1 : ℤ) ∈ boundaries₁ (Rep.trivial ℤ E ℤ) := by
       rw [mem_boundaries₁_trivial_int_iff, linearCombination_single, one_smul, ha]
@@ -272,9 +280,7 @@ theorem classMap_surjective_of_le_commutator (hS : S.inl.range ≤ Subgroup.cent
     (hS' : S.inl.range ≤ commutator E) : Function.Surjective (S.classMap ℤ hS) := by
   intro a
   have : a ∈ LinearMap.range (S.classMap ℤ hS) := by
-    rw [range_classMap_eq_ker_abelianizationOf_comp_inl, LinearMap.mem_ker,
-      AddMonoidHom.coe_toIntLinearMap, MonoidHom.toAdditive_apply_apply, MonoidHom.comp_apply,
-      ofMul_eq_zero, Group.Abelianization.of_eq_one_iff]
+    rw [range_classMap_eq_ker_abelianizationOf_comp_inl, mem_ker_abelianizationOf_comp_inl_iff]
     exact hS' ⟨_, rfl⟩
   exact LinearMap.mem_range.mp this
 
