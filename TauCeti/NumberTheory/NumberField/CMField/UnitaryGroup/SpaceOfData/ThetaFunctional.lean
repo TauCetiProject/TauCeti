@@ -45,9 +45,11 @@ moreover `‖c‖ = 1`.
 
 * `TauCeti.WeilData.isSelfDualLattice_rationalVectors`: `Λ_V` is a self-dual lattice of the
   Heisenberg datum of the space of data.
+* `TauCeti.FramedHermitianSpace.rationalVectors_sum`: the rational vectors of `V₁ ⊕ V₂` split as
+  those of `V₁` and `V₂`.
 * `TauCeti.ReproducingModel.IsThetaFunctional.exists_apply_boxProd`,
-  `TauCeti.ReproducingModel.IsThetaFunctional.exists_apply_boxProd_sum`: theta functionals factor
-  over products of data.
+  `TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_boxProd_sum`: theta
+  functionals factor over products of data.
 
 ## Attribution
 
@@ -78,6 +80,18 @@ theorem isSelfDualLattice_rationalVectors :
   V.isSelfDualLattice_rationalVectors _ _ (div_ne_zero W.j_ne_zero two_ne_zero)
 
 end TauCeti.WeilData
+
+/-- **The rational vectors of an orthogonal sum split**: the rational vector of `Sum.elim γ₁ γ₂`
+for `V₁ ⊕ V₂` joins the rational vectors of `γ₁` for `V₁` and of `γ₂` for `V₂` along the
+splitting `𝔸^{n₁} × 𝔸^{n₂} ≃ 𝔸^{n₁ ⊕ n₂}`. -/
+theorem TauCeti.FramedHermitianSpace.rationalVectors_sum {E : Type*} [Field E] [NumberField E]
+    [IsCMField E] {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁] [Fintype n₂] [DecidableEq n₂]
+    {s₁ : n₁ → ℤˣ} {s₂ : n₂ → ℤˣ} (V₁ : FramedHermitianSpace E s₁)
+    (V₂ : FramedHermitianSpace E s₂) (γ₁ : n₁ → E) (γ₂ : n₂ → E) :
+    (V₁.sum V₂).rationalVectors (Sum.elim γ₁ γ₂) =
+      adelicSplitEquiv E (Equiv.refl _) (V₁.rationalVectors γ₁, V₂.rationalVectors γ₂) := by
+  ext (i | i) <;> simp [rationalVectors_apply, ← map_inv, coe_fromBlocksGL,
+    Matrix.fromBlocks_mulVec, Function.comp_def]
 
 namespace TauCeti.ReproducingModel.IsThetaFunctional
 
@@ -112,7 +126,7 @@ theorem exists_apply_boxProd {I : Type*} [AddCommGroup I]
 /-- **Theta functionals factor over the orthogonal sum of spaces**, with a unit constant: for
 theta functionals `θ`, `θ₁`, `θ₂` of the rational vectors of `V₁ ⊕ V₂`, `V₁`, `V₂`,
 `θ(f₁ ⊠ f₂) = c · θ₁(f₁) · θ₂(f₂)` with `‖c‖ = 1`. -/
-theorem exists_apply_boxProd_sum
+theorem exists_norm_eq_one_apply_boxProd_sum
     {ν : Measure (((n₁ ⊕ n₂ → InfiniteAdeleRing E) × (n₁ ⊕ n₂ → 𝔸ᶠ[E])) ⧸
       (V₁.sum V₂).rationalVectors.range)} [IsProbabilityMeasure ν] [ν.IsAddRightInvariant]
     {θ : W.spaceOfData (Sum.elim s₁ s₂) →L[ℂ] ℂ}
@@ -122,14 +136,9 @@ theorem exists_apply_boxProd_sum
     ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ f₁ f₂,
       θ (W.boxProd (s := Sum.elim s₁ s₂) (e := Equiv.refl _) rfl f₁ f₂) = c * θ₁ f₁ * θ₂ f₂ := by
   have hs : Sum.elim s₁ s₂ ∘ Equiv.refl (n₁ ⊕ n₂) = Sum.elim s₁ s₂ := rfl
-  -- The rational vector of `Sum.elim γ₁ γ₂` has parts the rational vectors of `γ₁` and `γ₂`.
-  have hψ (p : (n₁ → E) × (n₂ → E)) : (V₁.sum V₂).rationalVectors (Sum.elim p.1 p.2) =
-      (W.splitOrthogonalSum hs).equiv (V₁.rationalVectors p.1, V₂.rationalVectors p.2) := by
-    rw [splitOrthogonalSum_equiv]
-    ext (i | i) <;> simp [FramedHermitianSpace.rationalVectors_apply, ← map_inv, coe_fromBlocksGL,
-      Matrix.fromBlocks_mulVec, Function.comp_def]
   convert hθ.exists_norm_eq_one_apply_tmul (W.splitOrthogonalSum hs)
-    (W.isSelfDualLattice_rationalVectors _) (Equiv.sumArrowEquivProdArrow _ _ _).symm hψ
+    (Equiv.sumArrowEquivProdArrow _ _ _).symm
+    (fun p ↦ by rw [splitOrthogonalSum_equiv]; exact V₁.rationalVectors_sum V₂ p.1 p.2)
     (W.isSelfDualLattice_rationalVectors V₁) (W.isSelfDualLattice_rationalVectors V₂) hθ₁ hθ₂
   exact boxProd_eq W hs
 
