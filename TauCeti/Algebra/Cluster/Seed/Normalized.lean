@@ -21,7 +21,8 @@ In a commutative ambient algebra at unit parameter, multiplying the exchange ele
 Fomin–Zelevinsky two-monomial exchange numerator (which equals the product of the old and new
 coordinates whenever a mutation target exists). The formal Laurent numerator evaluates at the
 unchanged coordinates via `Seed.exchangeElement_mul_coordinate`. The same coefficient data
-characterize admissibility in any ambient semiring algebra.
+characterize admissibility in any ambient semiring algebra; over `ℤ[P]` in a division ring, every
+normalized binomial seed is admissible.
 
 For normalized binomial seeds in zero-sum-free semifields, the same exchange relation
 identifies coordinate mutation and specialization along words with Y-seed point transport.
@@ -58,6 +59,24 @@ theorem admissible_iff_isUnit_algebraMap_add_one_of_state_eq_ofNormalizedBinomia
   exact Units.isUnit_units_mul (Units.map (algebraMap R A).toMonoidHom (φ (y k + 1)⁻¹)) _
 
 end Semiring
+
+/-- Every normalized binomial seed over `ℤ[P]` in a division ring (with the canonical group-ring
+unit map `(MonoidAlgebra.of ℤ P).toHomUnits`) is admissible. -/
+theorem admissible_of_state_eq_ofNormalizedBinomials_intMonoidAlgebra {D : Type*}
+    [DivisionRing D] [Algebra (MonoidAlgebra ℤ P) D] {u : (MonoidAlgebra ℤ P)ˣ}
+    (s : Seed (ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits) row u D)
+    (hs : s.state = ofNormalizedBinomials B y) :
+    s.Admissible := by
+  classical
+  refine (s.admissible_iff_isUnit_algebraMap_add_one_of_state_eq_ofNormalizedBinomials hs).mpr
+    fun k _ ↦ isUnit_iff_ne_zero.mpr fun hz ↦ ?_
+  have hinj : Function.Injective (algebraMap (MonoidAlgebra ℤ P) D) := s.chart.algebraMap_injective
+  have hsum : ((MonoidAlgebra.of ℤ P (y k) : MonoidAlgebra ℤ P) + 1) = 0 :=
+    hinj (by simpa using hz)
+  have hc1 := congrArg (fun p : MonoidAlgebra ℤ P ↦ p.coeff (1 : P)) hsum
+  by_cases hy : y k = 1
+  · simp [MonoidAlgebra.of_apply, hy] at hc1
+  · simp [MonoidAlgebra.of_apply, hy] at hc1
 
 section CommSemiring
 

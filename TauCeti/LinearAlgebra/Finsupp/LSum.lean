@@ -30,6 +30,8 @@ values `f (Finsupp.single i 1) j` are the matrix coefficients of `f`. For a line
   linear maps agreeing at `Finsupp.single q 1` are equal.
 * `Finsupp.apply_single_ne_zero_of_forall_eq`: on such a module, a nonzero linear map is nonzero
   at `Finsupp.single q 1`.
+* `Finsupp.domLCongr_apply_apply`: relabelling the domain of `a : α →₀ M` along `e : α ≃ β`
+  gives `a i` at the relabelled point `e i`.
 -/
 
 public section
@@ -79,5 +81,11 @@ theorem apply_single_ne_zero_of_forall_eq {R M ι : Type*} [Semiring R] [AddComm
     [Module R M] {q : ι} (hq : ∀ r, r = q) {a : (ι →₀ R) →ₗ[R] M} (ha : a ≠ 0) :
     a (single q 1) ≠ 0 :=
   fun h ↦ ha (lhom_ext_of_forall_eq hq (h.trans (LinearMap.zero_apply _).symm))
+
+/-- Relabelling the domain of a finitely supported function along `e` reads off its value at a
+relabelled point `e i` as the original value at `i`. -/
+theorem domLCongr_apply_apply {R M α β : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (e : α ≃ β) (a : α →₀ M) (i : α) : Finsupp.domLCongr (R := R) e a (e i) = a i := by
+  rw [domLCongr_apply, domCongr_apply, equivMapDomain_apply, Equiv.symm_apply_apply]
 
 end Finsupp
