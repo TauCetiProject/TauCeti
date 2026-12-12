@@ -176,27 +176,22 @@ theorem norm_posPart_le (φ : StrongDual ℝ E) : ‖φ.posPart.toContinuousLine
 /-- The negative part is the positive part of the negated functional. -/
 def negPart (φ : StrongDual ℝ E) : E →P[ℝ] ℝ := (-φ).posPart
 
+private theorem posPartSupOn_top_le_add_neg (φ : StrongDual ℝ E) (x : E) (hx : 0 ≤ x) :
+    φ.posPartSupOn ⊤ x ≤ φ x + (-φ).posPartSupOn ⊤ x := by
+  refine AddMonoidHom.posPartSupOn_le (φ := φ.toAddMonoidHom) hx fun y hy hyx _ => ?_
+  have h := le_posPartSupOn (φ := -φ) (sub_nonneg.2 hyx) (sub_le_self _ hy)
+    (AddSubmonoid.mem_top (x - y))
+  rw [neg_apply, map_sub] at h
+  have hy' : φ y ≤ φ x + (-φ).posPartSupOn ⊤ x := by linarith
+  simpa only [← ContinuousLinearMap.coe_coe, LinearMap.toAddMonoidHom_coe] using hy'
+
 private theorem posPart_sub_negPart_apply_of_nonneg (φ : StrongDual ℝ E) (x : E) (hx : 0 ≤ x) :
     φ.posPart x - φ.negPart x = φ x := by
   rw [negPart, posPart_apply_of_nonneg φ hx, posPart_apply_of_nonneg (-φ) hx]
-  apply le_antisymm
-  · rw [sub_le_iff_le_add, add_comm]
-    refine AddMonoidHom.posPartSupOn_le (φ := φ.toAddMonoidHom) hx fun y hy hyx _ => ?_
-    have h := le_posPartSupOn (φ := -φ) (sub_nonneg.2 hyx) (sub_le_self _ hy)
-      (AddSubmonoid.mem_top (x - y))
-    rw [neg_apply, map_sub] at h
-    -- Evaluate the underlying additive map as the continuous linear map.
-    change φ y ≤ _
-    linarith
-  · rw [le_sub_iff_add_le, add_comm, ← le_sub_iff_add_le]
-    refine AddMonoidHom.posPartSupOn_le (φ := (-φ).toAddMonoidHom) hx fun y hy hyx _ => ?_
-    have h := le_posPartSupOn (φ := φ) (sub_nonneg.2 hyx) (sub_le_self _ hy)
-      (AddSubmonoid.mem_top (x - y))
-    -- Evaluate the underlying additive map as the negated continuous linear map.
-    change (-φ) y ≤ _
-    rw [neg_apply]
-    rw [map_sub] at h
-    linarith
+  have h₁ := posPartSupOn_top_le_add_neg φ x hx
+  have h₂ := posPartSupOn_top_le_add_neg (-φ) x hx
+  rw [neg_neg, neg_apply] at h₂
+  linarith
 
 /-- Subtracting the negative part from the positive part recovers the original functional. -/
 @[simp] theorem posPart_sub_negPart (φ : StrongDual ℝ E) :
