@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 public import TauCeti.Combinatorics.Design.Basic
+public import TauCeti.Combinatorics.Design.ProjectivePlane
 
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
@@ -14,9 +15,10 @@ import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.GramIdentity
 import TauCeti.LinearAlgebra.QuadraticForm.Witt.Cancellation
 import TauCeti.LinearAlgebra.QuadraticForm.Witt.Round
 import TauCeti.NumberTheory.LegendreEquation
+import TauCeti.NumberTheory.SumTwoSquares
 
 /-!
-# The Bruck–Ryser–Chowla theorem for odd `v`
+# The Bruck–Ryser–Chowla theorem for odd `v` and the Bruck–Ryser theorem
 
 Let `N` be the incidence matrix of a symmetric `2`-`(v, k, ℓ)` design and `m = k - ℓ`. The Gram
 identity `N Nᵀ = m I + ℓ J` says that `N` carries the sum of squares `⟨1, …, 1⟩` of rank `v` to the
@@ -43,12 +45,23 @@ for `v ≡ 3 (mod 4)` adjoining one more `⟨m⟩` leaves `⟨m, m v⟩ ≅ ⟨1
 divided by `v²`, is a value `(-1) ^ ((v - 1) / 2) ℓ = x² - m y²`. Clearing denominators
 (`TauCeti.exists_int_sq_eq_mul_sq_add_mul_sq_of_rat`) gives the integer solution.
 
+For `ℓ = 1` and `v ≡ 3 (mod 4)` the equation reads `x² + z² = (k - 1) y²`; a solution other than
+`0` has `y ≠ 0`, so `k - 1` is a sum of two rational squares, hence of two natural squares
+(`Nat.eq_sq_add_sq_iff_rat`). A projective plane of order `q` is a symmetric
+`2`-`(q² + q + 1, q + 1, 1)` design, and `q² + q + 1 ≡ 3 (mod 4)` exactly when `q ≡ 1` or
+`2 (mod 4)`: this is the Bruck–Ryser theorem, and in particular there is no projective plane of
+order `6`.
+
 ## Main results
 
 * `TauCeti.Design.IsSymmetricDesign.equivalent_weightedSumSquares`: for a symmetric
   `2`-`(v, k, ℓ)` design, `⟨1, …, 1, (k - ℓ) v⟩ ≅ ⟨k - ℓ, …, k - ℓ, v⟩` over `ℚ`.
 * `TauCeti.Design.IsSymmetricDesign.exists_brc_solution`: **the Bruck–Ryser–Chowla theorem** for
   odd `v`.
+* `TauCeti.Design.IsSymmetricDesign.exists_eq_sq_add_sq`: for a symmetric `2`-`(v, k, 1)` design
+  with `v ≡ 3 (mod 4)`, `k - 1` is a sum of two squares.
+* `TauCeti.Design.exists_eq_sq_add_sq_of_projectivePlane`: **the Bruck–Ryser theorem**.
+* `TauCeti.Design.projectivePlane_order_ne_six`: no projective plane of order `6`.
 
 ## References
 
@@ -58,6 +71,10 @@ divided by `v²`, is a value `(-1) ^ ((v - 1) / 2) ℓ = x² - m y²`. Clearing 
   Journal of Mathematics 1 (1949), 88–93.
 * S. Chowla and H. J. Ryser, *Combinatorial problems*, Canadian Journal of Mathematics 2 (1950),
   93–99.
+
+The proof of `projectivePlane_order_ne_six` is adapted from B. Braams, `lean-ASGT`,
+`ASGT/StronglyRegularGraphsAndDesigns/BruckRyserChowla.lean` (`projectivePlane_order_ne_six`),
+<https://github.com/bjbraams/lean-ASGT>.
 -/
 
 public section
@@ -225,5 +242,53 @@ theorem IsSymmetricDesign.exists_brc_solution (h : IsSymmetricDesign inc v k ℓ
     rw [Odd.neg_one_pow ⟨t, rfl⟩]
     exact exists_brc_solution_of_add_eq_sub hv0 hrel (a := u 0) (b := u 1)
       (by simpa [weightedSumSquares_apply, Fin.sum_univ_two, pow_two] using hu)
+
+section BruckRyser
+
+/-- **The Bruck–Ryser condition for `ℓ = 1`.** If a symmetric `2`-`(v, k, 1)` design exists and
+`v ≡ 3 (mod 4)`, then `k - 1` is a sum of two squares. -/
+theorem IsSymmetricDesign.exists_eq_sq_add_sq (h : IsSymmetricDesign inc v k 1) (hv : v % 4 = 3) :
+    ∃ a b : ℕ, k - 1 = a ^ 2 + b ^ 2 := by
+  have hk : 1 < k := h.lt
+  obtain ⟨x, y, z, hne, hxyz⟩ := h.exists_brc_solution (Nat.odd_iff.2 (by omega))
+  rw [Odd.neg_one_pow (Nat.odd_iff.2 (by omega))] at hxyz
+  have hsum : x ^ 2 + z ^ 2 = ((k : ℤ) - 1) * y ^ 2 := by linear_combination hxyz
+  -- `y = 0` would force `x² + z² = 0`, so `x = z = 0`.
+  have hy : y ≠ 0 := by
+    rintro rfl
+    exact hne ⟨by nlinarith [sq_nonneg z], rfl, by nlinarith [sq_nonneg x]⟩
+  refine Nat.eq_sq_add_sq_iff_rat.2 ⟨x / y, z / y, ?_⟩
+  have hy' : (y : ℚ) ≠ 0 := by exact_mod_cast hy
+  have hq : (x : ℚ) ^ 2 + (z : ℚ) ^ 2 = ((k - 1 : ℕ) : ℚ) * (y : ℚ) ^ 2 := by
+    push_cast [Nat.cast_sub hk.le]
+    exact_mod_cast hsum
+  field_simp
+  linear_combination -hq
+
+variable [Membership P L]
+
+/-- **The Bruck–Ryser theorem.** If a projective plane with finitely many points has order
+`q ≡ 1` or `2 (mod 4)`, then `q` is a sum of two squares. -/
+theorem exists_eq_sq_add_sq_of_projectivePlane [Finite P] [Configuration.ProjectivePlane P L]
+    (hq : Configuration.ProjectivePlane.order P L % 4 = 1 ∨
+      Configuration.ProjectivePlane.order P L % 4 = 2) :
+    ∃ a b : ℕ, Configuration.ProjectivePlane.order P L = a ^ 2 + b ^ 2 := by
+  set q := Configuration.ProjectivePlane.order P L
+  have hv : (q ^ 2 + q + 1) % 4 = 3 := by
+    rw [Nat.add_mod, Nat.add_mod (q ^ 2), Nat.pow_mod]
+    rcases hq with hq | hq <;> rw [hq]
+  simpa using (isSymmetricDesign_of_projectivePlane (P := P) (L := L)).exists_eq_sq_add_sq hv
+
+/-- **There is no projective plane of order `6`**: `6 ≡ 2 (mod 4)` is not a sum of two squares. -/
+theorem projectivePlane_order_ne_six [Finite P] [Configuration.ProjectivePlane P L] :
+    Configuration.ProjectivePlane.order P L ≠ 6 := by
+  intro h6
+  obtain ⟨a, b, hab⟩ := exists_eq_sq_add_sq_of_projectivePlane (P := P) (L := L) (by omega)
+  rw [h6] at hab
+  have ha : a ≤ 2 := by nlinarith
+  have hb : b ≤ 2 := by nlinarith
+  interval_cases a <;> interval_cases b <;> omega
+
+end BruckRyser
 
 end TauCeti.Design
