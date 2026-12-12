@@ -55,6 +55,8 @@ modulo `q₀`, since `d ^ 2 ≡ 1` but `d ≢ -1`.
   `Parameters.primeFactors_towerDeg_subset`, `Parameters.four_mul_dvd_d_add_one`,
   `Parameters.dvd_d_add_one_div_four`, `Parameters.q₁_dvd_norm_pow`,
   `Parameters.legendreSym_eq_one_of_dvd_q₁`, `Parameters.eleven_le_of_legendreSym_ne_one`.
+* `Parameters.thirteen_le_of_legendreSym_ne_one`: if `11` splits, every nonsplit prime is at
+  least `13`. This applies whenever `11 ∣ q₀`.
 * `Parameters.coprime_q₁_d`, `Parameters.q₁_mul_d_dvd_q₂`, `Parameters.q₂_pos`.
 * `Parameters.two_pow_add_six_le_q₂`, `Parameters.eight_mul_two_pow_lt_q₂`: `2 ^ (s + 6) ≤ q₂ s`,
   so `8 · 2 ^ e < q₂ s` for `e ≤ s + 2`.
@@ -337,6 +339,16 @@ theorem eleven_le_of_legendreSym_ne_one {p : ℕ} (hp : p.Prime) (h : legendreSy
     revert hp
     interval_cases p <;> norm_num
   exact h (P.legendreSym_eq_one_of_dvd_q₁ (s := 0) ((h₁.trans P.dvd_q₀).trans (P.q₀_dvd_q₁ 0)))
+
+/-- If `11` splits, every positive integer with Legendre symbol different from `1` is at
+least `13`. In particular, this holds when `11 ∣ q₀`, since then `11 ∣ q₁(0)`. -/
+theorem thirteen_le_of_legendreSym_ne_one (h₁₁ : legendreSym P.d 11 = 1) {n : ℕ}
+    (hn : n ≠ 0) (hχ : legendreSym P.d n ≠ 1) : 13 ≤ n := by
+  by_contra! hlt
+  rcases eq_or_ne n 11 with rfl | hn₁₁
+  · exact hχ (by exact_mod_cast h₁₁)
+  have hdvd : n ∣ 5040 := by interval_cases n <;> norm_num at *
+  exact hχ (P.legendreSym_eq_one_of_dvd_q₁ (hdvd.trans (P.five_thousand_forty_dvd_q₁ 0)))
 
 /-- `q₁ s` is prime to `d`. -/
 theorem coprime_q₁_d (s : ℕ) : (P.q₁ s).Coprime P.d := by
