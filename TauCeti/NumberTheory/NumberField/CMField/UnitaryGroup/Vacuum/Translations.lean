@@ -150,6 +150,27 @@ theorem isSupportedOn_zero : IsSupportedOn S (0 : ChainTranslation E X) :=
 theorem isAdmissible_zero : IsAdmissible a S (0 : ChainTranslation E X) :=
   isSupportedOn_zero.isAdmissible a
 
+/-- Every translation is supported on the set of all finite places. -/
+@[simp]
+theorem isSupportedOn_univ : IsSupportedOn Set.univ x := fun _ ↦ by
+  rw [Set.compl_univ, projectPlaces_empty]
+
+/-- Every translation is admissible for the set of all finite places. -/
+@[simp]
+theorem isAdmissible_univ : IsAdmissible a Set.univ x :=
+  isSupportedOn_univ.isAdmissible a
+
+/-- A translation is supported on no place exactly when it is zero. -/
+@[simp]
+theorem isSupportedOn_empty_iff : IsSupportedOn ∅ x ↔ x = 0 := by
+  simp only [isSupportedOn_iff, Set.compl_empty, projectPlaces_univ, funext_iff, Pi.zero_apply]
+
+/-- Admissibility for the empty set of places asks every translate `a • x j` to be integral. -/
+@[simp]
+theorem isAdmissible_empty_iff :
+    IsAdmissible a ∅ x ↔ ∀ j, a • x j ∈ piIntegralAdeles (𝓞 E) E (X (j + 1) × X j) := by
+  simp only [isAdmissible_iff, Set.compl_empty, projectPlaces_univ]
+
 end ChainTranslation
 
 variable [IsCMField E] {Φ : CMType E} (W : WeilData Φ) [∀ j, Fintype (X j)] [∀ j, DecidableEq (X j)]
