@@ -54,14 +54,14 @@ universe u v w w' w''
 section Multiplicative
 
 variable {A : Type u} [Ring A] {a : A} {ℓ : ℕ}
-variable {β : Type*} [CommMonoid β] {φ : ModuleCat.{v} A → β}
+variable {β : Type*} {φ : ModuleCat.{v} A → β}
 
 /-- The multiplicativity hypothesis on `φ`, in the form in which it is consumed here: `φ`
 is multiplicative in the short exact sequences of `A`-modules whose middle term is
 finite, killed by `ℓ`, and on which `a` fixes no nonzero vector.
-The values lie in a commutative monoid `β`; the case of interest downstream is
+The values lie in a type `β` with a multiplication; the case of interest downstream is
 `β = ℚ≥0`. -/
-abbrev MultiplicativeInClass (a : A) (ℓ : ℕ) {β : Type*} [CommMonoid β]
+abbrev MultiplicativeInClass (a : A) (ℓ : ℕ) {β : Type*} [Mul β]
     (φ : ModuleCat.{v} A → β) : Prop :=
   ∀ S : ShortComplex (ModuleCat.{v} A), S.ShortExact → Finite S.X₂ →
     (∀ m : S.X₂, ℓ • m = 0) →
@@ -72,7 +72,7 @@ abbrev MultiplicativeInClass (a : A) (ℓ : ℕ) {β : Type*} [CommMonoid β]
 if `φ` is multiplicative in short exact sequences with middle term in the class, then
 isomorphic modules `X ≃ₗ[A] Y` with `Y` in the class have the same `φ`-value. No
 normalization `φ 0 = 1` is assumed. -/
-theorem eq_of_linearEquiv_of_multiplicative (h_mul : MultiplicativeInClass a ℓ φ)
+theorem eq_of_linearEquiv_of_multiplicative [Mul β] (h_mul : MultiplicativeInClass a ℓ φ)
     {X Y : Type v} [AddCommGroup X] [Module A X] [AddCommGroup Y] [Module A Y]
     (e : X ≃ₗ[A] Y) (hfinY : Finite Y) (hℓY : ∀ m : Y, ℓ • m = 0)
     (hzY : ∀ m : Y, a • m = m → m = 0) :
@@ -82,47 +82,34 @@ theorem eq_of_linearEquiv_of_multiplicative (h_mul : MultiplicativeInClass a ℓ
       (0 : ModuleCat.of A Y ⟶ 0) (by simp)
   have hS : S.ShortExact :=
     (ShortComplex.Splitting.ofIsIsoOfIsZero (S := S) inferInstance (isZero_zero _)).shortExact
-  have hfinX : Finite X := Finite.of_equiv Y e.symm.toEquiv
-  have hℓX : ∀ m : X, ℓ • m = 0 := fun m ↦
-    e.injective (by rw [map_nsmul, hℓY, map_zero])
-  have hzX : ∀ m : X, a • m = m → m = 0 := fun m hm ↦ by
-    have h1 : a • e m = e m := by
-      rw [← map_smul, hm]
-    have h2 := hzY _ h1
-    apply e.injective
-    simpa only [map_zero] using h2
+  obtain ⟨hfinX, hℓX, hzX⟩ :=
+    (@ShortComplex.ShortExact.moduleCat_finite_and_nsmul_eq_zero_and_eq_zero_of_smul_eq_self
+      _ _ _ hS hfinY _ hℓY _ hzY).1
   let W : ShortComplex (ModuleCat.{v} A) :=
-    ShortComplex.mk (0 : (0 : ModuleCat.{v} A) ⟶ ModuleCat.of A X)
-      (𝟙 (ModuleCat.of A X)) (by simp)
-  have hA : W.ShortExact :=
-    (ShortComplex.Splitting.ofIsZeroOfIsIso (S := W) (isZero_zero _) inferInstance).shortExact
-  have hAX : φ (ModuleCat.of A X) = φ 0 * φ (ModuleCat.of A X) :=
-    h_mul W hA hfinX hℓX hzX
+    ShortComplex.mk (𝟙 (ModuleCat.of A X))
+      (0 : ModuleCat.of A X ⟶ 0) (by simp)
+  have hW : W.ShortExact :=
+    (ShortComplex.Splitting.ofIsIsoOfIsZero (S := W) inferInstance (isZero_zero _)).shortExact
+  have hX : φ (ModuleCat.of A X) = φ (ModuleCat.of A X) * φ 0 :=
+    h_mul W hW hfinX hℓX hzX
   have h : φ (ModuleCat.of A Y) = φ (ModuleCat.of A X) * φ 0 :=
     h_mul S hS hfinY hℓY hzY
-  have hX0 : φ (ModuleCat.of A X) * φ 0 = φ (ModuleCat.of A X) := by
-    rw [mul_comm]
-    exact hAX.symm
-  exact hX0.symm.trans h.symm
+  exact hX.trans h.symm
 
 /-- **A multiplicative function is `1` on every one-element module**: if `φ 0 = 1`, then
 `φ` takes the value `1` on every one-element module. No class hypotheses are needed. -/
-theorem eq_one_of_subsingleton_of_multiplicative (h_mul : MultiplicativeInClass a ℓ φ)
+theorem eq_one_of_subsingleton_of_multiplicative [MulOneClass β]
+    (h_mul : MultiplicativeInClass a ℓ φ)
     (hφ0 : φ 0 = 1) {M : Type v} [AddCommGroup M] [Module A M] [Subsingleton M] :
     φ (ModuleCat.of A M) = 1 := by
-  let S : ShortComplex (ModuleCat.{v} A) :=
-    ShortComplex.mk (0 : (0 : ModuleCat.{v} A) ⟶ ModuleCat.of A M)
-      (0 : ModuleCat.of A M ⟶ 0) (by simp)
-  have hiso : IsIso S.f :=
-    isIso_of_source_target_iso_zero _ (Iso.refl _)
-      ((ModuleCat.isZero_of_subsingleton _).iso (isZero_zero _))
-  have hS : S.ShortExact :=
-    (ShortComplex.Splitting.ofIsIsoOfIsZero _ hiso (isZero_zero _)).shortExact
-  have h : φ (ModuleCat.of A M) = φ 0 * φ 0 :=
-    h_mul S hS inferInstance (fun m ↦ by simp [Subsingleton.elim m 0])
-      (fun m _ ↦ Subsingleton.elim m 0)
-  rw [hφ0, one_mul] at h
-  exact h
+  have h : φ (ModuleCat.of A ↥(0 : ModuleCat.{v} A)) = φ (ModuleCat.of A M) :=
+    eq_of_linearEquiv_of_multiplicative h_mul
+      (@LinearEquiv.ofSubsingleton A ↥(0 : ModuleCat.{v} A) M _ _ _ _ _
+        (ModuleCat.subsingleton_of_isZero (isZero_zero _)) inferInstance)
+      Finite.of_subsingleton
+      (fun m ↦ by simp [Subsingleton.elim m 0]) (fun m _ ↦ Subsingleton.elim m 0)
+  rw [ModuleCat.of_coe] at h
+  exact h.symm.trans hφ0
 
 end Multiplicative
 
