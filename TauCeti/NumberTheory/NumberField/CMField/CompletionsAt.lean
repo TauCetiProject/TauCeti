@@ -426,13 +426,12 @@ theorem map_restrict_extendGL (g : GL ι (CompletionsAt E S)) :
 @[simp]
 theorem map_proj_extendGL_eq_one_of_notMem (g : GL ι (CompletionsAt E S))
     {w : HeightOneSpectrum (𝓞 E)} (hw : w ∉ conjClosure S) :
-    GeneralLinearGroup.map (↑(FiniteAdeleRing.proj E w).toAlgHom : 𝔸ᶠ[E] →+* w.adicCompletion E)
+    GeneralLinearGroup.map (FiniteAdeleRing.proj E w : _ →+* w.adicCompletion E)
       (extendGL S ι g) = 1 := by
-  rw [← GeneralLinearGroup.map_one
-    (↑(FiniteAdeleRing.proj E w).toAlgHom : 𝔸ᶠ[E] →+* w.adicCompletion E)]
+  rw [← GeneralLinearGroup.map_one (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E)]
   refine Units.ext <| Matrix.ext fun i j ↦ ?_
   simpa only [GeneralLinearGroup.map_apply, Units.val_one,
-    RingHom.coe_coe, ContinuousAlgHom.coe_coe, FiniteAdeleRing.proj_apply] using
+    RingHom.coe_coe, FiniteAdeleRing.proj_apply] using
     extendGL_apply_of_notMem g i j hw
 
 variable (S ι) in

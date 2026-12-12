@@ -57,8 +57,7 @@ theorem extendGL_mem_unitaryGroupOf_iff (g : GL ι (CompletionsAt E S)) :
       congrArg (fun A : Matrix ι ι (CompletionsAt E S) ↦ A i j ⟨w, hw⟩) he
   · have hG (v : HeightOneSpectrum (𝓞 E)) (hv : v ∉ conjClosure S) :
         G.map (FiniteAdeleRing.proj E v) = 1 := by
-      simpa only [GeneralLinearGroup.val_map_apply, Units.val_one, RingHom.coe_coe,
-        ContinuousAlgHom.coe_coe, G] using
+      simpa only [GeneralLinearGroup.val_map_apply, Units.val_one, RingHom.coe_coe, G] using
         congrArg Units.val (map_proj_extendGL_eq_one_of_notMem g hv)
     have hw' : w.conjPlace ∉ conjClosure S := by
       rwa [← Set.mem_preimage, preimage_conjPlace_conjClosure]
@@ -100,8 +99,7 @@ theorem exists_lift_unitaryGroupOf_splitGram {ϱ : ℕ} {κ : Type*} [Fintype κ
     ∃ x : unitaryGroupOf (splitGram ϱ A),
       GeneralLinearGroup.map (restrict S) x.val = g.val ∧
       (∀ w ∉ conjClosure S,
-        GeneralLinearGroup.map (↑(FiniteAdeleRing.proj E w).toAlgHom : 𝔸ᶠ[E] →+* w.adicCompletion E)
-          x.val = 1) ∧
+        GeneralLinearGroup.map (FiniteAdeleRing.proj E w : _ →+* w.adicCompletion E) x.val = 1) ∧
       (g ∈ besselU ϱ (A.map (restrict S)) → x ∈ besselU ϱ A) ∧
       (∀ l, g ∈ floorFixingSubgroup ϱ (A.map (restrict S)) l → x ∈ floorFixingSubgroup ϱ A l) := by
   have hx : extendGL S _ g.val ∈ unitaryGroupOf (splitGram ϱ A) := by
