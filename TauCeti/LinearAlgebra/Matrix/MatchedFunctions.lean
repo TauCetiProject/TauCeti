@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.NumberTheory.MulChar.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Matched functions on complementary matrix blocks
@@ -198,5 +199,41 @@ theorem AreMatrixPartners.translate (h : O.AreMatrixPartners χ Φ Ψ) (k : GL (
     simp only [inv_inv] at hr
     have hm : k.val * (k⁻¹ * g).val = g.val := by rw [← Units.val_mul, mul_inv_cancel_left]
     rw [← hr, ← hcol, h.apply_toRows₂_inv_eq (k⁻¹ * g), ← mul_assoc, ← map_mul, ← det_mul, hm]
+
+/-- A column datum supported on the first frame of `k` has a unique partner exactly when its
+value is zero or the group of changes of column basis is trivial. -/
+theorem existsUnique_areMatrixPartners_single_iff [DecidableEq (Matrix (b ⊕ a) b A)]
+    (O : Subring A) (χ : MulChar O C)
+    (k : GL (b ⊕ a) O) (c : C) :
+    (∃! Φ, O.AreMatrixPartners χ Φ (Pi.single (k.val.toCols₁.map Subtype.val) c)) ↔
+      c = 0 ∨ Subsingleton (GL b O) := by
+  rw [existsUnique_areMatrixPartners_iff]
+  constructor
+  · rintro ⟨_, hcov⟩
+    by_cases hc : c = 0
+    · exact Or.inl hc
+    right
+    have hunit (u : GL b O) : u = 1 := by
+      have h := hcov k u
+      have heq : (k.val.toCols₁ * u.val).map Subtype.val = k.val.toCols₁.map Subtype.val := by
+        by_contra hne
+        exact hc (by simpa [hne] using h.symm)
+      have hcol := Matrix.map_injective O.subtype_injective heq
+      have hleft : k⁻¹.val.toRows₁ * k.val.toCols₁ = 1 :=
+        submatrix_mul_submatrix_eq_one Sum.inl_injective (Units.inv_mul k)
+      apply Units.ext
+      simpa only [← Matrix.mul_assoc, hleft, Matrix.one_mul, Units.val_one] using
+        congrArg (k⁻¹.val.toRows₁ * ·) hcol
+    exact ⟨fun u v ↦ (hunit u).trans (hunit v).symm⟩
+  · intro hc
+    refine ⟨?_, ?_⟩
+    · intro y hy
+      refine ⟨k, ?_⟩
+      by_contra hne
+      exact hy (by simp [Ne.symm hne])
+    · intro g u
+      rcases hc with rfl | hu
+      · simp
+      · simp [hu.elim u 1]
 
 end Subring
