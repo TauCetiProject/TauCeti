@@ -71,9 +71,8 @@ tending to `1/2`, which shows that `1/2` is still the best Lipschitz constant.
 
 * `TauCeti.abs_sum_exp_div_sub_sum_exp_div_le` — finite Boltzmann event probabilities change
   by at most one quarter of the width of the changes in their log weights.
-* `Real.abs_sigmoid_sub_sigmoid_le_tanh`, `TauCeti.abs_sum_exp_div_sub_sum_exp_div_le_tanh` —
-  the sharp forms: the sigmoid changes by at most `tanh (|x - y| / 4)`, and the Boltzmann event
-  probabilities by at most the hyperbolic tangent of that quarter width.
+* `TauCeti.abs_sum_exp_div_sub_sum_exp_div_le_tanh` — the sharp form: the Boltzmann event
+  probabilities change by at most the hyperbolic tangent of that quarter width.
 * `TauCeti.norm_toContinuousLinearMap_toLin'_softmaxJacobian`: for a probability vector `p`, the
   sup-norm operator norm of `softmaxJacobian p` is the sup norm of `i ↦ 2 p_i (1 - p_i)`.
 * `TauCeti.norm_toContinuousLinearMap_toLin'_softmaxJacobian_le`: that operator norm is at most
@@ -99,8 +98,9 @@ tending to `1/2`, which shows that `1/2` is still the best Lipschitz constant.
 
 For a nonempty event with nonempty complement, its Boltzmann probability is the sigmoid of
 its log-odds. Log-sum-exp stability and the modulus of continuity `tanh (|x - y| / 4)` of the
-sigmoid therefore control changes of these probabilities; the linear bound follows from
-`tanh t ≤ t`. The empty and full events are handled directly.
+sigmoid (`Real.abs_sigmoid_sub_sigmoid_le_tanh`) therefore control changes of these
+probabilities; the linear bound follows from `tanh t ≤ t`. The empty and full events are
+handled directly.
 
 ## References
 
@@ -118,36 +118,6 @@ public section
 noncomputable section
 
 namespace TauCeti
-
-/-- **The sigmoid under a change of argument.** `|sigmoid x - sigmoid y| ≤ tanh (|x - y| / 4)`,
-with equality when `x + y = 0`. Since `tanh t ≤ t` for `t ≥ 0`, this sharpens the Lipschitz
-bound `TauCeti.lipschitzWith_sigmoid`. -/
-theorem _root_.Real.abs_sigmoid_sub_sigmoid_le_tanh (x y : ℝ) :
-    |Real.sigmoid x - Real.sigmoid y| ≤ Real.tanh (|x - y| / 4) := by
-  wlog hxy : y ≤ x generalizing x y
-  · rw [abs_sub_comm, abs_sub_comm x]
-    exact this y x (le_of_not_ge hxy)
-  rw [abs_of_nonneg (sub_nonneg.2 (Real.sigmoid_le hxy)), abs_of_nonneg (sub_nonneg.2 hxy)]
-  -- With `a = exp (-x)` and `s = exp ((x - y) / 4)`, `exp (-y) = a s ^ 4` and
-  -- `tanh ((x - y) / 4) = (s ^ 2 - 1) / (s ^ 2 + 1)`.
-  have ha : 0 < Real.exp (-x) := Real.exp_pos _
-  have hs : 1 ≤ Real.exp ((x - y) / 4) := Real.one_le_exp (by linarith)
-  have hy : Real.exp (-y) = Real.exp (-x) * Real.exp ((x - y) / 4) ^ 4 := by
-    rw [← Real.exp_natCast_mul, ← Real.exp_add]
-    congr 1
-    push_cast
-    ring
-  have ht : Real.tanh ((x - y) / 4) =
-      (Real.exp ((x - y) / 4) ^ 2 - 1) / (Real.exp ((x - y) / 4) ^ 2 + 1) := by
-    rw [Real.tanh_eq, Real.exp_neg]
-    field_simp
-  rw [Real.sigmoid_def, Real.sigmoid_def, hy, ht]
-  generalize Real.exp (-x) = a at ha ⊢
-  generalize Real.exp ((x - y) / 4) = s at hs ⊢
-  rw [inv_sub_inv (by positivity) (by positivity), div_le_div_iff₀ (by positivity) (by positivity)]
-  -- The difference of the two sides is `(s ^ 2 - 1) (a s ^ 2 - 1) ^ 2 ≥ 0`.
-  have h1 : 0 ≤ s ^ 2 - 1 := by nlinarith
-  nlinarith [mul_nonneg h1 (sq_nonneg (a * s ^ 2 - 1))]
 
 /-- **Boltzmann probabilities under a change of energies, sharp form.** If the changes
 `f s - g s` of log weights lie in `[l, u]`, the normalized exponential probabilities of every

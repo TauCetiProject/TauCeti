@@ -21,9 +21,10 @@ coefficients of the Ising specification satisfy `c_{ij} ≤ tanh |β|` for neigh
 `c_{ij} = 0` otherwise, and the row sums are at most `2d tanh |β|`. When `2d tanh |β| < 1`,
 Dobrushin's uniqueness theorem gives exactly one Ising Gibbs measure, for every field `h`.
 
-The general bound `TauCeti.Potential.existsUnique_isGibbs_of_highTemperature`, which goes through
-the oscillations of the energies, gives only `c_{ij} ≤ |β|` and so needs `2d |β| < 1`; the
-hyperbolic tangent comes from the sharp form
+The general single-site estimate `TauCeti.Potential.dobrushinCoeff_gibbsKernel_le`, which goes
+through the oscillations of the energies, gives only `c_{ij} ≤ |β|`, hence row sums at most
+`2d |β|`, and the general theorem `TauCeti.Potential.existsUnique_isGibbs_of_highTemperature` as
+stated needs `4d |β| < 1` for the Ising model. The hyperbolic tangent comes from the sharp form
 `TauCeti.Potential.dobrushinCoeff_gibbsKernel_le_tanh` of the single-site estimate.
 
 ## Main results
@@ -73,7 +74,7 @@ theorem tsum_osc_isingPotential_le {i j : Site d} (hij : i ≠ j) :
     rw [isingPotential_pair hadj, isingPotential_pair hadj, ← mul_sub, abs_mul, abs_neg]
     have hsub : |spin ω i * spin ω j - spin η i * spin η j| ≤ 2 := by
       refine (abs_sub _ _).trans ?_
-      rw [abs_mul, abs_mul, abs_spin, abs_spin, abs_spin, abs_spin]
+      simp only [abs_mul, abs_spin]
       norm_num
     nlinarith [abs_nonneg β]
   · exact ((tsum_congr fun B ↦ hzero B fun h' ↦ hadj h'.1).trans tsum_zero).le
@@ -123,9 +124,8 @@ theorem tsum_dobrushinCoeff_isingKernel_le (i : Site d) :
   rw [tsum_eq_sum (s := (latticeGraph d).neighborFinset i) fun j hj ↦
     dobrushinCoeff_isingKernel_eq_zero β h (by simpa using hj)]
   refine (sum_le_sum fun j _ ↦ dobrushinCoeff_isingKernel_le_tanh h i j).trans_eq ?_
-  rw [sum_const, SimpleGraph.card_neighborFinset_eq_degree, latticeGraph_degree, nsmul_eq_mul,
-    ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _), Nat.cast_mul,
-    Nat.cast_ofNat]
+  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity)]
+  simp [SimpleGraph.card_neighborFinset_eq_degree, latticeGraph_degree]
 
 /-- **Uniqueness of the Ising Gibbs measure at high temperature.** If `2d tanh |β| < 1`, then for
 every field `h` the Ising model on `ℤ^d` at inverse temperature `β` has exactly one Gibbs
