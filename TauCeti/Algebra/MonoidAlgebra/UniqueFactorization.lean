@@ -50,8 +50,8 @@ Consequently, in all of these rings two relatively prime elements `a` and `b` sa
   `TauCeti.LaurentRing R K` in any set of variables.
 * `AddMonoidAlgebra.uniqueFactorizationMonoid_finsupp_nat` and
   `AddMonoidAlgebra.uniqueFactorizationMonoid_prod_finsupp_nat`: polynomial rings
-  `R[ι →₀ ℕ]` and mixed polynomial–Laurent rings `R[(ι →₀ ℕ) × N]` over a unique factorization
-  domain are unique factorization domains.
+  `R[ι →₀ ℕ]` over a unique factorization domain and polynomial extensions `R[(ι →₀ ℕ) × N]` of
+  a factorial monoid algebra `R[N]` are unique factorization domains.
 * `AddMonoidAlgebra.decompositionMonoid` and `MonoidAlgebra.decompositionMonoid`: the group
   algebra of a torsion-free abelian group over a unique factorization domain is a decomposition
   monoid.
@@ -100,10 +100,11 @@ instance uniqueFactorizationMonoid_finsupp_nat {ι : Type*} :
     UniqueFactorizationMonoid (AddMonoidAlgebra R (ι →₀ ℕ)) :=
   inferInstanceAs (UniqueFactorizationMonoid (MvPolynomial ι R))
 
-/-- The mixed polynomial–Laurent algebra `R[(ι →₀ ℕ) × N]` over a unique factorization domain,
-for a free abelian group `N`, is a unique factorization domain. -/
-instance uniqueFactorizationMonoid_prod_finsupp_nat {ι N : Type*} [AddCommGroup N]
-    [Module.Free ℤ N] :
+omit [UniqueFactorizationMonoid R] in
+/-- A polynomial extension `R[(ι →₀ ℕ) × N]` of a factorial monoid algebra `R[N]` is a unique
+factorization domain. -/
+instance uniqueFactorizationMonoid_prod_finsupp_nat {ι N : Type*} [AddCommMonoid N]
+    [UniqueFactorizationMonoid (AddMonoidAlgebra R N)] :
     UniqueFactorizationMonoid (AddMonoidAlgebra R ((ι →₀ ℕ) × N)) :=
   (AddMonoidAlgebra.curryRingEquiv (R := R) (M := ι →₀ ℕ)
       (N := N)).symm.toMulEquiv.uniqueFactorizationMonoid

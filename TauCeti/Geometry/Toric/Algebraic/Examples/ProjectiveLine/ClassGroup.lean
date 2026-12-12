@@ -72,11 +72,20 @@ theorem projectiveLineSchemeClassGroupAddEquivInt_divisorClass (a : projectiveLi
       a projectiveLinePositiveRay + a projectiveLineNegativeRay := by
   simp [projectiveLineSchemeClassGroupAddEquivInt]
 
+/-- The inverse of `projectiveLineSchemeClassGroupAddEquivInt` sends an integer degree `d` to the
+Weil divisor class of `d · D₊`. -/
+@[simp]
+theorem projectiveLineSchemeClassGroupAddEquivInt_symm_apply (d : ℤ) :
+    (projectiveLineSchemeClassGroupAddEquivInt R).symm d =
+      (WeilDivisor.OrderSystem.ofScheme (projectiveLineFan.finiteFanScheme R)).divisorClass
+        (projectiveLineFan.invariantWeilDivisor R (Pi.single projectiveLinePositiveRay d)) := by
+  simp [projectiveLineSchemeClassGroupAddEquivInt]
+
 /-- The Picard group of the toric projective line over a Noetherian unique factorization domain is
 canonically isomorphic to `ℤ` via the degree `a₊ + a₋`. -/
 noncomputable def projectiveLineLineBundleClassAddEquivInt :
     Additive (LineBundleClass (projectiveLineFan.finiteFanScheme R)) ≃+ ℤ :=
-  (isRegular_projectiveLineFan.classGroupAddEquivLineBundleClass R projectiveLineFan).symm.trans
+  (isRegular_projectiveLineFan.classGroupAddEquivLineBundleClass R).symm.trans
     projectiveLineFanClassGroupAddEquivInt
 
 /-- `projectiveLineLineBundleClassAddEquivInt` maps the line-bundle class of the Cartier divisor of
@@ -89,6 +98,17 @@ theorem projectiveLineLineBundleClassAddEquivInt_toLineBundleClass_invariantWeil
         (Additive.ofMul (SchemeWeilDivisor.equivCartierDivisorOfUniqueFactorizationMonoid
           (projectiveLineFan.invariantWeilDivisor R a)).toLineBundleClass) =
       a projectiveLinePositiveRay + a projectiveLineNegativeRay := by
+  simp [projectiveLineLineBundleClassAddEquivInt]
+
+/-- The inverse of `projectiveLineLineBundleClassAddEquivInt` sends an integer degree `d` to the
+line-bundle class of the Cartier divisor of `d · D₊`. -/
+@[simp]
+theorem projectiveLineLineBundleClassAddEquivInt_symm_apply (d : ℤ) :
+    (projectiveLineLineBundleClassAddEquivInt R).symm d =
+      letI := isRegular_projectiveLineFan.uniqueFactorizationMonoid_stalk R
+      Additive.ofMul (SchemeWeilDivisor.equivCartierDivisorOfUniqueFactorizationMonoid
+        (projectiveLineFan.invariantWeilDivisor R
+          (Pi.single projectiveLinePositiveRay d))).toLineBundleClass := by
   simp [projectiveLineLineBundleClassAddEquivInt]
 
 end TauCeti.Toric

@@ -38,16 +38,6 @@ universe u
 variable (R : Type u) [CommRing R] {N : Type u} {V : Type*} [AddCommGroup N] [AddCommGroup V]
   [Module ℝ V] {i : N →+ V} (Φ : Fan i)
 
-/-- Every affine chart of a finite fan is a dominant open subscheme of the toric scheme, since it
-contains the dense zero-cone chart. -/
-instance isDominant_affineChartι (σ : Φ.cones) : IsDominant (Φ.affineChartι R σ) := by
-  have h₀ : (⊥ : PointedCone ℝ V) ∈ Φ.cones := Φ.bot_mem σ.property
-  have hface := (Φ.isToricCone σ.property).salient.bot_isFaceOf
-  have : IsDominant (faceAffineChartMap R Φ.lattice hface ≫ Φ.affineChartι R σ) := by
-    rw [Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨⊥, h₀⟩) (σ := σ) hface]
-    exact ⟨Φ.denseRange_affineChartι_bot R h₀⟩
-  exact IsDominant.of_comp (faceAffineChartMap R Φ.lattice hface) _
-
 /-- A nonempty finite fan over a domain defines an integral scheme. -/
 instance isIntegral_finiteFanScheme [IsDomain R] [hΦ : Nonempty Φ.cones] :
     IsIntegral (Φ.finiteFanScheme R) := by

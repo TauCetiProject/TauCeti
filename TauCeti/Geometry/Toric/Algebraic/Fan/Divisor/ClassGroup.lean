@@ -48,15 +48,18 @@ character map `ℤ → 0` is not injective, and the regular fan with the two sep
 * `TauCeti.Toric.Fan.divisorClass`: the class of an invariant divisor, with
   `TauCeti.Toric.Fan.divisorClass_eq_zero_iff`, `TauCeti.Toric.Fan.divisorClass_eq_divisorClass_iff`
   and the exactness `TauCeti.Toric.Fan.exact_characterDivisor_divisorClass`.
-* `TauCeti.Toric.Fan.subsingleton_classGroup_of_isEmpty_ray`: a fan without rays has trivial
-  class group.
+* `TauCeti.Toric.Fan.subsingleton_classGroup_of_isEmpty_ray` and
+  `TauCeti.Toric.Fan.subsingleton_classGroup_ofCone`: a fan without rays, or the fan of a single
+  regular cone, has trivial class group.
 * `TauCeti.Toric.Fan.ClassGroup.lift` and `TauCeti.Toric.Fan.ClassGroup.hom_ext`: the universal
   property of the class group as the cokernel of the character map.
-* `TauCeti.Toric.Fan.IsComplete.characterDivisor_injective` and
-  `TauCeti.Toric.Fan.IsComplete.finrank_classGroup_add_finrank`: for a complete fan the character
-  map is injective, and the class group has rank `#Σ(1) - rank N`.
-* `TauCeti.Toric.Fan.isTorsionFree_classGroup_of_isRegularCone`: a fan with a regular cone spanning
-  the ambient space has torsion-free class group.
+* `TauCeti.Toric.Fan.finrank_classGroup_add_finrank_of_injective`,
+  `TauCeti.Toric.Fan.IsComplete.characterDivisor_injective` and
+  `TauCeti.Toric.Fan.IsComplete.finrank_classGroup_add_finrank`: when the character map is injective
+  (in particular for a complete fan), the class group has rank `#Σ(1) - rank N`.
+* `TauCeti.Toric.Fan.isTorsionFree_classGroup_of_isRegularCone` and
+  `TauCeti.Toric.Fan.free_classGroup_of_isRegularCone`: a fan with a regular cone spanning the
+  ambient space has torsion-free, hence free, class group.
 * `TauCeti.Toric.Fan.IsComplete.isTorsionFree_classGroup` and
   `TauCeti.Toric.Fan.IsComplete.free_classGroup`: the class group of a complete regular fan is
   torsion-free, hence free.
@@ -113,6 +116,20 @@ theorem divisorClass_eq_zero_iff {a : Phi.Ray → ℤ} :
     Phi.divisorClass a = 0 ↔ ∃ u, Phi.characterDivisor u = a := by
   rw [divisorClass, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, LinearMap.mem_range]
   simp only [AddMonoidHom.coe_toIntLinearMap]
+
+/-- The class group of the fan of a single regular cone is trivial: every ray is a ray of the
+cone, so any coefficient vector on the rays comes from an integral character. -/
+theorem subsingleton_classGroup_ofCone (hi : IsIntegralLattice i) {σ : PointedCone ℝ V}
+    (hσ : IsRegularCone i σ) :
+    Subsingleton (ofCone hi hσ.toIsToricCone).ClassGroup := by
+  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
+  obtain ⟨a, rfl⟩ := divisorClass_surjective x
+  refine divisorClass_eq_zero_iff.2 ?_
+  have hσ_mem : σ ∈ (ofCone hi hσ.toIsToricCone).cones :=
+    (mem_ofCone_cones hi hσ.toIsToricCone).2 (.refl σ)
+  obtain ⟨m, hm⟩ := exists_forall_ray_le_eq_neg (sigma := ⟨σ, hσ_mem⟩) hσ (-a)
+  exact ⟨m, funext fun rho ↦ by
+    simpa using hm rho ((mem_ofCone_cones hi hσ.toIsToricCone).1 rho.toCone.property).le⟩
 
 /-- The divisor of a character has zero class. -/
 @[simp]
@@ -173,18 +190,24 @@ theorem IsComplete.characterDivisor_injective (hPhi : Phi.IsComplete) :
   refine (injective_iff_map_eq_zero _).2 fun u hu ↦ hPhi.eq_zero_of_forall_ray_nonneg fun rho ↦ ?_
   simpa using (congrFun hu rho).ge
 
-/-- The class group of a complete fan has rank the number of rays minus the rank of the lattice. -/
-theorem IsComplete.finrank_classGroup_add_finrank (hPhi : Phi.IsComplete) :
+/-- When the character divisor map is injective, the class group has rank the number of rays
+minus the rank of the lattice. -/
+theorem finrank_classGroup_add_finrank_of_injective
+    (hinj : Function.Injective Phi.characterDivisor) :
     finrank ℤ Phi.ClassGroup + finrank ℤ N = Nat.card Phi.Ray := by
   have := Phi.lattice.free
   have := Phi.lattice.finite
   have := Fintype.ofFinite Phi.Ray
-  have hinj : Function.Injective Phi.characterDivisor.toIntLinearMap :=
-    hPhi.characterDivisor_injective
+  have hinj' : Function.Injective Phi.characterDivisor.toIntLinearMap := hinj
   rw [Nat.card_eq_fintype_card, ← Module.finrank_pi ℤ,
     ← Submodule.finrank_quotient_add_finrank (LinearMap.range Phi.characterDivisor.toIntLinearMap),
-    LinearMap.finrank_range_of_inj hinj, (addMonoidHomLequivInt ℤ).finrank_eq,
+    LinearMap.finrank_range_of_inj hinj', (addMonoidHomLequivInt ℤ).finrank_eq,
     Module.finrank_linearMap_self]
+
+/-- The class group of a complete fan has rank the number of rays minus the rank of the lattice. -/
+theorem IsComplete.finrank_classGroup_add_finrank (hPhi : Phi.IsComplete) :
+    finrank ℤ Phi.ClassGroup + finrank ℤ N = Nat.card Phi.Ray :=
+  finrank_classGroup_add_finrank_of_injective hPhi.characterDivisor_injective
 
 /-! ### Torsion-freeness -/
 
@@ -218,6 +241,14 @@ theorem isTorsionFree_classGroup_of_isRegularCone {σ : PointedCone ℝ V} (hσ 
   refine ⟨u', sub_eq_zero.1 ((smul_eq_zero.1 ?_).resolve_left hk)⟩
   rw [smul_sub, ← map_zsmul, hu', hu, sub_self]
 
+/-- If a fan has a regular cone whose real span is the whole ambient space, its class group is a
+free abelian group. -/
+theorem free_classGroup_of_isRegularCone {σ : PointedCone ℝ V} (hσ : σ ∈ Phi.cones)
+    (hreg : IsRegularCone i σ) (hspan : Submodule.span ℝ (σ : Set V) = ⊤) :
+    Module.Free ℤ Phi.ClassGroup :=
+  have := isTorsionFree_classGroup_of_isRegularCone hσ hreg hspan
+  inferInstance
+
 /-- The class group of a complete regular fan is torsion-free: no nonzero divisor class is killed
 by a nonzero integer. -/
 theorem IsComplete.isTorsionFree_classGroup (hPhi : Phi.IsComplete) (hreg : Phi.IsRegular) :
@@ -227,9 +258,9 @@ theorem IsComplete.isTorsionFree_classGroup (hPhi : Phi.IsComplete) (hreg : Phi.
 
 /-- The class group of a complete regular fan is a free abelian group. -/
 theorem IsComplete.free_classGroup (hPhi : Phi.IsComplete) (hreg : Phi.IsRegular) :
-    Module.Free ℤ Phi.ClassGroup :=
-  have := hPhi.isTorsionFree_classGroup hreg
-  inferInstance
+    Module.Free ℤ Phi.ClassGroup := by
+  obtain ⟨σ, hσ, hspan⟩ := hPhi.exists_mem_cones_span_eq_top
+  exact free_classGroup_of_isRegularCone hσ (isRegular_iff.1 hreg σ hσ) hspan
 
 end Fan
 

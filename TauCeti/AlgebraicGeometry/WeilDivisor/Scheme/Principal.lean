@@ -24,6 +24,7 @@ The main results are:
   finite support;
 * `WeilDivisor.OrderSystem.ofScheme`: the resulting order system, whose generic
   `OrderSystem.principalDivisor` is the scheme-theoretic principal divisor;
+* `SchemeWeilDivisor.coeff_principalDivisor`: the coefficient of `div g` at `x` is `X.ord g x`;
 * `SchemeWeilDivisor.add_principalDivisor_nonneg_iff`: the coefficientwise criterion for a
   divisor plus a principal divisor to be effective;
 * `AlgebraicGeometry.Scheme.Hom.pullback_principalDivisor_of_isOpenImmersion`: pulling back a
@@ -93,6 +94,14 @@ end WeilDivisor.OrderSystem
 namespace SchemeWeilDivisor
 
 variable {X : Scheme.{u}} [IsIntegral X] [IsNoetherian X]
+
+/-- The coefficient of `div g` at a codimension-one point `x` is the order of vanishing of `g`
+at `x`. -/
+lemma coeff_principalDivisor (g : Additive X.functionFieldˣ) (x : CodimensionOnePoint X) :
+    WeilDivisor.coeff ((WeilDivisor.OrderSystem.ofScheme X).principalDivisor g) x =
+      X.ord ((Additive.toMul g : X.functionFieldˣ) : X.functionField) x := by
+  rw [WeilDivisor.OrderSystem.coeff_principalDivisor, WeilDivisor.OrderSystem.ofScheme_ord,
+    orderAt_apply]
 
 /-- A divisor plus a principal divisor is effective exactly when the corresponding rational
 function has order at least the negative of the divisor coefficient at every codimension-one

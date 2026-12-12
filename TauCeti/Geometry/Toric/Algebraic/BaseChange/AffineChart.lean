@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
+public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
 public import TauCeti.Algebra.MonoidAlgebra.Localization
 public import TauCeti.AlgebraicGeometry.MonoidAlgebra.BaseChange
 public import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Separation
+public import TauCeti.Geometry.Toric.Algebraic.Regular
+import TauCeti.Algebra.MonoidAlgebra.UniqueFactorization
+import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Regular
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -44,6 +48,9 @@ cartesian. Both facts follow from the affine base-change square
   the image of their intersection.
 * `TauCeti.Toric.isPullback_faceAffineChartMap`: coefficient change and face maps form cartesian
   squares.
+* `TauCeti.Toric.IsRegularCone.uniqueFactorizationMonoid_affineChartRing` and
+  `TauCeti.Toric.uniqueFactorizationMonoid_affineChartRing_bot`: the coordinate ring of a regular
+  toric cone (in particular of the zero cone) over a unique factorization domain is factorial.
 
 ## References
 
@@ -292,5 +299,31 @@ theorem isPullback_faceAffineChartMap (hτσ : τ.IsFaceOf σ) :
   simpa using (AlgebraicGeometry.isPullback_addMonoidAlgebraSpec R S (dualSemigroup hi τ)).flip
 
 end Scheme
+
+/-! ### Factoriality of regular affine toric charts -/
+
+section RegularChart
+
+/-- The coordinate ring of a regular toric cone over a unique factorization domain is a unique
+factorization domain, being isomorphic to a mixed polynomial–Laurent ring `R[(ToricRay σ →₀ ℕ) ×
+(Fin l →₀ ℤ)]`. -/
+theorem IsRegularCone.uniqueFactorizationMonoid_affineChartRing
+    (R : Type*) [CommRing R] [UniqueFactorizationMonoid R]
+    {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V] {i : N →+ V}
+    (hi : IsIntegralLattice i) {σ : PointedCone ℝ V} (hσ : IsRegularCone i σ) :
+    UniqueFactorizationMonoid (affineChartRing R hi σ) := by
+  obtain ⟨l, b, hb⟩ := hσ.exists_basis_sum
+  have e := regularDualSemigroupEquiv hi hσ.toIsToricCone hb
+  exact (mapDomainRingEquiv R e).symm.toMulEquiv.uniqueFactorizationMonoid inferInstance
+
+/-- Over a unique factorization domain, the coordinate ring `R[M]` of the dense torus is a unique
+factorization domain. -/
+instance uniqueFactorizationMonoid_affineChartRing_bot (R : Type*) [CommRing R]
+    [UniqueFactorizationMonoid R] {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
+    {i : N →+ V} (hi : IsIntegralLattice i) :
+    UniqueFactorizationMonoid (affineChartRing R hi ⊥) :=
+  (isRegularCone_bot hi).uniqueFactorizationMonoid_affineChartRing R hi
+
+end RegularChart
 
 end TauCeti.Toric

@@ -375,4 +375,13 @@ theorem projectiveLineFanClassGroupAddEquivInt_divisorClass (a : projectiveLineF
     (LinearMap.proj (R := ℤ) (φ := fun _ ↦ ℤ) projectiveLinePositiveRay +
       LinearMap.proj (R := ℤ) (φ := fun _ ↦ ℤ) projectiveLineNegativeRay) _ a
 
+/-- The inverse of `projectiveLineFanClassGroupAddEquivInt` sends an integer degree `d` to the
+class of `d · D₊`. -/
+@[simp]
+theorem projectiveLineFanClassGroupAddEquivInt_symm_apply (d : ℤ) :
+    projectiveLineFanClassGroupAddEquivInt.symm d =
+      projectiveLineFan.divisorClass (Pi.single projectiveLinePositiveRay d) := by
+  refine projectiveLineFanClassGroupAddEquivInt.injective ?_
+  simp [projectiveLinePositiveRay_ne_negativeRay.symm]
+
 end TauCeti.Toric
