@@ -32,9 +32,11 @@ place-free complex conjugation, and Mathlib's `IsCMField.complexConj` is the ele
 on a CM field the place index may simply be dropped, and any statement about
 `complexConjugationAt` there transfers to `complexConj`. The extension over `ℚ` need not be finite.
 
-The file also records two criteria for being CM in these terms: an algebraic field with one
-automorphism, not the identity, conjugating every complex embedding is CM, and so is a totally
-complex algebraic field in which every element has a conjugate in all embeddings at once.
+Suppose a field admits a complex embedding and one automorphism acts as conjugation at every
+complex embedding. The field is totally real exactly when this automorphism is the identity. For
+a field algebraic over ℚ and a rational automorphism, the field is CM exactly when the
+automorphism is nontrivial. A totally complex algebraic field is also CM if every element has a
+conjugate in all embeddings at once.
 
 ## Main results
 
@@ -42,6 +44,10 @@ complex algebraic field in which every element has a conjugate in all embeddings
   `IsCMField.complexConj`.
 * `TauCeti.NumberField.complexConjugationAt_eq_complexConjugationAt`: consequently it does not
   depend on the place.
+* `TauCeti.NumberField.isTotallyReal_iff_eq_one_of_forall_isConj` characterizes total reality
+  by triviality of an automorphism inducing conjugation at all complex embeddings.
+* `TauCeti.NumberField.isCMField_iff_ne_one_of_forall_isConj` characterizes the CM property of
+  an algebraic extension of ℚ by nontriviality of such a rational automorphism.
 * `TauCeti.NumberField.isCMField_of_forall_isConj`: a field algebraic over `ℚ` with one
   automorphism conjugating every complex embedding, not the identity, is CM. Mathlib's
   `NumberField.IsCMField.of_forall_isConj` assumes that the field is Galois over `ℚ` and totally
@@ -53,6 +59,14 @@ complex algebraic field in which every element has a conjugate in all embeddings
   with every automorphism over `ℚ`, without a finiteness or Galois hypothesis.
 * `RingHom.star_comp`: on a CM field, every ring endomorphism of `ℂ` commutes with complex
   conjugation on embeddings.
+
+## Provenance
+
+David Kurniadi Angdinata formalized Ribet's signature criteria for newform coefficient fields in
+[LeanBridge](https://github.com/CBirkbeck/LeanBridge/blob/ac7c63720660d7eb627d0436dbf087afd2a1bf5a/LeanBridge/ForMathlib/NumberTheory/ModularForms/Newform/CoefficientFieldCM.lean#L215-L230)
+(Apache-2.0). Here the totally real criterion applies to any field `K` admitting a complex
+embedding and any `σ : Gal(K/k)` inducing conjugation at every embedding. The CM criterion
+specializes to extensions algebraic over ℚ and characterizes the CM property by `σ ≠ 1`.
 
 ## References
 
@@ -69,6 +83,18 @@ namespace TauCeti.NumberField
 section General
 
 open NumberField.ComplexEmbedding
+
+/-- If an automorphism induces conjugation at every complex embedding, an embeddable field
+is totally real exactly when that automorphism is the identity. -/
+theorem isTotallyReal_iff_eq_one_of_forall_isConj {k K : Type*} [Field k] [Field K] [Algebra k K]
+    [Nonempty (K →+* ℂ)] {σ : Gal(K/k)} (hσ : ∀ φ : K →+* ℂ, IsConj φ σ) :
+    IsTotallyReal K ↔ σ = 1 := by
+  constructor
+  · intro _
+    obtain ⟨φ⟩ : Nonempty (K →+* ℂ) := inferInstance
+    exact (hσ φ).ext (IsTotallyReal.complexEmbedding_isReal φ).isConjGal_one
+  · rintro rfl
+    exact ⟨fun w ↦ InfinitePlace.isReal_iff.mpr (isConj_one_iff.mp (hσ w.embedding))⟩
 
 variable {K : Type*} [Field K] [CharZero K] [Algebra.IsIntegral ℚ K]
 
@@ -95,6 +121,14 @@ theorem isCMField_of_forall_isConj {σ : Gal(K/ℚ)} (hσ1 : σ ≠ 1)
   have : Algebra.IsQuadraticExtension L K := ⟨by
     rw [← IsGaloisGroup.card_eq_finrank (Subgroup.zpowers σ), hσ']⟩
   exact IsCMField.ofCMExtension L K
+
+/-- If a rational automorphism induces conjugation at every complex embedding of an algebraic
+field, that field is CM exactly when the automorphism is nontrivial. -/
+theorem isCMField_iff_ne_one_of_forall_isConj {σ : Gal(K/ℚ)}
+    (hσ : ∀ φ : K →+* ℂ, IsConj φ σ) : IsCMField K ↔ σ ≠ 1 := by
+  refine ⟨fun _ ↦ ?_, fun h ↦ isCMField_of_forall_isConj h hσ⟩
+  obtain ⟨φ⟩ : Nonempty (K →+* ℂ) := inferInstance
+  exact (isConj_ne_one_iff (hσ φ)).mpr (IsTotallyComplex.complexEmbedding_not_isReal φ)
 
 /-- **A totally complex field with a conjugation of its elements is CM.** If `K` is algebraic over
 `ℚ` and totally complex, and every `x ∈ K` has some `y ∈ K` with `φ y = conj (φ x)` for every

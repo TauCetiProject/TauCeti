@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Grid.XHomotopy.Annulus
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 import TauCeti.KnotTheory.Grid.Rectangle.Annulus.Empty
 
 /-!

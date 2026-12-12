@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.E6.DoubledMinuscule.Generated.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free
 
 /-!
 # Arbitrary base change of the generated doubled E₆ subgroup
@@ -72,7 +73,7 @@ private theorem baseChangeDefiningIdeal_le_comparison_ker :
       (generatedDefiningIdeal K).toIdeal := h hx
   have hz : (generatedCoordinateMap K).hom
       ((GeneralLinear.coordinateHopfAlgebraBaseChangeIso k K 54).hom.hom x) = 0 := by
-    apply RingHom.mem_ker.mp
+    apply (RingHom.mem_ker (f := RingHomClass.toRingHom (generatedCoordinateMap K).hom)).mp
     rwa [generatedCoordinateMap_ker K]
   rw [_root_.CommHopfAlgCat.hom_comp]
   exact hz

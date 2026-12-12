@@ -76,12 +76,6 @@ theorem cyclicTwoSign_ofAdd_one : cyclicTwoSign R (Multiplicative.ofAdd 1) = -1 
 
 end Sign
 
-theorem one_ne_ofAdd_one : (1 : Multiplicative (ZMod 2)) ≠ Multiplicative.ofAdd 1 := by decide
-
-/-- The generator `σ = Multiplicative.ofAdd 1` of `C₂` squares to `1`. -/
-theorem ofAdd_one_mul_ofAdd_one :
-    (Multiplicative.ofAdd (1 : ZMod 2)) * Multiplicative.ofAdd 1 = 1 := by decide
-
 end TauCeti
 
 namespace MonoidAlgebra

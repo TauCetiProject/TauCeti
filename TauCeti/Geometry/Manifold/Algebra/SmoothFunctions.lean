@@ -27,7 +27,8 @@ smooth functions.
 
 ## Main results
 
-* `ContMDiffMap.coe_sum`: the coercion of a finite sum of smooth maps is the sum of the coercions.
+* `ContMDiffMap.coe_sum`, `ContMDiffMap.coe_prod`, `ContMDiffMap.coe_zpow`: the coercion of a
+  finite sum or product, or of an integer power, of smooth maps is computed pointwise.
 * `ContMDiffMap.coe_smul'`: the coercion of a scalar-valued smooth map multiplying a vector-valued
   one is the pointwise scalar product of their coercions.
 * `ContMDiffMap.restrictMonoidHom_apply` and `ContMDiffMap.restrictAddMonoidHom_apply`: pointwise
@@ -72,6 +73,33 @@ theorem coe_sum {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {ι : Type*} (s : Finset ι) (f : ι → C^n⟮I, N; I', G⟯) :
     ⇑(∑ i ∈ s, f i) = ∑ i ∈ s, ⇑(f i) :=
   map_sum coeFnAddMonoidHom f s
+
+/-- The coercion of a finite product of smooth maps into a commutative Lie group is the pointwise
+product. -/
+@[simp]
+theorem coe_prod {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H N]
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'} {n : ℕ∞ω}
+    {G : Type*} [CommMonoid G] [TopologicalSpace G] [ChartedSpace H' G] [ContMDiffMul I' n G]
+    {ι : Type*} (s : Finset ι) (f : ι → C^n⟮I, N; I', G⟯) :
+    ⇑(∏ i ∈ s, f i) = ∏ i ∈ s, ⇑(f i) :=
+  map_prod coeFnMonoidHom f s
+
+/-- The coercion of an integer power of a smooth map into a Lie group is the pointwise power. -/
+@[simp]
+theorem coe_zpow {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H N]
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'} {n : ℕ∞ω}
+    {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace H' G] [LieGroup I' n G]
+    (f : C^n⟮I, N; I', G⟯) (k : ℤ) :
+    ⇑(f ^ k) = ⇑f ^ k :=
+  map_zpow coeFnMonoidHom f k
 
 /-- Coercion to a function for a scalar-valued `C^n` map multiplying a vector-valued one (as
 opposed to `ContMDiffMap.coe_smul`, which is multiplication by a constant scalar). -/
@@ -217,7 +245,8 @@ theorem eq_zero_of_forall_mem_ker_evalAlgHom_smul_top {𝕜 : Type*} [Nontrivial
     {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
     {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω} (f : C^n⟮I, M; 𝕜⟯)
-    (hf : ∀ x, f ∈ RingHom.ker (evalAlgHom x : C^n⟮I, M; 𝕜⟯ →ₐ[𝕜] 𝕜) •
+    (hf : ∀ x, f ∈ RingHom.ker
+      ((evalAlgHom x : C^n⟮I, M; 𝕜⟯ →ₐ[𝕜] 𝕜) : C^n⟮I, M; 𝕜⟯ →+* 𝕜) •
       (⊤ : Submodule C^n⟮I, M; 𝕜⟯ C^n⟮I, M; 𝕜⟯)) :
     f = 0 := by
   ext x

@@ -52,6 +52,7 @@ commutativity is assumed.
   product `TensorProduct R S P` when `R` is commutative and `S` is an `R`-algebra.
 * `TauCeti.BalancedExtension.piScalarRight`: extension of a finite free module,
   `S ⊗_R Rⁿ ≃ Sⁿ`.
+* `TauCeti.BalancedExtension.basis`: the induced basis `1 ⊗ b i` from a basis `b` of `P`.
 * `TauCeti.BalancedExtension.piEquiv`: extension of a finite product of modules,
   `S ⊗_R (Π i, M i) ≃ Π i, (S ⊗_R M i)`.
 * `TauCeti.BalancedExtension.rangeVecMulLinearEquiv`: extension of the image of an idempotent
@@ -697,6 +698,39 @@ theorem piScalarRight_cancelBaseChange_tmul (g : S →+* T) (t : T)
     simp only [tmul_add, _root_.map_add, hx, hy, Pi.add_apply, mul_add]
 
 end Pi
+
+variable (f)
+
+/-- A basis `b` of `P` induces the basis `1 ⊗ b i` of its extension of scalars. -/
+noncomputable def basis {ι : Type*} (b : Module.Basis ι R P) :
+    Module.Basis ι S (BalancedExtension f P) := by
+  let e := (BalancedTensorProduct.finsuppScalarRight ℤ R (Scalars f) ι).toAddEquiv.trans
+    (Finsupp.mapRange.addEquiv (Scalars.of f).symm)
+  have he (s : S) (x : BalancedExtension f (ι →₀ R)) : e (s • x) = s • e x := by
+    induction x using induction_on with
+    | tmul t p =>
+      rw [smul_tmul]
+      ext i
+      simp only [e, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv,
+        LinearEquiv.coe_addEquiv_apply, Finsupp.mapRange.addEquiv_apply, Finsupp.mapRange_apply,
+        Finsupp.smul_apply, tmul_def,
+        BalancedTensorProduct.finsuppScalarRight_tmul_apply, Scalars.op_smul_of,
+        AddEquiv.symm_apply_apply, smul_eq_mul, mul_assoc]
+    | add x y hx hy => simp only [smul_add, _root_.map_add, hx, hy]
+  exact .ofRepr ((congr f b.repr).trans (e.toLinearEquiv he))
+
+/-- The basis vector of the extended module is the pure tensor `1 ⊗ b i`. -/
+@[simp]
+theorem basis_apply {ι : Type*} (b : Module.Basis ι R P) (i : ι) :
+    basis f b i = tmul f 1 (b i) := by
+  simp only [basis, Module.Basis.coe_ofRepr, LinearEquiv.symm_apply_eq, LinearEquiv.trans_apply,
+    congr_tmul, Module.Basis.repr_self]
+  simp only [AddEquiv.coe_toLinearEquiv, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv,
+    LinearEquiv.coe_addEquiv_apply,
+    Finsupp.mapRange.addEquiv_apply, tmul_def, BalancedTensorProduct.finsuppScalarRight_tmul_single,
+    op_one, one_smul, Finsupp.mapRange_single, AddEquiv.symm_apply_apply]
+
+variable {f}
 
 section FiniteProjective
 

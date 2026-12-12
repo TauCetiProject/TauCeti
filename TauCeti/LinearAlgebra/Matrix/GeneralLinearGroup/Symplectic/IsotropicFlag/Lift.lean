@@ -83,7 +83,8 @@ theorem exists_leviHom_mul_upperUnipotent (g : matrixSubgroup m (A := R)) :
     simpa only [M, map_mul, Subgroup.coe_mul, Units.val_mul,
       mulEquivGLSymplectic_leviHom, coe_mulEquivGLSymplectic,
       coe_mulEquivGLSymplectic_lowerUnipotent,
-      coe_mulEquivGLSymplectic_upperUnipotent, GLSymplectic.coe_ofSymplecticGroup,
+      coe_mulEquivGLSymplectic_upperUnipotent, GLSymplectic.coe_upperUnipotent,
+      GLSymplectic.coe_ofSymplecticGroup,
       GLSymplectic.coe_leviHom, Matrix.fromBlocks_multiply,
       Matrix.mul_one, Matrix.one_mul, Matrix.mul_zero,
       Matrix.zero_mul, zero_add, add_zero] using h

@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.Node.TangentCone
 
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Blowup.Pullback
+import TauCeti.AlgebraicGeometry.Curves.Node.Cotangent
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.RingTheory.LocalRing.Localization
 
@@ -88,12 +89,11 @@ section Node
 
 variable {K : Type u} [Field K] {X : Scheme.{u}} [X.Over (Spec (.of K))]
 
-/-- **The singular ideal at a node.** Let `W` be a standard syntomic affine chart of a nodal curve
-`X` over `K`, and `q` a prime of `Γ(X, W)` containing the ideal `J` of the singular subscheme.
-Then `J` generates the maximal ideal of the localization `A` at `q`, it is generated there by two
-elements `a, b` with `b² ∈ a (J A)`, and the closed fibre of the chart `Spec A[J A/a]` of the
-blowup is an étale algebra of dimension two over the residue field. -/
-private theorem exists_etale_tensor_affineBlowup_singularLocus_ideal
+/-- On a standard syntomic affine chart `W` of a nodal curve over `K`, let `q` contain the
+singular ideal `J`, and let `A` be the localization of `Γ(X, W)` at `q`. Then `J A` is generated
+by two elements `a, b` with `b² ∈ a (J A)`, and the closed fibre of the blowup chart
+`Spec A[J A/a]` is an étale algebra of dimension two over the residue field. -/
+theorem exists_etale_tensor_affineBlowup_singularLocus_ideal
     (hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K))) (W : X.affineOpens)
     (hstd : IsStandardSyntomicOfRelativeDimension 1
       ((X ↘ Spec (.of K)).appLE ⊤ W (by simp)).hom)
@@ -134,23 +134,8 @@ private theorem exists_etale_tensor_affineBlowup_singularLocus_ideal
   have hJ := X.singularLocus_ideal (R := K) W
   have : Algebra.FormallyUnramified K (Γ(X, W) ⧸ fittingIdeal Γ(X, W) Ω[Γ(X, W)⁄K] 1) :=
     hJ ▸ X.formallyUnramified_quotient_singularLocus_ideal hnodal W
-  rw [hJ] at hq ⊢
-  -- The singular ideal generates the maximal ideal of `A`, since the singular subscheme is
-  -- unramified over `K`.
-  let A := Localization.AtPrime q
-  have : Algebra.EssFiniteType Γ(X, W) A := .of_isLocalization A q.primeCompl
-  have : Algebra.EssFiniteType K A := .comp K Γ(X, W) A
-  have hfit : fittingIdeal A Ω[A⁄K] 1 =
-      (fittingIdeal Γ(X, W) Ω[Γ(X, W)⁄K] 1).map (algebraMap Γ(X, W) A) :=
-    (KaehlerDifferential.isBaseChange_of_formallyEtale K Γ(X, W) A).fittingIdeal_eq_map 1
-  have : Algebra.FormallyUnramified K (A ⧸ fittingIdeal A Ω[A⁄K] 1) :=
-    formallyUnramified_localization_quotient_fittingIdeal q.primeCompl
-  have hne : fittingIdeal A Ω[A⁄K] 1 ≠ ⊤ := by
-    rw [hfit]
-    exact ne_top_of_le_ne_top (maximalIdeal.isMaximal A).ne_top
-      ((Ideal.map_mono hq).trans Localization.AtPrime.map_eq_maximalIdeal.le)
-  rw [← hfit, Ideal.eq_maximalIdeal_of_formallyUnramified_quotient K hne]
-  exact P.exists_etale_tensor_affineBlowup_of_formallyUnramified hP q hq
+  rw [X.map_singularLocus_ideal_eq_maximalIdeal hnodal W q hq]
+  exact P.exists_etale_tensor_affineBlowup_of_formallyUnramified hP q (hJ ▸ hq)
 
 /-- **The blowup of a nodal curve along its singular subscheme, over a field-valued point of
 the singular subscheme.** Let `X` be a nodal curve over a field `K`, and `t` a field-valued point
@@ -181,13 +166,8 @@ private theorem etale_isFinite_finrank_of_isPullback_blowupToBase
   -- `ψ₀` factors through a local homomorphism from the localization `A` of `Γ(X, W)` at `q`.
   let A := Localization.AtPrime q
   let := ψ₀.hom.toAlgebra
-  have hunit (y : q.primeCompl) : IsUnit (algebraMap Γ(X, W) L y) :=
-    isUnit_iff_ne_zero.mpr fun hy ↦ y.property (RingHom.mem_ker.mpr hy)
-  let := (IsLocalization.lift (M := q.primeCompl) (S := A) hunit).toAlgebra
-  have : IsScalarTower Γ(X, W) A L :=
-    .of_algebraMap_eq fun r ↦ (IsLocalization.lift_eq (M := q.primeCompl) (S := A) hunit r).symm
-  have : IsLocalHom (algebraMap A L) := IsLocalization.AtPrime.isLocalHom_lift q hunit
-    fun r hr ↦ Ideal.mem_comap.mpr ((RingHom.mem_ker.mp hr).symm ▸ zero_mem _)
+  obtain ⟨_, _, _⟩ :=
+    IsLocalization.AtPrime.exists_algebra_isScalarTower_isLocalHom (S := A) q L rfl
   -- Blowing up commutes with the flat base change to `Spec A`, so the base change of the blowup
   -- to `t` is that of the blowup of `Spec A` along the maximal ideal.
   have hbot : Spec.map (CommRingCat.ofHom (algebraMap A L)) ≫

@@ -14,7 +14,7 @@ public import TauCeti.Topology.Circle.Punctured
 import Mathlib.GroupTheory.FreeGroup.CyclicallyReduced
 import TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv
 import TauCeti.GroupTheory.FreeGroup.Basic
-import TauCeti.Topology.Homotopy.HomotopyEquiv
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # The fundamental group of a wedge sum
@@ -229,7 +229,7 @@ theorem fundamentalGroupLift_bijective :
   let U (i : ι) : Set (WedgeSum x) := range (subtypeVal (base_mem_nbhd hxV i))
   let C : Set (WedgeSum x) := range (subtypeVal hxV)
   have hUo (i : ι) : IsOpen (U i) :=
-    (isOpenEmbedding_subtypeVal _ (isOpen_nbhd V hVo i)).isOpen_range
+    ((isOpenEmbedding_subtypeVal_iff _).2 (isOpen_nbhd V hVo i)).isOpen_range
   have hx : base x ∈ C := base_mem_range_subtypeVal hxV
   have hCU (i : ι) : C ⊆ U i := range_subtypeVal_subset V hxV i
   have hUC : Pairwise fun i j => U i ∩ U j ⊆ C := fun _ _ hij => range_inter_range_subset V hxV hij
@@ -242,10 +242,10 @@ theorem fundamentalGroupLift_bijective :
   have hC : IsSimplyConnected C := by
     have : ContractibleSpace (WedgeSum fun i => (⟨x i, hxV i⟩ : V i)) := contractibleSpace hH
     have : ContractibleSpace C :=
-      (isOpenEmbedding_subtypeVal hxV hVo).isEmbedding.toHomeomorph.symm.contractibleSpace
+      (isEmbedding_subtypeVal hxV).toHomeomorph.symm.contractibleSpace
     exact SimplyConnectedSpace.ofContractible C
   let e (i : ι) : X i ≃ₕ U i := (nbhdHomotopyEquiv V hxV H i).trans
-    (isOpenEmbedding_subtypeVal _ (isOpen_nbhd V hVo i)).isEmbedding.toHomeomorph.toHomotopyEquiv
+    (isEmbedding_subtypeVal (base_mem_nbhd hxV i)).toHomeomorph.toHomotopyEquiv
   have he (i : ι) (z : X i) : ((e i).toFun z : WedgeSum x) = incl x i z := by
     simp [e, nbhdHomotopyEquiv, ContinuousMap.HomotopyEquiv.trans, Homeomorph.toHomotopyEquiv]
   have hUp (i : ι) : IsPathConnected (U i) :=

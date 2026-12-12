@@ -103,6 +103,8 @@ defining `f ⋆[L] g` therefore converges almost everywhere
 * `MeasureTheory.MemLp.memLp_convolution`: `Lᵖ ⋆ Lʳ ⊆ Lᵠ` along a continuous bilinear map.
 * `MeasureTheory.MemLp.ae_convolutionExistsAt`: for `f ∈ Lᵖ` and `g ∈ Lʳ`, the integrand of the
   convolution is integrable at almost every point.
+* `ENNReal.inv_one_add_inv_sub_inv_ne_top`: for `1 ≤ p` and `q < ∞`, the exponent of the next item
+  is finite.
 * `ENNReal.inv_one_add_inv_sub_inv_spec`: for `1 ≤ p ≤ q ≤ ∞`, the exponent
   `r = (1 + 1/q - 1/p)⁻¹` satisfies `1 ≤ r` and `1/r + 1/p = 1 + 1/q`, so Young's inequality maps
   `Lᵖ` to `Lᵠ`.
@@ -257,9 +259,10 @@ theorem eLpNorm_convolution_le (hf : AEStronglyMeasurable f μ) (hg : AEStrongly
 bilinear map `L` of an integrable `f` and `g ∈ Lᵖ` lies in `Lᵖ`. -/
 theorem Integrable.memLp_convolution {p : ℝ≥0∞} (hf : Integrable f μ) (hg : MemLp g p μ)
     (hp : 1 ≤ p) : MemLp (f ⋆[L, μ] g) p μ :=
-  (eLpNorm_convolution_le L hf.aestronglyMeasurable hg.aestronglyMeasurable hp).trans_lt
-    (ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top
-      (memLp_one_iff_integrable.2 hf).eLpNorm_lt_top) hg.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2 <|
+    (eLpNorm_convolution_le L hf.aestronglyMeasurable hg.aestronglyMeasurable hp).trans_lt
+      (ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top
+        (memLp_one_iff_integrable.2 hf).eLpNorm_lt_top) hg.eLpNorm_lt_top)
 
 omit [NormedSpace ℝ F] in
 /-- For an integrable `f` and `g ∈ Lᵖ` with `1 ≤ p ≤ ∞`, the integrand `t ↦ L (f t) (g (x - t))`
@@ -432,10 +435,16 @@ variable {𝕜 E E' F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGrou
 `1/p + 1/r = 1 + 1/q`, the convolution along a continuous bilinear map `L` of `f ∈ Lᵖ` and
 `g ∈ Lʳ` lies in `Lᵠ`. -/
 theorem MemLp.memLp_convolution [NormedSpace ℝ F] (hf : MemLp f p μ) (hg : MemLp g r μ)
-    (hp : 1 ≤ p) (hr : 1 ≤ r) (hpqr : p⁻¹ + r⁻¹ = 1 + q⁻¹) : MemLp (f ⋆[L, μ] g) q μ :=
-  (eLpNorm_convolution_le_of_inv_add_inv_eq L hp hr hpqr hf.aestronglyMeasurable
-    hg.aestronglyMeasurable).trans_lt
-    (ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top hf.eLpNorm_lt_top) hg.eLpNorm_lt_top)
+    (hp : 1 ≤ p) (hr : 1 ≤ r) (hpqr : p⁻¹ + r⁻¹ = 1 + q⁻¹) : MemLp (f ⋆[L, μ] g) q μ := by
+  -- `q = 0` would force `p⁻¹ + r⁻¹ = ∞`, that is `p = 0` or `r = 0`.
+  have hq : q ≠ 0 := by
+    rintro rfl
+    simp only [ENNReal.inv_zero, add_top, ENNReal.add_eq_top, ENNReal.inv_eq_top] at hpqr
+    rcases hpqr with rfl | rfl <;> simp_all
+  exact (memLp_iff_eLpNorm_of_ne_zero hq).2 <|
+    (eLpNorm_convolution_le_of_inv_add_inv_eq L hp hr hpqr hf.aestronglyMeasurable
+      hg.aestronglyMeasurable).trans_lt
+      (ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top hf.eLpNorm_lt_top) hg.eLpNorm_lt_top)
 
 /-- For `f ∈ Lᵖ` and `g ∈ Lʳ` with `1 ≤ p, r ≤ ∞` and `1/p + 1/r = 1 + 1/q`, the integrand
 `t ↦ L (f t) (g (x - t))` of the convolution is integrable at almost every `x`. -/
@@ -475,5 +484,12 @@ theorem inv_one_add_inv_sub_inv_spec {p q : ℝ≥0∞} (hp : 1 ≤ p) (hpq : p 
   · rw [one_div, ← toReal_inv, inv_inv, toReal_sub_of_le hp1 (add_ne_top.2 ⟨one_ne_top, hq1⟩),
       toReal_add one_ne_top hq1, toReal_inv, toReal_inv, toReal_one]
     ring
+
+/-- For `1 ≤ p` and `q < ∞`, the exponent `r` of `ENNReal.inv_one_add_inv_sub_inv_spec`, given by
+`1/r = 1 + 1/q - 1/p`, is finite. -/
+theorem inv_one_add_inv_sub_inv_ne_top {p q : ℝ≥0∞} (hp : 1 ≤ p) (hq : q ≠ ∞) :
+    (1 + q⁻¹ - p⁻¹)⁻¹ ≠ ∞ := by
+  rw [inv_ne_top, ne_eq, tsub_eq_zero_iff_le, not_le]
+  exact (ENNReal.inv_le_one.2 hp).trans_lt (lt_add_right one_ne_top (ENNReal.inv_ne_zero.2 hq))
 
 end ENNReal

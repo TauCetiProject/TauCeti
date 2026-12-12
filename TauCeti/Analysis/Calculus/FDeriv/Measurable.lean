@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
+public import Mathlib.Analysis.InnerProductSpace.NormDet
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.FDeriv.Basic
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 
 /-!
 # Joint measurability of the applied derivative
@@ -25,7 +27,9 @@ second-countable space is almost everywhere strongly measurable for every measur
 measurable structure on the target.
 
 For a self-map of a finite-dimensional space the Jacobian determinant `x ↦ det (fderiv 𝕜 f x)` is
-measurable as well, being a continuous function of the derivative.
+measurable as well, being a continuous function of the derivative. So is the geometric Jacobian
+`x ↦ (fderiv ℝ f x).normDet` of a map between finite-dimensional real inner product spaces, in
+any codimension.
 
 An arbitrary function is continuous on its regular set `{x | fderiv 𝕜 f x ≠ 0}`, which is
 measurable, so the regular part of the preimage of a measurable set is measurable.
@@ -44,6 +48,8 @@ differentiable at that point: its values on a basis are such derivatives in a pa
 * `TauCeti.aestronglyMeasurable_fderiv_apply_const`: for a fixed vector `y`, the map
   `x ↦ fderiv 𝕜 f x y` is almost everywhere strongly measurable for every measure.
 * `TauCeti.measurable_det_fderiv`: the Jacobian determinant `x ↦ det (fderiv 𝕜 f x)` is
+  measurable.
+* `TauCeti.measurable_normDet_fderiv`: the geometric Jacobian `x ↦ (fderiv ℝ f x).normDet` is
   measurable.
 * `TauCeti.measurableSet_preimage_inter_setOf_fderiv_ne_zero`: the regular part
   `f⁻¹(I) ∩ {Df ≠ 0}` of the preimage of a measurable set is measurable.
@@ -148,6 +154,16 @@ theorem measurable_det_fderiv [CompleteSpace 𝕜] [MeasurableSpace 𝕜] [Borel
   have := FiniteDimensional.completeSpace 𝕜 E
   borelize (E →L[𝕜] E)
   exact ContinuousLinearMap.continuous_det.measurable.comp (measurable_fderiv 𝕜 f)
+
+/-- The geometric Jacobian `x ↦ (fderiv ℝ f x).normDet` of an arbitrary map between
+finite-dimensional real inner product spaces is measurable, in any codimension. No
+differentiability is assumed, the derivative being `0` where `f` is not differentiable. -/
+@[fun_prop]
+theorem measurable_normDet_fderiv {U V : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U]
+    [FiniteDimensional ℝ U] [MeasurableSpace U] [OpensMeasurableSpace U] [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] (f : U → V) :
+    Measurable fun x ↦ (fderiv ℝ f x).normDet :=
+  ContinuousLinearMap.continuous_normDet.measurable.comp (measurable_fderiv ℝ f)
 
 variable {𝕜}
 

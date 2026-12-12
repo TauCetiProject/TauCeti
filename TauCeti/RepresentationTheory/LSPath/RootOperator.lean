@@ -321,6 +321,12 @@ theorem minHeight_le_apply_endpoint (p : PLPath 𝕜 V) : p.minHeight f ≤ f p.
   rw [minHeight_def, endpoint_def]
   exact listMinHeight_le_apply_sum _
 
+/-- A lower bound `c` on the minimal height that is attained at the endpoint is the minimal
+height. -/
+theorem minHeight_eq_of_le_of_apply_endpoint_eq {p : PLPath 𝕜 V} {c : 𝕜} (hge : c ≤ p.minHeight f)
+    (he : f p.endpoint = c) : p.minHeight f = c :=
+  le_antisymm (he ▸ minHeight_le_apply_endpoint p) hge
+
 /-- The minimal height of a concatenation `p * q` is the smaller of the minimal height of `p` and
 the endpoint height of `p` plus the minimal height of `q`. -/
 @[simp]

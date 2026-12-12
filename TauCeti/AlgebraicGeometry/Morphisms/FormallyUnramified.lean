@@ -12,6 +12,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import Mathlib.AlgebraicGeometry.Morphisms.IsIso
+import Mathlib.RingTheory.RingHom.EssFiniteType
 import Mathlib.RingTheory.Unramified.Field
 import TauCeti.AlgebraicGeometry.Morphisms.Epi
 import TauCeti.CategoryTheory.MorphismProperty.Limits
@@ -70,7 +71,7 @@ reason, a point over a separably closed point of the target has a separably clos
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits Opposite
 open scoped TensorProduct
 
 universe u
@@ -89,6 +90,56 @@ end TauCeti
 namespace AlgebraicGeometry
 
 variable {X Y : Scheme.{u}}
+
+/-- The spectrum map of an extension of fields is locally of finite type and formally
+unramified exactly when the extension is finite and separable. -/
+theorem Spec.locallyOfFiniteType_and_formallyUnramified_algebraMap_iff
+    (k K : Type u) [Field k] [Field K] [Algebra k K] :
+    LocallyOfFiniteType (Spec.algebraMap k K) ∧ FormallyUnramified (Spec.algebraMap k K) ↔
+      Module.Finite k K ∧ Algebra.IsSeparable k K := by
+  simp only [Spec.algebraMap,
+    HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType),
+    HasRingHomProperty.Spec_iff (P := @FormallyUnramified), CommRingCat.hom_ofHom,
+    RingHom.finiteType_algebraMap, RingHom.formallyUnramified_algebraMap]
+  constructor
+  · rintro ⟨hft, hfu⟩
+    exact ⟨Algebra.FormallyUnramified.finite_of_free k K,
+      Algebra.FormallyUnramified.isSeparable k K⟩
+  · rintro ⟨hfin, hsep⟩
+    exact ⟨inferInstance, Algebra.FormallyUnramified.of_isSeparable k K⟩
+
+/-- The sections on an open singleton of a scheme locally of finite type and formally
+unramified over a field form a finite separable extension via the given structure map. -/
+theorem Scheme.Hom.exists_isField_sections_singleton_of_formallyUnramified
+    {k : Type u} [Field k] (f : X ⟶ Spec (.of k)) [LocallyOfFiniteType f] [FormallyUnramified f]
+    {U : X.Opens} (hU : IsAffineOpen U) {x : X} (hx : (U : Set X) = {x}) :
+    ∃ h : IsField Γ(X, U),
+      letI : Field Γ(X, U) := h.toField
+      letI : Algebra k Γ(X, U) := (Spec.preimage (hU.fromSpec ≫ f)).hom.toAlgebra
+      Module.Finite k Γ(X, U) ∧ Algebra.IsSeparable k Γ(X, U) := by
+  have hr : Set.range hU.fromSpec = {x} := hU.range_fromSpec.trans hx
+  obtain ⟨y, -⟩ : x ∈ Set.range hU.fromSpec := by simp [hr]
+  have : Nontrivial Γ(X, U) := y.nontrivial
+  have hs : Subsingleton (PrimeSpectrum Γ(X, U)) := by
+    have hpoint (a : PrimeSpectrum Γ(X, U)) : hU.fromSpec a = x :=
+      Function.apply_eq_of_range_eq_singleton hr a
+    exact ⟨fun a b ↦ hU.fromSpec.isOpenEmbedding.injective ((hpoint a).trans (hpoint b).symm)⟩
+  let φ := Spec.preimage (hU.fromSpec ≫ f)
+  have hcomp : Spec.map φ = hU.fromSpec ≫ f := Spec.map_preimage _
+  have hft : LocallyOfFiniteType (Spec.map φ) := by
+    rw [hcomp]
+    infer_instance
+  have hfu : FormallyUnramified (Spec.map φ) := by
+    rw [hcomp]
+    exact MorphismProperty.comp_mem @FormallyUnramified _ _ inferInstance inferInstance
+  have hfinite := (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)).mp hft
+  have hφ := (HasRingHomProperty.Spec_iff (P := @FormallyUnramified)).mp hfu
+  algebraize [φ.hom]
+  have : _root_.IsReduced Γ(X, U) := Algebra.FormallyUnramified.isReduced_of_field k _
+  have h := PrimeSpectrum.subsingleton_iff_isField_of_isReduced.mp hs
+  let : Field Γ(X, U) := h.toField
+  exact ⟨h, Algebra.FormallyUnramified.finite_of_free k _,
+    Algebra.FormallyUnramified.isSeparable k _⟩
 
 /-- For a dominant morphism of integral schemes locally of finite type, the generic stalk map is
 formally unramified precisely when the extension of function fields is separable. -/
@@ -153,8 +204,8 @@ theorem Scheme.Hom.formallyUnramified_of_formallyUnramified_baseChange_field
     CommRingCat.hom_ofHom, ← Algebra.TensorProduct.algebraMap_eq_includeRight,
     RingHom.formallyUnramified_algebraMap] at hmap
   let e : S ⊗[R] p.ResidueField ≃ₐ[p.ResidueField] p.Fiber S :=
-    { __ := Algebra.TensorProduct.comm R S p.ResidueField, commutes' _ := by
-        simp [Algebra.TensorProduct.algebraMap_eq_includeRight] }
+    .ofCommutes (Algebra.TensorProduct.comm R S p.ResidueField).toRingEquiv fun _ ↦ by
+      simp [Algebra.TensorProduct.algebraMap_eq_includeRight]
   exact Algebra.FormallyUnramified.of_equiv e
 
 /-- A morphism locally of finite type is formally unramified if all its residue-field fibres

@@ -20,6 +20,9 @@ gives the isometries `b i ↦ c (f i)`, such as the unilateral shift `b n ↦ b 
 basis indexed by `ℕ`. The range of such an isometry is the orthogonal complement of the vectors
 `c j` with `j` outside the range of `f`.
 
+A family `v`, orthonormal or not, has dense span when Parseval's identity holds in `v` for the
+vectors of some Hilbert basis of `F`; for orthonormal `v` the isometry `b i ↦ v i` is then onto.
+
 ## Main declarations
 
 * `HilbertBasis.linearIsometryOfOrthonormal`: the linear isometry `b i ↦ v i`.
@@ -28,6 +31,9 @@ basis indexed by `ℕ`. The range of such an isometry is the orthogonal compleme
 * `HilbertBasis.range_linearIsometryOfOrthonormal`: its range is the closed span of `v`.
 * `HilbertBasis.range_linearIsometryOfOrthonormal_comp`: the range of `b i ↦ c (f i)` is the
   orthogonal complement of the basis vectors `c j` with `j ∉ Set.range f`.
+* `HilbertBasis.top_le_topologicalClosure_span_of_hasSum`: a family `v` has dense span when
+  Parseval's identity
+  `∑ₖ ⟪c i, v k⟫ ⟪v k, c j⟫ = ⟪c i, c j⟫` holds for a Hilbert basis `c`.
 -/
 
 public section
@@ -90,5 +96,39 @@ theorem range_linearIsometryOfOrthonormal_comp {κ : Type*} (c : HilbertBasis κ
     LinearMap.range (b.linearIsometryOfOrthonormal (c.orthonormal.comp f hf)).toLinearMap =
       (Submodule.span 𝕜 (c '' (Set.range f)ᶜ))ᗮ := by
   rw [range_linearIsometryOfOrthonormal, orthogonal_span_image, compl_compl, Set.range_comp]
+
+omit [CompleteSpace F] in
+/-- **Completeness from Parseval's identity.** A family `v` in `F` has dense span as soon as
+Parseval's identity `∑ₖ ⟪c i, v k⟫ ⟪v k, c j⟫ = ⟪c i, c j⟫` holds for the vectors of a Hilbert
+basis `c` of `F`. -/
+theorem top_le_topologicalClosure_span_of_hasSum {κ : Type*} (c : HilbertBasis κ 𝕜 F) (v : ι → F)
+    (h : ∀ i j, HasSum (fun k ↦ ⟪c i, v k⟫_𝕜 * ⟪v k, c j⟫_𝕜) ⟪c i, c j⟫_𝕜) :
+    ⊤ ≤ (Submodule.span 𝕜 (Set.range v)).topologicalClosure := by
+  classical
+  have := c.completeSpace
+  -- the columns `k ↦ ⟪v k, c i⟫` of the matrix of `v` are orthonormal in `ℓ²(ι, 𝕜)`
+  have hmem (i : κ) : Memℓp (fun k ↦ ⟪v k, c i⟫_𝕜) 2 := by
+    refine memℓp_gen ((RCLike.summable_ofReal 𝕜).1 ((h i i).summable.congr fun k ↦ ?_))
+    rw [← inner_conj_symm (c i) (v k), RCLike.conj_mul]
+    norm_num
+  let u (i : κ) : lp (fun _ : ι ↦ 𝕜) 2 := ⟨_, hmem i⟩
+  have hu : Orthonormal 𝕜 u := by
+    rw [orthonormal_iff_ite]
+    intro i j
+    rw [lp.inner_eq_tsum, ← orthonormal_iff_ite.1 c.orthonormal, ← (h i j).tsum_eq]
+    refine tsum_congr fun k ↦ ?_
+    simp [u, inner_conj_symm, mul_comm]
+  -- the isometry `c i ↦ u i` sends `x` to the family of its inner products with `v`
+  have hL (x : F) (k : ι) : c.linearIsometryOfOrthonormal hu x k = ⟪v k, x⟫_𝕜 := by
+    have h1 := (c.hasSum_linearIsometryOfOrthonormal hu x).mapL (lp.evalCLM 𝕜 (fun _ : ι ↦ 𝕜) 2 k)
+    have h2 := (c.hasSum_repr x).mapL (innerSL 𝕜 (v k))
+    refine h1.unique (h2.congr_fun fun i ↦ ?_)
+    simp [u, c.repr_apply_apply, lp.evalCLM, mul_comm]
+  refine (Submodule.topologicalClosure_eq_top_iff.2 <| (Submodule.eq_bot_iff _).2 fun x hx ↦ ?_).ge
+  refine (c.linearIsometryOfOrthonormal hu).injective ?_
+  rw [map_zero]
+  exact lp.ext <| funext fun k ↦ by
+    rw [hL, Submodule.inner_right_of_mem_orthogonal (Submodule.subset_span (Set.mem_range_self k))
+      hx, lp.coeFn_zero, Pi.zero_apply]
 
 end HilbertBasis

@@ -144,7 +144,8 @@ lemma associatedLocalSystemSignIso_hom_app_coinvariantsTensorMk
   exact IsQuotientCoveringMap.associatedLocalSystemSignIso_hom_app_coinvariantsTensorMk
     (E := TopCat.of (VectorBundleOrientationCover F E ι)) (p := TopCat.ofHom projection)
     (isQuotientCoveringMap_proj hι) k
-    (σ := (deck (F := F) (E := E) (ι := ι) : C(_, _))) (fun p ↦ (neg_one_smul_eq_deck p).symm) o a r
+    (σ := (deck (F := F) (E := E) (ι := ι)).toContinuousMap) (fun p ↦
+        (neg_one_smul_eq_deck p).symm) o a r
 
 /-- The identification of the local system of the sign representation with the orientation local
 system sends the class of `a ⊗ f`, for a formal sum `f` of orientations of the fibre, to `a` times
@@ -167,7 +168,8 @@ lemma signLocalSystemObjEquiv_associatedLocalSystemSignIso_hom_app_apply
     (IsQuotientCoveringMap.associatedLocalSystemSignIso_hom_app_coinvariantsTensorMk_eq_smul
       (E := TopCat.of (VectorBundleOrientationCover F E ι)) (p := TopCat.ofHom projection)
       (isQuotientCoveringMap_proj hι) k
-      (σ := (deck (F := F) (E := E) (ι := ι) : C(_, _))) (fun p ↦ (neg_one_smul_eq_deck p).symm)
+      (σ := (deck (F := F) (E := E) (ι := ι)).toContinuousMap) (fun p ↦
+          (neg_one_smul_eq_deck p).symm)
       a f)).trans ?_
   rw [map_smul, Submodule.coe_smul, Pi.smul_apply, smul_eq_mul]
   -- The fibres of `proj` and of the projection as a morphism of spaces are the same sets.
@@ -191,7 +193,8 @@ lemma associatedLocalSystemSignIso_inv_app_apply {x : FundamentalGroupoid (TopCa
   exact IsQuotientCoveringMap.associatedLocalSystemSignIso_inv_app_apply
     (E := TopCat.of (VectorBundleOrientationCover F E ι)) (p := TopCat.ofHom projection)
     (isQuotientCoveringMap_proj hι) k
-    (σ := (deck (F := F) (E := E) (ι := ι) : C(_, _))) (fun p ↦ (neg_one_smul_eq_deck p).symm) o
+    (σ := (deck (F := F) (E := E) (ι := ι)).toContinuousMap) (fun p ↦
+        (neg_one_smul_eq_deck p).symm) o
     ((eqToIso (signLocalSystem_def hι)).hom.app x f)
 
 /-- **Orientation-twisted chains of the base are sign coinvariants of the chains of the orientation

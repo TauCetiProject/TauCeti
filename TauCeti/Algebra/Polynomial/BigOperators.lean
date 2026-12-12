@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Antidiag.Finsupp
 public import Mathlib.Algebra.Polynomial.BigOperators
 public import Mathlib.Algebra.Polynomial.Monic
+public import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Tactic.Abel
 
 /-!
@@ -21,6 +24,11 @@ factors in the degrees `n i`. Mathlib proves this for a uniform bound `n`
 what is needed to read off the top coefficient of a determinant whose columns have different
 degree bounds.
 
+Without degree bounds, the coefficient of `Xⁿ` in a finite product is the sum, over the ways of
+writing `n` as a sum of degrees `l i` indexed by the factors (`Finset.finsuppAntidiag`), of the
+products of the coefficients `(f i).coeff (l i)` (`Polynomial.coeff_prod`), as for power series
+(`PowerSeries.coeff_prod`).
+
 A product of monomials over a list is the monomial of the summed degrees and the ordered product
 of the coefficients.
 
@@ -32,9 +40,11 @@ of geometric sums of mixed powers of equal-degree monic polynomials.
 
 A finite product of powers `(X - a i) ^ m i` of linear factors is monic of degree `∑ i, m i`, and
 a power of a linear factor splits off a product of linear factors over a multiset in which its
-root occurs often enough, and `∏_{a ∈ D} (X - a)` evaluates to `∏_{a ∈ D} (z - a)`. Without
-zero divisors, a nonzero constant multiple of `∏_{i ∈ s} (X - r i)` has exactly the roots `r i`
-with `i ∈ s` (`TauCeti.isRoot_C_mul_prod_X_sub_C_iff`).
+root occurs often enough, and `∏_{a ∈ D} (X - a)` evaluates to `∏_{a ∈ D} (z - a)`. Moving the
+points of `D` by `-a` or multiplying them by `u` translates or scales this product
+(`Polynomial.multiset_prod_X_sub_C_map_sub`, `Polynomial.multiset_prod_X_sub_C_map_mul_comp`).
+Without zero divisors, a nonzero constant multiple of `∏_{i ∈ s} (X - r i)` has exactly the
+roots `r i` with `i ∈ s` (`TauCeti.isRoot_C_mul_prod_X_sub_C_iff`).
 
 It also records that the image of a finite product of polynomials under a ring homomorphism into a
 ring without zero divisors has degree the sum of the factors' degrees when each factor's image is
@@ -129,6 +139,27 @@ theorem eval_multiset_prod_X_sub_C (D : Multiset R) (z : R) :
     (D.map fun a ↦ X - C a).prod.eval z = (D.map fun a ↦ z - a).prod := by
   simp [eval_multiset_prod, Multiset.map_map]
 
+/-- Moving the points of `s` by `-a` translates the product `∏_{b ∈ s} (X - b)`: the product over
+the moved points is the Taylor shift `P(X + a)` of the original product `P`. -/
+theorem multiset_prod_X_sub_C_map_sub (s : Multiset R) (a : R) :
+    ((s.map (· - a)).map fun b ↦ X - C b).prod = taylor a (s.map fun b ↦ X - C b).prod := by
+  rw [taylor_apply, multiset_prod_comp, Multiset.map_map, Multiset.map_map]
+  refine congrArg Multiset.prod (Multiset.map_congr rfl fun b _ ↦ ?_)
+  simp only [Function.comp_apply, sub_comp, X_comp, C_comp, C_sub]
+  ring
+
+/-- Multiplying the points of `s` by `u` scales the product `P = ∏_{b ∈ s} (X - b)`: the product
+`P_u` over the moved points satisfies `P_u(u X) = uᵐ P(X)`, where `m` is the cardinality of `s`. -/
+theorem multiset_prod_X_sub_C_map_mul_comp (s : Multiset R) (u : R) :
+    ((s.map (u * ·)).map fun b ↦ X - C b).prod.comp (C u * X) =
+      C (u ^ Multiset.card s) * (s.map fun b ↦ X - C b).prod := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons b s ih =>
+    simp only [Multiset.map_cons, Multiset.prod_cons, mul_comp, Multiset.card_cons, pow_succ, ih,
+      sub_comp, X_comp, C_comp, C_mul]
+    ring
+
 end ProdXSubCPow
 
 variable {ι R : Type*} [CommSemiring R]
@@ -146,6 +177,15 @@ theorem coeff_prod_sum_eq_of_natDegree_le (s : Finset ι) (f : ι → R[X]) (n :
     rw [prod_insert ha, sum_insert ha, prod_insert ha,
       coeff_mul_add_eq_of_natDegree_le (h a (mem_insert_self a s))
         ((natDegree_prod_le (s := s) (f := f)).trans (sum_le_sum hs)), ih hs]
+
+/-- The coefficient of `Xⁿ` in a finite product of polynomials is the sum, over the ways of
+writing `n` as a sum of degrees `l i` indexed by the factors, of the products of the coefficients
+`(f i).coeff (l i)`. -/
+theorem coeff_prod [DecidableEq ι] (f : ι → R[X]) (n : ℕ) (s : Finset ι) :
+    (∏ i ∈ s, f i).coeff n = ∑ l ∈ s.finsuppAntidiag n, ∏ i ∈ s, (f i).coeff (l i) := by
+  -- Read the product as a power series, where `PowerSeries.coeff_prod` computes the coefficient.
+  rw [← coeff_coe, ← coeToPowerSeries.ringHom_apply, map_prod, PowerSeries.coeff_prod]
+  simp only [coeToPowerSeries.ringHom_apply, coeff_coe]
 
 section ProductGrouping
 

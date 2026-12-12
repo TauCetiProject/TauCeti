@@ -9,9 +9,11 @@ public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import Mathlib.Topology.Algebra.Module.Complement
 public import TauCeti.Analysis.Fredholm.UniversalLevelSet
 public import TauCeti.Analysis.Sobolev.Cylinder.Density
-public import TauCeti.Analysis.Sobolev.Strip.Glued
+public import TauCeti.Analysis.Sobolev.Strip.Glued.Basic
 import Mathlib.Analysis.Normed.Lp.SmoothApprox
+import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.Analysis.Fredholm.Stabilization
+import TauCeti.Analysis.Sobolev.Strip.Stabilizer
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.Topology.Algebra.Order.Floor
 
@@ -35,8 +37,8 @@ vanish for `|s|` large (`TauCeti.CylinderSobolev.testSection`), whose `L²` clas
 * **Bounded support.** A finite-dimensional space of classes of test sections has a common bound
   `T` with all its sections vanishing for `|s| > T`
   (`TauCeti.CylinderSobolev.exists_forall_ae_eq_zero_of_le_testSectionLp`), so beyond any
-  `T' ≥ T` they vanish on either side (`TauCeti.CylinderSobolev.ae_subtypeL_eq_zero_of_lt`,
-  `TauCeti.CylinderSobolev.ae_subtypeL_eq_zero_of_lt_neg`).
+  `T' ≥ T` they vanish on either side (`TauCeti.StripSobolev.ae_subtypeL_eq_zero_of_lt`,
+  `TauCeti.StripSobolev.ae_subtypeL_eq_zero_of_lt_neg`).
 * **Stabilizers.** A Fredholm operator `D` from a Banach space into `L²` has a stabilizer `S` made
   of test sections, a topological complement of its range, hence finite-dimensional and isomorphic
   to the cokernel of `D`. The sections of `S` vanish for `|s|` large, and the stabilized operator
@@ -69,7 +71,9 @@ vanish for `|s|` large (`TauCeti.CylinderSobolev.testSection`), whose `L²` clas
   chosen inside any dense subspace of the target
   (`ContinuousLinearMap.IsFredholm.exists_le_isTopCompl_range_of_dense`), and its finitely
   many generators are supported in a common compact piece. Then `(ξ, σ) ↦ D ξ + σ` is onto,
-  with kernel `ker D × {0}`.
+  with kernel `ker D × {0}`. Two Fredholm operators have such stabilizers supported in one common
+  compact piece, with bounded linear right inverses of the stabilized operators
+  (`TauCeti.CylinderSobolev.exists_le_smoothSectionLp_isTopCompl_rightInverse_coprod`).
 * For two Fredholm first-order operators `D₁` and `D₂` on the cylinder with matching ends, such
   smooth stabilizers, supported in a common compact piece, stabilize every glued operator `D_R`
   with a long neck, with right inverses of `D_R ⊕ j_R` bounded independently of `R`
@@ -100,65 +104,15 @@ variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
 
 /-! ### Stabilizers made of test sections -/
 
-/-- The `L²` sections vanishing almost everywhere on `|s| > T`. -/
-private def vanishingLp (T : ℝ) : Submodule ℝ (Lp W 2 stripMeasure) where
-  carrier := {η | ∀ᵐ z ∂stripMeasure, T < |z.1| → η z = 0}
-  zero_mem' := by
-    rw [mem_ofPred_eq]
-    filter_upwards [Lp.coeFn_zero W 2 stripMeasure] with z hz _ using hz
-  add_mem' := by
-    rintro η η' hη hη'
-    rw [mem_ofPred_eq] at hη hη' ⊢
-    filter_upwards [Lp.coeFn_add η η', hη, hη'] with z hz h h' hT
-    exact hz.trans (by simp [h hT, h' hT])
-  smul_mem' := by
-    rintro c η hη
-    rw [mem_ofPred_eq] at hη ⊢
-    filter_upwards [Lp.coeFn_smul c η, hη] with z hz h hT
-    exact hz.trans (by simp [h hT])
-
-private theorem mem_vanishingLp_iff {T : ℝ} {η : Lp W 2 stripMeasure} :
-    η ∈ vanishingLp T ↔ ∀ᵐ z ∂stripMeasure, T < |z.1| → η z = 0 :=
-  Iff.rfl
-
-private theorem vanishingLp_mono {T T' : ℝ} (h : T ≤ T') :
-    vanishingLp (W := W) T ≤ vanishingLp T' := fun _ hη ↦ by
-  rw [mem_vanishingLp_iff] at hη ⊢
-  filter_upwards [hη] with z hz hT using hz (h.trans_lt hT)
-
 /-- **Bounded support of finitely many test sections.** The sections of a finite-dimensional
 space of `L²` classes of test sections all vanish for `|s|` beyond a common bound `T`. -/
 theorem exists_forall_ae_eq_zero_of_le_testSectionLp {S : Submodule ℝ (Lp W 2 stripMeasure)}
     (hS : S ≤ testSectionLp W) [FiniteDimensional ℝ S] :
-    ∃ T : ℝ, ∀ η ∈ S, ∀ᵐ z ∂stripMeasure, T < |z.1| → η z = 0 := by
-  have key (η) (hη : η ∈ S) : ∃ T, η ∈ vanishingLp (W := W) T := by
+    ∃ T : ℝ, ∀ η ∈ S, ∀ᵐ z ∂stripMeasure, T < |z.1| → η z = 0 :=
+  exists_forall_ae_eq_zero_of_finiteDimensional fun η hη ↦ by
     obtain ⟨ξ, hξ, hηξ⟩ := mem_testSectionLp_iff.1 (hS hη)
     obtain ⟨-, -, R, hR⟩ := mem_testSection_iff.1 hξ
-    refine ⟨R, mem_vanishingLp_iff.2 ?_⟩
-    filter_upwards [hηξ] with z hz hT using hz.trans (hR z.1 z.2 hT.le)
-  obtain ⟨t, ht⟩ := (Submodule.fg_iff_finiteDimensional S).2 inferInstance
-  choose! T hT using fun η (hη : η ∈ t) ↦ key η (ht ▸ Submodule.subset_span hη)
-  obtain ⟨M, hM⟩ := (t.image T).exists_le
-  refine ⟨M, fun η hη ↦ mem_vanishingLp_iff.1 ?_⟩
-  rw [← ht] at hη
-  exact Submodule.span_le.2 (fun ν hν ↦
-    vanishingLp_mono (hM _ (Finset.mem_image_of_mem T hν)) (hT ν hν)) hη
-
-/-- Sections of `S` vanishing for `|s| > T` vanish for `s > T'` whenever `T ≤ T'`: as a stabilizer
-`S.subtypeL` of the left piece of a gluing, they vanish beyond its glued end. -/
-theorem ae_subtypeL_eq_zero_of_lt {S : Submodule ℝ (Lp W 2 stripMeasure)} {T T' : ℝ}
-    (hT : ∀ η ∈ S, ∀ᵐ z ∂stripMeasure, T < |z.1| → η z = 0) (hTT' : T ≤ T') (σ : S) :
-    ∀ᵐ z ∂stripMeasure, T' < z.1 → S.subtypeL σ z = 0 := by
-  filter_upwards [hT σ σ.property] with z hz h using
-    hz (hTT'.trans_lt (h.trans_le (le_abs_self _)))
-
-/-- Sections of `S` vanishing for `|s| > T` vanish for `s < -T'` whenever `T ≤ T'`: as a
-stabilizer `S.subtypeL` of the right piece of a gluing, they vanish beyond its glued end. -/
-theorem ae_subtypeL_eq_zero_of_lt_neg {S : Submodule ℝ (Lp W 2 stripMeasure)} {T T' : ℝ}
-    (hT : ∀ η ∈ S, ∀ᵐ z ∂stripMeasure, T < |z.1| → η z = 0) (hTT' : T ≤ T') (σ : S) :
-    ∀ᵐ z ∂stripMeasure, z.1 < -T' → S.subtypeL σ z = 0 := by
-  filter_upwards [hT σ σ.property] with z hz h using
-    hz (hTT'.trans_lt (lt_neg_of_lt_neg h |>.trans_le (neg_le_abs _)))
+    exact ⟨R, by filter_upwards [hηξ] with z hz hT using hz.trans (hR z.1 z.2 hT.le)⟩
 
 /-! ### Smooth stabilizers supported in a compact piece of the cylinder -/
 
@@ -331,11 +285,34 @@ theorem exists_le_smoothSectionLp_isTopCompl_range {X : Type*} [AddCommGroup X] 
   obtain ⟨S, hSD, hSfin, hS, hsurj, hker⟩ := hD.exists_le_isTopCompl_range_of_dense hdense
   -- `S` is finitely generated, hence a compact element of the lattice of submodules, so it lies
   -- below one member of the directed family `smoothSectionLp W T`.
-  obtain ⟨_, ⟨T, rfl⟩, hT⟩ := (isCompactElement_iff_le_of_directed_sSup_le _).1
-    ((Submodule.fg_iff_compact S).1 ((Submodule.fg_iff_finiteDimensional S).2 hSfin))
-    (range (smoothSectionLp W)) (range_nonempty _)
-    smoothSectionLp_mono.directed_le.directedOn_range (by rwa [sSup_range])
+  obtain ⟨T, hT⟩ := ((Submodule.fg_iff_finiteDimensional S).2 hSfin).exists_le_of_le_iSup
+    smoothSectionLp_mono.directed_le hSD
   exact ⟨T, S, hT, hSfin, hS, hsurj, hker⟩
+
+/-- **Smooth stabilizers of two Fredholm operators with a common support.** For Fredholm operators
+`D₁` and `D₂` with values in `L²(ℝ × S¹, W)` there are a compact piece `[-T, T] × (0, 1)` of the
+cylinder and finite-dimensional spaces `S₁` and `S₂` of smooth sections supported in it,
+topological complements of the ranges of `D₁` and `D₂`, such that the stabilized operators
+`(ξ, σ) ↦ Dᵢ ξ + σ` have bounded linear right inverses. -/
+theorem exists_le_smoothSectionLp_isTopCompl_rightInverse_coprod {E₁ E₂ : Type*}
+    [AddCommGroup E₁] [Module ℝ E₁] [TopologicalSpace E₁] [IsTopologicalAddGroup E₁]
+    [AddCommGroup E₂] [Module ℝ E₂] [TopologicalSpace E₂] [IsTopologicalAddGroup E₂]
+    {D₁ : E₁ →L[ℝ] Lp W 2 stripMeasure} {D₂ : E₂ →L[ℝ] Lp W 2 stripMeasure}
+    (hD₁ : D₁.IsFredholm) (hD₂ : D₂.IsFredholm) :
+    ∃ T, ∃ S₁ S₂ : Submodule ℝ (Lp W 2 stripMeasure),
+      S₁ ≤ smoothSectionLp W T ∧ S₂ ≤ smoothSectionLp W T ∧
+      FiniteDimensional ℝ S₁ ∧ FiniteDimensional ℝ S₂ ∧
+      IsTopCompl D₁.range S₁ ∧ IsTopCompl D₂.range S₂ ∧
+      (∃ Q₁ : Lp W 2 stripMeasure →L[ℝ] E₁ × S₁,
+        (D₁.coprod S₁.subtypeL).comp Q₁ = ContinuousLinearMap.id ℝ _) ∧
+      ∃ Q₂ : Lp W 2 stripMeasure →L[ℝ] E₂ × S₂,
+        (D₂.coprod S₂.subtypeL).comp Q₂ = ContinuousLinearMap.id ℝ _ := by
+  obtain ⟨T₁, S₁, hS₁T, hS₁fin, hS₁, hsurj₁, -⟩ := exists_le_smoothSectionLp_isTopCompl_range hD₁
+  obtain ⟨T₂, S₂, hS₂T, hS₂fin, hS₂, hsurj₂, -⟩ := exists_le_smoothSectionLp_isTopCompl_range hD₂
+  exact ⟨max T₁ T₂, S₁, S₂, hS₁T.trans (smoothSectionLp_mono (le_max_left T₁ T₂)),
+    hS₂T.trans (smoothSectionLp_mono (le_max_right T₁ T₂)), hS₁fin, hS₂fin, hS₁, hS₂,
+    ⟨_, ContinuousLinearMap.ext (hD₁.hasRightInverse_coprod hsurj₁).rightInverse_rightInverse⟩,
+    ⟨_, ContinuousLinearMap.ext (hD₂.hasRightInverse_coprod hsurj₂).rightInverse_rightInverse⟩⟩
 
 end TauCeti.CylinderSobolev
 
@@ -395,9 +372,10 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff_of_is
           ‖Q‖ ≤ C := by
   obtain ⟨S₁, hS₁, hc₁, -, ⟨T₁, hT₁⟩, Q₁, hQ₁⟩ := hD₁.exists_le_testSectionLp_isTopCompl
   obtain ⟨S₂, hS₂, hc₂, -, ⟨T₂, hT₂⟩, Q₂, hQ₂⟩ := hD₂.exists_le_testSectionLp_isTopCompl
+  have hι₁ := ae_subtypeL_eq_zero_of_lt hT₁ (le_max_left T₁ T₂)
+  have hι₂ := ae_subtypeL_eq_zero_of_lt_neg hT₂ (le_max_right T₁ T₂)
   obtain ⟨R₀, hR₀⟩ := exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff
-    hM₁ hM₂ h₁ h₂ (ae_subtypeL_eq_zero_of_lt hT₁ (le_max_left T₁ T₂))
-    (ae_subtypeL_eq_zero_of_lt_neg hT₂ (le_max_right T₁ T₂)) hQ₁ hQ₂
+    hM₁ hM₂ h₁ h₂ hι₁ hι₂ hQ₁ hQ₂
   exact ⟨S₁, S₂, hS₁, hS₂, hc₁, hc₂, 4 * (‖Q₁‖ + ‖Q₂‖), R₀, hR₀⟩
 
 omit [CompleteSpace V] in
@@ -429,21 +407,14 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff_of_is
             (H1 V).subtypeL).coprod (gluedStabilizer S₁.subtypeL S₂.subtypeL R)).comp Q =
             ContinuousLinearMap.id ℝ _ ∧
           ‖Q‖ ≤ C := by
-  obtain ⟨T₁, S₁, hS₁T, hS₁fin, hS₁, hsurj₁, -⟩ := exists_le_smoothSectionLp_isTopCompl_range hD₁
-  obtain ⟨T₂, S₂, hS₂T, hS₂fin, hS₂, hsurj₂, -⟩ := exists_le_smoothSectionLp_isTopCompl_range hD₂
-  -- Both stabilizers are supported in `[-T, T] × (0, 1)` for `T = max T₁ T₂`.
-  set T := max T₁ T₂
-  have hS₁T' := hS₁T.trans (smoothSectionLp_mono (le_max_left T₁ T₂))
-  have hS₂T' := hS₂T.trans (smoothSectionLp_mono (le_max_right T₁ T₂))
-  have hQ₁ := hD₁.hasRightInverse_coprod hsurj₁
-  have hQ₂ := hD₂.hasRightInverse_coprod hsurj₂
+  obtain ⟨T, S₁, S₂, hS₁T, hS₂T, hS₁fin, hS₂fin, hS₁, hS₂, ⟨Q₁, hQ₁⟩, Q₂, hQ₂⟩ :=
+    exists_le_smoothSectionLp_isTopCompl_rightInverse_coprod hD₁ hD₂
+  have hι₁ :=
+    ae_subtypeL_eq_zero_of_lt (fun _ hη ↦ ae_eq_zero_of_mem_smoothSectionLp (hS₁T hη)) le_rfl
+  have hι₂ :=
+    ae_subtypeL_eq_zero_of_lt_neg (fun _ hη ↦ ae_eq_zero_of_mem_smoothSectionLp (hS₂T hη)) le_rfl
   obtain ⟨R₀, hR₀⟩ := exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff hM₁ hM₂
-    h₁ h₂ (ι₁ := S₁.subtypeL) (ι₂ := S₂.subtypeL) (T := T)
-    (ae_subtypeL_eq_zero_of_lt (fun _ hη ↦ ae_eq_zero_of_mem_smoothSectionLp (hS₁T' hη)) le_rfl)
-    (ae_subtypeL_eq_zero_of_lt_neg (fun _ hη ↦ ae_eq_zero_of_mem_smoothSectionLp (hS₂T' hη))
-      le_rfl)
-    (ContinuousLinearMap.ext hQ₁.rightInverse_rightInverse)
-    (ContinuousLinearMap.ext hQ₂.rightInverse_rightInverse)
-  exact ⟨T, S₁, S₂, hS₁T', hS₂T', hS₁fin, hS₂fin, hS₁, hS₂, _, R₀, hR₀⟩
+    h₁ h₂ (T := T) hι₁ hι₂ hQ₁ hQ₂
+  exact ⟨T, S₁, S₂, hS₁T, hS₂T, hS₁fin, hS₂fin, hS₁, hS₂, _, R₀, hR₀⟩
 
 end TauCeti.CylinderSobolev

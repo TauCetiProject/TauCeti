@@ -49,6 +49,9 @@ and second derivatives of the base and of the cutoff.
 * `TauCeti.contDiff_exp_mul_norm_sq`, `TauCeti.contDiff_exp_mul_norm_sq_sub_sq`: the functions
   `x ↦ exp (α ‖x‖ ^ 2)` and `x ↦ exp (α (‖x‖ ^ 2 - r) ^ 2)` are analytic; the derivative of the
   second is `TauCeti.hasFDerivAt_exp_mul_norm_sq_sub_sq`.
+* `TauCeti.contDiff_exp_two_mul_comp_norm_sq`: for an analytic `φ : ℝ → ℝ`, the function
+  `x ↦ exp (2 φ (‖x‖ ^ 2))` is analytic; its derivative is
+  `TauCeti.hasFDerivAt_exp_two_mul_comp_norm_sq`.
 * `TauCeti.hasFDerivAt_exp_neg_mul_norm_sub_sq`,
   `TauCeti.fderiv_fderiv_exp_neg_mul_norm_sub_sq_apply`: the first and second derivatives of
   `x ↦ exp (-α ‖x - a‖ ^ 2)`.
@@ -151,12 +154,28 @@ theorem contDiff_exp_mul_norm_sq_sub_sq (α r : ℝ) :
     ContDiff ℝ ω fun y : E ↦ Real.exp (α * (‖y‖ ^ 2 - r) ^ 2) :=
   (contDiff_const.mul (((contDiff_norm_sq ℝ).sub contDiff_const).pow 2)).exp
 
+/-- For an analytic `φ : ℝ → ℝ`, the conformal factor `x ↦ e^{2φ(|x|²)}` is analytic. -/
+theorem contDiff_exp_two_mul_comp_norm_sq {φ : ℝ → ℝ} (hφ : ContDiff ℝ ω φ) :
+    ContDiff ℝ ω fun y : E ↦ Real.exp (2 * φ (‖y‖ ^ 2)) :=
+  (contDiff_const.mul (hφ.comp (contDiff_norm_sq ℝ))).exp
+
 /-- The derivative of `x ↦ e^{α(|x|² - r)²}` is `4 α (|x|² - r) e^{α(|x|² - r)²} ⟪x, ·⟫`. -/
 theorem hasFDerivAt_exp_mul_norm_sq_sub_sq (α r : ℝ) (x : E) :
     HasFDerivAt (fun y : E ↦ Real.exp (α * (‖y‖ ^ 2 - r) ^ 2))
       ((4 * α * (‖x‖ ^ 2 - r) * Real.exp (α * (‖x‖ ^ 2 - r) ^ 2)) • innerSL ℝ x) x := by
   refine ((((hasStrictFDerivAt_norm_sq x).hasFDerivAt.sub_const r).pow 2).const_mul α).exp
     |>.congr_fderiv ?_
+  ext v
+  simp
+  ring
+
+/-- The derivative of `x ↦ e^{2φ(|x|²)}` is `4 φ′(|x|²) e^{2φ(|x|²)} ⟪x, ·⟫`. -/
+theorem hasFDerivAt_exp_two_mul_comp_norm_sq {φ : ℝ → ℝ} {x : E}
+    (hφ : DifferentiableAt ℝ φ (‖x‖ ^ 2)) :
+    HasFDerivAt (fun y : E ↦ Real.exp (2 * φ (‖y‖ ^ 2)))
+      ((4 * deriv φ (‖x‖ ^ 2) * Real.exp (2 * φ (‖x‖ ^ 2))) • innerSL ℝ x) x := by
+  refine ((hφ.hasDerivAt.comp_hasFDerivAt x (hasStrictFDerivAt_norm_sq x).hasFDerivAt).const_mul
+    2).exp |>.congr_fderiv ?_
   ext v
   simp
   ring

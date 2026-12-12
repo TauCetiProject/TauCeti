@@ -25,9 +25,10 @@ This file proves the basic theory of this situation.
 * Uniform lower bounds of the finite sections pass to `T`, and so do those of the adjoint
   sections. Hence stability of the finite sections forces `T` to be invertible, with
   `‖T⁻¹‖` bounded by any eventual bound for `‖Aₙ⁻¹‖`.
-* Under stability, the zero-extended solutions `xₙ` converge to the solution `x` of `T x = y`.
-  More precisely, when `‖Aₙ⁻¹‖ ≤ M` the error is quasi-optimal:
-  `‖xₙ - x‖ ≤ (1 + M ‖T‖) ‖x - Pₙ x‖`.
+* When `‖Aₙ⁻¹‖ ≤ M`, the zero-extended solutions `xₙ` approximate the solution `x` of `T x = y`
+  quasi-optimally: `‖xₙ - x‖ ≤ (1 + M ‖T‖) ‖x - Pₙ x‖`. Their convergence under stability is
+  `ContinuousLinearMap.tendsto_finiteInverseExtension`, in
+  `TauCeti.Analysis.InnerProductSpace.HilbertBasis.FiniteSection.Inverse`.
 * Invertibility of `T` alone does not give stability: the unitary exchanging the basis vectors
   `b (2k)` and `b (2k + 1)` has singular finite sections of every odd size.
 
@@ -43,8 +44,6 @@ by `TauCeti.IsStableSequence.exists_conditionNumber_le`.
 * `ContinuousLinearMap.isUnit_of_isStableSequence_finiteSection`: stable finite sections make `T`
   invertible.
 * `ContinuousLinearMap.norm_finiteSection_solution_sub_le`: the quasi-optimal error estimate.
-* `ContinuousLinearMap.tendsto_finiteSection_solution`: convergence of the finite-section
-  solutions under stability.
 * `HilbertBasis.exists_mem_unitary_not_isStableSequence_finiteSection`: a unitary operator whose
   finite sections are not stable.
 
@@ -141,33 +140,6 @@ theorem norm_finiteSection_solution_sub_le {M : ℝ} {n : ℕ} (hu : IsUnit (T.f
       gcongr
       exact (le_opNorm _ _).trans (mul_le_mul hn hcut (norm_nonneg _) hM)
     _ = (1 + M * ‖T‖) * ‖z‖ := by ring
-
-/-- Convergence of the finite-section method: if the finite sections of `T` are stable, then for
-every `x` the zero extensions of the solutions of `Aₙ xₙ = Pₙ (T x)` converge to `x`. -/
-theorem tendsto_finiteSection_solution (h : IsStableSequence (T.finiteSection b)) (x : H) :
-    Tendsto
-      (fun n ↦ b.finiteInclusion n
-        (Ring.inverse (T.finiteSection b n) (b.coordinateCutoff n (T x))))
-      atTop (𝓝 x) := by
-  obtain ⟨M, hM⟩ := (isStableSequence_def _).mp h
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  have hP : Tendsto (fun n ↦ (1 + M * ‖T‖) * ‖x - b.finiteProjection n x‖) atTop (𝓝 0) := by
-    simpa using ((tendsto_iff_norm_sub_tendsto_zero.mp (b.tendsto_finiteProjection x)).congr
-      fun n ↦ norm_sub_rev _ _).const_mul (1 + M * ‖T‖)
-  exact squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _)
-    (hM.mono fun n ⟨hu, hn⟩ ↦ norm_finiteSection_solution_sub_le hu hn x) hP
-
-/-- Convergence of the finite-section method, stated for the right-hand side: if the finite
-sections of `T` are stable, then the zero extensions of the solutions of `Aₙ xₙ = Pₙ y` converge
-to `T⁻¹ y`. -/
-theorem tendsto_finiteSection_solution_ringInverse (h : IsStableSequence (T.finiteSection b))
-    (y : H) :
-    Tendsto
-      (fun n ↦ b.finiteInclusion n (Ring.inverse (T.finiteSection b n) (b.coordinateCutoff n y)))
-      atTop (𝓝 (Ring.inverse T y)) := by
-  have hy : T (Ring.inverse T y) = y :=
-    apply_ringInverse_apply (isUnit_of_isStableSequence_finiteSection h) y
-  simpa only [hy] using tendsto_finiteSection_solution h (Ring.inverse T y)
 
 end ContinuousLinearMap
 

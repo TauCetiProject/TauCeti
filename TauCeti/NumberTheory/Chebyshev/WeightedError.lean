@@ -7,7 +7,6 @@ module
 
 public import Mathlib.NumberTheory.Chebyshev
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import TauCeti.Analysis.SpecialFunctions.Integrals.ExponentialSqrt
 import TauCeti.NumberTheory.LSeries.CompensatedSummatoryMellin
 import TauCeti.NumberTheory.Chebyshev.DeLaValleePoussin
@@ -42,13 +41,7 @@ theorem exists_abs_integral_psi_sub_div_sq_le :
     ∃ c > 0, ∃ C > 0, IntegrableOn (fun t : ℝ ↦ (ψ t - t) / t ^ 2) (Ioi 1) ∧
       ∀ y : ℝ, 1 ≤ y → |∫ t in Ioi y, (ψ t - t) / t ^ 2| ≤ C * Real.exp (-c * √(Real.log y)) := by
   obtain ⟨c, hc, C, hC, hψ⟩ := exists_abs_psi_sub_le_mul_exp_neg_mul_sqrt_log_one_le
-  have hg₀ : IntegrableOn (fun v : ℝ ↦ Real.exp (-c * √v)) (Ioi 0) := by
-    simpa only [← Real.sqrt_eq_rpow, Real.rpow_zero, one_mul, neg_mul] using
-      integrableOn_rpow_mul_exp_neg_mul_rpow (p := (1 / 2 : ℝ)) (s := 0) (by norm_num)
-        (by norm_num) hc
-  have hg : IntegrableOn (fun t : ℝ ↦ t⁻¹ * Real.exp (-c * √(Real.log t))) (Ioi 1) := by
-    rw [← Real.log_one] at hg₀
-    exact (integrableOn_comp_log_Ioi _ zero_lt_one).mpr hg₀
+  have hg := TauCeti.integrableOn_inv_mul_exp_neg_mul_sqrt_log hc
   have hpoint {t : ℝ} (ht : 1 ≤ t) : ‖(ψ t - t) / t ^ 2‖ ≤
       C * (t⁻¹ * Real.exp (-c * √(Real.log t))) := by
     rw [Real.norm_eq_abs, abs_div, abs_of_nonneg (sq_nonneg t)]
@@ -66,26 +59,11 @@ theorem exists_abs_integral_psi_sub_div_sq_le :
     _ ≤ ∫ t in Ioi y, C * (t⁻¹ * Real.exp (-c * √(Real.log t))) :=
       norm_integral_le_of_norm_le hgy (ae_restrict_of_forall_mem measurableSet_Ioi
         fun _ ht ↦ hpoint (hy.trans ht.le))
-    _ = C * ∫ v in Ioi (Real.log y), Real.exp (-c * √v) := by
-      rw [integral_const_mul]
-      congr 1
-      exact integral_comp_log_Ioi (fun v ↦ Real.exp (-c * √v)) (zero_lt_one.trans_le hy)
-    _ ≤ _ := by
-      rw [TauCeti.integral_Ioi_exp_neg_mul_sqrt hc (Real.log_nonneg hy)]
-      let u := c / 2 * √(Real.log y)
-      have hu : c * √(Real.log y) = 2 * u := by dsimp [u]; ring
-      simp only [neg_mul, hu]
-      calc
-        _ ≤ C * (2 / c ^ 2 * (2 * Real.exp u) * Real.exp (-(2 * u))) := by
-          gcongr
-          linarith [Real.add_one_le_exp u]
-        _ = _ := by
-          have he : Real.exp u * Real.exp (-(2 * u)) = Real.exp (-(c / 2 * √(Real.log y))) := by
-            rw [← Real.exp_add]
-            congr 1
-            dsimp only [u]
-            ring
-          linear_combination (C * (4 / c ^ 2)) * he
+    _ = C * ∫ t in Ioi y, t⁻¹ * Real.exp (-c * √(Real.log t)) := integral_const_mul _ _
+    _ ≤ C * (4 / c ^ 2 * Real.exp (-(c / 2) * √(Real.log y))) := by
+      gcongr
+      exact TauCeti.integral_Ioi_inv_mul_exp_neg_mul_sqrt_log_le hc hy
+    _ = _ := by ring
 
 /-- Below one the Chebyshev function vanishes, so the weighted error is `-t⁻¹`. -/
 theorem psi_sub_div_sq_eq_neg_inv_of_le_one {t : ℝ} (ht : t ≤ 1) :

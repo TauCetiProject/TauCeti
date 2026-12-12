@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.TwoSidedIdeal.Kernel
 public import TauCeti.RingTheory.TwoSidedIdeal.Operations
 
 /-!
@@ -26,6 +27,9 @@ quotient.
   of a possibly nonunital ring by a two-sided ideal.
 * `TwoSidedIdeal.Quotient.mk`: the canonical surjective nonunital ring homomorphism `A →ₙ+* A ⧸ I`,
   with kernel `I` (`TwoSidedIdeal.Quotient.ker_mk`).
+* `TwoSidedIdeal.Quotient.mkRingHom` and `TwoSidedIdeal.Quotient.mkₐ`: the quotient map as a unital
+  ring homomorphism and as an algebra homomorphism, when `A` is unital, with kernel `I`
+  (`TwoSidedIdeal.Quotient.ker_mkₐ`).
 * `TwoSidedIdeal.Quotient.lift` and `TwoSidedIdeal.Quotient.factor`: universal descent of nonunital
   ring homomorphisms through `A ⧸ I` and canonical maps between quotients.
 * `TwoSidedIdeal.Quotient.opEquiv`: the canonical ring isomorphism `(A ⧸ I)ᵐᵒᵖ ≃+* Aᵐᵒᵖ ⧸ I.op`,
@@ -82,7 +86,7 @@ instance nonUnitalRing (I : TwoSidedIdeal A) : NonUnitalRing (A ⧸ I) :=
 
 instance nonUnitalCommRing {A : Type*} [NonUnitalCommRing A] (I : TwoSidedIdeal A) :
     NonUnitalCommRing (A ⧸ I) where
-  mul_comm := Quotient.ind₂' fun a b => congrArg Quotient.mk'' (mul_comm a b)
+  mul_comm := Quotient.ind₂ fun a b => congrArg Quotient.mk'' (mul_comm a b)
 
 -- Verify that the ring additive group agrees definitionally with the subgroup quotient.
 example (I : TwoSidedIdeal A) : (nonUnitalRing I).toAddCommGroup = addCommGroup I := by
@@ -107,7 +111,7 @@ theorem mk_surjective (I : TwoSidedIdeal A) : Function.Surjective (mk I) :=
 @[elab_as_elim]
 protected theorem induction_on {I : TwoSidedIdeal A} {p : A ⧸ I → Prop} (x : A ⧸ I)
     (h : ∀ a : A, p (mk I a)) : p x :=
-  Quotient.inductionOn' x h
+  Quotient.inductionOn x h
 
 protected theorem «forall» {I : TwoSidedIdeal A} {p : A ⧸ I → Prop} :
     (∀ x : A ⧸ I, p x) ↔ ∀ a : A, p (mk I a) :=
@@ -126,7 +130,7 @@ protected theorem eq {I : TwoSidedIdeal A} {x y : A} :
 protected theorem subsingleton_iff {I : TwoSidedIdeal A} :
     Subsingleton (A ⧸ I) ↔ I = ⊤ := by
   rw [subsingleton_iff_forall_eq (0 : A ⧸ I), Quotient.forall]
-  simp [eq_zero_iff_mem, eq_top_iff, IsConcreteLE.le_iff]
+  simp [eq_zero_iff_mem, eq_top_iff, IsMemLE.le_iff_mem_imp_mem]
 
 /-- The quotient `A ⧸ I` is nontrivial if and only if `I ≠ ⊤`. -/
 protected theorem nontrivial_iff {I : TwoSidedIdeal A} :
@@ -149,7 +153,7 @@ theorem nonUnitalRingHom_ext [NonUnitalNonAssocSemiring B] {I : TwoSidedIdeal A}
 def lift (I : TwoSidedIdeal A) [NonUnitalNonAssocSemiring B] (f : A →ₙ+* B)
     (hf : ∀ a ∈ I, f a = 0) : A ⧸ I →ₙ+* B :=
   { QuotientAddGroup.lift (AddSubgroup.ofClass I) f.toAddMonoidHom hf with
-    map_mul' := fun x y => Quotient.inductionOn₂' x y (map_mul f) }
+    map_mul' := fun x y => Quotient.inductionOn₂ x y (map_mul f) }
 
 @[simp]
 theorem lift_mk (I : TwoSidedIdeal A) [NonUnitalNonAssocSemiring B] (f : A →ₙ+* B)
@@ -323,7 +327,7 @@ def comapMkRelIso (I : TwoSidedIdeal A) :
       have hle : J₁.comap (mk I) ≤ J₂.comap (mk I) := Subtype.mk_le_mk.mp h
       obtain ⟨a, rfl⟩ := mk_surjective I x
       exact (TwoSidedIdeal.mem_comap (mk I)).mp
-        (IsConcreteLE.le_iff.mp hle ((TwoSidedIdeal.mem_comap (mk I)).mpr hx)),
+        (IsMemLE.le_iff_mem_imp_mem.mp hle ((TwoSidedIdeal.mem_comap (mk I)).mpr hx)),
      fun h => TwoSidedIdeal.comap_le_comap (mk I) h⟩
 
 @[simp]
@@ -406,6 +410,22 @@ theorem mk_algebraMap (I : TwoSidedIdeal A) (r : R) :
 @[simp]
 theorem mkRingHom_comp_algebraMap (I : TwoSidedIdeal A) :
     (mkRingHom I).comp (algebraMap R A) = algebraMap R (A ⧸ I) := (rfl)
+
+variable (R) in
+/-- The canonical `R`-algebra homomorphism `A →ₐ[R] A ⧸ I`. -/
+def mkₐ (I : TwoSidedIdeal A) : A →ₐ[R] A ⧸ I :=
+  { mkRingHom I with commutes' _ := rfl }
+
+@[simp]
+theorem coe_mkₐ (I : TwoSidedIdeal A) : ⇑(mkₐ R I) = mk I := (rfl)
+
+theorem mkₐ_surjective (I : TwoSidedIdeal A) : Function.Surjective (mkₐ R I) :=
+  mk_surjective I
+
+@[simp]
+theorem ker_mkₐ (I : TwoSidedIdeal A) : TwoSidedIdeal.ker (mkₐ R I) = I := by
+  ext x
+  rw [TwoSidedIdeal.mem_ker, coe_mkₐ, eq_zero_iff_mem]
 
 end Quotient
 

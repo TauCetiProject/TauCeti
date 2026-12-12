@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.Connected.Clopen
 public import Mathlib.Topology.Order.Compact
 
@@ -22,6 +23,14 @@ point has a neighbourhood on which the functions are eventually bounded above
 and each of the finitely many earlier functions is bounded on the compact set. A finite family of
 functions continuous on a compact set has a common upper bound
 (`IsCompact.exists_forall_le_of_finite_continuousOn`).
+
+A function continuous on an open set containing the product `K × S` of two compact sets and
+strictly above `a` on it stays strictly above some `b > a` on a whole tube `U × S` around it
+(`IsCompact.exists_isOpen_forall_lt_of_forall_lt`): a minimum over the compact product separates
+it from `a`, and the tube lemma `generalized_tube_lemma` widens `K` to an open set `U`.
+
+A compactly supported function on a linear order without maximum vanishes eventually along
+`atTop` (`HasCompactSupport.eventuallyEq_zero_atTop`), since `atTop ≤ cocompact`.
 -/
 
 public section
@@ -101,3 +110,28 @@ theorem IsCompact.exists_forall_le_of_finite_continuousOn {X ι α : Type*} [Top
     ∃ M, ∀ x ∈ K, ∀ i, f i x ≤ M := by
   obtain ⟨M, hM⟩ := (isCompact_iUnion fun i ↦ hK.image_of_continuousOn (hf i)).bddAbove
   exact ⟨M, fun x hx i ↦ hM (mem_iUnion.2 ⟨i, mem_image_of_mem (f i) hx⟩)⟩
+
+/-- **The tube lemma for a strict lower bound.** If `f` is continuous on an open set `D` and
+`a < f` on `K × S ⊆ D`, for compact `K` and `S`, there are an open set `U ⊇ K` and `b > a` such
+that `b < f (x, s)` for every `x ∈ U` and `s ∈ S`. -/
+theorem IsCompact.exists_isOpen_forall_lt_of_forall_lt {Y Z α : Type*} [TopologicalSpace Y]
+    [TopologicalSpace Z] [LinearOrder α] [TopologicalSpace α] [ClosedIicTopology α]
+    [DenselyOrdered α] [NoMaxOrder α] {K : Set Y} {S : Set Z} (hK : IsCompact K)
+    (hS : IsCompact S) {f : Y × Z → α} {D : Set (Y × Z)} (hD : IsOpen D) (hf : ContinuousOn f D)
+    (hKS : K ×ˢ S ⊆ D) {a : α} (ha : ∀ p ∈ K ×ˢ S, a < f p) :
+    ∃ U : Set Y, IsOpen U ∧ K ⊆ U ∧ ∃ b, a < b ∧ ∀ x ∈ U, ∀ s ∈ S, b < f (x, s) := by
+  -- A lower bound `c > a` of `f` on `K × S`; then `f > b` on a tube `U × S`, for `a < b < c`.
+  obtain ⟨c, hac, hc⟩ := (hK.prod hS).exists_forall_le' (hf.mono hKS) ha
+  obtain ⟨b, hab, hbc⟩ := exists_between hac
+  obtain ⟨U, S', hU, -, hKU, hSS', hUS'⟩ :=
+    generalized_tube_lemma hK hS (hf.isOpen_inter_preimage hD (isOpen_Ioi (a := b)))
+      fun p hp ↦ ⟨hKS hp, hbc.trans_le (hc p hp)⟩
+  exact ⟨U, hU, hKU, b, hab, fun x hx s hs ↦ (hUS' (mk_mem_prod hx (hSS' hs))).2⟩
+
+/-- A compactly supported function on a linear order with no maximum vanishes eventually along
+`atTop`. -/
+theorem HasCompactSupport.eventuallyEq_zero_atTop {α M : Type*} [TopologicalSpace α]
+    [LinearOrder α] [ClosedIciTopology α] [NoMaxOrder α] [Zero M] {f : α → M}
+    (hf : HasCompactSupport f) : f =ᶠ[atTop] 0 :=
+  (hasCompactSupport_iff_eventuallyEq.mp hf).filter_mono
+    (atTop_le_cocompact.trans cocompact_le_coclosedCompact)

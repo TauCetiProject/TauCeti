@@ -83,9 +83,12 @@ point (`Bundle.Trivialization.tendsto_mk_nhds_mk_iff`). Over the base set, pulli
 linear maps on the model fibre back to a fibre through a linear trivialization is injective
 (`Bundle.Trivialization.injective_comp_continuousLinearMapAt`), and a linear map between the
 fibres of two vector bundles is determined by its readings in linear trivializations of both
-(`Bundle.Trivialization.linearMap_ext`). Between Banach model fibres, a continuous linear map
-reading a bijective linear map of fibres in such frames is invertible, and its inverse reads the
-inverse of the fibre map (`Bundle.Trivialization.isInvertible_of_bijective_conj`,
+(`Bundle.Trivialization.linearMap_ext`); endomorphisms of a fibre that commute still commute
+when read in such a trivialization
+(`Bundle.Trivialization.continuousLinearMapAt_symm_comm_of_commute`). Between Banach model fibres,
+a continuous linear map reading a bijective linear map of fibres in such frames is invertible, and
+its inverse reads the inverse of the fibre map
+(`Bundle.Trivialization.isInvertible_of_bijective_conj`,
 `Bundle.Trivialization.inverse_apply_of_bijective_conj`).
 
 Transport through a preferred fibre equivalence also shows that a family spanning a fibre with
@@ -107,7 +110,9 @@ fields has the same continuous linear map at every point over either field
 (`Bundle.Trivialization.coe_continuousLinearMapAt_eq_coe_continuousLinearMapAt`); when the two
 scalar actions are compatible, the one over `𝕜'` is the scalar restriction of the one over `𝕜`,
 including its zero extension off the base set
-(`Bundle.Trivialization.restrictScalars_continuousLinearMapAt`). Subspaces of the fibres of a
+(`Bundle.Trivialization.restrictScalars_continuousLinearMapAt`); over the base set its
+continuous `𝕜`-linear inverse commutes with the scalars of `𝕜'`
+(`Bundle.Trivialization.symmL_apply_smul`). Subspaces of the fibres of a
 vector bundle with finite-dimensional model fibre are closed (`VectorBundle.isClosed_submodule`).
 
 Reconstruction at equal base points agrees with the equality cast between fibres
@@ -296,11 +301,12 @@ theorem mk_symm_zero {b : B} (hb : b ∈ e.baseSet) :
 its fibrewise linear equivalence. -/
 theorem coe_linearEquivAt_symm {b : B} (hb : b ∈ e.baseSet) :
     ((e.linearEquivAt R b hb).symm : F →ₗ[R] E b) = e.symmₗ R b :=
-  LinearMap.ext fun u ↦ by rw [LinearEquiv.coe_coe, linearEquivAt_symm_apply, symmₗ_apply e hb]
+  LinearMap.ext fun u ↦ by rw [LinearEquiv.coe_toLinearMap, linearEquivAt_symm_apply,
+      symmₗ_apply e hb]
 
 /-- Over the base set, the fibrewise linear inverse of a linear trivialization is injective. -/
 theorem symmₗ_injective {b : B} (hb : b ∈ e.baseSet) : Function.Injective (e.symmₗ R b) := by
-  rw [← e.coe_linearEquivAt_symm R hb, LinearEquiv.coe_coe]
+  rw [← e.coe_linearEquivAt_symm R hb, LinearEquiv.coe_toLinearMap]
   exact (e.linearEquivAt R b hb).symm.injective
 
 /-- Outside the overlap of two linear trivializations, their linear coordinate change is the
@@ -414,6 +420,19 @@ theorem linearMap_ext {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
   rw [← e.symmL_continuousLinearMapAt (R := 𝕜) hb w, e.symmL_apply hb,
     ← e'.symmL_continuousLinearMapAt (R := 𝕜) hb' (A _),
     ← e'.symmL_continuousLinearMapAt (R := 𝕜) hb' (A' _), h]
+
+variable {𝕜} in
+/-- **Commuting fibre endomorphisms, read in a frame.** If two endomorphisms `f` and `g` of the
+fibre `E x` commute, then so do their readings `e ∘ f ∘ e⁻¹` and `e ∘ g ∘ e⁻¹` in a linear
+trivialization `e` of `E` over `x`. -/
+theorem continuousLinearMapAt_symm_comm_of_commute {x : B} {f g : E x →ₗ[𝕜] E x}
+    (hfg : Commute f g) (hx : x ∈ e.baseSet) (v : F) :
+    e.continuousLinearMapAt 𝕜 x (f (e.symm x (e.continuousLinearMapAt 𝕜 x (g (e.symm x v))))) =
+      e.continuousLinearMapAt 𝕜 x
+        (g (e.symm x (e.continuousLinearMapAt 𝕜 x (f (e.symm x v))))) := by
+  have hst (w : E x) : e.symm x (e.continuousLinearMapAt 𝕜 x w) = w := by
+    rw [← e.symmL_apply (R := 𝕜) hx, e.symmL_continuousLinearMapAt hx]
+  rw [hst, hst, ← mul_apply_eq_comp, hfg.eq, mul_apply_eq_comp]
 
 variable {𝕜} in
 /-- **A linear map in frames.** Over the common base set of linear trivializations `e` of `E` and
@@ -663,6 +682,18 @@ theorem restrictScalars_continuousLinearMapAt (𝕜' 𝕜 : Type*)
     (e.continuousLinearMapAt 𝕜 b).restrictScalars 𝕜' = e.continuousLinearMapAt 𝕜' b :=
   DFunLike.coe_injective
     (coe_continuousLinearMapAt_eq_coe_continuousLinearMapAt 𝕜' 𝕜 e b).symm
+
+/-- Over its base set, the continuous `𝕜`-linear inverse of a trivialization commutes with
+scalar multiplication by any ring `𝕜'` over which the trivialization is also linear, for example
+the real scalars of a complex vector bundle that is also a real one. -/
+theorem symmL_apply_smul {𝕜' 𝕜 : Type*} [Semiring 𝕜'] [NontriviallyNormedField 𝕜]
+    {F : Type*} {E : B → Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [Module 𝕜' F]
+    [∀ x, AddCommMonoid (E x)] [∀ x, Module 𝕜' (E x)] [∀ x, Module 𝕜 (E x)]
+    [TopologicalSpace (TotalSpace F E)] [∀ x, TopologicalSpace (E x)] [FiberBundle F E]
+    (e : Trivialization F (π F E)) [e.IsLinear 𝕜'] [e.IsLinear 𝕜] {b : B} (hb : b ∈ e.baseSet)
+    (c : 𝕜') (v : F) :
+    e.symmL 𝕜 b (c • v) = c • e.symmL 𝕜 b v := by
+  rw [e.symmL_apply hb, e.symm_apply_smul hb, e.symmL_apply hb]
 
 end Bundle.Trivialization
 

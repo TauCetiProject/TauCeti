@@ -17,6 +17,13 @@ Facts about the invariants of an elliptic curve, complementing
 * `WeierstrassCurve.a₁_ne_zero_or_a₃_ne_zero_of_Δ_ne_zero_of_two_eq_zero`: where `2 = 0`, a curve
   with `Δ ≠ 0`
   has `a₁ ≠ 0` or `a₃ ≠ 0`;
+* `WeierstrassCurve.twoTorsionPolynomial_a` (with `_b`, `_c`, `_d`): the coefficients of the
+  two-division cubic `4x³ + b₂x² + 2b₄x + b₆`, and
+  `WeierstrassCurve.twoTorsionPolynomial_a_ne_zero`: its leading coefficient is nonzero away from
+  characteristic `2`;
+* `WeierstrassCurve.twoTorsionPolynomial_toPoly_ne_zero_of_Δ_ne_zero`: a curve with `Δ ≠ 0` has
+  a nonzero two-division cubic, in every characteristic, so that
+  `WeierstrassCurve.mem_roots_twoTorsionPolynomial_iff` identifies its roots with its zeros;
 * `WeierstrassCurve.Δ_eq_of_c₄_eq_of_c₆_eq`: two equations with the same `c`-invariants have the
   same discriminant, wherever `1728` is a regular element, by `WeierstrassCurve.c_relation`;
 * `WeierstrassCurve.Δ_eq_invOf_mul` and `WeierstrassCurve.adjoin_c₄_c₆_Δ_eq`: when `1728` is
@@ -110,6 +117,55 @@ theorem a₁_ne_zero_or_a₃_ne_zero_of_Δ_ne_zero_of_two_eq_zero (hΔ : E.Δ �
     E.a₁ ≠ 0 ∨ E.a₃ ≠ 0 := by
   by_contra! h
   exact hΔ (by simp only [Δ, b₂, b₄, b₆, b₈, h]; grobner)
+
+/-- The leading coefficient of the two-division cubic `4x³ + b₂x² + 2b₄x + b₆` is `4`. -/
+@[simp]
+theorem twoTorsionPolynomial_a : E.twoTorsionPolynomial.a = 4 :=
+  rfl
+
+/-- The `x²`-coefficient of the two-division cubic `4x³ + b₂x² + 2b₄x + b₆` is `b₂`. -/
+@[simp]
+theorem twoTorsionPolynomial_b : E.twoTorsionPolynomial.b = E.b₂ :=
+  rfl
+
+/-- The `x`-coefficient of the two-division cubic `4x³ + b₂x² + 2b₄x + b₆` is `2b₄`. -/
+@[simp]
+theorem twoTorsionPolynomial_c : E.twoTorsionPolynomial.c = 2 * E.b₄ :=
+  rfl
+
+/-- The constant coefficient of the two-division cubic `4x³ + b₂x² + 2b₄x + b₆` is `b₆`. -/
+@[simp]
+theorem twoTorsionPolynomial_d : E.twoTorsionPolynomial.d = E.b₆ :=
+  rfl
+
+/-- Away from characteristic `2`, over a ring without zero divisors, the leading coefficient `4`
+of the two-division cubic is nonzero. -/
+theorem twoTorsionPolynomial_a_ne_zero [NoZeroDivisors R] [NeZero (2 : R)] :
+    E.twoTorsionPolynomial.a ≠ 0 := by
+  rw [twoTorsionPolynomial_a, show (4 : R) = 2 * 2 by norm_num]
+  exact mul_ne_zero (NeZero.ne 2) (NeZero.ne 2)
+
+/-- A curve with nonzero discriminant has a nonzero two-division cubic
+`4x³ + b₂x² + 2b₄x + b₆`, in every characteristic: if `4`, `b₂`, `2b₄` and `b₆` all vanished, the
+discriminant `-b₂²b₈ - 8b₄³ - 27b₆² + 9b₂b₄b₆` would vanish too. -/
+theorem twoTorsionPolynomial_toPoly_ne_zero_of_Δ_ne_zero (hΔ : E.Δ ≠ 0) :
+    E.twoTorsionPolynomial.toPoly ≠ 0 := by
+  intro h
+  -- Read off the coefficients of `x²`, `x` and `1` from the vanishing polynomial.
+  have hb₂ : E.b₂ = 0 := by simpa using congrArg (fun p ↦ p.coeff 2) h
+  have hb₄ : 2 * E.b₄ = 0 := by simpa using congrArg (fun p ↦ p.coeff 1) h
+  have hb₆ : E.b₆ = 0 := by simpa using congrArg (fun p ↦ p.coeff 0) h
+  refine hΔ ?_
+  rw [Δ]
+  linear_combination (-E.b₂ * E.b₈) * hb₂ + (-4 * E.b₄ ^ 2) * hb₄ +
+    (-27 * E.b₆ + 9 * E.b₂ * E.b₄) * hb₆
+
+/-- **The roots of the two-division cubic are its zeros**, for a curve with nonzero discriminant
+over a domain: the cubic is then a nonzero polynomial, so its multiset of roots contains exactly
+the `x` with `4x³ + b₂x² + 2b₄x + b₆ = 0`. -/
+theorem mem_roots_twoTorsionPolynomial_iff [IsDomain R] (hΔ : E.Δ ≠ 0) {x : R} :
+    x ∈ E.twoTorsionPolynomial.roots ↔ E.twoTorsionPolynomial.toPoly.IsRoot x := by
+  rw [Cubic.roots, Polynomial.mem_roots (E.twoTorsionPolynomial_toPoly_ne_zero_of_Δ_ne_zero hΔ)]
 
 section
 

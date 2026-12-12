@@ -14,6 +14,7 @@ import TauCeti.Analysis.Complex.PlaneSeparation.Inside
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Reparam
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.TangentJump
 import TauCeti.Analysis.Contour.Winding.Number.Circle.Basic
+import TauCeti.Analysis.Contour.Winding.Number.Reparam
 import TauCeti.Analysis.Contour.Winding.Number.Reverse
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Circle
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.JordanCurve
@@ -301,6 +302,18 @@ private theorem simple_closed_normal_dichotomy
       norm_num at heq
     · exact hmem
 
+/-- **Affine normalization to `[0, 1]` preserves `jordanSign`**, carrying the orientation of the
+original ordered pair `(a, b)`. -/
+@[simp]
+theorem jordanSign_comp_lineMap (γ : ℝ → ℂ) (a b : ℝ) :
+    jordanSign (γ ∘ AffineMap.lineMap a b) 0 1 = jordanSign γ a b := by
+  have hseg : AffineMap.lineMap a b '' Icc (0 : ℝ) 1 = uIcc a b := by
+    rw [← segment_eq_image_lineMap, segment_eq_uIcc]
+  have himg : (γ ∘ AffineMap.lineMap a b) '' uIcc (0 : ℝ) 1 = γ '' uIcc a b := by
+    rw [image_comp, uIcc_of_le (zero_le_one' ℝ), hseg]
+  exact jordanSign_eq_of_image_eq_and_windingNumber_eq himg fun _ _ ↦
+    windingNumber_comp_lineMap
+
 end TauCeti.Contour
 
 open TauCeti TauCeti.Contour
@@ -328,8 +341,8 @@ theorem jordanSign_comp_of_monotoneOn
   have hθc : ContinuousOn θ (Icc a b) := uIcc_of_le hab ▸ hθ.continuousOn
   have himg : (γ ∘ θ) '' uIcc a b = γ '' uIcc c d := by
     rw [image_comp, uIcc_of_le hab, uIcc_of_le hcd, hθc.image_Icc_of_monotoneOn hab hmono, ha, hb]
-  exact jordanSign_eq_of_image_eq_and_windingNumber_eq himg fun z hz ↦
-    hγ.windingNumber_comp_of_monotoneOn hθ hab hmono ha hb hz.2
+  exact jordanSign_eq_of_image_eq_and_windingNumber_eq himg fun _ _ ↦
+    hγ.windingNumber_comp_of_monotoneOn hθ hab hmono ha hb
 
 /-- **A decreasing absolutely continuous reparametrization onto `[c, d]` negates
 `jordanSign`.** -/
@@ -343,21 +356,9 @@ theorem jordanSign_comp_of_antitoneOn
   have hθc : ContinuousOn θ (Icc a b) := uIcc_of_le hab ▸ hθ.continuousOn
   have himg : (γ ∘ θ) '' uIcc a b = γ '' uIcc c d := by
     rw [image_comp, uIcc_of_le hab, uIcc_of_le hcd, hθc.image_Icc_of_antitoneOn hab hanti, ha, hb]
-  exact jordanSign_eq_neg_of_image_eq_and_windingNumber_neg himg fun z hz ↦
-    hγ.windingNumber_comp_of_antitoneOn hθ hab hanti ha hb hz.2
-
-/-- **Affine normalization to `[0, 1]` preserves `jordanSign`**, carrying the orientation of the
-original ordered pair `(a, b)`. -/
-@[simp]
-theorem jordanSign_comp_lineMap
-    {γ : ℝ → ℂ} {a b : ℝ} (hγ : AbsolutelyContinuousOnInterval γ a b) :
-    jordanSign (γ ∘ AffineMap.lineMap a b) 0 1 = jordanSign γ a b := by
-  have hseg : AffineMap.lineMap a b '' Icc (0 : ℝ) 1 = uIcc a b := by
-    rw [← segment_eq_image_lineMap, segment_eq_uIcc]
-  have himg : (γ ∘ AffineMap.lineMap a b) '' uIcc (0 : ℝ) 1 = γ '' uIcc a b := by
-    rw [image_comp, uIcc_of_le (zero_le_one' ℝ), hseg]
-  exact jordanSign_eq_of_image_eq_and_windingNumber_eq himg fun z hz ↦
-    hγ.windingNumber_comp_lineMap hz.2
+  exact jordanSign_eq_neg_of_image_eq_and_windingNumber_neg himg fun _ hz ↦
+    hγ.windingNumber_comp_of_antitoneOn hθ hab hanti ha hb
+      (hγ.cauchyPVExistsAt_inv_sub_of_mem_uIcc left_mem_uIcc right_mem_uIcc hz.2)
 
 /-- **Parameter reflection `t ↦ γ (a + b - t)` on `[a, b]` negates `jordanSign`.** -/
 theorem jordanSign_comp_sub
@@ -518,8 +519,8 @@ theorem jordanSign_naturalParameterization
       uIcc 0 (eVariationOn γ (Icc a b)).toReal = γ '' uIcc a b := by
     rw [uIcc_of_le ENNReal.toReal_nonneg, uIcc_of_le hab,
       hBV.image_naturalParameterization_Icc hcont hab]
-  exact jordanSign_eq_of_image_eq_and_windingNumber_eq himg fun z hz ↦
-    hγ.windingNumber_naturalParameterization hab (uIcc_of_le hab ▸ hz.2)
+  exact jordanSign_eq_of_image_eq_and_windingNumber_eq himg fun _ _ ↦
+    hγ.windingNumber_naturalParameterization hab
 
 end AbsolutelyContinuousOnInterval
 

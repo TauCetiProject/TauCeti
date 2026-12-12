@@ -72,7 +72,7 @@ variable {E R ι κ : Type*} [Field E] [CommRing R] [Algebra E R] [Fintype κ] [
 with `ev j ∘ F ∈ V j` form the row space of a square matrix whose determinant is associated to
 `q ^ (card κ - finrank E (V j))`. -/
 theorem exists_range_vecMulLinear_eq_evaluationConstraints_singleton {j : ι} {q : R}
-    (hker : RingHom.ker (ev j) = Ideal.span {q}) :
+    (hker : RingHom.ker (ev j : R →+* E) = Ideal.span {q}) :
     ∃ A : Matrix κ κ R, LinearMap.range A.vecMulLinear = evaluationConstraints ev V {j} ∧
       Associated A.det (q ^ (Fintype.card κ - finrank E (V j))) := by
   -- A basis `b` of `κ → E` in which `V j` is cut out by the coordinates outside `s`.
@@ -90,7 +90,7 @@ theorem exists_range_vecMulLinear_eq_evaluationConstraints_singleton {j : ι} {q
       simp [C, Matrix.vecMul, dotProduct, Finset.sum_apply]
     rw [hV, hw, b.repr_sum_self]
   have hq : ev j q = 0 := by
-    rw [← RingHom.mem_ker, hker]
+    rw [← RingHom.coe_coe, ← RingHom.mem_ker, hker]
     exact Ideal.mem_span_singleton_self q
   let δ : κ → R := fun k => if k ∈ s then 1 else q
   refine ⟨Matrix.diagonal δ * C, ?_, ?_⟩
@@ -143,7 +143,7 @@ the row space of a square matrix whose determinant is associated to
 `∏_{j ∈ J} (t - x j) ^ (card κ - finrank E (V j))`. -/
 theorem exists_range_vecMulLinear_eq_evaluationConstraints {t : R} {x : ι → E} {J : Finset ι}
     (hx : Set.InjOn x J)
-    (hker : ∀ j ∈ J, RingHom.ker (ev j) = Ideal.span {t - algebraMap E R (x j)}) :
+    (hker : ∀ j ∈ J, RingHom.ker (ev j : R →+* E) = Ideal.span {t - algebraMap E R (x j)}) :
     ∃ A : Matrix κ κ R, LinearMap.range A.vecMulLinear = evaluationConstraints ev V J ∧
       Associated A.det
         (∏ j ∈ J, (t - algebraMap E R (x j)) ^ (Fintype.card κ - finrank E (V j))) := by
@@ -168,7 +168,7 @@ theorem exists_range_vecMulLinear_eq_evaluationConstraints {t : R} {x : ι → E
       have hmap : ev j ∘ (c ᵥ* A) = (ev j ∘ c) ᵥ* A.map (ev j) := by
         ext k
         simpa using RingHom.map_vecMul (ev j : R →+* E) A c k
-      rw [mem_evaluationConstraints_singleton, Submodule.mem_comap, LinearEquiv.coe_coe, hĀ,
+      rw [mem_evaluationConstraints_singleton, Submodule.mem_comap, LinearEquiv.coe_toLinearMap, hĀ,
         hmap]
     have hW : finrank E ((V j).comap Ā.toLinearMap) = finrank E (V j) := by
       rw [Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq]
@@ -194,7 +194,7 @@ evaluation constraint module has an `R`-basis indexed by `κ` whose matrix of ro
 associated to `∏_{j ∈ J} (t - x j) ^ (card κ - finrank E (V j))`. -/
 theorem exists_basis_evaluationConstraints [IsDomain R] {t : R} {x : ι → E} {J : Finset ι}
     (hx : Set.InjOn x J)
-    (hker : ∀ j ∈ J, RingHom.ker (ev j) = Ideal.span {t - algebraMap E R (x j)})
+    (hker : ∀ j ∈ J, RingHom.ker (ev j : R →+* E) = Ideal.span {t - algebraMap E R (x j)})
     (hq : ∀ j ∈ J, t - algebraMap E R (x j) ≠ 0) :
     ∃ b : Basis κ R (evaluationConstraints ev V J),
       Associated (Matrix.of fun i => (b i : κ → R)).det
@@ -217,7 +217,7 @@ then for every `R`-basis of the evaluation constraint module indexed by `κ`, th
 matrix of rows is associated to `∏_{j ∈ J} (t - x j) ^ (card κ - finrank E (V j))`. -/
 theorem associated_det_basis_evaluationConstraints [IsDomain R] {t : R} {x : ι → E}
     {J : Finset ι} (hx : Set.InjOn x J)
-    (hker : ∀ j ∈ J, RingHom.ker (ev j) = Ideal.span {t - algebraMap E R (x j)})
+    (hker : ∀ j ∈ J, RingHom.ker (ev j : R →+* E) = Ideal.span {t - algebraMap E R (x j)})
     (hq : ∀ j ∈ J, t - algebraMap E R (x j) ≠ 0) (b : Basis κ R (evaluationConstraints ev V J)) :
     Associated (Matrix.of fun i => (b i : κ → R)).det
       (∏ j ∈ J, (t - algebraMap E R (x j)) ^ (Fintype.card κ - finrank E (V j))) := by

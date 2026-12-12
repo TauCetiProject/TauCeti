@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.Algebra.GradedMonoid
+public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Combinatorics.Young.YoungDiagram
 public import Mathlib.RingTheory.MvPolynomial.Basic
@@ -14,6 +16,9 @@ public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.Combinatorics.Young.ColumnStrictFilling
 public import TauCeti.Combinatorics.Young.Sum
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MulLeft
+import TauCeti.Algebra.MvPolynomial.AevalConstX
+import TauCeti.Data.Matrix.Basis
+import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
@@ -64,8 +69,14 @@ lengths of `μ` (`TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`).
 * `TauCeti.DualWeylModule.aeval_ite_mul_eq_pow_mul_aeval` and
   `TauCeti.DualWeylModule.aeval_add_ite_mul_eq_aeval`: the conditions specialised to any matrix
   over any commutative algebra.
+* `TauCeti.DualWeylModule.mem_dualWeylModule_of_forall_aeval_mul_of_isUpperTriangular`:
+  over a commutative ring `R`, a polynomial satisfying
+  `f(Y * B) = (∏ i, B i i ^ d i) * f(Y)` for every upper triangular `B` over every
+  commutative `R`-algebra in the universe of `R` belongs to the dual Weyl module of degrees `d`.
 * `TauCeti.DualWeylModule.map_mem_dualWeylModule_iff`: saturation, `∇_R(d) = ∇_S(d) ∩ R[x]` for
   an injective change of coefficients `R → S`.
+* `TauCeti.DualWeylModule.isTorsionFree_quotient_dualWeylModule`: over any commutative ring `R`,
+  `MvPolynomial (Fin N × Fin n) R ⧸ dualWeylModule R N d` is torsion-free over `R`.
 * `TauCeti.DualWeylModule.columnOperation_mvPolynomialMulLeft` and
   `TauCeti.DualWeylModule.mvPolynomialMulLeft_mem_dualWeylModule`: the row action of rectangular
   matrices commutes with the column operations and maps dual Weyl modules into dual Weyl modules.
@@ -99,6 +110,8 @@ from the proof of `New.GL.hasLeftInv_comulMatrix` in the file
 -/
 
 public section
+
+universe u
 
 namespace TauCeti
 
@@ -167,6 +180,50 @@ theorem mem_dualWeylModule :
   simp [dualWeylModule, mem_restrictSupport_iff, Set.subset_def]
 
 namespace DualWeylModule
+
+open Matrix in
+/-- The upper triangular semi-invariance identity over commutative algebras in the
+coefficient ring's universe detects the elementary column-operation and column-degree conditions,
+for any degree vector. -/
+theorem mem_dualWeylModule_of_forall_aeval_mul_of_isUpperTriangular
+    {R : Type u} [CommRing R]
+    {d : Fin n → ℕ} {f : MvPolynomial (Fin N × Fin n) R}
+    (hf : ∀ (S : Type u) [CommRing S] [Algebra R S]
+      (Y : Matrix (Fin N) (Fin n) S) (B : Matrix (Fin n) (Fin n) S),
+      B.IsUpperTriangular → aeval (fun p => (Y * B) p.1 p.2) f =
+        (∏ i : Fin n, B i i ^ d i) * aeval (fun p => Y p.1 p.2) f) :
+    f ∈ dualWeylModule R N d := by
+  classical
+  let A := Polynomial (MvPolynomial (Fin N × Fin n) R)
+  let Y : Matrix (Fin N) (Fin n) A := fun i j => Polynomial.C (X (i, j))
+  have hC : aeval (fun p : Fin N × Fin n => Y p.1 p.2) f = Polynomial.C f :=
+    aeval_C_X f
+  rw [mem_dualWeylModule]
+  constructor
+  · intro m hm t
+    have h := hf A Y (diagonal fun i => if i = t then Polynomial.X else 1)
+      (blockTriangular_diagonal _)
+    have hscale : aeval (fun p : Fin N × Fin n =>
+        Polynomial.C (X p) * Polynomial.X ^ (if p.2 = t then 1 else 0)) f =
+        Polynomial.X ^ d t * Polynomial.C f := by
+      simp only [mul_diagonal, diagonal_apply_eq, hC] at h
+      simpa only [Y, pow_ite, pow_one, pow_zero, mul_one, ite_pow, one_pow,
+        Finset.prod_ite_eq', Finset.mem_univ, ite_true] using h
+    rw [mul_comm (Polynomial.X ^ d t) (Polynomial.C f)] at hscale
+    have hdeg := isWeightedHomogeneous_of_aeval_C_X_mul_X_pow_eq hscale
+    have hweight := hdeg (mem_support_iff.mp hm)
+    simpa [Finsupp.weight_apply, Finsupp.sum_fintype, Fintype.sum_prod_type] using hweight
+  · intro s t hst
+    have h := hf A Y (transvection s t (Polynomial.X : A))
+      (blockTriangular_transvection hst.le _)
+    have hdiag : Matrix.diag (transvection s t (Polynomial.X : A)) = 1 := by
+      simp [Matrix.transvection, Matrix.diag_add, hst.ne]
+    have hchar : (∏ i : Fin n, transvection s t (Polynomial.X : A) i i ^ d i) = 1 := by
+      simp only [← Matrix.diag_apply, hdiag, Pi.one_apply, one_pow, Finset.prod_const_one]
+    rw [hchar, one_mul, hC] at h
+    simp only [transvection, Matrix.mul_add, Matrix.mul_one, Matrix.add_apply,
+      Matrix.mul_single_apply] at h
+    simpa only [Y, mul_comm, columnOperation_def] using h
 
 /-- The monomials of a member of the dual Weyl module have the column degrees `d`. -/
 theorem sum_apply_eq_of_mem_support (hf : f ∈ dualWeylModule R N d) {m : Fin N × Fin n →₀ ℕ}
@@ -270,6 +327,25 @@ theorem map_mem_dualWeylModule_iff {φ : R →+* S} (hφ : Function.Injective φ
   have h := hf.2 s t hst
   rw [columnOperation_map, ← Polynomial.map_C] at h
   exact Polynomial.map_injective _ (map_injective φ hφ) h
+
+/-- Over any commutative ring `R`, the dual Weyl module is saturated in
+`MvPolynomial (Fin N × Fin n) R`, so its quotient is torsion-free over `R`. -/
+theorem isTorsionFree_quotient_dualWeylModule (R : Type*) [CommRing R]
+    (N : ℕ) {n : ℕ} (d : Fin n → ℕ) :
+    Module.IsTorsionFree R (MvPolynomial (Fin N × Fin n) R ⧸ dualWeylModule R N d) :=
+  Submodule.isTorsionFree_quotient_iff.mpr fun k f hk hkf ↦ by
+    rw [mem_dualWeylModule] at hkf ⊢
+    refine ⟨fun m hm ↦ hkf.1 m (mem_support_iff.mpr fun h0 ↦ ?_), fun s t hst ↦ ?_⟩
+    · rw [smul_eq_C_mul, coeff_C_mul] at h0
+      exact mem_support_iff.mp hm (hk.left (h0.trans (mul_zero k).symm))
+    · have h := hkf.2 s t hst
+      rw [map_smul, ← Polynomial.smul_C] at h
+      ext p m
+      rcases eq_or_ne p 0 with rfl | hp
+      · simp
+      · have hpm := congr_arg (fun q ↦ (q.coeff p).coeff m) h
+        simp [Polynomial.coeff_C_of_ne_zero hp, smul_eq_C_mul, coeff_C_mul] at hpm
+        simpa [Polynomial.coeff_C_of_ne_zero hp] using hk.left (hpm.trans (mul_zero k).symm)
 
 end Map
 
@@ -431,13 +507,7 @@ theorem sum_initialColumns_colLen (μ : YoungDiagram) {K : ℕ} (hK : μ.rowLen 
     ∑ j ∈ range K, initialColumns n (μ.colLen j) = fun s : Fin n => μ.rowLen s := by
   classical
   ext s
-  -- `s < μ.colLen j` says that `(s, j)` is a cell, that is `j < μ.rowLen s`.
-  have h_filter : (range K).filter (fun j => (s : ℕ) < μ.colLen j) = range (μ.rowLen s) := by
-    ext j
-    simp only [Finset.mem_filter, Finset.mem_range, ← YoungDiagram.mem_iff_lt_colLen,
-      YoungDiagram.mem_iff_lt_rowLen]
-    exact ⟨And.right, fun h => ⟨h.trans_le ((μ.rowLen_anti 0 s (Nat.zero_le _)).trans hK), h⟩⟩
-  simp [initialColumns, Finset.sum_boole, h_filter]
+  simp [initialColumns, Finset.sum_boole, μ.filter_range_lt_colLen hK s]
 
 /-- The minor of a filling `T` of the Young diagram `μ` at its column `j`: the minor of the
 `N × n` matrix of variables `x` on the rows `T (0, j), …, T (μ.colLen j - 1, j)` listed in the
@@ -454,6 +524,16 @@ theorem columnMinor_def (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n)
       (fun a : Fin (μ.colLen j) => T a j (YoungDiagram.mem_iff_lt_colLen.mpr a.isLt))
       (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ)) :=
   (rfl)
+
+/-- Evaluating a column minor at a matrix `A` gives the determinant of the corresponding
+submatrix of `A`. -/
+theorem eval_columnMinor (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n)
+    (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (j : ℕ) (A : Matrix (Fin N) (Fin n) R) :
+    eval (fun p ↦ A p.fst p.snd) (columnMinor R μ hμ T j) =
+      (A.submatrix
+        (fun a : Fin (μ.colLen j) ↦ T a j (YoungDiagram.mem_iff_lt_colLen.mpr a.isLt))
+        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ))).det := by
+  rw [columnMinor_def, ← aeval_eq_eval, Matrix.aeval_mvPolynomialMinor]
 
 /-- The minor of a filling at a column outside the Young diagram is the empty minor `1`. -/
 theorem columnMinor_eq_one_of_rowLen_le (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n)
@@ -591,6 +671,44 @@ theorem eval_bideterminant_filling {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n)
       (x.submatrix (Set.powersetCard.ofFinEmbEquiv.symm (S j))
         (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ))).det := by
   simp [bideterminant_filling, ← coe_aeval_eq_eval]
+
+/-- The monomial exponent contributed by a tuple `s` of column permutations in the permutation
+expansion of `bideterminant R μ hμ T`. -/
+noncomputable def bideterminantExponent (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n)
+    (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N)
+    (s : ∀ j : Fin (μ.rowLen 0), Equiv.Perm (Fin (μ.colLen j))) : Fin N × Fin n →₀ ℕ :=
+  ∑ j : Fin (μ.rowLen 0), ∑ a : Fin (μ.colLen j),
+    Finsupp.single (T (s j a) j (YoungDiagram.mem_iff_lt_colLen.mpr (s j a).isLt),
+      Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ) a) 1
+
+/-- The sign contributed by a tuple `s` of column permutations in the permutation expansion of
+`bideterminant R μ hμ T`. -/
+def bideterminantSign (μ : YoungDiagram)
+    (s : ∀ j : Fin (μ.rowLen 0), Equiv.Perm (Fin (μ.colLen j))) : ℤˣ :=
+  ∏ j : Fin (μ.rowLen 0), (s j).sign
+
+/-- Every monomial in the permutation expansion of a bideterminant of shape `μ` has total degree
+`μ.card`. -/
+theorem degree_bideterminantExponent (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n)
+    (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N)
+    (s : ∀ j : Fin (μ.rowLen 0), Equiv.Perm (Fin (μ.colLen j))) :
+    (bideterminantExponent μ hμ T s).degree = μ.card := by
+  simp [bideterminantExponent, YoungDiagram.sum_colLen_eq_card μ le_rfl]
+
+/-- Expanding each column minor over permutations expresses a bideterminant as a sum of signed
+monomials indexed by tuples of column permutations. -/
+theorem bideterminant_eq_sum_monomial (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n)
+    (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) :
+    bideterminant R μ hμ T =
+      ∑ s : ∀ j : Fin (μ.rowLen 0), Equiv.Perm (Fin (μ.colLen j)),
+        monomial (bideterminantExponent μ hμ T s) ((bideterminantSign μ s : ℤ) : R) := by
+  simp only [bideterminant_eq_prod_univ, columnMinor_def,
+    Matrix.mvPolynomialMinor_eq_det_submatrix, Matrix.det_apply, Finset.prod_univ_sum,
+    Fintype.piFinset_univ, Matrix.submatrix_apply, Matrix.mvPolynomialX_apply,
+    MvPolynomial.X, ← MvPolynomial.monomial_sum_one, MvPolynomial.smul_monomial]
+  refine Finset.sum_congr rfl fun s _ ↦ ?_
+  rw [← MvPolynomial.monomial_sum_prod]
+  simp [bideterminantExponent, bideterminantSign, Units.smul_def]
 
 end Minor
 

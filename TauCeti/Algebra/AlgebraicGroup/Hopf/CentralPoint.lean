@@ -48,6 +48,8 @@ commutative group functor exactly when `H` is cocommutative
   tensor-factor points in the reversed order is the flipped comultiplication.
 * `TauCeti.HopfAlgebra.isCentralPoint_id_iff_isCocomm`: the tautological point is central exactly
   when `H` is cocommutative.
+* `TauCeti.HopfAlgebra.isCentralPoint_iff_forall_map_comul_eq`: centrality in coordinates, as
+  the agreement of `g ⊗ id` on the comultiplication and on its flip.
 * `TauCeti.HopfAlgebra.IsCentralPoint.mapDomain_bialgEquiv` and
   `TauCeti.HopfAlgebra.isCentralPoint_mapDomain_bialgEquiv_iff`: centrality is invariant under a
   change of coordinate bialgebra by an equivalence.
@@ -177,7 +179,6 @@ theorem isCentralPoint_mapDomain_bialgEquiv_iff (e : H ≃ₐc[R] K)
   constructor
   · intro hg
     have htransport := hg.mapDomain_bialgEquiv e.symm
-    simp only [BialgEquiv.toBialgHom_eq_coe] at htransport
     rw [← BialgEquiv.mapDomainMulEquiv_apply (A := A) e,
       ← BialgEquiv.mapDomainMulEquiv_symm_apply (A := A) e,
       (BialgEquiv.mapDomainMulEquiv (A := A) e).symm_apply_apply] at htransport
@@ -326,6 +327,51 @@ theorem isCentralPoint_id_iff_isCocomm :
   simpa [AlgHom.mapValue_apply] using commute_includeLeft_includeRight_iff_isCocomm R H
 
 end Tautological
+
+section Coordinates
+
+variable {R : Type u} {H : Type v} {A : Type w}
+variable [CommRing R] [CommRing H] [_root_.Bialgebra R H] [CommRing A] [Algebra R A]
+
+/-- **Centrality in coordinates.** A point `g` of `Spec H` over `A` is central exactly when
+`g ⊗ id` takes the same value on the comultiplication of every `x : H` and on its flip.
+
+The two sides are the coordinate forms of the two convolution products of
+`TauCeti.HopfAlgebra.isCentralPoint_iff_commute_includeRight`. -/
+theorem isCentralPoint_iff_forall_map_comul_eq (g : WithConv (H →ₐ[R] A)) :
+    IsCentralPoint g ↔ ∀ x : H,
+      Algebra.TensorProduct.map g.ofConv (AlgHom.id R H) (Coalgebra.comul (R := R) x) =
+        Algebra.TensorProduct.map g.ofConv (AlgHom.id R H)
+          (TensorProduct.comm R H H (Coalgebra.comul (R := R) x)) := by
+  have hleft :
+      AlgHom.mapValue
+          (Algebra.TensorProduct.includeLeft (R := R) (S := R) (A := A) (B := H)) g *
+        toConv (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := H)) =
+      toConv ((Algebra.TensorProduct.map g.ofConv (AlgHom.id R H)).comp
+        (_root_.Bialgebra.comulAlgHom R H)) := by
+    rw [AlgHom.toConv_comp_comulAlgHom]
+    simp only [AlgHom.mapValue_apply]
+    rw [Algebra.TensorProduct.map_comp_includeLeft,
+      Algebra.TensorProduct.map_comp_includeRight, AlgHom.comp_id]
+  have hright :
+      toConv (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := H)) *
+        AlgHom.mapValue
+          (Algebra.TensorProduct.includeLeft (R := R) (S := R) (A := A) (B := H)) g =
+      toConv ((Algebra.TensorProduct.map g.ofConv (AlgHom.id R H)).comp
+        ((Algebra.TensorProduct.comm R H H).toAlgHom.comp
+          (_root_.Bialgebra.comulAlgHom R H))) := by
+    have h := congrArg
+      (AlgHom.mapValue (H := H) (Algebra.TensorProduct.map g.ofConv (AlgHom.id R H)))
+      (convMul_includeRight_includeLeft (R := R) (H := H))
+    simpa only [map_mul, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_assoc,
+      Algebra.TensorProduct.map_comp_includeLeft,
+      Algebra.TensorProduct.map_comp_includeRight, AlgHom.comp_id] using h
+  rw [isCentralPoint_iff_commute_includeRight, commute_iff_eq, hleft, hright,
+    toConv_injective.eq_iff, DFunLike.ext_iff]
+  exact forall_congr' fun x ↦ by
+    simp [← AlgEquiv.coe_toLinearEquiv, Algebra.TensorProduct.comm_toLinearEquiv]
+
+end Coordinates
 
 end HopfAlgebra
 

@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ClosedImmersion
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricBaseChange
 public import TauCeti.Geometry.Toric.Analytic.Fan.Comparison.SchemePoints
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.ClosedImmersion
@@ -108,9 +107,7 @@ theorem isProperMap_map_projToSpec (M : Type u) [AddCommMonoid M] [Module A M]
   have hψ : Function.Surjective ψ := hφ.comp <|
     (LinearMap.funLeft_surjective_of_injective A A _ (Option.some_injective _)).comp
       (TensorProduct.piScalarRight K A A (Option (Fin n))).surjective
-  have hsurj : Function.Surjective (SymmetricAlgebra.gradedMap A ψ) := by
-    simpa only [Function.Surjective, SymmetricAlgebra.gradedMap_apply] using
-      SymmetricAlgebra.map_surjective A ψ hψ
+  have hsurj := SymmetricAlgebra.gradedMap_surjective A ψ hψ
   let q := Proj.map (SymmetricAlgebra.gradedMap A ψ)
     (HomogeneousIdeal.irrelevant_le_map_of_surjective _ hsurj)
   have : IsClosedImmersion q := Proj.isClosedImmersion_map _ _ hsurj

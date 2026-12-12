@@ -370,7 +370,7 @@ theorem quotientGalNormalizerEquivConjugateSimpleFields_smul {x : E}
     (quotientGalNormalizerEquivConjugateSimpleFields hsep hsplit y hy (σ • q)).val =
       galEquivNormalClosure (IsSeparable.isIntegral hsep) hsplit σ •
         (quotientGalNormalizerEquivConjugateSimpleFields hsep hsplit y hy q).val := by
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | _ τ =>
     -- The quotient action on representatives reduces definitionally to multiplication.
     change (quotientGalNormalizerEquivConjugateSimpleFields hsep hsplit y hy

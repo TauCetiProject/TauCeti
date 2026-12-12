@@ -105,6 +105,8 @@ as the positive (negative) index.
 * `LinearMap.BilinForm.card_le_sigPos_toQuadraticMap_of_iIsOrtho` and
   `LinearMap.BilinForm.card_le_sigNeg_toQuadraticMap_of_iIsOrtho`: an orthogonal family of
   vectors of positive (negative) square has at most `sigPos` (`sigNeg`) members.
+* `QuadraticForm.sigNeg_weightedSumSquares_ite_lt`: the Morse normal form
+  `-x₀² - ⋯ - x_{r-1}² + x_r² + ⋯ + x_{r+q-1}²` has negative index of inertia `r`.
 * `LinearMap.BilinForm.sign_det_toMatrix_eq_neg_one_pow_sigNeg`: over a linearly ordered field,
   the Gram determinant of a symmetric nondegenerate form has sign `(-1) ^ sigNeg` in every basis.
 
@@ -348,7 +350,7 @@ theorem card_le_sigPos_of_isOrthoᵢ {ι : Type*} [Fintype ι] {Q : _root_.Quadr
       polarSym2 Q (ij.map fun i ↦ c i • v i) = 0 := by
     refine Finset.sum_eq_zero fun ij hij ↦ ?_
     induction ij using Sym2.ind with
-    | h i j =>
+    | mk i j =>
       have hij' : i ≠ j := by simpa using (Finset.mem_filter.1 hij).2
       simp [← polarBilin_apply_apply, hv hij']
   obtain ⟨i, hi⟩ : ∃ i, c i ≠ 0 := by
@@ -653,6 +655,17 @@ theorem sigNeg_eq_finrank_of_injective {N : Type*} [AddCommGroup N] [Module K N]
     rw [QuadraticMap.restrict_apply, _root_.neg_apply]
     linarith
   rw [sigNeg_eq_finrank_of_isCompl_of_negDef Q hcompl hnegA hpos, hfA]
+
+/-- The diagonal form `-x₀² - ⋯ - x_{r-1}² + x_r² + ⋯ + x_{r+q-1}²` on `Fin (r + q) → K`, the
+normal form of a Morse chart of index `r`, has negative index of inertia `r`: its negative definite
+subspaces have dimension at most `r`, and one of dimension `r` exists. -/
+@[simp]
+theorem sigNeg_weightedSumSquares_ite_lt (r q : ℕ) :
+    sigNeg (weightedSumSquares K fun i : Fin (r + q) ↦ if i.val < r then (-1 : K) else 1) = r := by
+  have hneg (i : Fin (r + q)) : (if i.val < r then (-1 : K) else 1) < 0 ↔ i.val < r := by
+    split_ifs <;> simp [*]
+  simp only [sigNeg_weightedSumSquares, hneg, Set.ncard_ofPred, Nat.card_eq_fintype_card,
+    Fintype.card_subtype, Fin.card_filter_val_lt, min_eq_right (Nat.le_add_right r q)]
 
 end QuadraticForm
 

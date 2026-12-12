@@ -164,7 +164,9 @@ theorem exists_eLpNorm_iteratedGradient_le_of_sum_mul_inner_eq_of_setAverage_le 
     (fun x _ => hA.norm_matrixBilinearForm_sub_le_two_mul (mem_ball_self hκρ) (hbd x))
     (ae_restrict_of_ae hu) hγ.le hq ((hgp.restrict _).mono_exponent hqp)
     ((hfp.restrict _).mono_exponent hγp') (by positivity) hδA
-  refine (hone u hγs hρ hκ (subset_univ _) hA).trans ?_
+  have hone' := hone u 0 hγs hρ hκ (subset_univ _) hA
+  simp only [sub_zero] at hone'
+  refine hone'.trans ?_
   calc _ ≤ C₁ / κ ^ γ * (⨍ y in ball c (κ * ρ), ‖Wkp.iteratedGradient 1 u y‖ ^ γ) +
         C₁ * κ ^ (n + 1) * (2 ^ (γ - 1) * ((⨍ x in ball c (κ * ρ), ‖f x‖ ^ γ) + (n + 1) ^ γ *
           (((2 * Lam) ^ (γ * q' - 1) * δ) ^ q'⁻¹ *

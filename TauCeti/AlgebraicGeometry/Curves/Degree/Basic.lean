@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 public import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.RiemannRoch.Finiteness
+import TauCeti.AlgebraicGeometry.Curves.Smooth
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 
 /-!
@@ -107,13 +108,9 @@ theorem eulerDegree_mul_of_smooth (k : Type u) [Field k] {X : Scheme.{u}}
     eulerDegree k (a * b) = eulerDegree k a + eulerDegree k b := by
   have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
   have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-  have : ∀ x : X, IsRegularLocalRing (X.presheaf.stalk x) :=
-    isRegularLocalRing_stalk_of_smooth (X ↘ Spec (.of k))
-  have : IsIntegral X := isIntegral_of_connected_of_isRegularLocalRing_stalk X
-  have : ∀ x : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (x : X)) :=
-    fun x ↦ inferInstance
-  have hdim : topologicalKrullDim X = 1 :=
-    topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of k))
+  have hcurve := Scheme.IsCurveOver.of_smooth_of_connected k X
+  have := isDiscreteValuationRing_stalk_of_smooth k (X := X)
+  have hdim := hcurve.topologicalKrullDim_eq_one
   have := finiteDimensional_cohomology_one_trivial_of_isProper k hdim
   exact eulerDegree_mul k (fun x ↦ by
     exact_mod_cast (coheight_le_topologicalKrullDim x).trans hdim.le) a b

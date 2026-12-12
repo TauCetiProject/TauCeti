@@ -14,6 +14,7 @@ public import Mathlib.Probability.ConditionalProbability
 import Mathlib.NumberTheory.Harmonic.GammaDeriv
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Gamma.CharFun
+import TauCeti.Probability.Moments.Basic
 -- Non-public: the finite-extrema CDF formulas are used only inside proofs.
 import TauCeti.Probability.Distributions.Relations
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
@@ -360,29 +361,16 @@ theorem mgf_id_expMeasure (hr : 0 < r) (ht : t < r) :
 @[simp]
 theorem integrable_exp_mul_sub_expMeasure_iff (hr : 0 < r) (t c : ℝ) :
     Integrable (fun x : ℝ => exp (t * (x - c))) (expMeasure r) ↔ t < r := by
-  have hfun : (fun x : ℝ => exp (t * (x - c))) =
-      fun x => exp (-(t * c)) * exp (t * x) := by
-    funext x
-    rw [← exp_add]
-    congr 1
-    ring
-  rw [hfun, integrable_const_mul_iff (isUnit_iff_ne_zero.mpr (exp_ne_zero _)),
-    integrable_exp_mul_expMeasure_iff hr]
+  rw [integrable_exp_mul_sub_const_iff, integrable_exp_mul_expMeasure_iff hr]
 
 /-- The MGF of a shifted positive-rate exponential law, on its integrability domain. -/
 @[simp]
 theorem mgf_sub_const_expMeasure (hr : 0 < r) (ht : t < r) (c : ℝ) :
     mgf (fun x : ℝ => x - c) (expMeasure r) t =
       exp (-(t * c)) * (r / (r - t)) := by
-  calc
-    mgf (fun x : ℝ => x - c) (expMeasure r) t =
-        mgf id (expMeasure r) t * exp (t * (-c)) := by
-      simpa only [sub_eq_add_neg, id_eq] using
-        (mgf_add_const (X := id) (μ := expMeasure r) (t := t) (-c))
-    _ = exp (-(t * c)) * (r / (r - t)) := by
-      rw [mgf_id_expMeasure hr ht]
-      simp only [mul_neg]
-      ring
+  have h : mgf (fun x : ℝ => x - c) (expMeasure r) t =
+      exp (-(t * c)) * mgf id (expMeasure r) t := mgf_sub_const c
+  rw [h, mgf_id_expMeasure hr ht]
 
 /-- The cumulant-generating function of an exponential law with positive rate. -/
 @[simp]

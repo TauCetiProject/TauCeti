@@ -8,12 +8,14 @@ module
 public import Mathlib.Data.Multiset.Fintype
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.RingTheory.Polynomial.RootEnumeration
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.RingTheory.Polynomial.Vieta
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Resultant
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 import TauCeti.LinearAlgebra.Matrix.Polynomial
@@ -43,7 +45,8 @@ evaluating the resultant formulas `Matrix.det_aeval_eq_resultant` and
 `det (1 - X A)`, the reverse of `χ_A = ∏ (X - λ)`, factors as `∏ (1 - λ X)`.
 
 Over a field, the characteristic roots of an invertible matrix `A⁻¹` are the inverses of those of
-`A`, counted with algebraic multiplicity.
+`A`, counted with algebraic multiplicity. The same holds for `g : GL n R` over any commutative
+ring `R`, reading the characteristic roots in a field `Ω` that is an `R`-algebra.
 
 In any algebraically closed field `E`, the characteristic roots of a square matrix can be listed
 with multiplicity by the index type of the matrix, which factors its characteristic polynomial
@@ -53,6 +56,10 @@ over `E` into linear factors.
 
 * `Matrix.eval_ne_zero_of_det_aeval_ne_zero`: if `det (p(A)) ≠ 0`, then `p(λ) ≠ 0` for every
   characteristic root `λ` of `A`.
+* `Matrix.ncard_setOf_eval_charpoly_eq_zero_le`: a square matrix over an integral domain has at
+  most `Fintype.card n` distinct characteristic roots.
+* `Matrix.roots_charpoly_map_eq_aroots`: the roots of the characteristic polynomial of the image
+  of `A` in a domain `K` are the characteristic roots `A.charpoly.aroots K`.
 * `Matrix.nonempty_roots_charpoly` — a square matrix of positive size over an algebraically closed
   field has a characteristic root.
 * `Matrix.charpoly_roots_filter_ne_zero_mul_eq` — the nonzero characteristic roots of rectangular
@@ -66,8 +73,13 @@ over `E` into linear factors.
 * `Matrix.trace_aeval_eq_sum_roots_charpoly_of_splits`: `tr (p(A)) = ∑ p(λ)`; for `p = X ^ k` the
   trace of `A ^ k` is the `k`-th power sum of the characteristic roots.
 * `Matrix.charpolyRev_eq_prod_roots_charpoly_of_splits`: `det (1 - X A) = ∏ (1 - λ X)`.
+* `Matrix.charpoly_smul_eq_prod_X_sub_C`: if `χ_A = ∏ (X - αᵢ)`, then
+  `χ_{c • A} = ∏ (X - c αᵢ)`.
 * `Matrix.charpoly_inv_eq_prod_X_sub_C`: if `χ_A = ∏ (X - αᵢ)` for invertible `A`, then
   `χ_{A⁻¹} = ∏ (X - αᵢ⁻¹)`.
+* `Matrix.GeneralLinearGroup.aroots_charpoly_inv`: for `g : GL n R` over a commutative ring, the
+  roots of `χ_{g⁻¹}` in a field are the inverses of those of `χ_g`, and
+  `Matrix.GeneralLinearGroup.splits_map_charpoly_inv`: `χ_{g⁻¹}` splits there when `χ_g` does.
 * `Matrix.exists_isRootEnumeration_charpoly`: the characteristic roots of `A` in an algebraically
   closed field, listed by the index type of `A`.
 * `Matrix.exists_charpoly_map_eq_prod_X_sub_C`: over an algebraically closed field, `χ_A` is
@@ -80,6 +92,8 @@ over `E` into linear factors.
   `Matrix.injective_rootEnumeration_charpoly_map`: the chosen numbering of the roots of the image
   of `χ_A` in a field where that image splits lists them, and is injective when that image is
   separable.
+* `Matrix.isRoot_charpoly_map_rootEnumeration`: those numbered roots are roots of the
+  characteristic polynomial of the image of `A`.
 * `Matrix.coeff_charpolyRev_eq_esymm_roots_charpoly_of_splits`: Vieta's formula for
   `det (1 - X A)`, whose `r`-th coefficient is `(-1) ^ r` times the `r`-th elementary symmetric
   function of the characteristic roots.
@@ -90,6 +104,14 @@ public section
 open Polynomial
 
 namespace Matrix
+
+/-- The roots of a product of characteristic polynomials over a domain are the sum of the roots
+of the factors. -/
+theorem roots_prod_charpoly {ι R : Type*} [CommRing R] [IsDomain R] (s : Finset ι)
+    {n : ι → Type*} [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)]
+    (A : ∀ i, Matrix (n i) (n i) R) :
+    (∏ i ∈ s, (A i).charpoly).roots = ∑ i ∈ s, (A i).charpoly.roots :=
+  roots_prod _ _ (Finset.prod_ne_zero_iff.mpr fun _ _ ↦ (charpoly_monic _).ne_zero)
 
 section RectangularProducts
 
@@ -130,6 +152,27 @@ theorem eval_ne_zero_of_det_aeval_ne_zero {n K : Type*} [Fintype n] [DecidableEq
     ⟨x, mem_spectrum_iff_isRoot_charpoly.2 (isRoot_of_mem_roots hx), rfl⟩
   rw [hx0, spectrum.zero_mem_iff, isUnit_iff_isUnit_det] at hmem
   exact hmem (isUnit_iff_ne_zero.2 h)
+
+/-- A square matrix over an integral domain has at most `Fintype.card n` distinct characteristic
+roots: they are the roots of its characteristic polynomial, which is monic of degree
+`Fintype.card n`. -/
+theorem ncard_setOf_eval_charpoly_eq_zero_le {n R : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] [IsDomain R] (A : Matrix n n R) :
+    {x : R | A.charpoly.eval x = 0}.ncard ≤ Fintype.card n := by
+  have hne := A.charpoly_monic.ne_zero
+  calc {x : R | A.charpoly.eval x = 0}.ncard = (A.charpoly.rootSet R).ncard := by
+        congr 1
+        ext x
+        simp [mem_rootSet, hne]
+    _ ≤ A.charpoly.natDegree := ncard_rootSet_le _ _
+    _ = Fintype.card n := A.charpoly_natDegree_eq_dim
+
+/-- The roots in a domain `K` of the characteristic polynomial of the image of `A` in `K` are the
+characteristic roots of `A` in `K`, counted with algebraic multiplicity. -/
+theorem roots_charpoly_map_eq_aroots {n R K : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    [CommRing K] [IsDomain K] [Algebra R K] (A : Matrix n n R) :
+    (A.map (algebraMap R K)).charpoly.roots = A.charpoly.aroots K := by
+  rw [charpoly_map, aroots_def]
 
 section Splits
 
@@ -200,6 +243,16 @@ theorem coeff_charpolyRev_eq_esymm_roots_charpoly_of_splits (hA : A.charpoly.Spl
     simp [charpoly_natDegree_eq_dim, Nat.sub_sub_self hr, A.charpoly_monic.leadingCoeff]
   · rw [coeff_charpolyRev_eq_zero A hr, Multiset.esymm_of_card_lt (hcard ▸ hr), mul_zero]
 
+/-- **Characteristic roots of a scalar multiple.** If the characteristic polynomial of `A` is
+`∏ (X - αᵢ)`, then that of `c • A` is `∏ (X - c αᵢ)`. -/
+theorem charpoly_smul_eq_prod_X_sub_C {α : n → K} (h : A.charpoly = ∏ i, (X - C (α i)))
+    (c : K) : (c • A).charpoly = ∏ i, (X - C (c * α i)) := by
+  have hs : A.charpoly.Splits := h ▸ Splits.prod fun i _ ↦ Splits.X_sub_C (α i)
+  -- `c • A` is `p(A)` for `p = c X`, so spectral mapping multiplies the roots by `c`.
+  have hp : c • A = aeval A (C c * X) := by simp [Algebra.smul_def]
+  rw [hp, charpoly_aeval_eq_prod_roots_charpoly_of_splits hs, h, roots_prod_X_sub_C_map]
+  simp [Multiset.map_map]
+
 end Splits
 
 section Inverse
@@ -228,6 +281,30 @@ theorem charpoly_inv_eq_prod_X_sub_C {A : Matrix n n K} (hA : IsUnit A) {α : n 
   rw [hc, C_1, one_mul]
 
 end Inverse
+
+namespace GeneralLinearGroup
+
+variable {n R Ω : Type*} [Fintype n] [DecidableEq n] [CommRing R] [Field Ω] [Algebra R Ω]
+
+/-- **The characteristic roots of an inverse matrix.** The roots in a field `Ω` of the
+characteristic polynomial of `g⁻¹` are the inverses of those of `g`, counted with multiplicity. -/
+theorem aroots_charpoly_inv (g : GL n R) :
+    (↑g⁻¹ : Matrix n n R).charpoly.aroots Ω = ((g : Matrix n n R).charpoly.aroots Ω).map (·⁻¹) := by
+  rw [← charpoly_mulVecLin, ← charpoly_mulVecLin (g : Matrix n n R),
+    LinearMap.aroots_charpoly_of_mul_eq_one]
+  rw [Module.End.mul_eq_comp, ← mulVecLin_mul, Units.inv_mul, mulVecLin_one, Module.End.one_eq_id]
+
+/-- If the characteristic polynomial of `g` splits after mapping to a field `Ω`, then so does that
+of `g⁻¹`. -/
+theorem splits_map_charpoly_inv (g : GL n R)
+    (hg : ((g : Matrix n n R).charpoly.map (algebraMap R Ω)).Splits) :
+    ((↑g⁻¹ : Matrix n n R).charpoly.map (algebraMap R Ω)).Splits := by
+  have := (algebraMap R Ω).domain_nontrivial
+  rw [splits_iff_card_roots, ← aroots_def, aroots_charpoly_inv, Multiset.card_map, aroots_def,
+    splits_iff_card_roots.mp hg]
+  simp [(charpoly_monic _).natDegree_map, charpoly_natDegree_eq_dim]
+
+end GeneralLinearGroup
 
 section RootEnumeration
 
@@ -284,19 +361,28 @@ theorem isRootEnumeration_rootEnumeration_charpoly_map {φ : R →+* K} {A : Mat
     (hs : (A.charpoly.map φ).Splits) :
     (A.charpoly.map φ).IsRootEnumeration ((A.charpoly.map φ).rootEnumeration K n) :=
   have := φ.domain_nontrivial
-  isRootEnumeration_rootEnumeration <| (exists_isRootEnumeration_iff_splits (by
-    rw [Algebra.algebraMap_self, Polynomial.map_id, (charpoly_monic A).natDegree_map,
-      charpoly_natDegree_eq_dim])).2 (by rwa [Algebra.algebraMap_self, Polynomial.map_id])
+  isRootEnumeration_rootEnumeration_of_splits (by rwa [Algebra.algebraMap_self, Polynomial.map_id])
+    (by
+      rw [Algebra.algebraMap_self, Polynomial.map_id, (charpoly_monic A).natDegree_map,
+        charpoly_natDegree_eq_dim])
 
 /-- If the image of the characteristic polynomial of `A` under `φ` is separable and splits, the
 numbered roots `Polynomial.rootEnumeration` of that image are distinct. -/
 theorem injective_rootEnumeration_charpoly_map {φ : R →+* K} {A : Matrix n n R}
     (hs : (A.charpoly.map φ).Splits) (hA : (A.charpoly.map φ).Separable) :
     Function.Injective ((A.charpoly.map φ).rootEnumeration K n) :=
-  have := φ.domain_nontrivial
-  ((isRootEnumeration_rootEnumeration_charpoly_map hs).injective_iff_separable
-    (by rw [(charpoly_monic A).natDegree_map, charpoly_natDegree_eq_dim])
-    ((charpoly_monic A).map φ).ne_zero).2 hA
+  (isRootEnumeration_rootEnumeration_charpoly_map hs).injective_iff_nodup_roots.2
+    (by simpa using nodup_roots hA)
+
+/-- The numbered roots `Polynomial.rootEnumeration` of the image under `φ` of the characteristic
+polynomial of `A` are roots of the characteristic polynomial of `A.map φ`, when that image
+splits. -/
+theorem isRoot_charpoly_map_rootEnumeration {φ : R →+* K} {A : Matrix n n R}
+    (hs : (A.charpoly.map φ).Splits) (i : n) :
+    (A.map φ).charpoly.IsRoot ((A.charpoly.map φ).rootEnumeration K n i) := by
+  have h := (isRootEnumeration_rootEnumeration_charpoly_map hs).aeval_eq_zero i
+  rw [charpoly_map]
+  simpa [Polynomial.aeval_def] using h
 
 /-- **Invertibility of `p(A)`, read on the roots.** For a ring homomorphism `φ` from a field to a
 field in which the image under `φ` of the characteristic polynomial of `A` splits, `p(A)` is

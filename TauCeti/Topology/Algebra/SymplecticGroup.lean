@@ -169,4 +169,16 @@ theorem coe_symplecticGroupContinuousMulEquiv_symm (A : GLSymplectic l R) :
       ((A : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) :=
   coe_mulEquivSymplecticGroup l R A
 
+/-- The underlying matrix map of the symplectic subgroup is a closed embedding into the matrices:
+its topology is the entrywise one and its image, the matrix symplectic group, is closed. -/
+theorem isClosedEmbedding_coe [T1Space R] :
+    Topology.IsClosedEmbedding fun A : GLSymplectic l R ↦
+      ((A : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) := by
+  have h : (fun A : GLSymplectic l R ↦ ((A : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R)) =
+      Subtype.val ∘ (symplecticGroupContinuousMulEquiv l R).symm :=
+    funext fun A ↦ (coe_symplecticGroupContinuousMulEquiv_symm l R A).symm
+  rw [h]
+  exact (Matrix.isClosed_symplecticGroup l R).isClosedEmbedding_subtypeVal.comp
+    (symplecticGroupContinuousMulEquiv l R).symm.toHomeomorph.isClosedEmbedding
+
 end TauCeti.GLSymplectic

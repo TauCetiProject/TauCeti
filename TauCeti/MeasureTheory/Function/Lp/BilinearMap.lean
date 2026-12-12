@@ -5,24 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.Holder
+public import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # Bilinear maps with `L∞` coefficients on `Lᵖ` spaces
 
 An essentially bounded field of continuous bilinear maps acts on an `Lᵖ` function and an `Lᵠ`
 function, for Hölder conjugate exponents `p` and `q`, by pointwise evaluation and integration.
-This file packages that operation as a continuous bilinear map using Mathlib's Hölder
-multiplication and `Lᵖ` pairing.  The motivating case is a field of bilinear forms acting on two
-square-integrable functions.
+The integrated bilinear map depends continuously and linearly on the coefficient field.
+The construction uses Mathlib's Hölder multiplication and `Lᵖ` pairing. The motivating case
+is a field of bilinear forms acting on two square-integrable functions.
 
 The integrability of the pointwise action, for functions rather than `Lᵖ` classes, is
 `MeasureTheory.MemLp.integrable_bilinear_apply` in `TauCeti.MeasureTheory.Function.Holder`.
 
 ## Main declarations
 
-* `TauCeti.lpBilinearMap`: the continuous bilinear map associated to an `L∞` field.
+* `TauCeti.lpBilinearMap`: the continuous linear map from `L∞` fields to integrated bilinear maps.
 * `TauCeti.lpBilinearMap_apply`: its integral characterization.
+* `TauCeti.norm_lpBilinearMap_le`: the operator norm bound `‖lpBilinearMap μ B‖ ≤ ‖B‖`.
 * `MeasureTheory.MemLp.smul_mul`: an essentially bounded function `V` gives the essentially
   bounded field `z ↦ V z • (s, t) ↦ s t` of bilinear forms on `ℝ`.
 -/
@@ -41,24 +42,46 @@ variable [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedSpace ℝ G] [SMulCo
   [CompleteSpace G]
 variable {p q : ℝ≥0∞} [HolderConjugate p q] [Fact (1 ≤ p)] [Fact (1 ≤ q)]
 
-/-- The continuous bilinear map obtained by integrating an essentially bounded field of
-continuous bilinear maps against an `Lᵖ` function and an `Lᵠ` function, for Hölder conjugate
-exponents `p` and `q`. -/
-noncomputable def lpBilinearMap (μ : Measure X) (B : Lp (E →L[𝕜] F →L[𝕜] G) ⊤ μ) :
-    Lp E p μ →L[𝕜] Lp F q μ →L[𝕜] G :=
-  ((ContinuousLinearMap.id 𝕜 (F →L[𝕜] G)).lpPairing μ p q).comp
-    ((ContinuousLinearMap.id 𝕜 (E →L[𝕜] F →L[𝕜] G)).holderL μ ⊤ p p B)
+/-- The continuous linear map sending an `L∞` field of bilinear maps to its integrated
+continuous bilinear map on `Lᵖ × Lᵠ`, for Hölder conjugate exponents `p` and `q`. -/
+noncomputable def lpBilinearMap (μ : Measure X) :
+    Lp (E →L[𝕜] F →L[𝕜] G) ⊤ μ →L[𝕜] Lp E p μ →L[𝕜] Lp F q μ →L[𝕜] G :=
+  (ContinuousLinearMap.compL 𝕜 (Lp E p μ) (Lp (F →L[𝕜] G) p μ) (Lp F q μ →L[𝕜] G)
+    ((ContinuousLinearMap.id 𝕜 (F →L[𝕜] G)).lpPairing μ p q)).comp
+      ((ContinuousLinearMap.id 𝕜 (E →L[𝕜] F →L[𝕜] G)).holderL μ ⊤ p p)
 
 /-- The bilinear map with `L∞` coefficients is the integral of its pointwise action. -/
 @[simp]
 theorem lpBilinearMap_apply (μ : Measure X) (B : Lp (E →L[𝕜] F →L[𝕜] G) ⊤ μ) (U : Lp E p μ)
     (V : Lp F q μ) : lpBilinearMap μ B U V = ∫ x, B x (U x) (V x) ∂μ := by
-  rw [lpBilinearMap, ContinuousLinearMap.comp_apply,
+  rw [lpBilinearMap, ContinuousLinearMap.comp_apply, ContinuousLinearMap.compL_apply,
+    ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.lpPairing_eq_integral]
   apply integral_congr_ae
   filter_upwards [(ContinuousLinearMap.id 𝕜 (E →L[𝕜] F →L[𝕜] G)).coeFn_holder
     (𝕜 := 𝕜) (r := p) B U] with x hx
   simp [hx]
+
+/-- The operator norm of the integrated form is bounded by the essential supremum of the
+coefficient norm. -/
+theorem norm_lpBilinearMap_le (μ : Measure X) (B : Lp (E →L[𝕜] F →L[𝕜] G) ⊤ μ) :
+    ‖lpBilinearMap (p := p) (q := q) μ B‖ ≤ ‖B‖ := by
+  let P := (ContinuousLinearMap.id 𝕜 (F →L[𝕜] G)).lpPairing μ p q
+  let H : Lp (E →L[𝕜] F →L[𝕜] G) ⊤ μ →L[𝕜]
+      Lp E p μ →L[𝕜] Lp (F →L[𝕜] G) p μ :=
+    (ContinuousLinearMap.id 𝕜 (E →L[𝕜] F →L[𝕜] G)).holderL μ ⊤ p p
+  have hP : ‖P‖ ≤ 1 :=
+    (ContinuousLinearMap.norm_lpPairing_le _).trans ContinuousLinearMap.norm_id_le
+  have hH : ‖H‖ ≤ 1 :=
+    (ContinuousLinearMap.norm_holderL_le _).trans ContinuousLinearMap.norm_id_le
+  calc
+    ‖lpBilinearMap (p := p) (q := q) μ B‖ ≤ ‖P‖ * ‖H B‖ :=
+      by simpa only [lpBilinearMap, P, H, ContinuousLinearMap.comp_apply,
+        ContinuousLinearMap.compL_apply] using ContinuousLinearMap.opNorm_comp_le P (H B)
+    _ ≤ 1 * ‖B‖ :=
+      mul_le_mul hP ((H.le_opNorm B).trans (mul_le_of_le_one_left (norm_nonneg _) hH))
+        (norm_nonneg _) zero_le_one
+    _ = ‖B‖ := one_mul _
 
 end TauCeti
 

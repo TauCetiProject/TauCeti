@@ -42,11 +42,9 @@ Then the energy form `∫_Ω ∇u · ∇v` is coercive on `H¹_Γ(Ω)` with no s
 
 On a bounded connected Lipschitz domain every hypothesis holds as soon as `Γ` meets the frontier
 in a set of positive surface measure: the Poincaré–Friedrichs inequality is
-`W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_affineIsometryEquiv`
-and the Rellich property is
-`W1p.isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv`, both in the
-namespace `TauCeti`. The last section records the resulting statements, for an open set carried
-onto a Lipschitz domain of the model space `ℝ × E` by an affine isometry. For `Γ = ∂Ω` the mixed
+`W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_isLipschitzDomain`
+and the Rellich property is `W1p.isCompactOperator_value_of_isLipschitzDomain`, both in the
+namespace `TauCeti`. The last section records the resulting statements. For `Γ = ∂Ω` the mixed
 Laplacian is the Dirichlet Laplacian (`TauCeti.PDE.mixedOperator_frontier`). Some condition on `Γ`
 is needed: for `Γ = ∅` on a domain of finite measure the constants lie in `H¹_Γ(Ω)` with zero
 gradient, so no Poincaré–Friedrichs inequality holds and `0` is an eigenvalue of `-Δ_Γ`.
@@ -72,9 +70,9 @@ gradient, so no Poincaré–Friedrichs inequality holds and `0` is an eigenvalue
   optimal Poincaré constant, the reciprocal square of the optimal Poincaré–Friedrichs constant and
   the least spectral value.
 * (in the namespace `TauCeti.PDE`)
-  `exists_isLeast_poincare_and_isLeast_spectrum_mixedOperator_laplacian_of_isLipschitzDomainWith`:
+  `exists_isLeast_poincare_and_isLeast_spectrum_mixedOperator_laplacian_of_isLipschitzDomain`:
   the first mixed eigenvalue on Lipschitz domains. The invertibility there is
-  `TauCeti.PDE.zero_mem_resolventSet_mixedOperator_laplacian_of_isLipschitzDomainWith`, in
+  `TauCeti.PDE.zero_mem_resolventSet_mixedOperator_laplacian_of_isLipschitzDomain`, in
   `TauCeti/Analysis/PDE/Spectrum/Operator/Mixed.lean`.
 
 ## References
@@ -130,7 +128,7 @@ private theorem garding_of_poincare
     (1 - kappa * P ^ 2) / (P ^ 2 + 1) * ‖(v : W1p mu Omega 2)‖ ^ 2 ≤
       energyFormH1 (fun _ ↦ 1) 0 0 (v : W1p mu Omega 2) (v : W1p mu Omega 2) +
         -kappa * ‖W1p.value (v : W1p mu Omega 2)‖ ^ 2 :=
-  mul_norm_sq_le_of_gradient_sub_value_bound (A := 1) (B := kappa) (by linarith)
+  W1p.mul_norm_sq_le_of_gradient_sub_value_bound (A := 1) (B := kappa) (by linarith)
     (by rw [energyFormH1_one_zero_zero_eq_inner, real_inner_self_eq_norm_sq]; linarith)
     (hP _ v.property)
 
@@ -289,7 +287,7 @@ mixed eigenvalue is the reciprocal of the square of the optimal Poincaré–Frie
 theorem isLeast_spectrum_mixedOperator_laplacian_of_poincare (hΓ : Disjoint Γ Omega)
     (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty)
     (hP : ∀ u ∈ w1pVanishingOnSubmodule mu Omega 2 Γ, ‖W1p.value u‖ ≤ P * ‖W1p.gradient u‖)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2))) :
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2))) :
     IsLeast (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
         (1 : Matrix ι ι ℝ)) Γ).spectrum
       ‖(mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
@@ -321,7 +319,7 @@ property, if the least point `λ₁` of the spectrum of the mixed Laplacian `-Δ
 `u ∈ H¹_Γ(Ω)`. Conversely any such inequality forces `λ₁ > 0`
 (`TauCeti.PDE.pos_of_mem_spectrum_mixedOperator_laplacian_of_poincare`). -/
 theorem isLeast_inv_sqrt_of_isLeast_spectrum_mixedOperator_laplacian (hΓ : Disjoint Γ Omega)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2))) {lam : ℝ}
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2))) {lam : ℝ}
     (hlam : IsLeast (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu)
       (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).spectrum lam) (hpos : 0 < lam) :
     IsLeast {Q : ℝ | 0 ≤ Q ∧ ∀ u ∈ w1pVanishingOnSubmodule mu Omega 2 Γ,
@@ -344,38 +342,13 @@ end Poincare
 
 On a bounded connected Lipschitz domain, with a Dirichlet part `Γ` of positive surface measure,
 the Poincaré–Friedrichs inequality and the Rellich property hold, so the statements above hold
-with no further hypothesis. The domain is an open set `Ω ⊆ EuclideanSpace ℝ ι` carried onto a
-bounded Lipschitz domain `V ⊆ ℝ × E` by an affine isometry `e`. -/
+with no further hypothesis. -/
 
 section Lipschitz
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {V : Opens (WithLp 2 (ℝ × E))} {L : ℝ≥0}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {ι : Type*} [Fintype ι] [DecidableEq ι] {Omega : Opens (EuclideanSpace ℝ ι)}
   {Γ : Set (EuclideanSpace ℝ ι)}
-
-omit [DecidableEq ι] in
-/-- The hypotheses of the Lipschitz section give a Poincaré–Friedrichs inequality, a nonempty
-domain and the Rellich property. -/
-private theorem poincare_nonempty_rellich_of_isLipschitzDomainWith
-    (hV : (V : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
-    (hVb : Bornology.IsBounded (V : Set (WithLp 2 (ℝ × E))))
-    (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E))
-    (hVΩ : (V : Set (WithLp 2 (ℝ × E))) = e.symm ⁻¹' Omega)
-    (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
-    (hΓ : (μHE[finrank ℝ E] : Measure (EuclideanSpace ℝ ι))
-      (Γ ∩ frontier (Omega : Set (EuclideanSpace ℝ ι))) ≠ 0) :
-    (∃ P : ℝ, ∀ u ∈ w1pVanishingOnSubmodule volume Omega 2 Γ,
-      ‖W1p.value u‖ ≤ P * ‖W1p.gradient u‖) ∧
-      (Omega : Set (EuclideanSpace ℝ ι)).Nonempty ∧
-      IsCompactOperator (W1p.valueL (mu := volume) (Omega := Omega) (p := 2)) := by
-  obtain ⟨P, -, hP⟩ :=
-    W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_affineIsometryEquiv
-      (p := 2) ENNReal.ofNat_ne_top hV hVb e hVΩ hconn hΓ
-  -- A set of positive measure is nonempty, and a set with a frontier point is nonempty.
-  obtain ⟨x, -, hx⟩ := nonempty_of_measure_ne_zero hΓ
-  exact ⟨⟨P, hP⟩, closure_nonempty_iff.1 ⟨x, frontier_subset_closure hx⟩,
-    W1p.isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv hV hVb e hVΩ⟩
 
 /-- **The first mixed eigenvalue on a Lipschitz domain is positive and is the reciprocal square of
 the optimal Poincaré–Friedrichs constant.** On a bounded connected Lipschitz domain, with a
@@ -383,14 +356,11 @@ Dirichlet part `Γ ⊆ ℝⁿ \ Ω` meeting the frontier in a set of positive su
 least constant `C` with `‖u‖_{L²(Ω)} ≤ C ‖∇u‖_{L²(Ω)}` for every `u ∈ H¹_Γ(Ω)`; it is positive,
 and `C⁻²` is the least point of the spectrum of `-Δ_Γ`. Explicitly `C = √‖R(0)‖` for the resolvent
 `R(0)` of `-Δ_Γ` at `0`. -/
-theorem
-    exists_isLeast_poincare_and_isLeast_spectrum_mixedOperator_laplacian_of_isLipschitzDomainWith
-    (hV : (V : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
-    (hVb : Bornology.IsBounded (V : Set (WithLp 2 (ℝ × E))))
-    (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E))
-    (hVΩ : (V : Set (WithLp 2 (ℝ × E))) = e.symm ⁻¹' Omega)
+theorem exists_isLeast_poincare_and_isLeast_spectrum_mixedOperator_laplacian_of_isLipschitzDomain
+    (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
     (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
-    (hΓ : (μHE[finrank ℝ E] : Measure (EuclideanSpace ℝ ι))
+    (hΓ : (μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1] : Measure (EuclideanSpace ℝ ι))
       (Γ ∩ frontier (Omega : Set (EuclideanSpace ℝ ι))) ≠ 0)
     (hΓΩ : Disjoint Γ Omega) :
     ∃ C : ℝ, 0 < C ∧
@@ -398,14 +368,20 @@ theorem
         ‖W1p.value u‖ ≤ Q * ‖W1p.gradient u‖} C ∧
       IsLeast (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := volume)
         (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).spectrum (C ^ 2)⁻¹ := by
-  obtain ⟨⟨_, hP⟩, hOmega, hK⟩ :=
-    poincare_nonempty_rellich_of_isLipschitzDomainWith hV hVb e hVΩ hconn hΓ
+  obtain ⟨_, -, hP⟩ :=
+    W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_isLipschitzDomain
+      (p := 2) ENNReal.ofNat_ne_top hΩ hb hconn hΓ
+  -- A set of positive measure is nonempty, and a set with a frontier point is nonempty.
+  obtain ⟨x, -, hx⟩ := nonempty_of_measure_ne_zero hΓ
+  have hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty :=
+    closure_nonempty_iff.1 ⟨x, frontier_subset_closure hx⟩
   have hr := inv_pos.1 (inv_norm_resolvent_mixedOperator_laplacian_zero_pos_of_poincare hΓΩ
     hOmega hP)
   refine ⟨_, Real.sqrt_pos.2 hr,
     isLeast_sqrt_norm_resolvent_mixedOperator_laplacian_zero_of_poincare hΓΩ hOmega hP, ?_⟩
   rw [Real.sq_sqrt hr.le]
-  exact isLeast_spectrum_mixedOperator_laplacian_of_poincare hΓΩ hOmega hP hK
+  exact isLeast_spectrum_mixedOperator_laplacian_of_poincare hΓΩ hOmega hP
+    (W1p.isCompactOperator_value_of_isLipschitzDomain hΩ hb)
 
 end Lipschitz
 

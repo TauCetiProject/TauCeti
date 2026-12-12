@@ -52,8 +52,9 @@ This gives continuity of quotient-range coordinates for families of valid splitt
   set or at a point where the family is invertible nearby, without completeness.
 * `Continuous.clm_inverse`: inversion is continuous along a continuous family
   of invertible operators between seminormed spaces, with no completeness assumption.
-* `ContinuousWithinAt.continuousLinearEquiv_symm`: the inverses of a family of continuous linear
-  equivalences continuous within a set at a point are continuous there, without completeness.
+* `ContinuousWithinAt.continuousLinearEquiv_symm`, `ContinuousOn.continuousLinearEquiv_symm`: the
+  inverses of a family of continuous linear equivalences continuous within a set at a point, or on
+  a set, are continuous there, without completeness.
 * `ContinuousWithinAt.exists_continuousWithinAt_leftInverse`: left inverses varying continuously
   within a set near a point.
 * `ContinuousAt.exists_continuousAt_leftInverse`: continuously varying left inverses of a
@@ -173,6 +174,14 @@ theorem ContinuousWithinAt.continuousLinearEquiv_symm {X E F : Type*} [Topologic
   simpa only [ContinuousLinearMap.inverse_equiv] using
     he.clm_inverse_of_eventually_isInvertible ContinuousLinearMap.isInvertible_equiv
       (.of_forall fun _ ↦ ContinuousLinearMap.isInvertible_equiv)
+
+/-- The inverses of a family of continuous linear equivalences continuous on a set are continuous
+on that set, without completeness of either space. -/
+theorem ContinuousOn.continuousLinearEquiv_symm {X E F : Type*} [TopologicalSpace X]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {e : X → E ≃L[𝕜] F} {s : Set X} (he : ContinuousOn (fun x ↦ (e x : E →L[𝕜] F)) s) :
+    ContinuousOn (fun x ↦ ((e x).symm : F →L[𝕜] E)) s :=
+  fun x hx ↦ (he x hx).continuousLinearEquiv_symm
 
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] [CompleteSpace G]
   {F : Type*} [TopologicalSpace F] [AddCommGroup F] [Module 𝕜 F] [IsTopologicalAddGroup F]

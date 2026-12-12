@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
@@ -18,13 +19,21 @@ inverted asymptotically: if `u → ∞` and `u / log u ∼ v`, then taking logar
 `log u - log log u ∼ log v`, and `log log u = o(log u)`, so `log u ∼ log v`; multiplying,
 `u = (u / log u) · log u ∼ v log v`.
 
-The file also records how a scale separation `log Y * (log m + log Y) ≤ log U` controls
-`log m` and `log Y` by `log U` once `Y` is large.
+The file also records that the logarithm `log f` and the iterated logarithm `log (log f)` do not
+see a constant factor in `f`, and how a scale separation `log Y * (log m + log Y) ≤ log U`
+controls `log m` and `log Y` by `log U` once `Y` is large.
 
 ## Main declarations
 
+* `TauCeti.Real.isLittleO_rpow_mul_log_pow_rpow_atTop` — for `a < b` and `k : ℕ`,
+  `x ^ a * log x ^ k = o(x ^ b)` as `x → +∞`.
+* `TauCeti.Real.isLittleO_sqrt_mul_log_sq` — `√x * log x ^ 2 = o(x)` as `x → +∞`.
+* `TauCeti.Real.tendsto_const_mul_abs_rpow_div_log_abs_atTop` — a positive multiple of a
+  positive power of `|x|` dominates `log |x|` as `|x| → ∞`.
 * `TauCeti.Real.eventually_const_mul_log_pow_le` — a fixed multiple of a power of a scaled
   logarithm is eventually at most `x`.
+* `Real.eventually_mul_log_add_one_pow_lt` — every power of `a * log x + 1` is
+  eventually less than `x` as the real variable `x` tends to infinity.
 * `TauCeti.Real.tendsto_div_log_pow_atTop` — `x / log x ^ n → +∞` as `x → +∞` for every `n : ℕ`.
 * `TauCeti.Real.isLittleO_const_div_log_pow`, `TauCeti.Real.isLittleO_const_div_log` — a constant
   is `o(x / log x ^ n)` and `o(x / log x)` as `x → ∞`.
@@ -32,6 +41,15 @@ The file also records how a scale separation `log Y * (log m + log Y) ≤ log U`
 * `TauCeti.Real.eventually_log_bounds_of_log_mul_log_add_log_le_log` — the scale separation
   `log Y * (log m + log Y) ≤ log U` eventually bounds `log m` by `δ * log U` and
   `max 1 D * log Y` by `log U`.
+* `TauCeti.Real.isEquivalent_log_of_tendsto_div`,
+  `TauCeti.Real.isEquivalent_log_log_of_tendsto_div`,
+  `TauCeti.Real.tendsto_log_log_div_log_log_of_tendsto_div` — if `f / g` tends to a positive
+  constant `c` and `g → ∞`, then `log f ∼ log g` and `log (log f) ∼ log (log g)`; consequently
+  `TauCeti.Real.tendsto_mul_log_log_div_mul_log_log_of_tendsto_div` and
+  `TauCeti.Real.tendsto_div_log_log_div_div_log_log_of_tendsto_div` show that the ratios of
+  `f log (log f)` to `g log (log g)` and of `f / log (log f)` to `g / log (log g)` tend to `c`.
+  For a variance `B n ∼ σ² n` these compare the scales of the law of the iterated logarithm
+  at `B n` and at `n`.
 * `Asymptotics.IsEquivalent.log_of_div_log`, `Asymptotics.IsEquivalent.of_div_log` — inversion of
   the scale `x / log x`: if `u → ∞` and `u / log u ∼ v`, then `log u ∼ log v` and
   `u ∼ v log v`.
@@ -42,6 +60,44 @@ public section
 open Asymptotics Filter Topology
 
 namespace TauCeti.Real
+
+/-- Every positive real power dominates the logarithm at infinity. -/
+theorem tendsto_rpow_div_log_atTop {r : ℝ} (hr : 0 < r) :
+    Tendsto (fun x : ℝ ↦ x ^ r / Real.log x) atTop atTop := by
+  have hsmall : Tendsto (fun x : ℝ ↦ Real.log x / x ^ r) atTop (𝓝 0) :=
+    (isLittleO_log_rpow_atTop hr).tendsto_div_nhds_zero
+  have hpos : Tendsto (fun x : ℝ ↦ Real.log x / x ^ r) atTop (𝓝[>] 0) :=
+    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hsmall <| by
+      filter_upwards [eventually_gt_atTop (1 : ℝ)] with x hx
+      exact div_pos (Real.log_pos hx) (Real.rpow_pos_of_pos (zero_lt_one.trans hx) r)
+  exact hpos.inv_tendsto_nhdsGT_zero.congr fun x ↦ inv_div _ _
+
+/-- For `a < b` and every natural `k`, `x ^ a * log x ^ k = o(x ^ b)` as `x → +∞`. -/
+theorem isLittleO_rpow_mul_log_pow_rpow_atTop {a b : ℝ} (hab : a < b) (k : ℕ) :
+    (fun x : ℝ ↦ x ^ a * Real.log x ^ k) =o[atTop] fun x ↦ x ^ b := by
+  have hlog : (fun x : ℝ ↦ Real.log x ^ k) =o[atTop] fun x ↦ x ^ (b - a) := by
+    simpa only [Real.rpow_natCast] using isLittleO_log_rpow_rpow_atTop (k : ℝ) (sub_pos.2 hab)
+  refine ((isBigO_refl (fun x : ℝ ↦ x ^ a) atTop).mul_isLittleO hlog).congr' .rfl ?_
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  rw [← Real.rpow_add hx, add_sub_cancel]
+
+/-- `√x * log x ^ 2` is `o(x)` as `x → +∞`. -/
+theorem isLittleO_sqrt_mul_log_sq :
+    (fun x : ℝ ↦ Real.sqrt x * Real.log x ^ 2) =o[atTop] fun x : ℝ ↦ x := by
+  simpa [Real.sqrt_eq_rpow] using
+    isLittleO_rpow_mul_log_pow_rpow_atTop (show (1 / 2 : ℝ) < 1 by norm_num) 2
+
+/-- Every positive multiple of a positive power of `|x|` dominates `log |x|` at infinity. -/
+theorem tendsto_const_mul_abs_rpow_div_log_abs_atTop {c r : ℝ} (hc : 0 < c) (hr : 0 < r) :
+    Tendsto (fun x : ℝ ↦ (c * |x| ^ r) / Real.log |x|)
+      (Filter.comap (fun x : ℝ ↦ |x|) atTop) atTop := by
+  have h := (tendsto_rpow_div_log_atTop hr).comp
+    (Filter.tendsto_comap (f := fun x : ℝ ↦ |x|))
+  have h' := h.const_mul_atTop hc
+  convert h' using 1
+  funext x
+  simp only [Function.comp_apply]
+  ring
 
 /-- For any real constants `C` and `c` and any natural exponent `n`,
 `C * (c * log x) ^ n` is eventually at most `x` as `x → +∞`. -/
@@ -104,7 +160,83 @@ theorem eventually_log_bounds_of_log_mul_log_add_log_le_log {δ : ℝ} (hδ : 0 
       _ ≤ Real.log Y * (Real.log m + Real.log Y) := by gcongr; linarith
       _ ≤ Real.log U := hU
 
+/-- If `f / g → c` with `c > 0` and `g → ∞`, then `log f` is asymptotically equivalent to
+`log g`: the logarithm does not see a constant factor. -/
+theorem isEquivalent_log_of_tendsto_div {α : Type*} {l : Filter α} {f g : α → ℝ} {c : ℝ}
+    (hc : 0 < c) (hfg : Tendsto (fun x ↦ f x / g x) l (𝓝 c)) (hg : Tendsto g l atTop) :
+    (fun x ↦ Real.log (f x)) ~[l] fun x ↦ Real.log (g x) := by
+  have hcg : Tendsto (fun x ↦ c * g x) l atTop := hg.const_mul_atTop hc
+  have hf : f ~[l] fun x ↦ c * g x := by
+    rw [isEquivalent_iff_tendsto_one (hcg.eventually_ne_atTop 0)]
+    have h := hfg.div_const c
+    rw [div_self hc.ne'] at h
+    refine h.congr fun x ↦ ?_
+    simp only [Pi.div_apply, div_div, mul_comm (g x) c]
+  refine (hf.log hcg).trans ?_
+  have hc' : (fun _ ↦ Real.log c) =o[l] fun x ↦ Real.log (g x) :=
+    Real.isLittleO_const_log_atTop.comp_tendsto hg
+  refine (IsEquivalent.refl.add_isLittleO hc').congr_left ?_
+  filter_upwards [hg.eventually_gt_atTop 0] with x hx
+  simp only [Pi.add_apply, Real.log_mul hc.ne' hx.ne', add_comm]
+
+/-- If `f / g → c` with `c > 0` and `g → ∞`, then `log (log f)` is asymptotically equivalent to
+`log (log g)`: the iterated logarithm does not see a constant factor. -/
+theorem isEquivalent_log_log_of_tendsto_div {α : Type*} {l : Filter α} {f g : α → ℝ} {c : ℝ}
+    (hc : 0 < c) (hfg : Tendsto (fun x ↦ f x / g x) l (𝓝 c)) (hg : Tendsto g l atTop) :
+    (fun x ↦ Real.log (Real.log (f x))) ~[l] fun x ↦ Real.log (Real.log (g x)) :=
+  (isEquivalent_log_of_tendsto_div hc hfg hg).log (Real.tendsto_log_atTop.comp hg)
+
+/-- If `f / g → c` with `c > 0` and `g → ∞`, then `log (log f) / log (log g) → 1`. -/
+theorem tendsto_log_log_div_log_log_of_tendsto_div {α : Type*} {l : Filter α} {f g : α → ℝ}
+    {c : ℝ} (hc : 0 < c) (hfg : Tendsto (fun x ↦ f x / g x) l (𝓝 c)) (hg : Tendsto g l atTop) :
+    Tendsto (fun x ↦ Real.log (Real.log (f x)) / Real.log (Real.log (g x))) l (𝓝 1) :=
+  (isEquivalent_iff_tendsto_one ((Real.tendsto_log_atTop.comp (Real.tendsto_log_atTop.comp
+    hg)).eventually_ne_atTop 0)).1 (isEquivalent_log_log_of_tendsto_div hc hfg hg)
+
+/-- If `f / g → c` with `c > 0` and `g → ∞`, then `f log (log f) / (g log (log g)) → c`. -/
+theorem tendsto_mul_log_log_div_mul_log_log_of_tendsto_div {α : Type*} {l : Filter α}
+    {f g : α → ℝ} {c : ℝ} (hc : 0 < c) (hfg : Tendsto (fun x ↦ f x / g x) l (𝓝 c))
+    (hg : Tendsto g l atTop) :
+    Tendsto (fun x ↦ f x * Real.log (Real.log (f x)) / (g x * Real.log (Real.log (g x)))) l
+      (𝓝 c) := by
+  simpa only [mul_one, mul_div_mul_comm] using
+    hfg.mul (tendsto_log_log_div_log_log_of_tendsto_div hc hfg hg)
+
+/-- If `f / g → c` with `c > 0` and `g → ∞`, then
+`(f / log (log f)) / (g / log (log g)) → c`. -/
+theorem tendsto_div_log_log_div_div_log_log_of_tendsto_div {α : Type*} {l : Filter α}
+    {f g : α → ℝ} {c : ℝ} (hc : 0 < c) (hfg : Tendsto (fun x ↦ f x / g x) l (𝓝 c))
+    (hg : Tendsto g l atTop) :
+    Tendsto (fun x ↦ f x / Real.log (Real.log (f x)) / (g x / Real.log (Real.log (g x)))) l
+      (𝓝 c) := by
+  have h := hfg.div (tendsto_log_log_div_log_log_of_tendsto_div hc hfg hg) one_ne_zero
+  rw [div_one] at h
+  exact h.congr fun x ↦ div_div_div_comm ..
+
 end TauCeti.Real
+
+namespace Real
+
+/-- Eventually `(a log x + 1) ^ m < x`: powers of the logarithm grow more slowly than the
+identity. -/
+theorem eventually_mul_log_add_one_pow_lt (a : ℝ) (m : ℕ) :
+    ∀ᶠ x : ℝ in atTop, (a * Real.log x + 1) ^ m < x := by
+  filter_upwards [TauCeti.Real.eventually_const_mul_log_pow_le 2 (|a| + 1) m,
+    eventually_ge_atTop (Real.exp 1), eventually_gt_atTop 0] with n h1 h2 h3
+  have hlog : 1 ≤ Real.log n := (Real.le_log_iff_exp_le h3).2 h2
+  have habs : |a * Real.log n + 1| ≤ (|a| + 1) * Real.log n := by
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_mul, abs_one, abs_of_nonneg (zero_le_one.trans hlog)]
+    linarith
+  calc (a * Real.log n + 1) ^ m ≤ |a * Real.log n + 1| ^ m := by
+        rw [← abs_pow]
+        exact le_abs_self _
+    _ ≤ ((|a| + 1) * Real.log n) ^ m := pow_le_pow_left₀ (abs_nonneg _) habs m
+    _ < 2 * ((|a| + 1) * Real.log n) ^ m := by
+      linarith [pow_pos (by positivity : 0 < (|a| + 1) * Real.log n) m]
+    _ ≤ n := h1
+
+end Real
 
 namespace Asymptotics.IsEquivalent
 

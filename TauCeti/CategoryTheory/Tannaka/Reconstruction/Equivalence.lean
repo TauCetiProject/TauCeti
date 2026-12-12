@@ -17,7 +17,7 @@ public import TauCeti.CategoryTheory.Tannaka.Reconstruction.Coalgebra
 Let `K` be a field, `C` an essentially small abelian `K`-linear category and
 `ω : C ⥤ ModuleCat K` a `K`-linear, exact and faithful functor with finite-dimensional values.
 This file proves that the lift `ω.toReconstructionComodule : C ⥤ FGComoduleCat K B` of `ω` to
-finite comodules over its coalgebra `B = ω.reconstructionCoalgebra` is an equivalence of
+finite comodules over its coalgebra `B = ω.ReconstructionCoalgebra` is an equivalence of
 categories (`CategoryTheory.Functor.reconstructionEquivalence`). Its composite with the
 forgetful functor to vector spaces is `ω`
 (`CategoryTheory.Functor.toReconstructionComoduleCompForget₂Iso`).
@@ -38,7 +38,7 @@ For a fibre functor `w : C ⥤ FGModuleCat K`, apply this to
 ## Main results
 
 * `CategoryTheory.Functor.reconstructionEquivalence`: the equivalence
-  `C ≌ FGComoduleCat K ω.reconstructionCoalgebra`, whose functor is
+  `C ≌ FGComoduleCat K ω.ReconstructionCoalgebra`, whose functor is
   `CategoryTheory.Functor.toReconstructionComodule`.
 
 ## References
@@ -150,11 +150,11 @@ instance : ω.toReconstructionComodule.IsEquivalence where
 /-- **Reconstruction of an abelian category from a fibre functor.** For a field `K`, an
 essentially small abelian `K`-linear category `C` and a `K`-linear, exact and faithful functor
 `ω` from `C` to finite-dimensional vector spaces, `C` is equivalent to the category of finite
-comodules over the coalgebra `ω.reconstructionCoalgebra`. The functor of the equivalence is
+comodules over the coalgebra `ω.ReconstructionCoalgebra`. The functor of the equivalence is
 `ω.toReconstructionComodule`, whose underlying vector spaces are the values of `ω`
 (`CategoryTheory.Functor.toReconstructionComoduleCompForget₂Iso`). -/
 noncomputable def reconstructionEquivalence :
-    C ≌ FGComoduleCat.{u, u, u} K ω.reconstructionCoalgebra :=
+    C ≌ FGComoduleCat.{u, u, u} K ω.ReconstructionCoalgebra :=
   ω.toReconstructionComodule.asEquivalence
 
 /-- The functor of `reconstructionEquivalence` is the lift of `ω` to comodules. -/

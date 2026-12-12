@@ -115,7 +115,7 @@ theorem volume_closedBall_eq_of_finrank_eq {F : Type*} [NormedAddCommGroup F]
 as many vectors as the dimension has volume the square root of the Gram determinant of the
 family. -/
 theorem volume_parallelepiped (v : ι → E) (hv : Fintype.card ι = finrank ℝ E) :
-    volume (parallelepiped v) = ENNReal.ofReal √(Matrix.gram ℝ v).det := by
+    volume (parallelepiped ℝ v) = ENNReal.ofReal √(Matrix.gram ℝ v).det := by
   let o : OrthonormalBasis ι ℝ E :=
     (stdOrthonormalBasis ℝ E).reindex (Fintype.equivFinOfCardEq hv).symm
   -- The linear map sending the orthonormal basis `o` to `v` carries one parallelepiped to the
@@ -133,8 +133,8 @@ open scoped RealInnerProductSpace in
 every additive Haar measure. -/
 theorem measurePreserving_transvectionL (μ : Measure E) [μ.IsAddHaarMeasure] {ν s : E}
     (h : ⟪ν, s⟫ = 0) : MeasurePreserving (transvectionL ν s) μ μ := by
-  simpa using ContinuousAffineMap.measurePreserving_of_abs_det_eq_one μ
-    (transvectionL ν s).toContinuousAffineMap (by simp [h])
+  simpa using (ContinuousAffineMap.measurePreserving_iff_abs_det_eq_one μ
+    (transvectionL ν s).toContinuousAffineMap).2 (by simp [h])
 
 omit [FiniteDimensional ℝ E] in
 open scoped RealInnerProductSpace in

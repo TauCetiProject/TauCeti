@@ -59,6 +59,8 @@ The coefficient-identification argument follows Mathlib's
 
 * `TauCeti.EisensteinSeries.qExpansion_identity_zmod`: the Lipschitz formula for a function of
   residues modulo `v`.
+* `TauCeti.EisensteinSeries.qExpansion_coeff_of_hasSum_pnat`: the coefficients of a modular form
+  whose difference from a constant is a double series `∑_{c, m ≥ 1} K w(c, m) q^(c m)`.
 * `TauCeti.EisensteinSeries.charRow_eq_zero_of_lt_two`: for `k < 2` every row vanishes.
 * `TauCeti.EisensteinSeries.summable_charRow`: the rows are summable (for `k ≥ 2` they decay
   exponentially, for `k < 2` they vanish).
@@ -189,6 +191,40 @@ theorem qExpansion_identity_zmod (f : ZMod v → ℂ) {k : ℕ} (hk : 2 ≤ k) (
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   rw [hexp, smul_eq_mul]
   ring
+
+/-! ### Reading coefficients off a double series -/
+
+/-- **Reading `q`-coefficients off a double series.** If `f τ - V` is the sum over `c, k ≥ 1` of
+`K w(c, k) q_h^(c k)`, then the constant `q_h`-coefficient of `f` is `V` and for `n ≥ 1` its
+`n`-th coefficient is `K ∑_{c k = n} w(c, k)`: the double series is regrouped by `n = c k`
+(`HasSum.sum_divisorsAntidiagonal`). Every Eisenstein series expansion in this file and in weight
+one is read off through this. -/
+theorem qExpansion_coeff_of_hasSum_pnat {F : Type*} [FunLike F ℍ ℂ]
+    {Γ : Subgroup (GL (Fin 2) ℝ)} {k : ℤ} [ModularFormClass F Γ k] {f : F} {h : ℝ} (hh : 0 < h)
+    (hΓ : h ∈ Γ.strictPeriods) (V K : ℂ) (w : ℕ → ℕ → ℂ)
+    (hf : ∀ τ : ℍ, HasSum (fun p : ℕ+ × ℕ+ ↦
+      K * w p.1 p.2 * Function.Periodic.qParam h τ ^ ((p.1 : ℕ) * p.2)) (f τ - V)) (n : ℕ) :
+    (qExpansion h f).coeff n =
+      if n = 0 then V else K * ∑ x ∈ n.divisorsAntidiagonal, w x.1 x.2 := by
+  set a : ℕ → ℂ := fun n ↦ ∑ x ∈ n.divisorsAntidiagonal, w x.1 x.2 with ha
+  refine (ModularFormClass.qExpansion_coeff_unique (c := fun n ↦ if n = 0 then V else K * a n)
+    hh hΓ (fun τ ↦ ?_) n).symm
+  set q := Function.Periodic.qParam h τ
+  -- regroup the double series by `n = c k`; each group carries `q ^ n`
+  have hgroup (n : ℕ+) : ∑ x ∈ (n : ℕ).divisorsAntidiagonal, K * w x.1 x.2 * q ^ (x.1 * x.2) =
+      K * a n * q ^ (n : ℕ) := by
+    rw [ha, Finset.mul_sum, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun x hx ↦ ?_
+    rw [(Nat.mem_divisorsAntidiagonal.mp hx).1]
+  have H := (hf τ).sum_divisorsAntidiagonal (f := fun c k ↦ K * w c k * q ^ (c * k))
+  simp_rw [hgroup] at H
+  have H' := (hasSum_pnat_iff (f := fun n : ℕ ↦ K * a n * q ^ n)).mp H
+  convert! H'.add (hasSum_ite_eq 0 V) using 1
+  · ext m
+    rcases eq_or_ne m 0 with rfl | hm
+    · simp [a]
+    · simp [hm]
+  · simp [a]
 
 /-! ### The Eisenstein series with character -/
 
@@ -413,41 +449,14 @@ theorem qExpansion_coeff_of_apply_eq_tsum_charRow (hk : 2 ≤ k)
       else 2 * (-2 * π * I) ^ k / ((k - 1).factorial * v ^ k) *
         ∑ x ∈ n.divisorsAntidiagonal,
           ψ x.1 * 𝓕 ⇑(φ⁻¹) (-(x.2 : ZMod v)) * (x.2 : ℂ) ^ (k - 1) := by
-  set K : ℂ := 2 * (-2 * π * I) ^ k / ((k - 1).factorial * v ^ k)
-  set a : ℕ → ℂ := fun n ↦ ∑ x ∈ n.divisorsAntidiagonal,
-    ψ x.1 * 𝓕 ⇑(φ⁻¹) (-(x.2 : ZMod v)) * (x.2 : ℂ) ^ (k - 1) with ha
-  set b : ℕ → ℂ := fun n ↦ if n = 0 then ψ 0 * ∑' d : ℤ, φ⁻¹ d * (d : ℂ) ^ (-(k : ℤ))
-    else K * a n
-  suffices h : ∀ τ : ℍ, HasSum (fun m ↦ b m • Function.Periodic.qParam 1 τ ^ m) (f τ) from
-    (ModularFormClass.qExpansion_coeff_unique one_pos
-      (TauCeti.one_mem_strictPeriods_Gamma1_map N) h n).symm
-  intro τ
-  set q := cexp (2 * π * I * τ)
-  have hq : Function.Periodic.qParam 1 τ = q := by
-    simp [Function.Periodic.qParam, q]
+  refine qExpansion_coeff_of_hasSum_pnat one_pos (TauCeti.one_mem_strictPeriods_Gamma1_map N) _ _
+    (fun c m ↦ ψ c * 𝓕 ⇑(φ⁻¹) (-(m : ZMod v)) * (m : ℂ) ^ (k - 1)) (fun τ ↦ ?_) n
+  have hq : Function.Periodic.qParam 1 τ = cexp (2 * π * I * τ) := by
+    simp [Function.Periodic.qParam]
   -- the double series over `(c, m)` converges absolutely
-  set T : ℕ → ℕ → ℂ := fun c m ↦
-    ψ c * 𝓕 ⇑(φ⁻¹) (-(m : ZMod v)) * (m : ℂ) ^ (k - 1) * q ^ (c * m) with hT
-  have hTs : Summable fun p : ℕ+ × ℕ+ ↦ T p.1 p.2 := (summable_norm_charTerm ψ φ τ).of_norm
-  -- regroup by `n = c m`; each group carries `q ^ n`
-  have hgroup (n : ℕ+) : ∑ x ∈ (n : ℕ).divisorsAntidiagonal, T x.1 x.2 = a n * q ^ (n : ℕ) := by
-    rw [ha, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun x hx ↦ ?_
-    simp only [hT]
-    rw [(Nat.mem_divisorsAntidiagonal.mp hx).1]
-  have H := (hTs.hasSum.sum_divisorsAntidiagonal).mul_left K
-  simp_rw [hgroup] at H
-  have H' := (hasSum_pnat_iff (f := fun n : ℕ ↦ K * (a n * q ^ n))).mp H
-  have hconst := hasSum_ite_eq 0 (ψ 0 * ∑' d : ℤ, φ⁻¹ d * (d : ℂ) ^ (-(k : ℤ)))
-  convert! H'.add hconst using 1
-  · ext m
-    rcases eq_or_ne m 0 with rfl | hm
-    · simp [b, a, hq]
-    · simp [b, hm, hq, mul_assoc]
-  · rw [hf τ, tsum_charRow_eq_add_tsum_pnat ψ φ hk hpar τ, ← hTs.tsum_prod]
-    simp only [Nat.divisorsAntidiagonal_zero, Finset.sum_empty, pow_zero, mul_one, mul_zero,
-      add_zero, T, q, a]
-    ring
+  have hTs := (summable_norm_charTerm ψ φ (k := k) τ).of_norm
+  rw [hf τ, tsum_charRow_eq_add_tsum_pnat ψ φ hk hpar τ, add_sub_cancel_left, ← hTs.tsum_prod, hq]
+  exact hTs.hasSum.mul_left _ |>.congr_fun fun _ ↦ mul_assoc ..
 
 omit [NeZero N] in
 /-- **The `q`-expansion of a sum of rows, for primitive `φ`.** Under the hypotheses of
@@ -671,47 +680,19 @@ theorem qExpansion_coeff_of_apply_eq_tsum_weightedRow {𝒢 : Subgroup (GL (Fin 
         ∑ x ∈ n.divisorsAntidiagonal,
           𝓕 (fun d ↦ W ![(x.1 : ZMod N), d] + (-1) ^ k * W ![-(x.1 : ZMod N), -d])
             (-(x.2 : ZMod N)) * (x.2 : ℂ) ^ (k - 1) := by
-  set K : ℂ := (-2 * π * I) ^ k / ((k - 1).factorial * N ^ k)
-  set a : ℕ → ℂ := fun n ↦ ∑ x ∈ n.divisorsAntidiagonal,
-    𝓕 (fun d ↦ W ![(x.1 : ZMod N), d] + (-1) ^ k * W ![-(x.1 : ZMod N), -d])
-      (-(x.2 : ZMod N)) * (x.2 : ℂ) ^ (k - 1) with ha
-  set b : ℕ → ℂ := fun n ↦
-    if n = 0 then ∑' d : ℤ, W ![0, (d : ZMod N)] * (d : ℂ) ^ (-(k : ℤ)) else K * a n
-  suffices h : ∀ τ : ℍ, HasSum (fun m ↦ b m • Function.Periodic.qParam N τ ^ m) (f τ) from
-    (ModularFormClass.qExpansion_coeff_unique (Nat.cast_pos.mpr (NeZero.pos N)) hN h n).symm
-  intro τ
-  set q := cexp (2 * π * I * τ / N)
-  have hq : Function.Periodic.qParam N τ = q := by simp [Function.Periodic.qParam, q]
-  set F : ℤ × ℤ → ℂ := fun p ↦
-    W ![(p.1 : ZMod N), (p.2 : ZMod N)] * eisSummand k ![p.1, p.2] τ with hF
+  refine qExpansion_coeff_of_hasSum_pnat (Nat.cast_pos.mpr (NeZero.pos N)) hN _ _
+    (fun c m ↦ 𝓕 (fun d ↦ W ![(c : ZMod N), d] + (-1) ^ k * W ![-(c : ZMod N), -d])
+      (-(m : ZMod N)) * (m : ℂ) ^ (k - 1)) (fun τ ↦ ?_) n
+  have hq : Function.Periodic.qParam N τ = cexp (2 * π * I * τ / N) := by
+    simp [Function.Periodic.qParam]
   -- the double series over `(c, m)` of the nonconstant terms converges absolutely
-  set T : ℕ → ℕ → ℂ := fun c m ↦
-    𝓕 (fun d ↦ W ![(c : ZMod N), d] + (-1) ^ k * W ![-(c : ZMod N), -d]) (-(m : ZMod N)) *
-      (m : ℂ) ^ (k - 1) * q ^ (c * m) with hT
-  have hTs : Summable fun p : ℕ+ × ℕ+ ↦ T p.1 p.2 := (summable_norm_weightedTerm W τ).of_norm
-  have hfτ : f τ = ∑' c : ℤ, ∑' d : ℤ, F (c, d) := hf τ
-  have hfold : (∑' c : ℤ, ∑' d : ℤ, F (c, d)) =
-      ∑' d : ℤ, F (0, d) + K * ∑' p : ℕ+ × ℕ+, T p.1 p.2 :=
-    by simpa only [hF, hT, K, Int.cast_zero] using
-      tsum_weightedEisensteinSummand_fold W hk τ (hrows τ) (hterms τ)
-  -- regroup by `n = c m`; each group carries `q ^ n`
-  have hgroup (n : ℕ+) : ∑ x ∈ (n : ℕ).divisorsAntidiagonal, T x.1 x.2 = a n * q ^ (n : ℕ) := by
-    rw [ha, Finset.sum_mul]
-    exact Finset.sum_congr rfl fun x hx ↦ by simp only [hT, (Nat.mem_divisorsAntidiagonal.mp hx).1]
-  have H := (hTs.hasSum.sum_divisorsAntidiagonal).mul_left K
-  simp_rw [hgroup] at H
-  convert! ((hasSum_pnat_iff (f := fun n : ℕ ↦ K * (a n * q ^ n))).mp H).add
-    (hasSum_ite_eq 0 (∑' d : ℤ, W ![0, (d : ZMod N)] * (d : ℂ) ^ (-(k : ℤ)))) using 1
-  · ext m
-    rcases eq_or_ne m 0 with rfl | hm
-    · simp [b, a, hq]
-    · simp [b, hm, hq, mul_assoc]
-  · rw [hfτ, hfold]
-    simp only [a, Nat.divisorsAntidiagonal_zero, Finset.sum_empty, zero_mul, mul_zero, add_zero]
-    rw [add_comm]
-    congr 1
-    refine tsum_congr fun d ↦ ?_
-    simp [hF, eisSummand]
+  have hTs := (summable_norm_weightedTerm W (k := k) τ).of_norm
+  rw [hf τ, tsum_weightedEisensteinSummand_fold W hk τ (hrows τ) (hterms τ)]
+  have h0 : ∑' d : ℤ, W ![0, (d : ZMod N)] * eisSummand k ![0, d] τ =
+      ∑' d : ℤ, W ![0, (d : ZMod N)] * (d : ℂ) ^ (-(k : ℤ)) :=
+    tsum_congr fun d ↦ by simp [eisSummand]
+  rw [h0, add_sub_cancel_left, hq]
+  exact hTs.hasSum.mul_left _ |>.congr_fun fun _ ↦ mul_assoc ..
 
 /-- **The `q`-expansion of a weighted Eisenstein series at the period `N`.** Let `k ≥ 3` and let
 `f` be a modular form, on any group having `N` as a strict period, whose values are those of the

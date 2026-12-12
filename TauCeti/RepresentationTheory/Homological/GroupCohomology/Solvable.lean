@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.Solvable
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Basic
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Rep.Res
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Basic
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.InflationRestriction
 
 /-!

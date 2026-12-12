@@ -27,6 +27,8 @@ of a complete rank-one valued field, this is what identifies flatness with the a
   valuation domain with `ϖ ≠ 0`, any fraction ring is the localisation away from `ϖ`.
 * `IsSMulRegular.of_isHausdorff`: over such a ring, a module on which `ϖ` is regular is
   torsion-free.
+* `IsRegular.noZeroDivisors_of_isHausdorff`: a `PreValuationRing` that is `t`-adically Hausdorff
+  for a regular element `t` has no zero divisors.
 
 ## References
 
@@ -69,3 +71,10 @@ theorem IsSMulRegular.of_isHausdorff {R M : Type*} [CommRing R] [PreValuationRin
   have h := hϖ.pow n
   rw [hb, mul_comm] at h
   exact h.of_mul
+
+/-- A `PreValuationRing` that is `t`-adically Hausdorff for a regular element `t` has no zero
+divisors. -/
+theorem IsRegular.noZeroDivisors_of_isHausdorff {R : Type*} [CommRing R] [PreValuationRing R]
+    {t : R} [IsHausdorff (Ideal.span {t}) R] (ht : IsRegular t) : NoZeroDivisors R :=
+  ⟨fun {x y} hxy ↦ or_iff_not_imp_left.mpr fun hx ↦
+    IsSMulRegular.of_isHausdorff ht.left.isSMulRegular hx (by simpa [smul_eq_mul] using hxy)⟩

@@ -82,15 +82,26 @@ theorem exists_eventually_two_stage_legendreTwist_bounds
     have hlt := mul_lt_mul_of_pos_right hη (Nat.cast_pos.mpr hP.card_pos : 0 < (P.card : ℝ))
     rw [one_mul] at hlt
     exact hlt.not_ge hloss
+  -- The selection step counts bad primes; bound them by the box-zero count.
+  have hbad {P : Finset ℕ} {Ξ' : Finset PrimitiveDirichletCharacter} {F U : ℝ}
+      (hΞ' : ∀ ξ ∈ Ξ', (ξ.level : ℝ) ≤ F)
+      (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2 ∧ F < (p : ℝ) ∧ (p : ℝ) ≤ U)
+      (hcount : ((primitiveCharactersWithBoxZero (F * U) (1 - δ) (F * U)).ncard : ℝ) ≤
+        η₁ * P.card) :
+      (((↑P : Set ℕ) ∩ legendreTwistBadPrimes ↑Ξ' (1 - δ) (F * U)).ncard : ℝ) ≤ η₁ * P.card :=
+    (Nat.cast_le.mpr (ncard_legendreTwistBadPrimes_le (Ξ := ↑Ξ') (P := ↑P) hΞ'
+      fun p hp ↦ ⟨(hP p hp).2.2.1.le, (hP p hp).2.2.2⟩)).trans hcount
+  have hΞ₁ : ∀ ξ ∈ Ξ, (ξ.level : ℝ) ≤ F₁ := fun ξ hξ ↦ (hΞ ξ hξ).trans hNF
   obtain ⟨G₁, hG₁, hloss₁, hgood₁⟩ :=
-    hstage hP₁ (fun ξ hξ ↦ (hΞ ξ hξ).trans hNF) hheight₁ hlog₁ hcount₁ hclip₁
+    hstage hP₁ hΞ₁ hheight₁ hlog₁ (hbad hΞ₁ hP₁ hcount₁) hclip₁
   refine ⟨G₁, hG₁, hnonempty hP₁ne hloss₁, hloss₁, fun q hqG ↦ ?_⟩
   obtain ⟨hq, hqgood⟩ := hgood₁ q hqG
   obtain ⟨hNF₂, hP₂ne, hP₂, hheight₂, hlog₂, hcount₂, hclip₂⟩ := hnext q (hG₁ hqG) hq
   -- Test the enlarged family once; its two parts yield the two second-stage estimates.
-  obtain ⟨G₂, hG₂, hloss₂, hgood₂⟩ := hstage hP₂
-    (fun ξ hξ ↦ (level_le_mul_of_mem_adjoinLegendreTwists hq hΞ hξ).trans hNF₂)
-    hheight₂ hlog₂ hcount₂ hclip₂
+  have hΞ₂ : ∀ ξ ∈ Ξ.adjoinLegendreTwists hq, (ξ.level : ℝ) ≤ F₂ q :=
+    fun ξ hξ ↦ (level_le_mul_of_mem_adjoinLegendreTwists hq hΞ hξ).trans hNF₂
+  obtain ⟨G₂, hG₂, hloss₂, hgood₂⟩ :=
+    hstage hP₂ hΞ₂ hheight₂ hlog₂ (hbad hΞ₂ hP₂ hcount₂) hclip₂
   refine ⟨hq, hqgood, G₂, hG₂, hnonempty hP₂ne hloss₂, hloss₂, fun d hdG ↦ ?_⟩
   obtain ⟨hd, hdgood⟩ := hgood₂ d hdG
   exact ⟨hd, (forall_mem_adjoinLegendreTwists_iff hq hd (Good (F₂ q * U₂))).mp hdgood⟩

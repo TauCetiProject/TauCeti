@@ -13,6 +13,7 @@ import TauCeti.RingTheory.RegularLocalRing.ProjectiveDimension
 import TauCeti.Algebra.Module.FiniteFreeResolution.BaseChange
 import TauCeti.Algebra.Module.FiniteFreeResolution.LocalRing
 import Mathlib.Algebra.Module.StablyFree.FreeOfInvertible
+import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Localization.LocalizationLocalization
 
@@ -81,6 +82,7 @@ private theorem uniqueFactorizationMonoid_localizationAway {R : Type u} [CommRin
   have hfree := Module.HasFiniteFreeResolutionLE.of_hasProjectiveDimensionLE _ Q hd
   have hbase := IsLocalizedModule.isBaseChange (.powers x) S
     (Q.toLocalized' S (.powers x) (Algebra.linearMap R S))
+  have : Module.Flat R S := IsLocalization.flat S (.powers x)
   have := ((hfree.baseChange S).of_equiv hbase.equiv).isStablyFree
   have := Module.free_of_isStablyFree_of_invertible S
     (Q.localized' S (.powers x) (Algebra.linearMap R S))
@@ -101,7 +103,7 @@ private theorem uniqueFactorizationMonoid_of_spanFinrank_eq (n : ℕ) :
     · let := hfield.toField
       infer_instance
     obtain ⟨x, hxm, hx2⟩ :=
-      IsConcreteLE.exists_of_lt ((maximalIdeal_sq_lt_maximalIdeal R).mpr hfield)
+      exists_mem_notMem_of_lt ((maximalIdeal_sq_lt_maximalIdeal R).mpr hfield)
     have hx0 : x ≠ 0 := by
       rintro rfl
       exact hx2 (zero_mem _)

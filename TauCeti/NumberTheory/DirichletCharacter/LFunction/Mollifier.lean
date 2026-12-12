@@ -16,6 +16,7 @@ import TauCeti.Analysis.MellinTransform.StripBounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
 import TauCeti.NumberTheory.DirichletCharacter.ArithmeticFunction
+import TauCeti.NumberTheory.DirichletCharacter.Even
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Completed.Bounds
 import TauCeti.NumberTheory.LSeries.GaussianTheta.Mellin
 import Mathlib.NumberTheory.LSeries.Nonvanishing
@@ -183,11 +184,9 @@ theorem norm_completedLFunction_div_two_mul_gaussianMollifier_sub (j : Fin 2) :
   obtain ⟨C, hC₀, hC⟩ := norm_LFunction_mul_gaussianMollifier_sub j.val
   refine ⟨C, hC₀, fun {N} _ {χ} hj {r} hr {s} hs ↦ ?_⟩
   have hΓ : χ.gammaFactor s = Gammaℝ (s + j.val) := by
-    fin_cases j
-    · have he : χ.Even := by simpa [Even] using hj
-      simp [he.gammaFactor_def]
-    · have ho : χ.Odd := by simpa [Odd] using hj
-      simp [ho.gammaFactor_def]
+    rcases val_eq_zero_and_even_or_val_eq_one_and_odd hj with ⟨h0, he⟩ | ⟨h1, ho⟩
+    · simp [h0, he.gammaFactor_def]
+    · simp [h1, ho.gammaFactor_def]
   rw [χ.completedLFunction_eq_gammaFactor_mul_LFunction (by linarith), hΓ]
   simpa only [div_eq_mul_inv, mul_right_comm] using hC χ hr hs
 

@@ -84,7 +84,7 @@ private theorem exists_w1p_one_truncation [IsFiniteMeasure (mu.restrict (Omega :
   set wl : W1p mu Omega 1 := W1p.posPartAboveOfMemLp ENNReal.one_ne_top l v (hmem l)
   refine ⟨wk - wl, ?_, ?_⟩
   · have hsub : ⇑(W1p.value (wk - wl)) =ᵐ[nu] ⇑(W1p.value wk) - ⇑(W1p.value wl) := by
-      simpa only [← W1p.valueL_apply, map_sub] using Lp.coeFn_sub _ _
+      simpa only [map_sub] using Lp.coeFn_sub _ _
     filter_upwards [hsub, hv,
       W1p.value_posPartAboveOfMemLp_ae ENNReal.one_ne_top k v (hmem k),
       W1p.value_posPartAboveOfMemLp_ae ENNReal.one_ne_top l v (hmem l)] with x h1 h2 h3 h4

@@ -70,7 +70,8 @@ a comparison of pulled-back metric forms from a spanning family to all vectors.
   isometry from the line of `f⁻¹ 𝔞` with weights `λ_v - log |f|_v` to the line of `𝔞` with weights
   `λ_v`.
 * `TauCeti.HermitianBundle K`: a finitely generated projective `𝓞 K`-module with a hermitian
-  metric, with its `TauCeti.HermitianBundle.rank`.
+  metric, with its `TauCeti.HermitianBundle.rank`, and its rescaling
+  `TauCeti.HermitianBundle.rescale`.
 
 ## References
 
@@ -526,7 +527,7 @@ theorem form_toLinearMap_baseChange (e : IsometryEquiv h h') (σ : K →+* ℂ)
     | add v₁ v₂ h₁ h₂ => simp only [map_add, h₁, h₂]
     | tmul d y =>
       rw [LinearMap.baseChange_tmul, LinearMap.baseChange_tmul, h'.form_tmul_tmul,
-        h.form_tmul_tmul, LinearEquiv.coe_coe, e.form_tmul]
+        h.form_tmul_tmul, LinearEquiv.coe_toLinearMap, e.form_tmul]
 
 theorem norm_toLinearMap_baseChange (e : IsometryEquiv h h') (σ : K →+* ℂ)
     (u : Codomain σ ⊗[𝓞 K] E) :
@@ -854,6 +855,21 @@ theorem rank_def (Ē : HermitianBundle K) : Ē.rank = Module.finrank (𝓞 K) Ē
 theorem rank_eq_finrank_tensorProduct (Ē : HermitianBundle K) :
     Ē.rank = Module.finrank K (K ⊗[𝓞 K] Ē) :=
   (TensorProduct.isBaseChange (𝓞 K) Ē K).finrank_eq.symm
+
+/-- The **rescaled bundle** `Ē(c)`: the same module with every norm multiplied by `e^{-c}`
+(`TauCeti.HermitianMetric.rescale`). -/
+@[expose] def rescale (Ē : HermitianBundle.{u, v} K) (c : ℝ) : HermitianBundle.{u, v} K where
+  carrier := Ē
+  metric := Ē.metric.rescale c
+
+theorem rescale_metric (Ē : HermitianBundle.{u, v} K) (c : ℝ) :
+    (Ē.rescale c).metric = Ē.metric.rescale c :=
+  (rfl)
+
+/-- Rescaling the metric does not change the rank. -/
+@[simp]
+theorem rank_rescale (Ē : HermitianBundle.{u, v} K) (c : ℝ) : (Ē.rescale c).rank = Ē.rank :=
+  (rfl)
 
 variable (K)
 

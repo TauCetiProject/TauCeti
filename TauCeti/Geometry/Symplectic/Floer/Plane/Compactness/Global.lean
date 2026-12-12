@@ -294,23 +294,14 @@ private theorem exists_pos_window_data (hω : ω.IsNondegenerate) (p : PSSPlane)
     nlinarith [Real.pi_pos]
   have hJend : Jend = fun t ↦ J (realChart positive.cylindricalEndLift (T, t)) :=
     funext fun t ↦ funext fun x ↦ (hJe T t x (le_max_left _ _)).symm
-  have hJends (α : M) : ContDiffOn ℝ 2 (almostComplexInChartAt I α Jend)
-      (univ ×ˢ (extChartAt I α).target) := by
-    rw [hJend, funext (almostComplexInChartAt_comp (I := I) (α := α) (J := J)
-      fun t ↦ realChart positive.cylindricalEndLift (T, t))]
-    refine (hJ α).comp (s := univ ×ˢ (extChartAt I α).target)
-      (f := fun q : ℝ × E ↦ (realChart positive.cylindricalEndLift (T, q.1), q.2)) ?_
-      fun q hq ↦ ⟨mem_univ _, hq.2⟩
-    exact (((contDiff_realChart positive.contDiff_cylindricalEndLift).comp
-      (contDiff_const.prodMk contDiff_fst)).prodMk contDiff_snd).contDiffOn
   -- One tameness constant serves the disc `D`, and with it the end; the pushforwards of the
   -- Hamiltonian vector fields of the components are bounded over `D`.
   obtain ⟨c, hc, L, hJc, hL⟩ :=
     hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le_pssPlanePerturbation p hH hHs hD
       (fun α ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
       (fun z _ x ↦ hJt z x) he
-  refine ⟨c, hc, L, hJc, hL, hJends, fun t x ↦ by rw [hJend]; exact hJt _ x, fun t x v ↦ by
-      rw [hJend]; exact hJc _ (hmem t) x v, ?_⟩
+  refine ⟨c, hc, L, hJc, hL, fun α ↦ contDiffOn_almostComplexInChartAt_end (hJ α) hJe,
+    fun t x ↦ by rw [hJend]; exact hJt _ x, fun t x v ↦ by rw [hJend]; exact hJc _ (hmem t) x v, ?_⟩
   exact hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le
     (contMDiff_uncurry_const_mul_comp_const_mul p.endSign hHs) (p.periodic_endSign_mul hH) he
 
@@ -479,8 +470,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pssPl
   have hX (w : ℂ) := hω.continuous_hamiltonianVectorField_pssPlanePerturbation (p := p) hH hHs₁ w
   filter_upwards [hconc z hz _ (ball_mem_nhds z hε)] with n hn
   have h0 (y : ℝ × ℝ) := floerEnergyDensity_nonneg hω (hJt y _) (hfl (φ n) y)
-  have hint := (ω.integrableOn_and_setIntegral_floerEnergyDensity_le isOpen_univ
-    ((measurableSet_ball (x := z) (ε := ε)).inter MeasurableSet.univ) (subset_univ _)
+  have hint := (ω.integrableOn_and_setIntegral_floerEnergyDensity_le (Ω := ball z ε ∩ univ)
+    isOpen_univ (subset_univ _)
     ((hu (φ n)).of_le (by norm_num)).contMDiffOn (hX 1).continuousOn (hX Complex.I).continuousOn
     (fun y _ ↦ h0 y) (hEb 0).1
     ((setLIntegral_univ _).trans_le (hEb _).2)).1

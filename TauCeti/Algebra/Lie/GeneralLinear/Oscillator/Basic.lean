@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, jcguu95
 -/
 module
 
@@ -22,6 +22,10 @@ operators on `MvPolynomial ι K` are
 
 * `R i = X i ·` and `L i = ∂ / ∂ X i` when `i` is even,
 * `R i = -∂ / ∂ X i` and `L i = X i ·` when `i` is odd.
+
+The operators `L i`, their commutation relations and renaming formulas are defined over any
+commutative semiring. The signed operators `R i` and the Lie representation require a commutative
+ring.
 
 They satisfy the canonical commutation relations: the `R i` commute with each other, the `L i`
 commute with each other, and `L i R j - R j L i = δ i j` (`TauCeti.oscLower_mul_oscRaise`). These
@@ -84,17 +88,79 @@ open MvPolynomial Finset
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
+section Semiring
+
+variable (K : Type*) [CommSemiring K] {ι : Type*} (p : ι → Prop) [DecidablePred p]
+
+/-- The oscillator operator `L i` on `MvPolynomial ι K`: `∂ / ∂ X i` if `i` is even (`p i`), and
+multiplication by `X i` if `i` is odd. -/
+noncomputable def oscLower (i : ι) : Module.End K (MvPolynomial ι K) :=
+  if p i then (pderiv i).toLinearMap else LinearMap.mulLeft K (X i)
+
+variable {K p}
+
+@[simp]
+theorem oscLower_apply_of_pos {i : ι} (h : p i) (P : MvPolynomial ι K) :
+    oscLower K p i P = pderiv i P := by
+  simp [oscLower, h]
+
+@[simp]
+theorem oscLower_apply_of_neg {i : ι} (h : ¬p i) (P : MvPolynomial ι K) :
+    oscLower K p i P = X i * P := by
+  simp [oscLower, h]
+
+variable (K) in
+/-- The unsigned pieces of the oscillator operators: multiplication by a variable and its
+partial derivative. -/
+private noncomputable def oscPieces (i : ι) : Set (Module.End K (MvPolynomial ι K)) :=
+  {LinearMap.mulLeft K (X i), (pderiv i).toLinearMap}
+
+private theorem oscLower_mem_oscPieces (i : ι) : oscLower K p i ∈ oscPieces K i := by
+  unfold oscLower oscPieces
+  split_ifs <;> simp
+
+private theorem mulLeft_mem_oscPieces (i : ι) :
+    LinearMap.mulLeft K (X i) ∈ oscPieces K i := by
+  simp [oscPieces]
+
+private theorem pderiv_mem_oscPieces (i : ι) :
+    (pderiv i).toLinearMap ∈ oscPieces K i := by
+  simp [oscPieces]
+
+/-- The unsigned oscillator pieces at distinct variables commute. -/
+private theorem commute_of_mem_oscPieces {i j : ι} (hij : i ≠ j)
+    {S T : Module.End K (MvPolynomial ι K)} (hS : S ∈ oscPieces K i) (hT : T ∈ oscPieces K j) :
+    Commute S T := by
+  simp only [oscPieces, Set.mem_insert_iff, Set.mem_singleton_iff] at hS hT
+  refine LinearMap.ext fun P ↦ ?_
+  simp only [mul_apply_eq_comp]
+  rcases hS with rfl | rfl <;> rcases hT with rfl | rfl <;>
+    simp [mul_left_comm, pderiv_comm i j, pderiv_X_mul_of_ne hij, pderiv_X_mul_of_ne hij.symm]
+
+/-- The operators `L i` and `L j` commute over a commutative semiring. -/
+theorem commute_oscLower (i j : ι) : Commute (oscLower K p i) (oscLower K p j) := by
+  rcases eq_or_ne i j with rfl | hij
+  · exact Commute.refl _
+  exact commute_of_mem_oscPieces hij (oscLower_mem_oscPieces i) (oscLower_mem_oscPieces j)
+
+/-- Renaming intertwines `L i` when parity agrees at `i`. Only the derivative case requires
+that the fiber of `e i` consist of `i`; other fibers may identify variables. -/
+theorem rename_oscLower {κ : Type*} {e : ι → κ} {q : κ → Prop}
+    [DecidablePred q] (i : ι) (h : q (e i) ↔ p i)
+    (he : p i → ∀ j, e j = e i → j = i) (P : MvPolynomial ι K) :
+    rename e (oscLower K p i P) = oscLower K q (e i) (rename e P) := by
+  by_cases hi : p i
+  · simpa [hi, h.2 hi] using (pderiv_rename_of_fiber (he hi) P).symm
+  · simp [hi, h.not.2 hi]
+
+end Semiring
+
 variable (K : Type*) [CommRing K] {ι : Type*} (p : ι → Prop) [DecidablePred p]
 
 /-- The oscillator operator `R i` on `MvPolynomial ι K`: multiplication by `X i` if `i` is even
 (`p i`), and `-∂ / ∂ X i` if `i` is odd. -/
 noncomputable def oscRaise (i : ι) : Module.End K (MvPolynomial ι K) :=
   if p i then LinearMap.mulLeft K (X i) else -(pderiv i).toLinearMap
-
-/-- The oscillator operator `L i` on `MvPolynomial ι K`: `∂ / ∂ X i` if `i` is even (`p i`), and
-multiplication by `X i` if `i` is odd. -/
-noncomputable def oscLower (i : ι) : Module.End K (MvPolynomial ι K) :=
-  if p i then (pderiv i).toLinearMap else LinearMap.mulLeft K (X i)
 
 variable {K p}
 
@@ -108,52 +174,32 @@ theorem oscRaise_apply_of_neg {i : ι} (h : ¬p i) (P : MvPolynomial ι K) :
     oscRaise K p i P = -pderiv i P := by
   simp [oscRaise, h]
 
-@[simp]
-theorem oscLower_apply_of_pos {i : ι} (h : p i) (P : MvPolynomial ι K) :
-    oscLower K p i P = pderiv i P := by
-  simp [oscLower, h]
+private theorem oscRaise_mem_or_neg_mem (i : ι) :
+    oscRaise K p i ∈ oscPieces K i ∨ -oscRaise K p i ∈ oscPieces K i := by
+  by_cases hi : p i
+  · exact Or.inl (by simpa only [oscRaise, ite_eq_left hi] using mulLeft_mem_oscPieces i)
+  · exact Or.inr (by simpa only [oscRaise, ite_eq_right hi, neg_neg]
+      using pderiv_mem_oscPieces i)
 
-@[simp]
-theorem oscLower_apply_of_neg {i : ι} (h : ¬p i) (P : MvPolynomial ι K) :
-    oscLower K p i P = X i * P := by
-  simp [oscLower, h]
+/-- Unsigned oscillator pieces and their negatives commute at distinct variables. -/
+private theorem commute_of_mem_or_neg_mem_oscPieces {i j : ι} (hij : i ≠ j)
+    {S T : Module.End K (MvPolynomial ι K)}
+    (hS : S ∈ oscPieces K i ∨ -S ∈ oscPieces K i)
+    (hT : T ∈ oscPieces K j ∨ -T ∈ oscPieces K j) : Commute S T := by
+  rcases hS with hS | hS <;> rcases hT with hT | hT
+  · exact commute_of_mem_oscPieces hij hS hT
+  · simpa only [neg_neg] using (commute_of_mem_oscPieces hij hS hT).neg_right
+  · simpa only [neg_neg] using (commute_of_mem_oscPieces hij hS hT).neg_left
+  · simpa only [neg_neg] using (commute_of_mem_oscPieces hij hS hT).neg_left.neg_right
 
 /-! ### The canonical commutation relations -/
 
-variable (K) in
-/-- The operators that make up `R i` and `L i`: multiplication by `X i` and `±∂ / ∂ X i`. -/
-private noncomputable def oscPieces (i : ι) : Set (Module.End K (MvPolynomial ι K)) :=
-  {LinearMap.mulLeft K (X i), (pderiv i).toLinearMap, -(pderiv i).toLinearMap}
-
-private theorem oscRaise_mem_oscPieces (i : ι) : oscRaise K p i ∈ oscPieces K i := by
-  unfold oscRaise oscPieces
-  split_ifs <;> simp
-
-private theorem oscLower_mem_oscPieces (i : ι) : oscLower K p i ∈ oscPieces K i := by
-  unfold oscLower oscPieces
-  split_ifs <;> simp
-
-/-- The pieces of the oscillator operators at two distinct variables commute. -/
-private theorem commute_of_mem_oscPieces {i j : ι} (hij : i ≠ j)
-    {S T : Module.End K (MvPolynomial ι K)} (hS : S ∈ oscPieces K i) (hT : T ∈ oscPieces K j) :
-    Commute S T := by
-  simp only [oscPieces, Set.mem_insert_iff, Set.mem_singleton_iff] at hS hT
-  refine LinearMap.ext fun P ↦ ?_
-  simp only [mul_apply_eq_comp]
-  rcases hS with rfl | rfl | rfl <;> rcases hT with rfl | rfl | rfl <;>
-    simp [mul_left_comm, pderiv_comm i j, pderiv_X_mul_of_ne hij, pderiv_X_mul_of_ne hij.symm]
-
-/-- The operators `R i` and `R j` commute. -/
+/-- Raising oscillator operators at all indices commute. -/
 theorem commute_oscRaise (i j : ι) : Commute (oscRaise K p i) (oscRaise K p j) := by
   rcases eq_or_ne i j with rfl | hij
   · exact Commute.refl _
-  exact commute_of_mem_oscPieces hij (oscRaise_mem_oscPieces i) (oscRaise_mem_oscPieces j)
-
-/-- The operators `L i` and `L j` commute. -/
-theorem commute_oscLower (i j : ι) : Commute (oscLower K p i) (oscLower K p j) := by
-  rcases eq_or_ne i j with rfl | hij
-  · exact Commute.refl _
-  exact commute_of_mem_oscPieces hij (oscLower_mem_oscPieces i) (oscLower_mem_oscPieces j)
+  exact commute_of_mem_or_neg_mem_oscPieces hij
+    (oscRaise_mem_or_neg_mem i) (oscRaise_mem_or_neg_mem j)
 
 /-- **The canonical commutation relation** `L i R j = R j L i + δ i j`. For `i = j` this is
 Leibniz's rule `∂ (X P) = X ∂ P + P`, whatever the parity of `i`. -/
@@ -164,7 +210,8 @@ theorem oscLower_mul_oscRaise [DecidableEq ι] (i j : ι) :
     by_cases hi : p i <;>
       simp [hi, Derivation.leibniz, add_comm]
   simp only [hij, ite_false, add_zero]
-  exact (commute_of_mem_oscPieces hij (oscLower_mem_oscPieces i) (oscRaise_mem_oscPieces j)).eq
+  exact (commute_of_mem_or_neg_mem_oscPieces hij
+    (Or.inl (oscLower_mem_oscPieces i)) (oscRaise_mem_or_neg_mem j)).eq
 
 /-- The commutator of two products `R i L j` and `R k L m` follows the rule of the matrix units:
 it is `δ j k R i L m - δ i m R k L j`. -/
@@ -197,16 +244,7 @@ theorem rename_oscRaise {κ : Type*} {e : ι → κ} (he : Function.Injective e)
     rename e (oscRaise K p i P) = oscRaise K q (e i) (rename e P) := by
   by_cases hi : p i
   · simp [hi, (h i).2 hi]
-  · simp [hi, (h i).not.2 hi, pderiv_rename he]
-
-/-- Renaming the variables along an injection `e` intertwines the operators `L i` with the
-operators `L (e i)` for a parity `q` with `q (e i) ↔ p i`. -/
-theorem rename_oscLower {κ : Type*} {e : ι → κ} (he : Function.Injective e) {q : κ → Prop}
-    [DecidablePred q] (h : ∀ i, q (e i) ↔ p i) (i : ι) (P : MvPolynomial ι K) :
-    rename e (oscLower K p i P) = oscLower K q (e i) (rename e P) := by
-  by_cases hi : p i
-  · simp [hi, (h i).2 hi, pderiv_rename he]
-  · simp [hi, (h i).not.2 hi]
+  · simp [hi, (h i).not.2 hi, pderiv_rename_of_fiber (fun _j hj ↦ he hj)]
 
 /-! ### Weights and degrees -/
 

@@ -117,6 +117,8 @@ one and so does not apply to an ungraded differential algebra.
 * `TauCeti.TypeDStructure.boxTensorMap_comp_boxTensorDifferential`: `f ⊠ 1` is a chain map when
   `f` is.
 * `TauCeti.TypeDStructure.boxDifferential_smul`: `A ⊠ N` is a differential left module.
+* `TauCeti.TypeDStructure.coeff_mul_coeff_eq_zero_of_map_coeff_eq_zero`: when the differential
+  vanishes on the coefficients, the coefficient matrix squares to zero.
 * `TauCeti.TypeDStructure.morphismDifferential_morphismDifferential`,
   `TauCeti.TypeDStructure.morphismDifferential_mul`: the morphisms form a differential category.
 * `TauCeti.TypeDStructure.map_fromBlocks_add_fromBlocks_mul_fromBlocks`: the curvature of the
@@ -327,6 +329,13 @@ variable (N) in
 theorem map_coeff_eq_coeff_mul_coeff [CharP R 2] :
     N.coeff.map d = N.coeff * N.coeff :=
   (add_eq_zero_iff_eq_of_charTwo R).mp N.map_coeff_add_coeff_mul_coeff
+
+variable (N) in
+/-- When the differential vanishes on the coefficients, as over the matched summands with at most
+one strand, the structure equation reads `δ * δ = 0`. -/
+theorem coeff_mul_coeff_eq_zero_of_map_coeff_eq_zero (h : N.coeff.map d = 0) :
+    N.coeff * N.coeff = 0 := by
+  simpa [h] using N.map_coeff_add_coeff_mul_coeff
 
 /-- **The morphism differential squares to zero.** -/
 @[simp]
@@ -591,7 +600,7 @@ theorem reindex_coeff (x y : X') : (N.reindex e).coeff x y = N.coeff (e.symm x) 
   (rfl)
 
 /-- The coefficient matrix of the relabelled structure is the relabelled coefficient matrix. -/
-private theorem coeff_reindex : (N.reindex e).coeff = Matrix.reindex e e N.coeff :=
+theorem coeff_reindex : (N.reindex e).coeff = Matrix.reindex e e N.coeff :=
   (rfl)
 
 /-- The identity morphism of the relabelled structure is the relabelled identity morphism. -/

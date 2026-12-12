@@ -25,7 +25,7 @@ public section
 namespace TauCeti.Multiquadratic
 
 open _root_.IntermediateField
-open _root_.NumberField (rootDiscr rootDiscr_def)
+open _root_.NumberField (rootDiscr)
 
 /-- A field containing a square root of a squarefree integer `d` has root discriminant at least
 the square root of the absolute value of `fundamentalDiscriminant d`. -/
@@ -43,7 +43,8 @@ theorem sqrt_abs_fundamentalDiscriminant_le_rootDiscr_of_sq_eq
       rw [hz, IsScalarTower.algebraMap_apply ℤ ℚ E, algebraMap_int_eq, Int.coe_castRingHom]) hnsq
   have hd := discr_adjoin_singleton_eq_fundamentalDiscriminant hsf hz hnsq
   have heq : rootDiscr (adjoin ℚ ({z} : Set E)) = √|(fundamentalDiscriminant d : ℝ)| := by
-    rw [rootDiscr_def, Int.cast_abs, hd, hdeg, Real.sqrt_eq_rpow, Nat.cast_ofNat, one_div]
+    rw [TauCeti.NumberField.rootDiscr_eq_sqrt_natAbs_discr _ hdeg, Nat.cast_natAbs, Int.cast_abs,
+      hd]
   rw [← heq]
   exact TauCeti.NumberField.rootDiscr_le_of_extension (adjoin ℚ ({z} : Set E)) E
 

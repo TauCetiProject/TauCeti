@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GraphAutomorphism
+public import TauCeti.Data.ZMod.MonoidHomEquiv
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -22,12 +23,17 @@ standard type-A pinning sign-free.
   `SL_{r+1}`.
 * `Matrix.SpecialLinearGroup.toGL_typeAGraphAutomorphism`: compatibility with the ambient
   automorphism of `GL_{r+1}`.
+* `Matrix.SpecialLinearGroup.coe_typeAGraphAutomorphism`: the matrix `Q (adj g)ᵀ Qᵀ` of the
+  graph automorphism.
 * `Matrix.SpecialLinearGroup.typeAGraphAutomorphism_transvection_of_ne`: its action on every
   root subgroup.
 * `Matrix.SpecialLinearGroup.typeAGraphAutomorphism_typeAGraphAutomorphism` and
   `Matrix.SpecialLinearGroup.typeAGraphAutomorphism_mul_self`: the involution equations.
 * `Matrix.SpecialLinearGroup.typeAGraphAutomorphism_comp_map_comp_self`: twisting an entrywise
   ring endomorphism by the graph automorphism and squaring gives the entrywise square.
+* `Matrix.SpecialLinearGroup.typeAGraphAction`: the action of `C₂ = Multiplicative (ZMod 2)` on
+  `SL_{r+1}` whose generator acts by the graph automorphism, for semidirect products
+  `SL_{r+1} ⋊ C₂`.
 
 ## References
 
@@ -118,6 +124,19 @@ theorem toGL_typeAGraphAutomorphism
       TauCeti.typeAGraphAutomorphism r A (Matrix.SpecialLinearGroup.toGL g) :=
   toGL_typeAGraphAutomorphismToSL r A g
 
+variable {A} in
+/-- The matrix of the special-linear graph automorphism is `Q (adj g)ᵀ Qᵀ`, where
+`Q = TauCeti.typeAGraphConjugator r A` is the signed reversal matrix: in `SL` the inverse is the
+adjugate, and `Q⁻¹ = Qᵀ`. -/
+theorem coe_typeAGraphAutomorphism (g : Matrix.SpecialLinearGroup (Fin (r + 1)) A) :
+    (typeAGraphAutomorphism r A g : Matrix (Fin (r + 1)) (Fin (r + 1)) A) =
+      (TauCeti.typeAGraphConjugator r A : Matrix (Fin (r + 1)) (Fin (r + 1)) A) *
+        (g : Matrix _ _ A).adjugateᵀ *
+        (TauCeti.typeAGraphConjugator r A : Matrix (Fin (r + 1)) (Fin (r + 1)) A)ᵀ := by
+  rw [← coe_GL_coe_matrix, toGL_typeAGraphAutomorphism,
+    ← TauCeti.typeAGraphConjugator_inv_eq_transpose]
+  simp [TauCeti.typeAGraphAutomorphism_apply, Matrix.inv_def]
+
 /-- The special-linear graph automorphism sends the transvection at `ε_i - ε_j` to the
 transvection at `ε_{rev j} - ε_{rev i}`, with the sign from the signed conjugator. -/
 @[simp]
@@ -167,6 +186,21 @@ theorem typeAGraphAutomorphism_mul_self :
   apply DFunLike.ext _ _
   intro g
   exact typeAGraphAutomorphism_typeAGraphAutomorphism r A g
+
+/-- **The action of `C₂` on `SL_{r+1}` through the graph automorphism**: the generator
+`ofAdd 1` of `C₂ = Multiplicative (ZMod 2)` acts by
+`Matrix.SpecialLinearGroup.typeAGraphAutomorphism`. It is the action defining the semidirect
+product `SL_{r+1} ⋊ C₂`. -/
+noncomputable def typeAGraphAction :
+    Multiplicative (ZMod 2) →* MulAut (Matrix.SpecialLinearGroup (Fin (r + 1)) A) :=
+  (TauCeti.zmodMonoidHomEquiv 2 _).symm
+    ⟨typeAGraphAutomorphism r A, by rw [sq, typeAGraphAutomorphism_mul_self]⟩
+
+/-- The generator of `C₂` acts on `SL_{r+1}` by the graph automorphism. -/
+@[simp]
+theorem typeAGraphAction_ofAdd_one :
+    typeAGraphAction r A (.ofAdd 1) = typeAGraphAutomorphism r A :=
+  TauCeti.zmodMonoidHomEquiv_symm_apply_ofAdd_one _
 
 variable {A} in
 /-- The signed type-A graph automorphism commutes with entrywise ring maps. -/

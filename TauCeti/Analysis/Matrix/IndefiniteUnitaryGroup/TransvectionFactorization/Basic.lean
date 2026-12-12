@@ -113,7 +113,7 @@ private theorem det_toSquareBlockProp_gram_unitaryTransvection {d : n → ℝ} {
     (hv : star v ⬝ᵥ diagonal (fun i ↦ (d i : ℂ)) *ᵥ v = 0) (P : n → Prop) [DecidablePred P] :
     ((((diagonal fun i ↦ (d i : ℂ)).unitaryTransvection (starRingEnd ℂ) v (-t))ᴴ *
         (diagonal fun i ↦ (d i : ℂ)) *
-        (diagonal fun i ↦ (d i : ℂ)).unitaryTransvection (starRingEnd ℂ) v (-t)).toSquareBlockProp
+        (diagonal fun i ↦ (d i : ℂ)).unitaryTransvection (starRingEnd ℂ) v (-t)).toBlock P
           P).det =
       (∏ i : {i // P i}, (d i : ℂ)) *
         ((1 - 2 * t.re * ∑ l ∈ Finset.univ.filter P, d l * ‖v l‖ ^ 2 : ℝ) : ℂ) := by
@@ -166,7 +166,8 @@ private theorem exists_hermitian_blockLDU_gram [LinearOrder α] {d : n → ℝ} 
     (J.unitaryTransvection (starRingEnd ℂ) v (-t))ᴴ * J *
       J.unitaryTransvection (starRingEnd ℂ) v (-t)
   -- Every closed initial-segment principal minor of `G` is nonzero, so `G` admits a Hermitian LDU.
-  have hminors : ∀ k : n, IsUnit (G.toSquareBlockProp fun j ↦ o j ≤ o k).det := fun k ↦ by
+  have hminors : ∀ k : n,
+      IsUnit (G.toBlock (fun j ↦ o j ≤ o k) (fun j ↦ o j ≤ o k)).det := fun k ↦ by
     rw [det_toSquareBlockProp_gram_unitaryTransvection hv]
     exact isUnit_iff_ne_zero.mpr (mul_ne_zero
       (Finset.prod_ne_zero_iff.mpr fun i _ ↦ Complex.ofReal_ne_zero.mpr (hd i))

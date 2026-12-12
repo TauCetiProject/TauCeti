@@ -179,7 +179,7 @@ theorem exists_eq_comp_of_finitePresentation [Algebra.FinitePresentation A S]
     (φ : S →ₐ[A] DirectLimit B f) : ∃ i, ∃ ψ : S →ₐ[A] B i, φ = (of B f i).comp ψ := by
   classical
   obtain ⟨n, π, hπ, s, hs⟩ := Algebra.FinitePresentation.out (R := A) (A := S)
-  rw [AlgHom.toRingHom_eq_coe, RingHom.ker_coe_toRingHom] at hs
+  rw [AlgHom.toRingHom_eq_coe] at hs
   -- Lift the images of the generators to a common stage `i`.
   choose j x hx using fun k : Fin n ↦ DirectLimit.exists_eq_mk _ (φ (π (MvPolynomial.X k)))
   obtain ⟨i, hji⟩ := Finite.exists_le j
@@ -196,13 +196,15 @@ theorem exists_eq_comp_of_finitePresentation [Algebra.FinitePresentation A S]
   obtain ⟨l₀, hl₀⟩ := Finite.exists_le m
   obtain ⟨l, hil, hl₀l⟩ := exists_ge_ge i l₀
   have hml (r : s) : m r ≤ l := (hl₀ r).trans hl₀l
-  have hker : RingHom.ker π ≤ RingHom.ker ((f i l hil).comp ψ₀) := by
+  have hker : RingHom.ker (π : MvPolynomial (Fin n) A →+* S) ≤
+      RingHom.ker ((f i l hil).comp ψ₀ : MvPolynomial (Fin n) A →+* B l) := by
     rw [← hs, Ideal.span_le]
     intro r hr
     simp [← DirectedSystem.map_map' f (him ⟨r, hr⟩) (hml ⟨r, hr⟩), hm]
   -- The map `MvPolynomial (Fin n) A → B l` descends to `S ≃ MvPolynomial (Fin n) A ⧸ ker π`.
   let e := Ideal.quotientKerAlgEquivOfSurjective hπ
-  have he : e.symm.toAlgHom.comp π = Ideal.Quotient.mkₐ A (RingHom.ker π) :=
+  have he : e.symm.toAlgHom.comp π =
+      Ideal.Quotient.mkₐ A (RingHom.ker (π : MvPolynomial (Fin n) A →+* S)) :=
     AlgHom.ext fun _ ↦ Ideal.quotientKerAlgEquivOfSurjective_symm_apply hπ _
   refine ⟨l, (Ideal.Quotient.liftₐ _ _ fun a ha ↦ RingHom.mem_ker.mp (hker ha)).comp
     e.symm.toAlgHom, (AlgHom.cancel_right hπ).mp ?_⟩
@@ -313,17 +315,17 @@ theorem RingHom.exists_of_comp_eq_of_finitePresentation_of_comp_algebraMap
     have ha : g (algebraMap (G i) S a) = of G (f · · ·) i a :=
       (RingHom.comp_apply ..).symm.trans (DFunLike.congr_fun hg a)
     -- Compute the two scalar maps in the tail colimit using its initial stage.
-    simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
       ha, he ⟨i, le_rfl⟩]
     rw [← (DirectLimit.Algebra.of _ T ⟨i, le_rfl⟩).commutes, halg]
     exact congrArg _ (DirectedSystem.map_self' f a).symm
-  let g₀ : S →ₐ[G i] _ := ⟨e.toRingHom.comp g, hg₀⟩
+  let g₀ : S →ₐ[G i] _ := { toRingHom := e.toRingHom.comp g, commutes' := hg₀ }
   obtain ⟨j, g', h⟩ := TauCeti.DirectLimit.Algebra.exists_eq_comp_of_finitePresentation g₀
   refine ⟨j, j.property, g'.toRingHom, RingHom.ext fun x ↦ e.injective ?_, ?_⟩
   · have hx := DFunLike.congr_fun h x
     have h₀ : g₀ x = e (g x) := by
       simp only [g₀, AlgHom.coe_mk, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-        RingEquiv.coe_toRingHom]
+        RingHom.coe_coe]
     rw [h₀, AlgHom.comp_apply] at hx
     rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, he]
     exact hx.symm
@@ -354,9 +356,11 @@ theorem AlgHom.exists_section_of_finitePresentation :
   obtain ⟨j, hij, g, hg, hgbase⟩ := ψ.toRingHom
     |>.exists_of_comp_eq_of_finitePresentation_of_comp_algebraMap hψ
   let : Algebra (G i) (G j) := (f i j hij).toAlgebra
-  let ψ' : S →ₐ[G i] G j := ⟨g, fun x ↦ by
-    rw [RingHom.algebraMap_toAlgebra]
-    exact (RingHom.comp_apply ..).symm.trans (DFunLike.congr_fun hgbase x)⟩
+  let ψ' : S →ₐ[G i] G j :=
+    { toRingHom := g
+      commutes' x := by
+        rw [RingHom.algebraMap_toAlgebra]
+        exact (RingHom.comp_apply ..).symm.trans (DFunLike.congr_fun hgbase x) }
   refine ⟨j, hij, AlgHom.liftEquiv (G i) (G j) S (G j) ψ', fun a x ↦ ?_⟩
   have hσ : AlgHom.liftEquiv (G i) R∞ S R∞ ψ = σ := Equiv.apply_symm_apply _ _
   have hx : of G (f · · ·) j (ψ' x) = ψ x :=

@@ -47,8 +47,11 @@ and nothing here assumes finite dimension.
 
 * `TauCeti.CotangentBundle.liouvilleForm`: the Liouville one-form on `T*M`.
 * `TauCeti.CotangentBundle.inChartAt_liouvilleForm`: its chart formula `Σ pᵢ dqᵢ`.
+* `TauCeti.CotangentBundle.liouvilleForm_apply_eq_zero_of_mem_ker`: it vanishes on vertical
+  vectors.
 * `TauCeti.CotangentBundle.mpullback_liouvilleForm`: its pullback by the section of a one-form.
 * `TauCeti.CotangentBundle.symplecticForm`: the canonical symplectic form `ω = -dλ`.
+* `TauCeti.CotangentBundle.mextDeriv_neg_liouvilleForm`: `-λ` is a primitive of `ω`.
 * `TauCeti.CotangentBundle.inChartAt_symplecticForm_apply`: its chart formula.
 * `TauCeti.CotangentBundle.isSymplectic_symplecticForm`: `ω` is symplectic.
 * `TauCeti.CotangentBundle.isLagrangian_ker_mfderiv_proj`: the fibres of `T*M → M` are
@@ -165,6 +168,16 @@ theorem liouvilleForm_apply (z : CotangentBundle I M)
         (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)) z (v 0)) :=
   (rfl)
 
+/-- **The Liouville form vanishes on vertical vectors.** At a covector `z`, `λ_z(v) = z(dπ v)`
+is zero when `v` is tangent to the fibre. -/
+theorem liouvilleForm_apply_eq_zero_of_mem_ker {z : CotangentBundle I M}
+    {v : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z}
+    (hv : v ∈ (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
+      (TotalSpace.proj : CotangentBundle I M → M) z).ker) :
+    (liouvilleForm I M).val z ![v] = 0 := by
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hv
+  rw [liouvilleForm_apply, Matrix.cons_val_zero, hv, map_zero]
+
 /-- **Chart formula for the Liouville form.** In every preferred chart of the cotangent bundle,
 with coordinates `(q, p)`, the Liouville form is the linear Liouville form
 `λ_(q,p)(δq, δp) = p(δq)`, that is `Σ pᵢ dqᵢ`. -/
@@ -273,7 +286,7 @@ theorem mpullback_liouvilleForm_apply_of_eq_smul {φ ψ : P → CotangentBundle 
       c y • (SmoothForm.mpullback ψ hψ (liouvilleForm I M)).val y := by
   obtain rfl : φ = fun y ↦ TotalSpace.mk' (E →L[ℝ] ℝ) (ψ y).proj (c y • (ψ y).snd) := funext hφψ
   ext v
-  rw [ContinuousAlternatingMap.smul_apply, SmoothForm.mpullback_apply,
+  rw [_root_.smul_apply, SmoothForm.mpullback_apply,
     SmoothForm.mpullback_apply, liouvilleForm_apply, liouvilleForm_apply]
   -- Both maps cover the same map `y ↦ (ψ y).proj`, so `dπ` sends their differentials to the same
   -- tangent vector of `M`.
@@ -308,6 +321,11 @@ theorem symplecticForm_eq_neg_mextDeriv :
     (symplecticForm I M).val = -mextDeriv (liouvilleForm I M).val := by
   rw [symplecticForm, NegMemClass.coe_neg, mextDerivₗ_apply]
 
+/-- `-λ` is a primitive of the canonical symplectic form `ω = -dλ`. -/
+theorem mextDeriv_neg_liouvilleForm :
+    mextDeriv (-liouvilleForm I M).val = (symplecticForm I M).val := by
+  rw [NegMemClass.coe_neg, mextDeriv_neg, symplecticForm_eq_neg_mextDeriv]
+
 /-- **Chart formula for the canonical symplectic form.** In every preferred chart of the cotangent
 bundle, the canonical symplectic form is the linear form
 `TauCeti.strongDualCotangentSymplecticForm`, `ω((δq, δp), (δq', δp')) = δp'(δq) - δp(δq')`. -/
@@ -322,7 +340,7 @@ theorem inChartAt_symplecticForm_apply (z₀ : CotangentBundle I M) {w : E × (E
       extDerivWithin ((liouvilleRough I M).inChartAt z₀) (range (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))) w :=
     isSmoothForm_liouvilleRough.inChartAt_mextDeriv_eq z₀ hw
   rw [symplecticForm_eq_neg_mextDeriv, coe_liouvilleForm, RoughForm.inChartAt_neg, Pi.neg_apply,
-    ContinuousAlternatingMap.neg_apply, hd,
+    _root_.neg_apply, hd,
     (inChartAt_liouvilleRough_eventuallyEq z₀ hw).extDerivWithin_eq
       (inChartAt_liouvilleRough z₀ hw), extDerivWithin,
     fderivWithin_eq_fderiv huniq (differentiableAt_cotangentLiouvilleForm w),

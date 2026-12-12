@@ -28,7 +28,7 @@ where `|s| = #{i | s i = false}` is the number of `B`-smoothings selected by `s`
 number of negative crossings of `D`, and `k(s)` is the number of resolved circles of `s`.
 
 Without any planarity hypothesis, `E(D)` is invariant under crossing changes: flipping the
-smoothing bit at `i` via `TauCeti.PDCode.flipStateEquiv` preserves `k(s)` on `D.changeCrossing i`
+smoothing bit at `i` via `TauCeti.bitFlip` preserves `k(s)` on `D.changeCrossing i`
 while preserving the parity of `|s| + n₋`
 (`TauCeti.OrientedPDCode.enhancedStateEulerSum_changeCrossing`).
 
@@ -94,11 +94,11 @@ variable {n : ℕ}
 @[simp] theorem enhancedStateEulerSum_changeCrossing (D : OrientedPDCode n) (i : Fin n) :
     (D.changeCrossing i).enhancedStateEulerSum = D.enhancedStateEulerSum := by
   rw [enhancedStateEulerSum_def, enhancedStateEulerSum_def,
-    ← Equiv.sum_comp (PDCode.flipStateEquiv i)]
+    ← Equiv.sum_comp (bitFlip i)]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
-  have hmod := D.card_false_flipStateEquiv_add_negativeCrossingCount_changeCrossing_mod_two i s
+  have hmod := D.card_false_bitFlip_add_negativeCrossingCount_changeCrossing_mod_two i s
   rw [neg_one_pow_eq_pow_mod_two, hmod, ← neg_one_pow_eq_pow_mod_two, toPDCode_changeCrossing,
-    D.toPDCode.stateLoopCount_changeCrossing_flipStateEquiv i s]
+    D.toPDCode.stateLoopCount_changeCrossing_bitFlip i s]
 
 /-! ### Planar parity, reorientation invariance, and the normalized recurrence -/
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.FiniteBilinearModule.Quadratic.Basic
+public import TauCeti.LinearAlgebra.FiniteBilinearModule.Quadratic.Quotient
 public import TauCeti.LinearAlgebra.Quotient.Prod
 
 /-!
@@ -366,7 +366,7 @@ noncomputable def orthogonalQuotientProdIsometry {H : AddSubgroup A} {K : AddSub
   map_app' q := by
     induction q using orthogonalQuotient_induction_on with
     | mk x =>
-      simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_coe, AddEquiv.coe_toIntLinearEquiv]
+      simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, AddEquiv.coe_toIntLinearEquiv]
       rw [orthogonalQuotientProdAddEquiv_orthogonalQuotientMk,
         prod_quadratic, A.orthogonalQuotient_quadratic_mk H hH,
         B.orthogonalQuotient_quadratic_mk K hK,

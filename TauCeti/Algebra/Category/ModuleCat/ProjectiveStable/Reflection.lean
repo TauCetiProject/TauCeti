@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Indecomposable
 public import TauCeti.CategoryTheory.Exact.Stable.Basic
 public import TauCeti.CategoryTheory.Functor.Indecomposable
 import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+import TauCeti.CategoryTheory.Retract.Basic
 
 /-!
 # Reflecting indecomposability from the projective stable category
@@ -50,8 +51,7 @@ theorem indecomposable_iff_isZero_projective_retract (M : ModuleCat.{v} A)
     have h0 : IsZero (F.obj P) :=
       (ExactStructure.isZero_projectiveStableFunctor_obj_iff _ P).mpr
         ((ExactStructure.abelian_isProjective_iff P).mpr hP)
-    have hr : (r.r ≫ r.i) ≫ (r.r ≫ r.i) = r.r ≫ r.i := by simp
-    rcases idempotent_eq_zero_or_id_of_indecomposable h hr with he | he
+    rcases idempotent_eq_zero_or_id_of_indecomposable h r.r_comp_i_idempotent with he | he
     · apply (IsZero.iff_id_eq_zero P).mpr
       have := congrArg (fun e : M ⟶ M ↦ r.i ≫ e ≫ r.r) he
       simpa using this

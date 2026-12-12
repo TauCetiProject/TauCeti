@@ -42,7 +42,7 @@ omit [CompleteSpace K] in
 private theorem polynomial_span_le (π : O) :
     Ideal.span {algebraMap O P π} ≤
       (Ideal.span {algebraMap O W π}).comap (intWashnitzerAlgebra.ofMvPolynomial σ K) := by
-  simp only [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, AlgHom.commutes]
+  simp only [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, RingHom.coe_coe, AlgHom.commutes]
   exact Ideal.mem_span_singleton_self _
 
 omit [CompleteSpace K] in
@@ -59,8 +59,9 @@ private theorem polynomial_quotient_bijective {π : O} (hπ : π ≠ 0) (n : ℕ
         AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using hp
     have hk : p ∈ RingHom.ker ((Ideal.Quotient.mkₐ O
         (Ideal.span {algebraMap O W (π ^ n)})).comp
-        (intWashnitzerAlgebra.ofMvPolynomial σ K)) := by
-      simpa only [RingHom.mem_ker, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
+        (intWashnitzerAlgebra.ofMvPolynomial σ K) :
+          P →+* W ⧸ Ideal.span {algebraMap O W (π ^ n)}) := by
+      simpa only [RingHom.mem_ker, RingHom.coe_coe, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
         Ideal.Quotient.eq_zero_iff_mem] using hm
     rw [intWashnitzerAlgebra.ker_mkₐ_comp_ofMvPolynomial] at hk
     simpa only [Ideal.span_singleton_pow, MvPolynomial.algebraMap_eq, map_pow] using hk
@@ -269,28 +270,31 @@ theorem mem_polynomial_iff {π : O} (hπ : π ≠ 0) (hπ1 : ‖(π : K)‖ < 1)
 /-- The weak completion of the polynomial algebra over the valuation unit ball is the integral
 Monsky–Washnitzer algebra. No discreteness of the valuation is required. -/
 noncomputable def polynomialEquiv {π : O} (hπ : π ≠ 0) (hπ1 : ‖(π : K)‖ < 1) :
-    weakCompletion π P ≃ₐ[O] W where
-  toFun z := ⟨((polynomialAdicCompletionEquiv hπ hπ1 z : T₀) : T),
-    integral_of_mem (σ := σ) hπ hπ1 z z.property⟩
-  invFun f := ⟨(polynomialAdicCompletionEquiv hπ hπ1).symm
-    (intWashnitzerAlgebra.toTate σ K f), mem_of_integral hπ hπ1 _ (by
-      simpa only [RingEquiv.apply_symm_apply, intWashnitzerAlgebra.coe_toTate] using f.property)⟩
-  left_inv z := Subtype.ext <| (polynomialAdicCompletionEquiv hπ hπ1).injective <| by
-    apply Subtype.ext
-    apply Subtype.ext
-    simp only [RingEquiv.apply_symm_apply, intWashnitzerAlgebra.coe_toTate]
-  right_inv f := Subtype.ext <| by
-    simp only [RingEquiv.apply_symm_apply, intWashnitzerAlgebra.coe_toTate]
-  map_mul' z w := Subtype.ext <| by simp only [map_mul, MulMemClass.coe_mul]
-  map_add' z w := Subtype.ext <| by
-    simp only [map_add, AddMemClass.coe_add]
-  commutes' a := by
-    apply Subtype.ext
-    dsimp only
-    rw [← (of π P).commutes, coe_of]
-    exact (congrArg (fun x : T₀ ↦ ((x : T) : MvPowerSeries σ K))
-      (polynomialAdicCompletionEquiv_of hπ hπ1 (algebraMap O P a))).trans (by
-        rw [intWashnitzerAlgebra.coe_toTate, AlgHom.commutes])
+    weakCompletion π P ≃ₐ[O] W :=
+  .ofCommutes
+    { toFun z := ⟨((polynomialAdicCompletionEquiv hπ hπ1 z : T₀) : T),
+        integral_of_mem (σ := σ) hπ hπ1 z z.property⟩
+      invFun f := ⟨(polynomialAdicCompletionEquiv hπ hπ1).symm
+        (intWashnitzerAlgebra.toTate σ K f), mem_of_integral hπ hπ1 _ (by
+          simpa only [RingEquiv.apply_symm_apply, intWashnitzerAlgebra.coe_toTate] using
+              f.property)⟩
+      left_inv z := Subtype.ext <| (polynomialAdicCompletionEquiv hπ hπ1).injective <| by
+        apply Subtype.ext
+        apply Subtype.ext
+        simp only [RingEquiv.apply_symm_apply, intWashnitzerAlgebra.coe_toTate]
+      right_inv f := Subtype.ext <| by
+        simp only [RingEquiv.apply_symm_apply, intWashnitzerAlgebra.coe_toTate]
+      map_mul' z w := Subtype.ext <| by simp only [map_mul, MulMemClass.coe_mul]
+      map_add' z w := Subtype.ext <| by
+        simp only [map_add, AddMemClass.coe_add] }
+    fun a ↦ by
+      apply Subtype.ext
+      rw [← (of π P).commutes]
+      simp only [RingEquiv.coe_mk, Equiv.coe_fn_mk]
+      rw [coe_of]
+      exact (congrArg (fun x : T₀ ↦ ((x : T) : MvPowerSeries σ K))
+        (polynomialAdicCompletionEquiv_of hπ hπ1 (algebraMap O P a))).trans (by
+          rw [intWashnitzerAlgebra.coe_toTate, AlgHom.commutes])
 
 /-- The polynomial weak-completion comparison is the restriction of the adic comparison
 on the underlying restricted power series. -/

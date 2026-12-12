@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Homology
-public import TauCeti.Topology.Homotopy.CompactApproximation
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Coherence
+public import TauCeti.Topology.Homotopy.HomotopyGroup.CompactApproximation
 
 /-!
-# Homotopy classes of maps into the free loop space from broken geodesics
+# Homotopy classes and homotopy groups of the free loop space from broken geodesics
 
 Let `M` be a Riemannian manifold whose distance is the Riemannian distance, and let `r` be a
 radius such that the tangent ball of radius `r` at every point is a normal domain. For cut-offs
@@ -39,15 +39,41 @@ broken geodesics are joined are joined in a later distance cut
 
 So the spheres of `𝓛M`, and the homotopies between them, are all seen up to free homotopy by the
 finite-dimensional approximations. This is the homotopical half of Abouzaid's comparison of the
-broken-geodesic approximation with the free loop space. The homotopies are free, so the
-statements concern free homotopy classes rather than homotopy groups at a chosen basepoint, and
-no topology is put on a colimit of the spaces `𝓛ⁿM`.
+broken-geodesic approximation with the free loop space.
 
-The same holds for a union `S` of path components of the free loop space, such as the contractible
-loops `𝓛₀M` or the loops in one free homotopy class, with the parts `(geoⁿ)⁻¹(S)` of the distance
-cuts in place of the `𝓛ⁿM`, and homotopies within `S` (in the namespace `TauCeti.Manifold`,
-`exists_restrictPreimage_cyclicDistanceCutBrokenGeodesic_comp_homotopic_of_compactSpace` and
-`exists_preimageFunctor_map_comp_homotopic`).
+The homotopy groups at a broken geodesic `geoⁿ(q)` are seen as well, which makes the map
+`colimₙ 𝓛ⁿM → 𝓛M` induced by the broken geodesics a weak homotopy equivalence, read on homotopy
+groups and without putting a topology on the colimit. With the final topology of the colimit in
+`TopCat`, the map is a weak homotopy equivalence in the topological sense
+(`TauCeti.Manifold.isWeakHomotopyEquivalence_desc_cyclicDistanceCutCocone`, in
+`TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Colimit`). Write `ι` for the maps of the
+sequence of distance cuts.
+
+* Every class of `π_N(𝓛M, geoⁿ(q))` is the image under `geoᵏ` of a class of `π_N(𝓛ᵏM, ι(q))`
+  for some `k ≥ n`
+  (`TauCeti.Manifold.exists_homotopyGroupMap_cyclicDistanceCutBrokenGeodesic_eq`).
+* Two classes of `π_N(𝓛ⁿM, q)` with the same image under `geoⁿ` have the same image in
+  `π_N(𝓛ᵏM, ι(q))` for some `k ≥ n`
+  (`TauCeti.Manifold.exists_homotopyGroupMap_cyclicDistanceCutFunctor_map_eq`).
+
+The base points need care in the first statement. A sphere in `𝓛M` is sampled into a late distance
+cut, and the straightening homotopy back to the sphere moves its base point along a path of loops.
+The vertex slide moves the base point of that distance cut back to `ι(q)`, and the two paths agree
+up to homotopy in `𝓛M` (`TauCeti.Manifold.isCoherentCompactApprox_cyclicDistanceCutCocone`), so
+transport along them identifies the classes
+(`CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.exists_homotopyGroupMap_ι_app_eq`). The
+second statement carries a homotopy in `𝓛M` into a late distance cut by sampling
+(`TauCeti.exists_homotopyGroupMap_map_eq_of_homotopyGroupMap_ι_app_eq`). Every free loop is joined
+to some `geoⁿ(q)`, so these base points meet every path component.
+
+All of this holds for a union `S` of path components of the free loop space, such as the
+contractible loops `𝓛₀M` or the loops in one free homotopy class, with the parts `(geoⁿ)⁻¹(S)` of
+the distance cuts in place of the `𝓛ⁿM`, and homotopies within `S` (in the namespace
+`TauCeti.Manifold`,
+`exists_restrictPreimage_cyclicDistanceCutBrokenGeodesic_comp_homotopic_of_compactSpace`,
+`exists_preimageFunctor_map_comp_homotopic`,
+`exists_homotopyGroupMap_restrictPreimage_cyclicDistanceCutCocone_ι_app_eq` and
+`exists_homotopyGroupMap_preimageFunctor_map_eq`).
 
 ## Main results
 
@@ -60,6 +86,13 @@ cuts in place of the `𝓛ⁿM`, and homotopies within `S` (in the namespace `Ta
 * `exists_restrictPreimage_cyclicDistanceCutBrokenGeodesic_comp_homotopic_of_compactSpace`,
   `TauCeti.Manifold.exists_preimageFunctor_map_comp_homotopic`: the same within a union of path
   components of the free loop space, the first also in the namespace `TauCeti.Manifold`.
+* `TauCeti.Manifold.exists_homotopyGroupMap_cyclicDistanceCutBrokenGeodesic_eq`: every class of
+  the homotopy groups of the free loop space at a broken geodesic comes from a distance cut.
+* `TauCeti.Manifold.exists_homotopyGroupMap_cyclicDistanceCutFunctor_map_eq`: classes of a distance
+  cut with the same broken geodesics agree in a later distance cut.
+* `TauCeti.Manifold.exists_homotopyGroupMap_restrictPreimage_cyclicDistanceCutCocone_ι_app_eq`,
+  `TauCeti.Manifold.exists_homotopyGroupMap_preimageFunctor_map_eq`: the same within a union of
+  path components of the free loop space.
 
 ## References
 
@@ -90,6 +123,7 @@ variable
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] {r : ℝ} (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r))
   {δ : (n : ℕ) → Fin (n + 1) → ℝ} {T : Type*} [TopologicalSpace T] [CompactSpace T]
+  {N : Type*} [Finite N]
 
 /-- **Maps of a compact space into the free loop space are broken geodesics up to homotopy.**
 Let the cut-offs `δ n i < r` grow from each stage to the next and start positive. Every map `φ` of
@@ -157,6 +191,46 @@ theorem exists_joined_cyclicDistanceCutFunctor_map (hpos : 0 < δ 0 0)
   rw [ContinuousMap.comp_const, ContinuousMap.comp_const, ContinuousMap.homotopic_const_iff] at hh
   exact ⟨k, hnk, hh⟩
 
+/-- **Every class of the homotopy groups of the free loop space at a broken geodesic comes from a
+distance cut.** Let the cut-offs `δ n i < r` grow from each stage to the next and start positive.
+For a tuple `q` of the distance cut `𝓛ⁿM`, every class `x` of `π_N(𝓛M, geoⁿ(q))` is the image under
+`geoᵏ` of a class of `π_N(𝓛ᵏM, ι(q))` for some `k ≥ n`, where `ι : 𝓛ⁿM → 𝓛ᵏM` is the map of the
+sequence of distance cuts, which repeats the first vertex. -/
+theorem exists_homotopyGroupMap_cyclicDistanceCutBrokenGeodesic_eq (hpos : 0 < δ 0 0)
+    (hlt : ∀ n i, δ n i < r) (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) {n : ℕ}
+    (q : cyclicDistanceCut (X := M) (δ n))
+    (x : HomotopyGroup N (MooreFreeLoopSpace M) (cyclicDistanceCutBrokenGeodesic hr (hlt n) q)) :
+    ∃ (k : ℕ) (hnk : n ≤ k) (y : HomotopyGroup N (cyclicDistanceCut (X := M) (δ k))
+        (((cyclicDistanceCutFunctor M hpos.le hδ).map (homOfLE hnk)).hom q)),
+      HomotopyGroup.map (cyclicDistanceCutBrokenGeodesic hr (hlt k))
+        (cyclicDistanceCutBrokenGeodesic_cyclicDistanceCutFunctor_map hr hlt hpos.le hδ _ q) y =
+          x := by
+  obtain ⟨k, f, y, hy⟩ := (isCoherentCompactApprox_cyclicDistanceCutCocone hr hpos hlt
+    hδ).exists_homotopyGroupMap_ι_app_eq q x
+  -- Morphisms of `ℕ` are inequalities: `f` is `homOfLE (leOfHom f)`.
+  exact ⟨k, leOfHom f, y, hy⟩
+
+/-- **Classes of a distance cut with the same broken geodesics agree in a later distance cut.** Let
+the cut-offs `δ n i < r` grow from each stage to the next and start positive. If two classes `a` and
+`b` of `π_N(𝓛ⁿM, q)` have the same image under `geoⁿ` in the homotopy groups of the free loop
+space, then for some `k ≥ n` they have the same image in `π_N(𝓛ᵏM, ι(q))`, where `ι : 𝓛ⁿM → 𝓛ᵏM`
+is the map of the sequence of distance cuts, which repeats the first vertex. -/
+theorem exists_homotopyGroupMap_cyclicDistanceCutFunctor_map_eq (hpos : 0 < δ 0 0)
+    (hlt : ∀ n i, δ n i < r) (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) {n : ℕ}
+    {q : cyclicDistanceCut (X := M) (δ n)}
+    {a b : HomotopyGroup N (cyclicDistanceCut (X := M) (δ n)) q}
+    (h : HomotopyGroup.map (cyclicDistanceCutBrokenGeodesic hr (hlt n)) rfl a =
+      HomotopyGroup.map (cyclicDistanceCutBrokenGeodesic hr (hlt n)) rfl b) :
+    ∃ (k : ℕ) (hnk : n ≤ k),
+      HomotopyGroup.map ((cyclicDistanceCutFunctor M hpos.le hδ).map (homOfLE hnk)).hom rfl a =
+        HomotopyGroup.map ((cyclicDistanceCutFunctor M hpos.le hδ).map (homOfLE hnk)).hom rfl
+          b := by
+  obtain ⟨k, f, hf⟩ := exists_homotopyGroupMap_map_eq_of_homotopyGroupMap_ι_app_eq
+    (isCoherentCompactApprox_cyclicDistanceCutCocone hr hpos hlt
+      hδ).exists_comp_ι_app_homotopic_map h
+  -- Morphisms of `ℕ` are inequalities: `f` is `homOfLE (leOfHom f)`.
+  exact ⟨k, leOfHom f, hf⟩
+
 section Component
 
 variable {S : Set (MooreFreeLoopSpace M)}
@@ -203,6 +277,55 @@ theorem exists_preimageFunctor_map_comp_homotopic (hS : ∀ γ ∈ S, pathCompon
   exact exists_map_homOfLE_comp_homotopic_map_homOfLE_comp (fun _ _ _ _ hL hKL ↦
     exists_comp_restrictPreimage_cyclicDistanceCutCocone_ι_app_homotopic_map hr hS hpos hlt hδ hL
       hKL) h
+
+/-- **Every class of the homotopy groups of a union of components of the free loop space at a
+broken geodesic comes from a part of a distance cut.** Let `S` be a union of path components of the
+free loop space and let the cut-offs `δ n i < r` grow from each stage to the next and start
+positive. For a tuple `q` of the part `(geoⁿ)⁻¹(S)` of the distance cut `𝓛ⁿM`, every class of
+`π_N(S, geoⁿ(q))` is the image under `geoᵏ` of a class of `π_N((geoᵏ)⁻¹(S), ι(q))` for some
+`k ≥ n`. -/
+theorem exists_homotopyGroupMap_restrictPreimage_cyclicDistanceCutCocone_ι_app_eq
+    (hS : ∀ γ ∈ S, pathComponent γ ⊆ S) (hpos : 0 < δ 0 0) (hlt : ∀ n i, δ n i < r)
+    (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) {n : ℕ}
+    (q : ((cyclicDistanceCutCocone hr hlt hpos.le hδ).preimageFunctor S).obj n)
+    (x : HomotopyGroup N S
+      ((((cyclicDistanceCutCocone hr hlt hpos.le hδ).restrictPreimage S).ι.app n) q)) :
+    ∃ (k : ℕ) (hnk : n ≤ k) (y : HomotopyGroup N
+        (((cyclicDistanceCutCocone hr hlt hpos.le hδ).preimageFunctor S).obj k)
+        ((((cyclicDistanceCutCocone hr hlt hpos.le hδ).preimageFunctor S).map (homOfLE hnk)) q)),
+      HomotopyGroup.map (((cyclicDistanceCutCocone hr hlt hpos.le hδ).restrictPreimage S).ι.app
+        k).hom (ConcreteCategory.congr_hom
+          (((cyclicDistanceCutCocone hr hlt hpos.le hδ).restrictPreimage S).w (homOfLE hnk)) q)
+        y = x := by
+  obtain ⟨k, f, y, hy⟩ := ((isCoherentCompactApprox_cyclicDistanceCutCocone hr hpos hlt
+    hδ).restrictPreimage hS).exists_homotopyGroupMap_ι_app_eq q x
+  -- Morphisms of `ℕ` are inequalities: `f` is `homOfLE (leOfHom f)`.
+  exact ⟨k, leOfHom f, y, hy⟩
+
+/-- **Classes of a part of a distance cut with the same broken geodesics agree in a later part.**
+Let `S` be a union of path components of the free loop space and let the cut-offs `δ n i < r` grow
+from each stage to the next and start positive. If two classes of `π_N((geoⁿ)⁻¹(S), q)` have the
+same image under `geoⁿ` in the homotopy groups of `S`, then for some `k ≥ n` they have the same
+image in `π_N((geoᵏ)⁻¹(S), ι(q))`. -/
+theorem exists_homotopyGroupMap_preimageFunctor_map_eq (hS : ∀ γ ∈ S, pathComponent γ ⊆ S)
+    (hpos : 0 < δ 0 0) (hlt : ∀ n i, δ n i < r) (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) {n : ℕ}
+    {q : ((cyclicDistanceCutCocone hr hlt hpos.le hδ).preimageFunctor S).obj n}
+    {a b : HomotopyGroup N (((cyclicDistanceCutCocone hr hlt hpos.le hδ).preimageFunctor S).obj n)
+      q}
+    (h : HomotopyGroup.map (((cyclicDistanceCutCocone hr hlt hpos.le hδ).restrictPreimage S).ι.app
+        n).hom rfl a =
+      HomotopyGroup.map (((cyclicDistanceCutCocone hr hlt hpos.le hδ).restrictPreimage S).ι.app
+        n).hom rfl b) :
+    ∃ (k : ℕ) (hnk : n ≤ k),
+      HomotopyGroup.map (((cyclicDistanceCutCocone hr hlt hpos.le hδ).preimageFunctor S).map
+          (homOfLE hnk)).hom rfl a =
+        HomotopyGroup.map (((cyclicDistanceCutCocone hr hlt hpos.le hδ).preimageFunctor S).map
+          (homOfLE hnk)).hom rfl b := by
+  obtain ⟨k, f, hf⟩ := exists_homotopyGroupMap_map_eq_of_homotopyGroupMap_ι_app_eq
+    ((isCoherentCompactApprox_cyclicDistanceCutCocone hr hpos hlt hδ).restrictPreimage
+      hS).exists_comp_ι_app_homotopic_map h
+  -- Morphisms of `ℕ` are inequalities: `f` is `homOfLE (leOfHom f)`.
+  exact ⟨k, leOfHom f, hf⟩
 
 end Component
 

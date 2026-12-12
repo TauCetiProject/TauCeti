@@ -95,7 +95,7 @@ noncomputable def baseChangeIndIso [LocallyCompactSpace Γ] [TopologicalSpace (B
       | add y z hy hz => rw [map_add, map_add, hy, hz]
       | tmul b f =>
         refine Subtype.ext (ContinuousMap.ext fun x ↦ ?_)
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toRepresentation,
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toRepresentation,
           baseChange_apply, LinearMap.baseChange_tmul, baseChangeIndLinearEquiv_tmul_apply,
           ind_apply_apply])
 

@@ -8,9 +8,11 @@ module
 public import Mathlib.Algebra.Group.Basic
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Nat.ModEq
+public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.Order.Directed
 import Mathlib.Algebra.Group.Nat.Defs
 import Mathlib.Algebra.Ring.Nat
+import Mathlib.Tactic.Group
 import TauCeti.Data.Nat.Carry
 import TauCeti.Data.Nat.Periodic.Basic
 
@@ -34,6 +36,8 @@ import TauCeti.Data.Nat.Periodic.Basic
   times the first factor gives consecutive monomial exponents.
 * `TauCeti.eq_mul_zpow_sub_iff_mul_zpow_eq`: in a group, `a = b * h ^ (n - m)` if and only if
   `a * h ^ m = b * h ^ n`.
+* `TauCeti.zpow_sub_mul_zpow_sub_mul_zpow`: shifting an ordered integer-power product by an
+  integer power of the right factor pulls the inverse power of the left factor outside.
 * `TauCeti.pow_mul_mul_pow_mul_eq`: the carry of `Nat.add_eq_mod_add_carry`, read in the
   powers of an `n`-th root of `a`.
 * `TauCeti.pow_two_pow_of_odd` and `TauCeti.nsmul_two_nsmul_of_odd`: for odd `n`, raising to the
@@ -41,6 +45,8 @@ import TauCeti.Data.Nat.Periodic.Basic
 * `TauCeti.directed_dvd_pow`: the powers of an element form a directed family for divisibility.
 * `Function.Surjective.surjective_pow`: a surjective multiplicative map preserves surjectivity of
   the `n`-th power map.
+* `IsUnit.isPeriodicPt_pow_iff`: a unit `x` is periodic of period `k` under `y ↦ y ^ q` (`0 < q`)
+  if and only if `x ^ (q ^ k - 1) = 1`.
 -/
 
 public section
@@ -172,6 +178,12 @@ theorem eq_one_of_pow_pow_eq_one {p k : ℕ} {m : M}
     rw [← pow_mul, ← pow_succ]
     exact hk
 
+/-- Shifting an ordered integer-power product `a ^ (N - i) * b ^ (N - i)` by `b ^ i`
+pulls `a ^ (-i)` to the left of `a ^ N * b ^ N`. -/
+theorem zpow_sub_mul_zpow_sub_mul_zpow {G : Type*} [Group G] (a b : G) (N i : ℤ) :
+    (a ^ (N - i) * b ^ (N - i)) * b ^ i = a ^ (-i) * (a ^ N * b ^ N) := by
+  group
+
 end TauCeti
 
 /-- A surjective multiplicative map preserves surjectivity of the `n`-th power map. For instance,
@@ -184,3 +196,15 @@ theorem Function.Surjective.surjective_pow {F M N : Type*} [Monoid M] [Monoid N]
   obtain ⟨x, rfl⟩ := hf y
   obtain ⟨z, rfl⟩ := h x
   exact ⟨f z, (map_pow f z n).symm⟩
+
+/-- A unit `x` in a monoid is periodic of period `k` under `y ↦ y ^ q` (`0 < q`) if and only if
+`x ^ (q ^ k - 1) = 1`. -/
+theorem IsUnit.isPeriodicPt_pow_iff {M : Type*} [Monoid M] {x : M} (hx : IsUnit x)
+    {q : ℕ} (hq : 0 < q) (k : ℕ) :
+    Function.IsPeriodicPt (· ^ q) k x ↔ x ^ (q ^ k - 1) = 1 := by
+  simp only [Function.IsPeriodicPt, Function.IsFixedPt, pow_iterate]
+  conv_lhs =>
+    rw [← Nat.sub_add_cancel (Nat.one_le_pow k q hq), pow_succ]
+    rhs
+    rw [← one_mul x]
+  exact hx.mul_left_inj

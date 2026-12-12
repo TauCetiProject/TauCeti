@@ -84,6 +84,12 @@ lemma isCompact_setOf_norm_le {ρ : ℝ} (hρ : ρ < 1) : IsCompact {z : 𝔻 | 
 lemma isOpen_setOf_norm_lt (ρ : ℝ) : IsOpen {z : 𝔻 | ‖(z : ℂ)‖ < ρ} :=
   isOpen_lt continuous_coe.norm continuous_const
 
+/-- Multiplying a unit-disc point by `w` with `‖w‖ < R` lands in the ball of radius `R`
+about `0`. -/
+theorem mul_coe_mem_ball {w : ℂ} {R : ℝ} (hw : ‖w‖ < R) (z : 𝔻) : w * z ∈ ball (0 : ℂ) R := by
+  rw [mem_ball_zero_iff, norm_mul]
+  exact (mul_le_of_le_one_right (norm_nonneg w) z.norm_lt_one.le).trans_lt hw
+
 /-- A compact subset of `𝔻` lies in the open disc of some radius `0 ≤ ρ₀ < 1` about `0`. The
 statement also provides a radius `ρ` strictly between `ρ₀` and `1`, at which to cut off. -/
 theorem exists_forall_norm_lt_of_isCompact {K : Set 𝔻} (hK : IsCompact K) :

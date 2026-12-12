@@ -102,7 +102,7 @@ theorem eZero_iff_finite : eZero x y ↔ {n | x n ≠ y n}.Finite := by
 
 /-- A coordinate flip changes a point only at one coordinate. -/
 theorem eZero_flipAt (n : ℕ) (x : ℕ → Bool) : eZero (flipAt n x) x :=
-  eZero_iff.2 <| (eventually_gt_atTop n).mono fun _ hm => flipAt_apply_of_ne hm.ne' x
+  eZero_iff.2 <| (eventually_gt_atTop n).mono fun _ hm => by simp [hm.ne']
 
 /-! ### Borelness and the classes of `E₀` -/
 

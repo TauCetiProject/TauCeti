@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.IntersectionForm
+public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.IntersectionForm
 public import TauCeti.Geometry.Symplectic.JHolomorphic.CanonicalCycle
 public import TauCeti.Geometry.Symplectic.JHolomorphic.PointConfigurationCount
-public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve
+public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Basic
 
 /-!
 # Exceptional spheres and good classes of an almost complex structure
@@ -22,7 +22,7 @@ when `A · [S] ≥ -1` for every such sphere; for `A` Poincaré dual to a class 
 is `⟨e, [S]⟩ ≥ -1`. Both notions refer to the same `J` as the count.
 
 This file defines them on the embedded pseudoholomorphic images of
-`TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve`, for an intersection form
+`TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Basic`, for an intersection form
 `B : TauCeti.IntersectionForm X`, a `ℤ`-bilinear form on `H₂(X; ℤ)` for the `ℤ`-module structure
 `AddCommGroup.toIntModule`, as in the abstract counts and cycles over an additive group which
 this file specializes.
@@ -39,6 +39,9 @@ this file specializes.
 * `TauCeti.IsGoodClass J B A`, the predicate `good_J(A)`: `A · [S] ≥ -1` for every
   `S ∈ exceptionalImages J B`. By the adjunction formula the canonical class is good
   (`TauCeti.isGoodClass_canonical`).
+* If the intersection form is even, no class has square `-1`, so there are no exceptional images
+  (`TauCeti.exceptionalImages_eq_empty_of_even`) and every class is good
+  (`TauCeti.isGoodClass_of_even`).
 
 Three consequences follow from the intersection algebra of the configuration counts and of
 canonical cycles.
@@ -63,8 +66,13 @@ canonical cycles.
   (`TauCeti.isGoodCycle_of_mem_pointConfigurations_of_isGoodClass`), so the structure theorem
   for `TauCeti.IsGoodCycle` applies to them.
 
-As in the abstract counts, the intersection form, the canonical class, adjunction, regularity and
-positivity of intersections are inputs here; the geometric theorems supplying them are separate.
+On a closed oriented four-manifold `X` the intersection form can be taken to be the actual one,
+`TauCeti.HomologicalOrientation.intersectionForm`. A class Poincaré dual to `e ∈ H²(X; ℤ)` is then
+good exactly when `⟨e, [S]⟩ ≥ -1` for every exceptional image `S`
+(`TauCeti.isGoodClass_secondPoincareDualEquiv_iff`), which is Taubes's condition on the label `e`.
+
+As in the abstract counts, the canonical class, adjunction, regularity and positivity of
+intersections are inputs here; the geometric theorems supplying them are separate.
 
 ## Main definitions
 
@@ -163,6 +171,21 @@ theorem isGoodClass_canonical
       B (embeddedCurveClass J S) (embeddedCurveClass J S) + B κ (embeddedCurveClass J S) = -2) :
     IsGoodClass J B κ := fun S hS ↦
   (apply_canonical_eq_neg_one_of_mem_exceptionalImages hS (hadj S hS)).ge
+
+/-- **An even intersection form has no exceptional images.** If every class has even square in
+`B`, no class has square `-1`, so `J` has no embedded spheres of square `-1`. -/
+theorem exceptionalImages_eq_empty_of_even (hB : ∀ x, Even (B x x)) :
+    exceptionalImages J B = ∅ :=
+  eq_empty_of_forall_notMem fun S hS ↦ by
+    obtain ⟨r, hr⟩ := hB (embeddedCurveClass J S)
+    rw [apply_self_eq_neg_one_of_mem_exceptionalImages hS] at hr
+    omega
+
+/-- **Every class is good for an even intersection form**, since there are no exceptional images
+(`TauCeti.exceptionalImages_eq_empty_of_even`). -/
+theorem isGoodClass_of_even (hB : ∀ x, Even (B x x)) (A : secondHomology X) :
+    IsGoodClass J B A := fun S hS ↦ by
+  simp [exceptionalImages_eq_empty_of_even hB] at hS
 
 /-! ### Exceptional images of curves -/
 
@@ -325,5 +348,34 @@ theorem IsCanonicalCycle.isGoodClass_sum (hB : B.IsSymm)
     omega
 
 end CanonicalCycle
+
+/-! ### Good labels on a closed oriented four-manifold -/
+
+section PoincareDual
+
+open CategoryTheory MonoidalCategory
+
+-- The cohomology of `ModuleCat ℤ` carries two `ℤ`-linear structures, that of a category of modules
+-- and that of a preadditive category; Poincaré duality uses the first.
+attribute [local instance 1100] ModuleCat.instLinear
+
+variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {I : ModelWithCorners ℝ E E} {X : Type} [TopologicalSpace X] [T2Space X] [CompactSpace X]
+  [ChartedSpace E X] [IsManifold I ∞ X] {J : SmoothAlmostComplexStructure I X} {n : ℕ}
+  (o : HomologicalOrientation X E n) (hn : Module.finrank ℝ E = n) (h : 2 + 2 = n)
+
+/-- **Good labels.** On a closed oriented four-manifold `X` with its intersection form, the class
+`PD_X(e)` Poincaré dual to `e ∈ H²(X; ℤ)` is good for `J` exactly when `⟨e, [S]⟩ ≥ -1` for every
+embedded `J`-holomorphic sphere `S` of square `-1`. -/
+theorem isGoodClass_secondPoincareDualEquiv_iff
+    (e : (TopCat.of X).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 2) :
+    IsGoodClass J (o.intersectionForm hn h) (o.secondPoincareDualEquiv hn h e) ↔
+      ∀ S ∈ exceptionalImages J (o.intersectionForm hn h),
+        (-1 : ℤ) ≤ ((TopCat.of X).singularKronecker ℤ 2 e).hom
+          ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom (embeddedCurveClass J S)) :=
+  isGoodClass_iff.trans <| forall₂_congr fun S _ ↦ by
+    rw [o.intersectionForm_secondPoincareDualEquiv_left]
+
+end PoincareDual
 
 end TauCeti

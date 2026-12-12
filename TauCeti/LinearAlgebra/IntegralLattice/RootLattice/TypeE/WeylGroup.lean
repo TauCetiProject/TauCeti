@@ -75,27 +75,10 @@ open _root_.Matrix DynkinType
 
 /-! ## The weight lattice of the pinned datum -/
 
-/-- Integer simple-root coordinates, as an identification of `ℤ⁸` with the E₈ lattice. -/
-private noncomputable def typeE₈CoordinateEquiv : (Fin 8 → ℤ) ≃ₗ[ℤ] typeE₈RootLattice :=
-  ofGramMatrixBasisFunEquiv (CartanMatrix.E 8) (CartanMatrix.E_isSymm 8) ≪≫ₗ
-    LinearEquiv.ofEq _ _ (by rw [typeE₈RootLattice_carrier, ofGramMatrix_carrier])
-
-private theorem coe_typeE₈CoordinateEquiv_apply (v : Fin 8 → ℤ) :
-    (typeE₈CoordinateEquiv v : Fin 8 → ℚ) = fun j ↦ (v j : ℚ) := by
-  simp [typeE₈CoordinateEquiv]
-
 /-- The coordinates of an enumerated lattice root are those of the corresponding coroot. -/
 private theorem typeE₈CoordinateEquiv_e8Coroot (i : Fin 240) :
     typeE₈CoordinateEquiv (e8Coroot i) = typeE₈RootVector i :=
   Subtype.ext (funext fun j ↦ by rw [coe_typeE₈CoordinateEquiv_apply, typeE₈RootVector_apply])
-
-/-- The integral form of the E₈ lattice in simple-root coordinates is the Cartan form. -/
-private theorem integralForm_typeE₈CoordinateEquiv (u w : Fin 8 → ℤ) :
-    typeE₈RootLattice.integralForm (typeE₈CoordinateEquiv u) (typeE₈CoordinateEquiv w) =
-      (u ᵥ* CartanMatrix.E 8) ⬝ᵥ w := by
-  apply Int.cast_injective (α := ℚ)
-  rw [integralForm_cast, coe_typeE₈CoordinateEquiv_apply, coe_typeE₈CoordinateEquiv_apply]
-  exact form_typeE₈RootLattice_intCast u w
 
 /-- Multiplication of row vectors by the E₈ Cartan matrix, a linear equivalence because the
 Cartan matrix has determinant `1`. -/

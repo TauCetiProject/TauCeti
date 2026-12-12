@@ -280,7 +280,7 @@ private theorem localConnectionForm_apply_sub (a : RoughForm IB B EG 1)
         mpullback (F := EG) (IB.prod IG) IG (relCoord σ) (leftMaurerCartanForm IG G).val x ![v] =
       Lie.adjointContinuousLinearMap (I := IG) (relCoord σ x)⁻¹
         (mpullback (F := EG) (IB.prod IG) IB (proj G P) a x ![v]) := by
-  rw [localConnectionForm, Pi.add_apply, ContinuousAlternatingMap.add_apply, add_sub_cancel_right,
+  rw [localConnectionForm, Pi.add_apply, _root_.add_apply, add_sub_cancel_right,
     RoughForm.wedgeWith_apply_zero_left, RoughForm.ofFunction_apply,
     ContinuousLinearMap.id_apply]
   -- `Fin.cast` along `0 + 1 = 1` reindexes the single tangent vector.
@@ -446,8 +446,8 @@ private theorem mpullback_gluedForm (hU : ∀ i, IsOpen (U i))
     (hρ : ρ.IsSubordinate U) {j : ι} {b : B} (hb : b ∈ U j) (v : TangentSpace IB b) :
     mpullback (F := EG) IB (IB.prod IG) (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, σ j y⟩)
       (gluedForm IG ρ σ a) b ![v] = a j b ![v] := by
-  rw [mpullback_apply_one, gluedForm, proj_homeomorph, ContinuousAlternatingMap.sum_apply]
-  simp only [ContinuousAlternatingMap.smul_apply]
+  rw [mpullback_apply_one, gluedForm, proj_homeomorph, _root_.sum_apply]
+  simp only [_root_.smul_apply]
   refine ρ.sum_finsupport_smul_eq_of_forall_eq (mem_univ _) fun i hi ↦ ?_
   have hi' : b ∈ U i := hρ.mem_of_mem_finsupport hi
   exact localConnectionForm_apply_mfderiv_of_sub_eq (hU i) (hσ i) (hU j) (hσ j) hi' hb

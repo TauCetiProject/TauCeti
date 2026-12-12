@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Distribution.AnalyticStage
-public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Bilinear
+public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Bilinear.Discrete
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Matrix.Basic
 
 /-!
@@ -185,7 +185,7 @@ noncomputable def comul :
 model space with the iterated analytic stage via `ZeroAtInftyContinuousMap.curryEquiv`. -/
 noncomputable def comulCurried :
     AnalyticStage p h E →L[S] AnalyticStage p h (AnalyticStage p h E) :=
-  (curryEquiv (I := ZMod (p ^ h) × ℕ) (J := ZMod (p ^ h) × ℕ) S E)
+  (curryEquiv (X := ZMod (p ^ h) × ℕ) (Y := ZMod (p ^ h) × ℕ) S E)
     |>.toLinearIsometry.toContinuousLinearMap.comp (comul S)
 
 /-- Currying `comul` gives `comulCurried`. -/
@@ -338,8 +338,8 @@ private theorem eval_eval_comulCurried_single (d : ZMod (p ^ h)) (k : ℕ) (e : 
   obtain ⟨⟨a, u⟩, rfl⟩ := (PadicInt.discHomeomorph p h).surjective x
   obtain ⟨⟨b, v⟩, rfl⟩ := (PadicInt.discHomeomorph p h).surjective y
   -- Truncate both the outer and inner series to `range (k + 1)` and match the trinomial sum.
-  rw [eval_comulCurried_single_eq_sum, map_sum, ContinuousMap.coe_sum, Finset.sum_apply]
-  simp_rw [map_smul, ContinuousMap.smul_apply, eval_comulCurried_single_apply_eq_sum,
+  rw [eval_comulCurried_single_eq_sum, map_sum, FunLike.coe_sum, Finset.sum_apply]
+  simp_rw [map_smul, _root_.smul_apply, eval_comulCurried_single_apply_eq_sum,
     Finset.smul_sum, comul, Matrix.toZeroAtInftySMulCLM_single_apply]
   rw [PadicInt.discHomeomorph_add, PadicInt.discHomeomorph_apply, eval_natCast_val_add_mul,
     tsum_eq_single k (fun n hn ↦ by simp [single_apply, hn])]

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Bott.Thom.Pair
 public import TauCeti.Topology.VectorBundle.Thom.FiberwiseEquiv
 import TauCeti.Geometry.Manifold.Morse.Bott.NegativeDisc
+import TauCeti.Topology.VectorBundle.Thom.Orientation.Cover.Automorphism
 
 /-!
 # A Morse–Bott normal form composed with a fibrewise linear map, across a level
@@ -44,6 +45,20 @@ homology across the level is the effect of its negative block on the homology of
 `ν⁻`, which the Thom isomorphism computes. In particular no compactness of the band is needed and
 `χ` need not be an isomorphism.
 
+Over every commutative ring `K`, `ℤ` included, and with no orientation of `ν⁻`, the twisted Thom
+isomorphism computes `A_*` from the signs of the determinants of the `A s`
+(`TauCeti.singularHomologyMap_thomPairMapOfFiberwise_eq_id_of_det_pos`,
+`TauCeti.singularHomologyMap_thomPairMapOfFiberwise_eq_neg_id_of_det_neg`). So `ψ_* = χ_*` when
+every `A s` preserves orientation
+(`exists_singularHomologyMap_eq_negativeDiscCharacteristicMap_of_det_pos`), `ψ_* = -χ_*` when
+every `A s` reverses it
+(`exists_singularHomologyMap_eq_neg_negativeDiscCharacteristicMap_of_det_neg`), and over a
+preconnected `S` one of the two holds
+(`exists_singularHomologyMap_eq_units_smul_negativeDiscCharacteristicMap`). Once the attaching
+map of a second normal form `Θ₁` is deformed to that of `Θ₀ ∘ L`, this says that `Θ₀` and `Θ₁`
+induce the same map on homology across the level, or opposite ones, over a connected critical
+submanifold.
+
 The proof composes two deformations. On the manifold, the positive component of `L v` is
 contracted and its negative component rescaled to the normal Hessian of `v`
 (`exists_homotopy_comp_negativeComponentRescale`), which deforms `ψ` to `χ` precomposed with the
@@ -60,6 +75,12 @@ In the namespace `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`:
   `ι_* ≫ A_* ≫ ι_*⁻¹ ≫ χ_*` on relative singular homology across the level.
 * `exists_singularCohomologyMap_eq_comp_negativeDiscCharacteristicMap`: `Θ ∘ L` induces
   `χ^* ≫ (ι^*)⁻¹ ≫ A^* ≫ ι^*` on relative singular cohomology across the level.
+* `exists_singularHomologyMap_eq_negativeDiscCharacteristicMap_of_det_pos`,
+  `exists_singularHomologyMap_eq_neg_negativeDiscCharacteristicMap_of_det_neg`: with coefficients
+  in a commutative ring, `Θ ∘ L` induces `χ_*` or `-χ_*` across the level when the negative block
+  of `L` preserves or reverses the orientations of the fibres of `ν⁻`.
+* `exists_singularHomologyMap_eq_units_smul_negativeDiscCharacteristicMap`: over a preconnected
+  critical submanifold, `Θ ∘ L` induces `±χ_*` across the level.
 
 ## References
 
@@ -459,6 +480,341 @@ theorem exists_singularHomologyMap_eq_comp_negativeDiscCharacteristicMap
         g.toRiemannianMetric (F' := Fin r → ℝ) (by simp) (fun s ↦ (hfs (i s)).of_le (by simp))
         hdim hε) hA hσ hc R k]
   simp only [Category.assoc]
+
+/-- The map that `Θ ∘ L` induces across the level is `z • χ_*` whenever the negative block `A`
+acts on the homology of the Thom pair of `ν⁻` by `z • 𝟙`, for an integer `z`, with coefficients in
+every commutative ring. -/
+private theorem exists_singularHomologyMap_eq_zsmul_negativeDiscCharacteristicMap
+    [T2Space S] [CompactSpace S]
+    (h : i.IsNondegenerateCriticalSubmanifold f) (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
+    (hdim : finrank ℝ P = finrank ℝ E - finrank ℝ E')
+    (g : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn) {r : ℕ}
+    (hV : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      HasLocalSubbundleFrames P (Fin r) (h.negativeNormalSpace hn g.toRiemannianMetric))
+    {c : ℝ} {Θ : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) → M}
+    {O : Set (TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn)}
+    (hO : letI := i.normalSpaceFiberBundle hn hdim
+      IsOpen O)
+    (hzO : ∀ s, zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s ∈ O)
+    (hΘ : letI := i.normalSpaceFiberBundle hn hdim
+      ContinuousOn Θ O)
+    (hΘf : ∀ v ∈ O, f (Θ v) = c + 2⁻¹ * h.normalHessian hn v.proj v.snd v.snd)
+    (L : ∀ s, i.isImmersion.NormalSpace s hn →L[ℝ] i.isImmersion.NormalSpace s hn)
+    (hL : letI := i.normalSpaceFiberBundle hn hdim
+      Continuous fun v : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
+        TotalSpace.mk' P (E := fun s ↦ i.isImmersion.NormalSpace s hn) v.proj (L v.proj v.snd))
+    (hLQ : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ∀ s, ∀ v ∈ h.negativeNormalSpace hn g.toRiemannianMetric s,
+        h.normalHessian hn s (L s v) (L s v) ≤ h.normalHessian hn s v v)
+    {A : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ∀ s, h.negativeNormalSpace hn g.toRiemannianMetric s ≃L[ℝ]
+        h.negativeNormalSpace hn g.toRiemannianMetric s}
+    (hA : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+      Continuous fun v : TotalSpace (Fin r → ℝ)
+          (fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s) ↦
+        TotalSpace.mk' (Fin r → ℝ) (E := fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s)
+          v.proj (A v.proj v.snd))
+    (hAL : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ∀ s v, (A s v : i.isImmersion.NormalSpace s hn) =
+        h.negativeNormalProjection hn g.toRiemannianMetric s (L s v))
+    (z : ℤ)
+    (hz : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+      ∀ (K : Type u) [CommRing K] (k : ℕ),
+        TopPair.singularHomologyMap (thomPairMapOfFiberwise (g := ContinuousMap.id S) hA)
+          (ModuleCat.of K K) k = z • 𝟙 _) :
+    letI := i.normalSpaceFiberBundle hn hdim
+    letI := i.normalSpaceVectorBundle hn hdim
+    letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+    letI := hV.fiberBundle
+    haveI := hV.vectorBundle
+    ∃ δ > 0, ∃ hδ : h.negativeDiscBundle hn P g.toRiemannianMetric δ ⊆ O,
+      ∀ ε (hε : 0 < ε) (hεδ : ε ≤ δ),
+      ∀ ψ : gaugeDiscSpherePair (h.negativeNormalGauge hn g.toRiemannianMetric (Fin r → ℝ) ε) ⟶
+          sublevelPair f (a := c - ε) (b := c + ε) (by linarith),
+        (∀ v, (TopPair.Hom.fst ψ v).val = Θ ⟨v.val.proj, L v.val.proj v.val.snd⟩) →
+        ∀ (K : Type u) [CommRing K] (k : ℕ),
+          TopPair.singularHomologyMap ψ (ModuleCat.of K K) k =
+            z • TopPair.singularHomologyMap
+              (h.negativeDiscCharacteristicMap hn g.toRiemannianMetric (Fin r → ℝ) hε
+                (hΘ.mono ((h.negativeDiscBundle_mono hn P _ hεδ).trans hδ))
+                fun x hx ↦ hΘf x ((h.negativeDiscBundle_mono hn P _ hεδ).trans hδ hx))
+              (ModuleCat.of K K) k := by
+  let := i.normalSpaceFiberBundle hn hdim
+  let := i.normalSpaceVectorBundle hn hdim
+  let := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+  let := hV.fiberBundle
+  have := hV.vectorBundle
+  obtain ⟨δ, hδ, hδO, hmain⟩ :=
+    exists_singularHomologyMap_eq_comp_negativeDiscCharacteristicMap
+      hn h hfs hdim g hV hO hzO hΘ hΘf L hL hLQ hA hAL
+  refine ⟨δ, hδ, hδO, fun ε hε hεδ ψ hψ K _ k ↦ ?_⟩
+  rw [hmain ε hε hεδ ψ hψ (ModuleCat.of K K) k, hz K k]
+  simp only [Preadditive.zsmul_comp, Preadditive.comp_zsmul, Category.id_comp,
+    IsIso.hom_inv_id_assoc]
+
+/-- **A normal form composed with a fibrewise linear map whose negative block preserves
+orientations induces the same map on homology across a Morse–Bott level.** Under the hypotheses of
+`exists_singularHomologyMap_eq_comp_negativeDiscCharacteristicMap`, suppose moreover that every
+`A s` has positive determinant. Then there is a `δ > 0`, with the negative disc bundle `D_δ` inside
+`O`, such that for `0 < ε ≤ δ` every map of pairs `ψ : (D_ε, S_ε) ⟶ ({f ≤ c + ε}, {f ≤ c - ε})`
+given by `v ↦ Θ (L v)` induces on relative singular homology, with coefficients in any commutative
+ring `K`, `ℤ` included, in every degree, the same map `ψ_* = χ_*` as the characteristic map `χ`
+of `Θ`. No orientation of `ν⁻` is assumed. -/
+theorem exists_singularHomologyMap_eq_negativeDiscCharacteristicMap_of_det_pos
+    [T2Space S] [CompactSpace S]
+    (h : i.IsNondegenerateCriticalSubmanifold f) (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
+    (hdim : finrank ℝ P = finrank ℝ E - finrank ℝ E')
+    (g : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn) {r : ℕ}
+    (hV : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      HasLocalSubbundleFrames P (Fin r) (h.negativeNormalSpace hn g.toRiemannianMetric))
+    {c : ℝ} {Θ : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) → M}
+    {O : Set (TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn)}
+    (hO : letI := i.normalSpaceFiberBundle hn hdim
+      IsOpen O)
+    (hzO : ∀ s, zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s ∈ O)
+    (hΘ : letI := i.normalSpaceFiberBundle hn hdim
+      ContinuousOn Θ O)
+    (hΘf : ∀ v ∈ O, f (Θ v) = c + 2⁻¹ * h.normalHessian hn v.proj v.snd v.snd)
+    (L : ∀ s, i.isImmersion.NormalSpace s hn →L[ℝ] i.isImmersion.NormalSpace s hn)
+    (hL : letI := i.normalSpaceFiberBundle hn hdim
+      Continuous fun v : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
+        TotalSpace.mk' P (E := fun s ↦ i.isImmersion.NormalSpace s hn) v.proj (L v.proj v.snd))
+    (hLQ : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ∀ s, ∀ v ∈ h.negativeNormalSpace hn g.toRiemannianMetric s,
+        h.normalHessian hn s (L s v) (L s v) ≤ h.normalHessian hn s v v)
+    {A : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ∀ s, h.negativeNormalSpace hn g.toRiemannianMetric s ≃L[ℝ]
+        h.negativeNormalSpace hn g.toRiemannianMetric s}
+    (hA : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+      Continuous fun v : TotalSpace (Fin r → ℝ)
+          (fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s) ↦
+        TotalSpace.mk' (Fin r → ℝ) (E := fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s)
+          v.proj (A v.proj v.snd))
+    (hAL : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ∀ s v, (A s v : i.isImmersion.NormalSpace s hn) =
+        h.negativeNormalProjection hn g.toRiemannianMetric s (L s v))
+    (hdet : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ∀ s, 0 < LinearMap.det ((A s).toLinearEquiv :
+        h.negativeNormalSpace hn g.toRiemannianMetric s →ₗ[ℝ]
+          h.negativeNormalSpace hn g.toRiemannianMetric s)) :
+    letI := i.normalSpaceFiberBundle hn hdim
+    letI := i.normalSpaceVectorBundle hn hdim
+    letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+    letI := hV.fiberBundle
+    haveI := hV.vectorBundle
+    ∃ δ > 0, ∃ hδ : h.negativeDiscBundle hn P g.toRiemannianMetric δ ⊆ O,
+      ∀ ε (hε : 0 < ε) (hεδ : ε ≤ δ),
+      ∀ ψ : gaugeDiscSpherePair (h.negativeNormalGauge hn g.toRiemannianMetric (Fin r → ℝ) ε) ⟶
+          sublevelPair f (a := c - ε) (b := c + ε) (by linarith),
+        (∀ v, (TopPair.Hom.fst ψ v).val = Θ ⟨v.val.proj, L v.val.proj v.val.snd⟩) →
+        ∀ (K : Type u) [CommRing K] (k : ℕ),
+          TopPair.singularHomologyMap ψ (ModuleCat.of K K) k =
+            TopPair.singularHomologyMap
+              (h.negativeDiscCharacteristicMap hn g.toRiemannianMetric (Fin r → ℝ) hε
+                (hΘ.mono ((h.negativeDiscBundle_mono hn P _ hεδ).trans hδ))
+                fun x hx ↦ hΘf x ((h.negativeDiscBundle_mono hn P _ hεδ).trans hδ hx))
+              (ModuleCat.of K K) k := by
+  let := i.normalSpaceFiberBundle hn hdim
+  let := i.normalSpaceVectorBundle hn hdim
+  let := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+  let := hV.fiberBundle
+  have := hV.vectorBundle
+  simpa only [one_smul] using
+    exists_singularHomologyMap_eq_zsmul_negativeDiscCharacteristicMap
+      hn h hfs hdim g hV hO hzO hΘ hΘf L hL hLQ hA hAL
+      1 fun K _ k ↦
+        (singularHomologyMap_thomPairMapOfFiberwise_eq_id_of_det_pos hA K hdet k).trans
+          (one_smul ℤ _).symm
+
+/-- **A normal form composed with a fibrewise linear map whose negative block reverses
+orientations induces the opposite map on homology across a Morse–Bott level.** Under the hypotheses
+of `exists_singularHomologyMap_eq_comp_negativeDiscCharacteristicMap`, suppose moreover that every
+`A s` has negative determinant. Then there is a `δ > 0`, with the negative disc bundle `D_δ` inside
+`O`, such that for `0 < ε ≤ δ` every map of pairs `ψ : (D_ε, S_ε) ⟶ ({f ≤ c + ε}, {f ≤ c - ε})`
+given by `v ↦ Θ (L v)` induces on relative singular homology, with coefficients in any commutative
+ring `K`, `ℤ` included, in every degree, the map `ψ_* = -χ_*`, where `χ` is the characteristic map
+of `Θ`. No orientation of `ν⁻` is assumed. -/
+theorem exists_singularHomologyMap_eq_neg_negativeDiscCharacteristicMap_of_det_neg
+    [T2Space S] [CompactSpace S]
+    (h : i.IsNondegenerateCriticalSubmanifold f) (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
+    (hdim : finrank ℝ P = finrank ℝ E - finrank ℝ E')
+    (g : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn) {r : ℕ}
+    (hV : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      HasLocalSubbundleFrames P (Fin r) (h.negativeNormalSpace hn g.toRiemannianMetric))
+    {c : ℝ} {Θ : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) → M}
+    {O : Set (TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn)}
+    (hO : letI := i.normalSpaceFiberBundle hn hdim
+      IsOpen O)
+    (hzO : ∀ s, zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s ∈ O)
+    (hΘ : letI := i.normalSpaceFiberBundle hn hdim
+      ContinuousOn Θ O)
+    (hΘf : ∀ v ∈ O, f (Θ v) = c + 2⁻¹ * h.normalHessian hn v.proj v.snd v.snd)
+    (L : ∀ s, i.isImmersion.NormalSpace s hn →L[ℝ] i.isImmersion.NormalSpace s hn)
+    (hL : letI := i.normalSpaceFiberBundle hn hdim
+      Continuous fun v : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
+        TotalSpace.mk' P (E := fun s ↦ i.isImmersion.NormalSpace s hn) v.proj (L v.proj v.snd))
+    (hLQ : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ∀ s, ∀ v ∈ h.negativeNormalSpace hn g.toRiemannianMetric s,
+        h.normalHessian hn s (L s v) (L s v) ≤ h.normalHessian hn s v v)
+    {A : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ∀ s, h.negativeNormalSpace hn g.toRiemannianMetric s ≃L[ℝ]
+        h.negativeNormalSpace hn g.toRiemannianMetric s}
+    (hA : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+      Continuous fun v : TotalSpace (Fin r → ℝ)
+          (fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s) ↦
+        TotalSpace.mk' (Fin r → ℝ) (E := fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s)
+          v.proj (A v.proj v.snd))
+    (hAL : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ∀ s v, (A s v : i.isImmersion.NormalSpace s hn) =
+        h.negativeNormalProjection hn g.toRiemannianMetric s (L s v))
+    (hdet : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ∀ s, LinearMap.det ((A s).toLinearEquiv :
+        h.negativeNormalSpace hn g.toRiemannianMetric s →ₗ[ℝ]
+          h.negativeNormalSpace hn g.toRiemannianMetric s) < 0) :
+    letI := i.normalSpaceFiberBundle hn hdim
+    letI := i.normalSpaceVectorBundle hn hdim
+    letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+    letI := hV.fiberBundle
+    haveI := hV.vectorBundle
+    ∃ δ > 0, ∃ hδ : h.negativeDiscBundle hn P g.toRiemannianMetric δ ⊆ O,
+      ∀ ε (hε : 0 < ε) (hεδ : ε ≤ δ),
+      ∀ ψ : gaugeDiscSpherePair (h.negativeNormalGauge hn g.toRiemannianMetric (Fin r → ℝ) ε) ⟶
+          sublevelPair f (a := c - ε) (b := c + ε) (by linarith),
+        (∀ v, (TopPair.Hom.fst ψ v).val = Θ ⟨v.val.proj, L v.val.proj v.val.snd⟩) →
+        ∀ (K : Type u) [CommRing K] (k : ℕ),
+          TopPair.singularHomologyMap ψ (ModuleCat.of K K) k =
+            -TopPair.singularHomologyMap
+              (h.negativeDiscCharacteristicMap hn g.toRiemannianMetric (Fin r → ℝ) hε
+                (hΘ.mono ((h.negativeDiscBundle_mono hn P _ hεδ).trans hδ))
+                fun x hx ↦ hΘf x ((h.negativeDiscBundle_mono hn P _ hεδ).trans hδ hx))
+              (ModuleCat.of K K) k := by
+  let := i.normalSpaceFiberBundle hn hdim
+  let := i.normalSpaceVectorBundle hn hdim
+  let := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+  let := hV.fiberBundle
+  have := hV.vectorBundle
+  simpa only [neg_smul, one_smul] using
+    exists_singularHomologyMap_eq_zsmul_negativeDiscCharacteristicMap
+      hn h hfs hdim g hV hO hzO hΘ hΘf L hL hLQ hA hAL
+      (-1) fun K _ k ↦
+        (singularHomologyMap_thomPairMapOfFiberwise_eq_neg_id_of_det_neg hA K hdet k).trans
+          (by rw [neg_smul, one_smul])
+
+/-- **Over a connected critical submanifold, a normal form composed with a fibrewise linear map
+induces `±` the map of the normal form on homology across a Morse–Bott level.** Under the
+hypotheses of `exists_singularHomologyMap_eq_comp_negativeDiscCharacteristicMap`, with `S`
+preconnected, there are a sign `u = ±1` and a `δ > 0`, with the negative disc bundle `D_δ` inside
+`O`, such that for `0 < ε ≤ δ` every map of pairs `ψ : (D_ε, S_ε) ⟶ ({f ≤ c + ε}, {f ≤ c - ε})`
+given by `v ↦ Θ (L v)` induces on relative singular homology, with coefficients in any commutative
+ring `K`, `ℤ` included, in every degree, `ψ_* = u • χ_*`, where `χ` is the characteristic map of
+`Θ`. This statement does not say which sign `u` is. The sign rule is given by
+`exists_singularHomologyMap_eq_negativeDiscCharacteristicMap_of_det_pos` (`ψ_* = χ_*` when `A`
+preserves the orientations of the fibres of `ν⁻`) and
+`exists_singularHomologyMap_eq_neg_negativeDiscCharacteristicMap_of_det_neg` (`ψ_* = -χ_*` when
+`A` reverses them); over a preconnected base one of the two cases holds
+(`TauCeti.forall_det_pos_or_forall_det_neg_of_fiberwise`). -/
+theorem exists_singularHomologyMap_eq_units_smul_negativeDiscCharacteristicMap [PreconnectedSpace S]
+    [T2Space S] [CompactSpace S]
+    (h : i.IsNondegenerateCriticalSubmanifold f) (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
+    (hdim : finrank ℝ P = finrank ℝ E - finrank ℝ E')
+    (g : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn) {r : ℕ}
+    (hV : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      HasLocalSubbundleFrames P (Fin r) (h.negativeNormalSpace hn g.toRiemannianMetric))
+    {c : ℝ} {Θ : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) → M}
+    {O : Set (TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn)}
+    (hO : letI := i.normalSpaceFiberBundle hn hdim
+      IsOpen O)
+    (hzO : ∀ s, zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s ∈ O)
+    (hΘ : letI := i.normalSpaceFiberBundle hn hdim
+      ContinuousOn Θ O)
+    (hΘf : ∀ v ∈ O, f (Θ v) = c + 2⁻¹ * h.normalHessian hn v.proj v.snd v.snd)
+    (L : ∀ s, i.isImmersion.NormalSpace s hn →L[ℝ] i.isImmersion.NormalSpace s hn)
+    (hL : letI := i.normalSpaceFiberBundle hn hdim
+      Continuous fun v : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
+        TotalSpace.mk' P (E := fun s ↦ i.isImmersion.NormalSpace s hn) v.proj (L v.proj v.snd))
+    (hLQ : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ∀ s, ∀ v ∈ h.negativeNormalSpace hn g.toRiemannianMetric s,
+        h.normalHessian hn s (L s v) (L s v) ≤ h.normalHessian hn s v v)
+    {A : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ∀ s, h.negativeNormalSpace hn g.toRiemannianMetric s ≃L[ℝ]
+        h.negativeNormalSpace hn g.toRiemannianMetric s}
+    (hA : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+      Continuous fun v : TotalSpace (Fin r → ℝ)
+          (fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s) ↦
+        TotalSpace.mk' (Fin r → ℝ) (E := fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s)
+          v.proj (A v.proj v.snd))
+    (hAL : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ∀ s v, (A s v : i.isImmersion.NormalSpace s hn) =
+        h.negativeNormalProjection hn g.toRiemannianMetric s (L s v))
+ :
+    letI := i.normalSpaceFiberBundle hn hdim
+    letI := i.normalSpaceVectorBundle hn hdim
+    letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+    letI := hV.fiberBundle
+    haveI := hV.vectorBundle
+    ∃ u : ℤˣ,
+      ∃ δ > 0, ∃ hδ : h.negativeDiscBundle hn P g.toRiemannianMetric δ ⊆ O,
+        ∀ ε (hε : 0 < ε) (hεδ : ε ≤ δ),
+        ∀ ψ : gaugeDiscSpherePair (h.negativeNormalGauge hn g.toRiemannianMetric (Fin r → ℝ) ε) ⟶
+            sublevelPair f (a := c - ε) (b := c + ε) (by linarith),
+          (∀ v, (TopPair.Hom.fst ψ v).val = Θ ⟨v.val.proj, L v.val.proj v.val.snd⟩) →
+          ∀ (K : Type u) [CommRing K] (k : ℕ),
+            TopPair.singularHomologyMap ψ (ModuleCat.of K K) k =
+              (u : ℤ) • TopPair.singularHomologyMap
+                (h.negativeDiscCharacteristicMap hn g.toRiemannianMetric (Fin r → ℝ) hε
+                  (hΘ.mono ((h.negativeDiscBundle_mono hn P _ hεδ).trans hδ))
+                  fun x hx ↦ hΘf x ((h.negativeDiscBundle_mono hn P _ hεδ).trans hδ hx))
+                (ModuleCat.of K K) k := by
+  let := i.normalSpaceFiberBundle hn hdim
+  let := i.normalSpaceVectorBundle hn hdim
+  let := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+  let := hV.fiberBundle
+  have := hV.vectorBundle
+  rcases forall_det_pos_or_forall_det_neg_of_fiberwise hA with hdet | hdet
+  · refine ⟨1, ?_⟩
+    simpa only [Units.val_one, one_smul] using
+      exists_singularHomologyMap_eq_negativeDiscCharacteristicMap_of_det_pos
+        hn h hfs hdim g hV hO hzO hΘ hΘf L hL hLQ hA hAL hdet
+  · refine ⟨-1, ?_⟩
+    simpa only [Units.val_neg, Units.val_one, neg_smul, one_smul] using
+      exists_singularHomologyMap_eq_neg_negativeDiscCharacteristicMap_of_det_neg
+        hn h hfs hdim g hV hO hzO hΘ hΘf L hL hLQ hA hAL hdet
 
 /-- **A normal form composed with a fibrewise linear map, on cohomology across a Morse–Bott
 level.** Under the hypotheses of

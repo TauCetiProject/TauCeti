@@ -143,7 +143,8 @@ theorem genericActionMatrix_eq_map_toMatrix_mul_mul {κ' : Type*} [Fintype κ'] 
     ← map_sum]
   congr 1
   ext x
-  simp only [LinearMap.coe_comp, Function.comp_apply, LieHom.coe_toLinearMap, LinearEquiv.coe_coe,
+  simp only [LinearMap.coe_comp, Function.comp_apply, LieHom.coe_toLinearMap,
+      LinearEquiv.coe_toLinearMap,
     Matrix.entryLinearMap_apply, LinearMap.sum_apply, LinearMap.smul_apply,
     smul_eq_mul]
   rw [← basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix (b := c') (c := c') (b' := c)
@@ -195,7 +196,8 @@ theorem map_lieModuleDerivation_genericActionMatrix (c : Basis κ R M) (y : L) :
   congr 1
   ext x
   simp only [Module.Dual.lie_apply, LinearMap.coe_comp, Function.comp_apply,
-    LieHom.coe_toLinearMap, LieHom.map_lie, LinearEquiv.coe_coe, Matrix.entryLinearMap_apply,
+    LieHom.coe_toLinearMap, LieHom.map_lie, LinearEquiv.coe_toLinearMap,
+        Matrix.entryLinearMap_apply,
     LinearMap.sub_apply, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
     Ring.lie_def, LinearMap.toMatrix_mul, map_sub, Matrix.mul_apply]
   rw [neg_sub, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
@@ -219,7 +221,8 @@ term, as the entries of the matrix do. -/
 theorem algebraMapInv_charpoly_coeff_genericActionMatrix_of_lt (c : Basis κ R M) {i : ℕ}
     (hi : i < Fintype.card κ) :
     algebraMapInv ((genericActionMatrix R L c).charpoly.coeff i) = 0 := by
-  have hentry (p q : κ) : genericActionMatrix R L c p q ∈ RingHom.ker (algebraMapInv (R := R)) := by
+  have hentry (p q : κ) :
+      genericActionMatrix R L c p q ∈ RingHom.ker ((algebraMapInv : S →ₐ[R] R) : S →+* R) := by
     rw [genericActionMatrix_apply, RingHom.mem_ker]
     exact algebraMapInv_ι _
   exact Ideal.pow_le_self (Nat.sub_ne_zero_of_lt hi) (Matrix.coeff_charpoly_mem_ideal_pow hentry i)

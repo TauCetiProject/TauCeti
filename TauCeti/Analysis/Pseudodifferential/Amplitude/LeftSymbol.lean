@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Analysis.Convolution
 import TauCeti.Analysis.Calculus.CoordinateDeriv.ParametricIntegral
-import TauCeti.Analysis.Fourier.Parametric
+import TauCeti.Analysis.Fourier.Parametric.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -391,8 +391,8 @@ private theorem HasProperInputSupport.contDiff_leftCoeff :
       simp only [ha.coordinateDeriv_leftCoeff_fst, ha.coordinateDeriv_leftCoeff_snd]
     rw [h]
     exact (ContDiff.sum fun j _ ↦ (((ha.spatialDerivFst j).contDiff_leftCoeff k).add
-      ((ha.spatialDerivSnd j).contDiff_leftCoeff k)).const_smul _).add
-      (ContDiff.sum fun j _ ↦ ((ha.frequencyDeriv j).contDiff_leftCoeff k).const_smul _)
+      ((ha.spatialDerivSnd j).contDiff_leftCoeff k)).const_smul (v.1 j)).add
+      (ContDiff.sum fun j _ ↦ ((ha.frequencyDeriv j).contDiff_leftCoeff k).const_smul (v.2 j))
 
 /-- The coefficient of the left symbol grows at most like `⟨ξ⟩ ^ m`, uniformly for positions in
 a compact set. -/

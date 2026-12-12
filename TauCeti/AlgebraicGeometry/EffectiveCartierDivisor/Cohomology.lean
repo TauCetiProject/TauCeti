@@ -58,6 +58,19 @@ open TauCeti.AlgebraicGeometry.Scheme.Modules Scheme.Modules Scheme.IdealSheafDa
 
 universe u
 
+namespace AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier
+
+/-- Viewing a Cartier ideal as a line bundle preserves vanishing of the cohomology of its
+tensor product with a line bundle. -/
+theorem subsingleton_cohomology_tensor_sheaf_iff {X : Scheme.{u}} {I : X.IdealSheafData}
+    (hI : I.IsEffectiveCartier) (M : TauCeti.AlgebraicGeometry.InvertibleSheaf X) (q : ℕ) :
+    Subsingleton (Cohomology (M.tensorProduct hI.toInvertibleSheaf).obj q) ↔
+      Subsingleton (Cohomology (M.obj ⊗ I.sheaf) q) := by
+  simpa only [toInvertibleSheaf_obj] using
+    subsingleton_cohomology_congr (M.tensorProductObjIso hI.toInvertibleSheaf) q
+
+end AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier
+
 namespace TauCeti.AlgebraicGeometry
 
 noncomputable section
@@ -95,7 +108,7 @@ private lemma finiteDimensional_cohomology_twistedMulSequence_X₂ {i : ℕ}
       ((I.finiteDimensional_cohomology_tensor_pushforwardSubscheme_iff k _ i).mpr hI)
   have : FiniteDimensional k (Cohomology (twistedMulSequence F I J).X₃ i) :=
     (J.finiteDimensional_cohomology_tensor_pushforwardSubscheme_iff k F i).mpr hJF
-  exact finiteDimensional_cohomology_X₂ k X (shortExact_twistedMulSequence F I J) i
+  exact finite_cohomology_X₂ k X (shortExact_twistedMulSequence F I J) i
 
 /-- **Finiteness of cohomology on a sum of divisors.** Let `J` be the ideal sheaf of an effective
 Cartier divisor and `F` a vector bundle. If the restrictions of `F` to `V(J)` and of `F ⊗ J` to

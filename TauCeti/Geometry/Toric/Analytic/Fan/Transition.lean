@@ -40,7 +40,7 @@ noncomputable def analyticOverlapTransition (σ τ : Φ.cones) :
         (Φ.analyticOverlapOpens hΦ σ τ) ⟶
       (Opens.toTopCat ((Φ.analyticAffineChartDiagram).obj τ)).obj
         (Φ.analyticOverlapOpens hΦ τ σ) :=
-  TopCat.ofHom (Φ.analyticOverlapHomeomorph hΦ σ τ)
+  TopCat.ofHom (Φ.analyticOverlapHomeomorph hΦ σ τ).toContinuousMap
 
 /-- A transition applies as the overlap homeomorphism it is built from. -/
 @[simp] theorem analyticOverlapTransition_apply (σ τ : Φ.cones)

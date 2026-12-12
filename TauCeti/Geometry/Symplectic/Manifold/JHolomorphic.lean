@@ -278,6 +278,14 @@ theorem IsPseudoholomorphicAt.congr_of_eventuallyEq {u₁ : M → M'}
   rw [h.mfderiv_eq, h.eq_of_nhds]
   exact hu.2 w
 
+/-- Pseudoholomorphicity at a point depends on the target almost complex structure only through
+its value at the image point. -/
+theorem IsPseudoholomorphicAt.congr_target {J₁ : SmoothAlmostComplexStructure I' M'}
+    (hu : IsPseudoholomorphicAt j J u x) (h : J.toEndomorphism (u x) = J₁.toEndomorphism (u x)) :
+    IsPseudoholomorphicAt j J₁ u x := by
+  obtain ⟨u', hu', hc⟩ := hu
+  exact ⟨u', hu', fun w ↦ (hc w).trans (DFunLike.congr_fun h _)⟩
+
 /-- The inverse of a differentiable open partial homeomorphism is pseudoholomorphic at a point of
 its target when the homeomorphism itself is pseudoholomorphic at the preimage of that point. -/
 theorem _root_.OpenPartialHomeomorph.MDifferentiable.isPseudoholomorphicAt_symm

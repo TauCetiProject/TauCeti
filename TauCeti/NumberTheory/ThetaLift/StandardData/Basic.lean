@@ -8,7 +8,8 @@ module
 public import Mathlib.NumberTheory.MulChar.Basic
 public import TauCeti.LinearAlgebra.Matrix.Determinant.RowCompletion
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Semilocal
-import TauCeti.LinearAlgebra.Matrix.Submatrix
+public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Standard row and column data
@@ -212,85 +213,11 @@ theorem standardColDatum_one :
     exact submatrix_one_mul_submatrix_one _
   rw [standardColDatum_map, hprod, det_one, map_one, inv_one]
 
-/-- Partners have support on complementary blocks of integral invertible matrices and
-satisfy the determinant matching identity there. The coordinate order is `b ⊕ a`. -/
-structure AreMatrixPartners (Φ : Matrix a (b ⊕ a) A → C) (Ψ : Matrix (b ⊕ a) b A → C) : Prop where
-  /-- The row datum is supported on last rows of integral inverses. -/
-  row_support : ∀ x, Φ x ≠ 0 → ∃ k : GeneralLinearGroup (b ⊕ a) O,
-    (((↑k⁻¹ : Matrix (b ⊕ a) (b ⊕ a) O).toRows₂).map Subtype.val) = x
-  /-- The column datum is supported on first columns of integral units. -/
-  col_support : ∀ y, Ψ y ≠ 0 → ∃ k : GeneralLinearGroup (b ⊕ a) O,
-    (((k : Matrix (b ⊕ a) (b ⊕ a) O).toCols₁).map Subtype.val) = y
-  /-- Values on complementary blocks satisfy the determinant identity. -/
-  apply_toRows₂_inv_eq : ∀ k : GeneralLinearGroup (b ⊕ a) O,
-    Φ (((↑k⁻¹ : Matrix (b ⊕ a) (b ⊕ a) O).toRows₂).map Subtype.val) =
-      χ (k : Matrix (b ⊕ a) (b ⊕ a) O).det *
-        Ψ (((k : Matrix (b ⊕ a) (b ⊕ a) O).toCols₁).map Subtype.val)
-
-omit s in
-/-- The support conditions and value identity characterizing partners. -/
-theorem areMatrixPartners_iff (Φ : Matrix a (b ⊕ a) A → C)
-    (Ψ : Matrix (b ⊕ a) b A → C) : O.AreMatrixPartners χ Φ Ψ ↔
-    (∀ x, Φ x ≠ 0 → ∃ k : GeneralLinearGroup (b ⊕ a) O,
-      (((↑k⁻¹ : Matrix (b ⊕ a) (b ⊕ a) O).toRows₂).map Subtype.val) = x) ∧
-    (∀ y, Ψ y ≠ 0 → ∃ k : GeneralLinearGroup (b ⊕ a) O,
-      (((k : Matrix (b ⊕ a) (b ⊕ a) O).toCols₁).map Subtype.val) = y) ∧
-    ∀ k : GeneralLinearGroup (b ⊕ a) O,
-      Φ (((↑k⁻¹ : Matrix (b ⊕ a) (b ⊕ a) O).toRows₂).map Subtype.val) =
-        χ (k : Matrix (b ⊕ a) (b ⊕ a) O).det *
-          Ψ (((k : Matrix (b ⊕ a) (b ⊕ a) O).toCols₁).map Subtype.val) :=
-  ⟨fun h ↦ ⟨h.row_support, h.col_support, h.apply_toRows₂_inv_eq⟩,
-    fun h ↦ ⟨h.1, h.2.1, h.2.2⟩⟩
-
 /-- Standard row and column data are partners over a semilocal integral subring. -/
 theorem areMatrixPartners_standardData [Finite (MaximalSpectrum O)] :
     O.AreMatrixPartners χ (O.standardRowDatum χ s) (O.standardColDatum χ s) :=
   ⟨fun _ ↦ O.exists_toRows₂_inv_eq_of_standardRowDatum_ne_zero χ s,
     (fun _ ↦ O.exists_toCols₁_eq_of_standardColDatum_ne_zero χ s),
     O.standardRowDatum_map_toRows₂_inv_eq_mul_standardColDatum χ s⟩
-
-variable {O χ}
-
-omit s in
-/-- Multiplying both data by the same constant preserves their partnership. -/
-theorem AreMatrixPartners.const_mul {Φ : Matrix a (b ⊕ a) A → C}
-    {Ψ : Matrix (b ⊕ a) b A → C} (h : O.AreMatrixPartners χ Φ Ψ) (c : C) :
-    O.AreMatrixPartners χ (fun x ↦ c * Φ x) (fun y ↦ c * Ψ y) := by
-  refine ⟨fun x hx ↦ h.row_support x (mul_ne_zero_iff.mp hx).2,
-    (fun y hy ↦ h.col_support y (mul_ne_zero_iff.mp hy).2), fun k ↦ ?_⟩
-  rw [h.apply_toRows₂_inv_eq k]
-  exact mul_left_comm _ _ _
-
-omit s in
-/-- A column datum has at most one row partner. -/
-theorem AreMatrixPartners.row_eq {Φ Φ' : Matrix a (b ⊕ a) A → C}
-    {Ψ : Matrix (b ⊕ a) b A → C} (h : O.AreMatrixPartners χ Φ Ψ)
-    (h' : O.AreMatrixPartners χ Φ' Ψ) : Φ = Φ' := by
-  funext x
-  by_cases hx : Φ x = 0
-  · by_cases hx' : Φ' x = 0
-    · exact hx.trans hx'.symm
-    · obtain ⟨k, rfl⟩ := h'.row_support x hx'
-      exact (h.apply_toRows₂_inv_eq k).trans (h'.apply_toRows₂_inv_eq k).symm
-  · obtain ⟨k, rfl⟩ := h.row_support x hx
-    exact (h.apply_toRows₂_inv_eq k).trans (h'.apply_toRows₂_inv_eq k).symm
-
-omit s in
-/-- A row datum has at most one column partner. -/
-theorem AreMatrixPartners.col_eq {Φ : Matrix a (b ⊕ a) A → C}
-    {Ψ Ψ' : Matrix (b ⊕ a) b A → C} (h : O.AreMatrixPartners χ Φ Ψ)
-    (h' : O.AreMatrixPartners χ Φ Ψ') : Ψ = Ψ' := by
-  have heq (k : GeneralLinearGroup (b ⊕ a) O) :=
-    mul_left_cancel₀ (MulChar.apply_ne_zero_iff.mpr k.det.isUnit :
-      χ (k : Matrix (b ⊕ a) (b ⊕ a) O).det ≠ 0)
-      ((h.apply_toRows₂_inv_eq k).symm.trans (h'.apply_toRows₂_inv_eq k))
-  funext y
-  by_cases hy : Ψ y = 0
-  · by_cases hy' : Ψ' y = 0
-    · exact hy.trans hy'.symm
-    · obtain ⟨k, rfl⟩ := h'.col_support y hy'
-      exact heq k
-  · obtain ⟨k, rfl⟩ := h.col_support y hy
-    exact heq k
 
 end Subring

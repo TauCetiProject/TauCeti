@@ -326,8 +326,13 @@ private theorem cup11ProjectionHomotopy_mul (α : G → M) {β : U → N}
         ∑ u : G ⧸ U, μ (α (t (γ • u)))
           ((γ * t u) • β ⟨lWord U t u η, lWord_mem U t ht u η⟩) := by
   -- The cocycle law of `β` at `ℓᵗ_u(γ) * ℓᵗ_{γ⁻¹ • u}(η) = ℓᵗ_u(γ * η)` splits each summand.
-  simp only [cup11ProjectionHomotopy_apply, smul_apply_lWord_mul_of_isCocycle₁ G N U t ht hβ γ η,
-    map_add, Finset.sum_add_distrib]
+  have hmul (u : G ⧸ U) :
+      t u • β ⟨lWord U t u (γ * η), lWord_mem U t ht u (γ * η)⟩ =
+        t u • β ⟨lWord U t u γ, lWord_mem U t ht u γ⟩ +
+          (γ * t (γ⁻¹ • u)) • β ⟨lWord U t (γ⁻¹ • u) η, lWord_mem U t ht (γ⁻¹ • u) η⟩ := by
+    simpa only [shapiroCochain1_apply, mul_smul] using
+      shapiroCochain1_mul_apply G N U t ht hβ γ η u
+  simp only [cup11ProjectionHomotopy_apply, hmul, map_add, Finset.sum_add_distrib]
   -- Reindex the second sum by translation by `γ`.
   refine congrArg _ (Fintype.sum_equiv (MulAction.toPerm γ) _ _ fun u => ?_).symm
   simp only [MulAction.toPerm_apply, inv_smul_smul]

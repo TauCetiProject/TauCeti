@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Group.Measure
+public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.Analysis.Calculus.GraphFlattening.Basic
 public import TauCeti.Analysis.Calculus.GraphFlattening.Direction
@@ -17,6 +18,7 @@ import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Group.Prod
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # The shear along a direction preserves volume
@@ -35,7 +37,11 @@ This is what makes precomposition with the shear that flattens the region above 
 isometry of the Lebesgue spaces. Pointwise bounds between a function on one side of the shear and
 the composite of another with the shear therefore transfer to `L^q` norms on sets and their
 preimages (`TauCeti.eLpNorm_restrict_le_of_ae_norm_comp_shearAlong_le`,
-`TauCeti.memLp_and_eLpNorm_restrict_le_of_ae_norm_le_comp_shearAlong`). For a Lipschitz `γ` the
+`TauCeti.memLp_and_eLpNorm_restrict_le_of_ae_norm_le_comp_shearAlong`, and
+`TauCeti.memLp_and_eLpNorm_le_of_eq_adjoint_shearAlong` for fields transformed by `DΦ*`), and
+similarly for scalar integrals and averages over ball intersections
+(`TauCeti.integrableOn_comp_shearAlong_and_setIntegral_le`,
+`TauCeti.setAverage_le_of_le_mul_comp_shearAlong_add`). For a Lipschitz `γ` the
 shear and its inverse are Lipschitz (`TauCeti.lipschitzWith_shearAlong`), so precomposition with
 the shear is also bounded on the Sobolev space `W^{1,p}`, with the chain rule for the weak gradient
 (`TauCeti.W1p.compShearAlongEquivL`, on an inner product space). With
@@ -147,6 +153,137 @@ theorem memLp_and_eLpNorm_restrict_le_of_ae_norm_le_comp_shearAlong
       (mul_le_mul_right (hmp.eLpNorm_comp_restrict_le_of_mapsTo hS htS f q) _)⟩
 
 end Lp
+
+/-- **Fields in `Lᵖ` under the adjoint derivative of a shear.** If `h = DΦ* (g ∘ Φ)` almost
+everywhere for the shear `Φ = shearAlong γ ν` with `‖ν‖ ≤ 1`, `γ` differentiable and invariant
+along `ν` with `‖Dγ‖ ≤ K`, and `g ∈ Lᵖ(μ)`, then `h ∈ Lᵖ(μ)` and
+`‖g‖_{Lᵖ(μ)} ≤ (1 + K) ‖h‖_{Lᵖ(μ)}`, since `Φ` preserves every additive Haar measure. -/
+theorem memLp_and_eLpNorm_le_of_eq_adjoint_shearAlong {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    {μ : Measure E} [μ.IsAddHaarMeasure] {γ : E → ℝ} {ν : E} {K : ℝ≥0} (hν : ‖ν‖ ≤ 1)
+    (hγ : Differentiable ℝ γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
+    (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {g h : E → E} {p : ℝ≥0∞}
+    (hgh : ∀ᵐ y ∂μ, h y = (fderiv ℝ (shearAlong γ ν) y).adjoint (g (shearAlong γ ν y)))
+    (hg : MemLp g p μ) :
+    MemLp h p μ ∧ eLpNorm g p μ ≤ ENNReal.ofReal (1 + K) * eLpNorm h p μ := by
+  have hh : AEStronglyMeasurable h μ :=
+    ((continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
+      ((ContinuousLinearMap.adjoint.continuous.measurable.comp
+        (measurable_fderiv ℝ (shearAlong γ ν))).aestronglyMeasurable.prodMk
+        (hg.aestronglyMeasurable.comp_measurePreserving
+          (measurePreserving_shearAlong μ hγ.continuous.measurable hγν)))).congr
+      (hgh.mono fun _ hy => hy.symm)
+  have h₁ := memLp_and_eLpNorm_restrict_le_of_ae_norm_le_comp_shearAlong hγ.continuous.measurable
+    hγν MeasurableSet.univ (subset_univ _) (hg.restrict univ) (hh.restrict (s := univ))
+    (ae_restrict_of_ae (hgh.mono fun y hy => by
+      rw [hy]
+      exact norm_adjoint_fderiv_shearAlong_apply_le hν (hγ y) (hK y) _))
+  have h₂ := eLpNorm_restrict_le_of_ae_norm_comp_shearAlong_le (g := h) hγ.continuous.measurable
+    hγν MeasurableSet.univ (subset_univ _) (hg.aestronglyMeasurable.restrict (s := univ))
+    (ae_restrict_of_ae (hgh.mono fun y hy => by
+      rw [hy]
+      exact norm_le_mul_norm_adjoint_fderiv_shearAlong_apply hν (hγ y)
+        (fderiv_apply_eq_zero_of_forall_periodic_smul (fun t z => hγν z t) y) (hK y) _)) p
+  rw [Measure.restrict_univ] at h₁ h₂
+  exact ⟨h₁.1, h₂⟩
+
+section Integral
+
+open Metric
+
+variable {μ : Measure E} [μ.IsAddHaarMeasure]
+
+/-- **Ball-intersection integrals through the shear.** If the shear `Φ = shearAlong γ ν`, for a
+`K`-Lipschitz height `γ` invariant along `ν` with `‖ν‖ ≤ 1`, carries `H` into `Ω` and `f ≥ 0` a.e.
+is integrable on `B(Φ c, (1 + K) r) ∩ Ω`, then `f ∘ Φ` is integrable on `B(c, r) ∩ H` with
+`∫_{B(c, r) ∩ H} f ∘ Φ ≤ ∫_{B(Φ c, (1 + K) r) ∩ Ω} f`. -/
+theorem integrableOn_comp_shearAlong_and_setIntegral_le (hν : ‖ν‖ ≤ 1) {K : ℝ≥0}
+    (hγ : LipschitzWith K γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) {Ω H : Set E}
+    (hpre : H ⊆ shearAlong γ ν ⁻¹' Ω) (c : E) (r : ℝ) {f : E → ℝ}
+    (hf0 : ∀ᵐ x ∂μ.restrict (ball (shearAlong γ ν c) ((1 + K) * r) ∩ Ω), 0 ≤ f x)
+    (hfi : IntegrableOn f (ball (shearAlong γ ν c) ((1 + K) * r) ∩ Ω) μ) :
+    IntegrableOn (fun y => f (shearAlong γ ν y)) (ball c r ∩ H) μ ∧
+      ∫ y in ball c r ∩ H, f (shearAlong γ ν y) ∂μ ≤
+        ∫ x in ball (shearAlong γ ν c) ((1 + K) * r) ∩ Ω, f x ∂μ := by
+  set S' := ball (shearAlong γ ν c) ((1 + K) * r) ∩ Ω
+  -- The shear carries `B(c, r) ∩ H` into `S'` and is a homeomorphism, hence a measurable embedding.
+  have hmaps : ball c r ∩ H ⊆ shearAlong γ ν ⁻¹' S' := fun _ hy =>
+    ⟨dist_shearAlong_lt hν hγ hy.1, hpre hy.2⟩
+  let e : E ≃ₜ E :=
+    { toFun := shearAlong γ ν
+      invFun := shearAlong (-γ) ν
+      left_inv := shearAlong_neg_shearAlong hγν
+      right_inv := shearAlong_shearAlong_neg hγν
+      continuous_toFun := (lipschitzWith_shearAlong hν hγ).continuous
+      continuous_invFun := (lipschitzWith_shearAlong hν hγ.neg).continuous }
+  have hmp0 := measurePreserving_shearAlong μ hγ.continuous.measurable hγν
+  have hmp : MeasurePreserving (shearAlong γ ν) (μ.restrict (shearAlong γ ν ⁻¹' S'))
+      (μ.restrict S') :=
+    hmp0.restrict_preimage_emb e.measurableEmbedding S'
+  have hfΦ : IntegrableOn (fun y => f (shearAlong γ ν y)) (shearAlong γ ν ⁻¹' S') μ :=
+    hmp.integrable_comp_of_integrable hfi
+  refine ⟨hfΦ.mono_set hmaps, ?_⟩
+  calc ∫ y in ball c r ∩ H, f (shearAlong γ ν y) ∂μ
+        ≤ ∫ y in shearAlong γ ν ⁻¹' S', f (shearAlong γ ν y) ∂μ :=
+        setIntegral_mono_set hfΦ (hmp.quasiMeasurePreserving.ae hf0)
+          (Filter.Eventually.of_forall hmaps)
+    _ = ∫ x in S', f x ∂μ := hmp0.setIntegral_preimage_emb e.measurableEmbedding f S'
+
+/-- **Averages through the shear.** Let the shear `Φ = shearAlong γ ν`, for a `K`-Lipschitz height
+`γ` invariant along `ν` with `‖ν‖ ≤ 1`, carry `H` into `Ω`, and let `B(c, r) ∩ H` have at least
+half the measure of `B(c, r)`, as a half-ball centred in the closed half-space does. Let `f ≥ 0`
+a.e. be integrable on `B(Φ c, (1 + K) r) ∩ Ω`, and let `0 ≤ g y ≤ α f (Φ y) + κ` a.e. on
+`B(c, r) ∩ H`, with `α ≥ 0`. Then
+`⨍_{B(c, r) ∩ H} g ≤ 2 α (1 + K)^(finrank ℝ E) ⨍_{B(Φ c, (1 + K) r) ∩ Ω} f + κ`. -/
+theorem setAverage_le_of_le_mul_comp_shearAlong_add (hν : ‖ν‖ ≤ 1) {K : ℝ≥0}
+    (hγ : LipschitzWith K γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) {Ω H : Set E}
+    (hpre : H ⊆ shearAlong γ ν ⁻¹' Ω) {c : E} {r : ℝ} (hr : 0 < r)
+    (hhalf : μ.real (ball c r) ≤ 2 * μ.real (ball c r ∩ H)) {f g : E → ℝ}
+    (hf0 : ∀ᵐ x ∂μ.restrict (ball (shearAlong γ ν c) ((1 + K) * r) ∩ Ω), 0 ≤ f x)
+    (hfi : IntegrableOn f (ball (shearAlong γ ν c) ((1 + K) * r) ∩ Ω) μ)
+    (hg0 : ∀ᵐ y ∂μ.restrict (ball c r ∩ H), 0 ≤ g y) {α κ : ℝ} (hα : 0 ≤ α)
+    (hgf : ∀ᵐ y ∂μ.restrict (ball c r ∩ H), g y ≤ α * f (shearAlong γ ν y) + κ) :
+    ⨍ y in ball c r ∩ H, g y ∂μ ≤
+      2 * α * (1 + K) ^ finrank ℝ E *
+        (⨍ x in ball (shearAlong γ ν c) ((1 + K) * r) ∩ Ω, f x ∂μ) + κ := by
+  set S := ball c r ∩ H
+  set S' := ball (shearAlong γ ν c) ((1 + K) * r) ∩ Ω
+  have hSfin : μ S < ∞ := (measure_mono inter_subset_left).trans_lt measure_ball_lt_top
+  have hS'fin : μ S' < ∞ := (measure_mono inter_subset_left).trans_lt measure_ball_lt_top
+  obtain ⟨hfS, hint⟩ :=
+    integrableOn_comp_shearAlong_and_setIntegral_le hν hγ hγν hpre c r hf0 hfi
+  -- `∫_S g ≤ α ∫_{S'} f + κ |S|`.
+  have hconst : IntegrableOn (fun _ => κ) S μ := integrableOn_const hSfin.ne
+  have hgS : ∫ y in S, g y ∂μ ≤ α * (∫ x in S', f x ∂μ) + κ * μ.real S := by
+    calc ∫ y in S, g y ∂μ ≤ ∫ y in S, (α * f (shearAlong γ ν y) + κ) ∂μ :=
+          integral_mono_of_nonneg hg0 ((hfS.const_mul α).add hconst) hgf
+      _ = α * (∫ y in S, f (shearAlong γ ν y) ∂μ) + κ * μ.real S := by
+          rw [integral_add (hfS.const_mul α) hconst, integral_const_mul, setIntegral_const,
+            smul_eq_mul, mul_comm (μ.real S)]
+      _ ≤ α * (∫ x in S', f x ∂μ) + κ * μ.real S := by gcongr
+  -- The measures: `|S'| ≤ (1 + K)^(finrank ℝ E) |B(c, r)|`.
+  have hball : 0 < μ.real (ball c r) :=
+    ENNReal.toReal_pos (measure_ball_pos μ c hr).ne' measure_ball_lt_top.ne
+  have hS'le : μ.real S' ≤ (1 + K) ^ finrank ℝ E * μ.real (ball c r) := by
+    refine (measureReal_mono inter_subset_left measure_ball_lt_top.ne).trans_eq ?_
+    rw [μ.addHaar_real_ball_of_pos _ (by positivity), μ.addHaar_real_ball_of_pos c hr,
+      mul_pow, mul_assoc]
+  have hSpos : 0 < μ.real S := by linarith
+  -- Combine.
+  have havg : 0 ≤ ⨍ x in S', f x ∂μ := by
+    rw [setAverage_eq, smul_eq_mul]
+    exact mul_nonneg (inv_nonneg.2 measureReal_nonneg) (integral_nonneg_of_ae hf0)
+  have hS'eq : ∫ x in S', f x ∂μ = μ.real S' * ⨍ x in S', f x ∂μ := by
+    rw [← smul_eq_mul, measure_smul_setAverage f hS'fin.ne]
+  rw [setAverage_eq μ g S, smul_eq_mul, inv_mul_le_iff₀ hSpos]
+  calc ∫ y in S, g y ∂μ
+      ≤ α * (μ.real S' * ⨍ x in S', f x ∂μ) + κ * μ.real S := hS'eq ▸ hgS
+    _ ≤ α * ((1 + K) ^ finrank ℝ E * (2 * μ.real S) * ⨍ x in S', f x ∂μ) + κ * μ.real S := by
+        gcongr
+        exact hS'le.trans (by gcongr)
+    _ = μ.real S * (2 * α * (1 + K) ^ finrank ℝ E * (⨍ x in S', f x ∂μ) + κ) := by ring
+
+end Integral
 
 /-- **The shear flattens the measure above a graph.** For a unit vector `ν` and a measurable `γ`
 invariant along `ν`, the shear `shearAlong γ ν` maps an additive Haar measure restricted to the

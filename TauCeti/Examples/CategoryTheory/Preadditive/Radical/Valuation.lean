@@ -108,7 +108,7 @@ theorem irreducibleMorphismValuation_zmod_residueFG_self :
     irreducibleMorphismValuation S (residueFG (ZMod (p ^ 2)))
       (FGModuleCat.of _ (ZMod (p ^ 2))) = (1, 1) :=
   irreducibleMorphismValuation_residueFG_self S (ZMod.maximalIdeal_prime_pow_eq_span p 2)
-    (by rw [← sq]; exact ZMod.natCast_pow_eq_zero_of_le p le_rfl)
+    (ZMod.natCast_mul_self_eq_zero p)
     (ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two)
 
 /-- **The arrow `ℤ/p²ℤ ⟶ ℤ/pℤ` has valuation `(1, 1)`** in the finitely generated `ℤ/p²ℤ`-modules,
@@ -117,7 +117,7 @@ theorem irreducibleMorphismValuation_zmod_self_residueFG :
     irreducibleMorphismValuation S (FGModuleCat.of _ (ZMod (p ^ 2)))
       (residueFG (ZMod (p ^ 2))) = (1, 1) :=
   irreducibleMorphismValuation_self_residueFG S (ZMod.maximalIdeal_prime_pow_eq_span p 2)
-    (by rw [← sq]; exact ZMod.natCast_pow_eq_zero_of_le p le_rfl)
+    (ZMod.natCast_mul_self_eq_zero p)
     (ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two)
 
 end ZMod

@@ -15,7 +15,10 @@ import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.OscillationDecay
 import TauCeti.Analysis.PDE.Regularity.Hessian.OneBall
 import TauCeti.Analysis.Sobolev.W1p.TangentialDerivative
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.InnerProduct
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
 
@@ -57,7 +60,7 @@ close to a matrix invariant under the reflection in the hyperplane, which coeffi
 mean oscillation need not be.
 
 A variant holds in `L^γ` for `1 < γ ≤ p`, with no square integrability of `D²u`: for
-`u ∈ W^{2,p}(H)`, `p < ∞`, with first-order part in `W^{1,p}_0(H)`, and `D²u ∈ L^{γq}(B_r⁺)`,
+`u ∈ W^{2,p}(H)`, `p ≤ ∞`, with first-order part in `W^{1,p}_0(H)`, and `D²u ∈ L^{γq}(B_r⁺)`,
 some real `t` has
 
 `⨍_{B_ρ⁺} ‖D²u τ - t ν‖^γ ≤ C (ρ / r)^γ ‖τ‖^γ ⨍_{B_r⁺} ‖D²u‖^γ`
@@ -436,33 +439,14 @@ private theorem ae_norm_iteratedGradient_sub_setAverage_sq_le
   have hT : Integrable (fun x => Wkp.iteratedGradient 1 u x) (volume.restrict t) :=
     ((Lp.memLp (Wkp.iteratedGradient 1 u)).mono_measure
       (Measure.restrict_mono htΩ le_rfl)).integrable one_le_two
-  -- Averages commute with continuous linear functionals of the Hessian.
-  have havg : ∀ L : (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) →L[ℝ] ℝ,
-      L (⨍ y in t, Wkp.iteratedGradient 1 u y) =
-        ⨍ y in t, L (Wkp.iteratedGradient 1 u y) := fun L => by
-    rw [setAverage_eq, setAverage_eq, map_smul, L.integral_comp_comm hT]
   have hsym := ae_restrict_of_ae_restrict_of_subset htΩ (ae_all_iff.2 fun j =>
     Wkp.inner_iteratedGradient_one_apply_ae_eq u w (τ j))
-  -- The average of the Hessian is symmetric between `w` and each `τⱼ`.
-  have hMsym : ∀ j, ⟪(⨍ y in t, Wkp.iteratedGradient 1 u y) w, τ j⟫_ℝ =
-      ⟪(⨍ y in t, Wkp.iteratedGradient 1 u y) (τ j), w⟫_ℝ := fun j => by
-    set M := ⨍ y in t, Wkp.iteratedGradient 1 u y
-    have h1 := havg ((innerSL ℝ (τ j)).comp
-      (ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ (Fin (n + 1))) w))
-    have h2 := havg ((innerSL ℝ w).comp
-      (ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ (Fin (n + 1))) (τ j)))
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
-      innerSL_apply_apply] at h1 h2
-    rw [← real_inner_comm (M w) (τ j), ← real_inner_comm (M (τ j)) w, h1, h2]
-    exact average_congr (hsym.mono fun y hy => by
-      beta_reduce
-      rw [real_inner_comm (Wkp.iteratedGradient 1 u y w) (τ j)]
-      exact (hy j).trans (real_inner_comm _ _))
   filter_upwards [hsym] with x hx
   have key := norm_sq_le_sum_norm_apply_sq_add_contraction_sq hlam hΛ hw hAw hτ
     (Wkp.iteratedGradient 1 u x - ⨍ y in t, Wkp.iteratedGradient 1 u y) fun j => by
-      rw [sub_apply, sub_apply, inner_sub_left, inner_sub_left, hx j, hMsym j]
-  rw [map_sub, havg] at key
+      rw [sub_apply, sub_apply, inner_sub_left, inner_sub_left, hx j,
+        Wkp.inner_setAverage_iteratedGradient_one_apply_comm u htΩ w (τ j)]
+  rw [map_sub, ← (Matrix.contraction A).average_comp_comm hT] at key
   simpa only [sub_apply, ContinuousLinearMap.average_apply hT, Nat.cast_add, Nat.cast_one]
     using key
 
@@ -658,7 +642,7 @@ coefficients.** Let `1 < γ`. There is `C > 0`, depending only on the dimension
 let `z` lie on its boundary hyperplane, write `B_t⁺ = B(z, t) ∩ H`, and let `τ` be tangential,
 `⟪τ, ν⟫ = 0`. Let `A` be a constant matrix, uniformly elliptic with constants `λ, Λ`, and let `a`
 be measurable on `B_r⁺` with `θ(x) = ‖a(x) - A‖ ≤ K` there, in the operator norm of the attached
-bilinear forms; neither `a` nor `A` need be symmetric. Let `u ∈ W^{2,p}(H)`, `γ ≤ p < ∞`, with
+bilinear forms; neither `a` nor `A` need be symmetric. Let `u ∈ W^{2,p}(H)`, `γ ≤ p ≤ ∞`, with
 first-order part in `W^{1,p}_0(H)`, solve `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` almost everywhere on `B_r⁺`, with
 `f ∈ L^γ(B_r⁺)` and `D²u ∈ L^{γq}(B_r⁺)` for Hölder conjugate exponents `q, q'`. Then for
 `0 < ρ ≤ r` there is a real `t` with
@@ -682,7 +666,7 @@ theorem
       {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
       {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
       {ν z τ : EuclideanSpace ℝ (Fin (n + 1))} {c₀ r ρ K q q' : ℝ} {u : Wkp volume H p 2},
-      p ≠ ⊤ → ENNReal.ofReal γ ≤ p → UniformlyEllipticOn (ball z r) (fun _ => A) lam Lam →
+      ENNReal.ofReal γ ≤ p → UniformlyEllipticOn (ball z r) (fun _ => A) lam Lam →
       AEStronglyMeasurable a (volume.restrict (ball z r ∩ H)) →
       (∀ x ∈ ball z r ∩ H, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ K) → ν ≠ 0 →
       (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) → ⟪z, ν⟫_ℝ = c₀ → ⟪τ, ν⟫_ℝ = 0 →
@@ -707,10 +691,10 @@ theorem
   have hn : 1 ≤ ((n : ℝ) + 1) ^ γ :=
     Real.one_le_rpow (by linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]) (by linarith)
   refine ⟨C * 2 ^ (γ - 1) * (n + 1) ^ γ, by positivity, ?_⟩
-  intro p _ H a A f ν z τ c₀ r ρ K q q' u hp hγp hA ha haK hν hH hz hτ hu0 heq hq hHq hf hρ hρr
+  intro p _ H a A f ν z τ c₀ r ρ K q q' u hγp hA ha haK hν hH hz hτ hu0 heq hq hHq hf hρ hρr
   have hr : 0 < r := hρ.trans_le hρr
   -- The constant-coefficient estimate with the right-hand side `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu`.
-  obtain ⟨t, ht⟩ := hest (F := fun x => Matrix.contraction A (Wkp.iteratedGradient 1 u x)) hp hγp
+  obtain ⟨t, ht⟩ := hest (F := fun x => Matrix.contraction A (Wkp.iteratedGradient 1 u x)) hγp
     hA hν hH hz hτ hu0 (ae_of_all _ fun x => (Matrix.contraction_apply _ _).symm) hρ hρr
   refine ⟨t, ht.trans ?_⟩
   -- The half-ball is not empty, so `K ≥ 0`.

@@ -507,7 +507,7 @@ private theorem tangentialLiftLinearMap_apply (q : AddMonoidAlgebra S Λ) (p : �
     tangentialLiftLinearMap q p z a = algebraMap (AddMonoidAlgebra S Λ) _
       (AddMonoidAlgebra.single p.2 ((a : AddMonoidAlgebra S (ℤ × Λ)).coeff p)) * z := by
   simp only [tangentialLiftLinearMap, LinearMap.comp_apply, Submodule.subtype_apply,
-    LinearEquiv.coe_coe, AddMonoidAlgebra.coeffLinearEquiv_apply, Finsupp.lapply_apply,
+    LinearEquiv.coe_toLinearMap, AddMonoidAlgebra.coeffLinearEquiv_apply, Finsupp.lapply_apply,
     LinearMap.smulRight_apply, LinearMap.id_apply]
   rw [← smul_mul_assoc]; congr 1
   rw [Algebra.smul_def, IsScalarTower.algebraMap_apply S (AddMonoidAlgebra S Λ),

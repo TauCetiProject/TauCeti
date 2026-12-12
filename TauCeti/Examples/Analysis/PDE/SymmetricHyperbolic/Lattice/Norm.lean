@@ -11,7 +11,7 @@ import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Algebra.Ring.CharZero
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # The factor `2 h⁻¹` in the difference quotient bound is sharp

@@ -282,16 +282,16 @@ private theorem exists_duhamel_bilin (hT : 0 ≤ T) (hK : 0 ≤ K)
   let D : VanishingAtZero X hT →ₗ[ℝ] VanishingAtZero X hT →ₗ[ℝ] VanishingAtZero X hT :=
     LinearMap.mk₂ ℝ (fun w z ↦ weight hT hκ (hcont w z))
       (fun w₁ w₂ z ↦ VanishingAtZero.ext fun t ↦ by
-        simp only [map_add, ContinuousMap.add_apply, inclₗᵢ_weight, ← smul_add, unweight_add,
+        simp only [map_add, add_apply, inclₗᵢ_weight, ← smul_add, unweight_add,
           add_apply, ← intervalIntegral.integral_add (hint w₁ z t) (hint w₂ z t)])
       (fun c w z ↦ VanishingAtZero.ext fun t ↦ by
-        simp only [map_smul, ContinuousMap.smul_apply, inclₗᵢ_weight, unweight_smul, smul_apply,
+        simp only [map_smul, smul_apply, inclₗᵢ_weight, unweight_smul, smul_apply,
           intervalIntegral.integral_smul, smul_comm c])
       (fun w z₁ z₂ ↦ VanishingAtZero.ext fun t ↦ by
-        simp only [map_add, ContinuousMap.add_apply, inclₗᵢ_weight, ← smul_add, unweight_add,
+        simp only [map_add, add_apply, inclₗᵢ_weight, ← smul_add, unweight_add,
           ← intervalIntegral.integral_add (hint w z₁ t) (hint w z₂ t)])
       (fun c w z ↦ VanishingAtZero.ext fun t ↦ by
-        simp only [map_smul, ContinuousMap.smul_apply, inclₗᵢ_weight, unweight_smul,
+        simp only [map_smul, smul_apply, inclₗᵢ_weight, unweight_smul,
           intervalIntegral.integral_smul, smul_comm c])
   have hD (w z : VanishingAtZero X hT) :
       ‖D w z‖ ≤ C * beta (1 - 2 * κ) κ * K * ‖w‖ * ‖z‖ :=
@@ -310,7 +310,7 @@ private theorem incl_weight_sub_duhamel (hT : 0 ≤ T)
     (heq : ∀ s ∈ Ioc 0 T, f s = F s + ∫ z in 0..s, S (s - z) (B (f z) (f z)))
     (s : Icc 0 T) : inclₗᵢ (weight hT hκ hf - D (weight hT hκ hf) (weight hT hκ hf)) s =
       (s : ℝ) ^ κ • F s := by
-  rw [map_sub, ContinuousMap.sub_apply, inclₗᵢ_weight, hDt]
+  rw [map_sub, sub_apply, inclₗᵢ_weight, hDt]
   rcases s.property.1.eq_or_lt with hzero | hpos
   · simp [← hzero, Real.zero_rpow hκ.ne']
   have he (z : ℝ) (hz : z ∈ Ioc 0 (s : ℝ)) : unweight κ (weight hT hκ hf) z = f z := by
@@ -357,7 +357,7 @@ theorem exists_eq_add_integral_clm_apply_bilin
     (norm_rpow_smul_unweight_le κ w t ht).trans (hwM.trans (by gcongr)), fun t ht ↦ ?_⟩
   have ht' := Ioc_subset_Icc_self ht
   have h := DFunLike.congr_fun (congrArg inclₗᵢ hw) ⟨t, ht'⟩
-  rw [map_add, ContinuousMap.add_apply, inclₗᵢ_weight, hDt, ← smul_add,
+  rw [map_add, add_apply, inclₗᵢ_weight, hDt, ← smul_add,
     ← rpow_smul_unweight κ w] at h
   exact (smul_right_injective X (Real.rpow_pos_of_pos ht.1 κ).ne' h).symm
 
@@ -417,7 +417,7 @@ theorem norm_rpow_smul_sub_le_of_eq_add_integral_clm_apply_bilin
     rw [← inclₗᵢ.norm_map]
     apply (ContinuousMap.norm_le _ ((norm_nonneg _).trans (hUV t ht))).2
     intro s
-    rw [map_sub, ContinuousMap.sub_apply, incl_weight_sub_duhamel hκ hT D hDt hu hu_eq,
+    rw [map_sub, sub_apply, incl_weight_sub_duhamel hκ hT D hDt hu hu_eq,
       incl_weight_sub_duhamel hκ hT D hDt hv hv_eq, ← smul_sub]
     exact hUV s s.property
   have hcoeff : ‖D‖ * (‖x‖ + ‖y‖) ≤ 1 / 2 := calc
@@ -431,7 +431,7 @@ theorem norm_rpow_smul_sub_le_of_eq_add_integral_clm_apply_bilin
   have hxy : ‖x - y‖ ≤ 2 * δ := by
     nlinarith [mul_nonneg (sub_nonneg.mpr hcoeff) (norm_nonneg (x - y))]
   have heval := (inclₗᵢ (x - y)).norm_coe_le_norm (⟨t, ht⟩ : Icc 0 T)
-  rw [inclₗᵢ.norm_map, map_sub, ContinuousMap.sub_apply, inclₗᵢ_weight, inclₗᵢ_weight,
+  rw [inclₗᵢ.norm_map, map_sub, sub_apply, inclₗᵢ_weight, inclₗᵢ_weight,
     ← smul_sub] at heval
   exact heval.trans hxy
 

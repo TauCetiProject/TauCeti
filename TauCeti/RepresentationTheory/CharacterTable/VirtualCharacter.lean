@@ -58,6 +58,11 @@ complex character that is an integer combination of characters of representation
   its forward direction.
 * `TauCeti.mul_mem_virtualCharacters` and `TauCeti.one_mem_virtualCharacters`: the lattice is
   closed under the pointwise product and contains the constant `1`.
+* `TauCeti.one_mem_span_character`, `TauCeti.comp_mem_span_character`,
+  `TauCeti.mul_mem_span_character`, `TauCeti.prod_mem_span_character`, and
+  `TauCeti.apply_conj_of_mem_span_character`: closure of the `Z`-span of characters under `1`,
+  pullback, pointwise products, finite products, and conjugation invariance for any coefficient
+  semiring `Z` with `[Algebra Z k]`, from which the `ℤ`-lattice results specialize.
 * `TauCeti.neg_one_pow_smul_mem_virtualCharacters`: the lattice is closed under multiplication by
   the signs `(-1) ^ n`.
 * `TauCeti.comp_mem_virtualCharacters`: pulling back along a monoid homomorphism preserves virtual
@@ -80,6 +85,8 @@ complex character that is an integer combination of characters of representation
 * `TauCeti.characterPairing_eq_intCast_sum` and `TauCeti.exists_characterPairing_eq_intCast`: **the
   character pairing is integer-valued on the lattice**, computed by the dot product of the integer
   coefficients.
+* `TauCeti.mem_virtualCharacters_of_forall_exists_characterPairing_eq_intCast`: conversely, a
+  class function with integer pairings against every irreducible character is a virtual character.
 * `TauCeti.exists_eq_irreducibleCharacter_or_neg`: **a virtual character of norm `1` is `±` an
   irreducible character**, and `TauCeti.mem_irreducibleCharacters_of_characterPairing_self_eq_one`
   fixes the sign when its degree is a natural number;
@@ -182,6 +189,68 @@ theorem mem_virtualCharacters_iff_exists_eq_character_sub_character {f : G → k
     rintro ⟨A, B, rfl⟩
     exact sub_mem (character_mem_virtualCharacters A) (character_mem_virtualCharacters B)⟩
 
+/-- `virtualCharacters k G` is the `ℤ`-span of the characters of finite-dimensional
+representations of `G`. -/
+theorem virtualCharacters_eq_span_int :
+    virtualCharacters k G =
+      (Submodule.span ℤ (Set.range (FDRep.character : FDRep k G → G → k))).toAddSubgroup :=
+  (Submodule.span_int_eq_addSubgroupClosure _).symm
+
+section CharacterSpan
+
+variable {Z : Type*} [CommSemiring Z] [Algebra Z k]
+
+/-- The constant function `1` lies in the `Z`-span of characters of `G`. -/
+theorem one_mem_span_character :
+    (1 : G → k) ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k G → G → k)) :=
+  Submodule.subset_span ⟨𝟙_ (FDRep k G), FDRep.char_tensorUnit k G⟩
+
+/-- Pulling back along a monoid homomorphism preserves the `Z`-span of characters. -/
+theorem comp_mem_span_character {H : Type w} [Monoid H] (φ : H →* G)
+    {f : G → k} (hf : f ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k G → G → k))) :
+    f ∘ φ ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k H → H → k)) := by
+  induction hf using Submodule.span_induction with
+  | mem g hg =>
+    obtain ⟨V, rfl⟩ := hg
+    exact Submodule.subset_span
+      ⟨(Action.res (FGModuleCat k) φ).obj V, funext (V.character_actionRes φ)⟩
+  | zero => exact zero_mem _
+  | add x y _ _ hx hy => exact add_mem hx hy
+  | smul c x _ hx => exact Submodule.smul_mem _ c hx
+
+/-- The `Z`-span of characters is closed under pointwise multiplication. -/
+theorem mul_mem_span_character {f g : G → k}
+    (hf : f ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k G → G → k)))
+    (hg : g ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k G → G → k))) :
+    f * g ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k G → G → k)) := by
+  induction hf using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨V, rfl⟩ := hx
+    induction hg using Submodule.span_induction with
+    | mem y hy =>
+      obtain ⟨W, rfl⟩ := hy
+      exact Submodule.subset_span ⟨V ⊗ W, FDRep.char_tensor V W⟩
+    | zero => simp
+    | add y z _ _ hy hz => rw [mul_add]; exact add_mem hy hz
+    | smul c y _ hy => rw [mul_smul_comm]; exact Submodule.smul_mem _ c hy
+  | zero => simp
+  | add x y _ _ hx hy => rw [add_mul]; exact add_mem hx hy
+  | smul c x _ hx => rw [smul_mul_assoc]; exact Submodule.smul_mem _ c hx
+
+/-- The `Z`-span of characters is closed under finite pointwise products. -/
+theorem prod_mem_span_character {ι : Type*} (s : Finset ι) {f : ι → G → k}
+    (hf : ∀ a ∈ s, f a ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k G → G → k))) :
+    (∏ a ∈ s, f a) ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k G → G → k)) := by
+  classical
+  induction s using Finset.induction with
+  | empty => simpa using one_mem_span_character
+  | @insert a s ha ih =>
+    rw [Finset.prod_insert ha]
+    exact mul_mem_span_character (hf a (Finset.mem_insert_self a s))
+      (ih fun b hb ↦ hf b (Finset.mem_insert_of_mem hb))
+
+end CharacterSpan
+
 /-- **The virtual-character lattice is closed under the pointwise product.** The product of two
 characters is the character of the tensor product, and multiplication by a fixed function is
 additive, so the property propagates through the additive generation of the lattice.
@@ -190,19 +259,8 @@ The lattice is nevertheless kept as an `AddSubgroup`: multiplicativity is record
 rather than by bundling the carrier as a `Subring (G → k)`. -/
 theorem mul_mem_virtualCharacters {f g : G → k} (hf : f ∈ virtualCharacters k G)
     (hg : g ∈ virtualCharacters k G) : f * g ∈ virtualCharacters k G := by
-  rw [virtualCharacters] at hf hg ⊢
-  induction hf, hg using AddSubgroup.closure_induction₂ with
-  | mem x y hx hy =>
-    obtain ⟨V, rfl⟩ := hx
-    obtain ⟨W, rfl⟩ := hy
-    rw [← FDRep.char_tensor]
-    exact AddSubgroup.subset_closure ⟨V ⊗ W, rfl⟩
-  | zero_left x _ => simp
-  | zero_right x _ => simp
-  | add_left x y z hx hy hz ihx ihy => rw [add_mul]; exact AddSubgroup.add_mem _ ihx ihy
-  | add_right y z x hy hz hx ihy ihz => rw [mul_add]; exact AddSubgroup.add_mem _ ihy ihz
-  | neg_left x y hx hy ih => rw [neg_mul]; exact AddSubgroup.neg_mem _ ih
-  | neg_right x y hx hy ih => rw [mul_neg]; exact AddSubgroup.neg_mem _ ih
+  rw [virtualCharacters_eq_span_int] at hf hg ⊢
+  exact mul_mem_span_character (Z := ℤ) hf hg
 
 /-- Virtual characters are closed under multiplication by the signs `(-1) ^ n`. -/
 theorem neg_one_pow_smul_mem_virtualCharacters (n : ℕ) {f : G → k}
@@ -215,9 +273,8 @@ theorem neg_one_pow_smul_mem_virtualCharacters (n : ℕ) {f : G → k}
 one-dimensional representation. -/
 @[simp]
 theorem one_mem_virtualCharacters : (1 : G → k) ∈ virtualCharacters k G := by
-  have h : (FDRep.of (Representation.trivial k G k)).character = 1 :=
-    funext fun g => FDRep.character_of_trivial g
-  exact h ▸ character_mem_virtualCharacters _
+  rw [virtualCharacters_eq_span_int]
+  exact one_mem_span_character (Z := ℤ)
 
 /-- **Pulling back along a monoid homomorphism preserves virtual characters.** The pullback
 `f ∘ φ` of a character along `φ : H →* G` is the character of the representation restricted along
@@ -226,16 +283,8 @@ additive generation of the lattice. Restriction to a subgroup and inflation from
 the two instances. -/
 theorem comp_mem_virtualCharacters {H : Type w} [Monoid H] (φ : H →* G) {f : G → k}
     (hf : f ∈ virtualCharacters k G) : f ∘ φ ∈ virtualCharacters k H := by
-  rw [virtualCharacters] at hf ⊢
-  induction hf using AddSubgroup.closure_induction with
-  | mem x hx =>
-    obtain ⟨V, rfl⟩ := hx
-    refine AddSubgroup.subset_closure ⟨(Action.res (FGModuleCat k) φ).obj V, ?_⟩
-    funext h
-    exact V.character_actionRes φ h
-  | zero => rw [Pi.zero_comp]; exact AddSubgroup.zero_mem _
-  | neg x _ ih => rw [Pi.neg_comp]; exact AddSubgroup.neg_mem _ ih
-  | add x y _ _ ihx ihy => rw [Pi.add_comp]; exact AddSubgroup.add_mem _ ihx ihy
+  rw [virtualCharacters_eq_span_int] at hf ⊢
+  exact comp_mem_span_character (Z := ℤ) φ hf
 
 /-- **Pulling back along a monoid homomorphism preserves `A`-combinations of virtual characters**,
 for any subring `A` of `k`: pullback is `A`-linear and, by `TauCeti.comp_mem_virtualCharacters`,
@@ -253,16 +302,24 @@ section ClassFunctions
 
 variable {k : Type u} {G : Type v} [Field k] [Group G]
 
+/-- Every function in the `Z`-span of characters of a group `G` is conjugation-invariant. -/
+theorem apply_conj_of_mem_span_character {Z : Type*} [CommSemiring Z] [Algebra Z k] {f : G → k}
+    (hf : f ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k G → G → k))) (y c : G) :
+    f (c * y * c⁻¹) = f y := by
+  induction hf using Submodule.span_induction with
+  | mem g hg => obtain ⟨V, rfl⟩ := hg; exact FDRep.char_conj V y c
+  | zero => simp
+  | add x₁ x₂ _ _ hx₁ hx₂ => simp [hx₁, hx₂]
+  | smul t x _ hx => simp [hx]
+
 /-- **The virtual-character lattice is contained in the class functions**: a virtual character is
 constant on conjugacy classes, being an integer combination of characters, each of which is.
 
 Applied to a hypothesis `hf : f ∈ virtualCharacters k G` this gives `f ∈ ClassFunction k G`. -/
 theorem virtualCharacters_le_classFunction :
-    virtualCharacters k G ≤ (ClassFunction k G).toAddSubgroup :=
-  virtualCharacters_le fun V => by
-    have h : (ClassFunction.ofCharacter V.ρ : G → k) = V.character :=
-      funext fun g => ClassFunction.ofCharacter_apply V.ρ g
-    exact h ▸ (ClassFunction.ofCharacter V.ρ).property
+    virtualCharacters k G ≤ (ClassFunction k G).toAddSubgroup := fun _ hf ↦ by
+  rw [virtualCharacters_eq_span_int] at hf
+  exact ClassFunction.mem_iff.mpr fun y c ↦ apply_conj_of_mem_span_character (Z := ℤ) hf y c
 
 /-- **The class function of a representation is a virtual character**: for a finite-dimensional
 representation it is the character of `FDRep.ofShrink ρ`, and otherwise it is `0`. The carrier may
@@ -533,6 +590,23 @@ theorem exists_characterPairing_eq_intCast {f₁ f₂ : ClassFunction k G}
   simp only [map_sub, LinearMap.sub_apply, ClassFunction.characterPairing_ofFDRep_eq_finrank]
   push_cast
   ring
+
+/-- **A class function whose pairings with the irreducible characters are integers is a virtual
+character**, the converse of `TauCeti.exists_characterPairing_eq_intCast`: it is the integer
+combination of the irreducible characters with these pairings as coefficients. -/
+theorem mem_virtualCharacters_of_forall_exists_characterPairing_eq_intCast
+    {f : ClassFunction k G}
+    (h : ∀ ψ : ClassFunction k G, (ψ : G → k) ∈ irreducibleCharacters k G →
+      ∃ z : ℤ, ClassFunction.characterPairing ψ f = z) :
+    (f : G → k) ∈ virtualCharacters k G := by
+  choose z hz using fun i => h (ClassFunction.ofCharacter (irreducibleRepresentation k i))
+    (by rw [coe_ofCharacter_irreducibleRepresentation]; exact irreducibleCharacter_mem k i)
+  refine mem_virtualCharacters_iff.2 ⟨z, ?_⟩
+  conv_lhs => rw [← ClassFunction.sum_characterPairing_smul_ofCharacter
+    (irreducibleRepresentation k) (pairwise_isEmpty_equiv_irreducibleRepresentation k) (by simp) f]
+  rw [Submodule.coe_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [SetLike.val_smul, hz, coe_ofCharacter_irreducibleRepresentation]
 
 end Pairing
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.FreeAlgebra
 import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Algebra.FreeAlgebra
 
 /-!
 # Joint algebraic distributions
@@ -94,11 +95,8 @@ theorem jointDistribution_ι (φ : FreeAlgebra R ι →ₗ[R] R) :
 family forward. This also gives transport along algebra equivalences. -/
 theorem jointDistribution_map (φ : B →ₗ[R] R) (f : A →ₐ[R] B) (a : ι → A) :
     jointDistribution (φ.comp f.toLinearMap) a = jointDistribution φ (f ∘ a) := by
-  have h : f.comp (FreeAlgebra.lift R a) = FreeAlgebra.lift R (f ∘ a) := by
-    ext i
-    simp
   ext p
-  exact congrArg φ (AlgHom.congr_fun h p)
+  exact congrArg φ (FreeAlgebra.hom_map_lift f a p)
 
 /-- The distribution of a polynomially substituted family is obtained by applying the same
 substitution to its joint distribution. -/

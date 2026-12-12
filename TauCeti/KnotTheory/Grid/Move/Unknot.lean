@@ -31,6 +31,8 @@ the grid size used to present it.
 * `TauCeti.GridDiagram.isColumnCommutation_stabilizeX_zero_unknot`: the south-west stabilization
   splitting the first column of a standard unknot grid commutes to the next standard unknot grid.
 * `TauCeti.GridDiagram.toGridLink_unknot`: every standard unknot grid presents the unknot.
+* `TauCeti.GridDiagram.movesTo_twoByTwo_of_toGridLink_eq_unknot`: every grid diagram of the unknot
+  is related by grid moves to the `2 × 2` grid diagram.
 * `TauCeti.GridLink.isKnot_unknot`: the unknot is a knot.
 
 ## References
@@ -122,6 +124,15 @@ theorem toGridLink_unknot (n : ℕ) : (unknot n).toGridLink = GridLink.unknot :=
     rw [← ih]
     exact (IsStabilization.toGridLink_eq
       ((isStabilization_iff _ _).mpr (Or.inr (isXStabilization_unknot_succ n)))).symm
+
+/-- The `2 × 2` grid diagram presents the unknot. -/
+theorem toGridLink_twoByTwo : twoByTwo.toGridLink = GridLink.unknot := by
+  rw [← unknot_zero, toGridLink_unknot]
+
+/-- Every grid diagram of the unknot is related by grid moves to the `2 × 2` grid diagram. -/
+theorem movesTo_twoByTwo_of_toGridLink_eq_unknot {n : ℕ} {G : GridDiagram n}
+    (h : G.toGridLink = GridLink.unknot) : G.MovesTo twoByTwo :=
+  (toGridLink_eq_iff_movesTo G).1 (h.trans toGridLink_twoByTwo.symm)
 
 end GridDiagram
 

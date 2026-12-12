@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
 import TauCeti.Topology.Instances.RealVectorSpace
+import TauCeti.Topology.OpenPartialHomeomorph.Support
 
 /-!
 # Basic facts about test functions
@@ -39,6 +40,8 @@ function on `M` vanishing off the source of `e` and wherever `φ ∘ e` vanishes
 * `TestFunction.monoCLM_eq_id`: extension by zero from `Ω` to itself is the identity.
 * `TestFunction.coe_monoCLM_of_le`: the inclusion `monoCLM` to a lower regularity and a larger
   open set does not change the underlying function.
+* `TestFunction.congrCLE`: test functions on equal open sets, identified by `monoCLM` in both
+  directions.
 * `TestFunction.exists_monoCLM_eq_of_tsupport_subset`: a test function supported in a smaller
   open set is the extension by zero of a test function on that set.
 * `TestFunction.exists_coe_eq_of_tsupport_subset`: a function `C^n` on `Ω` and supported in the
@@ -90,9 +93,19 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {Ω : Opens E}
 /-- A test function is zero as a bounded continuous function exactly when it is zero. -/
 @[simp]
 theorem toBoundedContinuousFunction_eq_zero (φ : 𝓓^{n}(Ω, F)) :
-    (φ : E →ᵇ F) = 0 ↔ φ = 0 := by
+    φ.toBoundedContinuousFunction = 0 ↔ φ = 0 := by
   simpa only [map_zero, toBoundedContinuousFunctionCLM_apply] using
-    ((injective_toBoundedContinuousFunctionCLM ℝ).eq_iff (a := φ) (b := 0))
+    ((toBoundedContinuousFunctionCLM_injective ℝ).eq_iff (a := φ) (b := 0))
+
+/-- Repackaging a test function with support in `K` and including it back recovers the original
+function. -/
+@[simp]
+theorem ofSupportedInCLM_of_support_subset (𝕜 : Type*) [NontriviallyNormedField 𝕜]
+    [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F] {K : Compacts E} (hK : (K : Set E) ⊆ Ω)
+    (φ : 𝓓^{n}(Ω, F)) (hφ : Function.support φ ⊆ (K : Set E)) :
+    ofSupportedInCLM 𝕜 hK (ContDiffMapSupportedIn.of_support_subset φ.contDiff hφ) = φ := by
+  ext x
+  simp [ContDiffMapSupportedIn.coe_of_support_subset]
 
 /-- Extension by zero from `Ω` to itself is the identity, for any nontrivially normed field `𝕜`
 over `ℝ` acting compatibly on `F`. -/
@@ -109,6 +122,31 @@ theorem coe_monoCLM_of_le {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedS
     [Algebra ℝ 𝕜] [IsScalarTower ℝ 𝕜 F] {n₁ n₂ : ℕ∞} {Ω₁ Ω₂ : Opens E} (hn : n₂ ≤ n₁)
     (hΩ : Ω₁ ≤ Ω₂) (f : 𝓓^{n₁}(Ω₁, F)) : ⇑(monoCLM 𝕜 f : 𝓓^{n₂}(Ω₂, F)) = f := by
   simp [monoCLM_apply, hn, hΩ]
+
+/-- Test functions on equal open sets are the same: for `Ω₁ = Ω₂`, the inclusions `monoCLM` in
+both directions form an isomorphism of topological vector spaces over any nontrivially normed
+field `𝕜` over `ℝ` acting compatibly on `F`. It transports test functions along an equality of
+open sets that holds only up to a proof, such as the target of a chart. -/
+noncomputable def congrCLE (𝕜 : Type*) [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F]
+    [Algebra ℝ 𝕜] [IsScalarTower ℝ 𝕜 F] {Ω₁ Ω₂ : Opens E} (h : Ω₁ = Ω₂) :
+    𝓓^{n}(Ω₁, F) ≃L[𝕜] 𝓓^{n}(Ω₂, F) :=
+  .ofContinuousLinearMap (monoCLM 𝕜) (monoCLM 𝕜)
+    (ContinuousLinearMap.ext fun φ ↦ TestFunction.ext fun x ↦ by simp [h])
+    (ContinuousLinearMap.ext fun φ ↦ TestFunction.ext fun x ↦ by simp [h])
+
+/-- Transporting a test function along an equality of open sets keeps the function. -/
+@[simp]
+theorem coe_congrCLE {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F]
+    [Algebra ℝ 𝕜] [IsScalarTower ℝ 𝕜 F] {Ω₁ Ω₂ : Opens E} (h : Ω₁ = Ω₂) (φ : 𝓓^{n}(Ω₁, F)) :
+    ⇑(congrCLE 𝕜 h φ) = φ :=
+  coe_monoCLM_of_le le_rfl h.le φ
+
+/-- The inverse of the transport along `Ω₁ = Ω₂` is the transport along `Ω₂ = Ω₁`. -/
+@[simp]
+theorem congrCLE_symm {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F]
+    [Algebra ℝ 𝕜] [IsScalarTower ℝ 𝕜 F] {Ω₁ Ω₂ : Opens E} (h : Ω₁ = Ω₂) :
+    (congrCLE 𝕜 h : 𝓓^{n}(Ω₁, F) ≃L[𝕜] 𝓓^{n}(Ω₂, F)).symm = congrCLE 𝕜 h.symm :=
+  (rfl)
 
 /-- A test function on `Ω` supported in an open set `Ω' ≤ Ω` is the extension by zero of a test
 function on `Ω'`, as `monoCLM 𝕜` for any nontrivially normed field `𝕜` over `ℝ` acting compatibly
@@ -413,7 +451,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 compact. -/
 theorem isCompact_symm_image_tsupport (φ : 𝓓^{n}(⟨e.target, e.open_target⟩, F)) :
     IsCompact (e.symm '' tsupport φ) :=
-  φ.hasCompactSupport.isCompact.image_of_continuousOn (e.continuousOn_symm.mono φ.tsupport_subset)
+  e.isCompact_symm_image_tsupport_of_hasCompactSupport φ.hasCompactSupport φ.tsupport_subset
 
 /-- The image of the support of a test function on the target of `e` under the inverse of `e` lies
 in the source of `e`. -/

@@ -248,9 +248,12 @@ derivative at `v` along `w`. -/
 theorem mfderivMk_smul_smul {v : Fin (n + 1) → 𝕜} (hv : v ≠ 0) {c : 𝕜} (hc : c ≠ 0)
     (w : Fin (n + 1) → 𝕜) : mfderivMk (c • v) (c • w) = mfderivMk v w := by
   classical
+  have hF₀ : HasFDerivAt (fun y : Fin (n + 1) → 𝕜 ↦ c • y)
+      (c • ContinuousLinearMap.id 𝕜 (Fin (n + 1) → 𝕜)) v :=
+    (hasFDerivAt_id v).const_smul c
   have hF : HasMFDerivAt 𝓘(𝕜, Fin (n + 1) → 𝕜) 𝓘(𝕜, Fin (n + 1) → 𝕜) (fun y ↦ c • y) v
       (c • ContinuousLinearMap.id 𝕜 (Fin (n + 1) → 𝕜)) :=
-    hasMFDerivAt_iff_hasFDerivAt.2 ((hasFDerivAt_id v).const_smul c)
+    hasMFDerivAt_iff_hasFDerivAt.2 hF₀
   -- Near `v` the projection `y ↦ [y]` is also `y ↦ [c • y]`, whose derivative at `v` is
   -- `mfderivMk (c • v)` after multiplication by `c`.
   have h := hasMFDerivAt_of_eventually_eq_mk

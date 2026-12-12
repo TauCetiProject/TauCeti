@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
 public import TauCeti.Analysis.PDE.Regularity.Hessian.DivergenceForm
+import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Analysis.Holder.Superposition
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
-import TauCeti.Analysis.PDE.Regularity.Inhomogeneous
+import TauCeti.Analysis.PDE.Regularity.LowerOrder
 import TauCeti.Analysis.Sobolev.W1p.Convex
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 import TauCeti.Topology.Instances.Matrix
@@ -44,6 +45,13 @@ weak solution agrees almost everywhere with a function that is `C²` on `Ω` and
 derivative is `α`-Hölder on every compact subset of `Ω`
 (`exists_contDiffOn_two_ae_eq_and_holderOnWith_iteratedFDeriv_two_of_energyFormH1_quasilinear_eq`).
 This is interior `C^{2,α}` regularity.
+
+Only the values of `A(x, s)` for `s` in the range `[-M, M]` of a solution matter. Truncating the
+coefficient to `A(x, max (-M) (min M s))` keeps its ellipticity, Hölder and Lipschitz constants on
+that range and makes them hold for every `s`
+(`TauCeti.PDE.uniformlyEllipticOn_and_holderOnWith_and_lipschitzWith_max_neg_min`), and when
+`|u| ≤ M` it does not change the equation
+(`TauCeti.PDE.energyFormH1_max_neg_min_eq_of_ae_abs_le`).
 
 ## The bootstrap
 
@@ -163,7 +171,8 @@ private theorem exists_holderOnWith_preciseRepresentative_value (hα : 0 < α) (
     (hG.mono hB).memLp_top hα hBb B.isOpen.measurableSet subset_rfl
   have hfB : MemLp f q (volume.restrict B) := hf.mono_measure hrestr
   have hw := forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner hB hint hu
-    (hGtop.mono_exponent le_top) (hfB.mono_exponent hq2)
+    (c := 0) (by simpa only [sub_zero] using hGtop.mono_exponent le_top) (hfB.mono_exponent hq2)
+  simp only [sub_zero] at hw
   have hK : cthickening (R / 4) (thickening (R / 2) S) ⊆
       (B : Set (EuclideanSpace ℝ (Fin (n + 1)))) :=
     hBdef ▸ (cthickening_thickening_subset (by positivity) _ _).trans
@@ -451,3 +460,41 @@ theorem
 end PDE
 
 end TauCeti
+
+namespace TauCeti.PDE
+
+/-! ### Truncating the coefficient outside a bounded range -/
+
+/-- **Truncating the coefficient.** If `A(x, s)` is, for `s ∈ [-M, M]`, uniformly elliptic with
+constants `λ, Λ` on `S`, `α`-Hölder in `x ∈ S` with constant `K_x` and `L`-Lipschitz in
+`s ∈ [-M, M]`, then the truncated coefficient `A(x, max (-M) (min M s))` has these properties for
+every `s`, and is `L`-Lipschitz in `s` on the whole line. -/
+theorem uniformlyEllipticOn_and_holderOnWith_and_lipschitzWith_max_neg_min {ι X : Type*}
+    [Fintype ι] [DecidableEq ι] [PseudoEMetricSpace X] {S : Set X} {A : X → ℝ → Matrix ι ι ℝ}
+    {lam Lam M : ℝ} {α Kx L : ℝ≥0} (hM : 0 ≤ M)
+    (hA : ∀ s ∈ Icc (-M) M, UniformlyEllipticOn S (fun x => A x s) lam Lam)
+    (hAx : ∀ s ∈ Icc (-M) M, HolderOnWith Kx α (fun x => matrixBilinearForm (A x s)) S)
+    (hAs : ∀ x ∈ S, LipschitzOnWith L (fun s => matrixBilinearForm (A x s)) (Icc (-M) M)) :
+    (∀ s, UniformlyEllipticOn S (fun x => A x (max (-M) (min M s))) lam Lam) ∧
+      (∀ s, HolderOnWith Kx α (fun x => matrixBilinearForm (A x (max (-M) (min M s)))) S) ∧
+      ∀ x ∈ S, LipschitzWith L fun s => matrixBilinearForm (A x (max (-M) (min M s))) :=
+  ⟨fun s => hA _ (projIcc (-M) M (neg_le_self hM) s).property,
+    fun s => hAx _ (projIcc (-M) M (neg_le_self hM) s).property,
+    fun x hx => by
+      simpa [Function.comp_def, coe_projIcc] using (lipschitzOnWith_iff_restrict.1 (hAs x hx)).comp
+        (LipschitzWith.projIcc (neg_le_self hM))⟩
+
+/-- If `|u| ≤ M` almost everywhere on `Ω`, the energy form of the coefficient `A(x, u)` frozen at
+`u` is unchanged when `A` is truncated to `A(x, max (-M) (min M u))`: a weak solution with one of
+these coefficients is a weak solution with the other. -/
+theorem energyFormH1_max_neg_min_eq_of_ae_abs_le {ι : Type*} [Fintype ι]
+    {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure] {Ω : Opens (EuclideanSpace ℝ ι)}
+    {A : EuclideanSpace ℝ ι → ℝ → Matrix ι ι ℝ} {u : W1p mu Ω 2} {M : ℝ}
+    (huM : ∀ᵐ x ∂mu.restrict Ω, |W1p.value u x| ≤ M) (b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
+    (c : EuclideanSpace ℝ ι → ℝ) (v : W1p mu Ω 2) :
+    energyFormH1 (fun x => A x (max (-M) (min M (W1p.value u x)))) b c u v =
+      energyFormH1 (fun x => A x (W1p.value u x)) b c u v :=
+  energyFormH1_congr_ae (huM.mono fun x hx => by rw [max_neg_min_eq_self_of_abs_le hx]) .rfl .rfl
+    u v
+
+end TauCeti.PDE

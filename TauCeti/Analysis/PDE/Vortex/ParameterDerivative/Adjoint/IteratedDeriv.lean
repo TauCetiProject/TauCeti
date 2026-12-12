@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Vortex.ParameterDerivative
+import TauCeti.Analysis.Calculus.ContDiff.Adjoint
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Fredholm.OrthogonalSplitting.IteratedDeriv
 import TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.Sobolev
 import TauCeti.Analysis.PDE.Vortex.ParameterDerivative.IteratedDeriv
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Exp
 import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
@@ -21,10 +24,16 @@ complement and right inverse `Q` with values in that complement. Read `Q` as an 
 `t ↦ a(t)` of coefficients, `Cⁿ` at `t₀`, write `aⱼ`, `Qⱼ`, `πⱼ` and `(Q†)ⱼ` for the `j`-th
 derivatives at `t₀`. Gluing plane vortices into solutions of the four-dimensional equations uses
 these operators and their parameter derivatives of every finite order on errors that decay like
-`exp(-c ρ)`, `ρ(z) = √(1 + |z|²)`, `|c| < 1/2`. The weighted `L²` estimate for `(Q†)ₙ` and the
-weighted Sobolev estimates through the second derivative are in
-`TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.Sobolev`. This file proves the weighted
-Sobolev estimate at every order: if each `aⱼ`, `1 ≤ j ≤ n`, is the class of a smooth field whose
+`exp(-c ρ)`, `ρ(z) = √(1 + |z|²)`, `|c| < 1/2`. The weighted Sobolev estimates for `Q†` and `(Q†)'`
+are in `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.Sobolev`, and those for `(Q†)''` in
+`TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.Second`. This file proves the duality
+`(Q†)ₙ = (ι ∘ Qₙ)†` (`TauCeti.Vortex.iteratedDeriv_adjoint_orthogonalRightInverse`), the radial
+weighted `L²` estimate `‖exp(c ρ) (Q†)ₙ g‖₂ ≤ K Mⁿ ‖exp(c ρ) g‖₂` when `‖aⱼ‖∞ ≤ Mʲ` for `1 ≤ j ≤ n`
+(`exists_forall_eLpNorm_exp_mul_smul_iteratedDeriv_adjoint_orthogonalRightInverse_le`)—uniform at
+fixed degree `m` over smooth vortices with bounded coordinate derivatives of every order whose zeros
+lie in a fixed disc of radius `R₀`, with `K` depending only on `m`, `R₀`, `c` and `n`—and the
+weighted Sobolev estimate at every order: if in addition the coordinates of `x` have derivatives
+bounded by `B` through order `k` and each `aⱼ`, `1 ≤ j ≤ n`, is the class of a smooth field whose
 coordinates have derivatives bounded by `Mʲ` through order `k`, then
 
 `‖exp(c ρ) (Q†)ₙ g‖_(H^(k+1)) ≤ K Mⁿ ‖exp(c ρ) g‖_(H^k)`
@@ -71,6 +80,67 @@ open Complex MeasureTheory Filter TopologicalSpace ContinuousLinearMap BesselPot
 open scoped ENNReal NNReal Topology RealInnerProductSpace ContDiff BesselPotentialSpace
 
 local notation "μ⊤" => Measure.restrict (volume : Measure ℂ) ((⊤ : Opens ℂ) : Set ℂ)
+
+/-- **The derivatives of every order of the adjoints of the orthogonal right inverses.** Let `x` be
+a smooth plane vortex with the degree-`m` end framing, `a` a curve of `L∞` coefficients, `Cⁿ` at
+`t₀`, with `a t₀` the class of `x`, and `Q t` the right inverse of the realization `L_(a t)` with
+values `L²`-orthogonal to its kernel, read as an operator `ι ∘ Q t` on `L²(ℂ; ℝ⁴)` through the
+values `ι` of the fields. Then the `n`-th derivative of the adjoints at `t₀` is the adjoint of the
+`n`-th derivative of `Q`: `(Q†)ₙ = (ι ∘ Qₙ)†`. -/
+theorem iteratedDeriv_adjoint_orthogonalRightInverse {m : ℕ}
+    {x : ℂ → EuclideanSpace ℝ (Fin 4)} (hx : ContDiff ℝ ∞ x) (hsol : ∀ z, equation x z = 0)
+    (hframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
+    {a : ℝ → Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤} {t₀ : ℝ} (hax : a t₀ =ᵐ[μ⊤] x) {n : ℕ}
+    (ha : ContDiffAt ℝ n a t₀) :
+    iteratedDeriv n (fun t ↦ ContinuousLinearMap.adjoint (sobolevFieldValues ∘L
+      orthogonalRightInverse sobolevFieldValues (sobolevGaugeFixedOperator (a t)))) t₀ =
+      ContinuousLinearMap.adjoint (sobolevFieldValues ∘L iteratedDeriv n (fun t ↦
+        orthogonalRightInverse sobolevFieldValues (sobolevGaugeFixedOperator (a t))) t₀) := by
+  have hQ := (contDiffAt_adjoint_orthogonalRightInverse hx hsol hframe hax ha).1
+  -- The derivatives of the adjoints are the adjoints of the derivatives of `ι ∘ Q`.
+  rw [TauCeti.iteratedDeriv_adjoint]
+  simpa only [Function.comp_def, compL_apply] using
+    congrArg ContinuousLinearMap.adjoint
+      ((compL ℝ _ _ _ sobolevFieldValues).iteratedDeriv_comp_left hQ le_rfl)
+
+/-- **The weighted estimate for the derivatives of every order of the adjoints of the orthogonal
+right inverses, uniformly over a window of divisors.** For every degree `m`, radius `R₀`, rate
+`|c| < 1/2` and order `n` there is a constant `K` with the following property, where
+`ρ(z) = √(1 + |z|²)`. Let `x` be a smooth plane vortex with the degree-`m` end framing whose zeros
+lie in the closed disc of radius `R₀` and whose coordinates have bounded derivatives of every
+order. Let `a` be a curve of `L∞` coefficients, `Cⁿ` at `t₀`, with `a t₀` the class of `x` and
+`‖aⱼ‖∞ ≤ Mʲ` for `1 ≤ j ≤ n`, where `aⱼ` is the `j`-th derivative of `a` at `t₀`, and let `Q t` be
+the right inverse of the realization `L_(a t)` with values `L²`-orthogonal to its kernel, read as an
+operator on `L²(ℂ; ℝ⁴)` through the values of the fields. Then the `n`-th derivative `(Q†)ₙ` of the
+adjoints at `t₀` satisfies
+
+`‖exp(c ρ) (Q†)ₙ g‖₂ ≤ K Mⁿ ‖exp(c ρ) g‖₂`
+
+for every `g ∈ L²`, where either side may be infinite. -/
+theorem exists_forall_eLpNorm_exp_mul_smul_iteratedDeriv_adjoint_orthogonalRightInverse_le
+    (m : ℕ) (R₀ : ℝ) {c : ℝ} (hc : |c| < 1 / 2) (n : ℕ) :
+    ∃ K : ℝ≥0, ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →
+      (∀ i n, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ C) →
+      (∀ z, equation x z = 0) →
+      Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z) → (∀ b ∈ D, ‖b‖ ≤ R₀) →
+      ∀ (a : ℝ → Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤) (t₀ : ℝ), a t₀ =ᵐ[μ⊤] x →
+      ContDiffAt ℝ n a t₀ → ∀ M : ℝ≥0, (∀ j ∈ Finset.Icc 1 n, ‖iteratedDeriv j a t₀‖₊ ≤ M ^ j) →
+      ∀ g : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤,
+        eLpNorm (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) •
+          iteratedDeriv n (fun t ↦ ContinuousLinearMap.adjoint (sobolevFieldValues ∘L
+            orthogonalRightInverse sobolevFieldValues (sobolevGaugeFixedOperator (a t)))) t₀ g z)
+            2 volume ≤
+          K * M ^ n * eLpNorm (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • g z) 2 volume := by
+  obtain ⟨K, hK⟩ := exists_forall_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_le
+    m R₀ (c := -c) (by rwa [abs_neg]) n
+  refine ⟨K, fun x D hx hbound hsol hframe hD hD₀ a t₀ hax ha M hb g ↦ ?_⟩
+  -- `(Q†)ₙ = (ι ∘ Qₙ)†`, and `ι ∘ Qₙ` is estimated at the rate `-c`.
+  rw [iteratedDeriv_adjoint_orthogonalRightInverse hx hsol hframe hax ha]
+  refine ContinuousLinearMap.eLpNorm_exp_mul_smul_adjoint_apply_le_restrict_coe_opens_top _
+    (fun f ↦ ?_) g
+  have h := hK x D hx hbound hsol hframe hD hD₀ a t₀ hax ha M hb f
+  simpa only [ContinuousLinearMap.comp_apply, ENNReal.coe_mul, ENNReal.coe_pow] using h
 
 /-- **The pairing of the derivatives of every order of the right inverses.** Let `x` be a smooth
 plane vortex with the degree-`m` end framing, `a` a curve of `L∞` coefficients, `Cⁿ` at `t₀`, with
@@ -216,7 +286,7 @@ private theorem coeFn_inclusionLp_neg_sum_ae_eq_exp_mul_smul_neg_sum {s c : ℝ}
 the derivatives `(Q†)ₙ` of the adjoints of the orthogonal right inverses along every curve of
 coefficients through a vortex, with derivatives `aⱼ`, `1 ≤ j ≤ n`, the classes of smooth fields
 whose coordinates have derivatives bounded by `Mʲ` through order `k`, whenever `Q†` at the vortex,
-the projection onto the values of the kernel and the derivatives `πⱼ`, `j ≤ n`, of the kernel
+the projection onto the values of the kernel and the derivatives `πⱼ`, `1 ≤ j ≤ n`, of the kernel
 projections satisfy their weighted Sobolev estimates at that weight with constants `KA`, `K₀` and
 `Kπⱼ`. -/
 private def IsAdjointIteratedDerivSobolevBound (k : ℕ) (KA K₀ : ℝ) (Kπ : ℕ → ℝ) (n : ℕ)
@@ -249,7 +319,7 @@ private def IsAdjointIteratedDerivSobolevBound (k : ℕ) (KA K₀ : ℝ) (Kπ : 
           (∀ i, ⇑(inclusionLp (by positivity) (u₀ i)) =ᵐ[volume]
             fun z ↦ ((Real.exp (c * φ z) • sobolevFieldValues y₀ z) i : ℂ)) ∧
           ‖u₀‖ ≤ K₀ * ‖w‖) →
-    (∀ j ≤ n, ∀ e : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2,
+    (∀ j ∈ Finset.Icc 1 n, ∀ e : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2,
       MemLp (fun z ↦ Real.exp (c * φ z) • sobolevFieldValues e z) 2 volume →
       ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
         (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume]
@@ -313,7 +383,7 @@ private theorem exists_forall_exists_inclusionLp_ae_eq_iteratedDeriv_adjoint_add
             (∀ i, ⇑(inclusionLp (by positivity) (u₀ i)) =ᵐ[volume]
               fun z ↦ ((Real.exp (c * φ z) • sobolevFieldValues y₀ z) i : ℂ)) ∧
             ‖u₀‖ ≤ K₀ * ‖w‖) →
-      (∀ j ≤ n, ∀ e : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2,
+      (∀ j ∈ Finset.Icc 1 n, ∀ e : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2,
         MemLp (fun z ↦ Real.exp (c * φ z) • sobolevFieldValues e z) 2 volume →
         ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
           (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume]
@@ -347,24 +417,23 @@ private theorem exists_forall_exists_inclusionLp_ae_eq_iteratedDeriv_adjoint_add
   have hsub : Finset.Icc 1 i ⊆ Finset.Icc 1 n := Finset.Icc_subset_Icc_right hi.le
   -- `Z(a_(n-i), ·)† h` in weighted `H^k`, and `π_(n-i) y₀` in weighted `H^(k+1)`.
   obtain ⟨W, hW, hWn⟩ := hCtb _ (β (n - i)) (M ^ (n - i)) c (hb _ hni) (hβ _ hni) (hβb _ hni) h u hu
-  obtain ⟨V, hV, hVn⟩ := hπ (n - i) (Nat.sub_le n i) y₀
-    (memLp_of_forall_inclusionLp_ae_eq (by positivity) hu₀)
+  obtain ⟨V, hV, hVn⟩ := hπ (n - i) hni y₀ (memLp_of_forall_inclusionLp_ae_eq (by positivity) hu₀)
   have hy₀ := ENNReal.toReal_le_of_le_ofReal (by positivity)
     (eLpNorm_le_of_forall_inclusionLp_ae_eq (by positivity) hu₀)
   obtain ⟨hVn', hV'⟩ := norm_inclusion_le_and_ae_eq hk1 (Nat.cast_nonneg k) hV
   -- The estimate of order `i` applies to their sum.
   obtain ⟨U, hU, hUn⟩ := hK hx hsol hframe hax (ha.of_le (by exact_mod_cast hi.le))
     (fun j hj ↦ hb j (hsub hj)) (fun j hj ↦ hβ j (hsub hj)) (fun j hj ↦ hβb j (hsub hj)) hA hy
-    (fun j hj ↦ hπ j (hj.trans hi.le))
+    (fun j hj ↦ hπ j (hsub hj))
     (ContinuousLinearMap.adjoint (gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2
         (iteratedDeriv (n - i) a t₀)) h +
       sobolevFieldValues (iteratedDeriv (n - i) (fun t ↦ orthogonalKerProjection
         sobolevFieldValues (sobolevGaugeFixedOperator (a t))) t₀ y₀))
-    (fun l ↦ W l + inclusion hk1 (V l)) fun l ↦ by
-      filter_upwards [coeFn_inclusionLp_add_ae_eq _ (hW l) (hV' l),
-        (Lp.coeFn_add (E := EuclideanSpace ℝ (Fin 4)) (p := 2) (μ := μ⊤) _ _).filter_mono
-          (ae_mono (Measure.restrict_coe_opens_top _).ge)] with z hz hz'
-      rw [hz, hz', Pi.add_apply, smul_add, PiLp.add_apply, ofReal_add]
+    (fun l ↦ W l + inclusion hk1 (V l)) fun l ↦
+      coeFn_inclusionLp_add_ae_eq_map_add Measure.ae_le_ae_restrict_coe_opens_top
+        (Nat.cast_nonneg k) (fun z ↦ (Complex.ofRealCLM.comp
+          (EuclideanSpace.proj l)).toAddMonoidHom.comp
+            (DistribSMul.toAddMonoidHom _ (Real.exp (c * φ z)))) (hW l) (hV' l)
   refine ⟨U, hU, hUn.trans ?_⟩
   have hWV : ‖fun l ↦ W l + inclusion hk1 (V l)‖ ≤
       M ^ (n - i) * (Ct * ‖u‖ + Kπ (n - i) * 4 * ‖u₀‖) := by
@@ -450,7 +519,7 @@ fields. Let `φ` be a real function such that, at the weight `exp(c φ)`,
 * `‖exp(c φ) Q† g‖_(H^(k+1)) ≤ KA ‖exp(c φ) g‖_(H^k)` at `t₀`;
 * the kernel element `y₀` whose values are the `L²`-orthogonal projection of `g` onto the values
   of the kernel at `t₀` has `‖exp(c φ) y₀‖_(H^(k+1)) ≤ K₀ ‖exp(c φ) g‖_(H^k)`;
-* `‖exp(c φ) πⱼ e‖_(H^(k+1)) ≤ Kπⱼ Mʲ ‖exp(c φ) e‖₂` for the `j`-th derivatives `πⱼ`, `j ≤ n`,
+* `‖exp(c φ) πⱼ e‖_(H^(k+1)) ≤ Kπⱼ Mʲ ‖exp(c φ) e‖₂` for the `j`-th derivatives `πⱼ`, `1 ≤ j ≤ n`,
   of the kernel projections at `t₀`,
 
 each in the sense that the coordinates of the left side are given by elements of `H^(k+1)(ℂ)` with
@@ -458,7 +527,7 @@ these norms. Then the `n`-th derivative `(Q†)ₙ` of the adjoints at `t₀` sa
 
 `‖exp(c φ) (Q†)ₙ g‖_(H^(k+1)) ≤ K Mⁿ ‖exp(c φ) g‖_(H^k)`,
 
-in the same sense. The constant depends only on `k`, `n`, `KA`, `K₀` and the `Kπⱼ` for `j ≤ n`,
+in the same sense. The constant depends only on `k`, `n`, `KA`, `K₀` and the `Kπⱼ` for `1 ≤ j ≤ n`,
 not on the weight, the vortex or the curve. -/
 theorem exists_norm_exp_mul_smul_iteratedDeriv_adjoint_orthogonalRightInverse_le (k n : ℕ)
     {KA K₀ : ℝ} (hKA : 0 ≤ KA) (hK₀ : 0 ≤ K₀) {Kπ : ℕ → ℝ} (hKπ : ∀ j, 0 ≤ Kπ j) :
@@ -490,7 +559,7 @@ theorem exists_norm_exp_mul_smul_iteratedDeriv_adjoint_orthogonalRightInverse_le
             (∀ i, ⇑(inclusionLp (by positivity) (u₀ i)) =ᵐ[volume]
               fun z ↦ ((Real.exp (c * φ z) • sobolevFieldValues y₀ z) i : ℂ)) ∧
             ‖u₀‖ ≤ K₀ * ‖w‖) →
-      (∀ j ≤ n, ∀ e : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2,
+      (∀ j ∈ Finset.Icc 1 n, ∀ e : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2,
         MemLp (fun z ↦ Real.exp (c * φ z) • sobolevFieldValues e z) 2 volume →
         ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
           (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume]
@@ -566,9 +635,10 @@ theorem exists_forall_norm_exp_mul_smul_iteratedDeriv_adjoint_orthogonalRightInv
     hKb (φ := fun z ↦ √(1 + ‖z‖ ^ 2)) hx hsol hframe hax ha hb hβ hβb
       (hKAb x D hx hbound hxb hsol hframe hD hD₀ (a t₀) hax)
       (hK₀b x D hx hbound hxb hsol hframe hD hD₀ (a t₀) hax) fun j hj ↦
-        hKπb j x D hx hbound hxb hsol hframe hD hD₀ a t₀ hax (ha.of_le (by exact_mod_cast hj)) β M
-          (fun i hi ↦ hb i (Finset.Icc_subset_Icc_right hj hi))
-          (fun i hi ↦ hβ i (Finset.Icc_subset_Icc_right hj hi))
-          (fun i hi ↦ hβb i (Finset.Icc_subset_Icc_right hj hi))⟩
+        have hjn := (Finset.mem_Icc.1 hj).2
+        hKπb j x D hx hbound hxb hsol hframe hD hD₀ a t₀ hax (ha.of_le (by exact_mod_cast hjn)) β M
+          (fun i hi ↦ hb i (Finset.Icc_subset_Icc_right hjn hi))
+          (fun i hi ↦ hβ i (Finset.Icc_subset_Icc_right hjn hi))
+          (fun i hi ↦ hβb i (Finset.Icc_subset_Icc_right hjn hi))⟩
 
 end TauCeti.Vortex

@@ -391,7 +391,7 @@ theorem fixedPoints_completion_eq_closure_fixedField (H : Subgroup Gal(E/F)) :
   · -- The stabilizer of `x` is closed and contains `H`, hence the closure of `H`.
     have hstab : H.topologicalClosure ≤ MulAction.stabilizer Gal(E/F) x :=
       H.topologicalClosure_minimal (fun σ hσ ↦ hx ⟨σ, hσ⟩)
-        (isClosed_stabilizer (continuous_id.smul continuous_const))
+        (isClosed_stabilizer (by fun_prop))
     have hτ : τ.restrictScalars F ∈ L.fixingSubgroup := by
       rw [IntermediateField.mem_fixingSubgroup_iff]
       exact fun a ha ↦ τ.commutes ⟨a, ha⟩
