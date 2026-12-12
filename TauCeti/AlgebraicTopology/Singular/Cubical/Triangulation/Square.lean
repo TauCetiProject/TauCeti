@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Square
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Triangulation.Chains
 public import TauCeti.Geometry.Convex.ConvexSpace.PathConnectedSpaceStdSimplex
 
@@ -18,16 +19,17 @@ difference of the cube on the two staircase simplices of the unit square
 `(0, 0)`, `(0, 1)`, `(1, 1)` (`TauCeti.SingularCube.orderedChain_two`). This file computes
 their edges. The two triangles share their diagonal face
 (`Equiv.Perm.staircaseSimplex_swap_comp_faceInclusion_one`), and their other faces are the four
-edges of the square, each run in the direction of increasing coordinate, as the general exterior
-faces of staircase simplices (`Equiv.Perm.staircaseSimplex_decompose_upper`,
-`Equiv.Perm.staircaseSimplex_snocFin_lower`) specialize in dimension two:
+edges of the square, each run in the direction of increasing coordinate:
 
-* the lower triangle has the right edge `t ↦ (1, t)` opposite `(0, 0)`
-  (`Equiv.Perm.staircaseSimplex_one_faceInclusion_zero`) and the bottom edge `t ↦ (t, 0)` opposite
-  `(1, 1)` (`Equiv.Perm.staircaseSimplex_one_faceInclusion_two`);
+* the lower triangle is the lower triangle `TauCeti.squareLowerTriangle` of the Hurewicz square
+  (`Equiv.Perm.staircaseSimplex_one_eq_squareLowerTriangle`), with the right edge `t ↦ (1, t)`
+  opposite `(0, 0)` (`TauCeti.squareLowerTriangle_faceInclusion_zero`) and the bottom edge
+  `t ↦ (t, 0)` opposite `(1, 1)` (`TauCeti.squareLowerTriangle_faceInclusion_two`);
 * the left triangle has the top edge `t ↦ (t, 1)` opposite `(0, 0)`
   (`Equiv.Perm.staircaseSimplex_swap_faceInclusion_zero`) and the left edge `t ↦ (0, t)` opposite
-  `(1, 1)` (`Equiv.Perm.staircaseSimplex_swap_faceInclusion_two`).
+  `(1, 1)` (`Equiv.Perm.staircaseSimplex_swap_faceInclusion_two`), as the general exterior faces of
+  staircase simplices (`Equiv.Perm.staircaseSimplex_decompose_upper`,
+  `Equiv.Perm.staircaseSimplex_snocFin_lower`) specialize in dimension two.
 
 Edges are parametrized by the standard identification `StdSimplex.homeomorphI` of the
 `1`-simplex with the unit interval. So the boundary of the triangulation of a cube is the cube on
@@ -53,33 +55,18 @@ theorem staircaseSimplex_swap_comp_faceInclusion_one :
   ContinuousMap.ext fun z ↦ by
     simpa using staircaseSimplex_mul_swap_face (1 : Perm (Fin 2)) 0 z
 
-/-- The face of the lower staircase triangle opposite `(0, 0)` is the right edge `t ↦ (1, t)` of
-the square. -/
-theorem staircaseSimplex_one_faceInclusion_zero (t : I) :
-    staircaseSimplex (1 : Perm (Fin 2))
-      (StdSimplex.faceInclusion 0 (StdSimplex.homeomorphI.symm t)) = ![1, t] := by
-  -- The identity ordering raises the coordinate `0` first.
-  have h : (1 : Perm (Fin 2)) = consFin 0 1 := Equiv.ext fun i ↦
-    Fin.cases (by simp [consFin_zero]) (fun k ↦ by rw [consFin_succ, Fin.fin_one_eq_zero k]; simp) i
-  rw [h, StdSimplex.faceInclusion_apply, Fin.succAbove_zero, staircaseSimplex_decompose_upper,
-    staircaseSimplex_one, Homeomorph.apply_symm_apply]
-  ext j
-  fin_cases j <;> rfl
-
-/-- The face of the lower staircase triangle opposite `(1, 1)` is the bottom edge `t ↦ (t, 0)` of
-the square. -/
-theorem staircaseSimplex_one_faceInclusion_two (t : I) :
-    staircaseSimplex (1 : Perm (Fin 2))
-      (StdSimplex.faceInclusion 2 (StdSimplex.homeomorphI.symm t)) = ![t, 0] := by
-  -- The identity ordering raises the coordinate `1` last.
-  have h : (1 : Perm (Fin 2)) = snocFin 1 1 := Equiv.ext fun i ↦
-    Fin.lastCases (by rw [snocFin_last]; simp)
-      (fun k ↦ by rw [snocFin_castSucc, Fin.fin_one_eq_zero k]; simp) i
-  rw [h, StdSimplex.faceInclusion_apply, show (2 : Fin 3) = Fin.last 2 from rfl,
-    Fin.succAbove_last, staircaseSimplex_snocFin_lower, staircaseSimplex_one,
-    Homeomorph.apply_symm_apply]
-  ext j
-  fin_cases j <;> rfl
+/-- The lower staircase triangle of the square, of the identity ordering, is the lower triangle
+`TauCeti.squareLowerTriangle` of the Hurewicz square: both are the affine map
+`w ↦ (w₁ + w₂, w₂)`. -/
+theorem staircaseSimplex_one_eq_squareLowerTriangle :
+    staircaseSimplex (1 : Perm (Fin 2)) = TauCeti.squareLowerTriangle := by
+  ext w j
+  -- The staircase simplex is the affine map with the staircase vertices.
+  have hw : affineStaircaseSimplex (1 : Perm (Fin 2)) w =
+      StdSimplex.affineMapMk (staircaseVertex 1) w := by
+    simpa using affineStaircaseSimplex_map (1 : Perm (Fin 2)) id w
+  fin_cases j <;>
+    simp [hw, StdSimplex.affineMapMk_apply_eq_sum_of_fintype, Fin.sum_univ_three, ← Perm.inv_def]
 
 /-- The face of the left staircase triangle opposite `(0, 0)` is the top edge `t ↦ (t, 1)` of
 the square. -/
@@ -92,7 +79,7 @@ theorem staircaseSimplex_swap_faceInclusion_zero (t : I) :
   rw [h, StdSimplex.faceInclusion_apply, Fin.succAbove_zero, staircaseSimplex_decompose_upper,
     staircaseSimplex_one, Homeomorph.apply_symm_apply]
   ext j
-  fin_cases j <;> rfl
+  fin_cases j <;> simp [Fin.insertNth_apply_below]
 
 /-- The face of the left staircase triangle opposite `(1, 1)` is the left edge `t ↦ (0, t)` of
 the square. -/
@@ -107,7 +94,7 @@ theorem staircaseSimplex_swap_faceInclusion_two (t : I) :
     Fin.succAbove_last, staircaseSimplex_snocFin_lower, staircaseSimplex_one,
     Homeomorph.apply_symm_apply]
   ext j
-  fin_cases j <;> rfl
+  fin_cases j <;> simp
 
 end Equiv.Perm
 

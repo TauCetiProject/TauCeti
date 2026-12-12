@@ -575,41 +575,26 @@ private theorem edgeAngle_comp_eq_add_sweptAngle {u : C(Fin 2 → I, X)}
     rw [h]
   exact congrArg _ (congrArg _ (funext fun t ↦ key _ _ (heg t)))
 
-/-- **Vertical edges of a torus.** Relative to a torus frame `τ` along `u`, an edge of the square
-running along its right edge and one running along its left edge have the same angle: the torus
-frame agrees on the two edges. -/
-private theorem edgeAngle_right_eq_left {u : C(Fin 2 → I, X)} {τ : ∀ y, F ≃L[ℂ] E (u y)}
-    (hτ : IsTorusFrame u τ) {e e' : C(StdSimplex ℝ (Fin 2), Fin 2 → I)}
-    (he : ∀ t, e (StdSimplex.homeomorphI.symm t) = ![1, t])
-    (he' : ∀ t, e' (StdSimplex.homeomorphI.symm t) = ![0, t]) :
+/-- **Opposite edges of a torus.** Let `e` and `e'` be edges of the square, parametrized by `g` and
+`g'`. If the frame `τ` along `u` agrees at the points `g t` and `g' t` as maps to the total space,
+as a torus frame does on the right and left edges and on the top and bottom edges, the edges
+`u ∘ e` and `u ∘ e'` have the same angle relative to `τ`. -/
+private theorem edgeAngle_eq_of_frame_eq {u : C(Fin 2 → I, X)} {τ : ∀ y, F ≃L[ℂ] E (u y)}
+    {e e' : C(StdSimplex ℝ (Fin 2), Fin 2 → I)} {g g' : I → Fin 2 → I}
+    (heg : ∀ t, e (StdSimplex.homeomorphI.symm t) = g t)
+    (he'g' : ∀ t, e' (StdSimplex.homeomorphI.symm t) = g' t)
+    (h : ∀ t v,
+      TotalSpace.mk' F (u (g t)) (τ (g t) v) = TotalSpace.mk' F (u (g' t)) (τ (g' t) v)) :
     edgeAngle (u.comp e) (fun z ↦ τ (e z)) = edgeAngle (u.comp e') (fun z ↦ τ (e' z)) := by
   refine edgeAngle_congr fun z v ↦ ?_
-  -- Both edges pass through the points of parameter `homeomorphI z` of the two vertical edges.
-  have key (a b : Fin 2 → I) (ha : a = ![1, StdSimplex.homeomorphI z])
-      (hb : b = ![0, StdSimplex.homeomorphI z]) :
+  -- Both edges pass through the points of parameter `homeomorphI z` of `g` and `g'`.
+  have key (a b : Fin 2 → I) (ha : a = g (StdSimplex.homeomorphI z))
+      (hb : b = g' (StdSimplex.homeomorphI z)) :
       TotalSpace.mk' F (u a) (τ a v) = TotalSpace.mk' F (u b) (τ b v) := by
     subst ha hb
-    exact hτ.right_eq_left _ v
-  exact key _ _ (by rw [← he, Homeomorph.symm_apply_apply])
-    (by rw [← he', Homeomorph.symm_apply_apply])
-
-/-- **Horizontal edges of a torus.** Relative to a torus frame `τ` along `u`, an edge of the square
-running along its top edge and one running along its bottom edge have the same angle: the torus
-frame agrees on the two edges. -/
-private theorem edgeAngle_top_eq_bottom {u : C(Fin 2 → I, X)} {τ : ∀ y, F ≃L[ℂ] E (u y)}
-    (hτ : IsTorusFrame u τ) {e e' : C(StdSimplex ℝ (Fin 2), Fin 2 → I)}
-    (he : ∀ t, e (StdSimplex.homeomorphI.symm t) = ![t, 1])
-    (he' : ∀ t, e' (StdSimplex.homeomorphI.symm t) = ![t, 0]) :
-    edgeAngle (u.comp e) (fun z ↦ τ (e z)) = edgeAngle (u.comp e') (fun z ↦ τ (e' z)) := by
-  refine edgeAngle_congr fun z v ↦ ?_
-  -- Both edges pass through the points of parameter `homeomorphI z` of the two horizontal edges.
-  have key (a b : Fin 2 → I) (ha : a = ![StdSimplex.homeomorphI z, 1])
-      (hb : b = ![StdSimplex.homeomorphI z, 0]) :
-      TotalSpace.mk' F (u a) (τ a v) = TotalSpace.mk' F (u b) (τ b v) := by
-    subst ha hb
-    exact hτ.top_eq_bottom _ v
-  exact key _ _ (by rw [← he, Homeomorph.symm_apply_apply])
-    (by rw [← he', Homeomorph.symm_apply_apply])
+    exact h _ v
+  exact key _ _ (by rw [← heg, Homeomorph.symm_apply_apply])
+    (by rw [← he'g', Homeomorph.symm_apply_apply])
 
 /-- **The triangulated cycle of a torus.** For a map `u` of the square agreeing on opposite edges,
 the integers of its lower and left staircase triangles differ by its torus clutching number.
@@ -630,21 +615,19 @@ private theorem triangleNumber_sub_triangleNumber {u : C(Fin 2 → I, X)}
   have hdeg := squareBoundaryDegree_mul_two_pi_eq_sweptAngle hΓ
   beta_reduce at hdeg
   -- The two triangles, computed with the frame `φ`: their diagonal edges agree.
-  have hm₁ := triangleNumber_mul (F := F) (E := E)
-    (u.comp (Equiv.Perm.staircaseSimplex (1 : Equiv.Perm (Fin 2))))
+  -- The lower staircase triangle is the lower triangle of the Hurewicz square.
+  rw [Equiv.Perm.staircaseSimplex_one_eq_squareLowerTriangle]
+  have hm₁ := triangleNumber_mul (F := F) (E := E) (u.comp squareLowerTriangle)
   have hm₂ := triangleNumber_mul (F := F) (E := E)
     (u.comp (Equiv.Perm.staircaseSimplex (Equiv.swap (0 : Fin 2) 1)))
   rw [triangleAngle_comp _ hφ] at hm₁ hm₂
-  rw [Equiv.Perm.staircaseSimplex_swap_comp_faceInclusion_one] at hm₂
+  rw [Equiv.Perm.staircaseSimplex_swap_comp_faceInclusion_one,
+    Equiv.Perm.staircaseSimplex_one_eq_squareLowerTriangle] at hm₂
   -- The four boundary edges, read against the torus frame `τ`.
-  rw [edgeAngle_comp_eq_add_sweptAngle hτ hφ
-      ((Equiv.Perm.staircaseSimplex 1).comp (faceInclusion 0))
-      (g := fun t ↦ ![1, t]) Equiv.Perm.staircaseSimplex_one_faceInclusion_zero
-      fun t ↦ ⟨0, Or.inr rfl⟩,
-    edgeAngle_comp_eq_add_sweptAngle hτ hφ
-      ((Equiv.Perm.staircaseSimplex 1).comp (faceInclusion 2))
-      (g := fun t ↦ ![t, 0]) Equiv.Perm.staircaseSimplex_one_faceInclusion_two
-      fun t ↦ ⟨1, Or.inl rfl⟩] at hm₁
+  rw [edgeAngle_comp_eq_add_sweptAngle hτ hφ (squareLowerTriangle.comp (faceInclusion 0))
+      (g := fun t ↦ ![1, t]) squareLowerTriangle_faceInclusion_zero fun t ↦ ⟨0, Or.inr rfl⟩,
+    edgeAngle_comp_eq_add_sweptAngle hτ hφ (squareLowerTriangle.comp (faceInclusion 2))
+      (g := fun t ↦ ![t, 0]) squareLowerTriangle_faceInclusion_two fun t ↦ ⟨1, Or.inl rfl⟩] at hm₁
   rw [edgeAngle_comp_eq_add_sweptAngle hτ hφ
       ((Equiv.Perm.staircaseSimplex (Equiv.swap 0 1)).comp (faceInclusion 0))
       (g := fun t ↦ ![t, 1]) Equiv.Perm.staircaseSimplex_swap_faceInclusion_zero
@@ -654,17 +637,17 @@ private theorem triangleNumber_sub_triangleNumber {u : C(Fin 2 → I, X)}
       (g := fun t ↦ ![0, t]) Equiv.Perm.staircaseSimplex_swap_faceInclusion_two
       fun t ↦ ⟨0, Or.inl rfl⟩] at hm₂
   -- Opposite edges have the same angle relative to the torus frame.
-  have hRL := edgeAngle_right_eq_left hτ
-    (e := (Equiv.Perm.staircaseSimplex 1).comp (faceInclusion 0))
+  have hRL := edgeAngle_eq_of_frame_eq (τ := τ)
+    (e := squareLowerTriangle.comp (faceInclusion 0))
     (e' := (Equiv.Perm.staircaseSimplex (Equiv.swap 0 1)).comp (faceInclusion 2))
-    Equiv.Perm.staircaseSimplex_one_faceInclusion_zero
-    Equiv.Perm.staircaseSimplex_swap_faceInclusion_two
-  have hTB := edgeAngle_top_eq_bottom hτ
+    squareLowerTriangle_faceInclusion_zero Equiv.Perm.staircaseSimplex_swap_faceInclusion_two
+    hτ.right_eq_left
+  have hTB := edgeAngle_eq_of_frame_eq (τ := τ)
     (e := (Equiv.Perm.staircaseSimplex (Equiv.swap 0 1)).comp (faceInclusion 0))
-    (e' := (Equiv.Perm.staircaseSimplex 1).comp (faceInclusion 2))
-    Equiv.Perm.staircaseSimplex_swap_faceInclusion_zero
-    Equiv.Perm.staircaseSimplex_one_faceInclusion_two
-  have key : ((triangleNumber F E (u.comp (Equiv.Perm.staircaseSimplex 1)) -
+    (e' := squareLowerTriangle.comp (faceInclusion 2))
+    Equiv.Perm.staircaseSimplex_swap_faceInclusion_zero squareLowerTriangle_faceInclusion_two
+    hτ.top_eq_bottom
+  have key : ((triangleNumber F E (u.comp squareLowerTriangle) -
       triangleNumber F E (u.comp (Equiv.Perm.staircaseSimplex (Equiv.swap 0 1))) : ℤ) : ℝ) *
         (2 * π) = (squareBoundaryDegree fun y ↦ ((τ y).trans (φ y).symm).normalizedDet : ℝ) *
           (2 * π) := by
@@ -691,25 +674,6 @@ private theorem clutchingCochain_orderedChain {u : C(Fin 2 → I, X)}
   rw [← h, map_sub, clutchingCochain_simplexMapChain, clutchingCochain_simplexMapChain]
   exact triangleNumber_sub_triangleNumber hR hT
 
-/-- The torus swept out by a loop of free loops is a raw cubical cycle: its opposite faces agree. -/
-private theorem d_rawCubicalChainOfCube_freeLoopTorusCube {γ : C(Circle, X)}
-    (Λ : Ω^ (Fin 1) C(Circle, X) γ) :
-    ((rawCubicalChainComplex ℤ).obj (TopCat.of X)).d 2 1
-      (rawCubicalChainOfCube (freeLoopTorusCube (Λ : SingularCube C(Circle, X) 1))) = 0 := by
-  set c := freeLoopTorusCube (Λ : SingularCube C(Circle, X) 1)
-  have h₀ : SingularCube.face 0 0 c = SingularCube.face 0 1 c := ContinuousMap.ext fun y ↦ by
-    have hy (r : I) : (Fin.insertNth 0 r y : Fin 2 → I) = ![r, y 0] := by
-      ext j; fin_cases j <;> rfl
-    rw [SingularCube.face_apply, SingularCube.face_apply, hy, hy]
-    exact (freeLoopTorusCube_right_eq_left Λ (y 0)).symm
-  have h₁ : SingularCube.face 1 0 c = SingularCube.face 1 1 c := ContinuousMap.ext fun y ↦ by
-    have hy (r : I) : (Fin.insertNth 1 r y : Fin 2 → I) = ![y 0, r] := by
-      ext j; fin_cases j <;> rfl
-    rw [SingularCube.face_apply, SingularCube.face_apply, hy, hy]
-    exact (freeLoopTorusCube_bottom Λ (y 0)).trans (freeLoopTorusCube_top Λ (y 0)).symm
-  rw [rawCubicalChainComplex_d_rawCubicalChainOfCube (n := 1), Fin.sum_univ_two, h₀, h₁]
-  simp
-
 /-- **The clutching class on the torus class.** The class of the clutching cochain takes the value
 of the torus clutching number on the torus class of a loop of free loops: the triangulation of the
 torus it sweeps out represents its torus class in singular homology. -/
@@ -718,21 +682,6 @@ private theorem clutchingHomologyHom_freeLoopTorusClassHom {γ : C(Circle, X)}
     clutchingHomologyHom F E (freeLoopTorusClassHom X γ (Additive.ofMul ⟦Λ⟧)) =
       torusClutchingNumber F E (freeLoopTorusCube (Λ : SingularCube C(Circle, X) 1)) := by
   set c := freeLoopTorusCube (Λ : SingularCube C(Circle, X) 1)
-  set K := (rawCubicalChainComplex ℤ).obj (TopCat.of X)
-  set z := K.moduleCatCyclesMk (rawCubicalChainOfCube c) 1 (ChainComplex.next_nat_succ 1)
-    (d_rawCubicalChainOfCube_freeLoopTorusCube Λ)
-  -- Read through the cubical–simplicial comparison, the torus class is the class of the ordered
-  -- triangulation of the torus.
-  have hclass : freeLoopTorusClassHom X γ (Additive.ofMul ⟦Λ⟧) =
-      (HomologicalComplex.homologyMap ((orderedTriangulationNatTrans ℤ).app (TopCat.of X)) 2).hom
-        ((K.homologyπ 2).hom z) := by
-    rw [homologyMap_orderedTriangulationNatTrans_app, ModuleCat.comp_apply,
-      freeLoopTorusClassHom_apply, HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk]
-    congr 1
-    refine cubicalFreeLoopTorusClassHom_mk ℤ Λ ?_
-    rw [HomologicalComplex.iCycles_moduleCatCyclesMk,
-      rawCubicalChainComplexπ_app_f_rawCubicalChainOfCube,
-      normalizedCubicalChainComplexXEquiv_symm_apply]
   -- In degree two the triangulation carries no sign.
   have htri : ((SingularCube.orderedChain c (ModuleCat.of ℤ ℤ)).hom 1 :
       ((TopCat.toSSet.obj (TopCat.of X)).chainComplex (ModuleCat.of ℤ ℤ)).X 2) =
@@ -740,7 +689,7 @@ private theorem clutchingHomologyHom_freeLoopTorusClassHom {γ : C(Circle, X)}
           (rawCubicalChainOfCube c) := by
     rw [orderedTriangulationNatTrans_app_f_rawCubicalChainOfCube]
     module
-  rw [hclass, HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk,
+  rw [freeLoopTorusClassHom_ofMul_mk, HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk,
     clutchingHomologyHom_homologyπ, HomologicalComplex.iCycles_moduleCatCyclesMk, ← htri]
   exact clutchingCochain_orderedChain (freeLoopTorusCube_right_eq_left Λ)
     fun s ↦ (freeLoopTorusCube_top Λ s).trans (freeLoopTorusCube_bottom Λ s).symm
