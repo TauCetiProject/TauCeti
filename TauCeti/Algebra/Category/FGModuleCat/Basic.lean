@@ -102,47 +102,19 @@ submodule is finitely generated over any ring, which is what makes the existence
 of the finite-limit preservation argument work without a Noetherian hypothesis. -/
 private noncomputable def isFGCyclicCone {R : Type u} [Ring R] {J : Type w} [Category.{w'} J]
     {K : J ⥤ FGModuleCat.{v} R} [HasLimit (K ⋙ (ModuleCat.isFG.{v} R).ι)]
-    (z : (limit (K ⋙ (ModuleCat.isFG.{v} R).ι) : ModuleCat.{v} R))
-    {s : ∀ j, (K.obj j : Type v)}
-    (hz' : ∀ j, (limit.π (K ⋙ (ModuleCat.isFG.{v} R).ι) j).hom z = s j)
-    (hs' : ∀ {j j'} (f : j ⟶ j'), (K.map f).hom.hom (s j) = s j') : Cone K where
-  pt := FGModuleCat.of R
-    (LinearMap.range (LinearMap.smulRight (LinearMap.id : R →ₗ[R] R) z))
-  π :=
-    { app := fun j ↦ FGModuleCat.ofHom
-        ((limit.π (K ⋙ (ModuleCat.isFG.{v} R).ι) j).hom.comp
-          (LinearMap.range (LinearMap.smulRight (LinearMap.id : R →ₗ[R] R) z)).subtype)
-      naturality := by
-        intro j j' f
-        simp only [Functor.const_obj_obj, Functor.const_obj_map, Category.id_comp]
-        apply FGModuleCat.hom_ext
-        ext ⟨w, hw⟩
-        obtain ⟨r, rfl⟩ := hw
-        change (limit.π (K ⋙ (ModuleCat.isFG.{v} R).ι) j').hom (r • z) =
-          (K.map f).hom.hom ((limit.π (K ⋙ (ModuleCat.isFG.{v} R).ι) j).hom (r • z))
-        simp [map_smul, hz', hs' f] }
+    (z : (limit (K ⋙ (ModuleCat.isFG.{v} R).ι) : ModuleCat.{v} R)) : Cone K where
+  pt := FGModuleCat.of R (R ∙ z)
+  π := ((ModuleCat.isFG.{v} R).fullyFaithfulι.whiskeringRight J).preimage
+    ((Functor.constComp J (FGModuleCat.of R (R ∙ z)) (ModuleCat.isFG.{v} R).ι).inv ≫
+      ((limit.cone (K ⋙ (ModuleCat.isFG.{v} R).ι)).extend
+        (ModuleCat.ofHom (R ∙ z).subtype)).π)
 
 /-- The cone over `K` whose cone point is the cyclic submodule of `c.pt` generated
 by `d`, with legs given by the projections of `c`. This is the cone used in the
 uniqueness half of the finite-limit preservation argument. -/
 private def isFGDiffCone {R : Type u} [Ring R] {J : Type w} [Category.{w'} J]
-    {K : J ⥤ FGModuleCat.{v} R} {c : Cone K} (d : c.pt) : Cone K where
-  pt := FGModuleCat.of R
-    (LinearMap.range (LinearMap.smulRight (LinearMap.id : R →ₗ[R] R) d))
-  π :=
-    { app := fun j ↦ FGModuleCat.ofHom
-        ((c.π.app j).hom.hom.comp
-          (LinearMap.range (LinearMap.smulRight (LinearMap.id : R →ₗ[R] R) d)).subtype)
-      naturality := by
-        intro j j' f
-        simp only [Functor.const_obj_obj, Functor.const_obj_map, Category.id_comp]
-        apply FGModuleCat.hom_ext
-        simp only [FGModuleCat.hom_hom_comp]
-        ext ⟨w, hw⟩
-        simp only [LinearMap.comp_apply]
-        have h2 := congrArg (fun φ : c.pt ⟶ K.obj j' ↦ φ.hom.hom w) (Cone.w c f)
-        rw [FGModuleCat.hom_hom_comp] at h2
-        exact h2.symm }
+    {K : J ⥤ FGModuleCat.{v} R} {c : Cone K} (d : c.pt) : Cone K :=
+  c.extend (FGModuleCat.ofHom (R ∙ d).subtype)
 
 /-- Existence half of finite-limit preservation for the inclusion of finitely
 generated modules: a compatible family in the ambient limit has a preimage in
@@ -152,19 +124,22 @@ private theorem isFG_exists_preimage {R : Type u} [Ring R] {J : Type w} [Categor
     {K : J ⥤ FGModuleCat.{v} R} [HasLimit (K ⋙ (ModuleCat.isFG.{v} R).ι)]
     {c : Cone K} (hc : IsLimit c)
     {s : ∀ j, (K.obj j : Type v)}
-    (hs' : ∀ {j j'} (f : j ⟶ j'), (K.map f).hom.hom (s j) = s j')
     (z : (limit (K ⋙ (ModuleCat.isFG.{v} R).ι) : ModuleCat.{v} R))
     (hz' : ∀ j, (limit.π (K ⋙ (ModuleCat.isFG.{v} R).ι) j).hom z = s j) :
     ∃ y : c.pt, ∀ j, (c.π.app j).hom.hom y = s j := by
-  let coneC := isFGCyclicCone z hz' hs'
+  let coneC := isFGCyclicCone z
   let ψ := hc.lift coneC
-  refine ⟨ψ.hom.hom ⟨z, ⟨1, by simp⟩⟩, fun j ↦ ?_⟩
+  refine ⟨ψ.hom.hom ⟨z, Submodule.mem_span_singleton_self z⟩, fun j ↦ ?_⟩
   have h2 := congrArg
-    (fun f : FGModuleCat.of R
-        (LinearMap.range (LinearMap.smulRight (LinearMap.id : R →ₗ[R] R) z)) ⟶ K.obj j ↦
-      f.hom.hom ⟨z, ⟨1, by simp⟩⟩)
+    (fun f : FGModuleCat.of R (R ∙ z) ⟶ K.obj j ↦
+      f.hom.hom ⟨z, Submodule.mem_span_singleton_self z⟩)
     (hc.fac coneC j)
-  have h3 : (coneC.π.app j).hom.hom ⟨z, ⟨1, by simp⟩⟩ = s j := hz' j
+  have h3 : (coneC.π.app j).hom.hom ⟨z, Submodule.mem_span_singleton_self z⟩ = s j := by
+    have hπ : ((ModuleCat.isFG.{v} R).ι.map (coneC.π.app j)).hom
+        ⟨z, Submodule.mem_span_singleton_self z⟩ = s j := by
+      simp only [coneC, isFGCyclicCone, Cone.extend_π]
+      exact hz' j
+    exact hπ
   exact h2.trans h3
 
 /-- Uniqueness half of finite-limit preservation for the inclusion of finitely
@@ -177,76 +152,86 @@ private theorem isFG_preimage_unique {R : Type u} [Ring R] {J : Type w} [Categor
     (hx : ∀ j, (c.π.app j).hom.hom x = s j)
     (hy : ∀ j, (c.π.app j).hom.hom y = s j) : x = y := by
   let coneD := isFGDiffCone (x - y)
-  let iota : FGModuleCat.of R
-        (LinearMap.range (LinearMap.smulRight (LinearMap.id : R →ₗ[R] R) (x - y))) ⟶ c.pt :=
-    FGModuleCat.ofHom
-      (LinearMap.range (LinearMap.smulRight (LinearMap.id : R →ₗ[R] R) (x - y))).subtype
   have hleg : ∀ j, coneD.π.app j = 0 := by
     intro j
     ext ⟨w, hw⟩
-    obtain ⟨r, rfl⟩ := hw
+    obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.mp hw
     change (c.π.app j).hom.hom (r • (x - y)) = 0
     simp [map_smul, map_sub, hx j, hy j]
-  have hiota : iota = hc.lift coneD := by
-    refine hc.uniq coneD iota fun j ↦ ?_
-    ext ⟨w, hw⟩
-    rfl
-  have hzero : (0 : FGModuleCat.of R
-        (LinearMap.range (LinearMap.smulRight (LinearMap.id : R →ₗ[R] R) (x - y))) ⟶ c.pt) =
-      hc.lift coneD := by
-    refine hc.uniq coneD 0 fun j ↦ ?_
+  let iota : FGModuleCat.of R (R ∙ (x - y)) ⟶ c.pt :=
+    FGModuleCat.ofHom (R ∙ (x - y)).subtype
+  have hiota : iota = 0 := by
+    apply hc.hom_ext
+    intro j
     rw [zero_comp]
-    exact (hleg j).symm
-  have hd : x - y = iota.hom.hom ⟨x - y, ⟨1, by simp⟩⟩ := rfl
+    exact hleg j
+  have hd : x - y = iota.hom.hom ⟨x - y, Submodule.mem_span_singleton_self (x - y)⟩ := rfl
   have hd0 : x - y = 0 := by
-    rw [hd, hiota, ← hzero]
+    rw [hd, hiota]
     simp
   exact sub_eq_zero.mp hd0
 
-/-- The inclusion of the finitely generated `R`-modules into all `R`-modules preserves
-finite limits, over any ring: it is definitionally the forgetful functor
-`forget₂ (FGModuleCat R) (ModuleCat R)` — both are the inclusion of the full subcategory
-`ModuleCat.isFG R`. Mathlib's preservation instance for the forgetful functor assumes a
-Noetherian ring, because it first *creates* the limit in `FGModuleCat R`; but preservation
-alone needs no such hypothesis. Indeed, if `c` is a limit cone in `FGModuleCat R`, an
-element of the ambient limit in `ModuleCat R` spans a cyclic submodule, which is finitely
-generated over any ring, so the universal property of `c` tested on that cyclic submodule
-produces a preimage; and the difference of two preimages spans a cyclic submodule of
-`c.pt`, on which the same test gives uniqueness. Hence the comparison map to the ambient
-limit is bijective, i.e. the image cone is a limit cone in `ModuleCat R`. These instances
-are shared by every consumer of the inclusion, in place of a local transport at each
-use site. -/
+/-- The comparison map from the image of a limit cone `c` in `FGModuleCat R` to the
+ambient limit in `ModuleCat R` is bijective: injectivity is the uniqueness half and
+surjectivity the existence half of the cyclic-submodule test. -/
+private theorem isFG_lift_bijective {R : Type u} [Ring R] {J : Type w} [Category.{w'} J]
+    {K : J ⥤ FGModuleCat.{v} R} [HasLimit (K ⋙ (ModuleCat.isFG.{v} R).ι)]
+    {c : Cone K} (hc : IsLimit c) :
+    Function.Bijective ((limit.isLimit (K ⋙ (ModuleCat.isFG.{v} R).ι)).lift
+      ((ModuleCat.isFG.{v} R).ι.mapCone c)).hom := by
+  have hfac : ∀ (j : J) (a : c.pt),
+      (limit.π (K ⋙ (ModuleCat.isFG.{v} R).ι) j).hom
+          (((limit.isLimit (K ⋙ (ModuleCat.isFG.{v} R).ι)).lift
+            ((ModuleCat.isFG.{v} R).ι.mapCone c)).hom a) =
+        (c.π.app j).hom.hom a := by
+    intro j a
+    have h := congrArg
+      (fun φ : (ModuleCat.isFG.{v} R).ι.obj c.pt ⟶ (K ⋙ (ModuleCat.isFG.{v} R).ι).obj j ↦
+        φ.hom a)
+      ((limit.isLimit (K ⋙ (ModuleCat.isFG.{v} R).ι)).fac
+        ((ModuleCat.isFG.{v} R).ι.mapCone c) j)
+    exact h
+  constructor
+  · intro a b hab
+    exact isFG_preimage_unique hc (fun j ↦ rfl)
+      (fun j ↦ (hfac j b).symm.trans
+        ((congrArg (limit.π (K ⋙ (ModuleCat.isFG.{v} R).ι) j).hom hab).symm.trans (hfac j a)))
+  · intro z
+    obtain ⟨y, hy⟩ := isFG_exists_preimage hc z (fun j ↦ rfl)
+    refine ⟨y, ?_⟩
+    have hproj : ∀ j, (limit.π (K ⋙ (ModuleCat.isFG.{v} R).ι) j).hom
+        (((limit.isLimit (K ⋙ (ModuleCat.isFG.{v} R).ι)).lift
+          ((ModuleCat.isFG.{v} R).ι.mapCone c)).hom y) =
+        (limit.π (K ⋙ (ModuleCat.isFG.{v} R).ι) j).hom z :=
+      fun j ↦ (hfac j y).trans (hy j)
+    have hd : (((limit.isLimit (K ⋙ (ModuleCat.isFG.{v} R).ι)).lift
+          ((ModuleCat.isFG.{v} R).ι.mapCone c)).hom y) - z = 0 := by
+      let d := (((limit.isLimit (K ⋙ (ModuleCat.isFG.{v} R).ι)).lift
+        ((ModuleCat.isFG.{v} R).ι.mapCone c)).hom y) - z
+      have hπd : ∀ j, (limit.π (K ⋙ (ModuleCat.isFG.{v} R).ι) j).hom d = 0 :=
+        fun j ↦ by simp only [d, map_sub, hproj j, sub_self]
+      let θ : ModuleCat.of R (R ∙ d) ⟶ (limit (K ⋙ (ModuleCat.isFG.{v} R).ι) : ModuleCat.{v} R) :=
+        ModuleCat.ofHom (R ∙ d).subtype
+      have hθ : θ = 0 := by
+        apply (limit.isLimit (K ⋙ (ModuleCat.isFG.{v} R).ι)).hom_ext
+        intro j
+        rw [zero_comp]
+        ext ⟨w, hw⟩
+        obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.mp hw
+        simp only [θ, ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
+          Submodule.subtype_apply, map_smul]
+        change r • (limit.π (K ⋙ (ModuleCat.isFG.{v} R).ι) j).hom d = 0
+        rw [hπd j, smul_zero]
+      have hde : d = θ.hom ⟨d, Submodule.mem_span_singleton_self d⟩ := rfl
+      rw [hθ] at hde
+      exact hde
+    exact sub_eq_zero.mp hd
+
 instance {R : Type u} [Ring R] :
     PreservesFiniteLimits (ModuleCat.isFG.{v} R).ι := by
   refine ⟨fun J _ _ ↦ ⟨fun {K} ↦ ⟨fun {c} hc ↦ ?_⟩⟩⟩
-  -- A cone in `ModuleCat R` is a limit cone if its underlying cone of types is, since the
-  -- forgetful functor to types creates limits; test that criterion on elements.
-  have hT : Nonempty (IsLimit ((forget (ModuleCat.{v} R)).mapCone
-      ((ModuleCat.isFG.{v} R).ι.mapCone c))) := by
-    refine (Types.isLimit_iff _).mpr fun s hs ↦ ?_
-    have hs' : ∀ {j j'} (f : j ⟶ j'), (K.map f).hom.hom (s j) = s j' := fun f ↦ hs f
-    -- The compatible family `s` is an element `z` of the ambient limit in `ModuleCat R`.
-    have hz0 : ∃! x : (limit (K ⋙ (ModuleCat.isFG.{v} R).ι) : ModuleCat.{v} R),
-        ∀ j, (limit.π (K ⋙ (ModuleCat.isFG.{v} R).ι) j).hom x = s j := by
-      have h := (Types.isLimit_iff ((forget (ModuleCat.{v} R)).mapCone
-        (limit.cone (K ⋙ (ModuleCat.isFG.{v} R).ι)))).mp
-        ⟨isLimitOfPreserves (forget (ModuleCat.{v} R)) (limit.isLimit _)⟩
-      exact h s hs
-    obtain ⟨z, hz, -⟩ := hz0
-    obtain ⟨y, hy⟩ := isFG_exists_preimage hc hs' z hz
-    exact ⟨y, hy, fun x hx ↦ isFG_preimage_unique hc hx hy⟩
-  exact ⟨isLimitOfReflects (forget (ModuleCat.{v} R)) hT.some⟩
-
-/-- The inclusion of the finitely generated `R`-modules into all `R`-modules preserves
-finite colimits: it is definitionally the forgetful functor
-`forget₂ (FGModuleCat R) (ModuleCat R)` — both are the inclusion of the full subcategory
-`ModuleCat.isFG R` — and the instance is transported along that definitional equality. -/
-instance {R : Type u} [Ring R] :
-    PreservesFiniteColimits (ModuleCat.isFG.{v} R).ι :=
-  (show (ModuleCat.isFG.{v} R).ι = forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R) from
-    rfl).symm ▸
-    (inferInstance :
-      PreservesFiniteColimits (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)))
+  exact ⟨IsLimit.ofPointIso (limit.isLimit (K ⋙ (ModuleCat.isFG.{v} R).ι))
+    (i := (ConcreteCategory.isIso_iff_bijective _).mpr (isFG_lift_bijective hc))⟩
 
 /-- The values of a functor to finitely generated modules, regarded as modules, are finitely
 generated. This lets results stated for functors `F : D ⥤ ModuleCat R` with finitely generated

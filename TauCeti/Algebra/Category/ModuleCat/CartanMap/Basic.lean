@@ -318,7 +318,8 @@ theorem finiteModulesExactStructure_eq_abelian [IsNoetherianRing R] :
   apply ExactStructure.ext
   intro S
   rw [finiteModulesExactStructure_conflation_iff, ExactStructure.abelian_conflation]
-  exact CategoryTheory.ShortExact.shortExact_map_iff (ModuleCat.isFG.{u} R).ι
+  exact CategoryTheory.ShortExact.shortExact_map_iff
+    (forget₂ (FGModuleCat.{u} R) (ModuleCat.{u} R))
 
 /-- The exact Grothendieck group defined using `finiteModulesExactStructure` agrees with the one
 defined directly from the exact structure induced from all modules. This explicit bridge keeps

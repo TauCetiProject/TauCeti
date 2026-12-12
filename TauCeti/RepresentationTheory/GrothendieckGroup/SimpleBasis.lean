@@ -85,7 +85,7 @@ theorem jordanHolderMultiplicity_eq_add_of_shortExact
     jordanHolderMultiplicity R C.X₂ T =
       jordanHolderMultiplicity R C.X₁ T + jordanHolderMultiplicity R C.X₃ T := by
   have hC' : (C.map (ModuleCat.isFG R).ι).ShortExact :=
-    (ShortExact.shortExact_map_iff (ModuleCat.isFG R).ι).mpr hC
+    (ShortExact.shortExact_map_iff (forget₂ (FGModuleCat R) (ModuleCat R))).mpr hC
   have hexact := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp hC'.exact
   exact jordanHolderMultiplicity_eq_add_of_exact (C.map (ModuleCat.isFG R).ι).f.hom
     (C.map (ModuleCat.isFG R).ι).g.hom hC'.moduleCat_injective_f
@@ -96,7 +96,7 @@ private noncomputable def jordanHolderInvariant :
   obj M := jordanHolderMultiplicity R M S
   map_conflation {T} hT := by
     exact_mod_cast jordanHolderMultiplicity_eq_add_of_shortExact R
-      ((ShortExact.shortExact_map_iff (ModuleCat.isFG R).ι).mp
+      ((ShortExact.shortExact_map_iff (forget₂ (FGModuleCat R) (ModuleCat R))).mp
         ((finiteModulesExactStructure_conflation_iff R T).mp hT)) S
 
 /-- The **Jordan--Hölder coordinate** of a fixed module `S` on `G₀(mod R)`. On the class of
