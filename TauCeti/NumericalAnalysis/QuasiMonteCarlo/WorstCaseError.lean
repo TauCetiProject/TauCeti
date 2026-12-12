@@ -72,6 +72,36 @@ theorem qmcRule_def {X : Type*} (P : Fin n → X) (f : X → ℝ) :
 theorem qmcRule_fin_zero {X : Type*} (P : Fin 0 → X) (f : X → ℝ) : qmcRule P f = 0 := by
   simp [qmcRule_def]
 
+/-- The equal-weight rule commutes with scalar multiplication. -/
+@[simp]
+theorem qmcRule_smul {X : Type*} (P : Fin n → X) (c : ℝ) (f : X → ℝ) :
+    qmcRule P (c • f) = c * qmcRule P f := by
+  simp [qmcRule_def, ← Finset.mul_sum, mul_div_assoc]
+
+/-- The equal-weight rule is additive. -/
+@[simp]
+theorem qmcRule_add {X : Type*} (P : Fin n → X) (f g : X → ℝ) :
+    qmcRule P (f + g) = qmcRule P f + qmcRule P g := by
+  simp [qmcRule_def, Finset.sum_add_distrib, add_div]
+
+/-- The equal-weight rule commutes with negation. -/
+@[simp]
+theorem qmcRule_neg {X : Type*} (P : Fin n → X) (f : X → ℝ) :
+    qmcRule P (-f) = -qmcRule P f := by
+  simp [qmcRule_def, neg_div]
+
+/-- The equal-weight rule commutes with subtraction. -/
+@[simp]
+theorem qmcRule_sub {X : Type*} (P : Fin n → X) (f g : X → ℝ) :
+    qmcRule P (f - g) = qmcRule P f - qmcRule P g := by
+  simp [qmcRule_def, Finset.sum_sub_distrib, sub_div]
+
+/-- A rule on a nonempty family of points integrates constants exactly. -/
+@[simp]
+theorem qmcRule_const {X : Type*} (P : Fin n → X) (c : ℝ) (hn : 0 < n) :
+    qmcRule P (fun _ ↦ c) = c := by
+  simp [qmcRule_def, Nat.ne_of_gt hn]
+
 /-- The worst-case error `sup_{‖f‖ ≤ 1} |I(f) - Qₙ(f)|` of the equal-weight rule on the points
 `P i` of the unit cube, for the functions of the unit ball of a reproducing kernel Hilbert space
 `H`, in `ℝ≥0∞`. -/
@@ -104,6 +134,64 @@ theorem worstCaseError_fin_zero (H : Type*) [NormedAddCommGroup H] [InnerProduct
     worstCaseError H P = initialIntegrationError H := by
   simp [worstCaseError_def, initialIntegrationError_def]
 
+section ErrorBounds
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [RKHS ℝ H (Cube s) ℝ]
+
+/-- The worst-case error bounds the error of each function in the closed unit ball. -/
+theorem enorm_integral_sub_qmcRule_le (P : Fin n → Cube s) {f : H} (hf : ‖f‖ ≤ 1) :
+    ‖(∫ x, f x) - qmcRule P f‖ₑ ≤ worstCaseError H P := by
+  rw [worstCaseError_def]
+  exact le_iSup₂_of_le f hf le_rfl
+
+/-- The error of integration is bounded by the worst-case error times the norm of the function,
+without an integrability assumption. -/
+theorem enorm_integral_sub_qmcRule_le_mul (P : Fin n → Cube s) (f : H) :
+    ‖(∫ x, f x) - qmcRule P f‖ₑ ≤ worstCaseError H P * ‖f‖ₑ := by
+  by_cases hf : f = 0
+  · simp [hf, RKHS.coe_zero, qmcRule_def]
+  have hball : ‖‖f‖⁻¹ • f‖ ≤ 1 :=
+    mem_closedBall_zero_iff.mp (inv_norm_smul_mem_unitClosedBall f)
+  have hscale : ‖f‖ • (‖f‖⁻¹ • f) = f := by
+    rw [smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr hf), one_smul]
+  calc
+    ‖(∫ x, f x) - qmcRule P f‖ₑ =
+        ‖(∫ x, (‖f‖ • (‖f‖⁻¹ • f)) x) - qmcRule P (‖f‖ • (‖f‖⁻¹ • f) : H)‖ₑ := by
+      rw [hscale]
+    _ = ‖f‖ₑ * ‖(∫ x, (‖f‖⁻¹ • f) x) - qmcRule P (‖f‖⁻¹ • f : H)‖ₑ := by
+      simp only [RKHS.coe_smul, qmcRule_smul, Pi.smul_apply, smul_eq_mul,
+        integral_const_mul, ← mul_sub, eNorm_mul, eNorm_norm]
+    _ ≤ ‖f‖ₑ * worstCaseError H P := by
+      gcongr
+      exact enorm_integral_sub_qmcRule_le P hball
+    _ = worstCaseError H P * ‖f‖ₑ := mul_comm ..
+
+/-- The initial integration error bounds the integral of each function in the closed unit ball. -/
+theorem enorm_integral_le_initialIntegrationError {f : H} (hf : ‖f‖ ≤ 1) :
+    ‖∫ x, f x‖ₑ ≤ initialIntegrationError H := by
+  simpa using enorm_integral_sub_qmcRule_le (Fin.elim0 : Fin 0 → Cube s) hf
+
+/-- The integral is bounded by the initial integration error times the norm of the function. -/
+theorem enorm_integral_le_initialIntegrationError_mul (f : H) :
+    ‖∫ x, f x‖ₑ ≤ initialIntegrationError H * ‖f‖ₑ := by
+  simpa using enorm_integral_sub_qmcRule_le_mul (Fin.elim0 : Fin 0 → Cube s) f
+
+end ErrorBounds
+
+/-- The worst-case error is the norm of the integral of the kernel vectors minus their
+equal-weight quadrature sum. -/
+theorem worstCaseError_eq_enorm_integral_kerFun_sub (H : Type*) [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [CompleteSpace H] [RKHS ℝ H (Cube s) ℝ]
+    (hint : Integrable fun x : Cube s ↦ RKHS.kerFun H x (1 : ℝ)) (P : Fin n → Cube s) :
+    worstCaseError H P =
+      ‖(∫ x, RKHS.kerFun H x 1) - (n : ℝ)⁻¹ • ∑ i, RKHS.kerFun H (P i) 1‖ₑ := by
+  rw [worstCaseError_def, enorm_eq_iSup_enorm_real_inner]
+  refine iSup_congr fun f ↦ iSup_congr fun _ ↦ ?_
+  congr 1
+  rw [real_inner_comm, inner_sub_left, real_inner_smul_left, sum_inner,
+    RKHS.inner_integral_kerFun hint, qmcRule_def, div_eq_inv_mul]
+  simp
+
 /-- **The squared worst-case error.** In a reproducing kernel Hilbert space `H` of real functions
 on the unit cube whose kernel vectors `x ↦ K(·, x)` are Bochner integrable,
 `e(P)² = ∫∫ K - (2/n) ∑ᵢ ∫ K(P i, y) dy + n⁻² ∑ᵢ ∑ₗ K(P i, P l)`. For `n = 0` both sums vanish
@@ -117,14 +205,6 @@ theorem worstCaseError_sq_eq_of_integrable (H : Type*) [NormedAddCommGroup H]
   set a : H := ∫ x, RKHS.kerFun H x 1
   set b : Fin n → H := fun i ↦ RKHS.kerFun H (P i) 1
   set g : H := a - (n : ℝ)⁻¹ • ∑ i, b i with hg
-  -- `g` represents the error functional `I - Qₙ`
-  have hrep (f : H) : ⟪f, g⟫_ℝ = (∫ x, f x) - qmcRule P f := by
-    rw [real_inner_comm, hg, inner_sub_left, real_inner_smul_left, sum_inner,
-      RKHS.inner_integral_kerFun hint, qmcRule_def, div_eq_inv_mul]
-    simp [b]
-  have hwce : worstCaseError H P = ‖g‖ₑ := by
-    rw [worstCaseError_def, enorm_eq_iSup_enorm_real_inner]
-    exact iSup_congr fun f ↦ iSup_congr fun _ ↦ by rw [hrep]
   have hba (i : Fin n) : ⟪b i, a⟫_ℝ = ∫ y, RKHS.kernel H (P i) y 1 := by
     simp [b, a, RKHS.integral_kerFun_apply hint]
   have hab (i : Fin n) : ⟪a, b i⟫_ℝ = ∫ y, RKHS.kernel H (P i) y 1 := by
@@ -142,7 +222,8 @@ theorem worstCaseError_sq_eq_of_integrable (H : Type*) [NormedAddCommGroup H]
       sum_inner, inner_sum, haa, hab, hba, hbb, ← Finset.mul_sum]
     rw [Finset.sum_comm]
     ring
-  rw [hwce, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), hnorm]
+  rw [worstCaseError_eq_enorm_integral_kerFun_sub H hint P, ← ofReal_norm,
+    ← ENNReal.ofReal_pow (norm_nonneg _), hnorm]
 
 /-- **The squared worst-case and initial errors** for a jointly continuous scalar kernel `k`: in a
 reproducing kernel Hilbert space of real functions on the unit cube with kernel `k`,
