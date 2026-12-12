@@ -156,6 +156,16 @@ theorem linearMapTransposeAction_apply_apply (a : A) (φ : M →ₗ[k] E) (m : M
     linearMapTransposeAction k M E a φ m = φ (a • m) :=
   (rfl)
 
+/-- The module action installed from `linearMapTransposeAction` acts by precomposition. -/
+@[simp]
+theorem linearMapTransposeAction_compHom_smul_apply (a : A) (φ : M →ₗ[k] E) (m : M) :
+    let : Module A (M →ₗ[k] E) := Module.compHom _ (linearMapTransposeAction k M E)
+    (a • φ) m = φ (a • m) := by
+  dsimp only
+  rw [MulAction.compHom_smul_def (linearMapTransposeAction k M E).toMonoidHom,
+    Module.End.smul_def]
+  exact linearMapTransposeAction_apply_apply k M E a φ m
+
 end CommSemiring
 
 section DomMulAct
