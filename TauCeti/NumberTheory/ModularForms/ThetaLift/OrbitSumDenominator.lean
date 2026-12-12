@@ -21,8 +21,11 @@ the same projection to the line as `y`, so the pairing of `y'` with the projecti
 controlled at the cost of the factor `‖place s.card‖`. At a place to `ℂ_[p]` the inverse of this
 factor is the `p`-part `p ^ v_p(s.card)` of `s.card`.
 
-Only the orbit sum has to be integral and admissible. When `s` is a finite group of operators that
-preserves the lattice and the admissible subspace, these follow from `sum_mem`.
+Only the orbit sum has to be integral and admissible; `y` itself need not be. This is the intended
+use: for example, the orbit sum of a test form can be orthogonal to the false lifts while the test
+form is not. When `y` itself is integral and admissible,
+`TauCeti.ThetaLift.DenominatorLe.norm_inner_starProjection_le` applies to `y` directly, without the
+loss of the factor `‖place s.card‖`.
 
 ## Main results
 
