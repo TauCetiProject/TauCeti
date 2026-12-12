@@ -14,6 +14,8 @@ public import Mathlib.Topology.MetricSpace.IsometricSMul
 
 import Mathlib.Analysis.Normed.Operator.NNNorm
 import TauCeti.LinearAlgebra.Quotient.Prod
+import TauCeti.LinearAlgebra.Submodule.Prod.Basic
+import TauCeti.RingTheory.Length.Finiteness
 import TauCeti.Topology.Algebra.Valued.NormedValued
 import TauCeti.Topology.MetricSpace.IsometricSMul
 
@@ -70,7 +72,7 @@ same way an action of a monoid on `K` by isometric ring endomorphisms, such as t
   `𝒪[K]` is open.
 * `TauCeti.not_fg_maximalIdeal_integer`: for a densely normed field the maximal ideal of `𝒪[K]`
   is not finitely generated.
-* `TauCeti.not_fg_prod_maximalIdeal_integer`: over a densely normed field the product submodule
+* `Ideal.not_fg_prod_maximalIdeal_integer`: over a densely normed field the product submodule
   `I × 𝓂[K]` is not finitely generated for any ideal `I` of `𝒪[K]`.
 * `TauCeti.length_quotient_prod_span_maximalIdeal_eq_top`: over a densely normed field the quotient
   of `𝒪[K] × 𝒪[K]` by `(a) × 𝓂[K]` has infinite length for every nonunit `a`.
@@ -365,22 +367,14 @@ open Submodule
 
 /-- For any ideal `I` of the valuation ring of a densely normed ultrametric field, the product
 submodule `I × 𝓂[K]` is not finitely generated. Its second projection is the maximal ideal. -/
-theorem not_fg_prod_maximalIdeal_integer (I : Ideal 𝒪[K]) : ¬ (Submodule.prod I 𝓂[K]).FG := by
-  intro h
-  have hfg : Submodule.FG 𝓂[K] := by
-    simpa only [prod_map_snd] using h.map (LinearMap.snd 𝒪[K] 𝒪[K] 𝒪[K])
-  exact not_fg_maximalIdeal_integer hfg
+theorem _root_.Ideal.not_fg_prod_maximalIdeal_integer (I : Ideal 𝒪[K]) :
+    ¬ (Submodule.prod I 𝓂[K]).FG := fun h ↦ not_fg_maximalIdeal_integer (fg_prod_iff.mp h).2
 
 /-- In a densely normed ultrametric field, the quotient of the valuation ring by a finitely
 generated ideal contained in the maximal ideal has infinite length. -/
 theorem length_quotient_eq_top_of_fg {I : Ideal 𝒪[K]} (hI : I.FG) (hle : I ≤ 𝓂[K]) :
-    Module.length 𝒪[K] (𝒪[K] ⧸ I) = ⊤ := by
-  by_contra h
-  have hnoeth := (isFiniteLength_iff_isNoetherian_isArtinian.mp (Module.length_ne_top_iff.mp h)).1
-  apply not_fg_maximalIdeal_integer (K := K)
-  apply fg_of_fg_map_of_fg_inf_ker I.mkQ (hnoeth.noetherian _)
-  rw [ker_mkQ, inf_eq_right.mpr hle]
-  exact hI
+    Module.length 𝒪[K] (𝒪[K] ⧸ I) = ⊤ :=
+  Submodule.FG.length_quotient_eq_top_of_le_of_not_fg hI hle not_fg_maximalIdeal_integer
 
 /-- Over a densely normed ultrametric field the quotient by `(a) × 𝓂[K]` has infinite length
 whenever `a` lies in the maximal ideal. -/

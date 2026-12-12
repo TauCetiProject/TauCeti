@@ -32,7 +32,7 @@ public section
 open IsLocalRing Submodule TauCeti
 open scoped NormedField
 
-namespace Submodule
+namespace Ideal
 
 /-- Over a ring with total divisibility, the colength bound for the product submodule
 `I × J` holds exactly for the elements of the ideal `I * J`. -/
@@ -40,13 +40,13 @@ theorem colengthDvd_top_prod_iff_mem_mul {R : Type*} [CommRing R] [PreValuationR
     (I J : Ideal R) (z : R) :
     (⊤ : Submodule R (R × R)).ColengthDvd (Submodule.prod I J) z ↔ z ∈ I * J := by
   let N := Submodule.prod I J
-  have e := Quotient.equiv (N.comap (⊤ : Submodule R (R × R)).subtype) N
+  have e := Submodule.Quotient.equiv (N.comap (⊤ : Submodule R (R × R)).subtype) N
     (topEquiv : (⊤ : Submodule R (R × R)) ≃ₗ[R] R × R)
     (map_comap_eq_of_surjective topEquiv.surjective N)
   rw [colengthDvd_iff_mem_fittingIdeal, fittingIdeal_congr (e.trans (quotientProdEquiv I J)),
     fittingIdeal_prod_zero, fittingIdeal_quotient_zero, fittingIdeal_quotient_zero]
 
-end Submodule
+end Ideal
 
 namespace TauCeti
 
@@ -56,7 +56,7 @@ theorem colengthDvd_top_prod_span_maximalIdeal_iff {K Γ₀ : Type*} [Field K]
     [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) {a z : v.integer} (ha : a ≠ 0) :
     (⊤ : Submodule v.integer (v.integer × v.integer)).ColengthDvd
       (Submodule.prod (Ideal.span {a}) (maximalIdeal v.integer)) z ↔ v (z : K) < v (a : K) := by
-  rw [colengthDvd_top_prod_iff_mem_mul, Ideal.mem_span_singleton_mul]
+  rw [Ideal.colengthDvd_top_prod_iff_mem_mul, Ideal.mem_span_singleton_mul]
   refine Iff.trans ?_ ((Valuation.integer.integers v).dvdNotUnit_iff_lt (x := a) (y := z))
   simp [DvdNotUnit, ha, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, eq_comm]
 
@@ -72,7 +72,7 @@ have least upper bound `‖a‖`. -/
 theorem isLUB_norm_colengthDvd_top_prod_span_maximalIdeal (a : O) :
     IsLUB ((fun z : O ↦ ‖(z : K)‖) '' {z | (⊤ : Submodule O (O × O)).ColengthDvd
       (Submodule.prod (Ideal.span {a}) 𝔪) z}) ‖(a : K)‖ := by
-  simp only [colengthDvd_top_prod_iff_mem_mul, Ideal.mem_span_singleton_mul]
+  simp only [Ideal.colengthDvd_top_prod_iff_mem_mul, Ideal.mem_span_singleton_mul]
   refine ⟨?_, ?_⟩
   · rintro _ ⟨_, ⟨c, hc, rfl⟩, rfl⟩
     simp only [Subring.coe_mul, norm_mul]
