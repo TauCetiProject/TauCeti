@@ -107,10 +107,14 @@ theorem isCuspidalAt_convIndicator_residueLevel_of_coeff_eq_prod
 
 omit [DecidableEq σ] in
 /-- Lift the coefficients of a residue tensor by any section of reduction. If one factor's
-coefficient is cyclically invariant and has zero unipotent coset sums, the associated adelic
-level-kernel test function is cuspidal there, including after any left group-algebra multiple. -/
+coefficient is cyclically invariant and has zero unipotent coset sums, the test function at the
+caller-supplied reduction kernel `U` is cuspidal there, even after left multiplication by an
+arbitrary group-algebra element. -/
 theorem isCuspidalAt_convIndicator_tuple {R : Type*} [CommSemiring R] [Fintype σ] {x : σ}
     (hw : ∀ j ≠ x, w j ≠ w x) (hc : ∀ j, (w x).conjPlace ≠ w j)
+    {U : OpenSubgroup (finiteAdelicUnitaryGroup E ι)}
+    (hU : IsCompact (U : Set (finiteAdelicUnitaryGroup E ι)))
+    (hUeq : (U : Subgroup _) = residueLevel E ι w ⊥)
     {s : ((j : σ) → GL ι (ResidueField ((w j).adicCompletionIntegers E))) →
       integralAdelicUnitaryGroup E ι} (hs : Function.RightInverse s (residuePi E ι w))
     (e : R[(j : σ) → GL ι (ResidueField ((w j).adicCompletionIntegers E))])
@@ -120,22 +124,18 @@ theorem isCuspidalAt_convIndicator_tuple {R : Type*} [CommSemiring R] [Fintype �
     (hvan : ∀ T : Set ι, T.Nonempty → T ≠ Set.univ → ∀ t,
       ∑ᶠ Z, c x ((isIdempotentElem_diagonal_indicator_one T).radicalHom (ofAdd Z) * t) = 0)
     (b : R[finiteAdelicUnitaryGroup E ι]) :
-    let hU := isUnitaryLevel_residueLevel (E := E) (ι := ι) (H := ⊥) (Set.finite_range w)
-    let U : OpenSubgroup (finiteAdelicUnitaryGroup E ι) := ⟨residueLevel E ι w ⊥, hU.isOpen⟩
-    IsCuspidalAt (hc x) ⇑(convIndicator R U hU.isCompact
+    IsCuspidalAt (hc x) ⇑(convIndicator R U hU
       (b * mapDomain ((integralAdelicUnitaryGroup E ι).subtype ∘ s) e)).val := by
-  classical
   have hlift : mapDomain ((integralAdelicUnitaryGroup E ι).subtype ∘ s) e =
       mapDomain (integralAdelicUnitaryGroup E ι).subtype (mapDomain s e) :=
     coeff_injective (by simp only [coeff_mapDomain, Finsupp.mapDomain_comp])
-  dsimp only
   rw [hlift]
-  refine isCuspidalAt_convIndicator_residueLevel hw hc
-    (isUnitaryLevel_residueLevel (Set.finite_range w)).isCompact rfl _ _ ?_
-  intro T hT hT' t y
-  simp only [coeff_mapDomain, ← Finsupp.mapDomain_comp, hs.id, Finsupp.mapDomain_id]
-  exact e.finsum_coeff_mul_mulSingle_eq_zero c he
-    (fun Z ↦ (isIdempotentElem_diagonal_indicator_one T).radicalHom (ofAdd Z))
-    hcyc (hvan T hT hT') y t
+  refine isCuspidalAt_convIndicator_residueLevel_of_coeff_eq_prod
+    hw hc hU hUeq (mapDomain s e) b c ?_ ?_
+  · intro y
+    simpa only [coeff_mapDomain, ← Finsupp.mapDomain_comp, hs.id, Finsupp.mapDomain_id] using he y
+  · intro T hT hT' y t
+    exact (finsum_congr fun Z ↦ by rw [mul_assoc y, hcyc y, mul_assoc]).trans
+      (hvan T hT hT' (t * y))
 
 end TauCeti
