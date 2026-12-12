@@ -343,16 +343,6 @@ private theorem fderiv_apply_one_one_eq (hu : ContDiff ℝ 2 (uncurry u))
     (fun s ↦ (hline s).deriv.trans (hzero s)) t 0
   simpa [Prod.ext_iff] using hconst
 
-/-- The initial velocity `y ↦ ∂ₜu(0, y)` of a `C¹` function `u` on space-time is continuous. -/
-private theorem continuous_deriv_time_zero (hu : ContDiff ℝ 1 (uncurry u)) :
-    Continuous fun y ↦ deriv (fun s ↦ u s y) 0 := by
-  have : (fun y ↦ deriv (fun s ↦ u s y) 0) = fun y ↦ fderiv ℝ (uncurry u) (0, y) (1, 0) :=
-    funext fun y ↦
-      (hasDerivAt_parameterCurve_uncurry (hu.differentiable one_ne_zero (0, y))).deriv
-  rw [this]
-  exact (hu.continuous_fderiv one_ne_zero).clm_apply continuous_const |>.comp
-    (continuous_const.prodMk continuous_id)
-
 variable [CompleteSpace F]
 
 /-- **Representation of classical solutions.** Every `C²` solution `u` of the wave equation
@@ -412,7 +402,7 @@ theorem exists_eq_comp_add_add_comp_sub (hu : ContDiff ℝ 2 (uncurry u))
       u = fun t x ↦ A (x + t) + B (x - t) := by
   have hf : Differentiable ℝ (u 0) :=
     (hu.comp (contDiff_const.prodMk contDiff_id)).differentiable (by norm_num)
-  have hg := continuous_deriv_time_zero (hu.of_le (by norm_num))
+  have hg := (contDiff_deriv_slice_left (n := 1) hu 0).continuous
   exact ⟨fun z ↦ (2 : ℝ)⁻¹ • (u 0 z + ∫ y in 0..z, deriv (fun s ↦ u s y) 0),
     fun z ↦ (2 : ℝ)⁻¹ • (u 0 z - ∫ y in 0..z, deriv (fun s ↦ u s y) 0),
     fun z ↦ ((hf z).hasDerivAt.fun_add
@@ -484,7 +474,7 @@ theorem lintegral_enorm_deriv_sq_add_enorm_deriv_sq_eq [CompleteSpace H] {u : �
   have hrep : u = dAlembert f g :=
     funext fun t ↦ funext (eq_dAlembert_of_deriv_deriv_eq hu hwave t)
   have hf : ContDiff ℝ 1 f := (hu.comp (contDiff_const.prodMk contDiff_id)).of_le (by norm_num)
-  have hg : Continuous g := continuous_deriv_time_zero (hu.of_le (by norm_num))
+  have hg : Continuous g := (contDiff_deriv_slice_left (n := 1) hu 0).continuous
   have hf' : Continuous (deriv f) := hf.continuous_deriv_one
   have hfd : Differentiable ℝ f := hf.differentiable (by norm_num)
   have key : ∀ t, ∫⁻ x, (‖deriv (fun s ↦ u s x) t‖ₑ ^ 2 + ‖deriv (u t) x‖ₑ ^ 2) =

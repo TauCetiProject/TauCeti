@@ -16,7 +16,7 @@ import TauCeti.MeasureTheory.Integral.Dilation
 On the plane `ℝ × ℝ` with coordinates `(t, x)`, the functions `x + t` and `x - t` are the null
 (characteristic) coordinates of the one-dimensional wave equation: its solutions are the
 superpositions `A(x + t) + B(x - t)`. The change of variables `(t, x) ↦ (x + t, x - t)` has
-Jacobian determinant `-2`, so a product `F(x + t) G(x - t)` integrates over the plane to half the
+Jacobian determinant `2`, so a product `F(x + t) G(x - t)` integrates over the plane to half the
 product of the integrals of `F` and `G`. This is the identity behind the bilinear estimates for
 the null form of the one-dimensional wave equation, in which only a left-moving and a
 right-moving wave interact.
@@ -65,7 +65,7 @@ private theorem two_mul_lintegral_lintegral_mul_comp_add_comp_sub_of_measurable 
 
 /-- **Lower integrals in null coordinates.** For a.e.-measurable `F, G : ℝ → ℝ≥0∞`,
 `2 ∫∫ F(x + t) G(x - t) dx dt = (∫ F) (∫ G)`: the change of variables
-`(t, x) ↦ (x + t, x - t)` has Jacobian determinant `-2`. -/
+`(t, x) ↦ (x + t, x - t)` has Jacobian determinant `2`. -/
 theorem two_mul_lintegral_lintegral_mul_comp_add_comp_sub {F G : ℝ → ℝ≥0∞} (hF : AEMeasurable F)
     (hG : AEMeasurable G) :
     2 * ∫⁻ t, ∫⁻ x, F (x + t) * G (x - t) = (∫⁻ z, F z) * ∫⁻ z, G z := by
