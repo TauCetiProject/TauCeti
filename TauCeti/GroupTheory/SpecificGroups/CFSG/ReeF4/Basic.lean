@@ -134,13 +134,15 @@ theorem steinberg_negativeSimpleRootSubgroup (i : Fin d.val.rank)
     (x := fun j t => d.negativeSimpleRootSubgroup j t)
     (fun j t => d.halfFrobenius_negativeSimpleRootSubgroup j t) i u
 
-/-- The odd iterate on a one-parameter map: if the half-Frobenius carries `x` to `y`, raising the
-parameter to its `c`-th power, and its square squares the parameter of `y`, then the Steinberg map
-carries `x` to `y` and raises the parameter to the power `2^m * c`, for the parameter
-`q = 2^(2m+1)`. -/
-private theorem steinberg_apply_pow {x y : d.val.Closure → d.AmbientGroup} {c : ℕ}
+/-- **The Ree Steinberg map on a one-parameter map.** Let the parameters `t` range over a monoid
+`A`. If the half-Frobenius carries the map `x` to the map `y`, raising the parameter to its `c`-th
+power, and its square squares the parameter of `y`, then the Steinberg map carries `x` to `y` and
+raises the parameter to the power `2^m * c`, for the parameter `q = 2^(2m+1)`. This is
+`SuzukiReeIndex.pow_fieldExponent_apply_pow` stated for the homomorphisms `d.halfFrobenius` and
+`d.steinberg` in characteristic two. -/
+theorem steinberg_apply_pow {A : Type*} [Monoid A] {x y : A → d.AmbientGroup} {c : ℕ}
     (hxy : ∀ t, d.halfFrobenius (x t) = y (t ^ c))
-    (hyy : ∀ t, d.halfFrobenius (d.halfFrobenius (y t)) = y (t ^ 2)) (t : d.val.Closure) :
+    (hyy : ∀ t, d.halfFrobenius (d.halfFrobenius (y t)) = y (t ^ 2)) (t : A) :
     d.steinberg (x t) = y (t ^ (2 ^ d.toSuzukiReeIndex.halfExponent * c)) := by
   -- The odd-power lemma reads the half-Frobenius in the composition monoid of endomorphisms; the
   -- two pointwise rules are the same equations for the underlying homomorphism.
