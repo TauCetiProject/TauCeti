@@ -67,6 +67,12 @@ every base change.
 * `TauCeti.AlgebraicGeometry.exists_finite_projective_complex_cohomology_pullback_of_compactSpace`:
   such a complex for a quasi-compact scheme with affine diagonal, built from a finite affine open
   cover.
+* `TauCeti.AlgebraicGeometry.isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered` and
+  `TauCeti.AlgebraicGeometry.epi_kernelComparison_cech_iff_epi_kernelComparison_ordered`: for a
+  complex with a map to `Čₒ(U, M)` which is an isomorphism on `H⁰` before and after extension of
+  scalars, the comparison map of extension of scalars on the kernel of its first differential is
+  an isomorphism, or an epimorphism, exactly when that of `Č(U, M)` is; the two comparison maps
+  are isomorphic as arrows.
 
 ## References
 
@@ -242,34 +248,35 @@ theorem exists_finite_projective_complex_cohomology_pullback_of_compactSpace [Is
           (Spec.map (CommRingCat.ofHom (algebraMap R R'))) → ∀ n : ℕ,
         Nonempty ((((ModuleCat.extendScalars.{u, u, u} (algebraMap R R')).mapHomologicalComplex
           _).obj P).homology n ≃ₗ[R'] Cohomology ((Scheme.Modules.pullback g).obj M) n) := by
-  -- A finite affine open cover has affine finite intersections, as `X` has affine diagonal.
-  let 𝒰 := X.affineCover.finiteSubcover
-  let : LinearOrder 𝒰.I₀ := LinearOrder.lift' _ (Finite.equivFin 𝒰.I₀).injective
-  have hU (s : Finset 𝒰.I₀) (hs : s.Nonempty) :
-      IsAffineOpen (s.inf fun i : 𝒰.I₀ ↦ (𝒰.f i).opensRange) :=
-    IsAffineOpen.finset_inf s hs fun i _ ↦ isAffineOpen_opensRange (𝒰.f i)
-  obtain ⟨P, ψ, hP₀, -, hP, hψ, -, hPY⟩ := exists_finite_projective_complex_cohomology_pullback
-    (fun i : 𝒰.I₀ ↦ (𝒰.f i).opensRange) M hU 𝒰.iSup_opensRange hM hfin
+  obtain ⟨ι, _, _, U, hU, hcover⟩ := X.exists_finite_linearOrder_cover_isAffineOpen_inf
+  obtain ⟨P, ψ, hP₀, -, hP, hψ, -, hPY⟩ :=
+    exists_finite_projective_complex_cohomology_pullback U M hU hcover hM hfin
   refine ⟨P, hP₀, hP, fun n ↦ ?_, hPY⟩
-  obtain ⟨e⟩ := nonempty_linearEquiv_homology_orderedCechComplex (R := R)
-    (fun i : 𝒰.I₀ ↦ (𝒰.f i).opensRange) M hU 𝒰.iSup_opensRange n
+  obtain ⟨e⟩ := nonempty_linearEquiv_homology_orderedCechComplex (R := R) U M hU hcover n
   exact ⟨(asIso (HomologicalComplex.homologyMap ψ n)).toLinearEquiv ≪≫ₗ e⟩
 
-omit [Finite ι] in
-/-- Preservation of the first kernel under scalar extension transfers from a nonnegative
-complex to the Čech complex via the ordered Čech complex and degree-zero quasi-isomorphisms. -/
-theorem isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered
-    {R' : Type u} [CommRing R'] [Algebra R R'] [LinearOrder ι]
-    (P : CochainComplex (ModuleCat.{u} R) ℤ) [P.IsStrictlyGE 0]
-    (ψ : P ⟶ orderedCechComplex R U M) [QuasiIsoAt ψ 0]
-    [QuasiIsoAt (((ModuleCat.extendScalars (algebraMap R R')).mapHomologicalComplex
-      (.up ℤ)).map ψ) 0]
-    [IsIso (kernelComparison (P.d 0 1) (ModuleCat.extendScalars (algebraMap R R')))] :
-    IsIso (kernelComparison (((cechComplexFunctor U).obj
-      ((sectionsBasePresheafFunctor R).obj M)).d 0 1)
-      (ModuleCat.extendScalars (algebraMap R R'))) := by
+section KernelComparison
+
+omit [Finite ι]
+
+variable {R' : Type u} [CommRing R'] [Algebra R R'] [LinearOrder ι]
+  (P : CochainComplex (ModuleCat.{u} R) ℤ) [P.IsStrictlyGE 0]
+  (ψ : P ⟶ orderedCechComplex R U M) [QuasiIsoAt ψ 0]
+  [QuasiIsoAt (((ModuleCat.extendScalars (algebraMap R R')).mapHomologicalComplex
+    (.up ℤ)).map ψ) 0]
+
+/-- A nonnegative complex `P` with a map `ψ` to the ordered Čech complex of `M` for `U`, which
+is an isomorphism on degree-zero cohomology before and after extension of scalars along
+`R → R'`, has the same comparison map of extension of scalars on the kernel of the differential
+from degree zero to degree one as the Čech complex of `M` for `U`, up to isomorphism of arrows.
+So extension of scalars preserves one of these kernels, or preserves it up to an epimorphism,
+exactly when it does so for the other. -/
+private noncomputable def kernelComparisonCechArrowIso :
+    Arrow.mk (kernelComparison (P.d 0 1) (ModuleCat.extendScalars (algebraMap R R'))) ≅
+      Arrow.mk (kernelComparison (((cechComplexFunctor U).obj
+        ((sectionsBasePresheafFunctor R).obj M)).d 0 1)
+        (ModuleCat.extendScalars (algebraMap R R'))) := by
   let F := ModuleCat.extendScalars (algebraMap R R')
-  have := CochainComplex.isIso_kernelComparison_d_zero_one_of_quasiIsoAt_zero F ψ
   let S := (sectionsBasePresheafFunctor R).obj M
   let C := (cechComplexFunctor U).obj S
   let C' := C.extend embeddingUpNat
@@ -282,7 +289,6 @@ theorem isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered
   have : QuasiIso ((F.mapHomologicalComplex (.up ℤ)).map θ) :=
     homotopyEquivalences_le_quasiIso _ _ _
       (F.homotopyEquivalences_mapHomologicalComplex_map θ hθ)
-  have := CochainComplex.isIso_kernelComparison_d_zero_one_of_quasiIsoAt_zero F θ
   let e₀ := C.extendXIso embeddingUpNat (embeddingUpNat_f 0)
   let e₁ := C.extendXIso embeddingUpNat (embeddingUpNat_f 1)
   have he : C'.d 0 1 ≫ e₁.hom = e₀.hom ≫ C.d 0 1 := by
@@ -294,6 +300,34 @@ theorem isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered
   have : IsIso (kernel.map _ _ _ _ he) := (kernel.mapIso _ _ e₀ e₁ he).isIso_hom
   have : IsIso (kernel.map _ _ _ _ he') :=
     (kernel.mapIso _ _ (F.mapIso e₀) (F.mapIso e₁) he').isIso_hom
-  exact isIso_kernelComparison_of_isIso_kernel_map F (C'.d 0 1) (C.d 0 1) e₀.hom e₁.hom he
+  -- Pass from `P` to the ordered Čech complex, then to the extended Čech complex, and return from
+  -- the extended complex to its original degree-zero differential.
+  exact F.kernelComparisonArrowIsoOfQuasiIsoAtZero ψ ≪≫
+    F.kernelComparisonArrowIsoOfQuasiIsoAtZero θ ≪≫
+      kernelComparisonArrowIso F (C'.d 0 1) (C.d 0 1) e₀.hom e₁.hom he
+
+include ψ in
+/-- Preservation of the first kernel under scalar extension transfers from a nonnegative
+complex to the Čech complex via the ordered Čech complex and degree-zero quasi-isomorphisms. -/
+theorem isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered
+    [IsIso (kernelComparison (P.d 0 1) (ModuleCat.extendScalars (algebraMap R R')))] :
+    IsIso (kernelComparison (((cechComplexFunctor U).obj
+      ((sectionsBasePresheafFunctor R).obj M)).d 0 1)
+      (ModuleCat.extendScalars (algebraMap R R'))) :=
+  ((MorphismProperty.isomorphisms _).arrow_mk_iso_iff (kernelComparisonCechArrowIso U M P ψ)).1 ‹_›
+
+include ψ in
+/-- Extension of scalars preserves the kernel of the first differential of the Čech complex up to
+an epimorphism exactly when it does so for a nonnegative complex `P` mapping to the ordered Čech
+complex by a map which is an isomorphism on degree-zero cohomology before and after extension of
+scalars. -/
+theorem epi_kernelComparison_cech_iff_epi_kernelComparison_ordered :
+    Epi (kernelComparison (((cechComplexFunctor U).obj
+      ((sectionsBasePresheafFunctor R).obj M)).d 0 1)
+      (ModuleCat.extendScalars (algebraMap R R'))) ↔
+      Epi (kernelComparison (P.d 0 1) (ModuleCat.extendScalars (algebraMap R R'))) :=
+  ((MorphismProperty.epimorphisms _).arrow_mk_iso_iff (kernelComparisonCechArrowIso U M P ψ)).symm
+
+end KernelComparison
 
 end TauCeti.AlgebraicGeometry

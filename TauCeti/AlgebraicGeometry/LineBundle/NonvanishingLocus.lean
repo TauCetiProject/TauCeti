@@ -96,6 +96,8 @@ a global section of `L` therefore vanishes either everywhere or nowhere.
 * `AlgebraicGeometry.Scheme.Hom.nonvanishingLocus_pullbackSections` and
   `AlgebraicGeometry.Scheme.Hom.nonvanishingLocus_restrictAppIso_inv`: the nonvanishing locus
   of a pulled-back or restricted section is the preimage;
+* `AlgebraicGeometry.Scheme.Hom.pullbackSections_ne_zero_of_nonvanishingLocus_eq_top`: a nowhere
+  vanishing section pulls back to a nonzero section on a nonempty scheme;
 * `AlgebraicGeometry.Scheme.Hom.pullbackSections_injective_of_isDominant`: on a reduced scheme,
   pullback of sections along a dominant morphism is injective;
 * `AlgebraicGeometry.Scheme.Hom.pullbackSections_injective_of_isSchemeTheoreticallyDominant`:
@@ -610,6 +612,17 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.nonvanishingLocus_pullbackSections
   rw [he]
   exact map_ne_zero_iff _ (f.pullbackSectionsLE_injective_of_isIso _ ⊤ ⊤ hW
     (f.pullbackSections_injective_of_field _))
+
+/-- **A nowhere vanishing section pulls back to a nonzero section** along any morphism from a
+nonempty scheme: the pullback vanishes nowhere either. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.pullbackSections_ne_zero_of_nonvanishingLocus_eq_top
+    {Y : Scheme.{u}} [Nonempty Y] (g : Y ⟶ X) {s : Γ(M, ⊤)} (hs : M.nonvanishingLocus s = ⊤) :
+    g.pullbackSections M ⊤ s ≠ 0 := by
+  intro h
+  have hh := g.nonvanishingLocus_pullbackSections s
+  rw [h, nonvanishingLocus_zero, hs, Scheme.Hom.preimage_top] at hh
+  obtain ⟨y⟩ := ‹Nonempty Y›
+  exact (hh.symm ▸ Opens.mem_top y : y ∈ (⊥ : Y.Opens))
 
 /-- The nonvanishing locus of a pulled-back section restricted to `V` is the intersection
 of `V` with the preimage of the original nonvanishing locus. -/
