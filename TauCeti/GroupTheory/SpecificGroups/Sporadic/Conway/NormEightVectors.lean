@@ -91,55 +91,29 @@ variable {K : Subgroup Co0}
 /-- For four distinct coordinates `q, p₁, p₂, p₃`, a subgroup of `Co₀` containing the monomial
 subgroup and Conway's isometry of the standard sextet has an element carrying `x` to a vector
 whose coordinate at `0` is half the sum of the absolute values of the four coordinates of `x`: a
-coordinate permutation moves them onto the tetrad `{0, 1, 2, 3}`, and a sign change by a Golay
-codeword gives them the signs for which Conway's isometry adds them up. -/
+signed coordinate permutation in the monomial subgroup moves them onto the tetrad `{0, 1, 2, 3}`
+with the signs for which Conway's isometry adds them up. -/
 private theorem exists_mem_apply_zero_eq (hN : monomialSubgroup ≤ K)
     (hξ : sextetIsometry isSextet_standardSextet 0 ∈ K) (x : Fin 24 → ℚ) {q p₁ p₂ p₃ : Fin 24}
     (hp : [q, p₁, p₂, p₃].Nodup) :
     ∃ g ∈ K, g x 0 = (|x q| + |x p₁| + |x p₂| + |x p₃|) / 2 := by
-  -- A Golay automorphism `σ` with `σ 0 = q` and `σ i = pᵢ` for `i = 1, 2, 3`.
-  obtain ⟨σ, hσ⟩ := exists_permutationAut_apply_eq (n := 4) (by norm_num)
-    ⟨![0, 1, 2, 3], by decide⟩ ⟨![q, p₁, p₂, p₃], List.nodup_ofFn.mp (by simpa using hp)⟩
-  have h0 : (σ : Equiv.Perm (Fin 24)) 0 = q := hσ 0
-  have h1 : (σ : Equiv.Perm (Fin 24)) 1 = p₁ := hσ 1
-  have h2 : (σ : Equiv.Perm (Fin 24)) 2 = p₂ := hσ 2
-  have h3 : (σ : Equiv.Perm (Fin 24)) 3 = p₃ := hσ 3
-  -- A Golay codeword `c` that is `1` at `0` exactly when `x q` is positive, and at `i = 1, 2, 3`
-  -- exactly when `x pᵢ` is negative: it is the systematic encoding of the message `m`.
-  let m : Fin 12 → ZMod 2 := ![if 0 < x q then 1 else 0, if x p₁ < 0 then 1 else 0,
-    if x p₂ < 0 then 1 else 0, if x p₃ < 0 then 1 else 0, 0, 0, 0, 0, 0, 0, 0, 0]
-  have hc : Fin.append m (m ᵥ* block) ∈ BinaryGolay.code := mem_code_iff.mpr ⟨m, rfl⟩
-  -- The systematic encoding repeats the message on the first twelve coordinates: the coordinate
-  -- `k : Fin 24` with `k < 12` is `Fin.castAdd 12 k`, and there the codeword is the entry `m k`.
-  have hc0 : Fin.append m (m ᵥ* block) 0 = if 0 < x q then 1 else 0 := by
-    rw [show (0 : Fin 24) = Fin.castAdd 12 0 from rfl, Fin.append_left]
-    simp only [m, Matrix.cons_val]
-  have hc1 : Fin.append m (m ᵥ* block) 1 = if x p₁ < 0 then 1 else 0 := by
-    rw [show (1 : Fin 24) = Fin.castAdd 12 1 from rfl, Fin.append_left]
-    simp only [m, Matrix.cons_val]
-  have hc2 : Fin.append m (m ᵥ* block) 2 = if x p₂ < 0 then 1 else 0 := by
-    rw [show (2 : Fin 24) = Fin.castAdd 12 2 from rfl, Fin.append_left]
-    simp only [m, Matrix.cons_val]
-  have hc3 : Fin.append m (m ᵥ* block) 3 = if x p₃ < 0 then 1 else 0 := by
-    rw [show (3 : Fin 24) = Fin.castAdd 12 3 from rfl, Fin.append_left]
-    simp only [m, Matrix.cons_val]
-  -- The two sign rules.
-  have hneg (y : ℚ) : -(if (if 0 < y then (1 : ZMod 2) else 0) = 0 then y else -y) = |y| := by
-    by_cases hy : 0 < y
-    · simp [hy, abs_of_pos hy]
-    · simp [hy, abs_of_nonpos (not_lt.mp hy)]
-  have hpos (y : ℚ) : (if (if y < 0 then (1 : ZMod 2) else 0) = 0 then y else -y) = |y| := by
+  -- The sign `ε y` of a rational number `y`, for which `ε y * y = |y|`.
+  let ε (y : ℚ) : ℤˣ := if y < 0 then -1 else 1
+  have hε (y : ℚ) : ((ε y : ℤ) : ℚ) * y = |y| := by
     by_cases hy : y < 0
-    · simp [hy, abs_of_neg hy]
-    · simp [hy, abs_of_nonneg (not_lt.mp hy)]
-  refine ⟨sextetIsometry isSextet_standardSextet 0 *
-      (signChangeHom (Multiplicative.ofAdd ⟨_, hc⟩) * coordPermHom σ⁻¹),
-    K.mul_mem hξ (hN (mul_mem (signChangeHom_mem_monomialSubgroup _)
-      (coordPermHom_mem_monomialSubgroup σ⁻¹))), ?_⟩
-  rw [Isometry.mul_apply, sextetIsometry_standardSextet_apply_zero]
-  simp only [Isometry.mul_apply, signChangeHom_apply, coordPermHom_apply, toAdd_ofAdd,
-    InvMemClass.coe_inv, Equiv.Perm.inv_def, Equiv.symm_symm, h0, h1, h2, h3, hc0, hc1, hc2, hc3]
-  rw [hneg, hpos, hpos, hpos]
+    · simp [ε, hy, abs_of_neg hy]
+    · simp [ε, hy, abs_of_nonneg (not_lt.mp hy)]
+  -- An element `h` of the monomial subgroup carrying the coordinates of `x` at `q, p₁, p₂, p₃` to
+  -- the coordinates `0, 1, 2, 3`, with the signs `-ε (x q)`, `ε (x p₁)`, `ε (x p₂)`, `ε (x p₃)`.
+  obtain ⟨h, hh, hhx⟩ := exists_mem_monomialSubgroup_forall_apply_eq (n := 4) (by norm_num)
+    ⟨![q, p₁, p₂, p₃], List.nodup_ofFn.mp (by simpa using hp)⟩ ⟨![0, 1, 2, 3], by decide⟩
+    ![-ε (x q), ε (x p₁), ε (x p₂), ε (x p₃)]
+  have h0 : h x 0 = -|x q| := by simpa [hε] using hhx x 0
+  have h1 : h x 1 = |x p₁| := by simpa [hε] using hhx x 1
+  have h2 : h x 2 = |x p₂| := by simpa [hε] using hhx x 2
+  have h3 : h x 3 = |x p₃| := by simpa [hε] using hhx x 3
+  refine ⟨sextetIsometry isSextet_standardSextet 0 * h, K.mul_mem hξ (hN hh), ?_⟩
+  rw [Isometry.mul_apply, sextetIsometry_standardSextet_apply_zero, h0, h1, h2, h3, neg_neg]
 
 /-! ### The fusion step -/
 

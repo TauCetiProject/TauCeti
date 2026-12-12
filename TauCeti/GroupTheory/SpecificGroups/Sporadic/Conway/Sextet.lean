@@ -44,9 +44,11 @@ action on the vectors of norm `8` and not in this file.
 ## Main declarations
 
 * `TauCeti.Sporadic.Co0.sextetIsometry`: Conway's isometry `ξ` of a sextet and one of its
-  tetrads, with its coordinate formula `TauCeti.Sporadic.Co0.sextetIsometry_apply`, its value
-  `TauCeti.Sporadic.Co0.sextetIsometry_standardSextet_apply_zero` at the coordinate `0` for the
-  standard sextet, and its matrix `TauCeti.Sporadic.Co0.sextetIsometry_single`.
+  tetrads, with its coordinate formula `TauCeti.Sporadic.Co0.sextetIsometry_apply`, its values
+  `TauCeti.Sporadic.Co0.sextetIsometry_standardSextet_apply_of_eq_zero` on the negated tetrad
+  `{0, 1, 2, 3}` of the standard sextet and
+  `TauCeti.Sporadic.Co0.sextetIsometry_standardSextet_apply_zero` at the coordinate `0`, and its
+  matrix `TauCeti.Sporadic.Co0.sextetIsometry_single`.
 * `TauCeti.Sporadic.Co0.sum_filter_sextetIsometry`: `ξ` fixes the coordinate sum over the negated
   tetrad and negates the coordinate sums over the other five.
 * `TauCeti.Sporadic.Co0.sextetIsometry_mul_self`: `ξ` is an involution.
@@ -314,18 +316,27 @@ theorem sextetIsometry_apply (hτ : IsSextet τ) (k : Fin 6) (x : Fin 24 → ℚ
       (if τ i = k then -1 else 1) * (x i - (∑ j with τ j = τ i, x j) / 2) := by
   rw [sextetIsometry_eq_sextetMap, sextetMap_apply]
 
+/-- **Conway's isometry of the standard sextet on the tetrad `{0, 1, 2, 3}`**, which is the
+negated one: `(ξ x)ᵢ = (x₀ + x₁ + x₂ + x₃) / 2 - xᵢ` for `i` in this tetrad. -/
+theorem sextetIsometry_standardSextet_apply_of_eq_zero {i : Fin 24} (hi : standardSextet i = 0)
+    (x : Fin 24 → ℚ) :
+    sextetIsometry isSextet_standardSextet 0 x i = (x 0 + x 1 + x 2 + x 3) / 2 - x i := by
+  have hfilter : (univ.filter fun j ↦ standardSextet j = standardSextet i) =
+      {0, 1, 2, 3} := by
+    rw [hi, standardSextet_def]
+    decide
+  rw [sextetIsometry_apply, hfilter, ite_eq_left hi, sum_insert (by decide),
+    sum_insert (by decide), sum_pair (by decide)]
+  ring
+
 /-- **Conway's isometry of the standard sextet at the coordinate `0`**, whose tetrad
 `{0, 1, 2, 3}` is the negated one: `(ξ x)₀ = (-x₀ + x₁ + x₂ + x₃) / 2`. -/
 theorem sextetIsometry_standardSextet_apply_zero (x : Fin 24 → ℚ) :
     sextetIsometry isSextet_standardSextet 0 x 0 = (-x 0 + x 1 + x 2 + x 3) / 2 := by
-  have hfilter : (univ.filter fun j ↦ standardSextet j = standardSextet 0) = {0, 1, 2, 3} := by
-    rw [standardSextet_def]
-    decide
   have h0 : standardSextet 0 = 0 := by
     rw [standardSextet_def]
     decide
-  rw [sextetIsometry_apply, hfilter, ite_eq_left h0, sum_insert (by decide),
-    sum_insert (by decide), sum_pair (by decide)]
+  rw [sextetIsometry_standardSextet_apply_of_eq_zero h0]
   ring
 
 /-- **The matrix of Conway's isometry**: the coordinate vector `c eᵢ` is sent to `c eᵢ` minus

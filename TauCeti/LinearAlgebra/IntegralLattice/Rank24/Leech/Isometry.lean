@@ -78,14 +78,9 @@ private theorem span_spanningPairs : Submodule.span ℚ spanningPairs = ⊤ := b
 private theorem pair_pairing {i : Fin 24} (hi : i ≠ 0) (t : ℤˣ) :
     leechLattice.form (pair i t) (pair 2 1) =
       2 + if i = 2 then 2 * (t : ℚ) else 0 := by
-  rw [leechLattice_form, ConstructionA.form_apply, dotProduct]
-  rw [Fintype.sum_eq_add (0 : Fin 24) 2 (by decide) (fun k hk ↦ ?_)]
-  · by_cases hi2 : i = 2
-    · subst i
-      norm_num [pair, leechPairVector_apply]
-      ring
-    · norm_num [pair, leechPairVector_apply, hi2, Ne.symm hi2]
-  · simp [pair, leechPairVector_apply, hk.1, hk.2]
+  unfold pair
+  rw [leechLattice_form_leechPairVector_div_two hi.symm 1 t]
+  by_cases hi2 : i = 2 <;> norm_num [leechPairVector_apply, hi, hi2, mul_comm]
 
 /-- An isometry fixes all antipodal pairs of Leech minimal vectors if and only if it is
 identity or negation. -/

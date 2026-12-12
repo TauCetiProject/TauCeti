@@ -13,6 +13,7 @@ public import Mathlib.Topology.MetricSpace.Bounded
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Notation.Indicator
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.Data.Finset.Card
 
 /-!
 # Hamming support, and Hamming data under coordinate decompositions and reindexing
@@ -63,7 +64,11 @@ ordered pairs of words plus `∑_i ∑_a m_{i,a}²` is `n |C|²`, where `m_{i,a}
 with letter `a` at `i` and `a` ranges over any finite set of letters that contains the letters of
 `C` at `i` (`Finset.sum_sum_hammingDist_add_sum_sum_sq`); the Plotkin bound uses it. Counted as
 subtypes, the support of a word has `wt x` elements and its complement `n - wt x`
-(`TauCeti.natCard_subtype_apply_ne_zero`, `TauCeti.natCard_subtype_apply_eq_zero`).
+(`TauCeti.natCard_subtype_apply_ne_zero`, `TauCeti.natCard_subtype_apply_eq_zero`). A word of weight
+at least `#t + 2` has two distinct nonzero coordinates outside a finite set `t` of coordinates, and
+a word with at least `#t + 2` zero coordinates has two distinct zero coordinates outside `t`
+(`TauCeti.exists_ne_apply_ne_zero_of_card_add_one_lt_hammingNorm`,
+`TauCeti.exists_ne_apply_eq_zero_of_card_add_one_add_hammingNorm_lt_card`).
 
 This file also proves that changing one coordinate moves a word by distance at most one (exactly
 one when the value changes), that two words with a subsingleton index type are at distance at
@@ -375,6 +380,27 @@ theorem card_filter_eq_zero_add_hammingNorm {β : ι → Type*} [Fintype ι] [�
     [∀ i, DecidableEq (β i)] (x : ∀ i, β i) :
     #{i | x i = 0} + hammingNorm x = Fintype.card ι := by
   simpa using card_filter_eq_add_hammingDist x 0
+
+open Finset in
+/-- A word of weight at least `#t + 2` has two distinct nonzero coordinates outside the finset
+`t`. -/
+theorem exists_ne_apply_ne_zero_of_card_add_one_lt_hammingNorm {β : ι → Type*} [Fintype ι]
+    [∀ i, Zero (β i)] [∀ i, DecidableEq (β i)] {x : ∀ i, β i} {t : Finset ι}
+    (h : #t + 1 < hammingNorm x) : ∃ p ∉ t, ∃ q ∉ t, p ≠ q ∧ x p ≠ 0 ∧ x q ≠ 0 := by
+  obtain ⟨p, hp, q, hq, hpt, hqt, hpq⟩ := exists_mem_notMem_ne_of_card_add_one_lt_card h
+  exact ⟨p, hpt, q, hqt, hpq, (mem_filter.mp hp).2, (mem_filter.mp hq).2⟩
+
+open Finset in
+/-- A word with at least `#t + 2` zero coordinates has two distinct zero coordinates outside the
+finset `t`. -/
+theorem exists_ne_apply_eq_zero_of_card_add_one_add_hammingNorm_lt_card {β : ι → Type*}
+    [Fintype ι] [∀ i, Zero (β i)] [∀ i, DecidableEq (β i)] {x : ∀ i, β i} {t : Finset ι}
+    (h : #t + 1 + hammingNorm x < Fintype.card ι) :
+    ∃ p ∉ t, ∃ q ∉ t, p ≠ q ∧ x p = 0 ∧ x q = 0 := by
+  have hcard := card_filter_eq_zero_add_hammingNorm x
+  obtain ⟨p, hp, q, hq, hpt, hqt, hpq⟩ := exists_mem_notMem_ne_of_card_add_one_lt_card
+    (s := t) (t := ({i | x i = 0} : Finset ι)) (by omega)
+  exact ⟨p, hpt, q, hqt, hpq, (mem_filter.mp hp).2, (mem_filter.mp hq).2⟩
 
 /-- The support of a word, as a subtype, has as many elements as the Hamming weight of the
 word. -/
