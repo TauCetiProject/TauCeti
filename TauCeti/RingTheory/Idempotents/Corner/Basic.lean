@@ -262,6 +262,16 @@ instance instModule : Module R he.Corner :=
   Function.Injective.module R ⟨⟨fun b : he.Corner ↦ b.val, rfl⟩, fun _ _ ↦ rfl⟩
     Subtype.val_injective fun _ _ ↦ rfl
 
+/-- Scalars commute with multiplication in the corner, as in the ambient algebra. Stated directly
+so that corners of corners are again algebras. -/
+instance instSMulCommClass : SMulCommClass R he.Corner he.Corner :=
+  ⟨fun r b c ↦ Subtype.ext (mul_smul_comm r b.val c.val).symm⟩
+
+/-- Scalars associate with multiplication in the corner, as in the ambient algebra. Stated
+directly so that corners of corners are again algebras. -/
+instance instIsScalarTower : IsScalarTower R he.Corner he.Corner :=
+  ⟨fun r b c ↦ Subtype.ext (smul_mul_assoc r b.val c.val)⟩
+
 end NonUnitalSemiring
 
 section NonUnitalRing
