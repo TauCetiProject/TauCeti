@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Combinatorics.SimpleGraph.Prod
-public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 
 /-!
 # The adjacency matrix of a box product
