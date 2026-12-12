@@ -13,8 +13,6 @@ import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Interpolation
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Adjoint
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Commute
 import TauCeti.RepresentationTheory.WeightSpace
-import TauCeti.Topology.Algebra.Group.DoubleCoset
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
 # Split Hecke operators in the Hecke algebra away from the level
@@ -33,10 +31,12 @@ which every `T_{v,j}` acts by `p (v, j)` (`TauCeti.eigenPart`).
   lie in the simultaneous Hecke algebra `Subgroup.heckeAlgebraAwayFromLevel`.
 * `TauCeti.iSupIndep_eigenPart`, `TauCeti.finite_setOf_eigenPart_ne_bot`: over a domain the
   eigenparts are independent, and only finitely many are nonzero on a noetherian level space.
-* `TauCeti.iSup_eigenPart_eq_top`: the eigenparts span a finite-dimensional level space of a
-  representation preserving a definite sesquilinear form.
+* `TauCeti.iSup_eigenPart_eq_top`: over an algebraically closed field, the eigenparts span a
+  finite-dimensional level space of a representation preserving a sesquilinear form anisotropic on
+  it.
 * `TauCeti.exists_heckeAlgebraAwayFromLevel_apply_eigenPart_eq_ite`: an element of the Hecke
-  algebra that is the identity on the eigenpart of `q` and zero on the eigenparts in a finite `F`.
+  algebra that is the identity on the eigenpart of `q` and zero on the eigenpart of every `d ∈ F`
+  with `d ≠ q`.
 
 ## Attribution
 
@@ -70,22 +70,6 @@ structure IsSplitOffLevel (w : σ → HeightOneSpectrum (𝓞 E)) (v : HeightOne
   notMem_range : v ∉ Set.range w
   /-- The conjugate of `v` is not a chosen place. -/
   conjPlace_notMem_range : v.conjPlace ∉ Set.range w
-
-omit [IsCMField E] in
-/-- **Double cosets of `GL_n(𝒪_v)` are finite unions of cosets**: for `g ∈ GL_n(E_v)`, the
-indicator of `GL_n(𝒪_v) g GL_n(𝒪_v)` has finite support on `GL_n(E_v) ⧸ GL_n(𝒪_v)`. -/
-theorem _root_.IsDedekindDomain.HeightOneSpectrum.finite_support_indicator_doubleCoset_integralGL
-    {A : Type*} [Zero A] [One A] (v : HeightOneSpectrum (𝓞 E)) {n : ℕ}
-    (g : GL (Fin n) (v.adicCompletion E)) :
-    (Function.support fun q : GL (Fin n) (v.adicCompletion E) ⧸
-        integralGL (v.adicCompletionIntegers E) (v.adicCompletion E) (Fin n) ↦
-      (DoubleCoset.doubleCoset g
-        (integralGL (v.adicCompletionIntegers E) (v.adicCompletion E) (Fin n) : Set _)
-        (integralGL (v.adicCompletionIntegers E) (v.adicCompletion E) (Fin n))).indicator
-          (1 : GL (Fin n) (v.adicCompletion E) → A) q.out).Finite :=
-  QuotientGroup.finite_support_indicator_doubleCoset
-    (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
-    (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) g
 
 namespace IsSplitOffLevel
 
@@ -181,6 +165,12 @@ protected theorem conjPlace (hv : IsSplitOffLevel w v) : IsSplitOffLevel w v.con
 
 end IsSplitOffLevel
 
+/-- A place is split off the level exactly when its conjugate is. -/
+@[simp]
+theorem isSplitOffLevel_conjPlace_iff {w : σ → HeightOneSpectrum (𝓞 E)}
+    {v : HeightOneSpectrum (𝓞 E)} : IsSplitOffLevel w v.conjPlace ↔ IsSplitOffLevel w v :=
+  ⟨fun h ↦ by simpa using h.conjPlace, IsSplitOffLevel.conjPlace⟩
+
 variable {w : σ → HeightOneSpectrum (𝓞 E)} {n : ℕ}
   (H : Subgroup (∀ i, GL (Fin n) (IsLocalRing.ResidueField ((w i).adicCompletionIntegers E))))
   {R : Type*} [CommRing R] {κ : Type*} {V : κ → Type*} [∀ k, AddCommGroup (V k)]
@@ -197,6 +187,7 @@ noncomputable def heckeAwayFromLevel (x : HeightOneSpectrum (𝓞 E) × ℕ) :
 
 variable {H ρ} in
 /-- At a place split off the level, `T_{(v, j)}` acts as `T_{v,j}`. -/
+@[simp]
 theorem coe_heckeAwayFromLevel_apply {v : HeightOneSpectrum (𝓞 E)} (hv : IsSplitOffLevel w v)
     (j : ℕ) (k : κ) (y : invariants ((ρ k).comp (residueLevel E (Fin n) w H).subtype)) :
     ((heckeAwayFromLevel H ρ (v, j)).val k y : V k) =
@@ -245,7 +236,7 @@ variable [IsDomain R] [∀ k, IsTorsionFree R (V k)]
 
 /-- The eigenparts are independent. -/
 theorem iSupIndep_eigenPart (k : κ) : iSupIndep (eigenPart H ρ k) :=
-  iSupIndep.iInf _ fun _ ↦ End.eigenspaces_iSupIndep _
+  iSupIndep_iInf_eigenspace fun x ↦ (heckeAwayFromLevel H ρ x).val k
 
 /-- On a noetherian level space only finitely many eigenparts are nonzero. -/
 theorem finite_setOf_eigenPart_ne_bot (k : κ)
