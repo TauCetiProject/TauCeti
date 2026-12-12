@@ -31,6 +31,7 @@ adapted from the open Tau Ceti pull request #48599 by sqrt-of-2.
 * `TauCeti.besselGramFrame`, with cross Gram `Z` (`besselGramFrame_crossGram`), the self-Gram of
   the standard frame (`besselGramFrame_selfGram`) and continuity (`continuousOn_besselGramFrame`).
 * `besselGramFrame_crossGram_left`, `besselGramFrame_crossGram_right`: the cross Grams as products.
+* `besselFrame_selfGram`: the self-Gram of the standard frame, as a product.
 -/
 
 public section
@@ -163,6 +164,11 @@ theorem besselGramFrame_crossGram_right [Fintype κ] (k : κ)
   have hJ : (J).IsHermitian := isHermitian_splitGram (isHermitian_middleGram (by simp))
   simpa only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc, hJ.eq] using
     congrArg conjTranspose (besselGramFrame_crossGram_left k Z)
+
+/-- The self-Gram `Eᴴ J E` of the standard frame `E`: its last diagonal entry is `-1` and all
+others are zero. -/
+theorem besselFrame_selfGram [Fintype κ] : Eᴴ * J * E = single (last r) (last r) (-1) := by
+  simpa only [middleGram_inr_inr] using frameColumns_gram_self (ϱ := r) (middleGram (κ := κ) 1)
 
 /-- At every invertible `Z` with inverse corner of norm at most one, the chosen frame has the
 same self-Gram as the standard frame: the last diagonal entry is `-1` and all others are zero. -/
