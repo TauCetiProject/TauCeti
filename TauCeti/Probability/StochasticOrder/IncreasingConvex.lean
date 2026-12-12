@@ -27,7 +27,8 @@ and `a ∈ ℝ`, `φ (max x a) - φ a` is the integral from `0` to `(x - a)⁺` 
 `∫_(0,∞) μ(x > a + t) g(t) dt`. Since `g` is nondecreasing, a second layer-cake formula in `g`
 reduces this to integrals of `t ↦ μ(x > a + t)` over upper sets, that is over half-lines, where
 they are stop-loss transforms. Letting `a → -∞` gives the comparison for `φ`. For the quantile
-form, `∫_(p,1) Q ≤ (1 - p) t + ∫ (x - t)⁺` for all `t`, with equality at `t = Q(p)`, and
+form, `∫_(p,1) Q ≤ (1 - p) t + ∫ (x - t)⁺` for `p ∈ [0, 1]` and all `t`, with equality at
+`t = Q(p)` for `p ∈ (0, 1)`, and
 `∫ (x - t)⁺ = ∫_(p,1) Q - (1 - p) t` for `p = F(t)`, where `F` is the distribution function.
 
 ## Main definitions
@@ -44,7 +45,8 @@ form, `∫_(p,1) Q ≤ (1 - p) t + ∫ (x - t)⁺` for all `t`, with equality at
 * `TauCeti.setIntegral_quantile_le_add_integral_max_sub`,
   `TauCeti.integral_max_sub_eq_setIntegral_quantile_sub`, `TauCeti.integral_max_sub_quantile_eq`,
   `TauCeti.integral_max_sub_eq_setIntegral_quantile_cdf_sub`: the upper quantile integral
-  `∫_(p,1) Q` is `min_t ((1 - p) t + ∫ (x - t)⁺)`, attained at `t = Q(p)` and at `p = F(t)`.
+  `∫_(p,1) Q ≤ (1 - p) t + ∫ (x - t)⁺` for `p ∈ [0, 1]`, with equality at `t = Q(p)` for
+  `p ∈ (0, 1)` and at `p = F(t)`.
 * `TauCeti.increasingConvexOrderLE_refl`, `TauCeti.IncreasingConvexOrderLE.trans`.
 
 ## References
@@ -228,9 +230,9 @@ theorem increasingConvexOrderLE_of_integral_max_sub_le [IsProbabilityMeasure μ]
       (ae_of_all _ fun _ ↦ le_max_right _ _), ← ofReal_integral_eq_lintegral_ofReal
       (hν.max_sub_zero (measure_ne_top _ _)) (ae_of_all _ fun _ ↦ le_max_right _ _)]
     exact ENNReal.ofReal_le_ofReal (h t)
-  refine le_of_tendsto_of_tendsto' (hφ.tendsto_integral_comp_max_neg hφμ)
-    (hφ.tendsto_integral_comp_max_neg hφν) fun n ↦ ?_
-  have hfin : ∫⁻ x, ENNReal.ofReal (φ (max x (-n)) - φ (-n)) ∂ν ≠ ∞ :=
+  refine le_of_tendsto_of_tendsto' (hφ.tendsto_integral_comp_max_atBot hφμ)
+    (hφ.tendsto_integral_comp_max_atBot hφν) fun a ↦ ?_
+  have hfin : ∫⁻ x, ENNReal.ofReal (φ (max x a) - φ a) ∂ν ≠ ∞ :=
     ((hφ.integrable_comp_max hφν _).sub (integrable_const _)).lintegral_lt_top.ne
   rw [hφ.integral_comp_max_eq hφμ, hφ.integral_comp_max_eq hφν]
   exact (add_le_add_iff_left _).2 (ENNReal.toReal_mono hfin
