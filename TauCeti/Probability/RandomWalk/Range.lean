@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Ergodic.SubadditiveProcess
-public import TauCeti.Probability.Process.PathLaw.Basic
+public import TauCeti.Probability.Process.PathLaw.Shift
 public import Mathlib.Probability.ProductMeasure
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.MeasurableSpace.Invariants
@@ -24,7 +24,7 @@ distinct sites among `S_1, …, S_n`. The definitions, subadditivity and the upp
 more; the lower bound and the limit theorems assume `G` cancellative (`AddCancelCommMonoid`, for
 instance an abelian group). The measure-theoretic results assume measurable singletons and a
 measurable addition (as for a countable `G`, or for `ℝ^d` with its Borel σ-algebra), and the
-measurability of `R_n` assumes `G` countable.
+measurability of `R_n` uses either cancellation or countability of `G`.
 
 ## Main definitions
 
@@ -39,8 +39,10 @@ measurability of `R_n` assumes `G` countable.
 ## Main results
 
 * `TauCeti.rangeCard_add_le`: `R_{m+n} ≤ R_m + R_n ∘ shift^m`; hence
-  `TauCeti.isSubadditiveProcess_rangeCard`: for countable `G`, `n ↦ R_n` is a subadditive
-  process over the shift for every law of the increments (Durrett, Example 6.4.3).
+  `TauCeti.isSubadditiveProcess_rangeCard`: for cancellative `G` with measurable addition and
+  singletons, `n ↦ R_n` is a subadditive process over the shift for every law of the increments
+  (Durrett, Example 6.4.3). The countable, possibly noncancellative case is covered by
+  `TauCeti.isSubadditiveProcess_rangeCard_of_countable`.
 * `TauCeti.tendsto_rangeCard_div_of_tendsto`: the deterministic core: if the Birkhoff averages
   of the indicators of `noReturn G` and of `noReturnWithin G k` along `ω` converge, to `a` and to
   values `b k` with `inf_k b k ≤ a`, then `R_n / n → a`.
@@ -86,6 +88,25 @@ theorem rangeCard_def [DecidableEq G] (ω : ℕ → G) (n : ℕ) :
   unfold rangeCard
   convert rfl
 
+/-- The range at time zero is empty. -/
+@[simp]
+theorem rangeCard_zero (ω : ℕ → G) : rangeCard ω 0 = 0 := by
+  classical
+  simp [rangeCard_def]
+
+/-- At most one new site is visited at each step. -/
+theorem rangeCard_le (ω : ℕ → G) (n : ℕ) : rangeCard ω n ≤ n := by
+  classical
+  rw [rangeCard_def]
+  exact Finset.card_image_le.trans (by simp)
+
+/-- The number of visited sites is nondecreasing in time. -/
+theorem rangeCard_mono (ω : ℕ → G) : Monotone (rangeCard ω) := by
+  classical
+  intro m n hmn
+  simp only [rangeCard_def]
+  exact Finset.card_le_card (Finset.image_subset_image (Finset.Icc_subset_Icc_right hmn))
+
 /-- The event that the walk never returns to its starting point. -/
 def noReturn (G : Type*) [AddCommMonoid G] : Set (ℕ → G) :=
   {ω | ∀ k, 1 ≤ k → ∑ i ∈ Finset.range k, ω i ≠ 0}
@@ -95,11 +116,13 @@ def noReturnWithin (G : Type*) [AddCommMonoid G] (k : ℕ) : Set (ℕ → G) :=
   {ω | ∀ j, 1 ≤ j → j ≤ k → ∑ i ∈ Finset.range j, ω i ≠ 0}
 
 /-- Membership in `noReturn G`: `S_k ≠ 0` for every `k ≥ 1`. -/
+@[simp]
 theorem mem_noReturn_iff {ω : ℕ → G} :
     ω ∈ noReturn G ↔ ∀ k, 1 ≤ k → ∑ i ∈ Finset.range k, ω i ≠ 0 :=
   Iff.rfl
 
 /-- Membership in `noReturnWithin G k`: `S_j ≠ 0` for `1 ≤ j ≤ k`. -/
+@[simp]
 theorem mem_noReturnWithin_iff {ω : ℕ → G} {k : ℕ} :
     ω ∈ noReturnWithin G k ↔ ∀ j, 1 ≤ j → j ≤ k → ∑ i ∈ Finset.range j, ω i ≠ 0 :=
   Iff.rfl
@@ -108,7 +131,8 @@ theorem mem_noReturnWithin_iff {ω : ℕ → G} {k : ℕ} :
 theorem noReturn_subset_noReturnWithin (k : ℕ) : noReturn G ⊆ noReturnWithin G k :=
   fun _ hω j hj _ ↦ hω j hj
 
-/-- Not returning within `k` steps is a weaker event as `k` grows. -/
+/-- Not returning within `k` steps is a stronger condition as `k` grows: the events
+`noReturnWithin G k` decrease. -/
 theorem antitone_noReturnWithin : Antitone (noReturnWithin G) :=
   fun _ _ hkl _ hω j hj hjk ↦ hω j hj (hjk.trans hkl)
 
@@ -117,14 +141,6 @@ theorem iInter_noReturnWithin : ⋂ k, noReturnWithin G k = noReturn G := by
   ext ω
   simp only [Set.mem_iInter]
   exact ⟨fun h j hj ↦ h j j hj le_rfl, fun h k ↦ noReturn_subset_noReturnWithin k h⟩
-
-/-- The position `S_{j+k}` of the walk is `S_j` plus the position at time `k` of the walk shifted
-by `j`. -/
-theorem sum_range_add_eq_add_sum_shift_iterate (ω : ℕ → G) (j k : ℕ) :
-    ∑ i ∈ Finset.range (j + k), ω i =
-      ∑ i ∈ Finset.range j, ω i + ∑ i ∈ Finset.range k, (shift G)^[j] ω i := by
-  rw [Finset.sum_range_add]
-  exact congrArg _ (Finset.sum_congr rfl fun i _ ↦ by rw [shift_iterate_apply, add_comm])
 
 /-- The range only depends on the first `n` increments. -/
 theorem rangeCard_congr {ω ω' : ℕ → G} {n : ℕ} (h : ∀ i < n, ω i = ω' i) :
@@ -155,15 +171,14 @@ theorem rangeCard_add_le (ω : ℕ → G) (m n : ℕ) :
   exact (Finset.card_le_card hsub).trans ((Finset.card_union_le _ _).trans
     (Nat.add_le_add_left Finset.card_image_le _))
 
-/-- **Upper bound for the range.** A site is counted at its last visit before time `n`; when this
-happens at a time `j ≤ n - (k + 1)`, the walk shifted by `j` does not return within `k` steps. -/
+/-- **Upper bound for the range:** `R_n ≤ k + 1 + ∑_{j < n} 1_{noReturnWithin G k} ∘ shift^j`. -/
 theorem rangeCard_le_add_birkhoffSum_noReturnWithin (k n : ℕ) (ω : ℕ → G) :
     (rangeCard ω n : ℝ) ≤
       k + 1 + birkhoffSum (shift G) ((noReturnWithin G k).indicator fun _ ↦ (1 : ℝ)) n ω := by
   classical
   simp only [birkhoffSum, Set.indicator_apply, Finset.sum_boole]
   set S : ℕ → G := fun k ↦ ∑ i ∈ Finset.range k, ω i
-  -- The last visits.
+  -- Count each site at its last visit; an early last visit gives no return within `k` steps.
   set L := (Finset.Icc 1 n).filter fun j ↦ ∀ j' ∈ Finset.Ioc j n, S j' ≠ S j
   have himage : (Finset.Icc 1 n).image S ⊆ L.image S := by
     intro x hx
@@ -203,8 +218,8 @@ section Cancel
 
 variable {G : Type*} [AddCancelCommMonoid G]
 
-/-- **Lower bound for the range.** The times `1 ≤ j ≤ n` after which the walk never returns to
-`S_j` visit distinct sites. -/
+/-- **Lower bound for the range.** The number of times `j < n` after which the shifted walk
+never returns is at most `R_n + 1`. -/
 theorem birkhoffSum_noReturn_le (n : ℕ) (ω : ℕ → G) :
     birkhoffSum (shift G) ((noReturn G).indicator fun _ ↦ (1 : ℝ)) n ω ≤ rangeCard ω n + 1 := by
   classical
@@ -307,7 +322,7 @@ variable {G : Type*} [AddCommMonoid G] [MeasurableSpace G] [MeasurableSingletonC
 
 /-- For countable `G`, the range at a fixed time is a measurable function of the
 increments. -/
-theorem measurable_rangeCard (n : ℕ) : Measurable fun ω : ℕ → G ↦ rangeCard ω n := by
+theorem measurable_rangeCard_of_countable (n : ℕ) : Measurable fun ω : ℕ → G ↦ rangeCard ω n := by
   -- The range is a function of the first `n` increments, which range over a countable type.
   let r : (Fin n → G) → ℕ := fun x ↦ rangeCard (fun i ↦ if h : i < n then x ⟨i, h⟩ else 0) n
   have : (fun ω : ℕ → G ↦ rangeCard ω n) = r ∘ fun ω i ↦ ω i := by
@@ -318,10 +333,10 @@ theorem measurable_rangeCard (n : ℕ) : Measurable fun ω : ℕ → G ↦ range
 
 /-- **The range is a subadditive process** over the shift, for every law of the increments
 (Durrett, Example 6.4.3). -/
-theorem isSubadditiveProcess_rangeCard (m : Measure (ℕ → G)) :
+theorem isSubadditiveProcess_rangeCard_of_countable (m : Measure (ℕ → G)) :
     IsSubadditiveProcess m (shift G) (fun n ω ↦ (rangeCard ω n : ℝ)) where
   aestronglyMeasurable n _ :=
-    (measurable_from_nat.comp (measurable_rangeCard n)).aestronglyMeasurable
+    (measurable_from_nat.comp (measurable_rangeCard_of_countable n)).aestronglyMeasurable
   ae_le a b _ _ := ae_of_all _ fun ω ↦ by exact_mod_cast rangeCard_add_le ω a b
 
 end Countable
@@ -330,6 +345,45 @@ section MeasureCancel
 
 variable {G : Type*} [AddCancelCommMonoid G] [MeasurableSpace G] [MeasurableAdd₂ G]
   [MeasurableSingletonClass G]
+
+/-- For cancellative `G` with measurable addition and singletons, the range at a fixed time is
+measurable, without a countability assumption. -/
+theorem measurable_rangeCard (n : ℕ) : Measurable fun ω : ℕ → G ↦ rangeCard ω n := by
+  classical
+  induction n with
+  | zero => simpa only [rangeCard_zero] using (measurable_const : Measurable fun _ : ℕ → G ↦ 0)
+  | succ n ih =>
+    -- A new site is added unless the final position equals an earlier position.
+    let A : Set (ℕ → G) := ⋃ j ∈ Finset.Icc 1 n,
+      {ω | ∑ i ∈ Finset.range (n + 1 - j), (shift G)^[j] ω i = 0}
+    have hA : MeasurableSet A := Finset.measurableSet_biUnion _ fun j _ ↦
+      (Finset.measurable_sum _ fun i _ ↦
+        (measurable_pi_apply i).comp (measurable_shift_iterate j)) (measurableSet_singleton 0)
+    have hrec (ω : ℕ → G) : rangeCard ω (n + 1) =
+        if ω ∈ A then rangeCard ω n else rangeCard ω n + 1 := by
+      have hI : Finset.Icc 1 (n + 1) = insert (n + 1) (Finset.Icc 1 n) :=
+        (Finset.insert_Icc_right_eq_Icc_succ (a := 1) (b := n) (Nat.succ_pos n)).symm
+      have hmem : (∑ i ∈ Finset.range (n + 1), ω i) ∈
+          (Finset.Icc 1 n).image (fun j ↦ ∑ i ∈ Finset.range j, ω i) ↔ ω ∈ A := by
+        simp only [Finset.mem_image, A, Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
+        refine exists_congr fun j ↦ and_congr_right fun hj ↦ ?_
+        have hsum := sum_range_add_eq_add_sum_shift_iterate ω j (n + 1 - j)
+        rw [Nat.add_sub_cancel' ((Finset.mem_Icc.1 hj).2.trans (Nat.le_succ n))] at hsum
+        rw [hsum]
+        exact eq_comm.trans add_eq_left
+      simp only [rangeCard_def, hI, Finset.image_insert, Finset.card_insert_eq_ite, hmem]
+    have hfun : (fun ω : ℕ → G ↦ rangeCard ω (n + 1)) =
+        (fun ω ↦ if ω ∈ A then rangeCard ω n else rangeCard ω n + 1) := funext hrec
+    rw [hfun]
+    exact ih.ite hA (ih.add_const 1)
+
+/-- **The range is a subadditive process** over the shift for every law of cancellative increments
+with measurable addition and singletons (Durrett, Example 6.4.3). -/
+theorem isSubadditiveProcess_rangeCard (m : Measure (ℕ → G)) :
+    IsSubadditiveProcess m (shift G) (fun n ω ↦ (rangeCard ω n : ℝ)) where
+  aestronglyMeasurable n _ :=
+    (measurable_from_nat.comp (measurable_rangeCard n)).aestronglyMeasurable
+  ae_le a b _ _ := ae_of_all _ fun ω ↦ by exact_mod_cast rangeCard_add_le ω a b
 
 /-- **Kesten–Spitzer–Whitman, stationary form.** For stationary increments, that is, a finite
 shift-invariant law `m` of the increments, `R_n / n` converges `m`-almost surely to the
