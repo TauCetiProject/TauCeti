@@ -8,9 +8,11 @@ module
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.Eigenspace.Decomposition
+import Mathlib.Algebra.Algebra.Pi
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.End.Prod
+import TauCeti.LinearAlgebra.LinearMap.EqOn
 import TauCeti.LinearAlgebra.Submodule.Prod.Basic
 
 /-!
@@ -79,18 +81,15 @@ theorem eq_of_mulVec_eigenspace {κ' : Type*} {S : Module.End K (ι → K)}
       A *ᵥ (algebraMap K M ∘ v) = B *ᵥ (algebraMap K M ∘ v)) :
     A = B := by
   classical
+  have hlin : (A.mulVecLin.restrictScalars K).comp (Pi.algebraMap ι K M) =
+      (B.mulVecLin.restrictScalars K).comp (Pi.algebraMap ι K M) :=
+    LinearMap.ext_of_iSup_eq_top hS h
   ext i j
-  have key : A *ᵥ (algebraMap K M ∘ Pi.single j (1 : K)) =
-      B *ᵥ (algebraMap K M ∘ Pi.single j (1 : K)) :=
-    Submodule.iSup_induction (fun α ↦ S.eigenspace α)
-      (motive := fun x ↦ A *ᵥ (algebraMap K M ∘ x) = B *ᵥ (algebraMap K M ∘ x))
-      (by rw [hS]; trivial) h (by ext k; simp) fun u v hu hv ↦ by
-      have hadd : algebraMap K M ∘ (u + v) = algebraMap K M ∘ u + algebraMap K M ∘ v :=
-        funext fun _ ↦ map_add _ _ _
-      rw [hadd, Matrix.mulVec_add, Matrix.mulVec_add, hu, hv]
-  simpa only [Matrix.mulVec, dotProduct, Function.comp_apply, Pi.single_apply,
-    apply_ite (algebraMap K M), map_one, map_zero, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] using congrFun key i
+  have hsingle : Pi.algebraMap ι K M (Pi.single j (1 : K)) = Pi.single j (1 : M) := by
+    ext k; simp [Pi.algebraMap, Pi.single_apply, apply_ite (algebraMap K M)]
+  simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, Matrix.mulVecLin_apply,
+    hsingle, Matrix.mulVec_single_one, Matrix.col_apply] using
+    congrFun (LinearMap.congr_fun hlin (Pi.single j 1)) i
 
 /-- Characterization of `semisimpleEval f S` by its action on eigenvectors of `S`. -/
 theorem eq_semisimpleEval_iff {S : Module.End K (ι → K)}

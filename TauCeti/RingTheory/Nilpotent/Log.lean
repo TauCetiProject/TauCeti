@@ -11,13 +11,15 @@ public import TauCeti.RingTheory.PowerSeries.Substitution
 import Mathlib.RingTheory.Adjoin.Singleton
 import TauCeti.RingTheory.PowerSeries.Trunc
 public import TauCeti.RingTheory.Nilpotent.Exp.Basic
+import TauCeti.RingTheory.Nilpotent.Pi
 
 /-!
 # Finite logarithms of unipotent elements
 
 In an associative rational algebra, the finite logarithm of a unipotent element is nilpotent.
 It is inverse to `IsNilpotent.exp`, and both maps commute with ring homomorphisms between rings
-with a rational module structure. Thus the nilpotent elements and the elements whose difference
+with a rational module structure (preserving pairs via `IsNilpotent.log_prodMk`).
+Thus the nilpotent elements and the elements whose difference
 from one is nilpotent are in bijection. The bijection respects nilpotency bounds: if `a ^ n = 0`
 then `(exp a - 1) ^ n = 0` (`IsNilpotent.pow_exp_sub_one_eq_zero`), and if `(u - 1) ^ n = 0` then
 `log u ^ n = 0`, so for each `n` the exponential maps `{a | a ^ n = 0}` onto `{u | (u - 1) ^ n = 0}`
@@ -89,6 +91,13 @@ theorem map_log {B F : Type*} [Ring B] [Module ℚ B]
   obtain ⟨n, hn⟩ := ha
   have hn' : (f a - 1) ^ n = 0 := by simpa using congrArg f hn
   simp [log_eq_sum hn, log_eq_sum hn', map_rat_smul]
+
+/-- The finite logarithm of a pair of unipotent elements is computed componentwise. -/
+theorem log_prodMk {B : Type*} [Ring B] [Module ℚ B] {a : A} {b : B}
+    (ha : IsNilpotent (a - 1)) (hb : IsNilpotent (b - 1)) :
+    log (a, b) = (log a, log b) := by
+  have h : IsNilpotent ((a, b) - 1) := Prod.isNilpotent_iff.2 ⟨ha, hb⟩
+  exact Prod.ext (map_log h (RingHom.fst A B)) (map_log h (RingHom.snd A B))
 
 /-- The finite logarithm of a unipotent element is nilpotent. -/
 theorem isNilpotent_log {a : A} (ha : IsNilpotent (a - 1)) : IsNilpotent (log a) := by
@@ -229,18 +238,6 @@ theorem image_exp_setOf_pow_eq_zero (n : ℕ) :
 
 end IsNilpotent
 
-/-- Finite logarithms of commuting elements commute. -/
-theorem Commute.nilpotentLog {A : Type*} [Ring A] [Algebra ℚ A] {a b : A}
-    (h : Commute a b) : Commute (IsNilpotent.log a) (IsNilpotent.log b) := by
-  rw [IsNilpotent.log_def, IsNilpotent.log_def]
-  apply Commute.sum_left
-  intro i _
-  apply Commute.sum_right
-  intro j _
-  have hab : Commute (a - 1) (b - 1) :=
-    (h.sub_left (Commute.one_left b)).sub_right (Commute.one_right (a - 1))
-  exact ((hab.pow_pow i j).smul_left _).smul_right _
-
 /-- An element commuting with `a` commutes with `IsNilpotent.log a`. -/
 theorem Commute.nilpotentLog_right {A : Type*} [Ring A] [Module ℚ A] {a b : A}
     (h : Commute b a) : Commute b (IsNilpotent.log a) := by
@@ -252,6 +249,11 @@ theorem Commute.nilpotentLog_right {A : Type*} [Ring A] [Module ℚ A] {a b : A}
 theorem Commute.nilpotentLog_left {A : Type*} [Ring A] [Module ℚ A] {a b : A}
     (h : Commute a b) : Commute (IsNilpotent.log a) b :=
   h.symm.nilpotentLog_right.symm
+
+/-- Finite logarithms of commuting elements commute. -/
+theorem Commute.nilpotentLog {A : Type*} [Ring A] [Module ℚ A] {a b : A}
+    (h : Commute a b) : Commute (IsNilpotent.log a) (IsNilpotent.log b) :=
+  h.nilpotentLog_left.nilpotentLog_right
 
 /-- The finite logarithm takes commuting unipotent products to sums. -/
 theorem IsNilpotent.log_mul_of_commute {A : Type*} [Ring A] [Algebra ℚ A]

@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.Nilpotent.Log
 import Mathlib.Algebra.Ring.Action.ConjAct
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.LinearAlgebra.Matrix.Exponential.Block
-import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Fundamental solutions of constant difference systems
@@ -89,7 +88,8 @@ private theorem commute_semisimpleFundamental_of_commute (e : Kˣ → Mˣ) (C : 
     Commute (A.map (algebraMap K M)) (semisimpleFundamental e C : Matrix ι ι M) := by
   rw [coe_semisimpleFundamental]
   exact map_mul_semisimpleEval_eq_of_mul_eq (iSup_eigenspace_toLin_semisimplePart C)
-    (iSup_eigenspace_toLin_semisimplePart C) _ (by rw [toMatrix'_toLin, hA.eq])
+    (iSup_eigenspace_toLin_semisimplePart C) _
+    (by simp only [coe_toLin, Matrix.toMatrix'_mulVecLin, hA.eq])
 
 /-- On a `c`-eigenvector of `C.semisimplePart`, `semisimpleFundamental e C` acts by `e c`. -/
 theorem semisimpleFundamental_mulVec_of_mem_eigenspace (e : Kˣ → Mˣ) (C : GL ι K) (c : Kˣ)
@@ -171,7 +171,7 @@ theorem semisimpleFundamental_conj (e : Kˣ → Mˣ) (P C : GL ι K) :
       coe_semisimpleFundamental]
     exact (map_mul_semisimpleEval_eq_of_mul_eq (iSup_eigenspace_toLin_semisimplePart C)
       (iSup_eigenspace_toLin_semisimplePart (P * C * P⁻¹)) _
-      (by rw [toMatrix'_toLin, toMatrix'_toLin, hH])).symm
+      (by simp only [coe_toLin, Matrix.toMatrix'_mulVecLin, hH])).symm
 
 /-- The semisimple factor of a block-diagonal system is block diagonal. -/
 theorem semisimpleFundamental_fromBlocksGL [Fintype κ] [DecidableEq κ]
@@ -183,7 +183,7 @@ theorem semisimpleFundamental_fromBlocksGL [Fintype κ] [DecidableEq κ]
     coe_semisimpleFundamental]
   exact semisimpleEval_fromBlocks _
     (iSup_eigenspace_toLin_semisimplePart C) (iSup_eigenspace_toLin_semisimplePart D)
-    (by rw [semisimplePart_fromBlocksGL, toMatrix'_toLin, toMatrix'_toLin, toMatrix'_toLin,
+    (by simp only [semisimplePart_fromBlocksGL, coe_toLin, Matrix.toMatrix'_mulVecLin,
       coe_fromBlocksGL])
 
 end Semisimple
@@ -256,23 +256,15 @@ theorem unipotentFundamental_conj (ℓ : M) (P C : GL ι K) :
       Matrix.GeneralLinearGroup.map (algebraMap K M) P * unipotentFundamental ℓ C *
         (Matrix.GeneralLinearGroup.map (algebraMap K M) P)⁻¹ := by
   let Q : GL ι M := Matrix.GeneralLinearGroup.map (algebraMap K M) P
-  let φ : Matrix ι ι M →+* Matrix ι ι M :=
-    (MulSemiringAction.toRingEquiv (ConjAct (Matrix ι ι M)ˣ) (Matrix ι ι M)
-      (ConjAct.toConjAct Q)).toRingHom
-  have hφ (X : Matrix ι ι M) :
-      φ X = (Q : Matrix ι ι M) * X * ((Q⁻¹ : GL ι M) : Matrix ι ι M) := by
-    simp only [φ, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
-      MulSemiringAction.toRingEquiv_apply_apply, ConjAct.units_smul_def,
-      ConjAct.ofConjAct_toConjAct]
-  refine Units.ext ?_
-  rw [Units.val_mul, Units.val_mul, coe_unipotentFundamental, coe_unipotentFundamental,
-    unipotentPart_conj, Units.val_mul, Units.val_mul, Units.log_conj P]
-  have hexp := IsNilpotent.map_exp (isNilpotent_smul_map_unipotentLog ℓ C) φ
-  rw [hφ, hφ] at hexp
+  have hexp := IsNilpotent.exp_smul (ConjAct.toConjAct Q)
+    (isNilpotent_smul_map_unipotentLog ℓ C)
+  simp only [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct] at hexp
   have hQinv : ((Q⁻¹ : GL ι M) : Matrix ι ι M) =
       ((P⁻¹ : GL ι K) : Matrix ι ι K).map (algebraMap K M) := by
     dsimp [Q]; rw [← map_inv, val_map_apply]
-  rw [hexp]
+  refine Units.ext ?_
+  rw [Units.val_mul, Units.val_mul, coe_unipotentFundamental, coe_unipotentFundamental,
+    unipotentPart_conj, Units.val_mul, Units.val_mul, Units.log_conj P, ← hexp]
   congr 1
   simp only [Q, val_map_apply, hQinv, Matrix.map_mul, Matrix.mul_smul, Matrix.smul_mul]
 

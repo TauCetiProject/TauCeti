@@ -11,9 +11,9 @@ public import TauCeti.LinearAlgebra.JordanChevalley.Multiplicative
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
+import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
 import TauCeti.LinearAlgebra.JordanChevalley.Prod
-import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Multiplicative Jordan–Chevalley decomposition for invertible matrices
@@ -155,7 +155,7 @@ theorem mul_semisimplePart_eq_of_mul_eq {H : Matrix κ ι K} {g : GL ι K} {h : 
   simpa only [← toLin_semisimplePart, coe_toLin, LinearMap.toMatrix'_comp,
     Matrix.toMatrix'_mulVecLin] using congrArg LinearMap.toMatrix'
     (comp_semisimplePart_eq_of_comp_eq H.mulVecLin (toLin g) (toLin h)
-      (mulVecLin_comp_toLin_eq hH))
+      (by simpa only [coe_toLin, Matrix.mulVecLin_mul] using congrArg Matrix.mulVecLin hH))
 
 /-- Any matrix intertwining two invertible matrices also intertwines their unipotent factors. -/
 theorem mul_unipotentPart_eq_of_mul_eq {H : Matrix κ ι K} {g : GL ι K} {h : GL κ K}
@@ -164,7 +164,7 @@ theorem mul_unipotentPart_eq_of_mul_eq {H : Matrix κ ι K} {g : GL ι K} {h : G
   simpa only [← toLin_unipotentPart, coe_toLin, LinearMap.toMatrix'_comp,
     Matrix.toMatrix'_mulVecLin] using congrArg LinearMap.toMatrix'
     (comp_unipotentPart_eq_of_comp_eq H.mulVecLin (toLin g) (toLin h)
-      (mulVecLin_comp_toLin_eq hH))
+      (by simpa only [coe_toLin, Matrix.mulVecLin_mul] using congrArg Matrix.mulVecLin hH))
 
 /-- The semisimple factor commutes with conjugation. -/
 theorem semisimplePart_conj (p g : GL ι K) :
@@ -184,36 +184,27 @@ end Intertwining
 
 section Operations
 
-private theorem jordanDecomposition_fromBlocksGL (g : GL ι K) (h : GL κ K) :
-    TauCeti.fromBlocksGL (semisimplePart g, semisimplePart h) =
-        semisimplePart (TauCeti.fromBlocksGL (g, h)) ∧
-      TauCeti.fromBlocksGL (unipotentPart g, unipotentPart h) =
-        unipotentPart (TauCeti.fromBlocksGL (g, h)) := by
-  let e := LinearEquiv.sumArrowLequivProdArrow ι κ K K
-  refine eq_semisimplePart_and_unipotentPart_iff.mpr ⟨?_, ?_, ?_, ?_⟩
-  · rw [← isSemisimple_congrLinearEquiv_iff e, ← congrLinearEquiv_apply, toLin_fromBlocksGL]
-    exact IsSemisimple.prodMap (isSemisimple_toLin_semisimplePart g)
-      (isSemisimple_toLin_semisimplePart h)
-  · rw [← isUnipotent_congrLinearEquiv_iff e, toLin_fromBlocksGL]
-    exact IsUnipotent.prodMap (isUnipotent_toLin_unipotentPart g)
-      (isUnipotent_toLin_unipotentPart h)
-  · have hc : Commute (semisimplePart g, semisimplePart h) (unipotentPart g, unipotentPart h) :=
-      Prod.ext (commute_semisimplePart_unipotentPart g) (commute_semisimplePart_unipotentPart h)
-    exact hc.map TauCeti.fromBlocksGL
-  · rw [← map_mul, Prod.mk_mul_mk, semisimplePart_mul_unipotentPart,
-      semisimplePart_mul_unipotentPart]
-
 /-- The semisimple factor of a block diagonal matrix is computed blockwise. -/
 theorem semisimplePart_fromBlocksGL (g : GL ι K) (h : GL κ K) :
     semisimplePart (TauCeti.fromBlocksGL (g, h)) =
-      TauCeti.fromBlocksGL (semisimplePart g, semisimplePart h) :=
-  (jordanDecomposition_fromBlocksGL g h).1.symm
+      TauCeti.fromBlocksGL (semisimplePart g, semisimplePart h) := by
+  let e := LinearEquiv.sumArrowLequivProdArrow ι κ K K
+  apply toLin.injective
+  apply (congrLinearEquiv e).injective
+  rw [toLin_semisimplePart, ← semisimplePart_congrLinearEquiv e, ← congrLinearEquiv_apply,
+    toLin_fromBlocksGL, semisimplePart_prodMap, ← toLin_semisimplePart,
+    ← toLin_semisimplePart, ← toLin_fromBlocksGL]
 
 /-- The unipotent factor of a block diagonal matrix is computed blockwise. -/
 theorem unipotentPart_fromBlocksGL (g : GL ι K) (h : GL κ K) :
     unipotentPart (TauCeti.fromBlocksGL (g, h)) =
-      TauCeti.fromBlocksGL (unipotentPart g, unipotentPart h) :=
-  (jordanDecomposition_fromBlocksGL g h).2.symm
+      TauCeti.fromBlocksGL (unipotentPart g, unipotentPart h) := by
+  let e := LinearEquiv.sumArrowLequivProdArrow ι κ K K
+  apply toLin.injective
+  apply (congrLinearEquiv e).injective
+  rw [toLin_unipotentPart, ← unipotentPart_congrLinearEquiv e, ← congrLinearEquiv_apply,
+    toLin_fromBlocksGL, unipotentPart_prodMap, ← toLin_unipotentPart,
+    ← toLin_unipotentPart, ← toLin_fromBlocksGL]
 
 end Operations
 

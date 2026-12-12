@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Pi.Sum
 
 /-!
 # Elementary matrices over a ring and Whitehead's lemma
@@ -354,17 +355,13 @@ theorem _root_.Matrix.GeneralLinearGroup.toLin_fromBlocksGL {R m k : Type*} [Com
       LinearMap.GeneralLinearGroup.prodMap
         (Matrix.GeneralLinearGroup.toLin a) (Matrix.GeneralLinearGroup.toLin b) := by
   refine Units.ext <| LinearMap.ext fun ⟨u, v⟩ ↦ ?_
-  have hsymm : (LinearEquiv.sumArrowLequivProdArrow m k R R).symm (u, v) = Sum.elim u v := by
-    ext (i | j)
-    · exact LinearEquiv.sumArrowLequivProdArrow_symm_apply_inl u v i
-    · exact LinearEquiv.sumArrowLequivProdArrow_symm_apply_inr u v j
   ext i
   · simp [LinearMap.GeneralLinearGroup.congrLinearEquiv_apply,
-      LinearMap.GeneralLinearGroup.coe_prodMap, hsymm, Matrix.fromBlocks_mulVec,
-      LinearEquiv.sumArrowLequivProdArrow_apply_fst]
+      LinearMap.GeneralLinearGroup.coe_prodMap, LinearEquiv.sumArrowLequivProdArrow_symm_apply,
+      Matrix.fromBlocks_mulVec]
   · simp [LinearMap.GeneralLinearGroup.congrLinearEquiv_apply,
-      LinearMap.GeneralLinearGroup.coe_prodMap, hsymm, Matrix.fromBlocks_mulVec,
-      LinearEquiv.sumArrowLequivProdArrow_apply_snd]
+      LinearMap.GeneralLinearGroup.coe_prodMap, LinearEquiv.sumArrowLequivProdArrow_symm_apply,
+      Matrix.fromBlocks_mulVec]
 
 
 /-- An invertible matrix of the block form `fromBlocks 1 0 0 D` is the block diagonal matrix of

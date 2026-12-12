@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Data.Matrix.Block
 public import TauCeti.RingTheory.Nilpotent.Log
+import TauCeti.Data.Matrix.Block
+import TauCeti.RingTheory.Nilpotent.Pi
 
 /-!
 # Finite exponential and logarithm of block-diagonal matrices
@@ -33,30 +35,16 @@ variable {ι κ R : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [Decidable
 theorem exp_fromBlocks {A : Matrix ι ι R} {B : Matrix κ κ R}
     (hA : IsNilpotent A) (hB : IsNilpotent B) :
     exp (Matrix.fromBlocks A 0 0 B) = Matrix.fromBlocks (exp A) 0 0 (exp B) := by
-  obtain ⟨m, hm⟩ := hA
-  obtain ⟨n, hn⟩ := hB
-  have hAmn : A ^ (m + n) = 0 := pow_eq_zero_of_le (Nat.le_add_right m n) hm
-  have hBmn : B ^ (m + n) = 0 := pow_eq_zero_of_le (Nat.le_add_left n m) hn
-  have hAB : (Matrix.fromBlocks A 0 0 B) ^ (m + n) = 0 := by
-    rw [Matrix.fromBlocks_diagonal_pow, hAmn, hBmn, Matrix.fromBlocks_zero]
-  rw [exp_eq_sum hAB, exp_eq_sum hAmn, exp_eq_sum hBmn]
-  simp_rw [Matrix.fromBlocks_diagonal_pow, Matrix.fromBlocks_smul, smul_zero]
-  ext (i | j) (k | l) <;> simp [Matrix.sum_apply]
+  rw [← Matrix.fromBlocksRingHom_apply (A, B),
+    ← map_exp (Prod.isNilpotent_iff.2 ⟨hA, hB⟩),
+    exp_prodMk hA hB, Matrix.fromBlocksRingHom_apply]
 
 /-- The finite logarithm of a block-diagonal unipotent matrix is computed blockwise. -/
 theorem log_fromBlocks {A : Matrix ι ι R} {B : Matrix κ κ R}
     (hA : IsNilpotent (A - 1)) (hB : IsNilpotent (B - 1)) :
     log (Matrix.fromBlocks A 0 0 B) = Matrix.fromBlocks (log A) 0 0 (log B) := by
-  obtain ⟨m, hm⟩ := hA
-  obtain ⟨n, hn⟩ := hB
-  have hAmn : (A - 1) ^ (m + n) = 0 := pow_eq_zero_of_le (Nat.le_add_right m n) hm
-  have hBmn : (B - 1) ^ (m + n) = 0 := pow_eq_zero_of_le (Nat.le_add_left n m) hn
-  have hsub : Matrix.fromBlocks A 0 0 B - 1 = Matrix.fromBlocks (A - 1) 0 0 (B - 1) := by
-    ext (i | j) (k | l) <;> simp [Matrix.one_apply]
-  have hAB : (Matrix.fromBlocks A 0 0 B - 1) ^ (m + n) = 0 := by
-    rw [hsub, Matrix.fromBlocks_diagonal_pow, hAmn, hBmn, Matrix.fromBlocks_zero]
-  rw [log_eq_sum hAB, log_eq_sum hAmn, log_eq_sum hBmn, hsub]
-  simp_rw [Matrix.fromBlocks_diagonal_pow, Matrix.fromBlocks_smul, smul_zero]
-  ext (i | j) (k | l) <;> simp [Matrix.sum_apply]
+  rw [← Matrix.fromBlocksRingHom_apply (A, B),
+    ← map_log (Prod.isNilpotent_iff.2 ⟨hA, hB⟩),
+    log_prodMk hA hB, Matrix.fromBlocksRingHom_apply]
 
 end IsNilpotent

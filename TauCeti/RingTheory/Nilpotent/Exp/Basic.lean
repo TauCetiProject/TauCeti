@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DividedPowers.Associative
 public import Mathlib.RingTheory.Nilpotent.Exp
+import TauCeti.RingTheory.Nilpotent.Pi
 
 /-!
 # Nilpotent exponentials and their integral forms
@@ -40,6 +41,8 @@ the exponentials above preserve an integral lattice. The application to the Kost
 * `IsNilpotent.unop_exp_op`: the exponential commutes with passage to the opposite ring.
 * `IsNilpotent.exp_mulLeft_apply`, `IsNilpotent.exp_mulRight_apply`: exponentiating multiplication
   by a nilpotent element gives multiplication by its exponential.
+* `IsNilpotent.exp_prodMk`: the exponential of a pair of nilpotent elements is computed
+  componentwise.
 * `TauCeti.nilpotencyClass_le_of_pow_eq_zero`: a vanishing power bounds the nilpotency class.
 * `TauCeti.pow_sum_smul_pow_succ_eq_zero`: a power killing `x` kills every linear combination of
   positive powers of `x`.
@@ -113,6 +116,13 @@ theorem exp_mulRight_apply {x : A} (hx : IsNilpotent x) (a : A) :
   have hk_right : LinearMap.mulRight R x ^ k = 0 := by
     simp [LinearMap.pow_mulRight, hk]
   simp [exp_eq_sum hk_right, exp_eq_sum hk, mul_sum, mul_smul_comm]
+
+/-- The finite exponential of a pair of nilpotent elements is computed componentwise. -/
+theorem exp_prodMk {B : Type*} [Ring B] [Module ℚ B] {a : A} {b : B}
+    (ha : IsNilpotent a) (hb : IsNilpotent b) :
+    exp (a, b) = (exp a, exp b) := by
+  have h : IsNilpotent (a, b) := Prod.isNilpotent_iff.2 ⟨ha, hb⟩
+  exact Prod.ext (map_exp h (RingHom.fst A B)) (map_exp h (RingHom.snd A B))
 
 end IsNilpotent
 

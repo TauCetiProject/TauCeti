@@ -23,7 +23,8 @@ The difference of the two products of block matrices can be computed block by bl
 or unital coefficient ring.
 
 The block-diagonal matrix `Matrix.fromBlocks e 0 0 f` is the direct sum of the square matrices `e`
-and `f`. It is idempotent when `e` and `f` are, which is how direct sums of idempotent matrices,
+and `f`, bundled as the ring homomorphism `Matrix.fromBlocksRingHom`. It is idempotent when `e`
+and `f` are, which is how direct sums of idempotent matrices,
 and hence the addition of algebraic `K₀`, are formed. The direct sum of two matrix representations
 `ρ₁ : R →ₐ[A] Matrix n₁ n₁ A` and `ρ₂ : R →ₐ[A] Matrix n₂ n₂ A` is the block-diagonal
 representation `AlgHom.fromBlocks ρ₁ ρ₂`. Regrouped along `Equiv.sumSumSumComm`, the direct sum of
@@ -457,6 +458,24 @@ public theorem blockDiagonal'AlgHom_apply {o : Type*} {m' : o → Type*} {R α :
     [DecidableEq o] [Fintype o] [∀ i, DecidableEq (m' i)] [∀ i, Fintype (m' i)]
     [CommSemiring R] [Semiring α] [Algebra R α] (M : ∀ i, Matrix (m' i) (m' i) α) :
     blockDiagonal'AlgHom m' R α M = blockDiagonal' M :=
+  (rfl)
+
+/-- The block-diagonal ring homomorphism `(A, B) ↦ Matrix.fromBlocks A 0 0 B`. -/
+public def fromBlocksRingHom (m n R : Type*) [Fintype m] [DecidableEq m] [Fintype n]
+    [DecidableEq n] [NonAssocSemiring R] :
+    Matrix m m R × Matrix n n R →+* Matrix (m ⊕ n) (m ⊕ n) R where
+  toFun p := fromBlocks p.1 0 0 p.2
+  map_one' := by simp
+  map_mul' p q := by simp [fromBlocks_multiply]
+  map_zero' := by simp
+  map_add' p q := by simp [fromBlocks_add]
+
+/-- Applying `Matrix.fromBlocksRingHom` forms the block-diagonal matrix. -/
+@[simp]
+public theorem fromBlocksRingHom_apply {m n R : Type*} [Fintype m] [DecidableEq m]
+    [Fintype n] [DecidableEq n] [NonAssocSemiring R]
+    (p : Matrix m m R × Matrix n n R) :
+    fromBlocksRingHom m n R p = fromBlocks p.1 0 0 p.2 :=
   (rfl)
 
 /-- The corner embedding `y ↦ fromBlocks y 0 0 0` of `Matrix l l α` into
