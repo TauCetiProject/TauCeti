@@ -33,6 +33,10 @@ The new multiplier is constant on the whole space at every time after the initia
 of its values is a value of the original multiplier. If the initial multiplier is constant, the
 refinement starts from the trivial partition.
 
+The `Lᵖ` distance between two scalar transforms is bounded by the distances between their
+initial terms and transformed increments (`TauCeti.eLpNorm_scalarTransform_sub_le`), and one-split
+partitions are carried along measurable embeddings (`TauCeti.OneSplitPartitions.image`).
+
 For filtrations by finite σ-algebras, testing an inequality for martingale transforms therefore
 reduces to martingales in which a single atom splits at each step, the multipliers after the
 initial one are constant scalars, and the initial multiplier is constant on the parts of the
@@ -94,7 +98,49 @@ theorem scalarTransform_eq_add_sum_Ico (v : ℕ → Ω → 𝕜) (f : ℕ → Ω
       scalarTransform v f a ω + ∑ j ∈ Finset.Ico a b, v (j + 1) ω • (f (j + 1) ω - f j ω) := by
   simp only [scalarTransform_apply, add_assoc, Finset.sum_range_add_sum_Ico _ hab]
 
+/-- The scalar transform commutes with precomposition by a map `e`. -/
+theorem scalarTransform_comp_apply {Ω' : Type*} (v : ℕ → Ω → 𝕜) (f : ℕ → Ω → E) (e : Ω' → Ω)
+    (n : ℕ) (x : Ω') :
+    scalarTransform (fun j ↦ v j ∘ e) (fun j ↦ f j ∘ e) n x = scalarTransform v f n (e x) := by
+  simp only [scalarTransform_apply, Function.comp_apply]
+
 end ScalarTransform
+
+/-- The scalar transform vanishes at a point where every level of the process vanishes. -/
+theorem scalarTransform_apply_eq_zero [AddCommGroup E] [SMulZeroClass 𝕜 E] (v : ℕ → Ω → 𝕜)
+    {f : ℕ → Ω → E} {ω : Ω} (hf : ∀ k, f k ω = 0) (n : ℕ) : scalarTransform v f n ω = 0 := by
+  simp [scalarTransform_apply, hf]
+
+section Lp
+
+open scoped ENNReal
+
+variable [NormedAddCommGroup E] [SMul 𝕜 E] {m : MeasurableSpace Ω} {μ : Measure Ω} {p : ℝ≥0∞}
+
+/-- For `1 ≤ p`, the `Lᵖ` distance between two scalar transforms at time `n` is at most the
+distance between their initial terms plus the distances between their transformed increments up
+to time `n`. -/
+theorem eLpNorm_scalarTransform_sub_le (hp : 1 ≤ p) (v w : ℕ → Ω → 𝕜) (f g : ℕ → Ω → E) (n : ℕ) :
+    eLpNorm (scalarTransform v f n - scalarTransform w g n) p μ ≤
+      eLpNorm (v 0 • f 0 - w 0 • g 0) p μ + ∑ j ∈ Finset.range n,
+        eLpNorm (v (j + 1) • (f (j + 1) - f j) - w (j + 1) • (g (j + 1) - g j)) p μ := by
+  induction n with
+  | zero =>
+    have h : scalarTransform v f 0 - scalarTransform w g 0 = v 0 • f 0 - w 0 • g 0 := by
+      funext ω
+      simp
+    simp [h]
+  | succ n ih =>
+    have h : scalarTransform v f (n + 1) - scalarTransform w g (n + 1) =
+        (scalarTransform v f n - scalarTransform w g n) +
+          (v (n + 1) • (f (n + 1) - f n) - w (n + 1) • (g (n + 1) - g n)) := by
+      funext ω
+      simp only [Pi.sub_apply, Pi.add_apply, Pi.smul_apply', scalarTransform_succ]
+      abel
+    rw [h, Finset.sum_range_succ, ← add_assoc]
+    exact (eLpNorm_add_le hp).trans (add_le_add_left ih _)
+
+end Lp
 
 section OneSplit
 
@@ -110,6 +156,36 @@ structure OneSplitPartitions (s : Set Ω) (N : ℕ) (P : ℕ → Finset (Set Ω)
   existsUnique_mem : ∀ j ≤ N, ∀ ω ∈ s, ∃! A, A ∈ P j ∧ ω ∈ A
   card_succ : ∀ j < N, (P (j + 1)).card = (P j).card + 1
   exists_superset_of_mem : ∀ j < N, ∀ A ∈ P (j + 1), ∃ B ∈ P j, A ⊆ B
+
+/-- One-split partitions of `s` are carried by a measurable embedding `e` to one-split partitions
+of `e '' s`. -/
+theorem OneSplitPartitions.image {Ω' : Type*} [MeasurableSpace Ω'] [DecidableEq (Set Ω)]
+    {e : Ω' → Ω} (he : MeasurableEmbedding e) {s : Set Ω'} {N : ℕ} {P : ℕ → Finset (Set Ω')}
+    (hP : OneSplitPartitions s N P) :
+    OneSplitPartitions (e '' s) N fun j ↦ (P j).image (e '' ·) where
+  measurableSet_of_mem j hj A hA := by
+    obtain ⟨A', hA', rfl⟩ := Finset.mem_image.1 hA
+    exact he.measurableSet_image' (hP.measurableSet_of_mem j hj A' hA')
+  nonempty_of_mem j hj A hA := by
+    obtain ⟨A', hA', rfl⟩ := Finset.mem_image.1 hA
+    exact (hP.nonempty_of_mem j hj A' hA').image e
+  subset_of_mem j hj A hA := by
+    obtain ⟨A', hA', rfl⟩ := Finset.mem_image.1 hA
+    exact image_mono (hP.subset_of_mem j hj A' hA')
+  existsUnique_mem j hj ω hω := by
+    obtain ⟨x, hx, rfl⟩ := hω
+    obtain ⟨A, ⟨hA, hxA⟩, huniq⟩ := hP.existsUnique_mem j hj x hx
+    refine ⟨e '' A, ⟨Finset.mem_image_of_mem _ hA, mem_image_of_mem e hxA⟩, ?_⟩
+    rintro B ⟨hB, hxB⟩
+    obtain ⟨B', hB', rfl⟩ := Finset.mem_image.1 hB
+    rw [huniq B' ⟨hB', he.injective.mem_set_image.1 hxB⟩]
+  card_succ j hj := by
+    simp only [Finset.card_image_of_injective _ (image_injective.2 he.injective),
+      hP.card_succ j hj]
+  exists_superset_of_mem j hj A hA := by
+    obtain ⟨A', hA', rfl⟩ := Finset.mem_image.1 hA
+    obtain ⟨B, hB, hAB⟩ := hP.exists_superset_of_mem j hj A' hA'
+    exact ⟨e '' B, Finset.mem_image_of_mem _ hB, image_mono hAB⟩
 
 /-! ### Chains of splits between two finite partitions -/
 

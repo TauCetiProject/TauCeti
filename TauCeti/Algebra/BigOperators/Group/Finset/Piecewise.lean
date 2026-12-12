@@ -20,6 +20,8 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 * `Finset.prod_prod_ite_mul_pow`: splits a weighted double product of two singleton-supported
   factors into one product per selected index, using `Finset.prod_comm` and `Finset.prod_ite_eq'`.
   The indices may coincide, and an index outside the outer finset contributes `1`.
+* `Finset.sum_sum_ite_mem_and_mem`: restricts a double sum to the two finsets that guard its
+  summands.
 -/
 
 public section
@@ -54,5 +56,12 @@ theorem prod_prod_ite_mul_pow {M ι κ : Type*} [CommMonoid M] [DecidableEq ι]
   rw [prod_comm]
   simp_rw [mul_pow, prod_mul_distrib, ite_pow, one_pow, prod_ite_eq', prod_ite_irrel,
     prod_const_one]
+
+/-- A double sum whose summands vanish outside a rectangle of two finsets can be restricted
+to those finsets. -/
+theorem sum_sum_ite_mem_and_mem {ι κ M : Type*} [Fintype ι] [Fintype κ] [AddCommMonoid M]
+    (s : Finset ι) (t : Finset κ) [DecidablePred (· ∈ s)] [DecidablePred (· ∈ t)] (f : ι → κ → M) :
+    (∑ i, ∑ j, if i ∈ s ∧ j ∈ t then f i j else 0) = ∑ i ∈ s, ∑ j ∈ t, f i j := by
+  simp only [ite_and, sum_ite_irrel, sum_const_zero, sum_ite_mem_eq]
 
 end Finset

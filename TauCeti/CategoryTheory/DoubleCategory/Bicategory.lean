@@ -242,12 +242,37 @@ theorem mapHorizontalBicategory_map_edge (F : StrictDoubleFunctor D₁ D₂)
     (F.mapHorizontalBicategory.map f).edge = F.hMap f.edge :=
   (rfl)
 
+/-- The induced 2-cell map is the existing functor on horizontal globular hom-categories. -/
+theorem mapHorizontalBicategory_map₂ (F : StrictDoubleFunctor D₁ D₂)
+    {a b : D₁.HorizontalBicategory} {f g : a ⟶ b} (α : f ⟶ g) :
+    F.mapHorizontalBicategory.map₂ α = (F.horizontalGlobularFunctor a.obj b.obj).map α :=
+  (rfl)
+
 @[simp]
 theorem mapHorizontalBicategory_map₂_cell (F : StrictDoubleFunctor D₁ D₂)
     {a b : D₁.HorizontalBicategory} {f g : a ⟶ b} (α : f ⟶ g) :
     (F.mapHorizontalBicategory.map₂ α).cell =
       (F.map α.cell).cast rfl rfl (F.vMap_id a.obj) (F.vMap_id b.obj) :=
   (horizontalGlobularFunctor_map_cell F α)
+
+/-- A 2-cell mapped by `F.mapHorizontalBicategory` agrees heterogeneously with a target
+2-cell between equal 1-cells if and only if their underlying double-category cells agree
+heterogeneously. -/
+theorem mapHorizontalBicategory_map₂_heq_iff (F : StrictDoubleFunctor D₁ D₂)
+    {a b : D₁.HorizontalBicategory} {f g : a ⟶ b} {α : f ⟶ g}
+    {f' g' : F.mapHorizontalBicategory.obj a ⟶ F.mapHorizontalBicategory.obj b} {β : f' ⟶ g'}
+    (hf : F.mapHorizontalBicategory.map f = f') (hg : F.mapHorizontalBicategory.map g = g') :
+    F.mapHorizontalBicategory.map₂ α ≍ β ↔ F.map α.cell ≍ β.cell := by
+  subst hf hg
+  simp only [heq_eq_eq]
+  constructor
+  · rintro rfl
+    rw [mapHorizontalBicategory_map₂_cell]
+    exact (Cell.cast_heq ..).symm
+  · intro h
+    apply HorizontalGlobular.hom_ext
+    rw [mapHorizontalBicategory_map₂_cell]
+    exact eq_of_heq ((Cell.cast_heq ..).trans h)
 
 /-- The identity double functor induces the identity strict pseudofunctor. -/
 @[simp]
