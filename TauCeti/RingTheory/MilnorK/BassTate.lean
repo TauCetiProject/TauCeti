@@ -56,6 +56,8 @@ transfers of finite simple extensions of `F`.
 * `TauCeti.MilnorK.degreeMap_ratFunc_C_injective`,
   `TauCeti.MilnorK.exact_degreeMap_ratFunc_C_ratFuncTotalResidue` and
   `TauCeti.MilnorK.ratFuncTotalResidue_surjective`: **the Bass–Tate sequence is exact**.
+* `TauCeti.MilnorK.exists_ratFuncResidue_eq_and_eq_zero`: a class with a prescribed residue at one
+  finite place and residue zero at the others.
 * `TauCeti.MilnorK.bassTateEquiv_apply_snd`, `TauCeti.MilnorK.coe_bassTateEquiv_apply_fst` and
   `TauCeti.MilnorK.bassTateEquiv_degreeMap_ratFunc_C`: the splitting is given by `λ` and `∂`, and
   sends the image of `K_{n+1}ᴹ(F)` to the first factor.
@@ -226,6 +228,23 @@ theorem ratFuncTotalResidue_surjective (n : ℕ) :
   | zero => exact zero_mem _
   | of π y => exact key _ π le_rfl y
   | add w w' hw hw' => exact add_mem hw hw'
+
+/-- **Prescribed residues at one finite place**: for a monic irreducible polynomial `π` and
+`x ∈ K_nᴹ(F[t]/(π))`, some class of `K_{n+1}ᴹ(F(t))` has residue `x` at `π` and residue zero at
+every other monic irreducible polynomial. -/
+theorem exists_ratFuncResidue_eq_and_eq_zero {n : ℕ}
+    (π : {π : F[X] // π.Monic ∧ Irreducible π}) (x : degree (F[X] ⧸ Ideal.span {(π : F[X])}) n) :
+    ∃ y : degree (RatFunc F) (n + 1), ratFuncResidue F π.property.2 y = x ∧
+      ∀ p : {π : F[X] // π.Monic ∧ Irreducible π}, p ≠ π →
+        ratFuncResidue F p.property.2 y = 0 := by
+  classical
+  -- A class whose family of residues is `x` at `π` and zero elsewhere.
+  obtain ⟨y, hy⟩ := ratFuncTotalResidue_surjective n (DirectSum.of
+    (fun π : {π : F[X] // π.Monic ∧ Irreducible π} ↦ degree (F[X] ⧸ Ideal.span {(π : F[X])}) n)
+    π x)
+  refine ⟨y, ?_, fun p hne ↦ ?_⟩
+  · rw [← coe_ratFuncTotalResidue_apply, hy, DirectSum.of_eq_same]
+  · rw [← coe_ratFuncTotalResidue_apply, hy, DirectSum.of_eq_of_ne _ _ _ hne, ZeroMemClass.coe_zero]
 
 variable (F) in
 /-- The leading-coefficient specialization `λ : K_nᴹ(F(t)) → K_nᴹ(F)` in degree `n`. -/
