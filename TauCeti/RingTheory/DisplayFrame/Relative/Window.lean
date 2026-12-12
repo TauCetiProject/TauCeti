@@ -154,18 +154,17 @@ variable {N : Type*} [AddCommGroup N] [Module S N]
 /-- **Linear maps out of a window.** Let `α : Q → N` and `β : P → N` be `σ`-semilinear maps with
 `α (a x) = σ₁ a • β x` for `a ∈ I` and `x ∈ P`, the relation between `F₁` and `F`. Then there is a
 unique linear map `k : P → N` with `k ∘ F₁ = α`; it also satisfies `k ∘ F = β`
-(`TauCeti.RelativeDisplayFrame.Window.lift_frobenius`).
-
-Uniqueness holds because the image of `F₁` generates `P`. For existence, a normal decomposition
-`P = L ⊕ T` gives the `σ`-semilinear map `x ↦ F₁ (x_L) + F (x_T)`, whose image generates `P`; since
-`σ` fixes every maximal ideal (`TauCeti.RelativeDisplayFrame.comap_frobenius_eq_of_isMaximal`), its
-linearization `σ^* P → P` is a surjection between finite projective modules of the same rank,
-hence an isomorphism (`LinearMap.existsUnique_comp_eq_of_rankAtStalk_eq`). -/
+(`TauCeti.RelativeDisplayFrame.Window.lift_frobenius`). -/
 theorem existsUnique_lift (α : W.submodule →ₛₗ[(F.frobenius : S →+* S)] N)
     (β : P →ₛₗ[(F.frobenius : S →+* S)] N)
     (h : ∀ (a : I) (x : P) (hx : (a : S) • x ∈ W.submodule),
       α ⟨(a : S) • x, hx⟩ = F.divFrobenius a • β x) :
     ∃! k : P →ₗ[S] N, ∀ x, k (W.divFrobenius x) = α x := by
+  -- Uniqueness holds because the image of `F₁` generates `P`. For existence, a normal decomposition
+  -- `P = L ⊕ T` gives the `σ`-semilinear map `x ↦ F₁ (x_L) + F (x_T)`, whose image generates `P`;
+  -- since `σ` fixes every maximal ideal (`comap_frobenius_eq_of_isMaximal`), its linearization
+  -- `σ^* P → P` is a surjection between finite projective modules of the same rank, hence an
+  -- isomorphism (`LinearMap.existsUnique_comp_eq_of_rankAtStalk_eq`).
   obtain ⟨D⟩ := W.nonempty_normalDecomposition
   have := W.finite
   have := W.projective

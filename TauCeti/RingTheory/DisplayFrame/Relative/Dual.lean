@@ -24,8 +24,9 @@ the frame `(S, I, σ, σ₁)`:
 These values define `F₁^∨ ψ` and `F^∨ φ` because a linear map out of `P` is determined by
 compatible values on `F₁ Q` and `F P` (`TauCeti.RelativeDisplayFrame.Window.lift`). A normal
 decomposition `P = L ⊕ T`, `Q = L ⊕ I T` gives the normal decomposition `P^∨ = L^⊥ ⊕ T^⊥`,
-`Q^∨ = L^⊥ ⊕ I T^⊥` (`Submodule.NormalDecomposition.dual`), with `L^⊥ ≅ T^∨` and `T^⊥ ≅ L^∨`; so
-`P^∨ / Q^∨` has the rank of `L ≅ Q / I P`, and `Q^∨ / I P^∨` that of `T ≅ P / Q`. In a dual basis
+`Q^∨ = L^⊥ ⊕ I T^⊥` (`Submodule.NormalDecomposition.dual`), with `L^⊥ ≅ T^∨` and `T^⊥ ≅ L^∨`.
+Informally (this rank exchange is not stated as a theorem here), `P^∨ / Q^∨ ≅ L^∨ / I L^∨` has the
+rank of `L`, and `Q^∨ / I P^∨ ≅ T^∨ / I T^∨` that of `T`. In a dual basis
 `(bⱼ, eⱼ)` of `P`, a functional `χ` is the combination
 `∑ⱼ χ (F (bⱼ)_T) • F₁^∨ (eⱼ ∘ pr_T) + ∑ⱼ χ (F₁ (bⱼ)_L) • F^∨ (eⱼ ∘ pr_L)`, and `F^∨ φ` lies in the
 span of the values of `F₁^∨` because `F₁^∨ (a φ) = σ₁ a • F^∨ φ` for `a ∈ I`; so these values
@@ -40,10 +41,6 @@ by `Q^∨`, and it commutes with the divided Frobenius by the pairing identities
 The dual of the frame, as a window over itself (`TauCeti.RelativeDisplayFrame.toWindow`), has
 `Q^∨ = P^∨`: duality exchanges `P / Q = S / I` and `P / Q = 0`, as it exchanges the étale and
 multiplicative rank-one displays.
-
-For the Witt `O`-frame, dual windows give the relative dual `X^∨` of a biformal strict formal
-`O`-module `X`, through which polarizations `λ : X → X^∨` with `λ^∨ = -λ` are defined. The dual
-depends on the uniformizer `π` through the frame, not only on the underlying `p`-divisible group.
 
 ## Main definitions
 
@@ -191,12 +188,12 @@ private theorem span_range_dualDivFrobenius :
     have hc (j : Fin n) : e j (pT x) ∈ I := (e j).apply_mem_of_mem_smul_top (hpT x)
     have hx : x = ∑ j, (⟨e j (pT x) • pT (b j), W.smul_mem (hc j) _⟩ : W.submodule) +
         ∑ j, e j (pL x) • (⟨pL (b j), hpL _⟩ : W.submodule) := by
-      have hL := congrArg pL (hb (pL x))
-      have hT := congrArg pT (hb (pT x))
-      simp only [map_sum, map_smul] at hL hT
-      rw [Submodule.projection_apply_of_mem_left _ (Submodule.projection_apply_mem _ _)] at hL hT
+      have hL : pL x = ∑ j, e j (pL x) • pL (b j) :=
+        (Submodule.isIdempotentElem_projection D.isCompl).apply_eq_sum_dual_smul hb x
+      have hT : pT x = ∑ j, e j (pT x) • pT (b j) :=
+        (Submodule.isIdempotentElem_projection D.isCompl.symm).apply_eq_sum_dual_smul hb x
       ext
-      simp only [Submodule.coe_add, Submodule.coe_sum, Submodule.coe_smul, hL, hT]
+      simp only [Submodule.coe_add, Submodule.coe_sum, Submodule.coe_smul, ← hL, ← hT]
       exact ((add_comm _ _).trans (Submodule.projection_add_projection_eq_self D.isCompl _)).symm
     conv_lhs => rw [hx]
     simp only [map_add, map_sum, map_smulₛₗ, LinearMap.add_apply, LinearMap.sum_apply,
@@ -293,6 +290,7 @@ noncomputable def evalHom : Hom W W.dual.dual where
 theorem evalHom_apply (x : P) (φ : Module.Dual S P) : W.evalHom x φ = φ x :=
   (rfl)
 
+/-- The biduality map `P → P^∨∨` is bijective, since `P` is finite projective. -/
 theorem evalHom_bijective : Function.Bijective W.evalHom := by
   have := W.finite
   have := W.projective

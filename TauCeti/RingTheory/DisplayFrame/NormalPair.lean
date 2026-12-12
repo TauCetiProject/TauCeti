@@ -39,9 +39,10 @@ splitting of `M ⧸ I M` into two free summands lifts to a normal decomposition 
 the first summand.
 
 For `M` finite projective, a normal decomposition dualizes: the functionals sending `M₁` into `I`
-(`Submodule.dualToIdeal`) have the normal decomposition `M^∨ = L^⊥ ⊕ T^⊥`, `M₁^∨ = L^⊥ ⊕ I T^⊥`
-(`Submodule.NormalDecomposition.dual`), in which the roles of `L` and `T` are exchanged. This is the
-submodule of the dual window. Conversely `M₁` consists of the vectors sent into `I` by its `I`-dual
+(`Submodule.dualToIdeal`, the `I`-dual of `M₁`) have the normal decomposition
+`M^∨ = L^⊥ ⊕ T^⊥`, `M₁^∨ = L^⊥ ⊕ I T^⊥` (`Submodule.NormalDecomposition.dual`), in which the
+roles of `L` and `T` are exchanged. This is the submodule of the dual window. Conversely `M₁`
+consists of the vectors sent into `I` by its `I`-dual
 (`Submodule.NormalDecomposition.mem_iff_forall_mem_dualToIdeal`), which gives biduality.
 
 With respect to normal decompositions `M = L ⊕ T` and `M' = L' ⊕ T'`, write a linear map
@@ -56,7 +57,6 @@ the restriction of `f` to `L`. Then `f` carries `M₁` into `M₁'` exactly when
   complement `T` of `L`; `Submodule.NormalDecomposition.top` (`M₁ = M`, `T = 0`) and
   `Submodule.NormalDecomposition.smulTop` (`M₁ = I M`, `L = 0`) are the two extreme cases.
 * `Submodule.NormalDecomposition.quotientEquivBaseChange`: `M ⧸ M₁ ≃ (S ⧸ I) ⊗[S] T` over `S ⧸ I`.
-* `Submodule.dualToIdeal`: the functionals sending `M₁` into `I`.
 * `Submodule.NormalDecomposition.dual`: the dual normal decomposition `M^∨ = L^⊥ ⊕ T^⊥`.
 * `TauCeti.NormalPair I`: the category of normal pairs over `(S, I)` with finite free summands, and
   linear maps preserving the distinguished submodules.
@@ -172,12 +172,12 @@ theorem semilinearMap_ext {R : Type*} [Semiring R] {τ : S →+* R} {N : Type*} 
     induction hy using smul_induction_on' with
     | smul a ha t ht => exact hT a ha t ht
     | add y hy y' hy' h h' =>
-      rw [show (⟨y + y', D.smul_T_le (add_mem hy hy')⟩ : M₁) =
-        ⟨y, D.smul_T_le hy⟩ + ⟨y', D.smul_T_le hy'⟩ from rfl, map_add, map_add, h, h']
+      rw [← AddMemClass.mk_add_mk M₁ y y' (D.smul_T_le hy) (D.smul_T_le hy'), map_add, map_add, h,
+        h']
   ext ⟨x, hx⟩
   obtain ⟨l, hl, y, hy, rfl⟩ := mem_sup.mp (D.eq_sup ▸ hx)
-  rw [show (⟨l + y, hx⟩ : M₁) = ⟨l, D.L_le hl⟩ + ⟨y, D.smul_T_le hy⟩ from rfl, map_add, map_add,
-    hL l hl, hIT y hy]
+  rw [← AddMemClass.mk_add_mk M₁ l y (D.L_le hl) (D.smul_T_le hy), map_add, map_add, hL l hl,
+    hIT y hy]
 
 /-- The normal decomposition of `L ⊔ I M` given by a complement `T` of `L`: the preimage in `M`
 of the image of `L` in `M ⧸ I M` is `L ⊕ I T`. -/
@@ -406,32 +406,6 @@ end NormalDecomposition
 
 /-! ### Duals -/
 
-/-- The *`I`-dual* `{φ ∈ Hom(M, S) | φ M₁ ⊆ I}` of a submodule `M₁`: for `M₁ = Q` the submodule of a
-window, it is the submodule `Q^∨` of the dual window. For `I = 0` it is `M₁.dualAnnihilator`. -/
-def dualToIdeal (M₁ : Submodule S M) (I : Ideal S) : Submodule S (Module.Dual S M) where
-  carrier := {φ | ∀ x ∈ M₁, φ x ∈ I}
-  add_mem' hφ hψ x hx := I.add_mem (hφ x hx) (hψ x hx)
-  zero_mem' _ _ := I.zero_mem
-  smul_mem' a _ hφ x hx := I.mul_mem_left a (hφ x hx)
-
-@[simp]
-theorem mem_dualToIdeal {M₁ : Submodule S M} {I : Ideal S} {φ : Module.Dual S M} :
-    φ ∈ M₁.dualToIdeal I ↔ ∀ x ∈ M₁, φ x ∈ I :=
-  Iff.rfl
-
-/-- Every linear form on `S` sends the ideal `I` into itself, since `φ a = a φ 1`. -/
-@[simp]
-theorem dualToIdeal_self (I : Ideal S) : (I : Submodule S S).dualToIdeal I = ⊤ :=
-  eq_top_iff.mpr fun φ _ a ha ↦ by
-    have h := φ.map_smul a 1
-    rw [smul_eq_mul, mul_one, smul_eq_mul] at h
-    exact h ▸ I.mul_mem_right (φ 1) ha
-
-/-- The `I`-dual of `M₁` contains `I M^∨`. -/
-theorem smul_mem_dualToIdeal {M₁ : Submodule S M} {I : Ideal S} {a : S} (ha : a ∈ I)
-    (φ : Module.Dual S M) : a • φ ∈ M₁.dualToIdeal I :=
-  fun x _ ↦ by simpa using I.mul_mem_right (φ x) ha
-
 namespace NormalDecomposition
 
 variable {M₁ : Submodule S M} {I : Ideal S} (D : M₁.NormalDecomposition I)
@@ -447,21 +421,22 @@ def dual [Module.Finite S M] [Module.Projective S M] :
   eq_sup := by
     set pL := D.L.projection D.T D.isCompl
     set pT := D.T.projection D.L D.isCompl.symm
-    refine le_antisymm (fun φ hφ ↦ ?_) (sup_le (fun φ hφ x hx ↦ ?_) (smul_le.mpr ?_))
+    refine le_antisymm (fun φ hφ ↦ ?_) (sup_le (fun φ hφ ↦ mem_dualToIdeal.mpr fun x hx ↦ ?_)
+      (smul_le.mpr ?_))
     · -- `φ = φ ∘ pT + φ ∘ pL`, and `φ ∘ pL = ∑ⱼ φ (pL bⱼ) • (eⱼ ∘ pL)` for a dual basis `(bⱼ, eⱼ)`.
       obtain ⟨n, b, e, hb⟩ := TauCeti.exists_sum_dual_smul_eq (R := S) (M := M)
       have hφ' : φ = φ ∘ₗ pT + ∑ j, φ (pL (b j)) • (e j ∘ₗ pL) := by
         ext x
-        have hpL : pL (pL x) = pL x := projection_apply_of_mem_left _ (projection_apply_mem _ _)
-        have h := congrArg (fun y ↦ φ (pL y)) (hb (pL x))
-        simp only [map_sum, map_smul, smul_eq_mul, hpL] at h
+        have h := congrArg φ ((isIdempotentElem_projection D.isCompl).apply_eq_sum_dual_smul hb x)
+        simp only [map_sum, map_smul, smul_eq_mul] at h
         simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.sum_apply,
           LinearMap.smul_apply, smul_eq_mul, mul_comm (φ (pL _))]
-        rw [h, ← map_add, add_comm, projection_add_projection_eq_self]
+        rw [← h, ← map_add, add_comm, projection_add_projection_eq_self]
       rw [hφ']
       refine add_mem (mem_sup_left ((mem_dualAnnihilator _).mpr fun x hx ↦ ?_))
-        (mem_sup_right (sum_mem fun j _ ↦ smul_mem_smul (hφ _ (D.L_le (projection_apply_mem _ _)))
-          ((mem_dualAnnihilator _).mpr fun x hx ↦ ?_)))
+        (mem_sup_right (sum_mem fun j _ ↦
+          smul_mem_smul (mem_dualToIdeal.mp hφ _ (D.L_le (projection_apply_mem _ _)))
+            ((mem_dualAnnihilator _).mpr fun x hx ↦ ?_)))
       · simp [pT, (projection_apply_eq_zero_iff _).mpr hx]
       · simp [pL, (projection_apply_eq_zero_iff _).mpr hx]
     · obtain ⟨l, hl, y, hy, rfl⟩ := mem_sup.mp (D.eq_sup ▸ hx)
@@ -470,19 +445,17 @@ def dual [Module.Finite S M] [Module.Projective S M] :
     · exact fun a ha ψ _ ↦ smul_mem_dualToIdeal ha ψ
 
 include D in
-/-- For `M` finite projective, `M₁` is in turn the set of vectors sent into `I` by its `I`-dual:
-the `T`-component of `x` has coordinates `eⱼ (x_T)` in a dual basis, and `eⱼ ∘ pr_T` sends `M₁` into
-`I`. -/
+/-- For `M` finite projective, `M₁` is in turn the set of vectors sent into `I` by its `I`-dual. -/
 theorem mem_iff_forall_mem_dualToIdeal [Module.Finite S M] [Module.Projective S M] {x : M} :
     x ∈ M₁ ↔ ∀ φ ∈ M₁.dualToIdeal I, φ x ∈ I := by
-  refine ⟨fun hx φ hφ ↦ hφ x hx, fun h ↦ D.mem_iff.mpr ?_⟩
+  -- The `T`-component of `x` has coordinates `eⱼ (x_T)` in a dual basis `(bⱼ, eⱼ)`, and
+  -- `eⱼ ∘ pr_T` sends `M₁` into `I`.
+  refine ⟨fun hx φ hφ ↦ mem_dualToIdeal.mp hφ x hx, fun h ↦ D.mem_iff.mpr ?_⟩
   set pT := D.T.projection D.L D.isCompl.symm
   obtain ⟨n, b, e, hb⟩ := TauCeti.exists_sum_dual_smul_eq (R := S) (M := M)
-  have hpT : pT (pT x) = pT x := projection_apply_of_mem_left _ (projection_apply_mem _ _)
-  have hT := congrArg pT (hb (pT x))
-  simp only [map_sum, map_smul, hpT] at hT
-  rw [← hT]
-  refine sum_mem fun j _ ↦ smul_mem_smul (h (e j ∘ₗ pT) fun y hy ↦ ?_) (projection_apply_mem _ _)
+  rw [(isIdempotentElem_projection D.isCompl.symm).apply_eq_sum_dual_smul hb x]
+  refine sum_mem fun j _ ↦ smul_mem_smul (h (e j ∘ₗ pT) (mem_dualToIdeal.mpr fun y hy ↦ ?_))
+    (projection_apply_mem _ _)
   exact (e j).apply_mem_of_mem_smul_top (smul_mono le_rfl le_top (D.mem_iff.mp hy))
 
 @[simp]

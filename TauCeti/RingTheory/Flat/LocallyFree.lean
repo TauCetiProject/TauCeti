@@ -65,7 +65,7 @@ theorem existsUnique_comp_eq_of_rankAtStalk_eq {g : M →ₛₗ[σ] N}
   · refine LinearMap.ext_on_range hg fun m ↦ ?_
     have : e.symm (g m) = 1 ⊗ₜ m := e.symm_apply_eq.mpr (by simp [e, G, g'])
     simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap, this,
-      LinearMap.liftBaseChange_tmul, one_smul]
-    exact (LinearMap.congr_fun hk m).trans rfl
+      LinearMap.liftBaseChange_tmul, one_smul, h', LinearMap.coe_mk, AddHom.coe_mk]
+    exact LinearMap.congr_fun hk m
 
 end LinearMap

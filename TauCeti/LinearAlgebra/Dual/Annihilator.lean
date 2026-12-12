@@ -25,6 +25,11 @@ identifies the annihilator of `q` with the dual of `p`
 (`Submodule.dualAnnihilatorEquivOfIsCompl`); the inverse extends a functional by zero on `q`. The
 annihilators of `p` and `q` are again complementary (`Submodule.isCompl_dualAnnihilator`).
 
+More generally, for an ideal `I`, the *`I`-dual* of a submodule `U` is the submodule of
+functionals sending `U` into `I` (`Submodule.dualToIdeal`); for `I = 0` it is the annihilator of
+`U`. It contains `I M^*` (`Submodule.smul_mem_dualToIdeal`), and the `I`-dual of `I` itself is the
+whole dual of the ring (`Submodule.dualToIdeal_self`).
+
 The dual map `f^* : N^* → M^*` of a linear map `f : M → N` exchanges kernel and cokernel up to
 duality. Over any commutative ring, `ker f^*` is the space of functionals vanishing on `range f`,
 which is `(coker f)^*` (`LinearMap.kerDualMapEquiv`). Over a field, `coker f^* = M^* ⧸ range f^*`
@@ -105,6 +110,38 @@ theorem isCompl_dualAnnihilator {p q : Submodule R V} (h : IsCompl p q) :
     simp [← map_add, add_comm, projection_add_projection_eq_self]
 
 end IsCompl
+
+section DualToIdeal
+
+variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+
+/-- The *`I`-dual* `{φ ∈ Hom(M, R) | φ U ⊆ I}` of a submodule `U`: the functionals sending `U` into
+the ideal `I`. For `I = 0` it is `U.dualAnnihilator`. -/
+def dualToIdeal (U : Submodule R M) (I : Ideal R) : Submodule R (Module.Dual R M) where
+  carrier := {φ | ∀ x ∈ U, φ x ∈ I}
+  add_mem' hφ hψ x hx := I.add_mem (hφ x hx) (hψ x hx)
+  zero_mem' _ _ := I.zero_mem
+  smul_mem' a _ hφ x hx := I.mul_mem_left a (hφ x hx)
+
+@[simp]
+theorem mem_dualToIdeal {U : Submodule R M} {I : Ideal R} {φ : Module.Dual R M} :
+    φ ∈ U.dualToIdeal I ↔ ∀ x ∈ U, φ x ∈ I :=
+  Iff.rfl
+
+/-- Every linear form on `R` sends the ideal `I` into itself, since `φ a = a φ 1`. -/
+@[simp]
+theorem dualToIdeal_self (I : Ideal R) : (I : Submodule R R).dualToIdeal I = ⊤ :=
+  eq_top_iff.mpr fun φ _ a ha ↦ by
+    have h := φ.map_smul a 1
+    rw [smul_eq_mul, mul_one, smul_eq_mul] at h
+    exact h ▸ I.mul_mem_right (φ 1) ha
+
+/-- The `I`-dual of `U` contains `I M^*`. -/
+theorem smul_mem_dualToIdeal {U : Submodule R M} {I : Ideal R} {a : R} (ha : a ∈ I)
+    (φ : Module.Dual R M) : a • φ ∈ U.dualToIdeal I :=
+  fun x _ ↦ by simpa using I.mul_mem_right (φ x) ha
+
+end DualToIdeal
 
 variable {k V W : Type*} [Field k] [AddCommGroup V] [Module k V]
   [AddCommGroup W] [Module k W]
