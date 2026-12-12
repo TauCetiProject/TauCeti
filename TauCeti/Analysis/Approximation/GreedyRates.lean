@@ -43,6 +43,7 @@ with `d_m + ε`, and `ε → 0` gives it with `d_m`.
 * `TauCeti.greedyError_add_le_widths`: the shifted bound in terms of `σ_(N+1)` and `d_m`.
 * `TauCeti.greedyError_le_widths`: `σ_k ≤ √2 γ⁻¹ d_0^(m/k) d_m^((k-m)/k)` for `0 < k` and `m ≤ k`.
 * `TauCeti.greedyError_two_mul_le`: `σ_(2n) ≤ γ⁻¹ √(2 d_0 d_n)` for bounded `K` and `γ > 0`.
+* `TauCeti.greedyError_le_sqrt_two_mul_inv_mul`: `σ_n ≤ √2 γ⁻¹ d_0` for every `n`.
 * `TauCeti.greedyError_add_two_mul_sq_le`: `σ_(N+2m)² ≤ 2 γ⁻² σ_(N+1) d_m` for `0 < m`.
 * `TauCeti.greedyError_le_mul_exp_of_widths_le`: if `m ≤ k`, `d_0 ≤ C₀` and `d_m ≤ C₀ e^(-a)`, then
   `σ_k ≤ √2 γ⁻¹ C₀ e^(-a (k - m) / k)`.
@@ -250,6 +251,19 @@ theorem greedyError_two_mul_le {K : Set V} (hK : Bornology.IsBounded K) {γ : �
 
 /-! ### Rates of decay -/
 
+/-- For a bounded set `K` and a weak greedy sequence with constant `γ > 0`, `σ_n ≤ √2 γ⁻¹ d_0` for
+every `n`. -/
+theorem greedyError_le_sqrt_two_mul_inv_mul {K : Set V} (hK : Bornology.IsBounded K) {γ : ℝ}
+    (hγ : 0 < γ) {g : ℕ → V} (hg : IsWeakGreedy K γ g) (n : ℕ) :
+    greedyError K g n ≤ √2 * γ⁻¹ * kolmogorovWidth K 0 := by
+  rcases lt_or_ge 1 γ with h1 | h1
+  · rw [hg.greedyError_eq_zero h1 n]
+    exact mul_nonneg (by positivity) (kolmogorovWidth_nonneg K 0)
+  · -- For `γ ≤ 1`, `√2 γ⁻¹ ≥ 1` and `σ_n ≤ σ_0 = d_0`.
+    exact (greedyError_le_kolmogorovWidth_zero hK g n).trans (le_mul_of_one_le_left
+      (kolmogorovWidth_nonneg K 0) (one_le_mul_of_one_le_of_one_le
+        (Real.one_le_sqrt.2 one_le_two) ((one_le_inv₀ hγ).2 h1)))
+
 /-- The width bound with `k = 2m`, squared: for `0 < m`, `σ_(N+2m)² ≤ 2 γ⁻² σ_(N+1) d_m`. -/
 theorem greedyError_add_two_mul_sq_le {K : Set V} (hK : Bornology.IsBounded K) {γ : ℝ}
     (hγ : 0 < γ) {g : ℕ → V} (hg : IsWeakGreedy K γ g) (N : ℕ) {m : ℕ} (hm : 0 < m) :
@@ -289,7 +303,7 @@ private theorem greedyError_mul_rpow_le {K : Set V} (hK : Bornology.IsBounded K)
     have hγ' : 1 ≤ γ⁻¹ ^ 2 := one_le_pow₀ ((one_le_inv₀ hγ).2 h1)
     have h16 : 1 ≤ (16 : ℝ) ^ s := Real.one_le_rpow (by norm_num) hs
     rw [max_eq_left (by exact_mod_cast (by omega : n ≤ 1)), Real.one_rpow, mul_one]
-    exact ((antitone_greedyError hK g (Nat.zero_le n)).trans (greedyError_zero K g).le).trans
+    exact (greedyError_le_kolmogorovWidth_zero hK g n).trans
       (h0.trans (le_mul_of_one_le_left hC₀ (by nlinarith)))
   -- Write `n = N + 2m` with `m = ⌊(n + 2) / 4⌋`, so that `n² ≤ 16 (N + 1) m`.
   set m := (n + 2) / 4
@@ -339,9 +353,8 @@ theorem greedyError_le_of_widths_le_rpow {K : Set V} (hK : Bornology.IsBounded K
   simp only [hmul] at hd ⊢
   intro n
   have h16 : (2 : ℝ) ^ (4 * s + 1) = 2 * 16 ^ s := by
-    rw [Real.rpow_add_one two_ne_zero, Real.rpow_mul zero_le_two]
+    rw [Real.rpow_add_one two_ne_zero, Real.rpow_mul zero_le_two, mul_comm]
     norm_num
-    ring
   rw [zpow_neg, zpow_ofNat, ← inv_pow, h16]
   exact greedyError_mul_rpow_le hK hγ hg hs hd n
 
@@ -354,14 +367,9 @@ theorem greedyError_le_mul_exp_of_widths_le {K : Set V} (hK : Bornology.IsBounde
     greedyError K g k ≤ √2 * γ⁻¹ * C₀ * Real.exp (-(a * (((k : ℝ) - m) / k))) := by
   have hC₀ : 0 ≤ C₀ := (kolmogorovWidth_nonneg K 0).trans hd0
   rcases Nat.eq_zero_or_pos k with rfl | hk
-  · -- `σ_0 = d_0 ≤ C₀`, and `√2 γ⁻¹ ≥ 1` unless `γ > 1`, where `σ_0 = 0`.
-    rw [Nat.cast_zero, div_zero, mul_zero, neg_zero, Real.exp_zero, mul_one]
-    rcases lt_or_ge 1 γ with h1 | h1
-    · rw [hg.greedyError_eq_zero h1 0]
-      positivity
-    rw [greedyError_zero]
-    exact hd0.trans (le_mul_of_one_le_left hC₀ (one_le_mul_of_one_le_of_one_le
-      (Real.one_le_sqrt.2 one_le_two) ((one_le_inv₀ hγ).2 h1)))
+  · rw [Nat.cast_zero, div_zero, mul_zero, neg_zero, Real.exp_zero, mul_one]
+    exact (greedyError_le_sqrt_two_mul_inv_mul hK hγ hg 0).trans
+      (mul_le_mul_of_nonneg_left hd0 (by positivity))
   have hb : 0 ≤ ((k : ℝ) - m) / k :=
     div_nonneg (sub_nonneg.2 (by exact_mod_cast hmk)) (Nat.cast_nonneg k)
   have hab : (m : ℝ) / k + ((k : ℝ) - m) / k = 1 := by
@@ -418,27 +426,29 @@ theorem greedyError_le_of_widths_le_exp {K : Set V} (hK : Bornology.IsBounded K)
     simpa [Real.zero_rpow hs.ne'] using hd 0
   have hC₀ : 0 ≤ C₀ := (kolmogorovWidth_nonneg K 0).trans hd0
   intro n
-  rcases lt_or_ge 1 γ with h1 | h1
-  · rw [hg.greedyError_eq_zero h1 n]
-    positivity
-  have hγ1 : 1 ≤ √2 * γ⁻¹ := one_le_mul_of_one_le_of_one_le
-    (Real.one_le_sqrt.2 one_le_two) ((one_le_inv₀ hγ).2 h1)
   set c₁ := c₀ / 2 * 3 ^ (-s)
   -- Where the factor after `C₀` is at least `1`, `σ_n ≤ σ_0 = d_0 ≤ C₀` suffices.
   have hbase (h : 1 ≤ max (√2 * γ⁻¹) (Real.exp c₁) * Real.exp (-(c₁ * (n : ℝ) ^ s))) :
       greedyError K g n ≤ C₀ * max (√2 * γ⁻¹) (Real.exp c₁) * Real.exp (-(c₁ * (n : ℝ) ^ s)) := by
     rw [mul_assoc]
-    exact ((antitone_greedyError hK g (Nat.zero_le n)).trans (greedyError_zero K g).le).trans
+    exact (greedyError_le_kolmogorovWidth_zero hK g n).trans
       (hd0.trans (le_mul_of_one_le_right hC₀ h))
   rcases le_or_gt c₀ 0 with hc₀ | hc₀
-  · refine hbase (one_le_mul_of_one_le_of_one_le (hγ1.trans (le_max_left _ _))
-      (Real.one_le_exp (neg_nonneg.2 (mul_nonpos_of_nonpos_of_nonneg ?_ (by positivity)))))
-    exact mul_nonpos_of_nonpos_of_nonneg (by linarith) (by positivity)
+  · -- `σ_n ≤ √2 γ⁻¹ d_0 ≤ √2 γ⁻¹ C₀`, and the exponential factor is at least `1`.
+    have hc₁ : c₁ ≤ 0 := mul_nonpos_of_nonpos_of_nonneg (by linarith) (by positivity)
+    calc greedyError K g n
+      _ ≤ √2 * γ⁻¹ * kolmogorovWidth K 0 := greedyError_le_sqrt_two_mul_inv_mul hK hγ hg n
+      _ ≤ C₀ * max (√2 * γ⁻¹) (Real.exp c₁) * 1 := by
+          rw [mul_one, mul_comm C₀]
+          exact mul_le_mul (le_max_left _ _) hd0 (kolmogorovWidth_nonneg K 0) (by positivity)
+      _ ≤ _ := mul_le_mul_of_nonneg_left (Real.one_le_exp (neg_nonneg.2
+          (mul_nonpos_of_nonpos_of_nonneg hc₁ (by positivity)))) (by positivity)
   rcases lt_or_ge n 2 with hn | hn
   · apply hbase
     interval_cases n
     · rw [Nat.cast_zero, Real.zero_rpow hs.ne', mul_zero, neg_zero, Real.exp_zero, mul_one]
-      exact hγ1.trans (le_max_left _ _)
+      exact (Real.one_le_exp (by positivity : (0 : ℝ) ≤ c₀ / 2 * 3 ^ (-s))).trans
+        (le_max_right _ _)
     · rw [Nat.cast_one, Real.one_rpow, mul_one]
       calc (1 : ℝ) = Real.exp c₁ * Real.exp (-c₁) := by
             rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]

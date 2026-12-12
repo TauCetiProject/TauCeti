@@ -42,6 +42,7 @@ unbounded real supremum may enter.
   `γ ≤ 1`.
 * `TauCeti.greedyError_spec`: for compact `K` and any sequence `g`, the greedy errors are
   nonincreasing, `σ_0 = d_0(K)`, and `d_n(K) ≤ σ_n`.
+* `TauCeti.greedyError_le_kolmogorovWidth_zero`: for bounded `K`, `σ_n ≤ d_0(K)`.
 * `TauCeti.IsWeakGreedy.greedyError_eq_zero`: for `γ > 1` every weak greedy error vanishes.
 
 ## References
@@ -262,6 +263,11 @@ theorem greedyError_sq_pow_le_prod {K : Set V} (hK : Bornology.IsBounded K) (g :
 @[simp]
 theorem greedyError_zero (K : Set V) (g : ℕ → V) : greedyError K g 0 = kolmogorovWidth K 0 := by
   simp [greedyError_def, kolmogorovWidth_zero, Submodule.bot_coe]
+
+/-- For bounded `K`, every greedy error is at most `σ_0 = d_0(K)`. -/
+theorem greedyError_le_kolmogorovWidth_zero {K : Set V} (hK : Bornology.IsBounded K) (g : ℕ → V)
+    (n : ℕ) : greedyError K g n ≤ kolmogorovWidth K 0 :=
+  (antitone_greedyError hK g (Nat.zero_le n)).trans (greedyError_zero K g).le
 
 /-- The greedy errors dominate the Kolmogorov widths. -/
 theorem kolmogorovWidth_le_greedyError (K : Set V) (g : ℕ → V) (n : ℕ) :
