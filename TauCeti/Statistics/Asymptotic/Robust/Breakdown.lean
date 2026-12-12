@@ -199,8 +199,7 @@ theorem breakdownPoint_sampleMedian (m : ℕ) (x : Fin (2 * m + 1) → ℝ) :
     rintro _ ⟨y, hy, rfl⟩
     have hy' : hammingDist y x ≤ m := le_trans hy (by omega)
     have hsplit : #{i | y i = x i} + hammingDist y x = 2 * m + 1 := by
-      rw [hammingDist]
-      exact (card_filter_add_card_filter_not _).trans (by rw [card_univ, Fintype.card_fin])
+      simpa only [Fintype.card_fin] using card_filter_eq_add_hammingDist y x
     refine ⟨le_of_forall_lt fun t ht ↦ ?_, (sampleQuantile_half_le_iff y M).2 ?_⟩
     · rw [← not_le, sampleQuantile_half_le_iff, Fintype.card_fin, not_le]
       rw [hammingDist] at hy'
