@@ -169,13 +169,13 @@ theorem isIdempotentElem_contentConcatIdempotent :
 /-- The initial-block scalar map, with its target inside the total-content algebra.
 This is the unital map into a corner defining cyclotomic induction. -/
 def contentInductionMap :
-    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) β).Corner →+*
+    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) β).Corner →ₐ[k]
       (isIdempotentElem_contentConcatIdempotent P Λ n m β ν).Corner :=
-  ((isIdempotentElem_concatIdempotent P Λ n m β ν).cornerMap
+  ((isIdempotentElem_concatIdempotent P Λ n m β ν).cornerAlgHom
     (isIdempotentElem_contentConcatIdempotent P Λ n m β ν)
-    (((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
-      (isMulCentral_mkAlgHom_contentIdempotent (β + ν))).toRingHom.toNonUnitalRingHom)
-    rfl).comp (contentInitialBlockMap P Λ n m β ν).toRingHom
+    ((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+      (isMulCentral_mkAlgHom_contentIdempotent (β + ν)))
+    rfl).comp (contentInitialBlockMap P Λ n m β ν)
 
 /-- Initial-block scalars inside the nested corner are obtained by total-content compression. -/
 @[simp]
@@ -185,8 +185,8 @@ theorem val_contentInductionMap_apply
     (contentInductionMap P Λ n m β ν x).val =
       (isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
         (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
-        (contentInitialBlockMap P Λ n m β ν x).val := by
-  exact IsIdempotentElem.val_cornerMap _ _ _ _ _
+        (contentInitialBlockMap P Λ n m β ν x).val :=
+  IsIdempotentElem.val_cornerAlgHom_apply _ _ _ _ _
 
 end CyclotomicQuiverHeckeAlgebra
 

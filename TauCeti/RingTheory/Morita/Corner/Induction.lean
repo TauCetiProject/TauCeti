@@ -378,9 +378,16 @@ noncomputable def functor : ModuleCat.{v} A ⥤ ModuleCat.{max u₂ v} B where
 theorem functor_obj (N : ModuleCat.{v} A) :
     (functor he φ).obj N = ModuleCat.of B (he.Induction φ N) := (rfl)
 
-@[simp]
+/-- Not `@[simp]`, so that it cannot preempt `IsIdempotentElem.Induction.functor_map_tmul` on
+pure tensors. -/
 theorem functor_map_hom {N N' : ModuleCat.{v} A} (g : N ⟶ N') :
     ((functor he φ).map g).hom = map he φ g.hom := (rfl)
+
+/-- Induction sends a module homomorphism `g` to `b ⊗ n ↦ b ⊗ g n`. -/
+@[simp]
+theorem functor_map_tmul {N N' : ModuleCat.{v} A} (g : N ⟶ N') (b : B) (n : N) :
+    (functor he φ).map g (tmul he φ b n) = tmul he φ b (g n) :=
+  map_tmul g.hom b n
 
 instance : (functor.{u₁, u₂, v} he φ).Additive where
   map_add {_ _ g g'} := ModuleCat.hom_ext (map_add g.hom g'.hom)

@@ -151,6 +151,66 @@ theorem restrictionInclusion_map
   exact IsIdempotentElem.coe_cornerFunctor_map_hom_apply
     (isIdempotentElem_concatIdempotent P Λ β.degree ν.degree β ν) _ x
 
+/-- Restriction is the block piece at `e(β,ν)` of the total-content corner, restricted along the
+initial-block map into that nested corner. This is the generic commutation of corners with
+restriction of scalars, `IsIdempotentElem.cornerFunctorRestrictScalarsIso`, at the
+total-content compression. -/
+noncomputable def cornerFunctorCompRestrictScalarsIso :
+    (isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν).cornerFunctor.{v} ⋙
+      ModuleCat.restrictScalars
+        (RingHomClass.toRingHom (contentInductionMap P Λ β.degree ν.degree β ν)) ≅
+        restriction P Λ β ν :=
+  Functor.isoWhiskerLeft _ (ModuleCat.restrictScalarsComp'
+      (contentInitialBlockMap P Λ β.degree ν.degree β ν).toRingHom
+      ((isIdempotentElem_concatIdempotent P Λ β.degree ν.degree β ν).cornerMap
+        (isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν)
+        ((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+          (isMulCentral_mkAlgHom_contentIdempotent (β + ν))).toRingHom.toNonUnitalRingHom
+        (contentConcatIdempotent_def P Λ β.degree ν.degree β ν).symm) _
+      (RingHom.ext fun x ↦ Subtype.ext
+        ((val_contentInductionMap_apply P Λ β.degree ν.degree β ν x).trans
+          (IsIdempotentElem.val_cornerMap
+            (isIdempotentElem_concatIdempotent P Λ β.degree ν.degree β ν)
+            (isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν)
+            ((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+              (isMulCentral_mkAlgHom_contentIdempotent (β + ν))).toRingHom.toNonUnitalRingHom
+            (contentConcatIdempotent_def P Λ β.degree ν.degree β ν).symm
+            (contentInitialBlockMap P Λ β.degree ν.degree β ν x)).symm))) ≪≫
+    (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (IsIdempotentElem.cornerFunctorRestrictScalarsIso _ _ _ _) _ ≪≫
+    Functor.associator _ _ _
+
+variable {M} in
+/-- The comparison `cornerFunctorCompRestrictScalarsIso` keeps underlying vectors. Not `@[simp]`:
+the types in its left-hand side mention composite functors, which `simp` unfolds. -/
+theorem restrictionInclusion_cornerFunctorCompRestrictScalarsIso_hom_app_apply
+    (x : ((isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν).cornerFunctor ⋙
+      ModuleCat.restrictScalars
+        (RingHomClass.toRingHom (contentInductionMap P Λ β.degree ν.degree β ν))).obj M) :
+    restrictionInclusion P Λ β ν M ((cornerFunctorCompRestrictScalarsIso P Λ β ν).hom.app M x) =
+      x.val :=
+  -- The scalar-restriction comparisons and associators are identities on underlying vectors.
+  IsIdempotentElem.coe_cornerFunctorRestrictScalarsIso_hom_app_apply
+    (isIdempotentElem_concatIdempotent P Λ β.degree ν.degree β ν)
+    (isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν)
+    ((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+      (isMulCentral_mkAlgHom_contentIdempotent (β + ν))).toRingHom
+    (contentConcatIdempotent_def P Λ β.degree ν.degree β ν).symm M x
+
+variable {M} in
+/-- The inverse of `cornerFunctorCompRestrictScalarsIso` keeps underlying vectors. Not `@[simp]`,
+for the same reason. -/
+theorem coe_cornerFunctorCompRestrictScalarsIso_inv_app_apply
+    (x : (restriction P Λ β ν).obj M) :
+    ((cornerFunctorCompRestrictScalarsIso P Λ β ν).inv.app M x).val =
+      restrictionInclusion P Λ β ν M x :=
+  IsIdempotentElem.coe_cornerFunctorRestrictScalarsIso_inv_app_apply
+    (isIdempotentElem_concatIdempotent P Λ β.degree ν.degree β ν)
+    (isIdempotentElem_contentConcatIdempotent P Λ β.degree ν.degree β ν)
+    ((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+      (isMulCentral_mkAlgHom_contentIdempotent (β + ν))).toRingHom
+    (contentConcatIdempotent_def P Λ β.degree ν.degree β ν).symm M x
+
 /-- Restriction is additive on morphisms. -/
 instance : (restriction P Λ β ν).Additive := by
   unfold restriction
