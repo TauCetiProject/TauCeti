@@ -497,7 +497,7 @@ endomorphism `r ⊗ α`. -/
 /-- In the coefficient category, the composite of the images of two native homomorphisms is the
 image of their composite. This is the composition law of `AbelianVariety.coefficientFunctor`,
 stated for the objects `⟨A⟩` rather than for the images of the functor. -/
-lemma homLinearEquiv_symm_ofHom_comp {A B C : AbelianVariety K} (f : A ⟶ B) (g : B ⟶ C) :
+@[simp] lemma homLinearEquiv_symm_ofHom_comp {A B C : AbelianVariety K} (f : A ⟶ B) (g : B ⟶ C) :
     (homLinearEquiv ⟨A⟩ ⟨B⟩).symm (CoefficientHom.ofHom R f) ≫
         (homLinearEquiv ⟨B⟩ ⟨C⟩).symm (CoefficientHom.ofHom R g) =
       (homLinearEquiv ⟨A⟩ ⟨C⟩).symm (CoefficientHom.ofHom R (f ≫ g)) :=
@@ -505,7 +505,14 @@ lemma homLinearEquiv_symm_ofHom_comp {A B C : AbelianVariety K} (f : A ⟶ B) (g
     rw [homLinearEquiv_comp, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply,
       LinearEquiv.apply_symm_apply, CoefficientHom.comp_ofHom])
 
-/-- In the coefficient category, the image of the identity of `A` is the identity of `⟨A⟩`. -/
+/-- The coefficient identity corresponds to the identity in the coefficient category. -/
+@[simp] lemma homLinearEquiv_symm_id (A : WithCoefficients R K) :
+    (homLinearEquiv A A).symm (CoefficientHom.id R A.toAbelianVariety) = 𝟙 A :=
+  (LinearEquiv.symm_apply_eq _).2 (homLinearEquiv_id A).symm
+
+/-- In the coefficient category, the image of the identity of `A` is the identity of `⟨A⟩`.
+This is not a simp lemma: `AbelianVariety.CoefficientHom.ofHom_id` rewrites its left-hand side,
+and `AbelianVariety.WithCoefficients.homLinearEquiv_symm_id` is the simp lemma for the result. -/
 lemma homLinearEquiv_symm_ofHom_id (A : AbelianVariety K) :
     (homLinearEquiv ⟨A⟩ ⟨A⟩).symm (CoefficientHom.ofHom R (𝟙 A)) = 𝟙 (⟨A⟩ : WithCoefficients R K) :=
   (homLinearEquiv _ _).injective (by

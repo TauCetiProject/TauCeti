@@ -52,7 +52,7 @@ variable {J : Type*} [Fintype J] {f : J → C} {b : Bicone f}
 
 /-- An endomorphism of the cone point of a bilimit bicone whose summands admit no nonzero
 morphisms between distinct summands is the sum of its diagonal components. -/
-private lemma Bicone.IsBilimit.eq_sum_diagonal (hb : b.IsBilimit)
+lemma Bicone.IsBilimit.eq_sum_diagonal (hb : b.IsBilimit)
     (o : HomOrthogonal f) (φ : b.pt ⟶ b.pt) :
     φ = ∑ j, b.π j ≫ (b.ι j ≫ φ ≫ b.π j) ≫ b.ι j := by
   conv_lhs => rw [← Category.id_comp φ, ← Category.comp_id φ, ← IsBilimit.total hb]
