@@ -112,7 +112,7 @@ theorem exists_openSubgroup_index_nsmul_eq_zero (n : ℕ) (x : continuousCohomol
     rw [h, map_nsmul, homogeneousCochains.d_apply]
     have hsum := d_sum_apply_add_sum_d_apply X (fun q : G ⧸ (U : Subgroup G) => (q.out : G))
       (n + 1) f
-    simp only [hcocycle, ContinuousMap.zero_apply, Finset.sum_const_zero, add_zero] at hsum
+    simp only [hcocycle, zero_apply, Finset.sum_const_zero, add_zero] at hsum
     rw [Subgroup.index, Nat.card_eq_fintype_card]
     -- `b` is the coset sum of `f` by definition, and the underlying cochain of the multiple of
     -- the cocycle `z` is the same multiple of `f`
