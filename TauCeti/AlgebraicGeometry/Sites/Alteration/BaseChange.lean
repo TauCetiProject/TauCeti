@@ -25,7 +25,8 @@ properties along which covering families of the alteration topologies are pulled
 ## Main definitions and results
 
 * `AlgebraicGeometry.Scheme.Alt.baseChange g`: the functor `X ↦ (X ×_S S')_red`, with the closed
-  immersion `AlgebraicGeometry.Scheme.Alt.baseChangeι` into the fibre product.
+  immersion `AlgebraicGeometry.Scheme.Alt.baseChangeι` into the fibre product and the projection
+  `AlgebraicGeometry.Scheme.Alt.baseChangeFst` to `X`.
 * `AlgebraicGeometry.Scheme.Alt.baseChangeLift`: the morphism to a base change induced by a
   morphism of schemes over `g`; `AlgebraicGeometry.Scheme.Alt.baseChange_hom_ext` is the uniqueness.
 * `AlgebraicGeometry.Scheme.Alt.isTerminalBaseChangeReduction`: the base change of `S_red` is
@@ -94,11 +95,16 @@ lemma baseChangeι_snd (X : S.Alt) :
     baseChangeι g X ≫ pullback.snd X.hom g = ((baseChange g).obj X).hom :=
   (rfl)
 
-/-- The base change lies over `X` compatibly with `g`. -/
+/-- The projection `(X ×_S S')_red ⟶ X` from the base change: the closed immersion into the fibre
+product followed by its first projection. -/
+noncomputable def baseChangeFst (X : S.Alt) : ((baseChange g).obj X).left ⟶ X.left :=
+  baseChangeι g X ≫ pullback.fst X.hom g
+
+/-- The projection from the base change lies over `g`. -/
 @[reassoc (attr := simp)]
-lemma baseChangeι_fst_hom (X : S.Alt) :
-    baseChangeι g X ≫ pullback.fst X.hom g ≫ X.hom = ((baseChange g).obj X).hom ≫ g := by
-  rw [pullback.condition, baseChangeι_snd_assoc]
+lemma baseChangeFst_hom (X : S.Alt) :
+    baseChangeFst g X ≫ X.hom = ((baseChange g).obj X).hom ≫ g := by
+  rw [baseChangeFst, Category.assoc, pullback.condition, baseChangeι_snd_assoc]
 
 /-- The base change of a morphism is the restriction of the induced map of fibre products. -/
 @[reassoc (attr := simp)]
@@ -106,6 +112,12 @@ lemma baseChange_map_hom_left_baseChangeι {X Y : S.Alt} (φ : X ⟶ Y) :
     ((baseChange g).map φ).hom.left ≫ baseChangeι g Y =
       baseChangeι g X ≫ pullback.map _ _ _ _ φ.hom.left (𝟙 S') (𝟙 S) (by simp) (by simp) :=
   IsClosedImmersion.lift_fac (baseChangeι g Y) _ _
+
+/-- The base change of a morphism commutes with the projections to its source and target. -/
+@[reassoc (attr := simp)]
+lemma baseChange_map_hom_left_baseChangeFst {X Y : S.Alt} (φ : X ⟶ Y) :
+    ((baseChange g).map φ).hom.left ≫ baseChangeFst g Y = baseChangeFst g X ≫ φ.hom.left := by
+  simp [baseChangeFst]
 
 /-- A morphism of schemes `a : T ⟶ X` from an object of alt/S' to an object of alt/S, lying over
 `g`, induces a morphism from `T` to the base change of `X` in alt/S'. -/
@@ -122,14 +134,19 @@ lemma baseChangeLift_baseChangeι {X : S.Alt} {T : S'.Alt} (a : T.left ⟶ X.lef
     (baseChangeLift g a ha).hom.left ≫ baseChangeι g X = pullback.lift a T.hom ha :=
   IsClosedImmersion.lift_fac _ _ _
 
+/-- The induced morphism to the base change recovers the given morphism to `X`. -/
+@[reassoc (attr := simp)]
+lemma baseChangeLift_baseChangeFst {X : S.Alt} {T : S'.Alt} (a : T.left ⟶ X.left)
+    (ha : a ≫ X.hom = T.hom ≫ g) : (baseChangeLift g a ha).hom.left ≫ baseChangeFst g X = a := by
+  simp [baseChangeFst]
+
 /-- Morphisms to a base change agree once their composites to `X` agree. -/
 lemma baseChange_hom_ext {X : S.Alt} {T : S'.Alt} {φ ψ : T ⟶ (baseChange g).obj X}
-    (h : φ.hom.left ≫ baseChangeι g X ≫ pullback.fst X.hom g =
-      ψ.hom.left ≫ baseChangeι g X ≫ pullback.fst X.hom g) : φ = ψ := by
+    (h : φ.hom.left ≫ baseChangeFst g X = ψ.hom.left ≫ baseChangeFst g X) : φ = ψ := by
   ext
   apply (cancel_mono (baseChangeι g X)).mp
   apply pullback.hom_ext
-  · simpa using h
+  · simpa [baseChangeFst] using h
   · simp [(w φ).trans (w ψ).symm]
 
 /-- The base change of the terminal object `S_red` of alt/S is terminal in alt/S'. -/
@@ -138,10 +155,8 @@ noncomputable def isTerminalBaseChangeReduction : IsTerminal ((baseChange g).obj
     (fun T ↦ baseChangeLift g (IsClosedImmersion.lift S.nilradical.subschemeι (T.hom ≫ g)
       (by simpa using (T.hom ≫ g).nilradical_le_ker)) (IsClosedImmersion.lift_fac _ _ _))
     fun T φ ↦ baseChange_hom_ext g <| (cancel_mono S.nilradical.subschemeι).mp <| by
-      simp only [Category.assoc, baseChangeLift_baseChangeι_assoc, pullback.lift_fst,
-        IsClosedImmersion.lift_fac]
-      rw [← w φ, ← baseChangeι_snd, Category.assoc, Category.assoc]
-      exact congrArg (φ.hom.left ≫ baseChangeι g _ ≫ ·) pullback.condition
+      simp only [Category.assoc, baseChangeLift_baseChangeFst_assoc, IsClosedImmersion.lift_fac]
+      exact (φ.hom.left ≫= baseChangeFst_hom g _).trans (w_assoc φ g)
 
 instance : PreservesLimit (Functor.empty.{0} S.Alt) (baseChange g) :=
   preservesLimit_of_preserves_limit_cone (isTerminalReduction S)
@@ -162,10 +177,8 @@ theorem isPullback_baseChange_map {X Y Z : S.Alt} (f : X ⟶ Z) (h : Y ⟶ Z) :
     (by rw [← Functor.map_comp, ← Functor.map_comp, (isPullback f h).w])) <|
     PullbackCone.IsLimit.mk _
       (fun s ↦ baseChangeLift g (Hom.liftDominantPart _
-        (pullback.lift (s.fst.hom.left ≫ baseChangeι g X ≫ pullback.fst X.hom g)
-          (s.snd.hom.left ≫ baseChangeι g Y ≫ pullback.fst Y.hom g)
-          (by simpa using congrArg (fun φ ↦ φ.hom.left ≫ baseChangeι g Z ≫
-            pullback.fst Z.hom g) s.condition)) ?_) ?_)
+        (pullback.lift (s.fst.hom.left ≫ baseChangeFst g X) (s.snd.hom.left ≫ baseChangeFst g Y)
+          (by simpa using congr($(s.condition).hom.left ≫ baseChangeFst g Z))) ?_) ?_)
       (fun s ↦ ?_) (fun s ↦ ?_) (fun s m h₁ h₂ ↦ ?_)
   · convert g.isMaximallyDominating_of_flat.comp s.pt.isMaximallyDominating using 1
     simp
@@ -173,8 +186,8 @@ theorem isPullback_baseChange_map {X Y Z : S.Alt} (f : X ⟶ Z) (h : Y ⟶ Z) :
   · exact baseChange_hom_ext g (by simp)
   · exact baseChange_hom_ext g (by simp)
   · refine baseChange_hom_ext g ((cancel_mono (Hom.dominantPartι _)).mp (pullback.hom_ext ?_ ?_))
-    · simpa using congrArg (fun φ ↦ φ.hom.left ≫ baseChangeι g X ≫ pullback.fst X.hom g) h₁
-    · simpa using congrArg (fun φ ↦ φ.hom.left ≫ baseChangeι g Y ≫ pullback.fst Y.hom g) h₂
+    · simpa using congr($(h₁).hom.left ≫ baseChangeFst g X)
+    · simpa using congr($(h₂).hom.left ≫ baseChangeFst g Y)
 
 instance : PreservesLimitsOfShape WalkingCospan (baseChange g) :=
   preservesLimitsOfShape_walkingCospan_of_forall_isPullback fun _ _ _ f h _ ↦
