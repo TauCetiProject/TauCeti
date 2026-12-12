@@ -43,6 +43,27 @@ instance (k : ℤ) (q : ℕ) :
   · rw [he, (equivProjectivization ℂ).symm.surjective.range_eq]
     exact isClosed_univ
 
+/-- Finiteness of sphere divisor cohomology transfers to the corresponding line bundle on
+`ℂℙ¹`. In degrees zero and one the divisor groups are finite-dimensional for every `k`. -/
+instance (k : ℤ) (q : ℕ)
+    [FiniteDimensional ℂ (divisorCechCohomology (k • WeilDivisor.ofPoint (∞ : OnePoint ℂ)) q)] :
+    FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ, Fin 1 → ℂ) ℂ
+      (twistCore (𝕜 := ℂ) (n := 1) k).Fiber q) :=
+  Module.Finite.equiv (asIso (TopCat.Hom.cechCohomologyPullback projectiveLineToSphere q
+    (twistCoreDivisorHom k))).toLinearEquiv
+
+/-- Cohomology of a split holomorphic bundle on `ℂℙⁿ` is finite-dimensional in every degree
+in which the cohomology of each summand is finite-dimensional. -/
+instance {ι : Type} [Fintype ι] (n : ℕ) (k : ι → ℤ) (q : ℕ)
+    [∀ i, FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ, Fin n → ℂ) ℂ
+      (twistCore (𝕜 := ℂ) (n := n) (k i)).Fiber q)] :
+    FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ, Fin n → ℂ) (ι → ℂ)
+      (twistSumCore (𝕜 := ℂ) (n := n) k).Fiber q) := by
+  classical
+  have := ModuleCat.finite_biproduct fun i ↦ holomorphicSectionCechCohomology
+    𝓘(ℂ, Fin n → ℂ) ℂ (twistCore (𝕜 := ℂ) (n := n) (k i)).Fiber q
+  exact Module.Finite.equiv (twistSumCechIso n k q).symm.toLinearEquiv
+
 /-- The first cohomology of the holomorphic line bundle `𝒪(k)` on `ℂℙ¹` has dimension
 `max(-k - 1, 0)`. -/
 @[simp]
@@ -61,8 +82,6 @@ theorem finrank_holomorphicSectionCechCohomology_one_twistSumCore {ι : Type} [F
     Module.finrank ℂ (holomorphicSectionCechCohomology 𝓘(ℂ, Fin 1 → ℂ) (ι → ℂ)
       (twistSumCore (𝕜 := ℂ) (n := 1) k).Fiber 1) = ∑ i, (-k i - 1).toNat := by
   classical
-  have (i : ι) := Module.Finite.equiv (asIso (TopCat.Hom.cechCohomologyPullback
-    projectiveLineToSphere 1 (twistCoreDivisorHom (k i)))).toLinearEquiv
   rw [(twistSumCechIso 1 k 1).toLinearEquiv.finrank_eq, ModuleCat.finrank_biproduct]
   simp
 

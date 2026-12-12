@@ -27,14 +27,8 @@ example (n : ℕ) :
   have h : Module.finrank ℂ H = 2 - n := by
     simp [H, k]
     omega
-  refine ⟨h, ⟨fun h₀ ↦ ?_, fun hn ↦ ?_⟩⟩
-  · have := ModuleCat.isZero_iff_subsingleton.mp h₀
-    have hz : Module.finrank ℂ H = 0 := Module.finrank_zero_of_subsingleton
-    omega
-  · apply isZero_holomorphicSectionCechCohomology_one_twistSumCore_of_neg_one_le
-    intro b
-    cases b <;> simp [k]
-    omega
+  rw [ModuleCat.isZero_iff_subsingleton, ← Module.finrank_zero_iff (R := ℂ), h]
+  exact ⟨rfl, Nat.sub_eq_zero_iff_le⟩
 
 /-- The surviving class at the first twist comes from the `𝒪(-2)` summand. -/
 example : Module.finrank ℂ (holomorphicSectionCechCohomology 𝓘(ℂ, Fin 1 → ℂ) ℂ
