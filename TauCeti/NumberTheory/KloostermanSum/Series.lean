@@ -73,9 +73,8 @@ theorem derivative_symPowerKloostermanMomentSeries (k : ℕ) :
     d⁄dX (symPowerKloostermanMomentSeries p k) =
       (mk fun m ↦ symPowerKloostermanMomentAt p k (m + 1)) *
         symPowerKloostermanMomentSeries p k := by
-  symm
-  exact (logOf_eq_mk_iff (constantCoeff_symPowerKloostermanMomentSeries p k) _).mp
-    (logOf_symPowerKloostermanMomentSeries p k)
+  rw [symPowerKloostermanMomentSeries_def]
+  exact derivative_subst_exp_mk_inv_smul _
 
 /-- A series with constant coefficient one is the moment generating series exactly when it
 satisfies the moment differential equation. -/
@@ -93,11 +92,8 @@ theorem X_mul_derivative_symPowerKloostermanMomentSeries (k : ℕ) :
     X * d⁄dX (symPowerKloostermanMomentSeries p k) =
       symPowerKloostermanMomentSeries p k *
         mk (fun m ↦ if m = 0 then 0 else symPowerKloostermanMomentAt p k m) := by
-  have h : X * (mk fun m ↦ symPowerKloostermanMomentAt p k (m + 1)) =
-      mk (fun m ↦ if m = 0 then 0 else symPowerKloostermanMomentAt p k m) := by
-    simpa using (eq_X_mul_shift_add_const
-      (mk fun m ↦ if m = 0 then 0 else symPowerKloostermanMomentAt p k m)).symm
-  rw [derivative_symPowerKloostermanMomentSeries, ← mul_assoc, h, mul_comm]
+  rw [symPowerKloostermanMomentSeries_def]
+  exact X_mul_derivative_subst_exp_mk_inv_smul _
 
 /-- The coefficients of `Z_k` satisfy the moment recurrence, in a form with no zero-degree
 moment and no division by the coefficient index. -/
@@ -105,24 +101,22 @@ theorem succ_mul_coeff_symPowerKloostermanMomentSeries (k n : ℕ) :
     (n + 1 : ℂ) * coeff (n + 1) (symPowerKloostermanMomentSeries p k) =
       ∑ j ∈ Finset.range (n + 1), symPowerKloostermanMomentAt p k (j + 1) *
         coeff (n - j) (symPowerKloostermanMomentSeries p k) := by
-  have h := congrArg (coeff n) (derivative_symPowerKloostermanMomentSeries p k)
-  rw [coeff_derivative, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-  simpa only [coeff_mk, mul_comm] using h
+  rw [symPowerKloostermanMomentSeries_def]
+  exact succ_mul_coeff_subst_exp_mk_inv_smul _ n
 
 /-- The linear coefficient is the moment over the prime field. -/
 @[simp]
 theorem coeff_one_symPowerKloostermanMomentSeries (k : ℕ) :
     coeff 1 (symPowerKloostermanMomentSeries p k) = symPowerKloostermanMomentAt p k 1 := by
-  simpa using succ_mul_coeff_symPowerKloostermanMomentSeries p k 0
+  rw [symPowerKloostermanMomentSeries_def, coeff_one_subst_exp_mk_inv_smul]
 
 /-- The quadratic coefficient uses the moments over `𝔽_p` and `𝔽_{p²}`. -/
 @[simp]
 theorem coeff_two_symPowerKloostermanMomentSeries (k : ℕ) :
     coeff 2 (symPowerKloostermanMomentSeries p k) =
       (symPowerKloostermanMomentAt p k 1 ^ 2 + symPowerKloostermanMomentAt p k 2) / 2 := by
-  have h := succ_mul_coeff_symPowerKloostermanMomentSeries p k 1
-  simp [Finset.sum_range_succ, pow_two] at h ⊢
-  linear_combination h / 2
+  rw [symPowerKloostermanMomentSeries_def, coeff_two_subst_exp_mk_inv_smul]
+  simp [Algebra.smul_def, div_eq_mul_inv, mul_comm]
 
 /-- The first symmetric-power moment series is `1 - X`. -/
 @[simp]
