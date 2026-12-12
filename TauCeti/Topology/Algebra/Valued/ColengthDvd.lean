@@ -12,9 +12,7 @@ public import TauCeti.Topology.Algebra.Valued.NormedValued
 # The supremum of product colength bounds over a densely normed ultrametric field
 
 For an element `a` of the ring of integers, the norms of admissible colength bounds for the
-product submodule `(a) × 𝔪` have supremum `‖a‖`. For a square root of the residue prime
-`ℓ` in an algebraic closure of a mixed-characteristic local field, the additive normalization
-`ord(ℓ) = 1` gives the strict threshold `ord(z) > 1/2`.
+product submodule `(a) × 𝔪` have supremum `‖a‖`.
 -/
 
 public section

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.Valuation.ValuationRing
-import TauCeti.LinearAlgebra.Quotient.Prod
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.Finiteness
 
@@ -41,8 +40,7 @@ theorem length_quotient_eq_top_of_lt_of_not_fg (hle : I < J) (hJ : ¬ J.FG) :
 for every submodule `Q` over the same ring. -/
 theorem length_quotient_prod_eq_top_of_lt_of_not_fg {M : Type*} [AddCommGroup M] [Module R M]
     (Q : Submodule R M) (hle : I < J) (hJ : ¬ J.FG) :
-    Module.length R ((R × M) ⧸ Submodule.prod I Q) = ⊤ := by
-  rw [(Submodule.quotientProdEquiv I Q).length_eq, Module.length_prod,
-    length_quotient_eq_top_of_lt_of_not_fg hle hJ, top_add]
+    Module.length R ((R × M) ⧸ Submodule.prod I Q) = ⊤ :=
+  Submodule.length_quotient_prod_eq_top_of_left I Q (length_quotient_eq_top_of_lt_of_not_fg hle hJ)
 
 end Ideal

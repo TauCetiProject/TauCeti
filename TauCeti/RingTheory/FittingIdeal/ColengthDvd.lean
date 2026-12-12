@@ -40,6 +40,10 @@ in `𝔪` and its determinant in `𝔪³`, and no element of `𝔪³` divides `x
 `𝔪 / 𝔪² ≤ O / 𝔪²` with `Fitt₀(𝔪 / 𝔪²) = 𝔪³`, shows that the inclusion for submodules needs the
 hypothesis on `O`.
 
+For ideals `I` and `J` in a ring with total divisibility, the colength bound for the product
+submodule `I × J` holds exactly when `z ∈ I * J`. In a ring of integers of a valued field,
+the bound for `(a) × 𝔪` with `a ≠ 0` is the strict comparison `v(z) < v(a)`.
+
 ## Main results
 
 * `Submodule.fittingIdeal_quotient_comap_subtype_eq_span_det`: for a finite family `Φ` spanning
@@ -57,6 +61,10 @@ hypothesis on `O`.
   lies in some `M` with `M ⊸_z N`.
 * `TauCeti.fittingIdeal_zero_le_of_injective`: over a ring with total divisibility, an injective
   linear map `Q₀ → Q` of finite modules gives `Fitt₀(Q) ≤ Fitt₀(Q₀)`.
+* `Ideal.colengthDvd_top_prod_iff_mem_mul`: the colength bounds for `I × J` form the ideal `I * J`.
+* `Valuation.Integers.colengthDvd_top_prod_span_maximalIdeal_iff`: the strict valuation comparison
+  holds in any presentation of the ring of integers.
+* `Valuation.colengthDvd_top_prod_span_maximalIdeal_iff`: the comparison in the valuation subring.
 
 ## References
 
