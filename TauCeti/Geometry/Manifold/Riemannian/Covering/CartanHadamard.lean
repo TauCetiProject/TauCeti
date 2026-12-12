@@ -27,7 +27,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
 import TauCeti.Geometry.Manifold.Riemannian.Covering.Criterion
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Completeness
 import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Comparison
-import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Nonsingular
+import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Comparison
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Topology.Covering.Clopen
 import TauCeti.Topology.Homotopy.Covering
@@ -119,8 +119,9 @@ theorem isLocalDiffeomorph_riemannianExp_of_sectionalCurvature_nonpos
         x u w ≤ 0) (p : M) :
     IsLocalDiffeomorph 𝓘(ℝ, TangentSpace I p) I ∞ (riemannianExp I M p) := by
   have hdom : expDomain I M p = univ := expDomain_eq_univ_of_completeSpace p
-  exact fun v ↦ isLocalDiffeomorphAt_riemannianExp_of_sectionalCurvature_nonpos
-    (hdom ▸ mem_univ v) fun t _ ↦ hK (riemannianExp I M p (t • v))
+  exact fun v ↦ isLocalDiffeomorphAt_riemannianExp_of_sectionalCurvature_le (κ := 0)
+    (hdom ▸ mem_univ v) (fun t _ _ hu ↦ hK (riemannianExp I M p (t • v)) _ _ hu)
+    fun h ↦ (lt_irrefl 0 h).elim
 
 /-- **The Cartan–Hadamard theorem.** On a complete Riemannian manifold of nonpositive sectional
 curvature, the exponential map at any point is a covering map from the tangent space. -/

@@ -11,12 +11,12 @@ public import Mathlib.Geometry.Manifold.Immersion
 public import Mathlib.Geometry.Manifold.Instances.Real
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 
+import TauCeti.Geometry.Manifold.Distribution.Horizontal
 import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Submodule
-import TauCeti.Geometry.Manifold.MFDeriv.Constancy
-import Mathlib.Analysis.LocallyConvex.HahnBanach
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Integral manifolds of a distribution
@@ -233,32 +233,15 @@ theorem IsIntegralManifold.eventually_sub_mem
     (hf : IsIntegralManifold (I := 𝓘(ℝ, E)) J n (fun _ : E ↦ W) f)
     (hn : 1 ≤ n) : ∀ᶠ z in 𝓝 x, f z - f x ∈ W := by
   let _ : IsManifold J 1 N := .of_le hn
-  obtain ⟨p, hp⟩ := Submodule.ClosedComplemented.of_finiteDimensional W
-  let q : E →L[ℝ] E := ContinuousLinearMap.id ℝ E - W.subtypeL.comp p
-  have hq (v : E) : q v = v - (p v : E) := by simp [q]
-  have hqzero (v : E) (hv : v ∈ W) : q v = 0 := by
-    rw [hq]
-    exact sub_eq_zero.mpr (congrArg Subtype.val (hp ⟨v, hv⟩)).symm
   have hn0 : n ≠ 0 := by rintro rfl; simp at hn
-  have hfD := hf.contMDiff.mdifferentiable hn0
-  have hqD : MDifferentiable J 𝓘(ℝ, E) (fun z ↦ q (f z)) :=
-    q.mdifferentiable.comp hfD
-  have hzero (z : N) : mfderiv J 𝓘(ℝ, E) (fun z ↦ q (f z)) z = 0 := by
-    have hd : HasMFDerivAt J 𝓘(ℝ, E) (fun z ↦ q (f z)) z
-        (q.comp (mfderiv J 𝓘(ℝ, E) f z)) :=
-      q.hasMFDerivAt.comp z (hfD z).hasMFDerivAt
-    rw [hd.mfderiv]
-    ext v
-    apply hqzero
-    rw [← hf.range_mfderiv z]
-    exact ⟨v, rfl⟩
-  have hconst := hqD.mdifferentiableOn.eventuallyEq_const_of_mfderiv_eq_zero
-    isOpen_univ (fun z _ ↦ hzero z) (mem_univ x)
-  filter_upwards [hconst] with z hz
-  have hsub : q (f z - f x) = 0 := by rw [map_sub, hz, sub_self]
-  rw [hq] at hsub
-  rw [sub_eq_zero.mp hsub]
-  exact (p (f z - f x)).property
+  have hhor : IsHorizontalMap J (fun _ : E ↦ W) f :=
+    isHorizontalMap_iff_range_mfderiv_le.mpr fun z ↦ (hf.range_mfderiv z).le
+  exact hhor.eventually_sub_mem (hf.contMDiff.mdifferentiable hn0).mdifferentiableOn isOpen_univ
+    (p := id) mdifferentiableOn_id isOpen_univ W.isClosed_of_finiteDimensional
+    (fun z _ ↦ Submodule.map_le_iff_le_comap.mpr fun v hv ↦ by
+      rw [Submodule.mem_comap, ContinuousLinearMap.coe_coe, mvfderiv_eq_fderiv_apply, fderiv_id]
+      exact hv)
+    (mem_univ x) (mem_univ _)
 
 /-- An integral immersion of a finite-dimensional constant distribution has a partial-diffeomorphism
 chart into its direction subspace at every interior source point. The chart sends the point to zero
