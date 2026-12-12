@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.HeatKernel.Basic
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Fourier.ExpNegAbs
 import TauCeti.Analysis.Fourier.IntegrableUniqueness
@@ -47,6 +48,8 @@ sides are continuous integrable functions with Fourier transform `(1 + ξ²)⁻�
   one.
 * `TauCeti.fourier_besselKernel`: its Fourier transform is `(1 + ‖ξ‖²) ^ (-δ / 2)`.
 * `TauCeti.besselKernel_le_mul_norm_rpow`: the bound by the Riesz kernel of order `δ`.
+* `TauCeti.memLp_besselKernel`: for `0 < δ < n` it lies in `L^q` for `1 ≤ q < ∞` with
+  `(n - δ) q < n`.
 * `TauCeti.continuous_besselKernel`: it is continuous for `δ > n`.
 * `TauCeti.besselKernel_two_eq_pi_mul_exp`: on `ℝ`, `G₂(x) = π e^{-2π|x|}`.
 
@@ -281,6 +284,56 @@ theorem besselKernel_le_mul_norm_rpow {δ : ℝ} (hδ : 0 < δ)
         rw [integral_const_mul, integral_rpow_mul_exp_neg_div_Ioi ha hr, hpow,
           show δ - n / 2 = n / 2 + (δ - n) by ring, rpow_add pi_pos]
         field_simp
+
+open Module in
+open scoped ENNReal in
+/-- **The Bessel kernel lies in `L^q`** for `0 < δ < n`, `1 ≤ q < ∞` and `(n - δ) q < n`, where `n`
+is the dimension of `E`: near the origin it is dominated by the Riesz kernel `‖x‖ ^ (δ - n)`,
+and away from it it is bounded and integrable. -/
+theorem memLp_besselKernel {δ : ℝ} (hδ : 0 < δ) (hδn : δ < finrank ℝ E) {q : ℝ≥0∞} (hq : 1 ≤ q)
+    (hq_top : q ≠ ∞) (hδq : (finrank ℝ E - δ) * q.toReal < finrank ℝ E) :
+    MemLp (besselKernel δ : E → ℝ) q volume := by
+  have hd : 1 ≤ finrank ℝ E := Nat.one_le_iff_ne_zero.2 (Nat.cast_pos.1 (hδ.trans hδn)).ne'
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) hd
+  set c : ℝ := Gamma ((finrank ℝ E - δ) / 2) / Gamma (δ / 2) * π ^ (δ - finrank ℝ E / 2)
+  have hc : 0 ≤ c := by
+    have := Gamma_pos_of_pos (by linarith : 0 < (finrank ℝ E - δ) / 2)
+    have := Gamma_pos_of_pos (half_pos hδ)
+    positivity
+  set r := q.toReal
+  have hr : 1 ≤ r := by
+    simpa using ENNReal.toReal_mono hq_top hq
+  have hG := integrable_besselKernel (E := E) hδ
+  have hmeas : AEStronglyMeasurable (fun x : E ↦ ‖besselKernel δ x‖ ^ r) volume :=
+    (hG.aestronglyMeasurable.aemeasurable.norm.pow_const r).aestronglyMeasurable
+  rw [← integrable_norm_rpow_iff hG.aestronglyMeasurable (zero_lt_one.trans_le hq).ne' hq_top,
+    ← integrableOn_univ, ← union_compl_self (Metric.ball (0 : E) 1)]
+  refine IntegrableOn.union ?_ ?_
+  · -- Near the origin, `G_δ ^ r ≤ c ^ r ‖x‖ ^ (-(n - δ) r)`, integrable since `(n - δ) r < n`.
+    refine integrableOn_ball_of_norm_le_rpow (C := c ^ r) hd hδq ?_ hmeas
+    have hne : ∀ᵐ x : E ∂volume, x ≠ 0 := compl_mem_ae_iff.2 (measure_singleton 0)
+    filter_upwards [ae_restrict_of_ae hne] with x hx
+    rw [Real.norm_of_nonneg (by positivity)]
+    calc ‖besselKernel δ x‖ ^ r ≤ (c * ‖x‖ ^ (δ - finrank ℝ E)) ^ r := by
+          refine rpow_le_rpow (norm_nonneg _) ?_ (by linarith)
+          rw [Real.norm_of_nonneg (besselKernel_nonneg hδ x)]
+          exact besselKernel_le_mul_norm_rpow hδ hδn hx
+      _ = c ^ r * ‖x‖ ^ (-((finrank ℝ E - δ) * r)) := by
+          rw [mul_rpow hc (by positivity), ← rpow_mul (norm_nonneg _)]
+          ring_nf
+  · -- Away from the origin `G_δ ≤ c`, so `G_δ ^ r ≤ c ^ (r - 1) G_δ`.
+    refine Integrable.mono' (hG.const_mul (c ^ (r - 1))).integrableOn hmeas.restrict ?_
+    filter_upwards [ae_restrict_mem measurableSet_ball.compl] with x hx
+    have h1 : 1 ≤ ‖x‖ := by simpa using hx
+    have hG0 := besselKernel_nonneg hδ x
+    have hGc : besselKernel δ x ≤ c :=
+      (besselKernel_le_mul_norm_rpow hδ hδn (norm_pos_iff.1 (zero_lt_one.trans_le h1))).trans
+        (mul_le_of_le_one_right hc (rpow_le_one_of_one_le_of_nonpos h1 (by linarith)))
+    rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg hG0]
+    calc besselKernel δ x ^ r = besselKernel δ x ^ (r - 1) * besselKernel δ x := by
+          rw [← rpow_add_one' hG0 (by linarith), sub_add_cancel]
+      _ ≤ c ^ (r - 1) * besselKernel δ x :=
+          mul_le_mul_of_nonneg_right (rpow_le_rpow hG0 hGc (by linarith)) hG0
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- **The Bessel kernel is continuous above the dimension.** For `δ > n`, where `n` is the

@@ -99,14 +99,9 @@ out of `ℂ` is the antilinear map with its value at `1`: `L w = conj w • L 1`
 theorem antilinearOfOneL_apply_eq_of_antilinear {V : Type*} [SeminormedAddCommGroup V]
     [NormedSpace ℝ V] [NormedSpace ℂ V] [IsScalarTower ℝ ℂ V] (L : ℂ →L[ℝ] V)
     (hL : ∀ v, L (Complex.I • v) = -(Complex.I • L v)) : antilinearOfOneL V (L 1) = L := by
-  -- `L w = re w • L 1 + im w • L i` and `L i = -(i • L 1)`.
-  have hI : L Complex.I = -(Complex.I • L 1) := by simpa using hL 1
+  -- `L` is conjugate linear, so `L w = L (w • 1) = conj w • L 1`.
   ext w
-  -- `conj w = re w - im w * i`, with real scalars acting through `ℂ`.
-  have hw : starRingEnd ℂ w = (w.re : ℂ) - w.im * Complex.I := by
-    apply Complex.ext <;> simp
-  rw [antilinearOfOneL_apply_apply, L.apply_eq_re_smul_one_add_im_smul_I w, hI, hw]
-  module
+  simpa using (L.toLinearMap.map_smul_eq_conj_smul_of_map_I_smul hL w 1).symm
 
 /-- A family of real-linear maps out of `ℂ` splits through its values at `1` and `I`, written
 with the continuous linear maps `smulRightL` so that it can be postcomposed in families. -/

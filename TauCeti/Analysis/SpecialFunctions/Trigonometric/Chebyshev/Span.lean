@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Moments
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Moments.Basic
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Measure
 import TauCeti.RingTheory.Polynomial.Chebyshev.Basis
 

@@ -8,7 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DualNumber
 public import TauCeti.RepresentationTheory.OfGL
-public import TauCeti.RepresentationTheory.Homological.GroupCohomology.QuotientActionH1
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.InnerConjugation
 
 import TauCeti.Algebra.Lie.GeneralLinear.Basic
 
@@ -606,7 +606,7 @@ Let `N` be a normal subgroup of `G` such that `H¹(N, ad⁰ ρ)` has no nonzero 
 `G ⧸ N`. Then the restriction to `N` of a lift of `ρ` with constant determinant is the conjugate
 of the constant lift by `1 + εY` for a trace-zero matrix `Y`. -/
 theorem DualNumberLift.exists_trace_eq_zero_restrict_eq_smul_const
-    (hN : (quotientH1Representation N (Rep.of (adZeroRepresentation ρ))).invariants = ⊥)
+    (hN : (quotientConjNormalRepresentation N (Rep.of (adZeroRepresentation ρ)) 1).invariants = ⊥)
     {σ : DualNumberLift ρ} (hσ : σ.HasConstDet) :
     ∃ Y : Matrix n n A, trace Y = 0 ∧
       σ.restrict N.subtype =
@@ -615,9 +615,10 @@ theorem DualNumberLift.exists_trace_eq_zero_restrict_eq_smul_const
   -- The class of `σ` in `H¹(G, ad⁰ ρ)` restricts to a `G ⧸ N`-invariant class on `N`, so to `0`.
   have hres : groupCohomology.map N.subtype (𝟙 _) 1 (H1π _ (σ.adZeroCocycle hσ)) = 0 := by
     have hmem : groupCohomology.map N.subtype (𝟙 _) 1 (H1π _ (σ.adZeroCocycle hσ)) ∈
-        (quotientH1Representation N (Rep.of (adZeroRepresentation ρ))).invariants := fun q ↦ by
-      induction q using QuotientGroup.induction_on with
-      | H g => exact quotientH1Representation_mk_apply_res N _ g _
+        (conjNormalRepresentation N (Rep.of (adZeroRepresentation ρ)) 1).invariants := fun g ↦ by
+      rw [conjNormalRepresentation_apply, ← ConcreteCategory.comp_apply,
+        map_subtype_comp_conjNormalMap]
+    rw [invariants_quotientConjNormalRepresentation] at hN
     rwa [hN, Submodule.mem_bot] at hmem
   rw [H1π_comp_map_apply, H1π_eq_zero_iff] at hres
   obtain ⟨Y, hY⟩ := hres
@@ -637,7 +638,7 @@ Lemma 3.1.2). Let `N` be a normal subgroup of `G` such that `H¹(N, ad⁰ ρ)` h
 invariants under `G ⧸ N`. Then every first-order deformation of `ρ` with constant determinant
 restricts on `N` to the constant deformation. -/
 theorem DualNumberDeformation.restrict_subtype_eq_mk_const
-    (hN : (quotientH1Representation N (Rep.of (adZeroRepresentation ρ))).invariants = ⊥)
+    (hN : (quotientConjNormalRepresentation N (Rep.of (adZeroRepresentation ρ)) 1).invariants = ⊥)
     {x : DualNumberDeformation ρ} (hx : x.HasConstDet) :
     DualNumberDeformation.restrict N.subtype x =
       Quotient.mk'' (DualNumberLift.const (ρ.comp N.subtype)) := by

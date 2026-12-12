@@ -47,18 +47,21 @@ for the line `{[v] | w ⬝ᵥ v = 0}` of the bilinear dot product (`Projectiviza
   (`TauCeti.ComplexProjectiveSpace.dualPoint_surjective`): take an orthonormal frame spanning the
   plane `{v | w ⬝ᵥ v = 0}`. The dual point depends continuously on the frame.
 * **The line moduli.** The moduli space of standard lines
-  (`TauCeti.ComplexProjectiveSpace.LineModuli`) is the Grassmannian of planes of `ℂ³`, compact and
-  Hausdorff, with the quotient topology from the orthonormal frames: the line of `f` is the plane
-  spanned by `f`. Two frames span the same plane exactly when they have the same dual point, so
-  the dual point descends to a homeomorphism onto the dual plane
+  (`TauCeti.ComplexProjectiveSpace.LineModuli`) is the Grassmannian of planes of `ℂ³`
+  (`TauCeti.ComplexProjectiveSpace.LineModuli.grassmannianHomeomorph`), compact and Hausdorff, with
+  the quotient topology from the orthonormal frames: the line of `f` is the plane spanned by `f`.
+  Two frames span the same plane exactly when they have the same dual point, so the dual point
+  descends to a homeomorphism onto the dual plane
   (`TauCeti.ComplexProjectiveSpace.LineModuli.dualHomeomorph`), a continuous bijection from a
   compact space to a Hausdorff space.
 * **Incidence.** A line `L` is the set of points `p` of `CP²` orthogonal to the dual point of `L`
-  (`TauCeti.ComplexProjectiveSpace.LineModuli.mem_iff`); for the line of `f` these are the values
-  of `σ_f` (`TauCeti.ComplexProjectiveSpace.LineModuli.coe_mk`). So `CP²` with its standard lines
-  is a projective plane (`Configuration.ProjectivePlane`), isomorphic to the plane over `ℂ`: two
-  distinct points lie on exactly one standard line (`Configuration.HasLines.existsUnique_line`),
-  and two distinct standard lines meet in exactly one point
+  (`TauCeti.ComplexProjectiveSpace.LineModuli.mem_iff`), that is, the points of the plane `L`
+  (`TauCeti.ComplexProjectiveSpace.LineModuli.mem_iff_submodule_le`); for the line of `f` these
+  are the values of `σ_f` (`TauCeti.ComplexProjectiveSpace.LineModuli.coe_mk`). So `CP²` with its
+  standard lines is a projective plane (`Configuration.ProjectivePlane`), isomorphic to the plane
+  over `ℂ`: two distinct points lie on exactly one standard line
+  (`Configuration.HasLines.existsUnique_line`), and two distinct standard lines meet in exactly one
+  point
   (`Configuration.HasPoints.existsUnique_point`). The incidence correspondence
   `{(p, L) | p ∈ L} ⊆ CP² × LineModuli` is the image of the marked lines `(f, x) ↦ (σ_f x, [f])`
   (`TauCeti.ComplexProjectiveSpace.LineModuli.range_lineSphereFamily_prod_mk`), hence compact
@@ -293,6 +296,17 @@ theorem isQuotientMap_mk : Topology.IsQuotientMap mk :=
 theorem continuous_mk : Continuous mk :=
   isQuotientMap_mk.continuous
 
+/-- **The line moduli is the Grassmannian of planes of `ℂ³`**, by definition: the standard line of
+a frame is the plane it spans. -/
+def grassmannianHomeomorph : LineModuli ≃ₜ finiteGrassmannian ℂ 2 3 :=
+  Homeomorph.refl _
+
+/-- The plane of the standard line of `f` is the plane spanned by `f`. -/
+@[simp]
+theorem grassmannianHomeomorph_mk (f : finiteOrthonormalFrame ℂ 2 3) :
+    grassmannianHomeomorph (mk f) = finiteGrassmannian.frameSpan f.toFullRankFrame :=
+  (rfl)
+
 /-- Two frames span the same plane exactly when they have the same dual point. -/
 private theorem mk_eq_mk_iff_dualPoint_eq {f g : finiteOrthonormalFrame ℂ 2 3} :
     mk f = mk g ↔ dualPoint f = dualPoint g := by
@@ -379,6 +393,17 @@ theorem coe_mk (f : finiteOrthonormalFrame ℂ 2 3) :
 theorem mem_mk {f : finiteOrthonormalFrame ℂ 2 3} {p : ComplexProjectiveSpace 2} :
     p ∈ mk f ↔ p ∈ range (lineSphereFamily 2 f) := by
   rw [← SetLike.mem_coe, coe_mk]
+
+/-- **A line is the set of points of its plane**: a point `p` of `CP²` lies on a standard line `L`
+exactly when the line `p` of `ℂ³` lies in the plane `L`. -/
+theorem mem_iff_submodule_le (p : ComplexProjectiveSpace 2) (L : LineModuli) :
+    p ∈ L ↔ (homeomorphProjectivization 2 p).submodule ≤ (grassmannianHomeomorph L).val := by
+  obtain ⟨f, rfl⟩ := mk_surjective L
+  obtain ⟨q, rfl⟩ := (homeomorphProjectivization 2).symm.surjective p
+  induction q using Projectivization.ind with | h w hw =>
+  simp only [mem_iff, dualHomeomorph_mk, Homeomorph.apply_symm_apply, grassmannianHomeomorph_mk,
+    finiteGrassmannian.coe_frameSpan, finiteOrthonormalFrame.coe_toFullRankFrame]
+  rw [submodule_mk_le_iff, mem_span_range_iff_orthogonal f hw]
 
 /-- Two frames have the same standard line exactly when their two-spheres have the same image. -/
 theorem mk_eq_mk_iff {f g : finiteOrthonormalFrame ℂ 2 3} :

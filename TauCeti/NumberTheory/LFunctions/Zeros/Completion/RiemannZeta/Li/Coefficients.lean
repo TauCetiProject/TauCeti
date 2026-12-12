@@ -17,7 +17,8 @@ The Li coefficient `liCoeff n` is the multiplicity-weighted sum of the real part
 The real part of the first-order term in the expansion is of order `‖ρ‖⁻²` on the critical
 strip. Together with the quadratic remainder, this gives absolute convergence of each half.
 Reindexing one half gives the equivalent formula `liCoeff_eq_tsum` with summand
-`(1 - (ρ / (ρ - 1)) ^ n).re`.
+`(1 - (ρ / (ρ - 1)) ^ n).re`, and shows that both halves have the same sum
+(`liCoeff_eq_tsum_re_one_sub_one_sub_one_div_pow`).
 
 ## References
 
@@ -113,19 +114,29 @@ theorem summable_liCoeff (n : ℕ) :
 theorem liCoeff_zero : liCoeff 0 = 0 := by
   simp [liCoeff_def]
 
+/-- Reindexing by `ρ ↦ 1 - ρ` identifies the sums of the two halves of the symmetric summand. -/
+private theorem tsum_zetaZeroMult_mul_re_one_sub_div_sub_one_pow_eq (n : ℕ) :
+    ∑' ρ : ℂ, (zetaZeroMult ρ : ℝ) * (1 - (ρ / (ρ - 1)) ^ n).re =
+      ∑' ρ : ℂ, (zetaZeroMult ρ : ℝ) * (1 - (1 - 1 / ρ) ^ n).re := by
+  simpa only [zetaZeroMult_mul_re_one_sub_div_sub_one_pow_eq, Equiv.subLeft_apply,
+    zetaZeroMult_one_sub] using
+    (Equiv.subLeft (1 : ℂ)).tsum_eq
+      (fun ρ : ℂ ↦ (zetaZeroMult ρ : ℝ) * (1 - (1 - 1 / ρ) ^ n).re)
+
 /-- Reindexing by the symmetry of the zeros gives the Bombieri–Lagarias form of the Li
 coefficient. -/
 theorem liCoeff_eq_tsum (n : ℕ) :
     liCoeff n = ∑' ρ : ℂ, (zetaZeroMult ρ : ℝ) * (1 - (ρ / (ρ - 1)) ^ n).re := by
-  have hreindex : (∑' ρ : ℂ, (zetaZeroMult ρ : ℝ) * (1 - (ρ / (ρ - 1)) ^ n).re) =
-      ∑' ρ : ℂ, (zetaZeroMult ρ : ℝ) * (1 - (1 - 1 / ρ) ^ n).re := by
-    simpa only [zetaZeroMult_mul_re_one_sub_div_sub_one_pow_eq, Equiv.subLeft_apply,
-      zetaZeroMult_one_sub] using
-      (Equiv.subLeft (1 : ℂ)).tsum_eq
-        (fun ρ : ℂ ↦ (zetaZeroMult ρ : ℝ) * (1 - (1 - 1 / ρ) ^ n).re)
   simp only [liCoeff_def, add_re, mul_add, ← zetaZeroMult_mul_re_one_sub_div_sub_one_pow_eq]
   rw [(summable_zetaZeroMult_mul_re_one_sub_one_sub_one_div_pow n).tsum_add
-    (summable_zetaZeroMult_mul_re_one_sub_div_sub_one_pow n), ← hreindex]
+    (summable_zetaZeroMult_mul_re_one_sub_div_sub_one_pow n),
+    ← tsum_zetaZeroMult_mul_re_one_sub_div_sub_one_pow_eq]
   ring
+
+/-- The Li coefficient is the multiplicity-weighted sum over the zeros of the real parts of the
+unsymmetrized summand `1 - (1 - 1 / ρ) ^ n`. -/
+theorem liCoeff_eq_tsum_re_one_sub_one_sub_one_div_pow (n : ℕ) :
+    liCoeff n = ∑' ρ : ℂ, (zetaZeroMult ρ : ℝ) * (1 - (1 - 1 / ρ) ^ n).re := by
+  rw [liCoeff_eq_tsum, tsum_zetaZeroMult_mul_re_one_sub_div_sub_one_pow_eq]
 
 end TauCeti.LFunctions

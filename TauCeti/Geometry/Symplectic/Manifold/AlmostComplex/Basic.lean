@@ -313,7 +313,7 @@ lemma mdifferentiableAt_apply (J : SmoothAlmostComplexStructure I M) {b : N → 
     (hV : MDifferentiableAt I' I.tangent (fun y ↦ TotalSpace.mk' E (b y) (V y)) y₀) :
     MDifferentiableAt I' I.tangent (fun y ↦ TotalSpace.mk' E (b y) (J (b y) (V y))) y₀ :=
   ((J.toEndomorphism.contMDiff.mdifferentiableAt (by simp)).comp y₀
-    ((mdifferentiableAt_totalSpace _ _).1 hV).1).clm_bundle_apply hV
+    ((mdifferentiableAt_totalSpace_iff _ _).1 hV).1).clm_bundle_apply hV
 
 /-- A family of smooth almost complex structures which equals a fixed `J` near `y₀`, read along a
 map `b` which is `C^n` at `y₀`, is `C^n` at `y₀` as a section of the tangent endomorphism bundle
@@ -451,6 +451,16 @@ lemma fromTangentSpace_constSmooth_apply (J : AlmostComplexStructure V) (x : V)
   exact congrArg
     (fun A : V →L[ℝ] V ↦ A (NormedSpace.fromTangentSpace x v))
     (SmoothAlmostComplexStructure.const_toEndomorphism_apply _ _ x)
+
+/-- A constant smooth almost complex structure acts on the tangent vector corresponding to a
+vector of the model space as its defining linear map. -/
+@[simp]
+lemma constSmooth_apply_fromTangentSpace_symm (J : AlmostComplexStructure V) (x v : V) :
+    J.constSmooth x ((NormedSpace.fromTangentSpace x).symm v) =
+      (NormedSpace.fromTangentSpace x).symm (J v) := by
+  apply (NormedSpace.fromTangentSpace (𝕜 := ℝ) x).injective
+  rw [fromTangentSpace_constSmooth_apply, ContinuousLinearEquiv.apply_symm_apply,
+    ContinuousLinearEquiv.apply_symm_apply]
 
 @[simp]
 lemma constSmooth_almostComplexStructureAt (J : AlmostComplexStructure V) (x : V) :

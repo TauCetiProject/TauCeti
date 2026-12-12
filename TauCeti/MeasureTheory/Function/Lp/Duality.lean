@@ -105,6 +105,8 @@ is `∞` outside the almost everywhere strongly measurable functions.
   and finite `ℓ²(L¹)` families in `L¹(μ)` by `L∞(μ)` test functions on any measure space.
 * `TauCeti.enorm_integral_inner_le`: Hölder's inequality `‖∫ ⟪u, v⟫‖ ≤ ‖u‖_p ‖v‖_q`.
 * `TauCeti.enorm_integral_inner_comm`: `‖∫ ⟪u, v⟫‖ = ‖∫ ⟪v, u⟫‖`.
+* `TauCeti.two_mul_abs_integral_inner_le_of_sq_le_mul`: an `L²` pairing `∫ ⟪f, g⟫` with
+  `‖f‖₂² ≤ A ‖g‖₂` absorbed into `ν ‖g‖₂²`, as in parabolic energy estimates.
 * `TauCeti.tendsto_integral_inner_of_tendsto_eLpNorm_sub`: if `Gᵢ → F` in `Lᵖ` then
   `∫ ⟪Gᵢ, g⟫ → ∫ ⟪F, g⟫` for every `g ∈ L^q`.
 * `TauCeti.aestronglyMeasurable_integral_inner_of_tendsto_eLpNorm_sub`: the pairing
@@ -195,6 +197,39 @@ theorem enorm_integral_inner_comm {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommG
     ‖∫ x, ⟪u x, v x⟫_𝕜 ∂μ‖ₑ = ‖∫ x, ⟪v x, u x⟫_𝕜 ∂μ‖ₑ := by
   rw [← RCLike.eNorm_conj, ← integral_conj]
   simp_rw [inner_conj_symm]
+
+/-- **Absorbing an `L²` pairing into the dissipation.** Let `f, g ∈ L²(μ)` satisfy
+`‖f‖₂² ≤ A ‖g‖₂`. For every `ν > 0`,
+
+`2 |∫ ⟪f, g⟫| ≤ ν ‖g‖₂² + 2 A² ν⁻³`.
+
+This is the Cauchy–Schwarz inequality in `L²` followed by Young's inequality, applied twice. For
+the convective term `f = (b · ∇) u` and the Laplacian `g = Δu`, it is the step of the `H¹` energy
+estimate of the Navier–Stokes equations that absorbs the nonlinear term into the dissipation; the
+dimension enters only through the bound `A`. -/
+theorem two_mul_abs_integral_inner_le_of_sq_le_mul {G : Type*} [NormedAddCommGroup G]
+    [InnerProductSpace ℝ G] {f g : α → G} {ν A : ℝ}
+    (hν : 0 < ν) (hf : eLpNorm f 2 μ ≠ ∞) (hg : eLpNorm g 2 μ ≠ ∞)
+    (hA : (eLpNorm f 2 μ).toReal ^ 2 ≤ A * (eLpNorm g 2 μ).toReal) :
+    2 * |∫ x, ⟪f x, g x⟫_ℝ ∂μ| ≤ ν * (eLpNorm g 2 μ).toReal ^ 2 + 2 * A ^ 2 / ν ^ 3 := by
+  -- Cauchy–Schwarz in `L²`: `|∫ ⟪f, g⟫| ≤ ‖f‖₂ ‖g‖₂`.
+  have hI : |∫ x, ⟪f x, g x⟫_ℝ ∂μ| ≤ (eLpNorm f 2 μ).toReal * (eLpNorm g 2 μ).toReal := by
+    have h := ENNReal.toReal_mono (ENNReal.mul_ne_top hf hg)
+      (enorm_integral_inner_le (𝕜 := ℝ) (p := 2) (q := 2) (μ := μ) (u := f) (v := g))
+    rwa [ENNReal.toReal_mul, toReal_eNorm, Real.norm_eq_abs] at h
+  set N := (eLpNorm f 2 μ).toReal
+  set d := (eLpNorm g 2 μ).toReal
+  -- `2 N d ≤ ν d² / 2 + 2 N² / ν`, then `2 N² / ν ≤ 2 A d / ν ≤ ν d² / 2 + 2 A² / ν³`.
+  have h₁ : ν / 2 * d ^ 2 + 2 * N ^ 2 / ν - 2 * N * d = (ν * d - 2 * N) ^ 2 / (2 * ν) := by
+    field_simp
+    ring
+  have h₂ : 2 * N ^ 2 / ν ≤ 2 * (A * d) / ν := div_le_div_of_nonneg_right (by linarith) hν.le
+  have h₃ : ν / 2 * d ^ 2 + 2 * A ^ 2 / ν ^ 3 - 2 * (A * d) / ν =
+      (ν ^ 2 * d - 2 * A) ^ 2 / (2 * ν ^ 3) := by
+    field_simp
+    ring
+  linarith [div_nonneg (sq_nonneg (ν * d - 2 * N)) (by positivity : (0 : ℝ) ≤ 2 * ν),
+    div_nonneg (sq_nonneg (ν ^ 2 * d - 2 * A)) (by positivity : (0 : ℝ) ≤ 2 * ν ^ 3)]
 
 open Filter Topology in
 /-- **Continuity of the pairing `∫ ⟪u, v⟫` in `Lᵖ`.** If `Gᵢ → F` in `Lᵖ`, then
@@ -295,7 +330,8 @@ theorem tendsto_integral_mul_integral_inner_of_tendsto_eLpNorm_eLpNorm_sub {𝕜
     (by simpa using ENNReal.Tendsto.const_mul hlim' (Or.inr hθ.eLpNorm_ne_top))
     (Eventually.of_forall fun _ ↦ zero_le) ?_
   filter_upwards [hlim'.eventually_lt_const ENNReal.zero_lt_top] with i hi
-  have hPw : MemLp (P - w i) q ρ := (hmix i).trans_lt hi
+  have hPw : MemLp (P - w i) q ρ :=
+    (memLp_iff_eLpNorm_of_ne_zero (ENNReal.HolderConjugate.ne_zero q p)).2 ((hmix i).trans_lt hi)
   have hint : Integrable (θ * (P - w i)) ρ := hθ.integrable_mul hPw
   have hθP : Integrable (fun b ↦ θ b * P b) ρ :=
     (hint.add (hθu i)).congr (ae_of_all _ fun b ↦ by simp [w, mul_sub])
@@ -400,7 +436,7 @@ private theorem exists_simpleFunc_inner_eq_rpow {H : Type*} [NormedAddCommGroup 
   refine ⟨g, SimpleFunc.FinMeasSupp.integrable ?_,
     by rw [hg]; exact hφ.ofReal_rpow_sub_two_smul 𝕜 hq,
     by rw [hg]; exact hφ.eLpNorm_ofReal_rpow_sub_two_smul_le 𝕜 hq, fun x => ?_⟩
-  · exact ((SimpleFunc.memLp_iff_finMeasSupp hqq.ne_zero hq).1 hφ).map (by simp)
+  · exact ((SimpleFunc.memLp_iff_finMeasSupp hq).1 hφ).map (by simp)
   · simpa [g] using inner_ofReal_rpow_sub_two_smul (𝕜 := 𝕜) (by linarith : q.toReal ≠ 0) (φ x)
 
 /-- **Norming by simple functions, inner product version, `q < ∞`.** Let `q < ∞` and `q'` be
@@ -525,7 +561,8 @@ private theorem eLpNorm_indicator_le_mul_measure_of_forall_enorm_integral_mul_le
     gcongr
     exact Measure.restrict_le_self
   have hgmem : MemLp (g.restrict F) 1 μ :=
-    memLp_iff.2 (hgF.trans_lt (ENNReal.mul_lt_top hFtop (g.memLp_top μ).eLpNorm_lt_top))
+    (memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2
+      (hgF.trans_lt (ENNReal.mul_lt_top hFtop (g.memLp_top μ).eLpNorm_lt_top))
   calc ‖∫ x, F.indicator h x * g x ∂μ‖ₑ = ‖∫ x, h x * g.restrict F x ∂μ‖ₑ := by
         congr 2 with x
         rw [SimpleFunc.restrict_apply _ hFm]
@@ -664,7 +701,7 @@ theorem AEStronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_inner_le
       mul_comm]
   calc ‖∫ x, ((‖h x‖ : ℝ) : 𝕜) * g x ∂μ‖ₑ = ‖∫ x, ⟪h x, g₁ x⟫_𝕜 ∂μ‖ₑ := by rw [hint]
     _ ≤ C * eLpNorm g₁ 1 μ :=
-        hC g₁ _ (g.measure_support_lt_top_of_memLp hg one_ne_zero ENNReal.one_ne_top).ne
+        hC g₁ _ (g.measure_support_lt_top_of_memLp hg ENNReal.one_ne_top).ne
           (fun x hx ↦ by simp [g₁, Function.notMem_support.1 hx])
           ((g.memLp_top μ).of_le hg₁m (ae_of_all _ hg₁))
     _ ≤ C * eLpNorm g 1 μ := by gcongr; exact eLpNorm_mono hg₁m hg₁
@@ -816,7 +853,7 @@ private theorem eLpNorm_simpleFunc_le_add_eLpNorm_sub
     {φ : SimpleFunc α X} (hφ : MemLp φ q μ) :
     eLpNorm φ q μ ≤ C + eLpNorm (h - ⇑φ) q μ := by
   have hφfin : μ (Function.support φ) < ∞ := SimpleFunc.finMeasSupp_iff_support.1
-    ((SimpleFunc.memLp_iff_finMeasSupp hqq.ne_zero hq).1 hφ)
+    ((SimpleFunc.memLp_iff_finMeasSupp hq).1 hφ)
   have hsub : AEStronglyMeasurable (h - ⇑φ) μ :=
     hh.aestronglyMeasurable.sub φ.aestronglyMeasurable
   refine ENNReal.le_of_forall_lt_one_mul_le fun a ha ↦ ?_
@@ -1107,7 +1144,7 @@ theorem Lp.exists_eLpNorm_le_one_and_lt_re_inner {E : Type*} [NormedAddCommGroup
   by_contra! H
   refine hc.not_ge ?_
   -- `h` vanishes off a measurable set `t` on which `μ` is σ-finite: argue on `μ|_t`.
-  have hfin := MemLp.aefinStronglyMeasurable (Lp.memLp h) two_ne_zero ENNReal.ofNat_ne_top
+  have hfin := MemLp.aefinStronglyMeasurable (Lp.memLp h) ENNReal.ofNat_ne_top
   have ht : MeasurableSet hfin.sigmaFiniteSet := hfin.measurableSet
   have := hfin.sigmaFinite_restrict
   rw [← eLpNorm_congr_ae (indicator_ae_eq_of_restrict_compl_ae_eq_zero ht hfin.ae_eq_zero_compl),

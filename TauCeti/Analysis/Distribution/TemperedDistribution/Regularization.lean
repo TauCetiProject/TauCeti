@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Distribution.SchwartzSpace.Translation
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
+import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.WeightedJet
 import TauCeti.Analysis.Distribution.TemperedDistribution.Seminorm
 import TauCeti.Analysis.Normed.Operator.Extend
@@ -62,6 +63,13 @@ and Hahn–Banach factors each scalar functional of `u` through the jet. The jet
 computed from `SchwartzMap.iteratedLineDerivOp_convolution`; the path of jets is continuous since
 translation is continuous on Schwartz space (`SchwartzMap.continuous_compSubConstCLM`).
 
+Cutting off `g ∗ u` by large dilates of a bump function, with kernels `g` forming an approximate
+identity, gives a single sequence of smooth compactly supported functions converging to `u`
+against every Schwartz test function
+(`TemperedDistribution.exists_seq_contDiff_hasCompactSupport_tendsto_integral_smul`). Pairing
+with a test function applies `u` to smoothed truncations of that test, which converge to it in the
+Schwartz topology (`SchwartzMap.tendsto_fourierMultiplierCLM_comp_inv_smul_smulLeftCLM`).
+
 ## Main declarations
 
 * `TemperedDistribution.schwartzConvolution`: the convolution `x ↦ u (g (x - ·))`.
@@ -75,6 +83,8 @@ translation is continuous on Schwartz space (`SchwartzMap.continuous_compSubCons
   growth.
 * `TemperedDistribution.integral_smul_schwartzConvolution`: pairing `g ∗ u` with a test function
   `φ` is applying `u` to `gᵣ ⋆ φ`.
+* `TemperedDistribution.exists_seq_contDiff_hasCompactSupport_tendsto_integral_smul`: a single
+  sequence of smooth compactly supported functions converging to `u` against every Schwartz test.
 
 ## References
 
@@ -83,7 +93,7 @@ translation is continuous on Schwartz space (`SchwartzMap.continuous_compSubCons
 
 public section
 
-open Filter Asymptotics LineDeriv SchwartzMap
+open Filter Asymptotics LineDeriv SchwartzMap FourierTransform
 open scoped Topology ContDiff
 
 namespace TemperedDistribution
@@ -425,5 +435,53 @@ theorem integral_smul_schwartzConvolution [CompleteSpace X] (u : 𝓢'(E, X)) (g
     ← L.integral_comp_comm (integrable_smul_weightedJetCLM_reflectTranslateCLM S g φ)]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   simp [schwartzConvolution_apply, hLu]
+
+/-- **A single regularizing sequence.** Every tempered distribution `u` with values in a complex
+Banach space is the limit, against every Schwartz test function, of one sequence of smooth
+compactly supported functions: there are `fₙ ∈ C_c^∞(E, X)` with `∫ φ x • fₙ x dx → u φ` for every
+`φ ∈ 𝓢(E, ℂ)`.
+
+The sequence is `fₙ = η (Rₙ⁻¹ • ·) • (gₙ ∗ u)` for a bump function `η` equal to `1` near the
+origin, scales `Rₙ = n + 1` and the reflections `gₙ` of the kernels `𝓕⁻ (η (Rₙ⁻¹ • ·))`, which
+form an approximate identity. By `TemperedDistribution.integral_smul_schwartzConvolution`,
+`∫ φ x • fₙ x dx` is `u` applied to the low-pass Fourier multiplier with symbol `η (Rₙ⁻¹ • ·)` of
+the truncation `η (Rₙ⁻¹ • ·) • φ`, and these smoothed truncations converge to `φ` in `𝓢(E, ℂ)`
+(`SchwartzMap.tendsto_fourierMultiplierCLM_comp_inv_smul_smulLeftCLM`). -/
+theorem exists_seq_contDiff_hasCompactSupport_tendsto_integral_smul [CompleteSpace X]
+    (u : 𝓢'(E, X)) :
+    ∃ f : ℕ → E → X, (∀ n, ContDiff ℝ ∞ (f n) ∧ HasCompactSupport (f n)) ∧
+      ∀ φ : 𝓢(E, ℂ), Tendsto (fun n ↦ ∫ x, φ x • f n x) atTop (𝓝 (u φ)) := by
+  let η : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
+  have hR0 (n : ℕ) : (n : ℝ) + 1 ≠ 0 := by positivity
+  -- The reflection of the kernel `𝓕⁻ (η ((n + 1)⁻¹ • ·))` of the low-pass multiplier.
+  let g (n : ℕ) : 𝓢(E, ℂ) := compCLMOfContinuousLinearEquiv ℂ
+    (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv (𝓕⁻ (η.lowPassSchwartz (hR0 n)))
+  refine ⟨fun n x ↦ η (((n : ℝ) + 1)⁻¹ • x) • schwartzConvolution u (g n) x, fun n ↦ ⟨?_, ?_⟩,
+    fun φ ↦ ?_⟩
+  · exact (η.contDiff.comp (contDiff_const_smul _)).smul (contDiff_schwartzConvolution u (g n))
+  · exact (η.hasCompactSupport.comp_smul (inv_ne_zero (hR0 n))).smul_right
+  have hbdd (i : ℕ) : ∃ B, ∀ x, ‖iteratedFDeriv ℝ i η x‖ ≤ B :=
+    let ⟨B, _, hB⟩ := η.hasCompactSupport.exists_bound_iteratedFDeriv η.contDiff i
+    ⟨B, hB i le_rfl⟩
+  have hR : Tendsto (fun n : ℕ ↦ (n : ℝ) + 1) atTop atTop :=
+    tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop
+  refine ((u.continuous.tendsto φ).comp
+    (tendsto_fourierMultiplierCLM_comp_inv_smul_smulLeftCLM η.contDiff hbdd η.eventuallyEq_one
+      η.contDiff hbdd η.eventuallyEq_one hR φ)).congr fun n ↦ ?_
+  -- Pairing `fₙ` with `φ` applies `u` to the smoothed truncation of `φ`.
+  have hηt : (⇑η).HasTemperateGrowth := η.hasCompactSupport.hasTemperateGrowth η.contDiff
+  have hc : (fun x ↦ η (((n : ℝ) + 1)⁻¹ • x)).HasTemperateGrowth := by fun_prop
+  have hrefl : compCLMOfContinuousLinearEquiv ℂ
+      (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv (g n) =
+        𝓕⁻ (η.lowPassSchwartz (hR0 n)) := by
+    ext x
+    simp [g]
+  rw [Function.comp_apply, ← ContDiffBump.coe_lowPassSchwartz η (hR0 n),
+    fourierMultiplierCLM_eq_convolution, ← hrefl]
+  refine (integral_smul_schwartzConvolution u (g n) _).symm.trans
+    (integral_congr_ae (ae_of_all _ fun x ↦ ?_))
+  dsimp only
+  rw [SchwartzMap.smulLeftCLM_apply_apply hc, smul_assoc]
+  exact smul_comm _ _ _
 
 end TemperedDistribution

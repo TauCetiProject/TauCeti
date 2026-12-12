@@ -62,6 +62,9 @@ one-parameter automorphism groups of C⋆-algebras.
   `Γ' t = p t * Γ t` (`TauCeti.hasDerivAt_dysonSeriesLeft`), and factoring as
   `Γ (t + d) = Γ t * Γ d` for a path of period `d` (`TauCeti.dysonSeriesLeft_add_of_periodic`),
   hence `Γ (n d) = Γ d ^ n` (`TauCeti.dysonSeriesLeft_natCast_mul_of_periodic`).
+* `TauCeti.dysonSeriesLeft_neg_comp_neg`: the left series of the reflected path `s ↦ -p (-s)` is
+  `t ↦ Γ (-t)`; for a path of period `d` it satisfies `Γ∨ t * Γ d = Γ (d - t)`
+  (`TauCeti.dysonSeriesLeft_neg_comp_neg_mul_of_periodic`).
 * `TauCeti.exists_isInvertible_hasDerivAt_clm_Icc`: an invertible fundamental solution on a
   closed interval, initialized at any included time.
 * `TauCeti.dysonSeriesLeft_mul_sub_mul_mul_eq`: rotating the left equation by a path `J` of
@@ -148,6 +151,18 @@ theorem dysonTerm_succ (p : ℝ → B) (n : ℕ) (t : ℝ) :
 theorem dysonTerm_succ_zero (p : ℝ → B) (n : ℕ) : dysonTerm p (n + 1) 0 = 0 := by
   simp [dysonTerm_succ]
 
+/-- The iterated integrals of `p` on `[[0, T]]` depend only on `p` on `[[0, T]]`. -/
+theorem dysonTerm_congr {q : ℝ → B} {T : ℝ} (h : EqOn p q [[0, T]]) (n : ℕ) :
+    EqOn (dysonTerm p n) (dysonTerm q n) [[0, T]] := by
+  induction n with
+  | zero => intro _ _; simp
+  | succ n ih =>
+    intro u hu
+    rw [dysonTerm_succ, dysonTerm_succ]
+    refine integral_congr fun r hr => ?_
+    have hr' := uIcc_subset_uIcc_left hu hr
+    simp only [ih hr', h hr']
+
 /-- The iterated integrals of a continuous path are continuous. -/
 theorem continuous_dysonTerm (hp : Continuous p) (n : ℕ) : Continuous (dysonTerm p n) := by
   induction n with
@@ -224,6 +239,12 @@ theorem dysonSeries_zero (p : ℝ → B) : dysonSeries p 0 = 1 := by
   · simp
   · obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
     exact dysonTerm_succ_zero p n
+
+/-- The Dyson series of `p` at time `T` depends only on `p` on `[[0, T]]`. -/
+theorem dysonSeries_congr {q : ℝ → B} {T : ℝ} (h : EqOn p q [[0, T]]) :
+    dysonSeries p T = dysonSeries q T := by
+  rw [dysonSeries, dysonSeries]
+  exact tsum_congr fun n => dysonTerm_congr h n right_mem_uIcc
 
 /-- The Dyson series of `p` for the left equation `Γ' t = p t * Γ t`: the Dyson series of `p` in
 the opposite algebra. For a path of bounded operators it is the propagator of the time-dependent
@@ -487,6 +508,29 @@ the inverse `Γ(a)⁻¹` is the Dyson series of `-p` at time `a`. -/
 theorem dysonSeriesLeft_comp_const_add (hp : Continuous p) (a t : ℝ) :
     dysonSeriesLeft (fun s => p (a + s)) t = dysonSeriesLeft p (a + t) * dysonSeries (-p) a := by
   rw [dysonSeriesLeft_add hp, mul_assoc, dysonSeriesLeft_mul_dysonSeries_neg hp, mul_one]
+
+/-- **The left Dyson series of the reflected path.** The left Dyson series of the reflected path
+`s ↦ -p (-s)` is the left Dyson series of `p` run backwards: `Γ∨ t = Γ (-t)`. For a propagator,
+this says that the linear equation of the reflected coefficients is solved by running the original
+solutions backwards in time. -/
+theorem dysonSeriesLeft_neg_comp_neg (hp : Continuous p) (t : ℝ) :
+    dysonSeriesLeft (fun s => -p (-s)) t = dysonSeriesLeft p (-t) := by
+  have h := eq_dysonSeriesLeft_mul (p := fun s => -p (-s)) (hp.comp continuous_neg).neg
+    (f := fun t => dysonSeriesLeft p (-t)) (fun t =>
+      ((hasDerivAt_dysonSeriesLeft hp (-t)).scomp t (hasDerivAt_neg t)).congr_deriv
+        (by rw [neg_smul, one_smul, neg_mul])) t
+  rw [neg_zero, dysonSeriesLeft_zero, mul_one] at h
+  exact h.symm
+
+/-- **The reflected left Dyson series of a periodic path.** For a path of period `d`, the left
+Dyson series `Γ∨` of the reflected path `s ↦ -p (-s)` satisfies `Γ∨ t * Γ d = Γ (d - t)`. For the
+propagator `Ψ` of a linearized Hamiltonian flow along a one-periodic orbit, `Γ∨` is the propagator
+along the reflected orbit, and this is the relation `Ψ∨(t) Ψ(1) = Ψ(1 - t)` behind the reflection
+identity of the Conley–Zehnder index. -/
+theorem dysonSeriesLeft_neg_comp_neg_mul_of_periodic (hp : Continuous p) {d : ℝ}
+    (hper : Function.Periodic p d) (t : ℝ) :
+    dysonSeriesLeft (fun s => -p (-s)) t * dysonSeriesLeft p d = dysonSeriesLeft p (d - t) := by
+  rw [dysonSeriesLeft_neg_comp_neg hp, ← dysonSeriesLeft_add_of_periodic hp hper, neg_add_eq_sub]
 
 section Star
 

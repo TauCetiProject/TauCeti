@@ -5,9 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Group.Action.Defs
+public import Mathlib.Algebra.Group.TypeTags.Basic
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
+import Mathlib.Algebra.Group.Action.Hom
+import Mathlib.Algebra.Group.Equiv.Opposite
+import Mathlib.Algebra.Group.Int.TypeTags
 import Mathlib.Data.Nat.Find
 import TauCeti.GroupTheory.Perm.Basic
 
@@ -36,9 +41,11 @@ the sense that `g i • a (i + 1) = l • a i`, with `l` commuting with every `g
 `g 0 * ⋯ * g (n - 1)` carries the endpoint to `lⁿ • a 0`. Graded modules over a group graded
 algebra give such paths: when the structure map of a module raises degrees by a central `l`, a
 product of `n` coefficients along a path of generators shifts the degree by `lⁿ`. When the steps
-carry back to translates by varying powers `l^{1-mᵢ}` and right translates by `gᵢ`, a balanced map
-`π` out of two sets with actions turns the product into `l^{n-Σmᵢ}` and the product of the `gᵢ`;
-the box tensor products of bordered Floer theory are graded this way.
+carry back to translates by varying integer powers `l^{mᵢ}` and right translates by `cᵢ`, a
+balanced map `π` out of two sets with actions turns the product into `l^{Σ mᵢ}` and the right
+action of the product of the `cᵢ` (and dually into the inverse product and `l^{-Σ mᵢ}`); the box
+tensor products of bordered Floer theory are graded this way. A balanced map that turns `l` on
+its second argument into `l'⁻¹` turns `l ^ m` on its first argument into `l' ^ m`.
 
 ## Main results
 
@@ -53,20 +60,23 @@ the box tensor products of bordered Floer theory are graded this way.
   every integer `z`.
 * `TauCeti.prod_ofFn_smul_eq_pow_smul`: if `g i • a (i + 1) = l • a i` along a path of length `n`,
   then `(g 0 * ⋯ * g (n - 1)) • a n = lⁿ • a 0`.
-* `TauCeti.apply_inv_prod_ofFn_smul`, `TauCeti.apply_prod_ofFn_smul`: the values of a balanced map
-  along a path of translates by powers of central elements and by right actions.
+* `TauCeti.apply_zpow_smul_left`: a balanced map turning `l` into `l'⁻¹` on its second argument
+  turns `l ^ m` on its first argument into `l' ^ m`.
+* `TauCeti.apply_pow_mul_inv_smul_left`: a balanced map turning `l` and `c` into `l'⁻¹` and
+  `c'⁻¹` on its second argument turns `l ^ i * c⁻¹` on its first argument into `l' ^ i * c'⁻¹`.
+* `TauCeti.apply_prod_ofFn_smul`, `TauCeti.apply_inv_prod_ofFn_smul`: the values of a balanced map
+  along a path of translates by integer powers and by right actions.
 -/
 
 public section
 
 namespace TauCeti
 
-variable {M V : Type*} [Monoid M] [MulAction M V] [Zero V]
-
 /-- If some power of `x` kills a nonzero vector `w`, then the string `w, x • w, x² • w, …` has a
 nonzero term `xⁿ • w` immediately followed by the zero term `x • xⁿ • w`. -/
-theorem exists_pow_smul_ne_zero_and_smul_eq_zero {x : M} {w : V} (hw0 : w ≠ 0)
-    (h : ∃ n : ℕ, x ^ n • w = 0) : ∃ n : ℕ, x ^ n • w ≠ 0 ∧ x • x ^ n • w = 0 := by
+theorem exists_pow_smul_ne_zero_and_smul_eq_zero {M V : Type*} [Monoid M] [MulAction M V] [Zero V]
+    {x : M} {w : V} (hw0 : w ≠ 0) (h : ∃ n : ℕ, x ^ n • w = 0) :
+    ∃ n : ℕ, x ^ n • w ≠ 0 ∧ x • x ^ n • w = 0 := by
   classical
   have hn : 0 < Nat.find h :=
     Nat.pos_of_ne_zero fun hn ↦ hw0 (by simpa [hn] using Nat.find_spec h)
@@ -130,6 +140,14 @@ theorem apply_zpow_smul {G H α β : Type*} [Group G] [Group H] [MulAction G α]
   rw [← map_zpow, ← map_zpow] at this
   simpa only [MulAction.toPermHom_apply, MulAction.toPerm_apply] using this
 
+/-- A map intertwining the actions of the generator of `Multiplicative ℤ`
+intertwines the actions of every element. -/
+theorem apply_smul_of_apply_ofAdd_one_smul {α β : Type*}
+    [MulAction (Multiplicative ℤ) α] [MulAction (Multiplicative ℤ) β] {f : α → β}
+    (h : ∀ x, f (Multiplicative.ofAdd (1 : ℤ) • x) = Multiplicative.ofAdd (1 : ℤ) • f x)
+    (j : Multiplicative ℤ) (x : α) : f (j • x) = j • f x := by
+  simpa only [← Int.ofAdd_mul, one_mul, ofAdd_toAdd] using apply_zpow_smul h j.toAdd x
+
 /-- **Products along a path of translates.** Along a path `a 0, …, a n` in which the step `i` is
 carried back by `g i` to the translate of the previous point by `l`, `g i • a (i + 1) = l • a i`,
 where `l` commutes with every `g i`, the product `g 0 * ⋯ * g (n - 1)` carries the endpoint to
@@ -155,95 +173,104 @@ section BalancedPath
 
 open MulOpposite
 
-/-- **A balanced map along a path of translates.** Let `π : S → U → V` be balanced for left
-actions of `H` on `S` and `U`, `π (h • s) u = π s (h⁻¹ • u)`, turn a right action of `G` on `U`
-into the inverse left action on `V`, `π s (u · g) = g⁻¹ • π s u`, and turn the action of `l_H` on
-`U` into that of `l_G⁻¹` on `V`, for an `l_G` commuting with `G`. Along a path `u 0, …, u k` whose
-step `t` is carried back by `h t` to `l_H^{1-(e (t+1) - e t)} • u t · g t`, moving the first
-argument by `(h 0 ⋯ h (k-1))⁻¹` multiplies the value of `π` at the endpoint by
-`(g 0 ⋯ g (k-1))⁻¹ l_G^{e k - e 0 - k}`. In the box tensor products of bordered Floer theory, the
-two central elements are the degrees of the differentials of the two algebras. -/
-theorem apply_inv_prod_ofFn_smul {G H S U V : Type*} [Group G] [Group H] [MulAction H S]
-    [MulAction H U] [MulAction Gᵐᵒᵖ U] [MulAction G V] {π : S → U → V} {lG : G} {lH : H}
-    (hlG : ∀ g, Commute lG g) (hπH : ∀ (h : H) s u, π (h • s) u = π s (h⁻¹ • u))
-    (hπG : ∀ (g : G) s u, π s (op g • u) = g⁻¹ • π s u)
-    (hπl : ∀ s u, π s (lH • u) = lG⁻¹ • π s u) {k : ℕ} (h : Fin k → H) (g : Fin k → G)
-    (e : Fin (k + 1) → ℤ) (u : Fin (k + 1) → U)
-    (hu : ∀ t, h t • u t.succ = lH ^ (1 - (e t.succ - e t.castSucc)) • op (g t) • u t.castSucc)
-    (s : S) :
-    π ((List.ofFn h).prod⁻¹ • s) (u (Fin.last k)) =
-      ((List.ofFn g).prod⁻¹ * lG ^ (e (Fin.last k) - e 0 - k)) • π s (u 0) := by
-  induction k generalizing s with
-  | zero => simp
-  | succ k ih =>
-    have ih' := ih (fun t ↦ h t.succ) (fun t ↦ g t.succ) (fun t ↦ e t.succ) (fun t ↦ u t.succ)
-      (fun t ↦ by simpa only [Fin.succ_castSucc] using hu t.succ) ((h 0)⁻¹ • s)
-    rw [Fin.succ_last, Fin.succ_zero_eq_one] at ih'
-    -- The first step: `h 0` carries `u 1` back to `l_H^{1-(e 1 - e 0)} • u 0 · g 0`.
-    have h0 : π ((h 0)⁻¹ • s) (u 1) = (lG ^ (-(1 - (e 1 - e 0))) * (g 0)⁻¹) • π s (u 0) := by
-      have hu0 := hu 0
-      rw [Fin.succ_zero_eq_one, Fin.castSucc_zero] at hu0
-      rw [hπH, inv_inv, hu0, apply_zpow_smul (hπl s), inv_zpow', hπG, smul_smul]
-    -- The powers of `l_G` collect past `(g 0)⁻¹`.
-    have hcollect (x : G) (a b : ℤ) :
-        x * lG ^ a * (lG ^ b * (g 0)⁻¹) = x * (g 0)⁻¹ * lG ^ (a + b) := by
-      rw [mul_assoc, ← mul_assoc (lG ^ a), ← zpow_add, ((hlG _).zpow_left _).eq, mul_assoc]
-    have hexp : e (Fin.last (k + 1)) - e 1 - k + -(1 - (e 1 - e 0)) =
-        e (Fin.last (k + 1)) - e 0 - (k + 1 : ℕ) := by
-      omega
-    calc π ((List.ofFn h).prod⁻¹ • s) (u (Fin.last (k + 1)))
-      _ = π ((List.ofFn fun t ↦ h t.succ).prod⁻¹ • (h 0)⁻¹ • s) (u (Fin.last (k + 1))) := by
-        simp only [List.ofFn_succ, List.prod_cons, mul_inv_rev, mul_smul]
-      _ = ((List.ofFn fun t ↦ g t.succ).prod⁻¹ * lG ^ (e (Fin.last (k + 1)) - e 1 - k) *
-            (lG ^ (-(1 - (e 1 - e 0))) * (g 0)⁻¹)) • π s (u 0) := by
-        rw [ih', h0, smul_smul]
-      _ = ((List.ofFn g).prod⁻¹ * lG ^ (e (Fin.last (k + 1)) - e 0 - (k + 1 : ℕ))) •
-            π s (u 0) := by
-        rw [hcollect, hexp]
-        simp only [List.ofFn_succ, List.prod_cons, mul_inv_rev]
+/-- **Translating the first argument of a balanced map by powers.** If `π : S → U → V` is balanced
+for left actions of `G` on `S` and `U`, `π (g • s) u = π s (g⁻¹ • u)`, and turns the action of `l`
+on `U` into that of `l'⁻¹` on `V`, then translating the first argument by `l ^ m` translates the
+value by `l' ^ m`. -/
+theorem apply_zpow_smul_left {G H S U V : Type*} [Group G] [Group H] [MulAction G S]
+    [MulAction G U] [MulAction H V] {π : S → U → V} {l : G} {l' : H}
+    (hπ : ∀ (g : G) s u, π (g • s) u = π s (g⁻¹ • u)) (hπl : ∀ s u, π s (l • u) = l'⁻¹ • π s u)
+    (m : ℤ) (s : S) (u : U) : π (l ^ m • s) u = l' ^ m • π s u := by
+  rw [hπ, ← zpow_neg, apply_zpow_smul (hπl s), inv_zpow', neg_neg]
+
+/-- **Translating the first argument of a balanced map by `l ^ i c⁻¹`.** If `π : S → U → V` is
+balanced for left actions of `G` on `S` and `U`, `π (g • s) u = π s (g⁻¹ • u)`, and turns the
+actions of `l` and `c` on `U` into those of `l'⁻¹` and `c'⁻¹` on `V`, then translating the first
+argument by `l ^ i * c⁻¹` translates the value by `l' ^ i * c'⁻¹`. -/
+theorem apply_pow_mul_inv_smul_left {G H S U V : Type*} [Group G] [Group H] [MulAction G S]
+    [MulAction G U] [MulAction H V] {π : S → U → V} {l c : G} {l' c' : H}
+    (hπ : ∀ (g : G) s u, π (g • s) u = π s (g⁻¹ • u)) (hπl : ∀ s u, π s (l • u) = l'⁻¹ • π s u)
+    (hπc : ∀ s u, π s (c • u) = c'⁻¹ • π s u) (i : ℕ) (s : S) (u : U) :
+    π ((l ^ i * c⁻¹) • s) u = (l' ^ i * c'⁻¹) • π s u := by
+  rw [mul_smul, ← zpow_natCast, apply_zpow_smul_left hπ hπl, hπ, inv_inv, hπc, zpow_natCast,
+    mul_smul]
 
 /-- **A balanced map along a path of translates in its second argument.** Let `π : U → W → V` be
 balanced, `π (u · g) w = π u (g • w)`, equivariant for right actions of `K` on `W` and `V`, and
-turn the action of `l_G` on `W` into that of `l_H` on `V`, whose action commutes with that of `K`.
-Along a path `w 0, …, w k` whose step `t` is carried back by `h t` to
-`l_G^{1-(e (t+1) - e t)} • w t · c t`, moving the endpoint by `h 0 ⋯ h (k-1)` multiplies the value
-of `π` by `l_H^{k-(e k - e 0)}` on the left and by `c 0 ⋯ c (k-1)` on the right. -/
-theorem apply_prod_ofFn_smul {G H K U W V : Type*} [Group G] [Group H] [Group K]
-    [MulAction Gᵐᵒᵖ U] [MulAction G W] [MulAction Kᵐᵒᵖ W] [MulAction H V] [MulAction Kᵐᵒᵖ V]
+turn the action of `l_G` on `W` into that of `l_H` on `V`. Along a path `w 0, …, w k` whose step
+`t` is carried back by `h t` to `l_G^{m t} • w t · c t`, moving the endpoint by `h 0 ⋯ h (k - 1)`
+multiplies the value of `π` by `l_H^{∑ t, m t}` on the left and by `c 0 ⋯ c (k - 1)` on the right.
+No commutation hypothesis between `l_H` and `K` is needed: it follows on the image of `π` from the
+balancing and equivariance hypotheses. -/
+theorem apply_prod_ofFn_smul {G H K U W V : Type*} [Group G] [Group H] [Monoid K]
+    [SMul Gᵐᵒᵖ U] [MulAction G W] [SMul Kᵐᵒᵖ W] [MulAction H V] [MulAction Kᵐᵒᵖ V]
     {π : U → W → V} {lG : G} {lH : H} (hπG : ∀ (g : G) u w, π (op g • u) w = π u (g • w))
     (hπK : ∀ (c : K) u w, π u (op c • w) = op c • π u w) (hπl : ∀ u w, π u (lG • w) = lH • π u w)
-    (hlK : ∀ (c : K) (v : V), lH • op c • v = op c • lH • v) {k : ℕ} (h : Fin k → G)
-    (c : Fin k → K) (e : Fin (k + 1) → ℤ) (w : Fin (k + 1) → W)
-    (hw : ∀ t, h t • w t.succ = lG ^ (1 - (e t.succ - e t.castSucc)) • op (c t) • w t.castSucc)
-    (u : U) :
+    {k : ℕ} (h : Fin k → G) (c : Fin k → K) (m : Fin k → ℤ) (w : Fin (k + 1) → W)
+    (hw : ∀ t, h t • w t.succ = lG ^ m t • op (c t) • w t.castSucc) (u : U) :
     π u ((List.ofFn h).prod • w (Fin.last k)) =
-      lH ^ ((k : ℤ) - (e (Fin.last k) - e 0)) • op (List.ofFn c).prod • π u (w 0) := by
+      lH ^ (∑ t, m t) • op (List.ofFn c).prod • π u (w 0) := by
+  -- On the image of `π`, powers of `l_H` commute with the right action of `K`: `l_G^z` shifts to
+  -- the first argument via `hπG`, past the right action of `K` on the second argument.
+  have hcomm (z : ℤ) (c' : K) (u' : U) (w' : W) :
+      op c' • lH ^ z • π u' w' = lH ^ z • op c' • π u' w' := by
+    rw [← apply_zpow_smul (hπl u'), ← hπG, ← hπK, hπG, apply_zpow_smul (hπl u'), hπK]
   induction k generalizing u with
   | zero => simp
   | succ k ih =>
-    have ih' := ih (fun t ↦ h t.succ) (fun t ↦ c t.succ) (fun t ↦ e t.succ) (fun t ↦ w t.succ)
+    have ih' := ih (fun t ↦ h t.succ) (fun t ↦ c t.succ) (fun t ↦ m t.succ) (fun t ↦ w t.succ)
       (fun t ↦ by simpa only [Fin.succ_castSucc] using hw t.succ) (op (h 0) • u)
     rw [Fin.succ_last, Fin.succ_zero_eq_one] at ih'
-    -- The first step: `h 0` carries `w 1` back to `l_G^{1-(e 1 - e 0)} • w 0 · c 0`.
-    have h0 : π (op (h 0) • u) (w 1) = lH ^ (1 - (e 1 - e 0)) • op (c 0) • π u (w 0) := by
+    have h0 : π (op (h 0) • u) (w 1) = lH ^ m 0 • π u (op (c 0) • w 0) := by
       have hw0 := hw 0
       rw [Fin.succ_zero_eq_one, Fin.castSucc_zero] at hw0
-      rw [hπG, hw0, apply_zpow_smul (hπl u), hπK]
-    -- The powers of `l_H` act past the right action of `K`.
-    have hcomm (z : ℤ) (c : K) (v : V) : op c • lH ^ z • v = lH ^ z • op c • v :=
-      apply_zpow_smul (f := (op c • ·)) (fun v ↦ (hlK c v).symm) z v
-    have hexp : (k : ℤ) - (e (Fin.last (k + 1)) - e 1) + (1 - (e 1 - e 0)) =
-        ((k + 1 : ℕ) : ℤ) - (e (Fin.last (k + 1)) - e 0) := by
-      omega
+      rw [hπG, hw0, apply_zpow_smul (hπl u)]
     calc π u ((List.ofFn h).prod • w (Fin.last (k + 1)))
       _ = π (op (h 0) • u) ((List.ofFn fun t ↦ h t.succ).prod • w (Fin.last (k + 1))) := by
         simp only [List.ofFn_succ, List.prod_cons, mul_smul, hπG]
-      _ = lH ^ ((k : ℤ) - (e (Fin.last (k + 1)) - e 1)) • op (List.ofFn fun t ↦ c t.succ).prod •
-            lH ^ (1 - (e 1 - e 0)) • op (c 0) • π u (w 0) := by
+      _ = lH ^ (∑ t : Fin k, m t.succ) • op (List.ofFn fun t ↦ c t.succ).prod •
+            lH ^ m 0 • π u (op (c 0) • w 0) := by
         rw [ih', h0]
-      _ = lH ^ (((k + 1 : ℕ) : ℤ) - (e (Fin.last (k + 1)) - e 0)) • op (List.ofFn c).prod •
-            π u (w 0) := by
-        simp only [hcomm, smul_smul, ← zpow_add, hexp, List.ofFn_succ, List.prod_cons, op_mul]
+      _ = lH ^ (∑ t, m t) • op (List.ofFn c).prod • π u (w 0) := by
+        rw [hcomm, hπK]
+        simp only [smul_smul, ← zpow_add, Fin.sum_univ_succ, add_comm (m 0),
+          List.ofFn_succ, List.prod_cons, op_mul]
+
+/-- **A balanced map along a path of translates.** Let `π : S → U → V` be balanced for left
+actions of `H` on `S` and `U`, `π (h • s) u = π s (h⁻¹ • u)`, turn a right action of `G` on `U`
+into the inverse left action on `V`, `π s (u · g) = g⁻¹ • π s u`, and turn the action of `l_H` on
+`U` into that of `l_G⁻¹` on `V`. Along a path `u 0, …, u k` whose step `t` is carried back by `h t`
+to `l_H^{m t} • u t · g t`, moving the first argument by `(h 0 ⋯ h (k - 1))⁻¹` multiplies the value
+of `π` at the endpoint by `(g 0 ⋯ g (k - 1))⁻¹ * l_G^{-∑ t, m t}`. -/
+theorem apply_inv_prod_ofFn_smul {G H S U V : Type*} [Group G] [Group H] [SMul H S]
+    [MulAction H U] [SMul Gᵐᵒᵖ U] [MulAction G V] {π : S → U → V} {lG : G} {lH : H}
+    (hπH : ∀ (h : H) s u, π (h • s) u = π s (h⁻¹ • u))
+    (hπG : ∀ (g : G) s u, π s (op g • u) = g⁻¹ • π s u)
+    (hπl : ∀ s u, π s (lH • u) = lG⁻¹ • π s u) {k : ℕ} (h : Fin k → H) (g : Fin k → G)
+    (m : Fin k → ℤ) (u : Fin (k + 1) → U)
+    (hu : ∀ t, h t • u t.succ = lH ^ m t • op (g t) • u t.castSucc) (s : S) :
+    π ((List.ofFn h).prod⁻¹ • s) (u (Fin.last k)) =
+      ((List.ofFn g).prod⁻¹ * lG ^ (-∑ t, m t)) • π s (u 0) := by
+  let _ : SMul Hᵐᵒᵖ S := ⟨fun a s ↦ a.unop⁻¹ • s⟩
+  let _ : MulAction Gᵐᵒᵖ V := MulAction.compHom V (MulEquiv.inv' G).symm.toMonoidHom
+  -- Unfold the auxiliary opposite actions `op a • x = a⁻¹ • x`.
+  have hopS (a : H) (s : S) : op a • s = a⁻¹ • s := rfl
+  have hopV (a : G) (v : V) : op a • v = a⁻¹ • v := by
+    simp [MulAction.compHom_smul_def]
+  -- On the image of `π`, powers of `l_G⁻¹` commute with the left action of `G`: `l_H^z` shifts to
+  -- the first argument via `hπH`, past the right action of `G` on the second argument.
+  have hcomm (z : ℤ) (g' : G) (s' : S) (u' : U) :
+      (lG⁻¹) ^ z • g'⁻¹ • π s' u' = (g'⁻¹ * lG ^ (-z)) • π s' u' := by
+    calc (lG⁻¹) ^ z • g'⁻¹ • π s' u'
+      _ = π s' (lH ^ z • op g' • u') := by rw [← hπG, ← apply_zpow_smul (hπl s')]
+      _ = π ((lH ^ z)⁻¹ • s') (op g' • u') := by rw [hπH, inv_inv]
+      _ = g'⁻¹ • π s' (lH ^ z • u') := by rw [hπG, hπH, inv_inv]
+      _ = (g'⁻¹ * lG ^ (-z)) • π s' u' := by rw [apply_zpow_smul (hπl s'), inv_zpow', smul_smul]
+  have hmain := apply_prod_ofFn_smul (G := H) (H := G) (K := G) (lG := lH) (lH := lG⁻¹)
+    (fun a s u ↦ by rw [hopS, hπH, inv_inv])
+    (fun a s u ↦ by rw [hopV, hπG])
+    hπl h g m u hu s
+  rw [hπH, inv_inv, hmain, hopV, hcomm]
 
 end BalancedPath
 

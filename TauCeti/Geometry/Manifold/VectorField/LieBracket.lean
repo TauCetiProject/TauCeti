@@ -37,6 +37,9 @@ The chart argument follows the pullback idiom used for the manifold bracket in
   this identity characterises the manifold bracket at that point.
 * `VectorField.lieBracketWithin_mpullbackWithin_extChartAt_symm`: at the chart centre, the flat
   bracket of the coordinate expressions of two fields is their manifold bracket.
+* `VectorField.lieBracketWithin_mpullbackWithin_extChartAt_symm_eq_mfderiv`: at the chart image
+  of any point `y` of the chart domain, the flat bracket of the coordinate expressions is the
+  image of the manifold bracket at `y` under the chart derivative.
 * `VectorField.lieBracket_mpullback_extChartAt_symm_eventuallyEq`: near the chart image of an
   interior point, the flat bracket of the coordinate expressions of two fields differentiable near
   that point is the coordinate expression of their manifold bracket.
@@ -327,6 +330,41 @@ theorem lieBracketWithin_mpullbackWithin_extChartAt_symm
     exact ContinuousLinearMap.inverse_id
   rw [mlieBracketWithin_apply]
   exact (congrArg (fun f : E →L[𝕜] E ↦ f (lieBracketWithin 𝕜 _ _ _ _)) hinverse).symm
+
+open Set in
+/-- **The Lie bracket in a chart away from its centre.** For a point `y` of the domain of the
+extended chart `φ` at `x` and vector fields `V`, `W` differentiable at `y`, the Lie bracket within
+`range I` of their representatives in the chart, at `φ y`, is the image of `[V, W]_y` under the
+derivative of `φ` at `y`. -/
+theorem lieBracketWithin_mpullbackWithin_extChartAt_symm_eq_mfderiv
+    [IsManifold I (minSmoothness 𝕜 2) M] {V W : ∀ y : M, TangentSpace I y} {x y : M}
+    (hy : y ∈ (extChartAt I x).source) (hV : MDiffAt (T% V) y) (hW : MDiffAt (T% W) y) :
+    lieBracketWithin 𝕜 (mpullbackWithin 𝓘(𝕜, E) I (extChartAt I x).symm V (range I))
+      (mpullbackWithin 𝓘(𝕜, E) I (extChartAt I x).symm W (range I)) (range I)
+      (extChartAt I x y) =
+        mfderiv I 𝓘(𝕜, E) (extChartAt I x) y (mlieBracket I V W y) := by
+  have : IsManifold I 2 M := .of_le (le_minSmoothness (𝕜 := 𝕜))
+  have : IsManifold I 1 M := .of_le (n := 2) (by norm_num)
+  have hy' : y ∈ (chartAt H x).source := by simpa using hy
+  -- Naturality of the bracket under the chart, which maps all of `M` into `range I`.
+  have key := mpullback_mlieBracketWithin (I := I) (I' := 𝓘(𝕜, E)) (f := extChartAt I x)
+    (V := mpullbackWithin 𝓘(𝕜, E) I (extChartAt I x).symm V (range I))
+    (W := mpullbackWithin 𝓘(𝕜, E) I (extChartAt I x).symm W (range I))
+    (x₀ := y) (s := univ) (t := range I)
+    (TauCeti.mdifferentiableWithinAt_vectorSpace_iff_differentiableWithinAt.2
+      (hV.differentiableWithinAt_mpullbackWithin_extChartAt_symm_of_mem hy))
+    (TauCeti.mdifferentiableWithinAt_vectorSpace_iff_differentiableWithinAt.2
+      (hW.differentiableWithinAt_mpullbackWithin_extChartAt_symm_of_mem hy))
+    uniqueMDiffOn_univ (contMDiffAt_extChartAt' hy') (mem_univ _) le_rfl
+    (by
+      rw [show extChartAt I x ⁻¹' range I = univ from eq_univ_of_forall fun z ↦ by simp]
+      exact Filter.univ_mem)
+  rw [mlieBracketWithin_univ,
+    ((eventuallyEq_mpullback_mpullbackWithin_extChartAt_of_mem V hy).mlieBracket_vectorField_eq
+      (eventuallyEq_mpullback_mpullbackWithin_extChartAt_of_mem W hy)).symm,
+    mpullback_apply, mlieBracketWithin_eq_lieBracketWithin] at key
+  rw [← key]
+  exact ((isInvertible_mfderiv_extChartAt hy).self_apply_inverse _).symm
 
 omit [CompleteSpace E] in
 /-- On a normed space, negating the second vector field negates the Lie bracket at any point where

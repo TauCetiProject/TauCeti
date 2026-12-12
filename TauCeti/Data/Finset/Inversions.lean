@@ -12,6 +12,7 @@ public import Mathlib.GroupTheory.Perm.Basic
 public import Mathlib.Order.Cover
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fintype.Order
+import TauCeti.Logic.Equiv.Basic
 
 /-!
 # Inversions of a map on a finite set
@@ -39,6 +40,10 @@ composition (`Finset.neg_one_pow_card_inversions_comp`).
   `f b < f a`.
 * `Finset.prod_univ_inversions`: a product over the inversions of `f` on a whole finite type is the
   double product over all pairs `(i, j)` of the factors at the inversions, and `1` elsewhere.
+* `Finset.inversions_comp_swap`: swapping adjacent entries that are in order adds their inversion
+  and relabels the others.
+* `Finset.mk_notMem_map_inversions_swap`: the exchanged increasing pair is absent from the
+  relabelled inversions.
 * `Finset.card_inversions_comp_swap_add_one`: exchanging the values at an inversion `(i, j)` with
   `i ⋖ j` removes exactly one inversion.
 * `Finset.sum_lt_comp_swap`: exchanging adjacent indices in a weighted sum over ordered pairs
@@ -63,7 +68,10 @@ composition (`Finset.neg_one_pow_card_inversions_comp`).
   the inversions involving `k`.
 * `Finset.neg_one_pow_card_univ_inversions_comp_succAbove`: the inversion sign of a tuple compared
   with the inversion sign of the tuple with its entry at `k` deleted.
+* `Finset.inversions_univ_rev`: every increasing pair is an inversion of the reversal.
 * `Finset.card_univ_inversions_rev`: the reversal of `Fin n` has `n.choose 2` inversions.
+* `Finset.card_univ_inversions_single`: for `c > 0`, the indicator `Pi.single l c` on `Fin n` has
+  `n - 1 - l` inversions.
 * `Finset.neg_one_pow_card_univ_inversions_comp_rev`: reversing an injective tuple of length `n`
   multiplies its inversion sign by `(-1) ^ n.choose 2`.
 * `Equiv.Perm.inversions_swap_mul_of_lt`: swapping adjacent target values in increasing
@@ -105,6 +113,28 @@ theorem notMem_inversions_iff {f : α → β} (hf : Injective f) {s : Finset α}
   · intro h h'
     obtain ⟨_, _, _, hlt⟩ := mem_inversions.mp h'
     exact (not_lt_of_ge h.le) hlt
+
+/-- Every inversion of `f` on `s` is an increasing pair of elements of `s`. -/
+theorem inversions_subset_filter_lt (s : Finset α) (f : α → β) :
+    s.inversions f ⊆ (s ×ˢ s).filter (fun p => p.1 < p.2) := by
+  intro p hp
+  obtain ⟨hi, hj, hij, _⟩ := mem_inversions.mp hp
+  exact mem_filter.mpr ⟨mem_product.mpr ⟨hi, hj⟩, hij⟩
+
+/-- Postcomposing an injective map with a strictly decreasing map turns its noninversions
+into inversions. The complement is taken among the pairs `a < b` in the indexing set. -/
+theorem inversions_comp_strictAnti {f : α → β} (hf : Injective f) {g : β → γ}
+    (hg : StrictAnti g) (s : Finset α) :
+    s.inversions (g ∘ f) = ((s ×ˢ s).filter fun p => p.1 < p.2) \ s.inversions f := by
+  ext ⟨i, j⟩
+  simp only [mem_inversions, Function.comp_apply, hg.lt_iff_gt, mem_sdiff, mem_filter,
+    mem_product]
+  constructor
+  · rintro ⟨hi, hj, hij, h⟩
+    exact ⟨⟨⟨hi, hj⟩, hij⟩, fun h' => h.not_gt h'.2.2.2⟩
+  · rintro ⟨⟨⟨hi, hj⟩, hij⟩, h⟩
+    exact ⟨hi, hj, hij, lt_of_le_of_ne (le_of_not_gt fun h' => h ⟨hi, hj, hij, h'⟩)
+      (hf.ne hij.ne)⟩
 
 @[simp]
 theorem inversions_empty (f : α → β) : (∅ : Finset α).inversions f = ∅ := by
@@ -160,43 +190,51 @@ theorem card_inversions_comp_swap_lt {f : α → β} {s : Finset α} {i j : α}
   · grind [mem_inversions]
   · grind [mem_inversions]
 
+/-- An increasing pair cannot be the image of an inversion under the swap of its entries. -/
+theorem mk_notMem_map_inversions_swap {f : α → β} {s : Finset α} {i j : α} (hij : i < j) :
+    (i, j) ∉ (s.inversions f).map
+      (Equiv.prodCongr (Equiv.swap i j) (Equiv.swap i j)).toEmbedding := by
+  simp only [mem_map_equiv, Equiv.prodCongr_symm, Equiv.symm_swap,
+    Equiv.prodCongr_apply, Prod.map_apply, Equiv.swap_apply_left, Equiv.swap_apply_right,
+    mem_inversions]
+  exact fun ⟨_, _, hji, _⟩ ↦ lt_asymm hij hji
+
+/-- Swapping adjacent entries that `f` keeps in order adds their inversion and relabels all
+other inversions by the same swap. -/
+theorem inversions_comp_swap {f : α → β} {s : Finset α} {i j : α} (hij : i ⋖ j)
+    (hi : i ∈ s) (hj : j ∈ s) (h : f i < f j) :
+    s.inversions (f ∘ Equiv.swap i j) = insert (i, j) ((s.inversions f).map
+      (Equiv.prodCongr (Equiv.swap i j) (Equiv.swap i j)).toEmbedding) := by
+  have hτ {a : α} : Equiv.swap i j a ∈ s ↔ a ∈ s := by
+    simp only [Equiv.swap_apply_def]
+    split_ifs <;> simp_all
+  ext ⟨a, b⟩
+  simp only [mem_insert, mem_map_equiv, mem_inversions, Equiv.prodCongr_symm,
+    Equiv.symm_swap, Equiv.prodCongr_apply, Prod.map_apply, comp_apply, hτ]
+  by_cases hp : a = i ∧ b = j
+  · obtain ⟨rfl, rfl⟩ := hp
+    simp [hi, hj, hij.lt, h]
+  · constructor
+    · rintro ⟨ha, hb, hab, hf⟩
+      exact Or.inr ⟨ha, hb, Equiv.swap_apply_lt_swap_apply hij hab hp, hf⟩
+    · rintro (he | ⟨ha, hb, hab, hf⟩)
+      · exact (hp (Prod.mk.inj he)).elim
+      · have hne : ¬(Equiv.swap i j a = i ∧ Equiv.swap i j b = j) := by
+          rintro ⟨he₁, he₂⟩
+          rw [he₁, he₂] at hf
+          exact lt_asymm h hf
+        exact ⟨ha, hb, by simpa using Equiv.swap_apply_lt_swap_apply hij hab hne, hf⟩
+
 /-- **Exchanging the values at an adjacent inversion removes exactly that inversion.** If
 `i ⋖ j` are elements of `s` with `f j < f i`, then `f ∘ swap i j`, which takes the value `f j` at
 `i` and `f i` at `j`, has exactly one inversion fewer on `s` than `f`. -/
 theorem card_inversions_comp_swap_add_one {f : α → β} {s : Finset α} {i j : α} (hij : i ⋖ j)
     (hi : i ∈ s) (hj : j ∈ s) (h : f j < f i) :
     #(s.inversions (f ∘ Equiv.swap i j)) + 1 = #(s.inversions f) := by
-  have hmem : (i, j) ∈ s.inversions f := mem_inversions.2 ⟨hi, hj, hij.lt, h⟩
-  rw [← card_erase_add_one hmem]
-  congr 1
-  set τ := Equiv.swap i j
-  -- `τ` keeps every pair `a < b` other than `(i, j)` in order, since no element lies strictly
-  -- between `i` and `j`.
-  have key {a b : α} (hab : a < b) (hne : (a, b) ≠ (i, j)) : τ a < τ b := by
-    have ha : ¬(i < a ∧ a < j) := fun h ↦ hij.2 h.1 h.2
-    have hb : ¬(i < b ∧ b < j) := fun h ↦ hij.2 h.1 h.2
-    have := hij.lt
-    rw [Ne, Prod.mk.injEq] at hne
-    simp only [τ, Equiv.swap_apply_def]
-    split_ifs <;> grind
-  have hτ {a : α} (ha : a ∈ s) : τ a ∈ s := by
-    rw [Equiv.swap_apply_def]
-    split_ifs <;> assumption
-  refine card_nbij' (fun p ↦ (τ p.1, τ p.2)) (fun p ↦ (τ p.1, τ p.2)) (fun p hp ↦ ?_)
-    (fun p hp ↦ ?_) (fun p _ ↦ by simp [τ]) (fun p _ ↦ by simp [τ])
-  · obtain ⟨a, b⟩ := p
-    obtain ⟨ha, hb, hab, hf⟩ := mem_inversions.1 hp
-    -- The pair `(i, j)` is not an inversion of `f ∘ τ`, so `τ` keeps `(a, b)` in order.
-    have hne : (a, b) ≠ (i, j) := by
-      rintro ⟨⟩
-      exact h.not_gt (by simpa [τ] using hf)
-    refine mem_erase.2 ⟨fun he ↦ ?_, mem_inversions.2 ⟨hτ ha, hτ hb, key hab hne, hf⟩⟩
-    simp only [Prod.mk.injEq, τ, Equiv.swap_apply_eq_iff, Equiv.swap_apply_left,
-      Equiv.swap_apply_right] at he
-    exact (he.1 ▸ he.2 ▸ hab).not_gt hij.lt
-  · obtain ⟨hne, hp⟩ := mem_erase.1 hp
-    obtain ⟨ha, hb, hab, hf⟩ := mem_inversions.1 hp
-    exact mem_inversions.2 ⟨hτ ha, hτ hb, key hab hne, by simpa [τ] using hf⟩
+  have hset := inversions_comp_swap (f := f ∘ Equiv.swap i j) hij hi hj (by simpa using h)
+  simp only [comp_def, Equiv.swap_apply_self] at hset
+  rw [hset, card_insert_of_notMem (mk_notMem_map_inversions_swap hij.lt), card_map]
+  rfl
 
 /-- Swapping adjacent indices in a sum over ordered pairs replaces only their mutual term. -/
 theorem sum_lt_comp_swap [Fintype α] {M : Type*} [AddCommGroup M]
@@ -402,14 +440,38 @@ theorem neg_one_pow_card_univ_inversions_comp_succAbove {R : Type*} [Monoid R] [
     #(univ.inversions b) + #{i | i < k ∧ b i = b k} + 2 * #{i | i < k ∧ b i < b k} by omega,
     pow_add _ _ (2 * _), pow_mul, neg_one_sq, one_pow, mul_one]
 
+/-- Every increasing pair of positions is an inversion of the reversal of `Fin n`. -/
+theorem inversions_univ_rev (n : ℕ) :
+    univ.inversions (Fin.rev : Fin n → Fin n) = univ.filter fun p ↦ p.1 < p.2 := by
+  rw [inversions_univ]
+  exact filter_congr fun p _ ↦ by simp
+
 /-- Every pair of positions is an inversion of the reversal of `Fin n`, so it has
 `n.choose 2` inversions. -/
 theorem card_univ_inversions_rev (n : ℕ) : #(univ.inversions (Fin.rev : Fin n → Fin n)) =
     n.choose 2 := by
-  have h : univ.filter (fun p : Fin n × Fin n ↦ p.1 < p.2 ∧ p.2.rev < p.1.rev) =
-      univ.filter fun p : Fin n × Fin n ↦ p.1 < p.2 :=
-    filter_congr fun p _ ↦ by simp
-  rw [inversions_univ, h, Fintype.card_product_filter_lt, Fintype.card_fin]
+  rw [inversions_univ_rev, Fintype.card_product_filter_lt, Fintype.card_fin]
+
+/-- **The inversions of an indicator.** For `c > 0`, the inversions of `Pi.single l c` are the
+pairs `(l, b)` with `l < b`, so there are `n - 1 - l` of them. -/
+theorem card_univ_inversions_single {M : Type*} [Zero M] [LinearOrder M] {c : M} (hc : 0 < c)
+    (l : Fin n) : #(univ.inversions (Pi.single l c : Fin n → M)) = n - 1 - l := by
+  rw [inversions_univ, ← Fin.card_Ioi]
+  -- A pair `a < b` counts exactly when `a = l`, and it is then determined by `b ∈ (l, n)`.
+  have hcount (p : Fin n × Fin n) :
+      (p.1 < p.2 ∧ (Pi.single l c : Fin n → M) p.2 < (Pi.single l c : Fin n → M) p.1) ↔
+        p.1 = l ∧ l < p.2 := by
+    by_cases h₁ : p.1 = l
+    · subst h₁
+      by_cases h₂ : p.2 = p.1 <;> simp [h₂, hc, lt_iff_le_and_ne]
+    · by_cases h₂ : p.2 = l <;> simp [h₁, h₂, hc.not_gt]
+  rw [filter_congr fun p _ ↦ hcount p]
+  refine card_bij (fun p _ ↦ p.2) (fun p hp ↦ ?_) (fun p hp q hq hpq ↦ ?_) fun b hb ↦ ?_
+  · rw [mem_filter] at hp
+    exact mem_Ioi.mpr hp.2.2
+  · rw [mem_filter] at hp hq
+    exact Prod.ext (hp.2.1.trans hq.2.1.symm) hpq
+  · exact ⟨(l, b), by simpa using mem_Ioi.mp hb, rfl⟩
 
 /-- **Reversing a tuple multiplies its inversion sign by the sign of the reversal.** For an
 injective tuple `k` of length `n`, the inversion sign of `k ∘ Fin.rev` is that of `k` times

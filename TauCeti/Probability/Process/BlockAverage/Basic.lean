@@ -6,28 +6,29 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Filter.AtTopBot.Basic
-public import Mathlib.Basic.Real.Basic
-public import Mathlib.Algebra.Order.BigOperators.Expect
-public import Mathlib.Dynamics.BirkhoffSum.Average
-import Mathlib.Algebra.BigOperators.Fin
+public import TauCeti.Algebra.BigOperators.Expect
+public import TauCeti.Algebra.Order.BigOperators.Expect
+import Mathlib.Algebra.Module.Basic
 
 /-!
-# Block averages of a real-valued process
+# Block averages of a process
 
 The empirical mean of a process over a finite selection of coordinates, with its elementary
-algebra. Nothing here involves a measure: `blockAverage X k` is a function of `ω`, and the three
-lemmas below are the pointwise formula, the scaled-sum normal form, and the value on a constant
-block. The general squared-deviation identity `TauCeti.average_sub_sq_eq_sum_sum` lives in
-`TauCeti.Algebra.BigOperators.Finset.Average`.
-`birkhoffAverage_eq_prefixAverage` identifies a Birkhoff average of an arbitrary self-map with a
-prefix average of the iterated observable, which is how Mathlib's mean-ergodic theory reaches this
-API; it is stated for an arbitrary self-map because no dynamical content enters — both sides are
-the same normalised sum.
+algebra and preorder bounds. Nothing here involves a measure, the real numbers, or dynamics:
+`blockAverage X k` is defined for any process `X : ι → Ω → E` valued in an additive commutative
+monoid with a `ℚ≥0`-module structure. Its canonical pointwise `@[simp]` form is the finite
+expectation `blockAverage_apply`, alongside `blockAverage_def`, the module-valued scaled-sum
+forms `blockAverage_eq_smul_sum` and `blockAverage_apply_eq_smul_sum`, the constant-block identity
+`blockAverage_apply_of_forall_eq`, and the function-level product expansion
+`prod_blockAverage_eq_smul_sum`. The general finite-expectation lemmas live in
+`TauCeti.Algebra.BigOperators.Expect` and `TauCeti.Algebra.Order.BigOperators.Expect`.
 
-It also carries the standard selections, all measure-free. `prefixAverage X n` averages the first
-`n` coordinates and `followingAverage X n` the `n` after them, with their pointwise formulas.
+For `ℕ`-indexed processes, `prefixAverage X n` averages the first `n` coordinates and
+`followingAverage X n` the `n` after them, with their defining and pointwise-expectation formulas.
+The identification with Mathlib's Birkhoff averages lives in
+`TauCeti.Probability.Process.BlockAverage.Birkhoff`.
 
-`fixedStart r` is the same fixed-start window in *moving-selection* form — a family
+`fixedStart r` is the fixed-start window in *moving-selection* form — a family
 `∀ n, Fin (n + 1) → ℕ` rather than a single block — which is the shape the `L²` convergence
 theorems quantify over. It belongs here because it is a generic block selection with no disjointness
 content; the disjoint windows those theorems also accept are `disjointWindow` in
@@ -39,8 +40,8 @@ and measurability with respect to future σ-algebras in `Process/BlockAverage/Ta
 Integrability and conditional expectations live in
 `TauCeti.Probability.Process.BlockAverage.Measure`. Variance and covariance identities under
 contractability live in `Exchangeability/L2/BlockAverages.lean` and
-`Exchangeability/L2/LongTailAverages.lean`. Keeping the algebra separate lets averaging and
-dynamical arguments use it without importing measure theory.
+`Exchangeability/L2/LongTailAverages.lean`. Keeping the algebra separate lets averaging arguments
+use it without importing measure theory or dynamics.
 -/
 
 public section
@@ -54,82 +55,104 @@ namespace TauCeti
 
 namespace Probability
 
-variable {Ω : Type*} {X : ℕ → Ω → ℝ}
+section BlockAverage
 
-/-- The **block average** of a real-valued process `X` over a finite selection `k : Fin n → ℕ`:
-the empirical mean `n⁻¹ • ∑ i, X (k i)` of the block `(X (k i))ᵢ`. -/
-def blockAverage (X : ℕ → Ω → ℝ) {n : ℕ} (k : Fin n → ℕ) : Ω → ℝ :=
+variable {ι Ω E : Type*} [AddCommMonoid E] [Module ℚ≥0 E] {X : ι → Ω → E}
+
+/-- The **block average** of a process `X` over a finite selection `k : Fin n → ι`:
+the empirical mean `𝔼 i, X (k i)` of the block `(X (k i))ᵢ`. -/
+def blockAverage (X : ι → Ω → E) {n : ℕ} (k : Fin n → ι) : Ω → E :=
   𝔼 i, X (k i)
 
-/-- **The pointwise formula for a block average**: at each `ω` it is the normalised finite sum
-`n⁻¹ * ∑ i, X (k i) ω`. -/
-@[simp]
-theorem blockAverage_apply {n : ℕ} (k : Fin n → ℕ) (ω : Ω) :
-    blockAverage X k ω = (n : ℝ)⁻¹ * ∑ i, X (k i) ω := by
-  rw [blockAverage, Finset.expect_apply, Fintype.expect_eq_sum_div_card]
-  simp [div_eq_inv_mul]
+/-- A block average is the finite expectation of the selected coordinates. -/
+theorem blockAverage_def (X : ι → Ω → E) {n : ℕ} (k : Fin n → ι) :
+    blockAverage X k = 𝔼 i, X (k i) := (rfl)
 
-/-- A block average as a real-scaled finite sum. -/
-theorem blockAverage_eq_sum {n : ℕ} (k : Fin n → ℕ) :
-    blockAverage X k = (n : ℝ)⁻¹ • ∑ i, X (k i) := by
-  ext ω
-  simp
+/-- **The pointwise formula for a block average**: at each `ω` it is the finite expectation
+`𝔼 i, X (k i) ω`. -/
+@[simp]
+theorem blockAverage_apply {n : ℕ} (k : Fin n → ι) (ω : Ω) :
+    blockAverage X k ω = 𝔼 i, X (k i) ω := by
+  rw [blockAverage_def, TauCeti.expect_apply]
+
+/-- A block average as a scaled finite sum over any division semiring acting on the codomain. -/
+theorem blockAverage_eq_smul_sum (R : Type*) [DivisionSemiring R] [Module R E]
+    {n : ℕ} (k : Fin n → ι) :
+    blockAverage X k = (n : R)⁻¹ • ∑ i, X (k i) := by
+  rw [blockAverage, Finset.expect, Finset.card_univ, Fintype.card_fin]
+  exact inv_natCast_smul_eq ℚ≥0 R n _
+
+/-- Pointwise evaluation of a block average as a scaled finite sum over any division semiring
+acting on the codomain. -/
+theorem blockAverage_apply_eq_smul_sum (R : Type*) [DivisionSemiring R] [Module R E]
+    {n : ℕ} (k : Fin n → ι) (ω : Ω) :
+    blockAverage X k ω = (n : R)⁻¹ • ∑ i, X (k i) ω := by
+  rw [blockAverage_eq_smul_sum R, Pi.smul_apply, Finset.sum_apply]
 
 /-- **A block average of a constant block.** If every coordinate of a nonempty block takes the
 value `c` at `ω`, then so does the block average: the normalisation `n⁻¹` cancels the `n` terms. -/
-theorem blockAverage_apply_of_forall_eq {n : ℕ} (hn : 0 < n) {k : Fin n → ℕ} {ω : Ω} {c : ℝ}
+theorem blockAverage_apply_of_forall_eq {n : ℕ} (hn : 0 < n) {k : Fin n → ι} {ω : Ω} {c : E}
     (h : ∀ i, X (k i) ω = c) : blockAverage X k ω = c := by
   have : Nonempty (Fin n) := Fin.pos_iff_nonempty.mp hn
-  rw [blockAverage, Finset.expect_apply, Finset.expect_congr rfl fun i _ => h i,
-    Fintype.expect_const]
+  rw [blockAverage_apply, Finset.expect_congr rfl fun i _ => h i, Fintype.expect_const]
 
-/-- The average of the first `n` coordinates of a real-valued process. -/
-def prefixAverage (X : ℕ → Ω → ℝ) (n : ℕ) : Ω → ℝ :=
+end BlockAverage
+
+/-- **A product of block averages as a scaled sum of products.** The pointwise product
+`ω ↦ ∏ i, blockAverage (Y i) (k i) ω` equals `(card (∀ i, Fin (n i)) : R)⁻¹` times the sum of
+`ω ↦ ∏ i, Y i (k i (js i)) ω` over all choices `js : ∀ i, Fin (n i)` selecting one position from
+each block; each factor may have its own block length, with no disjointness requirement. -/
+theorem prod_blockAverage_eq_smul_sum (R : Type*) {α ι Ω E : Type*} [Fintype α] [DecidableEq α]
+    [DivisionSemiring R] [CommSemiring E] [Module R E] [Module ℚ≥0 E] {n : α → ℕ}
+    (Y : α → ι → Ω → E) (k : ∀ i, Fin (n i) → ι) :
+    (fun ω => ∏ i, blockAverage (Y i) (k i) ω) =
+      (Fintype.card (∀ i, Fin (n i)) : R)⁻¹ •
+        ∑ js : ∀ i, Fin (n i), fun ω => ∏ i, Y i (k i (js i)) ω := by
+  funext ω
+  simp_rw [blockAverage_apply, TauCeti.prod_expect, Finset.expect, Finset.card_univ,
+    Pi.smul_apply, Finset.sum_apply]
+  exact inv_natCast_smul_eq ℚ≥0 R _ _
+
+/-! ### Prefix, following, and fixed-start selections -/
+
+section Selections
+
+variable {Ω E : Type*} [AddCommMonoid E] [Module ℚ≥0 E] {X : ℕ → Ω → E}
+
+/-- The average of the first `n` coordinates of a `ℕ`-indexed process. -/
+def prefixAverage (X : ℕ → Ω → E) (n : ℕ) : Ω → E :=
   blockAverage X fun i : Fin n => i
 
 /-- The average of the `n` coordinates immediately following the first `n` coordinates. -/
-def followingAverage (X : ℕ → Ω → ℝ) (n : ℕ) : Ω → ℝ :=
+def followingAverage (X : ℕ → Ω → E) (n : ℕ) : Ω → E :=
   blockAverage X fun i : Fin n => n + i
 
 /-- A prefix average is the block average over the selection `i ↦ i`. -/
-theorem prefixAverage_def (X : ℕ → Ω → ℝ) (n : ℕ) :
+theorem prefixAverage_def (X : ℕ → Ω → E) (n : ℕ) :
     prefixAverage X n = blockAverage X fun i : Fin n => (i : ℕ) := (rfl)
 
 /-- A following-block average is the block average over the selection `i ↦ n + i`. -/
-theorem followingAverage_def (X : ℕ → Ω → ℝ) (n : ℕ) :
+theorem followingAverage_def (X : ℕ → Ω → E) (n : ℕ) :
     followingAverage X n = blockAverage X fun i : Fin n => n + (i : ℕ) := (rfl)
 
-/-- **The pointwise formula for a prefix average.** -/
+/-- **The pointwise formula for a prefix average** as a finite expectation. -/
 @[simp]
 theorem prefixAverage_apply (n : ℕ) (ω : Ω) :
-    prefixAverage X n ω = (n : ℝ)⁻¹ * ∑ i : Fin n, X i ω := by
-  simp [prefixAverage, blockAverage_apply]
+    prefixAverage X n ω = 𝔼 i : Fin n, X i ω := by
+  simp [prefixAverage_def]
 
-/-- **The pointwise formula for a following-block average.** -/
+/-- **The pointwise formula for a following-block average** as a finite expectation. -/
 @[simp]
 theorem followingAverage_apply (n : ℕ) (ω : Ω) :
-    followingAverage X n ω = (n : ℝ)⁻¹ * ∑ i : Fin n, X (n + i) ω := by
-  simp [followingAverage, blockAverage_apply]
+    followingAverage X n ω = 𝔼 i : Fin n, X (n + i) ω := by
+  simp [followingAverage_def]
 
-/-- **A product of block averages is an average of products.** Purely algebraic: the product of
-sums distributes by `Fintype.prod_sum`, and the normalisations multiply. Disjointness of the
-selections plays no role here — it matters only for what the individual terms mean. -/
-theorem prod_blockAverage_eq_expect {m N : ℕ} (Y : Fin m → ℕ → Ω → ℝ) (k : Fin m → Fin N → ℕ)
-    (ω : Ω) :
-    (∏ i : Fin m, blockAverage (Y i) (k i) ω)
-      = 𝔼 js : Fin m → Fin N, ∏ i : Fin m, Y i (k i (js i)) ω := by
-  classical
-  have hL : (∏ i : Fin m, blockAverage (Y i) (k i) ω)
-      = ((N : ℝ)⁻¹) ^ m * ∏ i : Fin m, ∑ j : Fin N, Y i (k i j) ω := by
-    simp [blockAverage_apply, Finset.prod_mul_distrib]
-  rw [hL, Fintype.prod_sum fun i (j : Fin N) => Y i (k i j) ω, Fintype.expect_eq_sum_div_card]
-  simp only [Fintype.card_pi, Fintype.card_fin, Finset.prod_const, card_univ, div_eq_inv_mul]
-  push_cast
-  simp [inv_pow]
+end Selections
 
 /-- The **fixed-start selection**: the window of length `n + 1` beginning at `r`. -/
 def fixedStart (r : ℕ) : ∀ n : ℕ, Fin (n + 1) → ℕ := fun _ j => r + (j : ℕ)
 
+/-- Pointwise evaluation of the fixed-start selection. -/
 @[simp]
 theorem fixedStart_apply (r n : ℕ) (j : Fin (n + 1)) : fixedStart r n j = r + (j : ℕ) := (rfl)
 
@@ -142,40 +165,44 @@ theorem fixedStart_eventually_injective (r : ℕ) :
     ∀ᶠ n in atTop, Function.Injective (fixedStart r n) :=
   Eventually.of_forall (fixedStart_injective r)
 
-/-- **A Birkhoff average is a prefix average of the iterated observable.** For any self-map `T` and
-any real observable `F`, `birkhoffAverage ℝ T F n` is the prefix average of `i ↦ F ∘ T^[i]`.
+/-! ### Order bounds
 
-Nothing about any particular dynamical system enters: both sides are the same normalised sum. This
-is the bridge from Mathlib's mean-ergodic theory, which speaks of Birkhoff averages, to the
-block-average API, which speaks of averages of a process over a selection of coordinates. -/
-theorem birkhoffAverage_eq_prefixAverage {β : Type*} (T : β → β) (F : β → ℝ) (n : ℕ) :
-    birkhoffAverage ℝ T F n = prefixAverage (fun i (x : β) => F (T^[i] x)) n := by
-  funext x
-  rw [birkhoffAverage, birkhoffSum, prefixAverage_apply, smul_eq_mul]
-  congr 1
-  exact Finset.sum_range fun i => F (T^[i] x)
+In any preordered `ℚ≥0`-module whose addition and nonnegative rational scalar multiplication are
+monotone (`IsOrderedAddMonoid E` and `PosSMulMono ℚ≥0 E`), pointwise coordinate bounds pass to the
+block average for nonempty blocks. For an empty block the average is `0`, so nonnegativity holds
+unconditionally while an upper bound requires `0 ≤ c` to cover the empty case. This is pure order
+algebra — no measure and no norm is involved, so `‖·‖ ≤ C` forms are left to consumers with a
+normed structure in scope. -/
 
-/-! ### The unit interval
+section Order
 
-A block average of `[0,1]`-valued coordinates stays in `[0,1]`. This is the bound the product
-convergence lemmas need, and it is pure order algebra — no measure and no norm is involved, so the
-`‖·‖ ≤ 1` form is left to the consumer that has a normed structure in scope. -/
+variable {ι Ω E : Type*} [AddCommMonoid E] [Preorder E] [IsOrderedAddMonoid E]
+  [Module ℚ≥0 E] [PosSMulMono ℚ≥0 E] {X : ι → Ω → E}
 
-/-- A block average of nonnegative coordinates is nonnegative. Only the sampled coordinates at the
-one point `ω` are constrained. -/
-theorem blockAverage_nonneg {Y : ℕ → Ω → ℝ} {n : ℕ} {k : Fin n → ℕ} {ω : Ω}
-    (hY : ∀ i, 0 ≤ Y (k i) ω) : 0 ≤ blockAverage Y k ω := by
-  rw [blockAverage, Finset.expect_apply]
-  exact Finset.expect_nonneg fun i _ => hY i
+/-- A block average of nonnegative coordinates is nonnegative, including for the empty block.
+Only the sampled coordinates at the one point `ω` are constrained. -/
+theorem blockAverage_nonneg {n : ℕ} {k : Fin n → ι} {ω : Ω}
+    (hX : ∀ i, 0 ≤ X (k i) ω) : 0 ≤ blockAverage X k ω := by
+  rw [blockAverage_apply]
+  exact TauCeti.expect_nonneg fun i _ => hX i
 
-/-- A block average of coordinates bounded by `1` is bounded by `1`. Only the sampled coordinates
-at the one point `ω` are constrained. -/
-theorem blockAverage_le_one {Y : ℕ → Ω → ℝ} {n : ℕ} {k : Fin n → ℕ} {ω : Ω}
-    (hY : ∀ i, Y (k i) ω ≤ 1) : blockAverage Y k ω ≤ 1 := by
-  rw [blockAverage, Finset.expect_apply]
-  rcases Finset.univ.eq_empty_or_nonempty (α := Fin n) with h | h
-  · simp [h]
-  · exact Finset.expect_le h fun i _ => hY i
+/-- A nonempty block average of coordinates bounded above by `c` is at most `c`. Only the sampled
+coordinates at the one point `ω` are constrained. -/
+theorem blockAverage_le {n : ℕ} (hn : 0 < n) {k : Fin n → ι} {ω : Ω} {c : E}
+    (hX : ∀ i, X (k i) ω ≤ c) : blockAverage X k ω ≤ c := by
+  have : Nonempty (Fin n) := Fin.pos_iff_nonempty.mp hn
+  rw [blockAverage_apply]
+  exact TauCeti.expect_le Finset.univ_nonempty fun i _ => hX i
+
+/-- A block average of coordinates bounded above by a nonnegative bound `c` is at most `c`,
+including for the empty block (where the average is `0`). Only the sampled coordinates at the one
+point `ω` are constrained. -/
+theorem blockAverage_le_of_nonneg {n : ℕ} {k : Fin n → ι} {ω : Ω} {c : E}
+    (hc : 0 ≤ c) (hX : ∀ i, X (k i) ω ≤ c) : blockAverage X k ω ≤ c := by
+  rw [blockAverage_apply]
+  exact TauCeti.expect_le_of_nonneg hc fun i _ => hX i
+
+end Order
 
 end Probability
 

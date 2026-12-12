@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Complex.AppellHumbert.Proportional
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.Basic
 import TauCeti.Analysis.Analytic.Order
+import TauCeti.Analysis.Complex.AppellHumbert.Frobenius
+import TauCeti.Analysis.Complex.AppellHumbert.LatticeSigma
 
 /-!
 # Dividing theta sections along zeros of translated theta functions
@@ -33,6 +35,9 @@ Appell–Humbert data whose theta space contains `L.translatedTheta t`
   `z ↦ (T_u (L.translatedTheta t)) (a * z)` is simple.
 * `PeriodPair.exists_mul_translatedTheta_eq_of_mem_thetaSpace`: any section `f ∈ D'.thetaSpace`
   vanishing at `-t` factors as `c * L.translatedTheta t` with `c ∈ (D' - D_θ).thetaSpace`.
+* `PeriodPair.thetaSpace_eq_span_translatedTheta`: for `t ∉ L.lattice`, `D_θ.thetaSpace` is the
+  line spanned by `L.translatedTheta t`, as twisting does not change the dimension of the theta
+  space of `ZLattice.sigmaSignData L.lattice`, which is `1`.
 
 ## Provenance
 
@@ -95,5 +100,20 @@ theorem exists_mul_translatedTheta_eq_of_mem_thetaSpace (L : PeriodPair) {t : �
     (L.translatedTheta_mem_thetaSpace t)
     (fun z hz ↦ L.deriv_translatedTheta_ne_zero ht ((L.translatedTheta_eq_zero_iff ht).mp hz))
     h_zero
+
+/-- For `t ∉ Λ`, the theta space of degree one of `θ = L.translatedTheta t` is the line `ℂ θ`. -/
+theorem thetaSpace_eq_span_translatedTheta (L : PeriodPair) {t : ℂ} (ht : t ∉ L.lattice) :
+    (ZLattice.sigmaSignData L.lattice + AppellHumbertData.ofAddChar
+      ((ZLattice.sigmaSignData L.lattice).riemannChar t)).thetaSpace = ℂ ∙ L.translatedTheta t := by
+  have hD : (ZLattice.sigmaSignData L.lattice).IsPositive := by
+    rw [ZLattice.sigmaSignData_def]
+    exact ZLattice.isPositive_appellHumbertData _
+  refine eq_span_singleton_of_mem_of_finrank_eq_one
+    ((hD.finrank_thetaSpace_add_ofAddChar _).trans
+      (ZLattice.finrank_thetaSpace_sigmaSignData L.lattice))
+    (L.translatedTheta_mem_thetaSpace t) fun hθ ↦ ?_
+  -- `θ (0) = 1`, while `θ = 0` would force `0 + t ∈ Λ`
+  have h0 : L.translatedTheta t 0 = 0 := by rw [hθ, Pi.zero_apply]
+  exact ht (by simpa using (L.translatedTheta_eq_zero_iff ht).mp h0)
 
 end PeriodPair

@@ -27,6 +27,8 @@ are genuine full `ℤ`-lattices in their displayed rational ambient spaces.
 * `TauCeti.IntegralLattice.negativeA1Basis`: its integral basis vector `1`, of norm `-2`.
 * `TauCeti.IntegralLattice.hyperbolicPlane`: the hyperbolic plane with Gram matrix
   `!![0, 1; 1, 0]`.
+* `TauCeti.IntegralLattice.instIsNondegenerateHyperbolicPlane`: the hyperbolic plane is
+  nondegenerate.
 * `TauCeti.IntegralLattice.integralForm_hyperbolicPlaneBasis`: the form of the hyperbolic plane in
   its isotropic basis, `B(α e + β f, a e + b f) = α b + β a`.
 * `TauCeti.IntegralLattice.infinite_vectorsOfNorm_zero_hyperbolicPlane`: the hyperbolic plane
@@ -235,6 +237,10 @@ theorem isEven_hyperbolicPlane : hyperbolicPlane.IsEven := by
 theorem hyperbolicPlane_determinant : hyperbolicPlane.determinant = -1 := by
   rw [hyperbolicPlane, determinant_ofGramMatrix]
   simp [Matrix.det_fin_two, hyperbolicPlaneMatrix]
+
+/-- The hyperbolic plane is nondegenerate. -/
+instance instIsNondegenerateHyperbolicPlane : hyperbolicPlane.IsNondegenerate :=
+  ⟨hyperbolicPlane.determinant_ne_zero_iff.mp (by simp)⟩
 
 /-- The hyperbolic plane has discriminant one, the determinant form of unimodularity. -/
 @[simp]

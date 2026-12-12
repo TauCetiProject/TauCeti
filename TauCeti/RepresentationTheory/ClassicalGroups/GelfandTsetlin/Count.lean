@@ -59,6 +59,9 @@ its determinant twist `(1, 0, -1)` both carry exactly `8` patterns.
 * `TauCeti.GTPattern.card_topRow_three`: the `GL 3` count as a double sum, and
   `TauCeti.GTPattern.card_topRow_three_two_one_zero`,
   `TauCeti.GTPattern.card_topRow_three_one_zero_neg_one`: two worked `GL 3` examples.
+* `TauCeti.mem_interlacingWeights_of_rowLen_split`: splitting the columns of a Young diagram `μ`
+  into `γ` (losing a box) and `κ'` (keeping a box) produces an interlacing shifted highest weight
+  in `interlacingWeights`.
 
 ## References
 
@@ -132,6 +135,31 @@ noncomputable def interlacingWeights (l : DominantWeight (n + 1)) : Finset (Domi
 theorem mem_interlacingWeights {l : DominantWeight (n + 1)} {m : DominantWeight n} :
     m ∈ interlacingWeights l ↔ Interlaces m.val l.val := by
   rw [interlacingWeights, Finset.mem_preimage, mem_interlacingFinset]
+
+/-- **Interlacing from column splitting.** If `μ` has row lengths `γ.rowLen i + κ'.rowLen i` for
+`i < n + 1` and `μ₀` satisfies `μ₀.rowLen i + d = γ.rowLen (i + 1) + κ'.rowLen i` for `i < n`,
+then the shifted dominant weight `(weightOfShape n μ₀).shift (e + d)` interlaces
+`(weightOfShape (n + 1) μ).shift e`. -/
+theorem mem_interlacingWeights_of_rowLen_split {μ μ₀ γ κ' : YoungDiagram} {e : ℤ} {d : ℕ}
+    (hμ : ∀ i : Fin (n + 1), μ.rowLen i = γ.rowLen i + κ'.rowLen i)
+    (hμ₀ : ∀ i : Fin n, μ₀.rowLen i + d = γ.rowLen (i + 1) + κ'.rowLen i) :
+    (weightOfShape n μ₀).shift (e + d) ∈
+      interlacingWeights ((weightOfShape (n + 1) μ).shift e) := by
+  rw [mem_interlacingWeights, interlaces_iff]
+  refine ⟨Nat.le_succ n, fun i j hij ↦ ?_, fun i j hij ↦ ?_⟩
+  · have h1 := hμ j
+    have h0 := hμ₀ i
+    have hγ : γ.rowLen (i + 1) ≤ γ.rowLen i := γ.rowLen_anti i (i + 1) (Nat.le_succ i)
+    rw [hij] at h1
+    simp only [DominantWeight.shift_apply, weightOfShape_apply, hij]
+    omega
+  · have h2 := hμ j
+    have h0 := hμ₀ i
+    have hj : (j : ℕ) = i + 1 := by omega
+    have hκ' : κ'.rowLen (i + 1) ≤ κ'.rowLen i := κ'.rowLen_anti i (i + 1) (Nat.le_succ i)
+    rw [hj] at h2
+    simp only [DominantWeight.shift_apply, weightOfShape_apply, hj]
+    omega
 
 namespace GTPattern
 

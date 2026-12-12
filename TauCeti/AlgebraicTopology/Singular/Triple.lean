@@ -100,7 +100,7 @@ noncomputable abbrev singularChainComplexShortComplex : ShortComplex (ChainCompl
 /-- The morphism from the relative singular chain sequence of the pair `(X, A)` to that of the
 triple `(X, A, B)` given by the quotient maps modulo the chains of `B`. -/
 @[simps]
-private noncomputable def outerPairToShortComplexMap :
+noncomputable def outerPairToShortComplexMap :
     (outerPair.obj T).singularChainComplexShortComplex R ⟶
       T.singularChainComplexShortComplex R where
   τ₁ := (innerPair.obj T).singularChainComplexπ R

@@ -171,17 +171,6 @@ private theorem linearEquivOfCoboundary_mul (a a' : CrossedProduct w) :
     rw [hw, map_mul]
     linear_combination (x * σ y * σ (b τ : L) * b σ * z.toFun σ τ) * Units.inv_mul (b (σ * τ))
 
-include h in
-/-- The unit identity behind `CrossedProduct.algEquivOfCoboundary`: at `σ = τ = 1` the
-coboundary condition reads `b(1) = w(1, 1) / z(1, 1)`. -/
-private theorem linearEquivOfCoboundary_one :
-    linearEquivOfCoboundary z w b (1 : CrossedProduct w) = 1 := by
-  have h1 : (w.toFun 1 1)⁻¹ * b 1 = (z.toFun 1 1)⁻¹ := by
-    have := h 1 1
-    rw [one_smul, mul_one, div_self', one_mul] at this
-    rw [this, div_eq_mul_inv, ← mul_assoc, inv_mul_cancel, one_mul]
-  rw [one_def, one_def, linearEquivOfCoboundary_smul_basis, ← Units.val_mul, h1]
-
 /-- **Cohomologous cocycles have isomorphic crossed products.** If `w / z` is the coboundary of
 `b : Aut_K(L) → Lˣ`, that is `w(σ, τ) = z(σ, τ) · σ(b(τ)) · b(στ)⁻¹ · b(σ)`, then
 `x · u'_σ ↦ (x · b(σ)) · u_σ` is an isomorphism of `K`-algebras from the crossed product of `w` to

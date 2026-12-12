@@ -11,7 +11,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.Subtype.Cutoff
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.Instances.AddCircle.Angle
 import TauCeti.Geometry.Symplectic.Manifold.LiouvilleMeasure
-import TauCeti.Geometry.Symplectic.Manifold.Moser
+import TauCeti.Geometry.Symplectic.Manifold.Moser.Isotopy
 import TauCeti.Topology.Circle.AddCircle
 
 /-!

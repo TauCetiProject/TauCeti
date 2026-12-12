@@ -42,8 +42,12 @@ the circle (`TauCeti.SeamedPath.sectionHomeomorph`, in `TauCeti.Topology.Mapping
 
 * `TauCeti.SeamedPath.fixedPointsHomeomorph`: the constant `φ`-seamed paths are the fixed points
   of `φ`.
+* `TauCeti.SeamedPath.isEmpty_constant_iff_fixedPoints_eq_empty`: there are no constant
+  `φ`-seamed paths exactly when `φ` has no fixed points.
 * `TauCeti.SeamedPath.idHomeomorph`: the `id`-seamed paths are the closed paths, that is, the free
   loops.
+* `TauCeti.SeamedPath.reflFreeLoopHomeomorph`: the seamed paths of the identity homeomorphism
+  are the free loops, through `t ↦ exp (2πit)`.
 * `TauCeti.SeamedPath.symmHomeomorph`: reversing paths identifies the `φ`-seamed paths with the
   `φ⁻¹`-seamed paths, for a homeomorphism `φ`.
 * `TauCeti.SeamedPath.homotopic_of_continuous_square`: a jointly continuous square of seamed paths
@@ -184,6 +188,12 @@ theorem fixedPointsHomeomorph_symm_apply (γ : {γ : SeamedPath φ // ∀ t, γ.
     ((fixedPointsHomeomorph φ).symm γ).val = γ.val.val 0 :=
   (rfl)
 
+/-- **No constant seamed paths.** There are no constant `φ`-seamed paths exactly when `φ` has no
+fixed points. -/
+theorem isEmpty_constant_iff_fixedPoints_eq_empty :
+    IsEmpty {γ : SeamedPath φ // ∀ t, γ.val t = γ.val 0} ↔ fixedPoints φ = ∅ := by
+  rw [← (fixedPointsHomeomorph φ).toEquiv.isEmpty_congr, Set.isEmpty_coe_sort]
+
 /-! ### The identity seam: free loops -/
 
 variable (X) in
@@ -205,6 +215,36 @@ theorem coe_idHomeomorph (γ : SeamedPath (id : X → X)) : (idHomeomorph X γ).
 @[simp]
 theorem coe_idHomeomorph_symm (γ : ClosedUnitPath X) : ((idHomeomorph X).symm γ).val = γ.val :=
   (rfl)
+
+variable (X) in
+/-- **The seamed paths of the identity are the free loops**: a seamed path `γ` of the identity of
+`X`, a path with `γ 1 = γ 0`, is the circle map `exp (2πit) ↦ γ t`. -/
+noncomputable def reflFreeLoopHomeomorph : SeamedPath ⇑(Homeomorph.refl X) ≃ₜ C(Circle, X) :=
+  Homeomorph.trans (X := SeamedPath ⇑(Homeomorph.refl X)) (idHomeomorph X)
+    circleMapHomeomorphClosedUnitPath.symm
+
+/-- The free loop of a seamed path `γ` of the identity passes through `γ t` at `exp (2πit)`. -/
+@[simp]
+theorem reflFreeLoopHomeomorph_unitToCircle (γ : SeamedPath ⇑(Homeomorph.refl X)) (t : I) :
+    reflFreeLoopHomeomorph X γ (unitToCircle t) = γ.val t := by
+  have h := circleMapHomeomorphClosedUnitPath_symm_unitToCircle (idHomeomorph X γ) t
+  exact h.trans (congrArg (fun p : C(I, X) ↦ p t) (coe_idHomeomorph γ))
+
+/-- The seamed path of a free loop `δ` of `X` passes through `δ (exp (2πit))` at `t`. -/
+@[simp]
+theorem coe_reflFreeLoopHomeomorph_symm_apply (δ : C(Circle, X)) (t : I) :
+    ((reflFreeLoopHomeomorph X).symm δ).val t = δ (unitToCircle t) := by
+  rw [← reflFreeLoopHomeomorph_unitToCircle, Homeomorph.apply_symm_apply]
+
+/-- The free loop of the constant path at `x` is the constant loop at `x`. -/
+@[simp]
+theorem reflFreeLoopHomeomorph_const (x : X) :
+    reflFreeLoopHomeomorph X (const (φ := ⇑(Homeomorph.refl X)) x rfl) =
+      ContinuousMap.const Circle x := by
+  ext z
+  obtain ⟨t, rfl⟩ := unitToCircle_surjective z
+  exact (reflFreeLoopHomeomorph_unitToCircle _ t).trans
+    (const_apply (φ := ⇑(Homeomorph.refl X)) x rfl t)
 
 /-! ### Continuous families -/
 

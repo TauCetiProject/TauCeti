@@ -381,6 +381,35 @@ theorem coordCartanForm_mvfderiv_extChartAt
     ← hκ.mvfderiv_snd_apply, ← hκ'.mvfderiv_fst_apply]
   simp only [extChartAt_totalSpace_apply]
 
+/-- **The Cartan form on vertical chart vectors.** Let `j` be a first jet over a point of the
+first-jet chart domain at `j₀`. The tangent vector at `j` with coordinates `(0, y, 0)` in the chart
+at `j₀`, a vertical vector, has Cartan form `y`, read in `V` through the trivialization at the base
+point of `j₀`. -/
+theorem continuousLinearMapAt_cartanForm_symmL
+    [IsManifold (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) 1
+      (TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V))]
+    {j₀ j : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V)}
+    (hj : j.proj ∈ baseSet (H := H) F V j₀.proj) (y : F) :
+    (trivializationAt F V j₀.proj).continuousLinearMapAt 𝕜 j.proj
+      (cartanForm I F V j
+        ((trivializationAt (E × (F × (E →L[𝕜] F))) (TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))))
+          j₀).symmL 𝕜 j (0, y, 0))) = y := by
+  have hs : j ∈ (chartAt (ModelProd H (F × (E →L[𝕜] F))) j₀).source := by
+    rw [FiberBundle.chartedSpace_chartAt]
+    simp only [mfld_simps]
+    refine ⟨?_, ((mem_baseSet_iff F V).1 hj).2⟩
+    rw [Trivialization.mem_source, baseSet_trivializationAt]
+    exact hj
+  rw [← coordCartanForm_mvfderiv_extChartAt hj (mdifferentiableAt_extChartAt hs),
+    mvfderiv_apply_eq_mfderiv_apply,
+    ← TangentBundle.continuousLinearMapAt_trivializationAt hs]
+  -- `erw`: the derivative of the chart lands in the tangent space of the model space, which is the
+  -- model space itself only through the `TangentSpace` synonym.
+  erw [Trivialization.continuousLinearMapAt_symmL _
+    (by rwa [TangentBundle.trivializationAt_baseSet])]
+  rw [coordCartanForm_apply]
+  simp
+
 variable (I F V) in
 /-- The **Cartan distribution** of the first-jet bundle `J¹V`: the kernel of the Cartan form. In
 the chart at a first jet with derivative coordinate `A` it is the hyperplane field `dz = A dq`

@@ -74,11 +74,11 @@ theorem natCard_doubleCosetQuotient_eq_three (hs : Function.Injective s) :
     Nat.card (DoubleCoset.Quotient
         (((unitaryTorus (Fin 3)).weylAdjointRepresentation
           (I := Unitary.model (Matrix (Fin 3) (Fin 3) ℂ))).stabilizer
-          ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus weight⟩ :
+          (unitaryTorusLieSubalgebraPoint weight) :
           Set (unitaryTorus (Fin 3)).normalizerQuotient)
         (((unitaryTorus (Fin 3)).weylAdjointRepresentation
           (I := Unitary.model (Matrix (Fin 3) (Fin 3) ℂ))).stabilizer
-          ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus s⟩ :
+          (unitaryTorusLieSubalgebraPoint s) :
           Set (unitaryTorus (Fin 3)).normalizerQuotient)) = 3 := by
   have h := natCard_doubleCosetQuotient_unitaryTorus_mul_prod hs weight
   rw [prod_factorial_card_weight] at h
@@ -98,38 +98,32 @@ theorem eulerChar_doubleCosetQuotientEquivOrbitCriticalPoints_eq_two (hs : Funct
     (d : DoubleCoset.Quotient
       (((unitaryTorus (Fin 3)).weylAdjointRepresentation
         (I := Unitary.model (Matrix (Fin 3) (Fin 3) ℂ))).stabilizer
-        ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus weight⟩ :
+        (unitaryTorusLieSubalgebraPoint weight) :
         Set (unitaryTorus (Fin 3)).normalizerQuotient)
       (((unitaryTorus (Fin 3)).weylAdjointRepresentation
         (I := Unitary.model (Matrix (Fin 3) (Fin 3) ℂ))).stabilizer
-        ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus s⟩ :
+        (unitaryTorusLieSubalgebraPoint s) :
         Set (unitaryTorus (Fin 3)).normalizerQuotient)) :
     ∃ _ : FiniteCWType
         (Lie.doubleCosetQuotientEquivOrbitCriticalPoints B isMaximalTorus_unitaryTorus hB hsep
-          ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus s⟩
-          ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus weight⟩ d :
+          (unitaryTorusLieSubalgebraPoint s) (unitaryTorusLieSubalgebraPoint weight) d :
           Set (unitaryGroup (Fin 3) ℂ ⧸
             (Lie.coadjointRepresentation ℝ (Unitary.model (Matrix (Fin 3) (Fin 3) ℂ))
               (unitaryGroup (Fin 3) ℂ)).stabilizer
               (B (leftInvariantDerivationLieEquivGroupLieAlgebra
                 (I := Unitary.model (Matrix (Fin 3) (Fin 3) ℂ))
                 (G := unitaryGroup (Fin 3) ℂ) BoundarylessManifold.isInteriorPoint
-                ((⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus s⟩ :
-                  (Lie.lieSubalgebraOfSubgroup (I := Unitary.model (Matrix (Fin 3) (Fin 3) ℂ))
-                    (unitaryTorus (Fin 3))).toSubmodule) : LeftInvariantDerivation _ _))))),
+                (unitaryTorusLieSubalgebraPoint s : LeftInvariantDerivation _ _))))),
       eulerChar
           (Lie.doubleCosetQuotientEquivOrbitCriticalPoints B isMaximalTorus_unitaryTorus hB hsep
-            ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus s⟩
-            ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus weight⟩ d :
+            (unitaryTorusLieSubalgebraPoint s) (unitaryTorusLieSubalgebraPoint weight) d :
             Set (unitaryGroup (Fin 3) ℂ ⧸
               (Lie.coadjointRepresentation ℝ (Unitary.model (Matrix (Fin 3) (Fin 3) ℂ))
                 (unitaryGroup (Fin 3) ℂ)).stabilizer
                 (B (leftInvariantDerivationLieEquivGroupLieAlgebra
                   (I := Unitary.model (Matrix (Fin 3) (Fin 3) ℂ))
                   (G := unitaryGroup (Fin 3) ℂ) BoundarylessManifold.isInteriorPoint
-                  ((⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus s⟩ :
-                    (Lie.lieSubalgebraOfSubgroup (I := Unitary.model (Matrix (Fin 3) (Fin 3) ℂ))
-                      (unitaryTorus (Fin 3))).toSubmodule) : LeftInvariantDerivation _ _))))) =
+                  (unitaryTorusLieSubalgebraPoint s : LeftInvariantDerivation _ _))))) =
         2 := by
   obtain ⟨hd, h⟩ :=
     eulerChar_doubleCosetQuotientEquivOrbitCriticalPoints_unitaryTorus hs weight hB hsep d

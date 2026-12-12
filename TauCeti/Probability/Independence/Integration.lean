@@ -12,6 +12,7 @@ public import Mathlib.Probability.Independence.Integration
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Data.Finset.Card
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Integral.PiSystem
 import TauCeti.MeasureTheory.MeasurableSpace.Sup
 
@@ -27,6 +28,11 @@ expectation zero as soon as one member is read exactly once, through a factor of
 singleton edges in the moment method for random matrices.
 The product of independent square-integrable variables in a normed ring whose open sets
 are measurable is square integrable (`ProbabilityTheory.IndepFun.memLp_two_mul`).
+Conversely for sums: under a finite measure, if `Y` and `Z` are independent and a.e.
+measurable and `Y + Z` is in `Lᵖ` for some `p ∈ [0, ∞]` (essentially bounded for `p = ∞`), then
+`Y` is in `Lᵖ` (`ProbabilityTheory.IndepFun.memLp_left_of_memLp_add`).
+A variable of mean zero is uncorrelated with every function of an independent variable
+(`ProbabilityTheory.IndepFun.integral_mul_comp_eq_zero`).
 For a finite family `W : ι → Ω → 𝕜` with `RCLike 𝕜`, integrable squared norms,
 and integrable, vanishing mixed second moments
 (or pairwise independent mean-zero square-integrable coordinates), and `A : Matrix ι ι 𝕜`,
@@ -194,6 +200,31 @@ theorem memLp_two_star_mul {Ω R : Type*} [MeasurableSpace Ω] [NormedRing R]
   h.memLp_two_of_norm_le_mul hX hY (hX.star.aestronglyMeasurable.mul hY.aestronglyMeasurable)
     (.of_forall fun ω ↦ by simpa only [norm_star] using norm_mul_le (star (X ω)) (Y ω))
 
+/-- If `Y` and `Z` are independent under a finite measure and `Y + Z` is in `Lᵖ`, then `Y` is in
+`Lᵖ`. -/
+theorem memLp_left_of_memLp_add {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E]
+    [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
+    {μ : Measure Ω} [IsFiniteMeasure μ] {Y Z : Ω → E} (h : Y ⟂ᵢ[μ] Z)
+    (hY : AEMeasurable Y μ) (hZ : AEMeasurable Z μ) {p : ℝ≥0∞}
+    (hYZ : MemLp (Y + Z) p μ) : MemLp Y p μ := by
+  rcases eq_zero_or_neZero μ with rfl | hμ
+  · exact memLp_measure_zero
+  have hne : (ae (μ.map Z)).NeBot :=
+    ae_neBot.2 ((Measure.map_eq_zero_iff hZ).not.2 (NeZero.ne μ))
+  -- By independence, the joint law of `(Z, Y)` is the product of the laws, so `(z, y) ↦ y + z`
+  -- is in `Lᵖ` of that product, and for some `z` its section `y ↦ y + z` is in `Lᵖ` of the law
+  -- of `Y`.
+  have hprod := (indepFun_iff_map_prod_eq_prod_map_map hZ hY).1 h.symm
+  have hmem : MemLp (fun x : E × E ↦ x.2 + x.1) p ((μ.map Z).prod (μ.map Y)) := by
+    rw [← hprod, memLp_map_measure_iff (by fun_prop) (hZ.prodMk hY)]
+    exact hYZ
+  obtain ⟨z, hz⟩ := hmem.ae_memLp_prod_right.exists
+  -- Then `Y + z` is in `Lᵖ`, and so is `Y = (Y + z) - z`.
+  have hYz : MemLp (fun ω ↦ Y ω + z) p μ := (memLp_map_measure_iff (by fun_prop) hY).1 hz
+  convert hYz.sub (memLp_const z) using 1
+  ext ω
+  simp
+
 /-- For independent variables, the totalized Bochner integral of the squared product norm is
 the product of the squared-norm integrals. For square-integrable variables these are their
 finite second absolute moments. -/
@@ -207,6 +238,16 @@ theorem integral_norm_mul_sq_eq_mul_integral {Ω R : Type*} [MeasurableSpace Ω]
   exact h.norm_sq.integral_fun_mul_eq_mul_integral
     ((continuous_norm.pow 2).measurable.comp_aemeasurable hX).aestronglyMeasurable
     ((continuous_norm.pow 2).measurable.comp_aemeasurable hY).aestronglyMeasurable
+
+/-- A variable of mean zero is uncorrelated with every function of an independent variable:
+if `X ⟂ Y` and `E[X] = 0`, then `E[X g(Y)] = 0`. No integrability is required. -/
+theorem integral_mul_comp_eq_zero {Ω β 𝕜 : Type*} [MeasurableSpace Ω] [MeasurableSpace β]
+    [RCLike 𝕜] {P : Measure Ω} {X : Ω → 𝕜} {Y : Ω → β} (h : IndepFun X Y P)
+    (hX : AEMeasurable X P) (hY : AEMeasurable Y P) (h0 : P[X] = 0) {g : β → 𝕜}
+    (hg : AEStronglyMeasurable g (P.map Y)) :
+    ∫ ω, X ω * g (Y ω) ∂P = 0 := by
+  refine (h.integral_fun_comp_mul_comp (f := id) hX hY aestronglyMeasurable_id hg).trans ?_
+  simp only [id, h0, zero_mul]
 
 /-- Suppose the sections are integrable for almost every first coordinate under its law.
 An integrable bound on their mean norms then bounds the mean norm of the integrable joint

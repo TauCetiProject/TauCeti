@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inhomogene
 public import Mathlib.RepresentationTheory.Homological.ContCohomology.Functoriality
 
 import TauCeti.Data.Fin.Basic
+import TauCeti.Topology.Discrete
 
 /-!
 # Functoriality of continuous inhomogeneous cochains
@@ -30,6 +31,12 @@ with continuous cohomology carries the induced map on homology to `ContinuousCoh
 (`TopRep.continuousInhomogeneousCochainsHomologyIso_hom_naturality`). Taking `φ` to be the
 identity gives the naturality in continuous equivariant coefficient maps alone.
 
+When the coefficients are discrete, a surjective coefficient map induces surjections on continuous
+inhomogeneous cochains in every degree
+(`TopRep.continuousInhomogeneousCochainsMap_f_surjective_of_discrete`). This is the inhomogeneous
+counterpart of
+`TauCeti.ContinuousCohomology.continuousCochainsFunctor_map_f_surjective_of_discrete`.
+
 ## Main definitions
 
 * `TopRep.continuousInhomogeneousCochainsMap`: the cochain map `c ↦ f ∘ c ∘ φⁿ` between the
@@ -39,6 +46,8 @@ identity gives the naturality in continuous equivariant coefficient maps alone.
 
 * `TopRep.continuousInhomogeneousCochainsMap_id`, `TopRep.continuousInhomogeneousCochainsMap_comp`:
   the cochain maps are compatible with identities and composition.
+* `TopRep.continuousInhomogeneousCochainsMap_f_surjective_of_discrete`: surjections onto discrete
+  coefficients induce surjections on continuous inhomogeneous cochains.
 * `TopRep.homogeneousCochainsLinearEquiv_cochainsMap`: dehomogenization commutes with the cochain
   maps, in each degree.
 * `TopRep.continuousInhomogeneousCochainsIso_hom_naturality`: the comparison with the homogeneous
@@ -48,6 +57,7 @@ identity gives the naturality in continuous equivariant coefficient maps alone.
 
 ## References
 
+* K. Rubin, *Euler Systems*, Appendix B, §2, Remark 2.2.
 * J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Chapter I §5.
 -/
 
@@ -137,6 +147,23 @@ theorem continuousInhomogeneousCochainsMap_comp (φ : H →ₜ* G) (ψ : K →�
   -- Both sides send `c` to `x ↦ g (f (c (φ (ψ x))))`, by
   -- `continuousInhomogeneousCochainsMap_f_apply` and the definition of restriction along `ψ`.
   rfl
+
+/-! ### Surjectivity for discrete coefficients -/
+
+/-- **Lifting continuous cochains along discrete surjections.** A surjective coefficient map onto a
+representation with the discrete topology induces a surjection on continuous inhomogeneous
+cochains in every degree: a continuous map `Gⁿ → Y` lifts along `f`. -/
+theorem continuousInhomogeneousCochainsMap_f_surjective_of_discrete {X Y : TopRep.{max v w} k G}
+    [DiscreteTopology Y.V] (f : X ⟶ Y) (hf : Function.Surjective f.hom)
+    (hX : Continuous fun p : G × X.V ↦ X.ρ p.1 p.2)
+    (hY : Continuous fun p : G × Y.V ↦ Y.ρ p.1 p.2) (n : ℕ) :
+    Function.Surjective
+      ((continuousInhomogeneousCochainsMap X Y (ContinuousMonoidHom.id G) f hX hY).f n).hom := by
+  intro (b : C(Fin n → G, Y.V))
+  obtain ⟨e, he, hfe⟩ := TauCeti.exists_continuous_lift hf b.continuous
+  exact ⟨(⟨e, he⟩ : C(Fin n → G, X.V)), ContinuousMap.ext fun g ↦
+    (continuousInhomogeneousCochainsMap_f_apply (ContinuousMonoidHom.id G) f hX hY n _ g).trans
+      (hfe g)⟩
 
 /-! ### Naturality of the comparison with homogeneous cochains -/
 

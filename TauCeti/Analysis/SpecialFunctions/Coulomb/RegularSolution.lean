@@ -19,6 +19,8 @@ import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # The regular Coulomb function `f(ε, ℓ; r)`
@@ -674,6 +676,14 @@ private theorem norm_coulombEnergyCoeffC_le (w : ℂ) (ℓ : ℕ) :
       _ = a * c ^ (k + 2) / (k + 2)! := by
           field_simp
           ring
+
+/-- The real Coulomb coefficients satisfy `|α_k| ≤ α₀ (2 + |ε|)^k / k!`, uniformly in `ℓ`. -/
+theorem abs_coulombEnergyCoeff_le (ε : ℝ) (ℓ k : ℕ) :
+    |coulombEnergyCoeff ε ℓ k| ≤ coulombEnergyCoeff ε ℓ 0 * (2 + |ε|) ^ k / k ! := by
+  have h := norm_coulombEnergyCoeffC_le (ε : ℂ) ℓ k
+  rw [← ofReal_coulombEnergyCoeff, Complex.norm_real, Real.norm_eq_abs,
+    Complex.norm_real, Real.norm_eq_abs] at h
+  simpa only [coulombEnergyCoeff_zero] using h
 
 /-- The series `∑ α_k(w) z^k` as a function of the pair `(w, z)`, written as `v : Fin 2 → ℂ`,
 is analytic on `ℂ²`. -/

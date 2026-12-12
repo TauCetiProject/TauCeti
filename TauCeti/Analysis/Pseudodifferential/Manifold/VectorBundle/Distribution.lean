@@ -54,11 +54,15 @@ bounds these by the `H^{r + m}` norms of the coordinates of `φ`, which depend c
   continuous linear map, with `TauCeti.BundleTest.sectionPseudodifferentialCLM_apply`, the
   identity, linearity and composition rules `TauCeti.BundleTest.sectionPseudodifferentialCLM_id`,
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_add`,
+  `TauCeti.BundleTest.sectionPseudodifferentialCLM_sub`,
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_zero`,
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_ofReal_smul` and
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_comp`, the cutoff rule
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_smul_comp_smul`, and the comparison
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_eq_localOperatorCLM`.
+* `TauCeti.BundleTest.exists_isCompact_forall_tsupport_sectionPseudodifferentialCLM_subset`,
+  `TauCeti.BundleTest.exists_isCompact_forall_sectionPseudodifferentialCLM_apply_eq_zero`: the
+  two halves of proper support for the action on bundle tests.
 * `TauCeti.BundleTest.sectionPseudodifferentialDualCLM`: its transpose on functionals on bundle
   tests, with `TauCeti.BundleTest.sectionPseudodifferentialDualCLM_apply`, the identity, addition
   and composition rules `TauCeti.BundleTest.sectionPseudodifferentialDualCLM_id`,
@@ -373,6 +377,17 @@ theorem sectionPseudodifferentialCLM_add {m' m'' : ℝ}
   ext
   simp
 
+/-- The action on bundle tests of a difference is the difference of the actions, at any orders. -/
+theorem sectionPseudodifferentialCLM_sub {m' m'' : ℝ}
+    {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m')
+    (hPP' : P - P' ∈ sectionClassicalPseudodifferentialOperators m'') :
+    sectionPseudodifferentialCLM (P - P') hPP' =
+      sectionPseudodifferentialCLM P hP - sectionPseudodifferentialCLM P' hP' := by
+  ext
+  simp
+
 /-- The zero operator acts on bundle tests as zero. -/
 @[simp]
 theorem sectionPseudodifferentialCLM_zero
@@ -423,6 +438,35 @@ theorem sectionPseudodifferentialCLM_comp {U : Type*} [NormedAddCommGroup U] [No
       (sectionPseudodifferentialCLM R hR).comp (sectionPseudodifferentialCLM P hP) := by
   ext
   simp [sectionPseudodifferentialCLM, val_symm_testLinearMap]
+
+/-- **Pseudodifferential operators have compactly supported outputs.** For every compact `L ⊆ M`
+there is a compact `L' ⊆ M` containing the supports of the `P t` for all bundle tests `t` of `E`
+supported in `L`. -/
+theorem exists_isCompact_forall_tsupport_sectionPseudodifferentialCLM_subset
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {L : Set M} (hL : IsCompact L) :
+    ∃ L' : Set M, IsCompact L' ∧ ∀ t : BundleTest 𝓘(ℝ, CoordinateSpace n) V E,
+      closure {x | t x ≠ 0} ⊆ L → closure {x | sectionPseudodifferentialCLM P hP t x ≠ 0} ⊆ L' := by
+  obtain ⟨L', hL', hPL', -⟩ := isSectionProperlySupported_iff.1
+    (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1 L hL
+  refine ⟨L', hL', fun t ht ↦ ?_⟩
+  -- The coercion of a bundle test `t` to a section elaborates to
+  -- `((ofCompactlySupported _ V E).symm t).val`, so `ht` is a support bound for that section.
+  have := hPL' ((ofCompactlySupported _ V E).symm t).val (by rwa [ContMDiffSection.tsupport_def])
+  simpa [ContMDiffSection.tsupport_def] using this
+
+/-- **Pseudodifferential operators have finite propagation.** For every compact `K ⊆ M` there is a
+compact `K' ⊆ M` such that `P t` vanishes on `K` whenever the bundle test `t` of `E` vanishes near
+`K'`. -/
+theorem exists_isCompact_forall_sectionPseudodifferentialCLM_apply_eq_zero
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {K : Set M} (hK : IsCompact K) :
+    ∃ K' : Set M, IsCompact K' ∧ ∀ t : BundleTest 𝓘(ℝ, CoordinateSpace n) V E,
+      (∀ᶠ y in 𝓝ˢ K', t y = 0) → ∀ x ∈ K, sectionPseudodifferentialCLM P hP t x = 0 := by
+  obtain ⟨K', hK', -, hPK'⟩ := isSectionProperlySupported_iff.1
+    (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1 K hK
+  refine ⟨K', hK', fun t ht x hx ↦ ?_⟩
+  rw [sectionPseudodifferentialCLM_apply]
+  -- `t y` elaborates to `((ofCompactlySupported _ V E).symm t).val y`, the section in `hPK'`.
+  exact hPK' _ ht x hx
 
 section Dual
 

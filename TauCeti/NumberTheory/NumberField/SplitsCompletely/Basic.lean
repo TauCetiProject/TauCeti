@@ -34,8 +34,15 @@ when `K = ℚ`, the rational integers. This is the count form of the fundamental
 Equivalently, the decomposition group of a prime above the base ideal is trivial. These
 criteria connect complete splitting with the residue conditions used in prime-splitting laws.
 
+Complete splitting at any ideal of `ℤ` is preserved by ℚ-algebra equivalences, including
+the equivalence between a number field and its image under an embedding.
+
 ## Main results
 
+* `AlgEquiv.ncard_primesOver_eq_finrank_iff`: complete splitting is invariant under a
+  ℚ-algebra equivalence.
+* `Ideal.mk_algebraMap_pow_eq_of_ncard_primesOver_eq_finrank`: if a rational prime splits
+  completely, Frobenius fixes the images of base integers in every residue ring above it.
 * `NumberField.ncard_primesOver_eq_finrank_iff_of_isGalois`: the relative criterion over an
   arbitrary Dedekind base.
 * `NumberField.ncard_primesOver_eq_finrank_iff`: the rational-prime specialization.
@@ -181,6 +188,22 @@ noncomputable def zmodEquivQuotientOfNcardPrimesOverEqFinrank {K : Type*} [Field
       (RingEquiv.ofBijective _ (bijective_algebraMap_int_quotient_of_ncard_primesOver_eq_finrank
         Q hsplit))
 
+/-- At a prime splitting completely in `K`, Frobenius on any residue ring upstairs fixes
+the images of the integers of `K`. -/
+theorem mk_algebraMap_pow_eq_of_ncard_primesOver_eq_finrank {K M : Type*} [Field K]
+    [NumberField K] [Field M] [Algebra K M] {p : ℕ} [Fact p.Prime] (P : Ideal (𝓞 M))
+    [P.IsPrime] [P.LiesOver (span {(p : ℤ)})]
+    (hK : ((span {(p : ℤ)}).primesOver (𝓞 K)).ncard = finrank ℚ K) (t : 𝓞 K) :
+    Ideal.Quotient.mk P (algebraMap (𝓞 K) (𝓞 M) t) ^ p =
+      Ideal.Quotient.mk P (algebraMap (𝓞 K) (𝓞 M) t) := by
+  let Q := P.under (𝓞 K)
+  let e := Q.zmodEquivQuotientOfNcardPrimesOverEqFinrank hK
+  obtain ⟨a, ha⟩ := e.surjective (Ideal.Quotient.mk Q t)
+  have hf : Ideal.Quotient.mk Q t ^ p = Ideal.Quotient.mk Q t := by
+    rw [← ha, ← map_pow, ZMod.pow_card]
+  simpa only [map_pow, quotientMap_mk] using
+    congrArg (quotientMap P (algebraMap (𝓞 K) (𝓞 M)) (I := Q) le_rfl) hf
+
 /-- A full complement of primes above an ideal of `ℤ` forces ramification index one
 at every prime above it. -/
 theorem ramificationIdx_eq_one_of_ncard_primesOver_int_eq_finrank {K : Type*} [Field K]
@@ -231,3 +254,12 @@ theorem exists_isPrime_and_absNorm_eq_of_ncard_primesOver_eq_finrank
   exact ⟨I, hI, hover, absNorm_eq_of_ncard_primesOver_eq_finrank I hsplit⟩
 
 end TauCeti
+
+/-- The complete splitting condition for an ideal of `ℤ` is invariant under a ℚ-algebra
+equivalence of number fields. -/
+theorem AlgEquiv.ncard_primesOver_eq_finrank_iff {L M : Type*} [Field L] [Field M]
+    [CharZero L] [CharZero M] (e : L ≃ₐ[ℚ] M) (q : Ideal ℤ) :
+    (q.primesOver (𝓞 M)).ncard = finrank ℚ M ↔
+      (q.primesOver (𝓞 L)).ncard = finrank ℚ L := by
+  rw [Ideal.ncard_primesOver_congr (RingOfIntegers.mapRingEquiv e.toRingEquiv).toIntAlgEquiv,
+    ← e.toLinearEquiv.finrank_eq]

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.CompactlyGenerated.Basic
 public import TauCeti.RingTheory.Deformation.FixedDeterminant
+public import TauCeti.RingTheory.Deformation.Restriction
 
 /-!
 # Deformation problems
@@ -44,7 +45,8 @@ of the deformation functor. The lifts with a fixed determinant `χ` form a defor
 version of any deformation problem.
 
 The local conditions of a global deformation problem are deformation problems for the
-restrictions of a global residual representation to decomposition groups.
+restrictions of a global residual representation to decomposition groups. Pulling such a local
+problem back along restriction gives a deformation problem for the global residual representation.
 
 ## Main definitions
 
@@ -54,6 +56,8 @@ restrictions of a global residual representation to decomposition groups.
 * `TauCeti.Deformation.DeformationProblem.strictClassSubfunctor D`: the subfunctor of the
   deformation functor of strict classes of lifts in `D`.
 * `TauCeti.Deformation.DeformationProblem.fixedDet χ hχ`: the lifts with determinant `χ`.
+* `TauCeti.Deformation.DeformationProblem.comap ι D`: for `ι : H →ₜ* G` and a deformation problem
+  `D` for `ρbar ∘ ι`, the lifts of `ρbar` whose restriction along `ι` satisfies `D`.
 
 ## Main results
 
@@ -66,6 +70,8 @@ restrictions of a global residual representation to decomposition groups.
   separated filtration.
 * `TauCeti.Deformation.DeformationProblem.mk_mem_strictClassSubfunctor_obj_iff`: a strict class
   lies in `D` exactly when one, equivalently every, representative does.
+* `TauCeti.Deformation.DeformationProblem.mem_comap_strictClassSubfunctor_obj_iff`: a strict class
+  satisfies the pullback of `D` exactly when its restriction satisfies `D`.
 
 ## References
 
@@ -244,9 +250,11 @@ instance : CompleteLattice (DeformationProblem Λ ρbar) where
 /-- If the kernel of `f : A ⟶ B` is contained in that of `g : A ⟶ C` and the pushforward of `ρ`
 along `f` satisfies `D`, then so does its pushforward along `g`. -/
 theorem map_mem_of_ker_le (f : A ⟶ B) (g : A ⟶ C)
-    (h : RingHom.ker f.hom.left.hom ≤ RingHom.ker g.hom.left.hom) {ρ : Lift ρbar A}
+    (h : RingHom.ker (f.hom.left.hom : A.obj.left →+* B.obj.left) ≤
+      RingHom.ker (g.hom.left.hom : A.obj.left →+* C.obj.left)) {ρ : Lift ρbar A}
     (hρ : Lift.map f ρ ∈ D.obj B) : Lift.map g ρ ∈ D.obj C := by
-  have hI : RingHom.ker f.hom.left.hom ≠ ⊤ := RingHom.ker_ne_top _
+  have hI : RingHom.ker (f.hom.left.hom : A.obj.left →+* B.obj.left) ≠ ⊤ :=
+    RingHom.ker_ne_top _
   -- `f` factors through `A ⧸ ker f` by an injective morphism, along which `ρ` descends.
   have hq : Lift.map (A.toQuotient _ hI) ρ ∈ D.obj _ := by
     refine D.mem_of_map_mem (quotientLift hI f le_rfl) ?_ ?_
@@ -259,7 +267,9 @@ theorem map_mem_of_ker_le (f : A ⟶ B) (g : A ⟶ C)
 quotient of `A` by the kernel of `f` does. -/
 theorem map_mem_iff_map_toQuotient_mem (f : A ⟶ B) {ρ : Lift ρbar A} :
     Lift.map f ρ ∈ D.obj B ↔
-      Lift.map (A.toQuotient _ (RingHom.ker_ne_top f.hom.left.hom)) ρ ∈ D.obj _ :=
+      Lift.map
+        (A.toQuotient _ (RingHom.ker_ne_top (f.hom.left.hom : A.obj.left →+* B.obj.left))) ρ ∈
+        D.obj _ :=
   ⟨D.map_mem_of_ker_le f _ (ker_toQuotient _ _ _).ge,
     D.map_mem_of_ker_le _ f (ker_toQuotient _ _ _).le⟩
 
@@ -267,12 +277,14 @@ theorem map_mem_iff_map_toQuotient_mem (f : A ⟶ B) {ρ : Lift ρbar A} :
 every `g` whose kernel contains `ker f₁ ⊓ ker f₂`. -/
 theorem map_mem_of_inf_ker_le {B₁ B₂ : ArtinLocalAlg Λ k} (f₁ : A ⟶ B₁) (f₂ : A ⟶ B₂)
     (g : A ⟶ C)
-    (h : RingHom.ker f₁.hom.left.hom ⊓ RingHom.ker f₂.hom.left.hom ≤ RingHom.ker g.hom.left.hom)
+    (h : RingHom.ker (f₁.hom.left.hom : A.obj.left →+* B₁.obj.left) ⊓
+        RingHom.ker (f₂.hom.left.hom : A.obj.left →+* B₂.obj.left) ≤
+      RingHom.ker (g.hom.left.hom : A.obj.left →+* C.obj.left))
     {ρ : Lift ρbar A} (h₁ : Lift.map f₁ ρ ∈ D.obj B₁) (h₂ : Lift.map f₂ ρ ∈ D.obj B₂) :
     Lift.map g ρ ∈ D.obj C := by
   -- Glue the quotients by the two kernels over the quotient by their sum.
-  set I := RingHom.ker f₁.hom.left.hom
-  set J := RingHom.ker f₂.hom.left.hom
+  set I := RingHom.ker (f₁.hom.left.hom : A.obj.left →+* B₁.obj.left)
+  set J := RingHom.ker (f₂.hom.left.hom : A.obj.left →+* B₂.obj.left)
   have hI : I ≠ ⊤ := RingHom.ker_ne_top _
   have hJ : J ≠ ⊤ := RingHom.ker_ne_top _
   have hIJ : I ⊔ J ≠ ⊤ :=
@@ -289,7 +301,8 @@ theorem map_mem_of_inf_ker_le {B₁ B₂ : ArtinLocalAlg Λ k} (f₁ : A ⟶ B�
     (by rw [toQuotient_comp_quotientLift, toQuotient_comp_quotientLift])
   have hφ₁ : φ ≫ pullbackFst q₁ q₂ hq₂ = A.toQuotient I hI := hsq.lift_fst _ _ _
   have hφ₂ : φ ≫ pullbackSnd q₁ q₂ hq₂ = A.toQuotient J hJ := hsq.lift_snd _ _ _
-  have hker : RingHom.ker φ.hom.left.hom ≤ I ⊓ J :=
+  have hker : RingHom.ker (φ.hom.left.hom : A.obj.left →+* (pullback q₁ q₂ hq₂).obj.left) ≤
+      I ⊓ J :=
     le_inf ((ker_le_ker_comp φ _).trans_eq (by rw [hφ₁, ker_toQuotient]))
       ((ker_le_ker_comp φ _).trans_eq (by rw [hφ₂, ker_toQuotient]))
   have hφ : Lift.map φ ρ ∈ D.obj _ := by
@@ -304,7 +317,8 @@ theorem map_mem_of_inf_ker_le {B₁ B₂ : ArtinLocalAlg Λ k} (f₁ : A ⟶ B�
 does its pushforward along every `g` whose kernel contains the intersection of their kernels. -/
 theorem map_mem_of_biInf_ker_le {ι : Type*} {B : ι → ArtinLocalAlg Λ k} (f : ∀ i, A ⟶ B i)
     (s : Finset ι) (g : A ⟶ C)
-    (h : ⨅ i ∈ s, RingHom.ker (f i).hom.left.hom ≤ RingHom.ker g.hom.left.hom)
+    (h : ⨅ i ∈ s, RingHom.ker ((f i).hom.left.hom : A.obj.left →+* (B i).obj.left) ≤
+      RingHom.ker (g.hom.left.hom : A.obj.left →+* C.obj.left))
     {ρ : Lift ρbar A} (hρ : ∀ i ∈ s, Lift.map (f i) ρ ∈ D.obj (B i)) :
     Lift.map g ρ ∈ D.obj C := by
   classical
@@ -314,7 +328,7 @@ theorem map_mem_of_biInf_ker_le {ι : Type*} {B : ι → ArtinLocalAlg Λ k} (f 
     exact absurd h (RingHom.ker_ne_top _)
   | insert i s _ ih =>
     rw [Finset.iInf_insert] at h
-    by_cases hJ : ⨅ j ∈ s, RingHom.ker (f j).hom.left.hom = ⊤
+    by_cases hJ : ⨅ j ∈ s, RingHom.ker ((f j).hom.left.hom : A.obj.left →+* (B j).obj.left) = ⊤
     · rw [hJ, inf_top_eq] at h
       exact D.map_mem_of_ker_le (f i) g h (hρ i (Finset.mem_insert_self i s))
     · refine D.map_mem_of_inf_ker_le (f i) (A.toQuotient _ hJ) g
@@ -324,20 +338,24 @@ theorem map_mem_of_biInf_ker_le {ι : Type*} {B : ι → ArtinLocalAlg Λ k} (f 
 /-- If the pushforwards of `ρ` along a family of morphisms `f i` satisfy `D`, then so does its
 pushforward along every `g` whose kernel contains the intersection of their kernels. -/
 theorem map_mem_of_iInf_ker_le {ι : Type*} {B : ι → ArtinLocalAlg Λ k} (f : ∀ i, A ⟶ B i)
-    (g : A ⟶ C) (h : ⨅ i, RingHom.ker (f i).hom.left.hom ≤ RingHom.ker g.hom.left.hom)
+    (g : A ⟶ C) (h : ⨅ i, RingHom.ker ((f i).hom.left.hom : A.obj.left →+* (B i).obj.left) ≤
+      RingHom.ker (g.hom.left.hom : A.obj.left →+* C.obj.left))
     {ρ : Lift ρbar A} (hρ : ∀ i, Lift.map (f i) ρ ∈ D.obj (B i)) : Lift.map g ρ ∈ D.obj C := by
   -- An intersection of ideals of the Artinian ring `A` is already a finite intersection.
-  have hc : IsCompactElement (OrderDual.toDual (RingHom.ker g.hom.left.hom)) :=
+  have hc : IsCompactElement
+      (OrderDual.toDual (RingHom.ker (g.hom.left.hom : A.obj.left →+* C.obj.left))) :=
     isSupFiniteCompact_iff_all_elements_compact.mp WellFoundedGT.isSupFiniteCompact _
   obtain ⟨s, hs⟩ := hc.exists_finset_of_le_iSup
-    (fun i ↦ OrderDual.toDual (RingHom.ker (f i).hom.left.hom)) h
+    (fun i ↦ OrderDual.toDual (RingHom.ker ((f i).hom.left.hom : A.obj.left →+* (B i).obj.left)))
+    h
   exact D.map_mem_of_biInf_ker_le f s g hs fun i _ ↦ hρ i
 
 /-- A lift satisfies a deformation problem exactly when its pushforwards along a family of
 morphisms whose kernels have zero intersection all do. None of the morphisms needs to be
 injective, and the family need not be finite. -/
 theorem mem_iff_forall_map_mem {ι : Type*} {B : ι → ArtinLocalAlg Λ k} (f : ∀ i, A ⟶ B i)
-    (hf : ⨅ i, RingHom.ker (f i).hom.left.hom = ⊥) {ρ : Lift ρbar A} :
+    (hf : ⨅ i, RingHom.ker ((f i).hom.left.hom : A.obj.left →+* (B i).obj.left) = ⊥)
+    {ρ : Lift ρbar A} :
     ρ ∈ D.obj A ↔ ∀ i, Lift.map (f i) ρ ∈ D.obj (B i) := by
   refine ⟨fun hρ i ↦ D.map_mem (f i) hρ, fun hρ ↦ ?_⟩
   simpa using D.map_mem_of_iInf_ker_le f (𝟙 A) (hf.trans_le bot_le) hρ
@@ -431,6 +449,64 @@ theorem strictClassSubfunctor_fixedDet (χ : G →* Λˣ)
   obtain ⟨ρ, rfl⟩ := StrictClass.mk_surjective c
   exact ((mk_mem_strictClassSubfunctor_obj_iff _).trans mem_fixedDet_obj_iff).trans
     StrictClass.mk_mem_fixedDetStrictClassFunctor_obj_iff.symm
+
+/-! ### Pulling back along restriction -/
+
+section Comap
+
+variable {H : Type*} [Monoid H] [TopologicalSpace H]
+
+/-- The *pullback* of a deformation problem `D` for `ρbar ∘ ι` along a continuous homomorphism
+`ι : H →ₜ* G`: the lifts of `ρbar` whose restriction along `ι` satisfies `D`. When `ι` is the map
+from a decomposition group to a global Galois group, this imposes the local condition `D` on global
+lifts. -/
+def comap (ι : H →ₜ* G) (D : DeformationProblem Λ (ρbar.comp (ι : H →* G))) :
+    DeformationProblem Λ ρbar where
+  obj A := {ρ | ρ.restrict ι ∈ D.obj A}
+  map f ρ hρ := (congrArg (· ∈ D.obj _) (Lift.restrict_map ι f ρ)).mpr (D.map_mem f hρ)
+  residue_mem' ρ := D.residue_mem _
+  mem_of_map_mem' f hf ρ hρ := D.mem_of_map_mem f hf (by rwa [← Lift.restrict_map])
+  mem_pullback' f g hg ρ h₁ h₂ :=
+    D.mem_pullback' f g hg (by rwa [← Lift.restrict_map]) (by rwa [← Lift.restrict_map])
+  smul_mem' a ρ hρ := by
+    have h := D.smul_mem' a hρ
+    rw [← Lift.restrict_smul] at h
+    exact h
+
+/-- A lift satisfies the pullback of `D` along `ι` exactly when its restriction along `ι` satisfies
+`D`. -/
+@[simp]
+theorem mem_comap_obj_iff {ι : H →ₜ* G} {D : DeformationProblem Λ (ρbar.comp (ι : H →* G))}
+    {ρ : Lift ρbar A} : ρ ∈ (D.comap ι).obj A ↔ ρ.restrict ι ∈ D.obj A :=
+  Iff.rfl
+
+/-- Pulling back the unrestricted problem gives the unrestricted problem. -/
+@[simp]
+theorem comap_top (ι : H →ₜ* G) :
+    (⊤ : DeformationProblem Λ (ρbar.comp (ι : H →* G))).comap ι = ⊤ :=
+  ext fun _ _ ↦ by simp
+
+/-- Pulling back along `ι` is monotone. -/
+theorem comap_mono (ι : H →ₜ* G) {D D' : DeformationProblem Λ (ρbar.comp (ι : H →* G))}
+    (h : D ≤ D') : D.comap ι ≤ D'.comap ι :=
+  le_iff.mpr fun _ _ hρ ↦ le_iff.mp h _ _ hρ
+
+/-- Pulling back along `ι` commutes with intersections of two problems. -/
+@[simp]
+theorem comap_inf (ι : H →ₜ* G) (D D' : DeformationProblem Λ (ρbar.comp (ι : H →* G))) :
+    (D ⊓ D').comap ι = D.comap ι ⊓ D'.comap ι :=
+  ext fun _ _ ↦ by simp
+
+/-- A strict class satisfies the pullback of `D` along `ι` exactly when its restriction along `ι`
+satisfies `D`. -/
+@[simp]
+theorem mem_comap_strictClassSubfunctor_obj_iff {ι : H →ₜ* G}
+    {D : DeformationProblem Λ (ρbar.comp (ι : H →* G))} {c : StrictClass ρbar A} :
+    c ∈ (D.comap ι).strictClassSubfunctor.obj A ↔ c.restrict ι ∈ D.strictClassSubfunctor.obj A := by
+  obtain ⟨ρ, rfl⟩ := StrictClass.mk_surjective c
+  simp
+
+end Comap
 
 end DeformationProblem
 

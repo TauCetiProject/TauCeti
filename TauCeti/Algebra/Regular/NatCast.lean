@@ -55,16 +55,17 @@ theorem isRegular_natCast_of_dvd {S : Type*} [Semiring S] {a b : ℕ} (hab : a �
   rw [Nat.cast_mul] at hb
   exact (isRegular_mul_and_mul_iff.1 ⟨hb, by rwa [Nat.cast_comm]⟩).1
 
-/-- Multiplication by a positive integer `n` is injective on a semiring if and only if
+/-- Multiplication by a positive integer `n` is injective on an `R`-module if and only if
 multiplication by each prime factor of `n` is. -/
-theorem isSMulRegular_natCast_iff_forall_mem_primeFactors {R : Type*} [Semiring R] {n : ℕ}
-    (hn : n ≠ 0) : IsSMulRegular R (n : R) ↔ ∀ p ∈ n.primeFactors, IsSMulRegular R (p : R) := by
+theorem isSMulRegular_natCast_iff_forall_mem_primeFactors {R M : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] {n : ℕ} (hn : n ≠ 0) :
+    IsSMulRegular M (n : R) ↔ ∀ p ∈ n.primeFactors, IsSMulRegular M (p : R) := by
   refine ⟨fun h p hp ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨k, hk⟩ := Nat.dvd_of_mem_primeFactors hp
     rw [hk, mul_comm, Nat.cast_mul] at h
     exact h.of_mul
   · rw [Nat.prod_primeFactors_pow_factorization hn]
-    refine Finset.prod_induction _ (fun m : ℕ ↦ IsSMulRegular R (m : R))
+    refine Finset.prod_induction _ (fun m : ℕ ↦ IsSMulRegular M (m : R))
       (fun _ _ ha hb ↦ by rw [Nat.cast_mul]; exact ha.mul hb) (by simp [IsSMulRegular.one])
       fun p hp ↦ ?_
     rw [Nat.cast_pow]

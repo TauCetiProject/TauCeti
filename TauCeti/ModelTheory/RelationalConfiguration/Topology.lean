@@ -9,6 +9,7 @@ public import TauCeti.ModelTheory.RelationalConfiguration.Basic
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import TauCeti.Topology.Algebra.Group.Perm
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.Perm
+import TauCeti.Dynamics.SymbolicDynamics.Basic
 
 /-!
 # Topology of relational configurations
@@ -17,16 +18,15 @@ The product topology on relational configurations is compact Hausdorff, and rela
 permutation of the carrier is continuous. Restriction along a vertex map is continuous, and
 jointly continuous in the vertex map when the target carrier is discrete. Specifying an atom's
 truth value gives a clopen, measurable cylinder (`isClopen_setOf_eval`,
-`measurableSet_setOf_eval`). Specifying the truth values of a finite set of atoms gives Mathlib's
-finite cylinder `SymbolicDynamics.FullShift.cylinder`, whose results live in modules this one does
-not import: it is clopen by `SymbolicDynamics.FullShift.isOpen_cylinder` and
-`SymbolicDynamics.FullShift.isClosed_cylinder` in `Mathlib.Dynamics.SymbolicDynamics.Basic`,
-measurable by `SymbolicDynamics.FullShift.measurableSet_cylinder` in
-`TauCeti.MeasureTheory.Constructions.Cylinder.FullShift`, and these cylinders form a basis of the
-topology by `SymbolicDynamics.FullShift.isTopologicalBasis_cylinders` in
-`TauCeti.Dynamics.SymbolicDynamics.Basic`. On countable carriers in countable relational
-vocabularies the topology is Polish and its Borel σ-algebra is the existing product σ-algebra.
-The same construction handles finite and empty carriers.
+`measurableSet_setOf_eval`). Specifying the truth values of a finite set of atoms gives a clopen,
+measurable finite cylinder (`isClopen_setOf_forall_eval`, `measurableSet_setOf_forall_eval`), and
+the finite cylinders form a basis of the topology (`isTopologicalBasis_setOf_forall_eval`), so a
+set of configurations is open exactly when each of its members lies in a finite cylinder inside
+it. Read through the atom coordinates, these are the cylinders
+`SymbolicDynamics.FullShift.cylinder` of the full shift on the alphabet `Bool` indexed by atoms.
+On countable carriers in countable relational vocabularies the topology is Polish and its Borel
+σ-algebra is the existing product σ-algebra. The same construction handles finite and empty
+carriers.
 
 For a discrete carrier, the *logic action* of its permutation group, with the topology of
 pointwise convergence, is jointly continuous, for every language, so stabilizers of
@@ -122,6 +122,23 @@ instance instContinuousSMulPerm [TopologicalSpace V] [DiscreteTopology V] :
 theorem isClopen_setOf_eval (a : Atom L V) (b : Bool) :
     IsClopen {c : RelationalConfiguration L V | c.eval a = b} :=
   (isClopen_discrete {b}).preimage (continuous_eval a)
+
+/-- The configurations giving prescribed answers to finitely many atoms form a clopen finite
+cylinder. -/
+theorem isClopen_setOf_forall_eval (s : Finset (Atom L V)) (f : Atom L V → Bool) :
+    IsClopen {c : RelationalConfiguration L V | ∀ a ∈ s, c.eval a = f a} := by
+  simp only [Set.ofPred_forall]
+  exact isClopen_biInter_finset fun a _ => isClopen_setOf_eval a (f a)
+
+/-- **The finite cylinders form a basis of the topology** of the coding space: every open set of
+configurations is a union of sets prescribing the answers to finitely many atoms. -/
+theorem isTopologicalBasis_setOf_forall_eval :
+    IsTopologicalBasis (Set.range fun p : Finset (Atom L V) × (Atom L V → Bool) =>
+      {c : RelationalConfiguration L V | ∀ a ∈ p.1, c.eval a = p.2 a}) := by
+  -- The topology is the product topology on `Atom L V → Bool`, and reading an atom is applying
+  -- the function, so these are the cylinders of the full shift.
+  simp only [eval_def]
+  exact SymbolicDynamics.FullShift.isTopologicalBasis_cylinders
 
 instance [∀ n, Countable (L.Relations n)] [Countable V] :
     SecondCountableTopology (RelationalConfiguration L V) :=

@@ -25,6 +25,8 @@ The empty set is a truncation set; a nonempty truncation set contains `1`.
 * `TauCeti.BigWitt.TruncationSet`: sets of positive integers closed under divisors.
 * `TauCeti.BigWitt.TruncationSet.divisors m`: the finite truncation set `Div(m)` of divisors of
   `m`, the smallest truncation set containing `m` when `m ≠ 0`.
+* `TauCeti.BigWitt.TruncationSet.powers p`: the truncation set of powers of a prime `p`, which
+  indexes the `p`-typical Witt vectors.
 * `TauCeti.BigWitt.TruncationSet.FiniteSubtruncation S`: the finite truncation sets contained
   in `S`.
 * `S / n`: the truncation set `{e | n * e ∈ S}`, the indexing set for the target of the
@@ -182,6 +184,49 @@ theorem divisors_le_iff (hm : m ≠ 0) : divisors m ≤ S ↔ m ∈ S :=
 theorem divisors_le_divisors_of_dvd (hm : m ≠ 0) (h : k ∣ m) : divisors k ≤ divisors m :=
   fun _ hd ↦ mem_divisors.2 ⟨(mem_divisors.1 hd).1.trans h, hm⟩
 
+/-! ### Powers of a prime -/
+
+section Powers
+
+variable (p : ℕ) [hp : Fact p.Prime]
+
+/-- For a prime `p`, the infinite truncation set `{1, p, p ^ 2, …}` of powers of `p`. It indexes
+the `p`-typical Witt vectors. -/
+def powers : TruncationSet where
+  carrier := Set.range (p ^ ·)
+  positive := by
+    rintro _ ⟨i, rfl⟩
+    exact pow_pos hp.out.pos i
+  divisor_closed := by
+    rintro _ d ⟨i, rfl⟩ - hd
+    obtain ⟨j, -, rfl⟩ := (Nat.dvd_prime_pow hp.out).1 hd
+    exact ⟨j, rfl⟩
+
+variable {p}
+
+@[simp]
+theorem mem_powers : n ∈ powers p ↔ ∃ i, p ^ i = n :=
+  Iff.rfl
+
+variable (p) in
+theorem pow_mem_powers (i : ℕ) : p ^ i ∈ powers p :=
+  ⟨i, rfl⟩
+
+variable (p) in
+/-- The divisors of `p ^ a` are powers of `p`. -/
+theorem divisors_pow_le_powers (a : ℕ) : divisors (p ^ a) ≤ powers p :=
+  (divisors_le_iff (pow_ne_zero a hp.out.ne_zero)).2 (pow_mem_powers p a)
+
+end Powers
+
+theorem pow_mem_divisors_pow {p i a : ℕ} (hp : p ≠ 0) (h : i ≤ a) : p ^ i ∈ divisors (p ^ a) :=
+  mem_divisors.2 ⟨pow_dvd_pow p h, pow_ne_zero a hp⟩
+
+/-- `Div(p ^ a)` is contained in `Div(p ^ b)` for `a ≤ b`. -/
+theorem divisors_pow_le_divisors_pow {p a b : ℕ} (hp : p ≠ 0) (h : a ≤ b) :
+    divisors (p ^ a) ≤ divisors (p ^ b) :=
+  divisors_le_divisors_of_dvd (pow_ne_zero b hp) (pow_dvd_pow p h)
+
 /-! ### Finite subtruncations -/
 
 /-- The finite truncation sets contained in `S`. -/
@@ -271,6 +316,29 @@ theorem divisors_div (h : n ∣ m) : divisors m / n = divisors (m / n) := by
   ext e
   simp [Nat.mul_div_cancel_left c (Nat.pos_of_ne_zero hn), Nat.mul_dvd_mul_iff_left
     (Nat.pos_of_ne_zero hn), hn]
+
+/-- Dividing the powers of a prime `p` by `p` gives the powers of `p` again. -/
+@[simp]
+theorem powers_div_self (p : ℕ) [hp : Fact p.Prime] : powers p / p = powers p := by
+  ext e
+  simp only [mem_div, mem_powers]
+  constructor
+  · rintro ⟨i, hi⟩
+    obtain ⟨j, -, rfl⟩ := (Nat.dvd_prime_pow hp.out).1 (Dvd.intro_left p hi.symm)
+    exact ⟨j, rfl⟩
+  · rintro ⟨i, rfl⟩
+    exact ⟨i + 1, pow_succ' p i⟩
+
+/-- A truncation set containing the powers of a prime `p` has `S / p` containing them too. -/
+theorem powers_le_div {p : ℕ} [Fact p.Prime] (h : powers p ≤ S) : powers p ≤ S / p :=
+  (powers_div_self p).ge.trans (div_le_div h p)
+
+/-- If `S` contains the divisors of `p ^ (a + 1)`, then `S / p` contains those of `p ^ a`. -/
+theorem divisors_pow_le_div {p a : ℕ} (hp : p ≠ 0) (h : divisors (p ^ (a + 1)) ≤ S) :
+    divisors (p ^ a) ≤ S / p := by
+  have hdiv := divisors_div (m := p ^ (a + 1)) (dvd_pow_self p a.succ_ne_zero)
+  rw [pow_succ, Nat.mul_div_cancel _ (Nat.pos_of_ne_zero hp)] at hdiv
+  exact hdiv ▸ div_le_div h p
 
 end TruncationSet
 

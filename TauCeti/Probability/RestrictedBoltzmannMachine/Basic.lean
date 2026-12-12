@@ -194,6 +194,19 @@ theorem energy_eq_sub_sum_bit_mul_visibleField (θ : Params ι κ) (v : ι → B
   simp only [mul_comm]
   ring
 
+omit [Fintype ι] in
+/-- Switching on a hidden unit `i` that is off adds the weight `W i j` to the field of every
+visible unit `j`. -/
+theorem visibleField_update_true [DecidableEq κ] (θ : Params ι κ) {h : κ → Bool} {i : κ}
+    (hi : h i = false) (j : ι) :
+    visibleField θ (Function.update h i true) j = visibleField θ h j + θ (Sum.inl (i, j)) := by
+  have hbit (k : κ) : bit (Function.update h i true) k = bit h k + if k = i then 1 else 0 := by
+    rcases eq_or_ne k i with rfl | hk
+    · simp [hi]
+    · simp [bit_def, hk]
+  simp only [visibleField_def, hbit, mul_add, Finset.sum_add_distrib, mul_ite, mul_one, mul_zero,
+    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, add_assoc]
+
 /-! ### Summing out one layer -/
 
 /-- Summing the Boltzmann weights over the hidden layer: `∑ h, exp (-E(v, h))` is
@@ -273,6 +286,22 @@ theorem visibleKernel_real_singleton (θ : Params ι κ) (h : κ → Bool) (v : 
   simp only [measureReal_def, visibleKernel_apply, Measure.pi_singleton, ENNReal.toReal_prod]
   exact Finset.prod_congr rfl fun j _ ↦
     Probability.measureReal_bernoulliMeasure_sigmoid_singleton _ _
+
+/-- Given `v`, every hidden configuration has positive conditional probability. -/
+theorem hiddenKernel_singleton_pos (θ : Params ι κ) (v : ι → Bool) (h : κ → Bool) :
+    0 < hiddenKernel θ v {h} := by
+  have hpos : 0 < (hiddenKernel θ v).real {h} := by
+    rw [hiddenKernel_real_singleton]
+    exact Finset.prod_pos fun i _ ↦ sigmoid_pos _
+  exact (ENNReal.toReal_pos_iff.1 hpos).1
+
+/-- Given `h`, every visible configuration has positive conditional probability. -/
+theorem visibleKernel_singleton_pos (θ : Params ι κ) (h : κ → Bool) (v : ι → Bool) :
+    0 < visibleKernel θ h {v} := by
+  have hpos : 0 < (visibleKernel θ h).real {v} := by
+    rw [visibleKernel_real_singleton]
+    exact Finset.prod_pos fun j _ ↦ sigmoid_pos _
+  exact (ENNReal.toReal_pos_iff.1 hpos).1
 
 /-- Given `v`, hidden unit `i` is on with probability `sigmoid (hiddenField θ v i)`. -/
 theorem hiddenKernel_real_setOf_eq_true (θ : Params ι κ) (v : ι → Bool) (i : κ) :

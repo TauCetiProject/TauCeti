@@ -54,7 +54,9 @@ by Mathlib's bound `‖ψ x‖ ≤ ∫_{(-∞, x]} ‖ψ'‖` applied to `ψ` an
 a real inner product space, applying this to `‖ψ‖²` gives `‖ψ x‖² ≤ ∫ ‖ψ‖ ‖ψ'‖`
 (`HasCompactSupport.eNorm_sq_le_lintegral_eNorm_mul_eNorm_deriv`). For general
 Banach-space-valued integrands, `TauCeti.integral_comp_add_mul_left_Ioi'` records the affine
-change of variables `y = c + b * x` (`0 < b`) on `Ioi a`. Splitting `(c, ∞)` at two points bounds
+change of variables `y = c + b * x` (`0 < b`) on `Ioi a`, and
+`TauCeti.integrableOn_Ioi_comp_add_right_iff` moves integrability on `Ioi a` under a translation
+`t ↦ t + c`. Splitting `(c, ∞)` at two points bounds
 the norm of an integral over it by the integrals of majorants of its integrand on the three pieces
 (`TauCeti.norm_integral_Ioi_le_of_three_pieces`).
 
@@ -558,6 +560,14 @@ theorem integral_comp_add_mul_left_Ioi' {E : Type*} [NormedAddCommGroup E] [Norm
     ← (measurePreserving_add_left volume c).setIntegral_preimage_emb (measurableEmbedding_addLeft c)
       g (Ioi (c + b * a)),
     preimage_const_add_Ioi, add_sub_cancel_left]
+
+/-- Translating by `c` moves integrability on a ray: `t ↦ f (t + c)` is integrable on `(a, ∞)`
+exactly when `f` is integrable on `(a + c, ∞)`. -/
+theorem integrableOn_Ioi_comp_add_right_iff {E : Type*} [NormedAddCommGroup E] {f : ℝ → E}
+    {a c : ℝ} : IntegrableOn (fun t ↦ f (t + c)) (Ioi a) ↔ IntegrableOn f (Ioi (a + c)) := by
+  simpa [preimage_add_const_Ioi, Function.comp_def] using
+    (measurePreserving_add_right volume c).integrableOn_comp_preimage
+      (measurableEmbedding_addRight c) (f := f) (s := Ioi (a + c))
 
 /-- If `g` fails `LocallyIntegrableOn g (Ici x) μ` for a measure without point masses, then
 `∫ t in x..R, g t ∂μ = 0` for all sufficiently large `R` by `intervalIntegral.integral_undef`,

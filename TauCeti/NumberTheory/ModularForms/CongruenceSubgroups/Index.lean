@@ -6,11 +6,13 @@ Authors: Chris Birkbeck, The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Factorization.Defs
+public import TauCeti.LinearAlgebra.Matrix.FixedDetMatrices
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Data.Nat.Factorization.Induction
 import TauCeti.Data.ZMod.Divisibility
+import TauCeti.LinearAlgebra.Matrix.PrimitiveRepsCard
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 
 /-!
@@ -23,6 +25,9 @@ decomposition of the level then gives Dedekind's formula at every positive level
 The prime-power calculation is ported from Chris Birkbeck's AINTLIB file
 `LeanModularForms/HeckeRIngs/GL2/CongruenceIndex.lean`
 (<https://github.com/CBirkbeck/AINTLIB/tree/main/projects/LeanModularForms>).
+
+The count by primitive determinant-N representatives uses Xiangmiao Yin’s formalization of Cox’s
+[determinant-N matrices](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/CoxMatrices/Cardinality.lean).
 
 ## Main results
 
@@ -44,6 +49,8 @@ The prime-power calculation is ported from Chris Birkbeck's AINTLIB file
   `∏_{pᵏ ∥ N} p^(k-1) (p + 1) = N ∏_{p ∣ N} (1 + 1/p)` for `N ≠ 0`.
 * `CongruenceSubgroup.Gamma0_index_eq_mul_prod_one_add_inv`: the same formula with the
   reciprocals `1/p` taken in a field of characteristic zero.
+* `CongruenceSubgroup.Gamma0_index_eq_card_primitiveReps` identifies the index of `Γ₀(N)`
+  with the number of primitive determinant-`N` representatives.
 
 ## References
 
@@ -321,5 +328,16 @@ theorem Gamma0_index_eq_mul_prod_one_add_inv (N : ℕ) {K : Type*} [Field K] [Ch
   rw [eq_div_of_mul_eq hprod h, mul_div_assoc, ← Finset.prod_div_distrib]
   refine congrArg _ (Finset.prod_congr rfl fun p hp ↦ ?_)
   field_simp [hp0 hp]
+
+open ArithmeticFunction FixedDetMatrices in
+/-- The index of Γ₀(N) counts the primitive determinant-N representatives. -/
+theorem Gamma0_index_eq_card_primitiveReps (n : ℕ) :
+    (Gamma0 n).index = (primitiveReps (n : ℤ)).card := by
+  apply Nat.cast_injective (R := ℤ)
+  rw [card_primitiveReps, Int.natAbs_natCast]
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [Gamma0_zero_index]
+  exact_mod_cast (Gamma0_index_eq_mul_prod_one_add_inv n (K := ℚ)).trans
+    (dedekindPsi_eq_prod hn).symm
 
 end CongruenceSubgroup

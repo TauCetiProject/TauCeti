@@ -22,6 +22,8 @@ all of which a construction transporting a group of matrices along a change of s
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.map_eq_unitsMap`: `map f` is `Units.map` of `f.mapMatrix`, the form
+  of lemmas stated for semiring homomorphisms.
 * `Matrix.GeneralLinearGroup.piEquiv_apply_eq_map_eval`: a component of a matrix over a product
   is its image under evaluation.
 * `Matrix.GeneralLinearGroup.piEquiv_mapEquiv_apply_eq_map` and
@@ -42,6 +44,9 @@ all of which a construction transporting a group of matrices along a change of s
 * `Matrix.GeneralLinearGroup.map_iterate`: iterating `map σ` equals `map (σ ^ l)`.
 * `Matrix.GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec`: after change of scalars, `g⁻¹`
   undoes `g` on vectors.
+* `Matrix.inv_mulVec_mulVec_comp`: for any invertible matrix `U : (Matrix ι ι K)ˣ` satisfying
+  `M * U.val.map φ = U.val`, left multiplication by `U⁻¹` intertwines `y ↦ M *ᵥ (φ ∘ y)` with
+  `y ↦ φ ∘ y`.
 * `Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff`: the kernel of reduction modulo an ideal
   `I` consists of the matrices congruent to the identity matrix entrywise modulo `I`.
 * `Matrix.GeneralLinearGroup.scalar_mem_ker_map_quotientMk_iff`: a scalar matrix lies in this kernel
@@ -67,6 +72,11 @@ public section
 namespace Matrix.GeneralLinearGroup
 
 variable {n R S : Type*} [DecidableEq n] [Fintype n] [CommRing R] [CommRing S]
+
+/-- Change of scalars `map f` is `Units.map` of the entrywise ring hom `f.mapMatrix`; this lets a
+lemma stated with `Units.map`, such as `map_inverseTranspose`, be applied to `map f`. -/
+theorem map_eq_unitsMap (f : R →+* S) :
+    map (n := n) f = Units.map (MonoidHom.ofClass (f.mapMatrix (m := n))) := rfl
 
 /-- The component of an invertible matrix over a product of rings is its image under the
 corresponding evaluation homomorphism. -/
@@ -191,6 +201,21 @@ with `Matrix.mulVec_mulVec` and `coe_map_inv_mul_map`. -/
 theorem coe_map_inv_mulVec_map_mulVec (f : R →+* S) (g : GL n R) (v : n → S) :
     g.val⁻¹.map f *ᵥ (g.val.map f *ᵥ v) = v := by
   rw [Matrix.mulVec_mulVec, coe_map_inv_mul_map, Matrix.one_mulVec]
+
+/-- If `U : (Matrix ι ι K)ˣ` satisfies `M * U.val.map φ = U.val`, then left multiplication by `U⁻¹`
+intertwines `y ↦ M *ᵥ (φ ∘ y)` with `y ↦ φ ∘ y`. -/
+theorem _root_.Matrix.inv_mulVec_mulVec_comp {ι K : Type*} [Fintype ι] [DecidableEq ι] [Semiring K]
+    (U : (Matrix ι ι K)ˣ) {M : Matrix ι ι K} {φ : K →+* K}
+    (hinv : M * U.val.map φ = U.val) (y : ι → K) :
+    (↑U⁻¹ : Matrix ι ι K) *ᵥ (M *ᵥ (φ ∘ y)) = φ ∘ ((↑U⁻¹ : Matrix ι ι K) *ᵥ y) := by
+  have hy : y = U.val *ᵥ ((↑U⁻¹ : Matrix ι ι K) *ᵥ y) := by
+    rw [Matrix.mulVec_mulVec, Units.mul_inv, Matrix.one_mulVec]
+  conv_lhs => rw [hy]
+  have hmap : φ ∘ (U.val *ᵥ ((↑U⁻¹ : Matrix ι ι K) *ᵥ y)) =
+      U.val.map φ *ᵥ (φ ∘ ((↑U⁻¹ : Matrix ι ι K) *ᵥ y)) :=
+    funext (φ.map_mulVec U.val _)
+  rw [hmap, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, Matrix.mul_assoc, hinv, Units.inv_mul,
+    Matrix.one_mulVec]
 
 /-- The kernel of reduction `GL n R → GL n (R ⧸ I)`, the principal congruence level of `I`,
 consists of the matrices congruent to the identity matrix entrywise modulo `I`. -/

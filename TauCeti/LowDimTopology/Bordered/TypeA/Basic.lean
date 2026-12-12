@@ -45,6 +45,11 @@ the differential squares to zero.
   (`TauCeti.TypeDStructure.isBounded_of_lt`,
   `TauCeti.TypeDStructure.typeABoxDifferential_typeABoxDifferential_of_lt`).
 
+Both are cases of a weaker condition, which neither `M` nor `N` need satisfy alone: the operations
+of the matrix module vanish from some arity on along `δ` and `d δ`
+(`TauCeti.TypeDStructure.typeABoxDifferential_typeABoxDifferential_of_matrixAct_eq_zero`). This
+happens when the higher operations of `M` vanish on the particular coefficients of `N`.
+
 A finite set of generators alone does not bound the sum: a coefficient `δ x x ≠ 0` gives paths of
 every length. For a differential module, viewed as an `A∞` module with `m_{k+1} = 0` for `k ≥ 2`,
 the differential is the box tensor differential `∂ φ = dM φ + φ ⬝ δ` of
@@ -78,7 +83,9 @@ modules, see `TauCeti.LowDimTopology.Bordered.TypeA.Hom`.
   `TauCeti.TypeDStructure.typeABoxDifferential_typeABoxDifferential_of_isBounded`:
   the differential squares to zero when the module, respectively the type `D` structure, is
   bounded; `TauCeti.TypeDStructure.typeABoxDifferential_typeABoxDifferential_of_lt` is the case
-  of a height on the generators.
+  of a height on the generators, and
+  `TauCeti.TypeDStructure.typeABoxDifferential_typeABoxDifferential_of_matrixAct_eq_zero` the
+  common generalization.
 * `TauCeti.TypeDStructure.typeABoxDifferential_apply_eq_sum`: the differential as a finite sum
   over paths of generators; under either boundedness hypothesis, see
   `TauCeti.TypeDStructure.typeABoxDifferential_apply_eq_sum_of_act_eq_zero` and
@@ -179,6 +186,22 @@ theorem typeABoxDifferential_eq_zero_of_forall_act_eq_zero (N : TypeDStructure d
     fun y => by simp [UngradedAInfinityRightModule.matrixAct_apply, h]]
   simp
 
+/-- **The box tensor differential squares to zero when the sum is finite along `δ` and `d δ`.** If
+the operations `m_{n+1}` of the matrix module vanish for `n ≥ K` on every tuple of copies of the
+coefficient matrix `δ` of `N` and of its derivative `d δ`, then `∂ ∘ ∂ = 0` on the row vectors
+`X → M`, over a ring of characteristic two. Neither `M` nor `N` need be bounded. -/
+theorem typeABoxDifferential_typeABoxDifferential_of_matrixAct_eq_zero [CharP R 2]
+    (N : TypeDStructure d ι X) (Mm : UngradedAInfinityRightModule d M) {K : ℕ}
+    (hK : ∀ n, K ≤ n → ∀ F : Fin n → Matrix X X A,
+      (∀ l, F l = N.coeff ∨ F l = N.coeff.map d) → Mm.matrixAct X n F = 0)
+    (φ : X → M) : N.typeABoxDifferential Mm (N.typeABoxDifferential Mm φ) = 0 :=
+  -- In characteristic two `δ * δ = d δ`, so the relations of the twist only see `δ` and `d δ`.
+  (Mm.matrix X).twistedDifferential_twistedDifferential N.map_coeff_add_coeff_mul_coeff
+    (U := {N.coeff, N.coeff.map d}) (Or.inl rfl) (Or.inr N.map_coeff_eq_coeff_mul_coeff.symm)
+    (K := K) (fun n hn F hF => by
+      rw [UngradedAInfinityRightModule.matrix_act]
+      exact hK n hn F hF) φ
+
 /-- **The box tensor differential of a bounded module squares to zero.** If the operations
 `m_{k+1}` of `M` vanish for `k ≥ K`, then `∂ ∘ ∂ = 0` on the row vectors `X → M`, over a ring of
 characteristic two. -/
@@ -186,10 +209,8 @@ theorem typeABoxDifferential_typeABoxDifferential_of_act_eq_zero [CharP R 2]
     (N : TypeDStructure d ι X) (Mm : UngradedAInfinityRightModule d M) {K : ℕ}
     (hK : ∀ n, K ≤ n → Mm.act n = 0) (φ : X → M) :
     N.typeABoxDifferential Mm (N.typeABoxDifferential Mm φ) = 0 :=
-  (Mm.matrix X).twistedDifferential_twistedDifferential N.map_coeff_add_coeff_mul_coeff
-    (Set.mem_univ _) (Set.mem_univ _) (K := K) (fun n hn F _ => by
-      rw [UngradedAInfinityRightModule.matrix_act, Mm.matrixAct_eq_zero_of_act_eq_zero X (hK n hn),
-        zero_apply]) φ
+  N.typeABoxDifferential_typeABoxDifferential_of_matrixAct_eq_zero Mm (K := K)
+    (fun n hn F _ => by rw [Mm.matrixAct_eq_zero_of_act_eq_zero X (hK n hn), zero_apply]) φ
 
 /-! ### Bounded type `D` structures -/
 
@@ -273,12 +294,8 @@ theorem typeABoxDifferential_typeABoxDifferential_of_isBounded [CharP R 2]
     (N : TypeDStructure d ι X) (Mm : UngradedAInfinityRightModule d M) (hN : N.IsBounded)
     (φ : X → M) : N.typeABoxDifferential Mm (N.typeABoxDifferential Mm φ) = 0 := by
   obtain ⟨K, hK⟩ := N.isBounded_iff.mp hN
-  -- In characteristic two `δ * δ = d δ`, and `m_{n+1}` vanishes along `δ` and `d δ` for `n ≥ K`.
-  exact (Mm.matrix X).twistedDifferential_twistedDifferential N.map_coeff_add_coeff_mul_coeff
-    (U := {N.coeff, N.coeff.map d}) (Or.inl rfl) (Or.inr N.map_coeff_eq_coeff_mul_coeff.symm)
-    (K := K) (fun n hn F hF => by
-      rw [UngradedAInfinityRightModule.matrix_act]
-      exact N.matrixAct_eq_zero_of_iteratedCoeff_eq_zero Mm (hK n hn) hF) φ
+  exact N.typeABoxDifferential_typeABoxDifferential_of_matrixAct_eq_zero Mm (K := K)
+    (fun n hn _ hF => N.matrixAct_eq_zero_of_iteratedCoeff_eq_zero Mm (hK n hn) hF) φ
 
 /-- **The box tensor differential with a bounded type `D` structure squares to zero.** If a
 height `h` on the generators strictly increases along every nonzero coefficient of `N`, then

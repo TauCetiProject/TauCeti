@@ -197,12 +197,13 @@ private theorem IsExponent.map_apply_diagGL_mulSingle_neg_inv_mul_mulSingle_diag
         ρ (TauCeti.permutationGL (Equiv.swap i j) * TauCeti.transvectionUnit hcov.ne (u : K))
           y := by
       rw [map_mul, mul_apply_eq_comp,
-        transvectionUnit_apply_permutationGL_mul_swap_inv_eq ρ hx hc hcov.ne ⟨(u : K), hu_mem⟩
-          (σ.lt_or_mul_swap_lt hcov.ne)]
+        transvectionUnit_apply_permutationGL_mul_swap_inv_eq ρ hx hc hcov.ne (r := (u : K))
+          (.inr ⟨𝒪.valuation_le_one ⟨_, hu_mem⟩, σ.lt_or_mul_swap_lt hcov.ne⟩)]
     rw [h1, TauCeti.permutationGL_swap_mul_transvectionUnit (A := K) hcov.ne u]
     simp only [map_mul, mul_apply_eq_comp]
     rw [transvectionUnit_apply_permutationGL_mul_swap_inv_eq ρ hx hc hcov.ne'
-        ⟨((u⁻¹ : Kˣ) : K), hu_inv_mem⟩ (Equiv.swap_comm j i ▸ σ.lt_or_mul_swap_lt hcov.ne'),
+        (r := ((u⁻¹ : Kˣ) : K)) (.inr ⟨𝒪.valuation_le_one ⟨_, hu_inv_mem⟩,
+          Equiv.swap_comm j i ▸ σ.lt_or_mul_swap_lt hcov.ne'⟩),
       hℓ.map_apply_of_mem (TauCeti.transvectionUnit_mem_map_iwahoriOne (A := 𝒪) hcov.ne
         (.inr ⟨𝒪.valuation_le_one ⟨_, hu_inv_mem⟩, hcov.lt⟩))]
   rw [hℓ.map_apply_diagGL_of_valuation_eq (fun a b ↦ (hunit a).trans (hunit b).symm),
@@ -231,8 +232,8 @@ private theorem IsExponent.map_apply_permutationGL_swap_smoothAverage_of_smul
         (ρ (TauCeti.permutationGL (σ * Equiv.swap i j)⁻¹) x)) :=
   map_apply_permutationGL_swap_smoothAverage_of_forall_transvectionUnit ρ hI hcov ℓ
     (fun _ hg v ↦ hℓ.map_apply_of_mem hg v)
-    (fun r ↦ transvectionUnit_apply_permutationGL_mul_swap_inv_eq ρ hx hc hcov.ne r
-      (σ.lt_or_mul_swap_lt hcov.ne))
+    (fun r ↦ transvectionUnit_apply_permutationGL_mul_swap_inv_eq ρ hx hc hcov.ne (r := (r : K))
+      (.inr ⟨ValuationSubring.valuation_le_one _ r, σ.lt_or_mul_swap_lt hcov.ne⟩))
 
 /-- Quadratic-relation identity at `y = ρ (permutationGL (σ * swap i j)⁻¹) x` when
 `permutationGL (swap (σ i) (σ j))` scales `x`. -/

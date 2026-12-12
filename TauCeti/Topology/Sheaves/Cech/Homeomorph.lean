@@ -616,13 +616,13 @@ open TauCeti.Topology TauCeti.CategoryTheory Homeomorph
 variable {X : TopCat.{u}} {R : Type u} [Ring R]
   {S : ShortComplex (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))}
   [HasSheafify (Opens.grothendieckTopology X) (ModuleCat.{u} R)]
-  [CompactSpace X] [NormalSpace X]
+  [ParacompactSpace X] [NormalSpace X]
   [(Opens.grothendieckTopology X).WEqualsLocallyBijective (ModuleCat.{u} R)]
 
 /-- The native sheaf connecting map is preserved by transport through a homeomorphism. -/
 @[reassoc]
 theorem cechCohomologyδ_comp_cechCohomologyIso_hom_app
-    {Y : TopCat.{u}} [CompactSpace Y] [NormalSpace Y]
+    {Y : TopCat.{u}} [ParacompactSpace Y] [NormalSpace Y]
     (hS : S.ShortExact) (h : X ≃ₜ Y) (n : ℕ) :
     hS.cechCohomologyδ n ≫
         (cechCohomologyIso (A := ModuleCat.{u} R) h (n + 1)).hom.app S.X₁.obj =

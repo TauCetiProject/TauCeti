@@ -99,18 +99,17 @@ theorem coefficient_sharpTerm_zero (p : CoordinateSpace n × CoordinateSpace n) 
     (sharpTerm 0 b a).coefficient p = b.coefficient p ∘L a.coefficient p := by
   simp [sharpTerm_zero]
 
-/-- At a position of `U` and a nonzero frequency, a frequency derivative along a word of the
-frequency derivative `∂_{ξ_j} b` is the frequency derivative of `b` along the word extended by
-`j`. -/
+/-- At a nonzero frequency, a frequency derivative along a word of the frequency derivative
+`∂_{ξ_j} b` is the frequency derivative of `b` along the word extended by `j`. -/
 private theorem coordinateDeriv_frequencyDeriv (w : List (Fin n)) (j : Fin n)
-    {x ξ : CoordinateSpace n} (hx : x ∈ U) (hξ : ξ ≠ 0) :
+    {x ξ : CoordinateSpace n} (hξ : ξ ≠ 0) :
     coordinateDeriv w
         (fun η ↦ (b.frequencyDeriv (EuclideanSpace.single j 1)).coefficient (x, η)) ξ =
       coordinateDeriv (w ++ [j]) (fun η ↦ b.coefficient (x, η)) ξ := by
   rw [coordinateDeriv_append]
   refine (EventuallyEq.coordinateDeriv ?_ w).eq_of_nhds
   filter_upwards [isOpen_compl_singleton.mem_nhds hξ] with η hη
-  simp [coefficient_frequencyDeriv _ _ hx hη, coordinateDeriv_cons]
+  simp [coefficient_frequencyDeriv _ _ hη, coordinateDeriv_cons]
 
 /-- At a position of `U`, a spatial derivative along a word of the spatial derivative `∂_{x_j} a`
 is the spatial derivative of `a` along the word extended by `j`. -/
@@ -136,7 +135,7 @@ theorem coefficient_sharpTerm (k : ℕ) {x ξ : CoordinateSpace n} (hx : x ∈ U
   | zero => simp
   | succ k ih =>
     rw [sharpTerm_succ, coefficient_smul, Pi.smul_apply, coefficient_sum, Finset.sum_apply]
-    simp only [coefficient_castDegree, ih, coordinateDeriv_frequencyDeriv _ _ _ hx hξ,
+    simp only [coefficient_castDegree, ih, coordinateDeriv_frequencyDeriv _ _ _ hξ,
       coordinateDeriv_spatialDeriv _ _ _ hx, Finset.smul_sum, smul_smul]
     rw [← (Fin.snocEquiv fun _ ↦ Fin n).sum_comp, Fintype.sum_prod_type]
     refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun w _ ↦ ?_

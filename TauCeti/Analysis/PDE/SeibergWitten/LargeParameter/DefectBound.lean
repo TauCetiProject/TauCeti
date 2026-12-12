@@ -11,9 +11,9 @@ public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Total
 import TauCeti.Analysis.InnerProductSpace.Covector
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
-import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
 import TauCeti.Geometry.Manifold.DeRham.Harmonic
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
+import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Measure
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 
 /-!
@@ -55,6 +55,20 @@ Integrating the pointwise bound therefore gives
 for every `r > 0`
 (`TauCeti.SeibergWitten.mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero`).
 
+**The energy of the curvature.** The same argument, with the exact form `dθ` against itself,
+compares the parts `G± = (G ± ⋆G) / 2` of the curvature. When the frames carry the orientation of
+`M` to the orientation `o` of the model, they carry the Hodge star of `M` to that of `o`
+(`Orientation.formHodgeStar_compContinuousLinearMap`), so `G±` represent the self-dual and
+anti-self-dual parts of `dθ`. These have equal energy, since `∫_M dθ ∧ dθ = 0`
+(`TauCeti.SmoothForm.integral_inner_selfDualPart_eq_inner_antiSelfDualPart`); hence
+`∫_M |G⁻|² = ∫_M |G⁺|²`
+(`TauCeti.SeibergWitten.`
+`integral_norm_smul_sub_hodgeStar_sq_eq_integral_norm_smul_add_hodgeStar_sq`) and
+`∫_M |G|² = 2 ∫_M |G⁺|²`
+(`TauCeti.SeibergWitten.integral_norm_sq_eq_two_mul_integral_norm_smul_add_hodgeStar_sq`). The
+curvature equation prescribes `G⁺` alone, and these identities pass its bounds to the whole
+curvature.
+
 **Consequences.** Together with the pointwise bound `|β|² ≤ (C' / r) w₊ + C' / r²`,
 `w₊ = max (1 - |φ|²) 0`, the `L¹` bound is the input of the coarse bounds of
 `TauCeti.Analysis.PDE.SeibergWitten.CoarseBounds`. For a constant `C₀` dominating both constants
@@ -70,6 +84,10 @@ and `r ≥ max 1 (8 C₀)`, the solutions satisfy
 
 * `TauCeti.SeibergWitten.integral_inner_eq_zero_of_codifferential_eq_zero`: the `Ω`-component of
   the curvature of the twist integrates to zero.
+* `TauCeti.SeibergWitten.`
+  `integral_norm_smul_sub_hodgeStar_sq_eq_integral_norm_smul_add_hodgeStar_sq`,
+  `TauCeti.SeibergWitten.integral_norm_sq_eq_two_mul_integral_norm_smul_add_hodgeStar_sq`: the
+  anti-self-dual part of the curvature of the twist has the energy of its self-dual part.
 * `TauCeti.SeibergWitten.mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero`: the `L¹`
   defect bound for solutions.
 * `TauCeti.SeibergWitten.measureReal_setOf_norm_sq_le_le_of_diracOperator_eq_zero`: the volume of
@@ -136,19 +154,9 @@ private theorem inner_eq_alternatingFormInner
     (hΩω : ∀ x u v, ⟪Ω x, exteriorPower.ιMulti ℝ 2 ![τ x u, τ x v]⟫ = ω₀.val x ![u, v]) (x : M) :
     ⟪Ω x, G x⟫ = alternatingFormInner (TangentSpace I x) 2
       ((mextDerivₗ I (F := ℝ) 1 θ).val x) (ω₀.val x) := by
-  -- A two-form on `T_x M` is determined by its values on pairs, and `τ x` carries a pair `v` to
-  -- the pair `τ x ∘ v`.
-  have hpair (a : ⋀[ℝ]^2 U) (α : TangentSpace I x [⋀^Fin 2]→L[ℝ] ℝ)
-      (ha : ∀ u v, ⟪a, exteriorPower.ιMulti ℝ 2 ![τ x u, τ x v]⟫ = α ![u, v]) :
-      α = (alternatingFormEquiv U 2 a).compContinuousLinearMap (τ x).toContinuousLinearMap := by
-    ext v
-    have hv : v = ![v 0, v 1] := by
-      ext i
-      fin_cases i <;> rfl
-    rw [hv, ContinuousAlternatingMap.compContinuousLinearMap_apply_vecCons_two,
-      alternatingFormEquiv_apply]
-    exact (ha _ _).symm
-  rw [mextDerivₗ_apply, hpair _ _ (hG x), hpair _ _ (hΩω x),
+  rw [mextDerivₗ_apply,
+    (τ x).toContinuousLinearMap.eq_compContinuousLinearMap_alternatingFormEquiv _ _ (hG x),
+    (τ x).toContinuousLinearMap.eq_compContinuousLinearMap_alternatingFormEquiv _ _ (hΩω x),
     LinearIsometryEquiv.alternatingFormInner_compContinuousLinearMap,
     alternatingFormInner_alternatingFormEquiv, real_inner_comm]
 
@@ -177,6 +185,121 @@ theorem integral_inner_eq_zero_of_codifferential_eq_zero [CompactSpace M]
   rw [integralTopForm_smul_riemannianVolumeForm oM (continuous_alternatingFormInner_mextDerivₗ θ ω₀)
     (HasCompactSupport.of_compactSpace _)] at h
   simpa only [inner_eq_alternatingFormInner τ θ hG hΩω] using h
+
+omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [MeasurableSpace M] [BorelSpace M] in
+/-- In frames `τ x` carrying the orientation of `T_x M` to `o`, the two-vector `⋆G x` represents
+`⋆dθ`, so the two-form `a dθ + b ⋆dθ` has pointwise norm `|a G + b ⋆G|`. -/
+private theorem alternatingFormInner_smul_add_smul_hodgeStar (hkl : 2 + 2 = finrank ℝ U)
+    (oM : Manifold.Orientation I M (Fin (2 + 2)))
+    (hτo : ∀ x, Orientation.map (Fin (2 + 2)) (τ x).toLinearEquiv (oM.orientationAt x) = o)
+    (hG : ∀ x u v, ⟪G x, exteriorPower.ιMulti ℝ 2 ![τ x u, τ x v]⟫ = mextDeriv θ.val x ![u, v])
+    (a b : ℝ) (x : M) :
+    alternatingFormInner (TangentSpace I x) 2
+        (a • mextDeriv θ.val x + b • RoughForm.hodgeStar oM rfl (mextDeriv θ.val) x)
+        (a • mextDeriv θ.val x + b • RoughForm.hodgeStar oM rfl (mextDeriv θ.val) x) =
+      ‖a • G x + b • o.hodgeStar hkl (G x)‖ ^ 2 := by
+  let := oM.fact_finrank_tangentSpace x
+  have hα :=
+    (τ x).toContinuousLinearMap.eq_compContinuousLinearMap_alternatingFormEquiv (G x) _ (hG x)
+  -- The Hodge star commutes with the pullback along the oriented isometry `τ x`.
+  have hstar : RoughForm.hodgeStar oM rfl (mextDeriv θ.val) x =
+      (alternatingFormEquiv U 2 (o.hodgeStar hkl (G x))).compContinuousLinearMap
+        (τ x).toContinuousLinearMap := by
+    have h := (oM.orientationAt x).formHodgeStar_compContinuousLinearMap (τ x)
+      (oM.fact_finrank_tangentSpace x).out.symm hkl (alternatingFormEquiv U 2 (G x))
+    rw [hτo x, Orientation.formHodgeStar_alternatingFormEquiv] at h
+    rw [RoughForm.hodgeStar_apply, hα]
+    exact h.symm
+  have hcomb : a • mextDeriv θ.val x + b • RoughForm.hodgeStar oM rfl (mextDeriv θ.val) x =
+      (alternatingFormEquiv U 2 (a • G x + b • o.hodgeStar hkl (G x))).compContinuousLinearMap
+        (τ x).toContinuousLinearMap := by
+    rw [hstar, hα]
+    ext v
+    simp
+  rw [hcomb, LinearIsometryEquiv.alternatingFormInner_compContinuousLinearMap,
+    alternatingFormInner_alternatingFormEquiv, real_inner_self_eq_norm_sq]
+
+/-! ### The anti-self-dual part of the curvature has the energy of the self-dual part -/
+
+section Energy
+
+variable (hkl : 2 + 2 = finrank ℝ U) (oM : Manifold.Orientation I M (Fin (2 + 2)))
+  (hτo : ∀ x, Orientation.map (Fin (2 + 2)) (τ x).toLinearEquiv (oM.orientationAt x) = o)
+  (hG : ∀ x u v, ⟪G x, exteriorPower.ιMulti ℝ 2 ![τ x u, τ x v]⟫ = mextDeriv θ.val x ![u, v])
+
+include hkl hτo hG
+
+omit [T2Space M] [MeasurableSpace M] [BorelSpace M] in
+/-- In frames `τ x` carrying the orientation of `T_x M` to `o`, the self-dual part of `dθ` has
+pointwise norm `|G⁺|` for `G⁺ = (G + ⋆G) / 2`. -/
+private theorem alternatingFormInner_selfDualPart_mextDerivₗ (x : M) :
+    alternatingFormInner (TangentSpace I x) 2
+        ((SmoothForm.selfDualPart oM (mextDerivₗ I (F := ℝ) 1 θ)).val x)
+        ((SmoothForm.selfDualPart oM (mextDerivₗ I (F := ℝ) 1 θ)).val x) =
+      ‖(2⁻¹ : ℝ) • (G x + o.hodgeStar hkl (G x))‖ ^ 2 := by
+  have h := alternatingFormInner_smul_add_smul_hodgeStar o τ θ hkl oM hτo hG 2⁻¹ 2⁻¹ x
+  rw [← smul_add, ← smul_add] at h
+  simpa only [SmoothForm.coe_selfDualPart, RoughForm.selfDualPart_apply, mextDerivₗ_apply,
+    Pi.smul_apply, Pi.add_apply] using h
+
+omit [T2Space M] [MeasurableSpace M] [BorelSpace M] in
+/-- In frames `τ x` carrying the orientation of `T_x M` to `o`, the anti-self-dual part of `dθ` has
+pointwise norm `|G⁻|` for `G⁻ = (G - ⋆G) / 2`. -/
+private theorem alternatingFormInner_antiSelfDualPart_mextDerivₗ (x : M) :
+    alternatingFormInner (TangentSpace I x) 2
+        ((SmoothForm.antiSelfDualPart oM (mextDerivₗ I (F := ℝ) 1 θ)).val x)
+        ((SmoothForm.antiSelfDualPart oM (mextDerivₗ I (F := ℝ) 1 θ)).val x) =
+      ‖(2⁻¹ : ℝ) • (G x - o.hodgeStar hkl (G x))‖ ^ 2 := by
+  have h := alternatingFormInner_smul_add_smul_hodgeStar o τ θ hkl oM hτo hG 2⁻¹ (-2⁻¹) x
+  simp only [SmoothForm.coe_antiSelfDualPart, RoughForm.antiSelfDualPart_apply, mextDerivₗ_apply,
+    Pi.smul_apply, Pi.sub_apply]
+  rw [smul_sub, sub_eq_add_neg, ← neg_smul, smul_sub, sub_eq_add_neg, ← neg_smul]
+  exact h
+
+omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [MeasurableSpace M] [BorelSpace M] in
+/-- In frames `τ x` carrying the orientation of `T_x M` to `o`, the two-form `dθ` has pointwise
+norm `|G|`. -/
+private theorem alternatingFormInner_mextDerivₗ (x : M) :
+    alternatingFormInner (TangentSpace I x) 2 ((mextDerivₗ I (F := ℝ) 1 θ).val x)
+      ((mextDerivₗ I (F := ℝ) 1 θ).val x) = ‖G x‖ ^ 2 := by
+  simpa only [one_smul, zero_smul, add_zero, mextDerivₗ_apply] using
+    alternatingFormInner_smul_add_smul_hodgeStar o τ θ hkl oM hτo hG 1 0 x
+
+/-- **The self-dual and anti-self-dual parts of the curvature of a twist have equal energy.** On a
+closed oriented Riemannian four-manifold, let `θ` be a real one-form, and let the two-vectors `G x`
+represent `dθ` in isometric frames `τ x : T_x M ≃ U` carrying the orientation `oM` of `M` to the
+orientation `o` of `U`. Then the parts `G± = (G ± ⋆G) / 2` satisfy `∫_M |G⁻|² vol = ∫_M |G⁺|² vol`:
+the integrand `|G⁺|² - |G⁻|² = ⟪G, ⋆G⟫` is the density of `dθ ∧ dθ = d (θ ∧ dθ)`. -/
+theorem integral_norm_smul_sub_hodgeStar_sq_eq_integral_norm_smul_add_hodgeStar_sq
+    [CompactSpace M] [BoundarylessManifold I M] :
+    ∫ x, ‖(2⁻¹ : ℝ) • (G x - o.hodgeStar hkl (G x))‖ ^ 2 ∂riemannianVolume I M =
+      ∫ x, ‖(2⁻¹ : ℝ) • (G x + o.hodgeStar hkl (G x))‖ ^ 2 ∂riemannianVolume I M := by
+  have h := SmoothForm.integral_inner_selfDualPart_eq_inner_antiSelfDualPart oM
+    (β := mextDerivₗ I (F := ℝ) 1 θ) (by rw [exactForms_succ]; exact LinearMap.mem_range_self _ θ)
+    (by simp [compactlySupportedForms_eq_top])
+  simp only [alternatingFormInner_selfDualPart_mextDerivₗ o τ θ hkl oM hτo hG,
+    alternatingFormInner_antiSelfDualPart_mextDerivₗ o τ θ hkl oM hτo hG] at h
+  exact h.symm
+
+/-- **The energy of the curvature of a twist is twice its self-dual energy.** Under the hypotheses
+of `TauCeti.SeibergWitten.`
+`integral_norm_smul_sub_hodgeStar_sq_eq_integral_norm_smul_add_hodgeStar_sq`,
+`∫_M |G|² vol = 2 ∫_M |G⁺|² vol` for `G⁺ = (G + ⋆G) / 2`. So a bound on the self-dual part of the
+curvature, which the curvature equation prescribes, bounds its whole `L²` norm. -/
+theorem integral_norm_sq_eq_two_mul_integral_norm_smul_add_hodgeStar_sq [CompactSpace M]
+    [BoundarylessManifold I M] :
+    ∫ x, ‖G x‖ ^ 2 ∂riemannianVolume I M =
+      2 * ∫ x, ‖(2⁻¹ : ℝ) • (G x + o.hodgeStar hkl (G x))‖ ^ 2 ∂riemannianVolume I M := by
+  simpa only [alternatingFormInner_mextDerivₗ o τ θ hkl oM hτo hG,
+    alternatingFormInner_selfDualPart_mextDerivₗ o τ θ hkl oM hτo hG] using
+    SmoothForm.integral_inner_self_eq_two_mul_selfDualPart_of_mem_exactForms oM
+      (β := mextDerivₗ I (F := ℝ) 1 θ)
+      (by rw [exactForms_succ]; exact LinearMap.mem_range_self _ θ)
+      (by simp [compactlySupportedForms_eq_top])
+
+end Energy
 
 end Chern
 

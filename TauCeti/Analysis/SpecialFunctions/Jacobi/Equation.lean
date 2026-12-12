@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Pfaff
 
 /-!
@@ -55,6 +56,20 @@ theorem jacobiOperator_def (α β : ℂ) (u : ℝ → ℂ) (t : ℝ) :
     jacobiOperator α β u t =
       deriv (deriv u) t + ((2 * α + 1) * Real.coth t + (2 * β + 1) * Real.tanh t) * deriv u t :=
   (rfl)
+
+/-- The Jacobi operator at real parameters, with its first-order coefficient as a real function. -/
+theorem jacobiOperator_ofReal (α β : ℝ) (u : ℝ → ℂ) (t : ℝ) :
+    jacobiOperator α β u t = deriv (deriv u) t +
+      (((2 * α + 1) * Real.coth t + (2 * β + 1) * Real.tanh t : ℝ) : ℂ) * deriv u t := by
+  rw [jacobiOperator_def]
+  push_cast
+  ring
+
+/-- The Jacobi operator applied to any function is measurable. -/
+@[fun_prop]
+theorem measurable_jacobiOperator (α β : ℂ) (u : ℝ → ℂ) : Measurable (jacobiOperator α β u) := by
+  simp only [funext (jacobiOperator_def α β u), funext Real.coth_eq_cosh_div_sinh]
+  exact (measurable_deriv _).add (by fun_prop)
 
 /-- The Jacobi operator annihilates constants. -/
 @[simp]
@@ -113,7 +128,7 @@ theorem jacobiOperator_jacobiFunction (α β lam : ℂ) {t : ℝ} (ht : t ≠ 0)
   have hcs : (Real.cosh t : ℂ) ^ 2 = 1 + (Real.sinh t : ℂ) ^ 2 := by
     exact_mod_cast Real.cosh_sq t |>.trans (by ring)
   have hcoth : (Real.coth t : ℂ) * Real.sinh t = Real.cosh t := by
-    rw [ofReal_coth, coth_eq_cosh_div_sinh, ← ofReal_cosh, ← ofReal_sinh, div_mul_cancel₀ _ hs]
+    rw [Real.coth_eq_cosh_div_sinh, ofReal_div, div_mul_cancel₀ _ hs]
   have htanh : (Real.tanh t : ℂ) * Real.cosh t = Real.sinh t := by
     rw [Real.tanh_eq_sinh_div_cosh, ofReal_div, div_mul_cancel₀ _ hc]
   rw [hφ, jacobiOperator_def, hd1, hd2]

@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
 import TauCeti.LinearAlgebra.Matrix.PosDef.RankOne
 import TauCeti.LinearAlgebra.Matrix.PosDef.Trace
-import TauCeti.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 
 /-!
 # Barrier potentials

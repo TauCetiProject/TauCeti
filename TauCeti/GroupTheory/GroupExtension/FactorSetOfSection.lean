@@ -296,6 +296,91 @@ theorem factorSetToGroupExtensionEquiv_apply (x : (factorSet σ hσ hact).Extens
     factorSetToGroupExtensionEquiv σ hσ hact x = S.inl x.left * σ x.right :=
   (rfl)
 
+section Map
+
+variable {N : Type*} [CommGroup N] [MulDistribMulAction G N] (f : M →*[G] N)
+
+/-- **The homomorphism from an extension to the twisted product of the pushforward of its factor
+set** along an equivariant `f : M → N`: identify `E` with the twisted product of the factor set of
+`σ`, by the inverse of `TauCeti.GroupExtension.factorSetToGroupExtensionEquiv`, and apply `f` to
+the `M`-coordinate (`TauCeti.FactorSet.mapExtension`). It restricts to `f` on the kernels
+(`TauCeti.GroupExtension.toFactorSetMapHom_comp_inl`) and covers the identity of `G`
+(`TauCeti.GroupExtension.rightHom_comp_toFactorSetMapHom`). -/
+noncomputable def toFactorSetMapHom : E →* ((factorSet σ hσ hact).map f).Extension :=
+  ((factorSet σ hσ hact).mapExtension f).comp
+    (factorSetToGroupExtensionEquiv σ hσ hact).symm.toMulEquiv.toMonoidHom
+
+/-- `TauCeti.GroupExtension.toFactorSetMapHom` is `TauCeti.FactorSet.mapExtension` after the inverse
+of `TauCeti.GroupExtension.factorSetToGroupExtensionEquiv`. -/
+theorem coe_toFactorSetMapHom :
+    ⇑(toFactorSetMapHom σ hσ hact f) =
+      (factorSet σ hσ hact).mapExtension f ∘ (factorSetToGroupExtensionEquiv σ hσ hact).symm :=
+  (rfl)
+
+@[simp]
+theorem toFactorSetMapHom_comp_inl :
+    (toFactorSetMapHom σ hσ hact f).comp S.inl =
+      (FactorSet.inl ((factorSet σ hσ hact).map f)).comp f.toMonoidHom := by
+  refine MonoidHom.ext fun m => ?_
+  rw [MonoidHom.comp_apply, coe_toFactorSetMapHom, Function.comp_apply,
+    GroupExtension.Equiv.map_inl, FactorSet.groupExtension_inl]
+  exact DFunLike.congr_fun (FactorSet.mapExtension_comp_inl _ f) m
+
+@[simp]
+theorem rightHom_comp_toFactorSetMapHom :
+    (FactorSet.rightHom ((factorSet σ hσ hact).map f)).comp (toFactorSetMapHom σ hσ hact f) =
+      S.rightHom := by
+  refine MonoidHom.ext fun x => ?_
+  rw [MonoidHom.comp_apply, coe_toFactorSetMapHom, Function.comp_apply,
+    ← GroupExtension.Equiv.rightHom_map (factorSetToGroupExtensionEquiv σ hσ hact).symm x,
+    FactorSet.groupExtension_rightHom]
+  exact DFunLike.congr_fun (FactorSet.rightHom_comp_mapExtension _ f) _
+
+end Map
+
+section Comap
+
+variable {G' : Type*} [Group G'] [MulDistribMulAction G' M] (φ : G' →* G)
+  (hφ : ∀ (g : G') (m : M), g • m = φ g • m)
+
+/-- **The homomorphism from the twisted product of the pullback of the factor set of `σ`** along
+`φ : G' → G` to the extension: the homomorphism of twisted products
+`TauCeti.FactorSet.comapExtension` over `φ`, followed by the identification
+`TauCeti.GroupExtension.factorSetToGroupExtensionEquiv`. It is the identity on the kernels
+(`TauCeti.GroupExtension.ofFactorSetComapHom_comp_inl`) and covers `φ`
+(`TauCeti.GroupExtension.rightHom_comp_ofFactorSetComapHom`). -/
+noncomputable def ofFactorSetComapHom : ((factorSet σ hσ hact).comap φ hφ).Extension →* E :=
+  (factorSetToGroupExtensionEquiv σ hσ hact).toMulEquiv.toMonoidHom.comp
+    ((factorSet σ hσ hact).comapExtension φ hφ)
+
+/-- `TauCeti.GroupExtension.ofFactorSetComapHom` is `TauCeti.FactorSet.comapExtension` followed by
+`TauCeti.GroupExtension.factorSetToGroupExtensionEquiv`. -/
+theorem coe_ofFactorSetComapHom :
+    ⇑(ofFactorSetComapHom σ hσ hact φ hφ) =
+      factorSetToGroupExtensionEquiv σ hσ hact ∘ (factorSet σ hσ hact).comapExtension φ hφ :=
+  (rfl)
+
+@[simp]
+theorem ofFactorSetComapHom_comp_inl :
+    (ofFactorSetComapHom σ hσ hact φ hφ).comp (FactorSet.inl ((factorSet σ hσ hact).comap φ hφ)) =
+      S.inl := by
+  refine MonoidHom.ext fun m => ?_
+  rw [MonoidHom.comp_apply, coe_ofFactorSetComapHom, Function.comp_apply,
+    ← MonoidHom.comp_apply ((factorSet σ hσ hact).comapExtension φ hφ),
+    FactorSet.comapExtension_comp_inl, ← FactorSet.groupExtension_inl]
+  exact GroupExtension.Equiv.map_inl _ m
+
+@[simp]
+theorem rightHom_comp_ofFactorSetComapHom :
+    S.rightHom.comp (ofFactorSetComapHom σ hσ hact φ hφ) =
+      φ.comp (FactorSet.rightHom ((factorSet σ hσ hact).comap φ hφ)) := by
+  refine MonoidHom.ext fun x => ?_
+  rw [MonoidHom.comp_apply, coe_ofFactorSetComapHom, Function.comp_apply,
+    GroupExtension.Equiv.rightHom_map, FactorSet.groupExtension_rightHom]
+  exact DFunLike.congr_fun (FactorSet.rightHom_comp_comapExtension _ φ hφ) x
+
+end Comap
+
 end Equiv
 
 section Normalize

@@ -25,8 +25,9 @@ regular-determinant matrix maps on finite product submodules `I^ι`.
 The file also describes two maps between submodule lattices: the inverse of the interval
 isomorphism `Submodule.mapIic` is the inverse image along the inclusion, and an injective map
 restricted to `B` carries the trace `A.comap B.subtype` of `A` in `B` onto the trace of `A.map f`
-in `B.map f`. The subquotient identifications in `TauCeti/Algebra/Module/Submodule/Quotient.lean`
-use both. An element of `q` lies in the trace `p.submoduleOf q` exactly when its underlying vector
+in `B.map f`. The subquotient identifications in
+`TauCeti/Algebra/Module/Submodule/Quotient/Basic.lean` use both.
+An element of `q` lies in the trace `p.submoduleOf q` exactly when its underlying vector
 lies in `p` (`Submodule.mem_submoduleOf`). For a surjective semilinear map, inverse image
 identifies the target's submodules with the source's submodules containing the kernel, including
 when the scalar homomorphism is a surjection rather than an isomorphism. For a scalar tower
@@ -67,6 +68,7 @@ into `I • ⊤` (`Submodule.map_mem_smul_top`).
   submodule `W` over a larger ring of scalars.
 * `LinearMap.map_equivMapOfInjective_comap_subtype`: the restriction of an injective map to `B`
   carries the trace of `A` in `B` onto the trace of `A.map f` in `B.map f`.
+* `Submodule.comap_comap_of_leftInverse`: `(P.comap g).comap f = P` when `g ∘ f = id`.
 * `Submodule.map_comap_le_comap_of_intertwine`: if `g` carries `Q` into `Q'` and
   `g ∘ η = η' ∘ f`, then `f` maps `Q.comap η` into `Q'.comap η'`.
 -/
@@ -278,6 +280,16 @@ theorem map_span_singleton_of_apply_eq_smul (f : M →ₗ[R] M) {c : R} (hc : Is
 end LinearMap
 
 namespace Submodule
+
+/-- Pulling a submodule back along `g` and then along a right inverse `f` of `g` gives it back.
+The scalar homomorphisms of `f` and `g` need not form a `RingHomInvPair`, so `g ∘ f` need not be a
+semilinear map to which `Submodule.comap_comp` and `Submodule.comap_id` apply. -/
+theorem comap_comap_of_leftInverse {R R₂ M M₂ : Type*} [Semiring R] [Semiring R₂]
+    [AddCommMonoid M] [AddCommMonoid M₂] [Module R M] [Module R₂ M₂] {σ : R →+* R₂}
+    {τ : R₂ →+* R} {f : M →ₛₗ[σ] M₂} {g : M₂ →ₛₗ[τ] M} (h : Function.LeftInverse g f)
+    (P : Submodule R M) : (P.comap g).comap f = P := by
+  ext x
+  rw [mem_comap, mem_comap, h x]
 
 /-- Functoriality of `Submodule.comap` along intertwined semilinear maps: if `Q ≤ Q'.comap g` and
 `g` intertwines `η` with `η'` via `f`, then `f` maps `Q.comap η` into `Q'.comap η'`. -/

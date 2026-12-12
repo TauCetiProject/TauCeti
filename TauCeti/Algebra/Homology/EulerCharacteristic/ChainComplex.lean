@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Finrank
 public import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Algebra.Homology.EulerCharacteristic.Finite
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
+import TauCeti.Algebra.Homology.ModuleCat.QuasiIso
 
 /-!
 # Euler--Poincaré for chain complexes of vector spaces indexed by `ℕ`
@@ -32,6 +33,10 @@ dimensions of the terms and of the homology agree up to degree `n`
 (`ChainComplex.sum_range_finrank_X_eq_sum_range_finrank_homology`).  The terms in degrees above
 `n + 1` play no role.
 
+These identities need no division ring: over a ring with rank--nullity and the strong rank
+condition, such as `ℤ`, they hold for the ranks of finitely generated terms, since the cycles of a
+finitely generated term have finite rank even when they are not finitely generated.
+
 For a complex of finite-dimensional vector spaces that vanishes in all large degrees this is the
 equality of Mathlib's term and homology Euler characteristics
 (`ChainComplex.eulerChar_eq_homologyEulerChar`).  Both sides are `finsum`s, and the vanishing
@@ -40,6 +45,15 @@ complexes indexed by `ℤ` with terms in `FGModuleCat k` is
 `HomologicalComplex.eulerChar_forgetFG_eq_homologyEulerChar`; here the complex stays in
 `ModuleCat k` with the homological indexing by `ℕ`, and finite-dimensionality of its terms is a
 hypothesis.
+
+Rank--nullity in each degree also controls a chain map `f : K ⟶ L` that is injective in every
+degree and bijective in every degree except `m + 1`, where `dim L_{m+1} = dim K_{m+1} + 1`: either
+`dim H_{m+1}` goes up by one, or `dim H_m` goes down by one, and no other homology dimension changes
+(`ChainComplex.finrank_homology_eq_add_one_or_add_one_eq`). For simplicial chain complexes this is
+the dichotomy of positive and negative simplices. The proof uses that the homology dimension in
+degree `q` does not change when `f` is bijective in degree `q`, surjective in degree `q + 1` and
+injective in degree `q - 1` (`ChainComplex.finrank_homology_eq_of_surjective_of_injective`, in
+`TauCeti.Algebra.Homology.ModuleCat.QuasiIso`).
 
 Over any ring, both Euler characteristics of a complex indexed by `ℕ` unfold to the alternating
 sums `∑ᶠ i, (-1)ⁱ · finrank` (`ChainComplex.eulerChar_eq_finsum_finrank` and
@@ -85,9 +99,12 @@ theorem homologyEulerChar_eq_finsum_finrank :
 
 end Ring
 
-variable {k : Type u} [DivisionRing k] (K : ChainComplex (ModuleCat.{v} k) ℕ)
+section RankNullity
 
-/-- In degree `0`, every element is a cycle, so `dim K₀ = dim H₀(K) + dim im (K₁ ⟶ K₀)`. -/
+variable {k : Type u} [Ring k] [StrongRankCondition k] [HasRankNullity.{v} k]
+  (K : ChainComplex (ModuleCat.{v} k) ℕ)
+
+/-- In degree `0`, every element is a cycle, so `rank K₀ = rank H₀(K) + rank im (K₁ ⟶ K₀)`. -/
 theorem finrank_X_zero [Module.Finite k (K.X 0)] :
     finrank k (K.X 0) = finrank k (K.homology 0) + finrank k (LinearMap.range (K.d 1 0).hom) := by
   have h := K.finrank_X_eq_finrank_range_add_finrank_homology_add (i := 1) (ChainComplex.prev ℕ 0)
@@ -97,7 +114,7 @@ theorem finrank_X_zero [Module.Finite k (K.X 0)] :
   omega
 
 /-- In degree `n + 1`, rank--nullity for `Kₙ₊₁ ⟶ Kₙ` gives
-`dim Kₙ₊₁ = dim Hₙ₊₁(K) + dim im (Kₙ₊₂ ⟶ Kₙ₊₁) + dim im (Kₙ₊₁ ⟶ Kₙ)`. -/
+`rank Kₙ₊₁ = rank Hₙ₊₁(K) + rank im (Kₙ₊₂ ⟶ Kₙ₊₁) + rank im (Kₙ₊₁ ⟶ Kₙ)`. -/
 theorem finrank_X_succ (n : ℕ) [Module.Finite k (K.X (n + 1))] :
     finrank k (K.X (n + 1)) = finrank k (K.homology (n + 1)) +
       finrank k (LinearMap.range (K.d (n + 2) (n + 1)).hom) +
@@ -106,7 +123,7 @@ theorem finrank_X_succ (n : ℕ) [Module.Finite k (K.X (n + 1))] :
     (ChainComplex.next_nat_succ n), add_comm (finrank k (LinearMap.range _))]
 
 /-- In every degree `n`, rank--nullity gives
-`dim Kₙ = dim Hₙ(K) + dim im (Kₙ₊₁ ⟶ Kₙ) + dim im (Kₙ ⟶ Kₙ₋₁)`, where in degree `0` the last
+`rank Kₙ = rank Hₙ(K) + rank im (Kₙ₊₁ ⟶ Kₙ) + rank im (Kₙ ⟶ Kₙ₋₁)`, where in degree `0` the last
 differential is `K.d 0 0 = 0`. This is `ChainComplex.finrank_X_zero` and
 `ChainComplex.finrank_X_succ` in one formula. -/
 theorem finrank_X (n : ℕ) [Module.Finite k (K.X n)] :
@@ -121,9 +138,9 @@ theorem finrank_X (n : ℕ) [Module.Finite k (K.X n)] :
     rw [Nat.add_sub_cancel]
     exact K.finrank_X_succ n
 
-/-- If the terms of `K` through degree `n` are finite-dimensional, the alternating sums up to
-degree `n` of the dimensions of the terms and of the homology of `K` differ by the dimension of
-the boundaries `im (Kₙ₊₁ ⟶ Kₙ)` in degree `n`, with sign `(-1)ⁿ`. -/
+/-- If the terms of `K` through degree `n` are finitely generated, the alternating sums up to
+degree `n` of the ranks of the terms and of the homology of `K` differ by the rank of the
+boundaries `im (Kₙ₊₁ ⟶ Kₙ)` in degree `n`, with sign `(-1)ⁿ`. -/
 theorem sum_range_finrank_X_eq_sum_range_finrank_homology_add (n : ℕ)
     (hfinite : ∀ i ≤ n, Module.Finite k (K.X i)) :
     ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ i * finrank k (K.X i) =
@@ -140,10 +157,9 @@ theorem sum_range_finrank_X_eq_sum_range_finrank_homology_add (n : ℕ)
     push_cast
     ring
 
-/-- **Euler--Poincaré for a chain complex of vector spaces indexed by `ℕ`.**  If the terms of
-`K` through degree `n` are finite-dimensional and the differential `Kₙ₊₁ ⟶ Kₙ` vanishes, then
-the alternating sums up to degree `n` of the dimensions of the terms and of the homology of `K`
-agree. -/
+/-- **Euler--Poincaré for a chain complex of modules indexed by `ℕ`.**  If the terms of `K`
+through degree `n` are finitely generated and the differential `Kₙ₊₁ ⟶ Kₙ` vanishes, then the
+alternating sums up to degree `n` of the ranks of the terms and of the homology of `K` agree. -/
 theorem sum_range_finrank_X_eq_sum_range_finrank_homology {n : ℕ}
     (hfinite : ∀ i ≤ n, Module.Finite k (K.X i)) (hn : K.d (n + 1) n = 0) :
     ∑ i ∈ Finset.range (n + 1), (-1 : ℤ) ^ i * finrank k (K.X i) =
@@ -151,6 +167,10 @@ theorem sum_range_finrank_X_eq_sum_range_finrank_homology {n : ℕ}
   rw [K.sum_range_finrank_X_eq_sum_range_finrank_homology_add n hfinite, hn, ModuleCat.hom_zero,
     LinearMap.range_zero, finrank_bot]
   simp
+
+end RankNullity
+
+variable {k : Type u} [DivisionRing k] (K : ChainComplex (ModuleCat.{v} k) ℕ)
 
 /-- **Euler--Poincaré for a bounded chain complex of vector spaces.**  For a chain complex of
 finite-dimensional vector spaces indexed by `ℕ` whose terms vanish in all large degrees, Mathlib's
@@ -161,5 +181,58 @@ theorem eulerChar_eq_homologyEulerChar [∀ n, Module.Finite k (K.X n)]
   obtain ⟨n, hn⟩ := Filter.eventually_atTop.1 hK
   exact K.eulerChar_eq_homologyEulerChar_of_finset (Finset.range (n + 1))
     (fun i hi ↦ hn i (by simp at hi; omega)) (fun _ _ ↦ inferInstance)
+
+variable {K} in
+/-- **Positive and negative cells.**  Let `f : K ⟶ L` be a map of chain complexes of
+finite-dimensional vector spaces, injective in every degree and surjective in every degree except
+`m + 1`, where the dimension goes up by one. Then either `dim H_{m+1}` goes up by one, or `dim H_m`
+goes down by one, and no other homology dimension changes. -/
+theorem finrank_homology_eq_add_one_or_add_one_eq [∀ n, Module.Finite k (K.X n)]
+    {L : ChainComplex (ModuleCat.{v} k) ℕ} (f : K ⟶ L) {m : ℕ}
+    (hinj : ∀ n, Function.Injective (f.f n).hom)
+    (hsurj : ∀ n ≠ m + 1, Function.Surjective (f.f n).hom)
+    (hX : finrank k (L.X (m + 1)) = finrank k (K.X (m + 1)) + 1) :
+    (finrank k (L.homology (m + 1)) = finrank k (K.homology (m + 1)) + 1 ∧
+        ∀ q ≠ m + 1, finrank k (L.homology q) = finrank k (K.homology q)) ∨
+      (finrank k (L.homology m) + 1 = finrank k (K.homology m) ∧
+        ∀ q ≠ m, finrank k (L.homology q) = finrank k (K.homology q)) := by
+  have hfin : ∀ n, Module.Finite k (L.X n) := fun n ↦ by
+    by_cases hn : n = m + 1
+    · subst hn
+      exact Module.finite_of_finrank_pos (by omega)
+    · exact Module.Finite.of_surjective _ (hsurj n hn)
+  have hdim : ∀ n ≠ m + 1, finrank k (L.X n) = finrank k (K.X n) := fun n hn ↦
+    (LinearEquiv.ofBijective (f.f n).hom ⟨hinj n, hsurj n hn⟩).finrank_eq.symm
+  have hA : ∀ i j, i ≠ m + 1 → finrank k (LinearMap.range (L.d i j).hom) =
+      finrank k (LinearMap.range (K.d i j).hom) := fun i j hi ↦
+    HomologicalComplex.finrank_range_d_eq_of_surjective_of_injective f (hsurj i hi) (hinj j)
+  have hq : ∀ q, q ≠ m → q ≠ m + 1 → finrank k (L.homology q) = finrank k (K.homology q) :=
+    fun q _ h₂ ↦ finrank_homology_eq_of_surjective_of_injective f
+      (hsurj (q + 1) (by omega)) (hsurj q h₂) (hinj q) (hinj (q - 1))
+  -- The rank of `L_{m+1} ⟶ L_m` exceeds that of `K_{m+1} ⟶ K_m` by `0` or `1`.
+  have hB₁ := HomologicalComplex.finrank_range_d_le_finrank_range_d_of_injective f (i := m + 1)
+    (hinj m)
+  have hB₂ := HomologicalComplex.finrank_range_d_le_finrank_range_d_add_one f (j := m)
+    (hinj (m + 1)) hX
+  have hLm := L.finrank_X m
+  have hKm := K.finrank_X m
+  have hLm₁ := L.finrank_X_succ m
+  have hKm₁ := K.finrank_X_succ m
+  have := hdim m (by omega)
+  have := hA m (m - 1) (by omega)
+  have := hA (m + 2) (m + 1) (by omega)
+  rcases Nat.le_succ_iff.1 hB₂ with h | h
+  · left
+    refine ⟨by omega, fun q hq₁ ↦ ?_⟩
+    by_cases hqm : q = m
+    · subst hqm
+      omega
+    · exact hq q hqm hq₁
+  · right
+    refine ⟨by omega, fun q hq₁ ↦ ?_⟩
+    by_cases hqm : q = m + 1
+    · subst hqm
+      omega
+    · exact hq q hq₁ hqm
 
 end ChainComplex

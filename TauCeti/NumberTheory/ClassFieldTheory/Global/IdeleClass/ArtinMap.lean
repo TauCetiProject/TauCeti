@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Formation.FieldArtinMap
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.Reciprocity
 public import TauCeti.NumberTheory.ClassFieldTheory.GlobalExistence.NormLimitation
 import TauCeti.GroupTheory.Abelianization.Basic
+import TauCeti.Topology.Algebra.Group.Connected
 
 /-!
 # The absolute global Artin map
@@ -24,7 +25,11 @@ global norm subgroups using `ClassFormation.exists_absoluteArtinMap_mem_iff`. It
 `OpenNormalSubgroup.exists_ker_mk'_comp_absoluteGlobalArtinMap_eq` and
 `isOpen_globalNormSubgroup` give `continuous_absoluteGlobalArtinMap`. By continuity,
 `absoluteGlobalArtinMap_eq_one_of_mem_connectedComponent` shows that the map kills the identity
-component of `C_K`.
+component of `C_K`. In particular it kills the ideles concentrated at an infinite place that are
+positive if the place is real (`absoluteGlobalArtinMap_ofCompletion_eq_one`), so at a real place a
+negative idele has the symbol of `-1`
+(`absoluteGlobalArtinMap_ofCompletion_eq_ofCompletion_neg_one`), which has order dividing two
+(`absoluteGlobalArtinMap_ofCompletion_neg_one_sq`).
 
 ## References
 
@@ -121,6 +126,43 @@ theorem absoluteGlobalArtinMap_eq_one_of_mem_connectedComponent {c : IdeleClassG
     Set.mem_image_of_mem _ hc
   rwa [(continuous_absoluteGlobalArtinMap K).image_connectedComponent_eq_singleton,
     Set.mem_singleton_iff, map_one] at hmem
+
+section InfinitePlace
+
+open NumberField.InfinitePlace
+
+variable {K}
+
+/-- The absolute global Artin map kills the class of an idele concentrated at an infinite place
+whose component is positive if the place is real. -/
+theorem absoluteGlobalArtinMap_ofCompletion_eq_one (w : InfinitePlace K) (u : w.Completionˣ)
+    (hu : ∀ hw : w.IsReal, 0 < Completion.extensionEmbeddingOfIsReal hw u) :
+    absoluteGlobalArtinMap K (IdeleClassGroup.ofCompletion (𝓞 K) K w u) = 1 :=
+  absoluteGlobalArtinMap_eq_one_of_mem_connectedComponent K <|
+    Subgroup.map_connectedComponentOfOne_le (f := QuotientGroup.mk' _) QuotientGroup.continuous_mk
+      ⟨_, TauCeti.GlobalNumberFields.ofCompletion_mem_connectedComponentOfOne w u hu, rfl⟩
+
+/-- The absolute global Artin symbol of `-1` at an infinite place has order dividing two. -/
+theorem absoluteGlobalArtinMap_ofCompletion_neg_one_sq (w : InfinitePlace K) :
+    absoluteGlobalArtinMap K (IdeleClassGroup.ofCompletion (𝓞 K) K w (-1)) ^ 2 = 1 := by
+  rw [← map_pow, ← map_pow, neg_one_sq, map_one, map_one]
+
+/-- At a real place, the absolute global Artin symbol of a negative idele concentrated there is
+the symbol of `-1`. -/
+theorem absoluteGlobalArtinMap_ofCompletion_eq_ofCompletion_neg_one {w : InfinitePlace K}
+    (hw : w.IsReal) (u : w.Completionˣ) (hu : Completion.extensionEmbeddingOfIsReal hw u < 0) :
+    absoluteGlobalArtinMap K (IdeleClassGroup.ofCompletion (𝓞 K) K w u) =
+      absoluteGlobalArtinMap K (IdeleClassGroup.ofCompletion (𝓞 K) K w (-1)) := by
+  have h := absoluteGlobalArtinMap_ofCompletion_eq_one w (-u) fun hw' ↦ by
+    rw [Units.val_neg, map_neg]
+    exact neg_pos.mpr hu
+  rw [← neg_one_mul, map_mul, map_mul] at h
+  -- The symbol of `-1` is its own inverse.
+  exact (eq_inv_of_mul_eq_one_right h).trans
+    (inv_eq_of_mul_eq_one_right
+      ((sq _).symm.trans (absoluteGlobalArtinMap_ofCompletion_neg_one_sq w)))
+
+end InfinitePlace
 
 section Finite
 

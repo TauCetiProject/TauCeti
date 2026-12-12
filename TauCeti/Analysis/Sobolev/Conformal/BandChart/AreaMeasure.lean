@@ -116,6 +116,23 @@ theorem areaMeasure_preimage_bandCoord_le (hρ : AEMeasurable ρ (volume.restric
       rwa [mem_preimage, Φ.bandCoord_chart hζ.2]), mul_zero]
     exact zero_le
 
+/-- Read along the chart, almost every point of the strip lands where the weight is positive. -/
+theorem ae_pos_comp_chart (hρ : IsWeight U ρ) : ∀ᵐ ζ ∂stripMeasure, 0 < ρ (Φ.chart ζ) :=
+  Φ.quasiMeasurePreserving_chart.ae ((ae_restrict_mem hρ.isOpen.measurableSet).mono hρ.pos)
+
+/-- The chart is quasi-measure-preserving from the strip to `U` with its area measure. -/
+theorem quasiMeasurePreserving_chart_areaMeasure (hρ : IsWeight U ρ) :
+    QuasiMeasurePreserving Φ.chart stripMeasure (areaMeasure U ρ) :=
+  Φ.quasiMeasurePreserving_chart.mono_right hρ.volume_restrict_absolutelyContinuous
+
+/-- The conformal factor `r √ρ` of the metric `ρ (ds² + dt²)` read in the chart is almost
+everywhere measurable on the strip. -/
+theorem aemeasurable_scale_mul_sqrt_comp_chart (hρ : IsWeight U ρ) :
+    AEMeasurable (fun ζ ↦ Φ.scale ζ * √(ρ (Φ.chart ζ))) stripMeasure :=
+  Φ.continuous_scale.measurable.aemeasurable.mul (Real.continuous_sqrt.measurable.comp_aemeasurable
+    ((hρ.continuousOn.aemeasurable hρ.isOpen.measurableSet).comp_quasiMeasurePreserving
+      Φ.quasiMeasurePreserving_chart))
+
 variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
 
 /-- **The pointwise bound in the metric.** If `g` is `r⁻¹ 1_N h` read in the band coordinates,
@@ -187,8 +204,18 @@ theorem memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator
       (hpt.mono fun _ h ↦ h.2)).trans ?_
     gcongr
     exact Φ.areaMeasure_preimage_bandCoord_le hρ hN hρb
-  refine ⟨hle.trans_lt (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_)
-    ENNReal.ofReal_lt_top), hle⟩
+  refine ⟨?_, hle⟩
+  rcases eq_or_ne p 0 with rfl | hp0
+  · -- `L⁰` asks for a support of finite measure: the function vanishes off `ψ⁻¹ N`.
+    refine memLp_zero_iff.2 ⟨hfm, (measure_mono_ae ?_).trans_lt
+      ((Φ.areaMeasure_preimage_bandCoord_le hρ hN hρb).trans_lt
+        (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hNf.lt_top))⟩
+    filter_upwards [hac.ae_le hg] with z hz hzs
+    by_contra hzN
+    have hzN : Φ.bandCoord z ∉ N := hzN
+    exact hzs (by simp [hz, hzN])
+  refine (memLp_iff_eLpNorm_of_ne_zero hp0).2 (hle.trans_lt (ENNReal.mul_lt_top
+    (ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_) ENNReal.ofReal_lt_top))
   exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top hNf
 
 /-- The pointwise bound behind `memLp_inv_sqrt_smul_areaMeasure_and_eLpNorm_le`: for an area factor
@@ -294,6 +321,7 @@ theorem memLp_inv_sqrt_smul_areaMeasure_and_eLpNorm_le (hρ : AEMeasurable ρ (v
     refine eLpNorm_le_of_lintegral_rpow_le hp0 hp' hfm
       ((Φ.lintegral_enorm_inv_sqrt_smul_rpow_le hρ hq2 hc hm hg0 hgc hρm).trans_eq ?_)
     rw [ENNReal.ofReal_rpow_of_nonneg hL hq0.le, hLq]
-  exact ⟨hle.trans_lt ENNReal.ofReal_lt_top, ENNReal.toReal_le_of_le_ofReal hL hle⟩
+  exact ⟨(memLp_iff_eLpNorm_of_ne_zero hp0).2 (hle.trans_lt ENNReal.ofReal_lt_top),
+    ENNReal.toReal_le_of_le_ofReal hL hle⟩
 
 end TauCeti.ConformalBandChart

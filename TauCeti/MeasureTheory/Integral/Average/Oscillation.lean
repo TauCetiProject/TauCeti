@@ -51,6 +51,8 @@ that of `Hh` and by `(R / t)^d ⨍_{B(c, R)} ‖Hw‖^γ`.
 * `TauCeti.setLAverage_enorm_sub_const_eq_top`, `TauCeti.setLAverage_enorm_add_const_sub` and
   `TauCeti.setLAverage_enorm_add_sub_le`: the mean oscillation is infinite off integrability on a
   set of finite measure, ignores constants and is subadditive.
+* `TauCeti.setLAverage_enorm_sub_setAverage_le_add_two_mul`: the mean oscillation on a set is
+  Lipschitz for the `L¹` distance on that set.
 * `TauCeti.setLAverage_enorm_sub_setAverage_congr_ae`,
   `TauCeti.setLAverage_enorm_const_smul_sub_setAverage`: the mean oscillation depends only on the
   a.e. class of `f` and is homogeneous.
@@ -144,7 +146,7 @@ theorem eLpNorm_sub_setAverage_le (hs : μ s ≠ ∞) {p : ℝ≥0∞} (hp : 1 �
   -- `f - c`, which Hölder's inequality bounds by `N`.
   have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
   have hg : MemLp (fun x ↦ f x - c) p (μ.restrict s) :=
-    memLp_iff.2 (lt_top_iff_ne_top.2 hN)
+    memLp_iff_eLpNorm_of_isFiniteMeasure.2 (lt_top_iff_ne_top.2 hN)
   have hfi : IntegrableOn f s μ :=
     ((hg.integrable hp).add (integrable_const c)).congr (.of_forall fun x ↦ by simp)
   have heq : (⨍ y in s, f y ∂μ) - c = ⨍ y in s, (f y - c) ∂μ := by
@@ -228,6 +230,18 @@ theorem setLAverage_enorm_add_sub_le {g : X → F} (hf : AEStronglyMeasurable f 
           rw [add_sub_add_comm]
           exact eNorm_add_le _ _
     _ = _ := lintegral_add_left' (hf.sub aestronglyMeasurable_const).eNorm _
+
+/-- The mean oscillation of `g` on a set is at most that of `f` plus twice the mean of `‖g - f‖`:
+the mean oscillation on a set is Lipschitz for the `L¹` distance on that set. -/
+theorem setLAverage_enorm_sub_setAverage_le_add_two_mul {g : X → F} (hf : IntegrableOn f s μ)
+    (hg : IntegrableOn g s μ) :
+    ⨍⁻ y in s, ‖g y - ⨍ z in s, g z ∂μ‖ₑ ∂μ ≤
+      ⨍⁻ y in s, ‖f y - ⨍ z in s, f z ∂μ‖ₑ ∂μ + 2 * ⨍⁻ y in s, ‖g y - f y‖ₑ ∂μ := by
+  have h := setLAverage_enorm_add_sub_le (μ := μ) (s := s) hf.aestronglyMeasurable
+    (hg.sub hf).aestronglyMeasurable
+  simp only [Pi.sub_apply, add_sub_cancel] at h
+  refine h.trans (add_le_add le_rfl ?_)
+  simpa using setLAverage_enorm_sub_setAverage_le (hg.sub hf) 0
 
 omit [CompleteSpace F] in
 /-- The mean oscillation of `f` on a set depends only on the a.e. class of `f`. -/

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.ShiftPath
 import TauCeti.Analysis.Fredholm.Spectral.CommonDomain.Shift
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # The index of the trajectory operator as a weight crosses an eigenvalue, on a common domain
@@ -190,9 +190,7 @@ private theorem exists_ae_eq_sub_smul {A : ℝ → D →L[ℝ] H} {lam mu : ℝ 
     (htop : Tendsto (fun s ↦ mu s - lam s) atTop (𝓝 b)) :
     ∃ AL' : Lp (D →L[ℝ] H) ∞ μ₀, AL' =ᵐ[μ₀] fun s ↦ A s - mu s • ι := by
   have hcont' : Continuous fun s ↦ (mu s - lam s) • ι := hcont.smul continuous_const
-  obtain ⟨K, hK⟩ := exists_forall_norm_le_of_tendsto hcont' (hbot.smul_const ι)
-    (htop.smul_const ι)
-  have hm := memLp_top_of_bound (μ := μ₀) hcont'.aestronglyMeasurable K (ae_of_all _ hK)
+  have hm := hcont'.memLp_top_of_tendsto (hbot.smul_const ι) (htop.smul_const ι) μ₀
   refine ⟨AL - hm.toLp _, ?_⟩
   filter_upwards [Lp.coeFn_sub AL (hm.toLp _), hAL, hm.coeFn_toLp] with s h₁ h₂ h₃
   rw [h₁, Pi.sub_apply, h₂, h₃, sub_smul]
@@ -256,21 +254,16 @@ theorem index_familyDomainTrajectoryOperator_sub_smul_eq_finsum_sub_finsum
   have hlb := hb (lam b) left_mem_uIcc
   rw [hidx, domainSpectralFlow_sub_smul_comp_eq_finsum_sub_finsum hι hSymm (hab.1.trans hab.2)
     hlam.continuousOn hla hlb]
-  -- There are no eigenvalues between `λ a` and `c₋` or between `λ b` and `c₊`.
-  have hz {x y : ℝ} (h : ∀ c ∈ uIcc x y, (B - c • ι).IsInvertible) :
-      ∑ᶠ c ∈ Ioo x y, (finrank ℝ (B - c • ι).ker : ℤ) = 0 ∧
-        ∑ᶠ c ∈ Ioo y x, (finrank ℝ (B - c • ι).ker : ℤ) = 0 :=
-    ⟨finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero fun c hc ↦
-      ker_sub_smul_eq_bot (h c (Ioo_subset_Icc_self.trans Icc_subset_uIcc hc)),
-    finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero fun c hc ↦
-      ker_sub_smul_eq_bot (h c (Ioo_subset_Icc_self.trans Icc_subset_uIcc' hc))⟩
   -- The signed count from `λ a` to `λ b` splits at `c₋` and `c₊`.
   have h₁ := finsum_mem_Ioo_finrank_ker_sub_smul_sub_finsum_eq_add hι hBbot
     (ker_sub_smul_eq_bot hla) (ker_sub_smul_eq_bot hBbot) (ker_sub_smul_eq_bot hlb)
   have h₂ := finsum_mem_Ioo_finrank_ker_sub_smul_sub_finsum_eq_add hι hBbot
     (ker_sub_smul_eq_bot hBbot) (ker_sub_smul_eq_bot hBtop) (ker_sub_smul_eq_bot hlb)
-  rw [(hz ha).1, (hz ha).2] at h₁
-  rw [(hz hb).1, (hz hb).2] at h₂
+  -- There are no eigenvalues between `λ a` and `c₋` or between `λ b` and `c₊`.
+  rw [(finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero_and_eq_zero ha).1,
+    (finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero_and_eq_zero ha).2] at h₁
+  rw [(finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero_and_eq_zero hb).1,
+    (finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero_and_eq_zero hb).2] at h₂
   linarith
 
 /-- **Crossing a single eigenvalue.** Let `λ` be a continuous slope with limits `c₋` at `-∞` and

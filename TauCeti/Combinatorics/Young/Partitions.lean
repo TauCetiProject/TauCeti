@@ -20,10 +20,11 @@ diagram back as a partition; these are inverse to each other (`YoungDiagram.equi
 
 This file adds the individual row and column lengths of `YoungDiagram.ofPartition` (column `j` has
 one cell for each part larger than `j`, the first row is the largest part, the nonempty rows
-listed in order are the parts, so sums over the rows are sums over the parts and the rows of a
-partition of `n` have `n` cells in all (`YoungDiagram.sum_fin_rowLen_ofPartition`), the first `k`
-rows hold the `k` largest parts, and any `k` rows numbered by parts hold at most as much as the
-first `k`), row- and column-length bounds for the special shapes `Nat.Partition.ones`,
+listed in order are the parts, so sums and products over the rows are sums and products over the
+parts (`YoungDiagram.prod_rowLen_ofPartition`) and the rows of a partition of `n` have `n` cells in
+all (`YoungDiagram.sum_fin_rowLen_ofPartition`), the first `k` rows hold the `k` largest parts,
+and any `k` rows numbered by parts hold at most as much as the first `k`), row- and column-length
+bounds for the special shapes `Nat.Partition.ones`,
 `Nat.Partition.indiscrete` and `Nat.Partition.singletonSecondRow`, the parts of
 `YoungDiagram.toPartition`, the injectivity of `YoungDiagram.ofPartition`, and the **shape
 partition** `TauCeti.shapePartition` of a Young diagram, a partition of `μ.card` itself rather
@@ -111,13 +112,15 @@ theorem sum_rowLen_ofPartition_le_sum_range {n : ℕ} (ν : n.Partition)
     (sum_le_sum_range_card (fun i j h => (ofPartition ν).rowLen_anti i j h) _).trans ?_
   exact sum_le_sum_of_subset (range_subset_range.mpr (by rwa [card_map]))
 
-/-- A sum over the rows of the Young diagram of a partition of a function of the row lengths is
-the sum of that function over the parts. -/
-theorem sum_rowLen_ofPartition {M : Type*} [AddCommMonoid M] {n : ℕ} (ν : n.Partition)
+/-- A product over the rows of the Young diagram of a partition of a function of the row lengths
+is the product of that function over the parts. -/
+@[to_additive /-- A sum over the rows of the Young diagram of a partition of a function of the row
+lengths is the sum of that function over the parts. -/]
+theorem prod_rowLen_ofPartition {M : Type*} [CommMonoid M] {n : ℕ} (ν : n.Partition)
     (g : ℕ → M) :
-    ∑ i : Fin ν.parts.card, g ((ofPartition ν).rowLen i) = (ν.parts.map g).sum := by
+    ∏ i : Fin ν.parts.card, g ((ofPartition ν).rowLen i) = (ν.parts.map g).prod := by
   conv_rhs => rw [← map_univ_rowLen_ofPartition ν, Multiset.map_map]
-  rw [Finset.sum_eq_multiset_sum, Function.comp_def]
+  rw [Finset.prod_eq_multiset_prod, Function.comp_def]
 
 /-- **The rows of the Young diagram of a partition of `n` have `n` cells in all**, summed over one
 row for each part. -/
@@ -163,17 +166,24 @@ theorem _root_.Nat.Partition.mem_restricted_le_iff_rowLen_zero_ofPartition_le {n
 theorem ofPartition_injective {n : ℕ} : Function.Injective (ofPartition (n := n)) :=
   fun _ _ h => equivPartition.symm.injective (Subtype.ext h)
 
+/-- **The rows of the Young diagram of the partition `(1ⁿ)`**: each of the first `n` rows is a
+single cell, and the other rows are empty. -/
+theorem rowLen_ofPartition_ones (n i : ℕ) :
+    (ofPartition (TauCeti.Nat.Partition.ones n)).rowLen i = if i < n then 1 else 0 := by
+  have hsort : (Multiset.replicate n 1).sort (· ≥ ·) = List.replicate n 1 :=
+    List.eq_replicate_iff.mpr ⟨by simp, fun b hb =>
+      Multiset.eq_of_mem_replicate ((Multiset.mem_sort (· ≥ ·)).mp hb)⟩
+  rw [rowLen_ofPartition, TauCeti.Nat.Partition.ones_parts, hsort]
+  split_ifs with hi
+  · exact List.getD_replicate (x := 1) hi
+  · exact List.getD_eq_default _ _ (by simpa using hi)
+
 /-- **The Young diagram of the partition `(1ⁿ)` is a single column**: every part is `1`, so every
 row has at most one cell. -/
 theorem rowLen_ofPartition_ones_le_one (n i : ℕ) :
     (ofPartition (TauCeti.Nat.Partition.ones n)).rowLen i ≤ 1 := by
-  rw [rowLen_ofPartition, TauCeti.Nat.Partition.ones_parts]
-  rcases lt_or_ge i ((Multiset.replicate n 1).sort (· ≥ ·)).length with hi | hi
-  · rw [List.getD_eq_getElem _ _ hi]
-    exact le_of_eq (Multiset.eq_of_mem_replicate
-      ((Multiset.mem_sort (· ≥ ·)).mp (List.getElem_mem hi)))
-  · rw [List.getD_eq_default _ _ hi]
-    exact Nat.zero_le 1
+  rw [rowLen_ofPartition_ones]
+  split_ifs <;> omega
 
 /-- **The Young diagram of the partition `(n)` has at most one row**: for `n > 0` its only part is
 `n`, so there is nothing below the first row, and for `n = 0` the diagram is empty. -/

@@ -135,6 +135,8 @@ bounded `H^{s,p} → H^{s - m,p}` for every uniform symbol `a` of order `m`
 * `exists_norm_chartReading_cutoffFrameCoeff_le` and `exists_norm_sectionChartReading_smul_le`:
   frame coefficients `H^s(M; E) → H^s(M)` and multiplication by a smooth section
   `H^q(M) → H^q(M; F)` are bounded.
+* `exists_norm_chartReading_sectionEntry_apply_le`: the matrix entries of an operator bounded
+  `H^r(M; E) → H^s(M; F)` are bounded `H^r(M) → H^s(M)`.
 * `sectionChartSobolevExtension_toSpanSingleton_comp_comp_cutoffFrameCoeff`: the extension
   of a scalar operator tensored with cut-off frames factors through the scalar extension.
 * `continuous_sectionChartSobolevExtension_toSpanSingleton_comp_comp_cutoffFrameCoeff`:
@@ -802,6 +804,70 @@ theorem exists_norm_chartReading_cutoffFrameCoeff_le
   rw [← BesselPotentialSpace.inclusion_toBesselPotentialSpaceCLM (sub_zero s).ge]
   exact BesselPotentialSpace.norm_inclusion_apply_le _ _
 
+/-- **A reading in one chart and one frame is bounded on Sobolev spaces.** With the Sobolev norms of
+chart and frame data `eᵢ`, `ψᵢ`, `tᵢ`, `ρᵢ`, `(bₖ)` for `E` whose chart cutoffs add up to `1` and
+whose frame cutoffs equal `1` over the chart cutoffs, the reading `φ · t₀(u ∘ e₀⁻¹)` of the sections
+`u` of `E` in a chart `e₀` and a trivialization `t₀` is bounded from `H^s(M; E)` to `H^s`: there is
+a constant `C` such that every smooth section `u` of `E` satisfies
+
+`‖φ · t₀(u ∘ e₀⁻¹)‖_{H^s} ≤ C ‖(ψᵢ · (ρᵢ b_k*(tᵢ u) ∘ eᵢ⁻¹))ᵢₖ‖_{⨁ H^s}`. -/
+theorem exists_norm_toBesselPotentialSpaceCLM_sectionCutoffPushforwardSchwartz_le
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    {e₀ : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he₀ : e₀ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
+    (φ' : 𝓓(⟨e₀.target, e₀.open_target⟩, ℝ)) (hφ' : e₀.symm '' tsupport φ' ⊆ t₀.baseSet) (s : ℝ) :
+    ∃ C, ∀ u, ‖SchwartzMap.toBesselPotentialSpaceCLM s 2
+        (e₀.sectionCutoffPushforwardSchwartz he₀ t₀ φ' hφ' u)‖ ≤
+      C * ‖sectionChartReading he ψ t ρ hρ b s u‖ := by
+  obtain ⟨ρ', hρ', hρ'φ⟩ := e₀.exists_tsupport_subset_eq_one he₀ φ' t₀.open_baseSet hφ'
+  set b₀ := Module.finBasis ℂ V
+  choose C hC using fun j ↦ exists_norm_chartReading_cutoffFrameCoeff_le (t := t) (hρ := hρ)
+    (b := b) (hc := fun _ : Unit ↦ he₀) (φ₀ := fun _ ↦ φ') hψ hρψ t₀ ρ' hρ'
+    (b₀.coord j).toContinuousLinearMap s
+  refine ⟨∑ j, ‖ContinuousLinearMap.toSpanSingleton ℂ (b₀ j)‖ * |C j|, fun u ↦
+    (norm_toBesselPotentialSpaceCLM_sectionCutoffPushforwardSchwartz_le_sum he₀ t₀ φ' hφ' hρ' hρ'φ
+      s b₀ u).trans ?_⟩
+  rw [Finset.sum_mul]
+  refine Finset.sum_le_sum fun j _ ↦ ?_
+  rw [mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
+  have h := (PiLp.norm_apply_le (chartReading (fun _ : Unit ↦ he₀) (fun _ ↦ φ') s
+    (t₀.cutoffFrameCoeff ρ' hρ' (b₀.coord j).toContinuousLinearMap u)) ()).trans
+      ((hC j u).trans (mul_le_mul_of_nonneg_right (le_abs_self _) (norm_nonneg _)))
+  rwa [chartReading_apply] at h
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- **A section read from one chart and one frame is bounded on Sobolev spaces.** With the Sobolev
+norms of chart and frame data `eᵢ`, `ψᵢ`, `tᵢ`, `ρᵢ`, `(bₖ)` for `E`, let `θ'` be a cutoff in a
+chart `e₀` whose source lies in the base set of a trivialization `t₀`. There is a constant `C` such
+that for every Schwartz function `w`, the section `t₀⁻¹ ((θ' w) ∘ e₀)` of `E`, extended by `0`,
+satisfies
+
+`‖(ψᵢ · (ρᵢ b_k*(tᵢ (t₀⁻¹ ((θ' w) ∘ e₀))) ∘ eᵢ⁻¹))ᵢₖ‖_{⨁ H^s} ≤ C ‖w‖_{H^s}`. -/
+theorem exists_norm_sectionChartReading_chartCutoffSection_le
+    {e₀ : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he₀ : e₀ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {t₀ : Trivialization V (π V E)} [MemTrivializationAtlas t₀] (hE : e₀.source ⊆ t₀.baseSet)
+    (θ' : 𝓓(⟨e₀.target, e₀.open_target⟩, ℝ)) (s : ℝ) :
+    ∃ C, 0 ≤ C ∧ ∀ w : 𝓢(CoordinateSpace n, V),
+      ‖sectionChartReading he ψ t ρ hρ b s (t₀.chartCutoffSection he₀ hE θ' w)‖ ≤
+        C * ‖SchwartzMap.toBesselPotentialSpaceCLM s 2 w‖ := by
+  obtain ⟨ρ', hρ', hρ'θ⟩ := e₀.exists_tsupport_subset_eq_one he₀ θ' t₀.open_baseSet
+    ((e₀.symm_image_tsupport_subset_source θ').trans hE)
+  set b₀ := Module.finBasis ℂ V
+  -- `t₀⁻¹ ((θ' w) ∘ e₀)` is the sum of the frame sections `ρ' t₀⁻¹ b₀ₗ` times `(θ' b₀ₗ*(w)) ∘ e₀`.
+  choose C hC using fun l ↦ exists_norm_sectionChartReading_complexCutoffPullback_smul_le he ψ
+    t ρ hρ b he₀ θ' (t₀.cutoffFrameSection ρ' hρ' (b₀ l)) s
+  refine ⟨∑ l, |C l| * ‖(b₀.coord l).toContinuousLinearMap‖, by positivity, fun w ↦ ?_⟩
+  rw [t₀.chartCutoffSection_eq_sum he₀ hE θ' w ρ' hρ' hρ'θ b₀, map_sum, Finset.sum_mul]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun l _ ↦ (hC l _).trans ?_)
+  -- Each frame coefficient `b₀ₗ*(w)` is bounded by `‖b₀ₗ*‖ ‖w‖`.
+  rw [SchwartzMap.toBesselPotentialSpaceCLM_postcompCLM, mul_assoc]
+  exact mul_le_mul (le_abs_self _) ((BesselPotentialSpace.postcomp _ _ _ _).le_of_opNorm_le
+    (BesselPotentialSpace.norm_postcomp_le _) _) (norm_nonneg _) (abs_nonneg _)
+
 /-- **Multiplying functions by a smooth section is bounded on Sobolev spaces.** With the scalar
 Sobolev norms of cutoffs `φ₁ⱼ` in charts `c'ⱼ` adding up to `1`, multiplication `g ↦ g σ` by a
 smooth section `σ` of `F` is bounded from `H^q(M)` to the `H^q(M; F)` of any chart and frame data
@@ -823,6 +889,47 @@ theorem exists_norm_sectionChartReading_smul_le
   refine Finset.sum_le_sum fun il _ ↦ le_trans (le_of_eq ?_) ((PiLp.norm_apply_le _ ()).trans
     (hC il g))
   simp [mul_comm]
+
+/-- **Matrix entries inherit Sobolev estimates.** Let the chart and frame data
+`(e'ⱼ, φⱼ, t'ⱼ, χⱼ, b')` defining the Sobolev norms of `F` form a partition: the chart cutoffs `φⱼ`
+read on `M` add up to `1`, and the frame cutoffs `χⱼ` equal `1` over them. If an operator
+`P : Γ(E) → Γ(F)` satisfies `‖P u‖_{H^s(M; F)} ≤ C ‖u‖_{H^r(M; E)}` in the chart readings for
+every smooth section `u`, where the Sobolev norms of `E` are those of any finite chart and frame
+data, then every matrix entry `A f = χ₀ ℓ(t'₀ (P (f ψ₀ t₀⁻¹ v)))` (`sectionEntry`) of `P` in
+cut-off frames satisfies `‖A f‖_{H^s(M)} ≤ C' ‖f‖_{H^r(M)}` on the scalar Sobolev spaces of the
+charts `e'ⱼ`. -/
+theorem exists_norm_chartReading_sectionEntry_apply_le
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) {r s : ℝ}
+    (hP : ∃ C, ∀ u, ‖sectionChartReading he' φ t' χ hχ b' s (P u)‖ ≤
+      C * ‖sectionChartReading he ψ t ρ hρ b r u‖)
+    (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
+    (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ₀ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V)
+    (t'₀ : Trivialization W (π W F)) [MemTrivializationAtlas t'₀]
+    (χ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ₀ : tsupport χ₀ ⊆ t'₀.baseSet)
+    (ℓ : W →L[ℂ] ℂ) :
+    ∃ C, ∀ f, ‖chartReading he' φ s (sectionEntry t₀ ψ₀ hψ₀ v t'₀ χ₀ hχ₀ ℓ P f)‖ ≤
+      C * ‖chartReading he' φ r f‖ := by
+  set σ := t₀.cutoffFrameSection ψ₀ hψ₀ v
+  obtain ⟨C₁, hC₁⟩ :=
+    exists_norm_chartReading_cutoffFrameCoeff_le (t := t') (b := b') (hc := he') (φ₀ := φ) hφ hχφ
+      t'₀ χ₀ hχ₀ ℓ s
+  obtain ⟨C₂, hC₂⟩ := hP
+  obtain ⟨C₃, hC₃⟩ : ∃ C, ∀ g, ‖sectionChartReading he ψ t ρ hρ b r (g • σ)‖ ≤
+      C * ‖chartReading he' φ r g‖ :=
+    exists_norm_sectionChartReading_smul_le hφ σ r
+  refine ⟨|C₁| * |C₂| * |C₃|, fun f ↦ ?_⟩
+  rw [sectionEntry_apply_eq_cutoffFrameCoeff]
+  calc ‖chartReading he' φ s (t'₀.cutoffFrameCoeff χ₀ hχ₀ ℓ (P (f • σ)))‖
+      ≤ |C₁| * ‖sectionChartReading he' φ t' χ hχ b' s (P (f • σ))‖ :=
+        (hC₁ _).trans (by gcongr; exact le_abs_self _)
+    _ ≤ |C₁| * (|C₂| * ‖sectionChartReading he ψ t ρ hρ b r (f • σ)‖) := by
+        gcongr
+        exact (hC₂ _).trans (by gcongr; exact le_abs_self _)
+    _ ≤ |C₁| * (|C₂| * (|C₃| * ‖chartReading he' φ r f‖)) := by
+        gcongr
+        exact (hC₃ f).trans (by gcongr; exact le_abs_self _)
+    _ = |C₁| * |C₂| * |C₃| * ‖chartReading he' φ r f‖ := by ring
 
 variable (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
   (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)

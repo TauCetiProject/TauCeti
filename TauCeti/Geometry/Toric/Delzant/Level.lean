@@ -102,6 +102,9 @@ reduction needs.
   derivative of `μ`, and its smoothness.
 * `TauCeti.Toric.mem_delzantLevel_iff`: `z ∈ Z` exactly when `μ(z) = β_ℝ^* y` for some `y ∈ V*`.
 * `TauCeti.Toric.setOf_exists_mem_delzantLevel`: these values `y` form the polytope `Δ`.
+* `TauCeti.Toric.mem_delzantLevel_iff_of_ker_eq_span_singleton`: when the relations between the
+  real normals are the multiples of a single `W`, as for a simplex, `Z` is the weighted sphere
+  `∑ j, W j |z_j|² = -2 ∑ j, W j c j`.
 * `TauCeti.Toric.isCompact_delzantLevel`: `Z` is compact when `Δ` is bounded.
 * `TauCeti.Toric.weightReindex_mem_delzantLevel_iff`, `TauCeti.Toric.delzantLevel_add`,
   `TauCeti.Toric.delzantLevel_comp_left`: relabelling the facets relabels the coordinates of `Z`,
@@ -256,6 +259,28 @@ theorem mem_delzantLevel {x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} :
       delzantMomentMap c x t = 0 :=
   ⟨fun h t ht ↦ by simpa using DFunLike.congr_fun h ⟨t, ht⟩,
     fun h ↦ ContinuousLinearMap.ext fun t ↦ h t t.property⟩
+
+/-- **The level of a simplex is a weighted sphere.** If the relations between the real normals are
+the multiples of `W`, a point `z = q + i p` of `ℂ^ι` lies on the zero level of the moment map of the
+kernel torus exactly when `∑ j, W j |z_j|² = -2 ∑ j, W j c j`. -/
+theorem mem_delzantLevel_iff_of_ker_eq_span_singleton {W : ι → ℕ}
+    (hW : LinearMap.ker (Fintype.linearCombination ℝ fun j ↦ i (u j)) =
+      ℝ ∙ fun j ↦ (W j : ℝ))
+    {x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} :
+    x ∈ delzantLevel i u c ↔
+      ∑ j, (W j : ℝ) * (x.1 j ^ 2 + x.2 j ^ 2) = -2 * ∑ j, (W j : ℝ) * c j := by
+  have hμ : delzantMomentMap c x (fun j ↦ (W j : ℝ)) =
+      (∑ j, (W j : ℝ) * (x.1 j ^ 2 + x.2 j ^ 2)) / 2 + ∑ j, (W j : ℝ) * c j := by
+    rw [delzantMomentMap_apply, Finset.sum_div, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun j _ ↦ by ring
+  rw [mem_delzantLevel, hW]
+  constructor
+  · intro h
+    linarith [hμ.symm.trans (h _ (Submodule.mem_span_singleton_self _))]
+  · intro h t ht
+    obtain ⟨s, rfl⟩ := Submodule.mem_span_singleton.1 ht
+    rw [map_smul, hμ, smul_eq_mul, h]
+    ring
 
 /-- The level is invariant under the action of the torus. -/
 @[simp]
@@ -694,7 +719,13 @@ include hi in
 /-- The atlas of the level `Z` of a Delzant polytope, the atlas
 `TauCeti.Toric.delzantLevelChartedSpace` of the level of a simple presentation. It is modelled on
 `Fin (d + n) → ℝ`, where `d` is the number of facets and `n = dim V`. -/
-@[instance_reducible]
+-- `expose` makes this atlas unfold, in importing modules, to the simple-presentation atlas
+-- `Toric.delzantLevelChartedSpace` of the derived hypotheses. The one-line `IsDelzant`
+-- specializations in `Quotient/Manifold.lean` and `Quotient/Symplectic.lean` (and the
+-- `Toric.mfderiv_coe_fundamentalVectorField` step of
+-- `IsDelzant.exists_mfderiv_delzantQuotientMk_eq_zero`) rely on this definitional equality
+-- to apply the general lemmas stated for that atlas.
+@[expose, instance_reducible]
 def delzantLevelChartedSpace :
     ChartedSpace (Fin (Fintype.card ι + finrank ℝ V) → ℝ) (delzantLevel i u c) :=
   Toric.delzantLevelChartedSpace (fun _ ↦ hΔ.isRationalSimple.linearIndepOn_real_activeSet hi)

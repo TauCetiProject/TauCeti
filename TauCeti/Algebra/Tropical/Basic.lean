@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.GroupWithZero.WithZero
 public import Mathlib.Algebra.Order.Group.OrderIso
+public import Mathlib.Algebra.Order.Group.PosPart
 public import Mathlib.Algebra.Order.Monoid.OrderDual
 public import Mathlib.Algebra.Tropical.Basic
 public import Mathlib.Data.Finsupp.Order
@@ -19,7 +21,10 @@ order dual of the exponent group gives supremum as auxiliary addition.
 
 `InfTropical.reindex` transports exponent vectors along an equivalence of index sets. For
 linearly ordered exponents, the comparisons `equivMinTropical` and `equivMaxTropical` identify
-this construction with Mathlib's min- and max-tropical types.
+this construction with Mathlib's min- and max-tropical types. The file also records the
+natural-number cast characterization in `MinTropical` and `MaxTropical`.
+`MinTropical.withZeroEquiv` identifies adjoining an absorbing zero with adjoining a top
+exponent.
 -/
 
 public section
@@ -198,6 +203,18 @@ instance [AddGroup A] [SemilatticeInf A] [AddLeftMono A] [AddRightMono A] :
     simp only [toAdd_mul, toAdd_add]
     exact (OrderIso.addRight (toAdd c)).map_inf (toAdd a) (toAdd b)
 
+/-- Dividing by the tropical sum with one retains the positive part of the exponent. -/
+theorem toAdd_div_add_one [AddGroup A] [Lattice A] [AddLeftMono A] [AddRightMono A]
+    (a : InfTropical A) : (a / (a + 1)).toAdd = a.toAdd⁺ := by
+  simpa [sub_eq_add_neg, negPart_eq_neg_inf_zero] using
+    (sub_eq_iff_eq_add.mp (posPart_sub_negPart a.toAdd)).symm
+
+/-- Inverting the tropical sum with one gives the negative part of the exponent. -/
+theorem toAdd_inv_add_one [AddGroup A] [Lattice A] [AddLeftMono A] [AddRightMono A]
+    (a : InfTropical A) : ((a + 1)⁻¹).toAdd = (-a.toAdd)⁺ := by
+  simpa only [toAdd_inv, toAdd_add, toAdd_one, posPart_neg] using
+    (negPart_eq_neg_inf_zero a.toAdd).symm
+
 /-- Infimum tropical addition is idempotent. -/
 @[simp]
 theorem add_self [SemilatticeInf A] (a : InfTropical A) : a + a = a := ext (inf_idem (toAdd a))
@@ -327,3 +344,59 @@ theorem toAdd_equivMinTropicalFun_symm [AddZeroClass A] [LinearOrder A] [Finite 
 end InfTropical
 
 end TauCeti
+
+namespace MinTropical
+
+section NatCast
+
+variable {R : Type*} [LinearOrder R] [OrderTop R] [Zero R]
+
+/-- A natural number casts to `0` if it is zero and to `1` otherwise in `MinTropical R`. -/
+@[to_dual
+  /-- A natural number casts to `0` if it is zero and to `1` otherwise in `MaxTropical R`. -/]
+theorem natCast_def (n : ℕ) : (n : MinTropical R) = if n = 0 then 0 else 1 :=
+  (rfl)
+
+/-- Every nonzero natural number casts to `1` in `MinTropical R`. -/
+@[to_dual (attr := simp)
+  /-- Every nonzero natural number casts to `1` in `MaxTropical R`. -/]
+theorem natCast_eq_one {n : ℕ} (hn : n ≠ 0) : (n : MinTropical R) = 1 := by
+  simp [natCast_def, hn]
+
+end NatCast
+
+section WithZero
+
+variable {Γ : Type*} [AddCommGroup Γ] [LinearOrder Γ] [IsOrderedAddMonoid Γ]
+
+/-- Adjoining zero to min-tropical coefficients is the same as adding an infinite exponent. -/
+def withZeroEquiv : WithZero (MinTropical Γ) ≃+* MinTropical (WithTop Γ) :=
+  let e : WithZero (MinTropical Γ) ≃ MinTropical (WithTop Γ) :=
+    (Equiv.optionCongr tropEquiv.symm).trans tropEquiv
+  have hzero : e 0 = 0 := rfl
+  have hcoe (a : MinTropical Γ) : e a = trop (↑(untrop a) : WithTop Γ) := rfl
+  { e with
+    map_mul' := by
+      intro a b
+      induction a using WithZero.recZeroCoe <;> induction b using WithZero.recZeroCoe <;>
+        simp [hzero, hcoe, ← WithZero.coe_mul]
+    map_add' := by
+      intro a b
+      induction a using WithZero.recZeroCoe <;> induction b using WithZero.recZeroCoe <;>
+        simp [hzero, hcoe, ← WithZero.coe_add, ← trop_min] }
+
+/-- The comparison retains every finite exponent. -/
+@[simp]
+theorem withZeroEquiv_coe (a : MinTropical Γ) :
+    withZeroEquiv (a : WithZero (MinTropical Γ)) = trop (↑(untrop a) : WithTop Γ) :=
+  (rfl)
+
+/-- The inverse comparison sends a finite exponent to the corresponding tropical coefficient. -/
+@[simp]
+theorem withZeroEquiv_symm_trop (a : Γ) :
+    withZeroEquiv.symm (trop (a : WithTop Γ)) = (trop a : WithZero (MinTropical Γ)) :=
+  (rfl)
+
+end WithZero
+
+end MinTropical

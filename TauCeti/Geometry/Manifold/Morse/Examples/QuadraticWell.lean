@@ -105,15 +105,8 @@ theorem neg_mgradient_sq_real_apply (x : ℝ) :
   rfl
 
 /-- The function `x ↦ x²` on `ℝ` has the single critical point `0`. -/
-theorem criticalPoints_sq_real : criticalPoints 𝓘(ℝ, ℝ) (fun x : ℝ ↦ x ^ 2) = {0} := by
-  ext x
-  rw [mem_criticalPoints_iff_fderiv_eq_zero, ← toSpanSingleton_deriv, mem_singleton_iff]
-  constructor
-  · intro h
-    simpa using congrArg (fun L : ℝ →L[ℝ] ℝ ↦ L 1) h
-  · rintro rfl
-    ext
-    simp
+theorem criticalPoints_sq_real : criticalPoints 𝓘(ℝ, ℝ) (fun x : ℝ ↦ x ^ 2) = {0} :=
+  criticalPoints_pow le_rfl
 
 /-- **The function `x ↦ x²` on `ℝ` is a Morse function**: its only critical point `0` has second
 derivative `2 ≠ 0`. -/

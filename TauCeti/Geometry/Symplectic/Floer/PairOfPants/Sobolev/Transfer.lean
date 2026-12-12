@@ -148,19 +148,29 @@ theorem ne_positiveEndBandChart_center_iff {q : Puncture} {z : ℝ × ℝ} :
     z ≠ (positiveEndBandChart q).center ↔ Complex.equivRealProdCLM.symm z ≠ q.endCenter :=
   Complex.equivRealProdCLM.symm_apply_eq.not.symm
 
-/-- **The end chart leaves every compact subset of `S`.** For a compact subset `K` of `S` there is
-an `N` such that the end chart misses `K` wherever `|s| ≥ N`, because the coordinate `s` of the end
-is bounded on `K`, which lies at a positive distance from the center of the end. -/
+/-- **The end chart leaves every compact set avoiding the center of the end**, such as a compact
+subset of `S`. For a compact set `K` not containing the center `c_q` of the end there is an `N`
+such that the end chart misses `K` wherever `|s| ≥ N`, because the coordinate `s` of the end is
+bounded on `K`, which lies at a positive distance from the center of the end. -/
 theorem exists_forall_le_abs_positiveEndBandChart_chart_notMem (q : Puncture) {K : Set (ℝ × ℝ)}
-    (hKS : K ⊆ thricePuncturedSphereReal) (hK : IsCompact K) :
+    (hKc : ∀ z ∈ K, Complex.equivRealProdCLM.symm z ≠ q.endCenter) (hK : IsCompact K) :
     ∃ N, ∀ ζ : ℝ × ℝ, N ≤ |ζ.1| → (positiveEndBandChart q).chart ζ ∉ K := by
   obtain ⟨N, hN⟩ := hK.exists_bound_of_continuousOn fun z hz ↦
-    (continuousAt_fst_positiveEndCoord q
-      (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 (hKS hz)) q)).continuousWithinAt
+    (continuousAt_fst_positiveEndCoord q (hKc z hz)).continuousWithinAt
   refine ⟨N + 1, fun ζ hζ hmem ↦ ?_⟩
   have h := hN _ hmem
   rw [positiveEndBandChart_chart, fst_positiveEndCoord_positiveEndChart, Real.norm_eq_abs] at h
   linarith
+
+/-- **The end chart leaves every compact subset of `S` far out on the end.** For a compact subset
+`K` of `S` there is an `N` such that the end chart misses `K` wherever `s ≥ N`: the one-sided form
+of `TauCeti.Floer.exists_forall_le_abs_positiveEndBandChart_chart_notMem`. -/
+theorem exists_forall_le_fst_positiveEndBandChart_chart_notMem (q : Puncture) {K : Set (ℝ × ℝ)}
+    (hKS : K ⊆ thricePuncturedSphereReal) (hK : IsCompact K) :
+    ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → (positiveEndBandChart q).chart ζ ∉ K :=
+  (exists_forall_le_abs_positiveEndBandChart_chart_notMem q
+    (fun _ hz ↦ ne_endCenter (mem_thricePuncturedSphereReal_iff.1 (hKS hz)) q) hK).imp
+      fun _ hN ζ hζ ↦ hN ζ (hζ.trans (le_abs_self _))
 
 /-- **The positive end chart is quasi-measure-preserving** from the strip to `S`: the
 quasi-measure-preservation of a conformal band chart, for the positive end chart of `q`. -/
@@ -229,21 +239,21 @@ section Transfer
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-- If a continuous function `β` vanishes near every point of the plane outside `S` other than the
-center of the end `q`, then `√ρ β` is continuous away from that center. -/
-theorem continuousAt_sqrt_cylindricalWeight_mul {q : Puncture} {β : ℝ × ℝ → ℝ}
-    (hβ : Continuous β)
-    (hβS : ∀ z ∈ tsupport β, Complex.equivRealProdCLM.symm z ≠ q.endCenter →
-      z ∈ thricePuncturedSphereReal)
-    {z : ℝ × ℝ} (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) :
-    ContinuousAt (fun z ↦ √(cylindricalWeight z) * β z) z := by
-  by_cases hzS : z ∈ thricePuncturedSphereReal
+/-- For a band chart of `S` and a continuous cutoff `β` supported in `S` away from the center of the
+chart, `√ρ β` read along the chart is continuous, for the cylindrical weight `ρ`. -/
+theorem continuous_sqrt_cylindricalWeight_chart_mul
+    (Φ : ConformalBandChart thricePuncturedSphereReal) {β : ℝ × ℝ → ℝ} (hβ : Continuous β)
+    (hβS : ∀ z ∈ tsupport β, z ≠ Φ.center → z ∈ thricePuncturedSphereReal) :
+    Continuous fun ζ ↦ √(cylindricalWeight (Φ.chart ζ)) * β (Φ.chart ζ) := by
+  refine continuous_iff_continuousAt.2 fun ζ ↦
+    ContinuousAt.comp (g := fun w ↦ √(cylindricalWeight w) * β w) ?_ Φ.continuous_chart.continuousAt
+  by_cases hw : Φ.chart ζ ∈ thricePuncturedSphereReal
   · exact (Real.continuous_sqrt.continuousAt.comp
       (isWeight_cylindricalWeight.continuousOn.continuousAt
-        (isOpen_thricePuncturedSphereReal.mem_nhds hzS))).mul hβ.continuousAt
-  · have hzβ : z ∉ tsupport β := fun h ↦ hzS (hβS z h hz)
+        (isOpen_thricePuncturedSphereReal.mem_nhds hw))).mul hβ.continuousAt
+  · have hβw : Φ.chart ζ ∉ tsupport β := fun h ↦ hw (hβS _ h (Φ.chart_ne_center ζ))
     refine (continuousAt_const (y := (0 : ℝ))).congr ?_
-    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hzβ] with y hy
+    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hβw] with y hy
     simp [hy]
 
 /-- Read along the end chart, a continuous cutoff `β` with `|β| ≤ B` away from the center `c_q` of
@@ -285,10 +295,8 @@ theorem memLp_transferCoeff_positiveEndBandChart (q : Puncture) {β : ℝ × ℝ
     MemLp ((positiveEndBandChart q).transferCoeff (V := V) cylindricalWeight β) ∞
       StripSobolev.stripMeasure :=
   memLp_top_of_bound ((positiveEndBandChart q).continuous_transferCoeff hβ
-    (continuous_iff_continuousAt.2 fun ζ ↦
-      (continuousAt_sqrt_cylindricalWeight_mul hβ.continuous hβS
-        (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ)).comp
-        (positiveEndBandChart q).continuous_chart.continuousAt)).aestronglyMeasurable _
+    (continuous_sqrt_cylindricalWeight_chart_mul (positiveEndBandChart q) hβ.continuous
+      fun z hz hzc ↦ hβS z hz (ne_positiveEndBandChart_center_iff.1 hzc))).aestronglyMeasurable _
     (ae_of_all _ (norm_transferCoeff_positiveEndBandChart_le_of_bound q hB))
 
 /-- **The transfer along an end chart maps `W^{1,2}` of the cylinder into `W^{1,2}_0(S)`.** For a
@@ -442,7 +450,7 @@ theorem fderiv_endCutoff_positiveEndChart_eq_zero (q : Puncture) {T : ℝ} {ζ :
     (h.imp (fun h ↦ (endArg_positiveEndChart_neg q h).le) (one_le_endArg_positiveEndChart q))
 
 /-- The end cutoff of `q` at the height `T` lives beyond the height `T - 1` of the end. -/
-private theorem sub_one_lt_fst_positiveEndCoord_of_mem_tsupport (q : Puncture) {T : ℝ}
+theorem sub_one_lt_fst_positiveEndCoord_of_mem_tsupport (q : Puncture) {T : ℝ}
     {z : ℝ × ℝ} (hz : z ∈ tsupport (endCutoff q T))
     (hc : Complex.equivRealProdCLM.symm z ≠ q.endCenter) :
     T - 1 < (positiveEndCoord q z).1 := by
@@ -628,16 +636,6 @@ theorem coe_farEndTransfer (q : Puncture) (x : CylinderSobolev.H1 V) :
       (positiveEndBandChart q).transfer cylindricalWeight (endCutoff q 1)
         (x : Lp (V × V × V) 2 StripSobolev.stripMeasure) :=
   ConformalBandChart.coe_transferH1 _ _ _ _ _ x
-
-/-- The far-end transfer is bounded by any bound of the jet coefficient of the transfer. -/
-theorem norm_farEndTransfer_apply_le {q : Puncture} {τ : ℝ}
-    (hτ : ∀ ζ,
-      ‖(positiveEndBandChart q).transferCoeff (V := V) cylindricalWeight (endCutoff q 1) ζ‖ ≤ τ)
-    (x : CylinderSobolev.H1 V) :
-    ‖farEndTransfer q x‖ ≤ τ * ‖x‖ := by
-  rw [← Submodule.norm_coe (farEndTransfer q x), ← Submodule.norm_coe x, coe_farEndTransfer]
-  exact (positiveEndBandChart q).norm_transfer_apply_le (memLp_transferCoeff_endCutoff q le_rfl)
-    hτ _
 
 end EndCutoffTransfer
 

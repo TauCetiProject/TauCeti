@@ -96,6 +96,13 @@ theorem rpow_mul_kFunctional_le_norm (u : C.KMethodSpace θ p) (ht : 0 < t) :
     simpa [ENNReal.toReal_mul, ENNReal.toReal_ofReal
       (mul_nonneg (Real.rpow_nonneg ht.le _) (kFunctional_nonneg ht.le))] using this
 
+/-- The `K`-functional of an interpolation-space element grows at most like `t ^ θ`:
+`K(t, u) ≤ t ^ θ c_{θ,p}⁻¹ ‖u‖_{θ,p}` for every `t > 0`. -/
+theorem kFunctional_le_rpow_mul (u : C.KMethodSpace θ p) (ht : 0 < t) :
+    C.kFunctional t (toSumₗ u) ≤ t ^ θ * ((kMethodConst θ p).toReal⁻¹ * ‖u‖) := by
+  have h := rpow_mul_kFunctional_le_norm u ht
+  rwa [Real.rpow_neg ht.le, inv_mul_le_iff₀ (Real.rpow_pos_of_pos ht θ)] at h
+
 /-- Increasing the secondary exponent multiplies the real-method norm by at most
 `max 1 c_{θ,p}⁻¹`. The constant is independent of the target exponent and the couple. -/
 theorem kMethodENorm_toSum_le (hpq : p ≤ q) (u : C.KMethodSpace θ p) :

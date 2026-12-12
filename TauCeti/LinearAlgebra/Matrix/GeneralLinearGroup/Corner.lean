@@ -57,7 +57,10 @@ and `y` has entries in `I` (`TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`
   homomorphisms, and `TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`,
   `TauCeti.unitsMap_mapMatrix_rightCornerGL_eq_one_iff`,
   `TauCeti.unitsMap_mapMatrix_leftCornerGL_mul_transvectionUnit_eq_one_iff`: the congruence
-  conditions.
+  conditions, and `TauCeti.leftCornerGL_mem_ker_map_quotientMk_iff`,
+  `TauCeti.rightCornerGL_mem_ker_map_quotientMk_iff`,
+  `TauCeti.leftCornerGL_mul_transvectionUnit_mem_ker_map_quotientMk_iff`: the same conditions
+  modulo an ideal.
 * `TauCeti.det_leftCornerGL`, `TauCeti.det_rightCornerGL`: over a commutative ring the
   determinant of a corner matrix is that of its block.
 * `TauCeti.coe_leftCornerGL_mul_transvectionUnit_mul_rightCornerGL_last_zero`: the lower left
@@ -349,7 +352,8 @@ theorem coe_leftCornerGL_mul_transvectionUnit_castSucc_zero [NeZero n] (a : GL (
       Matrix (Fin (n + 1)) (Fin (n + 1)) A) k.castSucc 0 =
         (a : Matrix (Fin n) (Fin n) A) k 0 + y k * t := by
   simp only [coe_mul_transvectionUnit_apply, ↓reduceIte, coe_leftCornerGL_castSucc_last]
-  exact congrArg (· + y k * t) (coe_leftCornerGL_castSucc_castSucc a y k 0)
+  simpa only [Fin.castSucc_zero] using
+    congrArg (· + y k * t) (coe_leftCornerGL_castSucc_castSucc a y k 0)
 
 /-- The lower left entry of the standard form `L(a, y) e_{n,0}(t) R(b, p)` is `t`. -/
 theorem coe_leftCornerGL_mul_transvectionUnit_mul_rightCornerGL_last_zero (a : GL (Fin n) A)
@@ -448,5 +452,41 @@ theorem det_rightCornerGL (b : GL (Fin n) R) (p : Fin n → R) :
   simp
 
 end CommRing
+
+/-! ## Congruence modulo an ideal -/
+
+section Congruence
+
+variable {R : Type*} [CommRing R] (I : Ideal R)
+
+/-- `L(a, y)` is congruent to the identity modulo `I` exactly when `a` is and `y` has entries in
+`I`. -/
+theorem leftCornerGL_mem_ker_map_quotientMk_iff (a : GL (Fin n) R) (y : Fin n → R) :
+    leftCornerGL a y ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker ↔
+      a ∈ (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker ∧ ∀ i, y i ∈ I := by
+  simp only [MonoidHom.mem_ker, GeneralLinearGroup.map, unitsMap_mapMatrix_leftCornerGL_eq_one_iff,
+    Ideal.Quotient.eq_zero_iff_mem]
+
+/-- `L(a, y) e_{n,0}(t)` is congruent to the identity modulo `I` exactly when `a` is and `y` and
+`t` have entries in `I`. -/
+theorem leftCornerGL_mul_transvectionUnit_mem_ker_map_quotientMk_iff (a : GL (Fin n) R)
+    (y : Fin n → R) (hn : Fin.last n ≠ 0) (t : R) :
+    leftCornerGL a y * transvectionUnit hn t ∈
+        (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker ↔
+      a ∈ (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker ∧ (∀ i, y i ∈ I) ∧
+        t ∈ I := by
+  simp only [MonoidHom.mem_ker, GeneralLinearGroup.map,
+    unitsMap_mapMatrix_leftCornerGL_mul_transvectionUnit_eq_one_iff,
+    Ideal.Quotient.eq_zero_iff_mem]
+
+/-- `R(b, p)` is congruent to the identity modulo `I` exactly when `b` is and `p` has entries in
+`I`. -/
+theorem rightCornerGL_mem_ker_map_quotientMk_iff (b : GL (Fin n) R) (p : Fin n → R) :
+    rightCornerGL b p ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker ↔
+      b ∈ (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker ∧ ∀ j, p j ∈ I := by
+  simp only [MonoidHom.mem_ker, GeneralLinearGroup.map,
+    unitsMap_mapMatrix_rightCornerGL_eq_one_iff, Ideal.Quotient.eq_zero_iff_mem]
+
+end Congruence
 
 end TauCeti

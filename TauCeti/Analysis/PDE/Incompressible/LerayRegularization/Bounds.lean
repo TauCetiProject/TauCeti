@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Incompressible.LerayRegularization.Solution
-import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
@@ -133,12 +132,6 @@ theorem norm_le_add_integral_Icc (h : IsLerayRegularizedSolution ν ρ f a b u) 
 theorem norm_add_integral_nonneg (hab : a ≤ b) : 0 ≤ ‖w a‖ + ∫ s in a..b, ‖f s‖ :=
   add_nonneg (norm_nonneg _) (intervalIntegral.integral_nonneg hab fun _ _ ↦ norm_nonneg _)
 
-/-- The dissipation `t ↦ ‖∇u(t)‖²` of a weak solution of Leray's regularized equations is
-integrable on `(a, b)`. -/
-private theorem integrable_gradientForm (h : IsLerayRegularizedSolution ν ρ f a b u) :
-    Integrable (fun t ↦ gradientForm μ (u t) (u t)) (volume.restrict (Ioo a b)) :=
-  MemLp.integrable_apply ((gradientForm μ).comp_memLp' h.memLp) h.memLp
-
 /-- The dissipation of a weak solution of Leray's regularized equations on `(a, b)` is at most
 `(‖w a‖ + ∫ₐᵇ ‖f‖)² / (2ν)`. -/
 private theorem integral_gradientForm_le (h : IsLerayRegularizedSolution ν ρ f a b u)
@@ -180,7 +173,7 @@ theorem eLpNorm_weakFDerivL_comp_le (h : IsLerayRegularizedSolution ν ρ f a b 
   rw [div_eq_mul_inv, ← Real.sqrt_inv]
   refine MemLp.eLpNorm_two_le_ofReal_mul_sqrt ((weakFDerivL E 2 μ).comp_memLp' h.memLp)
     (norm_add_integral_nonneg hab) ((integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity)
-      h.integrable_gradientForm
+      h.memLp.integrable_gradientForm_self
         (.of_forall fun t ↦ norm_weakFDerivL_sq_le_gradientForm (u t))).trans ?_)
   rw [← div_eq_mul_inv]
   exact h.integral_gradientForm_le hν hf hw hae hab
@@ -196,7 +189,7 @@ theorem eLpNorm_two_le (h : IsLerayRegularizedSolution ν ρ f a b u) (hν : 0 <
   rcases lt_or_ge b a with hba | hab
   · simp [Ioo_eq_empty_of_le hba.le]
   set M := ‖w a‖ + ∫ s in a..b, ‖f s‖ with hMdef
-  have hG := h.integrable_gradientForm
+  have hG := h.memLp.integrable_gradientForm_self
   refine MemLp.eLpNorm_two_le_ofReal_mul_sqrt h.memLp (norm_add_integral_nonneg hab)
     ((integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity)
       ((integrable_const (M ^ 2)).add hG) ?_).trans ?_)

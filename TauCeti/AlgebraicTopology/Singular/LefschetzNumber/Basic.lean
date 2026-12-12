@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWTyp
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Zeta
 public import TauCeti.Topology.Homotopy.Contractible
 public import TauCeti.Topology.Homotopy.Homotopic.Iterate
+import TauCeti.Topology.Homotopy.Homotopic.Translation
 
 /-!
 # The Lefschetz number and the Lefschetz zeta function of a continuous map
@@ -35,7 +36,11 @@ Lefschetz number, without any finiteness hypothesis
 (`ContinuousMap.lefschetzNumber_homeomorph_conj`). The identity map has Lefschetz number the
 Euler characteristic (`ContinuousMap.lefschetzNumber_id`), and every self-map of a contractible
 space has Lefschetz number one (`ContinuousMap.lefschetzNumber_of_contractibleSpace`), so its
-Lefschetz zeta function below is `(1 - t)⁻¹`.
+Lefschetz zeta function below is `(1 - t)⁻¹`. In a topological additive monoid, a translation by an
+element joined to `0` is homotopic to the identity, so following a map by it does not change the
+Lefschetz number (`ContinuousMap.lefschetzNumber_addRight_comp`), and on a space of finite CW type
+the translation itself has Lefschetz number the Euler characteristic
+(`ContinuousMap.lefschetzNumber_addRight`).
 
 The iterates of `f` act on homology by the powers of `f_*`
 (`ContinuousMap.singularHomologyMap_iterate`), so their Lefschetz numbers are the alternating sums
@@ -75,6 +80,9 @@ dynamical zeta function of `f`; that theorem is not proved here.
   characteristic.
 * `ContinuousMap.lefschetzNumber_of_contractibleSpace`: a self-map of a contractible space has
   Lefschetz number one.
+* `ContinuousMap.lefschetzNumber_addRight_comp`, `ContinuousMap.lefschetzNumber_addRight`:
+  translations by elements joined to `0` do not change Lefschetz numbers, and have the Euler
+  characteristic as Lefschetz number.
 * `ContinuousMap.lefschetzNumber_iterate_eq_of_homotopic`,
   `ContinuousMap.lefschetzZeta_eq_of_homotopic`: homotopy invariance of the Lefschetz numbers of
   the iterates and of the Lefschetz zeta function.
@@ -190,6 +198,29 @@ theorem lefschetzNumber_of_contractibleSpace [ContractibleSpace X] (f : C(X, X))
     f.lefschetzNumber k = 1 := by
   rw [lefschetzNumber_eq_of_homotopic (homotopic_of_contractibleSpace f (ContinuousMap.id X)),
     lefschetzNumber_id, eulerChar_of_contractibleSpace, Int.cast_one]
+
+section Translation
+
+variable {G : Type u} [TopologicalSpace G] [AddZeroClass G] [ContinuousAdd G] {c : G}
+
+/-- **Translations joined to zero do not change the Lefschetz number.** In a topological additive
+monoid `G`, following a self-map `f` by the translation `x ↦ x + c` by an element `c` joined to `0`
+gives a map homotopic to `f`, hence with the same Lefschetz number. -/
+theorem lefschetzNumber_addRight_comp (hc : Joined 0 c) (f : C(G, G)) :
+    ((ContinuousMap.addRight c).comp f).lefschetzNumber k = f.lefschetzNumber k := by
+  have h := hc.homotopic_id_addRight.symm.comp (Homotopic.refl f)
+  rw [ContinuousMap.id_comp] at h
+  exact lefschetzNumber_eq_of_homotopic h
+
+/-- **The Lefschetz number of a translation.** In a topological additive monoid of finite CW type,
+the translation `x ↦ x + c` by an element `c` joined to `0` is homotopic to the identity, so its
+Lefschetz number is the Euler characteristic. -/
+theorem lefschetzNumber_addRight [FiniteCWType G] (hc : Joined 0 c) :
+    (ContinuousMap.addRight c).lefschetzNumber k = eulerChar G := by
+  rw [← ContinuousMap.comp_id (ContinuousMap.addRight c), lefschetzNumber_addRight_comp hc,
+    lefschetzNumber_id]
+
+end Translation
 
 /-! ### Iterates and the Lefschetz zeta function -/
 

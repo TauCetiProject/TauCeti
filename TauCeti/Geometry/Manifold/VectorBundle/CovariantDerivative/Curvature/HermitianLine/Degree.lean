@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Winding
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.UnitSection
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # The curvature integral of a Hermitian line over a surface and local degrees
@@ -144,15 +145,15 @@ private theorem wedge_apply_eq_add_wedge_angleForm (hL : cov.IsHermitianLine J) 
 /-- **The contribution of a zero to the curvature integral of a Hermitian line.** Let `g` be an
 oriented parametrization of a neighbourhood of a point `g 0` of an oriented boundaryless surface,
 `e` a smooth section of the Hermitian line of length one near `g (closedBall 0 b)`, with smooth
-phase form `θ`, and `u` a section of length one and class `C²` on `g (closedBall 0 b \ {0})`, with
-phase form `η` there. Let `ψ` be a `C¹` cutoff supported in `g (ball 0 b)` and equal to `1` on
-`g (closedBall 0 r)`. Then
+phase form `θ`, and `u` a section of length one and class `C²` on the image `g {x | r ≤ ‖x‖ ≤ b}`
+of an annulus, with phase form `η` there. Let `ψ` be a `C¹` cutoff supported in `g (ball 0 b)` and
+equal to `1` on `g (closedBall 0 r)`. Then
 
 `∫ dψ ∧ η = -∫ ψ f - 2π deg d`,
 
 where `f` is the curvature form and `d` is the loop of coordinates `⟪e, u⟫ + i ⟪J e, u⟫` of `u`
-in the frame `(e, J e)` along the circle of radius `r`. The value of `η` at `g 0` plays no
-role. -/
+in the frame `(e, J e)` along the circle of radius `r`. The values of `u` and `η` on
+`g (ball 0 r)` play no role. -/
 theorem integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_sub_two_pi_mul_degree
     (o : Manifold.Orientation I M (Fin 2)) (hL : cov.IsHermitianLine J)
     {U : Opens (EuclideanSpace ℝ (Fin 2))} {g : EuclideanSpace ℝ (Fin 2) → M}
@@ -168,11 +169,11 @@ theorem integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_sub_two_pi_mul_degree
     (hbW : g '' closedBall 0 b ⊆ W) (he₁ : ∀ y ∈ W, ‖e y‖ = 1) (θ : SmoothForm I M ℝ 1)
     (hθ : ∀ x (v : TangentSpace I x), θ.val x ![v] = cov.phaseForm J e x v)
     {u : Π x : M, V x}
-    (hu : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) b, x ≠ 0 →
+    (hu : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) b, r ≤ ‖x‖ →
       ContMDiffAt I (I.prod 𝓘(ℝ, F)) 2 (T% u) (g x))
-    (hu₁ : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) b, x ≠ 0 → ‖u (g x)‖ = 1)
+    (hu₁ : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) b, r ≤ ‖x‖ → ‖u (g x)‖ = 1)
     {η : RoughForm I M ℝ 1}
-    (hη : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) b, x ≠ 0 →
+    (hη : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) b, r ≤ ‖x‖ →
       ∀ v : TangentSpace I (g x), η (g x) ![v] = cov.phaseForm J u (g x) v)
     (d : C(Circle, Circle))
     (hd : ∀ (ζ : Circle) (y : M), y = g (Complex.orthonormalBasisOneI.repr (r * ζ)) →
@@ -187,28 +188,27 @@ theorem integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_sub_two_pi_mul_degree
   have hgW {x : EuclideanSpace ℝ (Fin 2)} (hx : x ∈ closedBall 0 b) : g x ∈ W :=
     hbW ⟨x, hx, rfl⟩
   have hcases := eventually_eq_or_exists_of_cutoff hg hr hbU hψr hψb
-  have hz₀ (x) (hx : x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) b) (hx0 : x ≠ 0) :
+  have hz₀ (x) (hx : x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) b) (hxr : r ≤ ‖x‖) :
       ContMDiffAt I 𝓘(ℝ) 2 z₀ (g x) :=
-    ((he (g x)).of_le (by simp)).inner_bundle (hu x hx hx0)
-  have hz₁ (x) (hx : x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) b) (hx0 : x ≠ 0) :
+    ((he (g x)).of_le (by simp)).inner_bundle (hu x hx hxr)
+  have hz₁ (x) (hx : x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) b) (hxr : r ≤ ‖x‖) :
       ContMDiffAt I 𝓘(ℝ) 2 z₁ (g x) :=
     (((hL.contMDiff (g x)).clm_bundle_apply (he (g x))).of_le (by simp)).inner_bundle
-      (hu x hx hx0)
+      (hu x hx hxr)
   -- Off the points where `ψ` is locally constant, `η = θ + z₀ dz₁ - z₁ dz₀`.
   have hsplit : (mextDeriv (RoughForm.ofFunction I ψ)).wedge η =
       (mextDeriv (RoughForm.ofFunction I ψ)).wedge θ.val +
         (mextDeriv (RoughForm.ofFunction I ψ)).wedge α := by
     funext y
-    rcases hcases y with hy | ⟨x, hx, hx0, rfl⟩
+    rcases hcases y with hy | ⟨x, hx, hxr, rfl⟩
     · simp only [Pi.add_apply, mextDeriv_ofFunction_wedge_apply_eq_zero hy, add_zero]
     · exact wedge_apply_eq_add_wedge_angleForm hL ψ ((he (g x)).mdifferentiableAt (by simp))
-        ((hu x hx hx0).mdifferentiableAt (by simp))
-        (Filter.eventually_of_mem (hW.mem_nhds (hgW hx)) he₁) (hu₁ x hx hx0) (hθ (g x))
-        (hη x hx hx0)
-  have hψc : HasCompactSupport ψ :=
-    ((isCompact_closedBall 0 b).image_of_continuousOn fun x hx ↦
-      (hg₂ x hx).continuousAt.continuousWithinAt).of_isClosed_subset (isClosed_tsupport ψ)
-        (hψb.trans (image_mono ball_subset_closedBall))
+        ((hu x hx hxr).mdifferentiableAt (by simp))
+        (Filter.eventually_of_mem (hW.mem_nhds (hgW hx)) he₁) (hu₁ x hx hxr) (hθ (g x))
+        (hη x hx hxr)
+  have hψc : HasCompactSupport ψ := .of_tsupport_subset_image (isCompact_closedBall 0 b)
+    (fun x hx ↦ (hg₂ x hx).continuousAt.continuousWithinAt)
+    (hψb.trans (image_mono ball_subset_closedBall))
   have hc (β : RoughForm I M ℝ 1) : IsCompact (_root_.tsupport (α := E [⋀^Fin 2]→L[ℝ] ℝ)
       ((mextDeriv (RoughForm.ofFunction I ψ)).wedge β)) :=
     hψc.isCompact.of_isClosed_subset (isClosed_tsupport _)
@@ -219,11 +219,11 @@ theorem integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_sub_two_pi_mul_degree
       (θ.isSmoothForm.of_le (by simp))
   have hsα : IsSmoothForm I 0 ((mextDeriv (RoughForm.ofFunction I ψ)).wedge α) :=
     isSmoothForm_mextDeriv_ofFunction_wedge hψ fun y ↦ (hcases y).imp id
-      fun ⟨x, hx, hx0, hxy⟩ ↦
-        hxy ▸ contMDiffAt_smul_mextDeriv_sub_smul_mextDeriv (hz₀ x hx hx0) (hz₁ x hx hx0)
-  have hz (x) (hx : x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) b) (hx0 : x ≠ 0) :
+      fun ⟨x, hx, hxr, hxy⟩ ↦
+        hxy ▸ contMDiffAt_smul_mextDeriv_sub_smul_mextDeriv (hz₀ x hx hxr) (hz₁ x hx hxr)
+  have hz (x) (hx : x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) b) (hxr : r ≤ ‖x‖) :
       z₀ (g x) ^ 2 + z₁ (g x) ^ 2 = 1 := by
-    rw [hL.inner_sq_add_inner_apply_sq_eq_norm_sq (he₁ _ (hgW hx)), hu₁ x hx hx0, one_pow]
+    rw [hL.inner_sq_add_inner_apply_sq_eq_norm_sq (he₁ _ (hgW hx)), hu₁ x hx hxr, one_pow]
   rw [hsplit, integralTopForm_add o hsθ hsα (hc θ.val) (hc α),
     integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_smul_lineCurvatureForm o hL he hW he₁ θ hθ
       hψ hψc (hψb.trans ((image_mono ball_subset_closedBall).trans hbW)),
@@ -326,15 +326,16 @@ theorem integralTopForm_lineCurvatureForm_eq_neg_two_pi_mul_sum_degree [CompactS
   have hzero (p) (hp : p ∈ Z) :
       integralTopForm o ((mextDeriv (RoughForm.ofFunction I (ψ p))).wedge η) =
         -integralTopForm o (fun x ↦ ψ p x • f x) - 2 * π * Circle.degree (d p).toBasedLoop := by
-    have hgZ' (x) (hx : x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) (b p)) (hx0 : x ≠ 0) :
-        σ (g p x) ≠ 0 := mt (hZ _).1 fun h ↦ hx0 (hgZ p hp x hx h)
+    have hgZ' (x) (hx : x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) (b p)) (hxr : r p ≤ ‖x‖) :
+        σ (g p x) ≠ 0 :=
+      mt (hZ _).1 fun h ↦ (hr p hp).not_ge (by simpa [hgZ p hp x hx h] using hxr)
     exact integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_sub_two_pi_mul_degree o hL (hg p hp)
       (ho p hp) (hr p hp) (hbU p hp) (hg₂ p hp) (hψ p hp) (hψr p hp) (hψb p hp) (he p hp)
       (hW p hp) (hbW p hp) (he₁ p hp) (θ p) (hθ p hp)
-      (fun x hx hx0 ↦
-        (TauCeti.VectorBundle.contMDiffAt_inv_norm_smul hσ (hgZ' x hx hx0)).of_le (by simp))
-      (fun x hx hx0 ↦ norm_smul_inv_norm (𝕜 := ℝ) (hgZ' x hx hx0))
-      (fun x hx hx0 v ↦ hη _ (mt (hZ _).2 (hgZ' x hx hx0)) v) (d p) (hd p hp)
+      (fun x hx hxr ↦
+        (TauCeti.VectorBundle.contMDiffAt_inv_norm_smul hσ (hgZ' x hx hxr)).of_le (by simp))
+      (fun x hx hxr ↦ norm_smul_inv_norm (𝕜 := ℝ) (hgZ' x hx hxr))
+      (fun x hx hxr v ↦ hη _ (mt (hZ _).2 (hgZ' x hx hxr)) v) (d p) (hd p hp)
   -- Split `f = (1 - ∑ ψ p) f + ∑ ψ p f` and apply Stokes' theorem to the first part.
   have hfsplit : f = (fun x ↦ (1 - ∑ p ∈ Z, ψ p : M → ℝ) x • f x) +
       ∑ p ∈ Z, fun x ↦ ψ p x • f x := funext fun x ↦ by simp [← Finset.sum_smul, ← add_smul]

@@ -69,8 +69,10 @@ as the fiber product into those of the ambient atlas, here the product, is in
 `TauCeti.Topology.ImplicitAtlas.DeformationSpace.Restrict`,
 `TauCeti.Topology.ImplicitAtlas.PartialComplex.Restrict`,
 `TauCeti.Topology.ImplicitAtlas.VirtualComplex.Restrict` and
-`TauCeti.Topology.ImplicitAtlas.Trace.Restrict`. The supported Gysin map relating the two virtual
-classes is not treated here.
+`TauCeti.Topology.ImplicitAtlas.Trace.Restrict`, and its comparison with the virtual complex of the
+product in its own virtual dimension in `TauCeti.Topology.ImplicitAtlas.VirtualComplex.Codimension`
+and `TauCeti.Topology.ImplicitAtlas.Trace.Codimension`. The supported Gysin map relating the two
+virtual classes is not treated here.
 
 ## References
 

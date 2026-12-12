@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.MonoidAlgebra.MvPowerSeries
 public import TauCeti.RingTheory.MvPowerSeries.Rename
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.ContinuousLift
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.PowerSeries
+public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Prod
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Product
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RingTheory.MvPowerSeries.Compact
-import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Prod
 
 /-!
 # Two-variable coordinates for products of procyclic pro-`p` groups
@@ -22,8 +24,38 @@ calculations in the rank-two Iwasawa algebra. The uniqueness principle
 `completedGroupAlgebra.algHom_ext_of_continuous_prod` tests continuous maps on topological
 generating sets, here the two factor generators.
 
+Adding a finite discrete factor `C` gives `prodPowerSeriesCoordinateProd`, which identifies
+`ℤ_p[[C × (G × H)]]` with the two-variable power-series ring `ℤ_p[C]⟦X₀,X₁⟧` over the group ring
+`ℤ_p[C]`, sending each variable to its embedded factor generator minus one and each `c ∈ C` to
+`(c, 1)`. It is the composite of `ℤ_p[C]⟦X₀,X₁⟧ ≅ ℤ_p⟦X₀,X₁⟧[C]`
+(`MonoidAlgebra.mvPowerSeriesAlgEquiv`, `C` finite), the coordinate `powerSeriesCoordinateProd`
+applied to the coefficients, and `ℤ_p[[G × H]][C] ≅ ℤ_p[[C × (G × H)]]`
+(`completedGroupAlgebra.monoidAlgebraProdEquiv`). A profinite abelian group with finite torsion
+subgroup `Δ` and a complement `Γ ≅ ℤ_p²`, such as the Galois group of the ray class field
+`K(p^∞𝔣)` of an imaginary quadratic field `K`, is topologically isomorphic to `Δ × (ℤ_p × ℤ_p)`;
+transported along such an isomorphism, the coordinate presents its Iwasawa algebra as
+`ℤ_p[Δ]⟦S,T⟧`, a power-series ring in two variables over a finite group ring. In particular that
+algebra is a domain exactly when `Δ` is trivial (`isDomain_prod_iff_subsingleton`).
+
+## Main definitions
+
+* `TauCeti.completedGroupAlgebra.powerSeriesCoordinateProd hG hH ha hb`: the isomorphism
+  `ℤ_p⟦X₀,X₁⟧ ≃ₐ[ℤ_p] ℤ_p[[G × H]]`.
+* `TauCeti.completedGroupAlgebra.prodPowerSeriesCoordinateProd C hG hH ha hb`: the isomorphism
+  `ℤ_p[C]⟦X₀,X₁⟧ ≃ₐ[ℤ_p] ℤ_p[[C × (G × H)]]` for a finite discrete group `C`, with
+  `prodPowerSeriesCoordinateProd_X`, `prodPowerSeriesCoordinateProd_C_single` and
+  `prodPowerSeriesCoordinateProd_map_singleOneRingHom` as its values on the variables, on the
+  group ring and on the series with coefficients in `ℤ_p`.
+
+## Main results
+
+* `TauCeti.completedGroupAlgebra.isDomain_prod_iff_subsingleton`: `ℤ_p[[C × (G × H)]]`
+  is a domain exactly when the finite group `C` is trivial.
+
 ## References
 
+* A. A. Burungale and Y. Tian, *A rank zero p-converse to a theorem of Gross–Zagier, Kolyvagin
+  and Rubin*, §2.1.1, p. 3.
 * J. Johnson-Leung and G. Kings, *On the equivariant main conjecture for imaginary quadratic
   fields*, §4.1, p. 19; K. Kato, *P-adic Hodge theory and values of zeta functions of modular
   forms*, §15.1, p. 250.
@@ -47,6 +79,8 @@ def prodGenerator {G H : Type*} [One G] [One H] (a : G) (b : H) : Fin 2 → G ×
 /-- The second embedded generator is in the right factor. -/
 @[simp] theorem prodGenerator_one {G H : Type*} [One G] [One H] (a : G) (b : H) :
     prodGenerator a b 1 = (1, b) := by simp [prodGenerator]
+
+section Procyclic
 
 variable {p : ℕ} [Fact p.Prime]
 variable {G H : Type*} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G]
@@ -168,5 +202,141 @@ theorem continuous_powerSeriesCoordinateProd_symm :
       1 + MvPowerSeries.X 1 := by
   simpa only [prodGenerator_one] using
     powerSeriesCoordinateProd_symm_of hG hH ha hb 1
+
+end Procyclic
+
+section FiniteFactor
+
+variable {p : ℕ} [Fact p.Prime] (C : Type*) [Group C] [TopologicalSpace C] [DiscreteTopology C]
+  [Finite C] {G H : Type*} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [CompactSpace G] [TotallyDisconnectedSpace G] [Infinite G]
+  [CommGroup H] [TopologicalSpace H] [IsTopologicalGroup H]
+  [CompactSpace H] [TotallyDisconnectedSpace H] [Infinite H]
+  (hG : IsProP p G) (hH : IsProP p H) {a : G} {b : H}
+  (ha : (Subgroup.closure {a}).topologicalClosure = ⊤)
+  (hb : (Subgroup.closure {b}).topologicalClosure = ⊤)
+
+/-- **The power-series coordinate of `ℤ_p[[C × (G × H)]]`.** For a finite discrete group `C` and
+topological generators `a`, `b` of two infinite commutative pro-`p` groups `G`, `H` (so that
+`G × H ≅ ℤ_p²`), the completed group algebra of `C × (G × H)` is the two-variable power-series
+ring over the group ring `ℤ_p[C]`. The variable `X i` goes to the embedded generator
+`(1, prodGenerator a b i)` minus one, and the group element `c` goes to `(c, 1)`. The coordinate
+depends on `a` and `b`. -/
+noncomputable def prodPowerSeriesCoordinateProd :
+    MvPowerSeries (Fin 2) (MonoidAlgebra ℤ_[p] C) ≃ₐ[ℤ_[p]]
+      completedGroupAlgebra ℤ_[p] (C × (G × H)) :=
+  (MonoidAlgebra.mvPowerSeriesAlgEquiv ℤ_[p] ℤ_[p] C (Fin 2)).symm.trans
+    ((MonoidAlgebra.mapAlgEquiv ℤ_[p] C (powerSeriesCoordinateProd hG hH ha hb)).trans
+      (monoidAlgebraProdEquiv ℤ_[p] C (G × H)))
+
+/-- The coordinate collects coefficient series, applies the two-variable coordinate to each
+coefficient, and identifies the resulting group algebra with the completed product. -/
+theorem prodPowerSeriesCoordinateProd_def :
+    prodPowerSeriesCoordinateProd C hG hH ha hb =
+      (MonoidAlgebra.mvPowerSeriesAlgEquiv ℤ_[p] ℤ_[p] C (Fin 2)).symm.trans
+        ((MonoidAlgebra.mapAlgEquiv ℤ_[p] C (powerSeriesCoordinateProd hG hH ha hb)).trans
+          (monoidAlgebraProdEquiv ℤ_[p] C (G × H))) :=
+  (rfl)
+
+/-- A series with coefficients in `ℤ_p`, read in `ℤ_p[C]⟦X₀,X₁⟧`, goes to the image of its
+two-variable coordinate along the inclusion `G × H → C × (G × H)` of the second factor. -/
+theorem prodPowerSeriesCoordinateProd_map_singleOneRingHom (φ : MvPowerSeries (Fin 2) ℤ_[p]) :
+    prodPowerSeriesCoordinateProd C hG hH ha hb
+        (MvPowerSeries.map (MonoidAlgebra.singleOneRingHom : ℤ_[p] →+* MonoidAlgebra ℤ_[p] C) φ) =
+      map ℤ_[p] (MonoidHom.inr C (G × H)) (continuous_inr C (G × H))
+        (powerSeriesCoordinateProd hG hH ha hb φ) := by
+  simp [prodPowerSeriesCoordinateProd_def]
+
+/-- A variable maps to its embedded generator `(1, prodGenerator a b i)` minus one. -/
+@[simp]
+theorem prodPowerSeriesCoordinateProd_X (i : Fin 2) :
+    prodPowerSeriesCoordinateProd C hG hH ha hb (MvPowerSeries.X i) =
+      of ℤ_[p] (C × (G × H)) (1, prodGenerator a b i) - 1 := by
+  rw [← MvPowerSeries.map_X (MonoidAlgebra.singleOneRingHom : ℤ_[p] →+* MonoidAlgebra ℤ_[p] C),
+    prodPowerSeriesCoordinateProd_map_singleOneRingHom, powerSeriesCoordinateProd_X, map_sub,
+    map_of, map_one, MonoidHom.inr_apply]
+
+/-- One plus a variable maps to the corresponding embedded generator. -/
+@[simp]
+theorem prodPowerSeriesCoordinateProd_one_add_X (i : Fin 2) :
+    prodPowerSeriesCoordinateProd C hG hH ha hb (1 + MvPowerSeries.X i) =
+      of ℤ_[p] (C × (G × H)) (1, prodGenerator a b i) := by
+  rw [map_add, map_one, prodPowerSeriesCoordinateProd_X, add_sub_cancel]
+
+/-- The coordinate sends the constant `a' · c` of the group ring to `a'` times the group element
+`(c, 1)`. -/
+@[simp]
+theorem prodPowerSeriesCoordinateProd_C_single (c : C) (a' : ℤ_[p]) :
+    prodPowerSeriesCoordinateProd C hG hH ha hb (MvPowerSeries.C (MonoidAlgebra.single c a')) =
+      algebraMap ℤ_[p] (completedGroupAlgebra ℤ_[p] (C × (G × H))) a' *
+        of ℤ_[p] (C × (G × H)) (c, 1) := by
+  simp [prodPowerSeriesCoordinateProd_def, MvPowerSeries.c_eq_algebraMap,
+    monoidAlgebraProdHom_single]
+
+/-- The coordinate sends the group element `c` of the group ring to the group element `(c, 1)`. -/
+theorem prodPowerSeriesCoordinateProd_C_single_one (c : C) :
+    prodPowerSeriesCoordinateProd C hG hH ha hb (MvPowerSeries.C (MonoidAlgebra.single c 1)) =
+      of ℤ_[p] (C × (G × H)) (c, 1) := by
+  rw [prodPowerSeriesCoordinateProd_C_single, map_one, one_mul]
+
+/-- The inverse coordinate sends the group element `(c, 1)` to the group element `c` of the
+group ring. -/
+@[simp]
+theorem prodPowerSeriesCoordinateProd_symm_of_inl (c : C) :
+    (prodPowerSeriesCoordinateProd C hG hH ha hb).symm (of ℤ_[p] (C × (G × H)) (c, 1)) =
+      MvPowerSeries.C (MonoidAlgebra.single c 1) :=
+  (prodPowerSeriesCoordinateProd C hG hH ha hb).symm_apply_eq.mpr
+    (prodPowerSeriesCoordinateProd_C_single_one C hG hH ha hb c).symm
+
+/-- The inverse coordinate sends the embedded generator `(1, prodGenerator a b i)` to one plus
+its variable. -/
+@[simp]
+theorem prodPowerSeriesCoordinateProd_symm_of_inr (i : Fin 2) :
+    (prodPowerSeriesCoordinateProd C hG hH ha hb).symm
+        (of ℤ_[p] (C × (G × H)) (1, prodGenerator a b i)) =
+      1 + MvPowerSeries.X i :=
+  (prodPowerSeriesCoordinateProd C hG hH ha hb).symm_apply_eq.mpr
+    (prodPowerSeriesCoordinateProd_one_add_X C hG hH ha hb i).symm
+
+/-- The inverse coordinate sends the generator `(1, (a, 1))` of the first `ℤ_p`-factor to one plus
+the first variable. -/
+@[simp]
+theorem prodPowerSeriesCoordinateProd_symm_of_inr_left :
+    (prodPowerSeriesCoordinateProd C hG hH ha hb).symm (of ℤ_[p] (C × (G × H)) (1, (a, 1))) =
+      1 + MvPowerSeries.X 0 := by
+  simpa only [prodGenerator_zero] using prodPowerSeriesCoordinateProd_symm_of_inr C hG hH ha hb 0
+
+/-- The inverse coordinate sends the generator `(1, (1, b))` of the second `ℤ_p`-factor to one
+plus the second variable. -/
+@[simp]
+theorem prodPowerSeriesCoordinateProd_symm_of_inr_right :
+    (prodPowerSeriesCoordinateProd C hG hH ha hb).symm (of ℤ_[p] (C × (G × H)) (1, (1, b))) =
+      1 + MvPowerSeries.X 1 := by
+  simpa only [prodGenerator_one] using prodPowerSeriesCoordinateProd_symm_of_inr C hG hH ha hb 1
+
+include hG hH ha hb in
+/-- **`ℤ_p[[C × (G × H)]]` is a domain exactly when `C` is trivial.** Through the coordinate it is
+`ℤ_p[C]⟦X₀,X₁⟧`, which is a domain exactly when `ℤ_p[C]` is; a nontrivial finite group `C` has
+an element `c ≠ 1` of finite order, and `c - 1` is a zero divisor of `ℤ_p[C]`. -/
+theorem isDomain_prod_iff_subsingleton :
+    IsDomain (completedGroupAlgebra ℤ_[p] (C × (G × H))) ↔ Subsingleton C := by
+  let e := prodPowerSeriesCoordinateProd C hG hH ha hb
+  constructor
+  · intro _
+    -- `ℤ_p[C]` embeds into the domain as the constant series.
+    let f : MonoidAlgebra ℤ_[p] C →+* completedGroupAlgebra ℤ_[p] (C × (G × H)) :=
+      (e : MvPowerSeries (Fin 2) (MonoidAlgebra ℤ_[p] C) →+* _).comp MvPowerSeries.C
+    have hf : Function.Injective f := e.injective.comp MvPowerSeries.C_injective
+    have : IsDomain (MonoidAlgebra ℤ_[p] C) := hf.isDomain f
+    exact subsingleton_of_forall_eq 1 fun c ↦
+      eq_one_of_isOfFinOrder_of_noZeroDivisors ℤ_[p] (isOfFinOrder_of_finite c)
+  · intro _
+    have : IsDomain (MonoidAlgebra ℤ_[p] C) :=
+      (MonoidAlgebra.uniqueAlgEquiv ℤ_[p] C).injective.isDomain
+        (MonoidAlgebra.uniqueAlgEquiv ℤ_[p] C (A := ℤ_[p]))
+    have : IsDomain (MvPowerSeries (Fin 2) (MonoidAlgebra ℤ_[p] C)) := NoZeroDivisors.to_isDomain _
+    exact e.symm.injective.isDomain e.symm
+
+end FiniteFactor
 
 end TauCeti.completedGroupAlgebra

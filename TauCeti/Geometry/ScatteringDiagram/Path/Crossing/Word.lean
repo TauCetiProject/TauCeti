@@ -43,14 +43,17 @@ Adapted from `Mei/Geometry/Convex/PolyhedralComplex/CrossingWord.lean`,
 `PathSubdivision.lean` and `WallDeletion.lean`, and the regular-wall uniqueness theorem of
 `Strata.lean`, in [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), at commit
 `f56836f6c1c87320bd0dfea701f6028b78830f91` (Apache 2.0).
-Original copyright (c) 2026 Mei contributors; original author: Codex.
+Original copyright (c) 2026 Mei contributors; original author: Codex. The local singleton
+crossing results follow
+[PolyhedralComplex/LocalCrossing](https://github.com/yuma-mizuno-lean/Mei/blob/b8e87a259d4a511370e5f8365cc9bc604614d979/Mei/Geometry/Convex/PolyhedralComplex/LocalCrossing.lean)
+(Apache-2.0, copyright 2026 Mei contributors).
 -/
 
 public section
 
 noncomputable section
 
-open Set
+open Set Filter Topology
 
 namespace TauCeti.FinitePolyhedralComplex
 
@@ -88,7 +91,7 @@ theorem eq_of_mem_crossings (e : x ⟶ y) {P Q : C.walls} {t : ℝ}
 of the crossed wall alone, with its crossing exponent. -/
 theorem signedCrossingEvent_eq_singleton (ν : C.walls → V →ₗ[ℝ] ℝ) (e : x ⟶ y)
     {Q : C.walls} {t : ℝ} (hQ : (Q, t) ∈ crossings x y) :
-    signedCrossingEvent ν x y t = {(Q, if 0 < ν Q (y.val - x.val) then -1 else 1)} := by
+    signedCrossingEvent ν x y t = {(Q, crossingExponent (ν Q (y.val - x.val)))} := by
   ext ⟨Q', s⟩
   rw [mem_signedCrossingEvent, Finset.mem_singleton, Prod.mk.injEq]
   constructor
@@ -136,6 +139,66 @@ theorem orderedCrossings_eq_iff (e : x ⟶ y) (l : List (C.walls × ℝ)) :
     have : Std.Irrefl (fun a b : C.walls × ℝ => a.2 < b.2) := ⟨fun a => lt_irrefl a.2⟩
     exact (C.pairwise_orderedCrossings e).eq_of_mem_iff hpair
       fun a => (C.mem_orderedCrossings e a).trans (hmem a).symm
+
+/-- If a segment crosses just one wall, its ordered crossing list consists of that crossing. -/
+theorem orderedCrossings_eq_singleton_of_single_wall (e : x ⟶ y)
+    {P : C.walls} {t : ℝ} (ht : (P, t) ∈ crossings x y)
+    (hwall : ∀ {Q : C.walls} {s : ℝ}, (Q, s) ∈ crossings x y → Q = P) :
+    C.orderedCrossings e = [(P, t)] := by
+  refine (C.orderedCrossings_eq_iff e _).mpr ⟨by simp, ?_⟩
+  rintro ⟨Q, s⟩
+  refine List.mem_singleton.trans ⟨fun h => h ▸ ht, fun hs => ?_⟩
+  have hQP := hwall hs
+  subst Q
+  exact Prod.ext rfl (e.down.subsingleton_crossing P
+    ((mem_crossings x y P s).mp hs) ((mem_crossings x y P t).mp ht))
+
+/-- Near a regular point, every admissible segment crossing a wall of the complex
+has a singleton crossing list. -/
+theorem exists_ball_orderedCrossings_eq_singleton {P : C.walls} {p : V}
+    (hp : p ∉ singularSupport (fun Q : C.walls => (Q : Set V))) :
+    ∃ r > 0, ∀ {x y : WallComplement (fun Q : C.walls => (Q : Set V))} (e : x ⟶ y),
+      x.val ∈ Metric.ball p r → y.val ∈ Metric.ball p r →
+        ∀ {t}, (P, t) ∈ crossings x y → C.orderedCrossings e = [(P, t)] := by
+  let := h.finiteDimensional
+  obtain ⟨r, hr, _, hmiss⟩ := exists_ball_subset_compl_singularSupport_and_walls C.isClosed_wall hp
+  refine ⟨r, hr, fun e hx hy t ht => C.orderedCrossings_eq_singleton_of_single_wall e ht ?_⟩
+  have hpP := mem_of_mem_crossings_of_mem_ball (hmiss P) hx hy ht
+  intro Q s hs
+  have hpQ := mem_of_mem_crossings_of_mem_ball (hmiss Q) hx hy hs
+  exact C.eq_of_mem_wall_of_notMem_singularSupport hpQ hpP hp
+
+/-- A sufficiently short transverse segment through a regular wall point has just one
+crossing, at its midpoint. -/
+theorem eventually_exists_orderedCrossings_eq_singleton_midpoint {P : C.walls} {p : V}
+    (hpP : p ∈ (P : Set V))
+    (hp : p ∉ singularSupport (fun Q : C.walls => (Q : Set V)))
+    {v : V} (hv : v ∉ (affineSpan ℝ (P : Set V)).direction) :
+    ∀ᶠ a : ℝ in 𝓝[>] 0,
+      ∃ (x y : WallComplement (fun Q : C.walls => (Q : Set V))) (e : x ⟶ y),
+        x.val = p - a • v ∧ y.val = p + a • v ∧ C.orderedCrossings e = [(P, (1 / 2 : ℝ))] := by
+  let := h.finiteDimensional
+  have hmem (Q : C.walls) : p ∈ (Q : Set V) ↔ Q = P :=
+    ⟨fun hpQ => C.eq_of_mem_wall_of_notMem_singularSupport hpQ hpP hp, fun hQ => hQ ▸ hpP⟩
+  filter_upwards [eventually_exists_crossings_midpoint C.isClosed_wall
+    hp (fun Q hpQ => (hmem Q).mp hpQ ▸ hv)] with a ha
+  obtain ⟨x, y, e, hx, hy, hcross⟩ := ha
+  refine ⟨x, y, e, hx, hy, (C.orderedCrossings_eq_iff e _).mpr ⟨by simp, ?_⟩⟩
+  rintro ⟨Q, s⟩
+  simp only [List.mem_singleton, Prod.mk.injEq, hcross, hmem]
+
+/-- A partial map of crossings that preserves times and has exactly the target crossings as
+its image filters and maps the ordered crossing list. -/
+theorem orderedCrossings_eq_filterMap {D : FinitePolyhedralComplex h}
+    {x' y' : WallComplement (fun P : D.walls => (P : Set V))}
+    (e : x ⟶ y) (e' : x' ⟶ y') (f : C.walls × ℝ → Option (D.walls × ℝ))
+    (htime : ∀ a b, f a = some b → a.2 = b.2)
+    (hmem : ∀ b, (∃ a ∈ crossings x y, f a = some b) ↔ b ∈ crossings x' y') :
+    D.orderedCrossings e' = (C.orderedCrossings e).filterMap f := by
+  refine (D.orderedCrossings_eq_iff e' _).mpr ⟨?_, fun b => ?_⟩
+  · refine (C.pairwise_orderedCrossings e).filterMap f fun a a' haa b hb b' hb' => ?_
+    simpa only [← htime a b hb, ← htime a' b' hb'] using haa
+  · simpa only [List.mem_filterMap, mem_orderedCrossings] using hmem b
 
 /-- The distinct crossing times of a segment through a complex are the times of its ordered
 crossings. -/
@@ -189,22 +252,22 @@ theorem orderedCrossings_subdivide (e : x ⟶ y) (e₁ : x ⟶ z) (e₂ : z ⟶ 
 generator when the velocity is positive on the coorientation, and the generator otherwise. -/
 def crossingLetter (ν : C.walls → V →ₗ[ℝ] ℝ) (x y : WallComplement (fun P : C.walls => (P : Set V)))
     (P : C.walls) : FreeGroup C.walls :=
-  if 0 < ν P (y.val - x.val) then (FreeGroup.of P)⁻¹ else FreeGroup.of P
+  FreeGroup.of P ^ crossingExponent (ν P (y.val - x.val))
 
 /-- The sign convention defining each crossing letter. -/
 theorem crossingLetter_def (ν : C.walls → V →ₗ[ℝ] ℝ)
     (x y : WallComplement (fun P : C.walls => (P : Set V))) (P : C.walls) :
     C.crossingLetter ν x y P =
-      if 0 < ν P (y.val - x.val) then (FreeGroup.of P)⁻¹ else FreeGroup.of P := (rfl)
+      if 0 < ν P (y.val - x.val) then (FreeGroup.of P)⁻¹ else FreeGroup.of P := by
+  rw [crossingLetter, crossingExponent]
+  split_ifs <;> simp
 
 /-- A crossing letter is the generator raised to the crossing exponent of the signed crossing
 events. -/
 theorem crossingLetter_eq_zpow (ν : C.walls → V →ₗ[ℝ] ℝ)
     (x y : WallComplement (fun P : C.walls => (P : Set V))) (P : C.walls) :
     C.crossingLetter ν x y P =
-      FreeGroup.of P ^ (if 0 < ν P (y.val - x.val) then -1 else 1 : ℤ) := by
-  rw [crossingLetter_def]
-  split_ifs <;> simp
+      FreeGroup.of P ^ crossingExponent (ν P (y.val - x.val)) := (rfl)
 
 /-- Reversing a velocity on which the coorientation is nonzero inverts the crossing letter. -/
 theorem crossingLetter_swap (ν : C.walls → V →ₗ[ℝ] ℝ) (P : C.walls)
@@ -337,6 +400,21 @@ theorem segmentCrossingWord_subdivide (ν : C.walls → V →ₗ[ℝ] ℝ) (e : 
     Function.comp_def, C.crossingLetter_subdivide_left ν ht0 hz,
     C.crossingLetter_subdivide_right ν ht1 hz]
 
+private theorem segmentCrossingWord_eq_prod_signedCrossingEvents
+    (ν : C.walls → V →ₗ[ℝ] ℝ) (e : x ⟶ y) :
+    C.segmentCrossingWord ν e =
+      ((segmentCrossingEvents ν e).reverse.map
+        (fun S => (S.toList.map (fun a => FreeGroup.of a.1 ^ a.2)).prod)).prod := by
+  classical
+  rw [C.segmentCrossingWord_def, segmentCrossingEvents_def, C.orderedCrossingTimes_eq_map_snd,
+    ← List.map_reverse, ← List.map_reverse]
+  simp only [List.map_map, Function.comp_def]
+  apply congrArg List.prod
+  refine List.map_congr_left fun a ha => ?_
+  rw [C.signedCrossingEvent_eq_singleton ν e
+    ((C.mem_orderedCrossings e a).mp (List.mem_reverse.mp ha)), C.crossingLetter_eq_zpow]
+  simp
+
 /-- Evaluating a segment word on wall labels that commute along common affine spans gives the
 segment transport. -/
 theorem lift_segmentCrossingWord {G : Type*} [Group G] (ν : C.walls → V →ₗ[ℝ] ℝ)
@@ -345,14 +423,13 @@ theorem lift_segmentCrossingWord {G : Type*} [Group G] (ν : C.walls → V →�
       Commute (label P) (label Q))
     (e : x ⟶ y) :
     FreeGroup.lift label (C.segmentCrossingWord ν e) = segmentPathProduct ν label hcomm e := by
-  rw [segmentCrossingWord_def, segmentPathProduct_def, map_list_prod,
-    C.orderedCrossingTimes_eq_map_snd e]
-  simp only [List.map_reverse, List.map_map, Function.comp_def]
-  congr 2
-  refine List.map_congr_left fun a ha => ?_
-  rw [crossingEventProduct_singleton ν label hcomm e a.2 _
-    (C.signedCrossingEvent_eq_singleton ν e ((C.mem_orderedCrossings e a).mp ha)),
-    crossingLetter_eq_zpow, map_zpow, FreeGroup.lift_apply_of]
+  rw [C.segmentCrossingWord_eq_prod_signedCrossingEvents, segmentPathProduct_def,
+    segmentCrossingEvents_def, ← List.map_reverse]
+  simp only [map_list_prod, List.map_map, Function.comp_def, map_zpow, FreeGroup.lift_apply_of]
+  apply congrArg List.prod
+  exact List.map_congr_left fun t _ =>
+    (crossingEventProduct_eq_prod ν label hcomm e t _
+      (Finset.nodup_toList _) (fun _ => Finset.mem_toList)).symm
 
 end Segment
 
@@ -409,21 +486,18 @@ theorem orderedCrossings_restrictPrefunctor (e : x ⟶ y) :
     · simp only [f, ha, dite_true, Option.some.injEq, Prod.mk.injEq, Subtype.mk.injEq]
     · simp only [f, ha, dite_false, reduceCtorEq, false_iff, not_and]
       exact fun hab => (ha (hab ▸ hQ)).elim
-  refine (D.orderedCrossings_eq_iff _ _).mpr ⟨?_, fun b => ?_⟩
-  · refine (C.pairwise_orderedCrossings e).filterMap f fun a a' haa b hb b' hb' => ?_
-    rw [hsome] at hb hb'
-    simpa only [← hb.2, ← hb'.2] using haa
-  · rcases b with ⟨P, t⟩
-    have hmem := WallComplement.mem_crossings_restrictPrefunctor
-      (W := fun P : C.walls => (P : Set V))
-      (fun P : D.walls => (⟨P.val, hW P.property⟩ : C.walls)) x y P t
-    simp only [List.mem_filterMap, mem_orderedCrossings, Prod.exists]
-    constructor
-    · rintro ⟨Q, s, ha, hf⟩
-      obtain ⟨hab, rfl⟩ := (hsome (Q, s) (P, t)).mp hf
-      obtain rfl : Q = ⟨P.val, hW P.property⟩ := Subtype.ext hab
-      exact hmem.mpr ha
-    · exact fun hb => ⟨⟨P.val, hW P.property⟩, t, hmem.mp hb, (hsome _ _).mpr ⟨rfl, rfl⟩⟩
+  refine C.orderedCrossings_eq_filterMap e _ f (fun a b hab => ((hsome a b).mp hab).2) ?_
+  rintro ⟨P, t⟩
+  have hmem := WallComplement.mem_crossings_restrictPrefunctor
+    (W := fun P : C.walls => (P : Set V))
+    (fun P : D.walls => (⟨P.val, hW P.property⟩ : C.walls)) x y P t
+  simp only [Prod.exists]
+  constructor
+  · rintro ⟨Q, s, ha, hf⟩
+    obtain ⟨hab, rfl⟩ := (hsome (Q, s) (P, t)).mp hf
+    obtain rfl : Q = ⟨P.val, hW P.property⟩ := Subtype.ext hab
+    exact hmem.mpr ha
+  · exact fun hb => ⟨⟨P.val, hW P.property⟩, t, hmem.mp hb, (hsome _ _).mpr ⟨rfl, rfl⟩⟩
 
 /-- Wall deletion sends a crossing letter of a retained wall to the crossing letter of that wall
 at the restricted endpoints, and the letter of a deleted wall to `1`. -/
@@ -478,6 +552,11 @@ variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ 
 with the first crossing rightmost. -/
 def crossingWord (p : AdmissiblePLPath x y) (ν : C.walls → V →ₗ[ℝ] ℝ) : FreeGroup C.walls :=
   MulOpposite.unop (p.weight fun e => MulOpposite.op (C.segmentCrossingWord ν e))
+
+/-- The crossing word is the path weight of the segment words in the opposite group. -/
+theorem crossingWord_eq_unop_weight (p : AdmissiblePLPath x y) (ν : C.walls → V →ₗ[ℝ] ℝ) :
+    p.crossingWord ν =
+      MulOpposite.unop (p.weight fun e => MulOpposite.op (C.segmentCrossingWord ν e)) := (rfl)
 
 /-- A constant path has trivial crossing word. -/
 @[simp]
@@ -550,6 +629,20 @@ theorem IsSubdivision.crossingWord_eq {p q : AdmissiblePLPath x y} (hpq : p.IsSu
   | comp _ _ ihp ihq => simp only [crossingWord_comp, ihp, ihq]
   | trans _ _ ihpq ihqr => exact ihqr.trans ihpq
 
+/-- The ordered signed events determine a crossing word. In a complex every event has
+a single signed crossing, including when different walls have the same affine span. -/
+theorem crossingWord_eq_prod_signedCrossingEvents (p : AdmissiblePLPath x y)
+    (ν : C.walls → V →ₗ[ℝ] ℝ) :
+    p.crossingWord ν =
+      ((p.signedCrossingEvents ν).reverse.map
+        (fun S => (S.toList.map (fun a => FreeGroup.of a.1 ^ a.2)).prod)).prod := by
+  classical
+  induction p with
+  | nil => simp
+  | cons p e ih =>
+    simp only [crossingWord_cons, signedCrossingEvents_cons, List.reverse_append,
+      List.map_append, List.prod_append, ih, C.segmentCrossingWord_eq_prod_signedCrossingEvents]
+
 /-- Evaluating the crossing word on wall labels that commute along common affine spans gives
 the wall transport of the path. -/
 theorem lift_crossingWord {G : Type*} [Group G] (p : AdmissiblePLPath x y)
@@ -557,9 +650,8 @@ theorem lift_crossingWord {G : Type*} [Group G] (p : AdmissiblePLPath x y)
     (hcomm : ∀ P Q : C.walls, affineSpan ℝ (P : Set V) = affineSpan ℝ (Q : Set V) →
       Commute (label P) (label Q)) :
     FreeGroup.lift label (p.crossingWord ν) = p.wallPathProduct ν label hcomm := by
-  induction p with
-  | nil => simp
-  | cons p e ih => simp [ih, C.lift_segmentCrossingWord ν label hcomm e]
+  rw [crossingWord_eq_prod_signedCrossingEvents, wallPathProduct_eq_prod_signedCrossingEvents]
+  simp only [map_list_prod, List.map_map, Function.comp_def, map_zpow, FreeGroup.lift_apply_of]
 
 /-- Forgetting the walls absent from a complex with fewer walls maps the crossing word of a
 path by `TauCeti.FinitePolyhedralComplex.wallDeletion`. -/

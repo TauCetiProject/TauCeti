@@ -181,17 +181,8 @@ theorem isZero_serreCohomologySpectralSequence_id_page_one_X {C D : Set B} [RelC
   rcases lt_or_gt_of_ne ht with ht | ht
   · exact isZero_serreCohomologySpectralSequence_page_one_X (MorphismProperty.id_mem _ B) R k M C
       s t ht
-  rcases lt_or_ge (s + t) 0 with hst | hst
-  · exact isZero_filteredSpaceCohomologySpectralSequence_page_one_X _ _ _ _ s t hst
   rcases lt_or_ge s 0 with hs | hs
-  · -- Below the base both stages of the filtration are `D`, so the pair has no cohomology.
-    refine IsZero.of_iso ?_ (filteredSpaceCohomologySpectralSequenceFirstPageXIso _ _ _
-      (monotone_preimageSkeleton (C := C) (𝟙 B)) s t (s - 1) s rfl rfl (s + t).toNat (by lia))
-    exact TopPair.isZero_singularCohomology_of_surjective_map _ _ _ _ (fun y ↦ by
-      refine ⟨⟨y.val, ?_⟩, rfl⟩
-      rw [preimageSkeleton_of_neg (C := C) (𝟙 B) (by lia : s - 1 < 0),
-        ← preimageSkeleton_of_neg (C := C) (𝟙 B) hs]
-      exact y.property) _
+  · exact isZero_serreCohomologySpectralSequence_page_one_X_of_neg R k M C s t hs
   obtain ⟨n, rfl⟩ : ∃ n : ℕ, s = n := ⟨s.toNat, by lia⟩
   obtain ⟨q, rfl⟩ : ∃ q : ℕ, t = q := ⟨t.toNat, by lia⟩
   refine IsZero.of_iso ?_ (serreCohomologySpectralSequenceFirstPageXIsoPi C

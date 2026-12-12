@@ -29,6 +29,9 @@ classification results for nowhere-vanishing holomorphic functions on `V`:
   Appell–Humbert datum `D` for `L` has no zero on `V`, then `D.riemannForm = 0`, `D.semichar = 1`,
   and `f z = exp (D.form z z / 2) * f 0` for all `z ∈ V`.
 
+Along the way, the theta functions of the zero datum are the constants
+(`TauCeti.AppellHumbertData.eq_const_of_mem_thetaSpace_zero`).
+
 Geometrically, a nowhere-vanishing holomorphic function `f` on `V` trivializes a holomorphic line
 bundle on the complex torus `V ⧸ L`, whose factor of automorphy is `f (z + l) / f z`. The first
 result puts such a factor in the normal form `exp (B l z)` up to a coboundary, the first step of the
@@ -173,6 +176,11 @@ theorem apply_smul_of_riemannForm_nonpos {D : AppellHumbertData L} {f : V → �
   simp only [g, zero_mul, zero_div, exp_zero, zero_smul, exp_neg] at hg_const
   field_simp at hg_const
   simpa only [sq] using hg_const
+
+/-- A theta function of the zero datum, i.e. an `L`-periodic entire function, is constant. -/
+theorem eq_const_of_mem_thetaSpace_zero {f : V → ℂ}
+    (hf : f ∈ (0 : AppellHumbertData L).thetaSpace) (z : V) : f z = f 0 := by
+  simpa using apply_smul_of_riemannForm_nonpos hf z (by simp) 1
 
 /-- If a theta function `f ∈ D.thetaSpace` of an Appell–Humbert datum `D` for a full lattice `L`
 has no zero on `V`, then `D.riemannForm = 0`, `D.semichar = 1`, and

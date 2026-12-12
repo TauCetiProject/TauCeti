@@ -50,10 +50,12 @@ The preferred-chart identifications used here are in
     coordinate derivatives in one chart.
   - `HasMFDerivAt.hasFDerivWithinAt_of_mem_source`,
     `ContinuousAt.fderivWithin_extChartAt_comp_extChartAt_symm`,
+    `MDifferentiableAt.fderivWithin_extChartAt_target_apply`,
     `ContinuousAt.fderivWithin_extChartAt_comp_extChartAt_symm_eq_zero_iff`, and
     `MDifferentiableAt.differentiableWithinAt_and_fderivWithin_extChartAt_comp_eq_zero`: coordinate
     derivatives within `range I` and zero-differential transfer for maps between `C¹` manifolds.
   - `ContMDiffAt.contDiffAt_extChartAt_comp_extChartAt_symm`,
+    `ContMDiffOn.contDiffOn_extChartAt_comp`, `ContMDiff.contDiffOn_extChartAt_comp`,
     `TauCeti.contDiffAt_ext_coord_change`, `TauCeti.contDiffAt_ext_coord_change_extChartAt`, and
     `TauCeti.isOpen_mem_contDiffOn_mapsTo_writtenInExtChartAt`: `C^n` regularity of maps,
     coordinate changes, and open coordinate domains on `C^n` manifolds.
@@ -472,6 +474,33 @@ theorem ContinuousAt.fderivWithin_extChartAt_comp_extChartAt_symm {f : M → M'}
     ext _
     exact (map_zero (tangentCoordChange I' (f x) α (f x))).symm
 
+/-- Read in the extended chart of `M` at `x` and the chart of `M'` at `y`, the derivative within
+the chart target at `x` of a map `f` differentiable at `x`, with `f x` in the preferred
+trivialization of the tangent bundle at `y`, is the manifold derivative of `f` at `x` followed by
+that trivialization. -/
+theorem MDifferentiableAt.fderivWithin_extChartAt_target_apply {f : M → M'} {x : M} {y : M'}
+    (hf : MDifferentiableAt I I' f x)
+    (hy : f x ∈ (trivializationAt E' (TangentSpace I') y).baseSet) (v : E) :
+    fderivWithin 𝕜 (extChartAt I' y ∘ f ∘ (extChartAt I x).symm) (extChartAt I x).target
+        (extChartAt I x x) v =
+      (trivializationAt E' (TangentSpace I') y).continuousLinearEquivAt 𝕜 (f x) hy
+        (mfderiv I I' f x v) := by
+  have hy' : f x ∈ (chartAt H' y).source := by rwa [TangentBundle.trivializationAt_baseSet] at hy
+  -- The derivative within the chart target is the derivative within `range I`, which is the
+  -- manifold derivative read through the tangent coordinate changes.
+  rw [fderivWithin_of_mem_nhdsWithin
+      (nhdsWithin_mono _ (extChartAt_target_subset_range x) self_mem_nhdsWithin)
+      ((uniqueDiffOn_extChartAt_target x) _ (mem_extChartAt_target x))
+      ((mdifferentiableAt_iff_of_mem_source (mem_chart_source H x) hy').1 hf).2,
+    hf.continuousAt.fderivWithin_extChartAt_comp_extChartAt_symm
+      (mem_extChartAt_source x) (by simpa only [extChartAt_source] using hy'),
+    Bundle.Trivialization.coe_continuousLinearEquivAt_eq,
+    TangentBundle.continuousLinearMapAt_trivializationAt_eq_core hy']
+  -- The coordinate change of the chart at `x` to itself is the identity at `x`, and the tangent
+  -- coordinate change at `f x` is the coordinate change of the tangent bundle core.
+  have h : tangentCoordChange I x x x v = v := tangentCoordChange_self (mem_extChartAt_source x)
+  exact congrArg (tangentCoordChange I' (f x) y (f x)) (congrArg (mfderiv I I' f x) h)
+
 /-- The coordinate expression of a map between manifolds in arbitrary preferred charts at `β` and
 `α` has vanishing derivative within the model range at the chart image of `x` exactly when the
 map has vanishing manifold derivative at `x`: the tangent coordinate changes are invertible. -/
@@ -545,6 +574,22 @@ theorem ContMDiffAt.contDiffAt_extChartAt_comp_extChartAt_symm [IsManifold I' n 
   rw [(extChartAt I β).right_inv (interior_subset hy)] at h
   exact h.contDiffAt (Filter.mem_of_superset (isOpen_interior.mem_nhds hy)
     (interior_subset.trans (extChartAt_target_subset_range β)))
+
+/-- **The coordinate expression of a map `C^n` on a set is `C^n` there.** If a map `f` from a
+normed space is `C^n` on `s` and maps `s` into the source of the chart at `α`, its coordinate
+expression in that chart is `C^n` on `s`. -/
+theorem ContMDiffOn.contDiffOn_extChartAt_comp {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {f : F → M} {s : Set F} {α : M} (hf : ContMDiffOn 𝓘(𝕜, F) I n f s)
+    (hs : MapsTo f s (extChartAt I α).source) :
+    ContDiffOn 𝕜 n (extChartAt I α ∘ f) s :=
+  contMDiffOn_iff_contDiffOn.1 <| (contMDiffOn_extChartAt (n := n)).comp hf
+    fun y hy ↦ by rw [mem_preimage, ← extChartAt_source I]; exact hs hy
+
+/-- **The coordinate expression of a `C^n` map is `C^n` on the preimage of the chart source.** -/
+theorem ContMDiff.contDiffOn_extChartAt_comp {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {f : F → M} (hf : ContMDiff 𝓘(𝕜, F) I n f) (α : M) :
+    ContDiffOn 𝕜 n (extChartAt I α ∘ f) (f ⁻¹' (extChartAt I α).source) :=
+  hf.contMDiffOn.contDiffOn_extChartAt_comp (mapsTo_preimage _ _)
 
 namespace TauCeti
 

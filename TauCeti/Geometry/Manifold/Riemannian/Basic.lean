@@ -59,6 +59,10 @@ differentiability criterion for maps whose tangent maps preserve inner products.
   closed subset of the tangent bundle.
 * `ContMDiffOn.contDiffOn_inner_mfderiv`: for a `C^(m+1)` map `f` from an open subset of a normed
   space to a `C^m` Riemannian manifold, `z ↦ ⟪df_z ξ, df_z η⟫` is `C^m`.
+* `TauCeti.fromTangentSpaceₗᵢ x`: the identification of a tangent space of a real inner product
+  space with the space itself, as a linear isometry for the standard Riemannian metric. It
+  evaluates as `NormedSpace.fromTangentSpace x` (`TauCeti.fromTangentSpaceₗᵢ_apply`), and its
+  underlying linear equivalence is the identity (`TauCeti.fromTangentSpaceₗᵢ_toLinearEquiv`).
 * `TauCeti.inner_tangentSpace_congr` and `TauCeti.norm_tangentSpace_congr`: inner products and
   norms of vectors in the tangent spaces at two equal points agree.
 * `TauCeti.mfderiv_mem_ball_of_apply_eq_self`: if `f` fixes `p` and its differential at `p`
@@ -79,13 +83,20 @@ open scoped Bundle ContDiff Manifold
 
 noncomputable section
 
+/-- The bundled metric of a real inner product space has the canonical tangent-bundle metric
+as its underlying Riemannian metric. -/
+theorem TauCeti.toRiemannianMetric_riemannianMetricVectorSpace
+    (F : Type*) [NormedAddCommGroup F] [InnerProductSpace ℝ F] :
+    (riemannianMetricVectorSpace F).toRiemannianMetric =
+      RiemannianBundle.g (E := fun x : F ↦ TangentSpace 𝓘(ℝ, F) x) := (rfl)
+
 /-- The native tangent-space metric on a real inner product space has the same inner products
 as its standard bundled Riemannian metric. -/
 theorem TauCeti.riemannianBundle_g_inner_vectorSpace
     (F : Type*) [NormedAddCommGroup F] [InnerProductSpace ℝ F] :
     (RiemannianBundle.g (E := fun x : F ↦ TangentSpace 𝓘(ℝ, F) x)).inner =
       (riemannianMetricVectorSpace F).inner :=
-  (rfl)
+  congrArg RiemannianMetric.inner (TauCeti.toRiemannianMetric_riemannianMetricVectorSpace F).symm
 
 namespace Bundle.ContMDiffRiemannianMetric
 
@@ -232,6 +243,31 @@ theorem toIsContinuousRiemannianBundle [IsContMDiffRiemannianBundle IB n F V] :
     IsContMDiffRiemannianBundle.exists_contMDiff (IB := IB) (n := n) (F := F) (E := V)
   exact ⟨⟨g, hg.continuous, hinner⟩⟩
 
+section Tangent
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [TopologicalSpace (TangentBundle I M)] [FiberBundle E (TangentSpace I : M → Type _)]
+  [VectorBundle ℝ E (TangentSpace I : M → Type _)]
+
+/-- Local instance passing from a `C¹` tangent metric to a continuous one. -/
+local instance toIsContinuousRiemannianBundleTangentOfOne
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] :
+    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+  toIsContinuousRiemannianBundle
+    (IB := I) (n := 1) (F := E) (V := fun x : M ↦ TangentSpace I x)
+
+/-- Local instance passing from a smooth tangent metric to a continuous one. -/
+local instance toIsContinuousRiemannianBundleTangentOfInfty
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
+    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+  toIsContinuousRiemannianBundle
+    (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
+
+end Tangent
+
 /-- The standard Riemannian metric of a real inner product space, given by its inner product on
 every tangent space (`riemannianMetricVectorSpace`), is analytic, in particular smooth. -/
 instance vectorSpace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] :
@@ -318,6 +354,44 @@ theorem riemannianMetricVectorSpace_inner {V : Type*} [NormedAddCommGroup V]
   -- The metric is `innerSL ℝ` on each fibre, and `TangentSpace` is a type synonym for `V` whose
   -- identification `fromTangentSpace` with `V` is the identity.
   rfl
+
+/-- The canonical identification `NormedSpace.fromTangentSpace` of a tangent space of a real inner
+product space `F` with `F`, as a linear isometry equivalence for the standard Riemannian metric. -/
+noncomputable def fromTangentSpaceₗᵢ {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] (x : F) : TangentSpace 𝓘(ℝ, F) x ≃ₗᵢ[ℝ] F where
+  toLinearEquiv := (NormedSpace.fromTangentSpace x).toLinearEquiv
+  norm_map' _ := norm_tangentSpace_vectorSpace.symm
+
+/-- `TauCeti.fromTangentSpaceₗᵢ x` applies `NormedSpace.fromTangentSpace x`. -/
+@[simp]
+theorem fromTangentSpaceₗᵢ_apply {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    (x : F) (v : TangentSpace 𝓘(ℝ, F) x) :
+    fromTangentSpaceₗᵢ x v = NormedSpace.fromTangentSpace x v :=
+  (rfl)
+
+/-- The inverse of `TauCeti.fromTangentSpaceₗᵢ x` applies the inverse of
+`NormedSpace.fromTangentSpace x`. -/
+@[simp]
+theorem fromTangentSpaceₗᵢ_symm_apply {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    (x : F) (u : F) :
+    (fromTangentSpaceₗᵢ x).symm u = (NormedSpace.fromTangentSpace x).symm u :=
+  (rfl)
+
+/-- The linear equivalence underlying `TauCeti.fromTangentSpaceₗᵢ x` is the identity of `F`, since
+`TangentSpace 𝓘(ℝ, F) x` is a type synonym for `F`. -/
+@[simp]
+theorem fromTangentSpaceₗᵢ_toLinearEquiv {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] (x : F) :
+    (fromTangentSpaceₗᵢ x).toLinearEquiv = LinearEquiv.refl ℝ F :=
+  (rfl)
+
+/-- The linear equivalence underlying the inverse of `TauCeti.fromTangentSpaceₗᵢ x` is the identity
+of `F`, since `TangentSpace 𝓘(ℝ, F) x` is a type synonym for `F`. Not `@[simp]`: simp first
+rewrites the left side by `LinearIsometryEquiv.toLinearEquiv_symm`. -/
+theorem fromTangentSpaceₗᵢ_symm_toLinearEquiv {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] (x : F) :
+    (fromTangentSpaceₗᵢ x).symm.toLinearEquiv = LinearEquiv.refl ℝ F :=
+  (rfl)
 
 end TauCeti
 

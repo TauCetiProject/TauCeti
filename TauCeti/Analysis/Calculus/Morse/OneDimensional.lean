@@ -11,6 +11,7 @@ public import Mathlib.Analysis.ODE.Basic
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import TauCeti.Analysis.Calculus.Deriv.Basic
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.ODE.Heteroclinic
 
@@ -74,9 +75,7 @@ twice continuously differentiable is a nondegenerate critical point exactly when
 derivative vanishes there and the second does not. -/
 theorem isNondegenerateCriticalPoint_real_iff (hf : ContDiffAt ℝ 2 f t) :
     IsNondegenerateCriticalPoint f t ↔ deriv f t = 0 ∧ iteratedDeriv 2 f t ≠ 0 := by
-  have h0 : ContinuousLinearMap.toSpanSingleton ℝ (deriv f t) = 0 ↔ deriv f t = 0 :=
-    ⟨fun h ↦ by simpa using congrArg (· 1) h, fun h ↦ by simp [h]⟩
-  rw [isNondegenerateCriticalPoint_iff_separatingLeft, ← toSpanSingleton_deriv, h0]
+  rw [isNondegenerateCriticalPoint_iff_separatingLeft, fderiv_eq_zero_iff_deriv_eq_zero]
   simp only [hf, true_and]
   refine and_congr_right fun _ ↦ ⟨fun h h0 ↦ one_ne_zero (h 1 fun w ↦ ?_), fun h v hv ↦ ?_⟩
   · rw [ContinuousLinearMap.toBilinForm_apply, fderiv_fderiv_apply_eq_smul_iteratedDeriv, h0,

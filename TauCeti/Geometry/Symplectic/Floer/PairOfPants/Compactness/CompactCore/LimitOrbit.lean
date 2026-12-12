@@ -106,25 +106,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {H : Puncture → ℝ → M → ℝ}
   {e : M → F}
 
-omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace M] in
-/-- The core-perturbed datum `K + δ_s ds + δ_t dt` as a one-form on `ℂ`: its components are
-`K_s + δ_s` and `K_t + δ_t` in the real coordinates of `S`, and beyond the height `2` on an end `q`
-whose core contains the support of `δ` it is `H_q(t) dt`. -/
-private theorem exists_eq_pairOfPantsPerturbation_add {δs δt : ℝ × ℝ → M → ℝ} {D : Set (ℝ × ℝ)}
-    {q : Puncture} (hcore : ∀ z ∈ D, (positiveEndCoord q z).1 ≤ 1)
-    (hs : ∀ z ∉ D, δs z = 0) (ht : ∀ z ∉ D, δt z = 0) :
-    ∃ K : ℂ → M → ℂ →L[ℝ] ℝ,
-      ((fun z x ↦ K (equivRealProdCLM.symm z) x 1) =
-        fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1 + δs z x) ∧
-      ((fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) =
-        fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I + δt z x) ∧
-      ∀ w x, 2 ≤ q.endSign * (q.endCoord w).re →
-        K w x = H q (q.endCoord w).im x • q.endAngularForm w :=
-  ⟨fun w x ↦ pairOfPantsPerturbation H w x +
-      (δs (equivRealProdCLM w) x • reCLM + δt (equivRealProdCLM w) x • imCLM),
-    by funext z x; simp, by funext z x; simp,
-    fun _ x hw ↦ pairOfPantsPerturbation_add_eq_smul_endAngularForm hcore hs ht hw x⟩
-
 section Solution
 
 variable [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M}

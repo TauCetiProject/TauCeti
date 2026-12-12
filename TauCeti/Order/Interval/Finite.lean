@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.Finset.Sort
 import Mathlib.Data.Set.Finite.Lemmas
+import Mathlib.Order.Interval.Set.Infinite
 
 /-!
 # Intervals avoiding a finite set of points
@@ -32,6 +33,9 @@ order there is also a finite version with exactly one point of `C` in each band:
 If a map `θ` takes no value on a finite set `Q` in a gap `(c, d)`, is at most `c` at the least
 point of `Q` and at least `d` at another, then it crosses the gap between two consecutive points of
 `Q` (`Finset.exists_consecutive_of_notMem_Ioo`).
+
+A nondegenerate closed interval of a densely ordered linear order contains `k` increasing points,
+for every `k` (`Set.exists_strictMono_fin_Icc`).
 -/
 
 public section
@@ -177,6 +181,14 @@ theorem Set.Finite.exists_strictMono_notMem_inter_Icc_eq_singleton {α : Type*} 
         (by rw [Fin.succ_castSucc]; exact hlt')).elim
     · exact heq
     · exact (hgap i.succ hx hgt (hx₂.trans_lt (hbu _))).elim
+
+/-- A nondegenerate closed interval `[a, b]` of a densely ordered linear order contains `k`
+increasing points, for every `k`. -/
+theorem Set.exists_strictMono_fin_Icc {α : Type*} [LinearOrder α] [DenselyOrdered α] {a b : α}
+    (hab : a < b) (k : ℕ) : ∃ x : Fin k → Icc a b, StrictMono x := by
+  have := (Icc_infinite hab).to_subtype
+  obtain ⟨s, hs⟩ := _root_.Infinite.exists_subset_card_eq (Icc a b) k
+  exact ⟨s.orderEmbOfFin hs, (s.orderEmbOfFin hs).strictMono⟩
 
 /-- **Consecutive points of a finite set across a gap.** Let `a` be the least point of a finite set
 `Q`, and let `θ` take no value on `Q` in `(c, d)`, with `θ a ≤ c < d ≤ θ b` for some `b ∈ Q`. Then

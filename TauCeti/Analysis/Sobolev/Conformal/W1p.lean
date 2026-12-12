@@ -14,7 +14,7 @@ import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Sobolev.Morrey.Basic
 import TauCeti.MeasureTheory.Function.Lp.ContinuousRepresentative
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
-import TauCeti.MeasureTheory.Measure.Haar.Prod
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -139,6 +139,13 @@ theorem orthonormalJet_apply (ρ : ℝ × ℝ → ℝ) (ξ : ℝ × ℝ → V) (
       (ξ z, (√(ρ z))⁻¹ • fderiv ℝ ξ z (1, 0), (√(ρ z))⁻¹ • fderiv ℝ ξ z (0, 1)) :=
   (rfl)
 
+/-- Where the weight is positive, the orthonormal jet is the conformal jet
+`(√ρ ξ, ∂s ξ, ∂t ξ)` (`TauCeti.ConformalSobolev.jet`) divided by `√ρ`. -/
+theorem orthonormalJet_eq_inv_sqrt_smul_jet {z : ℝ × ℝ} (hz : 0 < ρ z) (ξ : ℝ × ℝ → V) :
+    orthonormalJet ρ ξ z = (√(ρ z))⁻¹ • jet ρ ξ z := by
+  rw [orthonormalJet_apply, jet_apply, Prod.smul_mk, Prod.smul_mk,
+    inv_smul_smul₀ (Real.sqrt_pos.2 hz).ne']
+
 variable {ξ η : ℝ × ℝ → V}
 
 /-- The orthonormal jet is additive on differentiable maps. -/
@@ -236,9 +243,12 @@ theorem memLp_orthonormalJet (hρ : IsWeight U ρ) (hξ : ξ ∈ testSection V U
   have hfin : areaMeasure U ρ (tsupport ξ) < ∞ := hρ.areaMeasure_lt_top hξc hξU
   have : IsFiniteMeasure ((areaMeasure U ρ).restrict (tsupport ξ)) :=
     isFiniteMeasure_restrict.2 hfin.ne
-  rw [memLp_iff, ← eLpNorm_restrict_eq_of_support_subset hc.aestronglyMeasurable
-    (support_orthonormalJet_subset ρ ξ)]
-  exact MemLp.of_bound hc.aestronglyMeasurable M (Eventually.of_forall hM)
+  rcases eq_or_ne p 0 with rfl | hp0
+  · exact (memLp_exponent_zero hc.aestronglyMeasurable).2
+      ((measure_mono (support_orthonormalJet_subset ρ ξ)).trans_lt hfin)
+  rw [memLp_iff_eLpNorm_of_ne_zero hp0, ← eLpNorm_restrict_eq_of_support_subset
+    hc.aestronglyMeasurable (support_orthonormalJet_subset ρ ξ)]
+  exact (MemLp.of_bound hc.aestronglyMeasurable M (Eventually.of_forall hM)).eLpNorm_lt_top
 
 /-! ### The area measure and Lebesgue measure -/
 
@@ -606,7 +616,7 @@ theorem HasBoundedGeometry.exists_norm_testSectionToBCF_le (hρ : HasBoundedGeom
   refine (BoundedContinuousFunction.norm_le (by positivity)).2 fun z ↦ ?_
   rw [coe_testSectionToBCF, norm_toW1p]
   by_cases hz : z ∈ U
-  · have h := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hfin.ne)
+  · have h := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hfin.eLpNorm_ne_top)
       (hK _ (hξ2.of_le (by norm_num)).contDiffOn z hz)
     rwa [ENNReal.toReal_mul, toReal_eNorm, ENNReal.coe_toReal] at h
   · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hz (hξU h), norm_zero]

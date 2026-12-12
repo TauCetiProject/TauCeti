@@ -21,7 +21,8 @@ of the derivative at interior points, gives the equality.
 
 On a `C¹` piece `[c, d]` of a set `s`, the cumulative variation `variationOnFromTo γ s a`, from a
 basepoint `a ∈ s`, of a curve of locally bounded variation on `s` is therefore its value at `c`
-plus the integral of the speed, and it has the speed as derivative inside the piece. On an interval
+plus the integral of the speed. It has the speed as derivative at every point `t` with `s ∈ 𝓝 t`
+at which the curve is `C¹`. On an interval
 `[c, d] ⊆ s` inside which the derivative vanishes nowhere, the cumulative variation is strictly
 increasing, for where it is flat the curve is constant.
 
@@ -31,8 +32,9 @@ increasing, for where it is flat the curve is constant.
   equals the integral of the derivative norm.
 * `LocallyBoundedVariationOn.variationOnFromTo_eq_add_integral`: on a `C¹` piece, cumulative
   variation from a basepoint `a ∈ s` grows by the integral of the speed.
-* `LocallyBoundedVariationOn.hasDerivAt_variationOnFromTo`: inside a `C¹` piece, cumulative
-  variation from a basepoint `a ∈ s` has the speed as derivative.
+* `LocallyBoundedVariationOn.hasDerivAt_variationOnFromTo`: at a point `t` with `s ∈ 𝓝 t` at
+  which the curve is `C¹`, cumulative variation from a basepoint `a ∈ s` has the speed as
+  derivative.
 * `LocallyBoundedVariationOn.strictMonoOn_variationOnFromTo_of_deriv_ne_zero`: on an interval
   inside which the derivative vanishes nowhere, cumulative variation from a basepoint `a ∈ s` is
   strictly increasing.
@@ -110,7 +112,7 @@ theorem _root_.LocallyBoundedVariationOn.variationOnFromTo_eq_add_integral
 
 /-- Inside a `C¹` piece `[c, d]` of `s`, the cumulative variation from a basepoint `a ∈ s` of a
 curve of locally bounded variation on `s` has the speed as derivative. -/
-theorem _root_.LocallyBoundedVariationOn.hasDerivAt_variationOnFromTo
+private theorem hasDerivAt_variationOnFromTo_of_Icc
     (hγ : LocallyBoundedVariationOn γ s) (ha : a ∈ s) (hcd : Icc c d ⊆ s)
     (hC : ContDiffOn ℝ 1 γ (Icc c d)) {t : ℝ} (ht : t ∈ Ioo c d) :
     HasDerivAt (variationOnFromTo γ s a) ‖deriv γ t‖ t := by
@@ -128,6 +130,20 @@ theorem _root_.LocallyBoundedVariationOn.hasDerivAt_variationOnFromTo
   exact hderiv.congr_of_eventuallyEq (eventually_of_mem hmem fun x hx ↦
     hγ.variationOnFromTo_eq_add_integral ha hcd hC hx)
 
+/-- At a point `t` with `s ∈ 𝓝 t` where the curve is `C¹`, the cumulative variation from a
+basepoint `a ∈ s` of a curve of locally bounded variation on `s` has the speed `‖deriv γ t‖` as
+derivative. -/
+theorem _root_.LocallyBoundedVariationOn.hasDerivAt_variationOnFromTo
+    (hγ : LocallyBoundedVariationOn γ s) (ha : a ∈ s) {t : ℝ} (hs : s ∈ 𝓝 t)
+    (hC : ContDiffAt ℝ 1 γ t) :
+    HasDerivAt (variationOnFromTo γ s a) ‖deriv γ t‖ t := by
+  -- A closed interval around `t` inside `s` on which `γ` is `C¹`.
+  obtain ⟨u, hu, hCu⟩ := hC.contDiffOn le_rfl (by simp)
+  obtain ⟨c, d, -, hcdt, hsub⟩ := exists_Icc_mem_subset_of_mem_nhds (inter_mem hs hu)
+  exact hasDerivAt_variationOnFromTo_of_Icc hγ ha (hsub.trans inter_subset_left)
+    (hCu.mono (hsub.trans inter_subset_right))
+    (by simpa only [interior_Icc] using mem_interior_iff_mem_nhds.2 hcdt)
+
 /-- On an interval `[c, d] ⊆ s` inside which the derivative vanishes nowhere, the cumulative
 variation from a basepoint `a ∈ s` of a curve of locally bounded variation on `s` is strictly
 increasing. -/
@@ -139,15 +155,11 @@ theorem _root_.LocallyBoundedVariationOn.strictMonoOn_variationOnFromTo_of_deriv
   have hmono := variationOnFromTo.monotoneOn hγ ha
   refine lt_of_le_of_ne (hmono (hcd hx) (hcd hy) hxy.le) fun heq ↦ ?_
   -- Where the cumulative variation is flat the curve is constant, so its derivative vanishes.
-  have hconst (u : ℝ) (hu : u ∈ Ioo x y) : γ u = γ x := by
-    have hus : u ∈ s := hcd ⟨hx.1.trans hu.1.le, hu.2.le.trans hy.2⟩
-    have hdist := hγ.dist_le_abs_sub_variationOnFromTo ha hus (hcd hx)
-    rw [le_antisymm ((hmono hus (hcd hy) hu.2.le).trans heq.symm.le)
-      (hmono (hcd hx) hus hu.1.le), sub_self, abs_zero] at hdist
-    exact dist_le_zero.1 hdist
+  have hconst := hγ.eqOn_of_variationOnFromTo_eq ha (hcd hx) (hcd hy) heq
   obtain ⟨z, hxz, hzy⟩ := exists_between hxy
   refine hne z ⟨hx.1.trans_lt hxz, hzy.trans_le hy.2⟩ ?_
-  rw [(eventuallyEq_of_mem (Ioo_mem_nhds hxz hzy) fun u hu ↦ hconst u hu).deriv_eq]
+  rw [(eventuallyEq_of_mem (Ioo_mem_nhds hxz hzy) fun u hu ↦
+    hconst ⟨hcd ⟨hx.1.trans hu.1.le, hu.2.le.trans hy.2⟩, hu.1.le, hu.2.le⟩).deriv_eq]
   exact deriv_const z (γ x)
 
 end variationOnFromTo

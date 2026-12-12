@@ -167,6 +167,13 @@ theorem torusHom_mul_weylElement_inv (z : Circle) :
     torusHom z * weylElement⁻¹ = weylElement⁻¹ * torusHom z⁻¹ := by
   rw [eq_inv_mul_iff_mul_eq, ← mul_assoc, weylElement_conj_torusHom]
 
+/-- Conjugation by the inverse quarter turn also inverts the maximal torus:
+`w⁻¹ diag (z, z⁻¹) w = diag (z⁻¹, z)`. -/
+@[simp]
+theorem weylElement_inv_conj_torusHom (z : Circle) :
+    weylElement⁻¹ * torusHom z * weylElement = torusHom z⁻¹ := by
+  rw [mul_assoc, inv_mul_eq_iff_eq_mul, weylElement_mul_torusHom, inv_inv]
+
 /-- The quarter turn normalizes the maximal torus. -/
 theorem weylElement_mem_normalizer :
     weylElement ∈ Subgroup.normalizer (torus : Set SU2) := by

@@ -251,6 +251,13 @@ theorem morseBrownModel_comparison :
       Γ.evaluatedChain (hX.morseCellEvaluation h hf hc hdense hθ) K :=
   (rfl)
 
+/-- The cocycle of the Morse Brown model is one-sided: its entries vanish from a critical point to
+one of the same or a higher index. -/
+theorem morseBrownModel_cocycle_m_eq_zero {x y : criticalPoints 𝓘(ℝ, E) f}
+    (hxy : ind x ≤ ind y) : (hX.morseBrownModel h hf hc hdense hθ K Γ hε).cocycle.m x y = 0 := by
+  rw [morseBrownModel_cocycle, TwistingCocycle.toRowFinite_m]
+  exact (hX.barraudCorneaCocycle hf hdense hθ hc S).m_eq_zero_of_le hxy
+
 /-- **The fibration comparison of the Brown model of a Morse function is the Morse fibration
 comparison**: both append the evaluated Latour cells to the points of the fibre. -/
 @[simp]
@@ -370,7 +377,7 @@ theorem exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_a
     hX.bimoduleOf_symm_linearCombination_evaluatedChain_of_lt h hf hc hdense hθ K Γ hq hΓ v
   -- The cycle `1 ⊗ q`.
   have hs : D (Finsupp.single q 1) = 0 := DFunLike.coe_injective <| by
-    rw [hD, Finsupp.single_eq_pi_single,
+    rw [hD, Finsupp.coe_single,
       TwistingCocycle.twistedDifferential_single_one_of_forall_le (m := m)
         (loopChain_isDGAlgebra Y y₀ R) (fun z ↦ by
           rcases eq_or_ne z q with rfl | hz

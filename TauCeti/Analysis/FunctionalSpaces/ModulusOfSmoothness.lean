@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.Algebra.Group.ForwardDiff
 import TauCeti.Analysis.Normed.Group.AddCircle.Basic
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
@@ -41,7 +42,11 @@ This file proves the elementary properties of the modulus: the modulus of positi
 for `t ≤ 0`; the modulus is monotone in `t`; its `ρ`-th power is subadditive in `f`; it is
 homogeneous; and, when `μ` is invariant under translation,
 `ω_{r+k}(f, t)_p ^ ρ ≤ 2 ^ k ω_r(f, t)_p ^ ρ`,
-`ω_r(f, t)_p ^ ρ ≤ 2 ^ r ‖f‖_p ^ ρ` and, on a real normed space or on the torus,
+`ω_r(f, t)_p ^ ρ ≤ 2 ^ r ‖f‖_p ^ ρ` (for `p ≠ 0` equivalently
+`ω_{r+k}(f, t)_p ≤ 2 ^ (k / ρ) ω_r(f, t)_p` and `ω_r(f, t)_p ≤ 2 ^ (r / ρ) ‖f‖_p`; for `p = 0` the
+`ρ`-th powers are all `1`, the factor `2 ^ (k / ρ)` is `(2 ^ k) ^ ρ⁻¹ = 1` in Lean, and the
+unpowered bounds hold because `‖·‖_0` only records measurability) and, on a real normed space or on
+the torus,
 `ω_r(f, m t)_p ^ ρ ≤ m ^ r ω_r(f, t)_p ^ ρ` for `m ≠ 0`. For `p < ∞` and `f ∈ Lᵖ`, the modulus of
 every positive order tends to zero with `t`, by the continuity of translation in `Lᵖ`.
 
@@ -64,6 +69,11 @@ across distinct translates. Rounding `a` up to an integer `m ≤ 1 + a` then giv
 * `MeasureTheory.Measure.modulusOfSmoothness_order_add_rpow_min_le`: raising the order by `k`
   costs at most a factor `2 ^ k` in the `ρ`-th power.
 * `MeasureTheory.Measure.modulusOfSmoothness_rpow_min_le_two_pow_mul`: the bound by `‖f‖_p`.
+* `MeasureTheory.Measure.modulusOfSmoothness_order_add_le`,
+  `MeasureTheory.Measure.modulusOfSmoothness_le_two_pow_rpow_inv_mul`: the same two bounds for
+  the modulus itself, `ω_{r+k}(f, t)_p ≤ 2 ^ (k / ρ) ω_r(f, t)_p` and
+  `ω_r(f, t)_p ≤ 2 ^ (r / ρ) ‖f‖_p`, where the factors `(2 ^ k) ^ ρ⁻¹` and `(2 ^ r) ^ ρ⁻¹` are
+  `1` for `p = 0`.
 * `MeasureTheory.Measure.modulusOfSmoothness_mul_rpow_min_le`: the dilation bound
   `ω_r(f, m t)_p ^ ρ ≤ m ^ r ω_r(f, t)_p ^ ρ` on a real normed space, from the general
   `MeasureTheory.Measure.modulusOfSmoothness_mul_rpow_min_le_of_forall_exists_nsmul_eq` and
@@ -325,6 +335,42 @@ theorem modulusOfSmoothness_rpow_min_le_two_pow_mul (r : ℕ) (t : ℝ) :
   · simpa using one_le_pow₀ (one_le_two : (1 : ℝ≥0∞) ≤ 2)
   exact (modulusOfSmoothness_rpow_le_iff (ENNReal.toReal_min_one_pos hp)).2 fun h _ ↦
     TauCeti.eLpNorm_fwdDiff_iter_rpow_min_le f h r
+
+variable (f) in
+/-- **Raising the order of the modulus** by `k` costs at most a factor `2 ^ (k / ρ)`,
+`ρ = min 1 p`: `ω_{r+k}(f, t)_p ≤ 2 ^ (k / ρ) ω_r(f, t)_p`, for a translation-invariant
+measure. For `p = 0` the factor `(2 ^ k) ^ ρ⁻¹` is `1`. -/
+theorem modulusOfSmoothness_order_add_le (r k : ℕ) (t : ℝ) :
+    μ.modulusOfSmoothness p (r + k) f t ≤
+      (2 ^ k) ^ (min 1 p).toReal⁻¹ * μ.modulusOfSmoothness p r f t := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · -- for `p = 0` the seminorm only records measurability, which differences preserve
+    simp only [_root_.min_zero, ENNReal.toReal_zero, inv_zero, ENNReal.rpow_zero, one_mul]
+    refine modulusOfSmoothness_le_iff.2 fun h hh ↦ ?_
+    by_cases hm : AEStronglyMeasurable (Δ_[h]^[r] f) μ
+    · rw [add_comm r k, Function.iterate_add_apply, eLpNorm_exponent_zero (hm.fwdDiff_iter h k)]
+      exact bot_le
+    · exact (eLpNorm_of_not_aestronglyMeasurable hm).symm.trans_le
+        (eLpNorm_fwdDiff_iter_le_modulusOfSmoothness hh) |>.trans' le_top
+  exact ENNReal.le_rpow_inv_mul_of_rpow_le_mul_rpow (ENNReal.toReal_min_one_pos hp)
+    (modulusOfSmoothness_order_add_rpow_min_le f r k t)
+
+variable (f) in
+/-- **The modulus is bounded by the function**: `ω_r(f, t)_p ≤ 2 ^ (r / ρ) ‖f‖_p`,
+`ρ = min 1 p`, for a translation-invariant measure. For `p = 0` the factor `(2 ^ r) ^ ρ⁻¹` is
+`1`. -/
+theorem modulusOfSmoothness_le_two_pow_rpow_inv_mul (r : ℕ) (t : ℝ) :
+    μ.modulusOfSmoothness p r f t ≤ (2 ^ r) ^ (min 1 p).toReal⁻¹ * eLpNorm f p μ := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · -- for `p = 0` the seminorm only records measurability, which differences preserve
+    simp only [_root_.min_zero, ENNReal.toReal_zero, inv_zero, ENNReal.rpow_zero, one_mul]
+    by_cases hm : AEStronglyMeasurable f μ
+    · exact ((modulusOfSmoothness_le_iff (c := 0)).2 fun h _ ↦
+        (eLpNorm_exponent_zero (hm.fwdDiff_iter h r)).le).trans bot_le
+    · rw [eLpNorm_of_not_aestronglyMeasurable hm]
+      exact le_top
+  exact ENNReal.le_rpow_inv_mul_of_rpow_le_mul_rpow (ENNReal.toReal_min_one_pos hp)
+    (modulusOfSmoothness_rpow_min_le_two_pow_mul f r t)
 
 variable (f) in
 /-- **The dilation bound** `ω_r(f, m t)_p ^ ρ ≤ m ^ r ω_r(f, t)_p ^ ρ`, `ρ = min 1 p`, for `p ≠ 0`,

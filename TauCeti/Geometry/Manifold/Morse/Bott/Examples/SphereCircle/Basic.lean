@@ -151,8 +151,7 @@ theorem contMDiff_sphereCircleHeight (u : sphere (0 : E) 1) (ε : ℝ) {m : With
 `ε` times the height on `S¹`, both Morse functions. -/
 theorem isMorse_sphereCircleHeight (u : sphere (0 : E) 1) {ε : ℝ} (hε : ε ≠ 0) :
     IsMorse ((𝓡 2).prod (𝓡 1)) (sphereCircleHeight u ε) :=
-  (isMorse_sphereHeight u).comp_fst_add_comp_snd ((isMorse_sphereHeight 1).scalar_comp
-    (fun _ ↦ (contDiff_const.mul contDiff_id).contDiffAt) fun _ ↦ by simpa using hε)
+  (isMorse_sphereHeight u).comp_fst_add_comp_snd ((isMorse_sphereHeight 1).const_smul hε)
 
 /-- **The critical points of the function** are the four pairs `(±u, ±1)` of poles, for
 `ε ≠ 0`. -/

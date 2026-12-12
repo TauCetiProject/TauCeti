@@ -78,23 +78,11 @@ theorem _root_.AbsolutelyContinuousOnInterval.windingNumber_naturalParameterizat
     (hab : a ≤ b) :
     windingNumber (naturalParameterization γ (Icc a b) a) 0
         (eVariationOn γ (Icc a b)).toReal z = windingNumber γ a b z := by
+  obtain ⟨hθa, hθb, hθ, hθm, hfactor⟩ := hγ.arclength_factorization hab
   have hBV : BoundedVariationOn γ (Icc a b) := uIcc_of_le hab ▸ hγ.boundedVariationOn
-  have hcont : ContinuousOn γ (Icc a b) := uIcc_of_le hab ▸ hγ.continuousOn
-  set θ := variationOnFromTo γ (Icc a b) a
-  set η := naturalParameterization γ (Icc a b) a
-  set L := (eVariationOn γ (Icc a b)).toReal
-  have hθa : θ a = 0 := variationOnFromTo.self _ _ _
-  have hθb : θ b = L := by simp only [θ, L, variationOnFromTo.eq_of_le _ _ hab, inter_self]
-  have hθ : AbsolutelyContinuousOnInterval θ a b := by
-    simpa only [θ, uIcc_of_le hab] using hγ.absolutelyContinuousOnInterval_variationOnFromTo
-  have hθm : MonotoneOn θ (Icc a b) :=
-    variationOnFromTo.monotoneOn hBV.locallyBoundedVariationOn (left_mem_Icc.mpr hab)
-  have hfactor : EqOn (η ∘ θ) γ (Icc a b) := fun t ht ↦
-    hBV.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo
-      (left_mem_Icc.mpr hab) ht
-  have hη : AbsolutelyContinuousOnInterval η 0 L :=
-    hBV.absolutelyContinuousOnInterval_naturalParameterization hcont hab
-  rw [← windingNumber_congr_curve (fun t ht ↦ hfactor (Ioo_subset_Icc_self (uIoo_of_le hab ▸ ht))),
-    hη.windingNumber_comp_of_monotoneOn hθ hab hθm hθa hθb]
+  have hη := hBV.absolutelyContinuousOnInterval_naturalParameterization
+    (uIcc_of_le hab ▸ hγ.continuousOn) hab
+  rw [← windingNumber_congr_curve fun t ht ↦ (hfactor (uIoo_subset_uIcc_self ht)).symm,
+    hη.windingNumber_comp_of_monotoneOn hθ hab (uIcc_of_le hab ▸ hθm) hθa hθb]
 
 end TauCeti.Contour

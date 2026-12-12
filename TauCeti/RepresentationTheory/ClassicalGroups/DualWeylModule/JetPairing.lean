@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Ring.Defs
+public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Basis
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
 public import TauCeti.RingTheory.MvPolynomial.JetPairing.Basic
@@ -50,8 +51,12 @@ self-pairing of `bideterminant R μ hμ T` by `(μ.card ! : R) ^ 3`
   `TauCeti.DualWeylModule.jetPairingMatrix_map`, and `TauCeti.DualWeylModule.hookNumber_map`:
   base change of bideterminant jet pairings, the jet-pairing matrix, and the hook number along any
   ring homomorphism.
-* `TauCeti.DualWeylModule.jetPairingMatrix_mul_schurMatrix_transpose`: the jet-pairing matrix `F`
-  of the standard bideterminant basis satisfies `F * (schurMatrix μ g)ᵀ = schurMatrix μ gᵀ * F`.
+* `TauCeti.DualWeylModule.hookNumber_ne_zero`: `hookNumber R μ hN hμ ≠ 0` in every commutative ring
+  of characteristic zero.
+* `TauCeti.DualWeylModule.jetPairingMatrix_mul_schurMatrix_transpose`: for a rectangular row map
+  `g`, the jet-pairing matrices satisfy `F * (schurMatrix μ g)ᵀ = schurMatrix μ gᵀ * F'`.
+* `TauCeti.DualWeylModule.star_dotProduct_jetPairingMatrix_mulVec`: the quadratic-form coordinates
+  come from the jet pairing with the coefficients of the first polynomial conjugated.
 
 ## References
 
@@ -66,6 +71,7 @@ PBC), `src/Lib/GLn/SchurModule/WeylKernel.lean` (`New.hookNumber_pos`,
 public section
 
 open MvPolynomial Finset Nat
+open scoped Matrix
 
 namespace TauCeti
 
@@ -189,14 +195,24 @@ theorem hookNumber_map [CommRing R] {S : Type*} [CommRing S] (f : R →+* S) {μ
     f (hookNumber R μ hN hμ) = hookNumber S μ hN hμ :=
   map_jetPairing_bideterminant f hμ _ _
 
-/-- The jet-pairing matrix `jetPairingMatrix R N μ hμ` intertwines Schur matrices by transposition:
-`jetPairingMatrix R N μ hμ * (schurMatrix μ g)ᵀ = schurMatrix μ gᵀ * jetPairingMatrix R N μ hμ`. -/
-theorem jetPairingMatrix_mul_schurMatrix_transpose [CommRing R] {μ : YoungDiagram}
-    (hμ : μ.colLen 0 ≤ n) (g : Matrix (Fin N) (Fin N) R) :
-    jetPairingMatrix R N μ hμ * (schurMatrix μ g).transpose =
-      schurMatrix μ g.transpose * jetPairingMatrix R N μ hμ := by
+/-- The hook number `hookNumber R μ hN hμ` is nonzero in every commutative ring of characteristic
+zero. -/
+theorem hookNumber_ne_zero [CommRing R] [CharZero R] {μ : YoungDiagram}
+    (hN : μ.colLen 0 ≤ N) (hμ : μ.colLen 0 ≤ n) :
+    hookNumber R μ hN hμ ≠ 0 := by
+  have hpos : (0 : ℤ) < hookNumber ℤ μ hN hμ := by
+    rw [hookNumber_def]
+    exact jetPairing_bideterminant_highestWeight_pos ℤ μ hN hμ
+  rw [← hookNumber_map (Int.castRingHom R) hN hμ, eq_intCast]
+  exact Int.cast_ne_zero.mpr hpos.ne'
+
+/-- The jet-pairing matrices intertwine Schur matrices of rectangular row maps by transposition. -/
+theorem jetPairingMatrix_mul_schurMatrix_transpose [CommRing R] {μ : YoungDiagram} {N' : ℕ}
+    (hμ : μ.colLen 0 ≤ n) (g : Matrix (Fin N') (Fin N) R) :
+    jetPairingMatrix R N μ hμ * (schurMatrix μ g)ᵀ =
+      schurMatrix μ gᵀ * jetPairingMatrix R N' μ hμ := by
   ext T U
-  have h := jetPairing_mvPolynomialMulLeft g (bideterminant R μ hμ (ssytFilling T))
+  have h := (bideterminant R μ hμ (ssytFilling T)).jetPairing_mvPolynomialMulLeft g
     (bideterminant R μ hμ (ssytFilling U))
   rw [mvPolynomialMulLeft_bideterminant μ hμ g U,
     mvPolynomialMulLeft_bideterminant μ hμ g.transpose T] at h
@@ -206,6 +222,44 @@ theorem jetPairingMatrix_mul_schurMatrix_transpose [CommRing R] {μ : YoungDiagr
     map_sum, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul] at h
   simpa only [Matrix.mul_apply, jetPairingMatrix_apply, Matrix.transpose_apply,
     mul_comm (schurMatrix μ g U _)] using h
+
+/-- The jet-pairing matrix is symmetric over any commutative ring. -/
+@[simp]
+theorem transpose_jetPairingMatrix [CommRing R] {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n) :
+    (jetPairingMatrix R N μ hμ)ᵀ = jetPairingMatrix R N μ hμ := by
+  ext T U
+  simp only [Matrix.transpose_apply, jetPairingMatrix_apply]
+  exact jetPairing_comm _ _
+
+/-- The jet-pairing matrix is Hermitian over a commutative star ring. -/
+@[simp]
+theorem conjTranspose_jetPairingMatrix [CommRing R] [StarRing R] {μ : YoungDiagram}
+    (hμ : μ.colLen 0 ≤ n) : (jetPairingMatrix R N μ hμ)ᴴ = jetPairingMatrix R N μ hμ := by
+  rw [Matrix.conjTranspose, transpose_jetPairingMatrix]
+  exact jetPairingMatrix_map (starRingEnd R) hμ
+
+/-- The jet-pairing matrix evaluates the conjugate-linear pairing of the polynomials given by
+its two coordinate vectors. -/
+theorem star_dotProduct_jetPairingMatrix_mulVec [CommRing R] [StarRing R] {μ : YoungDiagram}
+    (hμ : μ.colLen 0 ≤ n) (v w : BoundedSSYT N μ → R) :
+    star v ⬝ᵥ (jetPairingMatrix R N μ hμ *ᵥ w) =
+      jetPairing (map (starRingEnd R) (∑ T, v T • bideterminant R μ hμ (ssytFilling T)))
+        ((∑ U, w U • bideterminant R μ hμ (ssytFilling U) :
+          MvPolynomial (Fin N × Fin n) R) : MvPowerSeries _ R) := by
+  have hreal (T : BoundedSSYT N μ) :
+      map (starRingEnd R) (bideterminant R μ hμ (ssytFilling T)) =
+        bideterminant R μ hμ (ssytFilling T) :=
+    map_bideterminant R (starRingEnd R) μ hμ _
+  have hmap : map (starRingEnd R) (∑ T, v T • bideterminant R μ hμ (ssytFilling T)) =
+      ∑ T, star (v T) • bideterminant R μ hμ (ssytFilling T) := by
+    simp [smul_eq_C_mul, hreal, starRingEnd_apply]
+  rw [hmap]
+  simp only [← coeToMvPowerSeries.ringHom_apply, map_sum]
+  simp only [coeToMvPowerSeries.ringHom_apply, MvPolynomial.coe_smul, map_smul,
+    LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, dotProduct, Matrix.mulVec,
+    Pi.star_apply, jetPairingMatrix_apply, Finset.mul_sum]
+  conv_rhs => rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun T _ ↦ Finset.sum_congr rfl fun U _ ↦ by ac_rfl
 
 end DualWeylModule
 

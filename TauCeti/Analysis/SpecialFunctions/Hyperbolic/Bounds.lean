@@ -34,7 +34,8 @@ At a nonnegative argument, `sinh x` is at least `x + x ^ 3 / 6`
 For the complex hyperbolic functions on the imaginary axis,
 `Complex.cosh_pi_mul_I_div_ne_zero` and `Complex.sinh_ofReal_mul_pi_mul_I_div_ne_zero` give
 nonvanishing at rational multiples of `π * I` from the corresponding trigonometric positivity
-bounds.
+bounds, and `Complex.norm_ofReal_tanh_lt_one` places the real hyperbolic tangent in the open unit
+disc of `ℂ`.
 
 Adapted from Otis Chodosh's formalization in
 `ForTauCeti/Analysis/SpecialFunctions/Hyperbolic/Bounds.lean` in
@@ -122,6 +123,12 @@ end Real
 namespace Complex
 
 open scoped Real
+
+/-- The real hyperbolic tangent, viewed in `ℂ`, lies in the open unit disc:
+`‖tanh t‖ < 1`. -/
+theorem norm_ofReal_tanh_lt_one (t : ℝ) : ‖(Real.tanh t : ℂ)‖ < 1 := by
+  rw [norm_real, Real.norm_eq_abs]
+  exact Real.abs_tanh_lt_one t
 
 /-- For a real denominator `2 < x`, `cosh (π * I / x)` is nonzero. -/
 theorem cosh_pi_mul_I_div_ne_zero {x : ℝ} (hx : 2 < x) : cosh (π * I / x) ≠ 0 := by

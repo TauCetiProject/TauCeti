@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce.Polar
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce.Coordinates
 import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.LinearAlgebra.Determinant.Cons
 
 /-!
 # The punctured plane as a neighbourhood of the zero section of `T*S¹`
@@ -62,7 +63,9 @@ only along the circle.
 * `TauCeti.CotangentBundle.polarCovector_smul_polarRadialUnit`: in polar coordinates `Φ_h` is
   `(r, θ) ↦ (θ, h(r))`.
 * `TauCeti.CotangentBundle.polarCovector_eq_zeroSection_iff`: `Φ_h` sends the circle `‖q‖ = c`
-  to the zero section exactly when `h(c) = 0`.
+  to the zero section exactly when `h(c) = 0`; when `h(r) = 0`,
+  `TauCeti.CotangentBundle.polarCovector_smul_polarRadialUnit_eq_zeroSection` sends `r e_r(θ)` to
+  the zero covector at `θ`.
 * `TauCeti.CotangentBundle.eval₂_symplecticForm_mfderiv_polarCovector`:
   `Φ_h^* (dθ ∧ dI) = -(h'(r) / r) dx ∧ dy` on the punctured plane.
 * `TauCeti.CotangentBundle.forall_eval₂_symplecticForm_mfderiv_polarCovector_eq_det_iff`: `Φ_h` is
@@ -172,6 +175,22 @@ theorem polarCovector_smul_polarRadialUnit {r : ℝ} (hr : 0 < r) (θ : ℝ) (h 
   funext i
   simp only [Pi.add_apply]
   linear_combination hk
+
+/-- **`Φ_h` sends the circle `‖q‖ = r` to the zero section, angle by angle.** When `h(r) = 0` for a
+radius `r > 0`, the covector `Φ_h(r e_r(θ))` is the zero covector at `θ`. -/
+theorem polarCovector_smul_polarRadialUnit_eq_zeroSection {h : ℝ → ℝ} {r : ℝ} (hr : 0 < r)
+    (hh : h r = 0) (θ : ℝ) :
+    polarCovector b h (r • polarRadialUnit (b 0) (b 1) θ) =
+      zeroSection ((Fin 1 → ℝ) →L[ℝ] ℝ)
+        (fun y : Fin 1 → AddCircle (2 * π) ↦
+          TangentSpace (ModelWithCorners.pi fun _ : Fin 1 ↦ 𝓘(ℝ)) y →L[ℝ] ℝ)
+        (fun _ ↦ (θ : AddCircle (2 * π))) := by
+  rw [(polarCovector_eq_zeroSection_iff b h _).2
+      (by rw [b.norm_smul_polarRadialUnit hr.le, hh]),
+    b.polarAngle_smul_polarRadialUnit hr]
+  -- The polar angle of `r • e_r(θ)` is `θ`; `Real.Angle` is `AddCircle (2 * π)`, with the same
+  -- coercion from `ℝ`, so `Real.Angle.coe_toReal` says the base point is `θ`.
+  exact congrArg _ (funext fun _ ↦ Real.Angle.coe_toReal θ)
 
 /-! ### The pullback of the canonical form -/
 
@@ -290,10 +309,7 @@ theorem forall_eval₂_symplecticForm_mfderiv_polarCovector_eq_det_iff {h : ℝ 
   · -- Evaluate at `q = r b₀` on the basis `(b₀, b₁)`, where `dx ∧ dy` is `1`.
     have hq : ‖r • b 0‖ = r := by rw [norm_smul, b.norm_eq_one, mul_one, norm_of_nonneg hr.le]
     have hdet : b.toBasis.det ![b 0, b 1] = 1 := by
-      have hb : ![b 0, b 1] = ⇑b.toBasis := by
-        ext i
-        fin_cases i <;> simp
-      rw [hb, Module.Basis.det_self]
+      simpa using b.toBasis.det_vecCons_fin_two_self
     have hq0 : r • b 0 ≠ 0 := fun h0 ↦ by
       rw [h0, norm_zero] at hq
       exact hr.ne hq

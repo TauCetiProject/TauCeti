@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Groupoid.Action
 public import TauCeti.Geometry.Manifold.Groupoid.Examples
 public import TauCeti.Geometry.Manifold.Groupoid.Fibers
 import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
 # Smooth actions of Lie groupoids
@@ -34,10 +35,13 @@ depend smoothly on a parameter on points that depend smoothly on it gives points
 smoothly on it (`ContMDiff.groupoidAct`, `ContMDiffOn.groupoidAct`). In particular the orbit map
 `g ↦ g · x` is smooth on the source fibre `s⁻¹(p(x))`
 (`TauCeti.IsLieGroupoidAction.contMDiff_act_sourceFiber`); its differential at the unit is the
-infinitesimal action of the Lie algebroid. The fibres of the anchor over its regular values are
-embedded submanifolds, and an arrow `f : m ⟶ n` between two regular values, for instance any arrow
-when the anchor is a submersion, transports the fibre over `m` to the fibre over `n` by a
-diffeomorphism, with inverse the transport along `f⁻¹`
+infinitesimal action `a ↦ a_X(x)` of the Lie algebroid
+(`TauCeti.IsLieGroupoidAction.infinitesimalAction`), which the anchor `p` carries to the image
+`dt(a)` of `a` under the anchor of the Lie algebroid
+(`TauCeti.IsLieGroupoidAction.mfderiv_infinitesimalAction`). The fibres of the anchor over its
+regular values are embedded submanifolds, and an arrow `f : m ⟶ n` between two regular values, for
+instance any arrow when the anchor is a submersion, transports the fibre over `m` to the fibre
+over `n` by a diffeomorphism, with inverse the transport along `f⁻¹`
 (`TauCeti.IsLieGroupoidAction.fiberDiffeomorph`).
 
 The basic examples:
@@ -61,6 +65,8 @@ groupoid reduction.
 * `TauCeti.IsLieGroupoid.actionDomainChartedSpace`: the manifold structure on the action domain
   `Γ ×_{s, p} X`.
 * `TauCeti.IsLieGroupoidAction`: a smooth action of a Lie groupoid on a smooth map.
+* `TauCeti.IsLieGroupoidAction.infinitesimalAction`: the infinitesimal action of the Lie
+  algebroid at a point.
 * `TauCeti.IsLieGroupoidAction.fiberDiffeomorph`: the diffeomorphism between two regular fibres
   of the anchor induced by an arrow.
 
@@ -73,6 +79,9 @@ groupoid reduction.
 * `TauCeti.IsLieGroupoid.isLieGroupoidAction_id`: a Lie groupoid acts smoothly on its objects.
 * `TauCeti.IsLieGroupoidAction.isSmoothEmbedding_graph`: the graph `(g, x) ↦ (g, x, g · x)` of a
   smooth action is a smooth embedding.
+* `TauCeti.IsLieGroupoidAction.mfderiv_infinitesimalAction`: `dp(a_X(x)) = dt(a)`.
+* `TauCeti.IsLieGroupoidAction.range_mfderiv_coe_fiber`: the tangent space of a regular fibre of
+  the anchor is the kernel of its differential.
 * `TauCeti.OneObjectGroupoid.isLieGroupoidAction_iff_contMDiffSMul`: smooth actions of `SingleObj G`
   are the smooth actions of the Lie group `G`.
 
@@ -308,6 +317,77 @@ theorem isSmoothEmbedding_graph :
     ((hgr q).mdifferentiableAt (by simp)), ContinuousLinearMap.coe_comp] at hinj
   exact hinj.of_comp
 
+/-! ### The infinitesimal action -/
+
+variable (K p) in
+/-- The **infinitesimal action** at `x` of the Lie algebroid at `p x`: the differential at the unit
+`1_{p x}` of the orbit map `g ↦ g · x` on the source fibre `s⁻¹(p x)`. The tangent space of the
+source fibre at the unit is the fibre `ker ds` of the Lie algebroid at `p x`
+(`TauCeti.IsLieGroupoid.range_mfderiv_coe_sourceFiber`), and the orbit map sends the unit to
+`1_{p x} · x = x` (`TauCeti.GroupoidAction.act_unit`), so the differential is read in `T_x X`.
+The value at `a` is the velocity at `ε = 0` of `g_ε · x` for every smooth path `g_ε` in the
+source fibre with `g_0 = 1_{p x}` and velocity `a`. -/
+def infinitesimalAction (x : X) :
+    letI := IsLieGroupoid.sourceFiberChartedSpace I J (p x)
+    TangentSpace 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ)
+        (⟨⟨p x, p x, 𝟙 (p x)⟩, rfl⟩ : {g : Quiver.Total C // g.left = p x}) →L[ℝ]
+      TangentSpace K x :=
+  letI := IsLieGroupoid.sourceFiberChartedSpace I J (p x)
+  (tangentSpaceCast K (GroupoidAction.act ⟨p x, p x, 𝟙 (p x)⟩ x rfl) x :
+      TangentSpace K (GroupoidAction.act ⟨p x, p x, 𝟙 (p x)⟩ x rfl) →L[ℝ] TangentSpace K x).comp
+    (mfderiv 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) K
+      (fun g : {g : Quiver.Total C // g.left = p x} ↦ GroupoidAction.act g.val x g.property)
+      ⟨⟨p x, p x, 𝟙 (p x)⟩, rfl⟩)
+
+omit [FiniteDimensional ℝ EX] [K.Boundaryless] [IsManifold K ∞ X] [IsLieGroupoidAction I J K p] in
+/-- The infinitesimal action is the differential of the orbit map at the unit, moved from the
+tangent space at `1_{p x} · x` to the equal tangent space at `x`. -/
+theorem infinitesimalAction_apply (x : X)
+    (v : letI := IsLieGroupoid.sourceFiberChartedSpace I J (p x)
+      TangentSpace 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ)
+        (⟨⟨p x, p x, 𝟙 (p x)⟩, rfl⟩ : {g : Quiver.Total C // g.left = p x})) :
+    letI := IsLieGroupoid.sourceFiberChartedSpace I J (p x)
+    infinitesimalAction I J K p x v =
+      tangentSpaceCast K (GroupoidAction.act ⟨p x, p x, 𝟙 (p x)⟩ x rfl) x
+        (mfderiv 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) K
+          (fun g : {g : Quiver.Total C // g.left = p x} ↦ GroupoidAction.act g.val x g.property)
+          ⟨⟨p x, p x, 𝟙 (p x)⟩, rfl⟩ v) :=
+  (rfl)
+
+/-- **The infinitesimal action covers the anchor.** The anchor `p` carries the infinitesimal
+action of `a` at `x` to the image `dt(a)` of `a` under the anchor of the Lie algebroid, the
+differential of the target map on the source fibre: `dp(a_X(x)) = dt(a)`. This is the
+differential of `p(g · x) = t(g)`. -/
+@[simp]
+theorem mfderiv_infinitesimalAction (x : X)
+    (v : letI := IsLieGroupoid.sourceFiberChartedSpace I J (p x)
+      TangentSpace 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ)
+        (⟨⟨p x, p x, 𝟙 (p x)⟩, rfl⟩ : {g : Quiver.Total C // g.left = p x})) :
+    letI := IsLieGroupoid.sourceFiberChartedSpace I J (p x)
+    mfderiv K I p x (infinitesimalAction I J K p x v) =
+      mfderiv 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) I
+        (fun g : {g : Quiver.Total C // g.left = p x} ↦ g.val.right)
+        ⟨⟨p x, p x, 𝟙 (p x)⟩, rfl⟩ v := by
+  let := IsLieGroupoid.sourceFiberChartedSpace I J (p x)
+  have hp := contMDiff_anchor (I := I) (J := J) (K := K) (p := p)
+  have horbit := ((contMDiff_act_sourceFiber I J (K := K) x) ⟨⟨p x, p x, 𝟙 (p x)⟩, rfl⟩
+    ).mdifferentiableAt (by simp)
+  -- `p ∘ (g ↦ g · x)` is the target map on the source fibre.
+  have hcomp : (p ∘ fun g : {g : Quiver.Total C // g.left = p x} ↦
+      GroupoidAction.act g.val x g.property) =ᶠ[nhds ⟨⟨p x, p x, 𝟙 (p x)⟩, rfl⟩]
+      fun g ↦ g.val.right :=
+    Filter.Eventually.of_forall fun g ↦ GroupoidAction.p_act g.val x g.property
+  rw [infinitesimalAction_apply, ← tangentSpaceCast_self (mfderiv K I p x _)]
+  -- Move the base point from `x` to `1_{p x} · x = x`, transporting `dp` back to `T_{p x} M`.
+  refine (apply_eq_of_tangentSpaceCast (fun y (w : TangentSpace K y) ↦
+    tangentSpaceCast I (p y) (p x) (mfderiv K I p y w)) (GroupoidAction.act_unit x).symm
+    ((tangentSpaceCast_trans (GroupoidAction.act_unit x) (GroupoidAction.act_unit x).symm _).trans
+      (tangentSpaceCast_self _))).trans ?_
+  rw [← mfderiv_comp_apply _ ((hp _).mdifferentiableAt (by simp)) horbit, hcomp.mfderiv_eq,
+    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
+  exact (tangentSpaceCast_trans (GroupoidAction.p_act _ x rfl).symm
+    (GroupoidAction.p_act _ x rfl) _).trans (tangentSpaceCast_self _)
+
 /-! ### Transport between regular fibres -/
 
 /-- The smooth manifold atlas on the fibre `{x | p x = m}` of the anchor over a regular value
@@ -336,6 +416,16 @@ theorem isSmoothEmbedding_coe_fiber {m : C} (hm : IsRegularValue K I p m) :
   isSmoothEmbedding_coe_regularFiber (m := ∞) (by simp)
     (contMDiff_anchor (I := I) (J := J) (K := K) (p := p))
     BoundarylessManifold.isInteriorPoint hm
+
+/-- The tangent image of the inclusion of the fibre of the anchor over a regular value is the
+kernel of the differential of the anchor: `T_x(p⁻¹(m)) = ker dp_x`. -/
+theorem range_mfderiv_coe_fiber {m : C} (hm : IsRegularValue K I p m) (x : {x : X // p x = m}) :
+    letI := fiberChartedSpace I J hm
+    (mfderiv 𝓘(ℝ, Fin (finrank ℝ EX - finrank ℝ E) → ℝ) K Subtype.val x).range =
+      (mfderiv K I p x.val).ker :=
+  range_mfderiv_coe_regularFiber (m := ∞) (by simp)
+    (contMDiff_anchor (I := I) (J := J) (K := K) (p := p))
+    BoundarylessManifold.isInteriorPoint hm x
 
 /-- The transport `x ↦ f · x` along an arrow `f : m ⟶ n` is smooth between the fibres of the
 anchor over two regular values `m` and `n`. -/

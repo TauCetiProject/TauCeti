@@ -66,6 +66,9 @@ The sign-normalized charts and their Hamiltonians are developed in
 * `TauCeti.Floer.endChart_mem_thricePuncturedSphereReal`, `TauCeti.Floer.re_endCoord_endChart`,
   and `TauCeti.Floer.fst_positiveEndCoord_endChart_nonpos_of_ne`: the closed end maps into `S`,
   preserves its longitudinal coordinate, and has nonpositive height in each other end.
+* `TauCeti.Floer.endChart_mem_thricePuncturedSphereReal_of_nonneg` and
+  `TauCeti.Floer.continuous_apply_endChart_of_nonneg`: on an input end, the circles at heights
+  `x ≥ 0` lie in `S`, so the loops of a map continuous on `S` along them are continuous.
 * `TauCeti.Floer.norm_equivRealProdCLM_symm_endChart_zero_sub_endCenter` and
   `TauCeti.Floer.norm_equivRealProdCLM_symm_endChart_zero_le`: the circle at height zero has
   radius `‖p.endScale‖` about its end center and lies in the closed disc of radius two about zero.
@@ -274,6 +277,17 @@ theorem contDiffAt_fst_positiveEndCoord_of_mem (q : Puncture) {n : WithTop ℕ�
     (hz : z ∈ thricePuncturedSphereReal) : ContDiffAt ℝ n (fun w ↦ (positiveEndCoord q w).1) z :=
   contDiffAt_fst_positiveEndCoord q (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q)
 
+/-- If a function vanishes on `S` beyond the height `R₀` of an end `q`, it vanishes near every
+point of `S` strictly beyond the height `R₀` of `q`. -/
+theorem eventuallyEq_zero_of_lt_fst_positiveEndCoord {M : Type*} [Zero M] {d : ℝ × ℝ → M}
+    {R₀ : ℝ} {q : Puncture}
+    (hd₀ : ∀ z ∈ thricePuncturedSphereReal, R₀ ≤ (positiveEndCoord q z).1 → d z = 0)
+    {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
+    (hR : R₀ < (positiveEndCoord q z).1) : d =ᶠ[nhds z] 0 := by
+  filter_upwards [isOpen_thricePuncturedSphereReal.mem_nhds hz,
+    (contDiffAt_fst_positiveEndCoord_of_mem q (n := 0) hz).continuousAt.eventually
+      (lt_mem_nhds hR)] with w hw hwR using hd₀ w hw hwR.le
+
 /-- If a map vanishes on `S` beyond the height `R₀` of an end `q`, it vanishes with its derivative
 at every point of `S` strictly beyond the height `R₀` of `q`. -/
 theorem eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord {d : ℝ × ℝ → V} {R₀ : ℝ}
@@ -281,10 +295,7 @@ theorem eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord {d : ℝ × ℝ �
     (hd₀ : ∀ z ∈ thricePuncturedSphereReal, R₀ ≤ (positiveEndCoord q z).1 → d z = 0)
     {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
     (hR : R₀ < (positiveEndCoord q z).1) : d z = 0 ∧ fderiv ℝ d z = 0 := by
-  have hev : d =ᶠ[nhds z] 0 := by
-    filter_upwards [isOpen_thricePuncturedSphereReal.mem_nhds hz,
-      (contDiffAt_fst_positiveEndCoord_of_mem q (n := 0) hz).continuousAt.eventually
-        (lt_mem_nhds hR)] with w hw hwR using hd₀ w hw hwR.le
+  have hev := eventuallyEq_zero_of_lt_fst_positiveEndCoord hd₀ hz hR
   exact ⟨hev.eq_of_nhds, by rw [hev.fderiv_eq]; simp⟩
 
 /-- In real coordinates, a point lies in the truncation `S_T` exactly when it lies in `S` and its
@@ -621,6 +632,19 @@ theorem contDiff_endChart (q : Puncture) (n : WithTop ℕ∞) : ContDiff ℝ n (
   exact Complex.equivRealProdCLM.contDiff.comp
     (((q.contDiff_cylindricalEndLift n).restrict_scalars ℝ).comp
       Complex.equivRealProdCLM.symm.contDiff)
+
+/-- The point of an input end at a height `x ≥ 0` lies in the pair of pants. -/
+theorem endChart_mem_thricePuncturedSphereReal_of_nonneg {q : Puncture} (hq : q ≠ inf) {x : ℝ}
+    (hx : 0 ≤ x) (t : ℝ) : endChart q (x, t) ∈ thricePuncturedSphereReal :=
+  endChart_mem_thricePuncturedSphereReal (by rw [endSign_eq_one hq, one_mul]; exact hx)
+
+/-- The loop `t ↦ u(φ_q(x, t))` of a map `u` continuous on the pair of pants, along an input end
+`q` at a height `x ≥ 0`, is continuous. -/
+theorem continuous_apply_endChart_of_nonneg {X : Type*} [TopologicalSpace X] {u : ℝ × ℝ → X}
+    (hu : ContinuousOn u thricePuncturedSphereReal) {q : Puncture} (hq : q ≠ inf) {x : ℝ}
+    (hx : 0 ≤ x) : Continuous fun t : ℝ ↦ u (endChart q (x, t)) :=
+  hu.comp_continuous ((contDiff_endChart q 0).continuous.comp (by fun_prop))
+    (endChart_mem_thricePuncturedSphereReal_of_nonneg hq hx)
 
 /-- On the closed half-cylinder `±s ≥ 0` of an end `q`, the signed longitudinal coordinate of every
 other end `r ≠ q` is nonpositive. -/

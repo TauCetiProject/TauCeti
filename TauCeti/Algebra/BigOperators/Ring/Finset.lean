@@ -14,7 +14,9 @@ import Mathlib.Tactic.Ring
 # Identities for finite sums and products in commutative rings
 
 `Finset.sq_dvd_prod_sub_one_sub_sum_add_card` expands a product of elements congruent to `1`
-modulo `r`, up to terms divisible by `r ^ 2`.
+modulo `r`, up to terms divisible by `r ^ 2`. Its additive counterpart is exact:
+`Fintype.sum_eq_card_add_sum_sub_one` writes the sum of a family equal to `1` outside a finset `s`
+as `card ι + ∑ i ∈ s, (g i - 1)`.
 
 ## Scaling weighted sums of natural numbers
 
@@ -55,10 +57,18 @@ over all triples, `(#s₀ * #s₁ * #s₂) * (p * q * r)`, as a sum of three one
 `Finset.sum_sum_mul_eq_neg_sum_mul_sum_of_antisymm` transposes a weighted double sum of an
 antisymmetric kernel, expressing it as the negative pairing of its row sums with the weight.
 
+## Factors annihilated by a multiplier
+
+`Finset.mul_prod_add_eq_of_mul_eq_zero`: if `a * e = 0`, then
+`a * ∏ l ∈ s, (g l + e) = a * ∏ l ∈ s, g l`.
+
 ## Products of `±1`
 
 `Finset.prod_eq_one_or_neg_one`: a finite product of elements each equal to `1` or `-1` is
 `1` or `-1`.
+
+`Finset.prod_ne_one_iff_eq_neg_one`: when `-1 ≠ 1`, such a product differs from `1` exactly when
+it equals `-1`.
 
 ## Extracting exponents from products of powers
 
@@ -185,6 +195,19 @@ theorem sq_dvd_prod_sub_one_sub_sum_add_card {R ι : Type*} [CommRing R] (s : Fi
     refine ⟨f + c * (r * f + e), ?_⟩
     linear_combination (∏ i ∈ s, u i - 1) * hc + (1 + r * c) * hf + r * c * he
 
+/-- If `a * e = 0`, the factors `g l + e` multiply `a` as the factors `g l` do:
+`a * ∏ l ∈ s, (g l + e) = a * ∏ l ∈ s, g l`. -/
+theorem mul_prod_add_eq_of_mul_eq_zero {ι R : Type*} [CommSemiring R] {a e : R} (g : ι → R)
+    (h : a * e = 0) (s : Finset ι) : a * ∏ l ∈ s, (g l + e) = a * ∏ l ∈ s, g l := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => rfl
+  | insert l s hl ih =>
+    calc a * ∏ l ∈ insert l s, (g l + e) = (g l + e) * (a * ∏ l ∈ s, g l) := by
+          rw [prod_insert hl, mul_left_comm, ih]
+      _ = g l * (a * ∏ l ∈ s, g l) + a * e * ∏ l ∈ s, g l := by ring
+      _ = a * ∏ l ∈ insert l s, g l := by rw [h, zero_mul, add_zero, prod_insert hl, mul_left_comm]
+
 /-- A finite product of elements each equal to `1` or `-1` is equal to `1` or `-1`. -/
 theorem prod_eq_one_or_neg_one {ι M : Type*} [CommMonoid M] [HasDistribNeg M]
     (s : Finset ι) {f : ι → M} (hf : ∀ i ∈ s, f i = 1 ∨ f i = -1) :
@@ -192,6 +215,14 @@ theorem prod_eq_one_or_neg_one {ι M : Type*} [CommMonoid M] [HasDistribNeg M]
   prod_induction f (fun x ↦ x = 1 ∨ x = -1)
     (fun _ _ ha hb ↦ by rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> simp)
     (Or.inl rfl) hf
+
+/-- A finite product of elements each equal to `1` or `-1` differs from `1` exactly when it equals
+`-1`, provided `-1 ≠ 1`. -/
+theorem prod_ne_one_iff_eq_neg_one {ι M : Type*} [CommMonoid M] [HasDistribNeg M]
+    {s : Finset ι} {f : ι → M} (hf : ∀ i ∈ s, f i = 1 ∨ f i = -1) (h : (-1 : M) ≠ 1) :
+    ∏ i ∈ s, f i ≠ 1 ↔ ∏ i ∈ s, f i = -1 := by
+  have := prod_eq_one_or_neg_one s hf
+  grind
 
 /-- Over an additively torsion-free commutative ring, if
 `(∏ b, x b ^ u b) * r = (∏ b, x b ^ w b) * r` for every `x : ι → R` and `r ≠ 0`, then
@@ -215,3 +246,11 @@ theorem eq_of_prod_pow_mul_eq {ι R : Type*} [Fintype ι] [CommRing R] [IsAddTor
   exact pow_right_injective₀ (by decide : (0 : ℤ) < 2) (by decide) hpow
 
 end Finset
+
+/-- The sum of a family that equals `1` outside a finset `s` is the number of indices plus the
+excesses `g i - 1` over `s`. -/
+theorem Fintype.sum_eq_card_add_sum_sub_one {ι R : Type*} [Fintype ι] [AddCommGroupWithOne R]
+    {g : ι → R} (s : Finset ι) (hg : ∀ i ∉ s, g i = 1) :
+    ∑ i, g i = Fintype.card ι + ∑ i ∈ s, (g i - 1) := by
+  rw [Finset.sum_subset (Finset.subset_univ s) fun i _ hi ↦ by rw [hg i hi, sub_self],
+    Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_one, add_sub_cancel]

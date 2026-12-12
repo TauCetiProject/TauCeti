@@ -181,7 +181,7 @@ theorem exists_cyclic_lowerTriangular {𝕜 : Type*} [RCLike 𝕜] (hμ : μ.col
       simp only [F]
       rw [schurMatrix_mulVec_evalVector, Matrix.mul_one]
     rw [hFM, schurMatrix_mul, schurMatrix_mul, ← mulVec_mulVec, ← mulVec_mulVec,
-      schurMatrix_mulVec_evalVector, Matrix.mul_one, evalVector_of_blockTriangular hμ hB,
+      schurMatrix_mulVec_evalVector_one_of_blockTriangular μ hμ hB,
       mulVec_smul, mulVec_smul, dotProduct_smul, smul_eq_mul, hr g hg, mul_zero, Pi.zero_apply]
   -- 3. Extend vanishing to all matrices by analytic continuation.
   have hF_analytic : AnalyticOnNhd 𝕜 F Set.univ := fun z hz ↦ by
