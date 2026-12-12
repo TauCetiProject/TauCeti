@@ -234,6 +234,14 @@ theorem IsCriticalCycle.exists_isGreatest_cycleMeans {k : ℕ} {c : Fin (k + 1) 
     simpa [nsmul_eq_mul] using (nsmul_le_nsmul_iff_right (Nat.succ_ne_zero k')).mp hle
   · rw [← hv, nsmul_eq_mul, Nat.cast_succ, mul_div_cancel₀ _ hk.ne']
 
+/-- A closed walk whose mean equals an upper bound on the cycle means is critical. -/
+theorem isCriticalCycle_of_cycleWeight_eq_nsmul {μ : R} {k : ℕ} {c : Fin (k + 1) → n}
+    (hμ : μ ∈ upperBounds A.cycleMeans) (hc : A.cycleWeight c = ↑((k + 1) • μ)) :
+    A.IsCriticalCycle c := by
+  refine ⟨hc.trans_ne WithBot.coe_ne_bot, fun l d ↦ ?_⟩
+  rw [hc, WithBot.coe_nsmul, smul_comm (l + 1) (k + 1)]
+  exact nsmul_le_nsmul_right ((A.mem_upperBounds_cycleMeans_iff μ).mp hμ l d) _
+
 /-- Every spectral-projector entry of a matrix with irreducible finite-entry pattern is finite. -/
 theorem spectralProjector_apply_ne_bot_of_isIrreducible [Fintype n] [DecidableEq n]
     (A : Matrix n n (WithBot R)) (hA : A.mpPattern.IsIrreducible) (i j : n) :
@@ -242,12 +250,9 @@ theorem spectralProjector_apply_ne_bot_of_isIrreducible [Fintype n] [DecidableEq
   have : Nonempty n := ⟨i⟩
   obtain ⟨μ, hμ, k, c, -, -, hc⟩ := A.exists_isGreatest_cycleMeans
     (cycleMeans_nonempty_of_isIrreducible hA)
-  have hcrit : A.IsCriticalNode (c 0) := by
-    refine isCriticalNode_iff_exists_isCriticalCycle.mpr
-      ⟨k, c, ⟨hc.trans_ne WithBot.coe_ne_bot, ?_⟩, 0, rfl⟩
-    intro l d
-    rw [hc, WithBot.coe_nsmul, smul_comm (l + 1) (k + 1)]
-    exact nsmul_le_nsmul_right ((A.mem_upperBounds_cycleMeans_iff μ).mp hμ.2 l d) _
+  have hcrit : A.IsCriticalNode (c 0) :=
+    isCriticalNode_iff_exists_isCriticalCycle.mpr
+      ⟨k, c, isCriticalCycle_of_cycleWeight_eq_nsmul hμ.2 hc, 0, rfl⟩
   rw [spectralProjector_apply]
   exact ne_bot_of_le_ne_bot (WithBot.add_ne_bot.mpr
     ⟨A.kleenePlus_apply_ne_bot_of_isIrreducible hA i (c 0),
@@ -261,18 +266,16 @@ section Normalized
 is `0`. -/
 theorem isCriticalCycle_iff_cycleWeight_eq_zero (h0 : IsGreatest A.cycleMeans 0) {k : ℕ}
     (c : Fin (k + 1) → n) : A.IsCriticalCycle c ↔ A.cycleWeight c = 0 := by
-  have hle (k : ℕ) (c : Fin (k + 1) → n) : A.cycleWeight c ≤ 0 := by
-    simpa using (A.mem_upperBounds_cycleMeans_iff 0).mp h0.2 k c
   constructor
   · rintro ⟨-, hmax⟩
+    have hle : A.cycleWeight c ≤ 0 := by
+      simpa using (A.mem_upperBounds_cycleMeans_iff 0).mp h0.2 k c
     obtain ⟨k₀, c₀, hc₀⟩ := (A.mem_cycleMeans_iff 0).mp h0.1
     have h := hmax k₀ c₀
     simp only [hc₀, nsmul_zero, WithBot.coe_zero] at h
-    exact le_antisymm (hle k c) ((nsmul_nonneg_iff (Nat.succ_ne_zero k₀)).mp h)
+    exact le_antisymm hle ((nsmul_nonneg_iff (Nat.succ_ne_zero k₀)).mp h)
   · intro hw
-    refine ⟨by simp [hw], fun k' c' ↦ ?_⟩
-    rw [hw, smul_zero]
-    exact nsmul_nonpos (hle k' c') _
+    exact isCriticalCycle_of_cycleWeight_eq_nsmul h0.2 (by simpa using hw)
 
 variable [Fintype n] [DecidableEq n]
 

@@ -8,7 +8,6 @@ module
 public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.LinearAlgebra.Matrix.MaxPlus.Walk
 public import TauCeti.Combinatorics.Quiver.Path.LoopErasure
-import TauCeti.Combinatorics.Quiver.Path.Weight
 
 /-!
 # The max-plus Kleene plus
@@ -68,8 +67,7 @@ theorem kleenePlus_apply_ne_bot_of_isIrreducible (A : Matrix n n (WithBot R))
     (hA : A.mpPattern.IsIrreducible) (i j : n) : A.kleenePlus i j ≠ ⊥ := by
   let := toQuiver A.mpPattern
   obtain ⟨p, hp⟩ := hA.connected i j
-  obtain ⟨q, hq, hqn, -⟩ := p.exists_pos_length_le_card_addWeight_ge (R := ℕ) (fun _ ↦ 0)
-    (fun _ c ↦ by rw [Quiver.Path.addWeight_const, smul_zero]) hp
+  obtain ⟨q, hq, hqn⟩ := p.exists_pos_length_le_card hp
   have hpos := (pow_apply_pos_iff_nonempty_path hA.nonneg q.length i j).mpr ⟨⟨q, rfl⟩⟩
   exact ne_bot_of_le_ne_bot ((A.mpPow_ne_bot_iff_pow_mpPattern_pos q.length i j).mpr hpos)
     (A.mpPow_le_kleenePlus_of_le_card hq hqn i j)
