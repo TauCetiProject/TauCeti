@@ -10,7 +10,6 @@ public import TauCeti.Data.Matrix.Mul
 public import TauCeti.NumberTheory.FrobeniusNumber
 
 import TauCeti.Combinatorics.Quiver.Path.LoopErasure
-import TauCeti.Combinatorics.Quiver.Path.Weight
 
 /-!
 # The period of an index of a square matrix
@@ -278,9 +277,7 @@ theorem IsIrreducible.exists_mem_returnLengths_le_card (hA : A.IsIrreducible) (i
     ∃ k ∈ A.returnLengths i, k ≤ Fintype.card n := by
   let := toQuiver A
   obtain ⟨p, hp⟩ := hA.connected i i
-  -- With the zero weight every closed path has weight `0`, so loop erasure only shortens `p`.
-  obtain ⟨q, hq, hqn, -⟩ := p.exists_pos_length_le_card_addWeight_ge (R := ℕ) (fun _ ↦ 0)
-    (fun _ c ↦ by rw [Quiver.Path.addWeight_const, smul_zero]) hp
+  obtain ⟨q, hq, hqn⟩ := p.exists_pos_length_le_card hp
   exact ⟨q.length, ⟨hq, (pow_apply_pos_iff_nonempty_path hA.nonneg _ i i).mpr ⟨⟨q, rfl⟩⟩⟩, hqn⟩
 
 /-- The period of an index of an irreducible matrix lies between `1` and the number of
