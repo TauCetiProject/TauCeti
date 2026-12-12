@@ -123,8 +123,7 @@ theorem smulLeftCLM_smulLeftCLM (hg : ContDiff ℝ n g) (hh : ContDiff ℝ n h)
     smulLeftCLM hg (smulLeftCLM hh T) = smulLeftCLM (hg.mul hh) T := by
   ext φ
   simp only [smulLeftCLM_apply]
-  rw [TestFunction.smulLeftCLM_smulLeftCLM_apply hh hg, mul_comm]
-  rfl
+  rw [TestFunction.smulLeftCLM_smulLeftCLM_apply hh hg, mul_comm, Pi.mul_def]
 
 /-- Multiplication by a smooth function commutes with applying a continuous linear map to the
 values. -/

@@ -436,9 +436,8 @@ theorem extDerivCLM_smulLeftCLM (hf : ContDiff ℝ (⊤ : ℕ∞) f) (ω : 𝓓(
       oneFormWedgeCLM (contDiff_infty_iff_fderiv.1 hf).2 ω +
         smulLeftCLM Ω _ ⊤ f (extDerivCLM ω) := by
   ext x : 1
-  rw [extDerivCLM_apply, smulLeftCLM_apply hf]
-  change extDeriv (f • ⇑ω) x = _
-  rw [TauCeti.extDeriv_function_smul (hf.differentiable (by simp) x)
+  rw [extDerivCLM_apply, smulLeftCLM_apply hf, ← Pi.smul_def',
+    TauCeti.extDeriv_function_smul (hf.differentiable (by simp) x)
       (ω.contDiff.differentiable (by simp) x)]
   simp [hf, add_comm]
 
