@@ -170,12 +170,8 @@ preserves the orbital measure. Left translation by the conjugating element ident
 spaces of right cosets. -/
 theorem orbitalMeasure_conj [μ.IsMulLeftInvariant] (y : G) :
     μ.orbitalMeasure (ν.map ((MulAut.conj y).subgroupMap H))
-      (γ := y * γ * y⁻¹) (by
-        simpa using (Subgroup.map_mono (f := (MulAut.conj y).toMonoidHom) hH).trans
-          (Subgroup.map_centralizer_le_centralizer_image {γ} (MulAut.conj y).toMonoidHom)) =
+      (Subgroup.map_conj_le_centralizer hH y) =
       μ.orbitalMeasure ν hH := by
-  -- Reuse the centralizer inclusion for the conjugated subgroup from the left-hand side.
-  generalize_proofs
   let e := (MulAut.conj y).subgroupMap H
   have he : Measurable e := (measurable_subtypeVal.const_mul y |>.mul_const y⁻¹).subtype_mk
   have htrans (h : H) (x : G) : y * (h • x) = e h • (y * x) := by
@@ -185,7 +181,7 @@ theorem orbitalMeasure_conj [μ.IsMulLeftInvariant] (y : G) :
   have hdist := identDistrib_cutoffMeasure_comp (ν := ν) (μ := μ)
     (MeasurePreserving.mk he rfl) (measurePreserving_mul_left μ y) htrans
     (F := fun x : G ↦ x⁻¹ * (y * γ * y⁻¹) * x) (by fun_prop)
-    (conj_smul_eq_of_le_centralizer (by assumption))
+    (conj_smul_eq_of_le_centralizer (Subgroup.map_conj_le_centralizer hH y))
   simpa [orbitalMeasure_eq_map, e, Function.comp_def, mul_assoc] using hdist.map_eq.symm
 
 end MeasurableGroup
