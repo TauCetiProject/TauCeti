@@ -8,7 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.ConnectedSum.Congr
 public import TauCeti.Geometry.Manifold.ConnectedSum.Sphere
 
+import TauCeti.Geometry.Manifold.ConnectedSum.Topology
 import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
+import TauCeti.Geometry.Sphere.Connected
 
 /-!
 # Connected-sum decompositions and prime manifolds
@@ -56,6 +58,8 @@ orientable `3`-manifolds have exactly one, up to order and diffeomorphism of the
 ## Main results
 
 * `TauCeti.IsConnectedSumOf.symm`: the summands of a connected-sum decomposition can be exchanged.
+* `TauCeti.IsConnectedSumOf.connectedSpace` and `TauCeti.IsIteratedConnectedSum.connectedSpace`:
+  binary and finite connected sums of connected manifolds are connected in dimension at least two.
 * `TauCeti.IsConnectedSumOf.congr`, `TauCeti.isConnectedSumOf_congr`: decompositions are invariant
   under diffeomorphisms of the manifold and of the summands.
 * `TauCeti.isConnectedSumOf_sphere`: every nonempty `n`-manifold `M` is a connected sum of `M` and
@@ -114,6 +118,25 @@ variable {I k}
   {N₂ : Type*} [TopologicalSpace N₂] [T1Space N₂] [ChartedSpace H N₂]
   {N₁' : Type*} [TopologicalSpace N₁'] [T1Space N₁'] [ChartedSpace H N₁']
   {N₂' : Type*} [TopologicalSpace N₂'] [T1Space N₂'] [ChartedSpace H N₂']
+
+/-- A connected-sum decomposition is witnessed by two open coordinate embeddings
+that are `C^k` local diffeomorphisms and a `C^k` diffeomorphism from their connected sum to `M`. -/
+theorem isConnectedSumOf_iff :
+    IsConnectedSumOf I k M N₁ N₂ ↔
+      ∃ (e₁ : E → N₁) (e₂ : E → N₂) (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂),
+        IsLocalDiffeomorph 𝓘(ℝ, E) I k e₁ ∧ IsLocalDiffeomorph 𝓘(ℝ, E) I k e₂ ∧
+          letI := ConnectedSum.chartedSpace (H := H) h₁ h₂
+          Nonempty (ConnectedSum e₁ e₂ ≃ₘ^k⟮I, I⟯ M) :=
+  Iff.rfl
+
+/-- A manifold presented as a connected sum of connected manifolds is connected
+in dimension at least two. -/
+theorem IsConnectedSumOf.connectedSpace [ConnectedSpace N₁] [ConnectedSpace N₂]
+    (hs : IsConnectedSumOf I k M N₁ N₂) (h : 1 < Module.rank ℝ E) : ConnectedSpace M := by
+  obtain ⟨e₁, e₂, h₁, h₂, _, _, hφ⟩ := isConnectedSumOf_iff.mp hs
+  let := ConnectedSum.chartedSpace (H := H) h₁ h₂
+  obtain ⟨φ⟩ := hφ
+  exact φ.toHomeomorph.connectedSpace_iff.mp (ConnectedSum.connectedSpace h h₁ h₂)
 
 /-- A connected sum along explicit coordinate balls, identified with `M` by a diffeomorphism,
 exhibits `M` as a connected sum. -/
@@ -306,6 +329,23 @@ theorem isIteratedConnectedSum_succ_iff {k : ℕ} (P : Fin (k + 1) → Type u)
         (_ : ChartedSpace (EuclideanSpace ℝ (Fin n)) N) (_ : IsManifold (𝓡 n) ∞ N),
         IsIteratedConnectedSum n (fun i ↦ P i.succ) N ∧ IsConnectedSumOf (𝓡 n) ⊤ M (P 0) N :=
   Iff.rfl
+
+/-- A finite connected sum of connected manifolds is connected in dimension at least two.
+The empty connected sum is diffeomorphic to the sphere. -/
+theorem IsIteratedConnectedSum.connectedSpace {j : ℕ} {P : Fin j → Type u}
+    [∀ i, TopologicalSpace (P i)] [∀ i, T1Space (P i)]
+    [∀ i, ChartedSpace (EuclideanSpace ℝ (Fin n)) (P i)] [∀ i, ConnectedSpace (P i)]
+    (hs : IsIteratedConnectedSum n P M) (hn : 2 ≤ n) : ConnectedSpace M := by
+  induction j generalizing M with
+  | zero =>
+    obtain ⟨φ⟩ := (isIteratedConnectedSum_zero_iff P).mp hs
+    exact φ.toHomeomorph.connectedSpace_iff.mpr
+      (connectedSpace_euclideanSphere (ι := Fin (n + 1)) (by rw [Fintype.card_fin]; omega))
+  | succ j ih =>
+    obtain ⟨N, _, _, _, _, _, hsN, hsum⟩ := (isIteratedConnectedSum_succ_iff P).mp hs
+    have : ConnectedSpace N := ih hsN
+    exact hsum.connectedSpace
+      (Module.lt_rank_of_lt_finrank (n := 1) (by rw [finrank_euclideanSpace_fin]; omega))
 
 /-- A presentation of `M` as a connected sum of finitely many manifolds is one of every manifold
 diffeomorphic to `M`. -/
