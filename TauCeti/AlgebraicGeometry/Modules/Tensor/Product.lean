@@ -35,9 +35,10 @@ product of `𝒪ₓ`-modules is `M ⊗ N`.
   `𝒪ₓ`-modules;
 * `AlgebraicGeometry.Scheme.Modules.isFinitePresentation_tensorObj`: the tensor product of two
   finitely presented `𝒪ₓ`-modules is finitely presented;
-* `TauCeti.AlgebraicGeometry.isQuasicoherent_unit` and
-  `TauCeti.AlgebraicGeometry.isQuasicoherent_structureSheaf`: the structure sheaf, viewed as a
-  module over itself, is quasi-coherent in monoidal-unit and explicit-unit notation;
+* `TauCeti.AlgebraicGeometry.isQuasicoherent_unit`,
+  `TauCeti.AlgebraicGeometry.isQuasicoherent_structureSheaf`, and
+  `TauCeti.AlgebraicGeometry.isFiniteType_unit`: the structure sheaf, viewed as a
+  module over itself, is quasi-coherent and of finite type;
 * `AlgebraicGeometry.Scheme.Modules.isQuasicoherent_tensorPow`: tensor powers of a quasi-coherent
   `𝒪ₓ`-module are quasi-coherent;
 * `AlgebraicGeometry.Scheme.Modules.sectionsFunctor` and
@@ -127,6 +128,13 @@ This instance also supports goals that do not use monoidal-unit notation. -/
 instance AlgebraicGeometry.isQuasicoherent_structureSheaf :
     (_root_.SheafOfModules.unit X.ringCatSheaf).IsQuasicoherent :=
   AlgebraicGeometry.isQuasicoherent_unit X
+
+/-- The structure sheaf, viewed as a module over itself, is of finite type. -/
+instance AlgebraicGeometry.isFiniteType_unit :
+    (𝟙_ X.Modules).IsFiniteType :=
+  haveI : (𝟙_ X.Modules).IsFinitePresentation :=
+    (SheafOfModules.isMonoidal_isFinitePresentation (R := X.sheaf)).prop_unit
+  SheafOfModules.instIsFiniteTypeOfIsFinitePresentation (𝟙_ X.Modules)
 
 variable {X} in
 /-- The tensor powers of a quasi-coherent `𝒪_X`-module are quasi-coherent. -/

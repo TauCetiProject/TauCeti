@@ -21,6 +21,8 @@ of `M` from `j⁻¹ T` to the image of `k⁻¹ T`.
 * `Scheme.Modules.isIso_restrictFunctor_map_pushforwardRestriction_app`: for
   opens `W ≤ V` and `U` of `X` with `U ⊓ V ≤ W`, the restriction map
   `(V.ι)_* M ⟶ (W.ι)_* (M|_W)` becomes an isomorphism after restriction to `U`.
+* `Scheme.Modules.restrictPushforwardOpensIso`: restricting `(U.ι)_* F` to an open `V` agrees
+  with pushing forward `F|_{V ⊓ U}` along `V ⊓ U ⟶ V`.
 
 These are the termwise inputs of the restriction maps of total direct images in
 `TauCeti.AlgebraicGeometry.Modules.Derived.OpenImmersion`.
@@ -120,5 +122,23 @@ lemma isIso_restrictFunctor_map_pushforwardRestriction_app {X : Scheme.{u}} {U V
   exact (M.presheaf.mapIso (eqToIso e).op).isIso_hom
 
 end Restriction
+
+/-- Restricting `(U.ι)_* F` to an open `V` agrees with pushing forward `F|_{V ⊓ U}` along the
+inclusion `V ⊓ U ⟶ V`. -/
+def restrictPushforwardOpensIso {X : Scheme.{u}} (U V : X.Opens) (F : U.toScheme.Modules) :
+    ((pushforward U.ι).obj F).restrict V.ι ≅
+      (pushforward (X.homOfLE (inf_le_left : V ⊓ U ≤ V))).obj
+        (F.restrict (X.homOfLE (inf_le_right : V ⊓ U ≤ U))) := by
+  let W := V ⊓ U
+  let iU := X.homOfLE (inf_le_right : W ≤ U); let iV := X.homOfLE (inf_le_left : W ≤ V)
+  have : IsIso ((restrictFunctor V.ι).map
+      ((pushforwardRestriction iU U.ι W.ι (X.homOfLE_ι inf_le_right)).app F)) :=
+    isIso_restrictFunctor_map_pushforwardRestriction_app inf_le_right le_rfl F
+  exact asIso ((restrictFunctor V.ι).map
+      ((pushforwardRestriction iU U.ι W.ι (X.homOfLE_ι inf_le_right)).app F)) ≪≫
+    (restrictFunctor V.ι).mapIso
+      ((pushforwardCongr (X.homOfLE_ι inf_le_left).symm).app (F.restrict iU) ≪≫
+        ((pushforwardComp iV V.ι).symm.app (F.restrict iU))) ≪≫
+    asIso ((restrictAdjunction V.ι).counit.app ((pushforward iV).obj (F.restrict iU)))
 
 end AlgebraicGeometry.Scheme.Modules
