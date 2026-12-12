@@ -69,8 +69,10 @@ theorem contMDiffAt_sumElim_inr {y : M'} :
   obtain ⟨_, rfl⟩ := hz
   rfl
 
+-- Keep the direct `Sum.elim` reductions above ahead of these general restriction rules.
 /-- Smoothness of an arbitrary map on a disjoint union at a point of the first summand
 can be tested after restriction along `Sum.inl`. -/
+@[simp low]
 theorem contMDiffAt_sum_inl_iff {u : M ⊕ M' → N} {x : M} :
     ContMDiffAt I J n u (.inl x) ↔ ContMDiffAt I J n (u ∘ Sum.inl) x := by
   simpa only [Sum.elim_comp_inl_inr] using
@@ -79,6 +81,7 @@ theorem contMDiffAt_sum_inl_iff {u : M ⊕ M' → N} {x : M} :
 
 /-- Smoothness of an arbitrary map on a disjoint union at a point of the second summand
 can be tested after restriction along `Sum.inr`. -/
+@[simp low]
 theorem contMDiffAt_sum_inr_iff {u : M ⊕ M' → N} {y : M'} :
     ContMDiffAt I J n u (.inr y) ↔ ContMDiffAt I J n (u ∘ Sum.inr) y := by
   simpa only [Sum.elim_comp_inl_inr] using
