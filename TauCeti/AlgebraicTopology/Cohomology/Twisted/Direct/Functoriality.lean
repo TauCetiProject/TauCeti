@@ -78,6 +78,13 @@ def directSubspaceCochainComplexMap :
   cochainComplexPullback (Hom.snd f) (Q.subspaceSystem L) ≫
     cochainComplexCoefficientMap (subspaceSystemPullbackIso f L).inv
 
+/-- The pullback of cochains of the subspaces is pullback along `A ⟶ B` followed by the
+identification of the coefficient systems. -/
+lemma directSubspaceCochainComplexMap_def :
+    directSubspaceCochainComplexMap f L =
+      cochainComplexPullback (Hom.snd f) (Q.subspaceSystem L) ≫
+        cochainComplexCoefficientMap (subspaceSystemPullbackIso f L).inv := (rfl)
+
 /-- Restricting to `B` and pulling back along `A ⟶ B` is pulling back along `X ⟶ Y` and
 restricting to `A`. -/
 @[reassoc]
@@ -87,7 +94,7 @@ lemma cochainComplexPullback_comp_directSubspaceCochainComplexMap :
         cochainComplexPullback P.map ((LocalCoefficientSystem.pullback (Hom.fst f).hom).obj L) := by
   ext n c : 3
   refine cochainComplex_ext _ fun σ ↦ ?_
-  simp only [directSubspaceCochainComplexMap, HomologicalComplex.comp_f, ModuleCat.comp_apply,
+  simp only [directSubspaceCochainComplexMap_def, HomologicalComplex.comp_f, ModuleCat.comp_apply,
     cochainComplexCoefficientMap_eval, cochainComplexPullback_eval,
     subspaceSystemPullbackIso_inv_app]
   have h : (TopCat.toSSet.map Q.map).app _ ((TopCat.toSSet.map (Hom.snd f)).app _ σ) =
@@ -163,8 +170,8 @@ lemma homologyMap_directSubspaceCochainComplexMap (n : ℕ) :
     HomologicalComplex.homologyMap (directSubspaceCochainComplexMap f L) n =
       cohomologyPullback (Hom.snd f) (Q.subspaceSystem L) n ≫
         cohomologyCoefficientMap (subspaceSystemPullbackIso f L).inv n := by
-  rw [directSubspaceCochainComplexMap, HomologicalComplex.homologyMap_comp, cohomologyPullback_eq,
-    cohomologyCoefficientMap_eq]
+  rw [directSubspaceCochainComplexMap_def, HomologicalComplex.homologyMap_comp,
+    cohomologyPullback_eq, cohomologyCoefficientMap_eq]
 
 /-- The connecting morphism of the long exact sequence of a pair is natural in maps of pairs. -/
 @[reassoc]
@@ -218,10 +225,7 @@ lemma directCochainComplexMap_id (L : LocalCoefficientSystem.{u, v, max v w} R P
   refine (cochainComplexPullback_id L).trans ?_
   congr 1
   ext x : 2
-  rw [pullbackIdIso_inv_app_app]
-  have h := (fstPullbackIdIso P L).hom_inv_id_app x
-  rw [fstPullbackIdIso_hom_app] at h
-  exact ((Category.id_comp _).symm.trans h).symm
+  exact (pullbackIdIso_inv_app_app _ L x).trans (fstPullbackIdIso_inv_app P L x).symm
 
 /-- The identity map of a pair induces on relative cohomology the coefficient map of the canonical
 identification of a system with its pullback along the identity. -/
@@ -247,12 +251,12 @@ lemma directCochainComplexMap_comp :
     directCochainComplexMap_comp_directCochainComplexι,
     directCochainComplexMap_comp_directCochainComplexι_assoc]
   congr 1
-  ext n c : 3
-  refine cochainComplex_ext _ fun σ ↦ ?_
-  simp only [HomologicalComplex.comp_f, ModuleCat.comp_apply, cochainComplexCoefficientMap_eval,
-    cochainComplexPullback_eval, fstPullbackCompIso_inv_app]
-  -- The simplices `(f ≫ g) ∘ σ` and `g ∘ (f ∘ σ)` agree definitionally.
-  rfl
+  have : IsIso (cochainComplexCoefficientMap (fstPullbackCompIso f g K).hom) :=
+    Functor.map_isIso (cochainComplexFunctor R _) _
+  rw [← cancel_mono (cochainComplexCoefficientMap (fstPullbackCompIso f g K).hom),
+    Category.assoc, Category.assoc, ← cochainComplexCoefficientMap_comp, Iso.inv_hom_id,
+    cochainComplexCoefficientMap_id, Category.comp_id, fstPullbackCompIso_hom]
+  exact cochainComplexPullback_comp (Hom.fst f) (Hom.fst g) K
 
 /-- The relative cohomology map of a composite of maps of pairs is the composite of their relative
 cohomology maps, after the canonical comparison between pullback along a composite and iterated
@@ -274,11 +278,9 @@ lemma quasiIso_directCochainComplexMap_of_quasiIso
     [QuasiIso (cochainComplexPullback (Hom.snd f) (Q.subspaceSystem L))] :
     QuasiIso (directCochainComplexMap f L) := by
   have : IsIso (cochainComplexCoefficientMap (subspaceSystemPullbackIso f L).inv) :=
-    ⟨cochainComplexCoefficientMap (subspaceSystemPullbackIso f L).hom, by
-      rw [← cochainComplexCoefficientMap_comp, Iso.inv_hom_id, cochainComplexCoefficientMap_id],
-      by rw [← cochainComplexCoefficientMap_comp, Iso.hom_inv_id, cochainComplexCoefficientMap_id]⟩
+    Functor.map_isIso (cochainComplexFunctor R _) (subspaceSystemPullbackIso f L).inv
   have : QuasiIso (directSubspaceCochainComplexMap f L) := by
-    rw [directSubspaceCochainComplexMap]
+    rw [directSubspaceCochainComplexMap_def]
     infer_instance
   exact HomologicalComplex.HomologySequence.quasiIso_τ₁ (directCochainComplexShortComplexMap f L)
     (Q.shortExact_directCochainComplexShortComplex L)
@@ -309,17 +311,13 @@ theorem directCochainComplexMap_eq_zero_of_fac (g : P.fst ⟶ Q.snd) (hg : g ≫
     directCochainComplexMap f L = 0 := by
   rw [← cancel_mono (P.directCochainComplexι _), zero_comp,
     directCochainComplexMap_comp_directCochainComplexι]
-  ext n c : 3
-  refine cochainComplex_ext _ fun σ ↦ ?_
-  have h : (TopCat.toSSet.map Q.map).app _ ((TopCat.toSSet.map g).app _ σ) =
-      (TopCat.toSSet.map (Hom.fst f)).app _ σ := by
-    simp only [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, ← Functor.map_comp, hg]
-  simp only [HomologicalComplex.comp_f, ModuleCat.comp_apply, cochainComplexPullback_eval,
-    HomologicalComplex.zero_f, ModuleCat.hom_zero, LinearMap.zero_apply, map_zero]
-  rw [← eqToHom_cochainComplexEval L h (congrArg (fun τ ↦ L.obj (initialVertex τ)) h),
-    (Q.exists_directCochainComplexι_f_apply_eq_iff L n _).1 ⟨c, rfl⟩, map_zero]
-  -- The two zeros live in the fibres of `L` and of its pullback over the same point.
-  rfl
+  generalize Hom.fst f = φ at hg ⊢
+  subst hg
+  have : IsIso (cochainComplexCoefficientMap ((pullbackCompIso g.hom Q.map.hom).hom.app L)) :=
+    Functor.map_isIso (cochainComplexFunctor R _) _
+  rw [← cancel_mono (cochainComplexCoefficientMap ((pullbackCompIso g.hom Q.map.hom).hom.app L)),
+    Category.assoc, cochainComplexPullback_comp,
+    directCochainComplexι_comp_cochainComplexPullback_assoc, zero_comp, zero_comp]
 
 /-- **A map of pairs whose ambient map lands in the target subspace is zero on relative cohomology
 with values in a local system.** If the ambient map `X ⟶ Y` of `f : (X, A) ⟶ (Y, B)` factors
