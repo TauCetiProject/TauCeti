@@ -14,6 +14,7 @@ import TauCeti.Algebra.Bialgebra.NatAntidiagonal
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.DividedPowerAlgebra.Exp
+import TauCeti.RingTheory.GradedAlgebra.TensorProduct
 import TauCeti.RingTheory.PowerSeries.DividedPowerSequence
 
 /-!
@@ -234,43 +235,28 @@ theorem homogeneousCoproduct_dp (a b : ℕ) (x : M) :
         ⟨dp R b x, dp_mem_homogeneousSubmodule _ _⟩ := by
   simp only [homogeneousCoproduct_apply, coproduct_dp, map_sum, TensorProduct.map_tmul]
   have hab : (a, b) ∈ antidiagonal (a + b) := mem_antidiagonal.mpr rfl
-  rw [sum_antidiagonal_eq_of_fst_ne hab]
+  rw [TauCeti.sum_antidiagonal_eq_single_of_eq_zero_of_fst_ne hab]
   · simp [homogeneousProj_apply_of_mem _ (dp_mem_homogeneousSubmodule _ _)]
   · intro p _ ha
     simp [homogeneousProj_apply_of_mem_ne _ (dp_mem_homogeneousSubmodule _ _) ha]
 
-open scoped Pointwise
-
-/-- Pure tensors of homogeneous elements whose degrees sum to the given degree. -/
-private def homogeneousTmul (d : ℕ) : Set (Γ ⊗[R] Γ) :=
-  {z | ∃ (a b : ℕ) (x y : Γ), a + b = d ∧ x ∈ Γₙ a ∧ y ∈ Γₙ b ∧ x ⊗ₜ[R] y = z}
-
-private theorem coproduct_mem_span_homogeneousTmul {d : ℕ} {x : Γ} (hx : x ∈ Γₙ d) :
-    coproduct R M x ∈ Submodule.span R (homogeneousTmul R M d) := by
-  induction hx using homogeneousSubmodule_induction with
-  | prod_dp l hl =>
-    subst hl
-    induction l with
-    | nil =>
-      simp only [List.map_nil, List.prod_nil, List.sum_nil, map_one, Algebra.TensorProduct.one_def]
-      exact Submodule.subset_span ⟨0, 0, 1, 1, rfl, SetLike.one_mem_graded _,
-        SetLike.one_mem_graded _, rfl⟩
-    | cons nm l ih =>
-      simp only [List.map_cons, List.prod_cons, List.sum_cons, map_mul]
-      refine (Submodule.span_mul_span R (homogeneousTmul R M nm.1) _).le.trans
-        (Submodule.span_mono ?_) <|
-        Submodule.mul_mem_mul ?_ ih
-      · rintro _ ⟨_, ⟨a, b, x, y, h, hx, hy, rfl⟩, _, ⟨c, e, u, v, h', hu, hv, rfl⟩, rfl⟩
-        exact ⟨a + c, b + e, x * u, y * v, by omega,
-          mul_mem_homogeneousSubmodule hx hu, mul_mem_homogeneousSubmodule hy hv,
-          (Algebra.TensorProduct.tmul_mul_tmul x u y v).symm⟩
-      · rw [coproduct_dp]
-        exact Submodule.sum_mem _ fun p hp ↦ Submodule.subset_span
-          ⟨p.1, p.2, _, _, mem_antidiagonal.mp hp, dp_mem_homogeneousSubmodule _ _,
-            dp_mem_homogeneousSubmodule _ _, rfl⟩
-  | zero => simp
-  | add x y _ _ hx hy => rw [map_add]; exact Submodule.add_mem _ hx hy
-  | smul r x _ hx => rw [map_smul]; exact Submodule.smul_mem _ _ hx
+open TauCeti in
+private theorem coproduct_mem_tensorProduct_piece {d : ℕ} {x : Γ} (hx : x ∈ Γₙ d) :
+    coproduct R M x ∈
+      ((InternalGrading.ofDecomposition Γₙ).tensorProduct
+        (InternalGrading.ofDecomposition Γₙ)).piece d := by
+  let G := InternalGrading.ofDecomposition Γₙ
+  have hle : Γₙ d ≤ ((G.tensorProduct G).piece d).comap (coproduct R M).toLinearMap := by
+    refine homogeneousSubmodule_le_iff.mpr fun l hl ↦ ?_
+    rw [Submodule.mem_comap, AlgHom.toLinearMap_apply, ← hl, map_list_prod, List.map_map]
+    refine SetLike.list_prod_map_mem_graded (A := (G.tensorProduct G).piece) l Prod.fst
+      (fun nm ↦ coproduct R M (dp R nm.1 nm.2)) fun nm _ ↦ ?_
+    rw [coproduct_dp]
+    refine Submodule.sum_mem _ fun p hp ↦ ?_
+    rw [← mem_antidiagonal.mp hp]
+    exact InternalGrading.tmul_mem_tensorProduct_ofDecomposition Γₙ Γₙ
+      (dp_mem_homogeneousSubmodule _ _) (dp_mem_homogeneousSubmodule _ _)
+  exact hle hx
 
 open TauCeti in
 /-- On a homogeneous element of total degree `d`, summing the included bidegree components
@@ -282,29 +268,15 @@ theorem coproduct_eq_sum_homogeneousCoproduct (d : ℕ) (z : Γₙ d) :
           (homogeneousCoproduct R M p.val.1 p.val.2
             ⟨z, by rw [mem_antidiagonal.mp p.property]; exact z.property⟩) := by
   classical
-  let project : Module.End R (Γ ⊗[R] Γ) :=
-    ∑ p ∈ antidiagonal d,
-      TensorProduct.map (homogeneousComponent Γₙ p.1) (homogeneousComponent Γₙ p.2)
-  have h : coproduct R M z ∈ LinearMap.eqLocus LinearMap.id project := by
-    refine Submodule.span_le.mpr ?_ (coproduct_mem_span_homogeneousTmul R M z.property)
-    rintro _ ⟨a, b, x, y, hab, hx, hy, rfl⟩
-    have hp : (a, b) ∈ antidiagonal d := mem_antidiagonal.mpr hab
-    simp only [SetLike.mem_coe, LinearMap.mem_eqLocus, LinearMap.id_apply, project,
-      LinearMap.sum_apply, TensorProduct.map_tmul]
-    rw [sum_antidiagonal_eq_of_fst_ne hp]
-    · simp only [homogeneousComponent_apply_of_mem _ hx, homogeneousComponent_apply_of_mem _ hy]
-    · intro p _ ha
-      simp only [homogeneousComponent_apply_of_mem_ne _ hx ha.symm, zero_tmul]
-  rw [LinearMap.mem_eqLocus, LinearMap.id_apply] at h
-  refine h.trans ?_
-  simp only [project, LinearMap.sum_apply]
+  refine (TauCeti.GradedAlgebra.sum_map_proj_of_mem_tensorProduct Γₙ Γₙ
+    (coproduct_mem_tensorProduct_piece R M z.property)).symm.trans ?_
   rw [← Finset.sum_attach (antidiagonal d)]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   obtain ⟨⟨a, b⟩, hp⟩ := p
   obtain rfl : a + b = d := mem_antidiagonal.mp hp
   rw [homogeneousCoproduct_apply, TensorProduct.map_map]
   congr 2 <;> ext v <;>
-    simp only [homogeneousComponent_apply, LinearMap.comp_apply, homogeneousProj_apply,
+    simp only [_root_.GradedAlgebra.proj_apply, LinearMap.comp_apply, homogeneousProj_apply,
       Submodule.subtype_apply]
 
 section ScalarExtension
@@ -344,7 +316,7 @@ theorem homogeneousCoproduct_baseChange_gamma (a b : ℕ) (x : S ⊗[R] M) :
         ((gamma R M a).toFun S x ⊗ₜ[S] (gamma R M b).toFun S x) := by
   have h := congrArg (coeff (a + b)) (map_coproduct_exp R M x)
   simp only [coeff_mul, coeff_map, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    Algebra.TensorProduct.map_includeLeft_mul_map_includeRight,
+    TensorProduct.map_includeLeft_mul_map_includeRight,
     coeff_exp_eq_baseChange_subtype_gamma] at h
   rw [AlgHom.coe_tensorProduct_map_id] at h
   simp only [homogeneousCoproduct, LinearMap.baseChange_comp, LinearMap.comp_apply]
@@ -352,14 +324,14 @@ theorem homogeneousCoproduct_baseChange_gamma (a b : ℕ) (x : S ⊗[R] M) :
   simp only [← distribBaseChange_symm_baseChange_tmul_baseChange,
     ← LinearMap.comp_apply, ← LinearMap.baseChange_comp]
   have hab : (a, b) ∈ antidiagonal (a + b) := mem_antidiagonal.mpr rfl
-  rw [sum_antidiagonal_eq_of_fst_ne hab]
+  rw [TauCeti.sum_antidiagonal_eq_single_of_eq_zero_of_fst_ne hab]
   · simp [homogeneousProj_comp_subtype]
   · intro p _ ha
     simp [homogeneousProj_comp_subtype_of_ne _ ha]
 
 /-- Concatenating the tensor-power realizations of the homogeneous coproduct recovers the
 tensor-power realization in total degree. -/
-theorem mulEquiv_map_toTensorPower_homogeneousCoproduct (a b : ℕ) :
+theorem mulEquiv_comp_map_toTensorPower_comp_homogeneousCoproduct (a b : ℕ) :
     TensorPower.mulEquiv.toLinearMap ∘ₗ TensorProduct.map
           (toTensorPower (R := R) (M := M) a) (toTensorPower b) ∘ₗ
         homogeneousCoproduct R M a b = toTensorPower (a + b) := by
@@ -433,7 +405,7 @@ theorem map_subtype_symmetricTensorsCoproduct (a b : ℕ) (t : symmetricTensors 
     symmetricTensorEquiv_toLinearMap, subtype_comp_symmetricTensorMap]
   simp only [LinearEquiv.apply_symm_apply, symmetricTensorEquiv_apply, coe_symmetricTensorMap_apply]
   simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
-    LinearMap.congr_fun (mulEquiv_map_toTensorPower_homogeneousCoproduct R M a b) z
+    LinearMap.congr_fun (mulEquiv_comp_map_toTensorPower_comp_homogeneousCoproduct R M a b) z
 
 /-- On a diagonal tensor, splitting the tensor factors has coefficient one. -/
 @[simp]

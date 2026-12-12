@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
+import TauCeti.Data.Fin.Tuple.Basic
 public import TauCeti.LinearAlgebra.TensorAlgebra.Projection
 public import TauCeti.RingTheory.PolynomialLaw.Power
 public import TauCeti.RingTheory.TensorProduct.Basic
@@ -117,7 +118,7 @@ theorem mulEquiv_baseChange_diagonalLaw {S : Type*} [CommSemiring S] [Algebra R 
         PiTensorProduct.tprod R (m ∘ uv.2)))).symm.trans ?_
   refine Fintype.sum_equiv (Fin.appendEquiv a b) _ _ fun ⟨u, v⟩ ↦ ?_
   have happ : Fin.append (m ∘ u) (m ∘ v) = fun i ↦ m (Fin.append u v i) :=
-    funext fun i ↦ Fin.addCases (fun j ↦ by simp) (fun j ↦ by simp) i
+    (Fin.comp_append m u v).symm
   simp only [Fin.appendEquiv_apply, Fin.prod_univ_add, Fin.append_left, Fin.append_right,
     ← TensorPower.gMul_def,
     TensorPower.tprod_mul_tprod, happ]

@@ -225,7 +225,7 @@ theorem baseChangeTensorAlgEquiv_symm_comp_includeRight :
 variable {K L A B} in
 /-- The inverse base-change distribution sends a pure tensor to the product of the
 base-changed inclusions of its factors. -/
-theorem _root_.Algebra.TensorProduct.map_includeLeft_mul_map_includeRight
+theorem _root_.TensorProduct.map_includeLeft_mul_map_includeRight
     (x : L ⊗[K] A) (y : L ⊗[K] B) :
     Algebra.TensorProduct.map (.id L L) (Algebra.TensorProduct.includeLeft : A →ₐ[K] A ⊗[K] B) x *
         Algebra.TensorProduct.map (.id L L) Algebra.TensorProduct.includeRight y =
