@@ -207,8 +207,8 @@ open SobolevSection in
 /-- **Sobolev solutions of semilinear elliptic equations are smooth after one gain in
 integrability.** On a compact manifold of dimension `n`, let `P : Γ(E) → Γ(F)` be an elliptic
 classical pseudodifferential operator of positive natural order `k` and `Q` a smooth fibrewise
-multilinear map `E_x × ⋯ × E_x → F_x` with `|ι|` arguments. Let `1/q⋆ + k/n = 1/q` with `1 < q`
-and `q⋆ < ∞`, and `|ι|/q⋆ = 1/r` with `q ≤ r < ∞` and `n < r`. If `f ∈ W^{k,q}(E)`, represented
+multilinear map `E_x × ⋯ × E_x → F_x` with `|ι|` arguments. Let `1/q⋆ + k/n = 1/q` with `1 < q`,
+and `|ι|/q⋆ = 1/r` with `q ≤ r < ∞` and `n < r` (so `q⋆ < ∞`). If `f ∈ W^{k,q}(E)`, represented
 by a section `s`, solves `P f = Q(f, …, f)`, that is, the extension `P_k f ∈ L^q(F)` of `P`
 (`TauCeti.sectionWkpExtension`) is represented by `x ↦ Q x (s x, …, s x)`, then `f` is the Sobolev
 class of a smooth section of `E`. Here `f` need not satisfy the critical-order condition `q > n`
@@ -218,7 +218,7 @@ theorem exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_multiline
     (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt W F (A.center i)).baseSet) {k : ℕ}
     (hP : P ∈ sectionClassicalPseudodifferentialOperators k)
     (hPe : IsSectionClassicalElliptic k P) (hk : 0 < k) {q qstar r : ℝ≥0∞} [Fact (1 ≤ q)]
-    [Fact (1 ≤ r)] (hq : 1 < q) (hqstar : qstar ≠ ⊤) (hexp : qstar⁻¹ + k * (n : ℝ≥0∞)⁻¹ = q⁻¹)
+    (hq : 1 < q) (hexp : qstar⁻¹ + k * (n : ℝ≥0∞)⁻¹ = q⁻¹)
     (hr : Fintype.card ι * qstar⁻¹ = r⁻¹) (hqr : q ≤ r) (hr_top : r ≠ ⊤)
     (hnr : (n : ℝ) < r.toReal)
     (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); ContinuousMultilinearMap ℝ (fun _ : ι ↦ V) W,
@@ -227,6 +227,9 @@ theorem exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_multiline
     (hf : (sectionWkpExtension A B P k 0 f).Represents fun x ↦ Q x fun _ ↦ s x) :
     ∃ t : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
       f = ofContMDiffSection A volume q k ⟨t, t.contMDiff.of_le ENat.LEInfty.out⟩ := by
+  have : Fact (1 ≤ r) := ⟨(Fact.out : 1 ≤ q).trans hqr⟩
+  -- If `q⋆ = ∞`, then `1/r = |ι|/q⋆ = 0`, that is, `r = ∞`.
+  have hqstar : qstar ≠ ⊤ := fun h ↦ hr_top (by simpa [h] using hr.symm)
   -- The equation places `f` in `W^{k,r}(E)`: it is `f'` read in `W^{k,q}(E)`.
   obtain ⟨f', rfl, hf'⟩ :=
     exists_ofExponentLEL_eq_of_sectionWkpExtension_represents_multilinear_apply A B h hP hPe
