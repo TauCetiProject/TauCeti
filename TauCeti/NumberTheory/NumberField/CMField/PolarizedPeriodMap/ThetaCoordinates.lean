@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap
 import TauCeti.Algebra.Group.AddChar.Order
 import TauCeti.Analysis.Complex.AppellHumbert.SelfDual
+import TauCeti.Analysis.Complex.Circle.BigOperators
 
 /-!
 # Theta coordinates of a polarized period map and the theta law
@@ -64,6 +65,8 @@ Heisenberg law `N_u N_v = exp (2πi E_B (v, b u)) N_{u + v}` and the integrality
   permute the points over `S` modulo `Λ_0`, for every subgroup `S`.
 * `TauCeti.PolarizedPeriodMap.liftPoint_sum_smul_sub_mem_periodLattice`: `a_t` is `𝓞_E`-linear
   modulo `Λ_0`.
+* `TauCeti.PolarizedPeriodMap.prod_circleExp_riemannForm_liftPoint`: the twist of a product of
+  `exp (2πi E_B (a_{μ_k}, a_k v))` is `exp (2πi E_B (a_t, v))`.
 * `TauCeti.PolarizedPeriodMap.bicharacter_apply_neg`: `c_{a_s} (-t) = c_{a_t} (s)`.
 * `TauCeti.PolarizedPeriodMap.bicharacter_congr`, `TauCeti.PolarizedPeriodMap.bicharacter_zero`,
   `TauCeti.PolarizedPeriodMap.bicharacter_add`: `c_u` depends on `u` modulo `Λ_0`, `c_0 = 1` and
@@ -171,6 +174,29 @@ theorem liftPoint_sum_smul_sub_mem_periodLattice {K : Type*} [Fintype K] (c : K 
   choose y hy hya using fun k ↦ x.exists_periodPoint_eq_liftPoint (μ k)
   simp only [← hya, scalarAction_periodPoint, algebraMap_smul, ← map_sum]
   exact x.periodPoint_sub_liftPoint_mem_periodLattice (by simp [map_sum, map_smul, hy, ht])
+
+variable {x} in
+/-- **The twist of a theta product.** If `v` is dual to `Λ_0` and `Σ_k conj (a_k) μ_k = t`, then
+`Π_k exp (2πi E_B (a_{μ_k}, a_k v)) = exp (2πi E_B (a_t, v))`, as `Σ_k conj (a_k) a_{μ_k}` is
+congruent to `a_t` modulo `Λ_0`. -/
+theorem prod_circleExp_riemannForm_liftPoint {K : Type*} [Fintype K] {a : K → 𝓞 E}
+    {μ : K → n → AdeleQuotient (𝓞 E) E} {t : n → AdeleQuotient (𝓞 E) E}
+    (ht : ∑ k, IsCMField.ringOfIntegersComplexConj E (a k) • μ k = t)
+    {v : V} (hv : v ∈ x.form.riemannForm.dualSubmodule x.periodLattice) :
+    ∏ k, Circle.exp (2 * π * x.form.riemannForm (x.liftPoint (μ k))
+      (x.scalarAction (algebraMap (𝓞 E) E (a k)) v)) =
+        Circle.exp (2 * π * x.form.riemannForm (x.liftPoint t) v) := by
+  rw [← x.form.circleExp_riemannForm_eq_of_sub_mem hv
+    (x.liftPoint_sum_smul_sub_mem_periodLattice _ _ ht), ← Circle.exp_sum]
+  -- `E_B (conj a_k a_{μ_k}, v) = E_B (a_{μ_k}, a_k v)`
+  have h (k : K) : x.form.riemannForm (x.scalarAction (algebraMap (𝓞 E) E
+      (IsCMField.ringOfIntegersComplexConj E (a k))) (x.liftPoint (μ k))) v =
+        x.form.riemannForm (x.liftPoint (μ k)) (x.scalarAction (algebraMap (𝓞 E) E (a k)) v) := by
+    simpa only [← RingOfIntegers.coe_eq_algebraMap, IsCMField.star_eq_complexConj,
+      IsCMField.coe_ringOfIntegersComplexConj, IsCMField.complexConj_apply_apply] using
+      riemannForm_scalarAction_left x
+        (algebraMap (𝓞 E) E (IsCMField.ringOfIntegersComplexConj E (a k))) (x.liftPoint (μ k)) v
+  simp only [map_sum, LinearMap.sum_apply, Finset.mul_sum, h]
 
 /-- `a_{-t} + a_t ∈ Λ_0`. -/
 theorem liftPoint_neg_add_mem_periodLattice (t : n → AdeleQuotient (𝓞 E) E) :

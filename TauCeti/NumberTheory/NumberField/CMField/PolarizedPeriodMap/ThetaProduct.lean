@@ -86,28 +86,6 @@ theorem thetaProduct_def (ϑ : V → ℂ) (a b : K → 𝓞 E) (μ : K → D.dua
 
 variable {x}
 
-/-- **The twist of a theta product.** If `v` is dual to `Λ_0` and `Σ_k conj (a_k) μ_k = t`, then
-`Π_k exp (2πi E_B (a_{μ_k}, a_k v)) = exp (2πi E_B (a_t, v))`, as `Σ_k conj (a_k) a_{μ_k}` is
-congruent to `a_t` modulo `Λ_0`. -/
-theorem prod_circleExp_riemannForm_liftPoint {a : K → 𝓞 E} {μ : K → n → AdeleQuotient (𝓞 E) E}
-    {t : n → AdeleQuotient (𝓞 E) E}
-    (ht : ∑ k, IsCMField.ringOfIntegersComplexConj E (a k) • μ k = t)
-    {v : V} (hv : v ∈ x.form.riemannForm.dualSubmodule x.periodLattice) :
-    ∏ k, Circle.exp (2 * π * x.form.riemannForm (x.liftPoint (μ k))
-      (x.scalarAction (algebraMap (𝓞 E) E (a k)) v)) =
-        Circle.exp (2 * π * x.form.riemannForm (x.liftPoint t) v) := by
-  rw [← x.form.circleExp_riemannForm_eq_of_sub_mem hv
-    (x.liftPoint_sum_smul_sub_mem_periodLattice _ _ ht), ← Circle.exp_sum]
-  -- `E_B (conj a_k a_{μ_k}, v) = E_B (a_{μ_k}, a_k v)`
-  have h (k : K) : x.form.riemannForm (x.scalarAction (algebraMap (𝓞 E) E
-      (IsCMField.ringOfIntegersComplexConj E (a k))) (x.liftPoint (μ k))) v =
-        x.form.riemannForm (x.liftPoint (μ k)) (x.scalarAction (algebraMap (𝓞 E) E (a k)) v) := by
-    simpa only [← RingOfIntegers.coe_eq_algebraMap, IsCMField.star_eq_complexConj,
-      IsCMField.coe_ringOfIntegersComplexConj, IsCMField.complexConj_apply_apply] using
-      riemannForm_scalarAction_left x
-        (algebraMap (𝓞 E) E (IsCMField.ringOfIntegersComplexConj E (a k))) (x.liftPoint (μ k)) v
-  simp only [map_sum, LinearMap.sum_apply, Finset.mul_sum, h]
-
 /-- **The Riemann tuples of a theta torus.** If `Σ_k conj (a_k) a_k = r` and
 `Σ_k conj (a_k) b_k = 0` in `𝓞_E`, then multiplication by the `a_k` and the vectors `b_k w` form a
 Riemann tuple from `B` to `r B`. The theta-torus condition supplies the adjointness of the
