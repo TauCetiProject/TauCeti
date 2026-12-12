@@ -47,6 +47,10 @@ theorem paleyZygmund_two_atom_bounds :
     norm_num [μ, integral_bernoulliMeasure, p, smul_eq_mul]
   norm_num [hm, h₂, ht, hv]
 
+end TauCeti.Examples
+
+namespace MeasureTheory.Measure
+
 /-- At every fraction strictly below one, the variance form is exact for every
 nonnegative constant. The ordinary form is exact precisely at zero mean or zero fraction. -/
 theorem paleyZygmund_constant_bounds {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
@@ -59,18 +63,16 @@ theorem paleyZygmund_constant_bounds {Ω : Type*} [MeasurableSpace Ω] (μ : Mea
   by_cases h : m = 0
   · simp [h]
   have hp : 0 < m := lt_of_le_of_ne hm (Ne.symm h)
-  have ht : θ * m < m := by nlinarith [mul_lt_mul_of_pos_right hθ₁ hp]
+  have ht : θ * m < m := mul_lt_of_lt_one_left hp hθ₁
   have he : (1 - θ) ^ 2 * m ^ 2 = m ^ 2 ↔ θ = 0 := by
-    constructor
-    · intro heq
-      have hsq : (1 - θ) ^ 2 = 1 := by
-        apply mul_right_cancel₀ (pow_ne_zero 2 h)
-        simpa only [one_mul] using heq
-      nlinarith [sq_nonneg θ, mul_self_nonneg (1 - θ)]
-    · rintro rfl
-      simp
+    rw [mul_left_eq_self₀, or_iff_left (pow_ne_zero 2 h),
+      pow_eq_one_iff_of_nonneg (sub_nonneg.mpr hθ₁.le) (by decide), sub_eq_self]
   have hv : variance (fun _ : Ω ↦ m) μ = 0 := by simp [variance_eq_integral aemeasurable_const]
   simpa [ht, hv, h] using he
+
+end MeasureTheory.Measure
+
+namespace TauCeti.Examples
 
 /-- For the constant-one law the ordinary second-moment inequality fails at fraction minus one. -/
 theorem paleyZygmund_constant_one_neg_fraction :

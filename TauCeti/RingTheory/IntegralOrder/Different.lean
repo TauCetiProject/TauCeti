@@ -116,7 +116,7 @@ theorem mem_traceDual {I : Submodule Λ E} {x : E} :
     x ∈ traceDual K I ↔ ∀ y ∈ I, Algebra.trace K E (x * y) ∈ (algebraMap R K).range := by
   rw [← Submodule.restrictScalars_mem R, restrictScalars_traceDual,
     LinearMap.BilinForm.mem_dualSubmodule]
-  simp [Algebra.traceForm_apply, Submodule.mem_one, RingHom.mem_range]
+  simp [Algebra.traceForm_apply, Submodule.mem_one]
 
 /-- Taking trace duals reverses inclusions. -/
 theorem traceDual_anti {I J : Submodule Λ E} (h : I ≤ J) : traceDual K J ≤ traceDual K I :=
@@ -422,7 +422,7 @@ generate the discriminant ideal of `Λ` in `R`. The generator itself has norm `N
 this is an equality of ideals rather than of elements. -/
 theorem map_norm_comap_different (hb : bΛ 0 = 1) (hΛ : span K (Λ : Set E) = ⊤)
     (hd : Algebra.discr R bΛ ≠ 0) :
-    Ideal.map (Algebra.norm R) ((different K Λ).comap (Algebra.linearMap Λ E)) =
+    Ideal.span (Algebra.norm R '' ((different K Λ).comap (Algebra.linearMap Λ E) : Set Λ)) =
       Ideal.span {Algebra.discr R bΛ} := by
   have := isDomain (R := R) K
   have := Algebra.IsQuadraticExtension.of_basis bΛ
@@ -443,7 +443,7 @@ theorem map_norm_comap_different (hb : bΛ 0 = 1) (hΛ : span K (Λ : Set E) = �
     rw [map_mul]
     exact Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton_self _)
   · rw [Set.singleton_subset_iff]
-    exact Ideal.mem_map_of_mem _ (Ideal.mem_span_singleton_self _)
+    exact Ideal.subset_span ⟨_, Ideal.mem_span_singleton_self _, rfl⟩
 
 end RankTwo
 

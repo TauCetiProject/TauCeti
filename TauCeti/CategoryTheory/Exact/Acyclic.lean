@@ -11,6 +11,8 @@ public import Mathlib.Algebra.Homology.HomotopyCategory.MappingCone
 public import Mathlib.Algebra.Homology.HomotopyCategory.Shift
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
 public import Mathlib.Algebra.Homology.Embedding.CochainComplex
+public import TauCeti.CategoryTheory.Exact.Abelian
+public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # Acyclic complexes over an exact category
@@ -50,6 +52,8 @@ conflations `Wₙ ↣ Kⁿ⁺¹ ⊞ Lⁿ ↠ Wₙ₊₁` of the cone.
   above, is acyclic.
 * `TauCeti.ExactStructure.IsConflationExact.map_acyclic`: a conflation-exact functor preserves
   acyclic complexes.
+* `TauCeti.ExactStructure.abelian_acyclic_iff`: for the canonical exact structure on an abelian
+  category, the acyclic complexes are the complexes exact in every degree.
 
 ## References
 
@@ -536,6 +540,47 @@ theorem IsConflationExact.map_acyclic (hF : E.IsConflationExact E' F) {K : Cocha
   (((E.acyclic_iff K).1 hK).some.map hF).acyclic
 
 end Functor
+
+section Abelian
+
+variable {A : Type*} [Category* A] [Abelian A]
+
+/-- **For the canonical exact structure on an abelian category, a complex is acyclic exactly when
+it is exact in every degree.** -/
+theorem abelian_acyclic_iff (K : CochainComplex A ℤ) : (abelian A).acyclic K ↔ K.Acyclic := by
+  -- An exact complex has the conflations `Zⁿ ↣ Kⁿ ↠ Zⁿ⁺¹` of its cycles. Conversely, the
+  -- differentials into and out of `Kⁿ⁺¹` are an epimorphism followed by `Zⁿ⁺¹ ↣ Kⁿ⁺¹` and
+  -- `Kⁿ⁺¹ ↠ Zⁿ⁺²` followed by a monomorphism, so exactness at `Kⁿ⁺¹` is exactness of the
+  -- conflation `Zⁿ⁺¹ ↣ Kⁿ⁺¹ ↠ Zⁿ⁺²`.
+  refine ⟨fun ⟨h⟩ i ↦ ?_, fun hK ↦ ⟨{
+    Z j := K.cycles j
+    i j := K.iCycles j
+    p j := K.toCycles j (j + 1)
+    zero j := K.iCycles_toCycles j (j + 1)
+    conflation j := (abelian_conflation _).2
+      (K.shortExact_mk_iCycles_toCycles j (j + 1) rfl (hK (j + 1)))
+    fac j := K.toCycles_i j (j + 1) }⟩⟩
+  obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by lia⟩
+  rw [HomologicalComplex.exactAt_iff' K j (j + 1) (j + 1 + 1) (by simp) (by simp)]
+  -- Compare the short complex at `j + 1` with the conflation `Zʲ⁺¹ ↣ Kʲ⁺¹ ↠ Zʲ⁺²` through
+  -- `Kʲ ↠ Zʲ⁺¹ ↣ Kʲ⁺¹ ↠ Zʲ⁺²`.
+  let S := ShortComplex.mk (h.p j ≫ h.i (j + 1)) (h.p (j + 1))
+    (by rw [Category.assoc, h.zero, comp_zero])
+  let φ₁ : S ⟶ K.sc' j (j + 1) (j + 1 + 1) :=
+    { τ₁ := 𝟙 _
+      τ₂ := 𝟙 _
+      τ₃ := h.i (j + 1 + 1)
+      comm₁₂ := by simp [S, h.fac]
+      comm₂₃ := by simp [S, h.fac] }
+  let φ₂ : S ⟶ ShortComplex.mk _ _ (h.zero (j + 1)) :=
+    { τ₁ := h.p j
+      τ₂ := 𝟙 _
+      τ₃ := 𝟙 _ }
+  have hS := ((abelian_conflation _).1 (h.conflation (j + 1))).exact
+  exact (ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ₁).1
+    ((ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ₂).2 hS)
+
+end Abelian
 
 end ExactStructure
 
