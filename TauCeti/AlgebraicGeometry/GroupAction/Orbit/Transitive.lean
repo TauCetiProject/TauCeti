@@ -48,23 +48,18 @@ theorem orbit_eq_univ_iff :
     orbit G x = Set.univ ↔
       ∀ y : 𝟙_ (Over (Spec (.of k))) ⟶ X,
         ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • x = y := by
-  have : IsLocallyNoetherian X.left :=
-    LocallyOfFiniteType.isLocallyNoetherian X.hom
-  have hf : LocallyOfFiniteType ((orbitMap G x).left ≫ X.hom) := by
-    rw [Over.w]
-    infer_instance
-  rw [orbit_def, Set.range_eq_univ,
-    (orbitMap G x).left.surjective_iff_forall_rationalPoint X.hom]
   constructor
-  · intro h y
-    obtain ⟨g, hg⟩ := h y.left (by simp)
-    have hw : g ≫ G.hom = 𝟙 _ := by
-      rw [← Over.w (orbitMap G x), ← Category.assoc, hg]
-      simp
-    let g' : 𝟙_ (Over (Spec (.of k))) ⟶ G := Over.homMk g hw
-    refine ⟨g', Over.OverMorphism.ext ?_⟩
-    exact (left_comp_orbitMap_left G x g').symm.trans hg
-  · intro h y hy
+  · exact fun h y ↦
+      (left_apply_mem_orbit_iff G x y (IsLocalRing.closedPoint k)).mp (h ▸ Set.mem_univ _)
+  · intro h
+    have : IsLocallyNoetherian X.left :=
+      LocallyOfFiniteType.isLocallyNoetherian X.hom
+    have hf : LocallyOfFiniteType ((orbitMap G x).left ≫ X.hom) := by
+      rw [Over.w]
+      infer_instance
+    rw [orbit_def, Set.range_eq_univ,
+      (orbitMap G x).left.surjective_iff_forall_rationalPoint X.hom]
+    intro y hy
     obtain ⟨g, hg⟩ := h (Over.homMk y (by simpa using hy))
     exact ⟨g.left, (left_comp_orbitMap_left G x g).trans (congrArg Over.Hom.left hg)⟩
 
