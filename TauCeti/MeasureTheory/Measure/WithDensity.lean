@@ -97,6 +97,8 @@ requiring the reference measure itself to be sigma-finite.
   (a.e. measurable and vanishing almost everywhere off a measurable set on which the reference
   measure is σ-finite) gives a weighted measure below another exactly when it is below the other
   density almost everywhere.
+* `MeasureTheory.withDensity_eq_iff_of_continuous`: continuous densities presenting the same
+  weighted measure against a sigma-finite measure positive on nonempty open sets are equal.
 * `MeasureTheory.continuous_eq_of_withDensity_ofReal_eq`: continuous nonnegative real densities
   presenting the same weighted measure against a sigma-finite measure positive on nonempty open
   sets are equal pointwise.
@@ -515,6 +517,16 @@ theorem withDensity_le_withDensity_iff {α : Type*} [MeasurableSpace α] {μ : M
   rw [Measure.restrict_restrict hs, ← withDensity_apply _ (hs.inter ht),
     ← withDensity_apply _ (hs.inter ht)]
   exact Measure.le_iff'.1 h _
+
+/-- **Continuous densities are unique.** For a σ-finite measure that charges every nonempty open
+set, two continuous densities that define the same measure are equal. -/
+theorem withDensity_eq_iff_of_continuous {α : Type*} [TopologicalSpace α]
+    [MeasurableSpace α] [OpensMeasurableSpace α] {μ : Measure α} [SigmaFinite μ]
+    [μ.IsOpenPosMeasure]
+    {f g : α → ℝ≥0∞} (hf : Continuous f) (hg : Continuous g) :
+    μ.withDensity f = μ.withDensity g ↔ f = g := by
+  rw [withDensity_eq_iff_of_sigmaFinite hf.measurable.aemeasurable hg.measurable.aemeasurable,
+    hf.ae_eq_iff_eq μ hg]
 
 /-- Continuous nonnegative real densities that present the same measure are equal pointwise, with
 respect to a σ-finite reference measure that is positive on nonempty open sets. -/
