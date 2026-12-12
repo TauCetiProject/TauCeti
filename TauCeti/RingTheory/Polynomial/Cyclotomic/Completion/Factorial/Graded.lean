@@ -122,16 +122,15 @@ noncomputable def factorialGradedEquiv (N : ℕ) [NeZero N] :
 /-- The factorial graded equivalence sends the class of `g` to the class of `P_{N-1} g`. -/
 @[simp]
 theorem factorialGradedEquiv_mk {N : ℕ} [NeZero N] (g : R[X]) :
-    factorialGradedEquiv R N (AdjoinRoot.mk _ g) = factorialGradedMap R N g := by
-  -- Unfold `factorialGradedEquiv`. `AdjoinRoot.mk` is by definition the quotient map
-  -- `Submodule.Quotient.mk` of `(q ^ N - 1)`, which each of the three equivalences carries along.
-  change ((Submodule.Quotient.restrictScalarsEquiv R (Ideal.span {X ^ N - 1} : Ideal R[X])).symm ≪≫ₗ
-    Submodule.quotEquivOfEq _ _ (ker_factorialGradedMap (R := R) (N := N)).symm ≪≫ₗ
-    (factorialGradedMap R N).quotKerEquivOfSurjective (factorialGradedMap_surjective N))
-      (Submodule.Quotient.mk g) = _
-  rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.quotEquivOfEq_mk,
-    LinearMap.quotKerEquivOfSurjective_apply_mk]
+    factorialGradedEquiv R N (AdjoinRoot.mk _ g) = factorialGradedMap R N g :=
+  -- This holds by definition. `AdjoinRoot.mk` is the quotient map `Submodule.Quotient.mk` of
+  -- `(q ^ N - 1)`, and each of the three equivalences sends a class to the class of its image:
+  -- `Submodule.Quotient.restrictScalarsEquiv_symm_mk`, `Submodule.quotEquivOfEq_mk` and
+  -- `LinearMap.quotKerEquivOfSurjective_apply_mk`, all proved by `rfl`. They cannot be rewritten
+  -- with here: the composite is typed at `AdjoinRoot (X ^ N - 1)` and its first step at
+  -- `R[X] ⧸ (X ^ N - 1)`, which agree only after unfolding `AdjoinRoot`. Mathlib proves
+  -- `AdjoinRoot.modByMonicHom_mk` by `rfl` for the same reason.
+  (rfl)
 
 /-- The inverse of the factorial graded equivalence sends the class of `P_{N-1} g` to the class
 of `g`. -/
@@ -151,10 +150,8 @@ theorem finrank_factorialGraded [Nontrivial R] (N : ℕ) :
         rw [zero_add, factorialIdeal_one, Submodule.comap_top]
     exact Module.finrank_zero_of_subsingleton
   have : NeZero N := ⟨hN⟩
-  have hmon : (X ^ N - 1 : R[X]).Monic := by simpa using monic_X_pow_sub_C (1 : R) hN
-  have hdeg : (X ^ N - 1 : R[X]).natDegree = N := by
-    simpa using natDegree_X_pow_sub_C (n := N) (a := (1 : R))
-  rw [← (factorialGradedEquiv R N).finrank_eq, (AdjoinRoot.powerBasis' hmon).finrank,
-    AdjoinRoot.powerBasis'_dim, hdeg]
+  rw [← (factorialGradedEquiv R N).finrank_eq,
+    (AdjoinRoot.powerBasis' (monic_X_pow_sub_one hN)).finrank, AdjoinRoot.powerBasis'_dim, ← C_1,
+    natDegree_X_pow_sub_C]
 
 end TauCeti.CycloCompletion
