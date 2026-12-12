@@ -201,6 +201,22 @@ theorem picardSchemeRepresentableBy_homEquiv_mul [HasPicardScheme f] {T : Over S
   -- carrier of `Multiplicative` of the sections over `T` is written.
   rfl
 
+/-- A morphism into the Picard scheme preserves the monoid structure when its class sends
+the unit to zero and the universal product to the sum of the two projection classes. -/
+theorem isMonHom_of_picardScheme_homEquiv [HasPicardScheme f] {G : Over S} [MonObj G]
+    (g : G ⟶ picardScheme f)
+    (hone : (picardSchemeRepresentableBy f).homEquiv (η[G] ≫ g) = 0)
+    (hmul : (picardSchemeRepresentableBy f).homEquiv (μ[G] ≫ g) =
+      (picardSchemeRepresentableBy f).homEquiv (fst G G ≫ g) +
+        (picardSchemeRepresentableBy f).homEquiv (snd G G ≫ g)) :
+    IsMonHom g where
+  one_hom := (picardSchemeRepresentableBy f).homEquiv.injective (by
+    rw [MonObj.one_eq_one (picardScheme f), picardSchemeRepresentableBy_homEquiv_one]
+    exact hone)
+  mul_hom := (picardSchemeRepresentableBy f).homEquiv.injective (by
+    rw [← lift_fst_comp_snd_comp, ← Hom.mul_def, picardSchemeRepresentableBy_homEquiv_mul]
+    exact hmul)
+
 /-- Morphisms to the Picard scheme form a group isomorphic to the group of sections of the
 relative Picard fppf sheaf, written multiplicatively. -/
 def picardSchemeHomMulEquiv [HasPicardScheme f] (T : Over S) :
