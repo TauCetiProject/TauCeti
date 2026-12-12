@@ -168,7 +168,7 @@ theorem IsPiecewiseLinearInterpolation.norm_sub_le (hab : a < b) (ht : StrictMon
   have hmem := ht.monotone.mem_Icc_of_map_zero_of_map_last ht0 ht1
   rw [ContinuousMap.norm_le _ hε]
   intro s
-  rw [ContinuousMap.sub_apply, ← dist_eq_norm, ← mem_closedBall]
+  rw [sub_apply, ← dist_eq_norm, ← mem_closedBall]
   refine hP.apply_mem_closedBall hab ht ht0 ht1 φ s fun i hi₁ hi₂ ↦ ⟨?_, ?_⟩ <;>
     rw [mem_closedBall, dist_eq_norm, IccExtend_of_mem _ _ (hmem _)] <;>
     refine hφ _ _ (abs_le.2 ⟨?_, ?_⟩) <;> dsimp only <;> linarith [hwidth i]
@@ -208,7 +208,7 @@ theorem pwLinearInterpolation_apply (hab : a ≤ b) (t : Fin (N + 1) → ℝ) (�
     pwLinearInterpolation 𝕜 hab t φ s = φ (projIcc a b hab (t 0)) +
       ∑ i : Fin N, (φ (projIcc a b hab (t i.succ)) - φ (projIcc a b hab (t i.castSucc))) *
         ((ramp (t i.castSucc) (t i.succ - t i.castSucc) s : ℝ) : 𝕜) := by
-  simp [pwLinearInterpolation, ContinuousMap.sum_apply]
+  simp [pwLinearInterpolation, sum_apply]
 
 /-- For a strictly increasing `t`, `pwLinearInterpolation 𝕜 hab t` is piecewise linear
 interpolation on `t`. -/

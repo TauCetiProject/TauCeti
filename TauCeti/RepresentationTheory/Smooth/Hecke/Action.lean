@@ -203,11 +203,12 @@ variable [IsTopologicalGroup G] [T2Space G] (μ : HaarMeasureWithValues A G)
 theorem integratedAction_regular (f h : compactlySupported A G A) :
     integratedAction μ (compactlySupportedRep A G G A) f h = μ.convolution f h := by
   ext x
-  let ev := (LocallyConstant.evalₗ A x).comp (compactlySupported A G A).subtype
+  let ev := (FunLike.evalLinearMap A (LocallyConstant G A) x).comp
+    (compactlySupported A G A).subtype
   calc
     _ = ev (μ.integral ((compactlySupportedRep A G G A).orbitIntegrand f h)) := by
       rw [integratedAction_apply]
-      simp only [ev, LinearMap.comp_apply, Submodule.subtype_apply, LocallyConstant.evalₗ_apply]
+      simp only [ev, LinearMap.comp_apply, Submodule.subtype_apply, FunLike.evalLinearMap_apply]
     _ = _ := by
       rw [← CompactOpensAddContent.integral_comp_comm, convolution_apply]
       congr 1
