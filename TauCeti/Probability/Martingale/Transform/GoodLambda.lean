@@ -21,7 +21,9 @@ The coefficients satisfy a **started distribution bound** with constants `α` an
 (`TauCeti.StartedDistributionBound`) if, for every martingale on a cover `f`, all times `k ≤ b`
 and every `ℱ k`-measurable set `A` of finite measure, the transform of the differences of `f` on
 `(k, b]` exceeds `α ‖f b - f k‖_∞` on at most the fraction `η` of `A`. This is the form in which a
-weak-type bound for the transform enters Burkholder's good-λ method.
+weak-type bound for the transform enters Burkholder's good-λ method: on a σ-finite filtration, a
+weak-type bound from `H^q` to `L^{q, ∞}` with constant `K` gives a started distribution bound with
+`η = (K / α) ^ q` (`TauCeti.MartingaleOnCover.measure_inter_lt_eNorm_sum_le`).
 
 The main result is **Burkholder's good-λ inequality** for the maximal function
 `M = max_{a ≤ j ≤ b} ‖g j‖` of such a transform

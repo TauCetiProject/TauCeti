@@ -533,17 +533,17 @@ theorem eq_sum_indicatorConstLp_fiber {F : Type*} {G : SimpleFunc α F} {φ : F 
     have hw : a ∉ G ⁻¹' {w.val} := fun ha ↦ h ((Set.mem_singleton_iff.1 ha) ▸ w.property)
     simp [hw]
 
-/-- **The fibre decomposition of a simple `Lᵖ` class.** For `0 < p < ∞`, if an `Lᵖ` class `g` is
+/-- **The fibre decomposition of a simple `Lᵖ` class.** For `p < ∞`, if an `Lᵖ` class `g` is
 almost everywhere a simple function `f`, then the fibres `f ⁻¹' {y}` over the nonzero values `y`
 of `f` have finite measure and are pairwise disjoint, and `g` is the sum of their indicator
 classes with constants `y`. -/
-theorem exists_eq_sum_indicatorConstLp_fiber [DecidableEq E] (hp₀ : p ≠ 0) (hp : p ≠ ∞)
+theorem exists_eq_sum_indicatorConstLp_fiber [DecidableEq E] (hp : p ≠ ∞)
     {f : SimpleFunc α E} {g : Lp E p μ} (hfg : g =ᵐ[μ] f) :
     ∃ hμ : ∀ y : (f.range.erase 0 : Finset E), μ (f ⁻¹' {y.val}) ≠ ∞,
       Pairwise (Function.onFun Disjoint fun y : (f.range.erase 0 : Finset E) ↦ f ⁻¹' {y.val}) ∧
         g = ∑ y, indicatorConstLp p (f.measurableSet_fiber y.val) (hμ y) y.val := by
   have hμ (y : (f.range.erase 0 : Finset E)) : μ (f ⁻¹' {y.val}) ≠ ∞ :=
-    (SimpleFunc.measure_preimage_lt_top_of_memLp hp₀ hp f ((Lp.memLp g).ae_eq hfg) y.val
+    (SimpleFunc.measure_preimage_lt_top_of_memLp hp f ((Lp.memLp g).ae_eq hfg) y.val
       (Finset.ne_of_mem_erase y.property)).ne
   exact ⟨hμ, (pairwise_disjoint_fiber (⇑f)).comp_of_injective Subtype.val_injective,
     eq_sum_indicatorConstLp_fiber (φ := id)
