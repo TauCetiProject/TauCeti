@@ -69,8 +69,8 @@ theorem TauCeti.standardSpecialOrthogonalGroupEquiv_smul
       ((isUnit_of_invertible (2 : ℝ)).isSMulRegular ℝ) e • x =
         WithLp.toLp 2 ((e : (ι → ℝ) ≃ₗ[ℝ] (ι → ℝ)) x.ofLp) := by
   rw [Submonoid.smul_def, Matrix.smul_eq_toEuclideanLin, Matrix.toLpLin_apply,
-    TauCeti.coe_standardSpecialOrthogonalGroupEquiv_apply, LinearMap.toMatrix'_mulVec]
-  rfl
+    TauCeti.coe_standardSpecialOrthogonalGroupEquiv_apply, LinearMap.toMatrix'_mulVec,
+    LinearEquiv.coe_toLinearMap]
 
 end Euclidean
 
