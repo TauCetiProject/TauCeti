@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.JohnNirenberg.Oscillation
-import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.PowerMean
 
 /-!
 # Centered conditional oscillations and regular filtrations
@@ -113,13 +113,7 @@ theorem centeredConditionalOscillation_le_centeredMaximalConditionalOscillation
     le_trans ?_ (le_centeredMaximalConditionalOscillation hA h₀ h_top)
   have hle (ω : Ω) : ‖f n ω - f k ω‖ₑ ≤ ⨆ n > k, ‖f n ω - f k ω‖ₑ :=
     le_iSup₂_of_le n hkn le_rfl
-  rcases lt_trichotomy p 0 with hp | rfl | hp
-  · -- For a negative exponent both powers reverse the order.
-    exact ENNReal.rpow_le_rpow_of_nonpos (setLAverage_mono_ae _ <| ae_of_all _ fun ω ↦
-      ENNReal.rpow_le_rpow_of_nonpos (hle ω) hp.le) (inv_lt_zero.2 hp).le
-  · simp
-  · exact ENNReal.rpow_le_rpow (setLAverage_mono_ae _ <| ae_of_all _ fun ω ↦
-      ENNReal.rpow_le_rpow (hle ω) hp.le) (inv_nonneg.2 hp.le)
+  exact laverage_rpow_rpow_inv_mono_ae (ae_of_all _ hle)
 
 /-- The centered conditional oscillation is at most the conditional oscillation: a centered test
 at time `k` is a test of the conditional oscillation at time `k + 1`. -/
