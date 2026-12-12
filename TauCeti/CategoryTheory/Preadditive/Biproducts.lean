@@ -131,6 +131,14 @@ lemma Bicone.IsBilimit.endAlgEquivPi_apply (R : Type*) [CommSemiring R] [Linear 
     hb.endAlgEquivPi R o φ = hb.endRingEquivPi o φ :=
   (rfl)
 
+/-- The inverse of the algebra isomorphism `CategoryTheory.Limits.Bicone.IsBilimit.endAlgEquivPi`
+is the inverse of the ring isomorphism `CategoryTheory.Limits.Bicone.IsBilimit.endRingEquivPi`. -/
+@[simp]
+lemma Bicone.IsBilimit.endAlgEquivPi_symm_apply (R : Type*) [CommSemiring R] [Linear R C]
+    (hb : b.IsBilimit) (o : HomOrthogonal f) (ψ : ∀ j, End (f j)) :
+    (hb.endAlgEquivPi R o).symm ψ = (hb.endRingEquivPi o).symm ψ :=
+  (rfl)
+
 end Bicone
 
 /-! ### Two summands -/
@@ -212,6 +220,16 @@ the underlying function of the ring isomorphism
 lemma BinaryBicone.IsBilimit.endAlgEquivProd_apply (R : Type*) [CommSemiring R] [Linear R C]
     (hb : b.IsBilimit) (hXY : Subsingleton (X ⟶ Y)) (hYX : Subsingleton (Y ⟶ X)) (φ : End b.pt) :
     hb.endAlgEquivProd R hXY hYX φ = hb.endRingEquivProd hXY hYX φ :=
+  (rfl)
+
+/-- The inverse of the algebra isomorphism
+`CategoryTheory.Limits.BinaryBicone.IsBilimit.endAlgEquivProd` is the inverse of the ring
+isomorphism `CategoryTheory.Limits.BinaryBicone.IsBilimit.endRingEquivProd`. -/
+@[simp]
+lemma BinaryBicone.IsBilimit.endAlgEquivProd_symm_apply (R : Type*) [CommSemiring R]
+    [Linear R C] (hb : b.IsBilimit) (hXY : Subsingleton (X ⟶ Y)) (hYX : Subsingleton (Y ⟶ X))
+    (ψ : End X × End Y) :
+    (hb.endAlgEquivProd R hXY hYX).symm ψ = (hb.endRingEquivProd hXY hYX).symm ψ :=
   (rfl)
 
 end BinaryBicone
