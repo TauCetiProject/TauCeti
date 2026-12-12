@@ -22,7 +22,8 @@ identity for `∑ₙ G(n, k)`.
 
 ## Main definitions
 
-* `TauCeti.IsWZPair F G`: the WZ equation.
+* `TauCeti.IsWZPair F G`: the WZ equation. Wilf–Zeilberger pairs are closed under the pointwise
+  operations (`TauCeti.IsWZPair.zero`, `add`, `neg`, `sub`, `smul`).
 
 ## Main results
 
@@ -62,6 +63,36 @@ def IsWZPair (F G : ℕ → ℤ → E) : Prop :=
 theorem isWZPair_iff {F G : ℕ → ℤ → E} :
     IsWZPair F G ↔ ∀ (n : ℕ) (k : ℤ), F (n + 1) k - F n k = G n (k + 1) - G n k :=
   Iff.rfl
+
+namespace IsWZPair
+
+variable {F G F' G' : ℕ → ℤ → E}
+
+/-- The zero pair is a Wilf–Zeilberger pair. -/
+theorem zero : IsWZPair (0 : ℕ → ℤ → E) 0 := fun _ _ ↦ by simp
+
+/-- Wilf–Zeilberger pairs are closed under pointwise addition. -/
+theorem add (h : IsWZPair F G) (h' : IsWZPair F' G') : IsWZPair (F + F') (G + G') :=
+  fun n k ↦ by
+    simp only [Pi.add_apply]
+    rw [add_sub_add_comm, add_sub_add_comm, h n k, h' n k]
+
+/-- Wilf–Zeilberger pairs are closed under pointwise negation. -/
+theorem neg (h : IsWZPair F G) : IsWZPair (-F) (-G) := fun n k ↦ by
+  simp only [Pi.neg_apply, neg_sub_neg]
+  rw [← neg_sub, h n k, neg_sub]
+
+/-- Wilf–Zeilberger pairs are closed under pointwise subtraction. -/
+theorem sub (h : IsWZPair F G) (h' : IsWZPair F' G') : IsWZPair (F - F') (G - G') := by
+  simpa only [sub_eq_add_neg] using h.add h'.neg
+
+/-- Wilf–Zeilberger pairs are closed under scalar multiplication. -/
+theorem smul {M : Type*} [Monoid M] [DistribMulAction M E] (h : IsWZPair F G) (c : M) :
+    IsWZPair (c • F) (c • G) := fun n k ↦ by
+  simp only [Pi.smul_apply]
+  rw [← smul_sub, ← smul_sub, h n k]
+
+end IsWZPair
 
 variable [TopologicalSpace E] [ContinuousSub E] [T2Space E]
 
