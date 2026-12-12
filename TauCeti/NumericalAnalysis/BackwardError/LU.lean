@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.NumericalAnalysis.BackwardError.Residual
+import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 
 /-!
@@ -67,23 +68,6 @@ def IsRoundedLU (rnd : ℝ → ℝ) (u : ℝ) {m n : ℕ} (hnm : n ≤ m) (A L :
       (fun p : Fin j ↦ L i (Fin.castLE j.isLt.le p)) (fun p ↦ U (Fin.castLE j.isLt.le p) j)
       (U j j) (L i j)
 
-/-- A sum over `Fin n` of a function vanishing above `k` splits into the sum over the indices
-below `k` and the term at `k`. -/
-private theorem sum_eq_sum_castLE_add {M : Type*} [AddCommMonoid M] {n : ℕ} (k : Fin n)
-    (f : Fin n → M) (hf : ∀ p : Fin n, k < p → f p = 0) :
-    ∑ p, f p = ∑ p : Fin k, f (Fin.castLE k.isLt.le p) + f k := by
-  have hk : k ∉ Finset.univ.map (Fin.castLEEmb k.isLt.le) := by
-    simp only [Finset.mem_map, Finset.mem_univ, true_and, not_exists]
-    exact fun p hp ↦ p.isLt.ne (by simpa using congrArg Fin.val hp)
-  rw [← Finset.sum_subset (Finset.subset_univ (insert k (Finset.univ.map
-    (Fin.castLEEmb k.isLt.le)))) fun p _ hp ↦ hf p ?_, Finset.sum_insert hk, Finset.sum_map,
-    add_comm]
-  · simp only [Fin.castLEEmb_apply]
-  · simp only [Finset.mem_insert, Finset.mem_map, Finset.mem_univ, true_and, not_or,
-      not_exists] at hp
-    exact lt_of_le_of_ne (not_lt.1 fun h ↦ hp.2 ⟨p, h⟩ (Fin.ext (Fin.val_castLE k.isLt.le _)))
-      (Ne.symm hp.1)
-
 /-- If `y (1 + θ₀) = c - ∑ aₚ bₚ (1 + θₚ)` with all `|θ| ≤ g`, then
 `|∑ aₚ bₚ + y - c| ≤ g (∑ |aₚ| |bₚ| + |y|)`. -/
 private theorem abs_sum_add_sub_le {k : ℕ} {a b θ : Fin k → ℝ} {c y θ₀ g : ℝ}
@@ -113,7 +97,8 @@ private theorem abs_sum_mul_sub_le {n : ℕ} (k : Fin n) {a b : Fin n → ℝ} {
     |∑ p, a p * b p - c| ≤ g * ∑ p, |a p| * |b p| := by
   have habs (p : Fin n) (hp : k < p) : |a p| * |b p| = 0 := by
     rw [← abs_mul, hab p hp, abs_zero]
-  rw [sum_eq_sum_castLE_add k _ hab, sum_eq_sum_castLE_add k _ habs, ← abs_mul]
+  rw [Fin.sum_univ_eq_sum_castLE_add k _ hab, Fin.sum_univ_eq_sum_castLE_add k _ habs,
+    ← abs_mul]
   exact abs_sum_add_sub_le hθ₀ hθ heq
 
 /-- **Backward error of LU factorization.** If the pivots used as divisors are nonzero and
