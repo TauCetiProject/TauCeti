@@ -69,14 +69,8 @@ theorem lastStrandScalarHom_esymm (r : ℕ) :
 instance : Algebra (symmetricSubalgebra (Fin n) R) (LastStrandCoefficients R n) :=
   (lastStrandScalarHom R n).toRingHom.toAlgebra
 
-/-- The scalar map for the last-strand coefficients. -/
-@[simp]
-theorem algebraMap_lastStrandCoefficients (p : symmetricSubalgebra (Fin n) R) :
-    algebraMap (symmetricSubalgebra (Fin n) R) (LastStrandCoefficients R n) p =
-      lastStrandScalarHom R n p := (rfl)
-
 instance : IsScalarTower R (symmetricSubalgebra (Fin n) R) (LastStrandCoefficients R n) :=
-  IsScalarTower.of_algebraMap_eq fun r ↦ ((lastStrandScalarHom R n).commutes r).symm
+  IsScalarTower.of_algHom (lastStrandScalarHom R n)
 
 /-- Evaluate the truncated variable at the last variable of the coinvariant algebra. -/
 def lastStrandCoefficientMap : LastStrandCoefficients R n →ₐ[R]
@@ -122,8 +116,7 @@ private def lastStrandTensorMap :
   letI := (f.comp (symmetricSubalgebra (Fin n) R).val).toRingHom.toAlgebra
   letI : IsScalarTower R (symmetricSubalgebra (Fin n) R)
       (PolynomialCoinvariant R (Fin (n + 1))) :=
-    IsScalarTower.of_algebraMap_eq fun r ↦
-      ((f.comp (symmetricSubalgebra (Fin n) R).val).commutes r).symm
+    IsScalarTower.of_algHom (f.comp (symmetricSubalgebra (Fin n) R).val)
   let f' : MvPolynomial (Fin n) R →ₐ[symmetricSubalgebra (Fin n) R]
       PolynomialCoinvariant R (Fin (n + 1)) :=
     { __ := f.toRingHom
@@ -134,24 +127,19 @@ private def lastStrandTensorMap :
       commutes' := lastStrandCoefficientMap_scalar R n }
   exact (Algebra.TensorProduct.productMap f' g').restrictScalars R
 
-/-- Evaluation of a pure tensor. -/
-@[simp]
-private theorem lastStrandTensorMap_tmul (p : MvPolynomial (Fin n) R)
-    (q : LastStrandCoefficients R n) :
-    lastStrandTensorMap R n (p ⊗ₜ q) =
-      mk R _ (rename Fin.castSucc p) * lastStrandCoefficientMap R n q := (rfl)
-
 private def lastStrandVariables : Fin (n + 1) → LastStrandModel R n :=
   Fin.lastCases (1 ⊗ₜ AdjoinRoot.root (Polynomial.X ^ (n + 1) : Polynomial R))
     (fun i ↦ X i ⊗ₜ 1)
 
 private theorem lastStrandVariables_rename (p : MvPolynomial (Fin n) R) :
     aeval (lastStrandVariables R n) (rename Fin.castSucc p) = p ⊗ₜ 1 := by
-  have h : (aeval (lastStrandVariables R n)).comp (rename Fin.castSucc) =
-      (Algebra.TensorProduct.includeLeft : MvPolynomial (Fin n) R →ₐ[R] LastStrandModel R n) := by
-    ext i
+  have h : lastStrandVariables R n ∘ Fin.castSucc =
+      (Algebra.TensorProduct.includeLeft : MvPolynomial (Fin n) R →ₐ[R] LastStrandModel R n) ∘
+        X := by
+    funext i
     simp [lastStrandVariables]
-  exact DFunLike.congr_fun h p
+  rw [← AlgHom.comp_apply, aeval_comp_rename, h, ← aeval_unique]
+  rfl
 
 private theorem lastStrandVariables_esymm_first (r : ℕ) :
     aeval (lastStrandVariables R n) (rename Fin.castSucc (esymm (Fin n) R r)) =
@@ -179,24 +167,14 @@ private theorem lastStrandVariables_annihilates :
   obtain ⟨q, hq⟩ := esymmAlgHom_surjective R (Fintype.card_fin (n + 1)).le ⟨p, hp⟩
   have hq' : aeval (fun i : Fin (n + 1) ↦ esymm (Fin (n + 1)) R (i + 1)) q = p := by
     simpa only [esymmAlgHom_apply] using congrArg Subtype.val hq
-  have he : (aeval (lastStrandVariables R n)).comp
-      (aeval fun i : Fin (n + 1) ↦ esymm (Fin (n + 1)) R (i + 1)) =
-      (aeval (0 : Fin (n + 1) → LastStrandModel R n)) := by
-    ext i
-    simp [lastStrandVariables_esymm]
   have hconst : constantCoeff q = 0 := by
-    have he' : (aeval (0 : Fin (n + 1) → R)).comp
-        (aeval fun i : Fin (n + 1) ↦ esymm (Fin (n + 1)) R (i + 1)) =
-        aeval (0 : Fin (n + 1) → R) := by
-      ext i
-      simp [constantCoeff_esymm]
-    have := DFunLike.congr_fun he' q
-    simpa only [AlgHom.comp_apply, hq', aeval_zero, Algebra.algebraMap_self,
-      RingHom.id_apply, hc] using this.symm
+    have h := congrArg (aeval (0 : Fin (n + 1) → R)) hq'
+    rw [← AlgHom.comp_apply, comp_aeval] at h
+    simpa [constantCoeff_esymm, hc] using h
   -- Kernel membership uses the underlying ring homomorphism; expose its evaluation.
   change aeval (lastStrandVariables R n) p = 0
-  have hh := DFunLike.congr_fun he q
-  simpa only [AlgHom.comp_apply, hq', aeval_zero, hconst, map_zero] using hh
+  rw [← hq', ← AlgHom.comp_apply, comp_aeval]
+  simp [lastStrandVariables_esymm, hconst]
 
 /-- The inverse evaluation map, sending the first variables to the first tensor factor and
 the last variable to the truncated generator in the second factor. -/
@@ -208,22 +186,9 @@ private def lastStrandTensorInverse : PolynomialCoinvariant R (Fin (n + 1)) →�
 /-- The inverse evaluation on a polynomial representative. -/
 private theorem lastStrandTensorInverse_mk (p : MvPolynomial (Fin (n + 1)) R) :
     lastStrandTensorInverse R n (mk R _ p) = aeval (lastStrandVariables R n) p := by
-  rw [lastStrandTensorInverse, mk_eq_quotient_mk]
-  exact Ideal.Quotient.liftₐ_apply _ _ _ _
-
-/-- Inverse evaluation on a polynomial in the first variables. -/
-@[simp]
-private theorem lastStrandTensorInverse_mk_rename (p : MvPolynomial (Fin n) R) :
-    lastStrandTensorInverse R n (mk R _ (rename Fin.castSucc p)) = p ⊗ₜ 1 := by
-  rw [lastStrandTensorInverse_mk, lastStrandVariables_rename]
-
-/-- Inverse evaluation on the last variable. -/
-@[simp]
-private theorem lastStrandTensorInverse_mk_X_last :
-    lastStrandTensorInverse R n (mk R _ (X (Fin.last n))) =
-      1 ⊗ₜ AdjoinRoot.root (Polynomial.X ^ (n + 1) : Polynomial R) := by
-  rw [lastStrandTensorInverse_mk]
-  simp [lastStrandVariables]
+  rw [lastStrandTensorInverse, mk_def]
+  exact DFunLike.congr_fun (Ideal.Quotient.liftₐ_comp (symmetricAugmentationIdeal R _)
+    (aeval (lastStrandVariables R n)) fun _ hp ↦ lastStrandVariables_annihilates R n hp) p
 
 private theorem lastStrandTensorInverse_coefficient (q : LastStrandCoefficients R n) :
     lastStrandTensorInverse R n (lastStrandCoefficientMap R n q) = 1 ⊗ₜ q := by
@@ -231,32 +196,32 @@ private theorem lastStrandTensorInverse_coefficient (q : LastStrandCoefficients 
       (Algebra.TensorProduct.includeRight.restrictScalars R :
         LastStrandCoefficients R n →ₐ[R] LastStrandModel R n) := by
     apply AdjoinRoot.algHom_ext
-    simp
+    simp [lastStrandTensorInverse_mk, lastStrandVariables]
   exact DFunLike.congr_fun h q
 
 private theorem lastStrandTensorInverse_comp_map :
     (lastStrandTensorInverse R n).comp (lastStrandTensorMap R n) =
       AlgHom.id R (LastStrandModel R n) := by
-  apply AlgHom.ext
-  intro z
-  induction z using TensorProduct.inductionOn with
-  | tmul p q => simp [lastStrandTensorInverse_coefficient, Algebra.TensorProduct.tmul_mul_tmul]
-  | add z w hz hw => simpa only [map_add] using congrArg₂ (· + ·) hz hw
+  apply AlgHom.toRingHom_injective
+  refine Algebra.TensorProduct.ringHom_ext (RingHom.ext fun p ↦ ?_) (RingHom.ext fun q ↦ ?_)
+  -- `productMap_apply_tmul` evaluates the tensor map on `p ⊗ₜ 1` and `1 ⊗ₜ q`.
+  · change lastStrandTensorInverse R n
+      (mk R _ (rename Fin.castSucc p) * lastStrandCoefficientMap R n 1) = p ⊗ₜ 1
+    simp [lastStrandTensorInverse_mk, lastStrandVariables_rename]
+  · change lastStrandTensorInverse R n
+      (mk R _ (rename Fin.castSucc 1) * lastStrandCoefficientMap R n q) = 1 ⊗ₜ q
+    simp [lastStrandTensorInverse_coefficient]
 
 private theorem lastStrandTensorMap_comp_inverse :
     (lastStrandTensorMap R n).comp (lastStrandTensorInverse R n) =
       AlgHom.id R (PolynomialCoinvariant R (Fin (n + 1))) := by
   apply AlgHom.ext
   intro q
-  obtain ⟨p, rfl⟩ := mk_surjective q
-  have h : (lastStrandTensorMap R n).comp (aeval (lastStrandVariables R n)) =
-      mk R (Fin (n + 1)) := by
-    ext i
-    refine Fin.lastCases ?_ (fun j ↦ ?_) i
-    · simp [lastStrandVariables]
-    · simp [lastStrandVariables]
-  simpa only [AlgHom.comp_apply, AlgHom.id_apply, lastStrandTensorInverse_mk] using
-    DFunLike.congr_fun h p
+  obtain ⟨p, rfl⟩ := mk_rename_castSucc_surjective (R := R) (n := n) q
+  rw [AlgHom.comp_apply, lastStrandTensorInverse_mk, lastStrandVariables_rename, AlgHom.id_apply]
+  -- `productMap_apply_tmul` evaluates the tensor map on `p ⊗ₜ 1`.
+  change mk R _ (rename Fin.castSucc p) * lastStrandCoefficientMap R n 1 = _
+  rw [map_one, mul_one]
 
 /-- **Last-strand tensor product model.** The coinvariants on `n + 1` variables are
 `Polₙ ⊗[Λₙ] R[t]/(t^(n+1))`, with `e_r` acting on the truncated factor as `(-t)^r`. -/
@@ -270,20 +235,21 @@ def lastStrandTensorEquiv : LastStrandModel R n ≃ₐ[R]
 theorem lastStrandTensorEquiv_tmul (p : MvPolynomial (Fin n) R)
     (q : LastStrandCoefficients R n) :
     lastStrandTensorEquiv R n (p ⊗ₜ q) =
-      mk R _ (rename Fin.castSucc p) * lastStrandCoefficientMap R n q :=
-  lastStrandTensorMap_tmul R n p q
+      mk R _ (rename Fin.castSucc p) * lastStrandCoefficientMap R n q := (rfl)
 
 /-- The inverse tensor product model on polynomials in the first variables. -/
 @[simp]
 theorem lastStrandTensorEquiv_symm_mk_rename (p : MvPolynomial (Fin n) R) :
-    (lastStrandTensorEquiv R n).symm (mk R _ (rename Fin.castSucc p)) = p ⊗ₜ 1 :=
-  lastStrandTensorInverse_mk_rename R n p
+    (lastStrandTensorEquiv R n).symm (mk R _ (rename Fin.castSucc p)) = p ⊗ₜ 1 := by
+  rw [AlgEquiv.symm_apply_eq]
+  simp
 
 /-- The inverse tensor product model on the last variable. -/
 @[simp]
 theorem lastStrandTensorEquiv_symm_mk_X_last :
     (lastStrandTensorEquiv R n).symm (mk R _ (X (Fin.last n))) =
-      1 ⊗ₜ AdjoinRoot.root (Polynomial.X ^ (n + 1) : Polynomial R) :=
-  lastStrandTensorInverse_mk_X_last R n
+      1 ⊗ₜ AdjoinRoot.root (Polynomial.X ^ (n + 1) : Polynomial R) := by
+  rw [AlgEquiv.symm_apply_eq]
+  simp
 
 end TauCeti.PolynomialCoinvariant

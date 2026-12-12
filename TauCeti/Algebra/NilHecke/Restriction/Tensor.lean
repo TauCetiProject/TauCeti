@@ -51,9 +51,8 @@ theorem smul_lastStrandCoefficientMap_mul
     rw [_root_.Algebra.adjoin_image_eq_range _ AdjoinRoot.adjoinRoot_eq_top]
     exact φ.mem_range_self q
   have h : Commute (coinvariantRepresentation R (n + 1) (concat n 1 z)) (φ q) := by
-    refine Algebra.commute_of_mem_adjoin_of_forall_mem_commute hq ?_
-    rintro _ ⟨t, ht, rfl⟩
-    obtain rfl := Set.mem_singleton_iff.mp ht
+    rw [Set.image_singleton] at hq
+    refine Algebra.commute_of_mem_adjoin_singleton_of_commute hq ?_
     have hc := (commute_concat_x_last z).map (coinvariantRepresentation R (n + 1))
     rw [coinvariantRepresentation_x] at hc
     -- The bundled multiplication homomorphism evaluates to the left multiplication map.
