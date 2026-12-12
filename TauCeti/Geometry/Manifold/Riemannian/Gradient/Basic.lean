@@ -267,6 +267,20 @@ theorem mgradient_mul_apply {g : M → ℝ} (hf : MDifferentiableAt I 𝓘(ℝ) 
   simp only [inner_add_left, real_inner_smul_left, inner_mgradient, add_apply, smul_apply,
     smul_eq_mul]
 
+/-- The gradient of a square is twice the value times the gradient of the function. -/
+theorem mgradient_sq_apply (hf : MDifferentiableAt I 𝓘(ℝ) f x) :
+    mgradient I (fun y ↦ f y ^ 2) x = (2 * f x) • mgradient I f x := by
+  have hsq : (fun y ↦ f y ^ 2) = f * f := funext fun y ↦ pow_two _
+  rw [hsq, mgradient_mul_apply hf hf, ← add_smul, two_mul]
+
+/-- The squared gradient norm of a square is four times the squared value times the
+original squared gradient norm. -/
+theorem norm_sq_mgradient_sq (hf : MDifferentiableAt I 𝓘(ℝ) f x) :
+    ‖mgradient I (fun y ↦ f y ^ 2) x‖ ^ 2 = 4 * ‖mgradient I f x‖ ^ 2 * f x ^ 2 := by
+  rw [mgradient_sq_apply hf]
+  simp only [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
+  ring
+
 /-- The gradient satisfies the scalar product rule for differentiable functions. -/
 theorem mgradient_mul {g : M → ℝ} (hf : MDifferentiable I 𝓘(ℝ) f)
     (hg : MDifferentiable I 𝓘(ℝ) g) :

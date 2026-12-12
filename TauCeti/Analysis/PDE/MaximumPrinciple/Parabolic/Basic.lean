@@ -49,6 +49,8 @@ differentiable in time), together with continuity on the closed cylinder `[0, T]
   arbitrary closed time interval.
 * `TauCeti.le_of_deriv_nonpos_of_isLocalMax_le_parabolicBoundary`: the perturbation argument,
   for any operator for which `∂ₜu ≤ 0` at a spatial local maximum above the bound.
+* `TauCeti.le_of_hasDerivWithinAt_lower_contact_le_parabolicBoundary`: comparison using
+  a backward-time lower barrier at an excessive spatial maximum.
 * `TauCeti.le_of_deriv_sub_deriv_le_mul_of_isLocalMax_le_parabolicBoundary`: comparison on an
   arbitrary closed time interval with a time-dependent bound `φ`, when `∂ₜu - φ' ≤ L (u - φ)` at
   spatial local maxima above `φ`; this is the form used for comparison with an ODE
@@ -163,6 +165,43 @@ theorem le_of_deriv_nonpos_of_isLocalMax_le_parabolicBoundary (hK : IsCompact K)
     Filter.mem_of_superset (Icc_mem_nhdsLE hpos) fun s hs ↦ hmax' ⟨hs.1, hs.2.trans ht₀.2⟩ hx₀
   linarith [hleft.hasDerivWithinAt_Iic_nonneg hg.hasDerivWithinAt,
     hloc ht₀T hint hlocmax (by nlinarith)]
+
+open Filter in
+open scoped Topology in
+/-- A continuous function bounded on the parabolic boundary of a compact cylinder is bounded
+throughout it when every excessive spatial local maximum admits a backward-time lower barrier
+with strictly negative left derivative. -/
+theorem le_of_hasDerivWithinAt_lower_contact_le_parabolicBoundary (hK : IsCompact K) {B : ℝ}
+    (hcont : ContinuousOn (Function.uncurry u) (Icc 0 T ×ˢ K))
+    (hinit : ∀ x ∈ K, u 0 x ≤ B)
+    (hside : ∀ t ∈ Icc 0 T, ∀ x ∈ K \ interior K, u t x ≤ B)
+    (hcontact : ∀ t ∈ Ioo 0 T, ∀ x ∈ interior K, IsLocalMax (u t) x → B < u t x →
+      ∃ (ψ : ℝ → ℝ) (v : ℝ), ψ t = u t x ∧ (∀ᶠ s in 𝓝[≤] t, ψ s ≤ u s x) ∧
+        HasDerivWithinAt ψ v (Iic t) t ∧ v < 0) :
+    ∀ t ∈ Icc 0 T, ∀ x ∈ K, u t x ≤ B := by
+  intro t ht x hx
+  refine le_of_continuousOn_of_forall_mem_Ico_le hcont hx (hinit x hx) ?_ ht
+  intro τ hτ
+  have hsub : Icc 0 τ ×ˢ K ⊆ Icc 0 T ×ˢ K := prod_mono (Icc_subset_Icc_right hτ.2.le) le_rfl
+  obtain ⟨⟨s, y⟩, ⟨hs, hy⟩, hmax⟩ := (isCompact_Icc.prod hK).exists_isMaxOn
+    ⟨(τ, x), ⟨hτ.1, le_rfl⟩, hx⟩ (hcont.mono hsub)
+  refine (isMaxOn_iff.mp hmax (τ, x) ⟨⟨hτ.1, le_rfl⟩, hx⟩).trans ?_
+  simp only [Function.uncurry_apply_pair]
+  rcases hs.1.eq_or_lt with h0 | hs0
+  · have hzero : s = 0 := h0.symm
+    rw [hzero]
+    exact hinit y hy
+  by_cases hyi : y ∈ interior K
+  · by_contra! hB
+    have hsp : IsLocalMax (u s) y := Filter.eventually_of_mem (isOpen_interior.mem_nhds hyi)
+      fun z hz ↦ isMaxOn_iff.mp hmax (s, z) ⟨hs, interior_subset hz⟩
+    obtain ⟨ψ, v, heq, hψ, hd, hv⟩ := hcontact s ⟨hs0, hs.2.trans_lt hτ.2⟩ y hyi hsp hB
+    have hleft : IsLocalMaxOn ψ (Iic s) s := by
+      filter_upwards [Icc_mem_nhdsLE hs0, hψ] with z hz hzψ
+      rw [heq]
+      exact hzψ.trans (isMaxOn_iff.mp hmax (z, y) ⟨⟨hz.1, hz.2.trans hs.2⟩, hy⟩)
+    exact hv.not_ge (hleft.hasDerivWithinAt_Iic_nonneg hd)
+  exact hside s ⟨hs.1, hs.2.trans hτ.2.le⟩ y ⟨hy, hyi⟩
 
 end Cylinder
 
