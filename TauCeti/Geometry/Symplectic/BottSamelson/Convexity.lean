@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.BottSamelson.Torus
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
+import TauCeti.LinearAlgebra.Projectivization.AffineChart
 import TauCeti.Topology.Connected.TypeTags
 
 /-!
@@ -148,21 +149,13 @@ theorem coe_fixedPoint (k : Fin 8) :
         mk ℂ (Pi.single (fixedPointCoords k).2.2 1 : Fin 3 → ℂ) (by simp)) :=
   (rfl)
 
-/-- Distinct coordinates give distinct coordinate points of `ℂP²`. -/
-private theorem mk_single_injective :
-    Function.Injective fun i : Fin 3 ↦ mk ℂ (Pi.single i 1 : Fin 3 → ℂ) (by simp) := by
-  intro i j h
-  obtain ⟨r, hr⟩ := (mk_eq_mk_iff' ℂ _ _ _ _).1 h
-  by_contra hij
-  simpa [Pi.single_apply, hij] using congrFun hr i
-
 /-- The eight fixed points are pairwise distinct. -/
 theorem fixedPoint_injective : Function.Injective fixedPoint := by
   intro k k' h
   have h' := congrArg Subtype.val h
   simp only [coe_fixedPoint, Prod.mk.injEq] at h'
-  exact fixedPointCoords_injective (Prod.ext (mk_single_injective h'.1)
-    (Prod.ext (mk_single_injective h'.2.1) (mk_single_injective h'.2.2)))
+  exact fixedPointCoords_injective (Prod.ext (mk_single_injective (K := ℂ) h'.1)
+    (Prod.ext (mk_single_injective (K := ℂ) h'.2.1) (mk_single_injective (K := ℂ) h'.2.2)))
 
 /-- A coordinate point `[eᵢ]` of `ℂP²` is fixed by every diagonal unitary matrix. -/
 private theorem smul_mk_single (θ : Multiplicative (Fin 3 → AddCircle (2 * π))) (i : Fin 3) :
@@ -204,11 +197,7 @@ private theorem exists_eq_mk_single_of_forall_smul_eq {p : ℙ ℂ (Fin 3 → �
   obtain ⟨i, hi⟩ : ∃ i, v i ≠ 0 := by
     by_contra! h
     exact hv (funext h)
-  refine ⟨i, (mk_eq_mk_iff' ℂ _ _ _ _).2 ⟨v i, funext fun j ↦ ?_⟩⟩
-  by_cases hj : j = i
-  · subst hj
-    simp
-  · simp [hj, key i j hj hi]
+  exact ⟨i, (mk_eq_mk_single_iff i v hv).2 fun j hj ↦ key i j hj hi⟩
 
 /-- **The torus-fixed points of the word `121` Bott–Samelson variety.** The points of `X` fixed by
 the torus `T = (ℝ / 2πℤ)³` are exactly the eight points `fixedPoint k`, the triples of coordinate
