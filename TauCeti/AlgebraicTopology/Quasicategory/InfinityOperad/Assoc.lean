@@ -22,6 +22,7 @@ single-output lifts.
 ## Main results
 
 * `TauCeti.Assoc.infinityOperad`: the nerve of `Assoc^⊗ ⥤ Fin_*` is an `∞`-operad.
+* `TauCeti.Assoc.isCoCartesian_of_inert`: every edge over an inert map is coCartesian.
 
 ## References
 
@@ -32,7 +33,7 @@ public section
 
 universe u
 
-open CategoryTheory Functor TauCeti
+open CategoryTheory Functor Simplicial TauCeti
 
 namespace TauCeti
 
@@ -67,6 +68,22 @@ instance infinityOperad : SSet.InfinityOperad.{u} (nerveMap toFinPointed.{u}) :=
         ((isHomLift_iff.1 (hφ i)).trans (ρ_base (Y := y) i).symm)
         (by rw [isHomLift_iff.1 (hφ i)]; exact FinPointed.isInert_ρ (n := FinPointed.mk y.len) i)
       exact ⟨homLiftEquiv e, homLiftEquiv_apply_val e⟩)
+
+/-- The edge of `N(Assoc^⊗)` given by a morphism over an inert map is coCartesian. -/
+lemma isCoCartesian_edgeMk_of_isInert {a b : Assoc.{u}} (φ : a ⟶ b) (hφ : φ.base.IsInert) :
+    (nerve.edgeMk φ).IsCoCartesian (nerveMap toFinPointed.{u}) :=
+  have := isStronglyCocartesian_of_isInert φ hφ
+  nerve.isCoCartesian_edgeMk_of_isStronglyCocartesian toFinPointed φ.base φ
+
+/-- Every edge of `N(Assoc^⊗)` over an inert map of finite pointed sets is coCartesian. -/
+lemma isCoCartesian_of_inert {x y : (nerve Assoc.{u}) _⦋0⦌} (e : SSet.Edge x y)
+    (he : FinPointed.inert (e.map (nerveMap toFinPointed.{u})).edge.hom) :
+    e.IsCoCartesian (nerveMap toFinPointed.{u}) := by
+  obtain ⟨a, rfl⟩ := nerveEquiv.symm.surjective x
+  obtain ⟨b, rfl⟩ := nerveEquiv.symm.surjective y
+  obtain ⟨φ, rfl⟩ := nerve.edgeMk_surjective e
+  -- The map of `Fin_*` given by the image of the edge of `φ` is `φ.base` by definition.
+  exact isCoCartesian_edgeMk_of_isInert φ ((FinPointed.inert_iff _).1 he)
 
 end Assoc
 
