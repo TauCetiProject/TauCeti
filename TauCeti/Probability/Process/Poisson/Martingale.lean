@@ -59,7 +59,7 @@ theorem memLp_compensated_sq_sub (hN : IsFilteredPoissonProcess ℱ α N P) (t p
   have h := hN.memLp_compensated t (p * 2)
   have hsquare : MemLp (fun ω ↦ (N t ω - (α : ℝ) * t) ^ 2) p P := by
     simpa [ENNReal.mul_div_cancel_right, Real.rpow_two, Real.norm_eq_abs, sq_abs] using
-      h.norm_rpow_div 2
+      h.norm_rpow_div (q := 2) (Or.inr two_ne_zero) (by simp)
   exact hsquare.sub (memLp_const _)
 
 /-- The second moment of the compensated count equals the elapsed Poisson intensity. -/

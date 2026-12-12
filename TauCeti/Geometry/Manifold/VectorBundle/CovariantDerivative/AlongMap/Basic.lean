@@ -236,7 +236,7 @@ theorem alongMap_curveVelocityWithin {γ : 𝕜 → N} {s : Set 𝕜} {t : 𝕜}
   swap
   · rw [curveVelocityWithin_eq_zero_of_not_uniqueDiffWithinAt hs, map_zero,
       alongCurveWithin_of_not_uniqueDiffWithinAt tangentCov _ _ hs]
-  have hf := ((mdifferentiableAt_totalSpace I _).mp hV).1
+  have hf := ((mdifferentiableAt_totalSpace_iff I _).mp hV).1
   have hcoord := mdifferentiableAt_sectionCoord f tangentV hV
     (mem_baseSet_trivializationAt E (TangentSpace I) (f (γ t)))
   have hbase : MDifferentiableAt J 𝓘(𝕜, E) (extChartAt I (f (γ t)) ∘ f) (γ t) :=

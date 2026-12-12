@@ -19,6 +19,10 @@ versions (`MeasureTheory.eLpNorm_sum_ofReal`), a finite-sum form of Mathlib's
 `MeasureTheory.eLpNorm_ofReal`. Multiplying the summands by vectors of extended norm one
 almost everywhere does not change the `Lᵖ` seminorm of the sum of pointwise extended norms
 (`MeasureTheory.eLpNorm_sum_eNorm_smul_of_eNorm_eq_one`).
+
+For a nonzero measure, a function whose values almost everywhere have norm `c` has the `Lᵖ`
+seminorm of the constant function `c` for every `p ≠ 0`
+(`MeasureTheory.eLpNorm_eq_ofReal_of_ae_norm_eq`).
 -/
 
 public section
@@ -40,6 +44,19 @@ theorem eLpNorm_norm_of_seminormedAddGroup (f : α → E) (hf : AEStronglyMeasur
     eLpNorm (fun x => ‖f x‖) p μ = eLpNorm f p μ :=
   eLpNorm_congr_eNorm_ae (continuous_norm.comp_aestronglyMeasurable hf) hf
     (.of_forall fun _ => eNorm_eq_iff_norm_eq.2 (Real.norm_of_nonneg (norm_nonneg _)))
+
+/-- For a nonzero measure, a function whose values almost everywhere have norm `c` has the
+same `Lᵖ` seminorm as the constant function `c`, for every `p ≠ 0`. This is the almost everywhere
+norm version of Mathlib's `MeasureTheory.eLpNorm_const`. -/
+theorem eLpNorm_eq_ofReal_of_ae_norm_eq {f : α → E} (hf : AEStronglyMeasurable f μ) {c : ℝ}
+    (h : ∀ᵐ x ∂μ, ‖f x‖ = c) (hp : p ≠ 0) (hμ : μ ≠ 0) :
+    eLpNorm f p μ = ENNReal.ofReal c * μ Set.univ ^ (1 / p.toReal) := by
+  have : (ae μ).NeBot := ae_neBot.2 hμ
+  obtain ⟨x, hx⟩ := h.exists
+  have hc : 0 ≤ c := hx ▸ norm_nonneg _
+  rw [eLpNorm_congr_eNorm_ae (g := fun _ : α => c) hf aestronglyMeasurable_const
+      (h.mono fun x hx => eNorm_eq_iff_norm_eq.2 (by rw [hx, Real.norm_of_nonneg hc])),
+    eLpNorm_const _ hp hμ, Real.eNorm_eq_ofReal hc]
 
 /-- The `Lᵖ` seminorm of a finite sum of almost everywhere nonnegative real functions is that of the
 sum of their `ℝ≥0∞`-valued versions. This is the finite-sum form of Mathlib's
