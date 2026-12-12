@@ -12,9 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MultiPlace
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
-import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MulLeft
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Expansion
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.WeylEquiv
@@ -61,8 +59,8 @@ is irreducible whenever `(μ τ).colLen 0 ≤ N τ` for all `τ`
 * `TauCeti.DualWeylModule.span_range_kroneckerPi_schurRep_mulVec_eq_top` and
   `TauCeti.DualWeylModule.span_range_kroneckerPi_schurRep_conj_mulVec_eq_top`: spanning of
   translates of any nonzero vector under `∏_τ U(N_τ)` and its entrywise complex conjugate.
-* `TauCeti.DualWeylModule.mem_span_prodMvPolynomialMulLeft_unitary` and
-  `TauCeti.DualWeylModule.mem_span_mvPolynomialMulLeft_unitary`: polynomial-module form of unitary
+* `TauCeti.DualWeylModule.span_range_prodMvPolynomialMulLeft_unitary` and
+  `TauCeti.DualWeylModule.span_range_mvPolynomialMulLeft_unitary`: polynomial-module form of unitary
   irreducibility for multi-place and single-place dual Weyl modules.
 
 ## References
@@ -279,86 +277,86 @@ open MvPolynomial
 open scoped ComplexOrder
 
 /-- **Unitary irreducibility of multi-place dual Weyl modules.** For every nonzero polynomial
-`f ∈ multiDualWeylModule ℂ N (fun τ s ↦ (μ τ).rowLen s)`, the translates
-`prodMvPolynomialMulLeft (fun τ ↦ (u τ)ᵀ) f` as `u` ranges over `∏ τ, U(N τ)` span the entire
-module `multiDualWeylModule ℂ N (fun τ s ↦ (μ τ).rowLen s)`. -/
-theorem mem_span_prodMvPolynomialMulLeft_unitary {Φ : Type*} [Finite Φ] [DecidableEq Φ]
+`f ∈ multiDualWeylModule ℂ N (fun τ s ↦ (μ τ).rowLen s)`, the `ℂ`-span of the translates
+`prodMvPolynomialMulLeft (fun τ ↦ (u τ)ᵀ) f` as `u` ranges over `∏ τ, U(N τ)` equals
+`multiDualWeylModule ℂ N (fun τ s ↦ (μ τ).rowLen s)`. -/
+theorem span_range_prodMvPolynomialMulLeft_unitary {Φ : Type*} [Finite Φ] [DecidableEq Φ]
     {N n : Φ → ℕ} {μ : Φ → YoungDiagram} (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
-    {f g : MvPolynomial (Σ τ : Φ, Fin (N τ) × Fin (n τ)) ℂ}
-    (hf : f ∈ multiDualWeylModule ℂ N (fun τ s ↦ (μ τ).rowLen s)) (hf_ne : f ≠ 0)
-    (hg : g ∈ multiDualWeylModule ℂ N (fun τ s ↦ (μ τ).rowLen s)) :
-    g ∈ Submodule.span ℂ (Set.range fun u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ ↦
-      prodMvPolynomialMulLeft (fun τ ↦ (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)ᵀ) f) := by
+    {f : MvPolynomial (Σ τ : Φ, Fin (N τ) × Fin (n τ)) ℂ}
+    (hf : f ∈ multiDualWeylModule ℂ N (fun τ s ↦ (μ τ).rowLen s)) (hf_ne : f ≠ 0) :
+    Submodule.span ℂ (Set.range fun u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ ↦
+      prodMvPolynomialMulLeft (fun τ ↦ (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)ᵀ) f) =
+      multiDualWeylModule ℂ N (fun τ s ↦ (μ τ).rowLen s) := by
   classical
   have := Fintype.ofFinite Φ
+  let W := multiDualWeylModule (n := n) ℂ N (fun τ s ↦ (μ τ).rowLen s)
+  let B := multiStandardBasis ℂ N hμ
   let φ : ((∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) →ₗ[ℂ]
       MvPolynomial (Σ τ : Φ, Fin (N τ) × Fin (n τ)) ℂ :=
-    { toFun v := ∑ U, (prodGramMatrix ℂ N μ *ᵥ v) U •
-        ∏ τ : Φ, rename (Sigma.mk τ) (bideterminant ℂ (μ τ) (hμ τ) (ssytFilling (U τ)))
-      map_add' v w := by simp only [mulVec_add, Pi.add_apply, add_smul, Finset.sum_add_distrib]
-      map_smul' a v := by
-        simp only [mulVec_smul, Pi.smul_apply, smul_eq_mul, mul_smul, ← Finset.smul_sum,
-          RingHom.id_apply] }
-  have hpos : (prodGramMatrix ℂ N μ).PosDef :=
-    posDef_prodGramMatrix μ fun _ hx ↦ star_mul_self_pos_iff.mpr hx
+    W.subtype ∘ₗ B.equivFun.symm.toLinearMap ∘ₗ (prodGramMatrix ℂ N μ).mulVecLin
   have hsurj : Function.Surjective (prodGramMatrix ℂ N μ).mulVec :=
-    Matrix.mulVec_surjective_iff_isUnit.mpr hpos.isUnit
-  have hmem (x : MvPolynomial (Σ τ : Φ, Fin (N τ) × Fin (n τ)) ℂ)
-      (hx : x ∈ multiDualWeylModule ℂ N (fun τ s ↦ (μ τ).rowLen s)) : ∃ v, φ v = x := by
-    obtain ⟨v, hv⟩ := hsurj (fun U ↦ (multiStandardBasis ℂ N hμ).repr ⟨x, hx⟩ U)
-    have hval := congrArg Subtype.val ((multiStandardBasis ℂ N hμ).sum_repr ⟨x, hx⟩)
-    simp only [Submodule.coe_sum, SetLike.val_smul, coe_multiStandardBasis] at hval
-    exact ⟨v, by simpa [φ, ← hv] using hval⟩
+    Matrix.mulVec_surjective_iff_isUnit.mpr
+      (posDef_prodGramMatrix μ fun _ hx ↦ star_mul_self_pos_iff.mpr hx).isUnit
+  have hmem (x : MvPolynomial (Σ τ : Φ, Fin (N τ) × Fin (n τ)) ℂ) (hx : x ∈ W) : ∃ v, φ v = x := by
+    obtain ⟨v, hv⟩ := hsurj (B.equivFun ⟨x, hx⟩); exact ⟨v, by simp [φ, hv]⟩
+  have hcomm (u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ) (v : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) :
+      prodMvPolynomialMulLeft (fun τ ↦ (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)ᵀ) (φ v) =
+        φ (kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)) *ᵥ
+          v) := by
+    simp only [φ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, mulVecLin_apply,
+      Submodule.coe_subtype, Module.Basis.equivFun_symm_apply, B, coe_multiStandardBasis, map_sum,
+      map_smul, prodMvPolynomialMulLeft_prod_rename_bideterminant, Finset.smul_sum, smul_smul]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun V _ ↦ ?_
+    rw [← Finset.sum_smul, mulVec_mulVec, prodGramMatrix_mul_kroneckerPi_schurMatrix,
+      ← mulVec_mulVec]
+    congr 1; simp only [mulVec, dotProduct, transpose_apply, prodSchurMatrix_def]
+    exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
   obtain ⟨v, rfl⟩ := hmem f hf
-  obtain ⟨w, rfl⟩ := hmem g hg
-  have hw : w ∈ Submodule.span ℂ (Set.range fun u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ ↦
-      kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)) *ᵥ v) := by
-    have htop := span_range_kroneckerPi_schurRep_mulVec_eq_top (N := N) (μ := μ) 0
-      (v := v) (fun h ↦ hf_ne (by simp [h]))
-    have hw_top : w ∈ (⊤ : Submodule ℂ _) := Submodule.mem_top
-    rw [← htop] at hw_top
-    simpa only [Pi.zero_apply, coe_schurRep_apply, zpow_zero, Units.val_one, one_smul,
-      Unitary.val_toUnits_apply] using hw_top
-  refine Submodule.span_mono ?_ (Submodule.apply_mem_span_image_of_mem_span φ hw)
-  rintro _ ⟨_, ⟨u, rfl⟩, rfl⟩
-  refine ⟨u, ?_⟩
-  simp only [φ, LinearMap.coe_mk, AddHom.coe_mk, map_sum, map_smul,
-    prodMvPolynomialMulLeft_prod_rename_bideterminant, Finset.smul_sum, smul_smul]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun V _ ↦ ?_
-  rw [← Finset.sum_smul, mulVec_mulVec, prodGramMatrix_mul_kroneckerPi_schurMatrix, ← mulVec_mulVec]
-  congr 1
-  simp only [mulVec, dotProduct, transpose_apply, prodSchurMatrix_def]
-  exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+  refine le_antisymm (Submodule.span_le.mpr ?_) fun g hg ↦ ?_
+  · rintro _ ⟨u, rfl⟩; dsimp only; rw [hcomm]; exact (B.equivFun.symm _).property
+  · obtain ⟨w, rfl⟩ := hmem g hg
+    have hw : w ∈ Submodule.span ℂ (Set.range fun u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ ↦
+        kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)) *ᵥ v) := by
+      have htop := span_range_kroneckerPi_schurRep_mulVec_eq_top (N := N) (μ := μ) 0
+        (v := v) (fun h ↦ hf_ne (by simp [h]))
+      simpa only [Pi.zero_apply, coe_schurRep_apply, zpow_zero, Units.val_one, one_smul,
+        Unitary.val_toUnits_apply] using htop.symm.le (Submodule.mem_top : w ∈ ⊤)
+    refine Submodule.span_mono ?_ (Submodule.apply_mem_span_image_of_mem_span φ hw)
+    rintro _ ⟨_, ⟨u, rfl⟩, rfl⟩; exact ⟨u, hcomm u v⟩
 
 /-- **Unitary irreducibility of single-place dual Weyl modules.** For every nonzero polynomial
-`f ∈ dualWeylModule ℂ N (fun s ↦ μ.rowLen s)`, the translates
-`mvPolynomialMulLeft (u : Matrix _ _ ℂ)ᵀ f` as `u` ranges over `U(N)` span
+`f ∈ dualWeylModule ℂ N (fun s ↦ μ.rowLen s)`, the `ℂ`-span of the translates
+`mvPolynomialMulLeft (u : Matrix _ _ ℂ)ᵀ f` as `u` ranges over `U(N)` equals
 `dualWeylModule ℂ N (fun s ↦ μ.rowLen s)`. -/
-theorem mem_span_mvPolynomialMulLeft_unitary {N n : ℕ} {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n)
-    {f g : MvPolynomial (Fin N × Fin n) ℂ}
-    (hf : f ∈ dualWeylModule ℂ N (fun s ↦ μ.rowLen s)) (hf_ne : f ≠ 0)
-    (hg : g ∈ dualWeylModule ℂ N (fun s ↦ μ.rowLen s)) :
-    g ∈ Submodule.span ℂ (Set.range fun u : unitaryGroup (Fin N) ℂ ↦
-      mvPolynomialMulLeft (u : Matrix (Fin N) (Fin N) ℂ)ᵀ f) := by
-  let emb : MvPolynomial (Fin N × Fin n) ℂ →ₐ[ℂ]
-      MvPolynomial (Σ _ : Unit, Fin N × Fin n) ℂ :=
-    rename (Sigma.mk (β := fun _ : Unit ↦ Fin N × Fin n) ())
-  let proj : MvPolynomial (Σ _ : Unit, Fin N × Fin n) ℂ →ₐ[ℂ]
-      MvPolynomial (Fin N × Fin n) ℂ := rename Sigma.snd
-  have hcomp : ∀ h, proj (emb h) = h := fun h ↦ by
-    rw [rename_rename]
-    exact AlgHom.congr_fun rename_id h
-  have hspan := mem_span_prodMvPolynomialMulLeft_unitary (Φ := Unit)
-    (N := fun _ ↦ N) (n := fun _ ↦ n) (μ := fun _ ↦ μ) (fun _ ↦ hμ)
-    (rename_mem_multiDualWeylModule () hf)
-    (fun h ↦ hf_ne (by simpa only [emb, hcomp, map_zero] using congrArg proj h))
-    (rename_mem_multiDualWeylModule () hg)
-  have hmem := Submodule.apply_mem_span_image_of_mem_span proj.toLinearMap hspan
-  rw [AlgHom.toLinearMap_apply, hcomp] at hmem
-  refine Submodule.span_mono ?_ hmem
-  rintro _ ⟨_, ⟨u, rfl⟩, rfl⟩
-  exact ⟨u (), by simp [emb, proj, prodMvPolynomialMulLeft_rename, hcomp]⟩
+theorem span_range_mvPolynomialMulLeft_unitary {N n : ℕ} {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n)
+    {f : MvPolynomial (Fin N × Fin n) ℂ}
+    (hf : f ∈ dualWeylModule ℂ N (fun s ↦ μ.rowLen s)) (hf_ne : f ≠ 0) :
+    Submodule.span ℂ (Set.range fun u : unitaryGroup (Fin N) ℂ ↦
+      mvPolynomialMulLeft (u : Matrix (Fin N) (Fin N) ℂ)ᵀ f) =
+      dualWeylModule ℂ N (fun s ↦ μ.rowLen s) := by
+  refine le_antisymm ?_ fun g hg ↦ ?_
+  · refine Submodule.span_le.mpr ?_
+    rintro _ ⟨u, rfl⟩
+    exact mvPolynomialMulLeft_mem_dualWeylModule _ hf
+  · let e := MvPolynomial.renameEquiv ℂ (Equiv.uniqueSigma (fun _ : Unit ↦ Fin N × Fin n))
+    have he_symm (h : MvPolynomial (Fin N × Fin n) ℂ) : e.symm h = rename (Sigma.mk ()) h := rfl
+    have hspan := span_range_prodMvPolynomialMulLeft_unitary (Φ := Unit)
+      (N := fun _ ↦ N) (n := fun _ ↦ n) (μ := fun _ ↦ μ) (fun _ ↦ hμ)
+      (he_symm f ▸ rename_mem_multiDualWeylModule () hf)
+      ((map_ne_zero_iff e.symm e.symm.injective).mpr hf_ne)
+    have hmem : e.symm g ∈ Submodule.span ℂ (Set.range fun u : ∀ _ : Unit, unitaryGroup (Fin N) ℂ ↦
+        prodMvPolynomialMulLeft (fun τ ↦ (u τ : Matrix (Fin N) (Fin N) ℂ)ᵀ) (e.symm f)) := by
+      rw [hspan, he_symm]
+      exact rename_mem_multiDualWeylModule () hg
+    have himg := Submodule.apply_mem_span_image_of_mem_span e.toLinearMap hmem
+    rw [AlgEquiv.toLinearMap_apply, e.apply_symm_apply] at himg
+    refine Submodule.span_mono ?_ himg
+    rintro _ ⟨_, ⟨u, rfl⟩, rfl⟩
+    refine ⟨u (), ?_⟩
+    dsimp only
+    rw [AlgEquiv.toLinearMap_apply, he_symm, prodMvPolynomialMulLeft_rename, ← he_symm,
+      e.apply_symm_apply]
 
 end PolynomialModule
 
