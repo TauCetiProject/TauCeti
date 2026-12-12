@@ -51,7 +51,8 @@ theorem exists_continuousLinearMap_eq_toPMap_of_domain_eq_top {T : E →ₗ.[�
     · intro hz
       refine ⟨(LinearEquiv.ofTop T.domain h).symm z.1,
         LinearEquiv.coe_ofTop_symm_apply T.domain (h := h) z.1, ?_⟩
-      exact hz.symm
+      simpa only [L, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearPMap.toFun_eq_coe] using hz.symm
     · rintro ⟨x, hx, hTx⟩
       have hrep : (LinearEquiv.ofTop T.domain h).symm z.1 = x :=
         Subtype.ext ((LinearEquiv.coe_ofTop_symm_apply T.domain (h := h) z.1).trans hx.symm)
