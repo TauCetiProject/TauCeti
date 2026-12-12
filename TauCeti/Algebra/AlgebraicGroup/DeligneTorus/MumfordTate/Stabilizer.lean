@@ -98,7 +98,7 @@ theorem stabilizerHopfIdeal_le_mumfordTateHopfIdeal_iff
     realComodule, Submodule.stabilizerHopfIdeal_corestrict_eq_bot_iff,
     Submodule.stabilizerHopfIdeal_baseChange_le_ker_iff, ← AlgHom.comap_ker]
   -- the kernels of `h` and of its restriction of scalars to `ℚ` are the same ideal
-  have hker : RingHom.ker (AlgHom.restrictScalars ℚ (h.hom : ℝ ⊗[ℚ] H →ₐ[ℝ] S)) =
+  have hker : RingHom.ker (AlgHom.restrictScalars ℚ (h.hom : ℝ ⊗[ℚ] H →ₐ[ℝ] S) : ℝ ⊗[ℚ] H →+* S) =
       RingHom.ker (h.hom : ℝ ⊗[ℚ] H →ₐ[ℝ] S).toRingHom := by
     ext x
     simp only [RingHom.mem_ker, AlgHom.restrictScalars_apply, AlgHom.toRingHom_eq_coe,
