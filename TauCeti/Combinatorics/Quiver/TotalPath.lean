@@ -51,8 +51,8 @@ reversal involutive.
 * `TauCeti.Quiver.TotalPath.map_reverse_mul?`: reversal reverses the order of partial concatenation.
 * `TauCeti.Quiver.TotalPath.mk_cons_eq_mk_cons_iff`: a path into a vertex is determined by its
   last arrow and the path before it.
-* `TauCeti.Quiver.TotalPath.twoArrowPath_eq_iff` characterizes equality of length-two paths by
-  equality of both indexed arrows.
+* `TauCeti.Quiver.TotalPath.mk_toPath_cons_eq_mk_toPath_cons_iff` characterizes equality of
+  length-two paths by equality of both indexed arrows.
 
 ## References
 
@@ -265,7 +265,7 @@ theorem mk_cons_eq_mk_cons_iff {s s' i i' j : Q} {p : _root_.Quiver.Path s i}
 
 /-- Two indexed length-two paths agree exactly when their first and second arrows agree,
 including the endpoints of each arrow. -/
-theorem twoArrowPath_eq_iff {i j m p q o : Q}
+theorem mk_toPath_cons_eq_mk_toPath_cons_iff {i j m p q o : Q}
     (a : i ⟶ j) (b : j ⟶ m) (d : p ⟶ q) (c : q ⟶ o) :
     (⟨i, m, a.toPath.cons b⟩ : TotalPath Q) = ⟨p, o, d.toPath.cons c⟩ ↔
       (⟨i, j, a⟩ : Σ s t : Q, s ⟶ t) = ⟨p, q, d⟩ ∧

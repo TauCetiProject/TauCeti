@@ -134,7 +134,8 @@ the origin is the augmentation ideal. -/
 theorem symmetricAlgebraHilbertIdeal_coinvariants_eq_ker_algebraMapInv
     (h : ∀ m : M, Comodule.coact (R := R) (C := H) m = m ⊗ₜ[R] 1) :
     (coinvariants R H (SymmetricAlgebra R M)).symmetricAlgebraHilbertIdeal =
-      RingHom.ker (SymmetricAlgebra.algebraMapInv : SymmetricAlgebra R M →ₐ[R] R) := by
+      RingHom.ker ((SymmetricAlgebra.algebraMapInv : SymmetricAlgebra R M →ₐ[R] R) :
+        SymmetricAlgebra R M →+* R) := by
   -- The coaction is an algebra map agreeing with `p ↦ p ⊗ 1` on the generators.
   have hc : coactAlgHom R H (SymmetricAlgebra R M) = Algebra.TensorProduct.includeLeft := by
     apply SymmetricAlgebra.algHom_ext
@@ -270,7 +271,7 @@ theorem symmetricAlgebraHilbertIdeal_coinvariants_le_ker_lift_of_endOfPoint
     (hg : ∀ x : M, LinearMap.liftBaseChange R[T;T⁻¹] ((Algebra.linearMap R R[T;T⁻¹]) ∘ₗ ψ)
         (Comodule.endOfPoint M g (1 ⊗ₜ[R] x)) = T m * algebraMap R R[T;T⁻¹] (ψ x)) :
     (coinvariants R H (SymmetricAlgebra R M)).symmetricAlgebraHilbertIdeal ≤
-      RingHom.ker (SymmetricAlgebra.lift ψ) := by
+      RingHom.ker (SymmetricAlgebra.lift ψ : SymmetricAlgebra R M →+* R) := by
   refine (Subalgebra.symmetricAlgebraHilbertIdeal_le_iff_of_isHomogeneous
     fun n _ hp ↦ decompose_mem_coinvariants_symmetricAlgebra hp n).mpr fun n hn p hp hpn ↦ ?_
   have hφ : SymmetricAlgebra.lift ((Algebra.linearMap R R[T;T⁻¹]) ∘ₗ ψ) =

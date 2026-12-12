@@ -116,7 +116,7 @@ theorem dualPathAlgebraEquiv_symm_op (x : P) :
   simp
 
 /-- The free comparison reverses the order of every quadratic tensor. -/
-@[simp] theorem dualPathAlgebraEquiv_degreeTwo (z : U) :
+@[simp] theorem dualPathAlgebraEquiv_ι₂ (z : U) :
     dualPathAlgebraEquiv k Q (RelativeTensorAlgebra.ι₂ k S D z) =
       op (degreeTwoPathEquiv k Q (dualReverse k Q z) : P) := by
   induction z using BalancedTensorProduct.induction_on with
@@ -145,7 +145,7 @@ private def toNativeDual (R : RelativeQuadraticAlgebra.Relations k S V) :
   have hR (z : U) (hz : z ∈ RelativeQuadraticAlgebra.orthogonal R) :
       RelativeQuadraticAlgebra.eval₂ j g hl hr z = 0 := by
     rw [← RelativeTensorAlgebra.lift_ι₂, hf]
-    simp only [f, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, dualPathAlgebraEquiv_degreeTwo]
+    simp only [f, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, dualPathAlgebraEquiv_ι₂]
     exact quadraticDualMk_op_eq_zero ((dualReverse_mem_quadraticOrthogonal_iff k Q R z).2 hz)
   refine ⟨RelativeQuadraticAlgebra.lift (RelativeQuadraticAlgebra.orthogonal R) j g hl hr hR, ?_⟩
   intro x
@@ -165,7 +165,7 @@ private def fromNativeDual (R : RelativeQuadraticAlgebra.Relations k S V) :
   apply quadraticDualLift f
   intro x hx
   obtain ⟨z, hz, rfl⟩ := (Set.ext_iff.mp (image_orthogonal k Q R) x).mpr hx
-  simp only [f, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, ← dualPathAlgebraEquiv_degreeTwo,
+  simp only [f, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, ← dualPathAlgebraEquiv_ι₂,
     AlgEquiv.symm_apply_apply]
   exact RelativeQuadraticAlgebra.mk_ι₂_eq_zero _ hz
 

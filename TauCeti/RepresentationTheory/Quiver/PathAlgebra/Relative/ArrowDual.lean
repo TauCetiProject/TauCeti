@@ -154,7 +154,7 @@ def dualCoordEquiv : D ≃ₗ[k] V where
       Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
 
 /-- The coordinate equivalence records each coefficient of the right form. -/
-@[simp] theorem dualCoordEquiv_apply (f : D) (a : J) :
+@[simp] theorem coord_dualCoordEquiv (f : D) (a : J) :
     coord k Q (dualCoordEquiv k Q f) a = dualCoord k Q f a :=
   coord_coordEquiv_symm k Q (dualCoord k Q f) a
 
@@ -163,7 +163,7 @@ def dualCoordEquiv : D ≃ₗ[k] V where
     dualCoordEquiv k Q (dualArrow k Q a) = vOf a := by
   apply ArrowBimodule.ext
   intro b
-  rw [dualCoordEquiv_apply, dualCoord_apply]
+  rw [coord_dualCoordEquiv, dualCoord_apply]
   by_cases h : a = b <;> simp [h, Ne.symm]
 
 /-- The inverse coordinate equivalence sends a unit vector to its reversed dual arrow. -/
@@ -176,7 +176,7 @@ def dualCoordEquiv : D ≃ₗ[k] V where
     dualCoordEquiv k Q (s • f) = op s • dualCoordEquiv k Q f := by
   apply ArrowBimodule.ext
   intro a
-  simp only [coord_op_smul, unop_op, dualCoordEquiv_apply, dualCoord_apply, LinearMap.smul_apply,
+  simp only [coord_op_smul, unop_op, coord_dualCoordEquiv, dualCoord_apply, LinearMap.smul_apply,
     smul_eq_mul, Pi.mul_apply]
 
 /-- Dual coordinates turn the right vertex action into the left action. -/
@@ -184,7 +184,7 @@ def dualCoordEquiv : D ≃ₗ[k] V where
     dualCoordEquiv k Q (op s • f) = s • dualCoordEquiv k Q f := by
   apply ArrowBimodule.ext
   intro a
-  simp only [coord_smul, dualCoordEquiv_apply, dualCoord_apply, BimoduleRightDual.op_smul_apply,
+  simp only [coord_smul, coord_dualCoordEquiv, dualCoord_apply, BimoduleRightDual.op_smul_apply,
     smul_arrow]
   exact congrFun (f.map_smul_of_tower (s a.2.1) (vOf a)) a.1
 

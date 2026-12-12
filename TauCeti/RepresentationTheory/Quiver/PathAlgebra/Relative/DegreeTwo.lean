@@ -126,8 +126,8 @@ private theorem degreeTwo_split (p : {p : Quiver.TotalPath Q // p.2.2.length = 2
         -- Unfold the codomain restriction to compute the product in the path algebra.
         change pathAlgebraEquiv k Q (RelativeTensorAlgebra.ι₂ k S V _) = _
         rw [RelativeTensorAlgebra.ι₂_tmul_eq_mul, map_mul, pathAlgebraEquiv_ι,
-          pathAlgebraEquiv_ι, coe_gradeBasis_apply, ofArrow_eq_ofPath a, ofArrow_mul_ofPath]
-        rfl
+          pathAlgebraEquiv_ι, coe_gradeBasis_apply]
+        exact ofArrow_mul_ofArrow a b
       | cons path c => simp at hp
 
 private theorem split_degreeTwo_arrow (a b : J) :

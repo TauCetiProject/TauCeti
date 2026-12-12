@@ -45,8 +45,9 @@ pairing with that path. Restricting the orthogonality condition to degree two is
 
 `TauCeti.PathAlgebra.pathPairing` is `Module.Basis.toDual` of the path basis with the decidable
 equality of paths fixed classically. The pairing and orthogonal complement require no
-decidability assumptions. The conditional formula `TauCeti.PathAlgebra.pathPairing_words` uses
-the caller's decidable equality on vertices and indexed arrows.
+decidability assumptions. The conditional formula
+`TauCeti.PathAlgebra.pathPairing_ofArrow_mul_ofArrow` uses the caller's decidable equality on
+vertices and indexed arrows.
 
 Duality here is taken through the path basis: `R^⊥` is the annihilator of `R` inside the
 degree-two part of `kQ` itself, and the degree-one part of `(kQ)ᵐᵒᵖ` is the span of the dual
@@ -78,7 +79,8 @@ algebra needs.
 * `TauCeti.PathAlgebra.pathPairing_apply_ofPath` and
   `TauCeti.PathAlgebra.pathPairing_ofPath_apply`: pairing with a path reads off the coordinate on
   it.
-* `TauCeti.PathAlgebra.pathPairing_words` computes the pairing of two products of arrows.
+* `TauCeti.PathAlgebra.pathPairing_ofArrow_mul_ofArrow` computes the pairing of two products of
+  arrows.
 * `TauCeti.PathAlgebra.mem_quadraticOrthogonal_span_iff`: orthogonality to a spanning set of
   relations suffices.
 
@@ -137,7 +139,7 @@ local notation "J" => Σ i j : Q, i ⟶ j
 
 /-- The pairing of `b * a` with `c * d` is `1` when `a = d`, `b = c`, and `a` ends where `b`
 starts. It is `0` otherwise. The arrow products are written with the later arrow first. -/
-theorem pathPairing_words [DecidableEq Q] [DecidableEq J] (a b c d : J) :
+theorem pathPairing_ofArrow_mul_ofArrow [DecidableEq Q] [DecidableEq J] (a b c d : J) :
     pathPairing k Q (ofArrow b.2.2 * ofArrow a.2.2) (ofArrow c.2.2 * ofArrow d.2.2) =
       if a = d ∧ b = c ∧ a.2.1 = b.1 then 1 else 0 := by
   classical
@@ -149,13 +151,10 @@ theorem pathPairing_words [DecidableEq Q] [DecidableEq J] (a b c d : J) :
   · subst l
     by_cases h' : q = n
     · subst n
-      have appendArrow {s t u : Q} (e : s ⟶ t) (f : t ⟶ u) :
-          (ofArrow f * ofArrow e : pathAlgebra k Q) = ofPath ⟨s, u, e.toPath.cons f⟩ := by
-        simpa only [ofArrow_eq_ofPath] using ofArrow_mul_ofPath (k := k) f e.toPath
       -- Compute the path products before expanding the basis elements into singletons.
-      simp only [appendArrow, pathPairing_apply_ofPath]
+      simp only [ofArrow_mul_ofArrow, pathPairing_apply_ofPath]
       simp only [ofPath_eq_single, pathAlgebraBasis_repr_single, Finsupp.single_apply,
-        Quiver.TotalPath.twoArrowPath_eq_iff, and_true]
+        Quiver.TotalPath.mk_toPath_cons_eq_mk_toPath_cons_iff, and_true]
     · have hn : ¬ ((⟨i, j, a⟩ : J) = ⟨p, q, d⟩ ∧
           (⟨j, m, b⟩ : J) = ⟨n, o, c⟩ ∧ j = j) := by
         rintro ⟨h₁, h₂, -⟩

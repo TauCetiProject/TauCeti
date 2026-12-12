@@ -166,11 +166,11 @@ section Trace
 variable [Fintype Q] [∀ i j : Q, Finite (i ⟶ j)]
 
 omit [∀ i j : Q, Finite (i ⟶ j)] in
-private theorem trace_words (a b c d : J) :
+private theorem trace_tmul_dualArrow_tmul_arrow (a b c d : J) :
     ∑ i, pair (tm (dual a) (dual b)) (tm (vOf c) (vOf d)) i =
       pathPairing k Q (ofArrow b.2.2 * ofArrow a.2.2) (ofArrow c.2.2 * ofArrow d.2.2) := by
   classical
-  rw [TauCeti.PathAlgebra.pathPairing_words k Q]
+  rw [TauCeti.PathAlgebra.pathPairing_ofArrow_mul_ofArrow k Q]
   simp only [BimoduleRightDual.tensorBimoduleMap_tmul_tmul, dualArrow_arrow]
   by_cases h : b = c
   · subst c
@@ -199,7 +199,7 @@ private theorem pair_eq_pathPair : scalarPair k Q = scalarPathPair k Q := by
   apply tensor_hom_ext k Q
   intro c d
   simpa only [scalarPair_apply, scalarPathPair_apply, dualReverse_tmul, dualCoordEquiv_dualArrow,
-    degreeTwoPathEquiv_tmul] using trace_words k Q a b c d
+    degreeTwoPathEquiv_tmul] using trace_tmul_dualArrow_tmul_arrow k Q a b c d
 
 /-- The native scalar path pairing is the vertex trace of the ordered relative pairing. -/
 theorem pathPairing_dualReverse (z : U) (r : T) :
