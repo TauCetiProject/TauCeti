@@ -42,7 +42,8 @@ Counted in the functor-of-points sense, there is a finite Galois extension `L / 
 dividing `n!` over which a finite étale scheme `X` of rank `n` over `K` has exactly `n` points
 with values in `L`, that is `n` morphisms `Spec L ⟶ X` over `Spec K`. The rank is Mathlib's
 `AlgebraicGeometry.Scheme.Hom.finrank`, so this applies to any finite étale scheme over a field
-whose rank is known.
+whose rank is known. Over any separably closed field `L` containing `K` the same count holds
+(`AlgebraicGeometry.Scheme.Hom.natCard_hom_eq_finrank_of_isSepClosed`).
 
 ## References
 
@@ -170,6 +171,32 @@ theorem exists_split_of_finrank_eq {L : Type u} [Field L] {S E : Scheme.{u}} {n 
     Spec.algebraMap, ← Spec.map_comp, Iso.symm_hom, Quiver.Hom.unop_op, hψ, hφp, p₀,
     Iso.hom_inv_id_assoc]
 
+/-- The points of a finite étale scheme over a field `K` with values in a field `L` over `K` are
+the characters with values in `L` of a finite étale coordinate algebra, whose dimension is the
+rank. -/
+private theorem exists_natCard_hom_eq_natCard_algHom {K : Type u} [Field K] {X : Scheme.{u}}
+    (f : X ⟶ Spec (.of K)) [IsFinite f] [Etale f] (s : Spec (.of K)) :
+    ∃ (A : Type u) (_ : CommRing A) (_ : Algebra K A) (_ : Algebra.Etale K A)
+      (_ : Module.Finite K A), f.finrank s = Module.finrank K A ∧
+        ∀ (L : Type u) [Field L] [Algebra K L],
+          Nat.card (Over.mk (Spec.algebraMap K L) ⟶ Over.mk f) = Nat.card (A →ₐ[K] L) := by
+  obtain ⟨A, ⟨e⟩⟩ := f.exists_finiteEtale_algebra
+  have : Module.Finite K A.obj := Algebra.FormallyUnramified.finite_of_free K A.obj
+  refine ⟨A.obj, inferInstance, inferInstance, inferInstance, inferInstance, ?_, fun L _ _ ↦ ?_⟩
+  · -- The rank of `f` is the dimension of its coordinate algebra `A`.
+    have hw : e.hom.left ≫ f = Spec.algebraMap K A.obj := Over.w e.hom
+    rw [← Scheme.Hom.finrank_comp_left_of_isIso e.hom.left f, hw, Spec.algebraMap]
+    exact (Scheme.Hom.finrank_SpecMap_algebraMap K A.obj s).trans
+      (congrFun Module.rankAtStalk_eq_finrank_of_free s)
+  · -- The points of `X` with values in `L` are the characters of `A` with values in `L`.
+    let eL : Over.mk (Spec.algebraMap K L) ≅ (algSpec (.of K)).obj (op (CommAlgCat.of K L)) :=
+      (TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk (R := .of K) (.of K L)).symm
+    let eA : Over.mk (Spec.algebraMap K A.obj) ≅
+        (algSpec (.of K)).obj (op (CommAlgCat.of K A.obj)) :=
+      (TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk (R := .of K) (.of K A.obj)).symm
+    exact Nat.card_congr ((Iso.homCongr eL (e.symm ≪≫ eA)).trans
+      (TauCeti.AlgebraicGeometry.algSpecHomEquivAlgHom _ _))
+
 /-- **A finite étale scheme of rank `n` has `n` points over a Galois extension of degree dividing
 `n!`.** For a finite étale morphism `f : X ⟶ Spec K` of rank `n` there is a finite Galois
 extension `L / K` of degree dividing `n!` such that exactly `n` morphisms `Spec L ⟶ X` lie over
@@ -180,30 +207,24 @@ theorem exists_natCard_hom_eq_finrank_of_isFinite_of_etale {K : Type u} [Field K
       (_ : Module.Finite K L) (_ : IsGalois K L),
       Module.finrank K L ∣ (f.finrank s).factorial ∧
         Nat.card (Over.mk (Spec.algebraMap K L) ⟶ Over.mk f) = f.finrank s := by
-  obtain ⟨A, ⟨e⟩⟩ := f.exists_finiteEtale_algebra
-  have : Module.Finite K A.obj := Algebra.FormallyUnramified.finite_of_free K A.obj
-  -- The rank of `f` is the dimension of its coordinate algebra `A`.
-  have hrank : f.finrank s = Module.finrank K A.obj := by
-    have hw : e.hom.left ≫ f = Spec.algebraMap K A.obj := Over.w e.hom
-    rw [← Scheme.Hom.finrank_comp_left_of_isIso e.hom.left f, hw, Spec.algebraMap]
-    exact (Scheme.Hom.finrank_SpecMap_algebraMap K A.obj s).trans
-      (congrFun Module.rankAtStalk_eq_finrank_of_free s)
-  obtain ⟨L, _, _, _, _, hdeg, hL⟩ :=
-    TauCeti.Algebra.Etale.exists_isFiniteSplit_tensorProduct K A.obj
-  -- `L ⊗[K] A` is split over `L`, so `A` has `finrank K A` characters with values in `L`.
-  have hcard : Nat.card (A.obj →ₐ[K] L) = Module.finrank K A.obj := by
-    rw [Nat.card_congr (AlgHom.liftEquiv K L A.obj L), hL.card_algHom_eq_finrank,
-      Module.finrank_baseChange]
+  obtain ⟨A, _, _, _, _, hrank, hpoints⟩ := f.exists_natCard_hom_eq_natCard_algHom s
+  obtain ⟨L, _, _, _, _, hdeg, hL⟩ := TauCeti.Algebra.Etale.exists_isFiniteSplit_tensorProduct K A
   refine ⟨L, inferInstance, inferInstance, inferInstance, inferInstance,
     by rw [hrank]; exact hdeg, ?_⟩
-  rw [hrank, ← hcard]
-  -- The points of `X` with values in `L` are the characters of `A` with values in `L`.
-  let eL : Over.mk (Spec.algebraMap K L) ≅ (algSpec (.of K)).obj (op (CommAlgCat.of K L)) :=
-    (TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk (R := .of K) (.of K L)).symm
-  let eA : Over.mk (Spec.algebraMap K A.obj) ≅
-      (algSpec (.of K)).obj (op (CommAlgCat.of K A.obj)) :=
-    (TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk (R := .of K) (.of K A.obj)).symm
-  exact Nat.card_congr ((Iso.homCongr eL (e.symm ≪≫ eA)).trans
-    (TauCeti.AlgebraicGeometry.algSpecHomEquivAlgHom _ _))
+  -- `L ⊗[K] A` is split over `L`, so `A` has `finrank K A` characters with values in `L`.
+  rw [hpoints, hrank, Nat.card_congr (AlgHom.liftEquiv K L A L), hL.card_algHom_eq_finrank,
+    Module.finrank_baseChange]
+
+/-- **A finite étale scheme over a field has as many points over a separably closed field as its
+rank.** For a finite étale morphism `f : X ⟶ Spec K` and a separably closed field `L` over `K`,
+exactly `f.finrank s` morphisms `Spec L ⟶ X` lie over `Spec K`. -/
+theorem natCard_hom_eq_finrank_of_isSepClosed {K : Type u} [Field K] {X : Scheme.{u}}
+    (f : X ⟶ Spec (.of K)) [IsFinite f] [Etale f] (L : Type u) [Field L] [Algebra K L]
+    [IsSepClosed L] (s : Spec (.of K)) :
+    Nat.card (Over.mk (Spec.algebraMap K L) ⟶ Over.mk f) = f.finrank s := by
+  obtain ⟨A, _, _, _, _, hrank, hpoints⟩ := f.exists_natCard_hom_eq_natCard_algHom s
+  -- `L ⊗[K] A` is étale over the separably closed field `L`, hence split.
+  rw [hpoints, hrank, Nat.card_congr (AlgHom.liftEquiv K L A L),
+    Algebra.IsFiniteSplit.card_algHom_eq_finrank, Module.finrank_baseChange]
 
 end AlgebraicGeometry.Scheme.Hom
