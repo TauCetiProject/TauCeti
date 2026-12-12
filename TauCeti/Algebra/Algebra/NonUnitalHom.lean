@@ -38,12 +38,9 @@ end NonUnitalRingHom
 namespace NonUnitalAlgHom
 
 variable {R A B C : Type*} [CommSemiring R]
-  [NonUnitalNonAssocSemiring A] [Module R A] [IsScalarTower R A A]
-  [SMulCommClass R A A]
-  [NonUnitalNonAssocSemiring B] [Module R B] [IsScalarTower R B B]
-  [SMulCommClass R B B]
-  [NonUnitalNonAssocSemiring C] [Module R C] [IsScalarTower R C C]
-  [SMulCommClass R C C]
+  [NonUnitalNonAssocSemiring A] [Module R A]
+  [NonUnitalNonAssocSemiring B] [Module R B]
+  [NonUnitalNonAssocSemiring C] [Module R C]
 
 /-- The linear map underlying the identity nonunital algebra homomorphism is the identity. -/
 @[simp]
