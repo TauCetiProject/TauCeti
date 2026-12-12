@@ -9,6 +9,8 @@ public import TauCeti.FieldTheory.IntermediateField.ScalarTower
 public import TauCeti.NumberTheory.ModularForms.Newforms.Galois.Orbit
 public import TauCeti.NumberTheory.ModularForms.Newforms.Hecke.Charpoly
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.FieldTheory.KummerPolynomial
+import Mathlib.NumberTheory.Real.Irrational
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.BigOperators
 import TauCeti.NumberTheory.ModularForms.Newforms.OrthogonalBasis
 import TauCeti.RingTheory.Norm.Charpoly.Embeddings
@@ -161,5 +163,42 @@ theorem prod_charpoly_heckeTCuspNewCharEnd_eq_prod_map_charpoly_lmul
     fun f ↦ X - C ((qExpansion 1 f.toCuspForm).coeff n)).symm
   simp only [Finset.mem_filter, Finset.mem_univ, true_and]
   exact ⟨And.right, fun h ↦ ⟨h ▸ hψ, h⟩⟩
+
+/-! ### Checks -/
+
+/-- In a quadratic coefficient field, `a = √2` has norm factor `N_{K_f/ℚ}(X - a) = X² - 2`, whose
+roots `±√2` are the images of `a` under the two embeddings of `K_f` into `ℂ`. -/
+example (f : Newform N k) (hf : Module.finrank ℚ (CoefficientField f) = 2)
+    (a : CoefficientField f) (ha : (a : ℂ) = Real.sqrt 2) :
+    (Algebra.lmul ℚ (CoefficientField f) a).charpoly = X ^ 2 - C 2 ∧
+      ∏ σ : CoefficientField f →ₐ[ℚ] ℂ, (X - C (σ a)) =
+        (X - C (Real.sqrt 2 : ℂ)) * (X + C (Real.sqrt 2 : ℂ)) := by
+  have hsq : (Real.sqrt 2 : ℂ) ^ 2 = 2 := by
+    rw [← Complex.ofReal_pow, Real.sq_sqrt zero_le_two, Complex.ofReal_ofNat]
+  -- `X² - 2` is irreducible over `ℚ`, as `√2` is irrational, so it is the minimal polynomial of `a`
+  have hirr : Irreducible (X ^ 2 - C 2 : ℚ[X]) :=
+    irreducible_X_pow_sub_C_of_prime Nat.prime_two fun b hb ↦ irrational_sqrt_two ⟨|b|, by
+      rw [Rat.cast_abs, ← Real.sqrt_sq_eq_abs, ← Rat.cast_pow, hb, Rat.cast_ofNat]⟩
+  have hmonic : (X ^ 2 - C 2 : ℚ[X]).Monic := monic_X_pow_sub_C _ two_ne_zero
+  have hroot : aeval a (X ^ 2 - C 2 : ℚ[X]) = 0 := by
+    apply (algebraMap (CoefficientField f) ℂ).injective
+    rw [← aeval_algebraMap_apply, map_zero, IntermediateField.algebraMap_apply, ha]
+    simp [hsq]
+  -- the characteristic polynomial is monic of degree `[K_f : ℚ] = 2` and has `a` as a root
+  have hchar : (Algebra.lmul ℚ (CoefficientField f) a).charpoly = X ^ 2 - C 2 := by
+    refine eq_of_monic_of_dvd_of_natDegree_le hmonic (LinearMap.charpoly_monic _) ?_
+      (Eq.le (by rw [LinearMap.charpoly_natDegree, hf, natDegree_X_pow_sub_C]))
+    rw [minpoly.eq_of_irreducible_of_monic hirr hroot hmonic]
+    exact minpoly.dvd ℚ a (Algebra.aeval_self_charpoly_lmul a)
+  refine ⟨hchar, ?_⟩
+  rw [← TauCeti.Algebra.map_charpoly_lmul_eq_prod_embeddings, hchar, Polynomial.map_sub,
+    Polynomial.map_pow, map_X, map_C, map_ofNat, ← hsq, C_pow]
+  ring
+
+/-- In a quadratic coefficient field, `a = 1` does not generate `K_f`: its norm factor is the
+square `(X - 1)²` of its minimal polynomial. -/
+example (f : Newform N k) (hf : Module.finrank ℚ (CoefficientField f) = 2) :
+    (Algebra.lmul ℚ (CoefficientField f) 1).charpoly = (X - 1) ^ 2 := by
+  rw [map_one, LinearMap.charpoly_one, hf]
 
 end TauCeti

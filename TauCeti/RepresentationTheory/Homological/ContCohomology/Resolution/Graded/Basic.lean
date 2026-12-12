@@ -909,7 +909,7 @@ example :
       (map_zero (DirectSum.lof (ZMod 2) ℕ (fun n ↦ (resolutionX X (n + 1)).V) 2)).symm)
   have hv := congrArg (fun F : (resolutionX X 3).V ↦ F 1 1 1) hd
   rw [hom_d_succ_apply_apply X 1] at hv
-  simp only [ContinuousMap.sub_apply] at hv
+  simp only [sub_apply] at hv
   rw [hom_d_succ_apply_apply X 0] at hv
   simp [F, d_zero, ContRepresentation.coind₁ι_toFun] at hv
 

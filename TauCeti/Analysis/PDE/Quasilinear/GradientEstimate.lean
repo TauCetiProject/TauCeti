@@ -11,7 +11,7 @@ import TauCeti.Analysis.PDE.Quasilinear.Regularity
 import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundaryData
 import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Global
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
-import TauCeti.Analysis.Sobolev.W1p.LipschitzRepresentative
+import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Representative
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
 import TauCeti.MeasureTheory.Measure.OpenPos

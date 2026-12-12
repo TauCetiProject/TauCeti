@@ -211,6 +211,21 @@ theorem e_mul_blockMap_e (l : Fin m → I) (i : Fin n → I) :
       if (fun r : Fin n ↦ l ⟨a + r, by omega⟩) = i then e l else 0 := by
   exact (congrArg (e l * ·) (lift_e blockRelations i)).trans (e_mul_blockE l i)
 
+/-- Block placement sends the equal-colour projector to the corresponding projector on the
+larger set of strands. -/
+@[simp]
+theorem blockMap_sameColorIdempotent (r : Fin (n - 1)) :
+    blockMap P a n m h (sameColorIdempotent P r) =
+      sameColorIdempotent P ⟨a + r, by omega⟩ := by
+  apply eq_of_forall_e_mul_eq
+  intro j
+  rw [sameColorIdempotent_def, map_sum, Finset.mul_sum]
+  simp only [apply_ite, map_zero, e_mul_blockMap_e, mul_zero]
+  rw [Finset.sum_ite]
+  simp only [Finset.sum_ite_eq, Finset.sum_const_zero,
+    add_zero, e_mul_sameColorIdempotent]
+  simp [Nat.add_assoc]
+
 /-- Placing a block inside another block adds their initial positions. -/
 @[simp]
 theorem blockMap_comp (b l : ℕ) (h' : b + m ≤ l) :

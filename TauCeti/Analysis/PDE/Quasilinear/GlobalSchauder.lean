@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PDE.Quasilinear.GlobalHolder
 import TauCeti.Analysis.PDE.Quasilinear.BoundaryRegularity
 import TauCeti.Analysis.PDE.Quasilinear.Regularity
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
-import TauCeti.Analysis.Sobolev.W1p.LipschitzRepresentative
+import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Representative
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.MetricSpace.Holder

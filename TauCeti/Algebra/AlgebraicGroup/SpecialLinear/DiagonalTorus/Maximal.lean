@@ -35,6 +35,8 @@ an arbitrary field descends from an algebraic closure.
   diagonal torus are the range of the diagonal-torus point morphism.
 * `TauCeti.SpecialLinear.mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_iff`: a point lies
   in the diagonal torus exactly when its matrix is diagonal.
+* `TauCeti.SpecialLinear.map_quotientPointsSubgroup_diagonalTorusDefiningIdeal`: over every value
+  algebra `A`, the points of the diagonal torus are the diagonal torus of `SL_{r+1}(A)`.
 * `TauCeti.SpecialLinear.eq_diagonalTorusDefiningIdeal_of_le_of_isCocomm`: over an algebraically
   closed field, no larger reduced commutative closed subgroup contains the diagonal torus.
 * `TauCeti.SpecialLinear.isMaximalTorus_diagonalTorusDefiningIdeal`: **the diagonal torus of
@@ -104,6 +106,19 @@ theorem mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_iff (A : Type w) [
     refine congrArg diagGL (funext fun l ↦ ?_)
     rw [torusCharacter_diagonalTorusWeight]
     exact SlStd.torusCharacter_partialProd r t hprod l
+
+/-- Under `pointsMulEquiv`, the points cut out by `diagonalTorusDefiningIdeal` over any value
+algebra `A` are the diagonal torus of `SL_{r+1}(A)`. -/
+theorem map_quotientPointsSubgroup_diagonalTorusDefiningIdeal (A : Type w) [CommRing A]
+    [Algebra R A] :
+    (CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R (r + 1))
+        (diagonalTorusDefiningIdeal r R) (CommAlgCat.of R A)).map
+        (pointsMulEquiv (R := R) (A := A) (r + 1)).toMonoidHom =
+      Matrix.SpecialLinearGroup.diagonalTorus A (r + 1) := by
+  ext g
+  rw [Subgroup.mem_map_equiv, mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_iff,
+    MulEquiv.apply_symm_apply, Matrix.SpecialLinearGroup.mem_diagonalTorus_iff,
+    Matrix.SpecialLinearGroup.coe_GL_coe_matrix]
 
 end CommRing
 

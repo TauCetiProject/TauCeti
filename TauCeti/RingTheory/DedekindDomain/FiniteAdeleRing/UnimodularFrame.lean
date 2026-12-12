@@ -72,7 +72,6 @@ theorem exists_submatrix_eq_of_mul_eq_one {f : β → ν} (hf : Function.Injecti
   have hij := congrArg ψ (congrFun₂ hgf i j)
   rw [submatrix_apply, map_apply, RingEquiv.apply_symm_apply] at hij
   rw [submatrix_apply, integralGL_apply, map_apply, ← hij, id_eq,
-    GeneralLinearGroup.map_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
-    Subalgebra.algebraMap_apply]
+    GeneralLinearGroup.map_apply, RingEquiv.coe_toRingHom, Subalgebra.algebraMap_apply]
 
 end IsDedekindDomain.FiniteAdeleRing

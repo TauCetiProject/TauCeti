@@ -261,7 +261,8 @@ Then beyond the height `T₀` the jets of `W_k` minus the pre-glued maps
 `ζ ↦ preglue x U v R_k (ζ - (R_k, 0))` tend to zero in `Lᵖ` of the strip. -/
 private theorem tendsto_eLpNorm_indicator_jet_sub_preglue {ι : Type*} {l : Filter ι}
     {x xp : ℝ → V} {U v : ℝ × ℝ → V} {W : ι → ℝ × ℝ → V} {R : ι → ℝ} {C κ ρ T₀ : ℝ}
-    (p : ℝ≥0∞) (hκ : 0 < κ) (hT₀ : 0 ≤ T₀) (hR : Tendsto R l atTop) (hx : Differentiable ℝ x)
+    (p : ℝ≥0∞) (hp : p ≠ 0) (hκ : 0 < κ) (hT₀ : 0 ≤ T₀) (hR : Tendsto R l atTop)
+    (hx : Differentiable ℝ x)
     (hU : ∀ ζ : ℝ × ℝ, T₀ < ζ.1 → DifferentiableAt ℝ U ζ) (hv : Differentiable ℝ v)
     (hW : ∀ k, ∀ ζ : ℝ × ℝ, T₀ < ζ.1 → DifferentiableAt ℝ (W k) ζ)
     (hm : ∀ᶠ k in l, AEStronglyMeasurable ({ζ : ℝ × ℝ | T₀ < ζ.1}.indicator
@@ -289,7 +290,7 @@ private theorem tendsto_eLpNorm_indicator_jet_sub_preglue {ι : Type*} {l : Filt
     (jet (W k - fun y ↦ preglue x U v (R k) (y - (R k, 0)))) with hG
   -- Translated by `R_k`, the two levels sit at `∓R_k`, where the strip lemma applies.
   have hlim := (eventually_memLp_and_tendsto_eLpNorm_of_le
-    (F := fun k z ↦ G k (z + (R k, 0))) (R := R) (half_pos hκ) p
+    (F := fun k z ↦ G k (z + (R k, 0))) (R := R) (half_pos hκ) p hp
     (hm.mono fun k hk ↦ hk.comp_measurePreserving (measurePreserving_add_strip (R k)))
     fun δ hδ ↦ ?_).2
   · exact hlim.congr' (hm.mono fun k hk ↦
@@ -340,8 +341,8 @@ Read in the positive end chart of an end, let `W_k` converge to `U` in `C¹` on 
 constants independent of `k`. Then beyond the height `T₀` the jets of `W_k - U` tend to zero in
 `Lᵖ` of the strip. -/
 private theorem tendsto_eLpNorm_indicator_jet_sub {ι : Type*} {l : Filter ι} {y : ℝ → V}
-    {U : ℝ × ℝ → V} {W : ι → ℝ × ℝ → V} {C κ ρ T₀ : ℝ} (p : ℝ≥0∞) (hκ : 0 < κ) (hT₀ : 0 ≤ T₀)
-    (hU : ∀ ζ : ℝ × ℝ, T₀ < ζ.1 → DifferentiableAt ℝ U ζ)
+    {U : ℝ × ℝ → V} {W : ι → ℝ × ℝ → V} {C κ ρ T₀ : ℝ} (p : ℝ≥0∞) (hp : p ≠ 0) (hκ : 0 < κ)
+    (hT₀ : 0 ≤ T₀) (hU : ∀ ζ : ℝ × ℝ, T₀ < ζ.1 → DifferentiableAt ℝ U ζ)
     (hW : ∀ k, ∀ ζ : ℝ × ℝ, T₀ < ζ.1 → DifferentiableAt ℝ (W k) ζ)
     (hm : ∀ᶠ k in l, AEStronglyMeasurable
       ({ζ : ℝ × ℝ | T₀ < ζ.1}.indicator (jet (W k - U))) stripMeasure)
@@ -353,7 +354,7 @@ private theorem tendsto_eLpNorm_indicator_jet_sub {ι : Type*} {l : Filter ι} {
       ‖fderiv ℝ (W k) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv y t)‖ ≤ C * exp (-(κ * s))) :
     Tendsto (fun k ↦ eLpNorm ({ζ : ℝ × ℝ | T₀ < ζ.1}.indicator (jet (W k - U))) p stripMeasure)
       l (𝓝 0) := by
-  refine (eventually_memLp_and_tendsto_eLpNorm_of_le (R := fun _ ↦ 0) (half_pos hκ) p hm
+  refine (eventually_memLp_and_tendsto_eLpNorm_of_le (R := fun _ ↦ 0) (half_pos hκ) p hp hm
     fun δ hδ ↦ ?_).2
   set C' := max C 0
   have hC (e : ℝ) : C * exp e ≤ C' * exp e :=
@@ -528,7 +529,7 @@ end by `tendsto_eLpNorm_indicator_jet_sub_preglue`, and on the other ends, where
 of pants is `u`, by `tendsto_eLpNorm_indicator_jet_sub`. -/
 private theorem tendsto_eLpNorm_indicator_jet_comp_positiveEndChart (r : Puncture) {ι : Type*}
     {l : Filter ι} {q : Puncture} {x xp : ℝ → V} {y : Puncture → ℝ → V} {u v : ℝ × ℝ → V}
-    {w : ι → ℝ × ℝ → V} {R : ι → ℝ} {C κ ρ : ℝ} (p : ℝ≥0∞)
+    {w : ι → ℝ × ℝ → V} {R : ι → ℝ} {C κ ρ : ℝ} (p : ℝ≥0∞) (hp : p ≠ 0)
     (hκ : 0 < κ) (hR : Tendsto R l atTop) (hx : ContDiff ℝ 1 x) (hxp : Periodic x 1)
     (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal) (hv : ContDiff ℝ 1 v)
     (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
@@ -586,7 +587,7 @@ private theorem tendsto_eLpNorm_indicator_jet_comp_positiveEndChart (r : Punctur
         (w k ∘ positiveEndChart r) -
           fun z ↦ preglue x (u ∘ positiveEndChart r) v (R k) (z - (R k, 0)) :=
       hR1.mono fun k hk ↦ by rw [← preglueEnd_comp_positiveEndChart hxp hvp hk]; rfl
-    refine (tendsto_eLpNorm_indicator_jet_sub_preglue p hκ zero_le_one hR
+    refine (tendsto_eLpNorm_indicator_jet_sub_preglue p hp hκ zero_le_one hR
       (hx.differentiable one_ne_zero) (fun ζ hζ ↦ hdφ hu ζ hζ)
       (hv.differentiable one_ne_zero) (fun k ζ hζ ↦ hdφ (hw k) ζ hζ)
       (hfφ.congr (he.mono fun k hk ↦ by rw [hk])) hWU hwv hdwv hux hvx hvxp hwx
@@ -604,7 +605,7 @@ private theorem tendsto_eLpNorm_indicator_jet_comp_positiveEndChart (r : Punctur
           (preglueEnd_comp_positiveEndChart_eventuallyEq_of_ne (x := x) (u := u) (v := v) hrq
             (one_pos.trans hζ) hk)
       rw [jet_apply, jet_apply, h.eq_of_nhds, h.fderiv_eq]
-    refine (tendsto_eLpNorm_indicator_jet_sub p hκ zero_le_one
+    refine (tendsto_eLpNorm_indicator_jet_sub p hp hκ zero_le_one
       (fun ζ hζ ↦ hdφ hu ζ hζ) (fun k ζ hζ ↦ hdφ (hw k) ζ hζ)
       (hfφ.congr (he.mono fun k hk ↦ by rw [hk])) hWU (huy r hrq)
       (hwy r hrq)).congr' (he.mono fun k hk ↦ by simp only [hk])
@@ -714,6 +715,7 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd {ι :
         (orthonormalJet cylindricalWeight (w k - preglueEnd q x u v (R k))) p
         (areaMeasure thricePuncturedSphereReal cylindricalWeight)) l (𝓝 0) := by
   set μ := areaMeasure thricePuncturedSphereReal cylindricalWeight
+  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   set F : ι → ℝ × ℝ → V × V × V :=
     fun k ↦ orthonormalJet cylindricalWeight (w k - preglueEnd q x u v (R k))
   -- Once `R_k ≥ 1`, the differences are `C¹` on `S`, so their orthonormal jets are measurable.
@@ -728,7 +730,7 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd {ι :
   have hend (r : Puncture) : Tendsto (fun k ↦
       eLpNorm ({z | 1 < (positiveEndCoord r z).1}.indicator (F k)) p μ) l (𝓝 0) := by
     have hc := ENNReal.Tendsto.const_mul (tendsto_eLpNorm_indicator_jet_comp_positiveEndChart r
-      p hκ hR hx hxp hu hv hvp hw hwu hdwu hwv hdwv hux huy hvx hvxp hwx hwxp hwy)
+      p hp₀ hκ hR hx hxp hu hv hvp hw hwu hdwu hwv hdwv hux huy hvx hvxp hwx hwxp hwy)
       (Or.inr (ENNReal.ofReal_ne_top (r := 5 * π * (5 * π + 2))))
     rw [mul_zero] at hc
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hc
@@ -749,6 +751,6 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd {ι :
       (hFm.mono fun k hkm ↦ eLpNorm_le_indicator_truncation_add_sum 1 hkm)
   refine ⟨?_, htend⟩
   filter_upwards [htend.eventually (gt_mem_nhds zero_lt_one)] with k hk
-  exact hk.trans ENNReal.one_lt_top
+  exact (memLp_iff_eLpNorm_of_ne_zero hp₀).2 (hk.trans ENNReal.one_lt_top)
 
 end TauCeti.Floer

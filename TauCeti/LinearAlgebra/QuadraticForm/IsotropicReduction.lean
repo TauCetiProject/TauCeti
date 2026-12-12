@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.MaxIsotropic.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Orthogonal.Quotient
-import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Submodule.Compl
@@ -49,10 +48,8 @@ theorem IsMaxIsotropic.map_comap_orthogonalQuotient {hX : Q.IsTotallyIsotropic X
   let p := (X.comap D.subtype).mkQ
   let S := (U.comap p).map D.subtype
   have hXS : X ≤ S := LinearMap.le_map_comap_symplecticNormal hX.le_orthogonal_polarBilin U
-  have hS : Q.IsTotallyIsotropic S := by
-    apply isTotallyIsotropic_restrict_iff.mp
-    rw [← Q.orthogonalQuotientForm_comp_mkQ X hX]
-    exact hU.isTotallyIsotropic.comap p
+  have hS : Q.IsTotallyIsotropic S :=
+    isTotallyIsotropic_map_comap_orthogonalQuotient hU.isTotallyIsotropic
   apply isMaxIsotropic_iff.mpr
   refine ⟨hS, le_antisymm (fun v hv ↦ ?_) hS.le_orthogonal_polarBilin⟩
   have hvX : v ∈ D := orthogonal_le hXS hv
@@ -314,15 +311,9 @@ theorem finrank_isotropicReduction (hX : Q.IsTotallyIsotropic X)
     finrank K (Q.isotropicReduction hX W : Submodule K (Q.polarBilin.SymplecticNormal X)) =
       finrank K (W : Submodule K M) - finrank K X := by
   let U := Q.isotropicReduction hX W
-  let D := X.comap (X.orthogonalBilin Q.polarBilin).subtype
-  have hXD : X ≤ X.orthogonalBilin Q.polarBilin := hX.le_orthogonal_polarBilin
-  have hpre := LinearMap.finrank_comap_of_surjective D.mkQ_surjective U.val
-  rw [Submodule.ker_mkQ, (Submodule.comapSubtypeEquivOfLe hXD).finrank_eq]
-    at hpre
   have hlift : finrank K (Q.isotropicReductionLift hX U : Submodule K M) =
-      finrank K U.val + finrank K X := by
-    rw [coe_isotropicReductionLift, Submodule.finrank_map_subtype_eq]
-    exact hpre
+      finrank K U.val + finrank K X :=
+    LinearMap.finrank_map_comap_symplecticNormal hX.le_orthogonal_polarBilin U.val
   have hU := mem_maxIsotropicSubspaces.mp (Q.isotropicReductionLift hX U).property
   have h₁ := hU.two_mul_finrank_eq_finrank_add_finrank_ker
   have h₂ := (mem_maxIsotropicSubspaces.mp W.property).two_mul_finrank_eq_finrank_add_finrank_ker

@@ -11,7 +11,8 @@ public import Mathlib.Combinatorics.Matroid.Rank.ENat
 # Natural-number truncations of the rank function
 
 This file bounds the natural number `(M.eRk X).toNat`, which serves as the rank of `X` in
-rank-generating invariants of finite matroids such as the Tutte polynomial.
+rank-generating invariants of finite matroids such as the Tutte polynomial, and characterises the
+independent and the spanning sets through it.
 
 ## Main declarations
 
@@ -20,6 +21,10 @@ rank-generating invariants of finite matroids such as the Tutte polynomial.
   the rank of the matroid.
 * `Matroid.toNat_eRk_dual_add_toNat_eRank`: the rank in the dual of a finite subset `X` of the
   ground set satisfies `r✶(X) + r(E) = r(E \ X) + |X|`, in natural numbers.
+* `Matroid.indep_iff_toNat_eRk_eq_card`: a finite set is independent exactly when its rank is its
+  cardinality.
+* `Matroid.spanning_iff_toNat_eRk_eq_toNat_eRank`: in a matroid of finite rank, a subset of the
+  ground set is spanning exactly when its rank is the rank of the matroid.
 -/
 
 public section
@@ -47,5 +52,20 @@ lemma toNat_eRk_dual_add_toNat_eRank [M.RankFinite] {X : Set α} (hX : X.Finite)
   have hd : M✶.eRk X ≠ ⊤ := ((M✶.eRk_le_encard X).trans_lt hX.encard_lt_top).ne
   rw [Set.ncard_def, ← ENat.toNat_add hd hr, ← ENat.toNat_add (M.isRkFinite_set _).eRk_lt_top.ne
     hX.encard_lt_top.ne, M.eRk_dual_add_eRank X]
+
+/-- A finite set is independent exactly when its natural-number rank is its cardinality. -/
+lemma indep_iff_toNat_eRk_eq_card (A : Finset α) : M.Indep A ↔ (M.eRk A).toNat = A.card := by
+  have hA : M.eRk A ≠ ⊤ := ((M.eRk_le_encard A).trans_lt A.finite_toSet.encard_lt_top).ne
+  rw [indep_iff_eRk_eq_encard_of_finite A.finite_toSet, Set.encard_coe_eq_coe_finsetCard,
+    ← ENat.natCast_toNat hA, Nat.cast_inj, ENat.toNat_natCast]
+
+/-- In a matroid of finite rank, a subset of the ground set is spanning exactly when its
+natural-number rank is the rank of the matroid. -/
+lemma spanning_iff_toNat_eRk_eq_toNat_eRank [M.RankFinite] {X : Set α}
+    (hX : X ⊆ M.E := by aesop_mat) : M.Spanning X ↔ (M.eRk X).toNat = M.eRank.toNat := by
+  have hr : M.eRank ≠ ⊤ := M.eRank_ne_top_iff.2 inferInstance
+  rw [spanning_iff_eRk_le hX, (M.eRk_le_eRank X).ge_iff_eq]
+  refine ⟨congrArg ENat.toNat, fun h ↦ ?_⟩
+  rw [← ENat.natCast_toNat (M.isRkFinite_set X).eRk_lt_top.ne, h, ENat.natCast_toNat hr]
 
 end Matroid

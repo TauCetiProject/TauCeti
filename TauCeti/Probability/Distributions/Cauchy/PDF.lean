@@ -45,7 +45,7 @@ theorem rnDeriv_cauchyMeasure (x₀ : ℝ) (γ : ℝ≥0) :
 Radon--Nikodym derivative with respect to `volume` vanishes almost everywhere. -/
 theorem rnDeriv_cauchyMeasure_zero_scale (x₀ : ℝ) :
     (cauchyMeasure x₀ 0).rnDeriv volume =ᵐ[volume] 0 := by
-  simpa using rnDeriv_cauchyMeasure x₀ 0
+  simp
 /-- The density of a Cauchy law is `cauchyPDF`, at **every** scale. -/
 theorem pdf_eq_cauchyPDF_of_hasLaw_cauchyMeasure {x₀ : ℝ} {γ : ℝ≥0}
     (hX : HasLaw X (cauchyMeasure x₀ γ) P) : pdf X P =ᵐ[volume] cauchyPDF x₀ γ := by

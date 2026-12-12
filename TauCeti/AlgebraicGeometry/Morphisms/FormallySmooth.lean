@@ -193,7 +193,7 @@ theorem formallyEtale_iff (f : X ⟶ S) :
   rw [formallyEtale_iff_formallySmooth_and_lift_unique]
   refine and_congr_right fun _ ↦ ⟨fun H ↦ ?_, fun _ {_ _} _ i _ _ _ h₁ h₂ ↦ ?_⟩
   · refine FormallyUnramified.of_hom_ext f fun R _ φ hφ hker g₁ g₂ h₁ h₂ ↦ ?_
-    have := (IsFirstOrderThickening.SpecMap_iff φ hφ).2 (by rwa [← pow_two])
+    have := IsFirstOrderThickening.SpecMap_of_ker_sq_eq_bot hφ hker
     exact H (Spec.map φ) g₁ g₂ h₁ h₂
   · exact FormallyUnramified.hom_ext i (IsFirstOrderThickening.isNilpotent_ker i) f h₁ h₂
 

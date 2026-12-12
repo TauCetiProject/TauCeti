@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 
 /-!
 # Lévy–Khintchine triplets
@@ -21,6 +22,11 @@ the triplet of the law at time `c` of a Lévy process whose law at time `1` has 
 
 * `TauCeti.LevyTriplet`: a real Lévy–Khintchine triplet `(b, σ², ν)`.
 * `TauCeti.LevyTriplet.instMulAction`: the componentwise action of `ℝ≥0` on triplets.
+* `TauCeti.LevyTriplet.restrict T s`: the triplet `(b, σ², ν|_s)`.
+
+## Main results
+
+* `TauCeti.LevyTriplet.measure_abs_ge_lt_top`: `ν {x | r ≤ |x|} < ∞` for `r > 0`.
 -/
 
 public section
@@ -84,6 +90,49 @@ theorem smul_levyMeasure : (c • T).levyMeasure = c • T.levyMeasure :=
 instance instMulAction : MulAction ℝ≥0 LevyTriplet where
   one_smul T := by ext <;> simp
   mul_smul c d T := by ext <;> simp [mul_assoc, mul_smul]
+
+/-- A Lévy measure gives finite mass to `{x | r ≤ |x|}` for every `r > 0`, since `min 1 x²` is
+at least `min 1 r² > 0` there. -/
+theorem measure_abs_ge_lt_top (T : LevyTriplet) {r : ℝ} (hr : 0 < r) :
+    T.levyMeasure {x | r ≤ |x|} < ∞ := by
+  have hpos : ENNReal.ofReal (min 1 (r ^ 2)) ≠ 0 :=
+    (ENNReal.ofReal_pos.2 (lt_min one_pos (by positivity))).ne'
+  have hsub : {x : ℝ | r ≤ |x|} ⊆
+      {x | ENNReal.ofReal (min 1 (r ^ 2)) ≤ ENNReal.ofReal (min 1 (x ^ 2))} := by
+    intro x hx
+    rw [Set.mem_ofPred_eq] at hx ⊢
+    rw [← sq_abs x]
+    gcongr
+  refine ENNReal.lt_top_of_mul_ne_top_right (ne_top_of_le_ne_top T.lintegral_min_lt_top.ne
+    ((mul_le_mul_right (measure_mono hsub) _).trans
+      (mul_meas_ge_le_lintegral₀ (by fun_prop) _))) hpos
+
+/-- The triplet `(b, σ², ν|_s)`: the Lévy measure of `T` restricted to `s`, with the same drift
+and Gaussian variance. -/
+def restrict (T : LevyTriplet) (s : Set ℝ) : LevyTriplet where
+  drift := T.drift
+  gaussVar := T.gaussVar
+  levyMeasure := T.levyMeasure.restrict s
+  measure_zero := nonpos_iff_eq_zero.1 (T.measure_zero ▸ Measure.restrict_apply_le s {0})
+  lintegral_min_lt_top :=
+    (lintegral_mono' Measure.restrict_le_self le_rfl).trans_lt T.lintegral_min_lt_top
+
+variable (s : Set ℝ)
+
+/-- The drift of `T.restrict s` is the drift of `T`. -/
+@[simp]
+theorem restrict_drift : (T.restrict s).drift = T.drift :=
+  (rfl)
+
+/-- The Gaussian variance of `T.restrict s` is the Gaussian variance of `T`. -/
+@[simp]
+theorem restrict_gaussVar : (T.restrict s).gaussVar = T.gaussVar :=
+  (rfl)
+
+/-- The Lévy measure of `T.restrict s` is the restriction of the Lévy measure of `T`. -/
+@[simp]
+theorem restrict_levyMeasure : (T.restrict s).levyMeasure = T.levyMeasure.restrict s :=
+  (rfl)
 
 end LevyTriplet
 

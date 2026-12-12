@@ -150,11 +150,11 @@ private theorem factor_rationalLocalizationPair_plus_le_comap
     rw [rationalLocalizationPair_plus]
     refine completedPlusSubring_le_comap PR UR.plus TR sR SR hdenR hcl
       ((continuous_completionLocEquiv ..).comp hι) (fun r hr ↦ ?_) (fun t ht ↦ ?_)
-    · rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, hloc r,
+    · rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, hloc r,
         rationalLocalizationPair_plus]
       exact toCompletionLoc_mem_completedPlusSubring Q _ _ _ S'' hden'' (hι₀_plus r hr)
     · obtain ⟨x, hx, hxeq⟩ := hdiv t ht
-      rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, hxeq,
+      rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, hxeq,
         rationalLocalizationPair_plus]
       exact divBy_mem_completedPlusSubring Q _ _ _ S'' hden'' hx
 
@@ -289,7 +289,7 @@ private theorem factor_symm_toCompletionLoc_mem_plus
     have _ := isTopologicalRing_locUniformSpace PR TR sR SR hdenR
     have _ := isHuberRing_completion_locTopology PR TR sR SR hdenR
     intro ι hι_symm hι_plus r hr
-    rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, hι_symm]
+    rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, hι_symm]
     exact hι_plus _ (by
       rw [rationalLocalizationPair_plus]
       exact toCompletionLoc_mem_completedPlusSubring PR UR.plus TR sR SR hdenR hr)

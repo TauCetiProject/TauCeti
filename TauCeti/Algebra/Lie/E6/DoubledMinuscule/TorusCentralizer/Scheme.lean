@@ -74,7 +74,8 @@ private theorem centralizer_iff_isDiag (A : CommAlgCat.{v} R)
   rw [torus_comp_coordinateMap,
     GeneralLinear.centralizerHopfIdeal_weightTorus_le_ker_iff_isDiag _ hwt] at h
   rw [BialgHom.centralizerPointsSubgroup, CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-  simpa only [IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker, HopfIdeal.mem_toIdeal] using h.symm
+  simpa only [IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker, HopfIdeal.mem_toIdeal,
+    RingHom.coe_coe] using h.symm
 
 -- The matrix formula uses the direct bialgebra presentation, allowing independent universes
 -- for the coefficient ring, value algebra and finite weight indices.
@@ -143,7 +144,7 @@ restriction to the torus. This is equality of ideals, not merely equality of geo
 no reducedness, flatness or field hypothesis is required. -/
 theorem centralizerHopfIdeal_weightTorus_toIdeal_eq_ker :
     (BialgHom.centralizerHopfIdeal (weightTorusToBaseChangeCoordinateMap R).hom).toIdeal =
-      RingHom.ker (weightTorusToBaseChangeCoordinateMap R).hom := by
+      RingHom.ker (RingHomClass.toRingHom (weightTorusToBaseChangeCoordinateMap R).hom) := by
   let π := (weightTorusToBaseChangeCoordinateMap R).hom
   let I := BialgHom.centralizerHopfIdeal π
   apply le_antisymm

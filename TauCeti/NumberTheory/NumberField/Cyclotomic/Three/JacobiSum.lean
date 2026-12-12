@@ -112,12 +112,12 @@ theorem absNorm_span_singleton_jacobiSum_powerResidueSymbol_three (hP : (absNorm
     simpa only [orderOf_powerResidueSymbol hP] using pow_orderOf_eq_one (powerResidueSymbol P 3)
   have hχ : (powerResidueSymbol P 3)⁻¹ = (powerResidueSymbol P 3).ringHomComp σ := by
     refine MulChar.ext fun u ↦ ?_
-    rw [MulChar.ringHomComp_apply, RingEquiv.coe_toRingHom,
+    rw [MulChar.ringHomComp_apply, RingHom.coe_coe,
       hσ _ (powerResidueSymbol_pow_eq_one u.ne_zero),
       inv_eq_of_mul_eq_one_right (b := powerResidueSymbol P 3 ^ 2) (by rwa [← pow_succ']),
       MulChar.pow_apply_coe]
   have hprod := jacobiSum_powerResidueSymbol_mul_jacobiSum_inv hP le_rfl
-  rw [hχ, jacobiSum_ringHomComp, RingEquiv.coe_toRingHom] at hprod
+  rw [hχ, jacobiSum_ringHomComp, RingHom.coe_coe] at hprod
   -- Taking norms, `N(J) ^ 2 = N(N P) = (N P) ^ 2`.
   have hσN := Algebra.norm_eq_of_algEquiv σ.toIntAlgEquiv
     (jacobiSum (powerResidueSymbol P 3) (powerResidueSymbol P 3))

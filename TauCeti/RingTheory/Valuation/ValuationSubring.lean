@@ -499,6 +499,35 @@ theorem mem_valuationSubring_of_add_mul_mem {v : Valuation K Γ₀} {τ : K →+
 
 end Valuation
 
+namespace ValuationSubring
+
+section Pointwise
+
+open scoped Pointwise
+
+variable {L : Type*} [Field L] {G : Type*} [Group G] [MulSemiringAction G L]
+
+/-- For `g` acting on `L` by ring automorphisms, the valuation of `g • A` pulled back along `g`
+is equivalent to the valuation of `A`. -/
+theorem isEquiv_comap_valuation_pointwise_smul (A : ValuationSubring L) (g : G) :
+    ((g • A).valuation.comap (MulSemiringAction.toRingHom G L g)).IsEquiv A.valuation := by
+  rw [Valuation.isEquiv_iff_valuationSubring, Valuation.valuationSubring_comap,
+    valuationSubring_valuation, valuationSubring_valuation]
+  ext x
+  rw [mem_comap, MulSemiringAction.toRingHom_apply, smul_mem_pointwise_smul_iff]
+
+/-- **Translation preserves comparisons of valuations.** For `g` acting on `L` by ring
+automorphisms, `g • a` and `g • b` have the same valuation for `g • A` exactly when `a` and `b`
+have the same valuation for `A`. -/
+@[simp]
+theorem valuation_pointwise_smul_smul_eq_iff (A : ValuationSubring L) (g : G) {a b : L} :
+    (g • A).valuation (g • a) = (g • A).valuation (g • b) ↔ A.valuation a = A.valuation b :=
+  (isEquiv_comap_valuation_pointwise_smul A g).eq_iff (r := a) (s := b)
+
+end Pointwise
+
+end ValuationSubring
+
 namespace TauCeti
 
 /-- Let `T` be an algebra over a local ring `V`, let `P` be a prime of `T` lying over the zero

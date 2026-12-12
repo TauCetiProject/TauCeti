@@ -18,7 +18,8 @@ The unit-equation reduction partitions the terms of a vanishing exponential sum 
 vanishing subsums. Each block contributes a unit equation in a cyclic group, with one fewer
 unknown than terms. Applying the rank-one case of the Evertse–Schlickewei–Schmidt bound to each
 block gives at most `exp ((6n)^(3n))` residue classes for a nonempty sum of `n` nonzero terms.
-For nondegenerate sums the same expression bounds the number of zeros.
+For nonzero nondegenerate sums the same expression bounds the number of zeros, even if some
+coefficients vanish.
 
 The results assume the explicit unit-equation subspace cover over the algebraic closure of
 `ℚ`. The arithmetic input is `IsUnitEquationCoverBound` with the constants of the unperturbed
@@ -37,6 +38,18 @@ public section
 open Finset Real
 
 namespace TauCeti
+
+/-- Increasing the number of terms increases the numerical zero bound. -/
+private theorem monotone_floor_exp_zero_bound :
+    Monotone (fun n : ℕ ↦ ⌊exp ((6 * n : ℝ) ^ (3 * n))⌋₊) := by
+  intro m n hmn
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · obtain rfl := Nat.eq_zero_of_le_zero hmn
+    rfl
+  have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  exact Nat.floor_mono (exp_le_exp.mpr <|
+    (pow_le_pow_left₀ (by positivity) (by gcongr) _).trans
+      (pow_le_pow_right₀ (by linarith) (by gcongr)))
 
 /-- The cost of at most `n ^ n` block patterns, each with at most `n` blocks of at most
 `n - 1` unknowns, fits inside the uniform zero bound. -/
@@ -66,7 +79,11 @@ private theorem block_count_le (n : ℕ) (hn : 1 ≤ n) :
       rw [exp_le_exp, hsplit, pow_add]
       exact (mul_le_mul_of_nonneg_right hfactor (zero_le_one.trans hC)).trans_eq (mul_comm _ _)
 
-variable {K ι : Type*} [Field K] [CharZero K] [Fintype ι] [Nonempty ι]
+variable {K ι : Type*} [Field K] [CharZero K] [Fintype ι]
+
+section
+
+variable [Nonempty ι]
 
 /-- Bound the sum over block patterns in the algebraic zero-set reduction. -/
 private theorem sum_block_encard_le_floor_exp [DecidableEq ι]
@@ -138,18 +155,31 @@ theorem exists_setOf_sum_mul_zpow_eq_zero_eq_biUnion_modEq_of_subspaceCover
   obtain ⟨T, hT, heq⟩ := exists_setOf_sum_mul_zpow_eq_zero_eq_biUnion_modEq ha α
   exact ⟨T, hT.trans (sum_block_encard_le_floor_exp hcover a α), heq⟩
 
-/-- Given the explicit unit-equation subspace cover over the algebraic closure of `ℚ`, the
-integer zero set of a simple exponential sum with `n` nonzero terms has at most
-`⌊exp ((6n)^(3n))⌋₊` elements if every quotient of distinct indexed bases has infinite order. -/
+end
+
+/-- Given the explicit unit-equation subspace cover over the algebraic closure of `ℚ`, a
+simple exponential sum with `n` terms and at least one nonzero coefficient has at most
+`⌊exp ((6n)^(3n))⌋₊` integer zeros if every quotient of bases at distinct indices with
+nonzero coefficients has infinite order. -/
 theorem encard_setOf_sum_mul_zpow_eq_zero_le_floor_exp_of_subspaceCover
     (hcover : IsUnitEquationCoverBound (AlgebraicClosure ℚ)
       fun m s ↦ ⌊exp ((5 * m : ℝ) ^ (3 * m) * (s + 1))⌋₊)
-    {a : ι → K} (ha : ∀ i, a i ≠ 0) {α : ι → Kˣ}
-    (hα : ∀ i j, i ≠ j → ¬IsOfFinOrder (α i / α j)) :
+    {a : ι → K} (ha : a ≠ 0) {α : ι → Kˣ}
+    (hα : ∀ i j, a i ≠ 0 → a j ≠ 0 → i ≠ j → ¬IsOfFinOrder (α i / α j)) :
     {m : ℤ | ∑ i, a i * (α i : K) ^ m = 0}.encard ≤
       ⌊exp ((6 * Fintype.card ι : ℝ) ^ (3 * Fintype.card ι))⌋₊ := by
   classical
-  exact (encard_setOf_sum_mul_zpow_eq_zero_le ha hα).trans
-    (sum_block_encard_le_floor_exp hcover a α)
+  let I := {i : ι // a i ≠ 0}
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp ha
+  have : Nonempty I := ⟨⟨i, hi⟩⟩
+  -- Discard the zero coefficients before forming the unit equations.
+  have hsum (m : ℤ) : ∑ i, a i * (α i : K) ^ m = ∑ i : I, a i * (α i : K) ^ m := by
+    rw [← Finset.sum_subtype (univ.filter fun i ↦ a i ≠ 0) (by simp) (fun i ↦ a i * (α i : K) ^ m)]
+    exact (Finset.sum_filter_of_ne fun _ _ ↦ left_ne_zero_of_mul).symm
+  simp only [hsum]
+  exact (encard_setOf_sum_mul_zpow_eq_zero_le (fun i : I ↦ i.property)
+      (fun i j hij ↦ hα i j i.property j.property (Subtype.val_injective.ne hij))).trans
+    ((sum_block_encard_le_floor_exp hcover (fun i : I ↦ a i) (fun i ↦ α i)).trans
+      (Nat.cast_le.mpr (monotone_floor_exp_zero_bound (Fintype.card_subtype_le _))))
 
 end TauCeti

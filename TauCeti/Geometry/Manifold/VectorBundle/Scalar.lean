@@ -96,7 +96,7 @@ theorem ContMDiff.smul_totalSpace {a : M → 𝕜'} {g : M → TotalSpace F V}
 differentiability at a point, where differentiability is taken over `𝕜`. -/
 theorem MDifferentiableAt.const_smul_section {σ : Π b, V b} {x : B} (hσ : MDiffAt (T% σ) x)
     (c : 𝕜') : MDiffAt (T% (c • σ)) x := by
-  rw [mdifferentiableAt_section] at hσ ⊢
+  rw [mdifferentiableAt_section_iff] at hσ ⊢
   set e := trivializationAt F V x
   have hx : x ∈ e.baseSet := mem_baseSet_trivializationAt F V x
   let L : F →L[𝕜] F := c • ContinuousLinearMap.id 𝕜 F

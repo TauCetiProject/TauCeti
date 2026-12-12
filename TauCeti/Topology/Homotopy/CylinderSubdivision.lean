@@ -60,7 +60,7 @@ theorem exists_continuous_cylinder_subdivision {W : Set (X × I × I)} (hW : IsO
   have hformula (n : ℕ) (x : X) (t : I) :
       (τ n (x, t) : ℝ) = min (t : ℝ) (n * δ x / 2) := by
     -- The minimum with t already clips at 1, so the native endpoint clipping disappears.
-    rw [hτ, (Set.mono_coe I).map_min]
+    rw [hτ, (Set.subtypeVal_monotone I).map_min]
     simp only [p, Icc.coe_addNSMul zero_le_one (hstep x).le, zero_add, nsmul_eq_mul,
       ← min_assoc, min_eq_left t.property.2]
     congr 1
@@ -82,7 +82,7 @@ theorem exists_continuous_cylinder_subdivision {W : Set (X × I × I)} (hW : IsO
         _ ≤ step x := max_le (by simpa using (hstep x).le) (by
           simpa only [abs_sub_comm] using hgap)
     have hdist : dist (τ n (x, t)) (τ (n + 1) (x, t)) ≤ step x := by
-      simpa only [hτ, Subtype.dist_eq, Real.dist_eq, (Set.mono_coe I).map_min] using hmin
+      simpa only [hτ, Subtype.dist_eq, Real.dist_eq, (Set.subtypeVal_monotone I).map_min] using hmin
     exact hδW x _ _ (hdist.trans (by dsimp [step]; linarith [(hδ x).1]))
   · intro x
     obtain ⟨N, hN⟩ := Icc.exists_eventually_addNSMul_eq_right zero_le_one hcstep.continuousAt

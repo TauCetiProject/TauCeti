@@ -109,8 +109,7 @@ is lost on passing to `PSL(2, ℤ)`. -/
 theorem degree_compactifiedQuotientMap_Gamma0 :
     degree (Subgroup.compactifiedQuotientMap
       (Gamma0 N).map_sl2zToPSL2R_le_range_psl2zToPSL2R) = (Gamma0 N).index := by
-  rw [Subgroup.degree_compactifiedQuotientMap_map_sl2zToPSL2R,
-    le_antisymm (withCenter_le_Gamma0 le_rfl) (Gamma0 N).le_withCenter]
+  rw [Subgroup.degree_compactifiedQuotientMap_map_sl2zToPSL2R, Gamma0_withCenter]
 
 /-- On X₀(N) the degree of the map to the j-line is the number of primitive
 determinant-N representatives. -/
@@ -136,10 +135,8 @@ theorem degree_compactifiedQuotientMap_Gamma0_mul_prod_primeFactors :
 theorem two_mul_degree_compactifiedQuotientMap_Gamma1 (hN : 3 ≤ N) :
     2 * degree (Subgroup.compactifiedQuotientMap
       (Gamma1 N).map_sl2zToPSL2R_le_range_psl2zToPSL2R) = (Gamma1 N).index := by
-  have h : (-1 : SL(2, ℤ)) ∉ Gamma1 N := fun h ↦ by
-    have := Nat.le_of_dvd two_pos (neg_one_mem_Gamma1_iff.mp h)
-    omega
   rw [Subgroup.degree_compactifiedQuotientMap_map_sl2zToPSL2R,
-    Matrix.SpecialLinearGroup.index_eq_two_mul_index_withCenter_of_neg_one_notMem h]
+    Matrix.SpecialLinearGroup.index_eq_two_mul_index_withCenter_of_neg_one_notMem
+      (neg_one_notMem_Gamma1 hN)]
 
 end CongruenceSubgroup

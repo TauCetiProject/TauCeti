@@ -54,6 +54,7 @@ Derivatives are taken for the Frobenius norm on matrices; matrix norms are only 
 * `Matrix.unitaryGroupOf.cayleyChartUnitary`: the chart with values in the unitary group.
 * `Matrix.unitaryGroupOf.cayleyChartEquiv`: the chart as a bijection from the skew-Hermitian `S`
   with `1 - A⁻¹ S / 2` invertible onto the `g ∈ U(A)` with `1 + g` invertible.
+* `Matrix.unitaryGroupOf.cayleyChartHomeomorph`: the same map as a homeomorphism.
 * `Matrix.unitaryGroupOf.congrSkew`: the congruence `S ↦ t bᴴ S b` of skew-Hermitian matrices.
 
 ## Main results
@@ -616,6 +617,36 @@ theorem continuousOn_cayleyChartInv :
     ContinuousOn (cayleyChartInv A) {g : Matrix n n ℂ | IsUnit (1 + g)} := by
   open scoped Matrix.Norms.Frobenius in
   exact fun _ hg ↦ (differentiableAt_cayleyChartInv hg).continuousAt.continuousWithinAt
+
+/-- The Cayley chart as a homeomorphism from its source onto the `g ∈ U(A)` with `1 + g`
+invertible: the bijection `Matrix.unitaryGroupOf.cayleyChartEquiv` is continuous both ways. -/
+noncomputable def cayleyChartHomeomorph (hA : A.IsHermitian) (hA' : IsUnit A) :
+    cayleyChartSource A ≃ₜ {g : unitaryGroupOf A // IsUnit (1 + ((g : GL n ℂ) : Matrix n n ℂ))} :=
+  { cayleyChartEquiv hA hA' with
+    continuous_toFun := ((continuousOn_iff_continuous_domRestrict.1
+      (continuousOn_cayleyChartUnitary hA)).subtype_mk fun S ↦ by
+        simpa [domRestrict_apply, coe_cayleyChartUnitary hA S.property] using
+          isUnit_one_add_cayleyChart A S.val).congr fun S ↦
+      Subtype.ext (cayleyChartUnitary_eq_cayleyChartEquiv hA hA' S.property)
+    continuous_invFun := ((continuousOn_cayleyChartInv.comp_continuous
+      (Units.continuous_val.comp (continuous_subtypeVal.comp continuous_subtypeVal))
+      fun g ↦ g.property).subtype_mk fun g ↦
+        cayleyChartInv_mem_cayleyChartSource hA g.val g.property).congr fun g ↦
+      Subtype.ext (cayleyChartInv_eq_cayleyChartEquiv_symm hA hA' g.val g.property) }
+
+/-- The Cayley chart homeomorphism is the Cayley chart. -/
+@[simp]
+theorem coe_cayleyChartHomeomorph_apply (hA : A.IsHermitian) (hA' : IsUnit A)
+    (S : cayleyChartSource A) : (cayleyChartHomeomorph hA hA' S).val = cayleyChartUnitary A S :=
+  (cayleyChartUnitary_eq_cayleyChartEquiv hA hA' S.property).symm
+
+/-- The inverse of the Cayley chart homeomorphism is the inverse chart. -/
+@[simp]
+theorem coe_cayleyChartHomeomorph_symm_apply (hA : A.IsHermitian) (hA' : IsUnit A)
+    (g : {g : unitaryGroupOf A // IsUnit (1 + ((g : GL n ℂ) : Matrix n n ℂ))}) :
+    ((cayleyChartHomeomorph hA hA').symm g).val =
+      cayleyChartInv A ((g.val : GL n ℂ) : Matrix n n ℂ) :=
+  (cayleyChartInv_eq_cayleyChartEquiv_symm hA hA' g.val g.property).symm
 
 /-- The Cayley chart with values in the unitary group is an open map on the source of the chart:
 on the open set of the `g` with `1 + g` invertible, the image of an open `V` is the preimage of `V`

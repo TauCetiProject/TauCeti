@@ -318,7 +318,7 @@ private theorem embeddingCharacter_mul_embeddingCharacter_map_eq (μ₀ : Algebr
       ∏ σ : F →+* ℂ, σ x ^ μ₀ (conjugate σ) := by
     refine Fintype.prod_equiv (involutive_conjugate F).toPerm _ _ fun σ ↦ ?_
     rw [Function.Involutive.coe_toPerm, involutive_conjugate F σ, ← hs σ, RingHom.comp_apply,
-      RingEquiv.coe_toRingHom]
+      RingHom.coe_coe]
   rw [coe_embeddingCharacter_apply, coe_embeddingCharacter_apply, Units.coe_map,
     MonoidHom.coe_ofClass, hconj, ← Finset.prod_mul_distrib, ← eq_ratCast (algebraMap ℚ ℂ),
     algebraMap_norm_eq_prod_embeddings, ← Finset.prod_zpow]
@@ -342,7 +342,7 @@ private theorem embeddingCharacter_units_pow_eq_one (μ₀ : AlgebraicInfinityTy
     refine (mem_torsion F).mpr fun v ↦ ?_
     have hv : v (s (u : F)) = v (u : F) := by
       have h := congr($(hs v.embedding) (u : F))
-      rw [RingHom.comp_apply, RingEquiv.coe_toRingHom, conjugate_coe_eq] at h
+      rw [RingHom.comp_apply, RingHom.coe_coe, conjugate_coe_eq] at h
       rw [← mk_embedding v, apply, apply, h, Complex.norm_conj]
     simp [su, hv]
   -- `χ(u) χ(s u) = N(u) ^ w` has square one, since `N(u) = ± 1`.

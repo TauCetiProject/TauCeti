@@ -40,7 +40,7 @@ open WallComplement
 
 variable {N V R L : Type*} [AddCommGroup N] [DecidableEq N]
   [NormedAddCommGroup V] [NormedSpace ℝ V]
-  [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R L]
+  [CommRing R] [SMul ℚ R] [LieRing L] [LieAlgebra R L]
   [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
   {i : (N →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i}
   {s : KSSpace h} {d : PositiveDegrees N} {ℒ : N → Submodule R L}
@@ -51,8 +51,7 @@ variable {x y z : WallComplement (fun P : C.walls => (P : Set V))}
 
 /-- The product obtained by evaluating a path's signed crossing word in the order-`k`
 BCH group. The first crossing contributes the rightmost factor. -/
-def pathProduct (p : AdmissiblePLPath x y) :
-    BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k) :=
+def pathProduct (p : AdmissiblePLPath x y) : BCHGroup (d.truncatedLie ℒ k) :=
   FreeGroup.lift D.label (p.crossingWord fun P => s.normal (D.degree P))
 
 /-- The path product is the free-group evaluation on the given labels and coorientations. -/
@@ -108,8 +107,8 @@ theorem exists_pos_pathProduct_eq_of_forall₂_dist_lt (p : AdmissiblePLPath x y
 theorem pathProduct_truncate (D : KSComplex s d ℒ C l) (hkl : k ≤ l)
     (p : AdmissiblePLPath x y) :
     (D.truncate hkl).pathProduct p =
-      BCHGroup.truncationMap d (fun n => (ℒ n).restrictScalars ℚ) hkl (D.pathProduct p) := by
-  let f := BCHGroup.truncationMap d (fun n => (ℒ n).restrictScalars ℚ) hkl
+      BCHGroup.truncationMap d ℒ hkl (D.pathProduct p) := by
+  let f := BCHGroup.truncationMap d ℒ hkl
   have he : FreeGroup.lift (D.truncate hkl).label = f.comp (FreeGroup.lift D.label) := by
     ext P
     simp [f]
@@ -156,7 +155,7 @@ theorem IsConsistent.existsUnique_pathProduct
 
 /-- Transport between off-wall points of a consistent complex is their common path product. -/
 def IsConsistent.transport (x y : WallComplement (fun P : C.walls => (P : Set V))) :
-    BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k) :=
+    BCHGroup (d.truncatedLie ℒ k) :=
   (hD.existsUnique_pathProduct x y).exists.choose
 
 /-- Every admissible path computes transport between its endpoints. -/
@@ -188,7 +187,7 @@ theorem IsConsistent.transport_symm : hD.transport y x = (hD.transport x y)⁻¹
 theorem IsConsistent.transport_truncate (hkl : l ≤ k)
     (x y : WallComplement (fun P : C.walls => (P : Set V))) :
     (hD.truncate hkl).transport x y =
-      BCHGroup.truncationMap d (fun n => (ℒ n).restrictScalars ℚ) hkl (hD.transport x y) := by
+      BCHGroup.truncationMap d ℒ hkl (hD.transport x y) := by
   obtain ⟨p⟩ := C.nonempty_admissiblePLPath x y
   rw [← (hD.truncate hkl).pathProduct_eq_transport p, ← hD.pathProduct_eq_transport p,
     pathProduct_truncate]

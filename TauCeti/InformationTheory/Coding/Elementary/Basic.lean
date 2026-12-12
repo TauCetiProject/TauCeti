@@ -42,7 +42,7 @@ def repetitionCode [Semiring R] : Submodule R (ι → R) :=
 @[simp]
 theorem mem_repetitionCode [Semiring R] {x : ι → R} :
     x ∈ repetitionCode R ι ↔ ∃ a, Function.const ι a = x := by
-  simp [repetitionCode, LinearMap.mem_range]
+  simp [repetitionCode]
 
 /-- The single-parity-check code is the kernel of the coordinate-sum map. -/
 def singleParityCheckCode [Semiring R] [Fintype ι] : Submodule R (ι → R) :=

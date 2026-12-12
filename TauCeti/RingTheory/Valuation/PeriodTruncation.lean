@@ -197,7 +197,7 @@ theorem periodFiltration_zero : v.periodFiltration p r 0 = ⊤ := by
 /-- The ideals `{x | v x ^ p ≤ v p ^ i}` decrease in `i`. -/
 theorem periodFiltrationIdeal_antitone : Antitone (v.periodFiltrationIdeal p) := fun _ _ hij =>
   Ideal.span_mono fun _ hx =>
-    Set.mem_ofPred.2 (hx.trans (pow_le_pow_right_of_le_one' (v.map_natCast_le_one p) hij))
+    Set.mem_ofPred.2 (hx.trans (pow_le_pow_right_of_le_one (v.map_natCast_le_one p) hij))
 
 /-- The filtration `Filⁱ A` is decreasing in `i`. -/
 theorem periodFiltration_antitone : Antitone (v.periodFiltration p r) := fun _ _ hij =>
@@ -214,7 +214,7 @@ theorem periodIdeal_le_periodFiltrationIdeal [hp : Fact p.Prime] {i : ℕ} (hi :
   have h₂ := pow_lt_pow_left₀ hx zero_le hp.out.ne_zero
   rw [← pow_mul, ← pow_mul, mul_comm p] at h₁
   rw [← pow_mul, ← pow_mul] at h₂
-  exact (h₁.trans h₂).not_ge (pow_le_pow_right_of_le_one' (v.map_natCast_le_one p)
+  exact (h₁.trans h₂).not_ge (pow_le_pow_right_of_le_one (v.map_natCast_le_one p)
     (by nlinarith [Nat.sub_le p 1]))
 
 /-- The ideal `{x | v x ^ p ≤ v p ^ i}` lies in the period ideal for `r < i`, as
@@ -316,7 +316,7 @@ private lemma frobLift_mem_periodIdeal [hp : Fact p.Prime] (hp0 : (p : E) ≠ 0)
         rw [← pow_mul, ← pow_add]; congr 1; have := hp.out.one_le; zify [this]; ring
     _ ≤ v (p : E) ^ r * (v (p : E) ^ i) ^ (p - 1) := by
         rw [← pow_mul]
-        exact mul_le_mul_right (pow_le_pow_right_of_le_one' (v.map_natCast_le_one p)
+        exact mul_le_mul_right (pow_le_pow_right_of_le_one (v.map_natCast_le_one p)
           (Nat.mul_le_mul_right _ hi)) _
     _ = (v (p : E) ^ i) ^ (p - 1) * v (p : E) ^ r := mul_comm _ _
 

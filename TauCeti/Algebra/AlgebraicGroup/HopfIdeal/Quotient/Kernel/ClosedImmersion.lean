@@ -9,18 +9,19 @@ public import Mathlib.Algebra.Category.Ring.EqualizerPushout
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.FaithfullyFlat
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Epi
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.Dimension
-public import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 
 /-!
 # Homomorphisms with trivial kernel are closed immersions
 
-Let `f : H ⟶ K` be a morphism of finite-type commutative Hopf algebras over a field `k`.
-Contravariantly it represents a homomorphism of affine groups `Spec K ⟶ Spec H`. If the source
-`Spec K` is geometrically reduced (equivalently smooth) and the homomorphism has trivial
+Let `f : H ⟶ K` be a morphism of commutative Hopf algebras over a field `k`. Contravariantly it
+represents a homomorphism of affine groups `Spec K ⟶ Spec H`. If the homomorphism has trivial
 scheme-theoretic kernel, then it is a closed immersion: the coordinate map `f` is surjective.
+Hence a homomorphism of affine groups over a field is a closed immersion exactly when it is a
+monomorphism. No reducedness or finiteness hypothesis is needed: the statement covers nonreduced
+groups such as `μ_p` and `α_p` in characteristic `p`.
 
-The proof factors `f` through its image. The factor `imageι f : H / ker f ⟶ K` is faithfully
-flat because the source is geometrically reduced, so it is a regular monomorphism of commutative
+The proof factors `f` through its image. The factor `imageι f : H / ker f ⟶ K` is injective, so
+it is faithfully flat (`faithfullyFlat_imageι`), and hence a regular monomorphism of commutative
 rings. Its kernel is the kernel of `f`, which is trivial, so it is injective on points over every
 algebra and hence an epimorphism of commutative rings. A regular monomorphism which is an
 epimorphism is an isomorphism, so `f` is the surjection onto its image followed by an isomorphism.
@@ -31,12 +32,16 @@ this gives an isomorphism criterion for homomorphisms with trivial kernel.
 
 ## Main declarations
 
-* `TauCeti.CommHopfAlgCat.surjective_of_kernelHopfIdeal_eq_augmentation`: a homomorphism from a
-  geometrically reduced affine group with trivial kernel is a closed immersion.
-* `TauCeti.CommHopfAlgCat.surjective_iff_kernelHopfIdeal_eq_augmentation_of_isGeometricallyReduced`:
-  for geometrically reduced source, the homomorphism is a closed immersion exactly when its kernel
-  is trivial.
-* `TauCeti.CommHopfAlgCat.isIso_of_kernelHopfIdeal_eq_augmentation_of_finrank_le`: a homomorphism
+* `CommHopfAlgCat.Hom.surjective_of_kernelHopfIdeal_eq_augmentation`: a homomorphism of
+  affine groups over a field with trivial kernel is a closed immersion.
+* `CommHopfAlgCat.Hom.surjective_iff_kernelHopfIdeal_eq_augmentation`: a homomorphism of
+  affine groups over a field is a closed immersion exactly when its kernel is trivial.
+* `CommHopfAlgCat.Hom.epi_iff_surjective` and
+  `CommHopfAlgCat.Hom.epi_ofHom_iff_surjective`: it is a closed immersion exactly when it is a
+  monomorphism of affine groups, and exactly when it is a monomorphism of affine schemes.
+* `CommHopfAlgCat.Hom.isIso_iff_injective_and_kernelHopfIdeal_eq_augmentation`: it is an
+  isomorphism exactly when it is faithfully flat with trivial kernel.
+* `CommHopfAlgCat.Hom.isIso_of_kernelHopfIdeal_eq_augmentation_of_finrank_le`: a homomorphism
   of smooth connected affine groups with trivial kernel and no drop in Lie dimension is an
   isomorphism.
 
@@ -50,33 +55,31 @@ public section
 
 open CategoryTheory
 
-namespace TauCeti.CommHopfAlgCat
+namespace CommHopfAlgCat.Hom
+
+open TauCeti TauCeti.CommHopfAlgCat
 
 universe u
 
 variable {k : Type u} [Field k] {H K : _root_.CommHopfAlgCat.{u} k}
 
-section GeometricallyReduced
-
-variable [Algebra.FiniteType k H] [Algebra.FiniteType k K] [Algebra.IsGeometricallyReduced k K]
-
-/-- For a homomorphism from a geometrically reduced affine group with trivial kernel, the
-coordinate map from the image to the source is bijective: the homomorphism maps its source
-isomorphically onto its scheme-theoretic image. -/
+/-- For a homomorphism of affine groups over a field with trivial kernel, the coordinate map from
+the image to the source is bijective: the homomorphism maps its source isomorphically onto its
+scheme-theoretic image. -/
 theorem imageι_bijective_of_kernelHopfIdeal_eq_augmentation (f : H ⟶ K)
     (hker : kernelHopfIdeal f = HopfIdeal.augmentation k K) :
     Function.Bijective (imageι f).hom := by
   have : Epi (CommRingCat.ofHom (imageι f).hom.toAlgHom.toRingHom) :=
-    epi_ofHom_of_kernelHopfIdeal_eq_augmentation (imageι f) (by rw [kernelHopfIdeal_imageι, hker])
+    (imageι f).epi_ofHom_of_kernelHopfIdeal_eq_augmentation (by rw [kernelHopfIdeal_imageι, hker])
   have := isIso_of_regularMono_of_epi _
     (CommRingCat.regularMonoOfFaithfullyFlat
       (CommRingCat.ofHom (imageι f).hom.toAlgHom.toRingHom) (faithfullyFlat_imageι f))
   exact ConcreteCategory.bijective_of_isIso (CommRingCat.ofHom (imageι f).hom.toAlgHom.toRingHom)
 
-/-- **A homomorphism with trivial kernel from a geometrically reduced affine group is a closed
-immersion.** If the kernel Hopf ideal of `f : H ⟶ K` is the augmentation ideal, so that the
-represented homomorphism `Spec K ⟶ Spec H` has trivial scheme-theoretic kernel, then the
-coordinate map `f` is surjective. -/
+/-- **A homomorphism of affine groups over a field with trivial kernel is a closed immersion.**
+If the kernel Hopf ideal of `f : H ⟶ K` is the augmentation ideal, so that the represented
+homomorphism `Spec K ⟶ Spec H` has trivial scheme-theoretic kernel, then the coordinate map `f`
+is surjective. Neither group need be reduced or of finite type. -/
 theorem surjective_of_kernelHopfIdeal_eq_augmentation (f : H ⟶ K)
     (hker : kernelHopfIdeal f = HopfIdeal.augmentation k K) :
     Function.Surjective f.hom := by
@@ -84,16 +87,39 @@ theorem surjective_of_kernelHopfIdeal_eq_augmentation (f : H ⟶ K)
     ext x
     exact (imageι_mkImage_apply f x).symm
   rw [hf]
-  exact (imageι_bijective_of_kernelHopfIdeal_eq_augmentation f hker).2.comp (mkImage_surjective f)
+  exact (f.imageι_bijective_of_kernelHopfIdeal_eq_augmentation hker).2.comp (mkImage_surjective f)
 
-/-- For a homomorphism from a geometrically reduced affine group, being a closed immersion is
-equivalent to having trivial scheme-theoretic kernel. -/
-theorem surjective_iff_kernelHopfIdeal_eq_augmentation_of_isGeometricallyReduced (f : H ⟶ K) :
+/-- A homomorphism of affine groups over a field is a closed immersion exactly when its
+scheme-theoretic kernel is trivial. -/
+theorem surjective_iff_kernelHopfIdeal_eq_augmentation (f : H ⟶ K) :
     Function.Surjective f.hom ↔ kernelHopfIdeal f = HopfIdeal.augmentation k K :=
   ⟨kernelHopfIdeal_eq_augmentation_of_surjective f,
-    surjective_of_kernelHopfIdeal_eq_augmentation f⟩
+    f.surjective_of_kernelHopfIdeal_eq_augmentation⟩
 
-end GeometricallyReduced
+/-- **A homomorphism of affine groups over a field is a monomorphism exactly when it is a closed
+immersion.** In coordinates, a morphism of commutative Hopf algebras over a field is an
+epimorphism exactly when it is surjective. -/
+theorem epi_iff_surjective (f : H ⟶ K) : Epi f ↔ Function.Surjective f.hom :=
+  f.epi_iff_kernelHopfIdeal_eq_augmentation.trans
+    f.surjective_iff_kernelHopfIdeal_eq_augmentation.symm
+
+/-- A homomorphism of affine groups over a field is a monomorphism of affine schemes exactly when
+it is a closed immersion. In coordinates, a morphism of commutative Hopf algebras over a field is
+an epimorphism of commutative rings exactly when it is surjective. -/
+theorem epi_ofHom_iff_surjective (f : H ⟶ K) :
+    Epi (CommRingCat.ofHom f.hom.toAlgHom.toRingHom) ↔ Function.Surjective f.hom :=
+  f.epi_ofHom_iff_kernelHopfIdeal_eq_augmentation.trans
+    f.surjective_iff_kernelHopfIdeal_eq_augmentation.symm
+
+/-- **A faithfully flat homomorphism of affine groups over a field with trivial kernel is an
+isomorphism.** In coordinates, a morphism of commutative Hopf algebras over a field is an
+isomorphism exactly when it is injective, equivalently faithfully flat, and its kernel Hopf ideal
+is the augmentation ideal. -/
+theorem isIso_iff_injective_and_kernelHopfIdeal_eq_augmentation (f : H ⟶ K) :
+    IsIso f ↔
+      Function.Injective f.hom ∧ kernelHopfIdeal f = HopfIdeal.augmentation k K :=
+  (ConcreteCategory.isIso_iff_bijective f).trans
+    (and_congr_right fun _ ↦ f.surjective_iff_kernelHopfIdeal_eq_augmentation)
 
 /-- **A homomorphism of smooth connected affine groups with trivial kernel and no drop in Lie
 dimension is an isomorphism.** Here `f : H ⟶ K` represents `Spec K ⟶ Spec H`: trivial kernel
@@ -106,12 +132,8 @@ theorem isIso_of_kernelHopfIdeal_eq_augmentation_of_finrank_le (f : H ⟶ K)
     (hfinrank :
       Module.finrank k (Derivation k H (Bialgebra.CounitAlgebra k H k)) ≤
         Module.finrank k (Derivation k K (Bialgebra.CounitAlgebra k K k))) :
-    IsIso f := by
-  let _ : Algebra.Smooth k H := (smoothCommHopfAlgProperty_iff _).mp hH_smooth
-  let _ : Algebra.Smooth k K := (smoothCommHopfAlgProperty_iff _).mp hK_smooth
-  have : Algebra.IsGeometricallyReduced k K :=
-    (geometricallyReducedCommHopfAlgProperty_of_smooth k K hK_smooth).isGeometricallyReduced
-  exact isIso_of_surjective_of_finrank_le f (surjective_of_kernelHopfIdeal_eq_augmentation f hker)
+    IsIso f :=
+  isIso_of_surjective_of_finrank_le f (f.surjective_of_kernelHopfIdeal_eq_augmentation hker)
     hH_smooth hH_connected hK_smooth hK_connected hfinrank
 
-end TauCeti.CommHopfAlgCat
+end CommHopfAlgCat.Hom

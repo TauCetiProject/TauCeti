@@ -37,14 +37,6 @@ variable {P : Parameters} {C : ℝ≥0} {x : ℕ} (D : AdmissibleData P C x)
 
 local notation "E" => P.hostField (22 * D.e)
 
-/-- The conjugate of the stored quadratic norm witness, viewed in the cyclotomic host. -/
-def auxiliaryLevelFactor : 𝓞 E :=
-  algebraMap (𝓞 P.baseField) (𝓞 E) (ringOfIntegersComplexConj P.baseField D.πM)
-
-/-- The image of the conjugate norm witness in the host. -/
-theorem auxiliaryLevelFactor_def : D.auxiliaryLevelFactor =
-    algebraMap (𝓞 P.baseField) (𝓞 E) (ringOfIntegersComplexConj P.baseField D.πM) := (rfl)
-
 /-- The two auxiliary factors multiply to the rational principal level. -/
 theorem auxiliaryLevelFactor_mul :
     D.auxiliaryLevelFactor * algebraMap (𝓞 P.baseField) (𝓞 E) D.πM =
@@ -89,10 +81,10 @@ theorem liesOver_of_auxiliaryLevelFactor_mem {w : HeightOneSpectrum (𝓞 E)}
   · let : Fact D.p₁.Prime := ⟨D.prime_p₁⟩
     exact Or.inr ((TauCeti.NumberField.liesOver_span_natCast_iff w.isPrime.ne_top).2 h₁)
 
-private theorem auxiliaryLevelFactor_notMem_sq (w : HeightOneSpectrum (𝓞 E)) :
-    D.auxiliaryLevelFactor ∉ w.asIdeal ^ 2 := by
-  intro hsq
-  have hw : D.auxiliaryLevelFactor ∈ w.asIdeal := Ideal.pow_le_self two_ne_zero hsq
+/-- At a place containing the auxiliary factor, the rational auxiliary modulus `p₀ p₁` is not in
+the square of the prime: the two auxiliary primes split completely in the host. -/
+theorem natCast_mul_notMem_sq_of_auxiliaryLevelFactor_mem {w : HeightOneSpectrum (𝓞 E)}
+    (hw : D.auxiliaryLevelFactor ∈ w.asIdeal) : (D.p₀ : 𝓞 E) * D.p₁ ∉ w.asIdeal ^ 2 := by
   have hlocal {p q : ℕ} [Fact p.Prime]
       (hpq : p ≠ q) (hq : q.Prime) (hp : p ≡ 1 [MOD P.q₂ (22 * D.e)])
       [w.asIdeal.LiesOver (span {(p : ℤ)})] : (p : 𝓞 E) * q ∉ w.asIdeal ^ 2 := by
@@ -106,14 +98,19 @@ private theorem auxiliaryLevelFactor_notMem_sq (w : HeightOneSpectrum (𝓞 E)) 
       (w.asIdeal.mem_and_notMem_sq_algebraMap_mul (r := (p : ℤ)) (c := (q : ℤ))
         (by simpa using (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero : (p : 𝓞 E) ≠ 0))
         hq' he).2
-  have hM : (D.p₀ : 𝓞 E) * D.p₁ ∉ w.asIdeal ^ 2 := by
-    rcases D.liesOver_of_auxiliaryLevelFactor_mem hw with h | h
-    · let : Fact D.p₀.Prime := ⟨D.prime_p₀⟩
-      exact hlocal D.p₀_ne_p₁ D.prime_p₁ D.p₀_modEq_one_q₂
-    · let : Fact D.p₁.Prime := ⟨D.prime_p₁⟩
-      simpa only [mul_comm (D.p₁ : 𝓞 E)] using
-        hlocal D.p₀_ne_p₁.symm D.prime_p₀ D.p₁_modEq_one_q₂
-  exact hM (D.auxiliaryLevelFactor_mul ▸ (w.asIdeal ^ 2).mul_mem_right _ hsq)
+  rcases D.liesOver_of_auxiliaryLevelFactor_mem hw with h | h
+  · let : Fact D.p₀.Prime := ⟨D.prime_p₀⟩
+    exact hlocal D.p₀_ne_p₁ D.prime_p₁ D.p₀_modEq_one_q₂
+  · let : Fact D.p₁.Prime := ⟨D.prime_p₁⟩
+    simpa only [mul_comm (D.p₁ : 𝓞 E)] using
+      hlocal D.p₀_ne_p₁.symm D.prime_p₀ D.p₁_modEq_one_q₂
+
+private theorem auxiliaryLevelFactor_notMem_sq (w : HeightOneSpectrum (𝓞 E)) :
+    D.auxiliaryLevelFactor ∉ w.asIdeal ^ 2 := by
+  intro hsq
+  have hw : D.auxiliaryLevelFactor ∈ w.asIdeal := Ideal.pow_le_self two_ne_zero hsq
+  exact D.natCast_mul_notMem_sq_of_auxiliaryLevelFactor_mem hw
+    (D.auxiliaryLevelFactor_mul ▸ (w.asIdeal ^ 2).mul_mem_right _ hsq)
 
 /-- The auxiliary level ideal is the product of the prime ideals containing the factor,
 with no repeated factors. The indexing finset can be supplied by any enumeration of those places. -/
@@ -170,16 +167,13 @@ def auxiliaryPrimeResidueEquiv {w : HeightOneSpectrum (𝓞 E)}
 fields at the selected places. -/
 def auxiliaryLevelQuotientEquiv {W : Finset (HeightOneSpectrum (𝓞 E))}
     (hW : ∀ w, w ∈ W ↔ D.auxiliaryLevelFactor ∈ w.asIdeal) :
-    (𝓞 E ⧸ span {D.auxiliaryLevelFactor}) ≃+* ∀ w : W, ZMod w.val.asIdeal.absNorm := by
-  have hcop : Pairwise fun w v : W ↦ IsCoprime w.val.asIdeal v.val.asIdeal :=
-    fun w v h ↦ w.val.isCoprime_of_ne v.val (Subtype.coe_injective.ne h)
-  have hprod : (⨅ w : W, w.val.asIdeal) = span {D.auxiliaryLevelFactor} := by
-    rw [← D.prod_asIdeal_eq_span_auxiliaryLevelFactor hW, ← Finset.prod_coe_sort,
-      Ideal.prod_eq_iInf_of_pairwise_isCoprime]
-    · simp
-    · exact fun i _ j _ hij ↦ hcop hij
-  exact (Ideal.quotEquivOfEq hprod.symm).trans ((Ideal.quotientInfRingEquivPiQuotient _ hcop).trans
-    (RingEquiv.piCongrRight fun w : W ↦ (D.auxiliaryPrimeResidueEquiv ((hW w).mp w.prop)).symm))
+    (𝓞 E ⧸ span {D.auxiliaryLevelFactor}) ≃+* ∀ w : W, ZMod w.val.asIdeal.absNorm :=
+  (HeightOneSpectrum.quotientEquivPiOfProdEq _ (fun w : W ↦ w.val) (fun _ ↦ 1)
+    (Function.injective_iff_pairwise_ne.mp Subtype.val_injective)
+    (by simpa only [pow_one, Finset.prod_coe_sort] using
+      D.prod_asIdeal_eq_span_auxiliaryLevelFactor hW)).trans
+    (RingEquiv.piCongrRight fun w : W ↦ (Ideal.quotEquivOfEq (pow_one _)).trans
+      (D.auxiliaryPrimeResidueEquiv ((hW w).mp w.prop)).symm)
 
 /-- Each coordinate of simultaneous reduction is the ordinary residue class of the input,
 read in its prime field. -/
@@ -188,8 +182,6 @@ read in its prime field. -/
     D.auxiliaryLevelQuotientEquiv hW (Ideal.Quotient.mk _ z) w =
       (D.auxiliaryPrimeResidueEquiv ((hW w).mp w.prop)).symm (Ideal.Quotient.mk _ z) := by
   simp only [auxiliaryLevelQuotientEquiv, RingEquiv.trans_apply, RingEquiv.piCongrRight_apply,
-    Ideal.quotEquivOfEq_mk]
-  exact congrArg (D.auxiliaryPrimeResidueEquiv ((hW w).mp w.prop)).symm
-    (Ideal.quotientInfRingEquivPiQuotient_mk_apply _ z w)
+    HeightOneSpectrum.quotientEquivPiOfProdEq_mk_apply, Ideal.quotEquivOfEq_mk]
 
 end TauCeti.OneSidedBound.AdmissibleData

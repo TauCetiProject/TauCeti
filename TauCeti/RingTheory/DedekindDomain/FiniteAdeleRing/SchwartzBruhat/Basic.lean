@@ -135,6 +135,11 @@ theorem mem_integralBox_univ (x : ι → FiniteAdeleRing R K) :
     x ∈ integralBox (Set.univ : Set (HeightOneSpectrum R)) ↔ x ∈ piIntegralAdeles R K ι := by
   simp [mem_integralBox_iff, mem_piIntegralAdeles, projectPlaces_eq_smul]
 
+/-- A vector of integral adeles lies in the box `B_S`. -/
+theorem coe_mem_integralBox (S : Set (HeightOneSpectrum R)) (z : ι → integralAdeles R K) :
+    (fun i ↦ (z i : FiniteAdeleRing R K)) ∈ integralBox S :=
+  (mem_integralBox_iff_forall_mem _ _).2 fun i v _ ↦ mem_integralAdeles.1 (z i).property v
+
 /-- Projecting onto `S` lands in `integralBox T` if and only if the vector lies in
 `integralBox (S ∩ T)`. -/
 @[simp]

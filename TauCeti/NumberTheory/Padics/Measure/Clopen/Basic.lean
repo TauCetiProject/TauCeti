@@ -97,7 +97,7 @@ theorem restrictClopen_map_subtype_of_disjoint {s t : Clopens X} (hst : Disjoint
     ext x
     have hx : (x : X) ∉ s := fun hx ↦ (Clopens.coe_disjoint.2 hst).notMem_of_mem_right x.property hx
     rw [comp_apply, subtypeVal_apply, zeroExtendClopen_apply_not_mem s f hx,
-      ContinuousMap.zero_apply]
+      zero_apply]
   rw [map_zero, _root_.zero_apply, coe_toCLMEquiv, restrictClopen_apply, map_apply,
     hzero, map_zero]
 
@@ -164,7 +164,7 @@ theorem map_subtype_restrictClopen_eq_self_iff (s : Clopens X) (μ : AbstractMea
   · intro hμ f hf
     have hres : f.comp (subtypeVal (s : Set X)) = 0 := by
       ext x
-      rw [comp_apply, subtypeVal_apply, ContinuousMap.zero_apply]
+      rw [comp_apply, subtypeVal_apply, zero_apply]
       exact hf x
     rw [← hμ, map_apply, hres, map_zero]
   · intro hμ

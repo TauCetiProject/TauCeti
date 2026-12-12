@@ -61,6 +61,12 @@ neither the sums of the double series nor their analytic continuations.
   rational in `m` and `n`, which is Horn's definition of a hypergeometric series in two
   variables.
 * `Complex.appellF1Coeff_swap` and its analogues: exchanging the two variables.
+* `Complex.appellF3Coeff_comm_left`, `Complex.appellF3Coeff_comm_right`,
+  `Complex.appellF4Coeff_comm`: the symmetries of the coefficients of `𝐅₃` in `α ↔ β` and in
+  `α′ ↔ β′`, and of those of `𝐅₄` in `α ↔ β`.
+* `Complex.appellF1Coeff_conj` and its analogues: conjugating the parameters.
+* `Complex.appellF1Coeff_param_zero_of_ne_zero`, `Complex.appellF3Coeff_param_zero_of_ne_zero`:
+  for `β′ = 0` the coefficients of `𝐅₁` and `𝐅₃` with `n ≠ 0` vanish.
 
 ## Implementation notes
 
@@ -85,7 +91,7 @@ public section
 
 noncomputable section
 
-open Polynomial
+open Polynomial ComplexConjugate
 open scoped Nat
 
 namespace Complex
@@ -159,6 +165,53 @@ theorem appellF3Coeff_swap (a a' b b' c : ℂ) (m n : ℕ) :
 theorem appellF4Coeff_swap (a b c c' : ℂ) (m n : ℕ) :
     appellF4Coeff a b c c' m n = appellF4Coeff a b c' c n m := by
   rw [appellF4Coeff_def, appellF4Coeff_def, add_comm n m]
+  ring
+
+/-! ### Symmetries in the parameters and conjugation -/
+
+/-- The coefficients of `𝐅₁` at conjugate parameters are the conjugates. -/
+theorem appellF1Coeff_conj (a b b' c : ℂ) (m n : ℕ) :
+    appellF1Coeff (conj a) (conj b) (conj b') (conj c) m n = conj (appellF1Coeff a b b' c m n) := by
+  simp only [appellF1Coeff_def, map_div₀, map_mul, map_inv₀, map_natCast, ← Gamma_conj, map_add,
+    ← eval₂_at_apply, ← ascPochhammer_eval₂]
+
+/-- The coefficients of `𝐅₂` at conjugate parameters are the conjugates. -/
+theorem appellF2Coeff_conj (a b b' c c' : ℂ) (m n : ℕ) :
+    appellF2Coeff (conj a) (conj b) (conj b') (conj c) (conj c') m n =
+      conj (appellF2Coeff a b b' c c' m n) := by
+  simp only [appellF2Coeff_def, map_div₀, map_mul, map_inv₀, map_natCast, ← Gamma_conj, map_add,
+    ← eval₂_at_apply, ← ascPochhammer_eval₂]
+
+/-- The coefficients of `𝐅₃` at conjugate parameters are the conjugates. -/
+theorem appellF3Coeff_conj (a a' b b' c : ℂ) (m n : ℕ) :
+    appellF3Coeff (conj a) (conj a') (conj b) (conj b') (conj c) m n =
+      conj (appellF3Coeff a a' b b' c m n) := by
+  simp only [appellF3Coeff_def, map_div₀, map_mul, map_inv₀, map_natCast, ← Gamma_conj, map_add,
+    ← eval₂_at_apply, ← ascPochhammer_eval₂]
+
+/-- The coefficients of `𝐅₄` at conjugate parameters are the conjugates. -/
+theorem appellF4Coeff_conj (a b c c' : ℂ) (m n : ℕ) :
+    appellF4Coeff (conj a) (conj b) (conj c) (conj c') m n =
+      conj (appellF4Coeff a b c c' m n) := by
+  simp only [appellF4Coeff_def, map_div₀, map_mul, map_inv₀, map_natCast, ← Gamma_conj, map_add,
+    ← eval₂_at_apply, ← ascPochhammer_eval₂]
+
+/-- The coefficients of `𝐅₃` are symmetric in `α` and `β`. -/
+theorem appellF3Coeff_comm_left (a a' b b' c : ℂ) (m n : ℕ) :
+    appellF3Coeff a a' b b' c m n = appellF3Coeff b a' a b' c m n := by
+  rw [appellF3Coeff_def, appellF3Coeff_def]
+  ring
+
+/-- The coefficients of `𝐅₃` are symmetric in `α′` and `β′`. -/
+theorem appellF3Coeff_comm_right (a a' b b' c : ℂ) (m n : ℕ) :
+    appellF3Coeff a a' b b' c m n = appellF3Coeff a b' b a' c m n := by
+  rw [appellF3Coeff_def, appellF3Coeff_def]
+  ring
+
+/-- The coefficients of `𝐅₄` are symmetric in `α` and `β`. -/
+theorem appellF4Coeff_comm (a b c c' : ℂ) (m n : ℕ) :
+    appellF4Coeff a b c c' m n = appellF4Coeff b a c c' m n := by
+  rw [appellF4Coeff_def, appellF4Coeff_def]
   ring
 
 /-! ### Constant terms, axes and fixed-index expansions -/
@@ -289,6 +342,18 @@ theorem appellF4Coeff_zero_right (a b c c' : ℂ) (m : ℕ) :
 theorem appellF4Coeff_zero_left (a b c c' : ℂ) (n : ℕ) :
     appellF4Coeff a b c c' 0 n = regularizedHGFunCoeff {a, b} {c'} n * (Gamma c)⁻¹ := by
   rw [appellF4Coeff_swap, appellF4Coeff_zero_right]
+
+/-- For `β′ = 0` the coefficients of `𝐅₁` with `n ≠ 0` vanish, since `(0)ₙ = 0`. -/
+@[simp]
+theorem appellF1Coeff_param_zero_of_ne_zero (a b c : ℂ) (m : ℕ) {n : ℕ} (hn : n ≠ 0) :
+    appellF1Coeff a b 0 c m n = 0 := by
+  rw [appellF1Coeff_def, ascPochhammer_ne_zero_eval_zero ℂ hn, mul_zero, zero_mul, zero_div]
+
+/-- For `β′ = 0` the coefficients of `𝐅₃` with `n ≠ 0` vanish, since `(0)ₙ = 0`. -/
+@[simp]
+theorem appellF3Coeff_param_zero_of_ne_zero (a a' b c : ℂ) (m : ℕ) {n : ℕ} (hn : n ≠ 0) :
+    appellF3Coeff a a' b 0 c m n = 0 := by
+  rw [appellF3Coeff_def, ascPochhammer_ne_zero_eval_zero ℂ hn, mul_zero, zero_mul, zero_div]
 
 /-! ### The classical coefficients -/
 

@@ -51,6 +51,8 @@ series representation `π`, with a Haar measure `μ`, are the basic examples.
 
 * `TauCeti.IsIdempotentKernel.integral_mul_inv_mul`: `∫ z, e z * e (z⁻¹ * y) ∂μ = e y` for any
   `μ`, which is `e ⋆ e = e` when `μ` is a left Haar measure.
+* `TauCeti.IsIdempotentKernel.star`: the complex conjugate of an idempotent kernel is one.
+* `TauCeti.IsIdempotentKernel.const`: for a finite nonzero `μ`, the constant `μ(G)⁻¹` is one.
 * `TauCeti.IsIdempotentKernel.apply_one_eq_integral_norm_sq`,
   `TauCeti.IsIdempotentKernel.integral_norm_sq_pos`: `e 1 = ∫ ‖e‖² > 0`, for any `μ`.
 * `TauCeti.IsIdempotentKernel.norm_apply_one_eq_integral_norm_sq`: `‖e 1‖ = ∫ ‖e‖²`.
@@ -124,6 +126,32 @@ variable {e : G → ℂ} {μ : Measure G}
 theorem integral_mul_inv_mul (he : IsIdempotentKernel e μ) (y : G) :
     ∫ z, e z * e (z⁻¹ * y) ∂μ = e y := by
   simpa [div_self he.apply_one_ne_zero] using he.integral_mul_mul_inv_mul 1 y
+
+/-- The complex conjugate `star e` of an idempotent kernel `e` is an idempotent kernel: it is
+again continuous, integrable and hermitian, with `star e 1 ≠ 0`, and it satisfies the conjugate
+of the defining identity. -/
+theorem star (he : IsIdempotentKernel e μ) : IsIdempotentKernel (star e) μ where
+  continuous := he.continuous.star
+  integrable := (starL' ℝ).integrable_comp_iff.2 he.integrable
+  apply_inv g := by simp [he.apply_inv]
+  apply_one_ne_zero := by simpa using he.apply_one_ne_zero
+  integral_mul_mul_inv_mul x y := by
+    simpa [← integral_conj] using congrArg conj (he.integral_mul_mul_inv_mul x y)
+
+/-- For a finite nonzero measure `μ`, the constant `μ(G)⁻¹` is an idempotent kernel: its
+convolution with itself is `μ(G) · μ(G)⁻² = μ(G)⁻¹`. -/
+theorem const [IsFiniteMeasure μ] (hμ : μ ≠ 0) :
+    IsIdempotentKernel (fun _ ↦ ((μ.real Set.univ)⁻¹ : ℂ)) μ := by
+  have hne : (μ.real Set.univ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2
+    (ENNReal.toReal_pos (Measure.measure_univ_ne_zero.2 hμ) (measure_ne_top μ _)).ne'
+  refine
+    { continuous := continuous_const
+      integrable := integrable_const _
+      apply_inv := fun _ ↦ by simp [Complex.conj_ofReal]
+      apply_one_ne_zero := inv_ne_zero hne
+      integral_mul_mul_inv_mul := fun _ _ ↦ ?_ }
+  rw [integral_const, Complex.real_smul, div_self (inv_ne_zero hne)]
+  linear_combination (μ.real Set.univ : ℂ)⁻¹ * inv_mul_cancel₀ hne
 
 /-- The value of an idempotent kernel at `1` is the square of its `L²` norm:
 `e 1 = ∫ ‖e‖²`. -/

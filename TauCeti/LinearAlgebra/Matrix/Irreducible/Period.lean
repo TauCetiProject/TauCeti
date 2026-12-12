@@ -46,6 +46,9 @@ powers of a kernel.
 
 ## Main statements
 
+* `Matrix.pow_apply_pos_iff_exists_walk`, `Matrix.succ_mem_returnLengths_iff`: for a nonnegative
+  matrix, positive entries of powers are walks along positive entries, and return lengths are
+  lengths of closed walks along positive entries.
 * `Matrix.period_eq_period_of_pow_pos`: for a nonnegative matrix, indices that reach each other
   have the same period.
 * `Matrix.period_eq_period_of_isIrreducible`: all indices of an irreducible matrix have the same
@@ -136,6 +139,68 @@ end Defs
 section Nonneg
 
 variable [Semiring R] [PartialOrder R] [IsStrictOrderedRing R] {A : Matrix n n R} {i j : n}
+
+/-- For an entrywise nonnegative matrix, the entry `(i, j)` of `A ^ k` is positive if and only if
+some walk `w 0 → w 1 → ⋯ → w k` from `i` to `j` steps only along positive entries of `A`. This is
+`Matrix.pow_apply_pos_iff_nonempty_path` with the path written as a word of vertices. -/
+theorem pow_apply_pos_iff_exists_walk (hA : ∀ i j, 0 ≤ A i j) {k : ℕ} :
+    0 < (A ^ k) i j ↔ ∃ w : Fin (k + 1) → n, w 0 = i ∧ w (Fin.last k) = j ∧
+      ∀ t : Fin k, 0 < A (w t.castSucc) (w t.succ) := by
+  induction k generalizing j with
+  | zero =>
+    refine ⟨fun h ↦ ⟨fun _ ↦ i, rfl, ?_, Fin.elim0⟩, ?_⟩
+    · by_contra hij
+      rw [pow_zero, one_apply_ne hij] at h
+      exact h.false
+    · rintro ⟨w, rfl, rfl, -⟩
+      simp
+  | succ k ih =>
+    rw [pow_succ, Matrix.mul_apply]
+    constructor
+    · intro h
+      obtain ⟨l, -, hl⟩ := Finset.exists_ne_zero_of_sum_ne_zero h.ne'
+      obtain ⟨w, hw0, hwl, hw⟩ :=
+        ih.mp ((pow_apply_nonneg hA k i l).lt_of_ne' (left_ne_zero_of_mul hl))
+      have hlj : 0 < A l j := (hA l j).lt_of_ne' (right_ne_zero_of_mul hl)
+      refine ⟨Fin.snoc w j, ?_, by simp, fun t ↦ ?_⟩
+      · exact (Fin.snoc_apply_zero (α := fun _ ↦ n) j w).trans hw0
+      · cases t using Fin.lastCases with
+        | last => simpa [hwl] using hlj
+        | cast t => simpa only [Fin.succ_castSucc, Fin.snoc_castSucc] using hw t
+    · rintro ⟨w, hw0, hwj, hw⟩
+      cases w using Fin.snocCases with
+      | snoc w j' =>
+        simp only [Fin.snoc_last] at hwj
+        subst hwj
+        have hw' : ∀ t : Fin k, 0 < A (w t.castSucc) (w t.succ) := fun t ↦ by
+          simpa only [Fin.succ_castSucc, Fin.snoc_castSucc] using hw t.castSucc
+        have hlast : 0 < A (w (Fin.last k)) j' := by simpa using hw (Fin.last k)
+        refine Finset.sum_pos' (fun l _ ↦ mul_nonneg (pow_apply_nonneg hA k i l) (hA l j'))
+          ⟨w (Fin.last k), Finset.mem_univ _, mul_pos (ih.mpr ⟨w, ?_, rfl, hw'⟩) hlast⟩
+        exact (Fin.snoc_apply_zero (α := fun _ ↦ n) j' w).symm.trans hw0
+
+/-- For an entrywise nonnegative matrix, `k + 1` is a return length of `i` if and only if some
+closed walk `c 0 → c 1 → ⋯ → c k → c 0` through `c 0 = i`, read cyclically, steps only along
+positive entries of `A`. -/
+theorem succ_mem_returnLengths_iff (hA : ∀ i j, 0 ≤ A i j) {k : ℕ} :
+    k + 1 ∈ A.returnLengths i ↔
+      ∃ c : Fin (k + 1) → n, c 0 = i ∧ ∀ t, 0 < A (c t) (c (t + 1)) := by
+  rw [mem_returnLengths, pow_apply_pos_iff_exists_walk hA]
+  constructor
+  · rintro ⟨-, w, hw0, hwl, hw⟩
+    refine ⟨Fin.init w, by simpa [Fin.init_def] using hw0, fun t ↦ ?_⟩
+    cases t using Fin.lastCases with
+    | last =>
+      simpa [Fin.init_def, Fin.last_add_one, hw0, ← hwl] using hw (Fin.last k)
+    | cast t =>
+      simpa only [Fin.init_def, Fin.coeSucc_eq_succ, Fin.succ_castSucc] using hw t.castSucc
+  · rintro ⟨c, hc0, hc⟩
+    refine ⟨k.succ_pos, Fin.snoc c (c 0), (Fin.snoc_apply_zero (α := fun _ ↦ n) _ c).trans hc0,
+      by simpa using hc0, fun t ↦ ?_⟩
+    cases t using Fin.lastCases with
+    | last => simpa [Fin.last_add_one] using hc (Fin.last k)
+    | cast t =>
+      simpa only [Fin.succ_castSucc, Fin.snoc_castSucc, Fin.coeSucc_eq_succ] using hc t.castSucc
 
 /-- For an entrywise nonnegative matrix, the return lengths of an index are closed under
 addition. -/

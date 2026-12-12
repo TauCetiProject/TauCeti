@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.DoubleCoset.Basic
 public import TauCeti.GroupTheory.DoubleCoset.Identity
 public import TauCeti.NumberTheory.HeckeRing.Basic
 
+import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.Tactic.Group
 import TauCeti.GroupTheory.DoubleCoset.Map
 
@@ -66,6 +67,9 @@ left-invariant measure (`TauCeti.NumberTheory.HeckeRing.CosetSystem.Volume`).
   `G ⧸ K`.
 * `Subgroup.IsCosetSystem.finite_support_indicator`: a finite coset system bounds the support
   of a double coset indicator on the left coset quotient.
+* `HeckeCosetModule.finite_support_sum_mul_indicator_doubleCoset_on_quotient`: the function
+  `∑_D f(D) 1_D` on `G` of `f ∈ HeckeCosetModule Δ H K R` is supported on finitely many left cosets
+  of `K` when each double coset in the support of `f` is a finite union of such cosets.
 * `Subgroup.isCosetSystem_congr`, `Subgroup.IsCosetSystem.mul_right`: changing representatives
   within their cosets; `Subgroup.isCosetSystem_comp_equiv_iff`: reindexing;
   `Subgroup.isCosetSystem_congr_of_mem`: changing the representative `g` of the double coset.
@@ -322,6 +326,26 @@ theorem _root_.Subgroup.IsCosetSystem.natCard_eq_degree {ι : Type*} {reps : ι 
   h.natCard_eq_relIndex.trans (degree_eq_relIndex D).symm
 
 end HeckeCoset
+
+namespace HeckeCosetModule
+
+variable {R : Type*} [Semiring R] {Δ : Submonoid G} {H K : Subgroup G}
+
+/-- An element `f` of the Hecke coset module, read as the function `∑_D f(D) 1_D` on `G`, is
+supported on finitely many left cosets of `K` when each double coset in the support of `f` is a
+finite union of such cosets. -/
+theorem finite_support_sum_mul_indicator_doubleCoset_on_quotient (f : HeckeCosetModule Δ H K R)
+    (hf : ∀ D ∈ f.support, Finite (DecompQuotient H K (D.rep : G))) :
+    (Function.support fun q : G ⧸ K ↦
+      ∑ D ∈ f.support, f D * (doubleCoset (D.rep : G) H K).indicator 1 (q.out : G)).Finite := by
+  refine Function.HasFiniteSupport.sum (fun D ↦ ?_) f.support
+  by_cases hD : D ∈ f.support
+  · have := hf D hD
+    exact Function.HasFiniteSupport.mul_right (fun _ ↦ f D)
+      ((Subgroup.isCosetSystem_out_mul H K (D.rep : G)).finite_support_indicator (1 : G → R))
+  · simp [notMem_support_iff.mp hD, Function.HasFiniteSupport]
+
+end HeckeCosetModule
 
 /-! ### Coset systems along a retraction, under translation, and their coset functions -/
 
