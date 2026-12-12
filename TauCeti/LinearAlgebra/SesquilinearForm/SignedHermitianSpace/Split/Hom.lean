@@ -54,6 +54,15 @@ theorem splitHomEquiv_symm_snd_dualMap_apply (X : V →ₗ[F × F] W) (ℓ : Dua
   obtain ⟨p, rfl⟩ := (H.splitHomEquiv J).surjective X
   simp
 
+/-- Pairing the second inverse Hom coordinate with a functional reads off the image of
+that functional in split coordinates. -/
+@[simp]
+theorem apply_splitHomEquiv_symm_snd_apply (X : V →ₗ[F × F] W) (ℓ : Dual F (splitFst F V))
+    (y : splitFst F W) :
+    ℓ (((H.splitHomEquiv J).symm X).2 y) =
+      (J.splitCoordinates (X (H.splitCoordinates.symm (0, ℓ)))).2 y := by
+  rw [← LinearMap.dualMap_apply, splitHomEquiv_symm_snd_dualMap_apply]
+
 section Adjoint
 
 variable (J : SignedHermitianSpace (F × F) W (RingEquiv.prodComm : F × F ≃+* F × F) ε)

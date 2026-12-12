@@ -41,4 +41,15 @@ theorem dualMapEquiv_symm_apply (g : Dual R N →ₗ[R] Dual R M) (x : M) :
     dualMapEquiv.symm g x = (evalEquiv R N).symm (g.flip x) := by
   simp [dualMapEquiv]
 
+/-- Inverse transposition recovers a linear map from its dual. -/
+@[simp]
+theorem dualMapEquiv_symm_dualMap (f : M →ₗ[R] N) : dualMapEquiv.symm f.dualMap = f := by
+  rw [← dualMapEquiv_apply, LinearEquiv.symm_apply_apply]
+
+/-- The dual of the map recovered by inverse transposition is the original map of duals. -/
+@[simp]
+theorem dualMap_dualMapEquiv_symm (g : Dual R N →ₗ[R] Dual R M) :
+    (dualMapEquiv.symm g).dualMap = g := by
+  rw [← dualMapEquiv_apply, LinearEquiv.apply_symm_apply]
+
 end LinearMap
