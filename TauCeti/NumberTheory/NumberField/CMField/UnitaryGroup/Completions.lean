@@ -57,8 +57,9 @@ theorem extendGL_mem_unitaryGroupOf_iff (g : GL ι (CompletionsAt E S)) :
       congrArg (fun A : Matrix ι ι (CompletionsAt E S) ↦ A i j ⟨w, hw⟩) he
   · have hG (v : HeightOneSpectrum (𝓞 E)) (hv : v ∉ conjClosure S) :
         G.map (FiniteAdeleRing.proj E v) = 1 := by
-      change G.map (↑(FiniteAdeleRing.proj E v).toAlgHom : 𝔸ᶠ[E] →+* v.adicCompletion E) = 1
-      rw [← GeneralLinearGroup.val_map_apply, map_proj_extendGL_of_notMem g hv, Units.val_one]
+      simpa only [GeneralLinearGroup.val_map_apply, Units.val_one, RingHom.coe_coe,
+        ContinuousAlgHom.coe_coe, G] using
+        congrArg Units.val (map_proj_extendGL_eq_one_of_notMem g hv)
     have hw' : w.conjPlace ∉ conjClosure S := by
       rwa [← Set.mem_preimage, preimage_conjPlace_conjClosure]
     have hlocal : (Gᴴ * J * G).map (FiniteAdeleRing.proj E w) =
@@ -93,7 +94,7 @@ end Unitary
 open TauCeti in
 /-- A point of a split unitary group at `T` lifts to an adelic point that is the identity away
 from `T`. The lift preserves membership in the Bessel unipotent group and in each floor fixer. -/
-theorem exists_lift_splitUnitary {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+theorem exists_lift_unitaryGroupOf_splitGram {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
     (A : Matrix (κ ⊕ Unit) (κ ⊕ Unit) 𝔸ᶠ[E])
     (g : unitaryGroupOf (splitGram ϱ (A.map (restrict S)))) :
     ∃ x : unitaryGroupOf (splitGram ϱ A),
@@ -106,7 +107,8 @@ theorem exists_lift_splitUnitary {ϱ : ℕ} {κ : Type*} [Fintype κ] [Decidable
   have hx : extendGL S _ g.val ∈ unitaryGroupOf (splitGram ϱ A) := by
     rw [extendGL_mem_unitaryGroupOf_iff, map_splitGram]
     exact g.property
-  refine ⟨⟨_, hx⟩, map_restrict_extendGL _, fun w hw ↦ map_proj_extendGL_of_notMem _ hw, ?_, ?_⟩
+  refine ⟨⟨_, hx⟩, map_restrict_extendGL _,
+    fun w hw ↦ map_proj_extendGL_eq_one_of_notMem _ hw, ?_, ?_⟩
   · intro hg
     have hb := (mem_besselU ϱ _).mp hg
     apply (mem_besselU ϱ A).mpr

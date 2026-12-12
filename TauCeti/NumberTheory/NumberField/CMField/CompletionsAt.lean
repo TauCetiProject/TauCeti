@@ -400,22 +400,20 @@ theorem extendGL_apply_eq_one_apply_iff (g : GL ι (CompletionsAt E S)) (i j : �
     (extendGL S ι g : Matrix ι ι 𝔸ᶠ[E]) i j = (1 : Matrix ι ι 𝔸ᶠ[E]) i j ↔
       (g : Matrix ι ι (CompletionsAt E S)) i j = (1 : Matrix ι ι (CompletionsAt E S)) i j := by
   have h (w : ↥(conjClosure S)) :
-      (1 : Matrix ι ι (CompletionsAt E S)) i j w = (1 : Matrix ι ι 𝔸ᶠ[E]) i j w.val := by
+      toFun S ((1 : Matrix ι ι (CompletionsAt E S)) i j) w = (1 : Matrix ι ι 𝔸ᶠ[E]) i j w.val := by
     by_cases hij : i = j
     · subst j
       simp only [Matrix.one_apply_eq, FiniteAdeleRing.one_apply]
-      rfl
+      exact CompletionsAt.one_apply w
     · simp only [Matrix.one_apply_ne hij, FiniteAdeleRing.zero_apply]
-      rfl
+      exact CompletionsAt.zero_apply w
   refine ⟨fun he ↦ ext fun w ↦ ?_, fun he ↦ FiniteAdeleRing.ext E fun w ↦ ?_⟩
-  · change (g : Matrix ι ι (CompletionsAt E S)) i j w =
-      (1 : Matrix ι ι (CompletionsAt E S)) i j w
-    rw [h w, ← he, extendGL_apply_of_mem g i j w.property]
-    rfl
+  · simpa only [extendGL_apply_of_mem g i j w.property, ← h w, Subtype.coe_eta] using
+      congrArg (fun a : 𝔸ᶠ[E] ↦ a w.val) he
   · by_cases hw : w ∈ conjClosure S
-    · rw [extendGL_apply_of_mem g i j hw, ← h ⟨w, hw⟩, he]
-      rfl
-    · rw [extendGL_apply_of_notMem g i j hw]
+    · simpa only [h ⟨w, hw⟩, extendGL_apply_of_mem g i j hw] using
+        congrArg (fun a : CompletionsAt E S ↦ toFun S a ⟨w, hw⟩) he
+    · exact extendGL_apply_of_notMem g i j hw
 
 /-- Restricting an invertible matrix extended by the identity recovers the original matrix. -/
 @[simp]
@@ -426,7 +424,7 @@ theorem map_restrict_extendGL (g : GL ι (CompletionsAt E S)) :
 
 /-- The extension of an invertible matrix projects to the identity outside `T`. -/
 @[simp]
-theorem map_proj_extendGL_of_notMem (g : GL ι (CompletionsAt E S))
+theorem map_proj_extendGL_eq_one_of_notMem (g : GL ι (CompletionsAt E S))
     {w : HeightOneSpectrum (𝓞 E)} (hw : w ∉ conjClosure S) :
     GeneralLinearGroup.map (↑(FiniteAdeleRing.proj E w).toAlgHom : 𝔸ᶠ[E] →+* w.adicCompletion E)
       (extendGL S ι g) = 1 := by
