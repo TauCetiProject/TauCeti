@@ -6,6 +6,7 @@ Authors: Bastiaan Braams, Claude
 module
 
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Normed.Module.Connected
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 import TauCeti.Topology.Circle.AddCircle
