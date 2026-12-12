@@ -25,7 +25,7 @@ parahoric subgroup, `p` divides the entry `(i, j)` of `g_s` when `τ i < τ j` a
   subgroup, `p` divides the entry `(i, j)` of `g_s` when `τ i < τ j` at an even letter `s` or
   `τ j < τ i` at an odd letter `s`.
 * `TauCeti.FrobeniusCycle.letterMatrix_apply_eq_zero_of_mem_parahoricSubgroup`: those entries
-  vanish in characteristic `p`.
+  vanish when `p` is zero in the coefficient ring.
 * `TauCeti.FrobeniusCycle.isUnit_letterMatrix_diag_of_mem_parahoricSubgroup`: the diagonal
   entries are units for elements of the lower Iwahori, without a characteristic assumption.
 * `TauCeti.FrobeniusCycle.letterMatrix_apply_eq_zero_of_mem_leviSubgroup`: vanishing of the
@@ -61,14 +61,15 @@ theorem p_dvd_letterMatrix_of_mem_parahoricSubgroup [LinearOrder α] {τ : Fin k
     exact T.dvd_ι_of_mem_maximalIdeal
       ((mem_parahoricSubgroup τ _).mp ((parahoricSubgroup τ _).inv_mem hg) j i h) s
 
-/-- In characteristic `p`, a parahoric letter matrix vanishes at entries with `τ i < τ j`
-at even letters and with `τ j < τ i` at odd letters. -/
-theorem letterMatrix_apply_eq_zero_of_mem_parahoricSubgroup [CharP R T.p] [LinearOrder α]
-    {τ : Fin k → α} {g : GL (Fin k) W} (hg : g ∈ parahoricSubgroup τ (maximalIdeal W))
+/-- When `p` vanishes in the coefficient ring, a parahoric letter matrix vanishes at entries
+with `τ i < τ j` at even letters and with `τ j < τ i` at odd letters. -/
+theorem letterMatrix_apply_eq_zero_of_mem_parahoricSubgroup [LinearOrder α]
+    (hp : (T.p : R) = 0) {τ : Fin k → α} {g : GL (Fin k) W}
+    (hg : g ∈ parahoricSubgroup τ (maximalIdeal W))
     {s : ZMod N} {i j : Fin k}
     (h : T.isEven s = true ∧ τ i < τ j ∨ T.isEven s = false ∧ τ j < τ i) :
     T.letterMatrix s g i j = 0 := by
-  simpa only [CharP.cast_eq_zero, zero_dvd_iff] using
+  simpa only [hp, zero_dvd_iff] using
     T.p_dvd_letterMatrix_of_mem_parahoricSubgroup hg h
 
 /-- Each diagonal entry of a letter matrix for the identity-labelled parahoric subgroup

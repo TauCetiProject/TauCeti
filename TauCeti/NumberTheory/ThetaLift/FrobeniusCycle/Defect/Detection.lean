@@ -34,14 +34,11 @@ open Finsupp IsLocalRing Matrix MvPolynomial
 namespace TauCeti.FrobeniusCycle
 
 variable {W K : Type*} [CommRing W] [IsLocalRing W] {N k : ℕ}
+  [CommRing K] (T : FrobeniusCycle W K N)
 
-section Iwahori
-
-variable [CommRing K] (T : FrobeniusCycle W K N) [CharP K T.p]
-
-/-- A translate by the identity-labelled parahoric subgroup (the lower Iwahori) does not kill
-an occurring coefficient of least height. -/
-theorem coeff_twistedAction_ne_zero_of_mem_parahoricSubgroup {g : GL (Fin k) W}
+/-- When `p` vanishes in the coefficient ring, a translate by the identity-labelled parahoric
+subgroup (the lower Iwahori) does not kill an occurring coefficient of least height. -/
+theorem coeff_twistedAction_ne_zero_of_mem_parahoricSubgroup (hp : (T.p : K) = 0) {g : GL (Fin k) W}
     (hg : g ∈ parahoricSubgroup id (maximalIdeal W))
     {f : MvPolynomial (Fin k × ZMod N) K} {α : Fin k × ZMod N →₀ ℕ}
     (hα : f.coeff α ≠ 0)
@@ -62,14 +59,14 @@ theorem coeff_twistedAction_ne_zero_of_mem_parahoricSubgroup {g : GL (Fin k) W}
     rcases lt_or_gt_of_ne hne' with hlt | hlt
     · have hs : T.isEven s = true := by
         cases hs : T.isEven s
-        · exact (hij' (T.letterMatrix_apply_eq_zero_of_mem_parahoricSubgroup hg
+        · exact (hij' (T.letterMatrix_apply_eq_zero_of_mem_parahoricSubgroup hp hg
             (.inr ⟨hs, hlt⟩))).elim
         · rfl
       simpa [hs] using (Nat.cast_lt (α := ℝ)).mpr hlt
     · have hs : T.isEven s = false := by
         cases hs : T.isEven s
         · rfl
-        · exact (hij' (T.letterMatrix_apply_eq_zero_of_mem_parahoricSubgroup hg
+        · exact (hij' (T.letterMatrix_apply_eq_zero_of_mem_parahoricSubgroup hp hg
             (.inl ⟨hs, hlt⟩))).elim
       simpa [hs] using neg_lt_neg ((Nat.cast_lt (α := ℝ)).mpr hlt)
   rw [T.twistedAction_apply, polynomialAction_eq_linearSubst_transpose,
@@ -81,10 +78,6 @@ theorem coeff_twistedAction_ne_zero_of_mem_parahoricSubgroup {g : GL (Fin k) W}
   have hu : IsUnit (α.prod fun x n ↦ M x x ^ n) :=
     IsUnit.prod_iff.mpr fun x _ ↦ (hdiag x).pow _
   exact fun h ↦ hα (hu.mul_right_eq_zero.mp h)
-
-end Iwahori
-
-variable [CommRing K] (T : FrobeniusCycle W K N) [CharP K T.p]
 
 /-- When `w = 0`, a nonzero polynomial has a least-height coefficient among its Levi translates,
 visible already at some representative modulo the lower Iwahori. Along any adjacent pair of rows
@@ -109,15 +102,16 @@ theorem exists_coeff_ne_zero_and_defect_nonpos {A J : Type*} (hw : T.w = 0) (τ 
     obtain ⟨β, hβ⟩ := support_nonempty.mpr hf
     exact ⟨β, 1, by simpa using MvPolynomial.mem_support_iff.mp hβ⟩
   obtain ⟨α, ⟨g, hg⟩, hmin⟩ := Set.exists_min_image S (weight T.heightWeight) hS hSne
-  obtain ⟨j, b, hb, hgb⟩ := hrep g
+  obtain ⟨j, b₀, hb₀, hgb₀⟩ := hrep g
   have hleast (g : leviSubgroup τ W) (β : Fin k × ZMod N →₀ ℕ)
       (hβ : (T.twistedAction g f).coeff β ≠ 0) :
       weight T.heightWeight α ≤ weight T.heightWeight β := hmin β ⟨g, hβ⟩
   have hα : (T.twistedAction (rep j) f).coeff α ≠ 0 := by
     -- Apply the inverse Iwahori factor to the translate with the known least term.
-    have hne := T.coeff_twistedAction_ne_zero_of_mem_parahoricSubgroup (inv_mem hb) hg
+    have hp : (T.p : K) = 0 := by rw [← T.w_sq, hw, zero_pow (by decide)]
+    have hne := T.coeff_twistedAction_ne_zero_of_mem_parahoricSubgroup hp (inv_mem hb₀) hg
       (fun β hβ ↦ hleast g β (MvPolynomial.mem_support_iff.mp hβ))
-    have heq : b⁻¹ * (g : GL (Fin k) W) = (rep j : GL (Fin k) W) := by simp [hgb]
+    have heq : b₀⁻¹ * (g : GL (Fin k) W) = (rep j : GL (Fin k) W) := by simp [hgb₀]
     rwa [← AlgHom.mul_apply, ← map_mul, heq] at hne
   refine ⟨j, α, hα, hleast, fun a b hab hlabel s ↦ ?_⟩
   apply T.defect_nonpos_of_least hw s (δ := T.heightWeight) _ _ hα
@@ -125,15 +119,7 @@ theorem exists_coeff_ne_zero_and_defect_nonpos {A J : Type*} (hw : T.w = 0) (τ 
     have hab' : (b.val : ℝ) = (a.val : ℝ) + 1 := by exact_mod_cast hab
     cases hu : T.isEven u <;> simp [hu, hab']
   · intro h hh β hβ
-    have hmem : h ∈ leviSubgroup τ W := by
-      apply (mem_leviSubgroup τ).mpr
-      intro i j hij
-      have hoff : (i ≠ a ∧ i ≠ b) ∨ (j ≠ a ∧ j ≠ b) := by
-        by_contra hn
-        simp only [not_or, not_and_or, not_ne_iff] at hn
-        rcases hn with ⟨hi | hi, hj | hj⟩ <;> simp_all
-      rw [(mem_rootSL_iff.mp hh).1 i j hoff, Matrix.one_apply_ne (ne_of_apply_ne τ hij)]
-    let h' : leviSubgroup τ W := ⟨h, hmem⟩
+    let h' : leviSubgroup τ W := ⟨h, rootSL_le_leviSubgroup hlabel hh⟩
     apply hleast (h' * rep j) β
     simpa only [Subgroup.coe_mul, map_mul, AlgHom.mul_apply] using hβ
 
@@ -141,7 +127,7 @@ theorem exists_coeff_ne_zero_and_defect_nonpos {A J : Type*} (hw : T.w = 0) (τ 
 once per lower Iwahori coset. The set `E` need only cover the occurring exponents of least
 height across the Levi translates that have nonpositive defect along every adjacent pair inside
 a block. The map `F` can be an injective packing of several forms into one polynomial. -/
-theorem finrank_le_card_mul_card_of_defect_support {A J V : Type*} [Fintype J]
+theorem finrank_le_card_mul_card_of_defect_support {A J V : Type*} [Fintype J] [Nontrivial K]
     [AddCommGroup V] [Module K V] (hw : T.w = 0) (τ : Fin k → A) (rep : J → leviSubgroup τ W)
     (hrep : ∀ g : leviSubgroup τ W, ∃ j b, b ∈ parahoricSubgroup id (maximalIdeal W) ∧
       (g : GL (Fin k) W) = b * (rep j : GL (Fin k) W))
@@ -153,7 +139,6 @@ theorem finrank_le_card_mul_card_of_defect_support {A J V : Type*} [Fintype J]
       (∀ (a b : Fin k), b.val = a.val + 1 → τ a = τ b → ∀ s, T.defect a b s α ≤ 0) → α ∈ E) :
     Module.finrank K V ≤ Fintype.card J * E.card := by
   classical
-  have : Nontrivial K := CharP.nontrivial_of_char_ne_one T.prime.ne_one
   let tests : J × E → Module.Dual K V := fun x ↦
     (lcoeff (R := K) x.2.val).comp ((T.twistedAction (rep x.1)).toLinearMap.comp F)
   have hker : ⨅ x, LinearMap.ker (tests x) = ⊥ := by
