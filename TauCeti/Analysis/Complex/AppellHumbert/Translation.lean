@@ -21,6 +21,9 @@ Riemann form `E` (`TauCeti.AppellHumbertData`). The **twisted translation** by `
 
 `(T_a f) (z) = exp (-(B (a, z) + B (a, a) / 2)) f (z + a)`.
 
+For instance `(T_(u + u) f) (-u) = f (u)`
+(`TauCeti.AppellHumbertData.twistedTranslate_add_self_apply_neg`).
+
 When `V` is finite-dimensional and `L` is a full lattice, it is the analytic form of the pull-back
 along the translation `t_a` of the torus `V ⧸ L`. The geometric interpretations below assume
 these classical hypotheses; the analytic definitions and results do not require them. It maps
@@ -138,8 +141,10 @@ same commit. `TauCeti.AppellHumbertData.twistedTranslate_add_two_mul_nsmul_of_me
 `TauCeti.AppellHumbertData.twistedTranslate_comp_zsmul_mem_thetaSpace` are adapted and generalized
 from `New.CMLattice.twistedTranslate_theta_add_two_mul`,
 `New.CMLattice.twistedTranslate_theta_eq_of_isIntegral`, and
-`New.CMLattice.twistedTranslate_theta_comp_intCast_mul_mem` (file
-`grh/src/Lib/CM/ConjugateCurve.lean`), at the same commit.
+`New.CMLattice.twistedTranslate_theta_comp_intCast_mul_mem`, and
+`TauCeti.AppellHumbertData.twistedTranslate_add_self_apply_neg` from
+`New.CMLattice.twistedTranslate_add_self_apply_neg` (file `grh/src/Lib/CM/ConjugateCurve.lean`),
+at the same commit.
 
 ## References
 
@@ -317,6 +322,16 @@ theorem twistedTranslate_apply (a : V) (f : V → ℂ) (z : V) :
 theorem twistedTranslate_apply_eq_zero_iff (a : V) (f : V → ℂ) (z : V) :
     D.twistedTranslate a f z = 0 ↔ f (z + a) = 0 := by
   simp [exp_ne_zero]
+
+/-- The twisted translate of any `f` by `u + u` takes the value of `f` at `u` at the point
+`-u`. -/
+theorem twistedTranslate_add_self_apply_neg (f : V → ℂ) (u : V) :
+    D.twistedTranslate (u + u) f (-u) = f u := by
+  have harg : -u + (u + u) = u := by abel
+  have hexp : D.form (u + u) (-u) + D.form (u + u) (u + u) / 2 = 0 := by
+    simp only [map_add, map_neg, _root_.add_apply]
+    ring
+  rw [twistedTranslate_apply, harg, hexp, neg_zero, exp_zero, one_mul]
 
 /-- The twisted translations only depend on the form: data on two lattices with the same form have
 the same twisted translations. -/
