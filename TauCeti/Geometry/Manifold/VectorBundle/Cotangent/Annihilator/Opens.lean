@@ -34,9 +34,9 @@ commutes (`TauCeti.IsContMDiffDistribution.annihilatorInclusion_annihilatorOpens
 Smoothness in both directions follows, because the annihilator inclusions are smooth embeddings
 (`TauCeti.IsContMDiffDistribution.isSmoothEmbedding_annihilatorInclusion`) and a map into `T*U` is
 smooth exactly when it is after the inclusion into `T*M`
-(`TauCeti.CotangentBundle.contMDiffAt_openInclusion_iff`). Over `ℝ`, the inverse of each fibrewise
+(`TauCeti.CotangentBundle.contMDiffAt_openInclusion_iff`). The inverse of each fibrewise
 identification is the pullback of annihilating covectors along the inclusion of `U`
-(`TauCeti.CotangentBundle.annihilatorOpensEquiv_symm_eq_annihilatorPullback`).
+(`IsLocalDiffeomorphAt.annihilatorPullback`).
 
 The identification intertwines the lifts of diffeomorphisms to annihilators
 (`Diffeomorph.annihilatorMap`, `Diffeomorph.annihilatorLift`): if a diffeomorphism `Φ : M → N`
@@ -98,46 +98,16 @@ section Fibre
 
 variable (D : Π x : M, Submodule 𝕜 (TangentSpace I x)) {U : Opens M}
 
-/-- The inverse of the identification `T_x U ≃ T_x M` undoes the differential of the inclusion of
-`U`, which is that identification (`Manifold.mfderiv_subtype_val`). -/
-private theorem tangentSpaceOpenEquiv_symm_mfderiv_subtype_val (x : U) (v : TangentSpace I x) :
-    (Manifold.tangentSpaceOpenEquiv (I := I) x).symm (mfderiv I I (Subtype.val : U → M) x v) =
-      v := by
-  rw [Manifold.mfderiv_subtype_val]
-  exact (Manifold.tangentSpaceOpenEquiv (I := I) x).symm_apply_apply v
-
-/-- The differential of the inclusion of `U` undoes the inverse of the identification
-`T_x U ≃ T_x M`, which is that differential (`Manifold.mfderiv_subtype_val`). -/
-private theorem mfderiv_subtype_val_tangentSpaceOpenEquiv_symm (x : U)
-    (w : TangentSpace I (x : M)) :
-    mfderiv I I (Subtype.val : U → M) x ((Manifold.tangentSpaceOpenEquiv (I := I) x).symm w) =
-      w := by
-  rw [Manifold.mfderiv_subtype_val]
-  exact (Manifold.tangentSpaceOpenEquiv (I := I) x).apply_symm_apply w
-
 /-- **The annihilators of a restriction.** At a point `x` of an open subset `U` of `M`, composing
 with the inverse of the differential of the inclusion `ι : U → M`, which identifies `T_x U` with
 `T_x M`, sends a covector annihilating the restriction `(dι_x)⁻¹ (D x)` of `D` to `U` to a covector
-annihilating `D x`. Its inverse composes with `dι_x`. -/
+annihilating `D x`. It is the inverse of the pullback of annihilating covectors along `ι`
+(`IsLocalDiffeomorphAt.annihilatorPullback`), which composes with `dι_x`. -/
 def annihilatorOpensEquiv (x : U) :
     annihilatorSpace I (fun y : U ↦ (D y).comap (mfderiv I I (Subtype.val : U → M) y).toLinearMap)
-      x ≃ₗ[𝕜] annihilatorSpace I D (x : M) where
-  toFun p := ⟨(p : TangentSpace I x →L[𝕜] 𝕜) ∘L
-      (Manifold.tangentSpaceOpenEquiv (I := I) x).symm.toContinuousLinearMap, by
-    rw [mem_annihilatorSpace_iff]
-    refine fun w hw ↦ mem_annihilatorSpace_iff.1 p.property _ ?_
-    rw [Submodule.mem_comap, ContinuousLinearMap.coe_coe]
-    exact (mfderiv_subtype_val_tangentSpaceOpenEquiv_symm x w).symm ▸ hw⟩
-  invFun q := ⟨(q : TangentSpace I (x : M) →L[𝕜] 𝕜) ∘L mfderiv I I (Subtype.val : U → M) x, by
-    rw [mem_annihilatorSpace_iff]
-    exact fun v hv ↦ mem_annihilatorSpace_iff.1 q.property _ hv⟩
-  map_add' p q := Subtype.ext (ContinuousLinearMap.add_comp _ _ _)
-  map_smul' c p := Subtype.ext (ContinuousLinearMap.smul_comp _ _ _)
-  left_inv p := Subtype.ext <| ContinuousLinearMap.ext fun v ↦
-    congrArg (p : TangentSpace I x →L[𝕜] 𝕜) (tangentSpaceOpenEquiv_symm_mfderiv_subtype_val x v)
-  right_inv q := Subtype.ext <| ContinuousLinearMap.ext fun w ↦
-    congrArg (q : TangentSpace I (x : M) →L[𝕜] 𝕜)
-      (mfderiv_subtype_val_tangentSpaceOpenEquiv_symm x w)
+      x ≃ₗ[𝕜] annihilatorSpace I D (x : M) :=
+  ((isLocalDiffeomorph_subtype_val (n := 1) x).annihilatorPullback one_ne_zero
+    (D := fun y : U ↦ (D y).comap (mfderiv I I (Subtype.val : U → M) y).toLinearMap) rfl).symm
 
 /-- The covector of `D⁰_x` given by `p ∈ (D|_U)⁰_x` is `p` composed with the inverse of the
 identification `T_x U ≃ T_x M`. -/
@@ -146,15 +116,23 @@ theorem coe_annihilatorOpensEquiv_apply (x : U)
       (fun y : U ↦ (D y).comap (mfderiv I I (Subtype.val : U → M) y).toLinearMap) x) :
     (annihilatorOpensEquiv D x p : TangentSpace I (x : M) →L[𝕜] 𝕜) =
       (p : TangentSpace I x →L[𝕜] 𝕜) ∘L
-        (Manifold.tangentSpaceOpenEquiv (I := I) x).symm.toContinuousLinearMap :=
-  (rfl)
+        (Manifold.tangentSpaceOpenEquiv (I := I) x).symm.toContinuousLinearMap := by
+  have hf := isLocalDiffeomorph_subtype_val (I := I) (U := U) (n := 1) x
+  ext w
+  refine (DFunLike.congr_fun (hf.coe_annihilatorPullback_symm_apply one_ne_zero
+    (D := fun y : U ↦ (D y).comap (mfderiv I I (Subtype.val : U → M) y).toLinearMap) rfl p) w).trans
+      (congrArg (p : TangentSpace I x →L[𝕜] 𝕜) (Manifold.mfderiv_subtype_val_injective x ?_))
+  -- Both inverses of `dι_x` are sent back to `w` by `dι_x`.
+  exact (hf.mfderiv_mfderivToContinuousLinearEquiv_symm_apply one_ne_zero w).trans
+    ((Manifold.mfderiv_subtype_val_apply x _).trans
+      (Manifold.tangentSpaceOpenEquiv_symm_apply x w)).symm
 
 /-- The covector of `(D|_U)⁰_x` given by `q ∈ D⁰_x` is `q` composed with the differential of the
 inclusion of `U`. -/
 theorem coe_annihilatorOpensEquiv_symm_apply (x : U) (q : annihilatorSpace I D (x : M)) :
     ((annihilatorOpensEquiv D x).symm q : TangentSpace I x →L[𝕜] 𝕜) =
       (q : TangentSpace I (x : M) →L[𝕜] 𝕜) ∘L mfderiv I I (Subtype.val : U → M) x :=
-  (rfl)
+  (isLocalDiffeomorph_subtype_val (n := 1) x).coe_annihilatorPullback_apply one_ne_zero rfl q
 
 /-- **The identification `(D|_U)⁰_x ≃ D⁰_x` preserves the pairing with tangent vectors:** the
 covector given by `p` takes at `dι_x v` the value of `p` at `v`. -/
@@ -164,7 +142,9 @@ theorem annihilatorOpensEquiv_apply_mfderiv (x : U)
     (v : TangentSpace I x) :
     (annihilatorOpensEquiv D x p : TangentSpace I (x : M) →L[𝕜] 𝕜)
         (mfderiv I I (Subtype.val : U → M) x v) = (p : TangentSpace I x →L[𝕜] 𝕜) v :=
-  congrArg (p : TangentSpace I x →L[𝕜] 𝕜) (tangentSpaceOpenEquiv_symm_mfderiv_subtype_val x v)
+  (DFunLike.congr_fun (coe_annihilatorOpensEquiv_apply D x p) _).trans
+    (congrArg (p : TangentSpace I x →L[𝕜] 𝕜) ((Manifold.tangentSpaceOpenEquiv_symm_apply x _).trans
+      (Manifold.mfderiv_subtype_val_apply x v)))
 
 /-- The covector of `(D|_U)⁰_x` given by `q ∈ D⁰_x` takes at `v` the value of `q` at `dι_x v`. -/
 @[simp]
@@ -172,20 +152,7 @@ theorem annihilatorOpensEquiv_symm_apply_apply (x : U) (q : annihilatorSpace I D
     (v : TangentSpace I x) :
     ((annihilatorOpensEquiv D x).symm q : TangentSpace I x →L[𝕜] 𝕜) v =
       (q : TangentSpace I (x : M) →L[𝕜] 𝕜) (mfderiv I I (Subtype.val : U → M) x v) :=
-  (rfl)
-
-/-- Over `ℝ`, the inverse of the identification `(D|_U)⁰_x ≃ D⁰_x` is the pullback of annihilating
-covectors along the inclusion of `U` (`IsLocalDiffeomorphAt.annihilatorPullback`), which composes
-with `dι_x`. The identification itself is stated over any field and through the identification
-`Manifold.tangentSpaceOpenEquiv` of tangent spaces, which `TauCeti.CotangentBundle.openInclusion`
-also uses. -/
-theorem annihilatorOpensEquiv_symm_eq_annihilatorPullback {E H M : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
-    [ChartedSpace H M] (D : Π x : M, Submodule ℝ (TangentSpace I x)) {U : Opens M} {x : U}
-    {n : WithTop ℕ∞} (hf : IsLocalDiffeomorphAt I I n (Subtype.val : U → M) x) (hn : n ≠ 0) :
-    (annihilatorOpensEquiv D x).symm = hf.annihilatorPullback hn rfl :=
-  LinearEquiv.ext fun q ↦ Subtype.ext ((coe_annihilatorOpensEquiv_symm_apply D x q).trans
-    (hf.coe_annihilatorPullback_apply hn rfl q).symm)
+  DFunLike.congr_fun (coe_annihilatorOpensEquiv_symm_apply D x q) v
 
 /-- **In the cotangent bundles, `(D|_U)⁰_x ≃ D⁰_x` is the inclusion `T*U → T*M`.** The covector
 of `D⁰` given by `p ∈ (D|_U)⁰`, read in `T*M`, is the covector `p` of `T*U` extended to `T*M` by
@@ -196,8 +163,19 @@ theorem annihilatorInclusion_mk_annihilatorOpensEquiv {P : Type*}
     annihilatorInclusion I D P ⟨z.proj, annihilatorOpensEquiv D z.proj z.snd⟩ =
       openInclusion U (annihilatorInclusion I _ P z) := by
   rw [annihilatorInclusion_apply, openInclusion_def, annihilatorInclusion_proj,
-    annihilatorInclusion_snd]
-  rfl
+    annihilatorInclusion_snd, coe_annihilatorOpensEquiv_apply]
+
+/-- **In the cotangent bundles, the inverse of `(D|_U)⁰_x ≃ D⁰_x` is undone by `T*U → T*M`.** The
+covector of `(D|_U)⁰` given by `q ∈ D⁰`, read in `T*U` and extended to `T*M` by
+`TauCeti.CotangentBundle.openInclusion`, is `q` read in `T*M`. -/
+theorem openInclusion_annihilatorInclusion_mk_annihilatorOpensEquiv_symm {P : Type*} (x : U)
+    (q : annihilatorSpace I D (x : M)) :
+    openInclusion U (annihilatorInclusion I
+      (fun y : U ↦ (D y).comap (mfderiv I I (Subtype.val : U → M) y).toLinearMap) P
+        ⟨x, (annihilatorOpensEquiv D x).symm q⟩) = annihilatorInclusion I D P ⟨x, q⟩ :=
+  (annihilatorInclusion_mk_annihilatorOpensEquiv D ⟨x, _⟩).symm.trans
+    (congrArg (fun p ↦ annihilatorInclusion I D P ⟨(x : M), p⟩)
+      ((annihilatorOpensEquiv D x).apply_symm_apply q))
 
 end Fibre
 
@@ -257,7 +235,8 @@ theorem annihilatorMap_mk_annihilatorOpensEquiv (Φ : M ≃ₘ⟮I, J⟯ N)
       ⟨(Ψ.annihilatorMap P (mem_comap_mfderiv_subtypeVal_iff_of_comp_eq D hΦD hΨ) z).proj,
         annihilatorOpensEquiv D' _
           (Ψ.annihilatorMap P (mem_comap_mfderiv_subtypeVal_iff_of_comp_eq D hΦD hΨ) z).snd⟩ := by
-  refine totalSpace_annihilatorSpace_ext (by simpa using (congrFun hΨ z.proj).symm) fun w ↦ ?_
+  have hΨx : ((Ψ z.proj : U') : N) = Φ z.proj := by simpa using congrFun hΨ z.proj
+  refine totalSpace_annihilatorSpace_ext (by simpa using hΨx.symm) fun w ↦ ?_
   -- `Ψ⁻¹` is the restriction of `Φ⁻¹`, so the inverse differentials of `Ψ` at `Ψ x` and of `Φ` at
   -- the same point of `N` agree on the common model space.
   have hΨs : Subtype.val ∘ Ψ.symm = Φ.symm ∘ Subtype.val :=
@@ -268,14 +247,25 @@ theorem annihilatorMap_mk_annihilatorOpensEquiv (Φ : M ≃ₘ⟮I, J⟯ N)
     exact Manifold.mfderiv_apply_of_subtype_val_comp_eq (I := J) (I' := I) hΨs v
   -- Both sides evaluate `z` on the image of `w` under these inverse differentials.
   have hΨD := mem_comap_mfderiv_subtypeVal_iff_of_comp_eq D hΦD hΨ
-  have hw := (Manifold.tangentSpaceOpenEquiv_symm_apply (I := J) (Ψ.annihilatorMap P
-    (D' := fun y : U' ↦ (D' y).comap (mfderiv J J (Subtype.val : U' → N) y).toLinearMap) hΨD
-      z).proj w).symm
-  refine (annihilatorMap_snd_apply P Φ hΦD _ w).trans <| (congrArg
-    (z.snd : TangentSpace I z.proj →L[𝕜] 𝕜) (((Manifold.tangentSpaceOpenEquiv_symm_apply z.proj
-      _).trans (hd (y := Φ z.proj) (by simpa using congrFun hΨ z.proj) w).symm).trans
-      (congrArg _ hw))).trans ?_
-  exact (annihilatorMap_snd_apply P Ψ hΨD z _).symm
+  have hR : ∀ (q : TotalSpace P fun y : U' ↦ annihilatorSpace J
+      (fun y : U' ↦ (D' y).comap (mfderiv J J (Subtype.val : U' → N) y).toLinearMap) y)
+      (v : TangentSpace J (q.proj : N)),
+      (annihilatorOpensEquiv D' q.proj q.snd : TangentSpace J (q.proj : N) →L[𝕜] 𝕜) v =
+        (q.snd : TangentSpace J q.proj →L[𝕜] 𝕜) v := fun q v ↦
+    (DFunLike.congr_fun (coe_annihilatorOpensEquiv_apply D' q.proj q.snd) v).trans
+      (congrArg (q.snd : TangentSpace J q.proj →L[𝕜] 𝕜)
+        (Manifold.tangentSpaceOpenEquiv_symm_apply q.proj v))
+  calc _ = (z.snd : TangentSpace I z.proj →L[𝕜] 𝕜)
+        ((Manifold.tangentSpaceOpenEquiv (I := I) z.proj).symm
+          (mfderiv J I Φ.symm (Φ z.proj) w)) :=
+        (annihilatorMap_snd_apply P Φ hΦD _ w).trans
+          (DFunLike.congr_fun (coe_annihilatorOpensEquiv_apply D z.proj z.snd) _)
+    _ = (z.snd : TangentSpace I z.proj →L[𝕜] 𝕜) (mfderiv J I Φ.symm (Φ z.proj) w) :=
+        congrArg _ (Manifold.tangentSpaceOpenEquiv_symm_apply z.proj _)
+    _ = (z.snd : TangentSpace I z.proj →L[𝕜] 𝕜) (mfderiv J I Ψ.symm (Ψ z.proj) w) :=
+        congrArg _ (hd hΨx w).symm
+    _ = _ := Eq.symm <| (hR (Ψ.annihilatorMap P hΨD z) w).trans
+        (annihilatorMap_snd_apply P Ψ hΨD z w)
 
 end Diffeomorph
 
@@ -330,15 +320,9 @@ def annihilatorOpensDiffeomorph :
       -- Followed by the inclusion `T*U → T*M`, the map is the inclusion `D⁰ → T*M`.
       refine ((hD.contMDiff_annihilatorInclusion hr).comp
         (contMDiff_subtypeVal (U := annihilatorOpens D (Fin r → 𝕜) U)) z).congr_of_eventuallyEq
-          (.of_forall fun z' ↦ ?_)
-      exact (annihilatorInclusion_mk_annihilatorOpensEquiv D
-        (⟨⟨z'.val.proj, z'.property⟩,
-          (annihilatorOpensEquiv D ⟨z'.val.proj, z'.property⟩).symm z'.val.snd⟩ :
-            TotalSpace (Fin r → 𝕜) fun x : U ↦ annihilatorSpace I
-              (fun y : U ↦ (D y).comap (mfderiv I I (Subtype.val : U → M) y).toLinearMap)
-                x)).symm.trans
-        (congrArg (annihilatorInclusion I D (Fin r → 𝕜)) <| congrArg (TotalSpace.mk z'.val.proj)
-          ((annihilatorOpensEquiv D ⟨z'.val.proj, z'.property⟩).apply_symm_apply _)) }
+          (.of_forall fun z' ↦
+            openInclusion_annihilatorInclusion_mk_annihilatorOpensEquiv_symm D
+              ⟨z'.val.proj, z'.property⟩ z'.val.snd) }
 
 variable {hD hr U}
 
@@ -376,6 +360,7 @@ theorem annihilatorOpensDiffeomorph_symm_apply :
   fun _ ↦ rfl
 
 /-- The inverse of `(D|_U)⁰ ≃ D⁰|_U` covers the inverse of the inclusion of `U`. -/
+@[simp]
 theorem proj_annihilatorOpensDiffeomorph_symm :
     letI := (hD.comap_mfderiv_subtypeVal U).annihilatorFiberBundle hr
     letI := hD.annihilatorFiberBundle hr
@@ -405,7 +390,8 @@ theorem annihilatorOpensDiffeomorph_zeroSection (x : U) :
     (hD.annihilatorOpensDiffeomorph hr U (zeroSection (Fin r → 𝕜) _ x) :
         TotalSpace (Fin r → 𝕜) fun x : M ↦ annihilatorSpace I D x) =
       zeroSection (Fin r → 𝕜) (fun x : M ↦ annihilatorSpace I D x) x :=
-  totalSpace_annihilatorSpace_ext rfl fun _ ↦ rfl
+  totalSpace_annihilatorSpace_ext rfl fun v ↦
+    DFunLike.congr_fun (congrArg Subtype.val (map_zero (annihilatorOpensEquiv D x))) v
 
 /-- The diffeomorphism `(D|_U)⁰ ≃ D⁰|_U` sends a covector to zero exactly when it is zero. -/
 @[simp]

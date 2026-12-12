@@ -70,13 +70,16 @@ noncomputable section
 open Bundle Set Module TauCeti TauCeti.CotangentBundle
 open scoped Manifold ContDiff Topology
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+section Field
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 F H'}
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
-  {D : Π x : M, Submodule ℝ (TangentSpace I x)} {D' : Π y : N, Submodule ℝ (TangentSpace J y)}
+  {D : Π x : M, Submodule 𝕜 (TangentSpace I x)} {D' : Π y : N, Submodule 𝕜 (TangentSpace J y)}
   {f : M → N}
 
 namespace IsLocalDiffeomorphAt
@@ -86,11 +89,11 @@ diffeomorphism at `x` and `D x` is the preimage of `D' (f x)` under its differen
 with `df_x` identifies the annihilator of `D'` at `f x` with the annihilator of `D` at `x`. -/
 def annihilatorPullback {n : WithTop ℕ∞} {x : M} (hf : IsLocalDiffeomorphAt I J n f x)
     (hn : n ≠ 0) (hD : (D' (f x)).comap (mfderiv I J f x).toLinearMap = D x) :
-    annihilatorSpace J D' (f x) ≃ₗ[ℝ] annihilatorSpace I D x where
-  toFun p := ⟨(p : TangentSpace J (f x) →L[ℝ] ℝ) ∘L mfderiv I J f x, by
+    annihilatorSpace J D' (f x) ≃ₗ[𝕜] annihilatorSpace I D x where
+  toFun p := ⟨(p : TangentSpace J (f x) →L[𝕜] 𝕜) ∘L mfderiv I J f x, by
     rw [mem_annihilatorSpace_iff, ← hD]
     exact fun v hv ↦ mem_annihilatorSpace_iff.1 p.property _ hv⟩
-  invFun q := ⟨(q : TangentSpace I x →L[ℝ] ℝ) ∘L
+  invFun q := ⟨(q : TangentSpace I x →L[𝕜] 𝕜) ∘L
       (hf.mfderivToContinuousLinearEquiv hn).symm.toContinuousLinearMap, by
     rw [mem_annihilatorSpace_iff]
     refine fun w hw ↦ mem_annihilatorSpace_iff.1 q.property _ ?_
@@ -108,8 +111,8 @@ theorem coe_annihilatorPullback_apply {n : WithTop ℕ∞} {x : M}
     (hf : IsLocalDiffeomorphAt I J n f x) (hn : n ≠ 0)
     (hD : (D' (f x)).comap (mfderiv I J f x).toLinearMap = D x)
     (p : annihilatorSpace J D' (f x)) :
-    (hf.annihilatorPullback hn hD p : TangentSpace I x →L[ℝ] ℝ) =
-      (p : TangentSpace J (f x) →L[ℝ] ℝ) ∘L mfderiv I J f x :=
+    (hf.annihilatorPullback hn hD p : TangentSpace I x →L[𝕜] 𝕜) =
+      (p : TangentSpace J (f x) →L[𝕜] 𝕜) ∘L mfderiv I J f x :=
   (rfl)
 
 /-- The inverse identification composes a covector with the inverse of the differential. -/
@@ -118,12 +121,23 @@ theorem coe_annihilatorPullback_symm_apply {n : WithTop ℕ∞} {x : M}
     (hf : IsLocalDiffeomorphAt I J n f x) (hn : n ≠ 0)
     (hD : (D' (f x)).comap (mfderiv I J f x).toLinearMap = D x)
     (q : annihilatorSpace I D x) :
-    ((hf.annihilatorPullback hn hD).symm q : TangentSpace J (f x) →L[ℝ] ℝ) =
-      (q : TangentSpace I x →L[ℝ] ℝ) ∘L
+    ((hf.annihilatorPullback hn hD).symm q : TangentSpace J (f x) →L[𝕜] 𝕜) =
+      (q : TangentSpace I x →L[𝕜] 𝕜) ∘L
         (hf.mfderivToContinuousLinearEquiv hn).symm.toContinuousLinearMap :=
   (rfl)
 
 end IsLocalDiffeomorphAt
+
+end Field
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
+  {D : Π x : M, Submodule ℝ (TangentSpace I x)} {D' : Π y : N, Submodule ℝ (TangentSpace J y)}
+  {f : M → N}
 
 namespace IsLocalDiffeomorph
 
