@@ -55,24 +55,24 @@ The first entrance time may be infinite. -/
 theorem hittingAfter_Ici_le_iff [Preorder β] [ClosedIciTopology β]
     (hmono : Monotone (A · ω))
     (hcont : ∀ s, ContinuousWithinAt (A · ω) (Ici s) s) :
-    hittingAfter A (Ici c) n ω ≤ t ↔ n ≤ t ∧ c ≤ A t ω := by
+    Function.hittingAfter (A · ω) (Ici c) n ≤ t ↔ n ≤ t ∧ c ≤ A t ω := by
   classical
   constructor
   · intro h
     have hex : ∃ s, n ≤ s ∧ A s ω ∈ Ici c := by
       by_contra hn
-      simp only [hittingAfter, hn, ↓reduceIte] at h
+      simp only [Function.hittingAfter, hn, ↓reduceIte] at h
       exact WithTop.not_top_le_coe t h
     have hbelow : BddBelow {s : ι | n ≤ s ∧ c ≤ A s ω} := ⟨n, fun _ hs => hs.1⟩
     have hmem : c ≤ A (sInf {s : ι | n ≤ s ∧ c ≤ A s ω}) ω := by
       have := (isGLB_csInf (s := {s : ι | n ≤ s ∧ c ≤ A s ω}) hex hbelow).nhdsWithin_neBot hex
       exact _root_.ge_of_tendsto ((hcont _).mono (fun s hs => csInf_le hbelow hs))
         (eventually_mem_nhdsWithin.mono fun _ hs => hs.2)
-    refine ⟨WithTop.coe_le_coe.mp ((le_hittingAfter ω).trans h), ?_⟩
-    simp only [hittingAfter, hex, ↓reduceIte] at h
+    refine ⟨WithTop.coe_le_coe.mp ((Function.start_le_hittingAfter _ _ _).trans h), ?_⟩
+    simp only [Function.hittingAfter, hex, ↓reduceIte] at h
     exact hmem.trans (hmono (WithTop.coe_le_coe.mp h))
   · rintro ⟨hnt, h⟩
-    exact hittingAfter_le_of_mem hnt h
+    exact Function.hittingAfter_le_of_mem hnt h
 
 variable [LinearOrder β]
 
@@ -81,14 +81,14 @@ process if and only if `t` is before the starting time or its value at `t` is st
 level. -/
 theorem lt_hittingAfter_Ici_iff [ClosedIciTopology β] (hmono : Monotone (A · ω))
     (hcont : ∀ s, ContinuousWithinAt (A · ω) (Ici s) s) :
-    (t : WithTop ι) < hittingAfter A (Ici c) n ω ↔ t < n ∨ A t ω < c := by
+    (t : WithTop ι) < Function.hittingAfter (A · ω) (Ici c) n ↔ t < n ∨ A t ω < c := by
   simpa only [not_and_or, not_le] using not_congr (hittingAfter_Ici_le_iff hmono hcont)
 
 /-- For an increasing right-continuous process, starting strictly below a level makes its
 entrance time strictly greater than the initial time. -/
 theorem lt_hittingAfter_Ici [ClosedIciTopology β] (hmono : Monotone (A · ω))
     (hcont : ∀ s, ContinuousWithinAt (A · ω) (Ici s) s) (hstart : A n ω < c) :
-    (n : WithTop ι) < hittingAfter A (Ici c) n ω := by
+    (n : WithTop ι) < Function.hittingAfter (A · ω) (Ici c) n := by
   exact (lt_hittingAfter_Ici_iff hmono hcont).2 (Or.inr hstart)
 
 variable [OrderClosedTopology β] [OrderTop β] {κ : Type*} {l : Filter κ} {c : κ → β}
@@ -98,7 +98,7 @@ level times for levels tending to infinity eventually exceed that time. -/
 theorem eventually_lt_hittingAfter_Ici (hmono : Monotone (A · ω))
     (hcont : ∀ s, ContinuousWithinAt (A · ω) (Ici s) s) (hfinite : A t ω ≠ ⊤)
     (hc : Tendsto c l (𝓝 ⊤)) :
-    ∀ᶠ k in l, (t : WithTop ι) < hittingAfter A (Ici (c k)) n ω := by
+    ∀ᶠ k in l, (t : WithTop ι) < Function.hittingAfter (A · ω) (Ici (c k)) n := by
   filter_upwards [hc.eventually (eventually_gt_nhds (lt_top_iff_ne_top.mpr hfinite))]
     with k hk
   exact (lt_hittingAfter_Ici_iff hmono hcont).2 (Or.inr hk)
@@ -109,7 +109,7 @@ statement. -/
 theorem tendsto_hittingAfter_Ici (hmono : Monotone (A · ω))
     (hcont : ∀ s, ContinuousWithinAt (A · ω) (Ici s) s) (hfinite : ∀ t, A t ω ≠ ⊤)
     (hc : Tendsto c l (𝓝 ⊤)) :
-    Tendsto (fun k => hittingAfter A (Ici (c k)) n ω) l (𝓝 ⊤) :=
+    Tendsto (fun k => Function.hittingAfter (A · ω) (Ici (c k)) n) l (𝓝 ⊤) :=
   (WithTop.tendsto_nhds_top_iff _).2 fun t =>
     eventually_lt_hittingAfter_Ici hmono hcont (hfinite t) hc
 
@@ -126,37 +126,39 @@ variable {Ω ι β : Type*} [ConditionallyCompleteLinearOrder ι]
 whenever the entrance time is finite. Neither monotonicity nor finite-valuedness of the path
 is required. -/
 theorem stoppedValue_hittingAfter_Ici_eq (hcont : Continuous (A · ω))
-    (hstart : A n ω ≤ c) (hfinite : hittingAfter A (Ici c) n ω ≠ ⊤) :
-    stoppedValue A (hittingAfter A (Ici c) n) ω = c := by
+    (hstart : A n ω ≤ c) (hfinite : Function.hittingAfter (A · ω) (Ici c) n ≠ ⊤) :
+    stoppedValue A (fun ω ↦ Function.hittingAfter (A · ω) (Ici c) n) ω = c := by
   classical
   have hex : ∃ s, n ≤ s ∧ c ≤ A s ω := by
-    simpa only [ne_eq, hittingAfter_eq_top_iff, not_forall, not_not, mem_Ici,
+    simpa only [ne_eq, Function.hittingAfter_eq_top_iff, not_forall, not_not, mem_Ici,
       exists_prop] using hfinite
   have hbelow : BddBelow {s : ι | n ≤ s ∧ c ≤ A s ω} := ⟨n, fun _ hs => hs.1⟩
   have hclosed : IsClosed {s : ι | n ≤ s ∧ c ≤ A s ω} :=
     isClosed_Ici.inter (isClosed_Ici.preimage hcont)
   simp only [stoppedValue]
-  lift hittingAfter A (Ici c) n ω to ι using hfinite with s hs
+  lift Function.hittingAfter (A · ω) (Ici c) n to ι using hfinite with s hs
   rw [WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe]
   have hsinf : sInf {s : ι | n ≤ s ∧ c ≤ A s ω} = s :=
-    WithTop.coe_injective (by simpa only [hittingAfter, mem_Ici, hex, ↓reduceIte] using hs.symm)
+    WithTop.coe_injective <| by
+      simpa only [Function.hittingAfter, mem_Ici, hex, ↓reduceIte] using hs.symm
   have hcs : n ≤ s ∧ c ≤ A s ω := by
     simpa only [hsinf, mem_ofPred_eq] using hclosed.csInf_mem hex hbelow
   obtain ⟨u, hu, heq⟩ := intermediate_value_Icc hcs.1 hcont.continuousOn
     ⟨hstart, hcs.2⟩
-  have hsu : s ≤ u := WithTop.coe_le_coe.mp (hs ▸ hittingAfter_le_of_mem hu.1 heq.ge)
+  have hsu : s ≤ u := WithTop.coe_le_coe.mp (hs ▸ Function.hittingAfter_le_of_mem hu.1 heq.ge)
   simpa only [le_antisymm hu.2 hsu] using heq
 
 /-- In densely ordered time, stopping a continuous process starting at or below a level bounds
 its stopped values at times at or after the starting time by that level. -/
 theorem stoppedProcess_hittingAfter_Ici_le_of_le (hcont : Continuous (A · ω))
     (hstart : A n ω ≤ c) (hnt : n ≤ t) :
-    stoppedProcess A (hittingAfter A (Ici c) n) t ω ≤ c := by
-  by_cases ht : (t : WithTop ι) < hittingAfter A (Ici c) n ω
+    stoppedProcess A (fun ω ↦ Function.hittingAfter (A · ω) (Ici c) n) t ω ≤ c := by
+  set τ : Ω → WithTop ι := fun ω ↦ Function.hittingAfter (A · ω) (Ici c) n with hτ
+  by_cases ht : (t : WithTop ι) < τ ω
   · rw [stoppedProcess_eq_of_le ht.le]
-    exact (lt_of_not_ge fun h => ht.not_ge (hittingAfter_le_of_mem hnt h)).le
+    exact (lt_of_not_ge fun h => ht.not_ge (Function.hittingAfter_le_of_mem hnt h)).le
   · have hle := le_of_not_gt ht
-    rw [stoppedProcess_eq_of_ge hle]
+    rw [stoppedProcess_eq_of_ge hle, hτ]
     simpa only [stoppedValue] using
       (stoppedValue_hittingAfter_Ici_eq hcont hstart (ne_top_of_le_ne_top
         WithTop.coe_ne_top hle)).le
@@ -165,11 +167,11 @@ theorem stoppedProcess_hittingAfter_Ici_le_of_le (hcont : Continuous (A · ω))
 level bounds the whole stopped process by that level. -/
 theorem stoppedProcess_hittingAfter_Ici_le (hcont : Continuous (A · ω))
     (hmono : Monotone (A · ω)) (hstart : A n ω ≤ c) :
-    stoppedProcess A (hittingAfter A (Ici c) n) t ω ≤ c := by
+    stoppedProcess A (fun ω ↦ Function.hittingAfter (A · ω) (Ici c) n) t ω ≤ c := by
   rcases le_or_gt n t with hnt | htn
   · exact stoppedProcess_hittingAfter_Ici_le_of_le hcont hstart hnt
-  · rw [stoppedProcess_eq_of_le
-      ((WithTop.coe_le_coe.mpr htn.le).trans (le_hittingAfter ω))]
+  · rw [stoppedProcess_eq_of_le (τ := fun ω ↦ Function.hittingAfter (A · ω) (Ici c) n)
+      ((WithTop.coe_le_coe.mpr htn.le).trans (Function.start_le_hittingAfter _ _ _))]
     exact (hmono htn.le).trans hstart
 
 end Continuous
@@ -187,7 +189,7 @@ theorem isStoppingTime_hittingAfter_Ici_of_monotone [Preorder β] [ClosedIciTopo
     (hA : Adapted F A)
     (hcont : ∀ ω s, ContinuousWithinAt (A · ω) (Ici s) s)
     (hmono : ∀ ω, Monotone (A · ω)) (c : β) (n : ι) :
-    IsStoppingTime F (hittingAfter A (Ici c) n) := by
+    IsStoppingTime F (fun ω ↦ Function.hittingAfter (A · ω) (Ici c) n) := by
   intro t
   simp_rw [(hmono _).hittingAfter_Ici_le_iff (hcont _)]
   by_cases hnt : n ≤ t
@@ -207,11 +209,11 @@ theorem isLocalizingSequence_hittingAfter_Ici (hA : Adapted F A)
     (P : Measure Ω) (hfinite : ∀ᵐ ω ∂P, ∀ t, A t ω ≠ ⊤)
     (hc : Tendsto c atTop (𝓝 ⊤)) (hcm : Monotone c) (n : ι) :
     ProbabilityTheory.IsLocalizingSequence F
-      (fun k => hittingAfter A (Ici (c k)) n) P where
+      (fun k ω ↦ Function.hittingAfter (A · ω) (Ici (c k)) n) P where
   isStoppingTime _ := hA.isStoppingTime_hittingAfter_Ici_of_monotone hcont hmono _ n
   tendsto_top := hfinite.mono fun ω hω =>
     (hmono ω).tendsto_hittingAfter_Ici (hcont ω) hω hc
   mono := ae_of_all _ fun ω _ _ hij =>
-    hittingAfter_apply_anti A n ω (Ici_subset_Ici.mpr (hcm hij))
+    Function.hittingAfter_set_antitone (A · ω) n (Ici_subset_Ici.mpr (hcm hij))
 
 end MeasureTheory.Adapted
