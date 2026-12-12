@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Sliding.Pasting
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Sliding.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Adjunction
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Mate
 

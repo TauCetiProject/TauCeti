@@ -15,6 +15,8 @@ Companion and conjoint sliding respect tight and loose pasting of cells. Tight p
 horizontal pasting of squares in the loose bicategory; loose pasting becomes vertical pasting.
 For conjoints, the composite loose arrows appear in contravariant order. The tight-pasting laws
 include canonical comparisons with independently chosen companions or conjoints.
+`TauCeti.slideCompanionEquiv_globular` describes sliding along arbitrary identity companions,
+inserting the canonical comparisons `Companion.idIso`.
 
 These laws supply the sliding step when deriving pasting formulas for `TauCeti.framedMateEquiv`
 in `TauCeti.CategoryTheory.DoubleCategory.Equipment.Sliding.Mate`: conjoint sliding is the first
@@ -24,7 +26,8 @@ companion laws in the loose opposite, sharing their coherence argument.
 ## References
 
 * M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of Categories
-  **20** (2008), no. 18, 650–738, Proposition 5.5 and Appendix C (arXiv numbering).
+  **20** (2008), no. 18, 650–738 ([arXiv:0706.1286v2](https://arxiv.org/abs/0706.1286v2)),
+  Proposition 5.5 and Appendix C (arXiv numbering).
 -/
 
 public section
@@ -377,18 +380,22 @@ theorem slideConjointEquiv_vcomp_comp {a b c d e e' : D}
       ((Companion.looseOpEquivConjoint f).symm F)
       ((Companion.looseOpEquivConjoint f').symm F')
       (LooseOp.lopCell α) (LooseOp.lopCell β))
-  -- The named pasting rule also identifies the two presentations of the composite tight frame.
+  -- The opposite tight composite is definitionally `lopHom (f ≫ f')` (and similarly for g).
+  -- Its frame witnesses `congrArg lopHom rfl` reduce to `rfl`; `erw` unfolds these wrappers
+  -- during matching, whereas plain `rw` does not find the pasted cell at reducible transparency.
   erw [← LooseOp.lopCell_vcomp α β rfl rfl] at hs
   simp only [LooseOp.unlop_leftAdjointSquare_hcomp] at hs
-  -- The composite binding data are dual term by term. Name their compatibility before
-  -- transporting the slide, rather than asking rewriting to unfold their loose projections.
-  have hcomp {a b c : D} {f : a ⟶ b} {g : b ⟶ c} (F : Conjoint f) (G : Conjoint g) :
+  -- `Companion.comp` and `Conjoint.comp` have dual loose arrows and unit pastings under
+  -- `Companion.looseOpEquivConjoint`; the inverse equivalence applies `lop` to each field.
+  -- Extensionality therefore needs only the definitionally equal loose arrows and units.
+  have hdualComp {a b c : D} {f : a ⟶ b} {g : b ⟶ c} (F : Conjoint f) (G : Conjoint g) :
       ((Companion.looseOpEquivConjoint f).symm F).comp
           ((Companion.looseOpEquivConjoint g).symm G) =
-        (Companion.looseOpEquivConjoint (f ≫ g)).symm (F.comp G) := by rfl
+        (Companion.looseOpEquivConjoint (f ≫ g)).symm (F.comp G) :=
+    Companion.ext_of_unit rfl HEq.rfl
   refine (eq_of_heq (unlop_slideCompanionEquiv_of_eq (F.comp F') (G.comp G') _ _
-    (hcomp F F')
-    (hcomp G G') (vcomp α β rfl rfl))).symm.trans
+    (hdualComp F F')
+    (hdualComp G G') (vcomp α β rfl rfl))).symm.trans
       (hs.trans ?_)
   congr 1
   · exact eq_of_heq (unlop_slideCompanionEquiv_of_eq F G _ _ rfl rfl α)
@@ -423,8 +430,7 @@ theorem slideConjointEquiv_vcomp {a b c d e e' : D}
   rw [slideConjointEquiv_congr ((F.comp F').cast hf) F'' ((G.comp G').cast hg) G''
     (vcomp α β hf hg), slideConjointEquiv_vcomp_comp]
   simp only [LooseBicat.comp₂_def, Conjoint.comp_loose, Conjoint.cast_loose,
-    LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def]
-  rfl
+    LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def, m₁, p₁]
 
 /-- Sliding a loose composite along conjoints is vertical pasting of the resulting squares. -/
 theorem slideConjointEquiv_hcomp {a b c a' b' c' : D}
