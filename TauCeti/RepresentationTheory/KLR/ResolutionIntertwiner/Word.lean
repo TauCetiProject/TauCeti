@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.ResolutionIntertwiner.Adjacent
+import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.Mk
 import TauCeti.GroupTheory.Perm.Coxeter
 
@@ -122,23 +123,65 @@ theorem resolutionIntertwinerWord_mul_orderedProdEval (t : ℕ)
   rw [resolutionIntertwinerWord_eq_prod_finRange, resolutionIntertwiner_prod_mul_orderedProdEval,
     ← permCoxeterSystem_wordProd, permCoxeterSystem_wordProd_reverse_finRange]
 
+/-- Right multiplication by the full resolution word intertwines the actions of two blocks of
+length `l` whenever the inverse cyclic rotation carries the second block onto the first, strand by
+strand. -/
+theorem blockMap_mul_resolutionIntertwinerWord_of_finRotate (t a b l : ℕ) (ha : a + l ≤ t + 1)
+    (hb : b + l ≤ t + 1)
+    (hab : ∀ r : Fin l, ((finRotate (t + 1))⁻¹ : Equiv.Perm (Fin (t + 1))) ⟨b + r, by omega⟩ =
+      ⟨a + r, by omega⟩)
+    (z : QuiverHeckeAlgebra P l) :
+    blockMap P a l (t + 1) ha z * resolutionIntertwinerWord P t (by omega) =
+      resolutionIntertwinerWord P t (by omega) * blockMap P b l (t + 1) hb z := by
+  have hz : z ∈ Algebra.adjoin k
+      (Set.range (e (P := P) (n := l)) ∪ Set.range y ∪ Set.range psi) := by
+    rw [adjoin_range_e_union_range_y_union_range_psi]
+    trivial
+  induction hz using Algebra.adjoin_induction with
+  | mem z hz =>
+    rcases hz with (⟨i, rfl⟩ | ⟨r, rfl⟩) | ⟨r, rfl⟩
+    · apply eq_of_forall_e_mul_eq
+      intro j
+      have hs : (fun r : Fin l =>
+          (j ∘ ((finRotate (t + 1))⁻¹ : Equiv.Perm (Fin (t + 1)))) ⟨b + r, by omega⟩) =
+          (fun r : Fin l => j ⟨a + r, by omega⟩) :=
+        funext fun r ↦ congrArg j (hab r)
+      rw [← mul_assoc, e_mul_blockMap_e, ite_mul, zero_mul, ← mul_assoc,
+        e_mul_resolutionIntertwinerWord, mul_assoc, e_mul_blockMap_e, hs]
+      split_ifs <;> simp
+    · have he := resolutionIntertwinerWord_mul_orderedProdEval (P := P) t
+        (MvPolynomial.X ⟨b + r, by omega⟩)
+      simpa only [blockMap_y, MvPolynomial.rename_X, orderedProdEval_X, hab r] using he.symm
+    · have hr := congrArg Fin.val (Equiv.Perm.inv_eq_iff_eq.mp (hab ⟨r, by omega⟩))
+      rw [coe_finRotate] at hr
+      split_ifs at hr with hlast
+      · simp only [Fin.ext_iff, Fin.val_last] at hlast
+        omega
+      · simp only at hr
+        simp only [blockMap_psi]
+        convert psi_mul_resolutionIntertwinerWord (P := P) (n := t + 1) t (by omega) (a + r)
+          (by omega) using 3
+        exact Fin.ext hr
+  | algebraMap a => simp [Algebra.commutes]
+  | add a b _ha _hb ia ib => simp [add_mul, mul_add, ia, ib]
+  | mul a b _ha _hb ia ib => rw [map_mul, map_mul, mul_assoc, ib, ← mul_assoc, ia, mul_assoc]
+
+/-- Right multiplication by the full resolution word intertwines the two block actions.
+This is the block-linearity identity for the reverse cyclotomic resolution map. -/
+theorem blockMap_mul_resolutionIntertwinerWord (t : ℕ) (z : QuiverHeckeAlgebra P t) :
+    blockMap P 0 t (t + 1) (by omega) z * resolutionIntertwinerWord P t (by omega) =
+      resolutionIntertwinerWord P t (by omega) * blockMap P 1 t (t + 1) (by omega) z :=
+  blockMap_mul_resolutionIntertwinerWord_of_finRotate t 0 1 t _ _ (fun r ↦ by
+    simp only [Nat.zero_add, Nat.add_comm 1]
+    exact Fin.finRotate_inv_mk (by omega)) z
+
 /-- A sequence idempotent on the initial block moves through the word to the shifted block. -/
 theorem blockMap_e_mul_resolutionIntertwinerWord (t : ℕ) (i : Fin t → I) :
     blockMap P 0 t (t + 1) (by omega) (e i) *
         resolutionIntertwinerWord P t (by omega) =
       resolutionIntertwinerWord P t (by omega) *
-        blockMap P 1 t (t + 1) (by omega) (e i) := by
-  apply eq_of_forall_e_mul_eq
-  intro l
-  have hs : (fun r : Fin t =>
-      (l ∘ ((finRotate (t + 1))⁻¹ : Equiv.Perm (Fin (t + 1)))) ⟨1 + r, by omega⟩) =
-      (fun r : Fin t => l ⟨0 + r, by omega⟩) := by
-    funext r
-    simp only [Function.comp_apply, Nat.zero_add, Nat.add_comm 1,
-      Fin.finRotate_inv_mk (by omega : (r : ℕ) + 1 < t + 1)]
-  rw [← mul_assoc, e_mul_blockMap_e, ite_mul, zero_mul, ← mul_assoc,
-    e_mul_resolutionIntertwinerWord, mul_assoc, e_mul_blockMap_e, hs]
-  split_ifs <;> simp
+        blockMap P 1 t (t + 1) (by omega) (e i) :=
+  blockMap_mul_resolutionIntertwinerWord t (e i)
 
 /-- A dot on the initial block moves through the word to the shifted block. -/
 theorem y_mul_resolutionIntertwinerWord (t : ℕ) (r : Fin t) :
@@ -150,60 +193,13 @@ theorem y_mul_resolutionIntertwinerWord (t : ℕ) (r : Fin t) :
   simpa only [MvPolynomial.rename_X, orderedProdEval_X, Nat.add_comm 1,
     Fin.finRotate_inv_mk (by omega : (r : ℕ) + 1 < t + 1)] using he.symm
 
-/-- Right multiplication by the full resolution word intertwines the two block actions.
-This is the block-linearity identity for the reverse cyclotomic resolution map. -/
-theorem blockMap_mul_resolutionIntertwinerWord (t : ℕ) (z : QuiverHeckeAlgebra P t) :
-    blockMap P 0 t (t + 1) (by omega) z * resolutionIntertwinerWord P t (by omega) =
-      resolutionIntertwinerWord P t (by omega) * blockMap P 1 t (t + 1) (by omega) z := by
-  have hz : z ∈ Algebra.adjoin k
-      (Set.range (e (P := P) (n := t)) ∪ Set.range y ∪ Set.range psi) := by
-    rw [adjoin_range_e_union_range_y_union_range_psi]
-    trivial
-  induction hz using Algebra.adjoin_induction with
-  | mem z hz =>
-    rcases hz with (⟨i, rfl⟩ | ⟨r, rfl⟩) | ⟨r, rfl⟩
-    · exact blockMap_e_mul_resolutionIntertwinerWord t i
-    · simpa only [blockMap_y, Nat.zero_add] using y_mul_resolutionIntertwinerWord (P := P) t r
-    · simpa only [blockMap_psi, Nat.zero_add, Nat.add_comm 1] using
-        psi_mul_resolutionIntertwinerWord (P := P) t (by omega) r (by omega)
-  | algebraMap a => simp [Algebra.commutes]
-  | add a b _ha _hb ia ib => simp [add_mul, mul_add, ia, ib]
-  | mul a b _ha _hb ia ib => rw [map_mul, map_mul, mul_assoc, ib, ← mul_assoc, ia, mul_assoc]
-
 /-- The last strand moves through the word to the first strand: right multiplication by the word
 intertwines the one-strand blocks at the two ends. -/
 theorem blockMap_last_mul_resolutionIntertwinerWord (t : ℕ) (z : QuiverHeckeAlgebra P 1) :
     blockMap P t 1 (t + 1) (by omega) z * resolutionIntertwinerWord P t (by omega) =
-      resolutionIntertwinerWord P t (by omega) * blockMap P 0 1 (t + 1) (by omega) z := by
-  have h₀ : ((finRotate (t + 1))⁻¹ : Equiv.Perm (Fin (t + 1))) ⟨0, by omega⟩ = ⟨t, by omega⟩ := by
-    rw [← Fin.finRotate_mk_of_eq rfl, Equiv.Perm.inv_def, Equiv.symm_apply_apply]
-  have hz : z ∈ Algebra.adjoin k
-      (Set.range (e (P := P) (n := 1)) ∪ Set.range y ∪ Set.range psi) := by
-    rw [adjoin_range_e_union_range_y_union_range_psi]
-    trivial
-  induction hz using Algebra.adjoin_induction with
-  | mem z hz =>
-    rcases hz with (⟨i, rfl⟩ | ⟨r, rfl⟩) | ⟨r, rfl⟩
-    · apply eq_of_forall_e_mul_eq
-      intro l
-      rw [← mul_assoc, e_mul_blockMap_e, ite_mul, zero_mul, ← mul_assoc,
-        e_mul_resolutionIntertwinerWord, mul_assoc, e_mul_blockMap_e]
-      have hs : (fun r : Fin 1 =>
-          (l ∘ ((finRotate (t + 1))⁻¹ : Equiv.Perm (Fin (t + 1)))) ⟨0 + r, by omega⟩) =
-          (fun r : Fin 1 => l ⟨t + r, by omega⟩) := by
-        funext r
-        rw [Fin.fin_one_eq_zero r]
-        simp only [Function.comp_apply, Fin.val_zero, Nat.add_zero, h₀]
-      rw [hs]
-      split_ifs <;> simp
-    · have he := resolutionIntertwinerWord_mul_orderedProdEval (P := P) t
-        (MvPolynomial.X ⟨0, by omega⟩)
-      rw [Fin.fin_one_eq_zero r]
-      simpa only [blockMap_y, MvPolynomial.rename_X, orderedProdEval_X, h₀, Fin.val_zero,
-        Nat.add_zero] using he.symm
-    · exact absurd r.isLt (by omega)
-  | algebraMap a => simp [Algebra.commutes]
-  | add a b _ha _hb ia ib => simp [add_mul, mul_add, ia, ib]
-  | mul a b _ha _hb ia ib => rw [map_mul, map_mul, mul_assoc, ib, ← mul_assoc, ia, mul_assoc]
+      resolutionIntertwinerWord P t (by omega) * blockMap P 0 1 (t + 1) (by omega) z :=
+  blockMap_mul_resolutionIntertwinerWord_of_finRotate t t 0 1 _ _ (fun r ↦ by
+    rw [Fin.fin_one_eq_zero r]
+    exact Fin.finRotate_symm_zero) z
 
 end TauCeti.KLR.QuiverHeckeAlgebra
