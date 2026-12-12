@@ -223,8 +223,7 @@ example {A B M N : Type u} (h : B × M → N × A) :
     (ordinaryMatesDoubleIso Cat.{u, u + 1}).inv.map
       ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h)) =
       curryingSquare h := by
-  dsimp only [ordinaryMatesDoubleIso, StrictDoubleCategory.transportIso]
-  erw [StrictDoubleIso.ofCellEquiv_inv_map_hom_map] <;> exact fun _ ↦ rfl
+  exact ordinaryRightAdjointDoubleCategory.mates_inv_map_map _
 
 /- Applying the forward Kelly–Street functor after the inverse functor fixes any
 right-adjoint square on the same boundary. -/
@@ -233,8 +232,7 @@ example {A B M N : Type u}
       (tensorLeftHom M) (tensorLeftHom N) (curryingAdj A) (curryingAdj B)) :
     (ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
       ((ordinaryMatesDoubleIso Cat.{u, u + 1}).inv.map β) = β := by
-  dsimp only [ordinaryMatesDoubleIso, StrictDoubleCategory.transportIso]
-  erw [StrictDoubleIso.ofCellEquiv_hom_map_inv_map] <;> exact fun _ ↦ rfl
+  exact ordinaryRightAdjointDoubleCategory.mates_map_inv_map β
 
 /- Extracted `representedMatesDoubleIso` satisfies the same component formula on
 `curryingSquare h`. -/
@@ -257,9 +255,8 @@ theorem ordinaryMates_hId_curryingAdj_app {A Y : Type u} :
   have hmap :
       (ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
         ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).hId (curryingAdj A)) =
-        (ordinaryRightAdjointDoubleCategory Cat.{u, u + 1}).hId (curryingAdj A) := by
-    dsimp only [ordinaryMatesDoubleIso, StrictDoubleCategory.transportIso]
-    erw [StrictDoubleIso.ofCellEquiv_hom_map_hId] <;> exact fun _ ↦ rfl
+        (ordinaryRightAdjointDoubleCategory Cat.{u, u + 1}).hId (curryingAdj A) :=
+    ordinaryRightAdjointDoubleCategory.mates_map_hId _
   have h : ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
       ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).hId
         (curryingAdj A))).toNatTrans = TwoSquare.vId (curryingAdj A).r.toFunctor := by
@@ -282,9 +279,8 @@ theorem ordinaryMates_vId_tensorLeft_app {M X : Type u} :
   have hmap :
       (ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
         ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).vId (tensorLeftHom M)) =
-        (ordinaryRightAdjointDoubleCategory Cat.{u, u + 1}).vId (tensorLeftHom M) := by
-    dsimp only [ordinaryMatesDoubleIso, StrictDoubleCategory.transportIso]
-    erw [StrictDoubleIso.ofCellEquiv_hom_map_vId] <;> exact fun _ ↦ rfl
+        (ordinaryRightAdjointDoubleCategory Cat.{u, u + 1}).vId (tensorLeftHom M) :=
+    ordinaryRightAdjointDoubleCategory.mates_map_vId _
   have h : ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
       ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).vId
         (tensorLeftHom M))).toNatTrans = TwoSquare.hId (tensorLeftHom M).toFunctor := by
@@ -314,9 +310,8 @@ theorem ordinaryMates_hComp_curryingSquare_app {A B C M₁ M₂ N₁ N₂ Y : Ty
           (curryingSquare h₁) (curryingSquare h₂)) =
         (ordinaryRightAdjointDoubleCategory Cat.{u, u + 1}).hComp
           ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₁))
-          ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₂)) := by
-    dsimp only [ordinaryMatesDoubleIso, StrictDoubleCategory.transportIso]
-    erw [StrictDoubleIso.ofCellEquiv_hom_map_hComp] <;> (first | exact fun _ ↦ rfl | rfl)
+          ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₂)) :=
+    ordinaryRightAdjointDoubleCategory.mates_map_hComp _ _
   have h : ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
       ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).hComp
         (curryingSquare h₁) (curryingSquare h₂))).toNatTrans =
@@ -366,9 +361,8 @@ theorem ordinaryMates_vComp_curryingSquare_app {A₁ A₂ B₁ B₂ M N P Y : Ty
           (curryingSquare h₁) (curryingSquare h₃)) =
         (ordinaryRightAdjointDoubleCategory Cat.{u, u + 1}).vComp
           ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₁))
-          ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₃)) := by
-    dsimp only [ordinaryMatesDoubleIso, StrictDoubleCategory.transportIso]
-    erw [StrictDoubleIso.ofCellEquiv_hom_map_vComp] <;> (first | exact fun _ ↦ rfl | rfl)
+          ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h₃)) :=
+    ordinaryRightAdjointDoubleCategory.mates_map_vComp _ _
   have h : ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
       ((ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}).vComp
         (curryingSquare h₁) (curryingSquare h₃))).toNatTrans =

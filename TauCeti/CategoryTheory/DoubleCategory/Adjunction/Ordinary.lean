@@ -146,6 +146,58 @@ theorem mates_inv_map (β : (ordinaryRightAdjointDoubleCategory B).Cell p q l r)
       (ordinaryLeftAdjointDoubleCategory.cellEquiv p q l r).symm
         ((mateEquiv l.adj r.adj).symm β) := (rfl)
 
+/-- The inverse after mates fixes every left-adjoint square on its original boundary. -/
+@[simp]
+theorem mates_inv_map_map (α : (ordinaryLeftAdjointDoubleCategory B).Cell p q l r) :
+    (ordinaryMatesDoubleIso B).inv.map ((ordinaryMatesDoubleIso B).hom.map α) = α :=
+  (ordinaryLeftAdjointDoubleCategory B).transportIso_inv_map_hom_map _ α
+
+/-- Mates after the inverse fixes every right-adjoint square on its original boundary. -/
+@[simp]
+theorem mates_map_inv_map (β : (ordinaryRightAdjointDoubleCategory B).Cell p q l r) :
+    (ordinaryMatesDoubleIso B).hom.map ((ordinaryMatesDoubleIso B).inv.map β) = β :=
+  (ordinaryLeftAdjointDoubleCategory B).transportIso_hom_map_inv_map _ β
+
+/-- The square map takes the horizontal identity square of a specified adjunction to the
+horizontal identity right-adjoint square, without boundary casts. -/
+@[simp↓]
+theorem mates_map_hId (l : Adj.Hom a b) :
+    (ordinaryMatesDoubleIso B).hom.map ((ordinaryLeftAdjointDoubleCategory B).hId l) =
+      (ordinaryRightAdjointDoubleCategory B).hId l :=
+  (ordinaryLeftAdjointDoubleCategory B).transportIso_hom_map_hId _ l
+
+/-- The square map takes the vertical identity square of an arrow to the vertical identity
+right-adjoint square, without boundary casts. -/
+@[simp↓]
+theorem mates_map_vId (p : a ⟶ b) :
+    (ordinaryMatesDoubleIso B).hom.map ((ordinaryLeftAdjointDoubleCategory B).vId p) =
+      (ordinaryRightAdjointDoubleCategory B).vId p :=
+  (ordinaryLeftAdjointDoubleCategory B).transportIso_hom_map_vId _ p
+
+/-- The square map preserves horizontal pasting: the mate of a horizontal composite is the
+horizontal composite of the mates, without boundary casts. -/
+@[simp↓]
+theorem mates_map_hComp {a b c d e f : B} {p : a ⟶ b} {q : b ⟶ c}
+    {r : d ⟶ e} {t : e ⟶ f} {l : Adj.Hom a d} {m : Adj.Hom b e} {n : Adj.Hom c f}
+    (α : (ordinaryLeftAdjointDoubleCategory B).Cell p r l m)
+    (β : (ordinaryLeftAdjointDoubleCategory B).Cell q t m n) :
+    (ordinaryMatesDoubleIso B).hom.map ((ordinaryLeftAdjointDoubleCategory B).hComp α β) =
+      (ordinaryRightAdjointDoubleCategory B).hComp ((ordinaryMatesDoubleIso B).hom.map α)
+        ((ordinaryMatesDoubleIso B).hom.map β) :=
+  (ordinaryLeftAdjointDoubleCategory B).transportIso_hom_map_hComp _ α β
+
+/-- The square map preserves vertical pasting: the mate of a vertical composite is the
+vertical composite of the mates, without boundary casts. -/
+@[simp↓]
+theorem mates_map_vComp {a b c d e f : B} {p : a ⟶ b} {q : c ⟶ d} {r : e ⟶ f}
+    {l : Adj.Hom a c} {m : Adj.Hom b d} {n : Adj.Hom c e} {t : Adj.Hom d f}
+    (α : (ordinaryLeftAdjointDoubleCategory B).Cell p q l m)
+    (β : (ordinaryLeftAdjointDoubleCategory B).Cell q r n t) :
+    (ordinaryMatesDoubleIso B).hom.map ((ordinaryLeftAdjointDoubleCategory B).vComp α β) =
+      (ordinaryRightAdjointDoubleCategory B).vComp ((ordinaryMatesDoubleIso B).hom.map α)
+        ((ordinaryMatesDoubleIso B).hom.map β) :=
+  (ordinaryLeftAdjointDoubleCategory B).transportIso_hom_map_vComp _ α β
+
 /-- Horizontal identities have the right and inverse left unitors of the right adjoint. -/
 @[simp]
 theorem hId (l : Adj.Hom a b) :
