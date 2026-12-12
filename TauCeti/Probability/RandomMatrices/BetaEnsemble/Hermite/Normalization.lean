@@ -51,13 +51,6 @@ def hermiteBetaSelbergConst (β c : ℝ) (n : ℕ) : ℝ :=
   c ^ (-((n : ℝ) / 2 + β * n * ((n : ℝ) - 1) / 4)) * (2 * Real.pi) ^ ((n : ℝ) / 2) *
     ∏ j ∈ Finset.Icc 1 n, (Real.Gamma (1 + (j : ℝ) * β / 2) / Real.Gamma (1 + β / 2))
 
-/-- Explicit formula for `hermiteBetaSelbergConst`. -/
-theorem hermiteBetaSelbergConst_def (β c : ℝ) (n : ℕ) :
-    hermiteBetaSelbergConst β c n =
-      c ^ (-((n : ℝ) / 2 + β * n * ((n : ℝ) - 1) / 4)) * (2 * Real.pi) ^ ((n : ℝ) / 2) *
-        ∏ j ∈ Finset.Icc 1 n, (Real.Gamma (1 + (j : ℝ) * β / 2) / Real.Gamma (1 + β / 2)) := by
-  rfl
-
 /-- The Mehta–Selberg constant is strictly positive for `0 ≤ β` and `c > 0`. -/
 theorem hermiteBetaSelbergConst_pos {β c : ℝ} (hβ : 0 ≤ β) (hc : 0 < c) (n : ℕ) :
     0 < hermiteBetaSelbergConst β c n := by
@@ -105,7 +98,7 @@ theorem hermiteBetaPartition_two_particles_eq_hermiteBetaSelbergConst {β : ℝ}
       Real.Gamma (1 + β) / Real.Gamma (1 + β / 2) =
         2 ^ β * Real.Gamma ((β + 1) / 2) / Real.sqrt Real.pi := by
     rw [add_comm 1 β, add_comm 1 (β / 2)]
-    exact Real.Gamma_add_one_div_Gamma_half_add_one
+    exact Real.Gamma_add_one_div_Gamma_div_two_add_one
       (by rw [add_comm]; exact hGamma.ne')
   have hselberg :
       hermiteBetaSelbergConst β (β * 2 / 2) 2 =
