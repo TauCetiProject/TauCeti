@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FloatingPoint.SumTree
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Backward error of a residual evaluated in any order
@@ -156,5 +158,38 @@ theorem IsComputedResidualQuotient.exists_eq {rnd : ℝ → ℝ} {u c d y : ℝ}
     fun i ↦ (hθ i).trans (roundingGamma_mono hu k.le_succ hk), ?_⟩
   rw [← heq, add_sub_cancel]
   field_simp
+
+/-- If `y (1 + θ₀) = c - ∑ aₚ bₚ (1 + θₚ)` with all `|θ| ≤ g`, then
+`|∑ aₚ bₚ + y - c| ≤ g (∑ |aₚ| |bₚ| + |y|)`. -/
+theorem abs_sum_add_sub_le {k : ℕ} {a b θ : Fin k → ℝ} {c y θ₀ g : ℝ}
+    (hθ₀ : |θ₀| ≤ g) (hθ : ∀ p, |θ p| ≤ g)
+    (heq : y * (1 + θ₀) = c - ∑ p, a p * b p * (1 + θ p)) :
+    |∑ p, a p * b p + y - c| ≤ g * (∑ p, |a p| * |b p| + |y|) := by
+  have hc : ∑ p, a p * b p + y - c = -(y * θ₀) - ∑ p, a p * b p * θ p := by
+    have : ∑ p, a p * b p * (1 + θ p) = ∑ p, a p * b p + ∑ p, a p * b p * θ p := by
+      rw [← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun p _ ↦ by ring
+    linarith
+  rw [hc, mul_add, Finset.mul_sum]
+  refine (abs_sub _ _).trans ?_
+  rw [abs_neg, abs_mul, add_comm]
+  refine add_le_add ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun p _ ↦ ?_))
+    (by rw [mul_comm]; exact mul_le_mul_of_nonneg_right hθ₀ (abs_nonneg _))
+  rw [abs_mul, abs_mul, mul_comm g]
+  exact mul_le_mul_of_nonneg_left (hθ p) (by positivity)
+
+/-- If the products `aₚ bₚ` vanish for `p > k` and
+`aₖ bₖ (1 + θ₀) = c - ∑_{p<k} aₚ bₚ (1 + θₚ)` with all `|θ| ≤ g`, then
+`|∑ aₚ bₚ - c| ≤ g ∑ |aₚ| |bₚ|`. -/
+theorem abs_sum_mul_sub_le {n : ℕ} (k : Fin n) {a b : Fin n → ℝ} {θ : Fin k → ℝ}
+    {c θ₀ g : ℝ} (hab : ∀ p, k < p → a p * b p = 0) (hθ₀ : |θ₀| ≤ g) (hθ : ∀ p, |θ p| ≤ g)
+    (heq : a k * b k * (1 + θ₀) =
+      c - ∑ p : Fin k, a (Fin.castLE k.isLt.le p) * b (Fin.castLE k.isLt.le p) * (1 + θ p)) :
+    |∑ p, a p * b p - c| ≤ g * ∑ p, |a p| * |b p| := by
+  have habs (p : Fin n) (hp : k < p) : |a p| * |b p| = 0 := by
+    rw [← abs_mul, hab p hp, abs_zero]
+  rw [Fin.sum_univ_eq_sum_castLE_add k _ hab, Fin.sum_univ_eq_sum_castLE_add k _ habs,
+    ← abs_mul]
+  exact abs_sum_add_sub_le hθ₀ hθ heq
 
 end TauCeti

@@ -200,18 +200,6 @@ theorem abv_det_le_factorial_prod (A : Matrix n n R) (abv : AbsoluteValue R S) {
   simpa only [det_transpose, transpose_apply] using
     abv_det_le_factorial_prod' Aᵀ abv fun i j ↦ hA j i
 
-/-- Entrywise bounds `|A i k| ≤ C` and `|B k j| ≤ D` bound every entry of `A * B` by `m · C · D`,
-where `m` is the number of columns of `A`. -/
-theorem abs_mul_apply_le {l m o : Type*} [Fintype m] {A : Matrix l m S} {B : Matrix m o S}
-    {C D : S} (hA : ∀ i k, |A i k| ≤ C) (hB : ∀ k j, |B k j| ≤ D) (i : l) (j : o) :
-    |(A * B) i j| ≤ Fintype.card m * (C * D) := by
-  rw [Matrix.mul_apply]
-  calc |∑ k, A i k * B k j| ≤ ∑ k, |A i k * B k j| := abs_sum_le_sum_abs _ _
-    _ ≤ ∑ _k : m, C * D := sum_le_sum fun k _ ↦ by
-        rw [abs_mul]
-        exact mul_le_mul (hA i k) (hB k j) (abs_nonneg _) ((abs_nonneg _).trans (hA i k))
-    _ = Fintype.card m * (C * D) := by simp
-
 /-- The matrix `1 + |F|` is entrywise nonnegative. -/
 theorem one_add_map_abs_nonneg {T ι : Type*} [AddCommGroup T] [LinearOrder T]
     [IsOrderedAddMonoid T] [One T] [ZeroLEOneClass T] [DecidableEq ι]
@@ -244,6 +232,15 @@ theorem abs_mul_apply_le_mul_apply {l m o : Type*} [Fintype m] {A P : Matrix l m
   refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun k _ ↦ ?_)
   rw [abs_mul]
   exact mul_le_mul (hA k) (hB k) (abs_nonneg _) ((abs_nonneg _).trans (hA k))
+
+/-- Entrywise bounds `|A i k| ≤ C` and `|B k j| ≤ D` bound every entry of `A * B` by `m · C · D`,
+where `m` is the number of columns of `A`. -/
+theorem abs_mul_apply_le {l m o : Type*} [Fintype m] {A : Matrix l m T} {B : Matrix m o T}
+    {C D : T} (hA : ∀ i k, |A i k| ≤ C) (hB : ∀ k j, |B k j| ≤ D) (i : l) (j : o) :
+    |(A * B) i j| ≤ Fintype.card m * (C * D) := by
+  simpa [Matrix.mul_apply, Matrix.of_apply] using
+    abs_mul_apply_le_mul_apply (P := Matrix.of fun _ _ ↦ C) (Q := Matrix.of fun _ _ ↦ D)
+      (hA i) (fun k ↦ hB k j)
 
 end OrderedRing
 

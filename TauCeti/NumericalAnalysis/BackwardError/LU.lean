@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.NumericalAnalysis.BackwardError.Residual
-import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 
 /-!
@@ -30,8 +29,8 @@ quotient (`IsComputedResidualQuotient`).
 * `TauCeti.exists_backwardError_of_factors`: **composition of backward errors**, if
   `|L U - A| ≤ α |L| |U|`, `(L + ΔL) y = b` with `|ΔL| ≤ β |L|` and `(U + ΔU) x = y` with
   `|ΔU| ≤ γ |U|`, then `(A + ΔA) x = b` with `|ΔA| ≤ (α + β + γ + β γ) |L| |U|`.
-* `TauCeti.IsRoundedLU.abs_mul_abs_le`: for nonnegative factors and `n u < 1/2`,
-  `|L̂| |Û| ≤ |A| / (1 - γₙ)`.
+* `TauCeti.IsRoundedLU.abs_mul_abs_le`: for nonnegative factors, nonzero pivots used as divisors
+  and `n u < 1/2`, `|L̂| |Û| ≤ |A| / (1 - γₙ)`.
 
 ## References
 
@@ -68,38 +67,18 @@ def IsRoundedLU (rnd : ℝ → ℝ) (u : ℝ) {m n : ℕ} (hnm : n ≤ m) (A L :
       (fun p : Fin j ↦ L i (Fin.castLE j.isLt.le p)) (fun p ↦ U (Fin.castLE j.isLt.le p) j)
       (U j j) (L i j)
 
-/-- If `y (1 + θ₀) = c - ∑ aₚ bₚ (1 + θₚ)` with all `|θ| ≤ g`, then
-`|∑ aₚ bₚ + y - c| ≤ g (∑ |aₚ| |bₚ| + |y|)`. -/
-private theorem abs_sum_add_sub_le {k : ℕ} {a b θ : Fin k → ℝ} {c y θ₀ g : ℝ}
-    (hθ₀ : |θ₀| ≤ g) (hθ : ∀ p, |θ p| ≤ g)
-    (heq : y * (1 + θ₀) = c - ∑ p, a p * b p * (1 + θ p)) :
-    |∑ p, a p * b p + y - c| ≤ g * (∑ p, |a p| * |b p| + |y|) := by
-  have hc : ∑ p, a p * b p + y - c = -(y * θ₀) - ∑ p, a p * b p * θ p := by
-    have : ∑ p, a p * b p * (1 + θ p) = ∑ p, a p * b p + ∑ p, a p * b p * θ p := by
-      rw [← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun p _ ↦ by ring
-    linarith
-  rw [hc, mul_add, Finset.mul_sum]
-  refine (abs_sub _ _).trans ?_
-  rw [abs_neg, abs_mul, add_comm]
-  refine add_le_add ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun p _ ↦ ?_))
-    (by rw [mul_comm]; exact mul_le_mul_of_nonneg_right hθ₀ (abs_nonneg _))
-  rw [abs_mul, abs_mul, mul_comm g]
-  exact mul_le_mul_of_nonneg_left (hθ p) (by positivity)
-
-/-- If the products `aₚ bₚ` vanish for `p > k` and
-`aₖ bₖ (1 + θ₀) = c - ∑_{p<k} aₚ bₚ (1 + θₚ)` with all `|θ| ≤ g`, then
-`|∑ aₚ bₚ - c| ≤ g ∑ |aₚ| |bₚ|`. -/
-private theorem abs_sum_mul_sub_le {n : ℕ} (k : Fin n) {a b : Fin n → ℝ} {θ : Fin k → ℝ}
-    {c θ₀ g : ℝ} (hab : ∀ p, k < p → a p * b p = 0) (hθ₀ : |θ₀| ≤ g) (hθ : ∀ p, |θ p| ≤ g)
-    (heq : a k * b k * (1 + θ₀) =
-      c - ∑ p : Fin k, a (Fin.castLE k.isLt.le p) * b (Fin.castLE k.isLt.le p) * (1 + θ p)) :
-    |∑ p, a p * b p - c| ≤ g * ∑ p, |a p| * |b p| := by
-  have habs (p : Fin n) (hp : k < p) : |a p| * |b p| = 0 := by
-    rw [← abs_mul, hab p hp, abs_zero]
-  rw [Fin.sum_univ_eq_sum_castLE_add k _ hab, Fin.sum_univ_eq_sum_castLE_add k _ habs,
-    ← abs_mul]
-  exact abs_sum_add_sub_le hθ₀ hθ heq
+/-- The triangular structure and entrywise rounding conditions for computed LU factors. -/
+theorem isRoundedLU_iff {rnd : ℝ → ℝ} {u : ℝ} {m n : ℕ} {hnm : n ≤ m}
+    {A L : Matrix (Fin m) (Fin n) ℝ} {U : Matrix (Fin n) (Fin n) ℝ} :
+    IsRoundedLU rnd u hnm A L U ↔
+      (∀ (i : Fin m) (j : Fin n), (i : ℕ) < j → L i j = 0) ∧
+        (∀ (i : Fin m) (j : Fin n), (i : ℕ) = j → L i j = 1) ∧ U.IsUpperTriangular ∧
+        (∀ i j : Fin n, i ≤ j → IsComputedResidual rnd u (A (Fin.castLE hnm i) j)
+          (fun p : Fin i ↦ L (Fin.castLE hnm i) (Fin.castLE i.isLt.le p))
+          (fun p ↦ U (Fin.castLE i.isLt.le p) j) (U i j)) ∧
+        ∀ (i : Fin m) (j : Fin n), (j : ℕ) < i → IsComputedResidualQuotient rnd u (A i j)
+          (fun p : Fin j ↦ L i (Fin.castLE j.isLt.le p)) (fun p ↦ U (Fin.castLE j.isLt.le p) j)
+          (U j j) (L i j) := Iff.rfl
 
 /-- **Backward error of LU factorization.** If the pivots used as divisors are nonzero and
 `n u < 1`, computed LU factors satisfy `|L̂ Û - A| ≤ γₙ |L̂| |Û|` entrywise. -/
