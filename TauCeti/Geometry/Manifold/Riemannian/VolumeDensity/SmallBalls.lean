@@ -6,18 +6,25 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
+public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
 import TauCeti.Topology.Algebra.Order.Field
 import TauCeti.Data.ENNReal.Mul
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.NormDet
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Distortion
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
-import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Normal
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
-# Uniform lower volume bounds for small Riemannian balls
+# Volume bounds for small Riemannian balls
+
+At a fixed centre, the volume of a sufficiently small geodesic ball lies between any
+two strict multiplicative margins around the Euclidean volume of the same radius.
 
 On a smooth Riemannian manifold, sufficiently small metric balls have volume at least any
 fixed fraction less than one of the Euclidean ball volume. The radius can be chosen uniformly
@@ -46,6 +53,109 @@ open scoped ContDiff ENNReal Manifold Topology NNReal
 noncomputable section
 
 namespace TauCeti.Manifold
+
+section ExponentialJacobian
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+
+/-- Near zero, the Jacobian of the exponential map in an orthonormal tangent basis is between
+any two strict margins around one. -/
+theorem eventually_riemannianJacobian_riemannianExp_bounds (p : M)
+    (A : OrthonormalBasis (Fin (Module.finrank ℝ E)) ℝ (TangentSpace I p))
+    {a b : ℝ} (ha : a < 1) (hb : 1 < b) :
+    ∀ᶠ v in 𝓝 (0 : TangentSpace I p),
+      a < riemannianJacobian (I := I) A.toBasis (riemannianExp I M p) v ∧
+      riemannianJacobian (I := I) A.toBasis (riemannianExp I M p) v < b := by
+  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+  have hJ0 : riemannianJacobian (I := I) A.toBasis (riemannianExp I M p) 0 = 1 := by
+    rw [riemannianJacobian_eq_normDet, normDet_mfderiv_riemannianExp_zero]
+  have hcont := (continuousOn_riemannianJacobian (I := I) A.toBasis
+    ((contMDiffOn_riemannianExp (I := I) (M := M) p).of_le (by simp))
+    (isOpen_expDomain p)).continuousAt ((isOpen_expDomain p).mem_nhds (zero_mem_expDomain p))
+  exact (hcont.eventually_const_lt (hJ0 ▸ ha)).and (hcont.eventually_lt_const (hJ0 ▸ hb))
+
+end ExponentialJacobian
+
+section FixedCentre
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
+
+/-- Smoothness supplies the Riemannian bundle continuity used to define the volume. -/
+local instance instIsContinuousRiemannianBundleFixedCentre :
+    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+
+/-- For each fixed centre, the volume of a sufficiently small geodesic ball is bounded above and
+below by any strict multiplicative margins around the Euclidean volume. -/
+theorem eventually_riemannianVolume_ball_bounds (p : M) {a b : ℝ} (ha : a < 1) (hb : 1 < b) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ),
+      ENNReal.ofReal a * volume (Metric.ball (0 : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) r) ≤
+        riemannianVolume I M (Metric.ball p r) ∧
+      riemannianVolume I M (Metric.ball p r) ≤
+        ENNReal.ofReal b *
+          volume (Metric.ball (0 : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) r) := by
+  obtain ⟨R, hR, hnormal⟩ := exists_isNormalDomain_ball (I := I) p
+  let A := (stdOrthonormalBasis ℝ (TangentSpace I p)).reindex
+    (finCongr (finrank_tangentSpace (I := I) p))
+  let e := A.repr.symm
+  obtain ⟨δ, hδ, hδbound⟩ := Metric.eventually_nhds_iff_ball.mp
+    (eventually_riemannianJacobian_riemannianExp_bounds p A ha hb)
+  have hsmall : ∀ᶠ r in 𝓝[>] (0 : ℝ), r < min R δ :=
+    (gt_mem_nhds (lt_min hR hδ)).filter_mono nhdsWithin_le_nhds
+  filter_upwards [hsmall] with r hr
+  have hrR : Metric.ball (0 : TangentSpace I p) r ⊆ Metric.ball 0 R :=
+    Metric.ball_subset_ball (hr.trans_le (min_le_left R δ)).le
+  have hrδ : Metric.ball (0 : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) r ⊆ Metric.ball 0 δ :=
+    Metric.ball_subset_ball (hr.trans_le (min_le_right R δ)).le
+  have hs : MeasurableSet (Metric.ball (0 : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) r) :=
+    Metric.isOpen_ball.measurableSet
+  have hcov := hnormal.riemannianVolume_ball_eq_setLIntegral_normDet e hrR
+  simp_rw [← riemannianJacobian_eq_normDet (I := I) A] at hcov
+  have hJ x (hx : x ∈ Metric.ball (0 : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) r) := by
+    have hdist : dist (e x) (0 : TangentSpace I p) = dist x 0 := by
+      simpa only [map_zero] using e.isometry.dist_eq x 0
+    exact hδbound (e x) (by simpa only [Metric.mem_ball, hdist] using hrδ hx)
+  rw [hcov]
+  constructor
+  · simpa only [lintegral_const, Measure.restrict_apply_univ] using
+      (setLIntegral_mono' (μ := volume) hs
+        (fun x hx ↦ ENNReal.ofReal_le_ofReal (hJ x hx).1.le))
+  · simpa only [lintegral_const, Measure.restrict_apply_univ] using
+      (setLIntegral_mono' (μ := volume) hs
+        (fun x hx ↦ ENNReal.ofReal_le_ofReal (hJ x hx).2.le))
+
+/-- In dimension two, the volume bounds for small balls use the Euclidean area `π r²`. -/
+theorem eventually_riemannianVolume_ball_toReal_bounds_of_finrank_eq_two (p : M)
+    (hdim : Module.finrank ℝ E = 2) {b : ℝ} (hb : 1 < b) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ),
+      b⁻¹ * (r ^ 2 * Real.pi) ≤ (riemannianVolume I M (Metric.ball p r)).toReal ∧
+      (riemannianVolume I M (Metric.ball p r)).toReal ≤ b * (r ^ 2 * Real.pi) := by
+  have hb0 : 0 < b := zero_lt_one.trans hb
+  have h := eventually_riemannianVolume_ball_bounds (I := I) p ((inv_lt_one₀ hb0).2 hb) hb
+  rw [hdim] at h
+  filter_upwards [h, self_mem_nhdsWithin] with r hr hr0
+  have hupper : ENNReal.ofReal b * volume (Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) r) ≠ ⊤ := by
+    rw [EuclideanSpace.volume_ball_fin_two]
+    finiteness
+  have hfinite : riemannianVolume I M (Metric.ball p r) ≠ ⊤ := (hr.2.trans_lt hupper.lt_top).ne
+  have hlow := ENNReal.toReal_mono hfinite hr.1
+  have hhigh := ENNReal.toReal_mono hupper hr.2
+  simpa only [EuclideanSpace.volume_ball_fin_two, ENNReal.toReal_mul, ENNReal.toReal_pow,
+    ENNReal.toReal_ofReal (inv_nonneg.mpr hb0.le), ENNReal.toReal_ofReal hb0.le,
+    ENNReal.toReal_ofReal (le_of_lt hr0), ENNReal.toReal_ofReal Real.pi_pos.le] using
+    And.intro hlow hhigh
+
+end FixedCentre
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -87,8 +197,8 @@ private theorem riemannianVolume_eball_lower_bound_of_chart
     refine (hLip (hsub hz) hwR).trans_lt ?_
     rw [edist_dist, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul C.coe_nonneg]
     exact (ENNReal.ofReal_lt_ofReal_iff hr).mpr (by
-      have := (lt_div_iff₀ hC0).mp (Metric.mem_ball.mp hz)
-      simpa only [mul_comm] using this)
+      rw [mul_comm (C : ℝ)]
+      exact (lt_div_iff₀ hC0).mp (Metric.mem_ball.mp hz))
   have hcov := b.setLIntegral_riemannianVolume_image_of_injOn hdim
     Metric.isOpen_ball.measurableSet (hinj.mono hsub) (fun z hz ↦ hf z (hsub hz)) (fun _ ↦ 1)
   simp only [lintegral_one, Measure.restrict_apply_univ, mul_one] at hcov
@@ -113,19 +223,8 @@ private theorem exists_normal_ball_jacobian_lower_bound (p : M) {C : ℝ≥0} (h
       LipschitzOnWith C (riemannianExp I M p) (Metric.ball 0 R) ∧
       ∀ z ∈ Metric.ball (0 : TangentSpace I p) R,
         a ≤ riemannianJacobian (I := I) b.toBasis (riemannianExp I M p) z := by
-  have hJ0 : riemannianJacobian (I := I) b.toBasis (riemannianExp I M p) 0 = 1 := by
-    rw [riemannianJacobian_eq_sqrt_det_gram]
-    simp only [OrthonormalBasis.coe_toBasis, mfderiv_riemannianExp_apply_zero]
-    rw [riemannianExp_zero]
-    rw [Matrix.gram_eq_one_iff_orthonormal.mpr b.orthonormal]
-    simp
-  have hcont := continuousOn_riemannianJacobian (I := I) b.toBasis
-    ((contMDiffOn_riemannianExp (I := I) (M := M) p).of_le (by simp))
-    (isOpen_expDomain p)
-  have hnear : ∀ᶠ z in 𝓝 (0 : TangentSpace I p),
-      a < riemannianJacobian (I := I) b.toBasis (riemannianExp I M p) z :=
-    (hcont.continuousAt ((isOpen_expDomain p).mem_nhds (zero_mem_expDomain p))).eventually_const_lt
-      (by simpa only [hJ0] using ha)
+  have hnear := (eventually_riemannianJacobian_riemannianExp_bounds p b ha
+    (show (1 : ℝ) < 2 by norm_num)).mono fun _ hz ↦ hz.1
   obtain ⟨δ, hδ, hδbound⟩ := Metric.eventually_nhds_iff_ball.mp hnear
   obtain ⟨R, hR, hn, hLip⟩ :=
     exists_isNormalDomain_ball_lipschitzOnWith_riemannianExp (I := I) p hC
