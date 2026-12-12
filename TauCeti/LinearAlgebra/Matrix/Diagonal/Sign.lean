@@ -10,18 +10,21 @@ public import Mathlib.LinearAlgebra.UnitaryGroup
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
-# Signature bounds and reindexing for diagonal sign matrices
+# Skew-adjoint entries, signature bounds, and reindexing for diagonal sign matrices
 
 For a sign vector `s : n → ℤˣ`, the diagonal matrix `Matrix.diagonal (fun i ↦ (s i : 𝕜))`
 represents an indefinite hermitian form of signature `(card (s ⁻¹' {1}), card (s ⁻¹' {-1}))`.
 Over any star-ordered field `𝕜`, the rank of an isotropic matrix `X` (`Xᴴ * diag(s) * X = 0`) is
 bounded above by the multiplicity of each sign `ε : ℤˣ`. Conversely, whenever each sign occurs at
 least `Fintype.card p` times in `s`, `diag(s)` reindexes to the block-diagonal form
-`diag(1_p, -1_p) ⊕ diag(s₀)`.
+`diag(1_p, -1_p) ⊕ diag(s₀)`. A skew-adjoint matrix for this form is skew-conjugate within
+sign blocks and conjugate across opposite signs.
 
 ## Main results
 
 * `TauCeti.diagonal_intCast_units_mem_unitary`: over a star ring, `diag(s)` is unitary.
+* `Matrix.apply_eq_ite_of_conjTranspose_mul_diagonal_add_eq_zero`: the entrywise rule for a matrix
+  skew-adjoint for `diag(s)`.
 * `TauCeti.rank_le_card_preimage_of_isotropic`: over a star-ordered field, the rank of a matrix
   isotropic for `diag(s)` is at most `Fintype.card (s ⁻¹' {ε})` for either sign `ε : ℤˣ`.
 * `TauCeti.card_le_card_preimage_of_leftInv_of_isotropic`: a left-invertible `n × p` isotropic
@@ -45,6 +48,30 @@ Adapted from `New.rank_le_card_preimage_of_isotropic` and `New.exists_equiv_hype
 public section
 
 noncomputable section
+
+namespace Matrix
+
+/-- A matrix skew-adjoint for a diagonal sign form is skew-conjugate within each sign block
+and conjugate across opposite signs. -/
+theorem apply_eq_ite_of_conjTranspose_mul_diagonal_add_eq_zero
+    {n R : Type*} [Fintype n] [DecidableEq n] [NonAssocRing R] [Star R]
+    {ε : n → ℤˣ} (Z : Matrix n n R)
+    (hZ : Zᴴ * diagonal (fun i ↦ (ε i : R)) + diagonal (fun i ↦ (ε i : R)) * Z = 0)
+    (i j : n) : Z i j = if ε i = ε j then -star (Z j i) else star (Z j i) := by
+  have h : star (Z j i) * (ε j : R) + (ε i : R) * Z i j = 0 := by
+    simpa only [Matrix.add_apply, mul_diagonal, diagonal_mul, conjTranspose_apply,
+      Matrix.zero_apply] using congrArg (fun M : Matrix n n R ↦ M i j) hZ
+  rcases Int.units_eq_one_or (ε i) with hi | hi <;> rcases Int.units_eq_one_or (ε j) with hj | hj
+  · simpa [hi, hj, eq_neg_iff_add_eq_zero, add_comm] using h
+  · simpa [hi, hj, neg_add_eq_sub, sub_eq_zero] using h
+  · have h' : star (Z j i) = Z i j := by
+      simpa [hi, hj, ← sub_eq_add_neg, sub_eq_zero] using h
+    simpa [hi, hj] using h'.symm
+  · have h' : -star (Z j i) + -Z i j = 0 := by simpa [hi, hj] using h
+    rw [← neg_add, neg_eq_zero] at h'
+    simpa [hi, hj, eq_neg_iff_add_eq_zero, add_comm] using h'
+
+end Matrix
 
 open Matrix Fintype
 
