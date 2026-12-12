@@ -46,6 +46,10 @@ measure; for `q = ∞` the weight of Pietsch's quasi-norm is `(n + 1)^s`, since 
   are equivalent, with constants depending only on `s` and `q`.
 * `TauCeti.ApproximationScheme.approxNorm_lt_top_iff_approxNormDyadic_lt_top`: they have the same
   finiteness domain.
+* `TauCeti.ApproximationScheme.approxNorm_top`, `TauCeti.ApproximationScheme.approxNorm_eq_tsum`,
+  `TauCeti.ApproximationScheme.approxNormDyadic_top`,
+  `TauCeti.ApproximationScheme.approxNormDyadic_eq_tsum`: the explicit supremum (`q = ∞`) and
+  series (`0 < q < ∞`) forms of both quasi-norms.
 * `TauCeti.ApproximationScheme.approxNorm_zero_top`: at `s = 0`, `q = ∞` Pietsch's quasi-norm is
   `N f`, and `TauCeti.ApproximationScheme.approxNormDyadic_zero_top_le` bounds the dyadic one by
   `2 N f`.
@@ -83,6 +87,19 @@ theorem approxNorm_def (s : ℝ) (q : ℝ≥0∞) (f : X) :
       eLpNorm (fun n : ℕ ↦ ((n : ℝ≥0∞) + 1) ^ (s - 1 / q.toReal) * A.approxError n f) q count :=
   (rfl)
 
+/-- For `q = ∞`, Pietsch's approximation quasi-norm is `sup_n (n + 1)^s E_n(f)`. -/
+theorem approxNorm_top (s : ℝ) (f : X) :
+    A.approxNorm s ∞ f = ⨆ n : ℕ, ((n : ℝ≥0∞) + 1) ^ s * A.approxError n f := by
+  simp only [approxNorm_def, eLpNorm_count_top, eNorm_eq_self, ENNReal.toReal_top, div_zero,
+    sub_zero]
+
+/-- For `0 < q < ∞`, Pietsch's approximation quasi-norm is
+`(∑_n ((n + 1)^{s - 1/q} E_n(f))^q)^{1/q}`. -/
+theorem approxNorm_eq_tsum (s : ℝ) {q : ℝ≥0∞} (hq0 : q ≠ 0) (hq : q ≠ ∞) (f : X) :
+    A.approxNorm s q f = (∑' n : ℕ,
+      (((n : ℝ≥0∞) + 1) ^ (s - 1 / q.toReal) * A.approxError n f) ^ q.toReal) ^ (1 / q.toReal) := by
+  simp only [approxNorm_def, eLpNorm_count_eq_tsum hq0 hq, eNorm_eq_self]
+
 /-- The **dyadic approximation quasi-norm** `N f + ‖(2^{ks} E_{2^k}(f))_{k ≥ 0}‖_{ℓ_q}` of `f`,
 which samples the errors of best approximation at the dyadic levels `2^k`. -/
 def approxNormDyadic (s : ℝ) (q : ℝ≥0∞) (f : X) : ℝ≥0∞ :=
@@ -92,6 +109,18 @@ theorem approxNormDyadic_def (s : ℝ) (q : ℝ≥0∞) (f : X) :
     A.approxNormDyadic s q f =
       N f + eLpNorm (fun k : ℕ ↦ (2 : ℝ≥0∞) ^ (s * k) * A.approxError (2 ^ k) f) q count :=
   (rfl)
+
+/-- For `q = ∞`, the dyadic approximation quasi-norm is `N f + sup_k 2^{ks} E_{2^k}(f)`. -/
+theorem approxNormDyadic_top (s : ℝ) (f : X) :
+    A.approxNormDyadic s ∞ f = N f + ⨆ k : ℕ, (2 : ℝ≥0∞) ^ (s * k) * A.approxError (2 ^ k) f := by
+  simp only [approxNormDyadic_def, eLpNorm_count_top, eNorm_eq_self]
+
+/-- For `0 < q < ∞`, the dyadic approximation quasi-norm is
+`N f + (∑_k (2^{ks} E_{2^k}(f))^q)^{1/q}`. -/
+theorem approxNormDyadic_eq_tsum (s : ℝ) {q : ℝ≥0∞} (hq0 : q ≠ 0) (hq : q ≠ ∞) (f : X) :
+    A.approxNormDyadic s q f = N f + (∑' k : ℕ,
+      ((2 : ℝ≥0∞) ^ (s * k) * A.approxError (2 ^ k) f) ^ q.toReal) ^ (1 / q.toReal) := by
+  simp only [approxNormDyadic_def, eLpNorm_count_eq_tsum hq0 hq, eNorm_eq_self]
 
 /-- The quasi-norm is at most the dyadic approximation quasi-norm. -/
 theorem le_approxNormDyadic (s : ℝ) (q : ℝ≥0∞) (f : X) : N f ≤ A.approxNormDyadic s q f :=
@@ -106,25 +135,25 @@ theorem le_approxNorm (s : ℝ) {q : ℝ≥0∞} (hq : q ≠ 0) (f : X) : N f �
 /-- At `s = 0` and `q = ∞`, Pietsch's approximation quasi-norm is `sup_n E_n(f) = N f`. -/
 @[simp]
 theorem approxNorm_zero_top (f : X) : A.approxNorm 0 ∞ f = N f := by
-  rw [approxNorm_def, eLpNorm_count_top]
-  simp only [ENNReal.toReal_top, div_zero, sub_zero, ENNReal.rpow_zero, one_mul, eNorm_eq_self]
+  simp only [approxNorm_top, ENNReal.rpow_zero, one_mul]
   exact le_antisymm (iSup_le fun n ↦ A.approxError_le_self n f)
     (le_iSup_of_le 0 (A.approxError_zero_left f).ge)
 
-/-- At `s = 0` and `q = ∞`, the dyadic approximation quasi-norm `N f + sup_k E_{2^k}(f)` lies
-between `N f` and `2 N f`. -/
+/-- At `s = 0` and `q = ∞`, the dyadic approximation quasi-norm `N f + sup_k E_{2^k}(f)` is at
+most `2 N f`. It is at least `N f` by `TauCeti.ApproximationScheme.le_approxNormDyadic`. -/
 theorem approxNormDyadic_zero_top_le (f : X) : A.approxNormDyadic 0 ∞ f ≤ 2 * N f := by
-  rw [approxNormDyadic_def, eLpNorm_count_top, two_mul]
-  simp only [zero_mul, ENNReal.rpow_zero, one_mul, eNorm_eq_self]
+  rw [approxNormDyadic_top, two_mul]
+  simp only [zero_mul, ENNReal.rpow_zero, one_mul]
   gcongr
   exact iSup_le fun k ↦ A.approxError_le_self (2 ^ k) f
 
 /-- **Pietsch's quasi-norm is bounded by the dyadic quasi-norm.** For every real `s` and every
 exponent `q` there is a constant `C`, depending only on `s` and `q`, such that
-`A.approxNorm s q f ≤ C * A.approxNormDyadic s q f` for every approximation scheme `A` and every
-`f`. -/
+`A.approxNorm s q f ≤ C * A.approxNormDyadic s q f` for every quasi-norm `N` on every space `X`,
+every approximation scheme `A` for `N` and every `f`. -/
 theorem exists_approxNorm_le_mul_approxNormDyadic (s : ℝ) (q : ℝ≥0∞) :
-    ∃ C : ℝ≥0, ∀ {N : QuasiENorm 𝕜 X} (A : ApproximationScheme N) (f : X),
+    ∃ C : ℝ≥0, ∀ {𝕜 X : Type*} [NormedField 𝕜] [AddCommGroup X] [Module 𝕜 X]
+      {N : QuasiENorm 𝕜 X} (A : ApproximationScheme N) (f : X),
       A.approxNorm s q f ≤ C * A.approxNormDyadic s q f := by
   obtain ⟨C, hC⟩ := exists_eLpNorm_add_one_rpow_mul_le_of_antitone s q
   refine ⟨C, fun A f ↦ ?_⟩
@@ -133,10 +162,11 @@ theorem exists_approxNorm_le_mul_approxNormDyadic (s : ℝ) (q : ℝ≥0∞) :
 
 /-- **The dyadic quasi-norm is bounded by Pietsch's quasi-norm.** For every real `s` and every
 exponent `q ≠ 0` there is a constant `C`, depending only on `s` and `q`, such that
-`A.approxNormDyadic s q f ≤ C * A.approxNorm s q f` for every approximation scheme `A` and every
-`f`. -/
+`A.approxNormDyadic s q f ≤ C * A.approxNorm s q f` for every quasi-norm `N` on every space `X`,
+every approximation scheme `A` for `N` and every `f`. -/
 theorem exists_approxNormDyadic_le_mul_approxNorm (s : ℝ) {q : ℝ≥0∞} (hq : q ≠ 0) :
-    ∃ C : ℝ≥0, ∀ {N : QuasiENorm 𝕜 X} (A : ApproximationScheme N) (f : X),
+    ∃ C : ℝ≥0, ∀ {𝕜 X : Type*} [NormedField 𝕜] [AddCommGroup X] [Module 𝕜 X]
+      {N : QuasiENorm 𝕜 X} (A : ApproximationScheme N) (f : X),
       A.approxNormDyadic s q f ≤ C * A.approxNorm s q f := by
   obtain ⟨C, hC⟩ := exists_add_eLpNorm_two_rpow_mul_le_of_antitone s hq
   refine ⟨C, fun A f ↦ ?_⟩
@@ -147,8 +177,8 @@ theorem exists_approxNormDyadic_le_mul_approxNorm (s : ℝ) {q : ℝ≥0∞} (hq
 they define the same approximation space. -/
 theorem approxNorm_lt_top_iff_approxNormDyadic_lt_top (s : ℝ) {q : ℝ≥0∞} (hq : q ≠ 0)
     (f : X) : A.approxNorm s q f < ∞ ↔ A.approxNormDyadic s q f < ∞ := by
-  obtain ⟨C₁, hC₁⟩ := exists_approxNorm_le_mul_approxNormDyadic (𝕜 := 𝕜) (X := X) s q
-  obtain ⟨C₂, hC₂⟩ := exists_approxNormDyadic_le_mul_approxNorm (𝕜 := 𝕜) (X := X) s hq
+  obtain ⟨C₁, hC₁⟩ := exists_approxNorm_le_mul_approxNormDyadic s q
+  obtain ⟨C₂, hC₂⟩ := exists_approxNormDyadic_le_mul_approxNorm s hq
   exact ⟨fun h ↦ (hC₂ A f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top h),
     fun h ↦ (hC₁ A f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top h)⟩
 

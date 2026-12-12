@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Count
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 
 /-!
@@ -28,8 +30,6 @@ quasi-norm, so the comparison says that both define the same approximation space
 
 ## Main results
 
-* `TauCeti.tsum_eq_add_tsum_sum_Ico_two_pow`: a series over `ℕ` is its first term plus the sum
-  of its dyadic blocks `[2^k, 2^{k+1})`.
 * `TauCeti.exists_eLpNorm_add_one_rpow_mul_le_of_antitone`: the weighted `ℓ_q` norm is
   controlled by its dyadic condensation.
 * `TauCeti.exists_add_eLpNorm_two_rpow_mul_le_of_antitone`: the dyadic condensation is
@@ -55,21 +55,6 @@ open MeasureTheory Measure Filter
 open scoped ENNReal NNReal
 
 namespace TauCeti
-
-/-- A series of extended nonnegative reals over `ℕ` is its first term plus the sum of its dyadic
-blocks `2^k ≤ n < 2^{k+1}`. -/
-theorem tsum_eq_add_tsum_sum_Ico_two_pow (u : ℕ → ℝ≥0∞) :
-    ∑' n, u n = u 0 + ∑' k, ∑ n ∈ Finset.Ico (2 ^ k) (2 ^ (k + 1)), u n := by
-  have hfin (K : ℕ) : ∑ n ∈ Finset.range (2 ^ K), u n =
-      u 0 + ∑ k ∈ Finset.range K, ∑ n ∈ Finset.Ico (2 ^ k) (2 ^ (k + 1)), u n := by
-    induction K with
-    | zero => simp
-    | succ K ih =>
-      rw [← Finset.sum_range_add_sum_Ico _ (Nat.pow_le_pow_right two_pos K.le_succ), ih,
-        Finset.sum_range_succ, add_assoc]
-  rw [ENNReal.tsum_eq_iSup_nat' (tendsto_pow_atTop_atTop_of_one_lt one_lt_two),
-    ENNReal.tsum_eq_iSup_nat, ENNReal.add_iSup]
-  simp only [hfin]
 
 private theorem two_pow_succ_rpow (t : ℝ) (k : ℕ) :
     ((2 : ℝ≥0∞) ^ (k + 1)) ^ t = 2 ^ t * 2 ^ (t * k) := by
@@ -110,11 +95,6 @@ private theorem two_pow_le_natCast_add_one {n k : ℕ} (h₁ : 2 ^ k ≤ n) (h�
     (2 : ℝ≥0∞) ^ k ≤ n + 1 ∧ (n : ℝ≥0∞) + 1 ≤ 2 ^ (k + 1) := by
   constructor <;> exact_mod_cast (by omega)
 
-/-- The number of terms of the dyadic block `[2^k, 2^{k+1})`. -/
-private theorem card_Ico_two_pow (k : ℕ) : (Finset.Ico (2 ^ k) (2 ^ (k + 1))).card = 2 ^ k := by
-  rw [Nat.card_Ico, pow_succ]
-  omega
-
 variable {s r t : ℝ} {a : ℕ → ℝ≥0∞}
 
 /-- The exponent identity `2^k · 2^{tkr} = 2^{skr}` for `t r = s r - 1`, which holds for
@@ -127,6 +107,16 @@ private theorem two_pow_mul_two_rpow (htr : t * r = s * r - 1) (k : ℕ) :
 
 private theorem sub_one_div_mul (hr : 0 < r) : (s - 1 / r) * r = s * r - 1 := by
   field_simp
+
+/-- For `t r = s r - 1`, summing `(2^{tk} x)^r` over the `2^k` terms of the dyadic block
+`[2^k, 2^{k+1})` gives `(2^{sk} x)^r`. -/
+private theorem sum_Ico_two_pow_const_rpow (hr : 0 < r) (htr : t * r = s * r - 1) (k : ℕ)
+    (x : ℝ≥0∞) :
+    ∑ _n ∈ Finset.Ico (2 ^ k) (2 ^ (k + 1)), ((2 : ℝ≥0∞) ^ (t * k) * x) ^ r =
+      ((2 : ℝ≥0∞) ^ (s * k) * x) ^ r := by
+  rw [Finset.sum_const, Nat.card_Ico_two_pow, nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat]
+  simp only [ENNReal.mul_rpow_of_nonneg _ _ hr.le, ← ENNReal.rpow_mul]
+  rw [← mul_assoc, two_pow_mul_two_rpow htr k]
 
 /-- The `r`-th power sum of the weighted sequence is at most `a_0^r` plus a constant times that
 of its dyadic condensation. -/
@@ -147,11 +137,11 @@ private theorem tsum_rpow_le (hr : 0 < r) (ha : Antitone a) :
           gcongr
           · exact rpow_le_two_rpow_abs_mul hy₁ hy₂ t
           · exact ha h₁
+    _ = 2 ^ (|t| * r) * ∑ _n ∈ Finset.Ico (2 ^ k) (2 ^ (k + 1)),
+          ((2 : ℝ≥0∞) ^ (t * k) * a (2 ^ k)) ^ r := by
+        rw [Finset.mul_sum, mul_assoc, ENNReal.mul_rpow_of_nonneg _ _ hr.le, ← ENNReal.rpow_mul]
     _ = 2 ^ (|t| * r) * ((2 : ℝ≥0∞) ^ (s * k) * a (2 ^ k)) ^ r := by
-        rw [Finset.sum_const, card_Ico_two_pow, nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat]
-        simp only [ENNReal.mul_rpow_of_nonneg _ _ hr.le, ← ENNReal.rpow_mul]
-        rw [← two_pow_mul_two_rpow htr k]
-        ring
+        rw [sum_Ico_two_pow_const_rpow hr htr]
 
 /-- The `r`-th power sum of the dyadic condensation is at most a constant times that of the
 weighted sequence. -/
@@ -167,14 +157,9 @@ private theorem tsum_two_rpow_rpow_le (hr : 0 < r) (ha : Antitone a) :
     calc ((2 : ℝ≥0∞) ^ (s * (k + 1 : ℕ)) * a (2 ^ (k + 1))) ^ r
         = 2 ^ (s * r) * ∑ _n ∈ Finset.Ico (2 ^ k) (2 ^ (k + 1)),
             ((2 : ℝ≥0∞) ^ (t * k) * a (2 ^ (k + 1))) ^ r := by
-          rw [Finset.sum_const, card_Ico_two_pow, nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat]
-          simp only [ENNReal.mul_rpow_of_nonneg _ _ hr.le, ← ENNReal.rpow_mul]
-          rw [← mul_assoc, ← mul_assoc, mul_assoc ((2 : ℝ≥0∞) ^ (s * r)),
-            two_pow_mul_two_rpow htr k,
-            ← ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top]
-          congr 2
-          push_cast
-          ring
+          rw [sum_Ico_two_pow_const_rpow hr htr, mul_comm s, ENNReal.rpow_natCast_mul,
+            two_pow_succ_rpow, mul_assoc, ENNReal.mul_rpow_of_nonneg _ _ hr.le,
+            ← ENNReal.rpow_mul]
       _ ≤ 2 ^ (s * r) * ∑ n ∈ Finset.Ico (2 ^ k) (2 ^ (k + 1)), 2 ^ (|t| * r) * u n := by
           gcongr with n hn
           obtain ⟨h₁, h₂⟩ := Finset.mem_Ico.1 hn
