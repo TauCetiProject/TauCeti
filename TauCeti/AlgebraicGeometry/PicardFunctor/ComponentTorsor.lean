@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsor
-public import TauCeti.AlgebraicGeometry.PicardFunctor.DegreeComponent
+public import TauCeti.AlgebraicGeometry.PicardFunctor.DegreeComponent.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Scheme
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.RepresentableBy
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.GrpObj
