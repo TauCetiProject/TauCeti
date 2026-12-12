@@ -14,10 +14,10 @@ import TauCeti.GroupTheory.Perm.Coxeter
 
 The descending product `g_(t-1) ⋯ g_0` moves strand zero past the next `t` strands.
 It intertwines the actions of the initial and final `t`-strand blocks, including their
-colour idempotents, dots and crossings. Polynomials pass through it by cyclic rotation
-of their variables. These identities give block linearity of right multiplication in
-Kang–Kashiwara's reverse cyclotomic resolution map. They hold over every commutative
-coefficient ring, without homogeneity assumptions.
+colour idempotents, dots and crossings, and the actions of the last and first strands.
+Polynomials pass through it by cyclic rotation of their variables. These identities give
+block linearity of right multiplication in Kang–Kashiwara's reverse cyclotomic resolution
+map. They hold over every commutative coefficient ring, without homogeneity assumptions.
 
 ## References
 
@@ -166,6 +166,42 @@ theorem blockMap_mul_resolutionIntertwinerWord (t : ℕ) (z : QuiverHeckeAlgebra
     · simpa only [blockMap_y, Nat.zero_add] using y_mul_resolutionIntertwinerWord (P := P) t r
     · simpa only [blockMap_psi, Nat.zero_add, Nat.add_comm 1] using
         psi_mul_resolutionIntertwinerWord (P := P) t (by omega) r (by omega)
+  | algebraMap a => simp [Algebra.commutes]
+  | add a b _ha _hb ia ib => simp [add_mul, mul_add, ia, ib]
+  | mul a b _ha _hb ia ib => rw [map_mul, map_mul, mul_assoc, ib, ← mul_assoc, ia, mul_assoc]
+
+/-- The last strand moves through the word to the first strand: right multiplication by the word
+intertwines the one-strand blocks at the two ends. -/
+theorem blockMap_last_mul_resolutionIntertwinerWord (t : ℕ) (z : QuiverHeckeAlgebra P 1) :
+    blockMap P t 1 (t + 1) (by omega) z * resolutionIntertwinerWord P t (by omega) =
+      resolutionIntertwinerWord P t (by omega) * blockMap P 0 1 (t + 1) (by omega) z := by
+  have h₀ : ((finRotate (t + 1))⁻¹ : Equiv.Perm (Fin (t + 1))) ⟨0, by omega⟩ = ⟨t, by omega⟩ := by
+    rw [← Fin.finRotate_mk_of_eq rfl, Equiv.Perm.inv_def, Equiv.symm_apply_apply]
+  have hz : z ∈ Algebra.adjoin k
+      (Set.range (e (P := P) (n := 1)) ∪ Set.range y ∪ Set.range psi) := by
+    rw [adjoin_range_e_union_range_y_union_range_psi]
+    trivial
+  induction hz using Algebra.adjoin_induction with
+  | mem z hz =>
+    rcases hz with (⟨i, rfl⟩ | ⟨r, rfl⟩) | ⟨r, rfl⟩
+    · apply eq_of_forall_e_mul_eq
+      intro l
+      rw [← mul_assoc, e_mul_blockMap_e, ite_mul, zero_mul, ← mul_assoc,
+        e_mul_resolutionIntertwinerWord, mul_assoc, e_mul_blockMap_e]
+      have hs : (fun r : Fin 1 =>
+          (l ∘ ((finRotate (t + 1))⁻¹ : Equiv.Perm (Fin (t + 1)))) ⟨0 + r, by omega⟩) =
+          (fun r : Fin 1 => l ⟨t + r, by omega⟩) := by
+        funext r
+        rw [Fin.fin_one_eq_zero r]
+        simp only [Function.comp_apply, Fin.val_zero, Nat.add_zero, h₀]
+      rw [hs]
+      split_ifs <;> simp
+    · have he := resolutionIntertwinerWord_mul_orderedProdEval (P := P) t
+        (MvPolynomial.X ⟨0, by omega⟩)
+      rw [Fin.fin_one_eq_zero r]
+      simpa only [blockMap_y, MvPolynomial.rename_X, orderedProdEval_X, h₀, Fin.val_zero,
+        Nat.add_zero] using he.symm
+    · exact absurd r.isLt (by omega)
   | algebraMap a => simp [Algebra.commutes]
   | add a b _ha _hb ia ib => simp [add_mul, mul_add, ia, ib]
   | mul a b _ha _hb ia ib => rw [map_mul, map_mul, mul_assoc, ib, ← mul_assoc, ia, mul_assoc]
