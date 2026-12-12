@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Constructions
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
+import Mathlib.Topology.UniformSpace.HeineCantor
 
 /-!
 # Uniformly small finite families of increments
@@ -14,7 +15,8 @@ public import Mathlib.Topology.Instances.ENNReal.Lemmas
 Uniform continuity sends finite families of pairs with uniformly vanishing distances to
 families of increments with vanishing sup norm. The finite index type may vary along any
 filter. In particular, this controls continuous-path increments along vanishing-mesh grids
-in a compact time interval, as needed in Taylor remainder estimates for Itô's formula.
+in a compact time interval, as needed in Taylor remainder estimates for Itô's formula
+(`ContinuousOn.tendsto_norm_sub_of_monotoneOn`).
 
 On the whole space, the oscillation `sup {‖f x - f y‖ₑ | dist x y < r}` of a uniformly continuous
 function tends to `0` as `r → 0+` (`UniformContinuous.tendsto_iSup_enorm_sub`).
@@ -47,6 +49,25 @@ theorem tendsto_norm_sub_of_dist_le {X E ι : Type*} [PseudoMetricSpace X]
   simpa only [dist_eq_norm] using (hosc _ (hyk i) _ (hxk i) ((hxyk i).trans_lt hk)).le
 
 end UniformContinuousOn
+
+open scoped NNReal in
+/-- Increments of a function continuous on `[a, b]` in nonnegative time, along grids in `[a, b]`
+that are monotone through their final endpoint and have vanishing mesh, vanish uniformly. -/
+theorem ContinuousOn.tendsto_norm_sub_of_monotoneOn {E ι : Type*} [NormedAddCommGroup E]
+    {l : Filter ι} {n : ι → ℕ} {t : ι → ℕ → ℝ≥0} {a b : ℝ≥0} {y : ℝ≥0 → E}
+    (hy : ContinuousOn y (Icc a b)) (ht : ∀ k, MonotoneOn (t k) (Iic (n k)))
+    (hmem : ∀ k, ∀ i ≤ n k, t k i ∈ Icc a b)
+    {δ : ι → ℝ} (hmesh : ∀ k, ∀ i < n k, (t k (i + 1) : ℝ) - t k i ≤ δ k)
+    (hδ : Tendsto δ l (𝓝 0)) :
+    Tendsto (fun k ↦ ‖fun i : Fin (n k) ↦ y (t k ((i : ℕ) + 1)) - y (t k i)‖) l (𝓝 0) :=
+  (isCompact_Icc.uniformContinuousOn_of_continuous hy).tendsto_norm_sub_of_dist_le
+    (x := fun k (i : Fin (n k)) ↦ t k i) (y := fun k (i : Fin (n k)) ↦ t k ((i : ℕ) + 1))
+    (.of_forall fun k i ↦ hmem k i i.isLt.le) (.of_forall fun k i ↦ hmem k (i + 1) i.isLt)
+    (.of_forall fun k i ↦ by
+      have hle : t k i ≤ t k (i + 1) :=
+        ht k (mem_Iic.2 i.isLt.le) (mem_Iic.2 i.isLt) (Nat.le_succ i)
+      rw [NNReal.dist_eq, abs_of_nonneg (sub_nonneg.2 (by exact_mod_cast hle))]
+      exact hmesh k i i.isLt) hδ
 
 /-- The oscillation `sup {‖f x - f y‖ₑ | dist x y < r}` of a uniformly continuous `f` tends to `0`
 as `r → 0+`. -/

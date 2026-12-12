@@ -22,6 +22,8 @@ past, which uses the joint law of the increment vector.
   a pre-Brownian motion relative to `ℱ`.
 * `TauCeti.Probability.IsFilteredPreBrownianVector.isFilteredPreBrownianReal_sum_mul`: so is every
   unit combination `∑ᵢ uᵢ Bᵢ`, `∑ᵢ uᵢ² = 1`.
+* `TauCeti.Probability.IsFilteredPreBrownianVector.precomp`: restricting coordinates along an
+  injective map gives again a coordinate vector pre-Brownian motion relative to `ℱ`.
 * `TauCeti.Probability.IsPreBrownianVector.isFilteredPreBrownianVector_natural`: a coordinate
   vector pre-Brownian motion is one relative to its natural filtration.
 
@@ -53,14 +55,11 @@ structure IsFilteredPreBrownianVector (ℱ : Filtration ℝ≥0 mΩ) (B : ι →
 
 namespace IsFilteredPreBrownianVector
 
-/-- A real function of the increment vector is independent of the past. -/
+/-- A measurable function of the increment vector is independent of the past. -/
 private theorem indep_comp_sub (hB : IsFilteredPreBrownianVector ℱ B P) {s t : ℝ≥0} (hst : s ≤ t)
-    {g : (ι → ℝ) → ℝ} (hg : Measurable g) :
-    Indep (.comap (fun ω ↦ g fun i ↦ B i t ω - B i s ω) inferInstance) (ℱ s) P := by
-  refine indep_of_indep_of_le_left (hB.indep_sub hst) ?_
-  rw [show (fun ω ↦ g fun i ↦ B i t ω - B i s ω) = g ∘ fun ω i ↦ B i t ω - B i s ω from rfl,
-    ← MeasurableSpace.comap_comp]
-  exact MeasurableSpace.comap_mono hg.comap_le
+    {β : Type*} [MeasurableSpace β] {g : (ι → ℝ) → β} (hg : Measurable g) :
+    Indep (.comap (fun ω ↦ g fun i ↦ B i t ω - B i s ω) inferInstance) (ℱ s) P :=
+  indep_of_indep_of_le_left (hB.indep_sub hst) (hg.comp (comap_measurable _)).comap_le
 
 /-- Each coordinate of a vector pre-Brownian motion relative to `ℱ` is a pre-Brownian motion
 relative to `ℱ`. -/
@@ -69,6 +68,15 @@ theorem isFilteredPreBrownianReal (hB : IsFilteredPreBrownianVector ℱ B P) (i 
   toIsPreBrownianReal := hB.isPreBrownianReal i
   adapted := hB.adapted i
   indep_sub _ _ hst := hB.indep_comp_sub hst (measurable_pi_apply i)
+
+/-- Restricting coordinates along an injective map preserves being a coordinate vector
+pre-Brownian motion relative to `ℱ`. -/
+theorem precomp {κ : Type*} {g : κ → ι} (hg : Function.Injective g)
+    (hB : IsFilteredPreBrownianVector ℱ B P) :
+    IsFilteredPreBrownianVector ℱ (fun k ↦ B (g k)) P where
+  toIsPreBrownianVector := hB.toIsPreBrownianVector.precomp hg
+  adapted k := hB.adapted (g k)
+  indep_sub _ _ hst := hB.indep_comp_sub hst (g := fun y k ↦ y (g k)) (by fun_prop)
 
 /-- Every unit combination `∑ᵢ uᵢ Bᵢ`, `∑ᵢ uᵢ² = 1`, of the coordinates of a vector pre-Brownian
 motion relative to `ℱ` is a pre-Brownian motion relative to `ℱ`. -/

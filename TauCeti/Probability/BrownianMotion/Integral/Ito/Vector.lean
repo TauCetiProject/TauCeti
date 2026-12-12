@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
 public import TauCeti.Probability.BrownianMotion.Vector.Filtered
+import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Calculus.Taylor.Frechet
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
 import TauCeti.Probability.BrownianMotion.Integral.Ito.RiemannSum
 import TauCeti.Probability.BrownianMotion.Vector.CrossVariation
@@ -63,69 +66,6 @@ namespace TauCeti.Probability
 variable {ι Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω}
   {B : ι → ℝ≥0 → Ω → ℝ}
 
-section Deterministic
-
-variable [Fintype ι] [DecidableEq ι] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- A continuous linear map on `ι → ℝ` in coordinates. -/
-private theorem clm_apply_eq_sum (L : (ι → ℝ) →L[ℝ] F) (y : ι → ℝ) :
-    L y = ∑ i, y i • L (Pi.single i 1) := by
-  refine (L.toLinearMap.pi_apply_eq_sum_univ y).trans (sum_congr rfl fun i _ ↦ ?_)
-  simp only [ContinuousLinearMap.coe_coe, ← Pi.single_apply, Pi.single_comm]
-
-/-- A continuous bilinear form on `ι → ℝ` on the diagonal, in coordinates. -/
-private theorem clm_apply_apply_eq_sum (L : (ι → ℝ) →L[ℝ] (ι → ℝ) →L[ℝ] ℝ) (y : ι → ℝ) :
-    L y y = ∑ i, ∑ j, L (Pi.single i 1) (Pi.single j 1) * (y i * y j) := by
-  rw [clm_apply_eq_sum L y, _root_.sum_apply]
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [_root_.smul_apply, clm_apply_eq_sum (L (Pi.single i 1)) y, smul_eq_mul,
-    mul_sum]
-  refine sum_congr rfl fun j _ ↦ ?_
-  rw [smul_eq_mul]
-  ring
-
-omit [DecidableEq ι] in
-/-- The square of the sup norm on `ι → ℝ` is at most the sum of the squared coordinates. -/
-private theorem norm_sq_le_sum_sq (y : ι → ℝ) : ‖y‖ ^ 2 ≤ ∑ i, y i ^ 2 := by
-  have h : ‖y‖ ≤ √(∑ i, y i ^ 2) := (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 fun i ↦ by
-    rw [Real.norm_eq_abs]
-    exact Real.abs_le_sqrt (single_le_sum (fun j _ ↦ sq_nonneg (y j)) (mem_univ i))
-  calc ‖y‖ ^ 2 ≤ √(∑ i, y i ^ 2) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h 2
-    _ = _ := Real.sq_sqrt (sum_nonneg fun i _ ↦ sq_nonneg _)
-
-omit [DecidableEq ι] in
-/-- The second derivative `D²f(x) y z` of a `C²` function is continuous in `x`. -/
-private theorem continuous_fderiv_fderiv_apply {f : (ι → ℝ) → ℝ} (hf : ContDiff ℝ 2 f)
-    (y z : ι → ℝ) : Continuous fun x ↦ fderiv ℝ (fderiv ℝ f) x y z :=
-  (((hf.fderiv_right (m := 1) le_rfl).continuous_fderiv one_ne_zero).clm_apply
-    continuous_const).clm_apply continuous_const
-
-end Deterministic
-
-section Primitive
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- The primitive of a locally integrable function of time is continuous in its horizon. -/
-private theorem continuous_integral_toNNReal {g : ℝ≥0 → E}
-    (hg : ∀ t : ℝ≥0, IntervalIntegrable (fun r : ℝ ↦ g r.toNNReal) volume 0 t) :
-    Continuous fun t : ℝ≥0 ↦ ∫ r in (0 : ℝ)..t, g r.toNNReal := by
-  refine continuous_iff_continuousAt.2 fun t ↦ ?_
-  have h := (intervalIntegral.continuousOn_primitive_interval' (hg (t + 1))
-    left_mem_uIcc).comp NNReal.continuous_coe.continuousOn (s := Iic (t + 1)) fun s hs ↦ by
-      rw [Set.uIcc_of_le (by positivity)]
-      exact ⟨s.coe_nonneg, by exact_mod_cast hs⟩
-  exact h.continuousAt (Iic_mem_nhds (lt_add_one t))
-
-/-- A path driven by a continuous driver with locally integrable drift is continuous. -/
-private theorem continuous_of_eq_add_integral {x w v : ℝ≥0 → E} {σ : ℝ} (hw : Continuous w)
-    (hv : ∀ t : ℝ≥0, IntervalIntegrable (fun r : ℝ ↦ v r.toNNReal) volume 0 t)
-    (hx : ∀ t, x t = x 0 + σ • w t + ∫ r in (0 : ℝ)..t, v r.toNNReal) : Continuous x :=
-  ((continuous_const.add (continuous_const.smul hw)).add
-    (continuous_integral_toNNReal hv)).congr fun t ↦ (hx t).symm
-
-end Primitive
-
 namespace IsFilteredPreBrownianVector
 
 variable [Fintype ι] [DecidableEq ι] {X v : ℝ≥0 → Ω → ι → ℝ} {f : (ι → ℝ) → ℝ}
@@ -141,7 +81,7 @@ private theorem intervalIntegrable_ito_integrand (hf : ContDiff ℝ 2 f) {σ : �
   (hy.continuousOn_clm_apply ((hf.continuous_fderiv two_ne_zero).comp
     (hx.comp continuous_real_toNNReal)).continuousOn).add
     ((continuous_const.mul (continuous_finsetSum _ fun _ _ ↦
-      (continuous_fderiv_fderiv_apply hf _ _).comp
+      (hf.continuous_fderiv_fderiv_apply le_rfl _ _).comp
         (hx.comp continuous_real_toNNReal))).intervalIntegrable _ _)
 
 /-- The first-order sums of Itô's formula converge to the sum of the Itô integrals. -/
@@ -165,8 +105,8 @@ private theorem tendstoInMeasure_sum_fderiv (hB : IsFilteredPreBrownianVector �
     fun k ↦ ae_of_all _ fun ω ↦ ?_
   rw [Finset.sum_comm]
   refine sum_congr rfl fun j _ ↦ ?_
-  rw [clm_apply_eq_sum]
-  exact sum_congr rfl fun i _ ↦ by rw [smul_eq_mul, mul_comm]
+  conv_rhs => rw [pi_eq_sum_univ' fun i ↦ B i (grid k (j + 1)) ω - B i (grid k j) ω, map_sum]
+  exact sum_congr rfl fun i _ ↦ by rw [map_smul, smul_eq_mul, mul_comm]
 
 /-- The second-order sums of Itô's formula converge to the time integral of the Laplacian. -/
 private theorem tendstoInMeasure_sum_fderiv_fderiv (hB : IsFilteredPreBrownianVector ℱ B P)
@@ -181,14 +121,22 @@ private theorem tendstoInMeasure_sum_fderiv_fderiv (hB : IsFilteredPreBrownianVe
         (fun i ↦ B i (grid k (j + 1)) ω - B i (grid k j) ω)) atTop
       (fun ω ↦ ∫ r in (a : ℝ)..b,
         ∑ i, fderiv ℝ (fderiv ℝ f) (X r.toNNReal ω) (Pi.single i 1) (Pi.single i 1)) := by
-  have hH := continuous_fderiv_fderiv_apply hf
+  have hH := hf.continuous_fderiv_fderiv_apply le_rfl
   have h := TendstoInMeasure.finset_sum univ fun i _ ↦ TendstoInMeasure.finset_sum univ
     fun j _ ↦ hB.tendstoInMeasure_sum_mul_mul_sub
       (H := fun s ω ↦ fderiv ℝ (fderiv ℝ f) (X s ω) (Pi.single i 1) (Pi.single j 1))
       (fun u ↦ (hH _ _).measurable.comp (hX u)) (hXc.mono fun ω hω ↦ (hH _ _).comp hω)
       hgrid hzero hlast hmesh hδ i j
   refine (h.congr_left fun k ↦ ae_of_all _ fun ω ↦ ?_).congr_right (hXc.mono fun ω hω ↦ ?_)
-  · simp only [clm_apply_apply_eq_sum]
+  · -- Expand the second derivative on the diagonal in the coordinate basis.
+    have hexp (L : (ι → ℝ) →L[ℝ] (ι → ℝ) →L[ℝ] ℝ) (y : ι → ℝ) :
+        L y y = ∑ i, ∑ j, L (Pi.single i 1) (Pi.single j 1) * (y i * y j) := by
+      conv_lhs => rw [pi_eq_sum_univ' y]
+      simp only [map_sum, map_smul, FunLike.coe_sum, Finset.sum_apply,
+        FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_sum]
+      rw [Finset.sum_comm]
+      exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
+    simp only [hexp]
     symm
     rw [Finset.sum_comm]
     refine sum_congr rfl fun i _ ↦ ?_
@@ -240,7 +188,9 @@ private theorem ito_formula_ae_eq (hB : IsFilteredPreBrownianVector ℱ B P)
   swap
   · calc _ ≤ ∑ m ∈ range (φ j + 1), ∑ i,
           (B i (grid (φ j) (m + 1)) ω - B i (grid (φ j) m) ω) ^ 2 :=
-          sum_le_sum fun m _ ↦ norm_sq_le_sum_sq _
+          sum_le_sum fun m _ ↦ (pow_le_pow_left₀ (norm_nonneg _) ((pi_norm_le_iff_of_nonneg
+            (norm_nonneg _)).2 fun i ↦ PiLp.norm_apply_le (WithLp.toLp 2 _) i) 2).trans_eq
+            (by simp [EuclideanSpace.norm_sq_eq])
       _ = _ := by
         rw [Finset.sum_comm]
         simp only [one_mul, sq]
@@ -254,7 +204,7 @@ private theorem ito_formula_ae_eq (hB : IsFilteredPreBrownianVector ℱ B P)
   have hi2 : IntervalIntegrable (fun r : ℝ ↦ σ ^ 2 / 2 *
       ∑ i, fderiv ℝ (fderiv ℝ f) (X r.toNNReal ω) (Pi.single i 1) (Pi.single i 1)) volume 0 t :=
     (continuous_const.mul (continuous_finsetSum _ fun i _ ↦
-      (continuous_fderiv_fderiv_apply hf _ _).comp
+      (hf.continuous_fderiv_fderiv_apply le_rfl _ _).comp
         (hXω.comp continuous_real_toNNReal))).intervalIntegrable _ _
   rw [intervalIntegral.integral_add hi1 hi2, intervalIntegral.integral_const_mul]
   linarith
@@ -279,14 +229,17 @@ theorem ito_formula (hB : IsFilteredPreBrownianVector ℱ B P)
   have hBc' : ∀ᵐ ω ∂P, ∀ i, Continuous (B i · ω) := ae_all_iff.2 hBc
   have hXc : ∀ᵐ ω ∂P, Continuous (X · ω) := by
     filter_upwards [hBc', hv, hpath] with ω hBω hvω hpω
-    exact continuous_of_eq_add_integral (w := fun t i ↦ B i t ω) (v := fun t ↦ v t ω)
-      (continuous_pi hBω) hvω hpω
+    have h : Continuous fun t : ℝ≥0 ↦
+        X 0 ω + σ • (fun i ↦ B i t ω) + ∫ r in (0 : ℝ)..t, v r.toNNReal ω :=
+      (continuous_const.fun_add (continuous_const.fun_smul (continuous_pi hBω))).fun_add
+        (intervalIntegral.continuous_primitive_toNNReal (g := fun t ↦ v t ω) hvω)
+    exact h.congr fun t ↦ (hpω t).symm
   refine TauCeti.indist_of_forall_ae_eq (hXc.mono fun ω hω ↦ hf.continuous.comp hω) ?_
     (ito_formula_ae_eq hB hBc' hX hv hpath hXc hf hI)
   filter_upwards [hXc, ae_all_iff.2 fun i ↦ (hI i).ae_continuous, hv] with ω hXω hIω hvω
   exact (continuous_const.add (continuous_const.mul (continuous_finsetSum _ fun i _ ↦ hIω i))).add
-    (continuous_integral_toNNReal (g := fun s ↦ fderiv ℝ f (X s ω) (v s ω) + σ ^ 2 / 2 *
-      ∑ i, fderiv ℝ (fderiv ℝ f) (X s ω) (Pi.single i 1) (Pi.single i 1)) fun s ↦
+    (intervalIntegral.continuous_primitive_toNNReal (g := fun s ↦ fderiv ℝ f (X s ω) (v s ω) +
+      σ ^ 2 / 2 * ∑ i, fderiv ℝ (fderiv ℝ f) (X s ω) (Pi.single i 1) (Pi.single i 1)) fun s ↦
         intervalIntegrable_ito_integrand (x := fun s ↦ X s ω) (y := fun s ↦ v s ω) hf hXω (hvω s))
 
 end IsFilteredPreBrownianVector

@@ -50,28 +50,25 @@ variable {ι Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filt
 
 /-- For distinct coordinates `i ≠ j` and `s ^ 2 = 1`, the combination `c Bᵢ + s c Bⱼ` with
 `c ^ 2 = 1 / 2` is a pre-Brownian motion relative to the filtration. -/
-private theorem isFilteredPreBrownianReal_pair [Finite ι]
+private theorem isFilteredPreBrownianReal_pair
     (hB : IsFilteredPreBrownianVector ℱ B P) {i j : ι} (hij : i ≠ j) {c s : ℝ}
     (hc : c ^ 2 = 1 / 2) (hs : s ^ 2 = 1) :
     IsFilteredPreBrownianReal ℱ (fun t ω ↦ c * B i t ω + s * c * B j t ω) P := by
-  classical
-  have := Fintype.ofFinite ι
-  let u : ι → ℝ := fun k ↦ if k = i then c else if k = j then s * c else 0
-  have hsum (g : ι → ℝ) : ∑ k, u k * g k = c * g i + s * c * g j := by
-    rw [Fintype.sum_eq_add i j hij fun k hk ↦ by simp [u, hk.1, hk.2]]
-    simp [u, hij.symm]
-  have hu : ∑ k, u k ^ 2 = 1 := by
-    rw [Fintype.sum_eq_add i j hij fun k hk ↦ by simp [u, hk.1, hk.2]]
-    simp only [u, ↓reduceIte, hij.symm]
+  -- Restrict to the two coordinates `i` and `j`, indexed by `Bool`.
+  have hB₂ := hB.precomp (g := fun b : Bool ↦ if b then i else j) fun a b h ↦ by
+    cases a <;> cases b <;> simp_all [hij.symm]
+  have hu : ∑ b : Bool, (if b then c else s * c) ^ 2 = 1 := by
+    simp only [Fintype.sum_bool, ↓reduceIte, Bool.false_eq_true]
     linear_combination (1 + s ^ 2) * hc + hs / 2
-  simpa only [hsum fun k ↦ B k _ _] using hB.isFilteredPreBrownianReal_sum_mul hu
+  simpa only [Fintype.sum_bool, ↓reduceIte, Bool.false_eq_true] using
+    hB₂.isFilteredPreBrownianReal_sum_mul hu
 
 /-- **Weighted cross variation of a vector Brownian motion.** For an adapted process `H` with
 almost surely continuous paths, the left-weighted sums of the products of the increments of the
 coordinates `i` and `j` converge in probability to the samplewise time integral of `H` if `i = j`,
 and to `0` otherwise. The grids are deterministic, may repeat dates and need not be nested.
 Neither continuity of `B` nor any moment bound on `H` is assumed. -/
-theorem tendstoInMeasure_sum_mul_mul_sub [Finite ι] [DecidableEq ι]
+theorem tendstoInMeasure_sum_mul_mul_sub [DecidableEq ι]
     (hB : IsFilteredPreBrownianVector ℱ B P)
     {H : ℝ≥0 → Ω → ℝ} (hH : ∀ u, Measurable[ℱ u] (H u))
     (hcont : ∀ᵐ ω ∂P, Continuous (H · ω)) {a b : ℝ≥0}

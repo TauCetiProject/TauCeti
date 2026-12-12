@@ -11,6 +11,8 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Normed.Group.UniformContinuity
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
 
 /-!
@@ -244,38 +246,6 @@ private theorem tendsto_sum_cross_terms {ι : Type*} {l : Filter ι} {n : ι →
           exact (hV k).trans (le_max_left _ _)
   · simpa using (((hw.const_mul |σ|).add hx).const_mul (2⁻¹ * max C 0)).mul_const (max V 0)
 
-omit [NormedSpace ℝ E] in
-/-- Increments of a function continuous on `[a, b]` along vanishing-mesh grids in `[a, b]`
-vanish uniformly. -/
-private theorem tendsto_norm_sub_of_continuousOn {ι : Type*} {l : Filter ι} {n : ι → ℕ}
-    {t : ι → ℕ → ℝ≥0} {a b : ℝ≥0} {y : ℝ≥0 → E} (hy : ContinuousOn y (Icc a b))
-    (ht : ∀ k, MonotoneOn (t k) (Set.Iic (n k))) (hmem : ∀ k, ∀ i ≤ n k, t k i ∈ Icc a b)
-    {δ : ι → ℝ} (hmesh : ∀ k, ∀ i < n k, (t k (i + 1) : ℝ) - t k i ≤ δ k)
-    (hδ : Tendsto δ l (𝓝 0)) :
-    Tendsto (fun k ↦ ‖fun i : Fin (n k) ↦ y (t k ((i : ℕ) + 1)) - y (t k i)‖) l (𝓝 0) :=
-  (isCompact_Icc.uniformContinuousOn_of_continuous hy).tendsto_norm_sub_of_dist_le
-    (x := fun k (i : Fin (n k)) ↦ t k i) (y := fun k (i : Fin (n k)) ↦ t k ((i : ℕ) + 1))
-    (.of_forall fun k i ↦ hmem k i i.isLt.le) (.of_forall fun k i ↦ hmem k (i + 1) i.isLt)
-    (.of_forall fun k i ↦ by
-      have hle : t k i ≤ t k (i + 1) :=
-        ht k (Set.mem_Iic.2 i.isLt.le) (Set.mem_Iic.2 i.isLt) (Nat.le_succ i)
-      rw [NNReal.dist_eq, abs_of_nonneg (sub_nonneg.2 (by exact_mod_cast hle))]
-      exact hmesh k i i.isLt) hδ
-
-/-- The integrals of a function over the cells of a monotone grid of `[a, b]` have total norm at
-most the integral of its norm over `[a, b]`. -/
-private theorem sum_norm_integral_le {v : ℝ≥0 → E} {a b : ℝ≥0}
-    (hv : IntervalIntegrable (fun r : ℝ ↦ v r.toNNReal) volume a b) {n : ℕ} {t : ℕ → ℝ≥0}
-    (ht : MonotoneOn t (Set.Iic n)) (ha : t 0 = a) (hb : t n = b) :
-    ∑ i ∈ range n, ‖∫ r in (t i : ℝ)..t (i + 1), v r.toNNReal‖ ≤
-      ∫ r in (a : ℝ)..b, ‖v r.toNNReal‖ := by
-  calc _ ≤ ∑ i ∈ range n, ∫ r in (t i : ℝ)..t (i + 1), ‖v r.toNNReal‖ :=
-        sum_le_sum fun i hi ↦ by
-          have hle : t i ≤ t (i + 1) :=
-            ht (Set.mem_Iic.2 (mem_range.1 hi).le) (Set.mem_Iic.2 (mem_range.1 hi)) (Nat.le_succ i)
-          exact intervalIntegral.norm_integral_le_integral_norm (by exact_mod_cast hle)
-    _ = _ := sum_integral_adjacent_intervals_of_monotoneOn hv.norm ht ha hb
-
 /-- Quadratic sums of the increments `Δx = σ Δw + Δv` are bounded by those of `Δw` and the
 total norm of `Δv`. -/
 private theorem sum_norm_sq_le_of_eq_smul_add {n : ℕ} {Δx Δw Δv : ℕ → E} {σ K V : ℝ}
@@ -299,30 +269,6 @@ private theorem sum_norm_sq_le_of_eq_smul_add {n : ℕ} {Δx Δw Δv : ℕ → E
         have h1 := mul_le_mul_of_nonneg_left hK (by positivity : (0 : ℝ) ≤ 2 * σ ^ 2)
         have h2 := mul_le_mul_of_nonneg_left hV (by positivity : 0 ≤ 2 * V)
         nlinarith
-
-/-- A path `x s = x a + σ (w s - w a) + ∫_a^s v` on `[a, b]` with a continuous driver and an
-interval integrable drift is continuous, and its increments split into driver and drift
-increments. -/
-private theorem continuousOn_and_sub_eq_of_eq_add_integral {x w v : ℝ≥0 → E}
-    {σ : ℝ} {a b : ℝ≥0} (hab : a ≤ b) (hw : ContinuousOn w (Icc a b))
-    (hv : IntervalIntegrable (fun r : ℝ ↦ v r.toNNReal) volume a b)
-    (hx : ∀ s ∈ Icc a b, x s = x a + σ • (w s - w a) + ∫ r in (a : ℝ)..s, v r.toNNReal) :
-    ContinuousOn x (Icc a b) ∧ ∀ c ∈ Icc a b, ∀ d ∈ Icc a b,
-      x d - x c = σ • (w d - w c) + ∫ r in (c : ℝ)..d, v r.toNNReal := by
-  have huIcc {s : ℝ≥0} (hs : s ∈ Icc a b) : (s : ℝ) ∈ uIcc (a : ℝ) b := by
-    rw [Set.uIcc_of_le (by exact_mod_cast hab)]
-    exact ⟨by exact_mod_cast hs.1, by exact_mod_cast hs.2⟩
-  have hint {c d : ℝ≥0} (hc : c ∈ Icc a b) (hd : d ∈ Icc a b) :
-      IntervalIntegrable (fun r : ℝ ↦ v r.toNNReal) volume c d :=
-    hv.mono_set (uIcc_subset_uIcc (huIcc hc) (huIcc hd))
-  refine ⟨ContinuousOn.congr ?_ hx, fun c hc d hd ↦ ?_⟩
-  · exact (continuousOn_const.add (continuousOn_const.smul (hw.sub continuousOn_const))).add
-      ((intervalIntegral.continuousOn_primitive_interval' hv left_mem_uIcc).comp
-        NNReal.continuous_coe.continuousOn fun s hs ↦ huIcc hs)
-  · have hsub := intervalIntegral.integral_interval_sub_left
-      (hint (left_mem_Icc.2 hab) hd) (hint (left_mem_Icc.2 hab) hc)
-    rw [hx _ hd, hx _ hc, ← hsub]
-    module
 
 /-- **Second-order Taylor sums along a path with an absolutely continuous drift.** Let
 `x s = x a + σ (w s - w a) + ∫_a^s v` on `[a, b]`, where the driver `w` is continuous and the drift
@@ -357,14 +303,15 @@ theorem tendsto_sub_sum_fderiv_sub_sum_fderiv_fderiv_of_eq_add_integral
     ⟨by simpa [ha k] using ht k (mem_Iic.mpr (Nat.zero_le _)) (mem_Iic.mpr hi) (Nat.zero_le i),
       by simpa [hb k] using ht k (mem_Iic.mpr hi) self_mem_Iic hi⟩
   -- The path is continuous, and its increments split into driver and drift increments.
-  obtain ⟨hxc, hsplit⟩ := continuousOn_and_sub_eq_of_eq_add_integral hab hw hv hx
+  obtain ⟨hxc, hsplit⟩ := intervalIntegral.continuousOn_and_sub_eq_of_eq_add_integral hab hw hv hx
   set ΔV : ι → ℕ → E := fun k i ↦ ∫ r in (t k i : ℝ)..t k (i + 1), v r.toNNReal
   have hΔ k i (hi : i < n k) :
       x (t k (i + 1)) - x (t k i) = σ • (w (t k (i + 1)) - w (t k i)) + ΔV k i :=
     hsplit _ (hmem k i hi.le) _ (hmem k (i + 1) hi)
   -- The drift increments have total norm at most `V = ∫_a^b ‖v‖`.
   set V := ∫ r in (a : ℝ)..b, ‖v r.toNNReal‖
-  have hVsum k : ∑ i ∈ range (n k), ‖ΔV k i‖ ≤ V := sum_norm_integral_le hv (ht k) (ha k) (hb k)
+  have hVsum k : ∑ i ∈ range (n k), ‖ΔV k i‖ ≤ V :=
+    intervalIntegral.sum_norm_integral_le_integral_norm_of_monotoneOn hv (ht k) (ha k) (hb k)
   -- The second-order Taylor remainders with respect to the full increments vanish.
   have hT := tendsto_sub_sum_fderiv_sub_sum_fderiv_fderiv (f := f) (s := x '' Icc a b)
     (K := 2 * σ ^ 2 * K + 2 * V ^ 2) (x := fun k i ↦ x (t k i)) (n := n)
@@ -372,7 +319,7 @@ theorem tendsto_sub_sum_fderiv_sub_sum_fderiv_fderiv_of_eq_add_integral
     (.of_forall fun k i hi ↦ mem_image_of_mem x (hmem k i hi.le))
     (.of_forall fun k i hi ↦
       norm_le_pi_norm (fun j : Fin (n k) ↦ x (t k ((j : ℕ) + 1)) - x (t k j)) ⟨i, hi⟩)
-    (tendsto_norm_sub_of_continuousOn hxc ht hmem hmesh hδ)
+    (hxc.tendsto_norm_sub_of_monotoneOn ht hmem hmesh hδ)
     (hQ.mono fun k hk ↦ sum_norm_sq_le_of_eq_smul_add (hΔ k) hk (hVsum k))
   -- The first-order drift sums are Riemann sums for the drift term.
   have hR := ContinuousOn.tendsto_sum_apply_integral_toNNReal (φ := fun s ↦ fderiv ℝ f (x s))
@@ -388,8 +335,8 @@ theorem tendsto_sub_sum_fderiv_sub_sum_fderiv_fderiv_of_eq_add_integral
   have hM := tendsto_sum_cross_terms (D := fun k i ↦ fderiv ℝ (fderiv ℝ f) (x (t k i)))
     (x := fun k i ↦ x (t k i)) (w := fun k i ↦ w (t k i)) (v := ΔV) (σ := σ)
     (fun k i hi ↦ hC _ (hmem k i hi.le)) hVsum
-    (tendsto_norm_sub_of_continuousOn hw ht hmem hmesh hδ)
-    (tendsto_norm_sub_of_continuousOn hxc ht hmem hmesh hδ)
+    (hw.tendsto_norm_sub_of_monotoneOn ht hmem hmesh hδ)
+    (hxc.tendsto_norm_sub_of_monotoneOn ht hmem hmesh hδ)
   have key k := sub_smul_sum_fderiv_sub_smul_sum_fderiv_fderiv_eq f (fun i ↦ x (t k i))
     (fun i ↦ w (t k i)) (ΔV k) σ (n k) (hΔ k)
   simp only [ha, hb] at key hT
