@@ -137,11 +137,9 @@ theorem exists_cross_eq {K : Type*} [Field K] (m : Fin 3 → K) : ∃ q p : Fin 
     · refine ⟨![0, 1, 0], ![0, 0, m 0], funext fun i ↦ ?_⟩
       fin_cases i <;> simp [cross_apply, h₁, h₂]
     · refine ⟨![0, m 2, -m 1], ![-1, m 0 / m 1, 0], funext fun i ↦ ?_⟩
-      fin_cases i <;> simp [cross_apply, h₂]
-      field_simp
+      fin_cases i <;> simp [cross_apply, h₂, mul_div_cancel₀ _ h₁]
   · refine ⟨![0, m 2, -m 1], ![-1, 0, m 0 / m 2], funext fun i ↦ ?_⟩
-    fin_cases i <;> simp [cross_apply]
-    field_simp
+    fin_cases i <;> simp [cross_apply, mul_div_cancel₀ _ h₂]
 
 /-- Two vectors of `R³` of equal squared length, over a linearly ordered commutative ring `R`
 such as `ℝ`, whose cross product has zero square are equal or opposite. -/

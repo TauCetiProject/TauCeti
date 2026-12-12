@@ -327,9 +327,8 @@ theorem cotangentAngularMomentum_surjective : Function.Surjective cotangentAngul
   intro m
   obtain ⟨q, p, hqp⟩ := exists_cross_eq m
   refine ⟨(q, LinearMap.toContinuousLinearMap (dotProductEquiv ℝ (Fin 3) p)), ?_⟩
-  rw [cotangentAngularMomentum, ← hqp]
-  congr 1
-  exact (dotProductEquiv ℝ (Fin 3)).symm_apply_apply p
+  rw [cotangentAngularMomentum, ← hqp, LinearMap.coe_toContinuousLinearMap,
+    LinearEquiv.symm_apply_apply]
 
 /-- **The lifted rotation moment map is the angular momentum.** For the rotation `ξ̂ = (v ↦ ξ ⨯₃ v)`
 of `ℝ³`, `⟨μ(q, p), ξ̂⟩ = p(ξ ⨯₃ q) = ξ ⬝ᵥ (q ⨯₃ p)`, by the scalar triple product. -/

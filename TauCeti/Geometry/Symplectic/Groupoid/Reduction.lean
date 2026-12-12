@@ -87,6 +87,8 @@ acts on the fibre.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.properSMul_isotropy`,
   `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isCancelSMul_isotropy`: the isotropy group acts
   properly and freely on the fibre.
+* `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.finrank_quotientModelSpace_isotropy_eq`: the
+  model spaces of the two reduced spaces have the same dimension.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.mpullback_quotientMk_isotropy_eq_iff`: the
   diffeomorphism matches the descent equations of the two reduced forms.
 * `existsUnique_isSymplectic_mpullback_quotientMk_isotropy_eq_mpullback`, in the namespace
@@ -478,6 +480,27 @@ theorem isotropyQuotientDiffeomorphOrbitRelQuotient_symm_mk (z : h.levelSubMulAc
     (h.isotropyQuotientDiffeomorphOrbitRelQuotient_mk hreg hn d ⟨z,
       (CotangentGroupoid.anchor_eq_objOf_iff h.apply_smul).2
         (h.mem_levelSubMulAction.1 z.property)⟩).symm
+
+include hreg hn d in
+/-- **The two reduced spaces have model spaces of the same dimension.** When the level `μ⁻¹(c)`
+contains a point `z`, the model space of the groupoid reduced space `Z_c / Γ_c` has the dimension
+of the model space of the Marsden–Weinstein–Meyer reduced space `μ⁻¹(c) / G_c`: the differential
+of `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isotropyQuotientDiffeomorphOrbitRelQuotient` at
+the orbit of `z` identifies them. -/
+theorem finrank_quotientModelSpace_isotropy_eq (z : h.levelSubMulAction c) :
+    finrank ℝ (ProperSMul.QuotientModelSpace
+        (Fin (finrank ℝ (Fin (finrank ℝ (E × CoadjointModule I G) -
+          finrank ℝ (CoadjointModule I G)) → ℝ) -
+            IsLieGroupoid.anchorRank 𝓘(ℝ, CoadjointModule I G)
+              (I.prod 𝓘(ℝ, CoadjointModule I G)) (CotangentGroupoid.objOf I G c)) → ℝ)
+        (Fin (finrank ℝ E' - finrank ℝ (CoadjointModule I G)) → ℝ)) =
+      finrank ℝ (ProperSMul.QuotientModelSpace F (Fin n → ℝ)) := by
+  let := h.isotropyQuotientChartedSpace hreg
+  let := h.orbitRelQuotientChartedSpace c hreg hn d
+  have := h.isManifold_isotropyQuotient hreg
+  have := h.isManifold_orbitRelQuotient hreg hn d
+  exact ((h.isotropyQuotientDiffeomorphOrbitRelQuotient hreg hn d).symm
+    |>.mfderivToContinuousLinearEquiv (by simp) (Quotient.mk _ z)).toLinearEquiv.finrank_eq.symm
 
 /-- **The descent equations of the two reduced forms correspond.** A two-form `η` on the groupoid
 reduced space `Z_c / Γ_c` descends the restriction `i^* σ` of `σ` to the fibre of the anchor,

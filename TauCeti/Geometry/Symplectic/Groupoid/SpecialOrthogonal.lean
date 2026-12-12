@@ -34,7 +34,9 @@ the coadjoint action.
 * **The groupoid reduced space is a surface.** The groupoid reduced space `Z_c / Γ_c` is
   diffeomorphic to the Marsden–Weinstein–Meyer reduced space `μ⁻¹(c) / G_c`
   (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isotropyQuotientDiffeomorphOrbitRelQuotient`),
-  which has dimension `6 - 3 - 1 = 2`
+  so their model spaces have the same dimension
+  (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.finrank_quotientModelSpace_isotropy_eq`), and the
+  latter has dimension `6 - 3 - 1 = 2`
   (`TauCeti.CotangentBundle.finrank_quotientModelSpace_specialOrthogonalGroup`). So the model space
   of the groupoid reduced space has dimension `2`
   (`TauCeti.CotangentBundle.finrank_quotientModelSpace_isotropy_specialOrthogonalGroup`), and the
@@ -99,18 +101,23 @@ local notation "T*ℝ³" => CotangentBundle 𝓘(ℝ, Fin 3 → ℝ) (Fin 3 → 
 
 /-- **A level of nonzero angular momentum is not invariant under the rotations**: every point `z`
 with `μ(z) ≠ 0` is carried off its level by some rotation. So the level `μ⁻¹(c)` of a nonzero
-value `c` is not `SO(3)`-invariant, and only the stabilizer of `c` acts on it. -/
+value `c` is not `SO(3)`-invariant, and only the stabilizer of `c` acts on it. By coadjoint
+equivariance, a rotation keeping `z` on its level fixes `μ(z)`
+(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.mem_stabilizer_coadjointRepresentation_of_apply_eq`),
+and a half-turn about an axis orthogonal to the angular momentum does not. -/
 theorem exists_momentMap_specialOrthogonalGroup_smul_ne {z : T*ℝ³} (hz : momentMap I₃ SO₃ z ≠ 0) :
     ∃ g : SO₃, momentMap I₃ SO₃ (g • z) ≠ momentMap I₃ SO₃ z := by
-  have hℓ : cotangentAngularMomentum (modelSpaceDiffeomorph (Fin 3 → ℝ) z) ≠ 0 := fun h0 ↦
-    hz (by rw [momentMap_specialOrthogonalGroup_eq, h0, map_zero])
+  have h : (symplecticForm 𝓘(ℝ, Fin 3 → ℝ) (Fin 3 → ℝ)).IsEquivariantMomentMap
+      (momentMap I₃ SO₃) := isEquivariantMomentMap_momentMap
+  obtain ⟨ℓ, hμ⟩ : ∃ ℓ, momentMap I₃ SO₃ z = specialOrthogonalThreeDualEquiv ℓ :=
+    ⟨_, momentMap_specialOrthogonalGroup_eq z⟩
+  have hℓ : ℓ ≠ 0 := fun h0 ↦ hz (by rw [hμ, h0, map_zero])
   obtain ⟨g, -, hg⟩ :=
-    TauCeti.Matrix.exists_specialOrthogonalGroup_mul_self_eq_one_and_mulVec_eq_neg (by simp)
-      (cotangentAngularMomentum (modelSpaceDiffeomorph (Fin 3 → ℝ) z))
-  refine ⟨g, fun h ↦ hℓ ?_⟩
-  rw [momentMap_specialOrthogonalGroup_eq, momentMap_specialOrthogonalGroup_eq,
-    cotangentAngularMomentum_smul, specialOrthogonalThreeDualEquiv.injective.eq_iff, hg] at h
-  exact self_eq_neg.1 h.symm
+    TauCeti.Matrix.exists_specialOrthogonalGroup_mul_self_eq_one_and_mulVec_eq_neg (by simp) ℓ
+  refine ⟨g, fun hgz ↦ hℓ (self_eq_neg.1 ?_)⟩
+  have hmem := h.mem_stabilizer_coadjointRepresentation_of_apply_eq rfl hgz
+  rw [hμ, mem_stabilizer_coadjointRepresentation_specialOrthogonalThreeDualEquiv_iff, hg] at hmem
+  exact hmem.symm
 
 /-- **The groupoid reduced space of a nonzero value is a surface.** For a nonzero value `c` of
 the angular momentum, the reduced space `Z_c / Γ_c` of the action of the cotangent groupoid of
@@ -138,16 +145,9 @@ theorem finrank_quotientModelSpace_isotropy_specialOrthogonalGroup {c : Module.D
   obtain ⟨d⟩ := Lie.nonempty_embeddedLieSubgroupData_lieSubalgebraOfSubgroup_of_isClosed
     (I := I₃) (Lie.isClosed_stabilizer_coadjointRepresentation I₃ c)
   obtain ⟨z, hz⟩ := momentMap_specialOrthogonalGroup_surjective c
-  let := h.isotropyQuotientChartedSpace hreg
-  let := h.orbitRelQuotientChartedSpace c hreg rfl d
-  have := h.isManifold_isotropyQuotient hreg
-  have := h.isManifold_orbitRelQuotient hreg rfl d
-  -- The differential of the diffeomorphism with the Marsden–Weinstein–Meyer reduced space, at the
-  -- orbit of a point of the level, identifies the two model spaces.
   let z' : h.levelSubMulAction c := ⟨z, h.mem_levelSubMulAction.2 hz⟩
-  have hΦ := ((h.isotropyQuotientDiffeomorphOrbitRelQuotient hreg rfl d).symm
-    |>.mfderivToContinuousLinearEquiv (by simp) (Quotient.mk _ z')).toLinearEquiv.finrank_eq
-  exact hΦ.symm.trans (finrank_quotientModelSpace_specialOrthogonalGroup h hc rfl d z')
+  exact (h.finrank_quotientModelSpace_isotropy_eq hreg rfl d z').trans
+    (finrank_quotientModelSpace_specialOrthogonalGroup h hc rfl d z')
 
 /-- **The anchor of the cotangent groupoid of `SO(3)` has rank two at a nonzero value**: the
 groupoid orbit of a nonzero `c ∈ 𝔰𝔬(3)*`, the coadjoint orbit of `c`, which is a sphere
