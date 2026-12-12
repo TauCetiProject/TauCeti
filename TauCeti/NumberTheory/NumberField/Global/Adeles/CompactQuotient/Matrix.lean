@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
-import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
 
 /-!
 # Compactness of the additive adelic matrix quotient
 
-The entrywise images of matrices over a number field form an additive subgroup of the adelic
-matrices. Its quotient is compact, in particular the quotient on which the trace characters of
-square matrices are defined.
+The quotient of the adelic matrices by `TauCeti.GlobalNumberFields.principalMatrixSubgroup`
+is compact, in particular the quotient on which the trace characters of square matrices are
+defined.
 -/
 
 public section
@@ -24,16 +24,6 @@ open scoped NumberField.AdeleRing
 namespace TauCeti.GlobalNumberFields
 
 variable (K : Type*) [Field K] [NumberField K]
-
-/-- The diagonal copy of the matrices over `K` inside the adelic matrices. -/
-noncomputable def principalMatrixSubgroup (m n : Type*) : AddSubgroup (Matrix m n 𝔸[K]) :=
-  ((algebraMap K 𝔸[K]).toAddMonoidHom.mapMatrix).range
-
-/-- The principal matrix subgroup consists of the entrywise images of rational matrices. -/
-@[simp]
-theorem mem_principalMatrixSubgroup {m n : Type*} {M : Matrix m n 𝔸[K]} :
-    M ∈ principalMatrixSubgroup K m n ↔ ∃ T : Matrix m n K, T.map (algebraMap K 𝔸[K]) = M :=
-  (Iff.rfl)
 
 /-- The additive quotient of adelic matrices by the rational matrices is compact. -/
 instance compactSpace_quotient_principalMatrixSubgroup (m n : Type*) :

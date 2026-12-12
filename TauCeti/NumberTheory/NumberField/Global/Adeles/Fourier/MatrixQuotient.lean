@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient.Matrix
 import Mathlib.LinearAlgebra.Matrix.Bilinear
 import TauCeti.Algebra.Group.AddChar.Quotient
-import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
 
 /-!
 # Fourier coefficients on the additive quotient of adelic matrices
