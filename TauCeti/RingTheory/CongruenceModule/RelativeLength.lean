@@ -590,9 +590,7 @@ theorem length_quot_annihilators_le_sum_rank_mul_relCongruence
         (Module.finrank O
             ((Submodule.torsionBySet A M {f : A | (f : X → O) π = 0}).restrictScalars O) : ℕ∞) *
           Module.length O (O ⧸ A.relCongruenceIdeal Z π) := by
-  have h1 : Module.length O (O ⧸ Ideal.span {(1 : O)}) = 0 :=
-    Module.length_eq_zero_iff.mpr (Submodule.Quotient.subsingleton_iff.mpr
-      Ideal.span_singleton_one)
+  have h1 : Module.length O (O ⧸ Ideal.span {(1 : O)}) = 0 := Ring.ord_one O
   -- the identity kills the torsion of the functions supported everywhere, which is zero
   have hkill : torsionBySet A M (A.supportedIdeal ((Z : Set X) \ Z)ᶜ) ≤
       LinearMap.ker (1 : Module.End A M) := fun m hm ↦ by
