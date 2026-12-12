@@ -508,6 +508,12 @@ theorem map_empiricalMeasure {β : Type*} [MeasurableSpace β] {f : α → β} (
     (x : ℕ → α) (n : ℕ) : (empiricalMeasure x n).map f = empiricalMeasure (f ∘ x) n :=
   map_empiricalMeasureOfFintype hf _
 
+/-- The empirical measure of the first `n + 1` terms of a sequence is the empirical measure of
+the finite population of those terms. -/
+theorem empiricalMeasure_eq_empiricalMeasureOfFintype (x : ℕ → α) (n : ℕ) :
+    empiricalMeasure x n = empiricalMeasureOfFintype (fun i : Fin (n + 1) => x i) :=
+  (rfl)
+
 /-- The measure underlying an empirical measure is the uniform finite sum of Dirac measures. -/
 @[simp]
 theorem empiricalMeasure_toMeasure (x : ℕ → α) (n : ℕ) : (empiricalMeasure x n : Measure α) =

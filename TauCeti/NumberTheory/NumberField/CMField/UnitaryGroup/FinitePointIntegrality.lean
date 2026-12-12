@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVacuum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar.Torsion
 
@@ -13,7 +14,9 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar.Torsion
 
 Evaluating a theta function of a translated vector at a finite point gives the value at
 another finite point times a finite adelic phase. The phase and the semicharacter used to
-sign a translation are roots of unity, so both drop out under a valuation of `ℂ`. Finite sums
+sign a translation are roots of unity, so both drop out under a valuation of `ℂ`, as do the
+values of the self-dual character, of the finite datum and of the scalar relating `ϱ_f(x) ϱ_f(y)`
+to `ϱ_f(x + y)`. Finite sums
 of signed translates therefore preserve integrality of all finite-point theta values. The
 argument only needs the Heisenberg product law and linearity of the theta functional.
 
@@ -34,11 +37,32 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E}
   (W : WeilData Φ) {n : Type*} [Fintype n]
   {Γ₀ : Type*} [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation ℂ Γ₀)
 
+/-- The values of the self-dual character `ψ₀` are units for every valuation. -/
+@[simp↓] theorem valuation_selfDualAddChar (z : 𝔸ᶠ[E]) : v (W.selfDualAddChar z : ℂ) = 1 := by
+  rw [selfDualAddChar_apply, v.map_finiteAdeleAddChar]
+
 /-- The factor used to sign a finite translation is a unit for every valuation. -/
 @[simp↓] theorem valuation_semichar (a : n → 𝔸ᶠ[E]) : v (W.semichar a : ℂ) = 1 := by
   rw [W.semichar_eq_finiteAdeleAddChar, v.map_finiteAdeleAddChar]
 
+/-- The inverse of the factor used to sign a finite translation is a unit for every valuation. -/
+@[simp↓] theorem valuation_semichar_inv (a : n → 𝔸ᶠ[E]) :
+    v (((W.semichar a)⁻¹ : Circle) : ℂ) = 1 := by
+  rw [W.semichar_eq_finiteAdeleAddChar, ← AddChar.map_neg_eq_inv, v.map_finiteAdeleAddChar]
+
 variable [DecidableEq n] {s : n → ℤˣ}
+
+/-- The values of the finite datum `β_f` are units for every valuation. -/
+@[simp↓] theorem valuation_finiteDatum (x y : n → 𝔸ᶠ[E]) : v (W.finiteDatum n x y) = 1 := by
+  rw [finiteDatum_apply, valuation_selfDualAddChar]
+
+/-- The scalar `(semi(x) semi(y) / semi(x + y)) β_f(x, y)` relating `ϱ_f(x) ϱ_f(y)` and
+`ϱ_f(x + y)` on the space of data is a unit for every valuation. -/
+theorem valuation_finHeisenbergOp_scalar (x y : n → 𝔸ᶠ[E]) :
+    v ((W.semichar x * W.semichar y / W.semichar (x + y) : Circle) * W.finiteDatum n x y : ℂ) =
+      1 := by
+  simp only [div_eq_mul_inv, Circle.coe_mul, map_mul, W.valuation_semichar,
+    W.valuation_semichar_inv, W.valuation_finiteDatum, mul_one]
 
 /-- Between finite vectors the adelic Heisenberg phase is a unit for every valuation,
 independently of the signature at infinity. -/

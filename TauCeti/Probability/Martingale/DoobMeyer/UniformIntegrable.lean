@@ -66,7 +66,7 @@ private theorem setIntegral_sub_stoppedValue_le
   have hτ := MeasureTheory.norm_integral_le_of_eLpNorm_one_le hε' (hδ τ _ hs)
   rw [Real.norm_eq_abs] at hN hτ
   rw [← BoundedStoppingTime.stoppedValue_ofComp hg hgN hσ hσN, integral_sub (hX (g N)).integrableOn
-    (memLp_one_iff_integrable.1 (hU.memLp τ)).integrableOn]
+    (memLp_one_iff_integrable.1 (hU.memLp one_ne_zero τ)).integrableOn]
   linarith [le_abs_self (∫ ω in {ω | σ ω < N}, X (g N) ω ∂μ),
     neg_abs_le (∫ ω in {ω | σ ω < N}, stoppedValue X τ.val ω ∂μ)]
 

@@ -59,7 +59,7 @@ variable {k H : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
 
 /-- Functions vanishing at every point of the subgroup. -/
 private def pointKernelIdeal (S : Subgroup (WithConv (H →ₐ[k] k))) : Ideal H :=
-  ⨅ g : S, RingHom.ker g.val.ofConv
+  ⨅ g : S, RingHom.ker (g.val.ofConv : H →+* k)
 
 private theorem mem_pointKernelIdeal (S : Subgroup (WithConv (H →ₐ[k] k))) (x : H) :
     x ∈ pointKernelIdeal S ↔ ∀ g : S, g.val.ofConv x = 0 := by
@@ -86,9 +86,11 @@ private theorem comul_mem_pointKernelIdeal (S : Subgroup (WithConv (H →ₐ[k] 
       Ideal.leftTensorIdeal (R := k) (B := H) (pointKernelIdeal S) ⊔
         Ideal.rightTensorIdeal (R := k) (A := H) (pointKernelIdeal S) := by
   let q := Ideal.Quotient.mkₐ k (pointKernelIdeal S)
-  have hker : RingHom.ker q = pointKernelIdeal S := Ideal.Quotient.mkₐ_ker k (pointKernelIdeal S)
+  have hker : RingHom.ker (q : H →+* H ⧸ pointKernelIdeal S) = pointKernelIdeal S :=
+    Ideal.Quotient.mkₐ_ker k (pointKernelIdeal S)
   rw [← hker, ← AlgHom.ker_tensorProduct_map_eq_leftTensorIdeal_sup_rightTensorIdeal q q
-    (Ideal.Quotient.mkₐ_surjective k _) (Ideal.Quotient.mkₐ_surjective k _), RingHom.mem_ker]
+    (Ideal.Quotient.mkₐ_surjective k _) (Ideal.Quotient.mkₐ_surjective k _), RingHom.mem_ker,
+    RingHom.coe_coe]
   apply tensor_eq_zero_of_forall_productMap_eq_zero
     (quotientEval S) (quotientEval S) (quotientEval_separates S) (quotientEval_separates S)
   intro g h
@@ -131,7 +133,7 @@ theorem eq_zero_of_forall_liftQuotientPoint_apply_eq_zero
 
 /-- The underlying ideal is the intersection of the kernels of the evaluations. -/
 theorem vanishingIdeal_toIdeal (S : Subgroup (WithConv (H →ₐ[k] k))) :
-    (vanishingIdeal S).toIdeal = ⨅ g : S, RingHom.ker g.val.ofConv := by
+    (vanishingIdeal S).toIdeal = ⨅ g : S, RingHom.ker (g.val.ofConv : H →+* k) := by
   ext x
   rw [mem_toIdeal, mem_vanishingIdeal]
   simp [RingHom.mem_ker]
@@ -140,7 +142,7 @@ theorem vanishingIdeal_toIdeal (S : Subgroup (WithConv (H →ₐ[k] k))) :
 theorem isRadical_vanishingIdeal (S : Subgroup (WithConv (H →ₐ[k] k))) :
     (vanishingIdeal S).toIdeal.IsRadical := by
   rw [vanishingIdeal_toIdeal]
-  exact Ideal.isRadical_iInf _ fun g ↦ (Ideal.isRadical_bot (R := k)).comap g.val.ofConv
+  exact Ideal.isRadical_iInf _ fun g ↦ (Ideal.isRadical_bot (R := k)).comap (g.val.ofConv : H →+* k)
 
 /-- The closed subgroup cut out by the vanishing ideal of a point subgroup is reduced. -/
 instance isReduced_quotient_vanishingIdeal (S : Subgroup (WithConv (H →ₐ[k] k))) :
@@ -295,9 +297,9 @@ theorem vanishingIdeal_toIdeal_eq_ker [IsAlgClosed k] {B : Type*} [CommRing B] [
     [Algebra.FiniteType k B] [IsReduced B] (φ : H →ₐ[k] B)
     (S : Subgroup (WithConv (H →ₐ[k] k)))
     (hS : (S : Set (WithConv (H →ₐ[k] k))) = Set.range fun b : B →ₐ[k] k ↦ toConv (b.comp φ)) :
-    (vanishingIdeal S).toIdeal = RingHom.ker φ := by
+    (vanishingIdeal S).toIdeal = RingHom.ker (φ : H →+* B) := by
   ext x
-  rw [mem_toIdeal, mem_vanishingIdeal, RingHom.mem_ker]
+  rw [mem_toIdeal, mem_vanishingIdeal, RingHom.mem_ker, RingHom.coe_coe]
   constructor
   · intro hx
     refine eq_of_forall_algHom_apply_eq (k := k) (K := k) fun b ↦ ?_

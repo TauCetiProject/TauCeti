@@ -20,6 +20,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 import TauCeti.Analysis.Calculus.Deriv.Complex
 import TauCeti.Analysis.Contour.LogDerivFTC
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.LevelSet
@@ -82,10 +83,9 @@ Interval integrals of elementary functions in closed form or as series, continui
 * `TauCeti.integral_inv_linear_mul_eq_log_sub`:
   `∫ t in a₀..b₀, (z₀ + t * d)⁻¹ * d = log (u * (z₀ + b₀ * d)) - log (u * (z₀ + a₀ * d))`
   when `u * (z₀ + t * d) ∈ Complex.slitPlane` on `uIcc a₀ b₀`.
-* `TauCeti.integral_cexp_intCast_mul_mul_I`: `∫ θ in -π..π, exp (k θ i)` is `2π` for
-  integer `k = 0` and `0` otherwise, the orthogonality of the Fourier characters on `[-π, π]`.
 * `TauCeti.integral_cexp_intCast_mul_mul_I_arc`: `∫_α^{2π−α} e^{imθ} dθ = −2 sin(mα) / m` for
-  `m ≠ 0`.
+  `m ≠ 0`; the full period `[-π, π]` is `TauCeti.integral_cexp_intCast_mul_mul_I`, in
+  `TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter`.
 * `TauCeti.inv_mul_integral_cexp_intCast_mul_mul_I_arc`,
   `TauCeti.inv_mul_integral_cexp_zero_mul_mul_I_arc`:
   the normalised arc integral `(2π)⁻¹ ∫_α^{2π−α} e^{imθ} dθ` is
@@ -595,23 +595,6 @@ theorem integral_inv_mul_one_add_mul {s t C : ℝ}
       (div_ne_zero h1 h2)
     exact this.congr_deriv (by simp only [Pi.div_apply]; field_simp; ring)
   · exact ContinuousOn.intervalIntegrable (ContinuousOn.inv₀ (by fun_prop) h)
-
-/-- The integral of the Fourier character `θ ↦ exp (k θ i)` over `[-π, π]`, for an integer `k`: it
-is `2π` when `k = 0`, and vanishes otherwise because `exp (k θ i)` has period `2π`. -/
-theorem integral_cexp_intCast_mul_mul_I (k : ℤ) :
-    ∫ θ in -Real.pi..Real.pi, Complex.exp (k * θ * Complex.I) =
-      if k = 0 then 2 * (Real.pi : ℂ) else 0 := by
-  rcases eq_or_ne k 0 with rfl | hk
-  · simp only [Int.cast_zero, zero_mul, Complex.exp_zero, intervalIntegral.integral_const,
-      sub_neg_eq_add, Complex.real_smul, mul_one, ↓reduceIte]
-    push_cast
-    ring
-  · have hc : (k : ℂ) * Complex.I ≠ 0 := mul_ne_zero (Int.cast_ne_zero.mpr hk) Complex.I_ne_zero
-    have hper : Complex.exp (k * Complex.I * Real.pi) =
-        Complex.exp (k * Complex.I * ((-Real.pi : ℝ) : ℂ)) :=
-      Complex.exp_eq_exp_iff_exists_int.mpr ⟨k, by push_cast; ring⟩
-    simp_rw [mul_right_comm _ _ Complex.I]
-    rw [integral_exp_mul_complex hc, ite_eq_right hk, hper, sub_self, zero_div]
 
 open Complex in
 open scoped Real in

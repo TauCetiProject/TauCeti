@@ -37,6 +37,8 @@ generator modulo `N` depend only on the `Γ₀(N)`-orbit of the cusp (see also
   `g = gcd(c, N)`, the divisor in the label of the cusp.
 * `TauCeti.conj_T_zpow_mem_Gamma0_iff_cuspWidthGamma0_dvd`: the translations in `Γ₀(N)` fixing
   `γ ∞` are the powers of `T` with exponent divisible by the width.
+* `TauCeti.conj_T_zpow_mem_Gamma1_iff`: the translations in `Γ₁(N)` fixing `γ ∞`; at `γ = S`
+  the cusp `0` of `Γ₁(N)` has width `N`.
 * `TauCeti.cuspGeneratorGamma0`: the element `γ T^w γ⁻¹` of `Γ₀(N)`.
 * `TauCeti.cuspWidthGamma0_mul_mul` and `TauCeti.Gamma0Map_cuspGeneratorGamma0_mul_mul`: the
   width and the lower-right entry of the generator modulo `N` are unchanged when `γ` is multiplied
@@ -61,6 +63,17 @@ theorem conj_T_zpow_mem_Gamma0_iff (N : ℕ) (γ : SL(2, ℤ)) (j : ℤ) :
   rw [mem_Gamma0_iff_dvd]
   rw [γ.coe_conj_T_zpow j]
   simp [neg_mul]
+
+/-- A translation fixing `γ ∞` lies in `Γ₁(N)` exactly when the level divides its exponent times
+`a c` and times `c²`, for `γ = [a,b;c,d]`. At `γ = S`, where `a = 0` and `c = 1`, this says that
+the cusp `S ∞ = 0` of `Γ₁(N)` has width `N`. -/
+theorem conj_T_zpow_mem_Gamma1_iff (N : ℕ) (γ : SL(2, ℤ)) (j : ℤ) :
+    γ * ModularGroup.T ^ j * γ⁻¹ ∈ Gamma1 N ↔
+      (N : ℤ) ∣ j * γ 0 0 * γ 1 0 ∧ (N : ℤ) ∣ j * γ 1 0 ^ 2 := by
+  rw [Gamma1_mem, γ.coe_conj_T_zpow j]
+  simp only [of_apply, cons_val', cons_val_zero, cons_val_one, empty_val', cons_val_fin_one,
+    Int.cast_sub, Int.cast_add, Int.cast_one, sub_eq_self, add_eq_left, neg_mul, Int.cast_neg,
+    neg_eq_zero, ZMod.intCast_zmod_eq_zero_iff_dvd _ N, and_self_left]
 
 /-- **The width of the cusp `γ ∞` of `Γ₀(N)`**: `N / gcd(N,c²)` for `c = γ₁₀` the lower-left
 entry of `γ`, so that `γ ∞ = a / c`. At positive level, the translations in `Γ₀(N)` fixing

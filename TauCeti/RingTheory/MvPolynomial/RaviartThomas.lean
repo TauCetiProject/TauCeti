@@ -23,6 +23,9 @@ hold for `d ≥ 1`).
 
 ## Main results
 
+* `TauCeti.exists_sum_mul_eval_eq_of_mem_raviartThomas`: over any commutative semiring, for
+  `v ∈ RT_k` and coefficients `n`, `c`, there is a polynomial `r` of total degree at most `k` with
+  `∑ₗ nₗ vₗ(x) = r(x)` at every point `x` with `∑ₗ nₗ xₗ = c`.
 * `TauCeti.finrank_raviartThomas`: over a field and for `d ≥ 1`,
   `dim RT_k = d C(k + d, d) + C(k + d - 1, d - 1)` (Ern and Guermond, Lemma 14.6, p. 163, which
   writes it as `(k + d + 1) C(k + d - 1, k)`).
@@ -95,6 +98,24 @@ theorem polyFieldsTotalDegreeLE_le_raviartThomas (k : ℕ) :
 theorem xMul_mem_raviartThomas {k : ℕ} {q : MvPolynomial σ R} (hq : q.IsHomogeneous k) :
     xMul q ∈ raviartThomas σ R k :=
   Submodule.mem_sup_right (Submodule.mem_map_of_mem ((mem_homogeneousSubmodule k q).2 hq))
+
+/-- **Normal traces of Raviart–Thomas fields**, over any commutative semiring: for `v ∈ RT_k`
+and coefficients `n` and `c`, the combination `∑ₗ nₗ vₗ(x)` agrees with one polynomial `r` of
+total degree at most `k` at every point `x` with `∑ₗ nₗ xₗ = c`. -/
+theorem exists_sum_mul_eval_eq_of_mem_raviartThomas [Fintype σ]
+    {k : ℕ} {v : σ → MvPolynomial σ R} (hv : v ∈ raviartThomas σ R k) (n : σ → R) (c : R) :
+    ∃ r ∈ restrictTotalDegree σ R k, ∀ x : σ → R, ∑ l, n l * x l = c →
+      ∑ l, n l * eval x (v l) = eval x r := by
+  obtain ⟨p, hp, q, hq, rfl⟩ := mem_raviartThomas.1 hv
+  refine ⟨∑ l, n l • p l + c • q, add_mem (Submodule.sum_mem _ fun l _ ↦
+    Submodule.smul_mem _ _ ((mem_restrictTotalDegree _ _ _).2 (mem_polyFieldsTotalDegreeLE.1 hp l)))
+    (Submodule.smul_mem _ _ ((mem_restrictTotalDegree _ _ _).2 hq.totalDegree_le)), ?_⟩
+  intro x hx
+  simp only [Pi.add_apply, xMul_apply, map_add, map_mul, eval_X, map_sum, smul_eval, mul_add,
+    Finset.sum_add_distrib]
+  rw [← hx, Finset.sum_mul]
+  congr 1
+  exact Finset.sum_congr rfl fun l _ ↦ by ring
 
 /-- `RT_k ⊆ P_{k+1}^d`: the Raviart–Thomas space has total degree at most `k + 1` (the other
 inclusion `P_k^d ⊆ RT_k` is `TauCeti.polyFieldsTotalDegreeLE_le_raviartThomas`). -/

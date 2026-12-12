@@ -16,7 +16,7 @@ import Mathlib.Algebra.Group.Action.Pointwise.Set.Basic
 import Mathlib.GroupTheory.Coset.Defs
 
 /-!
-# Regularity and connectivity of Cayley graphs
+# Walks, degrees and connectivity of Cayley graphs
 
 In Mathlib's Cayley graph `SimpleGraph.mulCayley S` of a group, two distinct elements `x` and `y`
 are adjacent when `x⁻¹ * y ∈ S` or `y⁻¹ * x ∈ S`, so the graph does not change when `S` is
@@ -34,6 +34,9 @@ when `S` generates the group. Every statement has its additive counterpart for `
 
 * `TauCeti.mulCayley_adj_iff_of_inv_eq`: for `S⁻¹ = S` and `1 ∉ S`, `x` and `y` are adjacent
   exactly when `x⁻¹ * y ∈ S`.
+* `TauCeti.exists_list_prod_of_walk_mulCayley`: a walk of length `n` multiplies its starting
+  point by a product of `n` elements of `S ∪ S⁻¹`.
+* `TauCeti.degree_mulCayley_le`: the degrees for finite `S` are at most `|S ∪ S⁻¹|`.
 * `TauCeti.neighborSet_mulCayley`, `TauCeti.encard_neighborSet_mulCayley`: for every `S`,
   the neighbours of `x` are the `x * s` with `1 ≠ s ∈ S ∪ S⁻¹`, so every vertex has degree
   `|(S ∪ S⁻¹) \ {1}|` in `ℕ∞`.
@@ -81,6 +84,22 @@ theorem mulCayley_adj_iff_of_inv_eq {S : Set Γ} (hS : S⁻¹ = S) (h1 : (1 : Γ
   rintro rfl
   exact h1 (by simpa using h)
 
+/-- A walk in the Cayley graph of a set `S` multiplies its starting point by one element of
+`S ∪ S⁻¹` at every step. -/
+@[to_additive /-- A walk in the additive Cayley graph of a set `S` adds one element of `S ∪ -S`
+to its starting point at every step. -/]
+theorem exists_list_prod_of_walk_mulCayley {S : Set Γ} {u v : Γ}
+    (p : (mulCayley S).Walk u v) :
+    ∃ l : List Γ, (∀ s ∈ l, s ∈ S ∪ S⁻¹) ∧ l.length = p.length ∧ v = u * l.prod := by
+  induction p with
+  | nil => exact ⟨[], by simp⟩
+  | @cons u w v h p ih =>
+    obtain ⟨m, hm, hc, rfl⟩ := ih
+    have hs : u⁻¹ * w ∈ S ∪ S⁻¹ := ((mulCayley_adj S u w).1 h).2.elim
+      Or.inl fun h' ↦ Or.inr (by simpa using h')
+    exact ⟨(u⁻¹ * w) :: m, by simpa only [List.forall_mem_cons] using And.intro hs hm,
+      by simp [hc], by simp [mul_assoc]⟩
+
 /-- **The neighbours in a Cayley graph.** In the Cayley graph of any set `S`, the neighbours of
 `x` are the translates `x * s` of the elements `s ≠ 1` of `S ∪ S⁻¹`. -/
 @[to_additive /-- **The neighbours in an additive Cayley graph.** In the additive Cayley graph of
@@ -98,6 +117,17 @@ set `S`, every vertex has `|(S ∪ -S) \ {0}|` neighbours, counted in `ℕ∞`. 
 theorem encard_neighborSet_mulCayley (S : Set Γ) (x : Γ) :
     ((mulCayley S).neighborSet x).encard = ((S ∪ S⁻¹) \ {1}).encard := by
   rw [neighborSet_mulCayley, Set.encard_smul_set]
+
+/-- Every vertex of the Cayley graph of a finite set `S` has at most `|S ∪ S⁻¹|` neighbours. -/
+@[to_additive /-- Every vertex of the additive Cayley graph of a finite set `S` has at most
+`|S ∪ -S|` neighbours. -/]
+theorem degree_mulCayley_le [DecidableEq Γ] (S : Finset Γ) (v : Γ)
+    [Fintype ((mulCayley (S : Set Γ)).neighborSet v)] :
+    (mulCayley (S : Set Γ)).degree v ≤ (S ∪ S⁻¹).card := by
+  rw [← Nat.cast_le (α := ℕ∞), ← encard_neighborSet, encard_neighborSet_mulCayley]
+  simpa [← Finset.coe_inv, ← Finset.coe_union] using
+    Set.encard_le_encard (Set.sdiff_subset :
+      ((S : Set Γ) ∪ (S : Set Γ)⁻¹) \ {1} ⊆ (S : Set Γ) ∪ (S : Set Γ)⁻¹)
 
 /-- The Cayley graph of a finite set is locally finite, in any group: the neighbours of `x` are
 the elements `x * s` with `1 ≠ s ∈ S ∪ S⁻¹`. -/

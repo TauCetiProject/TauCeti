@@ -236,7 +236,7 @@ theorem exists_isUnitary_multiplierAction_iff [SigmaFinite μ] {ρ : G → X →
         ← eLpNorm_two_sq_eq_lintegral (Lp.aestronglyMeasurable f),
         Lp.eNorm_def]
     have hMem (g : G) (f : Lp 𝕜 2 μ) : MemLp (multiplierAction α g f) 2 μ := by
-      refine memLp_iff.mpr (lt_top_iff_ne_top.mpr fun heq ↦ ?_)
+      refine (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr (lt_top_iff_ne_top.mpr fun heq ↦ ?_)
       have hfin := ENNReal.pow_ne_top (n := 2) (Lp.eLpNorm_ne_top f)
       rw [← Lp.eNorm_def, ← hnorm, heq] at hfin
       simp at hfin
