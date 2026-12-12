@@ -60,18 +60,21 @@ structure IsIwahoriMatchingPolynomial (σ : K →+* K) (p : ℕ) (ι : K' →+* 
     (a : Matrix m m K) = aeval (γ : Matrix m m K) z →
     ∀ x : GL m K', GeneralLinearGroup.map ι x = γ →
       MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p a = γ →
-      (x ∈ doubleCoset (diagGL s) ((iwahoriOne m (Valued.v (R := K')).valuationSubring).map
+      (x ∈ doubleCoset (GeneralLinearGroup.diagonal s) ((iwahoriOne m (Valued.v
+          (R := K')).valuationSubring).map
           (GeneralLinearGroup.map (algebraMap _ K')))
         ((iwahoriOne m (Valued.v (R := K')).valuationSubring).map
           (GeneralLinearGroup.map (algebraMap _ K'))) ↔
-       a ∈ doubleCoset (diagGL t) ((iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+       a ∈ doubleCoset (GeneralLinearGroup.diagonal t)
+           ((iwahoriOne m (Valued.v (R := K)).valuationSubring).map
           (GeneralLinearGroup.map (algebraMap _ K)))
         ((iwahoriOne m (Valued.v (R := K)).valuationSubring).map
           (GeneralLinearGroup.map (algebraMap _ K))))
   /-- Every `δ ∈ I₁ · diag(t) · I₁` with twisted norm `γ` satisfies `a⁻¹ * δ ∈ I₁`. -/
   inv_mul_mem_map_iwahoriOne : ∀ γ a : GL m K, (γ : Matrix m m K).charpoly = P →
     (a : Matrix m m K) = aeval (γ : Matrix m m K) z →
-    ∀ δ ∈ doubleCoset (diagGL t) ((iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+    ∀ δ ∈ doubleCoset (GeneralLinearGroup.diagonal t) ((iwahoriOne m (Valued.v
+        (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K)))
       ((iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))),
@@ -87,19 +90,21 @@ theorem exists_conj_map_eq_twistedNorm_diagGL_of_mem_doubleCoset [MulArchimedean
     (h_norms : ∀ x : K', Valued.v (ι x - 1) < 1 →
       ∃ y : Kˣ, Valued.v ((y : K) - 1) < 1 ∧ ∏ i ∈ range p, (σ ^ i) (y : K) = ι x)
     {t : m → Kˣ} {s : m → K'ˣ} (hs_mono : StrictMono fun i : m ↦ Valued.v (s i : K'))
-    (hs_norm : GeneralLinearGroup.map ι (diagGL s) =
-      MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p (diagGL t))
-    {x : GL m K'} (hx : x ∈ doubleCoset (diagGL s)
+    (hs_norm : GeneralLinearGroup.map ι (GeneralLinearGroup.diagonal s) =
+      MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p (GeneralLinearGroup.diagonal t))
+    {x : GL m K'} (hx : x ∈ doubleCoset (GeneralLinearGroup.diagonal s)
       ((iwahoriOne m (Valued.v (R := K')).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K')))
       ((iwahoriOne m (Valued.v (R := K')).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K')))) :
     ∃ k ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K)),
-      ∃ d : m → Kˣ, diagGL d ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+      ∃ d : m → Kˣ, GeneralLinearGroup.diagonal d ∈ (iwahoriOne m (Valued.v
+          (R := K)).valuationSubring).map
           (GeneralLinearGroup.map (algebraMap _ K)) ∧
         k⁻¹ * GeneralLinearGroup.map ι x * k =
-          MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p (diagGL (t * d)) := by
+          MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p
+              (GeneralLinearGroup.diagonal (t * d)) := by
   obtain ⟨k, hk, e, he_mem, h_conj⟩ :=
     exists_inv_mul_mul_map_eq_diagGL_mul hs_mono (RingHom.id K') (fun _ ↦ rfl)
       Function.surjective_id hx
@@ -119,7 +124,8 @@ theorem exists_conj_map_eq_twistedNorm_diagGL_of_mem_doubleCoset [MulArchimedean
     h_conj
   simp only [map_mul, map_inv, GeneralLinearGroup.map_id, MonoidHom.id_apply] at h1
   rw [h1, GeneralLinearGroup.twistedNorm_diagGL_val, Units.val_mul,
-    GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_map_apply, diagGL_coe, diagGL_coe,
+    GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_map_apply,
+        GeneralLinearGroup.coe_diagonal_apply, GeneralLinearGroup.coe_diagonal_apply,
     Matrix.diagonal_map (map_zero ι), Matrix.diagonal_map (map_zero ι),
     Matrix.diagonal_mul_diagonal]
   congr 1; ext i
@@ -131,14 +137,14 @@ theorem exists_conj_map_eq_twistedNorm_diagGL_of_mem_doubleCoset [MulArchimedean
 private theorem eq_of_prod_pow_apply_diagGL_eq {σ : K →+* K} {p : ℕ}
     (hv : ∀ x : K, Valued.v (σ x) = Valued.v x) (hp : 0 < p) {t d d' : m → Kˣ}
     (ht_mono : StrictMono fun i : m ↦ Valued.v (t i : K))
-    (hd : diagGL d ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+    (hd : GeneralLinearGroup.diagonal d ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K)))
-    (hd' : diagGL d' ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+    (hd' : GeneralLinearGroup.diagonal d' ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K))) {i j : m}
     (h_eq : ∏ l ∈ range p, (σ ^ l) ((t * d) i : K) = ∏ l ∈ range p, (σ ^ l) ((t * d') j : K)) :
     i = j := by
   have hval (e : m → Kˣ)
-      (he : diagGL e ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+      (he : GeneralLinearGroup.diagonal e ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))) (a : m) :
       Valued.v (∏ l ∈ range p, (σ ^ l) ((t * e) a : K)) = Valued.v (t a : K) ^ p := by
     have hu := (Valuation.isEquiv_valuation_valuationSubring Valued.v).eq_one_iff_eq_one.mpr
@@ -161,15 +167,16 @@ theorem exists_iwahoriMatchingPolynomial [MulArchimedean Γ₀ˣ]
     (h_norms : ∀ x : K', Valued.v (ι x - 1) < 1 →
       ∃ y : Kˣ, Valued.v ((y : K) - 1) < 1 ∧ ∏ i ∈ range p, (σ ^ i) (y : K) = ι x)
     {t : m → Kˣ} {s : m → K'ˣ} (ht_mono : StrictMono fun i : m ↦ Valued.v (t i : K))
-    (hs_norm : GeneralLinearGroup.map ι (diagGL s) =
-      MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p (diagGL t)) (P : K[X])
+    (hs_norm : GeneralLinearGroup.map ι (GeneralLinearGroup.diagonal s) =
+      MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p (GeneralLinearGroup.diagonal t)) (P : K[X])
     (hP : P ∈ (fun γ : GL m K ↦ (γ : Matrix m m K).charpoly) ''
-      (GeneralLinearGroup.map ι '' doubleCoset (diagGL s)
+      (GeneralLinearGroup.map ι '' doubleCoset (GeneralLinearGroup.diagonal s)
           ((iwahoriOne m (Valued.v (R := K')).valuationSubring).map
             (GeneralLinearGroup.map (algebraMap _ K')))
           ((iwahoriOne m (Valued.v (R := K')).valuationSubring).map
             (GeneralLinearGroup.map (algebraMap _ K'))) ∪
-        MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p '' doubleCoset (diagGL t)
+        MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p '' doubleCoset
+            (GeneralLinearGroup.diagonal t)
           ((iwahoriOne m (Valued.v (R := K)).valuationSubring).map
             (GeneralLinearGroup.map (algebraMap _ K)))
           ((iwahoriOne m (Valued.v (R := K)).valuationSubring).map
@@ -178,11 +185,12 @@ theorem exists_iwahoriMatchingPolynomial [MulArchimedean Γ₀ˣ]
   let I₁ := (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
     (GeneralLinearGroup.map (algebraMap _ K))
   have hs_mono := strictMono_valuation_of_map_diagGL_eq_twistedNorm hv hp h_val ht_mono hs_norm
-  let ν (d : m → Kˣ) := MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p (diagGL (t * d))
+  let ν (d : m → Kˣ) := MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p
+      (GeneralLinearGroup.diagonal (t * d))
   let ρ (d : m → Kˣ) (i : m) : K := ∏ l ∈ range p, (σ ^ l) ((t * d) i : K)
   obtain ⟨γ₀, hγ₀_mem, rfl⟩ := hP
   obtain ⟨k₀, -, d₀, hd₀, h_conj₀⟩ :
-      ∃ k ∈ I₁, ∃ d : m → Kˣ, diagGL d ∈ I₁ ∧ k⁻¹ * γ₀ * k = ν d :=
+      ∃ k ∈ I₁, ∃ d : m → Kˣ, GeneralLinearGroup.diagonal d ∈ I₁ ∧ k⁻¹ * γ₀ * k = ν d :=
     hγ₀_mem.elim (fun ⟨_, hx, h⟩ ↦ h ▸
       exists_conj_map_eq_twistedNorm_diagGL_of_mem_doubleCoset h_val h_norms hs_mono hs_norm hx)
       fun ⟨_, hδ, h⟩ ↦ let ⟨k, hk, d, hd, _, hn⟩ :=
@@ -190,18 +198,20 @@ theorem exists_iwahoriMatchingPolynomial [MulArchimedean Γ₀ˣ]
   have hP_eq : (γ₀ : Matrix m m K).charpoly = (diagonal (ρ d₀)).charpoly := by
     dsimp only [ν] at h_conj₀
     rw [← GeneralLinearGroup.twistedNorm_diagGL_val σ p (t * d₀), ← h_conj₀]; simp [coe_units_inv]
-  have h_inj {d : m → Kˣ} (hd : diagGL d ∈ I₁) {i j : m} (h : ρ d i = ρ d₀ j) : i = j :=
+  have h_inj {d : m → Kˣ} (hd : GeneralLinearGroup.diagonal d ∈ I₁) {i j : m} (h : ρ d i =
+      ρ d₀ j) : i = j :=
     eq_of_prod_pow_apply_diagGL_eq hv hp ht_mono hd hd₀ h
   let z : K[X] := Lagrange.interpolate Finset.univ (ρ d₀) fun i ↦ ((t * d₀) i : K)
   have hz (i : m) : z.eval (ρ d₀ i) = ((t * d₀) i : K) :=
     Lagrange.eval_interpolate_at_node _ (fun a _ b _ hab ↦ h_inj hd₀ hab) (mem_univ i)
   have h_root {γ a : GL m K} (hγ : (γ : Matrix m m K).charpoly = (diagonal (ρ d₀)).charpoly)
       (ha : (a : Matrix m m K) = aeval (γ : Matrix m m K) z) {d : m → Kˣ} (k : GL m K)
-      (hd : diagGL d ∈ I₁) (hc : k⁻¹ * γ * k = ν d) : k * diagGL (t * d₀) * k⁻¹ = a := by
+      (hd : GeneralLinearGroup.diagonal d ∈ I₁) (hc : k⁻¹ * γ * k = ν d) : k *
+          GeneralLinearGroup.diagonal (t * d₀) * k⁻¹ = a := by
     rw [Units.ext_iff, ha, Matrix.aeval_eq_conj_diagonal_eval_of_charpoly_eq hγ
       (by rw [← coe_units_inv, ← Units.val_mul, ← Units.val_mul, hc,
         GeneralLinearGroup.twistedNorm_diagGL_val]) (fun _ _ h ↦ h_inj hd h) z,
-      funext hz, Units.val_mul, Units.val_mul, diagGL_coe, coe_units_inv]
+      funext hz, Units.val_mul, Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, coe_units_inv]
   simp only [hP_eq]
   refine ⟨z, Matrix.charpoly_diagonal_dvd_twistedNorm_sub_X hσ (fun _ _ h ↦ h_inj hd₀ h)
     (fun _ ↦ rfl) hz, ?_, ?_⟩
@@ -209,7 +219,8 @@ theorem exists_iwahoriMatchingPolynomial [MulArchimedean Γ₀ˣ]
     refine ⟨fun hx_mem ↦ ?_, fun ha_mem ↦ ?_⟩
     · obtain ⟨k, hk, d, hd, hc⟩ := exists_conj_map_eq_twistedNorm_diagGL_of_mem_doubleCoset
         h_val h_norms hs_mono hs_norm hx_mem
-      exact mem_doubleCoset.mpr ⟨k, hk, diagGL d₀ * k⁻¹, mul_mem hd₀ (inv_mem hk), by
+      exact mem_doubleCoset.mpr ⟨k, hk, GeneralLinearGroup.diagonal d₀ * k⁻¹,
+          mul_mem hd₀ (inv_mem hk), by
         simp only [← h_root hγ ha k hd hc, map_mul, mul_assoc]⟩
     · obtain ⟨k, hk, d, hd, h_twist, hn⟩ :=
         exists_twisted_conj_diagGL_and_twistedNorm_conj hv hσ hp ht_mono ha_mem

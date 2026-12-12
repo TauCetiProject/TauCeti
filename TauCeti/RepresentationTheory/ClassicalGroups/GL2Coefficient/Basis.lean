@@ -81,7 +81,8 @@ theorem gl2CoefficientBasis_mem_weightSpace (hab : b ≤ a) (i : Fin ((a - b).to
 /-- **The diagonal matrix `diag(t₁, t₂)` acts on `x^i y^{a-b-i} ⊗ 1` by `t₁^{b+i} t₂^{a-i}`.** -/
 theorem gl2CoefficientRep_diagGL_apply_basis (hab : b ≤ a) (t : Fin 2 → kˣ)
     (i : Fin ((a - b).toNat + 1)) :
-    gl2CoefficientRep k a b (diagGL t) (gl2CoefficientBasis k a b i : GL2CoefficientSpace k a b) =
+    gl2CoefficientRep k a b (GeneralLinearGroup.diagonal t)
+        (gl2CoefficientBasis k a b i : GL2CoefficientSpace k a b) =
       ((t 0 ^ (b + i) * t 1 ^ (a - i) : kˣ) : k) • gl2CoefficientBasis k a b i := by
   rw [apply_of_mem_weightSpace (W := GL2CoefficientSpace k a b)
     (gl2CoefficientBasis_mem_weightSpace hab i)]

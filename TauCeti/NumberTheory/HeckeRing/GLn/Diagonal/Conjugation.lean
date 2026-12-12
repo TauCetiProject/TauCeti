@@ -54,19 +54,21 @@ theorem mk_mul_mul_inv_of_mem_GLnZ (hu : u ∈ GLnZ n) (γ : posDetInt n) :
       HeckeCoset.mk (SLnZ n) (SLnZ n) γ := by
   obtain ⟨U, hU⟩ := (mem_GLnZ_iff n).mp hu
   obtain ⟨ε, hε⟩ := exists_det_mul_diagGL_eq_one U
-  have hs : GeneralLinearGroup.map (Int.castRingHom ℚ) (diagGL ε) ∈ GLnZ n :=
+  have hs : GeneralLinearGroup.map (Int.castRingHom ℚ) (GeneralLinearGroup.diagonal ε) ∈ GLnZ n :=
     map_intCast_mem_GLnZ n _
-  have hw : u * GeneralLinearGroup.map (Int.castRingHom ℚ) (diagGL ε) ∈ SLnZ n := by
+  have hw : u * GeneralLinearGroup.map (Int.castRingHom ℚ) (GeneralLinearGroup.diagonal ε) ∈ SLnZ
+      n := by
     refine mem_SLnZ_of_mem_GLnZ_of_det_eq_one n (mul_mem hu hs) ?_
     rw [← hU, ← map_mul, ← GeneralLinearGroup.val_det_apply, GeneralLinearGroup.map_det, hε,
       map_one, Units.val_one]
   obtain ⟨a, hpos, -, hD⟩ := exists_diagonal_representative (HeckeCoset.mk (SLnZ n) (SLnZ n) γ)
   obtain ⟨σ₁, hσ₁, σ₂, hσ₂, hγeq⟩ :=
     mem_doubleCoset.mp (mem_doubleCoset_natDiagGL_of_mk_eq_diagCoset hD)
-  set s := GeneralLinearGroup.map (Int.castRingHom ℚ) (diagGL ε) with hs_def
+  set s := GeneralLinearGroup.map (Int.castRingHom ℚ) (GeneralLinearGroup.diagonal ε) with hs_def
   have hsD : s * natDiagGL n a * s⁻¹ = natDiagGL n a := by
     have hc : s * natDiagGL n a = natDiagGL n a * s := Units.ext <| by
-      rw [Units.val_mul, Units.val_mul, hs_def, map_diagGL, diagGL_coe, natDiagGL_coe n a hpos]
+      rw [Units.val_mul, Units.val_mul, hs_def, map_diagGL,
+          GeneralLinearGroup.coe_diagonal_apply, natDiagGL_coe n a hpos]
       exact (commute_diagonal _ _).eq
     rw [hc, mul_inv_cancel_right]
   have hconj (σ : GL (Fin n) ℚ) (hσ : σ ∈ SLnZ n) : s⁻¹ * σ * s ∈ SLnZ n := by
@@ -91,11 +93,11 @@ theorem diagCoset_comp_perm (a : Fin n → ℕ) (σ : Equiv.Perm (Fin n)) :
     have hu : permutationGL (k := ℚ) σ⁻¹ ∈ GLnZ n :=
       map_permutationGL (Int.castRingHom ℚ) σ⁻¹ ▸ map_intCast_mem_GLnZ n _
     set t : Fin n → ℚˣ := fun i ↦ Units.mk0 (a i : ℚ) (Nat.cast_ne_zero.mpr (ha i).ne')
-    have ht : natDiagGL n a = diagGL t := Units.ext (by
-      rw [natDiagGL_coe n a ha, diagGL_coe]
+    have ht : natDiagGL n a = GeneralLinearGroup.diagonal t := Units.ext (by
+      rw [natDiagGL_coe n a ha, GeneralLinearGroup.coe_diagonal_apply]
       simp only [t, Units.val_mk0])
-    have htσ : natDiagGL n (a ∘ σ) = diagGL fun i ↦ t (σ i) := Units.ext (by
-      rw [natDiagGL_coe n (a ∘ σ) fun i ↦ ha (σ i), diagGL_coe]
+    have htσ : natDiagGL n (a ∘ σ) = GeneralLinearGroup.diagonal fun i ↦ t (σ i) := Units.ext (by
+      rw [natDiagGL_coe n (a ∘ σ) fun i ↦ ha (σ i), GeneralLinearGroup.coe_diagonal_apply]
       simp only [t, Units.val_mk0, Function.comp_apply])
     have key : natDiagGL n (a ∘ σ) =
         permutationGL σ⁻¹ * natDiagGL n a * (permutationGL σ⁻¹)⁻¹ := by

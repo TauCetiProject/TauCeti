@@ -75,12 +75,13 @@ section Symbol
 /-- The invertible diagonal matrix `diag(u, u⁻¹, 1)` is elementary. It is the stabilization of
 Whitehead's matrix `u ⊕ u⁻¹`. -/
 theorem diagGL_inv_one_mem_elementarySubgroup (u : Rˣ) :
-    diagGL ![u, u⁻¹, 1] ∈ elementarySubgroup (Fin 3) R := by
+    GeneralLinearGroup.diagonal ![u, u⁻¹, 1] ∈ elementarySubgroup (Fin 3) R := by
   let w : GL (Fin 1) R := GeneralLinearGroup.scalar (Fin 1) u
   have hw : finSumFinEquiv.reindexGL R (fromBlocksGL (w, w⁻¹)) ∈ elementarySubgroup (Fin 2) R :=
     (Equiv.reindexGL_mem_elementarySubgroup_iff _).2 (fromBlocksGL_inv_mem_elementarySubgroup w)
   have h : stabilizeGL R (by norm_num : 2 ≤ 3)
-      (finSumFinEquiv.reindexGL R (fromBlocksGL (w, w⁻¹))) = diagGL ![u, u⁻¹, 1] := by
+      (finSumFinEquiv.reindexGL R (fromBlocksGL (w, w⁻¹))) = GeneralLinearGroup.diagonal ![u,
+          u⁻¹, 1] := by
     have h0 : finSumFinEquiv.symm (0 : Fin (1 + 1)) = Sum.inl 0 := by decide
     have h1 : finSumFinEquiv.symm (1 : Fin (1 + 1)) = Sum.inr 0 := by decide
     ext i j
@@ -90,8 +91,9 @@ theorem diagGL_inv_one_mem_elementarySubgroup (u : Rˣ) :
 /-- The invertible diagonal matrix `diag(u, 1, u⁻¹)` is elementary. It is obtained from
 `diag(u, u⁻¹, 1)` by exchanging the last two indices. -/
 theorem diagGL_one_inv_mem_elementarySubgroup (u : Rˣ) :
-    diagGL ![u, 1, u⁻¹] ∈ elementarySubgroup (Fin 3) R := by
-  have h : (Equiv.swap (1 : Fin 3) 2).reindexGL R (diagGL ![u, u⁻¹, 1]) = diagGL ![u, 1, u⁻¹] := by
+    GeneralLinearGroup.diagonal ![u, 1, u⁻¹] ∈ elementarySubgroup (Fin 3) R := by
+  have h : (Equiv.swap (1 : Fin 3) 2).reindexGL R (GeneralLinearGroup.diagonal ![u, u⁻¹,
+      1]) = GeneralLinearGroup.diagonal ![u, 1, u⁻¹] := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp [Equiv.swap_apply_of_ne_of_ne]
   exact h ▸ (Equiv.reindexGL_mem_elementarySubgroup_iff _).2
@@ -100,8 +102,8 @@ theorem diagGL_one_inv_mem_elementarySubgroup (u : Rˣ) :
 /-- For commuting units `u` and `v`, the commutator of `diag(u, u⁻¹, 1)` and `diag(v, 1, v⁻¹)`
 is trivial. -/
 private theorem commutatorElement_diagGL_eq_one {u v : Rˣ} (h : Commute u v) :
-    ⁅diagGL ![u, u⁻¹, 1], diagGL ![v, 1, v⁻¹]⁆ = 1 := by
-  rw [← map_commutatorElement, ← map_one diagGL]
+    ⁅GeneralLinearGroup.diagonal ![u, u⁻¹, 1], GeneralLinearGroup.diagonal ![v, 1, v⁻¹]⁆ = 1 := by
+  rw [← map_commutatorElement, ← map_one GeneralLinearGroup.diagonal]
   congr 1
   ext i : 1
   fin_cases i <;> simp [commutatorElement_def, h.eq]
@@ -111,7 +113,7 @@ stable diagonal matrix with entries `u` at `0`, `u⁻¹` at `j'` and `1` at the 
 private theorem toStableGL_h_zero {j : ℕ} (hj : 0 ≠ j) {j' : Fin 3} (hjj' : (j' : ℕ) = j) (u : Rˣ)
     {d : Fin 3 → Rˣ} (hd : ∀ m, (Pi.mulSingle 0 u * Pi.mulSingle j' u⁻¹ : Fin 3 → Rˣ) m = d m) :
     SteinbergGroup.toStableGL R (IndexedSteinbergGroup.h hj u) =
-      StableGeneralLinearGroup.of R 3 (diagGL d) := by
+      StableGeneralLinearGroup.of R 3 (GeneralLinearGroup.diagonal d) := by
   subst hjj'
   rw [SteinbergGroup.toStableGL_h hj u (Nat.zero_lt_succ 2) j'.isLt, ← funext hd]
   rfl
@@ -119,14 +121,14 @@ private theorem toStableGL_h_zero {j : ℕ} (hj : 0 ≠ j) {j' : Fin 3} (hjj' : 
 /-- The diagonal lift word `h₀₁(u)` lifts the stable matrix `diag(u, u⁻¹, 1)`. -/
 private theorem toStableGL_h_zero_one (u : Rˣ) :
     SteinbergGroup.toStableGL R (IndexedSteinbergGroup.h (by decide : (0 : ℕ) ≠ 1) u) =
-      StableGeneralLinearGroup.of R 3 (diagGL ![u, u⁻¹, 1]) :=
+      StableGeneralLinearGroup.of R 3 (GeneralLinearGroup.diagonal ![u, u⁻¹, 1]) :=
   toStableGL_h_zero _ (j' := 1) (Fin.val_one 1) u fun m ↦ by
     fin_cases m <;> simp
 
 /-- The diagonal lift word `h₀₂(v)` lifts the stable matrix `diag(v, 1, v⁻¹)`. -/
 private theorem toStableGL_h_zero_two (v : Rˣ) :
     SteinbergGroup.toStableGL R (IndexedSteinbergGroup.h (by decide : (0 : ℕ) ≠ 2) v) =
-      StableGeneralLinearGroup.of R 3 (diagGL ![v, 1, v⁻¹]) :=
+      StableGeneralLinearGroup.of R 3 (GeneralLinearGroup.diagonal ![v, 1, v⁻¹]) :=
   toStableGL_h_zero _ (j' := 2) (by simp) v fun m ↦ by
     fin_cases m <;> simp
 
@@ -154,8 +156,10 @@ theorem coe_steinbergSymbol_eq_commutatorElement_h {u v : Rˣ} (h : Commute u v)
 `diag(u, u⁻¹, 1)` and `diag(v, 1, v⁻¹)`, the symbol `{u, v}` is the commutator `⁅a, b⁆`. -/
 theorem coe_steinbergSymbol_eq_commutatorElement {u v : Rˣ} (h : Commute u v)
     {a b : SteinbergGroup R}
-    (ha : SteinbergGroup.toStableGL R a = StableGeneralLinearGroup.of R 3 (diagGL ![u, u⁻¹, 1]))
-    (hb : SteinbergGroup.toStableGL R b = StableGeneralLinearGroup.of R 3 (diagGL ![v, 1, v⁻¹])) :
+    (ha : SteinbergGroup.toStableGL R a = StableGeneralLinearGroup.of R 3
+        (GeneralLinearGroup.diagonal ![u, u⁻¹, 1]))
+    (hb : SteinbergGroup.toStableGL R b = StableGeneralLinearGroup.of R 3
+        (GeneralLinearGroup.diagonal ![v, 1, v⁻¹])) :
     (steinbergSymbol u v h : SteinbergGroup R) = ⁅a, b⁆ :=
   MonoidHom.commutatorElement_eq_of_ker_le_center SteinbergGroup.ker_toStableGL_le_center
     ((toStableGL_h_zero_one u).trans ha.symm) ((toStableGL_h_zero_two v).trans hb.symm)

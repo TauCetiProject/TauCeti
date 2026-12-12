@@ -254,7 +254,8 @@ goes to the diagonal matrix whose `i`-th entry is the character of `diagonalToru
 theorem pointsMulEquiv_diagonalTorusPoints (A : Type w) [CommRing A] [Algebra R A]
     (p : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin (l / 2)) →₀ ℤ)) →ₐ[R] A)) :
     (pointsMulEquiv R l (A := A) (diagonalTorusPoints R l A p) : GL (Fin l) A) =
-      diagGL fun i ↦ torusCharacter (SplitTorus.pointsMulEquiv p) (diagonalTorusWeight l i) := by
+      GeneralLinearGroup.diagonal fun i ↦ torusCharacter (SplitTorus.pointsMulEquiv p)
+          (diagonalTorusWeight l i) := by
   have hquot := CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp
     (definingHopfIdeal R l) (diagonalTorusCoordinateMap R l)
     (GeneralLinear.weightTorusCoordinateMap (diagonalTorusWeight l))
