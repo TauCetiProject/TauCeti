@@ -29,21 +29,10 @@ open scoped ContDiff ENNReal Manifold NNReal
 namespace TauCeti.Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [MetricSpace M] [LindelofSpace M] [ChartedSpace H M]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [MetricSpace M] [LindelofSpace M] [ChartedSpace H M] [BoundarylessManifold I M]
   {n : ℕ∞ω} [IsManifold I n M]
   {f : M → ℝ} {D : Set M} {J : Type*} [Countable J]
-
-private theorem volume_image_deriv_eq_zero {g : ℝ → ℝ} {S : Set ℝ}
-    (hg : ∀ s ∈ S, DifferentiableAt ℝ g s) :
-    volume (g '' {s ∈ S | deriv g s = 0}) = 0 := by
-  refine addHaar_image_eq_zero_of_not_surjective_fderivWithin
-    (s := {s ∈ S | deriv g s = 0}) (f' := fderiv ℝ g) volume rfl
-    (fun s hs ↦ (hg s hs.1).hasFDerivAt.hasFDerivWithinAt) ?_
-  intro s hs hsurj
-  obtain ⟨x, hx⟩ := hsurj 1
-  rw [fderiv_eq_deriv_mul, hs.2, zero_mul] at hx
-  exact zero_ne_one hx
 
 private theorem exists_regularLevel_with_le_mean {g : ℝ → ℝ≥0∞} {a b : ℝ} (hab : a < b)
     (hg : AEMeasurable g (volume.restrict (Ioo a b)))
@@ -125,8 +114,9 @@ theorem exists_short_regularLevel_of_lipschitzOnWith {a b : ℝ} (hab : a < b)
   refine ⟨t, ht, htB, htreg, htγ, ((hslab ▸ hg t).trans htlen).trans ?_⟩
   gcongr
   have hgi' : ∫⁻ y, g y ≤ 2 * K * μH[2] (D ∩ f ⁻¹' Ioo a b) := by
-    simpa only [Module.finrank_self, Real.volume_ball, mul_one, pow_one, Nat.cast_one,
-      (show (1 : ℝ) + 1 = 2 by norm_num), ENNReal.ofReal_ofNat] using hgi
+    norm_num only [Module.finrank_self, Real.volume_ball, mul_one, pow_one, Nat.cast_one,
+      one_add_one_eq_two, ENNReal.ofReal_ofNat] at hgi
+    exact hgi
   exact (lintegral_mono' Measure.restrict_le_self le_rfl).trans hgi'
 
 end TauCeti.Manifold
