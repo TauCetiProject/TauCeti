@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import TauCeti.RingTheory.Nullstellensatz
 import Mathlib.Algebra.Module.Torsion.Field
+import Mathlib.Algebra.MvPolynomial.Equiv
+import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 import TauCeti.RingTheory.Artinian.Finite
 import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.PointCount
@@ -36,6 +38,8 @@ Polynomial Equations*, Proposition 2.5, p. 16). For `a ∉ zeroLocus K I` it is 
   `Module.finrank K` of the localization of `A` at `P`.
 * `MvPolynomial.pointMultiplicity_eq_zero_of_notMem`: the multiplicity of a point outside
   `zeroLocus K I` is `0`.
+* `MvPolynomial.pointMultiplicity_bot`: with at least one variable, every point of the zero
+  ideal has multiplicity `0`, because its local ring is infinite-dimensional.
 * `MvPolynomial.pointMultiplicity_pos_iff_mem_and_finite`: the multiplicity of `a` is positive
   exactly when `a ∈ zeroLocus K I` and the quotient defining it is finite-dimensional.
 * `MvPolynomial.pointMultiplicity_pos_iff`: when `A` is finite-dimensional, the multiplicity of
@@ -72,6 +76,23 @@ theorem pointMultiplicity_def (I : Ideal (MvPolynomial σ K)) (a : σ → K) :
       Module.finrank K (Localization.AtPrime (vanishingIdeal K {a} : Ideal (MvPolynomial σ K)) ⧸
         I.map (algebraMap (MvPolynomial σ K) (Localization.AtPrime (vanishingIdeal K {a})))) :=
   (rfl)
+
+/-- If there is a variable, the multiplicity at a point of the zero ideal is `0`.
+The local ring is infinite-dimensional, so the `Module.finrank` convention gives
+multiplicity `0`. -/
+@[simp]
+theorem pointMultiplicity_bot [Nonempty σ] (a : σ → K) :
+    pointMultiplicity (⊥ : Ideal (MvPolynomial σ K)) a = 0 := by
+  classical
+  let 𝔪 : Ideal (MvPolynomial σ K) := vanishingIdeal K {a}
+  let S := Localization.AtPrime 𝔪
+  rw [pointMultiplicity_def, Ideal.map_bot, (AlgEquiv.quotientBot K S).toLinearEquiv.finrank_eq]
+  refine Module.finrank_of_not_finite fun h ↦ Polynomial.not_finite (R := K) ?_
+  let j := Classical.choice (inferInstance : Nonempty σ)
+  let ι := IsScalarTower.toAlgHom K (MvPolynomial σ K) S
+  exact FiniteDimensional.of_injective (ι.comp (Polynomial.toMvPolynomial j)).toLinearMap
+    ((IsLocalization.injective S 𝔪.primeCompl_le_nonZeroDivisors).comp
+      (Polynomial.toMvPolynomial_injective j))
 
 /-- The multiplicity of a point outside the zero locus of `I` is `0`: some member of `I` does
 not vanish there, so it becomes a unit in the local ring. -/
