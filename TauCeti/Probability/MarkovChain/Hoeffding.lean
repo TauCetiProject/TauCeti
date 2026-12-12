@@ -149,10 +149,6 @@ theorem measureReal_le_sum_sub_le [Fintype S] (κ : Kernel S S) [IsMarkovKernel 
   rw [hshift, ← map_measureReal_apply (measurable_shift_iterate B) hmeas,
     Measure.markovChainLaw_map_shift_iterate ν κ B]
   set μ := markovChainLaw ((κ ^ B : Kernel S S) ∘ₘ ν) κ
-  rcases ht.eq_or_lt with rfl | htc
-  · simp
-  rcases (mul_nonneg (Nat.cast_nonneg n) (sq_nonneg c)).eq_or_lt with hnc | hnc
-  · simp [← hnc]
   set u := t - c
   set M : (ℕ → S) → ℝ := fun ω => ∑ j ∈ range n, (g (ω (j + 1)) - P (ω j))
   have hsub : {ω : ℕ → S | t ≤ ∑ j ∈ range n, (f (ω j) - m)} ⊆ {ω | u ≤ M ω} := fun ω hω => by
@@ -162,21 +158,17 @@ theorem measureReal_le_sum_sub_le [Fintype S] (κ : Kernel S S) [IsMarkovKernel 
     simp only [Set.mem_ofPred_eq] at hω ⊢
     linarith
   obtain ⟨F, hF⟩ := exists_comp_prefix n fun x y => g y - P x
-  set s := 4 * u / (n * c ^ 2)
-  have hs : 0 ≤ s := (div_pos (by linarith) hnc).le
-  have hint : Integrable (fun ω => exp (s * M ω)) μ := by
-    simpa only [hF] using integrable_comp_prefix (μ := μ) n fun w => exp (s * F w)
+  have hmgf : HasSubgaussianMGF M (.mk (n * c ^ 2 / 4) (by positivity)) μ := by
+    refine ⟨fun s => ?_, fun s => ?_⟩
+    · simpa only [hF] using integrable_comp_prefix (μ := μ) n fun w => exp (s * F w)
+    · exact (integral_exp_mul_sum_sub_transitionMatrix_mulVec_le κ _ g hc s n).trans_eq
+        (by rw [NNReal.coe_mk]; congr 1; ring)
   calc μ.real {ω | t ≤ ∑ j ∈ range n, (f (ω j) - m)}
       ≤ μ.real {ω | u ≤ M ω} := measureReal_mono hsub
-    _ ≤ exp (-s * u) * mgf M μ s := measure_ge_le_exp_mul_mgf u hs hint
-    _ ≤ exp (-s * u) * exp (n * (c ^ 2 * s ^ 2 / 8)) :=
-        mul_le_mul_of_nonneg_left
-          (integral_exp_mul_sum_sub_transitionMatrix_mulVec_le κ _ g hc s n) (exp_pos _).le
+    _ ≤ exp (-u ^ 2 / (2 * (n * c ^ 2 / 4))) := hmgf.measure_ge_le (sub_nonneg.2 ht)
     _ = exp (-2 * (t - c) ^ 2 / (n * c ^ 2)) := by
-        rw [← exp_add]
         congr 1
-        simp only [s, u]
-        field_simp
+        dsimp [u]
         ring
 
 /-- **Two-sided Hoeffding inequality for finite Markov chains.** Under the hypotheses of

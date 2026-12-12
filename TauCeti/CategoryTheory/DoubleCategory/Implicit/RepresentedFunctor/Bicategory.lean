@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Basic
+import TauCeti.CategoryTheory.Iso.HEq
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.GeneratorFunctor
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Bicategory
 public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
@@ -570,3 +571,57 @@ theorem verticalGeneratorPseudofunctor_inv_hom_id (e : RepresentedImplicitDouble
   rw [← comp_verticalGeneratorPseudofunctor, e.inv_hom_id, id_verticalGeneratorPseudofunctor]
 
 end TauCeti.RepresentedImplicitDoubleIso
+
+namespace TauCeti.ImplicitDoubleFunctor.PreservesHorizontalRepresentation
+
+open CategoryTheory StrictDoubleCategory DoubleCategoryStruct
+open scoped Bicategory
+
+
+variable {O₁ : Type u₁} {H₁ : Quiver.{h₁} O₁} {V₁ : Quiver.{v₁} O₁}
+  {O₂ : Type u₂} {H₂ : Quiver.{h₂} O₂} {V₂ : Quiver.{v₂} O₂}
+  {D₁ : ImplicitDoubleCategory.{s₁} O₁ H₁ V₁}
+  {D₂ : ImplicitDoubleCategory.{s₂} O₂ H₂ V₂}
+  {F : ImplicitDoubleFunctor D₁ D₂}
+  {R₁ : D₁.HorizontalRepresentation} {R₂ : D₂.HorizontalRepresentation}
+  (hF : F.PreservesHorizontalRepresentation R₁ R₂)
+
+include hF in
+/-- The induced path functor preserves the singleton representative of a path. -/
+theorem map_rep_toPath_eq {a b : D₁.HorizontalBicategory} (p : a ⟶ b) :
+    (F.toStrictDoubleFunctor.mapHorizontalBicategory.map
+        (⟨@Quiver.Hom.toPath O₁ H₁ _ _ (R₁.rep p.edge)⟩ : D₁.HorizontalGlobular a.obj b.obj) :
+          F.toStrictDoubleFunctor.mapHorizontalBicategory.obj a ⟶
+            F.toStrictDoubleFunctor.mapHorizontalBicategory.obj b) =
+      (⟨@Quiver.Hom.toPath O₂ H₂ _ _ (R₂.rep (F.hMap p.edge))⟩ :
+        D₂.HorizontalGlobular (F.obj a.obj) (F.obj b.obj)) := by
+  apply HorizontalGlobular.ext
+  rw [StrictDoubleFunctor.mapHorizontalBicategory_map_edge]
+  exact (F.hMap_toPath (R₁.rep p.edge)).trans
+    (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep p.edge))
+
+include hF in
+/-- The induced path functor preserves the recursive comparison isomorphism heterogeneously. -/
+theorem map₂Iso_repIso_heq {a b : D₁.HorizontalBicategory} (p : a ⟶ b) :
+    HEq (F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor.map₂Iso
+          (R₁.repIso p.edge))
+      (R₂.repIso (F.hMap p.edge)) := by
+  have hmap :
+      F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor.map₂Iso (R₁.repIso p.edge) =
+        (F.toStrictDoubleFunctor.horizontalGlobularFunctor a.obj b.obj).mapIso
+          (R₁.repIso p.edge) := rfl
+  rw [hmap, hF.map_repIso p.edge]
+  exact Iso.trans_eqToIso_heq _ (R₂.repIso (F.hMap p.edge))
+
+include hF in
+/-- The induced path functor preserves the inverse recursive comparison isomorphism. -/
+theorem map₂Iso_repIso_symm_heq {a b : D₁.HorizontalBicategory} (p : a ⟶ b) :
+    HEq (F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor.map₂Iso
+          (R₁.repIso p.edge).symm)
+      (R₂.repIso (F.hMap p.edge)).symm := by
+  refine Iso.hext _ _ (hF.map_rep_toPath_eq p) rfl ?_
+  simp only [PrelaxFunctor.map₂Iso_hom, Iso.symm_hom]
+  rw [StrictDoubleFunctor.mapHorizontalBicategory_map₂, hF.map_repIso_inv]
+  exact eqToHom_comp_heq _ _
+
+end TauCeti.ImplicitDoubleFunctor.PreservesHorizontalRepresentation

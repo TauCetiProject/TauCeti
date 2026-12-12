@@ -128,7 +128,7 @@ theorem exists_radius_archimedeanTentZetaIntegral {χ : (InfiniteAdeleRing K)ˣ 
   · rw [hζ]
     refine Differentiable.analyticAt (fun z ↦ ?_) s
     refine (differentiableOn_integral_mul_cpow (infiniteIdeleHaar K) hpos
-      hF.aestronglyMeasurable hn.measurable (α := z.re - 1) (fun σ _ ↦ ?_)).differentiableAt ?_
+      hn.measurable.aemeasurable (α := z.re - 1) (fun σ _ ↦ ?_)).differentiableAt ?_
     · simpa only [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos (hpos _), Complex.ofReal_re]
         using (hint (σ : ℂ)).norm
     · exact (isOpen_lt continuous_const Complex.continuous_re).mem_nhds (by simp)

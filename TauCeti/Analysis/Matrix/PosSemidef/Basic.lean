@@ -136,6 +136,18 @@ theorem norm_le_of_norm_apply_self_le {K : α → α → 𝕜} {C : ℝ}
 
 end Matrix.PosSemidef
 
+/-! ## A positive value of a Hermitian quadratic form -/
+
+/-- A Hermitian matrix that is not negative semidefinite has a vector of positive square. -/
+theorem Matrix.IsHermitian.exists_dotProduct_mulVec_pos_of_not_posSemidef_neg
+    {n 𝕜 : Type*} [Fintype n] [RCLike 𝕜] {M : Matrix n n 𝕜} (hM : M.IsHermitian)
+    (hneg : ¬ (-M).PosSemidef) : ∃ v : n → 𝕜, 0 < star v ⬝ᵥ M *ᵥ v := by
+  obtain ⟨v, hv⟩ := not_forall.mp fun h ↦ hneg (PosSemidef.of_dotProduct_mulVec_nonneg hM.neg h)
+  rw [neg_mulVec, dotProduct_neg, neg_nonneg] at hv
+  have him := RCLike.conj_eq_iff_im.mp (hM.star_dotProduct_mulVec_comm v v)
+  exact ⟨v, RCLike.pos_iff.mpr
+    ⟨lt_of_not_ge (fun h ↦ hv (RCLike.nonpos_iff.mpr ⟨h, him⟩)), him⟩⟩
+
 /-! ## The determinant of a Hermitian or positive-semidefinite matrix -/
 
 namespace Matrix
