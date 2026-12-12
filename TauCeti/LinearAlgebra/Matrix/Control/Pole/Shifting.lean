@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.Control.Reachable
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.LinearAlgebra.Matrix.Control.Feedback
-import TauCeti.LinearAlgebra.Matrix.Control.PolePlacement
+import TauCeti.LinearAlgebra.Matrix.Control.Pole.Placement
 
 /-!
 # Pole placement with several inputs
