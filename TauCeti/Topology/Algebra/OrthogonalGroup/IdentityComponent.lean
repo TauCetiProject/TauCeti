@@ -33,8 +33,9 @@ Mathlib's `Matrix.orthogonalGroup n ℝ` (`TauCeti.unitarySubgroupUnitsContinuou
   unitary subgroup of `GL n ℝ`.
 * `Matrix.GeneralLinearGroup.eq_top_or_forall_mem_iff_det_eq_one`: a subgroup of `O(n)` containing
   the identity component is `SO(n)` or `O(n)`.
-* `Matrix.GeneralLinearGroup.mem_centralizer_connectedComponent_one_unitarySubgroup_fin_two_iff`:
-  the centralizer of `SO(2)` in `O(2)` is `SO(2)`.
+* `Matrix.GeneralLinearGroup.mem_centralizer_connectedComponent_one_unitarySubgroup_fin_two_iff`,
+  `Matrix.GeneralLinearGroup.index_centralizer_connectedComponent_one_unitarySubgroup_fin_two`:
+  the centralizer of `SO(2)` in `O(2)` is `SO(2)`, a subgroup of index two.
 -/
 
 public section
@@ -140,5 +141,20 @@ theorem mem_centralizer_connectedComponent_one_unitarySubgroup_fin_two_iff
       ⟨mem_unitarySubgroup_iff_mem_orthogonalGroup.1 g.property, hg⟩⟩
     exact (Submonoid.commute_coe_coe.1 (Commute.units_val_iff.1
       (congrArg Subtype.val (SpecialOrthogonalGroup.mul_comm_of_le_two le_rfl x y)))).eq
+
+/-- **The centralizer of `SO(2)` in `O(2)` has index two**: it is `SO(2)`, and multiplying by a
+reflection, of determinant `-1`, exchanges it with the other coset. -/
+theorem index_centralizer_connectedComponent_one_unitarySubgroup_fin_two :
+    (Subgroup.centralizer (connectedComponent (1 : unitarySubgroup (GL (Fin 2) ℝ)))).index = 2 := by
+  let r : unitarySubgroup (GL (Fin 2) ℝ) :=
+    unitarySubgroupUnitsEquiv.symm (TauCeti.orthogonalDiagonalReflection ℝ 0)
+  have hr : ((r : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ).det = -1 := by
+    simp [r]
+  refine Subgroup.index_eq_two_iff.2 ⟨r, fun b ↦ ?_⟩
+  simp only [mem_centralizer_connectedComponent_one_unitarySubgroup_fin_two_iff, Subgroup.coe_mul,
+    Units.val_mul, det_mul, hr]
+  rcases TauCeti.det_eq_one_or_neg_one_of_mem_orthogonalGroup
+      (mem_unitarySubgroup_iff_mem_orthogonalGroup.1 b.property) with hb | hb <;>
+    norm_num [hb]
 
 end Matrix.GeneralLinearGroup
