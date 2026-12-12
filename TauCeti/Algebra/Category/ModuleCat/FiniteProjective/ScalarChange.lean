@@ -46,6 +46,8 @@ The module-level statements are the `Module.Finite` and `Module.Projective` inst
 * `RingHom.finiteProjectiveModulesExtendScalarsCompIso`: for a commuting square
   `g₁ ∘ f₁ = g₂ ∘ f₂` of ring homomorphisms, the natural isomorphism between extending along `f₁`
   then `g₁` and along `f₂` then `g₂`, through extension along the common composite.
+* `RingHom.finiteProjectiveModulesExtendScalarsIdIso`: extension along a ring endomorphism equal to
+  the identity is naturally isomorphic to the identity functor, through `A ⊗_A P ≃ P`.
 * `RingHom.finiteProjectiveModulesRestrictScalars`: when `S` is a finitely generated projective
   `R`-module through `f`, restriction of scalars as an additive functor between the categories of
   finitely generated projective modules.
@@ -136,6 +138,14 @@ theorem finiteProjectiveModulesExtendScalars_map_hom
       eqToHom (f.finiteProjectiveModulesExtendScalars_obj_obj P) ≫
         ModuleCat.ofHom (BalancedExtension.map f g.hom.hom) ≫
           eqToHom (f.finiteProjectiveModulesExtendScalars_obj_obj Q).symm :=
+  (rfl)
+
+/-- The extension of a map `g` is `TauCeti.BalancedExtension.map f g` on underlying linear maps.
+Not `@[simp]`: `simp` first rewrites `(f.finiteProjectiveModulesExtendScalars.map g).hom` by
+`RingHom.finiteProjectiveModulesExtendScalars_map_hom`. -/
+theorem finiteProjectiveModulesExtendScalars_map_hom_hom
+    {P Q : (finiteProjectiveModules R).FullSubcategory} (g : P ⟶ Q) :
+    (f.finiteProjectiveModulesExtendScalars.map g).hom.hom = BalancedExtension.map f g.hom.hom :=
   (rfl)
 
 /-- Extension of scalars on finitely generated projective modules, followed by the inclusion into
@@ -310,6 +320,48 @@ theorem finiteProjectiveModulesExtendScalarsCompIso_refl :
   simp [finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom]
 
 end Square
+
+section Identity
+
+variable {A : Type u} [Ring A] (f : A →+* A) (hf : f = RingHom.id A)
+
+/-- **Extension of scalars along the identity.** Extending finitely generated projective
+`A`-modules along a ring endomorphism `f` equal to the identity is naturally isomorphic to the
+identity functor, through `A ⊗_A P ≃ P`, `a ⊗ p ↦ a • p` (`TauCeti.BalancedExtension.lid`). The
+equation `hf` admits endomorphisms that are not syntactically the identity, such as
+`RingHom.op (RingHom.id R)` on `Rᵐᵒᵖ`. -/
+noncomputable def finiteProjectiveModulesExtendScalarsIdIso :
+    f.finiteProjectiveModulesExtendScalars ≅ 𝟭 _ :=
+  NatIso.ofComponents (fun P ↦ ObjectProperty.isoMk _
+      (eqToIso (f.finiteProjectiveModulesExtendScalars_obj_obj P) ≪≫
+        ((BalancedExtension.congrRingHom hf).trans (BalancedExtension.lid A P.obj)).toModuleIso))
+    fun {P Q} φ ↦ ObjectProperty.hom_ext _ <| ModuleCat.hom_ext
+      -- The `eqToHom`s of `finiteProjectiveModulesExtendScalars_map_hom` and of the components
+      -- are identities, so on underlying linear maps this is naturality of `lid`.
+      (BalancedExtension.hom_ext fun p ↦ by subst hf; simp :
+        ((BalancedExtension.congrRingHom hf).trans (BalancedExtension.lid A Q.obj)).toLinearMap ∘ₗ
+            BalancedExtension.map f φ.hom.hom =
+          φ.hom.hom ∘ₗ
+            ((BalancedExtension.congrRingHom hf).trans (BalancedExtension.lid A P.obj)).toLinearMap)
+
+/-- The component of `RingHom.finiteProjectiveModulesExtendScalarsIdIso` at `P` is, on underlying
+modules, `A ⊗_A P ≃ P`, `a ⊗ p ↦ a • p`. -/
+theorem finiteProjectiveModulesExtendScalarsIdIso_hom_app_hom_hom
+    (P : (finiteProjectiveModules A).FullSubcategory) :
+    ((finiteProjectiveModulesExtendScalarsIdIso f hf).hom.app P).hom.hom =
+      ((BalancedExtension.congrRingHom hf).trans (BalancedExtension.lid A P.obj)).toLinearMap :=
+  (rfl)
+
+/-- The inverse component of `RingHom.finiteProjectiveModulesExtendScalarsIdIso` at `P` is, on
+underlying modules, `P ≃ A ⊗_A P`, `p ↦ 1 ⊗ p`. -/
+theorem finiteProjectiveModulesExtendScalarsIdIso_inv_app_hom_hom
+    (P : (finiteProjectiveModules A).FullSubcategory) :
+    ((finiteProjectiveModulesExtendScalarsIdIso f hf).inv.app P).hom.hom =
+      ((BalancedExtension.congrRingHom hf).trans
+        (BalancedExtension.lid A P.obj)).symm.toLinearMap :=
+  (rfl)
+
+end Identity
 
 /-- **Extension of scalars along a surjection is full on finitely generated projective modules.**
 If `f : R →+* S` is surjective, every `S`-linear map `S ⊗_R P → S ⊗_R Q` between extensions of
