@@ -57,8 +57,8 @@ which Burungale, Castella and Skinner prove Mazur's main conjecture integrally.
 
 ## References
 
-* [J.-P. Serre, *Abelian `ℓ`-adic representations and elliptic
-  curves*][serre1968], IV-23, Lemma 3.
+* J.-P. Serre, *Abelian `ℓ`-adic representations and elliptic curves*, W. A. Benjamin, 1968,
+  IV-23, Lemma 3.
 * A. Burungale, F. Castella, C. Skinner, arXiv:2405.00270, Theorem 1.2.2(b) and
   Remark 1.1.3(i): the image condition (Im).
 * A. Landesman, A. Swaminathan, J. Tao, Y. Xu, arXiv:1607.04698, §1: full residual image of an
@@ -107,6 +107,13 @@ section Image
 
 variable (b : Module.Basis (Fin 2) ℤ_[ℓ] (TateModule ℓ (W⁄K).toAffine.Point))
 
+/-- For an endomorphism of `T_ℓ E`, the algebra-equivalence matrix is the matrix in `b`. -/
+private theorem toMatrixAlgEquiv_eq_toMatrix
+    (f : TateModule ℓ (W⁄K).toAffine.Point →ₗ[ℤ_[ℓ]] TateModule ℓ (W⁄K).toAffine.Point) :
+    LinearMap.toMatrixAlgEquiv b f = LinearMap.toMatrix b b f := by
+  ext i j
+  rw [LinearMap.toMatrixAlgEquiv_apply, LinearMap.toMatrix_apply]
+
 /-- The `ℓ`-adic Galois representation as a homomorphism to `GL₂(ℤ_ℓ)`, through a basis. -/
 private def toGL : (K ≃ₐ[F] K) →* GL (Fin 2) ℤ_[ℓ] :=
   (Units.map (LinearMap.toMatrixAlgEquiv b : _ →* Matrix (Fin 2) (Fin 2) ℤ_[ℓ])).comp
@@ -115,11 +122,22 @@ private def toGL : (K ≃ₐ[F] K) →* GL (Fin 2) ℤ_[ℓ] :=
 private theorem coe_toGL (σ : K ≃ₐ[F] K) :
     (W.toGL b σ : Matrix (Fin 2) (Fin 2) ℤ_[ℓ]) =
       LinearMap.toMatrix b b (W.tateModuleGaloisRepresentation ℓ σ) := by
-  ext i j
-  simp [toGL, Representation.asGroupHom_apply, LinearMap.toMatrixAlgEquiv_apply,
-    LinearMap.toMatrix_apply]
+  simp [toGL, Representation.asGroupHom_apply, W.toMatrixAlgEquiv_eq_toMatrix]
 
-variable [W.IsElliptic] [IsSepClosed K] [IsGalois F K]
+variable [W.IsElliptic] [IsSepClosed K]
+
+/-- The determinant of the matrix of the representation is the cyclotomic character, for any
+decidable equality on `K`. -/
+private theorem det_toMatrix_tateModuleGaloisRepresentation (hℓK : (ℓ : K) ≠ 0)
+    (σ : K ≃ₐ[F] K) :
+    (LinearMap.toMatrix b b (W.tateModuleGaloisRepresentation ℓ σ)).det =
+      cyclotomicCharacter K ℓ σ.toRingEquiv := by
+  -- `TauCeti.det_tateModuleGaloisRepresentation` is stated with classical decidable equality.
+  obtain rfl : ‹DecidableEq K› = fun a b ↦ Classical.propDecidable (a = b) := Subsingleton.elim _ _
+  classical
+  rw [LinearMap.det_toMatrix, det_tateModuleGaloisRepresentation hℓK]
+
+variable [IsGalois F K]
 
 /-- If the residual image contains `SL₂(𝔽_ℓ)` and the cyclotomic character is onto `ℤ_ℓˣ`, then
 the image of the representation in `GL₂(ℤ_ℓ)` is everything. -/
@@ -146,15 +164,11 @@ private theorem range_toGL_eq_top (hℓ : 5 ≤ ℓ) (hℓK : (ℓ : K) ≠ 0)
     refine ⟨W.toGL b σ, ⟨σ, rfl⟩, Units.ext ?_⟩
     ext i j
     simp [GeneralLinearGroup.map_apply, W.coe_toGL, ← hσ]
-  · -- `TauCeti.det_tateModuleGaloisRepresentation` is stated with classical decidable equality.
-    obtain rfl : ‹DecidableEq K› = fun a b ↦ Classical.propDecidable (a = b) :=
-      Subsingleton.elim _ _
-    classical
-    refine eq_top_iff.mpr fun u _ ↦ ?_
+  · refine eq_top_iff.mpr fun u _ ↦ ?_
     obtain ⟨σ, hσ⟩ := hχ u
     refine ⟨W.toGL b σ, ⟨σ, rfl⟩, Units.ext ?_⟩
-    rw [GeneralLinearGroup.val_det_apply, W.coe_toGL, LinearMap.det_toMatrix,
-      det_tateModuleGaloisRepresentation hℓK, ← hσ]
+    rw [GeneralLinearGroup.val_det_apply, W.coe_toGL,
+      W.det_toMatrix_tateModuleGaloisRepresentation b hℓK, ← hσ]
 
 /-- **Full residual image gives full `ℓ`-adic image.** Let `W` be an elliptic curve over `F`, let
 `K` be a separably closed Galois extension of `F` and let `ℓ ≥ 5` be a prime invertible in `K`. In a
@@ -187,16 +201,12 @@ theorem exists_cyclotomicCharacter_eq_one_and_toMatrix_eq (hℓ : 5 ≤ ℓ) (h�
   obtain ⟨σ, hσ⟩ := W.exists_toMatrix_tateModuleGaloisRepresentation_eq b hℓ hℓK hsl hχ
     (hM ▸ isUnit_one)
   refine ⟨σ, Units.ext ?_, hσ⟩
-  -- `TauCeti.det_tateModuleGaloisRepresentation` is stated with classical decidable equality.
-  obtain rfl : ‹DecidableEq K› = fun a b ↦ Classical.propDecidable (a = b) := Subsingleton.elim _ _
-  classical
-  rw [← det_tateModuleGaloisRepresentation (W := W) hℓK, ← LinearMap.det_toMatrix b, hσ, hM,
-    Units.val_one]
+  rw [← W.det_toMatrix_tateModuleGaloisRepresentation b hℓK, hσ, hM, Units.val_one]
 
 /-- **A cyclotomic-kernel element with free rank-one coinvariants.** Under the hypotheses of
 `WeierstrassCurve.exists_toMatrix_tateModuleGaloisRepresentation_eq`, some automorphism `σ`
 fixing every `ℓ`-power root of unity acts on `T_ℓ E` with coinvariants `T_ℓ E / (σ - 1) T_ℓ E`
-free of rank one: one whose matrix is `[[1, 1], [0, 1]]`. -/
+free of rank one. -/
 theorem exists_cyclotomicCharacter_eq_one_and_hasRankOneCoinvariants (hℓ : 5 ≤ ℓ)
     (hℓK : (ℓ : K) ≠ 0)
     (hsl : ∀ M : Matrix (Fin 2) (Fin 2) (ZMod ℓ), M.det = 1 → ∃ σ : K ≃ₐ[F] K,
@@ -210,9 +220,7 @@ theorem exists_cyclotomicCharacter_eq_one_and_hasRankOneCoinvariants (hℓ : 5 �
   refine ⟨σ, hχσ, ?_⟩
   set u := W.tateModuleGaloisRepresentation ℓ σ
   have hu : LinearMap.toMatrixAlgEquiv b u = !![1, 1; 0, 1] := by
-    rw [← hσ]
-    ext i j
-    rw [LinearMap.toMatrixAlgEquiv_apply, LinearMap.toMatrix_apply]
+    rw [W.toMatrixAlgEquiv_eq_toMatrix, hσ]
   have hd : LinearMap.toMatrixAlgEquiv b (u - 1) = !![0, 1; 0, 0] := by
     rw [map_sub, map_one, hu]
     ext i j
