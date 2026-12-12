@@ -766,8 +766,7 @@ private theorem exists_unitary_frame_euclideanSpace (hK2 : ContDiff ℝ 2 K)
   have hE : Module.finrank ℝ E = Module.finrank ℝ V := finrank_euclideanSpace_fin
   obtain ⟨J, hJ⟩ := AlmostComplexStructure.exists_forall_norm_apply_eq (V := E)
     (by rw [hE, K₀.finrank_real_eq_two_mul_complexFinrank]; exact even_two_mul _)
-  have hJi (x y : E) : ⟪J x, J y⟫ = ⟪x, y⟫ :=
-    ({ J.toLinearMap with norm_map' := hJ } : E →ₗᵢ[ℝ] E).inner_map_map x y
+  have hJi (x y : E) : ⟪J x, J y⟫ = ⟪x, y⟫ := J.inner_apply_apply_of_norm_apply hJ x y
   let J₀ : E →L[ℝ] E := LinearMap.toContinuousLinearMap J.toLinearMap
   have hJ₀ (x y : E) : ⟪J₀ x, y⟫ = -⟪x, J₀ y⟫ := by
     simpa [J₀] using J.bilinForm_apply_left_eq_neg_apply_right (g := innerₗ E) hJi x y
