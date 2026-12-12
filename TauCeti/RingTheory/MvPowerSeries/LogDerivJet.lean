@@ -30,7 +30,9 @@ is stable under every partial derivative `∂ᵢ` for which `∂ᵢ b j` is a sc
 `d`: the factor `d` produced by the chain rule clears the denominator in `g(b j)'`. If moreover the
 constant terms of the generators lie in an `R`-subalgebra `A` of the coefficients, then so do the
 constant terms of all elements, and hence all jets `Q(∂) F (0)` along polynomials `Q` over `R`.
-For theta functions this is the integrality of the jets of `(∏ⱼ θ(μⱼ z)^{mⱼ}) · H(y(μ z))`.
+Applied to the theta function `f = θ`, with `g` its logarithmic derivative and `b j = d • ν j`,
+this yields the integrality of the jets of `(∏ⱼ θ(b j)^{mⱼ}) · H(y(b))` once `d • g'` is shown to
+be a series over `R` in `y`; this file does not prove that hypothesis for theta.
 
 ## Main results
 
@@ -120,8 +122,7 @@ theorem mapsTo_pderiv_logDerivJetSubalgebra [Finite σ] {i : τ}
       (logDerivJetSubalgebra R b y f g) := by
   set B := logDerivJetSubalgebra R b y f g
   let a : σ → MvPowerSeries τ S := fun j ↦ PowerSeries.subst (b j) y
-  have ha : HasSubst a := hasSubst_of_constantCoeff_nilpotent fun j ↦ by
-    simpa only [a, PowerSeries.coe_substAlgHom] using hy.comp (hb j)
+  have ha : HasSubst a := hasSubst_powerSeries_subst hy hb
   -- Series over `R` in the parameters `y(b j)` form the image of `substAlgHom`, inside `B`.
   have hA {H : MvPowerSeries τ S} (hH : H ∈ (substAlgHom (R := R) ha).range) : H ∈ B := by
     obtain ⟨F, rfl⟩ := (AlgHom.mem_range _).mp hH
@@ -131,12 +132,8 @@ theorem mapsTo_pderiv_logDerivJetSubalgebra [Finite σ] {i : τ}
   rw [← Derivation.coe_restrictScalars (R := R)]
   refine (Derivation.mapsTo_adjoin_iff _ _).2 ?_
   rintro _ ((⟨H, rfl⟩ | ⟨j, rfl⟩) | ⟨j, rfl⟩) <;> rw [Derivation.restrictScalars_apply]
-  · have hstable : Set.MapsTo (pderiv (R := S) i) ((substAlgHom (R := R) ha).range : Set _)
-        (substAlgHom (R := R) ha).range := by
-      simpa only [a, PowerSeries.coe_substAlgHom] using
-        MvPowerSeries.mapsTo_pderiv_range_substAlgHom_of_derivative_eq_subst (R := R) (i := i)
-          hy hb hY hc
-    exact hA (hstable (substAlgHom_apply ha H ▸ (substAlgHom ha).mem_range_self H))
+  · exact hA (mapsTo_pderiv_range_substAlgHom_of_derivative_eq_subst hy hb hY hc
+      (substAlgHom_apply ha H ▸ (substAlgHom ha).mem_range_self H))
   · rw [PowerSeries.pderiv_subst (hb j), hf, PowerSeries.subst_mul (hb j), hc]
     exact mul_mem (mul_mem (powerSeries_subst_logDeriv_mem_logDerivJetSubalgebra j)
       (powerSeries_subst_mem_logDerivJetSubalgebra j)) (B.algebraMap_mem _)
@@ -163,11 +160,12 @@ theorem constantCoeff_mem_of_mem_logDerivJetSubalgebra {A : Subalgebra R S}
     {F : MvPowerSeries τ S} (hF : F ∈ logDerivJetSubalgebra R b y f g) :
     constantCoeff F ∈ A := by
   -- The series whose constant term lies in `A` form an `R`-subalgebra.
-  let C₀ : MvPowerSeries τ S →ₐ[R] S :=
-    { constantCoeff with commutes' := fun r ↦ by simp [algebraMap_apply] }
-  have hle : logDerivJetSubalgebra R b y f g ≤ A.comap C₀ := logDerivJetSubalgebra_le_iff.mpr
-    ⟨fun H ↦ constantCoeff_subst_mem ha hy₀ H, hf₀, hg₀⟩
-  exact hle hF
+  have hle : logDerivJetSubalgebra R b y f g ≤ A.comap (constantCoeffAlgHom R) := by
+    refine logDerivJetSubalgebra_le_iff.mpr ⟨fun H ↦ ?_, fun j ↦ ?_, fun j ↦ ?_⟩ <;>
+      rw [Subalgebra.mem_comap, constantCoeffAlgHom_apply]
+    exacts [constantCoeff_subst_mem ha hy₀ H, hf₀ j, hg₀ j]
+  have hF' := hle hF
+  rwa [Subalgebra.mem_comap, constantCoeffAlgHom_apply] at hF'
 
 /-- If `y` and all `b j` have zero constant term, it suffices that the constant terms of `f` and
 `g` lie in `A` for all constant terms of the jet subalgebra to lie in `A`. -/
@@ -200,19 +198,18 @@ theorem jetPairing_map_mem_of_mem_logDerivJetSubalgebra [Finite σ] {A : Subalge
     (hg₀ : ∀ j, constantCoeff (PowerSeries.subst (b j) g) ∈ A)
     (Q : MvPolynomial τ R) {F : MvPowerSeries τ S} (hF : F ∈ logDerivJetSubalgebra R b y f g) :
     MvPolynomial.jetPairing (Q.map (algebraMap R S)) F ∈ A := by
-  have ha : HasSubst fun j ↦ PowerSeries.subst (b j) y :=
-    hasSubst_of_constantCoeff_nilpotent fun j ↦ by
-      simpa only [PowerSeries.coe_substAlgHom] using hy.comp (hb j)
   exact MvPolynomial.jetPairing_map_mem (A := A.toSubsemiring)
-    (fun _ hF ↦ constantCoeff_mem_of_mem_logDerivJetSubalgebra ha hy₀ hf₀ hg₀ hF)
+    (fun _ hF ↦ constantCoeff_mem_of_mem_logDerivJetSubalgebra (hasSubst_powerSeries_subst hy hb)
+      hy₀ hf₀ hg₀ hF)
     (fun _ hF i ↦ mapsTo_pderiv_logDerivJetSubalgebra hy hb hY hf hg (hc i) hF)
     A.algebraMap_mem Q hF
 
-/-- **Integrality of theta jets.** Under the hypotheses of
+/-- **Jets of products of pullbacks.** Under the hypotheses of
 `TauCeti.jetPairing_map_mem_of_mem_logDerivJetSubalgebra`, the jet of
 `(∏ⱼ f(b j)^{m j}) · H(y(b))` along a polynomial `Q` over `R` lies in `A` for every series `H`
-over `R`. For `f = θ` and `b j = d • ν j` this is the integrality of the jets of
-`(∏ⱼ θ(μⱼ z)^{mⱼ})^N · H(y(μ z))`, with exponents `N • m`. -/
+over `R`. For `f = θ`, `g` its logarithmic derivative and `b j = d • ν j`, once `d • g'` is known
+to be a series over `R` in `y`, this gives the integrality of the jets of
+`(∏ⱼ θ(b j)^{m j})^N · H(y(b))`, with exponents `N • m`. -/
 theorem jetPairing_map_prod_pow_mul_subst_mem [Fintype σ] {A : Subalgebra R S}
     {Y G : PowerSeries R} {d : R} {c : τ → σ → R}
     (hy : PowerSeries.HasSubst y) (hb : ∀ j, PowerSeries.HasSubst (b j))

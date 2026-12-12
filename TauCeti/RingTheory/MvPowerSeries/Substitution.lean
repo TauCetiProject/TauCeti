@@ -75,6 +75,8 @@ uniformities are shadowed, so the evaluation the statement is about is never re-
   over `R` lie in an `R`-subalgebra containing the constant coefficients of the substituted family.
 * `MvPowerSeries.powerSeries_subst_mem_range_substAlgHom` : a one-variable series over `R`
   composed with one of the substituted series lies in the image of `substAlgHom`.
+* `MvPowerSeries.hasSubst_powerSeries_subst` : pulling a substitutable one-variable series back
+  along finitely many substitutable series gives a substitutable family.
 * `MvPowerSeries.hasSubst_finTwo` : two substitutable series form a substitution family `![x, y]`
   for the two variables indexed by `Fin 2`.
 * `MvPowerSeries.eval₂_subst_finTwo` : evaluating `G(x, y)` is evaluating `G` at the values of
@@ -382,6 +384,14 @@ theorem powerSeries_subst_mem_range_substAlgHom {R S : Type*} [CommRing R] [Comm
     (G : PowerSeries R) : PowerSeries.subst (a j) G ∈ (substAlgHom (R := R) ha).range :=
   (AlgHom.mem_range _).mpr ⟨PowerSeries.subst (X j) G, by
     rw [substAlgHom_apply, subst_powerSeriesSubst ha (PowerSeries.HasSubst.X j), subst_X ha]⟩
+
+/-- Pulling a substitutable one-variable series `y` back along finitely many substitutable series
+`b j` gives a substitutable family `y(b j)`. -/
+theorem hasSubst_powerSeries_subst {S : Type*} [CommRing S] {σ' τ' : Type*} [Finite σ']
+    {b : σ' → MvPowerSeries τ' S} {y : PowerSeries S} (hy : PowerSeries.HasSubst y)
+    (hb : ∀ j, PowerSeries.HasSubst (b j)) : HasSubst fun j ↦ PowerSeries.subst (b j) y :=
+  hasSubst_of_constantCoeff_nilpotent fun j ↦ by
+    simpa only [PowerSeries.coe_substAlgHom] using hy.comp (hb j)
 
 section FinTwo
 

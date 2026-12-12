@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPowerSeries.Derivative
-import TauCeti.RingTheory.MvPowerSeries.Substitution
+public import TauCeti.RingTheory.MvPowerSeries.Substitution
 
 /-!
 # Partial differentiation of substitution subalgebras
@@ -70,18 +70,14 @@ theorem mapsTo_pderiv_range_substAlgHom_of_derivative_eq_subst [Finite σ]
     {c : σ → R}
     (hc : ∀ j, pderiv i (b j) = algebraMap R (MvPowerSeries τ S) (c j)) :
     Set.MapsTo (pderiv (R := S) i)
-      (substAlgHom (R := R) (hasSubst_of_constantCoeff_nilpotent
-        fun j ↦ hy.comp (hb j))).range
-      (substAlgHom (R := R) (hasSubst_of_constantCoeff_nilpotent
-        fun j ↦ hy.comp (hb j))).range := by
-  let a : σ → MvPowerSeries τ S := fun k ↦ PowerSeries.substAlgHom (hb k) y
-  have ha : HasSubst a := hasSubst_of_constantCoeff_nilpotent fun k ↦ hy.comp (hb k)
+      (substAlgHom (R := R) (hasSubst_powerSeries_subst hy hb)).range
+      (substAlgHom (R := R) (hasSubst_powerSeries_subst hy hb)).range := by
+  set a : σ → MvPowerSeries τ S := fun k ↦ PowerSeries.subst (b k) y
+  have ha : HasSubst a := hasSubst_powerSeries_subst hy hb
   refine (mapsTo_pderiv_range_substAlgHom_iff (ha := ha)).mpr fun j ↦ ?_
   have hderiv : pderiv i (a j) = PowerSeries.subst (a j) g *
       algebraMap R (MvPowerSeries τ S) (c j) := by
-    have hj : a j = PowerSeries.subst (b j) y := by
-      simp only [a, PowerSeries.coe_substAlgHom]
-    rw [hj, PowerSeries.pderiv_subst (hb j), hyg,
+    rw [PowerSeries.pderiv_subst (hb j), hyg,
       PowerSeries.subst_comp_subst_apply hy (hb j), hc j]
   rw [hderiv]
   exact mul_mem (powerSeries_subst_mem_range_substAlgHom ha j g)
