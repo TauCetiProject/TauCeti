@@ -108,7 +108,7 @@ def restrictFrobeniusEquiv (L : Submodule R M.carrier)
     simp only [Submodule.coe_smul]
     calc
       M.frobenius (r • (x : M.carrier)) = τ (algebraMap R K r) • M.frobenius x := by
-        rw [← algebraMap_smul K r (x : M.carrier), LinearMap.map_smulₛₗ, RingEquiv.coe_toRingHom]
+        rw [← algebraMap_smul K r (x : M.carrier), LinearMap.map_smulₛₗ, RingHom.coe_coe]
       _ = ρ r • M.frobenius x := by rw [← hρ r, algebraMap_smul])
 
 variable (M) in
