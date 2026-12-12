@@ -121,7 +121,9 @@ theorem beurlingL_eq_beurlingLp (hp : 1 < p) (hp_top : p ≠ ∞) :
   obtain ⟨r, hr⟩ := u.property.isCompact.isBounded.subset_closedBall (0 : ℂ)
   have hs : support (u.val : ℂ → F) ⊆ closedBall 0 (r.toNNReal : ℝ) :=
     (subset_tsupport _).trans (hr.trans (closedBall_subset_closedBall (Real.le_coe_toNNReal r)))
-  exact beurlingL_eq_beurlingLp_supported hp hp_top (u.val.memLp p volume) hs
+  have hp0 : p ≠ 0 := (zero_lt_one.trans hp).ne'
+  simpa only [Function.comp_apply, SchwartzMap.toLp_of_ne_zero _ hp0] using
+    beurlingL_eq_beurlingLp_supported hp hp_top (u.val.memLp p hp0 volume) hs
 
 end Agreement
 

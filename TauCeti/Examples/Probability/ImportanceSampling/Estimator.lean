@@ -53,13 +53,11 @@ theorem isEstimator_two_atom_singular (n : ℕ) (hn : n ≠ 0) :
       simpa only [isWeight_def, p, target] using weight_false
     simp only [X, hw, hg, one_mul]
     simp [hn, field]
-  refine ⟨h _ rfl, ?_, h f rfl, ?_⟩
-  · rw [integral_smul_measure, integral_add_measure (integrable_dirac (by simp))
+  have hint (g : Bool → ℝ) : ∫ b, g b ∂p = (g false + g true) / 2 := by
+    rw [integral_smul_measure, integral_add_measure (integrable_dirac (by simp))
       (integrable_dirac (by simp))]
-    norm_num
-  · rw [integral_smul_measure, integral_add_measure (integrable_dirac (by simp))
-      (integrable_dirac (by simp))]
-    norm_num [f]
+    simp [div_eq_mul_inv, mul_comm]
+  refine ⟨h _ rfl, ?_, h f rfl, ?_⟩ <;> rw [hint] <;> norm_num [f]
 
 /-- The two coordinates of the observation are unit indicators of the two atoms. The proposal
 sees only the first coordinate, so averaging any positive number of draws gives (1/2, 0). -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 public import TauCeti.Probability.ImportanceSampling.Basic
 import TauCeti.MeasureTheory.Measure.Decomposition.SingularPart
+import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
 # Vector-valued importance sampling
@@ -21,17 +22,24 @@ with the ordinary scalar importance estimator on real-valued observables.
 public section
 
 open MeasureTheory Measure ProbabilityTheory
+open scoped ENNReal
 
 namespace TauCeti
 
 variable {α Ω E : Type*} [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- An integrable target observable gives an integrable weighted proposal observable. -/
-theorem integrable_isWeight_smul {p q : Measure α} [SigmaFinite p]
+theorem integrable_isWeight_smul {p q : Measure α}
     {f : α → E} (hf : Integrable f p) : Integrable (fun x ↦ isWeight p q x • f x) q := by
-  simp only [isWeight_def]
-  exact (integrable_withDensity_iff_integrable_smul' (measurable_rnDeriv p q)
-    (rnDeriv_lt_top p q)).1 (hf.mono_measure (withDensity_rnDeriv_le p q))
+  have hm := (measurable_rnDeriv p q).ennreal_toNNReal
+  have hle : (fun x ↦ ((p.rnDeriv q x).toNNReal : ℝ≥0∞)) ≤ᵐ[q] p.rnDeriv q := by
+    filter_upwards with x
+    by_cases h : p.rnDeriv q x = ⊤
+    · simp [h]
+    · exact (ENNReal.coe_toNNReal h).le
+  simpa only [isWeight_def, ENNReal.coe_toNNReal_eq_toReal] using
+    (integrable_withDensity_iff_integrable_coe_smul hm).mp
+      (hf.mono_measure ((withDensity_mono hle).trans (withDensity_rnDeriv_le p q)))
 
 /-- The ordinary importance-sampling (IS) estimate of the target integral averages
 `isWeight p q (X i ω) • f (X i ω)` over the first `n` proposal draws. It is zero when `n = 0`. -/
@@ -58,23 +66,19 @@ theorem vectorIsEstimator_real (p q : Measure α) (f : α → ℝ) (X : ℕ → 
   simp only [vectorIsEstimator_def, isEstimator_def, smul_eq_mul, mul_comm]
 
 /-- The bias of a nonempty vector importance sample is precisely the missing singular integral. -/
-theorem integral_vectorIsEstimator_eq_sub [MeasurableSpace Ω] {p q : Measure α} [SigmaFinite p]
+theorem integral_vectorIsEstimator_eq_sub [MeasurableSpace Ω] {p q : Measure α}
     [p.HaveLebesgueDecomposition q] {f : α → E} (hf : Integrable f p)
     {P : Measure Ω} {X : ℕ → Ω → α} {n : ℕ} (hn : n ≠ 0)
     (hX : ∀ i ∈ Finset.range n, HasLaw (X i) q P) :
     ∫ ω, vectorIsEstimator p q f X n ω ∂P = (∫ x, f x ∂p) - ∫ x, f x ∂p.singularPart q := by
-  have hg : Integrable (fun x ↦ isWeight p q x • f x) q := integrable_isWeight_smul hf
-  have hex (i : ℕ) (hi : i ∈ Finset.range n) :
-      ∫ ω, isWeight p q (X i ω) • f (X i ω) ∂P = ∫ x, isWeight p q x • f x ∂q :=
-    (hX i hi).integral_comp hg.aestronglyMeasurable
   simp only [vectorIsEstimator_def]
-  rw [integral_smul, integral_finsetSum (f := fun i ω ↦ isWeight p q (X i ω) • f (X i ω)) _
-    (fun i hi ↦ (hX i hi).integrable_comp hg), Finset.sum_congr rfl hex]
-  simpa [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, hn, isWeight_def] using
-    (integral_rnDeriv_smul_eq_sub_integral_singularPart (q := q) hf)
+  rw [integral_inv_smul_sum_comp hX (integrable_isWeight_smul hf), inv_mul_cancel₀
+    (Nat.cast_ne_zero.mpr hn), one_smul]
+  simp only [isWeight_def]
+  exact integral_rnDeriv_smul_eq_sub_integral_singularPart (q := q) hf
 
 /-- Domination on the support of the observable suffices for unbiasedness. -/
-theorem integral_vectorIsEstimator [MeasurableSpace Ω] {p q : Measure α} [SigmaFinite p]
+theorem integral_vectorIsEstimator [MeasurableSpace Ω] {p q : Measure α}
     [p.HaveLebesgueDecomposition q] {f : α → E} (hf : Integrable f p)
     (hs : p.withDensity (fun x ↦ ‖f x‖ₑ) ≪ q)
     {P : Measure Ω} {X : ℕ → Ω → α} {n : ℕ} (hn : n ≠ 0)
@@ -84,7 +88,7 @@ theorem integral_vectorIsEstimator [MeasurableSpace Ω] {p q : Measure α} [Sigm
 
 /-- Unbiasedness is equivalent to cancellation of the singular integral. This permits a
 nonzero observable on unsampled atoms when their vector contributions sum to zero. -/
-theorem integral_vectorIsEstimator_eq_iff [MeasurableSpace Ω] {p q : Measure α} [SigmaFinite p]
+theorem integral_vectorIsEstimator_eq_iff [MeasurableSpace Ω] {p q : Measure α}
     [p.HaveLebesgueDecomposition q] {f : α → E} (hf : Integrable f p)
     {P : Measure Ω} {X : ℕ → Ω → α} {n : ℕ} (hn : n ≠ 0)
     (hX : ∀ i ∈ Finset.range n, HasLaw (X i) q P) :

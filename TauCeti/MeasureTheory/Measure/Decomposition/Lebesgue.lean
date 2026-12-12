@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.EReal.Operations
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 
 /-!
@@ -230,11 +231,12 @@ variable {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace
 
 /-- The expected weighted observable misses precisely the integral over the singular part. -/
 theorem integral_rnDeriv_smul_eq_sub_integral_singularPart {p q : Measure α}
-    [SigmaFinite p] [p.HaveLebesgueDecomposition q] {f : α → E} (hf : Integrable f p) :
+    [p.HaveLebesgueDecomposition q] {f : α → E} (hf : Integrable f p) :
     ∫ x, (p.rnDeriv q x).toReal • f x ∂q = (∫ x, f x ∂p) - ∫ x, f x ∂p.singularPart q := by
-  rw [← integral_withDensity_eq_integral_toReal_smul (measurable_rnDeriv p q) (rnDeriv_lt_top p q)]
+  have hd := hf.mono_measure (withDensity_rnDeriv_le p q)
+  rw [← hd.integral_withDensity_eq_integral_toReal_smul (measurable_rnDeriv p q).aemeasurable]
   apply eq_sub_of_add_eq
-  rw [← integral_add_measure (hf.mono_measure (withDensity_rnDeriv_le p q))
+  rw [← integral_add_measure hd
     (hf.mono_measure (singularPart_le p q)), rnDeriv_add_singularPart]
 
 end MeasureTheory.Measure

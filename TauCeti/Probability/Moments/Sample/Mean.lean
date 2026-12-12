@@ -285,16 +285,24 @@ section HasLaw
 
 variable {α : Type*} [MeasurableSpace α] {q : Measure α} {P : Measure Ω}
 
+/-- The expected vector sample average is the common integral for a nonempty sample and
+zero for an empty sample. Only the laws at the sampled indices are needed. -/
+theorem integral_inv_smul_sum_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {X : ℕ → Ω → α} {n : ℕ} (hX : ∀ i ∈ range n, HasLaw (X i) q P)
+    {g : α → F} (hg : Integrable g q) :
+    ∫ ω, (n : ℝ)⁻¹ • ∑ i ∈ range n, g (X i ω) ∂P = ((n : ℝ)⁻¹ * n) • ∫ x, g x ∂q := by
+  have hi (i : ℕ) (h : i ∈ range n) : ∫ ω, g (X i ω) ∂P = ∫ x, g x ∂q :=
+    (hX i h).integral_comp hg.aestronglyMeasurable
+  rw [integral_smul, integral_finsetSum _ fun i h ↦ (hX i h).integrable_fun_comp hg,
+    Finset.sum_congr rfl hi, sum_const, card_range, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
+
 /-- The mean of the average `(1/n) ∑_{i<n} g(X i)` of an integrand `g` over `n` samples `X i` of
 law `q` is `(n⁻¹ n) ∫ g dq`: it is `∫ g dq` for `n ≠ 0` and `0` for `n = 0`. The samples need not
 be independent. -/
 theorem integral_inv_mul_sum_comp {X : ℕ → Ω → α} (hX : ∀ i, HasLaw (X i) q P)
     {g : α → ℝ} (hg : Integrable g q) (n : ℕ) :
     ∫ ω, (n : ℝ)⁻¹ * ∑ i ∈ range n, g (X i ω) ∂P = (n : ℝ)⁻¹ * n * ∫ x, g x ∂q := by
-  have hi (i : ℕ) : ∫ ω, g (X i ω) ∂P = ∫ x, g x ∂q :=
-    (hX i).integral_comp hg.aestronglyMeasurable
-  rw [integral_const_mul, integral_finsetSum _ fun i _ ↦ (hX i).integrable_fun_comp hg]
-  simp_rw [hi, sum_const, card_range, nsmul_eq_mul, mul_assoc]
+  simpa only [smul_eq_mul] using integral_inv_smul_sum_comp (n := n) (fun i _ ↦ hX i) hg
 
 /-- If `∫ g dq ≥ 0`, the mean of the average `(1/n) ∑_{i<n} g(X i)` of `g` over `n` samples `X i`
 of law `q` is at most `∫ g dq`, including for `n = 0`. -/

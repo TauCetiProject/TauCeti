@@ -58,11 +58,9 @@ groups.
 
 public section
 
-universe u
-
 namespace TauCeti.DirectedWallSpaces
 
-variable {Γ : Type} {Λ : Type*} {L : Type u} [AddCommGroup Γ] [DecidableEq Γ] [AddCommMonoid Λ]
+variable {Γ Λ L : Type*} [AddCommGroup Γ] [DecidableEq Γ] [AddCommMonoid Λ]
   [LieRing L] [LieAlgebra ℚ L] {ρ : Γ →+ Λ} {ℒ : Γ → Submodule ℚ L} [GradedLieAlgebra ℒ]
   (H : DirectedWallSpaces ρ ℒ) (d : PositiveDegrees Γ) [IsPositiveGrading d ℒ]
 
@@ -195,7 +193,7 @@ theorem wallGroup_eq_of_ker_eq {Λ : Type*} [AddCommGroup Λ] {ρ : Γ →+ Λ}
 
 section Map
 
-variable {Γ' : Type} {Λ' : Type*} {L' : Type u} [AddCommGroup Γ'] [DecidableEq Γ']
+variable {Γ' Λ' L' : Type*} [AddCommGroup Γ'] [DecidableEq Γ']
   [AddCommMonoid Λ'] [LieRing L'] [LieAlgebra ℚ L'] {ρ' : Γ' →+ Λ'}
   {ℳ : Γ' → Submodule ℚ L'} [GradedLieAlgebra ℳ] {H' : DirectedWallSpaces ρ' ℳ}
   {e : PositiveDegrees Γ'} [IsPositiveGrading e ℳ] {T : PositiveDegreeMap d e}
