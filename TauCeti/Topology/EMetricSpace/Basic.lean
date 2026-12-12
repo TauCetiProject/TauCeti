@@ -13,7 +13,8 @@ import Mathlib.Topology.MetricSpace.Isometry
 /-!
 # Basic extended-metric inequalities
 
-Elementary triangle-inequality bounds in weak extended pseudometric spaces:
+This file collects bounds in weak extended pseudometric spaces and a comparison of distance
+kernels in pseudometric spaces.
 
 * The polygon inequality `edist_le_Ico_sum_edist` of Mathlib bounds the distance between two terms
   of a sequence by the sum of the steps between them when the first index is the smaller. Here the
@@ -22,6 +23,8 @@ Elementary triangle-inequality bounds in weak extended pseudometric spaces:
 * Two points lying in open extended balls `Metric.eball p r₁` and `Metric.eball p r₂` about a
   common center `p` have extended distance strictly less than `r₁ + r₂` (and strictly less than
   `2 * r` when `r₁ = r₂ = r`).
+* In pseudometric spaces, the extended distance between two `edist` values equals the extended
+  distance between the corresponding real `dist` values.
 
 ## Main results
 

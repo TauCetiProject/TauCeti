@@ -19,7 +19,10 @@ public section
 
 namespace TauCeti
 
-/-- Place two metric spaces in their disjoint union with matched points exactly `r` apart. -/
+/-- Given a nonempty family of pairs `(L i, R i)` and `0 < r`, suppose the distances between
+any two left points and the corresponding right points differ by at most `2 * r`. Then there is a
+metric on `A ⊕ B` for which both inclusions are isometries and each matched pair is exactly `r`
+apart. -/
 theorem exists_metricSpace_sum_dist_eq_of_distortion_le {A B I : Type*}
     [MetricSpace A] [MetricSpace B] [Nonempty I] (L : I → A) (R : I → B) {r : ℝ} (hr : 0 < r)
     (h : ∀ i j, |dist (L i) (L j) - dist (R i) (R j)| ≤ 2 * r) :
