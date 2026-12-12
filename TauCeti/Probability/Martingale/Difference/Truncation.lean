@@ -184,10 +184,8 @@ private theorem iSup_eNorm_truncateDifferences_le_three_mul [Nonempty ι] {ω : 
 private theorem iSup_eNorm_sub_truncateDifferences_le [Nonempty ι] {ω : Ω}
     (hx : Tendsto (fun n ↦ f n ω) atBot (𝓝 (x ω))) (a b : ι) :
     ⨆ n, ‖f n ω - truncateDifferences x f a b n ω‖ₑ ≤ 4 * ⨆ n, ‖f n ω‖ₑ := by
-  refine iSup_le fun n ↦ eNorm_sub_le.trans ?_
-  refine (add_le_add (le_iSup (fun k ↦ ‖f k ω‖ₑ) n)
-    ((le_iSup (fun k ↦ ‖truncateDifferences x f a b k ω‖ₑ) n).trans
-      (iSup_eNorm_truncateDifferences_le_three_mul hx a b))).trans_eq ?_
+  refine (iSup_eNorm_sub_le (fun n ↦ f n ω) (fun n ↦ truncateDifferences x f a b n ω)).trans
+    ((add_le_add le_rfl (iSup_eNorm_truncateDifferences_le_three_mul hx a b)).trans_eq ?_)
   ring
 
 /-- Pathwise, the maximal functions of the truncations tend to that of `f` as `a → -∞` and
@@ -199,17 +197,12 @@ private theorem tendsto_iSup_eNorm_truncateDifferences [Nonempty ι] {ω : Ω}
       (atBot ×ˢ atTop) (𝓝 (⨆ n, ‖f n ω‖ₑ)) := by
   have hD := tendsto_iSup_eNorm_sub_truncateDifferences hx hy
   -- The maximal functions differ by at most the maximal error, in both directions.
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le
     (by simpa using ENNReal.Tendsto.sub tendsto_const_nhds hD (.inr ENNReal.zero_ne_top))
-    (by simpa using tendsto_const_nhds.add hD) (fun t ↦ tsub_le_iff_right.2 ?_) (fun t ↦ ?_)
-  · exact iSup_le fun n ↦
-      (eNorm_le_eNorm_add_eNorm_sub _ (truncateDifferences x f t.1 t.2 n ω)).trans
-        (add_le_add (le_iSup (fun k ↦ ‖truncateDifferences x f t.1 t.2 k ω‖ₑ) n)
-          (le_iSup (fun k ↦ ‖f k ω - truncateDifferences x f t.1 t.2 k ω‖ₑ) n))
-  · refine iSup_le fun n ↦ (eNorm_le_eNorm_add_eNorm_sub _ (f n ω)).trans
-      (add_le_add (le_iSup (fun k ↦ ‖f k ω‖ₑ) n) ?_)
-    rw [← eNorm_neg, neg_sub]
-    exact le_iSup (fun k ↦ ‖f k ω - truncateDifferences x f t.1 t.2 k ω‖ₑ) n
+    (by simpa using tendsto_const_nhds.add hD)
+    (fun t ↦ tsub_le_iff_right.2 <| iSup_eNorm_le_iSup_eNorm_add_iSup_eNorm_sub' _
+      fun n ↦ truncateDifferences x f t.1 t.2 n ω)
+    (fun t ↦ iSup_eNorm_le_iSup_eNorm_add_iSup_eNorm_sub (fun n ↦ f n ω) _)
 
 variable {p : ℝ≥0∞}
 
