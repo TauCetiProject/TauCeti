@@ -91,10 +91,10 @@ theorem permutationGL_mem_elementarySubgroup {σ : Perm n} (hσ : σ ∈ alterna
   refine (Subgroup.closure_le ((elementarySubgroup n A).comap permutationGL)).2 ?_ hσ
   intro g hg
   -- A three-cycle `g` moving `a` is `(g a, a) (g a, g (g a))`.
-  obtain ⟨a, ha⟩ := Finset.ne_empty_iff_nonempty.1 (mt Perm.support_eq_empty_iff.1 hg.ne_one)
-  have hga : g a ≠ a := Perm.mem_support.1 ha
+  obtain ⟨a, ha⟩ := Finset.ne_empty_iff_nonempty.1 (mt Perm.supportFinset_eq_empty_iff.1 hg.ne_one)
+  have hga : g a ≠ a := Perm.mem_supportFinset_iff.1 ha
   have hgga : g a ≠ g (g a) := fun h ↦ hga (g.injective h).symm
-  rw [SetLike.mem_coe, Subgroup.mem_comap, hg.eq_swap_mul_swap_iff_mem_support.2 ha,
+  rw [SetLike.mem_coe, Subgroup.mem_comap, hg.eq_swap_mul_swap_iff_mem_supportFinset.2 ha,
     Equiv.swap_comm a, permutationGL_swap_mul_swap_same_eq_transvectionWeylElement_mul hga hgga]
   exact mul_mem (transvectionWeylElement_mem_elementarySubgroup hga)
     (transvectionWeylElement_mem_elementarySubgroup hgga.symm)

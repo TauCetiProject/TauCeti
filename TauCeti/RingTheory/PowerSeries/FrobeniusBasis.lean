@@ -292,7 +292,7 @@ private theorem frobeniusAssembly_mem_pow {n : ℕ} {a : Fin p → R⟦X⟧} (ha
     Ideal.map_le_iff_le_comap.mpr fun f hf ↦ by simpa using hf
   rw [frobeniusAssembly_apply]
   refine Ideal.sum_mem _ fun i _ ↦ Ideal.mul_mem_left _ _ ?_
-  have := Ideal.mem_map_of_mem (frobeniusSubst R p) (ha i)
+  have := Ideal.mem_map_of_mem (frobeniusSubst R p : R⟦X⟧ →+* R⟦X⟧) (ha i)
   rw [Ideal.map_pow] at this
   exact Ideal.pow_right_mono hle n this
 

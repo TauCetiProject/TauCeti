@@ -59,11 +59,11 @@ def ofNormOne (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ)
 @[simp]
 theorem _root_.ContinuousMonoidHom.ofNormOne_inv
     (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ) (hχ) :
-    ofNormOne χ⁻¹ (fun x hx ↦ by rw [ContinuousMonoidHom.inv_apply, hχ x hx, inv_one]) =
+    ofNormOne χ⁻¹ (fun x hx ↦ by rw [inv_apply, hχ x hx, inv_one]) =
       (ofNormOne χ hχ)⁻¹ := by
   ext x
   induction x using QuotientGroup.induction_on
-  simp only [ofNormOne_apply_mk, ContinuousMonoidHom.inv_apply]
+  simp only [ofNormOne_apply_mk, inv_apply]
 
 /-- The finite component of a norm-one pullback evaluates the character at the supported
 local idele divided by its conjugate. -/

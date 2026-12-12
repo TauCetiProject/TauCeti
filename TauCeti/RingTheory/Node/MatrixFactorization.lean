@@ -72,7 +72,8 @@ private abbrev sectionMatrixLift : Matrix (Fin 2) (Fin 2) A[X][X] :=
   (nodeForm (C (C γ)) (C (C δ))).sectionMatrix X (C X) (C (C s)) (C (C t))
 
 private theorem ker_mkₐ :
-    RingHom.ker (mkₐ γ δ s t) = Ideal.span {pointedNodePolynomial γ δ s t} := by
+    RingHom.ker (mkₐ γ δ s t : A[X][X] →+* PointedNodeRing γ δ s t) =
+      Ideal.span {pointedNodePolynomial γ δ s t} := by
   ext P
   simp [RingHom.mem_ker, AdjoinRoot.mk_eq_zero, Ideal.mem_span_singleton]
 

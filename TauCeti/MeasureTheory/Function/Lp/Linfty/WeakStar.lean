@@ -106,7 +106,8 @@ theorem tendsto_integral_mul_of_tendsto_integral_mul_of_tendsto_eLpNorm {ι : Ty
   -- Eventually `gᵢ - g` is integrable, since its `L¹` norm is finite.
   have hint : ∀ᶠ i in l, Integrable (g i - g₀) μ :=
     (hg.eventually (gt_mem_nhds zero_lt_one)).mono fun i hi =>
-      memLp_one_iff_integrable.1 (memLp_iff.2 (hi.trans ENNReal.one_lt_top))
+      memLp_one_iff_integrable.1
+        ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 (hi.trans ENNReal.one_lt_top))
   -- The error `∫ uᵢ (gᵢ - g)` is at most `C ‖gᵢ - g‖₁`.
   have herr : Tendsto (fun i => ∫ x, u i x * (g i - g₀) x ∂μ) l (𝓝 0) := by
     have hC : Tendsto (fun i => C * (eLpNorm (g i - g₀) 1 μ).toReal) l (𝓝 0) := by

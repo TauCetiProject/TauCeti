@@ -60,10 +60,10 @@ variable (φ : ContDiffBump (0 : E))
 
 /-- The `Lᵖ` class of the Schwartz function `𝓕⁻ ψⱼ` is almost everywhere the inverse Fourier
 transform of the function `ψⱼ`. -/
-private theorem toLp_fourierInv_ae_eq (j : ℕ) (p : ℝ≥0∞) :
+private theorem toLp_fourierInv_ae_eq (j : ℕ) {p : ℝ≥0∞} (hp : p ≠ 0) :
     (𝓕⁻ (φ.inhomogeneousLittlewoodPaleySchwartz j)).toLp p (volume : Measure E) =ᵐ[volume]
       𝓕⁻ fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ) := by
-  filter_upwards [(𝓕⁻ (φ.inhomogeneousLittlewoodPaleySchwartz j)).coeFn_toLp p] with x hx
+  filter_upwards [(𝓕⁻ (φ.inhomogeneousLittlewoodPaleySchwartz j)).coeFn_toLp hp] with x hx
   rw [hx, φ.coe_fourierInv_inhomogeneousLittlewoodPaleySchwartz]
 
 variable {φ}

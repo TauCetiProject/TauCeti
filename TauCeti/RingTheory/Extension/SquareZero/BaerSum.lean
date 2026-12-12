@@ -161,7 +161,9 @@ theorem baerSumMk_surjective : Function.Surjective (baerSumMk E F) :=
   mk'_surjective E F
 
 /-- The kernel of the projection onto the Baer sum is the antidiagonal. -/
-theorem ker_baerSumMk : RingHom.ker (baerSumMk E F) = antidiagonal E F :=
+theorem ker_baerSumMk :
+    RingHom.ker (baerSumMk E F : AlgHom.pullback E.π F.π →+* (baerSum E F).Ring) =
+      antidiagonal E F :=
   Ideal.Quotient.mkₐ_ker A _
 
 variable {E F} in

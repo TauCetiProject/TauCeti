@@ -55,7 +55,7 @@ from the indicated block embedding. -/
     {g : GL (ι ⊕ κ) (FiniteAdeleRing.integralAdeles (𝓞 E) E)} :
     g ∈ gluedBlockIntegralSubgroup C ↔ ∃ a : finiteAdelicUnitaryGroup E ι,
       C⁻¹ * fromBlocksGL ((a : GL ι 𝔸ᶠ[E]), 1) * C = FiniteAdeleRing.integralGL E (ι ⊕ κ) g := by
-  simp [gluedBlockIntegralSubgroup, MonoidHom.mem_range]
+  simp [gluedBlockIntegralSubgroup]
 
 end IntegralSubgroup
 

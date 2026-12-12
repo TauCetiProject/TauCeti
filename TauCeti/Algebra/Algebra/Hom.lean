@@ -198,8 +198,8 @@ instance AlgHom.ker_isMaximal {k H : Type*} [Field k] [Ring H] [Algebra k H]
 `t - c`. -/
 theorem AlgHom.apply_eq_of_ker_eq_span_sub {E R : Type*} [CommRing E] [Ring R]
     [Algebra E R] {φ : R →ₐ[E] E} {t : R} {c : E}
-    (h : RingHom.ker φ = Ideal.span {t - algebraMap E R c}) : φ t = c := by
-  have : t - algebraMap E R c ∈ RingHom.ker φ := h ▸ Ideal.mem_span_singleton_self _
+    (h : RingHom.ker (φ : R →+* E) = Ideal.span {t - algebraMap E R c}) : φ t = c := by
+  have : t - algebraMap E R c ∈ RingHom.ker (φ : R →+* E) := h ▸ Ideal.mem_span_singleton_self _
   simpa [sub_eq_zero] using this
 
 /-! ### Algebra equivalences from equal finrank -/
@@ -299,11 +299,11 @@ theorem AlgHom.range_comp_right_of_surjective {k A B R : Type*}
     [CommSemiring k] [Ring A] [Algebra k A] [Ring B] [Algebra k B]
     [Ring R] [Algebra k R] (φ : B →ₐ[k] A) (hφ : Function.Surjective φ) :
     Set.range (fun x : A →ₐ[k] R ↦ x.comp φ) =
-      {x | ∀ b ∈ RingHom.ker φ, x b = 0} := by
+      {x | ∀ b ∈ RingHom.ker (φ : B →+* A), x b = 0} := by
   ext x
   refine ⟨fun ⟨y, hy⟩ b hb ↦ ?_, fun hx ↦ ?_⟩
-  · rw [← hy, AlgHom.comp_apply, RingHom.mem_ker.mp hb, map_zero]
-  · let g : {g : B →+* R // RingHom.ker φ ≤ RingHom.ker g} := ⟨x.toRingHom, hx⟩
+  · rw [← hy, AlgHom.comp_apply, show φ b = 0 from RingHom.mem_ker.mp hb, map_zero]
+  · let g : {g : B →+* R // RingHom.ker (φ : B →+* A) ≤ RingHom.ker g} := ⟨x.toRingHom, hx⟩
     let y := φ.toRingHom.liftOfSurjective hφ g
     have hy (b : B) : y (φ b) = x b :=
       RingHom.liftOfSurjective_comp_apply φ.toRingHom hφ g b

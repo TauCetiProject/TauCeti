@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.RemovableSingularity
 public import TauCeti.Analysis.Contour.DslopeFTC
 public import TauCeti.Analysis.Contour.LogDerivFTC
 public import TauCeti.Analysis.Contour.Primitive
+import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # The left detour in Newman's contour argument

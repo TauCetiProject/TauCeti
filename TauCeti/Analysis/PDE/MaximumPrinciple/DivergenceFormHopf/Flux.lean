@@ -446,7 +446,8 @@ private theorem forall_energyFormH1_exp_mul_nonneg {U : Opens 𝔼}
   have hcr : MemLp c (q / 2).toNNReal (volume.restrict (U : Set 𝔼)) := by
     rw [hr]
     exact hcq
-  have hφs := W1p.memLp_value_of_eLpNorm_le (hsob _ φ.property)
+  have hφs := W1p.memLp_value_of_eLpNorm_le
+    (fun h ↦ by simp [h, eq_comm] at hpq) (hsob _ φ.property)
   have hdrift := integrable_inner_gradient_mul_value (beta := 0) (d := fun x => ‖β x‖)
     hβ.aestronglyMeasurable hβ.norm (fun x _ => by simp) hpq u hφs
   have hmass := W1p0.integrable_mul_value_of_memLp hfin hr1 hrn (hcr.fun_mul huM) φ

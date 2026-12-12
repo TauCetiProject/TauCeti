@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.DiracProba
 public import Mathlib.MeasureTheory.Measure.Portmanteau
 public import TauCeti.Probability.Process.EmpiricalMeasure
-import Mathlib.Dynamics.BirkhoffSum.NormedSpace
+import TauCeti.Dynamics.BirkhoffSum.NormedSpace
 import Mathlib.Order.SuccPred.Nat
 
 /-!
@@ -49,19 +49,9 @@ private theorem mean_shift_iff {f : ℕ → ℝ} {M L : ℝ} (hf : ∀ i, |f i| 
   have hb : Bornology.IsBounded (range f) := (isCompact_Icc (a := -M) (b := M)).isBounded.subset (by
     rintro _ ⟨i, rfl⟩
     exact (abs_le.mp (hf i) : -M ≤ f i ∧ f i ≤ M))
-  let A (j n : ℕ) := birkhoffAverage ℝ Nat.succ f (n + 1) j
-  have step (j : ℕ) : Tendsto (fun n ↦ A (j + 1) n - A j n) atTop (𝓝 0) :=
-    (tendsto_birkhoffAverage_apply_sub_birkhoffAverage' ℝ hb Nat.succ j).comp
-      (tendsto_add_atTop_nat 1)
-  have shifts (j : ℕ) : Tendsto (A j) atTop (𝓝 L) ↔ Tendsto (A 0) atTop (𝓝 L) := by
-    induction j with
-    | zero => rfl
-    | succ j ih =>
-      refine Iff.trans ⟨fun h ↦ ?_, fun h ↦ ?_⟩ ih
-      · simpa only [sub_sub_cancel, sub_zero] using h.sub (step j)
-      · simpa only [sub_add_cancel, zero_add] using (step j).add h
-  simpa [A, birkhoffAverage, birkhoffSum, Nat.succ_iterate, smul_eq_mul, Nat.add_comm]
-    using shifts m
+  simpa [birkhoffAverage, birkhoffSum, Nat.succ_iterate, smul_eq_mul, Nat.add_comm]
+    using tendsto_birkhoffAverage_iterate_iff ℝ hb Nat.succ 0 m (tendsto_add_atTop_nat 1)
+      (y := L)
 
 end
 
@@ -157,10 +147,8 @@ theorem AsympEquidistributed.tendsto_frequency
   have hmono {S T : Set X} [DecidablePred (· ∈ S)] [DecidablePred (· ∈ T)]
       (hs : S ⊆ T) (n : ℕ) : F S n ≤ F T n := by
     apply div_le_div_of_nonneg_right _ (by positivity)
-    exact_mod_cast Finset.card_le_card (show
-      (Finset.range (n + 1)).filter (fun i ↦ x i ∈ S) ⊆
-        (Finset.range (n + 1)).filter (fun i ↦ x i ∈ T) from fun i hi ↦
-      Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hi).1, hs (Finset.mem_filter.mp hi).2⟩)
+    exact_mod_cast Finset.card_le_card (Finset.monotone_filter_right (Finset.range (n + 1))
+      (fun _ _ hi ↦ hs hi))
   change Tendsto (F E) _ _
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le
     (hlim (interior E) isOpen_interior.measurableSet
@@ -194,20 +182,11 @@ variable {X : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSp
 section
 variable [HasOuterApproxClosed X]
 
-/-- A sequence has at most one limiting empirical probability. -/
-theorem AsympEquidistributed.unique [BorelSpace X]
-    (hx : AsympEquidistributed x μ) (hy : AsympEquidistributed x ν) : μ = ν :=
-  tendsto_nhds_unique hx hy
-
 /-- The empirical limit of a constant sequence is exactly the corresponding point mass. -/
 theorem asympEquidistributed_const_iff [BorelSpace X] {p : X} :
     AsympEquidistributed (fun _ ↦ p) μ ↔ μ = diracProba p :=
-  ⟨fun h ↦ h.unique (asympEquidistributed_const p), fun h ↦ h.symm ▸ asympEquidistributed_const p⟩
-
-/-- A limiting law charging every nonempty open set implies density. -/
-theorem AsympEquidistributed.denseRange (hx : AsympEquidistributed x μ)
-    [(μ : Measure X).IsOpenPosMeasure] : DenseRange x :=
-  denseRange_of_tendsto_empiricalMeasure hx
+  ⟨fun h ↦ tendsto_nhds_unique h (asympEquidistributed_const p),
+    fun h ↦ h.symm ▸ asympEquidistributed_const p⟩
 
 /-- An open set of positive limiting mass has eventually positive lower frequency. -/
 theorem AsympEquidistributed.eventually_frequency_ge (hx : AsympEquidistributed x μ)

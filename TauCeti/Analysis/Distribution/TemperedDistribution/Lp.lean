@@ -234,7 +234,8 @@ integral. -/
 theorem integrable_schwartzMap_smul {μ : Measure E} [μ.HasTemperateGrowth] {p : ENNReal}
     [hp : Fact (1 ≤ p)] (φ : 𝓢(E, ℂ)) (u : Lp F p μ) : Integrable (fun x ↦ φ x • u x) μ :=
   have : (1 - p⁻¹)⁻¹.HolderConjugate p := (ENNReal.HolderConjugate.inv_one_sub_inv' hp.out).symm
-  memLp_one_iff_integrable.1 ((φ.memLp (1 - p⁻¹)⁻¹ (μ := μ)).smul (Lp.memLp u))
+  memLp_one_iff_integrable.1
+    ((φ.memLp (1 - p⁻¹)⁻¹ (ENNReal.HolderConjugate.ne_zero _ p) μ).smul (Lp.memLp u))
 
 omit [FiniteDimensional ℝ E] in
 /-- **Hölder's inequality for the pairing of an `Lᵖ` function with a Schwartz function.** For a
@@ -244,7 +245,8 @@ theorem norm_toTemperedDistribution_apply_le {μ : Measure E} [μ.HasTemperateGr
     ‖(u : 𝓢'(E, F)) φ‖ ≤ ‖u‖ * ‖φ.toLp q μ‖ := by
   rw [Lp.toTemperedDistribution_apply, mul_comm, SchwartzMap.norm_toLp, Lp.norm_def,
     ← ENNReal.toReal_mul, ← toReal_eNorm]
-  exact ENNReal.toReal_mono (ENNReal.mul_ne_top (φ.memLp q μ).eLpNorm_ne_top
+  exact ENNReal.toReal_mono (ENNReal.mul_ne_top
+    (φ.memLp q (ENNReal.HolderConjugate.ne_zero q p) μ).eLpNorm_ne_top
     (Lp.memLp _).eLpNorm_ne_top) (TauCeti.enorm_integral_smul_le (p := q) (q := p))
 
 /-- Two functions of `Lᵖ` and of `L^q`, for possibly different exponents, have the same tempered

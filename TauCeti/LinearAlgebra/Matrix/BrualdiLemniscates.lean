@@ -20,7 +20,7 @@ A circuit of the directed graph of a square matrix `A` (arcs `i → j` for `i �
 support of `c`. The matrix `A` is *weakly irreducible* when every index lies on such a circuit.
 
 The *Brualdi set* `A.brualdiSet` is the union, over the circuits `c` of `A`, of the lemniscate
-regions `{z | ∏ i ∈ c.support, ‖z - A i i‖ ≤ ∏ i ∈ c.support, r i}`, where
+regions `{z | ∏ i ∈ c.supportFinset, ‖z - A i i‖ ≤ ∏ i ∈ c.supportFinset, r i}`, where
 `r i = ∑ k ∈ Finset.univ.erase i, ‖A i k‖` is the deleted row sum of row `i`.
 
 ## Main definitions
@@ -59,19 +59,19 @@ variable [Zero K]
 directed graph: every `i` lies in the support of a cyclic permutation `c` with `A j (c j) ≠ 0`
 for every `j` in the support of `c`. -/
 def IsWeaklyIrreducible (A : Matrix n n K) : Prop :=
-  ∀ i, ∃ c : Perm n, c.IsCycle ∧ i ∈ c.support ∧ ∀ j ∈ c.support, A j (c j) ≠ 0
+  ∀ i, ∃ c : Perm n, c.IsCycle ∧ i ∈ c.supportFinset ∧ ∀ j ∈ c.supportFinset, A j (c j) ≠ 0
 
 /-- Unfolding lemma for `Matrix.IsWeaklyIrreducible`. -/
 theorem isWeaklyIrreducible_iff {A : Matrix n n K} :
     A.IsWeaklyIrreducible ↔
-      ∀ i, ∃ c : Perm n, c.IsCycle ∧ i ∈ c.support ∧ ∀ j ∈ c.support, A j (c j) ≠ 0 :=
+      ∀ i, ∃ c : Perm n, c.IsCycle ∧ i ∈ c.supportFinset ∧ ∀ j ∈ c.supportFinset, A j (c j) ≠ 0 :=
   Iff.rfl
 
 /-- In a weakly irreducible matrix, every row has a nonzero entry off the diagonal. -/
 theorem IsWeaklyIrreducible.exists_ne_apply_ne_zero {A : Matrix n n K}
     (hA : A.IsWeaklyIrreducible) (i : n) : ∃ k, k ≠ i ∧ A i k ≠ 0 := by
   obtain ⟨c, -, hi, hc⟩ := isWeaklyIrreducible_iff.mp hA i
-  exact ⟨c i, Perm.mem_support.mp hi, hc i hi⟩
+  exact ⟨c i, Perm.mem_supportFinset_iff.mp hi, hc i hi⟩
 
 end Zero
 
@@ -80,18 +80,18 @@ section SeminormedAddCommGroup
 variable [SeminormedAddCommGroup K]
 
 /-- The Brualdi set of a square matrix `A`: the points `z` with
-`∏ i ∈ c.support, ‖z - A i i‖ ≤ ∏ i ∈ c.support, r i` for some cyclic permutation `c` with
-`A i (c i) ≠ 0` on its support (a circuit of the directed graph of `A`), where
+`∏ i ∈ c.supportFinset, ‖z - A i i‖ ≤ ∏ i ∈ c.supportFinset, r i` for some cyclic permutation
+`c` with `A i (c i) ≠ 0` on its support (a circuit of the directed graph of `A`), where
 `r i = ∑ k ∈ univ.erase i, ‖A i k‖` is the deleted row sum of row `i`. -/
 def brualdiSet (A : Matrix n n K) : Set K :=
-  {z | ∃ c : Perm n, c.IsCycle ∧ (∀ i ∈ c.support, A i (c i) ≠ 0) ∧
-    ∏ i ∈ c.support, ‖z - A i i‖ ≤ ∏ i ∈ c.support, ∑ k ∈ univ.erase i, ‖A i k‖}
+  {z | ∃ c : Perm n, c.IsCycle ∧ (∀ i ∈ c.supportFinset, A i (c i) ≠ 0) ∧
+    ∏ i ∈ c.supportFinset, ‖z - A i i‖ ≤ ∏ i ∈ c.supportFinset, ∑ k ∈ univ.erase i, ‖A i k‖}
 
 /-- A scalar belongs to `A.brualdiSet` iff it lies in the lemniscate region of some circuit
 of `A`. -/
 theorem mem_brualdiSet {A : Matrix n n K} {z : K} :
-    z ∈ A.brualdiSet ↔ ∃ c : Perm n, c.IsCycle ∧ (∀ i ∈ c.support, A i (c i) ≠ 0) ∧
-      ∏ i ∈ c.support, ‖z - A i i‖ ≤ ∏ i ∈ c.support, ∑ k ∈ univ.erase i, ‖A i k‖ :=
+    z ∈ A.brualdiSet ↔ ∃ c : Perm n, c.IsCycle ∧ (∀ i ∈ c.supportFinset, A i (c i) ≠ 0) ∧
+      ∏ i ∈ c.supportFinset, ‖z - A i i‖ ≤ ∏ i ∈ c.supportFinset, ∑ k ∈ univ.erase i, ‖A i k‖ :=
   Iff.rfl
 
 /-- **Brualdi's lemniscates lie in Brauer's ovals**: for every square matrix `A`, the Brualdi
@@ -100,10 +100,10 @@ theorem brualdiSet_subset_brauerSet (A : Matrix n n K) : A.brualdiSet ⊆ A.brau
   intro z hz
   obtain ⟨c, hc, -, hz⟩ := mem_brualdiSet.mp hz
   obtain ⟨i, hi, hle⟩ := Finset.exists_mul_le_mul_of_prod_le_prod
-    (fun _ ha ↦ Perm.apply_mem_support.mpr ha) c.injective.injOn hc.nonempty_support
+    (fun _ ha ↦ Perm.apply_mem_supportFinset.mpr ha) c.injective.injOn hc.nonempty_supportFinset
     (fun _ _ ↦ norm_nonneg _)
     (fun _ _ ↦ sum_nonneg fun _ _ ↦ norm_nonneg _) hz
-  exact mem_brauerSet.mpr ⟨i, c i, (Perm.mem_support.mp hi).symm, hle⟩
+  exact mem_brauerSet.mpr ⟨i, c i, (Perm.mem_supportFinset_iff.mp hi).symm, hle⟩
 
 end SeminormedAddCommGroup
 
@@ -133,11 +133,11 @@ theorem spectrum_subset_brualdiSet {A : Matrix n n K} (hA : A.IsWeaklyIrreducibl
   · -- the support of `x` is `s`-invariant, so it contains a circuit along `s`
     obtain ⟨c, hc, hcs⟩ := Set.MapsTo.exists_isCycle (s := {i | x i ≠ 0}) hB
       (fun i _ ↦ (hsi i).1) (Function.ne_iff.mp hx0)
-    have hcx : ∏ i ∈ c.support, ‖x (s i)‖ = ∏ i ∈ c.support, ‖x i‖ := by
-      rw [← c.prod_comp _ (fun i ↦ ‖x i‖) fun _ ha ↦ Perm.mem_support.mpr ha]
+    have hcx : ∏ i ∈ c.supportFinset, ‖x (s i)‖ = ∏ i ∈ c.supportFinset, ‖x i‖ := by
+      rw [← c.prod_comp _ (fun i ↦ ‖x i‖) fun _ ha ↦ Perm.mem_supportFinset_iff.mpr ha]
       exact prod_congr rfl fun i hi ↦ by rw [(hcs i hi).2]
     refine mem_brualdiSet.mpr ⟨c, hc, fun i hi ↦ by rw [(hcs i hi).2]; exact (hsi i).2, ?_⟩
-    have hprod := prod_le_prod₀ (s := c.support) (fun i _ ↦ by positivity) fun i _ ↦ hrow i
+    have hprod := prod_le_prod₀ (s := c.supportFinset) (fun i _ ↦ by positivity) fun i _ ↦ hrow i
     rw [prod_mul_distrib, prod_mul_distrib, hcx] at hprod
     exact le_of_mul_le_mul_right hprod
       (prod_pos fun i hi ↦ norm_pos_iff.mpr (hcs i hi).1)
