@@ -137,9 +137,7 @@ private theorem meromorphicAt_coordRatio {t : ∀ x, L x} {x : X}
     filter_upwards [nhdsWithin_le_nhds ((trivializationAt ℂ L x).open_baseSet.mem_nhds
       (mem_baseSet_trivializationAt ℂ L x))] with z hz
     rw [(trivializationAt ℂ L z).coordRatio_eq_coordRatio (trivializationAt ℂ L x)
-        (mem_baseSet_trivializationAt ℂ L z) hz, Trivialization.coordRatio_def,
-      (trivializationAt ℂ L x).continuousLinearMapAt_apply_of_mem (R := ℂ) hz,
-      (trivializationAt ℂ L x).continuousLinearMapAt_apply_of_mem (R := ℂ) hz]
+        (mem_baseSet_trivializationAt ℂ L z) hz, Trivialization.coordRatio_eq_div_snd _ hz]
     simp only [Pi.mul_apply, Pi.inv_apply, div_eq_mul_inv]
   refine ⟨(hm.mul (hs x).inv).congr heq, ?_⟩
   rw [← meromorphicOrderAt_congr heq]
