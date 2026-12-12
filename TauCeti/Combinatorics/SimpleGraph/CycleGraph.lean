@@ -7,13 +7,15 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
+public import Mathlib.Combinatorics.SimpleGraph.Metric
+public import Mathlib.Data.Nat.Dist
 public import Mathlib.Combinatorics.SimpleGraph.Trails
 public import TauCeti.Data.Fin.Basic
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Degree
 
 /-!
-# Neighbours in a cycle graph
+# Neighbours, automorphisms and distances in a cycle graph
 
 For `m ≥ 2`, Mathlib's `SimpleGraph.cycleGraph m` joins two elements of `Fin m` exactly when they
 differ by one and records the neighbour set of a vertex as the pair `{v - 1, v + 1}`; for `m ≥ 3`,
@@ -25,8 +27,13 @@ vertices in `ℕ`, with the wrap-around from `m - 1` to `0` made explicit. It al
 rotations and reflections of `Fin m` as automorphisms of the cycle graph, that a cycle graph on
 at least four vertices has no triangle, and that the pentagon has no independent set of three
 vertices. On at least three vertices, the canonical walk around the cycle graph is Eulerian.
+The cycle graph is connected for every nonzero size, and the distance between two vertices is
+the shorter of the two arcs joining them.
 
 ## Main results
+
+* `SimpleGraph.connected_cycleGraph`: `C_n` is connected for `n ≥ 1`.
+* `SimpleGraph.cycleGraph_dist`: the distance in `C_n` is `min (|u - v|) (n - |u - v|)`.
 
 * `TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj`: adjacent vertices differ by one.
 * `TauCeti.eq_or_eq_or_eq_of_cycleGraph_adj`: no vertex has three pairwise distinct neighbours,
@@ -163,6 +170,95 @@ theorem cycleGraphSubLeftIso_symm (k : Fin m) :
 end TauCeti
 
 namespace SimpleGraph
+
+variable {n : ℕ}
+
+/-- The cycle graph `C_n` is connected for `n ≥ 1`. -/
+theorem connected_cycleGraph [NeZero n] : (cycleGraph n).Connected := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
+  exact connected_cycleGraph_add_one
+
+/-- Every walk in `C_n` from `u` to `v` has length at least `min (|u - v|) (n - |u - v|)`. -/
+private theorem min_natDist_le_length {u v : Fin n} (p : (cycleGraph n).Walk u v) :
+    min (Nat.dist u v) (n - Nat.dist u v) ≤ p.length := by
+  induction p with
+  | nil => simp
+  | @cons x y z h p ih =>
+    have hn : n ≠ 1 := by
+      rintro rfl
+      exact cycleGraph_one_adj h
+    rw [TauCeti.cycleGraph_adj_iff_val hn] at h
+    rw [Walk.length_cons]
+    have := x.isLt
+    have := z.isLt
+    unfold Nat.dist at ih ⊢
+    omega
+
+/-- In `C_n`, the distance from `a` to `b ≥ a` is at most `b - a`. -/
+private theorem cycleGraph_dist_le_sub {a b : Fin n} (h : a ≤ b) :
+    (cycleGraph n).dist a b ≤ b - a := by
+  have : NeZero n := NeZero.of_pos a.pos
+  induction hk : (b : ℕ) - a generalizing b with
+  | zero =>
+    obtain rfl : a = b := Fin.ext (by rw [Fin.le_def] at h; omega)
+    rw [dist_self]
+  | succ k ih =>
+    have hb := b.isLt
+    rw [Fin.le_def] at h
+    let b' : Fin n := ⟨b - 1, by omega⟩
+    have hadj : (cycleGraph n).Adj b' b := by
+      rw [TauCeti.cycleGraph_adj_iff_val (by omega)]
+      simp only [b']
+      omega
+    have := ih (b := b') (by rw [Fin.le_def]; simp only [b']; omega) (by simp only [b']; omega)
+    calc (cycleGraph n).dist a b ≤ (cycleGraph n).dist a b' + (cycleGraph n).dist b' b :=
+          connected_cycleGraph.dist_triangle
+      _ ≤ k + 1 := by rw [dist_eq_one_iff_adj.2 hadj]; omega
+
+/-- In `C_n`, the distance from `u` to `v` is at most `min (|u - v|) (n - |u - v|)`. -/
+private theorem cycleGraph_dist_le_min (u v : Fin n) :
+    (cycleGraph n).dist u v ≤ min (Nat.dist u v) (n - Nat.dist u v) := by
+  have : NeZero n := NeZero.of_pos u.pos
+  wlog h : u ≤ v generalizing u v
+  · rw [dist_comm, Nat.dist_comm]
+    exact this v u (le_of_not_ge h)
+  have hconn := connected_cycleGraph (n := n)
+  have hv := v.isLt
+  let L : Fin n := ⟨n - 1, by omega⟩
+  -- the edge between `0` and `n - 1` closes the cycle
+  have hL : (cycleGraph n).dist 0 L ≤ 1 := by
+    rcases eq_or_ne n 1 with hn | hn
+    · have h0L : (0 : Fin n) = L := Fin.ext (by simp [L, hn])
+      rw [← h0L, dist_self]
+      exact zero_le_one
+    · refine (dist_eq_one_iff_adj.2 ?_).le
+      rw [TauCeti.cycleGraph_adj_iff_val hn]
+      refine Or.inr (Or.inr (Or.inl ⟨by simp, ?_⟩))
+      simp only [L]
+      omega
+  have h1 := cycleGraph_dist_le_sub h
+  have h2 : (cycleGraph n).dist 0 u ≤ u := by
+    simpa using cycleGraph_dist_le_sub (Fin.le_def.2 (by simp) : (0 : Fin n) ≤ u)
+  have h3 : (cycleGraph n).dist v L ≤ n - 1 - v :=
+    cycleGraph_dist_le_sub (show v ≤ L by rw [Fin.le_def]; simp only [L]; omega)
+  have h4 : (cycleGraph n).dist u v ≤
+      (cycleGraph n).dist 0 u + (cycleGraph n).dist 0 L + (cycleGraph n).dist v L := by
+    have := hconn.dist_triangle (u := u) (v := 0) (w := v)
+    have := hconn.dist_triangle (u := 0) (v := L) (w := v)
+    have : (cycleGraph n).dist u 0 = (cycleGraph n).dist 0 u := dist_comm
+    have : (cycleGraph n).dist L v = (cycleGraph n).dist v L := dist_comm
+    omega
+  rw [Fin.le_def] at h
+  unfold Nat.dist
+  omega
+
+/-- **Distances in a cycle.** In the cycle graph `C_n`, the distance between `u` and `v` is the
+shorter way around, `min (|u - v|) (n - |u - v|)`. -/
+theorem cycleGraph_dist (u v : Fin n) :
+    (cycleGraph n).dist u v = min (Nat.dist u v) (n - Nat.dist u v) := by
+  have : NeZero n := NeZero.of_pos u.pos
+  obtain ⟨p, hp⟩ := connected_cycleGraph.exists_walk_length_eq_dist u v
+  exact (cycleGraph_dist_le_min u v).antisymm (hp ▸ min_natDist_le_length p)
 
 /-- The canonical walk around a cycle graph traverses every edge exactly once. -/
 theorem cycleGraph.isEulerian_cycle {n : ℕ} : (cycleGraph.cycle n).IsEulerian := by
