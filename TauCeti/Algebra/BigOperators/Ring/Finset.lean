@@ -238,9 +238,13 @@ theorem neg_one_pow_sum_compl_add_sum_compl {ι M : Type*} [Fintype ι] [Decidab
       (-1 : M) ^ (∑ x ∈ s, f x + ∑ y ∈ t, f y) := by
   rw [pow_add, neg_one_pow_sum_compl s f, neg_one_pow_sum_compl t f]
   simp only [← pow_add]
-  rw [show (∑ x, f x) + (∑ x ∈ s, f x) + ((∑ x, f x) + (∑ y ∈ t, f y)) =
-      (∑ x ∈ s, f x + ∑ y ∈ t, f y) + 2 * (∑ x, f x) by omega,
-    TauCeti.neg_one_pow_add_two_mul]
+  -- Regroup the two copies of `∑ x, f x` into `2 * ∑ x, f x` on the right to match
+  -- `TauCeti.neg_one_pow_add_two_mul`.
+  have hexp :
+      (∑ x, f x) + (∑ x ∈ s, f x) + ((∑ x, f x) + (∑ y ∈ t, f y)) =
+        (∑ x ∈ s, f x + ∑ y ∈ t, f y) + 2 * (∑ x, f x) := by
+    omega
+  rw [hexp, TauCeti.neg_one_pow_add_two_mul]
 
 /-- Over an additively torsion-free commutative ring, if
 `(∏ b, x b ^ u b) * r = (∏ b, x b ^ w b) * r` for every `x : ι → R` and `r ≠ 0`, then
