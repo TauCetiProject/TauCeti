@@ -57,7 +57,7 @@ gets the weight `K((x i - t)/h)` at the point `t`.
 * `TauCeti.localPolynomialCriterion_lt`: for an invertible `Xᵀ W X` and nonnegative weights,
   `β̂(t)` is the unique minimizer of the criterion.
 * `TauCeti.localPolynomialCoeff_eval`: reproduction of polynomials of degree at most `p`.
-* `TauCeti.localPolynomialCoeff_zero`: the case `p = 0` is Nadaraya–Watson.
+* `TauCeti.localPolynomialCoeff_zero_eq_nadarayaWatson`: the case `p = 0` is Nadaraya–Watson.
 * `TauCeti.leaveOneOut_eq`, `TauCeti.sum_sq_leaveOneOut_eq`: the leave-one-out identity for a
   linear smoother.
 * `TauCeti.nadarayaWatson_leaveOneOut`: the leave-one-out prediction of Nadaraya–Watson is the
@@ -65,6 +65,9 @@ gets the weight `K((x i - t)/h)` at the point `t`.
 
 ## References
 
+* B. Braams, [lean-CKSD](https://github.com/bjbraams/lean-CKSD),
+  `CKSD/Nonparametric/Models.lean` (Apache 2.0): the definition of `nadarayaWatson` follows its
+  pattern; no code was copied.
 * J. Fan and I. Gijbels, *Local Polynomial Modelling and Its Applications*, Chapman & Hall,
   1996, §3.1, (3.5), p. 59.
 * P. J. Green and B. W. Silverman, *Nonparametric Regression and Generalized Linear Models*,
@@ -342,7 +345,7 @@ theorem localPolynomialCoeff_eval {t : ℝ} (hG : IsUnit (localPolynomialGram K 
 
 /-- **Degree zero is Nadaraya–Watson.** The local constant coefficient is the Nadaraya–Watson
 estimator, including the value `0` when the weights sum to `0`. -/
-theorem localPolynomialCoeff_zero (Y : ι → ℝ) (t : ℝ) :
+theorem localPolynomialCoeff_zero_eq_nadarayaWatson (Y : ι → ℝ) (t : ℝ) :
     localPolynomialCoeff K h 0 x Y t 0 = nadarayaWatson K h x Y t := by
   have hG : localPolynomialGram K h 0 x t = of fun _ _ ↦ ∑ i, K ((x i - t) / h) := by
     ext a b
