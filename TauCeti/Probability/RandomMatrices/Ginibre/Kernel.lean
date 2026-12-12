@@ -7,15 +7,12 @@ module
 
 public import TauCeti.Probability.Determinantal.Count
 public import TauCeti.Probability.Determinantal.KernelMatrix
-public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.LinearAlgebra.Vandermonde
 public import TauCeti.Probability.Distributions.Gamma.Cdf
 import Mathlib.Analysis.Complex.Isometry
-import Mathlib.Analysis.SpecialFunctions.Complex.Circle
-import Mathlib.MeasureTheory.Constructions.HaarToSphere
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
-import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import TauCeti.Analysis.SpecialFunctions.Exp.Half
+import TauCeti.MeasureTheory.Integral.PolarCoord
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.MixedMoments
 
 /-!
@@ -40,9 +37,10 @@ the pair correlation function converges to `1 - e^{-|z - w|²}`. Its full-size d
 weighted squared Vandermonde products, which gives the eigenvalue density above and the
 normalization `∫_{ℂ ^ n} e^{-∑ⱼ |zⱼ|²} ∏_{i<j} |zⱼ - zᵢ|² dz = π ^ n ∏_{k=1}^{n} k!`.
 
-On a rotation-invariant window `B` the functions `φₖ` stay orthogonal, so the number of points in
-`B` has the generating function `∏_{k<n} (1 + (z - 1) ∫_B |φₖ|²)` of a sum of independent Bernoulli
-variables, and the gap probability is `∏_{k<n} (1 - ∫_B |φₖ|²)`. On the centered disc of radius
+On a window `B` that is invariant under rotations up to null sets, the functions `φₖ` stay
+orthogonal. So if `B` is also null-measurable, the number of points in `B` has the generating
+function `∏_{k<n} (1 + (z - 1) ∫_B |φₖ|²)` of a sum of independent Bernoulli variables, and the gap
+probability is `∏_{k<n} (1 - ∫_B |φₖ|²)`. On the centered disc of radius
 `r` the mass `∫_{|z| ≤ r} |φₖ|²` is `1 - e^{-r²} ∑_{j ≤ k} r ^ (2j) / j!`, the probability that a
 Gamma variable of shape `k + 1` and rate `1` is at most `r²`. So the number of points in the
 disc has the generating function of `#{k < n : Γ_{k+1} ≤ r²}` for independent Gamma variables
@@ -79,7 +77,8 @@ variables, which is cited from the literature and not proved here.
   `π ^ n ∏_{k=1}^{n} k!`.
 * `TauCeti.Probability.integral_pow_particleCount_determinantalEnsemble_ginibreFunction` and
   `TauCeti.Probability.measureReal_determinantalEnsemble_ginibreFunction_particleCount_eq_zero`:
-  the count generating function and the gap probability of a rotation-invariant window.
+  the count generating function and the gap probability of a null-measurable window that is
+  rotation invariant up to null sets.
 * `TauCeti.Probability.setIntegral_closedBall_norm_ginibreFunction_sq_eq_cdf_gammaMeasure`,
   `TauCeti.Probability.integral_pow_particleCount_closedBall_determinantalEnsemble_ginibreFunction`
   and
@@ -90,8 +89,11 @@ variables, which is cited from the literature and not proved here.
 
 The kernel is the finite-rank kernel `finiteRankKernel` of the Ginibre functions, so the
 reproducing identities and the determinantal formulas specialize the general finite determinantal
-ensemble API. Orthonormality is the planar Gaussian moment formula
-`TauCeti.Probability.integral_exp_neg_norm_sq_mul_pow_mul_conj_pow`.
+ensemble API. The construction, the reproducing identities and the Vandermonde determinant proofs
+follow the CUE kernel module `TauCeti.Probability.RandomMatrices.CircularUnitary.Kernel`.
+Orthonormality is the planar Gaussian moment formula
+`TauCeti.Probability.integral_exp_neg_norm_sq_mul_pow_mul_conj_pow`, and the disc masses integrate
+in polar coordinates through `TauCeti.setIntegral_ball_fun_sq_norm_mul_pow_mul_conj_pow`.
 
 ## References
 
@@ -155,7 +157,7 @@ theorem ginibreFunction_mul_conj (j k : ℕ) (z w : ℂ) :
       (((√(Real.pi * j !))⁻¹ * (√(Real.pi * k !))⁻¹ *
         Real.exp (-(‖z‖ ^ 2 + ‖w‖ ^ 2) / 2) : ℝ) : ℂ) * (z ^ j * conj w ^ k) := by
   simp only [ginibreFunction_def, map_mul, map_pow, conj_ofReal]
-  rw [show -(‖z‖ ^ 2 + ‖w‖ ^ 2) / 2 = -‖z‖ ^ 2 / 2 + -‖w‖ ^ 2 / 2 by ring, Real.exp_add]
+  rw [neg_add, add_div, Real.exp_add]
   push_cast
   ring
 
@@ -165,7 +167,7 @@ private theorem ginibreFunction_mul_conj_self (j k : ℕ) (z : ℂ) :
     ginibreFunction j z * conj (ginibreFunction k z) =
       (((√(Real.pi * j !))⁻¹ * (√(Real.pi * k !))⁻¹ : ℝ) : ℂ) *
         ((Real.exp (-‖z‖ ^ 2) : ℂ) * (z ^ j * conj z ^ k)) := by
-  rw [ginibreFunction_mul_conj, show -(‖z‖ ^ 2 + ‖z‖ ^ 2) / 2 = -‖z‖ ^ 2 by ring]
+  rw [ginibreFunction_mul_conj, neg_add, add_self_div_two]
   push_cast
   ring
 
@@ -174,13 +176,10 @@ theorem memLp_two_ginibreFunction (k : ℕ) : MemLp (ginibreFunction k) 2 := by
   refine (memLp_two_iff_integrable_sq_norm (continuous_ginibreFunction k).aestronglyMeasurable).2 ?_
   refine ((integrable_exp_neg_norm_sq_mul_pow_mul_conj_pow k k).norm.const_mul
     ((√(Real.pi * k !))⁻¹ ^ 2)).congr (.of_forall fun z ↦ ?_)
-  have he : Real.exp (-‖z‖ ^ 2) = Real.exp (-‖z‖ ^ 2 / 2) ^ 2 := by
-    rw [← Real.exp_natCast_mul]
-    congr 1
-    push_cast
-    ring
+  have he : Real.exp (-‖z‖ ^ 2 / 2) ^ 2 = Real.exp (-‖z‖ ^ 2) := by
+    rw [sq, Real.exp_half_mul_exp_half]
   simp only [norm_ginibreFunction, norm_mul, norm_pow, RCLike.norm_conj, norm_real,
-    Real.norm_of_nonneg (Real.exp_pos _).le, he]
+    Real.norm_of_nonneg (Real.exp_pos _).le, ← he]
   ring
 
 /-- The **Ginibre functions are orthonormal** in `L²(ℂ)`:
@@ -199,7 +198,7 @@ theorem integral_ginibreFunction_mul_conj (j k : ℕ) :
 
 private theorem integral_ginibreFunction_mul_star (i j : Fin n) :
     ∫ z, ginibreFunction i z * star (ginibreFunction j z) = if i = j then 1 else 0 := by
-  simpa [Fin.val_inj] using integral_ginibreFunction_mul_conj i j
+  simpa only [starRingEnd_apply, Fin.val_inj] using integral_ginibreFunction_mul_conj i j
 
 /-! ### The complex Ginibre kernel -/
 
@@ -248,7 +247,7 @@ theorem ginibreKernel_one (z w : ℂ) :
 theorem ginibreKernel_self (n : ℕ) (z : ℂ) :
     ginibreKernel n z z =
       ((Real.pi⁻¹ * Real.exp (-‖z‖ ^ 2) * ∑ k ∈ range n, (‖z‖ ^ 2) ^ k / k ! : ℝ) : ℂ) := by
-  rw [ginibreKernel_eq_sum, mul_conj', show -(‖z‖ ^ 2 + ‖z‖ ^ 2) / 2 = -‖z‖ ^ 2 by ring]
+  rw [ginibreKernel_eq_sum, mul_conj', neg_add, add_self_div_two]
   push_cast
   ring
 
@@ -306,9 +305,8 @@ theorem tendsto_ginibreKernel (z w : ℂ) :
 theorem tendsto_re_ginibreKernel_self (z : ℂ) :
     Tendsto (fun n ↦ (ginibreKernel n z z).re) atTop (𝓝 Real.pi⁻¹) := by
   have h := (Complex.continuous_re.tendsto _).comp (tendsto_ginibreKernel z z)
-  rw [mul_conj', show -(‖z‖ ^ 2 + ‖z‖ ^ 2) / 2 = -‖z‖ ^ 2 by ring,
-    show ((‖z‖ : ℂ) ^ 2) = ((‖z‖ ^ 2 : ℝ) : ℂ) by push_cast; ring, ← ofReal_exp, ← ofReal_mul,
-    ofReal_re, mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one] at h
+  rw [mul_conj', neg_add, add_self_div_two, ← ofReal_pow, ← ofReal_exp, ← ofReal_mul, ofReal_re,
+    mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one] at h
   exact h
 
 /-- The squared modulus of the infinite Ginibre kernel is `π⁻² e^{-|z - w|²}`. -/
@@ -392,12 +390,9 @@ private theorem norm_det_ginibreFunction_sq (z : Fin n → ℂ) :
     refine prod_congr rfl fun k _ ↦ ?_
     rw [inv_pow, Real.sq_sqrt (by positivity)]
   have he : (∏ j, Real.exp (-‖z j‖ ^ 2 / 2)) ^ 2 = Real.exp (-∑ j, ‖z j‖ ^ 2) := by
-    rw [← Real.exp_sum, ← Real.exp_natCast_mul]
-    congr 1
-    rw [mul_sum, ← sum_neg_distrib]
-    refine sum_congr rfl fun j _ ↦ ?_
-    push_cast
-    ring
+    rw [← prod_pow, ← sum_neg_distrib, Real.exp_sum]
+    refine prod_congr rfl fun j _ ↦ ?_
+    rw [sq, Real.exp_half_mul_exp_half]
   rw [det_ginibreFunction, norm_mul, norm_real, Real.norm_of_nonneg (by positivity), mul_pow,
     mul_pow, hc, he]
   simp only [norm_prod, ← prod_pow]
@@ -454,10 +449,11 @@ theorem determinantalEnsemble_ginibreFunction (n : ℕ) :
 
 /-! ### Rotation-invariant windows -/
 
-/-- **The Ginibre functions stay orthogonal on rotation-invariant windows**: if `B` is invariant
-under every rotation `z ↦ u z`, `‖u‖ = 1`, then `∫_B φⱼ(z) conj (φₖ(z)) dz = 0` for `j ≠ k`. -/
+/-- **The Ginibre functions stay orthogonal on rotation-invariant windows**: if `B` is invariant,
+up to a null set, under every rotation `z ↦ u z`, `‖u‖ = 1`, then `∫_B φⱼ(z) conj (φₖ(z)) dz = 0`
+for `j ≠ k`. No measurability of `B` is needed. -/
 theorem setIntegral_ginibreFunction_mul_conj_of_ne {B : Set ℂ}
-    (hB : ∀ u : ℂ, ‖u‖ = 1 → (u * ·) ⁻¹' B = B) {j k : ℕ} (hjk : j ≠ k) :
+    (hB : ∀ u : ℂ, ‖u‖ = 1 → (u * ·) ⁻¹' B =ᵐ[volume] B) {j k : ℕ} (hjk : j ≠ k) :
     ∫ z in B, ginibreFunction j z * conj (ginibreFunction k z) = 0 := by
   -- The rotation by `u = e^{iπ / (j - k)}` multiplies the integrand by `u ^ j conj u ^ k = -1`.
   have hjk' : (j : ℝ) - k ≠ 0 := sub_ne_zero.2 (by exact_mod_cast hjk)
@@ -475,21 +471,22 @@ theorem setIntegral_ginibreFunction_mul_conj_of_ne {B : Set ℂ}
   have hpres := (rotation u).measurePreserving
   have h := hpres.setIntegral_preimage_emb (rotation u).toHomeomorph.measurableEmbedding
     (fun z ↦ ginibreFunction j z * conj (ginibreFunction k z)) B
-  have hpre : (rotation u) ⁻¹' B = B := by
-    rw [show ⇑(rotation u) = fun z ↦ (u : ℂ) * z from funext (rotation_apply u)]
+  have hpre : (rotation u) ⁻¹' B =ᵐ[volume] B := by
+    rw [funext (rotation_apply u)]
     exact hB u hn
   have hg (z : ℂ) : ginibreFunction j (rotation u z) * conj (ginibreFunction k (rotation u z)) =
       -(ginibreFunction j z * conj (ginibreFunction k z)) := by
     rw [rotation_apply, ginibreFunction_mul_left hn, ginibreFunction_mul_left hn, map_mul,
       map_pow]
     linear_combination (ginibreFunction j z * conj (ginibreFunction k z)) * hu
-  simp_rw [hpre, hg, integral_neg] at h
+  rw [setIntegral_congr_set hpre] at h
+  simp_rw [hg, integral_neg] at h
   linear_combination -h / 2
 
-/-- Over a rotation-invariant window, the Gram matrix of the Ginibre functions is diagonal, with
-the masses `∫_B |φₖ|²` on the diagonal. -/
+/-- Over a window that is rotation invariant up to null sets, the Gram matrix of the Ginibre
+functions is diagonal, with the masses `∫_B |φₖ|²` on the diagonal. -/
 private theorem setIntegral_ginibreFunction_mul_star_of_rotation {B : Set ℂ}
-    (hB : ∀ u : ℂ, ‖u‖ = 1 → (u * ·) ⁻¹' B = B) :
+    (hB : ∀ u : ℂ, ‖u‖ = 1 → (u * ·) ⁻¹' B =ᵐ[volume] B) :
     (Matrix.of fun i j : Fin n ↦ ∫ z in B, ginibreFunction i z * star (ginibreFunction j z)) =
       diagonal fun k : Fin n ↦ ((∫ z in B, ‖ginibreFunction k z‖ ^ 2 : ℝ) : ℂ) := by
   ext i j
@@ -498,15 +495,16 @@ private theorem setIntegral_ginibreFunction_mul_star_of_rotation {B : Set ℂ}
     rw [← integral_complex_ofReal]
     simp only [ofReal_pow]
   · rw [of_apply, diagonal_apply_ne _ hij]
-    exact setIntegral_ginibreFunction_mul_conj_of_ne hB (Fin.val_injective.ne hij)
+    simpa only [starRingEnd_apply] using
+      setIntegral_ginibreFunction_mul_conj_of_ne hB (Fin.val_injective.ne hij)
 
-/-- **The count generating function of a rotation-invariant window**: if `B` is invariant under
-rotations, the number `N(B)` of points in `B` of the determinantal ensemble of the Ginibre
-functions `φₖ`, `k < n`, has the generating function `E z ^ N(B) = ∏_{k<n} (1 + (z - 1) pₖ)`,
-`pₖ = ∫_B |φₖ|²`, the generating function of a sum of independent Bernoulli variables with
-parameters `pₖ`. -/
+/-- **The count generating function of a rotation-invariant window**: if `B` is null-measurable
+and invariant under rotations up to null sets, the number `N(B)` of points in `B` of the
+determinantal ensemble of the Ginibre functions `φₖ`, `k < n`, has the generating function
+`E z ^ N(B) = ∏_{k<n} (1 + (z - 1) pₖ)`, `pₖ = ∫_B |φₖ|²`, the generating function of a sum of
+independent Bernoulli variables with parameters `pₖ`. -/
 theorem integral_pow_particleCount_determinantalEnsemble_ginibreFunction (n : ℕ) {B : Set ℂ}
-    (hBm : NullMeasurableSet B) (hB : ∀ u : ℂ, ‖u‖ = 1 → (u * ·) ⁻¹' B = B) (z : ℂ) :
+    (hBm : NullMeasurableSet B) (hB : ∀ u : ℂ, ‖u‖ = 1 → (u * ·) ⁻¹' B =ᵐ[volume] B) (z : ℂ) :
     ∫ x, z ^ particleCount x B ∂determinantalEnsemble volume (fun k : Fin n ↦ ginibreFunction k) =
       ∏ k ∈ range n, (1 + (z - 1) * ((∫ w in B, ‖ginibreFunction k w‖ ^ 2 : ℝ) : ℂ)) := by
   rw [integral_pow_particleCount_determinantalEnsemble
@@ -517,11 +515,12 @@ theorem integral_pow_particleCount_determinantalEnsemble_ginibreFunction (n : �
   exact Fin.prod_univ_eq_prod_range
     (fun k ↦ 1 + (z - 1) * ((∫ w in B, ‖ginibreFunction k w‖ ^ 2 : ℝ) : ℂ)) n
 
-/-- **Gap probabilities of rotation-invariant windows**: if `B` is invariant under rotations, no
-point of the determinantal ensemble of the Ginibre functions `φₖ`, `k < n`, lies in `B` with
-probability `∏_{k<n} (1 - ∫_B |φₖ|²)`. -/
+/-- **Gap probabilities of rotation-invariant windows**: if `B` is null-measurable and invariant
+under rotations up to null sets, no point of the determinantal ensemble of the Ginibre functions
+`φₖ`, `k < n`, lies in `B` with probability `∏_{k<n} (1 - ∫_B |φₖ|²)`. -/
 theorem measureReal_determinantalEnsemble_ginibreFunction_particleCount_eq_zero (n : ℕ)
-    {B : Set ℂ} (hBm : NullMeasurableSet B) (hB : ∀ u : ℂ, ‖u‖ = 1 → (u * ·) ⁻¹' B = B) :
+    {B : Set ℂ} (hBm : NullMeasurableSet B)
+    (hB : ∀ u : ℂ, ‖u‖ = 1 → (u * ·) ⁻¹' B =ᵐ[volume] B) :
     (determinantalEnsemble volume (fun k : Fin n ↦ ginibreFunction k)).real
         {x | particleCount x B = 0} =
       ∏ k ∈ range n, (1 - ∫ w in B, ‖ginibreFunction k w‖ ^ 2) := by
@@ -538,53 +537,35 @@ theorem measureReal_determinantalEnsemble_ginibreFunction_particleCount_eq_zero 
 /-! ### Centered discs -/
 
 /-- The mass of the Ginibre function `φₖ` on the centered disc of radius `r ≥ 0`, as a truncated
-Euler integral: `∫_{|z| ≤ r} |φₖ(z)|² dz = (k!)⁻¹ ∫₀^{r²} t ^ k e^{-t} dt`. The computation
-integrates in polar coordinates, through Mathlib's radial integration formula
-`MeasureTheory.integral_fun_norm_addHaar`, and substitutes `t = y²`. -/
+Euler integral: `∫_{|z| ≤ r} |φₖ(z)|² dz = (k!)⁻¹ ∫₀^{r²} t ^ k e^{-t} dt`. Up to a null set the
+closed disc is the open disc, on which `TauCeti.setIntegral_ball_fun_sq_norm_mul_pow_mul_conj_pow`
+integrates the Gaussian-weighted monomial `e^{-|z|²} z ^ k conj z ^ k` in polar coordinates. -/
 private theorem setIntegral_closedBall_norm_ginibreFunction_sq_eq_integral (k : ℕ) {r : ℝ}
     (hr : 0 ≤ r) :
     ∫ z in Metric.closedBall (0 : ℂ) r, ‖ginibreFunction k z‖ ^ 2 =
       (k ! : ℝ)⁻¹ * ∫ t in (0)..r ^ 2, t ^ k * Real.exp (-t) := by
-  set F : ℝ → ℝ := fun y ↦ ((√(Real.pi * k !))⁻¹ * (y ^ k * Real.exp (-y ^ 2 / 2))) ^ 2
-  have hind (z : ℂ) :
-      (Metric.closedBall (0 : ℂ) r).indicator (fun z ↦ ‖ginibreFunction k z‖ ^ 2) z =
-        (Set.Iic r).indicator F ‖z‖ := by
-    by_cases hz : ‖z‖ ≤ r
-    · rw [Set.indicator_of_mem (by simpa using hz), Set.indicator_of_mem (Set.mem_Iic.2 hz),
-        norm_ginibreFunction]
-    · rw [Set.indicator_of_notMem (by simpa using hz), Set.indicator_of_notMem (by simpa using hz)]
-  have hball : (volume : Measure ℂ).real (Metric.ball 0 1) = Real.pi := by
-    simp [measureReal_def, Complex.volume_ball]
-  have hmul (y : ℝ) : y ^ (2 - 1) • (Set.Iic r).indicator F y =
-      (Set.Iic r).indicator (fun y ↦ y * F y) y := by
-    rw [show 2 - 1 = 1 from rfl, pow_one, smul_eq_mul]
-    exact (Set.indicator_mul_right _ (fun y ↦ y) F).symm
-  have hF (y : ℝ) : 2 * Real.pi * (y * F y) =
-      (k ! : ℝ)⁻¹ * ((y ^ 2) ^ k * Real.exp (-y ^ 2) * (2 * y)) := by
-    have hp : 0 < Real.pi * k ! := by positivity
-    have he : Real.exp (-y ^ 2 / 2) ^ 2 = Real.exp (-y ^ 2) := by
-      rw [← Real.exp_natCast_mul]
-      congr 1
-      push_cast
-      ring
-    simp only [F, mul_pow, inv_pow, Real.sq_sqrt hp.le, he]
+  have hp : 0 < Real.pi * k ! := by positivity
+  have hc : (√(Real.pi * k !))⁻¹ * (√(Real.pi * k !))⁻¹ * Real.pi = (k ! : ℝ)⁻¹ := by
+    rw [← mul_inv, Real.mul_self_sqrt hp.le]
     field_simp
+  have hφ (z : ℂ) : ((‖ginibreFunction k z‖ ^ 2 : ℝ) : ℂ) =
+      (((√(Real.pi * k !))⁻¹ * (√(Real.pi * k !))⁻¹ : ℝ) : ℂ) *
+        ((Real.exp (-‖z‖ ^ 2) : ℂ) * z ^ k * conj z ^ k) := by
+    rw [ofReal_pow, ← mul_conj', ginibreFunction_mul_conj_self]
     ring
-  -- The substitution `t = y²`.
-  have hsub := intervalIntegral.integral_comp_mul_deriv (a := 0) (b := r) (f := fun y ↦ y ^ 2)
-    (f' := fun y ↦ 2 * y) (g := fun t ↦ t ^ k * Real.exp (-t))
-    (fun x _ ↦ by simpa using hasDerivAt_pow 2 x) (by fun_prop) (by fun_prop)
-  simp only [Function.comp_def, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow] at hsub
-  rw [← integral_indicator measurableSet_closedBall]
-  simp_rw [hind]
-  rw [integral_fun_norm_addHaar volume ((Set.Iic r).indicator F), Complex.finrank_real_complex,
-    hball, nsmul_eq_mul, smul_eq_mul]
-  simp_rw [hmul]
-  rw [integral_indicator measurableSet_Iic, Measure.restrict_restrict measurableSet_Iic,
-    Set.Iic_inter_Ioi, ← intervalIntegral.integral_of_le hr, Nat.cast_ofNat, ← mul_assoc,
-    ← intervalIntegral.integral_const_mul]
-  simp_rw [hF]
-  rw [intervalIntegral.integral_const_mul, hsub]
+  have hI : ∫ t in Set.Ioo (0 : ℝ) (r ^ 2), (Real.exp (-t) : ℂ) * (t : ℂ) ^ k =
+      ((∫ t in (0)..r ^ 2, t ^ k * Real.exp (-t) : ℝ) : ℂ) := by
+    rw [intervalIntegral.integral_of_le (sq_nonneg r), ← integral_Ioc_eq_integral_Ioo,
+      ← integral_complex_ofReal]
+    exact integral_congr_ae (.of_forall fun t ↦ by push_cast; ring)
+  apply ofReal_injective
+  rw [← integral_complex_ofReal, setIntegral_congr_set (volume.addHaar_closedBall_ae_eq_ball 0 r)]
+  simp_rw [hφ]
+  rw [integral_const_mul, setIntegral_ball_fun_sq_norm_mul_pow_mul_conj_pow
+    (fun t ↦ (Real.exp (-t) : ℂ)) k k hr]
+  simp only [↓reduceIte, hI, ← hc]
+  push_cast
+  ring
 
 /-- **The mass of a Ginibre function on a centered disc**: for `r ≥ 0`,
 `∫_{|z| ≤ r} |φₖ(z)|² dz = 1 - e^{-r²} ∑_{j ≤ k} r ^ (2j) / j!`. -/
@@ -617,7 +598,7 @@ theorem integral_pow_particleCount_closedBall_determinantalEnsemble_ginibreFunct
         ∂determinantalEnsemble volume (fun k : Fin n ↦ ginibreFunction k) =
       ∏ k ∈ range n, (1 + (z - 1) * (cdf (gammaMeasure (k + 1) 1) (r ^ 2) : ℂ)) := by
   rw [integral_pow_particleCount_determinantalEnsemble_ginibreFunction n
-    measurableSet_closedBall.nullMeasurableSet fun u hu ↦ by ext; simp [hu]]
+    measurableSet_closedBall.nullMeasurableSet fun u hu ↦ .of_eq (Set.ext fun _ ↦ by simp [hu])]
   simp_rw [setIntegral_closedBall_norm_ginibreFunction_sq_eq_cdf_gammaMeasure _ hr]
 
 /-- **The hole probability of the complex Ginibre ensemble**: no point of the determinantal
@@ -630,7 +611,7 @@ theorem measureReal_determinantalEnsemble_ginibreFunction_particleCount_closedBa
         {x | particleCount x (Metric.closedBall 0 r) = 0} =
       ∏ k ∈ range n, Real.exp (-r ^ 2) * ∑ j ∈ range (k + 1), (r ^ 2) ^ j / j ! := by
   rw [measureReal_determinantalEnsemble_ginibreFunction_particleCount_eq_zero n
-    measurableSet_closedBall.nullMeasurableSet fun u hu ↦ by ext; simp [hu]]
+    measurableSet_closedBall.nullMeasurableSet fun u hu ↦ .of_eq (Set.ext fun _ ↦ by simp [hu])]
   simp_rw [setIntegral_closedBall_norm_ginibreFunction_sq _ hr, sub_sub_cancel]
 
 end TauCeti.Probability
