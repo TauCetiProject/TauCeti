@@ -131,6 +131,7 @@ noncomputable def homotopyGroupMulEquivKGroup {Z : C} (hZ : IsZero Z) (n : ℕ) 
   homotopyGroupMulEquivOfPath (E.zeroPath hZ)
 
 /-- The change of zero object is base-point change along `zeroPath`. -/
+@[simp]
 theorem homotopyGroupMulEquivKGroup_apply {Z : C} (hZ : IsZero Z) (n : ℕ)
     (a : π_ (n + 1) E.classifyingSpaceQ (vertex (QConstruction.mk E Z))) :
     E.homotopyGroupMulEquivKGroup hZ n a = homotopyGroupTransport (E.zeroPath hZ) a :=
@@ -166,6 +167,7 @@ noncomputable def zerothHomotopyKTheorySpaceEquiv :
 
 /-- The path component of a loop `γ` is sent to the class of `γ` in the fundamental group, read
 in the first homotopy group. -/
+@[simp]
 theorem zerothHomotopyKTheorySpaceEquiv_mk (γ : E.KTheorySpace) :
     E.zerothHomotopyKTheorySpaceEquiv ⟦γ⟧ =
       HomotopyGroup.pi1MulEquivFundamentalGroup.symm (FundamentalGroup.fromPath (.mk γ)) :=
