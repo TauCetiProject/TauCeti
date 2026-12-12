@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Configuration
 public import TauCeti.MeasureTheory.Measure.PointMeasure.Finset
+import TauCeti.Data.Fintype.EmbeddingFiber
 
 /-!
 # The point measure of a finite tuple
@@ -122,5 +123,20 @@ theorem measurable_ofTuple {n : ℕ} : Measurable (ofTuple : (Fin n → S) → P
     Measure.dirac_apply' _ hA]
   refine Finset.measurable_fun_sum Finset.univ fun i _ ↦ ?_
   exact ((measurable_one (α := ℝ≥0∞)).indicator hA).comp (measurable_pi_apply i)
+
+open Function in
+/-- For pairwise disjoint windows, the factorial count moment of the point measure
+`∑ᵢ δ_{xᵢ}` of a tuple counts the injective choices `a` of labels with `x (a p) ∈ B (c p)`. -/
+theorem factorialCountMoment_ofTuple {κ : Type*} [Fintype κ] [DecidableEq κ] {n k : ℕ}
+    {B : κ → Set S} (hB : ∀ j, MeasurableSet (B j)) (hd : Pairwise (Disjoint on B))
+    (c : Fin k → κ) (x : Fin n → S) :
+    (ofTuple x).factorialCountMoment B c =
+      ∑ a : Fin k ↪ Fin n, (univ.pi fun p ↦ B (c p)).indicator 1 (x ∘ a) := by
+  classical
+  simp only [factorialCountMoment_def, count_ofTuple _ (hB _), ENat.toNat_natCast]
+  rw [← Nat.cast_prod, ← card_filter_embedding_forall_mem_eq_prod_descFactorial hd x c,
+    Finset.natCast_card_filter]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  by_cases h : ∀ p, x (a p) ∈ B (c p) <;> simp [h]
 
 end TauCeti.PointMeasure

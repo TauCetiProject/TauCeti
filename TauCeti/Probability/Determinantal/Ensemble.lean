@@ -91,6 +91,17 @@ theorem determinantalDensity_comp_perm (φ : ι → E → 𝕜) (σ : Equiv.Perm
   simpa only [Matrix.submatrix, Matrix.of_apply] using
     congrArg (fun z ↦ RCLike.re z / (Fintype.card ι).factorial) h
 
+/-- Relabelling the particles by a bijection `e : ι ≃ κ` with another finite index type: the
+density at `x ∘ e` is the kernel determinant at `x` over `n!`. -/
+theorem determinantalDensity_comp_equiv {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (φ : ι → E → 𝕜) (e : ι ≃ κ) (x : κ → E) :
+    determinantalDensity φ (x ∘ e) =
+      RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix x x).det /
+        (Fintype.card ι).factorial := by
+  rw [determinantalDensity_eq_re_det_finiteRankKernel_div_factorial,
+    ← Matrix.det_submatrix_equiv_self e ((Matrix.of (finiteRankKernel φ)).submatrix x x)]
+  congr 3
+
 section Measure
 
 variable [MeasurableSpace E] {μ : Measure E} [SigmaFinite μ] {φ : ι → E → 𝕜}
