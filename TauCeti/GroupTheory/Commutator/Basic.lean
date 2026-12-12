@@ -65,6 +65,10 @@ which quantifies over both subgroups. Neither reduces a comparison to generators
   elements of `Z` normalizing `U`.
 * `Subgroup.commutator_le_goursatFst`: a subgroup of `G × A` with `A` commutative that projects
   onto `G` contains every pair `(c, 1)` with `c` in the commutator subgroup of `G`.
+* `commutator_prod`: the commutator subgroup of `G × H` is the product of the commutator
+  subgroups.
+* `TauCeti.commutatorInl`: for a commutative group `A`, the isomorphism `G' ≃* (G × A)'` of
+  commutator subgroups induced by the inclusion `g ↦ (g, 1)`.
 * `QuotientGroup.commute_mk_iff`: two classes in `G ⧸ N` commute exactly when the commutator of
   representatives lies in `N`.
 * `MonoidHom.commutatorElement_mem_ker_iff`: the images of two elements under a homomorphism
@@ -517,6 +521,38 @@ theorem _root_.Subgroup.commutator_le_goursatFst {A : Type*} [CommGroup A]
   rw [mem_goursatFst]
   convert h using 1
   simp [commutatorElement_def, mul_inv_cancel_comm]
+
+/-- The commutator subgroup of a product is the product of the commutator subgroups. -/
+theorem _root_.commutator_prod {H : Type*} [Group H] :
+    _root_.commutator (G × H) = (_root_.commutator G).prod (_root_.commutator H) := by
+  rw [_root_.commutator_def, ← top_prod_top, commutator_prod_prod, ← _root_.commutator_def,
+    ← _root_.commutator_def]
+
+variable (G) in
+/-- The isomorphism `G' ≃* (G × A)'` of commutator subgroups induced by the inclusion
+`g ↦ (g, 1)`, for a commutative group `A`. -/
+noncomputable def commutatorInl (A : Type*) [Group A] [IsMulCommutative A] :
+    commutator G ≃* commutator (G × A) :=
+  MulEquiv.ofBijective
+    (((MonoidHom.inl G A).comp (commutator G).subtype).codRestrict _ fun g ↦ by
+      rw [commutator_prod]
+      exact ⟨g.property, one_mem _⟩) <| by
+    refine ⟨fun x y h ↦ Subtype.ext (Prod.ext_iff.1 (Subtype.ext_iff.1 h)).1, ?_⟩
+    rintro ⟨⟨g, a⟩, h⟩
+    rw [commutator_prod, commutator_eq_bot (G := A), mem_prod] at h
+    exact ⟨⟨g, h.1⟩, Subtype.ext (Prod.ext rfl (mem_bot.1 h.2).symm)⟩
+
+/-- The isomorphism `commutatorInl G A` sends `g` to `(g, 1)`. -/
+@[simp]
+theorem coe_commutatorInl_apply {A : Type*} [Group A] [IsMulCommutative A] (g : commutator G) :
+    (commutatorInl G A g : G × A) = ((g : G), 1) :=
+  (rfl)
+
+/-- The inverse of `commutatorInl G A` sends `x` to its first coordinate. -/
+@[simp]
+theorem coe_commutatorInl_symm_apply {A : Type*} [Group A] [IsMulCommutative A]
+    (x : commutator (G × A)) : ((commutatorInl G A).symm x : G) = (x : G × A).1 :=
+  congrArg (fun y : commutator (G × A) ↦ (y : G × A).1) ((commutatorInl G A).apply_symm_apply x)
 
 /-- Two classes in `G ⧸ N` commute exactly when the commutator of representatives lies in `N`. -/
 theorem _root_.QuotientGroup.commute_mk_iff [N.Normal] {a b : G} :

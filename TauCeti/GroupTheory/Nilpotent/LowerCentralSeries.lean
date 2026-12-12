@@ -23,6 +23,7 @@ length of a nilpotent group logarithmically in its nilpotency class. Mathlib's
 * `Subgroup.commutator_lowerCentralSeries_le`: `⁅γ_{i+1}, γ_{j+1}⁆ ≤ γ_{i+j+2}`, written with
   Mathlib's indexing as `⁅H.lowerCentralSeries i, H.lowerCentralSeries j⁆ ≤
   H.lowerCentralSeries (i + j + 1)`.
+* `TauCeti.lowerCentralSeries_succ_le_commutator`: `γ_{k+2} ≤ γ₂`, the commutator subgroup.
 * `TauCeti.derivedSeries_le_lowerCentralSeries_top_two_pow_sub_one`: `G⁽ᵏ⁾ ≤ γ_{2^k}`.
 
 ## References
@@ -69,6 +70,12 @@ end Subgroup
 namespace TauCeti
 
 open Subgroup
+
+/-- From the second term `γ₂` on, the terms of the lower central series of `G` lie in the
+commutator subgroup `γ₂ = (⊤ : Subgroup G).lowerCentralSeries 1`. -/
+theorem lowerCentralSeries_succ_le_commutator (k : ℕ) :
+    (⊤ : Subgroup G).lowerCentralSeries (k + 1) ≤ commutator G :=
+  (lowerCentralSeries_antitone ⊤ (Nat.le_add_left 1 k)).trans_eq top_lowerCentralSeries_one
 
 /-- The `k`-th derived subgroup lies in the `2^k`-th term `γ_{2^k}` of the lower central series,
 which is `(⊤ : Subgroup G).lowerCentralSeries (2 ^ k - 1)`. -/
