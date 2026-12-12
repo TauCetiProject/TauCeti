@@ -44,11 +44,6 @@ variable {S : Set (Clause V)} {C D : Clause V} {l : Literal V}
 theorem isRAT_iff : IsRAT S C l ↔
     l ∈ C ∧ ∀ D ∈ S, l.negate ∈ D → IsRUP S (C ∪ D.erase l.negate) := Iff.rfl
 
-/-- Pivot membership and reverse unit propagation for each asymmetric resolvent suffice. -/
-theorem IsRAT.mk (hl : l ∈ C)
-    (h : ∀ D ∈ S, l.negate ∈ D → IsRUP S (C ∪ D.erase l.negate)) : IsRAT S C l :=
-  isRAT_iff.mpr ⟨hl, h⟩
-
 /-- The pivot belongs to the candidate clause. -/
 @[grind →] theorem IsRAT.mem (h : IsRAT S C l) : l ∈ C := (isRAT_iff.mp h).1
 
@@ -60,9 +55,14 @@ theorem IsRAT.mk (hl : l ∈ C)
 @[simp] theorem not_isRAT_empty : ¬ IsRAT S ∅ l := by
   simp [IsRAT]
 
-/-- Every asymmetric resolvent passes reverse unit propagation. If the opposite pivot
-is absent, the resolvent already contains the entire input clause. -/
-theorem IsRAT.isRUP_union_erase (h : IsRAT S C l) (hD : D ∈ S) :
+/-- For a singleton source, only its unique clause can require a RUP check. -/
+@[simp] theorem isRAT_singleton : IsRAT {D} C l ↔
+    l ∈ C ∧ (l.negate ∈ D → IsRUP {D} (C ∪ D.erase l.negate)) := by
+  simp only [IsRAT, Set.forall_mem_singleton]
+
+/-- If `C` is RAT on `l` relative to `S`, then `C ∪ D.erase l.negate` passes RUP with
+respect to `S` for every `D ∈ S`, whether or not `D` contains `l.negate`. -/
+@[grind →] theorem IsRAT.isRUP_union_erase (h : IsRAT S C l) (hD : D ∈ S) :
     IsRUP S (C ∪ D.erase l.negate) := by
   by_cases hn : l.negate ∈ D
   · exact (isRAT_iff.mp h).2 D hD hn
@@ -71,26 +71,21 @@ theorem IsRAT.isRUP_union_erase (h : IsRAT S C l) (hD : D ∈ S) :
 
 /-- Enlarging the candidate retains the RAT property at the same pivot. -/
 theorem IsRAT.mono_right (h : IsRAT S C l) (hCD : C ⊆ D) : IsRAT S D l :=
-  IsRAT.mk (hCD h.mem) fun _ hE _ ↦
-    (h.isRUP_union_erase hE).mono_right (Finset.union_subset_union_left hCD)
+  isRAT_iff.mpr ⟨hCD h.mem, fun _ hE _ ↦
+    (h.isRUP_union_erase hE).mono_right (Finset.union_subset_union_left hCD)⟩
 
 /-- A reverse unit propagation clause is RAT on every one of its literals. -/
 theorem IsRUP.isRAT (h : IsRUP S C) (hl : l ∈ C) : IsRAT S C l :=
-  IsRAT.mk hl fun _ _ _ ↦ h.mono_right Finset.subset_union_left
+  isRAT_iff.mpr ⟨hl, fun _ _ _ ↦ h.mono_right Finset.subset_union_left⟩
 
 /-- Every blocked clause is RAT on its blocking literal. -/
 theorem Clause.IsBlocked.isRAT (h : C.IsBlocked S l) : IsRAT S C l :=
-  IsRAT.mk h.mem fun _ hD hn ↦ (h.isTautology_union_erase hD hn).isRUP
-
-/-- The source `S` entails `C ∪ D.erase l.negate` for every `D ∈ S`, including clauses
-that do not contain `l.negate`. -/
-theorem IsRAT.entails_union_erase (h : IsRAT S C l) (hD : D ∈ S) :
-    Entails S (C ∪ D.erase l.negate) :=
-  (h.isRUP_union_erase hD).entails
+  isRAT_iff.mpr ⟨h.mem, fun _ hD hn ↦ (h.isTautology_union_erase hD hn).isRUP⟩
 
 /-- Adding a RAT clause preserves satisfiability. -/
 theorem IsRAT.satisfiable_insert_iff (h : IsRAT S C l) :
     Satisfiable (insert C S) ↔ Satisfiable S :=
-  satisfiable_insert_iff_of_entails_union_erase h.mem (fun _ hD _ ↦ h.entails_union_erase hD)
+  satisfiable_insert_iff_of_entails_union_erase h.mem
+    (fun _ hD _ ↦ (h.isRUP_union_erase hD).entails)
 
 end TauCeti.Propositional
