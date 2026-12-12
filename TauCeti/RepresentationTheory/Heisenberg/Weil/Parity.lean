@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Finite
 public import TauCeti.Algebra.Module.EvenFunction
-import TauCeti.GroupTheory.SpecificGroups.Heisenberg.HalfForm
 import TauCeti.LinearAlgebra.Trace.Negation
 import TauCeti.RepresentationTheory.Intertwining.Trace
 
@@ -41,23 +40,6 @@ attribute [local instance] trivialMulDistribMulAction
 
 namespace LinearMap
 
-section Negation
-
-variable {R X Y K E : Type*} [CommRing R] [Invertible (2 : R)]
-  [AddCommGroup X] [Module R X] [AddCommGroup Y] [Module R Y]
-  [CommSemiring K] [AddCommMonoid E] [Module K E]
-
-/-- Parity intertwines a Schrödinger operator with the operator having the opposite space
-coordinate, while leaving the central coordinate unchanged. -/
-theorem schroedinger_apply_neg (B : X →ₗ[R] Y →ₗ[R] R) (ψ : AddChar R K)
-    (p : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension)
-    (f : X → E) (z : X) :
-    B.schroedinger ψ E p f (-z) =
-      B.schroedinger ψ E ⟨p.left, ofAdd (-p.right.toAdd)⟩ (fun u ↦ f (-u)) z := by
-  simp [schroedinger_apply, add_comm]
-
-end Negation
-
 section Finite
 
 variable {k X Y K : Type*} [Field k] [AddCommGroup X] [Module k X]
@@ -85,7 +67,7 @@ theorem map_fun_neg_of_schroedinger_intertwines (hψ : ψ ≠ 1)
   have hR (p) (f : X → K) : R (ρ p f) = ρ (n p) (R f) := by
     ext z
     simpa only [hRf, ρ, n, BilinForm.isometryGroupToMulAut_apply, LinearEquiv.neg_apply] using
-      schroedinger_apply_neg B ψ p f z
+      schroedinger_apply_neg B ψ K p f z
   have hcov (p) (f : X → K) : A (ρ p f) = ρ (φ p) (A f) := hA p f
   have hinv (p) (f : X → K) : A.symm (ρ (φ p) f) = ρ p (A.symm f) := by
     apply A.injective
@@ -103,7 +85,8 @@ theorem map_fun_neg_of_schroedinger_intertwines (hψ : ψ ≠ 1)
     · exact hR
     · exact trace_conj' (R : Module.End K (X → K)) A
     · have htrace : trace K (X → K) (R : Module.End K (X → K)) = 1 :=
-        trace_funLeft_neg K k X (isUnit_of_invertible (2 : k)).ne_zero
+        trace_funLeft_neg K fun x hx ↦ by
+          rwa [← two_smul k, smul_eq_zero_iff_right (isUnit_of_invertible (2 : k)).ne_zero] at hx
       rw [htrace]
       exact one_ne_zero
   have hf := LinearEquiv.congr_fun heq (A f)
@@ -116,16 +99,10 @@ theorem commute_evenPart_of_schroedinger_intertwines [Invertible (2 : K)] (hψ :
     (hA : ∀ p f, A (B.schroedinger ψ K p f) = B.schroedinger ψ K
       ⟨p.left, ofAdd (g p.right.toAdd)⟩ (A f)) :
     Commute (A : Module.End K (X → K)) (evenPart K X K) := by
-  apply (commute_iff_eq _ _).mpr
-  ext f z
-  have hneg := congrFun (map_fun_neg_of_schroedinger_intertwines B ψ hψ g A hA f) z
-  simp only [mul_apply_eq_comp, evenPart_apply]
-  have heven : evenPart K X K f = ⅟(2 : K) • (f + fun z ↦ f (-z)) :=
-    funext fun z ↦ evenPart_apply f z
-  rw [heven, map_smul, map_add]
-  simp only [Pi.smul_apply, Pi.add_apply]
-  simpa only [LinearEquiv.coe_toLinearMap] using
-    congrArg (fun a : K ↦ ⅟(2 : K) • (A f z + a)) hneg
+  have hc : Commute (funLeft K K (fun x : X ↦ -x)) (A : Module.End K (X → K)) :=
+    LinearMap.ext fun f ↦ (map_fun_neg_of_schroedinger_intertwines B ψ hψ g A hA f).symm
+  rw [evenPart_def]
+  exact (commute_halfOneAdd K hc).symm
 
 end Finite
 

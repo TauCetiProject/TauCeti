@@ -110,21 +110,20 @@ theorem exists_isProjectiveRep_schroedinger (hψ : ψ ≠ 1) :
   let e : Y ≃ X :=
     (B.flip.toPerfPair.trans (Module.Free.chooseBasis k X).toDualEquiv.symm).toEquiv
   have : Finite Y := Finite.of_equiv X e.symm
-  have H (ρ : Representation K ω.Heisenberg (X → K)) [ρ.IsIrreducible]
-      (hρ : ∀ (t : k) (f : X → K), ρ (FactorSet.inl _ (ofAdd t)) f = ψ t • f) :
-      ∃ (A : isometryGroup ω → (X → K) ≃ₗ[K] (X → K))
-        (α : isometryGroup ω → isometryGroup ω → Kˣ), IsProjectiveRep A α ∧ ∀ g p f,
-          A g (ρ p f) = ρ ⟨p.left, ofAdd ((g : (X × Y) ≃ₗ[k] (X × Y)) p.right.toAdd)⟩
-            (A g f) := by
-    simpa only [BilinForm.heisenbergAction_apply] using
-      (BilinForm.IsAlt.exists_isProjectiveRep_heisenberg (ω := ω)
-        (isAlt_polarizedForm_sub_flip B) (isUnit_of_invertible (2 : k)).ne_zero hsep hψ ρ hρ)
-  -- The canonical Heisenberg carrier uses `2⁻¹`, whereas `schroedinger` uses `⅟2`.
-  unfold BilinForm.Heisenberg BilinForm.heisenbergFactorSet at H
-  rw [← invOf_eq_inv (2 : k)] at H
+  -- Present the Schrödinger model, stated for `⅟2 • ω`, as a model of `H(V)`, built on `2⁻¹ • ω`.
+  let eH := ω.heisenbergEquivHalfForm
   have := isIrreducible_schroedinger B ψ hψ
-  exact H (B.schroedinger ψ K) fun t f ↦ by
-    simpa only [LinearMap.smul_apply, LinearMap.id_apply] using
-      congrArg (fun T : Module.End K (X → K) ↦ T f) (schroedinger_inl B ψ K t)
+  have : Representation.IsIrreducible ((B.schroedinger ψ K).comp eH.toMonoidHom) :=
+    (eH.isIrreducible_comp_equiv_iff _).mpr inferInstance
+  obtain ⟨A, α, hA, hcov⟩ := BilinForm.IsAlt.exists_isProjectiveRep_heisenberg
+    (isAlt_polarizedForm_sub_flip B) (isUnit_of_invertible (2 : k)).ne_zero hsep hψ
+    ((B.schroedinger ψ K).comp eH.toMonoidHom) fun t f ↦ by
+      have he : eH (FactorSet.inl _ (ofAdd t)) = FactorSet.inl _ (ofAdd t) := by ext <;> simp [eH]
+      change B.schroedinger ψ K (eH (FactorSet.inl _ (ofAdd t))) f = ψ t • f
+      rw [he]
+      simpa only [LinearMap.smul_apply, LinearMap.id_apply] using
+        congrArg (fun T : Module.End K (X → K) ↦ T f) (schroedinger_inl B ψ K t)
+  refine ⟨A, α, hA, fun g p f ↦ ?_⟩
+  simpa [eH] using hcov g (eH.symm p) f
 
 end LinearMap
