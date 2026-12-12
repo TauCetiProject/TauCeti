@@ -59,7 +59,7 @@ so it also applies to the chains of a space with a left action alone.
 
 * `TauCeti.cubicalChainModuleAugmentation_differential`: `ε ∘ d = 0`.
 * `TauCeti.cubicalChainModuleAugmentation_mem`: `ε` preserves degrees, so it vanishes on the
-  chains of positive dimension.
+  chains of positive dimension (`TauCeti.cubicalChainModuleAugmentation_eq_zero_of_mem`).
 * `TauCeti.cubicalChainModuleLinearMap_smul_of_apply_smul`: pushing forward along a map constant on
   the orbits is linear over the augmentation.
 * `TauCeti.cubicalChainModuleAugmentation_smul`: `ε (a · m) = ε(a) ε(m)` for a left action.
@@ -148,6 +148,13 @@ theorem cubicalChainModuleAugmentation_mem {i : ℤ} {m : cubicalChainModule Y G
     rcases Nat.eq_zero_or_pos n with rfl | hn'
     · exact Or.inl (by omega)
     · exact Or.inr (cubicalChainAugmentLof_of_ne_zero (by omega) c)
+
+/-- **The augmentation vanishes outside degree zero**: it is zero on the chains of nonzero
+cohomological degree. -/
+theorem cubicalChainModuleAugmentation_eq_zero_of_mem {i : ℤ} (hi : i ≠ 0)
+    {m : cubicalChainModule Y G R} (hm : m ∈ cubicalChainModuleGrading Y G R i) :
+    cubicalChainModuleAugmentation Y G R m = 0 :=
+  ((mem_trivialGrading_iff _ _).1 (cubicalChainModuleAugmentation_mem hm)).resolve_left hi
 
 /-- The augmentation is onto as soon as the space has a point. -/
 theorem cubicalChainModuleAugmentation_surjective (y : Y) :

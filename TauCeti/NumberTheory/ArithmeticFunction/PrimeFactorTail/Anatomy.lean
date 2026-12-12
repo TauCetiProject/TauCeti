@@ -21,6 +21,8 @@ The remaining primes are controlled by an exponential moment.
 
 * D. Koukoulopoulos and J. Maynard, *On the Duffin–Schaeffer conjecture*,
   Lemma 7.3.
+* The earlier Lean formalization in `ErdosLean/DuffinSchaeffer/Parts/Anatomy.lean` treats
+  the threshold endpoint and absorbs bounded thresholds in the absolute constant.
 -/
 
 open Finset Real
@@ -50,8 +52,14 @@ private theorem medium_sum {t c : ℝ} (ht : 1 ≤ t) (hl : 100 ≤ log t)
     linarith [log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)]
   refine (sum_reciprocal_primes_interval hy (show t / 2 ≤ T by linarith) S
     (fun p hp ↦ ⟨(hs p hp).1, by linarith [(hs p hp).2.1], (hs p hp).2.2⟩)).trans ?_
-  have h₁ : 4 / log T ≤ 1 / 10 := (div_le_iff₀ (by linarith)).mpr (by linarith)
-  have h₂ : 4 / log (t / 2) ≤ 1 / 10 := (div_le_iff₀ (by linarith)).mpr (by linarith)
+  have h4 : log 4 ≤ 2 := by
+    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]
+    push_cast
+    linarith [log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)]
+  have h₁ : 2 * (log 4 + 4) / log T ≤ 1 / 8 :=
+    (div_le_iff₀ (by linarith)).mpr (by linarith)
+  have h₂ : 2 * (log 4 + 4) / log (t / 2) ≤ 1 / 8 :=
+    (div_le_iff₀ (by linarith)).mpr (by linarith)
   linarith
 
 /-- Above the moving threshold a reciprocal sum of at least one half remains. -/

@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-
 public import TauCeti.NumberTheory.ArithmeticFunction.PrimeFactorTail.Rankin
+import TauCeti.Analysis.PSeries
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -16,37 +17,17 @@ import Mathlib.Tactic.Ring
 
 An exponential weight on each prime at least T gives an exponential upper
 tail for the integers whose large prime divisors have reciprocal sum ≥ 1/2.
+
+The exponential-moment argument follows Lemma 7.3 of D. Koukoulopoulos and
+J. Maynard, *On the Duffin–Schaeffer conjecture*, Ann. of Math. 192 (2020), 251–307.
+The earlier Lean formalization in `ErdosLean/DuffinSchaeffer/Parts/Anatomy.lean`
+uses an elementary finite product estimate in place of the mean-value estimate.
+We use that approach here.
 -/
 
 open Finset Real
 public section
 namespace TauCeti
-
-/-- A finite reciprocal-square tail. The summation set need not be an interval. -/
-theorem sum_inv_sq_le_two_div (S : Finset ℕ) {T : ℝ} (ht : 1 ≤ T)
-    (hs : ∀ p ∈ S, T ≤ (p : ℝ)) :
-    ∑ p ∈ S, 1 / (p : ℝ) ^ 2 ≤ 2 / T := by
-  by_cases hn : S.Nonempty
-  · let m := S.min' hn
-    have hm : m ∈ S := S.min'_mem hn
-    have hl := hs m hm
-    have hp : (0 : ℝ) < m := by linarith
-    have hu : ∀ p ∈ S.erase m, (m : ℝ) + 1 ≤ p := by
-      intro p h
-      obtain ⟨hne, he⟩ := mem_erase.mp h
-      have hh : m < p := lt_of_le_of_ne (S.min'_le p he) hne.symm
-      exact_mod_cast hh
-    rw [← add_sum_erase _ _ hm]
-    have hi := sum_inv_sq_le_two_div (S.erase m) (by linarith : 1 ≤ (m : ℝ) + 1) hu
-    refine le_trans (add_le_add_right hi _) ?_
-    apply le_trans _ (div_le_div_of_nonneg_left (by norm_num : (0 : ℝ) ≤ 2)
-      (by linarith : 0 < T) hl)
-    field_simp
-    linarith
-  rw [not_nonempty_iff_eq_empty.mp hn, sum_empty]
-  exact div_nonneg (by norm_num) (by linarith)
-termination_by S.card
-decreasing_by exact card_erase_lt_of_mem hm
 
 /-- The sum over distinct prime divisors at or above the real threshold. -/
 @[expose] noncomputable def largePrimeSum (T : ℝ) (n : ℕ) : ℝ :=
@@ -67,12 +48,6 @@ private theorem product_eq (T : ℝ) (n : ℕ) :
   rw [largePrimeSum, mul_sum, Real.exp_sum, prod_filter]
   simp only [rankinWeight, ← mul_div_assoc, mul_one]
 
-private theorem exp_sub_one {x : ℝ} (hl : 0 ≤ x) (hu : x ≤ 2) :
-    Real.exp x - 1 ≤ x * Real.exp 2 := by
-  have he := mul_le_mul_of_nonneg_right (Real.add_one_le_exp (-x)) (Real.exp_pos x).le
-  rw [Real.exp_neg, inv_mul_cancel₀ (Real.exp_pos x).ne'] at he
-  linarith only [he, mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hu) hl]
-
 private theorem weight_sum {T : ℝ} (ht : 1 ≤ T) (N : ℕ) :
     ∑ p ∈ Nat.primesLE N, (rankinWeight T p - 1) / p ≤ 4 * Real.exp 2 := by
   let S := (Nat.primesLE N).filter fun p : ℕ ↦ T ≤ (p : ℝ)
@@ -89,11 +64,24 @@ private theorem weight_sum {T : ℝ} (ht : 1 ≤ T) (N : ℕ) :
       have hl := (mem_filter.mp hp).2
       have hp0 : 0 < (p : ℝ) := ht0.trans_le hl
       have hu : 2 * T / p ≤ 2 := (div_le_iff₀ hp0).mpr (by linarith)
-      exact (div_le_div_of_nonneg_right (exp_sub_one (by positivity) hu) hp0.le).trans_eq
+      have hx : 0 ≤ 2 * T / p := by positivity
+      have he := TauCeti.abs_exp_sub_one_le_mul_exp (t := 2 * T / p)
+        (abs_of_nonneg hx).le ((abs_of_nonneg hx).le.trans hu)
+      exact (div_le_div_of_nonneg_right ((le_abs_self _).trans he) hp0.le).trans_eq
         (by field_simp)
     _ ≤ _ := by
       rw [← mul_sum]
-      have h := sum_inv_sq_le_two_div S ht (fun p hp ↦ (mem_filter.mp hp).2)
+      have hc : 0 < ⌈T⌉₊ := Nat.ceil_pos.mpr ht0
+      have hd : ((⌈T⌉₊ - 1 : ℕ) : ℝ) + 1 = ⌈T⌉₊ := by
+        exact_mod_cast Nat.sub_add_cancel hc
+      have hs (p : ℕ) (hp : p ∈ S) : ⌈T⌉₊ - 1 < p := by
+        have := Nat.ceil_le.mpr (mem_filter.mp hp).2
+        omega
+      have htail := TauCeti.sum_inv_sq_le_two_div_of_forall_lt (α := ℝ) hs
+      rw [hd] at htail
+      have h : ∑ p ∈ S, 1 / (p : ℝ) ^ 2 ≤ 2 / T := by
+        simpa only [one_div] using htail.trans
+          (div_le_div_of_nonneg_left (by norm_num) ht0 (Nat.le_ceil T))
       exact (mul_le_mul_of_nonneg_left h (by positivity)).trans_eq (by field_simp; ring)
 
 /-- A Rankin estimate with a numerical constant and arbitrary real threshold. -/
