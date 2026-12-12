@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Complex.AppellHumbert.HermitianAction.GramMatrix
 public import TauCeti.Analysis.Complex.AppellHumbert.HermitianAction.Poincare.Kernel
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Algebra.Module.ZLattice.Basic
+import TauCeti.Algebra.Module.ZLattice.ComapIndex
 import TauCeti.Algebra.Module.ZLattice.Quotient
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Accretive.Integrable
 import TauCeti.LinearAlgebra.FiniteBilinearModule.GaussSum.QuadraticExp
@@ -44,7 +45,14 @@ theta function `K (F (star c) x, ·)` at `F (star c) x` writes `μ K (F (star c)
 the sum of `K (F (star c) y, F c y)` over the translates `y = x + z`, `z ∈ (star c)⁻¹ L ⧸ L`.
 Averaging over the torus gives `μ = #((star c)⁻¹ L ⧸ L) · ∫ q, Φ q ∂ν` for the descent `Φ` of
 `x ↦ K (F (star c) x, F c x)`
-(`TauCeti.IsHermitianAction.natCard_mul_integral_poincareKernel_map_eq`).
+(`TauCeti.IsHermitianAction.natCard_mul_integral_poincareKernel_map_eq`). If the averaged
+pull-backs along `c` and `star c` act by the scalars `μ` and `ν`, respectively, then `ν = conj μ`
+(`TauCeti.IsHermitianAction.eq_conj_of_averagedPullback_eq_smul`): both indices are `|det F c|²`,
+and the integrand for `star c` is the complex conjugate of the one for `c`. Indeed, the Hermitian
+symmetry of the kernel (`TauCeti.IsHermitianAction.poincareKernel_swap`) gives
+`K (F c x, F (star c) x) = exp (B (F (star c) x, F (star c) x) - B (F c x, F c x)) ·
+conj K (F (star c) x, F c x)`, and the adjoint relation with commutativity gives
+`B (F (star c) x, F (star c) x) = B (F c x, F c x)`, so the exponential factor is `1`.
 
 ## Provenance
 
@@ -60,6 +68,9 @@ here by integrating characters against a translation-invariant probability measu
 (`grh/src/Lib/Shimura/GoodReduction/MultiplicativeNorm.lean`, same repository and commit), with the
 scalar identity as a hypothesis and the pulled-back diagonal mean computed by Fourier series instead
 of `quotMean_comp`.
+`TauCeti.IsHermitianAction.eq_conj_of_averagedPullback_eq_smul` is adapted from the step `ν_eq` of
+`New.ThetaTori.IsHermitianAction.exists_theta_identity` (same file), stated directly as
+`ν = conj μ`.
 -/
 
 public section
@@ -359,5 +370,52 @@ theorem natCard_mul_integral_poincareKernel_map_eq [FiniteDimensional ℂ V] [Di
       rw [integral_const_mul] at h1
       exact ((inv_mul_eq_one₀ hμ0).mp h1).symm
   rw [Nat.card_eq_fintype_card, ← hmean, hdiag]
+
+/-- **The averaged pull-backs along `c` and `star c` have conjugate scalars**: for a commutative
+Hermitian action on a finite-dimensional complex torus `V ⧸ L`, if the averaged pull-back along `c`
+and `e` (representing `F (star c)`) acts on `h.appellHumbertData.thetaSpace` as the scalar `μ`, and
+the averaged pull-back along `star c` and `e'` (representing `F c`) acts as the scalar `ν`, then
+`ν = conj μ`. Both scalars are the index `#(c⁻¹ L ⧸ L) = |det F c|² = #((star c)⁻¹ L ⧸ L)` times a
+torus mean (`TauCeti.IsHermitianAction.natCard_mul_integral_poincareKernel_map_eq`), and the two
+integrands are complex conjugate: the Hermitian symmetry of the Poincaré kernel
+(`TauCeti.IsHermitianAction.poincareKernel_swap`) swaps them up to the factor
+`exp (B (F (star c) x, F (star c) x) - B (F c x, F c x))`, which is `1` because the adjoint
+relation and commutativity give `B (F (star c) x, F (star c) x) = B (F c x, F c x)`. -/
+theorem eq_conj_of_averagedPullback_eq_smul [FiniteDimensional ℂ V] [DiscreteTopology L]
+    [IsZLattice ℝ L] {c : R} {e e' : V ≃L[ℂ] V} (he : ∀ x, e x = F (star c) x)
+    (he' : ∀ x, e' x = F c x) {μ ν : ℂ}
+    (hμ : ∀ t ∈ h.appellHumbertData.thetaSpace, h.averagedPullback c e t = μ • t)
+    (hν : ∀ t ∈ h.appellHumbertData.thetaSpace, h.averagedPullback (star c) e' t = ν • t) :
+    ν = conj μ := by
+  -- a translation-invariant probability measure on the compact torus `V ⧸ L`
+  let _ : MeasurableSpace V := borel V
+  have _ : BorelSpace V := ⟨rfl⟩
+  let K₀ : TopologicalSpace.PositiveCompacts (V ⧸ L.toAddSubgroup) := ⊤
+  have _ : IsProbabilityMeasure (Measure.addHaarMeasure K₀) :=
+    ⟨by simpa [K₀] using Measure.addHaarMeasure_self (K₀ := K₀)⟩
+  -- Hermitian symmetry of the kernel: the integrand for `star c` is conjugate to the one for `c`
+  have hconj (q : V ⧸ L.toAddSubgroup) :
+      h.poincareKernelMapDescent (star c) q = conj (h.poincareKernelMapDescent c q) := by
+    induction q using QuotientAddGroup.induction_on with
+    | H x =>
+      rw [poincareKernelMapDescent_mk, poincareKernelMapDescent_mk, star_star,
+        h.poincareKernel_swap, h.apply_map_star_apply_map_star (Commute.all c (star c)), sub_self,
+        exp_zero, one_mul]
+  -- the indices `#(c⁻¹ L ⧸ L)` and `#((star c)⁻¹ L ⧸ L)` are both `|det F c|²`
+  have hcard : Nat.card (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
+        L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))) =
+      Nat.card (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
+        L.submoduleOf (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V))) := by
+    refine Nat.cast_injective (R := ℝ) ?_
+    rw [ZLattice.natCard_quotient_comap_eq_normSq_det L fun _ ↦ h.map_mem c,
+      ZLattice.natCard_quotient_comap_eq_normSq_det L fun _ ↦ h.map_mem (star c),
+      ← h.conj_det_star_eq_det, normSq_conj]
+  have h1 := h.natCard_mul_integral_poincareKernel_map_eq he (Measure.addHaarMeasure K₀)
+    (h.poincareKernelMapDescent_mk c) hμ
+  have h2 := h.natCard_mul_integral_poincareKernel_map_eq (fun x ↦ by rw [he', star_star])
+    (Measure.addHaarMeasure K₀) (h.poincareKernelMapDescent_mk (star c)) hν
+  rw [star_star, hcard] at h2
+  rw [← h1, ← h2, map_mul, map_natCast, ← integral_conj]
+  simp only [hconj]
 
 end TauCeti.IsHermitianAction

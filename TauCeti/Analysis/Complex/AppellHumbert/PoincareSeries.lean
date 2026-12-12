@@ -39,6 +39,8 @@ constant coefficient is `1`; so it is not identically zero.
 
 * `TauCeti.AppellHumbertData.poincareSeries`: the Poincaré series `P_ξ`.
 * `TauCeti.AppellHumbertData.poincareSeries_mem_thetaSpace`: `P_ξ` is a theta function.
+* `TauCeti.AppellHumbertData.poincareSeries_hermitianPart_swap`: Hermitian symmetry
+  `G (y, x) = conj G (x, y)` of `G (x, y) = exp (-B₁ (y, y) / 2) P_{(B - B₁) (x, ·)} (y)`.
 * `TauCeti.AppellHumbertData.IsPositive.exists_norm_semichar_inv_mul_exp_le`: a Gaussian bound
   for the terms of the Poincaré series deformed by a real linear map `Q` close to the
   identity.
@@ -60,7 +62,11 @@ There the series is summed for the Hermitian form `B - B₁` and carried to `B` 
 factor, and the constant Fourier coefficient is read off with a mean over the torus `V ⧸ L`; here
 the factor `exp (B₁ (y, y) / 2)` is built into the series, which is then a theta function of `D`
 directly, and the coefficient is read off with Mathlib's Fourier analysis on `ℝᵈ / ℤᵈ` in the
-coordinates of a basis of `L`.
+coordinates of a basis of `L`. `TauCeti.AppellHumbertData.poincareSeries_hermitianPart_swap`
+generalises `New.ThetaTori.IsHermitianAction.poincareSeries_eq_conj_poincareSeries_star` (file
+`src/Lib/Shimura/GoodReduction/MultiplicativeNorm.lean`, same repository and commit) from the
+Poincaré series of a Hermitian action at the pairs `(F (star c) x, F c x)` to arbitrary data and
+arbitrary pairs of points.
 
 ## References
 
@@ -111,6 +117,30 @@ without positivity, finite-dimensionality, or discreteness assumptions. -/
 theorem poincareSeries_add (ξ : V →L[ℂ] ℂ) (y : V) (l : L) :
     D.poincareSeries ξ (y + l) = D.factor l y * D.poincareSeries ξ y :=
   D.tsum_factor_inv_mul_add (fun u ↦ exp (D.complexBilinearPart u u / 2 + ξ u)) y l
+
+/-- Hermitian symmetry of the Poincaré series on the forms `ξ = (B - B₁) (x, ·)`: the function
+`G (x, y) = exp (-B₁ (y, y) / 2) P_{(B - B₁) (x, ·)} (y)` satisfies `G (y, x) = conj G (x, y)`.
+This needs no convergence assumption. -/
+theorem poincareSeries_hermitianPart_swap (x y : V) :
+    exp (-(D.complexBilinearPart x x / 2)) * D.poincareSeries (D.hermitianPart y) x =
+      conj (exp (-(D.complexBilinearPart y y / 2)) * D.poincareSeries (D.hermitianPart x) y) := by
+  have hterm (x y : V) (l : L) :
+      exp (-(D.complexBilinearPart y y / 2)) * ((D.factor l y)⁻¹ *
+        exp (D.complexBilinearPart (y + l) (y + l) / 2 + D.hermitianPart x (y + l))) =
+      (D.semichar l : ℂ)⁻¹ * exp (D.hermitianPart x y - D.hermitianPart l y -
+        D.hermitianPart l l / 2 + D.hermitianPart x l) := by
+    rw [factor_inv_mul_exp_eq, mul_left_comm, ← exp_add]
+    congr 2
+    ring
+  simp only [poincareSeries_def, ← tsum_mul_left, hterm]
+  rw [conj_tsum, ← (Equiv.neg L).tsum_eq]
+  refine tsum_congr fun l ↦ ?_
+  rw [Equiv.neg_apply, map_mul, ← exp_conj, semichar_apply_neg, Circle.coe_inv, inv_inv,
+    ← Circle.coe_inv, Circle.coe_inv_eq_conj, conj_conj]
+  congr 2
+  simp only [map_sub, map_add, map_div₀, map_ofNat, conj_hermitianPart_apply,
+    NegMemClass.coe_neg, map_neg, _root_.neg_apply]
+  ring
 
 variable {D}
 
