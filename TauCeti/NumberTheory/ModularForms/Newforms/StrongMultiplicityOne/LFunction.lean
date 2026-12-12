@@ -145,12 +145,12 @@ private theorem hasProd_mul_prod_mul_LFunction (f : Eigenform N k)
   have hsum := CuspForm.LSeriesSummable_qExpansion_coeff f.toCuspForm hs
   rw [strictWidthInfty_Gamma1] at hsum
   have hremove := f.LSeries_coprime_eq_mul_prod hf₁ (NeZero.ne Q) hsum
-  simp only [eulerFactorDenom] at hremove
+  simp only [eulerFactorDenom_def] at hremove
   rw [← hremove, LFunction_eq_LSeries _ hw, LFunction_eq_LSeries _ hw₂]
   exact ((f.LSeries_coprime_eulerProduct_hasProd hf₁ (hsum.ite_zero (fun n ↦ n.Coprime Q))).mul
     (DirichletCharacter.LSeries_eulerProduct_hasProd _ hw)).mul
     (DirichletCharacter.LSeries_eulerProduct_hasProd _ hw₂) |>.congr_fun
-    fun p ↦ by simp only [eulerFactorDenom, mul_assoc]
+    fun p ↦ by simp only [eulerFactorDenom_def, mul_assoc]
 
 omit [NeZero Q] in
 /-- The local factors of `hasProd_mul_prod_mul_LFunction` for `f` paired with `χ'_Q` and for `g`

@@ -37,32 +37,39 @@ namespace HeckeRing.GL2.Eigenform
 
 variable {N : ℕ} [NeZero N] {k : ℤ}
 
-/-- The denominator of the Euler factor of a normalized eigenform at `p`, at the argument
-`p^(-s)`. The nebentypus is extended by zero at the nonunits modulo the level. -/
-@[expose] def eulerFactorDenom (f : Eigenform N k) (p : ℕ) (s : ℂ) : ℂ :=
-  1 - (qExpansion 1 f.toCuspForm).coeff p * (p : ℂ) ^ (-s) +
-    (MulChar.ofUnitHom f.χ : DirichletCharacter ℂ N) p * (p : ℂ) ^ (k - 1) *
-      (p : ℂ) ^ (-2 * s)
-
-/-- At a bad prime the Euler denominator has no quadratic term. -/
-theorem eulerFactorDenom_of_not_coprime (f : Eigenform N k) {p : ℕ} (hp : ¬p.Coprime N)
-    (s : ℂ) :
-    f.eulerFactorDenom p s = 1 - (qExpansion 1 f.toCuspForm).coeff p * (p : ℂ) ^ (-s) := by
-  simp [eulerFactorDenom, MulChar.map_nonunit _ (mt (ZMod.isUnit_iff_coprime _ _).mp hp)]
-
-/-- The continued L-function with the Euler factors at the prime divisors of `Q` removed. -/
-@[expose] def incompleteL (f : Eigenform N k) (hk : 0 < k) (Q : ℕ) (s : ℂ) : ℂ :=
+/-- The full L-function times the local denominators at the prime divisors of `Q`. For a normalized
+eigenform and nonzero `Q`, this continues the series of coefficients coprime to `Q`. At `Q = 0`,
+the product is empty and the value is the full L-function. -/
+def incompleteL (f : Eigenform N k) (hk : 0 < k) (Q : ℕ) (s : ℂ) : ℂ :=
   ModularForm.L hk f.toCuspForm s * ∏ p ∈ Q.primeFactors, f.eulerFactorDenom p s
 
-/-- Removing the Euler factor at one prime multiplies the entire L-function by its denominator. -/
+/-- The finite product defining the incomplete L-function. -/
+theorem incompleteL_def (f : Eigenform N k) (hk : 0 < k) (Q : ℕ) (s : ℂ) :
+    f.incompleteL hk Q s = ModularForm.L hk f.toCuspForm s *
+      ∏ p ∈ Q.primeFactors, f.eulerFactorDenom p s := (rfl)
+
+/-- The correction product at modulus one is empty. -/
+@[simp] theorem incompleteL_one (f : Eigenform N k) (hk : 0 < k) (s : ℂ) :
+    f.incompleteL hk 1 s = ModularForm.L hk f.toCuspForm s := by
+  simp [incompleteL_def]
+
+/-- At modulus zero the prime-factor finset is empty by convention. -/
+@[simp] theorem incompleteL_zero (f : Eigenform N k) (hk : 0 < k) (s : ℂ) :
+    f.incompleteL hk 0 s = ModularForm.L hk f.toCuspForm s := by
+  simp [incompleteL_def]
+
+/-- At a prime modulus the finite correction product is the single local denominator. -/
 theorem incompleteL_prime (f : Eigenform N k) (hk : 0 < k) {p : ℕ} (hp : p.Prime) (s : ℂ) :
     f.incompleteL hk p s = ModularForm.L hk f.toCuspForm s * f.eulerFactorDenom p s := by
-  simp [incompleteL, hp.primeFactors]
+  simp [incompleteL_def, hp.primeFactors]
 
-/-- Removing finitely many Euler factors preserves holomorphy on the entire complex plane. -/
+/-- The product of the entire L-function and the finite correction is entire for every modulus. -/
 theorem differentiable_incompleteL (f : Eigenform N k) (hk : 0 < k) (Q : ℕ) :
-    Differentiable ℂ (f.incompleteL hk Q) := fun s ↦
-  ((CuspForm.differentiable_L hk f.toCuspForm) s).mul
+    Differentiable ℂ (f.incompleteL hk Q) := by
+  intro s
+  unfold incompleteL
+  simp_rw [eulerFactorDenom_def]
+  exact ((CuspForm.differentiable_L hk f.toCuspForm) s).mul
     (Complex.differentiableAt_prod_one_sub_mul_cpow_add_mul_cpow Q.primeFactors
       (fun _ hp ↦ (Nat.prime_of_mem_primeFactors hp).ne_zero) _ _ (by fun_prop) (by fun_prop))
 
@@ -79,6 +86,7 @@ theorem LSeries_coprime_eulerProduct_hasProd (f : Eigenform N k)
       else 0) s) :
     HasProd (fun p : Nat.Primes ↦ if (p : ℕ).Coprime Q then (f.eulerFactorDenom p s)⁻¹ else 1)
       (LSeries (fun n ↦ if n.Coprime Q then (qExpansion 1 f.toCuspForm).coeff n else 0) s) := by
+  simp_rw [eulerFactorDenom_def]
   exact TauCeti.LSeries.LSeries_coprime_eulerProduct_hasProd_of_recurrence
     (a := fun n ↦ (qExpansion 1 f.toCuspForm).coeff n) (Q := Q) (s := s)
     (c := fun p ↦ (MulChar.ofUnitHom f.χ : DirichletCharacter ℂ N) p * (p : ℂ) ^ (k - 1))
@@ -94,6 +102,7 @@ theorem LSeries_coprime_eq_mul_prod (f : Eigenform N k)
     LSeries (fun n ↦ if n.Coprime Q then (qExpansion 1 f.toCuspForm).coeff n else 0) s =
       LSeries (fun n ↦ (qExpansion 1 f.toCuspForm).coeff n) s *
         ∏ p ∈ Q.primeFactors, f.eulerFactorDenom p s := by
+  simp_rw [eulerFactorDenom_def]
   exact TauCeti.LSeries.LSeries_coprime_eq_mul_prod_of_recurrence
     (c := fun p ↦ (MulChar.ofUnitHom f.χ : DirichletCharacter ℂ N) p * (p : ℂ) ^ (k - 1))
     (fun _ _ hmn ↦ f.qExpansion_coeff_mul h₁ hmn)
@@ -112,7 +121,7 @@ theorem hasSum_incompleteL (f : Eigenform N k)
   have hL : LSeries (fun n ↦ (qExpansion 1 f.toCuspForm).coeff n) s =
       ModularForm.L hk f.toCuspForm s := by
     simpa using CuspForm.LSeries_qExpansion_coeff_eq hk f.toCuspForm hs
-  rw [incompleteL, ← hL, ← f.LSeries_coprime_eq_mul_prod h₁ hQ hsum]
+  rw [incompleteL_def, ← hL, ← f.LSeries_coprime_eq_mul_prod h₁ hQ hsum]
   exact (hsum.ite_zero (fun n ↦ n.Coprime Q)).hasSum
 
 /-- An entire function agreeing with the restricted coefficient series on any right half-plane
@@ -122,12 +131,11 @@ theorem eq_incompleteL (f : Eigenform N k) (h₁ : (qExpansion 1 f.toCuspForm).c
     {c : ℝ} (h : ∀ {s : ℂ}, c < s.re → F s =
       LSeries (fun n ↦ if n.Coprime Q then (qExpansion 1 f.toCuspForm).coeff n else 0) s) :
     F = f.incompleteL hk Q := by
+  let M := max c ((k : ℝ) / 2 + 1)
+  have hM : M < ((M + 1 : ℝ) : ℂ).re := by simp
   apply (Complex.analyticOnNhd_univ_iff_differentiable.mpr hF).eq_of_eventuallyEq
     (Complex.analyticOnNhd_univ_iff_differentiable.mpr (f.differentiable_incompleteL hk Q))
-    (z₀ := ((max c ((k : ℝ) / 2 + 1) + 1 : ℝ) : ℂ))
-  filter_upwards [(isOpen_lt continuous_const Complex.continuous_re).mem_nhds
-    (show max c ((k : ℝ) / 2 + 1) < ((max c ((k : ℝ) / 2 + 1) + 1 : ℝ) : ℂ).re by
-      simp)] with s hs
+  filter_upwards [(isOpen_lt continuous_const Complex.continuous_re).mem_nhds hM] with s hs
   exact (h ((le_max_left ..).trans_lt hs)).trans
     (f.hasSum_incompleteL h₁ hk hQ ((le_max_right ..).trans_lt hs)).tsum_eq
 

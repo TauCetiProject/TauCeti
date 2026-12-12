@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.EulerProduct.Basic
-public import Mathlib.NumberTheory.LSeries.Basic
+public import TauCeti.NumberTheory.LSeries.Term
 public import TauCeti.Topology.Algebra.InfiniteSum.LinearRecurrence
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import Mathlib.Data.Nat.Prime.Int
@@ -69,13 +69,6 @@ convergence.
 public section
 
 open LSeries Nat Filter Topology
-
-/-- Restricting the coefficients of an absolutely convergent Dirichlet series to any
-set of indices preserves absolute convergence. -/
-theorem LSeriesSummable.ite_zero {a : ℕ → ℂ} {s : ℂ} (ha : LSeriesSummable a s)
-    (P : ℕ → Prop) [DecidablePred P] : LSeriesSummable (fun n ↦ if P n then a n else 0) s := by
-  refine (Summable.indicator ha {n | P n}).congr fun n ↦ ?_
-  by_cases hn : P n <;> simp [LSeries.term, Set.indicator, hn]
 
 namespace TauCeti.LSeries
 
