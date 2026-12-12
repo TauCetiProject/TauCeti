@@ -126,21 +126,15 @@ theorem fixedTorus_mem_fixedBorelSubgroup (t : d.val.fixedFieldˣ) :
 theorem fixedBorelSubgroup_le_normalizer_fixedUnipotentSubgroup :
     d.fixedBorelSubgroup ≤
       Subgroup.normalizer (d.fixedUnipotentSubgroup : Set d.FixedPoints) := by
-  -- In `GL₇`, the upper-unitriangular group is the kernel of the diagonal projection of the
-  -- upper-triangular group.
-  have hnormal : ((upperUnitriangularGroup (Fin 7) d.val.Closure).subgroupOf
-      (upperTriangularGroup (Fin 7) d.val.Closure)).Normal := by
-    rw [← UpperTriangularGroup.ker_diag]
-    exact MonoidHom.normal_ker _
-  have hn := (Subgroup.normal_subgroupOf_iff_le_normalizer
-    UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup).mp hnormal
   intro b hb
   rw [Subgroup.mem_normalizer_iff]
   intro g
   simp only [mem_fixedUnipotentSubgroup_iff, ← UpperUnitriangularGroup.mem_iff, Subgroup.coe_mul,
     Subgroup.coe_inv]
+  -- In `GL₇`, the upper-triangular group normalizes the upper-unitriangular group.
   exact Subgroup.mem_normalizer_iff.mp
-    (hn (UpperTriangularGroup.mem_iff.mpr ((d.mem_fixedBorelSubgroup_iff b).mp hb))) _
+    (UpperTriangularGroup.le_normalizer_upperUnitriangularGroup _ _
+      (UpperTriangularGroup.mem_iff.mpr ((d.mem_fixedBorelSubgroup_iff b).mp hb))) _
 
 /-! ### The action of the torus on the unipotent subgroup -/
 
