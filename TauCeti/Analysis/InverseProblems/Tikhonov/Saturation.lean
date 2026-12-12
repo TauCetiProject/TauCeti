@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InverseProblems.Tikhonov
+public import TauCeti.Analysis.InverseProblems.Tikhonov.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Topology.MetricSpace.Pseudo.Cauchy
 
 /-!
 # The rate `O(α)` and saturation of Tikhonov regularization
@@ -28,7 +29,8 @@ follows from `α ‖x‖ ≤ (α + ‖K‖²) ‖R_α K x - x‖`.
   `x ∈ R(K* K)`.
 * `TauCeti.eq_zero_of_isLittleO_tikhonov_sub`: `‖R_α K x - x‖ = o(α)` forces `x = 0`.
 * `TauCeti.norm_tikhonov_sub_le_of_adjoint_apply_eq`: `‖R_α K x - x‖ ≤ 2 α ‖z‖` for `x = K* K z`.
-* `TauCeti.mul_norm_le_mul_norm_tikhonov_sub`: `α ‖x‖ ≤ (α + ‖K‖²) ‖R_α K x - x‖`.
+* `TauCeti.mul_norm_le_mul_norm_tikhonov_sub`: `α ‖x‖ ≤ (α + ‖K‖²) ‖R_α K x - x‖` for every real
+  `α`.
 
 ## References
 
@@ -45,25 +47,6 @@ open scoped InnerProductSpace
 variable {𝕜 X Y : Type*} [RCLike 𝕜]
   [NormedAddCommGroup X] [InnerProductSpace 𝕜 X] [CompleteSpace X]
   [NormedAddCommGroup Y] [InnerProductSpace 𝕜 Y] [CompleteSpace Y]
-
-namespace ContinuousLinearMap
-
-variable (K : X →L[𝕜] Y)
-
-/-- A solution of `α u + K* K u = v` satisfies `α ‖u‖ ≤ ‖v‖`, for every real `α`. -/
-theorem mul_norm_le_of_smul_add_adjoint_apply_eq {α : ℝ} {u v : X}
-    (h : (α : 𝕜) • u + adjoint K (K u) = v) : α * ‖u‖ ≤ ‖v‖ := by
-  have key := K.re_inner_smul_add_adjoint_apply α u u
-  rw [h, inner_self_eq_norm_sq, inner_self_eq_norm_sq] at key
-  have hle : RCLike.re ⟪v, u⟫_𝕜 ≤ ‖v‖ * ‖u‖ :=
-    (RCLike.re_le_norm _).trans (norm_inner_le_norm _ _)
-  rcases (norm_nonneg u).eq_or_lt with h0 | h0
-  · rw [← h0, mul_zero]
-    exact norm_nonneg v
-  · have h1 : α * ‖u‖ * ‖u‖ ≤ ‖v‖ * ‖u‖ := by nlinarith [sq_nonneg ‖K u‖]
-    exact le_of_mul_le_mul_right h1 h0
-
-end ContinuousLinearMap
 
 namespace TauCeti
 
@@ -109,19 +92,43 @@ theorem norm_tikhonov_sub_le_of_adjoint_apply_eq {α : ℝ} (hα : 0 < α) {x z 
     _ ≤ ‖w + (α : 𝕜) • z‖ + ‖(α : 𝕜) • z‖ := norm_sub_le _ _
     _ ≤ 2 * α * ‖z‖ := by linarith
 
-/-- The exact-data error bounds the datum: `α ‖x‖ ≤ (α + ‖K‖²) ‖R_α K x - x‖` for `α > 0`. -/
-theorem mul_norm_le_mul_norm_tikhonov_sub {α : ℝ} (hα : 0 < α) (x : X) :
+/-- The exact-data error bounds the datum: `α ‖x‖ ≤ (α + ‖K‖²) ‖R_α K x - x‖` for every real
+`α`. -/
+theorem mul_norm_le_mul_norm_tikhonov_sub (α : ℝ) (x : X) :
     α * ‖x‖ ≤ (α + ‖K‖ ^ 2) * ‖tikhonov K α (K x) - x‖ := by
-  have hw := smul_add_adjoint_apply_tikhonov_sub K hα x
+  by_cases hA : IsUnit ((α : 𝕜) • (1 : X →L[𝕜] X) + adjoint K ∘L K)
+  swap
+  · -- `R_α = 0` when `α I + K* K` is not invertible.
+    simp only [tikhonov_def, Ring.inverse_non_unit _ hA, zero_comp, zero_apply, zero_sub, norm_neg]
+    nlinarith [norm_nonneg x, sq_nonneg ‖K‖]
+  have hw : (α : 𝕜) • (tikhonov K α (K x) - x) + adjoint K (K (tikhonov K α (K x) - x)) =
+      -((α : 𝕜) • x) := by
+    rw [smul_sub, map_sub, map_sub, ← smul_tikhonov_add_adjoint_apply K hA (K x)]
+    abel
   set w := tikhonov K α (K x) - x
-  have h1 : ‖adjoint K (K w)‖ ≤ ‖K‖ ^ 2 * ‖w‖ := by
-    calc _ ≤ ‖adjoint K‖ * ‖K w‖ := le_opNorm _ _
-      _ ≤ ‖adjoint K‖ * (‖K‖ * ‖w‖) := by gcongr; exact le_opNorm _ _
-      _ = _ := by rw [LinearIsometryEquiv.norm_map]; ring
-  have h2 := norm_add_le ((α : 𝕜) • w) (adjoint K (K w))
-  rw [hw, norm_neg, norm_smul, norm_smul, RCLike.norm_ofReal, abs_of_pos hα] at h2
-  rw [add_mul]
-  linarith
+  have hKw : ‖K w‖ ≤ ‖K‖ * ‖w‖ := K.le_opNorm w
+  rcases le_or_gt 0 α with hα | hα
+  · have h1 : ‖adjoint K (K w)‖ ≤ ‖K‖ ^ 2 * ‖w‖ :=
+      ((adjoint K ∘L K).le_opNorm w).trans_eq (by rw [norm_adjoint_comp_self, sq])
+    have h2 := norm_add_le ((α : 𝕜) • w) (adjoint K (K w))
+    rw [hw, norm_neg, norm_smul, norm_smul, RCLike.norm_ofReal, abs_of_nonneg hα] at h2
+    rw [add_mul]
+    linarith
+  -- For `α < 0`, testing the equation against `w` gives
+  -- `α ‖x‖ ‖w‖ ≤ re ⟪-α x, w⟫ = α ‖w‖² + ‖K w‖² ≤ (α + ‖K‖²) ‖w‖²`.
+  have hre := K.re_inner_smul_add_adjoint_apply α w w
+  rw [hw, inner_self_eq_norm_sq, inner_self_eq_norm_sq] at hre
+  have hlow := (abs_le.1 ((RCLike.abs_re_le_norm _).trans
+    (norm_inner_le_norm (𝕜 := 𝕜) (-((α : 𝕜) • x)) w))).1
+  rw [norm_neg, norm_smul, RCLike.norm_ofReal, abs_of_neg hα] at hlow
+  have hKw2 : ‖K w‖ ^ 2 ≤ ‖K‖ ^ 2 * ‖w‖ ^ 2 := by
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ (norm_nonneg _) hKw 2
+  rcases (norm_nonneg w).eq_or_lt with h0 | h0
+  · rw [← h0, mul_zero]
+    nlinarith [norm_nonneg x]
+  · refine le_of_mul_le_mul_right ?_ h0
+    nlinarith
 
 /-- **Saturation of Tikhonov regularization**: an exact-data error `‖R_α K x - x‖ = o(α)` as
 `α → 0⁺` forces `x = 0`. -/
@@ -133,7 +140,7 @@ theorem eq_zero_of_isLittleO_tikhonov_sub (x : X)
     rw [norm_norm, Real.norm_of_nonneg hα0.le] at hle
     have hb : α * ‖x‖ ≤ α * (ε * (1 + ‖K‖ ^ 2)) :=
       calc α * ‖x‖ ≤ (α + ‖K‖ ^ 2) * ‖tikhonov K α (K x) - x‖ :=
-            mul_norm_le_mul_norm_tikhonov_sub K hα0 x
+            mul_norm_le_mul_norm_tikhonov_sub K α x
         _ ≤ (α + ‖K‖ ^ 2) * (ε * α) := by gcongr
         _ ≤ α * (ε * (1 + ‖K‖ ^ 2)) := by
             nlinarith [mul_nonneg (mul_pos hα0 hε).le (sub_nonneg.2 hα1.le)]
@@ -142,47 +149,6 @@ theorem eq_zero_of_isLittleO_tikhonov_sub (x : X)
   refine norm_le_zero_iff.1 (le_of_forall_pos_le_add fun ε hε ↦ ?_)
   have h := key (ε / (1 + ‖K‖ ^ 2)) (div_pos hε hk)
   rwa [div_mul_cancel₀ _ hk.ne', ← zero_add ε] at h
-
-/-- The solutions of `β u + K* K u = x` and `α v + K* K v = x` for `0 < β < α` satisfy
-`‖u - v‖² ≤ ‖u‖² - ‖v‖²`. -/
-private theorem norm_sub_sq_le_of_smul_add_adjoint_apply_eq {α β : ℝ} (hβ : 0 < β)
-    (hβα : β < α) {u v x : X} (hu : (β : 𝕜) • u + adjoint K (K u) = x)
-    (hv : (α : 𝕜) • v + adjoint K (K v) = x) : ‖u - v‖ ^ 2 ≤ ‖u‖ ^ 2 - ‖v‖ ^ 2 := by
-  have hTd : adjoint K (K (u - v)) = (α : 𝕜) • v - (β : 𝕜) • u := by
-    rw [map_sub, map_sub, eq_sub_of_add_eq' hu, eq_sub_of_add_eq' hv]
-    abel
-  have hpos : 0 ≤ RCLike.re ⟪adjoint K (K (u - v)), u - v⟫_𝕜 := by
-    rw [adjoint_inner_left]
-    exact inner_self_nonneg
-  rw [hTd] at hpos
-  simp only [inner_sub_left, inner_sub_right, inner_smul_left, RCLike.conj_ofReal, map_sub,
-    RCLike.re_ofReal_mul, inner_self_eq_norm_sq] at hpos
-  rw [inner_re_symm (𝕜 := 𝕜) v u] at hpos
-  have hD := norm_sub_sq (𝕜 := 𝕜) u v
-  have hD0 := sq_nonneg ‖u - v‖
-  set r := RCLike.re ⟪u, v⟫_𝕜
-  have h2r : 2 * r ≤ ‖u‖ ^ 2 + ‖v‖ ^ 2 := by linarith
-  have hUV : ‖v‖ ^ 2 ≤ ‖u‖ ^ 2 := by
-    nlinarith [mul_le_mul_of_nonneg_left h2r (by linarith : (0 : ℝ) ≤ α + β)]
-  nlinarith [mul_le_mul_of_nonneg_left hUV hβ.le]
-
-/-- A sequence with `‖z n - z m‖² ≤ ‖z n‖² - ‖z m‖²` for `m < n` and bounded norms is Cauchy. -/
-private theorem cauchySeq_of_norm_sub_sq_le {V : Type*} [NormedAddCommGroup V] {z : ℕ → V}
-    (hmono : ∀ m n, m < n → ‖z n - z m‖ ^ 2 ≤ ‖z n‖ ^ 2 - ‖z m‖ ^ 2)
-    (hbdd : BddAbove (Set.range fun n ↦ ‖z n‖ ^ 2)) : CauchySeq z := by
-  rw [Metric.cauchySeq_iff']
-  intro ε hε
-  obtain ⟨_, ⟨M, rfl⟩, hM⟩ := exists_lt_of_lt_csSup (Set.range_nonempty _)
-    (sub_lt_self (sSup (Set.range fun n ↦ ‖z n‖ ^ 2)) (by positivity : 0 < ε ^ 2))
-  refine ⟨M, fun n hn ↦ ?_⟩
-  rw [dist_eq_norm]
-  have hle : ‖z n‖ ^ 2 ≤ sSup (Set.range fun n ↦ ‖z n‖ ^ 2) := le_csSup hbdd ⟨n, rfl⟩
-  have hsq : ‖z n - z M‖ ^ 2 < ε ^ 2 := by
-    rcases hn.eq_or_lt with rfl | hlt
-    · rw [sub_self, norm_zero, zero_pow two_ne_zero]
-      positivity
-    · linarith [hmono M n hlt]
-  exact lt_of_pow_lt_pow_left₀ 2 hε.le hsq
 
 /-- If `‖R_α K x - x‖ = O(α)` as `α → 0⁺`, then `x = K* K z` for some `z`. -/
 private theorem exists_adjoint_apply_eq_of_isBigO {x : X}
@@ -203,7 +169,7 @@ private theorem exists_adjoint_apply_eq_of_isBigO {x : X}
     rw [norm_smul, norm_inv, RCLike.norm_ofReal, abs_of_pos (ha0 n), inv_mul_le_iff₀ (ha0 n)]
     linarith
   have hmono (m n : ℕ) (hmn : m < n) : ‖z n - z m‖ ^ 2 ≤ ‖z n‖ ^ 2 - ‖z m‖ ^ 2 :=
-    norm_sub_sq_le_of_smul_add_adjoint_apply_eq K (ha0 n)
+    K.norm_sub_sq_le_of_smul_add_adjoint_apply_eq (ha0 n)
       (one_div_lt_one_div_of_lt (by positivity) (by exact_mod_cast Nat.succ_lt_succ hmn))
       (hz n) (hz m)
   have hNmono : Monotone fun n ↦ ‖z n‖ ^ 2 :=
@@ -213,7 +179,8 @@ private theorem exists_adjoint_apply_eq_of_isBigO {x : X}
     rintro _ ⟨n, rfl⟩
     exact (hNmono (Nat.le_add_right n n₀)).trans
       (pow_le_pow_left₀ (norm_nonneg _) (hzb _ (Nat.le_add_left n₀ n)) 2)⟩
-  obtain ⟨zl, hzl⟩ := cauchySeq_tendsto_of_complete (cauchySeq_of_norm_sub_sq_le hmono hbdd)
+  obtain ⟨zl, hzl⟩ := cauchySeq_tendsto_of_complete (cauchySeq_of_dist_sq_le_sub
+    (fun m n hmn ↦ (dist_eq_norm (z n) (z m)).symm ▸ hmono m n hmn) hbdd)
   -- `K* K z n = x - a n z n → x`, since `a n → 0` and `z n` is eventually bounded.
   have hsmall : Tendsto (fun n ↦ (a n : 𝕜) • z n) atTop (𝓝 0) := by
     refine squeeze_zero_norm' ((eventually_ge_atTop n₀).mono fun n hn ↦ ?_)
