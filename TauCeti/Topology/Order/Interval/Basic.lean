@@ -9,6 +9,8 @@ public import Mathlib.Topology.Algebra.Group.Defs
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Algebra.Order.Group.Pointwise.Interval
+import Mathlib.Topology.Instances.Real.Lemmas
+import Mathlib.Tactic.Linarith
 import Mathlib.Topology.Algebra.Group.ContinuousInv
 import Mathlib.Topology.Algebra.Order.Group
 import Mathlib.Topology.Homeomorph.Lemmas
@@ -54,6 +56,7 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
 
 * `ContinuousOn.piecewise_Iic` — paste continuous maps across a closed cut on any set.
 * `ContinuousOn.piecewise_Iic_Icc` — the adjacent-interval version, with a conditional join.
+* `TauCeti.continuousOn_piecewise_Iic_add` — paste a real path and a translated continuation.
 
 * `TauCeti.uIcc_mem_nhds_of_ne` — `uIcc a b` is a neighbourhood of each of its points other than
   `a` and `b`.
@@ -717,5 +720,14 @@ theorem _root_.ContinuousOn.image_Iio_eq_Ioi_of_tendsto {α β : Type*}
     (hcont : ContinuousOn d (Iio p)) (hpos : ∀ x ∈ Iio p, v < d x)
     (hbot : Tendsto d atBot (𝓝 v)) (hp : Tendsto d (𝓝[<] p) atTop) : d '' Iio p = Ioi v :=
   ContinuousOn.image_Ioi_eq_Ioi_of_tendsto (α := αᵒᵈ) hcont hpos hbot hp
+
+/-- Paste a path on a closed interval to a translated path with the same endpoint. -/
+theorem continuousOn_piecewise_Iic_add {F : Type*} [TopologicalSpace F] {u v : ℝ → F} {τ T : ℝ}
+    (hu : ContinuousOn u (Icc 0 τ)) (hv : ContinuousOn v (Icc 0 T)) (h : v 0 = u τ) :
+    ContinuousOn ((Iic τ).piecewise u (fun t ↦ v (t - τ))) (Icc 0 (τ + T)) := by
+  apply ContinuousOn.piecewise_Iic_Icc hu
+  · exact hv.comp (by fun_prop) fun t ht ↦ ⟨sub_nonneg.mpr ht.1, by linarith [ht.2]⟩
+  · intro _
+    simpa using h.symm
 
 end TauCeti

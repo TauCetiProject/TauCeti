@@ -77,8 +77,8 @@ theorem oseenConvolutionL_eq_lerayProjection_heatSemigroup_of_contDiff {t : ℝ�
     (hG.contDiffOn.hasWeakDivergenceOn_adjoint_apply b a).congr_ae
       (ae_restrict_of_ae (hGₗ.mono fun x hx ↦ by simp only [hx]))
       (ae_restrict_of_ae (hg.mono fun x hx ↦ by simp only [hx]))
-  exact Lp.ext ((coeFn_oseenConvolutionL le_rfl (NNReal.coe_pos.2 (pos_iff_ne_zero.2 ht)) Gₗ).trans
-    (coeFn_lerayProjection_heatSemigroup_eq_oseenKernel_convolution ht (Lp.memLp Gₗ) g hdiv).symm)
+  simpa only [Lp.toLp_coeFn] using
+    oseenConvolutionL_eq_lerayProjection_heatSemigroup ht (Lp.memLp Gₗ) g hdiv
 
 /-- The adjoint identity for a `C¹` compactly supported matrix field `G`, in the form
 `⟪O_t ⋆ G, φ⟫ = -∫ ⟪G, D⟫_HS` with `D` a weak derivative of `e^{tΔ} φ`. -/
