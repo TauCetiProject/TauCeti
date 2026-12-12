@@ -68,8 +68,8 @@ private theorem recExt_succ {g : ℂ → ℂ} {a : ℝ} (hrec : ∀ z : ℂ, a <
     {z : ℂ} {M : ℕ} (hzM : a < z.re + M) (hz : z + M ≠ 0) :
     recExt g (M + 1) z = recExt g M z := by
   have h := hrec (z + M) (by simpa using hzM)
-  rw [recExt, recExt, Finset.prod_range_succ, Nat.cast_succ, ← add_assoc, h, mul_comm _ (z + M),
-    mul_div_mul_left _ _ hz]
+  simp only [recExt, Finset.prod_range_succ, Nat.cast_succ, ← add_assoc, h]
+  rw [mul_comm (z + M), mul_div_mul_right _ _ hz]
 
 /-- Any two admissible numbers of factors give the same value of the continuation formula. -/
 private theorem recExt_eq_of_le {g : ℂ → ℂ} {a : ℝ}
@@ -147,9 +147,8 @@ private theorem eq_zero_of_add_one_eq_mul {V : ℂ → ℂ} (hV : Differentiable
   have hudiff : Differentiable ℂ u :=
     hV.mul (hV.comp ((differentiable_const 1).sub differentiable_id))
   have hanti (z : ℂ) : u (z + 1) = -u z := by
-    have e₁ : u (z + 1) = V (z + 1) * V (-z) := by rw [hu]; ring_nf
-    have e₂ : u z = V z * V (-z + 1) := by rw [hu]; ring_nf
-    rw [e₁, e₂, hrec z, hrec (-z)]
+    simp only [hu, show (1 : ℂ) - (z + 1) = -z by ring, show (1 : ℂ) - z = -z + 1 by ring,
+      hrec z, hrec (-z)]
     ring
   have hper : Function.Periodic (fun z ↦ ‖u z‖) 1 := fun z ↦ by simp [hanti z]
   -- By antiperiodicity, the bound on the strip `0 ≤ Re z ≤ 1` bounds `u` everywhere.
@@ -169,18 +168,12 @@ private theorem eq_zero_of_add_one_eq_mul {V : ℂ → ℂ} (hV : Differentiable
     rw [hudiff.apply_eq_apply_of_bounded (isBounded_iff_forall_norm_le.2
       ⟨C * C, forall_mem_range.2 hbound⟩) z 1]
     simp [hu, h₁]
-  -- `V z₀ ≠ 0` would force `V = 0` near `1 - z₀`, hence everywhere.
-  by_contra hne
-  obtain ⟨z₀, hz₀⟩ := Function.ne_iff.1 hne
-  have hev : V =ᶠ[𝓝 (1 - z₀)] 0 := by
-    have hcont : Tendsto (fun w ↦ 1 - w) (𝓝 (1 - z₀)) (𝓝 z₀) :=
-      (continuous_sub_left (1 : ℂ)).tendsto' _ _ (sub_sub_cancel _ _)
-    filter_upwards [hcont.eventually (hV.continuous.continuousAt.eventually_ne hz₀)] with w hw
-    have := hu0 (1 - w)
-    simp only [hu, sub_sub_cancel] at this
-    exact (mul_eq_zero.1 this).resolve_left hw
-  exact hz₀ (congrFun (AnalyticOnNhd.eq_of_eventuallyEq (fun w _ ↦ hV.analyticAt w)
-    (fun w _ ↦ analyticAt_const) hev) z₀)
+  -- The ring of entire functions has no zero divisors.
+  rcases AnalyticOnNhd.eq_zero_or_eq_zero_of_mul_eq_zero (U := univ) (fun w _ ↦ hV.analyticAt w)
+    (fun w _ ↦ (hV.comp ((differentiable_const 1).sub differentiable_id)).analyticAt w)
+    (fun z _ ↦ hu0 z) isPreconnected_univ with h | h
+  · exact funext fun z ↦ h z trivial
+  · exact funext fun z ↦ by simpa using h (1 - z) trivial
 
 /-- A function `v` holomorphic on the right half-plane with `v (z + 1) = z v z` there and
 `v 1 = 0` continues to an entire function satisfying the same recurrence. -/
@@ -190,22 +183,22 @@ private theorem exists_differentiable_eqOn_of_add_one_eq_mul_of_eq_zero {v : ℂ
     ∃ V : ℂ → ℂ, Differentiable ℂ V ∧ (∀ z : ℂ, 0 < z.re → V z = v z) ∧
       ∀ z, V (z + 1) = z * V z := by
   -- Removing the singularity of `v (w + 1) / w` at `0` extends `v` to `-1 < Re w`.
-  obtain ⟨g, hg⟩ : ∃ g : ℂ → ℂ, ∀ w, g w = dslope v 1 (w + 1) := ⟨_, fun _ ↦ rfl⟩
+  set g : ℂ → ℂ := fun w ↦ dslope v 1 (w + 1) with hg
+  have hg_ne (w : ℂ) (hw0 : w ≠ 0) : g w = v (w + 1) / w := by
+    simp [hg, dslope_of_ne _ (by simpa using hw0 : w + 1 ≠ 1), slope_def_field, h₁]
   have hgv (w : ℂ) (hw : 0 < w.re) : g w = v w := by
     have hw0 : w ≠ 0 := fun h ↦ by simp [h] at hw
-    rw [hg, dslope_of_ne _ (by simpa using hw0), slope_def_field, hrec w hw, h₁, sub_zero,
-      add_sub_cancel_right, mul_div_cancel_left₀ _ hw0]
-  have hgdiff : DifferentiableOn ℂ g {w | -1 < w.re} := by
-    rw [show g = _ from funext hg]
-    exact ((differentiableOn_dslope ((isOpen_lt continuous_const continuous_re).mem_nhds
-      (by simp))).2 hv).comp (differentiableOn_id.add_const 1) fun w (hw : -1 < w.re) ↦
-        show 0 < (w + 1).re by simp; linarith
+    rw [hg_ne w hw0, hrec w hw, mul_div_cancel_left₀ _ hw0]
+  have hgdiff : DifferentiableOn ℂ g {w | -1 < w.re} :=
+    ((differentiableOn_dslope ((isOpen_lt continuous_const continuous_re).mem_nhds
+      (by simp))).2 hv).comp (differentiableOn_id.add_const 1) fun w hw ↦ by
+        simp only [mem_ofPred_eq, add_re, one_re] at hw ⊢
+        linarith
   have hgrec (w : ℂ) (hw : -1 < w.re) : g (w + 1) = w * g w := by
     rw [hgv _ (by simp; linarith)]
     rcases eq_or_ne w 0 with rfl | hw0
     · simp [h₁]
-    · rw [hg, dslope_of_ne _ (by simpa using hw0), slope_def_field, h₁, sub_zero,
-        add_sub_cancel_right, mul_div_cancel₀ _ hw0]
+    · rw [hg_ne w hw0, mul_div_cancel₀ _ hw0]
   obtain ⟨V, hVdiff, hVg, hVrec⟩ :=
     exists_differentiable_eqOn_of_add_one_eq_mul (by norm_num) hgdiff hgrec
   exact ⟨V, hVdiff, fun w hw ↦ (hVg w (by linarith)).trans (hgv w hw), hVrec⟩
