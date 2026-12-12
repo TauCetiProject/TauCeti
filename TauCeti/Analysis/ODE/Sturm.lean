@@ -32,8 +32,8 @@ vanishes on `[a, b]`, which gives `q₁ = q₂` and `(v / u)' = 0` on `(a, b)`.
 `[a, b]` and `v(a) = v(b) = 0`, then `u` has a zero in `(a, b)`: otherwise Rolle's theorem applied
 to `v / u` produces a zero of the Wronskian. For two solutions of the same equation the product
 `p (u v' - u' v)` is constant by Abel's identity, so this applies to every pair of solutions whose
-Wronskian is nonzero at one point, and the zeros of such solutions interlace: between two
-consecutive zeros of one lies exactly one zero of the other.
+product `p (u v' - u' v)` is nonzero at one point, and the zeros of such solutions interlace:
+between two consecutive zeros of one lies exactly one zero of the other.
 
 These theorems are the tools for locating and counting the real zeros of the Bessel and the
 Legendre functions; for the Legendre functions the equation is `((1 - x²) y')' + q y = 0` on a
@@ -47,8 +47,8 @@ subinterval of `(-1, 1)`, and, multiplied by `-1`, on a subinterval of `(1, ∞)
 * `TauCeti.exists_mem_Ioo_eq_zero_of_wronskian_ne_zero`: between two zeros of `v` lies a zero
   of `u` when the Wronskian of `u` and `v` does not vanish.
 * `TauCeti.existsUnique_mem_Ioo_eq_zero_of_sturmLiouville`: **Sturm's separation theorem**:
-  between two consecutive zeros of a solution lies exactly one zero of every solution whose
-  Wronskian with it is nonzero.
+  between two consecutive zeros of a solution `u` lies exactly one zero of every solution `v`
+  whose product `p (u v' - u' v)` is nonzero at one point.
 
 ## References
 
@@ -206,7 +206,7 @@ theorem exists_mem_Ioo_eq_zero_of_sturmLiouville_of_lt (hab : a < b)
   exact hlt.ne (h hx)
 
 /-- Between two zeros of `v` lies a zero of `u` when the Wronskian `u v' - u' v` has no zero on
-the closed interval: otherwise Rolle's theorem applied to `v / u` would produce one. -/
+the closed interval. -/
 theorem exists_mem_Ioo_eq_zero_of_wronskian_ne_zero (hab : a < b) (hu : ContinuousOn u (Icc a b))
     (hu' : DifferentiableOn ℝ u (Ioo a b)) (hv : ContinuousOn v (Icc a b))
     (hv' : DifferentiableOn ℝ v (Ioo a b))
