@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.PointProcess.Finite.Poisson.Density
+import TauCeti.Data.ENNReal.Sqrt
 
 /-!
 # The Hellinger affinity of two Poisson laws on a window
@@ -46,29 +47,6 @@ open scoped ENNReal NNReal TauCeti.FiniteConfiguration
 namespace TauCeti
 
 variable {S : Type*} [MeasurableSpace S]
-
-/-- Pointwise, `(√b - √a)² + 2 √(a b) = a + b`, in `ℝ≥0∞`. -/
-private theorem ofReal_sq_sqrt_sub_add_two_mul_sqrt (a b : ℝ≥0) :
-    ENNReal.ofReal ((√(b : ℝ) - √(a : ℝ)) ^ 2) + 2 * (NNReal.sqrt (a * b) : ℝ≥0∞) = a + b := by
-  have ha := Real.sq_sqrt a.coe_nonneg
-  have hb := Real.sq_sqrt b.coe_nonneg
-  rw [← ENNReal.ofReal_coe_nnreal, Real.coe_sqrt, NNReal.coe_mul,
-    Real.sqrt_mul a.coe_nonneg, ← ENNReal.ofReal_ofNat 2,
-    ← ENNReal.ofReal_mul zero_le_two, ← ENNReal.ofReal_add (sq_nonneg _) (by positivity),
-    ← ENNReal.ofReal_coe_nnreal (p := a), ← ENNReal.ofReal_coe_nnreal (p := b),
-    ← ENNReal.ofReal_add a.coe_nonneg b.coe_nonneg]
-  congr 1
-  linear_combination ha + hb
-
-/-- Pointwise, `√(a b) ≤ (√b - √a)² + 2 a`, in `ℝ≥0∞`. -/
-private theorem sqrt_mul_le_ofReal_sq_sqrt_sub_add (a b : ℝ≥0) :
-    (NNReal.sqrt (a * b) : ℝ≥0∞) ≤ ENNReal.ofReal ((√(b : ℝ) - √(a : ℝ)) ^ 2) + 2 * a := by
-  have ha := Real.sq_sqrt a.coe_nonneg
-  rw [← ENNReal.ofReal_coe_nnreal, Real.coe_sqrt, NNReal.coe_mul,
-    Real.sqrt_mul a.coe_nonneg, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_coe_nnreal (p := a),
-    ← ENNReal.ofReal_mul zero_le_two, ← ENNReal.ofReal_add (sq_nonneg _) (by positivity)]
-  refine ENNReal.ofReal_le_ofReal ?_
-  nlinarith [sq_nonneg (√(b : ℝ) - 3 / 2 * √(a : ℝ)), sq_nonneg √(a : ℝ)]
 
 /-- If `c² = e^{-∫_W ρ₀ dμ} e^{-∫_W ρ₁ dμ}`, then the square root of the product of the Poisson
 densities of `ρ₀` and `ρ₁` is `c e^{μ(W)} ∏_{u ∈ x} √(ρ₀(u) ρ₁(u))`. -/
@@ -112,13 +90,15 @@ theorem lintegral_sqrt_poissonConfigDensity_mul [MeasurableEq S] (μ : Measure S
   have hsum : J + 2 * Iσ = (∫⁻ u in W, ρ₀ u ∂μ) + ∫⁻ u in W, ρ₁ u ∂μ := by
     rw [← lintegral_const_mul _ (by fun_prop), ← lintegral_add_left hsq,
       ← lintegral_add_left (by fun_prop)]
-    exact lintegral_congr fun u ↦ ofReal_sq_sqrt_sub_add_two_mul_sqrt (ρ₀ u) (ρ₁ u)
+    exact lintegral_congr fun u ↦ ENNReal.ofReal_sq_sqrt_sub_sqrt_add_two_mul_sqrt (ρ₀ u) (ρ₁ u)
   have hexp : (ENNReal.expNeg (2⁻¹ * J) * ENNReal.expNeg Iσ : ℝ≥0∞) ^ 2 =
       ENNReal.expNeg (∫⁻ u in W, ρ₀ u ∂μ) * ENNReal.expNeg (∫⁻ u in W, ρ₁ u ∂μ) := by
-    rw [← ENNReal.coe_mul, ← ENNReal.expNeg_add, ← ENNReal.coe_pow, ← Nat.cast_ofNat (n := 2),
-      ← ENNReal.expNeg_mul_natCast, Nat.cast_ofNat, add_mul, mul_right_comm,
-      ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul, mul_comm Iσ, hsum,
-      ENNReal.expNeg_add, ENNReal.coe_mul]
+    -- Twice the exponent `J / 2 + Iσ` is `J + 2 Iσ = ∫_W ρ₀ dμ + ∫_W ρ₁ dμ`.
+    have h2 : (2⁻¹ * J + Iσ) * (2 : ℕ) = (∫⁻ u in W, ρ₀ u ∂μ) + ∫⁻ u in W, ρ₁ u ∂μ := by
+      calc (2⁻¹ * J + Iσ) * (2 : ℕ) = 2⁻¹ * 2 * J + 2 * Iσ := by push_cast; ring
+        _ = _ := by rw [ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul, hsum]
+    simp only [← ENNReal.coe_mul, ← ENNReal.coe_pow, ← ENNReal.expNeg_add, ← h2,
+      ENNReal.expNeg_mul_natCast]
   -- The square root of `f₀ f₁` is a constant multiple of the density of `√(ρ₀ ρ₁)`.
   simp_rw [sqrt_poissonConfigDensity_mul_eq μ W ρ₀ ρ₁ hexp, mul_assoc]
   rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top]
@@ -126,7 +106,7 @@ theorem lintegral_sqrt_poissonConfigDensity_mul [MeasurableEq S] (μ : Measure S
   · -- An infinite integral of `√(ρ₀ ρ₁)` forces an infinite integral of `(√ρ₁ - √ρ₀)²`.
     have hle : Iσ ≤ J + 2 * ∫⁻ u in W, ρ₀ u ∂μ := by
       rw [← lintegral_const_mul _ (by fun_prop), ← lintegral_add_left hsq]
-      exact lintegral_mono fun u ↦ sqrt_mul_le_ofReal_sq_sqrt_sub_add (ρ₀ u) (ρ₁ u)
+      exact lintegral_mono fun u ↦ ENNReal.coe_sqrt_mul_le_ofReal_sq_sqrt_sub_sqrt_add (ρ₀ u) (ρ₁ u)
     have hJ : J = ∞ := by
       by_contra hJ
       exact (ENNReal.add_ne_top.2 ⟨hJ, ENNReal.mul_ne_top ENNReal.ofNat_ne_top hρ₀W⟩)
@@ -135,7 +115,7 @@ theorem lintegral_sqrt_poissonConfigDensity_mul [MeasurableEq S] (μ : Measure S
   · -- Otherwise the density of `√(ρ₀ ρ₁)` has integral one.
     have h1 : ∫⁻ x, (ENNReal.expNeg Iσ : ℝ≥0∞) * (E * ∏ u ∈ x, (σ u : ℝ≥0∞))
         ∂poissonConfigLaw μ W = 1 := by
-      rw [← lintegral_poissonConfigDensity μ hW hσ hIσ]
+      rw [← lintegral_poissonConfigDensity_eq_one μ hW hσ hIσ]
       exact lintegral_congr fun x ↦ by rw [poissonConfigDensity_def]; ring
     rw [h1, mul_one]
 

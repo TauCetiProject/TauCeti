@@ -33,7 +33,7 @@ points and the two Poisson sums no longer match term by term.
 
 * `TauCeti.poissonConfigLaw_withDensity_eq`: the Poisson law with intensity `ρ · μ` is
   `poissonConfigDensity μ W ρ · poissonConfigLaw μ W`.
-* `TauCeti.lintegral_poissonConfigDensity`: for `∫_W ρ dμ < ∞` the density has integral one
+* `TauCeti.lintegral_poissonConfigDensity_eq_one`: for `∫_W ρ dμ < ∞` the density has integral one
   against `poissonConfigLaw μ W`.
 
 ## References
@@ -149,7 +149,7 @@ theorem poissonConfigLaw_withDensity_eq [MeasurableEq S] (μ : Measure S) {W : S
 /-- **Normalisation of Poisson densities.** For a reference measure `μ` without atoms in the
 window `W`, `μ(W) < ∞`, and a measurable intensity function `ρ` with `∫_W ρ dμ < ∞`, the density
 `poissonConfigDensity μ W ρ` has integral one against `poissonConfigLaw μ W`. -/
-theorem lintegral_poissonConfigDensity [MeasurableEq S] (μ : Measure S) {W : Set S}
+theorem lintegral_poissonConfigDensity_eq_one [MeasurableEq S] (μ : Measure S) {W : Set S}
     [NullSingletonClass (μ.restrict W)] (hW : μ W ≠ ∞) {ρ : S → ℝ≥0} (hρ : Measurable ρ)
     (hρW : ∫⁻ u in W, ρ u ∂μ ≠ ∞) :
     ∫⁻ x, poissonConfigDensity μ W ρ x ∂poissonConfigLaw μ W = 1 := by
