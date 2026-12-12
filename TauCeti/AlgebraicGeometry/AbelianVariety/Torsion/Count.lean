@@ -23,7 +23,8 @@ over the separable closure `K^sep` are as many as its rank, which is the degree 
 the group `A(K^sep)[n]` has exactly `deg [n]` elements
 (`AbelianVariety.natCard_torsionBy_geometricPoints`).
 
-Since the degree is multiplicative, `deg [m n] = deg [m] · deg [n]`, the count at every divisor of
+Since the degree is multiplicative, `deg [m n] = deg [m] · deg [n]`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_mul`), the count at every divisor of
 `n` decides the structure of `A(K^sep)[n]`: it is free of rank `r` over `ℤ/n` exactly when
 `deg [d] = d ^ r` for every `d ∣ n` (`AbelianVariety.nonempty_torsionBy_addEquiv_iff_deg_mulBy`).
 Once `deg [n] = n ^ (2 dim A)` is known, this gives the classical rank `2 dim A`; the count here
@@ -32,8 +33,6 @@ module, `TauCeti.AlgebraicGeometry.AbelianVariety.pow_finrank_tateModule`.
 
 ## Main results
 
-* `AbelianVariety.deg_mulBy_mul`, `AbelianVariety.deg_mulBy_pow`: the degree of
-  multiplication is multiplicative.
 * `AbelianVariety.natCard_torsionBy_geometricPoints`: `#A(K^sep)[n] = deg [n]` when `(n : K) ≠ 0`.
 * `AbelianVariety.nonempty_torsionBy_addEquiv_iff_deg_mulBy`: `A(K^sep)[n] ≅ (ℤ/n)^r` if and only
   if `deg [d] = d ^ r` for every divisor `d` of `n`.
@@ -55,38 +54,33 @@ universe u
 
 variable {K : Type u} [Field K] (A : AbelianVariety K)
 
-/-! ### Multiplicativity of the degree of `[n]` -/
-
-/-- The degree of multiplication is multiplicative: `deg [m n] = deg [m] · deg [n]`. -/
-theorem deg_mulBy_mul (m n : ℤ) :
-    deg (mulBy A (m * n)) = deg (mulBy A m) * deg (mulBy A n) := by
-  rw [mulBy_mul, deg_comp _ _ le_rfl, mul_comm]
-
-/-- The degree of multiplication by a power is the power of the degree. -/
-theorem deg_mulBy_pow (n : ℤ) (k : ℕ) : deg (mulBy A (n ^ k)) = deg (mulBy A n) ^ k := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [pow_succ, deg_mulBy_mul, ih, pow_succ]
-
-/-! ### Counting torsion points -/
-
 /-- **The number of geometric `n`-torsion points is the degree of `[n]`.** For an integer `n`
 nonzero in `K`, the group of points of `A` over the separable closure killed by `n` has exactly
 `deg [n]` elements, since the scheme-theoretic kernel of `[n]` is finite étale of that rank. -/
 theorem natCard_torsionBy_geometricPoints {n : ℤ} (hn : (n : K) ≠ 0) :
     Nat.card (AddSubgroup.torsionBy A.geometricPoints n) = deg (mulBy A n) := by
   let G := CommGrp.mk A.toOver
+  let x : Over (Spec (.of K)) := Over.mk (Spec.algebraMap K (SeparableClosure K))
   have := A.isFinite_torsion_hom_of_intCast_ne_zero hn
   have := GroupScheme.etale_torsion_hom_of_intCast_ne_zero G hn
-  -- The geometric points of `A[n]` are the `n`-torsion of the geometric points of `A`.
-  have hpoints := Nat.card_congr (GroupScheme.torsionPointsMulEquiv G n
-    (Over.mk (Spec.algebraMap K (SeparableClosure K)))).toEquiv
-  rw [ker_zpowGroupHom_eq_torsionBy] at hpoints
+  -- The geometric points of `A[n]` are the `n`-torsion of the geometric points of `A`. Here
+  -- `G.X` is `A.toOver` and `A.geometricPoints` is `Additive (x ⟶ A.toOver)` by definition, so
+  -- the carrier of `(torsionBy A.geometricPoints n).toSubgroup'` is that of
+  -- `torsionBy A.geometricPoints n`.
+  have hpoints : Nat.card (x ⟶ (GroupScheme.torsion G n).X) =
+      Nat.card (AddSubgroup.torsionBy A.geometricPoints n) := by
+    have h := Nat.card_congr (GroupScheme.torsionPointsMulEquiv G n x).toEquiv
+    rwa [ker_zpowGroupHom_eq_torsionBy] at h
   -- `A[n]` is the kernel of `[n]`, a finite étale scheme whose rank is `deg [n]`.
   have hdeg := deg_eq_finrank_kernel (A.isIsogeny_mulBy_of_ne_zero hn)
   rw [← intCast_asHom_eq_mulBy_hom, ← GroupScheme.torsion_eq_kernel] at hdeg
-  exact hpoints.symm.trans (((GroupScheme.torsion G n).X.hom.natCard_hom_eq_finrank_of_isSepClosed
-    (SeparableClosure K) (IsLocalRing.closedPoint K)).trans hdeg.symm)
+  -- A finite étale scheme has as many points over `K^sep` as its rank. The object
+  -- `Over.mk (torsion G n).X.hom` of that count is `(torsion G n).X` by eta for `Over`, and
+  -- `x` unfolds `Spec.algebraMap` to the `Spec.map` of `geometricPoints`.
+  have hcount : Nat.card (x ⟶ (GroupScheme.torsion G n).X) =
+      (GroupScheme.torsion G n).X.hom.finrank (IsLocalRing.closedPoint K) :=
+    (GroupScheme.torsion G n).X.hom.natCard_hom_eq_finrank_of_isSepClosed (SeparableClosure K) _
+  rw [← hpoints, hcount, hdeg]
 
 /-- **The torsion of the geometric points is free over `ℤ/n` exactly when the degrees of
 multiplication by the divisors of `n` are the right powers.** For a natural number `n` nonzero

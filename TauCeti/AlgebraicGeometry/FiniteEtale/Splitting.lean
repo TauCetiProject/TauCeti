@@ -223,8 +223,6 @@ theorem natCard_hom_eq_finrank_of_isSepClosed {K : Type u} [Field K] {X : Scheme
     [IsSepClosed L] (s : Spec (.of K)) :
     Nat.card (Over.mk (Spec.algebraMap K L) ⟶ Over.mk f) = f.finrank s := by
   obtain ⟨A, _, _, _, _, hrank, hpoints⟩ := f.exists_natCard_hom_eq_natCard_algHom s
-  -- `L ⊗[K] A` is étale over the separably closed field `L`, hence split.
-  rw [hpoints, hrank, Nat.card_congr (AlgHom.liftEquiv K L A L),
-    Algebra.IsFiniteSplit.card_algHom_eq_finrank, Module.finrank_baseChange]
+  rw [hpoints, hrank, TauCeti.Algebra.Etale.card_algHom_eq_finrank K A L]
 
 end AlgebraicGeometry.Scheme.Hom
