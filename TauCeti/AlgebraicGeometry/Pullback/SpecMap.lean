@@ -138,6 +138,13 @@ theorem overSpecIsoOfAlgEquiv_hom_left {R B C : Type u} [CommRing R] [CommRing B
     (overSpecIsoOfAlgEquiv e).hom.left = Spec.map (CommRingCat.ofHom e.symm.toRingHom) :=
   (rfl)
 
+/-- The inverse comparison is the spectrum map of the algebra equivalence. -/
+@[simp]
+theorem overSpecIsoOfAlgEquiv_inv_left {R B C : Type u} [CommRing R] [CommRing B] [CommRing C]
+    [Algebra R B] [Algebra R C] (e : B ≃ₐ[R] C) :
+    (overSpecIsoOfAlgEquiv e).inv.left = Spec.map (CommRingCat.ofHom e.toRingHom) :=
+  (rfl)
+
 /-- An algebraic identification of a base-changed algebra induces an isomorphism over the
 new affine base. No finiteness or étaleness assumptions are needed for this transport. -/
 noncomputable def pullbackSpecIsoOfAlgEquiv (R B T C : Type u)

@@ -92,6 +92,16 @@ namespace MvPolynomial
 
 variable (R : Type*) [CommSemiring R] {n : ℕ}
 
+/-- Mapping coefficients commutes with evaluating a polynomial at a multivariate variable. -/
+@[simp]
+theorem map_eval₂_C_X {A B σ : Type*} [CommSemiring A] [CommSemiring B]
+    (φ : A →+* B) (i : σ) (p : Polynomial A) :
+    map φ (p.eval₂ C (X i)) = (p.map φ).eval₂ C (X i) := by
+  rw [Polynomial.hom_eval₂, Polynomial.eval₂_map, map_X]
+  congr 1
+  ext a
+  simp
+
 /-- The `R`-algebra isomorphism between polynomials in the variables `Fin (n + 1)` and
 polynomials in the variable `X p` over the polynomials in the other variables, which are indexed
 by `Fin n` through `p.succAbove`. -/

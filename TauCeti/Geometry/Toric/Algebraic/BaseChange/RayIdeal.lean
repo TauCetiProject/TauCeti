@@ -188,7 +188,8 @@ theorem exists_rayChartIdeal_le_of_single_mem (p : Ideal (affineChartRing R hi �
   -- The characters whose monomials lie outside the prime form a submonoid.
   let S : AddSubmonoid (dualSemigroup hi σ) :=
     { carrier := {s | single s (1 : R) ∉ p}
-      zero_mem' := by simpa [← one_def] using p.ne_top_iff_one.mp ‹p.IsPrime›.ne_top
+      zero_mem' := by
+        simpa [← AddMonoidAlgebra.one_def] using p.ne_top_iff_one.mp ‹p.IsPrime›.ne_top
       add_mem' := fun {a b} ha hb ↦ by
         have := ‹p.IsPrime›.mul_notMem ha hb
         rwa [single_mul_single, mul_one] at this }

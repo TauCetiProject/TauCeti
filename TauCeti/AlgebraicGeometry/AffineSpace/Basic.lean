@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.AffineSpace
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 
 /-!
@@ -232,3 +233,37 @@ theorem surjective_homOfAlgebra {y : n → A}
 end
 
 end AlgebraicGeometry.AffineSpace
+
+namespace TauCeti.CommAlgCat
+
+open _root_.AlgebraicGeometry _root_.TauCeti.AlgebraicGeometry Opposite
+
+universe u
+
+variable (R : Type u) [CommRing R] (σ : Type u)
+
+/-- Affine space `𝔸(σ; Spec R)` over `Spec R` is the relative spectrum of the polynomial algebra
+`R[Xᵢ | i ∈ σ]`, by Mathlib's `AffineSpace.SpecIso`. -/
+noncomputable def affineSpaceAsOverIsoAlgSpec :
+    (𝔸(σ; Spec (CommRingCat.of R))).asOver (Spec (CommRingCat.of R)) ≅
+      (algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R (MvPolynomial σ R))) :=
+  Over.isoMk (AffineSpace.SpecIso σ (CommRingCat.of R)) (by
+    -- Move `SpecIso.inv` across the equation for its structure morphism.
+    have h := AffineSpace.SpecIso_inv_over (n := σ) (CommRingCat.of R)
+    rw [Iso.inv_comp_eq] at h
+    exact h.symm)
+
+/-- The underlying scheme isomorphism of `affineSpaceAsOverIsoAlgSpec` is `AffineSpace.SpecIso`. -/
+@[simp]
+theorem affineSpaceAsOverIsoAlgSpec_hom_left :
+    (affineSpaceAsOverIsoAlgSpec R σ).hom.left = (AffineSpace.SpecIso σ (CommRingCat.of R)).hom :=
+  (rfl)
+
+/-- The underlying scheme morphism of the inverse of `affineSpaceAsOverIsoAlgSpec` is the inverse
+of `AffineSpace.SpecIso`. -/
+@[simp]
+theorem affineSpaceAsOverIsoAlgSpec_inv_left :
+    (affineSpaceAsOverIsoAlgSpec R σ).inv.left = (AffineSpace.SpecIso σ (CommRingCat.of R)).inv :=
+  (rfl)
+
+end TauCeti.CommAlgCat

@@ -13,11 +13,12 @@ import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.QuasiFiniteSubscheme
 /-!
 # Hilbert families and relative divisors on smooth curves
 
-For a proper smooth relative curve, the Hilbert functor of points identifies naturally with
-the degree subfunctor of relative effective Cartier divisors. This identification keeps the
-closed subscheme, including its scheme structure, on every test scheme. A representation
-of the Hilbert functor therefore supplies the universal effective Cartier divisor on its
-representing object.
+On a smooth relative curve, finite locally free closed subschemes of degree `d` correspond
+to relative effective Cartier divisors finite over the base and of degree `d`.
+For a proper smooth relative curve finiteness of the divisors follows from properness,
+giving a natural isomorphism of the Hilbert functor and the degree subfunctor.
+A representation of the Hilbert functor therefore supplies the universal effective
+Cartier divisor on its representing object.
 
 ## References
 
@@ -34,6 +35,45 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry
 
+section SmoothCurve
+
+variable {X S : Scheme.{u}} (f : X ⟶ S) [SmoothOfRelativeDimension 1 f] (d : ℕ)
+
+/-- On a smooth relative curve, a relative effective Cartier divisor finite over the base
+and of constant rank `d` is exactly a finite locally free closed subscheme of degree `d`.
+Both directions keep the defining ideal sheaf. -/
+def relativeEffectiveCartierIdealEquivFiniteLocallyFreeOfDegree :
+    {I : X.IdealSheafData // I.IsRelativeEffectiveCartier f ∧ IsFinite (I.subschemeι ≫ f) ∧
+      (I.subschemeι ≫ f).finrank = fun _ ↦ d} ≃
+    {I : X.IdealSheafData // I.IsFiniteLocallyFreeOfDegree f d} where
+  toFun I := ⟨I.val, Scheme.IdealSheafData.isFiniteLocallyFreeOfDegree_iff.mpr
+    ⟨I.property.2.1, I.property.1.flat, I.property.2.2⟩⟩
+  invFun I := by
+    have := I.property.isFinite
+    have := I.property.flat
+    have := I.property.locallyOfFinitePresentation
+    exact ⟨I.val, I.val.isRelativeEffectiveCartier_of_locallyQuasiFinite f,
+      I.property.isFinite, funext I.property.finrank⟩
+  left_inv _ := Subtype.ext rfl
+  right_inv _ := Subtype.ext rfl
+
+/-- The finite locally free family has the same ideal as the finite relative Cartier divisor. -/
+@[simp]
+theorem relativeEffectiveCartierIdealEquivFiniteLocallyFreeOfDegree_apply_val
+    (I : {I : X.IdealSheafData // I.IsRelativeEffectiveCartier f ∧ IsFinite (I.subschemeι ≫ f) ∧
+      (I.subschemeι ≫ f).finrank = fun _ ↦ d}) :
+    (relativeEffectiveCartierIdealEquivFiniteLocallyFreeOfDegree f d I).val = I.val :=
+  (rfl)
+
+/-- The finite relative Cartier divisor has the same ideal as the finite locally free family. -/
+@[simp]
+theorem relativeEffectiveCartierIdealEquivFiniteLocallyFreeOfDegree_symm_apply_val
+    (I : {I : X.IdealSheafData // I.IsFiniteLocallyFreeOfDegree f d}) :
+    ((relativeEffectiveCartierIdealEquivFiniteLocallyFreeOfDegree f d).symm I).val = I.val :=
+  (rfl)
+
+end SmoothCurve
+
 variable {X S : Scheme.{u}} (f : X ⟶ S) [IsProper f] [SmoothOfRelativeDimension 1 f]
   (d : ℕ)
 
@@ -41,21 +81,16 @@ private def hilbertRelativeEffectiveCartierEquiv (T : (Over S)ᵒᵖ) :
     (hilbertFunctor f d).obj T ≃ (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj T
     where
   toFun I := by
-    have hI := (mem_hilbertSubfunctor_obj_iff f d).mp I.property
-    have := hI.isFinite
-    have := hI.flat
-    have := hI.locallyOfFinitePresentation
-    have hCartier : I.val.IsRelativeEffectiveCartier (pullback.fst T.unop.hom f) :=
-      Scheme.IdealSheafData.isRelativeEffectiveCartier_of_locallyQuasiFinite
-        (pullback.fst T.unop.hom f)
-    exact ⟨⟨I.val, (mem_relativeEffectiveCartierSubfunctor_obj_iff f).mpr hCartier⟩,
-      (mem_relativeEffectiveCartierDegreeSubfunctor_obj_iff f).mpr (funext hI.finrank)⟩
+    let D := (relativeEffectiveCartierIdealEquivFiniteLocallyFreeOfDegree
+      (pullback.fst T.unop.hom f) d).symm ⟨I.val, (mem_hilbertSubfunctor_obj_iff f d).mp I.property⟩
+    exact ⟨⟨D.val, (mem_relativeEffectiveCartierSubfunctor_obj_iff f).mpr D.property.1⟩,
+      (mem_relativeEffectiveCartierDegreeSubfunctor_obj_iff f).mpr D.property.2.2⟩
   invFun D := by
     have hD := (mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp D.val.property
-    exact ⟨D.val.val, (mem_hilbertSubfunctor_obj_iff f d).mpr
-      (Scheme.IdealSheafData.isFiniteLocallyFreeOfDegree_iff.mpr
-        ⟨hD.isFinite, hD.flat,
-          (mem_relativeEffectiveCartierDegreeSubfunctor_obj_iff f).mp D.property⟩)⟩
+    let I := relativeEffectiveCartierIdealEquivFiniteLocallyFreeOfDegree
+      (pullback.fst T.unop.hom f) d ⟨D.val.val, hD, hD.isFinite,
+        (mem_relativeEffectiveCartierDegreeSubfunctor_obj_iff f).mp D.property⟩
+    exact ⟨I.val, (mem_hilbertSubfunctor_obj_iff f d).mpr I.property⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext (Subtype.ext rfl)
 
