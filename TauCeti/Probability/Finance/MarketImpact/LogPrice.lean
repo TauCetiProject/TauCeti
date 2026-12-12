@@ -209,6 +209,7 @@ def feedbackGammaJacobian (c x : ℝ) (q Γ : ι → ℝ) : (ι → ℝ) →L[�
       dotProductCLM q).smulRight Γ
 
 /-- The action of the Jacobian of the normalized principal part of the feedback system. -/
+@[simp]
 theorem feedbackGammaJacobian_apply (c x : ℝ) (q Γ v : ι → ℝ) :
     feedbackGammaJacobian c x q Γ v = (c / (c - x * q ⬝ᵥ Γ)) ^ 2 • v +
       (2 * x * c ^ 2 / (c - x * q ⬝ᵥ Γ) ^ 3 * q ⬝ᵥ v) • Γ := by
@@ -239,7 +240,7 @@ factor `(c / d)²`. -/
 theorem feedbackGammaJacobian_apply_of_sum_eq_zero (c x : ℝ) (q Γ : ι → ℝ) {v : ι → ℝ}
     (hv : q ⬝ᵥ v = 0) :
     feedbackGammaJacobian c x q Γ v = (c / (c - x * q ⬝ᵥ Γ)) ^ 2 • v := by
-  simp [feedbackGammaJacobian_apply, hv]
+  simp [hv]
 
 /-- The Jacobian of the normalized principal part maps the gamma vector `Γ` to
 `(c² (c + x ∑ⱼ qⱼ Γⱼ) / d³) Γ`, where `d = c - x ∑ⱼ qⱼ Γⱼ`; for `Γ ≠ 0`, `Γ` is thus an
@@ -266,6 +267,7 @@ def feedbackGammaJacobianInv (c x : ℝ) (q Γ : ι → ℝ) : (ι → ℝ) →L
       dotProductCLM q).smulRight Γ)
 
 /-- The action of the inverse of the Jacobian of the normalized principal part. -/
+@[simp]
 theorem feedbackGammaJacobianInv_apply (c x : ℝ) (q Γ w : ι → ℝ) :
     feedbackGammaJacobianInv c x q Γ w = ((c - x * q ⬝ᵥ Γ) / c) ^ 2 •
       (w - (2 * x / (c + x * q ⬝ᵥ Γ) * q ⬝ᵥ w) • Γ) := by
