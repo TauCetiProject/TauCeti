@@ -215,6 +215,25 @@ theorem domCongr_symm (e : Γ ≃ₜ* Δ) : (domCongr R e).symm = domCongr R e.s
 theorem domCongr_of (e : Γ ≃ₜ* Δ) (γ : Γ) : domCongr R e (of R Γ γ) = of R Δ (e γ) :=
   map_of R (e : Γ →* Δ) (map_continuous e) γ
 
+/-- Conjugating a group by `u` induces conjugation by `of R Γ u` on its completed group algebra. -/
+theorem map_conj (u : Γ) (hu : Continuous (MulAut.conj u : Γ →* Γ))
+    (x : completedGroupAlgebra R Γ) :
+    map R (MulAut.conj u : Γ →* Γ) hu x = of R Γ u * x * of R Γ u⁻¹ := by
+  refine ext fun V ↦ ?_
+  have hV : V.toSubgroup ≤ V.toSubgroup.comap (MulAut.conj u : Γ →* Γ) := fun g hg ↦ by
+    simpa [MulAut.conj_apply] using V.isNormal'.conj_mem g hg u
+  rw [proj_map_of_le R (MulAut.conj u : Γ →* Γ) hu V V hV, map_mul, map_mul, proj_of, proj_of]
+  generalize proj R Γ V x = y
+  induction y using MonoidAlgebra.induction_on with
+  | of m =>
+    obtain ⟨γ, rfl⟩ := QuotientGroup.mk_surjective m
+    simp only [MonoidAlgebra.of_apply, MonoidAlgebra.mapDomain_single, QuotientGroup.map_mk,
+      MonoidHom.coe_ofClass, MulAut.conj_apply, MonoidAlgebra.single_mul_single, mul_one,
+      ← QuotientGroup.mk_mul]
+  | add a b ha hb => simp only [MonoidAlgebra.mapDomain_add, mul_add, add_mul, ha, hb]
+  | smul r a ha =>
+    simp only [MonoidAlgebra.mapDomain_smul, mul_smul_comm, smul_mul_assoc, ha]
+
 section TopologicalSpace
 
 variable [TopologicalSpace R] [ContinuousAdd R]
