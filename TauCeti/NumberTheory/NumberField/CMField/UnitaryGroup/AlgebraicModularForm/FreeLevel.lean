@@ -113,7 +113,7 @@ theorem relIndex_mul_finrank_algebraicModularFormsOfLevel (χ : K →* k)
       Module.finrank k (V.algebraicModularFormsOfLevel ρ J (χ.comp (Subgroup.inclusion hle))) := by
   have hopen : IsOpen ((χ.comp (Subgroup.inclusion hle)).ker.map J.subtype :
       Set (finiteAdelicUnitaryGroup E ι)) := by
-    rw [χ.map_ker_comp_inclusion hle]
+    rw [χ.map_ker_comp_inclusion hle, Subgroup.coe_inf]
     exact hχ.inter hJ
   rw [V.algebraicModularFormsOfLevel_eq_weightSpace_of_isOpen_ker ρ χ hχ,
     V.algebraicModularFormsOfLevel_eq_weightSpace_of_isOpen_ker ρ _ hopen]

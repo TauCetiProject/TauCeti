@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Coinduced.Level
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 import TauCeti.GroupTheory.DoubleCoset.Mass
-import Mathlib.LinearAlgebra.Dimension.Constructions
+import TauCeti.LinearAlgebra.Dimension.Pi
 
 /-!
 # Coinduced character levels with trivial stabilizers
@@ -60,13 +60,16 @@ theorem mem_range_weightSpaceCoindEval_iff (hc : ∀ q, DoubleCoset.mk φ.range 
     {v : DoubleCoset.Quotient (φ.range : Set G) K → V} :
     v ∈ LinearMap.range (weightSpaceCoindEval ρ φ χ c) ↔
       ∀ q (h : H) (k : K), φ h * c q = c q * k → ρ h (v q) = χ k • v q := by
+  rw [LinearMap.mem_range]
   constructor
   · rintro ⟨f, rfl⟩ q h k he
     simp only [weightSpaceCoindEval_apply]
-    rw [← f.val.property h (c q), he, mem_weightSpace_coind_comp_subtype_iff.mp f.property]
+    rw [← mem_coindV.mp f.val.property h (c q), he,
+      mem_weightSpace_coind_comp_subtype_iff.mp f.property]
   · intro hv
     have hfac (g : G) : ∃ p : H × K, g = φ p.1 * c (DoubleCoset.mk φ.range K g) * p.2 := by
-      obtain ⟨_, ⟨h, rfl⟩, k, hk, hg⟩ := DoubleCoset.eq.mp (hc (DoubleCoset.mk φ.range K g))
+      obtain ⟨a, ha, k, hk, hg⟩ := DoubleCoset.eq.mp (hc (DoubleCoset.mk φ.range K g))
+      obtain ⟨h, rfl⟩ := MonoidHom.mem_range.mp ha
       exact ⟨(h, ⟨k, hk⟩), hg⟩
     classical
     let f (g : G) : V := ρ (hfac g).choose.1 (χ (hfac g).choose.2 • v (DoubleCoset.mk φ.range K g))
@@ -107,14 +110,14 @@ theorem weightSpaceCoindEval_surjective (hφ : Function.Injective φ)
     (hfree : ∀ q, mackeySubgroup (c q) K φ.range = ⊥) :
     Function.Surjective (weightSpaceCoindEval ρ φ χ c) := by
   intro v
-  apply (mem_range_weightSpaceCoindEval_iff ρ φ χ c hc).mpr
+  apply LinearMap.mem_range.mp ((mem_range_weightSpaceCoindEval_iff ρ φ χ c hc).mpr ?_)
   intro q h k he
   have hconj : (c q)⁻¹ * φ h * c q = k := by
     rw [mul_assoc, he, inv_mul_cancel_left]
   have hh : φ h = 1 := by
     apply Subgroup.mem_bot.mp
     rw [← hfree q, mem_mackeySubgroup_iff, hconj]
-    exact ⟨⟨h, rfl⟩, k.property⟩
+    exact ⟨MonoidHom.mem_range.mpr ⟨h, rfl⟩, k.property⟩
   have hk : k = 1 := by
     apply Subtype.ext
     simpa only [hh, mul_one, inv_mul_cancel, Subgroup.coe_one] using hconj.symm
@@ -157,22 +160,7 @@ theorem finrank_weightSpace_coind_of_free (hφ : Function.Injective φ)
   let Q := DoubleCoset.Quotient (φ.range : Set G) K
   let e := weightSpaceCoindEvalEquiv ρ φ χ (fun q : Q ↦ q.out) hφ DoubleCoset.out_eq'
     (fun q ↦ hfree q.out)
-  rw [e.finrank_eq]
-  cases finite_or_infinite Q with
-  | inl hfin =>
-    let : Fintype Q := Fintype.ofFinite Q
-    rw [Module.finrank, rank_fun_eq_lift_mul]
-    simp only [Cardinal.toNat_mul, Cardinal.toNat_natCast, Cardinal.toNat_lift, Module.finrank,
-      Nat.card_eq_fintype_card]
-  | inr hinf =>
-    rw [Nat.card_eq_zero_of_infinite, zero_mul]
-    rcases subsingleton_or_nontrivial V with hV | hV
-    · exact Module.finrank_zero_of_subsingleton
-    let b := Module.Free.chooseBasis R V
-    obtain ⟨i⟩ := b.index_nonempty
-    have hi := Pi.linearIndependent_single (fun _ : Q ↦ b) (fun _ ↦ b.linearIndependent)
-    have hrank := (hi.comp (fun q : Q ↦ ⟨q, i⟩) (fun _ _ he ↦ congrArg Sigma.fst he)).aleph0_le_rank
-    exact Cardinal.toNat_apply_of_aleph0_le hrank
+  exact e.finrank_eq.trans (Module.finrank_fun_eq_nat_card_mul R Q V)
 
 /-- At nested free character levels of finite relative index, restricting the character multiplies
 the natural-valued rank by the relative index. -/

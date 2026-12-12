@@ -230,8 +230,11 @@ theorem algebraicModularFormsOfLevel_eq_weightSpace_of_isOpen_ker
     V.algebraicModularFormsOfLevel ρ K χ =
       weightSpace ((coind V.finiteRationalEmbedding (V.coefficientRep ρ)).comp K.subtype) χ := by
   rw [V.algebraicModularFormsOfLevel_def]
-  refine inf_eq_right.mpr fun f hf ↦ (V.mem_algebraicModularForms_iff ρ).mpr ⟨⟨_, hχ⟩, ?_⟩
-  rintro _ ⟨k, hk, rfl⟩ g
+  refine inf_eq_right.mpr fun f hf ↦ ?_
+  rw [Subrepresentation.mem_toSubmodule, V.mem_algebraicModularForms_iff ρ]
+  let U : OpenSubgroup (finiteAdelicUnitaryGroup E ι) := ⟨χ.ker.map K.subtype, hχ⟩
+  refine ⟨U, fun u hu g ↦ ?_⟩
+  obtain ⟨k, hk, rfl⟩ := Subgroup.mem_map.mp (OpenSubgroup.mem_toSubgroup.mpr hu)
   simpa only [Subgroup.subtype_apply, χ.mem_ker.mp hk, one_smul] using
     mem_weightSpace_coind_comp_subtype_iff.mp hf k g
 
