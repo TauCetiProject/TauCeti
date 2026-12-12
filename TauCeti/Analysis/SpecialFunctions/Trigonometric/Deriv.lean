@@ -34,6 +34,9 @@ Where `cos t ≠ 0`, the first and second derivatives of `log (cos t)` are `-tan
 The derivative of `z ↦ sin (π z)` at an integer `n` is `π (−1)ⁿ`
 (`Complex.hasDerivAt_sin_pi_mul_intCast`, `Complex.deriv_sin_pi_mul_intCast`).
 
+At `0`, the derivative of `cos (t / 2) ^ a * sin (t / 2) ^ b` is `1 / 2` when `b = 1`,
+and zero otherwise (`TauCeti.hasDerivAt_cos_half_pow_mul_sin_half_pow_zero`).
+
 The derivative of cotangent is `-1 / sin z ^ 2` away from its poles
 (`Complex.hasDerivAt_cot`, `Real.hasDerivAt_cot`), so that of `z ↦ cot (π z)` is
 `-π / sin (π z) ^ 2` (`Complex.hasDerivAt_cot_pi_mul`).
@@ -115,6 +118,16 @@ open Real
 open scoped Topology
 
 namespace TauCeti
+
+/-- The derivative at `0` of `cos (t / 2) ^ a * sin (t / 2) ^ b` is `1 / 2` if `b = 1` and `0`
+otherwise. -/
+theorem hasDerivAt_cos_half_pow_mul_sin_half_pow_zero (a b : ℕ) :
+    HasDerivAt (fun t : ℝ ↦ Real.cos (t / 2) ^ a * Real.sin (t / 2) ^ b)
+      (if b = 1 then 1 / 2 else 0) 0 := by
+  have hc := ((hasDerivAt_id' (0 : ℝ)).div_const 2).cos
+  have hs := ((hasDerivAt_id' (0 : ℝ)).div_const 2).sin
+  refine ((hc.pow a).mul (hs.pow b)).congr_deriv ?_
+  rcases b with _ | _ | b <;> simp
 
 /-- For every real exponent `p`, the map `(k, θ) ↦ (1 - k² sin² θ) ^ p` is smooth on
 `{(k, θ) | k ^ 2 < 1}`. -/
