@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.GradedObject.VecTwisted
 public import TauCeti.CategoryTheory.GradedObject.Twisted.Equivalence
+import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
 # Gauge equivalences of pointed graded categories
@@ -19,7 +20,7 @@ bidegree `(i, j)` by the gauge scalar. Thus this construction applies over any c
 without finiteness of the grading monoid.
 
 The construction restricts `TwistingCocycle.Gauge.equivalence` from unrestricted graded objects.
-Normalized one-cochains give monoidal natural isomorphisms between the resulting gauge functors.
+One-cochains relating the tensorators give monoidal natural isomorphisms of gauge functors.
 In particular it retains the explicit tensorator, rather than only asserting existence of an
 abstract monoidal equivalence.
 
@@ -122,8 +123,8 @@ theorem gaugeEquivalence_counitIso_inv_app_hom (g : GradedObject.TwistingCocycle
     (X : VecTwisted R G d) : ((gaugeEquivalence g).counitIso.inv.app X).hom =
       eqToHom (by simp) := (rfl)
 
-/-- A one-cochain acts degreewise as a natural isomorphism between gauge functors. A normalized
-coboundary comparison makes it monoidal, as proved in `gaugeNatIso_isMonoidal`. -/
+/-- A one-cochain acts degreewise as a natural isomorphism between gauge functors. A coboundary
+comparison makes it monoidal, as proved in `gaugeNatIso_isMonoidal`. -/
 def gaugeNatIso (g h : GradedObject.TwistingCocycle.Gauge c d) (t : Additive G → Rˣ) :
     gaugeFunctor g ≅ gaugeFunctor h :=
   NatIso.ofComponents (fun X ↦ ObjectProperty.isoMk _
@@ -137,10 +138,11 @@ def gaugeNatIso (g h : GradedObject.TwistingCocycle.Gauge c d) (t : Additive G �
       apply ObjectProperty.hom_ext
       apply CategoryTheory.GradedObject.hom_ext
       intro n
-      -- Unwrap the two gauge functors and the componentwise graded composition.
-      change f.hom n ≫ ((t n : R) • 𝟙 (Y.obj n)) =
-        ((t n : R) • 𝟙 (X.obj n)) ≫ f.hom n
-      simp)
+      rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+        TwistedGradedObject.comp_apply, TwistedGradedObject.comp_apply]
+      dsimp only [ObjectProperty.isoMk, ObjectProperty.homMk, CategoryTheory.GradedObject.isoMk,
+        gaugeFunctor_map_hom]
+      erw [Linear.comp_smul, Linear.smul_comp, Category.comp_id])
 
 /-- The natural gauge comparison multiplies the degree `n` component by the one-cochain. -/
 @[simp]
@@ -206,6 +208,24 @@ theorem gaugeFunctor_δ_hom (g : GradedObject.TwistingCocycle.Gauge c d)
         (fun i j ↦ (((g.u i j)⁻¹ : Rˣ) : R)) :=
   CategoryTheory.GradedObject.gaugeFunctor_δ X.obj Y.obj g
 
+open CategoryTheory.GradedObject.Monoidal in
+/-- The tensorator multiplies each homogeneous tensor summand by its gauge scalar. -/
+@[reassoc, simp]
+theorem ι_gaugeFunctor_μ_hom (g : GradedObject.TwistingCocycle.Gauge c d)
+    (X Y : VecTwisted R G c) (i j n : Additive G) (h : i + j = n) :
+    ιTensorObj X.obj Y.obj i j n h ≫ (Functor.LaxMonoidal.μ (gaugeFunctor g) X Y).hom n =
+      (g.u i j : R) • ιTensorObj X.obj Y.obj i j n h :=
+  CategoryTheory.GradedObject.ι_gaugeFunctor_μ X.obj Y.obj g i j n h
+
+open CategoryTheory.GradedObject.Monoidal in
+/-- The inverse tensorator multiplies each summand by its inverse gauge scalar. -/
+@[reassoc, simp]
+theorem ι_gaugeFunctor_δ_hom (g : GradedObject.TwistingCocycle.Gauge c d)
+    (X Y : VecTwisted R G c) (i j n : Additive G) (h : i + j = n) :
+    ιTensorObj X.obj Y.obj i j n h ≫ (Functor.OplaxMonoidal.δ (gaugeFunctor g) X Y).hom n =
+      (((g.u i j)⁻¹ : Rˣ) : R) • ιTensorObj X.obj Y.obj i j n h :=
+  CategoryTheory.GradedObject.ι_gaugeFunctor_δ X.obj Y.obj g i j n h
+
 /-- The gauge equivalence is strong monoidal in the forward direction. -/
 instance gaugeEquivalenceFunctorMonoidal (g : GradedObject.TwistingCocycle.Gauge c d) :
     (gaugeEquivalence g).functor.Monoidal :=
@@ -220,7 +240,8 @@ instance gaugeEquivalenceInverseMonoidal (g : GradedObject.TwistingCocycle.Gauge
 instance gaugeEquivalenceIsMonoidal (g : GradedObject.TwistingCocycle.Gauge c d) :
     (gaugeEquivalence g).IsMonoidal where
   leftAdjoint_ε := by
-    -- The equivalence's unit is the identity, and its inverse functor is the inverse gauge.
+    -- Rewriting the functors would also have to transport their dependent monoidal instances.
+    -- Expose the gauge instances and identity unit together.
     change Functor.LaxMonoidal.ε (gaugeFunctor g.symm) =
       ObjectProperty.homMk (𝟙 _) ≫ (gaugeFunctor g.symm).map
         (Functor.OplaxMonoidal.η (gaugeFunctor g))
@@ -229,7 +250,7 @@ instance gaugeEquivalenceIsMonoidal (g : GradedObject.TwistingCocycle.Gauge c d)
       gaugeFunctor_ε_hom, gaugeFunctor_η_hom]
     exact (Category.id_comp _).symm
   leftAdjoint_μ X Y := by
-    -- Unwrap the identity unit and counit before comparing the two inverse tensorators.
+    -- As for the unit, expose both monoidal instances together with the unit and counit.
     change Functor.LaxMonoidal.μ (gaugeFunctor g.symm) X Y =
       ObjectProperty.homMk (𝟙 _) ≫ (gaugeFunctor g.symm).map
         (Functor.OplaxMonoidal.δ (gaugeFunctor g) ((gaugeFunctor g.symm).obj X)
@@ -237,41 +258,26 @@ instance gaugeEquivalenceIsMonoidal (g : GradedObject.TwistingCocycle.Gauge c d)
             (ObjectProperty.homMk (𝟙 X.obj) ⊗ₘ ObjectProperty.homMk (𝟙 Y.obj)))
     apply ObjectProperty.hom_ext
     simp only [ObjectProperty.FullSubcategory.comp_hom, gaugeFunctor_map_hom,
-      gaugeFunctor_μ_hom, gaugeFunctor_δ_hom]
-    -- The tensor of identity morphisms in the full subcategory is the graded identity.
-    change _ = 𝟙 _ ≫ (_ ≫ CategoryTheory.GradedObject.Monoidal.tensorHom (𝟙 X.obj) (𝟙 Y.obj))
-    simp only [GradedObject.TwistingCocycle.Gauge.symm_u, Category.id_comp]
-    exact ((congrArg (fun f ↦ CategoryTheory.GradedObject.Monoidal.scaleTensorObj X.obj Y.obj
-      (fun i j ↦ (((g.u i j)⁻¹ : Rˣ) : R)) ≫ f)
-      (CategoryTheory.GradedObject.Monoidal.id_tensorHom_id X.obj Y.obj)).trans
-        (Category.comp_id _)).symm
+      gaugeFunctor_μ_hom, gaugeFunctor_δ_hom, ObjectProperty.tensorHom_def,
+      GradedObject.TwistingCocycle.Gauge.symm_u]
+    dsimp only [ObjectProperty.homMk]
+    erw [Category.id_comp, TwistedGradedObject.tensorHom_eq,
+      CategoryTheory.GradedObject.Monoidal.id_tensorHom_id X.obj Y.obj, Category.comp_id]
+    rfl
 
-/-- A normalized one-cochain relating the two tensorators gives a monoidal natural
+/-- A one-cochain relating the two tensorators gives a monoidal natural
 isomorphism. The equation is `g(i,j) t(i+j) = t(i) t(j) h(i,j)`, fixing the coboundary
 orientation independently of conventions for group cohomology. -/
 theorem gaugeNatIso_isMonoidal (g h : GradedObject.TwistingCocycle.Gauge c d)
-    (t : Additive G → Rˣ) (ht₀ : t 0 = 1)
+    (t : Additive G → Rˣ)
     (ht : ∀ i j, g.u i j * t (i + j) = t i * t j * h.u i j) :
-    NatTrans.IsMonoidal (gaugeNatIso g h t).hom where
-  unit := by
-    apply ObjectProperty.hom_ext
-    apply CategoryTheory.GradedObject.hom_ext
-    intro n
-    -- Both unit comparison maps are identities; unwrap the graded composition.
-    change 𝟙 _ ≫ ((t n : R) • 𝟙 ((𝟙_ (VecTwisted R G c)).obj n)) = 𝟙 _
-    rw [Category.id_comp]
-    by_cases hn : n = 0
-    · subst n
-      simp [ht₀]
-    · exact (CategoryTheory.GradedObject.isInitialSingleObjApply 0
-        (𝟙_ (ModuleCat R)) n hn).isZero.eq_of_src _ _
-  tensor X Y := by
+    NatTrans.IsMonoidal (gaugeNatIso g h t).hom :=
+  NatTrans.IsMonoidal.of_tensor _ fun X Y ↦ by
     apply ObjectProperty.hom_ext
     rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-      gaugeFunctor_μ_hom, gaugeFunctor_μ_hom]
-    -- The full subcategory's tensor map is the underlying graded tensor map.
-    change _ = CategoryTheory.GradedObject.Monoidal.tensorHom
-      ((gaugeNatIso g h t).hom.app X).hom ((gaugeNatIso g h t).hom.app Y).hom ≫ _
+      gaugeFunctor_μ_hom, gaugeFunctor_μ_hom, ObjectProperty.tensorHom_def,
+      ObjectProperty.homMk_hom]
+    erw [TwistedGradedObject.tensorHom_eq]
     have hs (Z : VecTwisted R G c) : ((gaugeNatIso g h t).hom.app Z).hom =
         (fun n ↦ (t n : R) • 𝟙 (Z.obj n)) :=
       funext (gaugeNatIso_hom_app_hom g h t Z)
