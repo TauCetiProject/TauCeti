@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Cyclic.Correspondence
-import Mathlib.GroupTheory.NoncommCoprod
 import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.RepresentationTheory.CharacterTable.External.Cyclic
 
@@ -71,25 +70,17 @@ theorem IsCanonicalExtension.exists_sub_smul_cyclicCorrespondent_eq_nsmul_charac
         p • W.character := by
   have : IsCyclic S := isCyclic_iff_exists_zpowers_eq_top.2 ⟨a, ha⟩
   obtain ⟨-, hinl, n, ρ, hρ, -⟩ := isCanonicalExtension_iff.1 hψ
-  -- The sign `ε` is Glauberman's sign, so `ψ (x t) = ε χ*(t)` at every generator `x`.
-  obtain ⟨hmem, -⟩ := (hψ.cyclicCorrespondent_eq_iff hcop hχ ha).1 rfl
+  -- `ψ (x t)` is the same at every generator `x`, so `ψ (x t) = ε χ*(t)` there.
   obtain ⟨ε₀, h₀⟩ := hψ.exists_sign_mul_cyclicCorrespondent hcop hχ
   have hgen (x : S) (hx : zpowers x = ⊤) (t : FixedPoints.subgroup S Γ) :
       ψ (inr x * inl (t : Γ)) = ((ε : ℤ) : k) * cyclicCorrespondent S χ t := by
-    have h1 := (h₀ a ha 1).symm.trans (hε 1)
-    rw [mul_right_cancel₀ (apply_one_ne_zero_of_mem_irreducibleCharacters hmem) h1] at h₀
-    exact h₀ x hx t
+    rw [h₀ x hx, ← h₀ a ha, hε]
   -- Read `ψ` on `S × C` as the character of a representation.
-  have hcomm (s : S) (t : FixedPoints.subgroup S Γ) :=
-    commute_inr_inl_of_mem_fixedPoints s t.property
-  let h : S × FixedPoints.subgroup S Γ →* Γ ⋊[MulDistribMulAction.toMulAut S Γ] S :=
-    inr.noncommCoprod (inl.comp (FixedPoints.subgroup S Γ).subtype) hcomm
-  have hh (s : S) (t : FixedPoints.subgroup S Γ) : h (s, t) = inr s * inl (t : Γ) :=
-    MonoidHom.noncommCoprod_apply _ _ hcomm (s, t)
-  let V : FDRep k (S × FixedPoints.subgroup S Γ) := FDRep.of (ρ.comp h)
+  let V : FDRep k (S × FixedPoints.subgroup S Γ) := FDRep.of (ρ.comp (prodFixedPointsHom Γ S))
   have hV (s : S) (t : FixedPoints.subgroup S Γ) :
       V.character (s, t) = ψ (inr s * inl (t : Γ)) := by
-    simp only [V, FDRep.character_of, Representation.character, MonoidHom.comp_apply, hh, ← hρ]
+    simp only [V, FDRep.character_of, Representation.character, MonoidHom.comp_apply,
+      prodFixedPointsHom_apply, ← hρ]
   have hχC : (fun t : FixedPoints.subgroup S Γ => V.character (1, t)) =
       fun t : FixedPoints.subgroup S Γ => χ t :=
     funext fun t => by rw [hV, map_one, one_mul, ← hinl, Function.comp_apply]
@@ -102,11 +93,7 @@ theorem IsCanonicalExtension.exists_sub_smul_cyclicCorrespondent_eq_nsmul_charac
     funext t
     rw [hV, Pi.smul_apply, smul_eq_mul, ← hε t, ha1]
   · -- Otherwise apply the divisibility theorem with the subgroup of `p`-th powers.
-    -- `zpowers (a ^ p)` has index `gcd(p, |S|) = p`, since `|S|` is a positive power of `p`.
-    obtain ⟨e, he⟩ := IsPGroup.iff_card.1 hS
-    have hindex : (zpowers (a ^ p)).index = p := by
-      rw [← zpow_natCast, index_zpowers_zpow ha, orderOf_eq_card_of_zpowers_eq_top ha, he,
-        Int.gcd_natCast_natCast, Nat.gcd_eq_left (dvd_pow_self p fun h0 => hS1 (by simp [he, h0]))]
+    have hindex := hS.index_zpowers_pow_eq ha hS1
     have hB : zpowers (a ^ p) ≠ ⊤ := fun h => (Fact.out : p.Prime).ne_one (by
       rw [← hindex, h, index_top])
     obtain ⟨W, hW⟩ := V.exists_sub_eq_index_nsmul_character_of_forall_notMem hB 1
