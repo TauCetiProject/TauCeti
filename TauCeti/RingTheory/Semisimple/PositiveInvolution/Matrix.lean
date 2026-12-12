@@ -125,6 +125,28 @@ private theorem commute_mul_star_inv {e : E ≃ₐ[ℝ] Matrix n n D} {u : (Matr
     _ = u * star (↑u⁻¹ : Matrix n n D) * e x := by rw [hz, mul_one]
 
 omit [StarModule ℝ E] [StarModule ℝ D] in
+/-- If `e` carries the involution of `E` to `y ↦ u * star y * u⁻¹` and `Matrix n n D` is central
+over a field `K`, then `star u = c • u` for a scalar `c : K` with `c * star c = 1`. -/
+private theorem exists_star_eq_smul (K : Type*) [Field K] [StarRing K] [Algebra K D]
+    [StarModule K D] [Algebra.IsCentral K (Matrix n n D)] [Nonempty n]
+    {e : E ≃ₐ[ℝ] Matrix n n D} {u : (Matrix n n D)ˣ}
+    (hconj : ∀ x, e (star x) = u * star (e x) * (↑u⁻¹ : Matrix n n D)) :
+    ∃ c : K, star (u : Matrix n n D) = c • (u : Matrix n n D) ∧ c * star c = 1 := by
+  obtain ⟨c, hc⟩ := (Algebra.IsCentral.mem_center_iff K).1
+    (Subalgebra.mem_center_iff.2 (commute_mul_star_inv hconj))
+  have hu₁ : (u : Matrix n n D) = c • star (u : Matrix n n D) := by
+    rw [Algebra.smul_def, ← hc, mul_assoc, ← star_mul, Units.mul_inv, star_one, mul_one]
+  have hu₂ : star (u : Matrix n n D) = star c • (u : Matrix n n D) := by
+    conv_lhs => rw [hu₁]
+    rw [star_smul, star_star]
+  refine ⟨star c, hu₂, ?_⟩
+  rw [star_star, mul_comm]
+  by_contra h
+  have h' : (c * star c - 1) • (u : Matrix n n D) = 0 := by
+    rw [sub_smul, one_smul, mul_smul, ← hu₂, ← hu₁, sub_self]
+  exact u.ne_zero ((smul_eq_zero.1 h').resolve_left (sub_ne_zero.2 h))
+
+omit [StarModule ℝ E] [StarModule ℝ D] in
 /-- Positivity of the involution on the rank-one element `v wᴴ`, when the involution is
 `y ↦ u * star y * u⁻¹`. -/
 private theorem pos_of_conj {e : E ≃ₐ[ℝ] Matrix n n D} {u : (Matrix n n D)ˣ} (t : E →ₗ[ℝ] ℝ)
@@ -156,14 +178,14 @@ private theorem exists_of_star_eq (hreal : ∀ a : D, star a = a → ∃ r : ℝ
   -- The quadratic form of the Hermitian matrix `u` takes real values.
   have hα (w : n → D) : ∃ r : ℝ, algebraMap ℝ D r = star w ⬝ᵥ (↑u *ᵥ w) := by
     refine hreal _ ?_
-    rw [← star_dotProduct_star, star_star, star_mulVec, ← dotProduct_mulVec,
-      ← star_eq_conjTranspose, hu]
+    exact IsHermitian.star_dotProduct_mulVec_comm (by rwa [IsHermitian, ← star_eq_conjTranspose])
+      w w
   choose r hr using hα
   have key (v w : n → D) (hv : v ≠ 0) (hw : w ≠ 0) :
       0 < r w * t (e.symm (vecMulVec v (star v) * (↑u⁻¹ : Matrix n n D))) := by
     have h := pos_of_conj t hpos hconj hv hw
-    rwa [← hr, algebraMap_smul, vecMulVec_smul, smul_mul_assoc, map_smul, map_smul,
-      smul_eq_mul] at h
+    simpa only [← hr, algebraMap_smul, vecMulVec_smul, smul_mul_assoc, map_smul,
+      smul_eq_mul] using h
   cases isEmpty_or_nonempty n with
   | inl _ => exact ⟨u, hu, fun w hw => (hw (Subsingleton.elim _ _)).elim, hconj⟩
   | inr hn =>
@@ -177,25 +199,6 @@ private theorem exists_of_star_eq (hreal : ∀ a : D, star a = a → ∃ r : ℝ
     · refine ⟨-u, by simp [hu], fun w hw => ⟨-r w, ?_, ?_⟩, fun x => by simp [hconj]⟩
       · nlinarith [key _ w hv hw]
       · simp [neg_mulVec, hr]
-
-/-- Every skew quaternion `a` is carried to a negative multiple of itself by a congruence
-`a ↦ star γ * a * γ`: for `a = b i + c j + d k` take `γ = -c i + b j`, orthogonal to `a`, or
-`γ = i` when `b = c = 0`. -/
-private theorem quaternion_flip (a : ℍ[ℝ]) (ha : star a = -a) :
-    ∃ γ : ℍ[ℝ], γ ≠ 0 ∧ ∃ s : ℝ, 0 < s ∧ star γ * a * γ = -(s • a) := by
-  have hre : a.re = 0 := by
-    have := congrArg QuaternionAlgebra.re ha
-    simp at this
-    linarith
-  by_cases h : a.imI = 0 ∧ a.imJ = 0
-  · refine ⟨⟨0, 1, 0, 0⟩, fun h0 => by simpa using congrArg QuaternionAlgebra.imI h0, 1,
-      one_pos, ?_⟩
-    ext <;> simp [h.1, h.2, hre]
-  · refine ⟨⟨0, -a.imJ, a.imI, 0⟩, fun h0 => h ?_, a.imI ^ 2 + a.imJ ^ 2, ?_, ?_⟩
-    · exact ⟨by simpa using congrArg QuaternionAlgebra.imJ h0,
-        by simpa using congrArg QuaternionAlgebra.imI h0⟩
-    · rcases not_and_or.1 h with h | h <;> positivity
-    · ext <;> simp [hre] <;> ring
 
 omit [StarModule ℝ E] [StarModule ℝ D] in
 /-- A skew-Hermitian unit `u` cannot define a positive involution `y ↦ u * star y * u⁻¹` when the
@@ -225,8 +228,8 @@ private theorem false_of_star_eq_neg [Nonempty n]
       mul_assoc]
   have h₁ := pos_of_conj t hpos hconj hv hv
   have h₂ := pos_of_conj t hpos hconj hv hw
-  rw [hwa, neg_smul, smul_assoc, vecMulVec_neg, vecMulVec_smul, neg_mul, smul_mul_assoc,
-    map_neg, map_smul, map_neg, map_smul, smul_eq_mul] at h₂
+  simp only [hwa, neg_smul, smul_assoc, vecMulVec_neg, vecMulVec_smul, neg_mul, smul_mul_assoc,
+    map_neg, map_smul, smul_eq_mul] at h₂
   nlinarith
 
 /-- **Real and quaternionic case.** Over a central division algebra `D` over `ℝ` whose
@@ -250,18 +253,8 @@ private theorem exists_of_isCentral [Algebra.IsCentral ℝ D] [FiniteDimensional
     obtain ⟨u, hu⟩ := TauCeti.exists_unit_conj_of_algEquiv ℝ (starConj e)
     have hconj := map_star_eq_of_starConj hu
     -- Involutivity makes `u * star u⁻¹` a real scalar `c`, so `star u = c • u` with `c = ±1`.
-    obtain ⟨c, hc⟩ := (Algebra.IsCentral.mem_center_iff ℝ).1
-      (Subalgebra.mem_center_iff.2 (commute_mul_star_inv hconj))
-    have hu₁ : (u : Matrix n n D) = c • star (u : Matrix n n D) := by
-      rw [Algebra.smul_def, ← hc, mul_assoc, ← star_mul, Units.mul_inv, star_one, mul_one]
-    have hu₂ : star (u : Matrix n n D) = c • (u : Matrix n n D) := by
-      conv_lhs => rw [hu₁]
-      rw [star_smul, star_star, star_trivial]
-    have hc₂ : c * c = 1 := by
-      by_contra h
-      have h' : (c * c - 1) • (u : Matrix n n D) = 0 := by
-        rw [sub_smul, one_smul, mul_smul, ← hu₂, ← hu₁, sub_self]
-      exact u.ne_zero ((smul_eq_zero.1 h').resolve_left (sub_ne_zero.2 h))
+    obtain ⟨c, hu₂, hc₂⟩ := exists_star_eq_smul ℝ hconj
+    rw [star_trivial] at hc₂
     rcases mul_self_eq_one_iff.1 hc₂ with rfl | rfl
     · exact exists_of_star_eq hreal e t hpos u (by simpa using hu₂) hconj
     · exact (false_of_star_eq_neg hflip t hpos hconj (by simpa using hu₂)).elim
@@ -318,45 +311,34 @@ private theorem starConj_algebraMap_complex [Nonempty n] (e : E ≃ₐ[ℝ] Matr
       algebraMap ℝ (Matrix n n ℂ) z.re +
         algebraMap ℝ (Matrix n n ℂ) z.im * algebraMap ℂ (Matrix n n ℂ) Complex.I := by
     conv_lhs => rw [← Complex.re_add_im z]
-    rw [map_add, map_mul, IsScalarTower.algebraMap_apply ℝ ℂ (Matrix n n ℂ) z.re,
-      IsScalarTower.algebraMap_apply ℝ ℂ (Matrix n n ℂ) z.im, Complex.coe_algebraMap]
+    simp only [map_add, map_mul, IsScalarTower.algebraMap_apply ℝ ℂ (Matrix n n ℂ),
+      Complex.coe_algebraMap]
   rw [hz, map_add, map_mul, hI, AlgEquiv.commutes, AlgEquiv.commutes]
 
 omit [StarModule ℝ E] in
 /-- Over `ℂ`, if `e` carries the involution to `y ↦ u * star y * u⁻¹`, then a nonzero scalar
-multiple `g = μ • u` is Hermitian and defines the same involution: `star u = star c • u` for a
-scalar `c` with `c * star c = 1`, and `μ = 1 + star c` (or `μ = I` when `c = -1`) satisfies
-`star μ * star c = μ`. -/
+multiple `g = μ • u` is Hermitian and defines the same involution: `star u = c • u` for a
+scalar `c` with `c * star c = 1`, and `μ = 1 + c` (or `μ = I` when `c = -1`) satisfies
+`star μ * c = μ`. -/
 private theorem exists_star_eq_of_conj_complex [Nonempty n] {e : E ≃ₐ[ℝ] Matrix n n ℂ}
     {u : (Matrix n n ℂ)ˣ} (hconj : ∀ x, e (star x) = u * star (e x) * (↑u⁻¹ : Matrix n n ℂ)) :
     ∃ g : (Matrix n n ℂ)ˣ, star (g : Matrix n n ℂ) = g ∧
       ∀ x, e (star x) = g * star (e x) * (↑g⁻¹ : Matrix n n ℂ) := by
-  obtain ⟨c, hc⟩ := (Algebra.IsCentral.mem_center_iff ℂ).1
-    (Subalgebra.mem_center_iff.2 (commute_mul_star_inv hconj))
-  have hu₁ : (u : Matrix n n ℂ) = c • star (u : Matrix n n ℂ) := by
-    rw [Algebra.smul_def, ← hc, mul_assoc, ← star_mul, Units.mul_inv, star_one, mul_one]
-  have hu₂ : star (u : Matrix n n ℂ) = star c • (u : Matrix n n ℂ) := by
-    conv_lhs => rw [hu₁]
-    rw [star_smul, star_star]
-  have hc₂ : c * star c = 1 := by
-    by_contra h
-    have h' : (c * star c - 1) • (u : Matrix n n ℂ) = 0 := by
-      rw [sub_smul, one_smul, mul_smul, ← hu₂, ← hu₁, sub_self]
-    exact u.ne_zero ((smul_eq_zero.1 h').resolve_left (sub_ne_zero.2 h))
-  set μ : ℂ := if c = -1 then Complex.I else 1 + star c
+  obtain ⟨c, hu₂, hc₂⟩ := exists_star_eq_smul ℂ hconj
+  set μ : ℂ := if c = -1 then Complex.I else 1 + c
   have hμ : μ ≠ 0 := by
     by_cases h : c = -1
     · simp [μ, h]
     · simp only [μ, h, ite_false]
-      intro h0
-      exact h (by simpa using congrArg star (eq_neg_of_add_eq_zero_right h0))
-  have hμ' : star μ * star c = μ := by
+      exact fun h0 => h (eq_neg_of_add_eq_zero_right h0)
+  have hμ' : star μ * c = μ := by
     by_cases h : c = -1
     · simp [μ, h]
-    · simp only [μ, h, ite_false, star_add, star_one, star_star]
+    · simp only [μ, h, ite_false, star_add, star_one]
       linear_combination hc₂
   let g : (Matrix n n ℂ)ˣ := Units.mk0 μ hμ • u
-  have hg : (g : Matrix n n ℂ) = μ • (u : Matrix n n ℂ) := rfl
+  have hg : (g : Matrix n n ℂ) = μ • (u : Matrix n n ℂ) := by
+    rw [Units.val_smul, Units.smul_def, Units.val_mk0]
   have hginv : (↑g⁻¹ : Matrix n n ℂ) = μ⁻¹ • (↑u⁻¹ : Matrix n n ℂ) :=
     Units.inv_eq_of_mul_eq_one_right (by
       rw [hg, smul_mul_smul_comm, mul_inv_cancel₀ hμ, Units.mul_inv, one_smul])
@@ -429,7 +411,7 @@ theorem exists_isHermitian_map_star_eq_quaternion (e : E ≃ₐ[ℝ] Matrix n n 
       ∀ x, e (star x) = g * (e x)ᴴ * (↑g⁻¹ : Matrix n n ℍ[ℝ]) := by
   obtain ⟨g, hg, hgpos, hconj⟩ :=
     exists_of_isCentral (fun a ha => ⟨a.re, (Quaternion.star_eq_self.1 ha).symm⟩)
-      quaternion_flip e t hpos
+      Quaternion.exists_star_mul_mul_eq_neg_smul_of_star_eq_neg e t hpos
   refine ⟨g, by rwa [IsHermitian, ← star_eq_conjTranspose], fun v hv => ?_,
     fun x => by rw [hconj, star_eq_conjTranspose]⟩
   obtain ⟨r, hr, h⟩ := hgpos v hv
