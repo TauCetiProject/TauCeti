@@ -50,6 +50,8 @@ a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orth
 * `TauCeti.im_inner_eq_real_inner_I_smul`: `Im ⟪x, y⟫_ℂ = ⟪i x, y⟫_ℝ` on such a space for `𝕜 = ℂ`.
 * `TauCeti.inner_smul_smul`: `⟪ζ • x, ζ • y⟫_𝕜 = ‖ζ‖ ^ 2 * ⟪x, y⟫_𝕜` for `ζ : 𝕜`.
 * `TauCeti.inner_smul_smul_of_norm_eq_one`: `⟪ζ • x, ζ • y⟫_𝕜 = ⟪x, y⟫_𝕜` when `‖ζ‖ = 1`.
+* `LinearMap.inner_inv_sqrt_smul_apply_eq_div`: scaling a linear map by `(√c)⁻¹` divides the
+  pairings of its images by `c` when `0 ≤ c`.
 * `TauCeti.real_inner_smul_smul`: `⟪ζ • x, ζ • y⟫_ℝ = ‖ζ‖ ^ 2 * ⟪x, y⟫_ℝ` for `ζ : 𝕜` on such a
   space.
 * `TauCeti.real_inner_smul_smul_of_norm_eq_one`: `⟪ζ • x, ζ • y⟫_ℝ = ⟪x, y⟫_ℝ` when `‖ζ‖ = 1`.
@@ -129,6 +131,28 @@ theorem real_inner_smul_smul_of_norm_eq_one {𝕜 E : Type*} [RCLike 𝕜] [Semi
   rw [real_inner_smul_smul, hζ, one_pow, one_mul]
 
 end TauCeti
+
+namespace LinearMap
+
+/-- Scaling `P` by `(√c)⁻¹` divides the pairing `⟪U (P x), P y⟫` by `c` for `0 ≤ c`.
+This includes `c = 0`, when both sides vanish.
+
+This generalizes the normalization in `New.Filling.hasAmplitudeBlocks_smul_of_inner_eq`
+from [lsernau/grh-lean, `New/Spanning/Unfolding/Moments.lean` at `72fead1`][moments].
+
+[moments]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/Unfolding/Moments.lean
+-/
+theorem inner_inv_sqrt_smul_apply_eq_div {𝕜 S T : Type*} [RCLike 𝕜]
+    [AddCommMonoid S] [Module 𝕜 S] [SeminormedAddCommGroup T] [InnerProductSpace 𝕜 T]
+    (P : S →ₗ[𝕜] T) (U : T →ₗ[𝕜] T) (x y : S) {c : ℝ} (hc : 0 ≤ c) :
+    ⟪U (((↑((√c)⁻¹) : 𝕜) • P) x), ((↑((√c)⁻¹) : 𝕜) • P) y⟫_𝕜 =
+      ⟪U (P x), P y⟫_𝕜 / (c : 𝕜) := by
+  have hfactor : (‖(↑((√c)⁻¹) : 𝕜)‖ : 𝕜) ^ 2 = (c : 𝕜)⁻¹ := by
+    rw [RCLike.norm_ofReal, abs_of_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg _)),
+      ← RCLike.ofReal_pow, inv_pow, Real.sq_sqrt hc, RCLike.ofReal_inv]
+  simp only [LinearMap.smul_apply, map_smul, TauCeti.inner_smul_smul, hfactor, div_eq_inv_mul]
+
+end LinearMap
 
 namespace Set.Pairwise
 
