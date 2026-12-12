@@ -55,16 +55,17 @@ theorem finite_inter (L : AddSubgroup E) [DiscreteTopology L] {s : Set E} (hs : 
     (SetLike.isDiscrete_iff_discreteTopology.2 ‹DiscreteTopology L›) hs
     AddSubgroup.isClosed_of_discreteTopology
 
-end MetricSpace
-
-variable {E : Type*} [NormedAddCommGroup E] [ProperSpace E]
-
 /-- A translate `t + L` of a discrete additive subgroup meets a bounded set in finitely many
 points: only finitely many `ℓ ∈ L` have `t + ℓ ∈ s`. -/
 theorem finite_setOf_add_mem (L : AddSubgroup E) [DiscreteTopology L] {s : Set E}
     (hs : IsBounded s) (t : E) : {ℓ : L | t + (ℓ : E) ∈ s}.Finite :=
-  ((L.finite_inter (hs.vadd (-t))).preimage Subtype.val_injective.injOn).subset
-    fun ℓ hℓ ↦ ⟨⟨t + ℓ, hℓ, by simp⟩, ℓ.property⟩
+  ((L.finite_inter ((hs.isCompact_closure.image (continuous_const_add (-t))).isBounded)).preimage
+    Subtype.val_injective.injOn).subset
+    fun ℓ hℓ ↦ ⟨⟨t + ℓ, _root_.subset_closure hℓ, by simp⟩, ℓ.property⟩
+
+end MetricSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [ProperSpace E]
 
 /-- A set whose points are pairwise at distance at most `r` carries at most as many points of a
 discrete additive subgroup as the closed ball of radius `r` centred at the origin does. -/
