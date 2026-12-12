@@ -12,7 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.Gram.Rigidity
 /-!
 # The spectral representation of a stationary random field
 
-Let `Z` be a centred second-order stationary random field on a finite-dimensional real inner
+Let `Z` be a centred second-order stationary random field on a complete second-countable real inner
 product space `E`, with spectral measure `F`: a finite measure with
 `C(h) = cov(Z h, Z 0) = ∫ exp(i⟪h, ω⟫) dF(ω)` (`charFun F h`). Then there is a linear isometry
 `I : L²(F) → L²(P)` with centred values and `I(exp(i⟪t, ·⟫)) = Z t` almost surely for every
@@ -41,13 +41,13 @@ added here.
 
 public section
 
-open MeasureTheory ProbabilityTheory Complex
+open MeasureTheory MeasureTheory.Measure ProbabilityTheory Complex
 open scoped ComplexConjugate InnerProductSpace
 
 namespace TauCeti
 
 variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [CompleteSpace E] [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E]
 
 /-- **Spectral representation.** A centred second-order stationary field `Z` with spectral
 measure `F` is `Z t = I(exp(i⟪t, ·⟫))` almost surely, for a linear isometry `I : L²(F) → L²(P)`

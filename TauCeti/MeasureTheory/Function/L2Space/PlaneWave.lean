@@ -14,12 +14,14 @@ import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Fourier
 # Plane waves in `L²` of a finite measure
 
 For a finite measure `F` on a real inner product space `E` and `t : E`, the plane wave
-`ω ↦ exp(i⟪ω, t⟫)` has modulus one, so it lies in `L²(F)`; `TauCeti.expLp F t` is this element.
+`ω ↦ exp(i⟪ω, t⟫)` has modulus one, so it lies in `L²(F)`;
+`MeasureTheory.Measure.expLp F t` is this element.
 The inner products of plane waves are values of the characteristic function,
-`⟪expLp F s, expLp F t⟫ = charFun F (t - s)` (`TauCeti.inner_expLp_expLp`), and for `E` finite
-dimensional the plane waves span a dense subspace of `L²(F)` (`TauCeti.span_expLp_closure_eq_top`):
+`⟪expLp F s, expLp F t⟫ = charFun F (t - s)` (`MeasureTheory.Measure.inner_expLp_expLp`).
+For `E` complete and second countable the plane waves span a dense subspace of `L²(F)`
+(`MeasureTheory.Measure.span_expLp_closure_eq_top`):
 a function orthogonal to every plane wave has vanishing Fourier integrals against `F`, hence is
-zero by `TauCeti.ae_eq_zero_of_forall_integral_mul_exp_inner_mul_I`.
+zero by `MeasureTheory.Integrable.ae_eq_zero_of_forall_integral_mul_exp_inner_mul_I`.
 
 These are the ingredients of the spectral representation of a stationary random field
 (M. L. Stein, *Interpolation of Spatial Data*, Springer, 1999, §2.5–2.6, pp. 23–26).
@@ -29,13 +31,14 @@ Adapted from `expLp`, `inner_expLp_expLp` and `dense_span_expLp` in B. Braams, `
 
 ## Main definitions
 
-* `TauCeti.expLp F t`: the plane wave `ω ↦ exp(i⟪ω, t⟫)` as an element of `L²(F)`.
+* `MeasureTheory.Measure.expLp F t`: the plane wave `ω ↦ exp(i⟪ω, t⟫)` as an element of `L²(F)`.
 
 ## Main results
 
-* `TauCeti.coeFn_expLp`: `expLp F t` is almost everywhere the plane wave.
-* `TauCeti.inner_expLp_expLp`: `⟪expLp F s, expLp F t⟫ = charFun F (t - s)`.
-* `TauCeti.span_expLp_closure_eq_top`: the plane waves span a dense subspace of `L²(F)`.
+* `MeasureTheory.Measure.coeFn_expLp`: `expLp F t` is almost everywhere the plane wave.
+* `MeasureTheory.Measure.inner_expLp_expLp`: `⟪expLp F s, expLp F t⟫ = charFun F (t - s)`.
+* `MeasureTheory.Measure.span_expLp_closure_eq_top`: the plane waves span a dense subspace of
+  `L²(F)`.
 -/
 
 public section
@@ -45,7 +48,7 @@ noncomputable section
 open MeasureTheory Complex
 open scoped ComplexConjugate RealInnerProductSpace InnerProductSpace
 
-namespace TauCeti
+namespace MeasureTheory.Measure
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E]
@@ -83,8 +86,9 @@ theorem inner_expLp_expLp (F : Measure E) [IsFiniteMeasure F] (s t : E) :
     inner_sub_right, ofReal_sub]
   ring_nf
 
-/-- For `E` finite dimensional, the plane waves span a dense subspace of `L²(F)`. -/
-theorem span_expLp_closure_eq_top [FiniteDimensional ℝ E] (F : Measure E) [IsFiniteMeasure F] :
+/-- For `E` complete and second countable, the plane waves span a dense subspace of `L²(F)`. -/
+theorem span_expLp_closure_eq_top [CompleteSpace E] [SecondCountableTopology E]
+    (F : Measure E) [IsFiniteMeasure F] :
     (Submodule.span ℂ (Set.range (expLp F))).topologicalClosure = ⊤ := by
   refine Submodule.topologicalClosure_eq_top_iff.mpr (eq_bot_iff.mpr fun g hg ↦ ?_)
   -- `g` is orthogonal to `expLp F (-t)`, so its Fourier integral at `t` vanishes.
@@ -96,7 +100,7 @@ theorem span_expLp_closure_eq_top [FiniteDimensional ℝ E] (F : Measure E) [IsF
     rw [RCLike.inner_apply, hω, ← exp_conj, map_mul, inner_neg_right, ofReal_neg, map_neg,
       conj_ofReal, conj_I, neg_mul_neg, mul_comm]
   refine (Submodule.mem_bot ℂ).mpr (Lp.ext ?_)
-  exact (ae_eq_zero_of_forall_integral_mul_exp_inner_mul_I
+  exact (Integrable.ae_eq_zero_of_forall_integral_mul_exp_inner_mul_I
     ((Lp.memLp g).integrable one_le_two) h).trans (Lp.coeFn_zero ℂ 2 F).symm
 
-end TauCeti
+end MeasureTheory.Measure
