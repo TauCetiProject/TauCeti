@@ -25,6 +25,10 @@ import Mathlib.Analysis.Calculus.FDeriv.Pi
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.Analysis.Calculus.FDeriv.Mul
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.Analysis.Normed.Operator.Mul
+import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Matrix
 
 /-!
 # Derivatives of matrix-vector products
@@ -71,6 +75,37 @@ derivative of `A` is injective, then `A' = M A + b` for a constant integer matri
 -/
 
 public section
+
+section Inverse
+
+open scoped Matrix.Norms.Frobenius
+
+variable {ι E : Type*} [Fintype ι] [DecidableEq ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {G : E → Matrix ι ι ℝ} {x : E}
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- The Fréchet derivative of an entry of a differentiable matrix field, in any direction. -/
+theorem DifferentiableAt.fderiv_matrix_entry (hG : DifferentiableAt ℝ G x) (i j : ι) (v : E) :
+    fderiv ℝ (fun z ↦ G z i j) x v = fderiv ℝ G x v i j := by
+  let a := Matrix.entryContinuousLinearMap ℝ ℝ i j
+  exact congrArg (fun L : E →L[ℝ] ℝ ↦ L v) (a.hasFDerivAt.comp x hG.hasFDerivAt).fderiv
+
+/-- The derivative of a matrix field inverted at a point of nonsingularity. -/
+theorem HasFDerivAt.matrix_inv {G' : E →L[ℝ] Matrix ι ι ℝ}
+    (hG : HasFDerivAt G G' x) (hdet : (G x).det ≠ 0) :
+    HasFDerivAt (fun z ↦ (G z)⁻¹)
+      (-(ContinuousLinearMap.mulLeftRight ℝ _ (G x)⁻¹ (G x)⁻¹ ∘L G')) x := by
+  simpa only [Matrix.nonsing_inv_eq_ringInverse] using
+    hG.ringInverse ((Matrix.isUnit_iff_isUnit_det (G x)).mpr hdet.isUnit)
+
+/-- Each entry of an inverted matrix field is differentiable where the matrix is nonsingular. -/
+theorem DifferentiableAt.matrix_inv_entry (hG : DifferentiableAt ℝ G x)
+    (hdet : (G x).det ≠ 0) (i j : ι) :
+    DifferentiableAt ℝ (fun z ↦ (G z)⁻¹ i j) x :=
+  (Matrix.entryContinuousLinearMap ℝ ℝ i j).differentiableAt.comp x
+    (hG.hasFDerivAt.matrix_inv hdet).differentiableAt
+
+end Inverse
 
 namespace Matrix
 

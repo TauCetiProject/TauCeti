@@ -405,3 +405,26 @@ theorem isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection
 end Smooth
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+open TauCeti.Manifold
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+
+/-- The Levi-Civita connection of a bundled Riemannian metric also serves as
+the Levi-Civita connection of its associated nondegenerate metric. -/
+theorem toNondegenerateMetric_isLeviCivitaConnection
+    (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)) :
+    let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+    g.toNondegenerateMetric.IsLeviCivitaConnection
+      (CovariantDerivative.leviCivitaConnection I M) := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  exact (ContMDiffNondegenerateMetric.isLeviCivitaConnection_iff_of_apply_eq_inner
+    fun x v w ↦ (g.toNondegenerateMetric_apply x v w).trans
+      (g.inner_riemannianBundle x v w).symm).2
+    (CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection I)
+
+end Bundle.ContMDiffRiemannianMetric

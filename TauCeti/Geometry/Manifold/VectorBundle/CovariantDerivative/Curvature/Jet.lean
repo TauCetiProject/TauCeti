@@ -643,10 +643,7 @@ theorem curvatureTensor_basisAt_repr_eq_riemannOfJet (hy : y ∈ (extChartAt I x
       e.open_baseSet (WithTop.coe_le_coe.2 le_top) (WithTop.coe_le_coe.2 le_top)
   have hlc : g.toNondegenerateMetric.IsLeviCivitaConnection
       (CovariantDerivative.leviCivitaConnection I M) :=
-    (ContMDiffNondegenerateMetric.isLeviCivitaConnection_iff_of_apply_eq_inner
-      fun x v w ↦ (g.toNondegenerateMetric_apply x v w).trans
-        (g.inner_riemannianBundle x v w).symm).2
-      (CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection I)
+    g.toNondegenerateMetric_isLeviCivitaConnection
   have hB (i : ι) : B i = e.localFrame b i y := (e.localFrame_apply_of_mem_baseSet b hbase).symm
   have : IsManifold I (1 + 1) M := IsManifold.of_le (n := ∞) (by simp)
   have : ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I :=
