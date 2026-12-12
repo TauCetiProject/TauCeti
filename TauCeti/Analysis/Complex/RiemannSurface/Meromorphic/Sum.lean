@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.Meromorphic
+import TauCeti.Geometry.Manifold.ChartedSpace.OpenEmbedding
 
 /-!
 # Meromorphy on a disjoint union
@@ -29,15 +30,6 @@ section OpenEmbedding
 
 variable {e : X → Y} {x : X}
 
-private theorem chartData_of_lift_openEmbedding {A : Type*} (f : Y → A)
-    (he : IsOpenEmbedding e)
-    (h : chartAt ℂ (e x) = (chartAt ℂ x).lift_openEmbedding he) :
-    f ∘ (chartAt ℂ (e x)).symm = (f ∘ e) ∘ (chartAt ℂ x).symm ∧
-      chartAt ℂ (e x) (e x) = chartAt ℂ x x := by
-  rw [h, OpenPartialHomeomorph.lift_openEmbedding_symm,
-    OpenPartialHomeomorph.lift_openEmbedding_apply, Function.comp_assoc]
-  exact ⟨rfl, rfl⟩
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : Y → E}
 
 /-- Restriction along an open embedding preserves and reflects meromorphy at a point
@@ -45,16 +37,18 @@ whose preferred chart lifts to the preferred chart at its image. -/
 theorem meromorphicAt_iff_of_chartAt_eq_lift_openEmbedding (he : IsOpenEmbedding e)
     (h : chartAt ℂ (e x) = (chartAt ℂ x).lift_openEmbedding he) :
     MeromorphicAt f (e x) ↔ MeromorphicAt (f ∘ e) x := by
-  obtain ⟨hf, hx⟩ := chartData_of_lift_openEmbedding f he h
-  rw [meromorphicAt_def, meromorphicAt_def, hf, hx]
+  rw [meromorphicAt_def, meromorphicAt_def,
+    ChartedSpace.comp_chartAt_symm_of_eq_lift_openEmbedding he h f,
+    ChartedSpace.chartAt_apply_of_eq_lift_openEmbedding he h]
 
 /-- Restriction along an open embedding preserves the order at a point whose preferred
 chart lifts to the preferred chart at its image. -/
 theorem meromorphicOrderAt_eq_of_chartAt_eq_lift_openEmbedding (he : IsOpenEmbedding e)
     (h : chartAt ℂ (e x) = (chartAt ℂ x).lift_openEmbedding he) :
     meromorphicOrderAt f (e x) = meromorphicOrderAt (f ∘ e) x := by
-  obtain ⟨hf, hx⟩ := chartData_of_lift_openEmbedding f he h
-  rw [meromorphicOrderAt_def, meromorphicOrderAt_def, hf, hx]
+  rw [meromorphicOrderAt_def, meromorphicOrderAt_def,
+    ChartedSpace.comp_chartAt_symm_of_eq_lift_openEmbedding he h f,
+    ChartedSpace.chartAt_apply_of_eq_lift_openEmbedding he h]
 
 end OpenEmbedding
 
