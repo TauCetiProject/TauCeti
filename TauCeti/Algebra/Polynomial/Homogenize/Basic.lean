@@ -81,6 +81,8 @@ roots of `F(X, 1)` multiplied by `a`.
   recovers the coefficients of index at most `n`.
 * `Polynomial.homogenize_mul_of_degree_lt`: homogenizing a product with a strict degree bound on
   the second factor.
+* `Polynomial.homogenize_comp`: homogenizing `p.comp q` at degree `m n` substitutes
+  `(q.homogenize n, X₁ ^ n)` into the homogenization of degree `m` of `p`.
 * `Polynomial.homogenize_expand`: for `p ≠ 0`, homogenizing `q(X ^ p)` at degree `p n` is
   substituting `(X₀ ^ p, X₁ ^ p)` into the homogenization of `q` at degree `n`.
 * `Polynomial.eval_homogenize_geom_sum`: the homogenization of degree `m (p - 1)` of the geometric
@@ -88,6 +90,8 @@ roots of `F(X, 1)` multiplied by `a`.
 * `MvPolynomial.aeval_X_one_map`: the dehomogenization `F(X, 1)` commutes with mapping the
   coefficients along a ring homomorphism.
 * `MvPolynomial.coeff_zero_aeval_X_one`: the constant coefficient of `F(X, 1)` is `F(0, 1)`.
+* `MvPolynomial.IsHomogeneous.coeff_aeval_X_one`: for a binary form `F` of degree `n`, the
+  coefficient of `X ^ n` in `F(X, 1)` is `F(1, 0)`.
 * `MvPolynomial.IsHomogeneous.exists_linear_factors`: a binary form of degree `d` with no
   squared linear factor, whose dehomogenization splits, is `a ∏_{ℓ ∈ T} (ℓ.1 X₀ + ℓ.2 X₁)` for `d`
   pairwise non-proportional linear forms.
@@ -328,6 +332,25 @@ theorem homogenize_mul_of_degree_lt (p q : S[X]) {m n : ℕ} (hp : p.natDegree �
   have hqn : q.natDegree < n := (natDegree_lt_iff_degree_lt hq0).mpr hq
   rw [Nat.add_sub_assoc (by lia : 1 ≤ n), homogenize_mul _ _ hp (by lia)]
 
+/-- Homogenization turns composition into substitution of binary forms: for `natDegree p ≤ m`
+and `natDegree q ≤ n`, the homogenization of degree `m * n` of `p.comp q` is the homogenization
+of degree `m` of `p` with `q.homogenize n` and `X₁ ^ n` substituted for the two variables. -/
+theorem homogenize_comp (p q : S[X]) {m n : ℕ} (hp : p.natDegree ≤ m) (hq : q.natDegree ≤ n) :
+    (p.comp q).homogenize (m * n) =
+      MvPolynomial.aeval ![q.homogenize n, MvPolynomial.X 1 ^ n] (p.homogenize m) := by
+  refine homogenize_eq_of_isHomogeneous ?_ ?_
+  · rw [mul_comm]
+    refine (isHomogeneous_homogenize p).aeval _ fun i ↦ ?_
+    fin_cases i
+    · exact isHomogeneous_homogenize q
+    · exact MvPolynomial.isHomogeneous_X_pow 1 n
+  · rw [MvPolynomial.comp_aeval_apply]
+    have h : (fun i ↦ MvPolynomial.aeval ![X, 1]
+        (![q.homogenize n, MvPolynomial.X 1 ^ n] i : MvPolynomial (Fin 2) S)) = ![q, 1] := by
+      ext1 i
+      fin_cases i <;> simp [hq]
+    rw [h, aeval_homogenize_of_eq_one hp _ rfl, comp_eq_aeval, Matrix.cons_val_zero]
+
 end Mul
 
 section Evaluation
@@ -410,6 +433,16 @@ theorem coeff_zero_aeval_X_one {R : Type*} [CommSemiring R] (F : MvPolynomial (F
   | C a => simp
   | add p q hp hq => simp [hp, hq]
   | mul_X p i hp => fin_cases i <;> simp [hp]
+
+/-- The coefficient of `X ^ n` in the dehomogenization `F(X, 1)` of a binary form `F` of degree
+`n` is its value `F(1, 0)`. -/
+theorem IsHomogeneous.coeff_aeval_X_one {R : Type*} [CommSemiring R]
+    {F : MvPolynomial (Fin 2) R} {n : ℕ} (hF : F.IsHomogeneous n) :
+    (_root_.MvPolynomial.aeval ![Polynomial.X, 1] F : Polynomial R).coeff n =
+      eval ![1, 0] F := by
+  conv_rhs => rw [← Polynomial.homogenize_eq_of_isHomogeneous hF rfl]
+  rw [← _root_.MvPolynomial.aeval_eq_eval, Polynomial.aeval_homogenize_one_zero,
+    Algebra.algebraMap_self_apply]
 
 /-- If `natDegree g ≤ d` and `g` has as many roots as its degree, the homogenization of degree `d`
 of `g` is `lc(g) ∏ (ℓ.1 X₀ + ℓ.2 X₁)` over the explicit multiset of linear forms `X₀ - α X₁`
