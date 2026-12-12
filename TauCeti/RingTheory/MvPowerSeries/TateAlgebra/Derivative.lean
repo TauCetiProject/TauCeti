@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPowerSeries.HasseDeriv.GaussNorm
-public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.AnalyticSubst
+public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Affine
 
 /-!
 # Partial derivatives of restricted power series and the chain rule
@@ -43,6 +43,8 @@ closed polydisc commutes with every partial derivative.
   substitution.
 * `TauCeti.MvPowerSeries.restrictedPDeriv_restrictedTranslate`: partial derivatives commute with
   translation.
+* `TauCeti.MvPowerSeries.iterate_restrictedPDeriv_restrictedAffine`: scaling of iterated
+  derivatives under an affine change of coordinates.
 
 ## References
 
@@ -161,6 +163,33 @@ theorem restrictedPDeriv_restrictedAnalyticSubst (g : Fin k → IsRestricted.sub
   dsimp only
   rw [mk_monomial_eq_algebraMap_mul_prod]
   exact E.mul_mem (E.algebraMap_mem a) (prod_mem fun l _ ↦ pow_mem (hX l) _)
+
+/-- The one-coordinate chain rule when `∂ₐ` kills all other substituted coordinates. -/
+theorem restrictedPDeriv_restrictedAnalyticSubst_of_eq_zero {i : Fin k}
+    {v : Fin k → IsRestricted.subring (R := R) s} {hv : ∀ l, ‖v l‖ ≤ r l} {a : τ}
+    (h : ∀ j, j ≠ i → restrictedPDeriv a (v j) = 0)
+    (f : IsRestricted.subring (R := R) r) :
+    restrictedPDeriv a (restrictedAnalyticSubst v hv f) =
+      restrictedAnalyticSubst v hv (restrictedPDeriv i f) * restrictedPDeriv a (v i) := by
+  rw [restrictedPDeriv_restrictedAnalyticSubst, Finset.sum_eq_single i
+    (fun j _ hj ↦ by rw [h j hj, mul_zero]) (by simp)]
+
+/-- Iterated partial derivatives under an affine substitution. The scale factor is on
+the pullback of the derivative, so the formula also applies to nonunit scales. -/
+theorem iterate_restrictedPDeriv_restrictedAffine {s : Fin k → ℝ} [∀ i, Fact (0 < s i)]
+    (a u : Fin k → R) (ha : ∀ i, ‖a i‖ ≤ r i) (hu : ∀ i, ‖u i‖ * s i ≤ r i)
+    (i : Fin k) (l : ℕ) (f : IsRestricted.subring (R := R) r) :
+    (restrictedPDeriv i)^[l] (restrictedAffine a u ha hu f) =
+      u i ^ l • restrictedAffine a u ha hu ((restrictedPDeriv i)^[l] f) := by
+  rw [restrictedAffine_def]
+  induction l with
+  | zero => simp
+  | succ l ih =>
+    rw [Function.iterate_succ_apply', ih, Derivation.map_smul,
+      restrictedPDeriv_restrictedAnalyticSubst_of_eq_zero (i := i)
+        (fun j hj ↦ by simp [Derivation.leibniz, restrictedPDeriv_X_of_ne hj]),
+      Function.iterate_succ_apply', pow_succ, mul_smul]
+    simp [Derivation.leibniz, Algebra.smul_def, mul_comm]
 
 /-- **Translation commutes with partial derivatives**: `∂ᵢ (f(X + a)) = (∂ᵢ f)(X + a)`. -/
 theorem restrictedPDeriv_restrictedTranslate [NormOneClass R] (a : Fin k → R)
