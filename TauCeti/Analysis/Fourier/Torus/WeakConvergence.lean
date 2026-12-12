@@ -138,7 +138,7 @@ theorem tendsto_probability_haar_iff_mFourier {γ : Type*} {l : Filter γ}
   refine ⟨fun h k hk ↦ by simpa only [ite_eq_right hk] using h k, fun h k ↦ ?_⟩
   split_ifs with hk
   · subst k
-    simp only [mFourier_zero, ContinuousMap.one_apply, integral_const, probReal_univ, one_smul]
+    simp only [mFourier_zero, one_apply, integral_const, probReal_univ, one_smul]
     exact tendsto_const_nhds
   · exact h k hk
 
