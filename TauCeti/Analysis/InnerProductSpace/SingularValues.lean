@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.SingularValues
 public import Mathlib.LinearAlgebra.Eigenspace.Matrix
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
-public import TauCeti.Analysis.InnerProductSpace.CourantFischer
+public import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 public import TauCeti.Analysis.InnerProductSpace.Positive.SquareRoot
 public import TauCeti.Analysis.InnerProductSpace.RangeProjection
 public import TauCeti.Data.Finsupp.Antitone
@@ -224,6 +224,11 @@ theorem singularValues_of_finrank_le_right (A : E →ₗ[𝕜] F) {i : ℕ} (hi 
     A.singularValues i = 0 := by
   rw [← singularValues_adjoint]
   exact (adjoint A).singularValues_of_finrank_le hi
+
+/-- A singular value of `A` is nonzero exactly at the indices below the rank of `A`. -/
+theorem singularValues_ne_zero_iff_lt_finrank_range (A : E →ₗ[𝕜] F) {n : ℕ} :
+    A.singularValues n ≠ 0 ↔ n < finrank 𝕜 (range A) := by
+  rw [← singularValues_pos_iff_ne_zero, singularValues_pos_iff_lt_finrank_range]
 
 /-- A sum `∑ᵢ f(σᵢ(A))` over the first `dim E` singular values is the `Finsupp` sum of `f` over
 all singular values, provided `f 0 = 0`. -/
@@ -511,12 +516,17 @@ theorem leftSingularVector_eq_zero_iff {i : Fin (finrank 𝕜 E)} :
   rw [← inner_self_eq_zero (𝕜 := 𝕜), inner_leftSingularVector]
   simp
 
+/-- A left singular vector with nonzero singular value is a unit vector. -/
+theorem norm_leftSingularVector {i : Fin (finrank 𝕜 E)} (hi : A.singularValues i ≠ 0) :
+    ‖A.leftSingularVector i‖ = 1 :=
+  A.orthonormal_leftSingularVector.1 ⟨i, hi⟩
+
 /-- A left singular vector has norm at most one: it is a unit vector when its singular value is
 nonzero and zero otherwise. -/
 theorem norm_leftSingularVector_le_one (i : Fin (finrank 𝕜 E)) : ‖A.leftSingularVector i‖ ≤ 1 := by
   by_cases hσ : A.singularValues i = 0
   · simp [(A.leftSingularVector_eq_zero_iff).mpr hσ]
-  · exact (A.orthonormal_leftSingularVector.1 ⟨i, hσ⟩).le
+  · exact (A.norm_leftSingularVector hσ).le
 
 /-- **Bessel's inequality** for the left singular vectors: `∑ᵢ ‖⟪uᵢ, x⟫‖² ≤ ‖x‖²`. The vectors at
 the vanishing singular values are zero, so the orthonormal subfamily carries the whole sum. -/
@@ -675,6 +685,16 @@ theorem singularValues_eq_of_norm_apply_eq {A : E →ₗ[𝕜] F} {B : E →ₗ[
 theorem singularValues_operatorAbs (A : E →ₗ[𝕜] F) :
     A.operatorAbs.singularValues = A.singularValues :=
   singularValues_eq_of_norm_apply_eq A.norm_operatorAbs_apply
+
+/-- Every eigenvalue of the modulus `|A|` is a singular value of `A`. -/
+theorem exists_singularValues_eq_of_hasEigenvalue_operatorAbs (A : E →ₗ[𝕜] F) {μ : ℝ}
+    (hμ : Module.End.HasEigenvalue A.operatorAbs (μ : 𝕜)) :
+    ∃ i : Fin (finrank 𝕜 E), A.singularValues i = μ := by
+  obtain ⟨i, hi⟩ := A.isSymmetric_operatorAbs.exists_eigenvalues_eq rfl hμ
+  refine ⟨i, ?_⟩
+  rw [← A.singularValues_operatorAbs,
+    ← A.isPositive_operatorAbs.eigenvalues_eq_singularValues rfl i]
+  exact_mod_cast hi
 
 /-- Composing on the left with a linear isometry leaves the singular values unchanged. -/
 @[simp]

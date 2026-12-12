@@ -7,8 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.StrictLevel
 import TauCeti.Data.Int.Progression
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Sanov
-import TauCeti.NumberTheory.ModularForms.WithCenter
 
 /-!
 # The strict form of Wohlfahrt's theorem
@@ -47,8 +45,6 @@ at `ν = 0` (`Γ(0) = ⊥`), the normal closure of `T ^ N` has infinite index in
   `CongruenceSubgroup.isCongruenceSubgroup_iff_Gamma_le_of_dvd`,
   `CongruenceSubgroup.isCongruenceSubgroup_iff_Gamma_strictLevel_le`: **Wohlfahrt's theorem in
   strict form**.
-* `CongruenceSubgroup.IsCongruenceSubgroup.Gamma_two_mul_strictLevel_withCenter_le`: Kiming,
-  Schütt and Verrill's bound `Γ(2 · (Γ·{±I}).strictLevel) ≤ Γ`.
 
 ## References
 
@@ -273,59 +269,6 @@ theorem isCongruenceSubgroup_iff_Gamma_strictLevel_le (Γ : Subgroup SL(2, ℤ))
     [NeZero Γ.strictLevel] :
     IsCongruenceSubgroup Γ ↔ Gamma Γ.strictLevel ≤ Γ :=
   isCongruenceSubgroup_iff_Gamma_le_of_dvd dvd_rfl
-
-/-- **Kiming–Schütt–Verrill's level-doubling containment**: every congruence subgroup `Γ` contains
-`Γ(2 · (Γ·{±I}).strictLevel)`. -/
-theorem IsCongruenceSubgroup.Gamma_two_mul_strictLevel_withCenter_le {Γ : Subgroup SL(2, ℤ)}
-    (h : IsCongruenceSubgroup Γ) :
-    Gamma (2 * Γ.withCenter.strictLevel) ≤ Γ :=
-  h.Gamma_le_iff_strictLevel_dvd.mpr Γ.strictLevel_dvd_two_mul_strictLevel_withCenter
-
-/-! ### The odd lift `{γ ∈ Γ(2) | γ₀₀ ≡ 1 (mod 4)}`
-
-Sanov's subgroup `TauCeti.ModularGroup.sanovSubgroup`, which is
-`{γ ∈ Γ(2) | γ₀₀ ≡ 1 (mod 4)}` (`TauCeti.ModularGroup.mem_sanovSubgroup_iff`), excludes `-I`, has
-`±Γ = Γ(2)` of strict level `2`, contains `T ^ 2` but not `(T * S) * T ^ 2 * (T * S)⁻¹`, and
-contains `Γ(4)` but not `Γ(2)`: its strict level is `4`, showing that
-`Γ(strictLevel (Γ·{±I})) ≤ Γ` fails for congruence lifts when `-I ∉ Γ`. -/
-
-open TauCeti.ModularGroup in
-example :
-    ∃ Γ : Subgroup SL(2, ℤ),
-      (-1 : SL(2, ℤ)) ∉ Γ ∧
-      Γ.withCenter = Gamma 2 ∧
-      ModularGroup.T ^ 2 ∈ Γ ∧
-      (ModularGroup.T * ModularGroup.S) * ModularGroup.T ^ 2 *
-          (ModularGroup.T * ModularGroup.S)⁻¹ ∉ Γ ∧
-      IsCongruenceSubgroup Γ ∧
-      Γ.strictLevel = 4 ∧
-      Gamma 4 ≤ Γ ∧
-      ¬ Gamma 2 ≤ Γ := by
-  have hneg2 : (-1 : SL(2, ℤ)) ∈ Gamma 2 := neg_one_mem_Gamma_iff.mpr dvd_rfl
-  have hwith : sanovSubgroup.withCenter = Gamma 2 := by
-    refine le_antisymm (Subgroup.withCenter_le_iff.mpr
-      ⟨sanovSubgroup_le_Gamma_two, center_le_iff_neg_one_mem.mpr hneg2⟩) fun γ hγ ↦ ?_
-    rw [← adjoinNegOne_sanovSubgroup, Subgroup.mem_adjoinNegOne_iff] at hγ
-    rcases hγ with h | h
-    · exact sanovSubgroup.le_withCenter h
-    · exact Subgroup.mem_withCenter_iff_exists_eq_or_eq_neg.mpr ⟨-γ, h, Or.inr (neg_neg γ).symm⟩
-  have hconj : (ModularGroup.T * ModularGroup.S) * ModularGroup.T ^ 2 *
-      (ModularGroup.T * ModularGroup.S)⁻¹ ∉ sanovSubgroup := by
-    intro h
-    have hentry : ((ModularGroup.T * ModularGroup.S) * ModularGroup.T ^ 2 *
-        (ModularGroup.T * ModularGroup.S)⁻¹) 0 0 = -1 := by
-      rw [← zpow_ofNat, (ModularGroup.T * ModularGroup.S).coe_conj_T_zpow 2]
-      simp [ModularGroup.coe_T, ModularGroup.coe_S, Matrix.mul_apply, Fin.sum_univ_two]
-    exact absurd (hentry ▸ (mem_sanovSubgroup_iff.mp h).2) (by decide)
-  have hlevel : sanovSubgroup.strictLevel = 4 := by
-    rcases sanovSubgroup.strictLevel_eq_or_eq_two_mul_strictLevel_withCenter with h | h <;>
-      rw [hwith, strictLevel_Gamma] at h
-    · exact absurd ((Subgroup.strictLevel_dvd_iff.mp (dvd_of_eq h))
-        (ModularGroup.T * ModularGroup.S)) hconj
-    · exact h
-  exact ⟨sanovSubgroup, neg_one_notMem_sanovSubgroup, hwith, T_sq_mem_sanovSubgroup, hconj,
-    isCongruenceSubgroup_sanovSubgroup, hlevel, Gamma_four_le_sanovSubgroup,
-    fun h ↦ neg_one_notMem_sanovSubgroup (h hneg2)⟩
 
 end CongruenceSubgroup
 

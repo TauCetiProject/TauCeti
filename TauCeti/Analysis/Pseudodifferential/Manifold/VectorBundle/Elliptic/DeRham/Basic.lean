@@ -43,9 +43,11 @@ elliptic complexes, their Laplacians and their Hodge decomposition is developed
   pseudodifferential operators of order `1`. This is the exactness of the real symbol sequence
   `ξ ∧ ·` (`TauCeti.exact_sectionPrincipalSymbol_mextDerivSection`), transported by
   `TauCeti.exact_sectionClassicalPrincipalSymbol_complexifyLinearMap_iff`.
-* A single exterior derivative is not elliptic in general: `d_ℂ` on functions is elliptic at a
-  point exactly when `n ≤ 1`
-  (`TauCeti.isSectionClassicalEllipticAt_complexifyLinearMap_mextDerivSection_zero_iff`).
+* A single exterior derivative is not elliptic in general: `d_ℂ` on `k`-forms is elliptic at a
+  point exactly when `n < k`, where both bundles are zero, or `k = 0` and `n ≤ 1`
+  (`TauCeti.isSectionClassicalEllipticAt_complexifyLinearMap_mextDerivSection_iff`; on functions
+  `TauCeti.isSectionClassicalEllipticAt_complexifyLinearMap_mextDerivSection_zero_iff`). So in
+  dimension at least two `d_ℂ` is elliptic in no degree `k ≤ n`; only the complex is.
 
 On an oriented Riemannian manifold the de Rham complex also has the codifferential
 `d* : Γ(Λᵏ⁺¹ T*M) → Γ(Λᵏ T*M)` (`TauCeti.codifferentialSection`), the formal adjoint of `d` for
@@ -179,17 +181,27 @@ theorem exact_sectionClassicalPrincipalSymbol_complexifyLinearMap_mextDerivSecti
     (mextDerivSection_mem_differentialOperators_one I₀ M (k + 1)) x hξ).2
     (exact_sectionPrincipalSymbol_mextDerivSection BoundarylessManifold.isInteriorPoint hξ)
 
+/-- **`d_ℂ` is not elliptic in degrees from `1` to the dimension.** The complexified exterior
+derivative `Γ(ℂ ⊗ Λᵏ T*M) → Γ(ℂ ⊗ Λᵏ⁺¹ T*M)` is elliptic of order `1` at a point exactly when
+`n < k`, where both bundles are zero, or `k = 0` and `n ≤ 1`. For `1 ≤ k ≤ n` its symbol `i ξ ∧ ·`
+at a nonzero covector `ξ` kills a nonzero form, and on functions in dimension at least two its
+image `ℂ ⊗ ℝξ` misses the other covectors. -/
+theorem isSectionClassicalEllipticAt_complexifyLinearMap_mextDerivSection_iff (x : M) :
+    IsSectionClassicalEllipticAt 1 (complexifyLinearMap (mextDerivSection I₀ M k)) x ↔
+      n < k ∨ k = 0 ∧ n ≤ 1 := by
+  have h := isSectionClassicalEllipticAt_complexifyLinearMap_iff
+    (mextDerivSection_mem_differentialOperators_one I₀ M k) x
+  rw [Nat.cast_one] at h
+  rw [h, isSectionEllipticAt_mextDerivSection_iff BoundarylessManifold.isInteriorPoint,
+    finrank_euclideanSpace_fin]
+
 /-- **`d_ℂ` on functions is elliptic exactly in dimension at most one.** The complexified exterior
 derivative `Γ(ℂ ⊗ Λ⁰ T*M) → Γ(ℂ ⊗ Λ¹ T*M)` is elliptic of order `1` at a point exactly when
 `n ≤ 1`: in higher dimension the image `ℂ ⊗ ℝξ` of its symbol at `ξ ≠ 0` misses the other
 covectors, while on a curve its symbol at `ξ` is multiplication by `i ξ`. -/
 theorem isSectionClassicalEllipticAt_complexifyLinearMap_mextDerivSection_zero_iff (x : M) :
     IsSectionClassicalEllipticAt 1 (complexifyLinearMap (mextDerivSection I₀ M 0)) x ↔ n ≤ 1 := by
-  have h := isSectionClassicalEllipticAt_complexifyLinearMap_iff
-    (mextDerivSection_mem_differentialOperators_one I₀ M 0) x
-  rw [Nat.cast_one] at h
-  rw [h, isSectionEllipticAt_mextDerivSection_zero_iff BoundarylessManifold.isInteriorPoint,
-    finrank_euclideanSpace_fin]
+  simpa using isSectionClassicalEllipticAt_complexifyLinearMap_mextDerivSection_iff (k := 0) x
 
 /-! ### The complexified codifferential and Hodge Laplacian -/
 

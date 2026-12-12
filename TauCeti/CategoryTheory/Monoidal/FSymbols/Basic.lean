@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.InvariantBasisNumber
+public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Defs
 
 /-!
@@ -18,7 +19,8 @@ computes F- and R-symbols in the degenerate cases.
   square. Applied to `F^{abc}_d`, whose rows are indexed by `Σ e, Fin N_{ab}^e × Fin N_{ec}^d` and
   columns by `Σ f, Fin N_{bc}^f × Fin N_{af}^d`, this gives associativity of the fusion rules,
   `∑ e, N_{ab}^e N_{ec}^d = ∑ f, N_{bc}^f N_{af}^d` (`TauCeti.PreFSymbols.N_assoc`). Applied to
-  `R^{ab}_c`, it gives commutativity, `N_{ab}^c = N_{ba}^c` (`TauCeti.RSymbols.N_comm`).
+  `R^{ab}_c`, it gives commutativity, `N_{ab}^c = N_{ba}^c` (`TauCeti.RSymbols.N_comm`). Fusion
+  support is associative as well (`TauCeti.PreFSymbols.fuse_assoc`).
 * **Group fusion rules.** `TauCeti.FusionRules.ofMul M` has `N_{gh}^l = [g * h = l]`, for a type
   with a multiplication and a unit; for a group `G` these are the fusion rules of the category of
   `G`-graded modules. For a finite monoid, `TauCeti.FSymbols.ofMul R M` are the F-symbols with all
@@ -55,6 +57,8 @@ variable {ι : Type u}
 
 namespace FusionRules
 
+open scoped Pointwise
+
 variable (N : FusionRules ι)
 
 /-- If there is only one simple object, all fusion multiplicities are `1`. -/
@@ -83,6 +87,12 @@ theorem ofMul_unit : (ofMul M).unit = 1 := (rfl)
 
 @[simp]
 theorem ofMul_N (g h l : M) : (ofMul M).N g h l = if g * h = l then 1 else 0 := (rfl)
+
+/-- Fusion support for multiplication rules is the pointwise product of sets. -/
+@[simp]
+theorem ofMul_fuse (A B : Set M) : (ofMul M).fuse A B = A * B := by
+  ext c
+  simp [mem_fuse, ofMul_N, Set.mem_mul]
 
 /-- A fusion channel `g ⊗ h → l` of the group fusion rules exists only for `l = g * h`. -/
 theorem mul_eq_of_ofMul {g h l : M} (i : Fin ((ofMul M).N g h l)) : g * h = l := by
@@ -150,6 +160,12 @@ rows and the columns of the invertible matrix `F^{abc}_d`. -/
 theorem N_assoc [Nontrivial R] (P : PreFSymbols R N) (a b c d : ι) :
     ∑ e, N.N a b e * N.N e c d = ∑ f, N.N b c f * N.N a f d := by
   simpa using Matrix.square_of_invertible _ _ (P.F_mul_Finv a b c d) (P.Finv_mul_F a b c d)
+
+/-- Invertible F-matrices make fusion support associative. Nontriviality of the scalars is
+needed to recover equality of ranks from a matrix isomorphism. -/
+theorem fuse_assoc [Nontrivial R] (P : PreFSymbols R N) (A B C : Set ι) :
+    N.fuse (N.fuse A B) C = N.fuse A (N.fuse B C) :=
+  N.fuse_assoc_of_sum_eq P.N_assoc A B C
 
 end PreFSymbols
 

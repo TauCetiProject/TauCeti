@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Exact.Basic
 public import TauCeti.Analysis.Fredholm.Basic
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import Mathlib.LinearAlgebra.Isomorphisms
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.Constructions.Basic
 
 /-!
@@ -122,6 +123,11 @@ spaces or of the scalar field is required.
   `ContinuousLinearMap.exact_parameterProj_comp_parameterToCoker`,
   `ContinuousLinearMap.surjective_symm_comp_kerCoprodHom_iff` and
   `ContinuousLinearMap.parameterToCoker_injective_iff`.
+* `ContinuousLinearMap.parameterProj_eq_zero_iff`, `ContinuousLinearMap.kerCoprodHom_bijective_iff`
+  and `ContinuousLinearMap.parameterToCoker_bijective_iff`: for exact stabilizers, injective with
+  range meeting `range D₁` only in `0`, the projection vanishes and `ker D₁` is the kernel of the
+  total linearization; if the range of `D₂` also complements `range D₁`, then `Λ` is the cokernel
+  of `D₁`, through `ContinuousLinearMap.parameterToCokerEquiv`.
 * `ContinuousLinearMap.quotientRangeParameterProjEquiv`: for a surjective total linearization, the
   cokernel of the projection is the cokernel of `D₁`.
 * `ContinuousLinearMap.parameterProj_surjective_iff`: for a surjective total linearization, the
@@ -138,6 +144,9 @@ spaces or of the scalar field is required.
   its range when `D₁` is.
 * `ContinuousLinearMap.isFredholm_parameterProj`: when `E` has continuous addition and `Λ`
   continuous negation, if `D₁` is Fredholm then the projection is Fredholm.
+* `ContinuousLinearMap.parameterToCoker_bijective_of_forall_eq_smul`: a crossing of a Fredholm
+  operator `T` of index `0` whose kernel is spanned by one vector `w₀` is regular, that is
+  `v ↦ [K v]` is a bijection `ker T → F ⧸ range T`, as soon as `K w₀ ∉ range T`.
 * `ContinuousLinearMap.kerCoprodMap`, `ContinuousLinearMap.exact_kerCoprodMap` and
   `ContinuousLinearMap.surjective_mkQ_comp_parameterProj`: for `ι : Λ → Λ'` with `D₂' ∘ ι = D₂`,
   the short exact sequence `0 → ker (D₁.coprod D₂) → ker (D₁.coprod D₂') → Λ' ⧸ range ι → 0`
@@ -436,6 +445,78 @@ theorem exact_of_linearEquiv_ker_coprod (e : X ≃ₗ[𝕜] (D₁.coprod D₂).k
         (parameterToCoker_injective_iff D₁ D₂ e.surjective).2 h, hc⟩⟩
 
 end KernelIdentification
+
+/-! ### Exact stabilizers -/
+
+/-- **The parameter projection vanishes exactly for exact stabilizers.** Every vector in the kernel
+of the total linearization has zero parameter component exactly when `D₂` is injective and its
+range meets that of `D₁` only in `0`. -/
+theorem parameterProj_eq_zero_iff :
+    parameterProj D₁ D₂ = 0 ↔ Disjoint D₁.range D₂.range ∧ Function.Injective D₂ := by
+  rw [← range_toLinearMap_eq_bot, range_parameterProj]
+  constructor
+  · intro h
+    have hl0 : ∀ l, D₂ l ∈ D₁.range → l = 0 := fun l hl ↦ by
+      rw [← Submodule.mem_bot 𝕜, ← h]
+      exact Submodule.mem_comap.2 hl
+    refine ⟨Submodule.disjoint_def.2 fun y hy hy₂ ↦ ?_,
+      (injective_iff_map_eq_zero D₂).2 fun l hl ↦ hl0 l (by rw [hl]; exact D₁.range.zero_mem)⟩
+    obtain ⟨l, rfl⟩ := LinearMap.mem_range.1 hy₂
+    rw [hl0 l hy, map_zero]
+  · rintro ⟨hd, hk⟩
+    refine eq_bot_iff.2 fun l hl ↦ (injective_iff_map_eq_zero D₂).1 hk l ?_
+    exact Submodule.disjoint_def.1 hd _ (Submodule.mem_comap.1 hl) ⟨l, rfl⟩
+
+/-- **The kernel of a total linearization with exact stabilizers.** The embedding `x ↦ (x, 0)`
+identifies `ker D₁` with the kernel of `D₁.coprod D₂` exactly when `D₂` is injective and its range
+meets that of `D₁` only in `0`. -/
+theorem kerCoprodHom_bijective_iff :
+    Function.Bijective (kerCoprodHom D₁ D₂) ↔
+      Disjoint D₁.range D₂.range ∧ Function.Injective D₂ := by
+  rw [← parameterProj_eq_zero_iff, ← toLinearMap_eq_zero, ← LinearMap.ker_eq_top,
+    ← range_kerCoprodHom, LinearMap.range_eq_top]
+  exact and_iff_right (kerCoprodHom_injective D₁ D₂)
+
+/-- **The stabilizers of a complement of the range.** The map `Λ → F ⧸ range D₁` induced by `D₂`
+is an isomorphism exactly when `D₂` is injective with range a complement of the range of `D₁`. -/
+theorem parameterToCoker_bijective_iff :
+    Function.Bijective (parameterToCoker D₁ D₂) ↔
+      IsCompl D₁.range D₂.range ∧ Function.Injective D₂ := by
+  -- As in `parameterToCoker_surjective_iff_coprod_surjective`, a typed `have` bridges the
+  -- coercion of `D₁.coprod D₂` to a plain linear map.
+  have hs : Function.Surjective (D₁.coprod D₂) ↔ D₁.range ⊔ D₂.range = ⊤ := by
+    rw [← range_coprod]
+    exact (LinearMap.range_eq_top (f := (D₁.coprod D₂ : E × Λ →ₗ[𝕜] F))).symm
+  have hi : Function.Injective (parameterToCoker D₁ D₂) ↔
+      Disjoint D₁.range D₂.range ∧ Function.Injective D₂ := by
+    rw [← LinearMap.ker_eq_bot, ker_parameterToCoker, range_toLinearMap_eq_bot]
+    exact parameterProj_eq_zero_iff D₁ D₂
+  rw [Function.Bijective, hi, parameterToCoker_surjective_iff_coprod_surjective, hs, isCompl_iff,
+    codisjoint_iff]
+  tauto
+
+/-- **The stabilizers of a complement of the range as the cokernel.** If `D₂` is injective with
+range a complement of the range of `D₁`, the map `Λ → F ⧸ range D₁` induced by `D₂` is a linear
+isomorphism (`ContinuousLinearMap.parameterToCoker_bijective_iff`). -/
+noncomputable def parameterToCokerEquiv (h : IsCompl D₁.range D₂.range)
+    (hi : Function.Injective D₂) : Λ ≃ₗ[𝕜] F ⧸ D₁.range :=
+  LinearEquiv.ofBijective _ ((parameterToCoker_bijective_iff D₁ D₂).2 ⟨h, hi⟩)
+
+/-- The isomorphism `Λ ≃ F ⧸ range D₁` sends a parameter direction to the class of its
+infinitesimal effect. -/
+@[simp]
+theorem parameterToCokerEquiv_apply (h : IsCompl D₁.range D₂.range)
+    (hi : Function.Injective D₂) (l : Λ) :
+    parameterToCokerEquiv D₁ D₂ h hi l = Submodule.Quotient.mk (D₂ l) :=
+  (LinearEquiv.ofBijective_apply _ _).trans
+    ((parameterToCoker_apply D₁ D₂ l).trans (Submodule.mkQ_apply _ _))
+
+/-- The inverse of the isomorphism `Λ ≃ F ⧸ range D₁` sends the class of `D₂ l` to `l`. -/
+@[simp]
+theorem parameterToCokerEquiv_symm_mk (h : IsCompl D₁.range D₂.range)
+    (hi : Function.Injective D₂) (l : Λ) :
+    (parameterToCokerEquiv D₁ D₂ h hi).symm (Submodule.Quotient.mk (D₂ l)) = l :=
+  (LinearEquiv.symm_apply_eq _).2 (parameterToCokerEquiv_apply D₁ D₂ h hi l).symm
 
 /-! ### Exactness at the original cokernel -/
 
@@ -836,12 +917,9 @@ theorem surjective_of_surjective_coprod_of_finrank_eq_zero [FiniteDimensional �
 theorem finrank_ker_coprod_of_finrank_eq_zero [FiniteDimensional 𝕜 Λ] (hΛ : finrank 𝕜 Λ = 0) :
     finrank 𝕜 (D₁.coprod D₂).ker = finrank 𝕜 D₁.ker := by
   have : Subsingleton Λ := Module.finrank_zero_iff.mp hΛ
-  refine (LinearEquiv.ofBijective (kerCoprodHom D₁ D₂ : D₁.ker →ₗ[𝕜] (D₁.coprod D₂).ker)
-    ⟨kerCoprodHom_injective D₁ D₂, fun v ↦ ?_⟩).finrank_eq.symm
-  have hv : v ∈ LinearMap.range (kerCoprodHom D₁ D₂ : D₁.ker →ₗ[𝕜] (D₁.coprod D₂).ker) := by
-    rw [range_kerCoprodHom]
-    exact LinearMap.mem_ker.mpr (Subsingleton.elim _ _)
-  exact LinearMap.mem_range.mp hv
+  exact (LinearEquiv.ofBijective (kerCoprodHom D₁ D₂ : D₁.ker →ₗ[𝕜] (D₁.coprod D₂).ker)
+    ((kerCoprodHom_bijective_iff D₁ D₂).2 ⟨by simp [Subsingleton.elim D₂ 0],
+      Function.injective_of_subsingleton _⟩)).finrank_eq.symm
 
 /-- The cokernel of the parameter projection is finite dimensional as soon as that of `D₁` is;
 surjectivity of the total linearization is not needed. -/
@@ -996,5 +1074,38 @@ theorem isFredholm_parameterProj (hD₁ : IsFredholm D₁) :
     simpa using hP ((kerEquivKerParameterProj D₁ D₂).symm v)
 
 end Fredholm
+
+section Crossing
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+variable {E F : Type*}
+variable [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+variable [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
+
+/-- **Regular crossings with a one-dimensional kernel.** Let `T` be Fredholm of index `0` with
+kernel spanned by `w₀`, and let `K` be an operator with `K w₀ ∉ range T`. Then the crossing map
+`ker T → F ⧸ range T`, `v ↦ [K v]`, is bijective. -/
+theorem parameterToCoker_bijective_of_forall_eq_smul {T K : E →L[𝕜] F} (hT : T.IsFredholm)
+    (hind : T.index = 0) {w₀ : E}
+    (hker : ∀ v ∈ LinearMap.ker (T : E →ₗ[𝕜] F), ∃ y : 𝕜, v = y • w₀)
+    (hK : K w₀ ∉ LinearMap.range (T : E →ₗ[𝕜] F)) :
+    Function.Bijective
+      (parameterToCoker T (K ∘L (LinearMap.ker (T : E →ₗ[𝕜] F)).subtypeL)) := by
+  have := hT.finite_ker
+  have := hT.finite_coker
+  have hdim := T.index_eq_finrank_sub
+  rw [hind] at hdim
+  have hinj : Function.Injective
+      (parameterToCoker T (K ∘L (LinearMap.ker (T : E →ₗ[𝕜] F)).subtypeL)) := by
+    refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
+    obtain ⟨y, hy⟩ := hker v v.property
+    rw [parameterToCoker_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
+      comp_apply, Submodule.subtypeL_apply, hy, map_smul] at hv
+    by_cases hy0 : y = 0
+    · exact Subtype.ext (by rw [hy, hy0, zero_smul, Submodule.coe_zero])
+    · exact absurd ((Submodule.smul_mem_iff _ hy0).1 hv) hK
+  exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by omega)).1 hinj⟩
+
+end Crossing
 
 end ContinuousLinearMap

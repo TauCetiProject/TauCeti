@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Quantization
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
@@ -50,6 +51,14 @@ decay bound on `p̂` to the estimate is
 `TauCeti.exists_eLpNorm_smul_fourier_quantizeSchwartzValue_le_of_decay`; for symbols it gives
 the Sobolev mapping theorem `TauCeti.Symbol.quantizeSobolev`.
 
+A coefficient `g` that does not vanish at positions outside a compact set is first localized by a
+smooth compactly supported `ψ`: `ψ Op(g) = Op(ψ g)`, and by the Leibniz rule the position
+derivatives of `ψ g` are bounded by those of `g` on the support of `ψ`
+(`TauCeti.exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_le_of_norm_mixedDeriv_le`). This
+is the form used for differences of quantizations that are close in their position derivatives
+only, such as the cut-off lifts of symbols to a product
+(`TauCeti.Symbol.exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_conicLift_le`).
+
 ## Main results
 
 * `TauCeti.fourier_integral_fourierChar_smul_apply`: the Fourier transform of
@@ -62,6 +71,9 @@ the Sobolev mapping theorem `TauCeti.Symbol.quantizeSobolev`.
   with a constant linear in a decay constant of `p̂`.
 * `TauCeti.exists_eLpNorm_smul_fourier_quantizeSchwartzValue_le_of_norm_iteratedFDeriv_le`: the
   Sobolev estimate with a constant linear in bounds on finitely many position derivatives of `p`.
+* `TauCeti.exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_le_of_norm_mixedDeriv_le`: the
+  same for `ψ Op(g)`, with bounds on the position derivatives of `g` on the support of `ψ` only,
+  linear in a common scale `c`.
 
 ## References
 
@@ -382,6 +394,112 @@ theorem exists_eLpNorm_smul_fourier_quantizeSchwartzValue_le_of_norm_iteratedFDe
   refine (hC p K A _ hp hK hbound hKp hdecay u).trans_eq ?_
   congr 2
   ring
+
+/-- The Leibniz bound behind
+`TauCeti.exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_le_of_norm_mixedDeriv_le`: if the
+derivatives of `ψ` at `x` are bounded by `B i` and the position derivatives of `g` along words of
+length at most `l` by `A`, then the `l`-th position derivative of `ψ g` at `x` is at most
+`(∑ᵢ (l choose i) B i) (n + 1) ^ l A`. The factor `(n + 1) ^ l` bounds the number `n ^ k` of
+words of each length `k ≤ l`, so that `TauCeti.norm_iteratedFDeriv_smul_le_of_forall_le` applies. -/
+private theorem norm_iteratedFDeriv_smul_le_of_norm_mixedDeriv_le {ψ : CoordinateSpace n → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) {g : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W}
+    (hg : ContDiff ℝ ∞ g) {x ξ : CoordinateSpace n} {B : ℕ → ℝ}
+    (hB : ∀ i, ‖iteratedFDeriv ℝ i ψ x‖ ≤ B i) {A : ℝ} {l : ℕ}
+    (hA : ∀ k ≤ l, ∀ w : Fin k → Fin n, ‖mixedDeriv (List.ofFn w) [] g x ξ‖ ≤ A) :
+    ‖iteratedFDeriv ℝ l (fun y ↦ ψ y • g (y, ξ)) x‖ ≤
+      (∑ i ∈ Finset.range (l + 1), (l.choose i : ℝ) * B i) * (n + 1) ^ l * A := by
+  have hgξ : ContDiff ℝ ∞ fun y ↦ g (y, ξ) := hg.comp (contDiff_id.prodMk contDiff_const)
+  -- The derivatives of order `k ≤ l` of the slice of `g` are sums of `n ^ k ≤ (n + 1) ^ l`
+  -- derivatives along coordinate words.
+  have hgk (k : ℕ) (hk : k ≤ l) :
+      ‖iteratedFDeriv ℝ k (fun y ↦ g (y, ξ)) x‖ ≤ (n + 1) ^ l * A := by
+    have hA0 : 0 ≤ A := (norm_nonneg _).trans (hA 0 (Nat.zero_le l) Fin.elim0)
+    refine (norm_iteratedFDeriv_le_sum_coordinateDeriv
+      (hgξ.of_le (by exact_mod_cast le_top)) x).trans ?_
+    refine (Finset.sum_le_sum (g := fun _ ↦ A) fun w _ ↦ ?_).trans ?_
+    · simpa only [mixedDeriv_def, coordinateDeriv_nil] using hA k hk w
+    · simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_fin,
+        nsmul_eq_mul, Nat.cast_pow]
+      gcongr
+      exact (pow_le_pow_left₀ n.cast_nonneg (by linarith) k).trans
+        (pow_le_pow_right₀ (by linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]) hk)
+  exact (norm_iteratedFDeriv_smul_le_of_forall_le hψ hgξ x (by exact_mod_cast le_top)
+    (fun i _ ↦ hB i) hgk).trans_eq (mul_assoc ..).symm
+
+/-- **The weighted Fourier–Schur estimate after localization in the position.** Let `ψ` be a smooth
+compactly supported function, `m` and `s` real, and `D α` a constant for each word `α` of
+coordinate directions. There is a constant `C` such that every smooth coefficient `g` whose position
+derivatives satisfy `‖∂ₓ^α g(x, ξ)‖ ≤ D α c ⟨ξ⟩ ^ m` on the support of `ψ`, for some `c ≥ 0`, has
+
+`‖ψ Op(g) u‖_{H^{s-m}} ≤ C c ‖u‖_{H^s}`
+
+for every Schwartz function `u`. Only the derivatives of order at most `⌈|s - m|⌉₊ + n + 1` enter.
+As in `TauCeti.exists_eLpNorm_smul_fourier_quantizeSchwartzValue_le_of_norm_iteratedFDeriv_le`, no
+derivative of `g` in the frequency is assumed, and `g` need not vanish at positions outside a
+compact set. This is the form in which bounds `O(ε ⟨ξ⟩ ^ m)` on the position derivatives of the
+difference of two coefficients give operator-norm bounds `O(ε)` for the localized difference of
+their quantizations. -/
+theorem exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_le_of_norm_mixedDeriv_le
+    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (m s : ℝ)
+    (D : List (Fin n) → ℝ) :
+    ∃ C, 0 ≤ C ∧ ∀ (g : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W) (c : ℝ),
+      ContDiff ℝ ∞ g → 0 ≤ c →
+      (∀ α : List (Fin n), ∀ x ∈ tsupport ψ, ∀ ξ,
+        ‖mixedDeriv α [] g x ξ‖ ≤ D α * c * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) →
+      ∀ u : 𝓢(CoordinateSpace n, V),
+        eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ ((s - m) / 2) : ℝ) : ℂ) •
+            𝓕 (fun x ↦ ψ x • quantizeSchwartzValue g u x) ξ) 2 volume ≤
+          ENNReal.ofReal (C * c) *
+            eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 u ξ) 2 volume := by
+  set L : ℕ := ⌈|s - m|⌉₊ + n + 1
+  obtain ⟨C₀, hC₀, hFS⟩ :=
+    exists_eLpNorm_smul_fourier_quantizeSchwartzValue_le_of_norm_iteratedFDeriv_le
+      (V := V) (W := W) (hψc : IsCompact (tsupport ψ)) m s
+  -- One constant `D'` for the finitely many words of length at most `L`.
+  set D' := ∑ l ∈ Finset.range (L + 1), ∑ w : Fin l → Fin n, |D (List.ofFn w)|
+  have hD'0 : 0 ≤ D' := Finset.sum_nonneg fun l _ ↦ Finset.sum_nonneg fun w _ ↦ abs_nonneg _
+  have hD' (l : ℕ) (hl : l ≤ L) (w : Fin l → Fin n) : D (List.ofFn w) ≤ D' :=
+    (le_abs_self _).trans <| (Finset.single_le_sum (f := fun w : Fin l → Fin n ↦
+      |D (List.ofFn w)|) (fun w _ ↦ abs_nonneg _) (Finset.mem_univ w)).trans
+        (Finset.single_le_sum (f := fun l ↦ ∑ w : Fin l → Fin n, |D (List.ofFn w)|)
+          (fun l _ ↦ Finset.sum_nonneg fun w _ ↦ abs_nonneg _)
+          (Finset.mem_range.2 (Nat.lt_succ_of_le hl)))
+  -- Bounds `B i` for the derivatives of `ψ`, and the Leibniz constants `T l` they give.
+  choose B hB using fun i : ℕ ↦ (hψ.continuous_iteratedFDeriv (m := i) (by exact_mod_cast le_top))
+    |>.bounded_above_of_compact_support (hψc.iteratedFDeriv i)
+  set T : ℕ → ℝ := fun l ↦ (∑ i ∈ Finset.range (l + 1), (l.choose i : ℝ) * B i) * (n + 1) ^ l
+  have hT0 (l : ℕ) : 0 ≤ T l := mul_nonneg (Finset.sum_nonneg fun i _ ↦ by
+    have := (norm_nonneg _).trans (hB i 0); positivity) (by positivity)
+  set T' := ∑ l ∈ Finset.range (L + 1), T l
+  refine ⟨C₀ * (T' * D'), mul_nonneg hC₀ (mul_nonneg (Finset.sum_nonneg fun l _ ↦ hT0 l) hD'0),
+    fun g c hg hc hgD u ↦ ?_⟩
+  set d : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W := fun q ↦ ψ q.1 • g q
+  have hdK (x : CoordinateSpace n) (hx : x ∉ tsupport ψ) (ξ : CoordinateSpace n) :
+      d (x, ξ) = 0 := by
+    simp [d, image_eq_zero_of_notMem_tsupport hx]
+  have hdA (l : ℕ) (hl : l ≤ L) (x : CoordinateSpace n) (hx : x ∈ tsupport ψ)
+      (ξ : CoordinateSpace n) :
+      ‖iteratedFDeriv ℝ l (fun y ↦ d (y, ξ)) x‖ ≤ T' * D' * c * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
+    refine (norm_iteratedFDeriv_smul_le_of_norm_mixedDeriv_le hψ hg (hB · x)
+      (A := D' * c * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) fun k hk w ↦ (hgD _ x hx ξ).trans ?_).trans ?_
+    · gcongr
+      exact hD' k (hk.trans hl) w
+    · calc T l * (D' * c * (1 + ‖ξ‖ ^ 2) ^ (m / 2))
+          ≤ T' * (D' * c * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) := by
+            gcongr
+            exact Finset.single_le_sum (fun l _ ↦ hT0 l) (Finset.mem_range.2 (Nat.lt_succ_of_le hl))
+        _ = _ := by ring
+  -- Localizing the coefficient localizes the quantization.
+  have hOp : (fun x ↦ ψ x • quantizeSchwartzValue g u x) = quantizeSchwartzValue d u :=
+    funext fun x ↦ by
+      rw [quantizeSchwartzValue_congr_left (a := d) (b := fun q ↦ (ψ q.1 : ℂ) • g q)
+          (fun ξ ↦ by simp [d, Complex.coe_smul]),
+        quantizeSchwartzValue_comp_fst_smul_left (fun y ↦ (ψ y : ℂ)), Complex.coe_smul]
+  rw [hOp]
+  refine (hFS d (T' * D' * c) ((hψ.continuous.comp continuous_fst).smul hg.continuous)
+    (fun ξ ↦ (hψ.smul (hg.comp (contDiff_id.prodMk contDiff_const))).of_le
+      (by exact_mod_cast le_top)) hdK hdA u).trans_eq ?_
+  ring_nf
 
 end Estimate
 

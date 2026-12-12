@@ -113,6 +113,11 @@ theorem circleCos_zero : circleCos 0 = 1 :=
 theorem circleCos_pi : circleCos ((π : ℝ) : AddCircle (2 * π)) = -1 :=
   Real.Angle.cos_coe_pi
 
+/-- The cosine on the circle is at least `-1`. -/
+theorem neg_one_le_circleCos (x : AddCircle (2 * π)) : -1 ≤ circleCos x := by
+  induction x using QuotientAddGroup.induction_on with
+  | H t => rw [circleCos_coe]; exact neg_one_le_cos t
+
 /-- **The critical points of the cosine on the circle** are its maximum `0` and its minimum `π`. -/
 theorem mem_criticalPoints_circleCos_iff {x : AddCircle (2 * π)} :
     x ∈ criticalPoints 𝓘(ℝ) circleCos ↔ x = 0 ∨ x = (π : ℝ) := by
@@ -169,6 +174,19 @@ theorem eq_circleCosMaxCrit_or_eq_circleCosMinCrit (x : criticalPoints 𝓘(ℝ)
 
 theorem circleCosMaxCrit_ne_circleCosMinCrit : circleCosMaxCrit ≠ circleCosMinCrit :=
   fun h ↦ Real.Angle.pi_ne_zero (congrArg Subtype.val h).symm
+
+/-- A function on the critical points of the cosine takes its value at the maximum `0` at every
+critical point other than the minimum `π`. -/
+theorem apply_eq_of_ne_circleCosMinCrit {α : Type*} {f : criticalPoints 𝓘(ℝ) circleCos → α}
+    {a : α} (hmax : f circleCosMaxCrit = a) {x : criticalPoints 𝓘(ℝ) circleCos}
+    (hx : x ≠ circleCosMinCrit) : f x = a :=
+  (congrArg f ((eq_circleCosMaxCrit_or_eq_circleCosMinCrit x).resolve_right hx)).trans hmax
+
+/-- The minimum `π` of the cosine is its least value on the circle. -/
+theorem circleCos_circleCosMinCrit_le (x : AddCircle (2 * π)) :
+    circleCos circleCosMinCrit ≤ circleCos x := by
+  rw [coe_circleCosMinCrit, circleCos_pi]
+  exact neg_one_le_circleCos x
 
 /-- **The differential of the cosine on the circle.** At the class of `t`, the tangent line of the
 circle being read as `ℝ` through the local real lifts, it is multiplication by `-sin t`. -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Continuous
 public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple
+import TauCeti.Analysis.Convex.Monotone
 
 /-!
 # The `K`-functional of a compatible couple
@@ -24,7 +25,8 @@ We prove the basic properties of `K` from Bergh–Löfström, §3.1:
   `min 1 t * ‖u‖ ≤ K(t, u) ≤ max 1 t * ‖u‖`; it is `max 1 t`-Lipschitz
   (`lipschitzWith_kFunctional`);
 * for fixed `u`, `t ↦ K(t, u)` is nonnegative, monotone and concave on `[0, ∞)`, hence continuous
-  on `(0, ∞)` (`continuousOn_kFunctional`), and `K(t, u) ≤ max 1 (t / s) * K(s, u)` for `s > 0`;
+  on `(0, ∞)` (`continuousOn_kFunctional`) with `t ↦ K(t, u) / t` antitone on `(0, ∞)`
+  (`antitoneOn_kFunctional_div`), and `K(t, u) ≤ max 1 (t / s) * K(s, u)` for `s > 0`;
 * elements of `X₀`, `X₁` and the intersection satisfy `K(t, x₀) ≤ ‖x₀‖`, `K(t, x₁) ≤ t ‖x₁‖`
   and `K(t, x) ≤ min 1 t * ‖x‖`;
 * an additive map of sum spaces restricting to maps `X₀ → Y₀`, `X₁ → Y₁` bounded by `M₀ > 0`
@@ -178,6 +180,12 @@ theorem kFunctional_le_max_mul (hs : 0 < s) (ht : 0 ≤ t) (u : C.SumSpace) :
   calc ‖x₀‖ + t * ‖x₁‖ = 1 * ‖x₀‖ + t / s * (s * ‖x₁‖) := by field_simp
     _ ≤ max 1 (t / s) * ‖x₀‖ + max 1 (t / s) * (s * ‖x₁‖) := by gcongr
     _ = max 1 (t / s) * (‖x₀‖ + s * ‖x₁‖) := by ring
+
+/-- For fixed `u`, `t ↦ K(t, u) / t` is antitone on `(0, ∞)`. -/
+theorem antitoneOn_kFunctional_div (u : C.SumSpace) :
+    AntitoneOn (fun t ↦ C.kFunctional t u / t) (Set.Ioi 0) :=
+  ((concaveOn_kFunctional u).subset Set.Ioi_subset_Ici_self (convex_Ioi 0)).antitoneOn_div_of_nonneg
+    fun _ ht ↦ kFunctional_nonneg ht.le
 
 /-- Changing the parameter from `s` to `t` multiplies `K` by at least `min 1 (t / s)`. -/
 theorem min_mul_kFunctional_le (hs : 0 < s) (ht : 0 ≤ t) (u : C.SumSpace) :

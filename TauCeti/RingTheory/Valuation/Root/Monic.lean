@@ -243,7 +243,7 @@ lemma one_lt_map_sq_add_mul_sub_iff (ha : ν a ≤ 1) (hc : ν c ≤ 1) :
   refine ⟨fun h ↦ ?_, fun ht ↦ ?_⟩
   · contrapose! h
     exact ν.map_sub_le (ν.map_add_le (by simpa using pow_le_one₀ zero_le h)
-      (by simpa using mul_le_one' ha h)) hc
+      (by simpa using mul_le_one ha h)) hc
   · rw [sub_eq_add_neg, map_quadratic_eq_of_one_lt ν ha (by rwa [Valuation.map_neg]) ht]
     exact ht.trans_le (le_self_pow₀ ht.le two_ne_zero)
 
@@ -304,7 +304,7 @@ lemma map_cubic_deriv_eq_one (ha : ν a ≤ 1) (hb : ν b ≤ 1)
     rw [h3]
     exact ν.map_add_le (ν.map_add_le hb hb) hb
   have hK : ν (a ^ 2 - 3 * b) ≤ 1 :=
-    ν.map_sub_le (by rw [map_pow]; exact pow_le_one' ha 2) h3b
+    ν.map_sub_le (by rw [map_pow]; exact pow_le_one ha 2) h3b
   -- The derivative `s` is a root of the monic cubic `s³ - (a² - 3b) s² + disc`, so it is integral.
   have hs : ν (3 * t ^ 2 + 2 * a * t + b) ≤ 1 :=
     ν.le_one_of_root_cubic ((ν.map_sub_swap (3 * b) (a ^ 2)).trans_le hK)
@@ -313,7 +313,7 @@ lemma map_cubic_deriv_eq_one (ha : ν a ≤ 1) (hb : ν b ≤ 1)
   rw [hdisc, map_mul, map_pow] at hd
   refine ν.eq_one_of_mul_eq_one (b := (3 * t ^ 2 + 2 * a * t + b) *
       ((a ^ 2 - 3 * b) - (3 * t ^ 2 + 2 * a * t + b))) hs
-    (by rw [map_mul]; exact mul_le_one' hs hK') ?_
+    (by rw [map_mul]; exact mul_le_one hs hK') ?_
   have hmul : (3 * t ^ 2 + 2 * a * t + b) * ((3 * t ^ 2 + 2 * a * t + b) *
       ((a ^ 2 - 3 * b) - (3 * t ^ 2 + 2 * a * t + b))) = (3 * t ^ 2 + 2 * a * t + b) ^ 2 *
       ((a ^ 2 - 3 * b) - (3 * t ^ 2 + 2 * a * t + b)) := by ring

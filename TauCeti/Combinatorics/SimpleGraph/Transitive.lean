@@ -50,6 +50,7 @@ two orbits exchanged by reversal, and each vertex is the tail of equally many da
 * `SimpleGraph.even_degree_of_not_isArcTransitive`: a finite vertex- and edge-transitive graph
   that is not arc-transitive has even degrees.
 * `SimpleGraph.isArcTransitive_top`: complete graphs are arc-transitive.
+* `SimpleGraph.Iso.finite_left`: a graph on a finite vertex type has a finite automorphism group.
 
 ## References
 
@@ -78,6 +79,11 @@ def IsArcTransitive : Prop :=
   MulAction.IsPretransitive (G ≃g G) G.Dart
 
 variable {G}
+
+/-- A graph on a finite vertex type has finitely many isomorphisms to any graph; in particular its
+automorphism group `G ≃g G` is finite. -/
+instance Iso.finite_left [Finite V] : Finite (G ≃g G') :=
+  .of_injective _ RelIso.toEquiv_injective
 
 /-- Unfolding `SimpleGraph.IsVertexTransitive`: the automorphism group acts transitively on
 its vertices. -/

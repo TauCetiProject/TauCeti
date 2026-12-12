@@ -94,6 +94,22 @@ def changeBandHomRestrictionIso :
     inv_hom_id := congrArg Sheaf.Torsor.Hom.hom
       (b.changeBandHomRestrictionTorsorIso φ f x y).inv_hom_id }
 
+/-- The underlying sheaf morphism of the torsor comparison is the forward comparison
+`changeBandHomRestrictionIso`, so the `changeBandHomRestrictionIso` lemmas apply to it. -/
+@[simp]
+lemma changeBandHomRestrictionTorsorIso_hom_hom :
+    (b.changeBandHomRestrictionTorsorIso φ f x y).hom.hom =
+      (b.changeBandHomRestrictionIso φ f x y).hom := by
+  rfl
+
+/-- The underlying sheaf morphism of the inverse torsor comparison is the inverse
+comparison `changeBandHomRestrictionIso`. -/
+@[simp]
+lemma changeBandHomRestrictionTorsorIso_inv_hom :
+    (b.changeBandHomRestrictionTorsorIso φ f x y).inv.hom =
+      (b.changeBandHomRestrictionIso φ f x y).inv := by
+  rfl
+
 /-- The inverse comparison sends an original pulled-back arrow to the restriction of
 its original representative before extension. -/
 @[simp]

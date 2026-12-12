@@ -14,6 +14,7 @@ import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.SpecialFunctions.Log.Factorial
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+import TauCeti.NumberTheory.ArithmeticFunction.VonMangoldt.Selberg
 import TauCeti.NumberTheory.AbelSummation
 import TauCeti.NumberTheory.Chebyshev.Asymptotics
 
@@ -78,14 +79,8 @@ private theorem abs_moebius_mul_sub_natFloor_le (hx : 0 ≤ x) (n : ℕ) :
 `μ · log = -(μ * Λ)`. -/
 theorem sum_moebius_mul_log_eq_neg_sum_moebius_mul_psi (x : ℝ) :
     ∑ n ∈ Icc 1 ⌊x⌋₊, (μ n : ℝ) * Real.log n = -∑ k ∈ Icc 1 ⌊x⌋₊, (μ k : ℝ) * ψ (x / k) := by
-  have hzeta : (μ : ArithmeticFunction ℝ).pmul ArithmeticFunction.log * ζ = -Λ := by
-    ext n
-    rw [ArithmeticFunction.coe_mul_zeta_apply]
-    simp_rw [ArithmeticFunction.pmul_apply, ArithmeticFunction.intCoe_apply]
-    exact ArithmeticFunction.sum_moebius_mul_log_eq
-  have hconv : (μ : ArithmeticFunction ℝ).pmul ArithmeticFunction.log = μ * -Λ := by
-    rw [← hzeta, mul_comm, mul_assoc, ArithmeticFunction.coe_zeta_mul_coe_moebius, mul_one]
-  have hsum := congrArg (fun f : ArithmeticFunction ℝ ↦ ∑ n ∈ Ioc 0 ⌊x⌋₊, f n) hconv
+  have hsum := congrArg (fun f : ArithmeticFunction ℝ ↦ ∑ n ∈ Ioc 0 ⌊x⌋₊, f n)
+    (ArithmeticFunction.coe_moebius_pmul_log.trans (mul_neg _ _).symm)
   simp only [ArithmeticFunction.pmul_apply, ArithmeticFunction.intCoe_apply,
     ArithmeticFunction.log_apply, ArithmeticFunction.sum_Ioc_mul_eq_sum_sum,
     neg_apply, sum_neg_distrib, mul_neg] at hsum

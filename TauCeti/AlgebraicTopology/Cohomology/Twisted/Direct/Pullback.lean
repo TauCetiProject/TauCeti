@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Basic
+public import TauCeti.Logic.Function.Extend
 
 /-!
 # Pullback of singular cochains with local coefficients
@@ -120,6 +121,23 @@ lemma cochainComplexPullback_comp (g : Y ⟶ Z) (L : LocalCoefficientSystem.{u, 
   simp only [cochainComplexPullback_eq, cochainComplexCoefficientMap_eq, Category.assoc,
     eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, ← Functor.map_comp_assoc,
     cochainsPullback_comp]
+
+/-- Pullback of cochains along a monomorphism is surjective in every degree: a cochain on the
+simplices of `X` extends by zero to the other simplices of `Y`. -/
+theorem cochainComplexPullback_f_surjective [Mono f] (n : ℕ) :
+    Function.Surjective ((cochainComplexPullback f L).f n) := by
+  intro c
+  have : Mono (TopCat.toSSet.map f) := Functor.map_mono _ _
+  obtain ⟨g, hg⟩ := ((mono_iff_injective ((TopCat.toSSet.map f).app (Opposite.op ⦋n⦌))).1
+    inferInstance).surjective_pi_comp_right (G := fun τ ↦ L.obj (initialVertex τ)) 0
+    ((cochainComplexXIso _ n).hom c)
+  refine ⟨(cochainComplexXIso L n).inv g, cochainComplex_ext _ fun σ ↦ ?_⟩
+  rw [cochainComplexPullback_eval, cochainComplexXIso_inv_eval]
+  exact (congrFun hg σ).trans (cochainComplexXIso_hom_apply _ n c σ)
+
+instance epi_cochainComplexPullback [Mono f] : Epi (cochainComplexPullback f L) :=
+  HomologicalComplex.epi_of_epi_f _ fun n ↦
+    (ModuleCat.epi_iff_surjective _).2 (cochainComplexPullback_f_surjective f L n)
 
 /-- Pullback on singular cohomology with values in a local system. -/
 def cohomologyPullback (n : ℕ) : cohomology L n ⟶ cohomology ((pullback f.hom).obj L) n :=

@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.BlockSum
 import TauCeti.Algebra.Group.Submonoid.Units
 import TauCeti.Algebra.Ring.Commute
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
 # Weyl and diagonal elements of the Steinberg group
@@ -125,6 +125,13 @@ def w {i j : ι} (hij : i ≠ j) (u : Rˣ) : IndexedSteinbergGroup ι R :=
 theorem w_def {i j : ι} (hij : i ≠ j) (u : Rˣ) :
     w hij u = x hij (u : R) * x hij.symm (-(u⁻¹ : Rˣ) : R) * x hij (u : R) :=
   (rfl)
+
+/-- `x_{ji}(u) = x_{ij}(u⁻¹) w_{ij}(-u⁻¹) x_{ij}(u⁻¹)` for a unit `u`: the definition
+`w_{ij}(-u⁻¹) = x_{ij}(-u⁻¹) x_{ji}(u) x_{ij}(-u⁻¹)`, solved for its middle factor. -/
+theorem x_symm_eq_x_mul_w_mul_x {i j : ι} (hij : i ≠ j) (u : Rˣ) :
+    x hij.symm (u : R) = x hij ((u⁻¹ : Rˣ) : R) * w hij (-u⁻¹) * x hij ((u⁻¹ : Rˣ) : R) := by
+  simp only [w_def, Units.val_neg, inv_neg, inv_inv, neg_neg, ← x_inv]
+  group
 
 /-- The **diagonal element** `h_{ij}(u) = w_{ij}(u) w_{ij}(-1)` of the Steinberg group, for
 distinct indices `i ≠ j` and a unit `u`. For finite `ι` its image in `GL ι R` is the diagonal
@@ -766,12 +773,12 @@ namespace IndexedSteinbergGroup
 
 variable {ι R : Type*} [CommRing R]
 
-/-- `x_{ij}(c) = x_{ji}(c⁻¹) w_{ij}(c) x_{ji}(c⁻¹)`, in the presence of a third index `k`. -/
+/-- `x_{ij}(c) = x_{ji}(c⁻¹) w_{ij}(c) x_{ji}(c⁻¹)`, in the presence of a third index `k`:
+`x_symm_eq_x_mul_w_mul_x` for the reversed pair, with `w_{ji}(-c⁻¹) = w_{ij}(c)`. -/
 private theorem x_eq_x_mul_w_mul_x {i j k : ι} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) (c : Rˣ) :
     x hij (c : R) = x hij.symm ((c⁻¹ : Rˣ) : R) * w hij c * x hij.symm ((c⁻¹ : Rˣ) : R) := by
-  rw [← w_symm_neg_inv hij hik hjk, w_def]
-  simp only [Units.val_neg, inv_neg, inv_inv, neg_neg, ← x_inv]
-  group
+  rw [← w_symm_neg_inv hij hik hjk]
+  exact x_symm_eq_x_mul_w_mul_x hij.symm c
 
 /-- **A product formula for Weyl elements.** Over a commutative ring, if `u + v = 1` for units
 `u` and `v`, then `w_{ij}(u) w_{ij}(v) = w_{ij}(u v⁻¹) w_{ij}(1)`, in the presence of a third index

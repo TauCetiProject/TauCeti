@@ -54,7 +54,7 @@ instance isIrreducible_typeB_standard :
     rw [Orthogonal.typeB]
     apply isIrreducible_skewAdjointMatricesLieSubalgebra_standard (J := Orthogonal.JB ι K)
     · exact Orthogonal.isSymm_JB
-    · exact Orthogonal.isUnit_JB (isUnit_iff_ne_zero.mpr (NeZero.ne (2 : K)))
+    · exact Orthogonal.isUnit_JB_iff.mpr (isUnit_iff_ne_zero.mpr (NeZero.ne (2 : K)))
     · simp only [Fintype.card_sum, Fintype.card_unit]
       have := Fintype.card_pos_iff.mpr h
       omega
