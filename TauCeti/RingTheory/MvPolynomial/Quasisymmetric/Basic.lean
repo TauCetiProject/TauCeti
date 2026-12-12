@@ -214,7 +214,7 @@ theorem IsSymmetric.isQuasisymmetric {p : MvPolynomial σ R} (hp : p.IsSymmetric
     rcases finite_or_infinite σ with hσ | hσ
     · exact Cardinal.extend_function_finite f ⟨Equiv.refl σ⟩
     · exact Cardinal.extend_function_of_lt f
-        ((Cardinal.lt_aleph0_of_finite _).trans_le (Cardinal.aleph0_le_mk σ)) ⟨Equiv.refl σ⟩
+        ((Cardinal.mk_lt_aleph0 _).trans_le (Cardinal.aleph0_le_mk σ)) ⟨Equiv.refl σ⟩
   have hgφ : ⇑g ∘ ⇑φ = ⇑ψ := funext fun i => by
     simpa only [Function.comp_apply, f, Function.Embedding.trans_apply, Equiv.coe_toEmbedding,
       Equiv.ofInjective_symm_apply, RelEmbedding.coe_toEmbedding] using hg ⟨φ i, i, rfl⟩

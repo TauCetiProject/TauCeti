@@ -66,23 +66,18 @@ theorem factorialMeasure_pi_eq_factorialCountMoment [StandardBorelSpace S]
       (ENNReal.sum_lt_top.2 fun j _ ↦ (hfin j).lt_top)).ne
   obtain ⟨k, x, hx⟩ :=
     (ξ.isIntegerValued.restrict (A := ⋃ j, B j)).exists_eq_sum_fin_dirac
-  -- the window `B j` holds the points `x a` with `a` in the cell `t j`
-  let t (j : κ) : Finset (Fin k) := {a | x a ∈ B j}
-  have ht : Pairwise (Function.onFun Disjoint t) := fun j j' hjj' ↦
-    Finset.disjoint_filter.2 fun a _ h h' ↦ Set.disjoint_left.1 (hd hjj') h h'
-  have hcount (j : κ) : (ξ.count (B j)).toNat = #(t j) := by
-    have h : ((ξ.count (B j) : ℕ∞) : ℝ≥0∞) = ((#(t j) : ℕ) : ℕ∞) := by
+  -- the window `B j` holds the points `x a` with `a` in `{a | x a ∈ B j}`
+  have hcount (j : κ) : (ξ.count (B j)).toNat = #{a | x a ∈ B j} := by
+    have h : ((ξ.count (B j) : ℕ∞) : ℝ≥0∞) = ((#{a | x a ∈ B j} : ℕ) : ℕ∞) := by
       rw [coe_count, ← Measure.restrict_eq_self _ (subset_iUnion B j), hx, ENat.toENNReal_coe]
-      simp [Measure.dirac_apply' _ (hB j), indicator_apply, Finset.sum_boole, t]
+      simp [Measure.dirac_apply' _ (hB j), indicator_apply, Finset.sum_boole]
     rw [ENat.toENNReal_inj.1 h, ENat.toNat_natCast]
   have hbox : (univ.pi fun i ↦ B (c i)) ⊆ univ.pi fun _ ↦ ⋃ j, B j :=
     pi_mono fun i _ ↦ subset_iUnion B (c i)
   rw [← Measure.restrict_eq_self _ hbox, ← Measure.factorialMeasure_restrict _ hW, hx,
-    Measure.factorialMeasure_sum_dirac_univ_pi x fun i ↦ hB (c i), factorialCountMoment_def]
-  have hcard : Nat.card {σ : Fin n ↪ Fin k // ∀ i, x (σ i) ∈ B (c i)} =
-      Nat.card {σ : Fin n ↪ Fin k // ∀ i, σ i ∈ t (c i)} :=
-    Nat.card_congr (Equiv.subtypeEquivRight fun σ ↦ by simp [t])
-  rw [hcard, Nat.card_embedding_mem_comp_eq_prod_descFactorial t ht c, Nat.cast_prod]
-  simp [hcount, Function.occCount_eq_card_filter]
+    Measure.factorialMeasure_sum_dirac_univ_pi x fun i ↦ hB (c i), factorialCountMoment_def,
+    Nat.card_eq_fintype_card, Fintype.card_subtype,
+    card_filter_embedding_forall_mem_eq_prod_descFactorial hd x c, Nat.cast_prod]
+  simp [hcount]
 
 end TauCeti.PointMeasure

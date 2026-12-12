@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Center.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Coinvariants
 public import TauCeti.RingTheory.Smooth.GeometricallyReduced
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 
 /-!
 # The represented center quotient of a reductive group
@@ -94,6 +95,15 @@ theorem kernelHopfIdeal_centerQuotientι_eq (hH : reductiveCommHopfAlgProperty k
   let _ : Algebra.Smooth k H := hH.smooth
   exact CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq
     (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal
+
+/-- The center quotient of a commutative reductive group is trivial. -/
+theorem augmentation_centerQuotient_eq_bot_of_isCocomm (hH : reductiveCommHopfAlgProperty k H)
+    [Coalgebra.IsCocomm k H.obj] : HopfIdeal.augmentation k hH.centerQuotient.obj = ⊥ := by
+  have hker : CommHopfAlgCat.kernelHopfIdeal hH.centerQuotientι = ⊥ :=
+    hH.kernelHopfIdeal_centerQuotientι_eq.trans
+      ((CommHopfAlgCat.centerDefiningIdeal_eq_bot_iff_isCocomm H.obj).mpr inferInstance)
+  exact CommHopfAlgCat.augmentation_eq_bot_of_kernelHopfIdeal_eq_bot hH.centerQuotientι
+    hH.faithfullyFlat_centerQuotientι hker
 
 /-- The represented center-quotient projection is a central isogeny when the scheme-theoretic
 center is finite. -/
