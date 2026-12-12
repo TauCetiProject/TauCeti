@@ -35,8 +35,6 @@ are computed one block at a time.
 * `TauCeti.Fock.signBlocks_mul`, `TauCeti.Fock.signBlocks_one`,
   `TauCeti.Fock.conjTranspose_signBlocks`, `TauCeti.Fock.det_signBlocks`: the algebraic
   operations act block by block.
-* `TauCeti.Fock.signBlocks_mem_unitaryGroup_iff`: `signBlocks ε a b` is unitary exactly when
-  both blocks are.
 * `TauCeti.Fock.blockTriangular_signBlocks_iff`: `signBlocks ε a b` is triangular for an order `o`
   exactly when both blocks are triangular for the restrictions of `o`.
 * `TauCeti.Fock.diagChar_signBlocks`: the diagonal character splits over the two blocks.
@@ -136,9 +134,8 @@ theorem toBlock_signBlocks_neg [Zero R] :
 
 /-- A block diagonal matrix determines its two blocks. -/
 theorem signBlocks_inj [Zero R] : signBlocks ε a b = signBlocks ε a' b' ↔ a = a' ∧ b = b' := by
-  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun h ↦ h.1 ▸ h.2 ▸ rfl⟩
-  · rw [← toBlock_signBlocks_pos (a := a) (b := b), h, toBlock_signBlocks_pos]
-  · rw [← toBlock_signBlocks_neg (a := a) (b := b), h, toBlock_signBlocks_neg]
+  rw [signBlocks_def, signBlocks_def, (reindex _ _).injective.eq_iff, fromBlocks_inj]
+  simp
 
 /-- A matrix whose entries vanish at indices of different signs is the block diagonal matrix of
 its two diagonal blocks. -/
@@ -177,13 +174,6 @@ blocks. -/
 theorem det_signBlocks [Fintype ι] [DecidableEq ι] [CommRing R] :
     (signBlocks ε a b).det = a.det * b.det := by
   simp [signBlocks_def, det_fromBlocks_zero₂₁]
-
-/-- A block diagonal matrix is unitary exactly when both of its blocks are. -/
-theorem signBlocks_mem_unitaryGroup_iff [Fintype ι] [DecidableEq ι] [CommRing R] [StarRing R] :
-    signBlocks ε a b ∈ Matrix.unitaryGroup ι R ↔
-      a ∈ Matrix.unitaryGroup {i // ε i = 1} R ∧ b ∈ Matrix.unitaryGroup {i // ¬ε i = 1} R := by
-  simp only [mem_unitaryGroup_iff', star_eq_conjTranspose, conjTranspose_signBlocks,
-    signBlocks_mul, ← signBlocks_one (ε := ε), signBlocks_inj]
 
 /-- A block diagonal matrix depends continuously on its two blocks. -/
 @[fun_prop]
@@ -256,10 +246,8 @@ theorem coe_signBlocksGL (g : GL {i // ε i = 1} R × GL {i // ¬ε i = 1} R) :
   simp [signBlocksGL, signBlocks_def]
 
 /-- The block diagonal homomorphism is injective. -/
-theorem signBlocksGL_injective : Function.Injective (signBlocksGL ε R) := fun g h hgh ↦ by
-  have := congrArg Units.val hgh
-  rw [coe_signBlocksGL, coe_signBlocksGL, signBlocks_inj] at this
-  exact Prod.ext (Units.ext this.1) (Units.ext this.2)
+theorem signBlocksGL_injective : Function.Injective (signBlocksGL ε R) :=
+  (Equiv.reindexGL _ R).injective.comp fromBlocksGL_injective
 
 end Ring
 
@@ -277,13 +265,19 @@ theorem signBlocksGL_mem_blockTriangularGroup_iff [CommRing R] {α : Type*} [Lin
 blocks. -/
 theorem exists_signBlocksGL_eq {g : GL ι ℂ} (hg : (g : Matrix ι ι ℂ) ∈ blockDiagonalSubalgebra ε) :
     ∃ h, signBlocksGL ε ℂ h = g := by
-  obtain ⟨a, b, hab⟩ := mem_blockDiagonalSubalgebra_iff_exists_signBlocks.1 hg
-  have hdet : IsUnit (a.det * b.det) := by
-    rw [← det_signBlocks, hab]
-    exact (Matrix.isUnit_iff_isUnit_det _).1 g.isUnit
-  obtain ⟨ua, hua⟩ := (Matrix.isUnit_iff_isUnit_det a).2 (isUnit_of_mul_isUnit_left hdet)
-  obtain ⟨ub, hub⟩ := (Matrix.isUnit_iff_isUnit_det b).2 (isUnit_of_mul_isUnit_right hdet)
-  exact ⟨(ua, ub), Units.ext (by simp [hua, hub, hab])⟩
+  rw [mem_blockDiagonalSubalgebra_iff_apply_eq_zero] at hg
+  let g' : GL ({i // ε i = 1} ⊕ {i // ¬ε i = 1}) ℂ :=
+    (Equiv.reindexGL (Equiv.sumCompl (ε · = 1)) ℂ).symm g
+  have h₁₂ : (g'.val).toBlocks₁₂ = 0 := by
+    ext i j
+    simpa [g', Equiv.reindexGL_symm, toBlocks₁₂] using
+      hg _ _ fun h ↦ j.property (h ▸ i.property)
+  have h₂₁ : (g'.val).toBlocks₂₁ = 0 := by
+    ext i j
+    simpa [g', Equiv.reindexGL_symm, toBlocks₂₁] using
+      hg _ _ fun h ↦ i.property (h.symm ▸ j.property)
+  obtain ⟨h, hh⟩ := mem_range_fromBlocksGL_iff.2 ⟨h₁₂, h₂₁⟩
+  exact ⟨h, by simp [signBlocksGL, hh, g']⟩
 
 end GeneralLinear
 

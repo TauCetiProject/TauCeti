@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.HeisenbergModel.Fock.SignBlocks
 public import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
+import TauCeti.Topology.Algebra.Group.Units
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 
@@ -57,10 +59,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
 form `diag 1` is the standard hermitian form. -/
 theorem maxCompact_one : maxCompact (1 : ι → ℤˣ) = unitarySubgroup (GL ι ℂ) := by
   ext g
-  rw [mem_maxCompact_iff, and_iff_right_iff_imp, mem_unitarySubgroup_GL_iff_mem_unitaryGroup,
-    mem_unitaryGroup_iff']
-  intro hg
-  rw [mem_unitaryGroupOf_iff, signMatrix_one, Matrix.mul_one, hg]
+  rw [mem_maxCompact_iff, unitaryGroup, signMatrix_one, Matrix.unitaryGroupOf_one, and_self]
 
 /-- An invertible matrix lies in `K_1` exactly when it is unitary. -/
 theorem mem_maxCompact_one_iff {g : GL ι ℂ} :
@@ -72,7 +71,8 @@ unitary. -/
 theorem signBlocksGL_mem_maxCompact_iff {g : GL {i // ε i = 1} ℂ × GL {i // ¬ε i = 1} ℂ} :
     signBlocksGL ε ℂ g ∈ maxCompact ε ↔
       g.1 ∈ maxCompact (1 : {i // ε i = 1} → ℤˣ) ∧ g.2 ∈ maxCompact (1 : {i // ¬ε i = 1} → ℤˣ) := by
-  rw [mem_maxCompact_one_iff, mem_maxCompact_one_iff, ← signBlocks_mem_unitaryGroup_iff,
+  rw [mem_maxCompact_one_iff, mem_maxCompact_one_iff,
+    ← reindex_fromBlocks_zero_zero_mem_unitary_iff (Equiv.sumCompl (ε · = 1)), ← signBlocks_def,
     ← coe_signBlocksGL, ← mem_unitarySubgroup_GL_iff_mem_unitaryGroup, mem_maxCompact_iff,
     and_iff_right_iff_imp]
   -- A unitary matrix commuting with `diag ε` preserves the form `diag ε`.
@@ -112,10 +112,8 @@ private theorem continuous_signBlocksHom : Continuous (signBlocksHom ε) := by
   have hval : Continuous fun g ↦ ((signBlocksHom ε g : GL ι ℂ) : Matrix ι ι ℂ) := by
     simp_rw [coe_signBlocksHom]
     fun_prop
-  -- The topology of `GL ι ℂ` is induced by the pair `(g, g⁻¹)` of matrices, and the inverse of
-  -- `signBlocksHom ε g` is `signBlocksHom ε g⁻¹`.
-  refine continuous_induced_rng.2 (Units.continuous_iff.2 ⟨hval, ?_⟩)
-  simpa [Function.comp_def] using hval.comp continuous_inv
+  exact continuous_induced_rng.2
+    (((maxCompact ε).subtype.comp (signBlocksHom ε)).continuous_iff_continuous_val.2 hval)
 
 variable (ε) in
 /-- **`K_ε = U(p) × U(q)`.** The isomorphism of topological groups `K_1 × K_1 ≃ₜ* K_ε` that puts

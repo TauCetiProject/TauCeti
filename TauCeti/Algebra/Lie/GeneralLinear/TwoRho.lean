@@ -125,9 +125,11 @@ theorem twoRhoOn_subtype {α : Type*} [LT α] [DecidableLT α] (l : n → α) (r
     twoRhoOn (fun b : {b // p b} ↦ l b) (fun _ _ ↦ True) a = twoRhoOn l r a := by
   have hcard (q : n → Prop) [DecidablePred q] :
       (Finset.univ.filter fun b : {b // p b} ↦ True ∧ q b).card =
-        (Finset.univ.filter fun b ↦ r a b ∧ q b).card :=
-    Finset.card_bij (fun b _ ↦ (b : n)) (by simp +contextual [hr a _ a.property, Subtype.property])
-      (by simp) (by simp +contextual [hr a _ a.property])
+        (Finset.univ.filter fun b ↦ r a b ∧ q b).card := by
+    rw [← Finset.card_map (Function.Embedding.subtype p)]
+    congr 1
+    ext b
+    simp [hr a b a.property, and_comm]
   rw [twoRhoOn_def, twoRhoOn_def, hcard (l · < l a), hcard (l a < l ·)]
 
 /-- For a linearly ordered `l : n → α` with `l b ≤ l a` and relations `r a`, `r b` that agree,
