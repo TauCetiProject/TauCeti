@@ -46,10 +46,8 @@ representations `σ : G →* GL m R` and `ρ : G →* GL n R` via `kroneckerHom`
 def kroneckerDistribMulAction {G : Type*} [Group G] (σ : G →* GL m R) (ρ : G →* GL n R) :
     DistribMulAction G (m × n → R) :=
   DistribMulAction.compHom (m × n → R)
-    (({ toFun := Matrix.mulVecLin
-        map_one' := Matrix.mulVecLin_one
-        map_mul' := Matrix.mulVecLin_mul } : Matrix (m × n) (m × n) R →* Module.End R (m × n → R))
-      |>.comp ((Units.coeHom (Matrix (m × n) (m × n) R)).comp (kroneckerHom.comp (σ.prod ρ))))
+    (Matrix.mulVecModuleEnd.comp
+      ((Units.coeHom (Matrix (m × n) (m × n) R)).comp (kroneckerHom.comp (σ.prod ρ))))
 
 /-- Evaluating `kroneckerDistribMulAction` applies the Kronecker product matrix by `mulVec`. -/
 @[simp]
