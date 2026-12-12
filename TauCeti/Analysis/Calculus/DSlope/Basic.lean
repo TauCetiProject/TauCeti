@@ -232,13 +232,15 @@ theorem eventuallyEq_dslope_update_of_factorization {𝕜 ι F : Type*}
 end TauCeti
 
 /-- The divided difference at `0` of an odd function is even. -/
-theorem Function.Odd.even_dslope_zero {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [CharZero 𝕜]
+theorem Function.Odd.even_dslope_zero {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E}
     (hf : Function.Odd f) : Function.Even (dslope f 0) := by
   intro t
   by_cases ht : t = 0
   · simp [ht]
-  have : HasUniqueDiv E := .of_isTorsionFree 𝕜 E
+  have h0 : f 0 = -f 0 := by simpa only [neg_zero] using hf 0
   rw [dslope_of_ne _ (neg_ne_zero.2 ht), dslope_of_ne _ ht, slope_def_module,
-    slope_def_module, hf.map_zero, hf t]
-  simp
+    slope_def_module, hf t, sub_zero, sub_zero, inv_neg]
+  calc
+    (-t⁻¹) • (-f t - f 0) = (-t⁻¹) • (-f t - -f 0) := by rw [← h0]
+    _ = t⁻¹ • (f t - f 0) := by rw [neg_sub_neg, neg_smul, ← smul_neg, neg_sub]
