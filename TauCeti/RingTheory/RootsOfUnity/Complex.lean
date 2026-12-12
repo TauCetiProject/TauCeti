@@ -35,6 +35,8 @@ roots of unity of absolute value `√2`.
   cardinality.
 * `TauCeti.norm_map_multiset_sum_le_card`: the image in `ℂ` of a sum of `n`-th roots of unity has
   absolute value at most the number of summands, under any ring homomorphism.
+* `map_inv_pow_eq_conj`: a ring map to `ℂ` sends `ζ⁻ⁱ` to the conjugate of the image of `ζⁱ`, for
+  a root of unity `ζ`.
 
 ## References
 
@@ -120,5 +122,14 @@ theorem sum_eq_zero_or_norm_sum_eq_card_of_isIntegral {n : ℕ} (hn : n ≠ 0) {
       Complex.norm_eq_one_of_pow_eq_one (by rw [← map_pow, hpow, map_one]) hm.ne'
     rw [hαcoe, norm_div, Complex.norm_natCast, div_eq_one_iff_eq (by positivity)] at hnorm
     exact hnorm
+
+open scoped ComplexConjugate in
+/-- For an `n`-th root of unity `ζ` with `n ≠ 0`, each ring map to `ℂ` sends `ζ⁻ⁱ` to the complex
+conjugate of the image of `ζⁱ`. -/
+theorem _root_.map_inv_pow_eq_conj {E F : Type*} [Field E] [FunLike F E ℂ] [RingHomClass F E ℂ]
+    {n : ℕ} {ζ : E} (hn : n ≠ 0) (hζ : ζ ^ n = 1) (σ : F) (i : ℕ) :
+    σ (ζ⁻¹ ^ i) = conj (σ (ζ ^ i)) := by
+  have hσ : (σ ζ) ^ n = 1 := by rw [← map_pow, hζ, map_one]
+  simp only [map_pow, map_inv₀, Complex.inv_eq_conj (Complex.norm_eq_one_of_pow_eq_one hσ hn)]
 
 end TauCeti

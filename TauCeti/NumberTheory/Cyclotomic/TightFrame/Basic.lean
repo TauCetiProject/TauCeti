@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Trace.Basic
 public import TauCeti.Analysis.Polynomial.L1Norm
 import Mathlib.Algebra.Field.GeomSum
 import TauCeti.RingTheory.Polynomial.Cyclotomic.TraceDualBounds
+import TauCeti.RingTheory.RootsOfUnity.Complex
 
 /-!
 # Tight frames from powers of a root of unity
@@ -70,14 +71,6 @@ theorem sum_conj_mul_apply_gen_pow [CommRing E] [Algebra K E] (pb : PowerBasis K
     rw [ite_eq_right h, Fin.sum_univ_eq_sum_range, geom_sum_eq hratio, mul_pow,
       inv_pow, hσ, ← map_pow, hζ, map_one]
     simp
-
-/-- For a root of unity `ζ`, each ring map to `ℂ` sends `ζ⁻ⁱ` to the complex conjugate of the
-image of `ζⁱ`. -/
-theorem _root_.map_inv_pow_eq_conj {F : Type*} [Field E] [FunLike F E ℂ] [RingHomClass F E ℂ]
-    {ζ : E} (hn : n ≠ 0) (hζ : ζ ^ n = 1) (σ : F) (i : ℕ) :
-    σ (ζ⁻¹ ^ i) = conj (σ (ζ ^ i)) := by
-  have hσ : (σ ζ) ^ n = 1 := by rw [← map_pow, hζ, map_one]
-  simp only [map_pow, map_inv₀, Complex.inv_eq_conj (Complex.norm_eq_one_of_pow_eq_one hσ hn)]
 
 open Classical in
 /-- The inverse powers of a root generating a power basis satisfy the same orthogonality
