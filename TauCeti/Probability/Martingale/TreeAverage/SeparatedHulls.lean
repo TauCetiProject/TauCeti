@@ -33,7 +33,9 @@ open MeasureTheory ProbabilityTheory Set
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+section Seminormed
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
 private theorem dist_children_ge {x : ℕ → E} {δ : ℝ}
     (hsep : ∀ k a, a ∈ convexHull ℝ (x '' Iic k) →
@@ -97,6 +99,10 @@ theorem le_norm_treeAverage_succ_sub_of_separated_convexHulls {x : ℕ → E} {�
   · rw [h, dist_right_midpoint]
     norm_num
     linarith
+
+end Seminormed
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- A nonreflexive real or complex Banach space admits unit-ball binary martingales of
 arbitrarily large finite depth with one fixed positive lower bound on every jump. -/

@@ -142,9 +142,9 @@ theorem treeAverage_binary_eq_midpoint (x : ℕ → E) {n j : ℕ} (hj : j < n)
 
 end Algebra
 
-section Normed
+section Seminormed
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- A common norm bound on the vectors in a block also bounds its average. -/
 theorem norm_treeAverage_le (x : ℕ → E) (b n j : ℕ) (ω : Fin (b ^ n)) {C : ℝ}
@@ -157,6 +157,12 @@ theorem norm_treeAverage_le (x : ℕ → E) (b n j : ℕ) (ω : Fin (b ^ n)) {C 
     rintro _ ⟨i, hi, rfl⟩
     simpa using hx i hi
   simpa using hsub (treeAverage_mem_convexHull x b n j ω)
+
+end Seminormed
+
+section Normed
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The averages of arbitrary Banach-valued leaf vectors form a martingale on the uniform
 tree. -/
