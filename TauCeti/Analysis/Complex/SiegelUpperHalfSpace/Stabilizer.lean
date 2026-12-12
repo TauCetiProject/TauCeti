@@ -33,7 +33,8 @@ a level-`N` structure with `N ≥ 3` removes all automorphisms.
 The bound `N ≥ 3` is sharp for `g ≥ 1`: at level two, `-1 ∈ Sp_{2g}(ℤ)` reduces to the identity
 modulo `2` and acts trivially on `H_g`
 (`TauCeti.SiegelUpperHalfSpace.smul_eq_self_of_coe_eq_neg_one`), so it fixes every point and lies
-in `Γ_g(2)`; it is nontrivial exactly when `g ≥ 1`.
+in `Γ_g(2)`; it is nontrivial exactly when `g ≥ 1`, and then `Γ_g(2)` does not act freely
+(`TauCeti.SiegelUpperHalfSpace.not_isCancelSMul_Gamma_two`).
 
 ## Main results
 
@@ -52,6 +53,8 @@ in `Γ_g(2)`; it is nontrivial exactly when `g ≥ 1`.
   in the sense of Mathlib's `IsCancelSMul`.
 * `TauCeti.SiegelUpperHalfSpace.exists_ne_one_map_two_eq_one_forall_smul_eq_self`: for `g ≥ 1`, at
   level two a nontrivial element of `Γ_g(2)` fixes every point.
+* `TauCeti.SiegelUpperHalfSpace.not_isCancelSMul_Gamma_two`: for `g ≥ 1`, `Γ_g(2)` does not act
+  freely on `H_g`.
 
 ## References
 
@@ -115,7 +118,7 @@ instance finite_stabilizer (Ω : SiegelUpperHalfSpace g) :
       ⟨GLSymplectic.map (Fin g) (Int.castRingHom ℝ)
         ((GLSymplectic.mulEquivSymplecticGroup (Fin g) ℤ).symm M), ?_, ?_⟩
   · rwa [SetLike.mem_coe, MulAction.mem_stabilizer_iff, SymplecticGroup.map_intCast_smul]
-  · simp [GLSymplectic.coe_mulEquivSymplecticGroup_symm_apply]
+  · exact GLSymplectic.coe_map_mulEquivSymplecticGroup_symm _ _ _ _
 
 /-- The stabilizer of `Ω` in `Sp_{2g}(ℤ)`, read as a subgroup of `GL_{2g}(ℤ)`, is finite. -/
 private theorem finite_map_stabilizer (Ω : SiegelUpperHalfSpace g) :
@@ -139,9 +142,8 @@ theorem injOn_map_stabilizer {N : ℕ} (hN : 3 ≤ N) (Ω : SiegelUpperHalfSpace
       (GLSymplectic.ofSymplecticGroup (Fin g) ℤ))
   refine GLSymplectic.ofSymplecticGroup_injective (Fin g) ℤ (congrArg Subtype.val (hinj (a₁ :=
     ⟨_, Subgroup.mem_map_of_mem _ hM⟩) (a₂ := ⟨_, Subgroup.mem_map_of_mem _ hM'⟩) ?_))
-  refine Units.ext (Matrix.ext fun i j ↦ ?_)
-  simpa only [MonoidHom.domRestrict_apply, Matrix.GeneralLinearGroup.map_apply,
-    GLSymplectic.coe_ofSymplecticGroup, Matrix.map_apply] using congrFun (congrFun h i) j
+  refine Units.ext ?_
+  simpa only [MonoidHom.domRestrict_apply, GLSymplectic.coe_map_ofSymplecticGroup] using h
 
 /-- **A uniform bound on the stabilizers**: for `N ≥ 3`, the stabilizer of every point of `H_g` in
 `Sp_{2g}(ℤ)` has at most `|Sp_{2g}(ℤ/N)|` elements, since reduction modulo `N` is injective on
@@ -153,12 +155,9 @@ theorem natCard_stabilizer_le {N : ℕ} (hN : 3 ≤ N) (Ω : SiegelUpperHalfSpac
   refine Nat.card_le_card_of_injective (fun M ↦ GLSymplectic.map (Fin g) (Int.castRingHom (ZMod N))
     ((GLSymplectic.mulEquivSymplecticGroup (Fin g) ℤ).symm M)) fun M M' h ↦
       Subtype.ext (injOn_map_stabilizer hN Ω M.property M'.property ?_)
-  have h' := congrArg (fun A : GLSymplectic (Fin g) (ZMod N) ↦
-    ((A : GL (Fin g ⊕ Fin g) (ZMod N)) : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) (ZMod N))) h
-  ext i j
-  simpa only [GLSymplectic.coe_map, GLSymplectic.coe_mulEquivSymplecticGroup_symm_apply,
-    Matrix.GeneralLinearGroup.map_apply, GLSymplectic.coe_ofSymplecticGroup, Matrix.map_apply]
-    using congrFun (congrFun h' i) j
+  simpa only [GLSymplectic.coe_map_mulEquivSymplecticGroup_symm] using
+    congrArg (fun A : GLSymplectic (Fin g) (ZMod N) ↦
+      ((A : GL (Fin g ⊕ Fin g) (ZMod N)) : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) (ZMod N))) h
 
 /-- **`Γ_g(N)`, `N ≥ 3`, acts freely on `H_g`**: an element of `Sp_{2g}(ℤ)` congruent to the
 identity modulo `N ≥ 3` that fixes a point of the Siegel upper half space is the identity. -/
@@ -202,9 +201,25 @@ theorem exists_ne_one_map_two_eq_one_forall_smul_eq_self [NeZero g] :
     smul_eq_self_of_coe_eq_neg_one rfl⟩
   · have := congrFun (congrFun (congrArg Subtype.val h) (Sum.inl 0)) (Sum.inl 0)
     simp at this
-  · change (-1 : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ).map (Int.castRingHom (ZMod 2)) = 1
-    rw [Matrix.map_neg _ (map_neg _), Matrix.map_one _ (map_zero _) (map_one _),
+  · rw [Subtype.coe_mk, Matrix.map_neg _ (map_neg _), Matrix.map_one _ (map_zero _) (map_one _),
       ← neg_one_smul (ZMod 2), CharTwo.neg_one_eq_one, one_smul]
+
+/-- **`Γ_g(2)` does not act freely on `H_g`** for `g ≥ 1`, in the sense of Mathlib's
+`IsCancelSMul`: the element `-1` of `Γ_g(2)` fixes every point. So the bound `3 ≤ N` in
+`TauCeti.SiegelUpperHalfSpace.isCancelSMul_Gamma` is sharp. -/
+theorem not_isCancelSMul_Gamma_two [NeZero g] :
+    ¬ IsCancelSMul (GLSymplectic.Gamma (Fin g) (Int.castRingHom (ZMod 2)))
+      (SiegelUpperHalfSpace g) := fun h ↦ by
+  obtain ⟨M, hM1, hM2, hfix⟩ := exists_ne_one_map_two_eq_one_forall_smul_eq_self (g := g)
+  have hmem : (GLSymplectic.mulEquivSymplecticGroup (Fin g) ℤ).symm M ∈
+      GLSymplectic.Gamma (Fin g) (Int.castRingHom (ZMod 2)) := by
+    rwa [GLSymplectic.mem_Gamma_iff, GLSymplectic.coe_mulEquivSymplecticGroup_symm_apply,
+      GLSymplectic.coe_ofSymplecticGroup]
+  refine hM1 ((GLSymplectic.mulEquivSymplecticGroup (Fin g) ℤ).symm.injective ?_)
+  rw [map_one]
+  refine congrArg Subtype.val
+    (isCancelSMul_iff_eq_one_of_smul_eq.1 h ⟨_, hmem⟩ basePoint ?_)
+  rw [Subgroup.mk_smul, ← mulEquivSymplecticGroup_smul, MulEquiv.apply_symm_apply, hfix]
 
 end SiegelUpperHalfSpace
 
