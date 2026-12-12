@@ -104,9 +104,9 @@ theorem closure_titsSystem_simple_eq_fixedSubgroup_weylMap :
     Subgroup.closure (D.titsSystem K).simple =
       fixedSubgroup ((D.titsSystem K).weylMap (D.titsSystem K) (D.extendedElementaryMap σ)
         (fun _ ↦ D.extendedElementaryMap_mem_subgroupB σ)
-        (fun _ ↦ D.extendedElementaryMap_mem_subgroupN σ)) := by
-  rw [D.weylMap_extendedElementaryMap σ, fixedSubgroup_eq_top_iff.mpr rfl]
-  exact (D.titsSystem K).closure_simple
+        (fun _ ↦ D.extendedElementaryMap_mem_subgroupN σ)) :=
+  (D.titsSystem K).closure_simple_eq_fixedSubgroup_weylMap _ _ _
+    fun s _ ↦ D.exists_mk_eq_and_extendedElementaryMap_eq σ s
 
 /-! ### The fixed points of a Bruhat cell -/
 

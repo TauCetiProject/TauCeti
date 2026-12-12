@@ -25,8 +25,7 @@ which exists under the hypotheses of that definition, is split by `U^F`. Those h
 expected to hold for a Steinberg endomorphism of a reductive group, where `G^F` is a finite group
 of Lie type, but this file does not prove them. They are proved in
 `TauCeti.Algebra.AlgebraicGroup.Chevalley.TitsSystem.FixedPoints` for the endomorphisms of the
-extended elementary subgroup of a Chevalley datum induced by endomorphisms of the field, and not
-yet for twisted Steinberg endomorphisms.
+extended elementary subgroup of a Chevalley datum induced by endomorphisms of the field.
 
 The split Tits system on `G^F` is an input of the simplicity criterion
 `TauCeti.SplitTitsSystem.isSimpleGroup_derivedCentralQuotient`. The criterion needs, besides the
