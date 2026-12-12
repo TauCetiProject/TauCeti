@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.OpenCell
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramSection.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.QuasiReflection
@@ -57,16 +58,12 @@ private theorem frameColumns_gram_pair_eq {g h : G}
 private theorem frameColumns_gram_pair_det_ne_zero (g : G)
     (hg : frameGram T (mat g) ∈ TauCeti.Matrix.besselOpenCell ℂ r) :
     ((fromCols E (mat g * E))ᴴ * J * fromCols E (mat g * E)).det ≠ 0 := by
-  have hdisc := TauCeti.Matrix.mem_besselOpenCell_iff_gramDisc_pos.1 hg
-  rw [gramDisc_def, one_pow, one_mul] at hdisc
-  have hself : Eᴴ * J * E = single (Fin.last r) (Fin.last r) (-1 : ℂ) := by
-    simpa only [middleGram_inr_inr] using frameColumns_gram_self (ϱ := r) T
   rw [det_conjTranspose_fromCols_mul_mul_fromCols_mul_of_frame
       (isHermitian_splitGram (isHermitian_middleGram (by simp)))
-      (mem_unitaryGroupOf_iff.1 g.property) hself hself, frameColumns_gram, one_mul, one_mul]
-  refine mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)) (sub_ne_zero.mpr ?_)
-  simpa only [Complex.star_def, Complex.mul_conj', ← Complex.ofReal_pow, ne_eq, Complex.ofReal_inj]
-    using (sub_pos.mp hdisc).ne'
+      (mem_unitaryGroupOf_iff.1 g.property) besselFrame_selfGram besselFrame_selfGram,
+    frameColumns_gram, one_mul, one_mul]
+  exact mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
+    (TauCeti.Matrix.det_mul_star_sub_ne_zero_of_mem_besselOpenCell hg)
 
 /-- On the Bessel open cell, the Gram fiber of `g` is exactly the double coset of `g` by the
 pointwise frame stabilizer. -/

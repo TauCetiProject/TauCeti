@@ -153,6 +153,13 @@ theorem mem_besselOpenCell_iff {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜} :
     Z ∈ besselOpenCell 𝕜 ϱ ↔ IsUnit Z ∧ ‖Z⁻¹ (last ϱ) (last ϱ)‖ < 1 :=
   (Iff.rfl)
 
+/-- The open cell is stable under conjugate transposition. -/
+theorem conjTranspose_mem_besselOpenCell_iff
+    [StarRing 𝕜] [NormedStarGroup 𝕜] {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜} :
+    Zᴴ ∈ besselOpenCell 𝕜 ϱ ↔ Z ∈ besselOpenCell 𝕜 ϱ := by
+  rw [mem_besselOpenCell_iff, mem_besselOpenCell_iff, ← star_eq_conjTranspose, isUnit_star,
+    star_eq_conjTranspose, ← conjTranspose_nonsing_inv, conjTranspose_apply, norm_star]
+
 end SeminormedCommRing
 
 section NormedField
@@ -184,12 +191,24 @@ theorem isOpen_besselOpenCell : IsOpen (besselOpenCell 𝕜 ϱ) := by
   rw [hcell]
   exact isOpen_Ioi.preimage hg
 
-/-- The open cell is stable under conjugate transposition. -/
-theorem conjTranspose_mem_besselOpenCell_iff
-    [StarRing 𝕜] [NormedStarGroup 𝕜] {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜} :
-    Zᴴ ∈ besselOpenCell 𝕜 ϱ ↔ Z ∈ besselOpenCell 𝕜 ϱ := by simp
-
 end NormedField
+
+section RCLike
+
+variable [RCLike 𝕜]
+
+/-- On the open cell, `det Z * star (det Z) - D * star D ≠ 0`, where `D` is the leading principal
+minor of order `ϱ`: this is the discriminant `g_1(Z) > 0` read in `𝕜`. -/
+theorem det_mul_star_sub_ne_zero_of_mem_besselOpenCell
+    {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜} (hZ : Z ∈ besselOpenCell 𝕜 ϱ) :
+    Z.det * star Z.det - (Z.submatrix castSucc castSucc).det *
+      star (Z.submatrix castSucc castSucc).det ≠ 0 := by
+  have h := (mem_besselOpenCell_iff_gramDisc_pos.1 hZ).trans_eq (gramDisc_def 1 Z)
+  rw [one_pow, one_mul, sub_pos] at h
+  simp only [RCLike.star_def, RCLike.mul_conj, ne_eq, sub_eq_zero]
+  exact_mod_cast h.ne'
+
+end RCLike
 
 end TauCeti.Matrix
 

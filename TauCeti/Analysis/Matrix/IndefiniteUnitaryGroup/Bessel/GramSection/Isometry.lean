@@ -101,19 +101,14 @@ theorem besselGramSectionMatrix_def (k : κ) (Z : Matrix (Fin (r + 1)) (Fin (r +
       frameTransport J (fromCols (besselGramFrame k Zᴴ) E) (fromCols E (besselGramFrame k Z)) :=
   (rfl)
 
-private theorem frame_gram_frame : Eᴴ * J * E = single (last r) (last r) (-1) := by
-  simpa only [middleGram_inr_inr] using frameColumns_gram_self (ϱ := r) T
-
 private theorem isUnit_det_gram (k : κ) (hZ : Z ∈ besselOpenCell ℂ r) :
     IsUnit ((fromCols (besselGramFrame k Zᴴ) E)ᴴ * J * fromCols (besselGramFrame k Zᴴ) E).det := by
   obtain ⟨hZu, hZc⟩ := mem_besselOpenCell_iff.1 (conjTranspose_mem_besselOpenCell_iff.2 hZ)
-  have hdisc := (mem_besselOpenCell_iff_gramDisc_pos.1 hZ).trans_eq (gramDisc_def 1 Z)
   rw [isUnit_iff_ne_zero, det_conjTranspose_fromCols_mul_mul_fromCols_of_frame isHermitian_J
-    (besselGramFrame_selfGram k hZu hZc.le) frame_gram_frame, besselGramFrame_crossGram_right,
+    (besselGramFrame_selfGram k hZu hZc.le) besselFrame_selfGram, besselGramFrame_crossGram_right,
     conjTranspose_conjTranspose, one_mul, one_mul]
-  refine mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)) (sub_ne_zero.mpr ?_)
-  simpa only [Complex.star_def, Complex.mul_conj', ← Complex.ofReal_pow, ne_eq, Complex.ofReal_inj,
-    one_pow, one_mul] using (sub_pos.mp hdisc).ne'
+  exact mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
+    (det_mul_star_sub_ne_zero_of_mem_besselOpenCell hZ)
 
 /-- On the open cell, the Gram section matrix is an isometry of the split form. -/
 theorem conjTranspose_besselGramSectionMatrix_mul_mul (k : κ) (hZ : Z ∈ besselOpenCell ℂ r) :
@@ -124,7 +119,7 @@ theorem conjTranspose_besselGramSectionMatrix_mul_mul (k : κ) (hZ : Z ∈ besse
     ((besselGramFrame k Z - besselGramFrame k Zᴴ * (Zᴴ⁻¹ * Z)).submatrix besselFrame id)) ?_ ?_
   · rw [fromCols_mul_fromBlocks, Matrix.mul_zero, zero_add, Matrix.mul_one,
       ← besselGramFrame_eq k hZu]
-  · simp only [isHermitian_J.conjTranspose_fromCols_mul_mul_fromCols, frame_gram_frame,
+  · simp only [isHermitian_J.conjTranspose_fromCols_mul_mul_fromCols, besselFrame_selfGram,
       besselGramFrame_crossGram_left, besselGramFrame_selfGram k hZu hZc.le,
       besselGramFrame_selfGram k hHu hHc.le, besselGramFrame_crossGram_right,
       conjTranspose_conjTranspose]
