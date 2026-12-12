@@ -198,12 +198,8 @@ theorem normalizedManifoldCauchyRiemannLinearization_commutes_on_generalizedTang
   -- Off the critical point the derivative is injective with the range of `F`.
   have htan (z : ℂ) (hz : z ∈ Ω) (hza : z ≠ φ x) :
       Function.Injective (fderiv ℝ g z) ∧ σ z ∈ (fderiv ℝ g z).toLinearMap.range := by
-    have hpow : (z - φ x) ^ k ≠ 0 := pow_ne_zero _ (sub_ne_zero.2 hza)
-    refine ⟨?_, ?_⟩
-    · rw [hfac z hz, ContinuousLinearMap.coe_comp]
-      exact (hinj z hz).comp (smul_right_injective ℂ hpow)
-    · rw [hfac z hz, range_comp_lsmul _ hpow]
-      exact hσF z hz
+    have h := injective_iff_and_range_eq_of_eq_comp_lsmul_sub_pow (hfac z hz) hza
+    exact ⟨h.1.2 (hinj z hz), h.2 ▸ hσF z hz⟩
   ext v
   refine (normalizedManifoldCauchyRiemannLinearization_apply f J _ x v).trans ?_
   refine Eq.trans ?_ (congrArg (J.toEndomorphism (f x))

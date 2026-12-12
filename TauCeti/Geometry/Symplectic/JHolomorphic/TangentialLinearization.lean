@@ -26,9 +26,10 @@ on that punctured neighbourhood.
 The linearization also keeps tangent directions tangent across a critical point. At a point with
 injective differential this is
 `TauCeti.cauchyRiemannLinearization_apply_mem_range_of_eventually_mem_range`.
-At a critical point of order `k`, where the derivative factors as `du_z = F z ∘ (z - x) ^ k` with
-`F x` injective, a field lying in the range of `F` off the critical point has its normalized
-linearization valued in the range of the leading value `F x`
+At a critical point of order `k` of a `C²` solution `u` of the Cauchy–Riemann equation for a `C¹`
+structure `J`, where the derivative factors as `du_z = F z ∘ (z - x) ^ k` with `F x` injective, a
+field lying in the range of `F` off the critical point has its normalized linearization valued in
+the range of the leading value `F x`
 (`TauCeti.normalizedCauchyRiemannLinearization_range_le_of_fderiv_eq`): the ranges are lines that
 vary continuously across the critical point, and the linearization is continuous there.
 
@@ -168,8 +169,10 @@ theorem normalizedCauchyRiemannLinearization_commutes_on_tangent
 
 /-- **The linearization keeps tangent directions tangent at a critical point.** Let the derivative
 of `u` factor as `du_z = F z ∘ (z - x) ^ k` on an open set about `x`, with `F` continuous at `x`
-and `F x` injective. Then the normalized linearization at `x` of a `C¹` direction lying in the range
-of `F` off `x` takes values in the range of the leading value `F x`. -/
+and `F x` injective. Let `u` be a `C²` solution on `Ω` of the Cauchy–Riemann equation
+`cauchyRiemannOperator j₀ J u = 0` for a `C¹` structure `J`. Then the normalized linearization at
+`x` of a `C¹` direction lying in the range of `F` off `x` takes values in the range of the leading
+value `F x`. -/
 theorem normalizedCauchyRiemannLinearization_range_le_of_fderiv_eq [FiniteDimensional ℝ V]
     {Ω : Opens ℂ} {u ξ : ℂ → V} {J : V → V →L[ℝ] V} {F : ℂ → ℂ →L[ℝ] V} {k : ℕ} {x : ℂ}
     (hx : x ∈ Ω) (hu : ContDiffOn ℝ 2 u Ω) (hJ : ∀ z ∈ Ω, ContDiffAt ℝ 1 J (u z))
@@ -185,31 +188,26 @@ theorem normalizedCauchyRiemannLinearization_range_le_of_fderiv_eq [FiniteDimens
     (hJ x hx)
   have hFx : (F x).HasLeftInverse := .of_injective_of_finiteDimensional_domain hinj
   obtain ⟨L, -, hL⟩ := hF.exists_continuousAt_leftInverse hFx
-  -- Off `x` the derivative has the range of `F`.
-  have hrange (y : ℂ) (hy : y ∈ Ω) (hyx : y ≠ x) :
-      (fderiv ℝ u y).toLinearMap.range = (F y).toLinearMap.range := by
-    rw [hfac y hy]
-    exact range_comp_lsmul _ (pow_ne_zero _ (sub_ne_zero.2 hyx))
+  -- Off `x` the derivative is injective exactly when `F` is, and has the range of `F`.
+  have hoff (y : ℂ) (hy : y ∈ Ω) (hyx : y ≠ x) :=
+    injective_iff_and_range_eq_of_eq_comp_lsmul_sub_pow (hfac y hy) hyx
   refine hD.continuousWithinAt.clm_range_le_of_eventually_range_le (s := {x}ᶜ)
     hF.continuousWithinAt hFx ?_
   filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (hL.and hNx)] with z hzx hz
   have hzx' : z ≠ x := hzx
   have hzN := Ω.isOpen.mem_nhds hz.2
-  -- At `z ≠ x` the derivative is `F z` after multiplication by `(z - x) ^ k ≠ 0`, so injective.
-  have hinjz : Function.Injective (fderiv ℝ u z) := by
-    rw [hfac z hz.2, ContinuousLinearMap.coe_comp]
-    exact hz.1.injective.comp (smul_right_injective ℂ (pow_ne_zero _ (sub_ne_zero.2 hzx')))
   -- At `z` the unnormalized linearization is tangent, and the target structure preserves the
   -- range of the derivative because `u` is pseudoholomorphic at `z`.
-  rw [← hrange z hz.2 hzx']
+  rw [← (hoff z hz.2 hzx').2]
   rintro _ ⟨v, rfl⟩
   obtain ⟨w, hw⟩ := cauchyRiemannLinearization_apply_mem_range_of_eventually_mem_range
-    (fun _ ↦ j₀) J v (hu.contDiffAt hzN) hinjz ((hξ.contDiffAt hzN).differentiableAt one_ne_zero)
+    (fun _ ↦ j₀) J v (hu.contDiffAt hzN) ((hoff z hz.2 hzx').1.2 hz.1.injective)
+    ((hξ.contDiffAt hzN).differentiableAt one_ne_zero)
     (differentiableAt_const _) ((hJ z hz.2).differentiableAt one_ne_zero)
     (by filter_upwards [hzN] with y hy using hhol y hy)
     (by
       filter_upwards [hzN, isOpen_ne.mem_nhds hzx'] with y hy hyx
-      rw [hrange y hy hyx]
+      rw [(hoff y hy hyx).2]
       exact ht y hy hyx)
   rw [ContinuousLinearMap.coe_coe, normalizedCauchyRiemannLinearization_apply, ← hw,
     ContinuousLinearMap.coe_coe, ← fderiv_apply_eq_of_cauchyRiemannOperator_eq_zero (hhol z hz.2),

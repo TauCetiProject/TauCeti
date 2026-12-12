@@ -184,8 +184,7 @@ expression `g` of a `C¹` curve `u` in the preferred charts at `x₀` and `u x�
 with `F` continuous and injective there. Then at every point `x` of the chart with chart image in
 the ball, a tangent vector lies in the generalized tangent space exactly when its coordinates in
 the trivialization of the tangent bundle at `u x₀` lie in the range of `F` at the chart image of
-`x`. At `x₀` this is the definition; at the other points, which are regular, the coordinates of
-`du_x` are those of `dg` after the invertible chart derivative. -/
+`x`. -/
 theorem mem_generalizedTangentSpace_iff_trivializationAt (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hr : 0 < r)
     (hs : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r,
@@ -201,6 +200,8 @@ theorem mem_generalizedTangentSpace_iff_trivializationAt (hu : ContMDiff 𝓘(�
     w ∈ generalizedTangentSpace I u x ↔
       (trivializationAt E (TangentSpace I) (u x₀)).continuousLinearMapAt ℝ (u x) w ∈
         (F (extChartAt 𝓘(ℝ, ℂ) x₀ x)).range := by
+  -- At `x₀` this is the definition; at the other points, which are regular, the coordinates of
+  -- `du_x` are those of `dg` after the invertible chart derivative.
   rcases eq_or_ne x x₀ with rfl | hxx
   · rw [mem_generalizedTangentSpace_iff_of_fderiv_eq hr hF hinj hfac,
       Manifold.continuousLinearMapAt_trivializationAt_self]
@@ -212,8 +213,8 @@ theorem mem_generalizedTangentSpace_iff_trivializationAt (hu : ContMDiff 𝓘(�
   have hux : u x ∈ (chartAt H (u x₀)).source := by
     have h := hs _ hxr
     rwa [φ.left_inv hx, extChartAt_source] at h
-  have hpow : (φ x - φ x₀) ^ k ≠ 0 :=
-    pow_ne_zero _ (sub_ne_zero.2 fun h ↦ hxx (φ.injOn hx (mem_extChartAt_source x₀) h))
+  have hxa : φ x ≠ φ x₀ := fun h ↦ hxx (φ.injOn hx (mem_extChartAt_source x₀) h)
+  have hpow : (φ x - φ x₀) ^ k ≠ 0 := pow_ne_zero _ (sub_ne_zero.2 hxa)
   -- The derivative of `g` at `φ x` is nonzero, and has the range of `F (φ x)`.
   have hF₁ : fderiv ℝ g (φ x) ((φ x - φ x₀) ^ k)⁻¹ ≠ 0 := by
     rw [hfac _ hxr, ContinuousLinearMap.comp_apply, lsmul_apply, smul_eq_mul,
@@ -223,9 +224,8 @@ theorem mem_generalizedTangentSpace_iff_trivializationAt (hu : ContMDiff 𝓘(�
     by_contra h
     rw [fderiv_zero_of_not_differentiableAt h] at hF₁
     exact hF₁ rfl
-  have hrange : (fderiv ℝ g (φ x)).range = (F (φ x)).range := by
-    rw [hfac _ hxr]
-    exact range_comp_lsmul _ hpow
+  have hrange : (fderiv ℝ g (φ x)).range = (F (φ x)).range :=
+    (injective_iff_and_range_eq_of_eq_comp_lsmul_sub_pow (hfac _ hxr) hxa).2
   -- In the trivialization at `u x₀`, `du_x` reads as `dg` after the invertible chart derivative.
   obtain ⟨P, hP⟩ := isInvertible_mfderiv_extChartAt hx
   have hCA (w' : TangentSpace 𝓘(ℝ, ℂ) x) :
