@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
 import TauCeti.AlgebraicGeometry.Fibers.MorphismProperties
+import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # Multiplication by an integer on an abelian scheme
@@ -42,6 +43,8 @@ fibre, is not covered: over a field its finiteness goes through the theorem of t
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.AbelianScheme.mulBy`: multiplication by `n`.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.isMonHom_mulBy`: `[n]` is a homomorphism when the group
+  law is commutative.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.pullback_map_mulBy`: base change of `[n]`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.toOverHom_mulBy_toAbelianVariety`: the comparison with
   `TauCeti.AlgebraicGeometry.AbelianVariety.mulBy` over a field.
@@ -51,6 +54,10 @@ fibre, is not covered: over a field its finiteness goes through the theorem of t
   `TauCeti.AlgebraicGeometry.AbelianScheme.flat_mulBy_left` and
   `TauCeti.AlgebraicGeometry.AbelianScheme.surjective_mulBy_left`: `[n]` is finite, flat and
   surjective away from the residue characteristics dividing `n`.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.flat_mulBy_left_of_isUnit` and
+  `TauCeti.AlgebraicGeometry.AbelianScheme.surjective_mulBy_left_of_isUnit`: the case of `n`
+  invertible on `S`.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.epi_mulBy`: a flat surjective `[n]` is an epimorphism.
 
 ## References
 
@@ -134,6 +141,13 @@ lemma mulBy_comp {B : AbelianScheme S} (f : A.toOver ⟶ B.toOver) [IsMonHom f] 
     A.mulBy n ≫ f = f ≫ B.mulBy n := by
   rw [comp_mulBy, mulBy_eq_zpow, GrpObj.zpow_comp, Category.id_comp]
 
+/-- **Multiplication by `n` is a homomorphism** when the group law of `A` is commutative. -/
+instance isMonHom_mulBy [IsCommMonObj A.toOver] (n : ℤ) : IsMonHom (A.mulBy n) := by
+  -- `[n]` is the underlying morphism of the integer `n` of the endomorphism ring of `A` as a
+  -- commutative group object
+  rw [mulBy_eq_zpow, ← CommGrp.intCast_hom_hom_hom (CommGrp.mk A.toOver)]
+  infer_instance
+
 open scoped CategoryTheory.Obj in
 /-- **Base change of multiplication by `n`.** Pulling back `[n]` on `A` along `p : T ⟶ S` gives
 `[n]` on `A.baseChange p`. -/
@@ -216,6 +230,20 @@ theorem flat_mulBy_left (hn : ∀ s : S, (n : S.residueField s) ≠ 0 ∨ A.rela
   (A.mulBy n).flat_left_iff_forall_pullback_fromSpecResidueField.mpr fun s ↦ by
     rw [pullback_map_mulBy]
     exact (A.isFinite_and_flat_and_surjective_baseChange_mulBy_left s (hn s)).2.1
+
+/-- **Multiplication by an integer invertible on the base is surjective.** -/
+theorem surjective_mulBy_left_of_isUnit (hn : IsUnit (n : Γ(S, ⊤))) :
+    Surjective (A.mulBy n).left :=
+  surjective_mulBy_left fun s ↦ .inl (S.intCast_residueField_ne_zero_of_isUnit hn s)
+
+/-- **Multiplication by an integer invertible on the base is flat.** -/
+theorem flat_mulBy_left_of_isUnit (hn : IsUnit (n : Γ(S, ⊤))) : Flat (A.mulBy n).left :=
+  flat_mulBy_left fun s ↦ .inl (S.intCast_residueField_ne_zero_of_isUnit hn s)
+
+/-- **Flat surjective multiplication by `n` is an epimorphism**, being faithfully flat. -/
+instance epi_mulBy [Flat (A.mulBy n).left] [Surjective (A.mulBy n).left] : Epi (A.mulBy n) :=
+  have : Epi (A.mulBy n).left := Flat.epi_of_flat_of_surjective _
+  Over.epi_of_epi_left _
 
 end
 
