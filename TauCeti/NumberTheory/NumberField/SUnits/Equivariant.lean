@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.NumberField.Units.SUnit.Basic
 public import TauCeti.NumberTheory.RamificationInertia.Galois
 import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 import TauCeti.NumberTheory.NumberField.SUnits.Lattice
-import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # The equivariant `S`-unit theorem
@@ -92,13 +91,13 @@ def placeLog : InfinitePlace L ⊕ T → Additive (T.unit L) →+ ℝ :=
         map_add' u v := by simp [Real.log_mul] })
 
 @[simp]
-theorem placeLog_inl (w : InfinitePlace L) (u : T.unit L) :
-    placeLog T (.inl w) (Additive.ofMul u) = w.mult * Real.log (w ((u : Lˣ) : L)) :=
+theorem placeLog_inl (w : InfinitePlace L) (u : Additive (T.unit L)) :
+    placeLog T (.inl w) u = w.mult * Real.log (w ((u.toMul : Lˣ) : L)) :=
   (rfl)
 
 @[simp]
-theorem placeLog_inr (v : T) (u : T.unit L) :
-    placeLog T (.inr v) (Additive.ofMul u) = Real.log (FinitePlace.mk v.val ((u : Lˣ) : L)) :=
+theorem placeLog_inr (v : T) (u : Additive (T.unit L)) :
+    placeLog T (.inr v) u = Real.log (FinitePlace.mk v.val ((u.toMul : Lˣ) : L)) :=
   (rfl)
 
 /-- The form `(u, n) ↦ placeLog T z u + n` on `T`-units `× ℤ`. Unlike the forms `placeLog T z`,
@@ -129,6 +128,16 @@ private theorem coe_unitEquivToFinset (u : T.unit L) :
 private def placeEquivToFinset : T ≃ T.toFinset :=
   Equiv.subtypeEquivRight fun _ ↦ Set.mem_toFinset.symm
 
+omit [NumberField L] in
+private theorem coe_placeEquivToFinset (v : T) :
+    ((placeEquivToFinset T v : HeightOneSpectrum (𝓞 L))) = v :=
+  (rfl)
+
+omit [NumberField L] in
+private theorem coe_placeEquivToFinset_symm (v : T.toFinset) :
+    (((placeEquivToFinset T).symm v : HeightOneSpectrum (𝓞 L))) = v :=
+  (rfl)
+
 /-- The logarithmic embedding of the `T`-units, read at an infinite place other than `w₀` or at a
 place of `T`. -/
 private theorem logEmbedding_unitEquivToFinset (u : T.unit L) :
@@ -136,10 +145,9 @@ private theorem logEmbedding_unitEquivToFinset (u : T.unit L) :
       Sum.elim (fun w ↦ placeLog T (.inl w.val) (Additive.ofMul u))
         (fun v ↦ placeLog T (.inr ((placeEquivToFinset T).symm v)) (Additive.ofMul u)) := by
   ext (w | v)
-  · rw [logEmbedding_apply_inl]
-    rfl
-  · rw [logEmbedding_apply_inr]
-    rfl
+  · rw [logEmbedding_apply_inl, Sum.elim_inl, placeLog_inl, toMul_ofMul, coe_unitEquivToFinset]
+  · rw [logEmbedding_apply_inr, Sum.elim_inr, placeLog_inr, toMul_ofMul, coe_unitEquivToFinset,
+      coe_placeEquivToFinset_symm]
 
 /-- **The product formula**: the logarithms of the absolute values of a `T`-unit at the infinite
 places of `L` and at the places of `T` add up to zero. -/
@@ -147,8 +155,9 @@ theorem sum_placeLog (u : Additive (T.unit L)) : ∑ z, placeLog T z u = 0 := by
   have h := sum_mult_mul_log_add_sum_log_finitePlace T.toFinset (unitEquivToFinset T u.toMul)
   rw [Fintype.sum_sum_type]
   simp only [coe_unitEquivToFinset] at h
-  rw [← Fintype.sum_equiv (placeEquivToFinset T) (fun v ↦ placeLog T (.inr v) u) _
-    fun _ ↦ rfl] at h
+  rw [← Fintype.sum_equiv (placeEquivToFinset T) (fun v ↦ placeLog T (.inr v) u)
+    (fun v ↦ Real.log (FinitePlace.mk v.val ((u.toMul : Lˣ) : L)))
+    fun v ↦ by simp only [placeLog_inr, coe_placeEquivToFinset]] at h
   exact h
 
 /-- A real linear combination of the forms `placeLog T z` that vanishes on every `T`-unit has
@@ -174,7 +183,8 @@ private theorem eq_of_sum_mul_placeLog_eq_zero {g : InfinitePlace L ⊕ T → �
       ← (placeEquivToFinset T).symm.sum_comp] at hu
     rw [LinearMap.zero_apply, hφ_apply, logEmbedding_unitEquivToFinset]
     simp only [sub_mul, Finset.sum_sub_distrib, ← Finset.mul_sum, hsum]
-    simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, g', placeLog_inl] at hu ⊢
+    simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, g', placeLog_inl,
+      toMul_ofMul] at hu ⊢
     linarith
   -- evaluating `φ` at the coordinate vectors gives the claim
   have hg' (i) : g' i = g (.inl w₀) := by
@@ -244,7 +254,7 @@ theorem linearIndependent_placeLogForm : LinearIndependent ℝ fun z ↦ ⇑(pla
     Sum.map_injective.2 ⟨Function.injective_id, Set.inclusion_injective hT₀⟩
   have hform (z : InfinitePlace L ⊕ T₀) (a : Additive (T₀.unit L) × ℤ) :
       placeLogForm T (j z) (ι a.1, a.2) = placeLogForm T₀ z a := by
-    rcases z with w | v <;> rfl
+    rcases z with w | v <;> simp [j, ι]
   have hrange (x) (hx : x ∈ s) : x ∈ Set.range j := by
     rcases x with w | ⟨v, h⟩
     · exact ⟨.inl w, rfl⟩
@@ -272,29 +282,25 @@ section Galois
 variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
   (S : Set (HeightOneSpectrum (𝓞 K)))
 
-/-- The normalised absolute value at a place above `S` of a Galois translate, at the translated
-place, is the original absolute value. -/
-theorem finitePlace_mk_smul_apply (σ : L ≃ₐ[K] L) (v : primesAbove (𝓞 K) (𝓞 L) S) (x : L) :
-    FinitePlace.mk (σ • v).val (σ x) = FinitePlace.mk v.val x := by
-  have hv := asIdeal_smul_primesAbove_ringOfIntegers K L S σ v
-  have hnorm : Ideal.absNorm (σ • v).val.asIdeal = Ideal.absNorm v.val.asIdeal := by
-    rw [hv, Ideal.absNorm_smul]
-  simp only [FinitePlace.mk_apply, FinitePlace.norm_embedding,
-    _root_.NumberField.HeightOneSpectrum.adicAbv_def, valuation_apply_eq_of_asIdeal_eq_smul σ hv,
-    hnorm]
+omit [NumberField K] in
+/-- The Galois action on a unit above `S`, read in `L`. -/
+private theorem coe_toMul_smul (σ : L ≃ₐ[K] L)
+    (u : Additive ((primesAbove (𝓞 K) (𝓞 L) S).unit L)) :
+    (((σ • u).toMul : Lˣ) : L) = σ ((u.toMul : Lˣ) : L) := by
+  simp
 
 /-- **Equivariance**: the logarithm at a translated place of a Galois translate of a unit above
 `S` is the logarithm at the original place. -/
+@[simp]
 theorem placeLog_smul (σ : L ≃ₐ[K] L) (z : InfinitePlace L ⊕ primesAbove (𝓞 K) (𝓞 L) S)
     (u : Additive ((primesAbove (𝓞 K) (𝓞 L) S).unit L)) :
     placeLog _ (σ • z) (σ • u) = placeLog _ z u := by
   rcases z with w | v
-  · simp only [Sum.smul_inl]
-    change ((σ • w).mult : ℝ) * Real.log ((σ • w) (σ ((u.toMul : Lˣ) : L))) =
-      w.mult * Real.log (w ((u.toMul : Lˣ) : L))
-    rw [InfinitePlace.smul_apply, AlgEquiv.symm_apply_apply, mult, mult, isReal_smul_iff]
-  · simp only [Sum.smul_inr]
-    exact congrArg Real.log (finitePlace_mk_smul_apply S σ v _)
+  · rw [Sum.smul_inl, placeLog_inl, placeLog_inl, coe_toMul_smul, InfinitePlace.smul_apply,
+      AlgEquiv.symm_apply_apply, mult, mult, isReal_smul_iff]
+  · rw [Sum.smul_inr, placeLog_inr, placeLog_inr, coe_toMul_smul,
+      finitePlace_mk_apply_eq_of_asIdeal_eq_smul σ
+        (asIdeal_smul_primesAbove_ringOfIntegers K L S σ v)]
 
 /-- **Equivariance**: the forms `placeLogForm` on units above `S` are permuted by `Aut(L/K)` as the
 places are, `Aut(L/K)` acting trivially on `ℤ`. -/

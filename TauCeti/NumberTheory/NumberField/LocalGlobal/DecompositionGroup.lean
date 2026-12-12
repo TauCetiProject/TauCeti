@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.DedekindDomain.AdicValuation.LocalDegree
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 import TauCeti.NumberTheory.NumberField.Frobenius.FixedField.Inertia
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.IntegersExtension
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # The decomposition group acts on the completion
@@ -51,7 +52,9 @@ available in the `AdicCompletionExtension` scope.
 ## Main results
 
 * `IsDedekindDomain.HeightOneSpectrum.valuation_apply_eq_of_asIdeal_eq_smul`: `σ` carries the
-  `w`-adic valuation to the `σ • w`-adic valuation.
+  `w`-adic valuation to the `σ • w`-adic valuation, and
+  `IsDedekindDomain.HeightOneSpectrum.finitePlace_mk_apply_eq_of_asIdeal_eq_smul` the normalised
+  absolute value at `w` to the one at `σ • w`.
 * `IsDedekindDomain.HeightOneSpectrum.completionCongr_algebraMap` and
   `IsDedekindDomain.HeightOneSpectrum.eq_completionCongr_of_continuous`: `completionCongr`
   extends `σ`, uniquely among continuous ring homomorphisms.
@@ -125,6 +128,17 @@ theorem valuation_apply_eq_of_asIdeal_eq_smul (σ : L ≃ₐ[K] L)
     -- a homomorphism respectively
     rfl
   rw [← valuation_ringEquivOfRingEquiv (K := L) (K' := L) e hw x, hσ, AlgEquiv.coe_toRingEquiv]
+
+/-- An automorphism `σ` of `L/K` carries the normalised absolute value at `w` to the normalised
+absolute value at `w'` when `w' = σ • w`. -/
+theorem finitePlace_mk_apply_eq_of_asIdeal_eq_smul (σ : L ≃ₐ[K] L)
+    {w w' : HeightOneSpectrum (𝒪 L)} (h : w'.asIdeal = σ • w.asIdeal) (x : L) :
+    FinitePlace.mk w' (σ x) = FinitePlace.mk w x := by
+  have hnorm : Ideal.absNorm w'.asIdeal = Ideal.absNorm w.asIdeal := by
+    rw [h, Ideal.absNorm_smul]
+  simp only [FinitePlace.mk_apply, FinitePlace.norm_embedding,
+    _root_.NumberField.HeightOneSpectrum.adicAbv_def, valuation_apply_eq_of_asIdeal_eq_smul σ h,
+    hnorm]
 
 variable [NumberField K] (v : HeightOneSpectrum (𝒪 K))
 
