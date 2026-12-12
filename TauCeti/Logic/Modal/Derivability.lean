@@ -309,6 +309,15 @@ theorem Derives.cut (h : Derives Ax Γ φ) (hΓ : ∀ ξ ∈ Γ, Derives Ax Δ �
     obtain ⟨hξ, hl'⟩ := List.forall_mem_cons.mp hl
     exact ih hl' (hd.mp (hΓ ξ hξ))
 
+/-- If a formula follows from hypotheses whose boxes lie in the current context,
+its box follows in that context by the rule rk. -/
+theorem Derives.box (h : Derives Ax (Formula.box ⁻¹' Γ) φ) : Derives Ax Γ (Formula.box φ) := by
+  obtain ⟨l, hl, hp⟩ := h
+  refine ⟨l.map Formula.box, ?_, hp.rk⟩
+  intro ψ hψ
+  obtain ⟨ξ, hξ, rfl⟩ := List.mem_map.mp hψ
+  exact hl ξ hξ
+
 /-- The deduction theorem for local consequence. -/
 theorem derives_insert_iff : Derives Ax (insert ψ Γ) φ ↔ Derives Ax Γ (imp ψ φ) := by
   classical
