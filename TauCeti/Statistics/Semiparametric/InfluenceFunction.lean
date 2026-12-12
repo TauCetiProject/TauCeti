@@ -63,6 +63,13 @@ theorem HasPathwiseDerivative.hasDerivWithinAt (h : HasPathwiseDerivative F valu
     HasDerivWithinAt (value i) (ψ' (F.score i)) (Ici 0) 0 :=
   hasPathwiseDerivative_iff.mp h i
 
+/-- Two pathwise derivatives of the same parameter values agree on each path's score. -/
+theorem HasPathwiseDerivative.apply_score_eq [ContinuousAdd E] [T2Space E]
+    {ψ₂' : Lp ℝ 2 P →L[ℝ] E} (h₁ : HasPathwiseDerivative F value ψ')
+    (h₂ : HasPathwiseDerivative F value ψ₂') (i : ι) :
+    ψ' (F.score i) = ψ₂' (F.score i) :=
+  (uniqueDiffWithinAt_Ici 0).eq_deriv _ (h₁.hasDerivWithinAt i) (h₂.hasDerivWithinAt i)
+
 end PathwiseDerivative
 
 variable {κ : Type*} {ψ' : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ κ} {φ : κ → Lp ℝ 2 P}
@@ -156,9 +163,7 @@ theorem HasPathwiseDerivative.efficientInfluence_eq
     efficientInfluence F ψ' = efficientInfluence F ψ₂' := by
   refine IsInfluenceFunction.eq_efficientInfluence ?_ (efficientInfluence_mem F ψ')
   refine isInfluenceFunction_iff.mpr fun i j ↦ ?_
-  have hscore : ψ₂' (F.score i) = ψ' (F.score i) :=
-    (uniqueDiffWithinAt_Ici 0).eq_deriv _ (h₂.hasDerivWithinAt i) (h₁.hasDerivWithinAt i)
-  rw [hscore]
+  rw [h₂.apply_score_eq h₁ i]
   exact isInfluenceFunction_iff.mp (isInfluenceFunction_efficientInfluence F ψ') i j
 
 /-- The squared norm of any influence function coordinate decomposes into the squared norm

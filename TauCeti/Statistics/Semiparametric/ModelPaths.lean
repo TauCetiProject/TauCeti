@@ -54,7 +54,7 @@ namespace PathFamily
 
 variable [SigmaFinite ν] {F G : PathFamily 𝓜 P ν ι}
 
-/-- The scores are determined by the indexed paths. -/
+/-- Two path families are equal if their paths agree at every index and parameter value. -/
 @[ext]
 theorem ext (h : ∀ i t, F.path i t = G.path i t) : F = G := by
   have hp (i : ι) : F.path i = G.path i := funext (h i)
