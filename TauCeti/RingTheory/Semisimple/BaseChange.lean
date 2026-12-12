@@ -108,7 +108,6 @@ it is `D ⊗[Z] (Z ⊗[k] L)` for the centre `Z` of `D`, and `Z ⊗[k] L` is red
 separable. -/
 private theorem isSemisimpleRing_tensorProduct_divisionRing (D : Type*) [DivisionRing D]
     [Algebra k D] [FiniteDimensional k D] : IsSemisimpleRing (L ⊗[k] D) := by
-  let : Field (Subalgebra.center k D) := inferInstanceAs (Field (Subring.center D))
   have : FiniteDimensional (Subalgebra.center k D) D := Subalgebra.finite_centerAlgebra_of_finite
   have : Algebra.IsSeparable k (Subalgebra.center k D) :=
     Algebra.IsAlgebraic.isSeparable_of_perfectField
