@@ -54,7 +54,10 @@ arbitrary decidable relation `r` and ordering map `l : n → α`. The product id
 `src/Lib/DiscreteSeries/FlenstedJensen/FlagDensities.lean` of
 leanprover-community/riemann-hypothesis at `bc0e48a9c6`
 (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended from grh-lean),
-for any commutative group with zero in place of `ℝ` and without injectivity of `l`.
+for any commutative group with zero in place of `ℝ` and without injectivity of `l`. The restriction
+lemma `TauCeti.twoRhoOn_subtype` is adapted from `New.twoRho_subtype` in
+`src/Lib/DiscreteSeries/FlenstedJensen/FlagDensities.lean` of `grh-lean` at `72fead1`, stated
+here for an arbitrary decidable relation `r` and class of indices `p`.
 -/
 
 public section

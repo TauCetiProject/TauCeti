@@ -113,6 +113,7 @@ theorem signBlocks_apply_neg_pos [Zero R] (i : {i // ¬ε i = 1}) (j : {i // ε 
   simp [signBlocks_apply, i.property, j.property]
 
 /-- The entries of `signBlocks ε a b` vanish at indices of different signs. -/
+@[simp]
 theorem signBlocks_apply_of_ne [Zero R] {i j : ι} (h : ε i ≠ ε j) : signBlocks ε a b i j = 0 := by
   rw [signBlocks_apply]
   rcases Int.units_eq_one_or (ε i) with hi | hi <;>
@@ -133,6 +134,7 @@ theorem toBlock_signBlocks_neg [Zero R] :
   simp
 
 /-- A block diagonal matrix determines its two blocks. -/
+@[simp]
 theorem signBlocks_inj [Zero R] : signBlocks ε a b = signBlocks ε a' b' ↔ a = a' ∧ b = b' := by
   rw [signBlocks_def, signBlocks_def, (reindex _ _).injective.eq_iff, fromBlocks_inj]
   simp
@@ -164,6 +166,7 @@ theorem signBlocks_mul [Fintype ι] [NonUnitalNonAssocSemiring R] :
   simp [signBlocks_def, fromBlocks_multiply]
 
 /-- The conjugate transpose of a block diagonal matrix is taken block by block. -/
+@[simp]
 theorem conjTranspose_signBlocks [AddMonoid R] [StarAddMonoid R] :
     (signBlocks ε a b)ᴴ = signBlocks ε aᴴ bᴴ := by
   simp [signBlocks_def, fromBlocks_conjTranspose]
@@ -186,6 +189,7 @@ theorem continuous_signBlocks [Zero R] [TopologicalSpace R] {X : Type*} [Topolog
 
 /-- A block diagonal matrix is block triangular for a ranking `o` exactly when its two blocks are
 block triangular for the restrictions of `o`. -/
+@[simp]
 theorem blockTriangular_signBlocks_iff [Zero R] {α : Type*} [LT α] {o : ι → α} :
     (signBlocks ε a b).BlockTriangular o ↔
       a.BlockTriangular (fun i : {i // ε i = 1} ↦ o i) ∧
@@ -198,6 +202,7 @@ theorem blockTriangular_signBlocks_iff [Zero R] {α : Type*} [LT α] {o : ι →
     exacts [ha hij, rfl, rfl, hb hij]
 
 /-- The diagonal character of a block diagonal matrix is the product of those of its blocks. -/
+@[simp]
 theorem diagChar_signBlocks [Fintype ι] {L : Type*} [DivisionCommMonoid L] [Zero L] (w : ι → ℤ)
     (a : Matrix {i // ε i = 1} {i // ε i = 1} L) (b : Matrix {i // ¬ε i = 1} {i // ¬ε i = 1} L) :
     diagChar w (signBlocks ε a b) =

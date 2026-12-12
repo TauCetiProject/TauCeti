@@ -36,6 +36,7 @@ functions on `K` built from the product of principal minors
   some `X ∈ 𝔲(ε)` (`TauCeti.Fock.exists_expU_eq_maxCompact`).
 * `TauCeti.Fock.mem_maxCompact_iff_mem_blockDiagonalSubalgebra`: an element of `U(ε)` lies in
   `K_ε` if and only if it is block diagonal, that is, commutes with `diag ε`.
+* `TauCeti.Fock.maxCompact_one`: for the constant sign vector `1`, `K_1` is the unitary group.
 * `TauCeti.Fock.diagTorusK ε`: the diagonal torus of `K_ε`, `diag(t)` for `t : ι → Circle`,
   as a homomorphism `(ι → Circle) →* K_ε`.
 * `TauCeti.haarProb (TauCeti.Fock.maxCompact ε)`: the Haar probability measure on `K_ε`.
@@ -99,6 +100,17 @@ theorem mem_maxCompact_iff {g : GL ι ℂ} :
 
 theorem maxCompact_le_unitaryGroup : maxCompact ε ≤ unitaryGroup ε :=
   inf_le_left
+
+/-- For the constant sign vector `1`, the maximal compact subgroup `K_1` is the unitary group: the
+form `diag 1` is the standard hermitian form. -/
+theorem maxCompact_one : maxCompact (1 : ι → ℤˣ) = unitarySubgroup (GL ι ℂ) := by
+  ext g
+  rw [mem_maxCompact_iff, unitaryGroup, signMatrix_one, Matrix.unitaryGroupOf_one, and_self]
+
+/-- An invertible matrix lies in `K_1` exactly when it is unitary. -/
+theorem mem_maxCompact_one_iff {g : GL ι ℂ} :
+    g ∈ maxCompact (1 : ι → ℤˣ) ↔ (g : Matrix ι ι ℂ) ∈ Matrix.unitaryGroup ι ℂ := by
+  rw [maxCompact_one, mem_unitarySubgroup_GL_iff_mem_unitaryGroup]
 
 /-- **`K_ε` is the block-diagonal part of `U(ε)`.** An element `g` of `U(ε)` lies in `K_ε` if and
 only if it is block diagonal, that is, its matrix commutes with `diag ε`

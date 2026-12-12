@@ -55,17 +55,6 @@ namespace TauCeti.Fock
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
 
-/-- For the constant sign vector `1`, the maximal compact subgroup `K_1` is the unitary group: the
-form `diag 1` is the standard hermitian form. -/
-theorem maxCompact_one : maxCompact (1 : ι → ℤˣ) = unitarySubgroup (GL ι ℂ) := by
-  ext g
-  rw [mem_maxCompact_iff, unitaryGroup, signMatrix_one, Matrix.unitaryGroupOf_one, and_self]
-
-/-- An invertible matrix lies in `K_1` exactly when it is unitary. -/
-theorem mem_maxCompact_one_iff {g : GL ι ℂ} :
-    g ∈ maxCompact (1 : ι → ℤˣ) ↔ (g : Matrix ι ι ℂ) ∈ Matrix.unitaryGroup ι ℂ := by
-  rw [maxCompact_one, mem_unitarySubgroup_GL_iff_mem_unitaryGroup]
-
 /-- A block diagonal invertible matrix lies in `K_ε` exactly when both of its blocks are
 unitary. -/
 theorem signBlocksGL_mem_maxCompact_iff {g : GL {i // ε i = 1} ℂ × GL {i // ¬ε i = 1} ℂ} :
