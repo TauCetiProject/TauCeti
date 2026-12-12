@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.GelfandTsetlin.Count
+public import TauCeti.RepresentationTheory.ClassicalGroups.GelfandTsetlin.Shift
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylDimension.Basic
 import TauCeti.LinearAlgebra.Vandermonde
 
@@ -45,6 +46,8 @@ the ratio of the two superfactorial denominators.
 
 * `TauCeti.GTPattern.card_topRow_eq_weylDimension`: **the Gelfand-Tsetlin dimension formula.**
 * `TauCeti.GTPattern.card_topWeight_eq_weylDimension`: the same, indexed by a dominant weight.
+* `TauCeti.DominantWeight.card_boundedSSYT_detShiftShape`: the same, counting the bounded
+  semistandard tableaux of the determinant-normalized shape.
 * `TauCeti.weylDimension_two_one_zero`: a worked `GL 3` example, `dim V_{(2,1,0)} = 8`.
 
 ## References
@@ -202,6 +205,14 @@ theorem card_topWeight_eq_weylDimension {n : ℕ} (l : DominantWeight n) :
   (card_topWeight_eq_card_topRow l).trans (card_topRow_eq_weylDimension l)
 
 end GTPattern
+
+/-- **The tableau dimension formula.** The number of `n`-bounded semistandard tableaux of the
+determinant-normalized shape `λ.detShiftShape` of a dominant weight `λ` is the Weyl dimension
+of `λ`. -/
+theorem DominantWeight.card_boundedSSYT_detShiftShape {n : ℕ} (l : DominantWeight n) :
+    Fintype.card (BoundedSSYT n l.detShiftShape) = weylDimension l := by
+  rw [← Nat.card_eq_fintype_card, ← GTPattern.card_topWeight_eq_card_boundedSSYT_detShiftShape,
+    GTPattern.card_topWeight_eq_weylDimension]
 
 /-- **A worked `GL 3` example**: the weight `(2, 1, 0)` has Weyl dimension `8`, the dimension of the
 adjoint representation of `SL 3`. Read off the eight Gelfand-Tsetlin patterns over that top row

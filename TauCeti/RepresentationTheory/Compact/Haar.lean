@@ -35,7 +35,10 @@ homomorphism of compact groups whose range has finite index `n` in `G`, then pul
 `haarProb G` to `range φ` is `n⁻¹` times the pushforward of `haarProb H`
 (`TauCeti.restrict_haarProb_range_eq_inv_index_smul_map`). The case of the inclusion of a
 compact subgroup `K ≤ L` of finite relative index is
-`TauCeti.comap_inclusion_haarProb_eq_inv_relIndex_smul`.
+`TauCeti.comap_inclusion_haarProb_eq_inv_relIndex_smul`. For a continuous bijective
+homomorphism (index `1`) the pushforward of `haarProb H` is `haarProb G`
+(`TauCeti.map_haarProb_of_bijective`), so integrals against normalized Haar measure may be
+transported along it (`TauCeti.integral_haarProb_comp_of_bijective`).
 -/
 
 public section
@@ -133,6 +136,28 @@ theorem comap_inclusion_haarProb_eq_inv_relIndex_smul {X : Type*} [Group X]
     infer_instance
   rw [comap_haarProb_eq_inv_index_smul _ (continuous_inclusion hKL)
     (Subgroup.inclusion_injective hKL), Subgroup.inclusion_range, Subgroup.relIndex]
+
+/-- **Normalized Haar measure is preserved by isomorphisms.** A continuous bijective homomorphism
+`φ : H →* G` of compact groups carries the normalized Haar measure of `H` to that of `G`. -/
+theorem map_haarProb_of_bijective (φ : H →* G) (hφ : Continuous φ)
+    (hbij : Function.Bijective φ) : (haarProb H).map φ = haarProb G := by
+  have hrange : φ.range = ⊤ := MonoidHom.range_eq_top.2 hbij.2
+  have : φ.range.FiniteIndex := by
+    rw [hrange]
+    infer_instance
+  have h := restrict_haarProb_range_eq_inv_index_smul_map φ hφ hbij.1
+  rw [hrange, Subgroup.index_top, Subgroup.coe_top, Measure.restrict_univ, Nat.cast_one, inv_one,
+    one_smul] at h
+  exact h.symm
+
+/-- **Change of variables for normalized Haar measure along an isomorphism.** For a continuous
+bijective homomorphism `φ : H →* G` of compact groups, integrating `f ∘ φ` against the
+normalized Haar measure of `H` is integrating `f` against the normalized Haar measure of `G`. -/
+theorem integral_haarProb_comp_of_bijective {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (φ : H →* G) (hφ : Continuous φ) (hbij : Function.Bijective φ)
+    (f : G → E) : ∫ x, f (φ x) ∂haarProb H = ∫ y, f y ∂haarProb G := by
+  rw [← map_haarProb_of_bijective φ hφ hbij,
+    (hφ.isClosedEmbedding hbij.1).measurableEmbedding.integral_map]
 
 end FiniteIndex
 

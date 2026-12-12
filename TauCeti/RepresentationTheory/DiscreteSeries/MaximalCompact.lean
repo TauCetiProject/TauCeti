@@ -21,6 +21,7 @@ public import TauCeti.RepresentationTheory.Compact.Haar
 import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
 import TauCeti.Analysis.Matrix.UnitaryGroup.PrincipalMinor
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 
 /-!
 # The maximal compact subgroup `K_ε` of `U(ε)`, its Haar measure and its `K`-type character
@@ -36,6 +37,9 @@ functions on `K` built from the product of principal minors
   some `X ∈ 𝔲(ε)` (`TauCeti.Fock.exists_expU_eq_maxCompact`).
 * `TauCeti.Fock.mem_maxCompact_iff_mem_blockDiagonalSubalgebra`: an element of `U(ε)` lies in
   `K_ε` if and only if it is block diagonal, that is, commutes with `diag ε`.
+* `TauCeti.Fock.maxCompact_one`, `TauCeti.Fock.mem_maxCompact_one_iff`,
+  `TauCeti.Fock.maxCompactOneEquiv`: for all signs `+1`, `K_ε` is the unitary group `U(n)`, and
+  `U(n) ≃ₜ* K_1` as topological groups.
 * `TauCeti.Fock.diagTorusK ε`: the diagonal torus of `K_ε`, `diag(t)` for `t : ι → Circle`,
   as a homomorphism `(ι → Circle) →* K_ε`.
 * `TauCeti.haarProb (TauCeti.Fock.maxCompact ε)`: the Haar probability measure on `K_ε`.
@@ -142,6 +146,42 @@ theorem exists_expU_eq_maxCompact {ε : ι → ℤˣ} (k : maxCompact ε) :
   exact ⟨⟨L, h_lie⟩, Subtype.ext (Units.ext (by simpa [TauCeti.coe_expU] using h_exp_log)),
     fun ε' hε' ↦ mem_blockDiagonalSubalgebra.2
       (h_comm_all _ (mem_blockDiagonalSubalgebra.1 hε'))⟩
+
+/-! ### The compact form -/
+
+/-- For the sign vector with all signs `+1`, `U(ε)` is the unitary group, so `K_ε` is the unitary
+subgroup of `GL ι ℂ`. -/
+theorem maxCompact_one : maxCompact (1 : ι → ℤˣ) = unitarySubgroup (GL ι ℂ) := by
+  rw [maxCompact, unitaryGroup, signMatrix_one, Matrix.unitaryGroupOf_one, inf_idem]
+
+/-- For all signs `+1`, an element of `GL ι ℂ` lies in `K_ε` exactly when its matrix is unitary. -/
+theorem mem_maxCompact_one_iff {g : GL ι ℂ} :
+    g ∈ maxCompact (1 : ι → ℤˣ) ↔ (g : Matrix ι ι ℂ) ∈ Matrix.unitaryGroup ι ℂ := by
+  rw [maxCompact_one, mem_unitarySubgroup_GL_iff_mem_unitaryGroup]
+
+/-- For the sign vector with all signs `+1`, the maximal compact subgroup `K_ε` is the unitary
+group `U(n)`: the isomorphism of topological groups sending a unitary matrix to itself as an
+element of `GL ι ℂ`. -/
+noncomputable def maxCompactOneEquiv : Matrix.unitaryGroup ι ℂ ≃ₜ* maxCompact (1 : ι → ℤˣ) where
+  toFun u := ⟨Unitary.toUnits u, mem_maxCompact_one_iff.2 u.property⟩
+  invFun k := ⟨(k : GL ι ℂ), mem_maxCompact_one_iff.1 k.property⟩
+  left_inv u := Subtype.ext (Unitary.val_toUnits_apply u)
+  right_inv _ := Subtype.ext (Units.ext (Unitary.val_toUnits_apply _))
+  map_mul' u v := Subtype.ext (map_mul Unitary.toUnits u v)
+  continuous_toFun := Unitary.continuous_toUnits.subtype_mk _
+  continuous_invFun := (Units.continuous_val.comp continuous_subtypeVal).subtype_mk _
+
+/-- The matrix underlying `TauCeti.Fock.maxCompactOneEquiv u` is `u`. -/
+@[simp]
+theorem maxCompactOneEquiv_val (u : Matrix.unitaryGroup ι ℂ) :
+    ((maxCompactOneEquiv u : GL ι ℂ) : Matrix ι ι ℂ) = u := by
+  simp [maxCompactOneEquiv]
+
+/-- The unitary matrix `TauCeti.Fock.maxCompactOneEquiv.symm k` is the matrix underlying `k`. -/
+@[simp]
+theorem maxCompactOneEquiv_symm_val (k : maxCompact (1 : ι → ℤˣ)) :
+    ((maxCompactOneEquiv.symm k : Matrix.unitaryGroup ι ℂ) : Matrix ι ι ℂ) = (k : GL ι ℂ) := by
+  rw [← maxCompactOneEquiv_val, ContinuousMulEquiv.apply_symm_apply]
 
 /-! ### The diagonal torus of `K_ε` -/
 
