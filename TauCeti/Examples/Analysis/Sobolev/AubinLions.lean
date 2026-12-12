@@ -200,7 +200,7 @@ theorem not_exists_tendsto_eLpNorm_sin_mul_smul_sub (hab : a < b) {x : X} (hx : 
   obtain ⟨n₀, hn₀⟩ := (hg.eventually (gt_mem_nhds zero_lt_one)).exists
   have hgm : MemLp g 2 (volume.restrict (Ioo a b)) := by
     have hd : MemLp (fun t ↦ Real.sin (φ n₀ * t) • x - g t) 2 (volume.restrict (Ioo a b)) :=
-      memLp_iff.2 (hn₀.trans ENNReal.one_lt_top)
+      (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (hn₀.trans ENNReal.one_lt_top)
     have hg' : g = (fun t ↦ Real.sin (φ n₀ * t) • x) - fun t ↦ Real.sin (φ n₀ * t) • x - g t := by
       ext t
       simp

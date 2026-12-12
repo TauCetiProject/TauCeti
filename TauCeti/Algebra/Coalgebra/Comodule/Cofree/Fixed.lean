@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Bialgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.Fixed
+public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Functor
 
 /-!
 # Coinvariants of cofree comodules over a bialgebra
@@ -25,6 +25,8 @@ equivalence `N ≃ₗ[R] Comodule.fixedSubcomodule R H (N ⊗[R] H)`.
 * `TauCeti.Comodule.cofreeFixedEquiv`: the canonical `R`-linear isomorphism
   `N ≃ₗ[R] Comodule.fixedSubcomodule R H (N ⊗[R] H)` sending `n` to `n ⊗ 1`, with inverse given by
   contracting the `H` factor against `Coalgebra.counit`.
+* `TauCeti.ComoduleCat.fixedFunctorObjCofreeIso`: the bundled module isomorphism identifying
+  the invariants of a cofree comodule with its coefficient module over a commutative ring.
 
 ## References
 
@@ -35,6 +37,7 @@ equivalence `N ≃ₗ[R] Comodule.fixedSubcomodule R H (N ⊗[R] H)`.
 
 public noncomputable section
 
+open CategoryTheory
 open scoped TensorProduct
 
 namespace TauCeti.Comodule
@@ -94,3 +97,35 @@ theorem cofreeFixedEquiv_symm_apply (z : fixedSubcomodule R H (N ⊗[R] H)) :
   (rfl)
 
 end TauCeti.Comodule
+
+namespace TauCeti.ComoduleCat
+
+universe u v w
+
+variable (R : Type u) [CommRing R] (H : Type v) [Semiring H] [Bialgebra R H]
+
+/-- The invariants of the cofree comodule `N ⊗ H` are `N`, embedded as `n ↦ n ⊗ 1`
+(`TauCeti.Comodule.cofreeFixedEquiv`). -/
+noncomputable def fixedFunctorObjCofreeIso (N : Type (max v w)) [AddCommGroup N] [Module R N] :
+    ModuleCat.of R N ≅ (fixedFunctor R H).obj (cofree R H N) :=
+  LinearEquiv.toModuleIso
+    (Comodule.cofreeFixedEquiv R H N : N ≃ₗ[R] (fixedFunctor R H).obj (cofree R H N))
+
+/-- The identification of the invariants of a cofree comodule sends `n` to `n ⊗ 1`. -/
+@[simp]
+theorem coe_fixedFunctorObjCofreeIso_hom_apply (N : Type (max v w)) [AddCommGroup N]
+    [Module R N] (n : N) :
+    Subtype.val ((fixedFunctorObjCofreeIso R H N).hom.hom n) = n ⊗ₜ[R] (1 : H) :=
+  -- The isomorphism is `ModuleCat.ofHom` of `cofreeFixedEquiv` by definition.
+  Comodule.cofreeFixedEquiv_apply n
+
+/-- The inverse identification applies the counit to the last factor. -/
+@[simp]
+theorem fixedFunctorObjCofreeIso_inv_apply (N : Type (max v w)) [AddCommGroup N]
+    [Module R N] (z : (fixedFunctor R H).obj (cofree R H N)) :
+    (fixedFunctorObjCofreeIso R H N).inv.hom z =
+      TensorProduct.rid R N (LinearMap.lTensor N (Coalgebra.counit (R := R))
+        (z.val : N ⊗[R] H)) :=
+  Comodule.cofreeFixedEquiv_symm_apply z
+
+end TauCeti.ComoduleCat
